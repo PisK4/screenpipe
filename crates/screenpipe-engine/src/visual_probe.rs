@@ -46,6 +46,7 @@ where
     }
 }
 
+#[cfg(any(target_os = "macos", test))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ProbeAction {
     UsePreview,
@@ -56,6 +57,7 @@ enum ProbeAction {
 /// On macOS 14+ the redacted display source is the only capture mechanism a
 /// visual probe may use. A missing preview (producer not ready) and a producer
 /// error both skip the tick; neither may open a second ScreenCaptureKit stream.
+#[cfg(any(target_os = "macos", test))]
 fn probe_action(filtered_capture: bool, has_preview: bool, producer_error: bool) -> ProbeAction {
     if !filtered_capture {
         return ProbeAction::LegacyCapture;
@@ -154,10 +156,12 @@ pub(crate) async fn bounded_visual_probe(
                     (None, true)
                 }
             };
-        return Ok(match probe_action(true, preview.is_some(), producer_error) {
-            ProbeAction::UsePreview => preview,
-            ProbeAction::Skip | ProbeAction::LegacyCapture => None,
-        });
+        return Ok(
+            match probe_action(true, preview.is_some(), producer_error) {
+                ProbeAction::UsePreview => preview,
+                ProbeAction::Skip | ProbeAction::LegacyCapture => None,
+            },
+        );
     }
 
     let result = probe_with_timeout(
@@ -235,10 +239,7 @@ mod tests {
 
     #[test]
     fn filtered_capture_never_falls_back_to_a_second_native_stream() {
-        assert_eq!(
-            probe_action(true, true, false),
-            ProbeAction::UsePreview
-        );
+        assert_eq!(probe_action(true, true, false), ProbeAction::UsePreview);
         assert_eq!(probe_action(true, false, false), ProbeAction::Skip);
         assert_eq!(probe_action(true, true, true), ProbeAction::Skip);
         assert_eq!(probe_action(true, false, true), ProbeAction::Skip);
@@ -247,9 +248,6 @@ mod tests {
             probe_action(false, false, false),
             ProbeAction::LegacyCapture
         );
-        assert_eq!(
-            probe_action(false, true, false),
-            ProbeAction::LegacyCapture
-        );
+        assert_eq!(probe_action(false, true, false), ProbeAction::LegacyCapture);
     }
 }

@@ -353,8 +353,16 @@ mod macos {
             {
                 warn!("hd recorder: chunk on monitor {monitor_id} ended with error: {e:#}");
                 // Back off so a persistent failure (e.g. stream start denied)
-                // can't hot-loop.
-                tokio::time::sleep(Duration::from_secs(2)).await;
+                // can't hot-loop. While a direct-capture consent prompt is
+                // unresolved, every start attempt submits another request, so
+                // wait longer and let the screenshot gate own recovery.
+                let backoff =
+                    if screenpipe_screen::screenshot_privacy::sck_backoff_remaining().is_some() {
+                        Duration::from_secs(10)
+                    } else {
+                        Duration::from_secs(2)
+                    };
+                tokio::time::sleep(backoff).await;
             }
         }
         info!("hd recorder loop exited for monitor {monitor_id}");

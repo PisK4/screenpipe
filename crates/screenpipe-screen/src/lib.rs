@@ -141,7 +141,13 @@ pub mod stream_invalidation {
     /// during the grace keeps the stream alive.
     pub fn invalidate_monitor_stream_after_idle(monitor_id: u32) {
         crate::screenshot_privacy::stream::release_after_idle(monitor_id);
-        tokio::spawn(async move {
+        let Ok(runtime) = tokio::runtime::Handle::try_current() else {
+            // No timer available (synchronous lifecycle teardown): fall back
+            // to the immediate release instead of panicking.
+            sck_rs::invalidate_monitor_stream(monitor_id);
+            return;
+        };
+        runtime.spawn(async move {
             let grace = crate::screenshot_privacy::stream::IDLE_RELEASE_GRACE;
             tokio::time::sleep(grace).await;
             if !crate::screenshot_privacy::stream::recently_used(monitor_id, grace) {

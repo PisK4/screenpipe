@@ -81,9 +81,7 @@ pub(crate) fn classify_code(code: i64) -> ConsentFailure {
         USER_DECLINED_CODE => ConsentFailure::UserDeclined,
         FAILED_TO_START_CODE => ConsentFailure::FailedToStart,
         MISSING_ENTITLEMENTS_CODE => ConsentFailure::MissingEntitlements,
-        CONNECTION_INTERRUPTED_CODE | CONNECTION_LOST_CODE => {
-            ConsentFailure::ConnectionInterrupted
-        }
+        CONNECTION_INTERRUPTED_CODE | CONNECTION_LOST_CODE => ConsentFailure::ConnectionInterrupted,
         _ => ConsentFailure::Other,
     }
 }
@@ -274,7 +272,10 @@ mod tests {
             classify_text("screenshot scene layer (2560x1080): codec failure"),
             ConsentFailure::Other
         );
-        assert_eq!(classify_text("timeout waiting for replayd"), ConsentFailure::Other);
+        assert_eq!(
+            classify_text("timeout waiting for replayd"),
+            ConsentFailure::Other
+        );
     }
 
     #[test]
@@ -283,7 +284,10 @@ mod tests {
         assert_eq!(user_declined_backoff(2), Duration::from_secs(120));
         assert_eq!(user_declined_backoff(4), Duration::from_secs(480));
         assert_eq!(user_declined_backoff(10), Duration::from_secs(15 * 60));
-        assert_eq!(user_declined_backoff(u32::MAX), Duration::from_secs(15 * 60));
+        assert_eq!(
+            user_declined_backoff(u32::MAX),
+            Duration::from_secs(15 * 60)
+        );
     }
 
     #[test]
@@ -344,8 +348,6 @@ mod tests {
             remaining: Duration::from_secs(42),
         };
         assert!(error.to_string().contains("42s"));
-        assert!(Error::new(error)
-            .downcast_ref::<BackoffError>()
-            .is_some());
+        assert!(Error::new(error).downcast_ref::<BackoffError>().is_some());
     }
 }

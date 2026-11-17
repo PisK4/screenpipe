@@ -225,15 +225,19 @@ pub(crate) fn request_release(id: u32, grace: Duration) {
     let Some(slot) = existing_slot(id) else {
         return;
     };
-    let mut task = slot
-        .release_task
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    let mut task = slot.release_task.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(previous) = task.take() {
         previous.abort();
     }
+    let Ok(runtime) = tokio::runtime::Handle::try_current() else {
+        // Synchronous lifecycle teardown has no timer to wait on; keep the
+        // old immediate-release behavior instead of panicking.
+        drop(task);
+        invalidate(id);
+        return;
+    };
     let weak = Arc::downgrade(&slot);
-    *task = Some(tokio::spawn(async move {
+    *task = Some(runtime.spawn(async move {
         tokio::time::sleep(grace).await;
         let Some(slot) = weak.upgrade() else {
             return;

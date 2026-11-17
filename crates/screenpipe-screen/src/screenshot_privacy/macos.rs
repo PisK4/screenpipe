@@ -502,8 +502,7 @@ struct Surface {
 const CG_MINIMUM_WINDOW_LEVEL: i64 = i32::MIN as i64 + 5;
 const CG_DESKTOP_ICON_WINDOW_LEVEL: i64 = i32::MIN as i64 + 45;
 
-static BACKDROPS_LOGGED: std::sync::atomic::AtomicBool =
-    std::sync::atomic::AtomicBool::new(false);
+static BACKDROPS_LOGGED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 #[derive(Clone, Copy, Debug)]
 struct DisplayBounds {
@@ -926,11 +925,7 @@ pub(super) fn evict_layers(monitor_id: u32) {
         .retain(|key, _| key.monitor_id != monitor_id);
 }
 
-fn prune_layers(
-    cache: &mut HashMap<LayerKey, CachedLayer>,
-    monitor_id: u32,
-    keep: &LayerKey,
-) {
+fn prune_layers(cache: &mut HashMap<LayerKey, CachedLayer>, monitor_id: u32, keep: &LayerKey) {
     let mut others: Vec<_> = cache
         .keys()
         .filter(|key| key.monitor_id == monitor_id && *key != keep)
@@ -1111,7 +1106,9 @@ async fn sample_window_layer(
         Err(error) => {
             let cause = format!("{error:?}");
             super::consent::note_text(&cause);
-            return Err(anyhow!("screenshot scene layer ({width}x{height}): {cause}"));
+            return Err(anyhow!(
+                "screenshot scene layer ({width}x{height}): {cause}"
+            ));
         }
     };
     let pixels = sample
@@ -1245,10 +1242,10 @@ async fn prepare(
         .ignore_incognito_windows
         .then(|| screenpipe_a11y::incognito::create_detector(sources.enhanced_incognito_detection));
     let content = match sc::ShareableContent::current().await {
-        Ok(content) => {
-            super::consent::clear();
-            content
-        }
+        // Enumerating windows does not exercise the stream/one-shot consent
+        // path, so it must not clear a gate set by a failed start. Only a
+        // successful stream start or sample proves the prompt was allowed.
+        Ok(content) => content,
         Err(error) => {
             let cause = format!("{error:?}");
             super::consent::note_text(&cause);
@@ -1324,9 +1321,10 @@ async fn prepare(
     let display_area = display_bounds(frame);
     let (before, allowed, backdrops) =
         retain_content_surfaces(before, allowed, |s| native(s).is_some(), display_area);
-    if let Some(surface) = backdrops.first().filter(|_| {
-        !BACKDROPS_LOGGED.swap(true, Ordering::Relaxed)
-    }) {
+    if let Some(surface) = backdrops
+        .first()
+        .filter(|_| !BACKDROPS_LOGGED.swap(true, Ordering::Relaxed))
+    {
         // The first filtered backdrop of the process is enough to identify an
         // OS rename later. Titles are localized and may contain user content,
         // so only the owner and level are logged.
@@ -1437,10 +1435,7 @@ async fn prepare(
         return Err(SceneChanged("Dock thumbnail policy changed during capture").into());
     }
     let after = match sc::ShareableContent::current().await {
-        Ok(after) => {
-            super::consent::clear();
-            after
-        }
+        Ok(after) => after,
         Err(error) => {
             let cause = format!("{error:?}");
             super::consent::note_text(&cause);
@@ -1449,15 +1444,11 @@ async fn prepare(
     };
     let after_windows = after.windows();
     let after_scene = snapshot(frame)?;
-    let after_controls = sharing_controls(&after_scene, &pids);
-    let after_scene: Vec<_> = after_scene
-        .into_iter()
-        .filter(|surface| !after_controls.ids.contains(&(surface.id, surface.pid)))
-        .collect();
     let after_len = after_scene.len();
-    // Filter the after snapshot with the same backdrop predicate as `before`.
-    // A length or order difference would otherwise look like a scene change on
-    // every frame.
+    // Filter the after snapshot with the same backdrop predicate as `before`
+    // before consulting the sharing-control cache. A length or order
+    // difference would otherwise look like a scene change on every frame and
+    // defeat the cache that avoids per-frame accessibility queries.
     let (after_scene, _, _) = retain_content_surfaces(
         after_scene,
         vec![false; after_len],
@@ -1465,11 +1456,17 @@ async fn prepare(
             after_windows.iter().any(|w| {
                 w.id() == surface.id
                     && w.is_on_screen()
-                    && w.owning_app().is_some_and(|a| a.process_id() == surface.pid)
+                    && w.owning_app()
+                        .is_some_and(|a| a.process_id() == surface.pid)
             })
         },
         display_area,
     );
+    let after_controls = sharing_controls(&after_scene, &pids);
+    let after_scene: Vec<_> = after_scene
+        .into_iter()
+        .filter(|surface| !after_controls.ids.contains(&(surface.id, surface.pid)))
+        .collect();
     validate_scene_excluding(
         &before,
         &allowed,
@@ -1479,14 +1476,14 @@ async fn prepare(
         &policy.excluded_ids,
     )?;
     for (s, ok) in before.iter().zip(&allowed) {
-        if *ok {
-            if !after_windows.iter().any(|w| {
+        if *ok
+            && !after_windows.iter().any(|w| {
                 w.id() == s.id
                     && w.is_on_screen()
                     && w.owning_app().is_some_and(|a| a.process_id() == s.pid)
-            }) {
-                return Err(SceneChanged("allowed window changed during capture").into());
-            }
+            })
+        {
+            return Err(SceneChanged("allowed window changed during capture").into());
         }
     }
     Ok(PreparedFrame {

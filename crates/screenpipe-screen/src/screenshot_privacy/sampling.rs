@@ -69,8 +69,7 @@ pub(crate) fn decide(
     }
     // The interval is process-wide: concurrent displays and scene reselection
     // share one native permission prompt, not one budget each.
-    if last_global_attempt
-        .is_some_and(|at| now.saturating_duration_since(at) < SAMPLE_MIN_INTERVAL)
+    if last_global_attempt.is_some_and(|at| now.saturating_duration_since(at) < SAMPLE_MIN_INTERVAL)
     {
         return if cached.is_some() {
             SampleDecision::Reuse

@@ -15,10 +15,10 @@ use std::time::{Duration, Instant};
 #[cfg(any(target_os = "macos", target_os = "linux", test))]
 mod scene;
 
-#[cfg(target_os = "linux")]
-mod linux;
 #[cfg(target_os = "macos")]
 pub(crate) mod consent;
+#[cfg(target_os = "linux")]
+mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(target_os = "macos")]
@@ -84,6 +84,19 @@ pub fn uses_filtered_display_capture() -> bool {
     {
         false
     }
+}
+
+/// Remaining direct-capture consent backoff, if a system prompt is unresolved.
+/// Background native capture (HD recording) uses this to back off instead of
+/// retrying a second stream every couple of seconds.
+#[cfg(target_os = "macos")]
+pub fn sck_backoff_remaining() -> Option<Duration> {
+    consent::blocked()
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn sck_backoff_remaining() -> Option<Duration> {
+    None
 }
 
 /// Share the existing screenshot producer with visual-change detection. These
