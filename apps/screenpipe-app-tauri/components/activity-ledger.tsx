@@ -71,6 +71,7 @@ import {
 } from "@/lib/app-entitlement";
 import { useSettings } from "@/lib/hooks/use-settings";
 import { useEnterpriseBuildStatus } from "@/lib/hooks/use-is-enterprise-build";
+import { LOCAL_EDITION } from "@/lib/local-edition";
 import { useTauriEvent } from "@/lib/hooks/use-tauri-event";
 import { useTimelineStore } from "@/lib/hooks/use-timeline-store";
 import { getAppServerBaseUrl } from "@/lib/notifications/app-server";
@@ -313,10 +314,11 @@ export function effectiveActivityRange(
   user: AppUser | null | undefined,
   now: Date,
   isEnterpriseBuild = false,
+  localPersonal = false,
 ): TimeRange | null {
   return effectiveActivityRangeForAccess(
     range,
-    !isEnterpriseBuild && isFreeOrUnattributedUser(user),
+    !isEnterpriseBuild && !localPersonal && isFreeOrUnattributedUser(user),
     now,
   );
 }
@@ -1437,6 +1439,7 @@ export function ActivityLedger({
   >(null);
   const { settings, updateSettings } = useSettings();
   const enterpriseBuild = useEnterpriseBuildStatus();
+  const localPersonal = LOCAL_EDITION && enterpriseBuild.resolved && !enterpriseBuild.isEnterprise;
   useEffect(() => {
     if (!selectedReviewPresetId && settings.activitiesAiPresetId) {
       setSelectedReviewPresetId(settings.activitiesAiPresetId);
@@ -1449,6 +1452,7 @@ export function ActivityLedger({
   const activityUser = settings.user as AppUser | null | undefined;
   const activityHistoryRestricted =
     !enterpriseBuild.isEnterprise &&
+    !localPersonal &&
     isFreeOrUnattributedUser(activityUser);
   useEffect(() => {
     if (
@@ -1504,11 +1508,13 @@ export function ActivityLedger({
       settings.user as AppUser | null | undefined,
       now,
       enterpriseBuild.isEnterprise,
+      localPersonal,
     );
   }, [
     customEnd,
     customStart,
     enterpriseBuild.isEnterprise,
+    localPersonal,
     preset,
     recentEligibilityTick,
     settings.user,
@@ -1858,6 +1864,7 @@ export function ActivityLedger({
         settings.user as AppUser | null | undefined,
         now,
         enterpriseBuild.isEnterprise,
+        localPersonal,
       );
       if (!clickedRange) return;
       void generateHistory(clickedRange, source, clickedRange);
@@ -1866,6 +1873,7 @@ export function ActivityLedger({
       customEnd,
       customStart,
       enterpriseBuild.isEnterprise,
+      localPersonal,
       generateHistory,
       preset,
       settings.user,
@@ -1879,6 +1887,7 @@ export function ActivityLedger({
       settings.user as AppUser | null | undefined,
       now,
       enterpriseBuild.isEnterprise,
+      localPersonal,
     );
     if (!clickedRange) return;
     try {
@@ -1894,6 +1903,7 @@ export function ActivityLedger({
     customEnd,
     customStart,
     enterpriseBuild.isEnterprise,
+    localPersonal,
     generateHistory,
     preset,
     settings.user,
@@ -1907,6 +1917,7 @@ export function ActivityLedger({
       settings.user as AppUser | null | undefined,
       now,
       enterpriseBuild.isEnterprise,
+      localPersonal,
     );
     const clickedHistoryRange = clickedRange
       ? nextActivityHistoryRange(clickedRange, historyCoverage, 0)
@@ -1928,6 +1939,7 @@ export function ActivityLedger({
     customEnd,
     customStart,
     enterpriseBuild.isEnterprise,
+    localPersonal,
     generateHistory,
     historyCoverage,
     historyLoading,

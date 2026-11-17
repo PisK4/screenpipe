@@ -8,6 +8,10 @@ const mocks = vi.hoisted(() => ({
   open: vi.fn(), fetch: vi.fn(),
   user: { id: "fixture", token: "fixture-token", subscription_plan: "pro" } as any,
   managed: false,
+  local: false,
+}));
+vi.mock("@/lib/local-edition", () => ({
+  get LOCAL_EDITION() { return mocks.local; },
 }));
 vi.mock("@/lib/open-external-url", () => ({ openExternalUrl: mocks.open }));
 vi.mock("@/lib/http/tauri-fetch", () => ({ tauriFetchWithDeadline: mocks.fetch }));
@@ -20,6 +24,7 @@ beforeEach(() => {
   localStorage.clear();
   mocks.user = { id: "fixture", token: "fixture-token", subscription_plan: "pro" };
   mocks.managed = false;
+  mocks.local = false;
   mocks.open.mockResolvedValue(undefined);
   mocks.fetch.mockImplementation(async (url: string) => new Response(JSON.stringify(url.includes("change-plan") ? options : billing)));
 });
@@ -76,6 +81,13 @@ describe("annual billing banner", () => {
     mocks.fetch.mockImplementation(async (url: string) => new Response(JSON.stringify(url.includes("change-plan") ? options : { ...billing, ...(state === "workspace" ? { subscription_scope: "workspace" } : state === "trial" ? { subscription_status: "trialing" } : { active_subscription: { ...billing.active_subscription, interval: "year" } }) })));
     render(<AnnualPlanBanner />);
     await waitFor(() => expect(mocks.fetch).toHaveBeenCalledTimes(2));
+    expect(screen.queryByTestId("annual-plan-banner")).toBeNull();
+  });
+  it("本地个人版不挂载账单请求或年付入口", () => {
+    mocks.local = true;
+    render(<AnnualPlanBanner />);
+    fireEvent.focus(window);
+    expect(mocks.fetch).not.toHaveBeenCalled();
     expect(screen.queryByTestId("annual-plan-banner")).toBeNull();
   });
   it("does not request billing for managed deployments or signed-out users", () => {

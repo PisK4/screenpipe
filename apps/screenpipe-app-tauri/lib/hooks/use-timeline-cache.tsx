@@ -42,8 +42,9 @@ export function filterTimelineFramesForHistoryAccess(
 export function shouldRestrictTimelineHistory(
   user: AppUser | null | undefined,
   isEnterpriseBuild: boolean,
+  localPersonal = false,
 ): boolean {
-  return !isEnterpriseBuild && isFreeOrUnattributedUser(user);
+  return !isEnterpriseBuild && !localPersonal && isFreeOrUnattributedUser(user);
 }
 
 export function useAuthoritativeTimelineHistoryAccess(

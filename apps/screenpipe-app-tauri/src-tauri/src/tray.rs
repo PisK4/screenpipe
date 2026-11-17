@@ -47,6 +47,7 @@ struct TrayMenuData {
     workflows_mode: bool,
     onboarding_completed: bool,
     trial_activation_locked: bool,
+    local_personal: bool,
     show_shortcut: String,
     search_shortcut: String,
     chat_shortcut: String,
@@ -65,8 +66,9 @@ struct TrayMenuData {
 fn prefetch_tray_menu_data(app: &AppHandle) -> TrayMenuData {
     let onboarding = OnboardingStore::get(app).ok().flatten().unwrap_or_default();
     let onboarding_completed = onboarding.is_completed;
+    let local_personal = crate::local_edition::personal_access_for_app(app);
     let trial_activation_locked =
-        !crate::should_skip_onboarding() && onboarding.blocks_trial_activation_app();
+        !local_personal && !crate::should_skip_onboarding() && onboarding.blocks_trial_activation_app();
 
     let (default_show, default_search, default_chat) = if cfg!(target_os = "windows") {
         ("Alt+S", "Alt+K", "Alt+L")
@@ -150,6 +152,7 @@ fn prefetch_tray_menu_data(app: &AppHandle) -> TrayMenuData {
         workflows_mode,
         onboarding_completed,
         trial_activation_locked,
+        local_personal,
         show_shortcut,
         search_shortcut,
         chat_shortcut,
@@ -905,6 +908,8 @@ fn snapshot_menu_state(data: &TrayMenuData, effective_status: RecordingStatus) -
     MenuState {
         ui_locale: crate::localization::resolved_locale(),
         workflows_mode: data.workflows_mode,
+        local_personal: data.local_personal,
+        trial_activation_locked: data.trial_activation_locked,
         shortcuts: {
             let mut m = HashMap::new();
             m.insert("show".to_string(), data.show_shortcut.clone());
@@ -1058,6 +1063,8 @@ mod menu_refresh_observer {
 struct MenuState {
     ui_locale: String,
     workflows_mode: bool,
+    local_personal: bool,
+    trial_activation_locked: bool,
     shortcuts: HashMap<String, String>,
     recording_status: Option<RecordingStatus>,
     audio_capture_status: Option<AudioCaptureStatus>,
@@ -1671,7 +1678,7 @@ fn create_dynamic_menu(
     }
 
     // --- Plan / usage info ---
-    if !data.app_ui_hidden && !is_tray_item_hidden("tray_plan") {
+    if !data.local_personal && !data.app_ui_hidden && !is_tray_item_hidden("tray_plan") {
         let plan_label = plan_display_name(data.subscription_plan.as_deref());
         let has_cloud = data.cloud_subscribed;
         menu_builder = menu_builder.item(&PredefinedMenuItem::separator(app)?);
@@ -2811,6 +2818,14 @@ mod tests {
         ));
         assert!(!menu_state_needs_update(&current, &workflows));
         assert!(menu_state_needs_update(&current, &MenuState::default()));
+    }
+
+    #[test]
+    fn personal_mode_and_trial_state_changes_refresh_the_menu() {
+        let personal = MenuState { local_personal: true, ..MenuState::default() };
+        assert!(menu_state_needs_update(&MenuState::default(), &personal));
+        let trial = MenuState { trial_activation_locked: true, ..MenuState::default() };
+        assert!(menu_state_needs_update(&MenuState::default(), &trial));
     }
 
     #[test]

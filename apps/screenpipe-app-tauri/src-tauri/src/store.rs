@@ -2151,13 +2151,14 @@ Rules:
                 audio_devices: vec!["default".to_string()],
                 use_pii_removal: true,
                 analytics_id: uuid::Uuid::new_v4().to_string(),
+                analytics_enabled: !crate::local_edition::ENABLED,
                 ignored_windows,
                 ..screenpipe_config::RecordingSettings::default()
             },
             ai_presets: vec![default_free_preset],
             is_loading: false,
-            ui_locale: "system".to_string(),
-            ui_localization_enabled: false,
+            ui_locale: if crate::local_edition::ENABLED { "zh-CN" } else { "system" }.to_string(),
+            ui_localization_enabled: crate::local_edition::ENABLED,
             dev_mode: false,
             #[cfg(target_os = "macos")]
             ocr_engine: "apple-native".to_string(),
@@ -2220,7 +2221,7 @@ Rules:
             update_channel: default_update_channel(),
             auto_update_pipes: true,
             enhanced_ai: false,
-            remote_log_collection_enabled: true,
+            remote_log_collection_enabled: !crate::local_edition::ENABLED,
             remote_log_collection_user_id: None,
             #[cfg(target_os = "macos")]
             overlay_mode: "fullscreen".to_string(),
@@ -3108,6 +3109,7 @@ pub fn init_store(app: &AppHandle) -> Result<SettingsStore, String> {
     }
 
     if !managed_mode
+        && !crate::local_edition::ENABLED
         && can_run_settings_migrations
         && migrate_remote_logs_default_enabled(&mut store)
     {
@@ -3783,7 +3785,7 @@ mod tests {
 
     #[test]
     fn remote_log_collection_defaults_to_enabled() {
-        assert!(SettingsStore::default().remote_log_collection_enabled);
+        assert_eq!(SettingsStore::default().remote_log_collection_enabled, !crate::local_edition::ENABLED);
         assert!(SettingsStore::default()
             .remote_log_collection_user_id
             .is_none());

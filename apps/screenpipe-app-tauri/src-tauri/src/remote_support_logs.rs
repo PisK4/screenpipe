@@ -329,7 +329,7 @@ mod imp {
     }
 
     fn current_context(app: &AppHandle) -> Option<DeviceContext> {
-        if crate::app_mode::is_managed(app) {
+        if crate::local_edition::ENABLED || crate::app_mode::is_managed(app) {
             return None;
         }
         let settings = crate::store::SettingsStore::get(app).ok().flatten()?;

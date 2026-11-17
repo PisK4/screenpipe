@@ -34,6 +34,7 @@ import {
 } from "@/lib/app-entitlement";
 import { useSettings } from "@/lib/hooks/use-settings";
 import { useManagedPolicy } from "@/lib/hooks/use-managed-policy";
+import { LOCAL_EDITION } from "@/lib/local-edition";
 import { isPrimaryWindow } from "@/lib/utils/is-primary-window";
 import { commands } from "@/lib/utils/tauri";
 import { EnterpriseLicensePrompt } from "@/components/enterprise-license-prompt";
@@ -133,6 +134,7 @@ export function AppEntitlementGate({
     submitLicenseKey,
     policy: managedPolicy,
   } = useManagedPolicy();
+  const cloudAccountEnabled = !LOCAL_EDITION || (isManagedDeploymentResolved && isManagedDeployment);
   // When the org policy requires account sign-in, the license key can't
   // authenticate — don't offer it. Best-effort: known from the last fetched
   // or cached policy, and always known right after a key was refused.
@@ -278,6 +280,7 @@ export function AppEntitlementGate({
   // Once build detection confirms this is the consumer app, however, a
   // restricted enterprise member must not advance into consumer setup.
   const shouldGate = authenticationStatus === "not_required"
+    && isManagedDeploymentResolved && !isManagedDeployment && !shouldGateForEnterpriseApp
     ? false
     : isOnboardingRoute
     ? isManagedDeploymentResolved && shouldGateForEnterpriseApp
@@ -378,7 +381,7 @@ export function AppEntitlementGate({
   // app restart needed. Cheap local read, guarded against overlap, and the
   // interval clears itself the moment the token comes back.
   useEffect(() => {
-    if (devBypass || !tokenPending) return;
+    if (devBypass || !tokenPending || !cloudAccountEnabled) return;
     let cancelled = false;
     const attempt = async () => {
       if (rehydratingRef.current) return;
@@ -398,7 +401,7 @@ export function AppEntitlementGate({
       cancelled = true;
       clearInterval(id);
     };
-  }, [devBypass, tokenPending]);
+  }, [cloudAccountEnabled, devBypass, tokenPending]);
 
   useEffect(() => {
     // Build detection is asynchronous in newly-created webviews. `shouldGate`

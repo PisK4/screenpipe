@@ -140,7 +140,7 @@ fn recording_access_policy(
         return false;
     }
     if authentication_status == crate::startup_auth::AuthenticationStatus::NotRequired {
-        return true;
+        return !crate::local_edition::ENABLED || !is_enterprise_build || enterprise_authorized;
     }
     // Debug builds may bypass consumer billing while developing locally, but
     // managed recording policy remains authoritative in every build. Keep the
@@ -195,6 +195,9 @@ pub(crate) fn server_access_allowed(app: &tauri::AppHandle, store: &SettingsStor
         return false;
     }
 
+    if crate::local_edition::personal_access(store) {
+        return true;
+    }
     server_access_policy(
         crate::app_mode::for_settings(store),
         cfg!(debug_assertions),
@@ -207,7 +210,8 @@ pub(crate) fn server_access_allowed(app: &tauri::AppHandle, store: &SettingsStor
 /// Personal accounts may record on a verified free plan. Managed accounts and
 /// deployments require native organization policy and seat authorization.
 pub(crate) fn recording_access_allowed(app: &tauri::AppHandle, store: &SettingsStore) -> bool {
-    let trial_activation_paywall = !crate::should_skip_onboarding()
+    let trial_activation_paywall = !crate::local_edition::personal_access(store)
+        && !crate::should_skip_onboarding()
         && OnboardingStore::get(app)
             .ok()
             .flatten()
@@ -418,11 +422,16 @@ pub(crate) fn refresh_history_access_policy(
     policy.set_last_24_hours(history_access_restricted(
         crate::app_mode::for_settings(settings),
         settings.is_free_or_unattributed_user(),
+        crate::local_edition::personal_access(settings),
     ));
 }
 
-fn history_access_restricted(is_enterprise_build: bool, free_or_unattributed: bool) -> bool {
-    !is_enterprise_build && free_or_unattributed
+pub(crate) fn history_access_restricted(
+    is_managed: bool,
+    free_or_unattributed: bool,
+    local_personal: bool,
+) -> bool {
+    !is_managed && !local_personal && free_or_unattributed
 }
 
 fn capture_intended_now(wants_recording: &AtomicBool) -> bool {
@@ -2465,7 +2474,7 @@ mod recording_access_tests {
             false,
             AuthenticationStatus::NotRequired,
         ));
-        assert!(recording_access_policy(
+        assert_eq!(recording_access_policy(
             true,
             false,
             false,
@@ -2473,7 +2482,7 @@ mod recording_access_tests {
             false,
             false,
             AuthenticationStatus::NotRequired,
-        ));
+        ), !crate::local_edition::ENABLED);
     }
 
     #[test]
@@ -2489,17 +2498,33 @@ mod history_access_tests {
 
     #[test]
     fn consumer_free_and_unattributed_accounts_are_restricted() {
-        assert!(history_access_restricted(false, true));
+        assert!(history_access_restricted(false, true, false));
     }
 
     #[test]
     fn verified_paid_consumer_is_unrestricted() {
-        assert!(!history_access_restricted(false, false));
+        assert!(!history_access_restricted(false, false, false));
     }
 
     #[test]
     fn enterprise_build_is_unrestricted_without_consumer_plan_truth() {
-        assert!(!history_access_restricted(true, true));
+        assert!(!history_access_restricted(true, true, false));
+    }
+
+    #[test]
+    fn local_personal_history_does_not_require_account_or_plan_truth() {
+        use screenpipe_engine::history_access::HistoryAccessPolicy;
+        let now = "2026-08-24T20:00:00Z".parse::<chrono::DateTime<chrono::Utc>>().unwrap();
+        let old = now - chrono::Duration::days(2);
+        for _restart in 0..2 {
+            let policy = HistoryAccessPolicy::unrestricted();
+            for _token_refresh in 0..3 {
+                policy.set_last_24_hours(history_access_restricted(false, true, true));
+                assert!(!policy.is_restricted());
+                assert!(policy.allows(old, now));
+                assert_eq!(policy.clamp_start(Some(old), now), Some(old));
+            }
+        }
     }
 }
 

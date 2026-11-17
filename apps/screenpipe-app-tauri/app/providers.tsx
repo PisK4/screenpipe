@@ -36,6 +36,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "@/lib/query-client";
 import { DesktopRemoteControl } from "@/components/desktop-remote-control";
 import { commands } from "@/lib/utils/tauri";
+import { LOCAL_EDITION } from "@/lib/local-edition";
 
 const STARTUP_AUTHENTICATION_STATUS_ENV =
   "SCREENPIPE_STARTUP_AUTHENTICATION_STATUS";
@@ -116,7 +117,7 @@ export const Providers = forwardRef<
       // plus pollute prod analytics with test traffic.
       const isE2E = process.env.NEXT_PUBLIC_SCREENPIPE_E2E === "true";
       const isBrowserDev = Boolean(process.env.NEXT_PUBLIC_SCREENPIPE_WEB_DEV);
-      if (isDebug || isE2E || isBrowserDev) return;
+      if (LOCAL_EDITION || isDebug || isE2E || isBrowserDev) return;
       // Read the cached analytics preference to sync PostHog opt-in/out
       // after init. undefined = first boot → allow capturing (default true).
       const cachedEnabled = readCachedAnalyticsEnabled();

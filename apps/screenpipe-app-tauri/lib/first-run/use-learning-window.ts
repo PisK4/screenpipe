@@ -9,6 +9,8 @@ import { listen } from "@tauri-apps/api/event";
 import posthog from "posthog-js";
 
 import { commands, type AIPreset } from "@/lib/utils/tauri";
+import { LOCAL_EDITION } from "@/lib/local-edition";
+import { useEnterpriseBuildStatus } from "@/lib/hooks/use-is-enterprise-build";
 import {
   LEARNING_POLL_INTERVAL_MS,
   LEARNING_WINDOW_CEILING_MS,
@@ -56,6 +58,8 @@ export type LearningWindowOptions = {
 export function useLearningWindow(
   _options: LearningWindowOptions = {},
 ): LearningWindowView {
+  const { isEnterprise, resolved } = useEnterpriseBuildStatus();
+  const localPersonal = LOCAL_EDITION && resolved && !isEnterprise;
   const [state, setState] = useState<FirstRunLearningState>(readLearningWindow);
   const [capturedApps, setCapturedApps] = useState<FirstRunCapturedApp[]>([]);
   const [previewStartedAt, setPreviewStartedAt] = useState<string | null>(null);
@@ -89,7 +93,7 @@ export function useLearningWindow(
         }
         return;
       }
-      setActivationState(trialActivationState(native.currentStep));
+      setActivationState(localPersonal ? "inactive" : trialActivationState(native.currentStep));
       const startedAt = native.firstRunSummaryStartedAt ?? native.completedAt;
 
       if (phase === "learning" && startedAt) {
@@ -132,7 +136,7 @@ export function useLearningWindow(
       clearInterval(timer);
       void unlisten.then((off) => off()).catch(() => {});
     };
-  }, []);
+  }, [localPersonal]);
 
   useEffect(() => {
     if (
@@ -199,7 +203,7 @@ export function useLearningWindow(
     // the persisted gate before retiring it so treatment keeps its summary.
     const native = await commands.getOnboardingStatus();
     if (native.status !== "ok") throw new Error(native.error);
-    const renderedActivation = trialActivationState(native.data.currentStep);
+    const renderedActivation = localPersonal ? "inactive" : trialActivationState(native.data.currentStep);
     if (renderedActivation !== "summary") {
       if (renderedActivation !== "paywall") setState(markLearningDone());
       return;
@@ -211,7 +215,7 @@ export function useLearningWindow(
       eligible_new_install: true,
     });
     setActivationState("paywall");
-  }, []);
+  }, [localPersonal]);
   // Notification persistence is native; retained for the existing view contract.
   const markNotificationSent = useCallback(() => {}, []);
   const markReadyShown = useCallback(() => {

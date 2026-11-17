@@ -8,9 +8,10 @@ import { useGT } from "gt-react";
 
 type FlagCallback = (keys: string[], variants: Record<string, unknown>, context?: { errorsLoading?: boolean }) => void;
 const mocks = vi.hoisted(() => ({
-  useSettings: vi.fn(), primary: true, callbacks: new Set<FlagCallback>(), writes: vi.fn(),
+  useSettings: vi.fn(), primary: true, local: false, callbacks: new Set<FlagCallback>(), writes: vi.fn(),
 }));
 vi.mock("@/lib/hooks/use-settings", () => ({ useSettings: () => mocks.useSettings() }));
+vi.mock("@/lib/local-edition", () => ({ get LOCAL_EDITION() { return mocks.local; } }));
 vi.mock("@/lib/utils/is-primary-window", () => ({ isPrimaryWindow: () => mocks.primary }));
 vi.mock("@tauri-apps/plugin-os", () => ({ locale: async () => "ja-JP" }));
 vi.mock("posthog-js", () => ({ default: {
@@ -22,8 +23,8 @@ vi.mock("posthog-js", () => ({ default: {
 vi.mock("@/lib/i18n/generated.json", async () => {
   const { hashMessage } = await import("gt-i18n/internal");
   return { default: {
-    defaultLocale: "en", locales: ["ja"], mode: "cached", revision: "rollout-test",
-    translations: { ja: { [hashMessage("Settings", { $format: "ICU" })]: "設定" } },
+    defaultLocale: "en", locales: ["ja", "zh-CN"], mode: "cached", revision: "rollout-test",
+    translations: { ja: { [hashMessage("Settings", { $format: "ICU" })]: "設定" }, "zh-CN": { [hashMessage("Settings", { $format: "ICU" })]: "设置" } },
     coverage: {}, fallbacks: {}, causes: [],
   } };
 });
@@ -56,6 +57,7 @@ async function flags(variants: Record<string, unknown>, errorsLoading = false) {
 
 beforeEach(() => {
   mocks.primary = true;
+  mocks.local = false;
   mocks.writes.mockReset().mockResolvedValue(undefined);
   localStorage.clear();
   vi.spyOn(console, "info").mockImplementation(() => {});
@@ -67,6 +69,16 @@ test.each(["system", "ja"])("defaults to English with no selector for saved loca
   expect(await screen.findByRole("heading", { name: "Settings" })).toBeVisible();
   expect(document.documentElement.lang).toBe("en");
   expect(screen.queryByTestId("language-selector")).toBeNull();
+  expect(mocks.writes).not.toHaveBeenCalled();
+});
+
+test("本地版无需 PostHog 初始化或 flag 即可显示中文和语言选择器", async () => {
+  mocks.local = true;
+  render(<App configured="zh-CN" ready={false} />);
+  expect(await screen.findByRole("heading", { name: "设置" })).toBeVisible();
+  expect(document.documentElement.lang).toBe("zh-CN");
+  expect(screen.getByTestId("language-selector")).toBeVisible();
+  expect(mocks.callbacks.size).toBe(0);
   expect(mocks.writes).not.toHaveBeenCalled();
 });
 

@@ -13,10 +13,26 @@ const state = vi.hoisted(() => ({
   lateWrites: [] as string[],
   deferredWrites: [] as (() => void)[],
   events: new Map<string, Set<() => void>>(),
+  local: false,
+  enterprise: false,
+  resolved: true,
+  interceptorToken: undefined as undefined | (() => string | undefined),
+}));
+vi.mock("@/lib/local-edition", () => ({
+  get LOCAL_EDITION() { return state.local; },
+}));
+vi.mock("@/lib/auth-guard", () => ({
+  installAuthInterceptor: (getToken: () => string | undefined) => {
+    state.interceptorToken = getToken;
+  },
 }));
 vi.mock("../use-is-enterprise-build", () => ({
-  invalidateEnterpriseBuildStatus: () => {}, resolveEnterpriseBuild: async () => false,
-  isResolvedConsumerBuild: async () => true,
+  invalidateEnterpriseBuildStatus: () => {},
+  resolveEnterpriseBuild: async () => state.enterprise,
+  isResolvedConsumerBuild: async () => state.resolved && !state.enterprise,
+  useEnterpriseBuildStatus: () => ({
+    isEnterprise: state.enterprise, resolved: state.resolved, error: false,
+  }),
 }));
 vi.mock("@tauri-apps/plugin-store", () => ({ Store: { load: async () => ({
   get: async () => structuredClone(state.settings),
@@ -63,6 +79,8 @@ async function mount() {
   return hook;
 }
 beforeEach(() => {
+  state.local = false; state.enterprise = false; state.resolved = true;
+  state.interceptorToken = undefined;
   state.settings = { ...createDefaultSettingsObject(), deviceId: "logout-test" };
   state.token = null; state.signedOut = false; state.pauseSave = null;
   state.lateWrites = []; state.deferredWrites = []; state.events.clear();
@@ -71,6 +89,40 @@ beforeEach(() => {
   } }), { status: 200 })));
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+describe("本地版账户后台请求", () => {
+  it.each([false, true])("个人模式不刷新残留账户，解析完成=%s", async resolved => {
+    state.local = true; state.resolved = resolved;
+    state.token = "stored-session";
+    state.settings.user = { id: "stored-user", token: state.token };
+    await mount();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(state.interceptorToken?.()).toBeUndefined();
+    expect(state.token).toBe("stored-session");
+  });
+
+  it("显式登录仍可保存账户", async () => {
+    state.local = true;
+    const hook = await mount();
+    await act(async () => { await hook.result.current.loadUser("deliberate-login"); });
+    expect(fetch).toHaveBeenCalled();
+    expect(state.token).toBe("deliberate-login");
+    expect(hook.result.current.settings.user?.id).toBe("test-user");
+  });
+
+  it("解析为 managed 后恢复账户刷新和认证拦截", async () => {
+    state.local = true; state.resolved = false;
+    state.token = "managed-session";
+    state.settings.user = { id: "test-user", token: state.token };
+    const hook = await mount();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(state.interceptorToken?.()).toBeUndefined();
+    state.enterprise = true; state.resolved = true;
+    hook.rerender();
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(state.interceptorToken?.()).toBe("managed-session");
+  });
+});
 
 describe("logout during account persistence", () => {
   it.each([false, true])("does not restore the native session after signout (unknown plan=%s)", async unknownPlan => {

@@ -34,6 +34,21 @@ test('localization mode and finalized snapshot invalidate the frontend cache; ra
 	}
 })
 
+test('本地个人版开关改变前端缓存，不能复用另一模式的产物', async () => {
+	const root = await fs.mkdtemp(path.join(os.tmpdir(), 'screenpipe-edition-hash-'))
+	const prior = process.env.SCREENPIPE_LOCAL_EDITION
+	try {
+		delete process.env.SCREENPIPE_LOCAL_EDITION
+		const ordinary = await computeInputHash(root)
+		process.env.SCREENPIPE_LOCAL_EDITION = '1'
+		expect(await computeInputHash(root)).not.toBe(ordinary)
+	} finally {
+		if (prior === undefined) delete process.env.SCREENPIPE_LOCAL_EDITION
+		else process.env.SCREENPIPE_LOCAL_EDITION = prior
+		await fs.rm(root, { recursive: true, force: true })
+	}
+})
+
 test('native backend changes do not invalidate the frontend input hash', async () => {
 	const root = await fs.mkdtemp(path.join(os.tmpdir(), 'screenpipe-frontend-hash-'))
 	try {

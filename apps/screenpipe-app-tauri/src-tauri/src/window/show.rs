@@ -491,6 +491,7 @@ impl ShowRewindWindow {
         let allowed_while_hidden = allowed_while_hidden_ui(&id, onboarding_store.is_completed);
 
         if onboarding_store.blocks_trial_activation_app()
+            && !crate::local_edition::personal_access_for_app(app)
             && !crate::should_skip_onboarding()
             && !matches!(&id, RewindWindowId::Home | RewindWindowId::PermissionRecovery)
         {

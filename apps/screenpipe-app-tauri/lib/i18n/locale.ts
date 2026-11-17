@@ -8,6 +8,10 @@ export function resolveLocale(configured: string, system: readonly string[], ava
     const normalized = candidate.replaceAll("_", "-").toLowerCase();
     const exact = supported.get(normalized);
     if (exact) return exact;
+    if (/^zh(?:$|-(?:hans|cn|sg)(?:-|$))/.test(normalized)) {
+      const simplified = supported.get("zh-cn");
+      if (simplified) return simplified;
+    }
     const base = supported.get(normalized.split("-")[0]);
     if (base) return base;
   }

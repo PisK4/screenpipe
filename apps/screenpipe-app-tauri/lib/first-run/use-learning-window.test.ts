@@ -10,8 +10,14 @@ const mocks = vi.hoisted(() => ({
   setOnboardingStep: vi.fn(async () => undefined),
   capture: vi.fn(),
   fetchRecentActivity: vi.fn().mockResolvedValue(null),
+  local: false,
+  enterprise: false,
 }));
 
+vi.mock("@/lib/hooks/use-is-enterprise-build", () => ({
+  useEnterpriseBuildStatus: () => ({ isEnterprise: mocks.enterprise, resolved: true, error: false }),
+}));
+vi.mock("@/lib/local-edition", () => ({ get LOCAL_EDITION() { return mocks.local; } }));
 vi.mock("posthog-js", () => ({ default: { capture: mocks.capture } }));
 vi.mock("@tauri-apps/api/event", () => ({
   listen: vi.fn(async () => () => {}),
@@ -72,10 +78,19 @@ beforeEach(() => {
   }
   window.localStorage.clear();
   vi.clearAllMocks();
+  mocks.local = false;
+  mocks.enterprise = false;
   mocks.fetchRecentActivity.mockResolvedValue(null);
 });
 
 describe("native first-run summary projection", () => {
+  it("本地构建进入 managed 后仍保留既有试用状态", async () => {
+    mocks.local = true; mocks.enterprise = true;
+    mocks.getOnboardingStatus.mockResolvedValue(nativeStatus("ready", "managed-chat", "trial-activation-v1-paywall"));
+    const { result } = renderHook(() => useLearningWindow());
+    await waitFor(() => expect(result.current.activationState).toBe("paywall"));
+  });
+
   it("shows the native writing phase without starting an agent in React", async () => {
     mocks.getOnboardingStatus.mockResolvedValue(nativeStatus("writing"));
     const { result } = renderHook(() => useLearningWindow());
@@ -176,6 +191,17 @@ describe("native first-run summary projection", () => {
     await act(async () => result.current.markSummaryRendered());
 
     expect(readLearningWindow().phase).toBe("ready");
+    expect(mocks.setOnboardingStep).not.toHaveBeenCalled();
+  });
+
+  it.each(["trial-activation-v1-summary", "trial-activation-v1-paywall"])("本地个人版不会用残留 %s 锁定主界面", async (step) => {
+    mocks.local = true;
+    mocks.getOnboardingStatus.mockResolvedValue(nativeStatus("ready", "old-summary", step));
+    const { result } = renderHook(() => useLearningWindow());
+    await waitFor(() => expect(result.current.phase).toBe("ready"));
+    expect(result.current.activationState).toBe("inactive");
+    await act(async () => result.current.markSummaryRendered());
+    expect(result.current.phase).toBe("done");
     expect(mocks.setOnboardingStep).not.toHaveBeenCalled();
   });
 

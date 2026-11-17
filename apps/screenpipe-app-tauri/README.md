@@ -209,6 +209,36 @@ resets on a full reload; native restart persistence requires a disposable app te
 Current snapshot coverage and fallback causes are in `.localization/coverage.json`.
 Counts describe extracted messages; verify rendered surfaces before delivery.
 
+## 中文本地个人版
+
+本地个人版使用同一个构建输入 `SCREENPIPE_LOCAL_EDITION=1` 派生 Next 的公开常量和 Rust 的编译配置，必须同时设置 `SCREENPIPE_I18N_MODE=cached`。不要单独设置 `NEXT_PUBLIC_SCREENPIPE_LOCAL_EDITION`。该组合不能与 `enterprise-build` 同时构建；运行时发现组织部署或受限组织账户时，仍执行原有组织授权。
+
+从当前目录执行：
+
+```bash
+bun install --frozen-lockfile
+bun scripts/pre_build.js
+SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run i18n:prepare
+SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run build
+```
+
+`bun run build` 仅验证前端并生成静态产物。原生测试与一次性开发二进制必须使用官方队列：
+
+```bash
+SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run test:tauri local_edition::tests
+SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run build:tauri:dev
+```
+
+这两个原生命令需要机器级 sccache；队列或缓存不可用时必须停止，不能改用裸 Cargo/Tauri。`build:tauri:dev` 生成开发二进制，不安装或覆盖当前 App。需要稳定 macOS TCC 身份的签名 `.app` 按 [macOS 构建说明](../../docs/macos-dev-builds.md) 单独处理。
+
+个人模式保留权限引导、必要录制设置和引擎启动，无需云账号或付费方案即可录制和查询已保存历史。账户自动刷新、认证定时检查、云额度轮询、账户／推荐／升级入口在个人模式关闭；组织模式仍保留原有流程。个人模式的历史 API 和时间线不使用商业 24 小时限制，用户设置的保留期限、隐私保护和本地 API 认证仍有效。默认不初始化 PostHog，原生强制使用既有遥测关闭保护。主动使用云功能或检查更新仍可能访问网络。
+
+中文词表位于 `scripts/i18n/catalogs/zh-CN.json`，键是英文源文，ID 和结构来自真实 GT collector。词表随快照的 `sourceIdentity` 校验；改译文后必须重新 prepare，旧快照会被拒绝。新安装默认简体中文，可显式切回 English；已保存的语言选择保持有效。中文启用不等待在线灰度。macOS 权限说明生成在 `zh-Hans.lproj/InfoPlist.strings`，系统弹窗的语言仍由 macOS 决定。
+
+2026-11-17 本地验证：Bun 相关测试 46 项通过；前端综合回归 17 文件 368 项通过（含 Activity 历史边界）。`SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run build` 退出 0，完成 TypeScript 检查、18 个静态页面生成和导出；仍有 Tailwind 类名歧义及 Workflows 动态依赖警告，构建脚本跳过 lint。当前快照中文覆盖前端 952／5,789 条、原生 356／358 条；其余回退英文，不能视为全 App 汉化。快照结构摘要校验通过，技术失败原因 `causes` 为空。浏览器 mock 已验证通用、外观、权限、主导航及账户深链；截图和测试日志在忽略的 `.localization/` 目录。
+
+原生链路：首次 `bun run test:tauri local_edition::tests` 因机器未装 sccache 报错 `machine-wide sccache is required; refusing local compilation`（Cargo 未启动）；装上 sccache 0.19.0 后又因只装了 Xcode Command Line Tools、缺完整 Xcode 而在 `permission-flow` 的 SwiftUI 宏插件处失败。安装完整 Xcode 27.2 并把 Rust 工具链临时加入 PATH 后，官方队列原生测试全部通过：`local_edition::tests` 1 passed、`activity_history` 42 passed、`recording::history_access_tests` 4 passed、`startup_auth` 10 passed、`recording::recording_access_tests` 通过（各日志在 `.localization/native-test-*.log`），整 crate 编译成功。`bun run build:tauri:dev` 构建成功；`APPLE_SIGNING_IDENTITY="Fenri Local" bun run tauri:build` 生成并签名 `screenpipe.app`（`codesign --verify --deep --strict` 通过，未公证）。最终二进制在全部 Activity 修复完成后重新构建，签名产物备份于 `~/.screenpipe-local-edition-final.app`；早前安装的 `/Applications/screenpipe.app` 是补入 952 译文之后、Activity 原生修复之前的版本。已补入首启／聊天高频译文（948→952）。Activity 的 24h 商业限制已在前台 `effectiveActivityRange` 与原生 `settings_restrict_activity_history` 两层统一到共享 predicate，个人本地版无账号保留 7d/custom 和完整读取范围。无账号采集落盘、暂停恢复、重启和超过 24 小时历史的真实 HTTP/MCP 查询仍需在真实 App 中完整验收。没有修改默认数据目录结构，也没有迁移或覆盖已有真实用户数据。
+
 ## dev builds are isolated from your installed app
 
 `bun run dev:tauri` and `bun run build:tauri:dev` do **not** touch the

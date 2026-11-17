@@ -28,6 +28,7 @@ import {
 	normalizeAppUser,
 } from "@/lib/app-entitlement";
 import { screenpipeWebUrl } from "@/lib/web-url";
+import { LOCAL_EDITION } from "@/lib/local-edition";
 import type { SourceCitation } from "@/lib/source-citations";
 import type {
 	EnterpriseAppUpdatePolicy,
@@ -42,6 +43,7 @@ import {
 	invalidateEnterpriseBuildStatus,
 	isResolvedConsumerBuild,
 	resolveEnterpriseBuild,
+	useEnterpriseBuildStatus,
 } from "./use-is-enterprise-build";
 import {
 	clearLegacyUserGoalCategory,
@@ -729,10 +731,10 @@ const applyProCloudAudioDefaults = (settings: Settings): Settings => {
 };
 
 let DEFAULT_SETTINGS: Settings = {
-            uiLocale: "system",
-            uiLocalizationEnabled: process.env.NEXT_PUBLIC_SCREENPIPE_WEB_DEV === "mock"
+            uiLocale: LOCAL_EDITION ? "zh-CN" : "system",
+            uiLocalizationEnabled: LOCAL_EDITION || (process.env.NEXT_PUBLIC_SCREENPIPE_WEB_DEV === "mock"
               && typeof window !== "undefined"
-              && new URLSearchParams(window.location.search).get("mockLocalization") === "true",
+              && new URLSearchParams(window.location.search).get("mockLocalization") === "true"),
 			dataSyncEnabled: false,
 			activitiesEnabled: false,
 			activitiesIntervalMinutes: 15,
@@ -772,8 +774,8 @@ let DEFAULT_SETTINGS: Settings = {
 			ignoredMeetingApps: [],
 			teamFilters: { ignoredWindows: [], includedWindows: [], ignoredUrls: [] },
 
-			analyticsEnabled: true,
-			remoteLogCollectionEnabled: true,
+			analyticsEnabled: !LOCAL_EDITION,
+			remoteLogCollectionEnabled: !LOCAL_EDITION,
 			remoteLogCollectionUserId: null,
 			audioChunkDuration: 30,
 			useChineseMirror: false,
@@ -1616,6 +1618,10 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 	const [settings, setSettings] = useState<Settings>(createDefaultSettingsObject());
 	const [isSettingsLoaded, setIsSettingsLoaded] = useState(false);
 	const [loadingError, setLoadingError] = useState<string | null>(null);
+	const { isEnterprise, resolved } = useEnterpriseBuildStatus();
+	const cloudAccountEnabled = !LOCAL_EDITION || (resolved && isEnterprise);
+	const cloudAccountEnabledRef = useRef(cloudAccountEnabled);
+	cloudAccountEnabledRef.current = cloudAccountEnabled;
 
 	// Load settings on mount
 	useEffect(() => {
@@ -1704,6 +1710,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 	useEffect(() => {
 		installAuthInterceptor(
 			() => {
+				if (!cloudAccountEnabledRef.current) return undefined;
 				const user = settingsRef.current.user as
 					| (User & { __e2eSkipAccountRefresh?: boolean })
 					| null
@@ -1761,7 +1768,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 	// Retries with exponential backoff so transient network failures don't
 	// leave the user stuck on a stale tier for the entire session.
 	useEffect(() => {
-		if (!isSettingsLoaded) return;
+		if (!isSettingsLoaded || !cloudAccountEnabled) return;
 		const token = settings.user?.token;
 		if (!token) return;
 		// E2E account seeds already contain the exact server response that their
@@ -1809,7 +1816,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 		attemptLoad();
 		return () => { cancelled = true; };
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [isSettingsLoaded, settings.user?.token]);
+	}, [cloudAccountEnabled, isSettingsLoaded, settings.user?.token]);
 
 	// Identify the user in PostHog. When a Clerk-authenticated user is present,
 	// we identify by clerk_id (matches the web's identify call), so PostHog
@@ -1817,7 +1824,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 	// desktop-app profile. Before switching, alias the machine analyticsId to
 	// the clerk_id so prior anonymous app events also merge forward.
 	useEffect(() => {
-		if (!settings.analyticsId) return;
+		if (LOCAL_EDITION || !settings.analyticsId) return;
 
 		// Cache the stable per-install id so posthog.init() in providers.tsx can
 		// bootstrap with it on the next launch/window — before this effect runs —

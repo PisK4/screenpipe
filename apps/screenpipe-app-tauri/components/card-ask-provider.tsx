@@ -15,6 +15,8 @@ import {
   isExpiringCardlessGrant,
 } from "@/lib/card-ask/gating";
 import { useSettings } from "@/lib/hooks/use-settings";
+import { useManagedPolicy } from "@/lib/hooks/use-managed-policy";
+import { LOCAL_EDITION } from "@/lib/local-edition";
 import type { AppUser } from "@/lib/app-entitlement";
 
 /**
@@ -32,6 +34,12 @@ import type { AppUser } from "@/lib/app-entitlement";
  * same window.
  */
 export function CardAskProvider() {
+  const { isManagedDeployment, isManagedDeploymentResolved } = useManagedPolicy();
+  if (LOCAL_EDITION && (!isManagedDeploymentResolved || !isManagedDeployment)) return null;
+  return <CloudCardAskProvider />;
+}
+
+function CloudCardAskProvider() {
   const businessTrialReminderEnabled =
     useFeatureFlagEnabled(BUSINESS_TRIAL_CARD_REMINDER_FLAG) === true;
   const { ready, activeTrigger, arm, isFirstAsk, dismiss, consume } =

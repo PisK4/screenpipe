@@ -30,6 +30,7 @@ const mocks = vi.hoisted(() => ({
   loadUser: vi.fn().mockResolvedValue(undefined),
   updateSettings: vi.fn().mockResolvedValue(undefined),
   state: { isSettingsLoaded: true, user: null as any },
+  local: false,
   enterpriseResolutionError: false,
   enterprise: {
     isManagedDeployment: false,
@@ -42,6 +43,9 @@ const mocks = vi.hoisted(() => ({
   submitLicenseKey: vi.fn(async () => ({ ok: true })),
 }));
 
+vi.mock("@/lib/local-edition", () => ({
+  get LOCAL_EDITION() { return mocks.local; },
+}));
 vi.mock("@/lib/hooks/use-settings", () => ({
   useSettings: () => ({
     settings: { user: mocks.state.user },
@@ -129,6 +133,7 @@ describe("AppEntitlementGate", () => {
     vi.stubEnv("NEXT_PUBLIC_SCREENPIPE_DEV_BILLING_BYPASS", "false");
     vi.stubEnv("NEXT_PUBLIC_SCREENPIPE_DEV_LOGIN_SKIP", "false");
     mocks.state = { isSettingsLoaded: true, user: null };
+    mocks.local = false;
     mocks.enterpriseResolutionError = false;
     mocks.windowLabel = "home";
     mocks.enterprise = {
@@ -202,6 +207,38 @@ describe("AppEntitlementGate", () => {
 
     expect(screen.getByTestId("protected-app")).toBeInTheDocument();
     expect(mocks.stopScreenpipe).not.toHaveBeenCalled();
+  });
+
+  it.each([false, true])("本地个人模式不启动令牌恢复轮询，模式已解析=%s", async resolved => {
+    vi.useFakeTimers();
+    try {
+      mocks.local = true;
+      mocks.enterprise.isManagedDeploymentResolved = resolved;
+      mocks.state.user = baseUser({ token: undefined });
+      render(<AppEntitlementGate authenticationStatus="not_required">{protectedApp}</AppEntitlementGate>);
+      await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
+      expect(mocks.getCloudToken).not.toHaveBeenCalled();
+      expect(mocks.loadUser).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("本地构建在 managed 模式仍可恢复组织令牌", async () => {
+    mocks.local = true;
+    mocks.enterprise.isManagedDeployment = true;
+    mocks.state.user = baseUser({ token: undefined });
+    mocks.getCloudToken.mockResolvedValueOnce("managed-token");
+    render(<AppEntitlementGate authenticationStatus="not_required">{protectedApp}</AppEntitlementGate>);
+    await waitFor(() => expect(mocks.loadUser).toHaveBeenCalledWith("managed-token", true));
+  });
+
+  it("个人版免登录快照不会放行后来进入的组织模式", () => {
+    mocks.enterprise.isManagedDeployment = true;
+    mocks.enterprise.isManagedAuthenticated = false;
+    mocks.enterprise.authenticationState = "choice";
+    render(<AppEntitlementGate authenticationStatus="not_required">{protectedApp}</AppEntitlementGate>);
+    expect(screen.queryByTestId("protected-app")).not.toBeInTheDocument();
   });
 
   it("leaves enterprise authentication on the onboarding login step", () => {
