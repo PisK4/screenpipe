@@ -72,6 +72,20 @@ pub fn uses_positive_selection(filters: &WindowFilters) -> bool {
     filters.has_window_patterns()
 }
 
+/// macOS 14+ already runs the redacted display source for every capture. Visual
+/// probes must read its prepared preview instead of opening a second persistent
+/// ScreenCaptureKit stream, which would submit its own consent requests.
+pub fn uses_filtered_display_capture() -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        cidre::api::macos_available("14.0")
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        false
+    }
+}
+
 /// Share the existing screenshot producer with visual-change detection. These
 /// pixels are a diff preview only, never authorization to save a screenshot.
 #[cfg(target_os = "macos")]

@@ -254,8 +254,11 @@ pub(super) async fn cached_preview(id: u32) -> anyhow::Result<Option<DynamicImag
             return Ok(None);
         };
         let frame = producer.frames.borrow().clone();
-        let frame = frame
-            .ok_or_else(|| anyhow!("continuous screenshot source has no prepared preview yet"))?;
+        let Some(frame) = frame else {
+            // The producer exists but has not published its first frame yet.
+            // Visual probes skip this tick; they must not open a second stream.
+            return Ok(None);
+        };
         (producer.clone(), frame)
     };
     capture_on_worker(CAPTURE_SLOT.clone(), DEADLINE, move || async move {
