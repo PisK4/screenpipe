@@ -14,12 +14,23 @@ use std::sync::{
     atomic::{AtomicBool, AtomicU64, Ordering},
     Arc, Mutex,
 };
+use std::time::{Duration, Instant};
 use tokio::sync::Notify;
 
 static SLOTS: Lazy<Mutex<HashMap<u32, Arc<Slot>>>> = Lazy::new(|| Mutex::new(HashMap::new()));
 
 static SOURCE_OWNERS: Lazy<Mutex<HashMap<u32, u64>>> = Lazy::new(|| Mutex::new(HashMap::new()));
 static NEXT_SOURCE_OWNER: AtomicU64 = AtomicU64::new(0);
+
+/// Do not attempt another native stream start after an attempt was admitted.
+/// The outer native deadline can drop the start future, so the attempt marker
+/// must be written before awaiting the OS.
+pub(super) const START_GRACE: Duration = Duration::from_secs(30);
+/// A background display release waits this long for another capture request.
+pub(crate) const IDLE_RELEASE_GRACE: Duration = Duration::from_secs(60);
+/// After the stream reports a stop, wait before asking the OS to start again.
+const STOP_COOLDOWN: Duration = Duration::from_secs(5);
+const CONSENT_STOP_COOLDOWN: Duration = Duration::from_secs(60);
 
 /// Own the background screenshot source for one monitor recording session.
 /// Source recreation inside that session does not release its ownership.
@@ -48,6 +59,15 @@ impl Drop for SourceOwner {
     }
 }
 
+#[derive(Default)]
+struct Lifecycle {
+    last_used: Option<Instant>,
+    /// Written before `stream.start().await`; cleared only on success.
+    start_attempted_at: Option<Instant>,
+    /// Earliest time another native start is admitted.
+    start_not_before: Option<Instant>,
+}
+
 pub(super) struct Slot {
     id: u32,
     active: AtomicBool,
@@ -55,11 +75,63 @@ pub(super) struct Slot {
     sequence: Arc<AtomicU64>,
     pub(super) producer: Mutex<Option<Arc<super::macos::Producer>>>,
     pub(super) cancelled: Notify,
+    lifecycle: Mutex<Lifecycle>,
+    release_task: Mutex<Option<tokio::task::JoinHandle<()>>>,
 }
 
 impl Slot {
     pub(super) fn is_active(&self) -> bool {
         self.active.load(Ordering::Acquire)
+    }
+
+    pub(super) fn touch(&self) {
+        self.lifecycle
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .last_used = Some(Instant::now());
+    }
+    /// A failed or interrupted start must not be retried on the next tick.
+    fn restart_deferred_until(&self, now: Instant) -> Option<Instant> {
+        let lifecycle = self.lifecycle.lock().unwrap_or_else(|e| e.into_inner());
+        start_deferred_until(
+            now,
+            lifecycle.start_attempted_at,
+            lifecycle.start_not_before,
+        )
+    }
+
+    fn began_start(&self) {
+        self.lifecycle
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .start_attempted_at = Some(Instant::now());
+    }
+
+    fn started(&self) {
+        let mut lifecycle = self.lifecycle.lock().unwrap_or_else(|e| e.into_inner());
+        lifecycle.start_attempted_at = None;
+        lifecycle.start_not_before = None;
+        lifecycle.last_used = Some(Instant::now());
+    }
+
+    fn defer_start(&self, until: Instant) {
+        let mut lifecycle = self.lifecycle.lock().unwrap_or_else(|e| e.into_inner());
+        lifecycle.start_not_before = Some(until);
+    }
+}
+
+fn start_deferred_until(
+    now: Instant,
+    attempted_at: Option<Instant>,
+    not_before: Option<Instant>,
+) -> Option<Instant> {
+    let attempted = attempted_at
+        .filter(|at| now.saturating_duration_since(*at) < START_GRACE)
+        .map(|at| at + START_GRACE);
+    let cooldown = not_before.filter(|until| *until > now);
+    match (attempted, cooldown) {
+        (Some(attempted), Some(cooldown)) => Some(attempted.max(cooldown)),
+        (attempted, cooldown) => attempted.or(cooldown),
     }
 }
 
@@ -76,6 +148,8 @@ pub(super) fn slot(id: u32) -> Arc<Slot> {
                 sequence: Arc::new(AtomicU64::new(0)),
                 producer: Mutex::new(None),
                 cancelled: Notify::new(),
+                lifecycle: Mutex::new(Lifecycle::default()),
+                release_task: Mutex::new(None),
             })
         })
         .clone()
@@ -129,6 +203,68 @@ pub(super) fn existing_slot(id: u32) -> Option<Arc<Slot>> {
         .unwrap_or_else(|e| e.into_inner())
         .get(&id)
         .cloned()
+}
+
+/// Remaining start backoff for the producer entry point. Checked before any
+/// ShareableContent enumeration so a deferred stream costs one lock, not two
+/// native calls per tick.
+pub(super) fn restart_deferred(slot: &Slot) -> Option<Duration> {
+    let now = Instant::now();
+    slot.restart_deferred_until(now)
+        .map(|until| until.saturating_duration_since(now))
+}
+
+/// Release a background display's screenshot source only after it has been
+/// idle for [`IDLE_RELEASE_GRACE`]. A sparse background capture must not tear
+/// down and restart the native stream between adjacent screenshots.
+pub(crate) fn release_after_idle(id: u32) {
+    request_release(id, IDLE_RELEASE_GRACE);
+}
+
+pub(crate) fn request_release(id: u32, grace: Duration) {
+    let Some(slot) = existing_slot(id) else {
+        return;
+    };
+    let mut task = slot
+        .release_task
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    if let Some(previous) = task.take() {
+        previous.abort();
+    }
+    let weak = Arc::downgrade(&slot);
+    *task = Some(tokio::spawn(async move {
+        tokio::time::sleep(grace).await;
+        let Some(slot) = weak.upgrade() else {
+            return;
+        };
+        let used_recently = slot
+            .lifecycle
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .last_used
+            .is_some_and(|at| at.elapsed() < grace);
+        if used_recently {
+            return;
+        }
+        // Never invalidate a replacement slot created after this request.
+        if existing_slot(id).is_some_and(|current| Arc::ptr_eq(&current, &slot)) {
+            invalidate(id);
+        }
+    }));
+}
+
+/// Whether a capture or preview touched this monitor inside `within`. Used by
+/// the legacy-stream idle release to avoid tearing down a stream that just
+/// became active again.
+pub(crate) fn recently_used(id: u32, within: Duration) -> bool {
+    existing_slot(id).is_some_and(|slot| {
+        slot.lifecycle
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .last_used
+            .is_some_and(|at| at.elapsed() < within)
+    })
 }
 
 // CoreVideo reference counting is thread safe. A retained SCK image owns an
@@ -336,10 +472,12 @@ async fn source(
     } else {
         let removed = slot.stream.lock().unwrap_or_else(|e| e.into_inner()).take();
         drop(removed);
-        // Visual probes previously owned a second 2fps producer. They read
-        // this source while it is active, so retire that legacy handle here.
-        // HD owns a separate stream and is unaffected by this API.
-        sck_rs::invalidate_monitor_stream(slot.id);
+        if let Some(remaining) = restart_deferred(slot) {
+            return Err(anyhow!(
+                "screenshot stream restart deferred ({:.1}s remaining)",
+                remaining.as_secs_f64()
+            ));
+        }
         let shared = Arc::new(Shared {
             enabled: AtomicBool::new(true),
             state: Mutex::new(State::default()),
@@ -375,11 +513,16 @@ async fn source(
                 Some(&native.queue),
             )
             .map_err(|e| anyhow!("screenshot stream add output: {e:?}"))?;
+        slot.began_start();
         match native.stream.start().await {
-            Ok(()) => super::consent::clear(),
+            Ok(()) => {
+                super::consent::clear();
+                slot.started();
+            }
             Err(error) => {
                 let cause = format!("{error:?}");
                 super::consent::note_text(&cause);
+                slot.defer_start(Instant::now() + START_GRACE);
                 return Err(anyhow!("screenshot stream start: {cause}"));
             }
         }
@@ -447,6 +590,13 @@ pub(super) async fn frame(
             if let Some(error) = &state.error {
                 let error = error.clone();
                 drop(state);
+                let failure = super::consent::classify_text(&error);
+                let cooldown = if failure.is_consent() {
+                    CONSENT_STOP_COOLDOWN
+                } else {
+                    STOP_COOLDOWN
+                };
+                slot.defer_start(Instant::now() + cooldown);
                 suspend(slot);
                 return Err(anyhow!("screenshot stream stopped: {error}"));
             }
@@ -660,5 +810,44 @@ mod tests {
             assert!(Arc::ptr_eq(&slot(id), &live));
         }
         invalidate(id);
+    }
+
+    #[test]
+    fn start_attempt_and_failure_cooldown_both_defer_restart() {
+        let now = Instant::now();
+        assert_eq!(start_deferred_until(now, None, None), None);
+        assert_eq!(
+            start_deferred_until(now, Some(now), None),
+            Some(now + START_GRACE)
+        );
+        // The marker survives the outer deadline but expires on its own.
+        assert_eq!(
+            start_deferred_until(now + START_GRACE, Some(now), None),
+            None
+        );
+        assert_eq!(
+            start_deferred_until(now, Some(now), Some(now + Duration::from_secs(45))),
+            Some(now + Duration::from_secs(45))
+        );
+        assert_eq!(
+            start_deferred_until(now, Some(now), Some(now + Duration::from_secs(20))),
+            Some(now + START_GRACE)
+        );
+    }
+
+    #[tokio::test]
+    async fn idle_release_waits_for_grace_and_is_cancelled_by_activity() {
+        let id = 4_000_000_006;
+        let slot = slot(id);
+        slot.touch();
+        request_release(id, Duration::from_millis(50));
+        tokio::time::sleep(Duration::from_millis(10)).await;
+        slot.touch();
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        assert!(existing_slot(id).is_some());
+
+        request_release(id, Duration::from_millis(10));
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        assert!(existing_slot(id).is_none());
     }
 }

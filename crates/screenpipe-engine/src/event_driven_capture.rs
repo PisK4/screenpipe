@@ -1457,13 +1457,24 @@ pub(crate) async fn event_driven_capture_loop(
                     &monitor_liveness,
                     screenpipe_screen::CaptureLoopStage::ReleaseStream,
                 );
+                // A display that just went cold may still be captured once
+                // more before the loop settles; release both sources only
+                // after an idle grace so adjacent screenshots do not force a
+                // native stream restart.
+                #[cfg(target_os = "macos")]
+                screenpipe_screen::stream_invalidation::invalidate_monitor_stream_after_idle(
+                    monitor_id,
+                );
+                #[cfg(not(target_os = "macos"))]
                 monitor.release_capture_stream();
             }
             was_cold = is_cold;
             let accessibility_is_active = matches!(capture_state, CaptureState::Active);
             if should_suspend_on_focus_away(accessibility_was_active, accessibility_is_active) {
                 #[cfg(target_os = "macos")]
-                screenpipe_screen::stream_invalidation::release_screenshot_stream(monitor_id);
+                screenpipe_screen::stream_invalidation::release_screenshot_stream_after_idle(
+                    monitor_id,
+                );
                 if let Err(error) = tree_walker
                     .suspend_with_timeout(Duration::from_millis(250))
                     .await
@@ -3382,7 +3393,10 @@ async fn do_capture(
     if !monitor_hosts_focus {
         // A sparse background-display screenshot must not leave a continuous
         // preview running throughout Warm state. HD has a separate owner.
-        screenpipe_screen::stream_invalidation::release_screenshot_stream(params.monitor_id);
+        // Release after an idle grace so adjacent screenshots reuse the stream.
+        screenpipe_screen::stream_invalidation::release_screenshot_stream_after_idle(
+            params.monitor_id,
+        );
     }
     // This scalar is the screenshot's app identity. Read it immediately after
     // ScreenCaptureKit returns so no process object travels with the pixels.

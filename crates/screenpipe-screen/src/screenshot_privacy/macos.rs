@@ -135,6 +135,7 @@ pub(super) async fn capture_filtered(
         excluded_ids,
     };
     let slot = super::stream::slot(monitor.id());
+    slot.touch();
     let producer = {
         let mut entry = slot.producer.lock().unwrap_or_else(|e| e.into_inner());
         entry
@@ -246,6 +247,7 @@ pub(super) async fn cached_preview(id: u32) -> anyhow::Result<Option<DynamicImag
     let Some(slot) = super::stream::existing_slot(id) else {
         return Ok(None);
     };
+    slot.touch();
     let (producer, frame) = {
         let producer = slot.producer.lock().unwrap_or_else(|e| e.into_inner());
         let Some(producer) = producer.as_ref() else {
@@ -945,6 +947,7 @@ fn prune_layers(
 fn needs_restore_area(redactions: &[super::scene::Rect], rect: super::scene::Rect) -> bool {
     redactions
         .iter()
+        .filter(|redaction| redaction.intersects(rect))
         .filter_map(|redaction| redaction.intersection(rect))
         .map(|overlap| u64::from(overlap.width) * u64::from(overlap.height))
         .sum::<u64>()
@@ -1227,6 +1230,14 @@ async fn prepare(
     // ShareableContent is itself a native ScreenCaptureKit request, and the
     // scene retry loop would otherwise submit it several times per second.
     super::consent::ensure_allowed()?;
+    // A deferred native start must be checked before ShareableContent
+    // enumeration, otherwise every tick still performs two native queries.
+    if let Some(remaining) = super::stream::restart_deferred(stream_slot) {
+        return Err(anyhow!(
+            "screenshot stream restart deferred ({:.1}s remaining)",
+            remaining.as_secs_f64()
+        ));
+    }
     let detector = sources
         .ignore_incognito_windows
         .then(|| screenpipe_a11y::incognito::create_detector(sources.enhanced_incognito_detection));

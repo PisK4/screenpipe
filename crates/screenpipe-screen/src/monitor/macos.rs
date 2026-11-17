@@ -35,6 +35,17 @@ static MACOS_CG_FALLBACK_WORKERS: Lazy<Arc<tokio::sync::Semaphore>> =
 const MACOS_CAPTURE_TIMEOUT: Duration = Duration::from_secs(12);
 const MACOS_CG_FALLBACK_TIMEOUT: Duration = Duration::from_secs(2);
 
+/// A repeated legacy SCK failure must not invalidate the persistent stream on
+/// every attempt. The privacy producer has its own lifecycle and must survive a
+/// legacy (unfiltered) capture error for the same monitor.
+const LEGACY_STREAM_RELEASE_COOLDOWN: Duration = Duration::from_secs(30);
+static LEGACY_STREAM_RELEASES: Lazy<std::sync::Mutex<std::collections::HashMap<u32, Instant>>> =
+    Lazy::new(|| std::sync::Mutex::new(std::collections::HashMap::new()));
+
+fn release_allowed(now: Instant, last: Option<Instant>) -> bool {
+    last.is_none_or(|at| now.saturating_duration_since(at) >= LEGACY_STREAM_RELEASE_COOLDOWN)
+}
+
 /// ScreenCaptureKit can stop delivering the `SCShareableContent` completion
 /// callback after a capture teardown or update. Serialize healthy calls; the
 /// async sck-rs API makes a timed-out enumeration cancellable without leaving
@@ -468,7 +479,7 @@ impl SafeMonitor {
                     // would multiply native requests.
                     return Err(sck_error);
                 }
-                self.release_capture_stream();
+                self.release_legacy_capture_stream();
                 let image = self.capture_xcap_bounded().await.map_err(|cg_error| {
                     anyhow::anyhow!(
                         "SCK capture failed ({sck_error}); CoreGraphics fallback failed ({cg_error})"
@@ -521,7 +532,7 @@ impl SafeMonitor {
             let consent_failure = error.downcast_ref::<consent::BackoffError>().is_some()
                 || consent::classify_text(&error.to_string()).is_consent();
             if !consent_failure {
-                self.release_capture_stream();
+                self.release_legacy_capture_stream();
             }
         }
         result
@@ -542,6 +553,22 @@ impl SafeMonitor {
 
     pub fn release_capture_stream(&self) {
         crate::stream_invalidation::invalidate_monitor_stream(self.monitor_id);
+    }
+
+    /// Invalidate only the legacy `sck-rs` stream after a capture error, and at
+    /// most once per [`LEGACY_STREAM_RELEASE_COOLDOWN`] per monitor. A failing
+    /// legacy capture must not repeatedly tear down the redacted producer.
+    fn release_legacy_capture_stream(&self) {
+        let now = Instant::now();
+        let mut releases = LEGACY_STREAM_RELEASES
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        if !release_allowed(now, releases.get(&self.monitor_id).copied()) {
+            return;
+        }
+        releases.insert(self.monitor_id, now);
+        drop(releases);
+        crate::stream_invalidation::invalidate_legacy_capture_stream(self.monitor_id);
     }
 
     pub fn last_capture_seq(&self) -> Option<u64> {
@@ -1195,6 +1222,18 @@ mod tests {
         LOOKUP_CACHE_TEST_LOCK
             .lock()
             .unwrap_or_else(|e| e.into_inner())
+    }
+
+    #[test]
+    fn legacy_stream_release_is_rate_limited() {
+        let now = Instant::now();
+        assert!(release_allowed(now, None));
+        assert!(!release_allowed(now + Duration::from_secs(29), Some(now)));
+        assert!(release_allowed(
+            now + LEGACY_STREAM_RELEASE_COOLDOWN,
+            Some(now)
+        ));
+        assert!(release_allowed(now + Duration::from_secs(120), Some(now)));
     }
 
     fn cache_test_monitor(id: u32) -> SafeMonitor {
