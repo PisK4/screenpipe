@@ -6,6 +6,7 @@ import { homeDir } from "@tauri-apps/api/path";
 import { getVersion } from "@tauri-apps/api/app";
 import { commands } from "@/lib/utils/tauri";
 import { saveWithPresetReassignment } from "@/lib/ai-preset-deletion";
+import defaultPresetContract from "@/lib/default-ai-preset.json";
 import { platform } from "@tauri-apps/plugin-os";
 import { Store } from "@tauri-apps/plugin-store";
 import { emit, listen } from "@tauri-apps/api/event";
@@ -656,39 +657,40 @@ const PIPES_PRESET_ID = "pipes";
 const SCREENPIPE_PRESET_ID = "screenpipe";
 
 export function makeDefaultPresets(isPro: boolean): AIPreset[] {
-	if (isPro) {
-		return [
-			{
-				id: CHAT_PRESET_ID,
-				provider: "screenpipe-cloud",
-				url: "",
-				model: "auto",
-				maxContextChars: 200000,
-				defaultPreset: true,
-				prompt: "",
-			},
-			{
-				id: PIPES_PRESET_ID,
-				provider: "screenpipe-cloud",
-				url: "",
-				model: "auto",
-				maxContextChars: 200000,
-				defaultPreset: false,
-				prompt: "",
-			},
-		];
+	// All builds seed an editable, unconfigured local connection. The Cloud
+	// provider is gone from the desktop Pi path; leaving endpoint/model empty
+	// makes the runtime fail closed with an actionable error until configured.
+	const ids = isPro ? [CHAT_PRESET_ID, PIPES_PRESET_ID] : [SCREENPIPE_PRESET_ID];
+	return ids.map((id, index) => ({
+		id,
+		provider: "custom",
+		apiKey: "",
+		url: "",
+		model: "",
+		maxContextChars: 200000,
+		defaultPreset: index === 0,
+		prompt: "",
+	}));
+}
+
+/** Returns true when it replaced the untouched default with the Pro pair. */
+export function upgradeAnonymousDefaultPreset(settings: Settings): boolean {
+	if ((settings as any)._presetsSeededForUser || !settings.user?.token) return false;
+	const isPro = settings.user.cloud_subscribed === true;
+	const presets = settings.aiPresets ?? [];
+	const first = presets[0] as (AIPreset & { apiKey?: string }) | undefined;
+	const isAnonymousPlaceholder =
+		presets.length === 1 &&
+		!!first &&
+		[SCREENPIPE_PRESET_ID, "screenpipe-cloud"].includes(first.id) &&
+		first.provider === "custom" &&
+		!first.url && !first.model && !first.apiKey &&
+		first.prompt === defaultPresetContract.prompt;
+	if (isPro && isAnonymousPlaceholder) {
+		settings.aiPresets = makeDefaultPresets(true) as any;
 	}
-	return [
-		{
-			id: SCREENPIPE_PRESET_ID,
-			provider: "screenpipe-cloud",
-			url: "",
-			model: "auto",
-			maxContextChars: 200000,
-			defaultPreset: true,
-			prompt: "",
-		},
-	];
+	(settings as any)._presetsSeededForUser = true;
+	return isPro && isAnonymousPlaceholder;
 }
 
 const DEFAULT_AUDIO_ENGINE = "whisper-large-v3-turbo-quantized";
@@ -1275,20 +1277,11 @@ function createSettingsStore() {
 		// get() returns directly when there are no stored settings).
 
 		// b2 seed: the first time we see a logged-in user, replace the anonymous
-		// "screenpipe" placeholder with the pro pair (chat + pipes) IF they're pro.
-		// Anonymous users keep the placeholder forever (which is correct — non-pro
-		// stays on the single "screenpipe" auto preset). Existing users with their
-		// own presets are untouched. Runs exactly once per install.
-		if (!(settings as any)._presetsSeededForUser && settings.user?.token) {
-			const isPro = settings.user?.cloud_subscribed === true;
-			const presets = settings.aiPresets ?? [];
-			const isAnonymousPlaceholder =
-				presets.length === 1 &&
-				(presets[0] as any)?.id === SCREENPIPE_PRESET_ID &&
-				(presets[0] as any)?.provider === "screenpipe-cloud";
-			if (isPro && isAnonymousPlaceholder) {
-				settings.aiPresets = makeDefaultPresets(true) as any;
-			}
+		// untouched default placeholder with the pro pair (chat + pipes) IF they're
+		// pro. Existing users with their own presets are untouched. Runs once/install.
+		if (upgradeAnonymousDefaultPreset(settings)) {
+			needsUpdate = true;
+		} else if (!(settings as any)._presetsSeededForUser && settings.user?.token) {
 			(settings as any)._presetsSeededForUser = true;
 			needsUpdate = true;
 		}
