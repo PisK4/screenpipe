@@ -2,8 +2,8 @@
 
 <p align="center">
   本地优先的上下文层：采集屏幕与音频、建立本地索引，供内置 AI 与外部 Agent 使用。
-  <strong>本 fork 免产品账号、免订阅门禁</strong>；采集、历史查询与内置 AI 使用用户自己的 Provider，
-  不需要 Screenpipe 产品账号。商业/团队/企业产品线及上游产品说明见文末「关于上游」。
+  <strong>本地个人模式下，启动、录制与历史查询无需 Screenpipe 产品账号或订阅授权。</strong>
+  内置 AI 保留并逐步接入用户自己的 Provider。商业/团队/企业产品线及上游产品说明见文末「关于上游」。
 </p>
 
 <p align="center">
@@ -29,30 +29,32 @@ screenpipe 事件驱动地采集屏幕（无障碍树优先、OCR 兜底）和�
 
 ## 本地运行
 
-本仓库是源码版，**不是**上游的付费桌面发行版；不要使用 `screenpipe.com/how-to-install` 的安装包来判断本 fork 的行为。
+本仓库是源码版；上游桌面安装包与下面的 npm 包不包含本 fork 的源码改动。先按 [CONTRIBUTING.md](CONTRIBUTING.md) 准备开发环境，再从仓库根目录进入 App 目录。以下启动方式按需选择，前台服务退出后再运行下一条：
 
 ```bash
+cd apps/screenpipe-app-tauri
+bun install --frozen-lockfile
+
 # 浏览器 mock（仅前端布局和 React，最快）
-cd apps/screenpipe-app-tauri && bun run dev:web
+SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run dev:web
 
 # 原生桌面开发循环（需要本机原生构建队列与 sccache）
-bun run dev:tauri
+SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run dev:tauri
 
-# 一次性构建原生测试二进制
-bun run build:tauri:dev
-
-# macOS：把已构建的 debug-dev bundle 安装到 /Applications
-bun run app:install:local
+# 一次性构建原生测试二进制，不生成或安装 .app bundle
+SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run build:tauri:dev
 ```
 
-CLI 方式（上游命令，本 fork 的行为以本地代码为准）：
+这些命令均在 `apps/screenpipe-app-tauri` 执行。受管组织模式仍使用原有授权流程，详见 [App README](apps/screenpipe-app-tauri/README.md#中文本地个人版)。macOS 替换已安装 App 是独立操作，会重新构建、签名并主动交接当前录制；获得本机替换授权后，按 [macOS 构建说明](docs/macos-dev-builds.md#本地个人版构建并替换已安装-app)先预检再安装。
+
+以下 CLI 命令使用 npm registry 的上游发行包，不会运行当前 checkout 中的修改：
 
 ```bash
 npx screenpipe record
 npx screenpipe setup
 ```
 
-给编码 Agent 配 MCP：
+给编码 Agent 配 MCP（同样使用上游发布包；验证本 fork 的 MCP 改动时，按 [MCP 源码构建说明](packages/screenpipe-mcp/README.md#option-4-from-source)运行本地构建）：
 
 ```bash
 claude mcp add screenpipe -- npx -y screenpipe-mcp@latest
@@ -82,8 +84,8 @@ claude mcp add screenpipe -- npx -y screenpipe-mcp@latest
 - [Testing](docs/TESTING.md)：回归清单与验证指引。
 - [Native builds](docs/macos-dev-builds.md)：受支持的构建与测试命令。
 - [App publication](docs/human-only-app-publication.md)：发布边界。
-- `docs/sdd.md`、`.specify/`、`specs/`：Spec Kit 迭代流程（若本 checkout 中存在；脚手架仍在编写中）。
-- `docs/fork-audit/`：长期方向与历史审计（可能只存在于主 checkout，按固定 Git 对象读取）。
+- `docs/sdd.md`、`.specify/`、`specs/`：若本 checkout 中存在，按其约定进行 Spec Kit 迭代；缺失时按当前任务已确认的范围工作。
+- [fork-audit](docs/fork-audit/README.md)：长期方向与历史审计；若本 checkout 已有 `docs/fork-audit/LOCAL-INFRA-CUT-PLAN.md`，当前取舍以该评估为准。缺失相关材料时，从主 checkout 或 Git 历史读取并记录使用的提交。
 
 根 [package.json](package.json) 暴露的 `@screenpipe/workflows-ui` 供以 Git 依赖方式安装本仓库的项目使用；它不是根级 JS workspace 或应用。仓库内应用直接依赖 `packages/workflows-ui`，两个 manifest 的 exports 与 dependencies 需保持一致。
 
