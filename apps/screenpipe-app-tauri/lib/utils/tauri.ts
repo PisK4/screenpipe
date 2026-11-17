@@ -2704,7 +2704,7 @@ async setEnhancedAiSuggestions(enabled: boolean, token: string) : Promise<Result
 }
 },
 /**
- * Called by the frontend after fetching the enterprise policy.
+ * Called by the native policy owner after authenticating enterprise policy.
  */
 async setEnterprisePolicy(hiddenSections: string[], enforceAutoStart: boolean) : Promise<void> {
     await TAURI_INVOKE("set_enterprise_policy", { hiddenSections, enforceAutoStart });

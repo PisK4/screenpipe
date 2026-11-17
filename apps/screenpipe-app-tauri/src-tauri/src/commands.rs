@@ -1229,12 +1229,11 @@ pub async fn set_cloud_token(
     // `loadUser` writes the fresh plan before calling this command. Refresh the
     // already-running pipe manager before any fallible persistence.
     let settings = crate::store::SettingsStore::get(&app).ok().flatten();
-    // Missing/corrupt settings are Unknown, never paid. Keep the non-destructive
-    // cap until positive paid truth is available.
+    // 缺少设置时也遵循本地个人版策略，组织模式仍保守限制。
     let restrict_paid_features = settings
         .as_ref()
         .map(|settings| settings.restricts_paid_local_features())
-        .unwrap_or(true);
+        .unwrap_or_else(|| !crate::local_edition::personal_access_for_app(&app));
     if let Some(settings) = settings.as_ref() {
         crate::recording::refresh_history_access_policy(&state.history_access, settings);
     } else {

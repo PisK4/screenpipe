@@ -2529,16 +2529,7 @@ impl SettingsStore {
         {
             config.port = p;
         }
-        match self.local_plan_policy() {
-            LocalPlanPolicy::VerifiedFree => {
-                config.max_non_template_pipes = Some(2);
-            }
-            LocalPlanPolicy::Unknown => {
-                // Unknown must never inherit paid/unlimited behavior.
-                config.max_non_template_pipes = Some(2);
-            }
-            LocalPlanPolicy::VerifiedPaid => {}
-        }
+        config.max_non_template_pipes = self.restricts_paid_local_features().then_some(2);
         config
     }
 
@@ -2645,7 +2636,7 @@ impl SettingsStore {
     }
 
     pub(crate) fn restricts_paid_local_features(&self) -> bool {
-        self.is_free_or_unattributed_user()
+        !crate::local_edition::personal_access(self) && self.is_free_or_unattributed_user()
     }
 
     pub(crate) fn has_account_identity(&self) -> bool {
@@ -4077,8 +4068,47 @@ mod tests {
         );
     }
 
+    #[tokio::test]
+    #[cfg(screenpipe_local_edition)]
+    async fn local_personal_pipes_survive_refresh_and_restart_without_a_limit() {
+        use screenpipe_core::pipes::PipeManager;
+        use std::collections::HashMap;
+
+        let root = tempfile::tempdir().unwrap();
+        let pipes_dir = root.path().join("pipes");
+        let settings = SettingsStore::default();
+        assert_eq!(settings.local_plan_policy(), LocalPlanPolicy::Unknown);
+        let config = settings.to_recording_config(root.path().to_path_buf());
+        assert_eq!(config.max_non_template_pipes, None);
+        let mut manager = PipeManager::new(pipes_dir.clone(), HashMap::new(), None, 0);
+        manager.set_max_non_template_pipes(config.max_non_template_pipes);
+        for name in ["first", "second", "third", "fourth"] {
+            // 安装前走与 set_cloud_token 相同的运行中策略刷新。
+            manager.set_max_non_template_pipes(settings.restricts_paid_local_features().then_some(2));
+            let source = root.path().join(format!("{name}.md"));
+            std::fs::write(
+                &source,
+                format!("---\nname: {name}\nschedule: every 1h\nenabled: false\n---\nLocal acceptance fixture.\n"),
+            )
+            .unwrap();
+            manager.install_pipe(source.to_str().unwrap()).await.unwrap();
+        }
+        assert_eq!(manager.list_pipes().await.len(), 4);
+        drop(manager);
+
+        let restored: SettingsStore =
+            serde_json::from_value(serde_json::to_value(settings).unwrap()).unwrap();
+        assert!(!restored.has_account_identity());
+        let config = restored.to_recording_config(root.path().to_path_buf());
+        assert_eq!(config.max_non_template_pipes, None);
+        let mut restarted = PipeManager::new(pipes_dir, HashMap::new(), None, 0);
+        restarted.set_max_non_template_pipes(config.max_non_template_pipes);
+        restarted.load_pipes().await.unwrap();
+        assert_eq!(restarted.list_pipes().await.len(), 4);
+    }
+
     #[test]
-    fn fresh_explicit_free_plan_applies_pipe_limit() {
+    fn fresh_explicit_free_plan_uses_build_pipe_policy() {
         let mut store = SettingsStore::default();
         store.user.id = Some("user_free".to_string());
         store.user.subscription_plan = Some("none".to_string());
@@ -4093,7 +4123,10 @@ mod tests {
         assert_eq!(store.local_plan_policy(), LocalPlanPolicy::VerifiedFree);
         assert!(store.is_free_or_unattributed_user());
         let config = store.to_recording_config(std::path::PathBuf::from("/tmp/screenpipe"));
-        assert_eq!(config.max_non_template_pipes, Some(2));
+        assert_eq!(
+            config.max_non_template_pipes,
+            (!crate::local_edition::ENABLED).then_some(2)
+        );
     }
 
     #[test]
@@ -4125,7 +4158,7 @@ mod tests {
     }
 
     #[test]
-    fn unknown_plan_is_pipe_limited() {
+    fn unknown_plan_uses_build_pipe_policy() {
         let mut store = SettingsStore::default();
         store.user.id = Some("user_unknown".to_string());
         store.user.subscription_plan = Some("standard".to_string());
@@ -4140,18 +4173,30 @@ mod tests {
 
         assert_eq!(store.local_plan_policy(), LocalPlanPolicy::Unknown);
         assert!(store.is_free_or_unattributed_user());
-        assert!(store.restricts_paid_local_features());
+        assert_eq!(
+            store.restricts_paid_local_features(),
+            !crate::local_edition::ENABLED
+        );
         let config = store.to_recording_config(std::path::PathBuf::from("/tmp/screenpipe"));
-        assert_eq!(config.max_non_template_pipes, Some(2));
+        assert_eq!(
+            config.max_non_template_pipes,
+            (!crate::local_edition::ENABLED).then_some(2)
+        );
     }
 
     #[test]
-    fn missing_identity_is_still_pipe_limited() {
+    fn missing_identity_uses_build_pipe_policy() {
         let store = SettingsStore::default();
         assert_eq!(store.local_plan_policy(), LocalPlanPolicy::Unknown);
-        assert!(store.restricts_paid_local_features());
+        assert_eq!(
+            store.restricts_paid_local_features(),
+            !crate::local_edition::ENABLED
+        );
         let config = store.to_recording_config(std::path::PathBuf::from("/tmp/screenpipe"));
-        assert_eq!(config.max_non_template_pipes, Some(2));
+        assert_eq!(
+            config.max_non_template_pipes,
+            (!crate::local_edition::ENABLED).then_some(2)
+        );
     }
 
     #[test]

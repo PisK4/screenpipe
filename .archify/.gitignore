@@ -1,0 +1,7 @@
+# 保留手写原型与 JSON 图稿；生成图页和本机回执留在本地。
+*.html
+!ai-connections-demo.html
+*.delivery.json
+*.finalize.json
+*.finalize-summary.json
+*.browser-check.json

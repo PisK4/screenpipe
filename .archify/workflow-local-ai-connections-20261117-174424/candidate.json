@@ -1,0 +1,185 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "本地 AI 连接改造：五步走",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "legend": {
+      "entries": {
+        "external": { "label": "决策门 / 最终结果" },
+        "backend": { "label": "运行时改造" },
+        "security": { "label": "数据与底线" },
+        "frontend": { "label": "设置界面" },
+        "cloud": { "label": "厂商模板" }
+      }
+    },
+    "output": ".archify/workflow-local-ai-connections-20261117-174424/local-ai-connections.html"
+  },
+  "lanes": [
+    { "id": "gate", "label": "先过的决策门" },
+    { "id": "build", "label": "五步改造" },
+    { "id": "keep", "label": "全程不变的底线" }
+  ],
+  "mainPath": ["p1", "p2", "p3", "p4", "p5", "done"],
+  "nodes": [
+    {
+      "id": "g_scope",
+      "lane": "gate",
+      "col": 0,
+      "type": "external",
+      "label": "先划范围",
+      "sublabel": "只改本地 Pi 推理；其他不碰",
+      "icon": "decision"
+    },
+    {
+      "id": "g_schema",
+      "lane": "gate",
+      "col": 1,
+      "type": "external",
+      "label": "先定数据存法",
+      "sublabel": "连接、模型、密钥先定存法",
+      "icon": "decision"
+    },
+    {
+      "id": "g_expand",
+      "lane": "gate",
+      "col": 4,
+      "type": "external",
+      "label": "先通后扩",
+      "sublabel": "通用路径跑通，再补模板",
+      "icon": "decision"
+    },
+    {
+      "id": "p1",
+      "lane": "build",
+      "col": 0,
+      "type": "backend",
+      "label": "① 断开托管推理",
+      "sublabel": "不用 Cloud；旧 preset 报错",
+      "tag": "阶段一",
+      "icon": "flag"
+    },
+    {
+      "id": "p2",
+      "lane": "build",
+      "col": 1,
+      "type": "security",
+      "label": "② 定好数据存法",
+      "sublabel": "连接/模型/密钥分开存",
+      "tag": "阶段二",
+      "icon": "security"
+    },
+    {
+      "id": "p3",
+      "lane": "build",
+      "col": 2,
+      "type": "backend",
+      "label": "③ 打通查找链路",
+      "sublabel": "preset→角色+连接+模型",
+      "tag": "阶段三",
+      "icon": "messagebus"
+    },
+    {
+      "id": "p4",
+      "lane": "build",
+      "col": 3,
+      "type": "frontend",
+      "label": "④ 重做设置界面",
+      "sublabel": "连接独立面板；发现模型",
+      "tag": "阶段四",
+      "icon": "frontend"
+    },
+    {
+      "id": "p5",
+      "lane": "build",
+      "col": 4,
+      "type": "cloud",
+      "label": "⑤ 补齐厂商模板",
+      "sublabel": "OpenAI、Gemini、Ollama 等",
+      "tag": "阶段五",
+      "icon": "cloud"
+    },
+    {
+      "id": "done",
+      "lane": "build",
+      "col": 5,
+      "type": "external",
+      "label": "本地 AI 连接可用",
+      "sublabel": "自己配模型；旧引用继续能用",
+      "icon": "success"
+    },
+    {
+      "id": "k1",
+      "lane": "keep",
+      "col": 0,
+      "type": "security",
+      "label": "组织托管与 CLI 照旧",
+      "sublabel": "共享 Cloud 能力与 CLI 不动",
+      "icon": "stop"
+    },
+    {
+      "id": "k2",
+      "lane": "keep",
+      "col": 2,
+      "type": "security",
+      "label": "AI 配错也不停录制",
+      "sublabel": "AI 出错也不停采集",
+      "icon": "stop"
+    },
+    {
+      "id": "k3",
+      "lane": "keep",
+      "col": 4,
+      "type": "security",
+      "label": "密钥不进分享与日志",
+      "sublabel": "确认写入成功才删旧 key",
+      "icon": "security"
+    }
+  ],
+  "edges": [
+    { "id": "e1", "from": "p1", "to": "p2", "label": "范围确认后" },
+    { "id": "e2", "from": "p2", "to": "p3", "label": "数据方案定了" },
+    { "id": "e3", "from": "p3", "to": "p4", "label": "解析器稳定" },
+    { "id": "e4", "from": "p4", "to": "p5", "label": "协议路径跑通" },
+    { "id": "e5", "from": "p5", "to": "done", "label": "模板补齐" },
+    { "id": "gate_1", "from": "g_scope", "to": "p1", "label": "先确认", "role": "branch", "variant": "dashed" },
+    { "id": "gate_2", "from": "g_schema", "to": "p2", "label": "先评审", "role": "branch", "variant": "dashed" },
+    { "id": "gate_3", "from": "g_expand", "to": "p5", "label": "先验证", "role": "branch", "variant": "dashed" },
+    { "id": "keep_1", "from": "p1", "to": "k1", "label": "照旧", "role": "branch", "variant": "dashed" },
+    { "id": "keep_2", "from": "p3", "to": "k2", "label": "采集优先", "role": "branch", "variant": "dashed" },
+    { "id": "keep_3", "from": "p4", "to": "k3", "label": "脱敏", "role": "branch", "variant": "dashed" }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "现在的问题（大白话）",
+      "items": [
+        "本地个人版其实还在用 Screenpipe 托管的模型服务，说好的“本地 AI”名不副实。",
+        "多个自定义连接都挤在同一个固定的 custom 通道上，后配的会盖掉先配的。",
+        "自定义地址留空时会偷偷回落到托管服务，而不是直接报错。",
+        "密钥可能混进可分享的配置里。"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "改完以后长什么样",
+      "items": [
+        "连接（地址 + 协议 + 密钥引用 + 模型目录）和角色（名字 + 提示词）分开存。",
+        "preset 继续当那根“稳定的线”，只负责把角色绑到某个连接上的某个模型；聊天、Pipes、摘要、workflow 都不用改引用。",
+        "每个连接按稳定 ID 生成自己的运行通道，互不覆盖；缺配置、缺密钥、模型被禁用就明确报错。",
+        "模型发现只是给候选清单，不代表推理、视觉或工具调用真的可用。"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "怎么读这张图",
+      "items": [
+        "上面一排是必须先过的决策门：门没过，不进入对应阶段。",
+        "中间一排是五个实施阶段，按箭头顺序推进；每个阶段单独交付、单独评审。",
+        "下面一排是全程红线：组织托管、CLI、录制采集、密钥与分享，任何时候都不能破。",
+        "这张图对应计划文档本身；尚未运行代码或真实验证，不是代码行为图。"
+      ]
+    }
+  ]
+}

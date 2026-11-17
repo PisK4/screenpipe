@@ -239,6 +239,12 @@ mod tests {
             super::for_settings(&SettingsStore::default()),
             expected == "true"
         );
+        let settings = SettingsStore::default();
+        let config = settings.to_recording_config(tempfile::tempdir().unwrap().path().to_path_buf());
+        assert_eq!(
+            config.max_non_template_pipes,
+            (expected == "true" || !crate::local_edition::ENABLED).then_some(2)
+        );
         assert!(
             !crate::enterprise_policy::recording_authorized(),
             "selecting managed mode must not grant recording authorization"
