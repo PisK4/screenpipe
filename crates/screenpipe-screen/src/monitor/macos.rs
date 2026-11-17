@@ -5,6 +5,7 @@
 use super::{
     update_monitor_cache, MonitorData, MonitorListError, SafeMonitor, SckMonitor, XcapMonitor,
 };
+use crate::screenshot_privacy::consent;
 use anyhow::Result;
 use image::DynamicImage;
 use once_cell::sync::Lazy;
@@ -346,9 +347,10 @@ impl SafeMonitor {
         excluded_window_ids: Vec<u32>,
         fresh: bool,
     ) -> Result<DynamicImage> {
+        consent::ensure_allowed()?;
         let monitor_id = self.monitor_id;
         let cached_sck = self.cached_sck.clone();
-        run_bounded_macos_capture(
+        let result = run_bounded_macos_capture(
             "ScreenCaptureKit",
             &MACOS_CAPTURE_SERIALIZER,
             MACOS_CAPTURE_WORKERS.clone(),
@@ -388,7 +390,14 @@ impl SafeMonitor {
                 .map_err(anyhow::Error::msg)
             },
         )
-        .await
+        .await;
+        match &result {
+            Ok(_) => consent::clear(),
+            Err(error) => {
+                consent::note_text(&format!("{error:#}"));
+            }
+        }
+        result
     }
 
     async fn capture_xcap_bounded(&self) -> Result<DynamicImage> {
@@ -450,6 +459,15 @@ impl SafeMonitor {
         match self.capture_sck_bounded(Vec::new(), fresh).await {
             Ok(image) => Ok(image),
             Err(sck_error) => {
+                if sck_error.downcast_ref::<consent::BackoffError>().is_some()
+                    || consent::classify_text(&sck_error.to_string()).is_consent()
+                {
+                    // The screen-recording grant is intact; only the new
+                    // direct-capture consent sheet is unresolved. A privacy-
+                    // weaker fallback or a stream teardown cannot help and
+                    // would multiply native requests.
+                    return Err(sck_error);
+                }
                 self.release_capture_stream();
                 let image = self.capture_xcap_bounded().await.map_err(|cg_error| {
                     anyhow::anyhow!(
@@ -499,8 +517,12 @@ impl SafeMonitor {
         let result = self
             .capture_sck_bounded(excluded_window_ids.to_vec(), fresh)
             .await;
-        if result.is_err() {
-            self.release_capture_stream();
+        if let Err(error) = &result {
+            let consent_failure = error.downcast_ref::<consent::BackoffError>().is_some()
+                || consent::classify_text(&error.to_string()).is_consent();
+            if !consent_failure {
+                self.release_capture_stream();
+            }
         }
         result
     }
@@ -1134,6 +1156,9 @@ impl SafeMonitor {
         excluded_window_ids: &[u32],
         snapshot_max_width: u32,
     ) -> Result<HdCapture> {
+        // HD is a second SCStream and would otherwise submit another consent
+        // request every retry while the prompt is unanswered.
+        consent::ensure_allowed()?;
         // Focus geometry is in points; encode sizing starts from backing pixels.
         let (native_width, native_height) = self.cached_sck.as_ref().map_or(
             (self.monitor_data.width, self.monitor_data.height),

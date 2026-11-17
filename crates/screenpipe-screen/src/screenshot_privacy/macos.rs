@@ -807,6 +807,7 @@ async fn sample_window_layer(
     width: usize,
     height: usize,
 ) -> anyhow::Result<LayerImage> {
+    super::consent::ensure_allowed()?;
     let mut cfg = sc::StreamCfg::new();
     cfg.set_width(width);
     cfg.set_height(height);
@@ -817,9 +818,17 @@ async fn sample_window_layer(
     if api::macos_available("15.0") {
         cfg.set_show_mouse_clicks(false);
     }
-    let sample = sc::ScreenshotManager::capture_sample_buf(filter, &cfg)
-        .await
-        .map_err(|e| anyhow!("screenshot scene layer ({width}x{height}): {e:?}"))?;
+    let sample = match sc::ScreenshotManager::capture_sample_buf(filter, &cfg).await {
+        Ok(sample) => {
+            super::consent::clear();
+            sample
+        }
+        Err(error) => {
+            let cause = format!("{error:?}");
+            super::consent::note_text(&cause);
+            return Err(anyhow!("screenshot scene layer ({width}x{height}): {cause}"));
+        }
+    };
     let pixels = sample
         .image_buf()
         .ok_or_else(|| anyhow!("missing screenshot pixels"))?
@@ -935,12 +944,24 @@ async fn prepare(
     let filters = &policy.filters;
     let sources = policy.sources;
     ensure!(stream_slot.is_active(), "screenshot capture invalidated");
+    // Never enumerate windows while a direct-capture consent sheet is pending:
+    // ShareableContent is itself a native ScreenCaptureKit request, and the
+    // scene retry loop would otherwise submit it several times per second.
+    super::consent::ensure_allowed()?;
     let detector = sources
         .ignore_incognito_windows
         .then(|| screenpipe_a11y::incognito::create_detector(sources.enhanced_incognito_detection));
-    let content = sc::ShareableContent::current()
-        .await
-        .map_err(|e| anyhow!("window enumeration: {e:?}"))?;
+    let content = match sc::ShareableContent::current().await {
+        Ok(content) => {
+            super::consent::clear();
+            content
+        }
+        Err(error) => {
+            let cause = format!("{error:?}");
+            super::consent::note_text(&cause);
+            return Err(anyhow!("window enumeration: {cause}"));
+        }
+    };
     let displays = content.displays();
     let display = displays
         .iter()
@@ -1119,9 +1140,17 @@ async fn prepare(
         detector.as_deref(),
         &policy.excluded_ids,
     )?;
-    let after = sc::ShareableContent::current()
-        .await
-        .map_err(|e| anyhow!("window revalidation: {e:?}"))?;
+    let after = match sc::ShareableContent::current().await {
+        Ok(after) => {
+            super::consent::clear();
+            after
+        }
+        Err(error) => {
+            let cause = format!("{error:?}");
+            super::consent::note_text(&cause);
+            return Err(anyhow!("window revalidation: {cause}"));
+        }
+    };
     let after_windows = after.windows();
     for (s, ok) in before.iter().zip(&allowed) {
         if *ok {

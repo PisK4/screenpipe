@@ -218,6 +218,7 @@ impl sc::stream::DelegateImpl for Receiver {
     ) {
         let shared = self.inner();
         let cause = format!("{error:?}");
+        super::consent::note_text(&cause);
         tracing::warn!(error = %cause, screenshot_outcome = "unavailable", "native screenshot stream stopped");
         let mut state = shared.state.lock().unwrap_or_else(|e| e.into_inner());
         state.frame = None;
@@ -321,6 +322,7 @@ async fn source(
         slot.active.load(Ordering::Acquire),
         "screenshot stream invalidated"
     );
+    super::consent::ensure_allowed()?;
     // This is called by the scene producer, never by an event consumer. A new
     // native generation captures the whole display for its entire lifetime.
     let existing = slot
@@ -372,11 +374,14 @@ async fn source(
                 Some(&native.queue),
             )
             .map_err(|e| anyhow!("screenshot stream add output: {e:?}"))?;
-        native
-            .stream
-            .start()
-            .await
-            .map_err(|e| anyhow!("screenshot stream start: {e:?}"))?;
+        match native.stream.start().await {
+            Ok(()) => super::consent::clear(),
+            Err(error) => {
+                let cause = format!("{error:?}");
+                super::consent::note_text(&cause);
+                return Err(anyhow!("screenshot stream start: {cause}"));
+            }
+        }
         {
             let mut entry = slot.stream.lock().unwrap_or_else(|e| e.into_inner());
             ensure!(
