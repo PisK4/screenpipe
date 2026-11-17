@@ -43,8 +43,8 @@ export function requirementVerifyArgs(requirement: string, bundle: string): stri
 // build has no notarization ticket, so that exec can be denied even though the
 // bundle verifies. Reopening the installed bundle through LaunchServices is the
 // same path a user takes and lets the system assess the new CDHash.
-export function shouldRelaunchThroughLaunchServices(oldExited: boolean, replacementRunning: boolean): boolean {
-  return oldExited && !replacementRunning;
+export function shouldRelaunchThroughLaunchServices(oldExited: boolean, replacementPid: number | undefined): boolean {
+  return oldExited && replacementPid === undefined;
 }
 
 export function localInstallEnvironment(source: NodeJS.ProcessEnv, identity: string): NodeJS.ProcessEnv {
@@ -233,7 +233,7 @@ async function install(checkOnly: boolean): Promise<void> {
       const nextPid = listener(3030);
       // Old instance drained and exited, but the direct-exec handoff was denied
       // by Gatekeeper: relaunch the installed bundle once via LaunchServices.
-      if (!relaunched && shouldRelaunchThroughLaunchServices(processStamp(pid) !== stamp, !nextPid)) {
+      if (!relaunched && shouldRelaunchThroughLaunchServices(processStamp(pid) !== stamp, nextPid)) {
         relaunched = true;
         console.log("旧实例已退出但新实例未接管；通过 LaunchServices 重新打开已安装 App。");
         command(["/usr/bin/open", "-a", INSTALLED]);

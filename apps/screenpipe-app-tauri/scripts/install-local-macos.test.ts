@@ -44,10 +44,10 @@ test("旧包 requirement 使用内联字符串校验，而不是把字符串当�
 });
 
 test("仅当旧实例已退出且没有新实例接管时才走 LaunchServices", () => {
-  expect(shouldRelaunchThroughLaunchServices(true, false)).toBe(true);
-  expect(shouldRelaunchThroughLaunchServices(true, true)).toBe(false);
-  expect(shouldRelaunchThroughLaunchServices(false, false)).toBe(false);
-  expect(shouldRelaunchThroughLaunchServices(false, true)).toBe(false);
+  expect(shouldRelaunchThroughLaunchServices(true, undefined)).toBe(true);
+  expect(shouldRelaunchThroughLaunchServices(true, 4321)).toBe(false);
+  expect(shouldRelaunchThroughLaunchServices(false, undefined)).toBe(false);
+  expect(shouldRelaunchThroughLaunchServices(false, 4321)).toBe(false);
 });
 
 test("相同版本重建可以替换，降级和不明版本拒绝", () => {
