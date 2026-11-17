@@ -69,6 +69,7 @@ impl Redaction {
             Self::Coverage { bounds, .. } => *bounds,
         }
     }
+    #[cfg(test)]
     pub fn intersects(&self, rect: Rect) -> bool {
         self.bounds().intersects(rect)
     }

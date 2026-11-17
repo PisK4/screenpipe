@@ -46,6 +46,32 @@ where
     }
 }
 
+#[cfg(any(target_os = "macos", test))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ProbeAction {
+    UsePreview,
+    Skip,
+    LegacyCapture,
+}
+
+/// On macOS 14+ the redacted display source is the only capture mechanism a
+/// visual probe may use. A missing preview (producer not ready) and a producer
+/// error both skip the tick; neither may open a second ScreenCaptureKit stream.
+#[cfg(any(target_os = "macos", test))]
+fn probe_action(filtered_capture: bool, has_preview: bool, producer_error: bool) -> ProbeAction {
+    if !filtered_capture {
+        return ProbeAction::LegacyCapture;
+    }
+    if producer_error {
+        return ProbeAction::Skip;
+    }
+    if has_preview {
+        ProbeAction::UsePreview
+    } else {
+        ProbeAction::Skip
+    }
+}
+
 /// E2E fault injection: `SCREENPIPE_E2E_SEED=visual-check-hang-once` makes the
 /// next visual-change probe hang far past `VISUAL_PROBE_TIMEOUT`, simulating a
 /// wedged ScreenCaptureKit call. The e2e spec asserts the loop survives:
@@ -110,20 +136,36 @@ pub(crate) async fn bounded_visual_probe(
         .await;
     }
 
-    let result = probe_with_timeout(
-        async {
-            #[cfg(target_os = "macos")]
-            {
-                let start = std::time::Instant::now();
-                if let Some(image) =
-                    screenpipe_screen::screenshot_privacy::cached_monitor_preview(monitor_id)
-                        .await?
-                {
-                    return Ok((image, start.elapsed()));
+    // macOS 14+ has exactly one native display source: the redacted producer.
+    // Reuse its prepared preview, or skip this tick until it is ready. Falling
+    // back to capture_monitor_image here would open a second SCK stream and
+    // submit another direct-capture consent request.
+    #[cfg(target_os = "macos")]
+    if screenpipe_screen::screenshot_privacy::uses_filtered_display_capture() {
+        let start = std::time::Instant::now();
+        let (preview, producer_error) =
+            match screenpipe_screen::screenshot_privacy::cached_monitor_preview(monitor_id).await {
+                Ok(Some(image)) => (Some((image, start.elapsed())), false),
+                Ok(None) => (None, false),
+                Err(error) => {
+                    tracing::debug!(
+                        monitor_id,
+                        error = %error,
+                        "visual-change probe skipped: redacted preview unavailable"
+                    );
+                    (None, true)
                 }
-            }
-            capture_monitor_image(monitor, excluded_ids).await
-        },
+            };
+        return Ok(
+            match probe_action(true, preview.is_some(), producer_error) {
+                ProbeAction::UsePreview => preview,
+                ProbeAction::Skip | ProbeAction::LegacyCapture => None,
+            },
+        );
+    }
+
+    let result = probe_with_timeout(
+        async { capture_monitor_image(monitor, excluded_ids).await },
         VISUAL_PROBE_TIMEOUT,
     )
     .await;
@@ -193,5 +235,19 @@ mod tests {
             "prefix-visual-check-hang-once-suffix"
         ));
         assert!(!seed_list_has_visual_hang(""));
+    }
+
+    #[test]
+    fn filtered_capture_never_falls_back_to_a_second_native_stream() {
+        assert_eq!(probe_action(true, true, false), ProbeAction::UsePreview);
+        assert_eq!(probe_action(true, false, false), ProbeAction::Skip);
+        assert_eq!(probe_action(true, true, true), ProbeAction::Skip);
+        assert_eq!(probe_action(true, false, true), ProbeAction::Skip);
+        // Older macOS keeps the existing native path.
+        assert_eq!(
+            probe_action(false, false, false),
+            ProbeAction::LegacyCapture
+        );
+        assert_eq!(probe_action(false, true, false), ProbeAction::LegacyCapture);
     }
 }

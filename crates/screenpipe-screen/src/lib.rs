@@ -122,6 +122,40 @@ pub mod stream_invalidation {
         crate::screenshot_privacy::stream::invalidate(monitor_id);
     }
 
+    /// Release the screenshot preview after it has been idle for a grace
+    /// period. A sparse background capture must not tear down and restart the
+    /// native stream between adjacent screenshots.
+    pub fn release_screenshot_stream_after_idle(monitor_id: u32) {
+        crate::screenshot_privacy::stream::release_after_idle(monitor_id);
+    }
+
+    /// Invalidate only the legacy `sck-rs` persistent stream. Kept separate
+    /// from the privacy producer so a legacy capture error cannot tear down a
+    /// healthy redacted source for the same monitor.
+    pub fn invalidate_legacy_capture_stream(monitor_id: u32) {
+        sck_rs::invalidate_monitor_stream(monitor_id);
+    }
+
+    /// Cold display: release both the privacy producer and the legacy stream
+    /// once the monitor has been idle for the grace period. A focus return
+    /// during the grace keeps the stream alive.
+    pub fn invalidate_monitor_stream_after_idle(monitor_id: u32) {
+        crate::screenshot_privacy::stream::release_after_idle(monitor_id);
+        let Ok(runtime) = tokio::runtime::Handle::try_current() else {
+            // No timer available (synchronous lifecycle teardown): fall back
+            // to the immediate release instead of panicking.
+            sck_rs::invalidate_monitor_stream(monitor_id);
+            return;
+        };
+        runtime.spawn(async move {
+            let grace = crate::screenshot_privacy::stream::IDLE_RELEASE_GRACE;
+            tokio::time::sleep(grace).await;
+            if !crate::screenshot_privacy::stream::recently_used(monitor_id, grace) {
+                sck_rs::invalidate_monitor_stream(monitor_id);
+            }
+        });
+    }
+
     pub fn set_screenshot_frame_rate(fps: u32) -> anyhow::Result<()> {
         crate::screenshot_rate::set(fps)
     }
