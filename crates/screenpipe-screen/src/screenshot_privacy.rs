@@ -16,6 +16,8 @@ use std::time::{Duration, Instant};
 mod scene;
 
 #[cfg(target_os = "macos")]
+mod cg_window;
+#[cfg(target_os = "macos")]
 pub(crate) mod consent;
 #[cfg(target_os = "linux")]
 mod linux;

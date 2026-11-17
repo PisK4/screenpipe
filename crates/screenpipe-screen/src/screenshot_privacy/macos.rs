@@ -887,7 +887,7 @@ fn output_rect(
 
 #[derive(Clone)]
 struct LayerImage {
-    pixels: super::stream::NativeFrame,
+    pixels: image::RgbaImage,
     captured_at: chrono::DateTime<chrono::Utc>,
     native_timestamp: bool,
 }
@@ -1004,9 +1004,13 @@ async fn restore_layer(
         sampling::SampleDecision::Reuse => cached,
         sampling::SampleDecision::Skip => None,
         sampling::SampleDecision::Sample => {
-            let filter = sc::ContentFilter::with_desktop_independent_window(window);
-            match sample_window_layer(&filter, rect.width as usize, rect.height as usize).await {
-                Ok(layer) => {
+            match super::cg_window::capture_window_rgba(window.id(), rect.width, rect.height) {
+                Ok(pixels) => {
+                    let layer = LayerImage {
+                        pixels,
+                        captured_at: chrono::Utc::now(),
+                        native_timestamp: false,
+                    };
                     let mut cache = LAYER_CACHE.lock().unwrap_or_else(|e| e.into_inner());
                     cache.insert(
                         key.clone(),
@@ -1053,80 +1057,17 @@ async fn restore_layer(
 }
 
 /// Dock coverage is never cached: a newly minimized window changes the native
-/// alpha mask. If no sample is admitted, withhold the frame rather than paint a
-/// display-sized black rectangle over the Dock's transparent shell.
-async fn sample_coverage(
-    window: &sc::Window,
-    rect: super::scene::Rect,
-    samples_left: &mut usize,
-) -> anyhow::Result<LayerImage> {
-    let now = Instant::now();
-    let admitted = {
-        let mut last = LAST_SAMPLE_ATTEMPT
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
-        let decision = sampling::decide(now, None, *last, *samples_left);
-        if decision == sampling::SampleDecision::Sample {
-            *last = Some(now);
-            *samples_left = samples_left.saturating_sub(1);
-            true
-        } else {
-            false
-        }
-    };
-    ensure!(
-        admitted,
-        "Dock coverage sampling is throttled; withholding screenshot"
-    );
-    let filter = sc::ContentFilter::with_desktop_independent_window(window);
-    sample_window_layer(&filter, rect.width as usize, rect.height as usize).await
-}
-
-async fn sample_window_layer(
-    filter: &sc::ContentFilter,
-    width: usize,
-    height: usize,
-) -> anyhow::Result<LayerImage> {
-    super::consent::ensure_allowed()?;
-    let mut cfg = sc::StreamCfg::new();
-    cfg.set_width(width);
-    cfg.set_height(height);
-    cfg.set_pixel_format(cv::PixelFormat::_32_BGRA);
-    cfg.set_shows_cursor(false);
-    cfg.set_scales_to_fit(true);
-    cfg.set_ignore_shadows_single_window(true);
-    if api::macos_available("15.0") {
-        cfg.set_show_mouse_clicks(false);
-    }
-    let sample = match sc::ScreenshotManager::capture_sample_buf(filter, &cfg).await {
-        Ok(sample) => {
-            super::consent::clear();
-            sample
-        }
-        Err(error) => {
-            let cause = format!("{error:?}");
-            super::consent::note_text(&cause);
-            return Err(anyhow!(
-                "screenshot scene layer ({width}x{height}): {cause}"
-            ));
-        }
-    };
-    let pixels = sample
-        .image_buf()
-        .ok_or_else(|| anyhow!("missing screenshot pixels"))?
-        .retained();
-    let received_at = chrono::Utc::now();
-    let captured_at = super::stream::wall_timestamp(
-        sample.pts(),
-        cidre::cm::Clock::host_time_clock().time(),
-        received_at,
-    );
-    let native_timestamp = captured_at.is_some();
-    let captured_at = captured_at.unwrap_or(received_at);
+/// alpha mask. The Dock owns a display-sized transparent shell; its rectangle
+/// is not its visible coverage, so only native alpha can mask it. Read that
+/// alpha with the legacy CoreGraphics capture: a ScreenCaptureKit one-shot
+/// capture submits a direct-capture consent request per call, which is what
+/// stacked the system prompt. A failed capture withholds the frame; painting a
+/// display-sized black rectangle over the shell would destroy the capture.
+fn sample_coverage(window_id: u32, rect: super::scene::Rect) -> anyhow::Result<LayerImage> {
     Ok(LayerImage {
-        pixels: super::stream::NativeFrame(pixels),
-        captured_at,
-        native_timestamp,
+        pixels: super::cg_window::capture_window_rgba(window_id, rect.width, rect.height)?,
+        captured_at: chrono::Utc::now(),
+        native_timestamp: false,
     })
 }
 
@@ -1189,8 +1130,7 @@ impl PreparedFrame {
                     }
                 }
                 Draw::Coverage(rect, layer) => {
-                    let mut buffer = layer.pixels.clone();
-                    let coverage = rgba(&mut buffer.0)?.into_rgba8();
+                    let coverage = layer.pixels.clone();
                     if let Some(bounds) =
                         scene::paint_black_coverage(&mut canvas, &coverage, rect.x, rect.y)
                     {
@@ -1203,9 +1143,7 @@ impl PreparedFrame {
                     }
                 }
                 Draw::Restore(rect, layer) => {
-                    let mut buffer = layer.pixels.clone();
-                    let pixels = rgba(&mut buffer.0)?.into_rgba8();
-                    scene::overlay_redacted(&mut canvas, &pixels, rect.x, rect.y, &redacted);
+                    scene::overlay_redacted(&mut canvas, &layer.pixels, rect.x, rect.y, &redacted);
                 }
             }
         }
@@ -1388,8 +1326,7 @@ async fn prepare(
                         .is_some_and(|a| a.bundle_id().to_string() == "com.apple.dock")
             });
             if let Some(dock) = dock {
-                let coverage = sample_coverage(dock, rect, &mut samples_left)
-                    .await
+                let coverage = sample_coverage(dock.id(), rect)
                     .map_err(|error| error.context("Dock alpha coverage sampling"))?;
                 captured_at = captured_at.max(coverage.captured_at);
                 native_timestamp &= coverage.native_timestamp;
@@ -1783,6 +1720,12 @@ mod tests {
         super::super::stream::NativeFrame(pixels)
     }
 
+    /// Privacy layers are premultiplied RGBA straight from the legacy CG
+    /// capture, so tests supply that layout directly instead of BGRA.
+    fn solid_rgba(width: u32, height: u32, rgba: [u8; 4]) -> image::RgbaImage {
+        image::RgbaImage::from_pixel(width, height, image::Rgba(rgba))
+    }
+
     fn prepared_for_test(at: chrono::DateTime<chrono::Utc>) -> PreparedFrame {
         PreparedFrame {
             policy: Arc::new(Policy {
@@ -1890,7 +1833,7 @@ mod tests {
                 height: 2,
             },
             LayerImage {
-                pixels: solid_buffer(2, 2, [0, 128, 0, 128]),
+                pixels: solid_rgba(2, 2, [0, 128, 0, 128]),
                 captured_at: at,
                 native_timestamp: true,
             },
@@ -1903,7 +1846,7 @@ mod tests {
                 height: 2,
             },
             LayerImage {
-                pixels: solid_buffer(2, 2, [255, 0, 255, 255]),
+                pixels: solid_rgba(2, 2, [255, 0, 255, 255]),
                 captured_at: at,
                 native_timestamp: true,
             },
@@ -1962,7 +1905,7 @@ mod tests {
                     height: 4,
                 },
                 LayerImage {
-                    pixels: solid_buffer(4, 4, [255, 255, 0, 255]),
+                    pixels: solid_rgba(4, 4, [0, 255, 255, 255]),
                     captured_at: at,
                     native_timestamp: true,
                 },

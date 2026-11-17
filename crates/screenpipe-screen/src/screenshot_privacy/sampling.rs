@@ -4,10 +4,10 @@
 //! Native restoration-sampling policy.
 //!
 //! macOS captures the whole display and then restores allowed windows that
-//! overlap an excluded surface with a one-shot `SCScreenshotManager` call per
-//! window. On macOS 26/27 that call submits a direct-capture consent request,
-//! so an unbounded per-frame sampling loop stacks prompts. This module owns the
-//! pure decision: reuse the last layer, skip native work (leave the black mask),
+//! overlap an excluded surface with a window capture per frame. The capture is
+//! process-wide throttled and cached here so a large scene cannot multiply
+//! native work, and a failed capture only ever leaves the black mask in place.
+//! This module owns the pure decision: reuse the last layer, skip native work,
 //! or admit one sample. The runtime cache lives with the macOS capture code.
 
 use std::time::{Duration, Instant};
