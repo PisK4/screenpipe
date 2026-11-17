@@ -5,6 +5,7 @@
 use super::{
     update_monitor_cache, MonitorData, MonitorListError, SafeMonitor, SckMonitor, XcapMonitor,
 };
+use crate::screenshot_privacy::consent;
 use anyhow::Result;
 use image::DynamicImage;
 use once_cell::sync::Lazy;
@@ -33,6 +34,17 @@ static MACOS_CG_FALLBACK_WORKERS: Lazy<Arc<tokio::sync::Semaphore>> =
 // at the same instant as SCK and the fallback could never run.
 const MACOS_CAPTURE_TIMEOUT: Duration = Duration::from_secs(12);
 const MACOS_CG_FALLBACK_TIMEOUT: Duration = Duration::from_secs(2);
+
+/// A repeated legacy SCK failure must not invalidate the persistent stream on
+/// every attempt. The privacy producer has its own lifecycle and must survive a
+/// legacy (unfiltered) capture error for the same monitor.
+const LEGACY_STREAM_RELEASE_COOLDOWN: Duration = Duration::from_secs(30);
+static LEGACY_STREAM_RELEASES: Lazy<std::sync::Mutex<std::collections::HashMap<u32, Instant>>> =
+    Lazy::new(|| std::sync::Mutex::new(std::collections::HashMap::new()));
+
+fn release_allowed(now: Instant, last: Option<Instant>) -> bool {
+    last.is_none_or(|at| now.saturating_duration_since(at) >= LEGACY_STREAM_RELEASE_COOLDOWN)
+}
 
 /// ScreenCaptureKit can stop delivering the `SCShareableContent` completion
 /// callback after a capture teardown or update. Serialize healthy calls; the
@@ -346,9 +358,10 @@ impl SafeMonitor {
         excluded_window_ids: Vec<u32>,
         fresh: bool,
     ) -> Result<DynamicImage> {
+        consent::ensure_allowed()?;
         let monitor_id = self.monitor_id;
         let cached_sck = self.cached_sck.clone();
-        run_bounded_macos_capture(
+        let result = run_bounded_macos_capture(
             "ScreenCaptureKit",
             &MACOS_CAPTURE_SERIALIZER,
             MACOS_CAPTURE_WORKERS.clone(),
@@ -388,7 +401,14 @@ impl SafeMonitor {
                 .map_err(anyhow::Error::msg)
             },
         )
-        .await
+        .await;
+        match &result {
+            Ok(_) => consent::clear(),
+            Err(error) => {
+                consent::note_text(&format!("{error:#}"));
+            }
+        }
+        result
     }
 
     async fn capture_xcap_bounded(&self) -> Result<DynamicImage> {
@@ -450,7 +470,16 @@ impl SafeMonitor {
         match self.capture_sck_bounded(Vec::new(), fresh).await {
             Ok(image) => Ok(image),
             Err(sck_error) => {
-                self.release_capture_stream();
+                if sck_error.downcast_ref::<consent::BackoffError>().is_some()
+                    || consent::classify_text(&sck_error.to_string()).is_consent()
+                {
+                    // The screen-recording grant is intact; only the new
+                    // direct-capture consent sheet is unresolved. A privacy-
+                    // weaker fallback or a stream teardown cannot help and
+                    // would multiply native requests.
+                    return Err(sck_error);
+                }
+                self.release_legacy_capture_stream();
                 let image = self.capture_xcap_bounded().await.map_err(|cg_error| {
                     anyhow::anyhow!(
                         "SCK capture failed ({sck_error}); CoreGraphics fallback failed ({cg_error})"
@@ -499,8 +528,12 @@ impl SafeMonitor {
         let result = self
             .capture_sck_bounded(excluded_window_ids.to_vec(), fresh)
             .await;
-        if result.is_err() {
-            self.release_capture_stream();
+        if let Err(error) = &result {
+            let consent_failure = error.downcast_ref::<consent::BackoffError>().is_some()
+                || consent::classify_text(&error.to_string()).is_consent();
+            if !consent_failure {
+                self.release_legacy_capture_stream();
+            }
         }
         result
     }
@@ -520,6 +553,22 @@ impl SafeMonitor {
 
     pub fn release_capture_stream(&self) {
         crate::stream_invalidation::invalidate_monitor_stream(self.monitor_id);
+    }
+
+    /// Invalidate only the legacy `sck-rs` stream after a capture error, and at
+    /// most once per [`LEGACY_STREAM_RELEASE_COOLDOWN`] per monitor. A failing
+    /// legacy capture must not repeatedly tear down the redacted producer.
+    fn release_legacy_capture_stream(&self) {
+        let now = Instant::now();
+        let mut releases = LEGACY_STREAM_RELEASES
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        if !release_allowed(now, releases.get(&self.monitor_id).copied()) {
+            return;
+        }
+        releases.insert(self.monitor_id, now);
+        drop(releases);
+        crate::stream_invalidation::invalidate_legacy_capture_stream(self.monitor_id);
     }
 
     pub fn last_capture_seq(&self) -> Option<u64> {
@@ -1134,6 +1183,9 @@ impl SafeMonitor {
         excluded_window_ids: &[u32],
         snapshot_max_width: u32,
     ) -> Result<HdCapture> {
+        // HD is a second SCStream and would otherwise submit another consent
+        // request every retry while the prompt is unanswered.
+        consent::ensure_allowed()?;
         // Focus geometry is in points; encode sizing starts from backing pixels.
         let (native_width, native_height) = self.cached_sck.as_ref().map_or(
             (self.monitor_data.width, self.monitor_data.height),
@@ -1170,6 +1222,18 @@ mod tests {
         LOOKUP_CACHE_TEST_LOCK
             .lock()
             .unwrap_or_else(|e| e.into_inner())
+    }
+
+    #[test]
+    fn legacy_stream_release_is_rate_limited() {
+        let now = Instant::now();
+        assert!(release_allowed(now, None));
+        assert!(!release_allowed(now + Duration::from_secs(29), Some(now)));
+        assert!(release_allowed(
+            now + LEGACY_STREAM_RELEASE_COOLDOWN,
+            Some(now)
+        ));
+        assert!(release_allowed(now + Duration::from_secs(120), Some(now)));
     }
 
     fn cache_test_monitor(id: u32) -> SafeMonitor {
