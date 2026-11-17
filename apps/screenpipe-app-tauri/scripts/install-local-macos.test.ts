@@ -5,7 +5,7 @@ import { afterEach, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { localInstallEnvironment, parseSignature, persistedFrames, requirementVerifyArgs, swapBundles, validateReplacement } from "./install-local-macos";
+import { localInstallEnvironment, parseSignature, persistedFrames, requirementVerifyArgs, shouldRelaunchThroughLaunchServices, swapBundles, validateReplacement } from "./install-local-macos";
 
 const roots: string[] = [];
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
@@ -41,6 +41,13 @@ test("旧包 requirement 使用内联字符串校验，而不是把字符串当�
   expect(args).not.toContain("-R");
   expect(args).toContain(signature.requirement);
   expect(args.at(-1)).toBe("/tmp/screenpipe.app");
+});
+
+test("仅当旧实例已退出且没有新实例接管时才走 LaunchServices", () => {
+  expect(shouldRelaunchThroughLaunchServices(true, false)).toBe(true);
+  expect(shouldRelaunchThroughLaunchServices(true, true)).toBe(false);
+  expect(shouldRelaunchThroughLaunchServices(false, false)).toBe(false);
+  expect(shouldRelaunchThroughLaunchServices(false, true)).toBe(false);
 });
 
 test("相同版本重建可以替换，降级和不明版本拒绝", () => {

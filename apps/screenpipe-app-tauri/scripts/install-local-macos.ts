@@ -38,6 +38,15 @@ export function requirementVerifyArgs(requirement: string, bundle: string): stri
   return ["/usr/bin/codesign", "--verify", "--deep", "--strict", "-r", requirement, bundle];
 }
 
+// The handoff helper execs the replacement directly, which bypasses
+// LaunchServices and its per-CDHash Gatekeeper assessment. A locally signed
+// build has no notarization ticket, so that exec can be denied even though the
+// bundle verifies. Reopening the installed bundle through LaunchServices is the
+// same path a user takes and lets the system assess the new CDHash.
+export function shouldRelaunchThroughLaunchServices(oldExited: boolean, replacementRunning: boolean): boolean {
+  return oldExited && !replacementRunning;
+}
+
 export function localInstallEnvironment(source: NodeJS.ProcessEnv, identity: string): NodeJS.ProcessEnv {
   const env = { ...source };
   for (const name of Object.keys(env)) {
@@ -215,12 +224,20 @@ async function install(checkOnly: boolean): Promise<void> {
     const deadline = Date.now() + 120_000;
     let firstCount: number | undefined;
     let lastProgress = 0;
+    let relaunched = false;
     while (Date.now() < deadline) {
       if (Date.now() - lastProgress > 10_000) {
         console.log("等待旧实例完成交接、新实例连续持久化屏幕帧……");
         lastProgress = Date.now();
       }
       const nextPid = listener(3030);
+      // Old instance drained and exited, but the direct-exec handoff was denied
+      // by Gatekeeper: relaunch the installed bundle once via LaunchServices.
+      if (!relaunched && shouldRelaunchThroughLaunchServices(processStamp(pid) !== stamp, !nextPid)) {
+        relaunched = true;
+        console.log("旧实例已退出但新实例未接管；通过 LaunchServices 重新打开已安装 App。");
+        command(["/usr/bin/open", "-a", INSTALLED]);
+      }
       if (processStamp(pid) !== stamp && nextPid && nextPid !== pid && listener(11435) === nextPid) {
         const registration = registeredIdentity(nextPid);
         if (registration?.hash === candidate.hash) {
