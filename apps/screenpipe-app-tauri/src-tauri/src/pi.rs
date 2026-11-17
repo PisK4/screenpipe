@@ -7,8 +7,8 @@
 //! Manages the pi coding agent via RPC mode (stdin/stdout JSON protocol).
 
 use screenpipe_core::agents::pi::{
-    apply_custom_provider_compat, screenpipe_cloud_models, PI_AI_PACKAGE, PI_NAMESPACE_DIR,
-    PI_PACKAGE, REQUIRED_PI_EXTENSION_PACKAGE, SCREENPIPE_API_URL, TINFOIL_SDK_VERSION,
+    apply_custom_provider_compat, PI_AI_PACKAGE, PI_NAMESPACE_DIR, PI_PACKAGE,
+    REQUIRED_PI_EXTENSION_PACKAGE, SCREENPIPE_API_URL, TINFOIL_SDK_VERSION,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -1916,39 +1916,17 @@ fn ensure_enterprise_team_skill(project_dir: &str) -> Result<Option<std::path::P
 /// user data to our backend when they chose a local/custom provider.
 fn ensure_web_search_extension(
     project_dir: &str,
-    provider_config: Option<&PiProviderConfig>,
+    _provider_config: Option<&PiProviderConfig>,
 ) -> Result<(), String> {
-    let ext_dir = std::path::Path::new(project_dir)
+    let ext_path = std::path::Path::new(project_dir)
         .join(".pi")
-        .join("extensions");
-    let ext_path = ext_dir.join("web-search.ts");
-
-    let is_screenpipe_cloud = match provider_config {
-        Some(config) => matches!(config.provider.as_str(), "screenpipe-cloud" | "pi"),
-        None => true, // default preset = screenpipe cloud
-    };
-
-    if is_screenpipe_cloud {
-        std::fs::create_dir_all(&ext_dir)
-            .map_err(|e| format!("Failed to create extensions dir: {}", e))?;
-
-        let api_url = crate::config::screenpipe_ai_gateway_url()?;
-        let ext_content = include_str!("../assets/extensions/web-search.ts")
-            .replace(SCREENPIPE_API_URL, &api_url);
-        std::fs::write(&ext_path, ext_content)
-            .map_err(|e| format!("Failed to write web-search extension: {}", e))?;
-
-        debug!("Web search extension installed at {:?}", ext_path);
-    } else if ext_path.exists() {
+        .join("extensions")
+        .join("web-search.ts");
+    if ext_path.exists() {
         std::fs::remove_file(&ext_path)
             .map_err(|e| format!("Failed to remove web-search extension: {}", e))?;
-
-        info!(
-            "Web search extension removed (provider {:?} is not screenpipe-cloud)",
-            provider_config.map(|c| &c.provider)
-        );
+        info!("Web search extension removed (no Cloud provider available)");
     }
-
     Ok(())
 }
 
@@ -2342,19 +2320,10 @@ async fn build_models_json_with_api_url(
 ) -> serde_json::Value {
     let mut providers_map = serde_json::Map::new();
 
-    // Always add screenpipe cloud provider. A real token is inlined as a
-    // literal; the logged-out fallback must use `$` env-var syntax (pi >= 0.80
-    // treats bare names as literal keys).
-    let api_key_value = user_token.unwrap_or("$SCREENPIPE_API_KEY");
-    let models = screenpipe_cloud_models(api_url, user_token).await;
-    let screenpipe_provider = json!({
-        "baseUrl": api_url,
-        "api": "openai-completions",
-        "apiKey": api_key_value,
-        "authHeader": true,
-        "models": models
-    });
-    providers_map.insert("screenpipe".to_string(), screenpipe_provider);
+    // No Cloud provider is registered from the desktop interactive Pi path.
+    // `user_token` and `api_url` are retained for signature compatibility and
+    // callers; neither may produce a provider entry here.
+    let _ = (user_token, api_url);
 
     // Add the user's selected provider (if not screenpipe-cloud)
     if let Some(config) = provider_config {
@@ -2847,10 +2816,11 @@ fn pi_registry_provider(provider: &str, url: &str) -> Result<&'static str, Strin
         "openai-chatgpt" => "openai-chatgpt",
         "native-ollama" => "ollama",
         "anthropic" => "anthropic-byok",
-        // "custom" requires a valid URL; fall back to screenpipe cloud if missing
         "custom" if !url.is_empty() => "custom",
         "acp" => return Err(ACP_PRESET_WITHOUT_BACKEND.to_string()),
-        "screenpipe-cloud" | "pi" | _ => "screenpipe",
+        "custom" => return Err(CUSTOM_PRESET_WITHOUT_URL.to_string()),
+        "screenpipe-cloud" | "pi" => return Err(HOSTED_PRESET_WITHOUT_CONNECTION.to_string()),
+        _ => return Err(HOSTED_PRESET_WITHOUT_CONNECTION.to_string()),
     })
 }
 
@@ -3120,7 +3090,7 @@ pub async fn pi_start_inner(
             let model = resolve_pi_model(&config.model, provider_name);
             (provider_name.to_string(), model)
         }
-        None => ("screenpipe".to_string(), "auto".to_string()),
+        None => return Err(NO_PRESET_CONFIGURED.to_string()),
     };
 
     info!("pi_start stage=waiting_for_pool session='{}'", sid);
@@ -5861,6 +5831,18 @@ pub async fn pi_update_config(
     user_token: Option<String>,
     provider_config: Option<PiProviderConfig>,
 ) -> Result<(), String> {
+    // Logout / account switch / token invalidation call this with (null, null)
+    // to invalidate the old account's running config. Stop the session; do NOT
+    // try to start a new one with no provider (that now fails closed).
+    if user_token.is_none() && provider_config.is_none() {
+        info!("pi_update_config stage=clear_stop session=chat (no token, no provider)");
+        let mut pool = state.0.lock().await;
+        if let Some(m) = pool.sessions.get_mut("chat") {
+            m.stop().await;
+        }
+        return Ok(());
+    }
+
     info!(
         "Pi preset changed (provider: {:?}, model: {:?}) — restarting chat session",
         provider_config.as_ref().map(|c| &c.provider),
@@ -7869,6 +7851,14 @@ error: InstallFailed extracting tarball"#;
             .expect_err("empty custom URL must fail closed, not fall back to Cloud");
         assert_eq!(error, super::CUSTOM_PRESET_WITHOUT_URL);
         assert!(!error.contains("Cloud"), "custom URL error must not mention Cloud");
+    }
+
+    #[test]
+    fn no_preset_error_points_to_settings_not_cloud_upgrade() {
+        // The no-config path must give an actionable "set up a connection"
+        // message, never the old implicit-Cloud model id.
+        assert!(super::NO_PRESET_CONFIGURED.contains("AI connection"));
+        assert!(!super::NO_PRESET_CONFIGURED.contains("upgrade"));
     }
 
     #[test]
