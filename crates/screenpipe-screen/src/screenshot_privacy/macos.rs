@@ -480,6 +480,83 @@ struct Surface {
     layer: i64,
 }
 
+// CoreGraphics keeps desktop wallpaper and WindowServer backdrop surfaces just
+// above kCGMinimumWindowLevel. They cover the whole display but have no
+// ScreenCaptureKit window counterpart, so the exclusion loop below would
+// otherwise black the entire display and restore every allowed window by
+// one-shot sampling. They are the desktop itself, not a privacy exclusion.
+const CG_MINIMUM_WINDOW_LEVEL: i64 = i32::MIN as i64 + 5;
+const CG_DESKTOP_ICON_WINDOW_LEVEL: i64 = i32::MIN as i64 + 45;
+
+static BACKDROPS_LOGGED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+#[derive(Clone, Copy, Debug)]
+struct DisplayBounds {
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+}
+
+fn display_bounds(display: cidre::cg::Rect) -> DisplayBounds {
+    DisplayBounds {
+        x: display.origin.x,
+        y: display.origin.y,
+        width: display.size.width,
+        height: display.size.height,
+    }
+}
+
+fn covers_display(surface: &Surface, display: DisplayBounds) -> bool {
+    surface.x <= display.x + 1.0
+        && surface.y <= display.y + 1.0
+        && surface.x + surface.width >= display.x + display.width - 1.0
+        && surface.y + surface.height >= display.y + display.height - 1.0
+}
+
+/// A display-sized shell surface owned by the window server. Matching is by
+/// owner and level, never by title: window titles are localized and can change
+/// with the OS. Desktop icons stay at CG_DESKTOP_ICON_WINDOW_LEVEL but belong
+/// to Finder, so they are not removed.
+fn is_desktop_backdrop(surface: &Surface, has_native: bool, display: DisplayBounds) -> bool {
+    !has_native
+        && (CG_MINIMUM_WINDOW_LEVEL..=CG_DESKTOP_ICON_WINDOW_LEVEL).contains(&surface.layer)
+        && matches!(
+            surface.app.as_str(),
+            "WindowManager" | "Window Server" | "WindowServer"
+        )
+        && covers_display(surface, display)
+}
+
+/// Remove backdrops from the scene used for composition. `allowed` travels in
+/// lockstep so titles, stacking and privacy verdicts stay aligned. Both the
+/// before and after snapshots must apply this filter, otherwise their lengths
+/// differ and every frame looks like a scene change.
+fn retain_content_surfaces<F>(
+    surfaces: Vec<Surface>,
+    allowed: Vec<bool>,
+    has_native: F,
+    display: DisplayBounds,
+) -> (Vec<Surface>, Vec<bool>, Vec<Surface>)
+where
+    F: Fn(&Surface) -> bool,
+{
+    debug_assert_eq!(surfaces.len(), allowed.len());
+    let mut kept_surfaces = Vec::with_capacity(surfaces.len());
+    let mut kept_allowed = Vec::with_capacity(allowed.len());
+    let mut removed = Vec::new();
+    for (surface, ok) in surfaces.into_iter().zip(allowed) {
+        if is_desktop_backdrop(&surface, has_native(&surface), display) {
+            removed.push(surface);
+        } else {
+            kept_surfaces.push(surface);
+            kept_allowed.push(ok);
+        }
+    }
+    (kept_surfaces, kept_allowed, removed)
+}
+
 #[derive(Default)]
 struct SharingControlCache {
     surfaces: Vec<Surface>,
@@ -1028,6 +1105,22 @@ async fn prepare(
                 && window_allowed(filters, detector.as_deref(), &s.app, &s.title, s.pid)
         })
         .collect();
+    let display_area = display_bounds(frame);
+    let (before, allowed, backdrops) =
+        retain_content_surfaces(before, allowed, |s| native(s).is_some(), display_area);
+    if let Some(surface) = backdrops.first().filter(|_| {
+        !BACKDROPS_LOGGED.swap(true, Ordering::Relaxed)
+    }) {
+        // The first filtered backdrop of the process is enough to identify an
+        // OS rename later. Titles are localized and may contain user content,
+        // so only the owner and level are logged.
+        tracing::info!(
+            count = backdrops.len(),
+            app = %surface.app,
+            layer = surface.layer,
+            "ignoring WindowServer desktop backdrop surfaces in screenshot composition"
+        );
+    }
     let mut pids: Vec<_> = before
         .iter()
         .zip(&allowed)
@@ -1126,20 +1219,6 @@ async fn prepare(
     ) {
         return Err(SceneChanged("Dock thumbnail policy changed during capture").into());
     }
-    let after_scene = snapshot(frame)?;
-    let after_controls = sharing_controls(&after_scene, &pids);
-    let after_scene: Vec<_> = after_scene
-        .into_iter()
-        .filter(|surface| !after_controls.ids.contains(&(surface.id, surface.pid)))
-        .collect();
-    validate_scene_excluding(
-        &before,
-        &allowed,
-        &after_scene,
-        filters,
-        detector.as_deref(),
-        &policy.excluded_ids,
-    )?;
     let after = match sc::ShareableContent::current().await {
         Ok(after) => {
             super::consent::clear();
@@ -1152,6 +1231,36 @@ async fn prepare(
         }
     };
     let after_windows = after.windows();
+    let after_scene = snapshot(frame)?;
+    let after_controls = sharing_controls(&after_scene, &pids);
+    let after_scene: Vec<_> = after_scene
+        .into_iter()
+        .filter(|surface| !after_controls.ids.contains(&(surface.id, surface.pid)))
+        .collect();
+    let after_len = after_scene.len();
+    // Filter the after snapshot with the same backdrop predicate as `before`.
+    // A length or order difference would otherwise look like a scene change on
+    // every frame.
+    let (after_scene, _, _) = retain_content_surfaces(
+        after_scene,
+        vec![false; after_len],
+        |surface| {
+            after_windows.iter().any(|w| {
+                w.id() == surface.id
+                    && w.is_on_screen()
+                    && w.owning_app().is_some_and(|a| a.process_id() == surface.pid)
+            })
+        },
+        display_area,
+    );
+    validate_scene_excluding(
+        &before,
+        &allowed,
+        &after_scene,
+        filters,
+        detector.as_deref(),
+        &policy.excluded_ids,
+    )?;
     for (s, ok) in before.iter().zip(&allowed) {
         if *ok {
             if !after_windows.iter().any(|w| {
@@ -1244,6 +1353,113 @@ mod tests {
     fn assert_pending<F: Future>(future: std::pin::Pin<&mut F>) {
         let mut context = std::task::Context::from_waker(std::task::Waker::noop());
         assert!(future.poll(&mut context).is_pending());
+    }
+
+    fn display_area() -> DisplayBounds {
+        DisplayBounds {
+            x: 0.0,
+            y: 0.0,
+            width: 2560.0,
+            height: 1080.0,
+        }
+    }
+
+    fn shell_surface(app: &str, layer: i64) -> Surface {
+        Surface {
+            id: 7,
+            pid: 9,
+            app: app.into(),
+            title: "Wallpaper".into(),
+            x: 0.0,
+            y: 0.0,
+            width: 2560.0,
+            height: 1080.0,
+            alpha: 1.0,
+            layer,
+        }
+    }
+
+    #[test]
+    fn window_server_backdrops_are_not_privacy_exclusions() {
+        let backdrop_layers = [
+            i32::MIN as i64 + 22, // Display Backstop
+            i32::MIN as i64 + 24, // Wallpaper
+            i32::MIN as i64 + 26, // Fullscreen Backdrop
+        ];
+        for layer in backdrop_layers {
+            assert!(is_desktop_backdrop(
+                &shell_surface("WindowManager", layer),
+                false,
+                display_area()
+            ));
+            assert!(is_desktop_backdrop(
+                &shell_surface("Window Server", layer),
+                false,
+                display_area()
+            ));
+        }
+        // A real ScreenCaptureKit window at the same level is content.
+        assert!(!is_desktop_backdrop(
+            &shell_surface("WindowManager", i32::MIN as i64 + 24),
+            true,
+            display_area()
+        ));
+        // Desktop icons share the top of the range but belong to Finder.
+        assert!(!is_desktop_backdrop(
+            &shell_surface("Finder", CG_DESKTOP_ICON_WINDOW_LEVEL),
+            false,
+            display_area()
+        ));
+        assert!(!is_desktop_backdrop(
+            &shell_surface("SomeApp", i32::MIN as i64 + 24),
+            false,
+            display_area()
+        ));
+        assert!(!is_desktop_backdrop(
+            &shell_surface("WindowManager", 0),
+            false,
+            display_area()
+        ));
+        let mut small = shell_surface("WindowManager", i32::MIN as i64 + 24);
+        small.width = 1200.0;
+        assert!(!is_desktop_backdrop(&small, false, display_area()));
+        let mut edge = shell_surface("WindowManager", i32::MIN as i64 + 24);
+        edge.x = 1.0;
+        edge.y = -1.0;
+        assert!(is_desktop_backdrop(&edge, false, display_area()));
+    }
+
+    #[test]
+    fn backdrop_removal_keeps_remaining_surfaces_in_their_original_order() {
+        let mut wallpaper = shell_surface("WindowManager", i32::MIN as i64 + 24);
+        wallpaper.id = 1;
+        let mut app = surface("Safari", "Public");
+        app.id = 2;
+        let mut dock = surface("Dock", "");
+        dock.id = 3;
+        dock.layer = 20;
+        dock.y = 1060.0;
+        dock.width = 2560.0;
+        dock.height = 20.0;
+        let (kept, verdicts, removed) = retain_content_surfaces(
+            vec![wallpaper, app, dock],
+            vec![false, true, true],
+            |s| s.app != "WindowManager",
+            display_area(),
+        );
+        assert_eq!(removed.len(), 1);
+        assert_eq!(kept.iter().map(|s| s.id).collect::<Vec<_>>(), vec![2, 3]);
+        assert_eq!(verdicts, vec![true, true]);
+        // A wallpaper-only scene leaves no display-sized exclusion behind.
+        let (kept, verdicts, removed) = retain_content_surfaces(
+            vec![shell_surface("WindowManager", i32::MIN as i64 + 24)],
+            vec![false],
+            |_| false,
+            display_area(),
+        );
+        assert!(kept.is_empty());
+        assert!(verdicts.is_empty());
+        assert_eq!(removed.len(), 1);
     }
 
     fn solid_buffer(
