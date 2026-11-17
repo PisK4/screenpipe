@@ -1,7 +1,4 @@
-# AGENTS.md（重构草稿 v0，中文版）
-
-> 草稿：仅用于评审，不生效。当前规则仍以根目录 `AGENTS.md` 为准。
-> 本稿假定集成分支为 `Master-2`，SDD 脚手架（`docs/sdd.md`、`.specify/`、`specs/`、`.claude/skills/speckit-*`）尚未入库，因此对它们的引用写成条件式。
+# AGENTS.md
 
 screenpipe 采集无障碍树（OCR 作为兜底）和对话内容，并在本地建立索引供 AI 使用。本 fork 保持这条本地上下文链路在没有产品账号的情况下可用：采集、持久存储、类型化查询、由用户自带 Provider 的内置 AI，以及 HTTP/CLI/MCP 访问，都工作在同一份可信数据之上。
 
@@ -12,7 +9,7 @@ screenpipe 采集无障碍树（OCR 作为兜底）和对话内容，并在本�
 - 产品登录、订阅、credits 或企业 entitlement 不得拦截本地启动、录制、历史、查询或内置 AI。
 - 保留内置 Chat、摘要、建议、Pi/ACP/Pipe 和 Workflow，并接入用户配置的 Provider。不得以"Infra"为由整体删除它们，除非有明确决定。
 - HTTP、CLI、MCP 和公共 skills 同步发展。内置 AI 与外部 Agent 共享同一套来源证据、隐私规则和保留策略。
-- 不迁移旧个人分支的 Intent Card、Cue 品牌、`~/.cue` 默认路径和旧 Pi 定制。长期方向记录在 fork-audit，短期工作由 `specs/` 界定。
+- 不迁移旧个人分支的 Intent Card、Cue 品牌、`~/.cue` 默认路径和旧 Pi 定制。长期方向见 `docs/fork-audit/`；若本 checkout 中存在 `specs/`，短期工作按对应规格界定。
 - 绝不为解锁功能或让后台任务按时完成而牺牲 OS 授权、用户暂停/过滤、单写者 SQLite 持久性、PII 释放规则或真实的磁盘/数据完整性保护。
 - local-edition 不等于匿名 LAN 访问。loopback/LAN 认证始终是独立的部署决定。
 
@@ -26,8 +23,8 @@ screenpipe 采集无障碍树（OCR 作为兜底）和对话内容，并在本�
 - `docs/macos-dev-builds.md`：规范的快速原生构建命令，以及签名 bundle/TCC 的特殊路径。
 - skill `develop-screenpipe-windows`：任何 Windows 原生开发或云 VM 测试前阅读；它定义了受支持的一次性镜像流程。
 - skill `screenpipe-tauri`：新增或修改 Tauri 命令及其 TypeScript 绑定前阅读。
-- skill `ponytail`：编码或评审实现前使用。以完整解决任务的最小改动为目标；说明跳过了什么和剩余风险。SDD 边界优先：规格可以扩大范围，ponytail 不能。
-- `docs/fork-audit/`（可能只存在于主 checkout）：本 worktree 缺失时，按 `docs/sdd.md` 记录的固定 Git 对象读取。其 README §16 记录已确认方向，DECISION-MATRIX 和 INFRA 化评估记录模块要求、可行性与风险。不要把其中的旧基线当作当前行为的证明。
+- skill `ponytail`：编码或评审实现前使用。以完整解决任务的最小改动为目标；说明跳过了什么和剩余风险。若本 checkout 中存在 SDD 文档，按其中的任务边界执行；规格可以扩大范围，ponytail 不能缩小规格要求。
+- `docs/fork-audit/`（可能只存在于主 checkout）：本 worktree 缺失时，从主 checkout 或 Git 提交历史读取相关文档。当前方向以 `LOCAL-INFRA-CUT-PLAN.md` 为准；DECISION-MATRIX 和 INFRA 化评估记录模块要求、可行性与风险。不要把其中的旧基线当作当前行为的证明。
 
 Agent 面向的提示与指令产物——包括 `AGENTS.md`、`CLAUDE.md`、`SKILL.md`、prompt fixture 及这些产物的生成副本——免于添加源码 header，因为其内容本身就是给下游 Agent 的指令。
 
@@ -35,8 +32,9 @@ Agent 面向的提示与指令产物——包括 `AGENTS.md`、`CLAUDE.md`、`SK
 
 很多 Agent 在本仓库并行工作。把 worktree 当作一份可评审的工作切片，而不是仓库的私有副本。
 
-- 从最新的集成分支开始。每个 feature 或 fix 建一个 worktree，分支命名为 `feature/<名称>` 或 `fix/<名称>`；使用 SDD 时，让工作对应一个规格/任务。只有无法隔离的提交才直接在主 checkout 里做。
-- 绝不 `git reset`，绝不删除别人写的本地代码，绝不 force push，绝不改写别人的提交。需要搁置工作时优先用临时 WIP commit；若必须 stash，要加唯一标签并凭 SHA 恢复。
+- 从最新的集成分支开始。每个 feature 或 fix 建一个 worktree，分支命名为 `feature/<名称>` 或 `fix/<名称>`；若本 checkout 中存在 SDD 脚手架，让工作对应一个规格/任务。只有无法隔离的提交才直接在主 checkout 里做。
+- 不要从其他工作线程的批准记录推断当前任务已获授权；按本任务明确记录的范围执行。
+- 绝不 `git reset`，绝不删除别人写的本地代码，绝不 force push，绝不改写别人的提交。需要搁置工作时先协调或放到独立 worktree；只有用户明确要求提交时才使用临时 WIP commit。若必须 stash，要加唯一标签并凭 SHA 恢复。
 - stash 栈和对象存储被所有 worktree 和会话共享。绝不用裸 `git stash` / `git stash pop`——另一个会话可能已压入了不同的条目。
 - 合并前，先把 worktree rebase 或更新到最新的 `Master-2`，在本地运行与改动行为相关的 eval，把精确的命令和结果留在评审或 PR 正文里。CI 是第二信号，不能替代本地验证。
 - fork 自有的 `feature/*` 和 `fix/*` 分支合并进 `Master-2` 时使用 `--no-ff`，即使可以快进。合并提交就是可评审的边界和回滚单元；提交信息要说明这个切片为何存在。
@@ -71,7 +69,7 @@ JS/TS 用 `bun`，绝不用 npm 或 pnpm。Rust 用 `cargo`。推送后检查 CI
 
 ## docs/ 中的规格
 
-相信标题下的横幅，不要看正文：若干规格已经落后数百个提交。规格声明 `<!-- doc-covers: ... -->` 和 `<!-- doc-verified: <sha> -->`；`bun scripts/check-doc-freshness.ts` 计算漂移，CI 要求两者都存在。
+相信标题下的横幅，不要看正文：若干规格已经落后数百个提交。受检查的顶层规格声明 `<!-- doc-covers: ... -->` 和 `<!-- doc-verified: <sha> -->`；`bun scripts/check-doc-freshness.ts` 计算漂移，CI 要求 `docs/*.md` 中的规格包含这两个标记。
 
 ## 测试
 
