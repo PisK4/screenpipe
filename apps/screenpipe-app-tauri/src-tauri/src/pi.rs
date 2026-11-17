@@ -2308,7 +2308,31 @@ async fn build_models_json(
     user_token: Option<&str>,
     provider_config: Option<&PiProviderConfig>,
 ) -> serde_json::Value {
-    build_models_json_with_api_url(user_token, provider_config, SCREENPIPE_API_URL).await
+    // Test-only wrapper: MUST NOT hit the real gateway. Point at a local
+    // wiremock server that returns a minimal catalog. Shared via OnceCell so
+    // the ~25 existing call sites don't need to change; the zero-request test
+    // uses its own independent MockServer instead (see test module).
+    let url = test_gateway_url().await;
+    build_models_json_with_api_url(user_token, provider_config, &url).await
+}
+
+#[cfg(test)]
+async fn test_gateway_url() -> String {
+    use wiremock::{matchers::any, Mock, MockServer, ResponseTemplate};
+    static SERVER: tokio::sync::OnceCell<MockServer> = tokio::sync::OnceCell::const_new();
+    let server = SERVER
+        .get_or_init(|| async {
+            let server = MockServer::start().await;
+            Mock::given(any())
+                .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+                    "data": [{"id": "test-model", "name": "Test Model"}]
+                })))
+                .mount(&server)
+                .await;
+            server
+        })
+        .await;
+    server.uri()
 }
 
 async fn build_models_json_with_api_url(
@@ -2797,6 +2821,14 @@ const PI_READY_TIMEOUT: std::time::Duration = std::time::Duration::from_millis(2
 /// What a caller sees when an `acp` preset reaches a raw-Pi spawn path.
 pub(crate) const ACP_PRESET_WITHOUT_BACKEND: &str =
     "This coding-agent preset is missing its agent configuration. Re-select the agent in Settings → AI presets.";
+
+/// Legacy hosted presets can no longer be used from the desktop Pi path.
+pub(crate) const HOSTED_PRESET_WITHOUT_CONNECTION: &str =
+    "This AI preset uses Screenpipe Cloud, which is not available. Configure an AI connection in Settings → AI presets.";
+pub(crate) const CUSTOM_PRESET_WITHOUT_URL: &str =
+    "This AI connection has no Base URL. Set the endpoint in Settings → AI presets.";
+pub(crate) const NO_PRESET_CONFIGURED: &str =
+    "No AI connection is configured. Set one up in Settings → AI presets.";
 
 /// Map a preset provider onto Pi's internal registry name.
 ///
@@ -7756,7 +7788,8 @@ error: InstallFailed extracting tarball"#;
 
     use super::{
         build_models_json, build_models_json_with_api_url, pi_registry_provider, resolve_pi_model,
-        PiProviderConfig, ACP_PRESET_WITHOUT_BACKEND,
+        PiProviderConfig, ACP_PRESET_WITHOUT_BACKEND, CUSTOM_PRESET_WITHOUT_URL,
+        HOSTED_PRESET_WITHOUT_CONNECTION,
     };
 
     fn make_provider_config(provider: &str, model: &str) -> PiProviderConfig {
@@ -7774,6 +7807,68 @@ error: InstallFailed extracting tarball"#;
             resume_session_id: None,
             unattended: false,
         }
+    }
+
+    #[tokio::test]
+    async fn test_build_models_json_has_no_screenpipe_provider() {
+        // With no user config, no Cloud provider may be registered — not even
+        // a fallback. Providers map must be empty.
+        let config = build_models_json(None, None).await;
+        let providers = config["providers"].as_object().unwrap();
+        assert!(!providers.contains_key("screenpipe"));
+        assert!(providers.is_empty());
+    }
+
+    #[tokio::test]
+    async fn test_build_models_json_with_gateway_url_has_no_screenpipe_provider() {
+        // Must not call screenpipe_cloud_models even when a gateway URL is given.
+        let config =
+            build_models_json_with_api_url(None, None, "http://127.0.0.1:8787/v1").await;
+        assert!(!config["providers"].as_object().unwrap().contains_key("screenpipe"));
+    }
+
+    #[tokio::test]
+    async fn test_build_models_json_never_fetches_gateway_models() {
+        // build_models_json* is NOT a pure function today: it calls
+        // screenpipe_cloud_models, which does a real HTTP GET /models. Use the
+        // repo's wiremock (dev-dependencies, Cargo.toml:342) — no hand-rolled
+        // TCP server (sync socket + Tokio async I/O would not compile, and a
+        // blocking accept() would hang the single-threaded test runtime).
+        use wiremock::{matchers::any, Mock, MockServer, ResponseTemplate};
+
+        let server = MockServer::start().await;
+        // A catch-all mock records any request; with no /models request the
+        // received_requests() list stays empty.
+        Mock::given(any())
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+                "data": [{"id": "probe-model", "name": "probe"}]
+            })))
+            .expect(0) // wiremock fails the test if any request matches
+            .mount(&server)
+            .await;
+
+        let api_url = format!("{}/v1", server.uri());
+        let _ = build_models_json_with_api_url(None, None, &api_url).await;
+
+        // Explicit count assertion is the proof; expect(0) above is the guard.
+        assert!(server.received_requests().await.unwrap().is_empty(),
+            "desktop Pi config generation must not fetch the Cloud model catalog");
+    }
+
+    #[test]
+    fn legacy_cloud_preset_is_rejected_with_actionable_error() {
+        let error = pi_registry_provider("screenpipe-cloud", "")
+            .expect_err("legacy cloud preset must be rejected in the desktop Pi path");
+        assert_eq!(error, super::HOSTED_PRESET_WITHOUT_CONNECTION);
+        assert!(pi_registry_provider("pi", "").is_err());
+    }
+
+    #[test]
+    fn custom_without_url_gets_url_specific_error_not_cloud_message() {
+        let error = pi_registry_provider("custom", "")
+            .expect_err("empty custom URL must fail closed, not fall back to Cloud");
+        assert_eq!(error, super::CUSTOM_PRESET_WITHOUT_URL);
+        assert!(!error.contains("Cloud"), "custom URL error must not mention Cloud");
     }
 
     #[test]
@@ -7794,29 +7889,19 @@ error: InstallFailed extracting tarball"#;
     }
 
     #[tokio::test]
-    async fn test_build_models_json_default_has_screenpipe_provider() {
+    async fn test_build_models_json_default_has_no_provider() {
         let config = build_models_json(None, None).await;
         let providers = config["providers"].as_object().unwrap();
-        assert!(providers.contains_key("screenpipe"));
-        assert_eq!(providers.len(), 1);
-
-        let sp = &providers["screenpipe"];
-        assert_eq!(sp["baseUrl"], "https://api.screenpipe.com/v1");
-        assert_eq!(sp["api"], "openai-completions");
-        // `$` prefix is required: pi >= 0.80 treats bare names as literal keys
-        assert_eq!(sp["apiKey"], "$SCREENPIPE_API_KEY");
-        assert_eq!(sp["authHeader"], true);
-        assert!(sp["models"].as_array().unwrap().len() > 0);
+        assert!(providers.is_empty());
     }
 
     #[tokio::test]
-    async fn test_build_models_json_uses_resolved_gateway_url() {
+    async fn test_build_models_json_with_gateway_url_ignores_url() {
+        // A gateway URL is accepted for signature compatibility but no Cloud
+        // provider is registered.
         let config =
             build_models_json_with_api_url(None, None, "http://127.0.0.1:8787/v1").await;
-        assert_eq!(
-            config["providers"]["screenpipe"]["baseUrl"],
-            "http://127.0.0.1:8787/v1"
-        );
+        assert!(config["providers"].as_object().unwrap().is_empty());
     }
 
     /// An `acp` preset that lost its backend must never be answered with the
@@ -7847,38 +7932,40 @@ error: InstallFailed extracting tarball"#;
             pi_registry_provider("custom", "http://localhost:11434/v1").unwrap(),
             "custom"
         );
-        // custom without a URL keeps its long-standing cloud fallback
-        assert_eq!(pi_registry_provider("custom", "").unwrap(), "screenpipe");
+        // custom without a URL now fails closed instead of falling back to Cloud
         assert_eq!(
-            pi_registry_provider("screenpipe-cloud", "").unwrap(),
-            "screenpipe"
+            pi_registry_provider("custom", "").unwrap_err(),
+            CUSTOM_PRESET_WITHOUT_URL
+        );
+        assert_eq!(
+            pi_registry_provider("screenpipe-cloud", "").unwrap_err(),
+            HOSTED_PRESET_WITHOUT_CONNECTION
+        );
+        assert_eq!(
+            pi_registry_provider("pi", "").unwrap_err(),
+            HOSTED_PRESET_WITHOUT_CONNECTION
         );
     }
 
     #[tokio::test]
-    async fn test_build_models_json_with_user_token() {
+    async fn test_build_models_json_with_user_token_never_registers_cloud() {
+        // Even with a real token, no Cloud provider may be registered.
         let config = build_models_json(Some("tok_abc123"), None).await;
-        let sp = &config["providers"]["screenpipe"];
-        assert_eq!(sp["apiKey"], "tok_abc123");
+        assert!(config["providers"].as_object().unwrap().is_empty());
     }
 
     #[tokio::test]
-    async fn test_build_models_json_screenpipe_cloud_no_extra_provider() {
-        let pc = make_provider_config("screenpipe-cloud", "auto");
-        let config = build_models_json(None, Some(&pc)).await;
-        let providers = config["providers"].as_object().unwrap();
-        // screenpipe-cloud maps to "" (empty), so only the screenpipe provider is added
-        assert_eq!(providers.len(), 1);
-        assert!(providers.contains_key("screenpipe"));
+    async fn test_build_models_json_screenpipe_cloud_rejects_screenpipe_cloud_preset() {
+        // A legacy Cloud preset cannot be mapped to a Pi provider any more.
+        assert!(pi_registry_provider("screenpipe-cloud", "").is_err());
     }
 
     #[tokio::test]
-    async fn test_build_models_json_openai_adds_second_provider() {
+    async fn test_build_models_json_openai_adds_provider() {
         let pc = make_provider_config("openai", "gpt-4o");
         let config = build_models_json(None, Some(&pc)).await;
         let providers = config["providers"].as_object().unwrap();
-        assert_eq!(providers.len(), 2);
-        assert!(providers.contains_key("screenpipe"));
+        assert_eq!(providers.len(), 1);
         assert!(providers.contains_key("openai-byok"));
 
         let openai = &providers["openai-byok"];
@@ -8136,7 +8223,7 @@ error: InstallFailed extracting tarball"#;
         let pc = make_provider_config("custom", "my-model");
         let config = build_models_json(None, Some(&pc)).await;
         let providers = config["providers"].as_object().unwrap();
-        assert_eq!(providers.len(), 1); // only screenpipe
+        assert!(providers.is_empty());
         assert!(!providers.contains_key("custom"));
     }
 
@@ -8146,7 +8233,7 @@ error: InstallFailed extracting tarball"#;
         pc.url = "http://my-server:8080/v1".to_string();
         let config = build_models_json(None, Some(&pc)).await;
         let providers = config["providers"].as_object().unwrap();
-        assert_eq!(providers.len(), 2);
+        assert_eq!(providers.len(), 1);
         assert!(providers.contains_key("custom"));
         assert_eq!(providers["custom"]["baseUrl"], "http://my-server:8080/v1");
         assert_eq!(providers["custom"]["headers"]["User-Agent"], "screenpipe");
@@ -8303,11 +8390,14 @@ error: InstallFailed extracting tarball"#;
         let config = build_models_json(Some("tok"), None).await;
         let providers = config["providers"].as_object().unwrap();
 
-        // Only "screenpipe" — no leftover providers
-        assert_eq!(providers.len(), 1);
+        // No provider configured — no stale Cloud entries may leak through.
+        assert!(providers.is_empty());
 
-        // Every model has required fields for pi-coding-agent schema
-        let models = providers["screenpipe"]["models"].as_array().unwrap();
+        // A configured custom provider still produces a schema-valid model.
+        let mut pc = make_provider_config("custom", "m");
+        pc.url = "http://localhost:1/v1".to_string();
+        let config = build_models_json(None, Some(&pc)).await;
+        let models = config["providers"]["custom"]["models"].as_array().unwrap();
         for m in models {
             assert!(m["id"].as_str().unwrap().len() > 0, "model missing id");
             assert!(m["cost"]["input"].is_number(), "model missing cost.input");
