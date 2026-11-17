@@ -559,8 +559,12 @@ fn activity_history_is_restricted(app: &AppHandle) -> bool {
     settings_restrict_activity_history(&settings, crate::app_mode::for_settings(&settings))
 }
 
-fn settings_restrict_activity_history(settings: &SettingsStore, is_enterprise_build: bool) -> bool {
-    !is_enterprise_build && settings.is_free_or_unattributed_user()
+fn settings_restrict_activity_history(settings: &SettingsStore, is_managed: bool) -> bool {
+    crate::recording::history_access_restricted(
+        is_managed,
+        settings.is_free_or_unattributed_user(),
+        crate::local_edition::personal_access(settings),
+    )
 }
 
 pub(crate) fn provider_config(
@@ -2515,6 +2519,29 @@ mod tests {
         ));
         assert!(settings_restrict_activity_history(
             &SettingsStore::default(),
+            false,
+        ));
+    }
+
+    #[test]
+    fn activity_history_shares_the_personal_local_access_policy() {
+        // 入口走共享 predicate：普通构建保留无账号/免费账户的 24h 边界；
+        // 本地版个人模式即使无账号也不限制历史读取范围。managed 始终不限制。
+        let settings = SettingsStore::default();
+        assert_eq!(
+            settings_restrict_activity_history(&settings, false),
+            !crate::local_edition::ENABLED,
+        );
+        assert!(!settings_restrict_activity_history(&settings, true));
+
+        assert!(!crate::recording::history_access_restricted(
+            false,
+            true,
+            true,
+        ));
+        assert!(crate::recording::history_access_restricted(
+            false,
+            true,
             false,
         ));
     }

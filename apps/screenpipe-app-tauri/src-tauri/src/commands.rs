@@ -1238,10 +1238,15 @@ pub async fn set_cloud_token(
     if let Some(settings) = settings.as_ref() {
         crate::recording::refresh_history_access_policy(&state.history_access, settings);
     } else {
-        // Missing/corrupt settings are unattributed on consumer builds.
-        state
-            .history_access
-            .set_last_24_hours(!crate::app_mode::is_managed(&app));
+        // 缺少设置时沿用同一构建策略，本地版不因令牌刷新恢复商业历史限制。
+        let managed = crate::app_mode::is_managed(&app);
+        state.history_access.set_last_24_hours(
+            crate::recording::history_access_restricted(
+                managed,
+                true,
+                crate::local_edition::ENABLED && !managed,
+            ),
+        );
     }
     let pipe_manager = {
         let server = state.server.lock().await;
@@ -3574,6 +3579,7 @@ pub(crate) async fn show_shortcut_reminder_impl(
     info!("show_shortcut_reminder called");
 
     let trial_locked = !crate::should_skip_onboarding()
+        && !crate::local_edition::personal_access_for_app(&app_handle)
         && OnboardingStore::get(&app_handle)
             .ok()
             .flatten()

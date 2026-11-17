@@ -25,6 +25,15 @@ function wrapper({ children }: { children: ReactNode }) {
   return createElement(QueryClientProvider, { client: queryClient }, children);
 }
 
+const mode = vi.hoisted(() => ({ local: false, enterprise: false, resolved: true }));
+vi.mock("@/lib/local-edition", () => ({
+  get LOCAL_EDITION() { return mode.local; },
+}));
+vi.mock("@/lib/hooks/use-is-enterprise-build", () => ({
+  useEnterpriseBuildStatus: () => ({
+    isEnterprise: mode.enterprise, resolved: mode.resolved, error: false,
+  }),
+}));
 vi.mock("@/lib/hooks/use-settings", () => ({
   useSettings: () => settingsState,
 }));
@@ -99,6 +108,7 @@ function deferred<T>() {
 
 describe("useUsageStatus", () => {
   beforeEach(() => {
+    mode.local = false; mode.enterprise = false; mode.resolved = true;
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -128,6 +138,47 @@ describe("useUsageStatus", () => {
       isRefreshing: false,
       isUnavailable: false,
     });
+  });
+
+  it.each([null, "stored.jwt"])("本地个人模式不请求额度，残留 token=%s", async token => {
+    mode.local = true;
+    settingsState = { settings: { user: token ? { token } : null }, isSettingsLoaded: true };
+    const { result } = renderHook(() => useUsageStatusQuery(), { wrapper });
+    await result.current.refresh();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(result.current).toMatchObject({
+      usage: null, isLoading: false, isRefreshing: false, isUnavailable: false,
+    });
+  });
+
+  it("模式未解析时不查询，确认 managed 后恢复查询", async () => {
+    mode.local = true; mode.resolved = false;
+    settingsState = { settings: { user: { token: "managed.jwt" } }, isSettingsLoaded: true };
+    vi.mocked(fetch).mockImplementation(() => usageResponse(false));
+    const { result, rerender } = renderHook(() => useUsageStatusQuery(), { wrapper });
+    await result.current.refresh();
+    expect(fetch).not.toHaveBeenCalled();
+    mode.enterprise = true; mode.resolved = true;
+    rerender();
+    await waitFor(() => expect(result.current.usage?.tier).toBe("subscribed"));
+    expect(fetch).toHaveBeenCalledWith(
+      "https://api.screenpipe.com/v1/usage",
+      expect.objectContaining({ headers: { Authorization: "Bearer managed.jwt" } }),
+    );
+  });
+
+  it("个人模式不会显示旧查询缓存或手动刷新它", async () => {
+    settingsState = { settings: { user: { token: "stored.jwt" } }, isSettingsLoaded: true };
+    vi.mocked(fetch).mockImplementation(() => usageResponse(true));
+    const { result, rerender } = renderHook(() => useUsageStatusQuery(), { wrapper });
+    await waitFor(() => expect(result.current.usage?.upgrade_eligible).toBe(true));
+    vi.mocked(fetch).mockClear();
+    mode.local = true;
+    rerender();
+    await result.current.refresh();
+    expect(result.current.usage).toBeNull();
+    expect(result.current.isUnavailable).toBe(false);
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it("keeps the gateway eligibility signal with the authenticated snapshot", async () => {

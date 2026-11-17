@@ -94,6 +94,7 @@ import {
   shouldActivateHomeSectionForChatLoadConversation,
 } from "@/lib/chat-utils";
 import { useManagedPolicy } from "@/lib/hooks/use-managed-policy";
+import { LOCAL_EDITION } from "@/lib/local-edition";
 import { useTauriEvent } from "@/lib/hooks/use-tauri-event";
 import { PipeActivityIndicator } from "@/components/pipe-activity-indicator";
 import FirstRunGuide from "@/components/onboarding/first-run-guide";
@@ -348,10 +349,11 @@ function HomeContent() {
   }, [updateSettings]);
 
   const { isSectionHidden, isSettingLocked, isManagedDeployment, isManagedDeploymentResolved, policy } = useManagedPolicy();
+  const cloudAccountVisible = !LOCAL_EDITION || (isManagedDeploymentResolved && isManagedDeployment);
   const enterpriseAccount = getEnterpriseAccount(settings.user);
   const teamEntry = useTeamSummary({
     token: settings.user?.token,
-    enabled: isSettingsLoaded && isManagedDeploymentResolved && !trialActivationLocked && !isSectionHidden("team") && !isSectionHidden("account"),
+    enabled: cloudAccountVisible && isSettingsLoaded && isManagedDeploymentResolved && !trialActivationLocked && !isSectionHidden("team") && !isSectionHidden("account"),
     enterprise: isManagedDeployment || Boolean(enterpriseAccount?.team_id),
     orgName: isManagedDeployment ? policy.orgName : enterpriseAccount?.org_name,
   });
@@ -1669,10 +1671,10 @@ function HomeContent() {
                 aria-disabled={trialActivationLocked || undefined}
                 inert={trialActivationLocked || undefined}
               >
-                <PlanExpirationNotice
+                {cloudAccountVisible && <PlanExpirationNotice
                   user={settings.user as AppUser | null}
                   onClick={() => openSettings("account")}
-                />
+                />}
 
                 <UpdateBanner variant="sidebar" className="mb-2" />
 

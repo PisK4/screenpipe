@@ -286,6 +286,44 @@ describe("enterprise onboarding authentication", () => {
     expect(screen.queryByText("regular sign in")).not.toBeInTheDocument();
   });
 
+  it("本地个人版跳过登录仍保留权限引导", async () => {
+    mocks.enterprisePolicy.isManagedDeployment = false;
+    render(<StartupAuthenticationContext.Provider value="not_required"><OnboardingPage /></StartupAuthenticationContext.Provider>);
+    expect(await screen.findByRole("button", { name: "finish permissions" })).toBeVisible();
+    expect(screen.queryByText("regular sign in")).not.toBeInTheDocument();
+    expect(mocks.completeOnboarding).not.toHaveBeenCalled();
+    expect(mocks.getFeatureFlag).not.toHaveBeenCalled();
+  });
+
+  it.each(["login", "plan", "trial-activation-v1-summary", "trial-activation-v1-paywall"])("本地个人版恢复旧 %s 状态时不等待在线试用实验", async (step) => {
+    mocks.enterprisePolicy.isManagedDeployment = false;
+    mocks.featureFlagsReady = false;
+    mocks.settings.user = { token: "old-token", has_payment_method: false, entitlement_source: "none" };
+    onboardingData.trialActivationFreshInstall = true;
+    onboardingData.currentStep = step;
+    render(<StartupAuthenticationContext.Provider value="not_required"><OnboardingPage /></StartupAuthenticationContext.Provider>);
+    expect(await screen.findByRole("button", { name: "finish permissions" })).toBeVisible();
+    expect(screen.queryByTestId("trial-activation-assignment-pending")).not.toBeInTheDocument();
+    expect(mocks.getFeatureFlag).not.toHaveBeenCalled();
+    expect(mocks.reloadFeatureFlags).not.toHaveBeenCalled();
+  });
+
+  it("本地个人版完成引擎设置后结束首启", async () => {
+    mocks.enterprisePolicy.isManagedDeployment = false;
+    onboardingData.currentStep = "engine";
+    render(<StartupAuthenticationContext.Provider value="not_required"><OnboardingPage /></StartupAuthenticationContext.Provider>);
+    fireEvent.click(await screen.findByRole("button", { name: "finish engine" }));
+    await waitFor(() => expect(mocks.completeOnboarding).toHaveBeenCalledWith({ method: "setup_finished" }));
+    expect(screen.queryByText("recommended setup")).not.toBeInTheDocument();
+    expect(screen.queryByText("plan selection")).not.toBeInTheDocument();
+  });
+
+  it("免登录快照不会跳过组织的登录步骤", () => {
+    render(<StartupAuthenticationContext.Provider value="not_required"><OnboardingPage /></StartupAuthenticationContext.Provider>);
+    expect(screen.getByText("regular sign in")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "finish permissions" })).not.toBeInTheDocument();
+  });
+
   it("offers regular sign-in and Enterprise Key on the login step", () => {
     render(<OnboardingPage />);
 

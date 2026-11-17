@@ -88,6 +88,42 @@ test("permission descriptions produce locale resources and off removes stale lan
   expect(await fs.readdir(resources)).toEqual(["en.lproj"]);
 });
 
+test("离线中文词表生成可验证 snapshot 和 macOS 简体中文权限资源", async () => {
+  const f = await fixture();
+  await writeJson(path.join(f.root, "scripts/i18n/catalogs/zh-CN.json"), {
+    Settings: "设置", "Hello {name}": "你好 {wrong}", "Record audio": "录制音频",
+  });
+  await fs.mkdir(path.join(f.root, "src-tauri"), { recursive: true });
+  await fs.writeFile(path.join(f.root, "src-tauri/Info.plist"), "<plist><dict><key>NSMicrophoneUsageDescription</key><string>Record audio</string></dict></plist>");
+  const snapshot = await prepareLocalization({ ...f, config: { ...config, locales: ["zh-CN"] }, mode: "cached" });
+  expect(f.calls).toEqual(["generate"]);
+  expect(snapshot.translations["zh-CN"].title).toBe("设置");
+  expect(snapshot.fallbacks["zh-CN"].toast).toBe("invalid_placeholders");
+  expect(snapshot.coverage["zh-CN"].frontend).toEqual({ total: 3, translated: 1, fallback: 2 });
+  expect(snapshot.coverage["zh-CN"].native).toEqual({ total: 1, translated: 1, fallback: 0 });
+  const { revision, ...payload } = snapshot;
+  expect(revision).toBe(digest(payload));
+  expect(await fs.readFile(path.join(f.root, ".localization/macos-resources/zh-Hans.lproj/InfoPlist.strings"), "utf8")).toContain('"NSMicrophoneUsageDescription" = "录制音频";');
+});
+
+test("离线词表变更会拒绝旧快照，重建后采用新译文", async () => {
+  const f = await fixture();
+  const chineseConfig = { ...config, locales: ["zh-CN"] };
+  const dictionary = path.join(f.root, "scripts/i18n/catalogs/zh-CN.json");
+  await writeJson(dictionary, { Settings: "设置" });
+  const snapshot = await prepareLocalization({ ...f, config: chineseConfig, mode: "cached" });
+  const suppliedPath = path.join(f.root, "shared-snapshot.json");
+  await writeJson(suppliedPath, snapshot);
+  process.env.SCREENPIPE_I18N_SNAPSHOT = suppliedPath;
+  expect(await prepareLocalization({ ...f, config: chineseConfig, mode: "cached" })).toEqual(snapshot);
+  await writeJson(dictionary, { Settings: "偏好设置" });
+  await expect(prepareLocalization({ ...f, config: chineseConfig, mode: "cached" })).rejects.toThrow("does not match");
+  delete process.env.SCREENPIPE_I18N_SNAPSHOT;
+  const rebuilt = await prepareLocalization({ ...f, config: chineseConfig, mode: "cached" });
+  expect(rebuilt.translations["zh-CN"].title).toBe("偏好设置");
+  expect(rebuilt.sourceIdentity).not.toBe(snapshot.sourceIdentity);
+});
+
 test("missing credentials and timeout retain valid Japanese with diagnosable causes", async () => {
   const f = await fixture();
   process.env.GT_API_KEY = "test-only"; process.env.GT_PROJECT_ID = "test-only";
@@ -228,6 +264,14 @@ test("system locale uses exact, then base, then English without changing explici
   expect(resolveLocale("system", ["ja_JP"], ["en", "ja"], "en")).toBe("ja");
   expect(resolveLocale("en", ["ja-JP"], available, "en")).toBe("en");
   expect(resolveLocale("fr", ["ja-JP"], available, "en")).toBe("en");
+});
+
+test("简体中文系统语言映射一致且不把繁体映射成简体", () => {
+  for (const system of ["zh", "zh-Hans", "zh-Hans-CN", "zh_SG"]) {
+    expect(resolveLocale("system", [system], ["en", "zh-CN"], "en")).toBe("zh-CN");
+  }
+  expect(resolveLocale("system", ["zh-Hant"], ["en", "zh-CN"], "en")).toBe("en");
+  expect(resolveLocale("en", ["zh-CN"], ["en", "zh-CN"], "en")).toBe("en");
 });
 
 test("native extraction includes only explicit English helpers, with policy and file context", async () => {

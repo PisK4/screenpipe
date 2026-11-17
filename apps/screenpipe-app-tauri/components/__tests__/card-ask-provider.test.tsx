@@ -23,6 +23,15 @@ let flagEnabled: boolean | undefined = true;
 let businessTrialReminderEnabled: boolean | undefined = false;
 let flagPayload: unknown = undefined;
 let settingsState: { settings: any; isSettingsLoaded: boolean };
+const mode = vi.hoisted(() => ({ local: false, managed: false, resolved: true }));
+vi.mock("@/lib/local-edition", () => ({
+  get LOCAL_EDITION() { return mode.local; },
+}));
+vi.mock("@/lib/hooks/use-managed-policy", () => ({
+  useManagedPolicy: () => ({
+    isManagedDeployment: mode.managed, isManagedDeploymentResolved: mode.resolved,
+  }),
+}));
 
 vi.mock("posthog-js/react", () => ({
   useFeatureFlagVariantKey: () => flagVariant,
@@ -78,6 +87,7 @@ const cardlessUser = {
 };
 
 function reset() {
+  mode.local = false; mode.managed = false; mode.resolved = true;
   localStorageValues.clear();
   Object.defineProperty(window, "localStorage", {
     configurable: true,
@@ -98,6 +108,23 @@ function modal() {
 }
 
 describe("CardAskProvider login trigger", () => {
+  it.each([false, true])("本地个人模式不分配试用弹窗，解析完成=%s", resolved => {
+    mode.local = true; mode.resolved = resolved;
+    render(<CardAskProvider />);
+    expect(modal()).toBeNull();
+    expect(localStorageValues.has(CARD_ASK_SHOWN_STORAGE_KEY)).toBe(false);
+    expect(localStorageValues.has(CARD_ASK_ARM_STORAGE_KEY)).toBe(false);
+  });
+
+  it("本地构建切入 managed 后仍保留既有弹窗控制", () => {
+    mode.local = true; mode.resolved = false;
+    const view = render(<CardAskProvider />);
+    expect(modal()).toBeNull();
+    mode.managed = true; mode.resolved = true;
+    view.rerender(<CardAskProvider />);
+    expect(modal()).not.toBeNull();
+  });
+
   it("shows the login ask for an eligible user in at_login", () => {
     render(<CardAskProvider />);
     expect(modal()).not.toBeNull();

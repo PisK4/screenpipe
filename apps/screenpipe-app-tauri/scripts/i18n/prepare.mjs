@@ -6,6 +6,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { appRoot, gtConfig, localizationMode, translationPolicy } from "./config.mjs";
 import { validateCatalog } from "./validate.mjs";
+import { localCatalog } from "./local-catalog.mjs";
 
 export function digest(value) {
   return createHash("sha256").update(typeof value === "string" ? value : canonical(value)).digest("hex");
@@ -56,7 +57,7 @@ async function writeMacPermissionResources(root, snapshot) {
   await fs.rm(destination, { recursive: true, force: true });
   for (const locale of [snapshot.defaultLocale, ...snapshot.locales]) {
     if (!/^[A-Za-z0-9-]+$/.test(locale)) throw new Error("Invalid localization resource locale");
-    const directory = path.join(destination, `${locale}.lproj`);
+    const directory = path.join(destination, `${locale === "zh-CN" ? "zh-Hans" : locale}.lproj`);
     await fs.mkdir(directory, { recursive: true });
     const content = Object.entries(descriptions).map(([key, english]) => {
       const value = snapshot.native[locale]?.[digest(english).slice(0, 16)] ?? english;
@@ -154,7 +155,14 @@ export async function prepareLocalization({ root = appRoot, mode = localizationM
   const extracted = await run(["generate", "--config", sourceConfigPath, "--omit-config-ids"], root);
   if (extracted.exitCode !== 0) throw new Error(`Localization source extraction failed:\n${extracted.output}`);
   const source = await readJson(path.join(dir, "source", `${config.defaultLocale}.json`));
-  const sourceIdentity = digest({ source, native: native.messages, policy });
+  const localDictionaries = {};
+  for (const locale of config.locales) {
+    const dictionary = await readJson(path.join(root, "scripts/i18n/catalogs", `${locale}.json`));
+    if (Object.keys(dictionary).length) localDictionaries[locale] = dictionary;
+  }
+  const sourceIdentity = digest({ source, native: native.messages, policy,
+    ...(Object.keys(localDictionaries).length ? { localDictionaries } : {}),
+  });
   const previous = await readJson(path.join(dir, "snapshot.json"), null);
   if (previous) verifySnapshot(previous);
   if (process.env.SCREENPIPE_I18N_SNAPSHOT) {
@@ -203,8 +211,9 @@ export async function prepareLocalization({ root = appRoot, mode = localizationM
     const nativeGt = downloaded ? await readJson(path.join(dir, "native", `${locale}.json`)) : {};
     const validDownload = validateCatalog(source, gt, config.defaultLocale, locale);
     const validNativeDownload = validateCatalog(native.messages, nativeGt, config.defaultLocale, locale);
-    const frontend = validateCatalog(source, { ...cache?.translations?.[locale], ...validDownload.valid }, config.defaultLocale, locale);
-    const nativeResult = validateCatalog(native.messages, { ...cache?.native?.[locale], ...validNativeDownload.valid }, config.defaultLocale, locale);
+    const dictionary = localDictionaries[locale] ?? {};
+    const frontend = validateCatalog(source, { ...cache?.translations?.[locale], ...validDownload.valid, ...localCatalog(source, dictionary) }, config.defaultLocale, locale);
+    const nativeResult = validateCatalog(native.messages, { ...cache?.native?.[locale], ...validNativeDownload.valid, ...localCatalog(native.messages, dictionary) }, config.defaultLocale, locale);
     // Rejected entries are deliberately absent from the valid cache. Keep their
     // technical cause while that same source hash still falls back after a
     // restart/offline rebuild, instead of degrading it to "missing".

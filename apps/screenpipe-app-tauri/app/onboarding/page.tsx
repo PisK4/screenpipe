@@ -376,6 +376,8 @@ export default function OnboardingPage() {
     isSettingLocked,
   } = useManagedPolicy();
 
+  const signupNotRequired = startupAuthenticationStatus === "not_required" && !isManagedDeployment;
+
   // The page survives the assignment-pending screen; the login slide does
   // not. Observe the auth transition here so a new account still records its
   // completion when that same render unmounts the slide. Wait for hydration
@@ -415,7 +417,7 @@ export default function OnboardingPage() {
     settings.deviceTier === "high"
       ? settings.deviceTier
       : "unknown";
-  const needsOnboardingCheckout = isTrialActivationEligible(
+  const needsOnboardingCheckout = !signupNotRequired && isTrialActivationEligible(
     onboardingData.trialActivationFreshInstall === true,
     user,
   );
@@ -453,9 +455,9 @@ export default function OnboardingPage() {
     needsOnboardingCheckout &&
     trialActivationVariant === TRIAL_ACTIVATION_TREATMENT;
   const wasTrialActivationEligible =
-    needsOnboardingCheckout || checkoutReturnStatus !== null;
+    !signupNotRequired && (needsOnboardingCheckout || checkoutReturnStatus !== null);
   const shouldShowPlanSelection =
-    !isManagedDeployment &&
+    !isManagedDeployment && !signupNotRequired &&
     (checkoutReturnStatus !== null ||
       (needsOnboardingCheckout &&
         trialActivationAssignmentResolved &&
@@ -486,15 +488,16 @@ export default function OnboardingPage() {
           // rollout and files those installs under a marketing channel they
           // never came from, so the attribution this step exists to collect is
           // worse for having been asked.
-          (s !== "acquisition" || !isManagedDeployment) &&
+          (s !== "login" || !signupNotRequired) &&
+          (s !== "acquisition" || (!isManagedDeployment && !signupNotRequired)) &&
           (s !== "timeline" || timelineChoiceVisible) &&
           (s !== "plan" || shouldShowPlanSelection) &&
           // Managed deployments may authenticate with only a license key, so
           // consumer Gmail/Calendar authorization is not available there.
-          (s !== "recommended-setup" || !isManagedDeployment) &&
-          (s !== "first-task" || (workflowsRolloutEnabled && !isManagedDeployment && !usesSummaryFirstTrial)),
+          (s !== "recommended-setup" || (!isManagedDeployment && !signupNotRequired)) &&
+          (s !== "first-task" || (workflowsRolloutEnabled && !isManagedDeployment && !signupNotRequired && !usesSummaryFirstTrial)),
       ),
-    [isManagedDeployment, shouldShowPlanSelection, timelineChoiceVisible, usesSummaryFirstTrial, workflowsRolloutEnabled],
+    [isManagedDeployment, signupNotRequired, shouldShowPlanSelection, timelineChoiceVisible, usesSummaryFirstTrial, workflowsRolloutEnabled],
   );
   // Read by the hydration-gated restore effect below. Assigned during render,
   // per the ref-mirror rule in CLAUDE.md.
@@ -517,7 +520,7 @@ export default function OnboardingPage() {
       // Hosted checkout temporarily replaces this webview's local document.
       // Its explicit complete/cancel return always resumes the plan controller,
       // even if a stale persisted step predates the outbound navigation.
-      if (checkoutReturnStatus && !isManagedDeployment) {
+      if (checkoutReturnStatus && !isManagedDeployment && !signupNotRequired) {
         if (
           returnsToTrialActivation &&
           checkoutReturnStatus === "cancelled"
@@ -567,7 +570,12 @@ export default function OnboardingPage() {
           status: "permissions",
           setup: "permissions",
         };
-        const mapped = stepMap[step];
+        const localSetupRequired = signupNotRequired && [
+          "login", "welcome", "intro", "acquisition", "plan",
+          "recommended-setup", "first-task", TRIAL_ACTIVATION_SUMMARY_STEP,
+          TRIAL_ACTIVATION_PAYWALL_STEP, TRIAL_ACTIVATION_UNLOCKED_STEP,
+        ].includes(step);
+        const mapped = localSetupRequired ? "permissions" : stepMap[step];
         if (mapped) {
           // A saved step must not resume onto a slide that this device or its
           // managed policy is no longer eligible to see.
@@ -595,6 +603,8 @@ export default function OnboardingPage() {
                 : mapped;
           setCurrentSlide(mappedSlide);
         }
+      } else if (signupNotRequired && !onboardingData.isCompleted) {
+        setCurrentSlide("permissions");
       }
     };
     init();
@@ -606,6 +616,7 @@ export default function OnboardingPage() {
     isSettingsLoaded,
     router,
     shouldShowPlanSelection,
+    signupNotRequired,
     startupAuthenticationStatus,
   ]);
 

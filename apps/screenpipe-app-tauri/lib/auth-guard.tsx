@@ -7,6 +7,8 @@
 import { T, useGT } from "gt-react";
 import React, { useEffect, useRef, useCallback } from "react";
 import { useSettings } from "@/lib/hooks/use-settings";
+import { useEnterpriseBuildStatus } from "@/lib/hooks/use-is-enterprise-build";
+import { LOCAL_EDITION } from "@/lib/local-edition";
 import { toast } from "@/components/ui/use-toast";
 import { ToastAction } from "@/components/ui/toast";
 import posthog from "posthog-js";
@@ -168,8 +170,10 @@ export function isScreenpipeAuthApi(
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const { settings, updateSettings, loadUser } = useSettings();
+  const { isEnterprise, resolved } = useEnterpriseBuildStatus();
+  const cloudAccountEnabled = !LOCAL_EDITION || (resolved && isEnterprise);
   const tokenRef = useRef(settings.user?.token);
-  tokenRef.current = settings.user?.token;
+  tokenRef.current = cloudAccountEnabled ? settings.user?.token : null;
 
   const handleSessionExpired = useCallback(
     async (context?: { source?: string; status?: number | null }) => {
@@ -235,6 +239,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   verifyTokenRef.current = verifyToken;
 
   useEffect(() => {
+    if (!cloudAccountEnabled) return;
     const verify = () => void verifyTokenRef.current();
     const initial = setTimeout(verify, 5000);
     const interval = setInterval(verify, CHECK_INTERVAL_MS);
@@ -262,7 +267,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onFocus);
     };
-  }, [settings.user?.token]);
+  }, [cloudAccountEnabled, settings.user?.token]);
 
   return <>{children}</>;
 }

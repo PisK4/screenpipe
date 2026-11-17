@@ -61,6 +61,16 @@ pub fn resolve_locale(configured: &str, system: &[String], available: &[String],
     let candidates = if configured == "system" { system } else { &explicit };
     for candidate in candidates {
         let candidate = candidate.replace('_', "-");
+        if let Some(found) = available.iter().find(|locale| locale.eq_ignore_ascii_case(&candidate)) {
+            return found.clone();
+        }
+        let normalized = candidate.to_ascii_lowercase();
+        let simplified = normalized == "zh" || ["zh-hans", "zh-cn", "zh-sg"].iter().any(|prefix| normalized == *prefix || normalized.starts_with(&format!("{prefix}-")));
+        if simplified {
+            if let Some(found) = available.iter().find(|locale| locale.eq_ignore_ascii_case("zh-CN")) {
+                return found.clone();
+            }
+        }
         for value in [candidate.as_str(), candidate.split('-').next().unwrap_or_default()] {
             if let Some(found) = available.iter().find(|locale| locale.eq_ignore_ascii_case(value)) {
                 return found.clone();
@@ -89,7 +99,7 @@ fn refresh(configured: &str, rollout_enabled: bool) -> bool {
     }
     let system: Vec<String> = sys_locale::get_locales().collect();
     let mut state = STATE.write().unwrap_or_else(|e| e.into_inner());
-    state.update(configured, rollout_enabled, &system, &available, default)
+    state.update(configured, crate::local_edition::ENABLED || rollout_enabled, &system, &available, default)
 }
 
 fn refresh_surfaces(app: &AppHandle) {
@@ -217,11 +227,21 @@ mod tests {
     }
 
     #[test]
+    fn simplified_chinese_system_locales_match_the_bundled_language() {
+        let available = vec!["en".into(), "zh-CN".into()];
+        for locale in ["zh", "zh-Hans", "zh-Hans-CN", "zh_SG"] {
+            assert_eq!(resolve_locale("system", &[locale.into()], &available, "en"), "zh-CN");
+        }
+        assert_eq!(resolve_locale("system", &["zh-Hant".into()], &available, "en"), "en");
+        assert_eq!(resolve_locale("en", &["zh-CN".into()], &available, "en"), "en");
+    }
+
+    #[test]
     fn language_round_trips_in_settings_without_changing_recording_preferences() {
         let mut settings = crate::store::SettingsStore::default();
         let before = serde_json::to_value(&settings).unwrap();
-        assert_eq!(settings.ui_locale, "system");
-        assert!(!settings.ui_localization_enabled);
+        assert_eq!(settings.ui_locale, if crate::local_edition::ENABLED { "zh-CN" } else { "system" });
+        assert_eq!(settings.ui_localization_enabled, crate::local_edition::ENABLED);
         settings.ui_locale = "fr".into();
         settings.ui_localization_enabled = true;
         let saved = serde_json::to_vec(&settings).unwrap();
@@ -229,8 +249,8 @@ mod tests {
         assert_eq!(restored.ui_locale, "fr");
         assert!(restored.ui_localization_enabled);
         let mut after = serde_json::to_value(&restored).unwrap();
-        after["uiLocale"] = json!("system");
-        after["uiLocalizationEnabled"] = json!(false);
+        after["uiLocale"] = before["uiLocale"].clone();
+        after["uiLocalizationEnabled"] = before["uiLocalizationEnabled"].clone();
         assert_eq!(before, after);
     }
 

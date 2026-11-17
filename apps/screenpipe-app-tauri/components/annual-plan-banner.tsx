@@ -8,6 +8,7 @@ import { useGT } from "gt-react";
 import { Button } from "@/components/ui/button";
 import { useSettings } from "@/lib/hooks/use-settings";
 import { useManagedPolicy } from "@/lib/hooks/use-managed-policy";
+import { LOCAL_EDITION } from "@/lib/local-edition";
 import { openExternalUrl } from "@/lib/open-external-url";
 import { tauriFetchWithDeadline } from "@/lib/http/tauri-fetch";
 import { screenpipeWebUrl } from "@/lib/web-url";
@@ -150,7 +151,7 @@ export function AnnualPlanBanner() {
   const { settings } = useSettings();
   const { isManagedDeployment, isManagedDeploymentResolved } = useManagedPolicy();
   const user = settings.user;
-  if (!isManagedDeploymentResolved || isManagedDeployment || !user?.id || !user.token ||
+  if (LOCAL_EDITION || !isManagedDeploymentResolved || isManagedDeployment || !user?.id || !user.token ||
     !["standard", "pro"].includes(user.subscription_plan ?? "")) return null;
   return <EligibleAnnualPlanBanner key={`${user.id}:${user.token}`} userId={user.id} token={user.token} />;
 }

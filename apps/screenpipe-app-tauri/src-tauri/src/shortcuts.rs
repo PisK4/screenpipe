@@ -172,6 +172,7 @@ async fn register_shortcut(
         .on_shortcut(shortcut, move |app, _shortcut, event| {
             if matches!(event.state, ShortcutState::Pressed) {
                 let trial_locked = !crate::should_skip_onboarding()
+                    && !crate::local_edition::personal_access_for_app(app)
                     && OnboardingStore::get(app)
                         .ok()
                         .flatten()

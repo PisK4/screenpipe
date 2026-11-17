@@ -103,6 +103,7 @@ import { usePlatform } from "@/lib/hooks/use-platform";
 import posthog from "posthog-js";
 import { msg, useMessages } from "gt-react";
 import { localizeDefinitions } from "@/lib/i18n/definitions";
+import { LOCAL_EDITION } from "@/lib/local-edition";
 
 
 /**
@@ -126,7 +127,8 @@ function SettingsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const fromSection = searchParams.get("from");
-  const { isSectionHidden } = useManagedPolicy();
+  const { isSectionHidden, isManagedDeployment, isManagedDeploymentResolved } = useManagedPolicy();
+  const cloudAccountVisible = !LOCAL_EDITION || (isManagedDeploymentResolved && isManagedDeployment);
   const { isTranslucent } = useSidebarContext();
   const { isMac, isLoading: isPlatformLoading } = usePlatform();
   // macOS TCC recovery only. Non-mac must not see the nav item, search hits,
@@ -143,9 +145,9 @@ function SettingsContent() {
         : sectionId === "audio"
           ? "recording"
           : sectionId;
-      return isSectionHidden(policySection);
+      return (!cloudAccountVisible && ["account", "team", "referral", "usage"].includes(sectionId)) || isSectionHidden(policySection);
     },
-    [isSectionHidden, showPermissions],
+    [cloudAccountVisible, isSectionHidden, showPermissions],
   );
 
   // Static default, not the remembered section: callers pass an explicit
@@ -169,13 +171,13 @@ function SettingsContent() {
   // Enterprise + platform guard: if the active section is hidden by policy or
   // unavailable on this OS, redirect to the first visible section.
   useEffect(() => {
-    if (isPlatformLoading) return;
+    if (isPlatformLoading || (LOCAL_EDITION && !isManagedDeploymentResolved)) return;
     if (!isSettingsSectionHidden(section)) return;
     const fallback =
       ALL_SETTINGS_SECTIONS.find((s) => !isSettingsSectionHidden(s)) ??
       DEFAULT_SETTINGS_SECTION;
     setSection(fallback as SettingsSection);
-  }, [section, isSettingsSectionHidden, isPlatformLoading, setSection]);
+  }, [section, isSettingsSectionHidden, isPlatformLoading, isManagedDeploymentResolved, setSection]);
 
   // Grouping and order follow measured demand — deliberate navigations, i.e.
   // section views minus the forced landing that opens the panel. Two changes
@@ -223,7 +225,7 @@ function SettingsContent() {
         { id: "account" as const, label: gt("Account"), icon: <User className="h-4 w-4" /> },
         { id: "team" as const, label: gt("Team"), icon: <Users className="h-4 w-4" /> },
         { id: "referral" as const, label: gt("Refer a friend"), icon: <Gift className="h-4 w-4" /> },
-      ].filter((s) => !isSectionHidden(s.id)),
+      ].filter((s) => !isSettingsSectionHidden(s.id)),
     },
     {
       label: gt("App"),
@@ -345,6 +347,7 @@ function SettingsContent() {
   }, []);
 
   const renderSection = () => {
+    if (isSettingsSectionHidden(section)) return null;
     switch (section) {
       case "general":       return <GeneralSettings />;
       case "display":       return <DisplaySection />;

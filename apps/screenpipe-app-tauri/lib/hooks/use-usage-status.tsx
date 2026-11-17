@@ -5,6 +5,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useSettings } from "@/lib/hooks/use-settings";
+import { useEnterpriseBuildStatus } from "@/lib/hooks/use-is-enterprise-build";
+import { LOCAL_EDITION } from "@/lib/local-edition";
 import { fetchAiGateway } from "@/lib/ai-gateway-url";
 import {
   validateQuotaUpgradeAction,
@@ -240,21 +242,24 @@ async function fetchUsageStatus(token: string | undefined): Promise<UsageStatus>
 export function useUsageStatusQuery(enabled = true): UsageStatusQuery {
   const { settings, isSettingsLoaded } = useSettings();
   const token = settings.user?.token;
-  const requestKey = isSettingsLoaded ? token ?? "" : null;
+  const { isEnterprise, resolved } = useEnterpriseBuildStatus();
+  const cloudUsageEnabled = !LOCAL_EDITION || (resolved && isEnterprise);
+  const requestKey = isSettingsLoaded && cloudUsageEnabled ? token ?? "" : null;
   const query = useQuery({
     queryKey: ["hosted-ai-usage", requestKey],
     queryFn: () => fetchUsageStatus(token ?? undefined),
-    enabled: enabled && requestKey !== null,
+    enabled: enabled && cloudUsageEnabled && requestKey !== null,
     refetchInterval: POLL_INTERVAL_MS,
     retry: false,
   });
 
   return {
-    usage: query.data ?? null,
+    usage: cloudUsageEnabled ? query.data ?? null : null,
     isLoading: enabled && requestKey !== null && query.isLoading,
-    isRefreshing: query.isFetching && query.data !== undefined,
-    isUnavailable: query.isError && query.data === undefined,
+    isRefreshing: cloudUsageEnabled && query.isFetching && query.data !== undefined,
+    isUnavailable: cloudUsageEnabled && query.isError && query.data === undefined,
     refresh: async () => {
+      if (!cloudUsageEnabled) return;
       await query.refetch();
     },
   };

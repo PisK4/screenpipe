@@ -18,6 +18,8 @@ Element.prototype.scrollIntoView ||= () => {};
 
 const mocks = vi.hoisted(() => ({
   emit: vi.fn(),
+  local: false,
+  enterprise: false,
   eventListeners: new Map<string, (event: unknown) => void>(),
   generateActivityHistory: vi.fn(),
   getAppServerBaseUrl: vi.fn(),
@@ -128,9 +130,14 @@ vi.mock("@/lib/hooks/use-settings", () => ({
     updateSettings: mocks.updateSettings,
   }),
 }));
+vi.mock("@/lib/local-edition", () => ({
+  get LOCAL_EDITION() {
+    return mocks.local;
+  },
+}));
 vi.mock("@/lib/hooks/use-is-enterprise-build", () => ({
   useEnterpriseBuildStatus: () => ({
-    isEnterprise: false,
+    isEnterprise: mocks.enterprise,
     resolved: true,
     error: false,
   }),
@@ -345,6 +352,8 @@ beforeEach(() => {
   mocks.getAppServerBaseUrl.mockResolvedValue("http://localhost:11535");
   mocks.refreshApiConfig.mockResolvedValue(undefined);
   mocks.eventListeners.clear();
+  mocks.local = false;
+  mocks.enterprise = false;
   mocks.settings.enhancedAI = true;
   mocks.settings.activitiesEnabled = true;
   delete (mocks.settings as { activitiesAiPresetId?: string })
@@ -591,6 +600,28 @@ describe("activity history helpers", () => {
         now,
       ),
     ).toBeNull();
+  });
+
+  it("keeps the full range for local personal edition without an account", () => {
+    const now = new Date("2026-08-24T12:00:00.000Z");
+    const requested = {
+      start: new Date("2026-08-17T12:00:00.000Z"),
+      end: new Date("2026-08-25T12:00:00.000Z"),
+    };
+
+    // 本地个人版无账号也不受商业 24h 限制。
+    expect(effectiveActivityRange(requested, null, now, false, true)).toBe(
+      requested,
+    );
+    // 非本地版仍受限，边界保持不变。
+    expect(effectiveActivityRange(requested, null, now)).toEqual({
+      start: new Date("2026-08-23T12:00:00.000Z"),
+      end: now,
+    });
+    // 组织部署在本地构建里仍走原有的 enterprise 边界。
+    expect(effectiveActivityRange(requested, null, now, true, true)).toBe(
+      requested,
+    );
   });
 
   it("does not expand meeting evidence before the restricted access boundary", () => {
@@ -1676,6 +1707,56 @@ describe("ActivityLedger", () => {
       expect(window.localStorage.getItem("screenpipe:activity-history:range")).toBe(
         "24h",
       );
+    } finally {
+      mocks.settings.user = originalUser;
+    }
+  });
+
+  it("keeps a persisted 7-day range in local personal edition without an account", async () => {
+    const originalUser = mocks.settings.user;
+    (mocks.settings as any).user = null;
+    mocks.local = true;
+    window.localStorage.setItem("screenpipe:activity-history:range", "7d");
+
+    try {
+      const view = render(<ActivityLedger />);
+
+      // 本地版无账号不应把已保存的 7d 改回 24h。
+      const timeRange = await screen.findByRole("combobox", {
+        name: "Time range: Last 7 days",
+      });
+      expect(window.localStorage.getItem("screenpipe:activity-history:range")).toBe(
+        "7d",
+      );
+      fireEvent.click(timeRange);
+      expect(
+        await screen.findByRole("option", { name: "Last 7 days" }),
+      ).toBeVisible();
+      expect(
+        screen.queryByRole("option", { name: "Custom range" }),
+      ).toBeVisible();
+
+      // 重挂载后仍保留 7d，不会退化成 24h。
+      view.unmount();
+      render(<ActivityLedger />);
+      await screen.findByRole("combobox", {
+        name: "Time range: Last 7 days",
+      });
+      expect(window.localStorage.getItem("screenpipe:activity-history:range")).toBe(
+        "7d",
+      );
+
+      // 实际读取请求必须使用完整 7d 起点，而不是被截成 24h。
+      mocks.localFetch.mockClear();
+      await generateActivities();
+      const summaryCall = mocks.localFetch.mock.calls.find(([path]) =>
+        String(path).startsWith("/activity-summary?"),
+      );
+      expect(summaryCall).toBeDefined();
+      const summaryUrl = new URL(String(summaryCall![0]), "http://localhost");
+      const requestStart = new Date(summaryUrl.searchParams.get("start_time")!).getTime();
+      const cutoff = new Date("2026-08-17T20:00:00.000Z").getTime() - 24 * 3_600_000;
+      expect(requestStart).toBeLessThan(cutoff);
     } finally {
       mocks.settings.user = originalUser;
     }

@@ -151,6 +151,24 @@ describe("timeline cache history access", () => {
     expect(shouldRestrictTimelineHistory(paidUser(nowMs), false)).toBe(false);
   });
 
+  it("本地个人版无账号时保留超过 24 小时的缓存，重挂载后仍服从原生策略", async () => {
+    const localRestricted = shouldRestrictTimelineHistory(undefined, false, true);
+    expect(localRestricted).toBe(false);
+    expect(shouldRestrictTimelineHistory(undefined, false, false)).toBe(true);
+    expect(shouldRestrictTimelineHistory(undefined, true, false)).toBe(false);
+    for (let restart = 0; restart < 2; restart++) {
+      tauriCommands.isHistoryAccessRestricted.mockResolvedValueOnce(false);
+      const hook = renderHook(() => useAuthoritativeTimelineHistoryAccess(localRestricted));
+      expect(hook.result.current).toBe(true);
+      await act(async () => { await Promise.resolve(); });
+      expect(hook.result.current).toBe(false);
+      await saveFramesToCache([recent, old], new Date(nowMs), hook.result.current);
+      const written = JSON.parse(fs.writeTextFile.mock.calls.at(-1)![1]);
+      expect(written.frames).toEqual([recent, old]);
+      hook.unmount();
+    }
+  });
+
   it("uses the backend policy when a detached timeline window has no local restriction", async () => {
     tauriCommands.isHistoryAccessRestricted.mockResolvedValueOnce(true);
 

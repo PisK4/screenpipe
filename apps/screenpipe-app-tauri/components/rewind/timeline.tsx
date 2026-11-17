@@ -48,6 +48,7 @@ import { localFetch } from "@/lib/api";
 import { hydrateSearchResultNavigation } from "@/lib/search-result-navigation";
 import type { AppUser } from "@/lib/app-entitlement";
 import { useEnterpriseBuildStatus } from "@/lib/hooks/use-is-enterprise-build";
+import { LOCAL_EDITION } from "@/lib/local-edition";
 import {
 	shouldRestrictTimelineHistory,
 	useAuthoritativeTimelineHistoryAccess,
@@ -120,6 +121,7 @@ export default function Timeline({ embedded = false, onDismiss }: {
 	const locallyRestrictedHistory = shouldRestrictTimelineHistory(
 		settings?.user as AppUser | null | undefined,
 		enterpriseBuild.isEnterprise,
+		LOCAL_EDITION && enterpriseBuild.resolved && !enterpriseBuild.isEnterprise,
 	);
 	const historyAccessRestricted = useAuthoritativeTimelineHistoryAccess(
 		locallyRestrictedHistory,
