@@ -16,8 +16,11 @@
 | [FEATURE-INVENTORY.md](FEATURE-INVENTORY.md) | 上游产品有什么：采集、存储、接口、Agent、桌面、云/商业/企业六个功能面，以及跨面依赖和 C1–C7 复核 |
 | [DECISION-MATRIX.md](DECISION-MATRIX.md) | 各模块做什么：入口、数据、开放版策略、后续 Infra 建议、风险和依赖 |
 | [上游增量与 infra 化评估](INFRA-化评估.md) | 分叉后上游重点变化、现有无桌面路径、数据契约和 Infra 可行性 |
+| [本地 AI Infra 精简评估](LOCAL-INFRA-CUT-PLAN.md) | 保留内置 AI 与对外接口、开放用户 Provider 的方向；团队/企业及商业托管删减、依赖与验收；固定 `ff559ab87` 调查，相关增量复核至 `65a6717b7`，`09db6086a` 仅核文件范围 |
 
-当前用户方向是**新版取消产品登录、套餐、额度和商业功能授权，保留功能全部开放；后续再按 Infra 目标精简**。文末 §16 记录当前方向；以下 F01–F12 与四份统计附录保留旧个人分支的历史事实。
+当前已合入中文本地个人版，个人模式具备免产品账号和商业门禁的条件旁路；源码仍维护组织与商业路径。2026-11-17 的[精简评估](LOCAL-INFRA-CUT-PLAN.md)按用户最新方向修订：保留 Chat、摘要、建议等内置 AI，用用户自己的 Provider，同时提供 HTTP/CLI/MCP；旧稿整体退出生成/Pipe/runtime 的建议已撤回。团队/企业及商业托管仍是待确认删减候选，尚未实施删除。以下旧个人分支统计和其他文档的 `c16ac155a` 基线继续作为历史，涉及新方向的取舍以该评估为准。
+
+用户方向是**本地可运行、无需产品账号；保留内置 AI 并开放用户模型接入，同时向外部 Agent 提供上下文接口**。精简围绕无关产品依赖、重复实现及退役代码，减少维护量。文末 §16 保留此前阶段决定；以下 F01–F12 与四份统计附录是旧个人分支的历史事实。
 
 <!-- doc-covers: apps/screenpipe-app-tauri, crates/screenpipe-core, crates/screenpipe-db, crates/screenpipe-engine, crates/screenpipe-config, crates/screenpipe-audio, crates/screenpipe-redact, doc, wayfinder, .factory -->
 <!-- doc-verified: 8a290007e -->

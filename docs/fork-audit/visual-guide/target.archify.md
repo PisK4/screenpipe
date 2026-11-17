@@ -1,10 +1,10 @@
 # Infra 目标形态 {#target-guide}
 
-让 Screenpipe 持续提供可靠上下文，由外部 Agent 做总结、规划和行动。
+让 Screenpipe 持续提供可靠上下文；内置 AI 用用户配置的 Provider，外部 Agent 通过开放接口读取和行动。
 
 - 复用现有采集、数据底座和本地服务。
 - 查询和控制分开，来源与失败状态稳定。
-- 桌面、内部 Agent 和远端集成一个个收拢。
+- 桌面、内置 AI 和远端集成接入用户配置，逐个收敛。
 
 @answer scope="建议目标 · 尚未实现 · 现有能力基线 c16ac155a"
 @meta locale=zh-CN style=clean quality_profile=showcase
@@ -33,7 +33,7 @@
 | 谁决定本地可用 | 桌面仍查账号与付费资格 | 只看用户意图、OS 与实际安全状态 |
 | 谁保存上下文 | 现有采集与数据库 | 继续复用，保持数据兼容 |
 | 谁理解屏幕结构 | a11y、OCR、semantic | 继续作为上下文来源 |
-| 谁写日报或计划 | 内部 Pi、ACP 与任务执行器 | 外部 Agent 或独立插件 |
+| 谁写日报或计划 | 内部 Pi、ACP 与任务执行器 | 内置 AI（自选 Provider）或外部 Agent |
 | 谁做日常操作 | 完整桌面、CLI、本地 API | 保留必要控制，查看器可选 |
 | 谁接触云服务 | 网关、同步、连接器、团队 | 明确启用的独立适配 |
 | 调用者拿到什么 | HTTP JSON、MCP 文本、CLI JSONL | 固定来源、时间、分页与失败约定 |
@@ -49,6 +49,9 @@
 | storage-core | 持久写入、检索、恢复 | kernel | source:db |
 | context-core | 上下文查询与必要控制 | kernel | source:service |
 | safety-core | 权限、隐私、用户控制 | kernel | source:privacy |
+| retained | 保留并开放 | destination |
+| generating | 内置对话、摘要与自动化 | retained |
+| provider-config | 用户 Provider 与凭据 | retained |
 | optional | 按需要保留 | destination |
 | derived | 规则索引与台账 | optional | source:ledger |
 | speakers | 说话人处理 | optional |
@@ -56,7 +59,6 @@
 | viewer | 时间线与可选查看器 | optional |
 | integrations | 同步、企业、连接器 | optional |
 | outside | 移出核心 | destination |
-| generating | 内部对话、总结与自动化 | outside |
 | commerce | 产品登录与付费分级 | outside |
 
 @callout level=warning title="可选实现也有兼容责任"
@@ -101,6 +103,7 @@
 
 ## 目标验收要守住什么？ {#target-checks}
 
+- [ ] 内置 AI 能用用户配置的 Provider 执行，失败不影响录制与查询。
 - [ ] 外部 Agent 能取到时间、来源和原始证据引用。
 - [ ] 采集不依赖模型总结成功。
 - [ ] 后台预算不会拒绝已授权录制。

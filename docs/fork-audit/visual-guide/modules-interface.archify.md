@@ -4,7 +4,7 @@
 
 - HTTP、MCP、CLI 的功能和权限范围需要分别验收。
 - 查询可以返回上下文，控制操作必须有明确范围。
-- 内部 Agent 逐步移出，外部读取适配仍保留。
+- 内置 Agent 保留并接入用户 Provider，外部读取适配同步保留。
 
 @answer scope="现状 c16ac155a · 去留为后续建议 · 静态核对"
 @meta locale=zh-CN style=clean quality_profile=showcase
@@ -78,7 +78,8 @@
 | 设备、隐私、存储维护 | 留最小控制 | 默认查询工具不获破坏性权限 |
 | raw_sql | 本地诊断 | 不做外部 Agent 主协议 |
 | OpenAPI | 版本化接口说明 | 与实际路由、签入快照一致 |
-| pipes、workflow、Agent、云代理 | 后续移出或插件化 | 找全调度、配置与产物依赖 |
+| pipes、workflow、Agent | 保留并接入用户 Provider；插件化另评 | 找全调度、配置与产物依赖 |
+| 云代理 | 待确认的远端适配 | 找全凭据、调用方与在跑任务 |
 | 浏览器执行、deep link、桌面控制 | 可选适配 | 配对、动作与窗口职责分开 |
 
 @callout level=note title="读接口也可能做派生写入"
@@ -101,18 +102,18 @@
 
 | 模块 | 不做登录的版本 | 后续 Infra |
 | --- | --- | --- |
-| Pi runtime 与 provider | 保留并去付费拦截 | 逐步移出内部生成 |
+| Pi runtime 与 provider | 保留并去付费拦截 | 保留并接入用户 Provider |
 | ACP | 按实际 Harness 凭据使用 | 外部互操作可选 |
 | skills | 保留已有本地说明 | 留外部读取必需包 |
-| pipes | 本地功能先开放 | 删除执行器或插件化 |
-| Chat、标题、日报、首启摘要 | 先开放 | 由外部 Agent 生成 |
-| Activity History、Brain、Live View | 先开放 | 作为可选终端产品 |
-| Agent setup、自动探测、Cloud Agent | 本地与远端依赖分别显示 | 留显式接入，移出后台自动注入 |
+| pipes | 本地功能先开放 | 保留，接入用户 Provider；插件化另评 |
+| Chat、标题、日报、首启摘要 | 先开放 | 保留，使用自选 Provider |
+| Activity History、Brain、Live View | 先开放 | 保留，使用自选 Provider |
+| Agent setup、自动探测、Cloud Agent | 本地与远端依赖分别显示 | 留显式接入，取消后台自动注入 |
 
 @callout level=note title="Pipe 可以选择不同执行器"
-| 现有注册包括 Pi、ACP 和 cloud-agent。裁剪时检查选定执行器，不能只搜索 Pi 进程。[](source:executors) [](source:pipe-runtime) |
+| 现有注册包括 Pi、ACP 和 cloud-agent。调整执行器时检查选定执行器，不能只搜索 Pi 进程。[](source:executors) [](source:pipe-runtime) |
 | Activity History 的叙述生成会调用内部 Agent。它与规则台账 Activity Ledger 分开处理。[](source:activity-history) |
-| STT、PII、semantic 与 Ledger 有独立实现。移出 Pi 后仍要清理接线并验收保留能力。 |
+| STT、PII、semantic 与 Ledger 有独立实现。调整 Pi 边界后仍要清理接线并验收保留能力。 |
 
 ## 桌面精简后，哪些操作仍有入口？ {#desktop-map}
 
@@ -146,12 +147,12 @@
 
 实际字段与各入口差异见目录中的“外部怎么读数据”。
 
-## 修改接口或移出 Agent 前核对 {#interface-checks}
+## 修改接口或调整 Agent 边界前核对 {#interface-checks}
 
 - [ ] 每个工具标清查询、控制或外发动作。
 - [ ] MCP 两种传输分别验证工具与参数。
 - [ ] CLI 与 HTTP 的时间、筛选和隐私范围经过比对。
 - [ ] OpenAPI 与实际可用路由同步。
-- [ ] 去掉内部生成后，STT、规则台账和采集仍工作。
+- [ ] 调整内置 Agent 边界后，STT、规则台账和采集仍工作。
 - [ ] 去掉桌面入口前，CLI/API 能接替必要控制。
 - [ ] 受限、等待、失败和无结果能区分。

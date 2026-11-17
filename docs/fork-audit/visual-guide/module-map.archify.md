@@ -1,10 +1,10 @@
 # 模块依赖与裁剪 {#module-map-guide}
 
-先停生成与自动触发的使用方，再收拢共享执行层；保留采集、查询和历史读取。
+先固定保留与开放的边界，再按规格处理自动触发和共享执行层；采集、查询和历史读取继续保留。
 
 - 删除页面不会自动停止后台任务。
 - 同一文件可能同时放生成、历史读取和共享函数。
-- 每轮只改一条链，验收后再继续。
+- 每轮只改一条链，先立规格，验收后再继续。
 
 @answer scope="基线 c16ac155a · 重点入口静态映射 · 去留与先后为建议"
 @meta locale=zh-CN style=clean quality_profile=showcase
@@ -66,7 +66,7 @@
 
 下表路径接在对应目录后。出处可查看固定源码范围；完整功能面仍见原审计清单。
 
-## 哪些底座不要随内部生成一起裁？ {#core-map}
+## 哪些底座不要随内置 AI 边界调整一起裁？ {#core-map}
 
 | 模块与去向 | 入口路径 | 谁调用／何时启动 | 需要联动与接替 |
 | --- | --- | --- | --- |
@@ -74,7 +74,7 @@
 | 音频与 STT：保留 | A/audio_manager/manager.rs | AudioManager 录制与处理链 | 原音频先保存；说话人和摘要分开取舍 |
 | 存储与恢复：保留 | D/lib.rs、storage/mod.rs | 采集、派生和查询共同使用 | 单写者、旧格式与故障恢复没有删减替代 |
 | semantic：单独选择 | E/semantic_worker.rs | event_driven_capture 在帧落盘后提交 | 停派生入口，不影响原帧保存；保留旧结构记录 |
-| Activity Ledger：保留候选 | E/activity_ledger.rs、routes/activity_ledger.rs | 查询可触发 refresh；History 也取台账 | 停 History 生成时保留 Ledger 与证据读取 |
+| Activity Ledger：保留候选 | E/activity_ledger.rs、routes/activity_ledger.rs | 查询可触发 refresh；History 也取台账 | 调整 History 生成时保留 Ledger 与证据读取 |
 | 隐私释放：保留 | E/routes/privacy_release.rs | E/server.rs 中间件注册 | 更换接口时仍保留安全释放，不能直接绕过 |
 | HTTP／MCP／CLI：保留查询 | E/server.rs、cli/search.rs；packages/screenpipe-mcp | MCP 调 HTTP；CLI 用 DB manager | 分别保留功能、权限和失败状态，不能整组删路由 |
 | 最小本机控制：保留职责 | N/tray.rs；E/cli/service.rs | 托盘直调原生；CLI 可运行后台服务 | CLI／API 接替仍需验收；不能先删暂停与恢复入口 |
@@ -85,31 +85,31 @@
 
 ## 上层模块从哪里拆，哪些要一起改？ {#consumer-map}
 
-下表“接替”是后续建议。外部 Agent 的数据入口已有实现，生成与写回接替仍需设计。
+下表“接替”是后续建议。内置 AI 保留并接入用户 Provider；外部 Agent 的数据入口已有实现，生成与写回接替仍需设计。
 
 | 模块 | 入口路径 | 调用者／后台 | 接替建议 | 联动修改与历史 |
 | --- | --- | --- | --- | --- |
-| Chat | F/app/chat/page.tsx；N/pi.rs | use-pi-session-lifecycle；ACP 预热 | 外部 Agent 显式接入 | 会话、预热、发送和事件一起处理；先给历史迁移留入口 |
-| AI 标题 | F/lib/utils/generate-title-with-preset.ts | use-chat-conversations 保存时异步调用 | 现有本地 fallback 或手动改名 | 停标题会话；保留已存标题与来源 |
-| Timeline 日报 | F/lib/daily-summary-pi.ts | daily-summary.tsx 按需触发 | 外部按日期生成 | 停生成、取消与按钮；保留日期缓存读取 |
-| 首启摘要 | N/first_run_summary.rs | onboarding arm；main 启动后台任务 | 显式请求外部总结 | arm、tick、重试、通知联动；保留已存 chat |
-| Activity History | N/activity_history.rs | 手动命令与后台 tick | 外部读取 Ledger 后生成叙述 | 停生成，保留历史读取；共享 helper 另处理 |
-| 会议摘要 | C/assets/pipes/meeting-summary/pipe.md | 会议结束事件；finalizer 恢复和重投 | 可选摘要插件 | Pipe、触发、重投和状态一起处理；保留转录与会议 |
-| Brain／Live View | F/lib/live-views/generate-live-view-with-pi.ts | brain-overview 创建与 Pipe 刷新 | 可选查看器或外部插件 | 生成、刷新、绑定任务联动；保留模板、画布与产物 |
-| 本地 Workflow | N/workflows_runtime.rs；F/lib/workflows/scheduled-discovery.ts | 草稿、分析和 Pipe 定时任务 | 外部编排或可选插件 | 手动与定时入口一起停；保留 catalog、草稿与进度 |
-| 云 Workflow／事件分类器 | F/components/workflows/cloud-workflows.tsx；E/workflow_classifier.rs | 云页面轮询；独立 Engine 的 enable_workflow_events | 可选远端适配 | 两条链分别停；移出 Pi 不会自动停分类器 |
-| Cloud Agent | C/src/agents/cloud.rs | server_core 注册；选用它的 Pipe 调用 | 显式远端 adapter | 先处理关联 Pipe，再停注册；保留凭据和任务历史 |
+| Chat | F/app/chat/page.tsx；N/pi.rs | use-pi-session-lifecycle；ACP 预热 | 用户 Provider 或外部 Agent 显式接入 | 会话、预热、发送和事件一起处理；先给历史迁移留入口 |
+| AI 标题 | F/lib/utils/generate-title-with-preset.ts | use-chat-conversations 保存时异步调用 | 保留，使用用户 Provider | 统一配置；保留已存标题与来源 |
+| Timeline 日报 | F/lib/daily-summary-pi.ts | daily-summary.tsx 按需触发 | 保留，使用用户 Provider | 保留日期缓存读取与生成入口 |
+| 首启摘要 | N/first_run_summary.rs | onboarding arm；main 启动后台任务 | 保留，使用用户 Provider | arm、tick、重试、通知联动；保留已存 chat |
+| Activity History | N/activity_history.rs | 手动命令与后台 tick | 保留，使用用户 Provider；Ledger 继续保留 | 统一配置，保留历史读取；共享 helper 另处理 |
+| 会议摘要 | C/assets/pipes/meeting-summary/pipe.md | 会议结束事件；finalizer 恢复和重投 | 保留，使用用户 Provider | Pipe、触发、重投和状态一起处理；保留转录与会议 |
+| Brain／Live View | F/lib/live-views/generate-live-view-with-pi.ts | brain-overview 创建与 Pipe 刷新 | 保留，使用用户 Provider | 生成、刷新、绑定任务联动；保留模板、画布与产物 |
+| 本地 Workflow | N/workflows_runtime.rs；F/lib/workflows/scheduled-discovery.ts | 草稿、分析和 Pipe 定时任务 | 保留，使用用户 Provider；外部编排另评 | 手动与定时入口共用 Provider 配置；保留 catalog、草稿与进度 |
+| 云 Workflow／事件分类器 | F/components/workflows/cloud-workflows.tsx；E/workflow_classifier.rs | 云页面轮询；独立 Engine 的 enable_workflow_events | 待确认的远端适配 | 两条链分别处理；调整 Pi 不会自动停分类器 |
+| Cloud Agent | C/src/agents/cloud.rs | server_core 注册；选用它的 Pipe 调用 | 待确认的显式远端 adapter | 先处理关联 Pipe，再调整注册；保留凭据和任务历史 |
 | 自动 Agent setup | N/skills.rs；E/cli/agent.rs | 桌面启动后的探测与配置修复 | 复用显式 agent setup | 停自动修复，保留用户配置、skills 和退出标记 |
 
 Chat 与标题的直接调用可分别核对。历史迁移目前挂在会话 hook，不能只删除页面。[](source:chat) [](source:chat-migration) [](source:title) [](source:title-caller)
 
-日报缓存、首启任务与 History 读取各有独立入口。停止生成时保留已有输出。[](source:daily) [](source:daily-cache) [](source:first-run) [](source:startup) [](source:history-read) [](source:history-tick)
+日报缓存、首启任务与 History 读取各有独立入口。调整生成入口时保留已有输出。[](source:daily) [](source:daily-cache) [](source:first-run) [](source:startup) [](source:history-read) [](source:history-tick)
 
-会议、Live View 与 Workflow 都使用共享任务能力。停调度前先处理这些消费者。[](source:meeting) [](source:finalizer) [](source:refresh) [](source:brain) [](source:live-refresh) [](source:workflow) [](source:workflow-job) [](source:catalog)
+会议、Live View 与 Workflow 都使用共享任务能力。调整调度前先处理这些消费者。[](source:meeting) [](source:finalizer) [](source:refresh) [](source:brain) [](source:live-refresh) [](source:workflow) [](source:workflow-job) [](source:catalog)
 
 云 Workflow 页面与事件分类器是两条入口，分别处理。Cloud Agent 与自动接入也分别收拢。[](source:cloud-workflow) [](source:classifier) [](source:cloud)
 
-显式 `screenpipe agent setup` 可继续复用。停自动修复时保留显式安装。[](source:setup) [](source:explicit-setup)
+显式 `screenpipe agent setup` 可继续复用。取消自动修复时保留显式安装。[](source:setup) [](source:explicit-setup)
 
 ## 哪些共享部分应当最后处理？ {#shared-map}
 
@@ -131,25 +131,25 @@ Chat 与标题的直接调用可分别核对。历史迁移目前挂在会话 ho
 | --- | --- | --- |
 | N/activity_history.rs 通用 helper | 首启摘要、Workflow 草稿等 | 先迁调用者，再决定移动或删除函数 |
 | PipeManager 与 scheduler | 桌面和独立 Engine 都会启动 | 两处构造、事件、连接触发与在跑任务一起核对 |
-| Pipe 路由 | 当前注册依赖 manager 存在 | 先让历史读取脱离执行器，再取消 manager |
-| Pi／ACP／cloud executor | Pipe 选定执行器；原生会话另有入口 | 先让生成消费者退场，再移出内部执行 |
+| Pipe 路由 | 当前注册依赖 manager 存在 | 保留；若未来调整执行器，先让历史读取脱离 manager |
+| Pi／ACP／cloud executor | Pipe 选定执行器；原生会话另有入口 | 保留，接入用户 Provider；单项执行器去留另评 |
 | 通用进程清理 | ACP 复用 Pi 文件中的函数 | 物理删除 Pi 文件前迁出仍需保留的公共函数 |
 
 原生会话与 Pipe 执行是两条入口。只停一个调度器，不能推导所有内部生成已停止。[](source:session-runner) [](source:pipe-runtime) [](source:desktop-scheduler) [](source:engine-scheduler) [](source:shared-kill)
 
 ## 如何按风险安排每轮改造？ {#removal-order}
 
-先完成不做登录的版本和查询／控制验收，再进入下表。阶段表示依赖约束，同阶段内顺序按实际调用决定。
+先完成不做登录的版本和查询／控制验收，再按本轮规格处理下表。阶段表示依赖约束；只有本轮规格明确范围时才改动。
 
 | 建议阶段 | 具体模块候选 | 放在这里的依据 | 结束条件 |
 | --- | --- | --- | --- |
-| 1 · 收自动触发 | Agent setup 自动修复、首启摘要、History 自动生成 | 页面外仍有后台任务 | 不再自动触发，保留配置与历史读取 |
-| 2 · 退生成消费者 | AI 标题、日报、Chat、Brain 创建 | 直接调用内部会话 | 无残留会话、预热、重试和通知 |
-| 3 · 退任务消费者 | 会议摘要、Live View 刷新、Workflow、Cloud Agent Pipe | 事件与定时任务依赖 PipeManager | 停新任务并处理在跑任务，保留产物 |
-| 4 · 收共享执行层 | 通用后台 helper、PipeManager、Pi／ACP／cloud executor | 仍被前述模块调用 | 无剩余调用者，历史接口能独立工作 |
-| 5 · 再减终端与部署 | 查看器、托盘、云与企业适配 | 涉及控制替代与数据兼容 | 必要控制、旧数据读出和恢复均可用 |
+| 1 · 收敛自动触发 | Agent setup 自动修复、首启摘要、History 自动生成 | 页面外仍有后台任务 | 改为显式请求或用户触发，保留配置与历史读取 |
+| 2 · 收敛生成入口 | AI 标题、日报、Chat、Brain 创建 | 直接调用内部会话 | 统一走用户 Provider，保留已有输出 |
+| 3 · 收敛任务触发 | 会议摘要、Live View 刷新、Workflow、Cloud Agent Pipe | 事件与定时任务依赖 PipeManager | 接入用户 Provider，处理在跑任务并保留产物 |
+| 4 · 调整共享执行层 | 通用后台 helper、PipeManager、Pi／ACP／cloud executor | 仍被前述模块调用 | 消费者统一 Provider 配置，历史接口能独立工作 |
+| 5 · 再议终端与部署 | 查看器、托盘、云与企业适配 | 涉及控制替代与数据兼容 | 必要控制、旧数据读出和恢复均可用 |
 
-阶段 1 到 3 可以按独立链交错推进；共享执行层必须等相应消费者退场。Pipe 历史读取当前依赖 manager，先解耦再移除。[](source:pipe-routes)
+阶段 1 到 3 可以按独立链交错推进；共享执行层要等消费者完成 Provider 迁移后再调整。Pipe 历史读取当前依赖 manager，若未来移除执行器，先解耦再处理。[](source:pipe-routes)
 
 @callout level=warning title="停用不等于清理用户数据"
 | 不删除历史 migration，不用清表来模拟回滚。先停止运行入口，再单独规划数据迁移或清理。 |
@@ -157,7 +157,7 @@ Chat 与标题的直接调用可分别核对。历史迁移目前挂在会话 ho
 
 ## 哪些边界还需要实机确认？ {#removal-checks}
 
-- [ ] 每轮注明具体入口、调用者与接替方式。
+- [ ] 先立本轮规格，注明具体入口、调用者与接替方式。
 - [ ] 手动、定时、事件、重试和预热入口都已核对。
 - [ ] Cloud Agent 的远端在跑任务另查撤销与生命周期。
 - [ ] Workflow classifier 的独立开关与启动入口另查。

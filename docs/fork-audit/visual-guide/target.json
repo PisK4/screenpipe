@@ -58,18 +58,28 @@
         {"path": "crates/screenpipe-engine/src/semantic_worker.rs", "line": 5, "end_line": 20},
         {"path": "crates/screenpipe-engine/src/activity_ledger.rs", "line": 5, "end_line": 48}
       ]
+    },
+    {
+      "id": "built-in-ai", "type": "backend", "label": "内置 AI",
+      "sublabel": "Chat · 摘要 · 建议 · 自选 Provider", "tag": "保留并开放",
+      "pos": [690, 400], "size": [210, 76],
+      "sources": [
+        {"path": "apps/screenpipe-app-tauri/src-tauri/src/pi.rs", "line": 3244, "end_line": 3272},
+        {"path": "crates/screenpipe-core/src/agents/pi.rs", "line": 1820, "end_line": 1919}
+      ]
     }
   ],
   "connections": [
     {"id": "capture-to-store", "from": "capture-service", "to": "durable-core", "label": "先保存", "variant": "emphasis"},
     {"id": "typed-history", "from": "context-api", "to": "durable-core", "label": "读取历史"},
     {"id": "external-context", "from": "outside-agent", "to": "context-api", "label": "按范围取数"},
+    {"id": "builtin-context", "from": "built-in-ai", "to": "context-api", "label": "同一份上下文", "fromSide": "left", "toSide": "left", "via": [[665, 438], [665, 88]]},
     {"id": "explicit-control", "from": "local-control", "to": "capture-service", "label": "显式启停", "variant": "security"},
     {"id": "derive-stored", "from": "optional-processing", "to": "durable-core", "label": "读写派生结果"}
   ],
   "cards": [
     {"dot": "slate", "title": "这张图是建议目标", "items": ["来源标注证明现有可复用能力，不证明拆分已经完成。", "框表示职责，不要求一个框对应一个进程。", "先验证 CLI recorder/server，再决定是否拆 daemon。"]},
-    {"dot": "emerald", "title": "外部适配仍要留下", "items": ["MCP 适配查询；CLI 支持本机检索与运维。", "SDK 复用采集库，音频预留项不能当作完整引擎。", "外部 Agent 所需 skills 要能独立安装。"]},
-    {"dot": "rose", "title": "贯穿各框的约束", "items": ["OS 权限、用户暂停与过滤仍生效。", "数据释放、API 认证和 Vault 状态分别处理。", "云同步、业务 UI、内部 Pi/Chat/pipes 后续独立取舍。"]}
+    {"dot": "emerald", "title": "内置 AI 与外部适配都保留", "items": ["内置 AI 使用用户配置的 Provider，不依赖运营方托管。", "外部 Agent 经 MCP/CLI/HTTP 读取同一份上下文。", "SDK 复用采集库；外部 Agent 所需 skills 可独立安装。"]},
+    {"dot": "rose", "title": "贯穿各框的约束", "items": ["OS 权限、用户暂停与过滤仍生效。", "数据释放、API 认证和 Vault 状态分别处理。", "云同步、业务 UI、团队/企业适配后续独立取舍；内置 AI 与对外接口保留。"]}
   ]
 }

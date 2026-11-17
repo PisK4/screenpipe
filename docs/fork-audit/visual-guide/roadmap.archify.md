@@ -1,8 +1,8 @@
 # 改造顺序与检查 {#roadmap-guide}
 
-先去掉登录和套餐拦截，跑通本地录制→查询→重启恢复，再谈把总结和执行移给外部 Agent。
+先去掉登录和套餐拦截，跑通本地录制→查询→重启恢复和用户 Provider 接入，再逐个决定其他模块。
 
-- 不做登录的版本先开放功能，内部 Agent 后面单独裁剪。
+- 不做登录的版本先开放现有功能；内置 AI 保留并接入用户 Provider，单项去留另立规格。
 - 查询和控制入口齐备，再考虑减少桌面功能。
 - 先验证已有后台服务，进程拆分放在最后。
 
@@ -21,14 +21,14 @@
 @workflow id=phase-flow title="改造建议路线"
 | lane opening | 不做登录的版本 |
 | lane preparing | 划清 Infra 边界 |
-| lane reducing | 逐个精简 |
+| lane reducing | 按规格精简 |
 | adopt | 新 main 建分支 | backend | opening |
 | unlock | 解除付费拦截 | backend | opening |
 | local-path | 跑通本地录制与查询 | backend | opening |
 | contract | 固定查询与状态 | backend | preparing |
 | controls | 补齐必要控制入口 | backend | preparing |
 | service-check | 验证 CLI 后台服务 | backend | preparing | source:service |
-| generation | 移出内部生成 | backend | reducing |
+| provider | 内置 AI 接入用户 Provider | backend | reducing |
 | optional-ui | 桌面与云逐个决定去留 | backend | reducing |
 | split | 按证据决定拆进程 | backend | reducing |
 | adopt > unlock | |
@@ -36,8 +36,8 @@
 | local-path > contract | 验收后 |
 | contract > controls | |
 | controls > service-check | |
-| service-check > generation | |
-| generation > optional-ui | |
+| service-check > provider | |
+| provider > optional-ui | |
 | optional-ui > split | |
 
 @steps id=phase-actions
@@ -47,7 +47,7 @@
 | define-contracts | 固定查询与状态 | 对齐时间、分页、来源和错误。 | phase-flow | contract |
 | keep-controls | 补齐必要控制入口 | 启停、设备、隐私、存储、恢复都有入口。 | phase-flow | controls |
 | prove-service | 验证 CLI 后台服务 | 检查系统权限、配置和自启恢复。 | phase-flow | service-check |
-| remove-generation | 移出内部生成 | 每次只处理一条生成链。 | phase-flow | generation |
+| connect-provider | 接入用户 Provider | 桌面与共享执行链先走用户配置，单项去留另立规格。 | phase-flow | provider |
 | isolate-options | 桌面与云逐个决定去留 | 单独决定查看器、连接器和部署功能。 | phase-flow | optional-ui |
 | decide-process | 按证据决定拆进程 | 生命周期或隔离确有缺口才新增进程。 | phase-flow | split |
 
@@ -153,6 +153,7 @@
 
 ## 开始一轮改造时核对 {#implementation-checks}
 
+- [ ] 先在本轮 spec 写明基线、范围、非目标和验收。
 - [ ] 重新确认当前 main、工作区和实际数据目录。
 - [ ] 写清本轮处理哪个模块，以及接替它的入口。
 - [ ] 将账号付费拦截与 API 安全分别处理。
