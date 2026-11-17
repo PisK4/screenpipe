@@ -5,6 +5,7 @@ use super::*;
 use anyhow::{anyhow, ensure};
 use cidre::{api, cv, ns, sc};
 use once_cell::sync::Lazy;
+use std::collections::HashMap;
 use std::future::Future;
 use std::sync::{
     atomic::{AtomicU64, Ordering},
@@ -68,6 +69,7 @@ struct Policy {
 }
 
 pub(super) struct Producer {
+    id: u32,
     policy: watch::Sender<Arc<Policy>>,
     frames: watch::Sender<Option<Arc<PreparedFrame>>>,
 }
@@ -82,6 +84,9 @@ impl Producer {
                 // stream continues independently of redaction configuration.
                 self.frames.send_replace(None);
                 *current = Arc::new(policy);
+                // Cached restoration layers are trusted only under the policy
+                // that produced them; a policy change invalidates all of them.
+                evict_layers(self.id);
             }
             admitted = Some(current.clone());
             changed
@@ -136,7 +141,11 @@ pub(super) async fn capture_filtered(
             .get_or_insert_with(|| {
                 let (frames, _) = watch::channel(None);
                 let (policy, _) = watch::channel(Arc::new(policy.clone()));
-                let producer = Arc::new(Producer { policy, frames });
+                let producer = Arc::new(Producer {
+                    id: monitor.id(),
+                    policy,
+                    frames,
+                });
                 tokio::spawn(produce(monitor.id(), slot.clone(), producer.clone()));
                 producer
             })
@@ -879,6 +888,199 @@ struct LayerImage {
     native_timestamp: bool,
 }
 
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct LayerKey {
+    monitor_id: u32,
+    surface_id: u32,
+    pid: i32,
+    x: i64,
+    y: i64,
+    width: u32,
+    height: u32,
+}
+
+struct CachedLayer {
+    image: Option<LayerImage>,
+    policy: Arc<Policy>,
+    captured_at: Option<Instant>,
+    failed_until: Option<Instant>,
+}
+
+static LAYER_CACHE: Lazy<Mutex<HashMap<LayerKey, CachedLayer>>> =
+    Lazy::new(|| Mutex::new(HashMap::new()));
+/// One process-wide native-sampling admission. Updated while the cache lock is
+/// held and before any `.await`, so concurrent displays and scene retries share
+/// the same interval.
+static LAST_SAMPLE_ATTEMPT: Lazy<Mutex<Option<Instant>>> = Lazy::new(|| Mutex::new(None));
+
+/// Drop cached layers for a monitor when its policy or source lifetime ends.
+pub(super) fn evict_layers(monitor_id: u32) {
+    LAYER_CACHE
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .retain(|key, _| key.monitor_id != monitor_id);
+}
+
+fn prune_layers(
+    cache: &mut HashMap<LayerKey, CachedLayer>,
+    monitor_id: u32,
+    keep: &LayerKey,
+) {
+    let mut others: Vec<_> = cache
+        .keys()
+        .filter(|key| key.monitor_id == monitor_id && *key != keep)
+        .cloned()
+        .collect();
+    if others.len() < sampling::MAX_ENTRIES_PER_MONITOR {
+        return;
+    }
+    // Failure-only entries have no timestamp and are evicted first.
+    others.sort_by_key(|key| cache.get(key).and_then(|entry| entry.captured_at));
+    let excess = others.len() + 1 - sampling::MAX_ENTRIES_PER_MONITOR;
+    for victim in others.into_iter().take(excess) {
+        cache.remove(&victim);
+    }
+}
+
+fn needs_restore_area(redactions: &[super::scene::Rect], rect: super::scene::Rect) -> bool {
+    redactions
+        .iter()
+        .filter_map(|redaction| redaction.intersection(rect))
+        .map(|overlap| u64::from(overlap.width) * u64::from(overlap.height))
+        .sum::<u64>()
+        >= sampling::MIN_RESTORE_AREA
+}
+
+/// Reuse, skip, or admit one native sample for an allowed window overlapping a
+/// redaction. A skipped or failed sample leaves the black mask in place: the
+/// only privacy-relevant outcome is that no excluded pixel can appear.
+async fn restore_layer(
+    monitor_id: u32,
+    policy: &Arc<Policy>,
+    surface: &Surface,
+    rect: super::scene::Rect,
+    window: &sc::Window,
+    samples_left: &mut usize,
+) -> Option<LayerImage> {
+    let key = LayerKey {
+        monitor_id,
+        surface_id: surface.id,
+        pid: surface.pid,
+        x: rect.x,
+        y: rect.y,
+        width: rect.width,
+        height: rect.height,
+    };
+    let now = Instant::now();
+    let (decision, cached) = {
+        let cache = LAYER_CACHE.lock().unwrap_or_else(|e| e.into_inner());
+        let entry = cache
+            .get(&key)
+            .filter(|entry| Arc::ptr_eq(&entry.policy, policy));
+        let cached = entry.and_then(|entry| entry.image.clone());
+        // Hold the attempt lock across the decision and its timestamp so two
+        // monitors cannot both read the same "last attempt" and both sample.
+        let mut last = LAST_SAMPLE_ATTEMPT
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let decision = sampling::decide(
+            now,
+            entry.map(|entry| sampling::Entry {
+                captured_at: entry.captured_at,
+                failed_until: entry.failed_until,
+            }),
+            *last,
+            *samples_left,
+        );
+        if decision == sampling::SampleDecision::Sample {
+            *last = Some(now);
+            *samples_left = samples_left.saturating_sub(1);
+        }
+        drop(last);
+        (decision, cached)
+    };
+    match decision {
+        sampling::SampleDecision::Reuse => cached,
+        sampling::SampleDecision::Skip => None,
+        sampling::SampleDecision::Sample => {
+            let filter = sc::ContentFilter::with_desktop_independent_window(window);
+            match sample_window_layer(&filter, rect.width as usize, rect.height as usize).await {
+                Ok(layer) => {
+                    let mut cache = LAYER_CACHE.lock().unwrap_or_else(|e| e.into_inner());
+                    cache.insert(
+                        key.clone(),
+                        CachedLayer {
+                            image: Some(layer.clone()),
+                            policy: policy.clone(),
+                            captured_at: Some(Instant::now()),
+                            failed_until: None,
+                        },
+                    );
+                    prune_layers(&mut cache, monitor_id, &key);
+                    Some(layer)
+                }
+                Err(error) => {
+                    // Keep preparing frames with the previous layer, or with
+                    // the black mask when there is none. A sampling failure is
+                    // not a reason to withhold the whole screenshot.
+                    tracing::warn!(
+                        monitor_id,
+                        error = %error,
+                        "screenshot layer sampling failed; keeping the previous layer"
+                    );
+                    let mut cache = LAYER_CACHE.lock().unwrap_or_else(|e| e.into_inner());
+                    let (previous, captured_at) = cache
+                        .get(&key)
+                        .filter(|entry| Arc::ptr_eq(&entry.policy, policy))
+                        .map(|entry| (entry.image.clone(), entry.captured_at))
+                        .unwrap_or((None, None));
+                    cache.insert(
+                        key.clone(),
+                        CachedLayer {
+                            image: previous.clone(),
+                            policy: policy.clone(),
+                            captured_at,
+                            failed_until: Some(Instant::now() + sampling::FAILURE_COOLDOWN),
+                        },
+                    );
+                    prune_layers(&mut cache, monitor_id, &key);
+                    previous
+                }
+            }
+        }
+    }
+}
+
+/// Dock coverage is never cached: a newly minimized window changes the native
+/// alpha mask. If no sample is admitted, withhold the frame rather than paint a
+/// display-sized black rectangle over the Dock's transparent shell.
+async fn sample_coverage(
+    window: &sc::Window,
+    rect: super::scene::Rect,
+    samples_left: &mut usize,
+) -> anyhow::Result<LayerImage> {
+    let now = Instant::now();
+    let admitted = {
+        let mut last = LAST_SAMPLE_ATTEMPT
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let decision = sampling::decide(now, None, *last, *samples_left);
+        if decision == sampling::SampleDecision::Sample {
+            *last = Some(now);
+            *samples_left = samples_left.saturating_sub(1);
+            true
+        } else {
+            false
+        }
+    };
+    ensure!(
+        admitted,
+        "Dock coverage sampling is throttled; withholding screenshot"
+    );
+    let filter = sc::ContentFilter::with_desktop_independent_window(window);
+    sample_window_layer(&filter, rect.width as usize, rect.height as usize).await
+}
+
 async fn sample_window_layer(
     filter: &sc::ContentFilter,
     width: usize,
@@ -1159,6 +1361,7 @@ async fn prepare(
     };
     let mut operations = Vec::new();
     let mut redacted = Vec::<Rect>::new();
+    let mut samples_left = sampling::MAX_SAMPLES_PER_PREPARE;
     for (surface, ok) in before.iter().zip(&allowed) {
         let rect = output_rect(surface, frame, width as u32, height as u32);
         if !*ok {
@@ -1173,11 +1376,9 @@ async fn prepare(
                         .is_some_and(|a| a.bundle_id().to_string() == "com.apple.dock")
             });
             if let Some(dock) = dock {
-                let filter = sc::ContentFilter::with_desktop_independent_window(dock);
-                let coverage =
-                    sample_window_layer(&filter, rect.width as usize, rect.height as usize)
-                        .await
-                        .map_err(|error| error.context("Dock alpha coverage sampling"))?;
+                let coverage = sample_coverage(dock, rect, &mut samples_left)
+                    .await
+                    .map_err(|error| error.context("Dock alpha coverage sampling"))?;
                 captured_at = captured_at.max(coverage.captured_at);
                 native_timestamp &= coverage.native_timestamp;
                 operations.push(Draw::Coverage(rect, coverage));
@@ -1189,18 +1390,20 @@ async fn prepare(
             if let Some(clipped) = rect.intersection(bounds) {
                 redacted.push(clipped);
             }
-        } else if redacted.iter().any(|redaction| redaction.intersects(rect)) {
+        } else if needs_restore_area(&redacted, rect) {
             // Restore only the affected part of an allowed foreground surface.
             // Capturing its native pixels preserves translucent corners without
             // revealing excluded pixels or repainting unrelated foreground UI.
+            // Sampling is process-wide throttled and cached per policy; a
+            // skipped or failed sample leaves the black redaction in place.
             let window = native(surface).ok_or_else(|| anyhow!("allowed window disappeared"))?;
-            let filter = sc::ContentFilter::with_desktop_independent_window(window);
-            let pixels = sample_window_layer(&filter, rect.width as usize, rect.height as usize)
-                .await
-                .map_err(|error| error.context("allowed foreground restoration sampling"))?;
-            captured_at = captured_at.max(pixels.captured_at);
-            native_timestamp &= pixels.native_timestamp;
-            operations.push(Draw::Restore(rect, pixels));
+            if let Some(pixels) =
+                restore_layer(id, &policy, surface, rect, window, &mut samples_left).await
+            {
+                captured_at = captured_at.max(pixels.captured_at);
+                native_timestamp &= pixels.native_timestamp;
+                operations.push(Draw::Restore(rect, pixels));
+            }
         }
     }
     if let Some(masks) = &dock_before {
@@ -1462,6 +1665,90 @@ mod tests {
         assert_eq!(removed.len(), 1);
     }
 
+    fn layer_rect(x: i64, y: i64, width: u32, height: u32) -> super::super::scene::Rect {
+        super::super::scene::Rect {
+            x,
+            y,
+            width,
+            height,
+        }
+    }
+
+    fn test_policy() -> Arc<Policy> {
+        Arc::new(Policy {
+            filters: WindowFilters::new(&[], &[], &[]),
+            sources: ExclusionSources::default(),
+            excluded_ids: Vec::new(),
+        })
+    }
+
+    fn layer_key(monitor_id: u32, surface_id: u32) -> LayerKey {
+        LayerKey {
+            monitor_id,
+            surface_id,
+            pid: 10,
+            x: 0,
+            y: 0,
+            width: 100,
+            height: 100,
+        }
+    }
+
+    fn cached_layer(policy: &Arc<Policy>, order: u64) -> CachedLayer {
+        CachedLayer {
+            image: None,
+            policy: policy.clone(),
+            captured_at: Some(Instant::now() + Duration::from_millis(order)),
+            failed_until: None,
+        }
+    }
+
+    #[test]
+    fn layer_cache_is_bounded_per_monitor() {
+        let policy = test_policy();
+        let mut cache = HashMap::new();
+        for surface in 0..(sampling::MAX_ENTRIES_PER_MONITOR + 3) {
+            let key = layer_key(1, surface as u32);
+            cache.insert(key.clone(), cached_layer(&policy, surface as u64));
+            prune_layers(&mut cache, 1, &key);
+        }
+        assert_eq!(cache.len(), sampling::MAX_ENTRIES_PER_MONITOR);
+        // The newest layer survives; the oldest layers are evicted.
+        assert!(cache.contains_key(&layer_key(1, 6)));
+        assert!(!cache.contains_key(&layer_key(1, 0)));
+    }
+
+    #[test]
+    fn eviction_is_scoped_to_the_monitor_whose_policy_changed() {
+        let policy = test_policy();
+        let monitor = 4_000_000_097;
+        let other = monitor + 1;
+        {
+            let mut cache = LAYER_CACHE.lock().unwrap_or_else(|e| e.into_inner());
+            cache.insert(layer_key(monitor, 1), cached_layer(&policy, 0));
+            cache.insert(layer_key(other, 1), cached_layer(&policy, 1));
+        }
+        evict_layers(monitor);
+        {
+            let cache = LAYER_CACHE.lock().unwrap_or_else(|e| e.into_inner());
+            assert!(!cache.contains_key(&layer_key(monitor, 1)));
+            assert!(cache.contains_key(&layer_key(other, 1)));
+        }
+        evict_layers(other);
+    }
+
+    #[test]
+    fn tiny_or_absent_overlaps_skip_native_restoration() {
+        let window = layer_rect(0, 0, 100, 100);
+        assert!(!needs_restore_area(&[], window));
+        assert!(!needs_restore_area(
+            &[layer_rect(0, 0, 3, 5)], // 15 px²
+            window
+        ));
+        assert!(needs_restore_area(&[layer_rect(0, 0, 4, 4)], window));
+        assert!(!needs_restore_area(&[layer_rect(200, 0, 10, 10)], window));
+    }
+
     fn solid_buffer(
         width: usize,
         height: usize,
@@ -1524,7 +1811,11 @@ mod tests {
         let old_policy = prepared.policy.clone();
         let (policy, _) = watch::channel(old_policy.clone());
         let (frames, _) = watch::channel(None);
-        let producer = Producer { policy, frames };
+        let producer = Producer {
+            id: 4_000_000_096,
+            policy,
+            frames,
+        };
         producer.publish(prepared.clone());
         producer.update_policy((*old_policy).clone());
         assert!(producer.frames.borrow().is_some());

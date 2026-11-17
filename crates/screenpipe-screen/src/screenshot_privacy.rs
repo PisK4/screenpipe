@@ -22,6 +22,8 @@ pub(crate) mod consent;
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(target_os = "macos")]
+mod sampling;
+#[cfg(target_os = "macos")]
 pub(crate) mod stream;
 #[cfg(target_os = "windows")]
 mod windows;

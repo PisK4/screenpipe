@@ -92,6 +92,7 @@ pub(super) fn suspend(slot: &Slot) {
 fn close(slot: Arc<Slot>) {
     slot.active.store(false, Ordering::Release);
     slot.cancelled.notify_waiters();
+    super::macos::evict_layers(slot.id);
     let stream = slot.stream.lock().unwrap_or_else(|e| e.into_inner()).take();
     if let Some(stream) = stream {
         stream.shared.disable();
