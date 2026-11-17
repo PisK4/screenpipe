@@ -1,0 +1,5540 @@
+{
+  "audited_on": "2026-11-16",
+  "base": "0ee7328f51532007bdb60056c57b7b12faaca85e",
+  "head": "8a290007eaa6b58b38be5690e6dc4754bf26395c",
+  "upstream": "c16ac155aab23368bd218529fcf95233da8321f6",
+  "upstream_verification": "git ls-remote https://github.com/screenpipe/screenpipe.git refs/heads/main",
+  "scope": "基线到 HEAD 的已跟踪净增量；逐文件和逐提交附录；功能语义见 README.md",
+  "files": [
+    {
+      "path": ".factory/skills/cue-agent-tuning/SKILL.md",
+      "status": "A",
+      "added": 71,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "782b3b75c"
+      ]
+    },
+    {
+      "path": ".factory/skills/cue-agent-tuning/checklist.md",
+      "status": "A",
+      "added": 23,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "782b3b75c"
+      ]
+    },
+    {
+      "path": ".factory/skills/cue-agent-tuning/references.md",
+      "status": "A",
+      "added": 29,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "782b3b75c"
+      ]
+    },
+    {
+      "path": ".factory/skills/cue-agent-tuning/scripts/session_tail_audit.py",
+      "status": "A",
+      "added": 111,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "782b3b75c"
+      ]
+    },
+    {
+      "path": "AGENTS.md",
+      "status": "M",
+      "added": 106,
+      "deleted": 59,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "940125ec2",
+        "2c03534ab",
+        "a2235f764",
+        "33e0d888c",
+        "ce25c09a7"
+      ]
+    },
+    {
+      "path": "CLAUDE.md",
+      "status": "M",
+      "added": 2,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "ce25c09a7"
+      ]
+    },
+    {
+      "path": "CONTEXT.md",
+      "status": "A",
+      "added": 125,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "17f1b9857",
+        "7e45ba8d7",
+        "bba15784c"
+      ]
+    },
+    {
+      "path": "DESIGN.md",
+      "status": "M",
+      "added": 82,
+      "deleted": 99,
+      "group_hint": "F06 Soft-light 视觉",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "78100cd8b"
+      ]
+    },
+    {
+      "path": "LICENSE.md",
+      "status": "D",
+      "added": 0,
+      "deleted": 90,
+      "group_hint": "F12 许可证删除",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "65408d7e2"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/Makefile",
+      "status": "A",
+      "added": 71,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "550cc38af",
+        "5f5847443"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/app/(main)/home/page.tsx",
+      "status": "M",
+      "added": 58,
+      "deleted": 30,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "bbb04a978",
+        "e8b4384aa",
+        "1ced38f4b",
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/app/(main)/settings/page.tsx",
+      "status": "M",
+      "added": 53,
+      "deleted": 26,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "23d900463",
+        "bbb04a978",
+        "f084a2118"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/app/globals.css",
+      "status": "M",
+      "added": 285,
+      "deleted": 189,
+      "group_hint": "F06 Soft-light 视觉",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "143f47409",
+        "b41f181bd",
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/app/layout.tsx",
+      "status": "M",
+      "added": 11,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "415f2101a"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/app/not-found.tsx",
+      "status": "M",
+      "added": 10,
+      "deleted": 4,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "f67225c68"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/app/onboarding/page.tsx",
+      "status": "M",
+      "added": 132,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "23d900463"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/app/providers.tsx",
+      "status": "M",
+      "added": 11,
+      "deleted": 2,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "23d900463"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/__tests__/chat-sidebar-focus.test.tsx",
+      "status": "M",
+      "added": 10,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "bbb04a978"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/__tests__/pipe-store-submission.test.tsx",
+      "status": "M",
+      "added": 3,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/__tests__/sidebar-nav-list.test.tsx",
+      "status": "M",
+      "added": 6,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "bbb04a978"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/activity-ledger.test.tsx",
+      "status": "M",
+      "added": 36,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "3d631f906",
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/activity-ledger.tsx",
+      "status": "M",
+      "added": 190,
+      "deleted": 70,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "3d631f906",
+        "81d860e87",
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/app-entitlement-gate.tsx",
+      "status": "M",
+      "added": 16,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "23d900463"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat-sidebar.tsx",
+      "status": "M",
+      "added": 86,
+      "deleted": 70,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "bbb04a978",
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/chat-history-view.tsx",
+      "status": "M",
+      "added": 11,
+      "deleted": 11,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/custom-summary-builder.tsx",
+      "status": "M",
+      "added": 49,
+      "deleted": 46,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "bbb04a978"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/home-starter-surface.test.tsx",
+      "status": "M",
+      "added": 4,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "bbb04a978"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/home-starter-surface.tsx",
+      "status": "M",
+      "added": 5,
+      "deleted": 3,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "bbb04a978"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/recent-chat-switcher-controller.test.tsx",
+      "status": "M",
+      "added": 10,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "bbb04a978"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/recent-chat-switcher.tsx",
+      "status": "M",
+      "added": 8,
+      "deleted": 6,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "bbb04a978"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/acp-config-selector.test.tsx",
+      "status": "M",
+      "added": 3,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/acp-config-selector.tsx",
+      "status": "M",
+      "added": 11,
+      "deleted": 5,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/acp-permission-selector.test.tsx",
+      "status": "M",
+      "added": 4,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/acp-permission-selector.tsx",
+      "status": "M",
+      "added": 28,
+      "deleted": 26,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf",
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/acp-sign-in-dialog.tsx",
+      "status": "M",
+      "added": 14,
+      "deleted": 11,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/ask-user-tool-card.test.tsx",
+      "status": "M",
+      "added": 4,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/ask-user-tool-card.tsx",
+      "status": "M",
+      "added": 16,
+      "deleted": 14,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/attached-context.test.tsx",
+      "status": "M",
+      "added": 5,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/attached-context.tsx",
+      "status": "M",
+      "added": 4,
+      "deleted": 2,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/attachment-tray.tsx",
+      "status": "M",
+      "added": 10,
+      "deleted": 8,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/chat-main-pane.test.tsx",
+      "status": "M",
+      "added": 4,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/chat-main-pane.tsx",
+      "status": "M",
+      "added": 19,
+      "deleted": 17,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/chat-message-list.tsx",
+      "status": "M",
+      "added": 10,
+      "deleted": 8,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/chat-response-feedback.test.tsx",
+      "status": "M",
+      "added": 4,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/chat-response-feedback.tsx",
+      "status": "M",
+      "added": 6,
+      "deleted": 4,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/chat-title-menu.tsx",
+      "status": "M",
+      "added": 10,
+      "deleted": 8,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/collapsed-steer-work-row.tsx",
+      "status": "M",
+      "added": 3,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/composer-controls-row.test.tsx",
+      "status": "M",
+      "added": 3,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/composer-controls-row.tsx",
+      "status": "M",
+      "added": 10,
+      "deleted": 8,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/composer-effort-slider.test.tsx",
+      "status": "M",
+      "added": 4,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/composer-effort-slider.tsx",
+      "status": "M",
+      "added": 8,
+      "deleted": 4,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/composer-input-box.tsx",
+      "status": "M",
+      "added": 8,
+      "deleted": 6,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf",
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/composer-settings-popover.test.tsx",
+      "status": "M",
+      "added": 4,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/composer-suggestions.test.tsx",
+      "status": "M",
+      "added": 5,
+      "deleted": 2,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/composer-suggestions.tsx",
+      "status": "M",
+      "added": 11,
+      "deleted": 5,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/composer-utility-menu.tsx",
+      "status": "M",
+      "added": 18,
+      "deleted": 16,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/connect-apps-nudge.tsx",
+      "status": "M",
+      "added": 3,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/drop-overlay.tsx",
+      "status": "M",
+      "added": 3,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/free-plan-wall.test.tsx",
+      "status": "M",
+      "added": 4,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/free-plan-wall.tsx",
+      "status": "M",
+      "added": 21,
+      "deleted": 12,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "23d900463",
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/hooks/use-pi-session-lifecycle.ts",
+      "status": "M",
+      "added": 15,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "d7b3d4114",
+        "5f5ffb790"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/image-viewer-dialog.tsx",
+      "status": "M",
+      "added": 8,
+      "deleted": 6,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf",
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/inline-chat-history.tsx",
+      "status": "M",
+      "added": 16,
+      "deleted": 14,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/mention-dropdown.tsx",
+      "status": "M",
+      "added": 14,
+      "deleted": 12,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/message-content.plan.test.tsx",
+      "status": "M",
+      "added": 5,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/message-content.tsx",
+      "status": "M",
+      "added": 10,
+      "deleted": 7,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/plan-block.test.tsx",
+      "status": "M",
+      "added": 5,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/plan-block.tsx",
+      "status": "M",
+      "added": 4,
+      "deleted": 2,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf",
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/prefill-context-banner.test.tsx",
+      "status": "M",
+      "added": 5,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/prefill-context-banner.tsx",
+      "status": "M",
+      "added": 11,
+      "deleted": 8,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/queued-prompts-list.tsx",
+      "status": "M",
+      "added": 9,
+      "deleted": 7,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/standalone-chat-header.tsx",
+      "status": "M",
+      "added": 5,
+      "deleted": 3,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/standalone/upgrade-quota-banner.tsx",
+      "status": "M",
+      "added": 25,
+      "deleted": 20,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "23d900463",
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/summary-cards.test.tsx",
+      "status": "M",
+      "added": 4,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "bbb04a978"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/chat/summary-cards.tsx",
+      "status": "M",
+      "added": 64,
+      "deleted": 16,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "bbb04a978"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/command-palette.tsx",
+      "status": "M",
+      "added": 3,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "e8b4384aa"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/connected-share-dialog.tsx",
+      "status": "M",
+      "added": 10,
+      "deleted": 10,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/intent-workbench/index.tsx",
+      "status": "A",
+      "added": 120,
+      "deleted": 0,
+      "group_hint": "F08 意图卡片",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "e8b4384aa",
+        "1ced38f4b",
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/intent-workbench/intent-card.tsx",
+      "status": "A",
+      "added": 182,
+      "deleted": 0,
+      "group_hint": "F08 意图卡片",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "1ced38f4b",
+        "7c3a14c5d"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/intent-workbench/plans-list.test.tsx",
+      "status": "A",
+      "added": 66,
+      "deleted": 0,
+      "group_hint": "F08 意图卡片",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "1ced38f4b",
+        "3d891b0f4"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/intent-workbench/plans-list.tsx",
+      "status": "A",
+      "added": 187,
+      "deleted": 0,
+      "group_hint": "F08 意图卡片",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "1ced38f4b",
+        "3d891b0f4",
+        "7c3a14c5d"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/meeting-notes/__tests__/meeting-one-tap-send.test.tsx",
+      "status": "M",
+      "added": 5,
+      "deleted": 2,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/meeting-notes/attendees-pill.tsx",
+      "status": "M",
+      "added": 26,
+      "deleted": 13,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf",
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/meeting-notes/calendar-connect-dialog.tsx",
+      "status": "M",
+      "added": 68,
+      "deleted": 50,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "81d860e87",
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/meeting-notes/coming-up.test.tsx",
+      "status": "M",
+      "added": 4,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/meeting-notes/coming-up.tsx",
+      "status": "M",
+      "added": 49,
+      "deleted": 38,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/meeting-notes/editor-menus.tsx",
+      "status": "M",
+      "added": 16,
+      "deleted": 11,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/meeting-notes/list-view.tsx",
+      "status": "M",
+      "added": 33,
+      "deleted": 24,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/meeting-notes/meeting-share-menu.test.tsx",
+      "status": "M",
+      "added": 4,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/meeting-notes/meeting-share-menu.tsx",
+      "status": "M",
+      "added": 34,
+      "deleted": 21,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/meeting-notes/meeting-summary-transition.test.tsx",
+      "status": "M",
+      "added": 4,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/meeting-notes/meeting-summary-transition.tsx",
+      "status": "M",
+      "added": 13,
+      "deleted": 6,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/meeting-notes/meeting-workspace.test.tsx",
+      "status": "M",
+      "added": 7,
+      "deleted": 2,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "81d860e87",
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/meeting-notes/meeting-workspace.tsx",
+      "status": "M",
+      "added": 34,
+      "deleted": 17,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "81d860e87",
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/meeting-notes/note-editor.tsx",
+      "status": "M",
+      "added": 7,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/meeting-notes/note-view.tsx",
+      "status": "M",
+      "added": 228,
+      "deleted": 167,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "81d860e87",
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/meeting-notes/past-meetings.test.tsx",
+      "status": "M",
+      "added": 4,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/meeting-notes/past-meetings.tsx",
+      "status": "M",
+      "added": 84,
+      "deleted": 45,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/meeting-notes/receipts.tsx",
+      "status": "M",
+      "added": 12,
+      "deleted": 4,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/meeting-notes/replay-strip.test.tsx",
+      "status": "M",
+      "added": 4,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/meeting-notes/replay-strip.tsx",
+      "status": "M",
+      "added": 19,
+      "deleted": 10,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/meeting-notes/transcript-panel-alignment.test.tsx",
+      "status": "M",
+      "added": 4,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/meeting-notes/transcript-panel-copy.test.ts",
+      "status": "M",
+      "added": 12,
+      "deleted": 5,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/meeting-notes/transcript-panel-performance.test.tsx",
+      "status": "M",
+      "added": 4,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/meeting-notes/transcript-panel.tsx",
+      "status": "M",
+      "added": 79,
+      "deleted": 40,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/meeting-notes/transcript-recovery-copy.ts",
+      "status": "M",
+      "added": 26,
+      "deleted": 15,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/meeting-notes/use-meeting-one-tap-send.ts",
+      "status": "M",
+      "added": 8,
+      "deleted": 5,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/notification-action-button.tsx",
+      "status": "M",
+      "added": 1,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/onboarding/acquisition-step.tsx",
+      "status": "M",
+      "added": 19,
+      "deleted": 17,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/onboarding/engine-startup.tsx",
+      "status": "M",
+      "added": 46,
+      "deleted": 32,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf",
+        "cd14e6f9b"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/onboarding/first-run-guide.test.tsx",
+      "status": "M",
+      "added": 4,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/onboarding/first-run-guide.tsx",
+      "status": "M",
+      "added": 31,
+      "deleted": 29,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/onboarding/focused-spotlight.test.tsx",
+      "status": "M",
+      "added": 6,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/onboarding/focused-spotlight.tsx",
+      "status": "M",
+      "added": 4,
+      "deleted": 2,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/onboarding/login-gate.tsx",
+      "status": "M",
+      "added": 24,
+      "deleted": 19,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/onboarding/particle-stream.tsx",
+      "status": "M",
+      "added": 23,
+      "deleted": 7,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/onboarding/permissions-step.test.tsx",
+      "status": "M",
+      "added": 5,
+      "deleted": 2,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/onboarding/permissions-step.tsx",
+      "status": "M",
+      "added": 27,
+      "deleted": 16,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/onboarding/plan-selection-step.tsx",
+      "status": "M",
+      "added": 19,
+      "deleted": 13,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/onboarding/timeline-choice.tsx",
+      "status": "M",
+      "added": 37,
+      "deleted": 27,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/onboarding/trust-disclosure.tsx",
+      "status": "M",
+      "added": 7,
+      "deleted": 7,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/pipe-install-dialog.test.tsx",
+      "status": "M",
+      "added": 3,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/pipe-install-dialog.tsx",
+      "status": "M",
+      "added": 15,
+      "deleted": 13,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/pipe-store-submission.tsx",
+      "status": "M",
+      "added": 11,
+      "deleted": 11,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/pipe-store.tsx",
+      "status": "M",
+      "added": 156,
+      "deleted": 153,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "81d860e87",
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/rewind/__tests__/search-result-strip.test.tsx",
+      "status": "M",
+      "added": 4,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/rewind/current-frame-timeline.tsx",
+      "status": "M",
+      "added": 26,
+      "deleted": 25,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "81d860e87",
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/rewind/media.tsx",
+      "status": "M",
+      "added": 6,
+      "deleted": 4,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/rewind/native-timeline.tsx",
+      "status": "M",
+      "added": 8,
+      "deleted": 6,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/rewind/region-ocr-overlay.tsx",
+      "status": "M",
+      "added": 11,
+      "deleted": 9,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/rewind/search-modal.tsx",
+      "status": "M",
+      "added": 105,
+      "deleted": 103,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/rewind/search-result-strip.tsx",
+      "status": "M",
+      "added": 5,
+      "deleted": 2,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/rewind/timeline.tsx",
+      "status": "M",
+      "added": 37,
+      "deleted": 37,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/rewind/timeline/daily-summary.test.tsx",
+      "status": "M",
+      "added": 45,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "c76154158"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/rewind/timeline/daily-summary.tsx",
+      "status": "M",
+      "added": 39,
+      "deleted": 8,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "c76154158"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/rewind/timeline/timeline-tag-toolbar.tsx",
+      "status": "M",
+      "added": 6,
+      "deleted": 3,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "a70ad3b56"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/rewind/timeline/timeline.tsx",
+      "status": "M",
+      "added": 16,
+      "deleted": 5,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "a70ad3b56",
+        "0d750e7a4"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/__tests__/account-section.subscription-gate.test.tsx",
+      "status": "M",
+      "added": 4,
+      "deleted": 3,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "b27dbf65a"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/__tests__/brain-section.filter.test.tsx",
+      "status": "M",
+      "added": 9,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/__tests__/connection-credential-forms.test.tsx",
+      "status": "M",
+      "added": 34,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/__tests__/permissions-section.test.tsx",
+      "status": "M",
+      "added": 6,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/__tests__/usage-section.limits.test.tsx",
+      "status": "M",
+      "added": 38,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/account-plan-options.tsx",
+      "status": "M",
+      "added": 8,
+      "deleted": 11,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "a70ad3b56"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/account-section.tsx",
+      "status": "M",
+      "added": 70,
+      "deleted": 64,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "23d900463",
+        "b27dbf65a"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/agent-card.tsx",
+      "status": "M",
+      "added": 101,
+      "deleted": 75,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/ai-presets.tsx",
+      "status": "M",
+      "added": 28,
+      "deleted": 13,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "23d900463"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/ai-settings.tsx",
+      "status": "M",
+      "added": 141,
+      "deleted": 2,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "d7b3d4114",
+        "f084a2118"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/brain-overview.tsx",
+      "status": "M",
+      "added": 252,
+      "deleted": 152,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "81d860e87",
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/brain-section.tsx",
+      "status": "M",
+      "added": 134,
+      "deleted": 106,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "81d860e87",
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/browser-url-card.tsx",
+      "status": "M",
+      "added": 5,
+      "deleted": 6,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "a70ad3b56"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/business-upgrade-card.tsx",
+      "status": "M",
+      "added": 2,
+      "deleted": 2,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/connections-section.tsx",
+      "status": "M",
+      "added": 296,
+      "deleted": 220,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/disk-usage-section.tsx",
+      "status": "M",
+      "added": 28,
+      "deleted": 23,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/display-section.tsx",
+      "status": "M",
+      "added": 133,
+      "deleted": 66,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "415f2101a",
+        "0a11d4d91"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/feedback-section.tsx",
+      "status": "M",
+      "added": 27,
+      "deleted": 25,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/general-settings.tsx",
+      "status": "M",
+      "added": 54,
+      "deleted": 45,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "9dce4cd70"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/input-monitoring-card.tsx",
+      "status": "M",
+      "added": 10,
+      "deleted": 18,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/intent-settings.tsx",
+      "status": "A",
+      "added": 138,
+      "deleted": 0,
+      "group_hint": "F08 意图卡片",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "f084a2118",
+        "7e45ba8d7"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/live-view-ai-composer.tsx",
+      "status": "M",
+      "added": 8,
+      "deleted": 8,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/live-view-canvas.tsx",
+      "status": "M",
+      "added": 9,
+      "deleted": 9,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/live-view-card.tsx",
+      "status": "M",
+      "added": 11,
+      "deleted": 11,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/live-view-create-dashboard-dialog.tsx",
+      "status": "M",
+      "added": 2,
+      "deleted": 2,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/live-view-dashboard-switcher.tsx",
+      "status": "M",
+      "added": 3,
+      "deleted": 3,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/live-view-interactive-list.tsx",
+      "status": "M",
+      "added": 1,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/live-view-item-controls.tsx",
+      "status": "M",
+      "added": 10,
+      "deleted": 10,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/live-view-layout-editor.tsx",
+      "status": "M",
+      "added": 6,
+      "deleted": 6,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/live-view-line-chart.tsx",
+      "status": "M",
+      "added": 1,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/live-view-onboarding-activation.tsx",
+      "status": "M",
+      "added": 4,
+      "deleted": 4,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/live-view-template-gallery.tsx",
+      "status": "M",
+      "added": 1,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/notification-pause-control.tsx",
+      "status": "M",
+      "added": 14,
+      "deleted": 12,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "b27dbf65a"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/notification-pipe-controls.tsx",
+      "status": "M",
+      "added": 18,
+      "deleted": 14,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "b27dbf65a"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/notifications-settings.tsx",
+      "status": "M",
+      "added": 24,
+      "deleted": 16,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "b27dbf65a"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/permissions-section.tsx",
+      "status": "M",
+      "added": 24,
+      "deleted": 21,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/pi-extensions-card.tsx",
+      "status": "M",
+      "added": 6,
+      "deleted": 5,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "a7beeb208",
+        "a70ad3b56"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/pipe-trigger-picker.tsx",
+      "status": "M",
+      "added": 13,
+      "deleted": 13,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/pipes-section.tsx",
+      "status": "M",
+      "added": 13,
+      "deleted": 13,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "cd14e6f9b",
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/recording-settings.tsx",
+      "status": "M",
+      "added": 242,
+      "deleted": 243,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "9dce4cd70",
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/referral-card.tsx",
+      "status": "M",
+      "added": 8,
+      "deleted": 2,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "23d900463",
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/settings-search.tsx",
+      "status": "M",
+      "added": 8,
+      "deleted": 5,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "bbb04a978"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/speakers-section.tsx",
+      "status": "M",
+      "added": 97,
+      "deleted": 64,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf",
+        "a70ad3b56"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/storage-section.tsx",
+      "status": "M",
+      "added": 30,
+      "deleted": 28,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "b27dbf65a"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/usage-section.tsx",
+      "status": "M",
+      "added": 50,
+      "deleted": 34,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf",
+        "cd14e6f9b",
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/user-browser-card.tsx",
+      "status": "M",
+      "added": 10,
+      "deleted": 11,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "a70ad3b56"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/settings/window-picker.tsx",
+      "status": "M",
+      "added": 35,
+      "deleted": 23,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/sidebar-nav-list.tsx",
+      "status": "M",
+      "added": 48,
+      "deleted": 24,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "bbb04a978"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/speaker-assign-popover.tsx",
+      "status": "M",
+      "added": 1,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/ui/alert-dialog.tsx",
+      "status": "M",
+      "added": 2,
+      "deleted": 1,
+      "group_hint": "F06 Soft-light 视觉",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "136622638"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/ui/badge.tsx",
+      "status": "M",
+      "added": 10,
+      "deleted": 8,
+      "group_hint": "F06 Soft-light 视觉",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "6015c55e6"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/ui/button.tsx",
+      "status": "M",
+      "added": 15,
+      "deleted": 16,
+      "group_hint": "F06 Soft-light 视觉",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "6015c55e6"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/ui/card.tsx",
+      "status": "M",
+      "added": 7,
+      "deleted": 4,
+      "group_hint": "F06 Soft-light 视觉",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "6015c55e6"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/ui/command.tsx",
+      "status": "M",
+      "added": 1,
+      "deleted": 1,
+      "group_hint": "F06 Soft-light 视觉",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "136622638"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/ui/dialog.tsx",
+      "status": "M",
+      "added": 2,
+      "deleted": 2,
+      "group_hint": "F06 Soft-light 视觉",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "136622638"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/ui/input.tsx",
+      "status": "M",
+      "added": 5,
+      "deleted": 2,
+      "group_hint": "F06 Soft-light 视觉",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "6015c55e6"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/ui/textarea.tsx",
+      "status": "M",
+      "added": 5,
+      "deleted": 1,
+      "group_hint": "F06 Soft-light 视觉",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "6015c55e6"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/ui/toast.tsx",
+      "status": "M",
+      "added": 2,
+      "deleted": 1,
+      "group_hint": "F06 Soft-light 视觉",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "136622638"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/usage/usage-limits-panel.tsx",
+      "status": "M",
+      "added": 1,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/components/usage/usage-popover.tsx",
+      "status": "M",
+      "added": 1,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "a7beeb208"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/active-ai-preset.ts",
+      "status": "M",
+      "added": 24,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "5f5ffb790"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/analytics/command-palette.ts",
+      "status": "M",
+      "added": 1,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "e8b4384aa"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/analytics/settings-change.ts",
+      "status": "M",
+      "added": 2,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "23d900463"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/chat-storage.ts",
+      "status": "M",
+      "added": 1,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "cd14e6f9b"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/chat/__tests__/provider-errors.test.ts",
+      "status": "M",
+      "added": 15,
+      "deleted": 2,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "23d900463"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/chat/large-context.ts",
+      "status": "M",
+      "added": 1,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "cd14e6f9b"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/chat/pi-project-dir.ts",
+      "status": "M",
+      "added": 1,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "cd14e6f9b"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/chat/provider-errors.ts",
+      "status": "M",
+      "added": 4,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "23d900463"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/daily-summary-pi.ts",
+      "status": "M",
+      "added": 1,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "cd14e6f9b"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/dev/browser-tauri-mock.ts",
+      "status": "M",
+      "added": 87,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "e8b4384aa",
+        "9851df3cb",
+        "7c3a14c5d"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/first-run/recent-media.ts",
+      "status": "M",
+      "added": 1,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "cd14e6f9b"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/first-run/summarize-with-ai.ts",
+      "status": "M",
+      "added": 1,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "cd14e6f9b"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/hooks/use-enterprise-pipes.ts",
+      "status": "M",
+      "added": 1,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "cd14e6f9b"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/hooks/use-onboarding.tsx",
+      "status": "M",
+      "added": 32,
+      "deleted": 27,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "23d900463"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/hooks/use-settings.tsx",
+      "status": "M",
+      "added": 40,
+      "deleted": 7,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "23d900463",
+        "415f2101a",
+        "b6bed101f",
+        "cd14e6f9b"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/hooks/use-timeline-cache.tsx",
+      "status": "M",
+      "added": 1,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "cd14e6f9b"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/hooks/use-usage-status.tsx",
+      "status": "M",
+      "added": 8,
+      "deleted": 5,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "23d900463"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/en-account.ts",
+      "status": "A",
+      "added": 78,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "b27dbf65a"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/en-activity.ts",
+      "status": "A",
+      "added": 96,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/en-brain.ts",
+      "status": "A",
+      "added": 279,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/en-chat.ts",
+      "status": "A",
+      "added": 290,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/en-connections.ts",
+      "status": "A",
+      "added": 360,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/en-home.ts",
+      "status": "A",
+      "added": 86,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "bbb04a978"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/en-meeting-notes.ts",
+      "status": "A",
+      "added": 424,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "553ab58cf",
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/en-notifications.ts",
+      "status": "A",
+      "added": 53,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "b27dbf65a"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/en-onboarding.ts",
+      "status": "A",
+      "added": 178,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/en-pipes-store.ts",
+      "status": "A",
+      "added": 169,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/en-settings-misc.ts",
+      "status": "A",
+      "added": 348,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "553ab58cf",
+        "b6bed101f",
+        "d7b3d4114",
+        "f084a2118",
+        "7e45ba8d7"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/en-settings-nav.ts",
+      "status": "A",
+      "added": 55,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "bbb04a978",
+        "f084a2118"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/en-shell.ts",
+      "status": "A",
+      "added": 111,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "bbb04a978",
+        "e8b4384aa"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/en-storage.ts",
+      "status": "A",
+      "added": 42,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "b27dbf65a",
+        "b6bed101f"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/en-timeline-search.ts",
+      "status": "A",
+      "added": 108,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/en-timeline.ts",
+      "status": "A",
+      "added": 120,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/en-workbench.ts",
+      "status": "A",
+      "added": 36,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "e8b4384aa",
+        "1ced38f4b"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/en.ts",
+      "status": "A",
+      "added": 511,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "415f2101a",
+        "0a11d4d91",
+        "9dce4cd70",
+        "b27dbf65a",
+        "553ab58cf",
+        "bbb04a978",
+        "81d860e87",
+        "b6bed101f",
+        "e8b4384aa"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/i18n.test.ts",
+      "status": "A",
+      "added": 72,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "415f2101a"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/index.ts",
+      "status": "A",
+      "added": 32,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "415f2101a"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/translate.ts",
+      "status": "A",
+      "added": 45,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "415f2101a"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/zh-CN.ts",
+      "status": "A",
+      "added": 481,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "415f2101a",
+        "0a11d4d91",
+        "9dce4cd70",
+        "b27dbf65a",
+        "553ab58cf",
+        "bbb04a978",
+        "81d860e87",
+        "b6bed101f",
+        "e8b4384aa"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/zh-account.ts",
+      "status": "A",
+      "added": 69,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "b27dbf65a"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/zh-activity.ts",
+      "status": "A",
+      "added": 84,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/zh-brain.ts",
+      "status": "A",
+      "added": 265,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/zh-chat.ts",
+      "status": "A",
+      "added": 283,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "553ab58cf",
+        "930401c53"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/zh-connections.ts",
+      "status": "A",
+      "added": 357,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/zh-home.ts",
+      "status": "A",
+      "added": 83,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "bbb04a978"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/zh-meeting-notes.ts",
+      "status": "A",
+      "added": 402,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "553ab58cf",
+        "930401c53",
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/zh-notifications.ts",
+      "status": "A",
+      "added": 54,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "b27dbf65a"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/zh-onboarding.ts",
+      "status": "A",
+      "added": 173,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "553ab58cf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/zh-pipes-store.ts",
+      "status": "A",
+      "added": 165,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/zh-settings-misc.ts",
+      "status": "A",
+      "added": 328,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "553ab58cf",
+        "930401c53",
+        "b6bed101f",
+        "d7b3d4114",
+        "f084a2118",
+        "7e45ba8d7"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/zh-settings-nav.ts",
+      "status": "A",
+      "added": 54,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "bbb04a978",
+        "f084a2118"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/zh-shell.ts",
+      "status": "A",
+      "added": 109,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "bbb04a978",
+        "e8b4384aa"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/zh-storage.ts",
+      "status": "A",
+      "added": 43,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "b27dbf65a",
+        "b6bed101f"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/zh-timeline-search.ts",
+      "status": "A",
+      "added": 107,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/zh-timeline.ts",
+      "status": "A",
+      "added": 113,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "81d860e87"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/i18n/zh-workbench.ts",
+      "status": "A",
+      "added": 35,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "e8b4384aa",
+        "1ced38f4b"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/intent-events.ts",
+      "status": "A",
+      "added": 11,
+      "deleted": 0,
+      "group_hint": "F08 意图卡片",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "e8b4384aa"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/live-views/generate-live-view-with-pi.ts",
+      "status": "M",
+      "added": 1,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "cd14e6f9b"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/local-learning-mode.ts",
+      "status": "A",
+      "added": 14,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "23d900463"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/settings-sections.ts",
+      "status": "M",
+      "added": 2,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "f084a2118"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/utils/__tests__/sidebar-nav-layout.test.ts",
+      "status": "M",
+      "added": 1,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "e8b4384aa"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/utils/ai-preset-connection.test.ts",
+      "status": "M",
+      "added": 30,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "23d900463"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/utils/generate-title-with-preset.ts",
+      "status": "M",
+      "added": 1,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "cd14e6f9b"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/utils/locale.ts",
+      "status": "A",
+      "added": 65,
+      "deleted": 0,
+      "group_hint": "F05 国际化",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "415f2101a"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/utils/sidebar-nav-layout.ts",
+      "status": "M",
+      "added": 1,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "e8b4384aa"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/utils/tauri.ts",
+      "status": "M",
+      "added": 141,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "fc7348b36",
+        "f084a2118",
+        "d9aa62204",
+        "62dc9631e",
+        "7c3a14c5d",
+        "7e45ba8d7"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/lib/utils/validation.test.ts",
+      "status": "M",
+      "added": 11,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "23d900463"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/next.config.mjs",
+      "status": "M",
+      "added": 11,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "23d900463"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/package.json",
+      "status": "M",
+      "added": 1,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "23d900463"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/scripts/build-frontend.js",
+      "status": "M",
+      "added": 4,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "23d900463"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/scripts/build_macos.sh",
+      "status": "M",
+      "added": 22,
+      "deleted": 3,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "550cc38af",
+        "ba25114cb"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/scripts/dev-enterprise.ts",
+      "status": "A",
+      "added": 15,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "23d900463"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/scripts/native-build-queue.ts",
+      "status": "M",
+      "added": 3,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "23d900463"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/Cargo.toml",
+      "status": "M",
+      "added": 5,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "23d900463"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/Info.plist",
+      "status": "M",
+      "added": 5,
+      "deleted": 5,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "e9d0f46a7"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/assets/extensions/intent-card-recent.ts",
+      "status": "A",
+      "added": 121,
+      "deleted": 0,
+      "group_hint": "F08 意图卡片",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "1604f9f83",
+        "e720351e7"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/assets/extensions/intent-card.ts",
+      "status": "A",
+      "added": 125,
+      "deleted": 0,
+      "group_hint": "F08 意图卡片",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "1604f9f83",
+        "93174f886",
+        "41d14f58b",
+        "912a50359",
+        "84e7d116f",
+        "cc5881bf4",
+        "ce21ca442",
+        "170ab50c5"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/assets/extensions/intent-draft.ts",
+      "status": "A",
+      "added": 183,
+      "deleted": 0,
+      "group_hint": "F08 意图卡片",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "1cc362b59",
+        "84e7d116f",
+        "ce21ca442"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/assets/extensions/intent-search.ts",
+      "status": "A",
+      "added": 432,
+      "deleted": 0,
+      "group_hint": "F08 意图卡片",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "f9894e860",
+        "5ffa87b9e"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/gen/schemas/acl-manifests.json",
+      "status": "M",
+      "added": 1,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "d9aa62204"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/gen/schemas/capabilities.json",
+      "status": "M",
+      "added": 1,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "d9aa62204"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/gen/schemas/desktop-schema.json",
+      "status": "M",
+      "added": 0,
+      "deleted": 480,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "d9aa62204"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/gen/schemas/macOS-schema.json",
+      "status": "M",
+      "added": 0,
+      "deleted": 480,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "d9aa62204"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/src/analytics.rs",
+      "status": "M",
+      "added": 1,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "23d900463"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/src/audio_exclusions.rs",
+      "status": "M",
+      "added": 2,
+      "deleted": 2,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "6caaee5bf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/src/config.rs",
+      "status": "M",
+      "added": 5,
+      "deleted": 5,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "6caaee5bf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/src/dev_isolation.rs",
+      "status": "M",
+      "added": 3,
+      "deleted": 3,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "6caaee5bf",
+        "b6bed101f"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/src/dock_menu.rs",
+      "status": "M",
+      "added": 2,
+      "deleted": 2,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "e9d0f46a7"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/src/engine_events/audio_device.rs",
+      "status": "M",
+      "added": 4,
+      "deleted": 4,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "e9d0f46a7"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/src/events.rs",
+      "status": "M",
+      "added": 6,
+      "deleted": 0,
+      "group_hint": "F08 意图卡片",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "fc7348b36"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/src/intent_agent/commands.rs",
+      "status": "A",
+      "added": 310,
+      "deleted": 0,
+      "group_hint": "F08 意图卡片",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "fc7348b36",
+        "95e5dfb5c",
+        "6793787a6",
+        "f084a2118",
+        "cc5881bf4",
+        "7c3a14c5d",
+        "7e45ba8d7"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/src/intent_agent/gate.rs",
+      "status": "A",
+      "added": 127,
+      "deleted": 0,
+      "group_hint": "F08 意图卡片",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "0afa18fa7",
+        "0198a4e89",
+        "1604f9f83",
+        "f084a2118"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/src/intent_agent/instruct.rs",
+      "status": "A",
+      "added": 279,
+      "deleted": 0,
+      "group_hint": "F08 意图卡片",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "0afa18fa7",
+        "0198a4e89",
+        "1604f9f83",
+        "59dfbb4ca",
+        "428d534b0",
+        "1cc362b59",
+        "84e7d116f",
+        "cc5881bf4",
+        "a87f574ea"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/src/intent_agent/mod.rs",
+      "status": "A",
+      "added": 39,
+      "deleted": 0,
+      "group_hint": "F08 意图卡片",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "0afa18fa7",
+        "bb9ddb52c",
+        "f39fcf8d8",
+        "fc7348b36",
+        "0198a4e89",
+        "1604f9f83",
+        "59dfbb4ca",
+        "1cc362b59"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/src/intent_agent/parse.rs",
+      "status": "A",
+      "added": 183,
+      "deleted": 0,
+      "group_hint": "F08 意图卡片",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "0afa18fa7",
+        "0198a4e89",
+        "3d891b0f4",
+        "cc5881bf4"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/src/intent_agent/runner.rs",
+      "status": "A",
+      "added": 499,
+      "deleted": 0,
+      "group_hint": "F08 意图卡片",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "0198a4e89",
+        "95e5dfb5c",
+        "1604f9f83",
+        "59dfbb4ca",
+        "1cc362b59",
+        "f084a2118",
+        "cc5881bf4",
+        "07a31d67e",
+        "f00ddcf50",
+        "7e45ba8d7"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/src/intent_agent/session.rs",
+      "status": "A",
+      "added": 498,
+      "deleted": 0,
+      "group_hint": "F08 意图卡片",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "f39fcf8d8",
+        "1604f9f83",
+        "428d534b0",
+        "e720351e7",
+        "e21cea1cc",
+        "f9894e860",
+        "1cc362b59",
+        "547e86c8a",
+        "84e7d116f",
+        "cc5881bf4",
+        "2ae2c19a4",
+        "07a31d67e",
+        "40d2f794c",
+        "7e45ba8d7"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/src/intent_agent/supply.rs",
+      "status": "A",
+      "added": 251,
+      "deleted": 0,
+      "group_hint": "F08 意图卡片",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "bb9ddb52c",
+        "fc7348b36",
+        "6793787a6",
+        "428d534b0",
+        "cc5881bf4"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/src/main.rs",
+      "status": "M",
+      "added": 15,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "23d900463",
+        "0afa18fa7",
+        "0198a4e89"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/src/meeting_export.rs",
+      "status": "M",
+      "added": 1,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "e9d0f46a7"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/src/meeting_live_notes.rs",
+      "status": "M",
+      "added": 2,
+      "deleted": 2,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "e9d0f46a7"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/src/meeting_stall_notifications.rs",
+      "status": "M",
+      "added": 2,
+      "deleted": 2,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "e9d0f46a7"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/src/notifications/gate.rs",
+      "status": "M",
+      "added": 3,
+      "deleted": 3,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "e9d0f46a7"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/src/overlay_health.rs",
+      "status": "M",
+      "added": 8,
+      "deleted": 8,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "e9d0f46a7",
+        "6caaee5bf"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/src/pi.rs",
+      "status": "M",
+      "added": 81,
+      "deleted": 4,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "23d900463",
+        "428d534b0",
+        "547e86c8a",
+        "cc5881bf4"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/src/process_exit.rs",
+      "status": "M",
+      "added": 2,
+      "deleted": 2,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "e9d0f46a7"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/src/recording.rs",
+      "status": "M",
+      "added": 8,
+      "deleted": 2,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "23d900463",
+        "e9d0f46a7"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/src/store.rs",
+      "status": "M",
+      "added": 5,
+      "deleted": 3,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "cc5881bf4"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/src/tray.rs",
+      "status": "M",
+      "added": 4,
+      "deleted": 4,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "e9d0f46a7"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/src-tauri/tauri.enterprise.conf.json",
+      "status": "M",
+      "added": 2,
+      "deleted": 2,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "23d900463"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/tailwind.config.ts",
+      "status": "M",
+      "added": 46,
+      "deleted": 2,
+      "group_hint": "F06 Soft-light 视觉",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "3fc00e4a4",
+        "6015c55e6",
+        "0d750e7a4"
+      ]
+    },
+    {
+      "path": "apps/screenpipe-app-tauri/vitest.setup.ts",
+      "status": "M",
+      "added": 5,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "23d900463"
+      ]
+    },
+    {
+      "path": "crates/screenpipe-audio/src/core/process_tap/macos.rs",
+      "status": "M",
+      "added": 4,
+      "deleted": 4,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "6caaee5bf"
+      ]
+    },
+    {
+      "path": "crates/screenpipe-audio/src/core/process_tap/windows.rs",
+      "status": "M",
+      "added": 1,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "6caaee5bf"
+      ]
+    },
+    {
+      "path": "crates/screenpipe-config/src/persistence.rs",
+      "status": "M",
+      "added": 4,
+      "deleted": 4,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "6caaee5bf"
+      ]
+    },
+    {
+      "path": "crates/screenpipe-core/assets/skills/cue-tools/SKILL.md",
+      "status": "A",
+      "added": 70,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "547e86c8a",
+        "bf300a3e9",
+        "7ff742d0f",
+        "0bf239b24",
+        "8a290007e"
+      ]
+    },
+    {
+      "path": "crates/screenpipe-core/src/agents/bash_env.rs",
+      "status": "M",
+      "added": 2,
+      "deleted": 2,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "6caaee5bf"
+      ]
+    },
+    {
+      "path": "crates/screenpipe-core/src/agents/pi.rs",
+      "status": "M",
+      "added": 164,
+      "deleted": 12,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "6caaee5bf",
+        "547e86c8a"
+      ]
+    },
+    {
+      "path": "crates/screenpipe-core/src/paths.rs",
+      "status": "M",
+      "added": 2,
+      "deleted": 2,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "6caaee5bf"
+      ]
+    },
+    {
+      "path": "crates/screenpipe-db/src/db/intent_cards.rs",
+      "status": "A",
+      "added": 516,
+      "deleted": 0,
+      "group_hint": "F08 意图卡片",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "f20898311",
+        "95e5dfb5c",
+        "6793787a6",
+        "f084a2118",
+        "cc5881bf4",
+        "7c3a14c5d"
+      ]
+    },
+    {
+      "path": "crates/screenpipe-db/src/db/intent_drafts.rs",
+      "status": "A",
+      "added": 290,
+      "deleted": 0,
+      "group_hint": "F08 意图卡片",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "1cc362b59",
+        "f084a2118",
+        "c388b11f4",
+        "f42beac0c"
+      ]
+    },
+    {
+      "path": "crates/screenpipe-db/src/db/intent_settings.rs",
+      "status": "A",
+      "added": 216,
+      "deleted": 0,
+      "group_hint": "F08 意图卡片",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "f084a2118",
+        "7e45ba8d7"
+      ]
+    },
+    {
+      "path": "crates/screenpipe-db/src/db/mod.rs",
+      "status": "M",
+      "added": 6,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "f20898311",
+        "95e5dfb5c",
+        "1cc362b59",
+        "f084a2118"
+      ]
+    },
+    {
+      "path": "crates/screenpipe-db/src/db/search.rs",
+      "status": "M",
+      "added": 138,
+      "deleted": 7,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "6ff267758"
+      ]
+    },
+    {
+      "path": "crates/screenpipe-db/src/lib.rs",
+      "status": "M",
+      "added": 3,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "fc7348b36",
+        "95e5dfb5c",
+        "1cc362b59",
+        "f084a2118"
+      ]
+    },
+    {
+      "path": "crates/screenpipe-db/src/migrations/20260822120000_create_intent_cards.sql",
+      "status": "A",
+      "added": 20,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "f20898311"
+      ]
+    },
+    {
+      "path": "crates/screenpipe-db/src/migrations/20260823120000_drop_intent_cards_dedup_index.sql",
+      "status": "A",
+      "added": 11,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "95e5dfb5c"
+      ]
+    },
+    {
+      "path": "crates/screenpipe-db/src/migrations/20260824120000_create_intent_drafts.sql",
+      "status": "A",
+      "added": 16,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "1cc362b59"
+      ]
+    },
+    {
+      "path": "crates/screenpipe-db/src/migrations/20260824130000_create_intent_settings.sql",
+      "status": "A",
+      "added": 8,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "f084a2118"
+      ]
+    },
+    {
+      "path": "crates/screenpipe-db/src/migrations/20260824220000_add_intent_card_title.sql",
+      "status": "A",
+      "added": 11,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "cc5881bf4"
+      ]
+    },
+    {
+      "path": "crates/screenpipe-engine/src/cli/agent.rs",
+      "status": "M",
+      "added": 13,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "fc7348b36"
+      ]
+    },
+    {
+      "path": "crates/screenpipe-engine/src/cli/team.rs",
+      "status": "M",
+      "added": 1,
+      "deleted": 1,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "6caaee5bf"
+      ]
+    },
+    {
+      "path": "crates/screenpipe-engine/src/routes/intent_cards.rs",
+      "status": "A",
+      "added": 266,
+      "deleted": 0,
+      "group_hint": "F08 意图卡片",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "faf075fce",
+        "e720351e7",
+        "1cc362b59",
+        "f084a2118",
+        "f42beac0c"
+      ]
+    },
+    {
+      "path": "crates/screenpipe-engine/src/routes/mod.rs",
+      "status": "M",
+      "added": 1,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "faf075fce"
+      ]
+    },
+    {
+      "path": "crates/screenpipe-engine/src/server.rs",
+      "status": "M",
+      "added": 4,
+      "deleted": 0,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": true,
+      "commits": [
+        "faf075fce",
+        "1cc362b59"
+      ]
+    },
+    {
+      "path": "crates/screenpipe-redact/src/adapters/onnx.rs",
+      "status": "M",
+      "added": 3,
+      "deleted": 3,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "6caaee5bf"
+      ]
+    },
+    {
+      "path": "crates/screenpipe-redact/src/adapters/opf.rs",
+      "status": "M",
+      "added": 2,
+      "deleted": 2,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "6caaee5bf"
+      ]
+    },
+    {
+      "path": "crates/screenpipe-redact/src/adapters/rfdetr.rs",
+      "status": "M",
+      "added": 4,
+      "deleted": 4,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "6caaee5bf"
+      ]
+    },
+    {
+      "path": "crates/screenpipe-redact/src/adapters/rfdetr_mlx.rs",
+      "status": "M",
+      "added": 4,
+      "deleted": 4,
+      "group_hint": "共享文件／按提交逐项判断",
+      "upstream_also_changed": true,
+      "merge_conflict": false,
+      "commits": [
+        "6caaee5bf"
+      ]
+    },
+    {
+      "path": "doc/Cue-功能迭代思考.md",
+      "status": "A",
+      "added": 130,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "530ccac7f",
+        "221a0a273",
+        "4ba217967",
+        "8a290007e"
+      ]
+    },
+    {
+      "path": "doc/FEATURE_AGENT_CAPABILITY_SURFACE.md",
+      "status": "A",
+      "added": 279,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "3d631f906",
+        "1aa2ecb23",
+        "e21cea1cc"
+      ]
+    },
+    {
+      "path": "doc/FEATURE_CUE_BRANDING.md",
+      "status": "A",
+      "added": 51,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "940125ec2",
+        "b6bed101f",
+        "1aa2ecb23",
+        "8a290007e"
+      ]
+    },
+    {
+      "path": "doc/FEATURE_I18N_UI_LANGUAGE.md",
+      "status": "A",
+      "added": 65,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "940125ec2",
+        "3d05071ef",
+        "1aa2ecb23",
+        "8a290007e"
+      ]
+    },
+    {
+      "path": "doc/FEATURE_INTENT_CARDS.md",
+      "status": "A",
+      "added": 206,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "2c03534ab",
+        "e720351e7",
+        "e21cea1cc",
+        "1cc362b59",
+        "f084a2118",
+        "84e7d116f",
+        "cc5881bf4",
+        "1c83ba8da",
+        "0bf239b24",
+        "d27f9aaf4",
+        "8a290007e"
+      ]
+    },
+    {
+      "path": "doc/FEATURE_LOCAL_FIRST_MODE.md",
+      "status": "A",
+      "added": 119,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "3d631f906",
+        "1aa2ecb23",
+        "8a290007e"
+      ]
+    },
+    {
+      "path": "doc/FEATURE_MODEL_INVOCATION_INVENTORY.md",
+      "status": "A",
+      "added": 541,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "3d631f906",
+        "1aa2ecb23",
+        "d7b3d4114",
+        "8a290007e"
+      ]
+    },
+    {
+      "path": "doc/FEATURE_TOOLS_REFERENCE.md",
+      "status": "A",
+      "added": 437,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "a41094ce2",
+        "e720351e7",
+        "073530ca5",
+        "12c5c9f3b",
+        "50a62471a",
+        "f9894e860",
+        "66a9eb346",
+        "1cc362b59",
+        "14bd13db3",
+        "f084a2118",
+        "4397f2a4f",
+        "547e86c8a",
+        "22b78abc3",
+        "84e7d116f",
+        "0d9e11538",
+        "cc5881bf4",
+        "a9bdc1d91",
+        "29a025d0a",
+        "8a290007e"
+      ]
+    },
+    {
+      "path": "doc/README.md",
+      "status": "A",
+      "added": 27,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "1aa2ecb23",
+        "2c03534ab",
+        "a41094ce2"
+      ]
+    },
+    {
+      "path": "wayfinder/MAP.md",
+      "status": "A",
+      "added": 40,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "acb45df67",
+        "81d860e87",
+        "2bfc1d058",
+        "2c03534ab",
+        "17f1b9857"
+      ]
+    },
+    {
+      "path": "wayfinder/archive/意图卡片落点/MAP.md",
+      "status": "A",
+      "added": 45,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "17f1b9857"
+      ]
+    },
+    {
+      "path": "wayfinder/archive/意图卡片落点/assets/t6-workbench-proto.html",
+      "status": "A",
+      "added": 282,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "17f1b9857"
+      ]
+    },
+    {
+      "path": "wayfinder/archive/意图卡片落点/draft/2026-08-23-意图卡片-feature-草案.md",
+      "status": "A",
+      "added": 144,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "17f1b9857"
+      ]
+    },
+    {
+      "path": "wayfinder/archive/意图卡片落点/plan/2026-08-22-intent-cards.md",
+      "status": "A",
+      "added": 1038,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "17f1b9857"
+      ]
+    },
+    {
+      "path": "wayfinder/archive/意图卡片落点/tickets/01-登记物证台账.md",
+      "status": "A",
+      "added": 18,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "17f1b9857"
+      ]
+    },
+    {
+      "path": "wayfinder/archive/意图卡片落点/tickets/02-数据映射调研.md",
+      "status": "A",
+      "added": 52,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "17f1b9857"
+      ]
+    },
+    {
+      "path": "wayfinder/archive/意图卡片落点/tickets/03-宿主形态.md",
+      "status": "A",
+      "added": 39,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "17f1b9857"
+      ]
+    },
+    {
+      "path": "wayfinder/archive/意图卡片落点/tickets/04-数据契约落库.md",
+      "status": "A",
+      "added": 53,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "17f1b9857"
+      ]
+    },
+    {
+      "path": "wayfinder/archive/意图卡片落点/tickets/05-展示挂点.md",
+      "status": "A",
+      "added": 31,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "17f1b9857"
+      ]
+    },
+    {
+      "path": "wayfinder/archive/意图卡片落点/tickets/06-UI原型.md",
+      "status": "A",
+      "added": 34,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "17f1b9857"
+      ]
+    },
+    {
+      "path": "wayfinder/archive/意图卡片落点/tickets/07-模型供给.md",
+      "status": "A",
+      "added": 34,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "17f1b9857"
+      ]
+    },
+    {
+      "path": "wayfinder/archive/意图卡片落点/tickets/08-审批交互.md",
+      "status": "A",
+      "added": 27,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "17f1b9857"
+      ]
+    },
+    {
+      "path": "wayfinder/archive/意图卡片落点/tickets/09-现成功能盘点.md",
+      "status": "A",
+      "added": 35,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "17f1b9857"
+      ]
+    },
+    {
+      "path": "wayfinder/archive/意图卡片落点/tickets/10-软去重重设计.md",
+      "status": "A",
+      "added": 41,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "17f1b9857"
+      ]
+    },
+    {
+      "path": "wayfinder/assets/t7-copy-style-proto.html",
+      "status": "A",
+      "added": 92,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "17f1b9857"
+      ]
+    },
+    {
+      "path": "wayfinder/tickets/01-质量标准草案.md",
+      "status": "A",
+      "added": 54,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "17f1b9857"
+      ]
+    },
+    {
+      "path": "wayfinder/tickets/02-一拍多卡契约调研.md",
+      "status": "A",
+      "added": 58,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "17f1b9857"
+      ]
+    },
+    {
+      "path": "wayfinder/tickets/03-多卡契约裁决.md",
+      "status": "A",
+      "added": 47,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "17f1b9857"
+      ]
+    },
+    {
+      "path": "wayfinder/tickets/04-save_intent_draft机制裁决.md",
+      "status": "A",
+      "added": 52,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "17f1b9857"
+      ]
+    },
+    {
+      "path": "wayfinder/tickets/05-api_hint注入评估.md",
+      "status": "A",
+      "added": 54,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "17f1b9857"
+      ]
+    },
+    {
+      "path": "wayfinder/tickets/06-完整生成流程文本.md",
+      "status": "A",
+      "added": 114,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "17f1b9857"
+      ]
+    },
+    {
+      "path": "wayfinder/tickets/07-文案风格定稿.md",
+      "status": "A",
+      "added": 20,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "17f1b9857"
+      ]
+    },
+    {
+      "path": "wayfinder/tickets/08-ATA轨迹验证.md",
+      "status": "A",
+      "added": 17,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "17f1b9857"
+      ]
+    },
+    {
+      "path": "wayfinder/tickets/09-统一实现落地.md",
+      "status": "A",
+      "added": 22,
+      "deleted": 0,
+      "group_hint": "F11 文档与开发资产",
+      "upstream_also_changed": false,
+      "merge_conflict": false,
+      "commits": [
+        "17f1b9857"
+      ]
+    }
+  ],
+  "commits": [
+    {
+      "sha": "23d90046327cf6a47a9a6aa3e19f1f3a30da02ca",
+      "date": "2026-08-20",
+      "merge": false,
+      "subject": "feat(app): add local learning edition"
+    },
+    {
+      "sha": "c761541585c4f70e84ed5f77558bceae18732ca5",
+      "date": "2026-08-20",
+      "merge": false,
+      "subject": "fix(app): allow local daily summary generation without login"
+    },
+    {
+      "sha": "3d631f906b6f3f546779d605d1df7c548d7ee871",
+      "date": "2026-08-21",
+      "merge": false,
+      "subject": "feat(activity-ledger): add staged error handling and friendly messages"
+    },
+    {
+      "sha": "415f2101a0de2bdf16f47a40cc763ab153f56272",
+      "date": "2026-08-22",
+      "merge": false,
+      "subject": "feat(i18n): add i18n scaffolding with Simplified Chinese locale"
+    },
+    {
+      "sha": "0a11d4d91767520fbf7e00898014526ed4c70b77",
+      "date": "2026-08-22",
+      "merge": false,
+      "subject": "i18n: extract display-section copy into dictionary with Cue branding"
+    },
+    {
+      "sha": "9dce4cd70450a9da5762a60e1ab155ac09d77609",
+      "date": "2026-08-22",
+      "merge": false,
+      "subject": "i18n: extract general-settings and recording-settings copy"
+    },
+    {
+      "sha": "b27dbf65ab60c24229c9aea30fc9a4000f06b712",
+      "date": "2026-08-22",
+      "merge": false,
+      "subject": "i18n: merge account/notifications/storage shards and extract their copy"
+    },
+    {
+      "sha": "e9d0f46a72a411bb239882f896e5ab0ddfcd065f",
+      "date": "2026-08-22",
+      "merge": false,
+      "subject": "brand: replace screenpipe with Cue in Rust-side user-facing copy"
+    },
+    {
+      "sha": "553ab58cfea82f75e7dd82317173a8757705bbd7",
+      "date": "2026-08-22",
+      "merge": false,
+      "subject": "i18n: extract chat, onboarding, meeting-notes, and misc settings copy"
+    },
+    {
+      "sha": "940125ec2db3ea6ecbff94aca0b568e68a68d56f",
+      "date": "2026-08-22",
+      "merge": false,
+      "subject": "docs(brand): rebrand agent guide to Cue and add feature contracts"
+    },
+    {
+      "sha": "65408d7e2fe80b50cb44d0a6f33fd19f001479e0",
+      "date": "2026-08-22",
+      "merge": false,
+      "subject": "chore： update"
+    },
+    {
+      "sha": "550cc38af1c7311309c99ceb978805719c2dfa77",
+      "date": "2026-08-22",
+      "merge": false,
+      "subject": "build(macos): add local install Makefile and fix debug-dev bundling"
+    },
+    {
+      "sha": "bbb04a978a6124c887c979c83e68cf2f6a78411f",
+      "date": "2026-08-22",
+      "merge": false,
+      "subject": "i18n(ui): migrate app shell, home cards and settings chrome to dictionaries"
+    },
+    {
+      "sha": "930401c539acff472fcbd2735f6dab123e6cae23",
+      "date": "2026-08-22",
+      "merge": false,
+      "subject": "i18n(zh): polish Chinese dictionary copy across existing shards"
+    },
+    {
+      "sha": "6caaee5bf259b46a37e6f956bc8f501b07c6e26a",
+      "date": "2026-08-22",
+      "merge": false,
+      "subject": "feat(paths): change default data directory from ~/.screenpipe to ~/.cue"
+    },
+    {
+      "sha": "acb45df67b771496f5ce23ccb9492ad696f284a3",
+      "date": "2026-08-22",
+      "merge": false,
+      "subject": "docs(wayfinder): complete intent-card decision map, all tickets resolved"
+    },
+    {
+      "sha": "81d860e87319a5c088cce5d832685cebfffec714",
+      "date": "2026-08-22",
+      "merge": false,
+      "subject": "i18n(ui): migrate activity, timeline, search, connections, pipes, brain and meeting surfaces to dictionaries"
+    },
+    {
+      "sha": "3d05071eff2bf9d74c461703c1f384ee02684e2e",
+      "date": "2026-08-22",
+      "merge": false,
+      "subject": "docs(i18n): refresh feature contract after surface-wide migration"
+    },
+    {
+      "sha": "b6bed101f1763d9baf570e2b2cdedeca56152291",
+      "date": "2026-08-22",
+      "merge": false,
+      "subject": "fix(i18n): point default data directory copy at ~/.cue"
+    },
+    {
+      "sha": "1aa2ecb2338d9d7f52846554347d8e23bec2b793",
+      "date": "2026-08-22",
+      "merge": false,
+      "subject": "docs(feature): re-anchor contracts to HEAD, fix stale pipe log path, add doc/ index"
+    },
+    {
+      "sha": "cd14e6f9bc8eb3dff6cce6e9de3c5307cb3d723f",
+      "date": "2026-08-22",
+      "merge": false,
+      "subject": "fix(paths): resolve remaining frontend defaults to ~/.cue"
+    },
+    {
+      "sha": "ba25114cbf53f3b68ef528d79ee725d4be29fea3",
+      "date": "2026-08-22",
+      "merge": false,
+      "subject": "build(macos): fall back to local stable signing identities for TCC persistence"
+    },
+    {
+      "sha": "6dfd7854ebcab4889fd216217636403e935c93fa",
+      "date": "2026-08-22",
+      "merge": false,
+      "subject": "docs(wayfinder): add v1 implementation plan for intent card generation + display chain"
+    },
+    {
+      "sha": "b3dc8a178d8bc6912d9ae7dd3e6857c6e94040a6",
+      "date": "2026-08-22",
+      "merge": false,
+      "subject": "docs(wayfinder): revise intent-card plan per external review (v2)"
+    },
+    {
+      "sha": "2c03534abc4c8fd4740ae17eb7227e3c04157a85",
+      "date": "2026-08-23",
+      "merge": false,
+      "subject": "docs(wayfinder): plan v3 with Pi-session generation and BYOK in v1"
+    },
+    {
+      "sha": "f208983113c4d800e2e91637614c52bddb417482",
+      "date": "2026-08-23",
+      "merge": false,
+      "subject": "feat(db): add intent_cards table and data access layer"
+    },
+    {
+      "sha": "0afa18fa7dbe633f6af35ba05810b10f33fca184",
+      "date": "2026-08-23",
+      "merge": false,
+      "subject": "feat(intent-agent): add capped gates, versioned parser, and session instruction builder"
+    },
+    {
+      "sha": "bb9ddb52c30ef454c56a7faf651453e3d17bdd53",
+      "date": "2026-08-23",
+      "merge": false,
+      "subject": "feat(intent-agent): add three-level supply chain resolving to PiProviderConfig"
+    },
+    {
+      "sha": "f39fcf8d85658a684bffa3366417b46c2c22587c",
+      "date": "2026-08-23",
+      "merge": false,
+      "subject": "feat(intent-agent): add Pi session runner with read-only allowlist and baseline-only skills"
+    },
+    {
+      "sha": "fc7348b36499d5acb0fb92902f15559af6572085",
+      "date": "2026-08-23",
+      "merge": false,
+      "subject": "feat(intent-agent): expose state-machine and supply commands with regenerated specta bindings"
+    },
+    {
+      "sha": "0198a4e89c84c36c2954a0f590751a3f9998f4e7",
+      "date": "2026-08-23",
+      "merge": false,
+      "subject": "feat(intent-agent): add resident heartbeat with attempt-anchored gating and Pi session generation"
+    },
+    {
+      "sha": "e8b4384aadfeb6676a990e443e48c3aa38a5f493",
+      "date": "2026-08-23",
+      "merge": false,
+      "subject": "feat(workbench): register workbench sidebar section with intent card list skeleton"
+    },
+    {
+      "sha": "1ced38f4bbfe044141e8fc6be3a98d050fed5c8c",
+      "date": "2026-08-23",
+      "merge": false,
+      "subject": "feat(workbench): card rendering, decision buttons, shown writeback, and event wiring"
+    },
+    {
+      "sha": "9851df3cb3f0f75fbedf3e738e2354242a9fddfb",
+      "date": "2026-08-23",
+      "merge": false,
+      "subject": "chore(dev): upgrade browser-mock intent fixtures to real D4 shapes"
+    },
+    {
+      "sha": "d7b3d4114bb76efa598a020ddd0543a29fe1ba2e",
+      "date": "2026-08-23",
+      "merge": false,
+      "subject": "feat(intent-agent): intent model slot in settings, chat preset mirror, and inventory entry"
+    },
+    {
+      "sha": "3d891b0f4f46838084fd80a2aca7ab5ca2313772",
+      "date": "2026-08-23",
+      "merge": false,
+      "subject": "fix(intent-agent): keep D4 version field in stored plans_json"
+    },
+    {
+      "sha": "95e5dfb5c660d9c998d15a69dc3073634c647c85",
+      "date": "2026-08-23",
+      "merge": false,
+      "subject": "feat(db): replace mechanical intent-card dedup with soft dedup read side"
+    },
+    {
+      "sha": "faf075fce989df698d6ae48aca2120d6d6e8d9eb",
+      "date": "2026-08-23",
+      "merge": false,
+      "subject": "feat(engine): read-only GET /intent-cards/recent route"
+    },
+    {
+      "sha": "1604f9f8370229f4aab1028470206ffc5a0b3489",
+      "date": "2026-08-23",
+      "merge": false,
+      "subject": "feat(intent-agent): soft-dedup preload, recent-cards tool, and prompt dedup rules"
+    },
+    {
+      "sha": "5f5ffb790880264bec09bf06d87411e2d6be3672",
+      "date": "2026-08-23",
+      "merge": false,
+      "subject": "fix(intent-agent): stop lazy slot seeding from beating the Chat mirror"
+    },
+    {
+      "sha": "6793787a64f341f9ca847b4f8e3cb7e8b6cc3728",
+      "date": "2026-08-23",
+      "merge": false,
+      "subject": "fix(intent-agent): finish supply fix and card summary serialization"
+    },
+    {
+      "sha": "2bfc1d05848e45539c3e28b5fad2cb77317d773d",
+      "date": "2026-08-23",
+      "merge": false,
+      "subject": "docs(wayfinder): record soft-dedup redesign ruling (T10, D2 revoked)"
+    },
+    {
+      "sha": "b4068aa1010d2a30536fe0edb6bbc332f496dbdc",
+      "date": "2026-08-23",
+      "merge": false,
+      "subject": "docs: rewrite FEATURE_INTENT_CARDS.md to current soft-dedup reality"
+    },
+    {
+      "sha": "0769c9e35c7e05ac451216f8c9c4036ba5f5f7fc",
+      "date": "2026-08-23",
+      "merge": true,
+      "subject": "Merge feat/intent-cards into cue-branding: intent cards v1 + soft dedup"
+    },
+    {
+      "sha": "a41094ce232cec93df9d71996352310366cdd45b",
+      "date": "2026-08-23",
+      "merge": false,
+      "subject": "docs: add FEATURE_TOOLS_REFERENCE.md, the per-tool catalog"
+    },
+    {
+      "sha": "d9aa62204686b89f1395bb0f1da7454d6fda9e13",
+      "date": "2026-08-25",
+      "merge": false,
+      "subject": "chore: sync specta bindings and regenerated tauri schemas"
+    },
+    {
+      "sha": "59dfbb4caa45beb1608edd29db7e8361d8a4a622",
+      "date": "2026-08-24",
+      "merge": false,
+      "subject": "fix(intent): section user payload with data-bounded summary"
+    },
+    {
+      "sha": "428d534b0aef0dd2da03a339b3008382da027c3a",
+      "date": "2026-08-24",
+      "merge": false,
+      "subject": "fix(intent): replace pi's built-in persona with a static Chinese prompt"
+    },
+    {
+      "sha": "e720351e703899e5ce4391400f385334d43706cb",
+      "date": "2026-08-24",
+      "merge": false,
+      "subject": "refactor(intent): rename sp_intent_cards_recent to get_recent_intent_cards"
+    },
+    {
+      "sha": "e21cea1cceb802f5a059c3b2873f5d8867649025",
+      "date": "2026-08-24",
+      "merge": false,
+      "subject": "refactor(intent): align skill visibility with chat, revising D7"
+    },
+    {
+      "sha": "93174f88656ff47e89aa42f939af84abffa08eb5",
+      "date": "2026-08-24",
+      "merge": false,
+      "subject": "fix(intent): flatten submit_intent_card schema, self-check in execute"
+    },
+    {
+      "sha": "41d14f58bb5351eb2fc0e4082986323504bb7237",
+      "date": "2026-08-24",
+      "merge": false,
+      "subject": "fix(intent): correct submit_intent_card execute signature"
+    },
+    {
+      "sha": "912a50359037d137408b7fb37f83f539fd72d95d",
+      "date": "2026-08-24",
+      "merge": false,
+      "subject": "fix(intent): document card_type semantics, reject light-with-plans"
+    },
+    {
+      "sha": "073530ca5d5fa9d6fadb57f9a3110821a0eaf7a2",
+      "date": "2026-08-24",
+      "merge": false,
+      "subject": "docs(tools): spec four read-only verification tools into reference"
+    },
+    {
+      "sha": "12c5c9f3bbe2ddfadcd861dc7a4b890da0f5d5c7",
+      "date": "2026-08-24",
+      "merge": false,
+      "subject": "docs(tools): regroup tool reference by audience and side-effect class"
+    },
+    {
+      "sha": "50a62471aaaec4120c47536395ac6701ccc56939",
+      "date": "2026-08-24",
+      "merge": false,
+      "subject": "docs(tools): spec save_intent_draft as third exit for intent generation"
+    },
+    {
+      "sha": "f9894e86007f334e7a5ab30024de7b127dcfac8c",
+      "date": "2026-08-24",
+      "merge": false,
+      "subject": "feat(intent): add four local verification tools via intent-search.ts"
+    },
+    {
+      "sha": "66a9eb3464cb6622dd4ca080ca56755a200e69cb",
+      "date": "2026-08-24",
+      "merge": false,
+      "subject": "docs: refresh doc-verified to f9894e860"
+    },
+    {
+      "sha": "1cc362b597a5067e0ade212624a17f502886dbca",
+      "date": "2026-08-24",
+      "merge": false,
+      "subject": "feat(intent): draft archive as third exit for generation"
+    },
+    {
+      "sha": "14bd13db375f3816626dde3b4bf10831201b7dfd",
+      "date": "2026-08-24",
+      "merge": false,
+      "subject": "docs: refresh doc-verified to 1cc362b59"
+    },
+    {
+      "sha": "f084a2118ee03bf2ff8930504f85bc41acda5431",
+      "date": "2026-08-24",
+      "merge": false,
+      "subject": "feat(intent): runtime config and intent-cards settings section"
+    },
+    {
+      "sha": "4397f2a4f9e0ef796def8f76c10c9b3ffc0c0a8f",
+      "date": "2026-08-24",
+      "merge": false,
+      "subject": "docs: refresh doc-verified to f084a2118"
+    },
+    {
+      "sha": "547e86c8a41eb073340a81cefebb5415ce778c39",
+      "date": "2026-08-24",
+      "merge": false,
+      "subject": "feat(skills): managed cue-tools skill with --no-skills allowlist loading"
+    },
+    {
+      "sha": "22b78abc33f087299d640a4cbadaee0d4a1cc4a0",
+      "date": "2026-08-24",
+      "merge": false,
+      "subject": "docs: refresh doc-verified to 547e86c8a"
+    },
+    {
+      "sha": "a2235f76414a2c2c9795b535fe018e1df5685ede",
+      "date": "2026-08-24",
+      "merge": false,
+      "subject": "chore: update AGENTS.md"
+    },
+    {
+      "sha": "530ccac7f2b611fc151e279376f6ee59cdeb9752",
+      "date": "2026-08-24",
+      "merge": false,
+      "subject": "chore: update doc"
+    },
+    {
+      "sha": "bf300a3e93117005fdc56f91048a2ddf98f666b0",
+      "date": "2026-08-24",
+      "merge": false,
+      "subject": "docs(skills): make cue-tools description task-triggered"
+    },
+    {
+      "sha": "7ff742d0f5258bebb206bf7c625fa25568b6197f",
+      "date": "2026-08-24",
+      "merge": false,
+      "subject": "docs(skills): write cue-tools description in English"
+    },
+    {
+      "sha": "84e7d116f714f3b4767fd776a45f1149a999a2e7",
+      "date": "2026-08-24",
+      "merge": false,
+      "subject": "refactor(intent): english machine-facing labels and tool descriptions"
+    },
+    {
+      "sha": "0d9e11538420f87fa22102cb85ede6034a28b9d1",
+      "date": "2026-08-24",
+      "merge": false,
+      "subject": "docs: refresh doc-verified to 84e7d116f"
+    },
+    {
+      "sha": "cc5881bf46d096fe48e357dbc98ec1918e5f70a8",
+      "date": "2026-08-24",
+      "merge": false,
+      "subject": "feat(intent): first-class card title, lean dedup materials, 128K output budget"
+    },
+    {
+      "sha": "a9bdc1d91546b4a2272d90a67c56b0f239fecd16",
+      "date": "2026-08-24",
+      "merge": false,
+      "subject": "docs: refresh doc-verified to cc5881bf4"
+    },
+    {
+      "sha": "782b3b75c5fddb03586c546e0aa5f1765472b177",
+      "date": "2026-08-25",
+      "merge": false,
+      "subject": "docs(skills): add cue-agent-tuning loop skill"
+    },
+    {
+      "sha": "143f47409043605870aafd2af6b8e169b4d64b3f",
+      "date": "2026-08-25",
+      "merge": false,
+      "subject": "feat(design): swap light theme to cue soft-light tokens (v0.4.0)"
+    },
+    {
+      "sha": "b41f181bd82c8ffba52cb1a4a85968e146214af0",
+      "date": "2026-08-25",
+      "merge": false,
+      "subject": "feat(design): swap dark theme to cue soft-light tokens"
+    },
+    {
+      "sha": "3fc00e4a4553b9912afcc5741c5dce7d377adde9",
+      "date": "2026-08-25",
+      "merge": false,
+      "subject": "feat(design): inter ui font stack and theme-aware shadow/radius tokens"
+    },
+    {
+      "sha": "6015c55e6d50ed17a202ab3e87903c3305a9310d",
+      "date": "2026-08-25",
+      "merge": false,
+      "subject": "feat(design): restyle ui primitives for cue soft-light language"
+    },
+    {
+      "sha": "78100cd8b70f085497a3f11cc49b9f182370d90e",
+      "date": "2026-08-25",
+      "merge": false,
+      "subject": "docs(design): rewrite brand guide for cue soft-light language"
+    },
+    {
+      "sha": "00727de97d454592fb4304d34ea9107b0813ae6d",
+      "date": "2026-08-25",
+      "merge": true,
+      "subject": "Merge feat/intent-agent-prompt-fix + cue-soft-light-restyle into cue-branding"
+    },
+    {
+      "sha": "a7beeb208806ddc49a946a363fd35e631362f391",
+      "date": "2026-08-25",
+      "merge": false,
+      "subject": "feat(design): layer 3 pass — square-corner cleanup, token status dot, composer restyle"
+    },
+    {
+      "sha": "a70ad3b566ce7d99aefe44922af0a4fd5e33ebff",
+      "date": "2026-08-25",
+      "merge": false,
+      "subject": "refactor(design): migrate hand-rolled status pills to Badge soft variants"
+    },
+    {
+      "sha": "0d750e7a4832190ff149e9a737c3b19b5c288e40",
+      "date": "2026-08-25",
+      "merge": false,
+      "subject": "feat(design): usage chart palette tailwind keys and brand-hue timeline bars"
+    },
+    {
+      "sha": "13662263806124accbbcd4de7c93b51fb36cd13d",
+      "date": "2026-08-25",
+      "merge": false,
+      "subject": "feat(design): rounded-panel 14px and overlay elevation on modal surfaces"
+    },
+    {
+      "sha": "f67225c68ec3a96f9a8a1c25d190d750afb8b69a",
+      "date": "2026-08-25",
+      "merge": false,
+      "subject": "style(cue): theme not-found page with soft-light tokens"
+    },
+    {
+      "sha": "62dc9631e39a339663ed46f6bc9fa1f3acd6eef1",
+      "date": "2026-08-25",
+      "merge": false,
+      "subject": "fix(bindings): drop duplicate intentGetConfig/intentSetConfig/IntentConfigDto"
+    },
+    {
+      "sha": "7c3a14c5df111eeb8990589acb8d17de0b2f1908",
+      "date": "2026-08-25",
+      "merge": false,
+      "subject": "feat(intent): surface card title in workbench and fix plan radio selection"
+    },
+    {
+      "sha": "1c83ba8dae70c7bb3787d08b512c8f1b20792145",
+      "date": "2026-08-25",
+      "merge": false,
+      "subject": "docs(intent): sync FEATURE_INTENT_CARDS with title display and picker fixes"
+    },
+    {
+      "sha": "5ffa87b9e7612ca363b8095592f4665fb549d5fe",
+      "date": "2026-08-25",
+      "merge": false,
+      "subject": "fix(tools): search_activity drops fields= allowlist, folds unreadable rows"
+    },
+    {
+      "sha": "6ff267758ee2c078488ac4144ed68087ec7261af",
+      "date": "2026-08-25",
+      "merge": false,
+      "subject": "fix(db): fall back to LIKE for CJK queries in OCR text search"
+    },
+    {
+      "sha": "2ae2c19a4149e2e0750e2c0db447c6366701e3cd",
+      "date": "2026-08-25",
+      "merge": false,
+      "subject": "feat(intent): failure diagnostics in the session collector"
+    },
+    {
+      "sha": "29a025d0a37d5ef8c30cfa5249e20d637efba01b",
+      "date": "2026-08-25",
+      "merge": false,
+      "subject": "docs(tools): sync search_activity contract with fields removal and folding"
+    },
+    {
+      "sha": "33e0d888cd825467bd6c406a0c6cd2208141ee84",
+      "date": "2026-08-25",
+      "merge": false,
+      "subject": "chore: update AGETNS.md"
+    },
+    {
+      "sha": "17f1b9857773107a8d1b59427f752b6074199930",
+      "date": "2026-08-25",
+      "merge": false,
+      "subject": "docs(wayfinder): chart intent-card quality map; resolve all decision tickets"
+    },
+    {
+      "sha": "221a0a2734fa11b8cf0a1346da625e8dc2849b06",
+      "date": "2026-08-25",
+      "merge": false,
+      "subject": "chore: update 迭代思考"
+    },
+    {
+      "sha": "c388b11f410d7bf7837681b0da6e15cb4cf6ad2d",
+      "date": "2026-08-25",
+      "merge": false,
+      "subject": "feat(intent-drafts): raise active cap to 10 and list newest activity first"
+    },
+    {
+      "sha": "f42beac0c42d551eb26004d1f25415a16279fa0e",
+      "date": "2026-08-25",
+      "merge": false,
+      "subject": "feat(intent-drafts): include updated_at in draft upsert response"
+    },
+    {
+      "sha": "07a31d67e896a08291ee9312c253826b45f1576c",
+      "date": "2026-08-25",
+      "merge": false,
+      "subject": "feat(intent-session): collect every submission and count draft ops"
+    },
+    {
+      "sha": "f00ddcf50171a487403f7587e5297bc4112ec598",
+      "date": "2026-08-25",
+      "merge": false,
+      "subject": "feat(intent-runner): multi-card insert loop with lean draft projection and four-way status"
+    },
+    {
+      "sha": "a87f574ea436521bb88bef1860e4db108904563e",
+      "date": "2026-08-25",
+      "merge": false,
+      "subject": "feat(intent-instruct): finalized persona prompt, lean draft section, multi-card task line"
+    },
+    {
+      "sha": "ce21ca442ed66aa7660f56eff654de144df5a17d",
+      "date": "2026-08-25",
+      "merge": false,
+      "subject": "feat(intent-ext): add get_intent_draft read tool and receipt timestamps"
+    },
+    {
+      "sha": "0bf239b24dbf638ebed715422add8de2f7314675",
+      "date": "2026-08-25",
+      "merge": false,
+      "subject": "docs(cue-tools): canonical intent workflow and draft lifecycle; sync feature contract"
+    },
+    {
+      "sha": "40d2f794c31dfe76d2eb43ffe5dd63fbe076866e",
+      "date": "2026-08-25",
+      "merge": false,
+      "subject": "fix(intent-session): allowlist the get_intent_draft read tool"
+    },
+    {
+      "sha": "d27f9aaf467025aec2cb20d3f23f48cdd4a1fccf",
+      "date": "2026-08-25",
+      "merge": false,
+      "subject": "docs(intent): allowlist count is fourteen and gates tool visibility"
+    },
+    {
+      "sha": "5f58474439dbc6d5211eacb081e4f4ef7ca8f0a3",
+      "date": "2026-08-25",
+      "merge": false,
+      "subject": "chore(make): add clean-intent dev-reset target"
+    },
+    {
+      "sha": "a7e161d794347af85bce8c7ef4968cb0be01f238",
+      "date": "2026-08-25",
+      "merge": true,
+      "subject": "Merge branch 'feature/intent-quality-unified-impl'"
+    },
+    {
+      "sha": "7e45ba8d78b920ad0fa53b978f5168c7521730e4",
+      "date": "2026-08-25",
+      "merge": false,
+      "subject": "feat(intent): make per-beat session timeout a runtime setting"
+    },
+    {
+      "sha": "4ba217967a95c839c5401a0251288249754a0721",
+      "date": "2026-08-25",
+      "merge": false,
+      "subject": "docs: prune delivered items from iteration notes"
+    },
+    {
+      "sha": "170ab50c55d6d9c487718b40e78f6e0645a03327",
+      "date": "2026-08-25",
+      "merge": false,
+      "subject": "fix(intent): describe proactive_view in the submit tool schema"
+    },
+    {
+      "sha": "ce25c09a74e010e8d8810be54d0310c8eddc6ad7",
+      "date": "2026-08-25",
+      "merge": false,
+      "subject": "docs(agents): merge architecture overview into AGENTS.md as single Chinese conventions file"
+    },
+    {
+      "sha": "bba15784ca3a9e9b49d44aea85c734a6979b69a3",
+      "date": "2026-08-26",
+      "merge": false,
+      "subject": "docs(context): add card anatomy and session boundary terms to glossary"
+    },
+    {
+      "sha": "8a290007eaa6b58b38be5690e6dc4754bf26395c",
+      "date": "2026-09-06",
+      "merge": false,
+      "subject": "docs(cue): update feature docs and cue-tools SKILL for intent card iteration"
+    }
+  ],
+  "conflicts": [
+    "AGENTS.md",
+    "DESIGN.md",
+    "LICENSE.md",
+    "apps/screenpipe-app-tauri/app/(main)/home/page.tsx",
+    "apps/screenpipe-app-tauri/app/(main)/settings/page.tsx",
+    "apps/screenpipe-app-tauri/app/globals.css",
+    "apps/screenpipe-app-tauri/app/not-found.tsx",
+    "apps/screenpipe-app-tauri/app/onboarding/page.tsx",
+    "apps/screenpipe-app-tauri/app/providers.tsx",
+    "apps/screenpipe-app-tauri/components/__tests__/chat-sidebar-focus.test.tsx",
+    "apps/screenpipe-app-tauri/components/activity-ledger.test.tsx",
+    "apps/screenpipe-app-tauri/components/activity-ledger.tsx",
+    "apps/screenpipe-app-tauri/components/app-entitlement-gate.tsx",
+    "apps/screenpipe-app-tauri/components/chat-sidebar.tsx",
+    "apps/screenpipe-app-tauri/components/chat/chat-history-view.tsx",
+    "apps/screenpipe-app-tauri/components/chat/custom-summary-builder.tsx",
+    "apps/screenpipe-app-tauri/components/chat/home-starter-surface.tsx",
+    "apps/screenpipe-app-tauri/components/chat/recent-chat-switcher.tsx",
+    "apps/screenpipe-app-tauri/components/chat/standalone/acp-config-selector.test.tsx",
+    "apps/screenpipe-app-tauri/components/chat/standalone/acp-config-selector.tsx",
+    "apps/screenpipe-app-tauri/components/chat/standalone/acp-permission-selector.tsx",
+    "apps/screenpipe-app-tauri/components/chat/standalone/acp-sign-in-dialog.tsx",
+    "apps/screenpipe-app-tauri/components/chat/standalone/ask-user-tool-card.tsx",
+    "apps/screenpipe-app-tauri/components/chat/standalone/attached-context.tsx",
+    "apps/screenpipe-app-tauri/components/chat/standalone/attachment-tray.tsx",
+    "apps/screenpipe-app-tauri/components/chat/standalone/chat-main-pane.tsx",
+    "apps/screenpipe-app-tauri/components/chat/standalone/chat-message-list.tsx",
+    "apps/screenpipe-app-tauri/components/chat/standalone/chat-response-feedback.tsx",
+    "apps/screenpipe-app-tauri/components/chat/standalone/chat-title-menu.tsx",
+    "apps/screenpipe-app-tauri/components/chat/standalone/composer-controls-row.tsx",
+    "apps/screenpipe-app-tauri/components/chat/standalone/composer-input-box.tsx",
+    "apps/screenpipe-app-tauri/components/chat/standalone/composer-suggestions.test.tsx",
+    "apps/screenpipe-app-tauri/components/chat/standalone/composer-suggestions.tsx",
+    "apps/screenpipe-app-tauri/components/chat/standalone/composer-utility-menu.tsx",
+    "apps/screenpipe-app-tauri/components/chat/standalone/connect-apps-nudge.tsx",
+    "apps/screenpipe-app-tauri/components/chat/standalone/drop-overlay.tsx",
+    "apps/screenpipe-app-tauri/components/chat/standalone/free-plan-wall.tsx",
+    "apps/screenpipe-app-tauri/components/chat/standalone/image-viewer-dialog.tsx",
+    "apps/screenpipe-app-tauri/components/chat/standalone/inline-chat-history.tsx",
+    "apps/screenpipe-app-tauri/components/chat/standalone/mention-dropdown.tsx",
+    "apps/screenpipe-app-tauri/components/chat/standalone/message-content.tsx",
+    "apps/screenpipe-app-tauri/components/chat/standalone/plan-block.tsx",
+    "apps/screenpipe-app-tauri/components/chat/standalone/prefill-context-banner.tsx",
+    "apps/screenpipe-app-tauri/components/chat/standalone/queued-prompts-list.tsx",
+    "apps/screenpipe-app-tauri/components/chat/standalone/standalone-chat-header.tsx",
+    "apps/screenpipe-app-tauri/components/chat/standalone/upgrade-quota-banner.tsx",
+    "apps/screenpipe-app-tauri/components/chat/summary-cards.tsx",
+    "apps/screenpipe-app-tauri/components/connected-share-dialog.tsx",
+    "apps/screenpipe-app-tauri/components/meeting-notes/attendees-pill.tsx",
+    "apps/screenpipe-app-tauri/components/meeting-notes/calendar-connect-dialog.tsx",
+    "apps/screenpipe-app-tauri/components/meeting-notes/coming-up.tsx",
+    "apps/screenpipe-app-tauri/components/meeting-notes/editor-menus.tsx",
+    "apps/screenpipe-app-tauri/components/meeting-notes/list-view.tsx",
+    "apps/screenpipe-app-tauri/components/meeting-notes/meeting-share-menu.tsx",
+    "apps/screenpipe-app-tauri/components/meeting-notes/meeting-summary-transition.tsx",
+    "apps/screenpipe-app-tauri/components/meeting-notes/meeting-workspace.test.tsx",
+    "apps/screenpipe-app-tauri/components/meeting-notes/meeting-workspace.tsx",
+    "apps/screenpipe-app-tauri/components/meeting-notes/note-view.tsx",
+    "apps/screenpipe-app-tauri/components/meeting-notes/past-meetings.tsx",
+    "apps/screenpipe-app-tauri/components/meeting-notes/receipts.tsx",
+    "apps/screenpipe-app-tauri/components/meeting-notes/replay-strip.test.tsx",
+    "apps/screenpipe-app-tauri/components/meeting-notes/replay-strip.tsx",
+    "apps/screenpipe-app-tauri/components/meeting-notes/transcript-panel.tsx",
+    "apps/screenpipe-app-tauri/components/meeting-notes/transcript-recovery-copy.ts",
+    "apps/screenpipe-app-tauri/components/notification-action-button.tsx",
+    "apps/screenpipe-app-tauri/components/onboarding/acquisition-step.tsx",
+    "apps/screenpipe-app-tauri/components/onboarding/engine-startup.tsx",
+    "apps/screenpipe-app-tauri/components/onboarding/first-run-guide.tsx",
+    "apps/screenpipe-app-tauri/components/onboarding/focused-spotlight.tsx",
+    "apps/screenpipe-app-tauri/components/onboarding/login-gate.tsx",
+    "apps/screenpipe-app-tauri/components/onboarding/permissions-step.test.tsx",
+    "apps/screenpipe-app-tauri/components/onboarding/permissions-step.tsx",
+    "apps/screenpipe-app-tauri/components/onboarding/plan-selection-step.tsx",
+    "apps/screenpipe-app-tauri/components/onboarding/timeline-choice.tsx",
+    "apps/screenpipe-app-tauri/components/onboarding/trust-disclosure.tsx",
+    "apps/screenpipe-app-tauri/components/pipe-install-dialog.tsx",
+    "apps/screenpipe-app-tauri/components/pipe-store-submission.tsx",
+    "apps/screenpipe-app-tauri/components/pipe-store.tsx",
+    "apps/screenpipe-app-tauri/components/rewind/current-frame-timeline.tsx",
+    "apps/screenpipe-app-tauri/components/rewind/media.tsx",
+    "apps/screenpipe-app-tauri/components/rewind/native-timeline.tsx",
+    "apps/screenpipe-app-tauri/components/rewind/region-ocr-overlay.tsx",
+    "apps/screenpipe-app-tauri/components/rewind/search-modal.tsx",
+    "apps/screenpipe-app-tauri/components/rewind/search-result-strip.tsx",
+    "apps/screenpipe-app-tauri/components/rewind/timeline.tsx",
+    "apps/screenpipe-app-tauri/components/rewind/timeline/daily-summary.test.tsx",
+    "apps/screenpipe-app-tauri/components/rewind/timeline/daily-summary.tsx",
+    "apps/screenpipe-app-tauri/components/settings/__tests__/account-section.subscription-gate.test.tsx",
+    "apps/screenpipe-app-tauri/components/settings/account-plan-options.tsx",
+    "apps/screenpipe-app-tauri/components/settings/account-section.tsx",
+    "apps/screenpipe-app-tauri/components/settings/agent-card.tsx",
+    "apps/screenpipe-app-tauri/components/settings/ai-presets.tsx",
+    "apps/screenpipe-app-tauri/components/settings/ai-settings.tsx",
+    "apps/screenpipe-app-tauri/components/settings/brain-overview.tsx",
+    "apps/screenpipe-app-tauri/components/settings/brain-section.tsx",
+    "apps/screenpipe-app-tauri/components/settings/browser-url-card.tsx",
+    "apps/screenpipe-app-tauri/components/settings/business-upgrade-card.tsx",
+    "apps/screenpipe-app-tauri/components/settings/connections-section.tsx",
+    "apps/screenpipe-app-tauri/components/settings/disk-usage-section.tsx",
+    "apps/screenpipe-app-tauri/components/settings/display-section.tsx",
+    "apps/screenpipe-app-tauri/components/settings/feedback-section.tsx",
+    "apps/screenpipe-app-tauri/components/settings/general-settings.tsx",
+    "apps/screenpipe-app-tauri/components/settings/input-monitoring-card.tsx",
+    "apps/screenpipe-app-tauri/components/settings/live-view-ai-composer.tsx",
+    "apps/screenpipe-app-tauri/components/settings/live-view-canvas.tsx",
+    "apps/screenpipe-app-tauri/components/settings/live-view-card.tsx",
+    "apps/screenpipe-app-tauri/components/settings/live-view-create-dashboard-dialog.tsx",
+    "apps/screenpipe-app-tauri/components/settings/live-view-dashboard-switcher.tsx",
+    "apps/screenpipe-app-tauri/components/settings/live-view-interactive-list.tsx",
+    "apps/screenpipe-app-tauri/components/settings/live-view-item-controls.tsx",
+    "apps/screenpipe-app-tauri/components/settings/live-view-layout-editor.tsx",
+    "apps/screenpipe-app-tauri/components/settings/live-view-onboarding-activation.tsx",
+    "apps/screenpipe-app-tauri/components/settings/live-view-template-gallery.tsx",
+    "apps/screenpipe-app-tauri/components/settings/notification-pause-control.tsx",
+    "apps/screenpipe-app-tauri/components/settings/notification-pipe-controls.tsx",
+    "apps/screenpipe-app-tauri/components/settings/notifications-settings.tsx",
+    "apps/screenpipe-app-tauri/components/settings/permissions-section.tsx",
+    "apps/screenpipe-app-tauri/components/settings/pi-extensions-card.tsx",
+    "apps/screenpipe-app-tauri/components/settings/pipe-trigger-picker.tsx",
+    "apps/screenpipe-app-tauri/components/settings/pipes-section.tsx",
+    "apps/screenpipe-app-tauri/components/settings/recording-settings.tsx",
+    "apps/screenpipe-app-tauri/components/settings/referral-card.tsx",
+    "apps/screenpipe-app-tauri/components/settings/settings-search.tsx",
+    "apps/screenpipe-app-tauri/components/settings/speakers-section.tsx",
+    "apps/screenpipe-app-tauri/components/settings/storage-section.tsx",
+    "apps/screenpipe-app-tauri/components/settings/usage-section.tsx",
+    "apps/screenpipe-app-tauri/components/settings/user-browser-card.tsx",
+    "apps/screenpipe-app-tauri/components/settings/window-picker.tsx",
+    "apps/screenpipe-app-tauri/components/sidebar-nav-list.tsx",
+    "apps/screenpipe-app-tauri/components/speaker-assign-popover.tsx",
+    "apps/screenpipe-app-tauri/components/ui/alert-dialog.tsx",
+    "apps/screenpipe-app-tauri/components/ui/button.tsx",
+    "apps/screenpipe-app-tauri/components/ui/card.tsx",
+    "apps/screenpipe-app-tauri/components/ui/command.tsx",
+    "apps/screenpipe-app-tauri/components/ui/dialog.tsx",
+    "apps/screenpipe-app-tauri/components/ui/input.tsx",
+    "apps/screenpipe-app-tauri/components/usage/usage-limits-panel.tsx",
+    "apps/screenpipe-app-tauri/components/usage/usage-popover.tsx",
+    "apps/screenpipe-app-tauri/lib/daily-summary-pi.ts",
+    "apps/screenpipe-app-tauri/lib/dev/browser-tauri-mock.ts",
+    "apps/screenpipe-app-tauri/lib/hooks/use-onboarding.tsx",
+    "apps/screenpipe-app-tauri/lib/hooks/use-settings.tsx",
+    "apps/screenpipe-app-tauri/lib/hooks/use-usage-status.tsx",
+    "apps/screenpipe-app-tauri/lib/settings-sections.ts",
+    "apps/screenpipe-app-tauri/lib/utils/__tests__/sidebar-nav-layout.test.ts",
+    "apps/screenpipe-app-tauri/next.config.mjs",
+    "apps/screenpipe-app-tauri/package.json",
+    "apps/screenpipe-app-tauri/scripts/build_macos.sh",
+    "apps/screenpipe-app-tauri/src-tauri/Cargo.toml",
+    "apps/screenpipe-app-tauri/src-tauri/Info.plist",
+    "apps/screenpipe-app-tauri/src-tauri/gen/schemas/acl-manifests.json",
+    "apps/screenpipe-app-tauri/src-tauri/gen/schemas/capabilities.json",
+    "apps/screenpipe-app-tauri/src-tauri/gen/schemas/desktop-schema.json",
+    "apps/screenpipe-app-tauri/src-tauri/gen/schemas/macOS-schema.json",
+    "apps/screenpipe-app-tauri/src-tauri/src/config.rs",
+    "apps/screenpipe-app-tauri/src-tauri/src/dev_isolation.rs",
+    "apps/screenpipe-app-tauri/src-tauri/src/dock_menu.rs",
+    "apps/screenpipe-app-tauri/src-tauri/src/main.rs",
+    "apps/screenpipe-app-tauri/src-tauri/src/meeting_live_notes.rs",
+    "apps/screenpipe-app-tauri/src-tauri/src/meeting_stall_notifications.rs",
+    "apps/screenpipe-app-tauri/src-tauri/src/overlay_health.rs",
+    "apps/screenpipe-app-tauri/src-tauri/src/pi.rs",
+    "apps/screenpipe-app-tauri/src-tauri/src/process_exit.rs",
+    "apps/screenpipe-app-tauri/src-tauri/src/recording.rs",
+    "apps/screenpipe-app-tauri/src-tauri/src/tray.rs",
+    "apps/screenpipe-app-tauri/src-tauri/tauri.enterprise.conf.json",
+    "apps/screenpipe-app-tauri/tailwind.config.ts",
+    "crates/screenpipe-core/src/agents/pi.rs",
+    "crates/screenpipe-db/src/db/search.rs",
+    "crates/screenpipe-engine/src/server.rs"
+  ]
+}

@@ -1,0 +1,112 @@
+提交	日期	是否合并提交	标题
+23d90046327cf6a47a9a6aa3e19f1f3a30da02ca	2026-08-20	False	feat(app): add local learning edition
+c761541585c4f70e84ed5f77558bceae18732ca5	2026-08-20	False	fix(app): allow local daily summary generation without login
+3d631f906b6f3f546779d605d1df7c548d7ee871	2026-08-21	False	feat(activity-ledger): add staged error handling and friendly messages
+415f2101a0de2bdf16f47a40cc763ab153f56272	2026-08-22	False	feat(i18n): add i18n scaffolding with Simplified Chinese locale
+0a11d4d91767520fbf7e00898014526ed4c70b77	2026-08-22	False	i18n: extract display-section copy into dictionary with Cue branding
+9dce4cd70450a9da5762a60e1ab155ac09d77609	2026-08-22	False	i18n: extract general-settings and recording-settings copy
+b27dbf65ab60c24229c9aea30fc9a4000f06b712	2026-08-22	False	i18n: merge account/notifications/storage shards and extract their copy
+e9d0f46a72a411bb239882f896e5ab0ddfcd065f	2026-08-22	False	brand: replace screenpipe with Cue in Rust-side user-facing copy
+553ab58cfea82f75e7dd82317173a8757705bbd7	2026-08-22	False	i18n: extract chat, onboarding, meeting-notes, and misc settings copy
+940125ec2db3ea6ecbff94aca0b568e68a68d56f	2026-08-22	False	docs(brand): rebrand agent guide to Cue and add feature contracts
+65408d7e2fe80b50cb44d0a6f33fd19f001479e0	2026-08-22	False	chore： update
+550cc38af1c7311309c99ceb978805719c2dfa77	2026-08-22	False	build(macos): add local install Makefile and fix debug-dev bundling
+bbb04a978a6124c887c979c83e68cf2f6a78411f	2026-08-22	False	i18n(ui): migrate app shell, home cards and settings chrome to dictionaries
+930401c539acff472fcbd2735f6dab123e6cae23	2026-08-22	False	i18n(zh): polish Chinese dictionary copy across existing shards
+6caaee5bf259b46a37e6f956bc8f501b07c6e26a	2026-08-22	False	feat(paths): change default data directory from ~/.screenpipe to ~/.cue
+acb45df67b771496f5ce23ccb9492ad696f284a3	2026-08-22	False	docs(wayfinder): complete intent-card decision map, all tickets resolved
+81d860e87319a5c088cce5d832685cebfffec714	2026-08-22	False	i18n(ui): migrate activity, timeline, search, connections, pipes, brain and meeting surfaces to dictionaries
+3d05071eff2bf9d74c461703c1f384ee02684e2e	2026-08-22	False	docs(i18n): refresh feature contract after surface-wide migration
+b6bed101f1763d9baf570e2b2cdedeca56152291	2026-08-22	False	fix(i18n): point default data directory copy at ~/.cue
+1aa2ecb2338d9d7f52846554347d8e23bec2b793	2026-08-22	False	docs(feature): re-anchor contracts to HEAD, fix stale pipe log path, add doc/ index
+cd14e6f9bc8eb3dff6cce6e9de3c5307cb3d723f	2026-08-22	False	fix(paths): resolve remaining frontend defaults to ~/.cue
+ba25114cbf53f3b68ef528d79ee725d4be29fea3	2026-08-22	False	build(macos): fall back to local stable signing identities for TCC persistence
+6dfd7854ebcab4889fd216217636403e935c93fa	2026-08-22	False	docs(wayfinder): add v1 implementation plan for intent card generation + display chain
+b3dc8a178d8bc6912d9ae7dd3e6857c6e94040a6	2026-08-22	False	docs(wayfinder): revise intent-card plan per external review (v2)
+2c03534abc4c8fd4740ae17eb7227e3c04157a85	2026-08-23	False	docs(wayfinder): plan v3 with Pi-session generation and BYOK in v1
+f208983113c4d800e2e91637614c52bddb417482	2026-08-23	False	feat(db): add intent_cards table and data access layer
+0afa18fa7dbe633f6af35ba05810b10f33fca184	2026-08-23	False	feat(intent-agent): add capped gates, versioned parser, and session instruction builder
+bb9ddb52c30ef454c56a7faf651453e3d17bdd53	2026-08-23	False	feat(intent-agent): add three-level supply chain resolving to PiProviderConfig
+f39fcf8d85658a684bffa3366417b46c2c22587c	2026-08-23	False	feat(intent-agent): add Pi session runner with read-only allowlist and baseline-only skills
+fc7348b36499d5acb0fb92902f15559af6572085	2026-08-23	False	feat(intent-agent): expose state-machine and supply commands with regenerated specta bindings
+0198a4e89c84c36c2954a0f590751a3f9998f4e7	2026-08-23	False	feat(intent-agent): add resident heartbeat with attempt-anchored gating and Pi session generation
+e8b4384aadfeb6676a990e443e48c3aa38a5f493	2026-08-23	False	feat(workbench): register workbench sidebar section with intent card list skeleton
+1ced38f4bbfe044141e8fc6be3a98d050fed5c8c	2026-08-23	False	feat(workbench): card rendering, decision buttons, shown writeback, and event wiring
+9851df3cb3f0f75fbedf3e738e2354242a9fddfb	2026-08-23	False	chore(dev): upgrade browser-mock intent fixtures to real D4 shapes
+d7b3d4114bb76efa598a020ddd0543a29fe1ba2e	2026-08-23	False	feat(intent-agent): intent model slot in settings, chat preset mirror, and inventory entry
+3d891b0f4f46838084fd80a2aca7ab5ca2313772	2026-08-23	False	fix(intent-agent): keep D4 version field in stored plans_json
+95e5dfb5c660d9c998d15a69dc3073634c647c85	2026-08-23	False	feat(db): replace mechanical intent-card dedup with soft dedup read side
+faf075fce989df698d6ae48aca2120d6d6e8d9eb	2026-08-23	False	feat(engine): read-only GET /intent-cards/recent route
+1604f9f8370229f4aab1028470206ffc5a0b3489	2026-08-23	False	feat(intent-agent): soft-dedup preload, recent-cards tool, and prompt dedup rules
+5f5ffb790880264bec09bf06d87411e2d6be3672	2026-08-23	False	fix(intent-agent): stop lazy slot seeding from beating the Chat mirror
+6793787a64f341f9ca847b4f8e3cb7e8b6cc3728	2026-08-23	False	fix(intent-agent): finish supply fix and card summary serialization
+2bfc1d05848e45539c3e28b5fad2cb77317d773d	2026-08-23	False	docs(wayfinder): record soft-dedup redesign ruling (T10, D2 revoked)
+b4068aa1010d2a30536fe0edb6bbc332f496dbdc	2026-08-23	False	docs: rewrite FEATURE_INTENT_CARDS.md to current soft-dedup reality
+0769c9e35c7e05ac451216f8c9c4036ba5f5f7fc	2026-08-23	True	Merge feat/intent-cards into cue-branding: intent cards v1 + soft dedup
+a41094ce232cec93df9d71996352310366cdd45b	2026-08-23	False	docs: add FEATURE_TOOLS_REFERENCE.md, the per-tool catalog
+d9aa62204686b89f1395bb0f1da7454d6fda9e13	2026-08-25	False	chore: sync specta bindings and regenerated tauri schemas
+59dfbb4caa45beb1608edd29db7e8361d8a4a622	2026-08-24	False	fix(intent): section user payload with data-bounded summary
+428d534b0aef0dd2da03a339b3008382da027c3a	2026-08-24	False	fix(intent): replace pi's built-in persona with a static Chinese prompt
+e720351e703899e5ce4391400f385334d43706cb	2026-08-24	False	refactor(intent): rename sp_intent_cards_recent to get_recent_intent_cards
+e21cea1cceb802f5a059c3b2873f5d8867649025	2026-08-24	False	refactor(intent): align skill visibility with chat, revising D7
+93174f88656ff47e89aa42f939af84abffa08eb5	2026-08-24	False	fix(intent): flatten submit_intent_card schema, self-check in execute
+41d14f58bb5351eb2fc0e4082986323504bb7237	2026-08-24	False	fix(intent): correct submit_intent_card execute signature
+912a50359037d137408b7fb37f83f539fd72d95d	2026-08-24	False	fix(intent): document card_type semantics, reject light-with-plans
+073530ca5d5fa9d6fadb57f9a3110821a0eaf7a2	2026-08-24	False	docs(tools): spec four read-only verification tools into reference
+12c5c9f3bbe2ddfadcd861dc7a4b890da0f5d5c7	2026-08-24	False	docs(tools): regroup tool reference by audience and side-effect class
+50a62471aaaec4120c47536395ac6701ccc56939	2026-08-24	False	docs(tools): spec save_intent_draft as third exit for intent generation
+f9894e86007f334e7a5ab30024de7b127dcfac8c	2026-08-24	False	feat(intent): add four local verification tools via intent-search.ts
+66a9eb3464cb6622dd4ca080ca56755a200e69cb	2026-08-24	False	docs: refresh doc-verified to f9894e860
+1cc362b597a5067e0ade212624a17f502886dbca	2026-08-24	False	feat(intent): draft archive as third exit for generation
+14bd13db375f3816626dde3b4bf10831201b7dfd	2026-08-24	False	docs: refresh doc-verified to 1cc362b59
+f084a2118ee03bf2ff8930504f85bc41acda5431	2026-08-24	False	feat(intent): runtime config and intent-cards settings section
+4397f2a4f9e0ef796def8f76c10c9b3ffc0c0a8f	2026-08-24	False	docs: refresh doc-verified to f084a2118
+547e86c8a41eb073340a81cefebb5415ce778c39	2026-08-24	False	feat(skills): managed cue-tools skill with --no-skills allowlist loading
+22b78abc33f087299d640a4cbadaee0d4a1cc4a0	2026-08-24	False	docs: refresh doc-verified to 547e86c8a
+a2235f76414a2c2c9795b535fe018e1df5685ede	2026-08-24	False	chore: update AGENTS.md
+530ccac7f2b611fc151e279376f6ee59cdeb9752	2026-08-24	False	chore: update doc
+bf300a3e93117005fdc56f91048a2ddf98f666b0	2026-08-24	False	docs(skills): make cue-tools description task-triggered
+7ff742d0f5258bebb206bf7c625fa25568b6197f	2026-08-24	False	docs(skills): write cue-tools description in English
+84e7d116f714f3b4767fd776a45f1149a999a2e7	2026-08-24	False	refactor(intent): english machine-facing labels and tool descriptions
+0d9e11538420f87fa22102cb85ede6034a28b9d1	2026-08-24	False	docs: refresh doc-verified to 84e7d116f
+cc5881bf46d096fe48e357dbc98ec1918e5f70a8	2026-08-24	False	feat(intent): first-class card title, lean dedup materials, 128K output budget
+a9bdc1d91546b4a2272d90a67c56b0f239fecd16	2026-08-24	False	docs: refresh doc-verified to cc5881bf4
+782b3b75c5fddb03586c546e0aa5f1765472b177	2026-08-25	False	docs(skills): add cue-agent-tuning loop skill
+143f47409043605870aafd2af6b8e169b4d64b3f	2026-08-25	False	feat(design): swap light theme to cue soft-light tokens (v0.4.0)
+b41f181bd82c8ffba52cb1a4a85968e146214af0	2026-08-25	False	feat(design): swap dark theme to cue soft-light tokens
+3fc00e4a4553b9912afcc5741c5dce7d377adde9	2026-08-25	False	feat(design): inter ui font stack and theme-aware shadow/radius tokens
+6015c55e6d50ed17a202ab3e87903c3305a9310d	2026-08-25	False	feat(design): restyle ui primitives for cue soft-light language
+78100cd8b70f085497a3f11cc49b9f182370d90e	2026-08-25	False	docs(design): rewrite brand guide for cue soft-light language
+00727de97d454592fb4304d34ea9107b0813ae6d	2026-08-25	True	Merge feat/intent-agent-prompt-fix + cue-soft-light-restyle into cue-branding
+a7beeb208806ddc49a946a363fd35e631362f391	2026-08-25	False	feat(design): layer 3 pass — square-corner cleanup, token status dot, composer restyle
+a70ad3b566ce7d99aefe44922af0a4fd5e33ebff	2026-08-25	False	refactor(design): migrate hand-rolled status pills to Badge soft variants
+0d750e7a4832190ff149e9a737c3b19b5c288e40	2026-08-25	False	feat(design): usage chart palette tailwind keys and brand-hue timeline bars
+13662263806124accbbcd4de7c93b51fb36cd13d	2026-08-25	False	feat(design): rounded-panel 14px and overlay elevation on modal surfaces
+f67225c68ec3a96f9a8a1c25d190d750afb8b69a	2026-08-25	False	style(cue): theme not-found page with soft-light tokens
+62dc9631e39a339663ed46f6bc9fa1f3acd6eef1	2026-08-25	False	fix(bindings): drop duplicate intentGetConfig/intentSetConfig/IntentConfigDto
+7c3a14c5df111eeb8990589acb8d17de0b2f1908	2026-08-25	False	feat(intent): surface card title in workbench and fix plan radio selection
+1c83ba8dae70c7bb3787d08b512c8f1b20792145	2026-08-25	False	docs(intent): sync FEATURE_INTENT_CARDS with title display and picker fixes
+5ffa87b9e7612ca363b8095592f4665fb549d5fe	2026-08-25	False	fix(tools): search_activity drops fields= allowlist, folds unreadable rows
+6ff267758ee2c078488ac4144ed68087ec7261af	2026-08-25	False	fix(db): fall back to LIKE for CJK queries in OCR text search
+2ae2c19a4149e2e0750e2c0db447c6366701e3cd	2026-08-25	False	feat(intent): failure diagnostics in the session collector
+29a025d0a37d5ef8c30cfa5249e20d637efba01b	2026-08-25	False	docs(tools): sync search_activity contract with fields removal and folding
+33e0d888cd825467bd6c406a0c6cd2208141ee84	2026-08-25	False	chore: update AGETNS.md
+17f1b9857773107a8d1b59427f752b6074199930	2026-08-25	False	docs(wayfinder): chart intent-card quality map; resolve all decision tickets
+221a0a2734fa11b8cf0a1346da625e8dc2849b06	2026-08-25	False	chore: update 迭代思考
+c388b11f410d7bf7837681b0da6e15cb4cf6ad2d	2026-08-25	False	feat(intent-drafts): raise active cap to 10 and list newest activity first
+f42beac0c42d551eb26004d1f25415a16279fa0e	2026-08-25	False	feat(intent-drafts): include updated_at in draft upsert response
+07a31d67e896a08291ee9312c253826b45f1576c	2026-08-25	False	feat(intent-session): collect every submission and count draft ops
+f00ddcf50171a487403f7587e5297bc4112ec598	2026-08-25	False	feat(intent-runner): multi-card insert loop with lean draft projection and four-way status
+a87f574ea436521bb88bef1860e4db108904563e	2026-08-25	False	feat(intent-instruct): finalized persona prompt, lean draft section, multi-card task line
+ce21ca442ed66aa7660f56eff654de144df5a17d	2026-08-25	False	feat(intent-ext): add get_intent_draft read tool and receipt timestamps
+0bf239b24dbf638ebed715422add8de2f7314675	2026-08-25	False	docs(cue-tools): canonical intent workflow and draft lifecycle; sync feature contract
+40d2f794c31dfe76d2eb43ffe5dd63fbe076866e	2026-08-25	False	fix(intent-session): allowlist the get_intent_draft read tool
+d27f9aaf467025aec2cb20d3f23f48cdd4a1fccf	2026-08-25	False	docs(intent): allowlist count is fourteen and gates tool visibility
+5f58474439dbc6d5211eacb081e4f4ef7ca8f0a3	2026-08-25	False	chore(make): add clean-intent dev-reset target
+a7e161d794347af85bce8c7ef4968cb0be01f238	2026-08-25	True	Merge branch 'feature/intent-quality-unified-impl'
+7e45ba8d78b920ad0fa53b978f5168c7521730e4	2026-08-25	False	feat(intent): make per-beat session timeout a runtime setting
+4ba217967a95c839c5401a0251288249754a0721	2026-08-25	False	docs: prune delivered items from iteration notes
+170ab50c55d6d9c487718b40e78f6e0645a03327	2026-08-25	False	fix(intent): describe proactive_view in the submit tool schema
+ce25c09a74e010e8d8810be54d0310c8eddc6ad7	2026-08-25	False	docs(agents): merge architecture overview into AGENTS.md as single Chinese conventions file
+bba15784ca3a9e9b49d44aea85c734a6979b69a3	2026-08-26	False	docs(context): add card anatomy and session boundary terms to glossary
+8a290007eaa6b58b38be5690e6dc4754bf26395c	2026-09-06	False	docs(cue): update feature docs and cue-tools SKILL for intent card iteration

@@ -1,0 +1,14 @@
+# screenpipe — AI that knows everything you've seen, said, or heard
+# https://screenpipe.com
+
+# 章节 HTML 留在本地，手写目录继续入库。
+/visual-guide/*.html
+!/visual-guide/index.html
+
+# 机器回执与各轮截图留在本地，验收结论统一维护在图册 README。
+/visual-guide/*.delivery.json
+/visual-guide/*.finalize.json
+/visual-guide/*.finalize-summary.json
+/visual-guide/*.browser-check.json
+/visual-guide/browser-review.png
+/visual-guide/review-*/

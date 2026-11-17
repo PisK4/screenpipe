@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "当前数据与取数全景",
+    "locale": "zh-CN",
+    "output": "docs/fork-audit/visual-guide/current-diagram.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "git@github.com:PisK4/screenpipe.git",
+      "revision": "c16ac155aab23368bd218529fcf95233da8321f6",
+      "link_mode": "local-only"
+    }
+  },
+  "components": [
+    {
+      "id": "desktop-control", "type": "frontend", "label": "桌面录制控制",
+      "sublabel": "托盘 · 设置 · 原生准入", "tag": "当前仍有商业门禁",
+      "pos": [40, 45], "size": [210, 82],
+      "sources": [
+        {"path": "apps/screenpipe-app-tauri/src-tauri/src/tray.rs", "line": 391, "end_line": 426},
+        {"path": "apps/screenpipe-app-tauri/src-tauri/src/recording.rs", "line": 127, "end_line": 158},
+        {"path": "apps/screenpipe-app-tauri/src-tauri/src/recording.rs", "line": 811, "end_line": 832}
+      ]
+    },
+    {
+      "id": "capture-pipelines", "type": "backend", "label": "采集与转录",
+      "sublabel": "屏幕 · 文字 · 音频", "pos": [40, 260], "size": [210, 82],
+      "sources": [
+        {"path": "crates/screenpipe-capture/src/paired_capture.rs", "line": 748, "end_line": 770},
+        {"path": "crates/screenpipe-audio/src/audio_manager/manager.rs", "line": 1627, "end_line": 1685},
+        {"path": "crates/screenpipe-audio/src/transcription/transcription_result.rs", "line": 147, "end_line": 177}
+      ]
+    },
+    {
+      "id": "storage-base", "type": "database", "label": "本地数据与媒体",
+      "sublabel": "SQLite / Hybrid + 文件", "pos": [365, 260], "size": [210, 82],
+      "sources": [
+        {"path": "crates/screenpipe-db/src/lib.rs", "line": 5, "end_line": 26},
+        {"path": "crates/screenpipe-db/src/storage/mod.rs", "line": 51, "end_line": 92}
+      ]
+    },
+    {
+      "id": "engine-http", "type": "backend", "label": "Engine 本地 API",
+      "sublabel": ":3030 · 查询与控制混合", "pos": [690, 260], "size": [210, 82],
+      "sources": [
+        {"path": "crates/screenpipe-engine/src/routes/search.rs", "line": 1183, "end_line": 1192},
+        {"path": "crates/screenpipe-engine/src/server.rs", "line": 1167, "end_line": 1221},
+        {"path": "crates/screenpipe-engine/src/server.rs", "line": 1366, "end_line": 1385}
+      ]
+    },
+    {
+      "id": "mcp-adapter", "type": "backend", "label": "MCP 适配器",
+      "sublabel": "工具再调用 HTTP", "pos": [1015, 260], "size": [190, 82],
+      "sources": [
+        {"path": "packages/screenpipe-mcp/src/index.ts", "line": 1317, "end_line": 1356},
+        {"path": "packages/screenpipe-mcp/src/http-server.ts", "line": 300, "end_line": 334}
+      ]
+    },
+    {
+      "id": "external-harness", "type": "external", "label": "外部 Agent",
+      "sublabel": "消费 MCP 上下文", "pos": [1015, 45], "size": [190, 82],
+      "sources": [{"path": "packages/screenpipe-mcp/src/index.ts", "line": 2420, "end_line": 2440}]
+    },
+    {
+      "id": "cli-search", "type": "backend", "label": "CLI search",
+      "sublabel": "本机直读 · JSONL", "pos": [365, 475], "size": [210, 82],
+      "sources": [{"path": "crates/screenpipe-engine/src/cli/search.rs", "line": 29, "end_line": 104}]
+    },
+    {
+      "id": "internal-agents", "type": "backend", "label": "内部 Agent 执行",
+      "sublabel": "Pi / ACP / cloud-agent", "pos": [690, 475], "size": [210, 82],
+      "sources": [
+        {"path": "crates/screenpipe-core/src/agents/pi.rs", "line": 1820, "end_line": 1919},
+        {"path": "crates/screenpipe-core/src/pipes/mod.rs", "line": 4476, "end_line": 4498},
+        {"path": "apps/screenpipe-app-tauri/src-tauri/src/server_core.rs", "line": 808, "end_line": 849}
+      ]
+    },
+    {
+      "id": "configured-provider", "type": "external", "label": "已配模型或服务",
+      "sublabel": "本地 / BYOK / 远端", "pos": [1015, 475], "size": [190, 82],
+      "sources": [{"path": "crates/screenpipe-core/src/agents/pi.rs", "line": 1820, "end_line": 1919}]
+    }
+  ],
+  "connections": [
+    {"id": "native-capture-intent", "from": "desktop-control", "to": "capture-pipelines", "label": "获准才启停", "variant": "security"},
+    {"id": "durable-recording", "from": "capture-pipelines", "to": "storage-base", "label": "保存", "variant": "emphasis"},
+    {"id": "history-read", "from": "engine-http", "to": "storage-base", "label": "类型化读取"},
+    {"id": "mcp-http", "from": "mcp-adapter", "to": "engine-http", "label": "HTTP + token"},
+    {"id": "external-tool-call", "from": "external-harness", "to": "mcp-adapter", "label": "工具调用"},
+    {"id": "cli-direct", "from": "cli-search", "to": "storage-base", "label": "解析活动库"},
+    {"id": "pi-context", "from": "internal-agents", "to": "engine-http", "label": "请求上下文"},
+    {"id": "pi-provider", "from": "internal-agents", "to": "configured-provider", "label": "模型请求"}
+  ],
+  "cards": [
+    {"dot": "slate", "title": "当前实现的主路径", "items": ["箭头表示写入或调用方向，查询结果沿原请求返回。", "图中按职责合并，未展开所有桌面和云模块。", "桌面也使用本地 API；会话启动见项目全景页。"]},
+    {"dot": "rose", "title": "三个取数入口并不等价", "items": ["MCP 主要转调 HTTP，stdio 与 HTTP 工具集不同。", "CLI search 直接使用 DB manager，不走 HTTP 门禁。", "去门禁前先核对各入口的隐私和数据范围。"]},
+    {"dot": "amber", "title": "待改造的限制", "items": ["桌面原生录制仍检查登录与商业资格。", "免费或未确认套餐可能被裁为最近 24 小时。", "隐私释放、API 安全和数据恢复继续独立生效。"]}
+  ]
+}

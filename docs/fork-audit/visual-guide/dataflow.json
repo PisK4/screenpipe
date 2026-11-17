@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "上下文如何留下来",
+    "locale": "zh-CN",
+    "output": "docs/fork-audit/visual-guide/dataflow.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "git@github.com:PisK4/screenpipe.git",
+      "revision": "c16ac155aab23368bd218529fcf95233da8321f6",
+      "link_mode": "local-only"
+    }
+  },
+  "stages": [
+    {"label": "采集与识别"},
+    {"label": "先存证据"},
+    {"label": "按需整理"},
+    {"label": "继续存入原库"}
+  ],
+  "nodes": [
+    {
+      "id": "screen-capture", "type": "backend", "label": "画面与文字",
+      "sublabel": "截图 · 无障碍树 · OCR", "stage": 0, "row": 0,
+      "sources": [
+        {"path": "crates/screenpipe-capture/src/lib.rs", "line": 5, "end_line": 16},
+        {"path": "crates/screenpipe-capture/src/paired_capture.rs", "line": 317, "end_line": 342},
+        {"path": "crates/screenpipe-capture/src/paired_capture.rs", "line": 711, "end_line": 770}
+      ]
+    },
+    {
+      "id": "frame-store", "type": "database", "label": "帧与媒体",
+      "sublabel": "截图文件 + 帧记录", "stage": 1, "row": 0,
+      "sources": [
+        {"path": "crates/screenpipe-capture/src/paired_capture.rs", "line": 317, "end_line": 336},
+        {"path": "crates/screenpipe-capture/src/paired_capture.rs", "line": 748, "end_line": 779}
+      ]
+    },
+    {
+      "id": "semantic-parser", "type": "backend", "label": "结构化内容",
+      "sublabel": "本地规则 · 可选", "stage": 2, "row": 0,
+      "sources": [
+        {"path": "crates/screenpipe-engine/src/semantic_worker.rs", "line": 5, "end_line": 20},
+        {"path": "crates/screenpipe-engine/src/event_driven_capture.rs", "line": 4109, "end_line": 4132},
+        {"path": "crates/screenpipe-engine/src/semantic_worker.rs", "line": 434, "end_line": 460}
+      ]
+    },
+    {
+      "id": "semantic-store", "type": "database", "label": "可检索内容",
+      "sublabel": "semantic_*", "stage": 3, "row": 0,
+      "sources": [{"path": "crates/screenpipe-engine/src/semantic_worker.rs", "line": 145, "end_line": 148}]
+    },
+    {
+      "id": "audio-capture", "type": "backend", "label": "声音",
+      "sublabel": "麦克风 · 系统声音", "stage": 0, "row": 2,
+      "sources": [
+        {"path": "crates/screenpipe-audio/src/lib.rs", "line": 5, "end_line": 26},
+        {"path": "crates/screenpipe-audio/src/audio_manager/manager.rs", "line": 1616, "end_line": 1685}
+      ]
+    },
+    {
+      "id": "audio-store", "type": "database", "label": "原始音频",
+      "sublabel": "先保存 · 后补转录", "stage": 1, "row": 2,
+      "sources": [{"path": "crates/screenpipe-audio/src/audio_manager/manager.rs", "line": 1616, "end_line": 1685}]
+    },
+    {
+      "id": "transcription", "type": "backend", "label": "语音转文字",
+      "sublabel": "STT · 不依赖 Pi", "stage": 2, "row": 2,
+      "sources": [
+        {"path": "crates/screenpipe-audio/src/lib.rs", "line": 5, "end_line": 13},
+        {"path": "crates/screenpipe-audio/src/transcription/transcription_result.rs", "line": 115, "end_line": 177}
+      ]
+    },
+    {
+      "id": "transcript-store", "type": "database", "label": "转录与说话人",
+      "sublabel": "文字仍保留原采集时间", "stage": 3, "row": 2,
+      "sources": [{"path": "crates/screenpipe-audio/src/transcription/transcription_result.rs", "line": 147, "end_line": 200}]
+    },
+    {
+      "id": "durable-observations", "type": "database", "label": "已有活动记录",
+      "sublabel": "已落盘的事件与元数据", "stage": 1, "row": 4,
+      "sources": [{"path": "crates/screenpipe-engine/src/activity_ledger.rs", "line": 5, "end_line": 10}]
+    },
+    {
+      "id": "ledger-builder", "type": "backend", "label": "规则整理台账",
+      "sublabel": "按请求生成 · 不用 Pi", "stage": 2, "row": 4,
+      "sources": [{"path": "crates/screenpipe-engine/src/activity_ledger.rs", "line": 21, "end_line": 48}]
+    },
+    {
+      "id": "ledger-store", "type": "database", "label": "活动台账",
+      "sublabel": "任务 · 时段 · 来源引用", "stage": 3, "row": 4,
+      "sources": [{"path": "crates/screenpipe-engine/src/activity_ledger.rs", "line": 35, "end_line": 48}]
+    }
+  ],
+  "flows": [
+    {"id": "persist-frame", "from": "screen-capture", "to": "frame-store", "label": "帧与截图", "variant": "emphasis"},
+    {"id": "parse-frame", "from": "frame-store", "to": "semantic-parser", "label": "落盘后派发", "variant": "dashed"},
+    {"id": "save-parsed", "from": "semantic-parser", "to": "semantic-store", "label": "结构化结果"},
+    {"id": "persist-audio", "from": "audio-capture", "to": "audio-store", "label": "音频块", "variant": "emphasis"},
+    {"id": "transcribe-audio", "from": "audio-store", "to": "transcription", "label": "允许延后", "variant": "dashed"},
+    {"id": "save-transcript", "from": "transcription", "to": "transcript-store", "label": "转录结果"},
+    {"id": "derive-ledger", "from": "durable-observations", "to": "ledger-builder", "label": "按时间范围"},
+    {"id": "save-ledger", "from": "ledger-builder", "to": "ledger-store", "label": "证据引用"}
+  ],
+  "cards": [
+    {"dot": "slate", "title": "图里的几个库是同一数据底座", "items": ["按内容分开画，方便理解；没有新增独立数据库。", "派生写入仍使用既有数据库写入通道。"]},
+    {"dot": "emerald", "title": "改造时守住这个顺序", "items": ["后台忙时先保留已授权录制，处理可以延期。", "语义任务可被新任务替换，原始帧仍在。", "转录失败要能重试，不能连原音频一起丢掉。"]},
+    {"dot": "rose", "title": "隐私处理仍然存在", "items": ["图中省略内联脱敏与发布检查，方便看主路径。", "写前隐私规则和读时释放状态要继续生效。", "无释放适配器时不能靠无限重试获取数据。"]}
+  ]
+}
