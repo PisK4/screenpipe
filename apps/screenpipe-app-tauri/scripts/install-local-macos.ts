@@ -33,6 +33,20 @@ function command(args: string[]): string {
   return output.trim();
 }
 
+export function requirementVerifyArgs(requirement: string, bundle: string): string[] {
+  // Inline requirement specifications use -r; -R treats the string as a file.
+  return ["/usr/bin/codesign", "--verify", "--deep", "--strict", "-r", requirement, bundle];
+}
+
+// The handoff helper execs the replacement directly, which bypasses
+// LaunchServices and its per-CDHash Gatekeeper assessment. A locally signed
+// build has no notarization ticket, so that exec can be denied even though the
+// bundle verifies. Reopening the installed bundle through LaunchServices is the
+// same path a user takes and lets the system assess the new CDHash.
+export function shouldRelaunchThroughLaunchServices(oldExited: boolean, replacementPid: number | undefined): boolean {
+  return oldExited && replacementPid === undefined;
+}
+
 export function localInstallEnvironment(source: NodeJS.ProcessEnv, identity: string): NodeJS.ProcessEnv {
   const env = { ...source };
   for (const name of Object.keys(env)) {
@@ -179,7 +193,7 @@ async function install(checkOnly: boolean): Promise<void> {
   requireCondition(await build.exited === 0, "官方签名构建失败；已安装 App 未改动");
   const candidate = inspectBundle(CANDIDATE);
   validateReplacement(old, candidate);
-  command(["/usr/bin/codesign", "--verify", "--deep", "--strict", "-R", old.requirement, CANDIDATE]);
+  command(requirementVerifyArgs(old.requirement, CANDIDATE));
   if (candidate.hash === old.hash) {
     console.log("构建结果与已安装版本一致，无需重启。");
     return;
@@ -210,12 +224,20 @@ async function install(checkOnly: boolean): Promise<void> {
     const deadline = Date.now() + 120_000;
     let firstCount: number | undefined;
     let lastProgress = 0;
+    let relaunched = false;
     while (Date.now() < deadline) {
       if (Date.now() - lastProgress > 10_000) {
         console.log("等待旧实例完成交接、新实例连续持久化屏幕帧……");
         lastProgress = Date.now();
       }
       const nextPid = listener(3030);
+      // Old instance drained and exited, but the direct-exec handoff was denied
+      // by Gatekeeper: relaunch the installed bundle once via LaunchServices.
+      if (!relaunched && shouldRelaunchThroughLaunchServices(processStamp(pid) !== stamp, nextPid)) {
+        relaunched = true;
+        console.log("旧实例已退出但新实例未接管；通过 LaunchServices 重新打开已安装 App。");
+        command(["/usr/bin/open", "-a", INSTALLED]);
+      }
       if (processStamp(pid) !== stamp && nextPid && nextPid !== pid && listener(11435) === nextPid) {
         const registration = registeredIdentity(nextPid);
         if (registration?.hash === candidate.hash) {
