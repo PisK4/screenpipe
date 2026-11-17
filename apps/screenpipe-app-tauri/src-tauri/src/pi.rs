@@ -3024,7 +3024,9 @@ pub async fn pi_start_inner(
     if !use_acp {
         ensure_shared_pi_extensions(&project_dir)?;
 
-        // Install web-search extension only for screenpipe-cloud presets
+        // The cloud web-search extension is no longer installed; remove any
+        // stale copy left by an earlier version. pi-acp writes its local-proxy
+        // variant in the mutually exclusive branch below.
         ensure_web_search_extension(&project_dir, provider_config.as_ref())?;
 
         // Ensure Pi is configured with the user's provider

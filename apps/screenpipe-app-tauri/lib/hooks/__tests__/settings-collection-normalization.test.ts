@@ -202,4 +202,13 @@ describe("upgradeAnonymousDefaultPreset", () => {
     expect(upgradeAnonymousDefaultPreset(settings)).toBe(false);
     expect(settings.aiPresets[0].provider).toBe("screenpipe-cloud");
   });
+
+  it("marks a non-Pro login as seeded without upgrading", () => {
+    const settings = rustSeedFixture({ id: "screenpipe" });
+    settings.user = { token: "t", cloud_subscribed: false } as Settings["user"];
+    expect(upgradeAnonymousDefaultPreset(settings)).toBe(false);
+    expect((settings as any)._presetsSeededForUser).toBe(true);
+    expect(settings.aiPresets).toHaveLength(1);
+    expect(upgradeAnonymousDefaultPreset(settings)).toBe(false);
+  });
 });
