@@ -2068,19 +2068,29 @@ impl Default for SettingsStore {
             "Parted".to_string(),
         ]);
 
-        // Default AI preset - works without login
+        // Default AI preset is an editable, unconfigured local connection.
+        // Cloud provider registration was removed from the desktop Pi path;
+        // runtime fails closed with an actionable error until the user fills in
+        // endpoint and model in Settings. Keep a non-empty list so store-health
+        // recovery (store_json_has_presets) still works after enterprise policy
+        // removal removed the version==2 exemption.
         let default_free_preset = AIPreset {
-            id: "screenpipe-cloud".to_string(),
-            prompt: r#"IMPORTANT: At the start of every conversation, read the files in .pi/skills/ directory (e.g. .pi/skills/screenpipe-api/SKILL.md and .pi/skills/screenpipe-cli/SKILL.md) before responding.
-Rules:
-- Media: use standard markdown with angle-bracket local paths, like ![description](</path/to/file.mp4>) for videos and ![description](</path/to/image.jpg>) for images
-- Always wrap local file paths in angle brackets because screenpipe paths often contain spaces or parentheses
-- Always answer my question/intent, do not make up things
-"#.to_string(),
-            provider: AIProviderType::ScreenpipeCloud,
+            id: "screenpipe-cloud".to_string(), // stable id retained for existing references
+            // Shared contract with the frontend b2-seed check: both this Rust
+            // seed and use-settings.tsx read the SAME file, so "is this still
+            // the untouched default?" can compare the exact prompt without
+            // two copies drifting apart.
+            prompt: serde_json::from_str::<serde_json::Value>(
+                include_str!("../../lib/default-ai-preset.json"),
+            )
+            .unwrap()["prompt"]
+                .as_str()
+                .unwrap()
+                .to_string(),
+            provider: AIProviderType::Custom,
             acp_agent: None,
-            url: "https://api.screenpipe.com/v1".to_string(),
-            model: "auto".to_string(),
+            url: String::new(),
+            model: String::new(),
             default_preset: true,
             enterprise_managed: false,
             api_key: None,
@@ -4446,6 +4456,24 @@ mod tests {
     }
 
     #[test]
+    fn default_preset_is_unconfigured_without_cloud_endpoint() {
+        let preset = &SettingsStore::default().ai_presets[0];
+        // AIProviderType derives only Serialize/Deserialize/Type/Clone/Default —
+        // no PartialEq/Debug. Use matches!, not assert_eq!.
+        assert!(matches!(preset.provider, AIProviderType::Custom));
+        assert!(preset.url.is_empty());
+        assert!(preset.model.is_empty());
+        assert!(preset.api_key.is_none());
+        assert!(preset.default_preset);
+
+        // Rust seed and frontend comparison read the SAME file, so the prompt
+        // contract cannot drift between the two sides.
+        let contract: serde_json::Value =
+            serde_json::from_str(include_str!("../../lib/default-ai-preset.json")).unwrap();
+        assert_eq!(preset.prompt, contract["prompt"].as_str().unwrap());
+    }
+
+    #[test]
     fn store_json_has_presets_rejects_empty_or_missing() {
         let empty_arr = serde_json::to_vec(&json!({"settings": {"aiPresets": []}})).unwrap();
         let missing = serde_json::to_vec(&json!({"settings": {}})).unwrap();
@@ -4472,6 +4500,8 @@ mod tests {
         assert_eq!(settings.ai_presets.len(), 1);
         assert_eq!(settings.auto_update, preserved_auto_update);
         assert!(!backfill_default_ai_preset(&mut settings));
+        assert!(matches!(settings.ai_presets[0].provider, AIProviderType::Custom));
+        assert!(settings.ai_presets[0].url.is_empty());
     }
 
     #[test]
