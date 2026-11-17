@@ -31,7 +31,8 @@ API 认证、OS 权限、用户暂停、PII 和真实低盘/完整性保护与�
 INFRA 评估管可行性与风险，FEATURE-INVENTORY 是固定上游版本的导航地图。
 现有 `docs/superpowers/` 计划和验收保留为对应任务的历史证据，不迁移勾选状态，不把它们全部升格为长期合同。
 
-本次接入 worktree 不含 `docs/fork-audit/`，可从已存在的固定 Git 对象读取：
+`docs/fork-audit/` 已随 Git 入库，直接读当前 checkout 的版本即可；`LOCAL-INFRA-CUT-PLAN.md` 是当前阶段的精简评估与批次建议，
+不是删码授权，具体删除以本轮规格的明确范围为准。若某个 worktree 缺少该目录，从主 checkout 或 Git 历史读取并记录所用提交：
 
 ```bash
 git show ff559ab876887780724f7c2a149d3773b54d7952:docs/fork-audit/README.md

@@ -15,7 +15,7 @@ screenpipe 采集无障碍树（OCR 作为兜底）和对话内容，并在本�
 
 ## 按需阅读
 
-- `docs/sdd.md`、`.specify/memory/constitution.md`、`specs/`：若本 checkout 中存在，则按有界的 Spec Kit 迭代使用它们，记录代码基线和验收证据。这些仍在编写中；缺失不构成臆造需求的理由。
+- `docs/sdd.md`、`.specify/memory/constitution.md`、`specs/`：本仓库已接入 Spec Kit 1.4.1，每轮改造按 `specs/<编号>-<名称>/` 的有界迭代执行，代码基线、eval 和验收证据留在本轮 `acceptance.md`。流程以 `docs/sdd.md` 为准，不在这里重复。
 - `docs/VISION.md`：做产品、功能或 UX 决策前阅读。稳定性优先于功能，激活优先于新能力，不做功能蔓延。
 - `docs/DESIGN.md`：做设计决策前阅读。
 - `docs/TESTING.md`：触及窗口管理、托盘/dock、显示器或音频前阅读。内有带提交引用的回归清单。
@@ -24,9 +24,9 @@ screenpipe 采集无障碍树（OCR 作为兜底）和对话内容，并在本�
 - skill `develop-screenpipe-windows`：任何 Windows 原生开发或云 VM 测试前阅读；它定义了受支持的一次性镜像流程。
 - skill `screenpipe-tauri`：新增或修改 Tauri 命令及其 TypeScript 绑定前阅读。
 - skill `ponytail`：编码或评审实现前使用。以完整解决任务的最小改动为目标；说明跳过了什么和剩余风险。若本 checkout 中存在 SDD 文档，按其中的任务边界执行；规格可以扩大范围，ponytail 不能缩小规格要求。
-- `docs/fork-audit/`（可能只存在于主 checkout）：本 worktree 缺失时，从主 checkout 或 Git 提交历史读取相关文档。当前方向以 `LOCAL-INFRA-CUT-PLAN.md` 为准；DECISION-MATRIX 和 INFRA 化评估记录模块要求、可行性与风险。不要把其中的旧基线当作当前行为的证明。
+- `docs/fork-audit/`：README §16 记录已确认方向，DECISION-MATRIX 和 INFRA 化评估记录模块要求、可行性与风险。`LOCAL-INFRA-CUT-PLAN.md` 若存在，是当前阶段的精简评估与批次建议，**不是删码授权**：具体删除以本轮规格明确的范围为准。worktree 缺失该目录时从主 checkout 或 Git 历史读取并记录所用提交。不要把其中的旧基线当作当前行为的证明。
 
-Agent 面向的提示与指令产物——包括 `AGENTS.md`、`CLAUDE.md`、`SKILL.md`、prompt fixture 及这些产物的生成副本——免于添加源码 header，因为其内容本身就是给下游 Agent 的指令。
+Agent 面向的提示与指令产物——包括 `AGENTS.md`、`CLAUDE.md`、`SKILL.md`、prompt fixture 及这些产物的生成副本——免于添加源码 header，因为其内容本身就是给下游 Agent 的指令。`.specify/scripts/`、`.specify/templates/` 和 `.claude/skills/speckit-*/` 是 CLI 受管生成内容，sha256 记在 `.specify/integrations/*.manifest.json`；同样不手改、不加 header。项目定制放 `.specify/templates/overrides/`，升级先固定版本再复查生成差异。
 
 ## WorkTree 协作与 git
 
@@ -40,6 +40,7 @@ Agent 面向的提示与指令产物——包括 `AGENTS.md`、`CLAUDE.md`、`SK
 - fork 自有的 `feature/*` 和 `fix/*` 分支合并进 `Master-2` 时使用 `--no-ff`，即使可以快进。合并提交就是可评审的边界和回滚单元；提交信息要说明这个切片为何存在。
 - 同步上游 `main` 是另一回事：可能时用 fast-forward/rebase 引入 `Master-2`，历史分叉时用普通 merge。不要为同步上游制造 no-ff 合并提交，那只会给本就由上游驱动的历史增加噪声。
 - 合并后先核对集成分支（分支、HEAD 和变更文件）再开下一个切片。不要假定 feature 指针或 worktree 状态跟着合并一起变了。
+- 并行迭代不要共用 `.specify/feature.json`：每次脚本调用显式传入 `SPECIFY_FEATURE_DIRECTORY` 和 `SPECIFY_FEATURE_NO_PERSIST=1`，见 `docs/sdd.md`。
 - 只有用户要求时才提交和推送。Agent 绝不发布，见下方发布边界。
 
 ## 源码文件 header
