@@ -3,7 +3,7 @@
 
 import { expect, test } from "bun:test";
 import {
-  counterDeltas, filterRows, formatBytes, parseArgs, segmentRows, summarize, type SampleRow,
+  counterDeltas, filterRows, formatBytes, parseArgs, parseLaunchctl, redactSecrets, segmentRows, summarize, type SampleRow,
 } from "./diagnostics-summarize";
 
 function row(ts: string, pid: number, engine: number, counters: { prepares: number; capture: number; frames: number; dropped: number }): SampleRow {
@@ -59,7 +59,16 @@ test("时间过滤与字节格式化", () => {
 });
 
 test("参数与空数据", () => {
-  expect(parseArgs([]).hours).toBe(24);
-  expect(parseArgs(["--hours", "12"]).hours).toBe(12);
+  const args = parseArgs([]);
+  expect(args.hours).toBe(24);
+  expect(args.port).toBe(3030);
+  expect(args.report).toBe(false);
+  expect(parseArgs(["--hours", "12", "--report"]).report).toBe(true);
   expect(summarize([])).toContain("没有可用");
+});
+
+test("解析 LaunchAgent 状态并脱敏日志", () => {
+  const status = parseLaunchctl("\tstate = not running\n\truns = 3\n\tlast exit code = 0\n\trun interval = 300 seconds");
+  expect(status).toEqual({ state: "not running", runs: 3, lastExit: 0, interval: 300 });
+  expect(redactSecrets("key sp-abc123def and Bearer xyz.123")).toBe("key sp-*** and Bearer ***");
 });
