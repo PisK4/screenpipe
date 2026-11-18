@@ -108,7 +108,7 @@ describe("preset editor — connection binding", () => {
   it("只展示连接里启用的模型，并保存 connectionId + model", async () => {
     await openEditor();
 
-    const connectionSelect = screen.getByLabelText("AI connection");
+    const connectionSelect = screen.getByLabelText("LLM provider");
     expect(connectionSelect).toHaveValue("conn:clinic");
 
     const modelSelect = screen.getByLabelText("Enabled model");
@@ -128,7 +128,7 @@ describe("preset editor — connection binding", () => {
 
   it("切换连接时显式改绑到该连接的第一个启用模型", async () => {
     await openEditor();
-    fireEvent.change(screen.getByLabelText("AI connection"), {
+    fireEvent.change(screen.getByLabelText("LLM provider"), {
       target: { value: "conn:lab" },
     });
     expect(screen.getByLabelText("Enabled model")).toHaveValue("lab-model");
@@ -145,10 +145,10 @@ describe("preset editor — connection binding", () => {
     await openEditor();
 
     expect(
-      screen.getByText(/connection no longer exists/i),
+      screen.getByText(/provider no longer exists/i),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("AI connection")).toHaveValue("");
-    expect(screen.getByText("Choose a connection first.")).toBeInTheDocument();
+    expect(screen.getByLabelText("LLM provider")).toHaveValue("");
+    expect(screen.getByText("Choose an LLM provider first.")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Update preset" }),
     ).toBeDisabled();
