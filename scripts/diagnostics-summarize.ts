@@ -4,9 +4,10 @@
 // 汇总常驻诊断采样：按重启段差分累计计数，输出可直接粘贴的简报。
 // 只读 JSONL，不访问 App、不打印 API key。
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { listenerPid, resolveApiKey } from "./diagnostics-sample";
 
 export type SampleRow = {
   ts?: string;
@@ -21,6 +22,8 @@ export type SummaryOptions = {
   dir: string;
   hours: number;
   file?: string;
+  port: number;
+  report: boolean;
 };
 
 const COUNTERS: Array<[string, (row: SampleRow) => number | undefined]> = [
@@ -47,18 +50,23 @@ const COUNTERS: Array<[string, (row: SampleRow) => number | undefined]> = [
 ];
 
 export function parseArgs(argv: string[]): SummaryOptions {
-  const args: SummaryOptions = { dir: join(homedir(), ".screenpipe", "diagnostics"), hours: 24 };
+  const args: SummaryOptions = {
+    dir: join(homedir(), ".screenpipe", "diagnostics"), hours: 24, port: 3030, report: false,
+  };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--hours") args.hours = Number(argv[++i]);
     else if (arg === "--dir") args.dir = argv[++i] ?? "";
     else if (arg === "--file") args.file = argv[++i];
+    else if (arg === "--port") args.port = Number(argv[++i]);
+    else if (arg === "--report") args.report = true;
     else if (arg === "--help") {
-      console.log("用法：bun scripts/diagnostics-summarize.ts [--hours 24] [--dir DIR | --file FILE]");
+      console.log("用法：bun scripts/diagnostics-summarize.ts [--hours 24] [--dir DIR | --file FILE] [--port 3030] [--report]");
       process.exit(0);
     } else throw new Error(`未知参数：${arg}`);
   }
   if (!Number.isFinite(args.hours) || args.hours <= 0) throw new Error("--hours 无效");
+  if (!Number.isFinite(args.port) || args.port <= 0) throw new Error("--port 无效");
   return args;
 }
 
@@ -162,14 +170,103 @@ export function summarize(rows: SampleRow[]): string {
   return lines.join("\n");
 }
 
-function main(): void {
+export function parseLaunchctl(text: string): { state?: string; runs?: number; lastExit?: number; interval?: number } {
+  const value = (pattern: RegExp) => text.match(pattern)?.[1];
+  const state = value(/^\s*state = (.+)$/m);
+  const runs = value(/^\s*runs = (\d+)$/m);
+  const lastExit = value(/^\s*last exit code = (-?\d+)$/m);
+  const interval = value(/^\s*run interval = (\d+) seconds$/m);
+  return {
+    state: state?.trim(),
+    runs: runs === undefined ? undefined : Number(runs),
+    lastExit: lastExit === undefined ? undefined : Number(lastExit),
+    interval: interval === undefined ? undefined : Number(interval),
+  };
+}
+
+export function redactSecrets(text: string): string {
+  return text
+    .replace(/sp-[a-z0-9-]{6,}/gi, "sp-***")
+    .replace(/Bearer\s+[^\s"']+/gi, "Bearer ***");
+}
+
+export function logTail(path: string, lines = 10): string[] {
+  if (!existsSync(path)) return [];
+  const content = readFileSync(path, "utf8").trimEnd();
+  if (!content) return [];
+  return content.split("\n").slice(-lines).map(redactSecrets);
+}
+
+function command(args: string[]): string {
+  const result = Bun.spawnSync(args, { stdout: "pipe", stderr: "pipe" });
+  const stdout = new TextDecoder().decode(result.stdout).trim();
+  const stderr = new TextDecoder().decode(result.stderr).trim();
+  return result.exitCode === 0 ? `${stdout}\n${stderr}`.trim() : "";
+}
+
+function dataStats(options: SummaryOptions, rows: SampleRow[]): { files: number; bytes: number; latest?: string; ageMinutes?: number } {
+  const files = options.file
+    ? [options.file]
+    : existsSync(options.dir)
+      ? readdirSync(options.dir).filter((name) => /^resources-\d{4}-\d{2}-\d{2}\.jsonl$/.test(name)).map((name) => join(options.dir, name))
+      : [];
+  let bytes = 0;
+  for (const file of files) {
+    try { bytes += statSync(file).size; } catch { /* 文件可能在读取时轮转。 */ }
+  }
+  const latest = rows.at(-1)?.ts;
+  const ageMinutes = latest ? Math.max(0, (Date.now() - Date.parse(latest)) / 60_000) : undefined;
+  return { files: files.length, bytes, latest, ageMinutes };
+}
+
+async function healthLine(port: number): Promise<string> {
+  try {
+    const response = await fetch(`http://127.0.0.1:${port}/health`, { signal: AbortSignal.timeout(5000) });
+    const body: any = await response.json();
+    return `HTTP ${response.status}；status=${body.status ?? "-"}，frame_status=${body.frame_status ?? "-"}，phase=${body.startup?.phase ?? "-"}`;
+  } catch (error) {
+    return `请求失败：${String(error)}`;
+  }
+}
+
+export async function buildReport(options: SummaryOptions, rows: SampleRow[]): Promise<string> {
+  const pid = listenerPid(options.port);
+  const launchctl = parseLaunchctl(command(["launchctl", "print", `gui/${process.getuid?.() ?? 501}/com.screenpipe.diagnostics-sample`]));
+  const task = launchctl.state
+    ? `state=${launchctl.state}，runs=${launchctl.runs ?? "-"}，last exit=${launchctl.lastExit ?? "-"}，interval=${launchctl.interval ?? "-"}s`
+    : "未加载或不可读";
+  const data = dataStats(options, rows);
+  const app = pid
+    ? [
+        `pid=${pid}`,
+        `version=${command(["/usr/bin/plutil", "-extract", "CFBundleShortVersionString", "raw", "/Applications/screenpipe.app/Contents/Info.plist"]) || "-"}`,
+        `sha256=${(command(["/usr/bin/shasum", "-a", "256", "/Applications/screenpipe.app/Contents/MacOS/screenpipe-app"]).split(/\s+/)[0] ?? "-").slice(0, 12)}`,
+        `authority=${command(["/usr/bin/codesign", "-dv", "--verbose=2", "/Applications/screenpipe.app"]).match(/^Authority=(.+)$/m)?.[1]?.trim() ?? "-"}`,
+      ].join("；")
+    : "未在监听";
+  const key = resolveApiKey() ? "可用" : "不可用（检查 screenpipe auth token）";
+  const log = logTail(join(homedir(), "Library", "Logs", "screenpipe-diagnostics.log"));
+  return [
+    "环境：",
+    `  LaunchAgent：${task}`,
+    `  数据：${data.files} 个文件 / ${formatBytes(data.bytes)}；最新 ts=${data.latest ?? "-"}（${data.ageMinutes === undefined ? "-" : `${data.ageMinutes.toFixed(0)} 分钟前`}）`,
+    `  App：${app}`,
+    `  健康：${await healthLine(options.port)}`,
+    `  API key：${key}`,
+    "  日志（末 10 行，已脱敏）：",
+    ...(log.length === 0 ? ["    <无日志>"] : log.map((line) => `    ${line}`)),
+  ].join("\n");
+}
+
+async function main(): Promise<void> {
   const options = parseArgs(process.argv.slice(2));
   const cutoff = new Date(Date.now() - options.hours * 3_600_000);
   const rows = filterRows(loadRows(options), cutoff);
-  console.log(summarize(rows));
+  const text = options.report ? `${summarize(rows)}\n\n${await buildReport(options, rows)}` : summarize(rows);
+  console.log(text);
   if (rows.length === 0) process.exitCode = 1;
 }
 
 if (import.meta.main) {
-  try { main(); } catch (error) { console.error(String(error)); process.exitCode = 1; }
+  try { await main(); } catch (error) { console.error(String(error)); process.exitCode = 1; }
 }

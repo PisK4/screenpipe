@@ -17,20 +17,27 @@
 在当前 `Master-2` checkout 执行：
 
 ```bash
-bun scripts/diagnostics-summarize.ts --hours 24
+# 完整交接包：窗口统计 + 任务状态 + 数据新鲜度 + App 身份/健康 + key 可用性 + 日志尾部
+bun scripts/diagnostics-summarize.ts --hours 24 --report > /tmp/screenpipe-diag-report.txt
 ```
 
-更长窗口用 `--hours 168`（7 天）；指定文件用 `--file <path>`。输出已按 PID/`engine_started_at` 分段差分，可直接粘贴给 Agent 或团队。
+把 `/tmp/screenpipe-diag-report.txt` 的内容整段粘贴给新会话即可。更长窗口用 `--hours 168`（7 天）；指定文件用 `--file <path>`。报告已按 PID/`engine_started_at` 分段差分，并对日志做密钥脱敏。
 
 ## 新会话触发语
 
 对话关闭后，在新的 Claude Code 会话中打开本仓库并粘贴：
 
 ```text
-读取 specs/005-performance-diagnostics/observation-runbook.md 和 acceptance.md，
-运行 bun scripts/diagnostics-summarize.ts --hours 24，汇报最近 24 小时的采样结果。
-只读：不要调整 LaunchAgent、不要重启 App、不要修改采样数据。
-如果发现异常，按手册列出证据和建议，等我决定下一步。
+这是我刚生成的常驻诊断采样报告：
+<粘贴 bun scripts/diagnostics-summarize.ts --hours 24 --report 的完整输出>
+
+请先读 specs/005-performance-diagnostics/observation-runbook.md、acceptance.md、spec.md，
+再按报告定位问题。要求：
+1. 先按手册的排障表归类，列出证据（哪个字段、哪一行）。
+2. 给出根因假设和最小修复方案；区分“口径正常”与“真实异常”。
+3. 不要重启 App、不要改 LaunchAgent、不要改采样数据、不要提交；
+   涉及代码、安装或权限的改动，先说明并等我确认。
+4. 如果报告不足以判断，列出还需要的最小命令或信息，不要猜。
 ```
 
 ## 每周检查
@@ -42,6 +49,8 @@ wc -l ~/.screenpipe/diagnostics/*.jsonl
 bun scripts/diagnostics-summarize.ts --hours 168
 ```
 
+`state=not running` 在 `StartInterval` 两次运行之间是正常的；看 `runs` 是否增长、`last exit code` 是否为 0、最新 `ts` 是否新鲜。
+
 关注顺序：
 
 1. **是否还在采样**：最后一条 `ts` 距今不超过约 10 分钟；`last exit code = 0`。
@@ -50,6 +59,24 @@ bun scripts/diagnostics-summarize.ts --hours 168
 4. **热缓存**：`frame_entries` 与 `estimated_total_bytes` 的增长速度。
 5. **合成开销**：`render_bytes`、`prepare_bytes` 的每分钟分配流水，以及 `capture_renders/prepared_frames`。
 6. **数据库**：读池/写池是否接近 `max`，`cache_size_error` 是否出现。
+
+## 排障表
+
+| 报告症状 | 先查 | 常见原因 | 修复 |
+|---|---|---|---|
+| `LaunchAgent：未加载或不可读` | plist 是否存在；`launchctl print gui/$(id -u)/com.screenpipe.diagnostics-sample` | 未加载、域名不对 | `launchctl bootstrap gui/$(id -u) <plist>`；不要覆盖同名任务 |
+| `state=not running` 但 `runs` 增长、`last exit=0` | `runs`、最新 `ts` | `StartInterval` 两次运行之间，正常 | 无需处理 |
+| 最新 `ts` 超过约 10 分钟 | 日志、`last exit`、`command -v bun` | 未触发、bun 路径失效、脚本报错 | 修正 plist `ProgramArguments[0]`，`bootout` 后 `bootstrap` |
+| `last exit` 非 0 | 日志尾部 | 参数、路径或权限错误 | 按日志修复；不要反复 kickstart |
+| `API key：不可用` 或 JSONL `HTTP 403` | `screenpipe auth token`、App 是否运行 | CLI 取不到 token、key 轮换 | 恢复 CLI/secret store；保持 auth 开启，不要豁免 |
+| `健康：请求失败` / `App：未在监听` | `/health`、App 日志、端口配置 | App 未运行、端口变化、启动失败 | 正常启动 App；端口变化时给 plist 加 `--port` |
+| `status != healthy` 或 `frame_status != ok` | `/health` 的 `preflight`、`unhealthy_reasons`、App 日志 | 权限、暂停、隐私过滤 | 按 App 提示修复权限或恢复录制；不要绕过 TCC |
+| `silent_loss` / `frames_dropped` 增长 | 同一窗口的 health 计数、App 日志 | 真实采集丢失、系统负载、权限 | 先排除人为暂停/锁屏；真实丢失另立分析 |
+| RSS/footprint 跨重启单调上升 | 多日趋势、热缓存条目、分配计数 | 泄漏或缓存增长 | 用 30s 窗口定位；无证据不改缓存或帧率 |
+| `render_bytes`/`prepare_bytes` 很大 | 与 `prepared_frames` 的比率 | 正常分配流水 | 不当作泄漏；优化需另立切片和 A/B |
+| `schema_version != 1` | `git log`、spec | 端点演进 | 更新汇总脚本或固定解析版本；不要盲解析 |
+| 数据文件异常增长或未清理 | `ls -l`、prune 逻辑、时钟 | `keep-days`、权限、系统时间 | 手动归档；不要删当日文件；修正权限 |
+| 计数器突然归零 | `pid`、`engine_started_at` | App 重启 | 正常；按重启段重新基线，不是丢数据 |
 
 ## 口径与限制
 
