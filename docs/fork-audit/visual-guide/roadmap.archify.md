@@ -1,12 +1,12 @@
 # 改造顺序与检查 {#roadmap-guide}
 
-先去掉登录和套餐拦截，跑通本地录制→查询→重启恢复和用户 Provider 接入，再逐个决定其他模块。
+001 的设计与范围评审已完成；按当前决定，先更新图册，暂不进入任务拆解。
 
-- 不做登录的版本先开放现有功能；内置 AI 保留并接入用户 Provider，单项去留另立规格。
-- 查询和控制入口齐备，再考虑减少桌面功能。
-- 先验证已有后台服务，进程拆分放在最后。
+- 所有桌面构建的 raw Pi 都拒绝 Cloud，含共用后台入口。
+- 内置 AI 与对外接口并行保留；沿用 preset，不新增连接存储。
+- 后续依次拆任务、检查一致性、实施与验收；设计完成不等于功能通过。
 
-@answer scope="建议路线 · 尚未实施 · 当前证据 c16ac155a"
+@answer scope="2026-11-18 路线修订 · 001 未实施 · 历史事实 c16ac155a"
 @meta locale=zh-CN style=clean quality_profile=showcase
 @source service title="现有 Recorder 与 Server 模式" path=crates/screenpipe-engine/src/cli/service.rs lines=17:80
 @source service-platform title="后台服务支持的平台" path=crates/screenpipe-engine/src/cli/service.rs lines=216:240
@@ -16,42 +16,89 @@
 @source budget title="后台预算只影响可延期工作" path=crates/screenpipe-resource/src/lib.rs lines=5:11
 @source capture title="采集库与触发器边界" path=crates/screenpipe-capture/src/lib.rs lines=5:16
 
-## 先后顺序怎么走？ {#phase-map}
+## 现在停在哪一阶段？ {#phase-map}
 
-@workflow id=phase-flow title="改造建议路线"
-| lane opening | 不做登录的版本 |
-| lane preparing | 划清 Infra 边界 |
-| lane reducing | 按规格精简 |
-| adopt | 新 main 建分支 | backend | opening |
-| unlock | 解除付费拦截 | backend | opening |
-| local-path | 跑通本地录制与查询 | backend | opening |
-| contract | 固定查询与状态 | backend | preparing |
-| controls | 补齐必要控制入口 | backend | preparing |
-| service-check | 验证 CLI 后台服务 | backend | preparing | source:service |
-| provider | 内置 AI 接入用户 Provider | backend | reducing |
-| optional-ui | 桌面与云逐个决定去留 | backend | reducing |
-| split | 按证据决定拆进程 | backend | reducing |
-| adopt > unlock | |
-| unlock > local-path | |
-| local-path > contract | 验收后 |
-| contract > controls | |
-| controls > service-check | |
-| service-check > provider | |
-| provider > optional-ui | |
-| optional-ui > split | |
+@workflow id=phase-flow title="001 的 SDD 路线"
+| design | 规格与设计 | backend |
+| review | 范围评审 | backend |
+| tasks | 任务与分析 | backend |
+| implement | 实施与收敛 | backend |
+| accept | 本地验收 | backend |
+| design > review | 已完成 |
+| review > tasks | 暂缓 | dashed |
+| tasks > implement | 后续 | dashed |
+| implement > accept | 后续 | dashed |
 
 @steps id=phase-actions
-| new-main | 新 main 建分支 | 保留旧 fork，按子项参考。 | phase-flow | adopt |
-| remove-gates | 解除付费拦截 | 启动、录制、查询和保留功能不再查套餐。 | phase-flow | unlock |
-| prove-local | 跑通本地录制与查询 | 无云账号，完成录制、读取历史和重启恢复。 | phase-flow | local-path |
-| define-contracts | 固定查询与状态 | 对齐时间、分页、来源和错误。 | phase-flow | contract |
-| keep-controls | 补齐必要控制入口 | 启停、设备、隐私、存储、恢复都有入口。 | phase-flow | controls |
-| prove-service | 验证 CLI 后台服务 | 检查系统权限、配置和自启恢复。 | phase-flow | service-check |
-| connect-provider | 接入用户 Provider | 桌面与共享执行链先走用户配置，单项去留另立规格。 | phase-flow | provider |
-| isolate-options | 桌面与云逐个决定去留 | 单独决定查看器、连接器和部署功能。 | phase-flow | optional-ui |
-| decide-process | 按证据决定拆进程 | 生命周期或隔离确有缺口才新增进程。 | phase-flow | split |
+| design-ready | 规格与设计 | spec、plan、research、数据模型、合同和 quickstart 已形成。 | phase-flow | design |
+| scope-ready | 范围评审 | 11 月 18 日确认所有桌面构建拒绝 Cloud，现先更新图册。 | phase-flow | review |
+| tasks-next | 任务与分析 | 后续运行 speckit-tasks，再用 speckit-analyze 检查一致性。 | phase-flow | tasks |
+| implement-next | 实施与收敛 | 按授权实施，converge 追加缺口；验收另取真实证据。 | phase-flow | implement |
+| accept-next | 本地验收 | 在 acceptance 记录命令、版本和 passed/failed/blocked/not-run。 | phase-flow | accept |
 
-## 第一阶段，解除哪些拦截？ {#opening-scope}
+@callout level=note title="路线依据与版本位置"
+| 当前决定来自 001 在 fix/local-edition-pipes-e2e 中的修订稿。 |
+| 工作树 HEAD 为 7fba33e41，修订未提交；Master-2 e1c5249f3 尚未包含它。 |
+| 首页提供本机修订稿链接。历史代码事实基线不因路线更新而改变。 |
+
+## 001 覆盖什么，保留什么？ {#provider-scope}
+
+| 合同面 | 当前决定 | 验收重点 |
+| --- | --- | --- |
+| 桌面默认与保存 | 所有构建统一 local-ai 未配置项，保留组织空列表例外 | 登录、保存与重启不改 ID、prompt、key 或限制 |
+| 桌面 raw Pi | Chat、每日总结及共用后台入口都拒绝 Cloud | 普通/managed 构建均为零托管目录与推理请求 |
+| 共用后台 | Activity、首启总结、Workflow、定时 Pipe 到 Chat | 保留选择与重试；不能从其他入口绕过准入 |
+| 检查顺序 | 设置与 backend 分支后，先准入再复用或准备 | 无效配置不写 auth/扩展，不发请求、不 spawn |
+| 登出与账户清理 | pi_update_config 空参只停止 chat | 与普通空配置启动报错分开验证 |
+| 独立执行链 | CLI、core PiExecutor、ACP 保留各自合同 | pi-acp 初始化和共享文件保留单列 |
+| 后续规格 | aiConnections、凭据迁移、建议及其他云链 | 不把这些当作 001 顺手实施项 |
+
+raw Pi 指桌面直接启动的 Pi backend。ACP 先按原 backend 合同分支，不与 raw Pi 共用拒绝规则。
+
+@callout level=warning title="首启与 E2E 的实际限制"
+| 首启未配置仍可能处于 writing 并延迟重试；本轮不承诺自动生成成功。 |
+| 重试不能回退 Cloud、改变共享认证或阻塞已授权录制。 |
+| 旧 Cloud 成功 E2E 改为拒绝；Chat 成功与首条消息 UX 用本地 Provider 验证。 |
+
+## Provider Stage 1 能复用多少？ {#stage1-alignment}
+
+候选固定于 90f16c836；它尚未合入本工作树，也不是 001 的验收证明。
+
+| 状态 | 内容 | 后续要求 |
+| --- | --- | --- |
+| 可复用 | 删除托管目录请求、空目录、隐藏新建 Cloud、空参停机方向 | 按完整合同吸收，不能只看修改文件数量 |
+| 需修正 | 默认 ID、登录重播种、检查顺序、auth 与产品 key 隔离 | 保留用户字段，检查早于副作用 |
+| 未实现 · 配置 | unknown/missing 无损保存、编辑器未配置、stale 选择 | 官方绑定、行为测试与原生最终校验 |
+| 未实现 · 执行 | 每日总结选择/同意、运行期路由、错误脱敏 | 保留所选模型，不开启独立建议 |
+| 未验收 | 后台/managed、fresh pi-acp、真实 Pi、重启、持续录制 | 每项独立记录，不用 mock 或旧测试数量抵扣 |
+
+001 的 tasks 和 acceptance 尚未生成。handoff 的 Stage 2 是连接存储迁移，不是 SDD 的下一步。
+
+## 并行切片怎样衔接？ {#parallel-slices}
+
+| 切片 | 当前状态 | 与 001 的关系 |
+| --- | --- | --- |
+| 001 Provider 默认与托管解除 | Draft；设计与范围评审完成，暂缓 tasks | 当前主线；未实施、未验收 |
+| 002 macOS 分享控制识别 | 规划与任务已形成；运行验收全部未执行 | 若采集故障阻塞 SC-005，按独立规格处理 |
+| 后续 Infra 切片 | 按需求单独立 spec | 不继承 001 的授权或完成状态 |
+
+002 的 acceptance 记录规划检查，不是故障已修复的证明。已授权采集无法产生新持久记录时，001 的 SC-005 保持 blocked。
+
+## 长期方向如何继续？ {#long-term-route}
+
+| 工作线 | 推进方式 | 不能跳过的依据 |
+| --- | --- | --- |
+| 本地录制、查询与恢复 | 持续消除商业拦截并回归 | 系统权限、暂停、PII、磁盘与单写者保护 |
+| 内置 AI 与用户 Provider | 001 先行，其他执行链分别立规格 | 每条真实选择、调用与错误路径 |
+| HTTP / MCP / CLI | 与内置 AI 同步完善 | 来源证据、隐私规则、查询与控制合同 |
+| CLI 后台部署 | 验证现有 Recorder/Server | 跨平台权限、自启与恢复证据 |
+| UI、云服务与进程拆分 | 需求明确后逐项决定 | 先证明职责有接替者和可回滚边界 |
+
+Provider 接入不等待 CLI 后台验收全部完成；两条工作线各自取证。新切片从最新 Master-2 的独立 worktree 开始。
+
+## 本地开放的整体方向包括什么？ {#opening-scope}
+
+下表是跨切片目标。001 只落实上文的默认与托管拒绝；其他门禁尚需各自规格与验收，组织策略继续保留。
 
 | 位置 | 需要改到什么程度 | 完成标志 |
 | --- | --- | --- |
@@ -64,7 +111,7 @@
 
 @callout level=warning title="这些边界继续存在"
 | OS 权限、用户暂停、隐私过滤、数据完整性、磁盘空间保护和 API 安全继续生效。 |
-| 远端模型、OAuth、同步和团队服务仍可能需要自己的凭据。缺少凭据只影响对应服务。 |
+| 远端模型、OAuth、个人同步和用户配置的连接器仍可能需要各自凭据。缺少凭据只影响对应服务；企业托管与组织上传按已确认方向移除。 |
 
 ## 什么算完整的本地验收？ {#acceptance-map}
 
@@ -154,7 +201,7 @@
 ## 开始一轮改造时核对 {#implementation-checks}
 
 - [ ] 先在本轮 spec 写明基线、范围、非目标和验收。
-- [ ] 重新确认当前 main、工作区和实际数据目录。
+- [ ] 重新确认最新 Master-2、独立工作区和实际数据目录。
 - [ ] 写清本轮处理哪个模块，以及接替它的入口。
 - [ ] 将账号付费拦截与 API 安全分别处理。
 - [ ] 不删除或改写已经执行的历史迁移。

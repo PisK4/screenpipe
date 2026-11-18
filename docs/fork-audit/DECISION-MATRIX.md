@@ -24,7 +24,7 @@
 
 “开放”表示保留功能不再被这些产品或商业状态拦截，不表示默认开启所有采集源、上传或自动化。它也不表示迁回旧 fork 的 Intent Card、Cue 品牌、数据目录或 Pi 定制。
 
-使用云模型、Deepgram、连接器、同步、Team 或 Pipe Store 时，仍受实际服务端认证、外部凭据、成本和可用性约束。开放版移除本地商业门禁；现有本地、BYOK 或自托管入口可复用，尚不存在的替代服务需另行评估。缺少服务或凭据时返回对应不可用状态，不影响本地采集/查询。商业额度的取消不包含后台处理预算、真实低盘/完整性保护、防资源耗尽限流或第三方服务限额。
+使用云模型、Deepgram、用户配置的连接器、同步或 Pipe Store 时，仍受实际服务端认证、外部凭据、成本和可用性约束。开放版移除本地商业门禁；现有本地、BYOK 或自托管入口可复用，尚不存在的替代服务需另行评估。缺少服务或凭据时返回对应不可用状态，不影响本地采集/查询。企业托管策略与组织侧上传已确认列入后续移除方向，见 § F。商业额度的取消不包含后台处理预算、真实低盘/完整性保护、防资源耗尽限流或第三方服务限额。
 
 ### 仍然存在的边界
 
@@ -35,7 +35,7 @@
 - **数据完整性**：单写者、损坏隔离、恢复、写队列、捕获与数据库写入不因后台处理积压而丢弃已授权数据。
 - **隐私处理**：PII 处理状态、脱敏完成回执和不支持安全释放的接口限制。开放版取消登录门禁，不等于跳过隐私处理。
 - **本地服务安全**：loopback 是否允许无 token、LAN 如何认证，作为独立部署策略记录，目前未确定新版默认值。当前上游开启 `api_auth` 时 localhost 也需要 token，LAN 监听会强制认证；移除商业门禁不能直接改写为匿名网络读写。
-- **外部服务依赖**：本地功能不再由 Screenpipe 产品账号控制；模型、云转录、OAuth、同步、Team 等仍需实际服务端要求的凭据和数据访问授权。
+- **外部服务依赖**：本地功能不再由 Screenpipe 产品账号控制；模型、云转录、用户自配连接器和同步仍需实际服务端要求的凭据和数据访问授权。企业托管策略和组织上传属于已确认的后续移除方向，不得与个人集成的授权混为一谈。
 
 ## 二、逐模块决策矩阵
 
@@ -68,7 +68,7 @@
 | Retention/eviction/compaction | 按日期删数据、驱逐媒体、瘦身、archive/compact | 功能全部开放，默认值和删除范围必须由用户控制 | 作为数据生命周期 API | 删除是破坏性操作，必须有范围、预览和恢复提示 |
 | Secrets 与 API key | `screenpipe-secrets`、OS keychain、`auth_key.rs`；保存 provider/连接/API key | 移除产品登录要求，保留 secret store；loopback/LAN 认证默认值另作部署决定 | 维持稳定 transport 和凭据保护，不向普通查询返回 secret | “无账号”不等于明文存储凭据 |
 | Vault | `screenpipe-vault` 静态加密，锁定时停止读/写 | 保留为可选隐私功能，不能和商业授权绑定 | 独立安全边界 | 密钥丢失、锁定和迁移恢复行为 |
-| Sync/Archive/Gateway | `screenpipe-sync`、`screenpipe-gateway`、云 archive/data sync、enterprise telemetry wire | 保留现有本地与可配置部署入口，移除本地商业 gate；远端服务仍需其认证，未实现的无账号替代待定 | 后续 infra 核心之外的可选部署插件 | 云凭据、对象存储、E2E key、团队数据授权和企业政策不能冒充本地商业门禁 |
+| Sync/Archive/Gateway | `screenpipe-sync`、`screenpipe-gateway`、云 archive/data sync | 保留现有本地与可配置部署入口，移除本地商业 gate；远端服务仍需其认证，未实现的无账号替代待定 | 后续 infra 核心之外的可选部署插件 | 云凭据、对象存储、E2E key 和用户配置的远端数据授权不能冒充本地商业门禁；企业策略与组织上传按下方独立方向处理 |
 | Media/data backup/export | backup、export、media paths、restore、storage diagnostics | 全部开放，但受 PII release 和用户确认保护 | 作为迁移、备份和外部 Agent 取证接口 | hybrid 下导出是稳定逃生通道，不能删除 |
 
 ### C. 对外接口与集成面
@@ -79,7 +79,7 @@
 | HTTP 写/控制 API | 设备、会议、标签、记忆、star、retention、backup、recording、data delete 等 | 开放所有本地控制，但保留用户边界和破坏性操作确认 | 只保留 infra 必需控制：recording、device、privacy、storage、health | POST/DELETE 不应因位于 API 层就整体保留；破坏性路由需要单独权限语义 |
 | `raw_sql` | 诊断和只读 SQL；Hybrid 下列访问受限，历史和隐私状态可能拒绝 | 保留给本地诊断/迁移，不作为产品授权门 | 外部 Agent 只用类型化 API | raw SQL 不是稳定 schema，容易绕过发布边界 |
 | OpenAPI | runtime `oasgen` 和手工签入文档；部分 WS/SSE/handler 不在公开快照 | 开放文档访问 | 建立真正版本化的 infra spec 和兼容测试 | 路由数量不能证明公共契约完整 |
-| MCP stdio/HTTP | `packages/screenpipe-mcp`；34 个普通工具，带 workflow/chat/pipe/team 等混合能力 | 全部本地工具开放；企业/team 工具在已配置服务可用 | 以只读上下文工具为核心，另列控制/写入/云插件 | stdio/HTTP 工具集不同；通常依赖本地 HTTP/API key 或新 engine |
+| MCP stdio/HTTP | `packages/screenpipe-mcp`；34 个普通工具，含 workflow/chat/pipe/team 等混合能力 | 本地工具开放；现有远端工具按其服务认证可用，不得门禁本地能力 | 以只读上下文工具为核心，另列控制/写入/个人远端集成；移除企业管理工具 | stdio/HTTP 工具集不同；通常依赖本地 HTTP/API key 或新 engine；裁剪企业工具时检查调用者 |
 | CLI | 29 顶层命令；`search --json`、`service install`、status、record、storage、backup、auth 等 | 本地命令全部开放；移除 login/plan/credits/license 依赖 | 优先复用 `service install` 作为后台 capture+API 入口 | `search --json` 是 daemon-free 特权旁路；需明确和 HTTP 的权限差异 |
 | CLI service | `service install`：macOS LaunchAgent、Linux systemd；Recorder=采集+API，Server=只服务已有数据 | 作为无桌面启动路径开放 | 先验证它，只有边界不足才拆 capture/query 进程 | 当前不支持 Windows；OS 权限仍需用户授权 |
 | SDK | `screenpipe-capture`、NAPI/TS、Swift、Tauri；Recorder 可写 paired-capture DB | 全部 SDK 能力开放 | 保留采集库和事件/数据接口 | SDK 的部分 audio 字段仍是预留，不等于完整 audio engine |
@@ -104,19 +104,21 @@
 | Onboarding | 登录/归因/套餐、OS 权限、引擎启动、首次配置、连接和语言 | 删除登录、归因、套餐、试用和 license 步骤；保留 OS 权限、数据目录、采集配置、API 状态和隐私说明 | 变成最小 setup/control client | 不应把“无需登录”实现成绕过 OS TCC |
 | Timeline/Search/Viewer | 回放、搜索、frame context、音频字幕、导出、星标 | 全功能开放 | 可保留为可视化客户端，不是 infra 必需 | 仍依赖本地数据和媒体生命周期 |
 | Meetings/Activity/Brain/Chat UI | 会议、台账、摘要、对话、图表、画布 | 全功能开放 | 后续可拆成 optional UI packages | UI 删除不能删除底层路由/表 |
-| Settings | screen/audio/recording、privacy、storage、models、connections、account/team/referral、notifications 等 | 保留设置功能；移除 account/plan/upgrade/referral/credits/license 门面；保留 provider、storage、privacy、API、OS permission | 最小控制面包含 recording/device/privacy/storage/health/API key/migration | 不要按 settings 文件整体删除；共享组件很多 |
+| Settings | screen/audio/recording、privacy、storage、models、connections、account/team/referral、notifications 等 | 保留设置功能；移除 account/plan/upgrade/referral/credits/license 门面；保留 provider、storage、privacy、API、OS permission | 最小控制面包含 recording/device/privacy/storage/health/API key/migration；移除企业管理设置 | 不要按 settings 文件整体删除；共享组件很多；个人连接器和同步设置仍按需保留 |
 | Tray/Dock/overlay/notifications | 暂停、录制状态、设备、健康、权限、通知、快捷入口 | 保留控制和健康通知，删除 upgrade/account/商业提示 | 可作为独立 control client 或无 UI 服务的 CLI companion | 通知不能改变采集数据完整性；暂停是用户授权边界 |
 | Connectors/browser | OAuth、日历、IM、浏览器自动化、第三方 API proxy | 开放所有已实现连接器；没有凭据时显示 unavailable | 后续与核心上下文查询隔离为 optional integrations | secrets、外发动作和第三方数据边界必须保留 |
 | Permissions/privacy/recovery | OS 权限、PII 状态、vault、DB recovery、低盘处理、健康诊断 | 保留，不能被“开放版”删除 | 作为最小控制面不可省略 | 这是平台/安全边界，不是商业功能 gate |
 
 ### F. 云、商业和企业面
 
+**已确认方向（2026-11-18）：移除企业专属能力**，包括受管设备、管理员策略与 managed settings、组织 device config、组织侧数据上传、enterprise telemetry 及企业管理服务入口；不保留 enterprise 部署适配。个人用户配置的同步、连接器及其凭据和授权仍按需保留，不默认启用；团队分享/邀请等协作功能不在此移除范围，仍按需评估。OS 权限、用户暂停/过滤、隐私释放、API 认证、单写者和数据完整性保护继续保留。此决定确定长期目标，不授权当前删除代码；实施需另立有界规格，并先核清策略消费者及已上传数据的归属、导出或删除责任。
+
 | 模块 | 当前职责、入口和数据 | 开放版 vNext | 后续 Infra 方向 | 风险/依赖 |
 |---|---|---|---|---|
 | Cloud AI gateway | `/v1/chat`、Anthropic/OpenAI-compatible、web search、voice、TTS、provider routing | 移除本地产品侧 plan/credit/模型档位门禁；保留已配置 provider；托管网关继续按服务方认证/成本规则工作 | 非核心，可拆为 optional provider adapter | 防资源耗尽限流、处理预算和第三方限额仍有效；无账号替代未自动实现 |
 | Login/account/billing/credits | Clerk、JWT、Stripe、plan、usage、upgrade、PostHog experiments | 从本地功能准入移除产品登录、付费和商业额度；JWT/OAuth 仍可用于可选远端服务 | 商业逻辑删除或另立，服务端凭据与功能资格分离 | 不能删除远端凭据后仍承诺托管服务可用 |
 | Consumer data sync/archive | 账号 bucket、E2E archive、cross-device sync | 保留并开放本地配置；已有自托管/显式凭据入口可复用；托管同步缺认证时单项不可用，新增替代方案待定 | 作为可选插件 | 远端上传必须显式启用，凭据和加密仍需保留 |
-| Team/enterprise | team API、enterprise policy、managed settings、gateway、telemetry wire、device config | 移除本地功能的商业 license/seat gate；保留部署入口与服务端团队数据授权 | 从个人 infra 核心剥离为 deployment adapter | 策略安全、租户隔离和团队数据范围保持独立，不能通过假造管理员角色开放 |
+| Team/enterprise | team API、enterprise policy、managed settings、gateway、telemetry wire、device config、组织侧上传 | 移除本地功能的商业 license/seat gate；既有远端能力仍须服务端认证，且不拦截本地功能 | 已确认移除企业专属能力及 enterprise 部署适配；团队分享/邀请在此范围之外，仍按需评估；个人用户自配的同步/连接器不属于此移除范围 | 已有组织策略文件不得继续拦截本地启动或录制；移除前核实所有策略消费者，以及已上传数据的归属、导出/删除责任；不得连带放宽 OS 权限、用户控制、隐私、API 认证或数据完整性 |
 | Workflows cloud | 云端 workflow pipeline、catalog、billing、handoff | 本地功能移除商业门禁；云 workflow 按服务端凭据工作，缺少时单项不可用；替代服务待定 | 从核心删除或作为外部 Agent service | 与本地 Activity Ledger、pipes、Pi 有交叉依赖 |
 | Updates/feedback/remote logs | 更新、公告、反馈上传、远程支持和 telemetry | 本地可用功能开放；外发默认关闭或显式开启 | 从核心采集服务移出 | 不能以遥测/公告 flag 控制核心采集 |
 
@@ -127,7 +129,7 @@
 1. **先验证开放版。** 在最新 main 上移除本地登录、trial/paywall、subscription、credits、24h history、license/enterprise consumer gate；桌面、CLI、MCP、Chat、pipes、connections、workflow 等保留功能不因商业状态禁用，远端依赖另列。
 2. **逐项验证本地全链路。** 无 Screenpipe 云账号时，完成 OS 权限授权、采集、落盘、重启恢复、HTTP 查询、MCP、CLI service 和本地/BYOK provider；缺少云服务凭据只影响对应功能。
 3. **建立开放版边界测试。** 验证未登录仍可录制；历史不被商业 24h 窗口截断；商业额度为零不关闭本地功能；enterprise/consumer 商业标志不改变本地能力；用户暂停、OS 权限、PII、真实低盘/损坏保护和选定的 API 安全策略仍生效。
-4. **再做 Infra 裁剪。** 先固定上下文查询与必要控制面合同，再按每行职责删除或插件化内部生成、业务 UI 和云功能；同时检查 A/B 中的可选派生/部署形态，不能按 A–F 整层去留。
+4. **再做 Infra 裁剪。** 先固定上下文查询与必要控制面合同，再按每行职责删除或插件化内部生成、业务 UI 和云功能；企业专属能力按已确认方向另立规格处理，同时检查 A/B 中的可选派生/部署形态，不能按 A–F 整层去留。其余能力维持按需保留或后续按收益决定，不代表默认启用或本轮批准实施。
 5. **最后决定是否拆进程。** 先复用 `screenpipe service install` 的 recorder/server 模式；只有当现有 CLI 服务无法满足独立生命周期、资源隔离或稳定 API 版本时，才拆出新的 capture/query daemon。
 
 ## 四、验收主路径

@@ -132,14 +132,16 @@ Chat 与标题的直接调用可分别核对。历史迁移目前挂在会话 ho
 | N/activity_history.rs 通用 helper | 首启摘要、Workflow 草稿等 | 先迁调用者，再决定移动或删除函数 |
 | PipeManager 与 scheduler | 桌面和独立 Engine 都会启动 | 两处构造、事件、连接触发与在跑任务一起核对 |
 | Pipe 路由 | 当前注册依赖 manager 存在 | 保留；若未来调整执行器，先让历史读取脱离 manager |
-| Pi／ACP／cloud executor | Pipe 选定执行器；原生会话另有入口 | 保留，接入用户 Provider；单项执行器去留另评 |
+| Pi／ACP／cloud executor | Pipe 选定执行器；原生会话另有入口 | 001 只改桌面 raw Pi；core PiExecutor、ACP、cloud executor 各守原合同 |
 | 通用进程清理 | ACP 复用 Pi 文件中的函数 | 物理删除 Pi 文件前迁出仍需保留的公共函数 |
 
 原生会话与 Pipe 执行是两条入口。只停一个调度器，不能推导所有内部生成已停止。[](source:session-runner) [](source:pipe-runtime) [](source:desktop-scheduler) [](source:engine-scheduler) [](source:shared-kill)
 
 ## 如何按风险安排每轮改造？ {#removal-order}
 
-先完成不做登录的版本和查询／控制验收，再按本轮规格处理下表。阶段表示依赖约束；只有本轮规格明确范围时才改动。
+001 当前先改桌面 raw Pi 的默认与托管拒绝，包含共用后台入口。它不按下表从阶段 1 开始，也不把首启或 History 改成手动触发。
+
+下表是后续结构性收敛建议。只有后续规格明确范围时才执行，不能替代 001 的任务拆解。
 
 | 建议阶段 | 具体模块候选 | 放在这里的依据 | 结束条件 |
 | --- | --- | --- | --- |
@@ -147,9 +149,11 @@ Chat 与标题的直接调用可分别核对。历史迁移目前挂在会话 ho
 | 2 · 收敛生成入口 | AI 标题、日报、Chat、Brain 创建 | 直接调用内部会话 | 统一走用户 Provider，保留已有输出 |
 | 3 · 收敛任务触发 | 会议摘要、Live View 刷新、Workflow、Cloud Agent Pipe | 事件与定时任务依赖 PipeManager | 接入用户 Provider，处理在跑任务并保留产物 |
 | 4 · 调整共享执行层 | 通用后台 helper、PipeManager、Pi／ACP／cloud executor | 仍被前述模块调用 | 消费者统一 Provider 配置，历史接口能独立工作 |
-| 5 · 再议终端与部署 | 查看器、托盘、云与企业适配 | 涉及控制替代与数据兼容 | 必要控制、旧数据读出和恢复均可用 |
+| 5 · 再议终端与部署 | 查看器、托盘、个人云集成；企业托管按已确认方向移除 | 涉及控制替代与数据兼容 | 必要控制、旧数据读出和恢复均可用 |
 
-阶段 1 到 3 可以按独立链交错推进；共享执行层要等消费者完成 Provider 迁移后再调整。Pipe 历史读取当前依赖 manager，若未来移除执行器，先解耦再处理。[](source:pipe-routes)
+阶段 1 到 3 可按独立链交错推进。共享层的结构性拆解要等消费者迁移；001 先在桌面共用入口拒绝托管，不拆执行器。
+
+Pipe 历史读取当前依赖 manager，若未来移除执行器，先解耦再处理。[](source:pipe-routes)
 
 @callout level=warning title="停用不等于清理用户数据"
 | 不删除历史 migration，不用清表来模拟回滚。先停止运行入口，再单独规划数据迁移或清理。 |

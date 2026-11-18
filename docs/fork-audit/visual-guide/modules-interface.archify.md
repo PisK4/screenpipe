@@ -100,9 +100,13 @@
 | scheduler > selected-executor | 触发任务 |
 | selected-executor > provider | 生成结果 |
 
+001 已确认所有桌面构建的 raw Pi 拒绝 Cloud，含共用后台入口。core PiExecutor、ACP、CLI 保留各自合同。
+
+下表其他开放或收敛建议仍需独立规格。标题、Brain、Live View、Agent setup 和 Cloud Agent 不因 001 自动获准改造。
+
 | 模块 | 不做登录的版本 | 后续 Infra |
 | --- | --- | --- |
-| Pi runtime 与 provider | 保留并去付费拦截 | 保留并接入用户 Provider |
+| 桌面 raw Pi 与 provider | 001 先解除默认托管与 Cloud 派发 | 保留并接入用户 Provider；独立执行链另评 |
 | ACP | 按实际 Harness 凭据使用 | 外部互操作可选 |
 | skills | 保留已有本地说明 | 留外部读取必需包 |
 | pipes | 本地功能先开放 | 保留，接入用户 Provider；插件化另评 |

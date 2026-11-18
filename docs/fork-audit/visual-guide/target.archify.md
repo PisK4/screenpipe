@@ -6,7 +6,7 @@
 - 查询和控制分开，来源与失败状态稳定。
 - 桌面、内置 AI 和远端集成接入用户配置，逐个收敛。
 
-@answer scope="建议目标 · 尚未实现 · 现有能力基线 c16ac155a"
+@answer scope="建议目标 · 企业托管按已确认方向移出 · 尚未实施 · 现有能力基线 c16ac155a"
 @meta locale=zh-CN style=clean quality_profile=showcase
 @source service title="现有 CLI 服务形态" path=crates/screenpipe-engine/src/cli/service.rs lines=17:80
 @source capture title="可独立复用的采集库" path=crates/screenpipe-capture/src/lib.rs lines=5:16
@@ -35,7 +35,7 @@
 | 谁理解屏幕结构 | a11y、OCR、semantic | 继续作为上下文来源 |
 | 谁写日报或计划 | 内部 Pi、ACP 与任务执行器 | 内置 AI（自选 Provider）或外部 Agent |
 | 谁做日常操作 | 完整桌面、CLI、本地 API | 保留必要控制，查看器可选 |
-| 谁接触云服务 | 网关、同步、连接器、团队 | 明确启用的独立适配 |
+| 谁接触云服务 | 模型网关、个人同步、用户配置连接器 | 用户明确启用的独立适配 |
 | 调用者拿到什么 | HTTP JSON、MCP 文本、CLI JSONL | 固定来源、时间、分页与失败约定 |
 
 各入口的字段见目录中的“外部怎么读数据”。目标先固定各入口差异，再决定是否统一。
@@ -57,9 +57,10 @@
 | speakers | 说话人处理 | optional |
 | formats | Hybrid、Vault、备份部署 | optional | source:descriptor |
 | viewer | 时间线与可选查看器 | optional |
-| integrations | 同步、企业、连接器 | optional |
+| integrations | 个人同步、用户配置连接器 | optional |
 | outside | 移出核心 | destination |
 | commerce | 产品登录与付费分级 | outside |
+| enterprise | 企业托管与组织上传 | outside |
 
 @callout level=warning title="可选实现也有兼容责任"
 | 选择精简 Hybrid、Vault 或同步时，先安排已存数据的读取、导出和恢复。已有格式不能突然读不出来。 |
