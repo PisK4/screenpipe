@@ -18,21 +18,23 @@
 
 ```bash
 # 完整交接包：窗口统计 + 任务状态 + 数据新鲜度 + App 身份/健康 + key 可用性 + 日志尾部
-bun scripts/diagnostics-summarize.ts --hours 24 --report > /tmp/screenpipe-diag-report.txt
+mkdir -p ~/.screenpipe/diagnostics/reports
+bun scripts/diagnostics-summarize.ts --hours 24 --report > ~/.screenpipe/diagnostics/reports/report-$(date +%Y%m%d-%H%M).txt
 ```
 
-把 `/tmp/screenpipe-diag-report.txt` 的内容整段粘贴给新会话即可。更长窗口用 `--hours 168`（7 天）；指定文件用 `--file <path>`。报告已按 PID/`engine_started_at` 分段差分，并对日志做密钥脱敏。
+报告写在 `~/.screenpipe/diagnostics/reports/`，比 `/tmp` 更耐久，重启后仍在。新会话可以直接读取最新报告文件，也可以把内容整段粘贴。更长窗口用 `--hours 168`（7 天）；指定文件用 `--file <path>`。报告已按 PID/`engine_started_at` 分段差分，并对日志做密钥脱敏。
 
 ## 新会话触发语
 
 对话关闭后，在新的 Claude Code 会话中打开本仓库并粘贴：
 
 ```text
-这是我刚生成的常驻诊断采样报告：
-<粘贴 bun scripts/diagnostics-summarize.ts --hours 24 --report 的完整输出>
+先读取 ~/.screenpipe/diagnostics/reports/ 下最新的 report-*.txt，以及
+specs/005-performance-diagnostics/observation-runbook.md、acceptance.md、spec.md。
+如果最新报告不存在，先运行：
+bun scripts/diagnostics-summarize.ts --hours 24 --report
 
-请先读 specs/005-performance-diagnostics/observation-runbook.md、acceptance.md、spec.md，
-再按报告定位问题。要求：
+然后按报告定位问题。要求：
 1. 先按手册的排障表归类，列出证据（哪个字段、哪一行）。
 2. 给出根因假设和最小修复方案；区分“口径正常”与“真实异常”。
 3. 不要重启 App、不要改 LaunchAgent、不要改采样数据、不要提交；
