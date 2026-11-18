@@ -1,6 +1,6 @@
 # 采集与存储 {#core-guide}
 
-长期保留采集、持久存储和查询。可选处理一个个决定，已有数据要继续可读。
+长期保留采集、持久存储、查询和内置 AI。可选处理一个个决定，已有数据要继续可读。
 
 - 画面、文字、音频分别采集，用户可以单独关闭。
 - 转录、规则整理和隐私处理各有职责。
@@ -74,11 +74,11 @@
 | Activity Ledger | 保留现有能力 | 保留确定性台账候选 |
 | PII 脱敏 | 保留用户配置 | 继续守住数据释放边界 |
 | 资源与磁盘治理 | 保留 | 后台工作不能挤掉录制 |
-| 模型生成的日报、会议摘要 | 先保留 | 移给外部 Agent 或插件 |
+| 模型生成的日报、会议摘要 | 保留 | 使用用户自选 Provider |
 
-@callout level=warning title="删除内部 Agent 前先区分"
-| 语音转文字、PII、semantic 和 Activity Ledger 都有独立实现。删 Pi 时，不能把它们一起删掉。[](source:audio) [](source:semantic) [](source:ledger) |
-| Activity History 的叙述生成调用内部 Agent，需另行处理。移出 Pi 后仍要清理接线并验收保留能力。[](source:activity-history) |
+@callout level=warning title="调整内部 Agent 前先区分"
+| 语音转文字、PII、semantic 和 Activity Ledger 都有独立实现。调整 Pi 边界时，不能把它们一起删掉。[](source:audio) [](source:semantic) [](source:ledger) |
+| Activity History 的叙述生成调用内部 Agent，需另行处理。调整 Pi 边界后仍要清理接线并验收保留能力。[](source:activity-history) |
 
 ## 存储里哪些必须守住？ {#storage-map}
 
@@ -111,7 +111,7 @@
 | 凭据加密库 | 基础保护 | 继续保存凭据时保留保护 |
 | Vault | 可选隐私能力 | 锁定、解锁与恢复路径清楚 |
 | Sync、Archive | 可选部署插件 | 明确启用后才上传 |
-| Gateway、企业数据上传 | 可选部署插件 | 租户授权与本地查询分开 |
+| Gateway、企业数据上传 | 企业专属能力已确认列入移除方向 | 个人同步与连接器另按需保留，并保留其显式授权 |
 
 凭据库、Vault 和同步各自独立。它们不能按同一个“云模块”整体删除。[](source:secrets) [](source:vault) [](source:sync)
 

@@ -3,7 +3,7 @@
 开放本地功能，同时保留远端服务确实需要的凭据和数据授权。
 
 - 本地付费资格与远端授权分别处理。
-- 同步、团队和连接器按需要独立配置。
+- 个人同步和连接器按需独立配置；企业托管与组织上传列入移除方向。
 - F01–F12 历史迁移内容已移至目录底部附录。
 
 @answer scope="不做登录的版本已定方向 · Infra 去留为建议 · 基线 c16ac155a"
@@ -27,14 +27,18 @@
 | keep | 保留确实需要的使用边界 | boundaries |
 | os | OS 权限与用户暂停 | keep |
 | privacy | 隐私、完整性与 API 安全 | keep |
-| remote | 外部凭据和团队数据授权 | keep | source:secrets |
+| remote | 外部凭据与显式数据授权 | keep | source:secrets |
+
+001 已确认：所有桌面构建的 raw Pi 拒绝 Cloud。组织策略在 001 范围内仍保留；长期方向已确认移除企业托管，实施另立规格。独立 CLI、core PiExecutor 与 ACP 按各自合同运行。
+
+下表是跨切片方向。账号、计费或云 Workflow 的删除仍需独立规格与授权；企业托管已确认列入移除方向，实施仍需独立规格。当前路线与未实施状态见首页。
 
 | 模块 | 不做登录的版本 | Infra 阶段建议 |
 | --- | --- | --- |
-| Cloud AI gateway | 去本地套餐、credits 和模型档位拦截 | 可选 provider adapter |
+| Cloud AI gateway | 001 的桌面 raw Pi 不再注册或派发 | 其他独立链另评；不作为桌面隐式后备 |
 | Login、billing、credits | 从本地功能准入移除 | 付费逻辑删除或另立 |
 | Consumer sync、archive | 显式配置，远端认证保留 | 可选同步插件 |
-| Team、enterprise | 去本地 license/seat 功能分级 | 可选部署适配 |
+| Team、enterprise | 已确认移除企业托管、管理员策略、受管设备与组织上传方向；不再由 license/seat 决定本地功能 | 移除企业专属服务与部署适配；团队分享/邀请不在此范围；个人同步和用户配置连接器仍按需保留 |
 | 云 workflow | 本地功能不再查付费资格 | 移出核心或由外部服务承担 |
 | Updates、feedback、remote logs | 外发按本地设置或明确启用 | 从采集核心移出 |
 | Connectors、browser actions | 按凭据与用户动作边界可用 | 可选集成 |
@@ -48,7 +52,7 @@
 @architecture id=remote-flow title="本地可用与远端授权分开"
 | configured | 显式启用集成 | backend |
 | credential | 对应服务凭据 | security | source:secrets |
-| remote-service | 模型、同步或团队 | cloud |
+| remote-service | 模型、个人同步或用户配置连接器 | cloud |
 | unavailable | 单项不可用 | backend |
 | configured > credential | 使用前 |
 | credential > remote-service | 有效 |
@@ -57,13 +61,13 @@
 | 情况 | 不做登录的版本应呈现 | 仍需决定 |
 | --- | --- | --- |
 | 产品未登录 | 本地功能按配置可用 | 账号相关页面如何移出 |
-| 模型没有 key | 对应模型不可用 | 本地、BYOK 或自托管适配 |
+| 模型没有 key | 无密钥本地服务可用；需认证的 Provider 提示补凭据 | 按各 Provider 规则校验，不要求虚构 key |
 | OAuth 失效 | 对应连接器要求重新授权 | 外发动作与授权范围 |
-| 团队或同步不可达 | 明确报告该服务状态 | 数据连续性与恢复方式 |
+| 用户已启用的远端服务不可达 | 明确报告该服务状态 | 数据连续性与恢复方式 |
 | 不需要远端能力 | 按本地配置运行 | 插件安装与升级边界 |
 
 @callout level=warning title="托管服务不会自动变为无凭据服务"
-| 本地解锁后，远端 JWT、OAuth、团队数据授权和模型费用仍然存在。 |
+| 本地解锁后，模型与用户自配连接器仍可能需要远端 JWT、OAuth、数据授权和服务费用。已确认移除的企业托管策略与组织上传不含在内。 |
 | 已有本地、BYOK 或自托管入口可复用。缺少的替代服务需要另行实现。 |
 | 开放全部功能不表示默认上传、联网或执行自动化。 |
 

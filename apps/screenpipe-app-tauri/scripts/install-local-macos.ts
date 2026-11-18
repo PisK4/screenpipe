@@ -33,6 +33,22 @@ function command(args: string[]): string {
   return output.trim();
 }
 
+export function requirementVerifyArgs(requirement: string, bundle: string): string[] {
+  // Inline requirement specifications use -r; -R treats the string as a file.
+  return ["/usr/bin/codesign", "--verify", "--deep", "--strict", "-r", requirement, bundle];
+}
+
+// 交接 helper 直接 exec 替代包，绕过 LaunchServices 的逐 CDHash Gatekeeper
+// 评估。本地签名包没有公证票据，那次 exec 可能被拒绝，即使 bundle 验签通过。
+// 通过 LaunchServices 重新打开已安装包等同于用户路径，让系统评估新 CDHash。
+// 但 helper 在旧进程退出后还要等待系统释放采集资源；这段窗口里 3030 必然为空。
+// 因此兜底必须确认 helper 已不在，且已安装可执行进程尚未启动，不能只看端口。
+export function shouldRelaunchThroughLaunchServices(state: {
+  oldExited: boolean; listener: number | undefined; appRunning: boolean; handoffRunning: boolean;
+}): boolean {
+  return state.oldExited && state.listener === undefined && !state.appRunning && !state.handoffRunning;
+}
+
 export function localInstallEnvironment(source: NodeJS.ProcessEnv, identity: string): NodeJS.ProcessEnv {
   const env = { ...source };
   for (const name of Object.keys(env)) {
@@ -93,9 +109,52 @@ function listener(port: number): number | undefined {
   return Number(owners[0]);
 }
 
-function processStamp(pid: number): string | undefined {
+type ProcessStamp = { state: "running"; value: string } | { state: "exited" };
+type ProcessRow = { pid: number; uid: number; comm: string; args: string };
+
+const RELAUNCH_HELPER_ARG = "screenpipe-updater-relaunch-helper";
+
+// ps 退出 1 且无输出表示进程已退出；其他失败是被检查错误，不能当成“已退出”。
+export function classifyProcessStamp(result: { exitCode: number; stdout: string; stderr: string }): ProcessStamp {
+  const value = result.stdout.trim();
+  if (result.exitCode === 0 && value) return { state: "running", value };
+  if (result.exitCode === 1 && !value && !result.stderr.trim()) return { state: "exited" };
+  throw new Error(`无法检查进程状态（${result.exitCode}）：${result.stderr.trim()}`);
+}
+
+function processStamp(pid: number): ProcessStamp {
   const result = Bun.spawnSync(["/bin/ps", "-p", String(pid), "-o", "lstart="], { stdout: "pipe", stderr: "pipe" });
-  return result.exitCode === 0 ? new TextDecoder().decode(result.stdout).trim() : undefined;
+  return classifyProcessStamp({ exitCode: result.exitCode, stdout: new TextDecoder().decode(result.stdout),
+    stderr: new TextDecoder().decode(result.stderr) });
+}
+
+// 运行中且启动时间仍为原值才算原进程；PID 被复用视为旧实例已退出。
+function stillOriginalProcess(pid: number, stamp: string): boolean {
+  const current = processStamp(pid);
+  return current.state === "running" && current.value === stamp;
+}
+
+// 解析 ps -ax -o pid=,uid=,comm=,args=；只依赖无空格的 comm 目标，异常行跳过。
+export function parseRunningProcesses(text: string): ProcessRow[] {
+  const rows: ProcessRow[] = [];
+  for (const line of text.split("\n")) {
+    const match = /^\s*(\d+)\s+(\d+)\s+(\S+)(?:\s(.*))?$/.exec(line);
+    if (match) rows.push({ pid: Number(match[1]), uid: Number(match[2]), comm: match[3], args: match[4] ?? "" });
+  }
+  return rows;
+}
+
+// helper exec 前后 PID 不变：exec 前 comm 为 /bin/sh 且参数含标记；exec 后
+// argv[0] 变成已安装可执行路径，与手动启动的实例一样计入 app。
+// ps -ax 的 comm 会截断到 16 字符，因此实例识别用 args 首项。
+export function runningCopies(text: string, executable: string): { app: boolean; handoff: boolean } {
+  const uid = process.getuid!();
+  const rows = parseRunningProcesses(text);
+  return {
+    app: rows.some(row => row.uid === uid && row.args.split(/\s+/)[0] === executable),
+    handoff: rows.some(row => row.uid === uid && row.comm === "/bin/sh"
+      && row.args.split(/\s+/).includes(RELAUNCH_HELPER_ARG)),
+  };
 }
 
 function registeredIdentity(pid: number): RunningIdentity | undefined {
@@ -115,9 +174,11 @@ function registeredIdentity(pid: number): RunningIdentity | undefined {
 function verifyOwner(pid: number, bundle: Bundle): string {
   requireCondition(command(["/bin/ps", "-p", String(pid), "-o", "comm="]) === EXECUTABLE,
     "端口 owner 不是已安装的 App");
-  const stamp = processStamp(pid);
+  const current = processStamp(pid);
+  requireCondition(current.state === "running", "端口 owner 进程已退出");
+  const stamp = current.value;
   const identity = registeredIdentity(pid);
-  requireCondition(stamp && identity?.hash === bundle.hash && identity.identifier === bundle.identifier
+  requireCondition(identity?.hash === bundle.hash && identity.identifier === bundle.identifier
     && identity.executable === EXECUTABLE && identity.uid === process.getuid!(),
   "旧实例未注册匹配的主动交接身份；请由用户正常退出，不允许强制替换");
   const launchTime = Date.parse(stamp);
@@ -141,6 +202,13 @@ export function persistedFrames(value: Health, since: number): number | undefine
     || !Number.isFinite(frames) || frames! <= 0
     || !(Date.parse(value.last_frame_timestamp ?? "") >= since)) return undefined;
   return frames;
+}
+
+// 只有同一 PID 的持久帧计数增长才算连续写入；PID 变化时重新起算。
+export function frameGrowth(current: { pid: number; first: number } | undefined, pid: number, count: number):
+  { state: { pid: number; first: number }; grown: boolean } {
+  if (!current || current.pid !== pid) return { state: { pid, first: count }, grown: false };
+  return { state: current, grown: count > current.first };
 }
 
 // macOS 原子交换不会留下安装路径缺失的窗口，旧 bundle 完整留在暂存位置。
@@ -179,7 +247,7 @@ async function install(checkOnly: boolean): Promise<void> {
   requireCondition(await build.exited === 0, "官方签名构建失败；已安装 App 未改动");
   const candidate = inspectBundle(CANDIDATE);
   validateReplacement(old, candidate);
-  command(["/usr/bin/codesign", "--verify", "--deep", "--strict", "-R", old.requirement, CANDIDATE]);
+  command(requirementVerifyArgs(old.requirement, CANDIDATE));
   if (candidate.hash === old.hash) {
     console.log("构建结果与已安装版本一致，无需重启。");
     return;
@@ -193,7 +261,7 @@ async function install(checkOnly: boolean): Promise<void> {
   try {
     command(["/usr/bin/ditto", CANDIDATE, backup]);
     requireCondition(inspectBundle(backup).hash === candidate.hash, "暂存包与已验证产物不一致");
-    requireCondition(inspectBundle(INSTALLED).hash === old.hash && processStamp(pid) === stamp
+    requireCondition(inspectBundle(INSTALLED).hash === old.hash && stillOriginalProcess(pid, stamp)
       && listener(3030) === pid && listener(11435) === pid, "构建期间 App 或进程已改变，取消安装");
     verifyOwner(pid, old);
     requireCondition(persistedFrames(await health(), Date.now() - 120_000) !== undefined,
@@ -208,28 +276,44 @@ async function install(checkOnly: boolean): Promise<void> {
     receipt.stage = "waiting_for_capture";
     save();
     const deadline = Date.now() + 120_000;
-    let firstCount: number | undefined;
+    let frameState: { pid: number; first: number } | undefined;
     let lastProgress = 0;
+    let relaunched = false;
     while (Date.now() < deadline) {
       if (Date.now() - lastProgress > 10_000) {
         console.log("等待旧实例完成交接、新实例连续持久化屏幕帧……");
         lastProgress = Date.now();
       }
       const nextPid = listener(3030);
-      if (processStamp(pid) !== stamp && nextPid && nextPid !== pid && listener(11435) === nextPid) {
+      const oldExited = !stillOriginalProcess(pid, stamp);
+      // 旧实例已退出但端口为空时，共用 helper 可能还在等待系统释放采集资源
+      // 或正要 exec。只有 helper 已结束且替代进程尚未出现才允许一次兜底。
+      if (!relaunched && oldExited && nextPid === undefined) {
+        const copies = runningCopies(command(["/bin/ps", "-ax", "-o", "pid=,uid=,comm=,args="]), EXECUTABLE);
+        if (shouldRelaunchThroughLaunchServices({
+          oldExited, listener: nextPid, appRunning: copies.app, handoffRunning: copies.handoff,
+        })) {
+          relaunched = true;
+          console.log("旧实例已退出，交接 helper 与替代实例均不存在；通过 LaunchServices 重新打开已安装 App。");
+          command(["/usr/bin/open", "-a", INSTALLED]);
+        }
+      }
+      if (oldExited && nextPid && nextPid !== pid && listener(11435) === nextPid) {
         const registration = registeredIdentity(nextPid);
         if (registration?.hash === candidate.hash) {
           let next: Health | undefined;
           try { next = await health(); } catch { /* 重启中的瞬时 HTTP 错误继续等待。 */ }
           const count = next && persistedFrames(next, started);
           if (count !== undefined) {
-            firstCount ??= count;
-            if (count > firstCount) {
+            // 计数按进程重新起算，避免重启前后两个进程的帧数拼成连续增长。
+            const growth = frameGrowth(frameState, nextPid, count);
+            frameState = growth.state;
+            if (growth.grown) {
               verifyOwner(nextPid, candidate);
               receipt.newPid = nextPid;
               receipt.stage = "verified";
               save();
-              console.log(`安装验证通过：PID ${nextPid}，持久帧 ${firstCount} → ${count}，原数据目录不变。`);
+              console.log(`安装验证通过：PID ${nextPid}，持久帧 ${frameState.first} → ${count}，原数据目录不变。`);
               console.log(`安装记录：${join(directory, "install.json")}`);
               return;
             }

@@ -16,8 +16,11 @@
 | [FEATURE-INVENTORY.md](FEATURE-INVENTORY.md) | 上游产品有什么：采集、存储、接口、Agent、桌面、云/商业/企业六个功能面，以及跨面依赖和 C1–C7 复核 |
 | [DECISION-MATRIX.md](DECISION-MATRIX.md) | 各模块做什么：入口、数据、开放版策略、后续 Infra 建议、风险和依赖 |
 | [上游增量与 infra 化评估](INFRA-化评估.md) | 分叉后上游重点变化、现有无桌面路径、数据契约和 Infra 可行性 |
+| [本地 AI Infra 精简评估](LOCAL-INFRA-CUT-PLAN.md) | 保留内置 AI 与对外接口、开放用户 Provider 的方向；企业托管、商业托管与个人集成的删减边界、依赖与验收；固定 `ff559ab87` 调查，相关增量复核至 `65a6717b7`，`09db6086a` 仅核文件范围 |
 
-当前用户方向是**新版取消产品登录、套餐、额度和商业功能授权，保留功能全部开放；后续再按 Infra 目标精简**。文末 §16 记录当前方向；以下 F01–F12 与四份统计附录保留旧个人分支的历史事实。
+当前已合入中文本地个人版，个人模式具备免产品账号和商业门禁的条件旁路；源码仍维护组织与商业路径。2026-11-17 的[精简评估](LOCAL-INFRA-CUT-PLAN.md)按用户最新方向修订：保留 Chat、摘要、建议等内置 AI，用用户自己的 Provider，同时提供 HTTP/CLI/MCP；旧稿整体退出生成/Pipe/runtime 的建议已撤回。企业托管（受管设备、管理员策略、组织侧上传）已确认为移除方向，实施另立规格；团队分享、商业托管与个人集成仍按评估建议或按需保留。以下旧个人分支统计和其他文档的 `c16ac155a` 基线继续作为历史，涉及新方向的取舍以该评估为准。
+
+用户方向是**本地可运行、无需产品账号；保留内置 AI 并开放用户模型接入，同时向外部 Agent 提供上下文接口**。精简围绕无关产品依赖、重复实现及退役代码，减少维护量。文末 §16 保留此前阶段决定；以下 F01–F12 与四份统计附录是旧个人分支的历史事实。
 
 <!-- doc-covers: apps/screenpipe-app-tauri, crates/screenpipe-core, crates/screenpipe-db, crates/screenpipe-engine, crates/screenpipe-config, crates/screenpipe-audio, crates/screenpipe-redact, doc, wayfinder, .factory -->
 <!-- doc-verified: 8a290007e -->
@@ -363,7 +366,7 @@ Specta 绑定和 Tauri schema 的重新生成（`d9aa62204`、`62dc9631e`）是�
 - **F06 Soft-light 暂列后续候选。** 用户认可保留价值，但未明确将整套视觉重做纳入当前范围。
 - **F08 Intent Card、F07 Cue 品牌、F04 `~/.cue` 默认路径和 F09.1–F09.3 个人 Pi 定制不迁移。** F09.4 CJK 搜索是全局检索修复，单独对照上游评估，不随 Pi 一起删除。F02 默认 Ollama、免登录 Daily Summary 的旧实现及 F10 构建工具不作为新版的必然依赖；上游已有的相应功能仍受全开放目标覆盖。
 
-取消商业门禁不改变 OS 采集授权、用户暂停/过滤、PII 释放、数据完整性或真实低盘保护。商业额度与后台资源预算、服务防护限流分别处理；本地 API 的 loopback/LAN 认证策略另作部署决策。上游云 JWT、团队数据授权、第三方 OAuth 和模型费用仍是对应服务的依赖。功能开放不等于默认打开所有采集项、上传和自动化；非必要遥测建议默认关闭。
+取消商业门禁不改变 OS 采集授权、用户暂停/过滤、PII 释放、数据完整性或真实低盘保护。商业额度与后台资源预算、服务防护限流分别处理；本地 API 的 loopback/LAN 认证策略另作部署决策。个人同步、用户配置的连接器和对应第三方授权仍是各自服务的依赖；企业托管策略、受管设备与组织上传已确认为移除方向，见 [决策矩阵](DECISION-MATRIX.md) § F。功能开放不等于默认打开所有采集项、上传和自动化；非必要遥测建议默认关闭。
 
 长期方向是保留上下文采集、存储、索引和数据查询接口，把总结分析交给外部 Agent。上游自身的 Pi、Chat、Pipe、Workflow 和 Cloud Agent 在后续独立阶段逐项裁剪；开放版先保留现有功能。建议先复用 CLI service 的 Recorder/Server 及现有采集库，验证后再决定是否需要新 daemon。具体边界见 [功能清单](FEATURE-INVENTORY.md)、[决策矩阵](DECISION-MATRIX.md) 和 [infra 化评估](INFRA-化评估.md)；实施顺序和模块去留建议不代表本轮已授权生产改造。
 

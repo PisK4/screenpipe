@@ -1282,6 +1282,12 @@ impl SCServer {
             // Vision/audio pipeline metrics (not in OpenAPI spec — external types)
             .route("/vision/metrics", get(vision_metrics_handler))
             .route("/audio/metrics", get(audio_metrics_handler))
+            // 本地资源诊断（只读，不在 OpenAPI spec；形状不稳定，可随时移除）。
+            // 不要加入 search_only 白名单或 API auth 豁免。
+            .route(
+                "/diagnostics/resources",
+                get(crate::routes::diagnostics::diagnostics_resources_handler),
+            )
             // HD recording — bound sessions (meeting / timer / prewarm-pending),
             // no indefinite mode. Every session has a natural end condition.
             // GET    /capture/hd            → current snapshot

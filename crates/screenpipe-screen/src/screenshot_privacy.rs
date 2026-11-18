@@ -16,6 +16,8 @@ use std::time::{Duration, Instant};
 mod scene;
 
 #[cfg(target_os = "macos")]
+mod cg_window;
+#[cfg(target_os = "macos")]
 pub(crate) mod consent;
 #[cfg(target_os = "linux")]
 mod linux;
@@ -62,6 +64,42 @@ struct CapturedPixels {
     image: DynamicImage,
     captured_at: chrono::DateTime<chrono::Utc>,
     native_timestamp: bool,
+}
+
+/// 截图合成路径的只读累计计数快照（进程启动以来）。
+/// 读取方必须用两次快照的差值；单点值没有意义。
+#[derive(Debug, Clone, Default, serde::Serialize)]
+pub struct ScreenshotRenderStats {
+    /// 平台是否有原生合成计数；非 macOS 恒为 false 且其余字段为零。
+    pub supported: bool,
+    pub prepares: u64,
+    pub prepared_frames: u64,
+    pub probe_renders: u64,
+    pub capture_renders: u64,
+    pub renders_total: u64,
+    pub base_rgba_copies: u64,
+    /// render 内分配/拷贝的累计字节（canvas + BGRA→RGBA + Coverage 克隆）。
+    pub render_bytes: u64,
+    /// prepare 内分配/拷贝的累计字节（原生采样 + restore 层深拷贝）。
+    pub prepare_bytes: u64,
+    pub restore_reuses: u64,
+    pub restore_skips: u64,
+    pub restore_samples: u64,
+    pub restore_layer_clones: u64,
+    pub coverage_samples: u64,
+    pub coverage_clones: u64,
+}
+
+/// 当前进程的截图合成累计计数；非 macOS 返回 supported=false 的全零快照。
+pub fn screenshot_render_stats() -> ScreenshotRenderStats {
+    #[cfg(target_os = "macos")]
+    {
+        macos::render_stats()
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        ScreenshotRenderStats::default()
+    }
 }
 
 pub fn uses_positive_selection(filters: &WindowFilters) -> bool {

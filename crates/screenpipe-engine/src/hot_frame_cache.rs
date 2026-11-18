@@ -68,6 +68,18 @@ impl HotAudio {
     }
 }
 
+/// 热缓存只读统计快照。字节是估算值：只覆盖结构体与字符串内容，
+/// 不含分配器元数据、Arc 控制块与 BTreeMap 节点。
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct HotFrameCacheStats {
+    pub frame_entries: u64,
+    pub audio_entries: u64,
+    pub struct_bytes: u64,
+    pub string_bytes: u64,
+    pub estimated_total_bytes: u64,
+    pub approximate: bool,
+}
+
 /// In-memory cache for today's frames and audio.
 ///
 /// Uses BTreeMap for O(log n) insert and efficient time-range queries.
@@ -87,6 +99,9 @@ pub struct HotFrameCache {
     /// before responding to time-range requests so they don't return empty.
     warm_ready_tx: watch::Sender<bool>,
     warm_ready_rx: watch::Receiver<bool>,
+    /// 诊断统计的 15s memo，避免轮询反复扫描 BTreeMap。
+    /// 临界区只做取值/写入，绝不跨 `.await`。
+    stats_memo: std::sync::Mutex<Option<(std::time::Instant, HotFrameCacheStats)>>,
 }
 
 impl Default for HotFrameCache {
@@ -110,6 +125,7 @@ impl HotFrameCache {
             cache_warm_start: RwLock::new(None),
             warm_ready_tx: warm_tx,
             warm_ready_rx: warm_rx,
+            stats_memo: std::sync::Mutex::new(None),
         }
     }
 
@@ -224,6 +240,69 @@ impl HotFrameCache {
                 warn!("hot_frame_cache: wait_warm timed out after {:?}", max_wait);
                 false
             }
+        }
+    }
+
+    /// 诊断用缓存统计。15s 内复用上次结果；过期后重新扫描。
+    /// 日切只在 push 时发生，所以跨日且无新帧时统计最多滞后一个 rollover。
+    pub async fn stats(&self) -> HotFrameCacheStats {
+        const STATS_MEMO_TTL: std::time::Duration = std::time::Duration::from_secs(15);
+        if let Ok(memo) = self.stats_memo.lock() {
+            if let Some((at, stats)) = memo.as_ref() {
+                if at.elapsed() < STATS_MEMO_TTL {
+                    return stats.clone();
+                }
+            }
+        }
+        let stats = self.stats_uncached().await;
+        if let Ok(mut memo) = self.stats_memo.lock() {
+            *memo = Some((std::time::Instant::now(), stats.clone()));
+        }
+        stats
+    }
+
+    /// 不做 memo 的统计；供测试与首次计算使用。
+    pub(crate) async fn stats_uncached(&self) -> HotFrameCacheStats {
+        let mut string_bytes = 0u64;
+        let (frame_entries, frame_struct_bytes) = {
+            let frames = self.frames.read().await;
+            for frame in frames.values() {
+                string_bytes += frame_string_bytes(frame);
+            }
+            (
+                frames.len() as u64,
+                frames.len() as u64 * std::mem::size_of::<HotFrame>() as u64,
+            )
+        };
+        let (audio_entries, audio_struct_bytes) = {
+            let audio = self.audio.read().await;
+            let mut entries = 0usize;
+            let mut capacity = 0usize;
+            for list in audio.values() {
+                entries += list.len();
+                // retain 不缩容，capacity 更接近实际保留的槽位。
+                capacity += list.capacity();
+                for entry in list {
+                    string_bytes += (entry.transcription.len()
+                        + entry.device_name.len()
+                        + entry.audio_file_path.len()
+                        + entry.speaker_name.as_deref().map_or(0, str::len))
+                        as u64;
+                }
+            }
+            (
+                entries as u64,
+                capacity as u64 * std::mem::size_of::<HotAudio>() as u64,
+            )
+        };
+        let struct_bytes = frame_struct_bytes + audio_struct_bytes;
+        HotFrameCacheStats {
+            frame_entries,
+            audio_entries,
+            struct_bytes,
+            string_bytes,
+            estimated_total_bytes: struct_bytes + string_bytes,
+            approximate: true,
         }
     }
 
@@ -434,6 +513,18 @@ fn find_audio_for_frame(
     entries
 }
 
+/// HotFrame 内所有字符串载荷的字节数（不计 Arc 控制块）。
+fn frame_string_bytes(frame: &HotFrame) -> u64 {
+    (frame.device_name.len()
+        + frame.app_name.len()
+        + frame.window_name.len()
+        + frame.ocr_text_preview.len()
+        + frame.snapshot_path.len()
+        + frame.capture_trigger.len()
+        + frame.browser_url.as_deref().map_or(0, str::len)
+        + frame.machine_id.as_deref().map_or(0, str::len)) as u64
+}
+
 /// Convert a HotFrame + audio into the existing TimeSeriesFrame format.
 fn hot_frame_to_timeseries(hot: &HotFrame, audio_entries: Vec<AudioEntry>) -> TimeSeriesFrame {
     let device_frame = DeviceFrame {
@@ -585,5 +676,85 @@ mod tests {
 
         let yesterday = Utc::now() - chrono::Duration::days(1);
         assert!(!cache.is_today(yesterday).await);
+    }
+
+    fn stats_frame(now: DateTime<Utc>, ocr_text: &str) -> HotFrame {
+        HotFrame {
+            frame_id: 7,
+            timestamp: now,
+            device_name: "monitor_0".into(),
+            app_name: "StatsApp".into(),
+            window_name: "StatsWindow".into(),
+            ocr_text_preview: ocr_text.into(),
+            snapshot_path: "/tmp/stats.jpg".into(),
+            browser_url: None,
+            capture_trigger: "click".into(),
+            offset_index: 0,
+            fps: 0.033,
+            machine_id: None,
+        }
+    }
+
+    fn stats_audio(now: DateTime<Utc>, transcription: &str) -> HotAudio {
+        HotAudio {
+            audio_chunk_id: 9,
+            timestamp: now,
+            transcription: transcription.into(),
+            device_name: "mic_0".into(),
+            is_input: true,
+            audio_file_path: "/tmp/stats.mp4".into(),
+            duration_secs: 1.0,
+            start_time: None,
+            end_time: None,
+            speaker_id: None,
+            speaker_name: None,
+        }
+    }
+
+    #[tokio::test]
+    async fn stats_counts_entries_and_estimates_bytes() {
+        let cache = HotFrameCache::new();
+        let now = Utc::now();
+        cache.push_frame(stats_frame(now, "hello stats")).await;
+        cache.push_audio(stats_audio(now, "audio stats")).await;
+
+        let stats = cache.stats_uncached().await;
+        assert_eq!(stats.frame_entries, 1);
+        assert_eq!(stats.audio_entries, 1);
+        let struct_floor =
+            (std::mem::size_of::<HotFrame>() + std::mem::size_of::<HotAudio>()) as u64;
+        assert!(stats.struct_bytes >= struct_floor);
+        assert!(stats.string_bytes >= ("hello stats".len() + "audio stats".len()) as u64);
+        assert_eq!(
+            stats.estimated_total_bytes,
+            stats.struct_bytes + stats.string_bytes
+        );
+        assert!(stats.approximate);
+    }
+
+    #[tokio::test]
+    async fn stats_does_not_serialize_cached_text() {
+        let cache = HotFrameCache::new();
+        let now = Utc::now();
+        cache
+            .push_frame(stats_frame(now, "SECRET_SENTINEL_FRAME"))
+            .await;
+        cache
+            .push_audio(stats_audio(now, "SECRET_SENTINEL_AUDIO"))
+            .await;
+
+        let json = serde_json::to_string(&cache.stats_uncached().await).unwrap();
+        assert!(!json.contains("SECRET_SENTINEL"));
+    }
+
+    #[tokio::test]
+    async fn stats_memoizes_shortly() {
+        let cache = HotFrameCache::new();
+        assert_eq!(cache.stats().await.frame_entries, 0);
+        cache.push_frame(stats_frame(Utc::now(), "memo")).await;
+
+        // 15s memo 内仍返回旧值；未缓存的路径能看到新条目。
+        assert_eq!(cache.stats().await.frame_entries, 0);
+        assert_eq!(cache.stats_uncached().await.frame_entries, 1);
     }
 }
