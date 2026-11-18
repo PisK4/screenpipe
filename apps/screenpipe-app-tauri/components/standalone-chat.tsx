@@ -1157,6 +1157,7 @@ export function StandaloneChat({
     activePreset,
     setActivePreset: handleSetActivePreset,
     aiPresets: chatAiPresets,
+    aiConnections: settings.aiConnections,
     isSettingsLoaded,
     shouldFreezePresetSelection: Boolean(activePipeExecution),
     userToken: settings.user?.token,

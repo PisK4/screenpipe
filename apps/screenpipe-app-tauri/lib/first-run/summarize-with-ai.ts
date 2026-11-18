@@ -9,9 +9,14 @@ import type { AgentEventEnvelope } from "@/lib/events/types";
 import { INTERNAL_TITLE_PREFIX } from "@/lib/utils/internal-session";
 import {
   commands,
+  type AIConnection,
   type AIPreset,
   type PiProviderConfig,
 } from "@/lib/utils/tauri";
+import {
+  buildPiProviderConfigFromPreset,
+  PresetConnectionError,
+} from "@/lib/ai/resolve-connection";
 
 import type { ActivitySnapshot } from "./learning-window";
 
@@ -178,19 +183,26 @@ export function validateSummaryCandidate(
   return clean;
 }
 
-function buildProviderConfig(preset: AIPreset): PiProviderConfig {
-  const isAcp = preset.provider === "acp";
-  return {
-    ...(isAcp
-      ? { backend: "acp" as const, acpAgent: preset.acpAgent ?? null }
-      : {}),
-    provider: preset.provider,
-    url: preset.url || "",
-    model: preset.model || (isAcp ? preset.acpAgent?.id : "") || "",
-    apiKey: ("apiKey" in preset ? (preset.apiKey as string) : null) || null,
-    maxContextChars: preset.maxContextChars,
+function buildProviderConfig(
+  preset: AIPreset,
+  connections: AIConnection[],
+): PiProviderConfig {
+  // ACP preset 走 agent 自身后端，不经过连接解析。
+  if (preset.provider === "acp") {
+    return {
+      backend: "acp",
+      acpAgent: preset.acpAgent ?? null,
+      provider: preset.provider,
+      url: preset.url || "",
+      model: preset.model || preset.acpAgent?.id || "",
+      apiKey: ("apiKey" in preset ? (preset.apiKey as string) : null) || null,
+      maxContextChars: preset.maxContextChars,
+      systemPrompt: null,
+    };
+  }
+  return buildPiProviderConfigFromPreset(preset, connections, {
     systemPrompt: null,
-  };
+  });
 }
 
 /**
@@ -206,6 +218,8 @@ export async function summarizeFirstRunWithAi(
   options: {
     elapsedMs: number;
     preset: AIPreset | null | undefined;
+    /** preset 只通过 connectionId 引用连接；调用方传入当前设置里的集合。 */
+    connections: AIConnection[];
     userToken?: string | null;
     /** Called with the decline reason when the model does not write the
      *  summary, so the caller can report it. A `console.warn` in a webview
@@ -238,6 +252,18 @@ export async function summarizeFirstRunWithAi(
 
   const facts = buildActivityFacts(activity, options.elapsedMs);
   if (!facts.trim()) return decline("no_facts");
+
+  // 连接解析失败时给出具体原因，而不是笼统的 threw。
+  let providerConfig: PiProviderConfig;
+  try {
+    providerConfig = buildProviderConfig(preset, options.connections);
+  } catch (error) {
+    return decline(
+      error instanceof PresetConnectionError
+        ? `connection_${error.code}`
+        : "provider_config_failed",
+    );
+  }
 
   const logStage = (stage: string) => {
     void commands
@@ -323,7 +349,7 @@ export async function summarizeFirstRunWithAi(
         sessionId,
         dir,
         options.userToken ?? null,
-        buildProviderConfig(preset),
+        providerConfig,
         buildSummaryPrompt(facts),
       );
       if (started.status !== "ok") {

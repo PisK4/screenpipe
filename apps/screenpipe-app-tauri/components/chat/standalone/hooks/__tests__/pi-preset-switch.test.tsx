@@ -349,12 +349,25 @@ describe("send-time preset switch guard", () => {
   });
 });
 
+const testConnection = {
+  id: "conn:configured",
+  name: "configured",
+  protocol: "openai-completions",
+  endpoint: "http://127.0.0.1:1/v1",
+  apiKey: null,
+  models: [
+    { id: "configured-model", enabled: true, source: "manual" },
+    { id: "other-model", enabled: true, source: "manual" },
+  ],
+};
+
 const configuredPreset = {
   id: "configured",
   provider: "custom",
   model: "configured-model",
   url: "http://127.0.0.1:1/v1",
   apiKey: "",
+  connectionId: "conn:configured",
   maxTokens: 4096,
   defaultPreset: true,
 } as any;
@@ -385,6 +398,7 @@ function renderLifecycleSelection(
         activePreset,
         setActivePreset,
         aiPresets: presets,
+        aiConnections: [testConnection] as any,
         isSettingsLoaded: true,
         shouldFreezePresetSelection: false,
         userToken,
@@ -482,6 +496,20 @@ describe("fail-closed preset selection", () => {
     await waitFor(() => expect(result.current.activePreset).toBeUndefined());
     expect(result.current.canChat).toBe(false);
     expect(result.current.disabledReason).toBe("No preset selected");
+  });
+
+  // 评审复现 3：启动时先按默认项完成解析，随后设置列表被整体替换为另一份
+  // 列表，而 localStorage 里是用户此前显式保存的选择，且该选择就在新列表中。
+  // 这属于“保存值仍然有效”，必须恢复，不能停在未选中。
+  it("adopts a saved selection that appears after the implicit default", async () => {
+    const { result, rerender } = renderLifecycleSelection(undefined, [configuredPreset]);
+    await waitFor(() => expect(result.current.activePreset).toBe(configuredPreset));
+
+    writeActiveAiPresetId("other");
+    rerender({ presets: [otherPreset] });
+    await waitFor(() => expect(result.current.activePreset).toBe(otherPreset));
+    expect(result.current.canChat).toBe(true);
+    expect(result.current.disabledReason).toBeNull();
   });
 
   // 评审复现 2：真实删除成功后，保存的替代 ID 必须进入当前 Chat。

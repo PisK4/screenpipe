@@ -681,6 +681,9 @@ fn workflow_provider_config(preset: screenpipe_core::pipes::ResolvedPreset) -> P
         model: preset.model,
         url: preset.url.unwrap_or_default(),
         api_key: preset.api_key,
+        // Workflow 的 preset 来自 core 的旧结构，本批次不接入连接。
+        connection_id: None,
+        protocol: None,
         backend: None,
         acp_agent: None,
         max_tokens: 4096,

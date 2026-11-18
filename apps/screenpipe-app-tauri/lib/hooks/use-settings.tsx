@@ -6,6 +6,7 @@ import { homeDir } from "@tauri-apps/api/path";
 import { getVersion } from "@tauri-apps/api/app";
 import { commands } from "@/lib/utils/tauri";
 import { saveWithPresetReassignment } from "@/lib/ai-preset-deletion";
+import { migrateAiConnections } from "@/lib/ai/migrate-ai-connections";
 import defaultPresetContract from "@/lib/default-ai-preset.json";
 import { platform } from "@tauri-apps/plugin-os";
 import { Store } from "@tauri-apps/plugin-store";
@@ -741,6 +742,7 @@ let DEFAULT_SETTINGS: Settings = {
 			activitiesEnabled: false,
 			activitiesIntervalMinutes: 15,
 			aiPresets: makeDefaultPresets(false) as any,
+			aiConnections: [],
 			userGoalCategory: DEFAULT_USER_GOAL_CATEGORY,
 			// Native startup persists the device identity before opening a webview.
 			deviceId: "",
@@ -1045,6 +1047,8 @@ export const saveAndEncrypt = async (store: Store) => {
  * pre-hydration state can't sign the user out.
  */
 async function setSettingsStripped(store: Store, settings: Settings) {
+	// 所有写入都走这里：保证落盘的 preset 始终带 connectionId，密钥不回到 preset。
+	migrateAiConnections(settings);
 	normalizeSettingsArrays(settings);
 
 	const token = settings?.user?.token;
@@ -1135,6 +1139,9 @@ function createSettingsStore() {
 			needsBuildDefaults ? await resolveEnterpriseBuild() : false,
 		);
 		if (!settings) {
+			// 全新安装没有 store：默认 preset 也要立刻具备稳定连接引用，
+			// 第一次设置写入时随默认值一起持久化。
+			migrateAiConnections(defaults);
 			return defaults;
 		}
 
@@ -1459,6 +1466,12 @@ function createSettingsStore() {
 				needsUpdate = true;
 			}
 
+		// 连接迁移放在所有 preset 迁移之后：确保模型目录取的是最终 model，
+		// 且 upgradeAnonymousDefaultPreset 替换过的 preset 也能被覆盖。
+		if (migrateAiConnections(settings)) {
+			needsUpdate = true;
+		}
+
 		// Save migrations if needed
 		if (needsUpdate && persistMigrations) {
 			await setSettingsStripped(store, settings);
@@ -1517,6 +1530,8 @@ function createSettingsStore() {
 				managedValues
 			) as Settings;
 			if (managedValues) defaults.enterpriseManagedSettings = managedValues;
+			// 重置后的默认 preset 同样需要稳定连接引用。
+			migrateAiConnections(defaults);
 			await store.set("settings", defaults);
 			await saveAndEncrypt(store);
 		});
@@ -1539,6 +1554,9 @@ function createSettingsStore() {
 				const mySeq = ++seq;
 				const next = await hydrateCloudToken(newValue || createDefaultSettingsObject(await resolveEnterpriseBuild()));
 				normalizeSettingsArrays(next);
+				// 广播值可能来自另一个窗口或重置路径；保持 UI 拿到的
+				// preset 永远带可解析的连接引用。
+				migrateAiConnections(next);
 				if (mySeq === seq) callback(next);
 			});
 		});

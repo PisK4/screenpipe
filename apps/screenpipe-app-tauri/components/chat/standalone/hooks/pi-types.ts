@@ -44,6 +44,7 @@ type PiRunningConfig = {
   backend?: "acp" | null;
   acpAgentSignature?: string | null;
   provider: string;
+  connectionId?: string | null;
   model: string;
   url: string;
   apiKey: string | null;

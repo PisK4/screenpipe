@@ -15,11 +15,22 @@ import {
 	TimelineDailySummary,
 } from "./daily-summary";
 
+const PIPE_CONNECTION = {
+	id: "conn:pipes",
+	name: "pipes",
+	protocol: "openai-completions" as const,
+	endpoint: "http://127.0.0.1:1234/v1",
+	apiKey: null,
+	models: [{ id: "auto", enabled: true, source: "manual" }],
+};
+
 const PIPE_PRESET = {
 	id: "pipes",
-	provider: "screenpipe-cloud" as const,
+	provider: "custom" as const,
 	url: "",
 	model: "auto",
+	apiKey: null,
+	connectionId: "conn:pipes",
 	maxContextChars: 200_000,
 	defaultPreset: false,
 	prompt: "",
@@ -43,12 +54,24 @@ const mocks = vi.hoisted(() => ({
 	settings: {
 		enhancedAI: false,
 		user: { token: "test-token" },
+		aiConnections: [
+			{
+				id: "conn:pipes",
+				name: "pipes",
+				protocol: "openai-completions" as const,
+				endpoint: "http://127.0.0.1:1234/v1",
+				apiKey: null,
+				models: [{ id: "auto", enabled: true, source: "manual" }],
+			},
+		],
 		aiPresets: [
 			{
 				id: "pipes",
-				provider: "screenpipe-cloud" as const,
+				provider: "custom" as const,
 				url: "",
 				model: "auto",
+				apiKey: null,
+				connectionId: "conn:pipes",
 				maxContextChars: 200_000,
 				defaultPreset: false,
 				prompt: "",
@@ -169,8 +192,8 @@ describe("TimelineDailySummary", () => {
 			},
 		});
 		window.localStorage.clear();
-		mocks.settings.enhancedAI = false;
 		mocks.settings.user = { token: "test-token" };
+		mocks.settings.aiConnections = [PIPE_CONNECTION];
 		mocks.settings.aiPresets = [PIPE_PRESET];
 		mocks.updateSettings.mockReset().mockResolvedValue(undefined);
 		mocks.runDailySummaryWithPi
@@ -194,7 +217,7 @@ describe("TimelineDailySummary", () => {
 		const trigger = screen.getByTestId("timeline-daily-summary-trigger");
 		expect(trigger).toHaveClass("h-10", "w-10");
 		expect(trigger).toHaveAccessibleName(
-			"Turn on Enhanced AI to generate a summary for this day",
+			"Generate a summary for this day",
 		);
 		expect(trigger).not.toHaveTextContent("daily summary");
 	});
@@ -288,44 +311,50 @@ describe("TimelineDailySummary", () => {
 		});
 	});
 
-	it("asks for explicit consent instead of starting Pi when Enhanced AI is off", () => {
-		render(<TimelineDailySummary currentDate={new Date(2026, 6, 25)} />);
+	it("explicit click generates once without writing any preference", async () => {
+		const selectedDate = new Date(2026, 6, 25);
+		mocks.settings.user = null;
+		render(<TimelineDailySummary currentDate={selectedDate} />);
 
 		fireEvent.click(screen.getByTestId("timeline-daily-summary-trigger"));
 
-		expect(screen.getByText("Turn on enhanced AI?")).toBeInTheDocument();
-		expect(
-			screen.getByText(/never run on a timer or generate automatically/i),
-		).toBeInTheDocument();
-		expect(screen.getByText(/bounded, read-only access/i)).toBeInTheDocument();
-		expect(mocks.runDailySummaryWithPi).not.toHaveBeenCalled();
+		await waitFor(() => {
+			expect(mocks.runDailySummaryWithPi).toHaveBeenCalledTimes(1);
+		});
+		// 点击只授权这一次摘要：不写 enhancedAI，不调用托管开关。
+		expect(mocks.updateSettings).not.toHaveBeenCalled();
+		expect(mocks.setEnhancedAiSuggestions).not.toHaveBeenCalled();
+		// 无产品账号也照常走用户自己的连接。
+		expect(mocks.runDailySummaryWithPi).toHaveBeenCalledWith(
+			expect.objectContaining({
+				preset: PIPE_PRESET,
+				connections: [PIPE_CONNECTION],
+				userToken: null,
+			}),
+		);
 	});
 
-	it("enables Enhanced AI and runs Pi over the exact selected day", async () => {
+	it("runs Pi over the exact selected day with the user's connection", async () => {
 		const selectedDate = new Date(2026, 6, 25);
 		render(<TimelineDailySummary currentDate={selectedDate} />);
 		fireEvent.click(screen.getByTestId("timeline-daily-summary-trigger"));
-		fireEvent.click(
-			screen.getByRole("button", { name: "Turn on and summarize" }),
-		);
 
 		await waitFor(() => {
 			expect(
 				screen.getByText(/focused implementation session/i),
 			).toBeInTheDocument();
 		});
-		expect(mocks.updateSettings).toHaveBeenCalledWith({ enhancedAI: true });
-		expect(mocks.setEnhancedAiSuggestions).toHaveBeenCalledWith(
-			true,
-			"test-token",
-		);
+		expect(mocks.updateSettings).not.toHaveBeenCalled();
+		expect(mocks.setEnhancedAiSuggestions).not.toHaveBeenCalled();
 		expect(mocks.runDailySummaryWithPi).toHaveBeenCalledTimes(1);
 		expect(mocks.runDailySummaryWithPi).toHaveBeenCalledWith(
 			expect.objectContaining({
 				date: selectedDate,
 				range: dailySummaryTimeRange(selectedDate),
 				preset: PIPE_PRESET,
-				userToken: "test-token",
+				connections: [PIPE_CONNECTION],
+				// 每日总结不携带产品账号 token。
+				userToken: null,
 				signal: expect.any(AbortSignal),
 				recoverTransientRuntimeStart: true,
 			}),
@@ -344,7 +373,6 @@ describe("TimelineDailySummary", () => {
 	});
 
 	it("records an explicit terminal event when generation is cancelled", async () => {
-		mocks.settings.enhancedAI = true;
 		mocks.runDailySummaryWithPi.mockImplementation(
 			({ signal }: { signal: AbortSignal }) =>
 				new Promise((_resolve, reject) => {
@@ -377,7 +405,6 @@ describe("TimelineDailySummary", () => {
 	});
 
 	it("offers a plan upgrade instead of a bare retry when the usage limit is hit", async () => {
-		mocks.settings.enhancedAI = true;
 		mocks.runDailySummaryWithPi
 			.mockReset()
 			.mockRejectedValue(

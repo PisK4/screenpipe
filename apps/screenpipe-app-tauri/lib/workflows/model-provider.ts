@@ -8,7 +8,12 @@ import {
 } from "@screenpipe/workflows-ui";
 import { getStore } from "@/lib/hooks/use-settings";
 import { applyResolvedModelLimits } from "@/lib/model-metadata";
-import type { AIPreset, PiProviderConfig } from "@/lib/utils/tauri";
+import { buildPiProviderConfigFromPreset } from "@/lib/ai/resolve-connection";
+import type {
+  AIConnection,
+  AIPreset,
+  PiProviderConfig,
+} from "@/lib/utils/tauri";
 
 // Workflows uses the Pi tool/event contract. External ACP agents are not model presets.
 export const supportsWorkflowPreset = (preset: AIPreset) =>
@@ -41,7 +46,7 @@ export async function resolveWorkflowProvider(
   }
   const settings = await (
     await getStore()
-  ).get<{ aiPresets?: AIPreset[] }>("settings");
+  ).get<{ aiPresets?: AIPreset[]; aiConnections?: AIConnection[] }>("settings");
   const selected = settings?.aiPresets?.find(
     (preset) => preset.id === mode.slice(7),
   );
@@ -55,17 +60,22 @@ export async function resolveWorkflowProvider(
     );
   }
   const preset = applyResolvedModelLimits(selected);
+  // 用户 preset 一律通过连接解析；缺连接/模型时抛出带 code 的错误，
+  // 由界面引导修复，绝不回退到 Cloud 或其他连接。
+  const resolved = buildPiProviderConfigFromPreset(
+    preset,
+    settings?.aiConnections ?? [],
+    {
+      maxTokens: config.maxTokens ?? undefined,
+      systemPrompt: [config.systemPrompt, preset.prompt]
+        .filter(Boolean)
+        .join("\n\n"),
+    },
+  );
   return {
     ...config,
-    provider: preset.provider === "pi" ? "screenpipe-cloud" : preset.provider,
-    model: preset.model!,
-    url: preset.url || "",
-    apiKey: preset.apiKey || null,
-    maxContextChars: preset.maxContextChars,
-    maxTokens: preset.maxTokens ?? config.maxTokens,
-    systemPrompt: [config.systemPrompt, preset.prompt]
-      .filter(Boolean)
-      .join("\n\n"),
+    ...resolved,
+    // Workflows 走 Pi 的 tool/event 合同，不使用 ACP 后端。
     acpAgent: null,
     backend: null,
   };

@@ -478,6 +478,7 @@ export function usePiSendTransport(options: PiSendTransportOptions) {
         // 发送失败不能改变用户授权的连接；重试仍使用本次选定的 preset。
         const providerConfig = attemptPreset ? buildProviderConfig(attemptPreset) : null;
         if (!providerConfig) {
+          finishAttempt();
           throw new Error("No AI connection is configured. Set one up in Settings → AI presets.");
         }
         const dir = await piProjectDirForSession(attemptSessionId);
@@ -489,6 +490,7 @@ export function usePiSendTransport(options: PiSendTransportOptions) {
             ),
           ]);
           if (checkResult.status !== "ok" || !checkResult.data) {
+            finishAttempt();
             throw new Error("ChatGPT OAuth token unavailable. Reconnect in Settings → AI presets.");
           }
         }
@@ -500,6 +502,7 @@ export function usePiSendTransport(options: PiSendTransportOptions) {
           providerConfig,
         );
         if (result.status !== "ok" || !result.data.running) {
+          finishAttempt();
           throw new Error(result.status === "error"
             ? result.error
             : result.data.startupError ?? "AI assistant did not start");

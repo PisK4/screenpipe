@@ -4,7 +4,7 @@
 
 import { acpSpawnSignature } from "@/lib/chat/acp-spawn-signature";
 import { listen } from "@tauri-apps/api/event";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import type * as React from "react";
 import {
   PRESET_REASSIGNMENT_EVENT,
@@ -20,10 +20,14 @@ import { toast } from "@/components/ui/use-toast";
 import { buildAppAwarenessContext, buildConnectionsContext, buildSystemPrompt } from "@/lib/chat/system-prompt";
 import { isAcpAuthenticationCancelledError, isAcpExternalAuthError } from "@/lib/chat/auth-errors";
 import { isHostedScreenpipeProvider } from "@/lib/chat/provider-errors";
-import { commands, type AIPreset, type PiInfo, type PiProviderConfig } from "@/lib/utils/tauri";
+import { commands, type AIConnection, type AIPreset, type PiInfo, type PiProviderConfig } from "@/lib/utils/tauri";
 import type { ActivityAppItem, ConnectedIntegration, ConnectionListItem } from "@/lib/chat/connection-suggestions";
 import { useAcpSessionConfig } from "@/lib/stores/acp-session-config";
 import { applyResolvedModelLimits } from "@/lib/model-metadata";
+import {
+  buildPiProviderConfigFromPreset,
+  resolvePresetConnection,
+} from "@/lib/ai/resolve-connection";
 import { useGT } from "gt-react";
 import { useUiLocale as useLocale } from "@/lib/i18n/provider";
 
@@ -32,6 +36,7 @@ type PiRunningConfig = {
   backend?: "acp" | null;
   acpAgentSignature?: string | null;
   provider: string;
+  connectionId?: string | null;
   model: string;
   url: string;
   apiKey: string | null;
@@ -50,6 +55,7 @@ interface UsePiSessionLifecycleOptions {
   activePreset: AIPreset | undefined;
   setActivePreset: React.Dispatch<React.SetStateAction<AIPreset | undefined>>;
   aiPresets: AIPreset[] | undefined;
+  aiConnections: AIConnection[] | undefined;
   isSettingsLoaded: boolean;
   shouldFreezePresetSelection: boolean;
   userToken: string | null | undefined;
@@ -114,6 +120,7 @@ export function usePiSessionLifecycle({
   activePreset,
   setActivePreset,
   aiPresets,
+  aiConnections,
   isSettingsLoaded,
   shouldFreezePresetSelection,
   userToken,
@@ -209,6 +216,19 @@ export function usePiSessionLifecycle({
         selectionInitializedRef.current = true;
         return replacement;
       };
+      // 列表整体替换后，用户显式保存的选择可能仍然有效：例如应用启动时先按
+      // 默认项完成解析，随后设置从 store 换成用户上次保存的那份列表。保存值
+      // 是用户自己的选择，不是默认项回落，所以可以恢复；已被删除的保存值不
+      // 在新列表中，仍保持未选中。
+      const adoptSavedSelection = (): AIPreset | undefined => {
+        const savedId = readActiveAiPresetId();
+        if (!savedId) return undefined;
+        const saved = presets.find((preset) => preset.id === savedId);
+        if (!saved) return undefined;
+        invalidatedPresetIdRef.current = null;
+        selectionInitializedRef.current = true;
+        return saved;
+      };
       if (!prev) {
         if (selectionInitializedRef.current) {
           // 已经解析过选择后再次为空，说明它已失效。保留失效身份，绝不因
@@ -224,6 +244,8 @@ export function usePiSessionLifecycle({
               return exact;
             }
           }
+          const saved = adoptSavedSelection();
+          if (saved) return saved;
           return undefined;
         }
         // On fresh mount after a navigation (e.g. settings → home), restore
@@ -259,14 +281,18 @@ export function usePiSessionLifecycle({
       const stillThere = presets.find((preset) => preset.id === prev.id);
       if (!stillThere) {
         // 当前选择被删除或被策略过滤时同样 fail closed，等待显式重新选择
-        // 或明确的删除替代关系；绝不自动换到其他连接。
+        // 或明确的删除替代关系；绝不自动换到其他连接。唯一的例外是用户
+        // 显式保存的选择仍在新列表中（见 adoptSavedSelection）。
         const replacement = adoptReplacement(prev.id);
         if (replacement) return replacement;
+        const saved = adoptSavedSelection();
+        if (saved) return saved;
         invalidatedPresetIdRef.current = prev.id;
         return undefined;
       }
       invalidatedPresetIdRef.current = null;
       return stillThere.provider === prev.provider &&
+        stillThere.connectionId === prev.connectionId &&
         stillThere.model === prev.model &&
         stillThere.url === prev.url &&
         stillThere.apiKey === prev.apiKey &&
@@ -280,9 +306,19 @@ export function usePiSessionLifecycle({
   }, [aiPresets, isSettingsLoaded, setActivePreset, shouldFreezePresetSelection]);
 
   const hasPresets = Boolean(aiPresets && aiPresets.length > 0);
-  const hasValidModel = activePreset?.provider === "acp"
-    ? Boolean(activePreset.acpAgent?.id?.trim())
-    : Boolean(activePreset?.model && activePreset.model.trim() !== "");
+  // 非 ACP 的可执行性取决于 preset→连接→已启用模型能否解析成功。
+  // 解析失败时不猜测连接，界面直接给出可操作的修复提示。
+  const connectionResolution = useMemo(
+    () =>
+      activePreset && activePreset.provider !== "acp"
+        ? resolvePresetConnection(activePreset, aiConnections)
+        : null,
+    [activePreset, aiConnections],
+  );
+  const isAcpPreset = activePreset?.provider === "acp";
+  const hasValidModel = isAcpPreset
+    ? Boolean(activePreset?.acpAgent?.id?.trim())
+    : connectionResolution?.ok === true;
   // 旧 Screenpipe Cloud（screenpipe-cloud / pi）保留在设置里供修复，
   // 但登录不能让它恢复执行；必须显式改选其他连接。
   const needsConnectionRepair = isHostedScreenpipeProvider(activePreset?.provider);
@@ -297,10 +333,11 @@ export function usePiSessionLifecycle({
     if (needsConnectionRepair) {
       return "Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.";
     }
-    if (!hasValidModel) {
-      return activePreset.provider === "acp"
-        ? `No agent selected in "${activePreset.id}" preset`
-        : `No model selected in "${activePreset.id}" preset`;
+    if (isAcpPreset && !hasValidModel) {
+      return `No agent selected in "${activePreset.id}" preset`;
+    }
+    if (!isAcpPreset && connectionResolution && !connectionResolution.ok) {
+      return connectionResolution.message;
     }
     return null;
   })();
@@ -332,27 +369,43 @@ export function usePiSessionLifecycle({
       isAcp && piRunningConfigRef.current === null
         ? useAcpSessionConfig.getState().sessions[piSessionIdRef.current]?.sessionId ?? null
         : null;
-    return {
-      backend: isAcp ? "acp" : undefined,
-      acpAgent: isAcp ? p.acpAgent : undefined,
-      provider: p.provider,
-      url: p.url || "",
-      model: p.model || (isAcp ? p.acpAgent?.id : "") || "",
-      apiKey: p.apiKey || null,
+    if (isAcp) {
+      return {
+        backend: "acp",
+        acpAgent: p.acpAgent,
+        provider: p.provider,
+        url: p.url || "",
+        model: p.model || p.acpAgent?.id || "",
+        apiKey: p.apiKey || null,
+        maxTokens: p.maxTokens ?? 4096,
+        maxContextChars: p.maxContextChars ?? null,
+        systemPrompt,
+        resumeSessionId,
+      };
+    }
+    // 多个调用点用 null 表示“本次没有可执行配置”。失效连接由
+    // disabledReason 在提交前拦截；这里不抛异常，也不回退其他连接。
+    // 注意：preset 可能是待切换项，不能复用 activePreset 的解析结果。
+    if (!resolvePresetConnection(p, aiConnections).ok) {
+      return null;
+    }
+    return buildPiProviderConfigFromPreset(p, aiConnections, {
       maxTokens: p.maxTokens ?? 4096,
       maxContextChars: p.maxContextChars ?? null,
       systemPrompt,
       resumeSessionId,
-    };
+    }) as ResolvedPiProviderConfig;
   }, [
     activePreset?.acpAgent,
     activePreset?.apiKey,
+    activePreset?.connectionId,
     activePreset?.maxTokens,
     activePreset?.maxContextChars,
     activePreset?.model,
     activePreset?.prompt,
     activePreset?.provider,
     activePreset?.url,
+    aiConnections,
     allConnectionItems,
     appItems,
     connections,
@@ -365,6 +418,7 @@ export function usePiSessionLifecycle({
       backend: providerConfig.backend === "acp" ? "acp" : null,
       acpAgentSignature: acpSpawnSignature(providerConfig.acpAgent),
       provider: providerConfig.provider,
+      connectionId: providerConfig.connectionId ?? null,
       model: providerConfig.model,
       url: providerConfig.url,
       apiKey: providerConfig.apiKey,
@@ -519,6 +573,7 @@ export function usePiSessionLifecycle({
     const spawnTimeFieldsChanged =
       !running ||
       backendChanged ||
+      (running.connectionId ?? null) !== (providerConfig.connectionId ?? null) ||
       running.url !== providerConfig.url ||
       running.apiKey !== providerConfig.apiKey ||
       running.maxTokens !== providerConfig.maxTokens ||

@@ -1446,6 +1446,7 @@ export function BrainOverview({
         goalCategory: onboardingActivation.goalCategory,
         dashboardId: view.id,
         preset: selectedAiPreset,
+        connections: settings.aiConnections ?? [],
         userToken: settings.user?.token ?? null,
       });
       setView(result.view);
@@ -1754,6 +1755,7 @@ export function BrainOverview({
         prompt: request,
         scope: target.scope === "block" ? "block" : "dashboard",
         preset: selectedAiPreset,
+        connections: settings.aiConnections ?? [],
         userToken:
           selectedAiPreset.provider === "screenpipe-cloud"
             ? (settings.user?.token ?? null)

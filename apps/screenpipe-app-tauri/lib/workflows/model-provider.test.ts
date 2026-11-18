@@ -1,7 +1,7 @@
 // screenpipe — AI that knows everything you've seen, said, or heard
 // https://screenpipe.com
 import { beforeEach, expect, it, vi } from "vitest";
-import type { AIPreset, PiProviderConfig } from "@/lib/utils/tauri";
+import type { AIConnection, AIPreset, PiProviderConfig } from "@/lib/utils/tauri";
 const store = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock("@/lib/hooks/use-settings", () => ({ getStore: async () => store }));
 import { resolveWorkflowProvider } from "./model-provider";
@@ -12,19 +12,30 @@ const base = {
   allowedTools: ["read"],
   maxTokens: 1000,
 } as PiProviderConfig;
+const clinicConnection = {
+  id: "conn:Clinic model",
+  protocol: "openai-completions",
+  endpoint: "http://localhost:1234/v1",
+  apiKey: "fixture-key",
+  models: [{ id: "my-model", enabled: true }],
+} as AIConnection;
 const custom = {
   id: "Clinic model",
   provider: "custom",
   model: "my-model",
   url: "http://localhost:1234/v1",
-  apiKey: "fixture-key",
+  apiKey: "",
+  connectionId: "conn:Clinic model",
   prompt: "Prefer concise answers",
   maxContextChars: 64000,
   maxTokens: 2000,
   defaultPreset: false,
 } as AIPreset;
 beforeEach(() => {
-  store.get.mockResolvedValue({ aiPresets: [custom] });
+  store.get.mockResolvedValue({
+    aiPresets: [custom],
+    aiConnections: [clinicConnection],
+  });
 });
 it("uses the exact saved endpoint and credentials while retaining workflow permissions", async () => {
   expect(
@@ -44,7 +55,17 @@ it("uses the exact saved endpoint and credentials while retaining workflow permi
 it("reads edited presets again for the next run", async () => {
   await resolveWorkflowProvider("preset:Clinic model", base);
   store.get.mockResolvedValue({
-    aiPresets: [{ ...custom, model: "new-model", apiKey: "new-fixture-key" }],
+    aiPresets: [{ ...custom, model: "new-model", apiKey: "" }],
+    aiConnections: [
+      {
+        ...clinicConnection,
+        apiKey: "new-fixture-key",
+        models: [
+          { id: "my-model", enabled: true },
+          { id: "new-model", enabled: true },
+        ],
+      },
+    ],
   });
   expect(
     await resolveWorkflowProvider("preset:Clinic model", base),
@@ -76,8 +97,14 @@ it("clears custom credentials when switching back to a built-in choice", async (
 
 it("rejects retired confidential choices while allowing the same model on a custom provider",async()=>{
  await expect(resolveWorkflowProvider("private",base)).rejects.toThrow("no longer available");
- store.get.mockResolvedValue({aiPresets:[{...custom,provider:"screenpipe-cloud",model:"glm-5.3-flash-reap50-iq3m"}]});
+ store.get.mockResolvedValue({aiPresets:[{...custom,provider:"screenpipe-cloud",model:"glm-5.3-flash-reap50-iq3m"}],aiConnections:[clinicConnection]});
  await expect(resolveWorkflowProvider("preset:Clinic model",base)).rejects.toThrow("missing or unsupported");
- store.get.mockResolvedValue({aiPresets:[{...custom,model:"glm-5.3-flash-reap50-iq3m"}]});
+ store.get.mockResolvedValue({
+   aiPresets:[{...custom,model:"glm-5.3-flash-reap50-iq3m"}],
+   aiConnections:[{
+     ...clinicConnection,
+     models:[{id:"my-model",enabled:true},{id:"glm-5.3-flash-reap50-iq3m",enabled:true}],
+   }],
+ });
  expect(await resolveWorkflowProvider("preset:Clinic model",base)).toMatchObject({provider:"custom",model:"glm-5.3-flash-reap50-iq3m"});
 });

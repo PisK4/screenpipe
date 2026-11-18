@@ -45,7 +45,20 @@ const activity: ActivitySnapshot = {
   windows: [{ app_name: "Cursor", window_name: "learning-window.ts", minutes: 3 }],
 };
 
-const preset = { provider: "screenpipe-cloud", model: "auto" } as never;
+const connections = [
+  {
+    id: "conn:default",
+    protocol: "openai-completions",
+    endpoint: "https://example.invalid/v1",
+    apiKey: "test-key",
+    models: [{ id: "auto", enabled: true }],
+  },
+] as never;
+const preset = {
+  provider: "screenpipe-cloud",
+  model: "auto",
+  connectionId: "conn:default",
+} as never;
 
 /** Drive the stream the way Pi does, once the session is registered. */
 async function emit(events: Array<Record<string, unknown>>) {
@@ -73,6 +86,7 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
     const pending = summarizeFirstRunWithAi(activity, {
       elapsedMs: 3 * 60_000,
       preset,
+      connections,
       userToken: "token",
     });
     await emit([
@@ -95,6 +109,7 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
     const pending = summarizeFirstRunWithAi(activity, {
       elapsedMs: 60_000,
       preset,
+      connections,
       userToken: "token",
     });
     await emit([{ type: "text_delta", delta: GOOD }, { type: "agent_end" }]);
@@ -113,6 +128,7 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
     const pending = summarizeFirstRunWithAi(activity, {
       elapsedMs: 60_000,
       preset,
+      connections,
       userToken: "token",
     });
     await emit([
@@ -131,6 +147,7 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
     const pending = summarizeFirstRunWithAi(activity, {
       elapsedMs: 60_000,
       preset,
+      connections,
       userToken: "token",
     });
     await emit([
@@ -146,6 +163,7 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
     const pending = summarizeFirstRunWithAi(activity, {
       elapsedMs: 60_000,
       preset,
+      connections,
       userToken: "token",
     });
     await emit([{ type: "error", message: "quota" }]);
@@ -158,6 +176,7 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
     const pending = summarizeFirstRunWithAi(activity, {
       elapsedMs: 60_000,
       preset,
+      connections,
       userToken: "token",
     });
     await emit([
@@ -170,7 +189,11 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
   it("returns null without starting a session for a missing preset", async () => {
     reset();
     expect(
-      await summarizeFirstRunWithAi(activity, { elapsedMs: 60_000, preset: null }),
+      await summarizeFirstRunWithAi(activity, {
+        elapsedMs: 60_000,
+        preset: null,
+        connections,
+      }),
     ).toBeNull();
     expect(piStartAndPrompt).not.toHaveBeenCalled();
   });
@@ -185,6 +208,7 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
       await summarizeFirstRunWithAi(activity, {
         elapsedMs: 60_000,
         preset,
+        connections,
         userToken: null,
       }),
     ).toBeNull();
@@ -198,6 +222,7 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
       await summarizeFirstRunWithAi(activity, {
         elapsedMs: 60_000,
         preset,
+        connections,
         userToken: "token",
       }),
     ).toBeNull();
@@ -212,11 +237,13 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
     await summarizeFirstRunWithAi(activity, {
       elapsedMs: 60_000,
       preset: null,
+      connections,
       onFallback: (reason) => reasons.push(reason),
     });
     await summarizeFirstRunWithAi(activity, {
       elapsedMs: 60_000,
       preset,
+      connections,
       userToken: null,
       onFallback: (reason) => reasons.push(reason),
     });
@@ -229,6 +256,7 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
     const pending = summarizeFirstRunWithAi(activity, {
       elapsedMs: 60_000,
       preset,
+      connections,
       userToken: "token",
     });
     await vi.waitFor(() => expect(handlers.length).toBeGreaterThan(0));
@@ -262,6 +290,7 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
     const pending = summarizeFirstRunWithAi(activity, {
       elapsedMs: 60_000,
       preset: acpPreset,
+      connections,
     });
     await emit([{ type: "text_delta", delta: GOOD }, { type: "agent_end" }]);
     await expect(pending).resolves.toBe(GOOD);
@@ -278,6 +307,7 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
     const pending = summarizeFirstRunWithAi(activity, {
       elapsedMs: 60_000,
       preset,
+      connections,
       userToken: "token",
       onFallback: (reason) => reasons.push(reason),
     });

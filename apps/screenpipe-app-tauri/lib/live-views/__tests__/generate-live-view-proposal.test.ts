@@ -38,7 +38,22 @@ vi.mock("@/lib/utils/tauri", () => ({
 
 import { generateLiveViewWithPi } from "../generate-live-view-with-pi";
 
-const preset = { provider: "screenpipe-cloud", model: "auto" } as any;
+const connections = [
+  {
+    id: "conn:default",
+    protocol: "openai-completions",
+    endpoint: "http://127.0.0.1:1234/v1",
+    apiKey: null,
+    models: [{ id: "auto", enabled: true }],
+  },
+] as any;
+
+const preset = {
+  provider: "custom",
+  model: "auto",
+  connectionId: "conn:default",
+  maxContextChars: 100_000,
+} as any;
 
 function emit(event: Record<string, unknown>) {
   mocks.handler?.({ event });
@@ -54,6 +69,7 @@ function run(drive: () => void) {
     prompt: "show more detail",
     scope: "block",
     preset,
+    connections,
     userToken: null,
     pipes: [{ name: "time-breakdown", description: "time by app" }],
     currentView: {

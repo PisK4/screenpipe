@@ -9,11 +9,28 @@ import {
   runDailySummaryWithPi,
 } from "./daily-summary-pi";
 
+const CONNECTIONS = [
+  {
+    id: "conn:pipes",
+    name: "pipes",
+    vendor: "custom",
+    protocol: "openai-completions" as const,
+    endpoint: "http://127.0.0.1:1234/v1",
+    apiKey: null,
+    models: [
+      { id: "auto", enabled: true, source: "manual" },
+      { id: "gpt-5.6-terra", enabled: true, source: "manual" },
+    ],
+  },
+];
+
 const PRESET = {
   id: "pipes",
-  provider: "screenpipe-cloud" as const,
+  provider: "custom" as const,
   url: "",
   model: "auto",
+  apiKey: null,
+  connectionId: "conn:pipes",
   maxContextChars: 200_000,
   defaultPreset: false,
   prompt: "",
@@ -26,7 +43,7 @@ const mocks = vi.hoisted(() => ({
   piStartAndPrompt: vi.fn(),
   piPrompt: vi.fn(),
   piStop: vi.fn(),
-  homeDir: vi.fn(),
+  getActiveDataDir: vi.fn(),
   join: vi.fn(),
 }));
 
@@ -36,7 +53,6 @@ vi.mock("@/lib/events/bus", () => ({
 }));
 
 vi.mock("@tauri-apps/api/path", () => ({
-  homeDir: mocks.homeDir,
   join: mocks.join,
 }));
 
@@ -46,6 +62,7 @@ vi.mock("@/lib/utils/tauri", () => ({
     piStartAndPrompt: mocks.piStartAndPrompt,
     piPrompt: mocks.piPrompt,
     piStop: mocks.piStop,
+    getActiveDataDir: mocks.getActiveDataDir,
   },
 }));
 
@@ -53,8 +70,10 @@ describe("runDailySummaryWithPi", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.mountAgentEventBus.mockResolvedValue(undefined);
-    mocks.homeDir.mockResolvedValue("/Users/test");
-    mocks.join.mockResolvedValue("/Users/test/.screenpipe/pi-daily-summary");
+    mocks.getActiveDataDir.mockResolvedValue({ status: "ok", data: "/data" });
+    mocks.join.mockImplementation(async (...parts: string[]) =>
+      parts.join("/"),
+    );
     mocks.piStart.mockResolvedValue({
       status: "ok",
       data: { running: true },
@@ -64,18 +83,27 @@ describe("runDailySummaryWithPi", () => {
   });
 
   it("uses known model metadata instead of legacy saved defaults", () => {
-    const config = buildDailySummaryProviderConfig({
-      ...PRESET,
-      provider: "openai",
-      model: "gpt-5.6-terra",
-      apiKey: "test-key",
-      maxContextChars: 512_000,
-      maxTokens: 4_096,
-    });
+    const config = buildDailySummaryProviderConfig(
+      {
+        ...PRESET,
+        provider: "openai",
+        model: "gpt-5.6-terra",
+        apiKey: "",
+        maxContextChars: 512_000,
+        maxTokens: 4_096,
+      },
+      CONNECTIONS,
+    );
 
     expect(config.maxContextChars).toBe(4_200_000);
     // Daily summaries intentionally cap the model's 128K output budget at 8K.
     expect(config.maxTokens).toBe(8_192);
+  });
+
+  it("fails closed when the preset has no model connection", () => {
+    expect(() =>
+      buildDailySummaryProviderConfig({ ...PRESET, connectionId: null }, []),
+    ).toThrow(/not connected/);
   });
 
   it("starts an isolated Pi session and returns only the final assistant response", async () => {
@@ -109,6 +137,7 @@ describe("runDailySummaryWithPi", () => {
         end: "2026-07-26T06:59:59.999Z",
       },
       preset: PRESET,
+      connections: CONNECTIONS,
       userToken: "user-token",
       recoverTransientRuntimeStart: true,
     });
@@ -116,10 +145,11 @@ describe("runDailySummaryWithPi", () => {
     expect(result).toBe("Final daily summary");
     expect(mocks.piStartAndPrompt).toHaveBeenCalledWith(
       expect.stringContaining("daily-summary"),
-      "/Users/test/.screenpipe/pi-daily-summary",
+      "/data/pi-daily-summary",
       "user-token",
       expect.objectContaining({
-        provider: "screenpipe-cloud",
+        provider: "custom",
+        connectionId: "conn:pipes",
         model: "auto",
         systemPrompt: expect.stringContaining(
           "private Timeline daily-summary agent",
@@ -154,6 +184,7 @@ describe("runDailySummaryWithPi", () => {
       date: new Date(2026, 6, 25),
       range: { start: "start", end: "end" },
       preset: PRESET,
+      connections: CONNECTIONS,
       userToken: "user-token",
       sessionPrefix: "activity-review",
       systemPrompt: "private read-only activity-review agent",
@@ -218,6 +249,7 @@ describe("runDailySummaryWithPi", () => {
         date: new Date(2026, 7, 18),
         range: { start: "start", end: "end" },
         preset: PRESET,
+        connections: CONNECTIONS,
         userToken: "user-token",
         recoverTransientRuntimeStart: true,
       }),
@@ -252,6 +284,7 @@ describe("runDailySummaryWithPi", () => {
         date: new Date(2026, 7, 18),
         range: { start: "start", end: "end" },
         preset: PRESET,
+        connections: CONNECTIONS,
         userToken: "user-token",
         recoverTransientRuntimeStart: true,
       }),
@@ -287,6 +320,7 @@ describe("runDailySummaryWithPi", () => {
         date: new Date(2026, 7, 18),
         range: { start: "start", end: "end" },
         preset: PRESET,
+        connections: CONNECTIONS,
         userToken: "user-token",
         recoverTransientRuntimeStart: true,
       }),
@@ -328,6 +362,7 @@ describe("runDailySummaryWithPi", () => {
         date: new Date(2026, 7, 18),
         range: { start: "start", end: "end" },
         preset: PRESET,
+        connections: CONNECTIONS,
         userToken: "user-token",
         recoverTransientRuntimeStart: true,
       }),
@@ -365,6 +400,7 @@ describe("runDailySummaryWithPi", () => {
         date: new Date(2026, 7, 18),
         range: { start: "start", end: "end" },
         preset: PRESET,
+        connections: CONNECTIONS,
         userToken: "user-token",
         recoverTransientRuntimeStart: true,
       }),
@@ -383,6 +419,7 @@ describe("runDailySummaryWithPi", () => {
       date: new Date(2026, 6, 25),
       range: { start: "start", end: "end" },
       preset: PRESET,
+      connections: CONNECTIONS,
       userToken: "user-token",
       signal: controller.signal,
       recoverTransientRuntimeStart: true,

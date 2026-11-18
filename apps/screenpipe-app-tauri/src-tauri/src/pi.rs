@@ -2111,6 +2111,14 @@ pub struct PiProviderConfig {
     pub model: String,
     /// Optional API key for the provider
     pub api_key: Option<String>,
+    /// 用户连接 ID。有值时 Pi route 由 connectionId 确定性派生，
+    /// 两个 custom 连接不再共用同一个 `custom` provider 互相覆盖。
+    #[serde(default)]
+    pub connection_id: Option<String>,
+    /// 连接的 wire protocol（`openai-completions` 等）。缺省时按旧
+    /// provider 字段映射，保证旧 store 与旧测试继续工作。
+    #[serde(default)]
+    pub protocol: Option<String>,
     /// Max output tokens (default 4096)
     #[serde(default = "default_max_tokens")]
     pub max_tokens: i32,
@@ -2325,17 +2333,26 @@ async fn build_models_json_with_api_url(
 
     // Add the user's selected provider (if not screenpipe-cloud)
     if let Some(config) = provider_config {
-        let provider_name = match config.provider.as_str() {
-            "openai" => "openai-byok",
-            "openai-chatgpt" => "openai-chatgpt",
-            "native-ollama" => "ollama",
-            "anthropic" => "anthropic-byok",
-            "custom" => "custom",
-            _ => "", // screenpipe-cloud already added above
+        let connection_id = pi_config_connection_id(config);
+        // 连接型配置按 connectionId 派生独立 route；旧配置沿用 provider 映射。
+        let provider_name: Option<String> = if connection_id.is_some() {
+            pi_registry_provider(config).ok()
+        } else {
+            match config.provider.as_str() {
+                "openai" => Some("openai-byok".to_string()),
+                "openai-chatgpt" => Some("openai-chatgpt".to_string()),
+                "native-ollama" => Some("ollama".to_string()),
+                "anthropic" => Some("anthropic-byok".to_string()),
+                "custom" => Some("custom".to_string()),
+                _ => None, // screenpipe-cloud 不注册
+            }
         };
+        let protocol = connection_id.map(|_| config.protocol.as_deref().unwrap_or(""));
 
-        if !provider_name.is_empty() {
-            let base_url = if config.provider == "native-ollama" && config.url.is_empty() {
+        if let Some(provider_name) = provider_name {
+            let base_url = if connection_id.is_some() {
+                config.url.clone()
+            } else if config.provider == "native-ollama" && config.url.is_empty() {
                 "http://localhost:11434/v1".to_string()
             } else if config.provider == "openai-chatgpt" {
                 "https://chatgpt.com/backend-api".to_string()
@@ -2356,24 +2373,52 @@ async fn build_models_json_with_api_url(
                 // pi >= 0.80 requires explicit `$NAME` syntax for env-var
                 // references; a bare name is sent to the provider as a literal
                 // API key (401 "Incorrect API key provided: CUSTOM_A**_KEY").
-                let api_key = match config.provider.as_str() {
-                    "native-ollama" => "ollama".to_string(),
-                    "openai" => "$OPENAI_API_KEY".to_string(),
-                    "openai-chatgpt" => "$OPENAI_CHATGPT_TOKEN".to_string(),
-                    "anthropic" => "$ANTHROPIC_API_KEY".to_string(),
-                    "custom" => "$CUSTOM_API_KEY".to_string(),
-                    _ => "".to_string(),
-                };
-
-                let wire_api = if config.provider == "openai-chatgpt" {
-                    "openai-codex-responses"
-                } else if config.provider == "anthropic" {
-                    "anthropic-messages"
+                let api_key = if let Some(connection_id) = connection_id {
+                    // 每个连接独立引用密钥变量，禁止两个连接共用一个 env。
+                    let prefix = pi_connection_env_prefix(connection_id);
+                    let has_key = config
+                        .api_key
+                        .as_deref()
+                        .is_some_and(|key| !key.is_empty());
+                    match protocol {
+                        Some("ollama") => "ollama".to_string(),
+                        Some("openai-codex-responses") if !has_key => format!("${prefix}_TOKEN"),
+                        _ => format!("${prefix}_API_KEY"),
+                    }
                 } else {
-                    "openai-completions"
+                    match config.provider.as_str() {
+                        "native-ollama" => "ollama".to_string(),
+                        "openai" => "$OPENAI_API_KEY".to_string(),
+                        "openai-chatgpt" => "$OPENAI_CHATGPT_TOKEN".to_string(),
+                        "anthropic" => "$ANTHROPIC_API_KEY".to_string(),
+                        "custom" => "$CUSTOM_API_KEY".to_string(),
+                        _ => "".to_string(),
+                    }
                 };
 
-                let resolved_model = resolve_pi_model(&config.model, provider_name);
+                let wire_api = match protocol {
+                    Some("openai-completions") | Some("gemini") | Some("ollama") => {
+                        "openai-completions"
+                    }
+                    Some("openai-codex-responses") => "openai-codex-responses",
+                    Some("anthropic-messages") => "anthropic-messages",
+                    _ if config.provider == "openai-chatgpt" => "openai-codex-responses",
+                    _ if config.provider == "anthropic" => "anthropic-messages",
+                    _ => "openai-completions",
+                };
+
+                // reasoning 元数据仍按协议对应的既有分类生成。旧配置没有
+                // protocol，必须沿用 registry 映射名（openai-byok 等），
+                // 否则原始 provider 名不在分类表里，reasoning 会丢失。
+                let reasoning_provider = match protocol {
+                    Some("anthropic-messages") => "anthropic-byok",
+                    Some("ollama") => "ollama",
+                    Some("openai-codex-responses") => "openai-chatgpt",
+                    Some(_) => "custom",
+                    None => provider_name.as_str(),
+                };
+
+                let resolved_model = resolve_pi_model(&config.model, &provider_name);
 
                 // Detect endpoints that require `max_completion_tokens` instead
                 // of `max_tokens`. Azure Foundry, Azure OpenAI (newer deployments),
@@ -2392,7 +2437,10 @@ async fn build_models_json_with_api_url(
                 model_def.insert("name".into(), json!(resolved_model));
                 model_def.insert(
                     "reasoning".into(),
-                    json!(model_supports_reasoning(provider_name, &resolved_model)),
+                    json!(model_supports_reasoning(
+                        reasoning_provider,
+                        &resolved_model
+                    )),
                 );
                 model_def.insert("input".into(), json!(["text", "image"]));
                 model_def.insert("maxTokens".into(), json!(config.max_tokens));
@@ -2437,11 +2485,15 @@ async fn build_models_json_with_api_url(
                     "apiKey": api_key,
                     "models": [ serde_json::Value::Object(model_def) ]
                 });
-                if provider_name == "custom" {
+                if matches!(
+                    protocol,
+                    Some("openai-completions") | Some("gemini")
+                ) || (protocol.is_none() && provider_name == "custom")
+                {
                     apply_custom_provider_compat(&mut user_provider);
                 }
 
-                providers_map.insert(provider_name.to_string(), user_provider);
+                providers_map.insert(provider_name, user_provider);
             }
         }
     }
@@ -2804,11 +2856,12 @@ fn resolve_pi_selection(config: Option<&PiProviderConfig>) -> Result<(String, St
     if uses_acp_backend(Some(config)) {
         return Ok(("acp".to_string(), config.model.clone()));
     }
-    let provider = pi_registry_provider(&config.provider, &config.url)?;
+    let provider = pi_registry_provider(config)?;
     if config.model.trim().is_empty() {
         return Err(PRESET_WITHOUT_MODEL.to_string());
     }
-    Ok((provider.to_string(), resolve_pi_model(&config.model, provider)))
+    let model = resolve_pi_model(&config.model, &provider);
+    Ok((provider, model))
 }
 
 async fn stop_chat_session_for_clear(
@@ -2826,7 +2879,67 @@ async fn stop_chat_session_for_clear(
     true
 }
 
+/// 连接型配置的 connectionId（空白值视为缺省）。
+fn pi_config_connection_id(config: &PiProviderConfig) -> Option<&str> {
+    config
+        .connection_id
+        .as_deref()
+        .map(str::trim)
+        .filter(|id| !id.is_empty())
+}
+
+/// 连接 route 的哈希后缀：SHA-256(connectionId) 的前 8 位小写十六进制。
+fn pi_connection_hash8(connection_id: &str) -> String {
+    use sha2::{Digest, Sha256};
+    Sha256::digest(connection_id.as_bytes())
+        .iter()
+        .take(4)
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
+}
+
+/// 每个连接独立的环境变量前缀，避免两个连接共用一个密钥变量。
+fn pi_connection_env_prefix(connection_id: &str) -> String {
+    format!("SP_CONN_{}", pi_connection_hash8(connection_id).to_uppercase())
+}
+
+/// 连接 endpoint 必须是带 host 的 http(s) URL；空值或非法值 fail closed。
+fn validate_pi_connection_endpoint(url: &str) -> Result<(), String> {
+    let valid_url = url::Url::parse(url).is_ok_and(|endpoint| {
+        matches!(endpoint.scheme(), "http" | "https") && endpoint.host_str().is_some()
+    });
+    if valid_url {
+        Ok(())
+    } else {
+        Err("This AI connection needs a valid HTTP(S) Base URL. Set the endpoint in Settings → AI connections.".to_string())
+    }
+}
+
+/// 按连接协议派生 Pi route，route 只含 `[a-z0-9-]`。
+fn pi_connection_route(connection_id: &str, protocol: Option<&str>) -> Result<String, String> {
+    let prefix = match protocol.unwrap_or("").trim() {
+        "openai-completions" => "sp-oai",
+        "openai-codex-responses" => "sp-codex",
+        "anthropic-messages" => "sp-ant",
+        "gemini" => "sp-gem",
+        "ollama" => "sp-olm",
+        "" => {
+            return Err("This AI connection is missing its protocol. Pick one in Settings → AI connections.".to_string())
+        }
+        other => {
+            return Err(format!(
+                "This AI connection uses an unsupported protocol ('{other}'). Pick a supported protocol in Settings → AI connections."
+            ))
+        }
+    };
+    Ok(format!("{prefix}-{}", pi_connection_hash8(connection_id)))
+}
+
 /// Map a preset provider onto Pi's internal registry name.
+///
+/// A connection-backed config derives its own route from `connectionId`, so two
+/// custom connections never overwrite each other in `models.json`. Configs
+/// without a connection keep the legacy mapping for old stores and tests.
 ///
 /// An `acp` preset has no Pi provider at all: its model calls belong to the
 /// coding agent, not to a Pi provider. Reaching this mapping with `acp` means
@@ -2837,7 +2950,16 @@ async fn stop_chat_session_for_clear(
 /// Screenpipe Business": a billing dead end for what is really a broken preset,
 /// on an account that already had the plan. Fail loudly instead of silently
 /// spending someone's hosted allowance on a model id that cannot exist.
-fn pi_registry_provider(provider: &str, url: &str) -> Result<&'static str, String> {
+fn pi_registry_provider(config: &PiProviderConfig) -> Result<String, String> {
+    if let Some(connection_id) = pi_config_connection_id(config) {
+        validate_pi_connection_endpoint(&config.url)?;
+        return pi_connection_route(connection_id, config.protocol.as_deref());
+    }
+    pi_legacy_registry_provider(&config.provider, &config.url).map(str::to_string)
+}
+
+/// 旧 provider 字段到 Pi registry 名称的映射。
+fn pi_legacy_registry_provider(provider: &str, url: &str) -> Result<&'static str, String> {
     Ok(match provider {
         "openai" => "openai-byok",
         "openai-chatgpt" => "openai-chatgpt",
@@ -3608,7 +3730,11 @@ pub async fn pi_start_inner(
 
     // For local/small models (Ollama, custom), explicitly tell them to read the
     // screenpipe-api skill file — they often skip reading skills on their own.
-    let is_local_model = !use_acp && matches!(pi_provider.as_str(), "ollama" | "custom");
+    let is_connection_local = provider_config.as_ref().is_some_and(|config| {
+        pi_config_connection_id(config).is_some() && config.protocol.as_deref() == Some("ollama")
+    });
+    let is_local_model = !use_acp
+        && (matches!(pi_provider.as_str(), "ollama" | "custom") || is_connection_local);
     if is_local_model {
         let api_hint = "IMPORTANT: You MUST read the screenpipe-api skill file BEFORE making any API calls. It contains authentication instructions, endpoint docs, and examples. Without reading it first, your API calls will fail with 403 unauthorized.";
         cmd.args(["--append-system-prompt", api_hint]);
@@ -3710,35 +3836,66 @@ pub async fn pi_start_inner(
 
     // Pass the user's API key as env var for non-screenpipe providers
     if let Some(ref config) = provider_config {
-        // ChatGPT OAuth: inject token from secret store (no api_key in config)
-        if config.provider == "openai-chatgpt" {
-            match crate::chatgpt_oauth::get_valid_token().await {
-                Ok(token) => {
-                    cmd.env("OPENAI_CHATGPT_TOKEN", token);
+        if let Some(connection_id) = pi_config_connection_id(config) {
+            // 连接型配置：每条连接一个独立变量，绝不与其他连接共用。
+            let prefix = pi_connection_env_prefix(connection_id);
+            if config.protocol.as_deref() == Some("openai-codex-responses")
+                && config
+                    .api_key
+                    .as_deref()
+                    .map_or(true, |key| key.is_empty())
+            {
+                // ChatGPT OAuth 连接（无自带密钥）从 secret store 取 token。
+                match crate::chatgpt_oauth::get_valid_token().await {
+                    Ok(token) => {
+                        cmd.env(format!("{prefix}_TOKEN"), token);
+                    }
+                    Err(e) => {
+                        return Err(format!(
+                            "ChatGPT OAuth token unavailable: {}. Please sign in again.",
+                            e
+                        ));
+                    }
                 }
-                Err(e) => {
-                    return Err(format!(
-                        "ChatGPT OAuth token unavailable: {}. Please sign in again.",
-                        e
-                    ));
+            } else if config.protocol.as_deref() != Some("ollama") {
+                if let Some(ref api_key) = config.api_key {
+                    if !api_key.is_empty() {
+                        cmd.env(format!("{prefix}_API_KEY"), api_key);
+                    }
                 }
             }
-        }
+        } else {
+            // 旧配置：保留既有环境变量名，仅为兼容旧 store。
+            // ChatGPT OAuth: inject token from secret store (no api_key in config)
+            if config.provider == "openai-chatgpt" {
+                match crate::chatgpt_oauth::get_valid_token().await {
+                    Ok(token) => {
+                        cmd.env("OPENAI_CHATGPT_TOKEN", token);
+                    }
+                    Err(e) => {
+                        return Err(format!(
+                            "ChatGPT OAuth token unavailable: {}. Please sign in again.",
+                            e
+                        ));
+                    }
+                }
+            }
 
-        if let Some(ref api_key) = config.api_key {
-            if !api_key.is_empty() {
-                // Pi resolves apiKey from env vars, so set it
-                match config.provider.as_str() {
-                    "openai" => {
-                        cmd.env("OPENAI_API_KEY", api_key);
+            if let Some(ref api_key) = config.api_key {
+                if !api_key.is_empty() {
+                    // Pi resolves apiKey from env vars, so set it
+                    match config.provider.as_str() {
+                        "openai" => {
+                            cmd.env("OPENAI_API_KEY", api_key);
+                        }
+                        "anthropic" => {
+                            cmd.env("ANTHROPIC_API_KEY", api_key);
+                        }
+                        "custom" => {
+                            cmd.env("CUSTOM_API_KEY", api_key);
+                        }
+                        _ => {}
                     }
-                    "anthropic" => {
-                        cmd.env("ANTHROPIC_API_KEY", api_key);
-                    }
-                    "custom" => {
-                        cmd.env("CUSTOM_API_KEY", api_key);
-                    }
-                    _ => {}
                 }
             }
         }
@@ -4962,11 +5119,11 @@ pub async fn pi_set_model(
     // Map frontend provider name → Pi's internal registry name. Shared with
     // `pi_start_inner` so the two can't drift — a mismatch means Pi can't find
     // the model and returns "Model not found".
-    let pi_provider = pi_registry_provider(&provider_config.provider, &provider_config.url)?;
+    let pi_provider = pi_registry_provider(&provider_config)?;
     if provider_config.model.trim().is_empty() {
         return Err(PRESET_WITHOUT_MODEL.to_string());
     }
-    let pi_model = resolve_pi_model(&provider_config.model, pi_provider);
+    let pi_model = resolve_pi_model(&provider_config.model, &pi_provider);
 
     let queue = {
         let mut pool = state.0.lock().await;
@@ -6376,6 +6533,8 @@ mod tests {
             url: String::new(),
             model: "auto".to_string(),
             api_key: None,
+            connection_id: None,
+            protocol: None,
             max_tokens: 4096,
             max_context_chars: Some(512_000),
             system_prompt: Some("system context".to_string()),
@@ -7795,7 +7954,7 @@ error: InstallFailed extracting tarball"#;
     // -- build_models_json tests --
 
     use super::{
-        build_models_json, build_models_json_with_api_url, pi_registry_provider, resolve_pi_model,
+        build_models_json, build_models_json_with_api_url, pi_legacy_registry_provider, pi_registry_provider, resolve_pi_model,
         PiProviderConfig, ACP_PRESET_WITHOUT_BACKEND, CUSTOM_PRESET_WITHOUT_URL,
         HOSTED_PRESET_WITHOUT_CONNECTION,
     };
@@ -7877,6 +8036,8 @@ error: InstallFailed extracting tarball"#;
             url: String::new(),
             model: model.to_string(),
             api_key: None,
+            connection_id: None,
+            protocol: None,
             max_tokens: 4096,
             max_context_chars: Some(512_000),
             system_prompt: None,
@@ -7934,15 +8095,15 @@ error: InstallFailed extracting tarball"#;
 
     #[test]
     fn legacy_cloud_preset_is_rejected_with_actionable_error() {
-        let error = pi_registry_provider("screenpipe-cloud", "")
+        let error = pi_legacy_registry_provider("screenpipe-cloud", "")
             .expect_err("legacy cloud preset must be rejected in the desktop Pi path");
         assert_eq!(error, super::HOSTED_PRESET_WITHOUT_CONNECTION);
-        assert!(pi_registry_provider("pi", "").is_err());
+        assert!(pi_legacy_registry_provider("pi", "").is_err());
     }
 
     #[test]
     fn custom_without_url_gets_url_specific_error_not_cloud_message() {
-        let error = pi_registry_provider("custom", "")
+        let error = pi_legacy_registry_provider("custom", "")
             .expect_err("empty custom URL must fail closed, not fall back to Cloud");
         assert_eq!(error, super::CUSTOM_PRESET_WITHOUT_URL);
         assert!(!error.contains("Cloud"), "custom URL error must not mention Cloud");
@@ -7996,39 +8157,156 @@ error: InstallFailed extracting tarball"#;
     #[test]
     fn acp_provider_never_falls_back_to_the_cloud() {
         let error =
-            pi_registry_provider("acp", "").expect_err("acp must not resolve to a provider");
+            pi_legacy_registry_provider("acp", "").expect_err("acp must not resolve to a provider");
         assert_eq!(error, ACP_PRESET_WITHOUT_BACKEND);
-        assert!(pi_registry_provider("acp", "https://example.com/v1").is_err());
+        assert!(pi_legacy_registry_provider("acp", "https://example.com/v1").is_err());
     }
 
     #[test]
     fn known_providers_still_map_as_before() {
-        assert_eq!(pi_registry_provider("openai", "").unwrap(), "openai-byok");
+        assert_eq!(pi_legacy_registry_provider("openai", "").unwrap(), "openai-byok");
         assert_eq!(
-            pi_registry_provider("openai-chatgpt", "").unwrap(),
+            pi_legacy_registry_provider("openai-chatgpt", "").unwrap(),
             "openai-chatgpt"
         );
-        assert_eq!(pi_registry_provider("native-ollama", "").unwrap(), "ollama");
+        assert_eq!(pi_legacy_registry_provider("native-ollama", "").unwrap(), "ollama");
         assert_eq!(
-            pi_registry_provider("anthropic", "").unwrap(),
+            pi_legacy_registry_provider("anthropic", "").unwrap(),
             "anthropic-byok"
         );
         assert_eq!(
-            pi_registry_provider("custom", "http://localhost:11434/v1").unwrap(),
+            pi_legacy_registry_provider("custom", "http://localhost:11434/v1").unwrap(),
             "custom"
         );
         // custom without a URL now fails closed instead of falling back to Cloud
         assert_eq!(
-            pi_registry_provider("custom", "").unwrap_err(),
+            pi_legacy_registry_provider("custom", "").unwrap_err(),
             CUSTOM_PRESET_WITHOUT_URL
         );
         assert_eq!(
-            pi_registry_provider("screenpipe-cloud", "").unwrap_err(),
+            pi_legacy_registry_provider("screenpipe-cloud", "").unwrap_err(),
             HOSTED_PRESET_WITHOUT_CONNECTION
         );
         assert_eq!(
-            pi_registry_provider("pi", "").unwrap_err(),
+            pi_legacy_registry_provider("pi", "").unwrap_err(),
             HOSTED_PRESET_WITHOUT_CONNECTION
+        );
+    }
+
+    #[test]
+    fn connections_derive_independent_routes_from_their_ids() {
+        let mut first = make_provider_config("custom", "qwen3");
+        first.url = "http://127.0.0.1:11434/v1".to_string();
+        first.connection_id = Some("conn:first".to_string());
+        first.protocol = Some("openai-completions".to_string());
+
+        let mut second = first.clone();
+        second.url = "https://api.example.com/v1".to_string();
+        second.connection_id = Some("conn:second".to_string());
+
+        let first_route = super::pi_registry_provider(&first).unwrap();
+        let second_route = super::pi_registry_provider(&second).unwrap();
+
+        assert_ne!(first_route, second_route);
+        assert!(first_route.starts_with("sp-oai-"));
+        assert!(second_route.starts_with("sp-oai-"));
+        assert_eq!(first_route.len(), "sp-oai-".len() + 8);
+        assert!(first_route
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-'));
+        // 同一 connectionId 重复派生结果稳定。
+        assert_eq!(first_route, super::pi_registry_provider(&first).unwrap());
+    }
+
+    #[test]
+    fn connection_protocols_map_to_distinct_route_prefixes() {
+        for (protocol, prefix) in [
+            ("openai-completions", "sp-oai-"),
+            ("openai-codex-responses", "sp-codex-"),
+            ("anthropic-messages", "sp-ant-"),
+            ("gemini", "sp-gem-"),
+            ("ollama", "sp-olm-"),
+        ] {
+            let mut config = make_provider_config("custom", "m");
+            config.url = "http://127.0.0.1:8080/v1".to_string();
+            config.connection_id = Some("conn:test".to_string());
+            config.protocol = Some(protocol.to_string());
+            let route = super::pi_registry_provider(&config).unwrap();
+            assert!(route.starts_with(prefix), "{protocol} -> {route}");
+        }
+    }
+
+    #[test]
+    fn connection_without_protocol_or_endpoint_fails_closed() {
+        let mut config = make_provider_config("custom", "m");
+        config.connection_id = Some("conn:test".to_string());
+        config.url = "http://127.0.0.1:8080/v1".to_string();
+        assert!(
+            super::pi_registry_provider(&config).is_err(),
+            "missing protocol must fail"
+        );
+
+        config.protocol = Some("openai-completions".to_string());
+        config.url.clear();
+        assert!(
+            super::pi_registry_provider(&config).is_err(),
+            "empty endpoint must fail"
+        );
+
+        config.url = "ftp://example.com".to_string();
+        assert!(
+            super::pi_registry_provider(&config).is_err(),
+            "non-http endpoint must fail"
+        );
+    }
+
+    #[tokio::test]
+    async fn two_connections_write_separate_models_json_entries() {
+        let mut first = make_provider_config("custom", "qwen3");
+        first.url = "http://127.0.0.1:11434/v1".to_string();
+        first.connection_id = Some("conn:first".to_string());
+        first.protocol = Some("openai-completions".to_string());
+        first.api_key = Some("sk-first".to_string());
+
+        let mut second = make_provider_config("custom", "qwen3");
+        second.url = "https://api.example.com/v1".to_string();
+        second.connection_id = Some("conn:second".to_string());
+        second.protocol = Some("openai-completions".to_string());
+        second.api_key = Some("sk-second".to_string());
+
+        let first_config = build_models_json(None, Some(&first)).await;
+        let first_route = super::pi_registry_provider(&first).unwrap();
+        let first_entry = first_config["providers"][first_route.as_str()].clone();
+        assert_eq!(first_entry["baseUrl"], "http://127.0.0.1:11434/v1");
+        assert_eq!(
+            first_entry["apiKey"],
+            format!(
+                "${}_API_KEY",
+                super::pi_connection_env_prefix("conn:first")
+            )
+        );
+
+        let second_config = build_models_json(None, Some(&second)).await;
+        let second_route = super::pi_registry_provider(&second).unwrap();
+        let second_entry = second_config["providers"][second_route.as_str()].clone();
+        assert_eq!(second_entry["baseUrl"], "https://api.example.com/v1");
+        assert_ne!(first_route, second_route);
+        assert_ne!(first_entry["apiKey"], second_entry["apiKey"]);
+    }
+
+    #[tokio::test]
+    async fn connection_api_key_is_never_written_literally() {
+        let mut config = make_provider_config("custom", "qwen3");
+        config.url = "http://127.0.0.1:11434/v1".to_string();
+        config.connection_id = Some("conn:secret".to_string());
+        config.protocol = Some("openai-completions".to_string());
+        config.api_key = Some("sk-must-not-leak".to_string());
+
+        let serialized = serde_json::to_string(&build_models_json(None, Some(&config)).await)
+            .expect("models json serializes");
+        assert!(
+            !serialized.contains("sk-must-not-leak"),
+            "models.json must reference the env var, never the key itself"
         );
     }
 
@@ -8042,7 +8320,7 @@ error: InstallFailed extracting tarball"#;
     #[tokio::test]
     async fn test_build_models_json_screenpipe_cloud_rejects_screenpipe_cloud_preset() {
         // A legacy Cloud preset cannot be mapped to a Pi provider any more.
-        assert!(pi_registry_provider("screenpipe-cloud", "").is_err());
+        assert!(pi_legacy_registry_provider("screenpipe-cloud", "").is_err());
     }
 
     #[tokio::test]

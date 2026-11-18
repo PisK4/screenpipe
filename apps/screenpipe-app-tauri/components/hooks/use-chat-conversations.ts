@@ -781,6 +781,7 @@ export function useChatConversations(opts: UseChatConversationsOpts) {
           const aiTitle = await titleCreatedByAI(
             rawContent,
             titlePreset,
+            settings?.aiConnections ?? [],
             settings?.user?.token ?? null,
             async (partial) => {
               try {
