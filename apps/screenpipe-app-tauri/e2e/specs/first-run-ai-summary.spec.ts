@@ -37,6 +37,11 @@
 import { existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { E2E_DATA_DIR, E2E_SEED_FLAGS } from "../helpers/app-launcher.js";
+import {
+  readGatewayLedger,
+  waitForGatewayLedger,
+  type GatewayLedgerSnapshot,
+} from "../helpers/gateway-request-ledger.js";
 import { saveScreenshot } from "../helpers/screenshot-utils.js";
 import {
   invokeOrThrow,
@@ -171,19 +176,42 @@ const seedFlags = E2E_SEED_FLAGS.split(",")
  */
 type ForwardedProviderRequest = { url?: string; body?: unknown };
 
-function forwardedProviderRequests(): ForwardedProviderRequest[] {
-  const path = process.env.SCREENPIPE_E2E_GATEWAY_REQUESTS_FILE;
-  if (!path || !existsSync(path)) return [];
-  try {
-    const parsed = JSON.parse(readFileSync(path, "utf8"));
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
+interface ProviderLedgerBaseline {
+  seq: number;
+  count: number;
 }
 
-function forwardedSince(index: number): string {
-  return JSON.stringify(forwardedProviderRequests().slice(index));
+function forwardedProviderLedger(): GatewayLedgerSnapshot<ForwardedProviderRequest> {
+  return readGatewayLedger<ForwardedProviderRequest>(
+    process.env.SCREENPIPE_E2E_GATEWAY_REQUESTS_FILE,
+    "provider request recorder",
+  );
+}
+
+function forwardedBaseline(): ProviderLedgerBaseline {
+  const snapshot = forwardedProviderLedger();
+  return { seq: snapshot.seq, count: snapshot.requests.length };
+}
+
+/**
+ * Wait until the provider recorder advanced past `baseline` and the new
+ * requests contain `needle`. Requiring a new seq distinguishes a live recorder
+ * from a stale snapshot that already contains the same text.
+ */
+async function waitForForwarded(
+  baseline: ProviderLedgerBaseline,
+  needle: string,
+  timeoutMsg: string,
+): Promise<string> {
+  const snapshot = await waitForGatewayLedger<ForwardedProviderRequest>(
+    process.env.SCREENPIPE_E2E_GATEWAY_REQUESTS_FILE,
+    "provider request recorder",
+    (candidate) =>
+      candidate.seq > baseline.seq &&
+      JSON.stringify(candidate.requests.slice(baseline.count)).includes(needle),
+    { timeoutMs: 15_000, intervalMs: 250 },
+  );
+  return JSON.stringify(snapshot.requests.slice(baseline.count));
 }
 
 function readSeededSummary(): string | null {
@@ -482,6 +510,8 @@ function expectModelSummaryPersisted(): void {
 describe("First-run summary is written by the model", function () {
   this.timeout(180_000);
 
+  let gatewayBaseline: ProviderLedgerBaseline | null = null;
+
   before(async function () {
     if (
       process.platform !== "darwin" ||
@@ -495,6 +525,7 @@ describe("First-run summary is written by the model", function () {
     if (!token || !gatewayUrl) {
       throw new Error("local hosted-AI gateway lifecycle was not initialized");
     }
+    gatewayBaseline = forwardedBaseline();
     clearSeededSummaries();
     await waitForAppReady();
     await deleteSummaryNotification();
@@ -532,17 +563,13 @@ describe("First-run summary is written by the model", function () {
     expect(declines.join("; ")).toBe("");
 
     // The flush is on a short interval in the launcher, so give the last
-    // request a moment to land rather than racing it.
-    await browser.waitUntil(
-      async () => forwardedSince(0).includes(PARSED_EXCERPT),
-      {
-        timeout: t(15_000),
-        interval: 250,
-        timeoutMsg:
-          "the provider never received the parsed excerpt, so the low-tier path did not reach the model",
-      },
+    // request a moment to land rather than racing it. The wait also requires a
+    // fresh recorder sequence, so a stale snapshot cannot satisfy it.
+    const forwarded = await waitForForwarded(
+      gatewayBaseline ?? { seq: 0, count: 0 },
+      PARSED_EXCERPT,
+      "the provider never received the parsed excerpt, so the low-tier path did not reach the model",
     );
-    const forwarded = forwardedSince(0);
     expect(forwarded).toContain(PARSED_EXCERPT);
     expect(forwarded).toContain("[parsed, Obsidian]");
     expect(forwarded).toContain(AUDIO_EXCERPT);
@@ -598,22 +625,17 @@ describe("First-run summary is written by the model", function () {
 
   it("falls back to accessibility evidence when parsed context is unavailable", async () => {
     const { gatewayUrl, token } = localGatewayCredentials();
-    const requestCountBefore = forwardedProviderRequests().length;
+    const baseline = forwardedBaseline();
     clearSeededSummaries();
     await openHomeMidWindow(gatewayUrl, token, ACCESSIBILITY_ACTIVITY_FIXTURE);
     await waitForWrittenSummary();
 
     expect((await fallbackReasons()).join("; ")).toBe("");
-    await browser.waitUntil(
-      async () =>
-        forwardedSince(requestCountBefore).includes(ACCESSIBILITY_EXCERPT),
-      {
-        timeout: t(15_000),
-        interval: 250,
-        timeoutMsg: "the provider never received accessibility fallback evidence",
-      },
+    const forwarded = await waitForForwarded(
+      baseline,
+      ACCESSIBILITY_EXCERPT,
+      "the provider never received accessibility fallback evidence",
     );
-    const forwarded = forwardedSince(requestCountBefore);
     expect(forwarded).toContain("[screen, Arc]");
     expect(forwarded).not.toContain(PARSED_EXCERPT);
     const activityUrls = await activityRequestUrls();
@@ -628,7 +650,7 @@ describe("First-run summary is written by the model", function () {
 
   it("recovers from transient activity-engine failures without falling back", async () => {
     const { gatewayUrl, token } = localGatewayCredentials();
-    const requestCountBefore = forwardedProviderRequests().length;
+    const baseline = forwardedBaseline();
     clearSeededSummaries();
     await openHomeMidWindow(gatewayUrl, token, PARSED_ACTIVITY_FIXTURE, 2);
     await waitForWrittenSummary();
@@ -636,13 +658,10 @@ describe("First-run summary is written by the model", function () {
     const activityUrls = await activityRequestUrls();
     expect(activityUrls.length).toBeGreaterThanOrEqual(3);
     expect((await fallbackReasons()).join("; ")).toBe("");
-    await browser.waitUntil(
-      async () => forwardedSince(requestCountBefore).includes(PARSED_EXCERPT),
-      {
-        timeout: t(15_000),
-        interval: 250,
-        timeoutMsg: "the recovered request never reached the provider",
-      },
+    await waitForForwarded(
+      baseline,
+      PARSED_EXCERPT,
+      "the recovered request never reached the provider",
     );
     expectModelSummaryPersisted();
   });

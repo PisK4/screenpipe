@@ -13,8 +13,13 @@
  * may reach the gateway.
  */
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { PiConversationHarness } from "../helpers/pi-conversation-harness.js";
+import {
+  readGatewayLedger,
+  waitForGatewayLedger,
+  type GatewayLedgerSnapshot,
+} from "../helpers/gateway-request-ledger.js";
 import {
   openHomeWindow,
   reloadAndWaitForHome,
@@ -31,30 +36,24 @@ interface CapturedGatewayRequest {
   body: unknown;
 }
 
-/**
- * Requests that reached the loopback recorder in front of the Worker. The
- * launcher mirrors them to disk because specs run in a worker process and
- * cannot reach the recorder instance directly. A missing or invalid snapshot
- * fails the check instead of being treated as zero requests; bounded retries
- * absorb the launcher's non-atomic 250 ms file refresh.
- */
-async function capturedGatewayRequests(): Promise<CapturedGatewayRequest[]> {
+function gatewayLedgerPath(): string {
   const path = process.env.SCREENPIPE_E2E_GATEWAY_INBOUND_REQUESTS_FILE;
   if (!path) throw new Error("gateway request recorder is not configured");
-  let lastError: unknown;
-  for (let attempt = 0; attempt < 10; attempt += 1) {
-    try {
-      const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
-      if (!Array.isArray(parsed)) {
-        throw new Error("gateway request recorder must contain an array");
-      }
-      return parsed;
-    } catch (error) {
-      lastError = error;
-      await browser.pause(100);
-    }
-  }
-  throw new Error(`gateway request recorder could not be read: ${String(lastError)}`);
+  return path;
+}
+
+/**
+ * Requests that reached the loopback recorder in front of the Worker, plus the
+ * recorder's sequence number. The launcher mirrors them to disk because specs
+ * run in a worker process and cannot reach the recorder instance directly. A
+ * missing, invalid or stale snapshot is a recorder failure, never "zero
+ * requests"; `waitForGatewayLedger` makes a dead recorder fail the spec.
+ */
+function readCapturedGatewayRequests(): GatewayLedgerSnapshot<CapturedGatewayRequest> {
+  return readGatewayLedger<CapturedGatewayRequest>(
+    gatewayLedgerPath(),
+    "gateway request recorder",
+  );
 }
 
 async function openNewChat(): Promise<void> {
@@ -76,7 +75,7 @@ describe("Desktop hosted preset rejection", function () {
   this.timeout(120_000);
 
   let gatewayToken = "";
-  let requestBaseline = 0;
+  let requestBaseline: GatewayLedgerSnapshot<CapturedGatewayRequest> | null = null;
 
   before(async function () {
     if (
@@ -93,8 +92,9 @@ describe("Desktop hosted preset rejection", function () {
     }
     gatewayToken = token;
     // Capture before any window or composer mount: a catalog fetch on mount is
-    // exactly the regression this delta must see.
-    requestBaseline = (await capturedGatewayRequests()).length;
+    // exactly the regression this delta must see. Reading the ledger here also
+    // proves the recorder produced its initial snapshot.
+    requestBaseline = readCapturedGatewayRequests();
 
     await waitForAppReady();
     await openHomeWindow();
@@ -118,10 +118,16 @@ describe("Desktop hosted preset rejection", function () {
 
     // Path B removed the desktop hosted path entirely: nothing may reach the
     // gateway, including the model catalog (`/models`) fetched on composer
-    // mount or inference (`/chat/completions`). Let the launcher's 250 ms
-    // request-file mirror catch up before reading it.
+    // mount or inference (`/chat/completions`). Settle first, then require the
+    // recorder to flush again: that post-settle snapshot proves the mirror is
+    // live, so an unchanged request list means zero requests, not a dead file.
     await browser.pause(t(1_000));
-    const requests = (await capturedGatewayRequests()).slice(requestBaseline);
-    expect(requests).toHaveLength(0);
+    const settledSeq = readCapturedGatewayRequests().seq;
+    const after = await waitForGatewayLedger<CapturedGatewayRequest>(
+      gatewayLedgerPath(),
+      "gateway request recorder",
+      (snapshot) => snapshot.seq > settledSeq,
+    );
+    expect(after.requests.slice(requestBaseline?.requests.length ?? 0)).toHaveLength(0);
   });
 });
