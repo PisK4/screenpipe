@@ -214,6 +214,8 @@ import {
   resolveActiveAiPreset,
   writeActiveAiPresetId,
 } from "@/lib/active-ai-preset";
+import { usePresetReassignment } from "@/lib/chat/use-preset-reassignment";
+import { isHostedScreenpipeProvider } from "@/lib/chat/provider-errors";
 import { useAcpRolloutEnabled } from "@/lib/acp-rollout";
 import {
   implicitSummaryPresetId,
@@ -1884,6 +1886,10 @@ export function NoteView({
     chatPresetOverride?.id === resolvedChatPreset?.id
       ? chatPresetOverride
       : resolvedChatPreset;
+  // 旧 Screenpipe Cloud 保留数据但不可执行；Meeting 不能用它启动 Pi。
+  const meetingChatPreset = isHostedScreenpipeProvider(chatPreset?.provider)
+    ? null
+    : chatPreset;
   const handleChatPresetSelect = useCallback((preset: AIPreset) => {
     setChatPresetId(preset.id);
     setChatPresetOverride(null);
@@ -1891,6 +1897,13 @@ export function NoteView({
     // between Chat and a meeting never silently changes the running model.
     writeActiveAiPresetId(preset.id);
   }, []);
+  // 删除成功时只采用与当前选择相关的明确替代，不无条件切到全局默认项。
+  usePresetReassignment(chatPresetId, (replacementId) => {
+    setChatPresetId(replacementId);
+    setChatPresetOverride(null);
+    // 替代关系来自已保存的设置，保持共享选择与之一致。
+    writeActiveAiPresetId(replacementId);
+  });
   const handleChatAcpConfigDefault = useCallback(
     (change: AcpConfigDefaultChange) => {
       const agent = chatPreset?.acpAgent;
@@ -1994,7 +2007,7 @@ export function NoteView({
   const meetingChat = useMeetingChat({
     context: meetingChatContext,
     refreshContext: refreshMeetingChatContext,
-    preset: chatPreset,
+    preset: meetingChatPreset,
     userToken: settings.user?.token ?? null,
   });
 
@@ -2006,7 +2019,7 @@ export function NoteView({
     refreshingAfterRetranscription: retranscriptionSummaryRefreshWorking,
     transcriptTurnCount: chatTranscript.turnCount,
     hasWrittenContext: Boolean(note.trim()),
-    hasPreset: Boolean(chatPreset),
+    hasPreset: Boolean(meetingChatPreset),
     quotaExhausted: chatQuotaExhausted,
     turnInFlight: meetingChat.inFlight,
   };

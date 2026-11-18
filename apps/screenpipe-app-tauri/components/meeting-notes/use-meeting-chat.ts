@@ -28,6 +28,7 @@ import { mountAgentEventBus, registerForeground } from "@/lib/events/bus";
 import type { AgentEventEnvelope } from "@/lib/events/types";
 import { INTERNAL_TITLE_PREFIX } from "@/lib/utils/internal-session";
 import { applyResolvedModelLimits } from "@/lib/model-metadata";
+import { isHostedScreenpipeProvider } from "@/lib/chat/provider-errors";
 import type { PiProviderConfig } from "@/lib/utils/tauri";
 import type { MeetingChatTurn } from "./meeting-chat-panel";
 import {
@@ -223,6 +224,8 @@ export function useMeetingChat(options: {
         userToken,
       } = optionsRef.current;
       if (!initialContext || !preset || inFlightRef.current) return;
+      // 旧 Screenpipe Cloud 保留数据但不可执行；绝不向它发起请求。
+      if (isHostedScreenpipeProvider(preset.provider)) return;
 
       lastQuestionRef.current = question;
       streamRef.current = emptyStreamState();

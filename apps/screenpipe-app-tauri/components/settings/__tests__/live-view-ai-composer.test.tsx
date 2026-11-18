@@ -4,25 +4,32 @@
 
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  settings: {
+    aiPresets: [
+      {
+        id: "auto",
+        provider: "screenpipe-cloud",
+        model: "auto",
+      },
+    ] as Array<Record<string, unknown>>,
+  },
+  usage: null as Record<string, unknown> | null,
+}));
 
 vi.mock("@/lib/hooks/use-settings", () => ({
-  useSettings: () => ({
-    settings: {
-      aiPresets: [
-        {
-          id: "auto",
-          provider: "screenpipe-cloud",
-          model: "auto",
-        },
-      ],
-    },
-  }),
+  useSettings: () => ({ settings: mocks.settings }),
 }));
 
 vi.mock("@/lib/hooks/use-usage-status", () => ({
   hostedAiAllowanceForModel: () => null,
-  useUsageStatus: () => null,
+  useUsageStatus: () => mocks.usage,
+}));
+
+vi.mock("@/lib/upgrade-flow", () => ({
+  openBusinessUpgradeSurface: vi.fn(),
 }));
 
 vi.mock("@/components/rewind/ai-presets-selector", () => ({
@@ -44,6 +51,12 @@ vi.mock("@/components/rewind/ai-presets-selector", () => ({
 import { LiveViewAiComposer } from "../live-view-ai-composer";
 
 describe("LiveViewAiComposer", () => {
+  beforeEach(() => {
+    mocks.usage = null;
+    mocks.settings = {
+      aiPresets: [{ id: "auto", provider: "screenpipe-cloud", model: "auto" }],
+    };
+  });
   it("keeps compact model options visible while focus moves into the model popover", () => {
     render(
       <LiveViewAiComposer
@@ -101,6 +114,17 @@ describe("LiveViewAiComposer", () => {
   });
 
   it("shows one compact live status and lets the user stop", () => {
+    // 非旧 Cloud 的选择保持原行为：busy/feedback 时收起选项，只留停止入口。
+    mocks.settings = {
+      aiPresets: [
+        {
+          id: "auto",
+          provider: "custom",
+          model: "local",
+          url: "http://127.0.0.1:1/v1",
+        },
+      ],
+    };
     const onCancel = vi.fn();
     render(
       <LiveViewAiComposer
@@ -121,5 +145,86 @@ describe("LiveViewAiComposer", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Stop update" }));
     expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  // 评审复现 3：compact + 旧 Cloud + 配额耗尽时，修复入口优先于配额/升级。
+  it.each([true, false])(
+    "keeps the repair selector usable in compact mode when legacy Cloud quota is exhausted (upgrade_eligible=%s)",
+    (upgradeEligible) => {
+      mocks.settings = {
+        aiPresets: [
+          { id: "legacy", provider: "screenpipe-cloud", model: "auto" },
+          {
+            id: "local",
+            provider: "custom",
+            model: "local",
+            url: "http://127.0.0.1:1/v1",
+          },
+        ],
+      };
+      mocks.usage = {
+        tier: "logged_in",
+        used_today: 30,
+        limit_today: 30,
+        remaining: 0,
+        resets_at: "2026-08-03T00:00:00.000Z",
+        upsell_banner: true,
+        upgrade_eligible: upgradeEligible,
+      };
+      render(
+        <LiveViewAiComposer
+          compact
+          busy={false}
+          selectedPresetId="legacy"
+          onSelectedPresetIdChange={vi.fn()}
+          onGenerate={vi.fn()}
+        />,
+      );
+
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "no longer available",
+      );
+      expect(screen.getByTestId("live-view-ai-options")).toHaveAttribute(
+        "aria-hidden",
+        "false",
+      );
+      const selector = screen.getByTestId("model-selector");
+      expect(selector).toBeVisible();
+      expect(selector).not.toHaveAttribute("aria-hidden", "true");
+      expect(screen.queryByTestId("live-view-ai-upgrade")).not.toBeInTheDocument();
+      expect(
+        screen.getByTestId("live-view-ai-prompt"),
+      ).not.toBeDisabled();
+    },
+  );
+
+  it("still blocks a legacy Cloud submission without exhausting quota", () => {    mocks.settings = {
+      aiPresets: [
+        { id: "legacy", provider: "screenpipe-cloud", model: "auto" },
+        {
+          id: "local",
+          provider: "custom",
+          model: "local",
+          url: "http://127.0.0.1:1/v1",
+        },
+      ],
+    };
+    const onGenerate = vi.fn();
+    render(
+      <LiveViewAiComposer
+        compact
+        busy={false}
+        selectedPresetId="legacy"
+        onSelectedPresetIdChange={vi.fn()}
+        onGenerate={onGenerate}
+      />,
+    );
+
+    fireEvent.change(screen.getByTestId("live-view-ai-prompt"), {
+      target: { value: "update this view" },
+    });
+    expect(screen.getByTestId("live-view-ai-generate")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("live-view-ai-generate"));
+    expect(onGenerate).not.toHaveBeenCalled();
   });
 });

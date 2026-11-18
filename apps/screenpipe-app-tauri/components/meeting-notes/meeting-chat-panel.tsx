@@ -45,6 +45,7 @@ import {
 import { createScreenpipeUrlTransform } from "@/components/markdown";
 import type { Message } from "@/lib/chat/types";
 import type { AIPreset } from "@/lib/utils/tauri";
+import { isHostedScreenpipeProvider } from "@/lib/chat/provider-errors";
 import { cn } from "@/lib/utils";
 import {
   createMeetingCitationPlugin,
@@ -407,6 +408,14 @@ export function MeetingChatPanel({
       </div>
 
       <div className="shrink-0 border-t border-border px-3 pb-2">
+        {isHostedScreenpipeProvider(activePreset?.provider) && (
+          <p
+            role="alert"
+            className="border-b border-border py-2 text-[11px] text-destructive"
+          >
+            {ui("Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.")}
+          </p>
+        )}
         {/* Case 5 in the spec's layout section: scope is stated, not selectable. */}
         <Textarea
           ref={inputRef}

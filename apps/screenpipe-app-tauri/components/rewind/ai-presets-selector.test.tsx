@@ -489,6 +489,50 @@ describe("AIPresetsSelector controlled preset creation", () => {
   });
 });
 
+describe("AIPresetsSelector legacy hosted repair", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.settings.current = {
+      aiPresets: [originalPreset],
+      user: { token: "test-token" },
+    };
+    mocks.settings.listeners.clear();
+  });
+
+  it.each(["screenpipe-cloud", "pi"])(
+    "offers an actionable repair entry instead of login for %s",
+    (provider) => {
+      mocks.settings.current = {
+        aiPresets: [{ ...originalPreset, provider }],
+        user: { token: "test-token" },
+      };
+      render(<AIPresetsSelector compact />);
+
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.",
+      );
+      expect(
+        screen.queryByText("Login required to use Screenpipe Cloud"),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /^Login$/ }),
+      ).not.toBeInTheDocument();
+      expect(screen.getByRole("combobox")).toBeInTheDocument();
+    },
+  );
+
+  it("does not treat a product token as permission to run a hosted preset", () => {
+    mocks.settings.current = {
+      aiPresets: [originalPreset],
+      user: { token: null },
+    };
+    render(<AIPresetsSelector compact />);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Screenpipe Cloud is no longer available",
+    );
+  });
+});
+
 describe("AIPresetsSelector agent presets", () => {
   const agentPreset: AIPreset = {
     ...originalPreset,

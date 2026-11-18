@@ -4,7 +4,14 @@
 
 import { emit } from "@tauri-apps/api/event";
 import { localFetch } from "@/lib/api";
-import { resolveActiveAiPreset, readActiveAiPresetId, writeActiveAiPresetId } from "@/lib/active-ai-preset";
+import {
+  PRESET_REASSIGNMENT_EVENT,
+  recordPresetReassignment,
+  resolveActiveAiPreset,
+  readActiveAiPresetId,
+  writeActiveAiPresetId,
+  type PresetReassignmentNotice,
+} from "@/lib/active-ai-preset";
 import { listConversations, reassignConversationPreset } from "@/lib/chat-storage";
 import { useChatStore } from "@/lib/stores/chat-store";
 import type { Settings } from "@/lib/hooks/use-settings";
@@ -96,5 +103,15 @@ export async function saveWithPresetReassignment(
       chatStore.actions.patch(session.id, { presetId: replacement.id });
     }
   }
+  // 仅在保存、重分配全部成功后广播明确的 removed→replacement 关系。
+  // 失败路径在上面直接抛出，不会走到这里，因此不会误报成功。
+  const notice: PresetReassignmentNotice = {
+    removedPresetIds: [...removed],
+    replacementId: replacement.id,
+  };
+  // 同进程消费端（当前 Chat / Meeting / Brain）直接读取这份交接；
+  // 其他窗口通过事件收到同一身份，再按自身选择决定是否采用。
+  recordPresetReassignment(notice);
+  await emit(PRESET_REASSIGNMENT_EVENT, notice).catch(() => {});
   await emit("pipe-config-updated").catch(() => {});
 }

@@ -5,6 +5,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { emit } from "@tauri-apps/api/event";
 import type { Settings } from "@/lib/hooks/use-settings";
+import { PRESET_REASSIGNMENT_EVENT } from "@/lib/active-ai-preset";
 
 const mocks = vi.hoisted(() => ({
   request: vi.fn(),
@@ -123,5 +124,42 @@ describe("preset deletion dependencies", () => {
     expect(save).toHaveBeenCalledWith(next);
     expect(mocks.request).not.toHaveBeenCalled();
     expect(mocks.listConversations).not.toHaveBeenCalled();
+    expect(emit).not.toHaveBeenCalledWith(
+      PRESET_REASSIGNMENT_EVENT,
+      expect.anything(),
+    );
+  });
+
+  it("broadcasts the explicit removed→replacement identity only after success", async () => {
+    const before = settings();
+    const next = {
+      ...before,
+      aiPresets: before.aiPresets.filter((p) => p.id !== "b"),
+    };
+    await saveWithPresetReassignment(before, next, async () => {});
+    expect(emit).toHaveBeenCalledWith(PRESET_REASSIGNMENT_EVENT, {
+      removedPresetIds: ["b"],
+      replacementId: "a",
+    });
+    // 既有通知仍保留，供其他依赖设置变更的界面使用。
+    expect(emit).toHaveBeenCalledWith("pipe-config-updated");
+  });
+
+  it("does not broadcast a replacement when dependency writes fail", async () => {
+    const before = settings();
+    const next = { ...before, aiPresets: before.aiPresets.filter((p) => p.id !== "b") };
+    mocks.request.mockResolvedValueOnce(
+      Response.json({ data: [{ config: { name: "report", preset: "b" } }] }),
+    );
+    mocks.request.mockResolvedValueOnce(
+      Response.json({ error: "disk full" }, { status: 400 }),
+    );
+    await expect(
+      saveWithPresetReassignment(before, next, vi.fn()),
+    ).rejects.toThrow();
+    expect(emit).not.toHaveBeenCalledWith(
+      PRESET_REASSIGNMENT_EVENT,
+      expect.anything(),
+    );
   });
 });

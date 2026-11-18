@@ -8,6 +8,12 @@ import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { emit, listen } from "@tauri-apps/api/event";
 import { updateConversationFlags, deleteConversationFile } from "@/lib/chat-storage";
 import { writeActiveAiPresetId } from "@/lib/active-ai-preset";
+import {
+  applyAcpSwitch,
+  planAcpSwitch,
+  resolveAcpSwitchTarget,
+} from "@/lib/chat/acp-fallback";
+import { openAiSettings } from "@/lib/chat/open-ai-settings";
 import { useSettings, getStore, DEFAULT_PROMPT } from "@/lib/hooks/use-settings";
 import { resolveImportedChatPreset, type ImportedPresetConversation } from "@/lib/chat/imported-chat-preset";
 import { useManagedPolicy } from "@/lib/hooks/use-managed-policy";
@@ -1143,7 +1149,7 @@ export function StandaloneChat({
     handlePiRestart,
     hasPresets,
     hasValidModel,
-    needsLogin,
+    needsConnectionRepair,
     restartCurrentPiSession,
     setRunningConfigFromProviderConfig,
     syncThinkingLevelAfterStart,
@@ -1984,7 +1990,7 @@ export function StandaloneChat({
 
   // Sign-in dialog actions.
   const acpDefaultPresetLabel =
-    settings?.aiPresets?.find((preset) => preset.defaultPreset)?.id ?? "screenpipe-cloud";
+    resolveAcpSwitchTarget(settings?.aiPresets ?? [])?.id ?? "AI settings";
   // Resolve the agent's real name + icon from the catalog so the dialog shows
   // its brand mark (Codex, Kimi, …) instead of a generic key. For CLI login
   // the ACP-reported name is more specific, so prefer it.
@@ -2084,29 +2090,47 @@ export function StandaloneChat({
       }
     })();
   }, [acpSignIn, clearAcpSignInProbe, handleAcpRetry]);
-  // "switch to default": fall back to the default preset and resend there.
-  // Safe to close immediately — the default provider won't re-trigger the
-  // agent's CLI-login prompt, so there's no reopen to flicker against.
+  // "switch to default": leave the agent that needs sign-in for a preset the
+  // user can actually send to. Never fall back to a hosted legacy preset or
+  // back to another ACP agent — both would just re-enter the same dead end.
+  // With no usable candidate, keep the pending text in the composer and point
+  // at AI settings instead of resending to an unselected provider.
   const handleAcpSwitchToDefault = useCallback(() => {
     clearAcpSignInProbe();
     setAcpSignInError(null);
     setAcpSignIn(null);
-    // "Switch to default" must land on a NON-acp preset — otherwise it can
-    // resend to another agent that also needs sign-in, defeating the escape
-    // hatch. Prefer the default non-acp preset, then any non-acp preset.
-    const presets = settings?.aiPresets ?? [];
-    const fallback =
-      presets.find((preset) => preset.defaultPreset && preset.provider !== "acp") ??
-      presets.find((preset) => preset.provider !== "acp");
-    // handleSetActivePreset updates activePresetRef synchronously, so the
-    // resend below goes to the default provider, not the failed agent.
-    if (fallback) handleSetActivePreset(fallback);
-    const pending = lastUserMessageRef.current?.trim();
-    if (pending) {
-      piMessageIdRef.current = null;
-      void sendMessage(pending).catch(() => {});
-    }
-  }, [clearAcpSignInProbe, settings, handleSetActivePreset, lastUserMessageRef, piMessageIdRef, sendMessage]);
+    const plan = planAcpSwitch(
+      settings?.aiPresets ?? [],
+      lastUserMessageRef.current,
+    );
+    applyAcpSwitch(plan, {
+      selectPreset: handleSetActivePreset,
+      resend: (text) => {
+        piMessageIdRef.current = null;
+        void sendMessage(text).catch(() => {});
+      },
+      keepPendingText: setInput,
+      notifyNoConnection: () => {
+        toast({
+          title: ui("No AI connection available"),
+          description: ui(
+            "Screenpipe Cloud is no longer available. Select an AI connection in Settings to continue.",
+          ),
+        });
+        // 打开真实 AI 设置，而不是把用户留在 Chat 或重发到未选择的连接。
+        void openAiSettings().catch(() => {});
+      },
+    });
+  }, [
+    clearAcpSignInProbe,
+    settings,
+    handleSetActivePreset,
+    lastUserMessageRef,
+    piMessageIdRef,
+    sendMessage,
+    setInput,
+    ui,
+  ]);
   // In-protocol auth: answer the agent's method-selection request. Cancelling
   // (undefined optionId) closes the card. Picking a method delivers it but keeps
   // the card open in its waiting state — a terminal login opens a browser and
@@ -2443,12 +2467,11 @@ export function StandaloneChat({
         disabledReason={disabledReason}
         hasPresets={Boolean(hasPresets)}
         hasValidModel={hasValidModel}
-        needsLogin={needsLogin}
-        onOpenLogin={async () => {
-          await commands.openLoginWindow(null, null);
-        }}
+        needsConnectionRepair={needsConnectionRepair}
         onOpenSettings={async () => {
-          await commands.showWindow({ Home: { page: null } });
+          // 修复入口必须落到真实 AI 设置 section；Home 会把 settings
+          // section 重定向到 /settings?section=ai。
+          await openAiSettings();
         }}
         onOpenPipeSettings={async () => {
           await commands.showWindow({ Home: { page: "pipes" } });

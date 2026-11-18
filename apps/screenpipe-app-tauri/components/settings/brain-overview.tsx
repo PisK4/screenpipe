@@ -25,6 +25,7 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { usePresetReassignment } from "@/lib/chat/use-preset-reassignment";
 import {
   Select,
   SelectContent,
@@ -80,6 +81,7 @@ import {
   resolveActiveAiPreset,
   writeActiveAiPresetId,
 } from "@/lib/active-ai-preset";
+import { isHostedScreenpipeProvider } from "@/lib/chat/provider-errors";
 import { Input } from "@/components/ui/input";
 import {
   reconcileCanvasDocument,
@@ -667,6 +669,11 @@ export function BrainOverview({
     setSelectedAiPresetId(presetId);
     writeActiveAiPresetId(presetId);
   }, []);
+  // 删除成功时只采用与当前选择相关的明确替代，不无条件切到全局默认项。
+  usePresetReassignment(selectedAiPresetId, (replacementId) => {
+    setSelectedAiPresetId(replacementId);
+    writeActiveAiPresetId(replacementId);
+  });
   const activeViewId = view?.id;
   const slots = useMemo(
     () => normalizedSlots(view?.slots ?? []),
@@ -1416,12 +1423,14 @@ export function BrainOverview({
       !onboardingActivation ||
       !onboardingActivation.goal ||
       !selectedAiPreset ||
+      isHostedScreenpipeProvider(selectedAiPreset.provider) ||
       onboardingRetrying
     ) {
       toast({
         title: ui("Setup could not resume"),
-        description:
-          ui("Create or customize this Live View directly from Brain instead."),
+        description: isHostedScreenpipeProvider(selectedAiPreset?.provider)
+          ? ui("Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.")
+          : ui("Create or customize this Live View directly from Brain instead."),
         variant: "destructive",
       });
       return;
@@ -1706,6 +1715,17 @@ export function BrainOverview({
     displayLabel?: string;
   }): Promise<boolean> => {
     if (!selectedAiPreset || builderAbortRef.current) return false;
+    // 旧 Screenpipe Cloud 保留数据但不可执行；登录无法恢复，必须显式改选连接。
+    if (isHostedScreenpipeProvider(selectedAiPreset.provider)) {
+      toast({
+        title: ui("Choose an AI model first"),
+        description: ui(
+          "Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.",
+        ),
+        variant: "destructive",
+      });
+      return false;
+    }
     const analyticsProperties = {
       analytics_schema_version: LIVE_VIEW_ANALYTICS_SCHEMA_VERSION,
       scope: target.scope,
@@ -2110,10 +2130,12 @@ export function BrainOverview({
     slot: ViewSlot,
     prompt: string,
   ): Promise<boolean> => {
-    if (!view || !selectedAiPreset) {
+    if (!view || !selectedAiPreset || isHostedScreenpipeProvider(selectedAiPreset.provider)) {
       toast({
         title: ui("Choose an AI model first"),
-        description: ui("Add an AI preset in Settings, then try again."),
+        description: isHostedScreenpipeProvider(selectedAiPreset?.provider)
+          ? ui("Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.")
+          : ui("Add an AI preset in Settings, then try again."),
         variant: "destructive",
       });
       return false;

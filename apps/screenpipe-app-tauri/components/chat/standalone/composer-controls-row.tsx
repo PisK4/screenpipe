@@ -63,7 +63,6 @@ export function ComposerControlsRow({
     sessionId: modelControls.currentQueueSessionId,
     preset: modelControls.activePreset,
   });
-  const aiPresets = modelControls.settings.aiPresets;
   // ACP presets drive their adapter-advertised model/effort settings. Every
   // other provider runs through Pi and embeds its thinking level in the native
   // preset/model popover below.
@@ -176,12 +175,7 @@ export function ComposerControlsRow({
           isAcp ? "w-8 justify-center p-0" : "px-2",
         )}
         onPresetSaved={modelControls.onPresetSaved}
-        controlledPresetId={
-          modelControls.activePreset?.id ??
-          aiPresets?.find((preset) => preset.defaultPreset)?.id ??
-          aiPresets?.[0]?.id ??
-          null
-        }
+        controlledPresetId={modelControls.activePreset?.id ?? null}
         onControlledSelect={(preset) => {
           if (!preset) return;
           modelControls.onSelectPreset(preset);
