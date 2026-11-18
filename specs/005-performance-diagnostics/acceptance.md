@@ -84,7 +84,7 @@
 
 **限制**：单一空闲工作负载，未覆盖会议、锁屏、休眠、显示器插拔；计数器自进程启动累计，只能差分；`silent_loss=1` 未归因；无 A/B，不能据此宣称任何优化收益。
 
-**采样工具**：`scripts/diagnostics-sample.ts`，`--once` 供 cron/launchd 每次调用，`--duration 30m` 供按需窗口；按 UTC 日切写入 `~/.screenpipe/diagnostics/resources-YYYY-MM-DD.jsonl`（目录 0700、文件 0600），保留 14 天；key 优先取 `SCREENPIPE_API_KEY`，否则调用 `screenpipe auth token`，401/403 时重读一次。`bun test scripts/diagnostics-sample.test.ts`：4 passed；`--self-check` ok；真实 `--once` 与 `--duration 5s --interval 2s` 各产出预期记录，持久化输出不含 API key。
+**采样工具**：`scripts/diagnostics-sample.ts`，`--once` 供 cron/launchd 每次调用，`--duration 30m` 供按需窗口；按 UTC 日切写入 `~/.screenpipe/diagnostics/resources-YYYY-MM-DD.jsonl`（目录 0700、文件 0600），保留 14 天；key 优先取 `SCREENPIPE_API_KEY`，否则调用 `screenpipe auth token`，401/403 时重读一次。`bun test scripts/diagnostics-sample.test.ts`：4 passed；`--self-check` ok；真实 `--once` 与 `--duration 5s --interval 2s` 各产出预期记录，持久化输出不含 API key。汇总用 `scripts/diagnostics-summarize.ts`，按 PID/`engine_started_at` 分段差分；`bun test scripts/diagnostics-summarize.test.ts`：3 passed，已对常驻任务首批数据运行。常驻调度、每周检查与新会话触发语见 [observation-runbook.md](observation-runbook.md)。
 
 ## Blocked
 
