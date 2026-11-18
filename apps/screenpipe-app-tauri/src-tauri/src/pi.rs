@@ -8,7 +8,7 @@
 
 use screenpipe_core::agents::pi::{
     apply_custom_provider_compat, PI_AI_PACKAGE, PI_NAMESPACE_DIR, PI_PACKAGE,
-    REQUIRED_PI_EXTENSION_PACKAGE, SCREENPIPE_API_URL, TINFOIL_SDK_VERSION,
+    REQUIRED_PI_EXTENSION_PACKAGE, TINFOIL_SDK_VERSION,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -896,7 +896,6 @@ pub struct PiManager {
     /// Hash of the spawn-time inputs. Multiple WebViews can request the same
     /// session concurrently; identical starts must reuse the live child.
     launch_fingerprint: Option<u64>,
-    app_handle: AppHandle,
     last_activity: std::time::Instant,
     /// Guard: ensures only one `pi_terminated` event is emitted per session.
     terminated_emitted: Arc<AtomicBool>,
@@ -952,14 +951,13 @@ fn terminate_acp_process_tree(pid: u32) {
 }
 
 impl PiManager {
-    pub fn new(app_handle: AppHandle) -> Self {
+    pub fn new() -> Self {
         Self {
             child: None,
             stdin: None,
             is_acp: false,
             project_dir: None,
             launch_fingerprint: None,
-            app_handle,
             last_activity: std::time::Instant::now(),
             terminated_emitted: Arc::new(AtomicBool::new(false)),
             pending_responses: Arc::new(std::sync::Mutex::new(HashMap::new())),
@@ -2798,6 +2796,35 @@ pub(crate) const CUSTOM_PRESET_WITHOUT_URL: &str =
     "This AI connection has no Base URL. Set the endpoint in Settings → AI presets.";
 pub(crate) const NO_PRESET_CONFIGURED: &str =
     "No AI connection is configured. Set one up in Settings → AI presets.";
+const PRESET_WITHOUT_MODEL: &str =
+    "This AI connection has no model. Select a model in Settings → AI presets.";
+
+fn resolve_pi_selection(config: Option<&PiProviderConfig>) -> Result<(String, String), String> {
+    let config = config.ok_or(NO_PRESET_CONFIGURED)?;
+    if uses_acp_backend(Some(config)) {
+        return Ok(("acp".to_string(), config.model.clone()));
+    }
+    let provider = pi_registry_provider(&config.provider, &config.url)?;
+    if config.model.trim().is_empty() {
+        return Err(PRESET_WITHOUT_MODEL.to_string());
+    }
+    Ok((provider.to_string(), resolve_pi_model(&config.model, provider)))
+}
+
+async fn stop_chat_session_for_clear(
+    state: &PiState,
+    user_token: Option<&str>,
+    provider_config: Option<&PiProviderConfig>,
+) -> bool {
+    if user_token.is_some() || provider_config.is_some() {
+        return false;
+    }
+    let mut pool = state.0.lock().await;
+    if let Some(manager) = pool.sessions.get_mut("chat") {
+        manager.stop().await;
+    }
+    true
+}
 
 /// Map a preset provider onto Pi's internal registry name.
 ///
@@ -2816,9 +2843,17 @@ fn pi_registry_provider(provider: &str, url: &str) -> Result<&'static str, Strin
         "openai-chatgpt" => "openai-chatgpt",
         "native-ollama" => "ollama",
         "anthropic" => "anthropic-byok",
-        "custom" if !url.is_empty() => "custom",
+        "custom" if url.trim().is_empty() => return Err(CUSTOM_PRESET_WITHOUT_URL.to_string()),
+        "custom" => {
+            let valid_url = url::Url::parse(url).is_ok_and(|endpoint| {
+                matches!(endpoint.scheme(), "http" | "https") && endpoint.host_str().is_some()
+            });
+            if !valid_url {
+                return Err("This AI connection needs a valid HTTP(S) Base URL. Set the endpoint in Settings → AI presets.".to_string());
+            }
+            "custom"
+        },
         "acp" => return Err(ACP_PRESET_WITHOUT_BACKEND.to_string()),
-        "custom" => return Err(CUSTOM_PRESET_WITHOUT_URL.to_string()),
         "screenpipe-cloud" | "pi" => return Err(HOSTED_PRESET_WITHOUT_CONNECTION.to_string()),
         _ => return Err(HOSTED_PRESET_WITHOUT_CONNECTION.to_string()),
     })
@@ -2906,6 +2941,8 @@ pub async fn pi_start_inner(
     if crate::search_only::is_active() {
         return Err("Open Screenpipe before starting an agent.".into());
     }
+    // 配置拒绝先于会话复用、凭据落盘和扩展安装。
+    let (pi_provider, pi_model) = resolve_pi_selection(provider_config.as_ref())?;
     let assistant_context = if session_id.starts_with("__title:workflow-assistant-") {
         Some(crate::workflows_runtime::assistant_agent_context(&app).await?)
     } else { None };
@@ -3082,19 +3119,6 @@ pub async fn pi_start_inner(
 
     info!("pi_start stage=config_ready session='{}'", sid);
 
-    // Determine which Pi provider and model to use
-    let (pi_provider, pi_model) = match &provider_config {
-        // An ACP session's model calls belong to the adapter, so there is no Pi
-        // provider to resolve — these values are only used for logging below.
-        Some(config) if use_acp => ("acp".to_string(), config.model.clone()),
-        Some(config) => {
-            let provider_name = pi_registry_provider(&config.provider, &config.url)?;
-            let model = resolve_pi_model(&config.model, provider_name);
-            (provider_name.to_string(), model)
-        }
-        None => return Err(NO_PRESET_CONFIGURED.to_string()),
-    };
-
     info!("pi_start stage=waiting_for_pool session='{}'", sid);
     let mut pool = state.0.lock().await;
     if crate::search_only::is_active() {
@@ -3193,7 +3217,7 @@ pub async fn pi_start_inner(
 
     // Insert a fresh PiManager for this session
     pool.sessions
-        .insert(sid.clone(), PiManager::new(app.clone()));
+        .insert(sid.clone(), PiManager::new());
 
     // ACP uses this executable's hidden Rust runtime; raw Pi keeps the existing
     // self-healing package installation path.
@@ -4939,6 +4963,9 @@ pub async fn pi_set_model(
     // `pi_start_inner` so the two can't drift — a mismatch means Pi can't find
     // the model and returns "Model not found".
     let pi_provider = pi_registry_provider(&provider_config.provider, &provider_config.url)?;
+    if provider_config.model.trim().is_empty() {
+        return Err(PRESET_WITHOUT_MODEL.to_string());
+    }
     let pi_model = resolve_pi_model(&provider_config.model, pi_provider);
 
     let queue = {
@@ -5836,14 +5863,11 @@ pub async fn pi_update_config(
     // Logout / account switch / token invalidation call this with (null, null)
     // to invalidate the old account's running config. Stop the session; do NOT
     // try to start a new one with no provider (that now fails closed).
-    if user_token.is_none() && provider_config.is_none() {
+    if stop_chat_session_for_clear(&state, user_token.as_deref(), provider_config.as_ref()).await {
         info!("pi_update_config stage=clear_stop session=chat (no token, no provider)");
-        let mut pool = state.0.lock().await;
-        if let Some(m) = pool.sessions.get_mut("chat") {
-            m.stop().await;
-        }
         return Ok(());
     }
+    resolve_pi_selection(provider_config.as_ref())?;
 
     info!(
         "Pi preset changed (provider: {:?}, model: {:?}) — restarting chat session",
@@ -7775,6 +7799,75 @@ error: InstallFailed extracting tarball"#;
         PiProviderConfig, ACP_PRESET_WITHOUT_BACKEND, CUSTOM_PRESET_WITHOUT_URL,
         HOSTED_PRESET_WITHOUT_CONNECTION,
     };
+
+    #[test]
+    fn provider_stage1_rejects_incomplete_selection_before_config_preparation() {
+        assert_eq!(super::resolve_pi_selection(None).unwrap_err(), super::NO_PRESET_CONFIGURED);
+        for provider in ["screenpipe-cloud", "pi"] {
+            let config = make_provider_config(provider, "auto");
+            assert_eq!(super::resolve_pi_selection(Some(&config)).unwrap_err(), HOSTED_PRESET_WITHOUT_CONNECTION);
+        }
+        for url in ["", "   ", "relative/v1", "file:///tmp/model", "https://"] {
+            let mut config = make_provider_config("custom", "model");
+            config.url = url.to_string();
+            assert!(super::resolve_pi_selection(Some(&config)).is_err(), "accepted invalid endpoint");
+        }
+        let mut config = make_provider_config("custom", "   ");
+        config.url = "http://127.0.0.1:11434/v1".into();
+        assert_eq!(super::resolve_pi_selection(Some(&config)).unwrap_err(), super::PRESET_WITHOUT_MODEL);
+    }
+
+    #[test]
+    fn provider_stage1_preserves_supported_defaults_and_acp_selection() {
+        for provider in ["openai", "anthropic", "native-ollama", "openai-chatgpt"] {
+            let config = make_provider_config(provider, "chosen-model");
+            assert!(super::resolve_pi_selection(Some(&config)).is_ok());
+        }
+        let mut config = make_provider_config("acp", "");
+        config.backend = Some(super::PiBackend::Acp);
+        config.acp_agent = Some(serde_json::from_value(serde_json::json!({"id": "codex-acp"})).unwrap());
+        assert_eq!(super::resolve_pi_selection(Some(&config)).unwrap(), ("acp".into(), "".into()));
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn provider_stage1_clear_stops_chat_and_keeps_other_sessions() {
+        fn running_manager() -> super::PiManager {
+            let mut manager = super::PiManager::new();
+            let mut child = std::process::Command::new("sh")
+                .args(["-c", "read -r line"])
+                .stdin(std::process::Stdio::piped())
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .spawn().unwrap();
+            manager.stdin = child.stdin.take();
+            manager.child = Some(child);
+            manager
+        }
+        let state = super::PiState(std::sync::Arc::new(tokio::sync::Mutex::new(super::PiPool::new())));
+        {
+            let mut pool = state.0.lock().await;
+            pool.sessions.insert("chat".into(), running_manager());
+            pool.sessions.insert("other".into(), running_manager());
+        }
+        let config = make_provider_config("openai", "chosen-model");
+        assert!(!super::stop_chat_session_for_clear(&state, None, Some(&config)).await);
+        assert!(!super::stop_chat_session_for_clear(&state, Some("synthetic-token"), None).await);
+        assert!(state.0.lock().await.sessions.get_mut("chat").unwrap().is_running());
+        assert!(super::stop_chat_session_for_clear(&state, None, None).await);
+        {
+            let mut pool = state.0.lock().await;
+            let chat = pool.sessions.get_mut("chat").unwrap();
+            assert!(!chat.is_running());
+            assert!(chat.child.is_none());
+            assert!(chat.stdin.is_none());
+            let other = pool.sessions.get_mut("other").unwrap();
+            assert!(other.is_running());
+            other.stop().await;
+            pool.sessions.remove("chat");
+        }
+        assert!(super::stop_chat_session_for_clear(&state, None, None).await);
+    }
 
     fn make_provider_config(provider: &str, model: &str) -> PiProviderConfig {
         PiProviderConfig {

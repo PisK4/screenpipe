@@ -849,6 +849,7 @@
   "Screen recording will stop. Minimize to Tray to keep recording in the background.": "屏幕录制将停止。最小化到托盘可在后台继续录制。",
   "Screenpipe": "Screenpipe",
   "Screenpipe Cloud": "Screenpipe Cloud",
+  "Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.": "Screenpipe Cloud 已不可用。请选择 AI 连接以修复此预设。",
   "Screenpipe can use your browser sessions so the agent opens sites already signed in. This applies to all sites. It does not read saved passwords.": "screenpipe 可以使用你的浏览器会话，让代理打开已登录的网站。这适用于所有网站，但不会读取已保存的密码。",
   "Screenpipe cloud live": "Screenpipe 云端实时",
   "Screenpipe couldn't check everything. Nothing changed.": "screenpipe 无法完成全部检查，未做任何更改。",

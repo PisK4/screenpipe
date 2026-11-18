@@ -183,9 +183,10 @@ describe("upgradeAnonymousDefaultPreset", () => {
   it("does not replace a user-edited default prompt", () => {
     const edited = defaultPresetContract.prompt + "\nmy custom rule";
     const settings = rustSeedFixture({ prompt: edited });
-    expect(upgradeAnonymousDefaultPreset(settings)).toBe(false);
+    expect(upgradeAnonymousDefaultPreset(settings)).toBe(true);
     expect(settings.aiPresets).toHaveLength(1);
     expect(settings.aiPresets[0].prompt).toBe(edited);
+    expect(upgradeAnonymousDefaultPreset(settings)).toBe(false);
   });
 
   it("leaves a legacy Cloud default alone (fail closed, not upgraded)", () => {
@@ -199,14 +200,15 @@ describe("upgradeAnonymousDefaultPreset", () => {
       }] as any,
       user: { token: "t", cloud_subscribed: true } as Settings["user"],
     };
-    expect(upgradeAnonymousDefaultPreset(settings)).toBe(false);
+    expect(upgradeAnonymousDefaultPreset(settings)).toBe(true);
     expect(settings.aiPresets[0].provider).toBe("screenpipe-cloud");
+    expect(upgradeAnonymousDefaultPreset(settings)).toBe(false);
   });
 
   it("marks a non-Pro login as seeded without upgrading", () => {
     const settings = rustSeedFixture({ id: "screenpipe" });
     settings.user = { token: "t", cloud_subscribed: false } as Settings["user"];
-    expect(upgradeAnonymousDefaultPreset(settings)).toBe(false);
+    expect(upgradeAnonymousDefaultPreset(settings)).toBe(true);
     expect((settings as any)._presetsSeededForUser).toBe(true);
     expect(settings.aiPresets).toHaveLength(1);
     expect(upgradeAnonymousDefaultPreset(settings)).toBe(false);

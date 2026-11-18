@@ -16,6 +16,7 @@ import { useSettings } from "@/lib/hooks/use-settings";
 import { useModelUpsellGating } from "@/lib/hooks/use-model-upsell-gating";
 import { usePiModels } from "@/lib/hooks/use-pi-models";
 import { modelAllowanceNotice } from "@/lib/chat/model-allowance-cost";
+import { isHostedScreenpipeProvider } from "@/lib/chat/provider-errors";
 import {
   useMemo,
   useState,
@@ -344,11 +345,10 @@ export function AIProviderConfig({
     (adapter) => adapter.id === "custom",
   );
 
-  // A preset saved while the flag was on must not leave this editor stuck on a
-  // provider whose picker is no longer rendered.
+  // 已隐藏的连接不能继续提交；保留原数据，等待用户显式选择替代连接。
   useEffect(() => {
-    if (!acpEnabled && selectedProvider === "acp") {
-      setSelectedProvider("screenpipe-cloud");
+    if (isHostedScreenpipeProvider(selectedProvider) || (!acpEnabled && selectedProvider === "acp")) {
+      setSelectedProvider(null);
     }
   }, [acpEnabled, selectedProvider]);
 
@@ -749,6 +749,12 @@ export function AIProviderConfig({
           })}
 
         </div>
+
+        {isHostedScreenpipeProvider(formData.provider) && (
+          <p role="alert" className="text-xs text-destructive">
+            {ui("Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.")}
+          </p>
+        )}
 
         {!selectedProvider && (
           <p className="text-xs text-muted-foreground">

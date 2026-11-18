@@ -82,11 +82,6 @@ export class PiConversationHarness {
     await this.installWireRecorder();
   }
 
-  /** Install only the Pi event recorder when the real local Worker owns egress. */
-  async initializeHostedGateway(): Promise<void> {
-    await this.installWireRecorder();
-  }
-
   /**
    * Point the mounted app at this harness's local provider. Updating the
    * already-loaded Tauri store emits the same cross-window settings event as
@@ -186,17 +181,20 @@ export class PiConversationHarness {
   }
 
   /**
-   * Start Pi with the Screenpipe provider. The E2E app build resolves the
-   * provider base URL through Rust, so this exercises the real loopback-only
-   * gateway seam instead of supplying a custom-provider URL here.
+   * Start Pi with a legacy Screenpipe Cloud preset and return the rejection.
+   *
+   * The desktop Pi path no longer registers the hosted provider, so this is
+   * the exact providerConfig the chat used to send. The command must fail
+   * closed with the configuration guidance and leave no process behind.
    */
-  async restartHostedGateway(userToken: string): Promise<void> {
+  async expectHostedGatewayRejection(userToken: string): Promise<string> {
     if (!userToken)
       throw new Error("local hosted-AI gateway token is required");
     await invokePi("pi_stop", { sessionId: this.sessionId }).catch(() => {});
-    const started = await invokePi<{ running: boolean; pid: number | null }>(
-      "pi_start",
-      {
+
+    let rejection: string | null = null;
+    try {
+      await invokePi("pi_start", {
         sessionId: this.sessionId,
         projectDir: join(E2E_DATA_DIR, "pi-history-hosted-gateway"),
         userToken,
@@ -209,41 +207,22 @@ export class PiConversationHarness {
           systemPrompt:
             "Reply briefly for the local hosted-AI gateway E2E test.",
         },
-      },
-    );
-    if (!started.running || typeof started.pid !== "number") {
-      throw new Error("hosted-gateway Pi process did not start");
+      });
+    } catch (error) {
+      rejection = error instanceof Error ? error.message : String(error);
+    }
+    if (rejection === null) {
+      throw new Error("pi_start accepted a Screenpipe Cloud preset");
     }
 
-    // The chat's Pi status is refreshed on a three-second product interval.
-    // Let that real synchronization boundary observe this exact PID before the
-    // composer submits; otherwise the UI correctly assumes Pi is stopped and
-    // auto-starts the user's default preset over the test-owned process.
-    await browser.waitUntil(
-      async () => {
-        const info = await invokePi<{ running: boolean; pid: number | null }>(
-          "pi_info",
-          { sessionId: this.sessionId },
-        );
-        return info.running && info.pid === started.pid;
-      },
-      {
-        timeout: t(10_000),
-        interval: 100,
-        timeoutMsg: "hosted-gateway Pi process did not remain ready",
-      },
+    const info = await invokePi<{ running: boolean; pid: number | null }>(
+      "pi_info",
+      { sessionId: this.sessionId },
     );
-    await browser.pause(t(3_250));
-    const synchronized = await invokePi<{
-      running: boolean;
-      pid: number | null;
-    }>("pi_info", { sessionId: this.sessionId });
-    if (!synchronized.running || synchronized.pid !== started.pid) {
-      throw new Error(
-        "hosted-gateway Pi process changed before UI synchronization",
-      );
+    if (info.running || info.pid !== null) {
+      throw new Error("rejected hosted-gateway Pi process is still running");
     }
-    await this.clearCaptures();
+    return rejection;
   }
 
   async clearCaptures(): Promise<void> {

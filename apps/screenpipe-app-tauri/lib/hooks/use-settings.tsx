@@ -673,7 +673,7 @@ export function makeDefaultPresets(isPro: boolean): AIPreset[] {
 	}));
 }
 
-/** Returns true when it replaced the untouched default with the Pro pair. */
+/** 首次写入播种标记或替换默认项时返回 true，以便调用方持久化。 */
 export function upgradeAnonymousDefaultPreset(settings: Settings): boolean {
 	if ((settings as any)._presetsSeededForUser || !settings.user?.token) return false;
 	const isPro = settings.user.cloud_subscribed === true;
@@ -690,7 +690,7 @@ export function upgradeAnonymousDefaultPreset(settings: Settings): boolean {
 		settings.aiPresets = makeDefaultPresets(true) as any;
 	}
 	(settings as any)._presetsSeededForUser = true;
-	return isPro && isAnonymousPlaceholder;
+	return true;
 }
 
 const DEFAULT_AUDIO_ENGINE = "whisper-large-v3-turbo-quantized";
@@ -1280,9 +1280,6 @@ function createSettingsStore() {
 		// untouched default placeholder with the pro pair (chat + pipes) IF they're
 		// pro. Existing users with their own presets are untouched. Runs once/install.
 		if (upgradeAnonymousDefaultPreset(settings)) {
-			needsUpdate = true;
-		} else if (!(settings as any)._presetsSeededForUser && settings.user?.token) {
-			(settings as any)._presetsSeededForUser = true;
 			needsUpdate = true;
 		}
 

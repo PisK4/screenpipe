@@ -32,6 +32,7 @@ import {
   shouldWarnLowHostedAiAllowance,
 } from "@/lib/hooks/use-usage-status";
 import { testAiPresetConnection } from "@/lib/utils/ai-preset-connection";
+import { isHostedScreenpipeProvider } from "@/lib/chat/provider-errors";
 import { geminiSelectionUpdate, isGeminiPreset, type AIProviderChoice } from "@/lib/utils/gemini-preset";
 import { CHATGPT_FALLBACK_MODELS } from "@/lib/utils/chatgpt-preset";
 import { openBusinessUpgradeSurface } from "@/lib/upgrade-flow";
@@ -175,6 +176,14 @@ const formatPresetName = (name: string): string => {
   }
   return name;
 };
+
+function isPresetConfigured(preset: AIPreset): boolean {
+  if (isHostedScreenpipeProvider(preset.provider)) return false;
+  if (preset.provider === "acp") {
+    return Boolean(preset.acpAgent?.id && (preset.acpAgent.id !== "custom" || preset.acpAgent.command?.trim()));
+  }
+  return Boolean(preset.provider && preset.model?.trim() && (preset.url?.trim() || preset.provider === "openai-chatgpt"));
+}
 
 type DiagnosticStatus = "pass" | "fail" | "skip" | "pending" | "running";
 
@@ -565,8 +574,9 @@ const AISection = ({
     setChatgptLoggedIn(false);
     // chatgptChecking is managed by the status-check effect, not here
 
+    const replacingHosted = isHostedScreenpipeProvider(settingsPreset?.provider);
     let newUrl = "";
-    let newModel = isGeminiPreset(settingsPreset) ? "" : settingsPreset?.model;
+    let newModel = replacingHosted || isGeminiPreset(settingsPreset) ? "" : settingsPreset?.model;
 
     switch (newValue) {
       case "openai":
@@ -576,7 +586,7 @@ const AISection = ({
         newUrl = "http://localhost:11434/v1";
         break;
       case "custom":
-        newUrl = settingsPreset?.url || "";
+        newUrl = replacingHosted ? "" : settingsPreset?.url || "";
         break;
       case "openai-chatgpt":
         newUrl = "https://api.openai.com/v1";
@@ -1280,6 +1290,12 @@ const AISection = ({
           />
         </div>
       </div>
+
+      {isHostedScreenpipeProvider(settingsPreset?.provider) && (
+        <p role="alert" className="text-sm text-destructive">
+          {ui("Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.")}
+        </p>
+      )}
 
       <ValidatedInput
         id="preset_id"
@@ -2089,6 +2105,11 @@ function SortablePresetCard({
               : preset.model || ui("Not set")}
           </span>
         </div>
+        {isHostedScreenpipeProvider(preset.provider) && (
+          <p role="alert" className="text-xs text-destructive">
+            {ui("Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.")}
+          </p>
+        )}
         <div className="flex items-center gap-0.5 pt-1.5 border-t border-border">
           <Button variant="ghost" size="sm" className="text-[11px] h-6 px-2" onClick={(e) => { e.stopPropagation(); onDuplicate(); }} disabled={isLoading || readOnly}>
             <Copy className="w-3 h-3 mr-1" />Duplicate
@@ -2413,7 +2434,7 @@ useEffect(() => {
           <Badge variant="outline" className="px-3 py-1">
             {ui("{count, plural, one {# preset} other {# presets}}", { count: visiblePresets.length })}
           </Badge>
-          {settings.aiPresets.some(p => p.defaultPreset) && (
+          {settings.aiPresets.some(p => p.defaultPreset && isPresetConfigured(p)) && (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <CheckCircle2 className="h-4 w-4 text-foreground/70" />
               Default preset configured
@@ -2445,9 +2466,7 @@ useEffect(() => {
                     key={preset.id}
                     preset={preset}
                     isDefault={preset.defaultPreset}
-                    hasValidation={preset.provider === "acp"
-                      ? Boolean(preset.acpAgent?.id && (preset.acpAgent.id !== "custom" || preset.acpAgent.command?.trim()))
-                      : !!(preset.provider && preset.model && (preset.url || preset.provider === "screenpipe-cloud" || preset.provider === "openai-chatgpt"))}
+                    hasValidation={isPresetConfigured(preset)}
                     chatgptTokenExpired={preset.provider === "openai-chatgpt" && chatgptTokenValid === false}
                     onEdit={() => {
                       setSelectedPreset(preset);

@@ -999,7 +999,7 @@
       "criticality": "high",
       "confidence": "strong",
       "ux": "real-user-flow",
-      "notes": "Opt-in full-stack hosted-AI path: the E2E app and real Pi route through the Rust-validated loopback URL into the production Worker bundle under Miniflare, with migrated local D1 and network-closed fake provider egress, then the streamed answer reaches the real chat UI."
+      "notes": "Opt-in hosted-path guard: with the E2E app pointed at a Rust-validated loopback gateway and Worker, a legacy Screenpipe Cloud providerConfig sent through the real pi_start IPC must fail closed with the configuration guidance, and zero catalog or inference requests may reach the gateway recorder."
     },
     {
       "spec": "chat-new-chat-first-message-ux.spec.ts",
