@@ -119,10 +119,16 @@ requirement 校验，不能换成 ad-hoc 签名。签名私钥须已在本机钥
 5. 向已有 App 发 `aevtrapp` 重新打开事件，让旧实例调用
    `manual_handoff::reopen` 保存设置、停止 capture、排空 HTTP 和关闭 SQLite，
    然后退出并启动磁盘上的新包。不能直接启动候选包：另一条 takeover 路径
-   会对旧 PID 发 SIGTERM，不能证明活动录制已排空。
+   会对旧 PID 发 SIGTERM，不能证明活动录制已排空。共用交接 helper 在旧 PID
+   约 5 秒内未退出时放弃启动，退出码 75 并在
+   `~/.screenpipe/update-install.log` 写入 `relaunch_cancelled`；旧实例继续运行，
+   不会叠加第二个实例。
 6. 最多等待 120 秒，确认旧 PID 退出、新 PID 的交接记录包含候选 CDHash、
-   新实例持有标准端口和原数据库、健康为 ready/healthy，并观察本轮持久帧
-   计数再次增长，才输出验证通过。
+   新实例持有标准端口和原数据库、健康为 ready/healthy，并观察同一 PID 的
+   本轮持久帧计数再次增长，才输出验证通过。若旧实例主动交接受阻，脚本只在
+   “旧 PID 已退出、交接 helper 已不在、已安装可执行进程尚未运行、标准端口仍为空”
+   同时成立时做一次 LaunchServices 兜底；端口尚未监听不能推断新实例未启动，
+   `ps` 检查失败会直接报错而不是当作已退出。
 
 安装目录的 `install.json` 保存源码路径、新旧 hash、备份路径、PID 和阶段，
 不保存密钥或屏幕内容。失败后保留备份与当前实例，不强杀、不自动回滚活动
