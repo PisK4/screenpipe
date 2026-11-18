@@ -7,8 +7,8 @@
 | 分类 | 用户说明与操作 | 请求/重试合同 |
 |---|---|---|
 | 未配置 | 尚未配置 AI，打开模型设置 | 0 次模型请求 |
-| 旧托管配置 | 当前条目需要选择自带 Provider，打开原条目编辑 | 不建议购买/登录来恢复个人分析；0 次托管请求 |
-| 不支持/缺失 Provider | 指出配置项需要选择受支持 Provider | 保留原字段；不改成 custom/Cloud |
+| 旧托管配置 | 当前条目需要选择自带 Provider，打开原条目编辑 | 所有桌面 raw Pi 入口都不建议购买/登录来修复；0 次托管请求 |
+| 不支持/缺失 Provider | 指出配置项需要选择受支持 Provider | 未知值使用 unsupported 分类，不冒充旧 Cloud；保留原字段，不改成 custom/Cloud |
 | 引用失效 / 默认歧义 | 重新选择配置或设定唯一默认项 | 不选首项、不发请求 |
 | endpoint / model 无效 | 提示修复对应字段 | 调用前失败 |
 | 认证失败 | 检查所选 Provider 的凭据或 OAuth | 不建议产品套餐；不更换目标 |
@@ -18,13 +18,13 @@
 
 ## 输出限制
 
-Chat、两处 preset 编辑器、连接检查、每日总结的 UI、该路径日志与事件均使用同一安全原则：
+Chat、两处 preset 编辑器、连接检查、每日总结，以及 Activity/首启总结/Workflow/定时 Pipe 共享 raw Pi 入口的错误出口、日志与事件均使用同一安全原则：
 
 - 不输出 apiKey、产品 token、Authorization header、完整 endpoint（可能含 userinfo/query）、上游响应 body、上下文或完整分析回答。
 - 不把截取前 120 字符等同脱敏。事件仅记录受控分类、操作类别和非敏感状态，不附 raw message。
 - 可以在 UI 以已有安全名称和字段标签定位条目；不把原始 Provider 字符串、URL 或模型回答拼进诊断日志。
 - HTTP 响应可在本地用于分类，但不能原样成为 thrown message；未知情况必须固定兜底，不能因既有 helper 返回 null 就落回 raw error。
-- 正常模型回答不转为错误；既有真实 safety refusal、ACP permission、组织 billing 等非个人语义保留。不能通过全局字符串替换误改这些路径。
+- 正常模型回答不转为错误；既有真实 safety refusal、ACP permission、独立组织 billing 等非目标语义保留。不能通过全局字符串替换误改这些路径，也不能借组织 billing 提示恢复桌面 Cloud。
 
 ## 故障隔离
 

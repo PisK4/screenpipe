@@ -1,0 +1,147 @@
+---
+description: "接入 Provider 交付后补齐桌面 raw Pi 去 Cloud 的任务与验收"
+---
+
+# Tasks: 本地 AI 默认配置与托管回退解除
+
+**Input**: 本目录 `spec.md`、`plan.md`、`research.md`、`data-model.md`、`contracts/`、`quickstart.md` 与历史 `review-stage1.md`。
+**代码研究基线**: `3adbad2b958e74407e0b5bd8ec4604877180246d`，原规划 HEAD 为 `9a2077b316bc883601b79822ec695e7cbebad354`；不以修改研究 SHA 代替重新验收。
+**文档修订位置**: `fix/local-ai-spec-analysis`，从 `Master-2@ae436cf3635b295ff687e28e0595b09641a5f9da` 建立，接入 `fix/local-edition-pipes-e2e@7fba33e410c485832a846d5c37bd9a4234b1d9c1` 的未提交修订快照。
+**执行前提**: 用户已确认所有桌面构建的 raw Pi（含共享后台入口）统一移除 Cloud，并确认 Provider 工作线程的方案会持续推进直至完成、落地。001 以其交付为前置输入，核验并补差，不平行重做相同实现。Provider 观察点 `d57236221846cb890e6c350de2ba7d3aa6fbf53d` 及其后续计划不是最终交付 SHA；由 T001/T002 记录实际落地版本。当前所有任务均未完成。
+
+## Format & Evidence
+
+- 路径均以仓库根为准；同一任务中省略前缀的文件沿用此前明确的父目录。`lib/`、`components/`、`e2e/` 和 `src-tauri/` 均位于 `apps/screenpipe-app-tauri/`，原生裸文件名位于 `src-tauri/src/`。
+- 任务使用 `- [ ] T001 [P] [US1] 描述及准确路径`；`[P]` 只表示完成所列依赖后可与明确指出的任务并行，不允许跳过依赖。
+- 本清单整体替代旧个人范围的任务安排；主 checkout 的旧 43 项清单未在本次被改写，也不用于本修订的实施。各清单的 T 编号不能交叉引用。
+- 所有涉及 Provider 在途文件的任务均先接入交付、核验合同，再只补缺口。若已有实现和适用证据满足要求，保留实现并记录复用依据，不为了勾选重写代码或重复跑无关测试。仍由 Provider 修改的文件等待交付，不从其未提交源码复制开工。
+- `acceptance.md` 在实施开始时由 T001 创建，记录实际 SHA、相关未提交 diff、工具版本、精确命令、退出状态、用例数、环境与证据位置。任务勾选不等于 FR/SC 验收通过；failed、blocked、not-run 保持未完成。
+- 原生检查只走 App 官方入口与机器级队列，queue/cache 不可用即 blocked，不裸跑 src-tauri Cargo/Tauri。JS/TS 用 Bun；新注释按 AGENTS.md 使用中文。
+- 验证用合成设置、本地兼容端点与专用测试根；不读取生产凭据，不发收费 Provider 请求，不停止生产录制，不新增 SQLite writer。记录实际 Provider、模型、请求和持久化结果，不能用静态定位、mock 或 health flag 替代实机证据。
+
+## Phase 1: Setup — 交付边界与合成配置
+
+**Goal**: 先建立 Provider 交付与 001 需求的差异表，再进入重叠文件。当前修订仅生成文档，不执行下列任务。
+
+- [ ] T001 在 `specs/001-local-ai-provider-defaults/acceptance.md` 创建实施证据骨架，记录本轮 checkout/HEAD/未提交差异、Provider 的实际交付范围与最终提交引用，以及默认/选择修复、隔离启动、每日总结三类前置交付的责任和证据位置；摘录 plan 中的在途依赖，逐项标出“已接入、待交付、需补差、待验收”，不把历史评审或转述测试数当作当前结果。（FR-001–FR-010；SC-001–SC-006）
+- [ ] T002 核验 Provider 已交付代码是否已在实施 checkout 中可用，将最终 SHA、相关 diff 与可复用测试登记于 `specs/001-local-ai-provider-defaults/acceptance.md`；其覆盖的 `use-settings.tsx`、共享 resolver/Chat、两个编辑器、launcher/harness、每日总结必须先完成交付再进行本清单的重叠修改。依赖尚未到位就记 blocked，不复制其他 worktree 的 WIP，不自动提交、推送或整支合并；随后按最新代码确认后续任务只补剩余差异。（FR-001–FR-010；SC-001–SC-006）
+- [ ] T003 [P] 在 `specs/001-local-ai-provider-defaults/fixtures/local-ai-provider-cases.json` 准备前后端共用的合成 fixture：missing/null/unknown/旧 Cloud/旧 token、未配置、缺模型、空白/坏 URL、失效 ID、零/多个默认、多 preset、有效本地与 BYOK-compatible；加入 custom/openai/anthropic/native-ollama 最终 endpoint 命中同一已知网关的输入和正常默认 endpoint 对照。固定原值、预期错误及请求/副作用计数，不存真实 key。依赖 T001，可与只读交付核对 T002 并行。（FR-001–FR-008、FR-010；SC-001–SC-004、SC-006）
+
+## Phase 2: Foundational — 无损类型与原生执行边界
+
+**Goal**: 接入 Provider 后，先闭合原生类型和调用接口、最终目标检查及绑定，再进入故事层行为。
+**Independent Test**: 原生代码能完成 provider 无损往返；raw Pi 所有构建/用途在复用、目录、文件、扩展和 spawn 前执行同一检查；绑定与最小 TS 消费类型一致。本阶段不提前宣称每日总结、后台产品体验或实机采集已验收。
+**Dependencies**: T002、T003；T004–T010 为顺序接口组，不拆成并行写入。
+
+- [ ] T004 在 `apps/screenpipe-app-tauri/src-tauri/src/store.rs` 接入后补齐 `AIPreset.provider: Option<String>` 与 sanitize：遵守“known/unknown 原样保留，缺失为 `None` 且省略序列化字段”；missing/null 省略、结构损坏仍失败；保留 orphan ACP 修复和其他迁移。同组迁移 `apps/screenpipe-app-tauri/src-tauri/src/activity_history.rs`、`chat_control.rs`、`pi.rs`、`e2e/commands.rs` 及全仓扫描发现的原生类型消费点和测试构造，不留下 `AIProviderType` 字段匹配编译错误。加入 typed round-trip/普通保存回归，不将 unknown/missing 回写成 custom/Cloud。（FR-004、FR-006、FR-008、FR-010；SC-002、SC-004、SC-006）
+- [ ] T005 在 `apps/screenpipe-app-tauri/src-tauri/src/pi.rs`、`activity_history.rs`、`chat_control.rs`、`first_run_summary.rs`、`workflows_runtime.rs`、`e2e/commands.rs` 成组补齐内部 `PiStartScope` 的 start/prompt 调用及测试签名；公开命令固定 UserPreset，可信后台为 LegacyBackground，两个 scope 均拒绝 Cloud，不能成为 managed/测试豁免。`pi_set_model` 的 AppHandle 由 Tauri 注入，scope 不进入 IPC 或存储。（FR-002、FR-007、FR-010；SC-002、SC-006）
+- [ ] T006 在 `apps/screenpipe-app-tauri/src-tauri/src/pi.rs` 复用 Provider 已有拒绝逻辑并补齐 `validate_desktop_pi_provider`：缺失/未知/Cloud alias、空模型和坏 custom URL 在任何 fast reuse/目录/文件/扩展/spawn 前失败；model 遵守“必需时非空”，URL 遵守“custom 执行需绝对 HTTP(S) URL 与 host；允许合法 API 路径”。各 Provider 按其既有规则解析最终 endpoint 后统一比较已知网关 origin，检查与派发使用同一解析结果，不把有效默认 endpoint 一律判错。用 T003 fixture 和 `local_ai_` 原生测试覆盖 openai/anthropic/native-ollama URL 覆盖、默认值及 origin 等价形式；复用既有原生模式测试 seam 建立 managed fixture，记录原生模式判定，不以 UI override 代替。各构建/模式均断言零模型/目录请求和零前置副作用。（FR-002–FR-005、FR-010；SC-002、SC-006）
+- [ ] T007 在 `apps/screenpipe-app-tauri/src-tauri/src/pi.rs`、`chat_control.rs` 补齐实际 session 的 scope/策略/config 记录与 fingerprint；公开 prompt/queue/steer、热切模型及交互 Chat 必须在附加上下文/enqueue 前核验，不能复用 LegacyBackground 或遗留 Cloud runtime。可信后台向有效 UserPreset 的投递保留，ACP 单列。覆盖切换并发、成功/失败切换身份更新，并保留 `pi_update_config(None,None)` 只停 chat、不 spawn 的清理合同。（FR-002、FR-004、FR-006、FR-010；SC-002、SC-004、SC-006）
+- [ ] T008 在 `apps/screenpipe-app-tauri/src-tauri/src/pi.rs` 核验 Provider 已移除的 raw Pi Cloud registry/catalog/托管 search，补齐共享 models/auth 合并、0600 权限及产品环境隔离：不写删旧 Cloud auth，不继承 `SCREENPIPE_API_KEY`，保留其他 Provider 和本机 API 认证；raw Pi/pi-acp 按 backend 保持不同合同。新增独立的 `local_ai_fresh_pi_acp_config_preserves_auth_route` 原生回归，使用隔离配置证明 fresh ACP 初始化和既有认证路由不被 raw Pi 拒绝逻辑改变。无 key 本地服务需要 adapter 内部占位值时不要求用户填写或持久化假 key，并保留合法模型兼容规则，不按套餐改为 auto。（FR-002、FR-003、FR-005、FR-009、FR-010；SC-002、SC-003、SC-005、SC-006）
+- [ ] T009 在 `apps/screenpipe-app-tauri/` 确认 T004–T008 全部原生消费点、测试构造与命令签名迁移闭合后，依序运行 `SCREENPIPE_LOCAL_EDITION=1 bun run bindings:generate`、`SCREENPIPE_LOCAL_EDITION=1 bun run bindings:check`；`lib/utils/tauri.ts` 仅由官方生成器更新。记录实际生成类型与命令结果到 `specs/001-local-ai-provider-defaults/acceptance.md` A-BIND，queue/cache 不可用记 blocked，不推迟编译前置到用户故事。（FR-006、FR-010；SC-004、SC-006）
+- [ ] T010 根据 T009 的实际绑定，在 `apps/screenpipe-app-tauri/lib/hooks/use-settings.tsx`、`lib/daily-summary-pi.ts`、`lib/utils/validation.ts`、`lib/utils/ai-preset-connection.ts` 以及扫描发现的 TS 消费点完成最小无损类型适配，支持 provider 缺失/null/任意字符串；支持列表与执行校验仍限定已知值，不能用 cast、删字段或补 Cloud 掩盖类型错误。随后运行 `bun run typecheck`，先闭合类型再进入 US1。（FR-004、FR-006、FR-008、FR-010；SC-002、SC-004、SC-006）
+- [ ] T011 在 `apps/screenpipe-app-tauri/e2e/helpers/app-launcher.ts`、`e2e/helpers/pi-conversation-harness.ts` 及相邻 launcher 测试中接入并核验 Provider 的隔离交付，只补 preserve-data/所有权标记、端口占用 fail-closed、PID 身份检查和 `.migrated-from-global` 前置；设置、Pi、项目/会话目录均在专用测试根，不导入全局 auth、不 kill 未知进程。保留旧 launcher 非目标调用合同，不在此执行真实采集。（FR-006、FR-008、FR-009；SC-001、SC-004、SC-005）
+
+## Phase 3: User Story 1 — 无账号开始使用并显式配置模型 (P1)
+
+**Goal**: 新装未配置可显示、编辑、保存；默认与配置提示适用于所有桌面构建，local-edition 的录制/查询权限不被 AI 配置拦截。
+**Independent Test**: Q1-US1 验证默认/保存、两个编辑器、Chat 配置提示和零托管目录。正常/异常重启与持续持久录制由后续 Q3/Q4 证明，不以 browser mock 提前判 SC-001/SC-005 完成。
+**Dependencies**: Phase 2；Provider 的默认、选择与修复交付已由 T002 接入。
+
+- [ ] T012 [US1] 在 `apps/screenpipe-app-tauri/src-tauri/src/store.rs`、`lib/hooks/use-settings.tsx` 及 `lib/hooks/__tests__/settings-collection-normalization.test.ts` 核验 Provider 的默认/读取/normalize/login/reset/listen 交付，仅补差为新装 `id=local-ai, provider=custom, url/model="", apiKey=null, defaultPreset=true, enterpriseManaged=false`；遵守“设置必须保持至少一个 preset，组织策略 v2 已允许的空列表例外保持原样”。不按订阅重播种已存项，不重命名旧 ID，不覆盖 prompt/limits 或将设置读取失败当新装。（FR-001、FR-006、FR-008、FR-010；SC-001、SC-004、SC-006）
+- [ ] T013 [US1] 在 `apps/screenpipe-app-tauri/lib/utils/validation.ts`、`lib/utils/ai-preset-connection.ts` 及其现有测试接入后补齐保存/执行分离：遵守“只有明确的桌面 `local-ai` 未配置形态可以保存空模型/endpoint 并跳过连接检查”；该项不可执行。其他 Provider 保留自己的 endpoint/key 规则；连接与发现都应用最终 endpoint/origin 检查，不向 Cloud/unsupported/失效目标请求，不把发现/连接成功表述为分析通过。（FR-001、FR-003–FR-005、FR-008；SC-001、SC-002、SC-004）
+- [ ] T014 [US1] 在 `apps/screenpipe-app-tauri/components/settings/ai-presets.tsx`、`components/settings/ai-provider-choices.tsx`、`components/rewind/ai-presets-selector.tsx` 接入 Provider 的隐藏与修复 UI 后，仅补两个编辑器一致的未配置保存、遗留项展示/取消、有效配置修复和原 ID/prompt/limits 保留；ACP 不可用不自动选 Cloud。以 `components/settings/ai-presets.test.tsx`、`components/rewind/ai-presets-selector.test.tsx` 做渲染/交互回归，覆盖键盘、焦点与窄屏，不以源码字符串断言代替表单行为。（FR-001、FR-003、FR-004、FR-006；SC-001、SC-002、SC-004）
+- [ ] T015 [US1] 在 `apps/screenpipe-app-tauri/lib/active-ai-preset.ts`、`components/chat/standalone/hooks/use-pi-session-lifecycle.ts` 及其测试复用 Provider 共享 resolver，核对并补差“仅采用唯一明确默认项”：有 active/saved ID 则精确查找、失效 ID 保留并指向修复；无历史引用遇零/多个默认也待修复，不回落 first。未配置项显示但不启动请求，显式编辑/切换与 ACP 保留。运行 `lib/ai-preset-deletion.test.ts`，主动删除后的依赖重分配沿用其既有合同，不另建选择状态。（FR-001、FR-004、FR-006、FR-007、FR-010；SC-001、SC-002、SC-004、SC-006）
+- [ ] T016 [P] [US1] 在 `apps/screenpipe-app-tauri/lib/hooks/use-pi-models.ts`、`lib/hooks/__tests__/use-pi-models.test.tsx` 核验 Provider 已交付的稳定空目录与所有构建零 Cloud catalog 行为；只修实际缺口，不恢复 managed 或非 local-edition 托管分支。依赖 T012–T014 的设置/编辑合同，可与 T015 的 resolver 文件修改并行。（FR-002、FR-010；SC-002、SC-006）
+- [ ] T017 [US1] 从 `apps/screenpipe-app-tauri/` 运行 `quickstart.md` 的 Q1-US1 精确子集与 typecheck，按 Q1 browser mock 方法保存新装、未配置保存、旧 Cloud 修复和失效引用的改前/改后截图或 ASCII；在 `specs/001-local-ai-provider-defaults/acceptance.md` 记录 A-001/A-UI 的阶段证据。此任务不运行完整 Q1、每日总结 consent/retry 或全套错误脱敏，不用这些后续工作阻塞 US2。（FR-001–FR-004、FR-006、FR-008；SC-001、SC-002、SC-004）
+
+## Phase 4: User Story 2 — 旧配置得到明确修复 (P1)
+
+**Goal**: 遗留 Cloud、unsupported、坏字段与失效引用可修复，原值及其他设置保留，native 最终检查不能绕过。
+**Independent Test**: 合成旧配置经设置保存/恢复与原生派发检查得到对应错误；网关计数和副作用为 0，多 preset 字段对照不变。
+**Dependencies**: US1；本阶段不等待每日总结、实机 capture 或完整 Q1。
+
+- [ ] T018 [US2] 在 `apps/screenpipe-app-tauri/src-tauri/src/chat_control.rs` 及内联测试核验交互 broker 的真实 presetId/default 解析：失效 ID、零/多个明确默认、unsupported 在启动或运行中投递前报修复错误，不能选择 first/default 替代；同 T015 前端语义对齐。scheduled Pipe 仍用原选择/投递规则，但最终 raw Pi 准入同样拒绝 Cloud，ACP 保持其 backend 合同。（FR-002–FR-004、FR-007、FR-010；SC-002、SC-006）
+- [ ] T019 [US2] 在 `apps/screenpipe-app-tauri/src-tauri/src/store.rs` 补齐多 preset 修复、普通保存及 last-good/previous 恢复回归：遵守“编辑其他字段不能丢失或重置” prompt、“不因回填重写既有值”的 limits 和原 ID/default/model/url/key；`enterpriseManaged` 遵守“修复时保留，不豁免桌面 Cloud 拒绝”，`acpAgent` 遵守“既有 ACP adapter、认证路由与权限设置；本轮保留”。unknown/missing/Cloud 不使整份设置损坏。覆盖截断/解密失败沿用旧恢复保护，证据只比较凭据相等、不输出值。（FR-003、FR-006、FR-008；SC-001、SC-004）
+- [ ] T020 [P] [US2] 在 `apps/screenpipe-app-tauri/lib/chat/provider-errors.ts`、`lib/chat/__tests__/provider-errors.test.ts`、`lib/utils/ai-preset-connection.ts` 及两个 preset 编辑器补齐固定配置/认证/timeout/unavailable/unknown 分类；同时在 `apps/screenpipe-app-tauri/src-tauri/src/pi.rs`、`chat_control.rs` 及 `local_ai_` 回归中处理 Provider 失败的 stdout/stderr、`agent_event`、`pi_output`、`pi_log` 与 broker 错误出口，先安全分类再记录/发事件，不能仅由 React 隐藏原异常。UI、日志和事件不回显 raw error、完整 endpoint、响应 body 或上下文，以合成 key/URL/query/body/context marker 验证。保留正常回答、真实 safety refusal 与独立 ACP/billing 语义。依赖 T018，可与仅写 store.rs 的 T019 并行。（FR-003、FR-004、FR-009、FR-010；SC-002、SC-005、SC-006）
+- [ ] T021 [US2] 在 `apps/screenpipe-app-tauri/e2e/specs/local-ai-preset-lifecycle.spec.ts` 和 `e2e/helpers/pi-conversation-harness.ts` 复用 T011 隔离能力编写旧 Cloud/旧 token/unknown/missing/坏 URL/缺模型/失效引用/网关 URL 覆盖场景；请求账本须有本次运行身份与新鲜快照，观测失效必须失败，不能把账本缺失算零请求。断言原字段保留、取消不写、修复后可重试；本任务只完成场景，实际 suite 由 T033/T034 运行。（FR-002–FR-006、FR-008；SC-002、SC-004）
+- [ ] T022 [US2] 从 `apps/screenpipe-app-tauri/` 经官方入口列举原生测试，运行 quickstart Q2 中本阶段已具备的 store/Pi/Chat 配置与恢复用例，分别用 `SCREENPIPE_LOCAL_EDITION=1` 和 `=0` 核验实际匹配数；将 A-002/A-004/A-STOP 阶段结果写入 `specs/001-local-ai-provider-defaults/acceptance.md`。完整后台调用矩阵待 T027 后由 T031 运行，未完成的后续检查不冒充 passed。（FR-001–FR-004、FR-006、FR-008、FR-010；SC-001、SC-002、SC-004、SC-006）
+
+## Phase 5: User Story 3 — 自选模型执行与故障隔离 (P1)
+
+**Goal**: 在 Provider 交付上补齐 Chat/每日总结执行合同与共享后台影响；失败不切模型、不影响已授权录制。
+**Independent Test**: Chat/每日总结 × 本地无 key/BYOK-compatible 共四组真 Pi 到本地 fixture 请求成功、目标/model 一致；后台 Cloud 拒绝、重试与共享状态安全可观察。真实持久 capture 由 T035 单独验收。
+**Dependencies**: US2、T011；复用 Provider 的选择、每日总结与隔离交付，不重做整条执行链。
+
+- [ ] T023 [US3] 在 `apps/screenpipe-app-tauri/src-tauri/src/pi.rs`、`chat_control.rs`、`e2e/helpers/pi-conversation-harness.ts` 与 `e2e/specs/local-ai-preset-lifecycle.spec.ts` 核验并补齐有效 Chat 的本地无 key/BYOK-compatible 路由和四类失败后重试；不改变选中 preset/model、不重试 Cloud。使用真实 Pi adapter 与本地响应 fixture，覆盖内部非秘密占位机制，Provider 安装受阻记 blocked。本任务接续 T021 的 harness 修改，不并行写入。（FR-002、FR-005、FR-007、FR-009；SC-002、SC-003、SC-005）
+- [ ] T024 [US3] 在 `apps/screenpipe-app-tauri/components/rewind/timeline/daily-summary.tsx`、`lib/daily-summary-pi.ts` 及各自 `.test.tsx`/`.test.ts` 中接入 Provider 每日总结交付后补差：遵守“桌面每日总结要求恰好一个默认项；多个默认属于待修复选择”，不调 pickPipePreset、不改模型为 auto、不要求产品 token；逐一覆盖 trigger/consent/cancel/认证失败/运行时失败/retry，保持目标，不写 enhancedAI 或启用建议。工作目录使用 `getActiveDataDir()` 下原有摘要工作子目录，失败不回退 home/设置目录；覆盖自定义录制目录，保留既有缓存/产物，不迁移。该任务统一拥有两份总结单元测试，错误 marker 不进入 UI/log/event。（FR-004、FR-005、FR-007–FR-010；SC-002–SC-006）
+- [ ] T025 [US3] 在 `apps/screenpipe-app-tauri/e2e/specs/daily-summary-local-provider.spec.ts` 和 `e2e/helpers/pi-conversation-harness.ts` 补齐每日总结本地无 key/BYOK-compatible 的真实生成、同意/取消/重试与目标/model 请求断言；与 T023 的两组 Chat 场景合为明确四格矩阵。依赖 T024，复用其单元覆盖，不再次修改 daily-summary.test.tsx；所有模型请求只到合成本地端点，不调用收费服务。（FR-002、FR-005、FR-007、FR-009；SC-002、SC-003、SC-005）
+- [ ] T026 [US3] 在 `apps/screenpipe-app-tauri/e2e/specs/chat-local-ai-gateway.spec.ts`、`chat-new-chat-first-message-ux.spec.ts` 与 `e2e/helpers/pi-conversation-harness.ts` 核验 Provider 的 hosted E2E 改写，只补公共 Cloud 拒绝负路径、无残留进程/副作用，以及本地 custom/BYOK 成功和原首消息 UX 断言；普通/local-edition/managed 均无测试豁免。改写时引入 `SCREENPIPE_E2E_DESKTOP_LOCAL_AI=true` 与本地 fixture 前置（当前尚未实现）；显式选择这些 specs 的验收运行若缺开关或 fixture 必须失败，不能静默 skip，全量非目标 suite 保留 opt-in 语义。不得复用 hosted Worker 初始化；同步调整 `apps/screenpipe-app-tauri/package.json` 中现有 `test:e2e:local-ai-gateway:macos`，让其只运行独立 Pipe gateway，桌面 specs 使用 Q3 命令，避免旧入口引用失效。同步检查 harness 其他调用方，不删除 UX 断言来换通过；实际运行归 T034。（FR-002、FR-004、FR-007、FR-010；SC-002、SC-003、SC-006）
+- [ ] T027 [US3] 在 `apps/screenpipe-app-tauri/src-tauri/src/activity_history.rs`、`first_run_summary.rs`、`workflows_runtime.rs`、`chat_control.rs` 的 `local_ai_` 用例中穿过真实后台调用入口核验并补差：Cloud/旧 token、unknown/missing、未配置拒绝且安全报错，有效自选 Provider 到本地 fixture；保留后台 default/first 与重试/独立门禁，首启失败的 writing/延迟重试不算生成成功。两种 scope 均无托管请求或前置共享状态副作用，不改独立 core/CLI/ACP。（FR-001、FR-002、FR-009、FR-010；SC-001、SC-002、SC-005、SC-006）
+- [ ] T028 [US3] 在 `apps/screenpipe-app-tauri/e2e/specs/local-ai-preset-lifecycle.spec.ts` 接通 Q4 的 `SCREENPIPE_E2E_LOCAL_AI_CAPTURE=true` 与故障前/中/恢复后记录读取；复用 T011 launcher，添加设备/TCC/实例/端口 fail-closed 前置，默认测试仍 no-recording。本任务只完成 lane 与持久读接线，不启动实机故障录制；四类真实故障验收由 T035 执行，不合成插入数据来替代 capture。（FR-009；SC-005）
+
+## Phase 6: Polish & Cross-Cutting Acceptance
+
+**Goal**: 按已实施行为完整运行相关 eval，保留 Provider 交付、001 补差、模拟请求与实机证据的对应关系。此阶段不得把缺证据的项自动判定通过。
+**Dependencies**: T023–T028 完成；原生队列、共享 E2E 端口和测试根顺序使用。
+
+- [ ] T029 在 `apps/screenpipe-app-tauri/scripts/i18n/catalogs/zh-CN.json` 补齐接入后新增的配置、修复、错误与按次同意文案，使用 `SCREENPIPE_I18N_MODE=cached bun run i18n:prepare` 生成 `lib/i18n/generated.json`，不外发翻译。通过 Q1 browser mock 留最终中文/英文、窄屏和键盘视觉证据到 `specs/001-local-ai-provider-defaults/acceptance.md` A-UI，复用 T017 已有证据并补每日总结状态。（FR-001、FR-003、FR-004、FR-007、FR-009；SC-001、SC-002、SC-003、SC-005）
+- [ ] T030 从 `apps/screenpipe-app-tauri/` 在 US3 与 T029 完成后运行 quickstart Q1-FULL 的完整 Vitest 文件组、`bun run test:daily-summary-prompt-evals`、`bun run typecheck`；记录实际测试数、目标版本和退出状态至 `specs/001-local-ai-provider-defaults/acceptance.md` A-001–A-004/A-UI。完整 Q1 不再反向成为 US2/US3 的前置。（FR-001–FR-009；SC-001–SC-005）
+- [ ] T031 从 `apps/screenpipe-app-tauri/` 运行完整 quickstart Q2 官方原生矩阵：两种 SCREENPIPE_LOCAL_EDITION 构建、由原生确认的 managed fixture、store 恢复、start/update/set-model/running dispatch 与 T027 后台调用；核对 list/实际匹配数。复用适用的 T009/T022 证据，补新增或受修改影响的用例，记录 A-002/A-004/A-006/A-BG/A-FIRST/A-STOP/A-BIND 至 `specs/001-local-ai-provider-defaults/acceptance.md`；0 匹配或队列失败不能算通过。（FR-001–FR-010；SC-001、SC-002、SC-004–SC-006）
+- [ ] T032 从 `apps/screenpipe-app-tauri/` 运行 quickstart Q5 的独立合同测试。组织设置策略/Pipe picker 复用 T030 的 Q1-FULL 结果，不重复执行；fresh pi-acp 初始化/认证路由核对并复用 T031 已运行的 `local_ai_fresh_pi_acp_config_preserves_auth_route` 结果（T008 新增，依 quickstart Q2 校准过滤器、确认匹配数 >0），只在相关改动或失败时重跑；另运行限定 CLI `provider_combos` 与 core `test_ensure_pi_config_adds_ollama_provider`/`custom_provider_compat_` 命令；补隔离合成 store 的 CLI 读取核对。记录精确命令及 A-006 证据于 `specs/001-local-ai-provider-defaults/acceptance.md`，只比较合成共享 auth/models 的字段/哈希，不修改独立执行合同或使用真实凭据。（FR-005、FR-006、FR-010；SC-003、SC-004、SC-006）
+- [ ] T033 按 quickstart Q3 从 `apps/screenpipe-app-tauri/` 运行官方 `build:tauri:e2e` 和两份新增 specs：`local-ai-preset-lifecycle.spec.ts`、`daily-summary-local-provider.spec.ts`；一次覆盖旧配置修复、四格请求结果、同意/失败/retry、未配置/有效/多 preset 的正常及异常重启。记录目录/PID/端口所有权、实际目标/model、托管计数、账本新鲜度和字段对照于 `specs/001-local-ai-provider-defaults/acceptance.md` A-001–A-004；此 no-recording lane 不证明 SC-005。（FR-001–FR-008；SC-001–SC-004）
+- [ ] T034 按 quickstart Q3 运行改写后的 `apps/screenpipe-app-tauri/e2e/specs/chat-local-ai-gateway.spec.ts` 与 `chat-new-chat-first-message-ux.spec.ts`；普通构建使用新的隔离根重跑两个改写 spec 的拒绝/UX 合同；managed fixture 的原生证据复用 T031，不将普通构建 E2E 描述为 managed 运行。复用 T033 的 launcher 合同，不重复其重启矩阵；明确设置 `SCREENPIPE_E2E_DESKTOP_LOCAL_AI=true`、确认本地 fixture 已启动，并记录实际执行用例数；缺开关/fixture 必须失败，0 个执行用例记 not-run。不得走 `test:e2e:local-ai-gateway:macos` 的 hosted Worker setup；将构建版本、零请求/副作用、原 UX 结果和受限项写入 `specs/001-local-ai-provider-defaults/acceptance.md` A-E2E/A-006。（FR-002、FR-004、FR-007、FR-010；SC-002、SC-003、SC-006）
+- [ ] T035 按 quickstart Q4 在已授权的独立测试 App/设备上运行 `apps/screenpipe-app-tauri/e2e/specs/local-ai-preset-lifecycle.spec.ts` 的 capture lane，实际注入未配置、认证失败、超时、服务不可用四类故障；故障前/中/恢复后均核对新记录 ID、writer 持久提交、认证查询与重启后可读、旧历史仍在及 Provider 修复后同入口重试。写 A-005 至 `specs/001-local-ai-provider-defaults/acceptance.md`；不停止生产 recorder，不用 no-recording/mock/health flag/合成插入替代，缺 TCC/设备/队列/隔离条件即 blocked。（FR-009；SC-005）
+- [ ] T036 对 `apps/screenpipe-app-tauri/src-tauri/src/store.rs`、`pi.rs` 及受影响调用方按 quickstart Q5 记录平台验证：macOS 实际结果、Windows 经 `develop-screenpipe-windows` 一次性环境与官方入口的原生编译/定向合同、Linux 支持环境的同等有限检查。将环境、版本、退出结果和未测项写入 `specs/001-local-ai-provider-defaults/acceptance.md` A-006，不由 macOS/TS 结果推断其他原生平台通过。（FR-006、FR-008、FR-010；SC-004、SC-006）
+- [ ] T037 在 `specs/001-local-ai-provider-defaults/acceptance.md` 完整填写 A-001–A-006、A-BIND、A-UI、A-BG、A-FIRST、A-E2E、A-STOP，逐项列出 Provider 复用交付与 001 补差的代码 SHA/相关 diff、命令、工具、fixture、退出状态和可复验证据。真实/合成端点与 capture 证据分开，失败、阻塞和未运行保持原状，独立 core/CLI/ACP/Pipe/建议等剩余托管依赖逐项列明。（FR-001–FR-010；SC-001–SC-006）
+- [ ] T038 核对 `specs/001-local-ai-provider-defaults/spec.md`、`plan.md`、`tasks.md`、合同与实施后的 `acceptance.md` 的范围、依赖、FR/SC 和实际结果一致，运行 `git diff --check` 并检查未跟踪文档的格式/链接。复用已记录的相关 Q1–Q5 结果，只为新增修改/失败重跑受影响 eval；不勾选 blocked 项，不据此提交、推送、合并或发布。（FR-001–FR-010；SC-001–SC-006）
+
+## Dependencies & Execution Order
+
+- `T001 → T002`；`T001 → T003`。T002 是 Provider 交付接入门槛，T003 的合成数据可在等待期间准备。
+- `T002 + T003 → T004 → T005 → T006 → T007 → T008 → T009 → T010 → T011`。原生类型/签名消费点先闭合，再官方生成绑定，随后最小 TS 适配与 typecheck；不能把任何原生编译前置拖到故事阶段。
+- `T011 → T012 → T013 → T014`；随后 `T014 → T015` 和 `T014 → T016` 可分文件并行；`T015 + T016 → T017`，两项完成后运行 Q1-US1 子集。
+- `T017 → T018`；`T018 → T019` 与 `T018 → T020` 可分文件并行；`T019 + T020 → T021 → T022`。
+- `T022 → T023 → T024 → T025 → T026 → T027 → T028`；harness/lifecycle specs 多次补充按此顺序，不并行写入。两份总结单元测试由 T024 统一修改，T025 只补 E2E。
+- `T028 → T029 → T030 → T031 → T032 → T033 → T034 → T035 → T036 → T037 → T038`。完整 Q1 在 US3 后运行，后台完整 Q2 在 T027 后；T028 仅接线，T035 才执行真实 capture。收尾验证串行复用官方队列与隔离资源。
+
+### 并行示例与文件所有权
+
+- Setup：T002 只读交付核对与 T003 合成 fixture 可并行；不让等待交付阻塞文档/fixture 准备。
+- US1：T015 修改 resolver/lifecycle，T016 修改 usePiModels；T012–T014 稳定后才并行，二者都不改设置真值源。
+- US2：T019 仅写 store.rs 的保真/恢复测试，T020 修改前端安全错误/编辑器与 pi.rs/chat_control.rs 的错误出口；不并行跑会写共享生成物的原生构建。
+- US3：harness、daily-summary 和后台调用方都有接口/文件依赖，本清单不额外分发平行实现。capture 设备、端口及目录不得与生产或其他测试实例共用。
+
+### MVP 与增量交付
+
+T001–T017 是接入 Provider 后的首个可评审增量：无损设置/原生边界就绪，未配置可保存，两个编辑器与 Chat 配置提示可验证。它只是 US1 阶段结果，不宣称四格分析、重启或持续采集已通过。US2 补遗留修复与保存恢复；US3 补可执行请求及后台影响；T030–T036 给出完整 FR/SC 证据。不能因 MVP 建议切掉剩余规格要求。
+
+## Requirement Coverage
+
+| 需求/验收项 | 核验与补差任务 | 运行证据任务 |
+|---|---|---|
+| FR-001：默认未配置/本地可用 | T012–T017 | T017、T031、T033、T035 → A-001/A-UI/A-005 |
+| FR-002：范围内无托管请求 | T005–T008、T013、T016、T018、T021、T026–T027 | T022、T030–T034 → A-002/A-BG/A-E2E |
+| FR-003：旧 Cloud 可修复且不执行 | T004、T006、T013–T014、T019–T021 | T017、T022、T030–T034 → A-002/A-004 |
+| FR-004：无效配置/引用先失败 | T004、T006–T007、T013、T015、T018、T020–T021、T024 | T022、T030–T034 → A-002/A-STOP |
+| FR-005：Provider endpoint/key 兼容 | T006、T008、T013、T023–T025 | T030、T032–T034 → A-003/A-006 |
+| FR-006：身份及非目标字段保留 | T004、T010、T012、T014–T015、T019 | T009、T017、T022、T031–T033 → A-004/A-BIND |
+| FR-007：Chat/总结按选择执行 | T005、T015、T018、T023–T026 | T030、T033–T034 → A-003/A-E2E |
+| FR-008：重启/损坏恢复 | T004、T011–T013、T019、T021 | T022、T031、T033 → A-001/A-004 |
+| FR-009：安全错误/持续录制 | T007–T008、T011、T020、T023–T025、T027–T028 | T030–T031、T033、T035 → A-005/A-FIRST |
+| FR-010：全桌面 raw Pi 与独立合同 | T004–T010、T015–T016、T018、T026–T027 | T031–T032、T034、T036 → A-006/A-BG/A-STOP |
+| SC-001：新装/回填/正常与异常重启 | T004、T011–T017、T019 | T031、T033 → A-001 |
+| SC-002：配置错误/零请求 | T006–T008、T013–T016、T018、T020–T021、T026–T027 | T022、T030–T031、T033–T034 → A-002 |
+| SC-003：入口 × Provider 四格 | T008、T023–T025 | T030、T033 → A-003 |
+| SC-004：升级/修复/恢复保真 | T004、T010–T015、T019、T021 | T009、T022、T031–T033 → A-004/A-BIND |
+| SC-005：故障录制/脱敏/恢复 | T020、T023–T025、T027–T028 | T030、T035 → A-005；T028 接线不算实机通过 |
+| SC-006：构建/后台/独立合同 | T005–T008、T015–T016、T018、T026–T027 | T031–T032、T034、T036 → A-006/A-BG/A-FIRST/A-E2E/A-STOP |
+
+T001–T003 服务全部检查的前置与 fixture；T029 提供本地化/视觉证据；T037–T038 统一核对需求、版本与实际结果，均有验收依据。
+
+## Blocked & Remaining Work
+
+- 当前 T001–T038 全部未完成，未创建实施 `acceptance.md`，未接入 Provider 源码或执行产品验收；文档生成与一致性检查不算任务实施。
+- Provider 方案按用户指示视为会完成并落地的前置依赖。T002 尚待实际交付版本；不能把预期当现有实现，也不能因其尚在途而另开重叠实现。
+- 原生 queue/cache、Pi 安装、managed fixture、隔离二进制/目录、macOS TCC/设备或平台环境缺失时，对应任务记 blocked/not-run 并保留下一步；不以裸构建、空匹配、skip、mock、旧 Cloud 成功 lane 或静态代码位置代替。
+- 本轮不新增 aiConnections/凭据迁移，不改变独立 CLI、core PiExecutor、ACP、建议、STT/TTS、同步等合同；企业移除与其他云链按各自规格推进。2026-11-18 用户另行授权本次文档提交并合入 `Master-2`；后续应用代码实施、Provider 分支合并、推送与发布不由该授权自动覆盖。

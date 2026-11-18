@@ -1,21 +1,42 @@
 # Quickstart: 本地 AI 默认配置验收
 
-本指南用于实施后的验证，当前没有运行通过记录。`components/settings/ai-presets.test.tsx`、两份个人 Provider E2E、`local_ai_` 原生用例及 preserve-data 启动选项均由后续任务创建；须先完成这些改动才能运行对应命令。行为详见 [派发合同](contracts/desktop-provider-dispatch.md)、[配置合同](contracts/preset-settings-and-selection.md) 与 [spec.md](spec.md)。
+本指南用于 001 接入 Provider 交付后的验证，当前没有本轮运行通过记录。先按 plan 的并行交付表复用已完成的设置、选择、每日总结和隔离能力，再补差；所列新增测试与旧 hosted E2E 改写须由对应任务完成后运行。Provider 原有结果需记录版本与覆盖范围，不自动抵扣 001 验收。行为详见 [派发合同](contracts/desktop-provider-dispatch.md)、[配置合同](contracts/preset-settings-and-selection.md) 与 [spec.md](spec.md)。
 
 除特别说明外，以下命令从 `apps/screenpipe-app-tauri/` 运行。实施时在本规格目录创建 `acceptance.md`，记录被测 SHA、相关未提交 diff、工具版本、时间、精确命令、退出状态、实际用例数和证据位置；区分 passed、failed、blocked、not-run。过滤器匹配 0 个测试、缺 Pi 导致 skip、mock 成功均不能冒充运行验收通过。
 
 ## 环境与隔离前置
 
 - JS/TS 用 Bun；packageManager 声明 `1.3.10`，规划文档检查所用本机版本为 `1.4.4`。保留实际版本记录，不自动升级依赖。
-- 个人行为要求前端和原生都以 `SCREENPIPE_LOCAL_EDITION=1` 构建，并由既有运行时判定确认非 managed。不能拿未启用 local edition 的通过结果证明个人行为。原生只走官方队列；队列正常等待不算失败，队列或缓存不可用才记 blocked，禁止裸 Cargo/Tauri、清缓存或改 profile 回退。
+- 默认值与 raw Pi 托管拒绝适用于所有桌面构建。至少覆盖 `SCREENPIPE_LOCAL_EDITION=1` 和 `SCREENPIPE_LOCAL_EDITION=0` 两种构建，以及由原生确认的 managed fixture；前端 override 不能代替原生模式证据。免产品账号的本地录制/查询仍用 local-edition 验证，不顺手扩大其他构建的权限。原生只走官方队列；队列正常等待不算失败，队列或缓存不可用才记 blocked，禁止裸 Cargo/Tauri、清缓存或改 profile 回退。
 - 使用独立临时根、测试二进制、data dir、Pi config、项目目录和端口，不覆盖 `HOME`。检查实际解析路径，不读取或复制真实用户设置、全局 Pi auth、生产历史或凭据。隔离 Pi config 在首次访问前预置 `.migrated-from-global`，防止 core helper 从 `~/.pi/agent` seed。
 - 当前 E2E `startApp()` 会 kill 端口进程并清空 data dir；本轮 lane 必须先实现显式 preserve-data 模式：端口忙则失败、仅管理已核对实例身份的 PID、重启不删目录。不能用默认 launcher 验证重启持久性。
-- 每日总结项目目录先改为 `commands.getScreenpipeBaseDir()` 下的原有子目录；失败时不回退真实 home。设置层现有 home fallback 也不能在测试中被触发：隔离 lane 在启动前验证 base-dir IPC 成功且路径符合预期，失败立即停止。
+- 复用 Provider 的每日总结工作目录实现：`commands.getActiveDataDir()` 下的原有子目录，失败时不回退真实 home 或设置目录。`getScreenpipeBaseDir()` 继续用于 store 等设置基目录；自定义录制目录下分别核对两个命令的结果，不假定相同，不迁移既有缓存/历史。隔离 lane 在测试操作前验证两项 IPC 成功、路径均在所拥有测试根内，失败立即停止，避免触发设置层现有 home fallback。
 - 真实 macOS capture 须满足 `docs/TESTING.md` 与 `docs/macos-dev-builds.md` 的设备、TCC 和独立 bundle 要求。不停止、替换或安装生产 App。真实远程 BYOK 请求需另行授权，不自动使用用户 key 产生费用。
 
 ## Q1 — 前端合同与视觉
 
-实施后运行以下窄范围用例；其中新建设置编辑测试与既有 AIProviderConfig 测试一起覆盖两个编辑入口：
+### Q1-US1 — 默认、保存与编辑器子集
+
+US1 只运行以下已由本阶段完成的合同测试和类型检查；完整错误脱敏、每日总结 consent/retry 及提示 eval 留到 US3 之后，不能作为 US2/US3 开工前置条件。
+
+```bash
+bun x vitest run --config vitest.config.ts \
+  lib/hooks/__tests__/settings-collection-normalization.test.ts \
+  lib/hooks/__tests__/use-pi-models.test.tsx \
+  lib/utils/validation.test.ts \
+  lib/utils/ai-preset-connection.test.ts \
+  lib/ai-preset-deletion.test.ts \
+  components/settings/ai-presets.test.tsx \
+  components/rewind/ai-presets-selector.test.tsx \
+  components/chat/standalone/hooks/__tests__/pi-preset-switch.test.tsx
+bun run typecheck
+```
+
+该阶段验证未配置保存、原值保留、Cloud 目录为 0、两个编辑入口和 Chat 配置提示；真实重启和持续录制分别留在 Q3/Q4。UI 中尚未完成的错误分类不计通过。
+
+### Q1-FULL — US3 完成后的完整合同
+
+完整错误处理、Chat/总结与测试补差完成后运行以下用例；其中设置编辑测试与 AIProviderConfig 测试一起覆盖两个编辑入口：
 
 ```bash
 bun x vitest run --config vitest.config.ts \
@@ -26,6 +47,7 @@ bun x vitest run --config vitest.config.ts \
   lib/utils/ai-preset-connection.test.ts \
   lib/chat/__tests__/provider-errors.test.ts \
   lib/utils/pick-pipe-preset.test.ts \
+  lib/ai-preset-deletion.test.ts \
   components/settings/ai-presets.test.tsx \
   components/rewind/ai-presets-selector.test.tsx \
   components/chat/standalone/hooks/__tests__/pi-preset-switch.test.tsx \
@@ -36,7 +58,7 @@ bun run test:daily-summary-prompt-evals
 bun run typecheck
 ```
 
-断言个人/未解析模式托管目录请求为 0；模式变化取消在途请求；未配置保存例外严格限定 `local-ai`；unknown/missing/旧 Cloud 不被改写；失效选择不挑其他项。每日总结保持显式模型、唯一默认和按次 consent，所有确认、retry、取消分支都不调用 shared suggestion toggle。错误 marker 不进入 UI、日志或事件。Pipe picker 和 managed policy 保持既有有效行为。
+断言所有构建与 managed 状态的托管目录请求为 0，`usePiModels` 稳定返回空目录；未配置保存例外严格限定 `local-ai`；unknown/missing/旧 Cloud 不被改写；登录或订阅变化保留已存 ID/prompt/limits 和引用；失效选择不挑其他项。每日总结保持显式模型、唯一默认和按次 consent，所有确认、retry、取消分支都不调用 shared suggestion toggle。错误 marker 不进入 UI、日志或事件。Pipe picker 和组织策略的来源/编辑约束保持，组织 Cloud 条目仍不可通过桌面 raw Pi 执行。
 
 本地化和视觉使用现有 cached/browser mock 循环，不启动 Rust：
 
@@ -60,14 +82,18 @@ SCREENPIPE_LOCAL_EDITION=1 bun run test:tauri store::tests::enterprise_managed_p
 SCREENPIPE_LOCAL_EDITION=1 bun run test:tauri store::tests::acp_cloud_billing_route_survives_preset_persistence -- --exact --nocapture
 SCREENPIPE_LOCAL_EDITION=1 bun run test:tauri app_mode::tests -- --nocapture
 SCREENPIPE_LOCAL_EDITION=1 bun run test:tauri local_edition::tests -- --nocapture
+SCREENPIPE_LOCAL_EDITION=0 bun run test:tauri -- --list
+SCREENPIPE_LOCAL_EDITION=0 bun run test:tauri local_ai_ -- --nocapture
 ```
 
 核对 `--list` 与实际匹配数量；libtest 参数在 `--` 后。`local_ai_` 在 store/Pi/Chat broker 覆盖：
 
-- provider 缺失/未知的 typed 读取→普通保存→重读、修改另一项、last-good 恢复均保留原值；非空个人/组织 v2 空集和 orphan ACP 修复不变。
-- 个人检查先于复用、目录/配置副作用；未知、空模型、坏 URL、Cloud、已知网关 origin/显式别名、失效引用均为模型/托管目录 0 请求。
-- scope/策略加入启动身份；个人不能向后台托管 runtime 投递；可信后台到已有交互会话的投递及 managed/ACP 保持兼容。覆盖热切换、失败/成功切换的 fingerprint、一致配置复用和并发切换。
-- models/auth 合并不丢共享条目，个人不写/删 Cloud auth；不继承产品 API key，本机 API 认证和 Provider auth 保留。
+- provider 缺失/未知的 typed 读取→普通保存→重读、修改另一项、last-good 恢复均保留原值；非空集合/组织 v2 空集和 orphan ACP 修复不变。managed raw Pi 也不能用适配映射把缺失/未知值变成可执行 Cloud/custom。
+- 两种 scope、local-edition/普通构建与 managed fixture 都在复用、目录/配置副作用前检查；未知、空模型、坏 URL、Cloud、已知网关 origin/显式别名、失效引用均为模型/托管目录 0 请求及共享文件 0 副作用。
+- scope/策略加入启动身份；公开 UserPreset 不能向 LegacyBackground runtime 投递；可信后台到有效交互会话的投递保持，所有 raw Pi session 都不能继续用 Cloud。ACP 保持原语义。覆盖热切换、失败/成功切换的 fingerprint、一致配置复用和并发切换。
+- models/auth 合并不丢共享条目；桌面 raw Pi 不写/删 Cloud auth，不继承产品 API key；本机 API 认证和 Provider auth 保留。
+- `pi_update_config(None,None)` 只停止 chat 并成功返回，不 spawn、不走普通空配置拒绝；普通启动 None 仍返回未配置。覆盖登出、账户切换与令牌失效的调用语义。
+- `local_ai_` 用例穿过 Activity、首启总结、Workflow 和 scheduled Pipe 的调用入口，观察安全错误与 0 托管请求；有效自选 Provider 保留原选择规则。首启空配置的 writing/延迟重试需单列，不能记为生成成功。
 - 模型配置测试用注入的本地目录响应/计数器，不访问真实 Cloud；无 key 的 wire 成功另由 Q3 实际 Pi fixture 请求证明。
 
 绑定生成顺序固定为：
@@ -87,6 +113,7 @@ bun run typecheck
 ```bash
 SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run build:tauri:e2e
 LOCAL_AI_E2E_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/screenpipe-local-ai.XXXXXX")"
+env -u SCREENPIPE_E2E_LOCAL_AI_GATEWAY \
 SCREENPIPE_E2E_PRESERVE_DATA=true \
 SCREENPIPE_E2E_DATA_DIR="$LOCAL_AI_E2E_ROOT/data" \
 SCREENPIPE_E2E_WEBDRIVER_PORT=14445 \
@@ -97,9 +124,42 @@ SCREENPIPE_E2E_SEED=onboarding,no-recording,search-fixture \
 bun run wdio run e2e/wdio.conf.ts --spec e2e/specs/local-ai-preset-lifecycle.spec.ts --spec e2e/specs/daily-summary-local-provider.spec.ts
 ```
 
-bootstrap 在调用 launcher 之前创建隔离 Pi config 和 `.migrated-from-global`，确认 `getScreenpipeBaseDir`、store、Pi/project/chat/history 路径均指向本实例；本机 API 身份沿用该实例认证。清除继承的真实产品/Provider 凭据和可能将 Pi 指向全局位置的覆盖，只注入合成 fixture key。必要的 Pi 安装沿用官方机制；先检查其可用性，缺失/安装受阻记 blocked，不用伪 runtime 通过。
+bootstrap 在调用 launcher 之前创建隔离 Pi config 和 `.migrated-from-global`；实例启动后、任何设置编辑或分析操作前，确认 `getScreenpipeBaseDir()` 与 `getActiveDataDir()` 均成功，store、摘要工作目录、Pi/project/chat/history 路径均指向所拥有的测试根；本机 API 身份沿用该实例认证。清除继承的真实产品/Provider 凭据和可能将 Pi 指向全局位置的覆盖，只注入合成 fixture key。必要的 Pi 安装沿用官方机制；先检查其可用性，缺失/安装受阻记 blocked，不用伪 runtime 通过。
 
-复用 `e2e/helpers/pi-conversation-harness.ts`，扩展其配置输入以便本地无 key 与合成 BYOK key 的两类测试。模型请求只到本地兼容 server；托管目录 seam 使用第二个本地计数接收器/fixture。请求 ledger 记录来源、目标/model 与受控结果，不保存真实 Authorization/context。旧 hosted Worker lane 保持兼容用途，不能算个人零托管证据。
+复用 `e2e/helpers/pi-conversation-harness.ts`，成功会话显式使用本地 custom/BYOK 配置，不能继续硬编码 `screenpipe-cloud`。模型请求只到本地兼容 server；托管目录 seam 使用第二个本地计数接收器/fixture。请求 ledger 记录来源、目标/model 与受控结果，不保存真实 Authorization/context。旧 hosted Worker 的公共 Cloud 成功断言改为拒绝负路径；`chat-new-chat-first-message-ux` 的成功行为改用本地 fixture，不因移除 Cloud 而删掉原 UX 断言。不得通过 managed、非 local-edition 或测试开关恢复桌面 Cloud 派发。
+
+在同一隔离前提下，运行改写后的两个桌面 spec 并确认各自实际执行用例数大于 0；使用 Q3 相同环境和已核验的测试根，记录实际构建版本。T026 改写时引入的新标志 `SCREENPIPE_E2E_DESKTOP_LOCAL_AI` 当前尚未实现；改写后由桌面本地 AI lane 显式启用，并验证本地 fixture 已就绪。显式选择这两个 spec 的验收运行若缺标志或 fixture 应失败，不能静默 skip；全量非目标 suite 保留 opt-in 语义。T026 同步将旧 `test:e2e:local-ai-gateway:macos` 调整为只运行独立 Pipe gateway，本次桌面验收使用以下命令，不启动 hosted Worker：
+
+```bash
+env -u SCREENPIPE_E2E_LOCAL_AI_GATEWAY \
+SCREENPIPE_E2E_DESKTOP_LOCAL_AI=true \
+SCREENPIPE_E2E_PRESERVE_DATA=true \
+SCREENPIPE_E2E_DATA_DIR="$LOCAL_AI_E2E_ROOT/data" \
+SCREENPIPE_E2E_WEBDRIVER_PORT=14445 \
+SCREENPIPE_FOCUS_PORT=15436 \
+SCREENPIPE_PORT=15437 \
+SCREENPIPE_PI_AGENT_DIR="$LOCAL_AI_E2E_ROOT/pi-config" \
+SCREENPIPE_E2E_SEED=onboarding,no-recording,search-fixture \
+bun run wdio run e2e/wdio.conf.ts --spec e2e/specs/chat-local-ai-gateway.spec.ts --spec e2e/specs/chat-new-chat-first-message-ux.spec.ts
+```
+
+再用 `SCREENPIPE_LOCAL_EDITION=0 SCREENPIPE_I18N_MODE=cached bun run build:tauri:e2e` 构建普通版，创建新的隔离测试根后重跑两个改写 spec。managed 状态只由 Q2 原生矩阵中的 managed fixture 证明，不在普通构建 E2E 中伪造：
+
+```bash
+LOCAL_AI_ORDINARY_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/screenpipe-local-ai-ordinary.XXXXXX")"
+env -u SCREENPIPE_E2E_LOCAL_AI_GATEWAY \
+SCREENPIPE_E2E_DESKTOP_LOCAL_AI=true \
+SCREENPIPE_E2E_PRESERVE_DATA=true \
+SCREENPIPE_E2E_DATA_DIR="$LOCAL_AI_ORDINARY_ROOT/data" \
+SCREENPIPE_E2E_WEBDRIVER_PORT=14465 \
+SCREENPIPE_FOCUS_PORT=15456 \
+SCREENPIPE_PORT=15457 \
+SCREENPIPE_PI_AGENT_DIR="$LOCAL_AI_ORDINARY_ROOT/pi-config" \
+SCREENPIPE_E2E_SEED=onboarding,no-recording,search-fixture \
+bun run wdio run e2e/wdio.conf.ts --spec e2e/specs/chat-local-ai-gateway.spec.ts --spec e2e/specs/chat-new-chat-first-message-ux.spec.ts
+```
+
+确认两个 spec 实际执行用例数均大于 0。若组织 fixture 或该构建不可用，对应项记 blocked/not-run，不能凭 local-edition 成功勾选 SC-006。
 
 | 输入/操作 | 明确断言 |
 |---|---|
@@ -116,7 +176,9 @@ bootstrap 在调用 launcher 之前创建隔离 Pi config 和 `.migrated-from-gl
 复用 Q3 的新建根、空闲端口、Pi fixture 与专用 lifecycle spec，但只在独立测试 App 已获必要 TCC、并确认不会干扰生产 recorder 的环境运行。实际故障采集 lane 由 `SCREENPIPE_E2E_LOCAL_AI_CAPTURE=true` 显式选择，使用 `onboarding,no-audio`，不使用 `no-recording` 或忽略真实磁盘保护的 seed：
 
 ```bash
+SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run build:tauri:e2e
 LOCAL_AI_CAPTURE_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/screenpipe-local-ai-capture.XXXXXX")"
+env -u SCREENPIPE_E2E_LOCAL_AI_GATEWAY \
 SCREENPIPE_E2E_LOCAL_AI_CAPTURE=true \
 SCREENPIPE_E2E_PRESERVE_DATA=true \
 SCREENPIPE_E2E_DATA_DIR="$LOCAL_AI_CAPTURE_ROOT/data" \
@@ -132,17 +194,25 @@ bun run wdio run e2e/wdio.conf.ts --spec e2e/specs/local-ai-preset-lifecycle.spe
 
 不能安全并行录制、缺 TCC/设备或缓存/队列不可用就记录 blocked；不暂停生产录制来满足测试。真实本地模型结果另列；有授权的真实 BYOK 请求亦另列，不能将本地兼容 fixture 的输出升级为真实 Provider 证据。
 
-## Q5 — 非目标兼容与平台
+## Q5 — 后台影响、独立合同与平台
 
-个人链与 managed/ACP 必须分别有断言。保留已有 `enterprise-ai-preset-policy`、Pipe picker、ACP native persistence 和后台 Activity/Pipe 的窄回归。CLI 不改实现，但共享 preset JSON 需要最小兼容检查；从 app 目录执行 workspace 的限定 crate 测试（不是针对 src-tauri 的裸 Cargo）：
+桌面 raw Pi 的 local-edition、普通构建和 managed 状态都要断言拒绝 Cloud；独立 ACP 的通过不能代替这项。`enterprise-ai-preset-policy` 与 Pipe picker 复用 Q1-FULL 结果；ACP persistence 复用 Q2。T008 新增的 `local_ai_fresh_pi_acp_config_preserves_auth_route` 穿过桌面 ACP helper，检查隔离配置的初始化/认证路由；它包含在 Q2 `local_ai_` 中，须单列实际匹配与结果，不重复运行未受修改影响的用例。共享文件只做哈希/字段保留比较，不复制真实 auth。该路径是否退化尚未实测，缺条件即如实记录。
+
+Activity、首启总结、Workflow 和定时 Pipe 通过各自真实调用函数进入共享 Pi，运行 Q2 的 `local_ai_` 用例，分别验证旧 Cloud/旧 token、未配置、unknown/missing 和有效自选 Provider。首启失败保留现有 writing 与延迟重试，记录安全错误及重试后 0 托管请求，不把失败重试当作兼容成功；替代产品体验另案。保留独立后台选择及门禁，不通过更改录制、权限或 Cloud fallback 让它们成功。
+
+CLI 与 core PiExecutor 不改执行合同，但涉及共享配置和类型消费，仍需最小兼容检查。从 app 目录执行 workspace 的限定 crate 测试（不是针对 src-tauri 的裸 Cargo）：
 
 ```bash
 cargo test --manifest-path ../../Cargo.toml -p screenpipe-engine --bin screenpipe cli::presets::tests::provider_combos -- --exact --nocapture
+cargo test --manifest-path ../../Cargo.toml -p screenpipe-core --lib agents::pi::tests::test_ensure_pi_config_adds_ollama_provider -- --exact --nocapture --test-threads=1
+cargo test --manifest-path ../../Cargo.toml -p screenpipe-core --lib agents::pi::tests::custom_provider_compat_ -- --nocapture
 ```
 
-补一项隔离合成 store 的 CLI 读取核对，使用既有 CLI store-file seam，不运行用户 home 下的配置命令。managed/background 对缺失/unknown 的旧执行映射留在适配处，不写回磁盘；已知有效值、alias、ACP 仍兼容。
+上述 core 配置用例调用 `PiExecutor::ensure_pi_config`，使用自建临时目录与 migration marker，Ollama 分支不请求 Cloud；compat 用例只转换合成 JSON。运行前按隔离前置清除继承的真实凭据。它们只证明独立配置生成/适配，不能代替 ACP 实际启动或完整 core 推理。共享条目保留另由 Q2 的桌面 models/auth 前后断言证明。
 
-macOS 是本轮真实 Pi/capture 验收目标。公共 Rust/TS 改动也影响 Windows/Linux；前端合同平台无关，Windows 原生编译/针对性测试须遵守 `develop-screenpipe-windows` 的一次性镜像与官方入口，Linux 原生兼容用支持的构建环境运行同一有限合同。此规划阶段未启动这些环境；未测平台如实保留 not-run/blocked，不由 macOS 结果推断通过。独立 Activity、首启总结、Workflow、Pipe、建议、CLI/ACP 的托管依赖逐项列明；本轮不宣称整个 App 零外呼。
+补一项隔离合成 store 的 CLI 读取核对，使用既有 CLI store-file seam，不运行用户 home 下的配置命令。桌面 managed/background 不保留 missing→Cloud 或 unknown→custom 的执行回退；独立 CLI/core/ACP 如需类型适配，其既有行为与不回写原值分别验证。
+
+macOS 是本轮真实 Pi/capture 验收目标。公共 Rust/TS 改动也影响 Windows/Linux；前端合同平台无关，Windows 原生编译/针对性测试须遵守 `develop-screenpipe-windows` 的一次性镜像与官方入口，Linux 原生兼容用支持的构建环境运行同一有限合同。此规划阶段未启动这些环境；未测平台如实保留 not-run/blocked，不由 macOS 结果推断通过。共享后台的托管拒绝与独立 core PiExecutor/Pipe、建议、CLI/ACP 等剩余托管依赖分别列明；本轮不宣称整个 App 零外呼。
 
 ## 验收映射
 
@@ -150,7 +220,7 @@ macOS 是本轮真实 Pi/capture 验收目标。公共 Rust/TS 改动也影响 W
 |---|---|---|
 | FR-001、FR-006、FR-008；SC-001 | Q1/Q2/Q3 | 新装/回填/保存及正常、异常重启；完整字段比较 |
 | FR-002、FR-003、FR-004；SC-002 | Q1/Q2/Q3 | 两个入口和原生 start/update/set-model/running dispatch 的零请求与修复 |
-| FR-005、FR-007；SC-003 | Q1/Q3 | 4 格 mock 执行合同；真实模型/Provider 结果独立标注 |
+| FR-005、FR-007；SC-003 | Q1-FULL/Q3 | 4 格 mock 执行合同；真实模型/Provider 结果独立标注 |
 | FR-006、FR-008；SC-004 | Q2/Q3 | unknown/missing/Cloud、未编辑配置、加密/last-good 兼容 |
-| FR-009；SC-005 | Q1/Q3/Q4 | 脱敏和重试 + 实际持久 capture，不以 no-recording 替代 |
-| FR-010；SC-006 | Q2/Q5 | managed/ACP/CLI/后台兼容与未覆盖项；明确平台限制 |
+| FR-009；SC-005 | Q1-FULL/Q3/Q4 | 脱敏和重试 + 实际持久 capture，不以 no-recording 替代 |
+| FR-010；SC-006 | Q2/Q3/Q5 | 所有桌面构建及共享后台拒绝 Cloud；组织策略、ACP/CLI/core 独立兼容，首启重试限制与未覆盖平台单列 |

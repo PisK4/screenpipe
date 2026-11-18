@@ -22,7 +22,7 @@
 - [x] CHK008 成功标准描述选择、分析、录制与恢复结果，不把特定框架、存储实现或内部函数当作目标。
 - [x] CHK009 三个用户故事均有前置条件、操作与结果，并在 Acceptance Evidence 对应 FR/SC。
 - [x] CHK010 已列出新装/回填、遗留 Cloud/旧 token、空白/无效 endpoint、未知 Provider、失效引用、保存恢复和服务故障等边缘场景。
-- [x] CHK011 本轮限定桌面个人默认配置和共享 Pi 配置/派发链；独立建议、Workflow、Pipe、组织、CLI 与其他云功能明确排除。
+- [x] CHK011 本轮覆盖所有桌面构建的默认配置与 raw Pi 链（含 Activity、首启总结、Workflow、定时 Pipe 的共享入口）；保留组织策略与独立 CLI、core PiExecutor、ACP、建议及其他云功能的合同，不整体删除内置 AI。
 - [x] CHK012 代码完整基线、现有未提交流程资产、历史资料版本、当前用户要求与合理假设均明确记录。
 
 ## Feature Readiness
@@ -35,7 +35,7 @@
 ## Notes
 
 - 2026-11-17，第一轮需求质量审阅：16 项满足；无阻塞澄清项。
-- 本轮可直接进入 `/speckit-plan`。规格保持 Draft，便于用户在技术规划前审阅；清单不是产品功能验收或代码实施批准。
+- specify 完成时可进入 `/speckit-plan`，后续已完成 Phase 0/1 设计。2026-11-18 用户明确选择“扩大为所有构建删 Cloud”，spec、plan、research、data-model、三份合同和 quickstart 已同步。随后用户授权修正分析问题，并确认 Provider 方案会持续落地；本次在独立文档 worktree 更新任务与依赖，再做一致性分析。清单不是产品功能验收或代码实施批准。
 - 当前用户要求保留内置 AI；历史精简评估中的整体退出内部生成建议不适用。此冲突已在 spec 的来源说明中明确，本轮不改其他 checkout 的审计文档。
 - 有意未配置沿用现有集合约束，本轮不设计零 preset 合法化。设置健康与恢复仍是 plan 必须核验的兼容要求。
-- specify 阶段（2026-11-17）尚未生成 plan、tasks 或 acceptance；后续 `/speckit-plan` 已完成设计资产。真实 BYOK 账单请求未运行，运行能力全部待实施后验证；`tasks.md` 与 `acceptance.md` 留给对应阶段。
+- specify 阶段（2026-11-17）尚未生成 plan、tasks 或 acceptance；后续 `/speckit-plan` 已完成设计资产，本次修订已生成 38 项 `tasks.md` 并进入一致性分析。实施 `acceptance.md` 尚未创建，真实 BYOK 账单请求未运行，运行能力全部待实施后验证。
