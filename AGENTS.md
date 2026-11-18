@@ -52,6 +52,10 @@ Agent 面向的提示与指令产物——包括 `AGENTS.md`、`CLAUDE.md`、`SK
 // https://screenpipe.com
 ```
 
+## 代码注释
+
+落代码时新增的注释使用中文（含 doc comment）；不翻译既有英文注释，标识符与 API 名称保持原文。
+
 ## 工具链
 
 JS/TS 用 `bun`，绝不用 npm 或 pnpm。Rust 用 `cargo`。推送后检查 CI。
