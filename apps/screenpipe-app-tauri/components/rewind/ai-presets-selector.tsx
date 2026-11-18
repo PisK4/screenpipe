@@ -115,6 +115,8 @@ import { useGT } from "gt-react";
 
 // Helper to detect UUID-like strings and format preset names nicely
 const formatPresetName = (name: string): string => {
+  // 旧托管预设不再可用，统一显示为可理解的名字。
+  if (name === "screenpipe-cloud") return "Default Preset";
   const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   if (uuidRegex.test(name)) {
     return `Preset ${name.slice(0, 8)}...`;

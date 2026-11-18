@@ -325,26 +325,26 @@ export function AIConnectionsPanel() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 id="ai-connections-heading" className="text-sm font-semibold">
-            {ui("AI connections")}
+            {ui("LLM providers")}
           </h2>
           <p className="mt-1 text-xs text-muted-foreground">
             {ui(
-              "A connection is an endpoint plus a protocol, a credential and its model list. Presets reference a connection and one enabled model.",
+              "An LLM provider is an endpoint plus a protocol, a credential and its model list. Presets reference a provider and one enabled model.",
             )}
           </p>
         </div>
         <Button size="sm" onClick={() => openEdit()} data-testid="add-connection">
           <Plus className="mr-2 h-4 w-4" />
-          {ui("Add connection")}
+          {ui("Add LLM provider")}
         </Button>
       </div>
 
       {connections.length === 0 ? (
         <p className="mt-4 text-sm text-muted-foreground">
-          {ui("No connections yet. Add one to give presets an executable model.")}
+          {ui("No LLM providers yet. Add one to give presets an executable model.")}
         </p>
       ) : (
-        <ul className="mt-4 space-y-2" aria-label={ui("Saved connections")}>
+        <ul className="mt-4 space-y-2" aria-label={ui("Saved providers")}>
           {connections.map((connection) => {
             const references = referenceCounts.get(connection.id) ?? 0;
             const models = connection.models ?? [];
@@ -358,7 +358,7 @@ export function AIConnectionsPanel() {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="truncate text-sm font-medium">
-                        {connection.name || ui("Unnamed connection")}
+                        {connection.name || ui("Unnamed provider")}
                       </span>
                       <Badge variant="outline">
                         {PROTOCOL_LABELS[connection.protocol] ??
@@ -407,7 +407,7 @@ export function AIConnectionsPanel() {
                               "Used by {value1} presets. Rebind them before deleting.",
                               { value1: String(references) },
                             )
-                          : ui("Delete connection")
+                          : ui("Delete provider")
                       }
                       onClick={() => deleteConnection(connection)}
                       aria-label={ui("Delete {value1}", {
@@ -428,7 +428,7 @@ export function AIConnectionsPanel() {
                   {models.length === 0 ? (
                     <p className="mt-1 text-xs text-muted-foreground">
                       {ui(
-                        "No models yet. Fetch or add one so presets can use this connection.",
+                        "No models yet. Fetch or add one so presets can use this provider.",
                       )}
                     </p>
                   ) : (
@@ -526,7 +526,7 @@ export function AIConnectionsPanel() {
         <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-[640px]">
           <DialogHeader>
             <DialogTitle>
-              {draft?.id ? ui("Edit connection") : ui("Add connection")}
+              {draft?.id ? ui("Edit provider") : ui("Add LLM provider")}
             </DialogTitle>
             <DialogDescription>
               {ui(
@@ -620,7 +620,7 @@ export function AIConnectionsPanel() {
                     onChange={(event) =>
                       setDraft({ ...draft, apiKey: event.target.value })
                     }
-                    placeholder={ui("Stored locally for this connection")}
+                    placeholder={ui("Stored locally for this provider")}
                     autoComplete="off"
                   />
                   <Button
@@ -792,7 +792,7 @@ export function AIConnectionsPanel() {
               onClick={saveDraft}
               disabled={!draft?.name.trim() || !draft?.endpoint.trim()}
             >
-              {ui("Save connection")}
+              {ui("Save provider")}
             </Button>
           </DialogFooter>
         </DialogContent>

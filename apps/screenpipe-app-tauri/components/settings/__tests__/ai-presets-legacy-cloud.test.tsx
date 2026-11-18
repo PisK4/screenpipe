@@ -72,4 +72,15 @@ describe("legacy Cloud preset repair", () => {
     expect(mocks.update).not.toHaveBeenCalled();
     expect(mocks.settings.aiPresets[0]).toEqual(legacy);
   });
+
+  it("shows the legacy Cloud preset as Default Preset and allows renaming it", async () => {
+    mocks.settings.aiPresets = [{ ...structuredClone(legacy), id: "screenpipe-cloud" }];
+    render(<AIPresets />);
+    expect(screen.getByRole("heading", { name: "Default Preset" })).toBeInTheDocument();
+    expect(screen.queryByText("screenpipe-cloud")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("heading", { name: "Default Preset" }));
+    await screen.findByRole("heading", { name: "Update preset" });
+    expect(screen.getByLabelText("Preset Name")).toBeEnabled();
+  });
 });

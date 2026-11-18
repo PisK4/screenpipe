@@ -174,6 +174,8 @@ import { useUiLocale as useLocale } from "@/lib/i18n/provider";
 
 // Helper to detect UUID-like strings and format preset names nicely
 const formatPresetName = (name: string): string => {
+  // 旧托管预设不再可用，统一显示为可理解的名字。
+  if (name === "screenpipe-cloud") return "Default Preset";
   // Check if the name looks like a UUID (8-4-4-4-12 format)
   const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   if (uuidRegex.test(name)) {
@@ -1362,12 +1364,11 @@ const AISection = ({
           spellCheck={false}
           autoCorrect="off"
           onBlur={refillEmptyName}
-          disabled={!!preset && !isDuplicating && preset.id !== undefined}
           helperText={ui("Follows your selection automatically, or type your own")}
         />
 
         <div className="grid gap-2">
-          <Label htmlFor="presetConnection">{ui("AI connection")}</Label>
+          <Label htmlFor="presetConnection">{ui("LLM provider")}</Label>
           <select
             id="presetConnection"
             className={nativeSelectClass}
@@ -1395,7 +1396,7 @@ const AISection = ({
             }
           >
             <option value="" disabled>
-              {ui("Choose a connection")}
+              {ui("Choose an LLM provider")}
             </option>
             {aiConnections.map((connection) => (
               <option key={connection.id} value={connection.id}>
@@ -1411,7 +1412,7 @@ const AISection = ({
               className="text-sm text-destructive"
             >
               {ui(
-                "This preset's connection no longer exists. Choose a connection; nothing is switched automatically.",
+                "This preset's provider no longer exists. Choose an LLM provider; nothing is switched automatically.",
               )}
             </p>
           )}
@@ -1442,13 +1443,13 @@ const AISection = ({
             ) : (
               <p className="text-sm text-muted-foreground">
                 {ui(
-                  "This connection has no enabled models. Add or enable one in AI connections first.",
+                  "This provider has no enabled models. Add or enable one in LLM providers first.",
                 )}
               </p>
             )
           ) : (
             <p className="text-sm text-muted-foreground">
-              {ui("Choose a connection first.")}
+              {ui("Choose an LLM provider first.")}
             </p>
           )}
           {modelMissing && enabledModelEntries.length > 0 && (
@@ -1547,7 +1548,7 @@ const AISection = ({
 
       {isHostedScreenpipeProvider(settingsPreset?.provider) && (
         <p role="alert" className="text-sm text-destructive">
-          {ui("Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.")}
+          {ui("Screenpipe Cloud is no longer available. Add an LLM provider first, then create a preset.")}
         </p>
       )}
 
@@ -1566,7 +1567,6 @@ const AISection = ({
         spellCheck={false}
         autoCorrect="off"
         onBlur={refillEmptyName}
-        disabled={!!preset && !isDuplicating && preset.id !== undefined}
         helperText={ui("Follows your selection automatically, or type your own")}
       />
 
@@ -2361,7 +2361,7 @@ function SortablePresetCard({
         </div>
         {isHostedScreenpipeProvider(preset.provider) && (
           <p role="alert" className="text-xs text-destructive">
-            {ui("Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.")}
+            {ui("Screenpipe Cloud is no longer available. Add an LLM provider first, then create a preset.")}
           </p>
         )}
         <div className="flex items-center gap-0.5 pt-1.5 border-t border-border">
@@ -2691,8 +2691,30 @@ useEffect(() => {
         Configure AI models and preferences
       </p>
 
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
+      <AIConnectionsPanel />
+
+      <section
+        aria-labelledby="ai-presets-heading"
+        className="w-full rounded-md border border-border bg-card p-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 id="ai-presets-heading" className="text-sm font-semibold">
+              Presets
+            </h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              A preset pairs an LLM provider with one enabled model and a prompt.
+            </p>
+          </div>
+          {canManageEmployeePresets && (
+            <Button size="sm" onClick={() => setCreatePresentDialog(true)}>
+              <Plus className="w-4 h-4 mr-2" />
+              Create Preset
+            </Button>
+          )}
+        </div>
+
+        <div className="mt-4 flex items-center gap-4">
           <Badge variant="outline" className="px-3 py-1">
             {ui("{count, plural, one {# preset} other {# presets}}", { count: visiblePresets.length })}
           </Badge>
@@ -2703,22 +2725,13 @@ useEffect(() => {
             </div>
           )}
         </div>
-        {canManageEmployeePresets && (
-          <Button onClick={() => setCreatePresentDialog(true)}>
-            <Plus className="w-4 h-4 mr-2" />
-            Create Preset
-          </Button>
-        )}
-      </div>
-
-      <AIConnectionsPanel />
 
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
         <SortableContext
           items={visiblePresets.map((p) => p.id)}
           strategy={rectSortingStrategy}
         >
-          <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="mt-3 w-full grid grid-cols-1 md:grid-cols-2 gap-3">
             {(() => {
               const isOnlyPreset = settings.aiPresets.length <= 1;
               return visiblePresets.map((preset) => {
@@ -2752,6 +2765,7 @@ useEffect(() => {
           </div>
         </SortableContext>
       </DndContext>
+      </section>
 
       <AlertDialog
         open={!!presetToDelete}

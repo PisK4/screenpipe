@@ -117,7 +117,7 @@ describe("AIConnectionsPanel", () => {
     await waitFor(() =>
       expect(screen.getByText("llama-3-8b")).toBeInTheDocument(),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Save connection" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save provider" }));
 
     await waitFor(() => expect(mocks.updateSettings).toHaveBeenCalledOnce());
     const next = mocks.updateSettings.mock.calls[0][0].aiConnections as any[];
@@ -149,7 +149,7 @@ describe("AIConnectionsPanel", () => {
     expect(mocks.updateSettings).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "Add gpt-5.6-terra" }));
-    fireEvent.click(screen.getByRole("button", { name: "Save connection" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save provider" }));
 
     await waitFor(() => expect(mocks.updateSettings).toHaveBeenCalledOnce());
     const next = mocks.updateSettings.mock.calls[0][0].aiConnections as any[];
