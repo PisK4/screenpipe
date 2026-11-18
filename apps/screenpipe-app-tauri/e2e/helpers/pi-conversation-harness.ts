@@ -118,7 +118,9 @@ export class PiConversationHarness {
     await invokePi("plugin:store|set", {
       rid,
       key: "settings",
-      value: { ...settings, aiPresets: [preset] },
+      // Local edition 的默认 uiLocale 是 zh-CN，宿主系统语言也会影响文案。
+      // E2E 的断言基于英文原文，这里显式钉住 UI 语言，避免验收结果取决于机器 locale。
+      value: { ...settings, aiPresets: [preset], uiLocale: "en" },
     });
   }
 
