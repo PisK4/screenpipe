@@ -31,6 +31,8 @@ const E2E_SCK_RELAUNCH_RACE_SEED: &str = "packaged-updater-sck-race";
 #[cfg(all(feature = "e2e", target_os = "macos"))]
 const E2E_SCK_RELAUNCH_DEADLINE_FILE: &str = ".e2e-sck-relaunch-not-before";
 pub(crate) const MACOS_UPDATER_RELAUNCH_SETTLE: Duration = Duration::from_secs(3);
+// 旧进程在等待上限内仍未退出时，必须取消替换并留下诊断：
+// 不能让新实例与仍在运行的旧实例重叠。
 #[cfg(any(target_os = "macos", test))]
 const MACOS_UPDATER_RELAUNCH_HELPER: &str = r#"
 old_pid=$1
@@ -41,6 +43,13 @@ while kill -0 "$old_pid" 2>/dev/null && [ "$checks" -lt 100 ]; do
     /bin/sleep 0.05
     checks=$((checks + 1))
 done
+if kill -0 "$old_pid" 2>/dev/null; then
+    /bin/mkdir -p -m 700 "${SCREENPIPE_DATA_DIR:-$HOME/.screenpipe}" 2>/dev/null
+    printf '%s relaunch_cancelled: previous process %s still running; replacement not started\n' \
+        "$(/bin/date -u +%Y-%m-%dT%H:%M:%SZ)" "$old_pid" \
+        >> "${SCREENPIPE_DATA_DIR:-$HOME/.screenpipe}/update-install.log"
+    exit 75
+fi
 /bin/sleep "$settle_seconds"
 exec "$@"
 "#;
@@ -986,5 +995,33 @@ mod tests {
             String::from_utf8_lossy(&output.stdout),
             "argument with spaces|literal;$HOME"
         );
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn updater_relaunch_helper_cancels_when_old_process_survives() {
+        let data = tempfile::tempdir().unwrap();
+        let mut old = std::process::Command::new("/bin/sleep")
+            .arg("30")
+            .spawn()
+            .unwrap();
+        let output = macos_updater_relaunch_command(
+            std::path::Path::new("/usr/bin/printf"),
+            ["%s", "replacement ran"],
+            old.id(),
+            std::time::Duration::ZERO,
+        )
+        .env("SCREENPIPE_DATA_DIR", data.path())
+        .output()
+        .unwrap();
+        let _ = old.kill();
+        let _ = old.wait();
+
+        // 旧进程存活到等待上限后，helper 必须放弃启动并留下可查诊断。
+        assert_eq!(output.status.code(), Some(75));
+        assert!(output.stdout.is_empty());
+        let log = std::fs::read_to_string(data.path().join("update-install.log")).unwrap();
+        assert!(log.contains("relaunch_cancelled"));
+        assert!(log.contains(&old.id().to_string()));
     }
 }
