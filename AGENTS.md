@@ -66,7 +66,7 @@ JS/TS 用 `bun`，绝不用 npm 或 pnpm。Rust 用 `cargo`。推送后检查 CI
 
 原生 App 开发只使用 `apps/screenpipe-app-tauri` 里的脚本：`bun run dev:tauri` 用于日常实时循环，`bun run build:tauri:dev` 用于一次性测试二进制，`bun run test:tauri` 用于原生测试。它们选择 `debug-dev` Cargo profile，并自动使用机器级原生构建队列/缓存。绝不要对 `src-tauri` 直接运行裸 Tauri/Cargo 命令，哪怕只是一个定向测试。如果队列或 sccache 不可用，停下来报告原生检查被阻塞；绝不接受或继续本地编译回退。不要用 `cargo clean`、target 目录覆盖或临时 profile/cache 设置。确切命令见 `docs/macos-dev-builds.md`；需要持久 macOS TCC 身份时另走签名 `.app` 路径。
 
-本 fork 的本机安装保持本地个人版：构建后替换 `/Applications/screenpipe.app` 时必须带 `SCREENPIPE_LOCAL_EDITION=1` 与 `SCREENPIPE_I18N_MODE=cached`，并优先走 `bun run app:install:local`。消费者构建会显示登录页并主动停止引擎；`--check` 因当前实例不健康被拒时，停下报告，不自行手工替换。命令与前提见 `apps/screenpipe-app-tauri/README.md` 和 `docs/macos-dev-builds.md`。
+本 fork 的本机安装保持本地个人版：构建后替换 `/Applications/screenpipe.app` 时必须带 `SCREENPIPE_LOCAL_EDITION=1` 与 `SCREENPIPE_I18N_MODE=cached`，并优先走 `bun run app:install:local`。消费者构建会显示登录页并主动停止引擎；`--check` 因当前实例不健康被拒时，停下报告，不自行手工替换。安装后的 120 秒交接/写帧验证超时只表示验证未完成，不代表替换失败；先确认 App 进程和 `/health` 的 `frame_status`、`frames_db_written`，不要重跑安装或手工替换。命令与前提见 `apps/screenpipe-app-tauri/README.md` 和 `docs/macos-dev-builds.md`。
 
 ## 热路径
 
@@ -80,7 +80,7 @@ JS/TS 用 `bun`，绝不用 npm 或 pnpm。Rust 用 `cargo`。推送后检查 CI
 
 ## 测试
 
-在能证明行为的最窄边界测试——评审是瓶颈。普通桌面 React/布局改动用 `apps/screenpipe-app-tauri/README.md` 记录的浏览器 mock 循环；不要仅为 UI 验证去构建 Tauri。只有改动跨越该文档列出的原生边界时才驱动真实 App。每个 issue 和 PR 正文都要放改动前后的视觉证据：录屏、截图、HTML mockup 截图或 ASCII 图。
+在能证明行为的最窄边界测试——评审是瓶颈。普通桌面 React/布局改动用 `apps/screenpipe-app-tauri/README.md` 记录的浏览器 mock 循环；不要仅为 UI 验证去构建 Tauri。只有改动跨越该文档列出的原生边界时才驱动真实 App。真实 App E2E 必须用本地版构建（`SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run build:tauri:e2e`）；local edition 默认 `uiLocale: zh-CN`，断言英文文案的 spec 要在夹具里固定语言，否则结果取决于宿主 locale。每个 issue 和 PR 正文都要放改动前后的视觉证据：录屏、截图、HTML mockup 截图或 ASCII 图。
 
 编码任务使用 skill `ponytail`（默认档），把改动保持在完整解决问题的最小版本。编辑前列出改动必须触及的调用者和 fixture；改完说明跳过了什么、没检查什么，以及用户必须知道的风险。不要让"最小改动"规则切掉信任边界的校验、防止数据丢失的错误处理、安全、无障碍、硬件校准或规格要求的内容。
 
