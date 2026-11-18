@@ -2,110 +2,96 @@
 
 **Branch**: `feature/dev-feedback-evaluation` | **Date**: 2026-11-18 | **Spec**: [spec.md](spec.md)
 **Input**: `specs/006-development-feedback-loop/spec.md`
-**代码基线**：`fa8a724850616eb51128957b62a4896bc1d02eae`（当前 `Master-2`）。评估 worktree 已从 `ef68cc116` fast-forward 至 `b4d1c5faf`，之后为同步诊断文档再快进到本 SHA。主 checkout 的 001 未提交改动未复制或修改。
+**代码基线**：`01e9093478ebdda5f04c244419788899e24b9e2e`（本次复核时的 `Master-2`）。[T001](tasks.md#phase-1-范围与前置条件) 核对实际实施版本、祖先关系及相关源码 diff；历史基线保留在 [spec.md](spec.md) 和 [research.md](research.md)。
 
 ## Summary
 
-复用 browser mock/HMR 和 Vitest/watch，为 001 增加 opt-in Provider 场景，使用生产 Settings、Chat、每日总结组件和既有事件合同；在该场景中，对实际依赖但未模拟的 AI/native HTTP 调用明确报错；在 App README 补按改动选择 browser、native contract、Pi E2E、签名 capture 的命令梯度。
+复用 `dev:web`、HMR 和 Vitest/watch，为 001 提供显式选择的 Provider 场景。真实 Settings、Chat 组件接收合成设置并复用现有事件合同。未支持的 AI/native HTTP 操作在 opt-in 场景内明确拒绝。每日总结交付前只预览设置与 cache；`001 T024` 交付后，可用虚构数据目录、合成 Pi IPC 和事件复验按次同意、取消与重试，不启动真实 Pi 或读取录制数据。
 
-不实施真实 Pi/Provider、E2E launcher 重构、TCC、录制或 Rust build/profile 优化。001 隔离 launcher 仍归 T011；006 是独立工具切片，不是 001 整体开工的前置条件。
+不实现真实 Pi 子进程、Provider/引擎请求或 AI/native HTTP adapter，不改 E2E launcher、安全隔离、TCC、录制或 Rust build/profile，也不阻塞 001 整体开工。README 补充验证入口梯度属于本次范围。
 
 ## Technical Context
 
-- **模块与路径**：`apps/screenpipe-app-tauri/lib/dev/` browser runtime、生产 Settings/Chat/每日总结/`lib/events/types.ts`、`scripts/dev-web.ts` 与现有 `package.json`、`apps/screenpipe-app-tauri/README.md`。
-- **语言与依赖**：TypeScript/React、Next.js、Tauri JS mocks、Vitest、Bun；不新增依赖、runner、服务或 IPC bridge。
-- **接口与调用方**：新增 mock-only `mockProvider=<有限 ID>`；保留 `SCREENPIPE_WEB_SCENARIO`、现有 IPC/options、store 事件和 `agent_event` session 合同。
-- **数据与部署**：仅内存、受限 localStorage 键及合成输入；不写 `store.bin`、SQLite、生产目录、Pi 配置或凭据。live 保留真实 engine API 与 mock IPC，packaged 不读取场景。
-- **验证工具**：定向 Vitest、`dev:web`、浏览器截图循环；原生验证仅引用 `bun run test:tauri`、`bun run build:tauri:e2e` 等官方入口，不裸跑 Cargo/Tauri。
-- **性能与资源约束**：不承诺整体提速、不更改 profile/cache/target/录制关键路径/SQLite writer。记录样本与被测版本，不把旧 HMR 数字当目标。
+- **模块**：App 的 `lib/dev/`、生产 Settings/Chat/每日总结、`lib/events/types.ts`、已有开发脚本与 README。每日总结交付前只预览 memory controls 和 cache；交付后通过虚构数据目录、合成 Pi IPC 和事件复验生产组件，不触发真实执行。
+- **工具链**：TypeScript/React、Next.js、Tauri JS mocks、Vitest、Bun。不新增依赖、runner、服务或 IPC bridge。
+- **合同**：仅 mock 模式解析有限 `mockProvider`；保留 `SCREENPIPE_WEB_SCENARIO`、store 事件和 `agent_event`。有效输入由生产 preset/connection resolver 核对，不在 mock 中重写选择、迁移或 consent。
+- **数据**：完整 Settings 默认值加合成字段。场景内存和精确浏览器存储键仅用于开发预览，不读或写真实 `store.bin`、SQLite、Pi 配置、用户历史与凭据。live 仍用 mock IPC/store 与真实引擎 HTTP/WS；packaged 不读场景。
+- **验证与成本**：定向 Vitest 和浏览器观察为主。原生入口仅引用官方队列命令，耗时随既有检查采集，不另外冷编译。不改 profile/cache/target、录制热路径或 SQLite writer，不承诺整体提速倍数。
 
 ## Constitution Check
 
-| 检查 | 规划前依据 | 设计后结论 |
-|---|---|---|
-| 范围、基线与阶段明确；后续建议未被当作授权 | 本轮只处理 browser feedback，基线为当前 `Master-2@fa8a72485`；Rust 拆分、launcher 改造不纳入。 | 006 只改 browser/dev docs；001 T011 与真实 capture 保留原责任。通过。 |
-| 复用现有模块；兼容、迁移和恢复路径明确 | 已有 runtime、store mock 与生产组件。001 T003 fixture 仍为主 checkout 的未提交输入，不作为本 worktree 依赖。 | fixture 可从共同基线读取时固定 SHA，否则场景绑定 pending；不新增 context/bridge。通过。 |
-| 适用的录制持久化、单 writer、隐私与资源约束已覆盖 | 本轮不启动录制、不写 SQLite、不接真实 Provider。 | 明确浏览器不能证明持久化/capture；不读生产凭据，生产链不变。通过。 |
-| 本地 eval 和目标平台验证进入任务，原生检查使用官方队列 | 本轮改动位于 browser/web docs，不预期改 native 行为。 | Vitest/browser 验收；原生只复用既有官方入口记录，不裸跑 Cargo/Tauri。通过。 |
-| 需求、任务与验收对应；未执行和阻塞不会算通过 | spec FR/SC 与现有 001 责任分开。 | 每项验证记录在 006 `acceptance.md`；未实施产品状态和 001 交付依赖不伪报通过。通过。 |
+| 检查 | 设计依据与门槛 |
+|---|---|
+| 范围与可追溯性 | 以本页 `01e9093478ebdda5f04c244419788899e24b9e2e` 为复核基线，T001 记录实际版本并核对漂移。006 只改开发运行时、其测试和说明。 |
+| 复用、兼容与恢复 | 使用已有 runtime、store、Settings 工厂和生产消费者。复核基线提交树缺 `001 T003` fixture，T002 实施时复查。场景先用自有输入，绑定共享 case 时保留来源。 |
+| 录制、持久化与隐私 | 不启动录制，不连真实 Provider，不写原生 store，不读取生产密钥。单 writer、原生权限和恢复合同不变；浏览器不代替实机证据。 |
+| 以证据验收 | 纯浏览器行为分别用定向 Vitest 与 browser QA。实际出站单独观察。原生检查由所属规格走官方入口，队列或缓存不可用即 blocked。 |
+| 流程资产一致 | 本轮实际结果写 `acceptance.md`。区分工具自检、共享 fixture 对照和 001 产品交付；未测或阻塞不计通过。 |
 
 ## Project Structure
 
-### Documentation (this feature)
+| 路径 | 责任 |
+|---|---|
+| `apps/screenpipe-app-tauri/lib/dev/browser-runtime.ts` | 有限场景解析、mock 门控、页面可见状态提示，保留现有 runtime 安装标记。 |
+| `apps/screenpipe-app-tauri/lib/dev/browser-tauri-mock.ts` | 完整种子、最小合成会话、精确存储占用与恢复、局部拒绝。 |
+| `apps/screenpipe-app-tauri/lib/dev/browser-runtime.test.ts` | 验证模式、提示、同文档及刷新边界。 |
+| `apps/screenpipe-app-tauri/lib/dev/browser-tauri-mock.test.ts` | T003 新建，验证 store、会话状态/事件和拒绝合同。 |
+| `apps/screenpipe-app-tauri/README.md` | 现有入口的验证梯度和证据边界。 |
+| `specs/006-development-feedback-loop/acceptance.md` | 实施时创建，记录实际版本、命令、结果与限制。 |
 
-```text
-specs/006-development-feedback-loop/
-├── spec.md
-├── plan.md
-├── research.md
-├── quickstart.md        # 浏览器与原生边界的实际验证步骤
-└── acceptance.md        # 实施开始后创建，不预填通过记录
-```
-
-本轮不生成 `data-model.md` 或 `contracts/`：开发场景和合成会话是内部 browser fixture，不新增公共 API、CLI、MCP 或持久化数据合同。`quickstart.md` 给出有限场景条件下的浏览器、请求边界和未模拟项核查步骤。
-
-### Source Code (repository root)
-
-| 路径 | 创建/修改/删除 | 责任与影响 |
-|---|---|---|
-| `apps/screenpipe-app-tauri/lib/dev/browser-runtime.ts` | 修改 | 仅在 mock 模式解析有限 Provider 场景并传给 IPC mock；live/packaged 不启用。 |
-| `apps/screenpipe-app-tauri/lib/dev/browser-tauri-mock.ts` | 修改 | 复用完整 Settings 基底；场景内提供 store/选择状态和最小合成命令；关键未模拟 AI/native HTTP 明确失败，普通兜底保持兼容。 |
-| `apps/screenpipe-app-tauri/lib/dev/browser-engine-mock.ts` | 仅在必要时修改 | 提供合成 API/故障输入；不模拟真实 Provider 请求。 |
-| `apps/screenpipe-app-tauri/lib/dev/browser-runtime.test.ts` | 修改 | 覆盖场景解析、模式隔离、刷新边界、状态写入。 |
-| `apps/screenpipe-app-tauri/lib/dev/browser-tauri-mock.test.ts` | 新建（若无等价现有测试） | 覆盖并发初始化、读写合同、合成 session 事件与未模拟错误。 |
-| `apps/screenpipe-app-tauri/README.md` | 修改 | 写明入口梯度、mock/native/Pi/capture 的证明边界及禁止的捷径。 |
-| `specs/006-development-feedback-loop/acceptance.md` | 新建于实施阶段 | 记录 SHA、diff、实际场景、用例数、截图和剩余缺口。 |
-
-不改 `package.json` 或 `scripts/dev-web.ts`：入口已存在。001 的 `e2e/helpers/app-launcher.ts`、`pi-conversation-harness.ts`、产品 Settings/Chat/daily-summary 与 `store.rs`/`pi.rs` 不属于 006；前者归 001 T011，产品执行和验收按对应 T 任务执行。
+需要补同一合成引擎的输入或局部出站防护时才触及 `apps/screenpipe-app-tauri/lib/dev/browser-engine-mock.ts`；不扩成通用网络模拟。现有 `package.json` 和 `scripts/dev-web.ts` 不改。生产 Settings、Chat、每日总结、真实 launcher/harness 与 `store.rs`/`pi.rs` 仅作为调用方及合同依据，不由 006 修改。不新增公共 API、数据模型或持久化合同。
 
 ## Implementation & Dependencies
 
-### Phase 1 — 场景传输和完整 Settings 种子
+### Phase 1 — 场景与 Settings 种子
 
-1. 定义有限 `mockProvider` 场景映射；未知 ID 在 mock 页面显示明确未知场景，不读取任意 URL JSON。
-2. 通过延迟初始化复用 `createDefaultSettingsObject()`，只覆盖 fixture 指定字段。`plugin:store|load` 的同一路径共享初始化 promise，避免并发创建多个 resource 或在 runtime 安装前循环导入 Settings。
-3. 场景只触及 active preset 和本轮 summary cache 键；初始化、保存、刷新、storage 不可用均有测试。
-4. 001 T003 fixture 当前是主 checkout 未提交输入，并未进入本 feature worktree，也未纳入当前 HEAD。实施前先核对该 fixture 的最终提交 SHA 和结构；只有在它已被提交且进入共同基线时，才从该版本选取所需场景并在本 feature 内固定来源与哈希。否则本轮只实现场景解析/边界测试，fixture 绑定保持 pending；不复制主 checkout 的未提交 WIP，也不自行构造与 001 不同含义的“等价”场景。
+沿现有 browser runtime 入口解析有限 ID。合法场景显示“仅浏览器模拟”和当前场景；未知 ID 显示通用未知状态、不启用覆盖。存储失败复用同一可见提示。普通 `ready/empty/backend-error`、live、packaged 保持原行为。提示不挡住主要交互，状态不只靠颜色表达。
 
-依赖：先完成场景类型和 Settings 种子，再添加 Chat/summary 的合成结果。场景入口与 mock 边界可在 001 T002 等待期间实施；引用 001 输入和展示目标产品修复/每日总结状态依赖 T002/T003 与 Provider 交付。每日总结 consent/取消/重试依赖 001 T024；旧 Cloud 修复提示依赖 T014。未交付时仅验证工具边界，产品断言标 pending，不伪装通过。
+延迟调用 `createDefaultSettingsObject()`，仅向生产 Settings 对应的 mock store 写场景字段。同一 store path 的并发 `load` 共享初始化 promise 和 resource ID。`valid-local` 及三种故障使用相同的虚构 `aiConnections` 与启用模型，preset 的 `connectionId`/`model` 精确绑定。未配置项、旧 Cloud 输入和失效 active ID 由当前组件及 resolver 消费。
 
-### Phase 2 — 合成结果和局部 fail-closed
+先跑 006 自有场景，包括合成成功、认证失败、超时、不可用及取消。`001 T003` 已正式交付时，按 T009 绑定所需 case，记录源提交、blob SHA、`sourceCaseId` 与目标 ID；更新后重跑相关检查。T009 缺失只阻塞共享对照。产品断言按下方责任表独立判断。不得从相邻 worktree 导入未提交材料。
 
-1. 对既有前端实际会调用的少数命令提供固定成功/认证失败/timeout/unavailable/取消结果；sessionId、agent_event、终止顺序使用现有类型。
-2. 对 opt-in 场景依赖但未实现的 `pi_*`、Tauri HTTP plugin 多阶段调用或其他 AI/native 边界抛出可见开发错误；不把 `null` 当成功，不实现完整 HTTP adapter。
-3. 普通 mock、live 和 packaged 继续原行为；Provider 场景只有 mock + 明确 query 才启用。网络观察只断言没有 Provider/网关分析请求，不把 Next/HMR 请求算作业务外呼。
-4. 测试取消后晚到事件、未知场景、重复调用、多 session 和刷新。若当前生产组件尚未接入 001 目标行为，则只验证工具边界并在 acceptance 标 pending。
+### Phase 2 — 合成结果与局部拒绝
 
-依赖：Phase 1；同一 `browser-tauri-mock.ts` 不拆并行所有权。事件逻辑完成后再补 README。
+T012 按现有消费路径提供 `PiInfo`、`pi_request_state` 的 `response/get_state` 事件、prompt 请求 ID 及成功/错误事件。成功会话还需按 Chat 可消费的 `agent_start`、assistant text delta、`message_end` 和 `agent_end` 顺序呈现最终内容。支持可空 ID 的命令沿用 `"chat"`。活动轮取消保留合成会话，完整中止覆盖旧待投递工作，idle stop 保留 busy 会话。测试同会话重试、多会话和迟到事件；只模拟验收路径所需的内存行为，不复制原生队列。
 
-### Phase 3 — 使用说明和收尾
+T011 用有效的“仅浏览器模拟”提示 fail-closed：IPC 层明确拒绝并记录命令名/非敏感上下文，页面可见开发提示；不吞掉异常，不把 `null` 或任意成功值伪装成被支持的操作。拒绝清单由实际调用方收口，并排除已支持的扩展包、pending 和 T012 会话分支。出站观测独立于 IPC ledger：同时记录 mock engine 响应和 browser 请求尝试，包括被拦截请求；明确覆盖 `lib/ai/discover-models.ts` 的原生 HTTP 封装及 `lib/chat/provider-errors.ts` 的 browser `fetch` 预检。零尝试结论须由调用边界和浏览器出站观测共同支持；被拦截请求计入，DevTools 空记录或 IPC ledger 单独均不足，未覆盖的边界标 `not-run`。
 
-1. 在 README 现有“fast browser UI development”后增加命令梯度：UI/组件→browser；React 合同→Vitest；真实 HTTP 页面→`dev:web:live`；Rust→官方 `test:tauri`/`dev:tauri`；Pi→一次 `build:tauri:e2e` 后复用 binary；TCC/capture→签名 App。
-2. 明确 `dev:web:live` 仍 mock Tauri，默认 E2E launcher 会清理目录/端口且不能证明重启持久性；这些能力归 001 T011。
-3. 不新增 package script；运行文档链接/命令检查和定向测试，记录实际版本与未检查项。
+### Phase 3 — 开发说明与收尾
 
-可并行边界：Phase 3 文档可在 Phase 1 场景名称稳定后编写；Phase 1/2 共享 mock 文件不可并行修改。
+在 README 现有浏览器开发说明后列出 `dev:web`、`test:watch`、`dev:web:live`、官方 `test:tauri`/`dev:tauri`、本地版 `build:tauri:e2e` 与签名 capture 的使用边界。说明同版本 binary 可复用，相关源码、前端产物或构建设置变化后需重建。README 可在 T004 固定场景 ID 后与核心实现并行起草，T018 待实现和说明都就绪后核对。共享 mock、测试及验收记录的写入顺序见 [tasks.md](tasks.md#dependencies--execution-order)。
+
+### 001 责任归属
+
+来源：[001 tasks.md](../001-local-ai-provider-defaults/tasks.md)。这些证据留在 001 的 `acceptance.md`；006 记录自己的工具证据，不能替代 001 检查。
+
+| 001 任务 | 保留的责任 |
+|---|---|
+| T002 / T003 | 核验 Provider 正式交付版本；准备前后端共用的合成 fixture。 |
+| T011 | 隔离 launcher / Pi harness、preserve-data、PID 与端口所有权、避免导入全局 Pi auth。 |
+| T014 / T015 | 旧 Cloud 编辑器修复；失效选择与 Chat resolver/lifecycle。 |
+| T017 | 001 设置、旧 Cloud 修复和失效引用的阶段性前端证据。 |
+| T024 | 每日总结的按次同意、取消、故障与重试产品合同。 |
+| T033 / T034 / T035 | 隔离的 Pi 与重启集成；真实拒绝/Chat UX 集成；授权设备上的持久录制与 TCC。 |
 
 ## Migration & Recovery
 
-无产品配置、fixture schema、数据库或外部服务迁移。所有新状态属于 opt-in browser runtime 的页面级内存；mock store save/reload 的边界明确，刷新按 query 重建，不记录为可靠持久化。
+无需产品 store、数据库或外部服务迁移。用独立开发浏览器上下文，只暂时触及 active-preset 与对应日期摘要键，先保存原值或缺失状态。普通页面卸载时恢复；同文档导航/HMR 不重置；BFCache 保留的文档不做恢复。storage 被禁用或抛错时保留内存预览并显示提示。浏览器进程异常退出不保证清理；不得清空整个 origin。
 
-场景只临时占用精确的 active-preset ID 和本轮日期摘要 cache 键；在页面卸载、显式退出场景或清理开发存储时恢复进入前值。storage API 被禁用或抛错时显示存储不支持/使用内存状态，不清空整个 origin。
-
-撤销通过移除 mock-only 场景入口/相关 fixture 和 README 段落恢复现有默认 mock。无真实文件写入或不可逆副作用；不得把 001 的真实 store / 持久化验收用 mock 替代。
+完整刷新按当前 query 建立新的内存 store，save/reload 仍是 no-op。移除 opt-in 场景入口、输入和说明可回到既有默认 mock；无需迁移真实文件或更改 001 的持久化验收。
 
 ## Validation Plan
 
-| 需求/场景 | 精确命令或操作 | 环境与 fixture | 预期结果 | 证据位置 |
-|---|---|---|---|---|
-| FR-001/SC-001：浏览器无原生 build 即可种子化、操作实际组件 | 从 `apps/screenpipe-app-tauri` 运行 `bun run dev:web`，打开 README 指定的 mock 页面和 Provider 场景；以浏览器观察 DOM/截图 | mock-only、合成 Settings、无 native 权限 | 场景标签清楚；操作生产组件；无 App build；截图记录真实可见状态，不以被遮挡 DOM 替代视觉证据 | `acceptance.md` A-UI |
-| FR-002/FR-003/FR-007：Settings 默认、保存、active ID、刷新生命周期 | `bun x vitest run --config vitest.config.ts lib/dev/browser-runtime.test.ts lib/dev/browser-tauri-mock.test.ts lib/ai-preset-deletion.test.ts lib/hooks/__tests__/settings-collection-normalization.test.ts` | 合成 fixtures；stub storage 并覆盖 storage 不可用 | 完整默认基底、fixture 覆盖、同文档保存/事件、刷新重新 seed；不得声称跨重启持久性 | `acceptance.md` A-SCENARIO |
-| FR-004/FR-005/SC-002：AI IPC 未模拟与事件生命周期 | 以上 mock tests 加现有 `lib/daily-summary-pi.test.ts`、`components/rewind/timeline/daily-summary.test.tsx`（仅实现了相关模拟合同后） | 固定 session ID、成功/错误/取消事件与 mock request ledger | 未模拟命令拒绝；取消不接受旧事件；显式请求只生成合成响应，Provider/网关分析请求数为 0 | `acceptance.md` A-IPC |
-| FR-006/SC-003：运行模式隔离与浏览器兼容 | 跑 `lib/dev/browser-runtime.test.ts`、`lib/dev/browser-tauri-mock.test.ts`；在 `mockProvider` absent/unknown、普通 mock、live 下做浏览器检查 | 不起真实 Provider；live 引擎若启用仅为已授权专用开发实例 | query 仅在 mock 有效；原通用 scenario 保持；live 不注入 Provider 场景；未知选择明确告警 | `acceptance.md` A-MODE |
-| FR-008/FR-009/SC-004：命令说明与责任边界 | 执行 README 命令示例静态核对；执行 `git diff --check`；核对 001 T011/T017/T024/T033/T035 文档仍独立 | 当前 feature 文档与 README | 入口有效、native queue/tcc/capture 边界清楚；不把 browser test、001 pending、历史样本写作通过 | `acceptance.md` A-DOC |
+下列是实施阶段的验证项。从 `apps/screenpipe-app-tauri/` 按 [quickstart.md](quickstart.md) 运行。`lib/dev/browser-tauri-mock.test.ts` 由 T003 创建后，才可运行引用它的命令；逐条确认非零匹配数。T020 执行适用核对，T021 汇总实测证据。
 
-本轮拟新增 `lib/dev/browser-tauri-mock.test.ts`。该文件创建前，Validation Plan 中含此路径的命令不可执行，也不得把模块缺失记为断言失败；应先建文件并确认实际匹配用例数大于零。
+| 需求/场景 | 命令或操作 | 通过条件与证据 |
+|---|---|---|
+| FR-001–FR-003、FR-007 / SC-001：生成、编辑与 HMR | 按 Quickstart [启动浏览器 mock](quickstart.md#启动浏览器-mock)；T010 做同文档交互、完整刷新和已知场景预览 | 可见提示、实际组件、输入来源、未遮挡证据和 HMR 样本；T024 交付前总结只看 settings/cache，交付后用合成 IPC/事件复验同意、取消、重试；无需原生构建。A-UI / A-SCENARIO |
+| FR-002、FR-003、FR-007 / SC-001：设置与存储合同 | 执行 Quickstart [前端合同测试](quickstart.md#前端合同测试) 的定向 Vitest | 完整种子、有效连接与失效选择、并发 load 幂等、store change、恢复原值或缺失、storage 降级；记录实际匹配用例数和耗时。A-SCENARIO |
+| FR-004、FR-005 / SC-002：会话与出站 | T013 mock IPC 用例及 T015 [局部显式失败与出站请求](quickstart.md#局部显式失败与出站请求)；001 T024 交付后按 Quickstart 用合成 browser mock 复验总结交互 | 合成事件、状态与取消符合合同；零外呼须由调用边界和浏览器出站双观测证明，被拦截尝试计入；观测不完整标 `not-run`。A-IPC |
+| FR-006 / SC-003：模式与提示 | `bun x vitest run --config vitest.config.ts lib/dev/browser-runtime.test.ts lib/dev/browser-tauri-mock.test.ts`；按 Quickstart 核对浏览器提示和兼容性 | 缺省/未知/有效输入与 UI 一致，普通 mock 保持原行为，live/packaged 不注入场景。A-MODE |
+| FR-008、FR-009 / SC-004：说明与责任 | 静态核对 README 与 App `package.json`、上述 001 责任表；`git diff --check` | 文档入口、队列、证据及所有权匹配；未交付、未执行和历史样本不写作通过。A-DOC |
 
 ## Complexity Tracking
 
-**新增场景入口与针对性 fail-closed**：必要性在于当前 opt-in 开发预览无法有界选择 001 输入，且未知 IPC 返回 null 会制造成功假象。替代方案“修业务 UI 后再一次性看 App”反馈太迟；全局 strict/mock HTTP adapter 又会扩大范围。以一个有限 query 和少量有界命令 mock 控制复杂度；若无法在 opt-in 场景局部实现，则停下缩小，不扩成通用 IPC mock framework。
+单一白名单 query 加一组有限合成命令即可覆盖日常开发路径。假定所有未知 IPC 都失败会破坏已有 mock；实现通用 HTTP adapter 又会扩大需要维护的边界。本轮限定在显式场景，并给出可复验的调用与出站证据。
