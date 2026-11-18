@@ -66,6 +66,8 @@ JS/TS 用 `bun`，绝不用 npm 或 pnpm。Rust 用 `cargo`。推送后检查 CI
 
 原生 App 开发只使用 `apps/screenpipe-app-tauri` 里的脚本：`bun run dev:tauri` 用于日常实时循环，`bun run build:tauri:dev` 用于一次性测试二进制，`bun run test:tauri` 用于原生测试。它们选择 `debug-dev` Cargo profile，并自动使用机器级原生构建队列/缓存。绝不要对 `src-tauri` 直接运行裸 Tauri/Cargo 命令，哪怕只是一个定向测试。如果队列或 sccache 不可用，停下来报告原生检查被阻塞；绝不接受或继续本地编译回退。不要用 `cargo clean`、target 目录覆盖或临时 profile/cache 设置。确切命令见 `docs/macos-dev-builds.md`；需要持久 macOS TCC 身份时另走签名 `.app` 路径。
 
+本 fork 的本机安装保持本地个人版：构建后替换 `/Applications/screenpipe.app` 时必须带 `SCREENPIPE_LOCAL_EDITION=1` 与 `SCREENPIPE_I18N_MODE=cached`，并优先走 `bun run app:install:local`。消费者构建会显示登录页并主动停止引擎；`--check` 因当前实例不健康被拒时，停下报告，不自行手工替换。命令与前提见 `apps/screenpipe-app-tauri/README.md` 和 `docs/macos-dev-builds.md`。
+
 ## 热路径
 
 录制是关键路径。绝不能把一次已授权的录制让位给归档、压缩、索引、脱敏积压、同步或其他后台工作。通过既有 writer 持久保存捕获；处理预算只约束后台工作，不约束采集准入。处理跟不上时保留录制并推迟后续工作。保留隐私、用户暂停控制和真实的数据完整性保护。测试必须证明在处理失败、积压和重启时仍能持续持久录制并恢复；替换掉那些要求因这些原因拒绝或丢弃录制的预期。
