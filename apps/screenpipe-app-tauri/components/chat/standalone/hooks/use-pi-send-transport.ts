@@ -474,163 +474,62 @@ export function usePiSendTransport(options: PiSendTransportOptions) {
       piStartInFlightRef.current = true;
       setPiStarting(true);
 
-      // Keep fallback bookkeeping local to this one start attempt.
-      {
-        // Build a list of presets to try: active first, then other available
-        // presets as fallbacks. This ensures that if the active preset fails
-        // (e.g. ChatGPT OAuth expired), we try alternatives before giving up.
-        const activeP = attemptPreset;
-        const allPresets = settings.aiPresets ?? [];
-        const fallbackPresets = allPresets.filter(
-          (p) =>
-            p.id !== activeP?.id &&
-            p.provider !== "acp" &&
-            p.model &&
-            p.model.trim() !== "",
-        );
-        const presetsToTry = activeP ? [activeP, ...fallbackPresets] : [...fallbackPresets];
-
-        let started = false;
-        let lastError = "";
-
-        try {
-          const dir = await piProjectDirForSession(attemptSessionId);
-
-          for (const preset of presetsToTry) {
-            const providerConfig = buildProviderConfig(preset);
-            if (!providerConfig) continue;
-
-            // Pre-check ChatGPT token validity before attempting start —
-            // avoids a noisy error from the Tauri command layer when the
-            // token is expired/missing, and lets us skip straight to
-            // fallback. Wrapped in a 5s timeout so a slow refresh can't
-            // block the entire fallback loop.
-            if (providerConfig.provider === "openai-chatgpt") {
-              try {
-                const checkResult = await Promise.race([
-                  commands.chatgptOauthCheckToken(),
-                  new Promise<Result<boolean, string>>((resolve) =>
-                    setTimeout(() => resolve({ status: "error", error: "timeout" }), 5_000)
-                  ),
-                ]);
-                if (checkResult.status !== "ok" || !checkResult.data) {
-                  console.log(`[Pi] Skipping preset "${preset.id}" — ChatGPT token not valid`);
-                  lastError = "ChatGPT OAuth token unavailable";
-                  continue;
-                }
-              } catch {
-                console.log(`[Pi] Skipping preset "${preset.id}" — ChatGPT token check failed`);
-                lastError = "ChatGPT OAuth token check failed";
-                continue;
-              }
-            }
-
-            try {
-              const result = await commands.piStart(
-                attemptSessionId,
-                dir,
-                settings.user?.token ?? null,
-                providerConfig,
-              );
-              if (result.status === "ok" && result.data.running) {
-                if (isAttemptForeground()) {
-                  setPiInfo(result.data);
-                  piSessionSyncedRef.current = false;
-                }
-                piCrashCountRef.current = 0;
-                if (isAttemptForeground()) {
-                  setRunningConfigFromProviderConfig(providerConfig);
-                }
-                syncThinkingLevelAfterStart(attemptSessionId);
-
-                // Notify the user about the session-only fallback, but
-                // do NOT persist it — the user's chosen preset stays.
-                if (preset.id !== activeP?.id) {
-                  console.log(`[Pi] Fell back to preset "${preset.id}" for this session (not persisted)`);
-                  toast({
-                    title: ui("Using \"{value1}\" preset for this session", { value1: preset.id }),
-                    description: ui("\"{value1}\" preset failed to start — using fallback for this session only", { value1: activeP?.id ?? "active" }),
-                  });
-                }
-                started = true;
-                startedFreshPiSession = true;
-                break;
-              } else {
-                lastError = result.status === "error"
-                  ? result.error ?? "Unknown error"
-                  : result.data.startupError ?? "Unknown error";
-                console.warn(`[Pi] Preset "${preset.id}" (${providerConfig.provider}) failed: ${lastError}`);
-                if (
-                  providerConfig.backend === "acp"
-                ) {
-                  // An ACP selection is an explicit harness boundary. Never
-                  // fall through and send its prompt through another provider.
-                  // Auth-cancel and CLI-login-required both render their own
-                  // in-chat card — don't also fire a destructive toast.
-                  if (
-                    !isAcpAuthenticationCancelledError(lastError) &&
-                    !isAcpExternalAuthError(lastError)
-                  ) {
-                    toast({
-                      title: ui("Failed to start AI assistant ({value1})", { value1: preset.id }),
-                      description: lastError,
-                      variant: "destructive",
-                    });
-                  }
-                  // The ACP sign-in / auth-cancelled card renders in-chat;
-                  // leave the loader up and it spins behind that card forever.
-                  finishAttempt();
-                  return;
-                }
-              }
-            } catch (e) {
-              lastError = String(e);
-              console.warn(`[Pi] Preset "${preset.id}" (${providerConfig.provider}) threw: ${lastError}`);
-                if (
-                  providerConfig.backend === "acp"
-                ) {
-                  // Auth-cancel and CLI-login-required both render their own
-                  // in-chat card — don't also fire a destructive toast.
-                  if (
-                    !isAcpAuthenticationCancelledError(lastError) &&
-                    !isAcpExternalAuthError(lastError)
-                  ) {
-                    toast({
-                      title: ui("Failed to start AI assistant ({value1})", { value1: preset.id }),
-                      description: lastError,
-                      variant: "destructive",
-                    });
-                  }
-                  // Same as the branch above: the in-chat auth card owns the
-                  // outcome, so the optimistic loader must be handed back.
-                  finishAttempt();
-                  return;
-                }
-            }
-          }
-
-          if (!started) {
-            const providerLabel = activeP?.provider || "AI";
-            toast({
-              title: ui("Failed to start AI assistant ({value1})", { value1: providerLabel }),
-              description: presetsToTry.length > 1
-                ? ui("All {value1} presets failed — {value2}", { value1: presetsToTry.length, value2: lastError })
-                : lastError,
-              variant: "destructive",
-            });
-            finishAttempt();
-            return;
-          }
-        } catch (e) {
-          // A throw here (project dir, token check, piStart) aborts the send
-          // before any turn exists. Without this the optimistic loading flag
-          // set above would strand the chat: cards gone, loader forever.
+      try {
+        // 发送失败不能改变用户授权的连接；重试仍使用本次选定的 preset。
+        const providerConfig = attemptPreset ? buildProviderConfig(attemptPreset) : null;
+        if (!providerConfig) {
           finishAttempt();
-          throw e;
-        } finally {
-          setPiStarting(false);
-          piStartInFlightRef.current = false;
+          throw new Error("No AI connection is configured. Set one up in Settings → AI presets.");
         }
+        const dir = await piProjectDirForSession(attemptSessionId);
+        if (providerConfig.provider === "openai-chatgpt") {
+          const checkResult = await Promise.race([
+            commands.chatgptOauthCheckToken(),
+            new Promise<Result<boolean, string>>((resolve) =>
+              setTimeout(() => resolve({ status: "error", error: "timeout" }), 5_000),
+            ),
+          ]);
+          if (checkResult.status !== "ok" || !checkResult.data) {
+            finishAttempt();
+            throw new Error("ChatGPT OAuth token unavailable. Reconnect in Settings → AI presets.");
+          }
+        }
+
+        const result = await commands.piStart(
+          attemptSessionId,
+          dir,
+          settings.user?.token ?? null,
+          providerConfig,
+        );
+        if (result.status !== "ok" || !result.data.running) {
+          finishAttempt();
+          throw new Error(result.status === "error"
+            ? result.error
+            : result.data.startupError ?? "AI assistant did not start");
+        }
+        if (isAttemptForeground()) {
+          setPiInfo(result.data);
+          piSessionSyncedRef.current = false;
+          setRunningConfigFromProviderConfig(providerConfig);
+        }
+        piCrashCountRef.current = 0;
+        syncThinkingLevelAfterStart(attemptSessionId);
+        startedFreshPiSession = true;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        // ACP 登录卡片自行呈现取消和 CLI 登录状态，避免重复通知。
+        if (!isAcpAuthenticationCancelledError(message) && !isAcpExternalAuthError(message)) {
+          toast({
+            title: ui("Failed to start AI assistant ({value1})", { value1: attemptPreset?.id ?? "AI" }),
+            description: message,
+            variant: "destructive",
+          });
+        }
+        finishAttempt();
+        return;
+      } finally {
+        setPiStarting(false);
+        piStartInFlightRef.current = false;
       }
     }
 

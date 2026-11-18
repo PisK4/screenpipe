@@ -15,8 +15,9 @@ import type { AIPreset } from "@/lib/utils/tauri";
 
 const secondPreset = {
   id: "fast meeting model",
-  provider: "screenpipe-cloud",
-  model: "screenpipe/Luna",
+  provider: "custom",
+  url: "http://127.0.0.1:1/v1",
+  model: "fast-local",
 } as AIPreset;
 
 vi.mock("@/components/rewind/ai-presets-selector", () => ({
@@ -48,8 +49,9 @@ const execution: MeetingSummaryExecution = { id: 1, status: "running" };
 
 const activePreset = {
   id: "meeting model",
-  provider: "screenpipe-cloud",
-  model: "screenpipe/Auto",
+  provider: "custom",
+  url: "http://127.0.0.1:2/v1",
+  model: "meeting-local",
 } as AIPreset;
 
 const conditions = (
@@ -446,6 +448,38 @@ describe("meeting chat panel", () => {
     expect(screen.getByTestId("meeting-chat-preset-selector")).toHaveTextContent(
       "meeting model",
     );
+    fireEvent.click(screen.getByTestId("meeting-chat-preset-selector"));
+    expect(props.onPresetSelect).toHaveBeenCalledWith(secondPreset);
+  });
+
+  it("shows a repair notice and keeps reselect available for a legacy hosted preset", () => {
+    const { props } = setup({
+      activePreset: {
+        ...activePreset,
+        provider: "screenpipe-cloud",
+        model: "auto",
+      },
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.",
+    );
+    expect(screen.queryByText(/login required/i)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("meeting-chat-preset-selector"));
+    expect(props.onPresetSelect).toHaveBeenCalledWith(secondPreset);
+  });
+
+  it("keeps an actionable reselect control when no preset resolves", () => {
+    const { props } = setup({
+      activePreset: null,
+      conditions: conditions({ hasPreset: false }),
+    });
+    expect(screen.getByTestId("meeting-chat-input")).toBeDisabled();
+    expect(screen.getByTestId("meeting-chat-input")).toHaveAttribute(
+      "placeholder",
+      "Set up AI in settings",
+    );
+
     fireEvent.click(screen.getByTestId("meeting-chat-preset-selector"));
     expect(props.onPresetSelect).toHaveBeenCalledWith(secondPreset);
   });

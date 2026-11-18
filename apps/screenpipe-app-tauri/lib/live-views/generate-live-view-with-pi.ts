@@ -5,6 +5,7 @@
 import { homeDir, join } from "@tauri-apps/api/path";
 import {
   commands,
+  type AIConnection,
   type AIPreset,
   type BrainViewComponent,
   type BrainViewPeriodPolicy,
@@ -16,6 +17,7 @@ import { agentEventErrorText } from "@/lib/events/error-text";
 import type { AgentEventEnvelope } from "@/lib/events/types";
 import { INTERNAL_TITLE_PREFIX } from "@/lib/utils/internal-session";
 import { applyResolvedModelLimits } from "@/lib/model-metadata";
+import { buildPiProviderConfigFromPreset } from "@/lib/ai/resolve-connection";
 
 const GENERATION_TIMEOUT_MS = 90_000;
 const PROJECT_DIR = "pi-live-views";
@@ -63,6 +65,8 @@ type GenerateLiveViewOptions = {
   prompt: string;
   scope: LiveViewGenerationScope;
   preset: AIPreset;
+  /** 当前设置里的连接集合；preset 通过 connectionId 引用。 */
+  connections: AIConnection[];
   userToken: string | null;
   pipes: LiveViewPipeSummary[];
   pipeAvailability?: "installed" | "store";
@@ -358,33 +362,41 @@ Focused section context:
 ${options.targetBlockId ? JSON.stringify({ blockId: options.targetBlockId }) : "null"}`;
 }
 
-function providerConfig(preset: AIPreset): PiProviderConfig {
+function providerConfig(
+  preset: AIPreset,
+  connections: AIConnection[],
+): PiProviderConfig {
   const effectivePreset = applyResolvedModelLimits(preset);
   // This editor is deliberately isolated from the normal Chat preset prompt.
   // Its bounded contract travels with the private user turn instead of the Pi
   // launch args, which also avoids reusing any normal Chat system context.
   const isAcp = preset.provider === "acp";
-  return {
-    ...(isAcp
-      ? { backend: "acp" as const, acpAgent: preset.acpAgent ?? null }
-      : {}),
-    provider: preset.provider,
-    url: preset.url || "",
-    model: preset.model || "",
-    apiKey: preset.apiKey || null,
-    // Respect small/local-model limits instead of silently forcing 2k output
-    // tokens, which can exceed the model context before egress even starts.
-    maxTokens: Math.max(64, Math.min(effectivePreset.maxTokens ?? 4_096, 8_192)),
-    ...(effectivePreset.maxContextChars != null
-      ? { maxContextChars: effectivePreset.maxContextChars }
-      : {}),
-    systemPrompt: null,
+  // Respect small/local-model limits instead of silently forcing 2k output
+  // tokens, which can exceed the model context before egress even starts.
+  const base = {
     // This foreground editor only needs to read Live Views, look up scheduled
     // tasks, and submit a reviewable proposal. Restrict the runtime itself so
     // normal Chat, MCP, web, filesystem, and artifact tools are never
     // advertised on this private editing surface.
     allowedTools: ["screenpipe_live_view", PROPOSE_TOOL],
+    systemPrompt: null,
+    maxTokens: Math.max(64, Math.min(effectivePreset.maxTokens ?? 4_096, 8_192)),
+    ...(effectivePreset.maxContextChars != null
+      ? { maxContextChars: effectivePreset.maxContextChars }
+      : {}),
   };
+  if (isAcp) {
+    return {
+      ...base,
+      backend: "acp" as const,
+      acpAgent: preset.acpAgent ?? null,
+      provider: preset.provider,
+      url: preset.url || "",
+      model: preset.model || "",
+      apiKey: preset.apiKey || null,
+    };
+  }
+  return buildPiProviderConfigFromPreset(effectivePreset, connections, base);
 }
 
 async function liveViewProjectDir(): Promise<string> {
@@ -500,7 +512,7 @@ async function runGeneration(
       sessionId,
       projectDir,
       options.userToken,
-      providerConfig(options.preset),
+      providerConfig(options.preset, options.connections),
     );
     if (started.status !== "ok" || !started.data.running) {
       throw new Error(

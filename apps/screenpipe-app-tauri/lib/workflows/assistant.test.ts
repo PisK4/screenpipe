@@ -190,7 +190,16 @@ describe("workflow assistant agent transport", () => {
 
 it("starts a custom workflow provider without a Screenpipe cloud token", async () => {
   vi.mocked(workflowModelPreference.load).mockResolvedValue("preset:Own API");
-  presetStore.get.mockResolvedValue({ aiPresets: [{ id: "Own API", provider: "custom", model: "private-model", url: "http://localhost:1234/v1", apiKey: "fixture-key", maxContextChars: 64000, maxTokens: 1000, prompt: "", defaultPreset: false }] });
+  presetStore.get.mockResolvedValue({
+    aiPresets: [{ id: "Own API", provider: "custom", model: "private-model", url: "http://localhost:1234/v1", apiKey: "", connectionId: "conn:own-api", maxContextChars: 64000, maxTokens: 1000, prompt: "", defaultPreset: false }],
+    aiConnections: [{
+      id: "conn:own-api",
+      protocol: "openai-completions",
+      endpoint: "http://localhost:1234/v1",
+      apiKey: "fixture-key",
+      models: [{ id: "private-model", enabled: true }],
+    }],
+  });
   mocks.token.mockResolvedValue(null);
   mocks.start.mockResolvedValue({ status: "ok", data: { running: true } });
   mocks.prompt.mockImplementation(async (id: string) => {

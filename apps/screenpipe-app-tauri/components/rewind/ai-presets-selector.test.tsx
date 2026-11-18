@@ -285,7 +285,6 @@ describe("AIPresetsSelector controlled preset creation", () => {
         .map((button) => button.textContent?.trim() || "")
         .filter((label) => primaryChoices.has(label)),
     ).toEqual([
-      "Screenpipe",
       "Codex",
       "Claude Code",
       "Cursor",
@@ -296,7 +295,8 @@ describe("AIPresetsSelector controlled preset creation", () => {
     fireEvent.click(screen.getByRole("button", { name: "Pi" }));
     expect(screen.queryByText("how this works")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Screenpipe" }));
+    expect(screen.queryByRole("button", { name: "Screenpipe" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Codex" }));
     const nameInput = screen.getByLabelText("Name");
     expect(nameInput).toBeEnabled();
     fireEvent.change(nameInput, { target: { value: "my claude preset" } });
@@ -317,6 +317,36 @@ describe("AIPresetsSelector controlled preset creation", () => {
     expect(
       screen.getByRole("button", { name: "Use a command" }),
     ).toBeInTheDocument();
+  });
+
+  it("requires a visible provider selection when an existing ACP preset is unavailable", async () => {
+    const submit = vi.fn();
+    render(<AIProviderConfig defaultPreset={{ ...originalPreset, provider: "acp", acpAgent: { id: "codex-acp" } }} onSubmit={submit} />);
+    expect(await screen.findByText("Choose one to continue")).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Model" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "save changes" })).toBeDisabled();
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it.each(["screenpipe-cloud", "pi"])("requires explicit repair of a legacy %s preset", async (provider) => {
+    const preset = { ...originalPreset, provider, url: "https://api.screenpipe.com/v1", prompt: "keep this prompt" } as AIPreset;
+    const saved = structuredClone(preset);
+    const submit = vi.fn();
+    vi.mocked(tauriFetchWithDeadline).mockClear();
+    render(<AIProviderConfig defaultPreset={preset} onSubmit={submit} />);
+
+    expect(await screen.findByText("Choose one to continue")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Screenpipe Cloud is no longer available");
+    expect(screen.queryByRole("combobox", { name: "Model" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "save changes" })).toBeDisabled();
+    expect(submit).not.toHaveBeenCalled();
+    expect(preset).toEqual(saved);
+
+    fireEvent.click(screen.getByRole("button", { name: /Advanced/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Use an API key" }));
+    expect(screen.getByLabelText("Base URL")).toHaveValue("");
+    expect(tauriFetchWithDeadline).not.toHaveBeenCalled();
+    expect(preset).toEqual(saved);
   });
 
   it("selects the full newly saved preset and shows its model after closing", async () => {
@@ -459,6 +489,50 @@ describe("AIPresetsSelector controlled preset creation", () => {
   });
 });
 
+describe("AIPresetsSelector legacy hosted repair", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.settings.current = {
+      aiPresets: [originalPreset],
+      user: { token: "test-token" },
+    };
+    mocks.settings.listeners.clear();
+  });
+
+  it.each(["screenpipe-cloud", "pi"])(
+    "offers an actionable repair entry instead of login for %s",
+    (provider) => {
+      mocks.settings.current = {
+        aiPresets: [{ ...originalPreset, provider }],
+        user: { token: "test-token" },
+      };
+      render(<AIPresetsSelector compact />);
+
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.",
+      );
+      expect(
+        screen.queryByText("Login required to use Screenpipe Cloud"),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /^Login$/ }),
+      ).not.toBeInTheDocument();
+      expect(screen.getByRole("combobox")).toBeInTheDocument();
+    },
+  );
+
+  it("does not treat a product token as permission to run a hosted preset", () => {
+    mocks.settings.current = {
+      aiPresets: [originalPreset],
+      user: { token: null },
+    };
+    render(<AIPresetsSelector compact />);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Screenpipe Cloud is no longer available",
+    );
+  });
+});
+
 describe("AIPresetsSelector agent presets", () => {
   const agentPreset: AIPreset = {
     ...originalPreset,
@@ -592,10 +666,13 @@ describe("AIPresetsSelector preset deletion", () => {
 });
 
 describe("AIPresetsSelector preset copy", () => {
-  const cloudPreset: AIPreset = {
+  const sourcePreset: AIPreset = {
     ...originalPreset,
     id: "screenpipe",
-    model: "auto",
+    provider: "openai-chatgpt",
+    model: "gpt-5.6-terra",
+    url: "https://api.openai.com/v1",
+    maxContextChars: 524288,
   };
 
   beforeEach(() => {
@@ -603,7 +680,7 @@ describe("AIPresetsSelector preset copy", () => {
     mocks.updateSettings.mockClear();
     mocks.acpEnabled.current = false;
     mocks.settings.current = {
-      aiPresets: [cloudPreset],
+      aiPresets: [sourcePreset],
       user: { token: "test-token", cloud_subscribed: true },
     };
   });
@@ -639,10 +716,10 @@ describe("AIPresetsSelector preset copy", () => {
         "screenpipe 2",
       ]),
     );
-    expect(mocks.settings.current.aiPresets[0]).toEqual(cloudPreset);
+    expect(mocks.settings.current.aiPresets[0]).toEqual(sourcePreset);
     expect(mocks.settings.current.aiPresets[1]).toMatchObject({
-      provider: "screenpipe-cloud",
-      model: "auto",
+      provider: "openai-chatgpt",
+      model: "gpt-5.6-terra",
       defaultPreset: false,
     });
     expect(await screen.findByTestId("toast-success")).toHaveTextContent("Preset copied");

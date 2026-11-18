@@ -10,9 +10,7 @@ import {
 	Check,
 	Copy,
 	Loader2,
-	LogIn,
 	RefreshCw,
-	ShieldCheck,
 	Sparkles,
 	X,
 } from "lucide-react";
@@ -21,14 +19,6 @@ import posthog from "posthog-js";
 
 import { MemoizedReactMarkdown } from "@/components/markdown";
 import { Button } from "@/components/ui/button";
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "@/components/ui/dialog";
 import {
 	Tooltip,
 	TooltipContent,
@@ -49,7 +39,6 @@ import {
 import { formatAllowanceReset } from "@/lib/hooks/use-usage-status";
 import { openExternalUrl } from "@/lib/open-external-url";
 import { useSettings } from "@/lib/hooks/use-settings";
-import { pickPipePreset } from "@/lib/utils/pick-pipe-preset";
 import { cn } from "@/lib/utils";
 import { commands, type AIPreset } from "@/lib/utils/tauri";
 import { useGT } from "gt-react";
@@ -144,12 +133,10 @@ export function TimelineDailySummary({
 }) {
   const uiLocale = useUiLocale();
   const ui = useGT();
-	const { settings, updateSettings } = useSettings();
+	const { settings } = useSettings();
 	const [summary, setSummary] = useState("");
 	const [status, setStatus] = useState<SummaryStatus>("idle");
 	const [panelOpen, setPanelOpen] = useState(false);
-	const [enableDialogOpen, setEnableDialogOpen] = useState(false);
-	const [isEnabling, setIsEnabling] = useState(false);
 	const [error, setError] = useState("");
 	const [errorUpgrade, setErrorUpgrade] = useState<QuotaUpgradeAction | null>(
 		null,
@@ -160,12 +147,19 @@ export function TimelineDailySummary({
 	const panelRef = useRef<HTMLElement | null>(null);
 	const handledOpenRequestRef = useRef<number | undefined>(undefined);
 	const dateId = format(currentDate, "yyyy-MM-dd");
-	const enhancedAI = settings?.enhancedAI ?? false;
-	const userToken = settings?.user?.token ?? "";
-	const dailySummaryPreset = useMemo(
-		() => pickPipePreset((settings?.aiPresets ?? []) as AIPreset[]),
-		[settings?.aiPresets],
-	);
+	// 每日总结只认界面展示的 preset（pipes → 默认），且绝不改写模型名。
+	// ACP preset 不是可执行模型连接，直接跳过。
+	const dailySummaryPreset = useMemo(() => {
+		const presets = ((settings?.aiPresets ?? []) as AIPreset[]).filter(
+			(preset) => preset.provider !== "acp",
+		);
+		return (
+			presets.find((preset) => preset.id === "pipes") ??
+			presets.find((preset) => preset.defaultPreset) ??
+			null
+		);
+	}, [settings?.aiPresets]);
+	const aiConnections = settings?.aiConnections ?? [];
 	const isGenerating = status === "gathering";
 
 	const dateLabel = useMemo(
@@ -193,11 +187,7 @@ export function TimelineDailySummary({
 	}, [dateId]);
 
 	const generate = useCallback(
-		async (token = userToken) => {
-			if (!token) {
-				setEnableDialogOpen(true);
-				return;
-			}
+		async () => {
 			if (!dailySummaryPreset) {
 				setPanelOpen(true);
 				setStatus("error");
@@ -230,7 +220,9 @@ export function TimelineDailySummary({
 					date: requestedDate,
 					range,
 					preset: dailySummaryPreset,
-					userToken: token,
+					connections: aiConnections,
+					// 每日总结不使用产品账号 token：推理只走用户的连接。
+					userToken: null,
 					signal: controller.signal,
 					recoverTransientRuntimeStart: true,
 				});
@@ -279,33 +271,21 @@ export function TimelineDailySummary({
 				});
 			}
 		},
-		[currentDate, dailySummaryPreset, dateId, userToken],
+		[aiConnections, currentDate, dailySummaryPreset, dateId],
 	);
 
 	const handleTriggerClick = useCallback(() => {
 		const cachedSummary = summary || readCachedSummary(currentDate);
 		posthog.capture("timeline_daily_summary_clicked", {
 			selected_date: dateId,
-			enhanced_ai_enabled: enhancedAI,
 			has_cached_summary: Boolean(cachedSummary),
 		});
 
-		// Cached summaries are local output. Keep them readable if the user later
-		// disables Enhanced AI or signs out; only a new generation needs consent
-		// and an authenticated model session.
+		// 缓存是本地结果：直接打开，绝不触发推理。
 		if (cachedSummary) {
 			setSummary(cachedSummary);
 			setStatus("complete");
 			setPanelOpen(true);
-			return;
-		}
-
-		if (!enhancedAI || !userToken) {
-			setEnableDialogOpen(true);
-			posthog.capture("timeline_daily_summary_enable_prompt_opened", {
-				selected_date: dateId,
-				requires_login: !userToken,
-			});
 			return;
 		}
 
@@ -314,8 +294,9 @@ export function TimelineDailySummary({
 			return;
 		}
 
+		// 显式点击只授权这一次摘要；不写任何持久化偏好。
 		void generate();
-	}, [currentDate, dateId, enhancedAI, generate, isGenerating, summary, userToken]);
+	}, [currentDate, dateId, generate, isGenerating, summary]);
 
 	useEffect(() => {
 		if (
@@ -326,40 +307,6 @@ export function TimelineDailySummary({
 		handledOpenRequestRef.current = openRequest;
 		handleTriggerClick();
 	}, [handleTriggerClick, openRequest]);
-
-	const handleEnableAndGenerate = async () => {
-		if (!userToken) {
-			setEnableDialogOpen(false);
-			await commands.showWindow({ Home: { page: "account" } });
-			return;
-		}
-
-		setIsEnabling(true);
-		try {
-			await updateSettings({ enhancedAI: true });
-			try {
-				const result = await commands.setEnhancedAiSuggestions(true, userToken);
-				if (result.status === "error") console.warn(result.error);
-			} catch (syncError) {
-				// The setting is already persisted. The native suggestion cache will
-				// hydrate again on app launch, so do not block this on-demand request.
-				console.warn("failed to sync Enhanced AI suggestion state", syncError);
-			}
-			posthog.capture("timeline_daily_summary_enhanced_ai_enabled", {
-				selected_date: dateId,
-			});
-			setEnableDialogOpen(false);
-			await generate(userToken);
-		} catch (enableError) {
-			console.error("failed to enable enhanced AI", enableError);
-			setEnableDialogOpen(false);
-			setPanelOpen(true);
-			setStatus("error");
-			setError(ui("Enhanced AI could not be turned on. Try again from Settings."));
-		} finally {
-			setIsEnabling(false);
-		}
-	};
 
 	const closePanel = useCallback(() => {
 		if (isGenerating) {
@@ -421,21 +368,14 @@ export function TimelineDailySummary({
 	};
 
 	const retryGeneration = () => {
-		if (!enhancedAI) {
-			setPanelOpen(false);
-			setEnableDialogOpen(true);
-			return;
-		}
 		void generate();
 	};
 
 	const tooltipText = summary
 		? "Open this day's summary"
-		: !enhancedAI
-			? "Turn on Enhanced AI to generate a summary for this day"
-			: isGenerating
-				? "Generating this day's summary"
-				: "Generate a summary for this day";
+		: isGenerating
+			? "Generating this day's summary"
+			: "Generate a summary for this day";
 
 	return (
 		<>
@@ -653,78 +593,6 @@ export function TimelineDailySummary({
 					</motion.aside>
 				)}
 			</AnimatePresence>
-
-			<Dialog open={enableDialogOpen} onOpenChange={setEnableDialogOpen}>
-				<DialogContent
-					className="max-w-md"
-					data-testid="daily-summary-enable-dialog"
-				>
-					<DialogHeader>
-						<div className="mb-3 flex h-10 w-10 items-center justify-center border border-foreground bg-foreground text-background">
-							{userToken ? (
-								<Sparkles className="h-5 w-5" />
-							) : (
-								<LogIn className="h-5 w-5" />
-							)}
-						</div>
-						<DialogTitle>
-							{userToken
-								? ui("Turn on enhanced AI?")
-								: ui("Sign in to use daily summaries")}
-						</DialogTitle>
-						<DialogDescription>
-							{userToken
-								? ui("Generate an AI recap of {value1} directly over your timeline.", { value1: dateLabel.toLowerCase() })
-								: ui("Daily summaries use your Screenpipe account and the Screenpipe Cloud auto model.")}
-						</DialogDescription>
-					</DialogHeader>
-
-					{userToken && (
-						<div className="space-y-3 border-y border-border py-4 text-sm">
-							<div className="flex items-start gap-3">
-								<CalendarDays className="mt-0.5 h-4 w-4 shrink-0" />
-								<div>
-									<p className="font-medium">Only when you ask</p>
-									<p className="text-xs text-muted-foreground">
-										Daily summaries never run on a timer or generate
-										automatically.
-									</p>
-								</div>
-							</div>
-							<div className="flex items-start gap-3">
-								<ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
-								<div>
-									<p className="font-medium">Bounded, read-only access</p>
-									<p className="text-xs text-muted-foreground">
-										The AI agent can read only the selected day through local
-										Screenpipe APIs. Relevant evidence is processed by your
-										configured AI model.
-									</p>
-								</div>
-							</div>
-						</div>
-					)}
-
-					<DialogFooter>
-						<Button
-							variant="ghost"
-							onClick={() => setEnableDialogOpen(false)}
-							disabled={isEnabling}
-						>
-							Not now
-						</Button>
-						<Button
-							onClick={() => void handleEnableAndGenerate()}
-							disabled={isEnabling}
-						>
-							{isEnabling ? (
-								<Loader2 className="mr-2 h-4 w-4 animate-spin" />
-							) : null}
-							{userToken ? ui("Turn on and summarize") : ui("Sign in")}
-						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
 		</>
 	);
 }

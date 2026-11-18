@@ -53,8 +53,9 @@ const initialContext = {
 
 const preset = {
   id: "meeting model",
-  provider: "screenpipe-cloud",
-  model: "screenpipe/Luna",
+  provider: "custom",
+  url: "http://127.0.0.1:1/v1",
+  model: "local-model",
   maxTokens: 4096,
 } as AIPreset;
 
@@ -124,6 +125,44 @@ describe("useMeetingChat", () => {
     act(() => finishRefresh?.(initialContext));
     await waitFor(() => expect(result.current.inFlight).toBe(false));
     expect(mocks.piStart).not.toHaveBeenCalled();
+    unmount();
+  });
+
+  it("does not start a legacy hosted preset even with a product token", async () => {
+    const hosted = {
+      ...preset,
+      provider: "screenpipe-cloud",
+      model: "auto",
+      url: "",
+    } as AIPreset;
+    const { result, unmount } = renderHook(() =>
+      useMeetingChat({
+        context: initialContext,
+        preset: hosted,
+        userToken: "product-token",
+      }),
+    );
+
+    act(() => result.current.send("what did i miss?"));
+    expect(result.current.inFlight).toBe(false);
+    expect(mocks.piStart).not.toHaveBeenCalled();
+    expect(mocks.piPrompt).not.toHaveBeenCalled();
+    unmount();
+  });
+
+  it("does nothing when no preset resolves", async () => {
+    const { result, unmount } = renderHook(() =>
+      useMeetingChat({
+        context: initialContext,
+        preset: null,
+        userToken: null,
+      }),
+    );
+
+    act(() => result.current.send("what did i miss?"));
+    expect(result.current.inFlight).toBe(false);
+    expect(mocks.piStart).not.toHaveBeenCalled();
+    expect(mocks.piPrompt).not.toHaveBeenCalled();
     unmount();
   });
 });

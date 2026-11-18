@@ -624,6 +624,16 @@ pub(crate) fn provider_config(
         .clone()
         .filter(|token| !token.is_empty())
         .or_else(crate::auth_token::cached_cloud_token);
+    // 迁移后的 preset 只保留 connectionId；连接是端点与密钥的唯一来源。
+    // 尚未迁移的旧 store 仍回退到 preset 上的旧字段。
+    let connection = settings.ai_connection_for_preset(preset);
+    let url = connection
+        .map(|connection| connection.endpoint.clone())
+        .unwrap_or_else(|| preset.url.clone());
+    let api_key = connection
+        .and_then(|connection| connection.api_key.clone())
+        .or_else(|| preset.api_key.clone());
+    let protocol = connection.map(|connection| connection.protocol.as_wire_name().to_string());
     Ok((
         PiProviderConfig {
             backend: is_acp.then_some(PiBackend::Acp),
@@ -632,9 +642,11 @@ pub(crate) fn provider_config(
                 .ok()
                 .and_then(|value| value.as_str().map(str::to_owned))
                 .unwrap_or_else(|| "screenpipe-cloud".to_string()),
-            url: preset.url.clone(),
+            url,
             model,
-            api_key: preset.api_key.clone(),
+            api_key,
+            connection_id: preset.connection_id.clone(),
+            protocol,
             max_tokens: preset.max_tokens.clamp(2_048, 8_192),
             max_context_chars: Some(preset.max_context_chars),
             system_prompt: Some(

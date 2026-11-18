@@ -291,6 +291,7 @@ describe("createOnboardingLiveView", () => {
         maxContextChars: 100_000,
         prompt: "",
       },
+      connections: [],
       userToken: "user-token",
       onProgress: progress,
     });
@@ -375,6 +376,7 @@ describe("createOnboardingLiveView", () => {
       goal: "help me follow through after meetings",
       goalCategory: "meeting_follow_through",
       preset: meetingPreset as any,
+      connections: [],
       userToken: "user-token",
       onProgress: progress,
     });
@@ -418,6 +420,7 @@ describe("createOnboardingLiveView", () => {
       goal: "help me follow through after meetings",
       goalCategory: "meeting_follow_through",
       preset: meetingPreset as any,
+      connections: [],
       userToken: "user-token",
     });
 
@@ -442,6 +445,7 @@ describe("createOnboardingLiveView", () => {
         goal: "help me follow through after meetings",
         goalCategory: "meeting_follow_through",
         preset: meetingPreset as any,
+        connections: [],
         userToken: "user-token",
       }),
     ).rejects.toThrow();
@@ -481,6 +485,7 @@ describe("createOnboardingLiveView", () => {
         maxContextChars: 100_000,
         prompt: "",
       },
+      connections: [],
       userToken: "user-token",
     });
 
@@ -556,6 +561,7 @@ describe("createOnboardingLiveView", () => {
         maxContextChars: 100_000,
         prompt: "",
       },
+      connections: [],
       userToken: "user-token",
     });
 
@@ -604,6 +610,7 @@ describe("createOnboardingLiveView", () => {
           maxContextChars: 100_000,
           prompt: "",
         },
+        connections: [],
         userToken: "user-token",
       }),
     ).rejects.toMatchObject({ code: "refresh_failed", stage: "refreshing" });

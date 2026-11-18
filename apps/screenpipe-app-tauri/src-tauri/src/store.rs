@@ -1511,6 +1511,14 @@ pub struct SettingsStore {
     #[serde(rename = "aiPresets", deserialize_with = "deserialize_null_as_default")]
     pub ai_presets: Vec<AIPreset>,
 
+    /// 用户自带的 AI 连接集合。模型目录嵌套在连接内，preset 通过
+    /// `connectionId` 引用；Rust 只负责结构反序列化与不丢字段。
+    #[serde(
+        rename = "aiConnections",
+        deserialize_with = "deserialize_null_as_default"
+    )]
+    pub ai_connections: Vec<AIConnection>,
+
     #[serde(rename = "isLoading")]
     pub is_loading: bool,
 
@@ -1742,6 +1750,73 @@ pub enum AIProviderType {
     Anthropic,
 }
 
+/// 用户自带的模型连接：端点、协议、凭据与模型目录一起持久化。
+/// preset 只保存 `connection_id` 引用，不再持有机密。
+#[derive(Serialize, Deserialize, Type, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct AIConnection {
+    pub id: String,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub vendor: String,
+    /// 缺省值不设：未知协议必须显式失败，避免把请求发往错误线协议。
+    pub protocol: AIConnectionProtocol,
+    #[serde(default)]
+    pub endpoint: String,
+    #[serde(default)]
+    pub api_key: Option<String>,
+    #[serde(default)]
+    pub models: Vec<AIModelEntry>,
+    #[serde(default)]
+    pub created_at: Option<String>,
+}
+
+/// 连接使用的 wire protocol。新增厂商模板只能映射到这些协议之一。
+#[derive(Serialize, Deserialize, Type, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AIConnectionProtocol {
+    #[serde(rename = "openai-completions")]
+    OpenAiCompletions,
+    #[serde(rename = "openai-codex-responses")]
+    OpenAiCodexResponses,
+    #[serde(rename = "anthropic-messages")]
+    AnthropicMessages,
+    #[serde(rename = "gemini")]
+    Gemini,
+    #[serde(rename = "ollama")]
+    Ollama,
+}
+
+impl AIConnectionProtocol {
+    /// 与 serde/TypeScript 一致的 wire 名称；Rust 侧传给 Pi 时使用。
+    pub fn as_wire_name(&self) -> &'static str {
+        match self {
+            Self::OpenAiCompletions => "openai-completions",
+            Self::OpenAiCodexResponses => "openai-codex-responses",
+            Self::AnthropicMessages => "anthropic-messages",
+            Self::Gemini => "gemini",
+            Self::Ollama => "ollama",
+        }
+    }
+}
+
+/// 连接内的一条模型目录记录。`source` 为 `manual` 或 `discovered`。
+#[derive(Serialize, Deserialize, Type, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct AIModelEntry {
+    pub id: String,
+    #[serde(default = "default_true")]
+    pub enabled: bool,
+    #[serde(default)]
+    pub max_tokens: Option<i32>,
+    #[serde(default)]
+    pub max_context_chars: Option<i32>,
+    #[serde(default)]
+    pub supports_images: Option<bool>,
+    #[serde(default)]
+    pub source: String,
+}
+
 #[derive(Serialize, Deserialize, Type, Clone, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct AcpAgentPresetConfig {
@@ -1792,6 +1867,9 @@ pub struct AIPreset {
     pub max_context_chars: i32,
     #[serde(rename = "maxTokens", default = "default_max_tokens")]
     pub max_tokens: i32,
+    /// 绑定的 AI 连接 ID；迁移后每个可执行 preset 都指向一条连接。
+    #[serde(rename = "connectionId", default)]
+    pub connection_id: Option<String>,
 }
 
 fn default_max_tokens() -> i32 {
@@ -1812,6 +1890,7 @@ impl Default for AIPreset {
             api_key: None,
             max_context_chars: 512000,
             max_tokens: 4096,
+            connection_id: None,
         }
     }
 }
@@ -2068,24 +2147,35 @@ impl Default for SettingsStore {
             "Parted".to_string(),
         ]);
 
-        // Default AI preset - works without login
+        // Default AI preset is an editable, unconfigured local connection.
+        // Cloud provider registration was removed from the desktop Pi path;
+        // runtime fails closed with an actionable error until the user fills in
+        // endpoint and model in Settings. Keep a non-empty list so store-health
+        // recovery (store_json_has_presets) still works after enterprise policy
+        // removal removed the version==2 exemption.
         let default_free_preset = AIPreset {
-            id: "screenpipe-cloud".to_string(),
-            prompt: r#"IMPORTANT: At the start of every conversation, read the files in .pi/skills/ directory (e.g. .pi/skills/screenpipe-api/SKILL.md and .pi/skills/screenpipe-cli/SKILL.md) before responding.
-Rules:
-- Media: use standard markdown with angle-bracket local paths, like ![description](</path/to/file.mp4>) for videos and ![description](</path/to/image.jpg>) for images
-- Always wrap local file paths in angle brackets because screenpipe paths often contain spaces or parentheses
-- Always answer my question/intent, do not make up things
-"#.to_string(),
-            provider: AIProviderType::ScreenpipeCloud,
+            id: "screenpipe-cloud".to_string(), // stable id retained for existing references
+            // Shared contract with the frontend b2-seed check: both this Rust
+            // seed and use-settings.tsx read the SAME file, so "is this still
+            // the untouched default?" can compare the exact prompt without
+            // two copies drifting apart.
+            prompt: serde_json::from_str::<serde_json::Value>(
+                include_str!("../../lib/default-ai-preset.json"),
+            )
+            .unwrap()["prompt"]
+                .as_str()
+                .unwrap()
+                .to_string(),
+            provider: AIProviderType::Custom,
             acp_agent: None,
-            url: "https://api.screenpipe.com/v1".to_string(),
-            model: "auto".to_string(),
+            url: String::new(),
+            model: String::new(),
             default_preset: true,
             enterprise_managed: false,
             api_key: None,
             max_context_chars: 128000,
             max_tokens: 4096,
+            connection_id: None,
         };
 
         // Rust persists store.bin before the frontend mounts. Null values
@@ -2156,6 +2246,7 @@ Rules:
                 ..screenpipe_config::RecordingSettings::default()
             },
             ai_presets: vec![default_free_preset],
+            ai_connections: Vec::new(),
             is_loading: false,
             ui_locale: if crate::local_edition::ENABLED { "zh-CN" } else { "system" }.to_string(),
             ui_localization_enabled: crate::local_edition::ENABLED,
@@ -2248,6 +2339,18 @@ Rules:
 }
 
 impl SettingsStore {
+    /// 返回 preset 绑定的 AI 连接；没有 connectionId 或连接不存在时返回 None。
+    /// 调用方必须把它当作可执行配置的唯一来源，绝不回退到旧 Cloud。
+    pub fn ai_connection_for_preset(&self, preset: &AIPreset) -> Option<&AIConnection> {
+        let connection_id = preset.connection_id.as_deref()?.trim();
+        if connection_id.is_empty() {
+            return None;
+        }
+        self.ai_connections
+            .iter()
+            .find(|connection| connection.id == connection_id)
+    }
+
     /// Remove legacy field aliases that conflict with their renamed counterparts.
     /// e.g. `enableUiEvents` was renamed to `enableAccessibility` — if both exist
     /// in the stored JSON, serde rejects it as a duplicate field.
@@ -2315,6 +2418,30 @@ impl SettingsStore {
                             }
                         }
                     }
+                }
+            }
+
+            // 未知连接协议丢弃该连接而不是让整个 store 反序列化失败；
+            // 引用它的 preset 会在前端显示缺连接的修复入口。
+            let known_protocols = [
+                "openai-completions",
+                "openai-codex-responses",
+                "anthropic-messages",
+                "gemini",
+                "ollama",
+            ];
+            if let Some(connections) = obj.get_mut("aiConnections") {
+                if let Some(arr) = connections.as_array_mut() {
+                    arr.retain(|connection| {
+                        let protocol = connection.get("protocol").and_then(|p| p.as_str());
+                        let keep = protocol.is_some_and(|p| known_protocols.contains(&p));
+                        if !keep {
+                            tracing::warn!(
+                                "dropping AI connection with missing or unknown protocol"
+                            );
+                        }
+                        keep
+                    });
                 }
             }
         }
@@ -4446,6 +4573,24 @@ mod tests {
     }
 
     #[test]
+    fn default_preset_is_unconfigured_without_cloud_endpoint() {
+        let preset = &SettingsStore::default().ai_presets[0];
+        // AIProviderType derives only Serialize/Deserialize/Type/Clone/Default —
+        // no PartialEq/Debug. Use matches!, not assert_eq!.
+        assert!(matches!(preset.provider, AIProviderType::Custom));
+        assert!(preset.url.is_empty());
+        assert!(preset.model.is_empty());
+        assert!(preset.api_key.is_none());
+        assert!(preset.default_preset);
+
+        // Rust seed and frontend comparison read the SAME file, so the prompt
+        // contract cannot drift between the two sides.
+        let contract: serde_json::Value =
+            serde_json::from_str(include_str!("../../lib/default-ai-preset.json")).unwrap();
+        assert_eq!(preset.prompt, contract["prompt"].as_str().unwrap());
+    }
+
+    #[test]
     fn store_json_has_presets_rejects_empty_or_missing() {
         let empty_arr = serde_json::to_vec(&json!({"settings": {"aiPresets": []}})).unwrap();
         let missing = serde_json::to_vec(&json!({"settings": {}})).unwrap();
@@ -4472,6 +4617,8 @@ mod tests {
         assert_eq!(settings.ai_presets.len(), 1);
         assert_eq!(settings.auto_update, preserved_auto_update);
         assert!(!backfill_default_ai_preset(&mut settings));
+        assert!(matches!(settings.ai_presets[0].provider, AIProviderType::Custom));
+        assert!(settings.ai_presets[0].url.is_empty());
     }
 
     #[test]
@@ -4481,6 +4628,76 @@ mod tests {
         let mut settings: SettingsStore = serde_json::from_value(raw["settings"].clone()).unwrap();
         assert!(!backfill_default_ai_preset(&mut settings));
         assert!(settings.ai_presets.is_empty());
+    }
+
+    #[test]
+    fn legacy_store_without_ai_connections_reads_empty_collections() {
+        // 迁移前的 store 没有 aiConnections / connectionId：旧字段原样保留，
+        // 新字段按空集合与 None 读取，前端迁移据此补齐。
+        let raw = json!({
+            "aiPresets": [{
+                "id": "legacy",
+                "prompt": "",
+                "provider": "custom",
+                "url": "http://127.0.0.1:11434/v1",
+                "model": "qwen3",
+                "defaultPreset": true,
+                "maxContextChars": 32000,
+                "apiKey": "sk-legacy"
+            }]
+        });
+        let settings: SettingsStore = serde_json::from_value(raw).unwrap();
+
+        assert!(settings.ai_connections.is_empty());
+        assert!(settings.ai_presets[0].connection_id.is_none());
+        assert_eq!(settings.ai_presets[0].api_key.as_deref(), Some("sk-legacy"));
+        assert_eq!(settings.ai_presets[0].url, "http://127.0.0.1:11434/v1");
+    }
+
+    #[test]
+    fn ai_connection_roundtrips_with_expected_wire_shape() {
+        let mut settings = SettingsStore::default();
+        settings.ai_connections = vec![AIConnection {
+            id: "conn:test".to_string(),
+            name: "Test".to_string(),
+            vendor: "custom".to_string(),
+            protocol: AIConnectionProtocol::OpenAiCompletions,
+            endpoint: "http://127.0.0.1:11434/v1".to_string(),
+            api_key: Some("sk-test".to_string()),
+            models: vec![AIModelEntry {
+                id: "qwen3".to_string(),
+                enabled: true,
+                max_tokens: Some(2048),
+                max_context_chars: Some(32000),
+                supports_images: None,
+                source: "manual".to_string(),
+            }],
+            created_at: Some("2026-11-18T00:00:00.000Z".to_string()),
+        }];
+        settings.ai_presets[0].connection_id = Some("conn:test".to_string());
+        // 未知后端字段必须仍在 extra 中，save() 才能不丢前端新增字段。
+        settings
+            .extra
+            .insert("futureFrontendOnlyField".to_string(), json!(1));
+
+        let value = serde_json::to_value(&settings).unwrap();
+        let connection = &value["aiConnections"][0];
+        assert_eq!(connection["protocol"], json!("openai-completions"));
+        assert_eq!(connection["apiKey"], json!("sk-test"));
+        assert_eq!(connection["models"][0]["maxTokens"], json!(2048));
+        assert_eq!(connection["models"][0]["maxContextChars"], json!(32000));
+        assert_eq!(
+            value["aiPresets"][0]["connectionId"],
+            json!("conn:test")
+        );
+        assert_eq!(value["futureFrontendOnlyField"], json!(1));
+
+        let reloaded: SettingsStore = serde_json::from_value(value).unwrap();
+        assert_eq!(reloaded.ai_connections, settings.ai_connections);
+        assert_eq!(
+            reloaded.ai_presets[0].connection_id.as_deref(),
+            Some("conn:test")
+        );
     }
 
     /// Any `<name>.durable.<pid>.<seq>.tmp` still sitting in `dir`.

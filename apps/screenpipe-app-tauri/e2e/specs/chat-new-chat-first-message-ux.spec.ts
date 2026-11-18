@@ -76,9 +76,10 @@ describe("New chat, first message", function () {
     mkdirSync(SHOTS, { recursive: true });
     await waitForAppReady();
     await openHomeWindow();
-    await piConversation.initializeHostedGateway();
-    const token = process.env.SCREENPIPE_E2E_LOCAL_AI_GATEWAY_TOKEN;
-    if (token) await piConversation.restartHostedGateway(token);
+    // Point the app preset at the harness's local mock and deliberately leave
+    // Pi stopped: the first send owns the cold start this spec is about.
+    await piConversation.initialize();
+    await piConversation.configureAppPreset();
   });
 
   after(async () => {
@@ -117,19 +118,8 @@ describe("New chat, first message", function () {
     expect(await composer.getValue()).toBe(PROMPT);
     await browser.saveScreenshot(join(SHOTS, "02-typed-during-start.png"));
 
-    // The harness pre-starts Pi, which is not the shape of a real first message
-    // in a new chat. Stop it so the send has to cold-start Pi: that is the
-    // preflight the whole defect lived in.
-    await browser.executeAsync((done: (v?: unknown) => void) => {
-      const invoke =
-        (globalThis as any).__TAURI__?.core?.invoke ??
-        (globalThis as any).__TAURI_INTERNALS__?.invoke;
-      if (!invoke) return done();
-      void invoke("pi_stop", { sessionId: "home" })
-        .then(() => done())
-        .catch(() => done());
-    });
-    await browser.pause(t(500));
+    // Pi is already stopped: the harness never starts it, so this send owns
+    // the cold start — the preflight the whole defect lived in.
 
     await browser.execute(() => {
       const w = window as any;

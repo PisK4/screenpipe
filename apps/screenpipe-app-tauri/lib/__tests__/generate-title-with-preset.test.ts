@@ -38,6 +38,7 @@ describe("titleCreatedByAI — ACP no-leak guard", () => {
     const result = await titleCreatedByAI(
       "please summarize my private repo secrets",
       { provider: "acp", model: "" } as never,
+      [],
       "user-token",
     );
     expect(result).toBeNull();
@@ -46,7 +47,7 @@ describe("titleCreatedByAI — ACP no-leak guard", () => {
 
   it("returns null for a missing preset without starting a session", async () => {
     piStart.mockClear();
-    const result = await titleCreatedByAI("hello", null, null);
+    const result = await titleCreatedByAI("hello", null, [], null);
     expect(result).toBeNull();
     expect(piStart).not.toHaveBeenCalled();
   });

@@ -3226,7 +3226,28 @@ export const MAX_SCREENSHOT_FRAME_RATE = 2147483647 as const;
 
 /** user-defined types **/
 
-export type AIPreset = { id: string; prompt: string; provider: AIProviderType; acpAgent?: AcpAgentPresetConfig | null; url?: string; model?: string; defaultPreset: boolean; enterpriseManaged?: boolean; apiKey: string | null; maxContextChars: number; maxTokens?: number }
+/**
+ * 用户自带的模型连接：端点、协议、凭据与模型目录一起持久化。
+ * preset 只保存 `connection_id` 引用，不再持有机密。
+ */
+export type AIConnection = { id: string; name?: string; vendor?: string;
+/**
+ * 缺省值不设：未知协议必须显式失败，避免把请求发往错误线协议。
+ */
+protocol: AIConnectionProtocol; endpoint?: string; apiKey?: string | null; models?: AIModelEntry[]; createdAt?: string | null }
+/**
+ * 连接使用的 wire protocol。新增厂商模板只能映射到这些协议之一。
+ */
+export type AIConnectionProtocol = "openai-completions" | "openai-codex-responses" | "anthropic-messages" | "gemini" | "ollama"
+/**
+ * 连接内的一条模型目录记录。`source` 为 `manual` 或 `discovered`。
+ */
+export type AIModelEntry = { id: string; enabled?: boolean; maxTokens?: number | null; maxContextChars?: number | null; supportsImages?: boolean | null; source?: string }
+export type AIPreset = { id: string; prompt: string; provider: AIProviderType; acpAgent?: AcpAgentPresetConfig | null; url?: string; model?: string; defaultPreset: boolean; enterpriseManaged?: boolean; apiKey: string | null; maxContextChars: number; maxTokens?: number;
+/**
+ * 绑定的 AI 连接 ID；迁移后每个可执行 preset 都指向一条连接。
+ */
+connectionId?: string | null }
 export type AIProviderType = "openai" | "openai-chatgpt" | "native-ollama" | "custom" | "screenpipe-cloud" | "acp" | "pi" | "anthropic"
 export type AcpAgentConfig = {
 /**
@@ -3626,6 +3647,16 @@ model: string;
  * Optional API key for the provider
  */
 apiKey: string | null;
+/**
+ * 用户连接 ID。有值时 Pi route 由 connectionId 确定性派生，
+ * 两个 custom 连接不再共用同一个 `custom` provider 互相覆盖。
+ */
+connectionId?: string | null;
+/**
+ * 连接的 wire protocol（`openai-completions` 等）。缺省时按旧
+ * provider 字段映射，保证旧 store 与旧测试继续工作。
+ */
+protocol?: string | null;
 /**
  * Max output tokens (default 4096)
  */
@@ -4382,7 +4413,12 @@ listenOnLan?: boolean }) &
  * that the Rust struct doesn't know about. Without this, `save()` would
  * serialize only known fields and silently wipe frontend-only data.
  */
-({ [key in string]: null | boolean | number | string | JsonValue[] | { [key in string]: JsonValue } }) & { aiPresets: AIPreset[]; isLoading: boolean;
+({ [key in string]: null | boolean | number | string | JsonValue[] | { [key in string]: JsonValue } }) & { aiPresets: AIPreset[];
+/**
+ * 用户自带的 AI 连接集合。模型目录嵌套在连接内，preset 通过
+ * `connectionId` 引用；Rust 只负责结构反序列化与不丢字段。
+ */
+aiConnections: AIConnection[]; isLoading: boolean;
 /**
  * Interface language only. "system" follows the OS; never changes capture.
  */

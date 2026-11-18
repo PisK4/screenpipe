@@ -29,6 +29,7 @@ import {
 } from "@/lib/live-views/time-range";
 import {
   commands,
+  type AIConnection,
   type AIPreset,
   type BrainViewDefinition,
   type BrainViewSlotInput,
@@ -686,6 +687,8 @@ export async function createOnboardingLiveView(options: {
   dashboardId?: string;
   preparedView?: BrainViewDefinition;
   preset: AIPreset;
+  /** preset 只通过 connectionId 引用连接；调用方传入当前设置里的完整集合。 */
+  connections: AIConnection[];
   userToken: string | null;
   onProgress?: (progress: OnboardingLiveViewProgress) => void;
 }): Promise<OnboardingLiveViewResult> {
@@ -727,6 +730,7 @@ export async function createOnboardingLiveView(options: {
         prompt: options.goal,
         scope: "dashboard",
         preset: options.preset,
+        connections: options.connections,
         userToken: options.userToken,
         pipes: candidates,
         pipeAvailability: "store",

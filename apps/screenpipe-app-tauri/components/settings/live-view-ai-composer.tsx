@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { AIPresetsSelector } from "@/components/rewind/ai-presets-selector";
+import { isHostedScreenpipeProvider } from "@/lib/chat/provider-errors";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useSettings } from "@/lib/hooks/use-settings";
@@ -125,17 +126,24 @@ export function LiveViewAiComposer({
   const selectedPreset = presets.find(
     (preset) => preset.id === selectedPresetId,
   );
+  // 旧 Screenpipe Cloud 保留数据但不可执行；登录无法恢复，只能显式改选连接。
+  const hostedPresetSelected = isHostedScreenpipeProvider(
+    selectedPreset?.provider,
+  );
   const cloudflareAllowance = hostedAiAllowanceForModel(
     usage,
     selectedPreset?.model,
   );
-  const hostedUsageExhausted = Boolean(
+  const quotaExhausted = Boolean(
     selectedPreset?.provider === "screenpipe-cloud" &&
     usage &&
     (usage.hosted_ai?.allowance_managed_by === "cloudflare"
       ? cloudflareAllowance?.remaining_percent === 0
       : usage.remaining <= 0),
   );
+  // 旧 Cloud 的修复状态优先于配额/升级：升级无法恢复已移除的 Cloud，
+  // 修复选择器必须始终可见可点。
+  const hostedUsageExhausted = quotaExhausted && !hostedPresetSelected;
   const canUpgrade = Boolean(
     hostedUsageExhausted &&
     usage?.upgrade_eligible === true &&
@@ -145,7 +153,7 @@ export function LiveViewAiComposer({
     usage.tier !== "business_ultra",
   );
   const canSubmit = Boolean(
-    prompt.trim() && selectedPreset && !busy && !hostedUsageExhausted,
+    prompt.trim() && selectedPreset && !hostedPresetSelected && !busy && !hostedUsageExhausted,
   );
   const compactExpanded =
     compact &&
@@ -154,8 +162,11 @@ export function LiveViewAiComposer({
   // Keep the model control independent from the textarea's focus disclosure.
   // Radix renders its menu in a portal, so hiding this row on blur can make the
   // trigger disappear while the user is moving focus into the menu.
+  // 修复状态下即使 busy/feedback 也不隐藏入口，否则用户无法改选连接。
   const compactOptionsVisible =
-    compact && !hostedUsageExhausted && !busy && !feedback;
+    compact &&
+    (!hostedUsageExhausted || hostedPresetSelected) &&
+    (hostedPresetSelected || (!busy && !feedback));
   const intent = inferLiveViewGenerationIntent(
     prompt,
     Boolean(currentViewTitle),
@@ -222,11 +233,13 @@ export function LiveViewAiComposer({
               : "min-h-16 resize-none rounded-none border-0 px-4 py-3 text-sm shadow-none focus-visible:ring-0"
           }
           placeholder={
-            hostedUsageExhausted
-              ? ui("AI limit reached")
-              : compact
-                ? ui("Ask AI to change this Live View...")
-                : ui("For example: show how I spend my time and what changed this week")
+            hostedPresetSelected
+              ? ui("Select an AI connection to repair this preset.")
+              : hostedUsageExhausted
+                ? ui("AI limit reached")
+                : compact
+                  ? ui("Ask AI to change this Live View...")
+                  : ui("For example: show how I spend my time and what changed this week")
           }
           onChange={(event) => {
             setPrompt(event.target.value);
@@ -360,6 +373,14 @@ export function LiveViewAiComposer({
             </Button>
           )}
         </div>
+      )}
+      {hostedPresetSelected && (
+        <p
+          role="alert"
+          className="border-t border-border px-3 py-2 text-[11px] text-destructive"
+        >
+          {ui("Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.")}
+        </p>
       )}
       {feedback && (
         <LiveViewAiFeedbackStatus

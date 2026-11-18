@@ -16,6 +16,7 @@ import { useSettings } from "@/lib/hooks/use-settings";
 import { useModelUpsellGating } from "@/lib/hooks/use-model-upsell-gating";
 import { usePiModels } from "@/lib/hooks/use-pi-models";
 import { modelAllowanceNotice } from "@/lib/chat/model-allowance-cost";
+import { isHostedScreenpipeProvider } from "@/lib/chat/provider-errors";
 import {
   useMemo,
   useState,
@@ -265,8 +266,7 @@ export function AIProviderConfig({
   const [showApiKey, setShowApiKey] = useState(false);
   const { isManagedDeployment, policy: enterprisePolicy } = useManagedPolicy();
   const aiPresetPolicy = enterprisePolicy.aiPresetPolicy ?? DEFAULT_ENTERPRISE_AI_PRESET_POLICY;
-  const showScreenpipeCloud =
-    !isManagedDeployment || aiPresetPolicy.allow_screenpipe_cloud;
+  const showScreenpipeCloud = false;
   const { piModels, isLoading: loadingPiModels, upgradeEligible } = usePiModels();
   const showUpsell = useModelUpsellGating(upgradeEligible);
 
@@ -345,11 +345,10 @@ export function AIProviderConfig({
     (adapter) => adapter.id === "custom",
   );
 
-  // A preset saved while the flag was on must not leave this editor stuck on a
-  // provider whose picker is no longer rendered.
+  // 已隐藏的连接不能继续提交；保留原数据，等待用户显式选择替代连接。
   useEffect(() => {
-    if (!acpEnabled && selectedProvider === "acp") {
-      setSelectedProvider("screenpipe-cloud");
+    if (isHostedScreenpipeProvider(selectedProvider) || (!acpEnabled && selectedProvider === "acp")) {
+      setSelectedProvider(null);
     }
   }, [acpEnabled, selectedProvider]);
 
@@ -750,6 +749,12 @@ export function AIProviderConfig({
           })}
 
         </div>
+
+        {isHostedScreenpipeProvider(formData.provider) && (
+          <p role="alert" className="text-xs text-destructive">
+            {ui("Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.")}
+          </p>
+        )}
 
         {!selectedProvider && (
           <p className="text-xs text-muted-foreground">
@@ -1545,11 +1550,12 @@ export const AIPresetsSelector = ({
     return defaultPreset?.id || aiPresets[0]?.id || undefined;
   }, [aiPresets, isControlled, controlledPresetId]);
 
-  // Check if selected preset requires login
-  const selectedPresetRequiresLogin = useMemo(() => {
+  // 旧 Screenpipe Cloud（screenpipe-cloud / pi）不可执行；保留条目供修复，
+  // 登录不能让它恢复，必须显式选择其他连接。
+  const selectedPresetRequiresRepair = useMemo(() => {
     const preset = aiPresets.find((p) => p.id === selectedPreset);
-    return preset?.provider === "screenpipe-cloud" && !settings?.user?.token;
-  }, [aiPresets, selectedPreset, settings?.user?.token]);
+    return isHostedScreenpipeProvider(preset?.provider);
+  }, [aiPresets, selectedPreset]);
 
   const selectedPresetData = useMemo(
     () => aiPresets.find((p) => p.id === selectedPreset),
@@ -1899,25 +1905,20 @@ export const AIPresetsSelector = ({
   return (
     <>
       <div className={cn("flex flex-col w-full gap-2", containerClassName)}>
-        {!isControlled && selectedPresetRequiresLogin && !showModelOnly && (
-          <div className="flex items-center gap-2 p-2 text-sm bg-muted border border-border rounded-lg">
+        {!isControlled && selectedPresetRequiresRepair && !showModelOnly && (
+          <div role="alert" className="flex items-center gap-2 p-2 text-sm bg-muted border border-border rounded-lg">
             <AlertTriangle className="h-4 w-4 text-muted-foreground shrink-0" />
             <span className="text-foreground flex-1">
-              Login required to use Screenpipe Cloud
+              {ui("Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.")}
             </span>
-            {showLoginCta && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="shrink-0 h-7 text-xs border-border hover:bg-muted"
-                onClick={async () => {
-                  await commands.showWindow({ Home: { page: "account" } });
-                }}
-              >
-                <LogIn className="h-3 w-3 mr-1" />
-                Login
-              </Button>
-            )}
+            <Button
+              variant="outline"
+              size="sm"
+              className="shrink-0 h-7 text-xs border-border hover:bg-muted"
+              onClick={() => handleOpenChange(true)}
+            >
+              {ui("Select AI preset...")}
+            </Button>
           </div>
         )}
         <div className="flex w-full items-center gap-2">
@@ -1940,7 +1941,7 @@ export const AIPresetsSelector = ({
                   className={cn(
                     "w-full justify-between hover:bg-accent hover:text-accent-foreground",
                     compact && "h-8 text-xs",
-                    selectedPresetRequiresLogin && "border-amber-500/50",
+                    selectedPresetRequiresRepair && "border-amber-500/50",
                     triggerClassName
                   )}
                 >
@@ -1950,7 +1951,7 @@ export const AIPresetsSelector = ({
                         "flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden",
                         providerIconOnly && "justify-center",
                       )}>
-                        {selectedPresetRequiresLogin && (
+                        {selectedPresetRequiresRepair && (
                           <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
                         )}
                         {/* The model name tells people what is selected; the
@@ -2025,7 +2026,7 @@ export const AIPresetsSelector = ({
                     ) : (
                       <div className="flex w-full items-center justify-between gap-2 overflow-hidden min-w-0">
                         <div className="flex items-center gap-2 min-w-0 flex-shrink overflow-hidden">
-                          {selectedPresetRequiresLogin && (
+                          {selectedPresetRequiresRepair && (
                             <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
                           )}
                           <span className="font-medium truncate text-left">
@@ -2055,9 +2056,9 @@ export const AIPresetsSelector = ({
               <TooltipContent>
                 {providerIconOnly ? (
                   <p>{selectedProviderName} · switch provider</p>
-                ) : selectedPresetRequiresLogin ? (
+                ) : selectedPresetRequiresRepair ? (
                   <p className="text-muted-foreground">
-                    Login required to use this preset
+                    {ui("Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.")}
                   </p>
                 ) : (
                   <p className="flex items-center gap-2">

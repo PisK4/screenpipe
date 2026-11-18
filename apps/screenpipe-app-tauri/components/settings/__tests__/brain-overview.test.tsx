@@ -12,7 +12,10 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { ACTIVE_AI_PRESET_STORAGE_KEY } from "@/lib/active-ai-preset";
+import {
+  ACTIVE_AI_PRESET_STORAGE_KEY,
+  PRESET_REASSIGNMENT_EVENT,
+} from "@/lib/active-ai-preset";
 
 const mocks = vi.hoisted(() => ({
   listBrainViews: vi.fn(),
@@ -31,6 +34,8 @@ const mocks = vi.hoisted(() => ({
   capture: vi.fn(),
   usageState: null as any,
   openBusinessUpgradeSurface: vi.fn(),
+  selectorPresetId: { current: "quality" },
+  listeners: new Map<string, (event: { payload: any }) => void>(),
 }));
 
 const localStorageMock = (() => {
@@ -52,7 +57,12 @@ vi.mock("posthog-js", () => ({
 }));
 
 vi.mock("@tauri-apps/api/event", () => ({
-  listen: vi.fn(async () => () => {}),
+  listen: vi.fn(
+    async (event: string, handler: (event: { payload: any }) => void) => {
+      mocks.listeners.set(event, handler);
+      return () => mocks.listeners.delete(event);
+    },
+  ),
 }));
 
 vi.mock("@/lib/utils/tauri", () => ({
@@ -97,12 +107,12 @@ vi.mock("@/lib/hooks/use-settings", () => ({
       aiPresets: [
         {
           id: "auto",
-          provider: "screenpipe-cloud",
-          url: "",
+          provider: "custom",
+          url: "http://127.0.0.1:11434/v1",
           model: "auto",
           defaultPreset: true,
           prompt: "",
-          apiKey: null,
+          apiKey: "test-key",
           maxContextChars: 100_000,
         },
         {
@@ -144,7 +154,7 @@ vi.mock("@/components/rewind/ai-presets-selector", () => ({
     <button
       type="button"
       data-testid="model-selector"
-      onClick={() => onControlledSelect?.({ id: "quality" })}
+      onClick={() => onControlledSelect?.({ id: mocks.selectorPresetId.current })}
     >
       {controlledPresetId ?? "model"}
     </button>
@@ -344,6 +354,8 @@ const processMapTemplate = {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.usageState = null;
+  mocks.selectorPresetId.current = "quality";
+  mocks.listeners.clear();
   mocks.openBusinessUpgradeSurface.mockResolvedValue(undefined);
   Object.defineProperty(window, "localStorage", {
     configurable: true,
@@ -982,7 +994,10 @@ describe("BrainOverview", () => {
     );
   });
 
-  it("disables exhausted hosted AI and opens the native upgrade surface", async () => {
+  it("keeps repair, not upgrade, for exhausted legacy hosted AI", async () => {
+    // 旧 Cloud 已不可执行，升级无法恢复它；修复选择器必须优先于配额/升级。
+    localStorage.setItem(ACTIVE_AI_PRESET_STORAGE_KEY, "quality");
+    mocks.selectorPresetId.current = "auto";
     mocks.usageState = {
       tier: "logged_in",
       used_today: 30,
@@ -998,23 +1013,150 @@ describe("BrainOverview", () => {
     });
     render(<BrainOverview />);
 
+    expect(
+      await screen.findByText(
+        "Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.",
+      ),
+    ).toBeInTheDocument();
     const prompt = (await screen.findByTestId(
       "live-view-ai-prompt",
     )) as HTMLTextAreaElement;
-    expect(prompt).toBeDisabled();
-    expect(prompt.placeholder).toBe("AI limit reached");
+    expect(prompt).not.toBeDisabled();
+    expect(prompt.placeholder).toBe(
+      "Select an AI connection to repair this preset.",
+    );
     expect(screen.getByTestId("live-view-ai-options")).toHaveAttribute(
       "aria-hidden",
-      "true",
+      "false",
     );
-    expect(screen.queryByTestId("live-view-ai-generate")).toBeNull();
+    expect(screen.getByTestId("model-selector")).toBeVisible();
+    expect(screen.queryByTestId("live-view-ai-upgrade")).toBeNull();
+    expect(mocks.openBusinessUpgradeSurface).not.toHaveBeenCalled();
+  });
 
-    fireEvent.click(screen.getByTestId("live-view-ai-upgrade"));
+  it("adopts the persisted replacement after its selected preset is deleted", async () => {
+    localStorage.setItem(ACTIVE_AI_PRESET_STORAGE_KEY, "quality");
+    mocks.listBrainViews.mockResolvedValue({
+      status: "ok",
+      data: [populatedView],
+    });
+    render(<BrainOverview />);
+    expect(await screen.findByTestId("model-selector")).toHaveTextContent(
+      "quality",
+    );
+
+    const listener = mocks.listeners.get(PRESET_REASSIGNMENT_EVENT);
+    expect(listener).toBeTruthy();
+    act(() => {
+      listener!({
+        payload: { removedPresetIds: ["quality"], replacementId: "auto" },
+      });
+    });
+
     await waitFor(() =>
-      expect(mocks.openBusinessUpgradeSurface).toHaveBeenCalledWith(
-        "live-view-ai-composer",
+      expect(screen.getByTestId("model-selector")).toHaveTextContent("auto"),
+    );
+    expect(
+      screen.queryByText(
+        "Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.",
+      ),
+    ).toBeNull();
+  });
+
+  it("ignores a deletion that did not remove the Brain selection", async () => {
+    localStorage.setItem(ACTIVE_AI_PRESET_STORAGE_KEY, "auto");
+    mocks.listBrainViews.mockResolvedValue({
+      status: "ok",
+      data: [populatedView],
+    });
+    render(<BrainOverview />);
+    expect(await screen.findByTestId("model-selector")).toHaveTextContent(
+      "auto",
+    );
+
+    const listener = mocks.listeners.get(PRESET_REASSIGNMENT_EVENT);
+    act(() => {
+      listener!({
+        payload: { removedPresetIds: ["quality"], replacementId: "auto" },
+      });
+    });
+    expect(screen.getByTestId("model-selector")).toHaveTextContent("auto");
+  });
+
+  it("keeps a missing saved connection unselected and recovers only after reselect", async () => {
+    localStorage.setItem(ACTIVE_AI_PRESET_STORAGE_KEY, "deleted");
+    mocks.selectorPresetId.current = "auto";
+    mocks.listBrainViews.mockResolvedValue({
+      status: "ok",
+      data: [populatedView],
+    });
+    mocks.generateLiveViewWithPi.mockResolvedValue({
+      title: populatedView.title,
+      timeRange: populatedView.timeRange,
+      periodPolicy: populatedView.periodPolicy,
+      note: "Recovered after explicit selection.",
+      blocks: [],
+    });
+    render(<BrainOverview />);
+
+    expect(await screen.findByTestId("model-selector")).toHaveTextContent("model");
+    const prompt = await screen.findByTestId("live-view-ai-prompt");
+    fireEvent.change(prompt, { target: { value: "build a dashboard" } });
+    const generate = screen.getByTestId("live-view-ai-generate");
+    expect(generate).toBeDisabled();
+    fireEvent.click(generate);
+    expect(mocks.generateLiveViewWithPi).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId("model-selector"));
+    await waitFor(() =>
+      expect(screen.getByTestId("model-selector")).toHaveTextContent("auto"),
+    );
+    expect(screen.getByTestId("live-view-ai-generate")).toBeEnabled();
+    fireEvent.click(screen.getByTestId("live-view-ai-generate"));
+    await waitFor(() =>
+      expect(mocks.generateLiveViewWithPi).toHaveBeenCalledWith(
+        expect.objectContaining({
+          preset: expect.objectContaining({ id: "auto" }),
+        }),
       ),
     );
+  });
+
+  it("does not execute a legacy hosted preset and recovers through reselect", async () => {
+    localStorage.setItem(ACTIVE_AI_PRESET_STORAGE_KEY, "quality");
+    mocks.selectorPresetId.current = "auto";
+    mocks.listBrainViews.mockResolvedValue({
+      status: "ok",
+      data: [populatedView],
+    });
+    mocks.generateLiveViewWithPi.mockResolvedValue({
+      title: populatedView.title,
+      timeRange: populatedView.timeRange,
+      periodPolicy: populatedView.periodPolicy,
+      note: "Recovered after explicit selection.",
+      blocks: [],
+    });
+    render(<BrainOverview />);
+
+    expect(
+      await screen.findByText(
+        "Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.",
+      ),
+    ).toBeInTheDocument();
+    const prompt = await screen.findByTestId("live-view-ai-prompt");
+    fireEvent.change(prompt, { target: { value: "build a dashboard" } });
+    const generate = screen.getByTestId("live-view-ai-generate");
+    expect(generate).toBeDisabled();
+    fireEvent.click(generate);
+    expect(mocks.generateLiveViewWithPi).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId("model-selector"));
+    await waitFor(() =>
+      expect(screen.getByTestId("model-selector")).toHaveTextContent("auto"),
+    );
+    expect(screen.getByTestId("live-view-ai-generate")).toBeEnabled();
+    fireEvent.click(screen.getByTestId("live-view-ai-generate"));
+    await waitFor(() => expect(mocks.generateLiveViewWithPi).toHaveBeenCalled());
   });
 
   it("hides time-range UI when the dashboard owns a fixed period", async () => {
