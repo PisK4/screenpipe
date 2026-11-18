@@ -2039,4 +2039,34 @@ mod tests {
         assert_eq!(started.status(), StatusCode::OK);
         assert!(db.get_most_recent_active_meeting().await.unwrap().is_some());
     }
+
+    #[tokio::test]
+    async fn diagnostics_resources_reports_shapes() {
+        let (app, _db) = setup_test_app().await;
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/diagnostics/resources")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let json = serde_json::from_slice::<serde_json::Value>(
+            &to_bytes(response.into_body(), usize::MAX).await.unwrap(),
+        )
+        .unwrap();
+
+        assert_eq!(json["schema_version"], 1);
+        assert!(json["generated_at"].is_string());
+        assert!(json["hot_cache"]["frame_entries"].is_u64());
+        assert!(json["hot_cache"]["estimated_total_bytes"].is_u64());
+        assert!(json["db"]["read_pool"]["max"].as_u64().unwrap() > 0);
+        assert!(json["db"]["write_pool"]["max"].as_u64().unwrap() > 0);
+        assert!(
+            json["db"]["cache_size_error"].is_null() || json["db"]["cache_size_error"].is_string()
+        );
+        assert!(json["screenshot"]["supported"].is_boolean());
+    }
 }

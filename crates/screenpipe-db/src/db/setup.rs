@@ -1135,6 +1135,14 @@ impl DatabaseManager {
         )
     }
 
+    /// 诊断用：返回读池、写池配置的最大连接数。
+    pub fn pool_limits(&self) -> (u32, u32) {
+        (
+            self.pool.options().get_max_connections(),
+            self.write_pool.options().get_max_connections(),
+        )
+    }
+
     /// Observe write-queue health: disk-I/O wedge detection + recovery state
     /// (degraded flag, consecutive fatal batches, in-process write-pool reopens,
     /// persistent-failure signals). The app polls this to surface "recording

@@ -20,6 +20,52 @@ static CAPTURE_SLOT: Lazy<Arc<CaptureSlot>> = Lazy::new(|| Arc::new(CaptureSlot:
 const DEADLINE: Duration = Duration::from_secs(5);
 const QUEUE_DEADLINE: Duration = Duration::from_secs(1);
 
+// 诊断计数：只做 Relaxed 累加，不加锁、不分配，不参与任何控制流。
+static PREPARES: AtomicU64 = AtomicU64::new(0);
+static PREPARED_FRAMES: AtomicU64 = AtomicU64::new(0);
+static PROBE_RENDERS: AtomicU64 = AtomicU64::new(0);
+static CAPTURE_RENDERS: AtomicU64 = AtomicU64::new(0);
+static RENDERS_TOTAL: AtomicU64 = AtomicU64::new(0);
+static BASE_RGBA_COPIES: AtomicU64 = AtomicU64::new(0);
+static RENDER_BYTES: AtomicU64 = AtomicU64::new(0);
+static PREPARE_BYTES: AtomicU64 = AtomicU64::new(0);
+static RESTORE_REUSES: AtomicU64 = AtomicU64::new(0);
+static RESTORE_SKIPS: AtomicU64 = AtomicU64::new(0);
+static RESTORE_SAMPLES: AtomicU64 = AtomicU64::new(0);
+static RESTORE_LAYER_CLONES: AtomicU64 = AtomicU64::new(0);
+static COVERAGE_SAMPLES: AtomicU64 = AtomicU64::new(0);
+static COVERAGE_CLONES: AtomicU64 = AtomicU64::new(0);
+
+fn pixel_bytes(width: u64, height: u64) -> u64 {
+    width.saturating_mul(height).saturating_mul(4)
+}
+
+fn count_pixel_bytes(width: u32, height: u32) -> u64 {
+    pixel_bytes(u64::from(width), u64::from(height))
+}
+
+/// 截图合成累计计数快照；与 `super::ScreenshotRenderStats` 字段一一对应。
+pub(super) fn render_stats() -> super::ScreenshotRenderStats {
+    let load = |counter: &AtomicU64| counter.load(Ordering::Relaxed);
+    super::ScreenshotRenderStats {
+        supported: true,
+        prepares: load(&PREPARES),
+        prepared_frames: load(&PREPARED_FRAMES),
+        probe_renders: load(&PROBE_RENDERS),
+        capture_renders: load(&CAPTURE_RENDERS),
+        renders_total: load(&RENDERS_TOTAL),
+        base_rgba_copies: load(&BASE_RGBA_COPIES),
+        render_bytes: load(&RENDER_BYTES),
+        prepare_bytes: load(&PREPARE_BYTES),
+        restore_reuses: load(&RESTORE_REUSES),
+        restore_skips: load(&RESTORE_SKIPS),
+        restore_samples: load(&RESTORE_SAMPLES),
+        restore_layer_clones: load(&RESTORE_LAYER_CLONES),
+        coverage_samples: load(&COVERAGE_SAMPLES),
+        coverage_clones: load(&COVERAGE_CLONES),
+    }
+}
+
 struct CaptureSlot {
     semaphore: Arc<Semaphore>,
     generation: AtomicU64,
@@ -157,6 +203,7 @@ pub(super) async fn capture_filtered(
     capture_on_worker(CAPTURE_SLOT.clone(), DEADLINE, move || async move {
         ensure!(slot.is_active(), "screenshot capture invalidated");
         let rendered = producer.render(&requested_policy, &frame)?;
+        CAPTURE_RENDERS.fetch_add(1, Ordering::Relaxed);
         ensure!(
             slot.is_active(),
             "screenshot capture invalidated during rendering"
@@ -219,6 +266,7 @@ async fn produce(id: u32, slot: Arc<super::stream::Slot>, producer: Arc<Producer
                         "continuous screenshot source recovered"
                     );
                 }
+                PREPARED_FRAMES.fetch_add(1, Ordering::Relaxed);
                 producer.publish(frame);
             }
             Err(error) => {
@@ -263,7 +311,9 @@ pub(super) async fn cached_preview(id: u32) -> anyhow::Result<Option<DynamicImag
     };
     capture_on_worker(CAPTURE_SLOT.clone(), DEADLINE, move || async move {
         ensure!(slot.is_active(), "screenshot preview invalidated");
-        Ok(Some(producer.render(&frame.policy, &frame)?.image))
+        let rendered = producer.render(&frame.policy, &frame)?;
+        PROBE_RENDERS.fetch_add(1, Ordering::Relaxed);
+        Ok(Some(rendered.image))
     })
     .await
 }
@@ -892,6 +942,20 @@ struct LayerImage {
     native_timestamp: bool,
 }
 
+/// 带诊断计数的深拷贝；克隆次数与语义与裸 `clone()` 完全一致。
+fn counted_layer_clone(layer: &LayerImage) -> LayerImage {
+    RESTORE_LAYER_CLONES.fetch_add(1, Ordering::Relaxed);
+    PREPARE_BYTES.fetch_add(
+        count_pixel_bytes(layer.pixels.width(), layer.pixels.height()),
+        Ordering::Relaxed,
+    );
+    layer.clone()
+}
+
+fn counted_optional_layer_clone(layer: &Option<LayerImage>) -> Option<LayerImage> {
+    layer.as_ref().map(counted_layer_clone)
+}
+
 #[derive(Clone, PartialEq, Eq, Hash)]
 struct LayerKey {
     monitor_id: u32,
@@ -978,7 +1042,7 @@ async fn restore_layer(
         let entry = cache
             .get(&key)
             .filter(|entry| Arc::ptr_eq(&entry.policy, policy));
-        let cached = entry.and_then(|entry| entry.image.clone());
+        let cached = entry.and_then(|entry| counted_optional_layer_clone(&entry.image));
         // Hold the attempt lock across the decision and its timestamp so two
         // monitors cannot both read the same "last attempt" and both sample.
         let mut last = LAST_SAMPLE_ATTEMPT
@@ -1001,11 +1065,22 @@ async fn restore_layer(
         (decision, cached)
     };
     match decision {
-        sampling::SampleDecision::Reuse => cached,
-        sampling::SampleDecision::Skip => None,
+        sampling::SampleDecision::Reuse => {
+            RESTORE_REUSES.fetch_add(1, Ordering::Relaxed);
+            cached
+        }
+        sampling::SampleDecision::Skip => {
+            RESTORE_SKIPS.fetch_add(1, Ordering::Relaxed);
+            None
+        }
         sampling::SampleDecision::Sample => {
+            RESTORE_SAMPLES.fetch_add(1, Ordering::Relaxed);
             match super::cg_window::capture_window_rgba(window.id(), rect.width, rect.height) {
                 Ok(pixels) => {
+                    PREPARE_BYTES.fetch_add(
+                        count_pixel_bytes(rect.width, rect.height),
+                        Ordering::Relaxed,
+                    );
                     let layer = LayerImage {
                         pixels,
                         captured_at: chrono::Utc::now(),
@@ -1015,7 +1090,7 @@ async fn restore_layer(
                     cache.insert(
                         key.clone(),
                         CachedLayer {
-                            image: Some(layer.clone()),
+                            image: Some(counted_layer_clone(&layer)),
                             policy: policy.clone(),
                             captured_at: Some(Instant::now()),
                             failed_until: None,
@@ -1037,12 +1112,17 @@ async fn restore_layer(
                     let (previous, captured_at) = cache
                         .get(&key)
                         .filter(|entry| Arc::ptr_eq(&entry.policy, policy))
-                        .map(|entry| (entry.image.clone(), entry.captured_at))
+                        .map(|entry| {
+                            (
+                                counted_optional_layer_clone(&entry.image),
+                                entry.captured_at,
+                            )
+                        })
                         .unwrap_or((None, None));
                     cache.insert(
                         key.clone(),
                         CachedLayer {
-                            image: previous.clone(),
+                            image: counted_optional_layer_clone(&previous),
                             policy: policy.clone(),
                             captured_at,
                             failed_until: Some(Instant::now() + sampling::FAILURE_COOLDOWN),
@@ -1064,8 +1144,14 @@ async fn restore_layer(
 /// stacked the system prompt. A failed capture withholds the frame; painting a
 /// display-sized black rectangle over the shell would destroy the capture.
 fn sample_coverage(window_id: u32, rect: super::scene::Rect) -> anyhow::Result<LayerImage> {
+    COVERAGE_SAMPLES.fetch_add(1, Ordering::Relaxed);
+    let pixels = super::cg_window::capture_window_rgba(window_id, rect.width, rect.height)?;
+    PREPARE_BYTES.fetch_add(
+        count_pixel_bytes(rect.width, rect.height),
+        Ordering::Relaxed,
+    );
     Ok(LayerImage {
-        pixels: super::cg_window::capture_window_rgba(window_id, rect.width, rect.height)?,
+        pixels,
         captured_at: chrono::Utc::now(),
         native_timestamp: false,
     })
@@ -1109,6 +1195,10 @@ impl PreparedFrame {
             self.height as u32,
             image::Rgba([0, 0, 0, 255]),
         );
+        RENDER_BYTES.fetch_add(
+            pixel_bytes(self.width as u64, self.height as u64),
+            Ordering::Relaxed,
+        );
         if let Some(base) = &self.base {
             let mut buffer = base.clone();
             let pixels = rgba(&mut buffer.0)?.into_rgba8();
@@ -1130,6 +1220,11 @@ impl PreparedFrame {
                     }
                 }
                 Draw::Coverage(rect, layer) => {
+                    COVERAGE_CLONES.fetch_add(1, Ordering::Relaxed);
+                    RENDER_BYTES.fetch_add(
+                        count_pixel_bytes(layer.pixels.width(), layer.pixels.height()),
+                        Ordering::Relaxed,
+                    );
                     let coverage = layer.pixels.clone();
                     if let Some(bounds) =
                         scene::paint_black_coverage(&mut canvas, &coverage, rect.x, rect.y)
@@ -1147,6 +1242,7 @@ impl PreparedFrame {
                 }
             }
         }
+        RENDERS_TOTAL.fetch_add(1, Ordering::Relaxed);
         Ok(CapturedPixels {
             image: DynamicImage::ImageRgba8(canvas),
             captured_at: self.captured_at,
@@ -1176,6 +1272,7 @@ async fn prepare(
             remaining.as_secs_f64()
         ));
     }
+    PREPARES.fetch_add(1, Ordering::Relaxed);
     let detector = sources
         .ignore_incognito_windows
         .then(|| screenpipe_a11y::incognito::create_detector(sources.enhanced_incognito_detection));
@@ -1462,6 +1559,8 @@ pub(super) fn rgba(buf: &mut cv::ImageBuf) -> anyhow::Result<DynamicImage> {
             "invalid screenshot storage"
         );
         let data = unsafe { std::slice::from_raw_parts(ptr, len) };
+        BASE_RGBA_COPIES.fetch_add(1, Ordering::Relaxed);
+        RENDER_BYTES.fetch_add(pixel_bytes(w as u64, h as u64), Ordering::Relaxed);
         let mut image = image::RgbaImage::new(w as u32, h as u32);
         for (source, target) in data
             .chunks_exact(stride)
@@ -1856,6 +1955,43 @@ mod tests {
         assert_eq!(pixels.get_pixel(3, 0).0, [0, 0, 0, 255]);
         assert_eq!(pixels.get_pixel(6, 0).0, [0, 0, 0, 255]);
         assert_eq!(pixels.get_pixel(6, 6).0, [0, 255, 255, 255]);
+    }
+
+    #[test]
+    fn render_counters_account_for_composition_allocations() {
+        use super::super::scene::Rect;
+        let at = chrono::Utc::now();
+        let mut frame = prepared_for_test(at);
+        frame.operations.push(Draw::Coverage(
+            Rect {
+                x: 6,
+                y: 0,
+                width: 2,
+                height: 2,
+            },
+            LayerImage {
+                pixels: solid_rgba(2, 2, [255, 0, 255, 255]),
+                captured_at: at,
+                native_timestamp: true,
+            },
+        ));
+        let before = render_stats();
+        frame.render().unwrap();
+        frame.render().unwrap();
+        let after = render_stats();
+
+        // 同一测试二进制内其他用例会并行累加全局计数，只断言增量下界。
+        let renders = after.renders_total.saturating_sub(before.renders_total);
+        let base = after
+            .base_rgba_copies
+            .saturating_sub(before.base_rgba_copies);
+        let coverage = after.coverage_clones.saturating_sub(before.coverage_clones);
+        let bytes = after.render_bytes.saturating_sub(before.render_bytes);
+        assert!(renders >= 2);
+        assert!(base >= 2);
+        assert!(coverage >= 2);
+        // 每次 render：8x8 canvas + 8x8 base RGBA + 2x2 coverage。
+        assert!(bytes >= 2 * (8 * 8 * 4 + 8 * 8 * 4 + 2 * 2 * 4));
     }
 
     #[tokio::test]
