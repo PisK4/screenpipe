@@ -1855,13 +1855,14 @@ fn ensure_shared_pi_extensions(project_dir: &str) -> Result<(), String> {
 
 /// The files [`ensure_shared_pi_extensions`] writes, for the parity assertion.
 #[cfg(test)]
+// tinfoil.ts 不在共享清单内：core 的 ensure_tinfoil_extension 只负责删除旧入口，
+// 不再 seed 该扩展，也不写 lib/tinfoil-transport.ts、lib/glm-protocol.ts。
 const SHARED_PI_EXTENSION_FILES: &[&str] = &[
     "answer-recovery.ts",
     "self-improvement.ts",
     "chat-control.ts",
     "context-usage.ts",
     "context-pruning.ts",
-    "tinfoil.ts",
     "mcp-bridge.ts",
     "save-artifact.ts",
     "live-views.ts",
@@ -8868,12 +8869,8 @@ error: InstallFailed extracting tarball"#;
                 "{file} must be seeded for every Pi harness, native and pi-acp"
             );
         }
-        let transport = std::fs::read_to_string(ext_dir.join("tinfoil.ts"))
-            .expect("read seeded Tinfoil extension");
-        assert!(!transport.contains("__SCREENPIPE_PI_PACKAGE_JSON__"));
-        assert!(transport.contains("package.json"));
-        assert!(ext_dir.join("lib/tinfoil-transport.ts").is_file());
-        assert!(ext_dir.join("lib/glm-protocol.ts").is_file());
+        assert!(!ext_dir.join("tinfoil.ts").exists(),
+            "core's ensure_tinfoil_extension removes the legacy entry point");
         assert!(
             super::SHARED_PI_EXTENSION_FILES.contains(&"context-usage.ts"),
             "context-usage must stay in the shared set so pi-acp keeps the breakdown"
