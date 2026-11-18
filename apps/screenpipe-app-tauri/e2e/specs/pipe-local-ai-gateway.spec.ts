@@ -10,16 +10,15 @@
  * reconstructed provider config or a gateway unit-test request.
  */
 
-import {
-  existsSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { E2E_DATA_DIR } from "../helpers/app-launcher.js";
+import {
+  readGatewayLedger,
+  waitForGatewayLedger,
+  type GatewayLedgerSnapshot,
+} from "../helpers/gateway-request-ledger.js";
 import {
   authHeaders,
   getLocalApiConfig,
@@ -236,40 +235,53 @@ async function waitForExecution(executionId: number): Promise<void> {
   }
 }
 
-function capturedChatRequests(): CapturedGatewayRequest[] {
+function gatewayLedgerPath(): string {
   const path = process.env.SCREENPIPE_E2E_GATEWAY_INBOUND_REQUESTS_FILE;
-  if (!path || !existsSync(path)) return [];
-  try {
-    const requests = JSON.parse(readFileSync(path, "utf8"));
-    if (!Array.isArray(requests)) return [];
-    return requests.filter(
-      (request): request is CapturedGatewayRequest =>
-        request?.method === "POST" &&
-        typeof request?.url === "string" &&
-        new URL(request.url).pathname.endsWith("/v1/chat/completions"),
-    );
-  } catch {
-    return [];
-  }
+  if (!path) throw new Error("gateway request recorder is not configured");
+  return path;
+}
+
+function chatRequestsOnly(
+  snapshot: GatewayLedgerSnapshot<CapturedGatewayRequest>,
+): CapturedGatewayRequest[] {
+  return snapshot.requests.filter(
+    (request): request is CapturedGatewayRequest =>
+      request?.method === "POST" &&
+      typeof request?.url === "string" &&
+      new URL(request.url).pathname.endsWith("/v1/chat/completions"),
+  );
+}
+
+function capturedChatSnapshot(): GatewayLedgerSnapshot<CapturedGatewayRequest> {
+  const snapshot = readGatewayLedger<CapturedGatewayRequest>(
+    gatewayLedgerPath(),
+    "gateway request recorder",
+  );
+  return { ...snapshot, requests: chatRequestsOnly(snapshot) };
+}
+
+interface LedgerBaseline {
+  seq: number;
+  count: number;
+}
+
+function captureBaseline(): LedgerBaseline {
+  const snapshot = capturedChatSnapshot();
+  return { seq: snapshot.seq, count: snapshot.requests.length };
 }
 
 async function requestsAfter(
-  baseline: number,
+  baseline: LedgerBaseline,
   label: string,
 ): Promise<CapturedGatewayRequest[]> {
-  let requests: CapturedGatewayRequest[] = [];
-  await browser.waitUntil(
-    async () => {
-      requests = capturedChatRequests();
-      return requests.length > baseline;
-    },
-    {
-      timeout: t(20_000),
-      interval: 100,
-      timeoutMsg: `${label} did not reach the local hosted-AI Worker`,
-    },
+  const snapshot = await waitForGatewayLedger<CapturedGatewayRequest>(
+    gatewayLedgerPath(),
+    label,
+    (candidate) =>
+      candidate.seq > baseline.seq &&
+      chatRequestsOnly(candidate).length > baseline.count,
   );
-  return requests.slice(baseline);
+  return chatRequestsOnly(snapshot).slice(baseline.count);
 }
 
 function assertPipeHeaders(requests: CapturedGatewayRequest[]): string {
@@ -323,7 +335,7 @@ describe("Pipes: hosted gateway request identity", function () {
   });
 
   it("sends Pipe workload and stable nonblank affinity headers with and without saved history", async () => {
-    let baseline = capturedChatRequests().length;
+    let baseline = captureBaseline();
     const statelessExecution = await startRun();
     await waitForExecution(statelessExecution);
     const statelessRequests = await requestsAfter(
@@ -341,7 +353,7 @@ describe("Pipes: hosted gateway request identity", function () {
       throw new Error(`failed to enable Pipe history: ${updated.text}`);
     }
 
-    baseline = capturedChatRequests().length;
+    baseline = captureBaseline();
     const firstContinuedExecution = await startRun();
     await waitForExecution(firstContinuedExecution);
     const firstContinuedRequests = await requestsAfter(
@@ -350,7 +362,7 @@ describe("Pipes: hosted gateway request identity", function () {
     );
     const continuedAffinity = assertPipeHeaders(firstContinuedRequests);
 
-    baseline = capturedChatRequests().length;
+    baseline = captureBaseline();
     const secondContinuedExecution = await startRun();
     await waitForExecution(secondContinuedExecution);
     const secondContinuedRequests = await requestsAfter(
