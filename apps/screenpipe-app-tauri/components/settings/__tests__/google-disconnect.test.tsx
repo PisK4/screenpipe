@@ -9,7 +9,7 @@ import { GoogleDocsCard } from "../google-docs-card";
 
 const mocks = vi.hoisted(() => ({
   accounts: [] as { instance: string | null; display_name: string }[],
-  dismissNudge: vi.fn(), disconnect: vi.fn(), toast: vi.fn(), capture: vi.fn(), notify: vi.fn(),
+  dismissNudge: vi.fn(), disconnect: vi.fn(), toast: vi.fn(), notify: vi.fn(),
 }));
 vi.mock("@/lib/utils/tauri", () => ({ commands: {
   oauthListInstances: async () => ({ status: "ok", data: mocks.accounts }),
@@ -17,7 +17,6 @@ vi.mock("@/lib/utils/tauri", () => ({ commands: {
   oauthDisconnect: mocks.disconnect,
 } }));
 vi.mock("@/components/ui/use-toast", () => ({ toast: mocks.toast }));
-vi.mock("posthog-js", () => ({ default: { capture: mocks.capture } }));
 vi.mock("@/lib/connections-events", () => ({ notifyConnectionsUpdated: mocks.notify }));
 vi.mock("@/lib/calendar-nudge", () => ({ dismissCalendarNudge: mocks.dismissNudge }));
 vi.mock("@/lib/api", () => ({ localFetch: async () => ({ ok: false }) }));
@@ -71,7 +70,6 @@ for (const [id, Card] of [["google-calendar", GoogleCalendarCard], ["google-docs
           description: failure === "false" ? "Disconnect was not completed. Please try again." : "database is locked",
         })));
         expect(screen.getByText("First account")).toBeVisible();
-        expect(mocks.capture).not.toHaveBeenCalled();
         expect(mocks.notify).not.toHaveBeenCalled();
         expect(button).not.toBeDisabled();
         fireEvent.click(button);

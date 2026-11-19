@@ -12,7 +12,6 @@ const mocks = vi.hoisted(() => ({
   startCapture: vi.fn(),
   getBootPhase: vi.fn(),
   handleNextSlide: vi.fn(),
-  capture: vi.fn(),
   updateSettings: vi.fn(async () => undefined),
   settings: {
     aiPresets: [{}],
@@ -55,7 +54,6 @@ vi.mock("@tauri-apps/plugin-os", () => ({
   platform: vi.fn(() => "macos"),
   version: vi.fn(() => "15.0"),
 }));
-vi.mock("posthog-js", () => ({ default: { capture: mocks.capture } }));
 vi.mock("framer-motion", () => ({
   AnimatePresence: ({ children }: { children: React.ReactNode }) => children,
   motion: new Proxy(

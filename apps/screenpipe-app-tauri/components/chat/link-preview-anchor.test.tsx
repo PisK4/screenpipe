@@ -6,13 +6,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LinkPreviewAnchor } from "./link-preview-anchor";
 
-const { fetchRichLinkPreviewMock, posthogCaptureMock } = vi.hoisted(() => ({
+const { fetchRichLinkPreviewMock } = vi.hoisted(() => ({
   fetchRichLinkPreviewMock: vi.fn(),
-  posthogCaptureMock: vi.fn(),
-}));
-
-vi.mock("posthog-js", () => ({
-  default: { capture: posthogCaptureMock },
 }));
 
 vi.mock("@/lib/chat/link-preview", async (importOriginal) => {

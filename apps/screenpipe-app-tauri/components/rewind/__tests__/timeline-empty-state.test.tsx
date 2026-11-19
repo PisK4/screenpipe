@@ -66,7 +66,6 @@ const store = vi.hoisted(() => ({
 
 // Hoisted alongside the mocks — vi.mock factories run before module scope.
 const noop = vi.hoisted(() => () => {});
-const posthogCapture = vi.hoisted(() => vi.fn());
 const tauriEventListeners = vi.hoisted(() => new Map<string, Array<(event: { payload: unknown }) => void>>());
 
 vi.mock("@/lib/hooks/use-timeline-store", () => ({
@@ -273,8 +272,6 @@ vi.mock("@/lib/chat-utils", () => ({
 	formatShortcutDisplay: (s: string) => s,
 }));
 vi.mock("@/components/ui/use-toast", () => ({ toast: vi.fn() }));
-vi.mock("posthog-js", () => ({ default: { capture: posthogCapture } }));
-
 import Timeline from "@/components/rewind/timeline";
 import { commands } from "@/lib/utils/tauri";
 
@@ -307,7 +304,6 @@ beforeEach(() => {
 		visionReason: null,
 		hasCachedData: false,
 	});
-	posthogCapture.mockClear();
 	vi.mocked(commands.closeWindow).mockClear();
 	tauriEventListeners.clear();
 });
@@ -321,9 +317,6 @@ describe("Timeline empty state (mounted)", () => {
 		setStore({ frames: [aug5Frame()], hasCachedData: true });
 
 		render(<Timeline embedded />);
-		expect(
-			posthogCapture.mock.calls.some(([event]) => event === "timeline_time_to_first_frame"),
-		).toBe(false);
 
 		now = 1_125;
 		fireEvent.click(screen.getByRole("button", { name: "finish frame load" }));
@@ -339,9 +332,6 @@ describe("Timeline empty state (mounted)", () => {
 		render(<Timeline />);
 		now = 610_000;
 		fireEvent.click(screen.getByRole("button", { name: "finish frame load" }));
-		expect(
-			posthogCapture.mock.calls.some(([event]) => event === "timeline_time_to_first_frame"),
-		).toBe(false);
 
 		await waitFor(() => {
 			expect(tauriEventListeners.get("window-focused")?.length).toBeGreaterThan(0);

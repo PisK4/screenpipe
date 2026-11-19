@@ -8,7 +8,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   getOnboardingStatus: vi.fn(),
   setOnboardingStep: vi.fn(async () => undefined),
-  capture: vi.fn(),
   fetchRecentActivity: vi.fn().mockResolvedValue(null),
   local: false,
   enterprise: false,
@@ -18,7 +17,6 @@ vi.mock("@/lib/hooks/use-is-enterprise-build", () => ({
   useEnterpriseBuildStatus: () => ({ isEnterprise: mocks.enterprise, resolved: true, error: false }),
 }));
 vi.mock("@/lib/local-edition", () => ({ get LOCAL_EDITION() { return mocks.local; } }));
-vi.mock("posthog-js", () => ({ default: { capture: mocks.capture } }));
 vi.mock("@tauri-apps/api/event", () => ({
   listen: vi.fn(async () => () => {}),
 }));

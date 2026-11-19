@@ -83,7 +83,6 @@ const mocks = vi.hoisted(() => ({
 	setEnhancedAiSuggestions: vi.fn(),
 	showWindow: vi.fn(),
 	copyTextToClipboard: vi.fn(),
-	posthogCapture: vi.fn(),
 	openExternalUrl: vi.fn(),
 }));
 
@@ -104,10 +103,6 @@ vi.mock("@/lib/utils/tauri", () => ({
 		showWindow: mocks.showWindow,
 		copyTextToClipboard: mocks.copyTextToClipboard,
 	},
-}));
-
-vi.mock("posthog-js", () => ({
-	default: { capture: mocks.posthogCapture },
 }));
 
 vi.mock("@/lib/open-external-url", () => ({
@@ -208,7 +203,6 @@ describe("TimelineDailySummary", () => {
 		mocks.copyTextToClipboard
 			.mockReset()
 			.mockResolvedValue({ status: "ok", data: null });
-		mocks.posthogCapture.mockReset();
 	});
 
 	it("renders a compact icon-only trigger with an accessible label", () => {

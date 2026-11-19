@@ -141,6 +141,14 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
 - 命令与结果：`bun run typecheck`（`tsc --noEmit`）→ **exit 0**；`TZ=UTC bun run test` → **exit 0**（vitest **607 files passed / 1 skipped，6760 passed / 1 skipped**；bun **425 pass / 0 fail / 1278 expect，37 files**）；聚焦批次 `settings-sections account-section.subscription composer-controls-row usage-popover context-usage-panel workflow-access` → **7 files / 44 tests passed**。
 - 核对：`rg "referral-card|business-upgrade-card|account-plan-options|team-section|usage-section|free-plan-wall|usage-limits-panel|usage-limit-row" components app lib`（排除 `disk-usage-section` 的 `UsageSection` 子串）→ **0 有效引用**（仅 `lib/chat/quota-plan-label.test.ts` 一条历史注释）。
 
+**T030（2026-11-20，基线 HEAD `8393786cd`，`feature/local-product-cut` worktree）**：移除 WebView 遥测依赖并清理测试 mock。
+
+- `package.json` 删除 `posthog-js`（^1.359.1）与 `@sentry/react`（^8.55.0）；`bun install` → **exit 0**，`bun.lock` 移除 2 个包（`bun.lock` 与 `package.json` 同提交）。
+- 40 个测试文件的 `vi.mock("posthog-js"...)` 全部删除（最后 1 个 `import posthog from "posthog-js"` 在 `lib/workflows/notification.test.ts`，连同 `"wf-private"` 泄漏断言一并移除）；无 `@sentry/react` import/mock。
+- 删除仅剩遥测含义的断言与空 mock 字段：`use-onboarding`（改为「failed save 保留重试状态」）、`final-setup-step`（4 处断言，标题改为 native completion 失败路径）、`guide-video-adapter`（2 处）、`external-deeplink`（整条 analytics 隐私用例删除）、`timeline-empty-state`（2 处）、`use-keyword-search-store`（analytics 参数与 capture 循环）、`google-disconnect`、`plan-selection`、`login-gate`/`first-run-guide`/`auth-guard`/`plan-expiration`/`daily-summary`/`notification-bell`/`activity-ledger`/`permissions-step`/`pipe-install-dialog`/`meeting-one-tap-send`/`account-section`/`link-preview-anchor` 等只删 mock 字段与 clear。
+- 核对：`rg '"posthog-js"|"@sentry/react"' package.json bun.lock` → **0 hit**；`rg "posthog-js|@sentry/react"`（排除 node_modules、benchmark 夹具）→ **0 hit**。`components/__tests__/url-detection-benchmark-data.json` 中的 `posthog` 是历史 URL 识别样本，保留。
+- 命令与结果：`bun install` → exit 0（Removed: 2）；`bun run typecheck`（`tsc --noEmit`）→ **exit 0**；`TZ=UTC bun run test` → **exit 0**（vitest **607 files passed / 1 skipped，6759 passed / 1 skipped**；bun **425 pass / 0 fail / 1278 expect，37 files**）。较 T029 少 1 例：`external-deeplink` 的纯遥测用例已删。
+
 `<未运行：T031 写入 T027–T030 的实际命令、退出状态、用例数、浏览器 mock/WebView 冷启动与设置/引导/时间线/Chat 冒烟、改前改后证据。>`
 
 ## 5. 原生（桌面 Tauri/Rust）

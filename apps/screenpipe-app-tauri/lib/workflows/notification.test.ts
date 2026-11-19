@@ -1,8 +1,6 @@
 // screenpipe — AI that knows everything you've seen, said, or heard
 // https://screenpipe.com
 import { beforeEach, describe, expect, it, vi } from "vitest";
-vi.mock("posthog-js", () => ({ default: { capture: vi.fn() } }));
-import posthog from "posthog-js";
 import { workflowReviewLink, pendingWorkflowReview, rememberWorkflowReview, workflowReviewOpened, trackWorkflowOutcome } from "./notification";
 beforeEach(() => { window.history.replaceState(null, "", "/"); sessionStorage.clear(); vi.clearAllMocks(); vi.useRealTimers(); });
 describe("workflow notification navigation and outcomes", () => {
@@ -19,7 +17,6 @@ describe("workflow notification navigation and outcomes", () => {
     expect(pendingWorkflowReview()).toBeUndefined();
     trackWorkflowOutcome("workflow_feedback_saved", "wf-private");
     trackWorkflowOutcome("workflow_feedback_saved", "wf-private");
-    expect(JSON.stringify(vi.mocked(posthog.capture).mock.calls)).not.toContain("wf-private");
   });
   it("does not attribute unrelated workflows or expired visits", () => {
     vi.useFakeTimers(); vi.setSystemTime(100000);

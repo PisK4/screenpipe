@@ -15,7 +15,6 @@ const mocks = vi.hoisted(() => ({
   isSettingsLoaded: true,
   loadUser: vi.fn().mockResolvedValue(undefined),
   updateSettings: vi.fn(),
-  capture: vi.fn(),
   openLoginWindow: vi.fn(),
   hasAppEntitlement: vi.fn(),
   isDevLoginSkipEnabled: vi.fn().mockReturnValue(false),
@@ -47,7 +46,6 @@ vi.mock("@/lib/app-entitlement", () => ({
 vi.mock("@/lib/utils/tauri", () => ({
   commands: { openLoginWindow: mocks.openLoginWindow },
 }));
-vi.mock("posthog-js", () => ({ default: { capture: mocks.capture } }));
 vi.mock("framer-motion", () => ({
   motion: new Proxy(
     {},
@@ -74,7 +72,6 @@ beforeEach(() => {
   mocks.isSettingsLoaded = true;
   mocks.loadUser.mockReset().mockResolvedValue(undefined);
   mocks.updateSettings.mockClear();
-  mocks.capture.mockClear();
   mocks.hasAppEntitlement.mockReset();
   mocks.isDevLoginSkipEnabled.mockReturnValue(false);
   mocks.openLoginWindow.mockClear();

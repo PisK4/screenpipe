@@ -26,7 +26,6 @@ const mocks = vi.hoisted(() => ({
   getActivityHistory: vi.fn(),
   loadPersistedActivityHistory: vi.fn(),
   localFetch: vi.fn(),
-  posthogCapture: vi.fn(),
   reconcilePersistedActivityHistory: vi.fn(),
   refreshApiConfig: vi.fn(),
   routerPush: vi.fn(),
@@ -80,9 +79,6 @@ vi.mock("@tauri-apps/api/event", () => ({
     mocks.eventListeners.set(event, handler);
     return () => mocks.eventListeners.delete(event);
   }),
-}));
-vi.mock("posthog-js", () => ({
-  default: { capture: mocks.posthogCapture },
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mocks.routerPush }),

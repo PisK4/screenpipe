@@ -11,7 +11,6 @@ import type { ConnectedShareArtifact } from "@/lib/connected-share";
 const mocks = vi.hoisted(() => ({
   localFetch: vi.fn(),
   copyTextToClipboard: vi.fn(),
-  capture: vi.fn(),
   toast: vi.fn(),
   openExternal: vi.fn(),
   showChatWithPrefill: vi.fn(),
@@ -21,7 +20,6 @@ vi.mock("@/lib/api", () => ({ localFetch: mocks.localFetch }));
 vi.mock("@/lib/utils/tauri", () => ({
   commands: { copyTextToClipboard: mocks.copyTextToClipboard },
 }));
-vi.mock("posthog-js", () => ({ default: { capture: mocks.capture } }));
 vi.mock("@/components/ui/use-toast", () => ({
   useToast: () => ({ toast: mocks.toast }),
 }));

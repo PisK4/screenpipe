@@ -8,12 +8,11 @@ import FinalSetupStep from "./final-setup-step";
 import supportEvents from "@/lib/__tests__/fixtures/onboarding-support-events.json";
 import { writeBrowserLogNow } from "@/lib/logging/browser-log";
 import { ComposioRequestError } from "@/lib/composio";
-const mocks = vi.hoisted(() => ({ fetch: vi.fn(), spawn: vi.fn(), capture: vi.fn(), receipt: vi.fn(), gmailStatus: vi.fn(), authorize: vi.fn(), register: vi.fn(), open: vi.fn(), calendarStatus: vi.fn(), calendarConnect: vi.fn(), presets: [{ id: "local", model: "local-test", provider: "native-ollama", defaultPreset: true }] }));
+const mocks = vi.hoisted(() => ({ fetch: vi.fn(), spawn: vi.fn(), receipt: vi.fn(), gmailStatus: vi.fn(), authorize: vi.fn(), register: vi.fn(), open: vi.fn(), calendarStatus: vi.fn(), calendarConnect: vi.fn(), presets: [{ id: "local", model: "local-test", provider: "native-ollama", defaultPreset: true }] }));
 vi.mock("@/lib/api", () => ({ localFetch: mocks.fetch }));
 vi.mock("@/lib/hooks/use-settings", () => ({ useSettings: () => ({ settings: { aiPresets: mocks.presets } }) }));
 vi.mock("@/lib/utils/tauri", () => ({ commands: { spawnScreenpipe: mocks.spawn, oauthStatus: mocks.calendarStatus, oauthConnect: mocks.calendarConnect } }));
 vi.mock("@/lib/pipe-install-receipt", () => ({ publishPipeInstalledReceipt: mocks.receipt }));
-vi.mock("posthog-js", () => ({ default: { capture: mocks.capture } }));
 vi.mock("@/lib/logging/browser-log", () => ({ writeBrowserLogNow: vi.fn() }));
 vi.mock("@/lib/composio", async () => ({ ...await vi.importActual("@/lib/composio"), fetchComposioStatus: mocks.gmailStatus, authorizeComposioToolkit: mocks.authorize, registerComposioMcpServer: mocks.register }));
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: mocks.open }));
@@ -65,7 +64,6 @@ describe("default onboarding setup", () => {
     expect(writes().map(([path]) => path)).toEqual(["/pipes/store/install", "/pipes/digital-clone/config", "/pipes/digital-clone/enable", "/pipes/bundled/speaker-reconciliation/install", "/pipes/speaker-reconciliation/config", "/pipes/speaker-reconciliation/enable", "/pipes/bundled/skill-learning/install", "/pipes/skill-learning/config", "/pipes/skill-learning/enable"]);
     expect(JSON.parse(writes()[1][1].body)).toEqual({ agent: "pi", preset: ["local"], cloud_agent: null });
     expect(tasks.get("digital-clone")?.enabled).toBe(true); expect(tasks.get("speaker-reconciliation")?.enabled).toBe(true);
-    expect(mocks.capture.mock.calls.some(([name]) => name === "first_run_next_step_selected")).toBe(false);
   });
   it("respects learning opt-out and never installs recap without Gmail", async () => {
     const next = vi.fn(); render(<FinalSetupStep handleNextSlide={next} />); fireEvent.click(screen.getByRole("switch", { name: /Improve my skills/ })); start();
@@ -108,7 +106,6 @@ describe("default onboarding setup", () => {
     fireEvent.click(screen.getByRole("button", { name: "Finish setup later" }));
     await waitFor(() => expect(next).toHaveBeenCalledTimes(1));
     expect(writes()).toHaveLength(completedWrites);
-    expect(mocks.capture.mock.calls.some(([event]) => event === "onboarding_defaults_completed")).toBe(false);
   });
   it("reports a suppressed installed task without reinstalling or retrying the read", async () => {
     mocks.fetch.mockImplementation((path, init) => path === "/pipes/digital-clone"
@@ -182,8 +179,7 @@ describe("default onboarding setup", () => {
     const previousWrites = writes().length; fireEvent.click(screen.getByRole("button", { name: "Retry setup" }));
     await waitFor(() => expect(next).toHaveBeenCalledTimes(2)); expect(writes()).toHaveLength(previousWrites);
   });
-  it("restores retry UI and keeps support evidence when analytics throws", async () => {
-    mocks.capture.mockImplementation(() => { throw new Error("analytics unavailable"); });
+  it("restores retry UI and keeps support evidence when native completion fails", async () => {
     const next = vi.fn().mockRejectedValueOnce(new Error("native completion failed")).mockResolvedValue(undefined);
     render(<FinalSetupStep handleNextSlide={next} />); start();
     await screen.findByRole("alert");
@@ -246,7 +242,6 @@ describe("default onboarding setup", () => {
     fireEvent.click(screen.getByRole("button", { name: "Connect Calendar" }));
     await screen.findByRole("alert");
     expect(writeBrowserLogNow).toHaveBeenCalledWith("warn", expect.stringContaining('"error_code":"authorization_denied"'));
-    expect(JSON.stringify(mocks.capture.mock.calls)).not.toContain("private-token");
     expect(JSON.stringify(vi.mocked(writeBrowserLogNow).mock.calls)).not.toContain("private-token");
     fireEvent.click(screen.getByRole("button", { name: "Connect Calendar" }));
     await screen.findByRole("button", { name: "Calendar connected" });

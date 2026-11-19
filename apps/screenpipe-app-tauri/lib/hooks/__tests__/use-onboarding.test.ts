@@ -27,7 +27,6 @@ const localStorageMock = (() => {
 const mocks = vi.hoisted(() => ({
   completeOnboarding: vi.fn(),
   resetOnboarding: vi.fn(),
-  capture: vi.fn(),
   emit: vi.fn().mockResolvedValue(undefined),
 }));
 
@@ -38,11 +37,6 @@ vi.mock("@/lib/utils/tauri", () => ({
   },
 }));
 
-vi.mock("posthog-js", () => ({
-  default: {
-    capture: mocks.capture,
-  },
-}));
 vi.mock("@/lib/logging/browser-log", () => ({ writeBrowserLogNow: vi.fn() }));
 
 vi.mock("@tauri-apps/api/event", () => ({
@@ -52,7 +46,6 @@ vi.mock("@tauri-apps/api/event", () => ({
 describe("useOnboarding measurement", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.capture.mockReset();
     vi.stubGlobal("localStorage", localStorageMock);
     localStorage.clear();
     useOnboarding.setState({
@@ -66,8 +59,7 @@ describe("useOnboarding measurement", () => {
     });
   });
 
-  it("does not let failed telemetry strand native completion or its retry state", async () => {
-    mocks.capture.mockImplementation(() => { throw new Error("analytics unavailable"); });
+  it("keeps native completion retry state after a failed save", async () => {
     mocks.completeOnboarding.mockResolvedValueOnce({ status: "error", error: "store unavailable" });
     await expect(useOnboarding.getState().completeOnboarding({ method: "setup_finished" })).rejects.toThrow("store unavailable");
     expect(useOnboarding.getState().isLoading).toBe(false);
@@ -81,7 +73,6 @@ describe("useOnboarding measurement", () => {
   it("records intent before native completion closes the webview", async () => {
     localStorage.setItem("screenpipe:pipes-collapsed", "true");
     mocks.completeOnboarding.mockImplementationOnce(async () => {
-      expect(mocks.capture.mock.calls.some(([event]) => event === "onboarding_completed")).toBe(false);
       return { status: "ok", data: null };
     });
 

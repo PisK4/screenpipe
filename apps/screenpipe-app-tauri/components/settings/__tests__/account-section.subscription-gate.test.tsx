@@ -36,7 +36,6 @@ const mocks = vi.hoisted(() => ({
   piUpdateConfig: vi.fn().mockResolvedValue(undefined),
   getCloudToken: vi.fn().mockResolvedValue("test-cloud-token"),
   dataSyncFetch: vi.fn(),
-  capture: vi.fn(),
   openUrl: vi.fn().mockResolvedValue(undefined),
   eventHandlers: new Map<string, (event: any) => unknown>(),
   listen: vi.fn(async (event: string, handler: (event: any) => unknown) => {
@@ -89,8 +88,6 @@ vi.mock("@/lib/api", () => ({ localFetch: vi.fn() }));
 vi.mock("@/lib/http/tauri-fetch", () => ({
   tauriFetchWithDeadline: mocks.dataSyncFetch,
 }));
-vi.mock("posthog-js", () => ({ default: { capture: mocks.capture } }));
-
 // Tauri plugins the effect wires up on mount — keep them inert.
 vi.mock("@tauri-apps/plugin-shell", () => ({ open: mocks.openUrl }));
 vi.mock("@tauri-apps/plugin-deep-link", () => ({

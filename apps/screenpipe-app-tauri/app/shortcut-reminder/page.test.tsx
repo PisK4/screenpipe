@@ -100,10 +100,6 @@ vi.mock("@tauri-apps/api/dpi", () => ({
   },
 }));
 
-vi.mock("posthog-js", () => ({
-  default: { capture: vi.fn() },
-}));
-
 vi.mock("@/lib/hooks/use-platform", () => ({
   usePlatform: () => mocks.platform,
 }));

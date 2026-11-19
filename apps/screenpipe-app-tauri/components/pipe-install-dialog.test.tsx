@@ -24,7 +24,6 @@ const mocks = vi.hoisted(() => ({
   localFetch: vi.fn(),
   setSection: vi.fn(),
   toast: vi.fn(),
-  capture: vi.fn(),
   openFeedback: vi.fn(),
   risk: "safe" as "safe" | "warning" | "high",
 }));
@@ -57,10 +56,6 @@ vi.mock("@/lib/stores/feedback-store", () => ({
     selector: (state: { openFeedback: typeof mocks.openFeedback }) => unknown,
   ) => selector({ openFeedback: mocks.openFeedback }),
 }));
-vi.mock("posthog-js", () => ({
-  default: { capture: mocks.capture },
-}));
-
 function response(body: unknown): Response {
   return {
     ok: true,

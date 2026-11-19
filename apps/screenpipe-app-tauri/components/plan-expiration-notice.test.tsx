@@ -11,12 +11,6 @@ import {
 } from "./plan-expiration-notice";
 import type { AppUser } from "@/lib/app-entitlement";
 
-const analyticsMocks = vi.hoisted(() => ({ capture: vi.fn() }));
-
-vi.mock("posthog-js", () => ({
-  default: { capture: analyticsMocks.capture },
-}));
-
 // The notice reads the build flag so a team/enterprise plan is not called
 // "Business" here while the account section beside it says "Enterprise".
 // useManagedPolicy throws outside the app shell's provider, so stand in for it.

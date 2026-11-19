@@ -19,7 +19,6 @@ const mocks = vi.hoisted(() => ({
   openUrl: vi.fn(),
   foregroundAfterOAuth: vi.fn(),
   notifyConnectionsUpdated: vi.fn(),
-  capture: vi.fn(),
 }));
 
 vi.mock("@/lib/api", () => ({ localFetch: mocks.localFetch }));
@@ -42,10 +41,6 @@ vi.mock("@/lib/utils/tauri", () => ({
     oauthConnect: mocks.oauthConnect,
   },
 }));
-vi.mock("posthog-js", () => ({
-  default: { capture: mocks.capture },
-}));
-
 function response(body: unknown, ok = true): Response {
   return {
     ok,

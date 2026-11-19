@@ -6,7 +6,6 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  capture: vi.fn(),
   emit: vi.fn().mockResolvedValue(undefined),
   subscribe: vi.fn(() => vi.fn()),
 }));
@@ -18,7 +17,6 @@ vi.mock("@tauri-apps/api/event", () => ({ emit: mocks.emit }));
 vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => ({ label: "main" }),
 }));
-vi.mock("posthog-js", () => ({ default: { capture: mocks.capture } }));
 vi.mock("framer-motion", () => ({
   motion: new Proxy(
     {},
@@ -37,7 +35,6 @@ vi.mock("framer-motion", () => ({
 import FirstRunGuide from "./first-run-guide";
 
 beforeEach(() => {
-  mocks.capture.mockClear();
   mocks.emit.mockClear();
   mocks.subscribe.mockClear();
 });

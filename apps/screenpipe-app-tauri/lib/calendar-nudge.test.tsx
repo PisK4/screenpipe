@@ -19,7 +19,6 @@ const mocks = vi.hoisted(() => ({
   fetch: vi.fn(),
   notify: vi.fn(),
   log: vi.fn(),
-  capture: vi.fn(),
   persistedLogs: vi.fn(async () => {}),
 }));
 vi.mock("@/lib/hooks/use-settings", () => ({
@@ -51,7 +50,6 @@ vi.mock("@/lib/logging/browser-log", async () => {
     actual.writeBrowserLogNow(...args);
   } };
 });
-vi.mock("posthog-js", () => ({ default: { capture: mocks.capture } }));
 vi.mock("@/lib/notifications/actions", () => ({
   CALENDAR_CONNECTIONS_URL: "screenpipe://calendar-connections",
 }));

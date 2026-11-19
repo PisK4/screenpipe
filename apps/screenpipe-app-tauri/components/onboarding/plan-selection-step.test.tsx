@@ -20,7 +20,6 @@ import { buildLocalCheckoutReturnUrl } from "@/lib/onboarding-checkout-navigatio
 
 const mocks = vi.hoisted(() => ({
   loadUser: vi.fn(async () => undefined),
-  capture: vi.fn(),
   locale: "en",
   settings: {
     user: {
@@ -48,7 +47,6 @@ vi.mock("@/lib/hooks/use-settings", () => ({
 vi.mock("@/lib/web-url", () => ({
   screenpipeWebUrl: (path: string) => `https://example.test${path}`,
 }));
-vi.mock("posthog-js", () => ({ default: { capture: mocks.capture } }));
 vi.mock("@/lib/i18n/provider", () => ({ useUiLocale: () => mocks.locale }));
 
 import PlanSelectionStep from "./plan-selection-step";
@@ -105,7 +103,6 @@ describe("hosted onboarding checkout", () => {
     ).toBe(buildLocalCheckoutReturnUrl(window.location.href));
     expect(form.action).not.toContain("token-1");
     expect(screen.queryByRole("iframe")).not.toBeInTheDocument();
-    expect(JSON.stringify(mocks.capture.mock.calls)).not.toContain("token-1");
   });
 
   it("submits only once when the local controller rerenders", async () => {

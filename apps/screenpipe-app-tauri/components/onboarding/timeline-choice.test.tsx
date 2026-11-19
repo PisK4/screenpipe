@@ -17,7 +17,6 @@ import TimelineChoice from "./timeline-choice";
 const mocks = vi.hoisted(() => ({
   updateSettings: vi.fn().mockResolvedValue(undefined),
   settings: { deviceTier: undefined as string | null | undefined },
-  capture: vi.fn(),
 }));
 
 vi.mock("@/lib/hooks/use-settings", () => ({
@@ -25,12 +24,6 @@ vi.mock("@/lib/hooks/use-settings", () => ({
     settings: mocks.settings,
     updateSettings: mocks.updateSettings,
   }),
-}));
-
-vi.mock("posthog-js", () => ({
-  default: {
-    capture: mocks.capture,
-  },
 }));
 
 describe("TimelineChoice", () => {

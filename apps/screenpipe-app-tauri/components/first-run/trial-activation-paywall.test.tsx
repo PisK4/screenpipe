@@ -14,7 +14,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   locale: "en",
-  capture: vi.fn(),
   getCloudToken: vi.fn(),
   setOnboardingStep: vi.fn().mockResolvedValue({ status: "ok", data: null }),
   loadUser: vi.fn(),
@@ -25,7 +24,6 @@ const mocks = vi.hoisted(() => ({
   } | null,
 }));
 
-vi.mock("posthog-js", () => ({ default: { capture: mocks.capture } }));
 vi.mock("@/lib/i18n/provider", () => ({ useUiLocale: () => mocks.locale }));
 vi.mock("@/lib/hooks/use-settings", () => ({
   useSettings: () => ({

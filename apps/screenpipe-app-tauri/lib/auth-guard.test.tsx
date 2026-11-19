@@ -12,7 +12,6 @@ const mocks = vi.hoisted(() => ({
   loadUser: vi.fn().mockResolvedValue(undefined),
   updateSettings: vi.fn().mockResolvedValue(undefined),
   setCloudToken: vi.fn().mockResolvedValue(undefined),
-  capture: vi.fn(),
   toast: vi.fn(),
   state: { user: null as any },
   local: false,
@@ -41,8 +40,6 @@ vi.mock("@/lib/hooks/use-settings", () => ({
 vi.mock("@/lib/utils/tauri", () => ({
   commands: { setCloudToken: mocks.setCloudToken },
 }));
-
-vi.mock("posthog-js", () => ({ default: { capture: mocks.capture } }));
 
 vi.mock("@/components/ui/use-toast", () => ({ toast: mocks.toast }));
 vi.mock("@/components/ui/toast", () => ({ ToastAction: () => null }));
@@ -437,7 +434,6 @@ describe("installAuthInterceptor sign-out scoping", () => {
 
   beforeEach(() => {
     clearSession.mockClear();
-    mocks.capture.mockClear();
     originalFetch.mockReset();
   });
 
