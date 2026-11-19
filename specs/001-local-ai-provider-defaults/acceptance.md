@@ -7,7 +7,7 @@
 **实施 checkout**: 主 checkout 保留既有规格 WIP。T002 交付在 `screenpipe-worktrees/local-ai-launcher-delivery` 完成。T004 起在 `screenpipe-worktrees/local-ai-provider-foundation`（`fix/local-ai-provider-foundation`）实施，基线 `08286a58e81548af019f8ffd01b9696dba984cc2`。
 **决定 A 修订基线**: `Master-2@01e9093478ebdda5f04c244419788899e24b9e2e`；Provider merge `dee87bb405f9e14409c6613a8901bc33d33904e9` 为祖先。此前 T002 静态观察点为 `a7c2174a142a92fc9a2c6c0ac7be563e0addf5f0`，历史快照和行号不静默改成新观察。
 **规格输入**: `specs/001-local-ai-provider-defaults/`；原始研究基线 `3adbad2b958e74407e0b5bd8ec4604877180246d`，不以研究 SHA 代替验收。
-**最新结论（2026-11-19）**: T002 launcher 交付已进入共同基线，复验见 §9.3。T004 在独立实施 worktree 完成，官方队列原生回归 16 项通过，见 §9.4。T005 内部用途接线完成，默认 feature 17 项及显式 e2e feature 1 项通过，见 §9.5；用途尚未用于运行期会话校验。T006 启动准入与连接快照补差已落盘，最新定向原生回归 61 项通过，managed/personal 隔离子进程各 1 项通过；同一集合在 local-edition+e2e feature 与非 local-edition 默认 feature 下也分别通过 61 项及两个模式 probe。尚缺完整启动路径的零前置副作用与真实 App 构建矩阵证据，保持 `[ ]`，详见 §9.6。T007–T010 的实现与局部验证见 §9.7–§9.10；T011 的 PID 身份与目录约束补差及局部测试见 §9.11；T012 的新装种子收敛与去订阅重播种见 §9.12；T013 的未配置保存豁免、已绑定探测/六类错误前置与发现 origin/重定向边界见 §9.13；T014 的两个 preset 入口绑定/保真/窄屏回归见 §9.14（部分实现；连接存在时编辑器内新建/切换 ACP 入口待补）；以上任务按依赖顺序因 T006 未闭合保持 `[ ]`。绑定已生成并通过检查（§9.9），原生产品验收仍待执行。编译期共享 fixture 目前只在实施 worktree，交付时须随代码纳入同一提交树。2026-11-19 T017 已完成 Q1-US1 精确子集（13 files / 209 tests、typecheck 0）与 browser mock 视觉/交互证据（新装、未配置保存、旧 Cloud 修复、失效引用、两个编辑入口、375/320px、键盘），见 §9.17；T018–T038 尚未完成。
+**最新结论（2026-11-19）**: T002 launcher 交付已进入共同基线，复验见 §9.3。T004 在独立实施 worktree 完成，官方队列原生回归 16 项通过，见 §9.4。T005 内部用途接线完成，默认 feature 17 项及显式 e2e feature 1 项通过，见 §9.5；用途尚未用于运行期会话校验。T006 启动准入与连接快照补差已落盘，最新定向原生回归 61 项通过，managed/personal 隔离子进程各 1 项通过；同一集合在 local-edition+e2e feature 与非 local-edition 默认 feature 下也分别通过 61 项及两个模式 probe。尚缺完整启动路径的零前置副作用与真实 App 构建矩阵证据，保持 `[ ]`，详见 §9.6。T007–T010 的实现与局部验证见 §9.7–§9.10；T011 的 PID 身份与目录约束补差及局部测试见 §9.11；T012 的新装种子收敛与去订阅重播种见 §9.12；T013 的未配置保存豁免、已绑定探测/六类错误前置与发现 origin/重定向边界见 §9.13；T014 的两个 preset 入口绑定/保真/窄屏回归见 §9.14（部分实现；连接存在时编辑器内新建/切换 ACP 入口待补）；以上任务按依赖顺序因 T006 未闭合保持 `[ ]`。绑定已生成并通过检查（§9.9），原生产品验收仍待执行。编译期共享 fixture 目前只在实施 worktree，交付时须随代码纳入同一提交树。2026-11-19 T017 已完成 Q1-US1 精确子集（13 files / 209 tests、typecheck 0）与 browser mock 视觉/交互证据（新装、未配置保存、旧 Cloud 修复、失效引用、两个编辑入口、375/320px、键盘），见 §9.17；T018 已完成交互 broker 的 preset 精确选择与启动前准入补差（原生定向 5 项、模块 6 项），见 §9.18；T019–T038 尚未完成。
 
 ## 1. 本轮环境、checkout 与未提交差异
 
@@ -77,6 +77,7 @@ HEAD:   a7c2174a142a92fc9a2c6c0ac7be563e0addf5f0
 | T015 | 实现与局部验证完成，已勾选 | 唯一明确默认语义：精确 ID 优先、失效 ID 保持未选中；零/多默认均不回落首项；删除重分配改用独立 `pickPresetReplacement`（唯一默认 → 仅剩一项 → 拒绝猜测）；定向 53 项、相邻消费者 68 项通过，全量 vitest 7359 passed（1 项与本次无关的既有日期断言失败），typecheck 0，见 §9.15 |
 | T016 | 已完成，已勾选 | 稳定空目录与所有构建零 Cloud catalog 核验；2 文件 46 项通过，见 §9.16 |
 | T017 | 已完成，已勾选 | Q1-US1 精确子集 13 files / 209 tests passed、typecheck 退出 0；browser mock 记录新装、未配置保存、旧 Cloud 修复、失效引用的操作前后，以及两个编辑入口、375/320px 与键盘焦点；见 §9.17 |
+| T018 | 已完成，已勾选 | 交互 broker 不再回落到首个 preset/任一默认项：显式 ID 精确匹配，失效 ID 与零/多默认返回修复错误；完整有效绑定在旧 provider 缺失/null/未知时通过，未绑定 unknown/Cloud 与坏协议启动前失败，ACP 保持 backend 合同；原生定向 5 项、模块 6 项通过，见 §9.18 |
 
 ## 3. Provider 历史复核与决定 A（最新 launcher 交付见 §9.3）
 
@@ -838,6 +839,29 @@ A-001/A-UI 阶段结论：
 - A-UI：设置页/连接面板与 rewind 两个编辑入口、旧 Cloud 与失效引用的操作前后、375/320px 与键盘焦点已有阶段证据；中文文案、每日总结与最终中英文视觉仍由 T029 补。
 
 边界：本节不运行完整 Q1（T030）、每日总结 consent/retry（T024/T025/T029）、原生派发或真实 capture；新增/未覆盖的错误分类、日志脱敏与重启持久性保持 not-run。T017 勾选只表示本任务范围内的 Q1-US1 子集与 browser mock 证据完成，不表示 FR-001–FR-004/FR-006/FR-008 或 SC-001/SC-002/SC-004 整体通过。
+
+### 9.18 T018 交互 broker 的 preset 选择与准入（2026-11-19）
+
+- `chat_control.rs` 的 `provider_config_for_chat_settings` 原先按「精确 `presetId` → 任一默认项 → 首个 preset」回落。现改为 `select_chat_preset()`：
+  - 有显式 `presetId` 时只做精确匹配；失效 ID 返回可操作错误（`AI preset '<id>' was not found; choose a valid preset in Chat settings.`），不回落默认项或首项。
+  - 无 `presetId` 时只接受恰好一个 `defaultPreset`；零个或多个都返回修复错误，不选首个默认或首项。
+  - 与 T015 的前端语义一致；交互 Chat 与 `run_pipe_in_existing_chat` 的 scheduled Pipe 共用同一选择函数，目标 chat 与 Queue/Steer 投递规则未改动。
+- 启动/投递前准入复用 `pi::validate_desktop_pi_provider`（提升为 `pub(crate)`，便于同 crate 的 broker 测试核验同一准入）：未绑定 unsupported provider、显式 `screenpipe-cloud`、缺失或不支持的连接协议在 start 前失败；完整有效绑定即使旧 provider 缺失/null/未知仍通过，执行 provider 由连接协议派生，旧字段不参与。运行中投递的再准入沿用 T007 的 `validate_running_session_admission`（既有 `local_ai_t007_running_snapshot_readmission_rejects_stale_and_cloud`），本节未重复实现。ACP preset 保持 backend 合同，不套 raw Pi 的 model/Cloud 规则。
+- 代码变更：`src-tauri/src/chat_control.rs` 与 `src-tauri/src/pi.rs`；后者只调整 `validate_desktop_pi_provider` 的可见性与注释。
+
+```bash
+cd apps/screenpipe-app-tauri
+export PATH="$(dirname "$(rustup which cargo)"):$PATH"
+SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached SCREENPIPE_ENCRYPT_STORE=0 bun run test:tauri --bin screenpipe-app -- local_ai_t018 --nocapture
+SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached SCREENPIPE_ENCRYPT_STORE=0 bun run test:tauri --bin screenpipe-app -- chat_control::tests --nocapture
+```
+
+- T018 过滤：**5 passed / 0 failed / 1616 filtered out**，构建 1m24s（`/tmp/screenpipe-001-t018/t018-native.log`）。
+- `chat_control::tests` 全模块：**6 passed / 0 failed / 1615 filtered out**（含既有 T006 chat 回归，`t018-chat-control-module.log`）。
+- 构建重写的四份 `src-tauri/gen/schemas/*` 已仅按该四路径还原，`git diff --exit-code` 退出 0。
+- 覆盖：显式 ID 精确匹配与失效 ID 不回落；无引用时零/多默认拒绝、唯一默认通过；完整绑定在 provider 缺失/null/未知下可解析且通过准入；未绑定 unsupported provider/Cloud 与缺失/不支持协议在准入前失败；ACP 保持 backend 合同。
+
+边界：未执行真实 App、窗口/事件投递或 E2E；运行中投递的端到端行为由 T033/T034 验证；scheduled Pipe 的 chat 选择与 Queue/Steer 语义未改，仍由后续矩阵覆盖。本节勾选不代表 SC-002/SC-006 或 US2 整体通过。
 
 ## 10. 边界声明
 

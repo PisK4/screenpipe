@@ -3121,7 +3121,8 @@ fn resolved_pi_endpoint(config: &PiProviderConfig) -> Result<String, String> {
 }
 
 /// 纯准入检查；用途和组织模式均不能豁免 raw Pi 的托管目标禁令。
-fn validate_desktop_pi_provider(
+/// `pub(crate)` 供 broker 内联测试核验“启动/投递前拒绝”与解析使用同一准入。
+pub(crate) fn validate_desktop_pi_provider(
     config: Option<&PiProviderConfig>,
     forbidden_gateway_origins: &[url::Url],
     _scope: PiStartScope,
