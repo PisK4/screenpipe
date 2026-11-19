@@ -82,6 +82,7 @@ HEAD:   a7c2174a142a92fc9a2c6c0ac7be563e0addf5f0
 | T020 | 已完成，已勾选 | Provider 失败受控投影覆盖全部失败出口；前端 10 文件 265 项、typecheck 0、原生 `pi::tests` 116 项与三个 eval grader 通过，见 §9.20 |
 | T021 | 已完成，已勾选（场景） | 生命周期 E2E 场景与 harness 账本/设置/拒绝启动 API 落盘；helper 25 项通过、e2e 定向 tsc 无新增（全量 40 条既有诊断）；真实 App suite 留给 T033/T034，见 §9.21 |
 | T022 | 已完成，已勾选 | local/普通两种构建清单 1633/1632 个条目、`local_ai_` 各 29 项；local `local_ai_` 28 passed + 1 ignored（隔离探针两次 1 passed），4 个 store 恢复用例、`app_mode`、`local_edition` 均通过，见 §9.22 |
+| T023 | 已完成，已勾选（场景与原生接线） | 补齐无 key 连接的原生 env 占位（`screenpipe-local-no-key`）；真实 Chat 无 key/BYOK 两条 lane 的 model 与 Auth 头精确断言；auth/timeout/unavailable/unknown 四类失败后原 Chat 重试、字段保真、raw marker 不入 UI；新增原生 1 项、`local_ai_` 28 passed + 1 ignored、helper 25 项、e2e tsc 无新增；真实 App suite 留给 T033，见 §9.23 |
 
 ## 3. Provider 历史复核与决定 A（最新 launcher 交付见 §9.3）
 
@@ -1028,6 +1029,30 @@ SCREENPIPE_LOCAL_EDITION=0 bun run test:tauri -- local_ai_ -- --nocapture
   - `local_edition::tests`：**1 passed / 0 failed**，exit 0（`/tmp/t022-native-local-local_edition.log`）。
 - 构建期间重写的四份 `src-tauri/gen/schemas/*` 已按路径还原，工作区未留下生成噪声。
 - 边界：本节只覆盖 T022 要求的本阶段 store/Pi/Chat 配置与恢复用例。完整后台调用矩阵在 T027 后由 T031 运行；真实 App 构建矩阵、managed fixture 与 TCC/采集验收仍为 not-run，不能由本节结果推断 SC-002/SC-004/SC-006 整体通过，也未向真实或收费 Provider 发请求。
+
+### 9.23 T023 无 key/BYOK 路由与四类 Provider 失败重试（2026-11-20，场景与原生接线完成；真实 App suite 由 T033 运行）
+
+- 发现并补齐一处原生接线缺口：`build_models_json_with_api_url` 对所有连接型 provider 写 `apiKey: "$SP_CONN_<hash>_API_KEY"`，但 spawn 侧原先只在 key 非空时才设置该 env。Pi 的 `provider-composer` 对无法解析的 `$VAR` 抛 `Failed to resolve API key for provider ...`，允许无 key 的本地连接因此连一次请求都发不出。修复：新增 `LOCAL_NO_KEY_PLACEHOLDER = "screenpipe-local-no-key"` 与 `pi_connection_api_key_env`，spawn 对非 ollama、非 codex-oauth 的连接始终设置 env——真实 BYOK key 原样优先，缺失/空白 key 用非秘密占位。未改 store、`auth.json`、OAuth、其他协议，也未改变准入判定（无 key 的 `anthropic-messages`/`gemini` 仍在启动前拒绝）。
+- E2E 场景（`apps/screenpipe-app-tauri/e2e/specs/local-ai-preset-lifecycle.spec.ts`）：
+  - 两条真实 Chat 路由：无 key 连接（`local-no-key-model`）Auth 头精确为 `Bearer screenpipe-local-no-key`；合成 BYOK 连接（`local-byok-model`，key `synthetic-lifecycle-byok-key`）Auth 头精确为 `Bearer <合成 key>`。每条 lane 都经 composer 选择器、真实发送和回复，断言目标 model 精确、选中项未变、preset/连接字段未被改写。Authorization 只留在 harness 进程内存，不写入 run-owned 账本。
+  - 四类失败后重试（同一 Chat）：auth `401 + invalid api key`、timeout `504 + upstream request timed out`、unavailable `503 + service unavailable`、unknown `418 + 无信号正文`。每类先等 Pi 自动重试结束（主按钮回到 Send）与错误卡片固定文案出现，断言 raw body marker 不进入消息区；随后恢复 fixture、清除捕获、点击最后一张错误卡片的 `Try again`，断言重试请求 model 精确、成功回复、选中项与 preset/连接字段不变、无 Screenpipe Cloud 修复文案，并在有独立网关账本的 lane 断言零网关请求。
+  - harness 支撑（`e2e/helpers/pi-conversation-harness.ts`）：`setGatewayErrorResponse(body, status)` 可指定状态码；`requestAuthorization(index)` 暴露内存中的第 N 个 chat 请求 Auth 头；`clearCaptures` 一并清空认证观测。
+- 验证命令与结果（全部在 `apps/screenpipe-app-tauri` 下执行）：
+
+```bash
+export PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH"
+SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run test:tauri -- local_no_key_connection -- --nocapture
+SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run test:tauri -- local_ai_ -- --nocapture
+bun x tsc -p e2e/tsconfig.json --noEmit
+bun test e2e/helpers/pi-conversation-harness.test.ts e2e/helpers/app-launcher.test.ts
+```
+
+  - 新增原生 `pi::tests::local_no_key_connection_uses_non_secret_env_placeholder`：**1 passed / 0 failed**，exit 0（`/tmp/t023-native-nokey.log`）。
+  - `local_ai_` 回归：主运行 **28 passed / 0 failed / 1 ignored**（ignored 的隔离探针由父测试以 `managed=false/true` 各跑 **1 passed**），exit 0（`/tmp/t023-native-local-ai.log`）。
+  - e2e tsc：exit 2，全量 **47** 条诊断，全部为既有 Bun types/implicit-any 诊断；与 T021 基线逐条一致，`local-ai-preset-lifecycle.spec.ts` 与 harness 无新增诊断（`/tmp/t023-tsc2.log`、`/tmp/t021b-tsc.log`）。
+  - helper 单测：**25 passed / 0 failed / 74 expect**，exit 0（`/tmp/t023-helper.log`）。
+- 构建期间重写的四份 `src-tauri/gen/schemas/*` 已按路径还原。
+- 边界：真实 App E2E 未运行（T033/T034），本节的场景代码与局部测试不构成实机通过。504 响应只证明受控分类落到 timeout 文案，不证明客户端真的等到自身超时；timeout 分类来源是 Pi 错误正文字符串，不是客户端计时。默认 lane 没有独立托管网关账本，因此只能断言账本内的零本地模型请求与无 Cloud 修复文案，不能证明网关请求数为零；该断言只在启用 `SCREENPIPE_E2E_LOCAL_AI_GATEWAY=true` 的 lane 生效。未向任何真实或收费 Provider 发请求。
 
 ## 10. 边界声明
 

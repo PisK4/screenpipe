@@ -118,11 +118,13 @@ export class PiConversationHarness {
   private responseDelayMs = 0;
   private remainingRetryFailures = 0;
   private gatewayErrorResponse: unknown | null = null;
+  private gatewayErrorStatus = 429;
   private scriptedToolCalls: ScriptedToolCall[] = [];
   private scriptedToolCallIndex = 0;
   private textResponse = "mock-ok";
   private streamUsage: StreamUsage | null = null;
   private readonly requests: unknown[] = [];
+  private readonly requestAuth: Array<string | null> = [];
   private readonly ledgerRequests: PiHarnessLedgerRequest[] = [];
   private ledgerSeq = 0;
   private readonly ledgerPath: string;
@@ -346,6 +348,7 @@ export class PiConversationHarness {
 
   async clearCaptures(): Promise<void> {
     this.requests.length = 0;
+    this.requestAuth.length = 0;
     this.ledgerRequests.length = 0;
     this.flushRequestLedger();
     await browser.execute(() => {
@@ -439,8 +442,9 @@ export class PiConversationHarness {
   }
 
   /** Return a stable gateway-shaped error until the spec clears it. */
-  setGatewayErrorResponse(body: unknown | null): void {
+  setGatewayErrorResponse(body: unknown | null, status = 429): void {
     this.gatewayErrorResponse = body;
+    this.gatewayErrorStatus = status;
   }
 
   /** Return these tool calls on consecutive model turns, then finish normally. */
@@ -599,6 +603,11 @@ export class PiConversationHarness {
     return this.requests[index];
   }
 
+  /** 第 `index` 个模型请求的 Authorization 头；只存在于进程内存。 */
+  requestAuthorization(index: number): string | null {
+    return this.requestAuth[index] ?? null;
+  }
+
   private async installWireRecorder(): Promise<void> {
     const installed = (await browser.executeAsync(
       (done: (ok: boolean) => void) => {
@@ -672,6 +681,12 @@ export class PiConversationHarness {
           body = JSON.parse(rawBody);
         } catch {}
         this.requests.push(body);
+        // 认证头只留在本进程内存里供断言，不进入 run-owned 账本。
+        this.requestAuth.push(
+          typeof request.headers.authorization === "string"
+            ? request.headers.authorization
+            : null,
+        );
         const requestModel =
           typeof (body as { model?: unknown } | null)?.model === "string"
             ? String((body as { model?: string }).model)
@@ -691,7 +706,7 @@ export class PiConversationHarness {
 
         if (this.gatewayErrorResponse !== null) {
           recordResult("gateway_error");
-          response.writeHead(429, {
+          response.writeHead(this.gatewayErrorStatus, {
             "content-type": "application/json",
           });
           response.end(JSON.stringify(this.gatewayErrorResponse));

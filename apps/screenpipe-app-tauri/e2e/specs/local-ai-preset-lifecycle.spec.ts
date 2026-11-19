@@ -15,6 +15,12 @@
  *   - a fully bound graph keeps executing when its legacy provider field is
  *     missing/null/unknown, selected and dispatched through the real Chat
  *     composer per variant, and the old values survive untouched;
+ *   - a no-key local connection and a synthetic BYOK connection each dispatch
+ *     through the real Chat with their own model and credential route (the
+ *     no-key route carries only the native non-secret placeholder);
+ *   - auth, timeout, unavailable and unknown provider failures each end in
+ *     their fixed copy, discard the raw body, and retry from the same chat
+ *     without changing the selected preset or model;
  *   - cancelling a repair edit writes nothing, and saving the fix can retry
  *     through the same chat entry.
  *
@@ -57,6 +63,19 @@ const STALE_CONNECTION_UI =
   "This AI preset's connection no longer exists. Choose a connection in Settings → AI connections.";
 const MISSING_MODEL_IN_LIST_UI =
   "This AI preset's model is not in the connection's model list. Pick an enabled model in Settings → AI presets.";
+const PROVIDER_AUTH_UI =
+  "The AI provider rejected the credentials. Check the API key for the selected connection in Settings → AI, then try again.";
+const PROVIDER_TIMEOUT_UI =
+  "The AI provider did not respond in time. Check that the local service or endpoint is running, then try again.";
+const PROVIDER_UNAVAILABLE_UI =
+  "The AI provider is unavailable right now. Check the local service or endpoint, then try again.";
+const PROVIDER_UNKNOWN_UI =
+  "This request failed before AI could answer. Check the selected provider in Settings → AI, then try again.";
+
+/** 原生对无 key 连接注入的内部非秘密占位（pi.rs `LOCAL_NO_KEY_PLACEHOLDER`）。 */
+const NO_KEY_PLACEHOLDER = "screenpipe-local-no-key";
+/** 合成 BYOK key：只用于本地 fixture，不是任何真实凭据。 */
+const SYNTHETIC_BYOK_KEY = "synthetic-lifecycle-byok-key";
 
 type JsonRecord = Record<string, any>;
 
@@ -200,6 +219,56 @@ async function waitForAssistantReply(text = "mock-ok"): Promise<void> {
       timeoutMsg: "local model reply never reached the chat",
     },
   );
+}
+
+/** 最后一条 assistant 消息包含指定文本；用于同一 Chat 内连续多轮断言。 */
+async function waitForLastAssistantText(text: string): Promise<void> {
+  await browser.waitUntil(
+    async () => {
+      const replies = (await $$(
+        '[data-testid="chat-message-assistant"]',
+      )) as unknown as Array<{ getText(): Promise<string> }>;
+      if (!replies.length) return false;
+      return (await replies[replies.length - 1].getText()).includes(text);
+    },
+    {
+      timeout: t(90_000),
+      interval: 250,
+      timeoutMsg: `last assistant message never contained '${text}'`,
+    },
+  );
+}
+
+/** 主按钮回到 Send 即表示本轮（含 Pi 自动重试）已经结束。 */
+async function waitForTurnIdle(): Promise<void> {
+  await browser.waitUntil(
+    async () => (await $('[aria-label="Send message"]')).isExisting(),
+    {
+      timeout: t(120_000),
+      interval: 200,
+      timeoutMsg: "chat turn never returned to idle",
+    },
+  );
+}
+
+/** 点击最后一张错误卡片上的 Try again。 */
+async function clickLastTryAgain(): Promise<void> {
+  const clicked = await browser.execute(() => {
+    const buttons = Array.from(document.querySelectorAll("button")).filter(
+      (candidate) => (candidate.textContent ?? "").trim() === "Try again",
+    );
+    const button = buttons[buttons.length - 1];
+    if (!button) return false;
+    (button as HTMLElement).click();
+    return true;
+  });
+  if (!clicked) throw new Error("no Try again button was found");
+}
+
+/** 整个消息区的可见文本；用于断言 raw provider 正文没有进入 UI。 */
+async function chatTranscriptText(): Promise<string> {
+  const scroll = await $('[data-testid="chat-message-scroll"]');
+  return scroll.getText();
 }
 
 /** 逐项保留检查；缺省 provider 键也必须继续缺失。 */
@@ -890,5 +959,228 @@ describe("Local AI preset lifecycle", function () {
       );
     }
     await waitForAssistantReply();
+  });
+
+  it("routes a no-key local connection and a synthetic BYOK connection through the real chat", async () => {
+    const noKeyConn = connection({
+      id: "conn-no-key",
+      name: "Local no-key connection",
+      endpoint: piConversation.modelBaseUrl(),
+      apiKey: null,
+      models: [
+        modelEntry("local-no-key-model", {
+          maxTokens: 1024,
+          maxContextChars: 65_536,
+        }),
+      ],
+    });
+    const byokConn = connection({
+      id: "conn-byok",
+      name: "Synthetic BYOK connection",
+      endpoint: piConversation.modelBaseUrl(),
+      apiKey: SYNTHETIC_BYOK_KEY,
+      models: [
+        modelEntry("local-byok-model", {
+          maxTokens: 1024,
+          maxContextChars: 65_536,
+        }),
+      ],
+    });
+    const noKeyPreset = preset({
+      id: "local-no-key-preset",
+      connectionId: noKeyConn.id,
+      model: "local-no-key-model",
+      defaultPreset: true,
+    });
+    const byokPreset = preset({
+      id: "local-byok-preset",
+      connectionId: byokConn.id,
+      model: "local-byok-model",
+    });
+    await seedAndReload({
+      presets: [noKeyPreset, byokPreset],
+      connections: [noKeyConn, byokConn],
+      activePresetId: noKeyPreset.id,
+    });
+
+    const seeded = await piConversation.readSettings();
+    const presetsBefore = JSON.parse(JSON.stringify(seeded.aiPresets));
+    const connectionsBefore = JSON.parse(JSON.stringify(seeded.aiConnections));
+
+    const lanes = [
+      {
+        presetId: noKeyPreset.id,
+        model: "local-no-key-model",
+        // 无 key 连接由原生注入内部非秘密占位；它绝不是用户凭据。
+        authorization: `Bearer ${NO_KEY_PLACEHOLDER}`,
+      },
+      {
+        presetId: byokPreset.id,
+        model: "local-byok-model",
+        authorization: `Bearer ${SYNTHETIC_BYOK_KEY}`,
+      },
+    ];
+
+    for (const lane of lanes) {
+      await openNewChat();
+      await selectPresetFromComposer(lane.presetId);
+      await waitForComposerEnabled();
+      const reply = `mock-ok-${lane.presetId}`;
+      piConversation.setTextResponse(reply);
+      await piConversation.clearCaptures();
+      await sendFromComposer(`hello from ${lane.presetId}`);
+      await piConversation.waitForRequestCount(1, `lane ${lane.presetId}`);
+
+      const body = piConversation.requestAt(0) as { model?: string };
+      if (body?.model !== lane.model) {
+        throw new Error(
+          `${lane.presetId} request targeted '${String(body?.model)}' instead of '${lane.model}'`,
+        );
+      }
+      // 认证头只在 harness 进程内存里断言；账本不保存原始头。
+      const authorization = piConversation.requestAuthorization(0);
+      if (authorization !== lane.authorization) {
+        throw new Error(
+          `${lane.presetId} sent an unexpected Authorization header`,
+        );
+      }
+      await waitForAssistantReply(reply);
+
+      const active = await browser.execute(() =>
+        localStorage.getItem("chat-active-preset-id"),
+      );
+      expect(active).toBe(lane.presetId);
+      // 执行不重写 preset/连接字段，也不把无 key 连接升级成 BYOK。
+      await expectPresetArrays(
+        presetsBefore,
+        connectionsBefore,
+        `lane ${lane.presetId}`,
+      );
+    }
+  });
+
+  it("keeps the preset and model across four provider failures and retries them from the same chat", async function () {
+    this.timeout(300_000);
+    const conn = connection({
+      id: "conn-failures",
+      endpoint: piConversation.modelBaseUrl(),
+      apiKey: null,
+      models: [
+        modelEntry("local-failure-model", {
+          maxTokens: 1024,
+          maxContextChars: 65_536,
+        }),
+      ],
+    });
+    const failurePreset = preset({
+      id: "failure-preset",
+      connectionId: conn.id,
+      model: "local-failure-model",
+      defaultPreset: true,
+    });
+    await seedAndReload({
+      presets: [failurePreset],
+      connections: [conn],
+      activePresetId: failurePreset.id,
+    });
+
+    const seeded = await piConversation.readSettings();
+    const presetsBefore = JSON.parse(JSON.stringify(seeded.aiPresets));
+    const connectionsBefore = JSON.parse(JSON.stringify(seeded.aiConnections));
+
+    const gatewayBaseline = gatewayInboundBaseline();
+    await openNewChat();
+    await selectPresetFromComposer(failurePreset.id);
+    await waitForComposerEnabled();
+
+    const cases = [
+      {
+        label: "auth",
+        status: 401,
+        // raw marker 只用于证明受控投影没有把正文带进 UI。
+        body: { error: { message: `invalid api key e2e-raw-auth-${E2E_RUN_ID}` } },
+        copy: PROVIDER_AUTH_UI,
+      },
+      {
+        label: "timeout",
+        status: 504,
+        body: {
+          error: `upstream request timed out e2e-raw-timeout-${E2E_RUN_ID}`,
+        },
+        copy: PROVIDER_TIMEOUT_UI,
+      },
+      {
+        label: "unavailable",
+        status: 503,
+        body: {
+          error: `service unavailable e2e-raw-unavailable-${E2E_RUN_ID}`,
+        },
+        copy: PROVIDER_UNAVAILABLE_UI,
+      },
+      {
+        label: "unknown",
+        status: 418,
+        body: { error: `e2e-raw-unknown-${E2E_RUN_ID}` },
+        copy: PROVIDER_UNKNOWN_UI,
+      },
+    ];
+
+    for (const failure of cases) {
+      const marker = `e2e-raw-${failure.label}`;
+      piConversation.setGatewayErrorResponse(failure.body, failure.status);
+      await piConversation.clearCaptures();
+      await sendFromComposer(`failure case ${failure.label}`);
+      await piConversation.waitForRequestCount(
+        1,
+        `${failure.label} failure request`,
+      );
+
+      // 先等本轮（含 Pi 自动重试）结束，错误卡片才会稳定。
+      await waitForLastAssistantText(failure.copy);
+      await waitForTurnIdle();
+      const transcript = await chatTranscriptText();
+      if (transcript.includes(marker)) {
+        throw new Error(
+          `${failure.label} failure leaked the raw provider body into the chat`,
+        );
+      }
+
+      // 恢复 fixture 后从同一 Chat 的最后一张错误卡片重试。
+      piConversation.setGatewayErrorResponse(null);
+      piConversation.setTextResponse(`mock-ok-${failure.label}`);
+      await piConversation.clearCaptures();
+      await clickLastTryAgain();
+      await piConversation.waitForRequestCount(
+        1,
+        `${failure.label} retry request`,
+      );
+
+      const retryBody = piConversation.requestAt(0) as { model?: string };
+      if (retryBody?.model !== "local-failure-model") {
+        throw new Error(
+          `${failure.label} retry targeted '${String(retryBody?.model)}' instead of the selected model`,
+        );
+      }
+      await waitForLastAssistantText(`mock-ok-${failure.label}`);
+
+      // 重试不换选中项，也不改写 preset/连接；全程没有 Cloud 修复状态。
+      const active = await browser.execute(() =>
+        localStorage.getItem("chat-active-preset-id"),
+      );
+      expect(active).toBe(failurePreset.id);
+      await expectPresetArrays(
+        presetsBefore,
+        connectionsBefore,
+        `${failure.label} retry`,
+      );
+      if ((await chatTranscriptText()).includes(HOSTED_GUIDANCE)) {
+        throw new Error(`${failure.label} retry fell back to Screenpipe Cloud`);
+      }
+    }
+
+    await expectNoGatewayRequestsSince(
+      gatewayBaseline,
+      "four provider failures",
+    );
   });
 });

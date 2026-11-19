@@ -3884,6 +3884,19 @@ fn pi_connection_env_prefix(connection_id: &str) -> String {
     format!("SP_CONN_{}", pi_connection_hash8(connection_id).to_uppercase())
 }
 
+/// 无 key 本地连接的内部非秘密占位值。
+///
+/// Pi 对 models.json 的 `$SP_CONN_*_API_KEY` 在 env 未定义时会拒绝解析，
+/// 允许无 key 的本地端点因此连一次请求都发不出去。占位值只用于完成
+/// provider 装配；它不是用户凭据，也不写入 auth.json。真实 BYOK key 永远优先。
+const LOCAL_NO_KEY_PLACEHOLDER: &str = "screenpipe-local-no-key";
+
+fn pi_connection_api_key_env(api_key: Option<&str>) -> &str {
+    api_key
+        .filter(|key| !key.trim().is_empty())
+        .unwrap_or(LOCAL_NO_KEY_PLACEHOLDER)
+}
+
 /// 连接 endpoint 必须是带 host 的 http(s) URL；空值或非法值 fail closed。
 fn validate_pi_connection_endpoint(url: &str) -> Result<(), String> {
     let valid_url = url::Url::parse(url).is_ok_and(|endpoint| {
@@ -4862,11 +4875,11 @@ pub(crate) async fn pi_start_inner(
                     }
                 }
             } else if config.protocol.as_deref() != Some("ollama") {
-                if let Some(ref api_key) = config.api_key {
-                    if !api_key.is_empty() {
-                        cmd.env(format!("{prefix}_API_KEY"), api_key);
-                    }
-                }
+                // 无 key 的连接也必须能发请求：注入非秘密占位，BYOK key 优先。
+                cmd.env(
+                    format!("{prefix}_API_KEY"),
+                    pi_connection_api_key_env(config.api_key.as_deref()),
+                );
             }
         } else {
             // 旧配置：保留既有环境变量名，仅为兼容旧 store。
@@ -10188,6 +10201,24 @@ error: InstallFailed extracting tarball"#;
         assert_eq!(second_entry["baseUrl"], "https://api.example.com/v1");
         assert_ne!(first_route, second_route);
         assert_ne!(first_entry["apiKey"], second_entry["apiKey"]);
+    }
+
+    #[test]
+    fn local_no_key_connection_uses_non_secret_env_placeholder() {
+        // BYOK key 原样注入；缺失或空白 key 用内部占位，保证 Pi 能完成
+        // `$SP_CONN_*_API_KEY` 解析并发起请求。
+        assert_eq!(
+            super::pi_connection_api_key_env(Some("sk-byok-synthetic")),
+            "sk-byok-synthetic"
+        );
+        assert_eq!(
+            super::pi_connection_api_key_env(None),
+            super::LOCAL_NO_KEY_PLACEHOLDER
+        );
+        assert_eq!(
+            super::pi_connection_api_key_env(Some("   ")),
+            super::LOCAL_NO_KEY_PLACEHOLDER
+        );
     }
 
     #[tokio::test]
