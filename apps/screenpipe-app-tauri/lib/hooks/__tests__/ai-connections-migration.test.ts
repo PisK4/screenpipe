@@ -123,6 +123,51 @@ describe("migrateAiConnections", () => {
     expect(connection.endpoint).toBe("http://127.0.0.1:1234/v1");
   });
 
+  it("新装未配置 local-ai 种子保持未绑定，不生成空连接", () => {
+    const seed: AIPreset = {
+      id: "local-ai",
+      provider: "custom",
+      apiKey: null,
+      url: "",
+      model: "",
+      maxContextChars: 128_000,
+      maxTokens: 4_096,
+      defaultPreset: true,
+      connectionId: null,
+      prompt: "keep my prompt",
+    };
+    const settings: Target = { aiPresets: [seed], aiConnections: [] };
+
+    expect(migrateAiConnections(settings)).toBe(false);
+    expect(settings.aiConnections).toEqual([]);
+    expect(settings.aiPresets?.[0]).toEqual(seed);
+  });
+
+  it("空项与其他旧项并存时只迁移有数据的项", () => {
+    const seed: AIPreset = {
+      id: "local-ai",
+      provider: "custom",
+      apiKey: null,
+      url: "",
+      model: "",
+      defaultPreset: false,
+      connectionId: null,
+      prompt: "",
+    };
+    const settings: Target = {
+      aiPresets: [seed, legacyPreset({ id: "old-byok" })],
+      aiConnections: [],
+    };
+
+    expect(migrateAiConnections(settings)).toBe(true);
+    expect(
+      (settings.aiConnections as AIConnection[]).map((connection) => connection.id),
+    ).toEqual(["conn:old-byok"]);
+    expect(settings.aiPresets?.[0].connectionId).toBeNull();
+    expect(settings.aiPresets?.[0]).toEqual(seed);
+    expect(settings.aiPresets?.[1].connectionId).toBe("conn:old-byok");
+  });
+
   it("同一 preset 重复调用结果稳定", () => {
     const settings: Target = {
       aiPresets: [legacyPreset()],

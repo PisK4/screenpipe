@@ -71,7 +71,7 @@ HEAD:   a7c2174a142a92fc9a2c6c0ac7be563e0addf5f0
 | T009 | 实现与局部验证完成，未勾选（前置 T006 未闭合） | 官方生成器更新 `lib/utils/tauri.ts`，`bindings:check` 1 passed，见 §9.9 |
 | T010 | 实现与局部验证完成，未勾选（前置 T006 未闭合） | `bun run typecheck` 0 error；10 个前端测试文件 106 项通过，见 §9.10 |
 | T011 | 实现与局部验证完成，未勾选（前置 T006 未闭合） | PID OS 身份校验、悬空/文件链接约束、Windows taskkill 身份门控、harness 显式项目目录校验；launcher/harness 24 项通过，typecheck 与 E2E bun-tests tsc 均为 0，见 §9.11 |
-| T012 | 实现与局部验证完成，未勾选（前置 T006 未闭合） | Rust 与前端新装/缺项统一为 `local-ai` 未配置项，移除订阅重播种；Rust 4 项、前端 12/52/54 项通过，typecheck 0，见 §9.12 |
+| T012 | 实现与局部验证完成，未勾选（前置 T006 未闭合） | Rust 与前端新装/缺项统一为 `local-ai` 未配置项，移除订阅重播种；迁移只处理有数据的旧项，新装种子保持未绑定；Rust 4 项、前端 12/52/54 项与修复后 43 项通过，typecheck 0，见 §9.12 |
 | T013 | 实现与局部验证完成，未勾选（前置 T006 未闭合） | 未配置 `local-ai` 仅豁免保存与连接测试；已绑定项、hosted alias 与 ACP 先失败且只探测连接快照；发现/连接拒绝 unsupported、缺凭据、非法 URL、托管 origin（含 loopback 覆盖）与重定向；定向 91 项、相关 142 项、UI 导入 114 项通过，typecheck 0，见 §9.13 |
 | T014 | 部分实现，未勾选（前置 T006 未闭合；编辑器内新建/切换 ACP 入口待补） | 设置页与 rewind 入口统一连接绑定：只选已启用模型、endpoint/key 不在 preset 编辑；补齐 rewind 的 connectionId 传递与连接选择；null/缺失/未知 provider 的有效绑定可保存，hosted alias 必须先修复，重绑与取消不丢失 ID/prompt/limits/legacy 字段，连接模式零发现请求与零 limits 改写；连接存在时已有 ACP preset 仍走 ACP 分支，但编辑器内新建/切换 ACP 入口不可见，列为未闭合项；键盘/焦点与窄屏渲染回归；60 项定向与 284 项相关通过，typecheck 0，见 §9.14 |
 | T015 | 实现与局部验证完成，已勾选 | 唯一明确默认语义：精确 ID 优先、失效 ID 保持未选中；零/多默认均不回落首项；删除重分配改用独立 `pickPresetReplacement`（唯一默认 → 仅剩一项 → 拒绝猜测）；定向 53 项、相邻消费者 68 项通过，全量 vitest 7359 passed（1 项与本次无关的既有日期断言失败），typecheck 0，见 §9.15 |
@@ -667,6 +667,18 @@ SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached SCREENPIPE_ENCRYPT_STORE=
 - 默认设置、登出持久化、旧 Cloud 修复、preset 选择器与 `use-pi-models` 共 **10 files / 54 tests passed**（`t012-frontend-tests-2.log`）。
 - `bun run typecheck` 退出 0、0 error（`t012-typecheck-2.log`）。
 - 原生定向回归经官方队列、`debug-dev`、`pre_build.js`：**4 passed / 0 failed / 1612 filtered out**，构建 1m22s（`t012-store-native-1.log`）；覆盖默认种子字段、旧 ID/prompt/limits 不被 backfill 改写、空列表回填与组织策略 v2 例外。构建重写的四份 `src-tauri/gen/schemas/*` 已仅按该四路径还原，`git diff --exit-code` 退出 0。
+
+**本轮补差（2026-11-19，browser mock 新装核验时发现）**：读取路径的 `migrateAiConnections()` 对所有未绑定、provider 受支持的 preset 无条件生成 `conn:<id>`，把新装未配置的 `local-ai` 种子绑定成空 endpoint、无模型的连接；随后 `isUnconfiguredLocalAiPreset()` 因 `connectionId` 非空返回 false，设置编辑器 “Update preset” 持续禁用，无法保存。这违反“新装 `connectionId=null`、空连接集合；不得因初始化迁移自动选连接/模型”。修复：`lib/ai/migrate-ai-connections.ts` 新增 `hasConnectionDataToMigrate()`，url/model/apiKey 全空时跳过迁移（保留未绑定形态与 prompt/limits），有数据才生成连接；`lib/hooks/__tests__/ai-connections-migration.test.ts` 新增两条回归（新装种子保持未绑定且不生成连接；空项与有数据旧项并存时只迁移后者）。修复后 browser mock `mockProvider=none` 场景为：空连接列表 + 未绑定 `local-ai`，编辑器可保存并出现 “Preset updated”。
+
+```bash
+cd apps/screenpipe-app-tauri
+bun x vitest run --config vitest.config.ts lib/hooks/__tests__/ai-connections-migration.test.ts lib/hooks/__tests__/settings-collection-normalization.test.ts lib/ai/resolve-connection.test.ts
+SCREENPIPE_LOCAL_EDITION=1 bun run typecheck
+```
+
+- 修复后定向 **3 files / 43 tests passed**（`ai-connections-migration` 12、`settings-collection-normalization` 12、`resolve-connection` 19），退出 0。
+- `SCREENPIPE_LOCAL_EDITION=1 bun run typecheck` 退出 **0**、0 error（`/tmp/screenpipe-001-t017/typecheck-after-migration-fix.log`）。
+- 该补差属 T012 范围，不解除 T012 的 `[ ]`（T006 门槛仍在）；“有数据才迁移”的完整迁移保真、碰撞与恢复仍由 T019 覆盖。
 
 边界：未运行浏览器 UI/视觉（T017/T029）、reset/listen 的真实运行期路径或真实 App；旧历史迁移的保留/移除由 T019 决定，本节不把“未改动”表述为已验收。
 

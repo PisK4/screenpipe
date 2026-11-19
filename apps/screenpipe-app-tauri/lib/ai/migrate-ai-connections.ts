@@ -42,6 +42,18 @@ function isLegacyHostedProvider(provider: string): boolean {
 }
 
 /**
+ * 没有任何可迁移连接数据的空项（例如新装未配置的 `local-ai` 种子）保持
+ * 未绑定。迁移它只会生成空 endpoint、无模型的连接，并把“未配置可保存”
+ * 变成“已绑定但模型缺失”的待修复状态；prompt/limits 仍原样保留。
+ */
+function hasConnectionDataToMigrate(preset: AIPreset): boolean {
+  const url = typeof preset.url === "string" ? preset.url.trim() : "";
+  const model = typeof preset.model === "string" ? preset.model.trim() : "";
+  const apiKey = typeof preset.apiKey === "string" ? preset.apiKey.trim() : "";
+  return Boolean(url || model || apiKey);
+}
+
+/**
  * 把旧 preset 的 provider/url/model/apiKey 迁移为 `aiConnections`，
  * 再把 preset 绑定到稳定 ID `conn:<preset.id>`。
  *
@@ -77,6 +89,9 @@ export function migrateAiConnections(
 
     const protocol = protocolForLegacyProvider(provider);
     if (!protocol) continue;
+
+    // 空 endpoint/model/key 没有可迁移数据；跳过以保留未配置形态。
+    if (!hasConnectionDataToMigrate(preset)) continue;
 
     const id = `conn:${preset.id}`;
     if (!connections.some((connection) => connection.id === id)) {
