@@ -12,7 +12,6 @@ export const searchIndex: SettingsField[] = [
   // doesn't contain the field.
   { label: msg("Sign in to Screenpipe", {}), keywords: ["login", "log in", "sign in"] },
   { label: msg("Logout", {}), keywords: ["signout", "sign out", "log out"] },
-  { label: msg("Screenpipe Business", {}), keywords: ["subscription", "billing", "plan", "pro", "business", "max", "ultra", "upgrade", "manage"] },
   { label: msg("Data sync", {}), keywords: ["allow data sync", "sync this device", "cloud", "account", "upload"] },
   { label: msg("AI connections", {}), keywords: ["codex", "claude", "connect"] },
   { label: msg("Device name", {}), keywords: ["data sync", "hostname", "computer"] },
@@ -27,16 +26,13 @@ import { useSettings } from "@/lib/hooks/use-settings";
 import {
   UserCog,
   ExternalLinkIcon,
-  Sparkles,
   RefreshCw,
-  Lock,
   ShieldCheck,
 } from "lucide-react";
 import { toast } from "@/components/ui/use-toast";
 import { commands } from "@/lib/utils/tauri";
 import { openExternalUrl } from "@/lib/open-external-url";
 import {
-  planDisplayName,
   canUseDataSync,
   isSignedInCloudSubscriber,
   isBusinessSubscriptionPlan,
@@ -49,32 +45,11 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { onOpenUrl } from "@tauri-apps/plugin-deep-link";
 import { syncFetchOrThrow } from "@/lib/sync-fetch";
-import { useTauriEvent } from "@/lib/hooks/use-tauri-event";
 import { useHealthCheck } from "@/lib/hooks/use-health-check";
 import { describeDeepLinkForLog } from "@/lib/utils/deep-link-log";
 import { screenpipeWebUrl } from "@/lib/web-url";
 import { tauriFetchWithDeadline } from "@/lib/http/tauri-fetch";
 import { hostname } from "@tauri-apps/plugin-os";
-import {
-  getUserPlanExpiration,
-  PlanExpirationNotice,
-} from "@/components/plan-expiration-notice";
-import { BusinessUpgradeCard } from "./business-upgrade-card";
-import {
-  consumeBusinessUpgradeEntry,
-  consumePendingBusinessCheckout,
-  savePendingBusinessCheckout,
-  type BusinessUpgradeSelection,
-} from "@/lib/upgrade-flow";
-import {
-  BUSINESS_PLAN_FEATURES,
-  DEFAULT_BUSINESS_UPGRADE_OFFER,
-} from "@/lib/business-upgrade-offer";
-import {
-  AccountPlanOptions,
-  accountPlanForEntitlement,
-  type PlanPurchase,
-} from "./account-plan-options";
 import {
   isLegacySyncKeyMismatch,
   SyncKeyRecovery,
@@ -85,15 +60,6 @@ import { useUiLocale } from "@/lib/i18n/provider";
 
 
 const ACCOUNT_URL = screenpipeWebUrl("/account", "https://screenpipe.com");
-const BILLING_URL = screenpipeWebUrl("/account/billing", "https://screenpipe.com");
-const SUBSCRIPTION_CHECKOUT_URL = screenpipeWebUrl(
-  "/api/subscription/checkout",
-  "https://screenpipe.com",
-);
-const CLOUD_SUBSCRIPTION_STATUS_URL = screenpipeWebUrl(
-  "/api/cloud-sync/subscription",
-  "https://screenpipe.com",
-);
 const DATA_SYNC_URL = screenpipeWebUrl(
   "/api/user/data-sync",
   "https://screenpipe.com",
@@ -105,12 +71,6 @@ type SyncedDevice = {
   platform: string | null;
   last_synced_at: string;
 };
-
-function hasExistingStripeSubscriptionPlan(plan: string | null | undefined): boolean {
-  if (!plan) return false;
-  const normalized = plan.toLowerCase();
-  return normalized !== "none" && normalized !== "lifetime";
-}
 
 /**
  * Map a thrown fetch error into a user-readable description.
@@ -140,31 +100,19 @@ export function AccountSection() {
   const [memoriesSyncing, setMemoriesSyncing] = useState(false);
   const [connectionsSyncing, setConnectionsSyncing] = useState(false);
   const [showSyncKeyRecovery, setShowSyncKeyRecovery] = useState(false);
-  const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [dataSyncSaving, setDataSyncSaving] = useState(false);
   const [dataSyncError, setDataSyncError] = useState<string | null>(null);
   const [devicesLoading, setDevicesLoading] = useState(false);
   const [devicesError, setDevicesError] = useState(false);
   const [devicesRevision, setDevicesRevision] = useState(0);
   const [syncedDevices, setSyncedDevices] = useState<SyncedDevice[]>([]);
-  const [upgradeSource, setUpgradeSource] = useState("app-account-section");
-  const upgradeCardRef = useRef<HTMLDivElement>(null);
   const dataSyncDeviceNameInitRef = useRef(false);
-  const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const checkoutHandlerRef = useRef<
-    (selection: BusinessUpgradeSelection) => Promise<void>
-  >(async () => {});
   const subscriptionPlan = settings.user?.subscription_plan ?? null;
-  const isLifetimePlan = subscriptionPlan?.toLowerCase() === "lifetime";
   const hasNamedPlan = !!subscriptionPlan && subscriptionPlan !== "none";
   const appUser = settings.user as AppUser | null;
-  const hasExpiringProfilePlan = getUserPlanExpiration(appUser) !== null;
   const isSignedInBusinessSubscriber =
     isSignedInCloudSubscriber(settings.user) &&
     isBusinessSubscriptionPlan(subscriptionPlan);
-  const hasExistingSubscription =
-    hasExistingStripeSubscriptionPlan(subscriptionPlan) &&
-    !hasExpiringProfilePlan;
 
   const setDataSyncEnabled = async (checked: boolean) => {
     if (dataSyncSaving) return false;
@@ -290,27 +238,6 @@ export function AccountSection() {
     });
     return () => { cancelled = true; };
   }, [settings.dataSyncEnabled, devicesRevision]);
-  /** Capacity levels change an existing subscription, so they are proration on
-   *  the web billing page rather than a new in-app checkout. */
-  const openCapacityBilling = async (
-    targetPlan: Extract<PlanPurchase, { kind: "billing" }>["targetPlan"],
-  ) => {
-    const billingUrl = new URL(BILLING_URL);
-    billingUrl.searchParams.set("target_plan", targetPlan);
-    billingUrl.searchParams.set("interval", "month");
-    await openExternalUrl(billingUrl.toString());
-  };
-
-  const selectPlan = (purchase: PlanPurchase) => {
-    if (purchase.kind === "billing") {
-      void openCapacityBilling(purchase.targetPlan);
-      return;
-    }
-    void handleCheckout({
-      ...defaultUpgradeSelection("account-plan-options"),
-      plan: purchase.plan,
-    });
-  };
 
   useEffect(() => {
     const setupDeepLink = async () => {
@@ -362,182 +289,6 @@ export function AccountSection() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings.user?.token, updateSettings]);
-
-  useEffect(() => {
-    return () => {
-      if (pollTimerRef.current) clearTimeout(pollTimerRef.current);
-    };
-  }, []);
-
-  const focusUpgradeCard = (source: string) => {
-    setUpgradeSource(source);
-    requestAnimationFrame(() => {
-      upgradeCardRef.current?.scrollIntoView?.({
-        behavior: "smooth",
-        block: "center",
-      });
-    });
-  };
-
-  useEffect(() => {
-    const entry = consumeBusinessUpgradeEntry();
-    if (entry) focusUpgradeCard(entry.source);
-  }, []);
-
-  const startSubscriptionPolling = () => {
-    if (pollTimerRef.current) clearTimeout(pollTimerRef.current);
-    let pollCount = 0;
-    const maxPolls = 60;
-    let delay = 2_000;
-
-    const poll = async () => {
-      pollCount += 1;
-      try {
-        const currentUser = settings.user;
-        if (!currentUser?.id || !currentUser.token) return;
-        const subResponse = await fetch(
-          `${CLOUD_SUBSCRIPTION_STATUS_URL}?userId=${currentUser.id}&email=${encodeURIComponent(currentUser.email || "")}`,
-          { headers: { Authorization: `Bearer ${currentUser.token}` } },
-        );
-        if (subResponse.ok) {
-          const subData = await subResponse.json();
-          const subStatus = subData.subscription?.status;
-          const isActive =
-            subData.hasSubscription ||
-            subStatus === "trialing" ||
-            subStatus === "active";
-          if (isActive) {
-            await updateSettings({
-              user: {
-                ...currentUser,
-                cloud_subscribed: true,
-                plan_expires_at: null,
-              } as AppUser,
-            });
-            await loadUser(currentUser.token, true);
-            toast({
-              title: ui("Subscription activated"),
-              description: ui("Screenpipe Business is ready"),
-            });
-            return;
-          }
-        }
-      } catch (error) {
-        console.error("subscription status polling failed:", error);
-      }
-
-      if (pollCount < maxPolls) {
-        delay = Math.min(delay * 1.5, 30_000);
-        pollTimerRef.current = setTimeout(poll, delay);
-      }
-    };
-
-    pollTimerRef.current = setTimeout(poll, delay);
-  };
-
-  /** Selection for the inline plan options, which have no interval toggle or
-   *  experiment of their own — they quote the monthly price they show. */
-  const defaultUpgradeSelection = (
-    source: string,
-  ): BusinessUpgradeSelection => ({
-    interval: "month",
-    offerVersion: DEFAULT_BUSINESS_UPGRADE_OFFER.offerVersion,
-    experimentKey: DEFAULT_BUSINESS_UPGRADE_OFFER.experiment.key,
-    experimentVariant: DEFAULT_BUSINESS_UPGRADE_OFFER.experiment.variant,
-    source,
-  });
-
-  const handleCheckout = async (selection: BusinessUpgradeSelection) => {
-    // Basic was unreachable from the app: every branch below hardcoded "pro".
-    const targetPlan = selection.plan ?? "pro";
-    const targetTier = targetPlan === "standard" ? "basic" : "business";
-    if (!settings.user?.id || !settings.user.token) {
-      savePendingBusinessCheckout(selection);
-      await commands.openLoginWindow(null, null);
-      return;
-    }
-
-    setCheckoutBusy(true);
-    if (
-      hasExistingStripeSubscriptionPlan(subscriptionPlan) &&
-      !hasExpiringProfilePlan
-    ) {
-      try {
-        const billingUrl = new URL(BILLING_URL);
-        billingUrl.searchParams.set("target_plan", targetPlan);
-        billingUrl.searchParams.set("interval", selection.interval);
-        await openExternalUrl(billingUrl.toString());
-      } finally {
-        setCheckoutBusy(false);
-      }
-      return;
-    }
-    if (!isSignedInBusinessSubscriber || hasExpiringProfilePlan) {
-      try {
-        const response = await fetch(SUBSCRIPTION_CHECKOUT_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            plan: targetPlan,
-            interval: selection.interval,
-            token: settings.user.token,
-            returnUrl: ACCOUNT_URL,
-            origin: selection.source,
-            source_tracking_id: `desktop-${targetTier}-upgrade-v1`,
-            product_tier: targetTier,
-            internal_plan: targetPlan,
-            billing_interval: selection.interval,
-            seats: 1,
-            cta_location: selection.source,
-            cta_action: "start_checkout",
-            destination_type: "stripe_checkout",
-            pricing_model_version: selection.offerVersion,
-            checkout_origin: selection.source,
-            pricing_experiment_key: selection.experimentKey,
-            pricing_experiment_variant: selection.experimentVariant,
-          }),
-        });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) {
-          throw new Error(data.error || `checkout failed (${response.status})`);
-        }
-        if (!data.url) {
-          throw new Error(data.error || "failed to create checkout");
-        }
-
-        await openExternalUrl(data.url);
-        startSubscriptionPolling();
-      } catch (error) {
-        toast({
-          title: ui("Failed to start checkout"),
-          description: String(error),
-          variant: "destructive",
-        });
-      } finally {
-        setCheckoutBusy(false);
-      }
-      return;
-    }
-
-    setCheckoutBusy(false);
-  };
-
-  checkoutHandlerRef.current = handleCheckout;
-
-  useEffect(() => {
-    if (!settings.user?.token) return;
-    const pending = consumePendingBusinessCheckout();
-    if (!pending) return;
-    void checkoutHandlerRef.current({
-      ...pending,
-      source: `${pending.source}-login-resume`.slice(0, 100),
-    });
-  }, [settings.user?.token]);
-
-  useTauriEvent<{ source?: string }>("tray-upgrade", (event) => {
-    const source = event.payload?.source || "tray-upgrade";
-    focusUpgradeCard(source);
-  });
 
   // Consumer build collapses org/license-derived team/enterprise → "Business";
   // only the enterprise build shows the real org label. Mirrors plan_display_name
@@ -641,43 +392,9 @@ export function AccountSection() {
           <Card className="p-5" data-testid="account-cloud-active-card">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-primary" />
-              <h3 className="text-lg font-semibold">Screenpipe {hasNamedPlan ? planDisplayName(subscriptionPlan, isManagedDeployment) : ui("Business")}</h3>
+              <h3 className="text-lg font-semibold">Screenpipe {ui("Business")}</h3>
               <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full font-medium">Active</span>
             </div>
-          </div>
-          {/* What this account already has. The plan grid below repeats some
-              of these lines for the Business option, so keep them separately
-              addressable. */}
-          <div
-            className="grid grid-cols-2 gap-2 text-sm text-muted-foreground"
-            data-testid="account-active-plan-features"
-          >
-            {BUSINESS_PLAN_FEATURES.map((feature) => (
-              <div key={feature} className="flex items-start gap-2">
-                <span aria-hidden="true">✓</span>
-                <span>{feature}</span>
-              </div>
-            ))}
-          </div>
-
-          <PlanExpirationNotice
-            user={appUser}
-            onClick={() => openExternalUrl(BILLING_URL)}
-            variant="account"
-          />
-
-          {/* Every plan, not just the one being sold. A subscriber could
-              previously see only their own tier here, so moving down to Basic
-              was impossible from the app. */}
-          <div className="mt-4">
-            <AccountPlanOptions
-              current={accountPlanForEntitlement(subscriptionPlan, true)}
-              entitlementPlan={subscriptionPlan}
-              fallbackTo={hasExpiringProfilePlan ? "free" : undefined}
-              busy={checkoutBusy}
-              onSelect={selectPlan}
-            />
           </div>
 
           {/* Pipe sync */}
@@ -869,18 +586,6 @@ export function AccountSection() {
             visible={showSyncKeyRecovery}
             onRecovered={() => setShowSyncKeyRecovery(false)}
           />
-          {hasExpiringProfilePlan && (
-            <div ref={upgradeCardRef}>
-              <BusinessUpgradeCard
-                signedIn
-                existingSubscription={false}
-                currentPlan={subscriptionPlan}
-                source={upgradeSource}
-                busy={checkoutBusy}
-                onContinue={handleCheckout}
-              />
-            </div>
-          )}
         </>
       ) : !settings.user?.token ? (
         /* Not logged in: login-first layout */
@@ -900,134 +605,10 @@ export function AccountSection() {
               <ExternalLinkIcon className="w-4 h-4 ml-2" />
             </Button>
           </Card>
-
-          <div ref={upgradeCardRef}>
-            <BusinessUpgradeCard
-              signedIn={false}
-              existingSubscription={false}
-              currentPlan={subscriptionPlan}
-              source={upgradeSource}
-              busy={checkoutBusy}
-              onContinue={handleCheckout}
-            />
-          </div>
-
-          {/* Locked pipe sync toggle — not logged in */}
-          <Card className="p-4 opacity-75">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium">Sync scheduled tasks across devices</p>
-                <p className="text-xs text-muted-foreground">
-                  Sync your scheduled tasks & configs to all devices linked to your account
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <Switch disabled checked={false} />
-                <button
-                  onClick={() => focusUpgradeCard("locked-pipe-sync")}
-                  className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full font-medium flex items-center gap-1 hover:bg-primary/20 transition-colors cursor-pointer"
-                >
-                  <Lock className="h-3 w-3" />
-                  Business
-                </button>
-              </div>
-            </div>
-          </Card>
         </>
       ) : (
-        /* Logged in, no cloud (Basic plan or free): show active plan + Business upsell */
+        /* Logged in without a cloud subscription: no upsell surface. */
         <>
-          {/* Active plan badge — Basic/Lifetime owners are paying, never "free" */}
-          {hasNamedPlan && (
-            <Card className="p-5">
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-primary" />
-                <h3 className="text-lg font-semibold">
-                  Screenpipe {planDisplayName(subscriptionPlan, isManagedDeployment)}
-                </h3>
-                <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full font-medium">
-                  Active
-                </span>
-              </div>
-              <p className="text-sm text-muted-foreground mt-2">
-                {isLifetimePlan
-                  ? ui("One-time purchase. Local capture, search & timeline are included.")
-                  : ui("Local capture, search & timeline. Add cloud sync, cloud AI & 50+ integrations with Business below.")}
-              </p>
-
-              <div className="mt-4">
-                {isLifetimePlan && (
-                  <p className="text-sm text-muted-foreground mb-3">
-                    Optional subscriptions
-                  </p>
-                )}
-                <AccountPlanOptions
-                  current={accountPlanForEntitlement(subscriptionPlan, true)}
-                  entitlementPlan={subscriptionPlan}
-                  fallbackTo={hasExpiringProfilePlan ? "free" : undefined}
-                  busy={checkoutBusy}
-                  onSelect={selectPlan}
-                />
-              </div>
-            </Card>
-          )}
-
-          {/* Free account: no named plan, so the card above does not render and
-              the section used to show nothing but a Business upsell. */}
-          {!hasNamedPlan && (
-            <Card className="p-5" data-testid="account-free-plan-card">
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-muted-foreground" />
-                <h3 className="text-lg font-semibold">Screenpipe Free</h3>
-              </div>
-              <p className="text-sm text-muted-foreground mt-2">
-                Local capture, search &amp; timeline are included. Choose a plan
-                for more AI, longer history, and cloud sync.
-              </p>
-              <div className="mt-4">
-                <AccountPlanOptions
-                  current="free"
-                  busy={checkoutBusy}
-                  onSelect={selectPlan}
-                />
-              </div>
-            </Card>
-          )}
-
-          <div ref={upgradeCardRef}>
-            <BusinessUpgradeCard
-              signedIn
-              existingSubscription={hasExistingSubscription}
-              currentPlan={subscriptionPlan}
-              source={upgradeSource}
-              busy={checkoutBusy}
-              onContinue={handleCheckout}
-            />
-          </div>
-
-          {/* Locked pipe sync toggle — gated to Business (cloud) */}
-          <Card className="p-4 opacity-75">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium">Sync scheduled tasks across devices</p>
-                <p className="text-xs text-muted-foreground">
-                  Sync your scheduled tasks & configs to all devices linked to your account
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <Switch disabled checked={false} />
-                <button
-                  onClick={() => focusUpgradeCard("locked-pipe-sync")}
-                  className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full font-medium flex items-center gap-1 hover:bg-primary/20 transition-colors cursor-pointer"
-                >
-                  <Lock className="h-3 w-3" />
-                  Business
-                </button>
-              </div>
-            </div>
-          </Card>
-
-          {/* Free-tier note — only for true free (no plan); named plans show the active card above */}
           {!hasNamedPlan && (
             <div className="px-3 py-2 rounded-lg border border-border/50">
               <p className="text-xs text-muted-foreground">
@@ -1036,7 +617,6 @@ export function AccountSection() {
               </p>
             </div>
           )}
-
         </>
       )}
 

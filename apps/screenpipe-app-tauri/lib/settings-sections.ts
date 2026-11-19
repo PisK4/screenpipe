@@ -24,16 +24,13 @@ export type SettingsSection =
   | "privacy"
   | "permissions"
   | "storage"
-  | "team"
   | "notifications"
-  | "referral"
-  | "usage"
   | "speakers";
 
 export const ALL_SETTINGS_SECTIONS: SettingsSection[] = [
   "display", "general", "ai", "ai-settings", "activities", "recording", "audio", "shortcuts", "notifications",
-  "usage", "privacy", "permissions", "storage", "speakers",
-  "team", "account", "referral",
+  "privacy", "permissions", "storage", "speakers",
+  "account",
 ];
 
 /** Retired section ids that still arrive from old deep links and notifications. */

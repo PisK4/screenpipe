@@ -129,6 +129,18 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
 - 命令与结果：`bun run typecheck`（`tsc --noEmit`）→ **exit 0**；`bun x vitest run --config vitest.config.ts settings-sections` → **17 passed / 0 failed**。两文件无专属测试引用（`rg "privacy-section|recording-settings" --glob '*.test.*'` → 0 hit），完整 `bun run test` 归 T031。
 - 未做：`settings.analyticsEnabled`/`analyticsId` 字段本体与 `use-settings` 默认值未动（`analytics_id` 最终删除归 T042；`share-logs` 的 upload 字段归 T033）。
 
+**T029（2026-11-20，基线 HEAD `1e7959fa7`，`feature/local-product-cut` worktree）**：删除商业营销与托管额度前端入口，保留本地上下文用量。
+
+- 删除文件（15，工作区共 23 文件、−4,123 行）：`components/settings/{referral-card,business-upgrade-card,account-plan-options,team-section,usage-section}.tsx` 及其测试（`referral-card.test.tsx`、`business-upgrade-card.test.tsx`、`account-plan-options.test.ts`、`team-section.test.tsx`、`__tests__/usage-section.limits.test.tsx`）；`components/chat/standalone/free-plan-wall.tsx` 及测试；`components/usage/{usage-limits-panel.tsx,usage-limits-panel.test.tsx,usage-limit-row.tsx}`（宿主额度面板删除后成为无消费者模块）。
+- `components/usage/usage-popover.tsx` 只保留 `ContextUsagePanel`：删除 `UsageLimitsPanel`、hosted `useUsageStatusQuery` 轮询、plan/allowance/upgrade/`/settings?section=usage` 跳转与 `quotaPlanLabel` 依赖；触发器的 ring、`data-testid`、点击开关与无障碍名称保留（百分比改由上下文快照驱动）。测试重写为 6 例：打开显示本地上下文、hover 不开、无快照时中性圆环、弧长/阈值/超 100 截断。
+- `components/chat/standalone/chat-composer.tsx`：移除 `FreePlanWallStrip`/`FreeUpgradeSheet`/`FreePlanCounterChip` 三个免费墙插槽；输入、附件、队列、发送与停流逻辑不变。
+- `app/(main)/settings/page.tsx`：移除 `TeamSection`/`UsageSection`/`ReferralCard` import、渲染 case、nav 项（AI credits/Team/Refer a friend）、搜索索引与 `ReferralSection` 内联组件；`lib/settings-sections.ts` 从 `SettingsSection`/`ALL_SETTINGS_SECTIONS` 移除 `usage`/`team`/`referral`（旧深链回落到默认分区，不留空页链接），对应测试改用 `privacy`。
+- `components/settings/account-section.tsx`：删除订阅结账/套餐网格/Business 升级卡/锁定同步入口、`upgrade-flow`/`business-upgrade-offer`/`account-plan-options` 依赖与 tray-upgrade 深链；保留登录/登出、Enterprise 托管状态卡、Business 账户的 pipe/memories/connections 同步开关与 SyncKeyRecovery、Data sync 卡。`__tests__/account-section.subscription-gate.test.tsx` 删除 9 个仅覆盖已删 UI 的用例（套餐阶梯/结账/升级卡），保留 8 个（tokenless 一致性、托管状态、trial 过期、登录优先、data sync 开关与失败重试）。
+- 保留：`components/usage/{context-usage-panel.tsx,usage-meter.tsx}`、`lib/chat/context-usage.ts`、`lib/upgrade-flow.ts`（`note-view`/`live-view-ai-composer` 仍有消费者，其商业入口清理归 **T045**）、`quota-errors` 的其余消费者。
+- 已知残留（T045 范围，未在本任务删）：`components/workflows/workflow-access.tsx` 的 `onUsage` 仍 push `/settings?section=usage`（该分区已删，解析回落默认页）；`useUsageStatusQuery` 在 ai-presets/timeline/note-view/access 等调用面归 T045。
+- 命令与结果：`bun run typecheck`（`tsc --noEmit`）→ **exit 0**；`TZ=UTC bun run test` → **exit 0**（vitest **607 files passed / 1 skipped，6760 passed / 1 skipped**；bun **425 pass / 0 fail / 1278 expect，37 files**）；聚焦批次 `settings-sections account-section.subscription composer-controls-row usage-popover context-usage-panel workflow-access` → **7 files / 44 tests passed**。
+- 核对：`rg "referral-card|business-upgrade-card|account-plan-options|team-section|usage-section|free-plan-wall|usage-limits-panel|usage-limit-row" components app lib`（排除 `disk-usage-section` 的 `UsageSection` 子串）→ **0 有效引用**（仅 `lib/chat/quota-plan-label.test.ts` 一条历史注释）。
+
 `<未运行：T031 写入 T027–T030 的实际命令、退出状态、用例数、浏览器 mock/WebView 冷启动与设置/引导/时间线/Chat 冒烟、改前改后证据。>`
 
 ## 5. 原生（桌面 Tauri/Rust）

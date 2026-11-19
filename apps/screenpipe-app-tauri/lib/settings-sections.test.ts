@@ -81,7 +81,7 @@ describe("last visited section", () => {
   });
 
   it("falls back when storage is unavailable entirely", () => {
-    expect(() => rememberSettingsSection("usage", null)).not.toThrow();
+    expect(() => rememberSettingsSection("privacy", null)).not.toThrow();
     expect(readLastSettingsSection(null)).toBe(DEFAULT_SETTINGS_SECTION);
   });
 
@@ -95,7 +95,7 @@ describe("last visited section", () => {
       }),
     };
 
-    expect(() => rememberSettingsSection("usage", throwing)).not.toThrow();
+    expect(() => rememberSettingsSection("privacy", throwing)).not.toThrow();
     expect(readLastSettingsSection(throwing)).toBe(DEFAULT_SETTINGS_SECTION);
   });
 });
