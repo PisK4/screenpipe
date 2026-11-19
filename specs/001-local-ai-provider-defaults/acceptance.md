@@ -78,6 +78,9 @@ HEAD:   a7c2174a142a92fc9a2c6c0ac7be563e0addf5f0
 | T016 | 已完成，已勾选 | 稳定空目录与所有构建零 Cloud catalog 核验；2 文件 46 项通过，见 §9.16 |
 | T017 | 已完成，已勾选 | Q1-US1 精确子集 13 files / 209 tests passed、typecheck 退出 0；browser mock 记录新装、未配置保存、旧 Cloud 修复、失效引用的操作前后，以及两个编辑入口、375/320px 与键盘焦点；见 §9.17 |
 | T018 | 已完成，已勾选 | 交互 broker 不再回落到首个 preset/任一默认项：显式 ID 精确匹配，失效 ID 与零/多默认返回修复错误；完整有效绑定在旧 provider 缺失/null/未知时通过，未绑定 unknown/Cloud 与坏协议启动前失败，ACP 保持 backend 合同；原生定向 5 项、模块 6 项通过，见 §9.18 |
+| T019 | 已完成，已勾选 | 迁移保真、`conn:<id>` 碰撞保护与含凭据未知协议连接保护；前端 3 文件 48 项、typecheck 0、`local_ai_` 原生 28 项与 store 模块 115 项（1 项既有无关失败）通过；写失败回滚、磁盘重建与迁移前后快照恢复补测通过，见 §9.19 |
+| T020 | 已完成，已勾选 | Provider 失败受控投影覆盖全部失败出口；前端 10 文件 265 项、typecheck 0、原生 `pi::tests` 116 项与三个 eval grader 通过，见 §9.20 |
+| T021 | 已完成，已勾选（场景） | 生命周期 E2E 场景与 harness 账本/设置/拒绝启动 API 落盘；helper 25 项通过、e2e 定向 tsc 无新增（全量 40 条既有诊断）；真实 App suite 留给 T033/T034，见 §9.21 |
 
 ## 3. Provider 历史复核与决定 A（最新 launcher 交付见 §9.3）
 
@@ -955,6 +958,39 @@ cd apps/screenpipe-app-tauri && mkdir -p .tmp-t020-grader && cp ../../evals/codi
 覆盖：受控分类不依赖正文关键词；未知错误不截取前缀；受控标识优先；hosted 配额只保留白名单字段；`model_not_allowed` 只保留模型名；ACP 与非 ACP 的 billing/usage/credential 分流；context overflow 保留计数；成功事件与队列字段不变；UI、日志、`agent_event`、`pi_output`、RPC 与内部广播均不出现合成 key/URL/body/context marker。
 
 边界：本节只覆盖单元与模块级原生/前端验证，未启动真实 App、未执行 TCC 验收、未向真实 Provider 或收费端点发送请求；`acp_fatal` 等 ACP 受控文案按上文刻意保留；`app-terminal-quota` 的临时目录运行已如实记录。T020 勾选不等于 FR-003/FR-004/FR-009/FR-010 或 SC-002/SC-005/SC-006 整体通过，真实进程/e2e 证据仍由 T023–T028/T031–T035 负责。
+
+### 9.21 T021 本地 AI preset 生命周期 E2E 场景（2026-11-20，场景完成；真实 App suite 由 T033/T034 运行）
+
+- `e2e/helpers/pi-conversation-harness.ts`：
+  - run 隔离：`piHarnessLedgerPath(sessionId)` 把每个会话的请求账本放进 `E2E_DATA_DIR`，项目目录与账本都经 `assertInsideRunDataRoot`；越界路径在启动 Pi 前失败。
+  - 账本沿用 launcher 合同 `{runId, seq, writtenAt, requests}`，用临时文件 + rename 原子替换；`readGatewayLedger` 对缺失、损坏、非法 seq、缺时间戳与跨 run 快照全部抛错，`waitForGatewayLedger` 只接受满足条件的新鲜快照，不把过期/缺失解释成零请求。
+  - 账本条目只保留 `source:"local-model"`、`kind:"chat"|"catalog"`、`path`、`model`、`result:"responded"|"retry_failure"|"gateway_error"`；请求 body、prompt 与认证头不落盘。`GET /models` 作为 `catalog` 计入零请求断言。
+  - `requestLedgerBaseline()` 先写首份快照，再向本地端点发 `GET /__e2e_ledger_probe`：该请求经过同一 server 回调推进 seq（不计为模型请求），随后才取基线；`assertNoModelRequestsSince` 同样先写快照、再探针、再比较请求数，证明观测期间监听器仍在写账本。
+  - 设置：`readSettings`/`writeSettings`/`updateSettings` 走 App 已加载的 Tauri store；`seedPresetScenario` 同时写 `chat-active-preset-id`（App 真实的选择持久化键）、显式 `aiConnections` 数组（迁移只在字段缺失时执行，空数组表示「已迁移且无连接」）与 `uiLocale:"en"`。
+  - 启动：`expectPiStartRejection` 调真实 `pi_start`，要求拒绝且 `pi_info` 无残留进程；旧 Cloud 的有/无 token 两个变体共用该入口。
+- `e2e/specs/local-ai-preset-lifecycle.spec.ts` 新增 6 个场景：
+  1. 账本身份与新鲜度：本轮 `runId`、seq 前进、探针后零请求。
+  2. 旧 Cloud：合成旧 token 与无 token 都拒绝并返回托管文案；Chat 显示修复状态与 placeholder；零模型请求；preset/连接逐字段不变。
+  3. 未绑定旧项：真正删除 `provider` 键的 missing 项（Chat 在发送前显示 missing_connection 修复）与 unknown provider（原生 `unsupported_provider`）均失败；空串 provider 的原生准入返回 `NO_PRESET_CONFIGURED`；零模型请求；缺失键状态保留。
+  4. 坏 URL / 空模型 / 失效连接 / 托管 origin 覆盖：全部在 spawn 前失败；覆盖 URL 取 `get_screenpipe_ai_gateway_url` 的运行时值（e2e feature 下可指向 loopback），不再硬编码生产域名；零模型请求；若本 lane 配置了独立 loopback 托管网关账本，还要求其入站请求数不变且 seq 前进。
+  5. 绑定有效图：三个 preset 分别省略/显式 null/未知 `provider`，共享同一连接与启用模型；每项新开聊天，经 composer 的受控预设选择器真实切换，发送后断言修复文案消失、收到 `mock-ok`、请求 body 的 `model` 精确等于 `local-model`，并逐项核对旧 provider/url/model/limits/connectionId 键存在性与值不变。
+  6. 取消/保存修复：取消编辑不写 settings；保存仅改 model，prompt/limits/provider/connectionId/defaultPreset 与连接数组不变；回到原 Chat（不新开聊天）后修复状态消失，重试请求精确使用 `model-b` 并收到本地回复。
+
+```bash
+cd apps/screenpipe-app-tauri
+bun test e2e/helpers/pi-conversation-harness.test.ts e2e/helpers/app-launcher.test.ts
+bun x tsc -p e2e/tsconfig.json --noEmit
+```
+
+- helper 单测：**25 pass / 0 fail / 74 expect**，exit 0（`/tmp/t021-helper.log`）。
+- e2e 类型检查：exit 2，**40 条既有诊断**；新 spec 与 harness 0 条（`/tmp/t021-tsc6.log`），与修改前基线同为 40 条，无新增。
+- 真实 App E2E suite：**not-run**。按 T021 任务边界，场景在 T033/T034 的 Q3 运行；本节未启动 App、未执行 TCC、未向真实/收费 Provider 发请求。
+
+边界与限制：
+- 探针证明本地模型端点监听器在观测时活着。默认 lane 未启用独立 loopback 托管网关，`get_screenpipe_ai_gateway_url` 返回构建默认值，只作为「必须拒绝」的输入；准入在 spawn 前失败，并由模型账本给出零请求证据。默认 lane 的「独立托管网关零入站」检查是 **未运行（not-run）**，不是通过；该证据只能由 `SCREENPIPE_E2E_LOCAL_AI_GATEWAY=true` 的专门 lane（如 T033/T034 的 Q3 配置）提供。
+- 预设切换通过 composer 触发器的 `active-model-provider-icon` 结构定位，并等待 `chat-active-preset-id` 变成目标项；选项本身用已有的 `ai-preset-option-<id>`。真实 App 布局/无障碍改动可能影响该定位，suite 失败时应先检查选择器，而不是放宽断言。
+- 绑定图每个变体使用独立回复文本，证明看到的是本轮派发；三个变体的旧 `provider` 字段本就不参与执行，模型同名是预期结果。
+- T021 勾选只表示场景与 harness 合同落盘并通过单测/类型检查，不代表生命周期行为已在真实 App 验证，也不代表 FR-002–FR-006/FR-008 或 SC-002/SC-004 整体通过；真实运行证据仍由 T033/T034 提供。
 
 ## 10. 边界声明
 
