@@ -12,6 +12,7 @@ import {
   readActiveAiPresetId,
   readPresetReassignment,
   recordPresetReassignment,
+  selectUniqueDefaultPreset,
   shouldAdoptPresetReassignment,
   type PresetReassignmentNotice,
 } from "@/lib/active-ai-preset";
@@ -268,9 +269,9 @@ export function usePiSessionLifecycle({
           invalidatedPresetIdRef.current = savedId;
           return undefined;
         }
-        // 从未选择过才允许回落默认项/首项。列表为空时保持未初始化，
-        // 等真实设置到达后再选。
-        const initial = presets.find((preset) => preset.defaultPreset) ?? presets[0];
+        // 从未选择过才允许采用唯一明确默认项；零个或多个默认保持未选中，
+        // 交给配置界面修复。列表为空时保持未初始化，等真实设置到达后再选。
+        const initial = selectUniqueDefaultPreset(presets) ?? undefined;
         if (initial) {
           selectionInitializedRef.current = true;
           invalidatedPresetIdRef.current = null;

@@ -74,6 +74,7 @@ HEAD:   a7c2174a142a92fc9a2c6c0ac7be563e0addf5f0
 | T012 | 实现与局部验证完成，未勾选（前置 T006 未闭合） | Rust 与前端新装/缺项统一为 `local-ai` 未配置项，移除订阅重播种；Rust 4 项、前端 12/52/54 项通过，typecheck 0，见 §9.12 |
 | T013 | 实现与局部验证完成，未勾选（前置 T006 未闭合） | 未配置 `local-ai` 仅豁免保存与连接测试；已绑定项、hosted alias 与 ACP 先失败且只探测连接快照；发现/连接拒绝 unsupported、缺凭据、非法 URL、托管 origin（含 loopback 覆盖）与重定向；定向 91 项、相关 142 项、UI 导入 114 项通过，typecheck 0，见 §9.13 |
 | T014 | 部分实现，未勾选（前置 T006 未闭合；编辑器内新建/切换 ACP 入口待补） | 设置页与 rewind 入口统一连接绑定：只选已启用模型、endpoint/key 不在 preset 编辑；补齐 rewind 的 connectionId 传递与连接选择；null/缺失/未知 provider 的有效绑定可保存，hosted alias 必须先修复，重绑与取消不丢失 ID/prompt/limits/legacy 字段，连接模式零发现请求与零 limits 改写；连接存在时已有 ACP preset 仍走 ACP 分支，但编辑器内新建/切换 ACP 入口不可见，列为未闭合项；键盘/焦点与窄屏渲染回归；60 项定向与 284 项相关通过，typecheck 0，见 §9.14 |
+| T015 | 实现与局部验证完成，已勾选 | 唯一明确默认语义：精确 ID 优先、失效 ID 保持未选中；零/多默认均不回落首项；删除重分配改用独立 `pickPresetReplacement`（唯一默认 → 仅剩一项 → 拒绝猜测）；定向 53 项、相邻消费者 68 项通过，全量 vitest 7359 passed（1 项与本次无关的既有日期断言失败），typecheck 0，见 §9.15 |
 
 ## 3. Provider 历史复核与决定 A（最新 launcher 交付见 §9.3）
 
@@ -722,9 +723,34 @@ bun run typecheck
 
 边界：jsdom 不计算布局，窄屏只证明控件存在与可访问，不证明实际视觉；T017 的 browser mock 仍需补设置页、rewind 与窄屏截图。未运行真实 App、ACP 登录、真实 Provider 或原生构建；连接面板的模型发现/删除引用规则沿用既有测试，本节未新增运行期派发证据。零连接旧 BYOK 表单沿用既有兼容路径；已有 ACP preset 的连接存在回归只覆盖路由与保存（picker 为 stub），连接存在时编辑器内新建/切换 ACP 入口不可见是 T014 未闭合项，导入聊天创建 ACP 的路径仅有既有单测、未跑 UI。
 
+### 9.15 T015 唯一明确默认与失效选择语义（2026-11-19，实现与局部验证完成）
+
+- `lib/active-ai-preset.ts`：新增 `selectUniqueDefaultPreset()`，仅在列表存在**恰好一个** `defaultPreset` 时返回该项。`resolveActiveAiPreset()` 的 null 分支改为调用它：零个默认、多个默认都返回 `null`，不再取首项或第一个默认项；非空 `preferredPresetId` 仍只做精确匹配，失效 ID 继续返回 `null`（保留原值供用户修复），不回落。ACP 与显式切换不受该函数影响。
+- 删除重分配与“从未选择”语义分离：新增 `pickPresetReplacement()`，顺序为「唯一明确默认 → 新列表恰好剩一项 → 否则拒绝」。`lib/ai-preset-deletion.ts` 改用它，失败时抛出可操作错误「Set one default preset first」，避免删除后在多个候选中凭顺序挑选。既有 `saveWithPresetReassignment` 的依赖重分配、活动项、会话与 localStorage 交接合同不变。
+- `components/chat/standalone/hooks/use-pi-session-lifecycle.ts`：首次无历史选择时改用 `selectUniqueDefaultPreset()`；零/多默认保持未选中（`selectionInitializedRef` 不置位）并交由配置界面修复，不自动启动请求；已保存/活动 ID 的精确查找、失效 ID 保留、删除替代关系与 ACP 分支均未改动。
+- 测试：`lib/active-ai-preset.test.ts` 把“无默认回落到首项”改为断言 `null`，新增多默认返回 `null` 与 `pickPresetReplacement` 的四类边界；`components/chat/standalone/hooks/__tests__/pi-preset-switch.test.tsx` 把隐式默认失效用例的前提改为唯一默认项，并新增“零默认保持未选中”用例。
+
+命令与结果：
+
+```bash
+cd apps/screenpipe-app-tauri
+bun x vitest run --config vitest.config.ts lib/active-ai-preset.test.ts lib/ai-preset-deletion.test.ts components/chat/standalone/hooks/__tests__/pi-preset-switch.test.tsx
+bun x vitest run --config vitest.config.ts lib/chat/use-preset-reassignment.test.tsx components/settings/__tests__/brain-overview.test.tsx
+bun x vitest run --config vitest.config.ts   # 全量
+bun run typecheck
+```
+
+- 定向三个文件 **53 passed / 0 failed**（`/tmp/screenpipe-001-t015/` 下定向日志）。
+- 相邻消费者（删除重分配、brain-overview）**68 passed / 0 failed**。
+- 全量 Vitest **649/650 文件通过、7359 passed**；唯一失败 `components/workflows/workflow-run-progress.test.tsx` 断言硬编码日期 `Sep 16`，实际渲染 `Through Sep 17, 5:08 AM`，该测试只导入 `@screenpipe/workflows-ui`，不经过本次修改的模块，属既有日期相关失败，未修复。
+- `bun run typecheck` 退出 **0**（`/tmp/screenpipe-001-t015/typecheck.log`）。
+
+边界：本节只证明前端选择解析与删除重分配的单元行为；`use-pi-session-lifecycle` 的浏览器 mock 渲染不证明真实 App 的会话启动、ACP 登录或原生派发。`components/meeting-notes/meeting-summary-presets.ts` 与 `components/activity-ledger.tsx` 仍保留各自的 `defaultPreset` 回落逻辑，不在 T015 范围，留给 T018 的后台/投递规则统一核对。
+
 ## 10. 边界声明
 
 - 本文件不是“功能已实现”或“SC 已通过”的声明。
 - Provider 分支自记测试数字、历史 `review-stage1.md`、静态代码定位均不替代本规格的运行证据。
 - 本轮还完成明确授权的 E2E launcher 交付与隔离单测/类型检查；后续 T004–T006 已有官方队列原生单测证据，分别记录于 §9.4–§9.6。它们不替代真实 App、模型、capture 或重启验收；未执行项目继续保持 not-run。
 - 2026-11-19 T007–T014 的实现与局部回归记录于 §9.7–§9.14；因前置 T006 的完整 `pi_start_inner` 零副作用与真实构建矩阵证据未闭合，八项在 `tasks.md` 保持 `[ ]`，不视为 FR/SC 通过。T014 另标注为部分实现：连接存在时编辑器内新建/切换 ACP 的入口缺失，待补实现与真实 picker 回归。
+- 2026-11-19 T015 已完成并勾选，证据见 §9.15。该勾选只表示任务范围内的选择解析与删除重分配实现和局部测试完成，不表示 FR-004/FR-006 或 SC-002/SC-004 已整体通过：真实 App、ACP 登录、原生派发与 T017 的 browser mock 视觉证据仍未运行。T006 的证据门槛已按 `tasks.md` 2026-11-19 修订分流至 T031，T006 本身在取得该证据前保持 `[ ]`。

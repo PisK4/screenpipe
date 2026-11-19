@@ -85,6 +85,18 @@ export function writeActiveAiPresetId(presetId: string | null): void {
   }
 }
 
+/**
+ * 仅在列表存在**恰好一个**明确默认项时返回它。
+ *
+ * 零个或多个默认都属于待修复的选择状态：此时不得擅自取首项或第一个默认
+ * 项，否则消息可能发往用户没有确认过的目的地。ACP 与显式选择不受影响，
+ * 它们走精确 ID 查找。
+ */
+export function selectUniqueDefaultPreset(presets: readonly AIPreset[]): AIPreset | null {
+  const defaults = presets.filter((preset) => preset.defaultPreset);
+  return defaults.length === 1 ? defaults[0] : null;
+}
+
 export function resolveActiveAiPreset(
   presets: AIPreset[],
   preferredPresetId: string | null,
@@ -94,6 +106,21 @@ export function resolveActiveAiPreset(
   if (preferredPresetId) {
     return presets.find((preset) => preset.id === preferredPresetId) ?? null;
   }
-  // 只有“从未选择过”的 null 才允许使用默认项或首项；删除重分配依赖此分支。
-  return presets.find((preset) => preset.defaultPreset) ?? presets[0] ?? null;
+  // 只有“从未选择过”的 null 才允许采用唯一明确默认项；零个或多个默认
+  // 都返回 null，交给调用方呈现待修复状态。删除重分配使用
+  // `pickPresetReplacement`，不走这里。
+  return selectUniqueDefaultPreset(presets);
+}
+
+/**
+ * 删除预设后的明确替代项。与“从未选择过”的默认解析分开：删除场景必须
+ * 给出一个可执行替代，但要遵守同一约束——不得在多个候选中凭顺序挑选。
+ *
+ * 规则：唯一明确默认项优先；否则仅当新列表恰好剩一项时用它；其余情况
+ * 返回 null，由调用方报出可操作的修复错误（要求用户先确定唯一默认项）。
+ */
+export function pickPresetReplacement(presets: readonly AIPreset[]): AIPreset | null {
+  const uniqueDefault = selectUniqueDefaultPreset(presets);
+  if (uniqueDefault) return uniqueDefault;
+  return presets.length === 1 ? presets[0] : null;
 }
