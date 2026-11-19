@@ -7,9 +7,9 @@
 //! This module deliberately knows nothing about remote requests, users, or
 //! upload endpoints. It builds a small bundle from the app's own logs, including
 //! rotated panic logs and persisted migration metadata, and passes every byte
-//! through the shared deterministic on-device filtering pipeline. The manual "send logs" flow can additionally
-//! use the Tinfoil enclave, but unattended diagnostics never send raw text to a
-//! third-party redaction service. Because no automated filter can guarantee
+//! through the shared deterministic on-device filtering pipeline. No upload
+//! path sends raw text to a third-party redaction service. Because no automated
+//! filter can guarantee
 //! removal of every name or path, the consent UI explicitly discloses that
 //! residual personal data may remain.
 //!
@@ -23,7 +23,6 @@ use std::path::Path;
 use std::time::Duration;
 
 use sysinfo::{System, SystemExt};
-use tauri::AppHandle;
 use tokio::io::{AsyncReadExt, AsyncSeekExt};
 
 use crate::log_files::LogFile;
@@ -47,21 +46,6 @@ pub(crate) fn device_metadata() -> DiagnosticDeviceMetadata {
         os_version: System::new().os_version().unwrap_or_default(),
         app_version: env!("CARGO_PKG_VERSION"),
     }
-}
-
-/// Collect and redact a bounded logs-only bundle for remote support.
-///
-/// The filtering boundary never returns an entirely unprocessed chunk after
-/// both contextual and deterministic passes fail.
-pub async fn collect_redacted(app: &AppHandle) -> Result<String, String> {
-    let files = crate::log_files::get_log_files(app.clone())
-        .await
-        .unwrap_or_default();
-    redact_files_with_migration(
-        &owned_log_files(files),
-        Some(crate::db_relaunch::active_data_dir()),
-    )
-    .await
 }
 
 /// Collect from explicit app-owned log directories.
@@ -200,7 +184,7 @@ async fn redact_files_with_migration(
             .map_err(|error| format!("storage support inventory encoding failed: {error}"))?;
             format!(
                 "=== Storage support diagnostics ===\n{inventory}\n=== Storage migration diagnostics ===\n{}\n",
-                crate::feedback_upload::collect_migration_diagnostics_from_root(root).await
+                collect_migration_diagnostics_from_root(root).await
             )
         }
         None => String::new(),
@@ -211,8 +195,70 @@ async fn redact_files_with_migration(
         crate::feedback_redact::redact_diagnostics_locally(raw),
     )
     .await
-    .map_err(|_| "diagnostic redaction timed out; no logs were uploaded".to_string())??;
+    .map_err(|_| "diagnostic redaction timed out; diagnostics omitted".to_string())??;
     Ok(bound_redacted_bundle(redacted))
+}
+
+/// 读取存储迁移/完整性诊断的本地元数据（不打开录制数据库）。
+///
+/// 保持原反馈上传链的读取边界：只读 receipt/描述符、2 秒超时，
+/// 不包含数据库内容、路径、隐私策略或设置。
+pub(crate) async fn collect_migration_diagnostics_from_root(root: std::path::PathBuf) -> String {
+    match tokio::time::timeout(
+        Duration::from_secs(2),
+        tokio::task::spawn_blocking(move || {
+            let attempts = match screenpipe_db::storage::diagnostics::recent(&root) {
+                Ok(snapshots) => serde_json::json!(snapshots),
+                Err(error) => {
+                    serde_json::json!({"error": format!("Could not read migration diagnostics: {error}")})
+                }
+            };
+            // 只读 receipt 元数据，绝不打开录制数据库或包含其内容。
+            let descriptor = screenpipe_db::storage::StorageDescriptor::read(&root);
+            let receipt = screenpipe_db::storage::migration_report(&root);
+            let pending = root.join("storage-migration.json").try_exists();
+            let completion = match (descriptor, receipt) {
+                (Ok(descriptor), Ok(receipt)) => serde_json::json!({
+                    "active_storage": descriptor.as_ref().map(|d| serde_json::json!({
+                        "database_id": d.database_id, "generation": d.generation, "mode": d.mode,
+                    })),
+                    "receipt": receipt.as_ref().map(|r| serde_json::json!({
+                        "database_id": r.database_id, "generation": r.generation,
+                        "source_bytes": r.source_bytes, "index_bytes": r.index_bytes,
+                        "payload_bytes": r.payload_bytes,
+                    })),
+                    "receipt_matches_active_storage": descriptor.as_ref().zip(receipt.as_ref())
+                        .is_some_and(|(d, r)| d.database_id == r.database_id && d.generation == r.generation),
+                    "pending": pending.as_ref().ok().copied(),
+                    "pending_error": pending.err().map(|e| e.to_string()),
+                }),
+                (descriptor, receipt) => serde_json::json!({
+                    "error": "Could not verify migration receipt and active storage",
+                    "descriptor_error": descriptor.err().map(|e| e.to_string()),
+                    "receipt_error": receipt.err().map(|e| e.to_string()),
+                }),
+            };
+            serde_json::json!({
+                "attempts": attempts,
+                "completion": completion,
+                "automatic_migration_prerequisites": {
+                    "ui_hidden": crate::enterprise_policy::is_app_ui_hidden(),
+                    "recording_authorized": crate::enterprise_policy::recording_authorized(),
+                },
+                "sqlite_planner": match screenpipe_db::planner_stats::report(&root) {
+                    Ok(report) => serde_json::json!(report),
+                    Err(_) => serde_json::json!({"error": "Could not read SQLite planner maintenance diagnostics"}),
+                },
+                "retry_block": crate::storage_migration::saved_migration_error(&root),
+            })
+        }),
+    )
+    .await
+    {
+        Ok(Ok(diagnostics)) => serde_json::to_string_pretty(&diagnostics).unwrap_or_default(),
+        Ok(Err(error)) => format!("[Migration diagnostic reader failed: {error}]"),
+        Err(_) => "[Migration diagnostic read timed out]".into(),
+    }
 }
 
 fn bound_redacted_bundle(mut text: String) -> String {

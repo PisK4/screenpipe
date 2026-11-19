@@ -4,8 +4,7 @@
 "use client";
 
 import React from "react";
-import { ShareLogsButton } from "@/components/share-logs-button";
-import { MessageSquare, Github, Lightbulb, FileText, Youtube, BookOpen, Play, ClipboardList, Calendar } from "lucide-react";
+import { Github, Lightbulb, FileText, Youtube, BookOpen, Play, ClipboardList, Calendar } from "lucide-react";
 import { open } from "@tauri-apps/plugin-shell";
 import { screenpipeWebUrl } from "@/lib/web-url";
 import { useGT } from "gt-react";
@@ -29,7 +28,7 @@ export function FeedbackSection() {
   return (
     <div className="space-y-5" data-testid="section-help">
       <p className="text-muted-foreground text-sm mb-4">
-        Get support, send logs, or suggest features
+        Get support or suggest features
       </p>
 
       <div className="space-y-2">
@@ -52,17 +51,6 @@ export function FeedbackSection() {
             </span>
           </div>
         </button>
-
-        <div className="px-3 py-2.5 bg-card border border-border">
-          <div className="flex items-center gap-2.5 mb-2.5">
-            <MessageSquare className="h-4 w-4 text-muted-foreground shrink-0" />
-            <div>
-              <h3 className="text-sm font-medium text-foreground">Send logs</h3>
-              <p className="text-xs text-muted-foreground">Logs are included automatically</p>
-            </div>
-          </div>
-          <ShareLogsButton />
-        </div>
 
         <button
           type="button"

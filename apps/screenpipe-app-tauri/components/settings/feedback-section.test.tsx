@@ -12,9 +12,6 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@tauri-apps/plugin-shell", () => ({ open: mocks.open }));
-vi.mock("@/components/share-logs-button", () => ({
-  ShareLogsButton: () => <button type="button">share logs</button>,
-}));
 
 const resources = [
   ["Talk to the team", "https://cal.com/team/screenpipe/chat"],

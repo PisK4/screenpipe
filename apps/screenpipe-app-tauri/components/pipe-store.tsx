@@ -64,7 +64,6 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { PipesSection } from "@/components/settings/pipes-section";
 import { NotificationBell } from "@/components/notification-bell";
 import { ChatPrefillData } from "@/lib/chat-utils";
-import { useFeedbackStore } from "@/lib/stores/feedback-store";
 import {
   getPipePublisherIdentity,
   type PipePublisherIdentity,
@@ -431,7 +430,6 @@ function DiscoverView({ onInstalled }: { onInstalled?: () => void }) {
   const ui = useGT();
   const { settings } = useSettings();
   const { toast } = useToast();
-  const openFeedback = useFeedbackStore((s) => s.openFeedback);
   const token = settings.user?.token;
 
   // Browse state
@@ -766,18 +764,7 @@ function DiscoverView({ onInstalled }: { onInstalled?: () => void }) {
     } catch (err: any) {
       toast({
         title: ui("Failed to install scheduled task"),
-        description: (
-          <span>
-            {err.message}{" "}
-            <button
-              type="button"
-              className="underline underline-offset-2 text-inherit opacity-80 hover:opacity-100"
-              onClick={() => openFeedback(`Scheduled task install failed (${slug}): ${err.message}`)}
-            >
-              Report issue
-            </button>
-          </span>
-        ),
+        description: err.message,
         variant: "destructive",
       });
     } finally {

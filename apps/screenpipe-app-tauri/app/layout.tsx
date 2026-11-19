@@ -15,7 +15,6 @@ import { ShortcutTracker } from "@/components/shortcut-reminder";
 import { PipeInstallDialog } from "@/components/pipe-install-dialog";
 import { BrowserPairingDialog } from "@/components/browser-pairing-dialog";
 import { CloseTabOrWindowShortcut } from "@/components/close-tab-or-window-shortcut";
-import { FeedbackDialog } from "@/components/feedback-dialog";
 import { AdvisoryOverlay } from "@/components/advisory-overlay";
 import { StorageMigrationGate } from "@/components/storage-migration-gate";
 // TODO: vault lock UI disabled for now — vault is CLI-only until app UX is polished
@@ -310,7 +309,6 @@ export default function RootLayout({
           {children}
           {!isOverlay && <Toaster />}
           {!isOverlay && <AdvisoryOverlay />}
-          {!isOverlay && <FeedbackDialog />}
         </Providers>
       </body>
     </html>

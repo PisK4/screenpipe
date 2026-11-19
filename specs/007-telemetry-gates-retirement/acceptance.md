@@ -344,7 +344,21 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
 - 保留（后续任务/已记录）：`diagnostic_logs.rs` 未改；`store.rs` 的 `remote_log_collection_enabled`/`remote_log_collection_user_id` 字段、默认与一次性迁移仍留（本任务后无代码消费者，字段处置按 U0 清单归 T042/T048）；`lib/hooks/use-settings.tsx` 默认值与 `default-settings-remote-logs.test.ts` 未改。
 - 命令与结果：`bun run typecheck`（`tsc --noEmit`）→ **exit 0**；`bun run test:tauri remote_support_logs`（前置 `$HOME/.rustup/toolchains/stable-aarch64-apple-darwin/bin` 到 PATH）→ **exit 0**，编译 3m23s，过滤命中 **0 tests（1561 filtered out）**，证明 crate 编译闭合；旧请求/任务/重启状态 fixture 不轮询、不上传的运行验证归 T034。
 
-`<未运行：T033/T034 继续写入 feedback/diagnostic 过滤命中数与旧状态 fixture 结论。>`
+**T033（2026-11-20，基线 HEAD `52d8cb987`，`feature/local-product-cut` worktree）**：删除手动反馈上传链与云脱敏分支（FR-008、FR-018）。
+
+- 原生：`git rm src-tauri/src/feedback_upload.rs`（2531 行，签名 URL→PUT→confirm、任务生命周期、`feedback-upload-completed` 事件、settings/chat/console/附件打包）；`main.rs` 删除 `mod feedback_upload;`。
+- `diagnostic_logs.rs`：新增 `collect_migration_diagnostics_from_root`（2 秒超时、只读 receipt/描述符、不打开录制数据库），承接原 `feedback_upload.rs` 中本地诊断仍需要的迁移/存储元数据；删除无消费者的 `collect_redacted`（其唯一调用者是反馈上传）。
+- `feedback_redact.rs`：删除 `CLOUD`/`cloud_redactor`、`ENCLAVE_BUDGET`/`ENCLAVE_CONCURRENCY`/`CHUNK_BYTES`、`is_secret_key`/`strip_secret_keys`/`redact_settings_json`、`chunk_by_lines`/`enrich_chunks_with_deadline`、`redact_pii_for_feedback` 及其 6 个专属测试；保留 `redact_diagnostics_locally` 本地 regex 脱敏（消费者 `diagnostic_logs.rs`、`localization.rs`）。
+- **范围外例外（A06）**：`redact_workflow_contribution`、`strict_workflow_redaction`、`CONTRIBUTION_REDACTION` 与 Tinfoil 严格脱敏保留——它服务于用户显式开启的 Workflow 训练贡献，不属于客服/反馈上传链；其 attestation/超时/fail-closed 行为未改。T058 将逐项分类，T065 复核。
+- 前端：按 T010 结论「无纯本地日志入口 → 不新增打开目录/复制路径 → 整体删除入口」，删除 `components/share-logs-button.tsx`（883 行）及其测试、`components/feedback-dialog.tsx`、`lib/stores/feedback-store.ts`、`lib/utils/feedback-attachments{,.test}.ts`、`components/__tests__/sidebar-footer.test.tsx`；移除设置页 "Send logs" 卡（`feedback-section.tsx`，文案改为 "Get support or suggest features"）、侧栏反馈按钮、全局错误页 "Report crash"、overlay 时间线错误 "Report crash"、pipe install/store 与聊天错误态的 "Report issue"、`layout.tsx` 的 `<FeedbackDialog />`，以及对应测试 mock。
+- 直传链：`app/overlay/page.tsx` 删除 `sendLogs`（`/api/logs`→PUT→confirm）与 "send logs" 按钮，保留 Schedule call/Close/重启失败提示；`components/onboarding/engine-startup.tsx` 删除 `sendLogs` 与 "Send logs" 按钮，保留既有本地 "Logs" 按钮（`revealItemInDir(~/.screenpipe)`）与启动错误呈现/重试。
+- CLI：`crates/screenpipe-engine/src/cli/diagnose.rs` 改为纯本地——始终生成临时 bundle 并打印路径，删除 `/api/logs`、`/api/logs/confirm`、`resolve_identifier`/`machine_id`/`is_safe_identifier`/`read_pointer`；`cli/mod.rs` 与 `bin/screenpipe-engine.rs` 移除 `--dry-run`。唯一保留的请求是 loopback `/health` 快照（本地 API，无外部目的地）。`routes/health.rs` 文案由 "send logs from the Help section" 改为 "check the logs in ~/.screenpipe"。
+- 绑定：`bun run bindings:generate` → 仅删除 26 行（`redactPiiForFeedback`、`startFeedbackUpload`、`FeedbackUploadRequest`），无其他生成差异。
+- 命令与结果：`bun run typecheck` → **exit 0**；`bun run test`（全量前端）→ **6665 passed / 1 failed / 1 skipped**；唯一失败为 `components/workflows/workflow-run-progress.test.tsx` 的 `checkedThrough=2026-09-16T21:08:00Z` 在 `Asia/Shanghai` 时区渲染成 "Sep 17, 5:08 AM"（文件未改动、与 T033 无关，属宿主时区依赖，归 T064 记录）；定向 `vitest components/settings/feedback-section.test.tsx components/pipe-install-dialog.test.tsx components/__tests__/pipe-store-error-state.test.tsx` → **13 passed**；`bun run test:tauri feedback` → **exit 0，8 passed / 1 ignored（live enclave eval）**；`... diagnostic` → **exit 0，42 passed**；`cargo test -p screenpipe-engine --lib diagnose`（前置 rustup toolchain PATH）→ **exit 0，0 matched（1771 filtered）**；`cargo run -p screenpipe-engine --bin screenpipe -- diagnose --data-dir <临时目录> --port 39999` → **exit 0**，生成的本地 bundle 中 `api/logs` 命中 **0**，输出明示 "nothing was uploaded"。
+- `rg` 残留分类：`app crates` 的非 enterprise 代码已无 `/api/logs`、`feedback_upload`、`redact_pii_for_feedback`；仍存：①`src-tauri/src/enterprise/sync.rs` 与其测试的 `/api/logs`（企业上传面，T047/T048 删除面）；②`scripts/i18n/catalogs/zh-CN.json` 的 " Send logs"/"Remote support logs" 缓存键（生成物料、无调用，随 T058 分类）；③`lib/utils/tauri.ts` 的 `getLogFiles` 绑定已无前端消费者（本地日志命令，非上传；T059 复核）；④`crates/screenpipe-core/src/pii_removal.rs:359` 的历史注释引用 `share-logs-button.tsx`（测试理由，无运行消费者）；⑤`evals/coding-agent` 的 log-share fixture 以历史 `fix_commit` 为沙箱来源，不依赖当前工作树文件。
+- 未做（后续）：旧请求/任务状态 fixture 的启动不轮询验证与 `test:tauri remote_support_logs` 复跑归 T034；`store.rs` 的 remote-log 字段、`getLogFiles` 绑定处置归 T042/T048/T059。
+
+`<未运行：T034 写入 `test:tauri remote_support_logs` 复跑结果与旧请求/任务状态 fixture 启动结论。>`
 
 ## 11. acquisition 与策略
 

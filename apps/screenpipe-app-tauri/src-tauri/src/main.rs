@@ -92,7 +92,6 @@ mod enterprise_recording_access;
 mod enterprise_sync;
 mod events;
 mod feedback_redact;
-mod feedback_upload;
 mod google_calendar;
 mod hardware;
 mod ics_calendar;

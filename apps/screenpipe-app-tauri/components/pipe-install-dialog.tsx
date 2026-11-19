@@ -25,7 +25,6 @@ import {
   publishPipeInstallCancelledReceipt,
   publishPipeInstalledReceipt,
 } from "@/lib/pipe-install-receipt";
-import { useFeedbackStore } from "@/lib/stores/feedback-store";
 import { useGT } from "gt-react";
 
 
@@ -60,7 +59,6 @@ export function PipeInstallDialog() {
   const [registryDetail, setRegistryDetail] = useState<RegistryPipeDetail | null>(null);
   const [, setSection] = useQueryState("section");
   const { toast } = useToast();
-  const openFeedback = useFeedbackStore((s) => s.openFeedback);
 
   // Listen for install-pipe events from deep link handler
   useEffect(() => {
@@ -157,18 +155,7 @@ export function PipeInstallDialog() {
     } catch (err: any) {
       toast({
         title: ui("Failed to install scheduled task"),
-        description: (
-          <span>
-            {err.message}{" "}
-            <button
-              type="button"
-              className="underline underline-offset-2 text-inherit opacity-80 hover:opacity-100"
-              onClick={() => openFeedback(`Scheduled task install failed: ${err.message}`)}
-            >
-              Report issue
-            </button>
-          </span>
-        ),
+        description: err.message,
         variant: "destructive",
       });
     } finally {

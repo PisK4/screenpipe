@@ -24,7 +24,6 @@ const mocks = vi.hoisted(() => ({
   localFetch: vi.fn(),
   setSection: vi.fn(),
   toast: vi.fn(),
-  openFeedback: vi.fn(),
   risk: "safe" as "safe" | "warning" | "high",
 }));
 
@@ -50,11 +49,6 @@ vi.mock("@/components/ui/use-toast", () => ({
 vi.mock("@/components/pipe-store", () => ({
   getPipeInstallRisk: () => mocks.risk,
   InstallRiskSummary: () => <div>review requested access</div>,
-}));
-vi.mock("@/lib/stores/feedback-store", () => ({
-  useFeedbackStore: (
-    selector: (state: { openFeedback: typeof mocks.openFeedback }) => unknown,
-  ) => selector({ openFeedback: mocks.openFeedback }),
 }));
 function response(body: unknown): Response {
   return {
