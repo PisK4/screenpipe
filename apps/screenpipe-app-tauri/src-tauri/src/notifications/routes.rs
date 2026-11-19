@@ -175,43 +175,19 @@ pub async fn send_notification(
             .join("workflows");
         let path = dir.join("notification-ledger.json");
         let catalog = super::workflow::read_catalog(&dir).map_err(|reason| {
-            super::workflow::track(
-                &state.app_handle,
-                "workflow_notification_failed",
-                "catalog_unavailable",
-                0,
-            );
             (StatusCode::SERVICE_UNAVAILABLE, reason)
         })?;
         let ledger = super::workflow::read_ledger(&path).map_err(|reason| {
-            super::workflow::track(
-                &state.app_handle,
-                "workflow_notification_failed",
-                "ledger_unreadable",
-                0,
-            );
             (StatusCode::SERVICE_UNAVAILABLE, reason)
         })?;
         let candidates = super::workflow::candidates(&payload, &catalog, &ledger);
         let now = chrono::Utc::now().timestamp_millis();
         if let Some(reason) = super::workflow::suppression(&ledger, now, &candidates) {
-            super::workflow::track(
-                &state.app_handle,
-                "workflow_notification_suppressed",
-                reason,
-                candidates.len(),
-            );
             return Ok(Json(ApiResponse {
                 success: true,
                 message: format!("workflow notification suppressed: {reason}"),
             }));
         }
-        super::workflow::track(
-            &state.app_handle,
-            "workflow_notification_eligible",
-            "saved_supported_workflow",
-            candidates.len(),
-        );
         let mut next = ledger.clone();
         for (id, steps) in &candidates {
             next.workflows.insert(id.clone(), *steps);
@@ -223,12 +199,6 @@ pub async fn send_notification(
             // without spending the daily interruption allowance.
             super::workflow::write_ledger(&path, &next)
                 .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e))?;
-            super::workflow::track(
-                &state.app_handle,
-                "workflow_notification_suppressed",
-                "already_viewing",
-                candidates.len(),
-            );
             return Ok(Json(ApiResponse {
                 success: true,
                 message: "already viewing workflows".into(),
@@ -303,14 +273,6 @@ pub async fn send_notification(
         source.pipe_name.as_deref(),
     ) {
         debug!("notify: skipped (notifications paused — master/snooze/quiet)");
-        if workflow_request {
-            super::workflow::track(
-                &state.app_handle,
-                "workflow_notification_suppressed",
-                "preferences",
-                0,
-            );
-        }
         return Ok(Json(ApiResponse {
             success: true,
             message: "notifications paused".to_string(),
@@ -332,14 +294,6 @@ pub async fn send_notification(
         &payload.body,
     ) {
         debug!("notify: skipped (identical alert already shown recently)");
-        if workflow_request {
-            super::workflow::track(
-                &state.app_handle,
-                "workflow_notification_suppressed",
-                "duplicate",
-                0,
-            );
-        }
         return Ok(Json(ApiResponse {
             success: true,
             message: "duplicate notification suppressed".to_string(),
@@ -354,14 +308,6 @@ pub async fn send_notification(
     // drops the event entirely (no history write, no panel).
     if resolved_type == "pipe" && !pipe_notifications_enabled(&state.app_handle) {
         debug!("notify: skipped (pipe notifications disabled)");
-        if workflow_request {
-            super::workflow::track(
-                &state.app_handle,
-                "workflow_notification_suppressed",
-                "preferences",
-                0,
-            );
-        }
         return Ok(Json(ApiResponse {
             success: true,
             message: "pipe notifications disabled".to_string(),
@@ -375,14 +321,6 @@ pub async fn send_notification(
     if let Some(name) = source.pipe_name.as_deref() {
         if pipe_config_denies_notify(name) {
             debug!("notify: skipped (pipe '{}' denies POST /notify)", name);
-            if workflow_request {
-                super::workflow::track(
-                    &state.app_handle,
-                    "workflow_notification_suppressed",
-                    "preferences",
-                    0,
-                );
-            }
             return Ok(Json(ApiResponse {
                 success: true,
                 message: "pipe notifications disabled".to_string(),
@@ -391,14 +329,6 @@ pub async fn send_notification(
 
         if pipe_muted(&state.app_handle, name) {
             debug!("notify: skipped (pipe '{}' muted)", name);
-            if workflow_request {
-                super::workflow::track(
-                    &state.app_handle,
-                    "workflow_notification_suppressed",
-                    "muted",
-                    0,
-                );
-            }
             return Ok(Json(ApiResponse {
                 success: true,
                 message: "pipe muted".to_string(),
@@ -435,15 +365,9 @@ pub async fn send_notification(
     // Serialize quota reservation and inbox persistence across all workflow pipes.
     // A definite inbox-write failure rolls back; an interrupted delivery keeps
     // its durable identity so a restart cannot resend the same suggestion.
-    if let Some((path, _, next, count)) = &workflow_receipt {
+    if let Some((path, _, next, _)) = &workflow_receipt {
         super::workflow::write_ledger(path, next)
             .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e))?;
-        super::workflow::track(
-            &state.app_handle,
-            "workflow_notification_delivery_attempted",
-            "eligible",
-            *count,
-        );
     }
     if transient {
         debug!(
@@ -470,14 +394,8 @@ pub async fn send_notification(
             actions: payload.actions,
         })
         .map_err(|error| {
-            if let Some((path, previous, _, count)) = &workflow_receipt {
+            if let Some((path, previous, _, _)) = &workflow_receipt {
                 let _ = super::workflow::write_ledger(path, previous);
-                super::workflow::track(
-                    &state.app_handle,
-                    "workflow_notification_failed",
-                    "inbox_write_failed",
-                    *count,
-                );
             }
             error!(id = %panel_id, "notify: failed to persist notification: {error}");
             (
@@ -506,15 +424,6 @@ pub async fn send_notification(
     // Every accepted notification surfaces in the top-right panel. Priority
     // organizes the inbox and persistence policy; it must not silently turn a
     // producer's notification into an inbox-only entry.
-    if let Some((_, _, _, count)) = &workflow_receipt {
-        super::workflow::track(
-            &state.app_handle,
-            "workflow_notification_accepted",
-            "inbox_persisted",
-            *count,
-        );
-    }
-    let workflow_count = workflow_receipt.as_ref().map(|r| r.3).unwrap_or(0);
     let panel_json = panel_payload.to_string();
     let app = state.app_handle.clone();
     let delivery_id = panel_id.clone();
@@ -530,14 +439,6 @@ pub async fn send_notification(
         .await
         {
             Ok(Ok(delivery)) => {
-                if workflow_request {
-                    super::workflow::track(
-                        &app,
-                        "workflow_notification_delivery_result",
-                        delivery.as_str(),
-                        workflow_count,
-                    );
-                }
                 // Report what happened, not that we asked. The delivery path
                 // still drops alerts at the reduced-state gate, so a blanket
                 // "shown" here would hide real suppressions in the logs.
@@ -560,14 +461,6 @@ pub async fn send_notification(
                 }
             }
             Ok(Err(e)) => {
-                if workflow_request {
-                    super::workflow::track(
-                        &app,
-                        "workflow_notification_failed",
-                        "display_failed",
-                        workflow_count,
-                    );
-                }
                 error!(
                     id = %delivery_id,
                     title = %delivery_title,
@@ -578,14 +471,6 @@ pub async fn send_notification(
                 );
             }
             Err(_) => {
-                if workflow_request {
-                    super::workflow::track(
-                        &app,
-                        "workflow_notification_failed",
-                        "display_timeout",
-                        workflow_count,
-                    );
-                }
                 error!(
                     id = %delivery_id,
                     title = %delivery_title,

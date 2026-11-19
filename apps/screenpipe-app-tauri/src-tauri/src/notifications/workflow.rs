@@ -54,17 +54,7 @@ pub fn start(app: AppHandle) {
                 Err(_) => continue,
             };
             let ready = candidates(&payload, &catalog, &ledger);
-            if let Some(reason) =
-                suppression(&ledger, chrono::Utc::now().timestamp_millis(), &ready)
-            {
-                if !ready.is_empty() {
-                    track(
-                        &app,
-                        "workflow_notification_suppressed",
-                        reason,
-                        ready.len(),
-                    );
-                }
+            if suppression(&ledger, chrono::Utc::now().timestamp_millis(), &ready).is_some() {
                 continue;
             }
             prepare(&mut payload, &ready);
@@ -74,12 +64,7 @@ pub fn start(app: AppHandle) {
                 .await
                 .is_err()
             {
-                track(
-                    &app,
-                    "workflow_notification_failed",
-                    "transport_failed",
-                    ready.len(),
-                );
+                tracing::debug!("workflow notification transport failed");
             }
         }
     });
@@ -130,7 +115,6 @@ pub fn open_review(app: &AppHandle, value: &str) -> bool {
     let Some(query) = review_query(value, &uuid::Uuid::new_v4().to_string()) else {
         return false;
     };
-    track(app, "workflow_notification_clicked", "native_action", 0);
     let page = format!("home&{query}");
     let target = format!("/home?{query}");
     let app_for_show = app.clone();
@@ -162,39 +146,6 @@ pub fn is_workflow_pipe(name: Option<&str>) -> bool {
                 | "workflow-deepen"
         )
     )
-}
-
-pub fn track(app: &AppHandle, event: &'static str, reason: &'static str, count: usize) {
-    let coalesced = matches!(
-        event,
-        "workflow_notification_suppressed"
-            | "workflow_notification_failed"
-            | "workflow_notification_eligible"
-    );
-    if coalesced {
-        static SEEN: std::sync::Mutex<Option<(i64, std::collections::HashSet<String>)>> =
-            std::sync::Mutex::new(None);
-        let hour = chrono::Utc::now().timestamp() / 3600;
-        let Ok(mut seen) = SEEN.lock() else { return };
-        let (bucket, keys) = seen.get_or_insert_with(|| (hour, Default::default()));
-        if *bucket != hour {
-            *bucket = hour;
-            keys.clear();
-        }
-        if !keys.insert(format!("{event}:{reason}")) {
-            return;
-        }
-    }
-    if let Some(analytics) = app.try_state::<std::sync::Arc<crate::analytics::AnalyticsManager>>() {
-        analytics.send_event_nonblocking(
-            event,
-            Some(json!({
-                "notification_category": "workflow_review", "reason": reason,
-                "workflow_count": count.min(100), "decision_coalesced_hourly": coalesced,
-                "analytics_schema_version": "workflow_notification_v1"
-            })),
-        );
-    }
 }
 
 pub fn read_ledger(path: &Path) -> Result<Ledger, String> {

@@ -98,6 +98,20 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
 
 ## 5. 原生（桌面 Tauri/Rust）
 
+**T023（2026-11-20，基线 HEAD `228d0b160`，`feature/local-product-cut` worktree）**：删除桌面原生遥测发送器与全部 `AnalyticsManager`/`Attribution`/`set_consent` 调用点。
+
+- 删除 `src-tauri/src/analytics.rs`（`AnalyticsManager`、`start_analytics`、`set_consent`/`consent_enabled`、`SentryConsentTransport`/`sentry_transport`、`Attribution`，以及文件内 4 个遥测测试）。
+- `main.rs`：Sentry `init`（DSN、`before_send` 路径脱敏/噪声过滤/90 天 TTL）、`tauri-plugin-sentry` 插件、tracing Sentry layer、`configure_scope`（`analytics_id`、`TelemetryContext`、`app_settings`）、`start_analytics` 与 `posthog_api_key`/`interval_hours`、`app_started`/`app_closed` 事件全部删除；保留本地 panic hook（`last-panic.log`）、tracing 文件/控制台日志、`RunEvent` 其余分支。
+- 调用点：`commands.rs`（onboarding 完成回执、通知铃铛、快捷提醒埋点、`get_onboarding_attribution` 命令本体）、`commands/native_actions.rs`（`track_native_overlay_event` 及 inbox/chat/meeting/anchor/导航埋点）、`health.rs`（`capture_stall_detected`/`capture_stall_recovered` 与 `send_capture_stall_event`）、`tray.rs`（`tray_telemetry_item`/`record…`/`track_tray_menu_item_clicked` 及 2 个测试）、`shortcuts.rs`（`track_shortcut_used` 及 11 处调用）、`storage_migration.rs`（`track_completed_migration`、`track_migration_diagnostic`、`redact_migration_diagnostic_error` 及其测试；`diagnostics::observe` 改为 no-op observer，磁盘诊断保留）、`engine_events/permission.rs`（`telemetry_props` 及 3 个测试）、`overlay_health.rs`（`track` 及 4 处调用）、`notifications/workflow.rs`（`track` 及内部 3 处调用）与 `notifications/routes.rs`（16 处调用）、`activity_history.rs`（`track_generation_event`/属性构造与 2 个测试）、`first_run_summary.rs`（`telemetry_insert_id`/`telemetry_properties`/`track_once`/`ensure_telemetry` 与 `TELEMETRY_VERSION` 及 1 个测试）、`enterprise/managed_settings.rs`（`set_consent`/`set_enabled` 块；账号/策略分支归 T041/T043）。
+- 依赖与权限面：`Cargo.toml` 移除 `sentry`、`tauri-plugin-sentry`（`Cargo.lock` −593 行）；`capabilities/main.json` 移除 `sentry:default` 并随构建重生成 `gen/schemas/`（−1262 行）。首次编译因遗漏该 capability 报 `Permission sentry:default not found`（exit 101），删除后通过。
+- 边界：`commands.rs::is_telemetry_disabled_by_env` 保留给 T024；`enterprise_sync::configure_telemetry_context`（仅写环境变量）保留给 T048；`acquisition_handoff.rs` 未动（T035）；`recording.analytics_enabled`/`analytics_id` 字段保留（T042）。`get_onboarding_attribution` 因返回 `Attribution`（类型随本次删除）而一并清除，含前端调用与生成绑定。
+- 前端闭合：`components/onboarding/acquisition-step.tsx` 移除 attribution 读取与 UTM 属性（PostHog 其余部分归 T026/T027）；`lib/utils/tauri.ts` 由 `bun run bindings:generate` 重新生成（−10 行：命令 + `Attribution` 类型），未手改。
+- 命令与结果（本机 aarch64，原生队列 idle）：
+  - `cd apps/screenpipe-app-tauri && bun run test:tauri notification` → **exit 0**；`125 passed / 0 failed / 1443 filtered out`（另两个 0 命中测试二进制各 `0 passed`，1 filtered）；编译 1m33s、队列占用 1m39s。警告仅既有项：`owned_browser.rs:2235/2237`、`store.rs:911`（unused variable）与 `screenpipe-core admission_for_model` dead_code，均非本次改动文件。
+  - `bun run bindings:generate`（`UPDATE_TAURI_BINDINGS=1 … export_typescript_bindings`）→ exit 0，队列 4s。
+  - `bun install --frozen-lockfile` → 1668 packages（本 worktree 首次安装）；`bun x vitest run --config vitest.config.ts components/onboarding/acquisition-step.test.tsx` → **4 passed / 0 failed**；`bun run typecheck`（`tsc --noEmit`）→ **exit 0**。
+- 未验证（本任务不据此声称通过）：启动/panic/`last-panic.log`/`/health` 冒烟与「无 Sentry 初始化」运行时核对归 **T025**；WebView 端 PostHog/flag 归 T026–T031。
+
 `<未运行：T025/T034/T038/T046/T049/T051/T057 写入各 `bun run test:tauri <filter>` 的实际过滤、命中数、退出状态；过滤器 0 项须改跑整包并记录计数。含启动/panic/health 冒烟与 Sentry 初始化核对。>`
 
 ## 6. engine（独立 engine / CLI）

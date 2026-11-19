@@ -1459,9 +1459,6 @@ pub async fn start_health_check(app: tauri::AppHandle) -> Result<()> {
     // One notification per hard-failure run (see the `>=` + latch rationale
     // at the notification site).
     let mut vision_hard_notified = false;
-    // One detected/recovered analytics pair per incident run, independent of
-    // the notification setting (which defaults off).
-    let mut stall_reported = false;
     let mut vision_progress = VisionProgressTracker::default();
     let mut ocr_unavailable_latch = OcrUnavailableLatch::default();
     let mut last_audio_notification: Option<Instant> = None;
@@ -1968,36 +1965,6 @@ pub async fn start_health_check(app: tauri::AppHandle) -> Result<()> {
                                 recovered_after
                             );
                         }
-                        if stall_reported {
-                            stall_reported = false;
-                            send_capture_stall_event(
-                                &app,
-                                "capture_stall_recovered",
-                                json!({
-                                    "stale_checks": recovered_after,
-                                    "user_active": user_active,
-                                }),
-                            );
-                        }
-                    }
-
-                    // Fleet visibility for the gone-silent stall, emitted on the
-                    // confirmation edge and NOT gated on `show_restart_notifications`:
-                    // that setting defaults off, so gating here would undercount the
-                    // incident to near zero. Content-free — stage name, ages and a
-                    // presence flag only, never window titles, app names or pixels.
-                    if !stall_reported && stale_tier.confirmed() {
-                        stall_reported = true;
-                        send_capture_stall_event(
-                            &app,
-                            "capture_stall_detected",
-                            json!({
-                                "stale_checks": stale_tier.consecutive(),
-                                "user_active": user_active,
-                                "loop_stage": health.loop_stage.clone(),
-                                "loop_stage_age_secs": health.loop_stage_age_secs,
-                            }),
-                        );
                     }
 
                     // After wake from sleep, reset stall counters and notification
@@ -2173,24 +2140,6 @@ async fn show_port_conflict_notification(app: &tauri::AppHandle, error_msg: &str
     crate::commands::show_notification_panel(app.clone(), payload.to_string())
         .await
         .map_err(|e| anyhow::anyhow!(e))
-}
-
-/// Report a capture-stall incident edge to analytics.
-///
-/// Deliberately NOT gated on `show_restart_notifications`: that setting
-/// defaults off, so gating here would undercount the incident to near zero and
-/// leave us unable to answer "how many users hit this". Respects the user's
-/// analytics opt-out, which `AnalyticsManager::send_event` already enforces.
-///
-/// Payload is content-free by construction: a stage name from a fixed enum,
-/// integer ages and a presence flag. No window titles, app names, monitor
-/// names, paths or pixels.
-fn send_capture_stall_event(app: &tauri::AppHandle, event: &'static str, props: serde_json::Value) {
-    let Some(analytics) = app.try_state::<std::sync::Arc<crate::analytics::AnalyticsManager>>()
-    else {
-        return;
-    };
-    analytics.send_event_nonblocking(event, Some(props));
 }
 
 /// Show a notification telling the user that capture has stalled, with a restart button.

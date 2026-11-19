@@ -11,7 +11,6 @@ pub(crate) mod overlay_anchor;
 pub(crate) mod starred_sessions;
 
 use crate::{
-    analytics::{AnalyticsManager, Attribution},
     native_notification, native_shortcut_reminder,
     store::{
         OnboardingStore, SettingsStore, TRIAL_ACTIVATION_PAYWALL_STEP,
@@ -38,14 +37,8 @@ pub(crate) fn install_native_timeline_bridge(app_handle: &tauri::AppHandle) {
 
 /// Log a `WebviewWindowBuilder::build()` failure with structured context.
 ///
-/// Why: Sentry events for webview build failures currently say only
-/// "failed to create webview: WebView2 error: …". Without knowing which
-/// window was being built (pipe-store, login, notifications, etc.) we
-/// can't triage.
-///
-/// Tracing's `sentry` layer (see `main.rs`) maps structured fields to
-/// Sentry tags, so `webview_label` and `webview_url` become filterable
-/// tags in the Sentry dashboard.
+/// Without knowing which window was being built (pipe-store, login,
+/// notifications, etc.) the error is hard to triage.
 ///
 /// Call at every `WebviewWindowBuilder::build()` error site instead of
 /// a bare `error!(...)`. Return the error unchanged — this function is
@@ -455,18 +448,6 @@ pub fn is_history_access_restricted(
 #[specta::specta]
 pub fn is_telemetry_disabled_by_env() -> bool {
     screenpipe_engine::analytics::telemetry_disabled_by_env()
-}
-
-/// Return the website UTM attribution already resolved at app startup.
-///
-/// This is read-only and never triggers another network request. Analytics can
-/// be disabled before the manager is installed, so absence is a normal result.
-#[tauri::command]
-#[specta::specta]
-pub async fn get_onboarding_attribution(app_handle: tauri::AppHandle) -> Option<Attribution> {
-    let analytics = app_handle.try_state::<std::sync::Arc<AnalyticsManager>>()?;
-    let analytics = std::sync::Arc::clone(&analytics);
-    analytics.attribution_snapshot().await
 }
 
 /// Return the macOS bundle identifier of the running app
@@ -2988,27 +2969,6 @@ pub async fn complete_onboarding(app_handle: tauri::AppHandle) -> Result<(), Str
         attempt_id,
         receipt.as_ref().unwrap_or(&serde_json::Value::Null)
     );
-    // Capture only after persistence succeeds. The task belongs to the native
-    // process and survives the onboarding webview being destroyed below.
-    if let (Some(properties), Some(analytics)) = (
-        receipt,
-        app_handle.try_state::<std::sync::Arc<AnalyticsManager>>(),
-    ) {
-        let analytics = std::sync::Arc::clone(&analytics);
-        tauri::async_runtime::spawn(async move {
-            match tokio::time::timeout(
-                std::time::Duration::from_secs(10),
-                analytics.send_event("onboarding_completed", Some(properties)),
-            )
-            .await
-            {
-                Ok(Ok(())) => {}
-                Ok(Err(error)) => tracing::warn!(%error, "onboarding completion receipt failed"),
-                Err(_) => tracing::warn!("onboarding completion receipt timed out"),
-            }
-        });
-    }
-
     crate::first_run_summary::arm(&app_handle)
         .map_err(|error| onboarding_completion_failure("arm_summary", &attempt_id, &error))?;
     let _ = refresh_tray_menu(app_handle.clone()).await;
@@ -3672,11 +3632,6 @@ pub(crate) async fn show_shortcut_reminder_impl(
             }
             let native_payload = serde_json::Value::Object(map).to_string();
             if native_shortcut_reminder::show(Some(&native_payload)) {
-                native_actions::track_native_overlay_event(
-                    &app_handle,
-                    "shortcut_reminder_shown",
-                    serde_json::json!({}),
-                );
                 // A recording incident may already be active (e.g. this show IS
                 // the incident reveal), so sync the panel's health state.
                 native_shortcut_reminder::set_health_state(
@@ -3964,30 +3919,6 @@ pub async fn show_notification_inbox(app_handle: tauri::AppHandle) -> Result<(),
             let payload = serde_json::json!({ "entries": entries, "anchor": anchor });
             let visible = native_notification::toggle_inbox(&payload.to_string());
             info!("native notification inbox toggled (visible: {})", visible);
-            if visible {
-                if let Some(analytics) =
-                    app_handle.try_state::<std::sync::Arc<crate::analytics::AnalyticsManager>>()
-                {
-                    let analytics = std::sync::Arc::clone(&analytics);
-                    let unread = entries
-                        .iter()
-                        .filter(|entry| !entry.read && entry.is_high_priority())
-                        .count();
-                    let total = entries.len();
-                    tauri::async_runtime::spawn(async move {
-                        let _ = analytics
-                            .send_event(
-                                "notification_bell_opened",
-                                Some(serde_json::json!({
-                                    "high_priority_unread_count": unread,
-                                    "total_count": total,
-                                    "surface": "native_overlay",
-                                })),
-                            )
-                            .await;
-                    });
-                }
-            }
             return Ok(());
         }
     }

@@ -8,7 +8,6 @@ import React, { useState } from "react";
 import { motion } from "framer-motion";
 import posthog from "posthog-js";
 import { useSettings } from "@/lib/hooks/use-settings";
-import { commands, type Attribution } from "@/lib/utils/tauri";
 import { msg, useMessages } from "gt-react";
 import { localizeDefinitions } from "@/lib/i18n/definitions";
 
@@ -48,7 +47,6 @@ export type AcquisitionSource = (typeof ACQUISITION_SOURCES)[number]["value"];
 
 export function buildAcquisitionAnalyticsProperties(
   source: AcquisitionSource | null,
-  attribution: Attribution | null,
 ) {
   const acquisitionSource = source ?? "skipped";
 
@@ -58,14 +56,6 @@ export function buildAcquisitionAnalyticsProperties(
     source: acquisitionSource,
     acquisition_source: acquisitionSource,
     answered: Boolean(source),
-    attribution_available: Boolean(attribution),
-    ...(attribution?.utmSource && { utm_source: attribution.utmSource }),
-    ...(attribution?.utmMedium && { utm_medium: attribution.utmMedium }),
-    ...(attribution?.utmCampaign && {
-      utm_campaign: attribution.utmCampaign,
-    }),
-    ...(attribution?.utmContent && { utm_content: attribution.utmContent }),
-    ...(attribution?.utmTerm && { utm_term: attribution.utmTerm }),
   };
 }
 
@@ -97,17 +87,10 @@ const AcquisitionStep: React.FC<AcquisitionStepProps> = ({
         }
       }
 
-      let attribution: Attribution | null = null;
-      try {
-        attribution = await commands.getOnboardingAttribution();
-      } catch (error) {
-        console.warn("[onboarding] failed to read website attribution", error);
-      }
-
       try {
         posthog.capture(
           "onboarding_acquisition_answered",
-          buildAcquisitionAnalyticsProperties(source, attribution),
+          buildAcquisitionAnalyticsProperties(source),
         );
       } catch (error) {
         // A missing attribution event must never block setup.

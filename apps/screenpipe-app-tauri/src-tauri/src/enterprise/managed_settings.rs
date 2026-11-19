@@ -257,14 +257,6 @@ pub(crate) fn persist_snapshot(
             Ok(())
         },
     )?;
-    let enabled = store
-        .get("settings")
-        .and_then(|settings| settings["analyticsEnabled"].as_bool())
-        .unwrap_or(true);
-    crate::analytics::set_consent(enabled);
-    if let Some(manager) = app.try_state::<std::sync::Arc<crate::analytics::AnalyticsManager>>() {
-        manager.set_enabled(enabled);
-    }
     Ok(())
 }
 

@@ -471,10 +471,7 @@ async fn verify_recording_ready(
     Ok(())
 }
 
-fn finish_operation(app: &tauri::AppHandle, root: &Path, result: &Result<(), String>) {
-    if result.is_ok() {
-        track_completed_migration(app, root);
-    }
+fn finish_operation(app: &tauri::AppHandle, result: &Result<(), String>) {
     update_operation(app, |operation| {
         operation.elapsed_seconds = operation.activity().elapsed_seconds;
         operation.started_at = None;
@@ -509,7 +506,7 @@ pub(crate) async fn finish_startup(
     if migration.recovering {
         finish_recovery_operation(app, &migration.root, &result).await;
     } else {
-        finish_operation(app, &migration.root, &result);
+        finish_operation(app, &result);
     }
     result
 }
@@ -557,44 +554,6 @@ async fn finish_recovery_operation(
             "Recording recovery needs attention. Saved progress has been kept."
         }
         .into();
-    });
-}
-
-fn track_completed_migration(app: &tauri::AppHandle, root: &Path) {
-    let Some(analytics) = app.try_state::<std::sync::Arc<crate::analytics::AnalyticsManager>>()
-    else {
-        return;
-    };
-    // Use sizes captured in the verified conversion receipt, so resumed recording
-    // cannot change the comparison. Exclude the recovery copy and external media.
-    let report = match migration_report(root) {
-        Ok(Some(report)) => report,
-        result => {
-            tracing::warn!(?result, "migration telemetry receipt unavailable");
-            return;
-        }
-    };
-    let migrated_db_bytes = report
-        .allocated_after_bytes
-        .unwrap_or_else(|| report.index_bytes.saturating_add(report.payload_bytes));
-    let original_db_bytes = report.allocated_before_bytes.unwrap_or(report.source_bytes);
-    if migrated_db_bytes == 0 {
-        return;
-    }
-    let event = "storage_migration_completed";
-    let properties = serde_json::json!({
-        "$insert_id": format!("{event}:{}", report.generation),
-        "original_db_bytes": original_db_bytes,
-        "migrated_db_bytes": migrated_db_bytes,
-        "compression_multiplier": original_db_bytes as f64 / migrated_db_bytes as f64,
-    });
-    let analytics = std::sync::Arc::clone(&analytics);
-    // AnalyticsManager honors the existing telemetry preference. Delivery never
-    // holds up the migration UI, recording, or release of the wake lock.
-    tauri::async_runtime::spawn(async move {
-        if let Err(error) = analytics.send_event(event, Some(properties)).await {
-            tracing::warn!(%error, event, "migration telemetry delivery failed");
-        }
     });
 }
 
@@ -966,7 +925,6 @@ async fn start_storage_migration_inner(
     tauri::async_runtime::spawn(async move {
         let _lifecycle = lifecycle;
         let _awake = awake;
-        let telemetry_app = app.clone();
         let migration = async {
             screenpipe_db::storage::diagnostics::app_version(
                 app.package_info().version.to_string(),
@@ -1041,7 +999,7 @@ async fn start_storage_migration_inner(
         let mut result = screenpipe_db::storage::diagnostics::observe(
             &root,
             "conversion",
-            move |event, snapshot| track_migration_diagnostic(&telemetry_app, event, snapshot),
+            |_, _| {},
             migration,
         )
         .await;
@@ -1058,46 +1016,9 @@ async fn start_storage_migration_inner(
                 result = Err(error);
             }
         }
-        finish_operation(&app, &root, &result);
+        finish_operation(&app, &result);
     });
     Ok(())
-}
-
-fn track_migration_diagnostic(
-    app: &tauri::AppHandle,
-    event: &str,
-    snapshot: &screenpipe_db::storage::diagnostics::Snapshot,
-) {
-    let event = match event {
-        "started" => "storage_migration_started",
-        "stalled" => "storage_migration_stalled",
-        "failed" | "interrupted" => "storage_migration_failed",
-        // Completion continues to require the existing verified receipt event.
-        _ => return,
-    };
-    let Some(analytics) = app.try_state::<Arc<crate::analytics::AnalyticsManager>>() else {
-        return;
-    };
-    let mut properties = serde_json::to_value(snapshot).unwrap_or_default();
-    let analytics = Arc::clone(&analytics);
-    tauri::async_runtime::spawn(async move {
-        redact_migration_diagnostic_error(&mut properties);
-        if let Err(error) = analytics.send_event(event, Some(properties)).await {
-            tracing::warn!(%error, event, "migration diagnostic telemetry failed");
-        }
-    });
-}
-
-fn redact_migration_diagnostic_error(properties: &mut serde_json::Value) {
-    if let Some(error) = properties.get_mut("error") {
-        if let Some(message) = error.as_str() {
-            // Keep diagnostic context while scrubbing recognizable secrets/PII
-            // locally. The snapshot already bounds the error to 512 characters.
-            *error = screenpipe_redact::adapters::regex::redact_one(message)
-                .redacted
-                .into();
-        }
-    }
 }
 
 fn report_migration_failure(app: &tauri::AppHandle, root: &Path, error: &str) {
@@ -1262,33 +1183,6 @@ mod tests {
             assert!(reopened.compaction);
             assert_eq!(reopened.root, saved.root);
         }
-    }
-
-    #[test]
-    fn migration_diagnostics_keep_useful_errors_and_scrub_sensitive_values() {
-        let mut properties = serde_json::json!({
-            "attempt_id": "attempt-42",
-            "stage": "selecting_element_batch",
-            "first_id": 1_400_786,
-            "last_id": 158_475_583,
-            "completed_records": 1_400_785,
-            "error": "SQLite error (code: 5): database is locked; account=operator@example.com api_key=deadbeef",
-        });
-        let original = properties.clone();
-        redact_migration_diagnostic_error(&mut properties);
-        let error = properties["error"]
-            .as_str()
-            .expect("error must be reported");
-        assert!(error.contains("SQLite error (code: 5): database is locked"));
-        assert!(!error.contains("operator@example.com"));
-        assert!(!error.contains("deadbeef"));
-        properties["error"] = original["error"].clone();
-        assert_eq!(properties, original, "diagnostic context must be preserved");
-
-        // A stalled query need not have returned an error yet.
-        properties["error"] = serde_json::Value::Null;
-        redact_migration_diagnostic_error(&mut properties);
-        assert!(properties["error"].is_null());
     }
 
     #[tokio::test]
