@@ -747,6 +747,23 @@ bun run typecheck
 
 边界：本节只证明前端选择解析与删除重分配的单元行为；`use-pi-session-lifecycle` 的浏览器 mock 渲染不证明真实 App 的会话启动、ACP 登录或原生派发。`components/meeting-notes/meeting-summary-presets.ts` 与 `components/activity-ledger.tsx` 仍保留各自的 `defaultPreset` 回落逻辑，不在 T015 范围，留给 T018 的后台/投递规则统一核对。
 
+### 9.16 T016 稳定空目录与零 Cloud catalog 核验（2026-11-19，核验完成）
+
+- `lib/hooks/use-pi-models.ts` 当前实现为无条件返回 `{ piModels: [], isLoading: false, upgradeEligible: null }`，没有构建分支、没有 `fetch`、没有 managed/local-edition 分流，符合“所有构建零 Cloud catalog”；本轮未修改实现，保留 Provider 交付版本。
+- `lib/hooks/__tests__/use-pi-models.test.tsx` 已覆盖三点：残留合成 `user.token` 时不调用 `fetch`；hydration 后目录稳定为空且重复渲染不变形；hydration 前形状一致且零请求。该测试同时 stub 了 `lib/ai-gateway-url`，若未来重新引入网关调用会暴露。
+- 消费者核验：`components/rewind/ai-presets-selector.tsx` 对 `piModels` 只做 `find`/`map`，空数组安全；连接模式下的 provider/模型来源由连接与 `openaiModels` 分支提供，不依赖该目录。未发现需要修复的缺口，未恢复 managed 或非 local-edition 托管分支。
+
+命令与结果：
+
+```bash
+cd apps/screenpipe-app-tauri
+bun x vitest run --config vitest.config.ts lib/hooks/__tests__/use-pi-models.test.tsx components/rewind/ai-presets-selector.test.tsx
+```
+
+- **2 files / 46 tests passed**，含 T014 已落盘的 rewind 连接绑定回归。
+
+边界：本节是代码与单元测试层面的零请求证据，不是网络捕获；真实 App 的全构建矩阵仍由 T031 提供，托管目录请求的运行时归零由 T034/T062 口径继续验证。
+
 ## 10. 边界声明
 
 - 本文件不是“功能已实现”或“SC 已通过”的声明。
