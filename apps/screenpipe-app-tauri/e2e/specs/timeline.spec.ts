@@ -5,7 +5,8 @@
 import { existsSync } from "node:fs";
 import { saveScreenshot } from "../helpers/screenshot-utils.js";
 import { spawnTransientForegroundApp } from "../helpers/seed-capture-activity.js";
-import { openHomeWindow, waitForAppReady, t } from "../helpers/test-utils.js";
+import { openHomeWindow, waitForAppReady, t, pinEnglishUiLocale } from "../helpers/test-utils.js";
+import { invokeOrThrow } from "../helpers/tauri.js";
 import { E2E_SEED_FLAGS } from "../helpers/app-launcher.js";
 
 describe("Timeline", function () {
@@ -15,6 +16,7 @@ describe("Timeline", function () {
 
   before(async function () {
     await waitForAppReady();
+    await pinEnglishUiLocale();
   });
 
   afterEach(() => {
@@ -22,7 +24,25 @@ describe("Timeline", function () {
     cleanupTransientApp = null;
   });
 
-  async function openTimelineSection() {
+  async function nativeTimelineAttached(): Promise<boolean> {
+    if (!(await invokeOrThrow<boolean>("native_timeline_is_available"))) return false;
+    return browser.waitUntil(
+      async () => {
+        const state = await invokeOrThrow<{ attached?: boolean } | null>(
+          "plugin:e2e|native_timeline_search_state",
+          { windowLabel: "home" },
+        );
+        return state?.attached === true;
+      },
+      {
+        timeout: t(20_000),
+        interval: 200,
+        timeoutMsg: "Home native Timeline never attached",
+      },
+    );
+  }
+
+  async function openTimelineSection(): Promise<{ native: boolean }> {
     await openHomeWindow();
 
     const homePage = await $('[data-testid="home-page"]');
@@ -31,33 +51,48 @@ describe("Timeline", function () {
     const timelineNav = await $('[data-testid="nav-timeline"]');
     await timelineNav.waitForExist({ timeout: 15_000 });
     await timelineNav.click();
+    await browser.waitUntil(
+      async () =>
+        new URL(await browser.getUrl()).searchParams.get("section") === "timeline",
+      {
+        timeout: t(20_000),
+        interval: 200,
+        timeoutMsg: "Home did not enter its embedded Timeline section",
+      },
+    );
+
+    // The native Swift timeline replaces the React one where it can run, so
+    // `section-timeline` only exists on the fallback path.
+    if (await nativeTimelineAttached()) return { native: true };
 
     const timelineSection = await $('[data-testid="section-timeline"]');
     await timelineSection.waitForExist({ timeout: 20_000 });
-    return timelineSection;
+    return { native: false };
   }
 
   it("opens the Timeline shell with recording disabled", async () => {
-    await openTimelineSection();
+    const { native } = await openTimelineSection();
 
-    await browser.waitUntil(
-      async () => {
-        const bodyText = ((await browser.execute(
-          () => document.body.innerText || "",
-        )) as string).toLowerCase();
-        return (
-          bodyText.includes("screen recording is off") ||
-          bodyText.includes("recording... timeline will appear soon") ||
-          bodyText.includes("loading timeline") ||
-          (await $('[data-testid="timeline-slider"]').isExisting())
-        );
-      },
-      {
-        timeout: t(20_000),
-        interval: 500,
-        timeoutMsg: "Timeline shell did not render an empty, recording, or frame state",
-      },
-    );
+    if (!native) {
+      await browser.waitUntil(
+        async () => {
+          const bodyText = ((await browser.execute(
+            () => document.body.innerText || "",
+          )) as string).toLowerCase();
+          return (
+            bodyText.includes("screen recording is off") ||
+            bodyText.includes("screenpipe is recording your screen activity") ||
+            bodyText.includes("loading timeline") ||
+            (await $('[data-testid="timeline-slider"]').isExisting())
+          );
+        },
+        {
+          timeout: t(20_000),
+          interval: 500,
+          timeoutMsg: "Timeline shell did not render an empty, recording, or frame state",
+        },
+      );
+    }
 
     const filepath = await saveScreenshot("timeline-shell");
     expect(existsSync(filepath)).toBe(true);
@@ -72,7 +107,9 @@ describe("Timeline", function () {
     if (E2E_SEED_FLAGS.split(",").map((s) => s.trim()).includes("no-recording")) {
       this.skip();
     }
-    const timelineSection = await openTimelineSection();
+    const { native } = await openTimelineSection();
+    if (native) this.skip();
+    const timelineSection = await $('[data-testid="section-timeline"]');
 
     // In-webview clicks only see the Screenpipe UI. Timeline WebSocket payload drops OCR
     // rows whose app name contains "screenpipe", so those captures often yield zero
@@ -107,7 +144,10 @@ describe("Timeline", function () {
     expect(existsSync(filepath)).toBe(true);
   });
 
-  it("auto-reconnects the timeline stream after a silent drop (no manual refresh)", async () => {
+  it("auto-reconnects the timeline stream after a silent drop (no manual refresh)", async function () {
+    // The React timeline owns the /stream/frames socket; the native Swift
+    // timeline connects from AppKit, where this webview probe cannot see it.
+    if (await invokeOrThrow<boolean>("native_timeline_is_available")) this.skip();
     // This guards the core of the live-refresh fix: when the /stream/frames
     // WebSocket dies (e.g. the machine sleeps and the OS tears down the TCP
     // connection while JS is frozen), the timeline must re-establish the stream

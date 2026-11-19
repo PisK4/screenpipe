@@ -24,6 +24,14 @@
 // 3. The home window handle is NOT what we land on first — catches a
 //    regression where the gate redirects but then the home window opens
 //    too, leaving the user with two windows and no clear next step.
+//
+// Signup-free builds (local edition: startup auth resolves `not_required`)
+// deliberately skip the product login gate. There the fresh-install setup
+// auto-advances once the required OS grants are already in place and the
+// onboarding webview closes itself within ~1s, so the login-slide
+// assertions above do not apply. Those builds assert the fork contract
+// instead: fresh boot reaches a working Home without ever asking for a
+// login code, and no stale onboarding window is left behind.
 
 import { existsSync } from "node:fs";
 import { E2E_SEED_FLAGS } from "../helpers/app-launcher.js";
@@ -36,7 +44,7 @@ import {
   waitForWindowHandle,
   waitForWindowUrl,
 } from "../helpers/tauri.js";
-import { t, waitForAppReady } from "../helpers/test-utils.js";
+import { t, waitForAppReady, pinEnglishUiLocale } from "../helpers/test-utils.js";
 
 const seedFlags = E2E_SEED_FLAGS.split(",")
   .map((flag) => flag.trim().toLowerCase())
@@ -49,6 +57,11 @@ const seedFlags = E2E_SEED_FLAGS.split(",")
 // the spec safely no-ops.
 const canRun = !seedFlags.includes("onboarding");
 
+// Resolved from the app in `before`. A signup-free build (local edition)
+// resolves `not_required` and never renders the product login slide.
+let startupAuthenticationStatus = "";
+const signupFree = () => startupAuthenticationStatus === "not_required";
+
 (canRun ? describe : describe.skip)(
   "Onboarding redirect (fresh install)",
   function () {
@@ -56,9 +69,57 @@ const canRun = !seedFlags.includes("onboarding");
 
     before(async () => {
       await waitForAppReady();
+
+      // A signup-free boot can finish setup and destroy the onboarding
+      // webview before this hook runs, leaving the WebDriver session on a
+      // closed window. Re-attach to whichever window is still alive first.
+      const liveHandle = await browser.waitUntil(
+        async () => {
+          const handles = await browser.getWindowHandles();
+          return handles.includes("onboarding")
+            ? "onboarding"
+            : handles.includes("home")
+              ? "home"
+              : false;
+        },
+        {
+          timeout: t(20_000),
+          timeoutMsg: "no live app window after fresh boot",
+        },
+      );
+      await browser.switchToWindow(liveHandle as string);
+      startupAuthenticationStatus = await invokeOrThrow<string>("get_env", {
+        name: "SCREENPIPE_STARTUP_AUTHENTICATION_STATUS",
+      }).catch(() => "");
+      await pinEnglishUiLocale();
     });
 
     it("lands on /onboarding when the onboarding seed is absent", async () => {
+      // Signup-free builds auto-complete the fresh-install setup (no product
+      // login gate); the fork contract is that the user lands in a working
+      // Home, not that the onboarding shell stays on screen.
+      if (signupFree()) {
+        await browser.waitUntil(
+          async () => {
+            const handles = await browser.getWindowHandles();
+            return handles.includes("home") && !handles.includes("onboarding");
+          },
+          {
+            timeout: t(30_000),
+            timeoutMsg:
+              "fresh signup-free install never reached Home and closed setup",
+          },
+        );
+        await browser.switchToWindow("home");
+        const localUrl = new URL(await browser.getUrl());
+        expect(localUrl.pathname).toBe("/home");
+        expect(await $('[data-testid="home-page"]').isExisting()).toBe(true);
+
+        const filepath = await saveScreenshot("onboarding-local-fresh-install");
+        expect(existsSync(filepath)).toBe(true);
+        return;
+      }
+
       // The app spawns its initial window and waitForAppReady already
       // settled the stores. The active webview's URL is the load-bearing
       // assertion: a regression that re-routes fresh installs to /home
@@ -74,7 +135,9 @@ const canRun = !seedFlags.includes("onboarding");
       expect(url.pathname).toBe("/onboarding");
     });
 
-    it("renders the login slide content, not a loading spinner or blank shell", async () => {
+    it("renders the login slide content, not a loading spinner or blank shell", async function () {
+      // Signup-free builds have no login slide to render.
+      if (signupFree()) this.skip();
       // The page has a top-level isLoading branch that shows only a
       // spinner — guard against the test passing while the user actually
       // sees nothing useful. Asserting visible text from login-gate.tsx
@@ -129,6 +192,15 @@ const canRun = !seedFlags.includes("onboarding");
     });
 
     it("does not open a home window alongside onboarding", async () => {
+      // Signup-free setup finished and closed itself; the window list must
+      // hold the Home window only, never both.
+      if (signupFree()) {
+        const handles = await browser.getWindowHandles();
+        expect(handles).toContain("home");
+        expect(handles).not.toContain("onboarding");
+        return;
+      }
+
       // Regression guard: the redirect logic in app/onboarding/page.tsx
       // calls showWindow({Home: …}) only when onboardingData.isCompleted.
       // If a future change accidentally calls it on every mount, the user
@@ -141,7 +213,10 @@ const canRun = !seedFlags.includes("onboarding");
       expect(existsSync(filepath)).toBe(true);
     });
 
-    it("destroys a closed onboarding webview without completing onboarding", async () => {
+    it("destroys a closed onboarding webview without completing onboarding", async function () {
+      // Signup-free setup auto-completes on mount, so "closed before
+      // completing" cannot be staged on that build.
+      if (signupFree()) this.skip();
       await showWindow({ Home: { page: "home" } });
       await waitForWindowHandle("home", t(10_000));
       await browser.switchToWindow("home");

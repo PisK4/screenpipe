@@ -49,6 +49,35 @@ export async function waitForAppReady(): Promise<void> {
 }
 
 /**
+ * Pin the WebView UI language to English.
+ *
+ * Local edition defaults `uiLocale` to zh-CN (and the host locale can leak in
+ * elsewhere), while most specs assert English copy. Write through the same
+ * plugin-store the app listens on so the provider re-renders in place.
+ */
+export async function pinEnglishUiLocale(): Promise<void> {
+  const { join } = await import('node:path');
+  const { E2E_DATA_DIR } = await import('./app-launcher.js');
+  const { invokeOrThrow } = await import('./tauri.js');
+  const storePath = join(E2E_DATA_DIR, 'store.bin');
+  const rid = await invokeOrThrow<number | null>('plugin:store|get_store', {
+    path: storePath,
+  });
+  if (rid == null) throw new Error(`settings store is not loaded: ${storePath}`);
+  const [settings, exists] = await invokeOrThrow<
+    [Record<string, unknown>, boolean]
+  >('plugin:store|get', { rid, key: 'settings' });
+  if (!exists || !settings) throw new Error('settings are not loaded');
+  if (settings.uiLocale === 'en') return;
+  await invokeOrThrow('plugin:store|set', {
+    rid,
+    key: 'settings',
+    value: { ...settings, uiLocale: 'en' },
+  });
+  await browser.pause(t(500));
+}
+
+/**
  * Reload the current webview and wait for the Home page to re-render.
  *
  * Shared so the per-spec inline copies don't drift. The bare

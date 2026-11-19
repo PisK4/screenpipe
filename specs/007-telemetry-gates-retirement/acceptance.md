@@ -149,7 +149,26 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
 - 核对：`rg '"posthog-js"|"@sentry/react"' package.json bun.lock` → **0 hit**；`rg "posthog-js|@sentry/react"`（排除 node_modules、benchmark 夹具）→ **0 hit**。`components/__tests__/url-detection-benchmark-data.json` 中的 `posthog` 是历史 URL 识别样本，保留。
 - 命令与结果：`bun install` → exit 0（Removed: 2）；`bun run typecheck`（`tsc --noEmit`）→ **exit 0**；`TZ=UTC bun run test` → **exit 0**（vitest **607 files passed / 1 skipped，6759 passed / 1 skipped**；bun **425 pass / 0 fail / 1278 expect，37 files**）。较 T029 少 1 例：`external-deeplink` 的纯遥测用例已删。
 
-`<未运行：T031 写入 T027–T030 的实际命令、退出状态、用例数、浏览器 mock/WebView 冷启动与设置/引导/时间线/Chat 冒烟、改前改后证据。>`
+**T031（2026-11-20，基线 HEAD `5c59772cb`，`feature/local-product-cut` worktree）**：前端 U4 退出验证与浏览器 mock / 本地版 WebView 冒烟。
+
+- 范围补充（U4 边界，T029 清单未列）：删除侧栏团队邀请入口——`components/team-invite-popover.tsx`（392 行，含席位购买与托管管理跳转）及其测试（230 行）、`lib/hooks/use-team-summary.ts`（119 行，`/api/team` 商业查询）及其测试（164 行）。同步解耦 `components/sidebar-footer.tsx`（去掉 `TeamInvitePopover`/`TeamEntry`/`Users`/`ChevronUp` 与 `teamEntry`/`onTeam`/`teamToken` props，删除 `data-testid="nav-team"` 渲染）、`app/(main)/home/page.tsx`（去掉 `useTeamSummary`/`getEnterpriseAccount`/`enterpriseAccount`/`teamEntry`/`openTeam` 与 `@tauri-apps/plugin-shell` open）、`components/__tests__/sidebar-footer.test.tsx`（删团队入口 describe 3 例）、`components/workflows/integrated-workflows.test.tsx`（删 Workflows footer 团队入口用例）。
+- 改前证据（基线 `c63f83a38`）：`lib/settings-sections.ts` 的 `ALL_SETTINGS_SECTIONS` 含 `usage`/`team`/`referral`；`components/sidebar-footer.tsx:55` 渲染 `data-testid="nav-team"`；`components/usage/usage-popover.tsx` 含 `UsageLimitsPanel`/`useUsageStatusQuery`/`/settings?section=usage`；`components/settings/privacy-section.tsx` 含 Telemetry 分区与 `analyticsEnabled` 分支；设置导航渲染 "AI credits"/"Team"/"Refer a friend"。
+- 本地版 WebView 构建：`cd apps/screenpipe-app-tauri && SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run build:tauri:e2e` → **exit 0**（`bun tauri build --verbose --no-bundle -- --profile debug-dev --features e2e`，4m51s，`src-tauri/target/debug-dev/screenpipe-app` 370,758,144 B）。首跑曾因 `cargo` 不在 PATH 失败（`cargo metadata ... No such file or directory`），前置 `$HOME/.rustup/toolchains/stable-aarch64-apple-darwin/bin` 后成功；未改 profile/cache。
+- e2e 夹具修复（本地版行为差异，非产品缺陷）：新增 `e2e/helpers/test-utils.ts::pinEnglishUiLocale()`——local edition 默认 `uiLocale: zh-CN`（`src-tauri/src/store.rs:2251`），而多数 spec 断言英文文案；通过 `plugin:store` 把 `settings.uiLocale` 写成 `en` 并等待重渲染。`timeline.spec.ts` 按 `native_timeline_is_available()` + `plugin:e2e|native_timeline_search_state` 支持 native Swift Timeline（attached 后 React `section-timeline` 不渲染）与 React fallback 双路径，原生路径下帧/WS 探针用例 `this.skip()`。`settings-sections.spec.ts` 移除 usage/team/referral 分区期望并更新过期断言（`screen recording` → `monitors`：no-recording/disableVision 下 Screenshots 卡不渲染）。`onboarding-redirect.spec.ts` 按 startup auth 分流：signup-free 本地版（`SCREENPIPE_STARTUP_AUTHENTICATION_STATUS=not_required`）无产品登录门，全新数据目录自动完成 setup、销毁 onboarding 窗并落到 Home，断言 Home 可用且无登录码提示；托管分支保留原登录页断言。
+- 命令与结果（本机 aarch64）：
+  - `TZ=UTC bun run test` → **exit 0**；vitest **605 files passed / 1 skipped（606）**、**6718 passed / 1 skipped（6719）**；bun **425 pass / 0 fail / 1278 expect，37 files**。
+  - `bun run typecheck`（`tsc --noEmit`，含上述 e2e 改动）→ **exit 0**。
+  - 本地版 WebView（`env -u SCREENPIPE_DEV_USE_PROD_DATA SCREENPIPE_E2E_SEED=onboarding,no-recording,search-fixture bun run test:e2e --spec ...`）：
+    - `settings-sections.spec.ts` → **exit 0**，**26 passing / 1 skipped**；截图 `e2e/screenshots/settings-*.png`（general/privacy/permissions/screen-capture/display/...；privacy 无 Telemetry，account 无套餐/升级/Team）。
+    - `timeline.spec.ts` → **1 passing / 2 skipped**（no-recording 下帧用例按设计跳过；native Timeline attached 时 React WS 重连探针不可见）；截图 `e2e/screenshots/timeline-shell.png`。
+    - `chat-context-usage-providers.spec.ts` → **3 passing**；截图 `context-usage-native-pi-breakdown.png`（真实 App：Context **7% · ~9.2K / 128K** 与分类明细）、`context-usage-acp-total-only.png`、`context-usage-before-first-turn.png`——Chat 本地上下文用量显示可用。
+    - `onboarding-redirect.spec.ts`（`SCREENPIPE_E2E_SEED=no-recording`）→ **exit 0**，**3 passing / 2 skipped**；截图 `e2e/screenshots/onboarding-local-fresh-install.png`、`onboarding-login-no-code.png`。App 日志：`E2E seed: recording disabled` → `onboarding_completion_persisted ... outcome=saved` → `onboarding window close requested — destroying webview` → `window_label=home route=/home?section=home`；全程无登录码提示。
+- 浏览器 mock 冒烟（`NEXT_PUBLIC_SCREENPIPE_WEB_DEV=mock NEXT_PUBLIC_SCREENPIPE_WEB_SCENARIO=ready NEXT_PUBLIC_SCREENPIPE_WEB_API_PORT=3030 NEXT_PUBLIC_SCREENPIPE_WEB_API_KEY= bun x next dev -H 127.0.0.1 -p 1520`）：冷启动 Home、Settings→Privacy、Settings→Account、Onboarding、Chat 与 Timeline 均渲染正常；改后截图 `/tmp/sp007-t031-{home,settings-privacy,settings-account,onboarding,chat,chat-usage-popover,timeline}-after.png`。侧栏 footer 仅剩 Settings，无 "Invite your team"/AI credits/Refer a friend；Privacy 无 Telemetry；Account 无订阅/升级卡。请求观察：仅 `api.screenpipe.com/v1/usage`、`localhost:11435`（本地引擎）与 mock 自身 1520；无 `posthog`/`sentry`/`identify` 请求。
+- 诚实残留（非 T031 判定，归后续 Task）：
+  - 应用仍发起 `https://api.screenpipe.com/v1/usage`（`lib/hooks/use-usage-status` 与 background-pipe-allowance-notifier 仍在调用）；该调用面归 **T045**。
+  - 浏览器 mock 仍展示 "Sign in or create a free account"（mock 模拟托管版 UI）；本地版 WebView 由 startup auth `not_required` 跳过登录门，本次已实证。
+  - Account 设置保留登录/登出（托管账户管理面）；`chat-cost-limit-upgrade.spec.ts` 仍覆盖 hosted 429 升级 CTA——均归 T045/T063。
+  - `TZ=UTC` 全量结果沿用 T027/T029/T030 的基线；本机默认时区的既有日期断言问题见 T027 记录，与本次改动无关。
 
 ## 5. 原生（桌面 Tauri/Rust）
 
