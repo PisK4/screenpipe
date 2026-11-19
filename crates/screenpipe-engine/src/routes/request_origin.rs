@@ -130,59 +130,6 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn every_request_origin_is_sampled_without_hiding_other_clients() {
-        let reports = crate::analytics::SearchReportLimiter::new();
-        for (source, agent) in [
-            (None, None),
-            (Some("api"), None),
-            (Some("mcp"), None),
-            (Some("api"), Some("codex")),
-            (Some("API"), Some("claude-code")),
-        ] {
-            let client = extract_agent(source, agent).await;
-            assert!(reports.should_report(
-                client.source_label(),
-                client.agent_client(),
-                false,
-                true,
-                1,
-            ));
-            for _ in 0..1000 {
-                assert!(!reports.should_report(
-                    client.source_label(),
-                    client.agent_client(),
-                    false,
-                    true,
-                    1,
-                ));
-            }
-            assert!(reports.should_report(
-                client.source_label(),
-                client.agent_client(),
-                false,
-                true,
-                2,
-            ));
-        }
-        // Missing and untrusted headers share existing buckets, not bypasses.
-        for (source, agent) in [
-            (Some("app"), None),
-            (Some("private-project"), None),
-            (Some("api"), Some("private-project")),
-            (Some("MCP"), Some("unknown")),
-        ] {
-            let client = extract_agent(source, agent).await;
-            assert!(!reports.should_report(
-                client.source_label(),
-                client.agent_client(),
-                false,
-                true,
-                2,
-            ));
-        }
-    }
-
-    #[tokio::test]
     async fn attributes_only_fixed_app_names_on_explicit_external_requests() {
         for source in ["api", "mcp"] {
             assert_eq!(

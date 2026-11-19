@@ -102,7 +102,14 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
 
 ## 6. engine（独立 engine / CLI）
 
-`<未运行：T022 写入 `cargo test -p screenpipe-engine`、`-p screenpipe-config` 结果，`test:tauri analytics` 桌面编译门，含 `analytics_enabled: true` 旧配置冷启动宽读、`/health`、无待上报任务。>`
+**T016（2026-11-19）**：engine 侧 PostHog/Sentry 发送器与全部调用点已删除。
+
+- `crates/screenpipe-engine/src/analytics.rs` 仅保留 `telemetry_disabled_by_env()`（`process_priority.rs:39` 仍消费 `env_value_truthy`）与其 5 个环境测试；`Analytics`/`ANALYTICS`/PostHog 常量/init/capture/identify/限流器/`check_macos_version`/`track_api_usage` 全部删除；该函数最终删除归 **T042**。
+- 同变更删除调用点（编译闭环，第 28 行约定允许并入）：`routes/search.rs`、`routes/activity_summary.rs`、`routes/meetings.rs`、`connections_api.rs`、`sleep_monitor.rs`、`semantic_worker.rs`（含 sample helper 与 3 个遥测测试）、`piggyback_telemetry.rs`（整文件）、`routes/internal_telemetry.rs`（整文件 + `server.rs` 注册 + `routes/mod.rs` 声明）、`meeting_watcher/shared/telemetry.rs`（整文件 + 各生命周期调用）、`server.rs` 的 API 计数/健康 reporter 块、`bin/screenpipe-engine.rs` 的 init/`check_macos_version`/`pipe_scheduled_run`/Sentry user.id、桌面 `server_core.rs` 的 init 与 `pipe_scheduled_run`、`enterprise/managed_settings.rs` 的 engine init。
+- 保留：本地 panic→`last-panic.log`、health、资源采样的结构（`ResourceTelemetryReporter` 接线归 T019）、`TelemetryContext`（归 T048）、`telemetry_reporting`/`telemetry_tasks` 模块与常量（归 T017/T019）、`qualified_value.rs` 与 `mcp_call.rs`（消费者清理归 T018）。
+- 命令与结果：`PATH=~/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH cargo check -p screenpipe-engine` → **0 error**（`admission_for_model` 为既有警告；`mcp_call`/`qualified_value`/`telemetry_*` 的 dead_code 属 T017/T018）；`cargo test -p screenpipe-engine analytics:: --lib` → **5 passed / 0 failed / 1788 filtered out**。
+- 桌面侧 `server_core.rs`/`managed_settings.rs` 改动尚未经官方 `bun run test:tauri` 验证，**T022 必须补跑**；队列不可用记 blocked。
+- `<T022 待补：完整 `cargo test -p screenpipe-engine && -p screenpipe-config`、桌面编译门、旧配置冷启动与 /health。>`
 
 ## 7. CLI wrapper（npm 包）
 

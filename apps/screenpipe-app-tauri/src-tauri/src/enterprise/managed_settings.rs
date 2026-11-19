@@ -265,7 +265,6 @@ pub(crate) fn persist_snapshot(
     if let Some(manager) = app.try_state::<std::sync::Arc<crate::analytics::AnalyticsManager>>() {
         manager.set_enabled(enabled);
     }
-    screenpipe_engine::analytics::init(enabled);
     Ok(())
 }
 

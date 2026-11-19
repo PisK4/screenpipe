@@ -75,7 +75,6 @@ pub mod meeting_summary;
 pub mod meeting_watcher;
 mod oauth_result_page;
 pub mod permission_monitor;
-pub mod piggyback_telemetry;
 pub mod pipe_permissions_middleware;
 pub mod pipe_store;
 pub mod pipe_stream;

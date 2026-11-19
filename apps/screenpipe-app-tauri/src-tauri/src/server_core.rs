@@ -375,7 +375,6 @@ impl ServerCore {
         if std::env::var("SCREENPIPE_DISTRIBUTION").is_err() {
             std::env::set_var("SCREENPIPE_DISTRIBUTION", "desktop-app");
         }
-        analytics::init(config.analytics_enabled);
 
         if config.use_chinese_mirror {
             std::env::set_var("HF_ENDPOINT", "https://hf-mirror.com");
@@ -903,21 +902,7 @@ impl ServerCore {
             let screenpipe_dir_for_cb = config.data_dir.clone();
             let pm_for_cb = shared_pipe_manager.clone();
             shared_pipe_manager.lock().await.set_on_run_complete(Arc::new(
-                move |pipe_name, execution_id, trigger_type, success, duration_secs, error_type| {
-                    let mut props = serde_json::json!({
-                        "pipe": pipe_name,
-                        "execution_id": execution_id,
-                        "trigger_type": trigger_type,
-                        "telemetry_schema_version": 2,
-                        "success": success,
-                        "duration_secs": duration_secs,
-                    });
-                    if let Some(et) = error_type {
-                        props["error_type"] = serde_json::Value::String(et.to_string());
-                    }
-                    // Keep the legacy event name so existing dashboards continue to work.
-                    analytics::capture_event_nonblocking("pipe_scheduled_run", props);
-
+                move |pipe_name, execution_id, _trigger_type, success, _duration_secs, _error_type| {
                     // Auto-register pipe artifacts to ~/.screenpipe/outputs/
                     if success {
                         let db = db_for_cb.clone();

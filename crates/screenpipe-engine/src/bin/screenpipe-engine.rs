@@ -25,7 +25,6 @@ use screenpipe_core::find_ffmpeg_path;
 use screenpipe_core::paths;
 use screenpipe_db::DatabaseManager;
 use screenpipe_engine::{
-    analytics,
     cli::{
         audio::handle_audio_command,
         mcp::handle_mcp_command,
@@ -705,13 +704,8 @@ async fn run(cli: Cli, record_arg_sources: RecordArgSources) -> anyhow::Result<(
 
         // Attach non-sensitive CLI settings to all future Sentry events
         sentry::configure_scope(|scope| {
-            // Set user.id to the same analytics ID used by PostHog. Embedded
-            // customers can set SCREENPIPE_SUPPORT_ID to make standalone CLI
-            // events searchable by customer without using email.
-            scope.set_user(Some(sentry::protocol::User {
-                id: Some(analytics::get_distinct_id().to_string()),
-                ..Default::default()
-            }));
+            // Embedded customers can set SCREENPIPE_SUPPORT_ID to make
+            // standalone CLI events searchable by customer without using email.
             let telemetry_context =
                 screenpipe_engine::telemetry_context::TelemetryContext::from_env();
             for (key, value) in telemetry_context.pairs() {
@@ -1071,13 +1065,6 @@ async fn run(cli: Cli, record_arg_sources: RecordArgSources) -> anyhow::Result<(
         Duration::from_secs(30),
         Some(screenpipe_engine::telemetry_reporting::RESOURCE_DIAGNOSTIC_REPORT_INTERVAL),
     );
-
-    // Initialize analytics for API tracking
-    analytics::init(config.analytics_enabled);
-
-    // Check macOS version and send telemetry if below supported versions
-    // This helps track users who may have screen capture issues due to old macOS
-    analytics::check_macos_version();
 
     screenpipe_core::health_diagnostics::startup_phase("migrating_database");
     let mut database_path = local_data_dir.join("db.sqlite");
@@ -1668,29 +1655,6 @@ async fn run(cli: Cli, record_arg_sources: RecordArgSources) -> anyhow::Result<(
         screenpipe_engine::pipe_permissions_middleware::DashMapTokenRegistry::new(
             server.pipe_permissions.clone(),
         ),
-    ));
-    let (event_runs_active, event_runs_peak) = pipe_manager.event_run_concurrency();
-    pipe_manager.set_on_run_complete(std::sync::Arc::new(
-        move |pipe_name, execution_id, trigger_type, success, duration_secs, error_type| {
-            let mut props = serde_json::json!({
-                "pipe": pipe_name,
-                "execution_id": execution_id,
-                "trigger_type": trigger_type,
-                "telemetry_schema_version": 2,
-                "success": success,
-                "duration_secs": duration_secs,
-                // Concurrency of event-triggered runs: live count as this run
-                // completes plus the process-lifetime peak. This makes the
-                // EVENT_TRIGGERED_CONCURRENCY_LIMIT behavior observable.
-                "event_runs_active": event_runs_active.load(std::sync::atomic::Ordering::Relaxed),
-                "event_runs_peak": event_runs_peak.load(std::sync::atomic::Ordering::Relaxed),
-            });
-            if let Some(et) = error_type {
-                props["error_type"] = serde_json::Value::String(et.to_string());
-            }
-            // Keep the legacy event name so existing dashboards continue to work.
-            analytics::capture_event_nonblocking("pipe_scheduled_run", props);
-        },
     ));
     // Give scheduled runs the same Live View target authority the foreground
     // refresh button sends, so a Pipe feeding several dashboards refreshes all

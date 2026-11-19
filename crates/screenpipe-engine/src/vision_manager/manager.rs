@@ -228,13 +228,7 @@ impl VisionManager {
 
         let semantic_tx = (config.enable_semantic_context
             && config.semantic_context_mode.includes_memory())
-        .then(|| {
-            spawn_semantic_projection_worker(
-                db.clone(),
-                &vision_handle,
-                config.semantic_context_mode,
-            )
-        });
+        .then(|| spawn_semantic_projection_worker(db.clone(), &vision_handle));
 
         Self {
             #[cfg(any(target_os = "macos", target_os = "windows"))]
