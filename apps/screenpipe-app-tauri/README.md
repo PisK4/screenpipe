@@ -136,6 +136,59 @@ before considering them complete. This command queues its initial native
 compile across all local Screenpipe worktrees, then releases the queue slot for
 the live app; see [`docs/macos-dev-builds.md`](../../docs/macos-dev-builds.md).
 
+### choosing a verification layer
+
+Pick the cheapest layer that can prove the change. Passing a higher layer does
+not replace evidence from a lower one.
+
+| Change | Command | Evidence and limits |
+|---|---|---|
+| Layout, styles, ordinary React components | `bun run dev:web` | Browser mock plus HMR. Does not prove native windows, menus, tray, permissions, or WebKit-only behavior. |
+| React logic and hook contracts | `bun run test:watch <files>` or a targeted `bun x vitest run --config vitest.config.ts <files>` | Component/function contracts. Record the actual matched test count; an empty run is not a pass. |
+| Pages that need the real engine HTTP/WS | `SCREENPIPE_LOCAL_API_KEY=… bun run dev:web:live` (set `SCREENPIPE_WEB_API_PORT` when the engine is not on 3030) | Tauri IPC and the settings store stay mocked; only the engine HTTP/WS is real. |
+| Rust commands, IPC bindings, native contracts | `bun run test:tauri <args>`; day-to-day loop `bun run dev:tauri` | Uses the machine-wide native build queue. Tests may rewrite generated `src-tauri/gen/schemas/`; restore only that generated noise afterwards. |
+| Pi / Chat E2E | `SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run build:tauri:e2e` | Build once, then reuse the same binary. Specs that assert English copy must pin the locale in their fixture. |
+| TCC, window capture, real recording | Signed `.app` path in [`docs/macos-dev-builds.md`](../../docs/macos-dev-builds.md) | Browser and no-recording runs do not replace this evidence and must not disturb the production recorder. |
+
+Reuse the E2E binary only while its source, frontend artifacts, and build
+settings are unchanged; rebuild after any of them changes. Native entry points
+always go through the official queue — never drive bare Cargo/Tauri commands.
+
+### browser provider scenarios
+
+In mock mode, `dev:web` accepts a bounded `mockProvider` query. Live and
+packaged builds neither read the parameter nor show the notice. An unknown ID
+shows an explicit unknown-scenario notice and injects nothing.
+
+| `mockProvider` | Observable state | Input source |
+|---|---|---|
+| `none` | Complete default Settings: one unconfigured preset, empty connection list | 006 synthetic input (`createDefaultSettingsObject`) |
+| `legacy-cloud` | Legacy Cloud preset (`screenpipe-cloud`, `model: auto`, no credential); the production component shows "Screenpipe Cloud is no longer available" | 006 synthetic input |
+| `stale-preset` | A valid connection/preset stays available for comparison, while the active ID does not exist; the production resolver returns `null` | 006 synthetic input |
+| `valid-local` | Fictional connection at `https://provider.example.invalid/v1` (`openai-completions`, empty key) with an enabled model; sending a message yields a fixed synthetic reply | 006 synthetic input |
+| `valid-local-auth-failure` \| `valid-local-timeout` \| `valid-local-unavailable` | Same valid binding; synthetic execution returns 401, timeout, or unavailable and the production Chat classifies the error with its retry entry | 006 synthetic input |
+
+- A legal scenario shows "仅浏览器模拟（Provider 场景：…）" in the lower-left
+  corner. The notice installs once per document and does not block interaction.
+- Same-document navigation and HMR keep the scenario and in-memory edits; a
+  full reload rebuilds from the current query. `plugin:store|save` and
+  `plugin:store|reload` remain no-ops.
+- The scenario temporarily occupies only the active-preset key and the current
+  day's summary cache key. A normal unload restores the previous value or
+  absence, BFCache keeps the document state, and an abnormal browser exit is not
+  promised to clean up. If storage is unavailable the page keeps the in-memory
+  preview and shows a degradation notice.
+- AI/native HTTP operations that the scenario does not simulate
+  (`pi_set_model`, `pi_set_thinking_level`, `pi_steer*`, `pi_update_config`,
+  `pi_queue_prompt`, `plugin:http|*`) fail explicitly and log the command name
+  plus argument keys, never endpoints, message bodies, or credentials.
+- Daily summary verification covers only memory settings and the summary cache
+  key; it never calls the real execution path in `lib/daily-summary-pi.ts`.
+  Consent/cancel/retry product behavior is accepted with `001 T024`.
+- `dev:web:live` still mocks Tauri IPC and the settings store; the default
+  launcher's directory/port cleanup is not proof of restart durability. Isolated
+  and preserve-data restarts belong to `001 T011`.
+
 ## localization integration
 
 `gt.config.json` owns the source language and bundled languages. The initial
