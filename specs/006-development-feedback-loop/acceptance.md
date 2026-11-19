@@ -185,3 +185,115 @@ bun x vitest run --config vitest.config.ts \
 - `valid-local-timeout.png`
 - `valid-local-unavailable.png`
 - `hmr-after.png`
+
+## Phase 6 修复验收（2026-11-19，T022–T025）
+
+本节追加本次修复证据，前文保留为原交付版本的历史记录。
+
+- 基线：`14ea890dc43d45e0c4fb915ac1de60944f239783`（本次开始时的 `Master-2`，包含原合并 `08286a58e81548af019f8ffd01b9696dba984cc2`）。
+- 工作区：`fix/sdd006-convergence`，位于独立的 `screenpipe-worktrees/sdd006-convergence`；带入本次 converge 追加的任务，不导入其他 worktree 的未提交实现。本节验收时修复尚未提交，实际文件与指纹见本节收尾记录。
+- 前置检查：显式设置 `SPECIFY_FEATURE_DIRECTORY=specs/006-development-feedback-loop`、`SPECIFY_FEATURE_NO_PERSIST=1` 运行 `check-prerequisites.sh --json --require-tasks --include-tasks`，退出 0；006 无 `checklists/`，无 `.specify/extensions.yml`。
+- 环境：复用主 checkout 已安装的 Bun/前端依赖；测试由本 worktree 的 Vitest 配置和源码执行。浏览器存储均为 jsdom 合成数据，不读取用户原生设置、Pi 配置或录制数据。
+- 项目设置核对：现有 root/App ignore 已覆盖依赖、Next 产物、测试产物及本地环境文件；Docker 使用允许列表。此次不发布包，不新增依赖或修改构建、lint 配置。
+
+### T022 / A-SCENARIO：存储读写失败后的恢复
+
+改动：只有原状态成功读取、场景值成功写入的键才登记恢复；读取异常不再等同于键不存在。读取失败时不尝试覆盖，写入失败时不在卸载阶段写回或删除该键。
+
+下列命令均从 `apps/screenpipe-app-tauri/` 执行：
+
+| 阶段 | 精确命令 | 实际结果 |
+|---|---|---|
+| 修复前回归 | `bun x vitest run --config vitest.config.ts lib/dev/browser-tauri-mock.test.ts -t '后存储恢复可用'` | **failed（预期复现）**：3 failed / 25 skipped，退出 1，1.20s；分别观察到误删、读取失败后仍覆盖、写入失败后仍执行恢复。 |
+| 修复后 | `bun x vitest run --config vitest.config.ts lib/dev/browser-tauri-mock.test.ts` | **passed**：1 file / 28 tests，退出 0，1.73s。 |
+
+新增三类故障：读写均失败、读取失败但仍可写、只有写入失败。存储恢复可用后，active-preset、当日摘要与无关键的原值保持；失败占用的键不执行恢复写入/删除。原有缺失键清理、普通 pagehide、BFCache 与降级提示测试一并通过。
+
+### T023 / A-IPC：取消、停止与事件总线暂存正文
+
+改动：只对已经发出 `agent_start` 的活动轮，在取消/停止时补发既有 `agent_end`。该终止事件让生产总线在命令完成前送完暂存正文并结束轮次；取消完成后旧正文为 0，重试有独立的开始/结束。尚未开始的轮次仍直接失效，不额外产生空事件；正常完成的轮次不重复终止。生产事件总线、组件和命令绑定未修改。
+
+| 阶段 | 精确命令（App 目录） | 实际结果 |
+|---|---|---|
+| 修复前回归 | `bun x vitest run --config vitest.config.ts lib/dev/browser-tauri-mock.test.ts -t 'browser provider consumer cancellation'` | **failed（预期复现）**：3 failed / 28 skipped，退出 1，1.03s；三种命令完成后均收到旧正文。 |
+| 修复后 | `bun x vitest run --config vitest.config.ts lib/dev/browser-tauri-mock.test.ts` | **passed**：1 file / 31 tests，退出 0，1.86s。 |
+
+三项回归分别调用生成绑定 `commands.piAbortActive`、`piAbort`、`piStop`，经 Tauri event mock、`mountAgentEventBus` 与 foreground 注册接收事件。用假时钟推进到默认 910ms（900ms 正文已进入总线，950ms 才批量投递），执行取消/停止并重试，跨过批处理窗口断言无旧事件；断言取消轮有终止事件、状态正确，重试和第二会话均按四事件顺序正常结束。此为真实 JS 命令/事件消费路径的合成合同证据，不是浏览器画面或原生 Pi 证据。
+
+### T024 / A-IPC：重复启动复用与配置变化重建
+
+改动：两种启动入口共享页面内的启动配置比较。相同目录、令牌与 Provider 配置保留当前轮次及 busy 状态；需要重建时先结束旧轮次并清除待投递工作。按原生 `pi_launch_fingerprint` 的时钟行规则忽略系统提示中的 `Current time:` / `User's local time:` 行，配置对象的键顺序也不导致重建。只比较内存中的合成配置，不新增原生进程、队列、日志或持久化。
+
+| 阶段 | 精确命令（App 目录） | 实际结果 |
+|---|---|---|
+| 修复前回归 | `bun x vitest run --config vitest.config.ts lib/dev/browser-tauri-mock.test.ts -t '重复相同 pi_start\|改变时重新启动\|系统提示时间变化'` | **failed（预期复现）**：6 failed / 31 skipped，退出 1，1.09s；重复启动丢失 busy，配置变化后旧轮次仍完成。 |
+| 修复后 | `bun x vitest run --config vitest.config.ts lib/dev/browser-tauri-mock.test.ts` | **passed**：1 file / 37 tests，退出 0，1.51s。 |
+
+新增六项回归：`pi_start` 与 `pi_start_and_prompt` 启动后重复 start；目录、令牌、Provider 配置分别变化；键顺序和系统提示时间行变化。覆盖忙时 idle-stop 保留、正常结束后 idle-stop 生效、重建后旧轮次不再投递、新轮次仍能完成。原多会话与取消集成测试一并通过。
+
+### T025 / A-IPC：显式 sessionId 与默认会话隔离
+
+改动：显式字符串 ID 原样作为会话键，包括空字符串、纯空白和带首尾空格的字符串。只有可空命令的 `null` / 未提供 ID 使用 `chat`；非字符串且非 null 的 ID 明确报错，必填字符串的 `pi_start_and_prompt` 拒绝 null / 未提供。非 `pi_` 命令先返回未处理，保留其他 IPC 路径。
+
+| 阶段 | 精确命令（App 目录） | 实际结果 |
+|---|---|---|
+| 修复前 ID 回归 | `bun x vitest run --config vitest.config.ts lib/dev/browser-tauri-mock.test.ts -t '显式.*ID\|显式 sessionId\|必填 sessionId'` | **failed（预期复现）**：4 failed / 37 skipped，退出 1，768ms；显式 ID 合并、必填 ID 缺失未拒绝。 |
+| 修复前非法类型回归 | `bun x vitest run --config vitest.config.ts lib/dev/browser-tauri-mock.test.ts -t '可空 sessionId'` | **failed（预期复现）**：1 failed / 41 skipped，退出 1，853ms；非法类型落到默认会话。 |
+| 修复后 | 见下方最终定向回归的完整命令 | **passed**：该文件 42 tests，整组 8 files / 125 tests，退出 0。 |
+
+新增五项测试，覆盖原始 ID 的状态、取消与停止隔离，必填 ID 的 null / undefined 两例，非法类型拒绝，以及经生产事件总线按原 ID 路由。原有默认 ID 用例增加 null 断言。历史 A-IPC 所记“空 sessionId 落到 `chat`”仅描述旧实现；修复后显式空字符串保留，null / 缺省才使用默认键。
+
+### 最终定向回归与收尾
+
+环境：Bun `1.4.4 (38afee6c8)`、Vitest `1.6.1`。以下测试与类型检查均在本 worktree 的 `apps/screenpipe-app-tauri/` 运行，源码在最终检查后未再修改。
+
+```bash
+bun x vitest run --config vitest.config.ts \
+  lib/dev/browser-runtime.test.ts \
+  lib/dev/browser-tauri-mock.test.ts \
+  lib/active-ai-preset.test.ts \
+  lib/ai/resolve-connection.test.ts \
+  lib/ai-preset-deletion.test.ts \
+  lib/hooks/__tests__/settings-collection-normalization.test.ts \
+  components/chat/standalone/hooks/__tests__/pi-event-handlers.test.ts \
+  components/chat/standalone/hooks/use-chat-session-runtime.test.tsx
+
+bun test lib/events/__tests__/bus.test.ts
+
+bun run typecheck
+```
+
+| 检查 | 结果 |
+|---|---|
+| Vitest 定向回归 | **passed**：8 files / 125 tests，退出 0，3.31s。其中 mock 文件 42 tests，较基线新增 17 项；新增用例均已在对应修复前验证失败。 |
+| Bun 事件总线回归 | **passed**：21 pass / 0 fail / 31 expect calls，退出 0，191ms。该文件使用 `bun:test`，由 Bun 单独执行。 |
+| App 类型检查 | **passed**：`tsc --noEmit`，退出 0。首次检查曾报告 `asRecord` 的参数类型不接受 `unknown`；已补对象类型判断并修正私有辅助函数签名，随后类型检查及上述回归通过。 |
+| 差异格式检查 | `git diff --check`，从 worktree 根目录执行，退出 0。 |
+
+本轮只修改 `browser-tauri-mock.ts`、`browser-tauri-mock.test.ts`、本规格的 `tasks.md` 与 `acceptance.md`。基线 SHA 仅代表修复前版本，下列指纹对应本节验收时 worktree 的未提交差异：
+
+| 内容 | SHA-256 |
+|---|---|
+| `apps/screenpipe-app-tauri/lib/dev/browser-tauri-mock.ts` | `7da54ec91afcaeac2882da4d71264749fbd076647760ddba7a0ef7d48c4ddeeb` |
+| `apps/screenpipe-app-tauri/lib/dev/browser-tauri-mock.test.ts` | `e21583f2fae6e897f44af9b5bb9c755aab9ff688bc96ffdce892aca2aa060a28` |
+| 上述源码与测试的 `git diff` | `4d73368ec1ae885d28ab22bf750d0a91db895a261b921b7b6376bc5b5eaa6765` |
+
+状态与证据限制：
+
+- T022–T025 本轮 **4/4 完成**，已在任务表勾选。
+- T009 仍为 **blocked**：本次基线提交树运行 `git ls-tree HEAD -- specs/001-local-ai-provider-defaults/fixtures/local-ai-provider-cases.json` 无输出，正式共享 fixture 未交付；未导入其他 checkout 的未跟踪 fixture。
+- `.specify/extensions.yml` 不存在，无需执行 `after_implement` hooks。
+- 本轮证据来自 jsdom、生成命令绑定、Tauri event mock 和生产 JS 事件消费路径；未重新运行浏览器画面、浏览器出站观察、原生构建、真实 Pi、Provider 或录制。原交付截图与行为记录保留为历史证据，不作为本轮实测。
+- 本节验收结束时尚未提交、合并或推送；没有修改主 checkout 和其他 worktree 的代码。
+
+### 提交前复验（2026-11-19）
+
+用户随后授权将本轮四个文件提交并合入 `Master-2`。提交前核对本地 `Master-2` 仍为 `14ea890dc43d45e0c4fb915ac1de60944f239783`，与修复分支基线一致；源码及测试指纹未变。再次从同一 App 目录执行“最终定向回归与收尾”中的三条完整命令：
+
+| 检查 | 本次结果 |
+|---|---|
+| Vitest 定向回归 | **passed**：8 files / 125 tests，退出 0，3.39s。 |
+| Bun 事件总线回归 | **passed**：21 pass / 0 fail / 31 expect calls，退出 0，188ms。 |
+| App 类型检查 | **passed**：`tsc --noEmit`，退出 0。 |
+
+本次采用 `--no-ff` 保留修复切片的合并边界；主 checkout 既有 006 待办副本只更新为本轮已完成状态，其他未提交内容不纳入提交。实际提交与合并结果以 Git 历史为准，本节保留提交前证据。此次授权不含推送。

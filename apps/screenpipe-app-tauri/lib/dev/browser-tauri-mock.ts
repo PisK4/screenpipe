@@ -401,16 +401,17 @@ function createBrowserDevProviderAutomations(): ProviderAutomation[] {
 
 let browserDevProviderAutomations = createBrowserDevProviderAutomations();
 
-function asRecord(value: InvokeArgs | undefined): Record<string, unknown> {
+function asRecord(value: unknown): Record<string, unknown> {
   if (
     !value ||
+    typeof value !== "object" ||
     Array.isArray(value) ||
     value instanceof ArrayBuffer ||
     value instanceof Uint8Array
   ) {
     return {};
   }
-  return value;
+  return value as Record<string, unknown>;
 }
 
 function joinPath(parts: unknown[]): string {
@@ -604,12 +605,8 @@ function providerScenarioSummary(
 type SavedStorageSlot = { existed: boolean; value: string | null };
 
 function readStorageSlot(key: string): SavedStorageSlot {
-  try {
-    const value = window.localStorage.getItem(key);
-    return { existed: value !== null, value };
-  } catch {
-    return { existed: false, value: null };
-  }
+  const value = window.localStorage.getItem(key);
+  return { existed: value !== null, value };
 }
 
 /**
@@ -627,7 +624,9 @@ export function installProviderScenarioStorage(
   const saved = new Map<string, SavedStorageSlot>();
   const write = (key: string, value: string) => {
     try {
+      const original = readStorageSlot(key);
       window.localStorage.setItem(key, value);
+      saved.set(key, original);
     } catch {
       options.onNotice?.("浏览器存储不可用：场景仅在本页内存中预览");
     }
@@ -655,10 +654,6 @@ export function installProviderScenarioStorage(
   const ready = (async () => {
     const activePresetId = providerScenarioActivePresetId(scenario);
     if (activePresetId) {
-      saved.set(
-        ACTIVE_AI_PRESET_STORAGE_KEY,
-        readStorageSlot(ACTIVE_AI_PRESET_STORAGE_KEY),
-      );
       write(ACTIVE_AI_PRESET_STORAGE_KEY, activePresetId);
     }
     const summary = providerScenarioSummary(scenario);
@@ -668,7 +663,6 @@ export function installProviderScenarioStorage(
         "@/components/rewind/timeline/daily-summary"
       );
       const key = dailySummaryCacheKey(options.now ?? new Date());
-      saved.set(key, readStorageSlot(key));
       write(key, summary);
     }
   })().catch(() => {
@@ -847,7 +841,9 @@ export function createBrowserIpcMock(options: BrowserIpcMockOptions) {
     running: boolean;
     busy: boolean;
     projectDir: string | null;
+    startKey: string | null;
     turn: number;
+    turnStarted: boolean;
     timers: Set<ReturnType<typeof setTimeout>>;
   };
   const syntheticSessions = new Map<string, SyntheticPiSession>();
@@ -856,9 +852,12 @@ export function createBrowserIpcMock(options: BrowserIpcMockOptions) {
     "这是浏览器模拟的合成回复：未调用真实 Pi、Provider 或本地数据。";
 
   const syntheticSessionKey = (value: unknown): string => {
-    const id = typeof value === "string" ? value.trim() : "";
     // 可空 sessionId 的原生命令沿用 "chat" 默认键。
-    return id || "chat";
+    if (value == null) return "chat";
+    if (typeof value !== "string") {
+      throw new Error("sessionId 必须为字符串或 null");
+    }
+    return value;
   };
 
   const syntheticSessionInfo = (session: SyntheticPiSession | undefined) => ({
@@ -878,7 +877,9 @@ export function createBrowserIpcMock(options: BrowserIpcMockOptions) {
         running: false,
         busy: false,
         projectDir: null,
+        startKey: null,
         turn: 0,
+        turnStarted: false,
         timers: new Set(),
       };
       syntheticSessions.set(sessionId, session);
@@ -896,6 +897,15 @@ export function createBrowserIpcMock(options: BrowserIpcMockOptions) {
     session.turn += 1;
     clearSyntheticTimers(session);
     session.busy = false;
+    if (session.turnStarted) {
+      session.turnStarted = false;
+      // 终止事件先排空总线暂存的正文，再完成取消，避免污染下一轮。
+      options.onEvent?.("agent_event", {
+        source: "pi",
+        sessionId: session.sessionId,
+        event: { type: "agent_end", messages: [] },
+      });
+    }
   };
 
   const scheduleSyntheticEvent = (
@@ -932,7 +942,8 @@ export function createBrowserIpcMock(options: BrowserIpcMockOptions) {
     }
   };
 
-  const startSyntheticTurn = (session: SyntheticPiSession): string => {    // 新轮次先让上一轮的待投递结果失效；会话本身保留可用。
+  const startSyntheticTurn = (session: SyntheticPiSession): string => {
+    // 新轮次先让上一轮的待投递结果失效；会话本身保留可用。
     cancelSyntheticTurn(session);
     session.running = true;
     session.busy = true;
@@ -941,7 +952,9 @@ export function createBrowserIpcMock(options: BrowserIpcMockOptions) {
     const failure = syntheticFailure();
     const [startDelay, bodyDelay, endDelay, endEventDelay] =
       options.syntheticTurnDelaysMs ?? [400, 900, 1400, 1700];
-    scheduleSyntheticEvent(session, turn, startDelay, { type: "agent_start" });
+    scheduleSyntheticEvent(session, turn, startDelay, { type: "agent_start" }, () => {
+      session.turnStarted = true;
+    });
     if (failure) {
       const message = {
         role: "assistant",
@@ -964,7 +977,10 @@ export function createBrowserIpcMock(options: BrowserIpcMockOptions) {
         endEventDelay,
         { type: "agent_end", messages: [message] },
         () => {
-          if (session.turn === turn) session.busy = false;
+          if (session.turn === turn) {
+            session.busy = false;
+            session.turnStarted = false;
+          }
         },
       );
       return requestId;
@@ -991,10 +1007,45 @@ export function createBrowserIpcMock(options: BrowserIpcMockOptions) {
       endEventDelay,
       { type: "agent_end", messages: [message] },
       () => {
-        if (session.turn === turn) session.busy = false;
+        if (session.turn === turn) {
+          session.busy = false;
+          session.turnStarted = false;
+        }
       },
     );
     return requestId;
+  };
+
+  const startSyntheticSession = (
+    sessionId: string,
+    input: Record<string, unknown>,
+  ): SyntheticPiSession => {
+    const session = getSyntheticSession(sessionId);
+    const projectDir =
+      typeof input.projectDir === "string" ? input.projectDir.trim() : null;
+    const config = asRecord(input.providerConfig);
+    // 原生复用忽略提示中的时钟行；对象键顺序也不表示配置变化。
+    const providerConfig = input.providerConfig == null ? null : {
+      ...config,
+      systemPrompt: typeof config.systemPrompt === "string"
+        ? config.systemPrompt.split(/\r?\n/).filter((line) =>
+          !line.startsWith("Current time: ") && !line.startsWith("User's local time: "),
+        ).join("\n")
+        : null,
+    };
+    const startKey = JSON.stringify(
+      [projectDir, input.userToken ?? null, providerConfig],
+      (_key, value: unknown) => value && typeof value === "object" && !Array.isArray(value)
+        ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)))
+        : value,
+    );
+    if (!session.running || session.startKey !== startKey) {
+      cancelSyntheticTurn(session);
+      session.running = true;
+      session.projectDir = projectDir;
+      session.startKey = startKey;
+    }
+    return session;
   };
 
   const SYNTHETIC_UNHANDLED = Symbol("synthetic-unhandled");
@@ -1002,22 +1053,20 @@ export function createBrowserIpcMock(options: BrowserIpcMockOptions) {
     command: string,
     input: Record<string, unknown>,
   ): unknown => {
+    if (!command.startsWith("pi_")) return SYNTHETIC_UNHANDLED;
     const sessionId = syntheticSessionKey(input.sessionId);
     switch (command) {
       case "pi_start": {
-        const session = getSyntheticSession(sessionId);
-        session.running = true;
-        session.busy = false;
-        session.projectDir =
-          typeof input.projectDir === "string" ? input.projectDir : null;
+        const session = startSyntheticSession(sessionId, input);
         return syntheticSessionInfo(session);
       }
       case "pi_info":
         return syntheticSessionInfo(syntheticSessions.get(sessionId));
       case "pi_start_and_prompt": {
-        const session = getSyntheticSession(sessionId);
-        session.projectDir =
-          typeof input.projectDir === "string" ? input.projectDir : null;
+        if (typeof input.sessionId !== "string") {
+          throw new Error("pi_start_and_prompt 需要字符串 sessionId");
+        }
+        const session = startSyntheticSession(sessionId, input);
         return startSyntheticTurn(session);
       }
       case "pi_prompt": {
