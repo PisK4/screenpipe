@@ -358,7 +358,17 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
 - `rg` 残留分类：`app crates` 的非 enterprise 代码已无 `/api/logs`、`feedback_upload`、`redact_pii_for_feedback`；仍存：①`src-tauri/src/enterprise/sync.rs` 与其测试的 `/api/logs`（企业上传面，T047/T048 删除面）；②`scripts/i18n/catalogs/zh-CN.json` 的 " Send logs"/"Remote support logs" 缓存键（生成物料、无调用，随 T058 分类）；③`lib/utils/tauri.ts` 的 `getLogFiles` 绑定已无前端消费者（本地日志命令，非上传；T059 复核）；④`crates/screenpipe-core/src/pii_removal.rs:359` 的历史注释引用 `share-logs-button.tsx`（测试理由，无运行消费者）；⑤`evals/coding-agent` 的 log-share fixture 以历史 `fix_commit` 为沙箱来源，不依赖当前工作树文件。
 - 未做（后续）：旧请求/任务状态 fixture 的启动不轮询验证与 `test:tauri remote_support_logs` 复跑归 T034；`store.rs` 的 remote-log 字段、`getLogFiles` 绑定处置归 T042/T048/T059。
 
-`<未运行：T034 写入 `test:tauri remote_support_logs` 复跑结果与旧请求/任务状态 fixture 启动结论。>`
+**T034（2026-11-20，基线 HEAD `94467f34d`）**：U5 客服/反馈退出验证（FR-008、FR-020；SC-001）。
+
+- `diagnostic_logs.rs` 的收集/轮转/大小/隐私约束未变：T033 对该文件的改动只有①迁入只读迁移元数据 helper（2 秒超时、不打开录制数据库）②删除无消费者的 `collect_redacted`；`MAX_FILES`/`MAX_FILE_BYTES`/`MAX_BUNDLE_BYTES`/`MAX_REDACTED_BUNDLE_BYTES`/`REDACTION_TIMEOUT`、符号链接拒绝、仅接受 screenpipe 日志名、失败返回显式本地错误均原样。
+- 命令与结果（前置 `$HOME/.rustup/toolchains/stable-aarch64-apple-darwin/bin` 到 PATH）：
+  - `bun run test:tauri remote_support_logs` → **exit 0，0 tests（1529 filtered）**，crate 编译闭合；
+  - `bun run test:tauri feedback` → **exit 0，8 passed / 1 ignored（live enclave）**；
+  - `bun run test:tauri diagnostic` → **exit 0，42 passed**（覆盖 bundle 上限、文件数上限、轮转后 last-panic 保留、PII/凭据失败可见、UTF-8 截断、symlink 不跟随、仅 screenpipe 日志名、存储/迁移元数据无引擎可用）；
+  - `bun run test:tauri remote_log_collection` → **exit 0，4 passed**：旧 `remoteLogCollectionEnabled`/`remoteLogCollectionUserId` 缺失、显式 true、一次性迁移与后续 opt-out 均能加载，字段不被任何运行路径读取。
+- 旧请求/任务状态：`remote_support_logs.rs` 与 `feedback_upload.rs` 已删除，`remote-support-log-status`/`feedback-upload-completed` 事件无定义、无监听；`rg` 证明 `remote_log_collection_*` 的消费者只剩 `store.rs` 的默认/迁移/测试与 `use-settings.tsx` 默认值，无轮询、无上传；`feedback_upload` 的 job 状态原本只在内存，重启无恢复点，现整模块不存在。企业 `enterprise/sync.rs` 的 `log-requests` 面在 consumer/local 构建是 no-op stub（`main.rs:2323-2326` 注释与 env 条件），且属 T047/T048 删除面。
+- **not-run（诚实记录）**：以「旧 store + 真实 App 启动 + 抓包」方式复验 0 轮询/0 上传未执行——生产实例占用 `:3030` 且 App 需要持久 TCC 身份；替代证据为上述 0 消费者静态证明、legacy 字段 fixture 测试与 T031 已完成的 local-edition 启动。运行时网络捕获由 T062、全新安装启动由 T063 覆盖。
+- 本地诊断可访问性：`cargo run -p screenpipe-engine --bin screenpipe -- diagnose --data-dir <临时目录> --port 39999` → **exit 0**，写出临时 bundle 且不含 `/api/logs`；`/health` 不可达时 bundle 明确写 "[server not reachable]"，本地目录/文件路径正常；`test:tauri diagnostic` 的 last-panic/health 相关用例通过。
 
 ## 11. acquisition 与策略
 

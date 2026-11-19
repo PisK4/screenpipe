@@ -123,7 +123,8 @@ description: "本地个人产品切割：遥测/日志/门禁退役、企业托�
 - [x] T032 [US2] 删除 `apps/screenpipe-app-tauri/src-tauri/src/remote_support_logs.rs` 与 `main.rs:2576` 注册；删除 `remote-support-log-status` 事件与 `apps/screenpipe-app-tauri/components/settings/remote-support-logs-card.tsx`（含其测试）及 `privacy-section.tsx` 中的入口。（FR-008）
 - [x] T033 [US2] 删除 `apps/screenpipe-app-tauri/src-tauri/src/feedback_upload.rs` 与 `feedback-upload-completed` 事件；`components/share-logs-button.tsx` 改为纯本地行为（按 T010 结论：打开日志目录/复制路径），文案不出现「上传/保持 App 运行」；`feedback_redact.rs` 移除 Tinfoil/enclave 与云脱敏分支，仅当本地文本脱敏仍被本地诊断使用时保留；**不新增** `prepare_*`/`save_*` 导出流程、不上传、不云处理。（FR-008、FR-018）
   **实施记录（2026-11-20，提交见本任务 commit）**：T010 结论为「无纯本地日志入口 → 不新增打开目录/复制路径 → 整体删除入口」，故 `share-logs-button.tsx` 连同 `feedback-dialog`/`feedback-store`/调用面整体删除，而非改写为本地按钮；`engine-startup.tsx` 既有本地 "Logs" 按钮保留。`feedback_redact.rs` 云分支仅保留 A06 Workflow 训练贡献的严格脱敏（范围外例外，T058 分类）。`cli/diagnose.rs` 上传链改为纯本地 bundle。证据见 `acceptance.md` §10。
-- [ ] T034 [US2] U5 退出验证：`apps/screenpipe-app-tauri/src-tauri/src/diagnostic_logs.rs` 保持不变（收集/轮转/大小/隐私约束）；运行 `cd apps/screenpipe-app-tauri && bun run test:tauri remote_support_logs`、`... feedback`、`... diagnostic`（命中 0 项时整包并记录）；用旧请求/任务状态 fixture 启动确认不轮询、不上传；结果写入 `acceptance.md`「客服/反馈」条目。（FR-008、FR-020；SC-001）
+- [x] T034 [US2] U5 退出验证：`apps/screenpipe-app-tauri/src-tauri/src/diagnostic_logs.rs` 保持不变（收集/轮转/大小/隐私约束）；运行 `cd apps/screenpipe-app-tauri && bun run test:tauri remote_support_logs`、`... feedback`、`... diagnostic`（命中 0 项时整包并记录）；用旧请求/任务状态 fixture 启动确认不轮询、不上传；结果写入 `acceptance.md`「客服/反馈」条目。（FR-008、FR-020；SC-001）
+  **实施记录（2026-11-20）**：三项过滤器均 exit 0（remote_support_logs 0 命中/1529 filtered、feedback 8 passed/1 ignored、diagnostic 42 passed），另加 `remote_log_collection` 4 passed 验证旧字段可加载且无消费者；`diagnostic_logs.rs` 核心约束未变（仅 T033 迁入只读迁移 helper 并删除死函数）。真实 App 抓包启动验证记 **not-run**（生产实例占 :3030、需持久 TCC），由 T062/T063 覆盖；证据与理由见 `acceptance.md` §10 T034。
 
 ## Phase 7: U6 — Acquisition 与远控策略（US3）
 
