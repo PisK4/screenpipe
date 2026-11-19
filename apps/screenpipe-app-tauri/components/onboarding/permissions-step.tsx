@@ -14,8 +14,6 @@ import { usePlatform } from "@/lib/hooks/use-platform";
 import { useSettings } from "@/lib/hooks/use-settings";
 import { isMicrophoneRequired } from "@/lib/utils/permission-requirements";
 import { motion } from "framer-motion";
-import posthog from "posthog-js";
-import { onboardingFunnel } from "@/lib/analytics/onboarding-funnel";
 import { useGT } from "gt-react";
 
 
@@ -286,11 +284,6 @@ export default function PermissionsStep({
             statusesRef.current[id] === false &&
             requestStartedAtRef.current[id]
           ) {
-            posthog.capture("onboarding_permission_grant_confirmed", {
-              permission: id,
-              confirmation_latency_ms:
-                Date.now() - requestStartedAtRef.current[id],
-            });
             delete requestStartedAtRef.current[id];
           }
         }
@@ -353,11 +346,6 @@ export default function PermissionsStep({
     if (!allRequiredGranted || !isSettingsLoaded || hasAdvancedRef.current || isPlatformLoading) return;
     const timeout = setTimeout(() => {
       hasAdvancedRef.current = true;
-      posthog.capture("onboarding_permissions_granted", {
-        time_spent_ms: Date.now() - mountTimeRef.current,
-        statuses: statusesRef.current,
-      });
-      onboardingFunnel.permissionsGranted();
       handleNextSlide();
     }, 600);
     return () => clearTimeout(timeout);
@@ -367,9 +355,6 @@ export default function PermissionsStep({
   const handleGrant = async (perm: PermissionDef) => {
     if (requesting || perm.id !== focusedPerm?.id) return;
     requestStartedAtRef.current[perm.id] = Date.now();
-    posthog.capture("onboarding_permission_grant_clicked", {
-      permission: perm.id,
-    });
     setRequesting(true);
     try {
       await perm.request();
@@ -377,9 +362,6 @@ export default function PermissionsStep({
       await pollPermissions();
     } catch (err) {
       delete requestStartedAtRef.current[perm.id];
-      posthog.capture("onboarding_permission_grant_request_failed", {
-        permission: perm.id,
-      });
       console.error("failed to request permission:", err);
     } finally {
       setRequesting(false);
@@ -389,7 +371,6 @@ export default function PermissionsStep({
   const handleRestart = async () => {
     if (restarting) return;
     setRestarting(true);
-    posthog.capture("onboarding_screen_recording_restart_clicked");
     try {
       await commands.restartAfterScreenRecordingPermission();
     } catch (error) {

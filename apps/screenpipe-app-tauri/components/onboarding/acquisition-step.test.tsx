@@ -10,8 +10,6 @@ import AcquisitionStep, { ACQUISITION_SOURCES } from "./acquisition-step";
 
 const mocks = vi.hoisted(() => ({
   updateSettings: vi.fn().mockResolvedValue(undefined),
-  capture: vi.fn(),
-  setPerson: vi.fn(),
 }));
 
 vi.mock("@/lib/hooks/use-settings", () => ({
@@ -19,13 +17,6 @@ vi.mock("@/lib/hooks/use-settings", () => ({
     settings: {},
     updateSettings: mocks.updateSettings,
   }),
-}));
-
-vi.mock("posthog-js", () => ({
-  default: {
-    capture: mocks.capture,
-    people: { set: mocks.setPerson },
-  },
 }));
 
 beforeEach(() => {
@@ -43,17 +34,6 @@ describe("acquisition step", () => {
     expect(mocks.updateSettings).toHaveBeenCalledWith({
       acquisitionSource: "reddit",
     });
-    expect(mocks.setPerson).toHaveBeenCalledWith({
-      acquisition_source: "reddit",
-    });
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "onboarding_acquisition_answered",
-      expect.objectContaining({
-        source: "reddit",
-        acquisition_source: "reddit",
-        answered: true,
-      }),
-    );
   });
 
   it("lets the user skip without writing an answer", async () => {
@@ -64,14 +44,6 @@ describe("acquisition step", () => {
 
     await waitFor(() => expect(next).toHaveBeenCalledTimes(1));
     expect(mocks.updateSettings).not.toHaveBeenCalled();
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "onboarding_acquisition_answered",
-      expect.objectContaining({
-        source: "skipped",
-        acquisition_source: "skipped",
-        answered: false,
-      }),
-    );
   });
 
   it("still advances when the settings write fails", async () => {
@@ -84,10 +56,6 @@ describe("acquisition step", () => {
     fireEvent.click(screen.getByTestId("acquisition-option-search"));
 
     await waitFor(() => expect(next).toHaveBeenCalledTimes(1));
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "onboarding_acquisition_answered",
-      expect.objectContaining({ acquisition_source: "search" }),
-    );
   });
 
   it("offers every source and never a free-text field", () => {

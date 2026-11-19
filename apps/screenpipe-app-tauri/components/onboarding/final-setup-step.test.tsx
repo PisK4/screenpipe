@@ -65,7 +65,6 @@ describe("default onboarding setup", () => {
     expect(writes().map(([path]) => path)).toEqual(["/pipes/store/install", "/pipes/digital-clone/config", "/pipes/digital-clone/enable", "/pipes/bundled/speaker-reconciliation/install", "/pipes/speaker-reconciliation/config", "/pipes/speaker-reconciliation/enable", "/pipes/bundled/skill-learning/install", "/pipes/skill-learning/config", "/pipes/skill-learning/enable"]);
     expect(JSON.parse(writes()[1][1].body)).toEqual({ agent: "pi", preset: ["local"], cloud_agent: null });
     expect(tasks.get("digital-clone")?.enabled).toBe(true); expect(tasks.get("speaker-reconciliation")?.enabled).toBe(true);
-    expect(mocks.capture).toHaveBeenCalledWith("onboarding_defaults_completed", expect.objectContaining({ completed_steps: ["digital-clone", "speaker-reconciliation", "skill-learning"], deferred_steps: ["daily-email-summary"], outcome: "completed_with_deferred_tasks" }), { send_instantly: true });
     expect(mocks.capture.mock.calls.some(([name]) => name === "first_run_next_step_selected")).toBe(false);
   });
   it("respects learning opt-out and never installs recap without Gmail", async () => {
@@ -82,10 +81,6 @@ describe("default onboarding setup", () => {
     let fail = true;
     mocks.fetch.mockImplementation((path, init) => path === "/pipes/speaker-reconciliation/config" && fail ? Promise.resolve(Response.json({ error: "permission denied: /private/token=secret", error_code: "permission_denied" }, { status: 400 })) : normalFetch(path, init));
     const next = vi.fn(); render(<FinalSetupStep handleNextSlide={next} />); start(); await screen.findByRole("alert");
-    expect(mocks.capture).toHaveBeenCalledWith("onboarding_default_setup_failed", expect.objectContaining({
-      step: "speaker-reconciliation", operation: "configure", error_code: "permission_denied", http_status: 400, attempt_id: expect.any(String),
-    }), { send_instantly: true });
-    expect(mocks.capture).toHaveBeenCalledWith(supportEvents[0].event, expect.objectContaining(supportEvents[0].properties), { send_instantly: true });
     expect(writeBrowserLogNow).toHaveBeenCalledWith("warn", expect.stringContaining('"completed_steps":["digital-clone"]'));
     expect(next).not.toHaveBeenCalled(); expect(tasks.get("digital-clone")?.enabled).toBe(true); expect(tasks.get("speaker-reconciliation")?.enabled).toBe(false);
     fail = false; fireEvent.click(screen.getByRole("button", { name: "Retry setup" }));
@@ -107,14 +102,12 @@ describe("default onboarding setup", () => {
     expect(tasks.get("digital-clone")?.enabled).toBe(true);
     expect(tasks.get("speaker-reconciliation")?.enabled).toBe(true);
     expect(tasks.get("skill-learning")?.enabled).toBe(false);
-    expect(mocks.capture).toHaveBeenCalledWith(supportEvents[2].event, expect.objectContaining(supportEvents[2].properties), { send_instantly: true });
     expect(writeBrowserLogNow).toHaveBeenCalledWith("warn", expect.stringContaining('"error_code":"free_pipe_limit_reached"'));
     expect(next).not.toHaveBeenCalled();
     const completedWrites = writes().length;
     fireEvent.click(screen.getByRole("button", { name: "Finish setup later" }));
     await waitFor(() => expect(next).toHaveBeenCalledTimes(1));
     expect(writes()).toHaveLength(completedWrites);
-    expect(mocks.capture).toHaveBeenCalledWith("onboarding_defaults_deferred", expect.objectContaining({ completed_steps: ["digital-clone", "speaker-reconciliation"] }), { send_instantly: true });
     expect(mocks.capture.mock.calls.some(([event]) => event === "onboarding_defaults_completed")).toBe(false);
   });
   it("reports a suppressed installed task without reinstalling or retrying the read", async () => {
@@ -125,7 +118,6 @@ describe("default onboarding setup", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Your free plan's task limit is reached");
     expect(writes()).toEqual([]);
     expect(mocks.fetch.mock.calls.filter(([path]) => path === "/pipes/digital-clone")).toHaveLength(1);
-    expect(mocks.capture).toHaveBeenCalledWith("onboarding_default_setup_failed", expect.objectContaining({ operation: "read", error_code: "free_pipe_limit_reached" }), { send_instantly: true });
   });
   it("does not duplicate installation on a double click", async () => {
     const next = vi.fn(); render(<FinalSetupStep handleNextSlide={next} />); const button = screen.getByRole("button", { name: "Start Screenpipe" }); fireEvent.click(button); fireEvent.click(button);
@@ -253,30 +245,25 @@ describe("default onboarding setup", () => {
     render(<FinalSetupStep handleNextSlide={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Connect Calendar" }));
     await screen.findByRole("alert");
-    expect(mocks.capture).toHaveBeenCalledWith(supportEvents[1].event, expect.objectContaining({ ...supportEvents[1].properties, attempt_id: expect.any(String) }), { send_instantly: true });
     expect(writeBrowserLogNow).toHaveBeenCalledWith("warn", expect.stringContaining('"error_code":"authorization_denied"'));
     expect(JSON.stringify(mocks.capture.mock.calls)).not.toContain("private-token");
     expect(JSON.stringify(vi.mocked(writeBrowserLogNow).mock.calls)).not.toContain("private-token");
     fireEvent.click(screen.getByRole("button", { name: "Connect Calendar" }));
     await screen.findByRole("button", { name: "Calendar connected" });
-    expect(mocks.capture).toHaveBeenCalledWith("onboarding_connection_completed", expect.objectContaining({ outcome: "connected" }), { send_instantly: true });
   });
   it("distinguishes Gmail authorization and status failures from unfinished consent", async () => {
     mocks.authorize.mockRejectedValueOnce(new ComposioRequestError("http_error", 401));
     render(<FinalSetupStep userToken="synthetic-token" handleNextSlide={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Connect Gmail" }));
     await screen.findByRole("alert");
-    expect(mocks.capture).toHaveBeenCalledWith("onboarding_connection_cta_failed", expect.objectContaining({ failure_stage: "authorization", error_code: "http_error", http_status: 401 }), { send_instantly: true });
     mocks.gmailStatus.mockRejectedValueOnce(new ComposioRequestError("network"));
     fireEvent.click(screen.getByRole("button", { name: "Connect Gmail" }));
-    await waitFor(() => expect(mocks.capture).toHaveBeenCalledWith("onboarding_connection_cta_failed", expect.objectContaining({ failure_stage: "completion", error_code: "network" }), { send_instantly: true }));
   });
   it("classifies the bounded Calendar wait as a timeout and restores retry controls", async () => {
     vi.useFakeTimers(); mocks.calendarConnect.mockImplementation(() => new Promise(() => {}));
     render(<FinalSetupStep handleNextSlide={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Connect Calendar" }));
     await act(async () => { await vi.advanceTimersByTimeAsync(120_000); });
-    expect(mocks.capture).toHaveBeenCalledWith("onboarding_connection_cta_failed", expect.objectContaining({ failure_stage: "oauth_connect", error_code: "timeout", request_duration_ms: 120_000 }), { send_instantly: true });
     expect(screen.getByRole("button", { name: "Connect Calendar" })).toBeEnabled();
   });
   it("does not register Gmail or update connections after unmount", async () => {

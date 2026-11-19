@@ -60,7 +60,6 @@ import { useSettings } from "@/lib/hooks/use-settings";
 import { useToast } from "@/components/ui/use-toast";
 import { MemoizedReactMarkdown } from "@/components/markdown";
 import remarkGfm from "remark-gfm";
-import posthog from "posthog-js";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { PipesSection } from "@/components/settings/pipes-section";
 import { NotificationBell } from "@/components/notification-bell";
@@ -677,7 +676,6 @@ function DiscoverView({ onInstalled }: { onInstalled?: () => void }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
-      posthog.capture("pipe_updated_from_store", { slug });
       // Clear just this card's update state → re-renders one card, no reload.
       setAvailableUpdates((prev) => {
         const next = { ...prev };
@@ -733,7 +731,6 @@ function DiscoverView({ onInstalled }: { onInstalled?: () => void }) {
       });
       const data = await res.json();
       if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
-      posthog.capture("pipe_installed_from_store", { slug });
 
       // Override the pipe's preset so it works out of the box (published
       // pipes may reference presets the user doesn't have). Prefer the
@@ -833,7 +830,6 @@ function DiscoverView({ onInstalled }: { onInstalled?: () => void }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
-      posthog.capture("pipe_unpublished_from_store", { slug });
       toast({ title: ui("\"{value1}\" unpublished from store", { value1: slug }) });
       setShowDetail(false);
       setSelectedPipe(null);

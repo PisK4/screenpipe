@@ -13,7 +13,6 @@ import React, {
 } from "react";
 import { emit } from "@tauri-apps/api/event";
 import { useRouter } from "next/navigation";
-import posthog from "posthog-js";
 import {
   AppWindow,
   AudioLines,
@@ -1550,7 +1549,6 @@ export function ActivityLedger({
   ]);
 
   useEffect(() => {
-    posthog.capture("activity_viewed", { range: initialPresetRef.current });
   }, []);
 
   useEffect(() => {
@@ -1770,10 +1768,6 @@ export function ActivityLedger({
       viewRange: TimeRange = range!,
     ) => {
       if (!range || historyLoadingRef.current) return;
-      posthog.capture("activity_generation_started", {
-        range: preset,
-        source,
-      });
       historyAbortRef.current?.abort();
       const controller = new AbortController();
       historyAbortRef.current = controller;
@@ -1799,12 +1793,6 @@ export function ActivityLedger({
         const persisted = snapshot.data;
         setHistory(historyDocumentFromNative(persisted.entries));
         setHistoryCoverage(persisted.coverage);
-        posthog.capture("activity_generation_completed", {
-          range: preset,
-          source,
-          outcome: "generated",
-          activity_count: result.data.entries.length,
-        });
       } catch (reason) {
         if (controller.signal.aborted) return;
         const rawError =
@@ -1831,21 +1819,6 @@ export function ActivityLedger({
                     ? agentFailure
                     : "History could not be updated. Try again.",
         );
-        if (noDataStatus) {
-          posthog.capture("activity_generation_completed", {
-            range: preset,
-            source,
-            outcome: "no_activity",
-            activity_count: 0,
-            data_status: noDataStatus,
-          });
-        } else {
-          posthog.capture("activity_generation_failed", {
-            range: preset,
-            source,
-            error_kind: qualityFailure ? "quality_validation" : quota.kind,
-          });
-        }
       } finally {
         if (historyAbortRef.current === controller) {
           historyLoadingRef.current = false;
@@ -1957,7 +1930,6 @@ export function ActivityLedger({
     !recentActivityAvailable;
 
   const makeSkill = (entry: ActivityHistoryEntry) => {
-    posthog.capture("activity_skill_clicked");
     void showChatWithPrefill({
       context: compactEntryContext(entry),
       displayLabel: `Make a skill from “${entry.title}”`,
@@ -1969,7 +1941,6 @@ Re-query Screenpipe only inside the cited time range and use the cited frames an
   };
 
   const askAboutActivity = (entry: ActivityHistoryEntry) => {
-    posthog.capture("activity_chat_clicked");
     void showChatWithPrefill({
       context: compactEntryContext(entry),
       displayLabel: `Ask about “${entry.title}”`,
@@ -1981,13 +1952,6 @@ Re-query Screenpipe only inside the cited time range and use the cited frames an
   const openEvidence = useCallback(
     (evidence: ActivityArtifact) => {
       onOpenArtifact?.();
-      posthog.capture("activity_evidence_opened", {
-        evidence_kind: evidence.kind,
-        destination:
-          evidence.kind === "meeting" && evidence.meeting_id
-            ? "meetings"
-            : "timeline",
-      });
       if (
         evidence.kind === "meeting" &&
         evidence.meeting_id &&
@@ -2032,9 +1996,6 @@ Re-query Screenpipe only inside the cited time range and use the cited frames an
                 onValueChange={(value) => {
                   const nextPreset = value as RangePreset;
                   setPreset(nextPreset);
-                  posthog.capture("activity_range_changed", {
-                    range: nextPreset,
-                  });
                 }}
               >
                 <SelectTrigger

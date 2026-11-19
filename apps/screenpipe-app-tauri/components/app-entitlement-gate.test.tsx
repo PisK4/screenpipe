@@ -16,7 +16,6 @@ import {
 // and the tauri `commands` object, so we drive entitlement scenarios by swapping
 // `mocks.state.user` and assert on the engine start/stop calls it makes.
 const mocks = vi.hoisted(() => ({
-  capture: vi.fn(),
   open: vi.fn().mockResolvedValue(undefined),
   stopScreenpipe: vi.fn().mockResolvedValue(undefined),
   spawnScreenpipe: vi.fn().mockResolvedValue(undefined),
@@ -79,7 +78,6 @@ vi.mock("@/lib/hooks/use-managed-policy", () => ({
   }),
 }));
 
-vi.mock("posthog-js", () => ({ default: { capture: mocks.capture } }));
 vi.mock("@tauri-apps/plugin-shell", () => ({ open: mocks.open }));
 vi.mock("@tauri-apps/plugin-os", () => ({
   platform: mocks.platform,
@@ -421,10 +419,6 @@ describe("AppEntitlementGate", () => {
     expect(screen.queryByText(/checking enterprise access/i)).not.toBeInTheDocument();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(mocks.stopScreenpipe).not.toHaveBeenCalled();
-    expect(mocks.capture).not.toHaveBeenCalledWith(
-      "app_entitlement_gate_shown",
-      expect.anything(),
-    );
 
     mocks.enterprise.authenticationState = "authenticated";
     mocks.enterprise.isManagedAuthenticated = true;
@@ -478,10 +472,6 @@ describe("AppEntitlementGate", () => {
     await new Promise((resolve) => setTimeout(resolve, 600));
     expect(mocks.stopScreenpipe).not.toHaveBeenCalled();
     expect(mocks.spawnScreenpipe).not.toHaveBeenCalled();
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "enterprise_auth_recording_restored",
-      { authentication_state: "authenticated" },
-    );
     expect(screen.getByTestId("protected-app")).toBeInTheDocument();
   });
 
@@ -829,20 +819,6 @@ describe("AppEntitlementGate", () => {
     expect(screen.getByText(/sign in required/i)).toBeInTheDocument();
     expect(screen.queryByTestId("protected-app")).not.toBeInTheDocument();
     await waitFor(() => expect(mocks.stopScreenpipe).toHaveBeenCalled());
-  });
-
-  it("reports the gate once across re-renders of the same gated state", () => {
-    mocks.state.user = null;
-    const { rerender } = render(
-      <AppEntitlementGate>{protectedApp}</AppEntitlementGate>,
-    );
-    rerender(<AppEntitlementGate>{protectedApp}</AppEntitlementGate>);
-    rerender(<AppEntitlementGate>{protectedApp}</AppEntitlementGate>);
-
-    const gateShown = mocks.capture.mock.calls.filter(
-      (c) => c[0] === "app_entitlement_gate_shown",
-    );
-    expect(gateShown).toHaveLength(1);
   });
 
   it("ignores the localStorage account seed in a normal production bundle", async () => {

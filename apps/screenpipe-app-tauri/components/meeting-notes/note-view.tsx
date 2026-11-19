@@ -42,8 +42,6 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open as openExternal } from "@tauri-apps/plugin-shell";
 import { save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { readFile } from "@tauri-apps/plugin-fs";
-import posthog from "posthog-js";
-import { qualifiedValue } from "@/lib/analytics/qualified-value";
 import { Button } from "@/components/ui/button";
 import { LANGUAGE_OPTIONS } from "@/lib/language";
 import {
@@ -546,10 +544,6 @@ export function NoteView({
           currentPresetIds: previousPresetIds,
         });
         setSummaryPresetIds(saved.presetIds);
-        posthog.capture("meeting_summary_model_changed", {
-          pipe_slug: summaryPipeSlug,
-          provider: preset.provider,
-        });
         return true;
       } catch (error) {
         setSummaryPresetIds(previousPresetIds);
@@ -864,11 +858,6 @@ export function NoteView({
           });
           return;
         }
-        posthog.capture("meeting_note_images_inserted", {
-          meeting_id: meeting.id,
-          count: images.length,
-          source: "drag_drop",
-        });
       } catch (err) {
         console.error("failed to insert dropped meeting note image", err);
         toast({
@@ -985,18 +974,6 @@ export function NoteView({
   // A fresh mount re-runs the useState initializers and lastSavedRef above,
   // which reproduce exactly what a reset effect would set — so no reset effect
   // is needed. (A dedicated effect below applies explicit transcript intent.)
-
-  useEffect(() => {
-    posthog.capture("meeting_note_opened", {
-      meeting_id: meeting.id,
-      is_live: isLive,
-      has_title: !!meeting.title,
-      has_note: !!meeting.note,
-    });
-    if (meeting.note?.trim()) {
-      qualifiedValue.meetingNoteOpened();
-    }
-  }, [meeting.id]);
 
   useEffect(() => {
     let cancelled = false;
@@ -1181,11 +1158,6 @@ export function NoteView({
   }, [saveState.kind, save, title, attendees, note]);
 
   const handleSummarize = async () => {
-    posthog.capture("meeting_summarize_clicked", {
-      meeting_id: meeting.id,
-      was_live: isLive,
-      pipe_slug: settings.meetingSummaryPipeSlug || "meeting-summary",
-    });
     if (!canSummarizeMeeting) {
       toast({
         title: ui("Stop the meeting first"),
@@ -1286,12 +1258,6 @@ export function NoteView({
 
   const handleStopClick = async () => {
     if (savingBeforeStop) return;
-    posthog.capture("meeting_stop_clicked", {
-      meeting_id: meeting.id,
-      summarize_automatically: autoSummaryEnabled !== false,
-      pipe_slug: summaryPipeSlug,
-      source: "meeting_note",
-    });
     setSavingBeforeStop(true);
     try {
       const current = { title, attendees, note };
@@ -1772,10 +1738,6 @@ export function NoteView({
   const summaryUpgrade = summaryFailure?.upgrade ?? null;
   const handleSummaryUpgrade = useCallback(async () => {
     if (!summaryUpgrade) return;
-    posthog.capture("meeting_summary_upgrade_clicked", {
-      source: "meeting-summary-limit",
-      target_plan: summaryUpgrade.requiredPlan,
-    });
     try {
       // The native account surface owns the common Basic → Business offer.
       // Higher tiers and Basic have gateway-owned billing URLs whose exact
@@ -2388,15 +2350,7 @@ export function NoteView({
                 aria-pressed={chatOpen}
                 title={ui("Ask about this meeting")}
                 onClick={() => {
-                  setChatOpen((open) => {
-                    if (!open) {
-                      posthog.capture("meeting_chat_opened", {
-                        tab: activeTab,
-                        has_summary: canShareSummary,
-                      });
-                    }
-                    return !open;
-                  });
+                  setChatOpen((open) => !open);
                 }}
                 className={cn(
                   MEETING_RULE_ACTION_CLASS,
@@ -2421,22 +2375,10 @@ export function NoteView({
                 // and did not find what they wanted.
                 onMenuOpenChange={(open) => {
                   if (!open) return;
-                  posthog.capture("meeting_share_menu_opened", {
-                    has_summary: canShareSummary,
-                    can_send: shareArtifact.sections.length > 0,
-                  });
                 }}
                 resendLabel={oneTapSend.label ?? undefined}
                 suggestedDestinations={oneTapSend.suggestions}
                 onShare={(action) => {
-                  posthog.capture("meeting_share_action", {
-                    action,
-                    from_rule:
-                      action === "summary" ||
-                      action === "send" ||
-                      action === "resend",
-                    has_summary: canShareSummary,
-                  });
                   if (action === "summary") void handleCopySummary();
                   else if (action === "email") void handleEmailSummary();
                   else if (action === "transcript") void handleCopyTranscript();
@@ -2451,10 +2393,6 @@ export function NoteView({
                   const suggestion = oneTapSend.suggestions.find(
                     (item) => item.destination === destination,
                   );
-                  posthog.capture("meeting_share_destination_clicked", {
-                    destination,
-                    observed_in_meeting: suggestion?.observed === true,
-                  });
                   setRequestedShareDestination(destination);
                   setShareOpen(true);
                 }}

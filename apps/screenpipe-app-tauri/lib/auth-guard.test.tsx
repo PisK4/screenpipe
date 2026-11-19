@@ -372,10 +372,6 @@ describe("AuthGuard session-expiry handling", () => {
     const arg = mocks.updateSettings.mock.calls[0][0];
     expect(arg.user).toBeNull();
     expect(mocks.setCloudToken).toHaveBeenCalledWith(null);
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "session_expired",
-      expect.objectContaining({ source: "verify_token", status: 401 }),
-    );
   });
 
   it("keeps the session when a focus re-verify returns 403", async () => {
@@ -424,7 +420,6 @@ describe("AuthGuard session-expiry handling", () => {
     await waitFor(() => expect(mocks.loadUser).toHaveBeenCalledTimes(1));
     expect(mocks.updateSettings).not.toHaveBeenCalled();
     expect(mocks.setCloudToken).not.toHaveBeenCalled();
-    expect(mocks.capture).not.toHaveBeenCalled();
   });
 });
 
@@ -450,7 +445,6 @@ describe("installAuthInterceptor sign-out scoping", () => {
     originalFetch.mockResolvedValue({ status: 403 });
     await (window as any).fetch("https://api.screenpipe.com/v1/chat/completions");
     expect(clearSession).not.toHaveBeenCalled();
-    expect(mocks.capture).not.toHaveBeenCalled();
   });
 
   it("does NOT sign out on a 401 from the gateway /v1/messages proxy", async () => {
@@ -463,17 +457,12 @@ describe("installAuthInterceptor sign-out scoping", () => {
     originalFetch.mockResolvedValue({ status: 401 });
     await (window as any).fetch("https://screenpipe.com/api/user");
     expect(clearSession).toHaveBeenCalledTimes(1);
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "session_expired",
-      expect.objectContaining({ source: "fetch_interceptor", status: 401 }),
-    );
   });
 
   it("does NOT sign out on a 403 from the website auth surface", async () => {
     originalFetch.mockResolvedValue({ status: 403 });
     await (window as any).fetch("https://screenpipe.com/api/composio/authorize");
     expect(clearSession).not.toHaveBeenCalled();
-    expect(mocks.capture).not.toHaveBeenCalled();
   });
 
   it("ignores a 200 from the auth surface", async () => {

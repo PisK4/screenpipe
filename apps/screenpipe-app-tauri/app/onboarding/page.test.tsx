@@ -4,8 +4,7 @@
 
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { render } from "@/lib/i18n/test-utils";
-import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
-import type { PostHog } from "posthog-js";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   enterprisePolicy: {
@@ -30,27 +29,11 @@ const mocks = vi.hoisted(() => ({
   loadWorkProfile: vi.fn().mockResolvedValue(null),
   saveWorkProfile: vi.fn().mockResolvedValue(undefined),
   routerReplace: vi.fn(),
-  capture: vi.fn(),
   useRealLoginGate: false,
   useRealSetupCompletion: false,
-  trialActivationVariant: undefined as string | undefined,
-  posthogDistinctId: "machine-1",
-  featureFlagsReady: true,
-  sdk: null as PostHog | null,
   writeBrowserLogs: vi.fn(async (_entries: import("@/lib/utils/tauri").BrowserLogEntry[]) => undefined),
-  featureFlagsError: false,
-  featureFlagsCallback: undefined as
-    | ((
-        flags: string[],
-        variants: Record<string, string | boolean>,
-        context?: { errorsLoading?: boolean },
-      ) => void)
-    | undefined,
-  getFeatureFlag: vi.fn(),
-  reloadFeatureFlags: vi.fn(),
   isSettingLocked: vi.fn((_key: string) => false),
   settings: {
-    analyticsId: "machine-1",
     aiPresets: [{ id: "local", model: "local-test", provider: "native-ollama", defaultPreset: true }],
     deviceTier: "low" as string | null | undefined,
     user: null as null | {
@@ -199,55 +182,18 @@ vi.mock("@/lib/utils/tauri", () => ({
     oauthStatus: mocks.oauthStatus,
   },
 }));
-vi.mock("posthog-js", () => ({
-  default: {
-    capture: mocks.capture,
-    get_distinct_id: () => mocks.sdk?.get_distinct_id() ?? mocks.posthogDistinctId,
-    getFeatureFlag: mocks.getFeatureFlag,
-    onFeatureFlags: vi.fn(
-      (
-        callback: (
-          flags: string[],
-          variants: Record<string, string | boolean>,
-          context?: { errorsLoading?: boolean },
-        ) => void,
-      ) => {
-        if (mocks.sdk) return mocks.sdk.onFeatureFlags(callback);
-        mocks.featureFlagsCallback = callback;
-        if (mocks.featureFlagsReady) {
-          callback([], {});
-          callback([], {}, { errorsLoading: mocks.featureFlagsError });
-          callback([], {}, { errorsLoading: mocks.featureFlagsError });
-        }
-        return vi.fn();
-      },
-    ),
-    reloadFeatureFlags: mocks.reloadFeatureFlags,
-  },
-}));
 
 import OnboardingPage from "./page";
 import { StartupAuthenticationContext } from "@/components/app-entitlement-gate";
 import {
-  TRIAL_ACTIVATION_ASSIGNMENT_SESSION_KEY,
   TRIAL_ACTIVATION_CHECKOUT_STATE_KEY,
 } from "@/lib/first-run/trial-activation";
 
 describe("enterprise onboarding authentication", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.sdk = null;
-    mocks.reloadFeatureFlags.mockImplementation(() => mocks.sdk?.reloadFeatureFlags());
     mocks.useRealLoginGate = false;
     mocks.useRealSetupCompletion = false;
-    mocks.trialActivationVariant = undefined;
-    mocks.posthogDistinctId = "machine-1";
-    mocks.featureFlagsReady = true;
-    mocks.featureFlagsError = false;
-    mocks.featureFlagsCallback = undefined;
-    mocks.getFeatureFlag.mockImplementation(
-      (key, options) => mocks.sdk ? mocks.sdk.getFeatureFlag(key, options) : mocks.trialActivationVariant,
-    );
     window.sessionStorage.clear();
     window.history.replaceState({}, "", "/onboarding");
     window.sessionStorage.clear();
@@ -292,20 +238,15 @@ describe("enterprise onboarding authentication", () => {
     expect(await screen.findByRole("button", { name: "finish permissions" })).toBeVisible();
     expect(screen.queryByText("regular sign in")).not.toBeInTheDocument();
     expect(mocks.completeOnboarding).not.toHaveBeenCalled();
-    expect(mocks.getFeatureFlag).not.toHaveBeenCalled();
   });
 
-  it.each(["login", "plan", "trial-activation-v1-summary", "trial-activation-v1-paywall"])("本地个人版恢复旧 %s 状态时不等待在线试用实验", async (step) => {
+  it.each(["login", "plan", "trial-activation-v1-summary", "trial-activation-v1-paywall"])("本地个人版恢复旧 %s 状态时直接进入权限引导", async (step) => {
     mocks.enterprisePolicy.isManagedDeployment = false;
-    mocks.featureFlagsReady = false;
     mocks.settings.user = { token: "old-token", has_payment_method: false, entitlement_source: "none" };
     onboardingData.trialActivationFreshInstall = true;
     onboardingData.currentStep = step;
     render(<StartupAuthenticationContext.Provider value="not_required"><OnboardingPage /></StartupAuthenticationContext.Provider>);
     expect(await screen.findByRole("button", { name: "finish permissions" })).toBeVisible();
-    expect(screen.queryByTestId("trial-activation-assignment-pending")).not.toBeInTheDocument();
-    expect(mocks.getFeatureFlag).not.toHaveBeenCalled();
-    expect(mocks.reloadFeatureFlags).not.toHaveBeenCalled();
   });
 
   it("本地个人版完成引擎设置后结束首启", async () => {
@@ -354,10 +295,6 @@ describe("enterprise onboarding authentication", () => {
     expect(
       screen.queryByRole("button", { name: /use enterprise key/i }),
     ).not.toBeInTheDocument();
-    expect(mocks.capture).toHaveBeenCalledWith("onboarding_funnel_step", {
-      funnel_version: "onboarding_ui_v2",
-      step: "started",
-    });
   });
 
   it("restores the plan controller after hosted checkout returns", async () => {
@@ -432,7 +369,7 @@ describe("enterprise onboarding authentication", () => {
     );
   });
 
-  it("leaves login completion analytics to the login gate", async () => {
+  it("advances from login to acquisition", async () => {
     mocks.enterprisePolicy.isManagedDeployment = false;
     render(<OnboardingPage />);
 
@@ -443,40 +380,6 @@ describe("enterprise onboarding authentication", () => {
     await waitFor(() =>
       expect(mocks.setOnboardingStep).toHaveBeenCalledWith("acquisition"),
     );
-    expect(
-      mocks.capture.mock.calls.filter(
-        ([event]) => event === "onboarding_login_completed",
-      ),
-    ).toHaveLength(0);
-    expect(
-      mocks.capture.mock.calls.filter(
-        ([event]) => event === "onboarding_step_reached",
-      ),
-    ).toHaveLength(1);
-  });
-
-  it("does not start the standard funnel for managed onboarding", () => {
-    render(<OnboardingPage />);
-    expect(
-      mocks.capture.mock.calls.some(
-        ([event, properties]) =>
-          event === "onboarding_funnel_step" && properties.step === "started",
-      ),
-    ).toBe(false);
-  });
-
-  it("does not start a new funnel when standard onboarding resumes", async () => {
-    mocks.enterprisePolicy.isManagedDeployment = false;
-    onboardingData.currentStep = "engine";
-    render(<OnboardingPage />);
-    await screen.findByText("engine");
-
-    expect(
-      mocks.capture.mock.calls.some(
-        ([event, properties]) =>
-          event === "onboarding_funnel_step" && properties.step === "started",
-      ),
-    ).toBe(false);
   });
 
   it("keeps the tallest step scrollable rather than clipped", async () => {
@@ -496,7 +399,6 @@ describe("enterprise onboarding authentication", () => {
   // on the payment slide. One size, applied once, for the whole flow.
   it("sizes the window once instead of resizing per slide", async () => {
     mocks.enterprisePolicy.isManagedDeployment = false;
-    mocks.trialActivationVariant = "control";
     onboardingData.trialActivationFreshInstall = true;
     mocks.settings.user = {
       has_payment_method: false,
@@ -538,7 +440,6 @@ describe("enterprise onboarding authentication", () => {
 
   it("shows recommended setup after plan selection for a fresh unentitled control account", async () => {
     mocks.enterprisePolicy.isManagedDeployment = false;
-    mocks.trialActivationVariant = "control";
     onboardingData.trialActivationFreshInstall = true;
     mocks.settings.user = {
       has_payment_method: false,
@@ -570,149 +471,6 @@ describe("enterprise onboarding authentication", () => {
     );
   });
 
-  it("does not expose the control checkout before the authenticated flag resolves", async () => {
-    mocks.enterprisePolicy.isManagedDeployment = false;
-    mocks.trialActivationVariant = "summary_first";
-    mocks.featureFlagsReady = false;
-    mocks.posthogDistinctId = "machine-1";
-    onboardingData.trialActivationFreshInstall = true;
-    mocks.settings.user = {
-      has_payment_method: false,
-      entitlement_source: "none",
-      token: "tok",
-      clerk_id: "clerk-1",
-    };
-    onboardingData.currentStep = "engine";
-
-    render(<OnboardingPage />);
-
-    expect(
-      screen.getByTestId("trial-activation-assignment-pending"),
-    ).toBeInTheDocument();
-    expect(screen.queryByText("engine")).not.toBeInTheDocument();
-    expect(screen.queryByText("plan selection")).not.toBeInTheDocument();
-
-    // A callback for the pre-login machine identity must not choose a route.
-    act(() => mocks.featureFlagsCallback?.([], {}, { errorsLoading: false }));
-    expect(
-      screen.getByTestId("trial-activation-assignment-pending"),
-    ).toBeInTheDocument();
-
-    // Once identify has switched to the authenticated identity, pin the fresh
-    // result. A later callback cannot flip this onboarding run to control.
-    mocks.posthogDistinctId = "clerk-1";
-    act(() => mocks.featureFlagsCallback?.([], {}));
-    expect(
-      screen.getByTestId("trial-activation-assignment-pending"),
-    ).toBeInTheDocument();
-    act(() => mocks.featureFlagsCallback?.([], {}, { errorsLoading: false }));
-    expect(
-      screen.getByTestId("trial-activation-assignment-pending"),
-    ).toBeInTheDocument();
-    act(() => mocks.featureFlagsCallback?.([], {}, { errorsLoading: false }));
-    expect(await screen.findByText("engine")).toBeInTheDocument();
-    expect(mocks.getFeatureFlag).toHaveBeenCalledWith(
-      "first-summary-card-trial-v1",
-      { fresh: true, send_event: false },
-    );
-    expect(mocks.getFeatureFlag).toHaveBeenCalledWith(
-      "first-summary-card-trial-v1",
-      { fresh: true },
-    );
-    mocks.trialActivationVariant = "control";
-    act(() => mocks.featureFlagsCallback?.([], {}, { errorsLoading: false }));
-
-    fireEvent.click(screen.getByRole("button", { name: "finish engine" }));
-    expect(await screen.findByText("recommended setup")).toBeInTheDocument();
-    expect(screen.queryByText("plan selection")).not.toBeInTheDocument();
-  });
-
-  it("falls back explicitly to control when authenticated flag loading fails", async () => {
-    mocks.enterprisePolicy.isManagedDeployment = false;
-    mocks.featureFlagsError = true;
-    onboardingData.trialActivationFreshInstall = true;
-    mocks.settings.user = {
-      has_payment_method: false,
-      entitlement_source: "none",
-      token: "tok",
-    };
-    onboardingData.currentStep = "engine";
-
-    render(<OnboardingPage />);
-
-    expect(await screen.findByText("engine")).toBeInTheDocument();
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "trial_activation_assignment_failed",
-      expect.objectContaining({ reason: "load_error", fallback_variant: "control", outcome: "continue_setup" }),
-      { send_instantly: true },
-    );
-    fireEvent.click(screen.getByRole("button", { name: "finish engine" }));
-    expect(await screen.findByText("plan selection")).toBeInTheDocument();
-  });
-
-  it("continues immediately when fresh authenticated flags omit the disabled experiment", async () => {
-    mocks.enterprisePolicy.isManagedDeployment = false;
-    mocks.trialActivationVariant = undefined;
-    onboardingData.trialActivationFreshInstall = true;
-    mocks.settings.user = {
-      has_payment_method: false,
-      entitlement_source: "none",
-      token: "tok",
-    };
-    onboardingData.currentStep = "engine";
-
-    render(<OnboardingPage />);
-
-    // The real SDK returns undefined for a flag absent from a successful
-    // response. A disabled experiment must not cost the five-second timeout.
-    expect(await screen.findByText("engine")).toBeInTheDocument();
-    expect(screen.queryByTestId("trial-activation-assignment-pending"))
-      .not.toBeInTheDocument();
-    expect(mocks.capture).not.toHaveBeenCalledWith(
-      "trial_activation_assignment_failed",
-      expect.anything(),
-      expect.anything(),
-    );
-    expect(window.sessionStorage.getItem(TRIAL_ACTIVATION_ASSIGNMENT_SESSION_KEY))
-      .toBe("control");
-  });
-
-  it("records a fresh login once when assignment temporarily unmounts the real login gate", async () => {
-    HTMLCanvasElement.prototype.getContext = vi.fn(() => null) as any;
-    mocks.useRealLoginGate = true;
-    mocks.enterprisePolicy.isManagedDeployment = false;
-    mocks.featureFlagsReady = false;
-    mocks.posthogDistinctId = "clerk-1";
-    mocks.trialActivationVariant = "control";
-    onboardingData.trialActivationFreshInstall = true;
-    const { rerender } = render(<OnboardingPage />);
-    expect(await screen.findByTestId("login-cta")).toBeInTheDocument();
-
-    mocks.settings.user = {
-      has_payment_method: false,
-      entitlement_source: "none",
-      token: "fresh-token",
-      clerk_id: "clerk-1",
-      email: "fresh@example.com",
-    };
-    rerender(<OnboardingPage />);
-    expect(screen.getByTestId("trial-activation-assignment-pending"))
-      .toBeInTheDocument();
-    expect(mocks.capture.mock.calls.filter(([event]) => event === "onboarding_login_completed"))
-      .toHaveLength(1);
-
-    act(() => {
-      mocks.featureFlagsCallback?.([], {});
-      mocks.featureFlagsCallback?.([], {}, { errorsLoading: false });
-      mocks.featureFlagsCallback?.([], {}, { errorsLoading: false });
-    });
-    await waitFor(() => expect(screen.queryByTestId("trial-activation-assignment-pending"))
-      .not.toBeInTheDocument());
-    rerender(<OnboardingPage />);
-    expect(mocks.capture.mock.calls.filter(([event]) => event === "onboarding_login_completed"))
-      .toHaveLength(1);
-  });
-
   it("does not count an authenticated settings hydration as a fresh login", async () => {
     mocks.enterprisePolicy.isManagedDeployment = false;
     mocks.isSettingsLoaded = false;
@@ -722,149 +480,12 @@ describe("enterprise onboarding authentication", () => {
     mocks.settings.user = { token: "persisted-token" };
     rerender(<OnboardingPage />);
     expect(await screen.findByText("regular sign in")).toBeInTheDocument();
-    expect(mocks.capture).not.toHaveBeenCalledWith("onboarding_login_completed");
-  });
-
-  it("records one fresh login without an experiment assignment as well", async () => {
-    HTMLCanvasElement.prototype.getContext = vi.fn(() => null) as any;
-    mocks.useRealLoginGate = true;
-    mocks.enterprisePolicy.isManagedDeployment = false;
-    const { rerender } = render(<OnboardingPage />);
-    expect(await screen.findByTestId("login-cta")).toBeInTheDocument();
-
-    mocks.settings.user = { token: "fresh-token" };
-    rerender(<OnboardingPage />);
-    rerender(<OnboardingPage />);
-    expect(mocks.capture.mock.calls.filter(([event]) => event === "onboarding_login_completed"))
-      .toHaveLength(1);
-  });
-
-  it("restores the pinned route instead of reassigning after checkout navigation", async () => {
-    mocks.enterprisePolicy.isManagedDeployment = false;
-    mocks.trialActivationVariant = "summary_first";
-    window.sessionStorage.setItem(
-      TRIAL_ACTIVATION_ASSIGNMENT_SESSION_KEY,
-      "control",
-    );
-    onboardingData.trialActivationFreshInstall = true;
-    mocks.settings.user = {
-      has_payment_method: false,
-      entitlement_source: "none",
-      token: "tok",
-    };
-    onboardingData.currentStep = "engine";
-
-    render(<OnboardingPage />);
-
-    expect(screen.queryByTestId("trial-activation-assignment-pending"))
-      .not.toBeInTheDocument();
-    fireEvent.click(
-      await screen.findByRole("button", { name: "finish engine" }),
-    );
-    expect(await screen.findByText("plan selection")).toBeInTheDocument();
-    expect(mocks.reloadFeatureFlags).not.toHaveBeenCalled();
-  });
-
-  it("assigns a fresh-install treatment user regardless of a missing plan", async () => {
-    mocks.enterprisePolicy.isManagedDeployment = false;
-    mocks.trialActivationVariant = "summary_first";
-    onboardingData.trialActivationFreshInstall = true;
-    mocks.settings.user = {
-      token: "tok",
-      email: "new@example.com",
-    };
-    onboardingData.currentStep = "engine";
-
-    render(<OnboardingPage />);
-    fireEvent.click(
-      await screen.findByRole("button", { name: "finish engine" }),
-    );
-
-    expect(await screen.findByText("recommended setup")).toBeInTheDocument();
-    expect(screen.queryByText("plan selection")).not.toBeInTheDocument();
-
-    fireEvent.click(
-      screen.getByRole("button", { name: "finish recommended setup" }),
-    );
-    await waitFor(() =>
-      expect(mocks.setOnboardingStep).toHaveBeenCalledWith(
-        "trial-activation-v1-summary",
-      ),
-    );
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "trial_activation_experiment_enrolled",
-      expect.objectContaining({
-        variant: "summary_first",
-        eligible_new_install: true,
-      }),
-      { send_instantly: true },
-    );
-    expect(
-      mocks.capture.mock.calls.find(
-        ([event]) => event === "trial_activation_experiment_enrolled",
-      )?.[1],
-    ).not.toHaveProperty("email");
-    expect(mocks.completeOnboarding).toHaveBeenCalledWith({
-      method: "setup_finished",
-    });
-  });
-
-  it("retries a transient summary-step write before completing onboarding", async () => {
-    mocks.enterprisePolicy.isManagedDeployment = false;
-    mocks.trialActivationVariant = "summary_first";
-    onboardingData.trialActivationFreshInstall = true;
-    mocks.settings.user = { token: "tok" };
-    onboardingData.currentStep = "recommended-setup";
-    mocks.setOnboardingStep
-      .mockResolvedValueOnce({ status: "error", error: "store busy" } as never)
-      .mockResolvedValueOnce({ status: "ok", data: null } as never);
-
-    render(<OnboardingPage />);
-    fireEvent.click(
-      await screen.findByRole("button", { name: "finish recommended setup" }),
-    );
-
-    await waitFor(() =>
-      expect(mocks.setOnboardingStep).toHaveBeenCalledTimes(2),
-    );
-    expect(mocks.completeOnboarding).toHaveBeenCalledWith({
-      method: "setup_finished",
-    });
-  });
-
-  it("releases the final-step click lock when both automatic attempts fail", async () => {
-    mocks.enterprisePolicy.isManagedDeployment = false;
-    mocks.trialActivationVariant = "summary_first";
-    onboardingData.trialActivationFreshInstall = true;
-    mocks.settings.user = { token: "tok" };
-    onboardingData.currentStep = "recommended-setup";
-    mocks.setOnboardingStep
-      .mockResolvedValueOnce({ status: "error", error: "store busy" } as never)
-      .mockResolvedValueOnce({ status: "error", error: "store busy" } as never)
-      .mockResolvedValueOnce({ status: "ok", data: null } as never);
-    vi.spyOn(console, "error").mockImplementation(() => {});
-
-    render(<OnboardingPage />);
-    const finish = await screen.findByRole("button", {
-      name: "finish recommended setup",
-    });
-    fireEvent.click(finish);
-
-    await waitFor(() =>
-      expect(mocks.setOnboardingStep).toHaveBeenCalledTimes(2),
-    );
-    expect(mocks.completeOnboarding).not.toHaveBeenCalled();
-    await waitFor(() => expect(mocks.finalSetupFailure).toHaveBeenCalledWith(expect.objectContaining({ message: "store busy" })));
-
-    fireEvent.click(finish);
-    await waitFor(() => expect(mocks.completeOnboarding).toHaveBeenCalled());
   });
 
   it("keeps real setup selections and completed tasks through pending native completion, failure and retry", async () => {
     mocks.useRealSetupCompletion = true;
     mocks.enterprisePolicy.isManagedDeployment = false;
     mocks.settings.user = { token: "qa-token", has_payment_method: false, entitlement_source: "none" };
-    window.sessionStorage.setItem(TRIAL_ACTIVATION_ASSIGNMENT_SESSION_KEY, "summary_first");
     const { useOnboarding } = await vi.importActual<typeof import("@/lib/hooks/use-onboarding")>("@/lib/hooks/use-onboarding");
     const data = { isCompleted: false, completedAt: null, currentStep: "recommended-setup", trialActivationFreshInstall: true };
     useOnboarding.setState({ onboardingData: data, isLoading: true, error: null });
@@ -894,32 +515,38 @@ describe("enterprise onboarding authentication", () => {
     const closeWindow = vi.spyOn(window, "close").mockImplementation(() => {});
     try {
       render(<OnboardingPage />);
-      const form = await screen.findByTestId("onboarding-final-setup");
+      await screen.findByTestId("onboarding-final-setup");
       const learning = screen.getByRole("switch", { name: /Improve my skills/ });
       fireEvent.click(learning);
       await waitFor(() => expect(screen.getByRole("button", { name: "Start Screenpipe" })).toBeEnabled());
       fireEvent.click(screen.getByRole("button", { name: "Start Screenpipe" }));
+
+      // Setup tasks run on the recommended-setup slide; the first-task choice is
+      // the last consumer slide, so native completion starts from there.
+      const firstTask = await screen.findByRole("button", { name: /Find something/ });
+      const completedWrites = fetch.mock.calls.filter(([, init]) => init?.method === "POST").length;
+      expect(tasks.get("digital-clone")).toBe(originalClone);
+      expect(tasks.has("skill-learning")).toBe(false);
+
+      fireEvent.click(firstTask);
       await waitFor(() => expect(mocks.nativeCompleteOnboarding).toHaveBeenCalledTimes(1));
 
       expect(useOnboarding.getState().isLoading).toBe(true);
-      expect(screen.getByTestId("onboarding-final-setup")).toBe(form);
-      expect(learning).toHaveAttribute("data-state", "unchecked");
-      expect(learning).toBeDisabled();
-      expect(screen.getByRole("button", { name: "Setting up" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: /Find something/ })).toBe(firstTask);
+      expect(screen.getByRole("button", { name: /Find something/ })).toBeDisabled();
+      expect(screen.getByRole("button", { name: /Understand a workflow/ })).toBeDisabled();
       expect(tasks.get("digital-clone")).toBe(originalClone);
 
       await act(async () => finishNative({ status: "error", error: JSON.stringify({ stage: "persist", error_code: "permission_denied", attempt_id: "00000000-0000-4000-8000-000000000001" }) }));
-      expect(await screen.findByRole("alert")).toHaveTextContent("Screenpipe couldn't finish setup. Completed tasks are saved. Try again.");
-      expect(screen.getByRole("alert")).not.toHaveTextContent("Your setup is saved");
-      expect(screen.getByTestId("onboarding-final-setup")).toBe(form);
-      expect(learning).toHaveAttribute("data-state", "unchecked");
-      expect(learning).toBeEnabled();
+      expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't save your choice. Please try again.");
+      expect(screen.getByRole("button", { name: /Find something/ })).toBe(firstTask);
+      expect(screen.getByRole("button", { name: /Find something/ })).toBeEnabled();
       expect(tasks.get("digital-clone")).toBe(originalClone);
       expect(tasks.has("skill-learning")).toBe(false);
-      const completedWrites = fetch.mock.calls.filter(([, init]) => init?.method === "POST").length;
+      expect(fetch.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(completedWrites);
 
       mocks.nativeCompleteOnboarding.mockResolvedValueOnce({ status: "ok", data: null });
-      fireEvent.click(screen.getByRole("button", { name: "Retry setup" }));
+      fireEvent.click(screen.getByRole("button", { name: /Find something/ }));
       await waitFor(() => expect(useOnboarding.getState().onboardingData.isCompleted).toBe(true));
       expect(mocks.nativeCompleteOnboarding).toHaveBeenCalledTimes(2);
       expect(fetch.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(completedWrites);
@@ -935,7 +562,6 @@ describe("enterprise onboarding authentication", () => {
 
   it("uses a paid account only as a fresh-install bypass", async () => {
     mocks.enterprisePolicy.isManagedDeployment = false;
-    mocks.trialActivationVariant = "summary_first";
     onboardingData.trialActivationFreshInstall = true;
     mocks.settings.user = {
       has_payment_method: true,
@@ -961,46 +587,41 @@ describe("enterprise onboarding authentication", () => {
     );
   });
 
-  it.each(["control", "summary_first"])(
-    "honors a claimed participant grant on a fresh %s install",
-    async (variant) => {
-      mocks.enterprisePolicy.isManagedDeployment = false;
-      mocks.trialActivationVariant = variant;
-      onboardingData.trialActivationFreshInstall = true;
-      onboardingData.currentStep = "engine";
-      mocks.settings.user = {
-        id: "synthetic-participant",
-        token: "synthetic-participant-token",
-        has_payment_method: false,
-        entitlement_source: "manual",
-        subscription_plan: "pro",
-        app_entitled: true,
-        cloud_subscribed: true,
-        entitlement: {
-          active: true,
-          source: "manual",
-          plan: "pro",
-          checked_at: new Date().toISOString(),
-          current_period_end: new Date(Date.now() + 30 * 86400000).toISOString(),
-          features: { app: true, cloud: true },
-        },
-      };
+  it("honors a claimed participant grant on a fresh install", async () => {
+    mocks.enterprisePolicy.isManagedDeployment = false;
+    onboardingData.trialActivationFreshInstall = true;
+    onboardingData.currentStep = "engine";
+    mocks.settings.user = {
+      id: "synthetic-participant",
+      token: "synthetic-participant-token",
+      has_payment_method: false,
+      entitlement_source: "manual",
+      subscription_plan: "pro",
+      app_entitled: true,
+      cloud_subscribed: true,
+      entitlement: {
+        active: true,
+        source: "manual",
+        plan: "pro",
+        checked_at: new Date().toISOString(),
+        current_period_end: new Date(Date.now() + 30 * 86400000).toISOString(),
+        features: { app: true, cloud: true },
+      },
+    };
 
-      render(<OnboardingPage />);
-      fireEvent.click(await screen.findByRole("button", { name: "finish engine" }));
-      fireEvent.click(await screen.findByRole("button", { name: "finish recommended setup" }));
-      fireEvent.click(await screen.findByRole("button", { name: /Find something/ }));
+    render(<OnboardingPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "finish engine" }));
+    fireEvent.click(await screen.findByRole("button", { name: "finish recommended setup" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Find something/ }));
 
-      await waitFor(() => expect(mocks.completeOnboarding).toHaveBeenCalled());
-      expect(screen.queryByText("plan selection")).not.toBeInTheDocument();
-      expect(mocks.setOnboardingStep).not.toHaveBeenCalledWith("trial-activation-v1-summary");
-      expect(mocks.setOnboardingStep).not.toHaveBeenCalledWith("trial-activation-v1-paywall");
-    },
-  );
+    await waitFor(() => expect(mocks.completeOnboarding).toHaveBeenCalled());
+    expect(screen.queryByText("plan selection")).not.toBeInTheDocument();
+    expect(mocks.setOnboardingStep).not.toHaveBeenCalledWith("trial-activation-v1-summary");
+    expect(mocks.setOnboardingStep).not.toHaveBeenCalledWith("trial-activation-v1-paywall");
+  });
 
   it("never enrolls an upgraded free install after onboarding reset", async () => {
     mocks.enterprisePolicy.isManagedDeployment = false;
-    mocks.trialActivationVariant = "summary_first";
     mocks.settings.user = {
       has_payment_method: false,
       entitlement_source: "none",
@@ -1026,10 +647,6 @@ describe("enterprise onboarding authentication", () => {
     );
     expect(mocks.setOnboardingStep).not.toHaveBeenCalledWith(
       "trial-activation-v1-summary",
-    );
-    expect(mocks.capture).not.toHaveBeenCalledWith(
-      "trial_activation_experiment_enrolled",
-      expect.anything(),
     );
   });
 
@@ -1259,15 +876,6 @@ describe("enterprise onboarding authentication", () => {
       await screen.findByRole("button", { name: "finish engine" }),
     );
 
-    await waitFor(() =>
-      expect(mocks.capture).toHaveBeenCalledWith(
-        "onboarding_step_reached",
-        expect.objectContaining({
-          card_ask_arm: "required",
-          card_ask_placement_active: true,
-        }),
-      ),
-    );
   });
 
   it("does not collect payment when the account already has a payment method", async () => {
@@ -1388,16 +996,6 @@ describe("enterprise onboarding authentication", () => {
       expect(mocks.setOnboardingStep).toHaveBeenCalledWith("timeline"),
     );
     expect(mocks.applyEnterpriseUiVisibility).toHaveBeenCalledTimes(1);
-    expect(
-      mocks.capture.mock.calls.filter(
-        ([event]) => event === "onboarding_permissions_completed",
-      ),
-    ).toHaveLength(1);
-    expect(
-      mocks.capture.mock.calls.filter(
-        ([event]) => event === "onboarding_step_reached",
-      ),
-    ).toHaveLength(1);
   });
 
   it("never enters UI-only steps when hidden onboarding completion fails", async () => {
@@ -1423,217 +1021,6 @@ describe("enterprise onboarding authentication", () => {
 
     closeWindow.mockRestore();
     consoleError.mockRestore();
-  });
-
-  describe("real PostHog assignment transport", () => {
-    type FlagRequest = {
-      data: { distinct_id?: string };
-      callback?: (response: { statusCode: number; json?: object }) => void;
-    };
-    let requests: FlagRequest[];
-    let sdkCapture: MockInstance<PostHog["capture"]>;
-
-    beforeEach(async () => {
-      vi.useFakeTimers();
-      localStorage.clear();
-      const { PostHog: RealPostHog } = await vi.importActual<typeof import("posthog-js")>("posthog-js");
-      const sdk = new RealPostHog();
-      requests = [];
-      // Keep the installed SDK's request queue, flag parser, identity, cache,
-      // callbacks and exposure logic. Replace only the outbound transport.
-      vi.spyOn(sdk, "_send_request").mockImplementation((request) => {
-        if (request.url.includes("/flags/")) requests.push(request as unknown as FlagRequest);
-      });
-      sdkCapture = vi.spyOn(sdk, "capture").mockImplementation(() => undefined);
-      sdk.init("assignment-test", {
-        api_host: "https://posthog.invalid",
-        persistence: "memory",
-        bootstrap: { distinctID: "clerk-1", isIdentifiedID: true },
-        capture_pageview: false,
-        autocapture: false,
-        disable_session_recording: true,
-        disable_external_dependency_loading: true,
-        advanced_disable_feature_flags_on_first_load: true,
-      });
-      mocks.sdk = sdk;
-      mocks.enterprisePolicy.isManagedDeployment = false;
-      mocks.settings.user = {
-        clerk_id: "clerk-1", token: "private-token", email: "private@example.invalid",
-        has_payment_method: false, entitlement_source: "none",
-      };
-      onboardingData.trialActivationFreshInstall = true;
-      onboardingData.currentStep = "engine";
-    });
-
-    afterEach(() => {
-      mocks.sdk = null;
-      vi.restoreAllMocks();
-      vi.useRealTimers();
-    });
-
-    const respond = async (index: number, variant: string | false | undefined, statusCode = 200) => {
-      await act(async () => requests[index].callback?.({
-        statusCode,
-        json: { featureFlags: variant === undefined ? {} : { "first-summary-card-trial-v1": variant } },
-      }));
-    };
-
-    it("settles cold authenticated flags within five seconds without demanding a third round trip", async () => {
-      render(<OnboardingPage />);
-      await act(async () => vi.advanceTimersByTimeAsync(2_000));
-      expect(requests).toHaveLength(1);
-      expect(requests[0].data.distinct_id).toBe("clerk-1");
-      await respond(0, "summary_first");
-      await act(async () => vi.advanceTimersByTimeAsync(2_000));
-      expect(requests).toHaveLength(2);
-      await respond(1, "summary_first");
-      expect(screen.queryByTestId("trial-activation-assignment-pending")).not.toBeInTheDocument();
-      expect(screen.getByText("engine")).toBeInTheDocument();
-      expect(window.sessionStorage.getItem(TRIAL_ACTIVATION_ASSIGNMENT_SESSION_KEY)).toBe("summary_first");
-      await act(async () => vi.advanceTimersByTimeAsync(1_000));
-      expect(mocks.capture).not.toHaveBeenCalledWith("trial_activation_assignment_failed", expect.anything(), expect.anything());
-      expect(sdkCapture).toHaveBeenCalledWith("$feature_flag_called", expect.objectContaining({ $feature_flag_response: "summary_first" }));
-    });
-
-    it.each([undefined, false, "control"])("selects control from a fresh %s flag without false failure telemetry", async (variant) => {
-      render(<OnboardingPage />);
-      await act(async () => vi.advanceTimersByTimeAsync(5));
-      await respond(0, "summary_first");
-      await act(async () => vi.advanceTimersByTimeAsync(5));
-      await respond(1, variant);
-      expect(screen.getByText("engine")).toBeInTheDocument();
-      expect(window.sessionStorage.getItem(TRIAL_ACTIVATION_ASSIGNMENT_SESSION_KEY)).toBe("control");
-      expect(mocks.capture).not.toHaveBeenCalledWith("trial_activation_assignment_failed", expect.anything(), expect.anything());
-    });
-
-    it("drains a cached value and an in-flight previous-identity response before exposing the final route", async () => {
-      mocks.sdk!.identify("machine-1");
-      await act(async () => vi.advanceTimersByTimeAsync(5));
-      await respond(0, "summary_first");
-      mocks.sdk!.reloadFeatureFlags();
-      await act(async () => vi.advanceTimersByTimeAsync(5));
-      expect(requests[1].data.distinct_id).toBe("machine-1");
-      mocks.sdk!.identify("clerk-1");
-      sdkCapture.mockClear();
-      render(<OnboardingPage />);
-      // The immediate cached callback must not count as a remote completion.
-      expect(screen.getByTestId("trial-activation-assignment-pending")).toBeInTheDocument();
-      await act(async () => vi.advanceTimersByTimeAsync(5));
-      await respond(1, "summary_first");
-      expect(screen.getByTestId("trial-activation-assignment-pending")).toBeInTheDocument();
-      expect(requests[2].data.distinct_id).toBe("clerk-1");
-      expect(sdkCapture).not.toHaveBeenCalledWith("$feature_flag_called", expect.anything());
-      // Local overrides also carry no remote completion status.
-      act(() => mocks.sdk!.featureFlags.updateFlags({ "first-summary-card-trial-v1": "summary_first" }));
-      expect(screen.getByTestId("trial-activation-assignment-pending")).toBeInTheDocument();
-      await respond(2, "control");
-      expect(window.sessionStorage.getItem(TRIAL_ACTIVATION_ASSIGNMENT_SESSION_KEY)).toBe("control");
-      expect(sdkCapture).toHaveBeenCalledWith("$feature_flag_called", expect.objectContaining({ $feature_flag_response: "control" }));
-    });
-
-    it("restarts the freshness guard when the expected identity changes during a request", async () => {
-      const { rerender } = render(<OnboardingPage />);
-      await act(async () => vi.advanceTimersByTimeAsync(5));
-      await respond(0, "summary_first");
-      await act(async () => vi.advanceTimersByTimeAsync(5));
-      mocks.settings.user!.clerk_id = "clerk-2";
-      mocks.sdk!.identify("clerk-2");
-      rerender(<OnboardingPage />);
-      await act(async () => vi.advanceTimersByTimeAsync(5));
-      expect(requests[1].data.distinct_id).toBe("clerk-1");
-      await respond(1, "summary_first");
-      expect(screen.getByTestId("trial-activation-assignment-pending")).toBeInTheDocument();
-      expect(requests[2].data.distinct_id).toBe("clerk-2");
-      await respond(2, "control");
-      expect(window.sessionStorage.getItem(TRIAL_ACTIVATION_ASSIGNMENT_SESSION_KEY)).toBe("control");
-    });
-
-    it("drains an older request failure and accepts the fresh successful response", async () => {
-      render(<OnboardingPage />);
-      await act(async () => vi.advanceTimersByTimeAsync(5));
-      await respond(0, undefined, 503);
-      expect(screen.getByTestId("trial-activation-assignment-pending")).toBeInTheDocument();
-      await act(async () => vi.advanceTimersByTimeAsync(5));
-      await respond(1, "summary_first");
-      expect(window.sessionStorage.getItem(TRIAL_ACTIVATION_ASSIGNMENT_SESSION_KEY)).toBe("summary_first");
-      expect(mocks.capture).not.toHaveBeenCalledWith("trial_activation_assignment_failed", expect.anything(), expect.anything());
-    });
-
-    it("records a fresh request failure in the support log and continues setup without private data", async () => {
-      render(<OnboardingPage />);
-      await act(async () => vi.advanceTimersByTimeAsync(5));
-      await respond(0, "summary_first");
-      await act(async () => vi.advanceTimersByTimeAsync(5));
-      await respond(1, undefined, 503);
-      expect(screen.getByText("engine")).toBeInTheDocument();
-      const entry = mocks.writeBrowserLogs.mock.calls.at(-1)![0][0];
-      expect(entry).toEqual(expect.objectContaining({ level: "warn", route: "/onboarding" }));
-      expect(JSON.parse(entry.message)).toEqual({
-        event: "trial_activation_assignment_failed", reason: "load_error",
-        stage: "waiting_for_fresh_response", attempt_id: expect.any(String),
-        response_count: 2, elapsed_ms: 10, identity_matches: true,
-        fallback_variant: "control", outcome: "continue_setup",
-      });
-      expect(localStorage.getItem("console_logs")).toContain(entry.message);
-      expect(entry.message).not.toMatch(/private|clerk-|machine-/);
-      expect(window.sessionStorage.getItem(TRIAL_ACTIVATION_ASSIGNMENT_SESSION_KEY)).toBe("control");
-    });
-
-    it("retains the five-second control fallback and ignores a late treatment response", async () => {
-      render(<OnboardingPage />);
-      await act(async () => vi.advanceTimersByTimeAsync(4_999));
-      expect(screen.getByTestId("trial-activation-assignment-pending")).toBeInTheDocument();
-      await act(async () => vi.advanceTimersByTimeAsync(1));
-      expect(screen.getByText("engine")).toBeInTheDocument();
-      await respond(0, "summary_first");
-      expect(window.sessionStorage.getItem(TRIAL_ACTIVATION_ASSIGNMENT_SESSION_KEY)).toBe("control");
-      expect(mocks.capture).toHaveBeenCalledWith("trial_activation_assignment_failed", expect.objectContaining({
-        reason: "timeout", stage: "waiting_for_response", response_count: 0, elapsed_ms: 5_000, outcome: "continue_setup",
-      }), { send_instantly: true });
-    });
-
-    it("does not identify an opted-out user or use their machine assignment", async () => {
-      mocks.sdk!.identify("machine-1");
-      mocks.sdk!.opt_out_capturing();
-      const identify = vi.spyOn(mocks.sdk!, "identify");
-      render(<OnboardingPage />);
-      await act(async () => vi.advanceTimersByTimeAsync(5));
-      await respond(0, "summary_first");
-      await act(async () => vi.advanceTimersByTimeAsync(4_995));
-      expect(screen.getByText("engine")).toBeInTheDocument();
-      expect(identify).not.toHaveBeenCalled();
-      expect(mocks.sdk!.has_opted_out_capturing()).toBe(true);
-      expect(mocks.capture).toHaveBeenCalledWith("trial_activation_assignment_failed", expect.objectContaining({
-        reason: "timeout", stage: "waiting_for_identity", identity_matches: false,
-      }), { send_instantly: true });
-      expect(window.sessionStorage.getItem(TRIAL_ACTIVATION_ASSIGNMENT_SESSION_KEY)).toBe("control");
-    });
-
-    it("does not persist or diagnose an assignment after its page unmounts", async () => {
-      const { unmount } = render(<OnboardingPage />);
-      await act(async () => vi.advanceTimersByTimeAsync(5));
-      const handler = mocks.sdk!.featureFlags.featureFlagEventHandlers.at(-1)!;
-      unmount();
-      // Cover both SDK unsubscribe and a callback retained by a caller.
-      await respond(0, "summary_first");
-      act(() => {
-        handler([], {}, { errorsLoading: false });
-        handler([], {}, { errorsLoading: false });
-      });
-      await act(async () => vi.advanceTimersByTimeAsync(5_000));
-      expect(window.sessionStorage.getItem(TRIAL_ACTIVATION_ASSIGNMENT_SESSION_KEY)).toBeNull();
-      expect(mocks.capture).not.toHaveBeenCalledWith("trial_activation_assignment_failed", expect.anything(), expect.anything());
-    });
-
-    it.each(["control", "summary_first"])("restores a pinned %s route without requesting fresh assignment", async (variant) => {
-      window.sessionStorage.setItem(TRIAL_ACTIVATION_ASSIGNMENT_SESSION_KEY, variant);
-      render(<OnboardingPage />);
-      await act(async () => vi.advanceTimersByTimeAsync(5_000));
-      expect(screen.getByText("engine")).toBeInTheDocument();
-      expect(requests).toHaveLength(0);
-      expect(window.sessionStorage.getItem(TRIAL_ACTIVATION_ASSIGNMENT_SESSION_KEY)).toBe(variant);
-    });
-
   });
 
 });
@@ -1669,14 +1056,6 @@ describe("timeline slide sequencing", () => {
     );
     expect(await screen.findByText("timeline choice")).toBeInTheDocument();
     expect(screen.queryByText("engine")).not.toBeInTheDocument();
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "onboarding_device_tier_evaluated",
-      {
-        device_tier: "low",
-        timeline_choice_eligible: true,
-        timeline_choice_policy_locked: false,
-      },
-    );
   });
 
   it.each(["mid", "high", undefined, null, "unknown", "LOW"])(
@@ -1695,16 +1074,6 @@ describe("timeline slide sequencing", () => {
       );
       expect(await screen.findByText("engine")).toBeInTheDocument();
       expect(screen.queryByText("timeline choice")).not.toBeInTheDocument();
-      expect(mocks.capture).toHaveBeenCalledWith(
-        "onboarding_device_tier_evaluated",
-        {
-          device_tier: ["mid", "high"].includes(deviceTier as string)
-            ? deviceTier
-            : "unknown",
-          timeline_choice_eligible: false,
-          timeline_choice_policy_locked: false,
-        },
-      );
     },
   );
 
@@ -1717,14 +1086,6 @@ describe("timeline slide sequencing", () => {
       await screen.findByRole("button", { name: /finish permissions/i }),
     );
     expect(await screen.findByText("timeline choice")).toBeInTheDocument();
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "onboarding_device_tier_evaluated",
-      {
-        device_tier: "low",
-        timeline_choice_eligible: true,
-        timeline_choice_policy_locked: false,
-      },
-    );
   });
 
   // Screenshot capture must respect both the capture flag and screen policy.
@@ -1797,4 +1158,4 @@ describe("timeline slide sequencing", () => {
   );
 });
 
-vi.mock("@/lib/workflows/rollout", () => ({ useWorkflowsRolloutEnabled: () => true, requireWorkflowsRollout: vi.fn() }));
+vi.mock("@/lib/workflows/rollout", () => ({ useWorkflowsRolloutEnabled: () => true}));

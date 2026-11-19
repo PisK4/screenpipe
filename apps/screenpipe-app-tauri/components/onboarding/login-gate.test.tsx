@@ -172,9 +172,6 @@ describe("onboarding login gate", () => {
     };
     rerender(<OnboardingLogin handleNextSlide={next} />);
 
-    expect(mocks.capture).not.toHaveBeenCalledWith(
-      "onboarding_login_completed",
-    );
 
     mocks.settings = {
       user: { token: "fresh-token", email: "fresh-login@example.com" },
@@ -182,9 +179,6 @@ describe("onboarding login gate", () => {
     rerender(<OnboardingLogin handleNextSlide={next} />);
     act(() => vi.advanceTimersByTime(500));
 
-    expect(mocks.capture).not.toHaveBeenCalledWith(
-      "onboarding_login_completed",
-    );
     expect(next).toHaveBeenCalledTimes(1);
     vi.useRealTimers();
   });
@@ -202,9 +196,6 @@ describe("onboarding login gate", () => {
     act(() => vi.advanceTimersByTime(500));
 
     expect(next).toHaveBeenCalledTimes(1);
-    expect(mocks.capture).not.toHaveBeenCalledWith(
-      "onboarding_login_completed",
-    );
     vi.useRealTimers();
   });
 
@@ -225,9 +216,6 @@ describe("onboarding login gate", () => {
     act(() => vi.advanceTimersByTime(500));
 
     expect(next).toHaveBeenCalledTimes(1);
-    expect(mocks.capture).not.toHaveBeenCalledWith(
-      "onboarding_login_completed",
-    );
     vi.useRealTimers();
   });
 
@@ -246,9 +234,6 @@ describe("onboarding login gate", () => {
     act(() => vi.advanceTimersByTime(500));
 
     expect(next).toHaveBeenCalledTimes(1);
-    expect(mocks.capture).not.toHaveBeenCalledWith(
-      "onboarding_login_completed",
-    );
     vi.useRealTimers();
   });
 
@@ -404,9 +389,6 @@ describe("onboarding login gate", () => {
     // `true` requests the isolated-profile WebView, the one path that still
     // works when the default browser is unusable.
     expect(mocks.openLoginWindow).toHaveBeenCalledWith(true, "sign-up");
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "onboarding_login_webview_fallback_clicked",
-    );
     expect(screen.queryByTestId("login-browser-waiting")).toBeNull();
   });
 

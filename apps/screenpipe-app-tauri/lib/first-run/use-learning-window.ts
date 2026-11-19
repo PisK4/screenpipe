@@ -6,7 +6,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
-import posthog from "posthog-js";
 
 import { commands, type AIPreset } from "@/lib/utils/tauri";
 import { LOCAL_EDITION } from "@/lib/local-edition";
@@ -209,11 +208,6 @@ export function useLearningWindow(
       return;
     }
     await commands.setOnboardingStep(TRIAL_ACTIVATION_PAYWALL_STEP);
-    posthog.capture("first_run_summary_rendered", {
-      experiment: "first-summary-card-trial-v1",
-      variant: "summary_first",
-      eligible_new_install: true,
-    });
     setActivationState("paywall");
   }, [localPersonal]);
   // Notification persistence is native; retained for the existing view contract.
@@ -222,10 +216,6 @@ export function useLearningWindow(
     markLearningReadyShown();
   }, []);
   const dismiss = useCallback(() => {
-    posthog.capture("first_run_learning_dismissed", {
-      phase: state.phase,
-      opened: Boolean(state.summaryOpenedAt),
-    });
     setState(markLearningDone());
   }, [state.phase, state.summaryOpenedAt]);
 

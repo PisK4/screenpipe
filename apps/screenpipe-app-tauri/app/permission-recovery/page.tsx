@@ -12,7 +12,6 @@ import { requestPermissionWithFlow } from "@/lib/utils/permission-flow";
 import { usePlatform } from "@/lib/hooks/use-platform";
 import { useSettings } from "@/lib/hooks/use-settings";
 import { isMicrophoneRequired } from "@/lib/utils/permission-requirements";
-import posthog from "posthog-js";
 import { useGT } from "gt-react";
 
 
@@ -221,7 +220,6 @@ export default function PermissionRecoveryPage() {
   }, [canRecover, recoveryError]);
 
   const handleFix = async (permission: Parameters<typeof commands.requestPermission>[0]) => {
-    posthog.capture("permission_recovery_manual_fix", { permission });
     try {
       if (permission === "screenRecording" || permission === "accessibility") {
         await requestPermissionWithFlow(permission);
@@ -233,7 +231,6 @@ export default function PermissionRecoveryPage() {
   };
 
   const handleFixKeychain = async () => {
-    posthog.capture("permission_recovery_manual_fix", { permission: "keychain" });
     try { await commands.enableKeychainEncryption(); } catch {}
     await checkKeychain();
   };

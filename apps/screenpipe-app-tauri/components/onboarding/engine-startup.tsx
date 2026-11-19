@@ -7,7 +7,6 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Check, Upload, Loader, Calendar } from "lucide-react";
 import { Button } from "../ui/button";
-import posthog from "posthog-js";
 import { commands } from "@/lib/utils/tauri";
 import { openPermissionSettingsWithFlow } from "@/lib/utils/permission-flow";
 import { motion, AnimatePresence } from "framer-motion";
@@ -24,7 +23,6 @@ import {
 } from "@tauri-apps/plugin-os";
 import { ParticleStream, ProgressSteps } from "./particle-stream";
 import { screenpipeWebBase } from "@/lib/web-url";
-import { onboardingFunnel } from "@/lib/analytics/onboarding-funnel";
 import { useGT } from "gt-react";
 
 
@@ -129,20 +127,8 @@ async function readEngineHealth(
     const conforms =
       typeof data.audio_status === "string" &&
       typeof data.frame_status === "string";
-    // The whole failure was a body we never looked at. Report the shape (keys
-    // only, no values) so a future mismatch names itself instead of costing
-    // another week of silence.
-    if (!conforms) {
-      posthog.capture("onboarding_engine_health_unrecognized", {
-        http_status: response.status,
-        keys: Object.keys(data ?? {}).slice(0, 20).join(","),
-      });
-    }
     return conforms ? data : null;
   } catch {
-    posthog.capture("onboarding_engine_health_unparseable", {
-      http_status: response.status,
-    });
     return null;
   }
 }
@@ -182,7 +168,6 @@ export default function EngineStartup({ handleNextSlide }: EngineStartupProps) {
   const [bootPhase, setBootPhase] = useState<BootPhaseSnapshot | null>(null);
 
   const hasAdvancedRef = useRef(false);
-  const hasReportedReadyRef = useRef(false);
   const mountTimeRef = useRef(Date.now());
   const captureSetupPromiseRef = useRef<Promise<void> | null>(null);
   const captureSetupInFlightRef = useRef(false);
@@ -288,17 +273,6 @@ export default function EngineStartup({ handleNextSlide }: EngineStartupProps) {
   useEffect(
     () => () => {
       if (stateRef.current === "running" || leftDeliberatelyRef.current) return;
-      posthog.capture(
-        "onboarding_engine_abandoned",
-        {
-          time_spent_ms: Date.now() - mountTimeRef.current,
-          state: stateRef.current,
-          health_unreachable: hasReportedPollFailureRef.current,
-        },
-        // sendBeacon so the report survives the webview going away, which is
-        // the only situation this event exists to describe.
-        { transport: "sendBeacon" },
-      );
     },
     [],
   );
@@ -363,10 +337,6 @@ export default function EngineStartup({ handleNextSlide }: EngineStartupProps) {
         // this stops being invisible, then let the poll or the stuck timer own
         // the outcome rather than forcing either one here.
         if (result === SPAWN_TIMED_OUT) {
-          posthog.capture("onboarding_engine_spawn_timeout", {
-            time_spent_ms: Date.now() - mountTimeRef.current,
-            timeout_ms: SPAWN_TIMEOUT_MS,
-          });
           return;
         }
 
@@ -390,11 +360,6 @@ export default function EngineStartup({ handleNextSlide }: EngineStartupProps) {
         const kind: "permission" | "other" = /permission/i.test(message)
           ? "permission"
           : "other";
-        posthog.capture("onboarding_engine_spawn_failed", {
-          time_spent_ms: Date.now() - mountTimeRef.current,
-          error_message: message,
-          error_kind: kind,
-        });
 
         setSpawnError(message);
         setSpawnErrorKind(kind);
@@ -444,21 +409,6 @@ export default function EngineStartup({ handleNextSlide }: EngineStartupProps) {
           unreachableForMs >= HEALTH_UNREACHABLE_REPORT_AFTER_MS
         ) {
           hasReportedPollFailureRef.current = true;
-          posthog.capture("onboarding_engine_health_unreachable", {
-            time_spent_ms: Date.now() - mountTimeRef.current,
-            unreachable_for_ms: unreachableForMs,
-            consecutive_failures: consecutivePollFailuresRef.current,
-            reason:
-              pollError instanceof Error
-                ? pollError.name || "error"
-                : typeof pollError,
-            message:
-              pollError instanceof Error
-                ? pollError.message.slice(0, 120)
-                : String(pollError ?? "unknown").slice(0, 120),
-            // Triage needed this and had to join another event to get it.
-            app_version: appVersionRef.current ?? "unknown",
-          });
         }
       }
     };
@@ -503,12 +453,6 @@ export default function EngineStartup({ handleNextSlide }: EngineStartupProps) {
       ? "port_conflict"
       : "other";
 
-    posthog.capture("onboarding_engine_boot_error", {
-      time_spent_ms: Date.now() - mountTimeRef.current,
-      error_message: bootPhase.error,
-      error_kind: kind,
-    });
-
     setSpawnError(bootPhase.error);
     setSpawnErrorKind(kind);
     setState("stuck");
@@ -529,14 +473,6 @@ export default function EngineStartup({ handleNextSlide }: EngineStartupProps) {
   // follow this screen added another wait before users could finish setup.
   useEffect(() => {
     if (state !== "running" || hasAdvancedRef.current) return;
-
-    if (!hasReportedReadyRef.current) {
-      hasReportedReadyRef.current = true;
-      posthog.capture("onboarding_engine_started", {
-        time_spent_ms: Date.now() - mountTimeRef.current,
-      });
-      onboardingFunnel.engineReady();
-    }
 
     // Keep the completed progress visible briefly before advancing.
     // Dependencies can change while this timer is pending (for example when
@@ -605,16 +541,6 @@ export default function EngineStartup({ handleNextSlide }: EngineStartupProps) {
       // Re-check at fire time — state may have advanced.
       setState((current) => {
         if (current === "running") return current;
-        posthog.capture("onboarding_engine_stuck", {
-          time_spent_ms: Date.now() - mountTimeRef.current,
-          serverStarted,
-          audioReady,
-          visionReady,
-          boot_phase: bootPhase?.phase ?? "unknown",
-          // True means a phase claimed to be progressing right past the
-          // ceiling, which is a stalled engine rather than a slow one.
-          exhausted_budget: !withinBudget,
-        });
         return "stuck";
       });
     }, STUCK_TIMEOUT_MS);
@@ -626,12 +552,6 @@ export default function EngineStartup({ handleNextSlide }: EngineStartupProps) {
     // Leaving by choice is not abandonment. `handleContinueWithoutRecording`
     // routes through here too, so this covers both explicit exits.
     leftDeliberatelyRef.current = true;
-    posthog.capture("onboarding_startup_skipped", {
-      serverStarted,
-      audioReady,
-      visionReady,
-      time_spent_ms: Date.now() - mountTimeRef.current,
-    });
     try {
       await ensureDefaultPreset();
     } catch {}
@@ -753,9 +673,6 @@ export default function EngineStartup({ handleNextSlide }: EngineStartupProps) {
   // from the engine never fires again without a reset.
   const resetScreenRecordingPermission = async () => {
     setIsResettingPerm(true);
-    posthog.capture("onboarding_engine_permission_reset_clicked", {
-      bundle_id: bundleId,
-    });
     try {
       await commands.resetAndRequestPermission("screenRecording");
     } catch (err) {

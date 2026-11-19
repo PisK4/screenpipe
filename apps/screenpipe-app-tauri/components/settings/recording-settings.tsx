@@ -145,7 +145,6 @@ import { Slider } from "@/components/ui/slider";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { platform } from "@tauri-apps/plugin-os";
-import posthog from "posthog-js";
 import {
   Language,
   areLanguageSelectionsEqual,
@@ -167,8 +166,6 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { MeetingAppsPicker } from "./meeting-apps-picker";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useSqlAutocomplete } from "@/lib/hooks/use-sql-autocomplete";
-import * as Sentry from "@sentry/react";
-import { defaultOptions } from "tauri-plugin-sentry-api";
 import { useLoginDialog } from "../login-dialog";
 import { BatterySaverSection } from "./battery-saver-section";
 import { ApplyRestartBar } from "./apply-restart-bar";
@@ -2374,27 +2371,6 @@ export function RecordingSettings({ section }: { section: RecordingSettingsSecti
 
     try {
       await flushSettingsWrites(settingsWriteQueueRef.current);
-
-      if (!settings.analyticsEnabled) {
-        posthog.capture("telemetry", {
-          enabled: false,
-        });
-        posthog.opt_out_capturing();
-        Sentry.close();
-        console.log("Telemetry disabled");
-      } else {
-        const isDebug = process.env.TAURI_ENV_DEBUG === "true";
-        if (!isDebug) {
-          posthog.opt_in_capturing();
-          posthog.capture("telemetry", {
-            enabled: true,
-          });
-          console.log("Telemetry enabled");
-          Sentry.init({
-            ...defaultOptions,
-          });
-        }
-      }
 
       if (pendingAudioExclusions !== null) {
         try {

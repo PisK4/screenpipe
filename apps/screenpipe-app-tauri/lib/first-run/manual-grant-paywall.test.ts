@@ -3,7 +3,6 @@
 
 import { describe, expect, it } from "vitest";
 import type { AppEntitlement, AppUser } from "@/lib/app-entitlement";
-import { isCardAskEligible } from "@/lib/card-ask/gating";
 import { bypassesTrialActivation, isTrialActivationEligible } from "./trial-activation";
 
 function participant(overrides: Partial<AppEntitlement> = {}): AppUser {
@@ -31,18 +30,16 @@ function participant(overrides: Partial<AppEntitlement> = {}): AppUser {
 }
 
 describe("cardless participant grants", () => {
-  it("skips trial checkout and contextual card prompts during the grant", () => {
+  it("skips trial checkout during the grant", () => {
     const user = participant();
     expect(bypassesTrialActivation(user)).toBe(true);
     expect(isTrialActivationEligible(true, user, false)).toBe(false);
-    expect(isCardAskEligible(user, true)).toBe(false);
   });
 
   it("keeps profile signup trials in the existing card flow", () => {
     const expires = new Date(Date.now() + 7 * 86400000).toISOString();
     const user = { ...participant({ current_period_end: null, expires_at: expires }), plan_expires_at: expires };
     expect(bypassesTrialActivation(user)).toBe(false);
-    expect(isCardAskEligible(user, true)).toBe(true);
   });
 
   it.each<Partial<AppEntitlement>>([
@@ -55,6 +52,5 @@ describe("cardless participant grants", () => {
     { source: "none" },
   ])("does not exempt invalid or expired grants: %j", (overrides) => {
     expect(bypassesTrialActivation(participant(overrides))).toBe(false);
-    expect(isCardAskEligible(participant(overrides), true)).toBe(true);
   });
 });

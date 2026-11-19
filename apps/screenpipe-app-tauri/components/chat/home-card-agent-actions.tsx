@@ -6,7 +6,6 @@
 
 import { useId, useRef, useState, type CSSProperties } from "react";
 import { Check, Clipboard, Loader2, X } from "lucide-react";
-import posthog from "posthog-js";
 
 import { CursorLogo } from "@/components/settings/tool-logos";
 import {
@@ -141,11 +140,6 @@ function resultDescription(state: LaunchState, label: string): string {
   ) => {
     if (viewedAgents.current.has(agent)) return;
     viewedAgents.current.add(agent);
-    posthog.capture("home_card_agent_action_viewed", {
-      agent,
-      card,
-      trigger,
-    });
   };
 
   const launch = async (
@@ -154,10 +148,6 @@ function resultDescription(state: LaunchState, label: string): string {
     const prompt = buildHomeCardAgentPrompt(pipe, target.id);
     setActiveAgent(target.id);
     setState("opening");
-    posthog.capture("home_card_agent_handoff_clicked", {
-      agent: target.id,
-      card,
-    });
 
     const result = await performAgentHandoff(
       target,
@@ -189,17 +179,6 @@ function resultDescription(state: LaunchState, label: string): string {
             : ui("Agent handoff unavailable"),
       description: resultDescription(nextState, label),
       ...(nextState === "unavailable" ? { variant: "destructive" as const } : {}),
-    });
-
-    posthog.capture("home_card_agent_handoff_completed", {
-      agent: target.id,
-      card,
-      outcome: nextState,
-      opened: result.launched,
-      prefilled: result.prefilled,
-      replayed: result.replayed,
-      copy_only: !result.prefilled && result.copied,
-      clipboard_copied: result.copied,
     });
   };
 

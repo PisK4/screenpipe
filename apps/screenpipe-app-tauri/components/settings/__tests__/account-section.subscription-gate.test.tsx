@@ -277,10 +277,6 @@ describe("AccountSection subscription/login gating", () => {
     expect(mocks.openUrl).toHaveBeenCalledWith(
       "https://screenpipe.com/account/billing?target_plan=pro_max&interval=month",
     );
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "desktop_business_capacity_upgrade_opened",
-      { current_plan: "pro", target_plan: "pro_max" },
-    );
   });
 
   it("marks the capacity level a Max account actually pays for", () => {

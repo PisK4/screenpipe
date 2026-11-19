@@ -227,13 +227,6 @@ describe("hosted onboarding checkout", () => {
       expect(mocks.loadUser).toHaveBeenCalledWith("token-1", true),
     );
     await waitFor(() => expect(next).toHaveBeenCalledOnce());
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "onboarding_plan_activated",
-      expect.objectContaining({
-        confirmation: "existing_entitlement",
-        plan: "pro_ultra",
-      }),
-    );
   });
 
   it("bounds confirmation polling and offers a verification retry", async () => {
@@ -255,10 +248,6 @@ describe("hosted onboarding checkout", () => {
       screen.getByText("Account confirmation is taking longer than expected"),
     ).toBeInTheDocument();
     expect(next).not.toHaveBeenCalled();
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "onboarding_card_checkout_confirmation_timed_out",
-      { poll_attempts: 10 },
-    );
 
     fireEvent.click(
       screen.getByRole("button", { name: "Retry confirmation" }),

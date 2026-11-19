@@ -362,14 +362,6 @@ describe("TimelineDailySummary", () => {
 		expect(
 			window.localStorage.getItem(dailySummaryCacheKey(selectedDate)),
 		).toBe(GENERATED_SUMMARY);
-		expect(mocks.posthogCapture).toHaveBeenCalledWith(
-			"timeline_daily_summary_generated",
-			expect.objectContaining({
-				runtime: "pi-agent",
-				model: "auto",
-				format_valid: true,
-			}),
-		);
 	});
 
 	it("records an explicit terminal event when generation is cancelled", async () => {
@@ -396,12 +388,6 @@ describe("TimelineDailySummary", () => {
 			}),
 		);
 
-		await waitFor(() => {
-			expect(mocks.posthogCapture).toHaveBeenCalledWith(
-				"timeline_daily_summary_cancelled",
-				expect.objectContaining({ reason: "panel_closed" }),
-			);
-		});
 	});
 
 	it("offers a plan upgrade instead of a bare retry when the usage limit is hit", async () => {
@@ -430,10 +416,6 @@ describe("TimelineDailySummary", () => {
 		fireEvent.click(upgradeButton);
 		expect(mocks.openExternalUrl).toHaveBeenCalledWith(
 			"https://screenpi.pe/account/billing",
-		);
-		expect(mocks.posthogCapture).toHaveBeenCalledWith(
-			"timeline_daily_summary_failed",
-			expect.objectContaining({ error_kind: "daily" }),
 		);
 	});
 });

@@ -120,11 +120,7 @@ import { useTeamSummary } from "@/lib/hooks/use-team-summary";
 import { ONBOARDING_BRAIN_HANDOFF_EVENT } from "@/lib/live-views/onboarding-activation";
 import { ActivityLedger } from "@/components/activity-ledger";
 import { ShortcutKeycap } from "@/components/shortcut-keycap";
-import { ExperimentalShortcutGuide } from "@/components/shortcut-guide";
-import { commandPalette as commandPaletteAnalytics } from "@/lib/analytics/command-palette";
-import { useExperimentalFeaturesEnabled } from "@/lib/experimental-features";
 import {
-  dispatchChatShortcutAction,
   inAppShortcutLabel,
   matchesInAppShortcut,
 } from "@/lib/shortcuts";
@@ -208,8 +204,6 @@ function HomeContent() {
     firstRunLearning.activationState,
   );
   const { isMac } = usePlatform();
-  const experimentalFeaturesEnabled = useExperimentalFeaturesEnabled();
-  const [shortcutGuideOpen, setShortcutGuideOpen] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   // In fullscreen, macOS hides the traffic lights — collapse the
   // reservation that keeps the top-left action icons clear of them.
@@ -647,21 +641,13 @@ function HomeContent() {
       if (workflowsActive) return;
       if (matchesInAppShortcut(event, "command_menu", isMac)) {
         event.preventDefault();
-        if (!commandPaletteOpen) commandPaletteAnalytics.opened("keyboard");
         setCommandPaletteOpen(!commandPaletteOpen);
         return;
-      }
-      if (
-        experimentalFeaturesEnabled &&
-        matchesInAppShortcut(event, "shortcut_guide", isMac)
-      ) {
-        event.preventDefault();
-        setShortcutGuideOpen((open) => !open);
       }
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [commandPaletteOpen, experimentalFeaturesEnabled, isMac, workflowsActive]);
+  }, [commandPaletteOpen, isMac, workflowsActive]);
   // Fetch actual recording devices. Audio comes from /audio/device/status so
   // user-paused devices stay visible and can be resumed from the same control.
   interface AudioDeviceStatus {
@@ -1373,10 +1359,6 @@ function HomeContent() {
   // content (portaled into the shell by AppSidebar) and the content column.
   return (
     <>
-      <ExperimentalShortcutGuide
-        open={shortcutGuideOpen}
-        onOpenChange={setShortcutGuideOpen}
-      />
       {/* ⌘K command palette — a second door to actions the sidebar, toolbar,
           and global shortcuts already own. Each row prints its shortcut, so
           palette use teaches the direct key. Home window only: the settings
@@ -1391,7 +1373,6 @@ function HomeContent() {
       <CommandPalette
         open={commandPaletteOpen}
         onOpenChange={setCommandPaletteOpen}
-        experimentalFeaturesEnabled={experimentalFeaturesEnabled}
         deps={{
           openSearch: () => {
             void commands.showWindow({ Search: { query: null } });
@@ -1410,24 +1391,10 @@ function HomeContent() {
           resumeRecording: () => {
             void resumeRecording();
           },
-          switchRecentChat: (direction) => {
-            const dispatch = () =>
-              dispatchChatShortcutAction(
-                direction === 1 ? "next_recent_chat" : "previous_recent_chat",
-              );
-            if (activeSection === "home") {
-              dispatch();
-              return;
-            }
-            void setActiveSection("home").then(() =>
-              window.requestAnimationFrame(dispatch),
-            );
-          },
           goToSection: (id) => {
             void setActiveSection(id);
           },
           toggleSidebar,
-          openShortcutGuide: () => setShortcutGuideOpen(true),
           openSettings,
           sections: availableSidebarIds.map((id) => ({
             id,
@@ -1487,37 +1454,6 @@ function HomeContent() {
                 </span>
               </TooltipContent>
             </Tooltip>
-
-            {!trialActivationLocked && !sidebarCollapsed && experimentalFeaturesEnabled && (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    onClick={() => {
-                      void commands.showWindow({ Search: { query: null } });
-                    }}
-                    aria-label={ui("Search")}
-                    data-announcement-anchor="top-search"
-                    className={cn(
-                      "p-1 rounded-md transition-colors",
-                      isTranslucent ? "vibrant-nav-item" : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-                    )}
-                  >
-                    <Search className="h-3.5 w-3.5" />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom" className="text-xs">
-                  <span className="flex items-center gap-2">
-                    Search
-                    {!settings.disabledShortcuts.includes("searchShortcut") &&
-                    settings.searchShortcut ? (
-                    <ShortcutKeycap>
-                      {formatShortcutDisplay(settings.searchShortcut, isMac)}
-                    </ShortcutKeycap>
-                    ) : null}
-                  </span>
-                </TooltipContent>
-              </Tooltip>
-            )}
 
             {!trialActivationLocked && !sidebarCollapsed && (
               <SidebarCustomizationMenu

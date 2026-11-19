@@ -37,8 +37,6 @@ import { useHealthCheck } from "@/lib/hooks/use-health-check";
 import { useSettings } from "@/lib/hooks/use-settings";
 import { usePipes, type TemplatePipe } from "@/lib/hooks/use-pipes";
 import type { FrameLoadSuccessDetails } from "@/components/rewind/hooks/use-frame-loading";
-
-import posthog from "posthog-js";
 import { toast } from "@/components/ui/use-toast";
 import { useTimelineFilters } from "@/components/rewind/hooks/use-timeline-filters";
 import { useScrollZoom } from "@/components/rewind/hooks/use-scroll-zoom";
@@ -723,15 +721,6 @@ export default function Timeline({ embedded = false, onDismiss }: {
 		if (startedAt === null || !readyFrame || firstFrameMeasuredRef.current) return;
 
 		firstFrameMeasuredRef.current = true;
-		posthog.capture("timeline_time_to_first_frame", {
-			measurement_version: 2,
-			duration_ms: Math.max(0, Math.round(performance.now() - startedAt)),
-			had_cache: firstFrameHadCacheRef.current,
-			frames_count: firstFrameCountRef.current,
-			frame_id: readyFrame.frameId,
-			load_mode: readyFrame.mode,
-			surface: embedded ? "home" : "overlay",
-		});
 	}, [embedded]);
 
 	const beginFirstFrameMeasurement = useCallback(() => {
@@ -804,8 +793,6 @@ export default function Timeline({ embedded = false, onDismiss }: {
 		framesFailedRef.current = 0;
 		dateChangesRef.current = 0;
 
-		posthog.capture("timeline_opened");
-
 
 		// Send session summary when timeline closes
 		return () => {
@@ -813,15 +800,6 @@ export default function Timeline({ embedded = false, onDismiss }: {
 			const loadingPercentage = sessionDuration > 0
 				? (totalLoadingTimeRef.current / sessionDuration) * 100
 				: 0;
-
-			posthog.capture("timeline_loading_time_total", {
-				session_duration_ms: Math.round(sessionDuration),
-				loading_time_ms: Math.round(totalLoadingTimeRef.current),
-				loading_percentage: Math.round(loadingPercentage * 10) / 10,
-				frames_viewed: framesViewedRef.current,
-				frames_failed: framesFailedRef.current,
-				date_changes: dateChangesRef.current,
-			});
 		};
 	}, []);
 
@@ -922,12 +900,6 @@ export default function Timeline({ embedded = false, onDismiss }: {
 		} else {
 			await showChatWithPrefill({ context, prompt: `Based on my activity from ${startTime} to ${endTime}, `, source: "timeline" });
 		}
-
-		posthog.capture("timeline_selection_to_chat", {
-			selection_duration_ms: selectionRange.end.getTime() - selectionRange.start.getTime(),
-			frames_in_selection: selectedFrames.length,
-			pipe_name: pipe?.name,
-		});
 
 		if (pipe) {
 			toast({ title: ui("{value1} {value2}", { value1: pipe.icon, value2: pipe.title }), description: ui("Running scheduled task with selection context") });

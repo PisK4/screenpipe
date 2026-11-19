@@ -13,7 +13,6 @@ import {
   validateAiPresetConnectionFields,
 } from "@/lib/utils/validation";
 import { useSettings } from "@/lib/hooks/use-settings";
-import { useModelUpsellGating } from "@/lib/hooks/use-model-upsell-gating";
 import { usePiModels } from "@/lib/hooks/use-pi-models";
 import { modelAllowanceNotice } from "@/lib/chat/model-allowance-cost";
 import { isHostedScreenpipeProvider } from "@/lib/chat/provider-errors";
@@ -269,8 +268,7 @@ export function AIProviderConfig({
   const { isManagedDeployment, policy: enterprisePolicy } = useManagedPolicy();
   const aiPresetPolicy = enterprisePolicy.aiPresetPolicy ?? DEFAULT_ENTERPRISE_AI_PRESET_POLICY;
   const showScreenpipeCloud = false;
-  const { piModels, isLoading: loadingPiModels, upgradeEligible } = usePiModels();
-  const showUpsell = useModelUpsellGating(upgradeEligible);
+  const { piModels, isLoading: loadingPiModels } = usePiModels();
 
   const [formData, setFormData] = useState<AIPreset>({
     provider: defaultPreset?.provider || "openai",
@@ -1006,15 +1004,13 @@ export function AIProviderConfig({
               <SelectContent>
                 {piModels.map((m) => {
                   const costLabel = m.cost_tier === 'low' ? '$' : m.cost_tier === 'medium' ? '$$' : m.cost_tier === 'high' ? '$$$' : m.cost_tier === 'very_high' ? '$$$$' : '';
-                  const locked = !!m.locked && showUpsell;
                   return (
-                  <SelectItem key={m.id} value={m.id} disabled={locked} className={locked ? "opacity-60" : undefined}>
+                  <SelectItem key={m.id} value={m.id}>
                     <span className="flex items-center gap-1.5">
                       {m.health?.status === 'down' && <span className="inline-block w-1.5 h-1.5 rounded-full bg-red-500" title={ui("Overloaded")} />}
                       {m.health?.status === 'degraded' && <span className="inline-block w-1.5 h-1.5 rounded-full bg-yellow-500" title={ui("Degraded")} />}
                       {m.name}{m.free ? ui(" (free)") : ""}
-                      {locked && <span className="text-[9px] font-medium text-muted-foreground border rounded px-1">Business</span>}
-                      {!locked && costLabel && <span className="text-[9px] font-medium text-muted-foreground">{costLabel}</span>}
+                      {costLabel && <span className="text-[9px] font-medium text-muted-foreground">{costLabel}</span>}
                       {m.recommended_for?.includes('pipes') && <span className="text-[9px] text-muted-foreground bg-muted rounded px-1">Tasks</span>}
                       {m.health?.status === 'down' && <span className="text-[9px] text-red-400 ml-1">Overloaded</span>}
                     </span>
@@ -1521,8 +1517,7 @@ export const AIPresetsSelector = ({
   const aiPresetPolicy = enterprisePolicy.aiPresetPolicy ?? DEFAULT_ENTERPRISE_AI_PRESET_POLICY;
   const canManageEmployeePresets = !isManagedDeployment || aiPresetPolicy.allow_employee_custom_presets;
 
-  const { piModels, upgradeEligible } = usePiModels();
-  const showUpsell = useModelUpsellGating(upgradeEligible);
+  const { piModels } = usePiModels();
   const handleOpenChange = useCallback(
     (nextOpen: boolean) => {
       setOpen(nextOpen);
@@ -2195,19 +2190,13 @@ export const AIPresetsSelector = ({
                   ))}
                   {aiPresets.map((preset) => {
 
-                    const isCloud = preset.provider === "screenpipe-cloud";
-                    const piModel = isCloud ? piModels.find(m => m.id === preset.model) : null;
-                    const isGated = showUpsell && piModel?.locked;
-
                     return (
                     <CommandItem
                       key={preset.id}
                       value={preset.id}
-                      disabled={isGated}
                       onSelect={() => {
                         // Use preset from closure — cmdk lowercases the value
                         // so string comparison against preset.id would fail
-                        if (isGated) return;
                         if (isControlled) {
                           onControlledSelect(preset);
                         } else if (preset.id !== selectedPreset && !aiPresetPolicy.lock_default_preset) {
@@ -2264,11 +2253,6 @@ export const AIPresetsSelector = ({
                           <span className="font-medium truncate max-w-[120px]" title={preset.id}>
                             {formatPresetName(preset.id)}
                           </span>
-                          {isGated && (
-                            <span className="rounded bg-muted text-muted-foreground px-1.5 py-0.5 text-[10px] font-medium shrink-0 ml-1 border border-border/50">
-                              Business plan only
-                            </span>
-                          )}
                           {preset.defaultPreset && (
                             <span className="rounded bg-muted px-1.5 py-0.5 text-xs font-medium shrink-0">
                               Default

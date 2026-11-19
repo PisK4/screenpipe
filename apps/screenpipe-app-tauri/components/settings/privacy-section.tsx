@@ -71,10 +71,6 @@ import { useSqlAutocomplete } from "@/lib/hooks/use-sql-autocomplete";
 import { useInstalledApps } from "@/lib/hooks/use-installed-apps";
 import { commands } from "@/lib/utils/tauri";
 import { planEnhancedIncognitoPermission } from "@/lib/utils/incognito-permission";
-import posthog from "posthog-js";
-import * as Sentry from "@sentry/react";
-import { defaultOptions } from "tauri-plugin-sentry-api";
-import { cacheAnalyticsEnabled } from "@/lib/analytics-id";
 import {
   validateField,
   sanitizeValue,
@@ -483,26 +479,6 @@ export function PrivacySection() {
         setPendingApiKey(null);
       }
 
-      const analyticsEnabled =
-        pendingSettings.analyticsEnabled ?? settings.analyticsEnabled;
-
-      // Cache immediately so the next boot picks up the change before
-      // settings IPC resolves (see readCachedAnalyticsEnabled in providers.tsx).
-      cacheAnalyticsEnabled(analyticsEnabled);
-
-      if (!analyticsEnabled) {
-        posthog.capture("telemetry", { enabled: false });
-        posthog.opt_out_capturing();
-        Sentry.close();
-      } else {
-        const isDebug = process.env.TAURI_ENV_DEBUG === "true";
-        if (!isDebug) {
-          posthog.opt_in_capturing();
-          posthog.capture("telemetry", { enabled: true });
-          Sentry.init({ ...defaultOptions });
-        }
-      }
-
       await commands.stopScreenpipe();
       await new Promise((resolve) => setTimeout(resolve, 1000));
       await commands.spawnScreenpipe(null);
@@ -873,15 +849,6 @@ export function PrivacySection() {
   const handleAnalyticsToggle = (checked: boolean) => {
     // no restart needed — analytics is purely frontend
     handleSettingsChange({ analyticsEnabled: checked }, false);
-    cacheAnalyticsEnabled(checked);
-    const isDebug = process.env.TAURI_ENV_DEBUG === "true";
-    if (!isDebug) {
-      if (checked) {
-        posthog.opt_in_capturing();
-      } else {
-        posthog.opt_out_capturing();
-      }
-    }
   };
 
   // The two window lists travel together: `addRule` and friends drop a pattern

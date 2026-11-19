@@ -17,9 +17,6 @@ import {
 	flushSettingsWrites,
 } from "@/components/settings/settings-write-queue";
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
-import posthog from "posthog-js";
-import { cacheAnalyticsId, cacheAnalyticsEnabled } from "@/lib/analytics-id";
-import { captureSettingsChange } from "@/lib/analytics/settings-change";
 import { User } from "../utils/tauri";
 import { SettingsStore } from "../utils/tauri";
 import { installAuthInterceptor } from "../auth-guard";
@@ -1825,80 +1822,6 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [cloudAccountEnabled, isSettingsLoaded, settings.user?.token]);
 
-	// Identify the user in PostHog. When a Clerk-authenticated user is present,
-	// we identify by clerk_id (matches the web's identify call), so PostHog
-	// merges the web profile (carrying UTM/gclid from ad attribution) with the
-	// desktop-app profile. Before switching, alias the machine analyticsId to
-	// the clerk_id so prior anonymous app events also merge forward.
-	useEffect(() => {
-		if (LOCAL_EDITION || !settings.analyticsId) return;
-
-		// Cache the stable per-install id so posthog.init() in providers.tsx can
-		// bootstrap with it on the next launch/window — before this effect runs —
-		// keeping every window (esp. the floating search overlay) on one durable
-		// person instead of a fresh per-webview anonymous id. See lib/analytics-id.
-		cacheAnalyticsId(settings.analyticsId);
-
-		// Cache the analytics opt-out preference so providers.tsx can sync
-		// PostHog opt-in/out on the next boot. See lib/analytics-id.
-		cacheAnalyticsEnabled(settings.analyticsEnabled);
-
-		let cancelled = false;
-
-		const identifyNow = () => {
-			const clerkId = settings.user?.clerk_id || undefined;
-			const distinctId = clerkId || settings.analyticsId;
-
-			if (clerkId) {
-				try { posthog.alias(clerkId); } catch {}
-			}
-
-			const baseProps = {
-				email: settings.user?.email,
-				name: settings.user?.name,
-				user_id: settings.user?.id,
-				clerk_id: clerkId,
-				github_username: settings.user?.github_username,
-				website: settings.user?.website,
-				contact: settings.user?.contact,
-				cloud_subscribed: !!settings.user?.cloud_subscribed,
-				app_entitled: !!(settings.user as any)?.app_entitled,
-				subscription_plan: (settings.user as any)?.subscription_plan,
-				machine_analytics_id: settings.analyticsId,
-			};
-
-			getVersion()
-				.then((appVersion) => {
-					if (cancelled) return;
-					posthog.identify(distinctId, { ...baseProps, app_version: appVersion });
-				})
-				.catch(() => {
-					if (cancelled) return;
-					posthog.identify(distinctId, baseProps);
-				});
-		};
-
-		// alias()/identify() are what actually mint a PostHog person under
-		// `person_profiles: "identified_only"`, so they must clear the opt-out
-		// signal before running: settings.analyticsEnabled — the user's own
-		// preference. providers.tsx can only read the localStorage cache, which
-		// is EMPTY on a fresh profile, so it opt_in's by default. Without this
-		// check a user who has analytics turned off is still identified once on
-		// first boot.
-		if (settings.analyticsEnabled === false) {
-			try {
-				posthog.opt_out_capturing();
-			} catch {}
-			return;
-		}
-		identifyNow();
-
-		return () => {
-			cancelled = true;
-		};
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [settings.analyticsId, settings.analyticsEnabled, settings.user?.id, settings.user?.clerk_id, settings.user?.cloud_subscribed, (settings.user as any)?.app_entitled, (settings.user as any)?.subscription_plan]);
-
 	// When user becomes a Pro subscriber, default to cloud transcription (one-time)
 	useEffect(() => {
 		if (!isSettingsLoaded) return;
@@ -1964,14 +1887,6 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 		// authoritative: a failed latest write is rolled back below.
 		setSettings((current) => ({ ...current, ...updates }) as Settings);
 
-		// Every settings mutation funnels through here, which makes this the one
-		// place that can answer "which controls do people actually change" without
-		// wiring ~40 call sites. The payload is redacted to booleans and numbers
-		// before it leaves — see lib/analytics/settings-change.
-		captureSettingsChange(
-			updates as Record<string, unknown>,
-			typeof window === "undefined" ? undefined : window.location.pathname,
-		);
 		const clearsAccount = "user" in updates && !updates.user;
 		// Sign-out (user → null) must invalidate any loadUser() request that is
 		// currently in flight so the cleared session can't be resurrected when a
@@ -2158,24 +2073,6 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 				throw new Error(
 					"account response did not contain verified free or paid plan truth",
 				);
-			}
-
-			// if user was not logged in, send posthog event and bridge identity
-			if (!settings.user?.id) {
-				posthog.capture("app_login", {
-					email: userData.email,
-				});
-				// Bridge app identity → website identity via email alias
-				// This merges the anonymous app profile with any website profile
-				// that used the same email during checkout
-				if (userData.email) {
-					posthog.alias(userData.email);
-					posthog.people?.set({
-						email: userData.email,
-						app_user_id: userData.id,
-						login_source: "app",
-					});
-				}
 			}
 
 			await updateSettings({ user: userData }, requestStillCurrent);

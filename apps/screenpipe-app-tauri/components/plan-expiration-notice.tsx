@@ -5,7 +5,6 @@
 
 import { useEffect } from "react";
 import { ArrowRight, Clock } from "lucide-react";
-import posthog from "posthog-js";
 import {
   hasBillingSubscriptionEntitlement,
   planDisplayName,
@@ -65,13 +64,6 @@ export function PlanExpirationNotice({
 
   useEffect(() => {
     if (daysRemaining === null || expirationIso === null) return;
-    posthog.capture("plan_expiration_notice_viewed", {
-      surface: variant,
-      plan: plan ?? null,
-      plan_name: planName,
-      days_remaining: daysRemaining,
-      expires_at: expirationIso,
-    });
   }, [daysRemaining, expirationIso, plan, planName, variant]);
 
   if (!expiration) return null;
@@ -80,13 +72,6 @@ export function PlanExpirationNotice({
     expiration.daysRemaining === 1 ? "day" : "days"
   }`;
   const handleClick = () => {
-    posthog.capture("plan_expiration_notice_clicked", {
-      surface: variant,
-      plan: plan ?? null,
-      plan_name: planName,
-      days_remaining: daysRemaining,
-      expires_at: expirationIso,
-    });
     onClick();
   };
 

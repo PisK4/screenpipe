@@ -115,15 +115,6 @@ describe("TimelineChoice", () => {
     expect(mocks.updateSettings).toHaveBeenCalledWith({
       disableScreenshots: false,
     });
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "onboarding_timeline_choice",
-      expect.objectContaining({
-        capture_choice_version: 2,
-        screenshots_enabled: true,
-        device_tier: "low",
-        followed_recommendation: false,
-      }),
-    );
     expect(handleNextSlide).toHaveBeenCalledTimes(1);
   });
 
@@ -142,10 +133,6 @@ describe("TimelineChoice", () => {
     expect(handleNextSlide).not.toHaveBeenCalled();
     expect(await screen.findByRole("alert")).toHaveTextContent(
       /couldn't save that choice/i,
-    );
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "onboarding_timeline_choice_failed",
-      { stage: "persist" },
     );
   });
 

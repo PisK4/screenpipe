@@ -1,21 +1,10 @@
 // screenpipe — AI that knows everything you've seen, said, or heard
 // https://screenpipe.com
-import { useFeatureFlagEnabled } from "posthog-js/react";
-import posthog from "posthog-js";
 import { localFetch } from "@/lib/api";
 
-export const WORKFLOWS_FLAG = "workflows";
-export function isWorkflowsRolloutEnabled(flag: unknown): boolean {
-  return flag === true;
-}
+/** Workflows 在本地版恒开：PostHog 远控 flag 随遥测一并删除（2026-11-19 用户决定）。 */
 export function useWorkflowsRolloutEnabled(): boolean {
-  const flag = useFeatureFlagEnabled(WORKFLOWS_FLAG);
-  return process.env.NEXT_PUBLIC_SCREENPIPE_WEB_DEV === "mock" || isWorkflowsRolloutEnabled(flag);
-}
-export function requireWorkflowsRollout(): void {
-  if (!isWorkflowsRolloutEnabled(posthog.isFeatureEnabled?.(WORKFLOWS_FLAG))) {
-    throw new Error("Workflows is not available for this account yet.");
-  }
+  return true;
 }
 
 /** The engine starts closed; await this before dispatching a user-requested run. */

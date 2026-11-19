@@ -149,13 +149,6 @@ describe("TrialActivationPaywall", () => {
       await screen.findByText("Checkout closed before payment was confirmed"),
     ).toBeInTheDocument();
     expect(submitSpy).not.toHaveBeenCalled();
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "trial_activation_card_checkout_returned_without_status",
-      {
-        experiment: "first-summary-card-trial-v1",
-        variant: "summary_first",
-      },
-    );
     expect(
       window.sessionStorage.getItem(TRIAL_ACTIVATION_CHECKOUT_STATE_KEY),
     ).toBe("returned");

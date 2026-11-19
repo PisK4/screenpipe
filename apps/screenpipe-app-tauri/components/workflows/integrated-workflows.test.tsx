@@ -2,7 +2,6 @@
 // https://screenpipe.com
 
 import React from "react";
-import posthog from "posthog-js";
 import { act, fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { RecordingStatus } from "@/components/recording-status";
@@ -12,9 +11,6 @@ import { DeviceWorkflows as IntegratedWorkflows, workflowAgentTask } from "./int
 // DeviceWorkflows is normally mounted beneath the app shell's settings and policy providers.
 vi.mock("@/lib/hooks/use-settings", () => ({
   useSettings: () => ({ settings: { aiPresets: [], user: {} }, updateSettings: vi.fn() }),
-}));
-vi.mock("@/lib/hooks/use-model-upsell-gating", () => ({
-  useModelUpsellGating: () => false,
 }));
 vi.mock("@/lib/hooks/use-managed-policy", () => ({
   useManagedPolicy: () => ({ isManagedDeployment: false, policy: {} }),
@@ -45,7 +41,6 @@ vi.mock("@/components/connected-share-dialog", () => ({
 vi.mock("@/components/settings/connections-section", () => ({
   ConnectionsSection: ({ panelOnly, focusConnectionId, focusScopeVariant, focusRequestId, onConnectionClose }: any) => !focusRequestId ? null : <div role="dialog" aria-label="Connection setup"><p>{panelOnly ? "Panel only" : "All connections"} {focusConnectionId} {focusScopeVariant}</p><button onClick={onConnectionClose}>Close connection</button></div>,
 }));
-vi.mock("posthog-js", () => ({ default: { capture: vi.fn() } }));
 
 it("renders the native recording dot and opens device controls in Workflows", async () => {
   render(<IntegratedWorkflows active onModeChange={vi.fn()} recordingStatus={
@@ -126,7 +121,7 @@ it("opens the existing sharing review from the selected workflow in the main app
   expect(screen.getByRole("textbox", { name: "Workflow title" })).toHaveValue("Research synthesis");
 });
 
-vi.mock("@/lib/workflows/rollout", () => ({ useWorkflowsRolloutEnabled: () => true, requireWorkflowsRollout: vi.fn() }));
+vi.mock("@/lib/workflows/rollout", () => ({ useWorkflowsRolloutEnabled: () => true}));
 
 it("hands off workflow identity without embedding captured content", async () => {
   const { fixtureWorkflowAnalysis } = await import("@screenpipe/workflows-ui/fixture");
@@ -158,8 +153,6 @@ it("keeps catalog search and refresh alongside local document filters", async ()
 
 it("waits for the catalog then opens the exact workflow once across delivery retries", async () => {
   sessionStorage.clear();
-  const posthog = (await import("posthog-js")).default;
-  vi.mocked(posthog.capture).mockClear();
   const { rememberWorkflowReview } = await import("@/lib/workflows/notification");
   const request = { key: "cold-start", workflowId: "wf-fixture-4" };
   rememberWorkflowReview(request);
@@ -168,28 +161,16 @@ it("waits for the catalog then opens the exact workflow once across delivery ret
   expect(await screen.findByRole("button", { name: "More workflow actions" })).toBeVisible();
   expect(screen.getByRole("textbox", { name: "Workflow title" })).toHaveValue("Research synthesis");
   act(() => rememberWorkflowReview(request));
-  await waitFor(() => expect(vi.mocked(posthog.capture).mock.calls.filter(c => c[0] === "workflow_notification_opened")).toHaveLength(1));
-  expect(sessionStorage.getItem("screenpipe:workflow-review-request")).toBeNull();
+  await waitFor(() => expect(sessionStorage.getItem("screenpipe:workflow-review-request")).toBeNull());
+  expect(screen.getByRole("textbox", { name: "Workflow title" })).toHaveValue("Research synthesis");
 });
 
 it("recovers a removed workflow into the catalog without claiming it opened", async () => {
   sessionStorage.clear();
-  const posthog = (await import("posthog-js")).default;
-  vi.mocked(posthog.capture).mockClear();
   const { rememberWorkflowReview } = await import("@/lib/workflows/notification");
   rememberWorkflowReview({ key: "missing", workflowId: "wf-missing" });
   window.history.replaceState(null, "", "/home?mode=workflows");
   render(<IntegratedWorkflows active onModeChange={vi.fn()} recordingStatus={null} />);
   expect(await screen.findByText("This workflow is no longer available. Your other workflows are shown below.")).toBeVisible();
   expect(screen.getByRole("heading", { name: "Workflows", level: 1 })).toBeVisible();
-  expect(posthog.capture).toHaveBeenCalledWith("workflow_notification_open_failed", expect.objectContaining({ reason: "workflow_unavailable" }));
-});
-
- it("wires visible device Workflows visits to explicit telemetry", async () => {
-  vi.mocked(posthog.capture).mockClear();
-  const app = render(<IntegratedWorkflows active={false} onModeChange={vi.fn()} recordingStatus={null} />);
-  expect(posthog.capture).not.toHaveBeenCalledWith("workflow_opened", expect.anything());
-  app.rerender(<IntegratedWorkflows active onModeChange={vi.fn()} recordingStatus={null} />);
-  await screen.findByRole("heading", { name: "Research synthesis" });
-  expect(posthog.capture).toHaveBeenCalledWith("workflow_opened", expect.objectContaining({ surface: "desktop_workflows", workflow_source: "device" }));
 });

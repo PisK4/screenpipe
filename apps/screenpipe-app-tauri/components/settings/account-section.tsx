@@ -51,7 +51,6 @@ import { onOpenUrl } from "@tauri-apps/plugin-deep-link";
 import { syncFetchOrThrow } from "@/lib/sync-fetch";
 import { useTauriEvent } from "@/lib/hooks/use-tauri-event";
 import { useHealthCheck } from "@/lib/hooks/use-health-check";
-import posthog from "posthog-js";
 import { describeDeepLinkForLog } from "@/lib/utils/deep-link-log";
 import { screenpipeWebUrl } from "@/lib/web-url";
 import { tauriFetchWithDeadline } from "@/lib/http/tauri-fetch";
@@ -111,15 +110,6 @@ function hasExistingStripeSubscriptionPlan(plan: string | null | undefined): boo
   if (!plan) return false;
   const normalized = plan.toLowerCase();
   return normalized !== "none" && normalized !== "lifetime";
-}
-
-function analyticsDistinctId(enabled: boolean): string | undefined {
-  if (!enabled) return undefined;
-  try {
-    return posthog.get_distinct_id?.();
-  } catch {
-    return undefined;
-  }
 }
 
 /**
@@ -308,10 +298,6 @@ export function AccountSection() {
     const billingUrl = new URL(BILLING_URL);
     billingUrl.searchParams.set("target_plan", targetPlan);
     billingUrl.searchParams.set("interval", "month");
-    posthog.capture("desktop_business_capacity_upgrade_opened", {
-      current_plan: subscriptionPlan,
-      target_plan: targetPlan,
-    });
     await openExternalUrl(billingUrl.toString());
   };
 
@@ -429,9 +415,6 @@ export function AccountSection() {
               } as AppUser,
             });
             await loadUser(currentUser.token, true);
-            posthog.capture("desktop_upgrade_subscription_activated", {
-              source: upgradeSource,
-            });
             toast({
               title: ui("Subscription activated"),
               description: ui("Screenpipe Business is ready"),
@@ -470,12 +453,6 @@ export function AccountSection() {
     const targetTier = targetPlan === "standard" ? "basic" : "business";
     if (!settings.user?.id || !settings.user.token) {
       savePendingBusinessCheckout(selection);
-      posthog.capture("desktop_upgrade_login_started", {
-        source: selection.source,
-        interval: selection.interval,
-        offer_version: selection.offerVersion,
-        pricing_experiment_variant: selection.experimentVariant,
-      });
       await commands.openLoginWindow(null, null);
       return;
     }
@@ -485,15 +462,6 @@ export function AccountSection() {
       hasExistingStripeSubscriptionPlan(subscriptionPlan) &&
       !hasExpiringProfilePlan
     ) {
-      posthog.capture("cloud_plan_upgrade_billing_opened", {
-        from_plan: subscriptionPlan,
-        target_plan: targetPlan,
-        interval: selection.interval,
-        source: selection.source,
-        offer_version: selection.offerVersion,
-        pricing_experiment_key: selection.experimentKey,
-        pricing_experiment_variant: selection.experimentVariant,
-      });
       try {
         const billingUrl = new URL(BILLING_URL);
         billingUrl.searchParams.set("target_plan", targetPlan);
@@ -505,14 +473,6 @@ export function AccountSection() {
       return;
     }
     if (!isSignedInBusinessSubscriber || hasExpiringProfilePlan) {
-      posthog.capture("desktop_upgrade_checkout_started", {
-        plan: targetPlan,
-        interval: selection.interval,
-        source: selection.source,
-        offer_version: selection.offerVersion,
-        pricing_experiment_key: selection.experimentKey,
-        pricing_experiment_variant: selection.experimentVariant,
-      });
       try {
         const response = await fetch(SUBSCRIPTION_CHECKOUT_URL, {
           method: "POST",
@@ -523,9 +483,6 @@ export function AccountSection() {
             token: settings.user.token,
             returnUrl: ACCOUNT_URL,
             origin: selection.source,
-            posthog_distinct_id: analyticsDistinctId(
-              settings.analyticsEnabled !== false,
-            ),
             source_tracking_id: `desktop-${targetTier}-upgrade-v1`,
             product_tier: targetTier,
             internal_plan: targetPlan,
@@ -549,27 +506,12 @@ export function AccountSection() {
         }
 
         await openExternalUrl(data.url);
-        posthog.capture("desktop_upgrade_checkout_opened", {
-          plan: "pro",
-          interval: selection.interval,
-          source: selection.source,
-          destination_type: data.type || "checkout",
-          offer_version: selection.offerVersion,
-          pricing_experiment_variant: selection.experimentVariant,
-        });
         startSubscriptionPolling();
       } catch (error) {
         toast({
           title: ui("Failed to start checkout"),
           description: String(error),
           variant: "destructive",
-        });
-        posthog.capture("desktop_upgrade_checkout_failed", {
-          source: selection.source,
-          interval: selection.interval,
-          offer_version: selection.offerVersion,
-          reason:
-            error instanceof Error ? error.message.slice(0, 160) : "unknown",
         });
       } finally {
         setCheckoutBusy(false);
@@ -586,12 +528,6 @@ export function AccountSection() {
     if (!settings.user?.token) return;
     const pending = consumePendingBusinessCheckout();
     if (!pending) return;
-    posthog.capture("desktop_upgrade_login_resumed", {
-      source: pending.source,
-      interval: pending.interval,
-      offer_version: pending.offerVersion,
-      pricing_experiment_variant: pending.experimentVariant,
-    });
     void checkoutHandlerRef.current({
       ...pending,
       source: `${pending.source}-login-resume`.slice(0, 100),
@@ -600,7 +536,6 @@ export function AccountSection() {
 
   useTauriEvent<{ source?: string }>("tray-upgrade", (event) => {
     const source = event.payload?.source || "tray-upgrade";
-    posthog.capture("desktop_upgrade_surface_opened", { source });
     focusUpgradeCard(source);
   });
 

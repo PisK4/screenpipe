@@ -6,7 +6,6 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Building2, CreditCard, Download, KeyRound, LogIn, RefreshCw } from "lucide-react";
-import posthog from "posthog-js";
 import { open as openUrl } from "@tauri-apps/plugin-shell";
 import {
   arch as getOsArch,
@@ -334,30 +333,6 @@ export function AppEntitlementGate({
     }
     if (gateReportedRef.current) return;
     gateReportedRef.current = true;
-    posthog.capture("app_entitlement_gate_shown", {
-      logged_in: Boolean(user?.token),
-      // Must follow the same precedence as the render branches below (and as
-      // `gate_path`). Checking unknown-policy before enterprise-app reported
-      // "plan_verification_required" for users who were actually looking at the
-      // "enterprise app required" screen — both flags can be true at once.
-      reason: shouldGateForEnterpriseLogin
-        ? "enterprise_login_required"
-        : shouldGateForEnterpriseApp
-          ? "enterprise_app_required"
-          : shouldGateForConsumerLogin
-            ? "consumer_login_required"
-            : "plan_verification_required",
-      plan: user?.subscription_plan ?? null,
-      app_entitled: user?.app_entitled ?? null,
-      // Diagnostics for the enterprise post-update loop (SCR-132).
-      enterprise: isManagedDeployment,
-      token_pending: tokenPending,
-      gate_path: shouldGateForEnterpriseLogin
-        ? "enterprise_login"
-        : shouldGateForEnterpriseApp
-          ? "enterprise_app"
-          : "entitlement",
-    });
   }, [
     isSettingsLoaded,
     shouldGate,
@@ -441,9 +416,6 @@ export function AppEntitlementGate({
   ]);
 
   const openPricing = useCallback(() => {
-    posthog.capture("app_entitlement_choose_plan_clicked", {
-      logged_in: Boolean(user?.token),
-    });
     // Hand the Clerk token to the web checkout so it pins customer_email +
     // metadata.user_id to THIS account — prevents the "paid with a different
     // email in Stripe -> still locked" mismatch.
@@ -454,7 +426,6 @@ export function AppEntitlementGate({
   }, [user?.token]);
 
   const openLogin = useCallback(() => {
-    posthog.capture("app_entitlement_login_clicked");
     commands.openLoginWindow(null, null);
   }, []);
 
@@ -467,7 +438,6 @@ export function AppEntitlementGate({
       // verify=true asks the server to consult Stripe directly, so a user who
       // just paid unlocks immediately instead of waiting for the webhook.
       await loadUser(token, true);
-      posthog.capture("app_entitlement_refresh_clicked");
     } catch (err) {
       const message = err instanceof Error ? err.message : "refresh failed";
       setRefreshError(message);
@@ -493,9 +463,6 @@ export function AppEntitlementGate({
 
   const downloadEnterpriseApp = useCallback(() => {
     const url = getEnterpriseDownloadUrl();
-    posthog.capture("app_entitlement_enterprise_download_clicked", {
-      org_name: enterpriseAccount?.org_name ?? null,
-    });
     openUrl(url).catch(() => window.open(url, "_blank"));
   }, [enterpriseAccount?.org_name]);
 
@@ -564,11 +531,6 @@ export function AppEntitlementGate({
       const delay = Math.min(3_000 * 2 ** (attempt - 1), 60_000);
       timer = setTimeout(() => void run(), delay);
     };
-
-    posthog.capture("app_entitlement_autoverify_poll_started", {
-      plan: user?.subscription_plan ?? null,
-      app_entitled: user?.app_entitled ?? null,
-    });
     // Fire the first verify immediately (preserving the old one-shot's instant
     // check so a just-paid user unlocks fast), then `run` schedules the backoff.
     void run();
@@ -627,9 +589,6 @@ export function AppEntitlementGate({
     const previouslyAuthenticated = prevEnterpriseAuthenticatedRef.current;
     prevEnterpriseAuthenticatedRef.current = isManagedAuthenticated;
     if (previouslyAuthenticated !== false || !isManagedAuthenticated) return;
-    posthog.capture("enterprise_auth_recording_restored", {
-      authentication_state: authenticationState,
-    });
     // Native credential verification owns Enterprise capture startup. A
     // webview restart here can race it, or disappear halfway through stop/start.
   }, [
@@ -649,9 +608,6 @@ export function AppEntitlementGate({
     const previouslyGated = prevGateRef.current;
     prevGateRef.current = shouldGate;
     if (previouslyGated !== true || shouldGate) return;
-    posthog.capture("app_entitlement_restored", {
-      plan: user?.subscription_plan ?? null,
-    });
     resumeRecordingAfterGate(true);
   }, [
     devBypass,

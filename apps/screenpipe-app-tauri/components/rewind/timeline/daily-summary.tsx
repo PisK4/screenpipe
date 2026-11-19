@@ -15,7 +15,6 @@ import {
 	X,
 } from "lucide-react";
 import { endOfDay, format, isSameDay, startOfDay } from "date-fns";
-import posthog from "posthog-js";
 
 import { MemoizedReactMarkdown } from "@/components/markdown";
 import { Button } from "@/components/ui/button";
@@ -208,11 +207,6 @@ export function TimelineDailySummary({
 			setError("");
 			setErrorUpgrade(null);
 			setCopied(false);
-			posthog.capture("timeline_daily_summary_generation_started", {
-				selected_date: dateId,
-				is_today: isSameDay(requestedDate, new Date()),
-				prompt_version: DAILY_SUMMARY_PROMPT_VERSION,
-			});
 
 			try {
 				const range = dailySummaryTimeRange(requestedDate);
@@ -231,29 +225,11 @@ export function TimelineDailySummary({
 				setSummary(completedSummary);
 				cacheSummary(requestedDate, completedSummary);
 				setStatus("complete");
-				posthog.capture("timeline_daily_summary_generated", {
-					selected_date: dateId,
-					duration_ms: Math.round(performance.now() - startedAt),
-					summary_length: completedSummary.length,
-					prompt_version: DAILY_SUMMARY_PROMPT_VERSION,
-					runtime: "pi-agent",
-					model: dailySummaryPreset.model,
-					format_valid: formatFailures.length === 0,
-					format_failure_count: formatFailures.length,
-				});
 			} catch (generationError) {
 				if (
 					generationError instanceof Error &&
 					generationError.name === "AbortError"
 				) {
-					posthog.capture("timeline_daily_summary_cancelled", {
-						selected_date: dateId,
-						duration_ms: Math.round(performance.now() - startedAt),
-						reason:
-							typeof controller.signal.reason === "string"
-								? controller.signal.reason
-								: "aborted",
-					});
 					return;
 				}
 				console.error("daily summary generation failed", generationError);
@@ -261,14 +237,6 @@ export function TimelineDailySummary({
 				setStatus("error");
 				setError(presented.message);
 				setErrorUpgrade(presented.upgrade);
-				posthog.capture("timeline_daily_summary_failed", {
-					selected_date: dateId,
-					error_kind: presented.kind,
-					reason:
-						generationError instanceof Error
-							? generationError.message.slice(0, 120)
-							: "unknown",
-				});
 			}
 		},
 		[aiConnections, currentDate, dailySummaryPreset, dateId],
@@ -276,10 +244,6 @@ export function TimelineDailySummary({
 
 	const handleTriggerClick = useCallback(() => {
 		const cachedSummary = summary || readCachedSummary(currentDate);
-		posthog.capture("timeline_daily_summary_clicked", {
-			selected_date: dateId,
-			has_cached_summary: Boolean(cachedSummary),
-		});
 
 		// 缓存是本地结果：直接打开，绝不触发推理。
 		if (cachedSummary) {

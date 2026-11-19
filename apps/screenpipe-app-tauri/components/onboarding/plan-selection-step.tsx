@@ -5,7 +5,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import posthog from "posthog-js";
 import { useSettings } from "@/lib/hooks/use-settings";
 import { screenpipeWebUrl } from "@/lib/web-url";
 import {
@@ -69,9 +68,6 @@ export default function PlanSelectionStep({
     setBusy(true);
     setError(null);
     try {
-      posthog.capture("onboarding_card_checkout_started", {
-        destination_type: "hosted_stripe_payment_element",
-      });
       submitHostedCheckoutStart({
         locale,
         hostedCheckoutUrl: HOSTED_CHECKOUT_URL,
@@ -154,9 +150,6 @@ export default function PlanSelectionStep({
         setConfirmationTimedOut(true);
         setBusy(false);
         setError(ui("Account confirmation is taking longer than expected"));
-        posthog.capture("onboarding_card_checkout_confirmation_timed_out", {
-          poll_attempts: pollAttemptsRef.current,
-        });
         return;
       }
       timer = setTimeout(poll, CHECKOUT_POLL_INTERVAL_MS);
@@ -183,14 +176,6 @@ export default function PlanSelectionStep({
       return;
     }
     advancedRef.current = true;
-    posthog.capture("onboarding_card_checkout_completed");
-    posthog.capture("onboarding_plan_activated", {
-      plan: user?.subscription_plan || "unknown",
-      confirmation:
-        user?.has_payment_method === true
-          ? "payment_method"
-          : "existing_entitlement",
-    });
     void handleNextSlide();
   }, [
     checkoutResolved,

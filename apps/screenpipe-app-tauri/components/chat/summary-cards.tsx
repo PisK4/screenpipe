@@ -13,7 +13,6 @@ import {
   Pin,
   Zap,
 } from "lucide-react";
-import posthog from "posthog-js";
 import { PipeAIIconLarge } from "@/components/pipe-ai-icon";
 import { type TemplatePipe } from "@/lib/hooks/use-pipes";
 import {
@@ -206,14 +205,6 @@ export function SummaryCards({
   useEffect(() => {
     const visibleSlugs = impressionSignature.split(":").filter(Boolean);
     for (const [index, slug] of visibleSlugs.entries()) {
-      posthog.capture(
-        "home_card_impression",
-        homeCardImpressionProperties(
-          entryCardForHomeTemplate(slug),
-          index + 1,
-          index === 0 ? "hero" : index === 1 ? "secondary" : "quick_action",
-        ),
-      );
     }
   }, [impressionSignature]);
 
@@ -225,11 +216,6 @@ export function SummaryCards({
   const handleCardClick = (pipe: TemplatePipe) => {
     onPreviewPrompt?.(null);
     const entryCard = entryCardForHomeTemplate(pipe.name);
-    posthog.capture("home_card_clicked", {
-      kind: pipe.featured ? "template_featured" : "template_discover",
-      template_name: pipe.name,
-      card: entryCard,
-    });
     const prompt =
       pipe.name === AUTOMATE_MY_WORK_TEMPLATE_NAME
         ? buildAutomateMyWorkPrompt(existingPipes)
@@ -242,9 +228,6 @@ export function SummaryCards({
   // changed since they were saved (#5239). Run lives inside the dialog.
   const handleCustomTemplateClick = (template: CustomTemplate) => {
     onPreviewPrompt?.(null);
-    posthog.capture("home_card_clicked", {
-      kind: "custom_template",
-    });
     setEditingTemplate(template);
   };
 
@@ -370,9 +353,6 @@ export function SummaryCards({
               )}
               onClick={() => {
                 onPreviewPrompt?.(null);
-                posthog.capture("home_card_clicked", {
-                  kind: "quick_summary_chip",
-                });
                 const prompt = `Analyze my screen and audio recordings from today.\n\nUser instructions: ${task.previewPrompt}\n\nOnly report activities you can verify from the recordings. If uncertain, say so. Format with clear headings and bullet points.`;
                 onSendMessage(
                   prompt,
@@ -432,7 +412,6 @@ export function SummaryCards({
         <button
           type="button"
           onClick={() => {
-            posthog.capture("home_card_clicked", { kind: "custom_summary_open" });
             setShowBuilder(true);
           }}
           data-testid="custom-summary-open"
@@ -478,9 +457,6 @@ export function SummaryCards({
           open={showBuilder}
           onClose={() => setShowBuilder(false)}
           onGenerate={(prompt, timeRange) => {
-            posthog.capture("home_card_clicked", {
-              kind: "custom_summary_generate",
-            });
             setShowBuilder(false);
             onSendMessage(
               prompt,
@@ -507,9 +483,6 @@ export function SummaryCards({
             setEditingTemplate(null);
           }}
           onGenerate={(prompt) => {
-            posthog.capture("home_card_clicked", {
-              kind: "custom_template_run",
-            });
             setEditingTemplate(null);
             onSendMessage(
               prompt,

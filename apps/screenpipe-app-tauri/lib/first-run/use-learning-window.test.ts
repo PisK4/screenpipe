@@ -107,10 +107,6 @@ describe("native first-run summary projection", () => {
 
     await waitFor(() => expect(result.current.phase).toBe("ready"));
     expect(result.current.chatId).toBe("first-run-native-chat");
-    expect(mocks.capture).not.toHaveBeenCalledWith(
-      "first_run_learning_resolved",
-      expect.anything(),
-    );
   });
 
   it("preserves an unread ready card even if an older version stamped it shown", async () => {
@@ -220,10 +216,6 @@ describe("native first-run summary projection", () => {
 
     expect(mocks.setOnboardingStep).toHaveBeenCalledWith(
       "trial-activation-v1-paywall",
-    );
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "first_run_summary_rendered",
-      expect.objectContaining({ variant: "summary_first" }),
     );
     expect(result.current.activationState).toBe("paywall");
   });

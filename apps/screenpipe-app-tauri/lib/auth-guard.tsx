@@ -11,7 +11,6 @@ import { useEnterpriseBuildStatus } from "@/lib/hooks/use-is-enterprise-build";
 import { LOCAL_EDITION } from "@/lib/local-edition";
 import { toast } from "@/components/ui/use-toast";
 import { ToastAction } from "@/components/ui/toast";
-import posthog from "posthog-js";
 import { commands } from "@/lib/utils/tauri";
 import { PROD_WEB_BASE, screenpipeWebBase, screenpipeWebUrl } from "@/lib/web-url";
 
@@ -179,14 +178,6 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     async (context?: { source?: string; status?: number | null }) => {
       if (!tokenRef.current) return; // already signed out
       console.warn("auth-guard: session expired, clearing");
-      // Capture WHY the session dropped so a transient post-update 401 (token
-      // briefly invalid while the encrypted secret store re-hydrates) can be
-      // told apart from a real sign-out. Without this the Bungalow enterprise
-      // post-update loop (SCR-132) is invisible in PostHog.
-      posthog.capture("session_expired", {
-        source: context?.source ?? "verify_token",
-        status: context?.status ?? null,
-      });
       // A verified 401 is not a hydration failure. Clear the entire account
       // so the persisted id cannot masquerade as an indefinitely pending token.
       await updateSettings({ user: null as any });
@@ -317,12 +308,6 @@ export function installAuthInterceptor(
           apiHost = u.host;
           apiPath = u.pathname;
         } catch {}
-        posthog.capture("session_expired", {
-          source: "fetch_interceptor",
-          status: res.status,
-          api_host: apiHost,
-          api_path: apiPath,
-        });
         await clearSession();
         showSignedOutToast();
       }

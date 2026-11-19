@@ -5,7 +5,6 @@
 "use client";
 
 import React from "react";
-import posthog from "posthog-js";
 
 import {
   Dialog,
@@ -75,13 +74,6 @@ export function TrialActivationPaywall({
       );
       submissionStartedRef.current = false;
       setReturnedWithoutStatus(true);
-      posthog.capture(
-        "trial_activation_card_checkout_returned_without_status",
-        {
-          experiment: "first-summary-card-trial-v1",
-          variant: "summary_first",
-        },
-      );
     };
 
     observeReturnWithoutStatus();
@@ -118,11 +110,6 @@ export function TrialActivationPaywall({
     setReturnedWithoutStatus(false);
     setError(null);
     try {
-      posthog.capture("trial_activation_card_checkout_started", {
-        experiment: "first-summary-card-trial-v1",
-        variant: "summary_first",
-        destination_type: "hosted_stripe_payment_element",
-      });
       window.sessionStorage.setItem(
         TRIAL_ACTIVATION_CHECKOUT_STATE_KEY,
         "pending",

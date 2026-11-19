@@ -55,10 +55,6 @@ import { Input } from "@/components/ui/input";
 import { PipeTriggerPicker } from "./pipe-trigger-picker";
 import { PipePresetChain } from "./pipe-preset-chain";
 import { ProviderAutomationsPanel } from "./provider-automations-panel";
-import {
-  CloudAgentRunner,
-  type CloudAgentConfig,
-} from "./cloud-agent-runner";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   Select,
@@ -89,7 +85,6 @@ import {
   shouldShowInMyPipes,
 } from "@/lib/utils/pipe-visibility";
 import { CloudPipesTab } from "./cloud-pipes-tab";
-import { useCloudAgentRunnerRolloutEnabled } from "@/lib/cloud-agent-rollout";
 import {
   writeTextFile,
   readTextFile,
@@ -155,7 +150,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { PostInstallConnectionsModal } from "@/components/post-install-connections-modal";
-import posthog from "posthog-js";
 import { MarkdownBlock } from "@/components/chat/markdown-block";
 import { useDeviceMonitor } from "@/lib/hooks/use-device-monitor";
 import { Monitor, Wifi, WifiOff, ScanSearch, Lock } from "lucide-react";
@@ -492,7 +486,6 @@ interface PipeConfig {
   agent: string;
   model: string;
   provider?: string;
-  cloud_agent?: CloudAgentConfig | null;
   effort?: PipeEffort;
   preset?: string | string[];
   enterprise_managed?: boolean;
@@ -1188,9 +1181,6 @@ export function PipesSection() {
   const [pipeTypeFilter, setPipeTypeFilter] = useState<"local" | "cloud">("local");
   // "cloud" (the org's cloud runner) is a managed-deployment-only surface.
   const { isManagedDeployment } = useManagedPolicy();
-  // The user-owned cloud-agent runner is an early rollout. Fail closed while
-  // PostHog is unresolved so the normal on-device runner remains the default.
-  const cloudAgentRunnerEnabled = useCloudAgentRunnerRolloutEnabled();
   // Favorites — per-machine preference persisted via /pipes/favorites.
   // `showOnly` toggles a filter that hides non-starred pipes.
   const pipeFavorites = usePipeFavorites();
@@ -1238,12 +1228,6 @@ export function PipesSection() {
     } catch {
       // sessionStorage unavailable — funnel will miss this attempt, not fatal
     }
-    posthog.capture("pipe_generation_started", {
-      generation_id: generationId,
-      prompt_length: value.length,
-      baseline_pipe_count: baseline.length,
-      source,
-    });
 
     navigateHomeAndPrefill({
       context: PIPE_CREATION_PROMPT,
@@ -1327,7 +1311,6 @@ export function PipesSection() {
       const data = await res.json();
       if (data.error) throw new Error(data.error);
       await commands.copyTextToClipboard(data.url);
-      posthog.capture("pipe_shared_public", { pipe_name: pipe.config.name, pipe_id: data.id });
       toast({ title: ui("Link copied!"), description: data.url });
     } catch (err: any) {
       toast({ title: ui("Failed to share scheduled task"), description: err.message, variant: "destructive" });
@@ -1743,10 +1726,6 @@ export function PipesSection() {
         version,
         shared_at: new Date().toISOString(),
       });
-      posthog.capture(
-        existing ? "team_pipe_update_pushed" : "team_pipe_shared",
-        { pipe: name, version }
-      );
       toast({
         title: existing ? ui("Update pushed (v{value1})", { value1: version }) : ui("Shared with team"),
         description: existing
@@ -1769,7 +1748,6 @@ export function PipesSection() {
     if (!id) return;
     try {
       await team.deleteConfig(id);
-      posthog.capture("team_pipe_unshared", { pipe: name });
       toast({
         title: ui("Unshared from team"),
         description: ui("Teammates' copies will be disabled"),
@@ -1803,10 +1781,6 @@ export function PipesSection() {
         content = content.replace(/^name:\s*.*$/m, `name: ${forkName}`);
       }
       await writeTextFile(await join(dir, "pipe.md"), content);
-      posthog.capture("team_pipe_forked", {
-        source: pipe.config.name,
-        fork: forkName,
-      });
       toast({
         title: ui("Forked to \"{value1}\"", { value1: forkName }),
         description: ui("Your editable copy — off by default"),
@@ -1872,9 +1846,6 @@ export function PipesSection() {
               body: JSON.stringify({ enabled: false }),
             });
             changed = true;
-            posthog.capture("team_pipe_disabled_unshared", {
-              pipe: p.config.name,
-            });
             console.log(`[team-pipes] ${p.config.name}: disabled (unshared)`);
           } catch (e) {
             console.warn(`[team-pipes] failed to disable ${p.config.name}:`, e);
@@ -1884,7 +1855,6 @@ export function PipesSection() {
         teamSyncRunning.current = false;
       }
       if (updatedPipes.length > 0) {
-        posthog.capture("team_pipe_auto_updated", { pipes: updatedPipes });
         toast({
           title: ui("Team scheduled tasks updated"),
           description: updatedPipes.join(", "),
@@ -1943,19 +1913,6 @@ export function PipesSection() {
 
     fetchPipes().then((applied) => {
       if (!applied || currentApiBase.current !== apiBase) return;
-      if (!trackedPipesView.current) {
-        trackedPipesView.current = true;
-        setPipes((current) => {
-          if (current.length > 0) {
-            posthog.capture("pipes_viewed", {
-              count: current.length,
-              enabled_count: current.filter(p => p.config.enabled).length,
-              pipes: current.map(p => p.config.name),
-            });
-          }
-          return current;
-        });
-      }
       // Auto-open connection modal for newly installed pipes that have missing connections
       setPipes((current) => {
         for (const pipe of current) {
@@ -2125,7 +2082,6 @@ export function PipesSection() {
       });
       return;
     }
-    posthog.capture("pipe_toggled", { pipe: name, enabled });
     // Optimistic update — flip the switch immediately
     setPipes((prev) =>
       prev.map((p) =>
@@ -2170,7 +2126,6 @@ export function PipesSection() {
   };
 
   const runPipe = async (name: string) => {
-    posthog.capture("pipe_run", { pipe: name });
     setRunningPipe(name);
     try {
       // Wait for any pending config save (e.g. preset change) to land first
@@ -2212,7 +2167,6 @@ export function PipesSection() {
   };
 
   const stopPipe = async (name: string) => {
-    posthog.capture("pipe_stopped", { pipe: name });
     setStoppingPipe(name);
     try {
       const result = await requestPipeStop(name, { apiBase });
@@ -2239,7 +2193,6 @@ export function PipesSection() {
 
   const deletePipe = async (name: string) => {
     if (isEnterpriseManagedName(name)) return;
-    posthog.capture("pipe_deleted", { pipe: name });
     await fetch(`${apiBase}/pipes/${name}`, { method: "DELETE" });
     setExpanded(null);
     setSelectedPipes((prev) => {
@@ -2281,7 +2234,6 @@ export function PipesSection() {
     try {
       const results = await Promise.allSettled(
         Array.from(selectedPipes).filter((name) => !isEnterpriseManagedName(name)).map((name) => {
-          posthog.capture("pipe_deleted", { pipe: name, bulk: true });
           return fetch(`${apiBase}/pipes/${name}`, { method: "DELETE" });
         })
       );
@@ -3169,7 +3121,6 @@ export function PipesSection() {
                           size="sm"
                           className="h-7 gap-1.5 px-2 shrink-0 text-muted-foreground hover:text-foreground"
                           onClick={() => {
-                            posthog.capture("pipe_optimize_started", { source: "row_button" });
                             navigateHomeAndPrefill({
                               context: "the user wants to optimize their pipe",
                               prompt: buildOptimizePrompt(pipe.config.name),
@@ -3202,7 +3153,6 @@ export function PipesSection() {
                           {!isReadOnlyPipe(pipe) && (
                             <DropdownMenuItem
                               onClick={() => {
-                                posthog.capture("pipe_remix_started", { source: "row_button" });
                                 navigateHomeAndPrefill({
                                   context: "the user wants to fork their pipe into a new one",
                                   prompt: buildForkPrompt(pipe.config.name),
@@ -3555,44 +3505,13 @@ export function PipesSection() {
 
                         <div className="p-4">
                           <div className="divide-y divide-border border border-border">
-                            {cloudAgentRunnerEnabled && (
-                              <CloudAgentRunner
-                                pipeName={pipe.config.name}
-                                agent={pipe.config.agent}
-                                cloudAgent={pipe.config.cloud_agent}
-                                apiBase={apiBase}
-                                onSaved={(agent, cloudAgent) => {
-                                  setPipes((previous) =>
-                                    previous.map((candidate) =>
-                                      candidate.config.name === pipe.config.name
-                                        ? {
-                                            ...candidate,
-                                            is_bundled_builtin: false,
-                                            config: {
-                                              ...candidate.config,
-                                              agent,
-                                              cloud_agent: cloudAgent,
-                                            },
-                                          }
-                                        : candidate,
-                                    ),
-                                  );
-                                }}
-                              />
-                            )}
-
-                            {/* Keep the normal on-device controls available when
-                                the cloud-agent rollout is disabled. */}
-                            {(!cloudAgentRunnerEnabled ||
-                              pipe.config.agent !== "cloud-agent") && (
-                              <PipePresetSelector
-                                pipe={pipe}
-                                setPipes={setPipes}
-                                fetchPipes={fetchPipes}
-                                pendingConfigSaves={pendingConfigSaves}
-                                apiBase={apiBase}
-                              />
-                            )}
+                            <PipePresetSelector
+                              pipe={pipe}
+                              setPipes={setPipes}
+                              fetchPipes={fetchPipes}
+                              pendingConfigSaves={pendingConfigSaves}
+                              apiBase={apiBase}
+                            />
                           </div>
                         </div>
 

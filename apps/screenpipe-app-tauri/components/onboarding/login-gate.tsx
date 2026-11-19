@@ -8,7 +8,6 @@ import { msg, useGT, useMessages } from "gt-react";
 import { useSettings } from "@/lib/hooks/use-settings";
 import { commands } from "@/lib/utils/tauri";
 import { motion, AnimatePresence } from "framer-motion";
-import posthog from "posthog-js";
 import { isDevLoginSkipEnabled } from "@/lib/app-entitlement";
 import { ArrowRight } from "lucide-react";
 import { LOCALITY_DETAIL } from "./trust-disclosure";
@@ -282,7 +281,6 @@ const OnboardingLogin: React.FC<OnboardingLoginProps> = ({
   }, [handleNextSlide, isLoggedIn, isSettingsLoaded, suppressAutoAdvance]);
 
   const handleLogin = useCallback(() => {
-    posthog.capture("onboarding_login_clicked");
     setBrowserFailure(null);
     // The user's real default browser reuses the session they already have
     // with Google/etc. instead of asking them to re-type credentials in a cold
@@ -301,7 +299,6 @@ const OnboardingLogin: React.FC<OnboardingLoginProps> = ({
   // Escape hatch when the default browser is unusable or the user never
   // returns to it — falls back to the in-app WebView.
   const handleUseAppWindow = useCallback(() => {
-    posthog.capture("onboarding_login_webview_fallback_clicked");
     setAwaitingBrowser(false);
     setBrowserFailure(null);
     const authMode = suppressAutoAdvance ? "sign-in" : "sign-up";
@@ -309,7 +306,6 @@ const OnboardingLogin: React.FC<OnboardingLoginProps> = ({
   }, [suppressAutoAdvance]);
 
   const handleSkip = useCallback(() => {
-    posthog.capture("onboarding_login_skipped_dev");
     handleNextSlide();
   }, [handleNextSlide]);
 

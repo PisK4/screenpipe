@@ -13,7 +13,7 @@ import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { Rocket, Moon, Sun, Monitor, FlaskConical, ExternalLink, Layers, RefreshCw, Search } from "lucide-react";
+import { Rocket, Moon, Sun, Monitor, ExternalLink, Layers, RefreshCw, Search } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,7 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Settings, type UpdateChannel } from "@/lib/hooks/use-settings";
+import { Settings } from "@/lib/hooks/use-settings";
 import { getVersion } from "@tauri-apps/api/app";
 import { commands } from "@/lib/utils/tauri";
 import { useOnboarding } from "@/lib/hooks/use-onboarding";
@@ -35,7 +35,6 @@ import {
   normalizeUserGoalCategory,
   type UserGoalCategory,
 } from "@/lib/live-views/onboarding-activation";
-import posthog from "posthog-js";
 
 /** Settings search index for this section. Co-located with the component so adding a field here means updating one file. See `SettingsField` in `./settings-search` for the schema. */
 export const searchIndex: SettingsField[] = [
@@ -58,7 +57,6 @@ import {
 } from "@/lib/enterprise/app-update-policy";
 import { getRemoteAutoUpdatePolicy } from "@/lib/desktop-remote-control";
 import { useEnterpriseBuildStatus } from "@/lib/hooks/use-is-enterprise-build";
-import { useExperimentalFeaturesEnabled } from "@/lib/experimental-features";
 import { msg } from "gt-react";
 
 
@@ -69,7 +67,6 @@ export default function GeneralSettings() {
   const m = useMessages();
   const { isManagedDeployment } = useManagedPolicy();
   const enterpriseBuild = useEnterpriseBuildStatus();
-  const experimentalFeaturesEnabled = useExperimentalFeaturesEnabled();
   const { settings, updateSettings } = useSettings();
   const resetOnboarding = useOnboarding((state) => state.resetOnboarding);
   const { toast } = useToast();
@@ -88,10 +85,6 @@ export default function GeneralSettings() {
   const handleUserGoalChange = async (category: UserGoalCategory) => {
     try {
       await updateSettings({ userGoalCategory: category });
-      posthog.capture("user_goal_changed", {
-        goal_category: category,
-        source: "general_settings",
-      });
     } catch (error) {
       console.error("failed to save user goal:", error);
       toast({
@@ -330,38 +323,6 @@ export default function GeneralSettings() {
                   }
                   className="ml-4"
                 />
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {!isManagedDeployment && experimentalFeaturesEnabled && (
-          <Card className="border-border bg-card">
-            <CardContent className="px-3 py-2.5">
-              <div className="flex items-center justify-between gap-4">
-                <div className="flex items-center space-x-2.5">
-                  <FlaskConical className="h-4 w-4 text-muted-foreground shrink-0" />
-                  <div>
-                    <h3 className="text-sm font-medium text-foreground">Release channel</h3>
-                    <p className="text-xs text-muted-foreground">
-                      Pre-release receives new public builds before Standard.
-                    </p>
-                  </div>
-                </div>
-                <Select
-                  value={settings?.updateChannel ?? "stable"}
-                  onValueChange={(value: UpdateChannel) =>
-                    handleSettingsChange({ updateChannel: value })
-                  }
-                >
-                  <SelectTrigger className="w-[140px] h-8">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="stable">Standard</SelectItem>
-                    <SelectItem value="pre-release">Pre-release</SelectItem>
-                  </SelectContent>
-                </Select>
               </div>
             </CardContent>
           </Card>

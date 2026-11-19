@@ -57,7 +57,6 @@ import { ActivitiesSettings, searchIndex as activitiesSearchIndex } from "@/comp
 import { searchIndex as powerSearchIndex } from "@/components/settings/battery-saver-section";
 import { ReferralCard } from "@/components/settings/referral-card";
 import { SettingsSearchInput, SettingsSearchPopover, searchSettingsNav, scrollToSettingsField, type IndexedSettingsField, type SettingsField } from "@/components/settings/settings-search";
-import { ExperimentalShortcutGuide } from "@/components/shortcut-guide";
 
 // Settings search index for the inline ReferralSection defined further down in
 // this file. Lives here because the section itself lives here; same co-location
@@ -100,7 +99,6 @@ const ALL_SETTINGS_FIELDS: IndexedSettingsField[] = [
 ];
 import { useManagedPolicy } from "@/lib/hooks/use-managed-policy";
 import { usePlatform } from "@/lib/hooks/use-platform";
-import posthog from "posthog-js";
 import { msg, useMessages } from "gt-react";
 import { localizeDefinitions } from "@/lib/i18n/definitions";
 import { LOCAL_EDITION } from "@/lib/local-edition";
@@ -262,19 +260,11 @@ function SettingsContent() {
   const results = searchSettingsNav(searchQuery, flatItems, searchableFields);
 
   useEffect(() => {
-    posthog.capture("settings_viewed", {
-      initial_section: section,
-      nav_layout: NAV_LAYOUT_VERSION,
-    });
   // The initial page view should be sent once per settings mount.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    posthog.capture("settings_section_viewed", { section });
-    if (section === "general") {
-      posthog.capture("settings_general_opened");
-    }
     // Reopen here next time rather than dropping the user on a fixed page.
     rememberSettingsSection(section);
   }, [section]);
@@ -283,15 +273,6 @@ function SettingsContent() {
   useEffect(() => { setActiveIndex(0); }, [searchQuery]);
 
   const pickResult = (result: { item: { id: string }; matchedFieldLabel?: string }) => {
-    posthog.capture("settings_search_result_selected", {
-      section: result.item.id,
-      matched_field: Boolean(result.matchedFieldLabel),
-      // 98% of searches resolve to a specific field rather than a section name,
-      // and we were discarding which one — the most direct signal we have about
-      // labels people cannot find. The label is a static string from our own
-      // searchIndex, never anything the user typed or stored.
-      matched_field_label: result.matchedFieldLabel ?? null,
-    });
     setSection(result.item.id as SettingsSection);
     setSearchQuery("");
     searchInputRef.current?.blur();
@@ -517,7 +498,6 @@ function SettingsContent() {
 export default function SettingsPage() {
   return (
     <>
-      <ExperimentalShortcutGuide />
       <Suspense fallback={
         <div className="flex-1 min-w-0 h-full bg-background flex items-center justify-center">
           <div className="text-muted-foreground text-sm">Loading...</div>

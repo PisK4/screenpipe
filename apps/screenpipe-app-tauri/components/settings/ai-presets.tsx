@@ -35,7 +35,6 @@ import { testAiPresetConnection } from "@/lib/utils/ai-preset-connection";
 import { isHostedScreenpipeProvider } from "@/lib/chat/provider-errors";
 import { geminiSelectionUpdate, isGeminiPreset, type AIProviderChoice } from "@/lib/utils/gemini-preset";
 import { CHATGPT_FALLBACK_MODELS } from "@/lib/utils/chatgpt-preset";
-import { openBusinessUpgradeSurface } from "@/lib/upgrade-flow";
 import { Label } from "../ui/label";
 import { Input } from "../ui/input";
 import {
@@ -78,7 +77,6 @@ import {
   ChevronUp,
   GripVertical,
   Share2,
-  Lock,
 } from "lucide-react";
 import {
   DndContext,
@@ -137,7 +135,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
 import { AIPreset, commands } from "@/lib/utils/tauri";
-import { useModelUpsellGating } from "@/lib/hooks/use-model-upsell-gating";
 import {
   aiPresetConnectionFingerprint,
   extractAiProviderErrorMessage,
@@ -269,10 +266,6 @@ const AISection = ({
   // Hosted usage snapshot — Cloudflare rules drive the current dollar meter;
   // legacy deployments keep the weighted "N left today" fallback.
   const usage = useUsageStatus();
-  // Whether to surface the proactive "Business" lock UI. Off unless the PostHog
-  // flag, hydrated local entitlement, and gateway eligibility all agree. The
-  // gateway's `locked` flag only takes visual effect when this is true.
-  const showUpsell = useModelUpsellGating(usage?.upgrade_eligible);
   const [settingsPreset, setSettingsPreset] = useState<
     Partial<AIPreset> | undefined
   >(preset);
@@ -1837,11 +1830,9 @@ const AISection = ({
                           ))}
                         </CommandGroup>
                       )}
-                      <CommandGroup heading={showUpsell && models?.some((m) => !m.free && m.locked) ? "More models" : models?.some((m) => m.free) ? "Included with Screenpipe" : "Available Models"}>
-                        {models?.filter((m) => !m.free).slice().sort((a, b) => ((showUpsell && a.locked) ? 1 : 0) - ((showUpsell && b.locked) ? 1 : 0)).map((model) => {
+                      <CommandGroup heading={models?.some((m) => m.free) ? "Included with Screenpipe" : "Available Models"}>
+                        {models?.filter((m) => !m.free).map((model) => {
                           const costLabel = model.cost_tier === 'low' ? '$' : model.cost_tier === 'medium' ? '$$' : model.cost_tier === 'high' ? '$$$' : model.cost_tier === 'very_high' ? '$$$$' : '';
-                          // Effective lock = gateway said so AND we're allowed to surface it.
-                          const locked = !!model.locked && showUpsell;
                           const cloudflareAllowance = hostedAiAllowanceForModel(usage, model.id);
                           const lowCloudflareAllowance = shouldWarnLowHostedAiAllowance(cloudflareAllowance);
                           const lowLegacyAllowance = !usage?.hosted_ai &&
@@ -1850,17 +1841,7 @@ const AISection = ({
                           <CommandItem
                             key={model.id}
                             value={model.id}
-                            className={locked ? "opacity-60" : undefined}
                             onSelect={async () => {
-                              // Locked = above the user's plan. Review the
-                              // native Business offer instead of selecting it.
-                              if (locked) {
-                                setIsModelPickerOpen(false);
-                                await openBusinessUpgradeSurface(
-                                  "locked-model-picker",
-                                );
-                                return;
-                              }
                               updateSettingsPreset({ model: model.id });
                               setIsModelPickerOpen(false);
                             }}
@@ -1869,18 +1850,12 @@ const AISection = ({
                               <div className="flex items-center justify-between">
                                 <span className="font-medium">{model.name}</span>
                                 <div className="flex items-center gap-1 ml-2">
-                                  {locked && (
-                                    <Badge variant="outline" className="text-[10px] gap-0.5 border-foreground/40 text-foreground/80">
-                                      <Lock className="h-2.5 w-2.5" />
-                                      Business
-                                    </Badge>
-                                  )}
-                                  {!locked && costLabel && <Badge variant="outline" className="text-[10px]">{costLabel}</Badge>}
-                                  {!locked && model.speed === "fast" && <Badge variant="outline" className="text-[10px]">Fast</Badge>}
+                                  {costLabel && <Badge variant="outline" className="text-[10px]">{costLabel}</Badge>}
+                                  {model.speed === "fast" && <Badge variant="outline" className="text-[10px]">Fast</Badge>}
                                   {/* Cloudflare lanes always show percentage remaining; the badge
                                       turns yellow near exhaustion. Legacy counters stay quiet until
                                       they are low. Never render either beside a locked model. */}
-                                  {!locked && (cloudflareAllowance || lowLegacyAllowance) && (
+                                  {(cloudflareAllowance || lowLegacyAllowance) && (
                                     <Badge
                                       variant="outline"
                                       className={`text-[10px] ${lowCloudflareAllowance || lowLegacyAllowance ? "bg-yellow-500/10 text-yellow-700 border-yellow-500/40 dark:text-yellow-400" : ""}`}

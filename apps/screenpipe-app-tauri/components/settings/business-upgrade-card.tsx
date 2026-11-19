@@ -6,7 +6,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, ExternalLinkIcon, Loader2 } from "lucide-react";
-import posthog from "posthog-js";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useSettings } from "@/lib/hooks/use-settings";
@@ -62,15 +61,6 @@ export function BusinessUpgradeCard({
     let active = true;
     setConfigReady(false);
     const params = new URLSearchParams();
-    if (settings.analyticsEnabled !== false) {
-      try {
-        const distinctId = posthog.get_distinct_id?.() || settings.analyticsId;
-        if (distinctId) params.set("distinct_id", distinctId);
-      } catch {
-        if (settings.analyticsId)
-          params.set("distinct_id", settings.analyticsId);
-      }
-    }
     if (currentPlan) params.set("current_plan", currentPlan);
 
     fetch(`${OFFER_URL}?${params.toString()}`, { signal: controller.signal })
@@ -92,11 +82,6 @@ export function BusinessUpgradeCard({
         ) {
           return;
         }
-        posthog.capture("desktop_upgrade_offer_config_failed", {
-          source,
-          reason:
-            error instanceof Error ? error.message.slice(0, 120) : "unknown",
-        });
       })
       .finally(() => {
         if (active) setConfigReady(true);
@@ -113,28 +98,11 @@ export function BusinessUpgradeCard({
     const exposureKey = `${offer.offerVersion}:${offer.experiment.variant}:${source}`;
     if (reportedOfferRef.current === exposureKey) return;
     reportedOfferRef.current = exposureKey;
-    posthog.capture("desktop_upgrade_offer_viewed", {
-      source,
-      signed_in: signedIn,
-      current_plan: currentPlan || "none",
-      default_interval: offer.defaultInterval,
-      selected_interval: interval,
-      offer_version: offer.offerVersion,
-      pricing_experiment_key: offer.experiment.key,
-      pricing_experiment_variant: offer.experiment.variant,
-      price_source: offer.source,
-    });
   }, [configReady, currentPlan, interval, offer, signedIn, source]);
 
   const chooseInterval = (next: BusinessBillingInterval) => {
     intervalTouchedRef.current = true;
     setInterval(next);
-    posthog.capture("desktop_upgrade_interval_selected", {
-      source,
-      interval: next,
-      offer_version: offer.offerVersion,
-      pricing_experiment_variant: offer.experiment.variant,
-    });
   };
 
   const month = offer.prices.month;

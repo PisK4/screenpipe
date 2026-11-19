@@ -12,7 +12,6 @@
 
 import { useEffect, useState } from "react";
 import { Zap } from "lucide-react";
-import posthog from "posthog-js";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -99,9 +98,6 @@ export function FreePlanWallStrip() {
           variant="outline"
           className="h-7 text-[12px]"
           onClick={() => {
-            posthog.capture("desktop_upgrade_entry_clicked", {
-              source: "free-plan-wall-strip",
-            });
             void openExternalUrl(wall.plansUrl);
           }}
         >
@@ -123,9 +119,6 @@ export function FreeUpgradeSheet() {
   useEffect(() => {
     if (wall && shouldShowFreeWallSheet(wall)) {
       markFreeWallSheetSeen(wall);
-      posthog.capture("free_plan_wall_sheet_shown", {
-        resets_at: wall.resetsAt,
-      });
       setOpenFor(wall);
     }
   }, [wall]);
@@ -169,9 +162,6 @@ export function FreeUpgradeSheet() {
             type="button"
             size="sm"
             onClick={() => {
-              posthog.capture("desktop_upgrade_entry_clicked", {
-                source: "free-plan-wall-sheet",
-              });
               void openExternalUrl(openFor.plansUrl);
               close();
             }}

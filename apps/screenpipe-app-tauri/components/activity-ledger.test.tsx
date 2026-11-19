@@ -2070,14 +2070,6 @@ describe("ActivityLedger", () => {
     expect(
       screen.queryByText(/Turn on Enhanced AI|Choose an AI model/i),
     ).toBeNull();
-    expect(mocks.posthogCapture).toHaveBeenCalledWith(
-      "activity_generation_failed",
-      {
-        range: "today",
-        source: "empty_state",
-        error_kind: "daily",
-      },
-    );
   });
 
   it("explains an empty recording range instead of silently returning", async () => {
@@ -2105,20 +2097,6 @@ describe("ActivityLedger", () => {
     );
     expect(mocks.runDailySummaryWithPi).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
-    expect(mocks.posthogCapture).toHaveBeenCalledWith(
-      "activity_generation_completed",
-      {
-        range: "today",
-        source: "empty_state",
-        outcome: "no_activity",
-        activity_count: 0,
-        data_status: "empty_but_recording",
-      },
-    );
-    expect(mocks.posthogCapture).not.toHaveBeenCalledWith(
-      "activity_generation_failed",
-      expect.anything(),
-    );
   });
 
   it("keeps a slow backend generation running past two minutes", async () => {
@@ -2164,22 +2142,6 @@ describe("ActivityLedger", () => {
     await generateActivities();
     await screen.findByText("Fixed a capture reliability regression");
 
-    expect(mocks.posthogCapture).toHaveBeenCalledWith("activity_viewed", {
-      range: "today",
-    });
-    expect(mocks.posthogCapture).toHaveBeenCalledWith(
-      "activity_generation_started",
-      { range: "today", source: "empty_state" },
-    );
-    expect(mocks.posthogCapture).toHaveBeenCalledWith(
-      "activity_generation_completed",
-      {
-        range: "today",
-        source: "empty_state",
-        outcome: "generated",
-        activity_count: 2,
-      },
-    );
   });
 
   it("loads a completed encrypted ledger without regenerating it", async () => {
@@ -2389,14 +2351,6 @@ describe("ActivityLedger", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Some recorded activity could not be validated. Your existing history was preserved; try again.",
     );
-    expect(mocks.posthogCapture).toHaveBeenCalledWith(
-      "activity_generation_failed",
-      {
-        range: "today",
-        source: "empty_state",
-        error_kind: "quality_validation",
-      },
-    );
     expect(mocks.reconcilePersistedActivityHistory).not.toHaveBeenCalled();
   });
 
@@ -2480,10 +2434,6 @@ describe("ActivityLedger", () => {
         "navigate-to-timestamp",
         "2026-08-17T16:20:00.000Z",
       ),
-    );
-    expect(mocks.posthogCapture).toHaveBeenCalledWith(
-      "activity_evidence_opened",
-      { evidence_kind: "screen", destination: "timeline" },
     );
 
     fireEvent.click(transcriptArtifact);
@@ -2588,10 +2538,6 @@ describe("ActivityLedger", () => {
     );
     expect(mocks.setPendingNavigation).not.toHaveBeenCalled();
     expect(mocks.emit).not.toHaveBeenCalled();
-    expect(mocks.posthogCapture).toHaveBeenCalledWith(
-      "activity_evidence_opened",
-      { evidence_kind: "meeting", destination: "meetings" },
-    );
   });
 
   it("can draft a skill from every activity interval", async () => {
@@ -2614,7 +2560,6 @@ describe("ActivityLedger", () => {
         }),
       ),
     );
-    expect(mocks.posthogCapture).toHaveBeenCalledWith("activity_skill_clicked");
   });
 
   it("can ask about every activity interval in chat", async () => {
@@ -2638,6 +2583,5 @@ describe("ActivityLedger", () => {
         }),
       ),
     );
-    expect(mocks.posthogCapture).toHaveBeenCalledWith("activity_chat_clicked");
   });
 });

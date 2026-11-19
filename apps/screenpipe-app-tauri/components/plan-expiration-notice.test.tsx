@@ -111,26 +111,6 @@ describe("PlanExpirationNotice", () => {
     expect(screen.getByText("Plan ending soon")).toBeInTheDocument();
     expect(screen.getByText("Business access ends in 3 days")).toBeInTheDocument();
     expect(onClick).toHaveBeenCalledOnce();
-    expect(analyticsMocks.capture).toHaveBeenCalledWith(
-      "plan_expiration_notice_viewed",
-      {
-        surface: "sidebar",
-        plan: "pro",
-        plan_name: "Business",
-        days_remaining: 3,
-        expires_at: "2026-07-24T12:00:00.000Z",
-      },
-    );
-    expect(analyticsMocks.capture).toHaveBeenCalledWith(
-      "plan_expiration_notice_clicked",
-      {
-        surface: "sidebar",
-        plan: "pro",
-        plan_name: "Business",
-        days_remaining: 3,
-        expires_at: "2026-07-24T12:00:00.000Z",
-      },
-    );
   });
 
   it("derives the public plan name from the subscription plan", () => {

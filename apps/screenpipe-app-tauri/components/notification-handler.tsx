@@ -15,11 +15,6 @@ import { showNotificationPanel } from "@/lib/hooks/use-notification-panel";
 import { showChatWithPrefill } from "@/lib/chat-utils";
 import { localFetch, isLocalApiUrl } from "@/lib/api";
 import { routeNotificationDeeplink } from "@/lib/notifications/actions";
-import {
-  notificationActionAnalyticsProperties,
-  notificationAnalyticsProperties,
-  type NotificationAnalyticsContext,
-} from "@/lib/notification-analytics";
 import { appServerFetch } from "@/lib/notifications/app-server";
 import { msg, useGT, useMessages } from "gt-react";
 
@@ -44,9 +39,6 @@ const NotificationHandler: React.FC = () => {
   const uiMessages = useMessages();
   const uiRef = useRef(uiMessages);
   uiRef.current = uiMessages;
-  const nativeNotificationRef = useRef<NotificationAnalyticsContext | null>(
-    null,
-  );
 
   useEffect(() => {
 
@@ -100,18 +92,11 @@ const NotificationHandler: React.FC = () => {
   }, []);
 
 
-  // Save notification history + PostHog tracking when native panel is shown (macOS)
+  // Save notification history when native panel is shown (macOS)
   useEffect(() => {
     const unlisten = listen<string>("native-notification-shown", async (event) => {
       try {
         const data = JSON.parse(event.payload);
-        nativeNotificationRef.current = data;
-        // PostHog analytics (same as webview panel)
-        const posthog = (await import("posthog-js")).default;
-        posthog.capture("notification_shown", {
-          ...notificationAnalyticsProperties(data, "toast"),
-        });
-
         // Save to notification history (same as webview panel, max 100 entries)
         const localforage = (await import("localforage")).default;
         const history = await localforage.getItem<any[]>("notification-history") || [];
@@ -139,41 +124,11 @@ const NotificationHandler: React.FC = () => {
   // Handle actions from native SwiftUI notification panel (macOS)
   useEffect(() => {
     const unlisten = listen<string>("native-notification-action", async (event) => {
-      let actionType: string | null = null;
-      let analytics = notificationAnalyticsProperties(
-        nativeNotificationRef.current,
-        "toast",
-      );
       try {
         const action = JSON.parse(event.payload);
-        actionType = action.type ?? null;
         console.log("native notification action:", action);
-        const notification = nativeNotificationRef.current;
-        analytics = notificationAnalyticsProperties(
-          notification,
-          "toast",
-        );
-
-        // PostHog tracking for dismiss/action (mirrors webview panel)
-        const posthog = (await import("posthog-js")).default;
         if (action.type === "dismiss" || action.type === "auto_dismiss") {
-          posthog.capture("notification_dismissed", {
-            auto: action.type === "auto_dismiss",
-            dismiss_reason:
-              action.type === "auto_dismiss" ? "auto" : "explicit",
-            ...analytics,
-          });
-          nativeNotificationRef.current = null;
           return;
-        }
-        posthog.capture("notification_action", {
-          ...notificationActionAnalyticsProperties(action.type),
-          ...analytics,
-        });
-        // Copy keeps the native panel open, so retain its source context for a
-        // later action or dismiss. Every other action resolves the panel.
-        if (action.type !== "copy") {
-          nativeNotificationRef.current = null;
         }
 
         if (action.type === "manage") {
@@ -341,15 +296,6 @@ const NotificationHandler: React.FC = () => {
         }
       } catch (e) {
         console.error("failed to handle native notification action:", e);
-        try {
-          const posthog = (await import("posthog-js")).default;
-          posthog.capture("notification_action_error", {
-            ...notificationActionAnalyticsProperties(actionType),
-            ...analytics,
-          });
-        } catch {
-          // Analytics must never hide the original action failure.
-        }
       }
     });
 

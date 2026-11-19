@@ -20,15 +20,10 @@ import { useOnboarding } from "@/lib/hooks/use-onboarding";
 import { useManagedPolicy } from "@/lib/hooks/use-managed-policy";
 import { useSettings } from "@/lib/hooks/use-settings";
 import { EnterpriseLicensePrompt } from "@/components/enterprise-license-prompt";
-import posthog from "posthog-js";
 import { commands } from "@/lib/utils/tauri";
-import { onboardingFunnel } from "@/lib/analytics/onboarding-funnel";
-import { writeBrowserLogNow } from "@/lib/logging/browser-log";
 import type { AppUser } from "@/lib/app-entitlement";
 import {
   isTrialActivationEligible,
-  TRIAL_ACTIVATION_ASSIGNMENT_SESSION_KEY,
-  TRIAL_ACTIVATION_EXPERIMENT_FLAG,
   TRIAL_ACTIVATION_DEV_FORCE,
   TRIAL_ACTIVATION_CHECKOUT_STATE_KEY,
   TRIAL_ACTIVATION_PAYWALL_STEP,
@@ -68,45 +63,10 @@ type SlideKey =
 // window/show.rs, so opening onboarding doesn't resize on first paint.
 const ONBOARDING_WINDOW_SIZE = { width: 500, height: 680 };
 const FINAL_STEP_RETRY_DELAY_MS = 300;
-const TRIAL_ACTIVATION_ASSIGNMENT_TIMEOUT_MS = 5_000;
 
 type TrialActivationAssignment = {
   variant: string;
-  source: "posthog" | "fallback" | "persisted_route" | "restored_session";
-};
-
-const readTrialActivationAssignment = ():
-  | TrialActivationAssignment
-  | undefined => {
-  if (typeof window === "undefined") return undefined;
-  try {
-    const variant = window.sessionStorage.getItem(
-      TRIAL_ACTIVATION_ASSIGNMENT_SESSION_KEY,
-    );
-    return variant === "control" || variant === TRIAL_ACTIVATION_TREATMENT
-      ? { variant, source: "restored_session" }
-      : undefined;
-  } catch {
-    return undefined;
-  }
-};
-
-const persistTrialActivationAssignment = (variant: string) => {
-  try {
-    window.sessionStorage.setItem(
-      TRIAL_ACTIVATION_ASSIGNMENT_SESSION_KEY,
-      variant,
-    );
-  } catch {
-    // The native onboarding step still persists the chosen route. This cache
-    // only bridges the same-webview hosted checkout navigation.
-  }
-};
-
-const clearTrialActivationAssignment = () => {
-  try {
-    window.sessionStorage.removeItem(TRIAL_ACTIVATION_ASSIGNMENT_SESSION_KEY);
-  } catch {}
+  source: "persisted_route";
 };
 
 const persistOnboardingStepWithRetry = async (step: string) => {
@@ -127,126 +87,6 @@ const persistOnboardingStepWithRetry = async (step: string) => {
   }
   throw lastError;
 };
-
-function TrialActivationFlagAssignment({
-  expectedDistinctId,
-  onAssignment,
-}: {
-  expectedDistinctId: string | undefined;
-  onAssignment: (assignment: TrialActivationAssignment) => void;
-}) {
-  useEffect(() => {
-    let settled = false;
-    let matchingIdentityResponses = 0;
-    const startedAt = Date.now();
-    const attemptId = crypto.randomUUID();
-    let timeout: number | undefined;
-    const settle = (assignment: TrialActivationAssignment) => {
-      if (settled) return;
-      settled = true;
-      if (timeout) window.clearTimeout(timeout);
-      persistTrialActivationAssignment(assignment.variant);
-      onAssignment(assignment);
-    };
-    const fallBackToControl = (
-      reason: "missing_distinct_id" | "load_error" | "timeout",
-    ) => {
-      if (settled) return;
-      const diagnostic = {
-        reason,
-        stage: posthog.get_distinct_id() !== expectedDistinctId
-          ? "waiting_for_identity"
-          : matchingIdentityResponses === 0
-            ? "waiting_for_response"
-            : "waiting_for_fresh_response",
-        attempt_id: attemptId,
-        response_count: matchingIdentityResponses,
-        elapsed_ms: Date.now() - startedAt,
-        identity_matches: posthog.get_distinct_id() === expectedDistinctId,
-        fallback_variant: "control",
-        outcome: "continue_setup",
-      };
-      // Support receives this through the existing redacted browser-log bundle,
-      // including when analytics delivery is unavailable. Never log identifiers,
-      // flag payloads or the SDK's raw network error.
-      writeBrowserLogNow("warn", JSON.stringify({
-        event: "trial_activation_assignment_failed",
-        ...diagnostic,
-      }), { route: "/onboarding" });
-      posthog.capture(
-        "trial_activation_assignment_failed",
-        diagnostic,
-        { send_instantly: true },
-      );
-      settle({ variant: "control", source: "fallback" });
-    };
-
-    if (!expectedDistinctId) {
-      fallBackToControl("missing_distinct_id");
-      return;
-    }
-
-    timeout = window.setTimeout(
-      () => fallBackToControl("timeout"),
-      TRIAL_ACTIVATION_ASSIGNMENT_TIMEOUT_MS,
-    );
-    const unsubscribe = posthog.onFeatureFlags((_flags, _variants, context) => {
-      if (settled || posthog.get_distinct_id() !== expectedDistinctId) return;
-      // The installed SDK omits errorsLoading for its synchronous cached
-      // notification and local overrides. Only remote completions carry a
-      // boolean; neither cached values nor an override can prove freshness.
-      if (typeof context?.errorsLoading !== "boolean") return;
-
-      // PostHog serializes remote requests, so at most one request from before
-      // identify can still be in flight. Drain that first completion (including
-      // errors), then request under the expected identity. Counting a cached
-      // callback as well forced cold starts through three network round trips.
-      matchingIdentityResponses += 1;
-      if (matchingIdentityResponses === 1) {
-        posthog.reloadFeatureFlags();
-        return;
-      }
-      if (context.errorsLoading) {
-        fallBackToControl("load_error");
-        return;
-      }
-
-      // Cached flags can belong to the pre-login machine identity. Only a
-      // server response loaded after the authenticated identify is eligible to
-      // choose the checkout route.
-      const value = posthog.getFeatureFlag(TRIAL_ACTIVATION_EXPERIMENT_FLAG, {
-        fresh: true,
-        send_event: false,
-      });
-      // A disabled/deleted flag is absent even from a successful fresh
-      // response. The authenticated reload guard above has already resolved
-      // that ambiguity: absence means control, not five more seconds waiting.
-      if (value === undefined) {
-        settle({ variant: "control", source: "posthog" });
-        return;
-      }
-
-      // Emit the experiment exposure only after the route is pinned to the
-      // final identity. Reading cached values through the React hook here was
-      // what contaminated both arms.
-      posthog.getFeatureFlag(TRIAL_ACTIVATION_EXPERIMENT_FLAG, {
-        fresh: true,
-      });
-      settle({
-        variant: typeof value === "string" ? value : "control",
-        source: "posthog",
-      });
-    });
-
-    posthog.reloadFeatureFlags();
-    return () => {
-      settled = true;
-      window.clearTimeout(timeout);
-      unsubscribe();
-    };
-  }, [expectedDistinctId, onAssignment]);
-  return null;
-}
 
 // When shown, the screenshot choice sits before "engine" so disableScreenshots is
 // persisted before the engine spawns and reads it — no restart needed.
@@ -360,10 +200,9 @@ export default function OnboardingPage() {
   const startupAuthenticationStatus = React.useContext(
     StartupAuthenticationContext,
   );
-  const previousLoginStateRef = React.useRef<boolean | null>(null);
   const completedForHiddenUiRef = React.useRef(false);
   const transitioningRef = React.useRef(false);
-  const funnelStartedRef = React.useRef(false);
+
   const {
     isManagedDeployment,
     isManagedDeploymentResolved,
@@ -378,25 +217,6 @@ export default function OnboardingPage() {
 
   const signupNotRequired = startupAuthenticationStatus === "not_required" && !isManagedDeployment;
 
-  // The page survives the assignment-pending screen; the login slide does
-  // not. Observe the auth transition here so a new account still records its
-  // completion when that same render unmounts the slide. Wait for hydration
-  // so reopening an already authenticated installation remains a resume.
-  useEffect(() => {
-    if (isLoading || !isSettingsLoaded || !isManagedDeploymentResolved) return;
-    const loginCompleted = previousLoginStateRef.current === false && isLoggedIn;
-    previousLoginStateRef.current = isLoggedIn;
-    if (loginCompleted && currentSlide === "login" && !isManagedDeployment) {
-      posthog.capture("onboarding_login_completed");
-    }
-  }, [
-    currentSlide,
-    isLoading,
-    isLoggedIn,
-    isManagedDeployment,
-    isManagedDeploymentResolved,
-    isSettingsLoaded,
-  ]);
   // This intervention is intentionally narrow: only a canonical "low" tier
   // written by the native hardware detector is enough evidence to show it.
   // Missing, malformed, mid, and high tiers all skip it. We also wait for the
@@ -411,20 +231,10 @@ export default function OnboardingPage() {
     isSettingLocked("screen_recording");
   const timelineChoiceVisible =
     isConfidentLowEndDevice && !timelineChoiceLocked;
-  const deviceTierForAnalytics =
-    settings.deviceTier === "low" ||
-    settings.deviceTier === "mid" ||
-    settings.deviceTier === "high"
-      ? settings.deviceTier
-      : "unknown";
   const needsOnboardingCheckout = !signupNotRequired && isTrialActivationEligible(
     onboardingData.trialActivationFreshInstall === true,
     user,
   );
-  const [trialActivationAssignment, setTrialActivationAssignment] =
-    useState<TrialActivationAssignment | undefined>(
-      readTrialActivationAssignment,
-    );
   const persistedRouteAssignment = useMemo<
     TrialActivationAssignment | undefined
   >(() => {
@@ -442,20 +252,15 @@ export default function OnboardingPage() {
     }
     return undefined;
   }, [checkoutReturnStatus, onboardingData.currentStep]);
-  const effectiveTrialActivationAssignment =
-    trialActivationAssignment ?? persistedRouteAssignment;
+  const effectiveTrialActivationAssignment = persistedRouteAssignment;
   const trialActivationVariant = TRIAL_ACTIVATION_DEV_FORCE
     ? TRIAL_ACTIVATION_TREATMENT
     : effectiveTrialActivationAssignment?.variant;
-  const trialActivationAssignmentResolved =
-    !needsOnboardingCheckout ||
-    TRIAL_ACTIVATION_DEV_FORCE ||
-    effectiveTrialActivationAssignment !== undefined;
+  // 没有远端实验分配后，控制组直接视为已解析，避免首启等待不存在的 flag。
+  const trialActivationAssignmentResolved = true;
   const usesSummaryFirstTrial =
     needsOnboardingCheckout &&
     trialActivationVariant === TRIAL_ACTIVATION_TREATMENT;
-  const wasTrialActivationEligible =
-    !signupNotRequired && (needsOnboardingCheckout || checkoutReturnStatus !== null);
   const shouldShowPlanSelection =
     !isManagedDeployment && !signupNotRequired &&
     (checkoutReturnStatus !== null ||
@@ -620,32 +425,6 @@ export default function OnboardingPage() {
     startupAuthenticationStatus,
   ]);
 
-  useEffect(() => {
-    const persistedStep = onboardingData.currentStep;
-    const isNewEntry =
-      persistedStep === null ||
-      persistedStep === "login" ||
-      persistedStep === "welcome";
-    if (
-      isLoading ||
-      !isManagedDeploymentResolved ||
-      isManagedDeployment ||
-      onboardingData.isCompleted ||
-      !isNewEntry ||
-      funnelStartedRef.current
-    ) {
-      return;
-    }
-    funnelStartedRef.current = true;
-    onboardingFunnel.started();
-  }, [
-    isLoading,
-    isManagedDeployment,
-    isManagedDeploymentResolved,
-    onboardingData.currentStep,
-    onboardingData.isCompleted,
-  ]);
-
   // The window is sized once, not per slide, so stepping through setup no
   // longer resizes it under the user.
   useEffect(() => {
@@ -654,7 +433,6 @@ export default function OnboardingPage() {
 
   useEffect(() => {
     setIsVisible(true);
-    posthog.capture(`onboarding_${currentSlide}_viewed`);
   }, [currentSlide]);
 
   // Redirect if already completed
@@ -689,30 +467,13 @@ export default function OnboardingPage() {
       return;
     }
 
-    // The page's auth-transition observer owns login completion. Advancing a
-    // resumed session or rerunning this callback must not emit it again.
-    if (currentSlide !== "login") {
-      posthog.capture(`onboarding_${currentSlide}_completed`);
-    }
     const currentIdx = SLIDE_ORDER.indexOf(currentSlide);
-    posthog.capture("onboarding_step_reached", {
-      step_name: `${currentSlide}_completed`,
-      step_index: visibleOrder.indexOf(currentSlide) + 1,
-      // Keep the existing analytics keys stable across the release cutover.
-      card_ask_arm: "required",
-      card_ask_placement_active: true,
-    });
 
     if (
       currentSlide === "plan" &&
       checkoutReturnStatus === "complete" &&
       onboardingData.currentStep === TRIAL_ACTIVATION_PAYWALL_STEP
     ) {
-      posthog.capture("trial_activation_card_trial_completed", {
-        experiment: TRIAL_ACTIVATION_EXPERIMENT_FLAG,
-        variant: TRIAL_ACTIVATION_TREATMENT,
-        origin: "desktop_summary_activation",
-      });
       await commands.setOnboardingStep(TRIAL_ACTIVATION_UNLOCKED_STEP);
       router.replace("/home");
       transitioningRef.current = false;
@@ -736,7 +497,6 @@ export default function OnboardingPage() {
 
       if (appUiHidden) {
         completedForHiddenUiRef.current = true;
-        posthog.capture("onboarding_hidden_ui_completed_after_permissions");
         try {
           await completeOnboarding({ method: "hidden_enterprise" });
         } catch (error) {
@@ -748,18 +508,6 @@ export default function OnboardingPage() {
         }
         return;
       }
-    }
-
-    // This event supplies the denominator for the low-tier fork. Keep the
-    // properties low-cardinality: native analytics already has the raw CPU and
-    // RAM measurements for detector audits, while this records the exact tier
-    // and policy decision that controlled onboarding.
-    if (currentSlide === "permissions") {
-      posthog.capture("onboarding_device_tier_evaluated", {
-        device_tier: deviceTierForAnalytics,
-        timeline_choice_eligible: timelineChoiceVisible,
-        timeline_choice_policy_locked: timelineChoiceLocked,
-      });
     }
 
     // Walk SLIDE_ORDER (never the filtered list) so the index stays valid even
@@ -779,23 +527,7 @@ export default function OnboardingPage() {
             TRIAL_ACTIVATION_SUMMARY_STEP,
           );
         }
-        if (wasTrialActivationEligible) {
-          posthog.capture(
-            "trial_activation_experiment_enrolled",
-            {
-              experiment: TRIAL_ACTIVATION_EXPERIMENT_FLAG,
-              variant: trialActivationVariant ?? "control",
-              assignment_source: TRIAL_ACTIVATION_DEV_FORCE
-                ? "dev_force"
-                : effectiveTrialActivationAssignment?.source,
-              eligible_new_install: true,
-              decision_metric: "mrr_per_eligible_new_install_day_12",
-            },
-            { send_instantly: true },
-          );
-        }
         await completeOnboarding({ method: "setup_finished" });
-        clearTrialActivationAssignment();
       } catch (error) {
         console.error("failed to finish onboarding:", error);
         if (currentSlide === "first-task" || currentSlide === "recommended-setup") throw error;
@@ -825,7 +557,6 @@ export default function OnboardingPage() {
     canAdvanceIntoPlanSelection,
     completeOnboarding,
     currentSlide,
-    deviceTierForAnalytics,
     effectiveTrialActivationAssignment?.source,
     isManagedDeployment,
     needsOnboardingCheckout,
@@ -837,7 +568,6 @@ export default function OnboardingPage() {
     trialActivationVariant,
     usesSummaryFirstTrial,
     visibleOrder,
-    wasTrialActivationEligible,
   ]);
 
   // Enterprise authentication owns the onboarding login step. Existing saved
@@ -867,26 +597,6 @@ export default function OnboardingPage() {
     return (
       <div className="flex items-center justify-center min-h-screen bg-background">
         <div className="w-6 h-6 border border-foreground border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
-  }
-
-  if (needsOnboardingCheckout && !trialActivationAssignmentResolved) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
-        <TrialActivationFlagAssignment
-          expectedDistinctId={user?.clerk_id || settings.analyticsId}
-          onAssignment={setTrialActivationAssignment}
-        />
-        <div
-          className="flex flex-col items-center gap-3"
-          data-testid="trial-activation-assignment-pending"
-        >
-          <div className="h-6 w-6 animate-spin rounded-full border border-foreground border-t-transparent" />
-          <p className="font-mono text-[11px] text-muted-foreground">
-            Preparing your setup
-          </p>
-        </div>
       </div>
     );
   }

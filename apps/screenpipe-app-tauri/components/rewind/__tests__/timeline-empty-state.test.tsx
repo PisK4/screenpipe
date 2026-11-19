@@ -328,15 +328,6 @@ describe("Timeline empty state (mounted)", () => {
 		now = 1_125;
 		fireEvent.click(screen.getByRole("button", { name: "finish frame load" }));
 
-		expect(posthogCapture).toHaveBeenCalledWith("timeline_time_to_first_frame", {
-			measurement_version: 2,
-			duration_ms: 125,
-			had_cache: true,
-			frames_count: 1,
-			frame_id: "567",
-			load_mode: "snapshot_direct",
-			surface: "home",
-		});
 		nowSpy.mockRestore();
 	});
 
@@ -361,15 +352,6 @@ describe("Timeline empty state (mounted)", () => {
 			}
 		});
 
-		expect(posthogCapture).toHaveBeenCalledWith("timeline_time_to_first_frame", {
-			measurement_version: 2,
-			duration_ms: 0,
-			had_cache: false,
-			frames_count: 1,
-			frame_id: "567",
-			load_mode: "snapshot_direct",
-			surface: "overlay",
-		});
 		nowSpy.mockRestore();
 	});
 

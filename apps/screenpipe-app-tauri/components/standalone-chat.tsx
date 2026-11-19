@@ -34,8 +34,6 @@ import { ChatLinkBrowserContext } from "@/components/chat/chat-web-link";
 import { BrowserSidebar } from "@/components/browser-sidebar";
 import { toast } from "@/components/ui/use-toast";
 import type { AIPreset, JsonValue } from "@/lib/utils/tauri";
-// OpenAI SDK no longer used directly — all providers route through Pi agent
-import posthog from "posthog-js";
 import { useAcpWarmup } from "@/components/chat/standalone/hooks/use-acp-warmup";
 import { piProjectDirForSession } from "@/lib/chat/pi-project-dir";
 import {
@@ -256,8 +254,6 @@ export function StandaloneChat({
   const { items: tagItems, isLoading: tagsLoading, refresh: refreshTagItems } = useTagAutocomplete();
   const {
     suggestions: autoSuggestions,
-    mode: suggestionMode,
-    loading: suggestionsLoading,
     refreshing: suggestionsRefreshing,
     forceRefresh: refreshSuggestions,
   } = useAutoSuggestions();
@@ -322,28 +318,8 @@ export function StandaloneChat({
   } = useChatComposerShell();
   const [homeCardPromptPreview, setHomeCardPromptPreview] =
     useState<string | null>(null);
-  // Holds the exact text a contextual starter put in the composer, so the send
-  // can tell "sent the starter as-is" from "reworked it into their own
-  // question". The second is the outcome the experiment is actually testing —
-  // a click alone proves neither. Cleared once the composer is emptied.
-  const pendingContextualHomeSuggestionRef = useRef<string | null>(null);
-  const fillContextualHomeSuggestion = useCallback(
-    (text: string) => {
-      setHomeCardPromptPreview(null);
-      pendingContextualHomeSuggestionRef.current = text;
-      setInput(text);
-      requestAnimationFrame(() => {
-        inputRef.current?.focus();
-        inputRef.current?.setSelectionRange(text.length, text.length);
-      });
-    },
-    [inputRef, setInput],
-  );
   useEffect(() => {
-    if (!input.trim()) {
-      pendingContextualHomeSuggestionRef.current = null;
-      return;
-    }
+    if (!input.trim()) return;
     setHomeCardPromptPreview(null);
   }, [input]);
   useTryInChatEvent({
@@ -708,7 +684,6 @@ export function StandaloneChat({
   const handleInvalidatedAuthToken = useCallback(async () => {
     if (invalidatedAuthHandledRef.current) return;
     invalidatedAuthHandledRef.current = true;
-    posthog.capture("session_expired", { source: "pi_stream", reason: "token_invalidated" });
 
     await updateSettings({ user: null as any });
     try {
@@ -1340,23 +1315,10 @@ export function StandaloneChat({
   });
 
   const sendComposerMessage = useCallback(
-    (message: string, displayLabel?: string) => {
-      const filledSuggestion = pendingContextualHomeSuggestionRef.current;
-      pendingContextualHomeSuggestionRef.current = null;
-      if (filledSuggestion === null) {
-        return sendMessage(message, displayLabel, undefined, {
-          composerAuthorship: "user_authored",
-        });
-      }
-      return sendMessage(message, displayLabel, undefined, {
-        entrySource: "home_card",
-        entryCard: "contextual_suggestion",
-        composerAuthorship:
-          message.trim() === filledSuggestion.trim()
-            ? "template_unmodified"
-            : "template_edited",
-      });
-    },
+    (message: string, displayLabel?: string) =>
+      sendMessage(message, displayLabel, undefined, {
+        composerAuthorship: "user_authored",
+      }),
     [sendMessage],
   );
 
@@ -2480,7 +2442,6 @@ export function StandaloneChat({
         summaryCardsProps={{
           onPreviewPrompt: setHomeCardPromptPreview,
           onSendMessage: (message, displayLabel, entrySource, entryCard) => {
-            pendingContextualHomeSuggestionRef.current = null;
             // Control cards may preview their prompt as placeholder text, but
             // never place it in the editable value, so the user authored nothing.
             return sendMessage(message, displayLabel, undefined, {
@@ -2511,14 +2472,6 @@ export function StandaloneChat({
               enabled: pipe.config.enabled,
               schedule: pipe.config.schedule,
             })),
-        }}
-        homeStarterProps={{
-          suggestions: connectionAwareSuggestions,
-          activityMode: suggestionMode,
-          isLoading: suggestionsLoading,
-          isRefreshing: suggestionsRefreshing,
-          onFillSuggestion: fillContextualHomeSuggestion,
-          onRefresh: refreshVisibleSuggestions,
         }}
         messageListProps={{
           ...messageListProps,

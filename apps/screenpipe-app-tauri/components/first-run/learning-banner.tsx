@@ -6,7 +6,6 @@
 
 import React from "react";
 import { emit } from "@tauri-apps/api/event";
-import posthog from "posthog-js";
 import { Clock, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { commands } from "@/lib/utils/tauri";
@@ -201,7 +200,6 @@ export function FirstRunLearningBanner(
 
   const openSummary = async () => {
     if (!chatId) return;
-    posthog.capture("first_run_summary_opened");
     try {
       await emit("chat-load-conversation", { conversationId: chatId });
       markSummaryOpened();
@@ -310,11 +308,6 @@ export function TrialActivationSummaryExperience() {
 
   const openSummary = async () => {
     if (!chatId || phase !== "ready") return;
-    posthog.capture("first_run_summary_opened", {
-      experiment: "first-summary-card-trial-v1",
-      variant: "summary_first",
-      source: "home_cta",
-    });
     try {
       // This CTA replaces the locked summary screen with StandaloneChat, so
       // there is no chat-load-conversation listener until after this state
@@ -332,10 +325,6 @@ export function TrialActivationSummaryExperience() {
   };
 
   const retry = async () => {
-    posthog.capture("first_run_summary_retry_clicked", {
-      experiment: "first-summary-card-trial-v1",
-      variant: "summary_first",
-    });
     await commands.completeOnboarding();
   };
 
