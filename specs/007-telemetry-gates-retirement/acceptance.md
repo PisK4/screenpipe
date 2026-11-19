@@ -106,7 +106,14 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
 
 ## 7. CLI wrapper（npm 包）
 
-`<未运行：T012/T015 写入 `bun test packages/cli/screenpipe/lib` 命令与测试计数（要求 > 0），安装脚本 Windows/Unix 分支核对结论。>`
+**T012（2026-11-19）**：CLI wrapper 与安装脚本的统计调用已删除。
+
+- 删除：`packages/cli/screenpipe/lib/telemetry.js` 整个模块（`telemetryDisabled`、`trackCliEvent`、`posthogPayload`、`baseProperties`、`commandClassification`、`supportTelemetryContext`）；`lib/cli.js` 的 telemetry require、`--disable-telemetry` 解析、完成事件与 `SCREENPIPE_DISTRIBUTION` 注入；`scripts/postinstall.js` 的 PostHog 安装事件；`scripts/postinstall.sh` 的遥测块（原 `:105-212`，含内嵌 Node heredoc 与 API key）及其孤立 helper。
+- 保留：异步 spawn 与事件循环理由、缺失二进制错误、信号转发（SIGHUP/SIGINT/SIGTERM）、退出码与 re-raise、Windows/Unix 安装分支、ffmpeg/linux-deps/quarantine 安装步骤。
+- 命令与结果：`bun test packages/cli/screenpipe/lib` → **3 pass / 0 fail**（1 file，bun 1.4.4）；用例数 3 > 0。
+- 测试改为断言：`telemetry.js` 不存在；`lib/cli.js`/`scripts/postinstall.js`/`scripts/postinstall.sh` 不含 telemetry 引用、`posthog`、`fetch|http.request|XMLHttpRequest`；wrapper 保留 `child.kill(signal)`、`process.exit(status ?? 0)`、`128 + signalNumbers[signal]` 契约。
+- 残留核对：`grep -n 'posthog\|telemetry' scripts/postinstall.sh lib/cli.js scripts/postinstall.js` → 无匹配（exit 1）。
+- `<T015 待补：U1 退出验证的三包 `rg` 证据与旧选项副作用核对。>`
 
 ## 8. SDK
 
