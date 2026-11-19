@@ -109,7 +109,18 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
 - 保留：本地 panic→`last-panic.log`、health、资源采样的结构（`ResourceTelemetryReporter` 接线归 T019）、`TelemetryContext`（归 T048）、`telemetry_reporting`/`telemetry_tasks` 模块与常量（归 T017/T019）、`qualified_value.rs` 与 `mcp_call.rs`（消费者清理归 T018）。
 - 命令与结果：`PATH=~/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH cargo check -p screenpipe-engine` → **0 error**（`admission_for_model` 为既有警告；`mcp_call`/`qualified_value`/`telemetry_*` 的 dead_code 属 T017/T018）；`cargo test -p screenpipe-engine analytics:: --lib` → **5 passed / 0 failed / 1788 filtered out**。
 - 桌面侧 `server_core.rs`/`managed_settings.rs` 改动尚未经官方 `bun run test:tauri` 验证，**T022 必须补跑**；队列不可用记 blocked。
-- `<T022 待补：完整 `cargo test -p screenpipe-engine && -p screenpipe-config`、桌面编译门、旧配置冷启动与 /health。>`
+
+**T022 退出验证（2026-11-20，HEAD `f206c013c`）**：
+
+- Engine/CLI 全量测试（Rust `1.94.0`，`PATH=~/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH`）：
+  - `cargo test -p screenpipe-engine` → lib **1761 passed / 0 failed / 10 ignored**（191.64s）；bin 测试 **4 passed / 1 ignored**；集成测试 `compaction_encoder_test::extracts_fractional_compaction_frame_by_decoded_index` **1 failed**，原因：本机 ffmpeg 9.0.1 报 `Unrecognized option 'vsync'`。已核实 `git diff 8faa3cb59..HEAD -- crates/screenpipe-engine/tests/ crates/screenpipe-engine/src/compaction_encoder.rs` 无改动、该测试最后一次改动为 `c0f92c88e`（早于本分支）→ **环境不兼容的既有失败，按 failed 原样保留**，与 007 无关。
+  - `cargo test -p screenpipe-config` → **50 passed / 0 failed**。
+- 桌面官方入口：`cd apps/screenpipe-app-tauri && bun run test:tauri analytics`（原生队列 idle，实际执行 `cargo test -p screenpipe-app --manifest-path src-tauri/Cargo.toml --profile debug-dev analytics`）→ 编译 **exit 0**；单元测试二进制 **14 passed / 0 failed / 1577 filtered out**（10.01s）；`enterprise_sync_test` 0 tests（0 filtered）、`shutdown_tasks` 0 matched（1 filtered）。T016/T019 修改的 `server_core.rs` 与 `managed_settings.rs` 由此编译闭环。队列正常释放（4m42s）。
+- 旧配置冷启动（`target/debug/screenpipe record --data-dir <tmp> --disable-audio --disable-vision --disable-screenshots --port 33077`）：
+  - fixture：临时数据目录内 `store.bin` 为明文 JSON，`settings` 含 `analyticsEnabled: true`、`analyticsId`、`remoteControlPolicy`、`telemetryDisabled`、`enterpriseManaged`，顶层另有 `analyticsEnabled: true` 与未知键 `unrelatedLegacyKey`。
+  - 结果：宽读成功（日志无 `parsing recording settings`/`deny_unknown` 错误）；启动横幅无 telemetry 行（仅 hardware tier、permissions、API server、本地 tip 与 PII worker 提示）；`/health` → `{"status":"healthy","status_code":200,...}`；进程网络仅 `127.0.0.1:33077 (LISTEN)`，`lsof -a -p <pid> -i` 无任何外发连接；日志无 `telemetry/posthog/sentry/report task` 命中；`SIGTERM` → `ENGINE_EXIT=143`。
+  - 限制：vision/audio 关闭，未做真实录制；真实权限/设备下的录制行为归 T061/T063。
+- 生成物：`test:tauri` 重写的 `src-tauri/gen/schemas/` 已按 AGENTS.md 还原；`src-tauri/Cargo.lock` 因 T020 移除 engine `sentry` 依赖而真实更新（engine 条目 `sentry 0.36.0` 消失），随本提交记录。
 
 **T017（2026-11-19）**：网络上报调度已删除，纯本地消费者保留。
 
