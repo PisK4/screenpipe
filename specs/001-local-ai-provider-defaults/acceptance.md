@@ -7,7 +7,7 @@
 **实施 checkout**: 主 checkout 保留既有规格 WIP。T002 交付在 `screenpipe-worktrees/local-ai-launcher-delivery` 完成。T004 起在 `screenpipe-worktrees/local-ai-provider-foundation`（`fix/local-ai-provider-foundation`）实施，基线 `08286a58e81548af019f8ffd01b9696dba984cc2`。
 **决定 A 修订基线**: `Master-2@01e9093478ebdda5f04c244419788899e24b9e2e`；Provider merge `dee87bb405f9e14409c6613a8901bc33d33904e9` 为祖先。此前 T002 静态观察点为 `a7c2174a142a92fc9a2c6c0ac7be563e0addf5f0`，历史快照和行号不静默改成新观察。
 **规格输入**: `specs/001-local-ai-provider-defaults/`；原始研究基线 `3adbad2b958e74407e0b5bd8ec4604877180246d`，不以研究 SHA 代替验收。
-**最新结论（2026-11-19）**: T002 launcher 交付已进入共同基线，复验见 §9.3。T004 在独立实施 worktree 完成，官方队列原生回归 16 项通过，见 §9.4。T005 内部用途接线完成，默认 feature 17 项及显式 e2e feature 1 项通过，见 §9.5；用途尚未用于运行期会话校验。T006 启动准入与连接快照补差已落盘，最新定向原生回归 61 项通过，managed/personal 隔离子进程各 1 项通过；同一集合在 local-edition+e2e feature 与非 local-edition 默认 feature 下也分别通过 61 项及两个模式 probe。尚缺完整启动路径的零前置副作用与真实 App 构建矩阵证据，保持 `[ ]`，详见 §9.6。T007–T010 的实现与局部验证见 §9.7–§9.10；T011 的 PID 身份与目录约束补差及局部测试见 §9.11；T012 的新装种子收敛与去订阅重播种见 §9.12；T013 的未配置保存豁免、已绑定探测/六类错误前置与发现 origin/重定向边界见 §9.13；T014 的两个 preset 入口绑定/保真/窄屏回归见 §9.14（部分实现；连接存在时编辑器内新建/切换 ACP 入口待补）；以上任务按依赖顺序因 T006 未闭合保持 `[ ]`。绑定已生成并通过检查（§9.9），原生产品验收仍待执行。编译期共享 fixture 目前只在实施 worktree，交付时须随代码纳入同一提交树。
+**最新结论（2026-11-19）**: T002 launcher 交付已进入共同基线，复验见 §9.3。T004 在独立实施 worktree 完成，官方队列原生回归 16 项通过，见 §9.4。T005 内部用途接线完成，默认 feature 17 项及显式 e2e feature 1 项通过，见 §9.5；用途尚未用于运行期会话校验。T006 启动准入与连接快照补差已落盘，最新定向原生回归 61 项通过，managed/personal 隔离子进程各 1 项通过；同一集合在 local-edition+e2e feature 与非 local-edition 默认 feature 下也分别通过 61 项及两个模式 probe。尚缺完整启动路径的零前置副作用与真实 App 构建矩阵证据，保持 `[ ]`，详见 §9.6。T007–T010 的实现与局部验证见 §9.7–§9.10；T011 的 PID 身份与目录约束补差及局部测试见 §9.11；T012 的新装种子收敛与去订阅重播种见 §9.12；T013 的未配置保存豁免、已绑定探测/六类错误前置与发现 origin/重定向边界见 §9.13；T014 的两个 preset 入口绑定/保真/窄屏回归见 §9.14（部分实现；连接存在时编辑器内新建/切换 ACP 入口待补）；以上任务按依赖顺序因 T006 未闭合保持 `[ ]`。绑定已生成并通过检查（§9.9），原生产品验收仍待执行。编译期共享 fixture 目前只在实施 worktree，交付时须随代码纳入同一提交树。2026-11-19 T017 已完成 Q1-US1 精确子集（13 files / 209 tests、typecheck 0）与 browser mock 视觉/交互证据（新装、未配置保存、旧 Cloud 修复、失效引用、两个编辑入口、375/320px、键盘），见 §9.17；T018–T038 尚未完成。
 
 ## 1. 本轮环境、checkout 与未提交差异
 
@@ -75,6 +75,8 @@ HEAD:   a7c2174a142a92fc9a2c6c0ac7be563e0addf5f0
 | T013 | 实现与局部验证完成，未勾选（前置 T006 未闭合） | 未配置 `local-ai` 仅豁免保存与连接测试；已绑定项、hosted alias 与 ACP 先失败且只探测连接快照；发现/连接拒绝 unsupported、缺凭据、非法 URL、托管 origin（含 loopback 覆盖）与重定向；定向 91 项、相关 142 项、UI 导入 114 项通过，typecheck 0，见 §9.13 |
 | T014 | 部分实现，未勾选（前置 T006 未闭合；编辑器内新建/切换 ACP 入口待补） | 设置页与 rewind 入口统一连接绑定：只选已启用模型、endpoint/key 不在 preset 编辑；补齐 rewind 的 connectionId 传递与连接选择；null/缺失/未知 provider 的有效绑定可保存，hosted alias 必须先修复，重绑与取消不丢失 ID/prompt/limits/legacy 字段，连接模式零发现请求与零 limits 改写；连接存在时已有 ACP preset 仍走 ACP 分支，但编辑器内新建/切换 ACP 入口不可见，列为未闭合项；键盘/焦点与窄屏渲染回归；60 项定向与 284 项相关通过，typecheck 0，见 §9.14 |
 | T015 | 实现与局部验证完成，已勾选 | 唯一明确默认语义：精确 ID 优先、失效 ID 保持未选中；零/多默认均不回落首项；删除重分配改用独立 `pickPresetReplacement`（唯一默认 → 仅剩一项 → 拒绝猜测）；定向 53 项、相邻消费者 68 项通过，全量 vitest 7359 passed（1 项与本次无关的既有日期断言失败），typecheck 0，见 §9.15 |
+| T016 | 已完成，已勾选 | 稳定空目录与所有构建零 Cloud catalog 核验；2 文件 46 项通过，见 §9.16 |
+| T017 | 已完成，已勾选 | Q1-US1 精确子集 13 files / 209 tests passed、typecheck 退出 0；browser mock 记录新装、未配置保存、旧 Cloud 修复、失效引用的操作前后，以及两个编辑入口、375/320px 与键盘焦点；见 §9.17 |
 
 ## 3. Provider 历史复核与决定 A（最新 launcher 交付见 §9.3）
 
@@ -210,14 +212,14 @@ Provider 已提交交付可用与 001 验收通过是两个状态。决定 A 与
 
 | 证据项 | 覆盖 | 对应任务 | 状态 |
 |---|---|---|---|
-| A-001 | 新装、回填、保存、正常/异常重启 | T031、T033 | not-run |
+| A-001 | 新装、回填、保存、正常/异常重启 | T031、T033 | T017 阶段：新装未配置显示、保存与 Chat 配置提示（browser mock，§9.17）；正常/异常重启仍 not-run |
 | A-002 | 旧配置修复、零托管请求、可操作错误 | T022、T030–T031、T033–T034 | not-run |
 | A-003 | Chat/总结 × 本地/BYOK 执行矩阵 | T030、T033 | not-run |
 | A-004 | 多 preset 修复/恢复保真 | T022、T031、T033 | not-run |
 | A-005 | 真实 capture 在故障期间持久写入/查询/恢复 | T035 | not-run（需 TCC/设备/隔离实例） |
 | A-006 | 构建模式、组织/managed、独立 CLI/core/ACP 兼容 | T031–T032、T036 | not-run |
 | A-BIND | `bindings:generate` → `bindings:check` → `typecheck` | T009、T010 | not-run |
-| A-UI | 两处编辑器、Chat、每日总结的中英文/窄屏/键盘证据 | T017、T029 | not-run |
+| A-UI | 两处编辑器、Chat、每日总结的中英文/窄屏/键盘证据 | T017、T029 | T017 阶段：设置页/连接面板与 rewind 两入口、旧 Cloud/失效引用操作前后、375/320px、键盘焦点（§9.17）；中文文案与每日总结由 T029 补 |
 | A-BG | Activity/首启/Workflow/定时 Pipe 后台拒绝与有效路由 | T027、T031 | not-run |
 | A-FIRST | 首启 writing/延迟重试，不承诺未配置自动生成 | T027、T031 | not-run |
 | A-E2E | 改写后的桌面 E2E specs 与请求 ledger | T034 | not-run |
@@ -775,6 +777,67 @@ bun x vitest run --config vitest.config.ts lib/hooks/__tests__/use-pi-models.tes
 - **2 files / 46 tests passed**，含 T014 已落盘的 rewind 连接绑定回归。
 
 边界：本节是代码与单元测试层面的零请求证据，不是网络捕获；真实 App 的全构建矩阵仍由 T031 提供，托管目录请求的运行时归零由 T034/T062 口径继续验证。
+
+### 9.17 T017 Q1-US1 子集与 browser mock 视觉证据（2026-11-19，已完成）
+
+环境与边界：
+
+- 证据采集时 checkout 为 `fix/local-ai-provider-foundation`，HEAD `14b32fbac`（T012 迁移补差提交）；本节文档提交在其后。
+- 1420 端口被另一 worktree 的 `next-server`（PID 71047）占用，未干扰。本 worktree 以备用端口 1438 启动：`NEXT_PUBLIC_SCREENPIPE_WEB_DEV=mock NEXT_PUBLIC_SCREENPIPE_WEB_SCENARIO=ready NEXT_PUBLIC_SCREENPIPE_WEB_API_PORT=3030 NEXT_PUBLIC_SCREENPIPE_WEB_API_KEY= bun x next dev -H 127.0.0.1 -p 1438`（日志 `dev-web-1438.log`）。启动前先运行 `SCREENPIPE_I18N_MODE=cached bun run i18n:prepare`；`lib/i18n/generated.json` 是未跟踪生成物，未提交。
+- 用户授权的本地 OpenAI 兼容端点 `http://127.0.0.1:3425`：`curl /v1/models` 返回 200，模型含 `auto/deepseek-v4.1-flash` 等；全程未调用收费 Provider，未读取生产凭据。
+- browser mock 场景来自 `lib/dev/browser-tauri-mock.ts`（`none`、`legacy-cloud`、`stale-preset`、`valid-local`）。页面设置存于内存 mock store，刷新按 query 重新播种；本节“改前/改后”指同一场景内的操作前/后，不是不同代码版本的对比。
+- browser mock 不证明真实 App、原生派发、真实 Provider 请求、磁盘持久化、重启或 capture。
+
+Q1-US1 精确子集与 typecheck：
+
+```bash
+cd apps/screenpipe-app-tauri
+bun x vitest run --config vitest.config.ts \
+  lib/hooks/__tests__/settings-collection-normalization.test.ts \
+  lib/hooks/__tests__/ai-connections-migration.test.ts \
+  lib/ai/resolve-connection.test.ts \
+  lib/hooks/__tests__/use-pi-models.test.tsx \
+  lib/utils/validation.test.ts \
+  lib/utils/ai-preset-connection.test.ts \
+  lib/ai-preset-deletion.test.ts \
+  components/settings/ai-presets.test.tsx \
+  components/settings/__tests__/ai-connections-panel.test.tsx \
+  components/settings/__tests__/ai-presets-connection-binding.test.tsx \
+  components/settings/__tests__/ai-presets-legacy-cloud.test.tsx \
+  components/rewind/ai-presets-selector.test.tsx \
+  components/chat/standalone/hooks/__tests__/pi-preset-switch.test.tsx
+SCREENPIPE_LOCAL_EDITION=1 bun run typecheck
+```
+
+- Vitest：**13 files / 209 tests passed**，退出 **0**（`q1-us1-vitest-postfix.log`）。
+- `SCREENPIPE_LOCAL_EDITION=1 bun run typecheck`：退出 **0**、0 error（`typecheck-after-migration-fix.log`），运行于 T012 迁移补差之后。
+
+视觉与交互证据（均在 `/tmp/screenpipe-001-t017/`）：
+
+1. 新装 `mockProvider=none`：
+   - `none-new-install-settings-fixed.png`：LLM providers 显示 “No LLM providers yet…”，Presets 只有 `local-ai`、状态 `Not set`（未绑定）。修复前的 `none-new-install-settings.png` 已被取代，不作为本节证据。
+   - `none-editor-unconfigured-before-save-fixed.png`、`none-editor-unconfigured-save-button.png`：URL/Key/Model 为空时 “Update preset” 可用（DOM 检查 `disabled=false`）。
+   - `none-editor-unconfigured-after-save-fixed.png`：保存后 toast “Preset updated / Changes have been saved successfully”。
+   - `none-chat-config-prompt.png`：Chat 显示 “No Model Selected / No preset selected / Go to Settings”，`localStorage["chat-active-preset-id"]` 为空。
+2. 旧 Cloud 修复 `mockProvider=legacy-cloud`：
+   - 改前 `legacy-cloud-editor-before.png`：无连接时 alert “Screenpipe Cloud is no longer available. Add an LLM provider first, then create a preset.”；prompt `keep my prompt` 原样保留，模型 `auto` 不可执行。
+   - 修复过程 `legacy-cloud-add-provider-filled.png`、`legacy-cloud-after-add-provider.png`：连接面板新增 provider `Local 3425`（OpenAI-compatible、`http://127.0.0.1:3425/v1`、无 key），并手工添加、启用模型 `auto/deepseek-v4.1-flash`。browser mock 未模拟 `plugin:http` 的模型发现，故使用 “Add manually”；这是 mock 限制，不是产品缺陷。
+   - 连接存在后 `legacy-cloud-editor-connection-mode.png`：alert 变为 “Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.”，出现 LLM provider 与 Enabled model 下拉。
+   - 改后 `legacy-cloud-editor-selected-connection.png`、`legacy-cloud-after-repaired.png`：选择连接与启用模型后保存成功，provider 显示 “Used by 1 presets”，preset 显示 `auto/deepseek-v4.1-flash`，toast “Preset updated”。
+3. 失效引用 `mockProvider=stale-preset`：
+   - 改前 `stale-preset-home-before.png`：Chat 显示 “No Model Selected / No preset selected”，`localStorage["chat-active-preset-id"]=browser-dev-stale-preset`；`stale-preset-selector-open-before.png` 中选择器只列出有效的 `browser-dev-local-preset`，失效 ID 不在列表。截图只证明 UI 行为与失效引用合同一致，不证明 resolver 的内部返回值。
+   - 改后 `stale-preset-after-reselected.png`：重新选择 `browser-dev-local-preset` 后，`localStorage["chat-active-preset-id"]=browser-dev-local-preset`，Chat 回到可输入状态并在 composer 显示选中项。
+4. 两个编辑入口、窄屏与键盘：
+   - 设置页入口：上述步骤 1/2 的 preset 编辑器与连接面板；rewind 入口：步骤 3 的 Chat composer 选择器与弹层。
+   - `valid-local-settings-375.png`、`valid-local-editor-375.png`、`valid-local-editor-320.png`：设置页与编辑器在 375/320px 下 `scrollWidth === clientWidth`（375/375、320/320），无页面横向溢出；设置页固定侧栏仍存在，窄屏证据只证明无溢出与控件存在，不替代完整视觉验收。
+   - `stale-preset-selector-keyboard-375.png`、`stale-preset-selector-keyboard-320.png`：从 body 连续 Tab（第 45 次）可达 “Select AI preset...”，Enter 打开弹层且焦点进入 “Search presets...” 搜索框；两宽度均 `scrollWidth === clientWidth`。
+
+A-001/A-UI 阶段结论：
+
+- A-001：新装未配置显示、可保存与 Chat 配置提示的 browser mock 阶段证据就位；正常/异常重启仍 not-run（T033）。
+- A-UI：设置页/连接面板与 rewind 两个编辑入口、旧 Cloud 与失效引用的操作前后、375/320px 与键盘焦点已有阶段证据；中文文案、每日总结与最终中英文视觉仍由 T029 补。
+
+边界：本节不运行完整 Q1（T030）、每日总结 consent/retry（T024/T025/T029）、原生派发或真实 capture；新增/未覆盖的错误分类、日志脱敏与重启持久性保持 not-run。T017 勾选只表示本任务范围内的 Q1-US1 子集与 browser mock 证据完成，不表示 FR-001–FR-004/FR-006/FR-008 或 SC-001/SC-002/SC-004 整体通过。
 
 ## 10. 边界声明
 
