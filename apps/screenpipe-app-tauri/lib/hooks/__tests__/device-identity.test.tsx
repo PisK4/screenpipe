@@ -20,7 +20,6 @@ vi.mock("@tauri-apps/plugin-os", () => ({ platform: () => "macos" }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: async () => () => {}, emit: async () => {} }));
 vi.mock("@/lib/auth-guard", () => ({ installAuthInterceptor: () => {} }));
 vi.mock("@/lib/api", () => ({ configureApi: () => {}, refreshApiConfig: async () => {} }));
-vi.mock("@/lib/telemetry-env", () => ({ resolveTelemetryDisabledByEnv: async () => true, shouldIdentifyInPostHog: () => false }));
 vi.mock("posthog-js");
 
 import { createDefaultSettingsObject, SettingsProvider, useSettings, flushPendingSettingsWrites } from "../use-settings";

@@ -20,7 +20,6 @@ import React, { createContext, useContext, useEffect, useRef, useState } from "r
 import posthog from "posthog-js";
 import { cacheAnalyticsId, cacheAnalyticsEnabled } from "@/lib/analytics-id";
 import { captureSettingsChange } from "@/lib/analytics/settings-change";
-import { resolveTelemetryDisabledByEnv, shouldIdentifyInPostHog } from "@/lib/telemetry-env";
 import { User } from "../utils/tauri";
 import { SettingsStore } from "../utils/tauri";
 import { installAuthInterceptor } from "../auth-guard";
@@ -1880,23 +1879,19 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 		};
 
 		// alias()/identify() are what actually mint a PostHog person under
-		// `person_profiles: "identified_only"`, so they must clear BOTH opt-out
-		// signals before running:
-		//
-		//  - settings.analyticsEnabled — the user's own preference. providers.tsx
-		//    can only read the localStorage cache, which is EMPTY on a fresh
-		//    profile, so it opt_in's by default. Without this check a user who
-		//    has analytics turned off is still identified once on first boot.
-		//  - the environment guard (CI / SCREENPIPE_DISABLE_TELEMETRY), which is
-		//    known only to Rust. See lib/telemetry-env.
-		void resolveTelemetryDisabledByEnv().then((envDisabled) => {
-			if (cancelled) return;
-			if (!shouldIdentifyInPostHog({ analyticsEnabled: settings.analyticsEnabled, envDisabled })) {
-				try { posthog.opt_out_capturing(); } catch {}
-				return;
-			}
-			identifyNow();
-		});
+		// `person_profiles: "identified_only"`, so they must clear the opt-out
+		// signal before running: settings.analyticsEnabled — the user's own
+		// preference. providers.tsx can only read the localStorage cache, which
+		// is EMPTY on a fresh profile, so it opt_in's by default. Without this
+		// check a user who has analytics turned off is still identified once on
+		// first boot.
+		if (settings.analyticsEnabled === false) {
+			try {
+				posthog.opt_out_capturing();
+			} catch {}
+			return;
+		}
+		identifyNow();
 
 		return () => {
 			cancelled = true;

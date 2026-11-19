@@ -33,7 +33,6 @@ vi.mock("@/components/desktop-remote-control", () => ({ DesktopRemoteControl: ()
 vi.mock("@/lib/utils/tauri", () => ({ commands: { getEnv: async () => "not_required" } }));
 vi.mock("@/lib/analytics-id", () => ({ readCachedAnalyticsId: () => null, readCachedAnalyticsEnabled: () => true }));
 vi.mock("@/lib/analytics/app-version-property", () => ({ registerAppVersionProperty: async () => {} }));
-vi.mock("@/lib/telemetry-env", () => ({ resolveTelemetryDisabledByEnv: async () => false }));
 vi.mock("@tauri-apps/api/app", () => ({ getVersion: async () => "test" }));
 
 import { Providers } from "./providers";

@@ -112,6 +112,15 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
   - `bun install --frozen-lockfile` → 1668 packages（本 worktree 首次安装）；`bun x vitest run --config vitest.config.ts components/onboarding/acquisition-step.test.tsx` → **4 passed / 0 failed**；`bun run typecheck`（`tsc --noEmit`）→ **exit 0**。
 - 未验证（本任务不据此声称通过）：启动/panic/`last-panic.log`/`/health` 冒烟与「无 Sentry 初始化」运行时核对归 **T025**；WebView 端 PostHog/flag 归 T026–T031。
 
+**T024（2026-11-20，基线 HEAD `543c4d475`）**：删除 `is_telemetry_disabled_by_env` 命令与前端调用链。
+
+- 原生：`commands.rs` 删除 `#[tauri::command] is_telemetry_disabled_by_env`（含解释 PostHog/CI 由来的注释）；`tauri_helper` 自动收集列表随之不再注册，无 no-op、无固定返回值。`server_core.rs` 无该命令（本任务只涉及 `commands.rs`）。
+- 前端：删除 `lib/telemetry-env.ts` 与 `lib/telemetry-env.test.ts`（`resolveTelemetryDisabledByEnv`/`telemetryDisabledByEnv`/`telemetryEnvResolved`/`shouldIdentifyInPostHog`/`__resetTelemetryEnvForTests`）；`app/providers.tsx` 移除 env opt-out 请求（保留缓存偏好的 opt-in/out 同步）；`lib/hooks/use-settings.tsx` 的 identify 门控改为直接判断 `settings.analyticsEnabled === false`；`app/providers.test.tsx`、`lib/hooks/__tests__/device-identity.test.tsx` 移除对应 mock。
+- 生成绑定：`lib/utils/tauri.ts` 由 `bun run bindings:generate` 重新生成，**−15 行（纯删除）**：`isTelemetryDisabledByEnv` 与其文档注释，未手改。首次生成还出现 `DEFAULT/MAX_SCREENSHOT_FRAME_RATE` 常量顺序互换（无消费差异），再次生成恢复原序并确认 diff 仅含该命令删除。
+- 命令与结果：`cd apps/screenpipe-app-tauri && bun run bindings:generate` → exit 0（队列 1m47s，首跑）；`bun run test:tauri telemetry` → **exit 0**；`4 passed / 0 failed / 1564 filtered out`（另两个 0 命中测试二进制各 `0 passed`）；增量编译 1.35s、队列 4s。
+- 前端：`bun x vitest run --config vitest.config.ts app/providers.test.tsx lib/hooks/__tests__/device-identity.test.tsx lib/hooks/__tests__/settings-collection-normalization.test.ts components/onboarding/acquisition-step.test.tsx` → **4 files passed / 22 tests passed**；`bun run typecheck`（`tsc --noEmit`）→ **exit 0**。
+- 全仓核对：`rg 'telemetry-env|resolveTelemetryDisabledByEnv|shouldIdentifyInPostHog|isTelemetryDisabledByEnv|is_telemetry_disabled_by_env'`（排除 node_modules/target）无残余命中。
+
 `<未运行：T025/T034/T038/T046/T049/T051/T057 写入各 `bun run test:tauri <filter>` 的实际过滤、命中数、退出状态；过滤器 0 项须改跑整包并记录计数。含启动/panic/health 冒烟与 Sentry 初始化核对。>`
 
 ## 6. engine（独立 engine / CLI）
