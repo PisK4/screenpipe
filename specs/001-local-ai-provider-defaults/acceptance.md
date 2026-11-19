@@ -969,13 +969,14 @@ cd apps/screenpipe-app-tauri && mkdir -p .tmp-t020-grader && cp ../../evals/codi
   - `requestLedgerBaseline()` 先写首份快照，再向本地端点发 `GET /__e2e_ledger_probe`：该请求经过同一 server 回调推进 seq（不计为模型请求），随后才取基线；`assertNoModelRequestsSince` 同样先写快照、再探针、再比较请求数，证明观测期间监听器仍在写账本。
   - 设置：`readSettings`/`writeSettings`/`updateSettings` 走 App 已加载的 Tauri store；`seedPresetScenario` 同时写 `chat-active-preset-id`（App 真实的选择持久化键）、显式 `aiConnections` 数组（迁移只在字段缺失时执行，空数组表示「已迁移且无连接」）与 `uiLocale:"en"`。
   - 启动：`expectPiStartRejection` 调真实 `pi_start`，要求拒绝且 `pi_info` 无残留进程；旧 Cloud 的有/无 token 两个变体共用该入口。
-- `e2e/specs/local-ai-preset-lifecycle.spec.ts` 新增 6 个场景：
+- `e2e/specs/local-ai-preset-lifecycle.spec.ts` 新增 7 个场景：
   1. 账本身份与新鲜度：本轮 `runId`、seq 前进、探针后零请求。
   2. 旧 Cloud：合成旧 token 与无 token 都拒绝并返回托管文案；Chat 显示修复状态与 placeholder；零模型请求；preset/连接逐字段不变。
   3. 未绑定旧项：真正删除 `provider` 键的 missing 项（Chat 在发送前显示 missing_connection 修复）与 unknown provider（原生 `unsupported_provider`）均失败；空串 provider 的原生准入返回 `NO_PRESET_CONFIGURED`；零模型请求；缺失键状态保留。
-  4. 坏 URL / 空模型 / 失效连接 / 托管 origin 覆盖：全部在 spawn 前失败；覆盖 URL 取 `get_screenpipe_ai_gateway_url` 的运行时值（e2e feature 下可指向 loopback），不再硬编码生产域名；零模型请求；若本 lane 配置了独立 loopback 托管网关账本，还要求其入站请求数不变且 seq 前进。
-  5. 绑定有效图：三个 preset 分别省略/显式 null/未知 `provider`，共享同一连接与启用模型；每项新开聊天，经 composer 的受控预设选择器真实切换，发送后断言修复文案消失、收到 `mock-ok`、请求 body 的 `model` 精确等于 `local-model`，并逐项核对旧 provider/url/model/limits/connectionId 键存在性与值不变。
-  6. 取消/保存修复：取消编辑不写 settings；保存仅改 model，prompt/limits/provider/connectionId/defaultPreset 与连接数组不变；回到原 Chat（不新开聊天）后修复状态消失，重试请求精确使用 `model-b` 并收到本地回复。
+  4. 坏 URL / 空模型 / 失效连接：全部在 spawn 前失败；零模型请求；preset/连接不变。
+  5. 托管 origin 覆盖（独立测试）：只有在 `get_screenpipe_ai_gateway_url` 返回 loopback 且本 lane 配置了独立网关账本时才执行；先用无副作用请求证明代理确实接收并记账，再断言覆盖输入被拒绝、模型请求为 0、网关入站数不增。默认 lane 是构建默认（非 loopback）地址，该测试以 `skip` 结束并记为 **not-run**，绝不把生产地址传给 `pi_start`。
+  6. 绑定有效图：三个 preset 分别省略/显式 null/未知 `provider`，共享同一连接与启用模型；每项新开聊天，经 composer 的受控预设选择器真实切换，发送后断言修复文案消失、收到本轮独立回复、请求 body 的 `model` 精确等于 `local-model`，并逐项核对旧 provider/url/model/limits/connectionId 键存在性与值不变。
+  7. 取消/保存修复：取消编辑不写 settings；保存仅改 model，prompt/limits/provider/connectionId/defaultPreset 与连接数组不变；回到原 Chat（不新开聊天）后修复状态消失，重试请求精确使用 `model-b` 并收到本地回复。
 
 ```bash
 cd apps/screenpipe-app-tauri
@@ -984,11 +985,12 @@ bun x tsc -p e2e/tsconfig.json --noEmit
 ```
 
 - helper 单测：**25 pass / 0 fail / 74 expect**，exit 0（`/tmp/t021-helper.log`）。
-- e2e 类型检查：exit 2，**40 条既有诊断**；新 spec 与 harness 0 条（`/tmp/t021-tsc6.log`），与修改前基线同为 40 条，无新增。
+- e2e 类型检查：exit 2，**40 条既有诊断**；新 spec 与 harness 0 条（`/tmp/t021b-tsc.log`），与修改前基线同为 40 条，无新增。
 - 真实 App E2E suite：**not-run**。按 T021 任务边界，场景在 T033/T034 的 Q3 运行；本节未启动 App、未执行 TCC、未向真实/收费 Provider 发请求。
 
 边界与限制：
-- 探针证明本地模型端点监听器在观测时活着。默认 lane 未启用独立 loopback 托管网关，`get_screenpipe_ai_gateway_url` 返回构建默认值，只作为「必须拒绝」的输入；准入在 spawn 前失败，并由模型账本给出零请求证据。默认 lane 的「独立托管网关零入站」检查是 **未运行（not-run）**，不是通过；该证据只能由 `SCREENPIPE_E2E_LOCAL_AI_GATEWAY=true` 的专门 lane（如 T033/T034 的 Q3 配置）提供。
+- 探针证明本地模型端点监听器在观测时活着。默认 lane 未启用独立 loopback 托管网关，托管 origin 覆盖测试直接 skip（not-run），不会把构建默认/生产地址传给 `pi_start`；该证据只能由 `SCREENPIPE_E2E_LOCAL_AI_GATEWAY=true` 的专门 lane（如 T033/T034 的 Q3 配置）提供，且必须先通过无副作用探针证明网关在记账。
+- 账本「零请求」只由模型端点与（启用时的）独立网关账本共同证明；默认 lane 不把网关侧未运行写成通过。
 - 预设切换通过 composer 触发器的 `active-model-provider-icon` 结构定位，并等待 `chat-active-preset-id` 变成目标项；选项本身用已有的 `ai-preset-option-<id>`。真实 App 布局/无障碍改动可能影响该定位，suite 失败时应先检查选择器，而不是放宽断言。
 - 绑定图每个变体使用独立回复文本，证明看到的是本轮派发；三个变体的旧 `provider` 字段本就不参与执行，模型同名是预期结果。
 - T021 勾选只表示场景与 harness 合同落盘并通过单测/类型检查，不代表生命周期行为已在真实 App 验证，也不代表 FR-002–FR-006/FR-008 或 SC-002/SC-004 整体通过；真实运行证据仍由 T033/T034 提供。
@@ -996,6 +998,25 @@ bun x tsc -p e2e/tsconfig.json --noEmit
 ### 9.22 T022 本阶段原生 store/Pi/Chat 配置与恢复用例（2026-11-20，已完成）
 
 - 环境：macOS，Rust 工具链 `1.94.0-aarch64-apple-darwin`，Bun 1.4.4；全部经 `apps/screenpipe-app-tauri` 的官方 `bun run test:tauri` 与机器级 native build queue/sccache 执行。local edition 构建额外要求 `SCREENPIPE_I18N_MODE=cached`（`build.rs` 在非 cached 模式直接 panic）。
+
+```bash
+cd apps/screenpipe-app-tauri
+export PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH"
+SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run test:tauri -- -- --list
+SCREENPIPE_LOCAL_EDITION=0 bun run test:tauri -- -- --list
+SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run test:tauri -- local_ai_ -- --nocapture
+for t in valid_settings_without_presets_restore_one_default_and_preserve_other_fields \
+         organization_empty_presets_survive_recovery_and_boot_migrations \
+         enterprise_managed_preset_survives_settings_persistence \
+         acp_cloud_billing_route_survives_preset_persistence; do
+  SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run test:tauri -- "store::tests::$t" -- --exact --nocapture
+done
+SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run test:tauri -- app_mode::tests -- --nocapture
+SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run test:tauri -- local_edition::tests -- --nocapture
+SCREENPIPE_LOCAL_EDITION=0 bun run test:tauri -- local_ai_ -- --nocapture
+```
+
+- 阶段证据归属：A-002（无托管请求）由两种构建的 `local_ai_` 准入/legacy Cloud/unknown/missing/URL 用例覆盖；A-004（旧 Cloud 可修复且不执行）由 `local_ai_legacy_cloud_and_hosted_aliases_are_rejected_with_actionable_error` 等覆盖；A-STOP（无效配置先失败）由坏 URL、空模型、失效引用、未绑定 unknown/missing 的启动前拒绝用例覆盖。三者在本节只记原生阶段结果，完整矩阵仍待 T031。
 - 两种构建的测试清单：
   - `SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run test:tauri -- -- --list`：**1633** 个测试条目，其中 `local_ai_` **29** 个；4 个指定 store 恢复用例、`app_mode::tests` 5 个、`local_edition::tests` 1 个均在列。exit 0（`/tmp/t022-list-local.log`）。
   - `SCREENPIPE_LOCAL_EDITION=0 bun run test:tauri -- -- --list`：**1632** 个测试条目，其中 `local_ai_` **29** 个；4 个指定 store 用例均在列。exit 0（`/tmp/t022-list-ordinary.log`）。

@@ -402,6 +402,43 @@ async function expectNoGatewayRequestsSince(
   }
 }
 
+/** 只有 loopback 网关才允许作为被拒绝的 origin 输入。 */
+function isLoopbackGateway(rawUrl: string): boolean {
+  let host: string;
+  try {
+    host = new URL(rawUrl).hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  } catch {
+    return false;
+  }
+  return host === "localhost" || host === "127.0.0.1" || host === "::1";
+}
+
+/** 发一次无副作用探针，并等到入站账本真的记录到它。 */
+async function probeGatewayRecorder(
+  gatewayUrl: string,
+  ledgerPath: string,
+): Promise<void> {
+  const before = readGatewayLedger<unknown>(
+    ledgerPath,
+    "gateway request recorder",
+  );
+  try {
+    await fetch(`${gatewayUrl}/__e2e_lifecycle_probe_${E2E_RUN_ID}`);
+  } catch (error) {
+    throw new Error(
+      `hosted gateway probe failed: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+  await waitForGatewayLedger<unknown>(
+    ledgerPath,
+    "gateway request recorder",
+    (snapshot) =>
+      snapshot.seq > before.seq &&
+      snapshot.requests.length > before.requests.length,
+    { timeoutMs: 5_000, intervalMs: 50 },
+  );
+}
+
 describe("Local AI preset lifecycle", function () {
   this.timeout(180_000);
 
@@ -574,7 +611,7 @@ describe("Local AI preset lifecycle", function () {
     );
   });
 
-  it("rejects bad endpoints, missing models, stale references and hosted overrides without contacting a model", async () => {
+  it("rejects bad endpoints, missing models and stale references without contacting a model", async () => {
     const broken = preset({
       id: "broken-config",
       provider: "custom",
@@ -588,12 +625,6 @@ describe("Local AI preset lifecycle", function () {
       activePresetId: broken.id,
     });
 
-    // 用 App 实际配置的网关地址作为覆盖输入。拒绝发生在本机准入阶段，
-    // 不会向该 origin 发起任何请求；下面的账本断言给出零请求证据。
-    const gatewayUrl = await invokeOrThrow<string>(
-      "get_screenpipe_ai_gateway_url",
-    );
-    const gatewayBaseline = gatewayInboundBaseline();
     const baseline = await piConversation.requestLedgerBaseline();
     const badUrl = await piConversation.expectPiStartRejection(
       {
@@ -637,6 +668,30 @@ describe("Local AI preset lifecycle", function () {
     );
     expect(stale).toContain("missing_connection");
 
+    await piConversation.assertNoModelRequestsSince(
+      baseline,
+      "broken local configurations",
+    );
+    await expectPresetArrays([broken], [], "broken local configurations");
+  });
+
+  it("rejects a connection pointed at a live loopback hosted gateway without any gateway request", async function () {
+    const gatewayUrl = await invokeOrThrow<string>(
+      "get_screenpipe_ai_gateway_url",
+    );
+    const inboundPath =
+      process.env.SCREENPIPE_E2E_GATEWAY_INBOUND_REQUESTS_FILE;
+    if (!inboundPath || !isLoopbackGateway(gatewayUrl)) {
+      // 默认 lane 的网关是构建默认值。被测的拒绝逻辑不能当作外发防线：
+      // 没有已探活的独立 loopback 网关时，该子场景记为 not-run。
+      this.skip();
+    }
+
+    // 先用无副作用请求证明代理确实在接收并记账，再把它当作被测 origin。
+    await probeGatewayRecorder(gatewayUrl!, inboundPath!);
+    const gatewayBaseline = gatewayInboundBaseline();
+    const baseline = await piConversation.requestLedgerBaseline();
+
     // 应用配置的托管网关 origin 即使被写进连接也必须拒绝，不能把用户连接变成托管回退。
     const override = await piConversation.expectPiStartRejection(
       {
@@ -653,13 +708,12 @@ describe("Local AI preset lifecycle", function () {
 
     await piConversation.assertNoModelRequestsSince(
       baseline,
-      "broken local configurations",
+      "hosted gateway origin override",
     );
     await expectNoGatewayRequestsSince(
       gatewayBaseline,
-      "broken local configurations",
+      "hosted gateway origin override",
     );
-    await expectPresetArrays([broken], [], "broken local configurations");
   });
 
   it("runs a fully bound graph with missing, null or unknown legacy provider and preserves old values", async () => {
