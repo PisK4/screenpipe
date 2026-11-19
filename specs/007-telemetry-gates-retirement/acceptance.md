@@ -94,7 +94,15 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
 
 ## 4. 前端
 
-`<未运行：T031 写入 T026–T030 的实际命令、退出状态、用例数、浏览器 mock/WebView 冷启动与设置/引导/时间线/Chat 冒烟、改前改后证据。>`
+**T026（2026-11-20，基线 HEAD `a805629bd`）**：移除 `app/providers.tsx` 的 PostHog 与远端 flag 初始化。
+
+- 删除：`posthog.init`（DSN、`identify_only`、bootstrap id）、`registerAppVersionProperty`、缓存偏好 opt-in/out 同步（`readCachedAnalyticsId/readCachedAnalyticsEnabled`）、`<PostHogProvider client={posthog}>` 包裹、`<FeatureFlagAccountSync>`/`<LocalizationRolloutSync>`/`<WorkflowsRolloutSync>` 挂载与 `<DesktopRemoteControl enabled={posthogReady}>` 挂载；`posthogReady` 状态与整段初始化 `useEffect` 消失。`DesktopRemoteControl` 只读 PostHog flag，去掉数据源后不再有可用值——**不**以 `enabled={true}` 替代（组件本体与 `components/desktop-remote-control.tsx` 的处置归 T036/T037），也不保留空挂载。
+- 保留：`MotionConfig`/`Suspense`/`NuqsAdapter`/`QueryClientProvider`/`SettingsProvider`/`LocalizationProvider`/`ManagedPolicyProvider`/`AuthGuard`/`ThemeProvider`/`ChangelogDialogProvider`/`AppEntitlementGate`/`PermissionMonitorProvider`/深链与更新监听，`mounted` 防 hydration 逻辑与 `startupAuthenticationStatus` 本地状态不变；错误边界与 Provider 树结构不变。
+- 测试：`app/providers.test.tsx` 移除 posthog/analytics-id/rollout 等 mock 与「本地版 0 次 init / 非本地版 1 次 init」断言，保留子树挂载断言。
+- 命令与结果：`bun x vitest run --config vitest.config.ts app/providers.test.tsx` → **1 passed / 0 failed**（1 file）；`bun run typecheck`（`tsc --noEmit`）→ **exit 0**。
+- 说明：`lib/**` 其余 posthog/flag 模块与 `components/**`/`app/**` 调用点归 T027；`components/desktop-remote-control.tsx` 文件本体（已无挂载）归 T036/T037；`@sentry/react`/`posthog-js` 依赖归 T030。本提交后 flag hooks 读取未初始化的全局单例（返回 undefined、不崩溃），随 T027 删除。
+
+`<未运行：T031 写入 T027–T030 的实际命令、退出状态、用例数、浏览器 mock/WebView 冷启动与设置/引导/时间线/Chat 冒烟、改前改后证据。>`
 
 ## 5. 原生（桌面 Tauri/Rust）
 
