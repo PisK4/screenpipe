@@ -6,13 +6,13 @@
 
 ## Summary
 
-复用 `dev:web`、HMR 和 Vitest/watch，为 001 提供显式选择的 Provider 场景。真实 Settings、Chat 组件接收合成设置并复用现有事件合同。未支持的 AI/native HTTP 操作在 opt-in 场景内明确拒绝。每日总结交付前只预览设置与 cache；`001 T024` 交付后，可用虚构数据目录、合成 Pi IPC 和事件复验按次同意、取消与重试，不启动真实 Pi 或读取录制数据。
+复用 `dev:web`、HMR 和 Vitest/watch，为 001 提供显式选择的 Provider 场景。真实 Settings、Chat 组件接收合成设置并复用现有事件合同。未支持的 AI/native HTTP 操作在 opt-in 场景内明确拒绝。每日总结只观察设置与 cache UI，不触发 Pi、读取录制数据目录或调用实际摘要执行。
 
 不实现真实 Pi 子进程、Provider/引擎请求或 AI/native HTTP adapter，不改 E2E launcher、安全隔离、TCC、录制或 Rust build/profile，也不阻塞 001 整体开工。README 补充验证入口梯度属于本次范围。
 
 ## Technical Context
 
-- **模块**：App 的 `lib/dev/`、生产 Settings/Chat/每日总结、`lib/events/types.ts`、已有开发脚本与 README。每日总结交付前只预览 memory controls 和 cache；交付后通过虚构数据目录、合成 Pi IPC 和事件复验生产组件，不触发真实执行。
+- **模块**：App 的 `lib/dev/`、生产 Settings/Chat、`lib/events/types.ts`、已有开发脚本与 README。每日总结只保留 memory controls 和 cache preview，不触发实际执行。
 - **工具链**：TypeScript/React、Next.js、Tauri JS mocks、Vitest、Bun。不新增依赖、runner、服务或 IPC bridge。
 - **合同**：仅 mock 模式解析有限 `mockProvider`；保留 `SCREENPIPE_WEB_SCENARIO`、store 事件和 `agent_event`。有效输入由生产 preset/connection resolver 核对，不在 mock 中重写选择、迁移或 consent。
 - **数据**：完整 Settings 默认值加合成字段。场景内存和精确浏览器存储键仅用于开发预览，不读或写真实 `store.bin`、SQLite、Pi 配置、用户历史与凭据。live 仍用 mock IPC/store 与真实引擎 HTTP/WS；packaged 不读场景。
@@ -55,7 +55,7 @@
 
 T012 按现有消费路径提供 `PiInfo`、`pi_request_state` 的 `response/get_state` 事件、prompt 请求 ID 及成功/错误事件。成功会话还需按 Chat 可消费的 `agent_start`、assistant text delta、`message_end` 和 `agent_end` 顺序呈现最终内容。支持可空 ID 的命令沿用 `"chat"`。活动轮取消保留合成会话，完整中止覆盖旧待投递工作，idle stop 保留 busy 会话。测试同会话重试、多会话和迟到事件；只模拟验收路径所需的内存行为，不复制原生队列。
 
-T011 用有效的“仅浏览器模拟”提示 fail-closed：IPC 层明确拒绝并记录命令名/非敏感上下文，页面可见开发提示；不吞掉异常，不把 `null` 或任意成功值伪装成被支持的操作。拒绝清单由实际调用方收口，并排除已支持的扩展包、pending 和 T012 会话分支。出站观测独立于 IPC ledger：同时记录 mock engine 响应和 browser 请求尝试，包括被拦截请求；明确覆盖 `lib/ai/discover-models.ts` 的原生 HTTP 封装及 `lib/chat/provider-errors.ts` 的 browser `fetch` 预检。零尝试结论须由调用边界和浏览器出站观测共同支持；被拦截请求计入，DevTools 空记录或 IPC ledger 单独均不足，未覆盖的边界标 `not-run`。
+T011 用有效的“仅浏览器模拟”提示 fail-closed：IPC 层明确拒绝并记录命令名/非敏感上下文，页面可见开发提示；不吞掉异常，不把 `null` 或任意成功值伪装成被支持的操作。拒绝清单由实际调用方收口，并排除已支持的扩展包、pending 和 T012 会话分支。出站观测独立于 IPC ledger：同时记录 mock engine 响应和 browser 请求尝试，包括被拦截请求；明确覆盖 `lib/ai/discover-models.ts` 的原生 HTTP 封装及 `lib/chat/provider-errors.ts` 的 browser `fetch` 预检。
 
 ### Phase 3 — 开发说明与收尾
 
@@ -86,9 +86,9 @@ T011 用有效的“仅浏览器模拟”提示 fail-closed：IPC 层明确拒�
 
 | 需求/场景 | 命令或操作 | 通过条件与证据 |
 |---|---|---|
-| FR-001–FR-003、FR-007 / SC-001：生成、编辑与 HMR | 按 Quickstart [启动浏览器 mock](quickstart.md#启动浏览器-mock)；T010 做同文档交互、完整刷新和已知场景预览 | 可见提示、实际组件、输入来源、未遮挡证据和 HMR 样本；T024 交付前总结只看 settings/cache，交付后用合成 IPC/事件复验同意、取消、重试；无需原生构建。A-UI / A-SCENARIO |
+| FR-001–FR-003、FR-007 / SC-001：生成、编辑与 HMR | 按 Quickstart [启动浏览器 mock](quickstart.md#启动浏览器-mock)；T010 做同文档交互、完整刷新和已知场景预览 | 可见提示、实际组件、输入来源、未遮挡证据和 HMR 样本；总结仅看 settings/cache，不触发实际执行；无需原生构建。A-UI / A-SCENARIO |
 | FR-002、FR-003、FR-007 / SC-001：设置与存储合同 | 执行 Quickstart [前端合同测试](quickstart.md#前端合同测试) 的定向 Vitest | 完整种子、有效连接与失效选择、并发 load 幂等、store change、恢复原值或缺失、storage 降级；记录实际匹配用例数和耗时。A-SCENARIO |
-| FR-004、FR-005 / SC-002：会话与出站 | T013 mock IPC 用例及 T015 [局部显式失败与出站请求](quickstart.md#局部显式失败与出站请求)；001 T024 交付后按 Quickstart 用合成 browser mock 复验总结交互 | 合成事件、状态与取消符合合同；零外呼须由调用边界和浏览器出站双观测证明，被拦截尝试计入；观测不完整标 `not-run`。A-IPC |
+| FR-004、FR-005 / SC-002：会话与出站 | T013 mock IPC 用例及 T015 [局部显式失败与出站请求](quickstart.md#局部显式失败与出站请求)；001 T024 交付后按 Quickstart 单独运行总结测试 | 合成事件、状态与取消符合合同；浏览器出站目标/观测覆盖清单实测。没有完整覆盖的请求路径标 not-run，不得推断为零。A-IPC |
 | FR-006 / SC-003：模式与提示 | `bun x vitest run --config vitest.config.ts lib/dev/browser-runtime.test.ts lib/dev/browser-tauri-mock.test.ts`；按 Quickstart 核对浏览器提示和兼容性 | 缺省/未知/有效输入与 UI 一致，普通 mock 保持原行为，live/packaged 不注入场景。A-MODE |
 | FR-008、FR-009 / SC-004：说明与责任 | 静态核对 README 与 App `package.json`、上述 001 责任表；`git diff --check` | 文档入口、队列、证据及所有权匹配；未交付、未执行和历史样本不写作通过。A-DOC |
 

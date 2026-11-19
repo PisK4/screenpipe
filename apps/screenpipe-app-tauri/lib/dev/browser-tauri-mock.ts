@@ -4,6 +4,8 @@
 
 import type { InvokeArgs } from "@tauri-apps/api/core";
 import type {
+  AIConnection,
+  AIPreset,
   StorageMigrationStatus,
   BrainViewCanvasDocument,
   BrainViewDefinition,
@@ -15,7 +17,9 @@ import type {
   SaveBrainViewCanvasRequest,
   SaveBrainViewRequest,
 } from "@/lib/utils/tauri";
+import { ACTIVE_AI_PRESET_STORAGE_KEY } from "@/lib/active-ai-preset";
 import type { BrowserDevScenario } from "./browser-engine-mock";
+import type { BrowserDevProviderScenario } from "./browser-runtime";
 import { buildProviderErrorPresentation } from "../chat/provider-errors";
 
 export type BrowserDevMode = "mock" | "live";
@@ -31,6 +35,20 @@ export interface BrowserIpcMockOptions {
   systemLocale?: string;
   mode: BrowserDevMode;
   scenario?: BrowserDevScenario;
+  /**
+   * 开发 Provider 场景。仅在 mock 模式且 query 命中白名单时设置；
+   * 缺省保留原有 mock 行为。
+   */
+  providerScenario?: BrowserDevProviderScenario;
+  /**
+   * 场景存储降级等需要复用页面提示时回调；只传开发可见文案。
+   */
+  onProviderScenarioNotice?: (detail: string) => void;
+  /**
+   * 合成轮次的事件延迟（agent_start、正文、message_end、agent_end，毫秒）。
+   * 默认值为真实浏览器里的观察与取消留出窗口；测试可缩短。
+   */
+  syntheticTurnDelaysMs?: readonly [number, number, number, number];
   apiPort: number;
   apiKey?: string;
   onStoreChange?: (change: StoreChange) => void;
@@ -473,6 +491,210 @@ function handleWindowCommand(command: string): unknown {
   return null;
 }
 
+/**
+ * 只有生产 Settings store 会被场景种子覆盖；其他 store（如
+ * workflows-entry.bin）保持普通 mock 行为。
+ */
+const PROVIDER_SCENARIO_STORE_SUFFIX = "/store.bin";
+
+const VALID_LOCAL_CONNECTION_ID = "browser-dev-local-connection";
+const VALID_LOCAL_MODEL_ID = "browser-dev-local-model";
+const VALID_LOCAL_ENDPOINT = "https://provider.example.invalid/v1";
+const VALID_LOCAL_PRESET_ID = "browser-dev-local-preset";
+const LEGACY_CLOUD_PRESET_ID = "browser-dev-legacy-cloud";
+const STALE_PRESET_ID = "browser-dev-stale-preset";
+
+const PROVIDER_SCENARIO_SUMMARY =
+  "浏览器模拟的每日摘要预览：未调用真实 Pi、本地数据或 Provider。";
+
+function createValidLocalConnection(): AIConnection {
+  return {
+    id: VALID_LOCAL_CONNECTION_ID,
+    name: "Browser dev local connection",
+    vendor: "custom",
+    protocol: "openai-completions",
+    endpoint: VALID_LOCAL_ENDPOINT,
+    // 与生产 resolver 一致：openai-completions 允许空 key。
+    apiKey: "",
+    models: [{ id: VALID_LOCAL_MODEL_ID, enabled: true, source: "manual" }],
+    createdAt: null,
+  };
+}
+
+function createValidLocalPreset(): AIPreset {
+  return {
+    id: VALID_LOCAL_PRESET_ID,
+    prompt: "",
+    provider: "custom",
+    url: VALID_LOCAL_ENDPOINT,
+    model: VALID_LOCAL_MODEL_ID,
+    defaultPreset: true,
+    apiKey: "",
+    maxContextChars: 200000,
+    connectionId: VALID_LOCAL_CONNECTION_ID,
+  };
+}
+
+function createLegacyCloudPreset(): AIPreset {
+  return {
+    id: LEGACY_CLOUD_PRESET_ID,
+    prompt: "keep my prompt",
+    provider: "screenpipe-cloud",
+    url: "https://api.screenpipe.com/v1",
+    model: "auto",
+    defaultPreset: true,
+    // 旧 Cloud 已不可执行：没有真实凭据，也没有连接引用。
+    apiKey: null,
+    maxContextChars: 128000,
+  };
+}
+
+function providerScenarioSettingsOverrides(
+  scenario: BrowserDevProviderScenario,
+): Record<string, unknown> {
+  switch (scenario) {
+    case "none":
+      // 完整默认 Settings 自带未配置的 custom preset 与空连接列表。
+      return {};
+    case "legacy-cloud":
+      return { aiPresets: [createLegacyCloudPreset()], aiConnections: [] };
+    case "stale-preset":
+    case "valid-local":
+    case "valid-local-auth-failure":
+    case "valid-local-timeout":
+    case "valid-local-unavailable":
+      // 三种故障复用同一有效绑定，只改变合成执行结果。
+      return {
+        aiPresets: [createValidLocalPreset()],
+        aiConnections: [createValidLocalConnection()],
+      };
+  }
+}
+
+function providerScenarioActivePresetId(
+  scenario: BrowserDevProviderScenario,
+): string | null {
+  switch (scenario) {
+    case "none":
+      return null;
+    case "legacy-cloud":
+      return LEGACY_CLOUD_PRESET_ID;
+    case "stale-preset":
+      // 明确写入一个查不到的 ID：生产 resolver 必须返回 null。
+      return STALE_PRESET_ID;
+    default:
+      return VALID_LOCAL_PRESET_ID;
+  }
+}
+
+function providerScenarioSummary(
+  scenario: BrowserDevProviderScenario,
+): string | null {
+  switch (scenario) {
+    case "valid-local":
+    case "valid-local-auth-failure":
+    case "valid-local-timeout":
+    case "valid-local-unavailable":
+      return PROVIDER_SCENARIO_SUMMARY;
+    default:
+      return null;
+  }
+}
+
+type SavedStorageSlot = { existed: boolean; value: string | null };
+
+function readStorageSlot(key: string): SavedStorageSlot {
+  try {
+    const value = window.localStorage.getItem(key);
+    return { existed: value !== null, value };
+  } catch {
+    return { existed: false, value: null };
+  }
+}
+
+/**
+ * 临时占用场景所需的最小浏览器存储：active preset 与当日摘要 cache。
+ * 首次写入前保存原值/缺失状态；普通卸载恢复，BFCache 保留。
+ * 存储不可用时吞掉异常并提示，不清空整个 origin。
+ */
+export function installProviderScenarioStorage(
+  scenario: BrowserDevProviderScenario,
+  options: { onNotice?: (detail: string) => void; now?: Date } = {},
+): { ready: Promise<void>; restore: (persisted?: boolean) => void } {
+  if (typeof window === "undefined") {
+    return { ready: Promise.resolve(), restore: () => {} };
+  }
+  const saved = new Map<string, SavedStorageSlot>();
+  const write = (key: string, value: string) => {
+    try {
+      window.localStorage.setItem(key, value);
+    } catch {
+      options.onNotice?.("浏览器存储不可用：场景仅在本页内存中预览");
+    }
+  };
+  const restore = (persisted = false) => {
+    // BFCache 保留的文档继续使用场景状态，等它真正卸载时再恢复。
+    if (persisted) return;
+    window.removeEventListener("pagehide", handlePageHide);
+    for (const [key, slot] of saved) {
+      try {
+        if (slot.existed && slot.value !== null) {
+          window.localStorage.setItem(key, slot.value);
+        } else {
+          window.localStorage.removeItem(key);
+        }
+      } catch {
+        options.onNotice?.("浏览器存储恢复失败：保留当前内存预览");
+      }
+    }
+    saved.clear();
+  };
+  const handlePageHide = (event: PageTransitionEvent) => restore(event.persisted);
+  window.addEventListener("pagehide", handlePageHide);
+
+  const ready = (async () => {
+    const activePresetId = providerScenarioActivePresetId(scenario);
+    if (activePresetId) {
+      saved.set(
+        ACTIVE_AI_PRESET_STORAGE_KEY,
+        readStorageSlot(ACTIVE_AI_PRESET_STORAGE_KEY),
+      );
+      write(ACTIVE_AI_PRESET_STORAGE_KEY, activePresetId);
+    }
+    const summary = providerScenarioSummary(scenario);
+    if (summary) {
+      // 动态导入生产 cache key 构造器，避免把整棵标题/UI 组件树带进 mock。
+      const { dailySummaryCacheKey } = await import(
+        "@/components/rewind/timeline/daily-summary"
+      );
+      const key = dailySummaryCacheKey(options.now ?? new Date());
+      saved.set(key, readStorageSlot(key));
+      write(key, summary);
+    }
+  })().catch(() => {
+    options.onNotice?.("场景存储初始化失败：保留内存预览");
+  });
+  return { ready, restore };
+}
+
+async function seedSettingsStore(
+  resourceId: number,
+  scenario: BrowserDevProviderScenario,
+  getStore: (id: number) => Map<string, unknown>,
+): Promise<void> {
+  // 延迟导入：use-settings 会牵入 React 与 platform()，放在模块顶层
+  // 容易与 browser runtime 形成循环依赖。
+  const { createDefaultSettingsObject } = await import(
+    "@/lib/hooks/use-settings"
+  );
+  const defaults = createDefaultSettingsObject();
+  // createDefaultSettingsObject 会原地修改模块级 DEFAULT_SETTINGS，
+  // 必须拷贝后再覆盖，避免同一次会话里的多个场景互相污染。
+  const settings = structuredClone(defaults) as Record<string, unknown>;
+  Object.assign(settings, providerScenarioSettingsOverrides(scenario));
+  getStore(resourceId).set("settings", settings);
+}
+
 export function createBrowserIpcMock(options: BrowserIpcMockOptions) {
   let storageMigration: StorageMigrationStatus = {
     app_session_id: crypto.randomUUID(),
@@ -490,6 +712,9 @@ export function createBrowserIpcMock(options: BrowserIpcMockOptions) {
   const emitMigrationActivity = () => options.onEvent?.("storage-migration-activity", { ...migrationActivity });
   const stores = new Map<number, Map<string, unknown>>();
   const storePaths = new Map<string, number>();
+  // 场景种子是异步加载的：同一 path 的并发 load 必须等待同一个 promise，
+  // 否则第二个调用方会读到尚未种子的空 store。
+  const pendingStoreSeeds = new Map<string, Promise<number>>();
   const warned = new Set<string>();
   let grokBotConnected = true;
   let enterpriseLicenseKey: string | null = null;
@@ -581,6 +806,269 @@ export function createBrowserIpcMock(options: BrowserIpcMockOptions) {
     return store;
   };
 
+  if (options.providerScenario) {
+    installProviderScenarioStorage(options.providerScenario, {
+      onNotice: options.onProviderScenarioNotice,
+    });
+  }
+
+  /**
+   * 有效 Provider 场景里实际存在、但本轮没有模拟的 AI/native HTTP 操作。
+   * 在调用边界明确失败，避免默认兜底把未模拟能力伪装成成功。
+   * 已支持的 pi_pending、扩展包与 T012 会话命令不在清单内。
+   */
+  const PROVIDER_SCENARIO_UNSUPPORTED_COMMANDS = new Set([
+    "pi_set_model",
+    "pi_set_thinking_level",
+    "pi_steer",
+    "pi_steer_queued",
+    "pi_update_config",
+    "pi_queue_prompt",
+    "plugin:http|fetch",
+    "plugin:http|fetch_send",
+    "plugin:http|fetch_read_body",
+    "plugin:http|fetch_cancel_body",
+    "plugin:http|fetch_cancel",
+  ]);
+
+  // 只记录命令名与参数键，不记录 endpoint、消息正文、token 或凭据。
+  const providerScenarioCommandSummary = (
+    command: string,
+    args: InvokeArgs | undefined,
+  ): string => {
+    const keys = Object.keys(asRecord(args)).sort();
+    return keys.length > 0
+      ? `${command}（参数键：${keys.join(", ")}）`
+      : command;
+  };
+
+  type SyntheticPiSession = {
+    sessionId: string;
+    running: boolean;
+    busy: boolean;
+    projectDir: string | null;
+    turn: number;
+    timers: Set<ReturnType<typeof setTimeout>>;
+  };
+  const syntheticSessions = new Map<string, SyntheticPiSession>();
+  let syntheticRequestId = 0;
+  const SYNTHETIC_REPLY_TEXT =
+    "这是浏览器模拟的合成回复：未调用真实 Pi、Provider 或本地数据。";
+
+  const syntheticSessionKey = (value: unknown): string => {
+    const id = typeof value === "string" ? value.trim() : "";
+    // 可空 sessionId 的原生命令沿用 "chat" 默认键。
+    return id || "chat";
+  };
+
+  const syntheticSessionInfo = (session: SyntheticPiSession | undefined) => ({
+    running: session?.running ?? false,
+    busy: session?.busy ?? false,
+    projectDir: session?.projectDir ?? null,
+    pid: null,
+    sessionId: session?.sessionId ?? null,
+    startupError: null,
+  });
+
+  const getSyntheticSession = (sessionId: string): SyntheticPiSession => {
+    let session = syntheticSessions.get(sessionId);
+    if (!session) {
+      session = {
+        sessionId,
+        running: false,
+        busy: false,
+        projectDir: null,
+        turn: 0,
+        timers: new Set(),
+      };
+      syntheticSessions.set(sessionId, session);
+    }
+    return session;
+  };
+
+  const clearSyntheticTimers = (session: SyntheticPiSession) => {
+    for (const timer of session.timers) clearTimeout(timer);
+    session.timers.clear();
+  };
+
+  /** 使旧轮次的待投递结果失效，并结束当前忙状态。 */
+  const cancelSyntheticTurn = (session: SyntheticPiSession) => {
+    session.turn += 1;
+    clearSyntheticTimers(session);
+    session.busy = false;
+  };
+
+  const scheduleSyntheticEvent = (
+    session: SyntheticPiSession,
+    turn: number,
+    delay: number,
+    event: Record<string, unknown>,
+    onDelivered?: () => void,
+  ) => {
+    const timer = setTimeout(() => {
+      session.timers.delete(timer);
+      // 轮次被取消、停止或替换后，旧结果不再投递。
+      if (session.turn !== turn || !session.running) return;
+      onDelivered?.();
+      options.onEvent?.("agent_event", {
+        source: "pi",
+        sessionId: session.sessionId,
+        event,
+      });
+    }, delay);
+    session.timers.add(timer);
+  };
+
+  const syntheticFailure = (): string | null => {
+    switch (options.providerScenario) {
+      case "valid-local-auth-failure":
+        return "401 Unauthorized: synthetic browser dev credential rejected";
+      case "valid-local-timeout":
+        return "Request timed out: synthetic browser dev provider";
+      case "valid-local-unavailable":
+        return "Provider unavailable: synthetic browser dev connection refused";
+      default:
+        return null;
+    }
+  };
+
+  const startSyntheticTurn = (session: SyntheticPiSession): string => {    // 新轮次先让上一轮的待投递结果失效；会话本身保留可用。
+    cancelSyntheticTurn(session);
+    session.running = true;
+    session.busy = true;
+    const turn = session.turn;
+    const requestId = `browser-dev-request-${++syntheticRequestId}`;
+    const failure = syntheticFailure();
+    const [startDelay, bodyDelay, endDelay, endEventDelay] =
+      options.syntheticTurnDelaysMs ?? [400, 900, 1400, 1700];
+    scheduleSyntheticEvent(session, turn, startDelay, { type: "agent_start" });
+    if (failure) {
+      const message = {
+        role: "assistant",
+        stopReason: "error",
+        errorMessage: failure,
+        content: [],
+      };
+      scheduleSyntheticEvent(session, turn, bodyDelay, {
+        type: "error",
+        errorMessage: failure,
+        message,
+      });
+      scheduleSyntheticEvent(session, turn, endDelay, {
+        type: "message_end",
+        message,
+      });
+      scheduleSyntheticEvent(
+        session,
+        turn,
+        endEventDelay,
+        { type: "agent_end", messages: [message] },
+        () => {
+          if (session.turn === turn) session.busy = false;
+        },
+      );
+      return requestId;
+    }
+    const message = {
+      role: "assistant",
+      stopReason: "stop",
+      content: [{ type: "text", text: SYNTHETIC_REPLY_TEXT }],
+    };
+    scheduleSyntheticEvent(session, turn, bodyDelay, {
+      type: "message_update",
+      assistantMessageEvent: {
+        type: "text_delta",
+        delta: SYNTHETIC_REPLY_TEXT,
+      },
+    });
+    scheduleSyntheticEvent(session, turn, endDelay, {
+      type: "message_end",
+      message,
+    });
+    scheduleSyntheticEvent(
+      session,
+      turn,
+      endEventDelay,
+      { type: "agent_end", messages: [message] },
+      () => {
+        if (session.turn === turn) session.busy = false;
+      },
+    );
+    return requestId;
+  };
+
+  const SYNTHETIC_UNHANDLED = Symbol("synthetic-unhandled");
+  const handleSyntheticPiCommand = (
+    command: string,
+    input: Record<string, unknown>,
+  ): unknown => {
+    const sessionId = syntheticSessionKey(input.sessionId);
+    switch (command) {
+      case "pi_start": {
+        const session = getSyntheticSession(sessionId);
+        session.running = true;
+        session.busy = false;
+        session.projectDir =
+          typeof input.projectDir === "string" ? input.projectDir : null;
+        return syntheticSessionInfo(session);
+      }
+      case "pi_info":
+        return syntheticSessionInfo(syntheticSessions.get(sessionId));
+      case "pi_start_and_prompt": {
+        const session = getSyntheticSession(sessionId);
+        session.projectDir =
+          typeof input.projectDir === "string" ? input.projectDir : null;
+        return startSyntheticTurn(session);
+      }
+      case "pi_prompt": {
+        const session = syntheticSessions.get(sessionId);
+        if (!session || !session.running) throw new Error("Pi not initialized");
+        return startSyntheticTurn(session);
+      }
+      case "pi_request_state": {
+        const session = syntheticSessions.get(sessionId);
+        // 无负载成功，并按生产消费者使用的 response/get_state 形状补发事件。
+        options.onEvent?.("agent_event", {
+          source: "pi",
+          sessionId,
+          event: {
+            type: "response",
+            command: "get_state",
+            success: true,
+            data: { thinkingLevel: "off", isStreaming: session?.busy ?? false },
+          },
+        });
+        return null;
+      }
+      case "pi_abort":
+      case "pi_abort_active": {
+        // 只取消当前轮次；会话和其后的重试保持可用。
+        const session = syntheticSessions.get(sessionId);
+        if (session) cancelSyntheticTurn(session);
+        return null;
+      }
+      case "pi_stop": {
+        const session = syntheticSessions.get(sessionId);
+        if (session) {
+          cancelSyntheticTurn(session);
+          session.running = false;
+        }
+        return syntheticSessionInfo(session);
+      }
+      case "pi_stop_if_idle": {
+        const session = syntheticSessions.get(sessionId);
+        // busy 会话保留，等这一轮自然结束。
+        if (session && !session.busy) {
+          cancelSyntheticTurn(session);
+          session.running = false;
+        }
+        return syntheticSessionInfo(session);
+      }
+      default:
+        return SYNTHETIC_UNHANDLED;
+    }
+  };
+
   const mockActivityHistory = (startValue: unknown, endValue: unknown) => {
     const start = new Date(String(startValue));
     const requestedEnd = new Date(String(endValue));
@@ -669,6 +1157,22 @@ export function createBrowserIpcMock(options: BrowserIpcMockOptions) {
   return (command: string, args?: InvokeArgs): unknown => {
     const input = asRecord(args);
 
+    // 必须在 plugin:* 默认兜底之前收口，否则未模拟的 HTTP 命令会被
+    // 当成成功的 null 返回。
+    if (
+      options.providerScenario &&
+      PROVIDER_SCENARIO_UNSUPPORTED_COMMANDS.has(command)
+    ) {
+      const summary = providerScenarioCommandSummary(command, args);
+      // 开发者可见诊断：只有命令名与参数键，不含 endpoint、正文或凭据。
+      console.warn(`[web dev] 此浏览器场景未模拟：${summary}`);
+      throw new Error(`此浏览器场景未模拟：${command}`);
+    }
+    if (options.providerScenario) {
+      const synthetic = handleSyntheticPiCommand(command, input);
+      if (synthetic !== SYNTHETIC_UNHANDLED) return synthetic;
+    }
+
     if (command.startsWith("plugin:path|")) {
       return handlePathCommand(command, args);
     }
@@ -756,12 +1260,32 @@ export function createBrowserIpcMock(options: BrowserIpcMockOptions) {
       }
       case "plugin:store|load": {
         const path = String(input.path ?? "browser-dev-store");
+        const pending = pendingStoreSeeds.get(path);
+        if (pending) return pending;
         const existing = storePaths.get(path);
         if (existing) return existing;
         const resourceId = nextResourceId++;
         stores.set(resourceId, new Map());
         storePaths.set(path, resourceId);
-        return resourceId;
+        const scenario = options.providerScenario;
+        if (!scenario || !path.endsWith(PROVIDER_SCENARIO_STORE_SUFFIX)) {
+          return resourceId;
+        }
+        // 只给生产 Settings store 注入完整场景设置；种子只应用一次。
+        const seeding = seedSettingsStore(resourceId, scenario, getStore)
+          .catch((error) => {
+            options.onProviderScenarioNotice?.(
+              `设置种子加载失败：${
+                error instanceof Error ? error.message : String(error)
+              }`,
+            );
+          })
+          .then(() => {
+            pendingStoreSeeds.delete(path);
+            return resourceId;
+          });
+        pendingStoreSeeds.set(path, seeding);
+        return seeding;
       }
       case "plugin:store|get_store":
         return storePaths.get(String(input.path ?? "")) ?? null;
