@@ -2398,8 +2398,10 @@ impl SettingsStore {
                 }
             }
 
-            // 未知连接协议丢弃该连接而不是让整个 store 反序列化失败；
-            // 引用它的 preset 会在前端显示缺连接的修复入口。
+            // 缺失/未知协议无法 typed 读取。没有凭据的记录可以丢弃，引用它的
+            // preset 会在前端显示缺连接的修复入口；含凭据的记录不得在读取或
+            // 普通保存中被静默删除：保留原值让 typed 读取安全失败，原文件与
+            // last-good 快照保持可恢复。未知协议不加入已知列表。
             let known_protocols = [
                 "openai-completions",
                 "openai-codex-responses",
@@ -2411,13 +2413,21 @@ impl SettingsStore {
                 if let Some(arr) = connections.as_array_mut() {
                     arr.retain(|connection| {
                         let protocol = connection.get("protocol").and_then(|p| p.as_str());
-                        let keep = protocol.is_some_and(|p| known_protocols.contains(&p));
-                        if !keep {
-                            tracing::warn!(
-                                "dropping AI connection with missing or unknown protocol"
-                            );
+                        if protocol.is_some_and(|p| known_protocols.contains(&p)) {
+                            return true;
                         }
-                        keep
+                        let has_credential = connection
+                            .get("apiKey")
+                            .and_then(Value::as_str)
+                            .is_some_and(|key| !key.trim().is_empty());
+                        if has_credential {
+                            tracing::warn!(
+                                "preserving AI connection with missing or unknown protocol because it holds a credential"
+                            );
+                            return true;
+                        }
+                        tracing::warn!("dropping AI connection with missing or unknown protocol");
+                        false
                     });
                 }
             }
@@ -2477,6 +2487,17 @@ impl SettingsStore {
             .map_err(|_| "AI_SETTINGS_INVALID: Repair Settings before starting AI.".into())
     }
 
+    /// 解析 store 中的 settings，并给出“成功后才可写回”的 sanitize 值。
+    ///
+    /// 含凭据的未知协议连接会让 typed 读取失败；此时调用方不得持久化
+    /// sanitize 结果，原文件与 last-good 快照保持原样，等待用户修复或
+    /// 既有恢复流程处理。未知协议不会被当作已知协议写入。
+    fn parse_store_settings(raw: Value) -> Result<(Self, Option<Value>), String> {
+        let sanitized = Self::sanitize_legacy_fields(raw.clone());
+        let settings = serde_json::from_value(sanitized.clone()).map_err(|e| e.to_string())?;
+        Ok((settings, (sanitized != raw).then_some(sanitized)))
+    }
+
     pub fn get(app: &AppHandle) -> Result<Option<Self>, String> {
         let store = get_store(app, None).map_err(|e| format!("Failed to get store: {}", e))?;
 
@@ -2484,19 +2505,18 @@ impl SettingsStore {
             true => Ok(None),
             false => {
                 let raw = store.get("settings").unwrap_or(Value::Null);
-                let sanitized = Self::sanitize_legacy_fields(raw.clone());
-                // Persist sanitized fields back to store so the migration only warns once
-                if sanitized != raw {
-                    store.set("settings", sanitized.clone());
-                    let _ = save_store_to_disk(store.as_ref());
-                    reencrypt_store_file(app);
-                }
-                let settings = serde_json::from_value(sanitized);
-                match settings {
-                    Ok(settings) => Ok(settings),
+                match Self::parse_store_settings(raw) {
+                    Ok((settings, Some(sanitized))) => {
+                        // Persist sanitized fields back to store so the migration only warns once
+                        store.set("settings", sanitized);
+                        let _ = save_store_to_disk(store.as_ref());
+                        reencrypt_store_file(app);
+                        Ok(Some(settings))
+                    }
+                    Ok((settings, None)) => Ok(Some(settings)),
                     Err(e) => {
                         error!("Failed to deserialize settings: {}", e);
-                        Err(e.to_string())
+                        Err(e)
                     }
                 }
             }
@@ -5967,8 +5987,10 @@ mod tests {
         let path = write_store(tmp.path(), &json!({"settings": {
             "aiPresets": [{"id": "synthetic-orphan", "provider": "custom", "url": "",
                 "model": "synthetic-agent", "acpAgent": {"id": "synthetic-agent"}}],
+            // 无凭据的未知协议连接在内存快照中被丢弃但不写盘；含凭据的未知
+            // 协议连接改为保留并让 typed 读取安全失败（T019 保真测试）。
             "aiConnections": [{"id": "synthetic-unknown", "protocol": "future-protocol",
-                "apiKey": "synthetic-preserve-key", "models": []}],
+                "models": []}],
         }}));
         let store = build_store_at(app.handle(), path.clone()).unwrap();
         let before = std::fs::read(&path).unwrap();
@@ -6005,6 +6027,54 @@ mod tests {
         });
         let sanitized_acp = SettingsStore::sanitize_legacy_fields(acp);
         assert_eq!(sanitized_acp["aiPresets"][0]["provider"], "acp");
+    }
+
+    #[test]
+    fn unknown_protocol_connection_with_credential_is_preserved_and_fails_typed_read() {
+        let raw = json!({
+            "aiPresets": [{
+                "id": "company", "provider": "custom", "model": "synthetic-model",
+                "connectionId": "conn:synthetic", "defaultPreset": true,
+            }],
+            "aiConnections": [
+                {"id": "conn:synthetic", "protocol": "synthetic-protocol",
+                 "endpoint": "http://127.0.0.1:18080/v1", "apiKey": "synthetic-credential-a",
+                 "models": [{"id": "synthetic-model", "enabled": true}]},
+                {"id": "conn:missing-protocol", "endpoint": "http://127.0.0.1:18081/v1",
+                 "apiKey": "synthetic-credential-b", "models": []},
+                {"id": "conn:keyless", "protocol": "synthetic-protocol",
+                 "endpoint": "", "apiKey": null, "models": []}
+            ],
+        });
+        let sanitized = SettingsStore::sanitize_legacy_fields(raw.clone());
+        let connections = sanitized["aiConnections"].as_array().unwrap();
+        // 含凭据的未知/缺失协议保留原记录；无凭据的未知协议仍可丢弃。
+        assert_eq!(connections.len(), 2);
+        assert_eq!(connections[0]["id"], "conn:synthetic");
+        assert_eq!(connections[0]["apiKey"], "synthetic-credential-a");
+        assert_eq!(connections[1]["id"], "conn:missing-protocol");
+        assert!(connections[1]["protocol"].is_null());
+
+        // typed 读取无法解释未知协议：安全失败，不产生可写回的 sanitize 值。
+        assert!(SettingsStore::parse_store_settings(raw).is_err());
+    }
+
+    #[test]
+    fn known_protocol_connection_keeps_credential_through_sanitize_and_typed_read() {
+        let raw = json!({
+            "aiConnections": [{
+                "id": "conn:ok", "protocol": "openai-completions",
+                "endpoint": "http://127.0.0.1:18080/v1",
+                "apiKey": "synthetic-credential-c", "models": []
+            }],
+        });
+        let (settings, pending) = SettingsStore::parse_store_settings(raw).unwrap();
+        assert_eq!(settings.ai_connections.len(), 1);
+        let pending = pending.expect("已知协议不应阻止其他一次性迁移写回");
+        assert_eq!(
+            pending["aiConnections"][0]["apiKey"],
+            "synthetic-credential-c"
+        );
     }
 
     #[test]

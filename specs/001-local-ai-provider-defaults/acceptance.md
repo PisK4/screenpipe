@@ -863,6 +863,40 @@ SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached SCREENPIPE_ENCRYPT_STORE=
 
 边界：未执行真实 App、窗口/事件投递或 E2E；运行中投递的端到端行为由 T033/T034 验证；scheduled Pipe 的 chat 选择与 Queue/Steer 语义未改，仍由后续矩阵覆盖。本节勾选不代表 SC-002/SC-006 或 US2 整体通过。
 
+### 9.19 T019 迁移保真、碰撞与含凭据连接保护（2026-11-20，已完成）
+
+- `lib/ai/migrate-ai-connections.ts`：
+  - 迁移仍按 `conn:<preset.id>` 生成连接、不自动合并、不复制 preset limits、跳过空项与旧 hosted/ACP。新增碰撞判定 `connectionMatchesLegacyPreset`：同 ID 连接只在 endpoint、protocol、凭据与模型都与旧字段一致时复用；不一致时保留用户连接与旧 `preset.apiKey`，不写入 `connectionId`，通过 `issues` 报告 `connection_collision_mismatch`。诊断只含 `presetId`/`connectionId`/`reason`，不含 endpoint 或凭据值。
+  - 迁移成功时连接生成、`preset.connectionId` 绑定与旧 `preset.apiKey` 清空发生在同一个返回对象内，由调用方一次设置写入持久化。
+- `lib/hooks/use-settings.tsx`：迁移返回的 `connectionMigrationIssues` 以 `console.warn` 输出（仅定位信息与原因，不含端点/密钥）。
+- `src-tauri/src/store.rs`：
+  - `sanitize_legacy_fields` 不再丢弃全部缺失/未知协议连接：无凭据的仍丢弃（前端显示修复入口），含凭据的保留原记录，使 typed 读取安全失败而不是静默删除后写盘。已知协议列表未新增任何协议。
+  - 新增 `parse_store_settings`：先 sanitize 再反序列化，只有反序列化成功才返回「可写回的 sanitize 值」；`SettingsStore::get` 只在成功时持久化 sanitize 结果。含凭据未知协议连接存在时返回 `AI_SETTINGS_INVALID`，不写内存、不写盘，原文件与 last-good 快照保持可恢复。
+  - 写入路径 `save` 直接序列化 typed 结构，不经 sanitize，不会删除连接。
+- 测试：前端新增 5 项（碰撞不一致/一致、不自动合并、limits 不复制、组织/prompt/默认值保真），迁移文件共 17 项；Rust 新增 2 项（含凭据未知协议保留且 typed 读取安全失败、已知协议凭据经 sanitize 与 typed 读取保持）。
+- T006 的 `local_ai_t006_admission_snapshot_never_persists_sanitize` fixture 由「含凭据的未知协议连接」改为「无凭据」，测试注释说明分工：该测试继续守护「准入快照永不持久化 sanitize」，含凭据的保真与安全失败由本节新增 Rust 测试覆盖。两者语义在 T019 要求下不能同时成立（含凭据即不能 typed 读取），因此按任务范围调整 fixture 而非弱化实现。
+
+```bash
+cd apps/screenpipe-app-tauri
+bun run typecheck
+bun x vitest run lib/ai/resolve-connection.test.ts lib/hooks/__tests__/ai-connections-migration.test.ts lib/hooks/__tests__/settings-collection-normalization.test.ts
+export PATH="$(dirname "$(rustup which cargo)"):$PATH"
+SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached SCREENPIPE_ENCRYPT_STORE=0 bun run test:tauri --bin screenpipe-app -- "local_ai_" --nocapture
+SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached SCREENPIPE_ENCRYPT_STORE=0 bun run test:tauri --bin screenpipe-app -- "local_ai_t006_admission_snapshot_never_persists_sanitize" --nocapture
+SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached SCREENPIPE_ENCRYPT_STORE=0 bun run test:tauri --bin screenpipe-app -- "store::tests"
+```
+
+- `bun run typecheck`：exit 0（`/tmp/screenpipe-001-t019/t019-typecheck.log`）。
+- 前端 3 文件：**3 passed / 48 tests passed**，exit 0（`t019-frontend.log`）。
+- `local_ai_` 原生全量：**28 passed / 0 failed / 1 ignored / 1593 filtered out**，exit 0（`t019-local-ai-suite.log`）。
+- t006 重跑：**1 passed / 0 failed**（`t019-t006-rerun.log`）。
+- `store::tests` 模块：**110 passed / 1 failed**；失败项 `new_store_marks_remote_control_preferences_as_inherited` 是 HEAD 上既有问题——上游 `47504dff7 fix(app): enable structured app context for everyone` 把默认 `remoteControlPreferences.semanticContext` 改为 `true`，未同步该测试的 `Null` 断言（`git blame` 指向 47504dff7 / 57d0334d2，本任务 diff 不触及该段）。未修改该测试，留给上游或单独修复。该次运行同时覆盖 `snapshot_last_good_*`、`restore_snapshot_over_replaces_locked_blob`、`unreadable_store_defaults_to_unknown_and_locks_the_engine_out` 等快照/恢复用例（均通过）。
+- 构建重写的四份 `src-tauri/gen/schemas/*` 已仅按该四路径还原，工作区只剩本节 4 个源文件改动。
+
+覆盖：二次迁移 no-op、已有绑定不覆盖、每 preset 独立连接、不自动合并、limits 不复制、组织/prompt/默认项/旧 provider 字段保真；碰撞一致复用与不一致保留并报告；含凭据未知/缺失协议连接保留且 typed 读取安全失败、不写盘；无凭据未知协议丢弃；已知协议凭据经 sanitize 与 typed 读取不变。
+
+边界：未执行真实 App、重启或磁盘写失败注入；写失败与重启不丢 key 依赖 `get`/`save` 的代码路径与快照用例，未做端到端故障注入；浏览器 mock 视觉验收仍以 §9.17 为准。本节勾选不表示 FR-003/FR-006/FR-008 或 SC-001/SC-004 整体通过，T006 的证据门槛仍按 `tasks.md` 2026-11-19 修订分流至 T031。
+
 ## 10. 边界声明
 
 - 本文件不是“功能已实现”或“SC 已通过”的声明。

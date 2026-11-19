@@ -6,7 +6,10 @@ import { homeDir } from "@tauri-apps/api/path";
 import { getVersion } from "@tauri-apps/api/app";
 import { commands } from "@/lib/utils/tauri";
 import { saveWithPresetReassignment } from "@/lib/ai-preset-deletion";
-import { migrateAiConnections } from "@/lib/ai/migrate-ai-connections";
+import {
+	migrateAiConnections,
+	type AiConnectionsMigrationIssue,
+} from "@/lib/ai/migrate-ai-connections";
 import defaultPresetContract from "@/lib/default-ai-preset.json";
 import { platform } from "@tauri-apps/plugin-os";
 import { Store } from "@tauri-apps/plugin-store";
@@ -1438,8 +1441,16 @@ function createSettingsStore() {
 			}
 
 		// 连接迁移放在所有 preset 迁移之后：确保模型目录取的是最终 model。
-		if (migrateAiConnections(settings)) {
+		const connectionMigrationIssues: AiConnectionsMigrationIssue[] = [];
+		if (migrateAiConnections(settings, connectionMigrationIssues)) {
 			needsUpdate = true;
+		}
+		// 碰撞只记录定位与原因，不把 endpoint 或凭据写入日志；设置保持
+		// 未绑定/旧 key，等待用户在界面显式选择连接。
+		for (const issue of connectionMigrationIssues) {
+			console.warn(
+				`AI connection migration skipped preset ${issue.presetId}: ${issue.reason} (${issue.connectionId})`,
+			);
 		}
 
 		// Save migrations if needed
