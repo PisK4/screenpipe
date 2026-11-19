@@ -124,7 +124,6 @@ mod port_conflict;
 mod process_exit;
 mod provider_automations;
 mod recording;
-mod remote_support_logs;
 mod remote_sync_commands;
 mod search_only;
 #[cfg(any(target_os = "macos", test))]
@@ -2330,10 +2329,6 @@ async fn main() {
             // Account data sync. Runtime eligibility keeps customer-managed
             // Enterprise accounts out while allowing Screenpipe's own org.
             data_sync::spawn(&app_handle);
-
-            // Personal mode uses authenticated support-log consent. Managed
-            // mode uses the license-authenticated collector above.
-            remote_support_logs::spawn(&app_handle);
 
             // Disable removed Storage cloud backends if old settings enabled them.
             let app_handle_clone = app_handle.clone();

@@ -26,10 +26,6 @@ export const searchIndex: SettingsField[] = [
   { label: msg("Help improve Workflows", {}), keywords: ["sharing", "training", "consent", "delete shared chats"] },
   { label: msg("Wait for AI privacy checks", {}), keywords: ["backlog", "queue", "completion", "background", "redaction"] },
   { label: msg("PII masking", {}), keywords: ["mask", "redact", "columns", "url", "fields", "dollar", "amount", "currency", "USD"] },
-  {
-    label: msg("Remote support logs", {}),
-    keywords: ["support", "diagnostic", "troubleshooting", "remote", "logs"],
-  },
 ];
 import { LockedSetting, ManagedSwitch } from "@/components/enterprise-locked-setting";
 import { useManagedPolicy } from "@/lib/hooks/use-managed-policy";
@@ -61,7 +57,6 @@ import { InputMonitoringPanel } from "./input-monitoring-card";
 import { ApplyRestartBar } from "./apply-restart-bar";
 import { useSettings, Settings } from "@/lib/hooks/use-settings";
 import { ScheduleSettings } from "./schedule-settings";
-import { RemoteSupportLogsCard } from "./remote-support-logs-card";
 import { open as openUrl } from "@tauri-apps/plugin-shell";
 import { platform } from "@tauri-apps/plugin-os";
 import { useToast } from "@/components/ui/use-toast";
@@ -1700,8 +1695,6 @@ export function PrivacySection() {
           onBrowse={(list) => setPicker(list)}
         />
       </div>
-
-      <RemoteSupportLogsCard />
 
       {/* Floating apply & restart bar */}
       <ApplyRestartBar

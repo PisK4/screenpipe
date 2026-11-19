@@ -335,7 +335,16 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
 
 ## 10. 客服反馈
 
-`<未运行：T032–T034 写入 `test:tauri remote_support_logs`、`feedback`、`diagnostic` 的实际过滤与命中数，旧请求/任务/重启 fixture 不轮询不上传的结论，本地日志目录可访问性。>`
+**T032（2026-11-20，基线 HEAD `76488be82`，`feature/local-product-cut` worktree）**：删除客服日志轮询/上传链的原生模块与设置入口（FR-008）。
+
+- 删除 `src-tauri/src/remote_support_logs.rs`（822 行）：账号 consent 同步、60s 请求轮询、签名 URL 上传、撤销竞速、`remote-support-log-status` 状态广播（5s replay）与通知。
+- `main.rs`：删除 `mod remote_support_logs;` 与 `remote_support_logs::spawn(&app_handle)` 注册（含 personal/managed 注释）；其余后台任务（含 `data_sync::spawn`）未动。
+- 前端：删除 `components/settings/remote-support-logs-card.tsx`（182 行）及其测试（249 行）；`privacy-section.tsx` 移除 import、`<RemoteSupportLogsCard />` 渲染与设置搜索索引 "Remote support logs" 条目。
+- 核对：`rg -n "RemoteSupportLogsCard|remote_support_logs|remote-support-logs|remote-support-log-status|Remote support logs" apps/screenpipe-app-tauri --glob '!node_modules' --glob '!src-tauri/target'` → 仅 `scripts/i18n/catalogs/zh-CN.json` 的缓存翻译键（生成物料，无调用）。
+- 保留（后续任务/已记录）：`diagnostic_logs.rs` 未改；`store.rs` 的 `remote_log_collection_enabled`/`remote_log_collection_user_id` 字段、默认与一次性迁移仍留（本任务后无代码消费者，字段处置按 U0 清单归 T042/T048）；`lib/hooks/use-settings.tsx` 默认值与 `default-settings-remote-logs.test.ts` 未改。
+- 命令与结果：`bun run typecheck`（`tsc --noEmit`）→ **exit 0**；`bun run test:tauri remote_support_logs`（前置 `$HOME/.rustup/toolchains/stable-aarch64-apple-darwin/bin` 到 PATH）→ **exit 0**，编译 3m23s，过滤命中 **0 tests（1561 filtered out）**，证明 crate 编译闭合；旧请求/任务/重启状态 fixture 不轮询、不上传的运行验证归 T034。
+
+`<未运行：T033/T034 继续写入 feedback/diagnostic 过滤命中数与旧状态 fixture 结论。>`
 
 ## 11. acquisition 与策略
 
