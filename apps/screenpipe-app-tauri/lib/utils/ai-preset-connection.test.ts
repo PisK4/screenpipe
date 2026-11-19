@@ -4,7 +4,17 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { getAiGatewayBaseUrl } from "@/lib/ai-gateway-url";
-import { testAiPresetConnection } from "./ai-preset-connection";
+import {
+  PROVIDER_AUTH_FAILED_MESSAGE,
+  PROVIDER_CONFIG_ERROR_MESSAGE,
+  PROVIDER_RATE_LIMITED_MESSAGE,
+  PROVIDER_TIMEOUT_MESSAGE,
+  PROVIDER_UNAVAILABLE_MESSAGE,
+} from "@/lib/chat/provider-errors";
+import {
+  buildAiConnectionHttpErrorMessage,
+  testAiPresetConnection,
+} from "./ai-preset-connection";
 import type { AIConnection } from "./tauri";
 import type { AiPresetConnectionInput } from "./validation";
 
@@ -149,7 +159,7 @@ describe("testAiPresetConnection", () => {
     expect(JSON.parse(request.mock.calls[0][1]!.body as string).stream).toBe(false);
   });
 
-  it("surfaces Google's array-shaped error message", async () => {
+  it("does not echo Google's array-shaped error body", async () => {
     const request = vi.fn(async () =>
       new Response(
         '[{"error":{"code":400,"message":"Please pass a valid API key"}}]',
@@ -166,7 +176,61 @@ describe("testAiPresetConnection", () => {
         },
         { fetch: request },
       ),
-    ).rejects.toThrow("400: Please pass a valid API key");
+    ).rejects.toThrow(PROVIDER_CONFIG_ERROR_MESSAGE);
+  });
+
+  it("maps HTTP failures to fixed copy without any upstream marker", async () => {
+    const bodyMarker = "{{SECRET_body_marker_9f2c}}";
+    const urlMarker = "{{SECRET_url_marker_4b7e}}";
+    const keyMarker = "{{SECRET_key_marker_1d8a}}";
+    const contextMarker = "{{SECRET_context_marker_6c3f}}";
+    const leakyBody = JSON.stringify({
+      error: {
+        message: `${bodyMarker} at https://user:${urlMarker}@gw.example.com/v1?q=${urlMarker} key=${keyMarker} context=${contextMarker}`,
+      },
+    });
+    const markers = [bodyMarker, urlMarker, keyMarker, contextMarker];
+
+    const expectFixed = async (status: number, expected: string) => {
+      const request = vi.fn(async () => new Response(leakyBody, { status }));
+      let error: Error | undefined;
+      try {
+        await testAiPresetConnection(
+          {
+            provider: "custom",
+            url: "https://gw.example.com/v1",
+            model: "m",
+            apiKey: "sk-test",
+          },
+          { fetch: request },
+        );
+      } catch (err) {
+        error = err as Error;
+      }
+      expect(error?.message).toBe(expected);
+      for (const marker of markers) {
+        expect(error?.message).not.toContain(marker);
+      }
+    };
+
+    await expectFixed(401, PROVIDER_AUTH_FAILED_MESSAGE);
+    await expectFixed(403, PROVIDER_AUTH_FAILED_MESSAGE);
+    await expectFixed(408, PROVIDER_TIMEOUT_MESSAGE);
+    await expectFixed(504, PROVIDER_TIMEOUT_MESSAGE);
+    await expectFixed(429, PROVIDER_RATE_LIMITED_MESSAGE);
+    await expectFixed(500, PROVIDER_UNAVAILABLE_MESSAGE);
+    await expectFixed(503, PROVIDER_UNAVAILABLE_MESSAGE);
+    await expectFixed(418, PROVIDER_CONFIG_ERROR_MESSAGE);
+  });
+
+  it("classifies connection HTTP status before reading any body", () => {
+    expect(buildAiConnectionHttpErrorMessage(401)).toBe(PROVIDER_AUTH_FAILED_MESSAGE);
+    expect(buildAiConnectionHttpErrorMessage(403)).toBe(PROVIDER_AUTH_FAILED_MESSAGE);
+    expect(buildAiConnectionHttpErrorMessage(408)).toBe(PROVIDER_TIMEOUT_MESSAGE);
+    expect(buildAiConnectionHttpErrorMessage(429)).toBe(PROVIDER_RATE_LIMITED_MESSAGE);
+    expect(buildAiConnectionHttpErrorMessage(502)).toBe(PROVIDER_UNAVAILABLE_MESSAGE);
+    expect(buildAiConnectionHttpErrorMessage(400)).toBe(PROVIDER_CONFIG_ERROR_MESSAGE);
+    expect(buildAiConnectionHttpErrorMessage(404)).toBe(PROVIDER_CONFIG_ERROR_MESSAGE);
   });
 
   it("retries newer models with max_completion_tokens", async () => {

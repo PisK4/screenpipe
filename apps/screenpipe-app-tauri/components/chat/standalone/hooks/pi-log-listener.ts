@@ -58,12 +58,10 @@ export function registerPiLogListener({
         "This model doesn't support images — switch to Auto or use GPT-5.6 Luna.",
       );
     } else if (line.includes("not found") || line.includes("ECONNREFUSED") || line.includes("connection refused")) {
-      let hint = line;
-      if (line.includes("not found")) {
-        hint = `Model not found: ${line}. Check your AI preset in settings.`;
-      } else if (line.includes("ECONNREFUSED") || line.includes("connection refused")) {
-        hint = "Cannot connect to Ollama — is it running? Start with: ollama serve";
-      }
+      // 原生已把 stderr 投影为受控分类：toast 只给固定恢复提示，不回显该行。
+      const hint = line.includes("not found")
+        ? "Model not found. Check your AI preset in settings."
+        : "Cannot connect to Ollama — is it running? Start with: ollama serve";
       toast({ title: "Pi agent error", description: hint, variant: "destructive" });
     }
   });

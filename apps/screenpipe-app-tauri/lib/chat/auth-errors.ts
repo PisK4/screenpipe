@@ -8,6 +8,8 @@ const INVALIDATED_AUTH_TOKEN_PATTERNS = [
   /authentication token has been invalidated/i,
   /auth(?:entication)? token (?:has )?(?:expired|been revoked|is invalid)/i,
   /please try signing in again/i,
+  // 原生已把托管认证失败投影为受控标识；hosted 预设下它同样意味着会话失效。
+  /provider_auth_failed/i,
 ];
 
 // Other providers can return the same token-expiry wording for their own

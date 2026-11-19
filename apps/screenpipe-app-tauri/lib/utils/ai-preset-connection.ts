@@ -4,7 +4,14 @@
 
 import { tauriFetchWithDeadline } from "@/lib/http/tauri-fetch";
 import { assertNotHostedGatewayEndpoint } from "@/lib/ai/hosted-gateway";
-import { isHostedScreenpipeProvider } from "@/lib/chat/provider-errors";
+import {
+  PROVIDER_AUTH_FAILED_MESSAGE,
+  PROVIDER_CONFIG_ERROR_MESSAGE,
+  PROVIDER_RATE_LIMITED_MESSAGE,
+  PROVIDER_TIMEOUT_MESSAGE,
+  PROVIDER_UNAVAILABLE_MESSAGE,
+  isHostedScreenpipeProvider,
+} from "@/lib/chat/provider-errors";
 import {
   PresetConnectionError,
   protocolToPiProvider,
@@ -17,7 +24,6 @@ import {
   shouldRetryWithMaxCompletionTokens,
 } from "./chat-test-body";
 import {
-  extractAiProviderErrorMessage,
   isAiApiKeyRequired,
   isUnconfiguredLocalAiPreset,
   validateAiProviderUrl,
@@ -79,12 +85,20 @@ const headersForPreset = (
   return headers;
 };
 
-const errorFromResponse = async (response: Response): Promise<Error> => {
-  const body = await response.text().catch(() => "");
-  return new Error(
-    `${response.status}: ${extractAiProviderErrorMessage(body)}`,
-  );
-};
+/**
+ * 按 HTTP 状态码映射固定文案；上游 body 只可用于本地分类，绝不进入
+ * thrown message、UI 或日志。
+ */
+export function buildAiConnectionHttpErrorMessage(status: number): string {
+  if (status === 401 || status === 403) return PROVIDER_AUTH_FAILED_MESSAGE;
+  if (status === 408 || status === 504) return PROVIDER_TIMEOUT_MESSAGE;
+  if (status === 429) return PROVIDER_RATE_LIMITED_MESSAGE;
+  if (status >= 500) return PROVIDER_UNAVAILABLE_MESSAGE;
+  return PROVIDER_CONFIG_ERROR_MESSAGE;
+}
+
+const errorFromResponse = async (response: Response): Promise<Error> =>
+  new Error(buildAiConnectionHttpErrorMessage(response.status));
 
 /** 最终 endpoint 必须是 http(s) 且有 host；与 Rust 连接 endpoint 校验对齐。 */
 const assertHttpEndpoint = (endpoint: string): void => {
@@ -127,16 +141,26 @@ async function probeChatEndpoint(
       }
     : buildChatTestBody(preset.model || "", "say hi", 50, "max_tokens");
 
-  const send = (payload: unknown) =>
-    request(endpoint, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(payload),
-      signal: options.signal,
-      // 不跟随重定向：凭据不能随 302 发到另一个目标。
-      redirect: "manual",
-      maxRedirections: 0,
-    } as ProbeRequestInit);
+  // 传输层失败只给固定分类：tls/dns/超时的原始消息可能带完整 endpoint。
+  const send = async (payload: unknown) => {
+    try {
+      return await request(endpoint, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(payload),
+        signal: options.signal,
+        // 不跟随重定向：凭据不能随 302 发到另一个目标。
+        redirect: "manual",
+        maxRedirections: 0,
+      } as ProbeRequestInit);
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") throw error;
+      if (error instanceof Error && error.name === "TimeoutError") {
+        throw new Error(PROVIDER_TIMEOUT_MESSAGE);
+      }
+      throw new Error(PROVIDER_UNAVAILABLE_MESSAGE);
+    }
+  };
 
   const isRedirect = (response: Response) =>
     response.type === "opaqueredirect" ||

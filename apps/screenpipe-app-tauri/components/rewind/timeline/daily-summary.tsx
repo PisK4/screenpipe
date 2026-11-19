@@ -99,14 +99,15 @@ export function presentGenerationError(
 	// HTTP status, and the auth branch below must not swallow it.
 	const quota = presentQuotaError(error.message);
 	if (quota.kind !== "none") return quota;
-	if (/401|403/.test(error.message)) {
+	// 原生投影后的受控标识与原始状态码同义；正文词不再单独决定分类。
+	if (error.message.includes("provider_auth_failed") || /401|403/.test(error.message)) {
 		return {
 			kind: "auth",
 			message: "Your session expired. Sign in again to continue.",
 			upgrade: null,
 		};
 	}
-	if (/timed out/i.test(error.message)) {
+	if (error.message.includes("provider_timeout") || /timed out/i.test(error.message)) {
 		return {
 			kind: "timeout",
 			message: "The AI took too long to read this day. Try again.",
@@ -264,10 +265,6 @@ export function TimelineDailySummary({
 				posthog.capture("timeline_daily_summary_failed", {
 					selected_date: dateId,
 					error_kind: presented.kind,
-					reason:
-						generationError instanceof Error
-							? generationError.message.slice(0, 120)
-							: "unknown",
 				});
 			}
 		},

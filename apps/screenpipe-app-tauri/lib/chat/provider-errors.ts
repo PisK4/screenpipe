@@ -24,6 +24,44 @@ const tokenFormatter = new Intl.NumberFormat("en-US");
 const SAFETY_REFUSAL_MESSAGE =
   "The selected model declined this request because of its safety policy. This is not a screenpipe outage. Start a new chat and revise the request with clear authorized context, or ask for high-level guidance.";
 
+// 固定错误文案：原生投影与连接检查共用同一分类词汇，UI/日志/事件不回显
+// raw error、endpoint、响应 body 或上下文。未知失败必须落到固定兜底。
+export const PROVIDER_CONFIG_ERROR_MESSAGE =
+  "The AI provider rejected this configuration. Check the endpoint, model, and API key in Settings → AI, then try again.";
+export const PROVIDER_AUTH_FAILED_MESSAGE =
+  "The AI provider rejected the credentials. Check the API key for the selected connection in Settings → AI, then try again.";
+export const PROVIDER_TIMEOUT_MESSAGE =
+  "The AI provider did not respond in time. Check that the local service or endpoint is running, then try again.";
+export const PROVIDER_UNAVAILABLE_MESSAGE =
+  "The AI provider is unavailable right now. Check the local service or endpoint, then try again.";
+export const PROVIDER_RATE_LIMITED_MESSAGE =
+  "The AI provider is rate-limiting requests. Wait a moment, then try again.";
+export const PROVIDER_ACCOUNT_BLOCKED_MESSAGE =
+  "The AI provider blocked this account. Check the account status with the provider, then try again.";
+export const PROVIDER_UNKNOWN_MESSAGE =
+  "This request failed before AI could answer. Check the selected provider in Settings → AI, then try again.";
+
+/** 原生侧已确认的受控分类标识（`<code>: <fixed copy>`）。 */
+const CONTROLLED_PROVIDER_ERRORS: Array<{ marker: string; message: string }> = [
+  { marker: "provider_auth_failed", message: PROVIDER_AUTH_FAILED_MESSAGE },
+  { marker: "provider_account_blocked", message: PROVIDER_ACCOUNT_BLOCKED_MESSAGE },
+  { marker: "provider_rate_limited", message: PROVIDER_RATE_LIMITED_MESSAGE },
+  { marker: "provider_timeout", message: PROVIDER_TIMEOUT_MESSAGE },
+  { marker: "provider_unavailable", message: PROVIDER_UNAVAILABLE_MESSAGE },
+  { marker: "provider_config_error", message: PROVIDER_CONFIG_ERROR_MESSAGE },
+  { marker: "provider_context_overflow", message: buildContextOverflowMessage("") },
+  {
+    marker: "provider_usage_limit",
+    message:
+      "The AI provider usage limit has been reached. Wait for it to reset, or switch your AI preset or provider.",
+  },
+  {
+    marker: "provider_billing_required",
+    message:
+      "The AI provider account cannot pay for this request. Check the provider account's billing settings, then try again.",
+  },
+];
+
 export type ProviderErrorPresentation = {
   kind: "provider" | "safety_refusal" | "agent_billing";
   message: string;
@@ -118,6 +156,78 @@ function isConnectionLikeError(errorStr: string): boolean {
     normalized.includes("etimedout") ||
     normalized.includes("timed out")
   );
+}
+
+function isAuthLikeError(errorStr: string): boolean {
+  const normalized = errorStr.toLowerCase();
+  return (
+    /\b401\b/.test(normalized) ||
+    /\b403\b/.test(normalized) ||
+    normalized.includes("unauthorized") ||
+    normalized.includes("forbidden") ||
+    normalized.includes("invalid api key") ||
+    normalized.includes("invalid_api_key") ||
+    normalized.includes("incorrect api key") ||
+    normalized.includes("authentication_error") ||
+    normalized.includes("invalid token") ||
+    normalized.includes("token has expired") ||
+    normalized.includes("authentication token")
+  );
+}
+
+function isTimeoutLikeError(errorStr: string): boolean {
+  const normalized = errorStr.toLowerCase();
+  return (
+    normalized.includes("timed out") ||
+    normalized.includes("timeout") ||
+    normalized.includes("etimedout") ||
+    normalized.includes("deadline exceeded") ||
+    normalized.includes("request took too long")
+  );
+}
+
+function isRateLimitLikeError(errorStr: string): boolean {
+  const normalized = errorStr.toLowerCase();
+  return (
+    /\b429\b/.test(normalized) ||
+    normalized.includes("rate limit") ||
+    normalized.includes("rate-limited") ||
+    normalized.includes("too many requests")
+  );
+}
+
+function isUnavailableLikeError(errorStr: string): boolean {
+  const normalized = errorStr.toLowerCase();
+  return (
+    /\b50[0234]\b/.test(normalized) ||
+    normalized.includes("overloaded") ||
+    normalized.includes("service unavailable") ||
+    normalized.includes("temporarily unavailable") ||
+    normalized.includes("unavailable")
+  );
+}
+
+function isConfigLikeError(errorStr: string): boolean {
+  const normalized = errorStr.toLowerCase();
+  return (
+    /\b400\b/.test(normalized) ||
+    /\b404\b/.test(normalized) ||
+    /\b422\b/.test(normalized) ||
+    normalized.includes("model not found") ||
+    normalized.includes("unknown model") ||
+    normalized.includes("invalid model") ||
+    normalized.includes("not a valid model") ||
+    normalized.includes("does not exist")
+  );
+}
+
+/** 原生已分类的错误优先；受控标识不得被正文里的 401/timeout 等词覆盖。 */
+function buildControlledProviderErrorMessage(errorStr: string): string | null {
+  const normalized = errorStr.toLowerCase();
+  for (const entry of CONTROLLED_PROVIDER_ERRORS) {
+    if (normalized.includes(entry.marker)) return entry.message;
+  }
+  return null;
 }
 
 export function isHostedScreenpipeProvider(provider?: string | null): boolean {
@@ -219,7 +329,8 @@ export function buildAgentRefusalMessage(
     normalized.includes("forbidden") ||
     normalized.includes("access denied") ||
     normalized.includes("not entitled") ||
-    normalized.includes("no access to");
+    normalized.includes("no access to") ||
+    normalized.includes("agent_permission_denied");
   // Policy/plan wording is what separates "your org will not allow this" from a
   // plain expired token, which the same words can also describe.
   const mentionsPolicy =
@@ -229,7 +340,8 @@ export function buildAgentRefusalMessage(
     normalized.includes("enterprise") ||
     normalized.includes("subscription") ||
     normalized.includes("plan does not") ||
-    normalized.includes("seat");
+    normalized.includes("seat") ||
+    normalized.includes("agent_permission_denied");
 
   if (mentionsPermission && mentionsPolicy) {
     return {
@@ -242,12 +354,14 @@ export function buildAgentRefusalMessage(
 
   const mentionsCredential =
     normalized.includes("token expired") ||
+    normalized.includes("token has expired") ||
     normalized.includes("expired token") ||
     normalized.includes("credential expired") ||
     normalized.includes("session expired") ||
     normalized.includes("invalid_grant") ||
     normalized.includes("re-authenticate") ||
     normalized.includes("reauthenticate") ||
+    normalized.includes("agent_credential_expired") ||
     (mentionsPermission &&
       (normalized.includes("sign in") ||
         normalized.includes("log in") ||
@@ -281,6 +395,20 @@ function buildAgentBillingMessage(errorStr: string, preset?: ProviderLike | null
   const agent = preset.agentName?.trim() || (agentId ? acpAdapterInfo(agentId).name : "AI provider");
   const billing = `your ${agent} account's billing settings`;
   const alternative = "To continue now, choose another AI preset.";
+
+  // 原生投影后的受控 ACP billing 分类；保留独立 billing 语义，不带原始正文。
+  if (normalized.includes("agent_billing_credits")) {
+    return `${agent} needs more credits to run this request. Add credits in ${billing}, then send your message again. ${alternative}`;
+  }
+  if (normalized.includes("agent_billing_spend_limit")) {
+    return `Your ${agent} account has reached its spending limit. Check ${billing} to adjust the limit or see when it resets, then send your message again. ${alternative}`;
+  }
+  if (normalized.includes("agent_billing_usage_limit")) {
+    return `Your ${agent} account has reached its usage limit. Open your ${agent} account's usage settings to check when it resets or change your plan, then send your message again. ${alternative}`;
+  }
+  if (normalized.includes("agent_billing")) {
+    return `${agent} couldn't run this request because of a billing problem. Check ${billing} for your credit balance, payment method, and spending limit, then send your message again. ${alternative}`;
+  }
 
   if (/credit balance is too low|insufficient[_ ]credits|insufficient[_ ]balance/.test(normalized)) {
     return `${agent} needs more credits to run this request. Add credits in ${billing}, then send your message again. ${alternative}`;
@@ -382,6 +510,12 @@ function buildGenericProviderErrorMessage(
   // Hosted/remote providers: a connection-like failure means we never reached
   // the gateway (TLS dropped, DNS, offline). The raw "Connection error." reads
   // like the app is broken — surface a clearer, retryable message instead.
+  if (isAuthLikeError(errorStr)) return PROVIDER_AUTH_FAILED_MESSAGE;
+  if (isRateLimitLikeError(errorStr)) return PROVIDER_RATE_LIMITED_MESSAGE;
+  if (isTimeoutLikeError(errorStr)) return PROVIDER_TIMEOUT_MESSAGE;
+  if (isUnavailableLikeError(errorStr)) return PROVIDER_UNAVAILABLE_MESSAGE;
+  if (isConfigLikeError(errorStr)) return PROVIDER_CONFIG_ERROR_MESSAGE;
+
   if (isConnectionLikeError(errorStr)) {
     return isHostedScreenpipeProvider(provider)
       ? buildCloudConnectionMessage()
@@ -402,6 +536,22 @@ export function buildProviderErrorPresentation(
       message: safetyRefusal.message,
       retryable: safetyRefusal.retryable,
     };
+  }
+
+  // 原生上下文溢出投影保留 token 计数：用受控标识生成带数字的恢复文案。
+  if (errorStr.includes("provider_context_overflow")) {
+    return {
+      kind: "provider",
+      message: buildContextOverflowMessage(errorStr, preset),
+      retryable: true,
+    };
+  }
+
+  // 原生已分类的受控标识优先于一切正文启发式：正文里的 401/timeout 等词
+  // 不能覆盖明确分类。
+  const controlledMessage = buildControlledProviderErrorMessage(errorStr);
+  if (controlledMessage) {
+    return { kind: "provider", message: controlledMessage, retryable: true };
   }
 
   // Retrying an account-standing denial resends the same doomed request, so
@@ -440,7 +590,8 @@ export function buildProviderErrorPresentation(
     };
   }
 
-  return null;
+  // 未知失败必须固定兜底：不能因上面所有 helper 都返回 null 就落回 raw error。
+  return { kind: "provider", message: PROVIDER_UNKNOWN_MESSAGE, retryable: true };
 }
 
 export function buildProviderErrorMessage(

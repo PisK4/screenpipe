@@ -905,6 +905,57 @@ SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached SCREENPIPE_ENCRYPT_STORE=
 
 边界：未执行真实 App 或真实进程重启；写失败注入在 store 助手层完成（只读文件 + mock Runtime store），重启语义通过 mock app 从磁盘重建 store 验证，不是端到端 App 重启；浏览器 mock 视觉验收仍以 §9.17 为准。本节勾选不表示 FR-003/FR-006/FR-008 或 SC-001/SC-004 整体通过，T006 的证据门槛仍按 `tasks.md` 2026-11-19 修订分流至 T031。
 
+### 9.20 T020 Provider 失败受控分类与出口脱敏（2026-11-20，已完成）
+
+- `src-tauri/src/pi.rs` 新增单一同步投影，所有失败出口共用：
+  - `agent_event_payload(session_id, event)` 成为 `emit_agent_event` 的唯一信封构造；stdout/stderr 解析出的失败事件先经 `project_failure_event`，同一份投影后的 JSON 再进入 `agent_event`、`pi_output`、RPC `error` 返回与内部广播。投影后不再额外发送原始行。
+  - `project_failure_event` 只改写已确认失败的事件：`error`、`auto_retry_start`/`auto_retry_end`、`message_start`/`message_end`（`stopReason == "error"`）、`message_update`（`assistantMessageEvent.type == "error"`）、`agent_end` 中 `stopReason == "error"` 的消息条目，以及 `response`（`success == false` 或含 `error`）；成功事件、文本流、工具结果与队列生命周期字段不变。投影幂等，重复投影不改变文本。
+  - `project_provider_failure` 只依据受控本地错误码、HTTP 状态与已知运行时信号分类，输出固定 `<marker>: <copy>`；分类顺序为 already processing → ACP 认证取消/一次性登录（受控原文保留）→ context overflow（保留 token 计数）→ hosted 配额码（仅白名单重建 `resets_at`/`required_plan`/`upgrade_url`/`tier`/`reset_in`）→ `priced_request_in_flight` → `model_not_allowed`（保留 `required_plan`/`upgrade_url` 与有界模型名）→ `account_not_in_good_standing` → safety refusal → first-call/start-timeout/transport/chatgpt account/ollama tools → ACP billing/permission/credential（ACP 保留 `agent_*` 语义；非 ACP 的 usage 归 `provider_usage_limit`、其余归 `provider_billing_required`）→ usage limit → model missing → auth → rate（保留 `reset_in`/等待秒数）→ timeout → 5xx（保留状态码为 `provider_unavailable: HTTP {status} service unavailable`）→ unavailable 词 → 400/404/422 config → connection → unknown。未知错误整体替换为固定文案，不截取原文前缀。
+  - stdout 非 JSON 行不转发原文（本地日志只记录字节数）；stderr 非 JSON 只记录字节数并发送固定 `pi_log` 诊断；`install_hint`、`stderr_hint` 与 "Pi not found after install attempt" 不再拼接安装错误原文。
+  - 刻意不投影的边界：`acp_fatal`（e2e 依赖 "custom exited (17)" / "Re-select the agent in Settings" 精确文案）与 ACP 认证取消、一次性登录的受控运行时原文保持原样；真实 safety refusal、ACP billing/permission/credential 语义保留。
+- 前端：
+  - `lib/chat/provider-errors.ts`：分类顺序改为 safety refusal → `provider_context_overflow`（保留 token 数，用 `buildContextOverflowMessage` 生成恢复文案）→ 受控标识（`provider_auth_failed`/`provider_account_blocked`/`provider_rate_limited`/`provider_timeout`/`provider_unavailable`/`provider_config_error`/`provider_usage_limit`/`provider_billing_required`）→ account standing → ACP billing/refusal → 既有 generic 分支；受控标识优先于正文中的 401/timeout 等词；未知失败返回固定 `PROVIDER_UNKNOWN_MESSAGE`，不再返回 null 或截取原文。
+  - `lib/chat/auth-errors.ts`：hosted 预设下 `provider_auth_failed` 视为会话失效。
+  - `components/chat/standalone/hooks/use-pi-foreground-events.ts`：会话活动 `lastError`、错误日志与聊天气泡只写受控分类文案；`already processing` 在分类前保留既有静默重试语义。
+- `components/chat/standalone/hooks/use-pi-send-transport.ts`：发送失败时未知错误落 `PROVIDER_UNKNOWN_MESSAGE`，不再写 `Error: ${rawError}`。
+  - `components/rewind/timeline/daily-summary.tsx`：先 quota、后受控标识（auth/timeout）；`timeline_daily_summary_failed` 不再发送 `reason: message.slice(0, 120)`。
+  - `components/chat/standalone/hooks/pi-log-listener.ts`：`not found`/连接拒绝 toast 使用固定恢复提示，不回显该行。
+  - `lib/utils/ai-preset-connection.ts`：传输层异常只映射固定文案（AbortError 原样抛出、TimeoutError → `provider_timeout`、其余 → `provider_unavailable`）；HTTP 状态继续由 `buildAiConnectionHttpErrorMessage` 固定映射。
+  - `components/settings/ai-presets.tsx`、`components/rewind/ai-presets-selector.tsx`：console 只保留操作类别，OAuth toast 不再截断回显原始消息。
+  - `evals/coding-agent/graders/certificate-error.test.ts`：同步「未知文本固定兜底」合同（原断言 `null`）。
+- 新增原生测试 5 项，均用合成 marker（API key、URL userinfo/query、上游 body、上下文）放于各失败 payload，断言投影文本与事件信封不含任一 marker：
+  - `provider_failure_projection_classifies_without_raw_text`：13 类受控分类 + safety refusal + 带 token 计数的 context overflow。
+  - `hosted_quota_and_model_rejections_keep_only_whitelisted_fields`：白名单字段保留，恶意 `upgrade_url` 丢弃，模型名保留，key/context 不透出。
+  - `failure_projection_preserves_success_paths_and_event_shape`：失败条目被替换时 `stopReason`/`willRetry`/`sessionId` 与成功消息内容不变；`text_delta` 与成功 `agent_end` 原样；投影幂等。
+  - `acp_billing_and_credential_semantics_keep_controlled_markers`：ACP/非 ACP 的 billing、usage、permission、credential 分流。
+  - `failure_exit_topics_share_one_projected_event`（tokio）：同一失败事件在 `agent_event` 信封、`pi_output`、RPC `error` 与内部总线四处的文本一致，且均不含 key/userinfo/query/body marker。
+- 前端新增/补强：`provider-errors.test.ts` 的受控标识、上下文溢出 token 数与未知兜底；`ai-preset-connection.test.ts` 的传输错误固定文案；`pi-terminal-error.test.tsx`、`daily-summary.test.tsx` 的 UI/telemetry 断言。
+
+```bash
+cd apps/screenpipe-app-tauri
+bun run typecheck
+bun x vitest run components/chat/standalone/hooks/__tests__/pi-terminal-error.test.tsx components/chat/standalone/hooks/__tests__/pi-event-handlers.test.ts components/chat/standalone/hooks/__tests__/pi-provider-selection.test.tsx components/chat/standalone/hooks/__tests__/pi-preset-switch.test.tsx lib/chat/__tests__/provider-errors.test.ts lib/chat/agent-refusal.test.ts lib/chat/__tests__/auth-errors.test.ts lib/chat/__tests__/quota-errors.test.ts lib/utils/ai-preset-connection.test.ts components/rewind/timeline/daily-summary.test.tsx
+export PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH"
+bun run test:tauri --bin screenpipe-app -- "pi::tests" --nocapture
+cd ../..
+bun test evals/coding-agent/graders/certificate-error.test.ts
+bun test evals/coding-agent/graders/app-provider-outage-vs-limit.test.ts
+# app-terminal-quota.test.ts 在仓库根运行时装不上 react，在 app 根 vitest 又超出 include 范围：
+cd apps/screenpipe-app-tauri && mkdir -p .tmp-t020-grader && cp ../../evals/coding-agent/graders/app-terminal-quota.test.ts .tmp-t020-grader/ && bun x vitest run .tmp-t020-grader/app-terminal-quota.test.ts; rm -rf .tmp-t020-grader
+```
+
+- `bun run typecheck`：exit 0（`/tmp/t020-typecheck4.log`）。
+- 前端 10 文件：**10 passed / 265 tests passed**，exit 0（`/tmp/t020-fe-final2.log`）。
+- 原生 `pi::tests`：**116 passed / 0 failed / 5 ignored / 1510 filtered out**，exit 0（`/tmp/t020-native-pi.log`），含本节 5 项新增测试。
+- 构建重写四份 `src-tauri/gen/schemas/*` 后按路径还原，工作区只留本节源文件改动。
+- `certificate-error.test.ts`：**11 pass / 0 fail / 41 expect**，exit 0（`/tmp/t020-eval-cert.log`）。
+- `app-provider-outage-vs-limit.test.ts`：**10 pass / 0 fail / 37 expect**，exit 0（`/tmp/t020-eval-outage.log`）。
+- `app-terminal-quota.test.ts`：仓库根 `bun test` 报 `Cannot find package 'react'`（该 grader import 了 React 组件），app 根 vitest 因文件在 include 之外报无测试文件；临时复制到 `apps/screenpipe-app-tauri/.tmp-t020-grader/` 后 vitest **7 passed / 1 file**，exit 0（`/tmp/t020-terminal-quota2.log`），随后删除临时目录。该运行方式依赖复制，不是原位 harness。
+
+覆盖：受控分类不依赖正文关键词；未知错误不截取前缀；受控标识优先；hosted 配额只保留白名单字段；`model_not_allowed` 只保留模型名；ACP 与非 ACP 的 billing/usage/credential 分流；context overflow 保留计数；成功事件与队列字段不变；UI、日志、`agent_event`、`pi_output`、RPC 与内部广播均不出现合成 key/URL/body/context marker。
+
+边界：本节只覆盖单元与模块级原生/前端验证，未启动真实 App、未执行 TCC 验收、未向真实 Provider 或收费端点发送请求；`acp_fatal` 等 ACP 受控文案按上文刻意保留；`app-terminal-quota` 的临时目录运行已如实记录。T020 勾选不等于 FR-003/FR-004/FR-009/FR-010 或 SC-002/SC-005/SC-006 整体通过，真实进程/e2e 证据仍由 T023–T028/T031–T035 负责。
+
 ## 10. 边界声明
 
 - 本文件不是“功能已实现”或“SC 已通过”的声明。

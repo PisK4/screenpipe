@@ -227,7 +227,8 @@ function ChatGptSignInButton({
               onAuthChange();
             }
           } catch (e) {
-            console.error("chatgpt oauth failed:", e);
+            // OAuth 失败细节可能含 token：日志只记类别。
+            console.error("chatgpt oauth failed");
           }
           setLoading(false);
         }
@@ -474,7 +475,8 @@ export function AIProviderConfig({
       setOpenAIModels(data.data || []);
       setModelDiscoveryStatus("ready");
     } catch (error) {
-      console.error("error fetching models:", error);
+      // 模型发现失败只记类别：原始错误可能带 endpoint 或鉴权头。
+      console.error("error fetching models");
       setOpenAIModels([]);
       setModelDiscoveryStatus("error");
       setModelDiscoveryError(
@@ -501,7 +503,7 @@ export function AIProviderConfig({
       setOpenAIModels(data.data || []);
       setModelDiscoveryStatus("ready");
     } catch (error) {
-      console.error("error fetching ollama models:", error);
+      console.error("error fetching ollama models");
       setOpenAIModels([]);
       setModelDiscoveryStatus("error");
       setModelDiscoveryError(

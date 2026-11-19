@@ -31,7 +31,10 @@ import {
   hostedAiAllowanceForModel,
   shouldWarnLowHostedAiAllowance,
 } from "@/lib/hooks/use-usage-status";
-import { testAiPresetConnection } from "@/lib/utils/ai-preset-connection";
+import {
+  buildAiConnectionHttpErrorMessage,
+  testAiPresetConnection,
+} from "@/lib/utils/ai-preset-connection";
 import { isHostedScreenpipeProvider } from "@/lib/chat/provider-errors";
 import { geminiSelectionUpdate, isGeminiPreset, type AIProviderChoice } from "@/lib/utils/gemini-preset";
 import { CHATGPT_FALLBACK_MODELS } from "@/lib/utils/chatgpt-preset";
@@ -140,7 +143,6 @@ import { AIPreset, commands } from "@/lib/utils/tauri";
 import { useModelUpsellGating } from "@/lib/hooks/use-model-upsell-gating";
 import {
   aiPresetConnectionFingerprint,
-  extractAiProviderErrorMessage,
   isAiApiKeyRequired,
   isUnconfiguredLocalAiPreset,
   shouldRequireAiPresetConnectionTest,
@@ -958,12 +960,12 @@ const AISection = ({
 
       // Step 2: Auth check
       if (modelsResponse!.status === 401 || modelsResponse!.status === 403) {
-        const responseBody = await modelsResponse!.text().catch(() => "");
+        // 上游 body 不进入展示：只按状态码给固定修复文案。
         const hint =
           settingsPreset?.provider === "openai"
             ? "Check your API key at platform.openai.com"
             : "Check your API key is valid and has credits";
-        const message = `${modelsResponse!.status}: ${extractAiProviderErrorMessage(responseBody, hint)}`;
+        const message = `${modelsResponse!.status}: ${hint}`;
         if (settingsPreset?.provider === "custom") {
           setTestResults((prev) => ({
             ...prev,
@@ -976,13 +978,12 @@ const AISection = ({
           return;
         }
       } else if (!modelsResponse!.ok) {
-        const responseBody = await modelsResponse!.text().catch(() => "");
         setTestResults((prev) => ({
           ...prev,
           auth: { status: "pass", message: "Will verify with chat test" },
           models: {
             status: "skip",
-            message: `${modelsResponse!.status}: ${extractAiProviderErrorMessage(responseBody, "Models endpoint unavailable")}`,
+            message: `${modelsResponse!.status}: Models endpoint unavailable`,
           },
           chat: { status: "running", message: "Sending test message..." },
         }));
@@ -1075,10 +1076,8 @@ const AISection = ({
         );
         latencyMs = Math.round(performance.now() - chatStart);
         if (!chatResponse.ok) {
-          const errorBody = await chatResponse.text().catch(() => "");
-          throw new Error(
-            `${chatResponse.status}: ${extractAiProviderErrorMessage(errorBody)}`,
-          );
+          // 上游 body 不进入展示：只按状态码给固定分类文案。
+          throw new Error(buildAiConnectionHttpErrorMessage(chatResponse.status));
         }
         reply = "Stream started OK";
       } else {
@@ -1190,11 +1189,9 @@ const AISection = ({
                 url: settingsPreset?.url,
               })
             );
-          } catch (error) {
-            console.error(
-              "Failed to fetch custom models, allowing manual input:",
-              error
-            );
+          } catch {
+            // 模型发现失败只记类别：原始错误可能带 endpoint 或鉴权头。
+            console.error("Failed to fetch custom models, allowing manual input");
             setModels([]);
           }
           break;
@@ -1251,7 +1248,8 @@ const AISection = ({
               loaded = true;
             }
           } catch (err) {
-            console.error("[chatgpt] model fetch error:", err);
+            // chatgpt 目录失败只记类别，不携带命令返回的原始正文。
+            console.error("[chatgpt] model fetch error");
           }
           if (!loaded) {
             // Codex models available via ChatGPT Plus/Pro subscription
@@ -1272,10 +1270,10 @@ const AISection = ({
         default:
           setModels([]);
       }
-    } catch (error) {
+    } catch {
+      // 模型目录拉取失败只记 provider 类别，不回显原始错误正文。
       console.error(
-        `Failed to fetch models for ${settingsPreset?.provider}:`,
-        error
+        `Failed to fetch models for ${settingsPreset?.provider ?? "provider"}`
       );
       setModels([]);
     } finally {
@@ -1739,12 +1737,13 @@ const AISection = ({
                               ? ui("Auth session expired — please try signing in again.")
                               : msg.includes("not logged in") || msg.includes("timed out")
                               ? ui("Sign-in timed out or was cancelled. Please try again.")
-                              : msg.slice(0, 120),
+                              : ui("Sign-in failed. Please try again."),
                             variant: "destructive",
                           });
                         }
                       } catch (e) {
-                        console.error("chatgpt oauth failed:", e);
+                        // OAuth 失败细节可能含 token：日志只记类别。
+                        console.error("chatgpt oauth failed");
                         toast({
                           title: ui("ChatGPT sign-in failed"),
                           description: ui("An unexpected error occurred. Please try again."),

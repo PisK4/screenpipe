@@ -216,14 +216,7 @@ fn emit_agent_event(
     event: Value,
 ) -> Result<(), tauri::Error> {
     broadcast_internal_agent_event(session_id, event.clone());
-    app.emit(
-        "agent_event",
-        json!({
-            "source": "pi",
-            "sessionId": session_id,
-            "event": event,
-        }),
-    )
+    app.emit("agent_event", agent_event_payload(session_id, &event))
 }
 
 fn flush_pending_text_delta(
@@ -236,6 +229,645 @@ fn flush_pending_text_delta(
         if let Err(e) = emit_agent_event(app, session_id, pending_delta.event) {
             error!("Failed to emit coalesced agent_event: {}", e);
         }
+    }
+}
+
+/// agent_event 信封。生产发出与出口测试共用一个构造函数，确保所有主题
+/// 承载的是同一份已投影事件。
+fn agent_event_payload(session_id: &str, event: &Value) -> Value {
+    json!({
+        "source": "pi",
+        "sessionId": session_id,
+        "event": event,
+    })
+}
+
+// ===== 受控失败投影 =====
+//
+// 契约：specs/001-local-ai-provider-defaults/contracts/analysis-errors.md。
+// Provider/Pi 的原始错误正文只用于本地分类，不进入 UI、agent_event、
+// pi_output、pi_log、命令返回或诊断日志。投影输出固定 `<标识>: <文案>`；
+// 前端 lib/chat/provider-errors.ts 按标识映射展示文案，未知一律落固定兜底。
+
+const PROVIDER_UNKNOWN_PROJECTION: &str = "provider_unknown: This request failed before AI could answer. Check the selected provider in Settings → AI, then try again.";
+const PROVIDER_AUTH_FAILED_PROJECTION: &str = "provider_auth_failed: The AI provider rejected the credentials. Check the API key for the selected connection in Settings → AI, then try again.";
+const PROVIDER_ACCOUNT_BLOCKED_PROJECTION: &str = "provider_account_blocked: The AI provider blocked this account. Check the account status with the provider, then try again.";
+const PROVIDER_RATE_LIMITED_PROJECTION: &str = "provider_rate_limited: The AI provider is rate-limiting requests. Wait a moment, then try again.";
+const PROVIDER_TIMEOUT_PROJECTION: &str = "provider_timeout: The AI provider did not respond in time. Check that the local service or endpoint is running, then try again.";
+const PROVIDER_UNAVAILABLE_PROJECTION: &str = "provider_unavailable: The AI provider is unavailable right now. Check the local service or endpoint, then try again.";
+const PROVIDER_CONFIG_ERROR_PROJECTION: &str = "provider_config_error: The AI provider rejected this configuration. Check the endpoint, model, and API key in Settings → AI, then try again.";
+const PROVIDER_USAGE_LIMIT_PROJECTION: &str = "provider_usage_limit: The AI provider usage limit has been reached. Wait for it to reset, or switch your AI preset or provider.";
+const PROVIDER_BILLING_REQUIRED_PROJECTION: &str = "provider_billing_required: The AI provider account cannot pay for this request. Check the provider account's billing settings, then try again.";
+const PROVIDER_SAFETY_REFUSAL_PROJECTION: &str = "provider_safety_refusal: the selected model declined this request because of its safety policy";
+const AGENT_BILLING_PROJECTION: &str = "agent_billing: provider billing issue";
+const AGENT_BILLING_CREDITS_PROJECTION: &str = "agent_billing_credits: provider credit balance too low";
+const AGENT_BILLING_SPEND_PROJECTION: &str = "agent_billing_spend_limit: provider spending limit reached";
+const AGENT_BILLING_USAGE_PROJECTION: &str = "agent_billing_usage_limit: provider usage limit reached";
+const AGENT_PERMISSION_DENIED_PROJECTION: &str = "agent_permission_denied: provider permission denied";
+const AGENT_CREDENTIAL_EXPIRED_PROJECTION: &str = "agent_credential_expired: provider credential expired";
+/// 兼容信号文案：保留前端既有分支依赖的固定短语（队列忙、首次调用缺陷、
+/// 传输终止），但不再携带上游正文。
+const PROVIDER_BUSY_PROJECTION: &str = "provider_busy: agent is already processing a request";
+const PROVIDER_FIRST_CALL_PROJECTION: &str = "provider_first_call: startsWith first-call failure";
+const PROVIDER_START_TIMEOUT_PROJECTION: &str = "provider_start_timeout: Pi did not start responding within the timeout";
+const PROVIDER_TRANSPORT_PROJECTION: &str =
+    "provider_transport: Broken pipe; Pi is not running and the Pi process has died (Pi not initialized)";
+const PROVIDER_CONNECTION_PROJECTION: &str = "provider_connection: connection refused";
+const PROVIDER_MODEL_MISSING_PROJECTION: &str = "provider_model_missing: model not found";
+const PROVIDER_OLLAMA_TOOLS_PROJECTION: &str = "provider_ollama: model does not support tools";
+const PROVIDER_CHATGPT_ACCOUNT_PROJECTION: &str =
+    "provider_chatgpt_account: Failed to extract accountId from token";
+/// 非 JSON 诊断行进入 pi_output/pi_log 的固定文案（原文不转发）。
+const NON_JSON_DIAGNOSTIC: &str = "Pi diagnostic (details are in the local app log)";
+
+const KNOWN_PROJECTIONS: &[(&str, &str)] = &[
+    ("provider_auth_failed", PROVIDER_AUTH_FAILED_PROJECTION),
+    ("provider_account_blocked", PROVIDER_ACCOUNT_BLOCKED_PROJECTION),
+    ("provider_rate_limited", PROVIDER_RATE_LIMITED_PROJECTION),
+    ("provider_timeout", PROVIDER_TIMEOUT_PROJECTION),
+    ("provider_unavailable", PROVIDER_UNAVAILABLE_PROJECTION),
+    ("provider_config_error", PROVIDER_CONFIG_ERROR_PROJECTION),
+    ("provider_usage_limit", PROVIDER_USAGE_LIMIT_PROJECTION),
+    ("provider_billing_required", PROVIDER_BILLING_REQUIRED_PROJECTION),
+    ("provider_safety_refusal", PROVIDER_SAFETY_REFUSAL_PROJECTION),
+    ("provider_busy", PROVIDER_BUSY_PROJECTION),
+    ("provider_first_call", PROVIDER_FIRST_CALL_PROJECTION),
+    ("provider_start_timeout", PROVIDER_START_TIMEOUT_PROJECTION),
+    ("provider_transport", PROVIDER_TRANSPORT_PROJECTION),
+    ("provider_connection", PROVIDER_CONNECTION_PROJECTION),
+    ("provider_model_missing", PROVIDER_MODEL_MISSING_PROJECTION),
+    ("provider_ollama", PROVIDER_OLLAMA_TOOLS_PROJECTION),
+    ("provider_chatgpt_account", PROVIDER_CHATGPT_ACCOUNT_PROJECTION),
+    ("provider_unknown", PROVIDER_UNKNOWN_PROJECTION),
+    ("agent_billing_credits", AGENT_BILLING_CREDITS_PROJECTION),
+    ("agent_billing_spend_limit", AGENT_BILLING_SPEND_PROJECTION),
+    ("agent_billing_usage_limit", AGENT_BILLING_USAGE_PROJECTION),
+    ("agent_billing", AGENT_BILLING_PROJECTION),
+    ("agent_permission_denied", AGENT_PERMISSION_DENIED_PROJECTION),
+    ("agent_credential_expired", AGENT_CREDENTIAL_EXPIRED_PROJECTION),
+];
+
+/// 托管网关的结构化配额码：只保留白名单字段，其余正文整体丢弃。
+const HOSTED_QUOTA_CODES: &[&str] = &[
+    "hosted_ai_allowance_exceeded",
+    "free_chat_limit_exceeded",
+    "free_chat_turn_request_limit_exceeded",
+    "free_plan_hosted_background_disabled",
+    "free_chat_client_update_required",
+    "credits_exhausted",
+    "daily_limit_exceeded",
+    "trial_cost_limit_exceeded",
+    "monthly_cost_limit_exceeded",
+    "daily_cost_limit_exceeded",
+];
+
+static PROJECTION_MODEL_NAME_RE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+static PROJECTION_REQUEST_TOKENS_RE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+static PROJECTION_AVAILABLE_TOKENS_RE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+static PROJECTION_REFUSAL_REASON_RE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+static PROJECTION_STATUS_RE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+
+fn projection_marker(raw: &str) -> Option<&'static str> {
+    KNOWN_PROJECTIONS.iter().find_map(|(marker, projection)| {
+        let rest = raw.strip_prefix(*marker)?;
+        (rest.is_empty() || rest.starts_with(':')).then_some(*projection)
+    })
+}
+
+/// 从可能带一层/两层 JSON 转义的正文里提取白名单字符串字段。
+fn json_string_field(raw: &str, field: &str) -> Option<String> {
+    let unescaped = raw.replace("\\\"", "\"");
+    let pattern = format!(r#""{}"\s*:\s*"([^"\\]{{1,512}})""#, field);
+    let value = regex::Regex::new(&pattern).ok()?.captures(&unescaped)?[1].to_string();
+    Some(value)
+}
+
+fn json_number_field(raw: &str, field: &str) -> Option<u64> {
+    let unescaped = raw.replace("\\\"", "\"");
+    let pattern = format!(r#""{}"\s*:\s*(\d{{1,10}})"#, field);
+    regex::Regex::new(&pattern)
+        .ok()?
+        .captures(&unescaped)?[1]
+        .parse()
+        .ok()
+}
+
+fn safe_project_field(value: &str, allowed: fn(char) -> bool, max: usize) -> Option<String> {
+    (value.len() <= max && value.chars().all(allowed)).then(|| value.to_string())
+}
+
+fn is_screenpipe_billing_url(value: &str) -> bool {
+    ["https://screenpi.pe/account/billing", "https://screenpipe.com/account/billing"]
+        .iter()
+        .any(|prefix| {
+            value
+                .strip_prefix(prefix)
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with('/') || rest.starts_with('?'))
+        })
+}
+
+fn planned_quota_fields(raw: &str) -> Vec<String> {
+    let mut fields = Vec::new();
+    if let Some(value) = json_string_field(raw, "resets_at")
+        .filter(|value| safe_project_field(value, |c| c.is_ascii_alphanumeric() || matches!(c, ':' | 'T' | 'Z' | '.' | '+' | '-'), 40).is_some())
+    {
+        fields.push(format!("\"resets_at\":\"{}\"", value));
+    }
+    if let Some(value) = json_string_field(raw, "required_plan")
+        .filter(|value| safe_project_field(value, |c| c.is_ascii_lowercase() || c == '_', 32).is_some())
+    {
+        fields.push(format!("\"required_plan\":\"{}\"", value));
+    }
+    if let Some(value) = json_string_field(raw, "upgrade_url").filter(|value| is_screenpipe_billing_url(value)) {
+        fields.push(format!("\"upgrade_url\":\"{}\"", value));
+    }
+    if let Some(value) = json_string_field(raw, "tier")
+        .filter(|value| safe_project_field(value, |c| c.is_ascii_lowercase() || c == '_', 32).is_some())
+    {
+        fields.push(format!("\"tier\":\"{}\"", value));
+    }
+    if let Some(value) = json_number_field(raw, "reset_in").filter(|value| *value <= 86_400) {
+        fields.push(format!("\"reset_in\":{}", value));
+    }
+    fields
+}
+
+fn hosted_quota_projection(lower: &str, raw: &str) -> Option<String> {
+    let code = HOSTED_QUOTA_CODES.iter().find(|code| lower.contains(**code))?;
+    let mut fields = vec![format!("\"error\":\"{}\"", code)];
+    fields.extend(planned_quota_fields(raw));
+    // free_plan_hosted_background_disabled / free_chat_client_update_required
+    // 不是速率类拒绝，不附带 429 前缀。
+    if matches!(
+        *code,
+        "free_plan_hosted_background_disabled" | "free_chat_client_update_required"
+    ) {
+        return Some(format!("{{ {} }}", fields.join(",")));
+    }
+    Some(format!("HTTP 429 {{ {} }}", fields.join(",")))
+}
+
+fn model_not_allowed_projection(lower: &str, raw: &str) -> Option<String> {
+    if !lower.contains("model_not_allowed") {
+        return None;
+    }
+    let mut fields = vec!["\"error\":\"model_not_allowed\"".to_string()];
+    fields.extend(
+        planned_quota_fields(raw)
+            .into_iter()
+            .filter(|field| field.starts_with("\"required_plan\"") || field.starts_with("\"upgrade_url\"")),
+    );
+    let mut projected = format!("HTTP 403 {{ {} }}", fields.join(","));
+    let model_re = PROJECTION_MODEL_NAME_RE.get_or_init(|| {
+        regex::Regex::new(r#"(?i)model\s+\\*"([^"\\]{1,64})\\*""#)
+            .expect("static model name regex")
+    });
+    if let Some(name) = model_re.captures(raw).map(|caps| caps[1].to_string()) {
+        projected.push_str(&format!(
+            " Model \"{}\" is not available on Screenpipe Cloud.",
+            name
+        ));
+    }
+    Some(projected)
+}
+
+fn context_overflow_projection(lower: &str, raw: &str) -> Option<String> {
+    const SIGNALS: &[&str] = &[
+        "context_length_exceeded",
+        "exceed_context_size_error",
+        "exceeds the available context size",
+        "context window",
+        "maximum context length",
+        "prompt is too long",
+        "input is too long",
+        "too many tokens",
+    ];
+    if !SIGNALS.iter().any(|signal| lower.contains(signal)) {
+        return None;
+    }
+    let requested = PROJECTION_REQUEST_TOKENS_RE
+        .get_or_init(|| {
+            regex::Regex::new(r"request\s*\(([\d,]+)\s*tokens?\)").expect("static token regex")
+        })
+        .captures(raw)
+        .and_then(|caps| caps[1].replace(',', "").parse::<u64>().ok());
+    let available = PROJECTION_AVAILABLE_TOKENS_RE
+        .get_or_init(|| {
+            regex::Regex::new(r"(?i)(?:available context size|n_ctx)[^\d]*([\d,]+)")
+                .expect("static context regex")
+        })
+        .captures(raw)
+        .and_then(|caps| caps[1].replace(',', "").parse::<u64>().ok());
+    let detail = match (requested, available) {
+        (Some(requested), Some(available)) => format!(
+            "request ({} tokens) exceeds the available context size ({} tokens)",
+            requested, available
+        ),
+        _ => "context window exceeded".to_string(),
+    };
+    Some(format!("provider_context_overflow: {}", detail))
+}
+
+fn safety_refusal_signal(lower: &str) -> bool {
+    lower.contains("content_filter")
+        || lower.contains("content filter")
+        || lower.contains("safety_refusal")
+        || lower.contains("safety refusal")
+        || lower.contains("flagged for possible cybersecurity risk")
+        || PROJECTION_REFUSAL_REASON_RE
+            .get_or_init(|| {
+                regex::Regex::new(r"(?i)(?:finish|stop)[_ ]reason[^\n]{0,80}\brefusal\b")
+                    .expect("static refusal regex")
+            })
+            .is_match(lower)
+}
+
+/// ACP 自有账号的计费/权限/凭据语义保留为受控标识，前端据此给出 agent 专属
+/// 恢复文案；原始正文不保留。非 ACP Provider 映射到通用分类。
+fn acp_billing_marker(lower: &str) -> Option<&'static str> {
+    if lower.contains("credit balance is too low")
+        || lower.contains("insufficient_credits")
+        || lower.contains("insufficient credits")
+        || lower.contains("insufficient_balance")
+        || lower.contains("insufficient balance")
+    {
+        return Some("agent_billing_credits");
+    }
+    if lower.contains("spending_limit_exceeded")
+        || lower.contains("spend_limit_exceeded")
+        || lower.contains("spend limit")
+        || lower.contains("spending limit")
+    {
+        return Some("agent_billing_spend_limit");
+    }
+    if lower.contains("usagelimitexceeded")
+        || lower.contains("usage_limit_exceeded")
+        || lower.contains("usage_limit_reached")
+        || lower.contains("usage limit has been reached")
+        || lower.contains("usage limit reached")
+        || lower.contains("usage limit exceeded")
+    {
+        return Some("agent_billing_usage_limit");
+    }
+    if lower.contains("billing_error") || lower.contains("insufficient_quota") {
+        return Some("agent_billing");
+    }
+    None
+}
+
+fn acp_permission_denied(lower: &str) -> bool {
+    let mentions_permission = lower.contains("not authorized")
+        || lower.contains("unauthorized")
+        || lower.contains("forbidden")
+        || lower.contains("access denied")
+        || lower.contains("not entitled")
+        || lower.contains("no access to")
+        || lower.contains("agent_permission_denied");
+    let mentions_policy = lower.contains("policy")
+        || lower.contains("organization")
+        || lower.contains("organisation")
+        || lower.contains("enterprise")
+        || lower.contains("subscription")
+        || lower.contains("plan does not")
+        || lower.contains("seat")
+        || lower.contains("agent_permission_denied");
+    mentions_permission && mentions_policy
+}
+
+fn acp_credential_expired(lower: &str) -> bool {
+    lower.contains("token expired")
+        || lower.contains("token has expired")
+        || lower.contains("expired token")
+        || lower.contains("credential expired")
+        || lower.contains("session expired")
+        || lower.contains("invalid_grant")
+        || lower.contains("re-authenticate")
+        || lower.contains("reauthenticate")
+        || lower.contains("agent_credential_expired")
+}
+
+fn wait_seconds_from_prose(raw: &str) -> Option<u64> {
+    let lower = raw.to_ascii_lowercase();
+    let index = lower.find("wait ")?;
+    let tail = &lower[index + 5..];
+    let digits: String = tail.chars().take_while(|c| c.is_ascii_digit()).collect();
+    digits.parse().ok().filter(|value| *value > 0 && *value <= 600)
+}
+
+fn provider_status_from(lower: &str) -> Option<&'static str> {
+    PROJECTION_STATUS_RE
+        .get_or_init(|| {
+            regex::Regex::new(r"\b(500|502|503|504)\b").expect("static status regex")
+        })
+        .captures(lower)
+        .map(|caps| match &caps[1] {
+            "500" => "500",
+            "502" => "502",
+            "503" => "503",
+            _ => "504",
+        })
+}
+
+static PROJECTION_AUTH_STATUS_RE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+static PROJECTION_RATE_STATUS_RE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+static PROJECTION_CONFIG_STATUS_RE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+
+fn status_token_matches(
+    slot: &'static std::sync::OnceLock<regex::Regex>,
+    pattern: &'static str,
+    lower: &str,
+) -> bool {
+    slot.get_or_init(|| regex::Regex::new(pattern).expect("static status regex"))
+        .is_match(lower)
+}
+
+fn rate_limit_projection(raw: &str) -> String {
+    let reset_in = json_number_field(raw, "reset_in").filter(|value| *value <= 86_400);
+    let wait = reset_in.or_else(|| wait_seconds_from_prose(raw));
+    let mut projected = String::from("provider_rate_limited: HTTP 429 rate limit");
+    if wait.is_some() {
+        projected.push_str(" exceeded");
+    }
+    if let Some(reset_in) = reset_in {
+        projected.push_str(&format!(", \"reset_in\":{}", reset_in));
+    }
+    if let Some(wait) = wait {
+        projected.push_str(&format!(", wait {} seconds", wait));
+    }
+    projected
+}
+
+fn model_missing_signal(lower: &str) -> bool {
+    lower.contains("model not found")
+        || lower.contains("unknown model")
+        || lower.contains("invalid model")
+        || lower.contains("not a valid model")
+        || lower.contains("does not exist")
+}
+
+fn connection_signal(lower: &str) -> bool {
+    lower.contains("connection error")
+        || lower.contains("failed to fetch")
+        || lower.contains("fetch failed")
+        || lower.contains("socket connection was closed unexpectedly")
+        || lower.contains("econnrefused")
+        || lower.contains("connection refused")
+        || lower.contains("error sending request")
+        || lower.contains("tls handshake")
+        || lower.contains("certificate has expired")
+        || lower.contains("unexpected eof")
+        || lower.contains("unexpectedeof")
+        || lower.contains("could not connect")
+        || lower.contains("unable to connect")
+        || lower.contains("connect error")
+        || lower.contains("network error")
+        || lower.contains("dns error")
+        || lower.contains("enotfound")
+        || lower.contains("etimedout")
+}
+
+fn auth_signal(lower: &str) -> bool {
+    lower.contains("unauthorized")
+        || lower.contains("forbidden")
+        || lower.contains("invalid api key")
+        || lower.contains("invalid_api_key")
+        || lower.contains("incorrect api key")
+        || lower.contains("authentication_error")
+        || lower.contains("invalid token")
+        || lower.contains("token has expired")
+        || lower.contains("authentication token")
+        || status_token_matches(&PROJECTION_AUTH_STATUS_RE, r"\b(401|403)\b", lower)
+}
+
+fn timeout_signal(lower: &str) -> bool {
+    lower.contains("timed out")
+        || lower.contains("timeout")
+        || lower.contains("etimedout")
+        || lower.contains("deadline exceeded")
+        || lower.contains("request took too long")
+}
+
+fn rate_limit_signal(lower: &str) -> bool {
+    lower.contains("rate limit")
+        || lower.contains("rate-limited")
+        || lower.contains("too many requests")
+        || lower.contains("requests per minute")
+        || status_token_matches(&PROJECTION_RATE_STATUS_RE, r"\b429\b", lower)
+}
+
+/// 把一条原始 Provider/Pi 错误正文投影为固定受控文本。
+/// 分类只依据受控本地信号；未知文本整体替换，不做截断式“脱敏”。
+fn project_provider_failure(raw: &str, is_acp: bool) -> String {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return PROVIDER_UNKNOWN_PROJECTION.to_string();
+    }
+    // 已投影文本（stdout/stderr 各带一份）只保留标识对应的固定文案，
+    // 其后的任何正文都不再透传。
+    if let Some(projection) = projection_marker(trimmed) {
+        return projection.to_string();
+    }
+    let lower = trimmed.to_ascii_lowercase();
+
+    if lower.contains("agent is already processing") || lower.contains("already processing a request") {
+        return PROVIDER_BUSY_PROJECTION.to_string();
+    }
+    if lower.contains("acp authentication cancelled") {
+        // 前端该分支按原文匹配，这是受控固定串，不含用户数据。
+        return "ACP authentication cancelled".to_string();
+    }
+    if lower.contains("needs a one-time cli login") {
+        return "needs a one-time CLI login".to_string();
+    }
+    if let Some(rest) = trimmed.strip_prefix("provider_context_overflow:") {
+        let rest_lower = rest.to_ascii_lowercase();
+        return context_overflow_projection(&rest_lower, rest)
+            .unwrap_or_else(|| "provider_context_overflow: context window exceeded".to_string());
+    }
+    if let Some(projected) = hosted_quota_projection(&lower, trimmed) {
+        return projected;
+    }
+    if lower.contains("priced_request_in_flight") {
+        return "priced_request_in_flight".to_string();
+    }
+    if lower.contains("model_not_allowed") {
+        return model_not_allowed_projection(&lower, trimmed)
+            .unwrap_or_else(|| PROVIDER_UNKNOWN_PROJECTION.to_string());
+    }
+    if lower.contains("account_not_in_good_standing") || lower.contains("not in good standing") {
+        return "account_not_in_good_standing".to_string();
+    }
+    if safety_refusal_signal(&lower) {
+        return PROVIDER_SAFETY_REFUSAL_PROJECTION.to_string();
+    }
+    if let Some(projected) = context_overflow_projection(&lower, trimmed) {
+        return projected;
+    }
+    if lower.contains("startswith") {
+        return PROVIDER_FIRST_CALL_PROJECTION.to_string();
+    }
+    if lower.contains("did not start responding within") {
+        return PROVIDER_START_TIMEOUT_PROJECTION.to_string();
+    }
+    if lower.contains("broken pipe")
+        || lower.contains("pi is not running")
+        || lower.contains("pi process has died")
+        || lower.contains("pi not initialized")
+        || lower.contains("pi command queue not initialized")
+        || lower.contains("pi command queue dropped")
+        || lower.contains("pi command queue closed")
+    {
+        return PROVIDER_TRANSPORT_PROJECTION.to_string();
+    }
+    if lower.contains("failed to extract accountid") {
+        return PROVIDER_CHATGPT_ACCOUNT_PROJECTION.to_string();
+    }
+    if lower.contains("does not support tools") {
+        return PROVIDER_OLLAMA_TOOLS_PROJECTION.to_string();
+    }
+    if is_acp {
+        if let Some(marker) = acp_billing_marker(&lower) {
+            return projection_marker(marker)
+                .unwrap_or(PROVIDER_UNKNOWN_PROJECTION)
+                .to_string();
+        }
+        if acp_permission_denied(&lower) {
+            return AGENT_PERMISSION_DENIED_PROJECTION.to_string();
+        }
+        if acp_credential_expired(&lower) {
+            return AGENT_CREDENTIAL_EXPIRED_PROJECTION.to_string();
+        }
+    } else if let Some(marker) = acp_billing_marker(&lower) {
+        return match marker {
+            "agent_billing_usage_limit" => PROVIDER_USAGE_LIMIT_PROJECTION.to_string(),
+            _ => PROVIDER_BILLING_REQUIRED_PROJECTION.to_string(),
+        };
+    }
+    if lower.contains("usage limit has been reached") {
+        return PROVIDER_USAGE_LIMIT_PROJECTION.to_string();
+    }
+    if model_missing_signal(&lower) {
+        return PROVIDER_MODEL_MISSING_PROJECTION.to_string();
+    }
+    if auth_signal(&lower) {
+        return PROVIDER_AUTH_FAILED_PROJECTION.to_string();
+    }
+    if rate_limit_signal(&lower) {
+        return rate_limit_projection(trimmed);
+    }
+    if timeout_signal(&lower) {
+        return PROVIDER_TIMEOUT_PROJECTION.to_string();
+    }
+    if let Some(status) = provider_status_from(&lower) {
+        return format!("provider_unavailable: HTTP {} service unavailable", status);
+    }
+    if lower.contains("overloaded")
+        || lower.contains("service unavailable")
+        || lower.contains("temporarily unavailable")
+        || lower.contains("unavailable")
+    {
+        return PROVIDER_UNAVAILABLE_PROJECTION.to_string();
+    }
+    if status_token_matches(&PROJECTION_CONFIG_STATUS_RE, r"\b(400|404|422)\b", &lower) {
+        return PROVIDER_CONFIG_ERROR_PROJECTION.to_string();
+    }
+    if connection_signal(&lower) {
+        return PROVIDER_CONNECTION_PROJECTION.to_string();
+    }
+    PROVIDER_UNKNOWN_PROJECTION.to_string()
+}
+
+fn project_error_fields(
+    object: &mut serde_json::Map<String, Value>,
+    keys: &[&str],
+    is_acp: bool,
+) -> bool {
+    let mut changed = false;
+    for key in keys {
+        let Some(value) = object.get_mut(*key) else {
+            continue;
+        };
+        let Some(raw) = value.as_str() else {
+            continue;
+        };
+        let projected = project_provider_failure(raw, is_acp);
+        if projected != raw {
+            *value = Value::String(projected);
+            changed = true;
+        }
+    }
+    changed
+}
+
+/// 只投影已确认的失败事件字段；成功事件、文本流、工具结果与队列生命周期
+/// 字段保持原样。返回是否有字段被替换。
+fn project_failure_event(event: &mut Value, is_acp: bool) -> bool {
+    let event_type = event
+        .get("type")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_string();
+    let Some(object) = event.as_object_mut() else {
+        return false;
+    };
+    match event_type.as_str() {
+        "error" | "auto_retry_start" | "auto_retry_end" => {
+            let mut changed = project_error_fields(
+                object,
+                &["errorMessage", "finalError", "message", "error"],
+                is_acp,
+            );
+            if let Some(inner) = object.get_mut("message").and_then(Value::as_object_mut) {
+                changed |= project_error_fields(inner, &["errorMessage", "error"], is_acp);
+            }
+            changed
+        }
+        "message_start" | "message_end" => {
+            let Some(message) = object.get_mut("message").and_then(Value::as_object_mut) else {
+                return false;
+            };
+            if message.get("stopReason").and_then(Value::as_str) != Some("error") {
+                return false;
+            }
+            project_error_fields(message, &["errorMessage", "error"], is_acp)
+        }
+        "message_update" => {
+            let Some(inner) = object
+                .get_mut("assistantMessageEvent")
+                .and_then(Value::as_object_mut)
+            else {
+                return false;
+            };
+            if inner.get("type").and_then(Value::as_str) != Some("error") {
+                return false;
+            }
+            project_error_fields(inner, &["error"], is_acp)
+        }
+        "agent_end" => {
+            let Some(messages) = object.get_mut("messages").and_then(Value::as_array_mut) else {
+                return false;
+            };
+            let mut changed = false;
+            for message in messages {
+                let Some(fields) = message.as_object_mut() else {
+                    continue;
+                };
+                if fields.get("stopReason").and_then(Value::as_str) != Some("error") {
+                    continue;
+                }
+                changed |= project_error_fields(fields, &["errorMessage", "error"], is_acp);
+            }
+            changed
+        }
+        "response" => {
+            if object.get("success").and_then(Value::as_bool) != Some(false)
+                && !object.contains_key("error")
+            {
+                return false;
+            }
+            project_error_fields(object, &["error"], is_acp)
+        }
+        _ => false,
     }
 }
 use std::ffi::OsString;
@@ -3731,10 +4363,12 @@ pub(crate) async fn pi_start_inner(
                     .ok_or_else(|| {
                         let bun_found = find_bun_executable().is_some();
                         if bun_found {
-                            let install_err = take_pi_install_error()
-                                .map(|e| format!(" Install error: {}", e))
-                                .unwrap_or_default();
-                            format!("Pi not found after install attempt.{} Try restarting the app or delete ~/.screenpipe/pi-agent and restart.", install_err)
+                            // 安装输出可能含路径与环境细节：返回固定文案，原文留在日志。
+                            let install_failed = take_pi_install_error().is_some();
+                            format!(
+                                "Pi not found after install attempt.{} Try restarting the app or delete ~/.screenpipe/pi-agent and restart.",
+                                if install_failed { " The install step failed (details are in the local app log)." } else { "" }
+                            )
                         } else {
                             format!("Pi not found: bun is not installed. Screenpipe needs bun to run the AI assistant. Expected bundled bun next to the app executable.")
                         }
@@ -4395,7 +5029,6 @@ pub(crate) async fn pi_start_inner(
     let startup_result: Arc<std::sync::Mutex<Option<Result<(), String>>>> =
         Arc::new(std::sync::Mutex::new(None));
     let startup_result_reader = startup_result.clone();
-    let first_stderr_line = Arc::new(std::sync::Mutex::new(None::<String>));
 
     // Spawn stdout reader thread — this is the SOLE emitter of `pi_terminated`.
     let app_handle = app.clone();
@@ -4427,6 +5060,19 @@ pub(crate) async fn pi_start_inner(
                 sid_clone,
                 event_type.as_deref().unwrap_or("non-json")
             );
+
+            // 失败事件先投影一次：RPC 返回、内部广播、agent_event、pi_output
+            // 与日志共用同一份受控文本，不再旁发原始行。
+            let mut parsed = parsed;
+            let projected_failure = parsed
+                .as_mut()
+                .map(|event| project_failure_event(event, use_acp))
+                .unwrap_or(false);
+            let controlled_line: Option<String> = match parsed.as_ref() {
+                Some(event) if projected_failure => serde_json::to_string(event).ok(),
+                Some(_) => None,
+                None => Some(NON_JSON_DIAGNOSTIC.to_string()),
+            };
 
             // Raw Pi is ready on its first JSON line. ACP has a real handshake,
             // so wait for acp_ready (or fail immediately on acp_fatal) rather
@@ -4480,14 +5126,15 @@ pub(crate) async fn pi_start_inner(
                 if event_type.as_deref() == Some("error")
                     && sid_clone.contains("activity-history")
                 {
+                    // 已投影：只记录受控分类文案，不透传原始 Provider 正文。
+                    let detail = event
+                        .get("errorMessage")
+                        .or_else(|| event.get("finalError"))
+                        .and_then(Value::as_str)
+                        .unwrap_or("provider failure classified");
                     error!(
                         "Pi provider error (session {}): {}",
-                        sid_clone,
-                        event
-                            .get("errorMessage")
-                            .or_else(|| event.get("finalError"))
-                            .or_else(|| event.get("message"))
-                            .unwrap_or(event)
+                        sid_clone, detail
                     );
                 } else if event_type.as_deref() == Some("agent_end")
                     && sid_clone.contains("activity-history")
@@ -4570,9 +5217,12 @@ pub(crate) async fn pi_start_inner(
                 }
                 None => {
                     flush_pending_text_delta(&app_handle, &sid_clone, &mut pending_text_delta);
-                    let end = line.len().min(100);
-                    let end = line.floor_char_boundary(end);
-                    warn!("Pi stdout not JSON: (line: {})", &line[..end]);
+                    // 非 JSON 诊断不转发原文，只记录行长度。
+                    warn!(
+                        "Pi stdout diagnostic (session {}): non-JSON line ({} bytes)",
+                        sid_clone,
+                        line.len()
+                    );
                 }
             }
             let is_internal_acp_process_event = use_acp
@@ -4582,7 +5232,8 @@ pub(crate) async fn pi_start_inner(
                 );
             if !is_stdout_text_delta && !is_internal_acp_process_event {
                 let event_name = format!("pi_output:{}", sid_clone);
-                if let Err(e) = app_handle.emit(&event_name, &line) {
+                let payload = controlled_line.as_deref().unwrap_or(&line);
+                if let Err(e) = app_handle.emit(&event_name, payload) {
                     error!("Failed to emit pi_output: {}", e);
                 }
             }
@@ -4637,7 +5288,7 @@ pub(crate) async fn pi_start_inner(
         let app_handle = app.clone();
         let sid_stderr = sid.clone();
         let project_dir_stderr = project_dir.clone();
-        let first_stderr_for_error = first_stderr_line.clone();
+        let use_acp_stderr = use_acp;
         std::thread::spawn(move || {
             let mut reader = BufReader::new(stderr);
             info!("Pi stderr reader started (session: {})", sid_stderr);
@@ -4650,15 +5301,9 @@ pub(crate) async fn pi_start_inner(
                         project_dir_stderr
                     );
                 }
-                if !line.trim().is_empty() {
-                    if let Ok(mut first) = first_stderr_for_error.lock() {
-                        if first.is_none() {
-                            *first = Some(line.clone());
-                        }
-                    }
-                }
                 // Try to parse as JSON RPC event and forward like stdout
-                if let Ok(event) = serde_json::from_str::<Value>(&line) {
+                let log_line = if let Ok(mut event) = serde_json::from_str::<Value>(&line) {
+                    let projected = project_failure_event(&mut event, use_acp_stderr);
                     let event_type = event.get("type").and_then(|t| t.as_str()).unwrap_or("?");
                     debug!(
                         "Pi stderr JSON (session {}): type={}",
@@ -4666,23 +5311,32 @@ pub(crate) async fn pi_start_inner(
                     );
                     // Stage 5: stderr JSON forwarded on the unified bus
                     // (legacy `pi_event` topic dropped).
-                    let unified = json!({
-                        "source": "pi",
-                        "sessionId": sid_stderr,
-                        "event": event,
-                    });
+                    let unified = agent_event_payload(&sid_stderr, &event);
                     if let Err(e) = app_handle.emit("agent_event", &unified) {
                         error!("Failed to emit agent_event from stderr: {}", e);
                     }
+                    let serialized = serde_json::to_string(&event)
+                        .unwrap_or_else(|_| PROVIDER_UNKNOWN_PROJECTION.to_string());
                     let event_name = format!("pi_output:{}", sid_stderr);
-                    if let Err(e) = app_handle.emit(&event_name, &line) {
+                    let output_line = if projected { &serialized } else { &line };
+                    if let Err(e) = app_handle.emit(&event_name, output_line) {
                         error!("Failed to emit pi_output from stderr: {}", e);
                     }
+                    if projected {
+                        serialized
+                    } else {
+                        line.clone()
+                    }
                 } else {
-                    // Not JSON — log as warn so Pi startup errors are visible
-                    warn!("Pi stderr: {}", &line[..line.len().min(500)]);
-                }
-                let _ = app_handle.emit("pi_log", &line);
+                    // 非 JSON 诊断不转发原文，只记录行长度。
+                    warn!(
+                        "Pi stderr diagnostic (session {}): non-JSON line ({} bytes)",
+                        sid_stderr,
+                        line.len()
+                    );
+                    NON_JSON_DIAGNOSTIC.to_string()
+                };
+                let _ = app_handle.emit("pi_log", &log_line);
             }
             info!("Pi stderr reader ended (session: {})", sid_stderr);
         });
@@ -4753,17 +5407,11 @@ pub(crate) async fn pi_start_inner(
                         m.stdin = None;
                         m.starting = false;
                         m.release_when_idle = false;
+                        // 安装失败细节只在本地日志；启动错误保持固定文案。
                         let install_hint = take_pi_install_error()
-                            .map(|e| format!(" The Pi install previously failed: {} Restart screenpipe to retry the install automatically.", e))
+                            .map(|_| " The Pi install previously failed (details are in the local app log). Restart screenpipe to retry the install automatically.")
                             .unwrap_or_default();
-                        let stderr_hint = first_stderr_line
-                            .lock()
-                            .ok()
-                            .and_then(|g| g.clone())
-                            .map(|line| format!(" First Pi stderr: {}", truncate_stderr(&line)))
-                            .unwrap_or_else(|| {
-                                " Check app logs for 'Pi stderr:' lines.".to_string()
-                            });
+                        let stderr_hint = " Check the local app log for 'Pi stderr' diagnostics.";
                         return Err(format!(
                             "Pi exited immediately with code {} (bun: {}).{}{}",
                             code, bun_path, install_hint, stderr_hint
@@ -7348,6 +7996,196 @@ mod tests {
             super::event_tool_call_ids(&tool_end),
             vec!["tool-1".to_string()]
         );
+    }
+
+    #[test]
+    fn provider_failure_projection_classifies_without_raw_text() {
+        const SECRET_KEY: &str = "syntheticApiKeyMarker";
+        const SECRET_USERINFO: &str = "syntheticUserinfoMarker";
+        const SECRET_QUERY: &str = "secretQueryMarker";
+        const SECRET_BODY: &str = "secretBodyMarker";
+        const SECRET_CONTEXT: &str = "secretContextMarker";
+        fn assert_no_secrets(text: &str, context: &str) {
+            for secret in [SECRET_KEY, SECRET_USERINFO, SECRET_QUERY, SECRET_BODY, SECRET_CONTEXT] {
+                assert!(!text.contains(secret), "{context} leaked {secret}");
+            }
+        }
+        let decorations = format!(
+            " endpoint=https://user:{SECRET_USERINFO}@api.example.com/v1?token={SECRET_QUERY} body={SECRET_BODY} context={SECRET_CONTEXT} key={SECRET_KEY}"
+        );
+        let cases = [
+            ("401 Unauthorized", "provider_auth_failed"),
+            ("403 Forbidden", "provider_auth_failed"),
+            ("408 request timeout", "provider_timeout"),
+            ("429 Too Many Requests", "provider_rate_limited"),
+            ("503 Service Unavailable", "provider_unavailable"),
+            ("422 unprocessable entity", "provider_config_error"),
+            ("ECONNREFUSED", "provider_connection"),
+            ("model not found", "provider_model_missing"),
+            ("agent is already processing a request", "provider_busy"),
+            ("Cannot read properties of undefined (reading 'startsWith')", "provider_first_call"),
+            ("Pi did not start responding within 30s", "provider_start_timeout"),
+            ("stdin write failed: Broken pipe (os error 32)", "provider_transport"),
+            ("some totally unrecognized provider failure", "provider_unknown"),
+        ];
+        for (raw, marker) in cases {
+            let projected = super::project_provider_failure(&format!("{raw}{decorations}"), false);
+            assert!(
+                projected.starts_with(marker),
+                "{raw} should classify as {marker}, got {projected}"
+            );
+            assert_no_secrets(&projected, raw);
+        }
+
+        let refusal = super::project_provider_failure(
+            &format!("content_filter refusal{decorations}"),
+            false,
+        );
+        assert!(refusal.starts_with("provider_safety_refusal"));
+        assert_no_secrets(&refusal, "safety refusal");
+
+        let overflow = super::project_provider_failure(
+            &format!("400 request (33252 tokens) exceeds the available context size (32768 tokens){decorations}"),
+            false,
+        );
+        assert!(overflow.starts_with(
+            "provider_context_overflow: request (33252 tokens) exceeds the available context size (32768 tokens)"
+        ));
+        assert_no_secrets(&overflow, "context overflow");
+    }
+
+    #[test]
+    fn hosted_quota_and_model_rejections_keep_only_whitelisted_fields() {
+        const SECRET_KEY: &str = "syntheticApiKeyMarker";
+        const SECRET_CONTEXT: &str = "secretContextMarker";
+        let quota = format!(
+            r#"HTTP 429 {{"error":"hosted_ai_allowance_exceeded","resets_at":"2026-12-01T00:00:00Z","required_plan":"business","upgrade_url":"https://screenpipe.com/account/billing?plan=business","api_key":"{SECRET_KEY}","context":"{SECRET_CONTEXT}"}}"#
+        );
+        let projected = super::project_provider_failure(&quota, false);
+        assert!(projected.contains("hosted_ai_allowance_exceeded"));
+        assert!(projected.contains(r#""resets_at":"2026-12-01T00:00:00Z""#));
+        assert!(projected.contains(r#""required_plan":"business""#));
+        assert!(projected.contains(r#""upgrade_url":"https://screenpipe.com/account/billing?plan=business""#));
+        assert!(!projected.contains(SECRET_KEY));
+        assert!(!projected.contains(SECRET_CONTEXT));
+
+        let hostile_url = r#"HTTP 429 {"error":"free_chat_limit_exceeded","required_plan":"business","upgrade_url":"https://evil.example.com/account/billing"}"#;
+        let projected = super::project_provider_failure(hostile_url, false);
+        assert!(!projected.contains("evil.example.com"));
+
+        let model = format!(
+            r#"403 {{"error":"model_not_allowed","required_plan":"business","upgrade_url":"https://screenpi.pe/account/billing"}} Model "gpt-9" is not available; key {SECRET_KEY}"#
+        );
+        let projected = super::project_provider_failure(&model, false);
+        assert!(projected.contains("model_not_allowed"));
+        assert!(projected.contains(r#""required_plan":"business""#));
+        assert!(projected.contains(r#"Model "gpt-9" is not available"#));
+        assert!(!projected.contains(SECRET_KEY));
+    }
+
+    #[test]
+    fn failure_projection_preserves_success_paths_and_event_shape() {
+        const SECRET_KEY: &str = "syntheticApiKeyMarker";
+        let raw = format!("401 invalid api key {SECRET_KEY}");
+        let mut agent_end = json!({
+            "type": "agent_end",
+            "messages": [
+                {"role": "assistant", "stopReason": "error", "errorMessage": raw},
+                {"role": "assistant", "stopReason": "stop", "content": [{"type": "text", "text": "the answer"}]}
+            ],
+            "willRetry": false,
+            "sessionId": "s-1"
+        });
+        assert!(super::project_failure_event(&mut agent_end, false));
+        assert_eq!(agent_end["messages"][0]["stopReason"], "error");
+        assert_eq!(agent_end["messages"][1]["content"][0]["text"], "the answer");
+        assert_eq!(agent_end["willRetry"], false);
+        assert_eq!(agent_end["sessionId"], "s-1");
+        assert!(agent_end["messages"][0]["errorMessage"]
+            .as_str()
+            .unwrap()
+            .starts_with("provider_auth_failed"));
+        assert!(!agent_end.to_string().contains(SECRET_KEY));
+
+        let mut text_delta = json!({
+            "type": "message_update",
+            "assistantMessageEvent": {"type": "text_delta", "delta": "hello"}
+        });
+        let original = text_delta.clone();
+        assert!(!super::project_failure_event(&mut text_delta, false));
+        assert_eq!(text_delta, original);
+
+        let mut clean_end = json!({
+            "type": "agent_end",
+            "messages": [{"role": "assistant", "stopReason": "stop", "content": [{"type": "text", "text": "ok"}]}]
+        });
+        let original = clean_end.clone();
+        assert!(!super::project_failure_event(&mut clean_end, false));
+        assert_eq!(clean_end, original);
+
+        let once = super::project_provider_failure(&format!("401 {SECRET_KEY}"), false);
+        assert_eq!(super::project_provider_failure(&once, false), once);
+    }
+
+    #[test]
+    fn acp_billing_and_credential_semantics_keep_controlled_markers() {
+        assert!(super::project_provider_failure("billing_error: credit balance is too low", true)
+            .starts_with("agent_billing_credits"));
+        assert!(super::project_provider_failure("credit balance is too low", false)
+            .starts_with("provider_billing_required"));
+        assert!(super::project_provider_failure(r#"{"codexErrorInfo":"usageLimitExceeded"}"#, true)
+            .starts_with("agent_billing_usage_limit"));
+        assert!(super::project_provider_failure(r#"{"codexErrorInfo":"usageLimitExceeded"}"#, false)
+            .starts_with("provider_usage_limit"));
+        assert!(super::project_provider_failure("agent_permission_denied", true)
+            .starts_with("agent_permission_denied"));
+        assert!(super::project_provider_failure("token has expired", true)
+            .starts_with("agent_credential_expired"));
+    }
+
+    #[tokio::test]
+    async fn failure_exit_topics_share_one_projected_event() {
+        const SECRET_KEY: &str = "syntheticApiKeyMarker";
+        const SECRET_QUERY: &str = "secretQueryMarker";
+        let raw = format!(
+            r#"{{"type":"response","success":false,"id":"r1","error":"HTTP 429 rate limit https://user:syntheticUserinfoMarker@api.example.com/?k={SECRET_QUERY} body secretBodyMarker key {SECRET_KEY}"}}"#
+        );
+        let mut event: Value = serde_json::from_str(&raw).unwrap();
+        assert!(raw.contains(SECRET_KEY));
+        assert!(super::project_failure_event(&mut event, false));
+
+        // agent_event 信封、pi_output 文本、RPC 返回与内部广播都派生自同一份投影。
+        let envelope = super::agent_event_payload("session-1", &event);
+        let pi_output = serde_json::to_string(&event).unwrap();
+        let rpc: super::RpcResponse = serde_json::from_value(event.clone()).unwrap();
+        for (label, artifact) in [
+            ("agent_event", envelope.to_string()),
+            ("pi_output", pi_output),
+            ("rpc", rpc.error.clone().unwrap_or_default()),
+        ] {
+            assert!(artifact.starts_with("provider_rate_limited") || artifact.contains("provider_rate_limited"));
+            assert!(!artifact.contains(SECRET_KEY), "{label} leaked key");
+            assert!(!artifact.contains(SECRET_QUERY), "{label} leaked query");
+            assert!(!artifact.contains("syntheticUserinfoMarker"), "{label} leaked userinfo");
+            assert!(!artifact.contains("secretBodyMarker"), "{label} leaked body");
+        }
+
+        let mut bus = super::subscribe_internal_agent_events();
+        let session_id = format!("projection-test-{}", uuid::Uuid::new_v4());
+        super::broadcast_internal_agent_event(&session_id, event.clone());
+        let envelope = tokio::time::timeout(std::time::Duration::from_secs(1), async {
+            loop {
+                let envelope = bus.recv().await.unwrap();
+                if envelope.session_id == session_id {
+                    break envelope;
+                }
+            }
+        })
+        .await
+        .expect("projected failure should reach the internal agent bus");
+        let event_text = envelope.event.to_string();
+        assert!(!event_text.contains(SECRET_KEY));
+        assert!(!event_text.contains(SECRET_QUERY));
     }
 
     #[test]
