@@ -7190,7 +7190,6 @@ name = "screenpipe-tauri"
 version = "0.4.3"
 dependencies = [
  "base64 0.22.1",
- "reqwest",
  "screenpipe-recorder",
  "serde",
  "serde_json",
