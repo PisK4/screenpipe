@@ -13,7 +13,7 @@ use screenpipe_audio::audio_manager::AudioManager;
 use screenpipe_core::sync::SyncServiceHandle;
 use tracing::{debug, error, info};
 
-use crate::telemetry_reporting::{DiagnosticShutdown, CLI_DIAGNOSTIC_REPORT_INTERVAL};
+use crate::telemetry_reporting::DiagnosticShutdown;
 
 use crate::{
     history_access::HistoryAccessPolicy,
@@ -252,7 +252,6 @@ pub struct AppState {
 
 pub struct SCServer {
     pub diagnostic_shutdown: Arc<DiagnosticShutdown>,
-    pub diagnostic_report_interval: Duration,
     /// Exact catalog directory supplied by the desktop owner; never inferred from another app.
     pub workflow_catalog_dir: Option<PathBuf>,
     db: Arc<DatabaseManager>,
@@ -389,7 +388,6 @@ impl SCServer {
         let audio_metrics = audio_manager.metrics.clone();
         SCServer {
             diagnostic_shutdown: Arc::default(),
-            diagnostic_report_interval: CLI_DIAGNOSTIC_REPORT_INTERVAL,
             workflow_catalog_dir: None,
             db,
             history_access: HistoryAccessPolicy::unrestricted(),

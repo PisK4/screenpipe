@@ -647,11 +647,8 @@ impl ServerCore {
         let manual_meeting = Arc::new(tokio::sync::RwLock::new(None::<i64>));
 
         // --- Resource + sleep monitors (long-lived) ---
-        let resource_reporter = ResourceTelemetryReporter::new(config.analytics_enabled);
-        resource_reporter.start_monitoring(
-            Duration::from_secs(30),
-            Some(screenpipe_engine::telemetry_reporting::RESOURCE_DIAGNOSTIC_REPORT_INTERVAL),
-        );
+        let resource_reporter = ResourceTelemetryReporter::new();
+        resource_reporter.start_monitoring(Duration::from_secs(30));
         start_sleep_monitor();
 
         // --- HTTP server ---
@@ -667,8 +664,6 @@ impl ServerCore {
         );
         let diagnostic_shutdown = resource_reporter.shutdown_handle();
         server.diagnostic_shutdown = diagnostic_shutdown.clone();
-        server.diagnostic_report_interval =
-            screenpipe_engine::telemetry_reporting::DESKTOP_DIAGNOSTIC_REPORT_INTERVAL;
         server.workflow_catalog_dir = workflow_catalog_dir;
         server.vision_metrics = vision_metrics.clone();
         server.audio_metrics = audio_manager.metrics.clone();

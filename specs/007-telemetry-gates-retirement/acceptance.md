@@ -125,6 +125,14 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
 - 验证：`PATH=~/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH cargo check -p screenpipe-engine` → **0 error**，engine 仅剩 `screenpipe-core` 的既有 `admission_for_model` 警告；`cargo test -p screenpipe-engine --lib` → **1765 passed / 0 failed / 10 ignored / 0 filtered out**（201.44s，全 crate lib 测试）。
 - 桌面侧未触及（本任务只改 engine），T022 的 `bun run test:tauri` 范围不变。
 
+**T019（2026-11-19）**：资源监控的远程上报已删除，本地采样、日志与泄漏告警保留。
+
+- 删除：`ResourceTelemetryReporter` 的 `posthog_client`/`posthog_enabled`/`distinct_id` 字段、`send_to_posthog()`、`log_status()` 的 PostHog 分支、`record_leak_sample()` 的 Sentry `capture_message`（本地 `warn!` 保留）、`RESOURCE_PROCESS_GROUPS`/`insert_process_breakdown_properties()`、`HardwareInfo`/`detect_gpus*`/`run_cmd_with_timeout`（纯上报属性采集；本地日志只需要核数，改为 `cpu_count` 字段）。
+- 接线清理：`new(telemetry_enabled)` → `new()`，`start_monitoring(interval, posthog_interval)` → `start_monitoring(interval)`；调用点 `bin/screenpipe-engine.rs`、桌面 `server_core.rs` 同变更更新；`SCServer.diagnostic_report_interval` 字段与初始化删除（无读取者）；`telemetry_reporting.rs` 的 `RESOURCE_DIAGNOSTIC_REPORT_INTERVAL`/`DESKTOP_DIAGNOSTIC_REPORT_INTERVAL`/`CLI_DIAGNOSTIC_REPORT_INTERVAL` 在最后一个消费者消失后同变更删除；`resource_summary.rs`（只服务上报窗口摘要）整文件与 `lib.rs` 声明删除。
+- 保留：`ResourceTelemetryReporter`/`ResourceMonitor` 别名、本地 `ResourceSnapshot` 日志、`SAVE_RESOURCE_USAGE` JSONL、process breakdown 本地日志、allocator 压力释放、`RestartSignal`、泄漏哨兵与单次本地 `warn!`、`DiagnosticShutdown`/`finish_report`（`server.rs` 字段、`bin` 与桌面 `server_core.rs:1133` 的 `flush()` 仍消费）。
+- 验证：`cargo check -p screenpipe-engine` → **0 error / 0 warning**（仅 `screenpipe-core` 既有 `admission_for_model` 警告）；`cargo test -p screenpipe-engine --lib resource_monitor::` → **6 passed / 0 failed / 1765 filtered out**；`cargo test -p screenpipe-engine --lib telemetry_reporting::` → **3 passed / 0 failed / 1768 filtered out**。
+- 桌面侧 `server_core.rs` 改动未经官方 `bun run test:tauri` 验证（与 T016 同样处理），**T022 必须补跑**；队列不可用记 blocked。
+
 ## 7. CLI wrapper（npm 包）
 
 **T012（2026-11-19）**：CLI wrapper 与安装脚本的统计调用已删除。

@@ -1060,11 +1060,8 @@ async fn run(cli: Cli, record_arg_sources: RecordArgSources) -> anyhow::Result<(
 
     let audio_devices_clone = audio_devices.clone();
 
-    let resource_reporter = ResourceTelemetryReporter::new(config.analytics_enabled);
-    resource_reporter.start_monitoring(
-        Duration::from_secs(30),
-        Some(screenpipe_engine::telemetry_reporting::RESOURCE_DIAGNOSTIC_REPORT_INTERVAL),
-    );
+    let resource_reporter = ResourceTelemetryReporter::new();
+    resource_reporter.start_monitoring(Duration::from_secs(30));
 
     screenpipe_core::health_diagnostics::startup_phase("migrating_database");
     let mut database_path = local_data_dir.join("db.sqlite");

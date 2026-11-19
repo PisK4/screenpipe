@@ -85,7 +85,6 @@ pub mod recording_config;
 pub mod recording_coverage;
 pub mod recording_detail;
 mod resource_monitor;
-mod resource_summary;
 pub mod retention;
 pub mod routes;
 pub mod schedule_monitor;
