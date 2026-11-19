@@ -60,7 +60,37 @@ T001 创建本文件时，主 checkout（`/Users/pis/workspace_intelligence/crea
 
 ## 3. U0 清单
 
-`<待填：T002–T005、T010 各自产出的独立清单路径；T011 汇总结论。三张删除清单（遥测 T/D、企业 S07、同步 S01–S08）、范围外消费者结论（T006）、宽读现状（T007）、本地版行为（T008）、本地日志入口与遥测持久化事实（T010）。未取得清单不得开始删代码。>`
+**状态**: 部分冻结。企业 S07 与同步 S01–S08 两张清单已冻结；遥测 T/D 清单的删除面与共享符号消费者已冻结，但全量命中分类未完成（B15），标为「未冻结」。
+
+### 3.1 清单文件
+
+| 任务 | 文件 | 状态 |
+|---|---|---|
+| T002 | `evidence/T002-path-relocation.md` | 完成：`ae90fc63d..HEAD` 无源码变化，路径全部存在 |
+| T003 | `evidence/T003-telemetry-inventory.md` | **部分完成**：命中 5,598 行 / 534 文件（非测试 4,164 / 349）；16 项 blocked |
+| T004 | `evidence/T004-enterprise-inventory.md` | 完成：本体 30 文件 29,914 行；消费者原生 31 文件（583 行）、前端 133 文件；6 项 blocked |
+| T005 | `evidence/T005-sync-inventory.md` | 完成：本体 19 文件；20 条路由；MCP 工具 `synced-devices`/`search-synced-content`；6 项 blocked |
+| T006 | `evidence/T006-out-of-scope-consumers.md` | 完成：gateway 不依赖 `screenpipe-core`；保留 `screenpipe-sync`/`telemetry-wire` |
+| T007 | `evidence/T007-wide-read.md` | 完成：**宽读成立**，无 `deny_unknown_fields` 于 store/配置路径 |
+| T008 | `evidence/T008-local-edition.md` | 完成：默认语言与安装流程不由 `local_edition.rs` 承担 |
+| T009 | `evidence/T009-001-intersection.md` | 完成：12 个交集文件与边界；001 基准 `0b509c2fe` |
+| T010 | `evidence/T010-local-logs-and-telemetry-facts.md` | 完成：无纯本地日志入口；CLI/SDK 无第三方遥测依赖 |
+
+### 3.2 三项出口门条件
+
+| 条件 | 状态 |
+|---|---|
+| 三张删除清单 | 企业、同步已冻结；遥测清单删除面已冻结、全量命中分类未完成 |
+| 宽读结论（T007） | **成立**，无需前置修复 |
+| 范围外消费者结论（T006） | 成立 |
+| 保留功能 flag 处置决定（用户确认） | **已确认**：ACP 本地化恒开、Workflows 本地化恒开、experimental 随统计删除、card-ask/model-upsell/cloud-agent/pipe-advisories 全部删除 |
+| 001 交集结论（T009） | 已写入，含共享文件清单、只删 007 分支的边界、需重跑的 001 回归 |
+
+### 3.3 U0 缺口（返回待确认）
+
+T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未逐行分类）与 15 项归属缺口尚未关闭。其中会直接造成编译闭环失败的 6 项：B2（`env_value_truthy` 有生产消费者）、B3（`request_origin` 归属）、B4（`qualified_value::AgentClient`）、B7（`acquisition_handoff` 的 `auth_token.rs` 引用）、B8（lib 下 15 个 flag 模块未在 T027 命名）、B9（`desktop-remote-control.tsx` 未在 T036/T037 命名）。另有 3 项可能遗留外发：B1（`postinstall.sh`）、B6（MCP qualified-value 发送器）、B11（`cli/diagnose.rs` 的 `/api/logs`）。
+
+这些缺口在各自任务执行前必须补齐；T011 按要求保持未勾选。
 
 ## 4. 前端
 
@@ -124,14 +154,30 @@ T001 创建本文件时，主 checkout（`/Users/pis/workspace_intelligence/crea
 
 ## 19. 001/006 协调
 
-`<未运行：T009 写入与 001 在途改动、006 浏览器 mock 的只读比对结论与协调阻塞；T065 复核未覆盖/改写其工作（SC-008）。>`
+**T009 结论**（基准 001 `local-ai-provider-foundation@0b509c2fe`）：
+
+- 001 相对 `Master-2` 改 64 文件（7 个 Rust、57 个前端/测试），与 007 删除面重叠 12 个：`store.rs`、`activity_history.rs`、`workflows_runtime.rs`、`use-settings.tsx`、`lib/utils/tauri.ts`、`acp-rollout.ts`、`ai-presets.tsx`、`ai-presets-selector.tsx`、`note-view.tsx`、`workflow-access.tsx`、`lib/ai/hosted-gateway.ts`、`lib/utils/validation.ts`、`engine-startup.tsx`。
+- 边界：**只删 007 目标分支**，保留 001 的 provider/连接集合/`local-ai` 种子/`uiLocale` 逻辑。`AIPreset.enterpriseManaged` 按 007 决定在 T042 删除，001 的两个测试同变更维护。
+- `e2e/helpers/*` 标「共享且不改」，T063 不得覆盖。
+- `lib/ai/hosted-gateway.ts` 分类为「本地保留：托管 origin 拒绝」。
+- 需重跑的 001 回归：`ai-presets.test.tsx`、`ai-presets-selector.test.tsx`、`ai-preset-connection.test.ts`、`resolve-connection.test.ts`、`ai-preset-deletion.test.ts`、`settings-collection-normalization.test.ts`、`acp-rollout.test.ts`。
+- `useManagedPolicy` 处置：删除 Provider 与 hook（随 T047/T048），改造消费者删除企业分支；不复用「恒默认值 Provider」。
+- 001 worktree 有 3 个未提交文件（`use-pi-session-lifecycle.ts`、`active-ai-preset.ts`、`ai-preset-deletion.ts`），均不在 007 删除面，未读、未改、未 stage。
+
+**006**：浏览器 mock 已在共同基线，本轮仅用于前端验证，不改其实现。
 
 ## 20. 范围外残留
 
-`<待填：T006/T058/T065 单列 `crates/screenpipe-gateway`、`packages/ai-gateway` 等范围外服务端保留的遥测/同步代码，不据此宣称全仓已无相关代码。>`
+**T006 结论**：
+
+- `crates/screenpipe-gateway` 不依赖 `screenpipe-core`（`Cargo.toml` 与源码均无该依赖），但直接依赖 `screenpipe-sync`（`src/ingest.rs:50,1622-1630`、`src/source.rs:22`）与 `screenpipe-telemetry-wire`（`src/ingest.rs:51,458-460,890,1148`）→ **保留两个 crate 本体**。
+- `packages/ai-gateway` 使用 `@sentry/cloudflare` 与 `@sentry/cli`（`src/index.ts:6,1315-1384`、`package.json:21,32`）→ 范围外服务端，保留原状。
+- 因此本轮**不宣称全仓已无企业/同步/遥测代码**；上述两项计入范围外。
 
 ## 21. Blocked & Remaining Work
 
-- 本轮 T001 之外的执行记录为空；`acceptance.md` 由 T001 创建。
-- 平台证据（Windows/Linux）无官方队列环境时 static-only + blocked/not-run。
-- 网络运行时证据需权限或工具不可用时 not-run/blocked。
+- **T003 未冻结**：B15（全量命中未逐行分类）；B1–B16 归属缺口见 `evidence/T003-telemetry-inventory.md` §6。其中会造成编译闭环失败的 6 项（B2/B3/B4/B7/B8/B9）与可能遗留外发的 3 项（B1/B6/B11）必须在其所属任务执行前补齐。
+- **T004 的 6 项 blocked**：T047 漏 `capture_session.rs`/`process_exit.rs`/`build.rs`；`commands.rs:65-360/732-1350` 为企业本体未定归属；`store.rs:3060` 的 `new_install_device_id`；打包/CI 面未列；绑定需官方生成；`screenpipe-telemetry-wire` 非 optional。详见 `evidence/T004-enterprise-inventory.md`。
+- **T005 的 6 项 blocked**：`connections::sync` 被本地 OAuth/连接管理使用（T054 须拆分）；`get_or_create_machine_id` 有本地消费者；`cloud_search.rs` 的 `SyncManager` 归属未定；前端文件删除范围歧义；MCP 文档范围；HEAD 记录。详见 `evidence/T005-sync-inventory.md`。
+- **平台证据**（Windows/Linux）：无官方队列环境时 static-only + blocked/not-run。
+- **网络运行时证据**：需权限或工具不可用时 not-run/blocked。
