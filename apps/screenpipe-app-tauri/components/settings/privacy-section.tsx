@@ -30,7 +30,6 @@ export const searchIndex: SettingsField[] = [
     label: msg("Remote support logs", {}),
     keywords: ["support", "diagnostic", "troubleshooting", "remote", "logs"],
   },
-  { label: msg("Telemetry", {}) },
 ];
 import { LockedSetting, ManagedSwitch } from "@/components/enterprise-locked-setting";
 import { useManagedPolicy } from "@/lib/hooks/use-managed-policy";
@@ -39,7 +38,6 @@ import {
   Eye,
   EyeOff,
   Shield,
-  Monitor,
   Loader2,
   RefreshCw,
   Tv,
@@ -846,11 +844,7 @@ export function PrivacySection() {
     handleSettingsChange({ recordWhileLocked: checked }, true);
   };
 
-  const handleAnalyticsToggle = (checked: boolean) => {
-    // no restart needed — analytics is purely frontend
-    handleSettingsChange({ analyticsEnabled: checked }, false);
-  };
-
+  
   // The two window lists travel together: `addRule` and friends drop a pattern
   // from the opposite list so a window can't be included and ignored at once.
   const windowRules = useMemo<WindowRules>(
@@ -883,7 +877,7 @@ export function PrivacySection() {
   return (
     <div className="space-y-5">
       <p className="text-muted-foreground text-sm mb-4">
-        Content filtering, PII redaction, and telemetry
+        Content filtering, PII redaction, and capture privacy
       </p>
 
       <div className="flex items-center justify-end">
@@ -1708,39 +1702,6 @@ export function PrivacySection() {
       </div>
 
       <RemoteSupportLogsCard />
-
-      {/* Telemetry */}
-      <div className="space-y-2">
-        <h2 className="text-xs font-semibold text-muted-foreground normal-case tracking-wider px-1">
-          Telemetry
-        </h2>
-        <LockedSetting settingKey="telemetry">
-        <Card className="border-border bg-card">
-          <CardContent className="px-3 py-2.5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-2.5">
-                <Monitor className="h-4 w-4 text-muted-foreground shrink-0" />
-                <div>
-                  <h3 className="text-sm font-medium text-foreground flex items-center gap-1.5">
-                    Analytics
-                    <HelpTooltip text={ui("Product usage events only — features used, errors, performance. Never your screen recordings, audio, transcripts, or OCR text. Signed out, events carry only a random device ID. Signed in, they are linked to your account, including your email.")} />
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
-                    Usage data, linked to your account when signed in
-                  </p>
-                </div>
-              </div>
-              <ManagedSwitch
-                settingKey="analyticsEnabled"
-                id="analyticsEnabled"
-                checked={settings.analyticsEnabled}
-                onCheckedChange={handleAnalyticsToggle}
-              />
-            </div>
-          </CardContent>
-        </Card>
-        </LockedSetting>
-      </div>
 
       {/* Floating apply & restart bar */}
       <ApplyRestartBar

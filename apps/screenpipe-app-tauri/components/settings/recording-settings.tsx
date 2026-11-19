@@ -2572,11 +2572,7 @@ export function RecordingSettings({ section }: { section: RecordingSettingsSecti
     handleSettingsChange({ disableAudio: checked }, true);
   };
 
-  const handleAnalyticsToggle = (checked: boolean) => {
-    const newValue = checked;
-    handleSettingsChange({ analyticsEnabled: newValue }, true);
-  };
-
+  
   const handleChineseMirrorToggle = async (checked: boolean) => {
     handleSettingsChange({ useChineseMirror: checked }, true);
   };

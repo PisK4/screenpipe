@@ -120,6 +120,15 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
   - `components/chat/standalone/upgrade-quota-banner.tsx` 及测试提前删除（依赖已删的 usage/analytics）；`free-plan-wall.tsx`、business-upgrade/referral/team/usage 设置面仍留 **T029**。
   - 42 个仍 `vi.mock("posthog-js")` 的测试文件（多为仅 mock、断言已空转）不在本任务清理；依赖移除与 mock/空模块清理归 **T030**。`lib/workflows/notification.test.ts` 的残留 capture 隐私断言同归 T030。
 
+**T028（2026-11-20，基线 HEAD `f49a8e070`，`feature/local-product-cut` worktree）**：移除隐私/录制设置中的遥测开关与统计分支。
+
+- `components/settings/privacy-section.tsx`：删除 Telemetry 分区（Analytics 开关、`ManagedSwitch settingKey="analyticsEnabled"`、账号关联说明与 HelpTooltip）、`handleAnalyticsToggle`、设置搜索索引的 `Telemetry` 条目、`Monitor` 图标 import；分区说明由「Content filtering, PII redaction, and telemetry」改为「Content filtering, PII redaction, and capture privacy」。
+- `components/settings/recording-settings.tsx`：删除仅剩定义、无 UI 消费者的 `handleAnalyticsToggle`（该文件已无遥测开关渲染）；录制、音频、设备、快捷键等设置分支未动。
+- 保留：PII masking、API key、权限引导（Input Monitoring/TCC）、窗口/URL 过滤、Remote Support Logs、录制与音频设置均原样保留；`LockedSetting`/`ManagedSwitch` 仍被其他设置项使用。
+- 核对：`rg -in "telemetry|analytics|统计|遥测" components/settings/privacy-section.tsx components/settings/recording-settings.tsx` → **0 hit**（`posthog` 仅作为 URL/关键词占位文本示例保留，非遥测入口）。
+- 命令与结果：`bun run typecheck`（`tsc --noEmit`）→ **exit 0**；`bun x vitest run --config vitest.config.ts settings-sections` → **17 passed / 0 failed**。两文件无专属测试引用（`rg "privacy-section|recording-settings" --glob '*.test.*'` → 0 hit），完整 `bun run test` 归 T031。
+- 未做：`settings.analyticsEnabled`/`analyticsId` 字段本体与 `use-settings` 默认值未动（`analytics_id` 最终删除归 T042；`share-logs` 的 upload 字段归 T033）。
+
 `<未运行：T031 写入 T027–T030 的实际命令、退出状态、用例数、浏览器 mock/WebView 冷启动与设置/引导/时间线/Chat 冒烟、改前改后证据。>`
 
 ## 5. 原生（桌面 Tauri/Rust）
