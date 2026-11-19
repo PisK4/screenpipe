@@ -69,8 +69,6 @@ function initializeHandshake(
     const baseEnv: Record<string, string> = {
       // Keep HOME so os.homedir() works; drop the key so discovery is exercised.
       HOME: process.env.HOME || os.homedir(),
-      // Silence network telemetry during the test.
-      SCREENPIPE_DISABLE_TELEMETRY: "1",
       // Point at a port with no backend so no real screenpipe is required; the
       // handshake must not depend on the backend being up.
       SCREENPIPE_API_URL: "http://127.0.0.1:59999",
@@ -144,7 +142,6 @@ function listToolsHandshake(env: Record<string, string> = {}): Promise<any[]> {
       env: {
         HOME: process.env.HOME || os.homedir(),
         PATH: process.env.PATH || "",
-        SCREENPIPE_DISABLE_TELEMETRY: "1",
         SCREENPIPE_LOCAL_API_KEY: "sp-smoke-test-key",
         SCREENPIPE_API_URL: "http://127.0.0.1:59999",
         ...env,
@@ -277,7 +274,6 @@ async function searchContentThroughMcp(): Promise<{
         env: {
           HOME: testHome,
           PATH: "",
-          SCREENPIPE_DISABLE_TELEMETRY: "1",
           SCREENPIPE_LOCAL_API_KEY: "sp-boundary-e2e-key",
           SCREENPIPE_API_URL: `http://127.0.0.1:${address.port}`,
         },
@@ -473,5 +469,8 @@ describe("stdio startup handshake", { timeout: INIT_DEADLINE_MS + 2_000 }, () =>
       client: "mcp",
       agent: "codex",
     });
+    // 工具调用只产生业务请求；不再向本地引擎发送任何遥测。
+    expect(requests.filter((request) => request.url.startsWith("/internal/telemetry"))).toEqual([]);
+    expect(requests.filter((request) => request.url.startsWith("/search?"))).toHaveLength(1);
   });
 });

@@ -39,8 +39,7 @@ this MCP from source.
 - The token is unchanged (`sk_ent_…` via `SCREENPIPE_ENTERPRISE_TOKEN` or
   `team_api_token`); only the base moves.
 - The HTTP transport no longer reports a frozen `0.14.0` as its version — both
-  transports and the Sentry release tag now read `package.json` through
-  `src/version.ts`.
+  transports now read `package.json` through `src/version.ts`.
 - README documents the whole knob, including which install paths cannot reach a
   gateway yet.
 - The release path now inspects its own artifact. `scripts/assert-pack-contents.js`

@@ -128,7 +128,12 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
 
 ## 9. MCP
 
-`<未运行：T014/T015、T056/T057 写入 `cd packages/screenpipe-mcp && bun run test && bun run typecheck` 结果，stdio/HTTP 宿主冒烟，同步工具不存在的验证。>`
+**T014（2026-11-19）**：MCP Sentry 与 qualified-value 发送已删除。
+
+- 删除 `src/telemetry.ts` 与其测试；`cli.ts`/`index.ts`/`http-server.ts` 移除 Sentry init/capture/process handler 与全部 qualified-value 发送；`call-observation.ts` 重写为仅传播本地 `request_id`（`_meta`/header），不外发；`qualified-value.ts` 保留 `x-screenpipe-agent` 客户端分类，删除 reporter；`package.json` 移除 `@sentry/node`，`bun.lock` 已同步（Removed: 1）。
+- 验证：`cd packages/screenpipe-mcp && bun run typecheck` → **exit 0**；`bun run test` → **28 files / 171 tests passed**（vitest 4.0.18，exit 0）。
+- 残留说明：`stdio-startup.test.ts`/`http-server.test.ts` 保留「不得出现 `/internal/telemetry` 请求」的负面断言；部分 fixture 仍有 `SCREENPIPE_DISABLE_TELEMETRY`（MCP 内已无消费者，惰性残留，T015 用 `rg` 复核）。同步/设备工具属 T056，engine 路由归 T018（T016 已删除）。
+- `<T015/T057 待补：stdio/HTTP 宿主冒烟、同步工具不存在的验证。>`
 
 ## 10. 客服反馈
 

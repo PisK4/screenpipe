@@ -71,7 +71,7 @@ description: "本地个人产品切割：遥测/日志/门禁退役、企业托�
 
 - [x] T012 [P] [US2] 在 `packages/cli/screenpipe/lib/telemetry.js`、`lib/cli.js`、`scripts/postinstall.js` 删除开始/完成统计与安装期统计调用（保留 Windows/Unix 安装分支、命令转发、退出码、信号处理），把 `lib/telemetry.test.js` 改为断言「不构造/不发送请求」；运行 `bun test packages/cli/screenpipe/lib`，确认测试数 > 0 并记录计数。（FR-004、FR-018；SC-001、SC-006）
 - [ ] T013 [P] [US2] 在 `packages/sdk/` 删除 `session/telemetry.js`、`session/telemetry-core.js`、`tauri/index.js` 的遥测接线、`tauri/rust/src/telemetry.rs` 与 Swift/桥接对应部分、`telemetry` 选项的类型与文档；保留录制、暂停/恢复、权限与结构化错误；运行 `cd packages/sdk && bun run test && bun run test:rust`，**并另跑** `cargo check -p screenpipe-tauri`（`test:rust` 只是根包 `cargo test --lib`，不覆盖 `tauri/rust` member）；需要示例编译时用 `SCREENPIPE_RUN_NATIVE_EXAMPLE_BUILDS=1`，`skip` 记 skip、不记通过，构建工具不可用记 blocked；Rust 桥接签名变更记入破坏性变更清单。（FR-005、FR-018；SC-001、SC-006）
-- [ ] T014 [P] [US2] 在 `packages/screenpipe-mcp/src/{telemetry.ts,index.ts,http-server.ts}` 删除 Sentry init/capture/process handlers 与 `SCREENPIPE_MCP_SENTRY_DISABLED`/`SENTRY_DISABLED` 消费，保留结构化工具错误、本地日志、访问认证与查询范围；调用点清除后从 `package.json` 移除 `@sentry/node`；本任务**不动**同步/设备工具（归 T056）；运行 `cd packages/screenpipe-mcp && bun run test && bun run typecheck`。（FR-006；SC-001、SC-006）
+- [x] T014 [P] [US2] 在 `packages/screenpipe-mcp/src/{telemetry.ts,index.ts,http-server.ts}` 删除 Sentry init/capture/process handlers 与 `SCREENPIPE_MCP_SENTRY_DISABLED`/`SENTRY_DISABLED` 消费，保留结构化工具错误、本地日志、访问认证与查询范围；调用点清除后从 `package.json` 移除 `@sentry/node`；本任务**不动**同步/设备工具（归 T056）；运行 `cd packages/screenpipe-mcp && bun run test && bun run typecheck`。（FR-006；SC-001、SC-006）
 - [ ] T015 [US2] U1 退出验证：确认三个包无遗留发送器、旧选项/环境变量无副作用，把命令、退出码、用例数与 `rg` 证据写入 `acceptance.md`「CLI wrapper」「SDK」「MCP」条目。（FR-004–FR-006；SC-001）
 
 ## Phase 3: U2 — Engine/CLI 发送器（US2）

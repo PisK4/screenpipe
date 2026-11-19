@@ -169,12 +169,12 @@ describe("pack-contents gate — runtime install surface", () => {
       gate.runtimeDependencyFailures({
         dependencies: {
           "@modelcontextprotocol/sdk": "^1.27.1",
-          "@sentry/node": "^10.64.0",
+          "example-runtime-dep": "1.0.0",
         },
       }),
     ).toEqual([
       "package.json: runtime dependency @modelcontextprotocol/sdk defeats the self-contained bundle",
-      "package.json: runtime dependency @sentry/node defeats the self-contained bundle",
+      "package.json: runtime dependency example-runtime-dep defeats the self-contained bundle",
     ]);
   });
 });

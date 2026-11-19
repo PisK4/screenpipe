@@ -231,7 +231,8 @@ describe("buildHttpServer", () => {
         expect(result.content).toEqual([expect.objectContaining({
           type: "text", text: expect.stringContaining("synthetic authenticated result"),
         })]);
-        await vi.waitFor(() => expect(requests.some(request => request.path === "/internal/telemetry/mcp-value")).toBe(true));
+        // 成功检索只应产生一次业务请求，不再附带任何遥测上报。
+        expect(requests).toHaveLength(1);
         expect(requests.every(request => request.authorization === "Bearer upstream-secret")).toBe(true);
       } else {
         await expect(call).rejects.toThrow("HTTP error: 403");
@@ -248,11 +249,12 @@ describe("buildHttpServer", () => {
     }
   });
 
-  it("attributes retrievals per HTTP session and excludes empty or failed searches", async () => {
+  it("attributes retrievals per HTTP session and emits no telemetry requests", async () => {
     const searches: Array<{ source: unknown; agent: unknown }> = [];
-    const outcomes: unknown[] = [];
+    const requests: string[] = [];
     const api = createServer(async (request, response) => {
       response.setHeader("content-type", "application/json");
+      requests.push(request.url || "");
       if (request.url?.startsWith("/search?")) {
         searches.push({ source: request.headers["x-screenpipe-client"], agent: request.headers["x-screenpipe-agent"] });
         const q = new URL(request.url, "http://fixture").searchParams.get("q");
@@ -263,11 +265,6 @@ describe("buildHttpServer", () => {
         }
         if (q === "failed") response.statusCode = 500;
         response.end(JSON.stringify({ data: q === "empty" ? [] : [{ type: "OCR", content: { text: "fixture result" } }] }));
-      } else if (request.url === "/internal/telemetry/mcp-value") {
-        const chunks: Buffer[] = [];
-        for await (const chunk of request) chunks.push(Buffer.from(chunk));
-        outcomes.push(JSON.parse(Buffer.concat(chunks).toString()));
-        response.end("{}");
       } else {
         response.statusCode = 404;
         response.end("{}");
@@ -297,16 +294,12 @@ describe("buildHttpServer", () => {
         { source: "mcp", agent: "cursor" },
         { source: "mcp", agent: "unknown" },
       ]));
-      await vi.waitFor(() => expect(outcomes).toHaveLength(3));
-      expect(outcomes).toEqual(expect.arrayContaining([
-        { outcome: "search_result", client: "chatgpt" },
-        { outcome: "search_result", client: "cursor" },
-        { outcome: "search_result", client: "unknown" },
-      ]));
       await clients[0].callTool({ name: "search_content", arguments: { q: "empty" } });
       await expect(clients[0].callTool({ name: "search_content", arguments: { q: "failed" } })).rejects.toThrow();
       await expect(clients[0].callTool({ name: "search_content", arguments: { q: "broad", starred_only: true } })).rejects.toThrow("narrow start_time/end_time");
-      expect(outcomes).toHaveLength(3);
+      // 空/失败/被拒的检索同样不产生任何额外请求。
+      expect(requests).toHaveLength(6);
+      expect(requests.filter(request => request.startsWith("/internal/telemetry"))).toEqual([]);
     } finally {
       await Promise.all(clients.map(client => client.close()));
       server.closeAllConnections();

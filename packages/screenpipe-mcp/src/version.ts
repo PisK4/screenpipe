@@ -4,7 +4,7 @@
 
 /**
  * The published package version — ONE source of truth for every surface that
- * reports it (MCP `initialize` on both transports, Sentry release tag).
+ * reports it (MCP `initialize` on both transports).
  *
  * Why a module instead of `require("../package.json")` at three call sites:
  * npm's `screenpipe-mcp@0.18.15` was built from a tree that predated

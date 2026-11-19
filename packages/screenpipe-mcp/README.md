@@ -8,95 +8,11 @@ https://github.com/user-attachments/assets/7466a689-7703-4f0b-b3e1-b1cb9ed70cff
 
 MCP server for screenpipe - search your screen recordings, audio transcriptions, and control your computer with AI.
 
-## Usage attribution
+This server sends no analytics, crash, or error reports. It talks to the
+Screenpipe API on your machine (or the API URL you configure), obtains its key
+from the CLI or the launch environment, and streams results back.
 
-When Screenpipe analytics are enabled, successful nonempty retrievals produce
-`qualified_value_event` with `surface` (`api` or `mcp`) and `agent_client`.
-Supported app identifiers are `claude`, `chatgpt`, `codex`, `cursor`, `gemini`,
-`openclaw`, `hermes`, `runner`, `windsurf`, `vscode`, `grok`, and `grokbot`. Claude Desktop
-and Claude Code share the existing `claude` bucket. This identifies the caller,
-not the app appearing in a recording.
-
-MCP uses `SCREENPIPE_MCP_CLIENT` when it names a supported app, falling back to
-the initialization handshake's client name. HTTP sessions resolve independently.
-Only the fixed identifier is forwarded; raw client names are never analytics
-properties. Unrecognized MCP clients remain `unknown`.
-
-Installed REST skills send `X-Screenpipe-Client: api` and a fixed
-`X-Screenpipe-Agent` header for their target app. Other API clients can send the
-same headers. Missing or unrecognized app identifiers retain the legacy
-`direct_api` bucket on qualified-value events. `search_performed` also includes
-the fixed `agent_client` (`unknown` when unidentified), alongside `request_source`.
-These are self-reported identifiers, not verified app identities; copied skills
-and callers that omit the headers cannot be reliably attributed. Historical
-generic API events cannot be assigned an app retroactively.
-
-The engine samples `search_performed` for every source, including app, MCP,
-named agents and callers without attribution headers. Each fixed source/client
-pair gets its first event per 60-second monotonic window per engine process,
-separately for empty/non-empty and parsed/ordinary results (at most four events
-per pair per window). The first event in each category after UTC midnight is
-also preserved. One client's polling cannot consume another client's budget.
-
-API/MCP `qualified_value_event` emissions have an independent first-per-minute
-budget per surface, fixed client and value kind: search, meeting, artifact
-retrieved or artifact created. This covers cached API searches, activity
-summaries and MCP outcomes. Explicit frontend value actions are not sampled.
-
-Both event families carry `telemetry_sample_interval_seconds: 60` and
-`telemetry_sampling`: `"first_per_interval_per_source_client_result_kind"` for
-search diagnostics, or `"first_per_interval_per_surface_client_value_kind"` for
-qualified values. These are presence observations, not exact retrieval counts
-or unbiased samples of query properties. Counts and property breakdowns are not
-comparable to earlier releases. `api_usage_5min.request_count` still counts
-aggregate traffic across all routes. No search diagnostics are added for cache
-hits; actual searches, recording and local monitoring are unaffected.
-
-Resource events additionally report `telemetry_window_samples`,
-`window_cpu_percent_mean`, `window_cpu_percent_max`, `window_memory_gb_mean`,
-`window_memory_gb_max`, and `window_phys_footprint_gb_max` across local samples
-since the previous reporting attempt. These supplement the existing point-in-time
-properties. Weight window means by their sample counts when aggregating them.
-Transport remains best effort; these summaries are not a durable sample archive.
-
-Sampling preserves the first successful retrieval for daily presence and
-cohort-relative retention, not every occurrence. It reduces outgoing analytics
-volume after clients upgrade; actual billing savings depend on the account's
-pricing and usage tiers. Health/resource reporting is unchanged by retrieval
-sampling.
-
-Attribution adds fields to existing events and uses the existing analytics
-opt-out. It does not scan running apps or send prompts, search text, or raw
-client names. HTTP MCP now reports successful searches through the same
-best-effort local telemetry endpoint as stdio MCP; empty/failed searches do not
-produce qualified-value events.
-
-## Call diagnostics and source references
-
-New engine builds accept `POST /internal/telemetry/mcp-call` through the same
-local API authentication and analytics consent boundary as other private MCP
-telemetry. `mcp_tool_call_completed` records one best-effort observation per
-completed dispatcher call: schema version, random request ID, package version,
-fixed client/tool/transport names, `ok`/`empty`/`error`, normalized error category,
-duration, content bytes, optional search count/truncation and known report loss.
-No arguments, result text, error strings or raw client names are included.
-The existing `qualified_value_event` definition is unchanged.
-
-`ok` means the dispatcher returned without a protocol/tool error. It does not
-mean the answer was correct or the user completed their task. Search alone sets
-`result_count` and `truncated`; absent fields on other tools remain unknown.
-`response_bytes` counts UTF-8 text and base64 content bytes, not total serialized
-JSON or model tokens. Duration includes tool execution, excluding report delivery.
-
-The request ID is returned in `_meta["screenpipe/request_id"]` and forwarded to
-the local API as `x-screenpipe-request-id`. It is one call's correlation key, not
-a user, session or task ID. This change does not add engine log persistence for
-that header. Local helpers report to the engine, which applies its telemetry
-opt-out. `SCREENPIPE_DISABLE_TELEMETRY` and `SCREENPIPE_TELEMETRY_DISABLED` also
-suppress call reporting; CI suppresses it by default. Delivery is capped at eight
-pending requests per reporter and expires after one second. Old engines, opt-out,
-backend outages and process exit can lose reports. `dropped_reports` reports
-known local losses on a later delivery, not complete observation coverage.
+## Source references
 
 Screen/audio/input search results preserve backend source identifiers and deep
 links. Both package transports cap text at 1,000 characters per hit by default;
@@ -107,6 +23,13 @@ do not suggest another offset. In stdio, pass a returned `frame_id` to
 HTTP clients can open the returned Screenpipe link or make a narrower search.
 A missing source ID stays missing.
 
+Each tool call also carries a local correlation ID in
+`_meta["screenpipe/request_id"]`, forwarded to the local API as
+`x-screenpipe-request-id`. It is one call's correlation key, not a user,
+session or task ID. The ID travels only with ordinary tool traffic — to the
+configured API endpoint and back to the MCP client — and is not reported
+anywhere else.
+
 | Package capability | stdio | HTTP |
 |---|---|---|
 | Search with source references and text caps | `search-content` | `search_content` |
@@ -114,7 +37,6 @@ A missing source ID stays missing.
 | Bundled guides | `screenpipe-skills` | `screenpipe-skills` |
 | Frame inspection and saved workflows | Available | Not exposed |
 | Enterprise team tools | With team configuration | Not exposed |
-| Call diagnostics | Best effort | Best effort, per session |
 
 This describes this package, not the separate hosted personal or enterprise MCP
 services. A hung backend read no longer keeps a stdio helper alive after stdin
@@ -228,8 +150,8 @@ The server exposes:
 When the Screenpipe API requires authentication, set `SCREENPIPE_LOCAL_API_KEY`
 in the HTTP server's environment (`SCREENPIPE_API_KEY` is the fallback). Obtain
 it with `screenpipe auth token`, and keep it out of client configuration and
-chat. The server uses this key for upstream API requests, including retrieval
-telemetry. `--api-key` is a separate credential for callers connecting to MCP;
+chat. The server uses this key for upstream API requests. `--api-key` is a
+separate credential for callers connecting to MCP;
 it is never forwarded to the Screenpipe API.
 
 ```bash
@@ -532,16 +454,9 @@ Screenpipe daemon running on your machine — and returns the response.
 That's the entire data path.
 
 ### Data collection
-The MCP server sends privacy-preserving crash and error reports to Screenpipe's
-Sentry project so we can diagnose startup failures like "server disconnected"
-or "could not attach to MCP server". These reports include the MCP package
-version, runtime, transport mode, and sanitized exception details. They do not
-include tool arguments, tool results, screen content, audio, transcripts,
-screenshots, API tokens, or your home-directory path.
-
-To disable crash/error reporting, set any of:
-`SCREENPIPE_MCP_SENTRY_DISABLED=1`, `SCREENPIPE_TELEMETRY_DISABLED=1`, or
-`SCREENPIPE_DISABLE_TELEMETRY=1` in the MCP launch environment.
+The MCP server does not collect or transmit any data on its own. Tool requests
+are forwarded to your local Screenpipe daemon and the responses return to your
+MCP client.
 
 ### Data usage
 Tool calls are passed straight through to your local Screenpipe daemon
@@ -559,9 +474,8 @@ whatever you configure inside the Screenpipe app — typically you
 control it via the storage settings panel.
 
 ### Third-party sharing
-The MCP server talks to `localhost:3030` for tool calls and to Screenpipe's
-Sentry project for sanitized crash/error reports unless disabled as above.
-It does not contact Anthropic or send recorded content to Screenpipe's servers.
+The MCP server talks to the configured Screenpipe API endpoint for tool calls
+and does not contact Anthropic or send recorded content to Screenpipe's servers.
 If you choose to enable optional cloud features inside the Screenpipe
 app itself (e.g. cloud sync, cloud AI), those are governed by the
 Screenpipe app's privacy policy, not this MCP server's data flow.

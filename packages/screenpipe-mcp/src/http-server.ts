@@ -25,18 +25,13 @@ import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
-import {
-  captureMcpException,
-  flushMcpTelemetry,
-  initMcpTelemetry,
-} from "./telemetry";
-import { createCallObserver, currentMcpRequestId, observeSearchResult } from "./call-observation";
+import { withMcpRequestContext, currentMcpRequestId } from "./call-observation";
 import { formatSearchHit, searchContentCap, searchResultHeader } from "./search-result";
 import { CHAT_SEARCH_TOOL, searchChats } from "./chat-search";
 import { PKG_VERSION } from "./version";
 import { BUNDLED_SKILLS_TOOL, readBundledSkills } from "./bundled-skills";
 import { normalizeTimeFields } from "./time-normalization";
-import { createMcpQualifiedValueReporter, resolveMcpClient, type McpClient } from "./qualified-value";
+import { resolveMcpClient, type McpClient } from "./qualified-value";
 
 // ── CLI parsing ─────────────────────────────────────────────────────────
 
@@ -241,7 +236,6 @@ function makeFetchAPI(screenpipePort: number, client: () => McpClient) {
 async function handleSearchContent(
   fetchAPI: ReturnType<typeof makeFetchAPI>,
   args: Record<string, unknown>,
-  qualifiedValue: ReturnType<typeof createMcpQualifiedValueReporter>,
 ) {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(normalizeTimeFields(args))) {
@@ -260,7 +254,6 @@ async function handleSearchContent(
   const data = await response.json();
   const results = data.data || [];
   const pagination = data.pagination || {};
-  observeSearchResult(results.length, false);
 
   if (results.length === 0) {
     return {
@@ -276,11 +269,8 @@ async function handleSearchContent(
   const cap = searchContentCap(args.max_content_length);
   const hits = results.map((result: unknown) => formatSearchHit(result, cap))
     .filter((hit: ReturnType<typeof formatSearchHit>) => hit !== null);
-  observeSearchResult(results.length, hits.some((hit: NonNullable<ReturnType<typeof formatSearchHit>>) => hit.truncated));
   const formattedResults = hits.map((hit: NonNullable<ReturnType<typeof formatSearchHit>>) => hit.text);
   const header = searchResultHeader(results.length, pagination);
-
-  if (formattedResults.length > 0) qualifiedValue.searchResult();
 
   return {
     content: [
@@ -309,27 +299,16 @@ function createMcpServer(screenpipePort: number): Server {
   // never carry over to another connected client.
   const client = () => resolveMcpClient(process.env.SCREENPIPE_MCP_CLIENT, s.getClientVersion()?.name);
   const fetchAPI = makeFetchAPI(screenpipePort, client);
-  const qualifiedValue = createMcpQualifiedValueReporter((payload) =>
-    fetchAPI("/internal/telemetry/mcp-value", { method: "POST", body: JSON.stringify(payload) }),
-    client,
-  );
 
   s.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: [...TOOLS, CHAT_SEARCH_TOOL, BUNDLED_SKILLS_TOOL] }));
 
-  const observeCall = createCallObserver({
-    tools: [...TOOLS.map(tool => tool.name), CHAT_SEARCH_TOOL.name, BUNDLED_SKILLS_TOOL.name], transport: "http", client,
-    send: async (payload, signal) => {
-      const response = await fetchAPI("/internal/telemetry/mcp-call", { method: "POST", body: JSON.stringify(payload), signal });
-      if (!response.ok) throw new Error("Telemetry unavailable");
-    },
-  });
-  s.setRequestHandler(CallToolRequestSchema, async (request) => observeCall(request.params.name, async () => {
+  s.setRequestHandler(CallToolRequestSchema, async (request) => withMcpRequestContext(async () => {
     const { name, arguments: suppliedArgs } = request.params;
     const args = suppliedArgs ?? (name === CHAT_SEARCH_TOOL.name ? {} : undefined);
     if (name === BUNDLED_SKILLS_TOOL.name) return readBundledSkills(args);
     if (!args) throw Object.assign(new Error("Missing arguments"), { status: 400 });
     if (name === CHAT_SEARCH_TOOL.name) return searchChats(args, fetchAPI);
-    if (name === "search_content") return handleSearchContent(fetchAPI, args, qualifiedValue);
+    if (name === "search_content") return handleSearchContent(fetchAPI, args);
     throw Object.assign(new Error(`Unknown tool: ${name}`), { status: 400 });
   }));
 
@@ -413,8 +392,6 @@ export function buildHttpServer(config: CliConfig) {
  * below.
  */
 export function runFromArgv(argv: string[]): void {
-  initMcpTelemetry({ transport: "http" });
-
   let config: CliConfig;
   try {
     config = parseArgs(argv);
@@ -427,9 +404,8 @@ export function runFromArgv(argv: string[]): void {
   }
 
   const server = buildHttpServer(config);
-  server.on("error", async (error) => {
-    captureMcpException(error, { phase: "http_server" });
-    await flushMcpTelemetry();
+  server.on("error", (error) => {
+    console.error("[screenpipe-mcp] http server error:", error);
   });
   server.listen(config.mcpPort, config.host, () => {
     const printable = config.host === "0.0.0.0" ? "0.0.0.0 (LAN)" : config.host;

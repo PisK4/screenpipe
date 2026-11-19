@@ -36,7 +36,6 @@
   "devDependencies": {
     "@anthropic-ai/mcpb": "2.1.2",
     "@modelcontextprotocol/sdk": "^1.27.1",
-    "@sentry/node": "^10.64.0",
     "@types/node": "^25.3.5",
     "fflate": "0.8.2",
     "ts-node": "^10.9.2",

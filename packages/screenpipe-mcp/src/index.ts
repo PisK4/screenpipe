@@ -21,13 +21,6 @@ import {
   NOTIFICATION_DAEMON_URL,
 } from "./notification-request";
 import {
-  captureMcpException,
-  captureMcpMessage,
-  flushMcpTelemetry,
-  initMcpTelemetry,
-} from "./telemetry";
-import {
-  createMcpQualifiedValueReporter,
   resolveMcpClient,
 } from "./qualified-value";
 import { discoverTeamConfig } from "./team-config";
@@ -43,11 +36,9 @@ import {
   normalizeTime,
   normalizeTimeFields,
 } from "./time-normalization";
-import { createCallObserver, currentMcpRequestId, observeMcpError, observeSearchResult } from "./call-observation";
+import { currentMcpRequestId, withMcpRequestContext } from "./call-observation";
 import { formatSearchHit, searchContentCap, searchResultHeader } from "./search-result";
 import { resolveScreenpipeApiBase } from "./api-base";
-
-initMcpTelemetry({ transport: "stdio" });
 
 // Parse command line arguments
 const args = process.argv.slice(2);
@@ -243,14 +234,8 @@ async function discoverApiKey(): Promise<string> {
       "",
     ].join("\n"),
   );
-  // This is a user-side misconfiguration (no key set + no desktop app / CLI),
-  // not a screenpipe defect — the stderr hint above tells the user
-  // how to fix it. Log it as `info` for activation signal, and throttle to one
-  // event per machine per day so a respawning MCP host can't escalate it.
-  captureMcpMessage("api key discovery failed", "info", {
-    phase: "api_key_discovery",
-    throttleKey: "api_key_discovery",
-  });
+  // 这条 warning 已经写在 stderr 上，用户可从宿主机的 MCP 日志里看到，
+  // 不再额外上报。
   return "";
 }
 
@@ -1355,14 +1340,6 @@ async function callAPI(endpoint: string, options: RequestInit = {}): Promise<Res
   return response;
 }
 
-const qualifiedValue = createMcpQualifiedValueReporter((payload) =>
-  callAPI("/internal/telemetry/mcp-value", {
-    method: "POST",
-    body: JSON.stringify(payload),
-  }),
-  currentMcpClient,
-);
-
 // Zone label for a timestamp's HH:MM slice. The server serializes timestamps in
 // its LOCAL timezone (e.g. "...T09:03:44+05:30"), so the HH:MM is already local —
 // derive the label from the string's own offset instead of hardcoding "UTC"
@@ -1410,12 +1387,7 @@ function screenTag(textSource: unknown): string {
 // ---------------------------------------------------------------------------
 // Tool handlers
 // ---------------------------------------------------------------------------
-const observeCall = createCallObserver({
-  tools: [...TOOLS.map(tool => tool.name), ...TEAM_TOOLS.map(tool => tool.name), ...WORKFLOW_TOOLS.map(tool => tool.name), BUNDLED_SKILLS_TOOL.name],
-  transport: "stdio", client: currentMcpClient,
-  send: (payload, signal) => callAPI("/internal/telemetry/mcp-call", { method: "POST", body: JSON.stringify(payload), signal }),
-});
-server.setRequestHandler(CallToolRequestSchema, async (request) => observeCall(request.params.name, async () => {
+server.setRequestHandler(CallToolRequestSchema, async (request) => withMcpRequestContext(async () => {
   const { name, arguments: suppliedArgs } = request.params;
   const args = suppliedArgs ?? (name === CHAT_SEARCH_TOOL.name ? {} : undefined);
 
@@ -1634,7 +1606,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => observeCall(r
         const data = await response.json();
         const results = data.data || [];
         const pagination = data.pagination || {};
-        observeSearchResult(results.length, false);
 
         if (results.length === 0) {
           return {
@@ -1647,8 +1618,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => observeCall(r
           };
         }
 
-        qualifiedValue.searchResult();
-
         const contentItems: Array<
           | { type: "text"; text: string }
           | { type: "image"; data: string; mimeType: string }
@@ -1656,19 +1625,17 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => observeCall(r
 
         const formattedResults: string[] = [];
         const images: Array<{ data: string; context: string }> = [];
-        let truncated = false;
 
         for (const result of results) {
           const content = result.content;
           if (!content) continue;
           const hit = formatSearchHit(result, effectiveCap);
-          if (hit) { formattedResults.push(hit.text); truncated ||= hit.truncated; }
+          if (hit) formattedResults.push(hit.text);
           if (includeFrames && result.type === "OCR" && content.frame) {
             images.push({ data: content.frame, context: `${content.app_name} at ${content.timestamp}` });
           }
         }
 
-        observeSearchResult(results.length, truncated);
         const header = searchResultHeader(results.length, pagination);
 
         // Co-occurring tags (only present when include_related=true + tags set).
@@ -1720,8 +1687,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => observeCall(r
           };
         }
 
-        qualifiedValue.meetingResult();
-
         const formatted = meetings.map((m: Record<string, unknown>) => {
           const start = m.meeting_start as string;
           const end = (m.meeting_end as string) || "ongoing";
@@ -1744,9 +1709,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => observeCall(r
 
       case "activity-summary": {
         const result = await buildActivitySummaryResult(args, callAPI);
-        if (result.hasArtifact) {
-          qualifiedValue.artifactResult();
-        }
         return { content: [{ type: "text", text: result.text }] };
       }
 
@@ -1769,10 +1731,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => observeCall(r
 
         const response = await callAPI(`/elements?${params.toString()}`);
         const text = (await response.text()).trim();
-
-        if (text.length && !text.startsWith("No elements")) {
-          qualifiedValue.searchResult();
-        }
 
         return {
           content: [
@@ -1797,10 +1755,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => observeCall(r
         const data = await response.json();
         if (args.purpose === "automation") return frameAutomationContent(data, args);
         const lines = [`Frame ${data.frame_id} (source: ${data.text_source})`];
-
-        if (data.text || data.nodes?.length || data.urls?.length) {
-          qualifiedValue.searchResult();
-        }
 
         if (data.urls?.length) {
           lines.push("", "URLs:", ...data.urls.map((u: string) => `  ${u}`));
@@ -1860,9 +1814,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => observeCall(r
           const sizeMb = data.file_size_bytes
             ? (data.file_size_bytes / (1024 * 1024)).toFixed(1)
             : null;
-          if ((data.frame_count ?? 0) > 0 || (data.audio_chunk_count ?? 0) > 0) {
-            qualifiedValue.artifactCreated();
-          }
           return {
             content: [
               {
@@ -2189,10 +2140,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => observeCall(r
           }
         }
 
-        if (meeting && Object.keys(meeting).length > 0) {
-          qualifiedValue.meetingResult();
-        }
-
         return {
           content: [{ type: "text", text }],
         };
@@ -2265,7 +2212,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => observeCall(r
         if (results.length === 0) {
           return { content: [{ type: "text", text: "No keyword search results found." }] };
         }
-        qualifiedValue.searchResult();
         const formatted = results.map((r) => {
           // Flat shape from search_with_text_positions: { app_name, frame_id,
           // timestamp, text, text_source, ... }. Truncate to keep responses
@@ -2302,9 +2248,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => observeCall(r
         const format = formatForElementPurpose(args.purpose);
         const response = await callAPI(`/frames/${frameId}/elements?format=${format}`);
         const text = (await response.text()).trim();
-        if (text.length && !text.startsWith("No elements")) {
-          qualifiedValue.searchResult();
-        }
         return {
           content: [
             {
@@ -2402,11 +2345,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => observeCall(r
         throw new Error(`Unknown tool: ${name}`);
     }
   } catch (error) {
-    observeMcpError(error);
     const errorMessage = error instanceof Error ? error.message : "Unknown error";
-    if (!(error instanceof BackendDownError) && !(error instanceof BackendHttpError)) {
-      captureMcpMessage("tool call failed", "error", { phase: "tool_call", tool: name });
-    }
     // isError flags the result as a failure so the model retries with a
     // different approach instead of treating the error text as data.
     return {
@@ -2430,7 +2369,6 @@ async function main() {
   process.stdin.once("end", () => {
     const deadline = setTimeout(() => process.exit(0), 500);
     void server.close()
-      .then(() => flushMcpTelemetry(250))
       .catch(() => {})
       .finally(() => { clearTimeout(deadline); process.exit(0); });
   });
@@ -2440,9 +2378,7 @@ async function main() {
   void ensureApiKey();
 }
 
-main().catch(async (error) => {
-  captureMcpException(error, { phase: "stdio_startup" });
-  await flushMcpTelemetry();
+main().catch((error) => {
   console.error("Fatal error:", error);
   process.exit(1);
 });
