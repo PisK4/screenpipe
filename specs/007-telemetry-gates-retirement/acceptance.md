@@ -141,6 +141,15 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
 - 验证：`cargo check -p screenpipe-engine --all-targets` → **0 error / 0 warning**（仅 `screenpipe-core` 既有 `admission_for_model` 警告）；`Cargo.lock` 随依赖移除更新。
 - 启动横幅、`/health` 与旧配置冷启动的运行时验证归 **T022**（需真实二进制）。
 
+**T021（2026-11-20）**：CLI 的遥测开关与 `analytics_enabled` 读取已删除。
+
+- 删除（`crates/screenpipe-engine/src/cli/mod.rs`）：`RecordArgs.disable_telemetry` 及 `--disable-telemetry` clap 定义；`RecordArgSources.disable_telemetry`、其 `from_command_line` 映射与 `any_source` 项；`to_recording_settings()` 的 `analytics_enabled: !self.disable_telemetry`；设置合并路径的 `if sources.disable_telemetry { settings.analytics_enabled = ... }`。
+- 删除（`crates/screenpipe-engine/src/recording_config.rs`）：`RecordingConfig.analytics_enabled` 字段与 `analytics_enabled: settings.analytics_enabled` 映射。
+- 保留（按任务约定）：`crates/screenpipe-config/src/recording.rs` 的 `RecordingSettings.analytics_enabled`（字段 `:891`、默认 `true` `:1068`）——桌面 `store.rs:2244`、`acquisition_handoff.rs:470/490`、`managed_settings.rs:685` 仍读取；字段最终删除与最后调用点并入 T042（acquisition 读取方归 T035）。
+- 帮助文本/横幅：`--disable-telemetry` 提示与 telemetry 横幅已由 T020 删除；`rg 'disable_telemetry|disable-telemetry' crates/screenpipe-engine/src crates/screenpipe-config/src` → 无匹配。
+- 验证：`cargo check -p screenpipe-engine --all-targets` → **0 error / 0 warning**（仅 `screenpipe-core` 既有警告）；`cargo test -p screenpipe-config` → **50 passed / 0 failed**；`cargo test -p screenpipe-engine --lib` → **1761 passed / 0 failed / 10 ignored**（199.41s；比 T018 少 4 项是 T019 删除的上报窗口测试）。
+- 兼容性记录：`packages/cli/npm-e2e/README.md:44` 与 `tests/record.ts:24` 仍传 `--disable-telemetry`，clap 现在会拒绝该参数；不改该 e2e，列入 T058/T060 破坏性变更清单复核。
+
 ## 7. CLI wrapper（npm 包）
 
 **T012（2026-11-19）**：CLI wrapper 与安装脚本的统计调用已删除。

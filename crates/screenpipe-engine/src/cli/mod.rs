@@ -716,10 +716,6 @@ pub struct RecordArgs {
     #[arg(long, value_enum, default_value_t = CliTranscriptionMode::Batch)]
     pub transcription_mode: CliTranscriptionMode,
 
-    /// Disable telemetry
-    #[arg(long, default_value_t = false)]
-    pub disable_telemetry: bool,
-
     /// Video quality preset: low, balanced, high, max
     #[arg(long, default_value = "balanced")]
     pub video_quality: String,
@@ -963,7 +959,6 @@ pub struct RecordArgSources {
     pub ignored_meeting_apps: bool,
     pub deepgram_api_key: bool,
     pub transcription_mode: bool,
-    pub disable_telemetry: bool,
     pub video_quality: bool,
     pub recording_detail: bool,
     pub capture_max_width: bool,
@@ -1036,7 +1031,6 @@ impl RecordArgSources {
             ignored_meeting_apps: from_command_line(record, "ignored_meeting_apps"),
             deepgram_api_key: from_command_line(record, "deepgram_api_key"),
             transcription_mode: from_command_line(record, "transcription_mode"),
-            disable_telemetry: from_command_line(record, "disable_telemetry"),
             video_quality: from_command_line(record, "video_quality"),
             recording_detail: from_command_line(record, "recording_detail"),
             capture_max_width: from_command_line(record, "capture_max_width"),
@@ -1095,7 +1089,6 @@ impl RecordArgSources {
             || self.ignored_meeting_apps
             || self.deepgram_api_key
             || self.transcription_mode
-            || self.disable_telemetry
             || self.video_quality
             || self.recording_detail
             || self.capture_max_width
@@ -1312,7 +1305,6 @@ impl RecordArgs {
             prioritize_input_latency: self.prioritize_input_latency,
             extraction_thread_priority: self.extraction_thread_priority.clone(),
             pause_extraction_on_input_ms: self.pause_extraction_on_input_ms,
-            analytics_enabled: !self.disable_telemetry,
             keep_computer_awake: self.keep_computer_awake,
             ignore_incognito_windows: self.ignore_incognito_windows,
             enhanced_incognito_detection: self.enhanced_incognito_detection,
@@ -1643,9 +1635,6 @@ impl RecordArgs {
                 CliTranscriptionMode::Realtime => "realtime".to_string(),
                 CliTranscriptionMode::Batch => "batch".to_string(),
             };
-        }
-        if sources.disable_telemetry {
-            settings.analytics_enabled = !self.disable_telemetry;
         }
         if sources.recording_detail {
             settings.recording_detail = self.to_recording_settings().recording_detail;

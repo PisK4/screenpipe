@@ -178,7 +178,6 @@ pub struct RecordingConfig {
 
     // Misc
     pub use_chinese_mirror: bool,
-    pub analytics_enabled: bool,
     pub analytics_id: String,
 
     /// Custom vocabulary for transcription biasing and word replacement.
@@ -407,7 +406,6 @@ impl RecordingConfig {
                 width => width.max(MIN_CAPTURE_MAX_WIDTH),
             },
             use_chinese_mirror: settings.use_chinese_mirror,
-            analytics_enabled: settings.analytics_enabled,
             analytics_id: settings.analytics_id.clone(),
             vocabulary: settings
                 .vocabulary
