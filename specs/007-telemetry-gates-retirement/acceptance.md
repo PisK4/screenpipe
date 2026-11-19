@@ -159,7 +159,18 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
 - 命令与结果：`bun test packages/cli/screenpipe/lib` → **3 pass / 0 fail**（1 file，bun 1.4.4）；用例数 3 > 0。
 - 测试改为断言：`telemetry.js` 不存在；`lib/cli.js`/`scripts/postinstall.js`/`scripts/postinstall.sh` 不含 telemetry 引用、`posthog`、`fetch|http.request|XMLHttpRequest`；wrapper 保留 `child.kill(signal)`、`process.exit(status ?? 0)`、`128 + signalNumbers[signal]` 契约。
 - 残留核对：`grep -n 'posthog\|telemetry' scripts/postinstall.sh lib/cli.js scripts/postinstall.js` → 无匹配（exit 1）。
-- `<T015 待补：U1 退出验证的三包 `rg` 证据与旧选项副作用核对。>`
+
+**T015 退出验证（2026-11-20，HEAD `a425a006d`）**：
+
+- 生产源码 `rg -n -i 'posthog|sentry|telemetry|analytics' packages/cli/screenpipe/lib packages/cli/screenpipe/scripts -g '!*.test.js'` → **NO_MATCH**（exit 1）；`packages/cli/screenpipe/package.json` 无遥测依赖。
+- 安装脚本语法：`node --check scripts/postinstall.js` → ok；`bash -n scripts/postinstall.sh` → ok。`postinstall.js` 只 spawn `postinstall.sh` 并统一 `exit 0`，无网络上报。
+- 单元测试：`bun test packages/cli/screenpipe/lib` → **3 pass / 0 fail**（1 file，bun 1.4.4）。
+- 宿主冒烟（受控 fixture：临时目录伪造 `@screenpipe/cli-darwin-arm64/bin/screenpipe`，经 `NODE_PATH` 解析，本机无真实二进制）：
+  - 命令转发：`node lib/cli.js hello world --foo=bar` → 子进程收到 `hello world --foo=bar`，wrapper exit 0。
+  - 退出码透传：fixture exit 7 → wrapper exit 7。
+  - 信号转发：向 wrapper 发 `SIGTERM` → 子进程收到 TERM、wrapper exit 143、`pgrep` 无遗留子进程。
+  - 旧环境变量副作用：`SCREENPIPE_DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 SCREENPIPE_SDK_TELEMETRY=0` 下命令正常转发，exit 0，无额外行为。
+- 破坏性变更（不在本任务修改）：旧 `--disable-telemetry` 现由 wrapper 原样转发，clap 会拒绝；`packages/cli/npm-e2e/{README.md:44,tests/record.ts:24}` 仍传该参数，归 T058/T060 清单。
 
 ## 8. SDK
 
@@ -176,9 +187,14 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
   - `bun run build`（release）→ **blocked**：`target/release/deps/libsqlx_macros-*.dylib` 损坏（mis-aligned LINKEDIT string pool）；按约定不 `cargo clean`、不覆盖 target，未重试。
   - typecheck：`package.json` 无 typecheck 脚本 → **not-run**。
 - 破坏性变更：`ScreenpipeConfig.user_id/app_name/telemetry()`、`IdentifyOptions`、Tauri 命令 `screenpipe_identify`、JS `identify`/`telemetry` 选项、`SCREENPIPE_SDK_TELEMETRY`/`DO_NOT_TRACK`/`SCREENPIPE_DISABLE_ANALYTICS` 读取全部不存在（非 no-op）；Rust 桥接签名变更由 T059/T060 汇总进 §18。
-- `<T015 待补：三包 rg 残留与旧选项副作用复核。>`
 
-`<T015 待补：T013/T015 写入 `cd packages/sdk && bun run test && bun run test:rust` 与 `cargo check -p screenpipe-tauri` 结果；`skip` 记 skip，不记通过；Rust 桥接签名变更列入破坏性清单。>`
+**T015 退出验证（2026-11-20，HEAD `a425a006d`）**：
+
+- 生产源码 `rg -n -i 'posthog|sentry|telemetry|SCREENPIPE_SDK_TELEMETRY|DO_NOT_TRACK|SCREENPIPE_DISABLE_ANALYTICS' packages/sdk --glob '!**/node_modules/**' --glob '!**/target/**' --glob '!bun.lock' --glob '!**/__test__/**' --glob '!*.d.ts'` → **NO_MATCH**（exit 1）。
+- 依赖：`rg -i 'posthog|sentry' packages/sdk/{package.json,tauri/package.json,tauri/rust/Cargo.toml}` → **NO_MATCH**。
+- 遥测负面断言与旧选项副作用：`cd packages/sdk && node --test --test-concurrency=1 __test__/telemetry.test.mjs __test__/telemetry_tauri.test.mjs __test__/bridge_telemetry_env.test.mjs` → **9 pass / 0 fail / 0 skip**（144ms）。覆盖：旧 `telemetry`/`telemetryTransport` 选项不产生 transport 与请求；旧 env（`SCREENPIPE_SDK_TELEMETRY`/`DO_NOT_TRACK`/`SCREENPIPE_DISABLE_ANALYTICS`）不创建发送器；`screenpipe_identify` 命令不在插件面；桥接不透传遥测身份；生命周期事件仍到达宿主监听器。
+- 全量 `bun run test` 结果沿用 T013（84 tests / 78 passed / 2 failed / 4 skipped，2 项为环境相关既有失败），本任务未改动 SDK 文件（`git log --oneline -- packages/sdk` 最后一次为 T013 提交）。`test:rust` 0 tests、`cargo check -p screenpipe-tauri` exit 0 同 T013；release build 仍 blocked（损坏的 sqlx_macros dylib），未重试、未 clean。
+- Rust 桥接签名变更列入 §18 破坏性清单；`skip` 项保持 skip，不记通过。
 
 ## 9. MCP
 
@@ -187,7 +203,13 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
 - 删除 `src/telemetry.ts` 与其测试；`cli.ts`/`index.ts`/`http-server.ts` 移除 Sentry init/capture/process handler 与全部 qualified-value 发送；`call-observation.ts` 重写为仅传播本地 `request_id`（`_meta`/header），不外发；`qualified-value.ts` 保留 `x-screenpipe-agent` 客户端分类，删除 reporter；`package.json` 移除 `@sentry/node`，`bun.lock` 已同步（Removed: 1）。
 - 验证：`cd packages/screenpipe-mcp && bun run typecheck` → **exit 0**；`bun run test` → **28 files / 171 tests passed**（vitest 4.0.18，exit 0）。
 - 残留说明：`stdio-startup.test.ts`/`http-server.test.ts` 保留「不得出现 `/internal/telemetry` 请求」的负面断言；部分 fixture 仍有 `SCREENPIPE_DISABLE_TELEMETRY`（MCP 内已无消费者，惰性残留，T015 用 `rg` 复核）。同步/设备工具属 T056，engine 路由归 T018（T016 已删除）。
-- `<T015/T057 待补：stdio/HTTP 宿主冒烟、同步工具不存在的验证。>`
+
+**T015 退出验证（2026-11-20，HEAD `a425a006d`）**：
+
+- 生产源码 `rg -n -i 'posthog|sentry|internal/telemetry' packages/screenpipe-mcp/src packages/screenpipe-mcp/scripts --glob '!*.test.ts'` → **NO_MATCH**（exit 1）；`package.json` 无 `@sentry/*`。
+- 旧 env 消费：`rg -n 'SCREENPIPE_DISABLE_TELEMETRY|SENTRY_DISABLED' packages/screenpipe-mcp/src --glob '!*.test.ts'` → **NO_MATCH**；测试 fixture 中的该变量与 `SCREENPIPE_LOCAL_API_KEY` 一样只是传给子进程的惰性环境，无读取者、无副作用。
+- 宿主冒烟：`cd packages/screenpipe-mcp && bun run typecheck` → **exit 0**；`bun run test` → **28 files / 171 tests all passed**（vitest，4.62s）。其中 `stdio-startup.test.ts`、`http-server.test.ts` 启动真实 stdio/HTTP 宿主并对 `/internal/telemetry` 断言 0 请求；`qualified-value.test.ts`（16 tests）与 `call-observation.test.ts`（2 tests）验证客户端分类与 `request_id` 仅本地传播。
+- `qualified-value.ts` 仍保留 `resolveMcpClient`（本地客户端分类），发送器已删；同步/设备工具的「不存在」验证归 T057。
 
 ## 10. 客服反馈
 
