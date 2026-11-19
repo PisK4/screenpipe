@@ -561,7 +561,6 @@ fn group_related_tags(rows: Vec<(String, i64)>) -> std::collections::HashMap<Str
 pub struct SearchCacheEntry {
     privacy_epoch: i64,
     json_body: Bytes,
-    result_count: usize,
 }
 
 const SEARCH_CACHE_MAX_ITEMS: usize = 200;
@@ -587,7 +586,6 @@ fn build_search_cache_entry(response: &SearchResponse) -> Option<SearchCacheEntr
     Some(SearchCacheEntry {
         privacy_epoch: 0,
         json_body: Bytes::from(json_body),
-        result_count: response.data.len(),
     })
 }
 

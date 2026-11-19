@@ -117,6 +117,14 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
 - 保留并逐项记录：`DiagnosticShutdown`（`resource_monitor.rs:807/889`、`server.rs` 字段、桌面 `server_core.rs:1133` 的 `flush()`）；`finish_report`（`resource_monitor.rs:823` 本地资源日志）；`RESOURCE_DIAGNOSTIC_REPORT_INTERVAL`（`bin/screenpipe-engine.rs:1066`、桌面 `server_core.rs:653`）；`DESKTOP_DIAGNOSTIC_REPORT_INTERVAL`（桌面 `server_core.rs:670`）；`CLI_DIAGNOSTIC_REPORT_INTERVAL`（`server.rs:392`）。`telemetry_context.rs` 本轮不删，随 T048 删除。
 - 验证：`cargo test -p screenpipe-engine telemetry_reporting:: --lib` → **3 passed / 0 failed / 1781 filtered out**（编译含全 crate）。最终接线与声明删除归 T019。
 
+**T018（2026-11-19）**：遥测契约模块与最后的归属消费者已删除。
+
+- 删除：`mcp_call.rs`（`McpCall`/`Transport`/`Status`/`ErrorKind`/`TOOLS` 与 2 个测试；`lib.rs:71` 声明同变更移除）；`routes/request_origin.rs`（`ExplicitApiClient`/`RequestSource` 提取器与其 2 个归属测试；`routes/mod.rs` 声明同变更移除，T016 后已无生产消费者）；`qualified_value.rs`（`McpOutcome`/`ApiOutcomeKind`/`api_outcome_properties` 与 5 个契约测试）。`qualified_value::AgentClient` 的唯一剩余消费者是 `cli/agent.rs` 的 `--target` 写 `X-Screenpipe-Agent`，故 `AgentClient` 连同 `from_name`/`as_str` 原样移入 `cli/agent.rs`（删除仅遥测使用的 `COUNT`），模块与 `lib.rs:85` 声明一并消失。
+- 死代码清理（T016/T017 删除后暴露）：`routes/search.rs` 的 `SearchCacheEntry.result_count` 字段与构造赋值（唯一读取方是已删的 API 归因统计）；`meeting_watcher/shared/state.rs` 未使用的 `DatabaseManager` import；`routes/health.rs` 的 `classify_vision_reason` 仅被同文件测试使用，标注 `#[cfg(test)]` 消除生产死代码告警（测试保留）。
+- 保留判定：`routes/health.rs` 的 `classify_vision_reason_with_ocr` 是生产路径（`:1568`）消费的本地健康分类，不动。
+- 验证：`PATH=~/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH cargo check -p screenpipe-engine` → **0 error**，engine 仅剩 `screenpipe-core` 的既有 `admission_for_model` 警告；`cargo test -p screenpipe-engine --lib` → **1765 passed / 0 failed / 10 ignored / 0 filtered out**（201.44s，全 crate lib 测试）。
+- 桌面侧未触及（本任务只改 engine），T022 的 `bun run test:tauri` 范围不变。
+
 ## 7. CLI wrapper（npm 包）
 
 **T012（2026-11-19）**：CLI wrapper 与安装脚本的统计调用已删除。

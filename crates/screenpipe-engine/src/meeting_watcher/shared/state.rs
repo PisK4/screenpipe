@@ -6,7 +6,6 @@
 
 use super::*;
 use chrono::{DateTime, Utc};
-use screenpipe_db::DatabaseManager;
 use std::time::{Duration, Instant};
 use tracing::{debug, info};
 
