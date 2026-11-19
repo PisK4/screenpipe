@@ -3,10 +3,12 @@
 
 # 本地 AI Infra 精简评估
 
+> **最新边界修订（2026-11-19）见[遥测与外发通道复评 §0](TELEMETRY-EGRESS-INVENTORY.md#0-新边界与处置总览)**：保留本地采集/存储/时间线和 Agent 的 Chat、日报/周报，允许用户自选远程 LLM/BYOK；保留授权 Data Connector 与 Composio 集成，Screenpipe 官方 Composio 中转单独评估、不预先判删。遥测、官方日志上传、训练贡献、内容/凭据同步、云分享和产品门禁仍移除，不因 BYOK/Composio 授权一并放行。下文及旧图解保留历史含义，相关去留以新报告为准；不据此改动 001/006 或生产代码。
+
 <!-- doc-covers: apps/screenpipe-app-tauri, apps/screenpipe-workflows-web, crates/screenpipe-core, crates/screenpipe-engine, crates/screenpipe-db, crates/screenpipe-config, crates/screenpipe-audio, crates/screenpipe-connect, crates/screenpipe-semantic, crates/screenpipe-gateway, crates/screenpipe-sync, crates/screenpipe-telemetry-wire, packages/screenpipe-mcp, packages/ai-gateway, packages/ai-gateway-tail, packages/workflows-ui -->
 <!-- doc-verified: ff559ab876887780724f7c2a149d3773b54d7952 -->
 
-> 2026-11-17，源码调查基线 `Master-2` / `ff559ab876887780724f7c2a149d3773b54d7952`；相关增量复核至 `65a6717b7c313cb9be5b8d389b3dc1d015cd611e`。方向修订时 HEAD 为 `09db6086a45b557ec410dc78a176ca821d278fa3`，该批仅核对变更文件范围，详见 §1.1。本文是待确认的删减评估与批次建议；本轮不删除功能、不修改运行时代码、不发布。源码路径相对于仓库根，行号固定于调查基线；增量和生成绑定另标提交或只引用符号名。
+> **当前轻量化建议见 [§6](#6-轻量社区版复评)**：2026-11-19，以 `Master-2@b8eb8d0bf` 为基线，复评「采集、存储、时间线和一个 Agent 的 Chat、日报、周报」，并标明 001/006 的交接和未验收部分。§1–5 为 2026-11-17 调查及后续方向修订的历史正文，其源码基线仍为 `ff559ab876887780724f7c2a149d3773b54d7952`、相关增量至 `65a6717b7c313cb9be5b8d389b3dc1d015cd611e`；`09db6086a` 仅核对文件范围。`doc-verified` 保留历史含义，不能把全篇当作已在新基线复核。本文是删减评估与批次建议，未删除功能、修改运行时代码或发布；具体实现范围另定。路径相对于仓库根，行号按所属章节的固定基线。
 
 **方向修订，2026-11-17：用户明确保留 Chat、摘要、建议等内置 AI 能力，继续通过自选 LLM Provider 开放这些功能，同时保留并完善对外接口。旧稿将内部生成、Pipe 调度和 Agent runtime 整体列为退出批次的建议撤回。** 本文后续按此方向评估；不依据旧建议删除 Agent 功能。
 
@@ -366,3 +368,83 @@ bun run --cwd /Users/pis/workspace_intelligence/creator-intelligence/repos-exter
 ### 5.3 仍需在实施中消除的风险
 
 最大的风险是设置恢复误判、退出企业后旧托管任务继续执行、共享实现被误删，以及只开放 Chat 却遗漏建议/Pipe/Workflow 等入口。改造需同时保护内置功能和对外合同，明确用户配置、本地数据范围和模型实际请求，防止隐式 Provider 回退。每批用隔离数据验证；保留真实目录及已有迁移。体量统计不代表净可删量，安装包、常驻任务、启动成本和跨平台结果在实际变更后测量。
+
+## 6. 轻量社区版复评
+
+> 2026-11-19；本节固定于 `Master-2@b8eb8d0bf18c5955153629f2a97c52ae3c78cceb`。上游比较用本地 `origin/main@c16ac155aab23368bd218529fcf95233da8321f6`，是评估基线的祖先，未联网刷新。§1–5 保留历史调查、讨论与实测记录；本节更新产品建议和批次顺序，不追认历史候选为删除授权。企业受管部署、管理员策略和组织侧上传已确认退出方向，实施仍需独立规格。
+
+**结论：保留现有桌面采集和时间线，以一个用户可见的 Agent 承载 Chat、日报和周报，同时把可查证的本地上下文交给外部 Agent。** 最小主路径是「看见录制在工作 → 找到某段活动 → 打开原始来源 → 提问或生成报告」。没有产品账号、没有配置模型或模型故障时，前三步照常工作。商业产品代码和默认后台工作有明显的精简空间；重写录制、存储、桌面框架或 Agent runtime 的收益不足以抵消回归面。
+
+### 6.1 核心能力与桌面形态
+
+| 取舍 | 保留的价值与实现边界 |
+|---|---|
+| **必留：持续采集和持久存储** | 支持平台的无障碍树优先、OCR 兜底，音频/转写、会议与说话人证据继续入库。保留 OS 授权、录制状态、暂停/恢复、设备和应用/窗口过滤、真正低盘保护、保留与删除、备份与恢复。捕获经既有 SQLite 单写者持久化；索引、归档、脱敏或模型处理失败/积压时继续写入，按规则延后处理或阻止不安全释放。保留 FTS、语义投影、SQLite/Parquet Hybrid 的历史读取、迁移和恢复。 |
+| **必留：时间线、搜索、来源回跳** | 现有时间线从带认证的 `/stream/frames` 取帧并可定位历史帧（[`use-timeline-store.tsx:442`](../../apps/screenpipe-app-tauri/lib/hooks/use-timeline-store.tsx)、[`timeline.tsx:624`](../../apps/screenpipe-app-tauri/components/rewind/timeline.tsx)）。保留时间、应用与内容检索，选区可回看并交给 Chat；来源、星标和人工会议笔记有独立价值。时间线的 Pipe 选区动作（`timeline.tsx:205,921`）是预填 prompt，不能用它推断帧流依赖 Pipe 调度。若退出某个 Pipe 入口，用既有「询问此选区」保留主路径，不默认发送原始上下文。 |
+| **必留：本地上下文接口** | HTTP、CLI、MCP 和公开 skills 继续发展。共享来源标识、时间范围、PII 释放、保留策略和本地认证；各传输保留自己的能力、分页与错误。CLI `search --json` 直读活动存储（[`cli/search.rs`](../../crates/screenpipe-engine/src/cli/search.rs)），不能视为 HTTP 客户端；与运行中的 DB owner 不能争用，需在线时走已授权的 HTTP/MCP。文档、生成 OpenAPI 和实际路由/工具注册逐一核对，不预设三端同构。产品账号退出不改变 loopback/LAN 的独立认证选择。 |
+| **合并：一个 Agent 入口和一套模型选择** | 复用桌面 raw Pi、现有流式事件与 Settings。给时间线保留 Chat 和报告入口；日报/周报是同一个 Agent 的任务，可使用各自的短会话与最小权限，无需长期常驻一个进程或复用 Chat 的全部工具。托盘、快捷键仍可召回同一能力，先减少重复状态和默认挂载，再用实测决定是否合并窗口。原先的建议价值可由按需行动项或确定性提示承接，独立建议入口和调度的去留另定。 |
+
+**日报和周报可以共享同一条取数路径。** `/activity-summary` 与 Activity Ledger 整理确定性证据，与 Activity History 的模型叙述分开。[`activity_summary.rs:322,2475,2671`](../../crates/screenpipe-engine/src/routes/activity_summary.rs) 已提供有界区间取数，并有周级音频和文本覆盖测试；[`screenpipe-worklog`](../../crates/screenpipe-core/assets/skills/screenpipe-worklog/SKILL.md) 已定义 daily/weekly 的实践。定向查找未发现独立桌面周报入口。初版建议让现有 Agent 按用户的本地日历日期和时区取数，验证一周内较早与较晚的来源，报告给出可回跳的证据和覆盖缺口，区分已观察、推断与未完成事项；无需新增报告 daemon、调度器、存储系统或新 Provider 类型。
+
+当前日报从时间线进入（[`timeline-controls.tsx:302`](../../apps/screenpipe-app-tauri/components/rewind/timeline/timeline-controls.tsx)），已复用 Pi，但仍优先查找 `pipes` preset（[`daily-summary-pi.ts:48,227`](../../apps/screenpipe-app-tauri/lib/daily-summary-pi.ts)）。其默认选择、配置快照、按次同意、取消和重试首先归 `001 T024`，周报复用已验收合同。报告 prompt 要求只读和证据（[`daily-summary-prompt.ts:14`](../../apps/screenpipe-app-tauri/lib/daily-summary-prompt.ts)），实际权限由原生工具 allowlist 与受保护的查询执行；[`pi.rs:2217`](../../apps/screenpipe-app-tauri/src-tauri/src/pi.rs) 的可选 allowlist 不能当作所有调用已有隔离的证明。报告读缓存或打开页面不得顺手发起新模型请求；写盘限于已有的结果保存合同，不给报告会话第三方写权限或不受限文件工具。
+
+### 6.2 代码精简：先合并规则，再删除实现
+
+Provider 接线沿 `Settings.aiConnections → AIPreset.connectionId → 已启用模型` 及 `migrateAiConnections()` 继续，不加第二套设置或密钥存储。[`resolve-connection.ts:97,186`](../../apps/screenpipe-app-tauri/lib/ai/resolve-connection.ts) 已有连接校验与 Pi 快照，[`pi.rs:2954`](../../apps/screenpipe-app-tauri/src-tauri/src/pi.rs) 已按绑定派生路由。001 负责补齐原生最终派发、会话复用、无损旧值和错误合同。已绑定后失效应明确报错，不能降级到 legacy 或托管默认；旧 Cloud 项可识别、可修复、不可执行。`store.rs:2150` 的未配置种子仍带历史 ID `screenpipe-cloud`，前端 `use-settings.tsx:660` 还维护不同的占位及账号重播种规则；应一致化，但 ID 不代表有模型请求。新安装、升级、恢复和两次重启都应验证不把旧账号或坏连接重新变成可执行默认。
+
+三处改造能减少真实重复：① 模型连接选择、配置错误、请求取消沿现有解析与派发实现统一；② Chat 与报告复用证据查询和结果事件，留出会话与权限差异；③ 各端取数复用存储与隐私合同，消除旧商业门禁和重复投影，CLI/MCP 仍用各自的适配。桌面 Pi、core PiExecutor（Pipe/CLI）和外部 ACP Harness 有真实差异；core 的 `agents/pi.rs` 还供桌面复用 skills/extensions helper。先收敛重复规则和调用者，避免强制让三者套同一执行方式，或为清理大文件另造通用框架。
+
+按 §1.3 的后缀与 Git blob 口径重数：桌面目录约 **63.3 万物理行**（2,000 个文件），engine 约 **15.5 万**，core 约 **7.0 万**，DB 约 **7.9 万**。本次圈定的企业原生目录、`enterprise_sync.rs` 与独立企业 gateway 合计约 **4.1 万行**，运营方 AI gateway 与 tail 约 **4.6 万行**。这些集合含测试、注释及选中后缀的生成物，仅说明维护面。共享启动/设置/Pi 文件还需接收上游改动。净删代码、依赖、包体与运行资源分开结算；不以行数预测 CPU、内存、功耗或合并冲突。
+
+### 6.3 建议退出与暂不退出
+
+| 建议 | 当前证据、删减条件与风险 |
+|---|---|
+| **已确认方向：企业托管** | [`src-tauri/Cargo.toml:289`](../../apps/screenpipe-app-tauri/src-tauri/Cargo.toml) 默认带 `enterprise-support`；[`enterprise_sync.rs:2234`](../../apps/screenpipe-app-tauri/src-tauri/src/enterprise_sync.rs) 在 managed 判断前尝试重放存盘策略。先做迁移及停止重放/下发，再拆策略、设备、组织上传、专用 CLI/MCP/gateway 与构建分支。注意 `store.rs:345,3009` 的 v2 空 preset 恢复例外、`enterprise/runtime_policy.rs:188` 的 suppressed 个人项、`store.rs:3060` 的普通新装标识共享调用。保全个人设置与任务；托管秘钥不复制到个人连接，托管任务不能脱去归属后继续运行。最后同步 Tauri 注册哨兵及 Specta 绑定，保留命令完整性检查。 |
+| **优先退役候选：市场和产品附加链** | 上游 Pipe Store 代理（[`routes/pipe_store.rs:84`](../../crates/screenpipe-engine/src/routes/pipe_store.rs)）可独立于本地 Pipe 安装/运行/历史退出，适合作为小切片。付费资格、升级推荐、商业用量、远端 flag/公告、远端支持上传和上游更新源各自清理；旧远控策略会由 `store.rs:2574` 在启动应用，停用发送端不够。保留本地诊断、脱敏、签名与必要的安装/恢复手段。Workflow 托管视频等附加链可单独评估退出，保留已存 SOP、视频、截图和导出。 |
+| **待解耦：产品账号、上传和托管模型** | `startup_auth.rs`、`recording.rs:127,418`、`app-entitlement-gate.tsx` 仍有商业准入/历史门禁；本地个人版的条件旁路不等于删掉代码。账户记录上传 (`main.rs:2572`) 与按需个人跨设备同步 (`sync_api.rs:545`) 分开，旧开启配置也须验。增强建议仍有 hosted 请求（`suggestions.rs:1420`），Workflow intelligent 仍映射 hosted（`lib/workflows/model-provider.ts:30`、`workflows_runtime.rs:673`）；Pipe、会议摘要和专用 STT/TTS 等也要查实际消费者。保留路径迁往用户 Provider、保留确定性替代或获准退役之后，才清共享产品 token、gateway 及专属 CI。保留本地 API key、SecretStore、用户凭据、自配连接及获准保留的账号集成。 |
+| **暂不整域退出：Pipe、Workflow、ACP、建议及 Brain** | Pipe 还承载会议摘要 finalizer（[`server.rs:645`](../../crates/screenpipe-engine/src/server.rs)）、会议默认摘要和人工笔记合并（[`routes/meetings.rs:393`](../../crates/screenpipe-engine/src/routes/meetings.rs)）、已保存计划/产物及公开 HTTP/CLI/MCP 调用。Workflow 的既有手工用法与共享 `workflows-ui` 不等于自动学习或视频，自动发现模板默认 disabled。Brain/Live Views 的界面可单评，memories、outputs 和历史数据不能随入口移除。ACP 和用户自带外部 Harness 可待裁决；确认替代能力、列出旧数据恢复路径和对外弃用方案，再决定具体代码范围。 |
+| **单独裁决：团队分享、个人同步及第三方连接** | 团队分享/邀请不随企业移除，个人同步不随组织上传自动退出，用户自配连接器不随运营方 adapter 退出。默认安装阶段不新增写外部文件或账号权限。WhatsApp 已有 session 的自动重连、第三方写动作、OAuth broker 与用户自持凭据分别定留退，按需连接、明确授权；不静默删除用户原有配置、凭据、导出或会话。 |
+
+### 6.4 默认启动减负
+
+只把数据库、采集、必要查询与健康/控制放进默认关键路径。静态接线显示，桌面 `server_core.rs:844,890,956,1060` 和 CLI `screenpipe-engine.rs:1658,1713,1719,1729` 还创建 PipeManager、装模板、启调度及后台准备 Pi；桌面 `main.rs:1694,2451,2452,2537` 还接 Pi/MCP 安装或预热、Activity/首启/建议任务。建立任务、周期扫描和实际模型请求是三种不同证据。用 [`server.rs:1373`](../../crates/screenpipe-engine/src/server.rs) 已有可选 PipeManager 接线评估按需启动；记得处理启用时的注册、旧用户已启用任务、关闭后的排空和未启用接口的清晰状态。Pi 会话已经按需启动，预热是否保留由首次 Chat 延迟和依赖缺失时的恢复成本决定。
+
+先检查无需读屏、也不影响报告的常驻工作：[`skills.rs:28,181`](../../apps/screenpipe-app-tauri/src-tauri/src/skills.rs) 每分钟检测并配置外部 Agent，建议默认留显式安装，不触碰用户已有配置；[`external_memory_sync.rs:51,119,288`](../../crates/screenpipe-engine/src/external_memory_sync.rs) 会周期扫描、未启用目的地时跳过写入，建议有授权目的地时才启扫描；[`browser-pairing-dialog.tsx:34,75`](../../apps/screenpipe-app-tauri/components/browser-pairing-dialog.tsx) 对存活引擎发起本地待配对轮询，改按明确配对/使用流程激活时须保留拒绝、会话和 Cookie 保护。Owned Browser 启动时注册，但子 WebView 按有效尺寸创建，不能记作默认自动浏览。这些是待测的按需改造候选；无配置时减少工作，已显式启用的已有能力持续可用。
+
+### 6.5 与 001、006 的交接和实施顺序
+
+**001 继续交付桌面 raw Pi 合同。** Provider stages 2–5 由 `dee87bb40` 合入，隔离 launcher 切片 `822fbded2` 经 `85855f3a3` 合入。001 的工作区证据记录 T002 已解除，历史复验为 16 个 launcher 用例、39 个断言及有限类型检查通过，全量 E2E `tsc` 仍有既有诊断。T003 fixture v2 有自检但不在本基线提交树；T011 完整隔离、T024 产品交互及真实 Pi/重启/持续录制均不能用这些 helper 结果代替。桌面 raw Pi 的共享后台入口在 001 范围内；独立 core PipeExecutor、ACP、增强建议和独立专用服务仍另验。
+
+**006 继续交付浏览器反馈。** `b8eb8d0bf` 合入的是 006 规划收敛。本基线不证明并行 worktree 已交付实现。006 可用自有合成设置与 `agent_event` 推进；只在 001 fixture 正式提交后绑定 T009，记录源提交、blob 和 case 映射，不复制 WIP。T024 交付前日报只预览 settings/cache；交付后用合成输入验同意、取消、重试，仍不代替 001 原生派发、重启、TCC 或实机录制。精简切片不改这两条规格、fixture 或生产编辑器/mock 的职责；触及 `store.rs`、`pi.rs`、Settings、报告或生成绑定时，先核双方实际 diff 和文件所有权。无需等 006 的全部工作才能做无交叉的小切片。
+
+| 顺序 | 建议单独立项的改动 | 交付门槛 |
+|---|---|---|
+| 0. 固定当前基线 | 使用隔离数据建立无账号/无 Provider 的录制、时间线/搜索、对外接口、设置恢复和默认任务基线；沿用 001/006 交付边界。 | 记录真实代码/配置、预期用户路径和命令；已观察的、模拟的和未测的分列。 |
+| 1. 独立小切片 | 优先评审运营方 Pipe Store 代理退役；单独评审外部 Agent 自动配置和无目的地 memory sync 的按需启动。 | 市场外呼与拥有的依赖实际消失，本地 Pipe/已保存计划正常；默认不写外部配置，明确启用后能力可用。 |
+| 2. 企业退役 | 先保护旧设置与任务归属，再关闭托管重放、策略、上传和准入；最后清可证明无共享消费者的命令、依赖与专用构建。可与步骤 3 并行，但共享文件串行。 | 旧托管目录重启不下发、不上传、不复活任务；个人连接、数据和旧历史可用。旧版读新设置不成立时，留受控备份与恢复步骤；回滚不能静默恢复旧托管任务。 |
+| 3. 主产品路径 | 在 001 合同稳定后，用一个 Agent 完成「选区 Chat → 日报 → 周报」；同一来源证据在时间线与外部查询均可验证。 | 无默认 Cloud、读缓存不发模型请求；范围、授权、来源、缺口、取消/重试和结果保存有测试。周报取数覆盖整周而非只看最近片段。 |
+| 4. 清托管与可选功能 | 按实际消费者逐个解绑商业服务；再决定 Workflow 自动学习、Brain、ACP、Pipe 调度、增强建议等保留方式，删专属实现和无引用依赖。 | 将默认停用、源码和依赖删除、协议/旧数据兼容分别记录。保留接口和历史产物；真正清理历史数据另立项，经授权、导出及可回滚。 |
+
+### 6.6 验收与风险
+
+- **数据底线。** 同一隔离样本覆盖页面/进程重启、超过 24 小时的历史、迁移损坏恢复、应保留和应阻止释放的样本。以真实授权设备验证屏幕帧和音频在 Provider 故障、索引/脱敏积压及恢复过程中仍能持久写入；后台不得成为 capture 准入。暂停、过滤、低盘保护及受保护读回归。HTTP/MCP 在线查询，CLI 直读在隔离服务排空释放 DB owner 后验证，不操作用户生产 recorder。
+- **可见路径与信任。** 用 006 或适用的窄测试核对设置、导航、Chat/报告可见错误及来源回跳；用 001/官方原生队列证明实际 endpoint/model、按次同意、取消、无隐式回退与重启。连接不合法在请求前失败，旧商业/企业配置无所承诺退出的外呼。录制在无模型时可用，与报告能否生成分开判定。
+- **轻量化验收。** 同一机器、版本配置和数据集做前后对照：清洁启动和旧配置启动分别记录后台任务/子进程、默认出站尝试、达到可录制/查询的时间、首次 Chat 延迟及闲置 CPU/RSS；同时记录发布产物尺寸与实删源码、构建依赖和维护分支。报告真实执行数、环境、重复次数和分布，不以隐藏功能或静态行数计为运行收益。
+- **交付边界。** 实施按 [SDD 流程](../sdd.md) 单独定范围、分 worktree，证据写入各自 `acceptance.md`；原生只走 `bun run test:tauri` 等正式队列入口，队列/sccache 不可用记 blocked；开 PR 前在本地跑全部相关 eval 并记录精确命令、用例数和结果。当前 [`LICENSE.md` §2、§4、§5](../../LICENSE.md) 为 Screenpipe Commercial License，不能把社区定位或移除商业代码视为获得重新许可、分发或托管权利；对外提供前单独确认。
+
+本节只做静态源码、提交与既有验收记录核对，未运行产品测试、构建、模型、真实 App 或平台验收，未访问生产录制和凭据。运行收益、完整依赖图、外部客户端使用量、跨平台与数据迁移风险仍需在相应切片验证。未改 001/006、未提交或发布。
+
+### 6.7 对外接口复核
+
+桌面与 CLI engine 已复用 HTTP router（[`server_core.rs:1108`](../../apps/screenpipe-app-tauri/src-tauri/src/server_core.rs)、[`screenpipe-engine.rs:2072`](../../crates/screenpipe-engine/src/bin/screenpipe-engine.rs)）。不需要再建一个 context 服务。以下是定向源码复核发现的差异；先验证并修正会影响采集意图和隐私释放的行为，再对外承诺一致性。它们不追加到 001/006，也不阻塞没有共享改动的商业退役评估。
+
+| 优先核对 | 源码结论与最小验收 |
+|---|---|
+| **离线 CLI 的隐私释放** | [`cli/search.rs:49`](../../crates/screenpipe-engine/src/cli/search.rs)、[`cli/export.rs:71`](../../crates/screenpipe-engine/src/cli/export.rs) 直接开库；HTTP 初始化受保护查询，并检查释放与撤销，未适配的媒体表面明确拒绝（[`server.rs:620`](../../crates/screenpipe-engine/src/server.rs)、[`privacy_release.rs:18`](../../crates/screenpipe-engine/src/routes/privacy_release.rs)）。不能承诺离线 CLI 已有同等保护；`export` 还有只认入口 `db.sqlite` 存在的前置判断。建议复用存储解析和受保护读取，覆盖仅有 Hybrid 活跃索引、待处理、已释放、撤销及 DB owner 冲突；未适配的媒体输出保持拒绝。用合成 fixture 验证，不绕过跨进程租约。 |
+| **server 模式的采集意图** | [`cli/service.rs:26`](../../crates/screenpipe-engine/src/cli/service.rs) 的 server 参数只停音视频，`RecordingConfig` 仍启 UI 事件（[`recording_config.rs:479`](../../crates/screenpipe-engine/src/recording_config.rs)、[`screenpipe-engine.rs:2018`](../../crates/screenpipe-engine/src/bin/screenpipe-engine.rs)）。在有权限的环境仍可能走输入采集。显式 server 模式应不启动采集，不能把用户主动配置的输入专用录制一并关闭；单独验收 server 不启动采集 owner、recorder 保留其行为。 |
+| **SDK 的源过滤** | 嵌入式录制 SDK 的 MP4 路径查看共享过滤状态，配对帧与树走另一循环（[`recorder.rs:628,947,1079`](../../packages/sdk/recorder-core/src/platform/recorder.rs)），未见复用相同窗口/URL 过滤配置。若保留该 SDK 对外合同，验证过滤及动态更新对 MP4、JPEG 和数据库均有效；不能以录制视频看起来已过滤推断所有派生数据已过滤。 |
+| **MCP 的空结果与分页** | stdio 与 HTTP 的搜索参数、错误及格式分别处理（[`index.ts:1616`](../../packages/screenpipe-mcp/src/index.ts)、[`http-server.ts:241`](../../packages/screenpipe-mcp/src/http-server.ts)）。引擎会给出隐私完整性未知，空结果文案未保留这一语义。复用现有格式化逻辑收敛搜索处理，验收双传输的来源、分页、错误与完整性提示；保留各自的握手、认证和工具合同。 |
+| **桌面退出后的历史模式与 OpenAPI** | [`search_only.rs:21`](../../crates/screenpipe-engine/src/search_only.rs) 的历史白名单包含 Ledger、不含隐私状态；Ledger GET 默认可重建并写派生表（[`routes/activity_ledger.rs:44,134`](../../crates/screenpipe-engine/src/routes/activity_ledger.rs)），仍经既有 writer。验证历史模式读取已存结果及已认证的隐私状态，不隐式刷新，也不全局更改普通模式默认值。运行时规范与签入快照分别校验；普通 Axum 路由不自动进生成规范，签入快照未跟上 `parsed` 与 `privacy`，按公共合同补覆盖，内部 diagnostics 不随之公开。 |
+
+现有 HTTP 隐私释放 fixture、先关闭 DB owner 再读同样本的 [CLI 存储 fixture](../../crates/screenpipe-engine/tests/cli_search_storage.rs) 和 search-only 退出排空 fixture 可复用。这些是测试入口，未在本轮运行。启用保护时，`/stream/frames` 目前也是明确拒绝的媒体表面；若要承诺该配置下时间线可回看，需要验证受保护的媒体路径，不能通过关闭保护让它显示。
