@@ -111,6 +111,12 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
 - 桌面侧 `server_core.rs`/`managed_settings.rs` 改动尚未经官方 `bun run test:tauri` 验证，**T022 必须补跑**；队列不可用记 blocked。
 - `<T022 待补：完整 `cargo test -p screenpipe-engine && -p screenpipe-config`、桌面编译门、旧配置冷启动与 /health。>`
 
+**T017（2026-11-19）**：网络上报调度已删除，纯本地消费者保留。
+
+- 删除：`telemetry_tasks.rs` 整文件（最后一个消费者 `server.rs` 已由 T016 移除）与 `lib.rs` 声明；`telemetry_reporting.rs` 的 `HealthReportSchedule` 及其 7 个节流测试。
+- 保留并逐项记录：`DiagnosticShutdown`（`resource_monitor.rs:807/889`、`server.rs` 字段、桌面 `server_core.rs:1133` 的 `flush()`）；`finish_report`（`resource_monitor.rs:823` 本地资源日志）；`RESOURCE_DIAGNOSTIC_REPORT_INTERVAL`（`bin/screenpipe-engine.rs:1066`、桌面 `server_core.rs:653`）；`DESKTOP_DIAGNOSTIC_REPORT_INTERVAL`（桌面 `server_core.rs:670`）；`CLI_DIAGNOSTIC_REPORT_INTERVAL`（`server.rs:392`）。`telemetry_context.rs` 本轮不删，随 T048 删除。
+- 验证：`cargo test -p screenpipe-engine telemetry_reporting:: --lib` → **3 passed / 0 failed / 1781 filtered out**（编译含全 crate）。最终接线与声明删除归 T019。
+
 ## 7. CLI wrapper（npm 包）
 
 **T012（2026-11-19）**：CLI wrapper 与安装脚本的统计调用已删除。
