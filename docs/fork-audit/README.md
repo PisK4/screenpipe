@@ -16,11 +16,14 @@
 | [FEATURE-INVENTORY.md](FEATURE-INVENTORY.md) | 上游产品有什么：采集、存储、接口、Agent、桌面、云/商业/企业六个功能面，以及跨面依赖和 C1–C7 复核 |
 | [DECISION-MATRIX.md](DECISION-MATRIX.md) | 各模块做什么：入口、数据、开放版策略、后续 Infra 建议、风险和依赖 |
 | [上游增量与 infra 化评估](INFRA-化评估.md) | 分叉后上游重点变化、现有无桌面路径、数据契约和 Infra 可行性 |
-| [本地 AI Infra 精简评估](LOCAL-INFRA-CUT-PLAN.md) | 保留内置 AI 与对外接口、开放用户 Provider 的方向；企业托管、商业托管与个人集成的删减边界、依赖与验收；固定 `ff559ab87` 调查，相关增量复核至 `65a6717b7`，`09db6086a` 仅核文件范围 |
+| [本地 AI Infra 精简评估](LOCAL-INFRA-CUT-PLAN.md) | 当前建议见 [§6](LOCAL-INFRA-CUT-PLAN.md#6-轻量社区版复评)：`b8eb8d0bf` 下的采集/存储/时间线与一个 Agent 的 Chat、日报、周报，默认启动减负、退役条件、context 信任缺口及 001/006 交接。§1–5 保留 `ff559ab87` 起的历史调查，基线不混用 |
+| [遥测与外发通道复评](TELEMETRY-EGRESS-INVENTORY.md) | 最新边界见 [§0](TELEMETRY-EGRESS-INVENTORY.md#0-新边界与处置总览)：保留本地底座、自选远程 LLM/BYOK 与授权 Connector/Composio；Screenpipe 官方 Composio 中转单独评估、不预先判删；遥测/官方日志、训练/同步及产品门禁仍移除。52 项处置已调整，落盘缺口见 §1.3；固定源码基线不变，未改代码 |
 
 当前已合入中文本地个人版，个人模式具备免产品账号和商业门禁的条件旁路；源码仍维护组织与商业路径。2026-11-17 的[精简评估](LOCAL-INFRA-CUT-PLAN.md)按用户最新方向修订：保留 Chat、摘要、建议等内置 AI，用用户自己的 Provider，同时提供 HTTP/CLI/MCP；旧稿整体退出生成/Pipe/runtime 的建议已撤回。企业托管（受管设备、管理员策略、组织侧上传）已确认为移除方向，实施另立规格；团队分享、商业托管与个人集成仍按评估建议或按需保留。以下旧个人分支统计和其他文档的 `c16ac155a` 基线继续作为历史，涉及新方向的取舍以该评估为准。
 
-用户方向是**本地可运行、无需产品账号；保留内置 AI 并开放用户模型接入，同时向外部 Agent 提供上下文接口**。精简围绕无关产品依赖、重复实现及退役代码，减少维护量。文末 §16 保留此前阶段决定；以下 F01–F12 与四份统计附录是旧个人分支的历史事实。
+2026-11-19 的用户目标进一步收敛为**尽量精简、轻量，保留可靠采集与存储、可查证的时间线，以及一个可 Chat、生成日报/周报的 Agent**；HTTP/CLI/MCP 和公共 skills 仍提供同一份可信上下文。[§6 复评](LOCAL-INFRA-CUT-PLAN.md#6-轻量社区版复评)建议先退企业托管、商业依赖和市场等外围路径，收敛配置/执行与默认后台工作；Pipe、Workflow、ACP、建议和 Brain 等需先核替代能力及共享消费者，逐项定范围，不能据「一个 Agent」整体删域。文末 §16 保留此前阶段决定；以下 F01–F12 与四份统计附录是旧个人分支的历史事实。
+
+本轮最新去留口径以[遥测与外发通道复评 §0](TELEMETRY-EGRESS-INVENTORY.md#0-新边界与处置总览)为准：保留本地采集/存储/时间线与 Agent，允许用户自主配置并信任的远程 LLM/BYOK 完成 Chat/日报/周报；保留 Composio 集成及用户授权流程，Screenpipe 官方中转单独评估，不预先判删。遥测、官方日志上传、训练贡献、内容/凭据同步、云分享和产品账号门禁仍按移除方向；BYOK/Composio 不自动批准这些用途，数据源/第三方服务账号与 Screenpipe 产品账号分开。此处更新评估口径，不改 001/006；下文旧日期段落及旧图解保留各自历史含义。
 
 <!-- doc-covers: apps/screenpipe-app-tauri, crates/screenpipe-core, crates/screenpipe-db, crates/screenpipe-engine, crates/screenpipe-config, crates/screenpipe-audio, crates/screenpipe-redact, doc, wayfinder, .factory -->
 <!-- doc-verified: 8a290007e -->
