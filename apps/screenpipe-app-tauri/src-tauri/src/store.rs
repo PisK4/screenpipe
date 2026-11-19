@@ -940,6 +940,31 @@ pub(crate) fn save_store_at_with_permission_repair<R: tauri::Runtime>(
     }
 }
 
+/// 把一次设置变更写入插件 store：先记下旧值，持久化失败时回滚内存值。
+///
+/// 回滚是凭据安全要求：迁移批次（建立连接、绑定 preset、清空旧 key）若写盘
+/// 失败，后续任何一次成功保存都不能把已清空 key 的脏内存状态落盘。
+pub(crate) fn persist_settings_with_rollback<R: tauri::Runtime>(
+    store: &tauri_plugin_store::Store<R>,
+    next: Value,
+    persist: impl FnOnce() -> Result<(), String>,
+) -> Result<(), String> {
+    let previous = store.get("settings");
+    store.set("settings", next);
+    match persist() {
+        Ok(()) => Ok(()),
+        Err(error) => {
+            match previous {
+                Some(previous) => store.set("settings", previous),
+                None => {
+                    store.delete("settings");
+                }
+            }
+            Err(error)
+        }
+    }
+}
+
 pub(crate) fn save_store_with_permission_repair(
     app: &AppHandle,
     store: &tauri_plugin_store::Store<tauri::Wry>,
@@ -2494,7 +2519,10 @@ impl SettingsStore {
     /// 既有恢复流程处理。未知协议不会被当作已知协议写入。
     fn parse_store_settings(raw: Value) -> Result<(Self, Option<Value>), String> {
         let sanitized = Self::sanitize_legacy_fields(raw.clone());
-        let settings = serde_json::from_value(sanitized.clone()).map_err(|e| e.to_string())?;
+        // 错误分类合同：不回显 serde 原文（可能带未知协议字符串等数据），
+        // 只返回固定标识，由调用方与 UI 按标识处理。
+        let settings = serde_json::from_value(sanitized.clone())
+            .map_err(|_| "AI_SETTINGS_INVALID: Repair Settings before starting AI.".to_string())?;
         Ok((settings, (sanitized != raw).then_some(sanitized)))
     }
 
@@ -2515,7 +2543,9 @@ impl SettingsStore {
                     }
                     Ok((settings, None)) => Ok(Some(settings)),
                     Err(e) => {
-                        error!("Failed to deserialize settings: {}", e);
+                        // 只记录分类，不打印 serde 原文；原文件与 last-good
+                        // 快照保持原样。
+                        error!("Settings are invalid (AI_SETTINGS_INVALID); original store and last-good snapshot left untouched");
                         Err(e)
                     }
                 }
@@ -2868,8 +2898,9 @@ impl SettingsStore {
             return Err("Failed to get store".to_string());
         };
 
-        store.set("settings", json!(self));
-        save_store_with_permission_repair(app, store.as_ref())?;
+        persist_settings_with_rollback(store.as_ref(), json!(self), || {
+            save_store_with_permission_repair(app, store.as_ref())
+        })?;
         reencrypt_store_file(app);
         Ok(())
     }
@@ -4851,6 +4882,22 @@ mod tests {
         open_with_share_mode(path, 1) // FILE_SHARE_READ: deny writes and replacement.
     }
 
+    #[cfg(unix)]
+    fn set_readonly(path: &Path) {
+        use std::os::unix::fs::PermissionsExt;
+        let mut permissions = std::fs::metadata(path).unwrap().permissions();
+        permissions.set_mode(0o444);
+        std::fs::set_permissions(path, permissions).unwrap();
+    }
+
+    #[cfg(unix)]
+    fn restore_writable(path: &Path) {
+        use std::os::unix::fs::PermissionsExt;
+        let mut permissions = std::fs::metadata(path).unwrap().permissions();
+        permissions.set_mode(0o644);
+        std::fs::set_permissions(path, permissions).unwrap();
+    }
+
     #[cfg(windows)]
     fn set_readonly(path: &Path) {
         let mut permissions = std::fs::metadata(path).unwrap().permissions();
@@ -6057,6 +6104,214 @@ mod tests {
 
         // typed 读取无法解释未知协议：安全失败，不产生可写回的 sanitize 值。
         assert!(SettingsStore::parse_store_settings(raw).is_err());
+    }
+
+    #[test]
+    fn typed_settings_read_failure_uses_fixed_identifier_without_raw_serde_text() {
+        let raw = json!({
+            "aiPresets": [{
+                "id": "company", "provider": "custom", "model": "synthetic-model",
+                "defaultPreset": true,
+            }],
+            "aiConnections": [{
+                "id": "conn:secretive",
+                "protocol": "synthetic-protocol-marker-7f3a",
+                "endpoint": "http://127.0.0.1:18080/v1?access=url-query-marker-9c1d",
+                "apiKey": "credential-marker-4b2e",
+                "models": [],
+            }],
+        });
+        let error = match SettingsStore::parse_store_settings(raw) {
+            Ok(_) => panic!("unknown protocol with credential must fail typed read"),
+            Err(error) => error,
+        };
+        assert_eq!(
+            error,
+            "AI_SETTINGS_INVALID: Repair Settings before starting AI."
+        );
+        // 合同：不回显 serde 原文、未知协议字符串或凭据。
+        assert!(!error.contains("synthetic-protocol-marker-7f3a"));
+        assert!(!error.contains("unknown variant"));
+        assert!(!error.contains("credential-marker-4b2e"));
+        assert!(!error.contains("url-query-marker-9c1d"));
+    }
+
+    #[test]
+    fn failed_settings_save_rolls_back_memory_and_preserves_credential_on_disk() {
+        let tmp = tempfile::tempdir().unwrap();
+        let store_path = tmp.path().join("store.bin");
+        let app = tauri::test::mock_builder()
+            .plugin(tauri_plugin_store::Builder::default().build())
+            .build(tauri::test::mock_context(tauri::test::noop_assets()))
+            .unwrap();
+        let store = StoreBuilder::new(app.handle(), store_path.clone())
+            .disable_auto_save()
+            .build()
+            .unwrap();
+        let previous = json!({
+            "aiPresets": [{
+                "id": "local-ai", "provider": "custom", "model": "synthetic-model",
+                "url": "http://127.0.0.1:18080/v1",
+                "apiKey": "synthetic-old-credential", "defaultPreset": true,
+            }],
+        });
+        store.set("settings", previous.clone());
+        save_store_to_disk(store.as_ref()).unwrap();
+        let bytes_before = std::fs::read(&store_path).unwrap();
+
+        // 迁移批次：建立连接、绑定 preset、同批清空旧 key。
+        let next = json!({
+            "aiPresets": [{
+                "id": "local-ai", "provider": "custom", "model": "synthetic-model",
+                "connectionId": "conn:local-ai", "defaultPreset": true,
+            }],
+            "aiConnections": [{
+                "id": "conn:local-ai", "protocol": "openai-completions",
+                "endpoint": "http://127.0.0.1:18080/v1",
+                "apiKey": "synthetic-old-credential",
+                "models": [{"id": "synthetic-model", "enabled": true}],
+            }],
+        });
+
+        set_readonly(&store_path);
+        let error = persist_settings_with_rollback(store.as_ref(), next.clone(), || {
+            save_store_to_disk(store.as_ref()).map_err(|error| error.to_string())
+        })
+        .unwrap_err();
+        assert!(!error.is_empty());
+        assert_eq!(
+            store.get("settings"),
+            Some(previous),
+            "写失败必须回滚内存值，避免后续保存落盘已清空的 key"
+        );
+        assert_eq!(
+            std::fs::read(&store_path).unwrap(),
+            bytes_before,
+            "写失败不得改动磁盘上的旧 key"
+        );
+
+        restore_writable(&store_path);
+        persist_settings_with_rollback(store.as_ref(), next.clone(), || {
+            save_store_to_disk(store.as_ref()).map_err(|error| error.to_string())
+        })
+        .unwrap();
+        let on_disk: Value = serde_json::from_slice(&std::fs::read(&store_path).unwrap()).unwrap();
+        assert_eq!(
+            on_disk.get("settings"),
+            Some(&next),
+            "连接、绑定与旧 key 清空必须在同一批持久化"
+        );
+    }
+
+    #[test]
+    fn credential_connection_and_binding_survive_store_reopen_from_disk() {
+        let tmp = tempfile::tempdir().unwrap();
+        let raw = json!({
+            "settings": {
+                "aiPresets": [{
+                    "id": "local-ai", "provider": "custom", "model": "synthetic-model",
+                    "connectionId": "conn:local-ai", "defaultPreset": true,
+                }],
+                "aiConnections": [{
+                    "id": "conn:local-ai", "protocol": "openai-completions",
+                    "endpoint": "http://127.0.0.1:18080/v1",
+                    "apiKey": "{{SECRET_zq3d9v7k}}",
+                    "models": [{"id": "synthetic-model", "enabled": true}],
+                }],
+            },
+        });
+        let store_path = write_store(tmp.path(), &raw);
+
+        for attempt in 0..2 {
+            let app = tauri::test::mock_builder()
+                .plugin(tauri_plugin_store::Builder::default().build())
+                .build(tauri::test::mock_context(tauri::test::noop_assets()))
+                .unwrap();
+            let store = build_store_at(app.handle(), store_path.clone())
+                .expect("store must reopen from disk");
+            let loaded = store.get("settings").expect("settings key must survive reopen");
+            let (settings, pending) = SettingsStore::parse_store_settings(loaded).unwrap();
+            let migrated_once = pending.is_some();
+            if let Some(sanitized) = pending {
+                // 复刻 `get` 的成功写回，再下一次重开不得重复迁移。
+                store.set("settings", sanitized);
+                save_store_to_disk(store.as_ref()).unwrap();
+            }
+            if attempt == 1 {
+                assert!(!migrated_once, "reopen attempt {attempt} must not invent another migration");
+            }
+            assert_eq!(settings.ai_presets[0].connection_id.as_deref(), Some("conn:local-ai"));
+            assert_eq!(settings.ai_connections[0].id, "conn:local-ai");
+            assert_eq!(
+                settings.ai_connections[0].api_key.as_deref(),
+                Some("{{SECRET_zq3d9v7k}}"),
+                "reopen attempt {attempt} must preserve the connection credential"
+            );
+            drop(store);
+            drop(app);
+        }
+    }
+
+    #[test]
+    fn sanitize_migration_snapshot_is_recoverable_and_second_read_is_noop() {
+        let tmp = tempfile::tempdir().unwrap();
+        let pre = json!({
+            "settings": {
+                "aiPresets": [{
+                    "id": "local-ai", "provider": "custom", "model": "synthetic-model",
+                    "connectionId": "conn:local-ai", "defaultPreset": true,
+                }],
+                "aiConnections": [{
+                    "id": "conn:local-ai", "protocol": "openai-completions",
+                    "endpoint": "http://127.0.0.1:18080/v1",
+                    "apiKey": "{{SECRET_m59vw2tr}}",
+                    "models": [{"id": "synthetic-model", "enabled": true}],
+                }],
+                "ignoredWindows": ["screenpipe"],
+            },
+        });
+        let store_path = write_store(tmp.path(), &pre);
+        // 迁移前快照：可恢复，且恢复后仍能 typed 读取、凭据保留。
+        write_last_good(tmp.path(), &pre);
+        assert!(restore_snapshot_over(&store_path, "test pre-migration"));
+        let restored: Value = serde_json::from_slice(&std::fs::read(&store_path).unwrap()).unwrap();
+        assert_eq!(restored, pre);
+        let (pre_settings, pre_pending) =
+            SettingsStore::parse_store_settings(restored["settings"].clone()).unwrap();
+        assert!(pre_pending.is_some(), "旧字段应仍触发一次 migrate-on-read");
+        assert_eq!(
+            pre_settings.ai_connections[0].api_key.as_deref(),
+            Some("{{SECRET_m59vw2tr}}")
+        );
+
+        // 执行一次 get 的写回，然后二次读取必须是 no-op。
+        let app = tauri::test::mock_builder()
+            .plugin(tauri_plugin_store::Builder::default().build())
+            .build(tauri::test::mock_context(tauri::test::noop_assets()))
+            .unwrap();
+        let store = build_store_at(app.handle(), store_path.clone()).unwrap();
+        let (_, pending) =
+            SettingsStore::parse_store_settings(store.get("settings").unwrap()).unwrap();
+        let sanitized = pending.expect("legacy ignoredWindows should migrate once");
+        store.set("settings", sanitized);
+        save_store_to_disk(store.as_ref()).unwrap();
+        let (_, second) =
+            SettingsStore::parse_store_settings(store.get("settings").unwrap()).unwrap();
+        assert!(second.is_none(), "二次迁移必须 no-op");
+
+        // 迁移后快照可恢复：故意写坏主文件，再从 last-good 恢复。
+        snapshot_last_good(&store_path);
+        durable_write(&store_path, b"{ broken after migration").unwrap();
+        assert!(restore_snapshot_over(&store_path, "test post-migration"));
+        let after: Value = serde_json::from_slice(&std::fs::read(&store_path).unwrap()).unwrap();
+        assert_eq!(after["settings"]["ignoredWindows"][0], "screenpipe::");
+        let (after_settings, after_pending) =
+            SettingsStore::parse_store_settings(after["settings"].clone()).unwrap();
+        assert!(after_pending.is_none());
+        assert_eq!(
+            after_settings.ai_connections[0].api_key.as_deref(),
+            Some("{{SECRET_m59vw2tr}}")
+        );
     }
 
     #[test]
