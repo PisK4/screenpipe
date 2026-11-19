@@ -111,7 +111,8 @@ description: "本地个人产品切割：遥测/日志/门禁退役、企业托�
 - [x] T028 [US2] 在 `apps/screenpipe-app-tauri/components/settings/privacy-section.tsx`、`components/settings/recording-settings.tsx` 移除遥测开关与统计/重启分支，保留 PII、API key、权限与录制设置；文案不再出现遥测/统计字样。（FR-001、FR-018）
 - [x] T029 [US1] 删除商业入口前端面：`apps/screenpipe-app-tauri/components/settings/{referral-card.tsx,business-upgrade-card.tsx,account-plan-options.tsx,team-section.tsx,usage-section.tsx}`、`components/chat/standalone/{upgrade-quota-banner.tsx,free-plan-wall.tsx}` 及其引用点与测试；`components/usage/usage-popover.tsx` **只删**托管额度分支（`UsageLimitsPanel`、hosted 查询、升级按钮），**保留** `ContextUsagePanel` 的本地上下文用量显示；**保留** `components/usage/{context-usage-panel.tsx,usage-meter.tsx}`、`lib/chat/context-usage.ts` 与离线说明、权限引导、本地帮助。本任务只负责前端营销与托管额度入口；`lib/app-entitlement.ts`、`components/app-entitlement-gate.tsx`、`use-usage-status` 的调用面归 T045。（FR-013；SC-002）
 - [x] T030 [US2] 调用点清除后从 `apps/screenpipe-app-tauri/package.json` 移除 `posthog-js`、`@sentry/react`，用 `bun install` 更新 `bun.lock`，并清理相关测试 mock 与空模块。（FR-023；SC-007）
-- [x] T031 [US2] U4 退出验证：运行 `cd apps/screenpipe-app-tauri && bun run test && bun run typecheck`；用浏览器 mock 与本地版 WebView 做冷启动/设置/引导/时间线/Chat 冒烟，附改前改后截图或 ASCII；确认无统计/商业请求、Chat 的本地上下文用量显示仍可用；结果写入 `acceptance.md`「前端」条目。完整 US1/SC-002（无登录/同步/企业入口）留给 T063，本任务不据此判定。（FR-001、FR-010、FR-013；SC-001）
+- [ ] T031 [US2] U4 退出验证：运行 `cd apps/screenpipe-app-tauri && bun run test && bun run typecheck`；用浏览器 mock 与本地版 WebView 做冷启动/设置/引导/时间线/Chat 冒烟，附改前改后截图或 ASCII；确认无统计/商业请求、Chat 的本地上下文用量显示仍可用；结果写入 `acceptance.md`「前端」条目。完整 US1/SC-002（无登录/同步/企业入口）留给 T063，本任务不据此判定。（FR-001、FR-010、FR-013；SC-001）
+  **实施记录（2026-11-20，提交 `76488be82`）**：U4 删除面与全部冒烟已通过；「无商业请求」未满足（应用仍请求 `api.screenpipe.com/v1/usage`，调用面归 T045），故保持未勾选，T045 删除后复验再勾选。
 
 ## Phase 6: U5 — 客服日志与反馈上传链（US2）
 

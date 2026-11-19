@@ -25,13 +25,10 @@
 //    regression where the gate redirects but then the home window opens
 //    too, leaving the user with two windows and no clear next step.
 //
-// Signup-free builds (local edition: startup auth resolves `not_required`)
-// deliberately skip the product login gate. There the fresh-install setup
-// auto-advances once the required OS grants are already in place and the
-// onboarding webview closes itself within ~1s, so the login-slide
-// assertions above do not apply. Those builds assert the fork contract
-// instead: fresh boot reaches a working Home without ever asking for a
-// login code, and no stale onboarding window is left behind.
+// signup-free 构建（local edition：启动认证解析为 `not_required`）有意跳过
+// 产品登录门。这类构建在所需 OS 授权已就位时会自动前进并在约 1 秒内销毁
+// onboarding webview，因此上面的登录页断言不适用；改为断言 fork 约定：
+// 全新启动直接到达可用的 Home，全程不出现登录码提示，也不残留 onboarding 窗口。
 
 import { existsSync } from "node:fs";
 import { E2E_SEED_FLAGS } from "../helpers/app-launcher.js";
@@ -57,8 +54,8 @@ const seedFlags = E2E_SEED_FLAGS.split(",")
 // the spec safely no-ops.
 const canRun = !seedFlags.includes("onboarding");
 
-// Resolved from the app in `before`. A signup-free build (local edition)
-// resolves `not_required` and never renders the product login slide.
+// 在 `before` 中从应用读取。signup-free 构建（local edition）解析为
+// `not_required`，不会渲染产品登录页。
 let startupAuthenticationStatus = "";
 const signupFree = () => startupAuthenticationStatus === "not_required";
 
@@ -70,9 +67,8 @@ const signupFree = () => startupAuthenticationStatus === "not_required";
     before(async () => {
       await waitForAppReady();
 
-      // A signup-free boot can finish setup and destroy the onboarding
-      // webview before this hook runs, leaving the WebDriver session on a
-      // closed window. Re-attach to whichever window is still alive first.
+      // signup-free 启动可能在本钩子执行前就完成 setup 并销毁 onboarding
+      // webview，使 WebDriver 会话停留在已关闭窗口上；先切到仍存活的窗口。
       const liveHandle = await browser.waitUntil(
         async () => {
           const handles = await browser.getWindowHandles();
@@ -95,9 +91,8 @@ const signupFree = () => startupAuthenticationStatus === "not_required";
     });
 
     it("lands on /onboarding when the onboarding seed is absent", async () => {
-      // Signup-free builds auto-complete the fresh-install setup (no product
-      // login gate); the fork contract is that the user lands in a working
-      // Home, not that the onboarding shell stays on screen.
+      // signup-free 构建会自动完成全新安装的 setup（无产品登录门）；fork 约定是
+      // 用户进入可用的 Home，而不是让 onboarding 外壳停留在屏幕上。
       if (signupFree()) {
         await browser.waitUntil(
           async () => {
@@ -136,7 +131,7 @@ const signupFree = () => startupAuthenticationStatus === "not_required";
     });
 
     it("renders the login slide content, not a loading spinner or blank shell", async function () {
-      // Signup-free builds have no login slide to render.
+      // signup-free 构建没有登录页可渲染。
       if (signupFree()) this.skip();
       // The page has a top-level isLoading branch that shows only a
       // spinner — guard against the test passing while the user actually
@@ -192,8 +187,7 @@ const signupFree = () => startupAuthenticationStatus === "not_required";
     });
 
     it("does not open a home window alongside onboarding", async () => {
-      // Signup-free setup finished and closed itself; the window list must
-      // hold the Home window only, never both.
+      // signup-free setup 已自行完成并关闭；窗口列表只能有 Home，不能两者并存。
       if (signupFree()) {
         const handles = await browser.getWindowHandles();
         expect(handles).toContain("home");
@@ -214,8 +208,7 @@ const signupFree = () => startupAuthenticationStatus === "not_required";
     });
 
     it("destroys a closed onboarding webview without completing onboarding", async function () {
-      // Signup-free setup auto-completes on mount, so "closed before
-      // completing" cannot be staged on that build.
+      // signup-free setup 一挂载就自动完成，无法在该构建上构造「未完成即关闭」。
       if (signupFree()) this.skip();
       await showWindow({ Home: { page: "home" } });
       await waitForWindowHandle("home", t(10_000));

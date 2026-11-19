@@ -61,8 +61,8 @@ describe("Timeline", function () {
       },
     );
 
-    // The native Swift timeline replaces the React one where it can run, so
-    // `section-timeline` only exists on the fallback path.
+    // 原生 Swift Timeline 在可运行时替换 React Timeline，
+    // 因此 `section-timeline` 只存在于 fallback 路径。
     if (await nativeTimelineAttached()) return { native: true };
 
     const timelineSection = await $('[data-testid="section-timeline"]');
@@ -145,8 +145,8 @@ describe("Timeline", function () {
   });
 
   it("auto-reconnects the timeline stream after a silent drop (no manual refresh)", async function () {
-    // The React timeline owns the /stream/frames socket; the native Swift
-    // timeline connects from AppKit, where this webview probe cannot see it.
+    // React timeline 拥有 /stream/frames socket；原生 Swift timeline 从
+    // AppKit 连接，webview 内的探针看不到它。
     if (await invokeOrThrow<boolean>("native_timeline_is_available")) this.skip();
     // This guards the core of the live-refresh fix: when the /stream/frames
     // WebSocket dies (e.g. the machine sleeps and the OS tears down the TCP

@@ -49,11 +49,11 @@ export async function waitForAppReady(): Promise<void> {
 }
 
 /**
- * Pin the WebView UI language to English.
+ * 把 WebView 界面语言固定为英文。
  *
- * Local edition defaults `uiLocale` to zh-CN (and the host locale can leak in
- * elsewhere), while most specs assert English copy. Write through the same
- * plugin-store the app listens on so the provider re-renders in place.
+ * local edition 默认把 `uiLocale` 设为 zh-CN（宿主 locale 也可能从其他入口
+ * 渗入），而多数 spec 断言英文文案。通过应用监听的同一个 plugin-store 写入，
+ * 让 provider 原地重新渲染。
  */
 export async function pinEnglishUiLocale(): Promise<void> {
   const { join } = await import('node:path');
