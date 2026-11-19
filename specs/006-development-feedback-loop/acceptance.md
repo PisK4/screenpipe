@@ -10,14 +10,15 @@
 | 平台 | macOS（Darwin 27.0.0，aarch64），shell zsh |
 | worktree | `screenpipe-worktrees/dev-feedback-browser-mock` |
 | 分支 | `feature/dev-feedback-browser-mock` |
-| 实际 HEAD | `85855f3a34b48409532c4575decf88975a91f69e` |
+| 实现基线 HEAD | `85855f3a34b48409532c4575decf88975a91f69e` |
 | Spec Kit 复核基线 | `01e9093478ebdda5f04c244419788899e24b9e2e` |
 | 祖先检查 | `git merge-base --is-ancestor 01e9093 HEAD` 退出 0 |
-| 规格来源 | 本 worktree 五份未提交修订；与 `dev-feedback-evaluation` 的评估稿逐份一致 |
-| 规格 diff 指纹 | `git diff -U0 -- specs/006-development-feedback-loop/ \| shasum -a 256` = `95c8ce8fb0965bbd317c4a09ada5eb01791dea0620d18853b23ce4e3bbe87a39`（5 files, +187/−210） |
+| 规格来源 | 本 worktree 五份修订（实施时未提交）；基于 `dev-feedback-evaluation` 的评估稿 |
+| 规格 diff 指纹（实施前） | `git diff -U0 -- specs/006-development-feedback-loop/ \| shasum -a 256` = `95c8ce8fb0965bbd317c4a09ada5eb01791dea0620d18853b23ce4e3bbe87a39`（5 files, +187/−210，相对当时 HEAD） |
 | 依赖 | `apps/screenpipe-app-tauri` 下 `bun install --frozen-lockfile` 退出 0 |
+| 提交（rebase 后） | `8b2e4985a`（`feature/dev-feedback-browser-mock`，父提交 `b8eb8d0bf`） |
 
-本轮以这五份**未提交**修订为执行依据；git 提交后需按正式提交更新本表。
+实施与浏览器验收在 `85855f3a3` 基线上完成；代码与规格已提交为 `8b2e4985a`，并 rebase 到 `Master-2`（`b8eb8d0bf`）。rebase 后复跑定向 Vitest 6 files / **91 tests passed**（1.85s）与 `bun run typecheck`（退出 0）。
 
 ## A-DOC
 
@@ -98,7 +99,7 @@ bun x vitest run --config vitest.config.ts \
   lib/hooks/__tests__/settings-collection-normalization.test.ts
 ```
 
-结果：6 files / **91 tests passed**，退出 0，实测 **2.42s**（其中 `browser-tauri-mock.test.ts` 25 tests 720ms，`browser-runtime.test.ts` 22 tests 51ms）。
+结果：6 files / **91 tests passed**，退出 0，实测 **2.42s**（其中 `browser-tauri-mock.test.ts` 25 tests 720ms，`browser-runtime.test.ts` 22 tests 51ms）。rebase 到 `Master-2`（`b8eb8d0bf`）后用同一命令复跑：6 files / **91 tests passed**，1.85s，退出 0。
 
 覆盖：
 
@@ -168,7 +169,7 @@ bun x vitest run --config vitest.config.ts \
 | 001 产品断言 | — | — | — | 旧 Cloud 修复（T014）、失效选择/Chat 选择（T014/T015）、每日总结 consent/cancel/retry（T024）、隔离 launcher/重启/capture（T011、T033–T035） |
 | 原生构建/签名/Pi/录制 | — | — | — | 均属 001，本次未运行 |
 
-Git 提交、合并、推送与发布未执行，等待用户授权。
+该切片经用户授权提交（`8b2e4985a`）并以 `--no-ff` 合入 `Master-2`；推送与发布仍未执行。
 
 ## 证据文件
 
