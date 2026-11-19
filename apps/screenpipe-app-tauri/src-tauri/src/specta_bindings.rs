@@ -57,8 +57,37 @@ pub fn export_typescript_bindings_with(
         GENERATED_SOURCE_HEADER,
         normalized.trim_start_matches('\n')
     );
+    let normalized = sort_constant_block(&normalized);
     std::fs::write(path, normalized)
         .map_err(|error| format!("failed to normalize exported TypeScript bindings: {error}"))
+}
+
+/// tauri-specta 把常量存进 `HashMap`，迭代顺序随进程随机，导致
+/// `tauri_bindings_are_current` 按字节比较时偶发失败。导出前按行排序固定顺序。
+fn sort_constant_block(content: &str) -> String {
+    const START: &str = "/** user-defined constants **/";
+    const END: &str = "/** user-defined types **/";
+    let Some(start) = content.find(START) else {
+        return content.to_string();
+    };
+    let Some(end_offset) = content[start + START.len()..].find(END) else {
+        return content.to_string();
+    };
+    let end = start + START.len() + end_offset;
+    let mut constants: Vec<&str> = content[start + START.len()..end]
+        .lines()
+        .filter(|line| !line.trim().is_empty())
+        .collect();
+    if constants.is_empty() {
+        return content.to_string();
+    }
+    constants.sort_unstable();
+    format!(
+        "{}\n\n{}\n\n{}",
+        &content[..start + START.len()],
+        constants.join("\n"),
+        &content[end..]
+    )
 }
 
 #[cfg(test)]
@@ -149,5 +178,25 @@ mod tests {
              Regenerate with:\n\
                cd apps/screenpipe-app-tauri && bun run bindings:generate"
         );
+    }
+
+    #[test]
+    fn sort_constant_block_fixes_order_and_is_idempotent() {
+        let input = "header\n/** user-defined constants **/\nconst B = 2;\nconst A = 1;\n\n/** user-defined types **/\ntype T = number;\n";
+        let sorted = sort_constant_block(input);
+        assert!(
+            sorted.contains("const A = 1;\nconst B = 2;"),
+            "constants must be sorted: {sorted}"
+        );
+        assert_eq!(sort_constant_block(&sorted), sorted);
+    }
+
+    #[test]
+    fn sort_constant_block_leaves_unmarked_or_empty_blocks_untouched() {
+        let unmarked = "const B = 2;\nconst A = 1;\n";
+        assert_eq!(sort_constant_block(unmarked), unmarked);
+
+        let empty = "/** user-defined constants **/\n\n/** user-defined types **/\n";
+        assert_eq!(sort_constant_block(empty), empty);
     }
 }
