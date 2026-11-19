@@ -62,7 +62,7 @@ export function useSelectableAcpAdapters(
   );
 }
 
-export function filterAcpPresets<T extends { provider: string }>(
+export function filterAcpPresets<T extends { provider?: string | null }>(
   presets: T[],
   enabled: boolean,
 ): T[] {

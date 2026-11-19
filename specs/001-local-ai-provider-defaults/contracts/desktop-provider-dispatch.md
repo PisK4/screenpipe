@@ -4,7 +4,7 @@
 
 ## Interface 与用途
 
-现有 `PiProviderConfig` 的 IPC JSON 字段保持不变，不增加可由前端指定的豁免参数。新增的 `PiStartScope` 仅供 Rust 内部使用：
+采用 2026-11-18 决定 A 的既有连接模型。`PiProviderConfig` 已有 `connectionId/protocol` 等 IPC 字段保持，不增加可由前端指定的豁免参数。已绑定 preset 从同一连接/启用模型生成快照，protocol/endpoint/key/model 与有效 limits 必须一致；兼容 provider 标签由协议派生，不能覆盖实际目标。连接缺失、协议不支持、模型缺失/禁用或缺必需凭据在副作用前失败，不回退 preset 旧字段或其他连接。有效 ACP 先分流。新增的 `PiStartScope` 仅供 Rust 内部使用：
 
 ```rust
 pub(crate) enum PiStartScope {
@@ -34,13 +34,15 @@ scope 不根据 session 前缀推导。公开命令不能选择 LegacyBackground
 
 | 输入 | 结果 |
 |---|---|
-| `None`、缺失/空白/未知 provider | 返回配置错误；未知字符串使用 unsupported 分类，不冒充 Cloud |
+| `None` 配置，或真正未绑定旧项的缺失/空白/未知 provider | 返回配置错误；未知字符串使用 unsupported 分类，不冒充 Cloud |
+| 完整有效绑定但旧 preset provider 缺失/null/未知 | 保留旧字段原值，使用连接协议派生执行 provider；不单独拒绝、不用旧标签改变目标；失效绑定仍失败 |
 | `screenpipe-cloud`、旧 `pi` 及其已识别别名 | 返回旧托管配置待修复错误，即使带产品 token |
 | 必需的 model 为空白 | 返回缺模型错误 |
 | custom URL 空白、非绝对 HTTP(S)、缺 host 或解析失败 | 返回 endpoint 错误 |
 | 任一 raw Pi Provider 按既有规则解析出的最终 endpoint 命中已知 Screenpipe 网关 origin | 返回托管目标待修复错误；不因 Provider 标签不同而放行 |
 | `openai`、`anthropic`、`native-ollama` 的非空 URL 覆盖指向上述网关 | 与 custom 同样拒绝，模型/目录请求及共享文件副作用为 0 |
-| 受支持 Provider 使用既有默认 endpoint | 先解析实际目标，再执行同一 origin 检查；保留默认值规则，不统一要求自定义 URL |
+| 真正未迁移的兼容 Provider 使用既有默认 endpoint | 先解析实际目标，再执行同一 origin 检查；不把此默认值规则应用到已有 connectionId 的失效/空 endpoint 连接 |
+| 已绑定连接 | 使用同一解析快照的显式 endpoint/protocol/启用模型；六类 resolver 错误先失败，不读旧 preset 字段补齐 |
 | 合法自选 Provider | 允许准备所选 Provider；认证/模型可用性由实际请求判定 |
 
 检查顺序：读取设置 → ACP/用途分支 → Provider/模型字段校验、按既有规则解析最终 endpoint 并统一比较 origin → session 身份检查 → 配置准备 / 扩展 / spawn / 派发。准入与实际派发复用同一 endpoint 解析规则，覆盖 `openai`、`anthropic`、`native-ollama` 的非空 URL 覆盖和各 Provider 的默认/固定地址；不能检查一个地址后向另一个地址派发。检查先于任何 fast reuse、模型目录访问、扩展/auth/models 写入和模型请求。设置读取失败直接返回设置错误。

@@ -1,0 +1,730 @@
+# Acceptance: 本地 AI 默认配置与托管回退解除
+
+<!-- T001 建立的实施证据骨架；T002 于 Provider 接入后复核。任务勾选不等于 FR/SC 验收通过；failed、blocked、not-run 保持原状。 -->
+
+**创建日期**: 2026-11-18
+**本轮范围**: 复核 T002、评估 006、按决定 A 同步 001 规格及合成 fixture，完成 T004 设置保真与 T005 用途接线，并实施 T006 启动准入及有限原生回归；T006 尚缺完整启动副作用与构建矩阵证据。
+**实施 checkout**: 主 checkout 保留既有规格 WIP。T002 交付在 `screenpipe-worktrees/local-ai-launcher-delivery` 完成。T004 起在 `screenpipe-worktrees/local-ai-provider-foundation`（`fix/local-ai-provider-foundation`）实施，基线 `08286a58e81548af019f8ffd01b9696dba984cc2`。
+**决定 A 修订基线**: `Master-2@01e9093478ebdda5f04c244419788899e24b9e2e`；Provider merge `dee87bb405f9e14409c6613a8901bc33d33904e9` 为祖先。此前 T002 静态观察点为 `a7c2174a142a92fc9a2c6c0ac7be563e0addf5f0`，历史快照和行号不静默改成新观察。
+**规格输入**: `specs/001-local-ai-provider-defaults/`；原始研究基线 `3adbad2b958e74407e0b5bd8ec4604877180246d`，不以研究 SHA 代替验收。
+**最新结论（2026-11-19）**: T002 launcher 交付已进入共同基线，复验见 §9.3。T004 在独立实施 worktree 完成，官方队列原生回归 16 项通过，见 §9.4。T005 内部用途接线完成，默认 feature 17 项及显式 e2e feature 1 项通过，见 §9.5；用途尚未用于运行期会话校验。T006 启动准入与连接快照补差已落盘，最新定向原生回归 61 项通过，managed/personal 隔离子进程各 1 项通过；同一集合在 local-edition+e2e feature 与非 local-edition 默认 feature 下也分别通过 61 项及两个模式 probe。尚缺完整启动路径的零前置副作用与真实 App 构建矩阵证据，保持 `[ ]`，详见 §9.6。T007–T010 的实现与局部验证见 §9.7–§9.10；T011 的 PID 身份与目录约束补差及局部测试见 §9.11；T012 的新装种子收敛与去订阅重播种见 §9.12；T013 的未配置保存豁免、已绑定探测/六类错误前置与发现 origin/重定向边界见 §9.13；T014 的两个 preset 入口绑定/保真/窄屏回归见 §9.14（部分实现；连接存在时编辑器内新建/切换 ACP 入口待补）；以上任务按依赖顺序因 T006 未闭合保持 `[ ]`。绑定已生成并通过检查（§9.9），原生产品验收仍待执行。编译期共享 fixture 目前只在实施 worktree，交付时须随代码纳入同一提交树。
+
+## 1. 本轮环境、checkout 与未提交差异
+
+### 1.1 初始 T001/T002 复核的工具与平台（历史，后续原生版本见 §9.4–§9.6）
+
+| 项目 | 实际值 | 说明 |
+|---|---|---|
+| Bun | `1.4.4` | `package.json` 声明 `packageManager` 为 `1.3.10`；按规划记录实际版本，未升级依赖 |
+| Git | `2.55.0` | |
+| macOS | `27.0.1`（Darwin `27.0.0`） | 文档/fixture 与隔离 E2E helper 单测；未运行真实 App |
+| Cargo / Rustc | 当前 PATH 中不可用 | 未尝试原生构建；任何原生检查需走官方队列入口，本轮不运行 |
+
+### 1.2 决定 A 前的 T002 复核快照（历史）
+
+```text
+branch: Master-2
+HEAD:   a7c2174a142a92fc9a2c6c0ac7be563e0addf5f0
+
+ M docs/superpowers/plans/2026-11-17-provider-stage1-reevaluation.md
+ M specs/001-local-ai-provider-defaults/plan.md
+ M specs/001-local-ai-provider-defaults/quickstart.md
+ M specs/001-local-ai-provider-defaults/review-stage1.md
+ M specs/001-local-ai-provider-defaults/tasks.md
+?? docs/superpowers/plans/2026-11-17-provider-stage1-implementation.md
+?? specs/001-local-ai-provider-defaults/acceptance.md
+?? specs/001-local-ai-provider-defaults/fixtures/
+```
+
+两份 `docs/superpowers/plans/2026-11-17-provider-stage1-*` 属其他工作线程，本轮未修改。原有 001 规格文档、fixture 与验收记录均为主 checkout 的未提交/未跟踪输入；本轮更新 `acceptance.md`、`tasks.md`、`plan.md` 与 `review-stage1.md` 的状态/历史说明，未改 Provider 实现或其他会话文件。复核期间 HEAD 从启动时的 `dee87bb40` 前进至 `a7c2174a1`；`git diff --stat dee87bb40 HEAD` 仅有 `AGENTS.md`（2 insertions、2 deletions）。上方状态清单为复核完成时快照，不代表启动时状态。
+
+### 1.3 决定 A 前的文件来源与修改范围（历史）
+
+| 文件 | 性质 |
+|---|---|
+| `specs/001-local-ai-provider-defaults/acceptance.md` | T001 新建的未跟踪证据骨架；本轮更新 T002 复核、当前基线和验证记录 |
+| `specs/001-local-ai-provider-defaults/fixtures/local-ai-provider-cases.json` | T003 准备的未跟踪共享合成 fixture；本轮仅复跑自检 |
+| `specs/001-local-ai-provider-defaults/fixtures/validate-local-ai-provider-cases.mjs` | T003 准备的未跟踪 fixture 结构与合同自检；本轮未修改 |
+| `specs/001-local-ai-provider-defaults/tasks.md` | T001/T003 沿用已勾选状态；本轮只更新执行前提与 Blocked 说明，T002 保持未勾选 |
+| `specs/001-local-ai-provider-defaults/plan.md` | 前序轮次的未提交输入；本轮仅更正规划时态和当前验收指针 |
+| `specs/001-local-ai-provider-defaults/review-stage1.md` | 前序轮次的未提交历史评审；本轮仅将 Provider 旧观察标记为历史，并指向当前验收 |
+| `specs/001-local-ai-provider-defaults/quickstart.md` | 前序轮次的未提交输入；本轮未修改 |
+
+### 1.4 决定 A 的修订范围与增量基线
+
+`git log -5 --oneline` / `git diff --stat a7c2174a142a92fc9a2c6c0ac7be563e0addf5f0..HEAD` 确认新增 tinfoil 测试修正与设置 Provider/preset 分区；共 7 个 App 文件 `+70/-46`，没有 launcher 交付。此前 §3.4 行号只证明 a7c2174a1 的静态观察，本次未全面复验最新所有调用面。
+
+本次修改限定本规格：`spec.md`、`data-model.md`、`research.md`、`plan.md`、`tasks.md`、`quickstart.md`、三份 `contracts/*.md`、`review-stage1.md` 的历史提示、本文件，以及 `fixtures/local-ai-provider-cases.json`、`validate-local-ai-provider-cases.mjs` 与新增校验器反例测试 `validate-local-ai-provider-cases.test.mjs`。旧文档未提交输入沿用；两份其他线程的 `docs/superpowers/plans/2026-11-17-provider-stage1-*` 未修改。fixture/acceptance 仍未提交，不构成共同交付。
+
+## 2. 本轮任务状态
+
+| 任务 | 状态 | 依据 |
+|---|---|---|
+| T001 | 已完成 | 本文件记录 checkout、交付边界、责任/证据位置、在途依赖与 A-* 骨架 |
+| T002 | **已完成（交付门槛解除）** | Provider merge `dee87bb40` 与 launcher 提交 `822fbded2` 均在共同基线 `85855f3a3`；合入后单测和有限类型检查已复验，完整命令/边界见 §9.3。不是 T011 或 FR/SC 产品验收通过 |
+| T003 | 已完成（A 修订） | version 2：36 个操作 case + 9 个迁移 case；1867 项合同断言与校验器 11 个正/反例测试通过（§8.1）；仍未跟踪，未进入共同提交基线，不代表产品 migration/resolver 通过 |
+| T004 | 实施树完成，未交付 | provider 无损 wire 与 typed/plugin 保存回归，16 项原生回归通过；见 §9.4 |
+| T005 | 实施树完成，未交付 | 内部用途参数成组接线，默认 17 项 / e2e feature 1 项通过；不代表运行期身份校验，见 §9.5 |
+| T006 | **实施中，保持 `[ ]`** | 启动准入与连接快照补差已落盘；默认 local-edition、local-edition+e2e feature、非 local-edition 默认 feature 各 61 项回归及两个模式 probe 通过。尚缺完整 start 零前置副作用与真实 App 矩阵证据；见 §9.6 |
+| T007 | 实现与局部验证完成，未勾选（前置 T006 未闭合） | 运行期 scope/config 记录与准入、热切身份更新；本任务 6 项 + T009 归一化 1 项同批 7 passed，见 §9.7 |
+| T008 | 实现与局部验证完成，未勾选（前置 T006 未闭合） | raw Pi/pi-acp auth 与产品环境隔离；`local_ai_fresh_pi_acp_config_preserves_auth_route` 通过，见 §9.8 |
+| T009 | 实现与局部验证完成，未勾选（前置 T006 未闭合） | 官方生成器更新 `lib/utils/tauri.ts`，`bindings:check` 1 passed，见 §9.9 |
+| T010 | 实现与局部验证完成，未勾选（前置 T006 未闭合） | `bun run typecheck` 0 error；10 个前端测试文件 106 项通过，见 §9.10 |
+| T011 | 实现与局部验证完成，未勾选（前置 T006 未闭合） | PID OS 身份校验、悬空/文件链接约束、Windows taskkill 身份门控、harness 显式项目目录校验；launcher/harness 24 项通过，typecheck 与 E2E bun-tests tsc 均为 0，见 §9.11 |
+| T012 | 实现与局部验证完成，未勾选（前置 T006 未闭合） | Rust 与前端新装/缺项统一为 `local-ai` 未配置项，移除订阅重播种；Rust 4 项、前端 12/52/54 项通过，typecheck 0，见 §9.12 |
+| T013 | 实现与局部验证完成，未勾选（前置 T006 未闭合） | 未配置 `local-ai` 仅豁免保存与连接测试；已绑定项、hosted alias 与 ACP 先失败且只探测连接快照；发现/连接拒绝 unsupported、缺凭据、非法 URL、托管 origin（含 loopback 覆盖）与重定向；定向 91 项、相关 142 项、UI 导入 114 项通过，typecheck 0，见 §9.13 |
+| T014 | 部分实现，未勾选（前置 T006 未闭合；编辑器内新建/切换 ACP 入口待补） | 设置页与 rewind 入口统一连接绑定：只选已启用模型、endpoint/key 不在 preset 编辑；补齐 rewind 的 connectionId 传递与连接选择；null/缺失/未知 provider 的有效绑定可保存，hosted alias 必须先修复，重绑与取消不丢失 ID/prompt/limits/legacy 字段，连接模式零发现请求与零 limits 改写；连接存在时已有 ACP preset 仍走 ACP 分支，但编辑器内新建/切换 ACP 入口不可见，列为未闭合项；键盘/焦点与窄屏渲染回归；60 项定向与 284 项相关通过，typecheck 0，见 §9.14 |
+
+## 3. Provider 历史复核与决定 A（最新 launcher 交付见 §9.3）
+
+本节 §3.1–§3.6 保留接管前的交付核验和阻塞事实，时态固定于当时观察点；2026-11-19 接管提交、合入和共同基线复验已替代其中的 launcher 未交付结论。产品差额不因交付门槛解除而通过。
+
+### 3.1 交付通道与 SHA
+
+| 项目 | 实际值 |
+|---|---|
+| 实施 checkout / HEAD | `Master-2` / `a7c2174a142a92fc9a2c6c0ac7be563e0addf5f0`；Provider 合并提交 `dee87bb40` 仍为祖先，之后仅改 `AGENTS.md` |
+| Provider 来源 worktree | `.claude/worktrees/provider-stage1-master2`，分支 `worktree-provider-stage1-master2`，HEAD `7dfde6a959b8f7c934e8b7a5565c40f394d66404` |
+| 已接入交付 | `dee87bb405f9e14409c6613a8901bc33d33904e9`（merge `ce144f1d0` + `7dfde6a95`）；Provider stages 2–5 已提交进入当前集成分支 |
+| 祖先核验 | `git merge-base --is-ancestor 7dfde6a95 HEAD` exit 0；当前分支包含最终已提交 Provider stages 2–5 |
+| Provider 集成差异 | `git diff --stat ce144f1d0 dee87bb40 -- apps/screenpipe-app-tauri`：76 files changed，`+6590 / -1340` |
+| 主要来源验收 | `docs/superpowers/2026-11-18-provider-complete-acceptance.md`；仅作 Provider 自身交付记录，不抵扣 001 验收 |
+
+初始交接中的 Provider 状态已被本节记录的 Git/源码核验取代。Provider 已提交代码现在在 `Master-2` 中；这不代表 001 FR/SC 已验收，也不自动改变其合同。
+
+### 3.2 已接入代码与可复用范围（静态核验，非 001 通过）
+
+| 交付面 | 当前代码事实 | 可复用范围与限制 |
+|---|---|---|
+| AI connections schema 与凭据迁移 | `src-tauri/src/store.rs:1517`、`:1757`、`:1850`；`lib/ai/migrate-ai-connections.ts:45-55`、`:56-114` | 已持久化 `aiConnections`/`connectionId`，旧 key 迁入连接并清空 preset 字段；决定 A 已采用；保真与碰撞差额仍待 T019，见 §3.7 |
+| 连接解析与派发配置 | `lib/ai/resolve-connection.ts:97-210`；`src-tauri/src/pi.rs:2918-2953`、`:2334-2408` | 共享 fail-closed resolver 与 connection route 已接入；仍缺 001 原生 scope、session 同准入与最终 origin 统一检查 |
+| 前端默认/模型列表 | `lib/hooks/use-settings.tsx:653-675`；`lib/hooks/use-pi-models.ts`；设置连接面板 | Provider UI 和空目录已交付；默认 ID 与唯一明确默认合同仍须 001 补差 |
+| 每日总结 | `lib/daily-summary-pi.ts:34-71`、`:270`；`components/rewind/timeline/daily-summary.tsx:152-161`、`:217-227` | 用户 connection 和 `getActiveDataDir()` 已接入；仍优先选 `pipes`，需核验唯一默认、取消/重试和错误脱敏 |
+| 原生设置和绑定 | `store.rs:1850-1873`、`lib/utils/tauri.ts` | `AIConnection`、`connectionId` 与生成绑定已提交；Provider 类型仍为枚举，001 wire 保真需求未满足 |
+| 桌面 Cloud 基线 | `pi.rs:2329-2335`、`:2844-2865` | Cloud models 注册已移除、旧 hosted preset fail closed；不证明所有用途/session/origin 安全合同通过 |
+
+Provider acceptance 所记的测试、build、E2E 数字是其来源分支结果，本轮未复跑，不用作 001 通过证据。
+
+### 3.3 未提交 WIP（不可复用、不可复制）
+
+Provider 来源 worktree `git status --short` 仍有 5 个已跟踪修改、2 个未跟踪文件，属于隔离 E2E launcher/request-ledger 切片：
+
+- 已跟踪：`e2e/helpers/app-launcher.ts`、`e2e/specs/chat-local-ai-gateway.spec.ts`、`e2e/specs/first-run-ai-summary.spec.ts`、`e2e/specs/pipe-local-ai-gateway.spec.ts`、`e2e/wdio.conf.ts`。
+- 未跟踪：`e2e/helpers/app-launcher.test.ts`、`e2e/helpers/gateway-request-ledger.ts`。
+- 当前集成基线 `app-launcher.ts:39-68` 仍定义 `killPort()`，`:294-296` 在启动时调用；没有 `SCREENPIPE_E2E_PRESERVE_DATA` 或 `.migrated-from-global` 接入。
+- 这些文件未提交/合入。本轮未复制、未修改；不可据此勾选 T011、T021、T026 或 T033–T035。
+
+### 3.4 T002 合同差异基线
+
+以下行号统一按 Provider 合并后的当前源码静态核对（HEAD `a7c2174a1`；应用源码相对 `dee87bb40` 无差异）。此表是差额定位，不代表运行验收通过；凡标注“调用面须逐项核验”的项目，不应视为调用链结论已定案。
+
+| 001 合同 | 当前集成代码核验 | 状态/任务 |
+|---|---|---|
+| `AIPreset.provider: Option<String>`；missing/unknown 原样往返 | `store.rs:1850-1854` 仍为 `AIProviderType`；`:2402-2421` 将未知值改写为 `custom` | 未满足；T004/T010 按决定 A 保留 `connectionId`/`aiConnections`，无损类型及兼容边界见更新后的合同 |
+| 唯一新装 ID `local-ai` | 前端 `use-settings.tsx:660-675` 使用 `screenpipe` 或 `chat`/`pipes`；Rust `store.rs:2156-2176` 使用 `screenpipe-cloud` | 未满足；T012，需统一未配置种子并保留旧 ID 引用 |
+| 内部 `PiStartScope` | `pi.rs:3053-3067` 的 `pi_start_inner` 解析配置但没有 scope 参数 | 未满足；T005，涵盖调用方、fingerprint 与 session scope |
+| 最终 endpoint origin 统一检查 | `pi.rs:2906-2912` 仅要求 endpoint 是带 host 的 HTTP(S) URL；该检查未拒绝已知 Screenpipe gateway origin | 未满足；T006，需对实际派发 endpoint 做统一 origin 比较 |
+| running session prompt/queue/steer/`pi_set_model` 同准入 | `pi.rs:4638-4685`、`:4693-4703`、`:4837-4878`、`:5112-5155` 操作现有 session/queue；没有 001 所要求的统一 scope/当前策略复核。`chat_control.rs:47-59` 先按 request `presetId` 查找，未命中后会选 default，再回退 first | 未满足；T007/T018，失效 ID 必须在投递前报错，不能替换选择 |
+| 不注入产品 `SCREENPIPE_API_KEY`；auth/models 与其他 Provider 合同 | `pi.rs:3782-3785` 在非 ACP 且收到 `user_token` 时把 token 注入子进程环境。`:2557-2586` 的普通 `ensure_pi_config` 调用在无 token 时从 Screenpipe 隔离目录的 `auth.json` 移除 `screenpipe` 项；`:1111-1144` 显示其保留其他 Provider credential。调用方检索显示多个 Chat/Activity/summary 路径可提供 token；完整调用面及运行时到达范围尚未逐项核验 | 静态发现缺口；T008/T027 逐调用面确认 token 来源与派发边界、是否应保留隔离 auth 项及其他 Provider 后定案；不能表述为删除全部用户凭据 |
+| preserve-data launcher / PID / 端口 / migration marker | 当前集成 HEAD 未包含 §3.3 所列 7 个 WIP 文件改动 | T011 仍 blocked；先等 launcher/harness 正式交付 |
+| 每日总结唯一默认、按次同意、活动目录与脱敏 | `daily-summary.tsx:152-161` 仍优先 `pipes`；`:297-298` 显式点击直接调用 `generate()`。合同 `contracts/preset-settings-and-selection.md:49-51` 要求未获持久同意时复用说明所选 Provider/上下文目标的现有对话框，因此缺的是该确认载体/目标说明，不是“完全没有按次授权”。`:259-270` 仍记录原异常并把 message 截断后送入事件；`daily-summary-pi.ts:270` 已使用 `getActiveDataDir()` | 部分；T020/T024/T025 补唯一默认、合同要求的确认交互与错误脱敏；活动目录已接入，不回退工作目录 |
+| `local_ai_` 与 fixture 消费 | 001 T003 fixture 在当前工作区未跟踪且不在 HEAD；006 T009 还要求 fixture 进入共同基线后固定来源 | T003 自检不等于共同交付；006 T009 blocked，不能从 WIP 绑定或据此声称产品场景通过 |
+
+### 3.5 接管前 T002 复核结论（历史，已由 §9.3 解除）
+
+T002 是**部分解除但仍 blocked，保持 `[ ]`**：
+
+1. Provider stages 2–5 已提交交付在当前 `Master-2` 可用，SHA `dee87bb405f9e14409c6613a8901bc33d33904e9`；祖先核验 exit 0。
+2. tasks.md T002 明确要求 launcher/harness 交付后才进行重叠修改；隔离 launcher/request ledger 仍为 5 tracked + 2 untracked WIP，尚未交付。
+3. Provider 已提交代码可静态复用，但 scope、origin、provider wire、默认 ID、token 清理与错误脱敏等仍有 001 补差，见 §3.4。
+4. §3.7 的范围决定已完成：用户选择 A，本次规格同步不再阻塞 T002；源码仍等待 launcher 正式交付，后续在独立 worktree 按新合同补差。
+
+### 3.6 Provider 来源验收记录
+
+`docs/superpowers/2026-11-18-provider-complete-acceptance.md` 的 Vitest/native/build/E2E 数据是 Provider 自身范围记录，未在本轮当前 checkout 重跑，不作为 001 的 A-*、FR 或 SC 通过证据。
+
+### 3.7 决定 A：采用已合入连接模型（范围冲突已解除）
+
+2026-11-18 用户明确指示“选 A，按当前连接模型更新规格”。原 FR-006/data-model 的“不新增连接/不迁移 key 位置”与已合入实现的冲突由本次修订替代，不再要求 A/B 裁决。
+
+- 采用 `Settings.aiConnections`、`AIPreset.connectionId` 与唯一既有 `migrateAiConnections()`；preset 保留身份/角色/选择，connection 保存协议/endpoint/key/模型目录。已绑定配置以 connection 为源，失效不回退旧字段；完整有效图不因旧 provider 缺失/null/未知而失败，执行 provider 由协议派生，旧值无损保留；未绑定旧项缺失/未知及显式 Cloud/hosted alias 仍待修复。有效 ACP 先分流。
+- FR-006/SC-004、数据模型、三份合同、plan/tasks/research/quickstart 和 fixture 已同步。T004 保留连接图做无损 provider，T010 覆盖 migration/resolver 的消费类型，T019 验证幂等/碰撞/保存失败/恢复，T024 使用同一连接与模型快照及有效 limits。
+- 接受迁移不等于接受数据丢失：本次静态重读确认，现实现会在 `conn:<id>` 已存在时直接绑定并清空旧 key，未检查现有连接与旧 key 是否一致。此差额保留到 T019；规范要求冲突时保留原 key/连接/未绑定状态，不能把现实现复制成预期。
+- 旧 provider 优先级已明确且有 fixture：`bound-missing-provider` / `bound-null-provider` / `bound-unknown-provider` 使用完整有效图执行且不改旧值，`bound-cloud-provider` 保留显式 hosted 拒绝。`connection-protocol-unsupported` 标为 resolver-only，不作为合法 typed 持久图。
+- 本次重核另见 `store.rs:2424-2445` 的 sanitize 会丢弃缺失/未知 protocol 连接；这可能删除其中 key，不因采纳 A 而被接受。T019 要证明原文件/完整快照保留并安全失败或恢复，不要求新增协议；unsupported resolver fixture 不代表未知协议可 typed 存储。
+- 旧版只读 preset key 时不保证迁移后凭据可用；不自动反向搬 key，不把 JSON 可读宣称为功能/安全兼容。迁移前后 fixture 与同批提交计数分离，产品结果仍 not-run。
+
+实施位置：主 checkout 含其他会话未提交文档和本规格未提交输入；应用源码实施须在从最新 `Master-2` 建立的独立 worktree 进行。本轮未创建分支/worktree，也未复制规格 WIP。
+
+## 4. 三类前置交付的责任与证据位置
+
+交付状态以 §3 的当前 Git/源码核对为准；下表保留责任与来源证据。Provider 的运行结果只证明其记录所列版本与范围，不直接计入 001。
+
+| 交付面 | 责任线程/切片 | 本轮接收状态 | 证据位置 |
+|---|---|---|---|
+| 默认与选择修复 | Provider 默认/选择修复、共享 resolver 切片 | 已提交接入；001 默认 ID、唯一明确默认及 wire 保真仍需补差 | 当前代码见 §3.2/§3.4；来源验收 `docs/superpowers/2026-11-18-provider-complete-acceptance.md` 的运行时 resolver、Chat 修复与测试段 |
+| 隔离启动 | Provider 切片 2，现由本会话明确授权接管 | 已交付 `822fbded2` / merge `85855f3a3`；16 测试通过，真实 App 尚未运行 | §9.3；来源 ownership 绕过保留历史，不抵扣新切片实际 E2E |
+| 每日总结 | Provider 每日总结切片 | connection、显式点击的当次授权与活动目录已提交接入；001 唯一默认、合同要求的未持久同意确认载体/目标说明及错误脱敏仍需补差 | 当前代码见 §3.2/§3.4；来源验收“阶段三”与每日总结提示词 eval；001 自身尚无运行结果 |
+
+001 侧的责任：在 T002 准入后核验合同、复用已满足实现、只补差异（T004–T028），并由 T030–T036 产生独立证据。
+
+## 5. 依赖接收与后续责任
+
+plan“与 Provider 工作线程衔接”是规划时的在途观察；本轮实际接收以 §3 为准。保留研究与来源 SHA，不把规划中的“待交付”当作当前代码事实。
+
+| 交付面 | 001 状态标记 | 001 责任与下一步 |
+|---|---|---|
+| 桌面 Cloud registry/目录/默认项与修复入口 | **已接入 + 需补差 + 待验收** | T012–T014 核验共用 `local-ai` 种子、各构建与旧配置修复；原生/后台边界按 T005–T008 检查 |
+| Chat 失效选择与共享 resolver | **已接入 + 需补差 + 待验收** | T015/T018 复用已交付解析与失效选择处理，补唯一明确默认、stale ID 和主动删除重分配合同 |
+| 隔离 launcher、Pi harness、真实 IPC/重启 | **已交付 + helper 合同已验 + 待真实运行** | T002 已解除；T011 的 PID OS 身份、符号链接越界、显式项目目录与 `.migrated-from-global` 合同已有 helper 测试（§9.11），T033/T034 真实运行仍待验，详见 §9.3 |
+| 每日总结选择、同意与项目目录 | **已接入 + 需补差 + 待验收** | T024–T025 复用 connection 与 `getActiveDataDir()`，核对唯一默认、取消/retry 和脱敏；不重新实现已交付链路 |
+| 无损 wire、原生运行期路由、错误脱敏与全范围验收 | **需补差 + 待验收** | 按 §3.7 已确认的 A 范围完成 T004–T010、T019–T020 等；T029–T036 运行独立验收 |
+
+Provider 已提交交付可用与 001 验收通过是两个状态。决定 A 与 launcher 正式交付已解除 T002；产品差额仍需逐项实施/验收。
+
+## 6. 需求与成功标准跟踪
+
+所有条目当前均为 **未验收（not-run）**，不因任务勾选或 fixture 就绪而改变。
+
+| 需求 | 目标摘要 | 当前证据状态 | 主要核验/运行任务 |
+|---|---|---|---|
+| FR-001 | 所有构建新装为可保存的未配置状态 | not-run；Provider 种子已接入，ID 与 001 `local-ai` 不一致 | T012–T017、T031、T033 |
+| FR-002 | 桌面 raw Pi 链零托管目录/推理请求 | not-run；Cloud registry 删除已接入，统一最终 origin 检查与运行会话合同仍有缺口 | T005–T008、T013、T016、T018、T021、T026–T027；T022、T030–T034 |
+| FR-003 | 旧 Cloud 可识别、可修复、不可执行 | not-run；UI 修复和 resolver 已接入，store/provider 保真与多 preset 修复仍待 001 核验 | T004、T006、T013–T014、T019–T021 |
+| FR-004 | 无效配置/引用在调用模型前失败 | not-run；连接 fail-closed resolver 已接入，缺统一原生准入与运行会话检查 | T004、T006–T007、T013、T015、T018、T020–T021、T024 |
+| FR-005 | 保留各 Provider endpoint/key 规则 | not-run；connection endpoint/protocol 解析已接入，统一 origin 比较及 001 矩阵未验收 | T006、T008、T013、T023–T025 |
+| FR-006 | 身份与非目标字段保留 | 部分证据见 §9.4；T004 无损 `Option<String>` 与 typed/plugin 保存回归通过，决定 A 已接受连接 schema/迁移；碰撞、同批保存与恢复安全仍待 T019 | T004、T010、T012、T014–T015、T019 |
+| FR-007 | Chat/总结按选择执行且失败不换连接 | not-run；Chat resolver 与每日总结已接入，唯一明确默认仍需补差；合同要求的未持久同意确认载体另见 §3.4 | T005、T015、T018、T023–T026 |
+| FR-008 | 重启/损坏恢复 | not-run；preserve 基础已交付且 helper 单测通过，实际重启/恢复尚未运行 | T004、T011–T013、T019、T021 |
+| FR-009 | 安全错误与持续录制 | not-run；每日总结仍有 raw error 出口，001 capture lane 未交付 | T007–T008、T011、T020、T023–T025、T027–T028 |
+| FR-010 | 全桌面 raw Pi 与独立合同 | not-run；connection route 已接入，scope/后台入口及独立合同仍需补差验收 | T004–T010、T015–T016、T018、T026–T027 |
+| SC-001 | 新装/回填/正常与异常重启 | not-run | T031、T033 → A-001 |
+| SC-002 | 配置错误零请求且可修复 | not-run | T022、T030–T031、T033–T034 → A-002 |
+| SC-003 | Chat × 总结 × 本地/BYOK 四格 | not-run | T030、T033 → A-003 |
+| SC-004 | 升级/修复/恢复保真 | not-run | T009、T022、T031–T033 → A-004/A-BIND |
+| SC-005 | 故障期间持续持久录制与脱敏 | not-run | T030、T035 → A-005 |
+| SC-006 | 各构建/后台/独立合同 | not-run | T031–T032、T034、T036 → A-006/A-BG/A-FIRST/A-E2E/A-STOP |
+
+## 7. A-* 证据骨架（全部 not-run）
+
+| 证据项 | 覆盖 | 对应任务 | 状态 |
+|---|---|---|---|
+| A-001 | 新装、回填、保存、正常/异常重启 | T031、T033 | not-run |
+| A-002 | 旧配置修复、零托管请求、可操作错误 | T022、T030–T031、T033–T034 | not-run |
+| A-003 | Chat/总结 × 本地/BYOK 执行矩阵 | T030、T033 | not-run |
+| A-004 | 多 preset 修复/恢复保真 | T022、T031、T033 | not-run |
+| A-005 | 真实 capture 在故障期间持久写入/查询/恢复 | T035 | not-run（需 TCC/设备/隔离实例） |
+| A-006 | 构建模式、组织/managed、独立 CLI/core/ACP 兼容 | T031–T032、T036 | not-run |
+| A-BIND | `bindings:generate` → `bindings:check` → `typecheck` | T009、T010 | not-run |
+| A-UI | 两处编辑器、Chat、每日总结的中英文/窄屏/键盘证据 | T017、T029 | not-run |
+| A-BG | Activity/首启/Workflow/定时 Pipe 后台拒绝与有效路由 | T027、T031 | not-run |
+| A-FIRST | 首启 writing/延迟重试，不承诺未配置自动生成 | T027、T031 | not-run |
+| A-E2E | 改写后的桌面 E2E specs 与请求 ledger | T034 | not-run |
+| A-STOP | `pi_update_config(None,None)` 只停 chat、不 spawn | T031 | not-run |
+
+每项最终填写要求：实际代码 SHA/相关 diff、精确命令、工具版本、fixture、退出状态、用例数、环境与证据位置；failed/blocked/not-run 保持原状。
+
+## 8. 决定 A 前实际执行的命令与结果（历史）
+
+| 命令/操作 | 结果 |
+|---|---|
+| `SPECIFY_FEATURE_DIRECTORY=specs/001-local-ai-provider-defaults SPECIFY_FEATURE_NO_PERSIST=1 .specify/scripts/bash/check-prerequisites.sh --json --require-tasks --include-tasks` | exit 0；`FEATURE_DIR` 与 `AVAILABLE_DOCS` 正常返回 |
+| 检查 `.specify/extensions.yml` | 文件不存在；无 before/after implement hook |
+| `checklists/requirements.md` 扫描 | 16/16 已勾选，0 未勾选；仅为需求质量门，不代表实现验收 |
+| `git merge-base --is-ancestor 7dfde6a95 HEAD` | exit 0；Provider stages 2–5 已提交交付仍是当前 `Master-2` 的祖先 |
+| `git diff --stat ce144f1d0 dee87bb40 -- apps/screenpipe-app-tauri` | exit 0；76 files changed，`+6590 / -1340` |
+| `git diff --stat dee87bb40 HEAD` | exit 0；仅 `AGENTS.md`，2 insertions、2 deletions；Provider 应用代码未在其后变化 |
+| `git -C .claude/worktrees/provider-stage1-master2 status --short` | 5 个已跟踪修改、2 个未跟踪文件，均属 launcher/request-ledger WIP；未复制、未修改 |
+| `bun specs/001-local-ai-provider-defaults/fixtures/validate-local-ai-provider-cases.mjs` | exit 0；24 个 case、767 项断言、0 错误；needs_repair 17 / unconfigured 1 / executable 6；必需 case、计数器、网关 origin 对照、默认 endpoint 对照及合成数据检查通过 |
+| 从 app 目录执行 `bun x vitest run --config vitest.config.ts lib/ai/resolve-connection.test.ts lib/hooks/__tests__/ai-connections-migration.test.ts lib/active-ai-preset.test.ts lib/hooks/__tests__/settings-collection-normalization.test.ts lib/hooks/__tests__/use-pi-models.test.tsx lib/daily-summary-pi.test.ts components/rewind/timeline/daily-summary.test.tsx` | blocked；无本地依赖时 `bun x` 取得临时最新版 Vitest，配置加载因无法解析 `vitest/config` 与 `@vitejs/plugin-react` 失败；没有测试断言执行 |
+| 从仓库根执行 `bun run test:vitest --run lib/ai/resolve-connection.test.ts lib/hooks/__tests__/ai-connections-migration.test.ts lib/active-ai-preset.test.ts lib/hooks/__tests__/settings-collection-normalization.test.ts lib/hooks/__tests__/use-pi-models.test.tsx lib/daily-summary-pi.test.ts components/rewind/timeline/daily-summary.test.tsx` | blocked；仓库根没有 `test:vitest` script（`Script not found`） |
+| 从 `apps/screenpipe-app-tauri` 执行 `bun run test:vitest --run lib/ai/resolve-connection.test.ts lib/hooks/__tests__/ai-connections-migration.test.ts lib/active-ai-preset.test.ts lib/hooks/__tests__/settings-collection-normalization.test.ts lib/hooks/__tests__/use-pi-models.test.tsx lib/daily-summary-pi.test.ts components/rewind/timeline/daily-summary.test.tsx` | blocked；该 app checkout 缺少 `node_modules`，脚本使用临时 runner 后同样因无法解析 `vitest/config` 与 `@vitejs/plugin-react` 失败；没有测试断言执行 |
+| `git diff -- apps/screenpipe-app-tauri/bun.lock` | 无输出；lockfile 未变化，临时 runner 下载没有改写仓库锁文件 |
+| `git diff --check` | exit 0；当前已跟踪差异无空白错误 |
+
+> fixture 校验的默认 endpoint 对照限定 `openai` / `anthropic` / `native-ollama`；`custom` 无默认值，`openai-chatgpt` 仅作参考。校验脚本按 Provider 显式映射 case，避免遍历时因缺 case 静默跳过；结果以 767 项断言为准。
+
+本轮 Vitest 处于 blocked/not-run，不是断言失败，也不是通过。应用构建、原生测试、绑定生成、模型请求、真实录制/重启和 E2E 均未运行。
+
+### 8.1 决定 A 修订检查（2026-11-18 至 2026-11-19）
+
+| 精确命令/操作 | 结果与边界 |
+|---|---|
+| `git rev-parse HEAD`；`git log -5 --oneline`；`git diff --stat a7c2174a142a92fc9a2c6c0ac7be563e0addf5f0..HEAD` | HEAD `01e9093478ebdda5f04c244419788899e24b9e2e`；7 个 App 文件 `+70/-46`，为 tinfoil 测试修正和设置分区；不把旧行号视为全量新基线验收 |
+| `git -C .claude/worktrees/provider-stage1-master2 status --short`；`rg -n 'killPort\|PRESERVE_DATA\|migrated-from-global' apps/screenpipe-app-tauri/e2e/helpers/app-launcher.ts` | 来源仍 5 tracked + 2 untracked；集成有 killPort，无 preserve-data/marker；launcher 未交付，T002 保持 `[ ]` |
+| `bun specs/001-local-ai-provider-defaults/fixtures/validate-local-ai-provider-cases.mjs` | exit 0；version 2，36 操作 case + 9 迁移 case，1867 断言、0 错误；needs_repair 25 / unconfigured 1 / executable 7 / compatibility_control 3。仅合同数据自检，不执行产品 migration/resolver |
+| `bun test specs/001-local-ai-provider-defaults/fixtures/validate-local-ai-provider-cases.test.mjs` | exit 0；11 pass / 0 fail / 21 expect；包含有效副本、断链、丢 key、冲突覆盖、失败清 key、legacy 错获执行许可、resolver 输入错配、旧 provider 被改写、resolver-only 被误当持久图、计数混淆、错误 key 来源。测试仅创建并清理自己拥有的临时合成目录 |
+| `bun /tmp/screenpipe-001-decision-a-doc-check.mjs` | exit 0；12 份 Markdown、32 个相对链接、11 个 bash/sh 示例语法通过，围栏完整。一次性本地检查脚本不作为唯一验收资产；可按 quickstart 重跑持久 fixture 校验/测试 |
+| `git diff --check` | exit 0；已跟踪改动无空白错误 |
+| `git diff --no-index --check /dev/null specs/001-local-ai-provider-defaults/acceptance.md` | exit 1；stdout/stderr 为空：新文件与空文件不同，无空白诊断；另以直接文本检查确认 |
+| `git diff --no-index --check /dev/null specs/001-local-ai-provider-defaults/fixtures/local-ai-provider-cases.json` | exit 1；stdout/stderr 为空：新文件差异，不是空白错误 |
+| `git diff --no-index --check /dev/null specs/001-local-ai-provider-defaults/fixtures/validate-local-ai-provider-cases.mjs` | exit 1；stdout/stderr 为空：新文件差异，不是空白错误 |
+| `git diff --no-index --check /dev/null specs/001-local-ai-provider-defaults/fixtures/validate-local-ai-provider-cases.test.mjs` | exit 1；stdout/stderr 为空：新文件差异，不是空白错误 |
+| Bun 直接读取上述四个新文件，检查末尾换行、行尾空白和冲突标记 | exit 0；4 files / 0 whitespace errors；首轮发现 acceptance 缺末尾换行，补齐后复验通过 |
+| `git diff --quiet -- apps/screenpipe-app-tauri specs/006-development-feedback-loop` | exit 0；App/006 无本轮 diff，未安装依赖或改 lockfile |
+| `git diff --numstat -- apps/screenpipe-app-tauri specs/006-development-feedback-loop` | 无输出；本次没有 App/006 改动，未安装依赖或改 lockfile |
+| 检查 `.specify/extensions.yml` | 不存在；无 after_implement hook；本次不重跑一次性初始化 |
+
+初次 fixture 转换用裸 `bun` 加 stdin 只输出 usage，未执行脚本；随后读取 JSON 确认仍为 version 1，再用已检查的临时脚本完成转换。一次脚本执行因自动审批模型暂不可用被拦下，之后重试成功。以上都不是产品测试失败或通过。所有 A-* 仍 not-run。
+
+## 9. 当前剩余工作（2026-11-19 T002 交付后）
+
+- **T002 已完成**：Provider 与 launcher 均进入共同基线 `85855f3a3`，合入后复验见 §9.3；不再等待来源 7 文件 WIP。来源 worktree 原样保留，不删除。
+- 当时 T004–T010 尚未开始（现 T004 已完成，见 §9.4）；T011 交付基础已具备、完整 PID 身份/路径与后续 harness 合同仍待核验。T033–T035 真实 App/重启/capture not-run，产品 A-* 保持原状。
+- 当前 checkout 已有依赖；§8 的产品 Vitest 缺依赖失败是历史事实，本次没有安装依赖或重跑产品 Vitest。后续在最新 Master-2 的独立工作树中只补合同差额，不以 launcher 单测替代产品验收。
+- T019 必须证明连接 ID 冲突/已有绑定/同批写失败/恢复不丢 key；未知协议连接删除风险仍待补差。fixture 仍未提交，006 T009 等待共同交付，不能绑定本地 WIP。
+- 本次用户授权仅覆盖 launcher 九文件提交和合入；既有 001 规格/fixture、其他会话文档未提交，无推送或发布，006 仍仅只读评估。
+
+### 9.1 `specs/006-development-feedback-loop/` 并行边界（历史只读评估）
+
+本节固定于并行任务下发前，不代表 006 当前状态。006 底座已进入本实施树基线 `08286a58e`；后续 storage/Ollama guard 评审修复与验收记录位于 `screenpipe-worktrees/browser-mock-scenario-guards/specs/006-development-feedback-loop/`，不在此重复其测试证据或据此宣称已提交/合入。006 T009 仍等待 001 fixture 的共同交付。
+
+**结论**：006 的浏览器 mock 工具切片可与 001 产品补差在独立 worktree 中有边界地并行；这不代表 006 已获本轮实施授权，也不解除 001 的 T002、T009 或产品验收门槛。本节只记录评估，不修改 006 文档或代码。
+
+| 范围 | 判断 | 边界 |
+|---|---|---|
+| 006 mock 工具底座 | 可独立实施 | 更新 006 自身基线与调用方后，可在 `lib/dev/browser-runtime.ts`、`lib/dev/browser-tauri-mock.ts`、对应测试和 App README 内实施有限场景解析、合成 Settings、局部 fail-closed 与内存会话。006 的 Settings 种子必须包含当前 schema 的 `aiConnections`、preset `connectionId`、对应连接及 `enabled: true` 的模型；不得改生产 Settings/Chat/summary 语义，不得把合成输入称为 001 产品验收。 |
+| 006 T009 绑定 001 fixture | **blocked（仅待共同交付）** | fixture version 2 已明确 `inputState`；post-migration case 有完整 `presets/connections` 图、绑定和启用模型，key 在 connection，迁移预期独立列于 `migrationCases`。数据形状分歧已解决；文件仍未跟踪、不在当前 HEAD，未成为共同提交输入。正式交付后由 006 固定 commit/blob SHA 与 `sourceCaseId`，明确把 `presets/connections` 映射为 Settings 字段；不直接绑定本地 WIP、不把兼容 endpoint 对照当作可执行配置。 |
+| 001 产品语义验收 | **pending，仍归 001** | `legacy-cloud` / `stale-preset` 最终产品提示依赖 001 T014；每日总结产品交互依赖 T024。006 在这些任务交付前可测 mock 初始化和 IPC 合同，但将产品断言标为 pending，不以合成事件通过替代。 |
+| 001 隔离启动与真实验收 | **不由 006 接管** | launcher T011、真实 Pi/重启 E2E T033–T034、真实 capture T035 保留 001 所有权。006 browser mock 不证明数据持久化、Pi 真实执行或录制恢复。 |
+
+006 规格基线 `fa8a72485` 已过时；后续实施应以当时最新集成基线重核 T001 与文件锚点，不得回退代码迎合旧 SHA。其任务依赖仍需按文件单写者串行，例如 mock 文件的 T005→T006→T007→T011→T012、测试文件的 T003→T008→T013；README 可在场景 ID 稳定后按 006 自身依赖推进。原评估时 checkout 缺少 `node_modules`；本轮接管核验发现依赖已存在，但未运行 006 Vitest 或浏览器验收。
+
+静态依据：006 原评估使用其 `tasks.md:19-21,31-35,43-47,53-63,78-81,104-110`；本次重读 `lib/ai/resolve-connection.ts:97-177` 确认它要求连接存在、endpoint 非空、模型存在且启用（URL 格式/网关另查），`lib/ai/migrate-ai-connections.ts:56-114` 确认迁移生成连接并移动 key。fixture 现以 version 2 的稳定 case ID 定位：`valid-local-no-key`、`valid-byok-compatible`、`connection-source-of-truth` 及 `migrationCases`；不再引用旧行号。006 本次未重新全面评审或运行测试，以上仅为依赖/写集边界，不是实施授权。
+
+### 9.2 T002 launcher 交付收敛（2026-11-19 接管前历史）
+
+> 下文保留接管前的来源状态、失败复现及当时待授权事实；用户随后明确选择“接管并交付（推荐）”，授权和已完成交付见 §9.3。
+
+用户本轮要求先解决 T002。集成仍为 `Master-2@01e9093478ebdda5f04c244419788899e24b9e2e`；来源仍为 `worktree-provider-stage1-master2@7dfde6a959b8f7c934e8b7a5565c40f394d66404`。以下是本会话实际核验，不采用其他会话的测试转述。
+
+**交付对象**：`apps/screenpipe-app-tauri/e2e/` 下 7 文件：`helpers/app-launcher.ts`、`helpers/app-launcher.test.ts`、`helpers/gateway-request-ledger.ts`、`wdio.conf.ts`、`specs/chat-local-ai-gateway.spec.ts`、`specs/first-run-ai-summary.spec.ts`、`specs/pipe-local-ai-gateway.spec.ts`。`git log --all --oneline --` 两个新 helper 没有输出；它们未出现在本地可见提交历史。5 tracked diff 为 `+337/-166`，另有两个 untracked helper。不能将来源分支已合入视为未提交文件也已交付。
+
+| 核验/精确命令 | 实际结果 |
+|---|---|
+| `bun test /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/provider-stage1-master2/apps/screenpipe-app-tauri/e2e/helpers/app-launcher.test.ts` | exit 0；9 pass / 0 fail / 19 expect；只写自行创建的临时目录、绑定临时测试监听端口，不启动 App |
+| 来源 `git diff --check` | exit 0；不证明未跟踪 helper 或运行合同已通过 |
+| 合成目录复现：先写 `gateway-requests.json`，再调用来源 `prepareE2EDataRoot(root, "synthetic-t002-run", "fresh")` | 稳定触发 ownership marker 拒绝，账本原样保留；没有 App spawn。对应 `wdio.conf.ts:238-246` 先起网关写文件、`app-launcher.ts:425-429` 后认领的真实顺序，原单测未覆盖 |
+| `bun .claude/worktrees/provider-stage1-master2/apps/screenpipe-app-tauri/node_modules/typescript/bin/tsc --project .claude/worktrees/provider-stage1-master2/apps/screenpipe-app-tauri/e2e/tsconfig.json --noEmit --incremental false` | exit 2；48 行诊断，其中交付文件命中 `app-launcher.test.ts:5` 缺 `bun:test` 声明，其余为现有 E2E 图错误。不能写成通过 |
+| 在来源 app 目录用已安装 TypeScript compiler API、相同 E2E 配置、7 文件为 root、显式 `types: ["node", "mocha", "@wdio/globals/types", "bun"]`、`noEmit=true/incremental=false` | 7 root files / 0 diagnostics；仅证明显式 Bun 类型下的有限依赖图，不等于默认 E2E 配置或全量 typecheck 通过。第一次 compiler API 调用未切正确 cwd，类型查找失败；修正工作目录后取得此结果，未修改任何 tsconfig |
+| 检查两 checkout 的本地依赖 | 当前均有 node_modules/TypeScript/WDIO，早前“缺依赖”只描述 §8 当时状态；本轮没有安装或升级依赖，也没有重跑产品 Vitest |
+
+**修复范围与验收门槛**：接管后在从最新 Master-2 建立的 `fix/local-ai-launcher-delivery` 独立 worktree 中承接这 7 个文件，保留来源原样；先认领测试根和执行端口前置，再启动网关/写账本，后续 App 启动只复验归属并复用已认领根，不重复 fresh 清理账本。固定同一 run 身份传到 worker，失败清理仅覆盖本次资源；增加初次运行无预置 marker、固定 runId、新鲜账本和 preserve 重启哨兵的回归。使用已有 Bun 类型声明收敛定向 E2E 类型检查，不靠 App typecheck（其 tsconfig 排除了 e2e）代替。
+
+**尚未授权的交付动作**：此前明确“不复制其他 worktree WIP、不提交/合并”，本次尚未将“解决阻塞”解释为对这 7 个归属不明文件的接管和 Git 写入许可。已联系清理评估会话确认继续保留来源 worktree；对方明确不是维护者，没有授予接管。当前未改来源文件、未新建工作树、未提交/推送/合并。需要用户对上述具体接管范围及验证通过后的 commit/`--no-ff` 合入 Master-2 作一次明确授权；不包含推送、发布、其他文档 WIP、T004 或 006 实施。
+
+T002 保持 `[ ]`，不能用通过的 9 个 helper 测试覆盖已复现的首次启动缺陷。正式交付后在共同基线复验并记录 SHA，才可勾选；完整 T011 与真实重启/录制验收仍保留各自任务。
+
+### 9.3 T002 已交付并在共同基线复验（2026-11-19）
+
+**明确授权**：用户在本会话选择“接管并交付（推荐）”，允许从最新 Master-2 建立 `fix/local-ai-launcher-delivery`，承接来源 7 文件、保留来源原样，修复和验证后只提交该切片并 `--no-ff` 合入 Master-2；不推送、不发布。两份类型配置为避免 Bun 声明污染 WDIO 必需的最小配套，共 9 个 E2E 文件，不包含主 checkout 既有规格/fixture 或其他会话 WIP。
+
+| 交付项 | 实际值 |
+|---|---|
+| 新 worktree | `/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe-worktrees/local-ai-launcher-delivery` |
+| 起点 | `Master-2@01e9093478ebdda5f04c244419788899e24b9e2e` |
+| 切片提交 | `822fbded2e3dd6be67fe6920f4c6fac0b742632b`，`fix(e2e): 交付隔离 launcher 并修复首次启动账本顺序` |
+| `--no-ff` 合并 / 共同基线 | `85855f3a34b48409532c4575decf88975a91f69e`，父提交 `01e909347` + `822fbded2` |
+| 提交边界 | 9 files `+771/-180`：来源 7 文件 + `e2e/tsconfig.json`、`e2e/tsconfig.bun-tests.json`；无产品 Rust/React、lockfile、006 或其他文档 |
+| 来源保留 | 来源 7 文件 hash 与接管前完全一致，仍在原 worktree；没有删除、重命名或改写来源 |
+
+**修复内容**：WDIO 先检查端口、以 fresh/preserve 认领测试根及准备 Pi migration marker，再启动网关并写 ledger；App 明确 `preserveData:true` 只复验，不再次 fresh 删除账本。run ID/data/Pi 路径传给 worker，Pi override 限测试根内；占用端口或查询工具失败即拒绝、不 kill 未知 PID。PID 文件随 run 数据根定位，停止只操作已有 ChildProcess；完整活进程身份与异常重启仍在 T011/T033。账本以原子 rename 写入、包含 runId/seq/时间戳；读取拒绝其他 run、坏文件、缺失时间戳，调用方要求序号推进，不能把 recorder 失效算零请求。启动失败清理本次网关/代理/计时器并恢复环境，保留测试根供诊断。
+
+**实际验证**（从仓库根执行；配置命令在 app 内通过 Bun.spawn 的 cwd 调用，未安装依赖）：
+
+| 精确命令/方法 | 结果 |
+|---|---|
+| 新 worktree：`bun test /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe-worktrees/local-ai-launcher-delivery/apps/screenpipe-app-tauri/e2e/helpers/app-launcher.test.ts` | exit 0；16 pass / 0 fail / 39 expect；临时根/临时监听器、子进程和受控 hook mock，无真实 App/网关服务 |
+| 合入后：`bun test ./apps/screenpipe-app-tauri/e2e/helpers/app-launcher.test.ts` | exit 0；16 pass / 0 fail / 39 expect，直接验证 Master-2 共同基线 |
+| 合入后：`bun apps/screenpipe-app-tauri/node_modules/typescript/bin/tsc --project apps/screenpipe-app-tauri/e2e/tsconfig.bun-tests.json --noEmit --incremental false` | exit 0；0 diagnostics；Bun 测试独立图包含 launcher/ledger |
+| TypeScript compiler API：读取 `e2e/tsconfig.json` 原选项、rootFiles 为 launcher/ledger/wdio 与 Chat/first-run/Pipe 三个 specs，`noEmit=true/incremental=false` | 合入后 6 root files / 0 diagnostics；未注入 Bun globals 到 WDIO；不以 App typecheck（排除 e2e）代替 |
+| 原 Master-2 与切片分别：`bun <app>/node_modules/typescript/bin/tsc --project <app>/e2e/tsconfig.json --noEmit --incremental false` | 两边均 exit 2、47 行既有诊断；按文件/错误内容比较无新增。全量 E2E 类型检查**未通过**，不是 pass |
+| `git diff --check` / 切片 `git diff --cached --check` | exit 0 |
+| `git diff --quiet -- apps/screenpipe-app-tauri`；`git merge-base --is-ancestor 822fbded2 HEAD` | 合入后均 exit 0：App 无未提交 diff，切片在共同基线 |
+| `rg -n 'prepareE2ERun\|PRESERVE_DATA\|migrated-from-global\|killPort' apps/screenpipe-app-tauri/e2e/helpers/app-launcher.ts` | 有 prepare/preserve/marker，无 killPort |
+| `git diff HEAD^1 HEAD --stat` 与 `git status --short` | 合并仅九文件；主 checkout 原有规格/fixture 与其他会话文档 WIP 均保持未提交 |
+
+**验证中纠正的失败**：新增测试先因未实现的导出而失败，随后实现；一次回归误要求失败启动删除测试根、另一次误要求固定包装错误，改为保留诊断根/检查拒绝行为后通过。曾给测试注入 Bun reference 导致全量 WDIO `fetch.preconnect` 新诊断，已移除，改成独立 Bun 测试 tsconfig 后回到原基线 47 行。曾从仓库根运行 app 相对测试/配置路径而未匹配，改用明确绝对路径；这些没有计为产品通过。
+
+**当时状态（后续 T004 见 §9.4）**：T002 已勾选，只代表前置交付已接入并完成有限验证。T011 仍 `[ ]`，T004–T010 在该交付时尚未开始，T033–T035 真实 IPC/正常异常重启/持久 capture、所有产品 A-* 保持 not-run。主 checkout 的 quickstart 已将 Pi 路径收进测试 data root，首跑 fresh/同 runId 重启 preserve 明确区分；此文档 WIP 未包含于合并。未推送、未发布、未启动/停止生产录制。
+
+### 9.4 T004 原生设置保真（2026-11-19）
+
+实施树 `fix/local-ai-provider-foundation` 基线 `08286a58e81548af019f8ffd01b9696dba984cc2`。T004 修改 `store.rs`、`activity_history.rs`、`chat_control.rs`、`pi.rs` 和 `workflows_runtime.rs`。`e2e/commands.rs` 使用原有 `PiProviderConfig`，本任务无需修改其字段或签名。工具为 Bun 1.4.4、Cargo/Rustc 1.94.0。
+
+从 `apps/screenpipe-app-tauri` 运行：
+
+```bash
+export PATH="$(dirname "$(rustup which cargo)"):$PATH"
+SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached SCREENPIPE_ENCRYPT_STORE=0 \
+  bun run test:tauri --bin screenpipe-app -- \
+  local_ai_ provider_stage1_ \
+  orphaned_acp_preset_gets_its_provider_back deliberate_non_acp_presets_are_left_alone \
+  test_sanitize_legacy_fields_does_not_panic enterprise_managed_preset_survives_settings_persistence \
+  acp_cloud_billing_route_survives_preset_persistence legacy_store_without_ai_connections_reads_empty_collections \
+  processing_preserves_the_configured_provider_and_scopes_tools --nocapture
+```
+
+退出 0，16 项通过、1581 项未匹配。`debug-dev` 构建 1m31s，系统队列占用 1m36s，测试 0.03s。原生日志 `/tmp/screenpipe-006-qa.zM0KxGH9/t004-native.log`。四份 schema 生成差异已单独还原，`git diff --check` 退出 0。
+
+- `AIPreset.provider` 的旧字符串原样往返，缺失/null 保存时省略，非字符串坏值仍失败。孤立旧 ACP 修复、既有 managed preset 和 ACP auth 路由回归通过。
+- `tauri-plugin-store` 的临时 `store.bin` 经正常权限修复式保存后重读，比较了 preset 引用、模型与预算、连接 endpoint/protocol、凭据原位置和无关设置。使用 T003 fixture v2，SHA-256 `bc22a93e8c9ff78e47e44b1b862cf96db3720135466d1b594919e52f1d2d49aa`。
+- 默认 Cargo feature 的原生单测已跑，`e2e` feature 编译留到涉及该模块签名的 T005。真实 App/Keychain/加密/重启、全构建矩阵和绑定生成仍由各自任务验收。
+- 源码和 fixture 仍在实施树。T004 测试通过 `include_str!` 读取共享 fixture，交付时须把 JSON 与测试放入同一提交树。006 T009 仍等待共同基线上的源提交和 blob SHA。
+
+### 9.5 T005 内部用途参数接线（2026-11-19）
+
+实施树与工具版本同 §9.4。`pi.rs` 新增仅 Rust 可见的 `PiStartScope::{UserPreset, LegacyBackground}`；start、prompt、queue、tracked queue、steer 的全部内部调用均显式传入，无默认值，不从 session 前缀推导，不进入 IPC 或持久化。公开入口与交互 Chat broker 固定 UserPreset，Activity wrapper、scheduled Pipe 与 E2E 启动错误 helper 固定 LegacyBackground。首启总结和 Workflow 间接经过 Activity wrapper，无需为接线额外改动。
+
+`pi_set_model` 已加入 Tauri 注入的 `_app: AppHandle`，本任务仅完成注入，尚未读取设置或实施实际会话准入；这部分归 T006/T007。`pi_start_inner` 收窄为 `pub(crate)`，与内部 scope 可见性一致；全仓 Rust 扫描没有外部 crate 调用，该模块只由 App 二进制的私有 `mod pi` 引用。
+
+新增 `local_ai_start_scopes_share_provider_admission` 后先运行官方队列：
+
+```bash
+export PATH="$(dirname "$(rustup which cargo)"):$PATH"
+SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached SCREENPIPE_ENCRYPT_STORE=0 \
+  bun run test:tauri --bin screenpipe-app -- \
+  local_ai_start_scopes_share_provider_admission --nocapture
+```
+
+退出 101：缺少 `PiStartScope` 和解析器第二参数，5 条预期编译错误；队列占用 1m04s 后正常释放。修复后以 §9.4 的同一命令执行完整定向集合，退出 0：**17 passed / 0 failed / 1581 filtered out**，构建 1m22s，队列占用 1m27s，测试 0.06s。日志分别为 `/tmp/screenpipe-006-qa.zM0KxGH9/t005-red.log`、`t005-native-default.log`。
+
+再显式编译 feature-gated 的 E2E 模块并执行非零匹配回归：
+
+```bash
+SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached SCREENPIPE_ENCRYPT_STORE=0 \
+  bun run test:tauri --bin screenpipe-app --features e2e -- \
+  local_ai_start_scopes_share_provider_admission --nocapture
+```
+
+退出 0：**1 passed / 0 failed / 1599 filtered out**，构建 3m42s，队列占用 3m46s，测试 0.00s；日志 `/tmp/screenpipe-006-qa.zM0KxGH9/t005-native-e2e.log`。这证明 `e2e/commands.rs` 的新签名在该 feature 下编译闭合，不是实际 App/Pi E2E。两次成功构建均经官方队列及 debug-dev，无本地回退；已有 unused/dead-code 警告未改。
+
+限制：目前解析器的 `_scope` 不分支，两种用途沿用同一既有 legacy Provider 检查；测试不证明新增 scope 策略、最终 origin、绑定快照或运行期会话身份已受保护。prompt/queue/steer 的 `_scope` 尚未用于检查，fingerprint 和 `PiManager` 尚未纳入 scope；这些仍由 T006/T007 完成。显式 bound-Cloud 的既有绕过仍待 T006。本次未运行 bindings:check，T004 的 wire 变更及后续原生接口须在 T009 统一正式生成/校验，不提前宣称绑定完成。
+
+全仓 `.rs` 调用扫描覆盖 `pi_start_inner`、`pi_prompt_inner`、`pi_queue_prompt_inner`、`pi_queue_prompt_tracked_inner`、`pi_steer_inner` 与 `pi_set_model`，只发现已接线的四个模块。构建重写的四份 schema 已检查并仅还原各自生成噪声；没有改动生产 App、凭据或录制。
+
+### 9.6 T006 启动准入与连接快照（2026-11-19，尚未完成验收）
+
+**状态**：实现及有限原生回归已落盘，T006 保持 `[ ]`。本节更新 §9.5 的 bound-Cloud、最终 origin 与绑定快照缺口；该节的运行期会话身份限制仍然有效，不用本节结果追溯改写历史测试结论。
+
+实施树仍为 `screenpipe-worktrees/local-ai-provider-foundation`，分支 `fix/local-ai-provider-foundation`，HEAD `08286a58e81548af019f8ffd01b9696dba984cc2`；工具沿用 §9.4 的 Bun 1.4.4、Cargo/Rustc 1.94.0。T006 增量修改 `src-tauri/src/pi.rs`、`store.rs`、`activity_history.rs`、`chat_control.rs`，并同步本文件与 `tasks.md`。工作树里的 `e2e/commands.rs` 仅有 T005 的 scope 实参接线；`workflows_runtime.rs` 是前序 T004 的合成 Provider 测试构造及断言，不是本次 T006 新增实现。所有 App 相对路径均在 `apps/screenpipe-app-tauri/` 下。
+
+#### 9.6.1 实际实现与行为变化
+
+- `pi_registry_provider` 在连接 route 派生前拒绝显式旧 Cloud/hosted alias；未绑定 unknown 改报 `unsupported_provider`，空白/missing 仍报未配置。不在错误中插入未受信任 protocol 原值。完整有效绑定不因旧 provider missing/null/unknown 单独失败，旧字段不回写。
+- `resolved_pi_endpoint` 供准入与 `models.json` 共用，复用 core 既有 custom Provider 兼容处理，不新建默认值表。只有真正未绑定的 legacy 入口可用既有默认 endpoint；空 connection endpoint 仍失败。禁止集合同时包括默认 gateway 与既有配置解析出的 gateway，以 `Url::origin()` 比较规范化 scheme/host/effective port，合法 API path 不被一概拒绝。
+- `pi_config_for_preset` 统一 Chat/Activity 的绑定快照：连接 endpoint/protocol/key、连接内启用模型以及 model→preset 的有效 limits。已绑定失效直接失败，不使用旧 URL/key 或其他连接。有效 ACP 先走既有独立 backend，不套 raw Pi 的连接路由。
+- 原生准入再与设置核对：连接/模型存在且启用；protocol 精确匹配；完整规范化 URL 相等，不只是同 origin；key 精确匹配、不 trim，`None` 与空字符串同为无 key；limits 匹配同 connection/model 的有效 preset 快照。Anthropic/Gemini 绑定要求显式 key，OpenAI-compatible/Ollama 可无 key。`PiProviderConfig` 尚无 presetId，本检查不证明前端选中的精确 preset 身份；严格 presetId/default 选择仍属 T018。
+- `pi_start_inner` 在 fast reuse、目录创建、配置/扩展准备及 spawn 前读取快照并验证。**fast reuse 现在同样必须先通过准入**，不是复用命中就免检。此处是已核对的代码顺序，完整启动的运行期副作用证据仍缺失。
+- **绑定 Activity 的 limits 不再走旧 `clamp(2048,8192)`**，改为 model→preset。新增回归明确 model.maxTokens=9000 生效、模型未设值时 preset.maxTokens=1024 生效；真正未绑定的 legacy Activity 分支保留原 clamp。此行为变化是落实连接快照合同，不是放宽全部后台预算。
+
+#### 9.6.2 设置读取生命周期与限制
+
+`SettingsStore::get()` 可能将 sanitize 结果 set/save/reencrypt；`get_store()` 冷缓存也可能恢复、解密或写盘，因此准入不调用这两条路径。新增 `for_ai_admission()` 只克隆启动时已初始化的 `STORE_CACHE`，从插件内存中的 settings 复用既有 sanitize 后反序列化，不持久化结果；缓存缺失/锁异常以固定设置错误安全失败，不在准入重建，不输出原始设置或 key。Chat 构造、Activity 启动和 `pi_start_inner` 使用该读取。
+
+源码核对表明 `main.rs` 启动先调用 `init_store()`，后者通过 `get_store()` 填充缓存，无需新建初始化流程。tray 遇到 stale resource 会清缓存，下一次正常 tray tick 经原路径重建；其间 AI 准入安全失败。这是代码与生命周期核对，**不是实际 App 中缓存失效/恢复 UX 的运行证据**。
+
+临时插件 store 测试证明：内存 sanitize 可修复 orphan ACP，但调用准入快照 helper 后 plugin raw settings 与磁盘 bytes 不变；结构坏值或缺 settings 时也不写盘。测试使用泛型 helper，不等于静态 Wry 缓存 wrapper 或 App 启动端到端验收。unknown protocol 连接仍会被既有 sanitize 从内存解释中移除；本次不回写，**不代表 T019 的普通设置保存/凭据保护问题已经解决**。
+
+#### 9.6.3 精确命令与结果
+
+以下命令均从实施树 `apps/screenpipe-app-tauri/` 执行，经官方 `test:tauri` 入口、机器级队列、`pre_build.js` 及 `debug-dev`，未使用裸 src-tauri Cargo 或编译回退。仅使用合成设置、临时 store 与本地 wiremock，不读取生产凭据。
+
+先加入两项行为红测：
+
+```bash
+export PATH="$(dirname "$(rustup which cargo)"):$PATH"
+SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached SCREENPIPE_ENCRYPT_STORE=0 \
+  bun run test:tauri --bin screenpipe-app -- local_ai_t006_ --nocapture
+```
+
+退出 **101**：**0 passed / 2 failed / 1598 filtered out**。bound Cloud 反而返回成功 route；unknown Provider 的错误未包含 unsupported。两项均为预期行为断言失败，不是编译、队列或空匹配错误。构建 1m24s、队列 1m27s，日志 `/tmp/screenpipe-006-qa.zM0KxGH9/t006-red.log`。
+
+修复后首次定向回归：
+
+```bash
+SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached SCREENPIPE_ENCRYPT_STORE=0 \
+  bun run test:tauri --bin screenpipe-app -- \
+  local_ai_ provider_stage1_ test_build_models_json \
+  connections_derive_independent_routes connection_protocols_map \
+  connection_without_protocol two_connections_write connection_api_key \
+  known_providers_still_map acp_provider_never_falls_back custom_without_url \
+  --nocapture
+```
+
+退出 **0**：**55 passed / 0 failed / 1549 filtered out**；构建 1m20s、队列 1m24s、测试 0.02s，日志 `/tmp/screenpipe-006-qa.zM0KxGH9/t006-native-first.log`。这是中间版本证据，早于后续 Chat/Activity、模式 probe 与 endpoint 兼容调整，不能替代最新代码回归。
+
+最新定向回归：
+
+```bash
+export PATH="$(dirname "$(rustup which cargo)"):$PATH"
+SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached SCREENPIPE_ENCRYPT_STORE=0 \
+  bun run test:tauri --bin screenpipe-app -- \
+  local_ai_ provider_stage1_ test_build_models_json \
+  connections_derive_independent_routes connection_protocols_map \
+  connection_without_protocol two_connections_write connection_api_key \
+  known_providers_still_map acp_provider_never_falls_back custom_without_url \
+  activity_history::tests::a_model_preset_keeps_running_raw_pi_attended \
+  activity_history::tests::the_selected_agent_preset_wins_over_the_default_preset \
+  processing_preserves_the_configured_provider_and_scopes_tools \
+  --nocapture
+```
+
+退出 **0**：主进程 **61 passed / 0 failed / 1 ignored / 1546 filtered out**；构建 1m25s、队列 1m32s、主测试 0.08s。模式 driver 另起两个隔离原生子进程，各 **1 passed / 0 failed / 1607 filtered out**，均耗时 0.01s，分别打印 `native managed=false; provider admission enforced for both scopes` 与 `native managed=true; provider admission enforced for both scopes`。列表中 ignored 的 `local_ai_t006_isolated_admission_probe` 已被 driver 显式执行，不是漏跑；子进程结果与主进程数字分开记录，不累加冒充独立用例数。日志 `/tmp/screenpipe-006-qa.zM0KxGH9/t006-native-latest.log`。既有 unused/dead-code 警告仍在，未运行 `cargo fix`。
+
+在同一源码上补跑两种构建/feature 组合，过滤集合与上一命令完全一致；以下定义 `filters` 后可原样复验：
+
+```bash
+export PATH="$(dirname "$(rustup which cargo)"):$PATH"
+filters=(
+  local_ai_ provider_stage1_ test_build_models_json
+  connections_derive_independent_routes connection_protocols_map
+  connection_without_protocol two_connections_write connection_api_key
+  known_providers_still_map acp_provider_never_falls_back custom_without_url
+  activity_history::tests::a_model_preset_keeps_running_raw_pi_attended
+  activity_history::tests::the_selected_agent_preset_wins_over_the_default_preset
+  processing_preserves_the_configured_provider_and_scopes_tools
+)
+SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached SCREENPIPE_ENCRYPT_STORE=0 \
+  bun run test:tauri --bin screenpipe-app --features e2e -- "${filters[@]}" --nocapture
+SCREENPIPE_LOCAL_EDITION=0 SCREENPIPE_I18N_MODE=cached SCREENPIPE_ENCRYPT_STORE=0 \
+  bun run test:tauri --bin screenpipe-app -- "${filters[@]}" --nocapture
+```
+
+实际执行使用展开后的同一参数序列，各命令退出 **0**：
+
+| 编译环境 / feature | 主测试结果 | 隔离模式 probe | 构建 / 队列 / 主测试 | 日志 |
+|---|---|---|---|---|
+| `SCREENPIPE_LOCAL_EDITION=1` / 默认 | 61 passed / 0 failed / 1 ignored / 1546 filtered | personal、managed 各 1 passed / 1607 filtered | 1m25s / 1m32s / 0.08s | `t006-native-latest.log` |
+| `SCREENPIPE_LOCAL_EDITION=1` / `e2e` | 61 passed / 0 failed / 1 ignored / 1548 filtered | personal、managed 各 1 passed / 1609 filtered | 1m34s / 1m39s / 0.09s | `t006-native-e2e.log` |
+| `SCREENPIPE_LOCAL_EDITION=0` / 默认 | 61 passed / 0 failed / 1 ignored / 1545 filtered | personal、managed 各 1 passed / 1606 filtered | 1m38s / 1m43s / 0.09s | `t006-native-consumer.log` |
+
+日志均位于 `/tmp/screenpipe-006-qa.zM0KxGH9/`。每组两个隔离 probe 均实际执行，各耗时 0.01s，并打印原生 `managed=false/true`；不是 UI override，也不是因主列表 ignored 而跳过。编译环境改变触发了 App 重新编译。`e2e` feature 结果证明当前 feature-gated 模块编译闭合，**不是运行真实 E2E App**；尚未覆盖 `SCREENPIPE_LOCAL_EDITION=0` + `e2e` 的组合，也不证明 Windows/enterprise-build 或完整 App 矩阵通过。
+
+新增测试覆盖：
+
+- `local_ai_t006_bound_cloud_cannot_bypass_provider_admission`、`local_ai_t006_unbound_unknown_is_not_mislabeled_cloud`：拒绝分类与绑定绕过回归。
+- `local_ai_t006_connection_fixture_uses_one_snapshot`、`local_ai_t006_connection_failure_never_uses_legacy_fields`：编译消费 T003 fixture v2 的 missing/null/unknown、连接真值源与 BYOK 合成案例；失效引用、禁用模型及 endpoint/protocol/key/limits 漂移失败，不回退旧字段。fixture JSON 本轮未修改，SHA-256 沿用 §9.4。
+- `local_ai_t006_endpoint_defaults_and_origins_match_dispatch`：共享 fixture 的 origin 等价形式、legacy 与绑定配置、两个 scope、openai/anthropic/native-ollama/custom 覆盖、默认值与空绑定 endpoint 对照，以及相似域名、不同 scheme/port、IPv6 与合法 API path。wiremock `received_requests` 为空，仅证明此 helper 测试没有请求。
+- `local_ai_t006_native_modes_apply_same_admission` / `local_ai_t006_isolated_admission_probe`：复用原生静态模式 seam，在独立子进程验证 personal/managed 均无 Cloud 豁免、两种 scope 均检查。它们仍调用准入 helper，不是运行中的 App/start 验证。
+- `local_ai_t006_admission_snapshot_never_persists_sanitize`：临时插件 store 的不回写与错误分支。
+- `local_ai_t006_activity_uses_connection_model_limits_without_legacy_key`、`local_ai_t006_chat_uses_connection_snapshot_without_legacy_key`：绑定构造不取旧 key/URL，模型 limits 与失效绑定回归。
+
+既有 `test_build_models_json_repairs_ai_genesis_custom_url` 在最新集合通过，但本轮拟追加的 endpoint/models.json 成对断言及全部 legacy 坏 URL 增强写入被权限明确拒绝、**未应用**；未重试或通过其他工具绕过，不能把拟议覆盖记作已通过。
+
+#### 9.6.4 生成噪声与未覆盖项
+
+官方构建重写四份 `src-tauri/gen/schemas/{acl-manifests.json,capabilities.json,desktop-schema.json,macOS-schema.json}`。已检查 diff 和空暂存区，保存 `/tmp/screenpipe-006-qa.zM0KxGH9/t006-generated-schema.diff`，仅对上述四条路径执行 `git restore --worktree`；随后 `git diff --exit-code -- apps/screenpipe-app-tauri/src-tauri/gen/schemas` 退出 0。不还原其他 WIP，不使用 reset；schema 还原不是产品功能变化。
+
+矩阵补跑再次产生同组生成差异：结构化检查仅见 e2e/webdriver ACL、e2e-harness capability 与 Identifier 列表随 feature 改变；完整 diff 保存为 `/tmp/screenpipe-006-qa.zM0KxGH9/t006-generated-schema-matrix.diff`。随后再次只还原上述四条路径并确认 schema 零 diff，暂存区仍为空。
+
+T006 仍未完成：
+
+1. 尚未直接穿过完整 `pi_start_inner` 观测无效配置的目录/文件/扩展/spawn 与 fast reuse 副作用，不能把纯 helper 或空 wiremock 请求冒充完整启动零副作用证据。2026-11-19 可行性核查：`pi_start_inner` 的参数是具体 `tauri::AppHandle`（Wry），`tauri::test::mock_builder()` 只产生 `MockRuntime` handle；调用链上的 `workflows_runtime::assistant_agent_context`、`workflow_recorder_context` 等也固定 `&AppHandle`。要在单测中直接调用完整函数，只能把启动链大范围泛型化（为测试扩大生产改动）或启动真实 App（需用户明确授权）。因此该项保持 blocked；可执行的下一步是用授权的隔离 App 运行断言：非法配置下既有会话不变、项目目录未创建、合成 auth/扩展文件内容不变、本地请求账本为零，且拒绝发生在 fast reuse、目录创建与 spawn 之前。
+2. 三组原生单测组合已见上表，但未运行 `SCREENPIPE_LOCAL_EDITION=0` + `e2e`，未构建/运行这两个 edition 的真实 E2E App，也未覆盖 Windows/enterprise-build；不据有限编译组合勾选完整构建/模式矩阵。
+3. running prompt/queue/tracked queue/steer、`pi_steer_queued`、`pi_set_model`、broker 早返回的实际 session 准入、scope/策略/config 与 fingerprint 仍待 T007；start 前置检查不替代它们。
+4. T008 的 raw Pi/ACP auth/env 与真实无 key adapter、T009 官方绑定生成、T010 TS 适配、T011 完整隔离和 T018/T019 均未由本节完成。前端连接测试路径未在本轮修改或对齐，不以 Rust endpoint helper 证明全前端一致。
+5. 真实 App/Pi/收费 Provider/Keychain/加密/正常异常重启/录制及跨平台矩阵均 not-run。没有安装、替换或停止生产 App/录制，没有新增 commit/merge/push/PR/发布。本地临时日志不是共同交付，源码与编译期 fixture 仍须同树交付。
+
+### 9.7 T007 运行期身份与热切准入（2026-11-19，实现与局部验证完成；前置 T006 未闭合，保持 `[ ]`）
+
+实现（`apps/screenpipe-app-tauri/src-tauri/src/pi.rs`、`chat_control.rs`）：
+
+- `PiManager` 记录 `start_scope`（`PiStartScope`）、`provider_snapshot`（通过准入的实际配置）和 `token_digest`（启动 token 摘要）；`stop()` 清除三项，不把内部用途写入持久化设置或 IPC。
+- `pi_launch_fingerprint(project_dir, token_digest, provider_config, scope)` 把目录、token 摘要、scope 及归一化配置一起哈希；相同启动输入仍复用同一指纹，不同 scope 必须不同。
+- `acquire_pi_conversation_lease` 在同一 pool 锁内、捕获命令队列前调用 `validate_running_session_admission`：
+  - 交互 `UserPreset` 命中无记录或 `LegacyBackground` 的 runtime 时返回 `AI_SESSION_RESTART_REQUIRED`；可信后台可继续向有效 `UserPreset` 会话投递；ACP 保留原运行期语义。
+  - 再用当前设置执行与启动相同的快照准入，遗留 Cloud、已删除/漂移的连接、禁用模型在附加提示上下文或 enqueue 前失败，不回退旧字段。
+- `pi_prompt_inner`、`pi_queue_prompt_inner`、`pi_queue_prompt_tracked_inner` 携带调用方 scope；`pi_steer_inner` 在附加上下文前核验；`pi_steer_queued` 对已入队项只做配置再检，不重新解释来源。`chat_control.rs` 的交互路径固定 `UserPreset`，通知后台固定 `LegacyBackground`。
+- `pi_set_model` 入队前执行同一准入与 `pi_spawn_time_fields_equal`（忽略 provider/model 及时间行，其余 spawn-time 字段变化要求完整重启）；同一 session 的热切请求经 `set_model_guard` 串行，命令完成顺序与身份更新顺序一致。命令成功后 `record_set_model_success` 先核对 `runtime_id`（启动时分配、停止清零），身份一致才用保留的 token 摘要重算指纹并更新 `provider_snapshot`；停止或重建后到达的旧请求被丢弃，失败路径在更新前返回。
+- `pi_update_config(None, None)` 继续只停 chat、不 spawn，清理合同未改（既有 `stop_chat_session_for_clear` 回归仍通过）。
+
+实际命令与结果（官方队列，`debug-dev`）：
+
+```bash
+cd apps/screenpipe-app-tauri
+PATH="$(dirname "$(rustup which cargo)"):$PATH" \
+SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached \
+  bun run test:tauri --bin screenpipe-app -- \
+  "local_ai_t007_" local_ai_fresh_pi_acp_config_preserves_auth_route \
+  normalize_exported_bindings_sorts_constants_in_place --nocapture
+```
+
+退出 **0**：本任务 6 项（`local_ai_t007_running_scope_rules_match_dispatch_contract`、`local_ai_t007_set_model_rejects_spawn_time_field_changes`、`local_ai_t007_set_model_success_updates_reuse_identity`、`local_ai_t007_stale_set_model_cannot_pollute_new_runtime`、`local_ai_t007_running_snapshot_readmission_rejects_stale_and_cloud`、`local_ai_fresh_pi_acp_config_preserves_auth_route`）与 1 项 T009 归一化测试合计 **7 passed / 0 failed / 1608 filtered out / 0.01s**；队列释放 1m 级构建槽后才运行测试。日志 `/tmp/screenpipe-001-t007/t007-t008-final4.log`（此前两次失败均为归一化测试自身的 header 断言写错，实现未改语义，见 §9.9）。
+
+覆盖边界：
+
+- 同一 session 的热切请求由 `set_model_guard` 完全串行，`runtime_id` 阻断停止/重建后的旧请求写入；单测覆盖成功更新与旧 runtime 拒绝。本轮没有真实双命令竞态回放，串行锁本身未做并发压力测试。
+- 失败命令保留原身份由“命令成功后才调用更新”保证；另有准入单测覆盖 spawn-time 字段变化拒绝，无真实失败命令回放。
+- ACP 只沿用既有运行期语义；新增单测不替代真实 ACP adapter。
+
+### 9.8 T008 raw Pi / pi-acp auth 与环境隔离（2026-11-19，实现与局部验证完成；前置 T006 未闭合，保持 `[ ]`）
+
+实现：
+
+- `ensure_pi_config(user_token, provider_config, preserve_screenpipe_auth)` 按 backend 分流：桌面 raw Pi 传 `true`，pi-acp 传 `false`。
+- `merge_pi_auth_file` 在 preserve 模式只升级其他 Provider 的凭据形状；不新增、不删除、不改写既有 `screenpipe` 条目，文件不存在时不创建，存在时仅在内容变化后写入并 `harden_secret_file` 保持 0600。pi-acp 保留既有合并写入合同（有 token 写入、无 token 删除）。
+- 桌面 raw Pi spawn 前移除继承的 `SCREENPIPE_API_KEY`；本地 API 认证上下文由 `SCREENPIPE_LOCAL_API_KEY` 单独提供，不要求用户填写或持久化假 key；pi-acp 环境不受该分支影响。
+
+证据：`local_ai_fresh_pi_acp_config_preserves_auth_route` 在本节上一命令中通过，使用隔离临时目录验证：带/不带产品 token 时旧 `screenpipe` 条目原样保留（含裸字符串形状），openai/anthropic 路由不变；pi-acp 合并与 fresh 初始化只含所选凭据；raw Pi fresh 初始化不创建托管凭据文件；`auth.json` 模式为 0600。边界：未运行真实 adapter、Keychain、真实 App 或无 key 外部服务；“合并函数单测通过”不等于端到端认证链路通过。
+
+### 9.9 T009 官方绑定生成与检查（2026-11-19，实现与局部验证完成；前置 T006 未闭合，保持 `[ ]`）
+
+命令与结果：
+
+```bash
+cd apps/screenpipe-app-tauri
+PATH="$(dirname "$(rustup which cargo)"):$PATH" \
+SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run bindings:generate
+PATH="$(dirname "$(rustup which cargo)"):$PATH" \
+SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run bindings:check
+```
+
+生成与检查均退出 **0**；检查输出 `specta_bindings::tests::tauri_bindings_are_current ... ok`，**1 passed / 0 failed / 1611 filtered out / 0.01s**。T007 身份更新重构后再复跑同一检查（新增私有 helper，不改变命令面），仍 `ok`、**1 passed / 1612 filtered out**；归一化实现收紧后再次复跑，`ok`、**1 passed / 1614 filtered out**。日志 `/tmp/screenpipe-001-t007/t009-generate.log`、`/tmp/screenpipe-001-t007/t009-check-final.log`、`t009-check-after-t007.log`、`t009-check-final2.log`。非交互 shell 的 PATH 原本不含 `cargo`，按 `rustup which cargo` 的同一工具链目录前置 PATH；仍走官方脚本、机器级队列与 sccache，未改用裸 cargo，也未设置临时 profile。
+
+实际生成差异：`lib/utils/tauri.ts` 仅由生成器更新（1 insertion / 2 deletions），`AIPreset.provider` 变为 `provider?: string | null`，`AIProviderType` 不再从绑定导出；未手改该文件。
+
+确定性修复：tauri-specta 2.0.0-rc.20 用 `HashMap` 保存 constants，导出顺序随进程变化，导致 `bindings:check` 在内容等价时随机失败。`src-tauri/src/specta_bindings.rs` 的 `normalize_exported_bindings` 去掉行尾空白后，只对每段**连续的** `export const` 行按名称排序；注释、空行和多行声明的后续行保持原位，不会被丢弃。新增 `normalize_exported_bindings_sorts_constants_in_place` 覆盖排序、注释保留与重复归一化稳定性，并在 §9.7 的 7 项原生回归中通过。构建重写的四份 `src-tauri/gen/schemas/*` 已检查 diff 后仅还原这四条路径，`git status` 在该目录为零；未还原或改动其他 WIP。
+
+### 9.10 T010 TypeScript 无损适配（2026-11-19，实现与局部验证完成；前置 T006 未闭合，保持 `[ ]`）
+
+从 T009 绑定出发，`bun run typecheck` 基线 **58 个 TS error**（`/tmp/screenpipe-001-t007/t010-typecheck-baseline.log`），逐个消费点适配后为 **0**；收尾变更后再跑一次仍为 **0**（`/tmp/screenpipe-001-t007/t010-typecheck-final.log`、`t010-typecheck-5.log`，均退出 0）。
+
+适配原则与落点：
+
+- `lib/model-metadata.ts`：`resolveModelLimits` / `applyResolvedModelLimits` 接受 `string | null | undefined`；未知字符串不获得托管 limits。
+- `lib/utils/validation.ts`：删除已不存在的生成 `AIProviderType` 导入；URL/模型/API key 校验接受缺失、null 与任意字符串，仅对已知 provider 施加附加规则（未知值走通用校验）。
+- `lib/ai/migrate-ai-connections.ts`：无 provider 字符串的 preset 不生成连接（无法映射 wire protocol），原 provider/url/model 原样保留；已绑定 preset 仍不重写。
+- `lib/ai/resolve-connection.ts` 消费侧：已绑定 preset 的解析只看 `connectionId` 与连接协议，缺失/null/未知旧 provider 不影响解析，也不回退旧 url/key。
+- 结构类型放宽：`filterAcpPresets`、`filterEphemeralSideConversationPresets`、`SummaryPresetLike`、`summaryPresetModelLabel`、`PresetLike`、`ParseOpenAiModelListOptions`、`Message`、`ChatMessage` 的 provider 均可为 null；ACP 专用分支使用该分支不变量 `"acp"` 字面量。
+- 会议聊天（`use-meeting-chat.ts`）：非 ACP preset 改走 `buildPiProviderConfigFromPreset(effective, connections)`，`note-view` 传入 `settings.aiConnections`；失效绑定抛错、不启动、不回退旧 url/key/credential。ACP 分支保持 adapter 语义。
+- `lib/workflows/model-provider.ts`：已绑定连接按连接协议接受，旧 provider 缺失/null/未知不再被旧列表提前拒绝；未绑定项仍按已知列表，退役 hosted 模型继续拒绝。`components/workflows/workflow-access.tsx` 同样把已绑定非 ACP preset 视为自定义 Provider；`note-view` 的菜单标签只拼接非空部分。
+- 未使用 `as` 强转掩盖错误、未删除字段、未用 Cloud 占位补齐；连接图与唯一迁移未改。
+
+测试（Bun 1.4.4 / vitest 1.6.1）：
+
+```bash
+cd apps/screenpipe-app-tauri
+bun x vitest run --config vitest.config.ts \
+  lib/ai/resolve-connection.test.ts lib/hooks/__tests__/ai-connections-migration.test.ts \
+  lib/utils/validation.test.ts lib/utils/ai-model-list.test.ts \
+  lib/utils/pick-pipe-preset.test.ts lib/utils/preset-appearance.test.ts \
+  components/meeting-notes/meeting-summary-presets.test.ts \
+  components/meeting-notes/use-meeting-chat.test.tsx lib/chat/external-chat-storage.test.ts \
+  lib/workflows/model-provider.test.ts
+```
+
+结果 **10 files / 106 tests passed**。新增覆盖：`resolve-connection.test.ts` 的“provider 缺失/null/未知时，已绑定连接仍按协议解析且不回退旧字段”；迁移测试的“provider 缺失/null/未知时不迁移，旧字段原样保留”；`use-meeting-chat.test.tsx` 的“失效绑定 fail closed、不使用旧 preset 字段”；`model-provider.test.ts` 的“已绑定 preset 在 provider 缺失/null/未知时仍可用”。边界：本节只有类型与单元测试证据，浏览器 UI/视觉验证（T017/T029）和真实 App 未运行；未知 provider 的执行拒绝由 T006/T007 的原生准入负责，不由 TS 类型层证明。
+
+### 9.11 T011 launcher/harness PID 身份与目录隔离补差（2026-11-19，实现与局部验证完成；前置 T006 未闭合，保持 `[ ]`）
+
+在 §9.3 已交付的 preserve-data/所有权标记、端口 fail-closed、`.migrated-from-global` 基础上，只补 T011 尚未闭合的身份与路径约束：
+
+- `e2e/helpers/app-launcher.ts`：新增 `app-owner.json`，记录本轮 `runId`、`pid` 与 OS 进程身份；`getAppPid()` 跨进程读取时必须同时满足 runId 匹配、pid 文件一致、OS 身份一致，任何一项缺失或不符返回 `null`。`getProcessIdentity()` 在 POSIX 用单次 `ps -p <pid> -o lstart=,comm=`（`LC_ALL=C`）读取创建时间与可执行名，Windows 用单次 PowerShell `Get-Process` 的 `StartTime` 与 `Path`；不读取或持久化命令行参数，查询失败一律 fail closed。`startApp` 在拿不到 PID 或 OS 身份时终止刚启动的进程并拒绝继续；退出事件只清理身份仍匹配的记录；`stopApp` 仍只对本次持有的 `ChildProcess` 发信号，从不按 pid 文件 kill，且不清理其他 run 的有效记录；Windows `taskkill` 也只接收 `ChildProcess` 句柄的 PID，不接收 owner 文件中的 PID。
+- `assertInsideRunDataRoot()`：词法检查位于本轮测试根内，再用 `lstat` 解析已存在祖先（包括悬空链接）的链接目标，拒绝根内链接指向根外；悬空链接不再被误判为缺项。`preparePiAgentDir()` 对目录及 `settings/models/auth.json`、`.migrated-from-global` 逐个文件执行同一检查，任何一个文件本身是越界链接都在写入前拒绝；`prepareE2ERun` 仍在 spawn 前写入空的 synthetic 文件与迁移标记，不导入全局 auth。
+- `e2e/helpers/pi-conversation-harness.ts`：`piHarnessProjectDir()` 复用同一约束；`restartPi()` 在使用显式 `projectDir` 前再次校验，避免绕过默认参数直达 `pi_start`。
+- `e2e/helpers/pi-conversation-harness.test.ts` 新增；`e2e/tsconfig.bun-tests.json` 纳入该文件与 `@wdio/globals/types`。`e2e/specs/screenshot-frame-rate-windows.spec.ts` 改用 `getAppPid()`，不再直接解析 pid 文件。
+
+命令与结果：
+
+```bash
+cd apps/screenpipe-app-tauri
+bun test e2e/helpers/app-launcher.test.ts e2e/helpers/pi-conversation-harness.test.ts
+bun run typecheck
+bun x tsc -p e2e/tsconfig.bun-tests.json --noEmit
+bun x tsc -p e2e/tsconfig.json --noEmit
+```
+
+- launcher/harness 测试 **24 pass / 0 fail / 67 expect**（日志 `/tmp/screenpipe-001-t011/t011-launcher-tests-9.log`）；覆盖本 run 有效身份、OS 身份不符、其他 run、pid 不一致、缺 owner、已退出进程，`stopApp` 不向未知 PID 发信号，Pi 目录越界、目录链接越界，`auth.json` / `.migrated-from-global` 本身为越界链接时拒绝且根外目标内容不变，以及悬空链接指向根外时拒绝且根外目标未被创建。
+- `bun run typecheck` 退出 0、0 error（`t011-typecheck-8.log`）。
+- `e2e/tsconfig.bun-tests.json` 定向检查退出 0、0 行（`t011-e2e-bun-typecheck-7.log`）。
+- 全量 `e2e/tsconfig.json` 仍为退出 2、47 行 / 40 个既有 `Bun` 类型诊断（`t011-e2e-full-typecheck-2.log`），与 T002 记录的既有基线一致，改动文件无新增诊断。
+
+边界：未启动真实 App、TCC、真实 Pi/窗口/录制或 Windows 运行；Windows 的 PowerShell 身份路径与 `taskkill` 身份门控只经代码路径/类型检查，未在 Windows 实机执行。本节证明 helper 合同与 fail-closed 分支，不证明 T033/T034 的真实重启/捕获验收，也不解除 T006 前置。
+
+### 9.12 T012 新装 `local-ai` 种子与去订阅重播种（2026-11-19，实现与局部验证完成；前置 T006 未闭合，保持 `[ ]`）
+
+- Rust `SettingsStore::default()`：新装种子改为 `id=local-ai`、`provider=custom`、`connectionId=None`、`url/model=""`、`apiKey=None`、`defaultPreset=true`、`enterpriseManaged=false`，`aiConnections` 为空；prompt 继续读取前后端共享的 `lib/default-ai-preset.json`，limits 保持 128000/4096。`backfill_default_ai_preset` 继续复用同一构造，组织策略 v2 的空列表例外不变。
+- 前端 `makeDefaultPresets()` 收敛为同一条未配置 `local-ai`（`apiKey=null`、`connectionId=null`、`enterpriseManaged=false`、共享 prompt、128000/4096）；`DEFAULT_SETTINGS`、`normalizeSettingsArrays` 与 onboarding 的空列表回填都调用它，不再按订阅状态生成 `chat`/`pipes`/`screenpipe`。
+- 删除 `upgradeAnonymousDefaultPreset` 及登录时的替换调用：登录、订阅变化、normalize 与跨窗口读取都不再重播种或替换已保存的 ID、模型、prompt、limits。
+- 为承载未配置形态，`lib/hooks/use-settings.tsx` 的本地 `AIPreset` 类型补 `enterpriseManaged`、`connectionId` 与 custom `apiKey: string | null`；未使用 cast 或删除字段。
+- 既有历史读取迁移（`pi`→`screenpipe-cloud` provider、`pi-agent`→`screenpipe-cloud` id、退役 Claude 模型 lane）本次未改动，仍由 T019 的迁移保真范围统一处理；本节只保证新种子/登录/normalize 路径不再新增改写。
+
+命令与结果：
+
+```bash
+cd apps/screenpipe-app-tauri
+bun x vitest run --config vitest.config.ts lib/hooks/__tests__/settings-collection-normalization.test.ts
+bun x vitest run --config vitest.config.ts lib/hooks/__tests__/settings-collection-normalization.test.ts components/onboarding/engine-startup.test.tsx lib/acp-rollout.test.ts
+bun x vitest run --config vitest.config.ts <default-settings/logout/legacy-cloud/selector/use-pi-models 共 10 文件>
+bun run typecheck
+export PATH="$(dirname "$(rustup which cargo)"):$PATH"
+SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached SCREENPIPE_ENCRYPT_STORE=0 bun run test:tauri --bin screenpipe-app -- default_preset_is_unconfigured persisted_preset_ids_are_not_renamed valid_settings_without_presets organization_empty_presets --nocapture
+```
+
+- 归一化测试 **12 passed**（`t012-normalization-1.log`）；连同 `engine-startup`、`acp-rollout` 共 **3 files / 52 tests passed**（`t012-frontend-tests-1.log`）。
+- 默认设置、登出持久化、旧 Cloud 修复、preset 选择器与 `use-pi-models` 共 **10 files / 54 tests passed**（`t012-frontend-tests-2.log`）。
+- `bun run typecheck` 退出 0、0 error（`t012-typecheck-2.log`）。
+- 原生定向回归经官方队列、`debug-dev`、`pre_build.js`：**4 passed / 0 failed / 1612 filtered out**，构建 1m22s（`t012-store-native-1.log`）；覆盖默认种子字段、旧 ID/prompt/limits 不被 backfill 改写、空列表回填与组织策略 v2 例外。构建重写的四份 `src-tauri/gen/schemas/*` 已仅按该四路径还原，`git diff --exit-code` 退出 0。
+
+边界：未运行浏览器 UI/视觉（T017/T029）、reset/listen 的真实运行期路径或真实 App；旧历史迁移的保留/移除由 T019 决定，本节不把“未改动”表述为已验收。
+
+### 9.13 T013 保存/执行分离、连接检查与发现前置边界（2026-11-19，实现与局部验证完成；前置 T006 未闭合，保持 `[ ]`）
+
+- `lib/utils/validation.ts` 新增 `isUnconfiguredLocalAiPreset()`：仅当 `id=local-ai`、`provider=custom`、`connectionId` 为空、`url/model/apiKey` 均为空白时成立。只有该形态豁免 `validateAiPresetConnectionFields` 的 endpoint/model/key 校验，并让 `shouldRequireAiPresetConnectionTest` / `requiresAiPresetConnectionTest(provider, preset)` 跳过连接检查；普通空 custom、`local-ai` 的其他字段偏离仍按原规则。已绑定项（`connectionId` 非空）也跳过旧字段校验，改由连接图决定保存与探测。
+- 两个保存入口接入同一判定：设置页 `isFormValid` 允许保存该未配置种子；rewind selector 的提交按钮不再因空 model 禁用，且 test-section 对该形态隐藏。设置页 `runDiagnostics` 在 `connectionMode` 或未配置种子时直接返回，diagnostics 区块同样隐藏，避免用旧 `url/apiKey` 发起探测。
+- `lib/utils/ai-preset-connection.ts`：未配置种子在任何请求前拒绝；显式 `screenpipe-cloud` / `pi` alias 始终拒绝，即使携带有效 `connectionId`；ACP 也在此入口拒绝，保持其独立 sign-in/backend 合同。已绑定项先走 `resolvePresetConnection()`，六类错误原样以 `PresetConnectionError.code` 抛出且 `fetch` 零调用，随后只用连接快照（协议派生 provider、`connection.endpoint`、启用模型 id、`connection.apiKey`）构造探测；未提供连接图按 `missing_connection` fail closed；未知/null provider 的完整绑定仍按连接探测。未绑定兼容路径先要求非空 model，并按既有 Provider 规则要求 key（OpenAI/Anthropic/Gemini custom；本地无 key custom 与 Ollama 不受影响），custom 在请求前执行 `validateAiProviderUrl`（http(s)、Gemini 精确入口）。两条路径都对最终 endpoint 执行 http(s)+host 校验（`assertHttpEndpoint`），与 Rust 连接 endpoint 校验对齐。
+- 连接测试与发现都拒绝托管网关 origin：`lib/ai/hosted-gateway.ts` 每次都解析原生 `getAiGatewayBaseUrl()`，并同时比较固定默认网关 `https://api.screenpipe.com/v1` 与原生解析出的运行期网关（e2e 构建可覆盖为 loopback）；按规范化 origin 比较，大小写/默认端口/路径不改变判定，相似域名不误伤。解析失败时不发请求；测试通过模块注入固定网关地址，不构成生产绕过。
+- `lib/ai/discover-models.ts`：不支持的协议在构造 URL/发请求前抛 `unsupported_protocol`；Gemini 缺凭据抛 `missing_credential`；无法解析的 Base URL 与托管网关 origin 抛 `invalid_endpoint`。发现请求设置 `redirect: "manual"` 与原生 `maxRedirections: 0`，3xx/opaque-redirect 在读取正文前拒绝；既有 1 MB 正文上限、非 2xx 状态码脱敏与超时映射保持不变。
+- 连接测试新增 `redirect: "manual"` 与 `maxRedirections: 0`，3xx/opaque-redirect 在读取正文前拒绝，凭据不会随跳转发出。resolver 的入参收窄为 `PresetConnectionSelection`（`connectionId` + `model`），行为不变，使连接检查复用同一解析入口。
+- `resolve-connection.test.ts` 固化该未配置种子不可执行（`missing_connection`），并以表驱动覆盖已绑定项的六类 resolver 错误先失败、旧 `url/apiKey` 不参与快照。
+
+命令与结果：
+
+```bash
+cd apps/screenpipe-app-tauri
+bun x vitest run --config vitest.config.ts lib/utils/validation.test.ts lib/ai/resolve-connection.test.ts lib/utils/ai-preset-connection.test.ts lib/ai/discover-models.test.ts
+bun x vitest run --config vitest.config.ts lib/utils/validation.test.ts lib/ai/resolve-connection.test.ts lib/utils/ai-preset-connection.test.ts lib/ai/discover-models.test.ts lib/utils/gemini-preset.test.ts lib/dev/browser-tauri-mock.test.ts components/settings/__tests__/ai-connections-panel.test.tsx
+bun x vitest run --config vitest.config.ts components/rewind/ai-presets-selector.test.tsx components/settings/__tests__/brain-overview.test.tsx lib/acp-rollout.test.ts
+bun run typecheck
+```
+
+- 定向四文件 **91 passed / 0 failed**（`t013-focused-8.log`）。
+- 连同 Gemini preset、browser mock 与连接面板的既有测试 **7 files / 142 tests passed**（`t013-related-8.log`）。
+- 导入两个编辑器的既有组件回归 `ai-presets-selector.test.tsx`、`brain-overview.test.tsx`、`acp-rollout.test.ts` 共 **3 files / 114 tests passed**，其中 selector 30 项（`t013-ui-imports-5.log`）。
+- `bun run typecheck` 退出 0、0 error（`t013-typecheck-10.log`）。
+- 以上为最终代码上的复跑；日志位于 `/tmp/screenpipe-001-t013/`。
+- 额外运行完整 `bun run test:vitest`：**648 files passed / 1 failed**、**7314 tests passed / 1 failed**（`t013-full-vitest-1.log`）。唯一失败为 `components/workflows/workflow-run-progress.test.tsx` 的日期文案断言（依赖宿主时区；`TZ=UTC` 下 9/9 通过，见 `t013-unrelated-workflow-1.log`）。该测试导入 `@screenpipe/workflows-ui`，不经过本节改动的 validation/resolver/probe/discovery 文件；如实记为环境相关失败，不并入 T013 通过数，完整套件基线由 T030 统一验收。
+
+边界：未运行浏览器 UI/交互视觉（T014 的渲染/键盘/窄屏回归、T017/T029），未启动真实 App、真实 Provider 或原生构建；T020 仍拥有完整的错误分类/脱敏与 UI/日志出口范围，本节只新增“请求前拒绝”与既有错误透传，不把 Provider 原文脱敏表述为已完成。托管 origin 检查是前端防线，Rust 派发准入仍是最终边界；未配置种子只是可保存状态，未证明任何实际会话可启动。
+
+### 9.14 T014 两个 preset 入口的连接绑定、保真与窄屏回归（2026-11-19，部分实现与局部验证；编辑器内新建/切换 ACP 入口待补；前置 T006 未闭合，保持 `[ ]`）
+
+- 设置页（`components/settings/ai-presets.tsx`）：完整有效绑定即使旧 provider 缺失/null/未知也可保存，`isFormValid` 只要求连接存在且模型在该连接的启用目录内；保存保留原 provider（含缺失/null/未知）、connectionId、ID、prompt、apiKey 与 limits，未编辑绑定的完整保存结果逐字段等于原项。hosted alias 即使带有效连接也禁止保存，必须先显式选择连接完成修复。切换连接时仅新项或 hosted 修复采用协议派生 provider；已有缺失/null/未知/已知旧值原样保留，也不再清空旧 `url`/`apiKey`，共享 `aiConnections` 保持原样。空 prompt 不再被 `DEFAULT_PROMPT` 覆盖（校验允许空值，仅对 1–9 字符报错）；连接模式跳过已知模型的 limits 自动改写、模型目录拉取与 Ollama `/api/show`，避免打开即重写未编辑字段或发请求。
+- rewind 入口（`components/rewind/ai-presets-selector.tsx`）：`AIPresetDialog` 此前在重建 `defaultPreset` 与提交时丢掉 `connectionId`，现两处显式传递；编辑已绑定项时保留缺失/null/未知 provider 与 null apiKey，不再用 `openai`/空串预填，空 prompt 同样保留。`AIProviderConfig` 新增连接模式表单：只展示连接列表与启用模型，重绑改 `connectionId`/首个启用模型并按上述规则处理 provider，不动旧 `url`/`apiKey`；未配置 `local-ai` 种子在连接列表为空或有连接时都可保存，连接失效/模型停用/hosted alias 未修复时显示提示并禁止提交，`handleSubmit` 对 `fireEvent.submit` 绕过 disabled 的直接提交执行同一组校验，不自动换连接或模型。连接模式下跳过 OpenAI/Ollama 模型发现、ChatGPT 目录、Ollama `/api/show` 与 limits 自动改写，不向旧 `url`/key 发请求，也不显示连接测试；测试仍由连接面板负责。
+- 绑定 preset 的 endpoint/key 不在编辑器出现，显式连接编辑仍只在 `ai-connections-panel.tsx`，本轮该文件无逻辑修改。未绑定旧项沿用既有 BYOK 兼容表单，这是 `ai-presets-legacy-cloud.test.tsx` 已要求的修复路径（“Use an API key”后出现空 URL 且不联网），本任务未删除该入口；连接模式按 provider 分流，ACP preset 不受连接模式接管：新增回归证明 `aiConnections` 非空时已有 ACP preset 仍渲染 ACP 分支、保存保留 `provider: "acp"` 与 `acpAgent`、不发发现请求（该测试把 `AcpAgentPicker` 固定为 stub，只证明路由与保存，不证明真实选择器可用）。连接存在时设置编辑器内“新建 ACP preset/切换现有项到 ACP”的入口不可见，这是 Provider 已交付（HEAD `65401868e` 已存在）的连接模式表单形态；本任务未补该入口，列为 T014 未闭合项，不能据此宣称 ACP 完整保留。另有 `lib/chat/imported-chat-preset.ts` 的导入聊天路径可创建 ACP preset（`lib/chat/imported-chat-preset.test.ts` 覆盖，受 rollout 与 managed 策略门控，非本编辑器路径，未运行其 UI），不构成等价编辑入口。
+- 窄屏：rewind 弹出层的 `min-w-[500px]` 改为 `min-w-[min(500px,calc(100vw-2rem))]`，避免 500px 最小宽在窄屏溢出；最终视觉证据仍由 T017 的 browser mock 提供。
+- 新增 `components/settings/ai-presets.test.tsx` 覆盖设置页的 ID/prompt/limits 保真（含空 prompt）、null/缺失/未知 provider 有效绑定保存、重绑保留 legacy 字段、hosted alias 修复门控、打开绑定项（OpenAI 与 Ollama）零发现请求与零 limits 改写、取消零写入、禁用保存点击零写入、连接存在时 ACP preset 保持 ACP 分支且保存不自动选 Cloud、无连接种子（有/无 `aiConnections`）可保存且零请求、无连接时 provider 卡键盘可达与 320px 视口下控件可达；`components/rewind/ai-presets-selector.test.tsx` 新增 “AIPresetDialog connection binding” 一组，覆盖完整 `AIPresetDialog` 的绑定展示、启用模型过滤、重绑保留 legacy 字段、取消、焦点落入对话框、零连接探测、hosted 修复门控、未知 provider 保留、null provider 保存、绕过 disabled 的直接 `fireEvent.submit` 被同一组校验拒绝（连接缺失/模型停用/hosted alias），以及种子在有/无连接时均可保存、绑定 Ollama 零 `/api/show`。既有 `ai-presets-connection-binding.test.tsx`、`ai-presets-legacy-cloud.test.tsx`、`ai-connections-panel.test.tsx` 继续通过。
+
+命令与结果：
+
+```bash
+cd apps/screenpipe-app-tauri
+bun x vitest run --config vitest.config.ts components/settings/ai-presets.test.tsx components/rewind/ai-presets-selector.test.tsx
+bun x vitest run --config vitest.config.ts components/settings/ai-presets.test.tsx components/rewind/ai-presets-selector.test.tsx components/settings/__tests__/ai-presets-connection-binding.test.tsx components/settings/__tests__/ai-presets-legacy-cloud.test.tsx components/settings/__tests__/ai-connections-panel.test.tsx components/settings/ai-provider-choices.test.tsx components/settings/__tests__/connection-credential-forms.test.tsx components/activity-ledger.test.tsx components/chat/standalone/composer-controls-row.effort.test.tsx components/chat/standalone/composer-controls-row.test.tsx components/meeting-notes/meeting-chat-panel.test.tsx components/settings/__tests__/brain-overview.test.tsx components/settings/__tests__/live-view-ai-composer.test.tsx components/settings/pipe-preset-chain.test.tsx components/workflows/workflow-model-selector.test.tsx lib/acp-rollout.test.ts
+bun run typecheck
+```
+
+- 两个 T014 直接测试文件 **60 passed / 0 failed**（`t014-ui-tests-6.log`）。
+- 连同导入两个编辑器的既有 UI 回归 **16 files / 284 tests passed**（`t014-related-5.log`）；该数字与 §9.13 的套件有重叠，不相加。
+- `bun run typecheck` 退出 0、0 error（`t014-typecheck-6.log`）。
+- 日志位于 `/tmp/screenpipe-001-t014/`。
+
+边界：jsdom 不计算布局，窄屏只证明控件存在与可访问，不证明实际视觉；T017 的 browser mock 仍需补设置页、rewind 与窄屏截图。未运行真实 App、ACP 登录、真实 Provider 或原生构建；连接面板的模型发现/删除引用规则沿用既有测试，本节未新增运行期派发证据。零连接旧 BYOK 表单沿用既有兼容路径；已有 ACP preset 的连接存在回归只覆盖路由与保存（picker 为 stub），连接存在时编辑器内新建/切换 ACP 入口不可见是 T014 未闭合项，导入聊天创建 ACP 的路径仅有既有单测、未跑 UI。
+
+## 10. 边界声明
+
+- 本文件不是“功能已实现”或“SC 已通过”的声明。
+- Provider 分支自记测试数字、历史 `review-stage1.md`、静态代码定位均不替代本规格的运行证据。
+- 本轮还完成明确授权的 E2E launcher 交付与隔离单测/类型检查；后续 T004–T006 已有官方队列原生单测证据，分别记录于 §9.4–§9.6。它们不替代真实 App、模型、capture 或重启验收；未执行项目继续保持 not-run。
+- 2026-11-19 T007–T014 的实现与局部回归记录于 §9.7–§9.14；因前置 T006 的完整 `pi_start_inner` 零副作用与真实构建矩阵证据未闭合，八项在 `tasks.md` 保持 `[ ]`，不视为 FR/SC 通过。T014 另标注为部分实现：连接存在时编辑器内新建/切换 ACP 的入口缺失，待补实现与真实 picker 回归。

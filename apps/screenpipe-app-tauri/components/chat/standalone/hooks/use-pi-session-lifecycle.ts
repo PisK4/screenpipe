@@ -373,7 +373,8 @@ export function usePiSessionLifecycle({
       return {
         backend: "acp",
         acpAgent: p.acpAgent,
-        provider: p.provider,
+        // 该分支只在 provider === "acp" 时进入，字面量即真实执行值。
+        provider: "acp",
         url: p.url || "",
         model: p.model || p.acpAgent?.id || "",
         apiKey: p.apiKey || null,

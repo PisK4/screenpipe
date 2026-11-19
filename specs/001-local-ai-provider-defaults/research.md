@@ -14,11 +14,15 @@
 
 ## R2 — 沿用非空 preset 与现有恢复合同
 
+> 本节“不纳入 Connection/密钥位置迁移”是原规划限制，已由 2026-11-18 决定 A（R11）替代；非空与恢复不变量保留。
+
 - **Decision**: 所有构建的新装及确实缺失的列表回填一条 `id="local-ai"`、`provider="custom"`、空 `url/model`、无 `apiKey`、`defaultPreset=true` 的未配置项。保留现有 prompt/限制默认规则；前后端用同一合同 fixture 校验身份与字段语义。只在新装或列表缺失时播种，不凭“看起来像默认值”替换已经持久化的 Cloud。`SettingsStore::default()` 直接构造该未配置项；`init_store` 的缺项回填复用同一构造。已保存的旧占位项保留原 ID，不在登录或订阅状态变化时按 isPro 重播种。
 - **Rationale**: `src-tauri/src/store.rs:345` 以非空列表或组织策略 v2 判定健康；`:487` 保存健康快照。默认种子在 `:2071`，空列表回填在 `:2882`，新装分支在 `:2930`。前端 `makeDefaultPresets`、`DEFAULT_SETTINGS`、`normalizeSettingsArrays`、登录重播种、跨窗口监听及 reset 都可能重新引入 Cloud 或覆盖已编辑字段。范围扩大后不再需要按运行时模式选择种子，但组织策略 v2 的空列表例外与非空健康约束都保留。Stage 1 的 Rust `screenpipe-cloud` 种子与前端 `screenpipe`/`chat`/`pipes` 三套 ID 必须收敛为单一 `local-ai` 合同，否则新装与测试各断言一种。
 - **Alternatives considered**: 空列表会改变恢复不变量；迁移 Connection/Model/Role 或密钥位置超出本轮；无条件替换 Cloud 会破坏旧配置与引用；按订阅重播种已复现会覆盖 prompt、ID 与限制。
 
 ## R3 — 保存配置与执行配置是两种检查
+
+> 本节“不新增持久化连接结构”已由 R11 替代为复用已合入模型；provider 无损表示和保存/执行分离仍是目标。下文缺失/未知 provider 待修复指未绑定旧项，完整有效绑定以连接协议为准，旧值原样保留。
 
 - **Decision**: 只有 `local-ai` 的明确未配置形态允许在桌面保存空 endpoint/model，并跳过连接测试；该项始终不可执行。其他待修复项可保留原状并关闭编辑器，不要求联网才能保留现有数据。有效配置的执行检查仍要求正确 Provider、模型及相应 endpoint。缺失/未知 Provider 不能被既有 `sanitize_legacy_fields` 归一化成可执行 custom；读取和保存必须保留其原始字段并得到待修复结果，直到用户显式修复，不能用清空模型、endpoint 或凭据来实现阻断。
 - **Rationale**: `lib/utils/validation.ts:283` 目前对缺失 Provider 返回无错误；`src-tauri/src/store.rs:1774` 的 serde default 与 `:1806` 会补 Cloud；`:2287` 把未知 Provider 改成 custom。设置表单 `components/settings/ai-presets.tsx:386` 强制模型和成功的连接测试，直接复用会使有意未配置无法保存。需要分别覆盖原始配置读取、保存与派发，不能只依靠最终枚举映射。
@@ -72,4 +76,13 @@
 - **Rationale**: `scripts/native-build-queue.ts:83` 静态确认将 args 透传 Cargo；尚未运行 filtered native tests。`e2e/helpers/app-launcher.ts:40` 会杀占用端口的进程；必须使用独立目录、独立测试实例、端口预检且冲突立即停止。默认 no-recording lane 不能证明录制持续。Stage 1 之后 `pi-conversation-harness.ts:204` 的 Cloud 启动会被拒绝，现有 lane 必须按新合同改写。
 - **Alternatives considered**: 裸 Cargo 回退违反工程约束；旧 `chat-local-ai-gateway` 本来就经过 Cloud，不能证明桌面零托管请求；用 health/running flag 代替可持久读取的新记录不能满足 SC-005。
 
-研究中没有剩余的需求澄清项。以上是设计决定；实现、编译、模型请求与实机验收均尚未执行。
+## R11 — 决定 A：以已合入连接模型为当前基线（2026-11-18）
+
+- **Decision**: 用户明确选择 A。接受 Provider merge `dee87bb405f9e14409c6613a8901bc33d33904e9` 中的 `Settings.aiConnections`、`AIPreset.connectionId` 与 `migrateAiConnections()`；修订观察点为 `Master-2@01e9093478ebdda5f04c244419788899e24b9e2e`。R2/R3 中“不纳入 Connection/密钥位置迁移”的旧限制被此决定替代；原研究行号与历史判断保留。
+- **Rationale**: 当前产品已将连接协议、endpoint、凭据、模型目录与 preset 角色/选择分开；退回旧 preset-only 合同会使 fixture、普通保存和真实派发互相矛盾。复用当前 schema/迁移，禁止第二套 schema 或第二条 migration，保留 001 的托管拒绝、身份和数据保护目标。
+- **连接解析**: `lib/ai/resolve-connection.ts` 从绑定连接及启用模型构造同一快照，model limits 优先于 preset/base。六类 resolver 错误与 URL/origin 检查独立；完整有效绑定不因旧 provider 缺失/null/未知而失败，旧值保留、执行 provider 由协议派生；未绑定旧项的缺失/未知仍待修复，显式旧 Cloud/hosted alias 仍拒绝。失效绑定不回退旧字段。R7 的默认 endpoint 规则仅用于真正未迁移的兼容路径，不能让空 connection endpoint 自动补默认地址。ACP 先分流，OAuth 保留独立凭据来源。
+- **迁移边界**: 旧 key 在连接、绑定、旧位置清空同批安全保存后转移；保留 ID/default/prompt/model/limits/无关设置，不按 endpoint/key 合并连接、不复制 preset limits 为 model 显式 options。已绑定项不重迁移；重复运行、ID 碰撞、保存失败、快照恢复必须证明凭据不丢失和既有连接不覆盖。
+- **已见差额，非验收**: 当前 migration 在 `conn:<id>` 已存在且 preset 未绑定时直接复用该连接、绑定并清空旧 key，没有证明目标数据/凭据一致；T019 须覆盖冲突和同批写入失败，不把现实现当成安全合同。Rust provider 无损表示仍是 T004 目标。
+- **恢复与验证**: fixture version 2 区分 pre/post migration，迁移副作用独立于分析计数。旧版只读 preset key 可能无法使用已迁移配置，JSON 兼容不等于凭据/派发兼容；不自动反向搬 key。006 只在 fixture 正式进入共同提交后固定 commit/blob/sourceCaseId，当前未授权实施 006。
+
+研究中没有剩余的需求澄清项。以上是设计决定；当前采纳与静态观察不证明实现、模型请求或实机验收通过，实际结果见 acceptance。

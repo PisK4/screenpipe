@@ -142,6 +142,7 @@ import {
   aiPresetConnectionFingerprint,
   extractAiProviderErrorMessage,
   isAiApiKeyRequired,
+  isUnconfiguredLocalAiPreset,
   shouldRequireAiPresetConnectionTest,
   validateAiPresetConnectionFields,
   validateAiProviderUrl,
@@ -427,7 +428,12 @@ const AISection = ({
 
   const isFormValid = useMemo(() => {
     // Name is not required: an empty name gets auto-generated at save time.
-    if (Object.keys(formErrors).length !== 0 || !settingsPreset?.provider) {
+    if (!settingsPreset || Object.keys(formErrors).length !== 0) {
+      return false;
+    }
+    // 完整有效绑定即使旧 provider 缺失/null 也可保存，由连接协议派生执行。
+    const bindingWithoutProvider = connectionMode && Boolean(boundConnection);
+    if (!settingsPreset.provider && !bindingWithoutProvider) {
       return false;
     }
     if (settingsPreset.provider === "acp") {
@@ -438,6 +444,15 @@ const AISection = ({
         (settingsPreset.acpAgent?.id !== "custom" ||
           Boolean(settingsPreset.acpAgent?.command?.trim()));
       return hasAgent && !acpInstallBlocked;
+    }
+    // hosted alias 必须显式修复，不能带着旧标识保存成仍不可执行的配置。
+    if (connectionMode && isHostedScreenpipeProvider(settingsPreset.provider)) {
+      return false;
+    }
+    // 明确的桌面 local-ai 未配置项允许空 endpoint/model、无 key 保存并跳过
+    // 连接测试；resolver 仍会拒绝执行。
+    if (isUnconfiguredLocalAiPreset(settingsPreset)) {
+      return true;
     }
     if (connectionMode) {
       // 只认可“连接存在 + 模型在该连接的启用目录里”。
@@ -509,7 +524,7 @@ const AISection = ({
       if (!settings.aiPresets.length) {
         const defaultPreset = {
           ...presetToSave,
-          prompt: settingsPreset?.prompt || DEFAULT_PROMPT,
+          prompt: settingsPreset?.prompt ?? DEFAULT_PROMPT,
           maxContextChars: settingsPreset?.maxContextChars || 512000,
           defaultPreset: true,
         } as AIPreset;
@@ -533,7 +548,7 @@ const AISection = ({
           if (p.id === preset.id) {
             return {
               ...presetToSave,
-              prompt: settingsPreset?.prompt || DEFAULT_PROMPT,
+              prompt: settingsPreset?.prompt ?? DEFAULT_PROMPT,
               maxContextChars: settingsPreset?.maxContextChars || 512000,
               defaultPreset: p.defaultPreset,
             } as AIPreset;
@@ -553,7 +568,7 @@ const AISection = ({
         // Handle create case (new preset or duplicate)
         const newPreset = {
           ...presetToSave,
-          prompt: settingsPreset?.prompt || DEFAULT_PROMPT,
+          prompt: settingsPreset?.prompt ?? DEFAULT_PROMPT,
           maxContextChars: settingsPreset?.maxContextChars || 512000,
           defaultPreset: false,
         } as AIPreset;
@@ -775,6 +790,7 @@ const AISection = ({
   // Known limits are runtime facts, not user preferences. Re-resolve existing
   // presets too, so old generic defaults stop constraining current models.
   useEffect(() => {
+    if (connectionMode) return;
     if (!resolvedModelLimits || !settingsPreset) return;
     const resolved = applyResolvedModelLimits(settingsPreset, selectedModelMetadata);
     if (
@@ -785,9 +801,10 @@ const AISection = ({
       maxContextChars: resolved.maxContextChars,
       maxTokens: resolved.maxTokens,
     });
-  }, [resolvedModelLimits, selectedModelMetadata, settingsPreset, updateSettingsPreset]);
+  }, [resolvedModelLimits, selectedModelMetadata, settingsPreset, updateSettingsPreset, connectionMode]);
 
   useEffect(() => {
+    if (connectionMode) return;
     if (settingsPreset?.provider !== "native-ollama" || !settingsPreset.model) return;
     let cancelled = false;
     const ollamaBaseUrl = (settingsPreset.url || "http://localhost:11434/v1")
@@ -813,10 +830,12 @@ const AISection = ({
           }]);
     }).catch(() => {});
     return () => { cancelled = true; };
-  }, [settingsPreset?.provider, settingsPreset?.model, settingsPreset?.url]);
+  }, [settingsPreset?.provider, settingsPreset?.model, settingsPreset?.url, connectionMode]);
 
   const runDiagnostics = useCallback(async () => {
     if (settingsPreset?.provider === "screenpipe-cloud" || settingsPreset?.provider === "acp") return;
+    // 已绑定项只在连接面板测试；未配置种子不做任何请求。
+    if (connectionMode || isUnconfiguredLocalAiPreset(settingsPreset)) return;
 
     const testedConnectionFingerprint = aiPresetConnectionFingerprint({
       provider: settingsPreset?.provider,
@@ -1102,7 +1121,7 @@ const AISection = ({
     }
 
     setTestStatus("done");
-  }, [settingsPreset?.provider, settingsPreset?.url, settingsPreset?.apiKey, settingsPreset?.model]);
+  }, [settingsPreset?.id, settingsPreset?.provider, settingsPreset?.url, settingsPreset?.apiKey, settingsPreset?.model, settingsPreset?.connectionId, connectionMode]);
 
   const fetchModels = useCallback(async () => {
     setIsLoadingModels(true);
@@ -1275,6 +1294,7 @@ const AISection = ({
   useEffect(() => {
     // 连接模式不拉取旧 provider 的模型目录；模型来自连接。
     if (connectionMode) return;
+    if (isUnconfiguredLocalAiPreset(settingsPreset)) return;
     if (connectionFieldErrors.url || connectionFieldErrors.apiKey) return;
     if (
       (settingsPreset?.provider === "openai" ||
@@ -1349,6 +1369,14 @@ const AISection = ({
           </h1>
         </div>
 
+        {isHostedScreenpipeProvider(settingsPreset?.provider) && (
+          <p role="alert" className="text-sm text-destructive">
+            {ui(
+              "Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.",
+            )}
+          </p>
+        )}
+
         <ValidatedInput
           id="preset_id"
           label={ui("Preset Name")}
@@ -1381,13 +1409,17 @@ const AISection = ({
               const firstEnabledModel = (connection.models ?? []).find(
                 (model) => model.enabled !== false,
               );
+              const derivedProvider = protocolToPiProvider(
+                connection.protocol,
+              ) as AIPreset["provider"];
+              // 新项或 hosted 修复采用协议派生值；已有缺失/null/未知/已知旧值保留。
+              const provider =
+                preset && !isHostedScreenpipeProvider(preset.provider)
+                  ? settingsPreset?.provider
+                  : derivedProvider;
               updateSettingsPreset({
                 connectionId: connection.id,
-                provider: protocolToPiProvider(
-                  connection.protocol,
-                ) as AIPreset["provider"],
-                url: "",
-                apiKey: "",
+                provider,
                 model: firstEnabledModel?.id ?? "",
               });
             }}
@@ -1971,10 +2003,10 @@ const AISection = ({
       <ValidatedTextarea
         id="customPrompt"
         label={ui("Custom Prompt")}
-        value={settingsPreset?.prompt || DEFAULT_PROMPT}
+        value={settingsPreset?.prompt ?? DEFAULT_PROMPT}
         onChange={handleCustomPromptChange}
         validation={(value) => {
-          if (value.length < 10) {
+          if (value.length > 0 && value.length < 10) {
             return { isValid: false, error: "Prompt must be at least 10 characters" };
           }
           return { isValid: true };
@@ -2056,7 +2088,7 @@ const AISection = ({
           </div>
         )}
 
-      {settingsPreset?.provider !== "screenpipe-cloud" && settingsPreset?.provider !== "acp" && (
+      {settingsPreset?.provider !== "screenpipe-cloud" && settingsPreset?.provider !== "acp" && !connectionMode && !isUnconfiguredLocalAiPreset(settingsPreset) && (
         <div className="w-full border rounded-lg">
           <button
             type="button"

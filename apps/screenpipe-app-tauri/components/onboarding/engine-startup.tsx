@@ -516,14 +516,9 @@ export default function EngineStartup({ handleNextSlide }: EngineStartupProps) {
 
   const ensureDefaultPreset = useCallback(async () => {
     if (settings.aiPresets.length === 0) {
-      const isPro = settings.user?.cloud_subscribed === true;
-      await updateSettings({ aiPresets: makeDefaultPresets(isPro) as any });
+      await updateSettings({ aiPresets: makeDefaultPresets() as any });
     }
-  }, [
-    settings.aiPresets.length,
-    settings.user?.cloud_subscribed,
-    updateSettings,
-  ]);
+  }, [settings.aiPresets.length, updateSettings]);
 
   // Move on as soon as the engine is ready. The activity recap that used to
   // follow this screen added another wait before users could finish setup.

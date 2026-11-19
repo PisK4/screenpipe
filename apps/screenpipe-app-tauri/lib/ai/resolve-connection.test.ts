@@ -128,6 +128,30 @@ describe("resolvePresetConnection", () => {
       ]),
     ).toMatchObject({ ok: false, code: "unsupported_protocol" });
   });
+
+  it("provider 缺失/null/未知时，已绑定连接仍按协议解析且不回退旧字段", () => {
+    for (const provider of [undefined, null, "future-provider"] as const) {
+      const resolved = resolvePresetConnection(preset({ provider }), [WORK]);
+      expect(resolved.ok).toBe(true);
+      if (!resolved.ok) continue;
+      // 执行身份只来自连接，旧 provider/url 原样保留、不参与解析。
+      expect(resolved.value.connection.id).toBe("conn:work");
+      expect(resolved.value.connection.endpoint).toBe(
+        "http://127.0.0.1:1234/v1",
+      );
+    }
+
+    const config = buildPiProviderConfigFromPreset(
+      preset({ provider: null, url: "http://legacy.invalid/v1" }),
+      [WORK],
+    );
+    expect(config).toMatchObject({
+      provider: "custom",
+      connectionId: "conn:work",
+      protocol: "openai-completions",
+      url: "http://127.0.0.1:1234/v1",
+    });
+  });
 });
 
 describe("buildPiProviderConfigFromPreset", () => {
@@ -186,5 +210,111 @@ describe("protocolToPiProvider", () => {
     expect(protocolToPiProvider("anthropic-messages")).toBe("anthropic");
     expect(protocolToPiProvider("gemini")).toBe("custom");
     expect(protocolToPiProvider("ollama")).toBe("native-ollama");
+  });
+});
+
+describe("local-ai 未配置与已绑定失败顺序", () => {
+  const seed: AIPreset = {
+    id: "local-ai",
+    provider: "custom",
+    url: "",
+    model: "",
+    apiKey: null,
+    connectionId: null,
+    maxContextChars: 128_000,
+    maxTokens: 4096,
+    defaultPreset: true,
+    enterpriseManaged: false,
+    prompt: "",
+  };
+
+  it("未配置种子不可执行，也不借用任何连接", () => {
+    expect(resolvePresetConnection(seed, [WORK])).toMatchObject({
+      ok: false,
+      code: "missing_connection",
+    });
+
+    for (const connections of [[WORK], [], null]) {
+      try {
+        buildPiProviderConfigFromPreset(seed, connections);
+        throw new Error("expected throw");
+      } catch (error) {
+        expect(error).toBeInstanceOf(PresetConnectionError);
+        expect((error as PresetConnectionError).code).toBe("missing_connection");
+      }
+    }
+  });
+
+  it("六类 resolver 错误先失败，旧 url/key 不参与也不回退", () => {
+    const legacy = {
+      url: "http://legacy.invalid/v1",
+      apiKey: "legacy-key",
+    };
+    const cases: Array<{
+      code: string;
+      current: AIPreset;
+      connections: AIConnection[];
+    }> = [
+      {
+        code: "missing_connection",
+        current: preset({ ...legacy, connectionId: null }),
+        connections: [WORK],
+      },
+      {
+        code: "missing_model",
+        current: preset({ ...legacy, model: "" }),
+        connections: [WORK],
+      },
+      {
+        code: "disabled_model",
+        current: preset({ ...legacy, model: "disabled-model" }),
+        connections: [WORK],
+      },
+      {
+        code: "missing_endpoint",
+        current: preset(legacy),
+        connections: [connection({ endpoint: "  " })],
+      },
+      {
+        code: "missing_credential",
+        current: preset(legacy),
+        connections: [
+          connection({
+            protocol: "anthropic-messages",
+            endpoint: "https://api.anthropic.com/v1",
+            apiKey: null,
+          }),
+        ],
+      },
+      {
+        code: "unsupported_protocol",
+        current: preset(legacy),
+        connections: [connection({ protocol: "not-a-protocol" as never })],
+      },
+    ];
+
+    for (const { code, current, connections } of cases) {
+      expect(resolvePresetConnection(current, connections)).toMatchObject({
+        ok: false,
+        code,
+      });
+      try {
+        buildPiProviderConfigFromPreset(current, connections);
+        throw new Error("expected throw");
+      } catch (error) {
+        expect(error).toBeInstanceOf(PresetConnectionError);
+        expect((error as PresetConnectionError).code).toBe(code);
+      }
+    }
+  });
+
+  it("已绑定项只用连接的 endpoint/key/启用模型构造快照", () => {
+    const config = buildPiProviderConfigFromPreset(
+      preset({ url: "http://legacy.invalid/v1", apiKey: "legacy-key" }),
+      [WORK],
+    );
+    expect(config.url).toBe("http://127.0.0.1:1234/v1");
+    expect(config.apiKey).toBe("sk-work");
+    expect(config.model).toBe("qwen3-8b");
   });
 });

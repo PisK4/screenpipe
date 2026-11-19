@@ -3243,12 +3243,11 @@ export type AIConnectionProtocol = "openai-completions" | "openai-codex-response
  * 连接内的一条模型目录记录。`source` 为 `manual` 或 `discovered`。
  */
 export type AIModelEntry = { id: string; enabled?: boolean; maxTokens?: number | null; maxContextChars?: number | null; supportsImages?: boolean | null; source?: string }
-export type AIPreset = { id: string; prompt: string; provider: AIProviderType; acpAgent?: AcpAgentPresetConfig | null; url?: string; model?: string; defaultPreset: boolean; enterpriseManaged?: boolean; apiKey: string | null; maxContextChars: number; maxTokens?: number;
+export type AIPreset = { id: string; prompt: string; provider?: string | null; acpAgent?: AcpAgentPresetConfig | null; url?: string; model?: string; defaultPreset: boolean; enterpriseManaged?: boolean; apiKey: string | null; maxContextChars: number; maxTokens?: number;
 /**
  * 绑定的 AI 连接 ID；迁移后每个可执行 preset 都指向一条连接。
  */
 connectionId?: string | null }
-export type AIProviderType = "openai" | "openai-chatgpt" | "native-ollama" | "custom" | "screenpipe-cloud" | "acp" | "pi" | "anthropic"
 export type AcpAgentConfig = {
 /**
  * Registry id (for example `codex-acp`) or `custom`.

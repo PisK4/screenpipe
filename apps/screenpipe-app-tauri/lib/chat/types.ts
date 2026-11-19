@@ -155,7 +155,7 @@ export interface Message {
   contentBlocks?: ContentBlock[];
   sourceCitations?: SourceCitation[];
   model?: string;
-  provider?: string;
+  provider?: string | null;
   retryPrompt?: string;
   interruptedBySteer?: boolean;
   steeredResponse?: boolean;

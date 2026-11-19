@@ -15,6 +15,12 @@ export type ResolvedPresetConnection = {
   model: AIModelEntry;
 };
 
+/** 解析只需要这两个稳定字段；连接检查可以复用同一入口而不构造完整 preset。 */
+export type PresetConnectionSelection = Pick<
+  AIPreset,
+  "connectionId" | "model"
+>;
+
 export type ResolveErrorCode =
   | "missing_connection"
   | "missing_model"
@@ -62,7 +68,7 @@ export function isAIConnectionProtocol(
  */
 export function protocolToPiProvider(
   protocol: AIConnectionProtocol,
-): string {
+): NonNullable<AIPreset["provider"]> {
   switch (protocol) {
     case "openai-codex-responses":
       return "openai-chatgpt";
@@ -95,7 +101,7 @@ function protocolRequiresCredential(protocol: AIConnectionProtocol): boolean {
  * `preset.provider === "acp"`。
  */
 export function resolvePresetConnection(
-  preset: AIPreset,
+  preset: PresetConnectionSelection,
   connections: AIConnection[] | null | undefined,
 ): ResolveResult {
   const connectionId = preset.connectionId?.trim();

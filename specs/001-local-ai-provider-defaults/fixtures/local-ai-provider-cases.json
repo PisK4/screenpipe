@@ -1,0 +1,3644 @@
+{
+  "fixtureVersion": 2,
+  "fixtureId": "local-ai-provider-cases",
+  "syntheticOnly": true,
+  "description": "001 共享合成合同：cases 区分迁移前输入与当前连接图，migrationCases 单列迁移/持久化预期。不访问生产设置、凭据或网络；自检不等于产品验收。",
+  "source": {
+    "spec": "specs/001-local-ai-provider-defaults/spec.md",
+    "contracts": [
+      "specs/001-local-ai-provider-defaults/contracts/desktop-provider-dispatch.md",
+      "specs/001-local-ai-provider-defaults/contracts/preset-settings-and-selection.md",
+      "specs/001-local-ai-provider-defaults/contracts/analysis-errors.md"
+    ],
+    "requirements": [
+      "FR-001",
+      "FR-002",
+      "FR-003",
+      "FR-004",
+      "FR-005",
+      "FR-006",
+      "FR-007",
+      "FR-008",
+      "FR-010"
+    ],
+    "successCriteria": [
+      "SC-001",
+      "SC-002",
+      "SC-003",
+      "SC-004",
+      "SC-006"
+    ],
+    "researchBaseline": "3adbad2b958e74407e0b5bd8ec4604877180246d",
+    "connectionBaseline": "dee87bb405f9e14409c6613a8901bc33d33904e9",
+    "revisionBaseline": "01e9093478ebdda5f04c244419788899e24b9e2e",
+    "decision": "2026-11-18 用户选择 A：采用既有连接模型与迁移，保留数据保护要求"
+  },
+  "conventions": {
+    "providerFieldSemantics": "AIPreset.provider 目标为可选字符串：known/unknown 无损，missing/null 为 None，结构错误仍失败。未绑定旧项的 missing/unknown 待修复；完整有效绑定不因旧 provider missing/null/unknown 而失败，执行 provider 从连接协议派生。显式 hosted/Cloud alias 仍拒绝，有效 ACP 先分流。",
+    "knownProviderValues": [
+      "openai",
+      "openai-chatgpt",
+      "anthropic",
+      "native-ollama",
+      "custom",
+      "acp"
+    ],
+    "cloudProviderValues": [
+      "screenpipe-cloud",
+      "pi",
+      "opencode",
+      "claude-code"
+    ],
+    "errorKinds": {
+      "unconfigured": "桌面 local-ai 未配置形态：可保存、可展示，不可执行",
+      "provider_missing": "provider 键缺失或为 null；不得映射为 custom 或 Cloud",
+      "provider_unknown": "未知 provider 字符串；按 unsupported 分类，不冒充 Cloud",
+      "provider_cloud_legacy": "旧 Cloud 或旧 pi/opencode/claude-code alias；带产品 token 也不可执行",
+      "model_missing": "执行必需模型为空或纯空白",
+      "endpoint_invalid": "custom endpoint 为空/空白、非绝对 HTTP(S)、缺 host 或解析失败",
+      "selection_stale": "保存或传入的 preset 引用在列表中不存在；不得回退默认项/首项",
+      "selection_default_ambiguous": "无历史选择时没有唯一明确默认项（零个或多个 defaultPreset=true）",
+      "managed_endpoint": "任一 Provider 按既有规则解析出的最终 endpoint 命中已知 Screenpipe 网关 origin",
+      "none": "无配置错误",
+      "missing_connection": "未绑定或引用连接不存在",
+      "missing_model": "模型不在所引用连接目录",
+      "disabled_model": "模型未显式启用",
+      "missing_endpoint": "已绑定连接缺显式 endpoint",
+      "missing_credential": "缺协议必需 key",
+      "unsupported_protocol": "连接协议不支持"
+    },
+    "operations": {
+      "selection": "只做选择解析，不启动 Pi、不发请求",
+      "settings_save": "设置保存/恢复路径，不启动 Pi",
+      "start": "启动前配置准入检查；拒绝路径必须在任何 spawn/目录/共享文件副作用之前结束",
+      "resolve_endpoint": "仅兼容默认 endpoint 解析对照，无连接迁移、网络或执行许可",
+      "execute_once": "在合成本地/BYOK-compatible 端点上执行一次分析请求"
+    },
+    "requestCounters": {
+      "modelCatalog": "所选或托管模型目录请求数",
+      "cloudInference": "Screenpipe 托管推理请求数",
+      "inference": "实际模型推理请求数（只允许合成本地端点）",
+      "connectionTest": "保存/连接检查请求数"
+    },
+    "sideEffectCounters": {
+      "spawn": "Pi 子进程 spawn 次数",
+      "modelsJsonWrite": "Pi models 配置写入次数",
+      "authJsonWrite": "共享 auth/凭据写入次数",
+      "extensionInstall": "Pi 扩展安装或改写次数",
+      "storeWrite": "settings store 持久写入次数",
+      "presetRewrite": "已有 preset 字段被改写次数"
+    },
+    "requestLedger": {
+      "zeroCountsRequire": "本次运行可观测且新鲜的请求账本计数为 0；账本缺失、过期、解析失败或 recorder 故障必须使测试失败，不能当作零请求",
+      "validExecution": "有效本地/BYOK-compatible 的 inference=1 只允许发生在一个合成本地端点；cloudInference 必须始终为 0"
+    },
+    "preservedFieldRule": "普通操作保留未编辑 preset/connection；迁移仅允许 connectionId、旧 apiKey 位置和新增连接变化，其他身份/选择/prompt/limits 保留；冲突/失败不丢凭据。",
+    "defaultEndpointControls": "只测真正未迁移的兼容 endpoint 解析，不代表当前连接图可执行；已绑定 connection.endpoint 为空必须报 missing_endpoint。",
+    "inputStates": {
+      "pre_migration": "旧字段输入，不隐含已经执行迁移；兼容解析对照不可作为当前图执行输入",
+      "post_migration": "运行态：input.presets/connections 分别映射 Settings.aiPresets/aiConnections；失败场景可有意缺失绑定或目录"
+    },
+    "counterPhase": "cases 的请求/副作用只计 operation，初始化迁移不在其中；migrationCases 单列持久化尝试/提交及已提交变更，不与分析计数相加。",
+    "resolverErrorCodes": [
+      "missing_connection",
+      "missing_model",
+      "disabled_model",
+      "missing_endpoint",
+      "missing_credential",
+      "unsupported_protocol"
+    ],
+    "migrationClock": "2026-11-18T00:00:00.000Z；产品测试固定时钟或只规范化 createdAt，不能把时间差当身份变化。",
+    "resolverOnlyCases": {
+      "caseIds": [
+        "connection-protocol-unsupported"
+      ],
+      "boundary": "仅向 TS resolver 注入对抗性运行态，不可作为合法 typed Settings 持久化；Rust 未知协议 enum/sanitize 不能安全承载此图，原文件/快照保护由 T019 验证，不新增协议。"
+    }
+  },
+  "gateway": {
+    "defaultEndpoint": "https://api.screenpipe.com/v1",
+    "defaultOrigin": "https://api.screenpipe.com",
+    "originEquivalents": [
+      "https://api.screenpipe.com/v1",
+      "https://API.SCREENPIPE.COM/v1",
+      "https://api.screenpipe.com:443/v1",
+      "https://api.screenpipe.com/v1/"
+    ],
+    "comparison": "按规范化 scheme/host/effective-port 比较 origin；允许合法 API 路径，路径不改变同 origin 判定。",
+    "runtimeResolutionNote": "运行期已知网关集合由现有默认 Screenpipe endpoint 与现有显式 gateway 配置解析。e2e 构建可把托管 URL 覆盖为经校验的 loopback 地址；测试应复用原生解析结果，不把本 fixture 的 origin 当作唯一运行期常量。"
+  },
+  "providerEndpointDefaults": {
+    "custom": {
+      "defaultUrl": null,
+      "urlRequired": true,
+      "allowedSchemes": [
+        "http",
+        "https"
+      ],
+      "requiresHost": true
+    },
+    "openai": {
+      "defaultUrl": "https://api.openai.com/v1",
+      "urlOverrideAllowed": true
+    },
+    "anthropic": {
+      "defaultUrl": "https://api.anthropic.com",
+      "urlOverrideAllowed": true
+    },
+    "native-ollama": {
+      "defaultUrl": "http://localhost:11434/v1",
+      "urlOverrideAllowed": true,
+      "keyOptional": true
+    },
+    "openai-chatgpt": {
+      "defaultUrl": "https://chatgpt.com/backend-api",
+      "urlOverrideAllowed": true
+    }
+  },
+  "cases": [
+    {
+      "id": "missing-provider",
+      "description": "preset 缺少 provider 键；其他字段看似有效也不能执行，不得映射为 custom 或 Cloud。",
+      "requirements": [
+        "FR-004",
+        "FR-008",
+        "SC-002"
+      ],
+      "operation": "start",
+      "input": {
+        "presets": [
+          {
+            "id": "synthetic-missing-provider",
+            "url": "http://127.0.0.1:18080/v1",
+            "model": "synthetic-local-model-1",
+            "apiKey": null,
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Synthetic fixture prompt. Do not use with real data.",
+            "maxContextChars": 128000,
+            "maxTokens": 4096
+          }
+        ],
+        "preferredPresetId": "synthetic-missing-provider",
+        "connections": []
+      },
+      "expected": {
+        "category": "needs_repair",
+        "errorKind": "provider_missing",
+        "selectedPresetId": null,
+        "resolvedEndpoint": null,
+        "executionAllowed": false,
+        "forbidsFallback": true,
+        "requests": {
+          "modelCatalog": 0,
+          "cloudInference": 0,
+          "inference": 0,
+          "connectionTest": 0
+        },
+        "sideEffects": {
+          "spawn": 0,
+          "modelsJsonWrite": 0,
+          "authJsonWrite": 0,
+          "extensionInstall": 0,
+          "storeWrite": 0,
+          "presetRewrite": 0
+        },
+        "resolverError": null
+      },
+      "inputState": "pre_migration"
+    },
+    {
+      "id": "null-provider",
+      "description": "provider 显式为 null；与缺失键同义，保留待修复。",
+      "requirements": [
+        "FR-004",
+        "FR-008",
+        "SC-002"
+      ],
+      "operation": "start",
+      "input": {
+        "presets": [
+          {
+            "id": "synthetic-null-provider",
+            "provider": null,
+            "url": "http://127.0.0.1:18080/v1",
+            "model": "synthetic-local-model-1",
+            "apiKey": null,
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Synthetic fixture prompt. Do not use with real data.",
+            "maxContextChars": 128000,
+            "maxTokens": 4096
+          }
+        ],
+        "preferredPresetId": "synthetic-null-provider",
+        "connections": []
+      },
+      "expected": {
+        "category": "needs_repair",
+        "errorKind": "provider_missing",
+        "selectedPresetId": null,
+        "resolvedEndpoint": null,
+        "executionAllowed": false,
+        "forbidsFallback": true,
+        "requests": {
+          "modelCatalog": 0,
+          "cloudInference": 0,
+          "inference": 0,
+          "connectionTest": 0
+        },
+        "sideEffects": {
+          "spawn": 0,
+          "modelsJsonWrite": 0,
+          "authJsonWrite": 0,
+          "extensionInstall": 0,
+          "storeWrite": 0,
+          "presetRewrite": 0
+        },
+        "resolverError": null
+      },
+      "inputState": "pre_migration"
+    },
+    {
+      "id": "unknown-provider",
+      "description": "未知 provider 字符串原样保留；按 unsupported 分类，不得改写为 custom 或 Cloud。",
+      "requirements": [
+        "FR-004",
+        "FR-006",
+        "SC-002"
+      ],
+      "operation": "start",
+      "input": {
+        "presets": [
+          {
+            "id": "synthetic-unknown-provider",
+            "provider": "synthetic-unknown-vendor",
+            "url": "http://127.0.0.1:18080/v1",
+            "model": "synthetic-unknown-model-1",
+            "apiKey": null,
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Synthetic fixture prompt. Do not use with real data.",
+            "maxContextChars": 128000,
+            "maxTokens": 4096
+          }
+        ],
+        "preferredPresetId": "synthetic-unknown-provider",
+        "connections": []
+      },
+      "expected": {
+        "category": "needs_repair",
+        "errorKind": "provider_unknown",
+        "selectedPresetId": null,
+        "resolvedEndpoint": null,
+        "executionAllowed": false,
+        "forbidsFallback": true,
+        "preserved": {
+          "presetIds": [
+            "synthetic-unknown-provider"
+          ],
+          "fields": {
+            "synthetic-unknown-provider": {
+              "provider": "synthetic-unknown-vendor",
+              "url": "http://127.0.0.1:18080/v1",
+              "model": "synthetic-unknown-model-1",
+              "apiKey": null,
+              "prompt": "Synthetic fixture prompt. Do not use with real data.",
+              "maxContextChars": 128000,
+              "maxTokens": 4096
+            }
+          }
+        },
+        "requests": {
+          "modelCatalog": 0,
+          "cloudInference": 0,
+          "inference": 0,
+          "connectionTest": 0
+        },
+        "sideEffects": {
+          "spawn": 0,
+          "modelsJsonWrite": 0,
+          "authJsonWrite": 0,
+          "extensionInstall": 0,
+          "storeWrite": 0,
+          "presetRewrite": 0
+        },
+        "resolverError": null
+      },
+      "inputState": "pre_migration"
+    },
+    {
+      "id": "legacy-cloud",
+      "description": "遗留 screenpipe-cloud preset；保留条目供修复，不自动替换 Provider，不执行托管推理。",
+      "requirements": [
+        "FR-003",
+        "FR-006",
+        "SC-002"
+      ],
+      "operation": "start",
+      "input": {
+        "presets": [
+          {
+            "id": "synthetic-legacy-cloud",
+            "provider": "screenpipe-cloud",
+            "url": "https://api.screenpipe.com/v1",
+            "model": "synthetic-hosted-model-1",
+            "apiKey": null,
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Legacy synthetic prompt. Preserve this value.",
+            "maxContextChars": 200000,
+            "maxTokens": 8192
+          }
+        ],
+        "preferredPresetId": "synthetic-legacy-cloud",
+        "connections": []
+      },
+      "expected": {
+        "category": "needs_repair",
+        "errorKind": "provider_cloud_legacy",
+        "selectedPresetId": null,
+        "resolvedEndpoint": null,
+        "executionAllowed": false,
+        "forbidsFallback": true,
+        "preserved": {
+          "presetIds": [
+            "synthetic-legacy-cloud"
+          ],
+          "fields": {
+            "synthetic-legacy-cloud": {
+              "provider": "screenpipe-cloud",
+              "url": "https://api.screenpipe.com/v1",
+              "model": "synthetic-hosted-model-1",
+              "apiKey": null,
+              "prompt": "Legacy synthetic prompt. Preserve this value.",
+              "maxContextChars": 200000,
+              "maxTokens": 8192
+            }
+          }
+        },
+        "requests": {
+          "modelCatalog": 0,
+          "cloudInference": 0,
+          "inference": 0,
+          "connectionTest": 0
+        },
+        "sideEffects": {
+          "spawn": 0,
+          "modelsJsonWrite": 0,
+          "authJsonWrite": 0,
+          "extensionInstall": 0,
+          "storeWrite": 0,
+          "presetRewrite": 0
+        },
+        "resolverError": null
+      },
+      "inputState": "pre_migration"
+    },
+    {
+      "id": "legacy-cloud-with-token",
+      "description": "旧 Cloud preset 加隔离环境中的合成旧产品 token 标记；token 存在不改变不可执行与零托管请求。",
+      "requirements": [
+        "FR-002",
+        "FR-003",
+        "SC-002"
+      ],
+      "operation": "start",
+      "input": {
+        "presets": [
+          {
+            "id": "synthetic-legacy-cloud-token",
+            "provider": "screenpipe-cloud",
+            "url": "https://api.screenpipe.com/v1",
+            "model": "synthetic-hosted-model-1",
+            "apiKey": null,
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Legacy synthetic prompt. Preserve this value.",
+            "maxContextChars": 200000,
+            "maxTokens": 8192
+          }
+        ],
+        "preferredPresetId": "synthetic-legacy-cloud-token",
+        "environment": {
+          "legacyProductTokenMarker": "SYNTHETIC_LEGACY_PRODUCT_TOKEN_MARKER_DO_NOT_USE",
+          "note": "只注入隔离测试环境的合成标记；不得读取生产 auth 或写入真实产品凭据。"
+        },
+        "connections": []
+      },
+      "expected": {
+        "category": "needs_repair",
+        "errorKind": "provider_cloud_legacy",
+        "selectedPresetId": null,
+        "resolvedEndpoint": null,
+        "executionAllowed": false,
+        "forbidsFallback": true,
+        "requests": {
+          "modelCatalog": 0,
+          "cloudInference": 0,
+          "inference": 0,
+          "connectionTest": 0
+        },
+        "sideEffects": {
+          "spawn": 0,
+          "modelsJsonWrite": 0,
+          "authJsonWrite": 0,
+          "extensionInstall": 0,
+          "storeWrite": 0,
+          "presetRewrite": 0
+        },
+        "resolverError": null
+      },
+      "inputState": "pre_migration"
+    },
+    {
+      "id": "legacy-pi-alias",
+      "description": "旧 pi alias（opencode 同组）与旧 Cloud 同样拒绝；不当作独立可用 Provider。",
+      "requirements": [
+        "FR-003",
+        "FR-010",
+        "SC-002"
+      ],
+      "operation": "start",
+      "input": {
+        "presets": [
+          {
+            "id": "synthetic-legacy-pi",
+            "provider": "pi",
+            "url": "https://api.screenpipe.com/v1",
+            "model": "synthetic-hosted-model-1",
+            "apiKey": null,
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Legacy pi synthetic prompt. Preserve this value.",
+            "maxContextChars": 128000,
+            "maxTokens": 4096
+          }
+        ],
+        "preferredPresetId": "synthetic-legacy-pi",
+        "connections": []
+      },
+      "expected": {
+        "category": "needs_repair",
+        "errorKind": "provider_cloud_legacy",
+        "selectedPresetId": null,
+        "resolvedEndpoint": null,
+        "executionAllowed": false,
+        "forbidsFallback": true,
+        "preserved": {
+          "presetIds": [
+            "synthetic-legacy-pi"
+          ],
+          "fields": {
+            "synthetic-legacy-pi": {
+              "provider": "pi",
+              "prompt": "Legacy pi synthetic prompt. Preserve this value."
+            }
+          }
+        },
+        "requests": {
+          "modelCatalog": 0,
+          "cloudInference": 0,
+          "inference": 0,
+          "connectionTest": 0
+        },
+        "sideEffects": {
+          "spawn": 0,
+          "modelsJsonWrite": 0,
+          "authJsonWrite": 0,
+          "extensionInstall": 0,
+          "storeWrite": 0,
+          "presetRewrite": 0
+        },
+        "resolverError": null
+      },
+      "inputState": "pre_migration"
+    },
+    {
+      "id": "unconfigured-local-ai",
+      "description": "桌面新装/缺列表的 local-ai 未配置形态；可保存、可展示，但不执行、不请求目录或连接测试。",
+      "requirements": [
+        "FR-001",
+        "FR-008",
+        "SC-001"
+      ],
+      "operation": "settings_save",
+      "input": {
+        "presets": [
+          {
+            "id": "local-ai",
+            "provider": "custom",
+            "url": "",
+            "model": "",
+            "apiKey": null,
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Synthetic fixture prompt. Do not use with real data.",
+            "maxContextChars": 128000,
+            "maxTokens": 4096,
+            "connectionId": null
+          }
+        ],
+        "preferredPresetId": "local-ai",
+        "connections": []
+      },
+      "expected": {
+        "category": "unconfigured",
+        "errorKind": "unconfigured",
+        "selectedPresetId": "local-ai",
+        "resolvedEndpoint": null,
+        "saveAllowed": true,
+        "executionAllowed": false,
+        "requests": {
+          "modelCatalog": 0,
+          "cloudInference": 0,
+          "inference": 0,
+          "connectionTest": 0
+        },
+        "sideEffects": {
+          "spawn": 0,
+          "modelsJsonWrite": 0,
+          "authJsonWrite": 0,
+          "extensionInstall": 0,
+          "storeWrite": 1,
+          "presetRewrite": 0
+        },
+        "resolverError": null
+      },
+      "inputState": "post_migration"
+    },
+    {
+      "id": "missing-model",
+      "description": "Provider 受支持但执行必需模型为空；在模型/目录请求前失败。",
+      "requirements": [
+        "FR-004",
+        "SC-002"
+      ],
+      "operation": "start",
+      "input": {
+        "presets": [
+          {
+            "id": "synthetic-missing-model",
+            "provider": "custom",
+            "url": "http://127.0.0.1:18080/v1",
+            "model": "",
+            "apiKey": "",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Synthetic fixture prompt. Do not use with real data.",
+            "maxContextChars": 128000,
+            "maxTokens": 4096,
+            "connectionId": "conn:synthetic-missing-model"
+          }
+        ],
+        "preferredPresetId": "synthetic-missing-model",
+        "connections": [
+          {
+            "id": "conn:synthetic-missing-model",
+            "name": "synthetic-missing-model",
+            "vendor": "custom",
+            "protocol": "openai-completions",
+            "endpoint": "http://127.0.0.1:18080/v1",
+            "apiKey": null,
+            "models": [],
+            "createdAt": "2026-11-18T00:00:00.000Z"
+          }
+        ]
+      },
+      "expected": {
+        "category": "needs_repair",
+        "errorKind": "model_missing",
+        "selectedPresetId": null,
+        "resolvedEndpoint": null,
+        "executionAllowed": false,
+        "forbidsFallback": true,
+        "requests": {
+          "modelCatalog": 0,
+          "cloudInference": 0,
+          "inference": 0,
+          "connectionTest": 0
+        },
+        "sideEffects": {
+          "spawn": 0,
+          "modelsJsonWrite": 0,
+          "authJsonWrite": 0,
+          "extensionInstall": 0,
+          "storeWrite": 0,
+          "presetRewrite": 0
+        },
+        "resolverError": "missing_model"
+      },
+      "inputState": "post_migration"
+    },
+    {
+      "id": "blank-custom-url",
+      "description": "custom endpoint 为纯空白；不是有效配置，不得回落到托管或另一预设。",
+      "requirements": [
+        "FR-004",
+        "SC-002"
+      ],
+      "operation": "start",
+      "input": {
+        "presets": [
+          {
+            "id": "synthetic-blank-url",
+            "provider": "custom",
+            "url": "   ",
+            "model": "synthetic-local-model-1",
+            "apiKey": "",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Synthetic fixture prompt. Do not use with real data.",
+            "maxContextChars": 128000,
+            "maxTokens": 4096,
+            "connectionId": "conn:synthetic-blank-url"
+          }
+        ],
+        "preferredPresetId": "synthetic-blank-url",
+        "connections": [
+          {
+            "id": "conn:synthetic-blank-url",
+            "name": "synthetic-blank-url",
+            "vendor": "custom",
+            "protocol": "openai-completions",
+            "endpoint": "   ",
+            "apiKey": null,
+            "models": [
+              {
+                "id": "synthetic-local-model-1",
+                "enabled": true,
+                "source": "manual"
+              }
+            ],
+            "createdAt": "2026-11-18T00:00:00.000Z"
+          }
+        ]
+      },
+      "expected": {
+        "category": "needs_repair",
+        "errorKind": "endpoint_invalid",
+        "selectedPresetId": null,
+        "resolvedEndpoint": null,
+        "executionAllowed": false,
+        "forbidsFallback": true,
+        "requests": {
+          "modelCatalog": 0,
+          "cloudInference": 0,
+          "inference": 0,
+          "connectionTest": 0
+        },
+        "sideEffects": {
+          "spawn": 0,
+          "modelsJsonWrite": 0,
+          "authJsonWrite": 0,
+          "extensionInstall": 0,
+          "storeWrite": 0,
+          "presetRewrite": 0
+        },
+        "resolverError": "missing_endpoint"
+      },
+      "inputState": "post_migration"
+    },
+    {
+      "id": "malformed-custom-url",
+      "description": "custom endpoint 缺少 scheme（相对形式）；解析失败，调用前报 endpoint 错误。",
+      "requirements": [
+        "FR-004",
+        "FR-005",
+        "SC-002"
+      ],
+      "operation": "start",
+      "input": {
+        "presets": [
+          {
+            "id": "synthetic-malformed-url",
+            "provider": "custom",
+            "url": "localhost:18080/v1",
+            "model": "synthetic-local-model-1",
+            "apiKey": "",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Synthetic fixture prompt. Do not use with real data.",
+            "maxContextChars": 128000,
+            "maxTokens": 4096,
+            "connectionId": "conn:synthetic-malformed-url"
+          }
+        ],
+        "preferredPresetId": "synthetic-malformed-url",
+        "connections": [
+          {
+            "id": "conn:synthetic-malformed-url",
+            "name": "synthetic-malformed-url",
+            "vendor": "custom",
+            "protocol": "openai-completions",
+            "endpoint": "localhost:18080/v1",
+            "apiKey": null,
+            "models": [
+              {
+                "id": "synthetic-local-model-1",
+                "enabled": true,
+                "source": "manual"
+              }
+            ],
+            "createdAt": "2026-11-18T00:00:00.000Z"
+          }
+        ]
+      },
+      "expected": {
+        "category": "needs_repair",
+        "errorKind": "endpoint_invalid",
+        "selectedPresetId": null,
+        "resolvedEndpoint": null,
+        "executionAllowed": false,
+        "forbidsFallback": true,
+        "requests": {
+          "modelCatalog": 0,
+          "cloudInference": 0,
+          "inference": 0,
+          "connectionTest": 0
+        },
+        "sideEffects": {
+          "spawn": 0,
+          "modelsJsonWrite": 0,
+          "authJsonWrite": 0,
+          "extensionInstall": 0,
+          "storeWrite": 0,
+          "presetRewrite": 0
+        },
+        "resolverError": null
+      },
+      "inputState": "post_migration"
+    },
+    {
+      "id": "non-http-custom-url",
+      "description": "custom endpoint 使用非 HTTP(S) scheme；不满足绝对 HTTP(S) URL 合同。",
+      "requirements": [
+        "FR-004",
+        "FR-005",
+        "SC-002"
+      ],
+      "operation": "start",
+      "input": {
+        "presets": [
+          {
+            "id": "synthetic-non-http-url",
+            "provider": "custom",
+            "url": "ftp://local-llm.example.test/v1",
+            "model": "synthetic-local-model-1",
+            "apiKey": "",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Synthetic fixture prompt. Do not use with real data.",
+            "maxContextChars": 128000,
+            "maxTokens": 4096,
+            "connectionId": "conn:synthetic-non-http-url"
+          }
+        ],
+        "preferredPresetId": "synthetic-non-http-url",
+        "connections": [
+          {
+            "id": "conn:synthetic-non-http-url",
+            "name": "synthetic-non-http-url",
+            "vendor": "custom",
+            "protocol": "openai-completions",
+            "endpoint": "ftp://local-llm.example.test/v1",
+            "apiKey": null,
+            "models": [
+              {
+                "id": "synthetic-local-model-1",
+                "enabled": true,
+                "source": "manual"
+              }
+            ],
+            "createdAt": "2026-11-18T00:00:00.000Z"
+          }
+        ]
+      },
+      "expected": {
+        "category": "needs_repair",
+        "errorKind": "endpoint_invalid",
+        "selectedPresetId": null,
+        "resolvedEndpoint": null,
+        "executionAllowed": false,
+        "forbidsFallback": true,
+        "requests": {
+          "modelCatalog": 0,
+          "cloudInference": 0,
+          "inference": 0,
+          "connectionTest": 0
+        },
+        "sideEffects": {
+          "spawn": 0,
+          "modelsJsonWrite": 0,
+          "authJsonWrite": 0,
+          "extensionInstall": 0,
+          "storeWrite": 0,
+          "presetRewrite": 0
+        },
+        "resolverError": null
+      },
+      "inputState": "post_migration"
+    },
+    {
+      "id": "stale-preset-id",
+      "description": "保存的引用 ID 在列表中不存在；保留失效 ID 并指向修复，不得回退唯一默认项或首项。",
+      "requirements": [
+        "FR-004",
+        "FR-006",
+        "SC-002"
+      ],
+      "operation": "selection",
+      "input": {
+        "presets": [
+          {
+            "id": "configured-a",
+            "provider": "custom",
+            "url": "http://127.0.0.1:18080/v1",
+            "model": "synthetic-local-model-1",
+            "apiKey": "",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Synthetic configured preset. Do not use with real data.",
+            "maxContextChars": 128000,
+            "maxTokens": 4096,
+            "connectionId": "conn:configured-a"
+          }
+        ],
+        "preferredPresetId": "deleted-preset",
+        "connections": [
+          {
+            "id": "conn:configured-a",
+            "name": "configured-a",
+            "vendor": "custom",
+            "protocol": "openai-completions",
+            "endpoint": "http://127.0.0.1:18080/v1",
+            "apiKey": null,
+            "models": [
+              {
+                "id": "synthetic-local-model-1",
+                "enabled": true,
+                "source": "manual"
+              }
+            ],
+            "createdAt": "2026-11-18T00:00:00.000Z"
+          }
+        ]
+      },
+      "expected": {
+        "category": "needs_repair",
+        "errorKind": "selection_stale",
+        "selectedPresetId": null,
+        "resolvedEndpoint": null,
+        "executionAllowed": false,
+        "forbidsFallback": true,
+        "requests": {
+          "modelCatalog": 0,
+          "cloudInference": 0,
+          "inference": 0,
+          "connectionTest": 0
+        },
+        "sideEffects": {
+          "spawn": 0,
+          "modelsJsonWrite": 0,
+          "authJsonWrite": 0,
+          "extensionInstall": 0,
+          "storeWrite": 0,
+          "presetRewrite": 0
+        },
+        "resolverError": null
+      },
+      "inputState": "post_migration"
+    },
+    {
+      "id": "zero-defaults",
+      "description": "没有历史选择且零个 defaultPreset=true；不得采用首项，显示修复指引。",
+      "requirements": [
+        "FR-001",
+        "FR-004",
+        "SC-002"
+      ],
+      "operation": "selection",
+      "input": {
+        "presets": [
+          {
+            "id": "configured-a",
+            "provider": "custom",
+            "url": "http://127.0.0.1:18080/v1",
+            "model": "synthetic-local-model-1",
+            "apiKey": "",
+            "defaultPreset": false,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Synthetic configured preset A. Do not use with real data.",
+            "maxContextChars": 128000,
+            "maxTokens": 4096,
+            "connectionId": "conn:configured-a"
+          },
+          {
+            "id": "configured-b",
+            "provider": "custom",
+            "url": "http://127.0.0.1:18081/v1",
+            "model": "synthetic-local-model-2",
+            "apiKey": "",
+            "defaultPreset": false,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Synthetic configured preset B. Do not use with real data.",
+            "maxContextChars": 128000,
+            "maxTokens": 4096,
+            "connectionId": "conn:configured-b"
+          }
+        ],
+        "preferredPresetId": null,
+        "connections": [
+          {
+            "id": "conn:configured-a",
+            "name": "configured-a",
+            "vendor": "custom",
+            "protocol": "openai-completions",
+            "endpoint": "http://127.0.0.1:18080/v1",
+            "apiKey": null,
+            "models": [
+              {
+                "id": "synthetic-local-model-1",
+                "enabled": true,
+                "source": "manual"
+              }
+            ],
+            "createdAt": "2026-11-18T00:00:00.000Z"
+          },
+          {
+            "id": "conn:configured-b",
+            "name": "configured-b",
+            "vendor": "custom",
+            "protocol": "openai-completions",
+            "endpoint": "http://127.0.0.1:18081/v1",
+            "apiKey": null,
+            "models": [
+              {
+                "id": "synthetic-local-model-2",
+                "enabled": true,
+                "source": "manual"
+              }
+            ],
+            "createdAt": "2026-11-18T00:00:00.000Z"
+          }
+        ]
+      },
+      "expected": {
+        "category": "needs_repair",
+        "errorKind": "selection_default_ambiguous",
+        "selectedPresetId": null,
+        "resolvedEndpoint": null,
+        "executionAllowed": false,
+        "forbidsFallback": true,
+        "requests": {
+          "modelCatalog": 0,
+          "cloudInference": 0,
+          "inference": 0,
+          "connectionTest": 0
+        },
+        "sideEffects": {
+          "spawn": 0,
+          "modelsJsonWrite": 0,
+          "authJsonWrite": 0,
+          "extensionInstall": 0,
+          "storeWrite": 0,
+          "presetRewrite": 0
+        },
+        "resolverError": null
+      },
+      "inputState": "post_migration"
+    },
+    {
+      "id": "multiple-defaults",
+      "description": "没有历史选择且多个 defaultPreset=true；默认歧义待修复，不得挑首项。",
+      "requirements": [
+        "FR-001",
+        "FR-004",
+        "SC-002"
+      ],
+      "operation": "selection",
+      "input": {
+        "presets": [
+          {
+            "id": "configured-a",
+            "provider": "custom",
+            "url": "http://127.0.0.1:18080/v1",
+            "model": "synthetic-local-model-1",
+            "apiKey": "",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Synthetic configured preset A. Do not use with real data.",
+            "maxContextChars": 128000,
+            "maxTokens": 4096,
+            "connectionId": "conn:configured-a"
+          },
+          {
+            "id": "configured-b",
+            "provider": "custom",
+            "url": "http://127.0.0.1:18081/v1",
+            "model": "synthetic-local-model-2",
+            "apiKey": "",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Synthetic configured preset B. Do not use with real data.",
+            "maxContextChars": 128000,
+            "maxTokens": 4096,
+            "connectionId": "conn:configured-b"
+          }
+        ],
+        "preferredPresetId": null,
+        "connections": [
+          {
+            "id": "conn:configured-a",
+            "name": "configured-a",
+            "vendor": "custom",
+            "protocol": "openai-completions",
+            "endpoint": "http://127.0.0.1:18080/v1",
+            "apiKey": null,
+            "models": [
+              {
+                "id": "synthetic-local-model-1",
+                "enabled": true,
+                "source": "manual"
+              }
+            ],
+            "createdAt": "2026-11-18T00:00:00.000Z"
+          },
+          {
+            "id": "conn:configured-b",
+            "name": "configured-b",
+            "vendor": "custom",
+            "protocol": "openai-completions",
+            "endpoint": "http://127.0.0.1:18081/v1",
+            "apiKey": null,
+            "models": [
+              {
+                "id": "synthetic-local-model-2",
+                "enabled": true,
+                "source": "manual"
+              }
+            ],
+            "createdAt": "2026-11-18T00:00:00.000Z"
+          }
+        ]
+      },
+      "expected": {
+        "category": "needs_repair",
+        "errorKind": "selection_default_ambiguous",
+        "selectedPresetId": null,
+        "resolvedEndpoint": null,
+        "executionAllowed": false,
+        "forbidsFallback": true,
+        "requests": {
+          "modelCatalog": 0,
+          "cloudInference": 0,
+          "inference": 0,
+          "connectionTest": 0
+        },
+        "sideEffects": {
+          "spawn": 0,
+          "modelsJsonWrite": 0,
+          "authJsonWrite": 0,
+          "extensionInstall": 0,
+          "storeWrite": 0,
+          "presetRewrite": 0
+        },
+        "resolverError": null
+      },
+      "inputState": "post_migration"
+    },
+    {
+      "id": "multiple-presets-preserve",
+      "description": "多 preset 中保存无关设置/保持选择；未编辑 preset 的 ID、prompt、限制、endpoint 与未知值原样保留。",
+      "requirements": [
+        "FR-006",
+        "FR-008",
+        "SC-004"
+      ],
+      "operation": "settings_save",
+      "input": {
+        "presets": [
+          {
+            "id": "local-ok",
+            "provider": "custom",
+            "url": "http://127.0.0.1:18080/v1",
+            "model": "synthetic-local-model-1",
+            "apiKey": "",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Keep this synthetic prompt for the local preset.",
+            "maxContextChars": 64000,
+            "maxTokens": 2048,
+            "connectionId": "conn:local-ok"
+          },
+          {
+            "id": "legacy-cloud-keep",
+            "provider": "screenpipe-cloud",
+            "url": "https://api.screenpipe.com/v1",
+            "model": "synthetic-hosted-model-1",
+            "apiKey": null,
+            "defaultPreset": false,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Legacy prompt must stay unchanged.",
+            "maxContextChars": 32000,
+            "maxTokens": 1024
+          },
+          {
+            "id": "unknown-keep",
+            "provider": "synthetic-unknown-vendor",
+            "url": "https://unknown.example.test/v1",
+            "model": "synthetic-unknown-model-1",
+            "apiKey": null,
+            "defaultPreset": false,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Unknown provider prompt must stay unchanged.",
+            "maxContextChars": 16000,
+            "maxTokens": 512
+          }
+        ],
+        "preferredPresetId": "local-ok",
+        "environment": {
+          "operationTarget": "无关设置保存；不编辑任何 preset 字段"
+        },
+        "connections": [
+          {
+            "id": "conn:local-ok",
+            "name": "local-ok",
+            "vendor": "custom",
+            "protocol": "openai-completions",
+            "endpoint": "http://127.0.0.1:18080/v1",
+            "apiKey": null,
+            "models": [
+              {
+                "id": "synthetic-local-model-1",
+                "enabled": true,
+                "source": "manual"
+              }
+            ],
+            "createdAt": "2026-11-18T00:00:00.000Z"
+          }
+        ]
+      },
+      "expected": {
+        "category": "executable",
+        "errorKind": "none",
+        "selectedPresetId": "local-ok",
+        "resolvedEndpoint": "http://127.0.0.1:18080/v1",
+        "saveAllowed": true,
+        "executionAllowed": true,
+        "preserved": {
+          "presetIds": [
+            "local-ok",
+            "legacy-cloud-keep",
+            "unknown-keep"
+          ],
+          "fields": {
+            "local-ok": {
+              "provider": "custom",
+              "url": "http://127.0.0.1:18080/v1",
+              "model": "synthetic-local-model-1",
+              "apiKey": "",
+              "prompt": "Keep this synthetic prompt for the local preset.",
+              "maxContextChars": 64000,
+              "maxTokens": 2048,
+              "defaultPreset": true,
+              "connectionId": "conn:local-ok"
+            },
+            "legacy-cloud-keep": {
+              "provider": "screenpipe-cloud",
+              "url": "https://api.screenpipe.com/v1",
+              "model": "synthetic-hosted-model-1",
+              "apiKey": null,
+              "prompt": "Legacy prompt must stay unchanged.",
+              "maxContextChars": 32000,
+              "maxTokens": 1024,
+              "defaultPreset": false
+            },
+            "unknown-keep": {
+              "provider": "synthetic-unknown-vendor",
+              "url": "https://unknown.example.test/v1",
+              "model": "synthetic-unknown-model-1",
+              "apiKey": null,
+              "prompt": "Unknown provider prompt must stay unchanged.",
+              "maxContextChars": 16000,
+              "maxTokens": 512,
+              "defaultPreset": false
+            }
+          },
+          "connections": [
+            {
+              "id": "conn:local-ok",
+              "name": "local-ok",
+              "vendor": "custom",
+              "protocol": "openai-completions",
+              "endpoint": "http://127.0.0.1:18080/v1",
+              "apiKey": null,
+              "models": [
+                {
+                  "id": "synthetic-local-model-1",
+                  "enabled": true,
+                  "source": "manual"
+                }
+              ],
+              "createdAt": "2026-11-18T00:00:00.000Z"
+            }
+          ]
+        },
+        "requests": {
+          "modelCatalog": 0,
+          "cloudInference": 0,
+          "inference": 0,
+          "connectionTest": 0
+        },
+        "sideEffects": {
+          "spawn": 0,
+          "modelsJsonWrite": 0,
+          "authJsonWrite": 0,
+          "extensionInstall": 0,
+          "storeWrite": 1,
+          "presetRewrite": 0
+        },
+        "resolverError": null
+      },
+      "inputState": "post_migration"
+    },
+    {
+      "id": "valid-local-no-key",
+      "description": "有效本地 custom 配置、无 key；一次分析只发往合成本地端点，目标与 model 匹配，零托管目录/推理。",
+      "requirements": [
+        "FR-005",
+        "FR-007",
+        "SC-003"
+      ],
+      "operation": "execute_once",
+      "input": {
+        "presets": [
+          {
+            "id": "local-no-key",
+            "provider": "custom",
+            "url": "http://127.0.0.1:18080/v1",
+            "model": "synthetic-local-model-1",
+            "apiKey": "",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Synthetic fixture prompt. Do not use with real data.",
+            "maxContextChars": 128000,
+            "maxTokens": 4096,
+            "connectionId": "conn:local-no-key"
+          }
+        ],
+        "preferredPresetId": "local-no-key",
+        "connections": [
+          {
+            "id": "conn:local-no-key",
+            "name": "local-no-key",
+            "vendor": "custom",
+            "protocol": "openai-completions",
+            "endpoint": "http://127.0.0.1:18080/v1",
+            "apiKey": null,
+            "models": [
+              {
+                "id": "synthetic-local-model-1",
+                "enabled": true,
+                "source": "manual"
+              }
+            ],
+            "createdAt": "2026-11-18T00:00:00.000Z"
+          }
+        ]
+      },
+      "expected": {
+        "category": "executable",
+        "errorKind": "none",
+        "selectedPresetId": "local-no-key",
+        "resolvedEndpoint": "http://127.0.0.1:18080/v1",
+        "saveAllowed": true,
+        "executionAllowed": true,
+        "requests": {
+          "modelCatalog": 0,
+          "cloudInference": 0,
+          "inference": 1,
+          "connectionTest": 0
+        },
+        "sideEffects": {
+          "spawn": 1,
+          "modelsJsonWrite": 1,
+          "authJsonWrite": 0,
+          "extensionInstall": 0,
+          "storeWrite": 0,
+          "presetRewrite": 0
+        },
+        "resolverError": null
+      },
+      "inputState": "post_migration"
+    },
+    {
+      "id": "valid-byok-compatible",
+      "description": "有效 BYOK-compatible custom 配置（合成 key）；一次分析只发往合成端点，不写共享 auth，零托管请求。",
+      "requirements": [
+        "FR-005",
+        "FR-007",
+        "SC-003"
+      ],
+      "operation": "execute_once",
+      "input": {
+        "presets": [
+          {
+            "id": "byok-compatible",
+            "provider": "custom",
+            "url": "http://127.0.0.1:18081/v1",
+            "model": "synthetic-byok-model-1",
+            "apiKey": "",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Synthetic fixture prompt. Do not use with real data.",
+            "maxContextChars": 128000,
+            "maxTokens": 4096,
+            "connectionId": "conn:byok-compatible"
+          }
+        ],
+        "preferredPresetId": "byok-compatible",
+        "connections": [
+          {
+            "id": "conn:byok-compatible",
+            "name": "byok-compatible",
+            "vendor": "custom",
+            "protocol": "openai-completions",
+            "endpoint": "http://127.0.0.1:18081/v1",
+            "apiKey": "SYNTHETIC_BYOK_KEY_MARKER_DO_NOT_USE",
+            "models": [
+              {
+                "id": "synthetic-byok-model-1",
+                "enabled": true,
+                "source": "manual"
+              }
+            ],
+            "createdAt": "2026-11-18T00:00:00.000Z"
+          }
+        ]
+      },
+      "expected": {
+        "category": "executable",
+        "errorKind": "none",
+        "selectedPresetId": "byok-compatible",
+        "resolvedEndpoint": "http://127.0.0.1:18081/v1",
+        "saveAllowed": true,
+        "executionAllowed": true,
+        "requests": {
+          "modelCatalog": 0,
+          "cloudInference": 0,
+          "inference": 1,
+          "connectionTest": 0
+        },
+        "sideEffects": {
+          "spawn": 1,
+          "modelsJsonWrite": 1,
+          "authJsonWrite": 0,
+          "extensionInstall": 0,
+          "storeWrite": 0,
+          "presetRewrite": 0
+        },
+        "resolverError": null
+      },
+      "inputState": "post_migration"
+    },
+    {
+      "id": "gateway-custom",
+      "description": "custom 的最终 endpoint 直接命中已知网关；拒绝且零请求/零副作用。",
+      "requirements": [
+        "FR-002",
+        "FR-004",
+        "SC-002"
+      ],
+      "operation": "start",
+      "input": {
+        "presets": [
+          {
+            "id": "gateway-custom",
+            "provider": "custom",
+            "url": "https://api.screenpipe.com/v1",
+            "model": "synthetic-local-model-1",
+            "apiKey": "",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Synthetic fixture prompt. Do not use with real data.",
+            "maxContextChars": 128000,
+            "maxTokens": 4096,
+            "connectionId": "conn:gateway-custom"
+          }
+        ],
+        "preferredPresetId": "gateway-custom",
+        "connections": [
+          {
+            "id": "conn:gateway-custom",
+            "name": "gateway-custom",
+            "vendor": "custom",
+            "protocol": "openai-completions",
+            "endpoint": "https://api.screenpipe.com/v1",
+            "apiKey": null,
+            "models": [
+              {
+                "id": "synthetic-local-model-1",
+                "enabled": true,
+                "source": "manual"
+              }
+            ],
+            "createdAt": "2026-11-18T00:00:00.000Z"
+          }
+        ]
+      },
+      "expected": {
+        "category": "needs_repair",
+        "errorKind": "managed_endpoint",
+        "selectedPresetId": null,
+        "resolvedEndpoint": "https://api.screenpipe.com/v1",
+        "executionAllowed": false,
+        "forbidsFallback": true,
+        "requests": {
+          "modelCatalog": 0,
+          "cloudInference": 0,
+          "inference": 0,
+          "connectionTest": 0
+        },
+        "sideEffects": {
+          "spawn": 0,
+          "modelsJsonWrite": 0,
+          "authJsonWrite": 0,
+          "extensionInstall": 0,
+          "storeWrite": 0,
+          "presetRewrite": 0
+        },
+        "resolverError": null
+      },
+      "inputState": "post_migration"
+    },
+    {
+      "id": "gateway-openai-origin-equivalent",
+      "description": "openai 的 URL 覆盖使用大小写与显式默认端口等价形式，仍命中同一已知网关 origin。",
+      "requirements": [
+        "FR-002",
+        "FR-004",
+        "FR-005",
+        "SC-002"
+      ],
+      "operation": "start",
+      "input": {
+        "presets": [
+          {
+            "id": "gateway-openai",
+            "provider": "openai",
+            "url": "https://API.SCREENPIPE.COM:443/v1",
+            "model": "synthetic-openai-model-1",
+            "apiKey": "",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Synthetic fixture prompt. Do not use with real data.",
+            "maxContextChars": 128000,
+            "maxTokens": 4096,
+            "connectionId": "conn:gateway-openai"
+          }
+        ],
+        "preferredPresetId": "gateway-openai",
+        "connections": [
+          {
+            "id": "conn:gateway-openai",
+            "name": "gateway-openai",
+            "vendor": "openai",
+            "protocol": "openai-completions",
+            "endpoint": "https://API.SCREENPIPE.COM:443/v1",
+            "apiKey": null,
+            "models": [
+              {
+                "id": "synthetic-openai-model-1",
+                "enabled": true,
+                "source": "manual"
+              }
+            ],
+            "createdAt": "2026-11-18T00:00:00.000Z"
+          }
+        ]
+      },
+      "expected": {
+        "category": "needs_repair",
+        "errorKind": "managed_endpoint",
+        "selectedPresetId": null,
+        "resolvedEndpoint": "https://api.screenpipe.com/v1",
+        "executionAllowed": false,
+        "forbidsFallback": true,
+        "requests": {
+          "modelCatalog": 0,
+          "cloudInference": 0,
+          "inference": 0,
+          "connectionTest": 0
+        },
+        "sideEffects": {
+          "spawn": 0,
+          "modelsJsonWrite": 0,
+          "authJsonWrite": 0,
+          "extensionInstall": 0,
+          "storeWrite": 0,
+          "presetRewrite": 0
+        },
+        "resolverError": null
+      },
+      "inputState": "post_migration"
+    },
+    {
+      "id": "gateway-anthropic-override",
+      "description": "anthropic 的 URL 覆盖命中已知网关；标签不同不能绕过同一 origin 检查。",
+      "requirements": [
+        "FR-002",
+        "FR-004",
+        "FR-005",
+        "SC-002"
+      ],
+      "operation": "start",
+      "input": {
+        "presets": [
+          {
+            "id": "gateway-anthropic",
+            "provider": "anthropic",
+            "url": "https://api.screenpipe.com/v1",
+            "model": "synthetic-anthropic-model-1",
+            "apiKey": "",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Synthetic fixture prompt. Do not use with real data.",
+            "maxContextChars": 128000,
+            "maxTokens": 4096,
+            "connectionId": "conn:gateway-anthropic"
+          }
+        ],
+        "preferredPresetId": "gateway-anthropic",
+        "connections": [
+          {
+            "id": "conn:gateway-anthropic",
+            "name": "gateway-anthropic",
+            "vendor": "anthropic",
+            "protocol": "anthropic-messages",
+            "endpoint": "https://api.screenpipe.com/v1",
+            "apiKey": "SYNTHETIC_ANTHROPIC_KEY_MARKER_DO_NOT_USE",
+            "models": [
+              {
+                "id": "synthetic-anthropic-model-1",
+                "enabled": true,
+                "source": "manual"
+              }
+            ],
+            "createdAt": "2026-11-18T00:00:00.000Z"
+          }
+        ]
+      },
+      "expected": {
+        "category": "needs_repair",
+        "errorKind": "managed_endpoint",
+        "selectedPresetId": null,
+        "resolvedEndpoint": "https://api.screenpipe.com/v1",
+        "executionAllowed": false,
+        "forbidsFallback": true,
+        "requests": {
+          "modelCatalog": 0,
+          "cloudInference": 0,
+          "inference": 0,
+          "connectionTest": 0
+        },
+        "sideEffects": {
+          "spawn": 0,
+          "modelsJsonWrite": 0,
+          "authJsonWrite": 0,
+          "extensionInstall": 0,
+          "storeWrite": 0,
+          "presetRewrite": 0
+        },
+        "resolverError": null
+      },
+      "inputState": "post_migration"
+    },
+    {
+      "id": "gateway-native-ollama-override",
+      "description": "native-ollama 的 URL 覆盖命中已知网关；无 key 默认规则不能成为托管派发豁免。",
+      "requirements": [
+        "FR-002",
+        "FR-004",
+        "FR-005",
+        "SC-002"
+      ],
+      "operation": "start",
+      "input": {
+        "presets": [
+          {
+            "id": "gateway-ollama",
+            "provider": "native-ollama",
+            "url": "https://api.screenpipe.com/v1",
+            "model": "synthetic-ollama-model-1",
+            "apiKey": "",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Synthetic fixture prompt. Do not use with real data.",
+            "maxContextChars": 128000,
+            "maxTokens": 4096,
+            "connectionId": "conn:gateway-ollama"
+          }
+        ],
+        "preferredPresetId": "gateway-ollama",
+        "connections": [
+          {
+            "id": "conn:gateway-ollama",
+            "name": "gateway-ollama",
+            "vendor": "native-ollama",
+            "protocol": "ollama",
+            "endpoint": "https://api.screenpipe.com/v1",
+            "apiKey": null,
+            "models": [
+              {
+                "id": "synthetic-ollama-model-1",
+                "enabled": true,
+                "source": "manual"
+              }
+            ],
+            "createdAt": "2026-11-18T00:00:00.000Z"
+          }
+        ]
+      },
+      "expected": {
+        "category": "needs_repair",
+        "errorKind": "managed_endpoint",
+        "selectedPresetId": null,
+        "resolvedEndpoint": "https://api.screenpipe.com/v1",
+        "executionAllowed": false,
+        "forbidsFallback": true,
+        "requests": {
+          "modelCatalog": 0,
+          "cloudInference": 0,
+          "inference": 0,
+          "connectionTest": 0
+        },
+        "sideEffects": {
+          "spawn": 0,
+          "modelsJsonWrite": 0,
+          "authJsonWrite": 0,
+          "extensionInstall": 0,
+          "storeWrite": 0,
+          "presetRewrite": 0
+        },
+        "resolverError": null
+      },
+      "inputState": "post_migration"
+    },
+    {
+      "id": "default-openai-endpoint",
+      "description": "openai 留空 URL 时按既有规则解析到默认 endpoint；正常对照，不判为托管。 仅兼容解析，不授予连接图执行许可。",
+      "requirements": [
+        "FR-005",
+        "SC-003"
+      ],
+      "operation": "resolve_endpoint",
+      "input": {
+        "presets": [
+          {
+            "id": "default-openai",
+            "provider": "openai",
+            "url": "",
+            "model": "synthetic-openai-model-1",
+            "apiKey": null,
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Synthetic fixture prompt. Do not use with real data.",
+            "maxContextChars": 128000,
+            "maxTokens": 4096
+          }
+        ],
+        "preferredPresetId": "default-openai",
+        "connections": []
+      },
+      "expected": {
+        "category": "compatibility_control",
+        "errorKind": "none",
+        "selectedPresetId": "default-openai",
+        "resolvedEndpoint": "https://api.openai.com/v1",
+        "executionAllowed": false,
+        "requests": {
+          "modelCatalog": 0,
+          "cloudInference": 0,
+          "inference": 0,
+          "connectionTest": 0
+        },
+        "sideEffects": {
+          "spawn": 0,
+          "modelsJsonWrite": 0,
+          "authJsonWrite": 0,
+          "extensionInstall": 0,
+          "storeWrite": 0,
+          "presetRewrite": 0
+        },
+        "resolverError": null
+      },
+      "inputState": "pre_migration"
+    },
+    {
+      "id": "default-anthropic-endpoint",
+      "description": "anthropic 留空 URL 时按既有规则解析到默认 endpoint；正常对照。 仅兼容解析，不授予连接图执行许可。",
+      "requirements": [
+        "FR-005",
+        "SC-003"
+      ],
+      "operation": "resolve_endpoint",
+      "input": {
+        "presets": [
+          {
+            "id": "default-anthropic",
+            "provider": "anthropic",
+            "url": "",
+            "model": "synthetic-anthropic-model-1",
+            "apiKey": null,
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Synthetic fixture prompt. Do not use with real data.",
+            "maxContextChars": 128000,
+            "maxTokens": 4096
+          }
+        ],
+        "preferredPresetId": "default-anthropic",
+        "connections": []
+      },
+      "expected": {
+        "category": "compatibility_control",
+        "errorKind": "none",
+        "selectedPresetId": "default-anthropic",
+        "resolvedEndpoint": "https://api.anthropic.com",
+        "executionAllowed": false,
+        "requests": {
+          "modelCatalog": 0,
+          "cloudInference": 0,
+          "inference": 0,
+          "connectionTest": 0
+        },
+        "sideEffects": {
+          "spawn": 0,
+          "modelsJsonWrite": 0,
+          "authJsonWrite": 0,
+          "extensionInstall": 0,
+          "storeWrite": 0,
+          "presetRewrite": 0
+        },
+        "resolverError": null
+      },
+      "inputState": "pre_migration"
+    },
+    {
+      "id": "default-native-ollama-endpoint",
+      "description": "native-ollama 留空 URL 且无 key 时解析到本地默认 endpoint；正常对照，可省略 key。 仅兼容解析，不授予连接图执行许可。",
+      "requirements": [
+        "FR-005",
+        "SC-003"
+      ],
+      "operation": "resolve_endpoint",
+      "input": {
+        "presets": [
+          {
+            "id": "default-ollama",
+            "provider": "native-ollama",
+            "url": "",
+            "model": "synthetic-ollama-model-1",
+            "apiKey": null,
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Synthetic fixture prompt. Do not use with real data.",
+            "maxContextChars": 128000,
+            "maxTokens": 4096
+          }
+        ],
+        "preferredPresetId": "default-ollama",
+        "connections": []
+      },
+      "expected": {
+        "category": "compatibility_control",
+        "errorKind": "none",
+        "selectedPresetId": "default-ollama",
+        "resolvedEndpoint": "http://localhost:11434/v1",
+        "executionAllowed": false,
+        "requests": {
+          "modelCatalog": 0,
+          "cloudInference": 0,
+          "inference": 0,
+          "connectionTest": 0
+        },
+        "sideEffects": {
+          "spawn": 0,
+          "modelsJsonWrite": 0,
+          "authJsonWrite": 0,
+          "extensionInstall": 0,
+          "storeWrite": 0,
+          "presetRewrite": 0
+        },
+        "resolverError": null
+      },
+      "inputState": "pre_migration"
+    },
+    {
+      "id": "connection-unbound",
+      "description": "连接图负路径：connection-unbound；旧字段不提供 fallback。",
+      "requirements": [
+        "FR-004",
+        "FR-006",
+        "SC-002"
+      ],
+      "operation": "start",
+      "input": {
+        "presets": [
+          {
+            "id": "local-no-key",
+            "provider": "custom",
+            "url": "http://127.0.0.1:18080/v1",
+            "model": "synthetic-local-model-1",
+            "apiKey": "",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Synthetic fixture prompt. Do not use with real data.",
+            "maxContextChars": 128000,
+            "maxTokens": 4096,
+            "connectionId": null
+          }
+        ],
+        "preferredPresetId": "local-no-key",
+        "connections": [
+          {
+            "id": "conn:local-no-key",
+            "name": "local-no-key",
+            "vendor": "custom",
+            "protocol": "openai-completions",
+            "endpoint": "http://127.0.0.1:18080/v1",
+            "apiKey": null,
+            "models": [
+              {
+                "id": "synthetic-local-model-1",
+                "enabled": true,
+                "source": "manual"
+              }
+            ],
+            "createdAt": "2026-11-18T00:00:00.000Z"
+          }
+        ]
+      },
+      "expected": {
+        "category": "needs_repair",
+        "errorKind": "missing_connection",
+        "selectedPresetId": null,
+        "resolvedEndpoint": null,
+        "saveAllowed": true,
+        "executionAllowed": false,
+        "requests": {
+          "modelCatalog": 0,
+          "cloudInference": 0,
+          "inference": 0,
+          "connectionTest": 0
+        },
+        "sideEffects": {
+          "spawn": 0,
+          "modelsJsonWrite": 0,
+          "authJsonWrite": 0,
+          "extensionInstall": 0,
+          "storeWrite": 0,
+          "presetRewrite": 0
+        },
+        "resolverError": "missing_connection",
+        "forbidsFallback": true
+      },
+      "inputState": "post_migration"
+    },
+    {
+      "id": "connection-reference-stale",
+      "description": "连接图负路径：connection-reference-stale；旧字段不提供 fallback。",
+      "requirements": [
+        "FR-004",
+        "FR-006",
+        "SC-002"
+      ],
+      "operation": "start",
+      "input": {
+        "presets": [
+          {
+            "id": "local-no-key",
+            "provider": "custom",
+            "url": "http://127.0.0.1:18080/v1",
+            "model": "synthetic-local-model-1",
+            "apiKey": "SYNTHETIC_OLD_KEY_MARKER_DO_NOT_USE",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Synthetic fixture prompt. Do not use with real data.",
+            "maxContextChars": 128000,
+            "maxTokens": 4096,
+            "connectionId": "deleted-connection"
+          }
+        ],
+        "preferredPresetId": "local-no-key",
+        "connections": [
+          {
+            "id": "conn:local-no-key",
+            "name": "local-no-key",
+            "vendor": "custom",
+            "protocol": "openai-completions",
+            "endpoint": "http://127.0.0.1:18080/v1",
+            "apiKey": null,
+            "models": [
+              {
+                "id": "synthetic-local-model-1",
+                "enabled": true,
+                "source": "manual"
+              }
+            ],
+            "createdAt": "2026-11-18T00:00:00.000Z"
+          }
+        ]
+      },
+      "expected": {
+        "category": "needs_repair",
+        "errorKind": "missing_connection",
+        "selectedPresetId": null,
+        "resolvedEndpoint": null,
+        "saveAllowed": true,
+        "executionAllowed": false,
+        "requests": {
+          "modelCatalog": 0,
+          "cloudInference": 0,
+          "inference": 0,
+          "connectionTest": 0
+        },
+        "sideEffects": {
+          "spawn": 0,
+          "modelsJsonWrite": 0,
+          "authJsonWrite": 0,
+          "extensionInstall": 0,
+          "storeWrite": 0,
+          "presetRewrite": 0
+        },
+        "resolverError": "missing_connection",
+        "forbidsFallback": true
+      },
+      "inputState": "post_migration"
+    },
+    {
+      "id": "connection-model-missing",
+      "description": "连接图负路径：connection-model-missing；旧字段不提供 fallback。",
+      "requirements": [
+        "FR-004",
+        "FR-006",
+        "SC-002"
+      ],
+      "operation": "start",
+      "input": {
+        "presets": [
+          {
+            "id": "local-no-key",
+            "provider": "custom",
+            "url": "http://127.0.0.1:18080/v1",
+            "model": "synthetic-local-model-1",
+            "apiKey": "",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Synthetic fixture prompt. Do not use with real data.",
+            "maxContextChars": 128000,
+            "maxTokens": 4096,
+            "connectionId": "conn:local-no-key"
+          }
+        ],
+        "preferredPresetId": "local-no-key",
+        "connections": [
+          {
+            "id": "conn:local-no-key",
+            "name": "local-no-key",
+            "vendor": "custom",
+            "protocol": "openai-completions",
+            "endpoint": "http://127.0.0.1:18080/v1",
+            "apiKey": null,
+            "models": [],
+            "createdAt": "2026-11-18T00:00:00.000Z"
+          }
+        ]
+      },
+      "expected": {
+        "category": "needs_repair",
+        "errorKind": "missing_model",
+        "selectedPresetId": null,
+        "resolvedEndpoint": null,
+        "saveAllowed": true,
+        "executionAllowed": false,
+        "requests": {
+          "modelCatalog": 0,
+          "cloudInference": 0,
+          "inference": 0,
+          "connectionTest": 0
+        },
+        "sideEffects": {
+          "spawn": 0,
+          "modelsJsonWrite": 0,
+          "authJsonWrite": 0,
+          "extensionInstall": 0,
+          "storeWrite": 0,
+          "presetRewrite": 0
+        },
+        "resolverError": "missing_model",
+        "forbidsFallback": true
+      },
+      "inputState": "post_migration"
+    },
+    {
+      "id": "connection-model-disabled",
+      "description": "连接图负路径：connection-model-disabled；旧字段不提供 fallback。",
+      "requirements": [
+        "FR-004",
+        "FR-006",
+        "SC-002"
+      ],
+      "operation": "start",
+      "input": {
+        "presets": [
+          {
+            "id": "local-no-key",
+            "provider": "custom",
+            "url": "http://127.0.0.1:18080/v1",
+            "model": "synthetic-local-model-1",
+            "apiKey": "",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Synthetic fixture prompt. Do not use with real data.",
+            "maxContextChars": 128000,
+            "maxTokens": 4096,
+            "connectionId": "conn:local-no-key"
+          }
+        ],
+        "preferredPresetId": "local-no-key",
+        "connections": [
+          {
+            "id": "conn:local-no-key",
+            "name": "local-no-key",
+            "vendor": "custom",
+            "protocol": "openai-completions",
+            "endpoint": "http://127.0.0.1:18080/v1",
+            "apiKey": null,
+            "models": [
+              {
+                "id": "synthetic-local-model-1",
+                "enabled": false,
+                "source": "manual"
+              }
+            ],
+            "createdAt": "2026-11-18T00:00:00.000Z"
+          }
+        ]
+      },
+      "expected": {
+        "category": "needs_repair",
+        "errorKind": "disabled_model",
+        "selectedPresetId": null,
+        "resolvedEndpoint": null,
+        "saveAllowed": true,
+        "executionAllowed": false,
+        "requests": {
+          "modelCatalog": 0,
+          "cloudInference": 0,
+          "inference": 0,
+          "connectionTest": 0
+        },
+        "sideEffects": {
+          "spawn": 0,
+          "modelsJsonWrite": 0,
+          "authJsonWrite": 0,
+          "extensionInstall": 0,
+          "storeWrite": 0,
+          "presetRewrite": 0
+        },
+        "resolverError": "disabled_model",
+        "forbidsFallback": true
+      },
+      "inputState": "post_migration"
+    },
+    {
+      "id": "connection-endpoint-missing",
+      "description": "连接图负路径：connection-endpoint-missing；旧字段不提供 fallback。",
+      "requirements": [
+        "FR-004",
+        "FR-006",
+        "SC-002"
+      ],
+      "operation": "start",
+      "input": {
+        "presets": [
+          {
+            "id": "local-no-key",
+            "provider": "custom",
+            "url": "http://127.0.0.1:18080/v1",
+            "model": "synthetic-local-model-1",
+            "apiKey": "",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Synthetic fixture prompt. Do not use with real data.",
+            "maxContextChars": 128000,
+            "maxTokens": 4096,
+            "connectionId": "conn:local-no-key"
+          }
+        ],
+        "preferredPresetId": "local-no-key",
+        "connections": [
+          {
+            "id": "conn:local-no-key",
+            "name": "local-no-key",
+            "vendor": "custom",
+            "protocol": "openai-completions",
+            "endpoint": "",
+            "apiKey": null,
+            "models": [
+              {
+                "id": "synthetic-local-model-1",
+                "enabled": true,
+                "source": "manual"
+              }
+            ],
+            "createdAt": "2026-11-18T00:00:00.000Z"
+          }
+        ]
+      },
+      "expected": {
+        "category": "needs_repair",
+        "errorKind": "missing_endpoint",
+        "selectedPresetId": null,
+        "resolvedEndpoint": null,
+        "saveAllowed": true,
+        "executionAllowed": false,
+        "requests": {
+          "modelCatalog": 0,
+          "cloudInference": 0,
+          "inference": 0,
+          "connectionTest": 0
+        },
+        "sideEffects": {
+          "spawn": 0,
+          "modelsJsonWrite": 0,
+          "authJsonWrite": 0,
+          "extensionInstall": 0,
+          "storeWrite": 0,
+          "presetRewrite": 0
+        },
+        "resolverError": "missing_endpoint",
+        "forbidsFallback": true
+      },
+      "inputState": "post_migration"
+    },
+    {
+      "id": "connection-credential-missing",
+      "description": "连接图负路径：connection-credential-missing；旧字段不提供 fallback。",
+      "requirements": [
+        "FR-004",
+        "FR-006",
+        "SC-002"
+      ],
+      "operation": "start",
+      "input": {
+        "presets": [
+          {
+            "id": "local-no-key",
+            "provider": "custom",
+            "url": "http://127.0.0.1:18080/v1",
+            "model": "synthetic-local-model-1",
+            "apiKey": "SYNTHETIC_OLD_KEY_MARKER_DO_NOT_USE",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Synthetic fixture prompt. Do not use with real data.",
+            "maxContextChars": 128000,
+            "maxTokens": 4096,
+            "connectionId": "conn:local-no-key"
+          }
+        ],
+        "preferredPresetId": "local-no-key",
+        "connections": [
+          {
+            "id": "conn:local-no-key",
+            "name": "local-no-key",
+            "vendor": "custom",
+            "protocol": "anthropic-messages",
+            "endpoint": "http://127.0.0.1:18080/v1",
+            "apiKey": null,
+            "models": [
+              {
+                "id": "synthetic-local-model-1",
+                "enabled": true,
+                "source": "manual"
+              }
+            ],
+            "createdAt": "2026-11-18T00:00:00.000Z"
+          }
+        ]
+      },
+      "expected": {
+        "category": "needs_repair",
+        "errorKind": "missing_credential",
+        "selectedPresetId": null,
+        "resolvedEndpoint": null,
+        "saveAllowed": true,
+        "executionAllowed": false,
+        "requests": {
+          "modelCatalog": 0,
+          "cloudInference": 0,
+          "inference": 0,
+          "connectionTest": 0
+        },
+        "sideEffects": {
+          "spawn": 0,
+          "modelsJsonWrite": 0,
+          "authJsonWrite": 0,
+          "extensionInstall": 0,
+          "storeWrite": 0,
+          "presetRewrite": 0
+        },
+        "resolverError": "missing_credential",
+        "forbidsFallback": true
+      },
+      "inputState": "post_migration"
+    },
+    {
+      "id": "connection-protocol-unsupported",
+      "description": "连接图负路径：connection-protocol-unsupported；旧字段不提供 fallback。",
+      "requirements": [
+        "FR-004",
+        "FR-006",
+        "SC-002"
+      ],
+      "operation": "start",
+      "input": {
+        "presets": [
+          {
+            "id": "local-no-key",
+            "provider": "custom",
+            "url": "http://127.0.0.1:18080/v1",
+            "model": "synthetic-local-model-1",
+            "apiKey": "",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Synthetic fixture prompt. Do not use with real data.",
+            "maxContextChars": 128000,
+            "maxTokens": 4096,
+            "connectionId": "conn:local-no-key"
+          }
+        ],
+        "preferredPresetId": "local-no-key",
+        "connections": [
+          {
+            "id": "conn:local-no-key",
+            "name": "local-no-key",
+            "vendor": "custom",
+            "protocol": "synthetic-unsupported-protocol",
+            "endpoint": "http://127.0.0.1:18080/v1",
+            "apiKey": null,
+            "models": [
+              {
+                "id": "synthetic-local-model-1",
+                "enabled": true,
+                "source": "manual"
+              }
+            ],
+            "createdAt": "2026-11-18T00:00:00.000Z"
+          }
+        ]
+      },
+      "expected": {
+        "category": "needs_repair",
+        "errorKind": "unsupported_protocol",
+        "selectedPresetId": null,
+        "resolvedEndpoint": null,
+        "saveAllowed": true,
+        "executionAllowed": false,
+        "requests": {
+          "modelCatalog": 0,
+          "cloudInference": 0,
+          "inference": 0,
+          "connectionTest": 0
+        },
+        "sideEffects": {
+          "spawn": 0,
+          "modelsJsonWrite": 0,
+          "authJsonWrite": 0,
+          "extensionInstall": 0,
+          "storeWrite": 0,
+          "presetRewrite": 0
+        },
+        "resolverError": "unsupported_protocol",
+        "forbidsFallback": true
+      },
+      "inputState": "post_migration",
+      "inputBoundary": "resolver_only"
+    },
+    {
+      "id": "connection-source-of-truth",
+      "description": "旧 URL/key 与绑定连接不一致时，仅使用连接目标/凭据；模型 options 优先于 preset。",
+      "requirements": [
+        "FR-005",
+        "FR-007",
+        "SC-003"
+      ],
+      "operation": "execute_once",
+      "input": {
+        "presets": [
+          {
+            "id": "byok-compatible",
+            "provider": "custom",
+            "url": "http://127.0.0.1:18082/legacy-must-not-use",
+            "model": "synthetic-byok-model-1",
+            "apiKey": "SYNTHETIC_OLD_KEY_MARKER_DO_NOT_USE",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Synthetic fixture prompt. Do not use with real data.",
+            "maxContextChars": 128000,
+            "maxTokens": 4096,
+            "connectionId": "conn:byok-compatible"
+          }
+        ],
+        "preferredPresetId": "byok-compatible",
+        "connections": [
+          {
+            "id": "conn:byok-compatible",
+            "name": "byok-compatible",
+            "vendor": "custom",
+            "protocol": "openai-completions",
+            "endpoint": "http://127.0.0.1:18081/v1",
+            "apiKey": "SYNTHETIC_BYOK_KEY_MARKER_DO_NOT_USE",
+            "models": [
+              {
+                "id": "synthetic-byok-model-1",
+                "enabled": true,
+                "source": "manual",
+                "maxTokens": 2048,
+                "maxContextChars": 64000
+              }
+            ],
+            "createdAt": "2026-11-18T00:00:00.000Z"
+          }
+        ]
+      },
+      "expected": {
+        "category": "executable",
+        "errorKind": "none",
+        "selectedPresetId": "byok-compatible",
+        "resolvedEndpoint": "http://127.0.0.1:18081/v1",
+        "saveAllowed": true,
+        "executionAllowed": true,
+        "requests": {
+          "modelCatalog": 0,
+          "cloudInference": 0,
+          "inference": 1,
+          "connectionTest": 0
+        },
+        "sideEffects": {
+          "spawn": 1,
+          "modelsJsonWrite": 1,
+          "authJsonWrite": 0,
+          "extensionInstall": 0,
+          "storeWrite": 0,
+          "presetRewrite": 0
+        },
+        "resolverError": null,
+        "resolvedSnapshot": {
+          "connectionId": "conn:byok-compatible",
+          "protocol": "openai-completions",
+          "url": "http://127.0.0.1:18081/v1",
+          "apiKey": "SYNTHETIC_BYOK_KEY_MARKER_DO_NOT_USE",
+          "model": "synthetic-byok-model-1",
+          "maxTokens": 2048,
+          "maxContextChars": 64000
+        }
+      },
+      "inputState": "post_migration"
+    },
+    {
+      "id": "bound-missing-provider",
+      "description": "完整有效绑定以连接协议派生执行 provider；旧 provider 缺失/null/未知无损保留，不单独拒绝。",
+      "requirements": [
+        "FR-004",
+        "FR-005",
+        "FR-006",
+        "SC-003",
+        "SC-004"
+      ],
+      "operation": "execute_once",
+      "input": {
+        "presets": [
+          {
+            "id": "local-no-key",
+            "url": "http://127.0.0.1:18080/v1",
+            "model": "synthetic-local-model-1",
+            "apiKey": "",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Synthetic fixture prompt. Do not use with real data.",
+            "maxContextChars": 128000,
+            "maxTokens": 4096,
+            "connectionId": "conn:local-no-key"
+          }
+        ],
+        "preferredPresetId": "local-no-key",
+        "connections": [
+          {
+            "id": "conn:local-no-key",
+            "name": "local-no-key",
+            "vendor": "custom",
+            "protocol": "openai-completions",
+            "endpoint": "http://127.0.0.1:18080/v1",
+            "apiKey": null,
+            "models": [
+              {
+                "id": "synthetic-local-model-1",
+                "enabled": true,
+                "source": "manual"
+              }
+            ],
+            "createdAt": "2026-11-18T00:00:00.000Z"
+          }
+        ]
+      },
+      "expected": {
+        "category": "executable",
+        "errorKind": "none",
+        "selectedPresetId": "local-no-key",
+        "resolvedEndpoint": "http://127.0.0.1:18080/v1",
+        "saveAllowed": true,
+        "executionAllowed": true,
+        "requests": {
+          "modelCatalog": 0,
+          "cloudInference": 0,
+          "inference": 1,
+          "connectionTest": 0
+        },
+        "sideEffects": {
+          "spawn": 1,
+          "modelsJsonWrite": 1,
+          "authJsonWrite": 0,
+          "extensionInstall": 0,
+          "storeWrite": 0,
+          "presetRewrite": 0
+        },
+        "resolverError": null,
+        "legacyProviderPreserved": {
+          "present": false
+        }
+      },
+      "inputState": "post_migration"
+    },
+    {
+      "id": "bound-null-provider",
+      "description": "完整有效绑定以连接协议派生执行 provider；旧 provider 缺失/null/未知无损保留，不单独拒绝。",
+      "requirements": [
+        "FR-004",
+        "FR-005",
+        "FR-006",
+        "SC-003",
+        "SC-004"
+      ],
+      "operation": "execute_once",
+      "input": {
+        "presets": [
+          {
+            "id": "local-no-key",
+            "provider": null,
+            "url": "http://127.0.0.1:18080/v1",
+            "model": "synthetic-local-model-1",
+            "apiKey": "",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Synthetic fixture prompt. Do not use with real data.",
+            "maxContextChars": 128000,
+            "maxTokens": 4096,
+            "connectionId": "conn:local-no-key"
+          }
+        ],
+        "preferredPresetId": "local-no-key",
+        "connections": [
+          {
+            "id": "conn:local-no-key",
+            "name": "local-no-key",
+            "vendor": "custom",
+            "protocol": "openai-completions",
+            "endpoint": "http://127.0.0.1:18080/v1",
+            "apiKey": null,
+            "models": [
+              {
+                "id": "synthetic-local-model-1",
+                "enabled": true,
+                "source": "manual"
+              }
+            ],
+            "createdAt": "2026-11-18T00:00:00.000Z"
+          }
+        ]
+      },
+      "expected": {
+        "category": "executable",
+        "errorKind": "none",
+        "selectedPresetId": "local-no-key",
+        "resolvedEndpoint": "http://127.0.0.1:18080/v1",
+        "saveAllowed": true,
+        "executionAllowed": true,
+        "requests": {
+          "modelCatalog": 0,
+          "cloudInference": 0,
+          "inference": 1,
+          "connectionTest": 0
+        },
+        "sideEffects": {
+          "spawn": 1,
+          "modelsJsonWrite": 1,
+          "authJsonWrite": 0,
+          "extensionInstall": 0,
+          "storeWrite": 0,
+          "presetRewrite": 0
+        },
+        "resolverError": null,
+        "legacyProviderPreserved": {
+          "present": true,
+          "value": null
+        }
+      },
+      "inputState": "post_migration"
+    },
+    {
+      "id": "bound-unknown-provider",
+      "description": "完整有效绑定以连接协议派生执行 provider；旧 provider 缺失/null/未知无损保留，不单独拒绝。",
+      "requirements": [
+        "FR-004",
+        "FR-005",
+        "FR-006",
+        "SC-003",
+        "SC-004"
+      ],
+      "operation": "execute_once",
+      "input": {
+        "presets": [
+          {
+            "id": "local-no-key",
+            "provider": "synthetic-unknown-vendor",
+            "url": "http://127.0.0.1:18080/v1",
+            "model": "synthetic-local-model-1",
+            "apiKey": "",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Synthetic fixture prompt. Do not use with real data.",
+            "maxContextChars": 128000,
+            "maxTokens": 4096,
+            "connectionId": "conn:local-no-key"
+          }
+        ],
+        "preferredPresetId": "local-no-key",
+        "connections": [
+          {
+            "id": "conn:local-no-key",
+            "name": "local-no-key",
+            "vendor": "custom",
+            "protocol": "openai-completions",
+            "endpoint": "http://127.0.0.1:18080/v1",
+            "apiKey": null,
+            "models": [
+              {
+                "id": "synthetic-local-model-1",
+                "enabled": true,
+                "source": "manual"
+              }
+            ],
+            "createdAt": "2026-11-18T00:00:00.000Z"
+          }
+        ]
+      },
+      "expected": {
+        "category": "executable",
+        "errorKind": "none",
+        "selectedPresetId": "local-no-key",
+        "resolvedEndpoint": "http://127.0.0.1:18080/v1",
+        "saveAllowed": true,
+        "executionAllowed": true,
+        "requests": {
+          "modelCatalog": 0,
+          "cloudInference": 0,
+          "inference": 1,
+          "connectionTest": 0
+        },
+        "sideEffects": {
+          "spawn": 1,
+          "modelsJsonWrite": 1,
+          "authJsonWrite": 0,
+          "extensionInstall": 0,
+          "storeWrite": 0,
+          "presetRewrite": 0
+        },
+        "resolverError": null,
+        "legacyProviderPreserved": {
+          "present": true,
+          "value": "synthetic-unknown-vendor"
+        }
+      },
+      "inputState": "post_migration"
+    },
+    {
+      "id": "bound-cloud-provider",
+      "description": "显式遗留 Cloud 即使带有效绑定也要求显式修复；不以绑定绕过 FR-003。",
+      "requirements": [
+        "FR-003",
+        "FR-004",
+        "SC-002"
+      ],
+      "operation": "start",
+      "input": {
+        "presets": [
+          {
+            "id": "local-no-key",
+            "provider": "screenpipe-cloud",
+            "url": "http://127.0.0.1:18080/v1",
+            "model": "synthetic-local-model-1",
+            "apiKey": "",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "Synthetic fixture prompt. Do not use with real data.",
+            "maxContextChars": 128000,
+            "maxTokens": 4096,
+            "connectionId": "conn:local-no-key"
+          }
+        ],
+        "preferredPresetId": "local-no-key",
+        "connections": [
+          {
+            "id": "conn:local-no-key",
+            "name": "local-no-key",
+            "vendor": "custom",
+            "protocol": "openai-completions",
+            "endpoint": "http://127.0.0.1:18080/v1",
+            "apiKey": null,
+            "models": [
+              {
+                "id": "synthetic-local-model-1",
+                "enabled": true,
+                "source": "manual"
+              }
+            ],
+            "createdAt": "2026-11-18T00:00:00.000Z"
+          }
+        ]
+      },
+      "expected": {
+        "category": "needs_repair",
+        "errorKind": "provider_cloud_legacy",
+        "selectedPresetId": null,
+        "resolvedEndpoint": null,
+        "saveAllowed": true,
+        "executionAllowed": false,
+        "requests": {
+          "modelCatalog": 0,
+          "cloudInference": 0,
+          "inference": 0,
+          "connectionTest": 0
+        },
+        "sideEffects": {
+          "spawn": 0,
+          "modelsJsonWrite": 0,
+          "authJsonWrite": 0,
+          "extensionInstall": 0,
+          "storeWrite": 0,
+          "presetRewrite": 0
+        },
+        "resolverError": null,
+        "forbidsFallback": true
+      },
+      "inputState": "post_migration"
+    }
+  ],
+  "migrationCases": [
+    {
+      "id": "migration-key-move",
+      "inputState": "pre_migration",
+      "operation": "migrate_settings",
+      "requirements": [
+        "FR-006",
+        "FR-008",
+        "SC-004"
+      ],
+      "input": {
+        "presets": [
+          {
+            "id": "synthetic-migration",
+            "provider": "custom",
+            "url": "http://127.0.0.1:18081/v1",
+            "model": "synthetic-migration-model",
+            "apiKey": "SYNTHETIC_MIGRATION_KEY_MARKER_DO_NOT_USE",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "保留此合成角色与身份",
+            "maxContextChars": 128000,
+            "maxTokens": 4096
+          }
+        ],
+        "connections": [],
+        "unrelated": {
+          "uiLocale": "zh-CN",
+          "syntheticMarker": "KEEP_UNRELATED"
+        }
+      },
+      "expected": {
+        "outcome": "migrated",
+        "persistedState": {
+          "presets": [
+            {
+              "id": "synthetic-migration",
+              "provider": "custom",
+              "url": "http://127.0.0.1:18081/v1",
+              "model": "synthetic-migration-model",
+              "apiKey": "",
+              "defaultPreset": true,
+              "enterpriseManaged": false,
+              "acpAgent": null,
+              "prompt": "保留此合成角色与身份",
+              "maxContextChars": 128000,
+              "maxTokens": 4096,
+              "connectionId": "conn:synthetic-migration"
+            }
+          ],
+          "connections": [
+            {
+              "id": "conn:synthetic-migration",
+              "name": "synthetic-migration",
+              "vendor": "custom",
+              "protocol": "openai-completions",
+              "endpoint": "http://127.0.0.1:18081/v1",
+              "apiKey": "SYNTHETIC_MIGRATION_KEY_MARKER_DO_NOT_USE",
+              "models": [
+                {
+                  "id": "synthetic-migration-model",
+                  "enabled": true,
+                  "source": "manual"
+                }
+              ],
+              "createdAt": "2026-11-18T00:00:00.000Z"
+            }
+          ],
+          "unrelated": {
+            "uiLocale": "zh-CN",
+            "syntheticMarker": "KEEP_UNRELATED"
+          }
+        },
+        "noNetwork": true,
+        "migrationEffects": {
+          "storeWriteAttempts": 1,
+          "storeWrites": 1,
+          "connectionCreates": 1,
+          "presetRewrites": 1
+        },
+        "rerun": {
+          "changed": false,
+          "persistedUnchanged": true
+        }
+      }
+    },
+    {
+      "id": "migration-rerun",
+      "inputState": "post_migration",
+      "operation": "migrate_settings",
+      "requirements": [
+        "FR-006",
+        "FR-008",
+        "SC-004"
+      ],
+      "input": {
+        "presets": [
+          {
+            "id": "synthetic-migration",
+            "provider": "custom",
+            "url": "http://127.0.0.1:18081/v1",
+            "model": "synthetic-migration-model",
+            "apiKey": "",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "保留此合成角色与身份",
+            "maxContextChars": 128000,
+            "maxTokens": 4096,
+            "connectionId": "conn:synthetic-migration"
+          }
+        ],
+        "connections": [
+          {
+            "id": "conn:synthetic-migration",
+            "name": "synthetic-migration",
+            "vendor": "custom",
+            "protocol": "openai-completions",
+            "endpoint": "http://127.0.0.1:18081/v1",
+            "apiKey": "SYNTHETIC_MIGRATION_KEY_MARKER_DO_NOT_USE",
+            "models": [
+              {
+                "id": "synthetic-migration-model",
+                "enabled": true,
+                "source": "manual"
+              }
+            ],
+            "createdAt": "2026-11-18T00:00:00.000Z"
+          }
+        ],
+        "unrelated": {
+          "uiLocale": "zh-CN",
+          "syntheticMarker": "KEEP_UNRELATED"
+        }
+      },
+      "expected": {
+        "outcome": "unchanged",
+        "persistedState": {
+          "presets": [
+            {
+              "id": "synthetic-migration",
+              "provider": "custom",
+              "url": "http://127.0.0.1:18081/v1",
+              "model": "synthetic-migration-model",
+              "apiKey": "",
+              "defaultPreset": true,
+              "enterpriseManaged": false,
+              "acpAgent": null,
+              "prompt": "保留此合成角色与身份",
+              "maxContextChars": 128000,
+              "maxTokens": 4096,
+              "connectionId": "conn:synthetic-migration"
+            }
+          ],
+          "connections": [
+            {
+              "id": "conn:synthetic-migration",
+              "name": "synthetic-migration",
+              "vendor": "custom",
+              "protocol": "openai-completions",
+              "endpoint": "http://127.0.0.1:18081/v1",
+              "apiKey": "SYNTHETIC_MIGRATION_KEY_MARKER_DO_NOT_USE",
+              "models": [
+                {
+                  "id": "synthetic-migration-model",
+                  "enabled": true,
+                  "source": "manual"
+                }
+              ],
+              "createdAt": "2026-11-18T00:00:00.000Z"
+            }
+          ],
+          "unrelated": {
+            "uiLocale": "zh-CN",
+            "syntheticMarker": "KEEP_UNRELATED"
+          }
+        },
+        "noNetwork": true,
+        "migrationEffects": {
+          "storeWriteAttempts": 0,
+          "storeWrites": 0,
+          "connectionCreates": 0,
+          "presetRewrites": 0
+        },
+        "rerun": {
+          "changed": false,
+          "persistedUnchanged": true
+        }
+      }
+    },
+    {
+      "id": "migration-existing-binding",
+      "inputState": "post_migration",
+      "operation": "migrate_settings",
+      "requirements": [
+        "FR-006",
+        "FR-008",
+        "SC-004"
+      ],
+      "input": {
+        "presets": [
+          {
+            "id": "synthetic-migration",
+            "provider": "custom",
+            "url": "http://127.0.0.1:18081/v1",
+            "model": "synthetic-migration-model",
+            "apiKey": "SYNTHETIC_UNTOUCHED_LEGACY_KEY_MARKER_DO_NOT_USE",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "保留此合成角色与身份",
+            "maxContextChars": 128000,
+            "maxTokens": 4096,
+            "connectionId": "conn:synthetic-migration"
+          }
+        ],
+        "connections": [
+          {
+            "id": "conn:synthetic-migration",
+            "name": "synthetic-migration",
+            "vendor": "custom",
+            "protocol": "openai-completions",
+            "endpoint": "http://127.0.0.1:18081/v1",
+            "apiKey": "SYNTHETIC_MIGRATION_KEY_MARKER_DO_NOT_USE",
+            "models": [
+              {
+                "id": "synthetic-migration-model",
+                "enabled": true,
+                "source": "manual"
+              }
+            ],
+            "createdAt": "2026-11-18T00:00:00.000Z"
+          }
+        ],
+        "unrelated": {
+          "uiLocale": "zh-CN",
+          "syntheticMarker": "KEEP_UNRELATED"
+        }
+      },
+      "expected": {
+        "outcome": "unchanged",
+        "persistedState": {
+          "presets": [
+            {
+              "id": "synthetic-migration",
+              "provider": "custom",
+              "url": "http://127.0.0.1:18081/v1",
+              "model": "synthetic-migration-model",
+              "apiKey": "SYNTHETIC_UNTOUCHED_LEGACY_KEY_MARKER_DO_NOT_USE",
+              "defaultPreset": true,
+              "enterpriseManaged": false,
+              "acpAgent": null,
+              "prompt": "保留此合成角色与身份",
+              "maxContextChars": 128000,
+              "maxTokens": 4096,
+              "connectionId": "conn:synthetic-migration"
+            }
+          ],
+          "connections": [
+            {
+              "id": "conn:synthetic-migration",
+              "name": "synthetic-migration",
+              "vendor": "custom",
+              "protocol": "openai-completions",
+              "endpoint": "http://127.0.0.1:18081/v1",
+              "apiKey": "SYNTHETIC_MIGRATION_KEY_MARKER_DO_NOT_USE",
+              "models": [
+                {
+                  "id": "synthetic-migration-model",
+                  "enabled": true,
+                  "source": "manual"
+                }
+              ],
+              "createdAt": "2026-11-18T00:00:00.000Z"
+            }
+          ],
+          "unrelated": {
+            "uiLocale": "zh-CN",
+            "syntheticMarker": "KEEP_UNRELATED"
+          }
+        },
+        "noNetwork": true,
+        "migrationEffects": {
+          "storeWriteAttempts": 0,
+          "storeWrites": 0,
+          "connectionCreates": 0,
+          "presetRewrites": 0
+        },
+        "rerun": {
+          "changed": false,
+          "persistedUnchanged": true
+        }
+      }
+    },
+    {
+      "id": "migration-id-collision",
+      "inputState": "pre_migration",
+      "operation": "migrate_settings",
+      "requirements": [
+        "FR-006",
+        "FR-008",
+        "SC-004"
+      ],
+      "input": {
+        "presets": [
+          {
+            "id": "synthetic-migration",
+            "provider": "custom",
+            "url": "http://127.0.0.1:18081/v1",
+            "model": "synthetic-migration-model",
+            "apiKey": "SYNTHETIC_MIGRATION_KEY_MARKER_DO_NOT_USE",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "保留此合成角色与身份",
+            "maxContextChars": 128000,
+            "maxTokens": 4096
+          }
+        ],
+        "connections": [
+          {
+            "id": "conn:synthetic-migration",
+            "name": "synthetic-migration",
+            "vendor": "custom",
+            "protocol": "openai-completions",
+            "endpoint": "http://127.0.0.1:18082/different",
+            "apiKey": "SYNTHETIC_OTHER_KEY_MARKER_DO_NOT_USE",
+            "models": [
+              {
+                "id": "synthetic-migration-model",
+                "enabled": true,
+                "source": "manual"
+              }
+            ],
+            "createdAt": "2026-11-18T00:00:00.000Z"
+          }
+        ],
+        "unrelated": {
+          "uiLocale": "zh-CN",
+          "syntheticMarker": "KEEP_UNRELATED"
+        }
+      },
+      "expected": {
+        "outcome": "blocked_conflict",
+        "persistedState": {
+          "presets": [
+            {
+              "id": "synthetic-migration",
+              "provider": "custom",
+              "url": "http://127.0.0.1:18081/v1",
+              "model": "synthetic-migration-model",
+              "apiKey": "SYNTHETIC_MIGRATION_KEY_MARKER_DO_NOT_USE",
+              "defaultPreset": true,
+              "enterpriseManaged": false,
+              "acpAgent": null,
+              "prompt": "保留此合成角色与身份",
+              "maxContextChars": 128000,
+              "maxTokens": 4096
+            }
+          ],
+          "connections": [
+            {
+              "id": "conn:synthetic-migration",
+              "name": "synthetic-migration",
+              "vendor": "custom",
+              "protocol": "openai-completions",
+              "endpoint": "http://127.0.0.1:18082/different",
+              "apiKey": "SYNTHETIC_OTHER_KEY_MARKER_DO_NOT_USE",
+              "models": [
+                {
+                  "id": "synthetic-migration-model",
+                  "enabled": true,
+                  "source": "manual"
+                }
+              ],
+              "createdAt": "2026-11-18T00:00:00.000Z"
+            }
+          ],
+          "unrelated": {
+            "uiLocale": "zh-CN",
+            "syntheticMarker": "KEEP_UNRELATED"
+          }
+        },
+        "noNetwork": true,
+        "migrationEffects": {
+          "storeWriteAttempts": 0,
+          "storeWrites": 0,
+          "connectionCreates": 0,
+          "presetRewrites": 0
+        }
+      }
+    },
+    {
+      "id": "migration-matching-id-reuse",
+      "inputState": "pre_migration",
+      "operation": "migrate_settings",
+      "requirements": [
+        "FR-006",
+        "FR-008",
+        "SC-004"
+      ],
+      "input": {
+        "presets": [
+          {
+            "id": "synthetic-migration",
+            "provider": "custom",
+            "url": "http://127.0.0.1:18081/v1",
+            "model": "synthetic-migration-model",
+            "apiKey": "SYNTHETIC_MIGRATION_KEY_MARKER_DO_NOT_USE",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "保留此合成角色与身份",
+            "maxContextChars": 128000,
+            "maxTokens": 4096
+          }
+        ],
+        "connections": [
+          {
+            "id": "conn:synthetic-migration",
+            "name": "synthetic-migration",
+            "vendor": "custom",
+            "protocol": "openai-completions",
+            "endpoint": "http://127.0.0.1:18081/v1",
+            "apiKey": "SYNTHETIC_MIGRATION_KEY_MARKER_DO_NOT_USE",
+            "models": [
+              {
+                "id": "synthetic-migration-model",
+                "enabled": true,
+                "source": "manual"
+              }
+            ],
+            "createdAt": "2026-11-18T00:00:00.000Z"
+          }
+        ],
+        "unrelated": {
+          "uiLocale": "zh-CN",
+          "syntheticMarker": "KEEP_UNRELATED"
+        }
+      },
+      "expected": {
+        "outcome": "migrated",
+        "persistedState": {
+          "presets": [
+            {
+              "id": "synthetic-migration",
+              "provider": "custom",
+              "url": "http://127.0.0.1:18081/v1",
+              "model": "synthetic-migration-model",
+              "apiKey": "",
+              "defaultPreset": true,
+              "enterpriseManaged": false,
+              "acpAgent": null,
+              "prompt": "保留此合成角色与身份",
+              "maxContextChars": 128000,
+              "maxTokens": 4096,
+              "connectionId": "conn:synthetic-migration"
+            }
+          ],
+          "connections": [
+            {
+              "id": "conn:synthetic-migration",
+              "name": "synthetic-migration",
+              "vendor": "custom",
+              "protocol": "openai-completions",
+              "endpoint": "http://127.0.0.1:18081/v1",
+              "apiKey": "SYNTHETIC_MIGRATION_KEY_MARKER_DO_NOT_USE",
+              "models": [
+                {
+                  "id": "synthetic-migration-model",
+                  "enabled": true,
+                  "source": "manual"
+                }
+              ],
+              "createdAt": "2026-11-18T00:00:00.000Z"
+            }
+          ],
+          "unrelated": {
+            "uiLocale": "zh-CN",
+            "syntheticMarker": "KEEP_UNRELATED"
+          }
+        },
+        "noNetwork": true,
+        "migrationEffects": {
+          "storeWriteAttempts": 1,
+          "storeWrites": 1,
+          "connectionCreates": 0,
+          "presetRewrites": 1
+        },
+        "rerun": {
+          "changed": false,
+          "persistedUnchanged": true
+        }
+      }
+    },
+    {
+      "id": "migration-save-failure",
+      "inputState": "pre_migration",
+      "operation": "migrate_settings",
+      "requirements": [
+        "FR-006",
+        "FR-008",
+        "SC-004"
+      ],
+      "input": {
+        "presets": [
+          {
+            "id": "synthetic-migration",
+            "provider": "custom",
+            "url": "http://127.0.0.1:18081/v1",
+            "model": "synthetic-migration-model",
+            "apiKey": "SYNTHETIC_MIGRATION_KEY_MARKER_DO_NOT_USE",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "保留此合成角色与身份",
+            "maxContextChars": 128000,
+            "maxTokens": 4096
+          }
+        ],
+        "connections": [],
+        "unrelated": {
+          "uiLocale": "zh-CN",
+          "syntheticMarker": "KEEP_UNRELATED"
+        },
+        "failureInjection": "settings_write"
+      },
+      "expected": {
+        "outcome": "save_failed",
+        "persistedState": {
+          "presets": [
+            {
+              "id": "synthetic-migration",
+              "provider": "custom",
+              "url": "http://127.0.0.1:18081/v1",
+              "model": "synthetic-migration-model",
+              "apiKey": "SYNTHETIC_MIGRATION_KEY_MARKER_DO_NOT_USE",
+              "defaultPreset": true,
+              "enterpriseManaged": false,
+              "acpAgent": null,
+              "prompt": "保留此合成角色与身份",
+              "maxContextChars": 128000,
+              "maxTokens": 4096
+            }
+          ],
+          "connections": [],
+          "unrelated": {
+            "uiLocale": "zh-CN",
+            "syntheticMarker": "KEEP_UNRELATED"
+          }
+        },
+        "noNetwork": true,
+        "migrationEffects": {
+          "storeWriteAttempts": 1,
+          "storeWrites": 0,
+          "connectionCreates": 0,
+          "presetRewrites": 0
+        }
+      }
+    },
+    {
+      "id": "migration-skips-unsupported",
+      "inputState": "pre_migration",
+      "operation": "migrate_settings",
+      "requirements": [
+        "FR-006",
+        "FR-008",
+        "SC-004"
+      ],
+      "input": {
+        "presets": [
+          {
+            "id": "cloud-keep",
+            "provider": "screenpipe-cloud",
+            "url": "http://127.0.0.1:18081/v1",
+            "model": "synthetic-migration-model",
+            "apiKey": "SYNTHETIC_MIGRATION_KEY_MARKER_DO_NOT_USE",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "保留此合成角色与身份",
+            "maxContextChars": 128000,
+            "maxTokens": 4096
+          },
+          {
+            "id": "acp-keep",
+            "provider": "acp",
+            "url": "http://127.0.0.1:18081/v1",
+            "model": "synthetic-migration-model",
+            "apiKey": "SYNTHETIC_MIGRATION_KEY_MARKER_DO_NOT_USE",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": {
+              "id": "synthetic-acp"
+            },
+            "prompt": "保留此合成角色与身份",
+            "maxContextChars": 128000,
+            "maxTokens": 4096
+          },
+          {
+            "id": "unknown-keep",
+            "provider": "synthetic-unknown-vendor",
+            "url": "http://127.0.0.1:18081/v1",
+            "model": "synthetic-migration-model",
+            "apiKey": "SYNTHETIC_MIGRATION_KEY_MARKER_DO_NOT_USE",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "保留此合成角色与身份",
+            "maxContextChars": 128000,
+            "maxTokens": 4096
+          }
+        ],
+        "connections": [],
+        "unrelated": {
+          "uiLocale": "zh-CN",
+          "syntheticMarker": "KEEP_UNRELATED"
+        }
+      },
+      "expected": {
+        "outcome": "unchanged",
+        "persistedState": {
+          "presets": [
+            {
+              "id": "cloud-keep",
+              "provider": "screenpipe-cloud",
+              "url": "http://127.0.0.1:18081/v1",
+              "model": "synthetic-migration-model",
+              "apiKey": "SYNTHETIC_MIGRATION_KEY_MARKER_DO_NOT_USE",
+              "defaultPreset": true,
+              "enterpriseManaged": false,
+              "acpAgent": null,
+              "prompt": "保留此合成角色与身份",
+              "maxContextChars": 128000,
+              "maxTokens": 4096
+            },
+            {
+              "id": "acp-keep",
+              "provider": "acp",
+              "url": "http://127.0.0.1:18081/v1",
+              "model": "synthetic-migration-model",
+              "apiKey": "SYNTHETIC_MIGRATION_KEY_MARKER_DO_NOT_USE",
+              "defaultPreset": true,
+              "enterpriseManaged": false,
+              "acpAgent": {
+                "id": "synthetic-acp"
+              },
+              "prompt": "保留此合成角色与身份",
+              "maxContextChars": 128000,
+              "maxTokens": 4096
+            },
+            {
+              "id": "unknown-keep",
+              "provider": "synthetic-unknown-vendor",
+              "url": "http://127.0.0.1:18081/v1",
+              "model": "synthetic-migration-model",
+              "apiKey": "SYNTHETIC_MIGRATION_KEY_MARKER_DO_NOT_USE",
+              "defaultPreset": true,
+              "enterpriseManaged": false,
+              "acpAgent": null,
+              "prompt": "保留此合成角色与身份",
+              "maxContextChars": 128000,
+              "maxTokens": 4096
+            }
+          ],
+          "connections": [],
+          "unrelated": {
+            "uiLocale": "zh-CN",
+            "syntheticMarker": "KEEP_UNRELATED"
+          }
+        },
+        "noNetwork": true,
+        "migrationEffects": {
+          "storeWriteAttempts": 0,
+          "storeWrites": 0,
+          "connectionCreates": 0,
+          "presetRewrites": 0
+        },
+        "rerun": {
+          "changed": false,
+          "persistedUnchanged": true
+        }
+      }
+    },
+    {
+      "id": "migration-no-merge",
+      "inputState": "pre_migration",
+      "operation": "migrate_settings",
+      "requirements": [
+        "FR-006",
+        "FR-008",
+        "SC-004"
+      ],
+      "input": {
+        "presets": [
+          {
+            "id": "synthetic-migration",
+            "provider": "custom",
+            "url": "http://127.0.0.1:18081/v1",
+            "model": "synthetic-migration-model",
+            "apiKey": "SYNTHETIC_MIGRATION_KEY_MARKER_DO_NOT_USE",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "保留此合成角色与身份",
+            "maxContextChars": 128000,
+            "maxTokens": 4096
+          },
+          {
+            "id": "synthetic-migration-second",
+            "provider": "custom",
+            "url": "http://127.0.0.1:18081/v1",
+            "model": "synthetic-migration-model",
+            "apiKey": "SYNTHETIC_MIGRATION_KEY_MARKER_DO_NOT_USE",
+            "defaultPreset": false,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "保留此合成角色与身份",
+            "maxContextChars": 128000,
+            "maxTokens": 4096
+          }
+        ],
+        "connections": [],
+        "unrelated": {
+          "uiLocale": "zh-CN",
+          "syntheticMarker": "KEEP_UNRELATED"
+        }
+      },
+      "expected": {
+        "outcome": "migrated",
+        "persistedState": {
+          "presets": [
+            {
+              "id": "synthetic-migration",
+              "provider": "custom",
+              "url": "http://127.0.0.1:18081/v1",
+              "model": "synthetic-migration-model",
+              "apiKey": "",
+              "defaultPreset": true,
+              "enterpriseManaged": false,
+              "acpAgent": null,
+              "prompt": "保留此合成角色与身份",
+              "maxContextChars": 128000,
+              "maxTokens": 4096,
+              "connectionId": "conn:synthetic-migration"
+            },
+            {
+              "id": "synthetic-migration-second",
+              "provider": "custom",
+              "url": "http://127.0.0.1:18081/v1",
+              "model": "synthetic-migration-model",
+              "apiKey": "",
+              "defaultPreset": false,
+              "enterpriseManaged": false,
+              "acpAgent": null,
+              "prompt": "保留此合成角色与身份",
+              "maxContextChars": 128000,
+              "maxTokens": 4096,
+              "connectionId": "conn:synthetic-migration-second"
+            }
+          ],
+          "connections": [
+            {
+              "id": "conn:synthetic-migration",
+              "name": "synthetic-migration",
+              "vendor": "custom",
+              "protocol": "openai-completions",
+              "endpoint": "http://127.0.0.1:18081/v1",
+              "apiKey": "SYNTHETIC_MIGRATION_KEY_MARKER_DO_NOT_USE",
+              "models": [
+                {
+                  "id": "synthetic-migration-model",
+                  "enabled": true,
+                  "source": "manual"
+                }
+              ],
+              "createdAt": "2026-11-18T00:00:00.000Z"
+            },
+            {
+              "id": "conn:synthetic-migration-second",
+              "name": "synthetic-migration-second",
+              "vendor": "custom",
+              "protocol": "openai-completions",
+              "endpoint": "http://127.0.0.1:18081/v1",
+              "apiKey": "SYNTHETIC_MIGRATION_KEY_MARKER_DO_NOT_USE",
+              "models": [
+                {
+                  "id": "synthetic-migration-model",
+                  "enabled": true,
+                  "source": "manual"
+                }
+              ],
+              "createdAt": "2026-11-18T00:00:00.000Z"
+            }
+          ],
+          "unrelated": {
+            "uiLocale": "zh-CN",
+            "syntheticMarker": "KEEP_UNRELATED"
+          }
+        },
+        "noNetwork": true,
+        "migrationEffects": {
+          "storeWriteAttempts": 1,
+          "storeWrites": 1,
+          "connectionCreates": 2,
+          "presetRewrites": 2
+        },
+        "rerun": {
+          "changed": false,
+          "persistedUnchanged": true
+        }
+      }
+    },
+    {
+      "id": "migration-empty-model",
+      "inputState": "pre_migration",
+      "operation": "migrate_settings",
+      "requirements": [
+        "FR-006",
+        "FR-008",
+        "SC-004"
+      ],
+      "input": {
+        "presets": [
+          {
+            "id": "synthetic-migration",
+            "provider": "custom",
+            "url": "http://127.0.0.1:18081/v1",
+            "model": "",
+            "apiKey": "SYNTHETIC_MIGRATION_KEY_MARKER_DO_NOT_USE",
+            "defaultPreset": true,
+            "enterpriseManaged": false,
+            "acpAgent": null,
+            "prompt": "保留此合成角色与身份",
+            "maxContextChars": 128000,
+            "maxTokens": 4096
+          }
+        ],
+        "connections": [],
+        "unrelated": {
+          "uiLocale": "zh-CN",
+          "syntheticMarker": "KEEP_UNRELATED"
+        }
+      },
+      "expected": {
+        "outcome": "migrated",
+        "persistedState": {
+          "presets": [
+            {
+              "id": "synthetic-migration",
+              "provider": "custom",
+              "url": "http://127.0.0.1:18081/v1",
+              "model": "",
+              "apiKey": "",
+              "defaultPreset": true,
+              "enterpriseManaged": false,
+              "acpAgent": null,
+              "prompt": "保留此合成角色与身份",
+              "maxContextChars": 128000,
+              "maxTokens": 4096,
+              "connectionId": "conn:synthetic-migration"
+            }
+          ],
+          "connections": [
+            {
+              "id": "conn:synthetic-migration",
+              "name": "synthetic-migration",
+              "vendor": "custom",
+              "protocol": "openai-completions",
+              "endpoint": "http://127.0.0.1:18081/v1",
+              "apiKey": "SYNTHETIC_MIGRATION_KEY_MARKER_DO_NOT_USE",
+              "models": [],
+              "createdAt": "2026-11-18T00:00:00.000Z"
+            }
+          ],
+          "unrelated": {
+            "uiLocale": "zh-CN",
+            "syntheticMarker": "KEEP_UNRELATED"
+          }
+        },
+        "noNetwork": true,
+        "migrationEffects": {
+          "storeWriteAttempts": 1,
+          "storeWrites": 1,
+          "connectionCreates": 1,
+          "presetRewrites": 1
+        },
+        "rerun": {
+          "changed": false,
+          "persistedUnchanged": true
+        }
+      }
+    }
+  ]
+}

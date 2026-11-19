@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/hooks/use-settings", async () => {
   const React = await import("react");
   return {
+    DEFAULT_PROMPT: "DEFAULT PROMPT SENTINEL",
     useSettings: () => {
       const settings = React.useSyncExternalStore(
         (listener) => {
@@ -118,7 +119,7 @@ vi.mock("@/lib/utils/tauri", () => ({
     chatgptOauthLogout: vi.fn(async () => ({ status: "ok", data: true })),
   },
 }));
-import { AIProviderConfig, AIPresetsSelector } from "./ai-presets-selector";
+import { AIPresetDialog, AIProviderConfig, AIPresetsSelector } from "./ai-presets-selector";
 import { Toaster } from "@/components/ui/toaster";
 import { commands } from "@/lib/utils/tauri";
 import { tauriFetchWithDeadline } from "@/lib/http/tauri-fetch";
@@ -801,5 +802,418 @@ describe("Workflows model selection", () => {
     fireEvent.click(screen.getByRole("option", { name: new RegExp(originalPreset.id) }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not save");
     expect(screen.getByRole("combobox", { name: "Workflows AI" })).toHaveTextContent("Intelligent");
+  });
+});
+
+describe("AIPresetDialog connection binding", () => {
+  const clinicConnection = {
+    id: "conn:clinic",
+    name: "Clinic",
+    vendor: "custom",
+    protocol: "openai-completions",
+    endpoint: "http://127.0.0.1:1234/v1",
+    apiKey: null,
+    models: [
+      { id: "qwen3-8b", enabled: true, source: "manual" },
+      { id: "old-model", enabled: false, source: "manual" },
+    ],
+  };
+  const labConnection = {
+    id: "conn:lab",
+    name: "Lab",
+    vendor: "custom",
+    protocol: "openai-completions",
+    endpoint: "http://127.0.0.1:8000/v1",
+    apiKey: null,
+    models: [{ id: "lab-model", enabled: true, source: "manual" }],
+  };
+  const boundPreset = {
+    id: "clinic",
+    provider: "custom",
+    url: "",
+    model: "qwen3-8b",
+    apiKey: null,
+    connectionId: "conn:clinic",
+    prompt: "keep this prompt",
+    defaultPreset: true,
+    maxContextChars: 100_000,
+    maxTokens: 2048,
+  } as AIPreset;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.acpEnabled.current = false;
+    mocks.settings.current = {
+      aiPresets: [structuredClone(boundPreset)],
+      aiConnections: [
+        structuredClone(clinicConnection),
+        structuredClone(labConnection),
+      ],
+      user: { token: null },
+    };
+    mocks.settings.listeners.clear();
+  });
+
+  function renderDialog(preset: AIPreset, onSave = vi.fn(), onOpenChange = vi.fn()) {
+    render(
+      <AIPresetDialog
+        open
+        onOpenChange={onOpenChange}
+        onSave={onSave}
+        preset={preset}
+        mode="edit"
+      />,
+    );
+    return { onSave, onOpenChange };
+  }
+
+  it("keeps the binding and enabled model while hiding endpoint/key, and saves id/prompt/limits intact", async () => {
+    const { onSave } = renderDialog(structuredClone(boundPreset));
+
+    expect(await screen.findByLabelText("LLM provider")).toHaveValue("conn:clinic");
+    const modelSelect = screen.getByLabelText("Enabled model") as HTMLSelectElement;
+    expect(modelSelect).toHaveValue("qwen3-8b");
+    expect(Array.from(modelSelect.options).map((option) => option.value)).not.toContain("old-model");
+    expect(screen.queryByLabelText(/^URL/i)).toBeNull();
+    expect(screen.queryByLabelText(/API key/i)).toBeNull();
+    expect(screen.getByLabelText("Prompt")).toHaveValue("keep this prompt");
+
+    fireEvent.click(screen.getByRole("button", { name: "save changes" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
+    const saved = onSave.mock.calls[0][0] as AIPreset;
+    expect(saved.connectionId).toBe("conn:clinic");
+    expect(saved.id).toBe("clinic");
+    expect(saved.prompt).toBe("keep this prompt");
+    expect(saved.maxContextChars).toBe(100_000);
+    expect(saved.maxTokens).toBe(2048);
+    expect(saved.provider).toBe("custom");
+    expect(saved.url).toBe("");
+    expect(saved.apiKey).toBeNull();
+    expect(saved.defaultPreset).toBe(true);
+  });
+
+  it("rebinds to the first enabled model of another connection without clearing legacy fields", async () => {
+    const legacyBound = {
+      ...boundPreset,
+      url: "https://legacy.example.com/v1",
+      apiKey: "legacy-key",
+    } as AIPreset;
+    mocks.settings.current = {
+      aiPresets: [structuredClone(legacyBound)],
+      aiConnections: [
+        structuredClone(clinicConnection),
+        structuredClone(labConnection),
+      ],
+      user: { token: null },
+    };
+    const { onSave } = renderDialog(legacyBound);
+
+    fireEvent.change(await screen.findByLabelText("LLM provider"), {
+      target: { value: "conn:lab" },
+    });
+    expect(screen.getByLabelText("Enabled model")).toHaveValue("lab-model");
+
+    fireEvent.click(screen.getByRole("button", { name: "save changes" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
+    const saved = onSave.mock.calls[0][0] as AIPreset;
+    expect(saved.connectionId).toBe("conn:lab");
+    expect(saved.model).toBe("lab-model");
+    expect(saved.url).toBe("https://legacy.example.com/v1");
+    expect(saved.apiKey).toBe("legacy-key");
+  });
+
+  it("saves a valid binding whose legacy provider is missing", async () => {
+    const missingProvider = { ...boundPreset, provider: null } as AIPreset;
+    mocks.settings.current = {
+      aiPresets: [structuredClone(missingProvider)],
+      aiConnections: [
+        structuredClone(clinicConnection),
+        structuredClone(labConnection),
+      ],
+      user: { token: null },
+    };
+    const { onSave } = renderDialog(missingProvider);
+
+    expect(await screen.findByLabelText("LLM provider")).toHaveValue(
+      "conn:clinic",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "save changes" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
+    const saved = onSave.mock.calls[0][0] as AIPreset;
+    expect(saved.provider).toBeNull();
+    expect(saved.connectionId).toBe("conn:clinic");
+    expect(saved.model).toBe("qwen3-8b");
+  });
+
+  it("cancel closes without writing", async () => {    const { onSave, onOpenChange } = renderDialog(structuredClone(boundPreset));
+    await screen.findByLabelText("LLM provider");
+
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("moves keyboard focus into the dialog and labels both connection selects", async () => {
+    renderDialog(structuredClone(boundPreset));
+    await screen.findByLabelText("LLM provider");
+
+    await waitFor(() => {
+      const active = document.activeElement;
+      expect(active).not.toBe(document.body);
+      expect(screen.getByRole("dialog")).toContainElement(active as HTMLElement);
+    });
+    expect(screen.getByLabelText("LLM provider")).toBeEnabled();
+    expect(screen.getByLabelText("Enabled model")).toBeEnabled();
+  });
+
+  it("keeps the connection test out of the preset dialog and never calls the connection", async () => {
+    const { onSave } = renderDialog(structuredClone(boundPreset));
+    await screen.findByLabelText("LLM provider");
+
+    expect(screen.queryByRole("button", { name: /test connection/i })).toBeNull();
+    expect(tauriFetchWithDeadline).not.toHaveBeenCalled();
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("opens a bound preset with legacy provider/url/key without discovery requests or limit rewrites", async () => {
+    const legacyBound = {
+      ...boundPreset,
+      provider: "openai",
+      url: "https://api.openai.com/v1",
+      apiKey: "legacy-key",
+      model: "gpt-4o",
+      prompt: "",
+    } as AIPreset;
+    const gptConnection = {
+      ...clinicConnection,
+      models: [
+        ...clinicConnection.models,
+        { id: "gpt-4o", enabled: true, source: "manual" },
+      ],
+    };
+    mocks.settings.current = {
+      aiPresets: [structuredClone(legacyBound)],
+      aiConnections: [
+        structuredClone(gptConnection),
+        structuredClone(labConnection),
+      ],
+      user: { token: null },
+    };
+    const { onSave } = renderDialog(structuredClone(legacyBound));
+
+    expect(await screen.findByLabelText("LLM provider")).toHaveValue("conn:clinic");
+    expect(screen.getByLabelText("Prompt")).toHaveValue("");
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(tauriFetchWithDeadline).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "save changes" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
+    const saved = onSave.mock.calls[0][0] as AIPreset;
+    expect(saved.provider).toBe("openai");
+    expect(saved.prompt).toBe("");
+    expect(saved.maxContextChars).toBe(100_000);
+    expect(saved.maxTokens).toBe(2048);
+  });
+
+  it("blocks a hosted alias even with a valid binding until a connection is explicitly chosen", async () => {
+    const hostedBound = {
+      ...boundPreset,
+      provider: "screenpipe-cloud",
+    } as AIPreset;
+    mocks.settings.current = {
+      aiPresets: [structuredClone(hostedBound)],
+      aiConnections: [
+        structuredClone(clinicConnection),
+        structuredClone(labConnection),
+      ],
+      user: { token: null },
+    };
+    const { onSave } = renderDialog(structuredClone(hostedBound));
+
+    expect(await screen.findByLabelText("LLM provider")).toHaveValue("conn:clinic");
+    expect(
+      screen.getByText(/Screenpipe Cloud is no longer available/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "save changes" }),
+    ).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText("LLM provider"), {
+      target: { value: "conn:lab" },
+    });
+    expect(
+      screen.getByRole("button", { name: "save changes" }),
+    ).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "save changes" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
+    const saved = onSave.mock.calls[0][0] as AIPreset;
+    expect(saved.provider).toBe("custom");
+    expect(saved.connectionId).toBe("conn:lab");
+  });
+
+  it("preserves an unknown provider string when rebinding", async () => {
+    const unknownProvider = {
+      ...boundPreset,
+      provider: "mystery-provider",
+    } as AIPreset;
+    mocks.settings.current = {
+      aiPresets: [structuredClone(unknownProvider)],
+      aiConnections: [
+        structuredClone(clinicConnection),
+        structuredClone(labConnection),
+      ],
+      user: { token: null },
+    };
+    const { onSave } = renderDialog(structuredClone(unknownProvider));
+
+    fireEvent.change(await screen.findByLabelText("LLM provider"), {
+      target: { value: "conn:lab" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "save changes" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
+    const saved = onSave.mock.calls[0][0] as AIPreset;
+    expect(saved.provider).toBe("mystery-provider");
+    expect(saved.connectionId).toBe("conn:lab");
+  });
+
+  it("rejects direct form submits for a disabled model, missing connection and hosted alias", async () => {
+    const cases: AIPreset[] = [
+      { ...boundPreset, model: "old-model" } as AIPreset,
+      { ...boundPreset, connectionId: "conn:gone" } as AIPreset,
+      { ...boundPreset, provider: "screenpipe-cloud" } as AIPreset,
+    ];
+    for (const candidate of cases) {
+      mocks.settings.current = {
+        aiPresets: [structuredClone(candidate)],
+        aiConnections: [
+          structuredClone(clinicConnection),
+          structuredClone(labConnection),
+        ],
+        user: { token: null },
+      };
+      const onSave = vi.fn();
+      const view = render(
+        <AIPresetDialog
+          open
+          onOpenChange={vi.fn()}
+          onSave={onSave}
+          preset={candidate}
+          mode="edit"
+        />,
+      );
+      await screen.findByLabelText("LLM provider");
+      const form = document.querySelector("form");
+      expect(form).not.toBeNull();
+      fireEvent.submit(form as HTMLFormElement);
+      expect(onSave).not.toHaveBeenCalled();
+      view.unmount();
+    }
+  });
+
+  it("saves the unconfigured local-ai seed without connections, without requests", async () => {
+    const seed = {
+      ...boundPreset,
+      id: "local-ai",
+      provider: "custom",
+      connectionId: null,
+      url: "",
+      model: "",
+      apiKey: null,
+      prompt: "",
+    } as AIPreset;
+    mocks.settings.current = {
+      aiPresets: [structuredClone(seed)],
+      aiConnections: [],
+      user: { token: null },
+    };
+    const onSave = vi.fn();
+    render(
+      <AIPresetDialog
+        open
+        onOpenChange={vi.fn()}
+        onSave={onSave}
+        preset={seed}
+        mode="edit"
+      />,
+    );
+    await screen.findByLabelText("Name");
+    const btn = screen.getByRole("button", { name: "save changes" }) as HTMLButtonElement;
+    fireEvent.submit(btn.form as HTMLFormElement);
+    await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
+    const saved = onSave.mock.calls[0][0] as AIPreset;
+    expect(saved.id).toBe("local-ai");
+    expect(saved.connectionId).toBeNull();
+    expect(saved.model).toBe("");
+    expect(tauriFetchWithDeadline).not.toHaveBeenCalled();
+  });
+
+  it("saves the unconfigured local-ai seed when connections exist, without requests", async () => {
+    const seed = {
+      ...boundPreset,
+      id: "local-ai",
+      provider: "custom",
+      connectionId: null,
+      url: "",
+      model: "",
+      apiKey: null,
+      prompt: "",
+    } as AIPreset;
+    mocks.settings.current = {
+      aiPresets: [structuredClone(seed)],
+      aiConnections: [
+        structuredClone(clinicConnection),
+        structuredClone(labConnection),
+      ],
+      user: { token: null },
+    };
+    const onSave = vi.fn();
+    render(
+      <AIPresetDialog
+        open
+        onOpenChange={vi.fn()}
+        onSave={onSave}
+        preset={seed}
+        mode="edit"
+      />,
+    );
+    await screen.findByLabelText("LLM provider");
+    fireEvent.click(screen.getByRole("button", { name: "save changes" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
+    const saved = onSave.mock.calls[0][0] as AIPreset;
+    expect(saved.id).toBe("local-ai");
+    expect(saved.connectionId).toBeNull();
+    expect(saved.model).toBe("");
+    expect(tauriFetchWithDeadline).not.toHaveBeenCalled();
+  });
+
+  it("keeps a bound Ollama preset from probing /api/show", async () => {
+    const ollamaBound = {
+      ...boundPreset,
+      provider: "native-ollama",
+      url: "http://localhost:11434/v1",
+      model: "qwen3.5:9b",
+      apiKey: null,
+    } as AIPreset;
+    mocks.settings.current = {
+      aiPresets: [structuredClone(ollamaBound)],
+      aiConnections: [
+        {
+          ...structuredClone(clinicConnection),
+          models: [
+            ...clinicConnection.models,
+            { id: "qwen3.5:9b", enabled: true, source: "manual" },
+          ],
+        },
+      ],
+      user: { token: null },
+    };
+    renderDialog(structuredClone(ollamaBound));
+    await screen.findByLabelText("LLM provider");
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(tauriFetchWithDeadline).not.toHaveBeenCalled();
   });
 });

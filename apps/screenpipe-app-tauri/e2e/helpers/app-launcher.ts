@@ -4,14 +4,17 @@
 
 import { spawn, execFileSync, execSync, type ChildProcess } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { resolve, dirname, relative, isAbsolute, sep } from 'node:path';
+import { resolve, dirname, basename, relative, isAbsolute, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   appendFileSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   readFileSync,
   readdirSync,
+  readlinkSync,
+  realpathSync,
   rmSync,
   unlinkSync,
   writeFileSync,
@@ -196,18 +199,203 @@ export function prepareE2ERun(
  * seeded", so this prevents any copy from `~/.pi/agent`. Existing files are
  * kept on a preserve-mode restart so test state survives the restart.
  */
+function fileExists(path: string): boolean {
+  try {
+    lstatSync(path);
+    return true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;
+    throw error;
+  }
+}
+
 export function preparePiAgentDir(dir: string = E2E_PI_AGENT_DIR): void {
+  // 显式传入的目录也必须留在本轮测试根内，避免把 auth/迁移标记写到真实
+  // Pi 配置或开发者目录。
+  assertInsideRunDataRoot(dir, 'Pi agent dir');
   mkdirSync(dir, { recursive: true });
   for (const name of ['settings.json', 'models.json', 'auth.json']) {
     const path = resolve(dir, name);
-    if (!existsSync(path)) writeFileSync(path, '{}\n');
+    // 文件本身也可能是指向根外的符号链接；逐个校验后再写入。lstat 让悬空
+    // 链接算“已存在”，不会被后续写入跟随到根外。
+    assertInsideRunDataRoot(path, `Pi agent ${name}`);
+    if (!fileExists(path)) writeFileSync(path, '{}\n');
   }
+  const marker = resolve(dir, '.migrated-from-global');
+  assertInsideRunDataRoot(marker, 'Pi agent migration marker');
   writeFileSync(
-    resolve(dir, '.migrated-from-global'),
+    marker,
     'synthetic e2e profile; never seed from the real pi agent\n',
   );
 }
+/**
+ * 解析路径的真实身份：缺失部分保留在最近存在的祖先之后；悬空链接按
+ * `readlink` 目标继续解析，不能因为 `existsSync` 返回 false 就当成缺项，
+ * 否则后续写入会跟随链接落到根外。
+ */
+function resolveExistingPath(path: string): string {
+  let current = resolve(path);
+  const seen = new Set<string>();
+  for (let depth = 0; depth < 40; depth++) {
+    if (seen.has(current)) {
+      throw new Error('E2E path contains a symlink loop; refusing to continue.');
+    }
+    seen.add(current);
+    let probe = current;
+    const suffix: string[] = [];
+    let stats: ReturnType<typeof lstatSync> | null = null;
+    while (!stats) {
+      try {
+        stats = lstatSync(probe);
+      } catch (error) {
+        const code = (error as NodeJS.ErrnoException).code;
+        // 只把“确实不存在”当作缺失；权限等错误必须 fail closed。
+        if (code !== 'ENOENT' && code !== 'ENOTDIR') throw error;
+        const parent = dirname(probe);
+        if (parent === probe) return current;
+        suffix.unshift(basename(probe));
+        probe = parent;
+      }
+    }
+    if (stats.isSymbolicLink()) {
+      const target = readlinkSync(probe);
+      current = resolve(dirname(probe), target, ...suffix);
+      continue;
+    }
+    return resolve(realpathSync(probe), ...suffix);
+  }
+  throw new Error('E2E path contains too many symlink levels; refusing to continue.');
+}
+
+/**
+ * 校验路径位于本轮 E2E 数据根内。已存在的祖先（包括悬空链接）会解析链接
+ * 目标，防止根内链接把 Pi 配置、项目或会话目录重定向到开发者真实目录。
+ */
+export function assertInsideRunDataRoot(
+  path: string,
+  label: string = path,
+): string {
+  const root = resolve(E2E_DATA_DIR);
+  const candidate = resolve(path);
+  const lexicalPath = relative(root, candidate);
+  if (
+    !lexicalPath ||
+    lexicalPath === '..' ||
+    lexicalPath.startsWith(`..${sep}`) ||
+    isAbsolute(lexicalPath)
+  ) {
+    throw new Error(
+      `Refusing ${label} outside this run's data root: ${candidate}`,
+    );
+  }
+
+  const realRoot = resolveExistingPath(root);
+  const realCandidate = resolveExistingPath(candidate);
+  const realPath = relative(realRoot, realCandidate);
+  if (
+    !realPath ||
+    realPath === '..' ||
+    realPath.startsWith(`..${sep}`) ||
+    isAbsolute(realPath)
+  ) {
+    throw new Error(
+      `Refusing ${label} outside this run's data root after resolving links: ${candidate}`,
+    );
+  }
+  return candidate;
+}
+
+/**
+ * 从操作系统读取进程实例身份。POSIX 用一次 `ps` 同时取创建时间与可执行名，
+ * Windows 用一次 PowerShell 查询；只读身份字段，不读取或持久化命令行参数。
+ * 查不到时返回 null；调用方必须 fail closed，不能把未知或已复用的 PID 当作
+ * 本轮 App。
+ */
+export function getProcessIdentity(pid: number): string | null {
+  try {
+    if (process.platform === 'win32') {
+      const output = execFileSync(
+        'powershell.exe',
+        [
+          '-NoProfile',
+          '-NonInteractive',
+          '-Command',
+          `$p=Get-Process -Id ${pid}; "$($p.StartTime.ToUniversalTime().ToString('o'))|$($p.Path)"`,
+        ],
+        { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
+      ).trim();
+      return output.trim() || null;
+    }
+    const output = execFileSync(
+      'ps',
+      ['-p', String(pid), '-o', 'lstart=,comm='],
+      {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+        env: { ...process.env, LC_ALL: 'C' },
+      },
+    ).trim();
+    return output || null;
+  } catch {
+    return null;
+  }
+}
+
 const APP_PID_FILE = resolve(E2E_DATA_DIR, 'app.pid');
+/** 本轮 spawn 的 PID 身份记录；只有 runId、OS 身份都匹配才接受 pid 文件。 */
+const APP_OWNER_FILE = resolve(E2E_DATA_DIR, 'app-owner.json');
+interface AppProcessOwnership {
+  runId: string;
+  pid: number;
+  /** OS 报告的创建时间与可执行名；用于识别同一 PID 被复用的情况。 */
+  processIdentity: string;
+}
+
+function readAppOwnership(): AppProcessOwnership | null {
+  try {
+    const parsed = JSON.parse(
+      readFileSync(APP_OWNER_FILE, 'utf8'),
+    ) as Partial<AppProcessOwnership>;
+    if (typeof parsed?.runId !== 'string') return null;
+    const pid = Number(parsed.pid);
+    if (!Number.isInteger(pid) || pid <= 0) return null;
+    if (
+      typeof parsed.processIdentity !== 'string' ||
+      !parsed.processIdentity
+    ) {
+      return null;
+    }
+    return {
+      runId: parsed.runId,
+      pid,
+      processIdentity: parsed.processIdentity,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeAppOwnership(pid: number, processIdentity: string): void {
+  const ownership: AppProcessOwnership = {
+    runId: E2E_RUN_ID,
+    pid,
+    processIdentity,
+  };
+  writeFileSync(APP_OWNER_FILE, JSON.stringify(ownership));
+}
+
+function clearAppOwnership(): void {
+  // 只清理本轮记录；若目录里出现其他 run 的有效记录，保留不动。
+  const ownership = readAppOwnership();
+  if (ownership && ownership.runId !== E2E_RUN_ID) return;
+  for (const path of [APP_PID_FILE, APP_OWNER_FILE]) {
+    try {
+      unlinkSync(path);
+    } catch {
+      // already gone
+    }
+  }
+}
 export const E2E_APP_LOG_FILE = resolve(E2E_DATA_DIR, 'app.log');
 export const E2E_EXTERNAL_CHAT_HOME = resolve(E2E_DATA_DIR, 'external-chat-home');
 const persistAppLogs = process.env.SCREENPIPE_E2E_PERSIST_APP_LOGS === 'true';
@@ -387,20 +575,27 @@ async function waitForProcessExit(
   });
 }
 
-async function terminateProcessTree(processToStop: ChildProcess): Promise<void> {
+async function terminateProcessTree(
+  processToStop: ChildProcess,
+  expectedIdentity: string | null = null,
+): Promise<void> {
   const pid = processToStop.pid;
   if (!pid) return;
 
   if (process.platform === 'win32') {
-    try {
-      // The app can own Bun/pi-agent descendants whose open files prevent the
-      // next E2E command from replacing its isolated data directory. A plain
-      // ChildProcess.kill() terminates only the app on Windows; /T closes the
-      // complete test-owned tree and /F keeps CI teardown bounded.
-      execSync(`taskkill /PID ${pid} /T /F`, { stdio: 'ignore' });
-    } catch {
-      // taskkill reports an error when the process exits between the check and
-      // the command. The bounded exit wait below distinguishes that benign race.
+    // 只有当前 OS 身份与启动时记录一致才允许按 PID 调用 taskkill；身份查询
+    // 失败或不匹配时退化为句柄 kill，避免误杀被复用的 PID。
+    if (expectedIdentity && getProcessIdentity(pid) === expectedIdentity) {
+      try {
+        // The app can own Bun/pi-agent descendants whose open files prevent the
+        // next E2E command from replacing its isolated data directory. A plain
+        // ChildProcess.kill() terminates only the app on Windows; /T closes the
+        // complete test-owned tree and /F keeps CI teardown bounded.
+        execSync(`taskkill /PID ${pid} /T /F`, { stdio: 'ignore' });
+      } catch {
+        // taskkill reports an error when the process exits between the check and
+        // the command. The bounded exit wait below distinguishes that benign race.
+      }
     }
   } else {
     processToStop.kill('SIGTERM');
@@ -416,12 +611,23 @@ export function getAppPid(): number | null {
   const pid = appProcess?.pid;
   if (pid) return pid;
 
+  // 跨 worker 读取时只接受本 run 写下、pid 与 OS 进程身份都一致的记录。
+  // 身份不符或查询失败时返回 null，绝不把未知或已复用的 PID 当成测试 App。
+  let filePid: number;
   try {
-    const filePid = Number.parseInt(readFileSync(APP_PID_FILE, 'utf8').trim(), 10);
-    return Number.isFinite(filePid) ? filePid : null;
+    filePid = Number.parseInt(readFileSync(APP_PID_FILE, 'utf8').trim(), 10);
   } catch {
     return null;
   }
+  if (!Number.isInteger(filePid) || filePid <= 0) return null;
+  const ownership = readAppOwnership();
+  if (!ownership || ownership.runId !== E2E_RUN_ID || ownership.pid !== filePid) {
+    return null;
+  }
+  const identity = getProcessIdentity(filePid);
+  if (!identity) return null;
+  if (identity !== ownership.processIdentity) return null;
+  return filePid;
 }
 
 export function assertAppPortsAvailable(port = WEBDRIVER_PORT): void {
@@ -535,18 +741,37 @@ export async function startApp(
     process.stderr.write(`[app] ${d}`);
   });
   launchedProcess.on('error', (err) => console.error('[app error]', err));
+  let ownIdentity: string | null = null;
   launchedProcess.on('exit', (code) => {
     if (code != null && code !== 0) console.warn(`[app] exited ${code}`);
-    try {
-      unlinkSync(APP_PID_FILE);
-    } catch {
-      // already gone
+    // 只清理仍属于该进程的记录，避免旧进程的退出事件盖掉更新的一轮启动。
+    const ownership = readAppOwnership();
+    if (
+      ownIdentity &&
+      ownership &&
+      ownership.pid === launchedProcess.pid &&
+      ownership.processIdentity === ownIdentity
+    ) {
+      clearAppOwnership();
     }
     if (appProcess === launchedProcess) appProcess = null;
   });
-  if (launchedProcess.pid) {
-    writeFileSync(APP_PID_FILE, String(launchedProcess.pid));
+  if (!launchedProcess.pid) {
+    await terminateProcessTree(launchedProcess);
+    throw new Error(
+      'E2E app did not expose a PID; refusing to launch an untracked process.',
+    );
   }
+  const identity = getProcessIdentity(launchedProcess.pid);
+  if (!identity) {
+    await terminateProcessTree(launchedProcess);
+    throw new Error(
+      'Unable to read the E2E app process identity from the OS; refusing to launch an unverifiable app.',
+    );
+  }
+  ownIdentity = identity;
+  writeFileSync(APP_PID_FILE, String(launchedProcess.pid));
+  writeAppOwnership(launchedProcess.pid, identity);
 
   await waitForServer(port);
   return launchedProcess;
@@ -555,12 +780,17 @@ export async function startApp(
 export async function stopApp(): Promise<void> {
   const processToStop = appProcess;
   appProcess = null;
-  if (processToStop) await terminateProcessTree(processToStop);
-  try {
-    unlinkSync(APP_PID_FILE);
-  } catch {
-    // already gone
+  // 只停止本次进程持有的 ChildProcess 句柄；从不按 pid 文件向未知进程发信号。
+  // Windows taskkill 只在 owner 记录与句柄 PID 一致且身份仍匹配时启用。
+  if (processToStop) {
+    const ownership = readAppOwnership();
+    const expectedIdentity =
+      ownership && ownership.pid === processToStop.pid
+        ? ownership.processIdentity
+        : null;
+    await terminateProcessTree(processToStop, expectedIdentity);
   }
+  clearAppOwnership();
   try {
     removeSpotlightExclusion(E2E_DATA_DIR);
   } catch (error) {

@@ -28,8 +28,9 @@ import { mountAgentEventBus, registerForeground } from "@/lib/events/bus";
 import type { AgentEventEnvelope } from "@/lib/events/types";
 import { INTERNAL_TITLE_PREFIX } from "@/lib/utils/internal-session";
 import { applyResolvedModelLimits } from "@/lib/model-metadata";
+import { buildPiProviderConfigFromPreset } from "@/lib/ai/resolve-connection";
 import { isHostedScreenpipeProvider } from "@/lib/chat/provider-errors";
-import type { PiProviderConfig } from "@/lib/utils/tauri";
+import type { AIConnection, PiProviderConfig } from "@/lib/utils/tauri";
 import type { MeetingChatTurn } from "./meeting-chat-panel";
 import {
   advanceMeetingChatStream,
@@ -64,17 +65,12 @@ export interface MeetingChatContext {
   transcriptSettling: boolean;
 }
 
-function providerConfig(preset: AIPreset): PiProviderConfig {
+function providerConfig(
+  preset: AIPreset,
+  connections: AIConnection[] | null | undefined,
+): PiProviderConfig {
   const effective = applyResolvedModelLimits(preset);
-  const isAcp = preset.provider === "acp";
-  return {
-    ...(isAcp
-      ? { backend: "acp" as const, acpAgent: preset.acpAgent ?? null }
-      : {}),
-    provider: preset.provider,
-    url: preset.url || "",
-    model: preset.model || "",
-    apiKey: preset.apiKey || null,
+  const base = {
     maxTokens: Math.max(64, Math.min(effective.maxTokens ?? 4_096, 8_192)),
     ...(effective.maxContextChars != null
       ? { maxContextChars: effective.maxContextChars }
@@ -83,6 +79,21 @@ function providerConfig(preset: AIPreset): PiProviderConfig {
     systemPrompt: null,
     allowedTools: [...MEETING_CHAT_ALLOWED_TOOLS],
   };
+  if (preset.provider === "acp") {
+    return {
+      ...base,
+      backend: "acp" as const,
+      acpAgent: preset.acpAgent ?? null,
+      // 该分支只在 provider === "acp" 时进入，字面量即真实执行值。
+      provider: "acp",
+      url: preset.url || "",
+      model: preset.model || "",
+      apiKey: preset.apiKey || null,
+    };
+  }
+  // 非 ACP 一律经连接解析：失效绑定抛错、不回退旧 url/key，执行身份与
+  // Chat/后台入口保持同一真值源。
+  return buildPiProviderConfigFromPreset(effective, connections, base);
 }
 
 async function meetingChatProjectDir(): Promise<string> {
@@ -163,6 +174,8 @@ export function useMeetingChat(options: {
    */
   refreshContext?: () => Promise<MeetingChatContext | null>;
   preset: AIPreset | null;
+  /** 执行身份的唯一真值源；缺失或失效绑定必须失败，不回退预设旧字段。 */
+  connections?: AIConnection[] | null;
   userToken: string | null;
 }): UseMeetingChatResult {
   const [turns, setTurns] = useState<MeetingChatTurn[]>([]);
@@ -221,6 +234,7 @@ export function useMeetingChat(options: {
         context: initialContext,
         refreshContext,
         preset,
+        connections,
         userToken,
       } = optionsRef.current;
       if (!initialContext || !preset || inFlightRef.current) return;
@@ -289,7 +303,7 @@ export function useMeetingChat(options: {
           sessionId,
           projectDir,
           userToken,
-          providerConfig(preset),
+          providerConfig(preset, connections),
         );
         if (!turnStillActive()) {
           if (started.status === "ok" && started.data.running) {

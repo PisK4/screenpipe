@@ -69,9 +69,13 @@ export function migrateAiConnections(
     if (!preset) continue;
     if (preset.provider === "acp") continue;
     if (preset.connectionId) continue;
-    if (isLegacyHostedProvider(preset.provider)) continue;
+    // 没有 provider 字符串就无法映射 wire protocol，也迁移不出可执行连接，
+    // 保持该 preset 原样留给界面提示修复。
+    const provider = preset.provider;
+    if (typeof provider !== "string") continue;
+    if (isLegacyHostedProvider(provider)) continue;
 
-    const protocol = protocolForLegacyProvider(preset.provider);
+    const protocol = protocolForLegacyProvider(provider);
     if (!protocol) continue;
 
     const id = `conn:${preset.id}`;
@@ -80,7 +84,7 @@ export function migrateAiConnections(
       connections.push({
         id,
         name: preset.id,
-        vendor: preset.provider === "custom" ? "custom" : preset.provider,
+        vendor: provider === "custom" ? "custom" : provider,
         protocol,
         endpoint: preset.url ?? "",
         apiKey:

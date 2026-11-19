@@ -1593,12 +1593,16 @@ mod tests {
     #[test]
     fn processing_preserves_the_configured_provider_and_scopes_tools() {
         let mut settings = crate::store::SettingsStore::default();
-        let mut preset = crate::store::AIPreset::default();
-        preset.model = "configured-model".to_string();
-        preset.default_preset = true;
-        settings.ai_presets = vec![preset];
+        settings.ai_presets = vec![crate::store::AIPreset {
+            provider: Some("custom".to_string()),
+            url: "http://127.0.0.1:1234/v1".to_string(),
+            model: "configured-model".to_string(),
+            default_preset: true,
+            ..Default::default()
+        }];
         let (base, _) = crate::activity_history::provider_config(&settings, None, "").unwrap();
         let config = scope_workflow_agent(base.clone(), false);
+        assert_eq!(config.provider, "custom");
         assert_eq!(config.model, "configured-model");
         assert_eq!(config.allowed_tools, Some(WORKFLOW_TOOLS.iter().map(|s| s.to_string()).collect()));
         assert!(config.unattended);

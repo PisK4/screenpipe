@@ -35,6 +35,53 @@ fn typescript_exporter() -> Typescript {
     Typescript::default().bigint(BigIntExportBehavior::Number)
 }
 
+/// 归一化导出内容：去掉行尾空白，并按名称排序每段连续的
+/// `export const` 行。tauri-specta 2.0.0-rc.20 用 `HashMap` 保存
+/// constants，迭代顺序随进程随机，若不排序，`bindings:check` 会在内容
+/// 完全等价时随机失败。非 const 行（注释、空行、多行声明的后续行）保持
+/// 原位，任何内容都不会被丢弃。
+fn normalize_exported_bindings(content: &str) -> String {
+    const CONSTANTS_HEADER: &str = "/** user-defined constants **/";
+    const TYPES_HEADER: &str = "/** user-defined types **/";
+    let mut lines = content
+        .lines()
+        .map(str::trim_end)
+        .map(str::to_string)
+        .collect::<Vec<_>>();
+
+    if let Some(start) = lines.iter().position(|line| line == CONSTANTS_HEADER) {
+        if let Some(end) = lines
+            .iter()
+            .skip(start + 1)
+            .position(|line| line == TYPES_HEADER)
+            .map(|offset| start + 1 + offset)
+        {
+            let block = lines[start + 1..end].to_vec();
+            let mut normalized = Vec::with_capacity(block.len());
+            let mut run: Vec<String> = Vec::new();
+            for line in block {
+                if line.starts_with("export const ") {
+                    run.push(line);
+                } else {
+                    run.sort();
+                    normalized.append(&mut run);
+                    normalized.push(line);
+                }
+            }
+            run.sort();
+            normalized.append(&mut run);
+            lines.splice(start + 1..end, normalized);
+        }
+    }
+
+    let normalized = lines.join("\n") + "\n";
+    format!(
+        "{}{}",
+        GENERATED_SOURCE_HEADER,
+        normalized.trim_start_matches('\n')
+    )
+}
+
 /// Export bindings using an already-built tauri-specta registry.
 pub fn export_typescript_bindings_with(
     path: &Path,
@@ -46,18 +93,7 @@ pub fn export_typescript_bindings_with(
 
     let content = std::fs::read_to_string(path)
         .map_err(|error| format!("failed to read exported TypeScript bindings: {error}"))?;
-    let normalized = content
-        .lines()
-        .map(str::trim_end)
-        .collect::<Vec<_>>()
-        .join("\n")
-        + "\n";
-    let normalized = format!(
-        "{}{}",
-        GENERATED_SOURCE_HEADER,
-        normalized.trim_start_matches('\n')
-    );
-    std::fs::write(path, normalized)
+    std::fs::write(path, normalize_exported_bindings(&content))
         .map_err(|error| format!("failed to normalize exported TypeScript bindings: {error}"))
 }
 
@@ -105,6 +141,44 @@ mod tests {
         let dir = env::temp_dir().join("screenpipe-tauri-specta");
         let _ = std::fs::create_dir_all(&dir);
         dir.join(name)
+    }
+
+    /// 排序只重排每段连续的 `export const` 行；注释、空行与注释后的
+    /// 另一段 const 都保持原位，且输出对同一集合是确定性的。
+    #[test]
+    fn normalize_exported_bindings_sorts_constants_in_place() {
+        let input = "/** user-defined constants **/\n\
+             \n\
+             export const B = 2 as const;\n\
+             export const A = 1 as const;\n\
+             \n\
+             // kept comment\n\
+             export const D = 4 as const;\n\
+             export const C = 3 as const;\n\
+             \n\
+             /** user-defined types **/\n\
+             export type X = string;\n";
+        let expected = format!(
+            "{GENERATED_SOURCE_HEADER}/** user-defined constants **/\n\
+             \n\
+             export const A = 1 as const;\n\
+             export const B = 2 as const;\n\
+             \n\
+             // kept comment\n\
+             export const C = 3 as const;\n\
+             export const D = 4 as const;\n\
+             \n\
+             /** user-defined types **/\n\
+             export type X = string;\n"
+        );
+
+        let normalized = normalize_exported_bindings(input);
+        assert_eq!(normalized, expected);
+        // 归一化本身总会补一次 header；对去掉 header 的内容重跑应得到同一结果。
+        let without_header = normalized
+            .strip_prefix(GENERATED_SOURCE_HEADER)
+            .expect("normalized output keeps the generated header");
+        assert_eq!(normalize_exported_bindings(without_header), expected);
     }
 
     /// Exports bindings to the checked-in file when `UPDATE_TAURI_BINDINGS=1`.

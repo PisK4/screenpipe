@@ -4,6 +4,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 
+import { getAiGatewayBaseUrl } from "@/lib/ai-gateway-url";
 import {
   discoverModels,
   MAX_DISCOVERY_BODY_BYTES,
@@ -11,6 +12,10 @@ import {
   ollamaTagsUrl,
   openAiModelsUrl,
 } from "@/lib/ai/discover-models";
+
+vi.mock("@/lib/ai-gateway-url", () => ({
+  getAiGatewayBaseUrl: vi.fn(async () => "https://api.screenpipe.com/v1"),
+}));
 
 function jsonResponse(payload: unknown, init: ResponseInit = {}) {
   return new Response(JSON.stringify(payload), {
@@ -145,6 +150,24 @@ describe("discoverModels", () => {
         fetchImpl,
       }),
     ).rejects.toMatchObject({ code: "redirect_rejected" });
+    expect(fetchImpl.mock.calls[0][1]).toMatchObject({
+      redirect: "manual",
+      maxRedirections: 0,
+    });
+  });
+
+  it("opaque redirect 同样拒绝", async () => {
+    const opaque = new Response("", { status: 200 });
+    Object.defineProperty(opaque, "type", { value: "opaqueredirect" });
+    const fetchImpl = vi.fn(async () => opaque);
+    await expect(
+      discoverModels({
+        endpoint: "https://api.example.com/v1",
+        protocol: "openai-completions",
+        apiKey: "key",
+        fetchImpl,
+      }),
+    ).rejects.toMatchObject({ code: "redirect_rejected" });
   });
 
   it("非 2xx 只报状态码，不泄露响应正文或密钥", async () => {
@@ -219,5 +242,140 @@ describe("discoverModels", () => {
         fetchImpl,
       }),
     ).rejects.toMatchObject({ code: "timeout" });
+  });
+
+  it("不支持的协议在请求前拒绝", async () => {
+    const fetchImpl = vi.fn();
+    await expect(
+      discoverModels({
+        endpoint: "https://api.example.com/v1",
+        protocol: "anthropic-messages",
+        fetchImpl,
+      }),
+    ).rejects.toMatchObject({ code: "unsupported_protocol" });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("无法解析的 endpoint 直接 invalid_endpoint", async () => {
+    const fetchImpl = vi.fn();
+    await expect(
+      discoverModels({
+        endpoint: "not a url",
+        protocol: "openai-completions",
+        fetchImpl,
+      }),
+    ).rejects.toMatchObject({ code: "invalid_endpoint" });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("Gemini 缺凭据时在请求前拒绝", async () => {
+    const fetchImpl = vi.fn();
+    await expect(
+      discoverModels({
+        endpoint: "https://generativelanguage.googleapis.com/v1beta/openai",
+        protocol: "gemini",
+        fetchImpl,
+      }),
+    ).rejects.toMatchObject({ code: "missing_credential" });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("Gemini 非规范入口在请求前拒绝", async () => {
+    const fetchImpl = vi.fn();
+    await expect(
+      discoverModels({
+        endpoint: "https://generativelanguage.googleapis.com/v1beta/models",
+        protocol: "gemini",
+        apiKey: "key",
+        fetchImpl,
+      }),
+    ).rejects.toMatchObject({ code: "invalid_endpoint" });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("托管网关 origin 在请求前拒绝", async () => {
+    const fetchImpl = vi.fn();
+    await expect(
+      discoverModels({
+        endpoint: "https://api.screenpipe.com/v1",
+        protocol: "openai-completions",
+        apiKey: "key",
+        fetchImpl,
+      }),
+    ).rejects.toMatchObject({
+      code: "invalid_endpoint",
+      message: expect.stringContaining("hosted AI gateway"),
+    });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("拒绝原生解析出的 loopback 网关覆盖", async () => {
+    vi.mocked(getAiGatewayBaseUrl).mockResolvedValueOnce(
+      "http://127.0.0.1:8787/v1",
+    );
+    const fetchImpl = vi.fn();
+    await expect(
+      discoverModels({
+        endpoint: "http://127.0.0.1:8787/v1",
+        protocol: "openai-completions",
+        fetchImpl,
+      }),
+    ).rejects.toMatchObject({ code: "invalid_endpoint" });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("网关解析失败时零请求", async () => {
+    vi.mocked(getAiGatewayBaseUrl).mockRejectedValueOnce(
+      new Error("ipc unavailable"),
+    );
+    const fetchImpl = vi.fn();
+    await expect(
+      discoverModels({
+        endpoint: "https://api.example.com/v1",
+        protocol: "openai-completions",
+        fetchImpl,
+      }),
+    ).rejects.toMatchObject({ code: "invalid_endpoint" });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("原生返回非法网关地址时零请求", async () => {
+    vi.mocked(getAiGatewayBaseUrl).mockResolvedValueOnce("not a url");
+    const fetchImpl = vi.fn();
+    await expect(
+      discoverModels({
+        endpoint: "https://api.example.com/v1",
+        protocol: "openai-completions",
+        fetchImpl,
+      }),
+    ).rejects.toMatchObject({ code: "invalid_endpoint" });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("loopback 覆盖时仍拒绝生产网关 origin", async () => {
+    vi.mocked(getAiGatewayBaseUrl).mockResolvedValueOnce(
+      "http://127.0.0.1:8787/v1",
+    );
+    const fetchImpl = vi.fn();
+    await expect(
+      discoverModels({
+        endpoint: "https://api.screenpipe.com/v1",
+        protocol: "openai-completions",
+        apiKey: "key",
+        fetchImpl,
+      }),
+    ).rejects.toMatchObject({ code: "invalid_endpoint" });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("相似域名不会误伤", async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse(OPENAI_LISTING));
+    await discoverModels({
+      endpoint: "https://api.screenpipe.com.evil.test/v1",
+      protocol: "openai-completions",
+      apiKey: "key",
+      fetchImpl,
+    });
+    expect(fetchImpl).toHaveBeenCalledOnce();
   });
 });

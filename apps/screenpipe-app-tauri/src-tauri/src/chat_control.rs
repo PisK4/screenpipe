@@ -9,7 +9,7 @@
 //! on the app-owned live Pi pool and saved AI presets.
 
 use crate::pi::{self, AcpAgentConfig, PiBackend, PiProviderConfig, PiState};
-use crate::store::{AIPreset, AIProviderType, SettingsStore};
+use crate::store::{AIPreset, SettingsStore};
 use async_trait::async_trait;
 use screenpipe_core::agents::chat_destination::ChatDestinationRequest;
 use screenpipe_core::agents::chat_control::{
@@ -31,19 +31,18 @@ struct DesktopChatHost {
     app: tauri::AppHandle,
 }
 
-fn provider_name(provider: &AIProviderType) -> String {
-    serde_json::to_value(provider)
-        .ok()
-        .and_then(|value| value.as_str().map(str::to_string))
-        .unwrap_or_else(|| "screenpipe-cloud".to_string())
-}
-
 fn provider_config_for_chat(
-    app: &tauri::AppHandle,
+    _app: &tauri::AppHandle,
     conversation: &Value,
 ) -> Result<(PiProviderConfig, Option<String>), String> {
-    let settings = SettingsStore::get(app)?
-        .ok_or_else(|| "screenpipe settings are unavailable".to_string())?;
+    let settings = SettingsStore::for_ai_admission()?;
+    provider_config_for_chat_settings(&settings, conversation)
+}
+
+fn provider_config_for_chat_settings(
+    settings: &SettingsStore,
+    conversation: &Value,
+) -> Result<(PiProviderConfig, Option<String>), String> {
     let preset_id = conversation.get("presetId").and_then(Value::as_str);
     let preset: &AIPreset = settings
         .ai_presets
@@ -57,11 +56,11 @@ fn provider_config_for_chat(
         })
         .or_else(|| settings.ai_presets.first())
         .ok_or_else(|| "no AI preset is configured for this screenpipe chat".to_string())?;
-    if preset.model.trim().is_empty() && !matches!(&preset.provider, AIProviderType::Acp) {
+    let is_acp = preset.provider.as_deref() == Some("acp");
+    if preset.model.trim().is_empty() && !is_acp {
         return Err(format!("AI preset '{}' has no model", preset.id));
     }
 
-    let is_acp = matches!(&preset.provider, AIProviderType::Acp);
     let acp_agent = if is_acp {
         let agent = preset
             .acp_agent
@@ -87,22 +86,12 @@ fn provider_config_for_chat(
         .clone()
         .filter(|token| !token.is_empty())
         .or_else(crate::auth_token::cached_cloud_token);
-    // 迁移后的 preset 只保留 connectionId；连接是端点与密钥的唯一来源。
-    // 尚未迁移的旧 store 仍回退到 preset 上的旧字段。
-    let connection = settings.ai_connection_for_preset(preset);
-    let url = connection
-        .map(|connection| connection.endpoint.clone())
-        .unwrap_or_else(|| preset.url.clone());
-    let api_key = connection
-        .and_then(|connection| connection.api_key.clone())
-        .or_else(|| preset.api_key.clone());
-    let protocol = connection.map(|connection| connection.protocol.as_wire_name().to_string());
     Ok((
-        PiProviderConfig {
+        pi::pi_config_for_preset(PiProviderConfig {
             backend: is_acp.then_some(PiBackend::Acp),
             acp_agent,
-            provider: provider_name(&preset.provider),
-            url,
+            provider: preset.provider.clone().unwrap_or_default(),
+            url: preset.url.clone(),
             model: if preset.model.trim().is_empty() {
                 preset
                     .acp_agent
@@ -112,9 +101,9 @@ fn provider_config_for_chat(
             } else {
                 preset.model.clone()
             },
-            api_key,
+            api_key: preset.api_key.clone(),
             connection_id: preset.connection_id.clone(),
-            protocol,
+            protocol: None,
             max_tokens: preset.max_tokens,
             max_context_chars: Some(preset.max_context_chars),
             system_prompt: (!preset.prompt.trim().is_empty())
@@ -127,7 +116,7 @@ fn provider_config_for_chat(
             // Chat is the attended surface: its approval cards are visible, so
             // the runtime must keep asking rather than deciding for the user.
             unattended: false,
-        },
+        }, preset, &settings)?,
         token,
     ))
 }
@@ -169,6 +158,7 @@ impl ScreenpipeChatHost for DesktopChatHost {
                         request.message.clone(),
                         None,
                         None,
+                        pi::PiStartScope::UserPreset,
                     )
                     .await?;
                     Ok(ScreenpipeDelivery {
@@ -185,6 +175,7 @@ impl ScreenpipeChatHost for DesktopChatHost {
                         &request.id,
                         request.message.clone(),
                         None,
+                        pi::PiStartScope::UserPreset,
                     )
                     .await?;
                     Ok(ScreenpipeDelivery {
@@ -213,6 +204,7 @@ impl ScreenpipeChatHost for DesktopChatHost {
             token,
             Some(provider_config),
             coding_workspace,
+            pi::PiStartScope::UserPreset,
         )
         .await?;
         if !started.running {
@@ -229,6 +221,7 @@ impl ScreenpipeChatHost for DesktopChatHost {
             prompt,
             None,
             Some(request.message.clone()),
+            pi::PiStartScope::UserPreset,
         )
         .await?;
         Ok(ScreenpipeDelivery {
@@ -324,6 +317,7 @@ pub(crate) async fn run_pipe_in_existing_chat(
             token,
             Some(provider_config),
             coding_workspace,
+            pi::PiStartScope::LegacyBackground,
         )
         .await?;
         if !started.running {
@@ -340,6 +334,7 @@ pub(crate) async fn run_pipe_in_existing_chat(
         &request.chat_id,
         message,
         Some(request.display_preview),
+        pi::PiStartScope::LegacyBackground,
     )
     .await?;
     let mut guard = ScheduledChatTurnGuard {
@@ -374,4 +369,31 @@ pub async fn ensure_broker(app: &tauri::AppHandle) -> Result<ChatControlEndpoint
         })
         .await
         .cloned()
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn local_ai_t006_chat_uses_connection_snapshot_without_legacy_key() {
+        let mut settings: crate::store::SettingsStore = serde_json::from_value(serde_json::json!({
+            "aiPresets": [{"id": "synthetic-chat", "provider": "synthetic-unknown",
+                "connectionId": "conn:synthetic", "model": "synthetic-model", "defaultPreset": true,
+                "url": "https://legacy.example.invalid/v1", "apiKey": "synthetic-stale-key",
+                "maxTokens": 1024, "maxContextChars": 8192}],
+            "aiConnections": [{"id": "conn:synthetic", "protocol": "openai-completions",
+                "endpoint": "http://127.0.0.1:18080/v1", "apiKey": null,
+                "models": [{"id": "synthetic-model", "enabled": true,
+                    "maxTokens": 2048, "maxContextChars": 16384}]}],
+        })).unwrap();
+        let conversation = serde_json::json!({"presetId": "synthetic-chat"});
+        let (config, _) = super::provider_config_for_chat_settings(&settings, &conversation).unwrap();
+        assert_eq!(config.url, "http://127.0.0.1:18080/v1");
+        assert!(config.api_key.is_none());
+        assert_eq!(config.max_tokens, 2048);
+        assert_eq!(config.max_context_chars, Some(16384));
+        settings.ai_connections[0].models[0].enabled = false;
+        assert!(super::provider_config_for_chat_settings(&settings, &conversation).is_err());
+        settings.ai_connections.clear();
+        assert!(super::provider_config_for_chat_settings(&settings, &conversation).is_err());
+    }
 }

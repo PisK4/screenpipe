@@ -159,4 +159,33 @@ describe("migrateAiConnections", () => {
     expect(protocolForLegacyProvider("pi")).toBeNull();
     expect(protocolForLegacyProvider("acp")).toBeNull();
   });
+
+  it("provider 缺失/null/未知时不迁移，旧字段原样保留", () => {
+    const settings: Target = {
+      aiPresets: [
+        legacyPreset({ id: "missing", provider: undefined }),
+        legacyPreset({ id: "null", provider: null }),
+        legacyPreset({ id: "unknown", provider: "future-provider" }),
+      ],
+      aiConnections: [],
+    };
+
+    expect(migrateAiConnections(settings)).toBe(false);
+    expect(settings.aiConnections).toHaveLength(0);
+    expect(settings.aiPresets?.map((preset) => preset.connectionId)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
+    expect(settings.aiPresets?.map((preset) => preset.provider)).toEqual([
+      undefined,
+      null,
+      "future-provider",
+    ]);
+    expect(settings.aiPresets?.map((preset) => preset.model)).toEqual([
+      "qwen3-8b",
+      "qwen3-8b",
+      "qwen3-8b",
+    ]);
+  });
 });

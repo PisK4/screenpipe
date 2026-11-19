@@ -32,7 +32,14 @@ export function WorkflowAccess({ active, requested = false, onRequestChange, onA
   }, []);
   const { settings } = useSettings();
   const preset = mode.startsWith("preset:") ? settings.aiPresets.find(p => p.id === mode.slice(7)) : undefined;
-  const customProvider = !!preset && ["openai", "openai-chatgpt", "anthropic", "custom", "native-ollama"].includes(preset.provider);
+  // 已绑定连接由连接协议执行，视同自定义 Provider；旧 provider 缺失/null/未知
+  // 不改变这条执行事实。未绑定的旧项仍按已知列表判断。
+  const customProvider =
+    !!preset &&
+    (preset.connectionId?.trim()
+      ? preset.provider !== "acp"
+      : preset.provider != null &&
+        ["openai", "openai-chatgpt", "anthropic", "custom", "native-ollama"].includes(preset.provider));
   const access = workflowAccess(query.usage, mode, customProvider);
   const reason = query.isLoading ? "Checking workflow access…" : access.state !== "ready" ? access.message
     : tasksEnabled === undefined ? "Checking automatic updates…"

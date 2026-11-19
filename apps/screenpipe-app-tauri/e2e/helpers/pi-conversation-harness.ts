@@ -4,9 +4,20 @@
 
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { join } from "node:path";
-import { E2E_DATA_DIR } from "./app-launcher.js";
+import { join, resolve } from "node:path";
+import { assertInsideRunDataRoot, E2E_DATA_DIR } from "./app-launcher.js";
 import { t } from "./test-utils.js";
+
+/**
+ * 只在本次 run 的数据根内分配 Pi 项目/会话目录。E2E 不得把会话、项目
+ * 配置或历史写进开发者真实工作区；越界路径在启动 Pi 前立即拒绝。
+ */
+export function piHarnessProjectDir(name: string): string {
+  return assertInsideRunDataRoot(
+    resolve(E2E_DATA_DIR, name),
+    'Pi harness directory',
+  );
+}
 
 export interface PiWirePrompt {
   sessionId: string;
@@ -148,8 +159,10 @@ export class PiConversationHarness {
    * so the fixture they seeded is the one Pi reads.
    */
   async restartPi(
-    projectDir: string = join(E2E_DATA_DIR, "pi-history-wire"),
+    projectDir: string = piHarnessProjectDir("pi-history-wire"),
   ): Promise<void> {
+    // 显式传入的项目目录同样必须留在本轮测试根内，不能直达 pi_start。
+    assertInsideRunDataRoot(projectDir, 'Pi harness project dir');
     await invokePi("pi_stop", { sessionId: this.sessionId }).catch(() => {});
     await this.clearCaptures();
     await invokePi("pi_start", {
@@ -198,7 +211,7 @@ export class PiConversationHarness {
     try {
       await invokePi("pi_start", {
         sessionId: this.sessionId,
-        projectDir: join(E2E_DATA_DIR, "pi-history-hosted-gateway"),
+        projectDir: piHarnessProjectDir("pi-history-hosted-gateway"),
         userToken,
         providerConfig: {
           provider: "screenpipe-cloud",

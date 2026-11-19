@@ -1729,25 +1729,32 @@ fn default_overlay_mode() -> String {
     }
 }
 
-#[derive(Serialize, Deserialize, Type, Clone, Default)]
-pub enum AIProviderType {
-    #[default]
-    #[serde(rename = "openai")]
+pub(crate) enum AIProviderType {
     OpenAI,
-    #[serde(rename = "openai-chatgpt")]
     OpenAIChatGPT,
-    #[serde(rename = "native-ollama")]
     NativeOllama,
-    #[serde(rename = "custom")]
     Custom,
-    #[serde(rename = "screenpipe-cloud", alias = "claude-code")]
     ScreenpipeCloud,
-    #[serde(rename = "acp")]
     Acp,
-    #[serde(rename = "pi", alias = "opencode")]
     Pi,
-    #[serde(rename = "anthropic")]
     Anthropic,
+}
+
+impl AIProviderType {
+    /// 只用于执行时识别，存储始终保留原字符串与旧别名。
+    pub(crate) fn from_wire_name(provider: &str) -> Option<Self> {
+        Some(match provider {
+            "openai" => Self::OpenAI,
+            "openai-chatgpt" => Self::OpenAIChatGPT,
+            "native-ollama" => Self::NativeOllama,
+            "custom" => Self::Custom,
+            "screenpipe-cloud" | "claude-code" => Self::ScreenpipeCloud,
+            "acp" => Self::Acp,
+            "pi" | "opencode" => Self::Pi,
+            "anthropic" => Self::Anthropic,
+            _ => return None,
+        })
+    }
 }
 
 /// 用户自带的模型连接：端点、协议、凭据与模型目录一起持久化。
@@ -1850,7 +1857,8 @@ pub struct AcpAgentPresetConfig {
 pub struct AIPreset {
     pub id: String,
     pub prompt: String,
-    pub provider: AIProviderType,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provider: Option<String>,
     #[serde(rename = "acpAgent", default)]
     pub acp_agent: Option<AcpAgentPresetConfig>,
     #[serde(default)]
@@ -1881,7 +1889,7 @@ impl Default for AIPreset {
         Self {
             id: String::new(),
             prompt: String::new(),
-            provider: AIProviderType::ScreenpipeCloud,
+            provider: None,
             acp_agent: None,
             url: "https://api.screenpipe.com/v1".to_string(),
             model: "qwen/qwen3.5-flash-02-23".to_string(),
@@ -2147,14 +2155,15 @@ impl Default for SettingsStore {
             "Parted".to_string(),
         ]);
 
-        // Default AI preset is an editable, unconfigured local connection.
+        // 新装与确实缺失列表时的唯一未配置项。所有构建都使用 local-ai；
+        // 已保存的旧 ID 原样保留，不在读取或登录时改名。
         // Cloud provider registration was removed from the desktop Pi path;
         // runtime fails closed with an actionable error until the user fills in
         // endpoint and model in Settings. Keep a non-empty list so store-health
         // recovery (store_json_has_presets) still works after enterprise policy
         // removal removed the version==2 exemption.
         let default_free_preset = AIPreset {
-            id: "screenpipe-cloud".to_string(), // stable id retained for existing references
+            id: "local-ai".to_string(),
             // Shared contract with the frontend b2-seed check: both this Rust
             // seed and use-settings.tsx read the SAME file, so "is this still
             // the untouched default?" can compare the exact prompt without
@@ -2166,7 +2175,7 @@ impl Default for SettingsStore {
                 .as_str()
                 .unwrap()
                 .to_string(),
-            provider: AIProviderType::Custom,
+            provider: Some("custom".to_string()),
             acp_agent: None,
             url: String::new(),
             model: String::new(),
@@ -2351,11 +2360,7 @@ impl SettingsStore {
             .find(|connection| connection.id == connection_id)
     }
 
-    /// Remove legacy field aliases that conflict with their renamed counterparts.
-    /// e.g. `enableUiEvents` was renamed to `enableAccessibility` — if both exist
-    /// in the stored JSON, serde rejects it as a duplicate field.
-    /// Also sanitize unknown AI provider types to prevent deserialization failures
-    /// (e.g. synced settings from a newer version with a provider this version doesn't know).
+    /// 迁移旧字段别名，保留 Provider 原值及其他既有设置迁移。
     fn sanitize_legacy_fields(mut val: Value) -> Value {
         if let Some(obj) = val.as_object_mut() {
             if obj.contains_key("enableAccessibility") {
@@ -2387,37 +2392,9 @@ impl SettingsStore {
                 }
             }
 
-            // Sanitize unknown provider types in aiPresets to prevent deserialization failures
-            let known_providers = [
-                "openai",
-                "openai-chatgpt",
-                "native-ollama",
-                "custom",
-                "screenpipe-cloud",
-                "acp",
-                "opencode",
-                "pi",
-                "anthropic",
-            ];
-            if let Some(presets) = obj.get_mut("aiPresets") {
-                if let Some(arr) = presets.as_array_mut() {
-                    for preset in arr.iter_mut() {
-                        Self::repair_orphaned_acp_preset(preset);
-                        if let Some(provider) = preset.get("provider").and_then(|p| p.as_str()) {
-                            if !known_providers.contains(&provider) {
-                                tracing::warn!(
-                                    "unknown AI provider '{}' in preset, falling back to 'custom'",
-                                    provider
-                                );
-                                if let Some(obj) = preset.as_object_mut() {
-                                    obj.insert(
-                                        "provider".to_string(),
-                                        Value::String("custom".to_string()),
-                                    );
-                                }
-                            }
-                        }
-                    }
+            if let Some(Value::Array(presets)) = obj.get_mut("aiPresets") {
+                for preset in presets {
+                    Self::repair_orphaned_acp_preset(preset);
                 }
             }
 
@@ -2448,57 +2425,56 @@ impl SettingsStore {
         val
     }
 
-    /// Give a coding-agent preset its `acp` provider back.
-    ///
-    /// The unknown-provider fallback above rewrites `provider` in place and
-    /// leaves everything else alone. Any build predating ACP (`acp` reached
-    /// this allow-list on 2026-08-07) therefore turned a working coding-agent
-    /// preset into `provider: "custom"` with no URL, permanently — the agent id
-    /// survived in `model`, so the desktop then asked the cloud gateway for a
-    /// model literally named "codex-acp" and showed the 403 as "upgrade to
-    /// Screenpipe Business". One downgrade, or one older build opening the
-    /// store, was enough.
-    ///
-    /// The signature is deliberately narrow: an agent config, a model that is
-    /// still exactly that agent's id, and no URL. Switching a preset away from
-    /// a coding agent in the editor always rewrites `model` (cloud → "auto",
-    /// chatgpt → "gpt-5.6-terra") or sets a URL (ollama, custom), so a
-    /// deliberate choice can never match this and get flipped back.
+    /// 旧版本曾把不认识的 `acp` 改写为 `custom`，仅修复能确认的这类遗留项。
     fn repair_orphaned_acp_preset(preset: &mut Value) {
         let Some(obj) = preset.as_object_mut() else {
             return;
         };
-        if obj.get("provider").and_then(|p| p.as_str()) == Some("acp") {
+        if obj.get("provider").and_then(Value::as_str) != Some("custom")
+            || obj.get("connectionId").is_some_and(|id| !id.is_null())
+        {
             return;
         }
-        let agent_id = obj
+        let Some(agent_id) = obj
             .get("acpAgent")
             .and_then(|agent| agent.get("id"))
-            .and_then(|id| id.as_str())
+            .and_then(Value::as_str)
             .map(str::trim)
             .filter(|id| !id.is_empty())
-            .map(str::to_owned);
-        let Some(agent_id) = agent_id else {
+        else {
             return;
         };
-        if obj.get("model").and_then(|m| m.as_str()).map(str::trim) != Some(agent_id.as_str()) {
+        if obj.get("model").and_then(Value::as_str).map(str::trim) != Some(agent_id) {
             return;
         }
-        let url_is_empty = obj
+        if obj
             .get("url")
-            .map(|url| url.as_str().map(str::trim).unwrap_or("").is_empty())
-            .unwrap_or(true);
-        if !url_is_empty {
+            .is_some_and(|url| !url.as_str().is_some_and(|s| s.trim().is_empty()))
+        {
             return;
         }
-        tracing::warn!(
-            "restoring 'acp' provider for coding-agent preset '{}' (was '{}')",
-            agent_id,
-            obj.get("provider")
-                .and_then(|p| p.as_str())
-                .unwrap_or("none")
-        );
+        tracing::warn!("restoring 'acp' provider for orphaned coding-agent preset");
         obj.insert("provider".to_string(), Value::String("acp".to_string()));
+    }
+
+    /// 准入只读启动时已初始化的实例；缓存失效时不触发恢复、解密或写盘。
+    pub(crate) fn for_ai_admission() -> Result<Self, String> {
+        let store = STORE_CACHE
+            .lock()
+            .map_err(|_| "AI_SETTINGS_UNAVAILABLE: Reload Settings before starting AI.")?
+            .clone()
+            .ok_or("AI_SETTINGS_UNAVAILABLE: Reload Settings before starting AI.")?;
+        Self::ai_admission_snapshot_from_store(store.as_ref())
+    }
+
+    fn ai_admission_snapshot_from_store<R: tauri::Runtime>(
+        store: &tauri_plugin_store::Store<R>,
+    ) -> Result<Self, String> {
+        let raw = store
+            .get("settings")
+            .ok_or("AI_SETTINGS_UNAVAILABLE: Reload Settings before starting AI.")?;
+        serde_json::from_value(Self::sanitize_legacy_fields(raw))
+            .map_err(|_| "AI_SETTINGS_INVALID: Repair Settings before starting AI.".into())
     }
 
     pub fn get(app: &AppHandle) -> Result<Option<Self>, String> {
@@ -4573,21 +4549,44 @@ mod tests {
     }
 
     #[test]
-    fn default_preset_is_unconfigured_without_cloud_endpoint() {
-        let preset = &SettingsStore::default().ai_presets[0];
-        // AIProviderType derives only Serialize/Deserialize/Type/Clone/Default —
-        // no PartialEq/Debug. Use matches!, not assert_eq!.
-        assert!(matches!(preset.provider, AIProviderType::Custom));
+    fn default_preset_is_unconfigured_local_ai_without_cloud_endpoint() {
+        let settings = SettingsStore::default();
+        let preset = &settings.ai_presets[0];
+        assert_eq!(preset.id, "local-ai");
+        assert_eq!(preset.provider.as_deref(), Some("custom"));
         assert!(preset.url.is_empty());
         assert!(preset.model.is_empty());
         assert!(preset.api_key.is_none());
+        assert!(preset.connection_id.is_none());
         assert!(preset.default_preset);
+        assert!(!preset.enterprise_managed);
+        assert!(settings.ai_connections.is_empty());
 
         // Rust seed and frontend comparison read the SAME file, so the prompt
         // contract cannot drift between the two sides.
         let contract: serde_json::Value =
             serde_json::from_str(include_str!("../../lib/default-ai-preset.json")).unwrap();
         assert_eq!(preset.prompt, contract["prompt"].as_str().unwrap());
+    }
+
+    #[test]
+    fn persisted_preset_ids_are_not_renamed_by_defaults_or_backfill() {
+        let raw = json!({
+            "aiPresets": [{
+                "id": "screenpipe-cloud",
+                "prompt": "user-edited",
+                "provider": "custom",
+                "url": "",
+                "model": "",
+                "defaultPreset": true,
+                "maxContextChars": 64000
+            }]
+        });
+        let mut settings: SettingsStore = serde_json::from_value(raw).unwrap();
+        assert!(!backfill_default_ai_preset(&mut settings));
+        assert_eq!(settings.ai_presets[0].id, "screenpipe-cloud");
+        assert_eq!(settings.ai_presets[0].prompt, "user-edited");
+        assert_eq!(settings.ai_presets[0].max_context_chars, 64000);
     }
 
     #[test]
@@ -4617,7 +4616,8 @@ mod tests {
         assert_eq!(settings.ai_presets.len(), 1);
         assert_eq!(settings.auto_update, preserved_auto_update);
         assert!(!backfill_default_ai_preset(&mut settings));
-        assert!(matches!(settings.ai_presets[0].provider, AIProviderType::Custom));
+        assert_eq!(settings.ai_presets[0].id, "local-ai");
+        assert_eq!(settings.ai_presets[0].provider.as_deref(), Some("custom"));
         assert!(settings.ai_presets[0].url.is_empty());
     }
 
@@ -5808,6 +5808,184 @@ mod tests {
     // ---- Existing tests ----
 
     #[test]
+    fn local_ai_provider_strings_survive_sanitize_and_typed_save() {
+        for provider in [
+            "openai", "openai-chatgpt", "native-ollama", "custom", "screenpipe-cloud", "pi",
+            "anthropic", "acp", "claude-code", "opencode", "synthetic-unknown-vendor", "", " custom ",
+        ] {
+            let sanitized = SettingsStore::sanitize_legacy_fields(json!({
+                "aiPresets": [{"id": "synthetic-preset", "provider": provider}]
+            }));
+            assert_eq!(sanitized["aiPresets"][0]["provider"], json!(provider));
+            let mut settings: SettingsStore = serde_json::from_value(sanitized).unwrap();
+            settings.auto_update = false;
+            let saved = serde_json::to_value(settings).unwrap();
+            assert_eq!(saved["aiPresets"][0]["provider"], json!(provider));
+            let reloaded: SettingsStore = serde_json::from_value(saved).unwrap();
+            assert_eq!(
+                serde_json::to_value(reloaded).unwrap()["aiPresets"][0]["provider"],
+                json!(provider)
+            );
+        }
+    }
+
+    #[test]
+    fn local_ai_missing_and_null_provider_stay_absent_after_typed_save() {
+        for preset in [
+            json!({"id": "missing"}),
+            json!({"id": "null", "provider": null}),
+        ] {
+            let sanitized = SettingsStore::sanitize_legacy_fields(json!({"aiPresets": [preset]}));
+            let mut settings: SettingsStore = serde_json::from_value(sanitized).unwrap();
+            settings.auto_update = false;
+            let saved = serde_json::to_value(settings).unwrap();
+            assert!(saved["aiPresets"][0].get("provider").is_none());
+            let reloaded: SettingsStore = serde_json::from_value(saved).unwrap();
+            assert!(
+                serde_json::to_value(reloaded).unwrap()["aiPresets"][0]
+                    .get("provider")
+                    .is_none()
+            );
+        }
+        assert!(serde_json::to_value(AIPreset::default()).unwrap().get("provider").is_none());
+    }
+
+    #[test]
+    fn local_ai_structurally_invalid_provider_stays_invalid() {
+        for provider in [json!(42), json!(true), json!([]), json!({})] {
+            for orphaned_agent in [false, true] {
+                let mut preset = json!({"id": "invalid", "provider": provider});
+                if orphaned_agent {
+                    preset["model"] = json!("synthetic-agent");
+                    preset["url"] = json!("");
+                    preset["acpAgent"] = json!({"id": "synthetic-agent"});
+                }
+                let sanitized = SettingsStore::sanitize_legacy_fields(json!({"aiPresets": [preset]}));
+                assert_eq!(sanitized["aiPresets"][0]["provider"], provider);
+                assert!(serde_json::from_value::<SettingsStore>(sanitized).is_err());
+            }
+        }
+        let malformed = SettingsStore::sanitize_legacy_fields(json!({"aiPresets": ["broken"]}));
+        assert!(serde_json::from_value::<SettingsStore>(malformed).is_err());
+    }
+
+    #[test]
+    fn local_ai_connection_fixture_survives_typed_plugin_save() {
+        let fixture: Value = serde_json::from_str(include_str!(
+            "../../../../specs/001-local-ai-provider-defaults/fixtures/local-ai-provider-cases.json"
+        )).unwrap();
+        let app = tauri::test::mock_builder()
+            .plugin(tauri_plugin_store::Builder::default().build())
+            .build(tauri::test::mock_context(tauri::test::noop_assets()))
+            .unwrap();
+        let cases = [
+            "bound-missing-provider", "bound-null-provider", "bound-unknown-provider",
+            "bound-cloud-provider", "valid-byok-compatible", "connection-source-of-truth",
+        ];
+        for case_id in cases {
+            let case = fixture["cases"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|case| case["id"] == case_id)
+                .expect("shared fixture case must exist");
+            let raw_presets = case["input"]["presets"].clone();
+            let raw_connections = case["input"]["connections"].clone();
+            let tmp = tempfile::tempdir().unwrap();
+            let store_path = write_store(tmp.path(), &json!({"settings": {
+                "aiPresets": raw_presets,
+                "aiConnections": raw_connections,
+                "syntheticUnrelatedSetting": {"keep": true},
+            }}));
+            let store = build_store_at(app.handle(), store_path.clone()).unwrap();
+            let raw_settings = store.get("settings").unwrap();
+            let sanitized = SettingsStore::sanitize_legacy_fields(raw_settings);
+            assert_eq!(sanitized["aiPresets"], case["input"]["presets"], "fixture changed during sanitize: {case_id}");
+            let mut settings: SettingsStore = serde_json::from_value(sanitized).unwrap();
+            let mut expected = serde_json::to_value(&settings).unwrap();
+            assert_eq!(
+                expected["aiPresets"][0].get("provider"),
+                case["input"]["presets"][0]
+                    .get("provider")
+                    .filter(|value| !value.is_null())
+            );
+            settings.auto_update = !settings.auto_update;
+            expected["autoUpdate"] = json!(settings.auto_update);
+            store.set("settings", json!(&settings));
+            save_store_at_with_permission_repair(&store_path, store.as_ref()).unwrap();
+            let disk: Value = serde_json::from_slice(&std::fs::read(&store_path).unwrap()).unwrap();
+            let saved = &disk["settings"];
+            assert_eq!(
+                saved["aiPresets"],
+                expected["aiPresets"],
+                "preset fields changed: {case_id}"
+            );
+            assert_eq!(
+                saved["aiConnections"],
+                expected["aiConnections"],
+                "typed connection fields changed: {case_id}"
+            );
+            assert_eq!(saved["syntheticUnrelatedSetting"], json!({"keep": true}));
+            assert_eq!(saved["autoUpdate"], expected["autoUpdate"]);
+            for field in ["connectionId", "model", "maxContextChars", "maxTokens", "apiKey"] {
+                assert_eq!(
+                    saved["aiPresets"][0][field],
+                    case["input"]["presets"][0][field],
+                    "preset {field} changed: {case_id}"
+                );
+            }
+            let connection = &saved["aiConnections"][0];
+            let input_connection = &case["input"]["connections"][0];
+            for field in ["id", "protocol", "endpoint", "apiKey"] {
+                assert_eq!(connection[field], input_connection[field], "connection {field} changed: {case_id}");
+            }
+            for field in ["id", "enabled", "source", "maxTokens", "maxContextChars"] {
+                assert_eq!(
+                    connection["models"][0][field],
+                    input_connection["models"][0][field],
+                    "model {field} changed: {case_id}"
+                );
+            }
+            let reloaded: SettingsStore =
+                serde_json::from_value(SettingsStore::sanitize_legacy_fields(saved.clone()))
+                    .unwrap();
+            assert_eq!(
+                serde_json::to_value(reloaded).unwrap(),
+                *saved,
+                "typed reload changed fields: {case_id}"
+            );
+        }
+    }
+
+    #[test]
+    fn local_ai_t006_admission_snapshot_never_persists_sanitize() {
+        let app = tauri::test::mock_builder()
+            .plugin(tauri_plugin_store::Builder::default().build())
+            .build(tauri::test::mock_context(tauri::test::noop_assets()))
+            .unwrap();
+        let tmp = tempfile::tempdir().unwrap();
+        let path = write_store(tmp.path(), &json!({"settings": {
+            "aiPresets": [{"id": "synthetic-orphan", "provider": "custom", "url": "",
+                "model": "synthetic-agent", "acpAgent": {"id": "synthetic-agent"}}],
+            "aiConnections": [{"id": "synthetic-unknown", "protocol": "future-protocol",
+                "apiKey": "synthetic-preserve-key", "models": []}],
+        }}));
+        let store = build_store_at(app.handle(), path.clone()).unwrap();
+        let before = std::fs::read(&path).unwrap();
+        let original = store.get("settings").unwrap();
+        let settings = SettingsStore::ai_admission_snapshot_from_store(store.as_ref()).unwrap();
+        assert_eq!(settings.ai_presets[0].provider.as_deref(), Some("acp"));
+        assert_eq!(store.get("settings").unwrap(), original);
+        assert_eq!(std::fs::read(&path).unwrap(), before);
+        store.set("settings", json!({"aiPresets": [{"provider": {"synthetic": true}}]}));
+        assert!(SettingsStore::ai_admission_snapshot_from_store(store.as_ref()).is_err());
+        assert_eq!(std::fs::read(&path).unwrap(), before);
+        store.delete("settings");
+        assert!(SettingsStore::ai_admission_snapshot_from_store(store.as_ref()).is_err());
+        assert_eq!(std::fs::read(&path).unwrap(), before);
+    }
+
+    #[test]
     fn test_sanitize_legacy_fields_does_not_panic() {
         let corrupted = json!({
             "aiPresets": ["corrupted_string_not_an_object"]
@@ -5815,28 +5993,18 @@ mod tests {
 
         let _sanitized = SettingsStore::sanitize_legacy_fields(corrupted);
 
-        // And let's test a valid object with missing/unknown provider to prove it works
         let valid = json!({
             "aiPresets": [{"provider": "unknown_provider"}]
         });
-        let sanitized2 = SettingsStore::sanitize_legacy_fields(valid);
-
-        let presets = sanitized2.get("aiPresets").unwrap().as_array().unwrap();
-        assert_eq!(
-            presets[0].get("provider").unwrap().as_str().unwrap(),
-            "custom"
-        );
+        let sanitized = SettingsStore::sanitize_legacy_fields(valid);
+        let presets = sanitized["aiPresets"].as_array().unwrap();
+        assert_eq!(presets[0]["provider"], "unknown_provider");
 
         let acp = json!({
-            "aiPresets": [{
-                "provider": "acp",
-                "acpAgent": {"id": "codex-acp"}
-            }]
+            "aiPresets": [{"provider": "acp", "acpAgent": {"id": "codex-acp"}}]
         });
         let sanitized_acp = SettingsStore::sanitize_legacy_fields(acp);
-        let preset = &sanitized_acp["aiPresets"][0];
-        assert_eq!(preset["provider"].as_str(), Some("acp"));
-        assert_eq!(preset["acpAgent"]["id"].as_str(), Some("codex-acp"));
+        assert_eq!(sanitized_acp["aiPresets"][0]["provider"], "acp");
     }
 
     #[test]
@@ -5893,10 +6061,6 @@ mod tests {
         );
     }
 
-    /// The exact shape an ACP-unaware build leaves behind: provider rewritten
-    /// to "custom", no URL, agent id still sitting in `model`. Without the
-    /// repair the desktop asks the cloud gateway for a model named "codex-acp"
-    /// and shows the 403 as "upgrade to Screenpipe Business".
     #[test]
     fn orphaned_acp_preset_gets_its_provider_back() {
         let downgraded = json!({
@@ -5908,76 +6072,45 @@ mod tests {
                 "acpAgent": {"id": "codex-acp"}
             }]
         });
-
         let repaired = SettingsStore::sanitize_legacy_fields(downgraded);
-        let preset = &repaired["aiPresets"][0];
-        assert_eq!(preset["provider"].as_str(), Some("acp"));
-        assert_eq!(preset["acpAgent"]["id"].as_str(), Some("codex-acp"));
-        assert_eq!(preset["model"].as_str(), Some("codex-acp"));
+        assert_eq!(repaired["aiPresets"][0]["provider"], "acp");
+
+        let unchanged = [
+            json!({"aiPresets": [{"provider": "synthetic-unknown-vendor", "acpAgent": {"id": "codex-acp"}, "model": "codex-acp", "url": ""}]}),
+            json!({"aiPresets": [{"provider": 42, "acpAgent": {"id": "codex-acp"}, "model": "codex-acp", "url": ""}]}),
+            json!({"aiPresets": [{"provider": "custom", "connectionId": "conn:synthetic", "acpAgent": {"id": "codex-acp"}, "model": "codex-acp", "url": ""}]}),
+        ];
+        for value in unchanged {
+            let sanitized = SettingsStore::sanitize_legacy_fields(value.clone());
+            assert_eq!(sanitized["aiPresets"], value["aiPresets"]);
+        }
     }
 
-    /// A preset the user deliberately moved off a coding agent keeps a stale
-    /// `acpAgent` (the editor never clears it) but always gets a new model or a
-    /// URL. Neither may be dragged back onto the ACP backend.
     #[test]
     fn deliberate_non_acp_presets_are_left_alone() {
         let intentional = json!({
             "aiPresets": [
-                {
-                    // switched to cloud: editor rewrote the model
-                    "provider": "screenpipe-cloud",
-                    "url": "",
-                    "model": "auto",
-                    "acpAgent": {"id": "codex-acp"}
-                },
-                {
-                    // switched to ollama: editor set a URL, model kept
-                    "provider": "native-ollama",
-                    "url": "http://localhost:11434/v1",
-                    "model": "codex-acp",
-                    "acpAgent": {"id": "codex-acp"}
-                },
-                {
-                    // never an ACP preset at all
-                    "provider": "custom",
-                    "url": "",
-                    "model": "my-model"
-                }
+                {"provider": "screenpipe-cloud", "url": "", "model": "auto", "acpAgent": {"id": "codex-acp"}},
+                {"provider": "native-ollama", "url": "http://localhost:11434/v1", "model": "codex-acp", "acpAgent": {"id": "codex-acp"}},
+                {"provider": "custom", "url": "", "model": "my-model"}
             ]
         });
-
-        let sanitized = SettingsStore::sanitize_legacy_fields(intentional);
-        let presets = sanitized["aiPresets"].as_array().unwrap();
-        assert_eq!(presets[0]["provider"].as_str(), Some("screenpipe-cloud"));
-        assert_eq!(presets[1]["provider"].as_str(), Some("native-ollama"));
-        assert_eq!(presets[2]["provider"].as_str(), Some("custom"));
+        let sanitized = SettingsStore::sanitize_legacy_fields(intentional.clone());
+        assert_eq!(sanitized["aiPresets"], intentional["aiPresets"]);
     }
 
     #[test]
     fn test_deserialize_settings_with_null_fields() {
         let json_data = json!({
-            "recording": {
-                "audio": true,
-                "video": true
-            },
+            "recording": {"audio": true, "video": true},
             "user": null,
             "embeddedLLM": null,
             "aiPresets": null
         });
-
-        let settings: Result<SettingsStore, _> = serde_json::from_value(json_data);
-        if let Err(e) = &settings {
-            println!("Deser error: {:?}", e);
-        }
-        assert!(
-            settings.is_ok(),
-            "Failed to deserialize settings with null fields"
-        );
-        let settings = settings.unwrap();
-
+        let settings: SettingsStore = serde_json::from_value(json_data).unwrap();
         assert_eq!(settings.user.token, None);
-        assert_eq!(settings.embedded_llm.enabled, false);
-        assert_eq!(settings.ai_presets.len(), 0);
+        assert!(!settings.embedded_llm.enabled);
+        assert!(settings.ai_presets.is_empty());
     }
 
     #[test]

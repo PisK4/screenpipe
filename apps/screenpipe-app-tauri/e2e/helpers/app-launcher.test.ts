@@ -3,14 +3,13 @@
 // 仅校验 launcher 对临时测试根和本地 E2E ledger 的隔离保障。
 
 import { afterEach, describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   assertPortAvailable,
   prepareE2EDataRoot,
-  preparePiAgentDir,
   E2E_RUN_ID,
   E2E_DATA_DIR,
   E2E_PI_AGENT_DIR,
@@ -59,10 +58,36 @@ describe("E2E data root ownership", () => {
     expect(() => prepareE2EDataRoot(root, "run-b", "preserve")).toThrow(/not owned by this run/);
   });
 
-  test("E2E PID file follows the run-owned data root", async () => {
+  test("getAppPid accepts only this run's OS-verified owner record", async () => {
     const root = temporaryRoot();
     const launcher = join(import.meta.dir, "app-launcher.ts");
-    const child = Bun.spawn([process.execPath, "-e", `const m=await import(${JSON.stringify(launcher)});await Bun.write(m.E2E_DATA_DIR + "/app.pid", "424242");console.log(m.getAppPid());`], {
+    const script = `
+      const m = await import(${JSON.stringify(launcher)});
+      const fs = await import("node:fs");
+      const dir = m.E2E_DATA_DIR;
+      const identity = m.getProcessIdentity(process.pid);
+      if (!identity) throw new Error("OS process identity unavailable");
+      const owner = (pid, id = identity) => ({ runId: m.E2E_RUN_ID, pid, processIdentity: id });
+      const write = (name, value) => fs.writeFileSync(dir + "/" + name, typeof value === "string" ? value : JSON.stringify(value));
+      const live = process.pid;
+      const results = {};
+      write("app.pid", String(live)); write("app-owner.json", owner(live));
+      results.owned = m.getAppPid();
+      write("app-owner.json", owner(live, "synthetic-other-process"));
+      results.identityMismatch = m.getAppPid();
+      write("app-owner.json", { ...owner(live), runId: "another-run" });
+      results.foreignRun = m.getAppPid();
+      write("app.pid", String(live + 1)); write("app-owner.json", owner(live));
+      results.pidMismatch = m.getAppPid();
+      write("app.pid", String(live)); fs.rmSync(dir + "/app-owner.json");
+      results.noOwner = m.getAppPid();
+      let dead = 900000;
+      while (true) { try { process.kill(dead, 0); dead++; } catch (e) { if (e.code !== "EPERM") break; dead++; } }
+      write("app.pid", String(dead)); write("app-owner.json", owner(dead));
+      results.dead = m.getAppPid();
+      console.log(JSON.stringify({ live, ...results }));
+    `;
+    const child = Bun.spawn([process.execPath, "-e", script], {
       env: { ...process.env, SCREENPIPE_E2E_DATA_DIR: root, SCREENPIPE_PI_AGENT_DIR: join(root, "pi-agent"), SCREENPIPE_E2E_RUN_ID: "synthetic-pid-run" },
       stdout: "pipe", stderr: "pipe",
     });
@@ -70,7 +95,41 @@ describe("E2E data root ownership", () => {
     const error = await new Response(child.stderr).text();
     expect(await child.exited).toBe(0);
     expect(error).toBe("");
-    expect(output.trim()).toBe("424242");
+    const parsed = JSON.parse(output.trim());
+    expect(parsed.live).toEqual(expect.any(Number));
+    expect(parsed).toEqual({
+      live: parsed.live,
+      owned: parsed.live,
+      identityMismatch: null,
+      foreignRun: null,
+      pidMismatch: null,
+      noOwner: null,
+      dead: null,
+    });
+  });
+
+  test("stopApp never signals a PID it did not spawn", async () => {
+    const root = temporaryRoot();
+    const sleeper = Bun.spawn([process.execPath, "-e", "setInterval(() => {}, 1000);"]);
+    try {
+      writeFileSync(join(root, "app.pid"), String(sleeper.pid));
+      writeFileSync(join(root, "app-owner.json"), JSON.stringify({
+        runId: "synthetic-stop-run", pid: sleeper.pid, processIdentity: "synthetic",
+      }));
+      const launcher = join(import.meta.dir, "app-launcher.ts");
+      const child = Bun.spawn([process.execPath, "-e", `const m=await import(${JSON.stringify(launcher)});await m.stopApp();console.log("stopped");`], {
+        env: { ...process.env, SCREENPIPE_E2E_DATA_DIR: root, SCREENPIPE_PI_AGENT_DIR: join(root, "pi-agent"), SCREENPIPE_E2E_RUN_ID: "synthetic-stop-run" },
+        stdout: "pipe", stderr: "pipe",
+      });
+      expect(await new Response(child.stderr).text()).toBe("");
+      expect(await child.exited).toBe(0);
+      expect(existsSync(join(root, "app.pid"))).toBe(false);
+      expect(existsSync(join(root, "app-owner.json"))).toBe(false);
+      expect(() => process.kill(sleeper.pid, 0)).not.toThrow();
+    } finally {
+      sleeper.kill();
+      await sleeper.exited;
+    }
   });
 });
 
@@ -165,19 +224,119 @@ describe("E2E launch preparation", () => {
 });
 
 describe("Pi agent isolation", () => {
-  test("creates empty synthetic config and migration marker", () => {
-    const dir = join(temporaryRoot(), "pi-agent");
-    preparePiAgentDir(dir);
-    for (const name of ["settings.json", "models.json", "auth.json"]) expect(JSON.parse(readFileSync(join(dir, name), "utf8"))).toEqual({});
-    expect(existsSync(join(dir, ".migrated-from-global"))).toBe(true);
+  function runLauncherChild(root: string, script: string) {
+    const launcher = join(import.meta.dir, "app-launcher.ts");
+    return Bun.spawn([process.execPath, "-e", `const m = await import(${JSON.stringify(launcher)});${script}`], {
+      env: { ...process.env, SCREENPIPE_E2E_DATA_DIR: root, SCREENPIPE_PI_AGENT_DIR: join(root, "pi-agent"), SCREENPIPE_E2E_RUN_ID: "synthetic-pi-isolation" },
+      stdout: "pipe", stderr: "pipe",
+    });
+  }
+
+  test("creates empty synthetic config and migration marker", async () => {
+    const root = temporaryRoot();
+    const child = runLauncherChild(root, `
+      m.preparePiAgentDir();
+      const fs = await import("node:fs");
+      console.log(JSON.stringify({
+        files: ["settings.json", "models.json", "auth.json"].map((name) => JSON.parse(fs.readFileSync(m.E2E_PI_AGENT_DIR + "/" + name, "utf8"))),
+        marker: fs.existsSync(m.E2E_PI_AGENT_DIR + "/.migrated-from-global"),
+        inside: m.E2E_PI_AGENT_DIR.startsWith(m.E2E_DATA_DIR + "/"),
+      }));
+    `);
+    const output = await new Response(child.stdout).text();
+    expect(await new Response(child.stderr).text()).toBe("");
+    expect(await child.exited).toBe(0);
+    expect(JSON.parse(output.trim())).toEqual({ files: [{}, {}, {}], marker: true, inside: true });
   });
 
-  test("keeps test-written config on preserve restart", () => {
-    const dir = join(temporaryRoot(), "pi-agent");
-    preparePiAgentDir(dir);
-    writeFileSync(join(dir, "settings.json"), '{"compaction":{"enabled":true}}\n');
-    preparePiAgentDir(dir);
-    expect(readFileSync(join(dir, "settings.json"), "utf8")).toContain('"compaction"');
+  test("keeps test-written config on preserve restart", async () => {
+    const root = temporaryRoot();
+    const child = runLauncherChild(root, `
+      m.preparePiAgentDir();
+      const fs = await import("node:fs");
+      fs.writeFileSync(m.E2E_PI_AGENT_DIR + "/settings.json", '{"compaction":{"enabled":true}}\\n');
+      m.preparePiAgentDir();
+      console.log(fs.readFileSync(m.E2E_PI_AGENT_DIR + "/settings.json", "utf8"));
+    `);
+    const output = await new Response(child.stdout).text();
+    expect(await new Response(child.stderr).text()).toBe("");
+    expect(await child.exited).toBe(0);
+    expect(output).toContain('"compaction"');
+  });
+
+  test("rejects an explicit Pi dir outside the run root", async () => {
+    const root = temporaryRoot();
+    const child = runLauncherChild(root, `
+      try { m.preparePiAgentDir(${JSON.stringify(join(root, "..", "foreign-pi"))}); console.log("NO_THROW"); }
+      catch (error) { console.log(error.message); }
+    `);
+    const output = await new Response(child.stdout).text();
+    expect(await child.exited).toBe(0);
+    expect(output).toContain("outside this run's data root");
+    expect(output).not.toContain("NO_THROW");
+  });
+
+  test("rejects a linked directory that escapes the run root", async () => {
+    const root = temporaryRoot();
+    const outside = temporaryRoot();
+    symlinkSync(outside, join(root, "linked"), process.platform === "win32" ? "junction" : "dir");
+    const child = runLauncherChild(root, `
+      const inside = m.assertInsideRunDataRoot(m.E2E_DATA_DIR + "/linked/nested", "test dir");
+      console.log(JSON.stringify({ inside }));
+    `);
+    const output = await new Response(child.stderr).text();
+    expect(await child.exited).not.toBe(0);
+    expect(output).toContain("after resolving links");
+  });
+
+  test("rejects a symlinked Pi config file and leaves its target unchanged", async () => {
+    const root = temporaryRoot();
+    const outside = temporaryRoot();
+    const target = join(outside, "real-auth.json");
+    writeFileSync(target, "outside-sentinel");
+    mkdirSync(join(root, "pi-agent"), { recursive: true });
+    symlinkSync(target, join(root, "pi-agent", "auth.json"));
+    const child = runLauncherChild(root, `
+      try { m.preparePiAgentDir(); console.log("NO_THROW"); }
+      catch (error) { console.log(error.message); }
+    `);
+    const output = await new Response(child.stdout).text();
+    expect(await child.exited).toBe(0);
+    expect(output).toContain("after resolving links");
+    expect(readFileSync(target, "utf8")).toBe("outside-sentinel");
+  });
+
+  test("rejects a symlinked Pi migration marker and leaves its target unchanged", async () => {
+    const root = temporaryRoot();
+    const outside = temporaryRoot();
+    const target = join(outside, "real-marker");
+    writeFileSync(target, "outside-sentinel");
+    mkdirSync(join(root, "pi-agent"), { recursive: true });
+    symlinkSync(target, join(root, "pi-agent", ".migrated-from-global"));
+    const child = runLauncherChild(root, `
+      try { m.preparePiAgentDir(); console.log("NO_THROW"); }
+      catch (error) { console.log(error.message); }
+    `);
+    const output = await new Response(child.stdout).text();
+    expect(await child.exited).toBe(0);
+    expect(output).toContain("after resolving links");
+    expect(readFileSync(target, "utf8")).toBe("outside-sentinel");
+  });
+
+  test("does not create a file outside the root through a dangling link", async () => {
+    const root = temporaryRoot();
+    const outside = temporaryRoot();
+    const target = join(outside, "created-through-link.json");
+    mkdirSync(join(root, "pi-agent"), { recursive: true });
+    symlinkSync(target, join(root, "pi-agent", "auth.json"));
+    const child = runLauncherChild(root, `
+      try { m.preparePiAgentDir(); console.log("NO_THROW"); }
+      catch (error) { console.log(error.message); }
+    `);
+    const output = await new Response(child.stdout).text();
+    expect(await child.exited).toBe(0);
+    expect(output).toContain("after resolving links");
+    expect(existsSync(target)).toBe(false);
   });
 });
 

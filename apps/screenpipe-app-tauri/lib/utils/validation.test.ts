@@ -8,13 +8,16 @@ import {
   aiProviderTypeSchema,
   extractAiProviderErrorMessage,
   GEMINI_OPENAI_BASE_URL,
+  isUnconfiguredLocalAiPreset,
   normalizeAiModelId,
+  requiresAiPresetConnectionTest,
   shouldRequireAiPresetConnectionTest,
   validateAiModel,
   validateAiPresetConnectionFields,
   validateAiProviderUrl,
   validateApiKey,
   validatePresetName,
+  type AiPresetConnectionInput,
 } from "./validation";
 
 const visiblePresets = [
@@ -222,5 +225,89 @@ describe("BYOK connection validation", () => {
         '[{"error":{"code":400,"message":"Please pass a valid API key","status":"INVALID_ARGUMENT"}}]',
       ),
     ).toBe("Please pass a valid API key");
+  });
+});
+
+describe("unconfigured local-ai save/execution split", () => {
+  const unconfiguredLocalAi: AiPresetConnectionInput = {
+    id: "local-ai",
+    provider: "custom",
+    connectionId: null,
+    url: "",
+    model: "",
+    apiKey: null,
+  };
+
+  it("recognizes only the exact unconfigured seed shape", () => {
+    expect(isUnconfiguredLocalAiPreset(unconfiguredLocalAi)).toBe(true);
+    expect(isUnconfiguredLocalAiPreset({ ...unconfiguredLocalAi, apiKey: "" })).toBe(
+      true,
+    );
+
+    const deviations: AiPresetConnectionInput[] = [
+      { ...unconfiguredLocalAi, id: "local" },
+      { ...unconfiguredLocalAi, provider: "openai" },
+      { ...unconfiguredLocalAi, connectionId: "conn:work" },
+      { ...unconfiguredLocalAi, url: "http://localhost:1234/v1" },
+      { ...unconfiguredLocalAi, model: "qwen3" },
+      { ...unconfiguredLocalAi, apiKey: "sk-test" },
+    ];
+    for (const preset of deviations) {
+      expect(isUnconfiguredLocalAiPreset(preset)).toBe(false);
+    }
+
+    expect(isUnconfiguredLocalAiPreset({ provider: "custom" })).toBe(false);
+    expect(isUnconfiguredLocalAiPreset(null)).toBe(false);
+    expect(isUnconfiguredLocalAiPreset(undefined)).toBe(false);
+  });
+
+  it("saves that shape without endpoint, model, key, or a connection test", () => {
+    expect(validateAiPresetConnectionFields(unconfiguredLocalAi)).toEqual({});
+    expect(shouldRequireAiPresetConnectionTest(unconfiguredLocalAi)).toBe(false);
+    expect(requiresAiPresetConnectionTest("custom", unconfiguredLocalAi)).toBe(
+      false,
+    );
+    // 未提供 preset 时保持既有 BYOK 行为。
+    expect(requiresAiPresetConnectionTest("custom")).toBe(true);
+  });
+
+  it("已绑定项不校验旧 endpoint/model/key", () => {
+    expect(
+      validateAiPresetConnectionFields({
+        id: "pipes",
+        provider: "custom",
+        connectionId: "conn:work",
+        url: "",
+        model: "",
+        apiKey: null,
+      }),
+    ).toEqual({});
+  });
+
+  it("keeps ordinary custom presets on the existing field and test rules", () => {
+    const ordinaryCustom: AiPresetConnectionInput = {
+      ...unconfiguredLocalAi,
+      id: "local",
+    };
+    expect(validateAiPresetConnectionFields(ordinaryCustom)).toEqual({
+      url: "URL is required",
+      model: "Model is required",
+    });
+    expect(shouldRequireAiPresetConnectionTest(ordinaryCustom)).toBe(true);
+    expect(requiresAiPresetConnectionTest("custom", ordinaryCustom)).toBe(true);
+
+    expect(
+      validateAiPresetConnectionFields({
+        ...unconfiguredLocalAi,
+        url: "ftp://provider.example.com/v1",
+      }),
+    ).toMatchObject({ url: "Custom URL must use http or https" });
+    expect(
+      validateAiPresetConnectionFields({
+        ...unconfiguredLocalAi,
+        url: "http://localhost:1234/v1",
+        model: "qwen3",
+      }),
+    ).toEqual({});
   });
 });

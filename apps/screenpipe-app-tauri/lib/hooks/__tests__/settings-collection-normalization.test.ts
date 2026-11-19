@@ -9,8 +9,27 @@ import {
   createDefaultSettingsObject,
   normalizeSettingsArrays,
   type Settings,
-  upgradeAnonymousDefaultPreset,
 } from "@/lib/hooks/use-settings";
+
+describe("default preset seed", () => {
+  it("seeds exactly one unconfigured local-ai preset with no connection", () => {
+    const settings = createDefaultSettingsObject();
+    expect(settings.aiPresets).toEqual([{
+      id: "local-ai",
+      provider: "custom",
+      apiKey: null,
+      url: "",
+      model: "",
+      maxContextChars: 128000,
+      maxTokens: 4096,
+      defaultPreset: true,
+      enterpriseManaged: false,
+      connectionId: null,
+      prompt: defaultPresetContract.prompt,
+    }]);
+    expect(settings.aiConnections).toEqual([]);
+  });
+});
 
 describe("normalizeSettingsArrays", () => {
   it("repairs every defaulted array without filling legacy scalar defaults", () => {
@@ -40,26 +59,25 @@ describe("normalizeSettingsArrays", () => {
     expect(settings.languages).toEqual(["en", "fr"]);
   });
 
-  it.each([
-    [false, "screenpipe"],
-    [true, "chat"],
-  ])(
-    "recovers an empty legacy preset list to one unconfigured preset when subscribed=%s",
-    (_cloudSubscribed, expectedId) => {
+  it.each([false, true])(
+    "recovers an empty legacy preset list to the same local-ai preset when subscribed=%s",
+    (cloudSubscribed) => {
       const settings = {
         ...createDefaultSettingsObject(),
         aiPresets: [],
-        user: { cloud_subscribed: _cloudSubscribed },
+        user: { cloud_subscribed: cloudSubscribed },
       } as Settings;
 
       expect(normalizeSettingsArrays(settings)).toBe(true);
       expect(settings.aiPresets).toEqual([
         expect.objectContaining({
-          id: expectedId,
+          id: "local-ai",
           provider: "custom",
           url: "",
           model: "",
           defaultPreset: true,
+          connectionId: null,
+          apiKey: null,
         }),
       ]);
       expect(normalizeSettingsArrays(settings)).toBe(false);
@@ -164,7 +182,7 @@ function rustSeedFixture(overrides: Record<string, unknown> = {}): Settings {
   return {
     ...createDefaultSettingsObject(),
     aiPresets: [{
-      id: "screenpipe-cloud", provider: "custom", apiKey: "",
+      id: "screenpipe-cloud", provider: "custom", apiKey: null,
       url: "", model: "", prompt: defaultPresetContract.prompt,
       defaultPreset: true, maxContextChars: 128000,
       ...overrides,
@@ -173,23 +191,25 @@ function rustSeedFixture(overrides: Record<string, unknown> = {}): Settings {
   };
 }
 
-describe("upgradeAnonymousDefaultPreset", () => {
-  it("upgrades the real Rust first-install default to the Pro pair on login", () => {
-    const settings = rustSeedFixture();
-    expect(upgradeAnonymousDefaultPreset(settings)).toBe(true);
-    expect(settings.aiPresets.map((p) => p.id)).toEqual(["chat", "pipes"]);
+describe("saved preset preservation", () => {
+  it("does not rewrite a stored seed identity or fields on subscription changes", () => {
+    const settings = rustSeedFixture({
+      prompt: defaultPresetContract.prompt + "\nmy custom rule",
+      model: "my-model",
+      maxContextChars: 64000,
+      apiKey: "sk-synthetic",
+    });
+    const original = structuredClone(settings.aiPresets);
+
+    expect(normalizeSettingsArrays(settings)).toBe(false);
+    settings.user = { token: "t", cloud_subscribed: false } as Settings["user"];
+    expect(normalizeSettingsArrays(settings)).toBe(false);
+    settings.user = { token: "t", cloud_subscribed: true } as Settings["user"];
+    expect(normalizeSettingsArrays(settings)).toBe(false);
+    expect(settings.aiPresets).toEqual(original);
   });
 
-  it("does not replace a user-edited default prompt", () => {
-    const edited = defaultPresetContract.prompt + "\nmy custom rule";
-    const settings = rustSeedFixture({ prompt: edited });
-    expect(upgradeAnonymousDefaultPreset(settings)).toBe(true);
-    expect(settings.aiPresets).toHaveLength(1);
-    expect(settings.aiPresets[0].prompt).toBe(edited);
-    expect(upgradeAnonymousDefaultPreset(settings)).toBe(false);
-  });
-
-  it("leaves a legacy Cloud default alone (fail closed, not upgraded)", () => {
+  it("leaves a legacy Cloud preset untouched instead of reseeding it", () => {
     const settings = {
       ...createDefaultSettingsObject(),
       aiPresets: [{
@@ -200,17 +220,8 @@ describe("upgradeAnonymousDefaultPreset", () => {
       }] as any,
       user: { token: "t", cloud_subscribed: true } as Settings["user"],
     };
-    expect(upgradeAnonymousDefaultPreset(settings)).toBe(true);
-    expect(settings.aiPresets[0].provider).toBe("screenpipe-cloud");
-    expect(upgradeAnonymousDefaultPreset(settings)).toBe(false);
-  });
-
-  it("marks a non-Pro login as seeded without upgrading", () => {
-    const settings = rustSeedFixture({ id: "screenpipe" });
-    settings.user = { token: "t", cloud_subscribed: false } as Settings["user"];
-    expect(upgradeAnonymousDefaultPreset(settings)).toBe(true);
-    expect((settings as any)._presetsSeededForUser).toBe(true);
-    expect(settings.aiPresets).toHaveLength(1);
-    expect(upgradeAnonymousDefaultPreset(settings)).toBe(false);
+    const original = structuredClone(settings.aiPresets);
+    expect(normalizeSettingsArrays(settings)).toBe(false);
+    expect(settings.aiPresets).toEqual(original);
   });
 });

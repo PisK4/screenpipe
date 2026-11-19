@@ -2,8 +2,7 @@
 // https://screenpipe.com
 
 import { invokeOrThrow } from "../helpers/tauri.js";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { getAppPid } from "../helpers/app-launcher.js";
 
 interface Health {
   frame_status?: string;
@@ -46,9 +45,9 @@ describe("Windows screenshot acquisition frame rate", () => {
   it("persists the UI rate, changes 2→24→4 live, and pauses retained frames", async function () {
     this.timeout(240_000);
     await browser.setTimeout({ script: 180_000 });
-    const pidFile = resolve(process.env.SCREENPIPE_E2E_DATA_DIR!, "app.pid");
-    const processId = () => Number.parseInt(readFileSync(pidFile, "utf8"), 10);
+    const processId = () => getAppPid();
     const pid = processId();
+    expect(pid).not.toBeNull();
     await waitForHealth();
     const observations = [];
 
