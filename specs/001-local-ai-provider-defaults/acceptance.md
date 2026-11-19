@@ -81,6 +81,7 @@ HEAD:   a7c2174a142a92fc9a2c6c0ac7be563e0addf5f0
 | T019 | 已完成，已勾选 | 迁移保真、`conn:<id>` 碰撞保护与含凭据未知协议连接保护；前端 3 文件 48 项、typecheck 0、`local_ai_` 原生 28 项与 store 模块 115 项（1 项既有无关失败）通过；写失败回滚、磁盘重建与迁移前后快照恢复补测通过，见 §9.19 |
 | T020 | 已完成，已勾选 | Provider 失败受控投影覆盖全部失败出口；前端 10 文件 265 项、typecheck 0、原生 `pi::tests` 116 项与三个 eval grader 通过，见 §9.20 |
 | T021 | 已完成，已勾选（场景） | 生命周期 E2E 场景与 harness 账本/设置/拒绝启动 API 落盘；helper 25 项通过、e2e 定向 tsc 无新增（全量 40 条既有诊断）；真实 App suite 留给 T033/T034，见 §9.21 |
+| T022 | 已完成，已勾选 | local/普通两种构建清单 1633/1632 个条目、`local_ai_` 各 29 项；local `local_ai_` 28 passed + 1 ignored（隔离探针两次 1 passed），4 个 store 恢复用例、`app_mode`、`local_edition` 均通过，见 §9.22 |
 
 ## 3. Provider 历史复核与决定 A（最新 launcher 交付见 §9.3）
 
@@ -991,6 +992,21 @@ bun x tsc -p e2e/tsconfig.json --noEmit
 - 预设切换通过 composer 触发器的 `active-model-provider-icon` 结构定位，并等待 `chat-active-preset-id` 变成目标项；选项本身用已有的 `ai-preset-option-<id>`。真实 App 布局/无障碍改动可能影响该定位，suite 失败时应先检查选择器，而不是放宽断言。
 - 绑定图每个变体使用独立回复文本，证明看到的是本轮派发；三个变体的旧 `provider` 字段本就不参与执行，模型同名是预期结果。
 - T021 勾选只表示场景与 harness 合同落盘并通过单测/类型检查，不代表生命周期行为已在真实 App 验证，也不代表 FR-002–FR-006/FR-008 或 SC-002/SC-004 整体通过；真实运行证据仍由 T033/T034 提供。
+
+### 9.22 T022 本阶段原生 store/Pi/Chat 配置与恢复用例（2026-11-20，已完成）
+
+- 环境：macOS，Rust 工具链 `1.94.0-aarch64-apple-darwin`，Bun 1.4.4；全部经 `apps/screenpipe-app-tauri` 的官方 `bun run test:tauri` 与机器级 native build queue/sccache 执行。local edition 构建额外要求 `SCREENPIPE_I18N_MODE=cached`（`build.rs` 在非 cached 模式直接 panic）。
+- 两种构建的测试清单：
+  - `SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run test:tauri -- -- --list`：**1633** 个测试条目，其中 `local_ai_` **29** 个；4 个指定 store 恢复用例、`app_mode::tests` 5 个、`local_edition::tests` 1 个均在列。exit 0（`/tmp/t022-list-local.log`）。
+  - `SCREENPIPE_LOCAL_EDITION=0 bun run test:tauri -- -- --list`：**1632** 个测试条目，其中 `local_ai_` **29** 个；4 个指定 store 用例均在列。exit 0（`/tmp/t022-list-ordinary.log`）。
+- 实际运行结果：
+  - local `local_ai_`：**28 passed / 0 failed / 1 ignored**，exit 0；被忽略的 `local_ai_t006_isolated_admission_probe` 由父测试启动两次隔离子进程，`managed=false` 与 `managed=true` 各 **1 passed**。合计 29 个发现项全部有结论（`/tmp/t022-native-local-local_ai.log`）。
+  - 普通 `local_ai_`：**28 passed / 0 failed / 1 ignored**，exit 0；隔离探针同样 `managed=false/true` 各 1 passed（`/tmp/t022-native-ordinary-local_ai.log`）。
+  - `store::tests::valid_settings_without_presets_restore_one_default_and_preserve_other_fields`、`organization_empty_presets_survive_recovery_and_boot_migrations`、`enterprise_managed_preset_survives_settings_persistence`、`acp_cloud_billing_route_survives_preset_persistence`：各 **1 passed / 0 failed**，exit 0（`/tmp/t022-native-local-store-*.log`）。
+  - `app_mode::tests`：**4 passed / 0 failed / 1 ignored**，exit 0；被忽略的 `isolated_mode_probe` 由 `deployment_sources_are_resolved_in_isolated_processes` 驱动（`/tmp/t022-native-local-app_mode.log`）。
+  - `local_edition::tests`：**1 passed / 0 failed**，exit 0（`/tmp/t022-native-local-local_edition.log`）。
+- 构建期间重写的四份 `src-tauri/gen/schemas/*` 已按路径还原，工作区未留下生成噪声。
+- 边界：本节只覆盖 T022 要求的本阶段 store/Pi/Chat 配置与恢复用例。完整后台调用矩阵在 T027 后由 T031 运行；真实 App 构建矩阵、managed fixture 与 TCC/采集验收仍为 not-run，不能由本节结果推断 SC-002/SC-004/SC-006 整体通过，也未向真实或收费 Provider 发请求。
 
 ## 10. 边界声明
 
