@@ -133,6 +133,14 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
 - 验证：`cargo check -p screenpipe-engine` → **0 error / 0 warning**（仅 `screenpipe-core` 既有 `admission_for_model` 警告）；`cargo test -p screenpipe-engine --lib resource_monitor::` → **6 passed / 0 failed / 1765 filtered out**；`cargo test -p screenpipe-engine --lib telemetry_reporting::` → **3 passed / 0 failed / 1768 filtered out**。
 - 桌面侧 `server_core.rs` 改动未经官方 `bun run test:tauri` 验证（与 T016 同样处理），**T022 必须补跑**；队列不可用记 blocked。
 
+**T020（2026-11-19）**：engine 二进制的 Sentry 初始化与启动遥测已删除。
+
+- 删除：`setup_logging()` 的 Sentry tracing layer 与 `disable_telemetry` 形参（两个调用点同变更改为两参）；Sentry `init`（DSN、`release_name`、`before_send` 路径脱敏与噪声过滤、`cli_settings`/`TelemetryContext` scope 注入）；panic hook 中的 `TelemetryContext::from_env()` 本地归因与 `sentry::capture_message`/`flush`；启动横幅的 `telemetry` 行；`--disable-telemetry` 提示与「telemetry is disabled」横幅；CI 环境的 `analytics_enabled` 强制关闭块（该字段的最终删除归 T021/T042）。
+- 保留：panic→`last-panic.log`（`rotate_panic_log`/`write_panic_log`、backtrace、tokio 关停噪声抑制、默认 hook）、stdout/文件 tracing layer、`SCREENPIPE_LOG` 过滤、本地资源采样。
+- 依赖：`crates/screenpipe-engine/Cargo.toml` 移除 `sentry`；根 `Cargo.toml` 的 workspace `sentry` 声明与桌面 `src-tauri` 的 `sentry`/`tauri-plugin-sentry` 不动（归 T023–T026）。`connections_api.rs` 的 `"sentry"` 是用户可连接的 MCP 目录条目，非遥测，保留。
+- 验证：`cargo check -p screenpipe-engine --all-targets` → **0 error / 0 warning**（仅 `screenpipe-core` 既有 `admission_for_model` 警告）；`Cargo.lock` 随依赖移除更新。
+- 启动横幅、`/health` 与旧配置冷启动的运行时验证归 **T022**（需真实二进制）。
+
 ## 7. CLI wrapper（npm 包）
 
 **T012（2026-11-19）**：CLI wrapper 与安装脚本的统计调用已删除。

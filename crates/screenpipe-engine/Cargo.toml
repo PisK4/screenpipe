@@ -57,9 +57,6 @@ anyhow = { workspace = true }
 async-trait = { workspace = true }
 moka = { workspace = true }
 
-#opentelemetry
-sentry = { workspace = true }
-
 # Server
 axum = { workspace = true }
 http-body-util = "0.1"
