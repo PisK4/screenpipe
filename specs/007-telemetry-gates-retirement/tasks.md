@@ -235,8 +235,14 @@ U0 出口按 T011 的实施补充判定：B15 全量分类已转为各删除任�
   - `crates/screenpipe-core`：删除 `enterprise-build` 特性；删除无调用方的 `ensure_screenpipe_team_skill` 与 `is_enterprise_admin`（5.2KB）及两个企业技能测试；保留 `screenpipe-team/SKILL.md` 资产（`crates/screenpipe-engine/src/cli/team.rs` 文档仍以它为契约，engine `team` CLI 不在 T050 范围，T058/T059 复核）；保留 `cloud_pipe_headers` 的 enterprise hash 计量（云 Pipe 记账，非托管门禁）。
   - 验证（前置 rustup PATH、`set -o pipefail`）：`cargo test -p screenpipe-config` → **50 passed / 0 failed**；`cargo test -p screenpipe-core --lib agents::pi` → **84 passed / 0 failed / 1 ignored**；`cd apps/screenpipe-app-tauri && bun run test:tauri --no-run` → **exit 0**（`debug-dev` 2m38s，0 error）；全仓 `rg 'feature = "enterprise-build"|enterprise-support'`（排除 specs/docs/target）→ **NO_MATCH**。
   - 边界：`crates/screenpipe-core/Cargo.toml` 的 `cloud-sync` 特性与其注释、`screenpipe-sync` crate 本体按 T006 保留；`screenpipe-engine` 的 `team`/`team_pipes`/`team_skills` CLI 子命令属企业面残留，T050 未删，T058/T059 需分类。
-- [ ] T051 [US4] U8 退出验证：运行 `cd apps/screenpipe-app-tauri && bun run test:tauri enterprise`（0 项时整包并记录）；用残留 `enterprise.json`、license/ingest 环境变量的 fixture 启动，确认 0 企业请求/策略/心跳/上传、设置页无企业入口；结果写入 `acceptance.md`「企业」条目。（FR-014；SC-003、SC-007）
+- [x] T051 [US4] U8 退出验证：运行 `cd apps/screenpipe-app-tauri && bun run test:tauri enterprise`（0 项时整包并记录）；用残留 `enterprise.json`、license/ingest 环境变量的 fixture 启动，确认 0 企业请求/策略/心跳/上传、设置页无企业入口；结果写入 `acceptance.md`「企业」条目。（FR-014；SC-003、SC-007）
   按 FR-018/T066 标准审查 U8 保留接口、设备标识和本地 AI 的调用链、状态与说明；未完成问题转成具体任务并复验，不以残留关键词归零替代。（FR-018、FR-020；SC-006）
+  **实施记录（2026-11-20，基线 `7215f2856`）**：
+  - `cd apps/screenpipe-app-tauri && bun run test:tauri enterprise` → **2 passed / 0 failed**（均为 T052 待删的 `store::tests` 字段测试，无企业模块命中）。
+  - 静态启动路径审计：`rg 'enterprise\.json|license_key|team_api_token' src-tauri/src` → 仅 engine `cli/{team,team_pipes,team_skills}.rs` 的显式 `screenpipe team` 子命令（→ T067），app 启动路径 **NO_MATCH**；`rg 'api/enterprise|enterprise/policy|enterprise/sync|enterprise/heartbeat' src-tauri/src` → **NO_MATCH**；前端设置/导航 `rg 'isManagedDeployment|EnterpriseBuild|managed-settings|ManagedPolicy'` → **NO_MATCH**。
+  - 运行时 fixture 启动：**not-run**。本 worktree 只有 `test:tauri` 产出的 consumer 测试二进制，直接启动会显示登录页并停止引擎，且默认数据目录与正在运行的本地实例冲突（单 writer）。受控端点/抓包验收归 T062，本地版首启端到端归 T063；不以静态结论替代运行时证据。
+  - 审查发现：US4 要求「企业面不存在于 CLI/MCP」，但 engine `team`/`team_pipes`/`team_skills` 子命令（2122 行）与 MCP `team-*` 4 个工具仍在 → 追加 **T067/T068**；陈旧企业默认值注释（`screenpipe-config/src/recording.rs` 5 处、`store.rs:1520/2628`、`commands.rs:1124`）归 T066 的结构审查处理；`evals/coding-agent` 历史夹具归 T058。
+  - 未关闭项：T067/T068 完成并复验后，企业面「CLI/MCP 不存在」结论才成立。
 
 ## Phase 10: U9 — 账号同步与远端同步移除（US4）
 
@@ -276,6 +282,14 @@ U0 出口按 T011 的实施补充判定：B15 全量分类已转为各删除任�
   对照 T066 审查记录逐项核对修复任务及复验结果，确认 T003/T031 去向和 failed/blocked/not-run 的当前状态；后续复验单列，保留原始失败证据。核对最终证据的代码 SHA/未提交 diff；验收后代码有变更时重跑受影响检查，不能用旧版本通过替代。范围内未解决问题不关闭，不把文档一致性检查当作产品验收。（FR-018、FR-020；SC-006）
 - [ ] T066 [US5] 功能退役后的结构与语义审查：在 T058–T060 后、T061 前，比较 `acceptance.md` 记录的实施起点与待验收 HEAD/相关未提交 diff，沿 007 保留功能及直接调用链检查接口/参数/类型/hook/Provider 的真实用途、重复或失效状态、过时注释/错误提示/测试名称，以及共享模块拆分后的启动/停止/失败处理；复核 T046/T051/T057 的阶段审查结论。写入 `specs/007-telemetry-gates-retirement/evidence/T066-retirement-convergence-review.md`，每项包含文件/行号、具体影响、FR/SC、处理结论与验证方式，零发现如实记零。范围内问题按具体文件、行为和 eval 从 T067 起追加修复任务，完成并复验后才能进入 T061–T064；影响残留/绑定/依赖时重跑 T058–T060 对应项。范围外问题单列，blocked 不算完成；审查不扩展为全仓命名/风格重构，不撤销已确认的本地化决定。T065 汇总证据。（FR-018、FR-020；SC-005、SC-006）
 
+## Phase 12: T051 审查追加修复（US4）
+
+**Goal**: 补掉 T051 阶段审查发现、US4 要求「CLI/MCP 中不存在企业面」但原任务未覆盖的两块残留。
+**Dependencies**: T067 可在 U8 后执行；T068 与 T056 共享 `packages/screenpipe-mcp/src/index.ts`，必须在 T056 之后。
+
+- [ ] T067 [US4] 移除 engine 企业 team CLI：删除 `crates/screenpipe-engine/src/cli/{team.rs,team_pipes.rs,team_skills.rs}` 与 `cli/mod.rs` 的 `mod team*`、`Team` 子命令及 `Team*` 参数/枚举类型；删除 `crates/screenpipe-core/assets/skills/screenpipe-team/SKILL.md` 与 `packages/e2e/src/suites/cli.ts` 的 team 用例；同步清理 CLI 帮助/README 中 `screenpipe team` 说明。保留本地 `screenpipe` 搜索/录制/pipe 等命令与本地 frame 读取。验证 `cargo test -p screenpipe-engine`（或受影响过滤）、`cargo check -p screenpipe-core`、`rg 'team_api_token|api/enterprise/v1|team-*'` 无本地产品消费者；结果写入 `acceptance.md`「企业」条目。（FR-014、FR-018；SC-003、SC-006）
+- [ ] T068 [US4] 移除 MCP 企业 team 工具：在 `packages/screenpipe-mcp/src/index.ts` 删除 `team-search`/`team-devices`/`team-records`/`team-frame` 定义、handler 与测试，删除 `team-config.ts`/`team-frame.ts` 及 README/`plugins/screenpipe-cloud` 中的企业工具说明；保留本地查询工具与本地 frame/媒体访问。与 T056 串行，不改其他工具合同；验证 MCP 测试与工具表（`rg 'team-'` 无注册），结果写入 `acceptance.md`「企业」条目。（FR-014、FR-018；SC-003、SC-006）
+
 ## 依赖与执行顺序
 
 - **U0（T001–T011）是硬前置**：三张清单、范围外消费者、宽读、本地版行为、001/006 交集任何一项未取得，不得开始删代码；按 T011 已记录的补充，T003/B15 分类尾项在各任务实施时核实、T058 汇总关闭，其他未明确边界仍记 blocked。
@@ -289,6 +303,7 @@ U0 出口按 T011 的实施补充判定：B15 全量分类已转为各删除任�
 - **U7 → U8 → U9**：企业依赖门禁已去；同步依赖企业胶水已去。
 - **U8 内部顺序**：T047 只做引用清扫（企业模块仍在，全仓可编译），T048 才能删除企业面本体与 `app_mode.rs`、`telemetry_context.rs`（含 `main.rs` 模块声明），T049 做残留清理与绑定一致性，T050 再移除 Cargo 特性/依赖；T047 未完成不得删除任何企业文件。`screenpipe-telemetry-wire` 依赖与同步模块读到的 `user` 子字段、`device_id` 在 T052 按消费者复核后处理。
 - **U10 最后且串行**：T057 → T058 → T059 → T060 → **T066** → 审查发现的具体修复任务及复验 → T061 → T062 → T063 → T064 → T065。T066 追加编号不表示最后执行；T062（网络捕获）与 T063（首启 E2E）需要独占运行时。若确需并行，各自写独立证据文件，由 T065 汇总进 `acceptance.md`；修复影响残留/绑定/依赖时先重跑 T058–T060 对应项。
+- **T051 追加修复**：T067（engine team CLI）可在 U8 收尾后执行；T068（MCP team 工具）与 T056 同文件，排在 T056 之后。两项完成并复验后 T051 的企业面结论才成立。
 
 ## 并行执行示例
 

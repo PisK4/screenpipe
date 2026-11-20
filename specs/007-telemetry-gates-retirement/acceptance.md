@@ -565,6 +565,12 @@ T001 创建本文件时，主 checkout（`/Users/pis/workspace_intelligence/crea
 - 验证：`cargo test -p screenpipe-config` **50 passed**；`cargo test -p screenpipe-core --lib agents::pi` **84 passed / 1 ignored**；`bun run test:tauri --no-run` **exit 0**（2m38s）；全仓 `rg` 企业特性 **NO_MATCH**。
 - 未做/边界：`screenpipe-telemetry-wire` 依赖与 `data_sync.rs` 企业分支 → T052；engine `team` CLI 子命令与 `screenpipe-team` skill 资产 → T058/T059 分类；`cloud-sync` 特性与 `screenpipe-sync` crate 本体按 T006 保留。
 
+**T051 U8 退出验证（2026-11-20，基线 `7215f2856`）**：
+- `bun run test:tauri enterprise` → **2 passed / 0 failed**，均为 `store::tests` 的 T052 字段测试；企业模块/命令无命中。
+- 静态审计：app 启动路径无 `enterprise.json`/`license_key`/`team_api_token` 读取；无 `/api/enterprise/*`、策略、心跳、上传调用；前端设置/导航无 `isManagedDeployment`/`EnterpriseBuild`/`managed-settings`/`ManagedPolicy` 入口。
+- 运行时 fixture 启动（残留 `enterprise.json` + license/ingest env，观察 0 出站）：**not-run**——需要 local-edition App 构建与隔离数据目录/端口；现有 `test:tauri` 二进制为 consumer 形态，直接启动会进入登录并停引擎，且与在跑实例共享默认数据目录（单 writer）。运行时证据由 T062（受控端点/抓包）与 T063（本地版首启 E2E）补齐。
+- 审查发现：engine `team`/`team_pipes`/`team_skills` CLI（2122 行）与 MCP `team-*` 4 工具仍存在，违反 US4「CLI/MCP 中不存在企业面」→ 追加 **T067/T068**；陈旧企业默认值注释 → T066；`evals/coding-agent` 历史夹具 → T058。
+
 ## 14. 同步
 
 `<未运行：T052–T057 写入 `cargo test -p screenpipe-engine && -p screenpipe-core && -p screenpipe-connect`、`test:tauri data_sync`/`sync`、前端测试与 MCP 测试；旧 token/设备/队列 fixture 启动结论、路由与工具不存在的验证。>`
