@@ -600,6 +600,13 @@ T001 创建本文件时，主 checkout（`/Users/pis/workspace_intelligence/crea
 - 验证命令与结果（前置 rustup PATH、`set -o pipefail`）：`cargo check -p screenpipe-core -p screenpipe-connect -p screenpipe-db` → **Finished（0 error）**；`cargo check -p screenpipe-engine --all-targets` → **Finished（0 error）**；`cargo test -p screenpipe-connect connection_state` → **2 passed / 0 failed**；`cargo test -p screenpipe-core` → **729 passed / 0 failed / 2 ignored**；`cargo test -p screenpipe-connect` → **221 passed / 0 failed / 1 ignored**；`cargo test -p screenpipe-engine memories` → **7 passed / 0 failed**；`cd apps/screenpipe-app-tauri && bun run test:tauri --no-run` → **Finished `debug-dev`，0 error（1m57s）**。
 - 未运行/边界：运行时旧数据加载与 0 请求证据 → **not-run（T057/T062）**；`screenpipe-sync` crate 本体 → T060；`pipes/favorites.rs` 注释、`settings-sections.test.ts` 回退样本、`evals/coding-agent` 路径与 e2e `/api/cloud-sync/*` mock → T058/T059；`remote_sync.rs` → T055。
 
+**T055 SSH/SFTP 远端同步移除（2026-11-21，基线 `b2f56c83a`，工作区未提交）**
+
+- 代码面：删除 `crates/screenpipe-connect/src/remote_sync.rs`（1312 行，`SyncConfig`/`SyncResult` 与整目录 SFTP 上传）；`lib.rs` 去掉 `pub mod remote_sync;` 及模块文档行。全仓 `rg remote_sync`（排除 specs/docs）→ **NO_REFS**；消费者已在 T052 随 `remote_sync_commands.rs`/`sync_scheduler.rs` 删除。
+- 依赖：`russh`/`russh-sftp` 唯一使用者即该模块，同变更移除；`Cargo.lock` −964 行、`src-tauri/Cargo.lock` −1077 行。OAuth、Connector 数据源与 Composio 模块保留。
+- 验证命令与结果（前置 rustup PATH、`set -o pipefail`）：`cargo check -p screenpipe-connect --all-targets` → **Finished（0 error）**；`cargo test -p screenpipe-connect` → **214 passed / 0 failed / 1 ignored**（较 T054 少 7 项，全部是被删模块的测试）；`cargo check -p screenpipe-engine -p screenpipe-core` → **Finished（0 error）**；`cd apps/screenpipe-app-tauri && bun run test:tauri --no-run` → **Finished `debug-dev`（2m41s，0 error）**。
+- 未运行/边界：旧 SSH 配置下 0 连接的运行时证据 → **not-run（T057/T062）**；远端同步持久配置字段的宽读复核 → T059。
+
 ## 15. 旧数据与宽读
 
 `<未运行：T007 记录宽读静态结论；T061 写入临时数据目录 fixture 的五条加载路径、既有记录与媒体保留、SQLite `PRAGMA integrity_check`、媒体哈希对比。>`
