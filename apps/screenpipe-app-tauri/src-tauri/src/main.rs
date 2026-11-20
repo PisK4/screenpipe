@@ -70,7 +70,6 @@ mod storage_migration;
 mod disk_pressure_notifications;
 #[cfg(feature = "e2e")]
 mod e2e;
-mod embedded_server;
 mod events;
 mod feedback_redact;
 mod google_calendar;

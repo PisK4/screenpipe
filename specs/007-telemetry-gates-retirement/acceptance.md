@@ -677,7 +677,16 @@ T001 创建本文件时，主 checkout（`/Users/pis/workspace_intelligence/crea
 - B1–B16 逐项去向：B1 `packages/cli/screenpipe/scripts/postinstall.sh` → T012 已删（现 NO_MATCH）；B2 `analytics::env_value_truthy` → T016/T042 已删，仅 `screenpipe-core/src/thread_priority.rs` 保留同名本地函数（线程优先级 env 解析，非遥测）；B3 `SearchReportLimiter`/`request_origin` → T018 已删（0）；B4 `qualified_value.rs` → T018 已删（代码 0，`docs/coverage/*` 旧索引归 T065）；B5 `mcp_call` → T018 已删（0）；B6 MCP `qualified-value.ts`/`call-observation.ts` → T014/T018 已去发送器，现仅本地客户端分类与请求上下文（无 `/internal/telemetry`）；B7 `auth_token.rs`/`commands.rs` → T035 完成（`acquisition_handoff.rs` 已删，保留本地 token subject）；B8 lib 下 posthog/flag 模块 → T027 已删；`acp-rollout.ts`/`workflows/rollout.ts` 为按用户决定保留的恒 true 本地开关；B9 `desktop-remote-control.tsx` → T036/T037 已删；B10 `validation.ts` 远控 schema → T037 已删（`remoteControlPolicy` 仅 store 宽读测试）；B11 `cli/diagnose.rs` 的 `/api/logs` → T033 已删（0）；B12 `TelemetryContext` → T020/T048 已删（仅测试局部变量名）；B13 `managed_settings` 的 `analyticsEnabled` → T016/T023/T048 已删（产品源码 0，仅 evals fixture）；B14 `isTelemetryDisabledByEnv` → T024 已删（0）；B15 本节完成；B16 `acquisition-step.tsx` → T035 已核对：只写本地 `acquisitionSource`，无外发、无远端解除，保留待 UX 决策（§11 已登记）。
 - 结论：T003/B15 分类账齐全，可关闭 T003；不以「最终一次 rg 无命中」替代历史分类，原始清单与 B1–B16 保留在 `evidence/T003-telemetry-inventory.md`。
 
-`<未运行：T059/T060 写入 no-op/占位残留检查、绑定一致性、依赖树复查（`cargo tree`、各 `package.json`）、破坏性变更清单（`--disable-telemetry`、MCP 工具表、Rust SDK 签名）与构建/安装文档更新。>`
+**T059 残留占位与绑定一致性（2026-11-21，基线 `bc6b9e1bd`）**：
+
+- 扫描项与结论：`retired` 命中均为模型退役/引导步骤历史映射（`pipes/mod.rs`、`pi.rs`、`onboarding/page.tsx`）或测试名；`no-op` 均为本地写入去重、权限回调、UI flush 等领域语义；`deprecated` 为既有 API/环境变量别名（`SCREENPIPE_API_AUTH_KEY`、`/frames/:id/ocr` 等），不属于被删遥测/企业/同步功能；`tombstone` 只保留本地 pipe 删除墓碑与连接 OAuth 墓碑（`connection_state.rs`，T054 新建）；`store.rs` 无 telemetry/sync/enterprise 专用迁移代码。
+- 空模块：发现并删除 2 个占位模块——`crates/screenpipe-engine/src/core.rs`（仅注释「legacy continuous capture removed」）与 `apps/screenpipe-app-tauri/src-tauri/src/embedded_server.rs`（自述「kept as a placeholder」），同步删除 `lib.rs` 的 `pub mod core;` 与 `main.rs` 的 `mod embedded_server;`；`openai_compatible/mod.rs`（`pub mod batch;`）与 `screenpipe-screen/build.rs`（空 main）为正常模块，保留。
+- 死 mock：脚本解析 app 内全部 `vi.mock`/`jest.mock` 的 `@/` 目标，缺失路径 **0**；已删命令名（`getSyncStatus`/`initSync`/`lockSync`/`remoteSync`/`feedbackUpload`/`setAnalyticsEnabled`/`isTelemetryDisabledByEnv` 等）在 app/lib/components/src-tauri 中 **NO_MATCH**（仅剩本地反馈函数 `submitFeedback`）。
+- 绑定：`cd apps/screenpipe-app-tauri && bun run bindings:check`（前置 rustup PATH）→ **1 passed / 0 failed**（`tauri_bindings_are_current`）。
+- 编译：`cargo check -p screenpipe-engine --all-targets` → **Finished（15.93s）**；`bun run test:tauri --no-run` → **exit 0（1m18s）**。
+- 边界：`#[allow(deprecated)]` 的 Tauri/Apple API 使用为平台既有代码，不在本轮退役面；`SCREENPIPE_API_AUTH_KEY` 别名按 pi 兼容注释保留（与 007 删除功能无关）。
+
+`<未运行：T060 依赖树复查（`cargo tree`、各 `package.json`）、破坏性变更清单（`--disable-telemetry`、MCP 工具表、Rust SDK 签名）与构建/安装文档更新。>`
 
 **结构与语义审查（T066）**：未执行。证据文件为 `evidence/T066-retirement-convergence-review.md`，由 T066 实际审查时创建；逐项记录位置、影响、FR/SC、处理结论、具体修复任务与复验结果。T046/T051/T057 先按相同标准作阶段审查，T066 汇总全轮；执行位置在 T060 后、T061 前。范围内未解决问题不关闭，范围外问题单列，不制造没有实际发现的修复任务。
 

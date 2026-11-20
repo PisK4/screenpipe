@@ -47,7 +47,6 @@ pub mod cli;
 pub mod cli_reminder;
 pub mod compaction_encoder;
 pub mod connections_api;
-pub mod core;
 pub mod crash_log;
 pub mod disk_pressure;
 pub mod drm_detector;
