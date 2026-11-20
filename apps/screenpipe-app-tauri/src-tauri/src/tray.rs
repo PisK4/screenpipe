@@ -46,14 +46,9 @@ pub use crate::process_exit::QUIT_REQUESTED;
 struct TrayMenuData {
     workflows_mode: bool,
     onboarding_completed: bool,
-    trial_activation_locked: bool,
-    local_personal: bool,
     show_shortcut: String,
     search_shortcut: String,
     chat_shortcut: String,
-    cloud_subscribed: bool,
-    /// Internal plan id from /api/user (standard|pro|team|enterprise|lifetime|none).
-    subscription_plan: Option<String>,
     has_permission_issue: bool,
     app_ui_hidden: bool,
     disable_timeline: bool,
@@ -66,9 +61,6 @@ struct TrayMenuData {
 fn prefetch_tray_menu_data(app: &AppHandle) -> TrayMenuData {
     let onboarding = OnboardingStore::get(app).ok().flatten().unwrap_or_default();
     let onboarding_completed = onboarding.is_completed;
-    let local_personal = crate::local_edition::personal_access_for_app(app);
-    let trial_activation_locked =
-        !local_personal && !crate::should_skip_onboarding() && onboarding.blocks_trial_activation_app();
 
     let (default_show, default_search, default_chat) = if cfg!(target_os = "windows") {
         ("Alt+S", "Alt+K", "Alt+L")
@@ -118,8 +110,6 @@ fn prefetch_tray_menu_data(app: &AppHandle) -> TrayMenuData {
         chat_shortcut.clear();
     }
 
-    let cloud_subscribed = settings.user.cloud_subscribed == Some(true);
-    let subscription_plan = settings.user.subscription_plan.clone();
     let disable_timeline = settings.recording.disable_timeline;
     let all_capture_disabled =
         settings.recording.disable_audio && settings.recording.disable_vision;
@@ -151,75 +141,14 @@ fn prefetch_tray_menu_data(app: &AppHandle) -> TrayMenuData {
     TrayMenuData {
         workflows_mode,
         onboarding_completed,
-        trial_activation_locked,
-        local_personal,
         show_shortcut,
         search_shortcut,
         chat_shortcut,
-        cloud_subscribed,
-        subscription_plan,
         has_permission_issue,
         app_ui_hidden,
         disable_timeline,
         all_capture_disabled,
     }
-}
-
-/// Map an internal plan id to the public pricing-page display name.
-/// The pricing page renames the tiers: standard→"Basic", pro→"Business",
-/// enterprise→"Enterprise". Keep in sync with `planDisplayName` in
-/// lib/app-entitlement.ts.
-///
-/// `team`/`enterprise` are org/license-derived: the consumer build has no
-/// self-serve Team/Enterprise product, so an account entitled via an enterprise
-/// org (e.g. an admin or member of an active license) — which still gets
-/// Business-equivalent features here — is shown as "Business" rather than
-/// "Enterprise". Only the enterprise build surfaces the real org label.
-fn plan_display_name(plan: Option<&str>) -> &'static str {
-    let enterprise_build = cfg!(feature = "enterprise-build");
-    match plan.unwrap_or("none").to_ascii_lowercase().as_str() {
-        "standard" | "basic" => "Basic",
-        "pro" | "business" => "Business",
-        // Business Max/Ultra were added to the web and TS plan maps but never
-        // here, so they fell through to `_ => "Free"`: a paying $100/mo Max or
-        // $200/mo Ultra account was labelled "Free plan" in the tray and shown
-        // an "Upgrade to Business" item for a plan it already exceeds.
-        "pro_max" | "business_max" => "Business Max",
-        "pro_ultra" | "business_ultra" => "Business Ultra",
-        "team" => {
-            if enterprise_build {
-                "Team"
-            } else {
-                "Business"
-            }
-        }
-        "enterprise" => {
-            if enterprise_build {
-                "Enterprise"
-            } else {
-                "Business"
-            }
-        }
-        "lifetime" => "Lifetime",
-        _ => "Free",
-    }
-}
-
-/// True when the plan already includes Business or better, so the tray must not
-/// offer an upgrade to it. Lifetime maps to Basic and is deliberately excluded:
-/// a Lifetime holder can still add Business for cloud sync and cloud AI.
-fn plan_includes_business(plan: Option<&str>) -> bool {
-    matches!(
-        plan.unwrap_or("none").to_ascii_lowercase().as_str(),
-        "pro"
-            | "business"
-            | "pro_max"
-            | "business_max"
-            | "pro_ultra"
-            | "business_ultra"
-            | "team"
-            | "enterprise"
-    )
 }
 
 /// Global storage for the update menu item so we can recreate the tray
@@ -908,8 +837,6 @@ fn snapshot_menu_state(data: &TrayMenuData, effective_status: RecordingStatus) -
     MenuState {
         ui_locale: crate::localization::resolved_locale(),
         workflows_mode: data.workflows_mode,
-        local_personal: data.local_personal,
-        trial_activation_locked: data.trial_activation_locked,
         shortcuts: {
             let mut m = HashMap::new();
             m.insert("show".to_string(), data.show_shortcut.clone());
@@ -926,8 +853,6 @@ fn snapshot_menu_state(data: &TrayMenuData, effective_status: RecordingStatus) -
             .iter()
             .map(|d| (d.name.clone(), d.active))
             .collect(),
-        cloud_subscribed: data.cloud_subscribed,
-        subscription_plan: data.subscription_plan.clone(),
         hd: hd_menu_state(&hd),
         all_capture_disabled: data.all_capture_disabled,
     }
@@ -1063,8 +988,6 @@ mod menu_refresh_observer {
 struct MenuState {
     ui_locale: String,
     workflows_mode: bool,
-    local_personal: bool,
-    trial_activation_locked: bool,
     shortcuts: HashMap<String, String>,
     recording_status: Option<RecordingStatus>,
     audio_capture_status: Option<AudioCaptureStatus>,
@@ -1072,10 +995,6 @@ struct MenuState {
     has_permission_issue: bool,
     /// Device names + active status for change detection
     devices: Vec<(String, bool)>,
-    /// Whether user has a cloud (Business+) subscription (triggers menu rebuild on login)
-    cloud_subscribed: bool,
-    /// Plan id (Free/Basic/Business/…) so plan-label changes also rebuild the menu
-    subscription_plan: Option<String>,
     /// Stable HD session fields determine whether the menu structure changed.
     /// The per-tick countdown is updated on the existing item instead of being
     /// part of this equality key, which avoids rebuilding the native menu.
@@ -1496,9 +1415,8 @@ fn create_dynamic_menu(
 ) -> Result<tauri::menu::Menu<Wry>> {
     let mut menu_builder = MenuBuilder::new(app);
 
-    // During setup or summary-first activation, expose only the safe return
-    // path, Settings, version, and Quit. Product entry points stay unavailable.
-    if (!data.onboarding_completed || data.trial_activation_locked) && !data.app_ui_hidden {
+    // During setup, expose only version and Quit. Product entry points stay unavailable.
+    if !data.onboarding_completed && !data.app_ui_hidden {
         menu_builder = menu_builder
             .item(
                 &MenuItemBuilder::with_id(
@@ -1513,12 +1431,6 @@ fn create_dynamic_menu(
                 .build(app)?,
             )
             .item(&PredefinedMenuItem::separator(app)?);
-        if data.trial_activation_locked {
-            menu_builder = menu_builder
-                .item(&MenuItemBuilder::with_id("open_app", ui_text("Open first summary")).build(app)?)
-                .item(&MenuItemBuilder::with_id("settings", ui_text("Settings...")).build(app)?)
-                .item(&PredefinedMenuItem::separator(app)?);
-        }
         menu_builder =
             menu_builder.item(&MenuItemBuilder::with_id("quit", ui_text("Quit screenpipe")).build(app)?);
 
@@ -1675,27 +1587,6 @@ fn create_dynamic_menu(
     if effective_status == RecordingStatus::Error && data.has_permission_issue {
         menu_builder = menu_builder
             .item(&MenuItemBuilder::with_id("fix_permissions", ui_text("⚠ Fix permissions")).build(app)?);
-    }
-
-    // --- Plan / usage info ---
-    if !data.local_personal && !data.app_ui_hidden && !is_tray_item_hidden("tray_plan") {
-        let plan_label = plan_display_name(data.subscription_plan.as_deref());
-        let has_cloud = data.cloud_subscribed;
-        menu_builder = menu_builder.item(&PredefinedMenuItem::separator(app)?);
-        menu_builder = menu_builder.item(
-            &MenuItemBuilder::with_id("plan_info", ui_format("{plan} plan", &[("plan", plan_label.to_string())]))
-                .enabled(false)
-                .build(app)?,
-        );
-        // Anyone without cloud (Free, Basic, or Lifetime-only) can move up to
-        // Business to add cloud sync, cloud AI, and integrations. Plan truth is
-        // also checked: `cloud_subscribed` is a persisted flag that can lag
-        // behind the entitlement, and offering "Upgrade to Business" beside
-        // "Business Ultra plan" reads as a bug to the person paying for Ultra.
-        if !has_cloud && !plan_includes_business(data.subscription_plan.as_deref()) {
-            menu_builder = menu_builder
-                .item(&MenuItemBuilder::with_id("upgrade", ui_text("⚡ Upgrade to Business")).build(app)?);
-        }
     }
 
     // --- Update item (if available) ---
@@ -1954,7 +1845,6 @@ fn handle_menu_event(app_handle: &AppHandle, event: tauri::menu::MenuEvent) {
                 | "show_chat"
                 | "open_app"
                 | "settings"
-                | "upgrade"
                 | "onboarding"
         )
     {
@@ -2250,17 +2140,6 @@ fn handle_menu_event(app_handle: &AppHandle, event: tauri::menu::MenuEvent) {
             let _ = app_handle.run_on_main_thread(move || {
                 crate::headless::wake_from_tray(&app);
                 let _ = ShowRewindWindow::PermissionRecovery.show(&app);
-            });
-        }
-        "upgrade" => {
-            let app = app_handle.clone();
-            let _ = app_handle.run_on_main_thread(move || {
-                crate::headless::wake_from_tray(&app);
-                let _ = ShowRewindWindow::Home {
-                    page: Some("account".to_string()),
-                }
-                .show(&app);
-                let _ = app.emit("tray-upgrade", ());
             });
         }
         "releases" => {
@@ -2709,14 +2588,7 @@ mod tests {
         assert!(menu_state_needs_update(&current, &MenuState::default()));
     }
 
-    #[test]
-    fn personal_mode_and_trial_state_changes_refresh_the_menu() {
-        let personal = MenuState { local_personal: true, ..MenuState::default() };
-        assert!(menu_state_needs_update(&MenuState::default(), &personal));
-        let trial = MenuState { trial_activation_locked: true, ..MenuState::default() };
-        assert!(menu_state_needs_update(&MenuState::default(), &trial));
-    }
-
+    
     #[test]
     fn enterprise_tray_refreshes_recording_status_without_an_update_item() {
         // Compile-time contract: enterprise builds can start the tray state
@@ -2798,49 +2670,4 @@ mod tests {
         );
     }
 
-    /// Business Max and Ultra were absent from `plan_display_name`, so a
-    /// paying account fell through to the `_` arm and the tray told them they
-    /// were on "Free plan".
-    #[test]
-    fn plan_display_name_covers_every_paid_tier() {
-        assert_eq!(plan_display_name(Some("standard")), "Basic");
-        assert_eq!(plan_display_name(Some("pro")), "Business");
-        assert_eq!(plan_display_name(Some("pro_max")), "Business Max");
-        assert_eq!(plan_display_name(Some("pro_ultra")), "Business Ultra");
-        assert_eq!(plan_display_name(Some("business_max")), "Business Max");
-        assert_eq!(plan_display_name(Some("business_ultra")), "Business Ultra");
-        assert_eq!(plan_display_name(Some("PRO_MAX")), "Business Max");
-        assert_eq!(plan_display_name(Some("lifetime")), "Lifetime");
-        assert_eq!(plan_display_name(None), "Free");
-        assert_eq!(plan_display_name(Some("something_new")), "Free");
     }
-
-    /// `cloud_subscribed` is a persisted flag that can lag the entitlement, so
-    /// the upgrade item must also consult plan truth. Offering "Upgrade to
-    /// Business" beside "Business Ultra plan" reads as a bug to the person
-    /// paying for Ultra.
-    #[test]
-    fn business_and_above_are_never_offered_an_upgrade_to_business() {
-        for plan in [
-            "pro",
-            "business",
-            "pro_max",
-            "business_max",
-            "pro_ultra",
-            "business_ultra",
-            "team",
-            "enterprise",
-        ] {
-            assert!(
-                plan_includes_business(Some(plan)),
-                "{plan} should not upsell"
-            );
-        }
-
-        // Free, Basic and Lifetime can all still add Business for cloud sync.
-        for plan in ["standard", "basic", "lifetime", "none", "something_new"] {
-            assert!(!plan_includes_business(Some(plan)), "{plan} may upsell");
-        }
-        assert!(!plan_includes_business(None));
-    }
-}

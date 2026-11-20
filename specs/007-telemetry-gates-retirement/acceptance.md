@@ -425,7 +425,17 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
 
 ## 12. 门禁（产品登录/商业状态）
 
-`<未运行：T039–T046 写入 `test:tauri recording`、`activity_history`、`storage_migration`、`search_only`、`first_run_summary`、`notifications` 结果与 `bun run test && bun run typecheck`；无账号/零 credits/旧 pause fixture 冷启动结论。只认领 SC-002 的本地可用部分。>`
+**T039（2026-11-20，基线 HEAD `2a268ec4a`，`feature/local-product-cut` worktree）**：删除启动认证解析与原生门禁分支（FR-012；SC-002）。
+
+- `git rm src-tauri/src/startup_auth.rs`（554 行）：删除 `AuthenticationStatus`（Authenticated/LoggedOut/NotRequired）、`bootstrap`/`resolve`/`resolve_then_initialize`、启动前 `/api/user` 账号刷新（含 401/403 清会话）、`DeferredAccountStart` 与 `SCREENPIPE_STARTUP_AUTHENTICATION_STATUS` 环境变量；启动不再读取账号、计划或企业授权状态。
+- `main.rs`：删除 `mod startup_auth;` 与 `startup_auth::bootstrap(&app_handle, &mut store)`；`start_server` 的延迟启动 `defer()` 与恢复 `resume_deferred_account_start()` 调用删除；`RecordingState` 构造移除 `deferred_account_start` 字段；`store` 保留 `mut`（e2e seed 仍需要，加 `#[allow(unused_mut)]`）。
+- `recording.rs`：`recording_access_policy` 删除 `AuthenticationStatus` 参数及 LoggedOut/NotRequired 分支；`server_access_allowed`/`recording_access_allowed` 删除 `try_state::<AuthenticationStatus>` 读取与「已登出且未认证」拒绝；以 `personal_access(store) || should_skip_onboarding()` 早退保留本地版与跳过引导的既有可用性，不放宽其他本地保护。删除 `RecordingState::deferred_account_start`、`set_capture_intent` 中的 `cancel()` 与 `resume_deferred_account_start()`；删除 5 个 deferred 调度测试、`signed_out_consumer_cannot_start_recording` 与认证状态专用的 `signup_free_startup_*`；其余策略测试适配为 6 参数。**仍保留（归 T040/T041）**：`local_plan_policy`/企业授权/trial paywall 参数与策略主体。
+- `commands.rs`：`set_cloud_token` 不再触发 deferred resume；登出路径不再调用 `deferred_account_start.cancel()`。`config.rs` 测试删除 `DeferredAccountStart` 断言，数据目录重映射与 token 持久化断言保留。
+- `window/show.rs`：删除 trial activation 的入口重定向（first summary）。`shortcuts.rs`：删除全局快捷键的 trial 锁定抑制与 `OnboardingStore` 导入。`tray.rs`：从 `TrayMenuData`/`MenuState` 删除 `trial_activation_locked`/`local_personal`/`cloud_subscribed`/`subscription_plan`，删除 Plan/usage 菜单、Upgrade 菜单项与 `tray-upgrade` 事件、`plan_info`、`plan_display_name`/`plan_includes_business` 及其测试；onboarding 未完成时的最小菜单保留（仅 version/Quit）。`health.rs` 经核对无认证状态读取（仅注释），未改。
+- 任务原文的 `main.rs:782/791` 对 `telemetry_disabled_by_env()` 引用在当前基线已不存在：T035 后桌面端 0 调用点，符号定义（engine `analytics.rs`）与单测归 T042 删除。
+- 命令与结果：`cd apps/screenpipe-app-tauri && bun run test:tauri recording`（前置 rustup PATH、`set -o pipefail`）→ **exit 0，118 passed / 0 failed / 1377 filtered**；编译仅剩既有 `owned_browser.rs` 未用参数告警。`rg -n "startup_auth|AuthenticationStatus|DeferredAccountStart|deferred_account_start|SCREENPIPE_STARTUP_AUTHENTICATION_STATUS" apps/screenpipe-app-tauri/src-tauri/src` → **NO_MATCH（exit 1）**；`rg -n "tray-upgrade|plan_info|plan_display_name|plan_includes_business" apps/screenpipe-app-tauri/src-tauri/src` → **NO_MATCH（exit 1）**。`has_cloud_authentication()` 现无生产消费者（既有方法，未新增 shim；字段/方法处置归 T042/T052 逐字段判定）。
+
+`<未运行：T040–T046 写入其余过滤器与冷启动结论；只认领 SC-002 的本地可用部分。>`
 
 ## 13. 企业
 

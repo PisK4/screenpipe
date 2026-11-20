@@ -5896,7 +5896,7 @@ mod tests {
     #[test]
     fn legacy_remote_policy_is_ignored_and_preserved() {
         // T038 fixture：旧 store 的远控键必须能加载、原样保留，但不再产生强制行为。
-        let mut store: SettingsStore = serde_json::from_value(json!({
+        let store: SettingsStore = serde_json::from_value(json!({
             "enableSemanticContext": false,
             "filterMusic": true,
             "aecMode": "macos",

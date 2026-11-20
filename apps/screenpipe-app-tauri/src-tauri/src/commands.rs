@@ -1185,7 +1185,6 @@ pub async fn set_cloud_token(
     // fallible secret-store write so the on-disk copies never outlive the
     // session even if persistence below fails.
     if should_clear_pi_auth {
-        state.deferred_account_start.cancel();
         if let Err(e) = crate::pi::clear_screenpipe_auth_token_files() {
             warn!("failed to clear pi screenpipe auth token: {}", e);
         }
@@ -1234,12 +1233,6 @@ pub async fn set_cloud_token(
     let persistence_result = crate::auth_token::store_cloud_token(normalized.as_deref())
         .await
         .map_err(|e| format!("failed to persist cloud token to secret store: {e}"));
-    if !should_clear_pi_auth {
-        // `loadUser` calls this after saving verified account data. Both
-        // in-process token caches are now updated, even if persistence failed.
-        // Resume native startup without relying on a frontend gate transition.
-        crate::recording::resume_deferred_account_start(app.clone());
-    }
     persistence_result
 }
 
