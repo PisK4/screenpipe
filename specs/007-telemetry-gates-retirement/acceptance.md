@@ -573,7 +573,13 @@ T001 创建本文件时，主 checkout（`/Users/pis/workspace_intelligence/crea
 
 ## 14. 同步
 
-`<未运行：T052–T057 写入 `cargo test -p screenpipe-engine && -p screenpipe-core && -p screenpipe-connect`、`test:tauri data_sync`/`sync`、前端测试与 MCP 测试；旧 token/设备/队列 fixture 启动结论、路由与工具不存在的验证。>`
+**T052 桌面同步移除（2026-11-21，基线 `2d5eca9f9`，工作区未提交）**
+
+- 代码面：`src-tauri/src/{data_sync.rs,sync.rs,remote_sync_commands.rs}` 删除；本地保留策略迁入 `src-tauri/src/retention.rs`（4 个测试随迁，语义不变）；`main.rs` 不再注册 `data_sync::spawn`、`SyncState`、`auto_start_sync/archive` 与 `Sync*` specta 类型，`recording.rs` 的就绪回调改接 `crate::retention`；`crates/screenpipe-connect/src/sync_scheduler.rs` 随唯一消费者删除（`remote_sync.rs` 本体留 T055）。
+- 设置与状态：`store.rs` 删除 `CloudSyncSettingsStore`/`CloudArchiveSettingsStore`、`Settings.device_id` 及其平台机器标识派生/迁移、`User.enterprise_account` 与 `requires_enterprise_app_for_consumer`；旧 `deviceId`/`enterprise_account`/`enterpriseAiPresetPolicy` 键保持宽读，不回写、不清除。保留字段与消费者：`token`/`api_key` → `auth_token.rs` 云 token 存取与 Pi 配置；`id`/`email` → 账号显示与 `to_recording_settings` 的用户名回退；`app_entitled`/`subscription_plan`/`entitlement` → 宽读的商业状态（E2E 种子与前端校验写入）。
+- 前端：删除 `account-data-sync-card`/`sync-key-recovery`/`cloud-ai-connection-card`/`cloud-ai-client-setup`/`lib/sync-fetch` 及专属测试；`account-section` 仅保留登录状态、登出、Web account；`agent-card` 删除 SSH/rsync 页签及 `remote-agent-card` 的 `sync` 属性；`overlay` 删除 `/sync/status`+`initSync` 启动自动初始化；`ai-tools-mcp` 只删 `installCloudMcp`（本地 MCP 安装、备份与冲突检测保留）；`use-device-monitor` 删除 SSH 主机发现，LAN 轮询与远端控制保留。
+- 验证命令与结果：`bun run bindings:generate` → exit 0（`lib/utils/tauri.ts` −234/+1；`rg 'getSyncStatus|initSync|lockSync|remoteSync|SyncConfig' lib/utils/tauri.ts` → **NO_MATCH**）；`bun run bindings:check` → **ok（1 passed）**；`bun run typecheck` → **exit 0**；`bun run test:tauri --no-run` → **exit 0**；`bun run test:tauri retention` → **6 passed / 0 failed**（4 个 `retention::tests` + 2 个含 retention 字样的既有用例）；`bun run test:tauri store::` → **87 passed / 0 failed**；`bun run test:tauri data_sync` → **0 项（1125 filtered，按约定记录整包编译）**；`bun run test:tauri sync` → **7 passed / 0 failed**（全部为 `health` desync、`pi` 会话同步状态、`store` fsync 事务用例，无同步模块命中）；`cargo check -p screenpipe-connect` → **exit 0**；vitest `components/settings` → **57 files / 421 passed**；`lib/hooks` + `lib/__tests__/ai-tools-mcp.test.ts` → **31 files / 253 passed**。
+- 未运行/边界：旧 token/设备/队列 fixture 的启动与 0 同步请求运行时证据 → **not-run（T057/T062）**；`/sync/*`、`/archive/*`、`/data-sync/*` 路由与 Cloud MCP 工具消失的运行时验证 → T053/T054/T056/T057；`monitorDevices` 恒 false 的 LAN 死路径 → T059；`screenpipe-sync`/`screenpipe-telemetry-wire` crate 本体 → T060 依赖复查。
 
 ## 15. 旧数据与宽读
 

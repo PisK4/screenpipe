@@ -167,10 +167,6 @@ eventkit-rs = { git = "https://github.com/screenpipe/eventkit-rs", rev = "9dd527
 screenpipe-redact = { path = "../../../crates/screenpipe-redact", features = ["onnx-coreml", "opf-text"] }
 image = "0.25.5"
 
-# Telemetry wire contract shared by consumer data sync and stable device
-# identity initialization.
-screenpipe-telemetry-wire = { path = "../../../crates/screenpipe-telemetry-wire" }
-
 # jemalloc — aggressively returns freed pages to OS, reducing RSS bloat
 [target.'cfg(not(target_os = "windows"))'.dependencies]
 tikv-jemallocator = { version = "0.6", optional = true }
@@ -335,7 +331,7 @@ whisper-rs = { git = "https://github.com/EzraEllette/whisper-rs.git", rev = "b64
 # wiring lands in a follow-up. Cargo compiles it for the workspace either way.
 # eventkit-rs: lib crate is imported as `eventkit` (calendar.rs, permissions.rs);
 # cargo-machete matches the package name `eventkit_rs` so it can't see the use.
-ignored = ["tauri-utils", "screenpipe-redact", "screenpipe-telemetry-wire", "eventkit-rs"]
+ignored = ["tauri-utils", "screenpipe-redact", "eventkit-rs"]
 
 [patch.crates-io]
 # macOS tray menus can outlive the Rust `Menu` that created them while the

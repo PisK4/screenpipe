@@ -1569,13 +1569,10 @@ async fn spawn_screenpipe_after_migration(
                 .unwrap_or_default()
                 .as_secs();
             state.last_spawn_epoch.store(spawn_epoch, Ordering::SeqCst);
-            // A first-time free user may sign in after the one-shot launch
-            // timer already ran. Re-apply persisted retention policy whenever
-            // a server becomes ready so the 7-day rule cannot be skipped by
-            // that startup race.
+            // 服务器就绪后重新下发本地保留策略，避免启动竞态跳过用户设置的天数规则。
             let retention_app = app.clone();
             tauri::async_runtime::spawn(async move {
-                crate::sync::auto_start_retention(&retention_app).await;
+                crate::retention::auto_start_retention(&retention_app).await;
             });
             Ok(())
         }

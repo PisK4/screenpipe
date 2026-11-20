@@ -278,8 +278,6 @@ pub fn resolved_api_auth_key() -> Option<String> {
 
 /// Magic header for encrypted store.bin files.
 const STORE_MAGIC: &[u8; 8] = b"SPSTORE1";
-const APP_ENTITLEMENT_MAX_STALE_HOURS: i64 = 72;
-const APP_ENTITLEMENT_CLOCK_SKEW_MINUTES: i64 = 5;
 
 // ---------------------------------------------------------------------------
 // Settings-loss recovery
@@ -339,14 +337,15 @@ fn is_encrypted_bytes(data: &[u8]) -> bool {
     data.len() >= 8 && &data[..8] == STORE_MAGIC
 }
 
-/// Non-empty presets prove personal settings are healthy. A native managed
-/// policy may deliberately permit none; restoring a prior snapshot in that case
-/// would undo the organization's restriction and overwrite newer settings.
+/// Non-empty presets prove personal settings are healthy. An empty list is
+/// repaired from the default; managed policies that permitted none no longer
+/// exist, so an old policy key cannot keep a preset-less store "healthy".
 fn store_json_has_presets(data: &[u8]) -> bool {
     serde_json::from_slice::<Value>(data).ok().is_some_and(|value| {
-        value.pointer("/settings/aiPresets").and_then(Value::as_array).is_some_and(|presets| {
-            !presets.is_empty() || value.pointer("/settings/enterpriseAiPresetPolicy/version") == Some(&json!(2))
-        })
+        value
+            .pointer("/settings/aiPresets")
+            .and_then(Value::as_array)
+            .is_some_and(|presets| !presets.is_empty())
     })
 }
 
@@ -1498,9 +1497,6 @@ pub struct SettingsStore {
     /// so the pill stays put instead of following the cursor between monitors.
     #[serde(rename = "shortcutOverlayDisplay", default)]
     pub shortcut_overlay_display: String,
-    /// Unique device ID for AI usage tracking (generated on first launch)
-    #[serde(rename = "deviceId", default = "generate_device_id")]
-    pub device_id: String,
     /// Auto-install updates and restart when a new version is available.
     /// When disabled, users must click "update now" in the tray menu.
     #[serde(rename = "autoUpdate", default = "default_true")]
@@ -1598,10 +1594,6 @@ pub struct SettingsStore {
     /// Quit stops capture and closes the UI while the existing process serves history.
     #[serde(rename = "keepSearchAvailableAfterQuit", default = "default_true")]
     pub keep_search_available_after_quit: bool,
-}
-
-fn generate_device_id() -> String {
-    uuid::Uuid::new_v4().to_string()
 }
 
 fn default_true() -> bool {
@@ -1815,7 +1807,6 @@ pub struct User {
     pub app_entitled: Option<bool>,
     pub subscription_plan: Option<String>,
     pub entitlement: Option<serde_json::Value>,
-    pub enterprise_account: Option<serde_json::Value>,
 }
 
 impl Default for User {
@@ -1835,84 +1826,8 @@ impl Default for User {
             app_entitled: None,
             subscription_plan: None,
             entitlement: None,
-            enterprise_account: None,
         }
     }
-}
-
-fn parse_entitlement_time(
-    value: Option<&serde_json::Value>,
-) -> Option<chrono::DateTime<chrono::Utc>> {
-    value
-        .and_then(|value| value.as_str())
-        .and_then(|value| chrono::DateTime::parse_from_rfc3339(value).ok())
-        .map(|value| value.with_timezone(&chrono::Utc))
-}
-
-fn entitlement_checked_recently(entitlement: &serde_json::Value) -> bool {
-    let Some(checked_at) = parse_entitlement_time(entitlement.get("checked_at")) else {
-        return false;
-    };
-
-    let now = chrono::Utc::now();
-    checked_at <= now + chrono::Duration::minutes(APP_ENTITLEMENT_CLOCK_SKEW_MINUTES)
-        && now.signed_duration_since(checked_at)
-            <= chrono::Duration::hours(APP_ENTITLEMENT_MAX_STALE_HOURS)
-}
-
-fn entitlement_was_verified(entitlement: &serde_json::Value) -> bool {
-    parse_entitlement_time(entitlement.get("checked_at")).is_some_and(|checked_at| {
-        checked_at
-            <= chrono::Utc::now() + chrono::Duration::minutes(APP_ENTITLEMENT_CLOCK_SKEW_MINUTES)
-    })
-}
-
-fn entitlement_active(entitlement: &serde_json::Value) -> bool {
-    entitlement
-        .get("active")
-        .and_then(|active| active.as_bool())
-        .unwrap_or(false)
-}
-
-fn entitlement_has_future_grace(entitlement: &serde_json::Value) -> bool {
-    parse_entitlement_time(entitlement.get("grace_until"))
-        .map(|grace_until| grace_until > chrono::Utc::now())
-        .unwrap_or(false)
-}
-
-fn entitlement_is_lifetime(entitlement: &serde_json::Value) -> bool {
-    let field = |key: &str| {
-        entitlement
-            .get(key)
-            .and_then(|value| value.as_str())
-            .unwrap_or("")
-    };
-    field("plan") == "lifetime" || field("source") == "lifetime"
-}
-
-fn is_verified_paid_plan_id(plan: &str) -> bool {
-    matches!(
-        plan.trim().to_ascii_lowercase().as_str(),
-        "basic"
-            | "standard"
-            | "business"
-            | "business_max"
-            | "business_ultra"
-            | "pro"
-            | "pro_max"
-            | "pro_ultra"
-            | "team"
-            | "enterprise"
-            | "lifetime"
-    )
-}
-
-fn entitlement_feature(entitlement: &serde_json::Value, feature: &str) -> bool {
-    entitlement
-        .get("features")
-        .and_then(|features| features.get(feature))
-        .and_then(|feature| feature.as_bool())
-        .unwrap_or(false)
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Type)]
@@ -2124,7 +2039,6 @@ impl Default for SettingsStore {
             show_shortcut_overlay: true,
             shortcut_overlay_snoozed_until: None,
             allow_hiding_shortcut_overlay: false,
-            device_id: uuid::Uuid::new_v4().to_string(),
             auto_update: true,
             update_channel: default_update_channel(),
             auto_update_pipes: true,
@@ -2367,11 +2281,10 @@ impl SettingsStore {
         // App context is built in, even for old stores with the toggle off.
         settings.enable_semantic_context = true;
         // Automatic meeting capture also applies before the frontend mounts,
-        // including old stores with the former opt-in saved as false.
-        settings.experimental_meeting_piggyback = self.extra.get("enterpriseManagedSettings")
-            .and_then(|managed| managed.get("experimentalMeetingPiggyback"))
-            .and_then(Value::as_bool)
-            .unwrap_or_else(screenpipe_config::default_experimental_meeting_piggyback);
+        // including old stores with the former opt-in saved as false. Managed
+        // deployment overrides no longer exist, so the local default is final.
+        settings.experimental_meeting_piggyback =
+            screenpipe_config::default_experimental_meeting_piggyback();
         // Override user_id with the Clerk JWT token from the auth user object.
         // This token is used as the Bearer credential for screenpipe cloud
         // (transcription proxy, Pi agent, etc.), not as a database ID.
@@ -2431,105 +2344,6 @@ impl SettingsStore {
             config.port = p;
         }
         config
-    }
-
-    fn has_verified_paid_plan(&self) -> bool {
-        if !self.has_account_identity() {
-            return false;
-        }
-
-        let Some(account_plan) = self
-            .user
-            .subscription_plan
-            .as_deref()
-            .map(str::trim)
-            .filter(|plan| !plan.is_empty() && !plan.eq_ignore_ascii_case("none"))
-        else {
-            return false;
-        };
-        if !is_verified_paid_plan_id(account_plan) {
-            return false;
-        }
-        let Some(entitlement) = self.user.entitlement.as_ref() else {
-            return false;
-        };
-        if !entitlement_was_verified(entitlement) {
-            return false;
-        }
-        let Some(entitlement_plan) = entitlement
-            .get("plan")
-            .and_then(serde_json::Value::as_str)
-            .map(str::trim)
-            .filter(|plan| !plan.is_empty() && !plan.eq_ignore_ascii_case("none"))
-        else {
-            return false;
-        };
-        if !is_verified_paid_plan_id(entitlement_plan) {
-            return false;
-        }
-        if !account_plan.eq_ignore_ascii_case(entitlement_plan) {
-            return false;
-        }
-
-        let has_app_feature = self.user.app_entitled != Some(false)
-            && (self.user.app_entitled == Some(true) || entitlement_feature(entitlement, "app"));
-        if !has_app_feature {
-            return false;
-        }
-
-        entitlement_is_lifetime(entitlement)
-            || entitlement_has_future_grace(entitlement)
-            || (entitlement_checked_recently(entitlement) && entitlement_active(entitlement))
-    }
-
-    pub(crate) fn has_account_identity(&self) -> bool {
-        [self.user.id.as_deref(), self.user.clerk_id.as_deref()]
-            .into_iter()
-            .flatten()
-            .any(|id| !id.trim().is_empty())
-    }
-
-    fn has_current_app_entitlement(&self) -> bool {
-        self.has_verified_paid_plan()
-    }
-
-    /// Consumer binaries must not record behind an org's mandatory-enterprise-
-    /// app screen. A separate consumer subscription remains a valid opt-out,
-    /// matching the frontend account-routing policy.
-    pub(crate) fn requires_enterprise_app_for_consumer(&self) -> bool {
-        let requires_enterprise_app = self
-            .user
-            .enterprise_account
-            .as_ref()
-            .and_then(|account| account.get("requires_enterprise_app"))
-            .and_then(serde_json::Value::as_bool)
-            .unwrap_or(false);
-        if !requires_enterprise_app {
-            return false;
-        }
-        if self.user.enterprise_account.as_ref()
-            .and_then(|account| account.get("restrict_consumer_build_access"))
-            .and_then(serde_json::Value::as_bool)
-            .unwrap_or(false)
-        {
-            return true;
-        }
-
-        let has_consumer_entitlement = self
-            .user
-            .entitlement
-            .as_ref()
-            .and_then(|entitlement| entitlement.get("source"))
-            .and_then(serde_json::Value::as_str)
-            .is_some_and(|source| {
-                matches!(
-                    source.to_ascii_lowercase().as_str(),
-                    "subscription" | "manual" | "lifetime"
-                )
-            })
-            && self.has_current_app_entitlement();
-
-        !has_consumer_entitlement
     }
 
     pub fn audio_engine_resolution(&self) -> AudioEngineResolution {
@@ -2597,25 +2411,6 @@ impl SettingsStore {
         settings["user"] = user;
         store.set("settings", settings);
         save_store_with_permission_repair(app, store.as_ref())?;
-        reencrypt_store_file(app);
-        Ok(())
-    }
-
-    /// Update only identity, preserving the latest settings and rejecting a
-    /// concurrent identity change. The server association and cursor must already
-    /// be durable before the enterprise uploader calls this.
-    pub fn migrate_device_id(app: &AppHandle, legacy: &str, stable: &str) -> Result<(), String> {
-        let store = get_store(app, None).map_err(|e| e.to_string())?;
-        let mut settings = store.get("settings").ok_or("settings unavailable")?;
-        let current = settings["deviceId"]
-            .as_str()
-            .ok_or("device identity unavailable")?;
-        if current != legacy && current != stable {
-            return Err("device identity changed during migration".into());
-        }
-        settings["deviceId"] = json!(stable);
-        store.set("settings", settings);
-        save_store_to_disk(store.as_ref()).map_err(|error| error.to_string())?;
         reencrypt_store_file(app);
         Ok(())
     }
@@ -2694,103 +2489,6 @@ fn migrate_windows_timeline_to_window_mode(settings: &mut SettingsStore) -> bool
     true
 }
 
-/// 新安装的稳定设备标识：从平台机器标识派生，原始标识不落盘。
-///
-/// 与既有安装已持久化的 `sp_device_v1_<hash>` 形式保持一致，便于升级后
-/// 继续被本地消费者识别；企业模块删除后这里保留唯一的本地实现。
-fn new_install_device_id() -> Result<String, String> {
-    static DEVICE_ID: std::sync::OnceLock<Result<String, String>> = std::sync::OnceLock::new();
-    DEVICE_ID
-        .get_or_init(|| {
-            // 防止被 EDR 拦截的平台探测卡住首次启动。
-            let (send, recv) = std::sync::mpsc::channel();
-            std::thread::Builder::new()
-                .name("device-identity".into())
-                .spawn(move || {
-                    let id = raw_machine_id()
-                        .as_deref()
-                        .and_then(device_id_from_machine_id);
-                    let _ = send.send(id);
-                })
-                .map_err(|e| format!("Could not start device identity lookup: {e}"))?;
-            recv.recv_timeout(std::time::Duration::from_secs(2))
-                .ok()
-                .flatten()
-                .ok_or_else(|| {
-                    "Could not read a stable machine identifier. Please restart screenpipe to retry."
-                        .into()
-                })
-        })
-        .clone()
-}
-
-/// 规范化平台 UUID 后做单向摘要；nil/全 f 占位值不能把多台设备合并。
-fn device_id_from_machine_id(raw: &str) -> Option<String> {
-    use sha2::{Digest, Sha256};
-    const DEVICE_PREFIX: &str = "sp_device_v1_";
-    let id = uuid::Uuid::parse_str(raw.trim()).ok()?;
-    if id.is_nil() || id.as_bytes().iter().all(|b| *b == 0xff) {
-        return None;
-    }
-    let mut hash = Sha256::new();
-    hash.update(b"screenpipe-device-id-v1\0");
-    hash.update(id.as_bytes());
-    let hex = format!("{:x}", hash.finalize());
-    Some(format!("{DEVICE_PREFIX}{}", &hex[..32]))
-}
-
-#[cfg(target_os = "macos")]
-fn raw_machine_id() -> Option<String> {
-    let output = std::process::Command::new("/usr/sbin/ioreg")
-        .args(["-rd1", "-c", "IOPlatformExpertDevice"])
-        .output()
-        .ok()?;
-    if !output.status.success() {
-        return None;
-    }
-    String::from_utf8_lossy(&output.stdout).lines().find_map(|line| {
-        let (key, value) = line.split_once('=')?;
-        if key
-            .split_whitespace()
-            .last()
-            .map(|part| part.trim_matches('"'))
-            != Some("IOPlatformUUID")
-        {
-            return None;
-        }
-        let value = value.trim().trim_matches('"');
-        (!value.is_empty()).then(|| value.to_string())
-    })
-}
-
-#[cfg(target_os = "windows")]
-fn raw_machine_id() -> Option<String> {
-    use winreg::enums::HKEY_LOCAL_MACHINE;
-    use winreg::RegKey;
-
-    RegKey::predef(HKEY_LOCAL_MACHINE)
-        .open_subkey("SOFTWARE\\Microsoft\\Cryptography")
-        .ok()?
-        .get_value::<String, _>("MachineGuid")
-        .ok()
-}
-
-#[cfg(target_os = "linux")]
-fn raw_machine_id() -> Option<String> {
-    // 存在但为空的 /etc/machine-id 不能遮蔽 dbus 回退。
-    ["/etc/machine-id", "/var/lib/dbus/machine-id"]
-        .iter()
-        .find_map(|path| {
-            std::fs::read_to_string(path)
-                .ok()
-                .filter(|contents| !contents.trim().is_empty())
-        })
-}
-
-#[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
-fn raw_machine_id() -> Option<String> {
-    None
-}
 
 /// Enable diagnostics once for existing installs. Later opt-outs stay off.
 fn migrate_remote_logs_default_enabled(settings: &mut SettingsStore) -> bool {
@@ -2805,7 +2503,7 @@ fn migrate_remote_logs_default_enabled(settings: &mut SettingsStore) -> bool {
 }
 
 fn backfill_default_ai_preset(settings: &mut SettingsStore) -> bool {
-    if !settings.ai_presets.is_empty() || settings.extra.get("enterpriseAiPresetPolicy").is_some_and(|policy| policy["version"] == 2) {
+    if !settings.ai_presets.is_empty() {
         return false;
     }
     settings.ai_presets = SettingsStore::default().ai_presets;
@@ -2828,8 +2526,7 @@ pub fn init_store(app: &AppHandle) -> Result<SettingsStore, String> {
         .map(|obj| !obj.contains_key("restartNotificationsDefaultedOff"))
         .unwrap_or(false);
     let should_persist_ai_preset_backfill = raw_obj.as_ref().is_some_and(|obj| {
-        !obj.get("enterpriseAiPresetPolicy").is_some_and(|policy| policy["version"] == 2)
-            && obj.get("aiPresets")
+        obj.get("aiPresets")
             .and_then(Value::as_array)
             .is_none_or(Vec::is_empty)
     });
@@ -2854,8 +2551,7 @@ pub fn init_store(app: &AppHandle) -> Result<SettingsStore, String> {
         }
         Ok(None) => {
             is_new_store = true;
-            let mut settings = SettingsStore::default();
-            settings.device_id = new_install_device_id()?;
+            let settings = SettingsStore::default();
             (settings, true, true)
         }
         Err(e) => {
@@ -3066,74 +2762,6 @@ pub fn init_onboarding_store(app: &AppHandle) -> Result<OnboardingStore, String>
         }
     }
     Ok(onboarding)
-}
-
-// ─── Cloud Sync Settings ─────────────────────────────────────────────────────
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct CloudSyncSettingsStore {
-    pub enabled: bool,
-    /// Base64-encoded encryption password for auto-init on startup
-    #[serde(default)]
-    pub encrypted_password: String,
-}
-
-impl CloudSyncSettingsStore {
-    #[allow(dead_code)]
-    pub fn get(app: &AppHandle) -> Result<Option<Self>, String> {
-        let store = get_store(app, None).map_err(|e| e.to_string())?;
-        if store.is_empty() {
-            return Ok(None);
-        }
-        let settings = serde_json::from_value(store.get("cloud_sync").unwrap_or(Value::Null));
-        match settings {
-            Ok(settings) => Ok(settings),
-            Err(_) => Ok(None),
-        }
-    }
-
-    pub fn save(&self, app: &AppHandle) -> Result<(), String> {
-        let store = get_store(app, None).map_err(|e| e.to_string())?;
-        store.set("cloud_sync", json!(self));
-        save_store_to_disk(store.as_ref()).map_err(|error| error.to_string())?;
-        reencrypt_store_file(app);
-        Ok(())
-    }
-}
-
-// ─── Cloud Archive Settings ──────────────────────────────────────────────────
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct CloudArchiveSettingsStore {
-    pub enabled: bool,
-    #[serde(default = "default_archive_retention")]
-    pub retention_days: u32,
-}
-
-fn default_archive_retention() -> u32 {
-    7
-}
-
-impl CloudArchiveSettingsStore {
-    pub fn get(app: &AppHandle) -> Result<Option<Self>, String> {
-        let store = get_store(app, None).map_err(|e| e.to_string())?;
-        if store.is_empty() {
-            return Ok(None);
-        }
-        let settings = serde_json::from_value(store.get("cloud_archive").unwrap_or(Value::Null));
-        match settings {
-            Ok(settings) => Ok(settings),
-            Err(_) => Ok(None),
-        }
-    }
-
-    pub fn save(&self, app: &AppHandle) -> Result<(), String> {
-        let store = get_store(app, None).map_err(|e| e.to_string())?;
-        store.set("cloud_archive", json!(self));
-        save_store_to_disk(store.as_ref()).map_err(|error| error.to_string())?;
-        reencrypt_store_file(app);
-        Ok(())
-    }
 }
 
 // ─── ICS Calendar Settings ───────────────────────────────────────────────────
@@ -3765,57 +3393,13 @@ mod tests {
 
         let restored: SettingsStore =
             serde_json::from_value(serde_json::to_value(settings).unwrap()).unwrap();
-        assert!(!restored.has_account_identity());
+        assert!(restored.user.id.is_none());
         let config = restored.to_recording_config(root.path().to_path_buf());
         assert_eq!(config.max_non_template_pipes, None);
         let mut restarted = PipeManager::new(pipes_dir, HashMap::new(), None, 0);
         restarted.set_max_non_template_pipes(config.max_non_template_pipes);
         restarted.load_pipes().await.unwrap();
         assert_eq!(restarted.list_pipes().await.len(), 4);
-    }
-
-    #[test]
-    fn enterprise_app_requirement_is_available_to_native_recording_guard() {
-        let mut store = SettingsStore::default();
-        store.user.enterprise_account = Some(json!({ "requires_enterprise_app": true }));
-        assert!(store.requires_enterprise_app_for_consumer());
-
-        store.user.app_entitled = Some(true);
-        store.user.id = Some("consumer_paid".to_string());
-        store.user.subscription_plan = Some("standard".to_string());
-        store.user.entitlement = Some(json!({
-            "active": true,
-            "plan": "standard",
-            "source": "subscription",
-            "checked_at": chrono::Utc::now().to_rfc3339(),
-            "features": { "app": true }
-        }));
-        assert!(!store.requires_enterprise_app_for_consumer());
-        store.user.enterprise_account = Some(json!({
-            "requires_enterprise_app": true,
-            "restrict_consumer_build_access": true,
-        }));
-        assert!(store.requires_enterprise_app_for_consumer());
-    }
-
-    #[test]
-    fn business_capacity_plans_override_enterprise_app_requirement() {
-        for plan in ["pro_max", "pro_ultra"] {
-            let mut store = SettingsStore::default();
-            store.user.id = Some("consumer_capacity_paid".to_string());
-            store.user.app_entitled = Some(true);
-            store.user.subscription_plan = Some(plan.to_string());
-            store.user.enterprise_account = Some(json!({ "requires_enterprise_app": true }));
-            store.user.entitlement = Some(json!({
-                "active": true,
-                "plan": plan,
-                "source": "manual",
-                "checked_at": chrono::Utc::now().to_rfc3339(),
-                "features": { "app": true, "cloud": true, "enterprise": false }
-            }));
-
-            assert!(!store.requires_enterprise_app_for_consumer());
-        }
     }
 
     #[test]
@@ -3999,12 +3583,16 @@ mod tests {
     }
 
     #[test]
-    fn organization_empty_presets_survive_recovery_and_boot_migrations() {
+    fn obsolete_managed_preset_policy_is_ignored_and_presets_are_backfilled() {
+        // 旧企业托管策略只作为无效旧字段存在：它不能让空 preset 列表“健康”，
+        // 也不能阻止本地默认 preset 回填。
         let raw = json!({"settings":{"aiPresets":[],"enterpriseAiPresetPolicy":{"version":2,"allow_screenpipe_cloud":false,"allow_employee_custom_presets":false}}});
-        assert!(store_json_has_presets(&serde_json::to_vec(&raw).unwrap()));
+        assert!(!store_json_has_presets(&serde_json::to_vec(&raw).unwrap()));
         let mut settings: SettingsStore = serde_json::from_value(raw["settings"].clone()).unwrap();
-        assert!(!backfill_default_ai_preset(&mut settings));
-        assert!(settings.ai_presets.is_empty());
+        assert!(backfill_default_ai_preset(&mut settings));
+        assert_eq!(settings.ai_presets.len(), 1);
+        // 宽读：旧策略键留在 extra 中，不被清除。
+        assert!(settings.extra.contains_key("enterpriseAiPresetPolicy"));
     }
 
     #[test]
@@ -5377,15 +4965,6 @@ mod tests {
         let mut store = SettingsStore::default();
         store.recording.experimental_meeting_piggyback = false;
         assert!(store.to_recording_settings().experimental_meeting_piggyback);
-    }
-
-    #[test]
-    fn managed_smart_audio_choice_overrides_the_default() {
-        let mut settings = SettingsStore::default();
-        for enabled in [false, true] {
-            settings.extra.insert("enterpriseManagedSettings".into(), json!({"experimentalMeetingPiggyback":enabled}));
-            assert_eq!(settings.to_recording_settings().experimental_meeting_piggyback, enabled);
-        }
     }
 
     fn mtime(path: &std::path::Path) -> std::time::SystemTime {

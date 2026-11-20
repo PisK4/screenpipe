@@ -293,14 +293,6 @@ export type Settings = SettingsStore & {
 	};
 	workflowSharingPromptSeen?: Record<string, string>;
 	workflowSharing?: { accountId: string; epoch: string; enabledAt: number; priorBackend: "local" | "tinfoil" } | null;
-	/** Enable account data sync for this device. Default false. */
-	dataSyncEnabled?: boolean;
-	/** Friendly name used to partition this device's synced data. */
-	dataSyncDeviceName?: string;
-	/** Start boundary for this device's current explicit opt-in. */
-	dataSyncEnabledAt?: string;
-	/** Account that explicitly enabled Data Sync on this device. */
-	dataSyncAccountId?: string;
 	/** Enable automatic Activities generation. Default false. */
 	activitiesEnabled?: boolean;
 	/** Native Activity generation cadence in minutes. Default 15. */
@@ -314,8 +306,6 @@ export type Settings = SettingsStore & {
 	/** Where the user says they found screenpipe, answered once during setup.
 	 *  A fixed enum from the onboarding step — never free text. */
 	acquisitionSource?: string;
-	/** Stable local identifier used for device-scoped behavior. */
-	deviceId?: string;
 	updateChannel?: UpdateChannel;
 	chatHistory?: ChatHistoryStore;
 	/**
@@ -348,26 +338,11 @@ export type Settings = SettingsStore & {
 	};
 	/** Custom vocabulary entries for transcription biasing and word replacement */
 	vocabularyWords?: Array<{ word: string; replacement?: string }>;
-	/** Cloud archive: auto-upload and delete data older than retention period */
-	cloudArchiveEnabled?: boolean;
-	/** Days to keep data locally before archiving (default: 7) */
-	cloudArchiveRetentionDays?: number;
-	/** Sync pipe configurations across devices (requires cloud sync subscription) */
-	pipeSyncEnabled?: boolean;
 	/** Slug of the pipe used to summarize meetings. Drives both the manual
 	 * "Summarize with AI" button (its body becomes the chat prompt) and the
 	 * auto-fire on meeting_ended (the picked pipe owns the trigger). Default:
 	 * "meeting-summary" (the built-in pipe). */
 	meetingSummaryPipeSlug?: string;
-	/** Sync memories (facts, preferences, decisions, insights) across devices.
-	 * Independent of pipeSyncEnabled — a user might want their memories on
-	 * every device but keep pipes device-local, or vice versa. Pro-gated. */
-	memoriesSyncEnabled?: boolean;
-	/** Sync connected-account credentials (OAuth tokens + manual API keys)
-	 * across devices. Off by default and kept separate from pipes/memories on
-	 * purpose: it syncs secrets, so enabling it is a distinct informed choice.
-	 * Credentials are end-to-end encrypted in the sync blob. Pro-gated. */
-	connectionsSyncEnabled?: boolean;
 	/** Font size for the entire app UI */
 	fontSize?: FontSize;
 	/** OpenAI-compatible transcription endpoint URL */
@@ -663,14 +638,11 @@ let DEFAULT_SETTINGS: Settings = {
             uiLocalizationEnabled: LOCAL_EDITION || (process.env.NEXT_PUBLIC_SCREENPIPE_WEB_DEV === "mock"
               && typeof window !== "undefined"
               && new URLSearchParams(window.location.search).get("mockLocalization") === "true"),
-			dataSyncEnabled: false,
 			activitiesEnabled: false,
 			activitiesIntervalMinutes: 15,
 			aiPresets: makeDefaultPresets(false) as any,
 			aiConnections: [],
 			userGoalCategory: DEFAULT_USER_GOAL_CATEGORY,
-			// Native startup persists the device identity before opening a webview.
-			deviceId: "",
 			deepgramApiKey: "",
 			isLoading: false,
 			userId: "",
@@ -740,7 +712,6 @@ let DEFAULT_SETTINGS: Settings = {
 				app_entitled: null,
 				subscription_plan: null,
 				entitlement: null,
-				enterprise_account: null,
 			},
 			showScreenpipeShortcut: "Control+Super+S",
 			startRecordingShortcut: "Super+Alt+U",
@@ -771,8 +742,6 @@ let DEFAULT_SETTINGS: Settings = {
 			videoQuality: "balanced",
 			recordingDetail: "auto",
 			transcriptionMode: "batch",
-			cloudArchiveEnabled: false,
-			cloudArchiveRetentionDays: 7,
 			meetingSummaryPipeSlug: "meeting-summary",
 			filterMusic: true,
 			prioritizeInputLatency: false,
@@ -1047,7 +1016,6 @@ function createSettingsStore() {
 			needsUpdate = true;
 		}
 
-		// Migration: Ensure existing users have deviceId for free tier tracking
 		const existingUserGoal = normalizeUserGoalCategory(
 			settings.userGoalCategory,
 		);
@@ -1057,10 +1025,6 @@ function createSettingsStore() {
 			needsUpdate = true;
 		} else {
 			settings.userGoalCategory = existingUserGoal;
-		}
-		if (!settings.deviceId) {
-			settings.deviceId = crypto.randomUUID();
-			needsUpdate = true;
 		}
 
 		// Temporary one-time migration: force restart notifications off for all
@@ -1293,7 +1257,6 @@ function createSettingsStore() {
 			const current = await get();
 			const defaults = {
 				...createDefaultSettingsObject(),
-				deviceId: current.deviceId,
 			} as Settings;
 			// 重置后的默认 preset 同样需要稳定连接引用。
 			migrateAiConnections(defaults);
@@ -1302,7 +1265,6 @@ function createSettingsStore() {
 		});
 
 	const resetSetting = async <K extends keyof Settings>(key: K) => {
-		if (key === "deviceId") return;
 		const current = await get();
 		const defaultValue = createDefaultSettingsObject()[key];
 		await set({ [key]: defaultValue } as Partial<Settings>);

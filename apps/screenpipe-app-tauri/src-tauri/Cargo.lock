@@ -10947,7 +10947,6 @@ dependencies = [
  "screenpipe-redact",
  "screenpipe-screen",
  "screenpipe-secrets",
- "screenpipe-telemetry-wire",
  "screenpipe-vault",
  "security-framework",
  "semver",
@@ -11533,17 +11532,6 @@ dependencies = [
  "tokio",
  "tracing",
  "zeroize",
-]
-
-[[package]]
-name = "screenpipe-telemetry-wire"
-version = "0.4.58"
-dependencies = [
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tracing",
- "uuid",
 ]
 
 [[package]]

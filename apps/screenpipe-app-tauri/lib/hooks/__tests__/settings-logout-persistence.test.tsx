@@ -71,7 +71,7 @@ async function mount() {
 beforeEach(() => {
   state.local = false;
   state.interceptorToken = undefined;
-  state.settings = { ...createDefaultSettingsObject(), deviceId: "logout-test" };
+  state.settings = { ...createDefaultSettingsObject() };
   state.token = null; state.signedOut = false; state.pauseSave = null;
   state.lateWrites = []; state.deferredWrites = []; state.events.clear();
   vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ user: {

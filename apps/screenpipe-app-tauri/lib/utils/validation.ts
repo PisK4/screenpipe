@@ -10,7 +10,6 @@ type ExtendedSettingsKeys =
   | keyof SettingsStore
   | "ignoredUrls"
   | "includedUrls"
-  | "deviceId"
   | "updateChannel";
 
 // Zod schemas for validation

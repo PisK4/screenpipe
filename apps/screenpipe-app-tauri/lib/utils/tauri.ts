@@ -413,30 +413,6 @@ async deleteCacheFiles(paths: string[]) : Promise<Result<number, string>> {
     else return { status: "error", error: e  as any };
 }
 },
-/**
- * Delete all cloud data.
- */
-async deleteCloudData() : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("delete_cloud_data") };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * Delete all locally-stored data that was synced from a specific remote device.
- * This calls the local screenpipe server's /data/delete-device endpoint.
- * Refuses to delete data for the current device as a safety guard.
- */
-async deleteDeviceLocalData(machineId: string) : Promise<Result<string, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("delete_device_local_data", { machineId }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
 async deleteOriginalStorageDatabase(root: string, generation: string, confirmPermanentDeletion: boolean) : Promise<Result<number, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("delete_original_storage_database", { root, generation, confirmPermanentDeletion }) };
@@ -838,39 +814,6 @@ async getStorageMigrationStatus() : Promise<Result<StorageMigrationStatus, strin
     else return { status: "error", error: e  as any };
 }
 },
-/**
- * Get sync configuration.
- */
-async getSyncConfig() : Promise<Result<SyncConfig, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("get_sync_config") };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * Get list of registered devices.
- */
-async getSyncDevices() : Promise<Result<SyncDeviceInfo[], string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("get_sync_devices") };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * Get current sync status.
- */
-async getSyncStatus() : Promise<Result<SyncStatusResponse, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("get_sync_status") };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
 async getWorkflowsRuntime() : Promise<JsonValue> {
     return await TAURI_INVOKE("get_workflows_runtime");
 },
@@ -949,19 +892,6 @@ async icsCalendarTestUrl(url: string) : Promise<Result<number, string>> {
 async importSkill(sourcePath: string) : Promise<Result<ImportedSkill, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("import_skill", { sourcePath }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * Initialize sync with password.
- * This initializes both the local SyncManager (for device queries) and
- * the server's SyncService (for actual data sync).
- */
-async initSync(password: string) : Promise<Result<boolean, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("init_sync", { password }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -1188,17 +1118,6 @@ async loadBrainViewCanvas(viewId: string) : Promise<Result<BrainViewCanvasDocume
 async loadWorkflowRecording(timestamp: string, appName: string) : Promise<Result<JsonValue, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("load_workflow_recording", { timestamp, appName }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * Lock sync (clear keys from memory and stop server sync service).
- */
-async lockSync() : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("lock_sync") };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -2082,76 +2001,6 @@ async registerWindowShortcuts() : Promise<Result<null, string>> {
 async releaseWorkflowRecording(url: string) : Promise<void> {
     await TAURI_INVOKE("release_workflow_recording", { url });
 },
-async remoteSyncDiscoverHosts() : Promise<Result<DiscoveredHost[], string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("remote_sync_discover_hosts") };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * One-click remote agent setup: SSH into the host (same creds as sync) and run
- * `screenpipe agent setup <target>` there, wiring the screenpipe MCP + skill
- * into the agent — no terminal needed.
- */
-async remoteSyncExecSetup(config: RemoteSyncConfig, target: string) : Promise<Result<RemoteExecResult, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("remote_sync_exec_setup", { config, target }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-async remoteSyncNow(config: RemoteSyncConfig, dataDir: string | null) : Promise<Result<RemoteSyncResult, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("remote_sync_now", { config, dataDir }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * Get the scheduler status (last sync time, last error, is running).
- */
-async remoteSyncSchedulerStatus() : Promise<Result<SchedulerStatus, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("remote_sync_scheduler_status") };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * Start the background sync scheduler. Runs sync on an interval regardless of UI state.
- */
-async remoteSyncStartScheduler(config: RemoteSyncConfig, dataDir: string | null) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("remote_sync_start_scheduler", { config, dataDir }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * Stop the background sync scheduler.
- */
-async remoteSyncStopScheduler() : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("remote_sync_stop_scheduler") };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-async remoteSyncTest(config: RemoteSyncConfig) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("remote_sync_test", { config }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
 /**
  * Remove the two built-in screenpipe skills from a supported external agent.
  * Mirror of `install_external_agent_skills`; MCP entry removal stays in the
@@ -2173,17 +2022,6 @@ async removeExternalAgentSkills(target: string) : Promise<Result<string[], strin
 async removeImportedSkill(name: string) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("remove_imported_skill", { name }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * Remove a device from sync.
- */
-async removeSyncDevice(deviceId: string) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("remove_sync_device", { deviceId }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -2623,17 +2461,6 @@ async setShortcutOverlayAnchor(anchor: string, display: string | null) : Promise
     else return { status: "error", error: e  as any };
 }
 },
-/**
- * Enable or disable sync.
- */
-async setSyncEnabled(enabled: boolean) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("set_sync_enabled", { enabled }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
 async setTrayHealthIcon() : Promise<void> {
     await TAURI_INVOKE("set_tray_health_icon");
 },
@@ -2882,17 +2709,6 @@ async trainVoice(name: string, startTime: string, endTime: string) : Promise<Res
 }
 },
 /**
- * Trigger an immediate sync via the screenpipe server.
- */
-async triggerSync() : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("trigger_sync") };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
  * User-initiated update check from Settings → General. Returns:
  * - `Ok(true)`  when an update was found (banner will appear after download).
  * - `Ok(false)` when already up to date or the build can't auto-update.
@@ -2930,17 +2746,6 @@ async updateGlobalShortcuts(showShortcut: string, startShortcut: string, stopSho
 async updateShowScreenpipeShortcut(newShortcut: string, enabled: boolean) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("update_show_screenpipe_shortcut", { newShortcut, enabled }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * Update sync configuration.
- */
-async updateSyncConfig(config: SyncConfig) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("update_sync_config", { config }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -3269,15 +3074,6 @@ source: string;
  */
 imported: boolean }
 /**
- * An SSH host discovered from ~/.ssh/config or ~/.ssh/known_hosts.
- */
-export type DiscoveredHost = { host: string; port: number; user: string | null; key_path: string | null; source: string;
-/**
- * Human-friendly alias from SSH config `Host` directive (e.g. "my-server").
- * Only set when `HostName` resolves to an IP different from the alias.
- */
-alias?: string | null }
-/**
  * One strict hostname rule used by browser capture allowlists and blocklists.
  *
  * `domain` is normalized by the capture policy before matching. The rule
@@ -3547,18 +3343,6 @@ featured?: boolean;
  * True when a skill of the same normalized name is already in the store.
  */
 imported?: boolean }
-/**
- * Result of a remote command run over SSH.
- */
-export type RemoteExecResult = { code: number; stdout: string; stderr: string }
-/**
- * Configuration for remote sync.
- */
-export type RemoteSyncConfig = { host: string; port: number; user: string; key_path: string; remote_path: string; interval_minutes: number; enabled: boolean }
-/**
- * Result of a sync operation.
- */
-export type RemoteSyncResult = { ok: boolean; files_transferred: number; bytes_transferred: number; error: string | null }
 export type SaveBrainViewCanvasRequest = { viewId: string; expectedRevision: number | null; mode: BrainViewDisplayMode; viewport: BrainViewCanvasViewport; blocks: BrainViewCanvasBlock[]; notes: BrainViewCanvasNote[]; arrows: BrainViewCanvasArrow[]; strokes: BrainViewCanvasStroke[] }
 export type SaveBrainViewRequest = { id: string; title: string; expectedRevision: number | null; timeRange: BrainViewTimeRange; periodPolicy: BrainViewPeriodPolicy; slots: BrainViewSlotInput[] }
 /**
@@ -3581,7 +3365,6 @@ endTime: string;
  * What to record: "all", "audio_only", "screen_only"
  */
 recordMode: string }
-export type SchedulerStatus = { running: boolean; last_sync: string | null; last_error: string | null }
 export type ScreenCaptureProtectionStatus = { requestedHidden: boolean; effectiveHidden: boolean; platformSupported: boolean; e2EBypass: boolean; windowLabels: string[] }
 /**
  * Which AI projection to build from the existing screen/accessibility stream.
@@ -4203,10 +3986,6 @@ shortcutOverlayAnchor?: string;
  */
 shortcutOverlayDisplay?: string;
 /**
- * Unique device ID for AI usage tracking (generated on first launch)
- */
-deviceId?: string;
-/**
  * Auto-install updates and restart when a new version is available.
  * When disabled, users must click "update now" in the tray menu.
  */
@@ -4315,18 +4094,6 @@ preview?: string | null;
  */
 priority?: number }
 /**
- * Sync configuration.
- */
-export type SyncConfig = { enabled: boolean; syncIntervalMinutes: number; syncTranscripts: boolean; syncOcr: boolean; syncAudio: boolean; syncFrames: boolean }
-/**
- * Device information.
- */
-export type SyncDeviceInfo = { id: string; deviceId: string; deviceName: string | null; deviceOs: string; lastSyncAt: string | null; createdAt: string; isCurrent: boolean }
-/**
- * Sync status response.
- */
-export type SyncStatusResponse = { enabled: boolean; isSyncing: boolean; lastSync: string | null; lastError: string | null; storageUsed: number | null; storageLimit: number | null; deviceCount: number | null; deviceLimit: number | null; syncTier: string | null; machineId: string }
-/**
  * A browser URL block rule.
  *
  * Strings are the legacy `ignoredUrls` format and keep their historical
@@ -4334,7 +4101,7 @@ export type SyncStatusResponse = { enabled: boolean; isSyncing: boolean; lastSyn
  * subdomain, and exception semantics without introducing a second setting.
  */
 export type UrlRule = string | DomainRule
-export type User = { id: string | null; name: string | null; email: string | null; image: string | null; token: string | null; clerk_id: string | null; api_key: string | null; github_username: string | null; bio: string | null; website: string | null; contact: string | null; app_entitled: boolean | null; subscription_plan: string | null; entitlement: JsonValue | null; enterprise_account: JsonValue | null }
+export type User = { id: string | null; name: string | null; email: string | null; image: string | null; token: string | null; clerk_id: string | null; api_key: string | null; github_username: string | null; bio: string | null; website: string | null; contact: string | null; app_entitled: boolean | null; subscription_plan: string | null; entitlement: JsonValue | null }
 export type ViewerContent = { kind: "text"; text: string; name: string; path: string; truncated: boolean; total_bytes: number } | { kind: "image"; data_url: string; name: string; path: string } |
 /**
  * Non-text, non-image file (random binary). The UI surfaces a

@@ -1114,9 +1114,7 @@ export function PipesSection() {
   const uiMessages = useMessages();
   // Device selector: null = local machine, string = remote address
   const [selectedDevice, setSelectedDevice] = useState<string | null>(null);
-  const { devices, discoverDevices, discovering } = useDeviceMonitor();
-  const [discoverResult, setDiscoverResult] = useState<number | null>(null);
-  const discoverResultTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { devices } = useDeviceMonitor();
 
   const [pipes, setPipes] = useState<PipeStatus[]>([]);
   const [pipesApiBase, setPipesApiBase] = useState<string | null>(null);

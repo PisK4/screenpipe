@@ -46,7 +46,7 @@ async function loadSettings() {
 describe("stored input capture defaults", () => {
   beforeEach(() => {
     state.listeners.clear();
-    state.settings = { ...createDefaultSettingsObject(), deviceId: "test-device" };
+    state.settings = { ...createDefaultSettingsObject() };
   });
 
   it("uses local defaults for an empty store", async () => {

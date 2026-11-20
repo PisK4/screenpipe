@@ -9,7 +9,7 @@
 //! - `connections` — provider definitions and their capabilities.
 //! - `mcp_servers` — MCP server registration and lifecycle.
 //! - `calendar`, `calendar_windows`, `ics_calendar` — calendar sources per platform.
-//! - `remote_sync`, `sync_scheduler` — periodic pulls.
+//! - `remote_sync` — periodic pulls（调度器已随桌面端远端同步移除，模块本体待 T055 删除）。
 //!
 //! Credential handling is the whole risk surface here:
 //!
@@ -28,7 +28,6 @@ pub mod mdns;
 pub mod oauth;
 pub mod oauth_refresh_scheduler;
 pub mod remote_sync;
-pub mod sync_scheduler;
 pub mod unstructured_ocr;
 pub mod whatsapp;
 

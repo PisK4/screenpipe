@@ -59,7 +59,6 @@ mod chatgpt_oauth;
 mod coding_workspace;
 #[allow(deprecated)]
 mod commands;
-mod data_sync;
 mod db_recovery_notifications;
 mod db_relaunch;
 mod db_self_heal;
@@ -104,7 +103,7 @@ mod port_conflict;
 mod process_exit;
 mod provider_automations;
 mod recording;
-mod remote_sync_commands;
+mod retention;
 mod search_only;
 #[cfg(any(target_os = "macos", test))]
 mod manual_handoff;
@@ -117,7 +116,6 @@ mod space_monitor;
 mod store;
 mod localization;
 mod suggestions;
-mod sync;
 mod tray;
 #[cfg(target_os = "macos")]
 mod staged_update;
@@ -340,9 +338,6 @@ macro_rules! define_specta_builder {
             )
             .typ::<SettingsStore>()
             .typ::<OnboardingStore>()
-            .typ::<sync::SyncStatusResponse>()
-            .typ::<sync::SyncDeviceInfo>()
-            .typ::<sync::SyncConfig>()
             .typ::<calendar::CalendarStatus>()
             .typ::<calendar::CalendarEventItem>()
             .typ::<store::IcsCalendarEntry>()
@@ -906,8 +901,6 @@ async fn main() {
     #[cfg(target_os = "macos")]
     let app = app.plugin(tauri_nspanel::init());
 
-    let sync_scheduler = screenpipe_connect::sync_scheduler::SyncScheduler::new();
-
     let app = app.manage(recording_state)
         .manage(storage_migration::StorageMigrationState::default())
         .manage(activity_history::ActivityHistoryState::default())
@@ -915,7 +908,6 @@ async fn main() {
         .manage(disk_pressure_notifications::DiskPressureNotificationState::default())
         .manage(pi_state)
         .manage(suggestions_state)
-        .manage(sync_scheduler)
         .invoke_handler(tauri_helper::tauri_collect_commands!())
         .setup(move |app| {
             app_panic::mark_setup_started();
@@ -1237,9 +1229,6 @@ async fn main() {
                     );
                 }
             }
-
-            // Initialize sync state
-            app.manage(sync::SyncState::default());
 
             // Initialize onboarding store
             let mut onboarding_store = store::init_onboarding_store(&app.handle()).unwrap_or_else(|e| {
@@ -2033,38 +2022,11 @@ async fn main() {
                 google_calendar::start_google_calendar_publisher(gcal_app_handle).await;
             });
 
-            // Account data sync.
-            data_sync::spawn(&app_handle);
-
-            // Disable removed Storage cloud backends if old settings enabled them.
-            let app_handle_clone = app_handle.clone();
-            let sync_state = app_handle.state::<sync::SyncState>();
-            let sync_state_clone = sync::SyncState {
-                enabled: sync_state.enabled.clone(),
-                is_syncing: sync_state.is_syncing.clone(),
-                last_sync: sync_state.last_sync.clone(),
-                last_error: sync_state.last_error.clone(),
-                manager: sync_state.manager.clone(),
-                machine_id: sync_state.machine_id.clone(),
-            };
-            tauri::async_runtime::spawn(async move {
-                // Wait for server to be ready
-                tokio::time::sleep(tokio::time::Duration::from_secs(12)).await;
-                sync::auto_start_sync(&app_handle_clone, &sync_state_clone).await;
-            });
-
-            // Disable removed Storage archive backend if old settings enabled it.
-            let app_handle_clone = app_handle.clone();
-            tauri::async_runtime::spawn(async move {
-                tokio::time::sleep(tokio::time::Duration::from_secs(15)).await;
-                sync::auto_start_archive(&app_handle_clone).await;
-            });
-
             // Auto-start local data retention if it was enabled
             let app_handle_clone = app_handle.clone();
             tauri::async_runtime::spawn(async move {
                 tokio::time::sleep(tokio::time::Duration::from_secs(20)).await;
-                sync::auto_start_retention(&app_handle_clone).await;
+                retention::auto_start_retention(&app_handle_clone).await;
             });
 
             #[cfg(target_os = "macos")]

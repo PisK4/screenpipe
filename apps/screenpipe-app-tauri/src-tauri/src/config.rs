@@ -268,8 +268,6 @@ mod tests {
         }));
         webview_store.set("settings", json!(settings));
         webview_store.save().unwrap();
-        let refreshed: SettingsStore =
-            serde_json::from_value(native_store.get("settings").unwrap()).unwrap();
         assert_eq!(fs::read(&other_store).unwrap(), other_bytes);
 
         // A refresh must persist its cloud session beside the startup store,
