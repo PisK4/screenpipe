@@ -686,7 +686,20 @@ T001 创建本文件时，主 checkout（`/Users/pis/workspace_intelligence/crea
 - 编译：`cargo check -p screenpipe-engine --all-targets` → **Finished（15.93s）**；`bun run test:tauri --no-run` → **exit 0（1m18s）**。
 - 边界：`#[allow(deprecated)]` 的 Tauri/Apple API 使用为平台既有代码，不在本轮退役面；`SCREENPIPE_API_AUTH_KEY` 别名按 pi 兼容注释保留（与 007 删除功能无关）。
 
-`<未运行：T060 依赖树复查（`cargo tree`、各 `package.json`）、破坏性变更清单（`--disable-telemetry`、MCP 工具表、Rust SDK 签名）与构建/安装文档更新。>`
+**T060 依赖树复查与破坏性变更（2026-11-21，基线 `02b6ffd31`）**：
+
+- Rust 依赖树（`cargo tree`，workspace）：`cargo tree -p screenpipe-engine --depth 2 | rg -i 'sentry|posthog'` → **NO_MATCH**；`cargo tree -p screenpipe-gateway --depth 1` → 仅网关依赖 `screenpipe-sync` 与 `screenpipe-telemetry-wire`；`cargo tree -p screenpipe-sync -i screenpipe-sync --workspace` → 唯一反向消费者为 `screenpipe-gateway`（两个 crate 本体按 T006 保留）。
+- 清理：根 `Cargo.toml` 的未使用 workspace 依赖 `sentry = { version = "0.36.0", features = ["tracing"] }` 删除（无 crate 引用 `sentry.workspace = true`）；`rg 'cloud-sync|enterprise-support|enterprise-build'` 在所有 Cargo.toml → **NO_MATCH**。
+- JS：`apps/screenpipe-app-tauri/package.json` 无 `posthog-js`/`@sentry/react`，并删除残留 `trustedDependencies: ["@sentry/cli"]`；`packages/screenpipe-mcp/package.json` 无 `@sentry/node`；`packages/cli`/`sdk` 无遥测依赖；`packages/ai-gateway` 的 `@sentry/cloudflare`/`@sentry/cli` 属范围外服务端，保留。
+- 因删除而失效的文档/脚本：`packages/cli/npm-e2e/README.md` 与 `tests/record.ts` 移除 `--disable-telemetry`（CLI 已无该参数，继续传会因未知参数失败）；MCP 的 `verify:pack`/发布步骤已在 T068 更新；`docs/telemetry-support-context.md` 描述的是已删除的 CLI 支持身份遥测，与 mintlify 历史 changelog 一并归 T065 修订，不在 T060 改写。
+- **破坏性变更清单（供发布说明）**：
+  1. CLI/engine：删除 `screenpipe sync`（含 `sync remote`）、`screenpipe team` 及 `record` 的 5 个 `--sync-*`；删除 `--disable-telemetry` 参数。
+  2. HTTP API：删除 `/sync/*`（12 条）、`/archive/*`（6 条）、`/data-sync/*`（2 条）路由；`/search` 删除 `include_cloud` 请求参数与响应 `cloud` 字段。
+  3. MCP 工具表：删除 `team-search`/`team-devices`/`team-records`/`team-frame` 与 `synced-devices`/`search-synced-content`，本地保留 32 个工具；删除 `--team-api-url`/`SCREENPIPE_TEAM_API_URL` 与 `enterprise.json` 的 `gateway_url` 读取。
+  4. SDK：JS 的 `telemetry`/`telemetryTransport`/`userId`/`appName` 选项与 `SCREENPIPE_SDK_TELEMETRY*` 环境变量不再有任何实现（多余选项被忽略）；Rust/Tauri 桥接的遥测相关参数签名变更。
+  5. 桌面：遥测/同意/attribution/客服日志/反馈上传/企业托管/账号同步相关 Tauri 命令与事件整组删除（逐项见 §5、§10、§13、§14）。
+- 验证：`cargo metadata --no-deps` → **metadata OK**；`cargo check -p screenpipe-engine` → **Finished**；`cargo tree`/`rg` 结果如上。
+- 边界：`crates/screenpipe-team-memory` 为无消费者的 workspace crate（Cargo.toml 无反向依赖），其去留交 T066 结构与语义审查判定；`screenpipe-sync`/`screenpipe-telemetry-wire` 作为网关依赖保留。
 
 **结构与语义审查（T066）**：未执行。证据文件为 `evidence/T066-retirement-convergence-review.md`，由 T066 实际审查时创建；逐项记录位置、影响、FR/SC、处理结论、具体修复任务与复验结果。T046/T051/T057 先按相同标准作阶段审查，T066 汇总全轮；执行位置在 T060 后、T061 前。范围内未解决问题不关闭，范围外问题单列，不制造没有实际发现的修复任务。
 

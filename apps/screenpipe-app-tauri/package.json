@@ -213,9 +213,6 @@
     "wdio-video-reporter": "^6.0.0"
   },
   "packageManager": "bun@1.3.10",
-  "trustedDependencies": [
-    "@sentry/cli"
-  ],
   "patchedDependencies": {
     "framer-motion@11.18.2": "patches/framer-motion@11.18.2.patch"
   }

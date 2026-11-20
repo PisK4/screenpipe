@@ -331,7 +331,15 @@ U0 出口按 T011 的实施补充判定：B15 全量分类已转为各删除任�
   - 死 mock：解析 app 内全部 `vi.mock`/`jest.mock` 的 `@/` 目标 → **0 缺失**；已删命令名 **NO_MATCH**。
   - 验证：`bun run bindings:check` → **1 passed / 0 failed**；`cargo check -p screenpipe-engine --all-targets` → **Finished（15.93s）**；`bun run test:tauri --no-run` → **exit 0（1m18s）**。
   - 未做/边界：`SCREENPIPE_API_AUTH_KEY` 与 `/frames/:id/ocr` 等既有兼容别名保留（与 007 删除面无关）；T060 依赖复查未做。
-- [ ] T060 [US5] 依赖树复查（`cargo tree`、各 `package.json`）：确认已无消费者的依赖/特性被移除、`screenpipe-sync`/`screenpipe-telemetry-wire` 与网关消费者保留；最小更新因删除而失效的构建/安装文档；整理破坏性变更清单（`--disable-telemetry`、MCP 工具表、Rust SDK 签名）供发布说明使用，不写发布指针、不打 tag。（FR-023；SC-007）
+- [x] T060 [US5] 依赖树复查（`cargo tree`、各 `package.json`）：确认已无消费者的依赖/特性被移除、`screenpipe-sync`/`screenpipe-telemetry-wire` 与网关消费者保留；最小更新因删除而失效的构建/安装文档；整理破坏性变更清单（`--disable-telemetry`、MCP 工具表、Rust SDK 签名）供发布说明使用，不写发布指针、不打 tag。（FR-023；SC-007）
+  **实施记录（2026-11-21，基线 `02b6ffd31`）**：证据与清单写入 `acceptance.md` §18。
+  - 删除根 `Cargo.toml` 未使用的 `sentry` workspace 依赖（无 `sentry.workspace = true` 消费者）；`cloud-sync`/`enterprise-support`/`enterprise-build` 特性在全部 Cargo.toml **NO_MATCH**。
+  - 保留核对：`cargo tree -p screenpipe-gateway --depth 1` 仍依赖 `screenpipe-sync`/`screenpipe-telemetry-wire`；`cargo tree -p screenpipe-sync -i --workspace` 唯一消费者为 gateway；engine 树无 sentry/posthog。
+  - JS：`apps/screenpipe-app-tauri/package.json` 删除残留 `trustedDependencies: ["@sentry/cli"]`；其余包无 posthog/sentry 依赖（ai-gateway 范围外保留）。
+  - 失效脚本/文档：`packages/cli/npm-e2e/{README.md,tests/record.ts}` 去除 `--disable-telemetry`；`docs/telemetry-support-context.md` 归 T065。
+  - 破坏性变更：CLI（`sync`/`team`/`--sync-*`/`--disable-telemetry`）、HTTP（`/sync/*`、`/archive/*`、`/data-sync/*`、`include_cloud`）、MCP（6 个工具与 team 配置项，工具表 32）、SDK（telemetry 选项/环境变量）、桌面命令与事件（见验收 §5/§10/§13/§14）。
+  - 验证：`cargo metadata --no-deps` → **metadata OK**；`cargo check -p screenpipe-engine` → **Finished**。
+  - 边界：`crates/screenpipe-team-memory` 无消费者，去留交 T066；`docs/` 历史说明与 mintlify changelog 不改写。
 - [ ] T061 [US5] 旧数据、持久写入与本地保护验收：**旧数据**——在临时目录复制含旧字段 store、`.last-good`/`.last-good.prev`、SQLite 与媒体的数据目录，验证五种加载路径均成功、旧字段被忽略且无消费者（**不检查键是否被删除**），启动、录制、查询，对比既有媒体哈希并运行 `PRAGMA integrity_check`；**持久写入（宪章 II）**——注入后台处理失败（索引/脱敏/资源采样写入失败）、模拟积压/慢 IO、重启恢复，断言已授权录制持续持久写入、不被拒绝或丢弃，重启后恢复写入；**资源测量**——记录受影响路径的 CPU/内存/写入量、测量方法与环境，并与删除前基线对照；**本地保护**——复核 PII 释放、暂停/过滤、SecretStore、API/LAN 认证、单 writer、低盘与完整性保护未放宽；无法注入或测量的场景记 blocked，不得以"保护不变"代替；**不读取真实用户数据**；结果写入 `acceptance.md`「旧数据」「热路径」条目。（FR-018、FR-019、FR-020；SC-004、SC-005）
 - [ ] T062 [US5] 按 `contracts/network-acceptance-matrix.md` 运行网络验收：代码级清单 + 受控端点（可配置 base 指向本机 sink，断言 0 请求）+ 运行时捕获（`sudo tcpdump -n -i any 'tcp port 443' -w <file>` 或环境允许的等价手段）；按目的地/用途分类统计，记录进程归属与启动参数；TLS 抓包只证明「有连接」；权限或工具不可用记 not-run/blocked；结果写入 `acceptance.md`「网络矩阵」条目。（FR-022；SC-001）
   按矩阵 §2.1 逐项执行适用的启动/聚焦/休眠恢复/退出、离线后联网、旧引导恢复、重复挂载及宿主/工具失败；逐项记录请求尝试、后台注册、重放和保留的本地行为，不适用须说明原因，不要求事件全组合。（FR-018、FR-020；SC-005）
