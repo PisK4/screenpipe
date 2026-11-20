@@ -369,11 +369,25 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
   - `bun run test:tauri remote_log_collection` → **exit 0，4 passed**：旧 `remoteLogCollectionEnabled`/`remoteLogCollectionUserId` 缺失、显式 true、一次性迁移与后续 opt-out 均能加载，字段不被任何运行路径读取。
 - 旧请求/任务状态：`remote_support_logs.rs` 与 `feedback_upload.rs` 已删除，`remote-support-log-status`/`feedback-upload-completed` 事件无定义、无监听；`rg` 证明 `remote_log_collection_*` 的消费者只剩 `store.rs` 的默认/迁移/测试与 `use-settings.tsx` 默认值，无轮询、无上传；`feedback_upload` 的 job 状态原本只在内存，重启无恢复点，现整模块不存在。企业 `enterprise/sync.rs` 的 `log-requests` 面在 consumer/local 构建是 no-op stub（`main.rs:2323-2326` 注释与 env 条件），且属 T047/T048 删除面。
 - 本地诊断可访问性：`cargo run -p screenpipe-engine --bin screenpipe -- diagnose --data-dir <临时目录> --port 39999` → **exit 0**，写出临时 bundle 且不含 `/api/logs`；`/health` 不可达时 bundle 明确写 "[server not reachable]"，本地目录/文件路径正常；`test:tauri diagnostic` 的 last-panic/health 相关用例通过。
-- **缺口（not-run，未完成）**：①`remote_support_logs` 过滤器命中 0 项后未按要求补跑整包（`bun run test:tauri` 全集或明确等价范围）；②「旧请求/任务状态 fixture + 真实 App 启动确认不轮询、不上传」未执行，仅完成代码级 0 消费者证明与 store fixture 单测——不能据此勾选 T034。补齐时不得打扰生产实例（PID 1437/:3030）或绕过 TCC；可考虑独立数据目录的本地版构建与受控网络观测。
+- **整包补跑（2026-11-20，HEAD `212a0911a`）**：`bun run test:tauri`（无过滤器，完整 `/tmp/t034-full-native.log`）→ **exit 101，1507 passed / 9 failed / 13 ignored（1529 tests）**。9 项失败逐项登记，均不在 U5 客服/反馈删除面：
+  1. `store::tests::new_store_marks_remote_control_preferences_as_inherited`：期望 `remoteControlPreferences.semanticContext = Null`，实得 `true`。`store.rs` 未被本分支任何提交修改（`git log --oneline Master-2..HEAD -- src-tauri/src/store.rs` 无输出），断言与种子来自 Master-2 既有提交；T036 将删除该字段与测试。
+  2. `enterprise::managed_settings::tests::complete_policy_transaction_persists_without_windows_and_preserves_pending_work`：期望 `ai_presets.len()==2`（含 `screenpipe-cloud`），实得 1。Master-2 提交 `2f45a66d8`（seed unconfigured preset instead of Cloud default）移除了 Cloud 预设种子；T016/T023 对该文件只删遥测调用。
+  3. `health::tests::overlay_failure_details_are_brief_specific_and_privacy_safe`：`MANUAL_SCREEN_CAPTURE_RECOVERY_DETAIL` 为 52 字符，测试断言 ≤49。常量由 Master-2 `6d12203db` 引入，断言来自更早提交；本分支未改该断言（T023 只删遥测调用）。
+  4. `enterprise::sync::tests::fulfill_frame_requests_splits_large_manifest_without_dropping_ids`（requested 0 vs 21）、`enterprise::sync::tests::readable_frame_upload_failure_retries`（0/0/0 vs 1/0/1）、`enterprise::sync::screenshot_delivery::tests::first_ready_jpeg_uploads_before_a_later_local_read_finishes`（Elapsed）——计时/上传型断言；两文件未被本分支修改。
+  5. `updates::tests::await_safe_restart_returns_pending_on_timeout`（proceed vs pending）、`workflow_video::tests::workflow_video_renderer_success_failure_and_cancel`（ffmpeg mock 未收到请求）、`skills::tests::validate_repo_rejects_junk`（`../etc` 相对路径）——计时/本机工具路径依赖；三文件未被本分支修改。以上未做基线 worktree 对照，按「未归因于本分支改动，但有环境/基线嫌疑」如实记录，不称通过。
+- **缺口（not-run，未完成）**：①~~整包补跑~~（已完成，结果见上）；②「旧请求/任务状态 fixture + 真实 App 启动确认不轮询、不上传」未执行，仅完成代码级 0 消费者证明与 store fixture 单测——不能据此勾选 T034。补齐时不得打扰生产实例（PID 1437/:3030）或绕过 TCC；可考虑独立数据目录的本地版构建与受控网络观测。
 
 ## 11. acquisition 与策略
 
-`<未运行：T035–T038 写入 `test:tauri acquisition_handoff`、`store`、`notifications` 结果；含旧策略 store 与 last-good/prev 快照启动加载、本地 `/notify` 可用性。>`
+**T035（2026-11-20，基线 HEAD `212a0911a`，`feature/local-product-cut` worktree）**：删除 acquisition handoff（FR-009）。
+
+- `git rm src-tauri/src/acquisition_handoff.rs`（1019 行）：下载 possession→账号绑定（claim/bind/verify）、Keychain pending 记录与 verifier、tombstone 退役标记、`watch_settings` 账号/analytics 监听、后台 `run()` 与 `spawn`、一次性远程解绑整体删除；`main.rs` 删除 `mod acquisition_handoff;` 与启动注册 `acquisition_handoff::spawn(app_handle.clone())`。
+- `auth_token.rs::store_cloud_token` 删除 acquisition 的 previous/next subject 比较与 `retire()`/`wake()` 调用；`commands.rs::set_cloud_token` 的「账号是否真正变化」判定改用 `auth_token::token_subject`（与原 `acquisition_handoff::subject` 同一 payload 形状检查），仅服务于 managed 部署下账号切换时的既有录制 revoke；JWT 签名仍由 API 校验，本地只做形状检查，同一账号刷新 token（签名/iat 变化）不会被误判为换号。新增测试 `auth_token::tests::extracts_only_user_subject_from_session_jwt`：合法 `user_*` sub、附加 claims 稳定、非 `user_` 前缀/非法字符/超长/缺 sub/非 JWT 全部拒绝（保留原 helper 对空后缀的宽读语义，未收紧）。
+- 无 tombstone、无自动 cancel、无一次性远程解除：整模块删除后 `rg -n "acquisition_handoff" apps crates scripts packages` → **NO_MATCH（exit 1）**。既有 Keychain pending/tombstone 文件（若有）不读取、不删除、不迁移，保留为用户数据；没有新增清理或删除逻辑。
+- `telemetry_disabled_by_env`：删除前桌面端最后调用点在 `acquisition_handoff.rs:470`（`analytics_enabled && !telemetry_disabled_by_env()`）；删除后 `rg -n "telemetry_disabled_by_env" apps/screenpipe-app-tauri/src-tauri/src` → **NO_MATCH（exit 1）**，桌面端 0 消费者。engine 端仅剩 `crates/screenpipe-engine/src/analytics.rs` 的定义与单测（T016/T023 已清调用点），符号最终删除归 T042。
+- `components/onboarding/acquisition-step.tsx` 归属核对：T027 已删除 attribution/UTM/PostHog；当前组件只把 `acquisitionSource` 写入本地 settings（`lib/hooks/use-settings.tsx` 类型字段、onboarding 流程、e2e 读取），生产代码无消费者、无外发请求、无远端解除。删除这个问题本身属于产品 UX 决策，不在 T035「删除 acquisition handoff 模块」范围内；保留并在此登记，供 T045/后续 UX 决策引用。
+- 命令与结果：`cd apps/screenpipe-app-tauri && bun run test:tauri auth_token::tests::extracts_only_user_subject`（前置 `$HOME/.rustup/toolchains/stable-aarch64-apple-darwin/bin` 到 PATH、`set -o pipefail`）→ **exit 0，1 passed / 0 failed（1515 filtered）**，`-p screenpipe-app --bin screenpipe-app` 编译闭合。删除后主测试二进制由 1529 降至 1516：−14 个 acquisition 编译期测试（3 个 Linux 专属用例在 macOS 未编译）+1 个新测试；整包 native suite 的 9 项失败与归因见 §10 T034，均与本次删除无关。
+- 未勾选项（归 T036/T038）：`remoteControlPolicy`/`remoteControlPreferences` 与旧策略快照启动验证、`test:tauri store`/`notifications`、本地 `/notify` 可用性。
 
 ## 12. 门禁（产品登录/商业状态）
 

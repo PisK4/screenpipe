@@ -52,7 +52,6 @@ mod audio_exclusions;
 #[cfg(all(test, target_os = "windows", feature = "vulkan"))]
 mod whisper_vulkan_tests;
 mod auth_token;
-mod acquisition_handoff;
 mod brain_views;
 mod calendar;
 mod capture_session;
@@ -2165,8 +2164,6 @@ async fn main() {
                 any(target_os = "macos", target_os = "windows")
             ))]
             enterprise_autostart::spawn(&app_handle);
-
-            acquisition_handoff::spawn(app_handle.clone());
 
             // Start health check service (macos only)
             let app_handle_clone = app_handle.clone();

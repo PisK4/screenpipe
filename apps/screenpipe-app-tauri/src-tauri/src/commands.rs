@@ -1159,8 +1159,8 @@ pub async fn set_cloud_token(
     }
     let previous_token = state.cloud_token.load_full();
     let account_changed = match (
-        previous_token.as_deref().and_then(crate::acquisition_handoff::subject),
-        normalized.as_deref().and_then(crate::acquisition_handoff::subject),
+        previous_token.as_deref().and_then(crate::auth_token::token_subject),
+        normalized.as_deref().and_then(crate::auth_token::token_subject),
     ) {
         (Some(previous), Some(next)) => previous != next,
         _ => previous_token.as_ref() != &normalized,
