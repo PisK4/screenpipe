@@ -63,7 +63,7 @@ export const HEALTH_UNREACHABLE_REPORT_AFTER_MS = 12000;
 // Boot phases emitted by the Rust backend — see src-tauri/src/health.rs.
 // We use these to show actionable copy during long migrations (Mike Cloke
 // 2026-04-22 had a 31.5GB db, migration took 13.2s, old UI flipped to
-// "stuck" after 15s instead of waiting).
+// "stuck" after 15s and told user to send logs instead of waiting).
 type BootPhaseSnapshot = {
   phase:
     | "idle"
@@ -488,8 +488,8 @@ export default function EngineStartup({ handleNextSlide }: EngineStartupProps) {
   //
   // The stuck timer used to fire unconditionally after 15s. That was wrong
   // for users with large databases: their migration takes 13-60+ seconds
-  // (Mike Cloke had a 31.5GB db), and the UI flipped to "stuck" while the
-  // migration was still running fine.
+  // (Mike Cloke had a 31.5GB db), and the UI flipped to "stuck" telling
+  // them to send logs while the migration was still running fine.
   //
   // We now re-arm the stuck timer every time a genuine progress signal
   // arrives (new boot phase), so it only fires when nothing has changed

@@ -353,17 +353,16 @@ pub enum Command {
     /// Check system readiness (permissions, ffmpeg, etc.)
     Doctor,
 
-    /// Collect recent logs + system info into a local bundle file. Nothing is
-    /// uploaded — attach the file to a GitHub issue or share it in the
-    /// screenpipe Discord.
+    /// 把最近的日志与系统信息收集成一份本地 bundle 文件，不上传；
+    /// 由用户自行附加到 GitHub issue 或分享到 screenpipe Discord。
     Diagnose {
-        /// Short description of the problem (embedded in the local bundle)
+        /// 问题简述（写入本地 bundle）
         #[arg(short = 'm', long)]
         message: Option<String>,
-        /// Data directory. Default to $HOME/.screenpipe
+        /// 数据目录，默认 $HOME/.screenpipe
         #[arg(long, value_hint = ValueHint::DirPath)]
         data_dir: Option<String>,
-        /// Local API port to probe for a live /health snapshot
+        /// 用于探测本地 /health 快照的 API 端口
         #[arg(short = 'p', long, default_value_t = 3030)]
         port: u16,
     },

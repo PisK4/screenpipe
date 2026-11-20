@@ -22,7 +22,7 @@ use serde_json::Value;
 use tokio::sync::OnceCell;
 use tracing::{info, warn};
 
-/// Local deterministic pass used for diagnostics.
+/// 本地诊断使用的确定性脱敏管线。
 static REGEX: OnceCell<Arc<Pipeline>> = OnceCell::const_new();
 
 /// Broad PII allow-list for shared logs. Personal classes are redacted; we
@@ -53,8 +53,7 @@ async fn redact_one(primary: &Pipeline, fallback: &Pipeline, chunk: &str) -> Str
     match primary.redact(chunk).await {
         Ok(out) => out.redacted,
         Err(e) => {
-            // Never return the raw chunk: a failure must degrade to the safe
-            // deterministic fallback, not to unredacted diagnostics.
+            // 绝不返回原始 chunk：失败必须降级到安全的确定性兜底，而不是未脱敏诊断。
             warn!("diagnostic redaction failed ({e}); falling back to local regex");
             match fallback.redact(chunk).await {
                 Ok(out) => out.redacted,

@@ -7,11 +7,9 @@
 //! This module deliberately knows nothing about remote requests, users, or
 //! upload endpoints. It builds a small bundle from the app's own logs, including
 //! rotated panic logs and persisted migration metadata, and passes every byte
-//! through the shared deterministic on-device filtering pipeline. No upload
-//! path sends raw text to a third-party redaction service. Because no automated
-//! filter can guarantee
-//! removal of every name or path, the consent UI explicitly discloses that
-//! residual personal data may remain.
+//! through the shared deterministic on-device filtering pipeline. 反馈上传链
+//! 已删除：本模块不会把原始文本发送给任何第三方脱敏服务。自动化过滤无法
+//! 保证移除每个姓名或路径，因此同意界面会明确披露可能残留个人数据。
 //!
 //! Unattended collection never includes screenshots, audio/video, chat history,
 //! full settings, or the timeline database. Explicit support requests include
