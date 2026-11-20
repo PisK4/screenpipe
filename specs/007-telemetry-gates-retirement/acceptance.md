@@ -637,11 +637,34 @@ T001 创建本文件时，主 checkout（`/Users/pis/workspace_intelligence/crea
 
 ## 15. 旧数据与宽读
 
-`<未运行：T007 记录宽读静态结论；T061 写入临时数据目录 fixture 的五条加载路径、既有记录与媒体保留、SQLite `PRAGMA integrity_check`、媒体哈希对比。>`
+**T061 旧数据验收（2026-11-21，基线 `5ee99523e`，工作区未提交）**
+
+- 隔离 fixture（`/tmp/sp007-t061/data`，未读取 `~/.screenpipe`）：`store.bin` 含 101 个 `settings` 键，注入退役字段 `analyticsEnabled`、`analyticsId`、`telemetryDisabled`、`remoteControlPolicy`、`remoteControlPreferences`、`remoteLogCollectionEnabled`、`remoteLogCollectionUserId`、`enterpriseManaged`、`subscription_plan`、`credits`、`trialActivationFreshInstall`、`sync_api_token`、`deviceId`、`unrelatedLegacyKey`；同结构写入 `store.bin.last-good` 与 `store.bin.last-good.prev`（取值有差异）。SQLite 为 `storage/<uuid>/index.sqlite`，预置 1 条 frame（`T061Fixture`，`snapshot_path=t061-fixture-media.jpg`）与 1 条 memory；媒体 `t061-fixture-media.jpg` 5120 B，sha256 `275c78b9…b6aa`。另有旧 `remote_sync.json`、`data_sync_cursor.json`。
+- 五条加载路径（`cd apps/screenpipe-app-tauri && bun run test:tauri store::tests` → **84 passed / 0 failed / 0 ignored，1041 filtered out**）：
+  - `normal`：`retired_telemetry_and_plan_keys_still_load_from_an_old_store`（旧键进 `extra`，本地 `port`/`disableAudio`/`user` 保留）；
+  - `missing`：`auto_restore_recovers_missing_store_from_last_good`；
+  - `corrupt`：`torn_store_is_recovered_from_the_last_good_snapshot`；
+  - `last-good`：`auto_restore_recovers_wiped_store_from_last_good`；
+  - `prev`：`auto_restore_falls_back_to_prev_snapshot`。
+  - 快照轮转与降级保护：`snapshot_last_good_rotates_previous_to_prev`、`snapshot_last_good_writes_when_healthy`、`snapshot_last_good_skips_degraded`、`snapshot_last_good_skips_identical_fsync`、`existing_install_locked_store_without_snapshot_fails_closed`、`locked_store_aborts_startup_before_plugin_load_and_save`。
+- 启动与查询：`target/debug/screenpipe record --data-dir /tmp/sp007-t061/data --port 3961 --disable-vision --disable-audio`（`SCREENPIPE_API_KEY` 仅用于本机 API 认证，不启用视/音频采集）→ `/health` **healthy**；`/search?q=T061` 命中 **1 条 OCR**（frame 1，`T061 legacy full text`）；`/memories` 命中既有 memory。停机重启后旧 frame/memory 仍可查，`POST /memories` 写入 id 2 并立即可查。
+- 媒体与完整性：媒体 sha256 运行前后均为 `275c78b9…b6aa`；`target/debug/screenpipe-storage verify /tmp/sp007-t061/data/storage` → `{"verified":true}`（exit 0）。stock `sqlite3` 因 schema 含自定义函数 `screenpipe_payload_sha256` 无法执行 `PRAGMA integrity_check`，故用官方 storage verifier（内部即 `PRAGMA integrity_check`）；`secrets.sqlite` 的 `PRAGMA integrity_check` 直接执行 → `ok`。`store.bin`/`.last-good`/`.last-good.prev` 旧键全部保留（101 键）；`remote_sync.json`/`data_sync_cursor.json` 哈希不变。
+- 旧字段消费者扫描（产品源码 9 路径）：`remoteControlPolicy`/`remoteControlPreferences` 仅 `store.rs`（字段定义与宽读测试）；`remoteLogCollection*` 仅 `store.rs` 字段、`use-settings.tsx`/`tauri.ts` 默认值与类型、测试；`analytics*` 仅 `store.rs`/`validation.ts` schema/`use-settings.tsx` 默认值/`screenpipe-config` 测试夹具；`enterpriseManaged` 仅前端测试；`subscription_plan` 仅测试与 e2e seed；`sync_api_token`/`telemetryDisabled`/`trialActivationFreshInstall` 产品源码 **0 命中**。无 SDK 初始化/发送、无上传消费者；按任务口径不检查键是否被删除。
+- 真实 App 旧 store 启动复用 T038 证据（§11）：`/tmp/sp007-t038/data` 注入同类旧键到 store/last-good/prev，应用正常启动，旧键保留，本地 `aecMode`/`filterMusic` 未被旧策略改写。
+- 未做/边界：fixture 未开启真实屏幕/音频采集（会读取宿主真实数据，违反「不读取真实用户数据」）；真实采集启动记 **blocked**，持续写入证据见 §16。
 
 ## 16. 热路径与持久写入
 
-`<未运行：T061 写入后台处理失败注入、积压/慢 IO 模拟、重启恢复的断言结果，以及受影响路径的 CPU/内存/写入量测量方法与基线对照。无法注入记 blocked，不以"保护不变"代替。>`
+**T061 持久写入与保护验收（2026-11-21，基线 `5ee99523e`，工作区未提交）**
+
+- 单 writer 与锁竞争：`cargo test -p screenpipe-db write_queue` → **39 passed / 0 failed / 0 ignored，170 filtered out**。`write_queue_retries_a_real_sqlite_lock_until_the_capture_write_commits` 用独立连接 `BEGIN IMMEDIATE` 持有锁 250ms，队列写入等待锁释放后提交（`WriteResult::Id`，行数 1），证明短时锁竞争不丢弃已授权写入；`test_shutdown_flushes_pending` 与 `capture_pool_connections_live_until_authoritative_shutdown` 证明关闭 flush 与连接不被后台任务抢占。
+- 索引/OCR 失败注入：`cargo test -p screenpipe-capture mismatched_ax_tree_is_durable` → **1 passed**：AX tree 与截图不一致时 raw tree 仍持久写入 `accessibility_tree_json`，仅不进入截图文本索引；`cargo test -p screenpipe-capture ocr_gate::tests` → **5 passed**：OCR/DB 未确认提交时文本不可被跳过复用，下次抓取重试（`unpersisted_ocr_retries_until_committed`、`indexed_text_available_only_after_commit`）。
+- 脱敏失败不阻塞采集：`cargo test -p screenpipe-screen privacy_failure_is_returned` → **1 passed**（`privacy_failure_is_returned_and_does_not_poison_next_capture`）；`cargo test -p screenpipe-screen screenshot_privacy::sampling` → **6 passed**（采样失败冷却不回退为未脱敏采样）。
+- 重启恢复：同一 fixture 停机后重启，旧 frame/memory 可查，新 memory（id 2）写入并立即可查；媒体哈希不变；`screenpipe-storage verify` 仍 `{"verified":true}`。
+- 资源测量（当前版本，debug 构建）：`ps -p <pid> -o %cpu=,rss=` 与 `du -sk` 每 5s 采样 60s，`--disable-vision --disable-audio`，不采集真实屏幕/音频。启动首样本 CPU **25.5%**，随后 **0.5–1.2%**；RSS **116,016 → 119,808 KB**；数据目录 **1,684 → 1,816 KB**（前 10s），停机后 **2,972 KB**（WAL/关闭 flush）。方法为进程级采样，不含真实采集路径。**删除前基线对照 blocked**：需构建删除前提交并开启真实采集，后者会读取宿主屏幕/音频且需独占运行时，本轮不做；不以「保护不变」代替测量。
+- 真实采集注入 blocked：无法在不读取宿主真实屏幕/音频的前提下驱动捕获回调，故「录制持续写入」的 live 注入记 **blocked**；以上锁竞争/OCR/AX/脱敏/重启测试为可重复的等价故障注入证据。
+- 本地保护复核（均未放宽）：PII 释放 `cargo test -p screenpipe-core pii_removal` → **68 passed / 0 failed**；`cargo test -p screenpipe-engine privacy_release` → **2 passed**（sqlite/http、hybrid/http e2e）；SecretStore `cargo test -p screenpipe-secrets` → **45 passed / 1 ignored**；低盘 `cargo test -p screenpipe-engine disk_pressure` → **11 passed**；LAN/API 认证 `cargo test -p screenpipe-engine recording_config::tests::listen_on_lan` → **3 passed**（LAN 强制开启 API auth）、`server::tests::api_auth` → **2 passed**（豁免面窄、仅活跃 pipe token）；暂停 `cargo test -p screenpipe-engine drm_detector` → **19 passed / 2 ignored**、`schedule_monitor` → **8 passed**；单 writer 见上；完整性 verifier 见上。
+- 未做/边界：资源采样未覆盖真实视/音频采集；低盘触发用进程内策略测试而非真实填满磁盘；SecretStore 的 keychain 行为沿用 T066 的 45/1 结果，本轮未重复 macOS 弹窗场景。真实采集启动与删除前基线对照均记 **blocked**，未以静态结论代替。
 
 ## 17. 网络矩阵
 
