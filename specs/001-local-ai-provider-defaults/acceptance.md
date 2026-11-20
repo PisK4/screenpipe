@@ -7,7 +7,7 @@
 **实施 checkout**: 主 checkout 保留既有规格 WIP。T002 交付在 `screenpipe-worktrees/local-ai-launcher-delivery` 完成。T004 起在 `screenpipe-worktrees/local-ai-provider-foundation`（`fix/local-ai-provider-foundation`）实施，基线 `08286a58e81548af019f8ffd01b9696dba984cc2`。
 **决定 A 修订基线**: `Master-2@01e9093478ebdda5f04c244419788899e24b9e2e`；Provider merge `dee87bb405f9e14409c6613a8901bc33d33904e9` 为祖先。此前 T002 静态观察点为 `a7c2174a142a92fc9a2c6c0ac7be563e0addf5f0`，历史快照和行号不静默改成新观察。
 **规格输入**: `specs/001-local-ai-provider-defaults/`；原始研究基线 `3adbad2b958e74407e0b5bd8ec4604877180246d`，不以研究 SHA 代替验收。
-**最新结论（2026-11-20）**: T002 launcher 交付已进入共同基线，复验见 §9.3。T004 在独立实施 worktree 完成，官方队列原生回归 16 项通过，见 §9.4。T005 内部用途接线完成，默认 feature 17 项及显式 e2e feature 1 项通过，见 §9.5；用途尚未用于运行期会话校验。T006 启动准入与连接快照补差已落盘，最新定向原生回归 61 项通过，managed/personal 隔离子进程各 1 项通过；同一集合在 local-edition+e2e feature 与非 local-edition 默认 feature 下也分别通过 61 项及两个模式 probe。尚缺完整启动路径的零前置副作用与真实 App 构建矩阵证据，保持 `[ ]`，详见 §9.6。T007–T010 的实现与局部验证见 §9.7–§9.10；T011 的 PID 身份与目录约束补差及局部测试见 §9.11；T012 的新装种子收敛与去订阅重播种见 §9.12；T013 的未配置保存豁免、已绑定探测/六类错误前置与发现 origin/重定向边界见 §9.13；T014 的两个 preset 入口绑定/保真/窄屏回归见 §9.14（部分实现；连接存在时编辑器内新建/切换 ACP 入口待补）；以上任务按依赖顺序因 T006 未闭合保持 `[ ]`。绑定已生成并通过检查（§9.9），原生产品验收仍待执行。编译期共享 fixture 目前只在实施 worktree，交付时须随代码纳入同一提交树。T017–T027 的实现与局部证据已分别记录于 §9.17–§9.27；T027 已接上四类后台入口的统一门禁，真实模型请求、两种构建完整矩阵及实机录制仍未运行；T028–T038 尚未完成。
+**最新结论（2026-11-20）**: T002 launcher 交付已进入共同基线，复验见 §9.3。T004 在独立实施 worktree 完成，官方队列原生回归 16 项通过，见 §9.4。T005 内部用途接线完成，默认 feature 17 项及显式 e2e feature 1 项通过，见 §9.5；用途尚未用于运行期会话校验。T006 启动准入与连接快照补差已落盘，最新定向原生回归 61 项通过，managed/personal 隔离子进程各 1 项通过；同一集合在 local-edition+e2e feature 与非 local-edition 默认 feature 下也分别通过 61 项及两个模式 probe。尚缺完整启动路径的零前置副作用与真实 App 构建矩阵证据，保持 `[ ]`，详见 §9.6。T007–T010 的实现与局部验证见 §9.7–§9.10；T011 的 PID 身份与目录约束补差及局部测试见 §9.11；T012 的新装种子收敛与去订阅重播种见 §9.12；T013 的未配置保存豁免、已绑定探测/六类错误前置与发现 origin/重定向边界见 §9.13；T014 的两个 preset 入口绑定/保真/窄屏回归见 §9.14（部分实现；连接存在时编辑器内新建/切换 ACP 入口待补）；以上任务按依赖顺序因 T006 未闭合保持 `[ ]`。绑定已生成并通过检查（§9.9），原生产品验收仍待执行。编译期共享 fixture 目前只在实施 worktree，交付时须随代码纳入同一提交树。T017–T027 的实现与局部证据已分别记录于 §9.17–§9.27；T027 已接上四类后台入口的统一门禁，真实模型请求、两种构建完整矩阵及实机录制仍未运行；T028 已完成 capture lane 接线与持久 OCR 读取，T029–T038 尚未完成，证据见 §9.28。
 
 ## 1. 本轮环境、checkout 与未提交差异
 
@@ -87,6 +87,7 @@ HEAD:   a7c2174a142a92fc9a2c6c0ac7be563e0addf5f0
 | T025 | 场景完成；App 未运行 | 每日总结按次确认、唯一默认及原生 limits 保真；补两条本地端点场景，与 T023 构成四格；验证与边界见 §9.25 |
 | T026 | 场景完成；App 未运行 | 两份桌面 Chat 场景改用合成本地模型与独立托管请求记录器，原首条消息交互断言保留；见 §9.26 |
 | T027 | 已完成，已勾选；真实后台请求未运行 | Activity、首启总结、Workflow、定时 Pipe 统一在入口前执行后台准入；有效连接从 connection 快照读取并丢弃产品 token，首启失败保持 writing 并延迟重试；见 §9.27 |
+| T028 | 已完成，已勾选；真实 capture 未运行 | lifecycle spec 增加显式 capture lane、macOS/TCC/设备/实例/端口/认证 fail-closed 前置、authenticated `/health` 与 OCR 持久记录读取；默认 lane 仍 `no-recording`，四类真实故障留给 T035；见 §9.28 |
 
 ## 3. Provider 历史复核与决定 A（最新 launcher 交付见 §9.3）
 
@@ -1128,6 +1129,29 @@ SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached SCREENPIPE_ENCRYPT_STORE=
 匹配 **34** 项：**33 passed / 0 failed / 1 ignored**，exit 0。ignored 项是隔离 admission probe 的子进程入口；父测试分别启动 `managed=false` 与 `managed=true` 子进程，两种模式各 **1 passed**。构建改写的四份 `src-tauri/gen/schemas/{acl-manifests,capabilities,desktop-schema,macOS-schema}.json` 已按指定路径还原；`git diff --check` 通过。
 
 边界：测试使用合成 Settings 与 loopback 连接数据，没有启动 Pi adapter，也没有向本地模型 fixture 发请求；不证明真实后台请求、托管请求计数、完整 `pi_start_inner` 零前置副作用或两种构建矩阵。后续完整 Q2 证据归 T031；首启总结实际生成仍须由 T031/T033 的相应验收提供。
+
+### 9.28 T028 capture lane 接线与持久 OCR 读取（2026-11-20，接线完成；实机故障验收由 T035 执行）
+
+`apps/screenpipe-app-tauri/e2e/specs/local-ai-preset-lifecycle.spec.ts` 增加由 `SCREENPIPE_E2E_LOCAL_AI_CAPTURE=true` 显式启用的 capture lane。普通生命周期测试继续使用 `no-recording`；capture lane 只接受 macOS、`onboarding,no-audio` 种子，并在读取数据前检查当前 launcher PID、独立非 3030 API 端口、启用认证、当前实例 API key、屏幕录制权限、健康状态和至少一个 active vision device。所有 API 读取带本轮认证头。
+
+持久读取 helper 认证查询 `/health`、`/vision/device/status` 和 `/search?content_type=ocr`；验证 `frames_db_written`、`frame_status`、设备 ID、正整数 `frame_id` 与合法时间戳，并以 `frame_id:timestamp_milliseconds` 识别 OCR 记录。基线和重复读取断言记录身份稳定；同文件已提供等待新持久 OCR 记录的 helper，供 T035 在故障期间比较基线与新增记录。本任务未插入合成数据，也未触发或伪造真实采集故障。
+
+在 `apps/screenpipe-app-tauri` 下完成前置检查：
+
+```bash
+SPECIFY_FEATURE_DIRECTORY=specs/001-local-ai-provider-defaults \
+SPECIFY_FEATURE_NO_PERSIST=1 \
+.specify/scripts/bash/check-prerequisites.sh --json --require-tasks --include-tasks
+bun x tsc -p e2e/tsconfig.json --noEmit
+git diff --check
+```
+
+- Spec Kit prerequisites：exit 0；requirements checklist 为 **16/16**。
+- E2E 全量类型检查：exit 2，报告 **47 条既有诊断**；本次修改的 lifecycle spec 为 **0 条新增诊断**，与既有基线一致。
+- `git diff --check`：exit 0。
+- capture lane 真实运行、TCC/设备采集、故障注入与恢复：**not-run**，由 T035 在独立测试 App/设备上验收。
+
+边界：本节证明 lane 前置与持久记录读取逻辑已接入，不证明真实帧在故障期间继续写入、重启后可读或 Provider 修复后重试成功；因此不构成 SC-005 通过。实际命令运行前再次确认 47 条诊断来自基线且本文件没有新增诊断；capture lane 由于依赖授权设备和独立 App，本轮没有启用。
 
 ## 10. 边界声明
 

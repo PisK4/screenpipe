@@ -36,13 +36,25 @@
  */
 
 import { resolve } from "node:path";
-import { E2E_DATA_DIR, E2E_RUN_ID } from "../helpers/app-launcher.js";
+import {
+  E2E_DATA_DIR,
+  E2E_RUN_ID,
+  E2E_SEED_FLAGS,
+  LOCAL_API_PORT,
+  getAppPid,
+} from "../helpers/app-launcher.js";
+import {
+  authHeaders,
+  fetchJson,
+  getLocalApiConfig,
+  type LocalApiConfig,
+} from "../helpers/api-utils.js";
 import {
   readGatewayLedger,
   waitForGatewayLedger,
 } from "../helpers/gateway-request-ledger.js";
 import { PiConversationHarness } from "../helpers/pi-conversation-harness.js";
-import { invokeOrThrow } from "../helpers/tauri.js";
+import { getPermissions, invokeOrThrow } from "../helpers/tauri.js";
 import {
   openHomeWindow,
   reloadAndWaitForHome,
@@ -78,6 +90,212 @@ const NO_KEY_PLACEHOLDER = "screenpipe-local-no-key";
 const SYNTHETIC_BYOK_KEY = "synthetic-lifecycle-byok-key";
 
 type JsonRecord = Record<string, any>;
+
+const captureLaneEnabled =
+  process.env.SCREENPIPE_E2E_LOCAL_AI_CAPTURE === "true";
+
+type CaptureHealth = {
+  frame_status?: string;
+  pipeline?: { frames_db_written?: number } | null;
+};
+
+type DurableCaptureRecord = {
+  frameId: number;
+  timestamp: string;
+  identity: string;
+};
+
+type CaptureSnapshot = {
+  observedAt: string;
+  framesDbWritten: number;
+  records: DurableCaptureRecord[];
+};
+
+function captureSeedFlags(): Set<string> {
+  return new Set(
+    E2E_SEED_FLAGS.split(",")
+      .map((flag) => flag.trim().toLowerCase())
+      .filter(Boolean),
+  );
+}
+
+function apiUrl(cfg: LocalApiConfig, path: string): string {
+  return `http://127.0.0.1:${cfg.port}${path}`;
+}
+
+async function readCaptureHealth(
+  cfg: LocalApiConfig,
+): Promise<CaptureHealth> {
+  const response = await fetchJson(apiUrl(cfg, "/health"), authHeaders(cfg.key));
+  if (!response.ok || typeof response.body !== "object" || response.body === null) {
+    throw new Error(
+      `authenticated /health failed: status=${response.status} ${response.error ?? ""}`,
+    );
+  }
+  const health = response.body as CaptureHealth;
+  const framesDbWritten = health.pipeline?.frames_db_written;
+  if (typeof framesDbWritten !== "number" || !Number.isFinite(framesDbWritten) || framesDbWritten < 0) {
+    throw new Error("/health.pipeline.frames_db_written is not a valid number");
+  }
+  return health;
+}
+
+async function readDurableOcrRecords(
+  cfg: LocalApiConfig,
+  sinceIso: string,
+): Promise<DurableCaptureRecord[]> {
+  if (!Number.isFinite(Date.parse(sinceIso))) {
+    throw new Error(`invalid OCR search start time: ${sinceIso}`);
+  }
+  const response = await fetchJson(
+    apiUrl(
+      cfg,
+      `/search?content_type=ocr&limit=50&start_time=${encodeURIComponent(sinceIso)}`,
+    ),
+    authHeaders(cfg.key),
+  );
+  if (!response.ok || typeof response.body !== "object" || response.body === null) {
+    throw new Error(
+      `authenticated OCR search failed: status=${response.status} ${response.error ?? ""}`,
+    );
+  }
+  const data = (response.body as { data?: unknown }).data;
+  if (!Array.isArray(data)) {
+    throw new Error("authenticated OCR search did not return a data array");
+  }
+
+  const records = data.map((row, index): DurableCaptureRecord => {
+    if (typeof row !== "object" || row === null) {
+      throw new Error(`OCR record ${index} is not an object`);
+    }
+    const record = row as { frame_id?: unknown; timestamp?: unknown };
+    if (!Number.isInteger(record.frame_id) || Number(record.frame_id) <= 0) {
+      throw new Error(`OCR record ${index} has no positive integer frame_id`);
+    }
+    if (
+      typeof record.timestamp !== "string" ||
+      !Number.isFinite(Date.parse(record.timestamp))
+    ) {
+      throw new Error(`OCR record ${index} has no valid timestamp`);
+    }
+    const frameId = Number(record.frame_id);
+    return {
+      frameId,
+      timestamp: record.timestamp,
+      identity: `${frameId}:${Date.parse(record.timestamp)}`,
+    };
+  });
+
+  return records.sort((left, right) => left.identity.localeCompare(right.identity));
+}
+
+async function readCaptureSnapshot(
+  cfg: LocalApiConfig,
+  sinceIso: string,
+): Promise<CaptureSnapshot> {
+  const health = await readCaptureHealth(cfg);
+  return {
+    observedAt: new Date().toISOString(),
+    framesDbWritten: health.pipeline!.frames_db_written!,
+    records: await readDurableOcrRecords(cfg, sinceIso),
+  };
+}
+
+async function waitForNewDurableOcrRecords(
+  cfg: LocalApiConfig,
+  sinceIso: string,
+  baseline: DurableCaptureRecord[],
+  label: string,
+): Promise<DurableCaptureRecord[]> {
+  const baselineIds = new Set(baseline.map((record) => record.identity));
+  let newRecords: DurableCaptureRecord[] = [];
+  await browser.waitUntil(
+    async () => {
+      const records = await readDurableOcrRecords(cfg, sinceIso);
+      newRecords = records.filter((record) => !baselineIds.has(record.identity));
+      return newRecords.length > 0;
+    },
+    {
+      timeout: t(75_000),
+      interval: 2_000,
+      timeoutMsg: `${label}: no new durable OCR frame_id/timestamp identity appeared`,
+    },
+  );
+  return newRecords;
+}
+
+async function requireCaptureLaneReady(): Promise<{
+  cfg: LocalApiConfig;
+  baselineSinceIso: string;
+  baseline: CaptureSnapshot;
+}> {
+  if (process.platform !== "darwin") {
+    throw new Error("local AI capture lane is supported only on macOS");
+  }
+  if (!captureLaneEnabled) {
+    throw new Error("set SCREENPIPE_E2E_LOCAL_AI_CAPTURE=true to run capture lane");
+  }
+  const seedFlags = captureSeedFlags();
+  if (seedFlags.has("no-recording")) {
+    throw new Error("capture lane seed must not include no-recording");
+  }
+  if (!seedFlags.has("onboarding") || !seedFlags.has("no-audio")) {
+    throw new Error("capture lane seed must include onboarding,no-audio");
+  }
+  if (getAppPid() === null) {
+    throw new Error("current App PID is not owned by this E2E launcher run");
+  }
+
+  const cfg = await getLocalApiConfig();
+  const configuredPort = Number(process.env.SCREENPIPE_PORT ?? LOCAL_API_PORT);
+  if (
+    cfg.port !== configuredPort ||
+    cfg.port !== LOCAL_API_PORT ||
+    cfg.port === 3030
+  ) {
+    throw new Error(
+      `capture lane API port must be this run's non-production port ${LOCAL_API_PORT}; received ${cfg.port}`,
+    );
+  }
+  if (!cfg.auth_enabled || !cfg.key?.trim()) {
+    throw new Error("capture lane requires this run's authenticated local API key");
+  }
+
+  const permissions = await getPermissions(false);
+  if (permissions.screenRecording !== "granted") {
+    throw new Error(
+      `capture lane requires screenRecording=granted; received ${permissions.screenRecording}`,
+    );
+  }
+
+  const health = await readCaptureHealth(cfg);
+  if (health.frame_status !== "ok") {
+    throw new Error(
+      `capture lane requires /health.frame_status=ok; received ${health.frame_status ?? "missing"}`,
+    );
+  }
+  const devicesResponse = await fetchJson(
+    apiUrl(cfg, "/vision/device/status"),
+    authHeaders(cfg.key),
+  );
+  if (!devicesResponse.ok || !Array.isArray(devicesResponse.body)) {
+    throw new Error(
+      `authenticated /vision/device/status failed: status=${devicesResponse.status}`,
+    );
+  }
+  const devices = devicesResponse.body as Array<{ id?: unknown; active?: unknown }>;
+  if (
+    devices.length === 0 ||
+    !devices.every((device) => Number.isInteger(device.id)) ||
+    !devices.some((device) => device.active === true)
+  ) {
+    throw new Error("capture lane requires real vision devices and at least one active device");
+  }
+
+  const baselineSinceIso = new Date(Date.now() - 60_000).toISOString();
+  const baseline = await readCaptureSnapshot(cfg, baselineSinceIso);
+  return { cfg, baselineSinceIso, baseline };
+}
 
 function preset(overrides: JsonRecord): JsonRecord {
   return {
@@ -554,6 +772,23 @@ describe("Local AI preset lifecycle", function () {
       baseline,
       "idle lifecycle lane",
     );
+  });
+
+  it("reads authenticated durable capture identities only in the opt-in capture lane", async function () {
+    if (!captureLaneEnabled) this.skip();
+
+    const { cfg, baselineSinceIso, baseline } =
+      await requireCaptureLaneReady();
+    const rereadRecords = await readDurableOcrRecords(cfg, baselineSinceIso);
+    const rereadIds = new Set(rereadRecords.map((record) => record.identity));
+
+    expect(Number.isFinite(baseline.framesDbWritten)).toBe(true);
+    expect(baseline.records.length).toBe(
+      new Set(baseline.records.map((record) => record.identity)).size,
+    );
+    expect(
+      baseline.records.every((record) => rereadIds.has(record.identity)),
+    ).toBe(true);
   });
 
   it("rejects a legacy Screenpipe Cloud preset with or without an old token, without a model request", async () => {
