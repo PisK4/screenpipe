@@ -167,21 +167,8 @@ eventkit-rs = { git = "https://github.com/screenpipe/eventkit-rs", rev = "9dd527
 screenpipe-redact = { path = "../../../crates/screenpipe-redact", features = ["onnx-coreml", "opf-text"] }
 image = "0.25.5"
 
-# Used only by the path-included `apps/screenpipe-app-tauri/src-tauri/src/enterprise/sync.rs`. Gated
-# behind enterprise-build via the `dep:thiserror` syntax in [features] so
-# cargo-machete (which doesn't follow `#[path = ...]` imports) doesn't flag
-# this as unused. Stays cross-platform — the EE sync compiles on Windows
-# too, so this CANNOT live under `cfg(not(target_os = "windows"))`.
-thiserror = { version = "1.0", optional = true }
-
-# Generic sync primitives (destination trait + ticketed pipeline + body
-# encryption). Used by `apps/screenpipe-app-tauri/src-tauri/src/enterprise/upload.rs` for the
-# direct-upload path. Gated behind enterprise-build for the same reason
-# as thiserror — `#[path = ...]` imports aren't followed by cargo-machete.
-screenpipe-sync = { path = "../../../crates/screenpipe-sync", optional = true }
-
-# Telemetry wire contract shared by Enterprise telemetry, consumer data sync,
-# and stable device identity initialization.
+# Telemetry wire contract shared by consumer data sync and stable device
+# identity initialization.
 screenpipe-telemetry-wire = { path = "../../../crates/screenpipe-telemetry-wire" }
 
 # jemalloc — aggressively returns freed pages to OS, reducing RSS bloat
@@ -284,7 +271,7 @@ futures-channel = "0.3.30"
 lazy_static = "1.5.0"
 
 [features]
-default = ["custom-protocol", "qwen3-asr", "parakeet", "enterprise-support"]
+default = ["custom-protocol", "qwen3-asr", "parakeet"]
 metal = ["screenpipe-audio/metal"]
 pulseaudio = ["screenpipe-audio/pulseaudio"]
 directml = ["screenpipe-engine/directml"]
@@ -303,14 +290,6 @@ custom-protocol = ["tauri/custom-protocol"]
 # Set by GitHub Actions release workflow - enables auto-updates
 # Source builds without this flag will show "auto-updates unavailable"
 official-build = []
-
-# The standard app includes managed capabilities; account/config selects them
-# at runtime. Keep the legacy package feature for existing MDM installations.
-enterprise-support = ["dep:thiserror", "dep:screenpipe-sync", "screenpipe-core/enterprise-build"]
-enterprise-build = [
-    "enterprise-support",
-    "screenpipe-config/enterprise-build",
-]
 
 qwen3-asr = ["screenpipe-engine/qwen3-asr"]
 parakeet = ["screenpipe-engine/parakeet"]
@@ -354,11 +333,9 @@ whisper-rs = { git = "https://github.com/EzraEllette/whisper-rs.git", rev = "b64
 [package.metadata.cargo-machete]
 # screenpipe-redact: workspace dep added for async PII reconciliation (PR #3188);
 # wiring lands in a follow-up. Cargo compiles it for the workspace either way.
-# thiserror: gated behind `enterprise-build` via `dep:thiserror`; cargo-machete
-# can't follow `#[path = ...]` imports into apps/screenpipe-app-tauri/src-tauri/src/enterprise/sync.rs.
 # eventkit-rs: lib crate is imported as `eventkit` (calendar.rs, permissions.rs);
 # cargo-machete matches the package name `eventkit_rs` so it can't see the use.
-ignored = ["tauri-utils", "screenpipe-redact", "thiserror", "screenpipe-sync", "screenpipe-telemetry-wire", "eventkit-rs"]
+ignored = ["tauri-utils", "screenpipe-redact", "screenpipe-telemetry-wire", "eventkit-rs"]
 
 [patch.crates-io]
 # macOS tray menus can outlive the Rust `Menu` that created them while the

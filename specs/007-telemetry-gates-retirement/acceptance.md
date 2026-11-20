@@ -559,6 +559,12 @@ T001 创建本文件时，主 checkout（`/Users/pis/workspace_intelligence/crea
 - 验证（前置 rustup PATH、`set -o pipefail`）：`bun run bindings:check` → **1 passed**，生成绑定企业命令/`ManagedTeamSkill*` NO_MATCH；`bun run test:tauri --no-run` → **exit 0**；`bun run test:tauri enterprise` → **2 passed / 0 failed**（T052 store 字段）；`bun run typecheck` → **exit 0**；`bun test scripts/native-build-queue.test.ts` → **6 pass**；定向 vitest → **51 passed**。
 - 残留分类：`enterprise_account` 等字段 → T052；`recovery_log::MEASUREMENT_FAILED`、Swift/Win `simplifiedUI` 解析、`skills.rs` managed-team 死代码 → T059；`evals/coding-agent` 历史夹具 → T058；`workflows-web` 企业预览与 runner 允许列表 → 范围外；`test:tauri enterprise` 运行时 fixture 与 0 企业请求 → T051。
 
+**T050 企业 Cargo 特性与依赖移除（2026-11-20，基线 `cd6a714c8`）**：
+- `src-tauri/Cargo.toml` 删除 `enterprise-support`/`enterprise-build` 特性、optional `thiserror`/`screenpipe-sync` 与 machete 忽略项，`default` 仅余 `custom-protocol`/`qwen3-asr`/`parakeet`；`build.rs` 删除企业特性互斥断言。
+- `screenpipe-config` 删除 `enterprise-build` 特性，consumer 默认硬编码（输入采集关闭、AI PII 脱敏关闭、`pii_backend=local`），行为与删除前 consumer 路径一致；`screenpipe-core` 删除特性与无调用方的团队技能函数/测试，保留 skill 资产供 engine `team` CLI 文档引用。
+- 验证：`cargo test -p screenpipe-config` **50 passed**；`cargo test -p screenpipe-core --lib agents::pi` **84 passed / 1 ignored**；`bun run test:tauri --no-run` **exit 0**（2m38s）；全仓 `rg` 企业特性 **NO_MATCH**。
+- 未做/边界：`screenpipe-telemetry-wire` 依赖与 `data_sync.rs` 企业分支 → T052；engine `team` CLI 子命令与 `screenpipe-team` skill 资产 → T058/T059 分类；`cloud-sync` 特性与 `screenpipe-sync` crate 本体按 T006 保留。
+
 ## 14. 同步
 
 `<未运行：T052–T057 写入 `cargo test -p screenpipe-engine && -p screenpipe-core && -p screenpipe-connect`、`test:tauri data_sync`/`sync`、前端测试与 MCP 测试；旧 token/设备/队列 fixture 启动结论、路由与工具不存在的验证。>`

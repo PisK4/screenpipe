@@ -1066,8 +1066,9 @@ impl Default for RecordingSettings {
     }
 }
 
+/// 个人版默认关闭剪贴板与键盘采集；显式配置仍可开启。
 fn default_disable_input_capture() -> bool {
-    !cfg!(feature = "enterprise-build")
+    true
 }
 
 fn default_true() -> bool {
@@ -1107,16 +1108,14 @@ fn default_pause_extraction_on_input_ms() -> u64 {
     150
 }
 
+/// 个人版保持删除前的 consumer 默认：AI PII 脱敏默认关闭，由桌面设置显式开启。
 fn default_ai_pii_redaction() -> bool {
-    cfg!(feature = "enterprise-build")
+    false
 }
 
+/// 个人版默认使用本地 PII 后端。
 fn default_pii_backend() -> String {
-    if cfg!(feature = "enterprise-build") {
-        "tinfoil".to_string()
-    } else {
-        "local".to_string()
-    }
+    "local".to_string()
 }
 
 /// Default redaction allow-list: secrets only. The safety baseline —
@@ -1161,18 +1160,14 @@ fn default_hd_recording_interval_ms() -> u64 {
 #[cfg(test)]
 mod tests {
     #[test]
-    fn pii_defaults_follow_build_and_preserve_explicit_choices() {
-        let enterprise = cfg!(feature = "enterprise-build");
+    fn pii_defaults_are_local_and_preserve_explicit_choices() {
         let defaults = RecordingSettings::default();
         let missing: RecordingSettings = serde_json::from_str("{}").unwrap();
         for settings in [defaults, missing] {
-            assert_eq!(settings.use_pii_removal, enterprise);
-            assert_eq!(settings.async_pii_redaction, enterprise);
-            assert_eq!(settings.async_image_pii_redaction, enterprise);
-            assert_eq!(
-                settings.pii_backend,
-                if enterprise { "tinfoil" } else { "local" }
-            );
+            assert!(!settings.use_pii_removal);
+            assert!(!settings.async_pii_redaction);
+            assert!(!settings.async_image_pii_redaction);
+            assert_eq!(settings.pii_backend, "local");
         }
         for enabled in [true, false] {
             for backend in ["local", "tinfoil"] {
@@ -1192,13 +1187,12 @@ mod tests {
     }
 
     #[test]
-    fn input_capture_defaults_follow_build_and_preserve_explicit_choices() {
-        let disabled = !cfg!(feature = "enterprise-build");
+    fn input_capture_defaults_are_disabled_and_preserve_explicit_choices() {
         let defaults = RecordingSettings::default();
         let missing: RecordingSettings = serde_json::from_value(serde_json::json!({})).unwrap();
         for settings in [defaults, missing] {
-            assert_eq!(settings.disable_clipboard_capture, disabled);
-            assert_eq!(settings.disable_keyboard_capture, disabled);
+            assert!(settings.disable_clipboard_capture);
+            assert!(settings.disable_keyboard_capture);
         }
         for explicit in [true, false] {
             let settings: RecordingSettings = serde_json::from_value(serde_json::json!({
