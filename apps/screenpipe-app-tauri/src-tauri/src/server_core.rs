@@ -22,7 +22,7 @@ use screenpipe_audio::transcription::stt::{
 };
 use screenpipe_db::DatabaseManager;
 use screenpipe_engine::{
-    analytics, hot_frame_cache::HotFrameCache, power::PowerManagerHandle, server::bind_listener,
+    hot_frame_cache::HotFrameCache, power::PowerManagerHandle, server::bind_listener,
     start_power_manager_with_pref, start_sleep_monitor, RecordingConfig, ResourceTelemetryReporter,
     SCServer,
 };
@@ -367,11 +367,7 @@ impl ServerCore {
 
         // --- Environment setup ---
         std::env::set_var("SCREENPIPE_FD_LIMIT", "8192");
-        if !config.analytics_id.is_empty() {
-            std::env::set_var("SCREENPIPE_ANALYTICS_ID", &config.analytics_id);
-        }
-        // Tag engine telemetry as the desktop app (vs cli / source) so WAU can be
-        // split by distribution. Respect an explicit override (e.g. enterprise embeds).
+        // 标识桌面 App 拉起的 engine（用于 CLI 提示判断）。允许显式覆盖（如企业嵌入）。
         if std::env::var("SCREENPIPE_DISTRIBUTION").is_err() {
             std::env::set_var("SCREENPIPE_DISTRIBUTION", "desktop-app");
         }

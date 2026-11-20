@@ -1307,11 +1307,6 @@ pub struct OnboardingStore {
     pub first_run_summary_error: Option<String>,
     #[serde(rename = "firstRunSummaryTelemetryVersion", default)]
     pub first_run_summary_telemetry_version: u8,
-    /// Written only when this app version creates the install's first
-    /// onboarding record. Existing records deserialize to false, and reset
-    /// clears it, so onboarding replay can never enter the experiment.
-    #[serde(rename = "trialActivationFreshInstall", default)]
-    pub trial_activation_fresh_install: bool,
 }
 
 impl Default for OnboardingStore {
@@ -1327,7 +1322,6 @@ impl Default for OnboardingStore {
             first_run_summary_notification_id: None,
             first_run_summary_error: None,
             first_run_summary_telemetry_version: 0,
-            trial_activation_fresh_install: false,
         }
     }
 }
@@ -1336,58 +1330,7 @@ fn default_first_run_summary_phase() -> String {
     "idle".to_string()
 }
 
-pub const TRIAL_ACTIVATION_SUMMARY_STEP: &str = "trial-activation-v1-summary";
-pub const TRIAL_ACTIVATION_PAYWALL_STEP: &str = "trial-activation-v1-paywall";
-pub const TRIAL_ACTIVATION_UNLOCKED_STEP: &str = "trial-activation-v1-unlocked";
-// Set false in a later release to migrate every persisted treatment install
-// out of the gate, including offline users who cannot receive the PostHog
-// force-unlock flag.
-pub const TRIAL_ACTIVATION_ROLLOUT_ENABLED: bool = true;
-
-pub fn trial_activation_dev_force_enabled() -> bool {
-    cfg!(debug_assertions) && option_env!("SCREENPIPE_TRIAL_ACTIVATION_DEV") == Some("1")
-}
-
 impl OnboardingStore {
-    fn new_install() -> Self {
-        Self {
-            trial_activation_fresh_install: true,
-            ..Self::default()
-        }
-    }
-
-    /// The summary-first trial treatment keeps product surfaces behind the
-    /// first valid summary and the card-backed trial. Settings and connection
-    /// setup are explicitly exempted by the window/router callers.
-    pub fn blocks_trial_activation_app(&self) -> bool {
-        self.trial_activation_fresh_install
-            && self.is_completed
-            && matches!(
-                self.current_step.as_deref(),
-                Some(TRIAL_ACTIVATION_SUMMARY_STEP | TRIAL_ACTIVATION_PAYWALL_STEP)
-            )
-    }
-
-    /// Capture is required while the first result is being built. It stops
-    /// only after that result has actually rendered and the durable paywall
-    /// sentinel is written.
-    pub fn blocks_trial_activation_recording(&self) -> bool {
-        self.trial_activation_fresh_install
-            && self.is_completed
-            && self.current_step.as_deref() == Some(TRIAL_ACTIVATION_PAYWALL_STEP)
-    }
-
-    fn apply_trial_activation_rollout(&mut self, enabled: bool) -> bool {
-        if enabled
-            || (!self.blocks_trial_activation_app()
-                && !self.blocks_trial_activation_recording())
-        {
-            return false;
-        }
-        self.current_step = Some(TRIAL_ACTIVATION_UNLOCKED_STEP.to_string());
-        true
-    }
-
     pub fn get(app: &AppHandle) -> Result<Option<Self>, String> {
         let store = get_store(app, None).map_err(|e| e.to_string())?;
 
@@ -1442,7 +1385,6 @@ impl OnboardingStore {
         self.is_completed = false;
         self.completed_at = None;
         self.current_step = None;
-        self.trial_activation_fresh_install = false;
         self.first_run_summary_phase = "idle".to_string();
         self.first_run_summary_started_at = None;
         self.first_run_summary_chat_id = None;
@@ -1451,42 +1393,6 @@ impl OnboardingStore {
         self.first_run_summary_error = None;
         self.first_run_summary_telemetry_version = 0;
     }
-}
-
-const TRIAL_ACTIVATION_INSTALL_MARKER: &str = "trialActivationFreshInstallV1";
-
-fn initialize_trial_activation_install_marker(
-    settings: &mut SettingsStore,
-    is_new_store: bool,
-    can_run_migrations: bool,
-) -> bool {
-    if !can_run_migrations || settings.extra.contains_key(TRIAL_ACTIVATION_INSTALL_MARKER) {
-        return false;
-    }
-    settings.extra.insert(
-        TRIAL_ACTIVATION_INSTALL_MARKER.to_string(),
-        Value::Bool(is_new_store),
-    );
-    true
-}
-
-fn take_trial_activation_fresh_install_marker(app: &AppHandle) -> bool {
-    let Some(mut settings) = SettingsStore::get(app).ok().flatten() else {
-        return false;
-    };
-    if settings
-        .extra
-        .get(TRIAL_ACTIVATION_INSTALL_MARKER)
-        .and_then(Value::as_bool)
-        != Some(true)
-    {
-        return false;
-    }
-    settings.extra.insert(
-        TRIAL_ACTIVATION_INSTALL_MARKER.to_string(),
-        Value::Bool(false),
-    );
-    settings.save(app).is_ok()
 }
 
 fn deserialize_null_as_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
@@ -1859,8 +1765,6 @@ pub struct AIPreset {
     pub model: String,
     #[serde(rename = "defaultPreset")]
     pub default_preset: bool,
-    #[serde(rename = "enterpriseManaged", default)]
-    pub enterprise_managed: bool,
     #[serde(rename = "apiKey")]
     pub api_key: Option<String>,
     #[serde(rename = "maxContextChars")]
@@ -1886,7 +1790,6 @@ impl Default for AIPreset {
             url: "https://api.screenpipe.com/v1".to_string(),
             model: "qwen/qwen3.5-flash-02-23".to_string(),
             default_preset: false,
-            enterprise_managed: false,
             api_key: None,
             max_context_chars: 512000,
             max_tokens: 4096,
@@ -1905,15 +1808,10 @@ pub struct User {
     pub token: Option<String>,
     pub clerk_id: Option<String>,
     pub api_key: Option<String>,
-    pub credits: Option<Credits>,
-    pub stripe_connected: Option<bool>,
-    pub stripe_account_status: Option<String>,
     pub github_username: Option<String>,
     pub bio: Option<String>,
     pub website: Option<String>,
     pub contact: Option<String>,
-    pub cloud_subscribed: Option<bool>,
-    pub credits_balance: Option<i32>,
     pub app_entitled: Option<bool>,
     pub subscription_plan: Option<String>,
     pub entitlement: Option<serde_json::Value>,
@@ -1930,15 +1828,10 @@ impl Default for User {
             token: None,
             clerk_id: None,
             api_key: None,
-            credits: None,
-            stripe_connected: None,
-            stripe_account_status: None,
             github_username: None,
             bio: None,
             website: None,
             contact: None,
-            cloud_subscribed: None,
-            credits_balance: None,
             app_entitled: None,
             subscription_plan: None,
             entitlement: None,
@@ -2022,13 +1915,6 @@ fn entitlement_feature(entitlement: &serde_json::Value, feature: &str) -> bool {
         .unwrap_or(false)
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum LocalPlanPolicy {
-    VerifiedFree,
-    VerifiedPaid,
-    Unknown,
-}
-
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub enum AudioEngineFallbackReason {
@@ -2062,18 +1948,6 @@ pub struct AudioEngineResolution {
     pub requested: String,
     pub active: String,
     pub fallback_reason: Option<AudioEngineFallbackReason>,
-}
-
-#[derive(Serialize, Deserialize, Type, Clone)]
-#[serde(default)]
-pub struct Credits {
-    pub amount: i32,
-}
-
-impl Default for Credits {
-    fn default() -> Self {
-        Self { amount: 0 }
-    }
 }
 
 #[derive(Serialize, Deserialize, Type, Clone)]
@@ -2171,7 +2045,6 @@ impl Default for SettingsStore {
             url: String::new(),
             model: String::new(),
             default_preset: true,
-            enterprise_managed: false,
             api_key: None,
             max_context_chars: 128000,
             max_tokens: 4096,
@@ -2186,8 +2059,6 @@ impl Default for SettingsStore {
                 monitor_ids: vec!["default".to_string()],
                 audio_devices: vec!["default".to_string()],
                 use_pii_removal: true,
-                analytics_id: uuid::Uuid::new_v4().to_string(),
-                analytics_enabled: !crate::local_edition::ENABLED,
                 ignored_windows,
                 ..screenpipe_config::RecordingSettings::default()
             },
@@ -2559,43 +2430,7 @@ impl SettingsStore {
         {
             config.port = p;
         }
-        config.max_non_template_pipes = self.restricts_paid_local_features().then_some(2);
         config
-    }
-
-    fn has_verified_free_plan(&self) -> bool {
-        if !self.has_account_identity()
-            || self.user.cloud_subscribed == Some(true)
-            || !self
-                .user
-                .subscription_plan
-                .as_deref()
-                .is_some_and(|plan| plan.eq_ignore_ascii_case("none"))
-        {
-            return false;
-        }
-
-        self.user.entitlement.as_ref().is_some_and(|entitlement| {
-            let source_is_paid_override = entitlement
-                .get("source")
-                .and_then(serde_json::Value::as_str)
-                .is_some_and(|source| {
-                    matches!(
-                        source.to_ascii_lowercase().as_str(),
-                        "manual" | "enterprise" | "lifetime" | "dev"
-                    )
-                });
-            !source_is_paid_override
-                && !entitlement_has_future_grace(entitlement)
-                && entitlement
-                .get("plan")
-                .and_then(serde_json::Value::as_str)
-                .is_some_and(|plan| plan.eq_ignore_ascii_case("none"))
-                // Once a successful account refresh marks this install free,
-                // keep the local policy while offline. A later paid refresh
-                // clears it; merely waiting 72 hours must not unlock limits.
-                && entitlement_was_verified(entitlement)
-        })
     }
 
     fn has_verified_paid_plan(&self) -> bool {
@@ -2647,43 +2482,11 @@ impl SettingsStore {
             || (entitlement_checked_recently(entitlement) && entitlement_active(entitlement))
     }
 
-    /// Local paid-only behavior is unlocked only by internally consistent,
-    /// server-verified plan evidence. Missing, conflicting, stale-paid, and
-    /// future-dated evidence remains explicitly unknown.
-    pub(crate) fn local_plan_policy(&self) -> LocalPlanPolicy {
-        if self.has_verified_paid_plan() {
-            LocalPlanPolicy::VerifiedPaid
-        } else if self.has_verified_free_plan() {
-            LocalPlanPolicy::VerifiedFree
-        } else {
-            LocalPlanPolicy::Unknown
-        }
-    }
-
-    /// True for verified Free or missing/conflicting/unverified plan truth.
-    pub(crate) fn is_free_or_unattributed_user(&self) -> bool {
-        self.local_plan_policy() != LocalPlanPolicy::VerifiedPaid
-    }
-
-    pub(crate) fn restricts_paid_local_features(&self) -> bool {
-        !crate::local_edition::personal_access(self) && self.is_free_or_unattributed_user()
-    }
-
     pub(crate) fn has_account_identity(&self) -> bool {
         [self.user.id.as_deref(), self.user.clerk_id.as_deref()]
             .into_iter()
             .flatten()
             .any(|id| !id.trim().is_empty())
-    }
-
-    pub fn app_entitled_or_dev(&self) -> bool {
-        // Debug builds (`bun tauri dev`, e2e, signed dev builds) are never gated.
-        // Release builds must not be bypassable via a runtime env var.
-        if cfg!(debug_assertions) {
-            return true;
-        }
-
-        self.has_current_app_entitlement()
     }
 
     fn has_current_app_entitlement(&self) -> bool {
@@ -2824,11 +2627,8 @@ impl SettingsStore {
 ///
 /// Enterprise builds retain the fields because a managed deployment may still
 /// use the dormant-UI lifecycle independently of the consumer settings page.
-fn restore_headed_mode_for_consumer(
-    settings: &mut SettingsStore,
-    is_enterprise_build: bool,
-) -> bool {
-    if is_enterprise_build || (!settings.headless && !settings.headless_record_only) {
+fn restore_headed_mode_for_consumer(settings: &mut SettingsStore) -> bool {
+    if !settings.headless && !settings.headless_record_only {
         return false;
     }
 
@@ -2840,11 +2640,8 @@ fn restore_headed_mode_for_consumer(
 /// Retire the consumer timeline switch in favor of sidebar customization.
 /// Preserve screenshot consent and custom layout, and clear the legacy gate so
 /// users can restore Timeline from the sidebar without restarting capture.
-fn migrate_timeline_visibility_to_sidebar(
-    settings: &mut SettingsStore,
-    is_enterprise_build: bool,
-) -> bool {
-    if is_enterprise_build || !settings.recording.disable_timeline {
+fn migrate_timeline_visibility_to_sidebar(settings: &mut SettingsStore) -> bool {
+    if !settings.recording.disable_timeline {
         return false;
     }
     let layout = settings
@@ -2965,15 +2762,9 @@ pub fn init_store(app: &AppHandle) -> Result<SettingsStore, String> {
         }
         Err(e) => {
             is_new_store = false;
-            // Falling straight through to defaults here disabled the product.
-            //
-            // Defaults carry no account and no plan, so `local_plan_policy()`
-            // reads `Unknown`, the consumer recording gate refuses with
-            // `account_required`, and the engine never starts — `boot_phase`
-            // stays `idle` while onboarding waits on a readiness signal that
-            // cannot arrive. And because the bad file was deliberately left in
-            // place, it repeated on every launch: 178 Windows users on 2.6.21
-            // relaunched 6.5 times each and never once reached a started engine.
+            // Falling straight through to defaults here silently discarded the
+            // user's settings, and because the bad file was left in place the
+            // loss repeated on every launch.
             //
             // L2 already restores a snapshot when store.bin *parses* but is
             // degraded. A torn file — exactly what `durable_write`'s old shared
@@ -3019,18 +2810,6 @@ pub fn init_store(app: &AppHandle) -> Result<SettingsStore, String> {
             }
         }
     };
-
-    // Installation provenance is decided exactly once, where we still know
-    // whether this app created the settings store. Existing stores migrate to
-    // false; new stores receive a one-shot marker consumed by onboarding.
-    // Account plan, database timing, and onboarding replay cannot create it.
-    if initialize_trial_activation_install_marker(
-        &mut store,
-        is_new_store,
-        can_run_settings_migrations,
-    ) {
-        should_save = true;
-    }
 
     // Tier detection. Two cases:
     // - New install: detect tier AND apply tier defaults (video_quality, power_mode, etc.)
@@ -3105,17 +2884,14 @@ pub fn init_store(app: &AppHandle) -> Result<SettingsStore, String> {
         }
     }
 
-    let managed_mode = crate::app_mode::for_settings(&store);
-    if restore_headed_mode_for_consumer(&mut store, managed_mode) {
+    if restore_headed_mode_for_consumer(&mut store) {
         tracing::info!(
             "settings migration: restored headed UI and scheduled pipe runs for consumer install"
         );
         should_save = true;
     }
 
-    if can_run_settings_migrations
-        && migrate_timeline_visibility_to_sidebar(&mut store, managed_mode)
-    {
+    if can_run_settings_migrations && migrate_timeline_visibility_to_sidebar(&mut store) {
         should_save = true;
     }
 
@@ -3129,8 +2905,7 @@ pub fn init_store(app: &AppHandle) -> Result<SettingsStore, String> {
         should_save = true;
     }
 
-    if !managed_mode
-        && !crate::local_edition::ENABLED
+    if !crate::local_edition::ENABLED
         && can_run_settings_migrations
         && migrate_remote_logs_default_enabled(&mut store)
     {
@@ -3143,11 +2918,8 @@ pub fn init_store(app: &AppHandle) -> Result<SettingsStore, String> {
             // only true when the block is transient. The documented Windows
             // causes — antivirus, Controlled Folder Access, OneDrive — are
             // usually *persistent*, and every later save fails the same way.
-            // That includes the save that persists the account's verified plan,
-            // and without a persisted plan `local_plan_policy()` reads Unknown,
-            // the recording gate refuses with `account_required`, and the engine
-            // never starts. So this is not "not worth paging about": it is one
-            // of the two ways recording silently turns itself off on Windows.
+            // A persistent save failure silently loses the user's settings, so
+            // this is not "not worth paging about".
             //
             // Reported at error. The old level was chosen so Sentry would skip
             // it, which is exactly why the Windows onboarding collapse ran 25
@@ -3167,28 +2939,13 @@ pub fn init_onboarding_store(app: &AppHandle) -> Result<OnboardingStore, String>
     println!("Initializing onboarding store");
 
     let (onboarding, should_save) = match OnboardingStore::get(app) {
-        Ok(Some(mut onboarding)) => {
-            let should_save =
-                onboarding.apply_trial_activation_rollout(TRIAL_ACTIVATION_ROLLOUT_ENABLED);
-            (onboarding, should_save)
-        }
-        Ok(None) => {
-            let onboarding = if take_trial_activation_fresh_install_marker(app) {
-                OnboardingStore::new_install()
-            } else {
-                tracing::info!(
-                    "missing onboarding record with existing app data — trial activation disabled"
-                );
-                OnboardingStore::default()
-            };
-            (onboarding, true)
-        }
+        Ok(Some(onboarding)) => (onboarding, false),
+        Ok(None) => (OnboardingStore::default(), true),
         Err(e) => {
             // Defaults mean "onboarding not completed", so an unreadable store
             // silently replays setup for someone who already finished it. The
-            // fail-closed fresh-install marker prevents that recovery path from
-            // entering trial activation. The original file still survives for
-            // recovery, but this is a user-visible reset and must be reported.
+            // original file still survives for recovery, but this is a
+            // user-visible reset and must be reported.
             tracing::error!(
                 "failed to deserialize onboarding store, falling back to defaults \
                  (file preserved) — setup will replay for this install: {}",
@@ -3447,106 +3204,6 @@ mod tests {
     const FALLBACK_ENGINE: &str = "whisper-large-v3-turbo-quantized";
 
     #[test]
-    fn trial_activation_blocks_product_but_not_capture_until_paywall() {
-        let mut onboarding = OnboardingStore::new_install();
-        onboarding.complete();
-
-        // Existing installs may retain any historical onboarding step. Only
-        // the versioned treatment sentinels can enroll them into this gate.
-        for legacy_step in ["engine", "timeline", "acquisition", "summary", "paywall"] {
-            onboarding.current_step = Some(legacy_step.to_string());
-            assert!(!onboarding.blocks_trial_activation_app());
-            assert!(!onboarding.blocks_trial_activation_recording());
-        }
-
-        onboarding.current_step = Some(TRIAL_ACTIVATION_SUMMARY_STEP.to_string());
-
-        assert!(onboarding.blocks_trial_activation_app());
-        assert!(!onboarding.blocks_trial_activation_recording());
-
-        onboarding.current_step = Some(TRIAL_ACTIVATION_PAYWALL_STEP.to_string());
-        assert!(onboarding.blocks_trial_activation_app());
-        assert!(onboarding.blocks_trial_activation_recording());
-
-        onboarding.current_step = Some(TRIAL_ACTIVATION_UNLOCKED_STEP.to_string());
-        assert!(!onboarding.blocks_trial_activation_app());
-        assert!(!onboarding.blocks_trial_activation_recording());
-    }
-
-    #[test]
-    fn upgraded_and_reset_installs_never_become_trial_activation_eligible() {
-        let mut upgraded: OnboardingStore = serde_json::from_value(json!({
-            "isCompleted": true,
-            "completedAt": "2026-08-01T00:00:00Z",
-            "currentStep": TRIAL_ACTIVATION_PAYWALL_STEP
-        }))
-        .unwrap();
-
-        assert!(!upgraded.trial_activation_fresh_install);
-        assert!(!upgraded.blocks_trial_activation_app());
-        assert!(!upgraded.blocks_trial_activation_recording());
-
-        upgraded.reset();
-        assert!(!upgraded.trial_activation_fresh_install);
-
-        let mut fresh = OnboardingStore::new_install();
-        fresh.reset();
-        assert!(!fresh.trial_activation_fresh_install);
-    }
-
-    #[test]
-    fn trial_activation_install_marker_is_true_only_for_a_new_settings_store() {
-        let mut fresh = SettingsStore::default();
-        assert!(initialize_trial_activation_install_marker(
-            &mut fresh, true, true
-        ));
-        assert_eq!(
-            fresh
-                .extra
-                .get(TRIAL_ACTIVATION_INSTALL_MARKER)
-                .and_then(Value::as_bool),
-            Some(true)
-        );
-
-        let mut upgraded = SettingsStore::default();
-        assert!(initialize_trial_activation_install_marker(
-            &mut upgraded,
-            false,
-            true
-        ));
-        assert_eq!(
-            upgraded
-                .extra
-                .get(TRIAL_ACTIVATION_INSTALL_MARKER)
-                .and_then(Value::as_bool),
-            Some(false)
-        );
-        assert!(!initialize_trial_activation_install_marker(
-            &mut upgraded,
-            true,
-            true
-        ));
-    }
-
-    #[test]
-    fn disabling_trial_activation_rollout_durably_unlocks_enrolled_installs() {
-        for step in [TRIAL_ACTIVATION_SUMMARY_STEP, TRIAL_ACTIVATION_PAYWALL_STEP] {
-            let mut onboarding = OnboardingStore::new_install();
-            onboarding.complete();
-            onboarding.current_step = Some(step.to_string());
-
-            assert!(onboarding.apply_trial_activation_rollout(false));
-            assert_eq!(
-                onboarding.current_step.as_deref(),
-                Some(TRIAL_ACTIVATION_UNLOCKED_STEP)
-            );
-            assert!(!onboarding.blocks_trial_activation_app());
-            assert!(!onboarding.blocks_trial_activation_recording());
-            assert!(!onboarding.apply_trial_activation_rollout(false));
-        }
-    }
-
-    #[test]
     fn auto_update_defaults_to_enabled() {
         assert!(SettingsStore::default().auto_update);
     }
@@ -3596,6 +3253,42 @@ mod tests {
         .unwrap();
         assert!(!legacy.show_shortcut_overlay);
         assert_eq!(legacy.shortcut_overlay_snoozed_until, Some(4_102_444_800));
+    }
+
+    #[test]
+    fn retired_telemetry_and_plan_keys_still_load_from_an_old_store() {
+        // 旧 store 里残留的遥测/套餐键不得阻止加载，其余设置与凭据必须保留。
+        let settings: SettingsStore = serde_json::from_value(json!({
+            "aiPresets": [],
+            "analyticsEnabled": true,
+            "analyticsId": "posthog-uuid",
+            "port": 3031,
+            "disableAudio": true,
+            "user": {
+                "id": "user-fixture",
+                "token": "token-fixture",
+                "api_key": "api-key-fixture",
+                "credits": { "amount": 10 },
+                "stripe_connected": true,
+                "stripe_account_status": "active",
+                "cloud_subscribed": true,
+                "credits_balance": 10
+            }
+        }))
+        .unwrap();
+        assert_eq!(settings.recording.port, 3031);
+        assert!(settings.recording.disable_audio);
+        assert_eq!(settings.user.id.as_deref(), Some("user-fixture"));
+        assert_eq!(settings.user.token.as_deref(), Some("token-fixture"));
+        assert_eq!(settings.user.api_key.as_deref(), Some("api-key-fixture"));
+        // 宽读把未知顶层键留在 extra，回写不丢数据。
+        assert_eq!(
+            settings.extra.get("analyticsId").and_then(|v| v.as_str()),
+            Some("posthog-uuid")
+        );
+        // user 内的已退役商业键不再进类型，也不会被回写。
+        let roundtrip = serde_json::to_value(&settings).unwrap();
+        assert!(roundtrip["user"].get("credits").is_none());
     }
 
     #[test]
@@ -3700,19 +3393,10 @@ mod tests {
             ..Default::default()
         };
 
-        assert!(restore_headed_mode_for_consumer(&mut consumer, false));
+        assert!(restore_headed_mode_for_consumer(&mut consumer));
         assert!(!consumer.headless);
         assert!(!consumer.headless_record_only);
-        assert!(!restore_headed_mode_for_consumer(&mut consumer, false));
-
-        let mut enterprise = SettingsStore {
-            headless: true,
-            headless_record_only: true,
-            ..Default::default()
-        };
-        assert!(!restore_headed_mode_for_consumer(&mut enterprise, true));
-        assert!(enterprise.headless);
-        assert!(enterprise.headless_record_only);
+        assert!(!restore_headed_mode_for_consumer(&mut consumer));
     }
 
     #[test]
@@ -3727,7 +3411,7 @@ mod tests {
                     "order": ["timeline", "home", "meetings"], "hidden": ["pipes"]
                 }),
             );
-            assert!(migrate_timeline_visibility_to_sidebar(&mut settings, false));
+            assert!(migrate_timeline_visibility_to_sidebar(&mut settings));
             assert!(!settings.recording.disable_timeline);
             assert_eq!(settings.recording.disable_screenshots, screenshots_disabled);
             assert_eq!(
@@ -3740,10 +3424,7 @@ mod tests {
             let mut reloaded: SettingsStore =
                 serde_json::from_value(serde_json::to_value(&settings).unwrap()).unwrap();
             reloaded.extra.get_mut("sidebarNavLayout").unwrap()["hidden"] = serde_json::json!([]);
-            assert!(!migrate_timeline_visibility_to_sidebar(
-                &mut reloaded,
-                false
-            ));
+            assert!(!migrate_timeline_visibility_to_sidebar(&mut reloaded));
             assert_eq!(
                 reloaded.extra["sidebarNavLayout"]["hidden"],
                 serde_json::json!([])
@@ -3752,18 +3433,12 @@ mod tests {
     }
 
     #[test]
-    fn timeline_visibility_migration_preserves_defaults_and_enterprise() {
+    fn timeline_visibility_migration_preserves_defaults() {
         let mut settings = SettingsStore::default();
-        assert!(!migrate_timeline_visibility_to_sidebar(
-            &mut settings,
-            false
-        ));
+        assert!(!migrate_timeline_visibility_to_sidebar(&mut settings));
         assert!(!settings.extra.contains_key("sidebarNavLayout"));
         settings.recording.disable_timeline = true;
-        assert!(!migrate_timeline_visibility_to_sidebar(&mut settings, true));
-        assert!(settings.recording.disable_timeline);
-        assert!(!settings.extra.contains_key("sidebarNavLayout"));
-        assert!(migrate_timeline_visibility_to_sidebar(&mut settings, false));
+        assert!(migrate_timeline_visibility_to_sidebar(&mut settings));
         assert_eq!(
             settings.extra["sidebarNavLayout"]["hidden"],
             serde_json::json!(["brain", "timeline"])
@@ -3882,111 +3557,9 @@ mod tests {
     }
 
     #[test]
-    fn stale_legacy_cloud_subscribed_does_not_count_as_app_entitled() {
-        let mut store = SettingsStore::default();
-        store.user.token = Some("token".to_string());
-        store.user.cloud_subscribed = Some(true);
-        store.user.entitlement = None;
-
-        assert!(!store.has_current_app_entitlement());
-    }
-
-    #[test]
-    fn fresh_app_entitlement_counts_as_app_entitled() {
-        let mut store = SettingsStore::default();
-        store.user.id = Some("user_paid".to_string());
-        store.user.token = Some("token".to_string());
-        store.user.cloud_subscribed = Some(false);
-        store.user.app_entitled = Some(true);
-        store.user.subscription_plan = Some("standard".to_string());
-        store.user.entitlement = Some(json!({
-            "active": true,
-            "plan": "standard",
-            "source": "subscription",
-            "checked_at": chrono::Utc::now().to_rfc3339(),
-            "features": { "app": true, "cloud": false }
-        }));
-
-        assert!(store.has_current_app_entitlement());
-    }
-
-    #[test]
-    fn explicit_app_entitlement_denial_overrides_cached_entitlement_blob() {
-        let mut store = SettingsStore::default();
-        store.user.token = Some("token".to_string());
-        store.user.cloud_subscribed = Some(true);
-        store.user.app_entitled = Some(false);
-        store.user.entitlement = Some(json!({
-            "active": true,
-            "plan": "pro",
-            "source": "subscription",
-            "checked_at": chrono::Utc::now().to_rfc3339(),
-            "features": { "app": true, "cloud": true }
-        }));
-
-        assert!(!store.has_current_app_entitlement());
-    }
-
-    /// An unreadable store must not read as "signed out".
-    ///
-    /// `SettingsStore::get` substitutes `SettingsStore::default()` when the read
-    /// fails. A defaulted store carries no account and no plan, so
-    /// `local_plan_policy()` is `Unknown`, and the consumer recording gate
-    /// (`recording_access_policy(.., has_verified_local_plan = false, ..)`,
-    /// already asserted false in recording.rs) refuses to start the engine with
-    /// `account_required`. The engine then never starts, `boot_phase` stays
-    /// `idle`, and onboarding waits on a readiness signal that cannot arrive.
-    ///
-    /// That is a lockout caused by an unreadable file rather than by the user's
-    /// actual entitlement, and it is durable: 178 Windows users on 2.6.21
-    /// relaunched 6.5 times each and never once reached a started engine.
-    /// Conflating the two states is the defect; this pins the conflation.
-    #[test]
-    fn unreadable_store_defaults_to_unknown_and_locks_the_engine_out() {
-        // What a failed read hands the gate.
-        assert_eq!(
-            SettingsStore::default().local_plan_policy(),
-            LocalPlanPolicy::Unknown,
-            "a defaulted store must be Unknown — this is what gates the engine off"
-        );
-
-        // Same code, same build, only the store contents differ: a signed-in
-        // free account is allowed to record. So the lockout is entirely a
-        // function of whether the store survived, not of entitlement.
-        let mut signed_in = SettingsStore::default();
-        signed_in.user.id = Some("user_free".to_string());
-        signed_in.user.subscription_plan = Some("none".to_string());
-        signed_in.user.entitlement = Some(json!({
-            "active": true,
-            "plan": "none",
-            "source": "free",
-            "checked_at": chrono::Utc::now().to_rfc3339(),
-            "features": { "app": true, "cloud": false }
-        }));
-        assert_eq!(
-            signed_in.local_plan_policy(),
-            LocalPlanPolicy::VerifiedFree,
-            "an intact signed-in free store must clear the gate"
-        );
-    }
-
-    /// Regression for DM/KE/KF: the auth-token migration intentionally scrubs
-    /// a JWT-shaped legacy `settings.userId` to JSON null. That compatibility
-    /// value must not make the entire persisted settings object unreadable and
-    /// turn an otherwise verified account into the recording gate's Unknown
-    /// state.
-    #[test]
     fn scrubbed_legacy_user_id_keeps_verified_recording_access() {
         let mut persisted = SettingsStore::default();
         persisted.user.id = Some("user_free".to_string());
-        persisted.user.subscription_plan = Some("none".to_string());
-        persisted.user.entitlement = Some(json!({
-            "active": true,
-            "plan": "none",
-            "source": "free",
-            "checked_at": chrono::Utc::now().to_rfc3339(),
-            "features": { "app": true, "cloud": false }
-        }));
         persisted.recording.audio_transcription_engine = "parakeet".to_string();
 
         let mut settings_json = serde_json::to_value(&persisted).unwrap();
@@ -3996,7 +3569,6 @@ mod tests {
             .expect("a store with only the proven legacy userId null must deserialize");
         assert_eq!(recovered.recording.user_id, "");
         assert_eq!(recovered.recording.audio_transcription_engine, "parakeet");
-        assert_eq!(recovered.local_plan_policy(), LocalPlanPolicy::VerifiedFree);
 
         settings_json["userId"] = json!({ "unexpected": true });
         assert!(
@@ -4005,47 +3577,25 @@ mod tests {
         );
     }
 
-    /// Regression for the Windows 2.6.20+ onboarding outage: a torn `store.bin`
-    /// must be recovered, not converted into a permanent recording lockout.
+    /// A torn `store.bin` must be recovered from its last-good snapshot rather
+    /// than replaced with defaults.
     ///
     /// `durable_write`'s then-shared temp path could rename a half-written temp
     /// over `store.bin` (ff5ca0ac5 records it happening six times in 22s on
     /// 2026-08-13, taking out the file and *both* last-good snapshots). The torn
     /// file does not parse, so L2 — which only fires when the file parses but is
-    /// degraded — never saw it, and `init_settings_store` substituted
-    /// `SettingsStore::default()`. Defaults carry no plan, so
-    /// `local_plan_policy()` read `Unknown`, the consumer recording gate refused
-    /// with `account_required`, the engine never started, `boot_phase` stayed
-    /// `idle`, and onboarding waited on a readiness signal that could not
-    /// arrive. The bad file was preserved rather than repaired, so it recurred
-    /// on every launch: 178 users, 6.5 launches each, zero successes.
+    /// degraded — never saw it. The bad file was preserved rather than repaired,
+    /// so it recurred on every launch.
     ///
-    /// Pins the whole contract rather than one branch: the snapshot is
-    /// restored, the recovered store deserializes to a **non-Unknown** plan
-    /// policy (which is what actually reopens the gate), and the torn bytes
-    /// survive on disk for forensics.
+    /// Pins the contract: the snapshot is restored with the user's settings and
+    /// the torn bytes survive on disk for forensics.
     #[test]
-    fn torn_store_is_recovered_and_clears_the_recording_gate() {
+    fn torn_store_is_recovered_from_the_last_good_snapshot() {
         let tmp = tempfile::tempdir().unwrap();
         let store_path = tmp.path().join("store.bin");
 
-        // Build the snapshot by serializing a store we have *asserted* opens the
-        // gate, so this fixture cannot drift from the real field names.
         let mut good = SettingsStore::default();
-        good.user.id = Some("user_free".to_string());
-        good.user.subscription_plan = Some("none".to_string());
-        good.user.entitlement = Some(json!({
-            "active": true,
-            "plan": "none",
-            "source": "free",
-            "checked_at": chrono::Utc::now().to_rfc3339(),
-            "features": { "app": true, "cloud": false }
-        }));
-        assert_eq!(
-            good.local_plan_policy(),
-            LocalPlanPolicy::VerifiedFree,
-            "fixture must be a store that clears the gate, or the test proves nothing"
-        );
+        good.recording.audio_transcription_engine = "parakeet".to_string();
 
         let mut settings_json = serde_json::to_value(&good).unwrap();
         // read_healthy_snapshot requires presets, else it refuses the snapshot
@@ -4070,19 +3620,11 @@ mod tests {
             "a torn store.bin with a healthy snapshot must be restored"
         );
 
-        // The recovered store must reopen the recording gate. This is the
-        // assertion that matters: bytes on disk are not the contract, a
-        // non-Unknown plan policy is.
         let on_disk: Value = serde_json::from_slice(&std::fs::read(&store_path).unwrap())
             .expect("restored store.bin must parse");
         let recovered: SettingsStore =
             serde_json::from_value(on_disk["settings"].clone()).expect("restored settings deserialize");
-        assert_ne!(
-            recovered.local_plan_policy(),
-            LocalPlanPolicy::Unknown,
-            "recovery that leaves the plan Unknown still locks recording off"
-        );
-        assert_eq!(recovered.local_plan_policy(), LocalPlanPolicy::VerifiedFree);
+        assert_eq!(recovered.recording.audio_transcription_engine, "parakeet");
 
         // The torn bytes must survive for forensics.
         let preserved = std::fs::read_dir(tmp.path())
@@ -4107,14 +3649,11 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let pipes_dir = root.path().join("pipes");
         let settings = SettingsStore::default();
-        assert_eq!(settings.local_plan_policy(), LocalPlanPolicy::Unknown);
         let config = settings.to_recording_config(root.path().to_path_buf());
         assert_eq!(config.max_non_template_pipes, None);
         let mut manager = PipeManager::new(pipes_dir.clone(), HashMap::new(), None, 0);
         manager.set_max_non_template_pipes(config.max_non_template_pipes);
         for name in ["first", "second", "third", "fourth"] {
-            // 安装前走与 set_cloud_token 相同的运行中策略刷新。
-            manager.set_max_non_template_pipes(settings.restricts_paid_local_features().then_some(2));
             let source = root.path().join(format!("{name}.md"));
             std::fs::write(
                 &source,
@@ -4135,159 +3674,6 @@ mod tests {
         restarted.set_max_non_template_pipes(config.max_non_template_pipes);
         restarted.load_pipes().await.unwrap();
         assert_eq!(restarted.list_pipes().await.len(), 4);
-    }
-
-    #[test]
-    fn fresh_explicit_free_plan_uses_build_pipe_policy() {
-        let mut store = SettingsStore::default();
-        store.user.id = Some("user_free".to_string());
-        store.user.subscription_plan = Some("none".to_string());
-        store.user.entitlement = Some(json!({
-            "active": true,
-            "plan": "none",
-            "source": "free",
-            "checked_at": chrono::Utc::now().to_rfc3339(),
-            "features": { "app": true, "cloud": false }
-        }));
-
-        assert_eq!(store.local_plan_policy(), LocalPlanPolicy::VerifiedFree);
-        assert!(store.is_free_or_unattributed_user());
-        let config = store.to_recording_config(std::path::PathBuf::from("/tmp/screenpipe"));
-        assert_eq!(
-            config.max_non_template_pipes,
-            (!crate::local_edition::ENABLED).then_some(2)
-        );
-    }
-
-    #[test]
-    fn verified_free_policy_persists_offline_but_paid_plan_stays_unlimited() {
-        let mut stale = SettingsStore::default();
-        stale.user.id = Some("user_stale".to_string());
-        stale.user.subscription_plan = Some("none".to_string());
-        stale.user.entitlement = Some(json!({
-            "plan": "none",
-            "checked_at": (chrono::Utc::now() - chrono::Duration::hours(73)).to_rfc3339()
-        }));
-        assert_eq!(stale.local_plan_policy(), LocalPlanPolicy::VerifiedFree);
-
-        let mut lifetime = SettingsStore::default();
-        lifetime.user.id = Some("user_paid".to_string());
-        lifetime.user.subscription_plan = Some("lifetime".to_string());
-        lifetime.user.app_entitled = Some(true);
-        lifetime.user.entitlement = Some(json!({
-            "active": true,
-            "plan": "lifetime",
-            "source": "lifetime",
-            "checked_at": chrono::Utc::now().to_rfc3339(),
-            "features": { "app": true }
-        }));
-        assert_eq!(lifetime.local_plan_policy(), LocalPlanPolicy::VerifiedPaid);
-        assert!(!lifetime.is_free_or_unattributed_user());
-        let config = lifetime.to_recording_config(std::path::PathBuf::from("/tmp/screenpipe"));
-        assert_eq!(config.max_non_template_pipes, None);
-    }
-
-    #[test]
-    fn unknown_plan_uses_build_pipe_policy() {
-        let mut store = SettingsStore::default();
-        store.user.id = Some("user_unknown".to_string());
-        store.user.subscription_plan = Some("standard".to_string());
-        store.user.app_entitled = Some(true);
-        store.user.entitlement = Some(json!({
-            "active": true,
-            "plan": "pro",
-            "source": "subscription",
-            "checked_at": chrono::Utc::now().to_rfc3339(),
-            "features": { "app": true }
-        }));
-
-        assert_eq!(store.local_plan_policy(), LocalPlanPolicy::Unknown);
-        assert!(store.is_free_or_unattributed_user());
-        assert_eq!(
-            store.restricts_paid_local_features(),
-            !crate::local_edition::ENABLED
-        );
-        let config = store.to_recording_config(std::path::PathBuf::from("/tmp/screenpipe"));
-        assert_eq!(
-            config.max_non_template_pipes,
-            (!crate::local_edition::ENABLED).then_some(2)
-        );
-    }
-
-    #[test]
-    fn missing_identity_uses_build_pipe_policy() {
-        let store = SettingsStore::default();
-        assert_eq!(store.local_plan_policy(), LocalPlanPolicy::Unknown);
-        assert_eq!(
-            store.restricts_paid_local_features(),
-            !crate::local_edition::ENABLED
-        );
-        let config = store.to_recording_config(std::path::PathBuf::from("/tmp/screenpipe"));
-        assert_eq!(
-            config.max_non_template_pipes,
-            (!crate::local_edition::ENABLED).then_some(2)
-        );
-    }
-
-    #[test]
-    fn arbitrary_matching_plan_names_are_unknown() {
-        let mut store = SettingsStore::default();
-        store.user.id = Some("user_fabricated".to_string());
-        store.user.subscription_plan = Some("banana".to_string());
-        store.user.app_entitled = Some(true);
-        store.user.entitlement = Some(json!({
-            "active": true,
-            "plan": "banana",
-            "source": "subscription",
-            "checked_at": chrono::Utc::now().to_rfc3339(),
-            "features": { "app": true }
-        }));
-
-        assert_eq!(store.local_plan_policy(), LocalPlanPolicy::Unknown);
-    }
-
-    #[test]
-    fn recognized_paid_plan_names_are_unrestricted() {
-        for plan in [
-            "basic",
-            "standard",
-            "business",
-            "pro",
-            "team",
-            "enterprise",
-            "lifetime",
-        ] {
-            let mut store = SettingsStore::default();
-            store.user.id = Some("known_paid_user".to_string());
-            store.user.subscription_plan = Some(plan.to_string());
-            store.user.app_entitled = Some(true);
-            store.user.entitlement = Some(json!({
-                "active": true,
-                "plan": plan,
-                "source": if plan == "lifetime" { "lifetime" } else { "subscription" },
-                "checked_at": chrono::Utc::now().to_rfc3339(),
-                "features": { "app": true }
-            }));
-
-            assert!(!store.is_free_or_unattributed_user(), "plan={plan}");
-        }
-    }
-
-    #[test]
-    fn future_dated_plan_evidence_is_unknown() {
-        let mut store = SettingsStore::default();
-        store.user.id = Some("user_future".to_string());
-        store.user.subscription_plan = Some("standard".to_string());
-        store.user.app_entitled = Some(true);
-        store.user.entitlement = Some(json!({
-            "active": true,
-            "plan": "standard",
-            "source": "subscription",
-            "checked_at": (chrono::Utc::now() + chrono::Duration::hours(1)).to_rfc3339(),
-            "features": { "app": true }
-        }));
-
-        assert_eq!(store.local_plan_policy(), LocalPlanPolicy::Unknown);
     }
 
     #[test]
@@ -4320,7 +3706,6 @@ mod tests {
             let mut store = SettingsStore::default();
             store.user.id = Some("consumer_capacity_paid".to_string());
             store.user.app_entitled = Some(true);
-            store.user.cloud_subscribed = Some(true);
             store.user.subscription_plan = Some(plan.to_string());
             store.user.enterprise_account = Some(json!({ "requires_enterprise_app": true }));
             store.user.entitlement = Some(json!({
@@ -4331,11 +3716,7 @@ mod tests {
                 "features": { "app": true, "cloud": true, "enterprise": false }
             }));
 
-            assert_eq!(store.local_plan_policy(), LocalPlanPolicy::VerifiedPaid);
-            assert!(!store.restricts_paid_local_features());
             assert!(!store.requires_enterprise_app_for_consumer());
-            let config = store.to_recording_config(std::path::PathBuf::from("/tmp/screenpipe"));
-            assert_eq!(config.max_non_template_pipes, None);
         }
     }
 
@@ -4345,7 +3726,6 @@ mod tests {
         store.recording.audio_transcription_engine = "screenpipe-cloud".to_string();
         store.user.id = None;
         store.user.token = None;
-        store.user.cloud_subscribed = Some(true);
 
         // Keep this assertion independent of the process-global auth-token
         // cache, which other tests intentionally populate in parallel.
@@ -4365,7 +3745,6 @@ mod tests {
         store.recording.audio_transcription_engine = "screenpipe-cloud".to_string();
         store.user.id = Some("550e8400-e29b-41d4-a716-446655440000".to_string());
         store.user.token = None;
-        store.user.cloud_subscribed = Some(true);
 
         let token = store.resolved_cloud_auth_token(None);
         assert!(token.is_none());
@@ -4387,7 +3766,6 @@ mod tests {
         store.recording.audio_transcription_engine = "screenpipe-cloud".to_string();
         store.user.token = Some("token".to_string());
         store.user.id = Some("user_free".to_string());
-        store.user.cloud_subscribed = Some(false);
 
         let resolution = store.audio_engine_resolution();
 
@@ -4401,7 +3779,6 @@ mod tests {
         store.recording.audio_transcription_engine = "screenpipe-cloud".to_string();
         store.user.id = Some("user_paid".to_string());
         store.user.token = Some("token".to_string());
-        store.user.cloud_subscribed = Some(false);
         store.user.app_entitled = Some(true);
         store.user.subscription_plan = Some("standard".to_string());
         store.user.entitlement = Some(json!({
@@ -4419,13 +3796,12 @@ mod tests {
     }
 
     #[test]
-    fn screenpipe_cloud_stays_active_for_stale_legacy_cloud_subscribed_without_entitlement() {
+    fn screenpipe_cloud_stays_active_for_a_signed_in_token_without_entitlement() {
         // Even without verified entitlement evidence, a signed-in token is
         // enough for cloud transcription (free tier allowance, server-enforced).
         let mut store = SettingsStore::default();
         store.recording.audio_transcription_engine = "screenpipe-cloud".to_string();
         store.user.token = Some("token".to_string());
-        store.user.cloud_subscribed = Some(true);
 
         let resolution = store.audio_engine_resolution();
 
@@ -5740,40 +5116,6 @@ mod tests {
         let preset = &sanitized_acp["aiPresets"][0];
         assert_eq!(preset["provider"].as_str(), Some("acp"));
         assert_eq!(preset["acpAgent"]["id"].as_str(), Some("codex-acp"));
-    }
-
-    #[test]
-    fn enterprise_managed_preset_survives_settings_persistence() {
-        let settings: SettingsStore = serde_json::from_value(json!({
-            "aiPresets": [
-                {
-                    "id": "company-assistant",
-                    "provider": "anthropic",
-                    "model": "company-model",
-                    "defaultPreset": true,
-                    "enterpriseManaged": true
-                },
-                {
-                    "id": "employee-assistant",
-                    "provider": "anthropic",
-                    "model": "employee-model"
-                }
-            ]
-        }))
-        .expect("settings with managed and legacy employee presets should deserialize");
-
-        // Native saves serialize the typed settings, which must retain the
-        // marker the frontend uses when employee-created presets are disabled.
-        let saved = serde_json::to_value(settings).expect("settings should serialize");
-        assert_eq!(saved["aiPresets"][0]["enterpriseManaged"], json!(true));
-        assert_eq!(saved["aiPresets"][0]["defaultPreset"], json!(true));
-        assert_ne!(saved["aiPresets"][1]["enterpriseManaged"], json!(true));
-
-        let reloaded: SettingsStore =
-            serde_json::from_value(saved).expect("saved settings should reload");
-        let saved_again = serde_json::to_value(reloaded).expect("settings should serialize again");
-        assert_eq!(saved_again["aiPresets"][0]["enterpriseManaged"], json!(true));
-        assert_ne!(saved_again["aiPresets"][1]["enterpriseManaged"], json!(true));
     }
 
     #[test]

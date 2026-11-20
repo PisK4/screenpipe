@@ -642,7 +642,7 @@ mod tests {
             .unwrap();
         store.set("settings", json!(crate::store::SettingsStore::default()));
         let locked = policy(
-            json!({"disableAudio":"true","experimentalMeetingPiggyback":"false","analyticsEnabled":"false"}),
+            json!({"disableAudio":"true","experimentalMeetingPiggyback":"false"}),
         );
         let extra = json!({"aiPresetPolicy":{"version":2,"allow_screenpipe_cloud":false,"allow_employee_custom_presets":false},"managedPipes":[],"managedSkills":[]}).as_object().unwrap().clone();
         let updates =
@@ -674,7 +674,6 @@ mod tests {
                 .to_recording_settings()
                 .experimental_meeting_piggyback
         );
-        assert!(!loaded.to_recording_settings().analytics_enabled);
         assert!(persist_snapshot_store(
             store.as_ref(),
             &locked,
@@ -877,17 +876,17 @@ mod tests {
     }
 
     #[test]
-    fn telemetry_changes_require_engine_application_and_removal_preserves_the_last_value() {
-        let current = json!({"disableAudio": true, "analyticsEnabled": true});
-        let (next, changed) = reconcile(&policy(json!({"analyticsEnabled": "false"})), &current);
+    fn engine_changes_require_application_and_removal_preserves_the_last_value() {
+        let current = json!({"disableAudio": true, "disableVision": false});
+        let (next, changed) = reconcile(&policy(json!({"disableVision": "true"})), &current);
         assert!(changed);
         assert_eq!(next["disableAudio"], true);
-        assert_eq!(next["analyticsEnabled"], false);
+        assert_eq!(next["disableVision"], true);
         let (released, changed) = reconcile(&HashMap::new(), &next);
         assert!(!changed);
         assert_eq!(released["enterpriseManagedSettings"], json!({}));
         assert_eq!(released["disableAudio"], true);
-        assert_eq!(released["analyticsEnabled"], false);
+        assert_eq!(released["disableVision"], true);
     }
 
     #[test]
@@ -958,7 +957,7 @@ mod tests {
         let (next, changed) = reconcile(
             &policy(json!({
                 "disableVision": "false", "disableScreenshots": "false",
-                "disableAudio": "", "analyticsEnabled": "",
+                "disableAudio": "",
                 "retiredPolicyToggle": "true", "enableSemanticContext": "false",
                 "maxSnapshotWidth": 99999, "visualChangeThreshold": -1,
                 "audioChunkDuration": 5.5, "localRetentionDays": 0,

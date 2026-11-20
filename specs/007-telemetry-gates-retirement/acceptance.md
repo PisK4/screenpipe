@@ -457,7 +457,28 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
 - 未做：`store.rs` 的 `user.credits/credits_balance/entitlement` 等字段逐项删除（T042）；workflows 用量暂停（`lib/workflows/access.ts`，T045）；翻译目录中遗留的旧文案键不手工清理（生成物，无渲染消费者）。
 - **补正（2026-11-20，同日）**：T040 删除 `activity_access_range` 时一并丢失了原来的 `start < end` 无效区间校验。现改为 `requested_range` 返回 `Option`，空区间/倒置区间在 `get_activity_history`/`generate_activity_history` 直接返回空 `PersistedActivityHistory`（与删除前行为一致），新增 `requested_range_rejects_empty_or_reversed_intervals`。`bun run test:tauri activity_history` → **exit 0，30 passed / 0 failed**；`bun run typecheck`（`set -o pipefail` 复核）→ **exit 0**。
 
-`<未运行：T042–T046 写入其余过滤器与冷启动结论；只认领 SC-002 的本地可用部分。>`
+**T042（2026-11-20，基线 HEAD `ad888f6bc`，`feature/local-product-cut` worktree）**：删除 store 的 entitlement/credits/usage/allowance 与 trial/paywall 字段，以及共享遥测符号的最后定义（FR-012、FR-018）。
+
+- `store.rs`（−727/+69）：删除 `LocalPlanPolicy`/`Credits`、`has_verified_free_plan`/`local_plan_policy`/`is_free_or_unattributed_user`/`restricts_paid_local_features`/`app_entitled_or_dev`；`User` 删除 `credits`/`stripe_connected`/`stripe_account_status`/`cloud_subscribed`/`credits_balance`；`AIPreset` 删除 `enterpriseManaged`；`OnboardingStore` 删除 `trial_activation_fresh_install`、`TRIAL_ACTIVATION_*` sentinel、`new_install` 标记、`blocks_*`、`apply_trial_activation_rollout` 与 init/reset 中的 marker 逻辑；`managed_mode` 去掉 `app_mode::for_settings` 读取与 `is_enterprise_build` 参数，`restore_headed_mode_for_consumer`/`migrate_timeline_visibility_to_sidebar` 改为纯本地判定；`SettingsStore` 默认不再写 `analyticsEnabled`，删除 `max_non_template_pipes = Some(2)` 的付费限制注入。保留 `user`/`device_id` 容器、`has_verified_paid_plan`/`has_current_app_entitlement`/`requires_enterprise_app_for_consumer`（`app_mode.rs` 仍消费，归 T048）。测试删除 7 个 plan-policy/trial/entitlement 用例并改编 4 个；新增 `retired_telemetry_and_plan_keys_still_load_from_an_old_store`：旧 store 含 `analyticsEnabled`/`analyticsId`/`user.credits` 等键时正常加载，`port`/`disableAudio`/`user.token`/`user.api_key` 保留，未知顶层键留在 `extra`，`user` 内已退役商业键不再回写。
+- `commands.rs`：`set_cloud_token` 删除按套餐限制非模板 Pipe 的重载块（含 `restricts_paid_local_features` 与 `personal_access_for_app`）；`set_onboarding_step` 简化为只写 `current_step` 并刷新托盘；`show_shortcut_reminder_impl` 删除 trial 锁定分支。
+- `first_run_summary.rs`：删除 `trial_activation_dev_force_enabled`/`has_cloud_auth` 分支与 `dev_summary`，始终走 `activity_history::run_background_pi`（Provider 选择归 T043）。
+- `config.rs` 测试：删除 `LocalPlanPolicy::Unknown/VerifiedPaid` 断言，保留 data-dir 与 token 持久化断言。
+- `crates/screenpipe-engine/src/analytics.rs`：删除 `telemetry_disabled_by_env()` 与 5 个模块测试，仅保留 `process_priority.rs` 消费的 `env_value_truthy`（源码 header 保留）。
+- `crates/screenpipe-config/src/recording.rs`：删除 `analytics_enabled` 与 `analytics_id` 字段及默认值；旧 JSON 中的同名键作为未知键被忽略（测试 fixture 保留该键，删除 `analytics_id` 断言）。`crates/screenpipe-engine/src/recording_config.rs` 同步删除 `analytics_id` 映射。
+- `server_core.rs`：删除 `SCREENPIPE_ANALYTICS_ID` 注入与 `screenpipe_engine::analytics` 导入；保留 `SCREENPIPE_DISTRIBUTION=desktop-app`（CLI 提示信号，`telemetry_context.rs` 仍读，T048 处理）。
+- `crates/screenpipe-engine/src/bin/screenpipe-engine.rs`：bare CLI 提示改以 `SCREENPIPE_DISTRIBUTION` 是否缺失判断，不再依赖遥测 ID 环境变量。
+- 企业面（T047/T048 前的最后调用点）：`enterprise/managed-settings.json` 删除 `analyticsEnabled` 策略项；`managed_settings.rs` 测试 fixture 去除该键，`telemetry_changes_require_engine_application_and_removal_preserves_the_last_value` 改为 `engine_changes_require_application_and_removal_preserves_the_last_value` 并以 `disableVision` 覆盖 engine apply/释放语义；`enterprise_sync.rs` fixture 与断言同步去除。
+- 前端：`lib/enterprise-ai-preset-policy.ts` 的 `isEnterpriseManagedPreset` 只按 id 前缀判定，删除 `Boolean(preset.enterpriseManaged)`；对应测试改用 `enterprise-managed-company-assistant` 前缀 id。
+- 命令与结果：
+  - `cd apps/screenpipe-app-tauri && bun run test:tauri store::tests`（前置 rustup PATH、`set -o pipefail`）→ **exit 0，87 passed / 0 failed / 1371 filtered**（T039 基线后继续减少，含新增旧 store fixture）。
+  - `cargo test -p screenpipe-config -p screenpipe-engine` → **config 50 passed / 0 failed**；**engine lib 1756 passed / 0 failed / 10 ignored**；bin 4 passed；`cli_search_storage` 4 passed；`compaction_encoder_test` **2 passed / 1 failed**：`extracts_fractional_compaction_frame_by_decoded_index` 在 `ffmpeg 9.0.1` 上因 `Unrecognized option 'vsync'` 失败（本机 ffmpeg 移除该参数所致，测试与编码路径未被本任务修改；其余两个编码测试通过）。
+  - `bun run typecheck`（`tsc --noEmit`）→ **exit 0**。
+  - `bun run test`（全量 vitest）→ **6647 passed / 1 failed / 1 skipped**；失败项 `components/workflows/workflow-run-progress.test.tsx` 期望 `Sep 16`，本机时区（UTC+8）把 `2026-09-16T21:08Z` 渲染为 `Sep 17, 5:08 AM`；被测实现位于 `packages/workflows-ui/src/workflow-run-progress.tsx`（`toLocaleString`），本次 diff 未触及，属既有环境依赖失败。
+  - `bunx vitest run lib/enterprise-ai-preset-policy.test.ts` → **1 passed**。
+- `git grep -n "analytics_enabled|analytics_id|telemetry_disabled_by_env" -- '*.rs'` → 仅剩 `crates/screenpipe-engine/src/telemetry_context.rs` 对 `SCREENPIPE_ANALYTICS_ID` 的读取（该模块最后消费者随企业面在 T048 删除；本任务已停止注入该环境变量）；`git grep -n "trial_activation_fresh_install|TRIAL_ACTIVATION|LocalPlanPolicy|restricts_paid_local_features|has_verified_free_plan|is_free_or_unattributed_user|app_entitled_or_dev|local_plan_policy" -- '*.rs'` → **NO_MATCH（exit 1）**。
+- 未做/边界：本任务**不重新生成** `lib/utils/tauri.ts`（生成绑定仍声明 `analyticsEnabled`/`analyticsId` 与 `User` 商业字段、`AIPreset.enterpriseManaged`）——此时重新生成会移除 T045 尚未清理的前端命令（如 `is_history_access_restricted`），故按 tasks.md 在 T047/T049 统一再生成；在此之前前端默认值仍会写入已删键，原生宽读按 `extra` 保留或忽略，验收不要求键消失（T007 结论）。`enterpriseManaged` 的唯一残留即该生成绑定。T043 的 Provider 选择、T045 的 entitlement/usage 前端、T048 的 `telemetry_context.rs` 未在本任务处理。
+
+`<未运行：T043–T046 写入其余过滤器与冷启动结论；只认领 SC-002 的本地可用部分。>`
 
 ## 13. 企业
 
@@ -489,6 +510,7 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
 
 - 001 相对 `Master-2` 改 64 文件（7 个 Rust、57 个前端/测试），与 007 删除面重叠 12 个：`store.rs`、`activity_history.rs`、`workflows_runtime.rs`、`use-settings.tsx`、`lib/utils/tauri.ts`、`acp-rollout.ts`、`ai-presets.tsx`、`ai-presets-selector.tsx`、`note-view.tsx`、`workflow-access.tsx`、`lib/ai/hosted-gateway.ts`、`lib/utils/validation.ts`、`engine-startup.tsx`。
 - 边界：**只删 007 目标分支**，保留 001 的 provider/连接集合/`local-ai` 种子/`uiLocale` 逻辑。`AIPreset.enterpriseManaged` 按 007 决定在 T042 删除，001 的两个测试同变更维护。
+  **T042 更新（2026-11-20）**：已删除 Rust `AIPreset.enterpriseManaged` 与前端策略读取（`lib/enterprise-ai-preset-policy.ts` 只按 id 前缀判定）。当前 worktree 未合入 001 的种子/保存路径（`use-settings.tsx` 无该字段），故无 001 测试需同步改；001 分支若仍写该字段，应在该分支停止写入，不新增迁移。
 - `e2e/helpers/*` 标「共享且不改」，T063 不得覆盖。
 - `lib/ai/hosted-gateway.ts` 分类为「本地保留：托管 origin 拒绝」。
 - 需重跑的 001 回归：`ai-presets.test.tsx`、`ai-presets-selector.test.tsx`、`ai-preset-connection.test.ts`、`resolve-connection.test.ts`、`ai-preset-deletion.test.ts`、`settings-collection-normalization.test.ts`、`acp-rollout.test.ts`。

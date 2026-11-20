@@ -120,7 +120,7 @@ export function normalizeEnterpriseAiPresetPolicy(value: unknown): EnterpriseAiP
 
 export function isEnterpriseManagedPreset(preset: Partial<AIPreset> | null | undefined): boolean {
   if (!preset?.id) return false;
-  return Boolean(preset.enterpriseManaged) || preset.id.startsWith(aiPresetContract.managed_prefix);
+  return preset.id.startsWith(aiPresetContract.managed_prefix);
 }
 
 export function isPresetAllowedByEnterprisePolicy(

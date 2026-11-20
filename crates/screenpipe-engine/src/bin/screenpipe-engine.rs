@@ -1234,9 +1234,9 @@ async fn run(cli: Cli, record_arg_sources: RecordArgSources) -> anyhow::Result<(
     }
 
     // Standalone CLI users miss out on the chat/timeline UI — point them at the
-    // desktop app. SCREENPIPE_ANALYTICS_ID is only set when the Tauri app spawns
-    // the engine, so its absence is a reliable "this is a bare CLI run" signal.
-    if std::env::var("SCREENPIPE_ANALYTICS_ID").is_err() {
+    // desktop app. SCREENPIPE_DISTRIBUTION is set when the Tauri app spawns the
+    // engine, so its absence is a reliable "this is a bare CLI run" signal.
+    if std::env::var("SCREENPIPE_DISTRIBUTION").is_err() {
         eprintln!();
         eprintln!("  tip: get the desktop app for chat, timeline, and search UI");
         eprintln!("       → https://screenpi.pe/onboarding");

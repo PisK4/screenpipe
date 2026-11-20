@@ -4077,7 +4077,7 @@ mod imp {
             );
             let response = serde_json::json!({
                 "recordingAllowed": false, "hiddenSections": [],
-                "lockedSettings": {"disableAudio":"true","analyticsEnabled":"false","experimentalMeetingPiggyback":"false"},
+                "lockedSettings": {"disableAudio":"true","experimentalMeetingPiggyback":"false"},
                 "appUpdatePolicy": {"mode":"manual","default_auto_update":false,"allow_employee_override":false},
                 "aiPresetPolicy": {"version":2,"allow_screenpipe_cloud":false,"allow_employee_custom_presets":false},
                 "syncStreams": {"frames":false,"audio":false,"frame_images":"off"},
@@ -4123,7 +4123,6 @@ mod imp {
             );
             assert_eq!(saved["settings"]["aiPresets"], serde_json::json!([]));
             assert_eq!(saved["settings"]["disableAudio"], true);
-            assert_eq!(saved["settings"]["analyticsEnabled"], false);
             assert_eq!(
                 saved["settings"]["enterpriseRuntimePolicy"],
                 serde_json::json!({"managedPipes":[],"managedSkills":[]})

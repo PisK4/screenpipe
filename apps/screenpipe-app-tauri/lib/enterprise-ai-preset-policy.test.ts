@@ -10,22 +10,20 @@ import {
 
 it("keeps named managed presets visible when cloud and employee presets are disabled", () => {
   const managed: AIPreset = {
-    id: "company-assistant",
+    id: "enterprise-managed-company-assistant",
     provider: "anthropic",
     model: "company-model",
     prompt: "",
     apiKey: null,
     maxContextChars: 128000,
     defaultPreset: true,
-    enterpriseManaged: true,
   };
-  const { enterpriseManaged: _, ...unmarked } = managed;
   const presets: AIPreset[] = [
     managed,
-    { ...unmarked, id: "legacy-employee-assistant", defaultPreset: false },
-    { ...unmarked, id: "employee-assistant", enterpriseManaged: false, defaultPreset: false },
-    { ...unmarked, id: "screenpipe-cloud", provider: "screenpipe-cloud", defaultPreset: false },
-    { ...unmarked, id: "enterprise-managed", defaultPreset: false },
+    { ...managed, id: "legacy-employee-assistant", defaultPreset: false },
+    { ...managed, id: "employee-assistant", defaultPreset: false },
+    { ...managed, id: "screenpipe-cloud", provider: "screenpipe-cloud", defaultPreset: false },
+    { ...managed, id: "enterprise-managed", defaultPreset: false },
   ];
 
   expect(
@@ -34,5 +32,5 @@ it("keeps named managed presets visible when cloud and employee presets are disa
       allow_screenpipe_cloud: false,
       allow_employee_custom_presets: false,
     }).map((preset) => preset.id),
-  ).toEqual(["company-assistant", "enterprise-managed"]);
+  ).toEqual(["enterprise-managed-company-assistant", "enterprise-managed"]);
 });
