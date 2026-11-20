@@ -545,6 +545,13 @@ T001 创建本文件时，主 checkout（`/Users/pis/workspace_intelligence/crea
 - 兼容与保真：`lib/enterprise/app-update-policy-contract.json`、`lib/enterprise-ai-preset-contract.json` 暂留（T048 模块 `include_str!` 消费者）；`Settings.user` 的 `cloud_subscribed`/`stripe_*`/`credits*` 在 `use-settings.tsx` 以本地类型扩展宽读，`validation.ts` 移除已删字段校验，账号面删除仍是 T052。
 - 未运行：`test:tauri enterprise`、残留 `enterprise.json`/license ingest env fixture 启动、0 企业请求/心跳/上传的运行时证据 → T049/T051。
 
+**T048 原生企业面删除（2026-11-20，基线 `7ab7d4179`）**：
+- 删除 34 文件：`src/enterprise/` 20 个（含 `mod.rs`、`managed-settings.json`、`sync.rs`、`policy.rs`、`managed_settings.rs`、`runtime_policy.rs` 与测试）、10 个根模块（`app_mode.rs` 及 `enterprise_{autostart,config_file,host_identity,install_metadata,persistence,policy,recording_access,sync}.rs`、`windows_enterprise_takeover.rs`）、`tests/enterprise_sync_test.rs`、2 个 `lib/enterprise*` 契约 JSON、`crates/screenpipe-engine/src/telemetry_context.rs`；`main.rs` 与 engine `lib.rs` 的模块声明同变更移除，`bin/screenpipe-engine.rs` 无残余引用。
+- `commands.rs`：删除 `EnterpriseFileConfig`/`RecoveredEnterpriseDeviceConfig` 与企业配置读写、`enterprise.json` 解析、UI hidden cache、team config 全部实现及 5 个企业测试；`set_autostart` 统一走 `tauri_plugin_autostart`，无企业条件分支。
+- 保留：`screenpipe-sync`/`screenpipe-telemetry-wire` crate 与 `packages/ai-gateway`；`store.rs` 企业遗留字段与 `requires_enterprise_app_for_consumer` 留 T052；`pi.rs` 团队技能、`data_sync.rs` 企业账号分支、`authorized_start.rs` 文案、build.rs/Cargo 特性留 T049/T050。
+- 验证（前置 rustup PATH、`set -o pipefail`）：`bun run test:tauri --no-run` → **exit 0**；`bun run bindings:check` → **1 passed**（`lib/utils/tauri.ts` 无需变更）；`bun run typecheck` → **exit 0**；`bun run test:tauri enterprise` → **2 passed / 0 failed**，两项均为 `store::tests` 的 T052 字段测试；`rg` 复查保留源码无 `enterprise_policy`/`enterprise_sync`/`app_mode`/`telemetry_context` 引用。
+- 未运行：残留 `enterprise.json`/license ingest env fixture 启动、0 企业请求/心跳/上传 → T051；全仓残留与交付链 → T049；Cargo 特性/依赖 → T050。
+
 ## 14. 同步
 
 `<未运行：T052–T057 写入 `cargo test -p screenpipe-engine && -p screenpipe-core && -p screenpipe-connect`、`test:tauri data_sync`/`sync`、前端测试与 MCP 测试；旧 token/设备/队列 fixture 启动结论、路由与工具不存在的验证。>`
@@ -594,7 +601,7 @@ T001 创建本文件时，主 checkout（`/Users/pis/workspace_intelligence/crea
 
 - **T003 分类未完成**：B15 在各实施任务核实后由 T058 汇总；B1–B16 的初始风险见 `evidence/T003-telemetry-inventory.md` §6 与本文件 §3.3，按对应任务证据判定当前状态，不能继续把初始清单整体当作未处理结论。
 - **T031 复验待办**：T045 删除 usage 请求后由 T046 复验，满足原标准再关闭；原部分通过记录保留。
-- **T004 盘点发现，已明确任务归属但尚待实施/验证**：T047 已完成额外原生消费者、设备标识分离与企业 hook/Provider 的引用清扫（证据见 §13）；`commands.rs` 内嵌实现 → T048；打包/CI 与绑定复查 → T049；`screenpipe-telemetry-wire` 非 optional 且仍有同步消费者，待 T052 再删依赖。原始风险记录保留于 `evidence/T004-enterprise-inventory.md`，明确归属不等于风险已通过验证。
+- **T004 盘点发现，已明确任务归属但尚待实施/验证**：T047 已完成额外原生消费者、设备标识分离与企业 hook/Provider 的引用清扫，T048 已删除企业本体与 `commands.rs` 内嵌实现（证据见 §13）；打包/CI 与绑定复查 → T049；`screenpipe-telemetry-wire` 非 optional 且仍有同步消费者，待 T052 再删依赖。原始风险记录保留于 `evidence/T004-enterprise-inventory.md`，明确归属不等于风险已通过验证。
 - **T005 盘点发现，已明确任务归属但尚待实施/验证**：本地 retention 与混合前端/MCP 接入 → T052；云搜索退出及本地 `/search` → T053；本地机器标识 → T053/T054；OAuth/连接管理辅助能力拆分 → T054；MCP 文档/生成物 → T056；本地保留能力回归及证据基线 → T057。原始记录保留于 `evidence/T005-sync-inventory.md`，各任务开始时按当时 HEAD 重定位，不改写初始盘点版本。
 - **T066 未执行**：结构与语义审查及其发现修复完成后才进入最终运行验收；本次只补充要求与任务，未实施代码修复。
 - **平台证据**（Windows/Linux）：无官方队列环境时 static-only + blocked/not-run。

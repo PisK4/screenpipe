@@ -72,22 +72,6 @@ mod disk_pressure_notifications;
 #[cfg(feature = "e2e")]
 mod e2e;
 mod embedded_server;
-mod enterprise;
-#[cfg(any(
-    test,
-    all(
-        feature = "enterprise-support",
-        any(target_os = "macos", target_os = "windows")
-    )
-))]
-mod enterprise_autostart;
-mod enterprise_config_file;
-mod enterprise_host_identity;
-mod enterprise_install_metadata;
-mod app_mode;
-mod enterprise_policy;
-mod enterprise_recording_access;
-mod enterprise_sync;
 mod events;
 mod feedback_redact;
 mod google_calendar;
@@ -96,7 +80,6 @@ mod ics_calendar;
 mod livetext;
 #[cfg(target_os = "macos")]
 mod livetext_ffi;
-mod enterprise_persistence;
 mod meeting_export;
 mod workflow_video;
 mod workflow_video_cli;
@@ -147,8 +130,6 @@ mod window;
 mod workflows_runtime;
 mod workflows_media;
 mod windows_ca_bundle;
-#[cfg(target_os = "windows")]
-mod windows_enterprise_takeover;
 #[cfg(target_os = "windows")]
 mod windows_process_diagnostics;
 #[cfg(target_os = "windows")]
