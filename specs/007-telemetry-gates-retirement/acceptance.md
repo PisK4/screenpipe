@@ -4,7 +4,7 @@
 
 **创建日期**: 2026-11-19
 **证据锚点**: 本文件是全轮唯一证据入口；各 Task 完成后把实际命令、退出状态、用例数、fixture 与环境写入对应小节。
-**状态**: 骨架已建立，T001 之外无任何执行记录。T001–T065 全部未完成。
+**状态**: 实施中，已追加多项实施与检查记录，最终验收未完成。当前任务状态以 `tasks.md` 为准；§1.3 是本次文档修订时的有界快照，不替代后续逐任务记录。
 
 ## 1. 实施环境与基线
 
@@ -50,6 +50,14 @@ T001 创建本文件时，主 checkout（`/Users/pis/workspace_intelligence/crea
 
 本 worktree 内没有这些改动；001 的已提交状态见其 `tasks.md` 与 `acceptance.md`（其上共 3 项已勾选），交集核对归 T009。
 
+### 1.3 收尾任务补充时的实施快照（2026-11-20）
+
+- 文档修订前的代码 HEAD：`57ba96d34caef2574a5660c6027b4d191170f0ab`，分支 `feature/local-product-cut`。§1.1/§1.2 继续保留创建时的基线与状态，不以此快照覆盖。
+- 任务记录：原 65 项中 42 项已勾选，23 项未勾选；本次追加未勾选的 T066 后共 66 项、42 项已勾选、24 项未勾选。此计数不表示 42 项验收通过，不修改既有复选框。
+- 已提交实现推进到 T044；T045 存在未提交的前端门禁/usage/引导改动（含已暂存删除、未暂存修改与新文件）。本次只修改 007 文档，不提交这些实现改动，也不把其中间态当作最终遗漏。
+- T003 的 B15 分类尾项由各实施任务核实，T058 汇总证据后再关闭；T031 的 usage 请求待 T045 后由 T046 复验。T046、U8 企业、U9 同步和 U10 最终验收尚未完成。
+- 现有 failed/blocked/not-run 结果原样保留。新增 T066 是后续结构与语义审查任务，本次文档修订不表示该审查已执行。
+
 ## 2. 宪章 III：过渡与恢复方案
 
 本轮的过渡与恢复决定（不是偏离，而是本轮的具体做法）：
@@ -60,7 +68,7 @@ T001 创建本文件时，主 checkout（`/Users/pis/workspace_intelligence/crea
 
 ## 3. U0 清单
 
-**状态**: 部分冻结。企业 S07 与同步 S01–S08 两张清单已冻结；遥测 T/D 清单的删除面与共享符号消费者已冻结，但全量命中分类未完成（B15），标为「未冻结」。
+**状态**: 删除面与处置决定已按 T011 实施补充冻结；T003 全量命中分类（B15）仍未完成，改为各任务删除时逐文件核实、T058 汇总关闭。下列清单与初始缺口保留历史基线，后续实施不凭文档修订自动通过。
 
 ### 3.1 清单文件
 
@@ -80,17 +88,17 @@ T001 创建本文件时，主 checkout（`/Users/pis/workspace_intelligence/crea
 
 | 条件 | 状态 |
 |---|---|
-| 三张删除清单 | 企业、同步已冻结；遥测清单删除面已冻结、全量命中分类未完成 |
+| 三张删除清单 | 企业、同步已冻结；遥测删除面已冻结，B15 按 T011 补充转各实施任务核实、T058 汇总 |
 | 宽读结论（T007） | **成立**，无需前置修复 |
 | 范围外消费者结论（T006） | 成立 |
 | 保留功能 flag 处置决定（用户确认） | **已确认**：ACP 本地化恒开、Workflows 本地化恒开、experimental 随统计删除、card-ask/model-upsell/cloud-agent/pipe-advisories 全部删除 |
 | 001 交集结论（T009） | 已写入，含共享文件清单、只删 007 分支的边界、需重跑的 001 回归 |
 
-### 3.3 U0 缺口（返回待确认）
+### 3.3 U0 初始缺口与实施补充
 
-T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未逐行分类）与 15 项归属缺口尚未关闭。其中会直接造成编译闭环失败的 6 项：B2（`env_value_truthy` 有生产消费者）、B3（`request_origin` 归属）、B4（`qualified_value::AgentClient`）、B7（`acquisition_handoff` 的 `auth_token.rs` 引用）、B8（lib 下 15 个 flag 模块未在 T027 命名）、B9（`desktop-remote-control.tsx` 未在 T036/T037 命名）。另有 3 项可能遗留外发：B1（`postinstall.sh`）、B6（MCP qualified-value 发送器）、B11（`cli/diagnose.rs` 的 `/api/logs`）。
+初始盘点发现：T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未逐行分类）与 15 项归属缺口。其中会直接造成编译闭环失败的 6 项：B2（`env_value_truthy` 有生产消费者）、B3（`request_origin` 归属）、B4（`qualified_value::AgentClient`）、B7（`acquisition_handoff` 的 `auth_token.rs` 引用）、B8（lib 下 15 个 flag 模块未在 T027 命名）、B9（`desktop-remote-control.tsx` 未在 T036/T037 命名）。另有 3 项可能遗留外发：B1（`postinstall.sh`）、B6（MCP qualified-value 发送器）、B11（`cli/diagnose.rs` 的 `/api/logs`）。这些是当时的风险记录，不能直接视为当前仍全部未解决。
 
-这些缺口在各自任务执行前必须补齐；T011 按要求保持未勾选。
+实施补充以 `tasks.md` T011 为准：用户已确认 flag 处置，归属缺口并入相应任务，T011 已勾选；B15 改为实施时逐文件核实，T003 保持未勾选。T058 对照本节和各任务实际证据汇总删除/保留/范围外/文档测试结论后再关闭 T003；未验证的风险仍保留为待核对，不能按本次文字修订自动销账。
 
 ## 4. 前端
 
@@ -514,11 +522,13 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
 
 ## 17. 网络矩阵
 
-`<未运行：T062 按 contracts/network-acceptance-matrix.md 写入代码级清单、受控端点断言、运行时捕获（包捕获或等价手段）；按目的地/用途分类；阻断只记 blocked。>`
+`<未运行：T062 按 contracts/network-acceptance-matrix.md 写入代码级清单、受控端点断言、运行时捕获（包捕获或等价手段）；按目的地/用途分类，并逐项记录 §2.1 适用生命周期事件；阻断只记 blocked。>`
 
 ## 18. 兼容与依赖
 
 `<未运行：T059/T060 写入 no-op/占位残留检查、绑定一致性、依赖树复查（`cargo tree`、各 `package.json`）、破坏性变更清单（`--disable-telemetry`、MCP 工具表、Rust SDK 签名）与构建/安装文档更新。>`
+
+**结构与语义审查（T066）**：未执行。证据文件为 `evidence/T066-retirement-convergence-review.md`，由 T066 实际审查时创建；逐项记录位置、影响、FR/SC、处理结论、具体修复任务与复验结果。T046/T051/T057 先按相同标准作阶段审查，T066 汇总全轮；执行位置在 T060 后、T061 前。范围内未解决问题不关闭，范围外问题单列，不制造没有实际发现的修复任务。
 
 ## 19. 001/006 协调
 
@@ -545,8 +555,24 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
 
 ## 21. Blocked & Remaining Work
 
-- **T003 未冻结**：B15（全量命中未逐行分类）；B1–B16 归属缺口见 `evidence/T003-telemetry-inventory.md` §6。其中会造成编译闭环失败的 6 项（B2/B3/B4/B7/B8/B9）与可能遗留外发的 3 项（B1/B6/B11）必须在其所属任务执行前补齐。
-- **T004 的 6 项 blocked**：T047 漏 `capture_session.rs`/`process_exit.rs`/`build.rs`；`commands.rs:65-360/732-1350` 为企业本体未定归属；`store.rs:3060` 的 `new_install_device_id`；打包/CI 面未列；绑定需官方生成；`screenpipe-telemetry-wire` 非 optional。详见 `evidence/T004-enterprise-inventory.md`。
-- **T005 的 6 项 blocked**：`connections::sync` 被本地 OAuth/连接管理使用（T054 须拆分）；`get_or_create_machine_id` 有本地消费者；`cloud_search.rs` 的 `SyncManager` 归属未定；前端文件删除范围歧义；MCP 文档范围；HEAD 记录。详见 `evidence/T005-sync-inventory.md`。
+- **T003 分类未完成**：B15 在各实施任务核实后由 T058 汇总；B1–B16 的初始风险见 `evidence/T003-telemetry-inventory.md` §6 与本文件 §3.3，按对应任务证据判定当前状态，不能继续把初始清单整体当作未处理结论。
+- **T031 复验待办**：T045 删除 usage 请求后由 T046 复验，满足原标准再关闭；原部分通过记录保留。
+- **T004 盘点发现，已明确任务归属但尚待实施/验证**：额外原生消费者、设备标识分离和企业 hook/Provider → T047；`commands.rs` 内嵌实现 → T048；打包/CI 与绑定复查 → T049；`screenpipe-telemetry-wire` 非 optional 且仍有同步消费者，待 T052 再删依赖。原始风险记录保留于 `evidence/T004-enterprise-inventory.md`，明确归属不等于风险已通过验证。
+- **T005 盘点发现，已明确任务归属但尚待实施/验证**：本地 retention 与混合前端/MCP 接入 → T052；云搜索退出及本地 `/search` → T053；本地机器标识 → T053/T054；OAuth/连接管理辅助能力拆分 → T054；MCP 文档/生成物 → T056；本地保留能力回归及证据基线 → T057。原始记录保留于 `evidence/T005-sync-inventory.md`，各任务开始时按当时 HEAD 重定位，不改写初始盘点版本。
+- **T066 未执行**：结构与语义审查及其发现修复完成后才进入最终运行验收；本次只补充要求与任务，未实施代码修复。
 - **平台证据**（Windows/Linux）：无官方队列环境时 static-only + blocked/not-run。
 - **网络运行时证据**：需权限或工具不可用时 not-run/blocked。
+
+## 22. 收尾任务文档修订验证（2026-11-20）
+
+本次仅修订 `spec.md`、`plan.md`、`tasks.md`、本文件和 `contracts/network-acceptance-matrix.md`。代码快照见 §1.3；用户已授权将这五份文档单独提交到当前 worktree。未运行产品测试、原生构建、应用或网络验收，T066 仍未执行。
+
+- `git diff --check -- specs/007-telemetry-gates-retirement` → **exit 0**。
+- 以下检查在 worktree 根目录执行 → **exit 0**，输出 `66 tasks; 42 checked; 24 open; 31 requirements mapped; T066 open`：
+
+```bash
+python3 -c 'import re; from pathlib import Path; p=Path("specs/007-telemetry-gates-retirement"); t=(p/"tasks.md").read_text(); rows=re.findall(r"^- \[([ x])\] (T\d{3})\b",t,re.M); assert len(rows)==66 and len({n for _,n in rows})==66; assert sum(s=="x" for s,_ in rows)==42; assert rows[-1]==(" ","T066"); required=set(re.findall(r"^- \*\*((?:FR|SC)-\d{3})",(p/"spec.md").read_text(),re.M)); mapped=set(re.findall(r"^\| ((?:FR|SC)-\d{3})",t,re.M)); assert len(required)==31 and required==mapped; print("66 tasks; 42 checked; 24 open; 31 requirements mapped; T066 open")'
+```
+
+- 对照修订前副本核对：原 65 项任务复选框未变；本次仅追加未勾选 T066。人工复核规格、计划、任务、证据入口与生命周期矩阵相互一致；未来审查证据文件未提前创建。提交前的已暂存实现条目与修订前一致。
+- 上述结果只证明本次文档修订的格式、任务编号和对应关系，不代表任何新增产品验收通过；后续任务增加或状态改变时，不能沿用这里的快照计数。
