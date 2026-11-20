@@ -169,8 +169,6 @@ fn collect_enterprise_host_identity() -> EnterpriseHostIdentity {
     }
 }
 
-#[tauri::command]
-#[specta::specta]
 pub async fn get_enterprise_host_identity() -> EnterpriseHostIdentity {
     static IDENTITY: OnceLock<EnterpriseHostIdentity> = OnceLock::new();
     if let Some(identity) = IDENTITY.get() {

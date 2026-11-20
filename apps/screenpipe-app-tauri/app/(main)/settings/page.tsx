@@ -81,7 +81,6 @@ const ALL_SETTINGS_FIELDS: IndexedSettingsField[] = [
   ...speakersSearchIndex.map((f) => ({ ...f, section: "speakers" })),
   ...accountSearchIndex.map((f) => ({ ...f, section: "account" })),
 ];
-import { useManagedPolicy } from "@/lib/hooks/use-managed-policy";
 import { usePlatform } from "@/lib/hooks/use-platform";
 import { msg, useMessages } from "gt-react";
 import { localizeDefinitions } from "@/lib/i18n/definitions";
@@ -105,27 +104,19 @@ function SettingsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const fromSection = searchParams.get("from");
-  const { isSectionHidden, isManagedDeployment, isManagedDeploymentResolved } = useManagedPolicy();
-  const cloudAccountVisible = !LOCAL_EDITION || (isManagedDeploymentResolved && isManagedDeployment);
+  const cloudAccountVisible = !LOCAL_EDITION;
   const { isTranslucent } = useSidebarContext();
   const { isMac, isLoading: isPlatformLoading } = usePlatform();
   // macOS TCC recovery only. Non-mac must not see the nav item, search hits,
   // or deep-link content. System Settings permissions are not a Windows/Linux surface.
   const showPermissions = isMac;
 
-  // `ai-settings` shares the legacy `ai` policy key so existing managed
-  // deployments that hide AI continue to hide both destinations.
   const isSettingsSectionHidden = useCallback(
     (sectionId: SettingsSection) => {
       if (sectionId === "permissions" && !showPermissions) return true;
-      const policySection = sectionId === "ai-settings"
-        ? "ai"
-        : sectionId === "audio"
-          ? "recording"
-          : sectionId;
-      return (!cloudAccountVisible && sectionId === "account") || isSectionHidden(policySection);
+      return !cloudAccountVisible && sectionId === "account";
     },
-    [cloudAccountVisible, isSectionHidden, showPermissions],
+    [cloudAccountVisible, showPermissions],
   );
 
   // Static default, not the remembered section: callers pass an explicit
@@ -146,16 +137,16 @@ function SettingsContent() {
     if (raw === "connections") router.replace("/?section=connections");
   }, [router]);
 
-  // Enterprise + platform guard: if the active section is hidden by policy or
-  // unavailable on this OS, redirect to the first visible section.
+  // Platform guard: if the active section is unavailable on this OS, redirect
+  // to the first visible section.
   useEffect(() => {
-    if (isPlatformLoading || (LOCAL_EDITION && !isManagedDeploymentResolved)) return;
+    if (isPlatformLoading) return;
     if (!isSettingsSectionHidden(section)) return;
     const fallback =
       ALL_SETTINGS_SECTIONS.find((s) => !isSettingsSectionHidden(s)) ??
       DEFAULT_SETTINGS_SECTION;
     setSection(fallback as SettingsSection);
-  }, [section, isSettingsSectionHidden, isPlatformLoading, isManagedDeploymentResolved, setSection]);
+  }, [section, isSettingsSectionHidden, isPlatformLoading, setSection]);
 
   // Grouping and order follow measured demand — deliberate navigations, i.e.
   // section views minus the forced landing that opens the panel. Two changes
@@ -170,7 +161,7 @@ function SettingsContent() {
   //
   // Group headers cost attention, so six groups collapse to four while keeping
   // every section reachable. Section ids are deliberately unchanged: deep
-  // links, enterprise policy filters and `settings-nav-*` E2E selectors all key
+  // links and `settings-nav-*` E2E selectors all key
   // off the id, not the label.
   const navGroups = [
     {
@@ -212,7 +203,7 @@ function SettingsContent() {
         { id: "display" as const, label: gt("Appearance"), icon: <Layout className="h-4 w-4" /> },
         { id: "notifications" as const, label: gt("Notifications"), icon: <Bell className="h-4 w-4" /> },
         { id: "shortcuts" as const, label: gt("Shortcuts"), icon: <Keyboard className="h-4 w-4" /> },
-      ].filter((s) => !isSectionHidden(s.id)),
+      ],
     },
   ];
 

@@ -12,9 +12,6 @@ import { DeviceWorkflows as IntegratedWorkflows, workflowAgentTask } from "./int
 vi.mock("@/lib/hooks/use-settings", () => ({
   useSettings: () => ({ settings: { aiPresets: [], user: {} }, updateSettings: vi.fn() }),
 }));
-vi.mock("@/lib/hooks/use-managed-policy", () => ({
-  useManagedPolicy: () => ({ isManagedDeployment: false, policy: {} }),
-}));
 vi.mock("@/lib/hooks/use-pi-models", () => ({
   usePiModels: () => ({ piModels: [], isLoading: false, upgradeEligible: false }),
 }));

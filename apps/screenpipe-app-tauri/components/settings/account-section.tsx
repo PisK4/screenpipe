@@ -27,12 +27,10 @@ import {
   UserCog,
   ExternalLinkIcon,
   RefreshCw,
-  ShieldCheck,
 } from "lucide-react";
 import { toast } from "@/components/ui/use-toast";
-import { commands, type User } from "@/lib/utils/tauri";
+import { commands } from "@/lib/utils/tauri";
 import { openExternalUrl } from "@/lib/open-external-url";
-import { useManagedPolicy } from "@/lib/hooks/use-managed-policy";
 import { Card } from "../ui/card";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -105,7 +103,7 @@ export function AccountSection() {
   const hasNamedPlan = !!subscriptionPlan && subscriptionPlan !== "none";
   // T045：产品 entitlement 判定已删除。本文件只保留账户/同步 UI 的既有骨架，
   // 是否继续存在由 T052 的同步面删除决定；这里只按“是否存在已登录的云账户”分流。
-  const appUser = settings.user as User | null;
+  const appUser = settings.user ?? null;
   const isSignedInBusinessSubscriber = Boolean(
     appUser?.token && appUser?.cloud_subscribed === true,
   );
@@ -286,11 +284,6 @@ export function AccountSection() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings.user?.token, updateSettings]);
 
-  // Consumer build collapses org/license-derived team/enterprise → "Business";
-  // only the enterprise build shows the real org label. Mirrors plan_display_name
-  // in src-tauri/src/tray.rs.
-  const { isManagedDeployment, isManagedAuthenticated, policy } = useManagedPolicy();
-
   const reportSyncFailure = (error: unknown) => {
     if (isLegacySyncKeyMismatch(error)) {
       setShowSyncKeyRecovery(true);
@@ -309,11 +302,7 @@ export function AccountSection() {
         <p className="text-sm text-muted-foreground" data-testid="account-login-status">
           {settings.user?.token
             ? ui("Logged in as {value1}", { value1: settings.user.email })
-            : isManagedDeployment
-              ? isManagedAuthenticated
-                ? ui("Enterprise device access active")
-                : ui("Enterprise access verification required")
-              : ui("Not logged in")}
+            : ui("Not logged in")}
         </p>
         <div className="flex gap-2">
           {settings.user?.token ? (
@@ -363,27 +352,7 @@ export function AccountSection() {
       {/* Subscribed view — requires a session token, not just cloud_subscribed,
           so a token-hydration failure can't render this "active" card under a
           "not logged in" header (see isSignedInCloudSubscriber). */}
-      {isManagedDeployment ? (
-        <Card className="p-5" data-testid="account-enterprise-managed-card">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5 text-primary" />
-            <h3 className="text-lg font-semibold">Screenpipe Enterprise</h3>
-            <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full font-medium">
-              {isManagedAuthenticated ? ui("Active") : ui("Verification required")}
-            </span>
-          </div>
-          <p className="text-sm text-muted-foreground mt-2">
-            {policy.orgName
-              ? ui("{value1} manages this deployment and its recording policy.", { value1: policy.orgName })
-              : ui("Your organization manages this deployment and its recording policy.")}
-          </p>
-          <p className="text-xs text-muted-foreground mt-3">
-            {isManagedAuthenticated
-              ? ui("Enterprise access has been verified for this session.")
-              : ui("Verify the enterprise key or sign in with an authorized organization account to enable recording.")}
-          </p>
-        </Card>
-      ) : isSignedInBusinessSubscriber ? (
+      {isSignedInBusinessSubscriber ? (
         <>
           <Card className="p-5" data-testid="account-cloud-active-card">
           <div className="flex items-center justify-between mb-4">

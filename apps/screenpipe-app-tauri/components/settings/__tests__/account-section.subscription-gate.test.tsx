@@ -28,8 +28,6 @@ import {
 
 const mocks = vi.hoisted(() => ({
   state: { user: null as any, dataSyncEnabled: false },
-  managed: false,
-  managedAuthenticated: true,
   updateSettings: vi.fn().mockResolvedValue(undefined),
   loadUser: vi.fn().mockResolvedValue(undefined),
   openLoginWindow: vi.fn().mockResolvedValue(undefined),
@@ -65,14 +63,6 @@ vi.mock("@/lib/hooks/use-settings", () => ({
 
 vi.mock("@/lib/hooks/use-health-check", () => ({
   useHealthCheck: () => ({ isServerDown: false }),
-}));
-
-vi.mock("@/lib/hooks/use-managed-policy", () => ({
-  useManagedPolicy: () => ({
-    isManagedDeployment: mocks.managed,
-    isManagedAuthenticated: mocks.managedAuthenticated,
-    policy: { orgName: mocks.managed ? "Rialto Distribution" : "" },
-  }),
 }));
 
 vi.mock("@/lib/utils/tauri", () => ({
@@ -118,8 +108,6 @@ describe("AccountSection subscription/login gating", () => {
     mocks.state.user = null;
     mocks.state.dataSyncEnabled = false;
     mocks.dataSyncFetch.mockReset();
-    mocks.managed = false;
-    mocks.managedAuthenticated = true;
   });
 
   it("hides the active plan card for a tokenless stale shell (the bug)", () => {
@@ -141,19 +129,6 @@ describe("AccountSection subscription/login gating", () => {
     expect(screen.queryByTestId(ACTIVE_CARD)).not.toBeInTheDocument();
     // It falls through to the login-first layout instead.
     expect(screen.getByText(/sign in to screenpipe/i)).toBeInTheDocument();
-  });
-
-  it("does not label an unverified managed session active", () => {
-    mocks.managed = true;
-    mocks.managedAuthenticated = false;
-
-    render(<AccountSection />);
-
-    expect(loginStatus()).toContain("enterprise access verification required");
-    expect(screen.getByTestId("account-enterprise-managed-card")).toHaveTextContent(
-      "Verification required",
-    );
-    expect(screen.queryByText("Screenpipe Free")).not.toBeInTheDocument();
   });
 
   it("hides a stale trial end date after the paid subscription starts", () => {

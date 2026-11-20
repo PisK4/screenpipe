@@ -77,7 +77,6 @@ try {
   await wd("/window", { handle: "home" });
   assert.equal(await invoke("get_env", { name: "SCREENPIPE_DATA_DIR" }), join(root, "data"));
   assert.equal(await invoke("get_env", { name: "SCREENPIPE_STARTUP_AUTHENTICATION_STATUS" }), "not_required");
-  assert.equal(await invoke("is_enterprise_build_cmd"), false);
   const permissions = await invoke("do_permissions_check", { initialCheck: false });
   pass("无账号启动与本地个人模式", { pid: state.pid, permissions });
   await screenshot(`${phase}-home`);

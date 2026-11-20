@@ -16,8 +16,6 @@ import {
 import { openAiSettings } from "@/lib/chat/open-ai-settings";
 import { useSettings, getStore, DEFAULT_PROMPT } from "@/lib/hooks/use-settings";
 import { resolveImportedChatPreset, type ImportedPresetConversation } from "@/lib/chat/imported-chat-preset";
-import { useManagedPolicy } from "@/lib/hooks/use-managed-policy";
-import { DEFAULT_ENTERPRISE_AI_PRESET_POLICY, filterPresetsForEnterprisePolicy } from "@/lib/enterprise-ai-preset-policy";
 import { cn } from "@/lib/utils";
 import {
   hasOpenShortcutBlockingLayer,
@@ -211,8 +209,6 @@ export function StandaloneChat({
   // every one of them unreachable. Fails closed — an undefined flag (offline,
   // PostHog blocked, opt-out) hides ACP.
   const acpEnabled = useAcpRolloutEnabled();
-  const { isManagedDeployment, policy: enterprisePolicy } = useManagedPolicy();
-  const aiPresetPolicy = enterprisePolicy.aiPresetPolicy ?? DEFAULT_ENTERPRISE_AI_PRESET_POLICY;
   const presetRestoreQueue = useRef<Promise<unknown>>(Promise.resolve());
   const resolveConversationPreset = (conversation: ImportedPresetConversation): Promise<AIPreset | undefined> => {
     const resolve = async () => {
@@ -221,12 +217,9 @@ export function StandaloneChat({
       const store = await getStore();
       const fresh = await store.get<{ aiPresets?: AIPreset[] }>("settings");
       const allPresets = fresh?.aiPresets ?? settings.aiPresets;
-      const visible = filterAcpPresets(
-        isManagedDeployment ? filterPresetsForEnterprisePolicy(allPresets, aiPresetPolicy) : allPresets,
-        acpEnabled,
-      );
+      const visible = filterAcpPresets(allPresets, acpEnabled);
       const resolution = resolveImportedChatPreset(conversation, visible,
-        acpEnabled && (!isManagedDeployment || aiPresetPolicy.allow_employee_custom_presets),
+        acpEnabled,
         allPresets.map(preset => preset.id));
       if (!resolution) return undefined;
       if (resolution.created) {

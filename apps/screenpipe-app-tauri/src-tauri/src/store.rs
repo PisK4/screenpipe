@@ -2694,6 +2694,104 @@ fn migrate_windows_timeline_to_window_mode(settings: &mut SettingsStore) -> bool
     true
 }
 
+/// 新安装的稳定设备标识：从平台机器标识派生，原始标识不落盘。
+///
+/// 与既有安装已持久化的 `sp_device_v1_<hash>` 形式保持一致，便于升级后
+/// 继续被本地消费者识别；企业模块删除后这里保留唯一的本地实现。
+fn new_install_device_id() -> Result<String, String> {
+    static DEVICE_ID: std::sync::OnceLock<Result<String, String>> = std::sync::OnceLock::new();
+    DEVICE_ID
+        .get_or_init(|| {
+            // 防止被 EDR 拦截的平台探测卡住首次启动。
+            let (send, recv) = std::sync::mpsc::channel();
+            std::thread::Builder::new()
+                .name("device-identity".into())
+                .spawn(move || {
+                    let id = raw_machine_id()
+                        .as_deref()
+                        .and_then(device_id_from_machine_id);
+                    let _ = send.send(id);
+                })
+                .map_err(|e| format!("Could not start device identity lookup: {e}"))?;
+            recv.recv_timeout(std::time::Duration::from_secs(2))
+                .ok()
+                .flatten()
+                .ok_or_else(|| {
+                    "Could not read a stable machine identifier. Please restart screenpipe to retry."
+                        .into()
+                })
+        })
+        .clone()
+}
+
+/// 规范化平台 UUID 后做单向摘要；nil/全 f 占位值不能把多台设备合并。
+fn device_id_from_machine_id(raw: &str) -> Option<String> {
+    use sha2::{Digest, Sha256};
+    const DEVICE_PREFIX: &str = "sp_device_v1_";
+    let id = uuid::Uuid::parse_str(raw.trim()).ok()?;
+    if id.is_nil() || id.as_bytes().iter().all(|b| *b == 0xff) {
+        return None;
+    }
+    let mut hash = Sha256::new();
+    hash.update(b"screenpipe-device-id-v1\0");
+    hash.update(id.as_bytes());
+    let hex = format!("{:x}", hash.finalize());
+    Some(format!("{DEVICE_PREFIX}{}", &hex[..32]))
+}
+
+#[cfg(target_os = "macos")]
+fn raw_machine_id() -> Option<String> {
+    let output = std::process::Command::new("/usr/sbin/ioreg")
+        .args(["-rd1", "-c", "IOPlatformExpertDevice"])
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    String::from_utf8_lossy(&output.stdout).lines().find_map(|line| {
+        let (key, value) = line.split_once('=')?;
+        if key
+            .split_whitespace()
+            .last()
+            .map(|part| part.trim_matches('"'))
+            != Some("IOPlatformUUID")
+        {
+            return None;
+        }
+        let value = value.trim().trim_matches('"');
+        (!value.is_empty()).then(|| value.to_string())
+    })
+}
+
+#[cfg(target_os = "windows")]
+fn raw_machine_id() -> Option<String> {
+    use winreg::enums::HKEY_LOCAL_MACHINE;
+    use winreg::RegKey;
+
+    RegKey::predef(HKEY_LOCAL_MACHINE)
+        .open_subkey("SOFTWARE\\Microsoft\\Cryptography")
+        .ok()?
+        .get_value::<String, _>("MachineGuid")
+        .ok()
+}
+
+#[cfg(target_os = "linux")]
+fn raw_machine_id() -> Option<String> {
+    // 存在但为空的 /etc/machine-id 不能遮蔽 dbus 回退。
+    ["/etc/machine-id", "/var/lib/dbus/machine-id"]
+        .iter()
+        .find_map(|path| {
+            std::fs::read_to_string(path)
+                .ok()
+                .filter(|contents| !contents.trim().is_empty())
+        })
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
+fn raw_machine_id() -> Option<String> {
+    None
+}
+
 /// Enable diagnostics once for existing installs. Later opt-outs stay off.
 fn migrate_remote_logs_default_enabled(settings: &mut SettingsStore) -> bool {
     const MARKER: &str = "remoteLogsDefaultEnabledV1";
@@ -2757,7 +2855,7 @@ pub fn init_store(app: &AppHandle) -> Result<SettingsStore, String> {
         Ok(None) => {
             is_new_store = true;
             let mut settings = SettingsStore::default();
-            settings.device_id = crate::enterprise::host_identity::new_install_device_id()?;
+            settings.device_id = new_install_device_id()?;
             (settings, true, true)
         }
         Err(e) => {

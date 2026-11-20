@@ -588,8 +588,6 @@ fn resolve_tray_hidden(
 }
 
 /// Called by the native policy owner after authenticating enterprise policy.
-#[tauri::command]
-#[specta::specta]
 pub fn set_enterprise_policy(hidden_sections: Vec<String>, enforce_auto_start: bool) {
     // The policy is currently defined only for macOS and Windows. Enterprise
     // Linux builds must not cache a setting they do not enforce.
@@ -663,8 +661,6 @@ pub fn enforce_auto_start() -> bool {
 /// specta-generated TS binding stays trivial. `frame_images` is the mode
 /// string ("off" | "cited" | "all"; legacy "true" accepted) and invalid
 /// values fail closed in FrameImagesMode::parse.
-#[tauri::command]
-#[specta::specta]
 pub fn set_sync_streams(
     frames: bool,
     parsed: bool,
@@ -713,8 +709,6 @@ pub fn set_sync_streams(
     }
 }
 
-#[tauri::command]
-#[specta::specta]
 pub fn set_activity_sync_enabled(activities: bool) {
     if let Ok(mut guard) = SYNC_STREAMS.write() {
         if guard.activities != activities {

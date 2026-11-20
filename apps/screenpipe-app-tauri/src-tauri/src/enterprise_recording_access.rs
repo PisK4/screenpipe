@@ -16,8 +16,6 @@ static WATCHER_REVOCATION: std::sync::LazyLock<std::sync::Arc<tokio::sync::Mutex
 ///
 /// The grant is never persisted. Every launch must revalidate against the
 /// control plane, and an explicit credential rejection revokes it immediately.
-#[tauri::command]
-#[specta::specta]
 pub async fn set_enterprise_recording_authorized(
     app: tauri::AppHandle,
     authorized: bool,

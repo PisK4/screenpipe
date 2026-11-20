@@ -711,7 +711,6 @@ export function createBrowserIpcMock(options: BrowserIpcMockOptions) {
   const pendingStoreSeeds = new Map<string, Promise<number>>();
   const warned = new Set<string>();
   let grokBotConnected = true;
-  let enterpriseLicenseKey: string | null = null;
   let nextResourceId = 1;
   let piExtensionPackages: PiExtensionPackage[] = [];
   let importedSkills = BROWSER_DEV_IMPORTED_SKILLS.map((skill) => ({ ...skill }));
@@ -1476,13 +1475,7 @@ export function createBrowserIpcMock(options: BrowserIpcMockOptions) {
           total_bytes: new TextEncoder().encode(text).byteLength,
         };
       }
-      case "save_enterprise_license_key":
-        enterpriseLicenseKey = String(input.licenseKey ?? "");
-        return null;
-      case "get_enterprise_license_key":
-        return enterpriseLicenseKey;
       case "get_cloud_token":
-      case "get_enterprise_team_api_token":
       case "get_pending_update":
         return null;
       case "get_installed_browsers":
@@ -1544,7 +1537,6 @@ export function createBrowserIpcMock(options: BrowserIpcMockOptions) {
         return { ...installed };
       }
       case "scan_device_skills":
-      case "list_managed_team_skills":
         return [];
       case "manage_provider_automation": {
         const key = String(input.key ?? "");
@@ -1632,8 +1624,6 @@ export function createBrowserIpcMock(options: BrowserIpcMockOptions) {
         }
         return null;
       }
-      case "get_enterprise_host_identity":
-        return { machine_id_hash: null, os_user_id_hash: null };
       case "calendar_status":
         return { available: false, authorized: false, calendarCount: 0 };
       case "oauth_list_instances":
@@ -1641,19 +1631,11 @@ export function createBrowserIpcMock(options: BrowserIpcMockOptions) {
         return [];
       case "oauth_status":
         return { connected: false };
-      case "get_enterprise_install_metadata":
-        return {
-          install_source: "browser-dev",
-          update_manager: "none",
-          managed: false,
-          detected_by: [],
-        };
       case "get_screenpipe_ai_gateway_url":
         return "https://api.screenpipe.com/v1";
       case "generate_activity_history":
       case "get_activity_history":
         return mockActivityHistory(input.start, input.end);
-      case "is_enterprise_build_cmd":
       case "is_capture_paused":
         return false;
       case "do_permissions_check":

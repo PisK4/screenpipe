@@ -471,12 +471,12 @@ pub async fn auto_start_retention(app: &AppHandle) {
         _ => return,
     };
 
-    // Retention is device-local configuration: either the user's preference or
-    // explicit enterprise managed policy. Account and subscription changes must
-    // never modify it. Legacy stores that pre-date this field are off: the
-    // retention-settings UI reads `localRetentionEnabled ?? false`, so
-    // defaulting to `true` here would delete data behind the user's back. New
-    // installs receive their initial preference from init_store().
+    // Retention is device-local configuration: the user's preference. Account
+    // and subscription changes must never modify it. Legacy stores that pre-date
+    // this field are off: the retention-settings UI reads
+    // `localRetentionEnabled ?? false`, so defaulting to `true` here would
+    // delete data behind the user's back. New installs receive their initial
+    // preference from init_store().
     let Some((days, mode)) = retention_config_from_settings(&settings) else {
         return;
     };

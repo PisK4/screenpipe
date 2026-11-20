@@ -4,7 +4,6 @@
 
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_ENTERPRISE_AI_PRESET_POLICY } from "@/lib/enterprise-ai-preset-policy";
 import {
   implicitSummaryPresetId,
   summaryPresetModelLabel,
@@ -35,7 +34,6 @@ describe("summary model options", () => {
       ids(
         summaryPresetOptions(PRESETS, {
           acpEnabled: true,
-          isManagedDeployment: false,
         }),
       ),
     ).toEqual(["pipes", "chat", "claude-code"]);
@@ -46,47 +44,15 @@ describe("summary model options", () => {
       ids(
         summaryPresetOptions(PRESETS, {
           acpEnabled: false,
-          isManagedDeployment: false,
         }),
       ),
     ).toEqual(["pipes", "chat"]);
-  });
-
-  // Enterprise policy still gets the last word: the rollout widens the
-  // catalog, it does not exempt the picker from a managed deployment's
-  // allow-list.
-  it("still applies enterprise policy on top of the rollout", () => {
-    expect(
-      ids(
-        summaryPresetOptions(PRESETS, {
-          acpEnabled: true,
-          isManagedDeployment: true,
-          aiPresetPolicy: {
-            ...DEFAULT_ENTERPRISE_AI_PRESET_POLICY,
-            allow_employee_custom_presets: false,
-          },
-        }),
-      ),
-    ).toEqual(["pipes"]);
-  });
-
-  it("falls back to the default policy when a managed deployment has none", () => {
-    expect(
-      ids(
-        summaryPresetOptions(PRESETS, {
-          acpEnabled: true,
-          isManagedDeployment: true,
-          aiPresetPolicy: null,
-        }),
-      ),
-    ).toEqual(["pipes", "chat", "claude-code"]);
   });
 
   it("survives settings that have not loaded their presets yet", () => {
     expect(
       summaryPresetOptions(undefined, {
         acpEnabled: true,
-        isManagedDeployment: false,
       }),
     ).toEqual([]);
   });

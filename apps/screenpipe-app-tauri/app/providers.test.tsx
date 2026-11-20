@@ -12,7 +12,6 @@ vi.mock("@tanstack/react-query", () => ({ QueryClientProvider: ({ children }: an
 vi.mock("@/lib/query-client", () => ({ queryClient: {} }));
 vi.mock("@/lib/hooks/use-settings", () => ({ SettingsProvider: ({ children }: any) => children }));
 vi.mock("@/lib/i18n/provider", () => ({ LocalizationProvider: ({ children }: any) => children }));
-vi.mock("@/lib/hooks/use-managed-policy", () => ({ ManagedPolicyProvider: ({ children }: any) => children }));
 vi.mock("@/components/theme-provider", () => ({ ThemeProvider: ({ children }: any) => children }));
 vi.mock("@/lib/hooks/use-permission-monitor", () => ({ PermissionMonitorProvider: ({ children }: any) => children }));
 vi.mock("@/lib/auth-guard", () => ({ AuthGuard: ({ children }: any) => children }));

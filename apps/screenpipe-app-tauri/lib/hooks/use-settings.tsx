@@ -23,21 +23,7 @@ import { installAuthInterceptor } from "../auth-guard";
 import { screenpipeWebUrl } from "@/lib/web-url";
 import { LOCAL_EDITION } from "@/lib/local-edition";
 import type { SourceCitation } from "@/lib/source-citations";
-import type {
-	EnterpriseAppUpdatePolicy,
-	EnterpriseInstallMetadata,
-} from "@/lib/enterprise/app-update-policy";
 import { type FontSize, applyFontSize } from "@/lib/utils/font-size";
-import {
-	applyManagedOverrides,
-	type ManagedSettingValue,
-} from "./managed-settings";
-import {
-	invalidateEnterpriseBuildStatus,
-	isResolvedConsumerBuild,
-	resolveEnterpriseBuild,
-	useEnterpriseBuildStatus,
-} from "./use-is-enterprise-build";
 import {
 	clearLegacyUserGoalCategory,
 	DEFAULT_USER_GOAL_CATEGORY,
@@ -294,10 +280,17 @@ export interface ChatHistoryStore {
 
 // Extend SettingsStore with fields added before Rust types are regenerated
 export type Settings = SettingsStore & {
-	/** Explicit consent on this device. Content is never stored in this field. */
-	workflowSource?: "device" | "cloud";
-	/** One-time local workflow processing choice when opening the cloud view. */
-	cloudWorkflowProcessingPromptSeen?: boolean;
+	/**
+	 * 旧版账号字段仍可能留在已持久化的 store.bin 中，账号面删除（T052）前保持宽读。
+	 * 原生类型已不再输出这些字段，读取处按缺省值处理。
+	 */
+	user: SettingsStore["user"] & {
+		cloud_subscribed?: boolean | null;
+		stripe_connected?: boolean | null;
+		stripe_account_status?: string | null;
+		credits?: { amount?: number } | null;
+		credits_balance?: number | null;
+	};
 	workflowSharingPromptSeen?: Record<string, string>;
 	workflowSharing?: { accountId: string; epoch: string; enabledAt: number; priorBackend: "local" | "tinfoil" } | null;
 	/** Enable account data sync for this device. Default false. */
@@ -323,8 +316,6 @@ export type Settings = SettingsStore & {
 	acquisitionSource?: string;
 	/** Stable local identifier used for device-scoped behavior. */
 	deviceId?: string;
-	/** Device-key values enforced by the current enterprise policy. */
-	enterpriseManagedSettings?: Record<string, ManagedSettingValue>;
 	updateChannel?: UpdateChannel;
 	chatHistory?: ChatHistoryStore;
 	/**
@@ -405,9 +396,9 @@ export type Settings = SettingsStore & {
 	hideAppInScreenShare?: boolean;
 	/** Pause all screen capture when a DRM-protected streaming app (Netflix, Disney+, etc.) or a remote-desktop client (Omnissa/VMware Horizon) is focused — they blank their windows during screen recording */
 	pauseOnDrmContent?: boolean;
-	/** Skip clipboard capture in the UI recorder (events + content). Defaults to false in enterprise builds and true in consumer builds. */
+	/** Skip clipboard capture in the UI recorder (events + content). Defaults to true in the local edition. */
 	disableClipboardCapture?: boolean;
-	/** Skip keyboard / typed-text capture in the UI recorder. Defaults to false in enterprise builds and true in consumer builds. */
+	/** Skip keyboard / typed-text capture in the UI recorder. Defaults to true in the local edition. */
 	disableKeyboardCapture?: boolean;
 	/** Skip mouse-click rows in the UI recorder. Defaults to false (click capture ON) — clicks carry no text payload and drive workflow/task mining. Clicks still wake event-driven capture when disabled. */
 	disableClickCapture?: boolean;
@@ -509,10 +500,6 @@ export type Settings = SettingsStore & {
 			address: string;
 			label?: string;
 		}>;
-		/** Enterprise app-update policy fetched from the admin dashboard. */
-		enterpriseAppUpdatePolicy?: EnterpriseAppUpdatePolicy;
-		/** Local install/update-manager detection for enterprise fleet reporting. */
-		enterpriseInstallMetadata?: EnterpriseInstallMetadata;
 		/** Enable recording schedule — when on, recording only runs during defined time ranges */
 		scheduleEnabled?: boolean;
 	/** Per-day-of-week time ranges defining when recording is active */
@@ -697,8 +684,8 @@ let DEFAULT_SETTINGS: Settings = {
 			monitorIds: ["default"],
 			audioDevices: ["default"],
 			useSystemDefaultAudio: true,
-			// Basic regex redaction stays on for new desktop installs.
-			// Enterprise AI defaults are selected in createDefaultSettingsObject.
+			// 基础正则脱敏对新桌面安装保持开启；AI 相关默认在
+			// createDefaultSettingsObject 中决定。
 			usePiiRemoval: true,
 			port: 3030,
 			dataDir: "default",
@@ -821,7 +808,7 @@ let DEFAULT_SETTINGS: Settings = {
 			fontSize: "16px",
 		};
 
-export function createDefaultSettingsObject(isEnterprise = false): Settings {
+export function createDefaultSettingsObject(): Settings {
 	try {
 		const p = platform();
 		DEFAULT_SETTINGS.platform = p;
@@ -847,12 +834,12 @@ export function createDefaultSettingsObject(isEnterprise = false): Settings {
 		// Keep platform-independent defaults if platform detection fails.
 	}
 	return Object.assign({}, DEFAULT_SETTINGS, {
-		disableClipboardCapture: !isEnterprise,
-		disableKeyboardCapture: !isEnterprise,
-		asyncPiiRedaction: isEnterprise,
+		disableClipboardCapture: true,
+		disableKeyboardCapture: true,
+		asyncPiiRedaction: false,
 		requirePiiCompletion: false,
-		asyncImagePiiRedaction: isEnterprise,
-		piiBackend: isEnterprise ? "tinfoil" : "local",
+		asyncImagePiiRedaction: false,
+		piiBackend: "local",
 	});
 }
 
@@ -863,9 +850,7 @@ export function normalizeSettingsArrays(settings: Settings): boolean {
 	};
 	let changed = false;
 	const presets = settings.aiPresets;
-	const managedAiPolicy = settings.enterpriseAiPresetPolicy;
-	const nativeManagedAi = managedAiPolicy && typeof managedAiPolicy === "object" && !Array.isArray(managedAiPolicy) && managedAiPolicy.version === 2;
-	if (!Array.isArray(presets) || (presets.length === 0 && !nativeManagedAi)) {
+	if (!Array.isArray(presets) || presets.length === 0) {
 		settings.aiPresets = [defaults.aiPresets[0]] as any;
 		changed = true;
 	}
@@ -1033,45 +1018,12 @@ async function hydrateCloudToken(settings: Settings): Promise<Settings> {
 	return settings;
 }
 
-/**
- * The managed values that should actually be enforced right now, or `undefined`
- * on a confirmed consumer build.
- *
- * Enterprise and consumer installs share `~/.screenpipe`, so a machine that ran
- * the enterprise binary once keeps its `enterpriseManagedSettings` blob. The UI
- * layer gates on `isEnterprise` (`use-enterprise-policy`), but this persistence
- * layer did not — so on a consumer build the switch rendered as a normal,
- * interactive control while every write was clamped straight back on both write
- * and read, with no lock shown and no way to clear the blob. Toggling
- * "screenshot images" off simply did nothing, forever.
- *
- * Fails closed: `isResolvedConsumerBuild` only reports true on an authoritative
- * `false` from Rust, so an unresolved or failed check keeps enforcing policy and
- * a managed device cannot escape it by racing the IPC.
- */
-async function activeManagedValues(
-	settings: Partial<Settings>
-): Promise<Record<string, ManagedSettingValue> | undefined> {
-	const managed = settings.enterpriseManagedSettings;
-	if (!managed) return undefined;
-	return (await isResolvedConsumerBuild()) ? undefined : managed;
-}
-
 // Store utilities similar to Cap's implementation
 function createSettingsStore() {
 	const get = async (persistMigrations = true): Promise<Settings> => {
 		const store = await getStore();
 		const settings = await store.get<Settings>("settings");
-		// Existing explicit choices do not need a build-identity lookup.
-		const needsBuildDefaults = !settings
-			|| settings.disableClipboardCapture === undefined
-			|| settings.disableKeyboardCapture === undefined
-			|| settings.asyncPiiRedaction === undefined
-			|| settings.asyncImagePiiRedaction === undefined
-			|| settings.piiBackend === undefined;
-		const defaults = createDefaultSettingsObject(
-			needsBuildDefaults ? await resolveEnterpriseBuild() : false,
-		);
+		const defaults = createDefaultSettingsObject();
 		if (!settings) {
 			// 全新安装没有 store：默认 preset 也要立刻具备稳定连接引用，
 			// 第一次设置写入时随默认值一起持久化。
@@ -1296,24 +1248,6 @@ function createSettingsStore() {
 				needsUpdate = true;
 			}
 
-			// Migrations may touch recording defaults. Enterprise values are the
-			// final authority and must survive reads as well as explicit writes.
-			const managedValues = await activeManagedValues(settings);
-			if (managedValues) {
-				const managedChanged = Object.entries(managedValues).some(
-					([key, value]) => JSON.stringify(settings[key]) !== JSON.stringify(value)
-				);
-				if (managedChanged) {
-					Object.assign(settings, applyManagedOverrides(settings, managedValues));
-					needsUpdate = true;
-				}
-			} else if (settings.enterpriseManagedSettings) {
-				// Confirmed consumer build carrying a stale policy blob: drop it so
-				// the machine stops re-clamping on every read.
-				delete settings.enterpriseManagedSettings;
-				needsUpdate = true;
-			}
-
 		// 连接迁移放在所有 preset 迁移之后：确保模型目录取的是最终 model，
 		// 且 upgradeAnonymousDefaultPreset 替换过的 preset 也能被覆盖。
 		if (migrateAiConnections(settings)) {
@@ -1342,18 +1276,11 @@ function createSettingsStore() {
 			// Merge first, then persist once. Writing migrations here would mirror
 			// the preceding account token while a sign-out is clearing it.
 			const current = await get(false);
-			const managedValues = await activeManagedValues(current);
 			if (!isCurrent()) return;
 			if (current.workflowSharing && value.workflowSharing !== null && value.piiBackend !== undefined && value.piiBackend !== "tinfoil") {
 				throw new Error("Turn off Workflows sharing before changing cloud redaction.");
 			}
-			let newSettings = { ...current, ...value } as Settings;
-			newSettings = applyManagedOverrides(
-				newSettings as Record<string, unknown>,
-				managedValues
-			) as Settings;
-			if (managedValues) newSettings.enterpriseManagedSettings = managedValues;
-			else delete newSettings.enterpriseManagedSettings;
+			const newSettings = { ...current, ...value } as Settings;
 			await saveWithPresetReassignment(current, newSettings, async (reassigned) => {
 				await setSettingsStripped(store, reassigned);
 				await saveAndEncrypt(store);
@@ -1364,12 +1291,10 @@ function createSettingsStore() {
 		enqueueSettingsStoreWrite(async () => {
 			const store = await getStore();
 			const current = await get();
-			const managedValues = await activeManagedValues(current);
-			const defaults = applyManagedOverrides(
-				{ ...createDefaultSettingsObject(await resolveEnterpriseBuild()), deviceId: current.deviceId } as Record<string, unknown>,
-				managedValues
-			) as Settings;
-			if (managedValues) defaults.enterpriseManagedSettings = managedValues;
+			const defaults = {
+				...createDefaultSettingsObject(),
+				deviceId: current.deviceId,
+			} as Settings;
 			// 重置后的默认 preset 同样需要稳定连接引用。
 			migrateAiConnections(defaults);
 			await store.set("settings", defaults);
@@ -1379,7 +1304,7 @@ function createSettingsStore() {
 	const resetSetting = async <K extends keyof Settings>(key: K) => {
 		if (key === "deviceId") return;
 		const current = await get();
-		const defaultValue = createDefaultSettingsObject(await resolveEnterpriseBuild())[key];
+		const defaultValue = createDefaultSettingsObject()[key];
 		await set({ [key]: defaultValue } as Partial<Settings>);
 	};
 
@@ -1392,7 +1317,7 @@ function createSettingsStore() {
 			let seq = 0;
 			return store.onKeyChange("settings", async (newValue: Settings | null | undefined) => {
 				const mySeq = ++seq;
-				const next = await hydrateCloudToken(newValue || createDefaultSettingsObject(await resolveEnterpriseBuild()));
+				const next = await hydrateCloudToken(newValue || createDefaultSettingsObject());
 				normalizeSettingsArrays(next);
 				// 广播值可能来自另一个窗口或重置路径；保持 UI 拿到的
 				// preset 永远带可解析的连接引用。
@@ -1466,8 +1391,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 	const [settings, setSettings] = useState<Settings>(createDefaultSettingsObject());
 	const [isSettingsLoaded, setIsSettingsLoaded] = useState(false);
 	const [loadingError, setLoadingError] = useState<string | null>(null);
-	const { isEnterprise, resolved } = useEnterpriseBuildStatus();
-	const cloudAccountEnabled = !LOCAL_EDITION || (resolved && isEnterprise);
+	const cloudAccountEnabled = !LOCAL_EDITION;
 	const cloudAccountEnabledRef = useRef(cloudAccountEnabled);
 	cloudAccountEnabledRef.current = cloudAccountEnabled;
 
@@ -1516,23 +1440,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
 		loadSettings();
 
-		// Native mode follows persisted account truth, including changes from
-		// another window. Invalidate before managed settings can be edited.
-		const modeKey = (user: Settings["user"]) => {
-			const entitlement = user?.entitlement;
-			const source = entitlement && typeof entitlement === "object" && !Array.isArray(entitlement)
-				? entitlement.source : null;
-			return JSON.stringify([
-				user?.id, user?.enterprise_account, source,
-			]);
-		};
-		let previousUser = modeKey(settings.user);
 		const unsubscribe = settingsStore.listen((newSettings) => {
-			const nextUser = modeKey(newSettings.user);
-			if (nextUser !== previousUser) {
-				previousUser = nextUser;
-				invalidateEnterpriseBuildStatus();
-			}
 			setSettings(newSettings);
 		});
 

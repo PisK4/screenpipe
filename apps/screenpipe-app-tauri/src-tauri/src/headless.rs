@@ -34,38 +34,6 @@ fn preserve_window_during_dormancy(label: &str, onboarding_completed: bool) -> b
     label == "permission-recovery" || (label == "onboarding" && !onboarding_completed)
 }
 
-/// Sync dormant/record-only state to an enterprise hidden-UI policy that flipped
-/// mid-session. On un-hide, fall back to the user's own headless preference and
-/// restore shortcuts when the enterprise policy was the reason UI was dormant.
-/// Returns true when the app transitioned back to an interactive UI state.
-pub fn set_enterprise_hidden(app: &AppHandle, hidden: bool) -> bool {
-    if crate::search_only::is_active() {
-        return false;
-    }
-    if hidden {
-        initialize(true, true);
-        return false;
-    }
-
-    let (dormant, record_only) = crate::store::SettingsStore::get(app)
-        .ok()
-        .flatten()
-        .map(|settings| {
-            (
-                settings.headless,
-                settings.headless && settings.headless_record_only,
-            )
-        })
-        .unwrap_or((false, false));
-    if dormant {
-        initialize(true, record_only);
-        return false;
-    }
-
-    RECORD_ONLY.store(false, Ordering::SeqCst);
-    wake_from_tray(app)
-}
-
 #[cfg(target_os = "macos")]
 pub(crate) fn prepare_window_for_destroy(
     app: &AppHandle,
@@ -123,9 +91,7 @@ pub fn request_enter(app: AppHandle) {
 pub async fn enter(app: AppHandle) -> Result<(), String> {
     mark_dormant(&app);
 
-    if !crate::enterprise_policy::is_simplified_ui() {
-        let _ = crate::commands::hide_shortcut_reminder(app.clone()).await;
-    }
+    let _ = crate::commands::hide_shortcut_reminder(app.clone()).await;
     tokio::task::yield_now().await;
     let app_for_main = app.clone();
     let (tx, rx) = tokio::sync::oneshot::channel();
@@ -135,12 +101,6 @@ pub async fn enter(app: AppHandle) -> Result<(), String> {
         Ok(()) => rx.await.map_err(|e| e.to_string()).and_then(|r| r),
         Err(error) => Err(error.to_string()),
     };
-    if result.is_ok() && crate::enterprise_policy::is_app_ui_hidden() {
-        crate::shortcuts::reconcile_with_enterprise_policy(&app, true, crate::enterprise_policy::is_tray_hidden()).await;
-        if crate::enterprise_policy::is_simplified_ui() {
-            let _ = crate::commands::maybe_show_shortcut_reminder_on_startup(app.clone()).await;
-        }
-    }
     if result.is_err() {
         UI_DORMANT.store(false, Ordering::SeqCst);
     }
@@ -149,7 +109,6 @@ pub async fn enter(app: AppHandle) -> Result<(), String> {
 
 fn mark_dormant(app: &AppHandle) {
     let record_only = crate::search_only::is_active()
-        || crate::enterprise_policy::is_app_ui_hidden()
         || crate::store::SettingsStore::get(&app)
             .ok()
             .flatten()
@@ -188,24 +147,20 @@ fn enter_on_main_thread(app: &AppHandle) -> Result<(), String> {
     }
 
     // Hide first so teardown is visually immediate, then destroy Home last.
-    // Preserve incomplete onboarding so an enterprise policy received after
-    // account sign-in cannot remove the permissions step. Preserve permission
-    // recovery too: that webview loads the enterprise policy, whose hidden-UI
-    // reconciliation can invoke this teardown from inside the recovery page.
-    // Destroying it here makes the startup permission window disappear as soon
-    // as its own policy fetch completes. Main app surfaces and auxiliary browser
-    // hosts are still destroyed.
+    // Preserve incomplete onboarding so the permissions step stays reachable.
+    // Preserve permission recovery too: that webview owns its own recovery
+    // flow, and destroying it here would make the startup permission window
+    // disappear. Main app surfaces and auxiliary browser hosts are still
+    // destroyed.
     let onboarding_completed = crate::store::OnboardingStore::get(app)
         .ok()
         .flatten()
         .unwrap_or_default()
         .is_completed;
-    // Explicit Quit closes permission/onboarding UI too. Policy-driven
-    // dormancy continues preserving those recovery surfaces.
+    // Explicit Quit closes permission/onboarding UI too.
     let preserve = |label: &str| {
         !crate::search_only::is_active()
-            && (preserve_window_during_dormancy(label, onboarding_completed)
-                || (crate::enterprise_policy::is_simplified_ui() && label == "shortcut-reminder"))
+            && preserve_window_during_dormancy(label, onboarding_completed)
     };
     let mut windows: Vec<_> = app.webview_windows().into_iter().collect();
     windows.sort_by_key(|(label, _)| label == "home");
@@ -251,8 +206,7 @@ fn enter_on_main_thread(app: &AppHandle) -> Result<(), String> {
 
 /// Tray UI actions are the sole wake path while dormant.
 pub fn wake_from_tray(app: &AppHandle) -> bool {
-    // Enterprise hidden-UI mode has no wake path; the UI stays dormant.
-    if crate::enterprise_policy::is_app_ui_hidden() || crate::search_only::is_entering() {
+    if crate::search_only::is_entering() {
         return false;
     }
     crate::search_only::wake(app);

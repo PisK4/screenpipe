@@ -110,7 +110,6 @@ import {
   PROTOCOL_LABELS,
 } from "@/components/settings/ai-connections-panel";
 import { protocolToPiProvider } from "@/lib/ai/resolve-connection";
-import { useManagedPolicy } from "@/lib/hooks/use-managed-policy";
 import { useTeam } from "@/lib/hooks/use-team";
 import {
   AlertDialog,
@@ -138,11 +137,6 @@ import {
   FieldValidationResult,
 } from "@/lib/utils/validation";
 import { parseOpenAiModelList } from "@/lib/utils/ai-model-list";
-import {
-  DEFAULT_ENTERPRISE_AI_PRESET_POLICY,
-  filterPresetsForEnterprisePolicy,
-  isEnterpriseManagedPreset,
-} from "@/lib/enterprise-ai-preset-policy";
 import {
   filterAcpPresets,
   useAcpRolloutEnabled,
@@ -249,10 +243,6 @@ const AISection = ({
 
   const ui = useGT();
   const { settings, updateSettings } = useSettings();
-  const { isManagedDeployment, policy: enterprisePolicy } = useManagedPolicy();
-  const aiPresetPolicy = enterprisePolicy.aiPresetPolicy ?? DEFAULT_ENTERPRISE_AI_PRESET_POLICY;
-  const employeePresetsAllowed =
-    !isManagedDeployment || aiPresetPolicy.allow_employee_custom_presets || (preset ? isEnterpriseManagedPreset(preset) : false);
   const [settingsPreset, setSettingsPreset] = useState<
     Partial<AIPreset> | undefined
   >(preset);
@@ -293,13 +283,8 @@ const AISection = ({
 
   // Filter presets the same way the UI does so hidden presets don't block creation
   const visiblePresets = useMemo(
-    () => {
-      const policyVisiblePresets = !isManagedDeployment
-        ? settings.aiPresets
-        : filterPresetsForEnterprisePolicy(settings.aiPresets, aiPresetPolicy);
-      return filterAcpPresets(policyVisiblePresets, acpEnabled);
-    },
-    [settings.aiPresets, isManagedDeployment, aiPresetPolicy, acpEnabled]
+    () => filterAcpPresets(settings.aiPresets, acpEnabled),
+    [settings.aiPresets, acpEnabled]
   );
 
   // Optimized validation with debouncing
@@ -445,15 +430,6 @@ const AISection = ({
   ]);
 
   const updateStoreSettings = async () => {
-    if (!employeePresetsAllowed) {
-      toast({
-        title: ui("Managed by your organization"),
-        description: ui("Your admin controls which AI presets are available"),
-        variant: "destructive",
-      });
-      return;
-    }
-
     if (!isFormValid) {
       const needsConnectionTest = connectionTestRequired && !connectionTestPassed;
       toast({
@@ -538,8 +514,8 @@ const AISection = ({
           defaultPreset: false,
         } as AIPreset;
 
-        // Remove any hidden preset with the same name (e.g. filtered Pi preset
-        // in enterprise builds) so it doesn't ghost-block future operations
+        // Remove any hidden preset with the same name (e.g. a stale provider
+        // preset) so it doesn't ghost-block future operations
         const cleanedPresets = settings.aiPresets.filter(
           (p) => p.id.toLowerCase() !== newPreset.id.toLowerCase()
         );
@@ -2180,8 +2156,6 @@ function SortablePresetCard({
   onShareToTeam,
   isLoading,
   isTeamAdmin,
-  readOnly = false,
-  defaultLocked = false,
   chatgptTokenExpired = false,
 }: {
   preset: AIPreset;
@@ -2194,8 +2168,6 @@ function SortablePresetCard({
   onShareToTeam?: () => void;
   isLoading: boolean;
   isTeamAdmin?: boolean;
-  readOnly?: boolean;
-  defaultLocked?: boolean;
   chatgptTokenExpired?: boolean;
 }) {
 
@@ -2208,7 +2180,7 @@ function SortablePresetCard({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: preset.id, disabled: readOnly });
+  } = useSortable({ id: preset.id });
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -2222,12 +2194,11 @@ function SortablePresetCard({
       ref={setNodeRef}
       style={style}
       className={cn(
-        "p-3 relative group transition-all hover:shadow-md border-border bg-card",
-        readOnly ? "cursor-default" : "cursor-pointer",
+        "p-3 relative group transition-all hover:shadow-md border-border bg-card cursor-pointer",
         isDefault && "ring-2 ring-primary/20",
         isDragging && "shadow-lg"
       )}
-      onClick={readOnly ? undefined : onEdit}
+      onClick={onEdit}
     >
       <div className="space-y-2">
         <div className="flex justify-between items-center">
@@ -2267,11 +2238,6 @@ function SortablePresetCard({
                 Default
               </Badge>
             )}
-            {readOnly && (
-              <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
-                Managed
-              </Badge>
-            )}
             {!hasValidation && (
               <AlertCircle className="h-3.5 w-3.5 text-destructive shrink-0" />
             )}
@@ -2307,13 +2273,13 @@ function SortablePresetCard({
           </p>
         )}
         <div className="flex items-center gap-0.5 pt-1.5 border-t border-border">
-          <Button variant="ghost" size="sm" className="text-[11px] h-6 px-2" onClick={(e) => { e.stopPropagation(); onDuplicate(); }} disabled={isLoading || readOnly}>
+          <Button variant="ghost" size="sm" className="text-[11px] h-6 px-2" onClick={(e) => { e.stopPropagation(); onDuplicate(); }} disabled={isLoading}>
             <Copy className="w-3 h-3 mr-1" />Duplicate
           </Button>
-          <Button variant="ghost" size="sm" className="text-[11px] h-6 px-2" onClick={(e) => { e.stopPropagation(); onSetDefault(); }} disabled={isLoading || isDefault || defaultLocked}>
+          <Button variant="ghost" size="sm" className="text-[11px] h-6 px-2" onClick={(e) => { e.stopPropagation(); onSetDefault(); }} disabled={isLoading || isDefault}>
             <Star className="w-3 h-3 mr-1" />{isDefault ? ui("Default") : ui("Set default")}
           </Button>
-          {isTeamAdmin && onShareToTeam && !readOnly && (
+          {isTeamAdmin && onShareToTeam && (
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -2325,7 +2291,7 @@ function SortablePresetCard({
               </Tooltip>
             </TooltipProvider>
           )}
-          {!readOnly && onDelete && (
+          {onDelete && (
             <Button
               aria-label={ui("Delete {value1}", { value1: preset.id })}
               variant="ghost"
@@ -2355,16 +2321,7 @@ export const AIPresets = () => {
     null
   );
   const [isDuplicating, setIsDuplicating] = useState(false);
-  const { isManagedDeployment, policy: enterprisePolicy } = useManagedPolicy();
-  const aiPresetPolicy = enterprisePolicy.aiPresetPolicy ?? DEFAULT_ENTERPRISE_AI_PRESET_POLICY;
-  const visiblePresets = useMemo(
-    () =>
-      !isManagedDeployment
-        ? settings.aiPresets
-        : filterPresetsForEnterprisePolicy(settings.aiPresets, aiPresetPolicy),
-    [settings.aiPresets, isManagedDeployment, aiPresetPolicy]
-  );
-  const canManageEmployeePresets = !isManagedDeployment || aiPresetPolicy.allow_employee_custom_presets;
+  const visiblePresets = useMemo(() => settings.aiPresets, [settings.aiPresets]);
   const [chatgptTokenValid, setChatgptTokenValid] = useState<boolean | null>(null);
   const team = useTeam();
   const isTeamAdmin = !!team.team && team.role === "admin";
@@ -2442,18 +2399,6 @@ useEffect(() => {
   const removePreset = async (id: string) => {
     setIsLoading(true);
     try {
-      const presetToRemove = settings.aiPresets.find((preset) => preset.id === id);
-      if (
-        isManagedDeployment &&
-        ((presetToRemove && isEnterpriseManagedPreset(presetToRemove)) || !aiPresetPolicy.allow_employee_custom_presets)
-      ) {
-        toast({
-          title: ui("Managed by your organization"),
-          description: ui("Your admin controls which AI presets are available"),
-          variant: "destructive",
-        });
-        return;
-      }
       if (settings.aiPresets.length <= 1) {
         toast({
           title: ui("Cannot delete preset"),
@@ -2517,15 +2462,6 @@ useEffect(() => {
   const setDefaultPreset = async (id: string) => {
     setIsLoading(true);
     try {
-      if (isManagedDeployment && aiPresetPolicy.lock_default_preset) {
-        toast({
-          title: ui("Default preset is locked"),
-          description: ui("Your admin controls the default AI preset"),
-          variant: "destructive",
-        });
-        return;
-      }
-
       const selectedPreset = settings.aiPresets.find((p) => p.id === id);
       if (!selectedPreset) return;
 
@@ -2567,17 +2503,6 @@ useEffect(() => {
   const duplicatePreset = async (id: string) => {
     const presetToDuplicate = settings.aiPresets.find((p) => p.id === id);
     if (!presetToDuplicate) return;
-    if (
-      isManagedDeployment &&
-      (isEnterpriseManagedPreset(presetToDuplicate) || !aiPresetPolicy.allow_employee_custom_presets)
-    ) {
-      toast({
-        title: ui("Managed by your organization"),
-        description: ui("Your admin controls which AI presets are available"),
-        variant: "destructive",
-      });
-      return;
-    }
 
     // Find a unique name by appending a number
     const baseName = presetToDuplicate.id.replace(/ \d+$/, "");
@@ -2612,16 +2537,12 @@ useEffect(() => {
             No AI presets yet
           </h2>
           <p className="text-sm text-muted-foreground text-center max-w-md">
-            {canManageEmployeePresets
-              ? ui("Create your first AI preset to get started with intelligent features. Presets allow you to quickly switch between different AI configurations.")
-              : ui("Your organization has not made any AI presets available on this device.")}
+            {ui("Create your first AI preset to get started with intelligent features. Presets allow you to quickly switch between different AI configurations.")}
           </p>
-          {canManageEmployeePresets && (
-            <Button onClick={() => setCreatePresentDialog(true)} size="lg">
-              <Plus className="w-4 h-4 mr-2" />
-              Create Your First Preset
-            </Button>
-          )}
+          <Button onClick={() => setCreatePresentDialog(true)} size="lg">
+            <Plus className="w-4 h-4 mr-2" />
+            Create Your First Preset
+          </Button>
         </div>
       </div>
     );
@@ -2648,12 +2569,10 @@ useEffect(() => {
               A preset pairs an LLM provider with one enabled model and a prompt.
             </p>
           </div>
-          {canManageEmployeePresets && (
-            <Button size="sm" onClick={() => setCreatePresentDialog(true)}>
-              <Plus className="w-4 h-4 mr-2" />
-              Create Preset
-            </Button>
-          )}
+          <Button size="sm" onClick={() => setCreatePresentDialog(true)}>
+            <Plus className="w-4 h-4 mr-2" />
+            Create Preset
+          </Button>
         </div>
 
         <div className="mt-4 flex items-center gap-4">
@@ -2677,9 +2596,6 @@ useEffect(() => {
             {(() => {
               const isOnlyPreset = settings.aiPresets.length <= 1;
               return visiblePresets.map((preset) => {
-                const readOnly =
-                  isManagedDeployment &&
-                  (!aiPresetPolicy.allow_employee_custom_presets || isEnterpriseManagedPreset(preset));
                 return (
                   <SortablePresetCard
                     key={preset.id}
@@ -2698,8 +2614,6 @@ useEffect(() => {
                     onShareToTeam={isTeamAdmin ? () => sharePresetToTeam(preset) : undefined}
                     isLoading={isLoading}
                     isTeamAdmin={isTeamAdmin}
-                    readOnly={readOnly}
-                    defaultLocked={isManagedDeployment && aiPresetPolicy.lock_default_preset}
                   />
                 );
               });

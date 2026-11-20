@@ -61,7 +61,6 @@ export const searchIndex: SettingsField[] = [
 ];
 import { RecordingDetailCard } from "./recording-detail-card";
 import { ScreenshotFrameRateCard } from "./screenshot-frame-rate-card";
-import { LockedSetting, ManagedSwitch } from "@/components/enterprise-locked-setting";
 import {
   Select,
   SelectContent,
@@ -2721,7 +2720,6 @@ Your screen is a pipe. Everything you see, hear, and type flows through it. Scre
       <div className="space-y-2 pt-2">
         <h2 className="text-xs font-semibold text-muted-foreground normal-case tracking-wider px-1">Audio &amp; meetings</h2>
 
-        <LockedSetting settingKey="audio_recording">
         <div className="space-y-2">
         {/* Audio Recording Toggle */}
         <Card className="border-border bg-card">
@@ -2734,7 +2732,7 @@ Your screen is a pipe. Everything you see, hear, and type flows through it. Scre
                   <p className="text-xs text-muted-foreground">Record microphone and system audio. Turning this off keeps existing recordings and meeting history.</p>
                 </div>
               </div>
-              <ManagedSwitch aria-label={ui("Audio Recording")} settingKey="disableAudio" id="disableAudio" checked={!settings.disableAudio} onCheckedChange={(checked) => handleDisableAudioChange(!checked)} />
+              <Switch aria-label={ui("Audio Recording")} id="disableAudio" checked={!settings.disableAudio} onCheckedChange={(checked) => handleDisableAudioChange(!checked)} />
             </div>
             <p className="ml-[26px] mt-2 text-xs text-muted-foreground">
               Right-click Meetings to hide it. Restore it from Sidebar options. This does not change audio recording.
@@ -3479,8 +3477,7 @@ Your screen is a pipe. Everything you see, hear, and type flows through it. Scre
                     )}
                   </Button>
                 )}
-                <ManagedSwitch
-                  settingKey="disableMeetingDetector"
+                <Switch
                   id="disableMeetingDetector"
                   checked={!settings.disableMeetingDetector}
                   onCheckedChange={(checked) => handleSettingsChange({ disableMeetingDetector: !checked }, true)}
@@ -3717,7 +3714,6 @@ Your screen is a pipe. Everything you see, hear, and type flows through it. Scre
         )}
 
       </div>
-      </LockedSetting>
       </div>
       </>
       )}
@@ -3725,7 +3721,6 @@ Your screen is a pipe. Everything you see, hear, and type flows through it. Scre
       {section === "screen" && (
       <>
       {/* Screen */}
-      <LockedSetting settingKey="screen_recording">
       <div className="space-y-2 pt-2">
         <h2 className="text-xs font-semibold text-muted-foreground normal-case tracking-wider px-1">Screen</h2>
 
@@ -3740,7 +3735,7 @@ Your screen is a pipe. Everything you see, hear, and type flows through it. Scre
                   <p className="text-xs text-muted-foreground">Capture app/window context, accessibility text, screenshot images, and OCR fallback</p>
                 </div>
               </div>
-              <ManagedSwitch settingKey="disableVision" id="disableVision" checked={!settings.disableVision} onCheckedChange={(checked) => handleSettingsChange({ disableVision: !checked }, true)} />
+              <Switch id="disableVision" checked={!settings.disableVision} onCheckedChange={(checked) => handleSettingsChange({ disableVision: !checked }, true)} />
             </div>
           </CardContent>
         </Card>
@@ -3756,9 +3751,8 @@ Your screen is a pipe. Everything you see, hear, and type flows through it. Scre
                     <p className="text-xs text-muted-foreground">Record screen images for the timeline and image-only text. Turning this off keeps existing history and searchable app text.</p>
                   </div>
                 </div>
-                <ManagedSwitch
+                <Switch
                   aria-label={ui("Screenshots")}
-                  settingKey="disableScreenshots"
                   id="disableScreenshots"
                   checked={!(settings.disableScreenshots ?? false)}
                   onCheckedChange={(checked) => handleSettingsChange({ disableScreenshots: !checked }, true)}
@@ -3862,12 +3856,10 @@ Your screen is a pipe. Everything you see, hear, and type flows through it. Scre
         )}
 
         {!settings.disableVision && (
-          <LockedSetting settingKey="recordingDetail">
             <RecordingDetailCard
               value={settings.recordingDetail ?? "auto"}
               onChange={(recordingDetail) => handleSettingsChange({ recordingDetail }, true)}
             />
-          </LockedSetting>
         )}
 
         {/* Recording quality — single knob for crispness + disk cost */}
@@ -3909,13 +3901,11 @@ Your screen is a pipe. Everything you see, hear, and type flows through it. Scre
           const minimum = idleMs != null && idleMs > 0
             ? Math.max(1, Math.ceil(1000 / idleMs)) : 1;
           return (
-            <LockedSetting settingKey="screenshotFrameRate">
               <ScreenshotFrameRateCard
                 value={Math.max(settings.screenshotFrameRate ?? DEFAULT_SCREENSHOT_FRAME_RATE, minimum)}
                 minimum={minimum}
                 onChange={handleScreenshotFrameRateChange}
               />
-            </LockedSetting>
           );
         })()}
 
@@ -3989,7 +3979,6 @@ Your screen is a pipe. Everything you see, hear, and type flows through it. Scre
         )}
 
       </div>
-      </LockedSetting>
 
 
       {/* System */}

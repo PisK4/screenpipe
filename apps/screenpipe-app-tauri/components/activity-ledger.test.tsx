@@ -19,7 +19,6 @@ Element.prototype.scrollIntoView ||= () => {};
 const mocks = vi.hoisted(() => ({
   emit: vi.fn(),
   local: false,
-  enterprise: false,
   eventListeners: new Map<string, (event: unknown) => void>(),
   generateActivityHistory: vi.fn(),
   getAppServerBaseUrl: vi.fn(),
@@ -130,13 +129,6 @@ vi.mock("@/lib/local-edition", () => ({
   get LOCAL_EDITION() {
     return mocks.local;
   },
-}));
-vi.mock("@/lib/hooks/use-is-enterprise-build", () => ({
-  useEnterpriseBuildStatus: () => ({
-    isEnterprise: mocks.enterprise,
-    resolved: true,
-    error: false,
-  }),
 }));
 vi.mock("@/lib/hooks/use-timeline-store", () => ({
   useTimelineStore: (selector: (state: unknown) => unknown) =>
@@ -349,7 +341,6 @@ beforeEach(() => {
   mocks.refreshApiConfig.mockResolvedValue(undefined);
   mocks.eventListeners.clear();
   mocks.local = false;
-  mocks.enterprise = false;
   mocks.settings.enhancedAI = true;
   mocks.settings.activitiesEnabled = true;
   delete (mocks.settings as { activitiesAiPresetId?: string })

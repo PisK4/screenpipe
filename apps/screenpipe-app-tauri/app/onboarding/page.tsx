@@ -14,7 +14,6 @@ import TimelineChoice from "@/components/onboarding/timeline-choice";
 import EngineStartup from "@/components/onboarding/engine-startup";
 import FinalSetupStep from "@/components/onboarding/final-setup-step";
 import { useOnboarding } from "@/lib/hooks/use-onboarding";
-import { useManagedPolicy } from "@/lib/hooks/use-managed-policy";
 import { useSettings } from "@/lib/hooks/use-settings";
 import { commands } from "@/lib/utils/tauri";
 
@@ -137,14 +136,7 @@ export default function OnboardingPage() {
   );
   const { onboardingData, isLoading, completeOnboarding } = useOnboarding();
   const { settings, isSettingsLoaded } = useSettings();
-  const completedForHiddenUiRef = React.useRef(false);
   const transitioningRef = React.useRef(false);
-
-  const {
-    isManagedDeployment,
-    isManagedDeploymentResolved,
-    isSettingLocked,
-  } = useManagedPolicy();
 
   // This intervention is intentionally narrow: only a canonical "low" tier
   // written by the native hardware detector is enough evidence to show it.
@@ -155,40 +147,27 @@ export default function OnboardingPage() {
 
   // This choice controls capture only. Timeline visibility is a sidebar
   // preference; policies controlling screen capture still own this decision.
-  const timelineChoiceLocked =
-    isSettingLocked("disableScreenshots") || isSettingLocked("disableVision") ||
-    isSettingLocked("screen_recording");
-  const timelineChoiceVisible =
-    isConfidentLowEndDevice && !timelineChoiceLocked;
+  const timelineChoiceVisible = isConfidentLowEndDevice;
   const workflowsRolloutEnabled = useWorkflowsRolloutEnabled();
   const visibleOrder = useMemo(
     () =>
       SLIDE_ORDER.filter(
         (s) =>
-          // Nobody on a managed deployment "heard about" screenpipe: their
-          // administrator pushed it. Asking anyway adds a step to an IT
-          // rollout and files those installs under a marketing channel they
-          // never came from, so the attribution this step exists to collect is
-          // worse for having been asked.
-          (s !== "acquisition" || !isManagedDeployment) &&
           (s !== "timeline" || timelineChoiceVisible) &&
-          // Managed deployments may authenticate with only a license key, so
-          // consumer Gmail/Calendar authorization is not available there.
-          (s !== "recommended-setup" || !isManagedDeployment) &&
-          (s !== "first-task" || (workflowsRolloutEnabled && !isManagedDeployment)),
+          (s !== "first-task" || workflowsRolloutEnabled),
       ),
-    [isManagedDeployment, timelineChoiceVisible, workflowsRolloutEnabled],
+    [timelineChoiceVisible, workflowsRolloutEnabled],
   );
   // Read by the hydration-gated restore effect below. Assigned during render,
   // per the ref-mirror rule in CLAUDE.md.
   const timelineChoiceVisibleRef = React.useRef(timelineChoiceVisible);
   timelineChoiceVisibleRef.current = timelineChoiceVisible;
 
-  // Restore only after both settings and managed policy hydrate. Otherwise a
-  // low-tier device can briefly look unknown and a saved timeline step would
-  // be skipped before the real hardware tier arrives.
+  // Restore only after settings hydrate. Otherwise a low-tier device can
+  // briefly look unknown and a saved timeline step would be skipped before the
+  // real hardware tier arrives.
   useEffect(() => {
-    if (!isSettingsLoaded || !isManagedDeploymentResolved) return;
+    if (!isSettingsLoaded) return;
 
     const init = async () => {
       const { loadOnboardingStatus } = useOnboarding.getState();
@@ -235,23 +214,18 @@ export default function OnboardingPage() {
           ? "engine"
           : stepMap[step];
         if (mapped) {
-          // A saved step must not resume onto a slide that this device or its
-          // managed policy is no longer eligible to see.
+          // A saved step must not resume onto a slide this device is no longer
+          // eligible to see.
           const mappedSlide =
-            mapped === "acquisition" && isManagedDeployment
-              ? // A managed install saved mid-acquisition resumes at the step
-                // that follows it rather than at the engine: permissions still
-                // have to be granted.
-                "permissions"
-              : mapped === "timeline" && !timelineChoiceVisibleRef.current
-                ? "engine"
-                : mapped;
+            mapped === "timeline" && !timelineChoiceVisibleRef.current
+              ? "engine"
+              : mapped;
           setCurrentSlide(mappedSlide);
         }
       }
     };
     init();
-  }, [isManagedDeployment, isManagedDeploymentResolved, isSettingsLoaded]);
+  }, [isSettingsLoaded]);
 
   // The window is sized once, not per slide, so stepping through setup no
   // longer resizes it under the user.
@@ -266,10 +240,6 @@ export default function OnboardingPage() {
   // Redirect if already completed
   useEffect(() => {
     if (onboardingData.isCompleted) {
-      if (completedForHiddenUiRef.current) {
-        window.close();
-        return;
-      }
       commands
         .showWindow({ Home: { page: "brain" } })
         .then(() => window.close())
@@ -284,37 +254,9 @@ export default function OnboardingPage() {
 
     const currentIdx = SLIDE_ORDER.indexOf(currentSlide);
 
-    // Hidden enterprise deployments only need permissions. Their engine and
-    // integration screens depend on app UI that headless mode has already
-    // disabled, so finish onboarding at this boundary instead.
-    if (currentSlide === "permissions" && isManagedDeployment) {
-      let appUiHidden = false;
-      try {
-        appUiHidden = await commands.applyEnterpriseUiVisibility();
-      } catch (error) {
-        console.warn(
-          "failed to resolve enterprise UI visibility after permissions:",
-          error,
-        );
-      }
-
-      if (appUiHidden) {
-        completedForHiddenUiRef.current = true;
-        try {
-          await completeOnboarding({ method: "hidden_enterprise" });
-        } catch (error) {
-          // Never fall through to UI-only onboarding on a hidden deployment.
-          // Closing lets the persisted permission state be recovered on the
-          // next launch if the completion write itself failed.
-          console.error("failed to complete hidden UI onboarding:", error);
-          window.close();
-        }
-        return;
-      }
-    }
-
     // Walk SLIDE_ORDER (never the filtered list) so the index stays valid even
-    // for a slide that policy hides, then land on the next visible slide.
+    // for a slide the device is not eligible to see, then land on the next
+    // visible slide.
     const nextSlide = SLIDE_ORDER.slice(currentIdx + 1).find((s) =>
       visibleOrder.includes(s),
     );
@@ -349,15 +291,13 @@ export default function OnboardingPage() {
   }, [
     completeOnboarding,
     currentSlide,
-    isManagedDeployment,
-    timelineChoiceLocked,
     timelineChoiceVisible,
     visibleOrder,
   ]);
 
   // Initial hydration needs the full-page loader. A step saving completion
   // owns its busy UI and must stay mounted to retain choices and show retries.
-  if ((isLoading && !isTransitioning) || !isSettingsLoaded || !isManagedDeploymentResolved) {
+  if ((isLoading && !isTransitioning) || !isSettingsLoaded) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-background">
         <div className="w-6 h-6 border border-foreground border-t-transparent rounded-full animate-spin" />

@@ -146,8 +146,6 @@ fn detect_macos_enterprise_management(metadata: &mut EnterpriseInstallMetadata) 
 #[cfg(not(target_os = "macos"))]
 fn detect_macos_enterprise_management(_metadata: &mut EnterpriseInstallMetadata) {}
 
-#[tauri::command]
-#[specta::specta]
 pub fn get_enterprise_install_metadata() -> EnterpriseInstallMetadata {
     let mut metadata = EnterpriseInstallMetadata::default();
 

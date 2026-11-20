@@ -19,7 +19,6 @@ import { commands } from "@/lib/utils/tauri";
 import localforage from "localforage";
 import { LoginDialog } from "@/components/login-dialog";
 import { UpdateBanner } from "@/components/update-banner";
-import { useManagedPolicy } from "@/lib/hooks/use-managed-policy";
 import { ModelDownloadTracker } from "@/components/model-download-tracker";
 import Timeline from "@/components/rewind/timeline";
 import { NativeTimeline, NativeTimelineBridge } from "@/components/rewind/native-timeline";
@@ -98,7 +97,6 @@ export default function OverlayPage() {
   const { settings, updateSettings, loadUser, reloadStore, isSettingsLoaded, loadingError } = useSettings();
   const { toast } = useToast();
   const { onboardingData } = useOnboarding();
-  const { isManagedDeployment } = useManagedPolicy();
   const { isServerDown, isLoading: isHealthLoading } = useHealthCheck();
   const { isMac } = usePlatform();
   const [isRestarting, setIsRestarting] = useState(false);
@@ -316,7 +314,7 @@ export default function OverlayPage() {
         <>
           <ChangelogDialog />
 
-          {!isManagedDeployment && <LoginDialog />}
+          <LoginDialog />
           <ModelDownloadTracker />
           <UpdateBanner />
 

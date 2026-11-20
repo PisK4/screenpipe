@@ -21,9 +21,7 @@ export type ExternalDeepLinkAction =
   | { type: "unsupported" };
 
 function isScreenpipeScheme(url: URL): boolean {
-  return (
-    url.protocol === "screenpipe:" || url.protocol === "screenpipe-enterprise:"
-  );
+  return url.protocol === "screenpipe:";
 }
 
 function hasExactUniqueKeys(

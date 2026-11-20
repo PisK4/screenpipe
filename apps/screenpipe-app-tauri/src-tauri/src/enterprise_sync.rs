@@ -2172,7 +2172,6 @@ mod imp {
             {
                 Ok(()) => {
                     grant_current_policy(app, request, &policy, false)?;
-                    crate::recording::resume_enterprise_recording(app).await;
                     return Ok(());
                 }
                 Err(NativePolicyFetchError::RecordingDisabled) => (
@@ -2284,16 +2283,6 @@ mod imp {
                         if !settings_prepared {
                             next_poll = NATIVE_POLICY_RETRY_INTERVAL;
                         }
-                        // Autostart and hidden-UI launches can have no webview,
-                        // so AppEntitlementGate cannot perform the usual resume.
-                        if settings_prepared {
-                            crate::recording::resume_enterprise_recording(&app).await;
-                        }
-                        // Hidden installs may never create the migration UI.
-                        // This returns after scheduling native maintenance so
-                        // policy revocation continues to be polled while it runs.
-                        crate::storage_migration::maybe_start_hidden_ui_migration(app.clone())
-                            .await;
                     }
                     NativeAuthorizationResult::RecordingDisabled => {
                         info!("enterprise: recording paused for this device by workspace admin");

@@ -5,7 +5,6 @@ import {expect,it,vi,afterEach} from "vitest";
 const captured=vi.hoisted(()=>({props:null as any}));
 vi.mock("@/components/rewind/ai-presets-selector",()=>({AIPresetsSelector:(props:any)=>{captured.props=props;return <button>{props.selectionLabel}</button>}}));
 vi.mock("@/lib/workflows/model-choice",()=>({workflowModelPreference:{load:async()=>"intelligent",save:vi.fn()}}));
-vi.mock("@/lib/hooks/use-managed-policy",()=>({useManagedPolicy:()=>({isManagedDeployment:false,policy:{}})}));
 import {WorkflowModelSelector} from "./workflow-model-selector";
 afterEach(cleanup);
 it("offers Intelligent and custom presets without Private",async()=>{

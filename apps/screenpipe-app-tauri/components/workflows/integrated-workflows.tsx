@@ -20,10 +20,7 @@ import { usePlatform } from "@/lib/hooks/use-platform";
 import { useWorkflowsRolloutEnabled } from "@/lib/workflows/rollout";
 import { WorkflowTasksPrompt } from "./workflow-tasks-prompt";
 import { fixtureWorkflowTasks } from "@/lib/dev/workflow-tasks-fixture";
-import { CloudWorkflows } from "./cloud-workflows";
-import { fixtureCloudWorkflows } from "@/lib/dev/cloud-workflows-fixture";
 import { useSettings } from "@/lib/hooks/use-settings";
-import { useEnterpriseBuildStatus } from "@/lib/hooks/use-is-enterprise-build";
 import { WorkflowModelSelector } from "./workflow-model-selector";
 
 function WorkflowDictation(props: WorkflowComposerAccessoryProps) {
@@ -97,29 +94,9 @@ export function DeviceWorkflows({ active, fullscreen = false, onModeChange, reco
 
 
 export function IntegratedWorkflows(props: Parameters<typeof DeviceWorkflows>[0]) {
-  const { settings, updateSettings, isSettingsLoaded } = useSettings();
-  const enterprise = useEnterpriseBuildStatus();
+  const { isSettingsLoaded } = useSettings();
   const enabled = useWorkflowsRolloutEnabled();
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  const mock = process.env.NEXT_PUBLIC_SCREENPIPE_WEB_DEV === "mock";
-  const mockCloud = mock && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("workflowSource") === "cloud";
-  const source = settings.workflowSource ?? (enterprise.isEnterprise || mockCloud ? "cloud" : "device");
   if (!enabled) return null;
-  if (!isSettingsLoaded || !enterprise.resolved) return <p role="status" className="p-6 text-sm text-muted-foreground">Loading workflows…</p>;
-  async function change(value: "device" | "cloud") {
-    setSaving(true); setError("");
-    try { await updateSettings({ workflowSource: value }); }
-    catch { setError("Could not save the workflow source. Try again."); }
-    finally { setSaving(false); }
-  }
-  const sourceControl = <label className="relative flex shrink-0 flex-col gap-2 text-xs"><span className="sr-only">Workflow source</span>
-    <select aria-label="Workflow source" style={{ color: "var(--ink)" }} className="w-36 rounded-md border border-transparent bg-transparent px-2 py-1.5 text-xs text-inherit opacity-75 hover:opacity-100 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" value={source} disabled={saving} onChange={event => void change(event.target.value as "device" | "cloud")}>
-      <option value="cloud">Cloud workspace</option><option value="device">This device</option>
-    </select>
-    {error && <span role="alert" className="absolute left-0 top-full z-20 mt-1 w-60 rounded-md border bg-background p-3 text-foreground shadow-sm">{error}</span>}
-  </label>;
-  return source === "cloud"
-    ? <TooltipProvider><CloudWorkflows processingPromptSeen={settings.cloudWorkflowProcessingPromptSeen === true} onProcessingPromptSeen={async () => { await updateSettings({ cloudWorkflowProcessingPromptSeen: true }); }} key={settings.user?.token ?? "signed-out"} {...props} sourceControl={sourceControl} token={settings.user?.token ?? undefined} api={mock ? fixtureCloudWorkflows : undefined} /></TooltipProvider>
-    : <DeviceWorkflows {...props} sourceControl={sourceControl} />;
+  if (!isSettingsLoaded) return <p role="status" className="p-6 text-sm text-muted-foreground">Loading workflows…</p>;
+  return <DeviceWorkflows {...props} />;
 }

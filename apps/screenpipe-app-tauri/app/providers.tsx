@@ -8,7 +8,6 @@ import { useEffect, useState, Suspense } from "react";
 import { ChangelogDialogProvider } from "@/lib/hooks/use-changelog-dialog";
 import { SettingsProvider } from "@/lib/hooks/use-settings";
 import { LocalizationProvider } from "@/lib/i18n/provider";
-import { ManagedPolicyProvider } from "@/lib/hooks/use-managed-policy";
 import { ThemeProvider } from "@/components/theme-provider";
 import { PermissionMonitorProvider } from "@/lib/hooks/use-permission-monitor";
 import { AuthGuard } from "@/lib/auth-guard";
@@ -70,7 +69,6 @@ export const Providers = forwardRef<
           <QueryClientProvider client={queryClient}>
             <SettingsProvider>
               <LocalizationProvider>
-                <ManagedPolicyProvider>
                   <AuthGuard>
                     <ThemeProvider
                       defaultTheme="system"
@@ -88,7 +86,6 @@ export const Providers = forwardRef<
                       ) : null}
                     </ThemeProvider>
                   </AuthGuard>
-                </ManagedPolicyProvider>
               </LocalizationProvider>
             </SettingsProvider>
           </QueryClientProvider>

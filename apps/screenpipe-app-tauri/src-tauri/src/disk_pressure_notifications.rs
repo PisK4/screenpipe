@@ -265,13 +265,10 @@ pub(crate) async fn handle(app: &AppHandle, event: DiskSpaceLowEvent) -> DiskPre
         return DiskPressureOutcome::CaptureStoppedNotificationSuppressed;
     }
 
-    let storage_available = !crate::enterprise_policy::is_app_ui_hidden()
-        && !crate::enterprise_policy::is_tray_item_hidden("storage");
-    let actions = low_disk_actions(storage_available);
+    let actions = low_disk_actions();
     let delivery = client::send_typed_with_actions_and_priority_confirmed(crate::localization::ui_text("recording stopped — disk almost full"), low_disk_body(
             event.available_bytes,
             event.threshold_bytes,
-            storage_available,
         ), crate::notifications::gate::DISK_PRESSURE_NOTIFICATION_TYPE, None, actions, NotificationPriority::High)
     .await;
 
@@ -301,24 +298,14 @@ fn review_storage_action() -> serde_json::Value {
     })
 }
 
-fn low_disk_actions(storage_available: bool) -> Vec<serde_json::Value> {
-    storage_available
-        .then(|| vec![review_storage_action()])
-        .unwrap_or_default()
+fn low_disk_actions() -> Vec<serde_json::Value> {
+    vec![review_storage_action()]
 }
 
-fn low_disk_body(
-    available_bytes: u64,
-    threshold_bytes: u64,
-    storage_available: bool,
-) -> String {
+fn low_disk_body(available_bytes: u64, threshold_bytes: u64) -> String {
     let available = readable_gib(available_bytes);
     let threshold = readable_gib(threshold_bytes);
-    if storage_available {
-        crate::localization::ui_format("screenpipe stopped capture because only {available} is free (safety threshold: {threshold}). review storage to preview cleanup and see the retention options available on this device. search and existing data remain available.", &[("available", available), ("threshold", threshold)])
-    } else {
-        crate::localization::ui_format("screenpipe stopped capture because only {available} is free (safety threshold: {threshold}). free disk space before restarting; storage settings are managed by your organization. search and existing data remain available.", &[("available", available), ("threshold", threshold)])
-    }
+    crate::localization::ui_format("screenpipe stopped capture because only {available} is free (safety threshold: {threshold}). review storage to preview cleanup and see the retention options available on this device. search and existing data remain available.", &[("available", available), ("threshold", threshold)])
 }
 
 fn guard_enabled(app: &AppHandle) -> bool {
@@ -344,19 +331,10 @@ mod tests {
         let body = low_disk_body(
             1024 * 1024 * 1024,
             20 * 1024 * 1024 * 1024,
-            true,
         );
         assert!(body.contains("only 1.0 GB is free"));
         assert!(body.contains("retention options available on this device"));
         assert!(body.contains("search and existing data remain available"));
-    }
-
-    #[test]
-    fn managed_storage_copy_does_not_offer_an_unavailable_action() {
-        let body = low_disk_body(1, 20 * 1024 * 1024 * 1024, false);
-        assert!(body.contains("storage settings are managed by your organization"));
-        assert!(!body.contains("review storage"));
-        assert!(low_disk_actions(false).is_empty());
     }
 
     #[test]

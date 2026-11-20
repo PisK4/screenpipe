@@ -7,9 +7,8 @@
 #![allow(unused_imports)]
 // `cargo test`/`--all-targets` compiles this binary with the test harness in
 // place of `main`, so everything reachable only from `main` looks unreachable
-// and rustc emits ~21 bogus `never used` warnings (enterprise_autostart, the
-// policy enforcement entrypoints). They are live in the real binary; deleting
-// them breaks the app. Suppress dead_code under cfg(test) only, so the real
+// and rustc emits ~21 bogus `never used` warnings. They are live in the real
+// binary. Suppress dead_code under cfg(test) only, so the real
 // build still reports genuine dead code.
 #![cfg_attr(test, allow(dead_code))]
 // 大体积 json! 健康快照在默认递归上限（128）下会溢出，整 crate 提高上限。
@@ -180,11 +179,6 @@ pub use recording::stop_screenpipe;
 pub use server::spawn_server;
 // Removed: pub use store::get_profiles_store; // Profile functionality has been removed
 
-pub use enterprise_install_metadata::get_enterprise_install_metadata;
-pub use enterprise_host_identity::get_enterprise_host_identity;
-pub use enterprise_policy::set_enterprise_policy;
-pub use enterprise_policy::{set_activity_sync_enabled, set_sync_streams};
-pub use enterprise_recording_access::set_enterprise_recording_authorized;
 pub use permissions::do_permissions_check;
 pub use permissions::open_permission_settings;
 pub use permissions::request_permission;
@@ -305,79 +299,10 @@ fn emit_menu_close_window(app: &tauri::AppHandle) {
 /// Used to skip Home so login starts stay in the tray.
 const AUTOSTART_ARG: &str = "--autostart";
 
-#[cfg(any(test, all(feature = "enterprise-build", target_os = "macos")))]
-const MACOS_LOGIN_DUPLICATE_WINDOW: std::time::Duration = std::time::Duration::from_secs(30);
-
-#[cfg(any(test, all(feature = "enterprise-build", target_os = "macos")))]
-#[derive(Default)]
-struct PendingPlainLoginDuplicate {
-    expires_at: Option<std::time::Instant>,
-}
-
-#[cfg(any(test, all(feature = "enterprise-build", target_os = "macos")))]
-impl PendingPlainLoginDuplicate {
-    fn arm(&mut self, legacy_launch: bool, main_app_enabled: bool, now: std::time::Instant) {
-        self.expires_at =
-            (legacy_launch && main_app_enabled).then_some(now + MACOS_LOGIN_DUPLICATE_WINDOW);
-    }
-
-    fn consume_if_plain<S: AsRef<str>>(&mut self, args: &[S], now: std::time::Instant) -> bool {
-        let Some(expires_at) = self.expires_at else {
-            return false;
-        };
-        if now > expires_at {
-            self.expires_at = None;
-            return false;
-        }
-        if args.len() != 1 || args[0].as_ref().starts_with("screenpipe://") {
-            return false;
-        }
-        self.expires_at = None;
-        true
-    }
-}
-
-#[cfg(all(feature = "enterprise-build", target_os = "macos"))]
-static PENDING_MACOS_LOGIN_DUPLICATE: once_cell::sync::Lazy<
-    std::sync::Mutex<PendingPlainLoginDuplicate>,
-> = once_cell::sync::Lazy::new(|| std::sync::Mutex::new(PendingPlainLoginDuplicate::default()));
-
 /// True when this process was started by the OS login/autostart entry
 /// (LaunchAgent / Run registry), not a manual user launch.
 fn launched_from_autostart() -> bool {
-    let argument_launch = args_contain_autostart(std::env::args());
-    #[cfg(all(feature = "enterprise-build", target_os = "macos"))]
-    let login_item_event = match enterprise_autostart::launched_as_macos_login_item() {
-        Ok(detected) => detected,
-        Err(error) => {
-            warn!("autostart: could not inspect macOS launch event: {error}");
-            false
-        }
-    };
-    #[cfg(not(all(feature = "enterprise-build", target_os = "macos")))]
-    let login_item_event = false;
-
-    #[cfg(all(feature = "enterprise-build", target_os = "macos"))]
-    if argument_launch {
-        match enterprise_autostart::macos_main_app_is_enabled() {
-            Ok(main_app_enabled) => {
-                let mut pending = PENDING_MACOS_LOGIN_DUPLICATE
-                    .lock()
-                    .unwrap_or_else(|poisoned| poisoned.into_inner());
-                pending.arm(true, main_app_enabled, std::time::Instant::now());
-                if main_app_enabled {
-                    info!("autostart: armed one-shot main-app login duplicate suppression");
-                }
-            }
-            Err(error) => warn!("autostart: could not inspect main-app enrollment: {error}"),
-        }
-    }
-
-    let login_launch = classify_login_launch(argument_launch, login_item_event);
-    if login_item_event {
-        info!("autostart: macOS login-item launch event detected");
-    }
-    login_launch
+    args_contain_autostart(std::env::args())
 }
 
 fn args_contain_autostart<I, S>(args: I) -> bool
@@ -391,24 +316,7 @@ where
 /// Keep OS-startup handoffs in the background regardless of whether they
 /// arrive through tauri-plugin-single-instance or the early HTTP fallback.
 pub(crate) fn should_suppress_startup_handoff<S: AsRef<str>>(args: &[S]) -> bool {
-    if args_contain_autostart(args.iter()) {
-        return true;
-    }
-
-    #[cfg(all(feature = "enterprise-build", target_os = "macos"))]
-    {
-        return PENDING_MACOS_LOGIN_DUPLICATE
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .consume_if_plain(args, std::time::Instant::now());
-    }
-
-    #[cfg(not(all(feature = "enterprise-build", target_os = "macos")))]
-    false
-}
-
-fn classify_login_launch(argument_launch: bool, login_item_event: bool) -> bool {
-    argument_launch || login_item_event
+    args_contain_autostart(args.iter())
 }
 
 // check if the server is running
@@ -460,8 +368,6 @@ macro_rules! define_specta_builder {
             .typ::<suggestions::CachedSuggestions>()
             .typ::<suggestions::Suggestion>()
             .typ::<hardware::HardwareCapability>()
-            .typ::<enterprise_install_metadata::EnterpriseInstallMetadata>()
-            .typ::<enterprise_host_identity::EnterpriseHostIdentity>()
             .typ::<chatgpt_oauth::ChatGptOAuthStatus>()
             .typ::<provider_automations::ProviderAutomation>()
             .typ::<oauth::OAuthStatus>()
@@ -524,57 +430,6 @@ async fn main() {
         .ok()
         .and_then(|value| value.parse().ok())
         .unwrap_or_else(|| recording::LocalApiContext::default().port);
-
-    // Enterprise owns an edition marker before either build can initialize
-    // Tauri, the store, database, or recorder. Consumer exits based on this
-    // kernel-backed build identity even while Enterprise has not bound a port
-    // or its HTTP endpoints are unhealthy.
-    #[cfg(target_os = "windows")]
-    if !arguments.iter().any(|argument| argument == "--cpu-smoke")
-    {
-        #[cfg(feature = "enterprise-build")]
-        match windows_enterprise_takeover::handoff_to_registered_user_install(&arguments) {
-            Ok(true) => std::process::exit(0),
-            Ok(false) => {}
-            Err(_) => std::process::exit(1),
-        }
-
-        #[cfg(feature = "enterprise-build")]
-        if let Err(error) =
-            windows_enterprise_takeover::publish_enterprise_presence(focus_port, api_port)
-        {
-            eprintln!("screenpipe: enterprise presence initialization failed: {error}");
-            std::process::exit(1);
-        }
-
-        #[cfg(not(feature = "enterprise-build"))]
-        match windows_enterprise_takeover::enterprise_is_present(focus_port, api_port).await {
-            Ok(true) => {
-                eprintln!("screenpipe: Enterprise is running; Consumer startup is blocked.");
-                std::process::exit(0);
-            }
-            Ok(false) => {}
-            Err(error) => {
-                eprintln!("screenpipe: Enterprise presence check failed: {error}");
-                std::process::exit(1);
-            }
-        }
-    }
-
-    #[cfg(all(target_os = "windows", feature = "enterprise-build"))]
-    let early_control_listener = if arguments.iter().any(|argument| argument == "--cpu-smoke") {
-        None
-    } else {
-        match windows_enterprise_takeover::reserve_registered_user_control_listener(focus_port, api_port).await {
-            Ok(listener) => listener.map(|listener| listener.into_inner()),
-            Err(error) => {
-                eprintln!("screenpipe: early Enterprise ownership failed: {error}");
-                std::process::exit(1);
-            }
-        }
-    };
-    #[cfg(not(all(target_os = "windows", feature = "enterprise-build")))]
-    let early_control_listener: Option<std::net::TcpListener> = None;
 
     #[cfg(target_os = "linux")]
     linux_webkit_env::configure();
@@ -689,26 +544,7 @@ async fn main() {
         #[cfg(not(target_os = "macos"))]
         let launchd_job_label: Option<String> = None;
 
-        #[cfg(all(target_os = "windows", feature = "enterprise-build"))]
-        let enterprise_duplicate = {
-            if early_control_listener.is_some() {
-                false
-            } else { match windows_enterprise_takeover::take_over_screenpipe_owners(focus_port, api_port).await {
-                Ok(windows_enterprise_takeover::TakeoverOutcome::SameExecutable) => true,
-                Ok(windows_enterprise_takeover::TakeoverOutcome::NoOwner)
-                | Ok(windows_enterprise_takeover::TakeoverOutcome::ReplacedCompetingOwner) => false,
-                Err(error) => {
-                    eprintln!("screenpipe: enterprise takeover failed: {error}");
-                    std::process::exit(1);
-                }
-            }}
-        };
-
-        #[cfg(all(target_os = "windows", feature = "enterprise-build"))]
-        let owns_early_control_listener = early_control_listener.is_some();
-        #[cfg(not(all(target_os = "windows", feature = "enterprise-build")))]
-        let owns_early_control_listener = false;
-        let focus_response = if owns_early_control_listener { None } else { Some(reqwest::Client::new()
+        let focus_response = Some(reqwest::Client::new()
             .post(format!("http://127.0.0.1:{}/focus", focus_port))
             .timeout(std::time::Duration::from_secs(2))
             .json(&serde_json::json!({
@@ -718,29 +554,17 @@ async fn main() {
                 "launchd_job_label": launchd_job_label,
             }))
             .send()
-            .await) };
-
-        #[cfg(all(target_os = "windows", feature = "enterprise-build"))]
-        if enterprise_duplicate {
-            eprintln!("screenpipe: Enterprise is already running — focused existing window, exiting.");
-            std::process::exit(0);
-        }
+            .await);
 
         if let Some(Ok(resp)) = focus_response {
             if resp.status().is_success() {
-                #[cfg(not(all(target_os = "windows", feature = "enterprise-build")))]
-                {
-                    eprintln!("screenpipe: another instance is already running — focused existing window, exiting.");
-                    std::process::exit(0);
-                }
+                eprintln!("screenpipe: another instance is already running — focused existing window, exiting.");
+                std::process::exit(0);
             } else if resp.status() == reqwest::StatusCode::CONFLICT {
-                #[cfg(not(all(target_os = "windows", feature = "enterprise-build")))]
-                {
                 // The control endpoint answered with Screenpipe's explicit
                 // cross-install rejection. Preserve that healthy instance;
                 // the bind path will report it instead of reclaiming its port.
                 crate::port_conflict::mark_healthy_control_server_present();
-                }
             }
         }
     }
@@ -880,8 +704,6 @@ async fn main() {
         is_starting_capture: Arc::new(AtomicBool::new(false)),
         last_spawn_epoch: Arc::new(AtomicU64::new(0)),
         wants_recording: Arc::new(AtomicBool::new(false)),
-        #[cfg(feature = "enterprise-support")]
-        authorization_recovery: Default::default(),
         interrupted_meeting: Arc::new(tokio::sync::Mutex::new(None)),
         cloud_token: Arc::new(arc_swap::ArcSwap::new(Arc::new(initial_cloud_token))),
         history_access: screenpipe_engine::history_access::HistoryAccessPolicy::unrestricted(),
@@ -1063,7 +885,7 @@ async fn main() {
             {
                 return;
             }
-            if !crate::enterprise_policy::is_app_ui_hidden() && !login_duplicate {
+            if !login_duplicate {
                 if crate::search_only::needs_wake() {
                     crate::headless::wake_from_tray(&app_for_closure);
                 }
@@ -1164,26 +986,21 @@ async fn main() {
             #[cfg(target_os = "macos")]
             {
                 use tauri::menu::{MenuBuilder, SubmenuBuilder, PredefinedMenuItem, MenuItemBuilder};
-                let app_ui_hidden = crate::enterprise_policy::is_app_ui_hidden();
 
                 let mut app_submenu_builder = SubmenuBuilder::new(app, "screenpipe")
                     .item(&PredefinedMenuItem::about(app, Some(&localization::ui_text("About screenpipe")), None)?)
                     .separator();
-                if !crate::updates::is_enterprise_build(&app_handle) {
-                    app_submenu_builder = app_submenu_builder
-                        .item(&MenuItemBuilder::with_id("check_for_updates", localization::ui_text("Check for Updates..."))
-                            .build(app)?)
-                        .separator();
-                }
-                if !app_ui_hidden {
-                    app_submenu_builder = app_submenu_builder
-                        // Tauri menu listeners are global, including tray menus.
-                        // Keep this id distinct so Settings opens exactly once.
-                        .item(&MenuItemBuilder::with_id("app_settings", localization::ui_text("Settings..."))
-                            .accelerator("CmdOrCtrl+,")
-                            .build(app)?)
-                        .separator();
-                }
+                app_submenu_builder = app_submenu_builder
+                    .item(&MenuItemBuilder::with_id("check_for_updates", localization::ui_text("Check for Updates..."))
+                        .build(app)?)
+                    .separator();
+                app_submenu_builder = app_submenu_builder
+                    // Tauri menu listeners are global, including tray menus.
+                    // Keep this id distinct so Settings opens exactly once.
+                    .item(&MenuItemBuilder::with_id("app_settings", localization::ui_text("Settings..."))
+                        .accelerator("CmdOrCtrl+,")
+                        .build(app)?)
+                    .separator();
                 let app_submenu = app_submenu_builder
                     .item(
                         &MenuItemBuilder::with_id("quit_app", localization::ui_text("Quit screenpipe"))
@@ -1440,10 +1257,6 @@ async fn main() {
                 }
             }
 
-            // 企业构建把 org/device 标识写入环境变量；发送端已退役，本调用随
-            // 企业面在 T048 一并移除。
-            enterprise_sync::configure_telemetry_context(&app_handle);
-
             // Initialize sync state
             app.manage(sync::SyncState::default());
 
@@ -1567,8 +1380,6 @@ async fn main() {
                 });
             }
 
-            let app_ui_hidden = crate::enterprise_policy::is_app_ui_hidden();
-
             // Keep every detected local AI tool connected to screenpipe. The
             // setup is backgrounded and idempotent: it installs missing MCP +
             // skill entries, refreshes stale screenpipe launchers, and leaves
@@ -1576,16 +1387,16 @@ async fn main() {
             let local_api_config = store.to_recording_config(data_dir.clone());
             skills::connect_detected_ai_tools_in_background(&local_api_config);
 
-            // Enterprise hidden-UI deployments always run headless with the
-            // recorder only, regardless of user settings or onboarding state.
-            let headless_startup = search_only_startup || app_ui_hidden
+            // Headless deployments run with the recorder only, regardless of
+            // user settings or onboarding state.
+            let headless_startup = search_only_startup
                 || crate::headless::should_start_dormant(
                     store.headless,
                     onboarding_store.is_completed,
                 );
             crate::headless::initialize(
                 headless_startup,
-                search_only_startup || app_ui_hidden || (store.headless && store.headless_record_only),
+                search_only_startup || (store.headless && store.headless_record_only),
             );
             if from_autostart {
                 info!("launched from OS startup enrollment; starting in background");
@@ -1593,13 +1404,11 @@ async fn main() {
 
             // Recovery and update restarts preserve Home visibility; explicit
             // restarts show Home, and login-autostart defaults to background.
-            // Incomplete onboarding still shows so required enterprise access
-            // can finish; an authenticated login launch skips Home below.
+            // Incomplete onboarding still shows so setup can finish; an
+            // authenticated login launch skips Home below.
             let restart_home_visible = relaunch_home_visible
                 .or_else(|| updates::update_startup_home_visibility(&app_handle));
-            if app_ui_hidden {
-                info!("enterprise: hidden UI mode active, skipping startup app windows");
-            } else if headless_startup {
+            if headless_startup {
                 info!("headless: starting with UI dormant; use the tray to open screenpipe");
             } else if !onboarding_store.is_completed {
                 let _ = ShowRewindWindow::Onboarding.show(&app.handle());
@@ -1625,7 +1434,7 @@ async fn main() {
             // macOS-only: on Windows/Linux the non-macOS chat builder doesn't
             // set .visible(false), causing a visible chat window on startup.
             #[cfg(target_os = "macos")]
-            if onboarding_store.is_completed && !app_ui_hidden && !headless_startup {
+            if onboarding_store.is_completed && !headless_startup {
                 let app_handle_chat = app.handle().clone();
                 tauri::async_runtime::spawn(async move {
                     // Wait for main window to finish setup
@@ -1651,7 +1460,7 @@ async fn main() {
             // always-on-top windows during startup, so skip this on Windows.
             #[cfg(not(target_os = "windows"))]
             {
-                if onboarding_store.is_completed && !app_ui_hidden && !headless_startup {
+                if onboarding_store.is_completed && !headless_startup {
                     let app_handle_search = app.handle().clone();
                     tauri::async_runtime::spawn(async move {
                         // Stagger after the chat pre-create (3s) so the two hidden
@@ -1674,9 +1483,8 @@ async fn main() {
             // Show the shortcut overlay after onboarding. The command applies
             // saved snoozes/preferences and the bounded re-show of the smaller
             // cross-platform design. Skip when the timeline itself is unavailable.
-            if onboarding_store.is_completed
-                && (crate::enterprise_policy::is_simplified_ui()
-                    || (!app_ui_hidden && !headless_startup && !store.recording.disable_timeline))
+            if onboarding_store.is_completed && !headless_startup
+                && !store.recording.disable_timeline
             {
                 let app_handle_reminder = app.handle().clone();
                 tauri::async_runtime::spawn(async move {
@@ -1691,6 +1499,7 @@ async fn main() {
             let app_handle = app.handle().clone();
 
             // Initialize server first (core service)
+            let early_control_listener: Option<std::net::TcpListener> = None;
             let server_shutdown_tx = spawn_server(app_handle.clone(), focus_port, early_control_listener);
             app.manage(server_shutdown_tx);
 
@@ -1701,7 +1510,7 @@ async fn main() {
             // Uses retry loop because CGPreflightScreenCaptureAccess can return false
             // transiently on startup before TCC fully initializes.
             #[cfg(target_os = "macos")]
-            if !search_only_startup && (onboarding_store.is_completed || app_ui_hidden) {
+            if !search_only_startup && onboarding_store.is_completed {
                 let mut screen_ok = false;
                 let mut mic_ok = false;
                 for attempt in 0..3 {
@@ -2100,23 +1909,6 @@ async fn main() {
             // installed app registered exactly as it is.
             if crate::dev_isolation::is_active() {
                 debug!("dev isolation active, skipping autostart registration");
-            } else if crate::enterprise_persistence::installed() {
-                #[cfg(all(feature = "enterprise-build", target_os = "macos"))]
-                match enterprise_autostart::set_macos_employee_autostart(&app_handle, false) {
-                    Ok(()) => {
-                        info!("persistence: retired redundant employee startup registrations")
-                    }
-                    Err(error) => warn!(
-                        "persistence: could not retire redundant startup registrations: {error}"
-                    ),
-                }
-                #[cfg(all(feature = "enterprise-build", target_os = "windows"))]
-                match app_handle.autolaunch().disable() {
-                    Ok(()) => info!("persistence: retired redundant Windows startup registration"),
-                    Err(error) => warn!(
-                        "persistence: could not retire Windows startup registration: {error}"
-                    ),
-                }
             } else if is_autostart_enabled {
                 let _ = autostart_manager.enable();
             } else {
@@ -2127,12 +1919,6 @@ async fn main() {
                 "registered for autostart? {}",
                 autostart_manager.is_enabled().unwrap_or(false)
             );
-
-            #[cfg(all(
-                feature = "enterprise-support",
-                any(target_os = "macos", target_os = "windows")
-            ))]
-            enterprise_autostart::spawn(&app_handle);
 
             // Start health check service (macos only)
             let app_handle_clone = app_handle.clone();
@@ -2193,27 +1979,7 @@ async fn main() {
             // instance), apply_shortcuts early-returns and skips the rest. Fix this to:
             // 1. Collect per-shortcut failures instead of aborting on the first one
             // 2. Emit a user-visible notification listing the conflicting shortcuts
-            if app_ui_hidden {
-                // With windows torn down, the tray is the only pause affordance.
-                // Only when the admin ALSO suppresses the tray does the app have
-                // no way to stop capture at all — and then the start/stop hotkeys
-                // are registered and routed natively, because the usual
-                // `shortcut-*-recording` emits have no webview listener here.
-                if crate::enterprise_policy::is_tray_hidden() || crate::enterprise_policy::is_simplified_ui() {
-                    info!("enterprise: registering native recording and simplified controls");
-                    let app_handle_clone = app_handle.clone();
-                    tauri::async_runtime::spawn(async move {
-                        crate::shortcuts::reconcile_with_enterprise_policy(
-                            &app_handle_clone,
-                            true,
-                            true,
-                        )
-                        .await;
-                    });
-                } else {
-                    info!("enterprise: hidden UI mode active, skipping global app shortcuts");
-                }
-            } else if headless_startup {
+            if headless_startup {
                 info!("headless: skipping global shortcuts while UI is dormant");
             } else {
                 let app_handle_clone = app_handle.clone();
@@ -2286,13 +2052,7 @@ async fn main() {
                 google_calendar::start_google_calendar_publisher(gcal_app_handle).await;
             });
 
-            // Enterprise telemetry sync (no-op stub on consumer builds).
-            // Runs forever in background; only takes effect on enterprise-
-            // telemetry builds with SCREENPIPE_ENTERPRISE_LICENSE_KEY env set.
-            let _enterprise_shutdown_tx = enterprise_sync::spawn(&app_handle);
-
-            // Account data sync. Runtime eligibility keeps customer-managed
-            // Enterprise accounts out while allowing Screenpipe's own org.
+            // Account data sync.
             data_sync::spawn(&app_handle);
 
             // Disable removed Storage cloud backends if old settings enabled them.
@@ -2336,10 +2096,8 @@ async fn main() {
     // Setup dock right-click menu (fallback for when tray is behind the notch)
     #[cfg(target_os = "macos")]
     {
-        if !crate::enterprise_policy::is_app_ui_hidden() {
-            let app_handle_dock = app.app_handle().clone();
-            dock_menu::setup_dock_menu(app_handle_dock);
-        }
+        let app_handle_dock = app.app_handle().clone();
+        dock_menu::setup_dock_menu(app_handle_dock);
 
         // Route native terminate: (dock Quit, AppleScript quit) through the
         // quit confirmation — tao never surfaces it as ExitRequested.
@@ -2417,17 +2175,6 @@ async fn main() {
 
                 #[cfg(target_os = "macos")]
                 tauri::RunEvent::Reopen { .. } => {
-                    #[cfg(feature = "enterprise-build")]
-                    match enterprise_autostart::launched_as_macos_login_item() {
-                        Ok(true) => {
-                            info!("autostart: ignored macOS login-item Reopen event");
-                            return;
-                        }
-                        Ok(false) => {}
-                        Err(error) => {
-                            warn!("autostart: could not inspect macOS Reopen event: {error}")
-                        }
-                    }
                     if manual_handoff::reopen(app_handle.app_handle(), "native_reopen") {
                         return;
                     }
@@ -2448,7 +2195,7 @@ fn manual_reopen(app: &tauri::AppHandle) {
     if crate::search_only::needs_wake() {
         crate::headless::wake_from_tray(app);
     }
-    if crate::enterprise_policy::is_app_ui_hidden() || crate::headless::is_dormant() {
+    if crate::headless::is_dormant() {
         return;
     }
     let foreground = app.clone();
@@ -2459,10 +2206,7 @@ fn manual_reopen(app: &tauri::AppHandle) {
 
 #[cfg(test)]
 mod autostart_arg_tests {
-    use super::{
-        args_contain_autostart, classify_login_launch, should_suppress_startup_handoff,
-        PendingPlainLoginDuplicate, AUTOSTART_ARG, MACOS_LOGIN_DUPLICATE_WINDOW,
-    };
+    use super::{args_contain_autostart, should_suppress_startup_handoff, AUTOSTART_ARG};
 
     #[test]
     fn detects_autostart_flag() {
@@ -2483,42 +2227,6 @@ mod autostart_arg_tests {
         ]));
         assert!(!args_contain_autostart(["screenpipe", "--autostarted"]));
         assert!(!should_suppress_startup_handoff(&["screenpipe"]));
-    }
-
-    #[test]
-    fn login_launch_accepts_cli_or_apple_event_signal() {
-        assert!(!classify_login_launch(false, false));
-        assert!(classify_login_launch(true, false));
-        assert!(classify_login_launch(false, true));
-        assert!(classify_login_launch(true, true));
-    }
-
-    #[test]
-    fn plain_login_duplicate_is_bounded_and_one_shot() {
-        let start = std::time::Instant::now();
-        let mut pending = PendingPlainLoginDuplicate::default();
-
-        pending.arm(true, true, start);
-        assert!(!pending.consume_if_plain(&["screenpipe", "--manual"], start));
-        assert!(!pending.consume_if_plain(&["screenpipe://open"], start));
-        assert!(pending.consume_if_plain(&["screenpipe"], start));
-        assert!(!pending.consume_if_plain(&["screenpipe"], start));
-
-        pending.arm(true, true, start);
-        assert!(!pending.consume_if_plain(
-            &["screenpipe"],
-            start + MACOS_LOGIN_DUPLICATE_WINDOW + std::time::Duration::from_millis(1)
-        ));
-    }
-
-    #[test]
-    fn plain_login_duplicate_arms_only_for_legacy_with_main_app_enabled() {
-        let start = std::time::Instant::now();
-        for (legacy_launch, main_app_enabled) in [(false, true), (true, false), (false, false)] {
-            let mut pending = PendingPlainLoginDuplicate::default();
-            pending.arm(legacy_launch, main_app_enabled, start);
-            assert!(!pending.consume_if_plain(&["screenpipe"], start));
-        }
     }
 }
 

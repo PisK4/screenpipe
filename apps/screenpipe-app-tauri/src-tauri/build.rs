@@ -501,7 +501,6 @@ fn generate_and_validate_tauri_commands() {
     for required in [
         "screenpipe_app::config::get_screenpipe_base_dir",
         "screenpipe_app::commands::get_cloud_token",
-        "screenpipe_app::commands::is_enterprise_build_cmd",
     ] {
         assert!(
             commands.lines().any(|command| command == required),

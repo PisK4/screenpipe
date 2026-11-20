@@ -113,15 +113,7 @@ import {
   resizeImageDataUrl,
 } from "./image-utils";
 import { TranscriptPanel } from "./transcript-panel";
-import {
-  useSettings,
-  type Settings,
-} from "@/lib/hooks/use-settings";
-import { useManagedPolicy } from "@/lib/hooks/use-managed-policy";
-import {
-  DEFAULT_ENTERPRISE_AI_PRESET_POLICY,
-  filterPresetsForEnterprisePolicy,
-} from "@/lib/enterprise-ai-preset-policy";
+import { useSettings, type Settings } from "@/lib/hooks/use-settings";
 import {
   MeetingNoteSaveQueue,
   sameMeetingNoteDraft,
@@ -381,8 +373,6 @@ export function NoteView({
     "retranscribe" | "delete" | null
   >(null);
   const { settings, updateSettings } = useSettings();
-  const { isManagedDeployment, policy: enterprisePolicy } =
-    useManagedPolicy();
   const noteEditorRef = useRef<NoteEditorHandle>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLDivElement>(null);
@@ -473,18 +463,8 @@ export function NoteView({
   // meeting-summary-presets.ts, next to their tests.
   const acpEnabled = useAcpRolloutEnabled();
   const summaryPresets = useMemo(
-    () =>
-      summaryPresetOptions(settings.aiPresets, {
-        acpEnabled,
-        isManagedDeployment,
-        aiPresetPolicy: enterprisePolicy.aiPresetPolicy,
-      }),
-    [
-      acpEnabled,
-      enterprisePolicy.aiPresetPolicy,
-      isManagedDeployment,
-      settings.aiPresets,
-    ],
+    () => summaryPresetOptions(settings.aiPresets, { acpEnabled }),
+    [acpEnabled, settings.aiPresets],
   );
   const defaultSummaryPresetId = useMemo(
     () => implicitSummaryPresetId(summaryPresets),
@@ -1797,18 +1777,10 @@ export function NoteView({
   // ── chat rail ──────────────────────────────────────────────────────────
   // The rail can ask during or after a meeting and reports while it is working.
   // Everything decidable without React lives in meeting-chat-state.ts.
-  const chatPresets = useMemo(() => {
-    const presets = (settings.aiPresets ?? []) as AIPreset[];
-    if (!isManagedDeployment) return presets;
-    return filterPresetsForEnterprisePolicy(
-      presets,
-      enterprisePolicy.aiPresetPolicy ?? DEFAULT_ENTERPRISE_AI_PRESET_POLICY,
-    );
-  }, [
-    enterprisePolicy.aiPresetPolicy,
-    isManagedDeployment,
-    settings.aiPresets,
-  ]);
+  const chatPresets = useMemo(
+    () => (settings.aiPresets ?? []) as AIPreset[],
+    [settings.aiPresets],
+  );
   const resolvedChatPreset = useMemo(
     () => resolveActiveAiPreset(chatPresets, chatPresetId),
     [chatPresetId, chatPresets],

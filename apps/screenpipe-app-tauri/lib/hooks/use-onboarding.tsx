@@ -23,12 +23,11 @@ export type OnboardingCompletionContext = {
     // Setup finished at its last slide. This is now the ordinary path: setup
     // no longer builds a dashboard, so completion is not tied to a Live View
     // outcome. The live_view_* methods remain for installs that resume mid
-    // flow and for the enterprise short-circuit.
+    // flow.
     | "setup_finished"
     | "pipes_installed"
     | "pipe_step_skipped"
     | "live_view_deferred"
-    | "hidden_enterprise"
     | "live_view_created"
     | "existing_live_view_selected"
     | "ai_connections_selected";

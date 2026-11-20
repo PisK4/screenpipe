@@ -23,9 +23,6 @@ use tauri::{Emitter, Manager, State};
 use tokio::sync::Mutex;
 use tracing::{debug, error, info, warn};
 
-#[cfg(feature = "enterprise-support")]
-mod authorized_start;
-
 pub const DEFAULT_LOCAL_API_PORT: u16 = 3030;
 
 #[derive(Clone, Debug)]
@@ -219,8 +216,6 @@ pub struct RecordingState {
     /// recording" that keeps the server up. `last_spawn_epoch` can't carry this
     /// — it's reset to 0 on a failed spawn too, and never sees the tray toggle.
     pub wants_recording: Arc<AtomicBool>,
-    #[cfg(feature = "enterprise-support")]
-    pub(crate) authorization_recovery: authorized_start::Recovery,
     /// Recently active meeting to revive when capture is immediately restarted.
     pub(crate) interrupted_meeting: Arc<Mutex<Option<InterruptedMeeting>>>,
     /// App-scoped cloud-auth token (Clerk JWT). Outlives the Server (which
@@ -256,8 +251,6 @@ impl RecordingState {
     /// `stop_screenpipe` clear it. (Capture has two on-paths and two off-paths;
     /// missing any one is how a tray-stopped capture got resurrected.)
     pub fn set_capture_intent(&self, on: bool) {
-        #[cfg(feature = "enterprise-support")]
-        self.authorization_recovery.cancel();
         self.wants_recording.store(
             on && !crate::search_only::capture_paused() && !crate::search_only::is_active(),
             Ordering::SeqCst,
@@ -419,11 +412,6 @@ pub(crate) async fn stop_capture_with_reason(
     // off). Clear the intent so a later engine crash doesn't get auto-respawned
     // — which would resurrect capture the user deliberately stopped.
     state.set_capture_intent(false);
-    #[cfg(feature = "enterprise-support")]
-    crate::enterprise::recording_events::record_reason(
-        crate::enterprise::recording_events::State::Stopping,
-        reason,
-    );
 
     screenpipe_engine::meeting_watcher::set_capture_stopped(true);
 
@@ -915,90 +903,6 @@ pub async fn spawn_screenpipe(
         return Ok(());
     };
     spawn_screenpipe_inner(&state, app).await
-}
-
-/// Schedule one paced native recovery request for this intent generation.
-/// Policy refresh remains free to revoke access while startup is retrying.
-#[cfg(feature = "enterprise-support")]
-pub(crate) async fn resume_enterprise_recording(app: &tauri::AppHandle) {
-    let generation = app
-        .state::<RecordingState>()
-        .authorization_recovery
-        .generation();
-    let app = app.clone();
-    tauri::async_runtime::spawn(async move {
-        let state = app.state::<RecordingState>();
-        let allowed = || {
-            state.authorization_recovery.is_current(generation)
-                && crate::enterprise_policy::recording_authorized()
-                && !crate::process_exit::QUIT_REQUESTED.load(Ordering::SeqCst)
-                && !crate::db_relaunch::manual_recovery_required()
-        };
-        let delays = [1, 5, 15, 30].map(std::time::Duration::from_secs);
-        let result = state
-            .authorization_recovery
-            .run(
-                generation,
-                allowed,
-                || async {
-                    retry::run(
-                        &crate::db_relaunch::active_data_dir(),
-                        &state.wants_recording,
-                        async {
-                            // Settings failures belong to the same retry cadence. Do not
-                            // abandon first login or start from the previous policy.
-                            crate::enterprise::managed_settings::apply(&app).await?;
-                            authorized_start::attempt(
-                                &state.server_lifecycle,
-                                || allowed() && state.capture_intended(),
-                                || async {
-                                    // Drop each slot guard before acquiring the other;
-                                    // capture teardown can itself need the server slot.
-                                    let server_running = state.server.lock().await.is_some();
-                                    let capture_running = state.capture.lock().await.is_some();
-                                    if server_running && capture_running {
-                                        return Ok(());
-                                    }
-                                    let now = std::time::SystemTime::now()
-                                        .duration_since(std::time::UNIX_EPOCH)
-                                        .unwrap_or_default()
-                                        .as_secs();
-                                    let last = state.last_spawn_epoch.load(Ordering::SeqCst);
-                                    if last > 0
-                                        && now.saturating_sub(last) < RESTART_COOLDOWN_SECS
-                                    {
-                                        // The general spawn command defers through a webview event.
-                                        // Keep ownership here when no webview exists.
-                                        return Err(
-                                            "recording restart cooldown is still active".into()
-                                        );
-                                    }
-                                    spawn_screenpipe_inner(&state, app.clone()).await?;
-                                    let server_running = state.server.lock().await.is_some();
-                                    let capture_running = state.capture.lock().await.is_some();
-                                    if allowed() && (!server_running || !capture_running) {
-                                        return Err("native startup completed without an active capture session".into());
-                                    }
-                                    Ok(())
-                                },
-                            )
-                            .await
-                        },
-                    )
-                    .await
-                },
-                &delays,
-            )
-            .await;
-        if let Err(error) = result {
-            recovery_log::append(
-                &crate::db_relaunch::active_data_dir(),
-                "enterprise_start_exhausted",
-                &error,
-            );
-            warn!("enterprise: native authorization recovery exhausted: {error}");
-        }
-    });
 }
 
 /// Automatic retry preserves capture intent; unlike the user command it must
@@ -2019,7 +1923,7 @@ mod local_api_auth_tests {
 
     #[test]
     fn managed_lan_access_requires_a_key_when_persisted_api_auth_is_false() {
-        // This is the exact flattened store shape produced when enterprise
+        // This is the exact flattened store shape produced when a managed
         // policy enables LAN access on a device that previously disabled API
         // auth. Startup must follow the effective config, not `apiAuth` alone.
         let store: SettingsStore = serde_json::from_value(json!({

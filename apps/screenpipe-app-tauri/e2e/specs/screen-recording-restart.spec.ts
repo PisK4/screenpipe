@@ -48,7 +48,7 @@ import {
       await browser.switchToWindow("onboarding");
       await waitForWindowUrl("/onboarding", undefined, t(15_000));
 
-      // Onboarding waits for settings and managed-policy hydration before it
+      // Onboarding waits for settings hydration before it
       // restores the saved permissions step. A cold packaged app can spend
       // part of that window installing its bundled Pi dependencies.
       await browser.waitUntil(

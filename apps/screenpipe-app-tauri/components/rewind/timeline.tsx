@@ -1116,7 +1116,7 @@ export default function Timeline({ embedded = false, onDismiss }: {
 	// The same Timeline component is used in both overlay and window mode.
 	// The window sizing/decoration is handled by Rust (window_api.rs).
 
-	// Retain the legacy managed timeline gate: render a placeholder and never
+	// Retain the timeline-disabled gate: render a placeholder and never
 	// mount CurrentFrameTimeline (which attaches the native Live Text overlay).
 	// This both honors the setting and prevents the VisionKit overlay from
 	// leaking a native selection layer over other windows (e.g. the chat input).

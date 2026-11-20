@@ -24,18 +24,6 @@ async analyzeWorkflows(days: number | null, profile: JsonValue | null) : Promise
 }
 },
 /**
- * Reconcile the live app + the next-boot config with the current enterprise
- * hidden-UI policy. The frontend calls this right after pushing a freshly
- * fetched policy via `set_enterprise_policy`, so the moment an admin turns on
- * "hide app", the windows already on screen are retracted and the dock icon
- * drops — without waiting for a restart. Best-effort: never returns an error.
- * Returns the resolved visibility so onboarding can stop after permissions
- * instead of entering UI-only setup steps on a managed-background device.
- */
-async applyEnterpriseUiVisibility() : Promise<boolean> {
-    return await TAURI_INVOKE("apply_enterprise_ui_visibility");
-},
-/**
  * Frontend-callable gate. The banner awaits this before calling
  * `downloadAndInstall` (Windows: triggers process::exit internally) or
  * `relaunch`. Returns `"proceed"` when a restart may go ahead — including
@@ -717,34 +705,6 @@ async getDiskUsage(forceRefresh: boolean | null, dataDir: string | null) : Promi
     else return { status: "error", error: e  as any };
 }
 },
-async getEnterpriseHostIdentity() : Promise<EnterpriseHostIdentity> {
-    return await TAURI_INVOKE("get_enterprise_host_identity");
-},
-async getEnterpriseInstallMetadata() : Promise<EnterpriseInstallMetadata> {
-    return await TAURI_INVOKE("get_enterprise_install_metadata");
-},
-/**
- * Read the enterprise license key from deployment config (`enterprise.json`
- * or the documented Windows registry value) and the user recovery config.
- * Returns None if no valid key is found.
- */
-async getEnterpriseLicenseKey() : Promise<string | null> {
-    return await TAURI_INVOKE("get_enterprise_license_key");
-},
-/**
- * Read the enterprise admin API token (`team_api_token`) from
- * `~/.screenpipe/enterprise.json`. Returns None when the file is
- * missing, malformed, or the field is empty.
- *
- * Used by the Settings → Enterprise → Admin API token card to render
- * "configured" state without round-tripping the plaintext value through
- * the React state. The token itself is treated as a secret: the
- * frontend only learns "yes there's a value" via this getter, never
- * gets the value back.
- */
-async getEnterpriseTeamApiToken() : Promise<string | null> {
-    return await TAURI_INVOKE("get_enterprise_team_api_token");
-},
 async getEnv(name: string) : Promise<string> {
     return await TAURI_INVOKE("get_env", { name });
 },
@@ -1049,9 +1009,6 @@ async installRegistrySkill(repo: string, gitRef: string, path: string, name: str
 async isCapturePaused() : Promise<boolean> {
     return await TAURI_INVOKE("is_capture_paused");
 },
-async isEnterpriseBuildCmd() : Promise<boolean> {
-    return await TAURI_INVOKE("is_enterprise_build_cmd");
-},
 /**
  * Check if click-through is currently enabled (Windows only)
  */
@@ -1116,14 +1073,6 @@ async listChatEntriesByMtime(dir: string) : Promise<Result<ChatDirEntry[], strin
 async listImportedSkills() : Promise<Result<ImportedSkill[], string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("list_imported_skills") };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-async listManagedTeamSkills() : Promise<Result<ManagedTeamSkillLocal[], string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("list_managed_team_skills") };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -2430,42 +2379,6 @@ async saveBrainViewCanvas(request: SaveBrainViewCanvasRequest) : Promise<Result<
     else return { status: "error", error: e  as any };
 }
 },
-/**
- * Save the enterprise license key to `~/.screenpipe/enterprise.json`.
- * Used by the in-app prompt when enterprise.json is not deployed via MDM.
- */
-async saveEnterpriseLicenseKey(licenseKey: string) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("save_enterprise_license_key", { licenseKey }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * Persist the user's enterprise admin status, team API token, and the org's
- * team API base URL. The Enterprise app uses the role/license/token fields to
- * decide whether to inject `screenpipe-team`; the native CLI resolves the API
- * base and token from the same file when that skill invokes it.
- *
- * Called by the frontend right after a policy fetch confirms admin
- * role. Storing this alongside the license key in `enterprise.json`
- * keeps the Enterprise app and native CLI on one local configuration contract
- * without a Tauri round-trip.
- *
- * All fields are optional so callers can update one at a time —
- * e.g. revoke admin without wiping the cached team token, or refresh
- * just the token after a rotation. To FORCE a field to null, pass
- * an empty string for strings or `false` for `is_admin`/`license_active`.
- */
-async saveEnterpriseTeamConfig(isAdmin: boolean | null, licenseActive: boolean | null, teamApiToken: string | null, gatewayUrl: string | null) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("save_enterprise_team_config", { isAdmin, licenseActive, teamApiToken, gatewayUrl }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
 async saveWorkflowSkill(draft: JsonValue) : Promise<Result<JsonValue, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("save_workflow_skill", { draft }) };
@@ -2499,9 +2412,6 @@ async searchNavigateToTimeline(timestamp: string, frameId: number | null, search
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
-},
-async setActivitySyncEnabled(activities: boolean) : Promise<void> {
-    await TAURI_INVOKE("set_activity_sync_enabled", { activities });
 },
 /**
  * Persist the user's explicit Settings choice. Automatic launch reconciliation
@@ -2655,29 +2565,6 @@ async setEnhancedAiSuggestions(enabled: boolean, token: string) : Promise<Result
 }
 },
 /**
- * Called by the native policy owner after authenticating enterprise policy.
- */
-async setEnterprisePolicy(hiddenSections: string[], enforceAutoStart: boolean) : Promise<void> {
-    await TAURI_INVOKE("set_enterprise_policy", { hiddenSections, enforceAutoStart });
-},
-/**
- * Request or revoke Enterprise recording access. A webview may always revoke
- * its current session, but it cannot grant itself access: native code verifies
- * the supplied key/account credential against both the Enterprise policy and
- * seat-bearing heartbeat endpoints before setting the process-local grant.
- *
- * The grant is never persisted. Every launch must revalidate against the
- * control plane, and an explicit credential rejection revokes it immediately.
- */
-async setEnterpriseRecordingAuthorized(authorized: boolean, credentialType: string | null, credential: string | null) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("set_enterprise_recording_authorized", { authorized, credentialType, credential }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
  * Apply the frontend's experimental rollout decision to native history swipes.
  * The platform implementation keeps every non-Home webview forced off.
  */
@@ -2746,16 +2633,6 @@ async setSyncEnabled(enabled: boolean) : Promise<Result<null, string>> {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
-},
-/**
- * Called by the frontend after fetching the `syncStreams` block from
- * `/api/enterprise/policy`. Flat params rather than a struct so the
- * specta-generated TS binding stays trivial. `frame_images` is the mode
- * string ("off" | "cited" | "all"; legacy "true" accepted) and invalid
- * values fail closed in FrameImagesMode::parse.
- */
-async setSyncStreams(frames: boolean, parsed: boolean, audio: boolean, uiEvents: boolean, memories: boolean, snapshots: boolean, feedback: string, frameImages: string) : Promise<void> {
-    await TAURI_INVOKE("set_sync_streams", { frames, parsed, audio, uiEvents, memories, snapshots, feedback, frameImages });
 },
 async setTrayHealthIcon() : Promise<void> {
     await TAURI_INVOKE("set_tray_health_icon");
@@ -2971,19 +2848,6 @@ async suspendGlobalShortcuts() : Promise<Result<null, string>> {
 }
 },
 /**
- * Apply the exact organization-managed skill desired state. Only directories
- * written by this command (namespaced + marker-checked) can be refreshed or
- * pruned; personal skills and unrelated agent configuration are untouched.
- */
-async syncManagedTeamSkills(skills: ManagedTeamSkill[], pruneUnlisted: boolean) : Promise<Result<ManagedTeamSkillReceipt[], string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("sync_managed_team_skills", { skills, pruneUnlisted }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
  * Verifies an OpenAI-compatible endpoint with the exact request path and
  * audio encoding used by the recording engine. A successful response is
  * required before the settings UI can activate this engine, so recordings
@@ -3186,7 +3050,7 @@ export type AIConnectionProtocol = "openai-completions" | "openai-codex-response
  * 连接内的一条模型目录记录。`source` 为 `manual` 或 `discovered`。
  */
 export type AIModelEntry = { id: string; enabled?: boolean; maxTokens?: number | null; maxContextChars?: number | null; supportsImages?: boolean | null; source?: string }
-export type AIPreset = { id: string; prompt: string; provider: AIProviderType; acpAgent?: AcpAgentPresetConfig | null; url?: string; model?: string; defaultPreset: boolean; enterpriseManaged?: boolean; apiKey: string | null; maxContextChars: number; maxTokens?: number;
+export type AIPreset = { id: string; prompt: string; provider: AIProviderType; acpAgent?: AcpAgentPresetConfig | null; url?: string; model?: string; defaultPreset: boolean; apiKey: string | null; maxContextChars: number; maxTokens?: number;
 /**
  * 绑定的 AI 连接 ID；迁移后每个可执行 preset 都指向一条连接。
  */
@@ -3380,7 +3244,6 @@ export type ChatGptOAuthStatus = { logged_in: boolean;
 error: string | null }
 export type CodingWorkspace = { version: number; conversationId: string; repoRoot: string; gitCommonDir: string; worktreePath: string; branch: string; baseCommit: string; sourceDirty: boolean; createdAt: string }
 export type CodingWorkspacePreparation = { status: string; workspace: CodingWorkspace | null; candidates: string[]; reason: string | null; routeSessionId: string | null }
-export type Credits = { amount: number }
 /**
  * A skill folder discovered somewhere on the user's device.
  */
@@ -3424,8 +3287,6 @@ alias?: string | null }
 export type DomainRule = { domain: string; includeSubdomains?: boolean; excludedSubdomains?: string[] }
 export type EmbeddedLLM = { enabled: boolean; model: string; port: number }
 export type EngineEvent = { name: string; data: JsonValue }
-export type EnterpriseHostIdentity = { machine_id_hash: string | null; os_user_id_hash: string | null }
-export type EnterpriseInstallMetadata = { install_source: string; update_manager: string; managed: boolean; detected_by: string[] }
 export type ExcludedApp = { bundleId: string; name: string | null; icon: string | null }
 export type ExportEvent = { kind: "started"; jobId: string; request: ExportRequestInfo } | { kind: "completed"; jobId: string; request: ExportRequestInfo; summary: MeetingExportSummary } | { kind: "failed"; jobId: string; request: ExportRequestInfo; error: string }
 export type ExportRequestInfo = { meetingId: number | null; start: string | null; end: string | null; outputPath: string }
@@ -3452,40 +3313,6 @@ export type LoginMode = "sign-in" | "sign-up"
  * from drifting away from the values enforced by the capture engine.
  */
 export type LowDiskGuardConfig = { thresholdBytes: number; checkIntervalSeconds: number }
-/**
- * A reviewed organization skill delivered by the Enterprise policy endpoint.
- * Package files contain no credentials or device-specific filesystem paths.
- */
-export type ManagedTeamSkill = { artifact_id: string;
-/**
- * Desired-state revision. Assignment changes bump this value.
- */
-version: number;
-/**
- * Immutable package release.
- */
-release_version: number; name: string; description?: string; package: ManagedTeamSkillPackage; destinations?: string[] }
-/**
- * Read-only summary rendered in Settings. Organization-managed skills are
- * deliberately separate from user-imported skills and cannot be removed there.
- */
-export type ManagedTeamSkillLocal = { artifact_id: string; version: number; release_version: number; digest: string; name: string; description: string; file_count: number; discovery_chars: number; activation_chars: number; has_scripts: boolean; destinations: string[] }
-/**
- * A portable Agent Skills directory. The server freezes the exact text files;
- * each device verifies the per-file and aggregate digests before installation.
- */
-export type ManagedTeamSkillPackage = { format: string; package_version: number; entrypoint: string; digest: string; name: string; description: string; files: ManagedTeamSkillPackageFile[]; context: ManagedTeamSkillPackageContext; risk: ManagedTeamSkillPackageRisk }
-export type ManagedTeamSkillPackageContext = { discovery_chars: number; activation_chars: number }
-export type ManagedTeamSkillPackageFile = { path: string; content: string; sha256: string; bytes: number }
-export type ManagedTeamSkillPackageRisk = { has_scripts: boolean }
-/**
- * Per-destination receipt from the most recent managed sync attempt.
- */
-export type ManagedTeamSkillReceipt = { artifact_id: string; version: number; release_version: number; digest: string; destination: string;
-/**
- * `installed` or `error`. Errors never prevent the other destinations.
- */
-status: string; detail?: string | null }
 export type MeetingExportSummary = { job_id: string; output_path: string; frame_count: number; audio_chunk_count: number; duration_secs: number; file_size_bytes: number }
 export type MonitorDevice = { id: number; stableId: string; name: string; isDefault: boolean; width: number; height: number }
 export type NotificationActionEvent = { actionType: string | null; rawJson: string; payload: JsonValue }
@@ -3520,12 +3347,7 @@ downloaded: boolean;
 /**
  * True when download failed with 401/403 — user must sign in.
  */
-auth_required: boolean;
-/**
- * True when the privileged persistence supervisor must apply the complete
- * system package rather than the ordinary Tauri app-only artifact.
- */
-persistent: boolean }
+auth_required: boolean }
 export type PersistedActivityHistory = { entries: ActivityHistoryEntry[]; coverage: ActivityHistoryCoverage[] }
 export type PiBackend = "acp"
 export type PiCheckResult = { available: boolean; path: string | null }
@@ -4299,16 +4121,6 @@ keepComputerAwake?: boolean;
  */
 useChineseMirror: boolean;
 /**
- * Enable product analytics (PostHog). Events carry only a random device
- * ID when signed out; when signed in they are linked to the account,
- * including its email. Never includes recordings, audio, or OCR text.
- */
-analyticsEnabled: boolean;
-/**
- * Persistent analytics ID (UUID, stable across sessions).
- */
-analyticsId: string;
-/**
  * Enable AI workflow event detection (cloud feature, requires subscription).
  * When enabled, classifies desktop activity and triggers event-based pipes.
  */
@@ -4522,7 +4334,7 @@ export type SyncStatusResponse = { enabled: boolean; isSyncing: boolean; lastSyn
  * subdomain, and exception semantics without introducing a second setting.
  */
 export type UrlRule = string | DomainRule
-export type User = { id: string | null; name: string | null; email: string | null; image: string | null; token: string | null; clerk_id: string | null; api_key: string | null; credits: Credits | null; stripe_connected: boolean | null; stripe_account_status: string | null; github_username: string | null; bio: string | null; website: string | null; contact: string | null; cloud_subscribed: boolean | null; credits_balance: number | null; app_entitled: boolean | null; subscription_plan: string | null; entitlement: JsonValue | null; enterprise_account: JsonValue | null }
+export type User = { id: string | null; name: string | null; email: string | null; image: string | null; token: string | null; clerk_id: string | null; api_key: string | null; github_username: string | null; bio: string | null; website: string | null; contact: string | null; app_entitled: boolean | null; subscription_plan: string | null; entitlement: JsonValue | null; enterprise_account: JsonValue | null }
 export type ViewerContent = { kind: "text"; text: string; name: string; path: string; truncated: boolean; total_bytes: number } | { kind: "image"; data_url: string; name: string; path: string } |
 /**
  * Non-text, non-image file (random binary). The UI surfaces a

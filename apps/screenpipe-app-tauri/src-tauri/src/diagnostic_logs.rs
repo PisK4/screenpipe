@@ -47,9 +47,6 @@ pub(crate) fn device_metadata() -> DiagnosticDeviceMetadata {
 }
 
 /// Collect from explicit app-owned log directories.
-///
-/// Enterprise's mandatory collector uses this entry point so both managed and
-/// opted-in builds share one filesystem, size, timeout, and redaction policy.
 pub async fn collect_redacted_from_dirs(dirs: &[std::path::PathBuf]) -> Result<String, String> {
     collect_redacted_from_dirs_at_root(dirs, crate::db_relaunch::active_data_dir()).await
 }
@@ -63,37 +60,19 @@ pub(crate) async fn collect_redacted_from_dirs_at_root(
 }
 
 fn owned_log_files(files: Vec<LogFile>) -> Vec<LogFile> {
-    let mut files: Vec<_> = files
+    files
         .into_iter()
         .filter(|file| is_screenpipe_owned_log_name(&file.name))
-        .collect();
-    // Keep the retained failure visible when newer rolling files fill the bundle.
-    files.sort_by_key(|file| {
-        if is_enterprise_recovery_log(&file.name) {
-            0
-        } else if matches!(
-            file.name.as_str(),
-            "enterprise-sync-error.log" | "enterprise-screenshot-delivery.log"
-        ) {
-            1
-        } else {
-            2
-        }
-    });
-    files
+        .collect()
 }
 
 fn is_screenpipe_owned_log_name(name: &str) -> bool {
     crate::log_files::is_panic_log(name)
         || name == crate::recording::recovery_log::LOG_NAME
-        || is_enterprise_recovery_log(name)
-        || is_enterprise_takeover_log(name)
         || crate::update_diagnostics::is_update_log(name)
         || matches!(
             name,
             "screenpipe.log"
-                | "enterprise-sync-error.log"
-                | "enterprise-screenshot-delivery.log"
                 | "screenpipe-app.log"
                 | "recover.import.log"
                 | "recover.stderr.log"
@@ -101,26 +80,6 @@ fn is_screenpipe_owned_log_name(name: &str) -> bool {
         )
         || is_dated_rolling_log(name, "screenpipe.")
         || is_dated_rolling_log(name, "screenpipe-app.")
-}
-
-#[cfg(feature = "enterprise-support")]
-fn is_enterprise_recovery_log(name: &str) -> bool {
-    name == crate::enterprise::recovery::FAILURE_LOG_NAME
-}
-
-#[cfg(not(feature = "enterprise-support"))]
-fn is_enterprise_recovery_log(_name: &str) -> bool {
-    false
-}
-
-#[cfg(target_os = "windows")]
-fn is_enterprise_takeover_log(name: &str) -> bool {
-    crate::windows_enterprise_takeover::is_takeover_log(name)
-}
-
-#[cfg(not(target_os = "windows"))]
-fn is_enterprise_takeover_log(_name: &str) -> bool {
-    false
 }
 
 fn is_dated_rolling_log(name: &str, prefix: &str) -> bool {
@@ -239,10 +198,6 @@ pub(crate) async fn collect_migration_diagnostics_from_root(root: std::path::Pat
             serde_json::json!({
                 "attempts": attempts,
                 "completion": completion,
-                "automatic_migration_prerequisites": {
-                    "ui_hidden": crate::enterprise_policy::is_app_ui_hidden(),
-                    "recording_authorized": crate::enterprise_policy::recording_authorized(),
-                },
                 "sqlite_planner": match screenpipe_db::planner_stats::report(&root) {
                     Ok(report) => serde_json::json!(report),
                     Err(_) => serde_json::json!({"error": "Could not read SQLite planner maintenance diagnostics"}),
@@ -445,19 +400,6 @@ mod tests {
         assert_eq!(std::fs::metadata(path).unwrap().len(), size);
     }
 
-    #[cfg(feature = "enterprise-build")]
-    #[tokio::test(flavor = "current_thread")]
-    async fn parsed_backlog_failure_and_recovery_survive_collected_support_upload() {
-        let logs = tempfile::tempdir().unwrap();
-        let report =
-            crate::enterprise::sync::tests::check_parsed_backlog_restart(logs.path()).await;
-        assert!(report.contains("ingest server error: status 503"));
-        assert!(report.contains("pending data retained"));
-        assert!(report.contains("pushed 0 frames, 101 parsed"));
-        assert!(report.contains("across 2 page(s)"));
-        assert!(!report.contains("hunter2"));
-    }
-
     #[tokio::test]
     async fn browser_click_url_failure_survives_support_collection_and_rotation() {
         let dir = tempfile::tempdir().unwrap();
@@ -593,7 +535,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn enterprise_retention_failure_survives_support_redaction() {
+    async fn retention_failure_survives_support_redaction() {
         let root = tempfile::tempdir().unwrap();
         let emitted = include_str!(
             "../../../../crates/screenpipe-engine/tests/fixtures/retention-failure-diagnostic.txt"
@@ -630,38 +572,6 @@ mod tests {
         assert!(report.contains("vision_stop_timeout"));
         assert!(report.contains("capture_shutdown_incomplete"));
         assert!(!report.contains(root.path().to_str().unwrap()));
-    }
-
-    #[cfg(feature = "enterprise-build")]
-    #[tokio::test]
-    async fn recording_event_missing_ack_survives_support_collection() {
-        let root = tempfile::tempdir().unwrap();
-        crate::enterprise::recording_events::bind(
-            root.path(),
-            "support-fixture",
-            "device",
-            "endpoint",
-        );
-        let (path, event) =
-            crate::enterprise::recording_events::pending("device", "endpoint").unwrap();
-        crate::enterprise::recording_events::acknowledge(
-            &path,
-            &event,
-            &serde_json::json!({"ok": true, "recording_event_error": "persistence_failed", "recording_event_storage_code": "42P01"}),
-        );
-        crate::enterprise::recording_events::acknowledge(&path, &event, &serde_json::json!({"recording_event_error":"expectation_state_mismatch"}));
-        let report = collect_redacted_from_dirs(&[root.path().to_owned()])
-            .await
-            .unwrap();
-        assert!(report.contains("enterprise_recording_events_failed"));
-        assert!(report.contains("persistence_failed"));
-        assert!(report.contains("42P01"));
-        assert!(report.contains("delivery_pending"));
-        assert!(report.contains("expectation_state_mismatch"));
-        assert!(
-            path.exists(),
-            "support collection must preserve pending events"
-        );
     }
 
     #[tokio::test]
@@ -800,7 +710,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn enterprise_access_timeout_survives_support_collection_and_rotation() {
+    async fn access_timeout_survives_support_collection_and_rotation() {
         let dir = tempfile::tempdir().unwrap();
         let current = dir.path().join("screenpipe-app.2026-10-02.log");
         let file = std::fs::File::create(&current).unwrap();
@@ -811,7 +721,7 @@ mod tests {
         tracing::subscriber::with_default(subscriber, || {
             crate::commands::write_browser_log(
                 "warn".into(),
-                "[enterprise] failed to apply AI preset policy; continuing credential verification: enterprise save policy settings timed out after 8000ms".into(),
+                "[settings] failed to apply AI preset policy; continuing credential verification: save policy settings timed out after 8000ms".into(),
             );
             tracing::info!("contact=private-person@example.com");
         });
@@ -824,7 +734,7 @@ mod tests {
         let report = collect_redacted_from_dirs(&[dir.path().to_path_buf()])
             .await
             .unwrap();
-        assert!(report.contains("enterprise save policy settings timed out after 8000ms"));
+        assert!(report.contains("save policy settings timed out after 8000ms"));
         assert!(report.contains("continuing credential verification"));
         assert!(report.contains("recorder restarted"));
         assert!(!report.contains("private-person@example.com"));
@@ -885,64 +795,6 @@ mod tests {
         assert!(!report.contains("private-person@example.com"));
     }
 
-    #[cfg(feature = "enterprise-build")]
-    #[tokio::test]
-    async fn ingest_transport_cause_survives_rotation_and_support_redaction() {
-        let dir = tempfile::tempdir().unwrap();
-        crate::enterprise::sync::tests::check_retained_ingest_transport_error(dir.path()).await;
-        for index in 0..7 {
-            tokio::fs::write(
-                dir.path()
-                    .join(format!("screenpipe-app.2026-10-19.{index}.log")),
-                "INFO recorder restarted\n",
-            )
-            .await
-            .unwrap();
-        }
-        let report = collect_redacted_from_dirs(&[dir.path().to_path_buf()])
-            .await
-            .unwrap();
-        assert!(report.contains("upload telemetry"));
-        assert!(report.to_lowercase().contains("refused"));
-        assert!(report.contains("os error"));
-        assert!(report.contains("pending data retained"));
-        assert!(!report.contains("private-person@example.com"));
-        assert!(!report.contains("private-signature"));
-        assert!(!report.contains("private-license"));
-    }
-
-    #[cfg(feature = "enterprise-build")]
-    #[tokio::test]
-    async fn local_transport_cause_survives_rotation_and_support_redaction() {
-        let dir = tempfile::tempdir().unwrap();
-        crate::enterprise::sync::tests::check_retained_local_transport_error(dir.path()).await;
-        for index in 0..7 {
-            tokio::fs::write(
-                dir.path()
-                    .join(format!("screenpipe-app.2026-10-27.{index}.log")),
-                "INFO recorder restarted\n",
-            )
-            .await
-            .unwrap();
-        }
-        let report = collect_redacted_from_dirs(&[dir.path().to_path_buf()])
-            .await
-            .unwrap();
-        assert!(report.contains("read frame recordings"));
-        assert!(report.to_lowercase().contains("refused"));
-        assert!(report.contains("os error"));
-        assert!(report.contains("pending data retained"));
-        assert!(!report.contains("private-person@example.com"));
-        assert!(!report.contains("private-signature"));
-    }
-
-    #[cfg(feature = "enterprise-build")]
-    #[tokio::test]
-    async fn retained_sync_diagnostic_survives_rotation_and_support_redaction() {
-        let dir = tempfile::tempdir().unwrap();
-        crate::enterprise::sync::tests::check_retained_diagnostic(dir.path()).await;
-    }
-
     #[tokio::test]
     async fn storage_revocation_cause_survives_support_rotation_and_redaction() {
         let dir = tempfile::tempdir().unwrap();
@@ -990,98 +842,6 @@ mod tests {
         assert!(!report.contains("private-person@example.com"));
     }
 
-    #[cfg(feature = "enterprise-build")]
-    #[tokio::test(flavor = "current_thread")]
-    async fn image_source_revocation_and_recovery_survive_support_collection() {
-        let dir = tempfile::tempdir().unwrap();
-        let db = screenpipe_db::DatabaseManager::new(
-            dir.path().join("db.sqlite").to_str().unwrap(),
-            Default::default(),
-        )
-        .await
-        .unwrap();
-        db.configure_release(&screenpipe_db::privacy_release::ReleasePolicy {
-            identity: "image-test-v1".into(),
-            text: false,
-            images: true,
-        })
-        .await
-        .unwrap();
-        db.execute_raw_sql_write("INSERT INTO frames(id,timestamp,snapshot_path) VALUES(1,'2026-10-16','private-person@example.com.jpg')").await.unwrap();
-        let job = db.release_pending("image", 1).await.unwrap().remove(0);
-        assert!(db.publish_image_release(&job).await.unwrap());
-        let export = db.storage_export_token().await.unwrap();
-        db.execute_raw_sql_write("UPDATE frames SET snapshot_path='replacement.jpg' WHERE id=1")
-            .await
-            .unwrap();
-        let error = export.admit(&db.pool).await.unwrap_err();
-        let job = db.release_pending("image", 1).await.unwrap().remove(0);
-        // Send the real database failure through the production sync worker,
-        // retry retention, recovery acknowledgement and support upload path.
-        let uploaded = crate::enterprise::sync::tests::check_sync_retry_failure_with_cause(
-            dir.path(),
-            Some(&error.to_string()),
-        )
-        .await;
-        assert!(uploaded.contains("privacy revision changed"));
-        assert!(uploaded.contains("pending data retained"));
-        let current = dir.path().join("screenpipe-app.log");
-        drop(export);
-        db.close().await;
-        tokio::fs::rename(&current, dir.path().join("screenpipe-app.2026-10-23.1.log"))
-            .await
-            .unwrap();
-        let db = screenpipe_db::DatabaseManager::new(
-            dir.path().join("db.sqlite").to_str().unwrap(),
-            Default::default(),
-        )
-        .await
-        .unwrap();
-        assert!(db.publish_image_release(&job).await.unwrap());
-        let export = db.storage_export_token().await.unwrap();
-        drop(export.admit(&db.pool).await.unwrap());
-        drop(export);
-        db.close().await;
-        tokio::fs::write(
-            &current,
-            "INFO recorder restarted contact=private-person@example.com\n",
-        )
-        .await
-        .unwrap();
-        let report = collect_redacted_from_dirs(&[dir.path().to_path_buf()])
-            .await
-            .unwrap();
-        assert!(report.contains("privacy revision changed"));
-        assert!(report.contains("pending data retained"));
-        assert!(report.contains("recorder restarted"));
-        assert!(!report.contains("private-person@example.com"));
-    }
-
-    #[cfg(feature = "enterprise-support")]
-    #[tokio::test(flavor = "current_thread")]
-    async fn protected_upload_revocation_survives_collected_support_redaction() {
-        let dir = tempfile::tempdir().unwrap();
-        crate::enterprise_sync::check_protected_upload_revocations(dir.path()).await;
-        let path = dir.path().join("screenpipe-app.2026-10-23.log");
-        std::fs::rename(&path, dir.path().join("screenpipe-app.2026-10-23.1.log")).unwrap();
-        std::fs::write(
-            path,
-            "INFO recorder restarted contact=private-person@example.com\n",
-        )
-        .unwrap();
-        let report = collect_redacted_from_dirs(&[dir.path().to_path_buf()])
-            .await
-            .unwrap();
-        assert!(report.contains("privacy revision changed"));
-        assert!(report.contains("certified survivors retained; stale selections excluded"));
-        assert!(report.contains("selected_records="));
-        assert!(report.contains("retained_records="));
-        assert!(report.contains("recorder restarted"));
-        assert!(!report.contains("private-person@example.com"));
-        assert!(!report.contains("PRIVATE_ORIGINAL"));
-        assert!(!report.contains("UNPROCESSED_PRIVATE_EDIT"));
-    }
-
     #[tokio::test]
     async fn installer_failure_reaches_redacted_support_bundle() {
         let dir = tempfile::tempdir().unwrap();
@@ -1089,7 +849,7 @@ mod tests {
             dir.path().join(crate::update_diagnostics::LOG_NAME),
             concat!(
                 "installer_elevation_failed: result=1223 scope=all recovery=original_app_relaunch_succeeded contact=private-person@example.com\n",
-                "installer_migration_failed: operation=copy_enterprise_config windows_result=5 scope=current recovery=original_app_relaunch_result_0 contact=private-person@example.com\n",
+                "installer_migration_failed: operation=copy_config windows_result=5 scope=current recovery=original_app_relaunch_result_0 contact=private-person@example.com\n",
                 "uninstaller_app_data_cleanup_failed: operation=remove_directory path=current_profile_screenpipe_data windows_result=145 outcome=data_retained contact=private-person@example.com\n",
             ),
         )
@@ -1102,7 +862,7 @@ mod tests {
         assert!(report.contains("installer_elevation_failed: result=1223"));
         assert!(report.contains("recovery=original_app_relaunch_succeeded"));
         assert!(report.contains(
-            "installer_migration_failed: operation=copy_enterprise_config windows_result=5"
+            "installer_migration_failed: operation=copy_config windows_result=5"
         ));
         assert!(report.contains("recovery=original_app_relaunch_result_0"));
         assert!(report.contains(
@@ -1111,117 +871,6 @@ mod tests {
         assert!(report.contains("path=current_profile_screenpipe_data"));
         assert!(report.contains("windows_result=145 outcome=data_retained"));
         assert!(!report.contains("private-person@example.com"));
-    }
-
-    #[cfg(feature = "enterprise-build")]
-    #[tokio::test(flavor = "current_thread")]
-    async fn sync_retry_failure_reaches_support_after_collection_and_redaction() {
-        let dir = tempfile::tempdir().unwrap();
-        let report = crate::enterprise::sync::tests::check_sync_retry_failure(dir.path()).await;
-        assert!(report.contains("enterprise upload storage prepare export failed"));
-        assert!(report.contains("enterprise upload storage filter export failed"));
-        assert!(report.contains("frame storage: payload read deadline exceeded"));
-        assert!(report.contains("database disk image is malformed"));
-        assert!(report.contains("pending work retained, retrying in 300s"));
-        assert!(!report.contains("backing off 3600s"));
-    }
-
-    #[cfg(feature = "enterprise-build")]
-    #[tokio::test]
-    async fn screenshot_worker_origin_survives_collected_support_upload_after_restart() {
-        let dir = tempfile::tempdir().unwrap();
-        let report =
-            crate::enterprise::sync::screenshot_delivery::check_collected_failure(dir.path()).await;
-        assert!(report.contains("screenshot_fetch_failed"));
-        assert!(report.contains("PermissionDenied"));
-        assert!(report.contains("retry_pending"));
-        assert!(!report.contains("hunter2"));
-        assert!(!report.contains("private-person@example.com"));
-    }
-
-    #[cfg(feature = "enterprise-build")]
-    #[tokio::test]
-    async fn readable_screenshot_failure_survives_support_collection_and_redaction() {
-        let dir = tempfile::tempdir().unwrap();
-        crate::enterprise::sync::tests::check_readable_frame_failure(dir.path()).await;
-        let current = dir.path().join("screenpipe-app.2026-10-01.log");
-        tokio::fs::rename(&current, dir.path().join("screenpipe-app.2026-10-01.1.log"))
-            .await
-            .unwrap();
-        tokio::fs::write(
-            &current,
-            "INFO recorder restarted contact=private-person@example.com\n",
-        )
-        .await
-        .unwrap();
-        let report = collect_redacted_from_dirs(&[dir.path().to_path_buf()])
-            .await
-            .unwrap();
-        assert!(report.contains("frame fulfillment: POST"));
-        assert!(report.contains("503 Service Unavailable"));
-        assert!(report.contains("screenshots remain pending; retry next sync"));
-        assert!(report.contains("recorder restarted"));
-        assert!(!report.contains("private-person@example.com"));
-    }
-
-    #[cfg(feature = "enterprise-build")]
-    #[tokio::test]
-    async fn exact_frame_failure_survives_support_collection_and_rotation() {
-        let dir = tempfile::tempdir().unwrap();
-        crate::enterprise::sync::tests::check_exact_frame_failure(dir.path()).await;
-        let current = dir.path().join("screenpipe-app.2026-10-05.log");
-        tokio::fs::rename(&current, dir.path().join("screenpipe-app.2026-10-05.1.log"))
-            .await
-            .unwrap();
-        tokio::fs::write(
-            &current,
-            "INFO recorder restarted contact=private-person@example.com\n",
-        )
-        .await
-        .unwrap();
-        let report = collect_redacted_from_dirs(&[dir.path().to_path_buf()])
-            .await
-            .unwrap();
-        for expected in [
-            "enterprise exact screenshot read failed",
-            "snapshot_read_failed",
-            "PermissionDenied",
-            "retry_pending",
-            "frame_id=1",
-            "recorder restarted",
-        ] {
-            assert!(report.contains(expected), "missing {expected}: {report}");
-        }
-        assert!(!report.contains("private-person@example.com"));
-        assert!(!report.contains("/Users/private"));
-        assert!(!report.contains("client-tax-return"));
-    }
-
-    #[cfg(feature = "enterprise-build")]
-    #[tokio::test]
-    async fn full_quality_upload_failure_survives_support_collection_and_rotation() {
-        let dir = tempfile::tempdir().unwrap();
-        crate::enterprise::sync::tests::check_large_frame_upload_failure(dir.path()).await;
-        let current = dir.path().join("screenpipe-app.2026-10-07.log");
-        tokio::fs::rename(&current, dir.path().join("screenpipe-app.2026-10-07.1.log"))
-            .await
-            .unwrap();
-        tokio::fs::write(&current, "INFO recorder restarted\n")
-            .await
-            .unwrap();
-        let report = collect_redacted_from_dirs(&[dir.path().to_path_buf()])
-            .await
-            .unwrap();
-        for expected in [
-            "full-quality screenshot upload failed",
-            "screenshot remains pending",
-            "409",
-            "frame_id=1",
-            "4194304",
-            "recorder restarted",
-        ] {
-            assert!(report.contains(expected), "missing {expected}: {report}");
-        }
     }
 
     #[tokio::test]

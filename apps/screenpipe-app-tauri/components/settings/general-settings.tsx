@@ -7,7 +7,6 @@ import React, { useEffect, useState } from "react";
 import { LanguageSelector } from "@/components/language-selector";
 import { useLocalizationEnabled } from "@/lib/i18n/provider";
 import { useGT, useMessages } from "gt-react";
-import { LockedSetting, ManagedSwitch } from "@/components/enterprise-locked-setting";
 import { useSettings } from "@/lib/hooks/use-settings";
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -47,15 +46,8 @@ export const searchIndex: SettingsField[] = [
   { label: msg("Reset Onboarding", {}), keywords: ["setup"] },
   { label: msg("Your goal", {}), keywords: ["onboarding", "purpose", "personalization"] },
 ];
-import { useManagedPolicy } from "@/lib/hooks/use-managed-policy";
 import { screenpipeWebUrl } from "@/lib/web-url";
 import { open as openUrl } from "@tauri-apps/plugin-shell";
-import {
-  DEFAULT_ENTERPRISE_APP_UPDATE_POLICY,
-  describeEnterpriseUpdateMode,
-  normalizeEnterpriseAppUpdatePolicy,
-} from "@/lib/enterprise/app-update-policy";
-import { useEnterpriseBuildStatus } from "@/lib/hooks/use-is-enterprise-build";
 import { msg } from "gt-react";
 
 
@@ -64,8 +56,6 @@ export default function GeneralSettings() {
 
   const gt = useGT();
   const m = useMessages();
-  const { isManagedDeployment } = useManagedPolicy();
-  const enterpriseBuild = useEnterpriseBuildStatus();
   const { settings, updateSettings } = useSettings();
   const resetOnboarding = useOnboarding((state) => state.resetOnboarding);
   const { toast } = useToast();
@@ -185,11 +175,6 @@ export default function GeneralSettings() {
       });
     }
   };
-  const enterpriseAppUpdatePolicy = normalizeEnterpriseAppUpdatePolicy(
-    settings?.enterpriseAppUpdatePolicy || DEFAULT_ENTERPRISE_APP_UPDATE_POLICY
-  );
-  const enterpriseInstallMetadata = settings?.enterpriseInstallMetadata;
-
   const getDesktopPlatform = async () => {
     try {
       const { arch, type: osType } = await import("@tauri-apps/plugin-os").then(m => ({ arch: m.arch(), type: m.type() }));
@@ -209,8 +194,7 @@ export default function GeneralSettings() {
     const platform = await getDesktopPlatform();
     if (platform) params.set("platform", platform);
 
-    const path = isManagedDeployment ? "/enterprise" : "/account/versions";
-    if (isManagedDeployment) params.set("tab", "builds");
+    const path = "/account/versions";
     const url = screenpipeWebUrl(`${path}?${params.toString()}`, "https://screenpipe.com");
 
     try {
@@ -237,7 +221,6 @@ export default function GeneralSettings() {
 
       <div className="space-y-2">
         {localizationEnabled && <Card><CardContent className="px-3 py-2.5"><LanguageSelector /></CardContent></Card>}
-        <LockedSetting settingKey="auto_start">
         <Card className="border-border bg-card">
           <CardContent className="px-3 py-2.5">
             <div className="flex items-center justify-between">
@@ -248,8 +231,7 @@ export default function GeneralSettings() {
                   <p className="text-xs text-muted-foreground">Start in the background when you log in</p>
                 </div>
               </div>
-              <ManagedSwitch
-                settingKey="autoStartEnabled"
+              <Switch
                 id="auto-start-toggle"
                 checked={settings?.autoStartEnabled ?? false}
                 onCheckedChange={handleAutoStartChange}
@@ -258,7 +240,6 @@ export default function GeneralSettings() {
             </div>
           </CardContent>
         </Card>
-        </LockedSetting>
 
         <Card className="border-border bg-card">
           <CardContent className="px-3 py-2.5">
@@ -292,7 +273,7 @@ export default function GeneralSettings() {
           </CardContent>
         </Card>
 
-        {!isManagedDeployment && (
+        {(
           <Card className="border-border bg-card">
             <CardContent className="px-3 py-2.5">
               <div className="flex items-center justify-between">
@@ -318,7 +299,7 @@ export default function GeneralSettings() {
           </Card>
         )}
 
-        {!isManagedDeployment && (
+        {(
           <Card className="border-border bg-card">
             <CardContent className="px-3 py-2.5">
               <div className="flex items-center justify-between">
@@ -340,34 +321,6 @@ export default function GeneralSettings() {
                 >
                   {isCheckingForUpdate ? gt("Checking...") : gt("Check now")}
                 </Button>
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {isManagedDeployment && (
-          <Card className="border-border bg-card">
-            <CardContent className="px-3 py-2.5">
-              <div className="flex items-center justify-between gap-4">
-                <div className="flex items-center space-x-2.5">
-                  <RefreshCw className="h-4 w-4 text-muted-foreground shrink-0" />
-                  <div>
-                    <h3 className="text-sm font-medium text-foreground">App updates</h3>
-                    <p className="text-xs text-muted-foreground">
-                      {describeEnterpriseUpdateMode(enterpriseAppUpdatePolicy)}
-                      {enterpriseInstallMetadata?.managed ? gt(" · managed device detected") : ""}
-                    </p>
-                  </div>
-                </div>
-                <Switch
-                  id="enterprise-auto-update-toggle"
-                  checked={settings?.autoUpdate ?? enterpriseAppUpdatePolicy.default_auto_update}
-                  disabled={!enterpriseAppUpdatePolicy.allow_employee_override}
-                  onCheckedChange={(checked) =>
-                    handleSettingsChange({ autoUpdate: checked })
-                  }
-                  className="ml-4"
-                />
               </div>
             </CardContent>
           </Card>
@@ -405,9 +358,7 @@ export default function GeneralSettings() {
                     Version{currentVersion ? ` ${currentVersion}` : ""}
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    {isManagedDeployment
-                      ? gt("Open builds managed by your organization")
-                      : gt("Open recent stable versions on screenpipe.com")}
+                    {gt("Open recent stable versions on screenpipe.com")}
                   </p>
                 </div>
               </div>

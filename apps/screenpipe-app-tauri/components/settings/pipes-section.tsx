@@ -79,12 +79,10 @@ import {
 import { getApiBaseUrl, localFetch } from "@/lib/api";
 import { parsePipeError } from "@/lib/pipe-errors";
 import { useTeam } from "@/lib/hooks/use-team";
-import { useManagedPolicy } from "@/lib/hooks/use-managed-policy";
 import {
   pipeHasSchedule,
   shouldShowInMyPipes,
 } from "@/lib/utils/pipe-visibility";
-import { CloudPipesTab } from "./cloud-pipes-tab";
 import {
   writeTextFile,
   readTextFile,
@@ -120,7 +118,6 @@ import {
 import { useSettings } from "@/lib/hooks/use-settings";
 import { useToast } from "@/components/ui/use-toast";
 import { useQueryState } from "nuqs";
-import { parseEnterpriseManagedVersion } from "@/lib/hooks/use-enterprise-pipes";
 import { HelpTooltip } from "@/components/ui/help-tooltip";
 import {
   clearPendingPipeDeepLink,
@@ -152,7 +149,7 @@ import {
 import { PostInstallConnectionsModal } from "@/components/post-install-connections-modal";
 import { MarkdownBlock } from "@/components/chat/markdown-block";
 import { useDeviceMonitor } from "@/lib/hooks/use-device-monitor";
-import { Monitor, Wifi, WifiOff, ScanSearch, Lock } from "lucide-react";
+import { Monitor, Wifi, WifiOff, ScanSearch } from "lucide-react";
 import { requestPipeStop } from "@/lib/pipe-stop";
 import { PipeChatDestinationPicker } from "./pipe-chat-destination-picker";
 import { formatUiRelativeTime } from "@/lib/i18n/format";
@@ -488,7 +485,6 @@ interface PipeConfig {
   provider?: string;
   effort?: PipeEffort;
   preset?: string | string[];
-  enterprise_managed?: boolean;
   history?: boolean;
   run_in?: {
     mode: "existing_chat";
@@ -1178,9 +1174,6 @@ export function PipesSection() {
   const [sharingPublic, setSharingPublic] = useState<string | null>(null);
   const [publishPipeName, setPublishPipeName] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
-  const [pipeTypeFilter, setPipeTypeFilter] = useState<"local" | "cloud">("local");
-  // "cloud" (the org's cloud runner) is a managed-deployment-only surface.
-  const { isManagedDeployment } = useManagedPolicy();
   // Favorites — per-machine preference persisted via /pipes/favorites.
   // `showOnly` toggles a filter that hides non-starred pipes.
   const pipeFavorites = usePipeFavorites();
@@ -1278,7 +1271,7 @@ export function PipesSection() {
           return 0;
         }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [displayedPipes, searchQuery, pipeTypeFilter, pipeFavorites.showOnly, pipeFavorites.isFavorite, pipeExecutions]
+    [displayedPipes, searchQuery, pipeFavorites.showOnly, pipeFavorites.isFavorite, pipeExecutions]
   );
 
   // Counts for sub-tab badges — memoized so the filter doesn't re-run on every render
@@ -1512,10 +1505,7 @@ export function PipesSection() {
   // teammate's share.
   const isReceivedTeamPipe = (pipe: PipeStatus) =>
     parseTeamVersion(pipe.raw_content) !== null;
-  const isEnterpriseManagedPipe = (pipe: PipeStatus) =>
-    parseEnterpriseManagedVersion(pipe.raw_content) !== null;
-  const isReadOnlyPipe = (pipe: PipeStatus) =>
-    isReceivedTeamPipe(pipe) || isEnterpriseManagedPipe(pipe);
+  const isReadOnlyPipe = (pipe: PipeStatus) => isReceivedTeamPipe(pipe);
 
   const savePipeRunDestination = async (
     pipe: PipeStatus,
@@ -1688,10 +1678,6 @@ export function PipesSection() {
         variant: "destructive",
       });
     }
-  };
-  const isEnterpriseManagedName = (name: string) => {
-    const pipe = pipes.find((candidate) => candidate.config.name === name);
-    return pipe ? isEnterpriseManagedPipe(pipe) : false;
   };
   const isUnsharedLeftover = (pipe: PipeStatus) =>
     isReceivedTeamPipe(pipe) &&
@@ -2075,13 +2061,6 @@ export function PipesSection() {
   };
 
   const togglePipe = async (name: string, enabled: boolean) => {
-    if (isEnterpriseManagedName(name)) {
-      toast({
-        title: ui("Managed by your organization"),
-        description: ui("An organization admin controls when this task runs and whether it is enabled"),
-      });
-      return;
-    }
     // Optimistic update — flip the switch immediately
     setPipes((prev) =>
       prev.map((p) =>
@@ -2192,7 +2171,6 @@ export function PipesSection() {
   };
 
   const deletePipe = async (name: string) => {
-    if (isEnterpriseManagedName(name)) return;
     await fetch(`${apiBase}/pipes/${name}`, { method: "DELETE" });
     setExpanded(null);
     setSelectedPipes((prev) => {
@@ -2205,7 +2183,6 @@ export function PipesSection() {
   };
 
   const toggleSelectPipe = (name: string) => {
-    if (isEnterpriseManagedName(name)) return;
     setSelectedPipes((prev) => {
       const next = new Set(prev);
       if (next.has(name)) next.delete(name);
@@ -2223,7 +2200,6 @@ export function PipesSection() {
     setSelectedPipes(
       new Set(
         filteredPipes
-          .filter((pipe) => !isEnterpriseManagedPipe(pipe))
           .map((pipe) => pipe.config.name),
       ),
     );
@@ -2233,7 +2209,7 @@ export function PipesSection() {
     setBulkDeleting(true);
     try {
       const results = await Promise.allSettled(
-        Array.from(selectedPipes).filter((name) => !isEnterpriseManagedName(name)).map((name) => {
+        Array.from(selectedPipes).map((name) => {
           return fetch(`${apiBase}/pipes/${name}`, { method: "DELETE" });
         })
       );
@@ -2309,8 +2285,6 @@ export function PipesSection() {
   }, [expanded, loading, pipes, pipesApiBase]);
 
   const savePipeContent = useCallback(async (name: string, content: string) => {
-    const pipe = pipes.find((candidate) => candidate.config.name === name);
-    if (pipe && parseEnterpriseManagedVersion(pipe.raw_content) !== null) return;
     setSaveStatus((prev) => ({ ...prev, [name]: "saving" }));
     setSaveErrors((prev) => { const next = { ...prev }; delete next[name]; return next; });
     try {
@@ -2457,9 +2431,7 @@ export function PipesSection() {
     );
   }
 
-  const selectablePipeCount = filteredPipes.filter(
-    (pipe) => parseEnterpriseManagedVersion(pipe.raw_content) === null,
-  ).length;
+  const selectablePipeCount = filteredPipes.length;
 
   return (
     <div className="space-y-4" data-testid="section-pipes">
@@ -2509,31 +2481,6 @@ export function PipesSection() {
               autoCorrect="off"
             />
           </div>
-          {isManagedDeployment && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="gap-1.5 h-8 text-xs capitalize">
-                  {pipeTypeFilter === "cloud" ? ui("Cloud") : `${pipeTypeFilter} (${tabCounts.local})`}
-                  <ChevronDown className="h-3 w-3 opacity-50" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {(["local", "cloud"] as const).map((tab) => (
-                  <DropdownMenuItem
-                    key={tab}
-                    onClick={() => setPipeTypeFilter(tab)}
-                    className={cn("capitalize gap-2", pipeTypeFilter === tab && "font-medium")}
-                  >
-                    <span className="flex-1">{tab}</span>
-                    {tab === "local" && (
-                      <span className="text-muted-foreground text-xs">{tabCounts.local}</span>
-                    )}
-                    {pipeTypeFilter === tab && <Check className="h-3.5 w-3.5 ml-1" />}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
           <Button
             variant="outline"
             size="icon"
@@ -2577,14 +2524,14 @@ export function PipesSection() {
         </div>
       )}
 
-      {pipeTypeFilter === "local" && !selectMode && (
+      {!selectMode && (
         <ProviderAutomationsPanel
           searchQuery={searchQuery}
           refreshToken={providerRefreshToken}
         />
       )}
 
-      {pipeTypeFilter === "local" && !selectMode && (
+      {!selectMode && (
         <div className="flex items-baseline gap-2 px-1 pt-1">
           <h3 className="text-sm font-medium">Scheduled tasks</h3>
           <span className="text-xs tabular-nums text-muted-foreground">
@@ -2593,12 +2540,7 @@ export function PipesSection() {
         </div>
       )}
 
-      {pipeTypeFilter === "cloud" ? (
-        // Cloud pipes: the team's shared pipes running on screenpipe-managed
-        // infra against centralized data — different data source from the
-        // local pipe list, so it renders its own component.
-        <CloudPipesTab active />
-      ) : loading || settledApiBase !== apiBase ? (
+      {loading || settledApiBase !== apiBase ? (
         <div className="space-y-2">
           {[1, 2, 3].map((i) => (
             <Card key={i}>
@@ -2652,7 +2594,7 @@ export function PipesSection() {
           <CardContent className="py-8 text-center text-muted-foreground">
             {searchQuery ? (
               <p>No scheduled tasks match your search</p>
-            ) : pipeFavorites.showOnly && tabCounts[pipeTypeFilter] > 0 ? (
+            ) : pipeFavorites.showOnly && tabCounts.local > 0 ? (
               <div className="space-y-4">
                 <div>
                   <p className="text-foreground font-medium text-base">
@@ -2750,8 +2692,6 @@ export function PipesSection() {
                     : lastExec?.status === "failed"
                       ? "error"
                       : "idle";
-              const enterpriseManaged = isEnterpriseManagedPipe(pipe);
-
               const isSelected = expanded === pipe.config.name;
               const triggerCount =
                 (pipe.config.trigger?.events?.length || 0) +
@@ -2846,7 +2786,7 @@ export function PipesSection() {
                     />
                   )}
                   {/* In select mode the status dot gives way to a checkbox. */}
-                  {selectMode && !enterpriseManaged ? (
+                  {selectMode ? (
                     <Checkbox
                       checked={selectedPipes.has(pipe.config.name)}
                       onCheckedChange={() => toggleSelectPipe(pipe.config.name)}
@@ -2871,12 +2811,6 @@ export function PipesSection() {
 
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <div className="flex min-w-0 items-center gap-1.5">
-                      {enterpriseManaged && (
-                        <Lock
-                          className="h-3 w-3 shrink-0 text-muted-foreground"
-                          aria-label={ui("Managed by your organization")}
-                        />
-                      )}
                       <span className="truncate text-sm font-medium">{pipe.config.name}</span>
                       {hasMissingConnections && (
                         <span
@@ -2965,15 +2899,6 @@ export function PipesSection() {
                         </span>
                       )}
                       {/* Team sharing badges */}
-                      {enterpriseManaged && (
-                        <Badge
-                          variant="outline"
-                          className="h-5 shrink-0 gap-1 rounded-none text-[10px]"
-                          title={ui("Organization managed v{value1} — configuration is enforced by your administrator", { value1: parseEnterpriseManagedVersion(pipe.raw_content) })}
-                        >
-                          <Lock className="h-2.5 w-2.5" /> Managed
-                        </Badge>
-                      )}
                       {sharedByMe.has(pipe.config.name) && (
                         <Badge
                           variant="outline"
@@ -3214,13 +3139,6 @@ export function PipesSection() {
                             </DropdownMenuItem>
                           )}
 
-                          {enterpriseManaged && (
-                            <DropdownMenuItem disabled>
-                              <Lock className="h-3.5 w-3.5 mr-2" />
-                              Managed by organization
-                            </DropdownMenuItem>
-                          )}
-
                           {!isReadOnlyPipe(pipe) && (
                             <DropdownMenuItem
                               disabled={sharingPublic === pipe.config.name}
@@ -3253,8 +3171,8 @@ export function PipesSection() {
                               Publish to store
                             </DropdownMenuItem>
                           )}
-                          {!enterpriseManaged && <DropdownMenuSeparator />}
-                          {!enterpriseManaged && <DropdownMenuItem
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
                             onClick={() => {
                               if (selectedPipes.has(pipe.config.name)) {
                                 toggleSelectPipe(pipe.config.name);
@@ -3270,10 +3188,10 @@ export function PipesSection() {
                           >
                             <CheckSquare className="h-3.5 w-3.5 mr-2" />
                             {selectedPipes.has(pipe.config.name) ? ui("Deselect") : ui("Select")}
-                          </DropdownMenuItem>}
+                          </DropdownMenuItem>
                           {/* Delete is hidden while a team share is active (the
                               sync would reinstall it) but allowed once unshared. */}
-                          {!enterpriseManaged && (!isReceivedTeamPipe(pipe) || isUnsharedLeftover(pipe)) && (
+                          {(!isReceivedTeamPipe(pipe) || isUnsharedLeftover(pipe)) && (
                             <DropdownMenuItem
                               className="text-destructive"
                               onClick={() => deletePipe(pipe.config.name)}
@@ -3292,9 +3210,7 @@ export function PipesSection() {
                     <div
                       className="ml-auto flex items-center gap-2"
                       title={
-                        enterpriseManaged
-                          ? ui("Managed by your organization")
-                          : hasMissingConnections && !pipe.config.enabled
+                        hasMissingConnections && !pipe.config.enabled
                           ? ui("Configure required connections before enabling auto-run")
                           : pipe.config.enabled
                             ? ui("Auto-running on schedule — click to disable")
@@ -3308,7 +3224,7 @@ export function PipesSection() {
                       </span>
                       <Switch
                         checked={pipe.config.enabled}
-                        disabled={enterpriseManaged || (hasMissingConnections && !pipe.config.enabled)}
+                        disabled={hasMissingConnections && !pipe.config.enabled}
                         onCheckedChange={(checked) =>
                           togglePipe(pipe.config.name, checked)
                         }
@@ -3352,27 +3268,7 @@ export function PipesSection() {
                       {/* ═══ CONFIG TAB ═══ */}
                       <TabsContent value="config" className="mt-4">
 
-                        {enterpriseManaged ? (
-                          <div className="border border-border p-4">
-                            <div className="flex items-center gap-2">
-                              <Lock className="h-4 w-4" />
-                              <p className="text-sm font-medium">Managed by your organization</p>
-                            </div>
-                            <p className="mt-2 text-xs text-muted-foreground">
-                              Schedule, prompt, AI preset, connections, and enabled state are restored from organization policy automatically.
-                            </p>
-                            <dl className="mt-4 grid gap-2 font-mono text-xs sm:grid-cols-2">
-                              <div>
-                                <dt className="text-muted-foreground">Schedule</dt>
-                                <dd>{pipeScheduleLabel(pipe.config, uiMessages)}</dd>
-                              </div>
-                              <div>
-                                <dt className="text-muted-foreground">AI preset</dt>
-                                <dd>{Array.isArray(pipe.config.preset) ? pipe.config.preset[0] : pipe.config.preset || ui("Organization default")}</dd>
-                              </div>
-                            </dl>
-                          </div>
-                        ) : (
+                        {(
                           <div className="divide-y divide-border border border-border">
 
                         {/* Triggers — Notion-style picker (schedule, events + per-app connection sources) */}
@@ -3679,7 +3575,7 @@ export function PipesSection() {
 
                       {/* ═══ ADVANCED TAB ═══ */}
                       <TabsContent value="advanced" className="mt-4 flex flex-col gap-4">
-                      {!enterpriseManaged && (
+                      {(
                         <>
                       <section className="order-2 divide-y divide-border border border-border">
                       <div className="px-4 py-3">
@@ -3711,7 +3607,6 @@ export function PipesSection() {
                           </p>
                         </div>
                         <Select
-                          disabled={enterpriseManaged}
                           value={pipe.config.effort ?? "low"}
                           onValueChange={(value) => {
                             const pipeName = pipe.config.name;
@@ -4009,9 +3904,7 @@ export function PipesSection() {
                       </div>
                       {isReadOnlyPipe(pipe) && (
                         <p className="px-4 pt-3 text-[11px] text-muted-foreground">
-                          {isEnterpriseManagedPipe(pipe)
-                            ? ui("Managed by your organization (read-only, restored automatically)")
-                            : ui("Shared by your team (read-only, updates automatically) — fork it to make an editable copy")}
+                          {ui("Shared by your team (read-only, updates automatically) — fork it to make an editable copy")}
                         </p>
                       )}
                       <Textarea

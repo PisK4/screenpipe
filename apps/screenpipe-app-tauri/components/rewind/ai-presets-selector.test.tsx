@@ -40,9 +40,6 @@ vi.mock("@/lib/hooks/use-settings", async () => {
   };
 });
 
-vi.mock("@/lib/hooks/use-managed-policy", () => ({
-  useManagedPolicy: () => ({ isManagedDeployment: false, policy: {} }),
-}));
 vi.mock("@/lib/hooks/use-pi-models", () => ({
   usePiModels: () => ({ piModels: [], isLoading: false, upgradeEligible: false }),
 }));

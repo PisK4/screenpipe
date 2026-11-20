@@ -96,12 +96,6 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { AIPreset, commands } from "@/lib/utils/tauri";
-import { useManagedPolicy } from "@/lib/hooks/use-managed-policy";
-import {
-  DEFAULT_ENTERPRISE_AI_PRESET_POLICY,
-  filterPresetsForEnterprisePolicy,
-  isEnterpriseManagedPreset,
-} from "@/lib/enterprise-ai-preset-policy";
 import {
   applyResolvedModelLimits,
   ollamaContextWindowFromShow,
@@ -265,8 +259,6 @@ export function AIProviderConfig({
   );
   const [idError, setIdError] = useState<string | null>(null);
   const [showApiKey, setShowApiKey] = useState(false);
-  const { isManagedDeployment, policy: enterprisePolicy } = useManagedPolicy();
-  const aiPresetPolicy = enterprisePolicy.aiPresetPolicy ?? DEFAULT_ENTERPRISE_AI_PRESET_POLICY;
   const showScreenpipeCloud = false;
   const { piModels, isLoading: loadingPiModels } = usePiModels();
 
@@ -1513,9 +1505,6 @@ export const AIPresetsSelector = ({
   >();
   const [dialogMode, setDialogMode] = useState<PresetDialogMode>("create");
   const isControlled = onControlledSelect !== undefined;
-  const { isManagedDeployment, policy: enterprisePolicy } = useManagedPolicy();
-  const aiPresetPolicy = enterprisePolicy.aiPresetPolicy ?? DEFAULT_ENTERPRISE_AI_PRESET_POLICY;
-  const canManageEmployeePresets = !isManagedDeployment || aiPresetPolicy.allow_employee_custom_presets;
 
   const { piModels } = usePiModels();
   const handleOpenChange = useCallback(
@@ -1528,11 +1517,8 @@ export const AIPresetsSelector = ({
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const aiPresets = useMemo(() => {
-    const presets = ((settings?.aiPresets || []) as AIPreset[]).filter(preset => !presetFilter || presetFilter(preset));
-    return isManagedDeployment
-      ? filterPresetsForEnterprisePolicy(presets, aiPresetPolicy)
-      : presets;
-  }, [settings?.aiPresets, isManagedDeployment, aiPresetPolicy, presetFilter]);
+    return ((settings?.aiPresets || []) as AIPreset[]).filter(preset => !presetFilter || presetFilter(preset));
+  }, [settings?.aiPresets, presetFilter]);
 
   const selectedPreset = useMemo(() => {
     if (isControlled) {
@@ -1618,15 +1604,6 @@ export const AIPresetsSelector = ({
   }, [aiPresets, selectedPreset, updateSettings, shortcutKey, disabled, onPresetSaved, isControlled, onControlledSelect]);
 
   const handleSavePreset = (preset: Partial<AIPreset>) => {
-    if (!canManageEmployeePresets) {
-      toast({
-        title: ui("Managed by your organization"),
-        description: ui("Your admin controls which AI presets are available"),
-        variant: "destructive",
-      });
-      return;
-    }
-
     if (!preset.id) {
       toast({
         title: ui("Please enter a name for this preset"),
@@ -1780,15 +1757,6 @@ export const AIPresetsSelector = ({
   };
 
   const handleDuplicatePreset = (preset: AIPreset) => {
-    if (!canManageEmployeePresets || isEnterpriseManagedPreset(preset)) {
-      toast({
-        title: ui("Managed by your organization"),
-        description: ui("Your admin controls which AI presets are available"),
-        variant: "destructive",
-      });
-      return;
-    }
-
     const baseName = preset.id.replace(/ \d+$/, "");
     let counter = 2;
     let newName = `${baseName} ${counter}`;
@@ -1806,15 +1774,6 @@ export const AIPresetsSelector = ({
   };
 
   const handleEditPreset = (preset: AIPreset) => {
-    if (!canManageEmployeePresets || isEnterpriseManagedPreset(preset)) {
-      toast({
-        title: ui("Managed by your organization"),
-        description: ui("Your admin controls which AI presets are available"),
-        variant: "destructive",
-      });
-      return;
-    }
-
     setSelectedPresetToEdit(preset);
     setDialogMode("edit");
     setDialogOpen(true);
@@ -1823,14 +1782,6 @@ export const AIPresetsSelector = ({
   const handleSetDefaultPreset = (preset: AIPreset) => {
     if (!settings?.aiPresets) return;
     if (preset.defaultPreset) return;
-    if (isManagedDeployment && aiPresetPolicy.lock_default_preset) {
-      toast({
-        title: ui("Default preset is locked"),
-        description: ui("Your admin controls the default AI preset"),
-        variant: "destructive",
-      });
-      return;
-    }
 
     const updatedPresets = settings.aiPresets.map((p) => ({
       ...p,
@@ -1854,15 +1805,6 @@ export const AIPresetsSelector = ({
 
   const handleRemovePreset = async (preset: AIPreset) => {
     if (!settings?.aiPresets) return;
-    if (!canManageEmployeePresets || isEnterpriseManagedPreset(preset)) {
-      toast({
-        title: ui("Managed by your organization"),
-        description: ui("Your admin controls which AI presets are available"),
-        variant: "destructive",
-      });
-      return;
-    }
-
     if (settings.aiPresets.length <= 1) {
       toast({
         title: ui("Cannot delete preset"),
@@ -2101,7 +2043,7 @@ export const AIPresetsSelector = ({
                     </CommandItem>
                   </CommandGroup>
                 )}
-                {canManageEmployeePresets && recommendedPresets && recommendedPresets.length > 0 && (
+                {recommendedPresets && recommendedPresets.length > 0 && (
                   <CommandGroup heading="Recommended Presets">
                     {recommendedPresets.map((preset) => (
                       <CommandItem
@@ -2199,7 +2141,7 @@ export const AIPresetsSelector = ({
                         // so string comparison against preset.id would fail
                         if (isControlled) {
                           onControlledSelect(preset);
-                        } else if (preset.id !== selectedPreset && !aiPresetPolicy.lock_default_preset) {
+                        } else if (preset.id !== selectedPreset) {
                           const updatedPresets = (settings.aiPresets || []).map((p) => ({
                             ...p,
                             defaultPreset: p.id === preset.id,
@@ -2271,7 +2213,7 @@ export const AIPresetsSelector = ({
                             </span>
                           </div>
                           <div className="flex items-center gap-1">
-                            {canManageEmployeePresets && !isEnterpriseManagedPreset(preset) && (
+                            {(
                               <>
                                 <Button
                                   variant="ghost"
@@ -2299,7 +2241,7 @@ export const AIPresetsSelector = ({
                                 </Button>
                               </>
                             )}
-                            {!preset.defaultPreset && !aiPresetPolicy.lock_default_preset && (
+                            {!preset.defaultPreset && (
                               <Button
                                 variant="ghost"
                                 size="icon"
@@ -2312,7 +2254,7 @@ export const AIPresetsSelector = ({
                                 <Star className="h-3.5 w-3.5" />
                               </Button>
                             )}
-                            {canManageEmployeePresets && !isEnterpriseManagedPreset(preset) && !isOnlyPreset && (
+                            {!isOnlyPreset && (
                               <Button
                                 variant="ghost"
                                 size="icon"
@@ -2333,7 +2275,7 @@ export const AIPresetsSelector = ({
                     );
                   })}
                 </CommandGroup>
-                {canManageEmployeePresets && (
+                {(
                   <CommandGroup>
                     <CommandItem
                       onSelect={() => {

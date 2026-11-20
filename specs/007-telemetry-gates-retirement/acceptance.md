@@ -529,7 +529,21 @@ T001 创建本文件时，主 checkout（`/Users/pis/workspace_intelligence/crea
 
 ## 13. 企业
 
-`<未运行：T047–T051 写入 `test:tauri enterprise` 的实际过滤与命中数，残留 `enterprise.json`/license ingest env fixture 启动结论、`rg` 残留清单、绑定一致性。>`
+**T047 引用清扫（2026-11-20，基线 `5a24a35d0`）**：范围为企业托管 UI/策略/命令接线的外部消费者，企业模块本体保留给 T048。
+
+- 保留文件的企业符号消费者 `rg`（`apps/screenpipe-app-tauri/src-tauri/src`，排除 `enterprise/**`、`enterprise_*.rs`、`commands.rs`、`app_mode.rs`）：
+  - 命中仅 `main.rs:83-99,151` 的 `mod enterprise_autostart/enterprise_config_file/app_mode/enterprise_policy/enterprise_recording_access/enterprise_sync/enterprise_persistence/windows_enterprise_takeover;` 声明（T048 删除）；
+  - `windows_enterprise_takeover.rs:47` 对 `enterprise_persistence::installed()` 的引用在该 T048 待删文件内部；
+  - 其余保留文件（`commands.rs` 外部调用面、`health.rs`、`tray.rs`、`shortcuts.rs`、`window/*`、`headless.rs`、`skills.rs`、`storage_migration.rs`、`disk_pressure_notifications.rs`、`recording.rs`、`activity_history.rs`、`store.rs`、`local_edition.rs`、`log_files.rs`、`diagnostic_logs.rs`、`updates.rs`、`capture_session.rs`、`process_exit.rs`、`deep_link.rs`）**NO_MATCH**。
+- 命令注册：`commands.rs`/`skills.rs` 中的企业命令以剥离 `#[tauri::command]`/`#[specta::specta]` 取消注册（函数体留待 T048/T049 删除），`build.rs` 同步移除 `is_enterprise_build_cmd` 必需哨兵。
+- 生成绑定：`cd apps/screenpipe-app-tauri && bun run bindings:generate`（官方队列）→ **exit 0**；`lib/utils/tauri.ts` diff 为 **3 insertions / 149 deletions**；`bun run bindings:check` → **ok（1 passed）**。绑定中企业命令与 `ManagedTeamSkill*` 类型 **NO_MATCH**；前端对已删 hook（`use-enterprise-policy`/`use-enterprise-pipes`/`use-managed-policy`/`use-is-enterprise-build`/`managed-settings`）**NO_MATCH**。
+- 构建与测试（前置 rustup PATH、`set -o pipefail`）：
+  - `bun run test:tauri --no-run` → **exit 0**；
+  - `bun run test:tauri shortcut_reminder` → 1 passed；`disk_pressure` → 6 passed；`storage_migration` → 9 passed；`headless` → 7 passed，均 0 failed；
+  - `bun run test:tauri skills` → **20 passed / 1 failed**，失败项 `skills::tests::validate_repo_rejects_junk`（`validate_repo("../etc")` 返回 Ok；实现与测试自上游 `ae9c139317` 起未变，属 §5/§10 已登记的上游既有失败，不归 T047）；
+  - `bun run typecheck` → **exit 0**；定向 vitest 7 files：`skills-card`、`browser-runtime`、`settings-collection-normalization`、`account-section.subscription-gate`、`retention-settings.free-plan`、`settings-logout-persistence`、`shortcut-reminder/page` → **92 passed / 0 failed**。
+- 兼容与保真：`lib/enterprise/app-update-policy-contract.json`、`lib/enterprise-ai-preset-contract.json` 暂留（T048 模块 `include_str!` 消费者）；`Settings.user` 的 `cloud_subscribed`/`stripe_*`/`credits*` 在 `use-settings.tsx` 以本地类型扩展宽读，`validation.ts` 移除已删字段校验，账号面删除仍是 T052。
+- 未运行：`test:tauri enterprise`、残留 `enterprise.json`/license ingest env fixture 启动、0 企业请求/心跳/上传的运行时证据 → T049/T051。
 
 ## 14. 同步
 
@@ -580,7 +594,7 @@ T001 创建本文件时，主 checkout（`/Users/pis/workspace_intelligence/crea
 
 - **T003 分类未完成**：B15 在各实施任务核实后由 T058 汇总；B1–B16 的初始风险见 `evidence/T003-telemetry-inventory.md` §6 与本文件 §3.3，按对应任务证据判定当前状态，不能继续把初始清单整体当作未处理结论。
 - **T031 复验待办**：T045 删除 usage 请求后由 T046 复验，满足原标准再关闭；原部分通过记录保留。
-- **T004 盘点发现，已明确任务归属但尚待实施/验证**：额外原生消费者、设备标识分离和企业 hook/Provider → T047；`commands.rs` 内嵌实现 → T048；打包/CI 与绑定复查 → T049；`screenpipe-telemetry-wire` 非 optional 且仍有同步消费者，待 T052 再删依赖。原始风险记录保留于 `evidence/T004-enterprise-inventory.md`，明确归属不等于风险已通过验证。
+- **T004 盘点发现，已明确任务归属但尚待实施/验证**：T047 已完成额外原生消费者、设备标识分离与企业 hook/Provider 的引用清扫（证据见 §13）；`commands.rs` 内嵌实现 → T048；打包/CI 与绑定复查 → T049；`screenpipe-telemetry-wire` 非 optional 且仍有同步消费者，待 T052 再删依赖。原始风险记录保留于 `evidence/T004-enterprise-inventory.md`，明确归属不等于风险已通过验证。
 - **T005 盘点发现，已明确任务归属但尚待实施/验证**：本地 retention 与混合前端/MCP 接入 → T052；云搜索退出及本地 `/search` → T053；本地机器标识 → T053/T054；OAuth/连接管理辅助能力拆分 → T054；MCP 文档/生成物 → T056；本地保留能力回归及证据基线 → T057。原始记录保留于 `evidence/T005-sync-inventory.md`，各任务开始时按当时 HEAD 重定位，不改写初始盘点版本。
 - **T066 未执行**：结构与语义审查及其发现修复完成后才进入最终运行验收；本次只补充要求与任务，未实施代码修复。
 - **平台证据**（Windows/Linux）：无官方队列环境时 static-only + blocked/not-run。

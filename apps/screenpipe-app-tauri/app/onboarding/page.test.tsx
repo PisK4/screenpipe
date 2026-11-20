@@ -7,19 +7,9 @@ import { render } from "@/lib/i18n/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  enterprisePolicy: {
-    isManagedDeployment: false,
-    isManagedDeploymentResolved: true,
-    authenticationState: "choice",
-    authenticationError: null as string | null,
-    isManagedAuthenticated: false,
-  },
-  selectAuthenticationMethod: vi.fn(),
-  submitLicenseKey: vi.fn(async () => ({ ok: true })),
   setOnboardingStep: vi.fn(async () => undefined),
   setWindowSize: vi.fn(async () => undefined),
   showWindow: vi.fn(async () => undefined),
-  applyEnterpriseUiVisibility: vi.fn(async () => false),
   completeOnboarding: vi.fn(async () => undefined),
   nativeCompleteOnboarding: vi.fn(),
   getOnboardingStatus: vi.fn(),
@@ -33,7 +23,6 @@ const mocks = vi.hoisted(() => ({
   writeBrowserLogs: vi.fn(
     async (_entries: import("@/lib/utils/tauri").BrowserLogEntry[]) => undefined,
   ),
-  isSettingLocked: vi.fn((_key: string) => false),
   settings: {
     aiPresets: [
       {
@@ -97,14 +86,6 @@ vi.mock("@/lib/hooks/use-onboarding", async (importOriginal) => {
         };
   return { useOnboarding };
 });
-vi.mock("@/lib/hooks/use-managed-policy", () => ({
-  useManagedPolicy: () => ({
-    ...mocks.enterprisePolicy,
-    selectAuthenticationMethod: mocks.selectAuthenticationMethod,
-    submitLicenseKey: mocks.submitLicenseKey,
-    isSettingLocked: mocks.isSettingLocked,
-  }),
-}));
 vi.mock("@/lib/hooks/use-settings", () => ({
   useSettings: () => ({
     settings: mocks.settings,
@@ -177,7 +158,6 @@ vi.mock("@/lib/utils/tauri", () => ({
     setOnboardingStep: mocks.setOnboardingStep,
     setWindowSize: mocks.setWindowSize,
     showWindow: mocks.showWindow,
-    applyEnterpriseUiVisibility: mocks.applyEnterpriseUiVisibility,
     writeBrowserLogs: mocks.writeBrowserLogs,
     completeOnboarding: mocks.nativeCompleteOnboarding,
     getOnboardingStatus: mocks.getOnboardingStatus,
@@ -193,17 +173,8 @@ describe("onboarding 本地首启流程", () => {
     mocks.useRealSetupCompletion = false;
     window.sessionStorage.clear();
     window.history.replaceState({}, "", "/onboarding");
-    mocks.enterprisePolicy = {
-      isManagedDeployment: false,
-      isManagedDeploymentResolved: true,
-      authenticationState: "choice",
-      authenticationError: null,
-      isManagedAuthenticated: false,
-    };
     onboardingData.currentStep = "login";
     onboardingData.isCompleted = false;
-    mocks.applyEnterpriseUiVisibility.mockResolvedValue(false);
-    mocks.isSettingLocked.mockImplementation(() => false);
     mocks.settings.deviceTier = "low";
     mocks.settings.user = null;
     mocks.isSettingsLoaded = true;
@@ -276,46 +247,6 @@ describe("onboarding 本地首启流程", () => {
         method: "setup_finished",
       }),
     );
-  });
-
-  it("does not ask a managed deployment where it heard about screenpipe", async () => {
-    mocks.enterprisePolicy.isManagedDeployment = true;
-    onboardingData.currentStep = "acquisition";
-    render(<OnboardingPage />);
-    expect(
-      await screen.findByRole("button", { name: "finish permissions" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "finish acquisition" }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("completes a hidden managed deployment right after permissions", async () => {
-    mocks.enterprisePolicy.isManagedDeployment = true;
-    mocks.applyEnterpriseUiVisibility.mockResolvedValue(true);
-    onboardingData.currentStep = "permissions";
-    render(<OnboardingPage />);
-    fireEvent.click(
-      await screen.findByRole("button", { name: "finish permissions" }),
-    );
-    await waitFor(() =>
-      expect(mocks.completeOnboarding).toHaveBeenCalledWith({
-        method: "hidden_enterprise",
-      }),
-    );
-  });
-
-  it("completes a managed deployment from engine without consumer slides", async () => {
-    mocks.enterprisePolicy.isManagedDeployment = true;
-    onboardingData.currentStep = "engine";
-    render(<OnboardingPage />);
-    fireEvent.click(await screen.findByRole("button", { name: "finish engine" }));
-    await waitFor(() =>
-      expect(mocks.completeOnboarding).toHaveBeenCalledWith({
-        method: "setup_finished",
-      }),
-    );
-    expect(screen.queryByText("recommended setup")).not.toBeInTheDocument();
   });
 
   it("keeps the tallest step scrollable rather than clipped", async () => {

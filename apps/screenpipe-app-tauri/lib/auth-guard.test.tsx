@@ -15,17 +15,10 @@ const mocks = vi.hoisted(() => ({
   toast: vi.fn(),
   state: { user: null as any },
   local: false,
-  enterprise: false,
-  resolved: true,
 }));
 
 vi.mock("@/lib/local-edition", () => ({
   get LOCAL_EDITION() { return mocks.local; },
-}));
-vi.mock("@/lib/hooks/use-is-enterprise-build", () => ({
-  useEnterpriseBuildStatus: () => ({
-    isEnterprise: mocks.enterprise, resolved: mocks.resolved, error: false,
-  }),
 }));
 
 vi.mock("@/lib/hooks/use-settings", () => ({
@@ -83,7 +76,7 @@ function setVisibility(state: "visible" | "hidden"): () => void {
 }
 
 beforeEach(() => {
-  mocks.local = false; mocks.enterprise = false; mocks.resolved = true;
+  mocks.local = false;
 });
 
 afterEach(() => {
@@ -277,28 +270,14 @@ describe("AuthGuard verification schedule", () => {
     vi.useRealTimers();
   });
 
-  it.each([false, true])("本地个人模式不执行定时或焦点认证，解析完成=%s", async resolved => {
-    mocks.local = true; mocks.resolved = resolved;
+  it("本地个人模式不执行定时或焦点认证", async () => {
+    mocks.local = true;
     renderGuard();
     fireEvent(window, new Event("focus"));
     fireEvent(document, new Event("visibilitychange"));
     await act(async () => { await vi.advanceTimersByTimeAsync(600_000); });
     expect(mocks.loadUser).not.toHaveBeenCalled();
     expect(mocks.updateSettings).not.toHaveBeenCalled();
-  });
-
-  it("本地构建解析为 managed 后继续处理无效会话", async () => {
-    mocks.local = true; mocks.resolved = false;
-    const view = renderGuard();
-    await act(async () => { await vi.advanceTimersByTimeAsync(5_000); });
-    expect(mocks.loadUser).not.toHaveBeenCalled();
-    mocks.enterprise = true; mocks.resolved = true;
-    mocks.loadUser.mockRejectedValueOnce(new Error("failed to verify token: 401 Unauthorized"));
-    view.rerender(<AuthGuard><div>child</div></AuthGuard>);
-    await act(async () => { await vi.advanceTimersByTimeAsync(5_000); });
-    expect(mocks.loadUser).toHaveBeenCalledWith("tok-123");
-    expect(mocks.updateSettings).toHaveBeenCalledWith({ user: null });
-    expect(mocks.setCloudToken).toHaveBeenCalledWith(null);
   });
 
   it("does not restart the startup check after successful account refreshes", async () => {

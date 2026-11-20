@@ -13,7 +13,6 @@ pub(crate) mod starred_sessions;
 use crate::{
     native_notification, native_shortcut_reminder,
     store::{OnboardingStore, SettingsStore},
-    updates::is_enterprise_build,
     window::{RewindWindowId, ShowRewindWindow},
 };
 #[cfg(target_os = "macos")]
@@ -412,12 +411,6 @@ mod tests {
         let v = fallback_local_api_config(Some("sp-cold-spawn-test".to_string()), 3041);
         assert_eq!(v["port"], 3041);
     }
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn is_enterprise_build_cmd(app_handle: tauri::AppHandle) -> bool {
-    is_enterprise_build(&app_handle)
 }
 
 /// Return the macOS bundle identifier of the running app
@@ -825,8 +818,6 @@ pub fn get_enterprise_file_config() -> EnterpriseFileConfig {
 /// Read the enterprise license key from deployment config (`enterprise.json`
 /// or the documented Windows registry value) and the user recovery config.
 /// Returns None if no valid key is found.
-#[tauri::command]
-#[specta::specta]
 pub fn get_enterprise_license_key() -> Option<String> {
     get_enterprise_file_config().license_key
 }
@@ -989,8 +980,6 @@ pub fn persist_recovered_enterprise_device_config(
 
 /// Save the enterprise license key to `~/.screenpipe/enterprise.json`.
 /// Used by the in-app prompt when enterprise.json is not deployed via MDM.
-#[tauri::command]
-#[specta::specta]
 pub fn save_enterprise_license_key(license_key: String) -> Result<(), String> {
     let bundled_key = read_enterprise_config_from_deployment().and_then(|cfg| cfg.license_key);
     match bundled_key
@@ -1051,12 +1040,9 @@ fn persist_enterprise_hide_app(hidden: bool) {
 /// drops — without waiting for a restart. Best-effort: never returns an error.
 /// Returns the resolved visibility so onboarding can stop after permissions
 /// instead of entering UI-only setup steps on a managed-background device.
-#[tauri::command]
-#[specta::specta]
-pub fn apply_enterprise_ui_visibility(app: tauri::AppHandle) -> bool {
+pub fn apply_enterprise_ui_visibility(_app: tauri::AppHandle) -> bool {
     let hidden = crate::enterprise_policy::is_app_ui_hidden();
     persist_enterprise_hide_app(hidden);
-    crate::window::enforce_enterprise_ui_visibility(&app);
     hidden
 }
 
@@ -1069,8 +1055,6 @@ pub fn apply_enterprise_ui_visibility(app: tauri::AppHandle) -> bool {
 /// the React state. The token itself is treated as a secret: the
 /// frontend only learns "yes there's a value" via this getter, never
 /// gets the value back.
-#[tauri::command]
-#[specta::specta]
 pub fn get_enterprise_team_api_token() -> Option<String> {
     let path = screenpipe_core::paths::default_screenpipe_data_dir().join("enterprise.json");
     let raw = std::fs::read_to_string(&path).ok()?;
@@ -1143,14 +1127,6 @@ pub async fn set_cloud_token(
     if supplied_non_empty && normalized.is_none() {
         return Err("invalid_cloud_session_token".to_string());
     }
-    let previous_token = state.cloud_token.load_full();
-    let account_changed = match (
-        previous_token.as_deref().and_then(crate::auth_token::token_subject),
-        normalized.as_deref().and_then(crate::auth_token::token_subject),
-    ) {
-        (Some(previous), Some(next)) => previous != next,
-        _ => previous_token.as_ref() != &normalized,
-    };
     let should_clear_pi_auth = normalized.is_none();
     // Unblock cloud calls for THIS session first — the ArcSwap + cache are the
     // runtime source of truth, so a failed durable write below never breaks an
@@ -1158,14 +1134,6 @@ pub async fn set_cloud_token(
     state
         .cloud_token
         .store(std::sync::Arc::new(normalized.clone()));
-
-    // Entering managed mode must stop a personal recording before native
-    // organization/seat verification can grant the new account access.
-    if crate::app_mode::is_managed(&app)
-        && (account_changed || !crate::enterprise_policy::recording_authorized())
-    {
-        crate::enterprise_recording_access::revoke_enterprise_recording(&app).await?;
-    }
 
     // Sign-out: scrub the screenpipe token from pi's auth files before the
     // fallible secret-store write so the on-disk copies never outlive the
@@ -1201,8 +1169,6 @@ pub async fn set_cloud_token(
 /// e.g. revoke admin without wiping the cached team token, or refresh
 /// just the token after a rotation. To FORCE a field to null, pass
 /// an empty string for strings or `false` for `is_admin`/`license_active`.
-#[tauri::command]
-#[specta::specta]
 pub fn save_enterprise_team_config(
     is_admin: Option<bool>,
     license_active: Option<bool>,
@@ -1452,11 +1418,6 @@ pub fn set_tray_health_icon(app_handle: tauri::AppHandle) {
 #[specta::specta]
 pub fn show_main_window(app_handle: tauri::AppHandle) {
     info!("show_main_window called");
-    if crate::enterprise_policy::is_app_ui_hidden() {
-        info!("enterprise: suppressing main window in hidden UI mode");
-        return;
-    }
-
     set_main_close_in_progress(false);
     let window_to_show = ShowRewindWindow::Main;
 
@@ -2901,17 +2862,6 @@ pub async fn complete_onboarding(app_handle: tauri::AppHandle) -> Result<(), Str
         .map_err(|error| onboarding_completion_failure("arm_summary", &attempt_id, &error))?;
     let _ = refresh_tray_menu(app_handle.clone()).await;
 
-    // Hidden UI applies to the main app, but incomplete onboarding remains
-    // visible long enough to finish permissions. Once onboarding completes,
-    // close that sole exemption without trying to open Home.
-    if crate::enterprise_policy::is_app_ui_hidden() {
-        close_window(app_handle.clone(), ShowRewindWindow::Onboarding)
-            .await
-            .map_err(|error| onboarding_completion_failure("close_setup", &attempt_id, &error))?;
-        info!("enterprise: onboarding completed; keeping main UI hidden");
-        return Ok(());
-    }
-
     // Setup ends at Home. It no longer builds a first Live View, so opening
     // Brain would land the user on an empty container before anything has been
     // captured. Home always has something to render, and it is where the
@@ -3237,7 +3187,6 @@ fn shortcut_reminder_payload(
     settings: &crate::store::SettingsStore,
 ) -> serde_json::Map<String, serde_json::Value> {
     let mut map = serde_json::Map::new();
-    map.insert("simplifiedUI".into(), serde_json::json!(crate::enterprise_policy::is_simplified_ui().to_string()));
     map.insert(
         "overlay".to_string(),
         serde_json::Value::String(shortcut_reminder_label(
@@ -3353,7 +3302,7 @@ pub(crate) async fn maybe_show_shortcut_reminder_on_startup(
     let mut store = crate::store::SettingsStore::get(&app_handle)?.unwrap_or_default();
     let now_unix = chrono::Utc::now().timestamp();
     if shortcut_overlay_hidden_by_choice(
-        store.show_shortcut_overlay || crate::enterprise_policy::is_simplified_ui(),
+        store.show_shortcut_overlay,
         store.shortcut_overlay_snoozed_until,
         now_unix,
     ) {
@@ -3401,7 +3350,7 @@ pub async fn show_shortcut_reminder(
     let mut store = crate::store::SettingsStore::get(&app_handle)?.unwrap_or_default();
     let now_unix = chrono::Utc::now().timestamp();
     if shortcut_overlay_hidden_by_choice(
-        store.show_shortcut_overlay || crate::enterprise_policy::is_simplified_ui(),
+        store.show_shortcut_overlay,
         store.shortcut_overlay_snoozed_until,
         now_unix,
     ) {
@@ -3445,7 +3394,7 @@ pub(crate) async fn show_shortcut_reminder_impl(
     let store = crate::store::SettingsStore::get(&app_handle)
         .unwrap_or_default()
         .unwrap_or_default();
-    if respect_timeline_disabled && store.recording.disable_timeline && !crate::enterprise_policy::is_simplified_ui() {
+    if respect_timeline_disabled && store.recording.disable_timeline {
         info!("timeline disabled: skipping shortcut reminder overlay");
         return Ok(());
     }
@@ -3608,7 +3557,7 @@ pub(crate) async fn show_shortcut_reminder_impl(
     let mut builder = WebviewWindowBuilder::new(
         &app_handle,
         label,
-        tauri::WebviewUrl::App(format!("shortcut-reminder?simplified={}", crate::enterprise_policy::is_simplified_ui()).into()),
+        tauri::WebviewUrl::App("shortcut-reminder".into()),
     )
     .title("")
     .inner_size(window_width, window_height)

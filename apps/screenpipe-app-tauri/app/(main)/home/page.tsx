@@ -92,7 +92,6 @@ import {
   type ChatLoadConversationPayload,
   shouldActivateHomeSectionForChatLoadConversation,
 } from "@/lib/chat-utils";
-import { useManagedPolicy } from "@/lib/hooks/use-managed-policy";
 import { useTauriEvent } from "@/lib/hooks/use-tauri-event";
 import { PipeActivityIndicator } from "@/components/pipe-activity-indicator";
 import FirstRunGuide from "@/components/onboarding/first-run-guide";
@@ -303,8 +302,7 @@ function HomeContent() {
     void updateSettings({ firstRunGuideDone: true });
   }, [updateSettings]);
 
-  const { isSectionHidden, isSettingLocked, isManagedDeployment, isManagedDeploymentResolved } = useManagedPolicy();
-  const workflowsAvailable = workflowsRolloutEnabled && isManagedDeploymentResolved;
+  const workflowsAvailable = workflowsRolloutEnabled;
   const workflowsActive = workflowsAvailable && requestedMode === "workflows";
   useEffect(() => { if (workflowsActive) setWorkflowsVisited(true); }, [workflowsActive]);
   const runningPipes = useRunningPipes();
@@ -354,13 +352,6 @@ function HomeContent() {
       router.push(`/settings?section=${settingsSection}`);
     }
   }, [activeSection, router]);
-
-  // If current section is hidden by enterprise policy, redirect to first visible one
-  useEffect(() => {
-    if (!isSectionHidden(activeSection)) return;
-    const fallback = ["home", "timeline", "pipes"].find((s) => !isSectionHidden(s));
-    setActiveSection(fallback ?? "home", { history: "replace" });
-  }, [activeSection, isSectionHidden, setActiveSection]);
 
   // Timeline can be turned off in Display settings. When it is, the nav item is
   // gone, so bounce out of the (now unreachable) timeline section to chat.
@@ -1021,14 +1012,6 @@ function HomeContent() {
   }, [setActiveSection]);
 
   const renderMainSection = () => {
-    if (isSectionHidden(activeSection) && activeSection !== "help") {
-      return (
-        <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
-          <img src="/128x128.png" alt={ui("Screenpipe")} className="w-16 h-16 opacity-30 mb-4" />
-          <p className="text-sm font-mono">Screenpipe</p>
-        </div>
-      );
-    }
     switch (activeSection) {
       case "home":
         // Chat is rendered separately below — always-mounted so streaming
@@ -1109,8 +1092,8 @@ function HomeContent() {
   };
 
   // Sidebar nav definitions. The user owns order and which rows are visible
-  // (see lib/utils/sidebar-nav-layout); enterprise policy and the
-  // timeline-disabled rule decide what is even eligible, and always win.
+  // (see lib/utils/sidebar-nav-layout); the timeline-disabled rule decides what
+  // is even eligible.
   const SIDEBAR_SECTION_DEFS: Record<SidebarNavId, { label: string; icon: React.ReactNode }> = {
     // The Chat row doubles as "go to chat view + start a fresh conversation".
     // Each click allocates a new session id (empty rows are not reused — that
@@ -1126,7 +1109,6 @@ function HomeContent() {
 
   const sidebarLayout = normalizeSidebarNavLayout(settings.sidebarNavLayout);
   const availableSidebarIds = (Object.keys(SIDEBAR_SECTION_DEFS) as SidebarNavId[])
-    .filter((id) => !isSectionHidden(id) && !(id === "brain" && isSectionHidden("memories")))
     // Timeline can be turned off in Display settings — when it is, drop it from
     // the sidebar entirely (the "Timeline Disabled" placeholder was poor UX).
     .filter((id) => !(id === "timeline" && (settings.disableTimeline ?? false)));
@@ -1433,8 +1415,7 @@ function HomeContent() {
             <div className="pt-2 pr-2 pb-2 flex-1 flex flex-col min-h-0">
               {workflowsAvailable && <div className="mb-3 px-1"><ProductSwitcher mode="screenpipe" onChange={changeMode} /></div>}
               {/* Main sections. Order and visibility are the user's — drag a
-                  row or right-click it; enterprise policy still decides
-                  eligibility. */}
+                  row or right-click it. */}
               <SidebarNavList
                 items={mainSections}
                 activeId={activeSection}
@@ -1494,7 +1475,7 @@ function HomeContent() {
               </div>
 
               <SidebarFooter onSettings={() => openSettings()} onHelp={() => { void setActiveSection("help"); }}
-                isTranslucent={isTranslucent} hideHelp={isSectionHidden("help")} helpActive={activeSection === "help"} />
+                isTranslucent={isTranslucent} helpActive={activeSection === "help"} />
             </div>
           </AppSidebar>
           )}
@@ -1573,9 +1554,8 @@ function HomeContent() {
 
           {workflowsAvailable && (workflowsActive || workflowsVisited) && <div className={cn("flex-1 min-w-0 h-full", !workflowsActive && "hidden")}><IntegratedWorkflows active={workflowsActive} fullscreen={isFullscreen} onModeChange={changeMode} recordingStatus={<RecordingStatus {...recordingStatusProps} />}
             navigationFooter={({ openKeyboardShortcuts }) => <SidebarFooter isTranslucent={isTranslucent} onSettings={() => openSettings()}
-              onHelp={() => { void setActiveSection("help"); }} onKeyboardShortcuts={openKeyboardShortcuts}
-              hideHelp={isSectionHidden("help")} />} /></div>}
-          <WorkflowsHelpDialog open={workflowsActive && (activeSection === "help" || activeSection === "feedback") && !isSectionHidden("help")}
+              onHelp={() => { void setActiveSection("help"); }} onKeyboardShortcuts={openKeyboardShortcuts} />} /></div>}
+          <WorkflowsHelpDialog open={workflowsActive && (activeSection === "help" || activeSection === "feedback")}
             onOpenChange={open => { if (!open) void setActiveSection("home"); }} />
           {!workflowsActive && showFirstRunGuide && (
             <FirstRunGuide
