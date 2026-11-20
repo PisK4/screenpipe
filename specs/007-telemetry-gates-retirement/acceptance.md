@@ -649,6 +649,34 @@ T001 创建本文件时，主 checkout（`/Users/pis/workspace_intelligence/crea
 
 ## 18. 兼容与依赖
 
+**T058 全仓 rg 复查与分类（2026-11-21，基线 `0d64b0840`）**
+
+- 复查口径（全仓，排除 `node_modules`/`target`/`dist`/`.next`/lock/`generated`/`specs`/`docs`）：
+  `rg -i -c <pattern> --glob '!node_modules' --glob '!target' --glob '!**/dist/**' --glob '!**/.next/**' --glob '!**/*.lock' --glob '!Cargo.lock' --glob '!**/generated/**' -g '!specs/**' -g '!docs/**' .`
+  产品源码口径另加 9 路径：`apps/screenpipe-app-tauri/{app,lib,components}`、`src-tauri/src`、`crates/screenpipe-engine/src`、`crates/screenpipe-config/src`、`packages/{cli,sdk,screenpipe-mcp}`。
+- 全仓剩余：`posthog` 151/75、`Sentry` 251/77、`tinfoil` 473/73、`checkout` 116/52、`entitlement` 356/101、`credits` 222/56、`referral` 16/4、`enterprise_sync` 2/2、`enterprise.json` 6/3、`remoteControlPolicy` 3/1、`sync_api` 1/1；`analytics::capture`、`qualified_value`、`log-requests`、`download-handoff`、`feedback_upload`、`data_sync`、`remote_sync`、`search-synced`、`synced-devices` **0 命中**。
+- 产品源码剩余（区分大小写）：`posthog` 49/18（另有 `PostHog` 45/25）、`Sentry` 80/34（另有 `sentry` 38/15）、`tinfoil` 170/34、`checkout` 45/22、`entitlement` 37/23、`credits` 95/28、`remoteControlPolicy` 3/1、`sync_api` 1/1；其余 0。`rg 'from "posthog|posthog-js|sentry::|tauri_plugin_sentry|@sentry'` 在产品源码 **NO_MATCH**（唯一命中是 `components/__tests__/url-detection-benchmark-data.json` 的屏幕文本样本），确认无 SDK 初始化或发送。
+
+| 关键词 | 剩余分类 | 证据与去向 |
+|---|---|---|
+| `analytics::capture`、`qualified_value`、`log-requests`、`download-handoff`、`feedback_upload`、`data_sync`、`remote_sync`、`search-synced`、`synced-devices` | 已清除（0 命中） | T014/T016/T018/T019/T033/T052/T053/T056 删除；`rg` 为证 |
+| `posthog` | 本地保留 / 文档测试 | **本地保留**：`crates/screenpipe-connect/src/connections/posthog.rs` 及其 `connections/mod.rs` 注册、`lib/constants/connections.ts`、`connections-section.tsx`（用户主动连接的第三方 PostHog 集成，不是统计）；`screenpipe-redact/src/adapters/regex.rs`、`screenpipe-core/src/pii_removal.rs`（PII 规则识别 PostHog key 形态）。**文档/注释**：`store.rs` 的 `uiLocalizationEnabled` 旧注释、`notifications/routes.rs`、`acp-rollout.ts`、`lib/workflows/rollout.ts`、`preset-appearance.ts`、`standalone-chat.tsx`、`shortcut-reminder.tsx`、`ai-presets.tsx`、`workflows/pipeline.rs`、`window/gesture.rs`、`meeting_piggyback.rs`、`commands.rs`、`server.rs`、`bin/screenpipe-engine.rs`、README/AGENTS。**测试**：`url-detection-benchmark-data.json`、`evals/coding-agent/**` |
+| `Sentry` | 本地保留 / 范围外 / 文档测试 | **本地保留**：`crates/screenpipe-connect/src/connections/sentry.rs` 及注册（用户主动连接的第三方 Sentry 集成）；`skills-registry.json`（curated skill 名称）；`screenpipe-secrets/src/telemetry.rs` 只发 `tracing::error!`，无 Sentry SDK（注释仍称映射 Sentry，T066 复核）。**范围外**：`packages/ai-gateway/**`（`@sentry/cloudflare`）。**文档/注释**：`screenpipe-db/src/write_queue.rs`、`screenpipe-audio/**`、`engine/**`、`screenpipe-screen/**`、`screenpipe-core/**`、`redact/regex.rs`（PII 规则）、`src-tauri/gen/schemas/*.json`（生成物）。**测试**：`capture_error_test.rs`、`skills-registry.test.ts`、benchmark data |
+| `tinfoil` | 本地保留 / 范围外 / 测试 | **本地保留**：`crates/screenpipe-redact/**`（可选 PII 脱敏后端；`pii_backend` 默认 `local`，用户在 Privacy 设置显式选择 `tinfoil` 才启用）；`screenpipe-core/src/agents/pi.rs`、`assets/extensions/tinfoil*`、`src-tauri/src/pi.rs`/`server_core.rs`（Pi 的机密计算推理 Provider，用户配置）。**范围外**：`packages/ai-gateway/**`。**测试**：`tinfoil-transport.test.ts`、`collector.test.ts`、`examples/tinfoil_probe.rs`。另：`crates/screenpipe-team-memory` 无任何消费者，其 `tinfoil` 命中属遗留企业 crate，交 T060/T066 复核 |
+| `checkout` | 文档/注释（词义） | Git worktree/`git checkout`（`agents/worktree.rs`、`pi_compaction.rs`、`system-prompt.ts`、`pi.rs`）、浏览器结账流程注释（`auth-guard.tsx:19,237`）、链接预览与测试数据；产品源码无结账实现 |
+| `entitlement` | 本地保留 / 文档测试 | **本地保留**：`store.rs` 的 `User.entitlement` 旧字段（宽读、默认 `None`、不参与门禁，测试断言 signed-in token 即可用云转写）；`screenshot_privacy/consent.rs` 的 `MissingEntitlements` 是 macOS TCC 权限码；`auth-guard.tsx` 的 entitlement 注释与云端会话校验（`LOCAL_EDITION` 下 `cloudAccountEnabled=false`，不启动定时器）。**测试**：`config.rs`/`retention.rs`/`server.rs` 的 entitlement 种子 |
+| `credits` | 本地保留 / 测试 | **本地保留**：`pipes/mod.rs`、`lib/pipe-errors.ts`、`lib/chat/quota-errors.ts`、`provider-errors.ts` 的 `credits_exhausted` 错误分类（T045 明确保留的网关错误文案）；`use-settings.tsx` 的 `credits`/`credits_balance` 为旧 user 字段宽读。**测试**：`store.rs` roundtrip 断言字段被丢弃、pipes/quota 测试、benchmark data |
+| `remoteControlPolicy` | 本地保留（宽读） | 仅 `store.rs:4936-4959` 的旧键宽读测试（`extra` 保留未知键），无运行时读取 |
+| `sync_api` | 测试数据 | 仅 `url-detection-benchmark-data.json` 的屏幕文本样本 |
+| `enterprise_sync`、`enterprise.json`、`referral` | 文档/测试 | 仅 `evals/coding-agent/**` 历史夹具与 `packages/screenpipe-mcp/RELEASE.md` 的 0.19.0 历史段；产品源码 0 |
+
+**T003/B15 分类账回收**：
+
+- 基线（`879f62cd8`，T003 口径 9 路径）：合并正则 5,598 命中行 / 534 文件；排除测试/JSON/MD 后 4,164 行 / 349 文件。当前同口径 1,273 行 / 245 文件（−77% / −54%）；排除测试/JSON/MD 后 839 行 / 162 文件（−80% / −54%）。
+- 剩余 839 行中 `feedback` 关键词 527 行，主体是保留的本地反馈链（`lib/ai-feedback.ts`、`lib/chat/response-feedback.ts`、`components/notification-feedback`、`chat-response-feedback`、engine `routes/ai_feedback.rs`，T033/T034 明确保留本地存储与本地脱敏）；`telemetry`/`analytics` 的其余命中均为本地测量字段、错误上下文与注释（`resource_monitor.rs`、`event_driven_capture.rs`、`brain-section.tsx` 的本地 artifact 分类）。
+- B1–B16 逐项去向：B1 `packages/cli/screenpipe/scripts/postinstall.sh` → T012 已删（现 NO_MATCH）；B2 `analytics::env_value_truthy` → T016/T042 已删，仅 `screenpipe-core/src/thread_priority.rs` 保留同名本地函数（线程优先级 env 解析，非遥测）；B3 `SearchReportLimiter`/`request_origin` → T018 已删（0）；B4 `qualified_value.rs` → T018 已删（代码 0，`docs/coverage/*` 旧索引归 T065）；B5 `mcp_call` → T018 已删（0）；B6 MCP `qualified-value.ts`/`call-observation.ts` → T014/T018 已去发送器，现仅本地客户端分类与请求上下文（无 `/internal/telemetry`）；B7 `auth_token.rs`/`commands.rs` → T035 完成（`acquisition_handoff.rs` 已删，保留本地 token subject）；B8 lib 下 posthog/flag 模块 → T027 已删；`acp-rollout.ts`/`workflows/rollout.ts` 为按用户决定保留的恒 true 本地开关；B9 `desktop-remote-control.tsx` → T036/T037 已删；B10 `validation.ts` 远控 schema → T037 已删（`remoteControlPolicy` 仅 store 宽读测试）；B11 `cli/diagnose.rs` 的 `/api/logs` → T033 已删（0）；B12 `TelemetryContext` → T020/T048 已删（仅测试局部变量名）；B13 `managed_settings` 的 `analyticsEnabled` → T016/T023/T048 已删（产品源码 0，仅 evals fixture）；B14 `isTelemetryDisabledByEnv` → T024 已删（0）；B15 本节完成；B16 `acquisition-step.tsx` → T035 已核对：只写本地 `acquisitionSource`，无外发、无远端解除，保留待 UX 决策（§11 已登记）。
+- 结论：T003/B15 分类账齐全，可关闭 T003；不以「最终一次 rg 无命中」替代历史分类，原始清单与 B1–B16 保留在 `evidence/T003-telemetry-inventory.md`。
+
 `<未运行：T059/T060 写入 no-op/占位残留检查、绑定一致性、依赖树复查（`cargo tree`、各 `package.json`）、破坏性变更清单（`--disable-telemetry`、MCP 工具表、Rust SDK 签名）与构建/安装文档更新。>`
 
 **结构与语义审查（T066）**：未执行。证据文件为 `evidence/T066-retirement-convergence-review.md`，由 T066 实际审查时创建；逐项记录位置、影响、FR/SC、处理结论、具体修复任务与复验结果。T046/T051/T057 先按相同标准作阶段审查，T066 汇总全轮；执行位置在 T060 后、T061 前。范围内未解决问题不关闭，范围外问题单列，不制造没有实际发现的修复任务。
