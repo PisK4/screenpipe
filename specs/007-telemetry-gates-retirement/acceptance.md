@@ -668,7 +668,50 @@ T001 创建本文件时，主 checkout（`/Users/pis/workspace_intelligence/crea
 
 ## 17. 网络矩阵
 
-`<未运行：T062 按 contracts/network-acceptance-matrix.md 写入代码级清单、受控端点断言、运行时捕获（包捕获或等价手段）；按目的地/用途分类，并逐项记录 §2.1 适用生命周期事件；阻断只记 blocked。>`
+**T062 网络验收（2026-11-21，基线 `b5fb758c2`，工作区未提交）**
+
+- 环境与方法：macOS Darwin 27.0.0；本机无 root（`sudo -n true` 需密码、`/dev/bpf*` 仅 root），`tcpdump` 包捕获记 **blocked**。等价手段：本机 HTTP 代理 sink（`127.0.0.1:8899`，记录方法/目标/path，CONNECT 回 502、HTTP 回 204）+ `lsof -nP -iTCP -a -p <pid>` 进程级采样。代理只证明请求尝试/目标，不证明载荷；loopback 第一跳不等于最终目的地（与矩阵判定一致）。构建：engine debug；桌面 `SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run build:tauri:e2e`（**2m50s**，`debug-dev` + `e2e`）。
+- 代码级清单（产品源码 9 路径：`apps/screenpipe-app-tauri/{app,lib,components}`、`src-tauri/src`、`crates/screenpipe-engine/src`、`crates/screenpipe-config/src`、`packages/{cli,screenpipe-mcp,sdk}/src`）：
+
+| 模式 | 命中 | 分类与依据 |
+|---|---:|---|
+| `analytics::capture` / `capture_event` | 0 | 发送器已删除 |
+| `qualified_value` | 0 | 已删除 |
+| `log-requests` / `api/logs` | 0 | 官方日志上传已删除 |
+| `download-handoff` | 0 | 已删除 |
+| `referral` | 0 | 商业邀请已删除 |
+| `enterprise_sync` / `enterprise.json` | 0 | 企业托管已删除 |
+| `data_sync` / `sync_api` / `remote_sync` / `search-synced` / `synced-devices` | 0 | 账号同步已删除 |
+| `posthog` | 16 | 注释（`server.rs:915`、`notifications/routes.rs:223,745`）、store/config 测试夹具、连接器 host 模板；无 SDK/发送 |
+| `Sentry` / `sentry` | 32 | 多为 `ProcessEntry`/`DeviceStatusEntry`/`VisionDeviceStatusEntry` 子串与注释；唯一 URL 是 `connections_api.rs:316` 用户可选 sentry MCP 连接器模板 |
+| `Tinfoil` / `tinfoil` | 89 | `privacy_filter.rs` 可选隐私过滤后端与注释；默认本地，未配置 `TINFOIL_*` 不发 |
+| `checkout` | 2 | `pi.rs` 注释 “source checkout” |
+| `credits` | 3 | `store.rs` 测试夹具/断言 |
+| `entitlement` | 15 | 旧字段宽读/错误分类/测试；无 usage/entitlement 请求（T046 已复验） |
+
+- 旧字段补充：`subscription_plan` 命中均为测试/e2e seed；`remoteLogCollection*` 仅字段定义/默认值/类型/测试；`sync_api_token`/`telemetryDisabled`/`trialActivationFreshInstall` 产品源码 **0**。CLI wrapper `bun test packages/cli/screenpipe/lib/telemetry.test.js` → **3 pass / 0 fail**，断言 `telemetry.js` 不存在且源码无 `fetch`/`posthog`。
+- 受控端点：`SCREENPIPE_API_BASE_URL=http://127.0.0.1:8899 SCREENPIPE_NO_UPDATE_CHECK=1 screenpipe pipe search t061` → sink 收到 `GET /api/pipes/store?q=t061`，命令 exit 1（sink 返回 204，JSON 解析失败）。这是用户显式 registry 查询，分类「允许/范围外」，不是被删遥测链。MCP 的 `SCREENPIPE_LOCAL_API_URL` 指向本地 engine，未出现外连。
+
+**运行时矩阵**
+
+| 入口 / 事件 | 操作 | 结果 |
+|---|---|---|
+| engine 启动/15s/退出（无 opt-out） | `record --data-dir … --port 3963 --disable-vision --disable-audio` + 代理 | 唯一外连 `CONNECT registry.npmjs.org:443`；来源 `cli_reminder.rs:19` 的启动 `check_for_updates().await`，属更新通道/范围外 |
+| engine 启动/15s/退出（`SCREENPIPE_NO_UPDATE_CHECK=1 SCREENPIPE_NO_REMINDERS=1`） | 同上，port 3965 | sink **空**；lsof 仅 `127.0.0.1:3965 LISTEN`；禁止目的地 **0 尝试 / 0 后台注册 / 0 重放** |
+| 桌面 e2e 启动/10s/退出 | e2e 二进制 + `SCREENPIPE_DATA_DIR`/`PORT=3966`/`FOCUS_PORT=15466` + `--disableVision/--disableAudio` fixture | app 进程 sockets 仅 loopback（3966/15466/4445）；`/health` healthy；SIGTERM 退出 |
+| 桌面首启依赖安装 | 同上首启 | bun 子进程执行 Pi 依赖安装与 `screenpipe-mcp` prewarm，命中 npm registry（本地代理第一跳 127.0.0.1:7897）；分类「允许：内置 AI 运行时依赖安装」，非遥测 |
+| 桌面二次启动（registry 指向 sink） | `npm_config_registry`/`BUN_CONFIG_REGISTRY=http://127.0.0.1:8899` | sink 仅记录 npm 元数据 GET：`@anthropic-ai/sdk`、`@earendil-works/pi-ai`、`@earendil-works/pi-coding-agent`、`cross-spawn`、`tinfoil`、`screenpipe-mcp`；app 进程无外连 |
+| MCP stdio 启动 / listTools / 退出 | `SCREENPIPE_LOCAL_API_URL` 指向本地引擎 | **32 tools**；lsof 无 socket；sink 空；exit 0 |
+| SDK 宿主测试 | `cd packages/sdk && bun run test` | **84 tests / 55 pass / 29 skipped / 0 fail**（413s）；sink 空 |
+| 旧遥测/商业/策略残留 | 复用 T038/T046 fixture（旧 `analyticsEnabled/analyticsId`、`remoteControlPolicy`、`trialActivationFreshInstall` 等） | 日志对 `posthog|sentry|api/user|v1/usage|referral|checkout` 命中 **0**；本地功能正常 |
+| 旧同步残留 | 复用 T057 fixture（旧 cursor/连接状态/管道） | `/sync/*`、`/archive/*`、`/data-sync/*` → 404；套接字仅 loopback；`data_sync_cursor.json` 未改 |
+| 离线重启/恢复联网 | engine 在更新检查关闭、sink 可达下启动 | 无旧任务/队列（删除面），未观察到补发/注册/重放；真实断网→联网切换 **not-run** |
+| 聚焦 / 休眠恢复 | — | **blocked**：需 GUI 辅助权限与电源事件控制，本轮未执行；静态无对应发送器 |
+| 旧引导恢复 / 重复挂载 | — | **blocked → T063**：首启与页面重复进入由 T063 覆盖 |
+| 工具失败 / 关闭 | MCP 正常退出、engine SIGTERM | 无统计/崩溃外发；退出码/清理保持 |
+
+- 判定：禁止统计/归因、崩溃、官方日志/反馈、商业门禁、企业托管、账号同步——发送器/任务已删除或仅残留注释/类型/测试，受控端点 **0** 请求，运行时在等价手段覆盖范围内 **0 请求尝试 / 0 后台注册 / 0 重放**，可记 **passed**。`registry.npmjs.org` 更新通道、内置 Pi/MCP 依赖安装单独归类，不计入禁止面。`tcpdump` 包捕获、桌面聚焦/休眠、真实断网恢复、旧引导恢复与重复挂载记 **blocked/not-run**，不得写成已零外发。
+- 局限：代理只看配合代理的 transport；Node/bun 直连或系统代理第一跳需 lsof 佐证；短生命周期连接可能落在采样间隔外；未做载荷检查（TLS/代理均不能证明用途）。
 
 ## 18. 兼容与依赖
 
