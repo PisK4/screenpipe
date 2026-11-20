@@ -436,4 +436,80 @@ describe("TimelineDailySummary", () => {
 			expect.objectContaining({ error_kind: "daily" }),
 		);
 	});
+
+	it("uses the unique default preset when no pipes preset exists", async () => {
+		mocks.settings.aiPresets = [
+			{ ...PIPE_PRESET, id: "only-default", defaultPreset: true },
+			{ ...PIPE_PRESET, id: "not-default", defaultPreset: false },
+		];
+		render(<TimelineDailySummary currentDate={new Date(2026, 6, 25)} />);
+		fireEvent.click(screen.getByTestId("timeline-daily-summary-trigger"));
+
+		await waitFor(() => {
+			expect(mocks.runDailySummaryWithPi).toHaveBeenCalledWith(
+				expect.objectContaining({
+					preset: expect.objectContaining({ id: "only-default" }),
+				}),
+			);
+		});
+	});
+
+	it("reports multiple defaults as a repair state without generating", async () => {
+		mocks.settings.aiPresets = [
+			{ ...PIPE_PRESET, id: "first-default", defaultPreset: true },
+			{ ...PIPE_PRESET, id: "second-default", defaultPreset: true },
+		];
+		render(<TimelineDailySummary currentDate={new Date(2026, 6, 25)} />);
+		fireEvent.click(screen.getByTestId("timeline-daily-summary-trigger"));
+
+		expect(
+			await screen.findByText(
+				/More than one AI preset is marked as default/,
+			),
+		).toBeInTheDocument();
+		expect(mocks.runDailySummaryWithPi).not.toHaveBeenCalled();
+	});
+
+	it("keeps auth copy controlled and retries the same day after a runtime failure", async () => {
+		const selectedDate = new Date(2026, 6, 25);
+		const rawMarker = "e2e-raw-auth-marker";
+		mocks.runDailySummaryWithPi
+			.mockReset()
+			.mockRejectedValueOnce(
+				new Error(
+					`provider_auth_failed: The AI provider rejected the credentials. ${rawMarker}`,
+				),
+			)
+			.mockResolvedValueOnce(GENERATED_SUMMARY);
+		const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+		render(<TimelineDailySummary currentDate={selectedDate} />);
+		fireEvent.click(screen.getByTestId("timeline-daily-summary-trigger"));
+
+		expect(
+			await screen.findByText(
+				"Your session expired. Sign in again to continue.",
+			),
+		).toBeInTheDocument();
+		// raw marker 不进入 UI 或日志，只保留受控分类。
+		expect(document.body.textContent).not.toContain(rawMarker);
+		for (const call of errorSpy.mock.calls) {
+			expect(JSON.stringify(call)).not.toContain(rawMarker);
+		}
+
+		fireEvent.click(screen.getByRole("button", { name: /Try again/i }));
+		await waitFor(() => {
+			expect(mocks.runDailySummaryWithPi).toHaveBeenCalledTimes(2);
+		});
+		expect(mocks.runDailySummaryWithPi).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				date: selectedDate,
+				preset: PIPE_PRESET,
+			}),
+		);
+		expect(
+			await screen.findByText(/focused implementation session/),
+		).toBeInTheDocument();
+		errorSpy.mockRestore();
+	});
 });

@@ -83,6 +83,7 @@ HEAD:   a7c2174a142a92fc9a2c6c0ac7be563e0addf5f0
 | T021 | 已完成，已勾选（场景） | 生命周期 E2E 场景与 harness 账本/设置/拒绝启动 API 落盘；helper 25 项通过、e2e 定向 tsc 无新增（全量 40 条既有诊断）；真实 App suite 留给 T033/T034，见 §9.21 |
 | T022 | 已完成，已勾选 | local/普通两种构建清单 1633/1632 个条目、`local_ai_` 各 29 项；local `local_ai_` 28 passed + 1 ignored（隔离探针两次 1 passed），4 个 store 恢复用例、`app_mode`、`local_edition` 均通过，见 §9.22 |
 | T023 | 已完成，已勾选（场景与原生接线） | 补齐无 key 连接的原生 env 占位（`screenpipe-local-no-key`）；真实 Chat 无 key/BYOK 两条 lane 的 model 与 Auth 头精确断言；auth/timeout/unavailable/unknown 四类失败后原 Chat 重试、字段保真、raw marker 不入 UI；新增原生 1 项、`local_ai_` 28 passed + 1 ignored、helper 25 项、e2e tsc 无新增；真实 App suite 留给 T033，见 §9.23 |
+| T024 | 已完成，已勾选 | 每日总结默认项收敛为 `pipes` → `selectUniqueDefaultPreset`（多默认报修复，不凭顺序挑选）；失效绑定不回读旧字段；工作目录固定 `<activeDataDir>/pi-daily-summary`，无回退；日志只记受控分类；两份总结单测 30 项、prompt evals 34 项、typecheck 0，见 §9.24 |
 
 ## 3. Provider 历史复核与决定 A（最新 launcher 交付见 §9.3）
 
@@ -1053,6 +1054,26 @@ bun test e2e/helpers/pi-conversation-harness.test.ts e2e/helpers/app-launcher.te
   - helper 单测：**25 passed / 0 failed / 74 expect**，exit 0（`/tmp/t023-helper.log`）。
 - 构建期间重写的四份 `src-tauri/gen/schemas/*` 已按路径还原。
 - 边界：真实 App E2E 未运行（T033/T034），本节的场景代码与局部测试不构成实机通过。504 响应只证明受控分类落到 timeout 文案，不证明客户端真的等到自身超时；timeout 分类来源是 Pi 错误正文字符串，不是客户端计时。默认 lane 没有独立托管网关账本，因此只能断言账本内的零本地模型请求与无 Cloud 修复文案，不能证明网关请求数为零；该断言只在启用 `SCREENPIPE_E2E_LOCAL_AI_GATEWAY=true` 的 lane 生效。未向任何真实或收费 Provider 发请求。
+
+### 9.24 T024 每日总结的 Provider 交付补差（2026-11-20，已完成；真实 App 生成由 T033 运行）
+
+- 默认项语义：`components/rewind/timeline/daily-summary.tsx` 的每日总结 preset 解析改为 `pipes` → `selectUniqueDefaultPreset`（`lib/active-ai-preset.ts`）。零个或多个默认都不再回落到列表首项；无 `pipes` 且默认项多于一个时，生成入口显示固定修复文案 `More than one AI preset is marked as default. Set exactly one default preset before generating a daily summary.`，且不调用生成。ACP preset 继续被排除。未调用 `pickPipePreset`，未把模型改写为 `auto`，未要求产品 token（`userToken: null`）。
+- 连接与 limits：`lib/daily-summary-pi.ts` 仍经 `buildPiProviderConfigFromPreset` 从 preset→connection→启用模型解析 protocol/endpoint/key；失效绑定（含仍残留旧 url/apiKey 的 preset）只报连接错误，不回读旧字段；limits 继续按 model→preset→base 解析，并保留每日总结 2K–8K 输出上限。
+- 工作目录：`dailySummaryProjectDir()` 只用 `commands.getActiveDataDir()` + `pi-daily-summary`。数据目录不可用直接抛错，不启动 Pi，不回退 home/设置目录；自定义录制目录（如外接盘）同样落在该目录下，既有 localStorage 缓存与产物不迁移。
+- 受控错误：`console.error` 只记录 `presentGenerationError` 的受控 `kind`，raw Provider 正文/endpoint 不进入日志；UI 与 posthog 只使用固定文案与 `error_kind`。生成仍由用户显式点击触发，不写 `enhancedAI`，不启用建议。
+- 验证命令与结果（在 `apps/screenpipe-app-tauri` 下执行）：
+
+```bash
+bun x vitest run --config vitest.config.ts lib/daily-summary-pi.test.ts components/rewind/timeline/daily-summary.test.tsx
+bun run test:daily-summary-prompt-evals
+bun run typecheck
+```
+
+  - 两份总结单测：**2 files / 30 tests passed**（`daily-summary-pi.test.ts` 14 项、`daily-summary.test.tsx` 16 项），exit 0（`/tmp/t024-targeted.log`）。
+  - `test:daily-summary-prompt-evals`：**3 files / 34 tests passed**，exit 0（`/tmp/t024-prompt-evals.log`）。
+  - `bun run typecheck`：exit 0，无输出（`/tmp/t024-typecheck2.log`）。
+- 新增覆盖：唯一默认项被采用；多默认报修复且零生成；auth 失败显示受控文案、raw marker 不入 UI/log、点 `Try again` 重试同一天；失效连接不读旧 url/apiKey；自定义录制目录；数据目录不可用不回退。
+- 边界：本节是单元/组件证据，真实 App 的每日总结生成、同意/取消/重试与四格矩阵由 T025（场景）与 T033（运行）提供。全量 `bun run test` 另有一项与本改动无关的既有日期断言失败（`components/workflows/workflow-run-progress.test.tsx`，期望 `Sep 16`），不计入本节结果。
 
 ## 10. 边界声明
 

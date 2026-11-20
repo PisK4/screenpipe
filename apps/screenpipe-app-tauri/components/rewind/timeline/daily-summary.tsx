@@ -37,6 +37,7 @@ import {
 	type QuotaUpgradeAction,
 } from "@/lib/chat/quota-errors";
 import { formatAllowanceReset } from "@/lib/hooks/use-usage-status";
+import { selectUniqueDefaultPreset } from "@/lib/active-ai-preset";
 import { openExternalUrl } from "@/lib/open-external-url";
 import { useSettings } from "@/lib/hooks/use-settings";
 import { cn } from "@/lib/utils";
@@ -148,16 +149,26 @@ export function TimelineDailySummary({
 	const panelRef = useRef<HTMLElement | null>(null);
 	const handledOpenRequestRef = useRef<number | undefined>(undefined);
 	const dateId = format(currentDate, "yyyy-MM-dd");
-	// 每日总结只认界面展示的 preset（pipes → 默认），且绝不改写模型名。
-	// ACP preset 不是可执行模型连接，直接跳过。
+	// 每日总结只认界面展示的 preset（pipes → 唯一默认项），且绝不改写模型名。
+	// 零个或多个默认都属于待修复选择：不能凭顺序取第一个默认项。ACP preset
+	// 不是可执行模型连接，直接跳过。
 	const dailySummaryPreset = useMemo(() => {
 		const presets = ((settings?.aiPresets ?? []) as AIPreset[]).filter(
 			(preset) => preset.provider !== "acp",
 		);
 		return (
 			presets.find((preset) => preset.id === "pipes") ??
-			presets.find((preset) => preset.defaultPreset) ??
+			selectUniqueDefaultPreset(presets) ??
 			null
+		);
+	}, [settings?.aiPresets]);
+	const defaultSelectionBroken = useMemo(() => {
+		const presets = ((settings?.aiPresets ?? []) as AIPreset[]).filter(
+			(preset) => preset.provider !== "acp",
+		);
+		return (
+			!presets.some((preset) => preset.id === "pipes") &&
+			presets.filter((preset) => preset.defaultPreset).length > 1
 		);
 	}, [settings?.aiPresets]);
 	const aiConnections = settings?.aiConnections ?? [];
@@ -192,7 +203,11 @@ export function TimelineDailySummary({
 			if (!dailySummaryPreset) {
 				setPanelOpen(true);
 				setStatus("error");
-				setError(ui("No AI model is configured. Choose one in Settings."));
+				setError(
+					defaultSelectionBroken
+						? "More than one AI preset is marked as default. Set exactly one default preset before generating a daily summary."
+						: ui("No AI model is configured. Choose one in Settings."),
+				);
 				setErrorUpgrade(null);
 				return;
 			}
@@ -257,8 +272,9 @@ export function TimelineDailySummary({
 					});
 					return;
 				}
-				console.error("daily summary generation failed", generationError);
 				const presented = presentGenerationError(generationError);
+				// 只记录受控分类；raw Provider 正文/endpoint 不进入日志。
+				console.error("daily summary generation failed", presented.kind);
 				setStatus("error");
 				setError(presented.message);
 				setErrorUpgrade(presented.upgrade);
@@ -268,7 +284,7 @@ export function TimelineDailySummary({
 				});
 			}
 		},
-		[aiConnections, currentDate, dailySummaryPreset, dateId],
+		[aiConnections, currentDate, dailySummaryPreset, dateId, defaultSelectionBroken],
 	);
 
 	const handleTriggerClick = useCallback(() => {
