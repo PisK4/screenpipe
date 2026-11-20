@@ -76,11 +76,11 @@ export function RecentChatSwitcher({
           >
             {hasSessions ? (
               <div className="px-4 pb-1.5 pt-3 text-[12px] font-normal text-muted-foreground/70">
-                Open chats
+                {ui("Open chats")}
               </div>
             ) : (
               <div className="px-4 pb-1.5 pt-3 text-[12px] font-normal text-muted-foreground/70">
-                No open chats
+                {ui("No open chats")}
               </div>
             )}
             <div

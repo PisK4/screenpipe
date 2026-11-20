@@ -42,8 +42,7 @@ import {
 import { localFetch } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { commands, type StorageMigrationStatus } from "@/lib/utils/tauri";
-import { useGT } from "gt-react";
-import { msg, useMessages } from "gt-react";
+import { msg, useGT, useMessages } from "gt-react";
 import { localizeDefinitions } from "@/lib/i18n/definitions";
 import { useUiLocale } from "@/lib/i18n/provider";
 
@@ -116,9 +115,7 @@ export function RetentionSettings({
   const [storageError, setStorageError] = useState<string | null>(null);
   const [pendingCompact, setPendingCompact] = useState<StorageMigrationStatus | null>(null);
   const [compacting, setCompacting] = useState(false);
-  const [lowDiskThreshold, setLowDiskThreshold] = useState<string>(
-    "the safety reserve",
-  );
+  const [lowDiskThreshold, setLowDiskThreshold] = useState<string | null>(null);
 
   const enabled = settings.localRetentionEnabled ?? false;
   const retentionDays = settings.localRetentionDays ?? 14;
@@ -458,9 +455,10 @@ export function RetentionSettings({
                   className="text-xs text-muted-foreground"
                   data-testid="low-disk-recording-guard-copy"
                 >
-                  When free space falls to {lowDiskThreshold}, stop capture and
-                  notify you. Search, scheduled tasks, and existing data stay
-                  available. On by default.
+                  {ui(
+                    "When free space falls to {threshold}, stop capture and notify you. Search, scheduled tasks, and existing data stay available. On by default.",
+                    { threshold: lowDiskThreshold ?? ui("the safety reserve") },
+                  )}
                 </p>
               </div>
             </div>
@@ -504,7 +502,7 @@ export function RetentionSettings({
               testId="retention-mode-off"
               checked={effective === "off"}
               title={ui("Keep everything")}
-              body="Disk keeps growing. You monitor space yourself."
+              body={ui("Disk keeps growing. You monitor space yourself.")}
               onClick={() => handleSelectMode("off")}
             />
             <ModeRow
@@ -513,7 +511,7 @@ export function RetentionSettings({
               recommended
               icon={<Film className="h-4 w-4" />}
               title={ui("Drop video + audio, keep text")}
-              body="Reclaims mp4/wav/jpeg files. Transcripts, OCR, and app history stay searchable. You won't be able to replay clips past the cutoff."
+              body={ui("Reclaims mp4/wav/jpeg files. Transcripts, OCR, and app history stay searchable. You won't be able to replay clips past the cutoff.")}
               onClick={() => handleSelectMode("media")}
             />
             <ModeRow
@@ -521,7 +519,7 @@ export function RetentionSettings({
               checked={effective === "lean"}
               icon={<FileText className="h-4 w-4" />}
               title={ui("Trim heavy UI data, keep text + memories")}
-              body="Everything media mode does, plus drops the bulky per-element OCR + accessibility detail (the biggest part of the database) older than the cutoff. Text search, transcripts, timeline, and memories still work — only the on-screen element geometry is dropped. Stops the database from ballooning and frees that space for reuse."
+              body={ui("Everything media mode does, plus drops the bulky per-element OCR + accessibility detail (the biggest part of the database) older than the cutoff. Text search, transcripts, timeline, and memories still work — only the on-screen element geometry is dropped. Stops the database from ballooning and frees that space for reuse.")}
               onClick={() => handleSelectMode("lean")}
             />
             <ModeRow
@@ -529,7 +527,7 @@ export function RetentionSettings({
               checked={effective === "all"}
               icon={<Trash2 className="h-4 w-4" />}
               title={ui("Delete everything")}
-              body="Permanently deletes all data past the cutoff. Search won't find anything from that period."
+              body={ui("Permanently deletes all data past the cutoff. Search won't find anything from that period.")}
               onClick={() => handleSelectMode("all")}
             />
           </div>
@@ -584,17 +582,15 @@ export function RetentionSettings({
           {effective !== "off" && status && (
             <div className="text-xs text-muted-foreground space-y-1 pl-6">
               {status.last_cleanup && (
-                <p>Last cleanup: {formatRelativeTime(status.last_cleanup, uiLocale)}</p>
+                <p>{ui("Last cleanup: {time}", { time: formatRelativeTime(status.last_cleanup, uiLocale) })}</p>
               )}
               {status.total_deleted > 0 && (
                 <p>
-                  Total{" "}
                   {effective === "media"
-                    ? ui("files evicted")
+                    ? ui("Total files evicted: {count}", { count: status.total_deleted.toLocaleString(uiLocale) })
                     : effective === "lean"
-                      ? ui("items cleaned")
-                      : ui("records deleted")}
-                  : {status.total_deleted.toLocaleString(uiLocale)}
+                      ? ui("Total items cleaned: {count}", { count: status.total_deleted.toLocaleString(uiLocale) })
+                      : ui("Total records deleted: {count}", { count: status.total_deleted.toLocaleString(uiLocale) })}
                 </p>
               )}
               {status.last_error && (
@@ -629,8 +625,10 @@ export function RetentionSettings({
                         : "text-destructive",
                     )}
                   >
-                    Needs about {formatBytes(compactRequiredBytes)} free while
-                    it runs; you have {formatBytes(availableBytes)}.
+                    {ui("Needs about {required} free while it runs; you have {available}.", {
+                      required: formatBytes(compactRequiredBytes),
+                      available: formatBytes(availableBytes),
+                    })}
                   </p>
                 )}
             </div>
@@ -691,12 +689,10 @@ export function RetentionSettings({
         <AlertDialogContent data-testid="retention-recent-delete-dialog">
           <AlertDialogHeader>
             <AlertDialogTitle>
-              Delete the last {pendingRecent} minutes?
+              {ui("Delete the last {minutes} minutes?", { minutes: pendingRecent })}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              This permanently removes every screen recording, audio segment,
-              transcription, and OCR capture from the last {pendingRecent}{" "}
-              minutes. Files are also deleted from disk. This cannot be undone.
+              {ui("This permanently removes every screen recording, audio segment, transcription, and OCR capture from the last {minutes} minutes. Files are also deleted from disk. This cannot be undone.", { minutes: pendingRecent })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -705,7 +701,7 @@ export function RetentionSettings({
               onClick={confirmDeleteRecent}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              Delete {pendingRecent} min of data
+              {ui("Delete {minutes} min of data", { minutes: pendingRecent })}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -729,20 +725,15 @@ export function RetentionSettings({
             </AlertDialogTitle>
             <AlertDialogDescription>
               {pendingMode === "media" ? (
-                <>
-                  Every day, screenpipe will delete video and audio files older
-                  than {retentionDays} days. Transcripts, OCR text, and your
-                  app/window timeline stay searchable.
-                </>
+                ui(
+                  "Every day, screenpipe will delete video and audio files older than {days} days. Transcripts, OCR text, and your app/window timeline stay searchable.",
+                  { days: retentionDays },
+                )
               ) : pendingMode === "lean" ? (
-                <>
-                  Every day, screenpipe will reclaim video and audio files and
-                  drop the bulky per-element OCR + accessibility detail older
-                  than {retentionDays} days — the part that makes the database
-                  grow. Your text search, transcripts, timeline, and memories
-                  stay intact. Clip replay past the cutoff will not be
-                  available.
-                </>
+                ui(
+                  "Every day, screenpipe will reclaim video and audio files and drop the bulky per-element OCR + accessibility detail older than {days} days — the part that makes the database grow. Your text search, transcripts, timeline, and memories stay intact. Clip replay past the cutoff will not be available.",
+                  { days: retentionDays },
+                )
               ) : (
                 <>
                   Every day, screenpipe will permanently delete <em>All</em>{" "}
@@ -841,6 +832,7 @@ function ModeRow({
   testId?: string;
   disabled?: boolean;
 }) {
+  const ui = useGT();
   return (
     <button
       type="button"
@@ -866,7 +858,7 @@ function ModeRow({
           <span>{title}</span>
           {recommended && (
             <span className="text-[10px] normal-case tracking-wider text-muted-foreground border border-border rounded px-1 py-px ml-1">
-              Recommended
+              {ui("Recommended")}
             </span>
           )}
         </div>

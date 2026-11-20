@@ -63,7 +63,7 @@ const TOOLKIT_META: Record<ComposioToolkit, ToolkitMeta> = {
     connectedNoun: "recent emails",
   },
   zoom: {
-    label: msg("Zoom", {}),
+    label: "Zoom",
     provider: "Zoom",
     value: "let your AI see your Zoom meetings, recordings, and transcripts.",
     data: "meeting data is",

@@ -1572,14 +1572,15 @@ export function NoteView({
   };
 
   const attendeeCount = parseAttendees(attendees).length;
-  const meetingDateLabel = formatDateOnly(meeting.meeting_start);
-  const meetingStartClock = formatClock(meeting.meeting_start);
+  const meetingDateLabel = formatDateOnly(meeting.meeting_start, uiLanguage);
+  const meetingStartClock = formatClock(meeting.meeting_start, uiLanguage);
   const meetingEndClock = meeting.meeting_end
-    ? formatClock(meeting.meeting_end)
+    ? formatClock(meeting.meeting_end, uiLanguage)
     : null;
   const meetingDurationLabel = formatDuration(
     meeting.meeting_start,
     meeting.meeting_end,
+    uiMessages,
   );
   // A save receipt is news for a moment and noise after that. There was no
   // path back to "idle", so the first autosave pinned "saved · 07:46" to the
@@ -3209,6 +3210,7 @@ function Pill({
 }
 
 function SaveIndicator({ state }: { state: SaveState }) {
+  const locale = useLocale();
 
   if (state.kind === "saving") {
     return (
@@ -3222,7 +3224,7 @@ function SaveIndicator({ state }: { state: SaveState }) {
     return (
       <span className="flex items-center gap-1.5">
         <Check className="h-3 w-3" />
-        Saved · {formatClock(new Date(state.at).toISOString())}
+        Saved · {formatClock(new Date(state.at).toISOString(), locale)}
       </span>
     );
   }
@@ -3241,7 +3243,7 @@ function MeetingDuration({
   endIso: string | null;
   isLive: boolean;
 }) {
-
+  const message = useMessages();
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
@@ -3253,7 +3255,7 @@ function MeetingDuration({
 
   return isLive
     ? formatElapsed(startIso, nowMs)
-    : formatDuration(startIso, endIso);
+    : formatDuration(startIso, endIso, message);
 }
 
 function formatElapsed(startIso: string, nowMs: number): string {
@@ -3272,8 +3274,8 @@ function formatElapsed(startIso: string, nowMs: number): string {
   return `${pad(minutes)}:${pad(seconds)}`;
 }
 
-function formatDateOnly(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, {
+function formatDateOnly(iso: string, locale: string): string {
+  return new Date(iso).toLocaleDateString(locale, {
     month: "short",
     day: "numeric",
   });
