@@ -85,6 +85,7 @@ HEAD:   a7c2174a142a92fc9a2c6c0ac7be563e0addf5f0
 | T023 | 已完成，已勾选（场景与原生接线） | 补齐无 key 连接的原生 env 占位（`screenpipe-local-no-key`）；真实 Chat 无 key/BYOK 两条 lane 的 model 与 Auth 头精确断言；auth/timeout/unavailable/unknown 四类失败后原 Chat 重试、字段保真、raw marker 不入 UI；新增原生 1 项、`local_ai_` 28 passed + 1 ignored、helper 25 项、e2e tsc 无新增；真实 App suite 留给 T033，见 §9.23 |
 | T024 | 已完成，已勾选 | 每日总结默认项收敛为 `pipes` → `selectUniqueDefaultPreset`（多默认报修复，不凭顺序挑选）；失效绑定不回读旧字段；工作目录固定 `<activeDataDir>/pi-daily-summary`，无回退；日志只记受控分类；两份总结单测 30 项、prompt evals 34 项、typecheck 0，见 §9.24 |
 | T025 | 场景完成；App 未运行 | 每日总结按次确认、唯一默认及原生 limits 保真；补两条本地端点场景，与 T023 构成四格；验证与边界见 §9.25 |
+| T026 | 场景完成；App 未运行 | 两份桌面 Chat 场景改用合成本地模型与独立托管请求记录器，原首条消息交互断言保留；见 §9.26 |
 
 ## 3. Provider 历史复核与决定 A（最新 launcher 交付见 §9.3）
 
@@ -1096,6 +1097,19 @@ bun x tsc -p e2e/tsconfig.json --noEmit
 ```
 
 分别为 30 项通过、34 项通过、类型检查通过、25 项通过 / 74 expect（均 exit 0），以及 E2E 全量类型检查 40 条既有诊断、改动文件 0 条（exit 2）。四格真实 App 场景均保留 **not-run**，不将上述结果当作模型请求或录制证据。
+
+### 9.26 T026 桌面 Chat 端到端场景改写（2026-11-20）
+
+基线 `047cae4dc`，验证本任务未提交 diff。显式通过 `--spec` 选择桌面 Chat 测试而未设置 `SCREENPIPE_E2E_DESKTOP_LOCAL_AI=true` 时，启动器在运行 App 前失败；默认全量套件仍按需启用。专用运行使用独立 loopback 记录器替代托管 Worker，探针推进本轮账本序号，只记录方法和路径，不落盘请求正文与凭据。旧 Cloud 通过真实 IPC 拒绝，检查 Pi PID、项目目录、设置与请求；成功场景使用合成 BYOK 或无 key 的本地连接。原先的首消息观察和布局断言保留。旧 macOS gateway 命令只启动独立 Pipe 场景。
+
+在 `apps/screenpipe-app-tauri` 下执行：
+
+```bash
+bun test e2e/helpers/desktop-local-ai.test.ts e2e/helpers/pi-conversation-harness.test.ts e2e/helpers/app-launcher.test.ts
+bun x tsc -p e2e/tsconfig.json --noEmit
+```
+
+启动器、账本及助手 **26 项通过、75 expect，exit 0**。E2E 全量类型检查 **exit 2，40 条既有诊断、改动文件 0 条**。两份 App 场景未运行（**not-run**）；实际请求、窗口与布局结果归 T034。
 
 ## 10. 边界声明
 

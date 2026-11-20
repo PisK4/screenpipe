@@ -10,6 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { startApp, stopApp, prepareE2ERun, assertAppPortsAvailable, E2E_DATA_DIR, E2E_RUN_ID, WEBDRIVER_PORT } from './helpers/app-launcher.js';
 import { GatewayRequestProxy } from './helpers/gateway-request-proxy.js';
 import { writeGatewayLedger } from './helpers/gateway-request-ledger.js';
+import { startDesktopGatewaySink, validateDesktopLocalAiSelection } from './helpers/desktop-local-ai.js';
 import { getReporters, getMochaTimeout } from './helpers/reporter-utils.js';
 import { TestRecorder } from './helpers/test-recorder.js';
 
@@ -58,6 +59,7 @@ interface LocalGatewayLifecycle {
 }
 
 let localGateway: LocalGatewayLifecycle | null = null;
+let desktopGatewaySink: Awaited<ReturnType<typeof startDesktopGatewaySink>> | null = null;
 let gatewayRequestProxy: GatewayRequestProxy | null = null;
 let gatewayRequestFlush: ReturnType<typeof setInterval> | null = null;
 let gatewayLedgerSeq = 0;
@@ -102,11 +104,7 @@ async function startLocalGatewayIfRequested(): Promise<void> {
       privateCostControls: {
         PRIVATE_MAX_BACKGROUND_RESERVED_FRACTION: '1',
       },
-      // Two specs share this reply. chat-local-ai-gateway asserts the leading
-      // phrase as a substring; first-run-ai-summary needs a reply the
-      // first-run validator will actually accept, which rejects anything under
-      // 40 characters as too short to be a real observation. Keep the phrase
-      // first and the sentences after it.
+      // 首启总结仍复用独立网关测试夹具，要求回复不少于 40 个字符。
       providerReply:
         'local gateway app e2e ok. You spent the last few minutes in a Meet call with a note open beside it. Ask me about any of it.',
     });
@@ -158,6 +156,8 @@ async function stopLocalGateway(): Promise<void> {
   const requestProxy = gatewayRequestProxy;
   localGateway = null;
   gatewayRequestProxy = null;
+  const sink = desktopGatewaySink;
+  desktopGatewaySink = null;
   if (gatewayRequestFlush) {
     clearInterval(gatewayRequestFlush);
     gatewayRequestFlush = null;
@@ -174,6 +174,7 @@ async function stopLocalGateway(): Promise<void> {
     gatewayEnvironmentChanged = false;
   }
   await requestProxy?.dispose();
+  await sink?.dispose();
   if (!gateway) return;
   let assertionError: unknown;
   try {
@@ -249,12 +250,25 @@ export const config: TestrunnerConfig = {
   framework: 'mocha',
   reporters: getReporters() as Options.Testrunner['reporters'],
   mochaOpts: { ui: 'bdd', timeout: getMochaTimeout() },
-  onPrepare: async () => {
+  onPrepare: async (runConfig) => {
+    const desktopEnabled = process.env.SCREENPIPE_E2E_DESKTOP_LOCAL_AI === 'true';
+    const selection = (runConfig as (Options.Testrunner & { spec?: string[] }) | undefined)?.spec;
+    validateDesktopLocalAiSelection(selection ?? [], desktopEnabled);
+    if (desktopEnabled && process.env.SCREENPIPE_E2E_LOCAL_AI_GATEWAY === 'true') {
+      throw new Error('Desktop local AI specs cannot start the hosted Worker fixture');
+    }
     console.log('Starting Screenpipe app (WebDriver on port %s)...', WEBDRIVER_PORT);
     assertAppPortsAvailable(WEBDRIVER_PORT);
     prepareE2ERun();
     try {
-      await startLocalGatewayIfRequested();
+      if (desktopEnabled) {
+        desktopGatewaySink = await startDesktopGatewaySink();
+        for (const key of gatewayEnvironmentKeys) previousGatewayEnvironment[key] = process.env[key];
+        gatewayEnvironmentChanged = true;
+        process.env.SCREENPIPE_E2E_AI_GATEWAY_URL = desktopGatewaySink.baseUrl;
+      } else {
+        await startLocalGatewayIfRequested();
+      }
       await startApp(WEBDRIVER_PORT, { preserveData: true });
     } catch (error) {
       try {
