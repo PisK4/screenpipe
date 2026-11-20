@@ -3706,6 +3706,14 @@ fn validate_pi_start_snapshot(
     Ok((provider, model))
 }
 
+pub(crate) fn validate_background_ai_start(
+    config: &PiProviderConfig,
+    settings: &crate::store::SettingsStore,
+) -> Result<(), String> {
+    let origins = if uses_acp_backend(Some(config)) { Vec::new() } else { desktop_pi_gateway_origins()? };
+    validate_pi_start_snapshot(Some(config), settings, &origins, PiStartScope::LegacyBackground).map(|_| ())
+}
+
 fn desktop_pi_gateway_origins() -> Result<Vec<url::Url>, String> {
     [
         crate::config::SCREENPIPE_AI_GATEWAY_URL.to_string(),

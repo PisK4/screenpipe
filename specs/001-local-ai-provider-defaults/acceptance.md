@@ -7,7 +7,7 @@
 **实施 checkout**: 主 checkout 保留既有规格 WIP。T002 交付在 `screenpipe-worktrees/local-ai-launcher-delivery` 完成。T004 起在 `screenpipe-worktrees/local-ai-provider-foundation`（`fix/local-ai-provider-foundation`）实施，基线 `08286a58e81548af019f8ffd01b9696dba984cc2`。
 **决定 A 修订基线**: `Master-2@01e9093478ebdda5f04c244419788899e24b9e2e`；Provider merge `dee87bb405f9e14409c6613a8901bc33d33904e9` 为祖先。此前 T002 静态观察点为 `a7c2174a142a92fc9a2c6c0ac7be563e0addf5f0`，历史快照和行号不静默改成新观察。
 **规格输入**: `specs/001-local-ai-provider-defaults/`；原始研究基线 `3adbad2b958e74407e0b5bd8ec4604877180246d`，不以研究 SHA 代替验收。
-**最新结论（2026-11-19）**: T002 launcher 交付已进入共同基线，复验见 §9.3。T004 在独立实施 worktree 完成，官方队列原生回归 16 项通过，见 §9.4。T005 内部用途接线完成，默认 feature 17 项及显式 e2e feature 1 项通过，见 §9.5；用途尚未用于运行期会话校验。T006 启动准入与连接快照补差已落盘，最新定向原生回归 61 项通过，managed/personal 隔离子进程各 1 项通过；同一集合在 local-edition+e2e feature 与非 local-edition 默认 feature 下也分别通过 61 项及两个模式 probe。尚缺完整启动路径的零前置副作用与真实 App 构建矩阵证据，保持 `[ ]`，详见 §9.6。T007–T010 的实现与局部验证见 §9.7–§9.10；T011 的 PID 身份与目录约束补差及局部测试见 §9.11；T012 的新装种子收敛与去订阅重播种见 §9.12；T013 的未配置保存豁免、已绑定探测/六类错误前置与发现 origin/重定向边界见 §9.13；T014 的两个 preset 入口绑定/保真/窄屏回归见 §9.14（部分实现；连接存在时编辑器内新建/切换 ACP 入口待补）；以上任务按依赖顺序因 T006 未闭合保持 `[ ]`。绑定已生成并通过检查（§9.9），原生产品验收仍待执行。编译期共享 fixture 目前只在实施 worktree，交付时须随代码纳入同一提交树。2026-11-19 T017 已完成 Q1-US1 精确子集（13 files / 209 tests、typecheck 0）与 browser mock 视觉/交互证据（新装、未配置保存、旧 Cloud 修复、失效引用、两个编辑入口、375/320px、键盘），见 §9.17；T018 已完成交互 broker 的 preset 精确选择与启动前准入补差（原生定向 5 项、模块 6 项），见 §9.18；T019–T038 尚未完成。
+**最新结论（2026-11-20）**: T002 launcher 交付已进入共同基线，复验见 §9.3。T004 在独立实施 worktree 完成，官方队列原生回归 16 项通过，见 §9.4。T005 内部用途接线完成，默认 feature 17 项及显式 e2e feature 1 项通过，见 §9.5；用途尚未用于运行期会话校验。T006 启动准入与连接快照补差已落盘，最新定向原生回归 61 项通过，managed/personal 隔离子进程各 1 项通过；同一集合在 local-edition+e2e feature 与非 local-edition 默认 feature 下也分别通过 61 项及两个模式 probe。尚缺完整启动路径的零前置副作用与真实 App 构建矩阵证据，保持 `[ ]`，详见 §9.6。T007–T010 的实现与局部验证见 §9.7–§9.10；T011 的 PID 身份与目录约束补差及局部测试见 §9.11；T012 的新装种子收敛与去订阅重播种见 §9.12；T013 的未配置保存豁免、已绑定探测/六类错误前置与发现 origin/重定向边界见 §9.13；T014 的两个 preset 入口绑定/保真/窄屏回归见 §9.14（部分实现；连接存在时编辑器内新建/切换 ACP 入口待补）；以上任务按依赖顺序因 T006 未闭合保持 `[ ]`。绑定已生成并通过检查（§9.9），原生产品验收仍待执行。编译期共享 fixture 目前只在实施 worktree，交付时须随代码纳入同一提交树。T017–T027 的实现与局部证据已分别记录于 §9.17–§9.27；T027 已接上四类后台入口的统一门禁，真实模型请求、两种构建完整矩阵及实机录制仍未运行；T028–T038 尚未完成。
 
 ## 1. 本轮环境、checkout 与未提交差异
 
@@ -86,6 +86,7 @@ HEAD:   a7c2174a142a92fc9a2c6c0ac7be563e0addf5f0
 | T024 | 已完成，已勾选 | 每日总结默认项收敛为 `pipes` → `selectUniqueDefaultPreset`（多默认报修复，不凭顺序挑选）；失效绑定不回读旧字段；工作目录固定 `<activeDataDir>/pi-daily-summary`，无回退；日志只记受控分类；两份总结单测 30 项、prompt evals 34 项、typecheck 0，见 §9.24 |
 | T025 | 场景完成；App 未运行 | 每日总结按次确认、唯一默认及原生 limits 保真；补两条本地端点场景，与 T023 构成四格；验证与边界见 §9.25 |
 | T026 | 场景完成；App 未运行 | 两份桌面 Chat 场景改用合成本地模型与独立托管请求记录器，原首条消息交互断言保留；见 §9.26 |
+| T027 | 已完成，已勾选；真实后台请求未运行 | Activity、首启总结、Workflow、定时 Pipe 统一在入口前执行后台准入；有效连接从 connection 快照读取并丢弃产品 token，首启失败保持 writing 并延迟重试；见 §9.27 |
 
 ## 3. Provider 历史复核与决定 A（最新 launcher 交付见 §9.3）
 
@@ -1110,6 +1111,23 @@ bun x tsc -p e2e/tsconfig.json --noEmit
 ```
 
 启动器、账本及助手 **26 项通过、75 expect，exit 0**。E2E 全量类型检查 **exit 2，40 条既有诊断、改动文件 0 条**。两份 App 场景未运行（**not-run**）；实际请求、窗口与布局结果归 T034。
+
+### 9.27 T027 后台 AI 入口准入与连接绑定（2026-11-20，代码和定向原生回归完成）
+
+- `activity_history.rs` 将 preset 解析、连接配置和启动准入汇入 `prepare_background_pi`；本地 raw Pi 不再接收用户或缓存的 Screenpipe 产品 token。`first_run_summary.rs` 在首启总结开始前准备并校验同一配置；失败时保持 `writing`，保存安全错误并按至少 60 秒间隔重试。
+- `workflows_runtime.rs` 读取持久化的精确 `preset:<id>` 选择并从设置连接图构造配置；无效/托管旧选择、缺失 preset 与 ACP 在派发前失败，不回退到别的默认项。`chat_control.rs` 的定时 Pipe 入口重读设置、精确解析会话选择并执行后台准入。两者只把连接快照交给 raw Pi，不附加产品 token。共享准入函数位于 `pi.rs`；Workflow 持久化 mode 读取在 `screenpipe-core/src/workflows/model_choice.rs`。
+- 新增 `local_ai_` 回归覆盖未配置、旧 Cloud、未知旧 provider、完整绑定下旧 provider 缺失/null/unknown、失效引用、协议错误、连接 endpoint/model/limits、产品 token 不进入本地请求配置，以及首启失败状态和重试期限。
+
+在 `apps/screenpipe-app-tauri` 下执行官方原生测试入口：
+
+```bash
+export PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH"
+SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached SCREENPIPE_ENCRYPT_STORE=0 bun run test:tauri -- local_ai_ -- --nocapture
+```
+
+匹配 **34** 项：**33 passed / 0 failed / 1 ignored**，exit 0。ignored 项是隔离 admission probe 的子进程入口；父测试分别启动 `managed=false` 与 `managed=true` 子进程，两种模式各 **1 passed**。构建改写的四份 `src-tauri/gen/schemas/{acl-manifests,capabilities,desktop-schema,macOS-schema}.json` 已按指定路径还原；`git diff --check` 通过。
+
+边界：测试使用合成 Settings 与 loopback 连接数据，没有启动 Pi adapter，也没有向本地模型 fixture 发请求；不证明真实后台请求、托管请求计数、完整 `pi_start_inner` 零前置副作用或两种构建矩阵。后续完整 Q2 证据归 T031；首启总结实际生成仍须由 T031/T033 的相应验收提供。
 
 ## 10. 边界声明
 

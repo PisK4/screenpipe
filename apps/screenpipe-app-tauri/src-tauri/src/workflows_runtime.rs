@@ -267,11 +267,11 @@ fn runtime_payload(recorder: Option<&RecorderEndpoint>, has_cloud_token: bool) -
 pub async fn get_workflows_runtime(app: AppHandle) -> Value {
     let recorder = selected_recorder(&app).await;
     let mut runtime = runtime_payload(recorder.as_ref(), cloud_token().await.is_some());
-    let configured = configured_workflow_agent(&app, false).await;
+    let configured = configured_workflow_agent(false);
     runtime["processingAvailable"] =
         json!(recorder.as_ref().is_some_and(|r| r.api_key.is_some()) && configured.is_ok());
     match configured {
-        Ok((config, _)) => {
+        Ok(config) => {
             runtime["processingLocation"] = json!(if config.provider == "native-ollama" {
                 "device"
             } else {
@@ -657,65 +657,47 @@ fn scope_workflow_agent(mut config: PiProviderConfig, skill: bool) -> PiProvider
             .collect::<Vec<_>>()
             .join("\n\n"),
     );
-    config.max_tokens = if skill {
-        6_000
-    } else if config.model == screenpipe_core::workflows::model_choice::PRIVATE_MODEL {
-        8_192
-    } else {
-        20_000
-    };
+    if config.connection_id.is_none() {
+        config.max_tokens = if skill {
+            6_000
+        } else if config.model == screenpipe_core::workflows::model_choice::PRIVATE_MODEL {
+            8_192
+        } else {
+            20_000
+        };
+    }
     config.unattended = true;
     config
 }
 
-fn workflow_provider_config(preset: screenpipe_core::pipes::ResolvedPreset) -> PiProviderConfig {
-    let provider = match preset.provider.as_deref() {
-        Some("screenpipe") => "screenpipe-cloud",
-        Some("ollama") => "native-ollama",
-        Some(provider) => provider,
-        None => "screenpipe-cloud",
+fn workflow_provider_config(
+    settings: &crate::store::SettingsStore,
+    mode: &str,
+    skill: bool,
+) -> Result<PiProviderConfig, String> {
+    match mode {
+        "intelligent" => return Err(crate::pi::HOSTED_PRESET_WITHOUT_CONNECTION.into()),
+        "private" => return Err("model_retired: Private AI is no longer available. Choose another AI model. No request was sent to another provider.".into()),
+        _ => {}
     }
-    .to_string();
-    PiProviderConfig {
-        provider,
-        model: preset.model,
-        url: preset.url.unwrap_or_default(),
-        api_key: preset.api_key,
-        // Workflow 的 preset 来自 core 的旧结构，本批次不接入连接。
-        connection_id: None,
-        protocol: None,
-        backend: None,
-        acp_agent: None,
-        max_tokens: 4096,
-        max_context_chars: None,
-        system_prompt: preset.prompt,
-        allowed_tools: None,
-        resume_session_id: None,
-        unattended: true,
+    let id = mode.strip_prefix("preset:").filter(|id| !id.trim().is_empty())
+        .ok_or("The saved Workflows AI choice is invalid. Choose an AI preset again.")?;
+    let preset = settings.ai_presets.iter().find(|preset| preset.id == id)
+        .ok_or("Your Workflows AI preset is unavailable. Choose an AI preset again.")?;
+    if preset.provider.as_deref() == Some("acp") {
+        return Err("Your Workflows AI preset is unsupported. Choose an AI preset again.".into());
     }
+    let config = crate::activity_history::background_config_for_preset(settings, preset, "")?;
+    let config = scope_workflow_agent(config, skill);
+    crate::pi::validate_background_ai_start(&config, settings)?;
+    Ok(config)
 }
 
-async fn configured_workflow_agent(
-    app: &AppHandle,
-    skill: bool,
-) -> Result<(PiProviderConfig, Option<String>), String> {
-    let settings = crate::store::SettingsStore::get(app)?.ok_or("Settings are not available")?;
-    let preset = screenpipe_core::workflows::model_choice::selected_provider()
-        .map_err(|error| error.to_string())?;
-    let config = workflow_provider_config(preset);
-    let token = settings
-        .user
-        .token
-        .clone()
-        .filter(|token| !token.is_empty());
-    let token = match token {
-        Some(token) => Some(token),
-        None => cloud_token().await,
-    };
-    if config.provider == "screenpipe-cloud" && token.is_none() {
-        return Err("Sign in to Screenpipe to process your work history.".to_string());
-    }
-    Ok((scope_workflow_agent(config, skill), token))
+fn configured_workflow_agent(skill: bool) -> Result<PiProviderConfig, String> {
+    let settings = crate::store::SettingsStore::for_ai_admission()?;
+    let mode = screenpipe_core::workflows::model_choice::read_mode(&screenpipe_core::paths::default_screenpipe_data_dir())
+        .map_err(|_| "The saved Workflows AI choice could not be read. Choose an AI preset again.")?;
+    workflow_provider_config(&settings, &mode, skill)
 }
 
 fn workflow_skill_source(workflow: &Value) -> Value {
@@ -887,7 +869,7 @@ pub async fn generate_workflow_skill(
                 .to_string(),
         );
     }
-    let (config, token) = configured_workflow_agent(&app, true).await?;
+    let config = configured_workflow_agent(true)?;
     let raw = crate::activity_history::run_background_pi_with_config(
         &app,
         "workflow-skill",
@@ -895,7 +877,7 @@ pub async fn generate_workflow_skill(
         workflow_skill_prompt(&workflow, profile.as_ref()),
         Some(Duration::from_secs(5 * 60)),
         config,
-        token,
+        None,
     )
     .await
     .map_err(|error| format!("Skill drafting failed: {error}"))?;
@@ -1061,7 +1043,7 @@ async fn request_workflow_analysis(
     time_rows: &[MeasuredTimeRow],
     profile: Option<&Value>,
 ) -> Result<(Value, EvidenceCatalog, Value), String> {
-    let (config, token) = configured_workflow_agent(app, false).await?;
+    let config = configured_workflow_agent(false)?;
     let catalog = EvidenceCatalog::from_daily(activity);
     let started = std::time::Instant::now();
     let raw = crate::activity_history::run_background_pi_with_config(
@@ -1071,7 +1053,7 @@ async fn request_workflow_analysis(
         workflow_analysis_prompt(days, total_minutes, activity, time_rows, profile),
         Some(Duration::from_secs(15 * 60)),
         config,
-        token,
+        None,
     )
     .await
     .map_err(|error| format!("Work map processing failed: {error}"))?;
@@ -1560,16 +1542,17 @@ mod tests {
 
     #[test]
     fn workflow_selection_keeps_custom_credentials_and_workflow_permissions() {
-        let preset = screenpipe_core::pipes::ResolvedPreset {
+        let preset = crate::store::AIPreset {
+            id: "workflow".into(),
             provider: Some("custom".into()),
             model: "local-model".into(),
-            url: Some("http://localhost:1234/v1".into()),
+            url: "http://localhost:1234/v1".into(),
             api_key: Some("fixture-key".into()),
-            prompt: Some("Prefer concise answers".into()),
-            executor: None,
-            executor_config: None,
+            prompt: "Prefer concise answers".into(),
+            ..Default::default()
         };
-        let config = scope_workflow_agent(workflow_provider_config(preset), false);
+        let settings = crate::store::SettingsStore { ai_presets: vec![preset], ..Default::default() };
+        let config = workflow_provider_config(&settings, "preset:workflow", false).unwrap();
         assert_eq!(config.provider, "custom");
         assert_eq!(config.model, "local-model");
         assert_eq!(config.url, "http://localhost:1234/v1");
@@ -1588,6 +1571,58 @@ mod tests {
             .as_deref()
             .unwrap()
             .ends_with("Prefer concise answers"));
+    }
+
+    #[test]
+    fn local_ai_workflow_selection_uses_bound_connection_and_rejects_hosted_choices() {
+        for (provider, expected_legacy_provider) in [
+            (None, None),
+            (Some(serde_json::Value::Null), None),
+            (Some(json!("unsupported-legacy")), Some("unsupported-legacy")),
+        ] {
+            let mut preset = json!({
+                "id": "workflow", "connectionId": "conn:workflow", "model": "local-model",
+                "defaultPreset": true, "url": "https://legacy.example.invalid/v1",
+                "apiKey": "stale-legacy-key", "maxTokens": 1024,
+            });
+            if let Some(provider) = provider.clone() {
+                preset["provider"] = provider;
+            }
+            let settings: crate::store::SettingsStore = serde_json::from_value(json!({
+                "aiPresets": [preset],
+                "aiConnections": [{
+                    "id": "conn:workflow", "protocol": "openai-completions",
+                    "endpoint": "http://127.0.0.1:18080/v1", "apiKey": null,
+                    "models": [{"id": "local-model", "enabled": true,
+                        "maxTokens": 9000, "maxContextChars": 16000}]
+                }]
+            })).unwrap();
+            let config = workflow_provider_config(&settings, "preset:workflow", false).unwrap();
+            assert_eq!(settings.ai_presets[0].provider.as_deref(), expected_legacy_provider);
+            assert_eq!(config.provider, expected_legacy_provider.unwrap_or_default());
+            assert_eq!(config.protocol.as_deref(), Some("openai-completions"));
+            assert_eq!(config.url, "http://127.0.0.1:18080/v1");
+            assert_eq!(config.model, "local-model");
+            assert!(config.api_key.is_none());
+            assert_eq!(config.max_tokens, 9000);
+            assert_eq!(config.max_context_chars, Some(16000));
+            assert_eq!(config.allowed_tools, Some(WORKFLOW_TOOLS.iter().map(|name| (*name).to_string()).collect()));
+            assert!(crate::pi::validate_background_ai_start(&config, &settings).is_ok());
+        }
+
+        let settings = crate::store::SettingsStore::default();
+        for mode in ["intelligent", "private", "preset:missing", "invalid"] {
+            assert!(workflow_provider_config(&settings, mode, false).is_err(), "{mode}");
+        }
+
+        let hosted = crate::store::SettingsStore {
+            ai_presets: vec![crate::store::AIPreset {
+                id: "hosted".into(), provider: Some("screenpipe-cloud".into()),
+                model: "auto".into(), ..Default::default()
+            }],
+            ..Default::default()
+        };
+        assert!(workflow_provider_config(&hosted, "preset:hosted", false).is_err());
     }
 
     #[test]

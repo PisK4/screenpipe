@@ -323,7 +323,8 @@ pub(crate) async fn run_pipe_in_existing_chat(
     let message = if running {
         request.message
     } else {
-        let (provider_config, token) = provider_config_for_chat(app, &chat.conversation)?;
+        let settings = SettingsStore::for_ai_admission()?;
+        let (provider_config, token) = scheduled_chat_ai_config(&settings, &chat.conversation)?;
         let project_dir = screenpipe_core::paths::default_screenpipe_data_dir()
             .join("pi-chat")
             .to_string_lossy()
@@ -380,6 +381,16 @@ pub(crate) async fn run_pipe_in_existing_chat(
             }
         }
     }
+}
+
+fn scheduled_chat_ai_config(
+    settings: &SettingsStore,
+    conversation: &Value,
+) -> Result<(PiProviderConfig, Option<String>), String> {
+    let (config, token) = provider_config_for_chat_settings(settings, conversation)?;
+    pi::validate_background_ai_start(&config, settings)?;
+    let token = if config.backend.is_some() { token } else { None };
+    Ok((config, token))
 }
 
 pub async fn ensure_broker(app: &tauri::AppHandle) -> Result<ChatControlEndpoint, String> {
@@ -600,5 +611,66 @@ mod tests {
             Some(crate::pi::PiBackend::Acp)
         ));
         assert!(admission(&config).is_ok());
+    }
+
+    #[test]
+    fn local_ai_scheduled_pipe_entry_uses_connection_and_rejects_invalid_choices() {
+        for provider in [None, Some(serde_json::Value::Null), Some(serde_json::json!("legacy-vendor"))] {
+            let mut preset = bound_preset("scheduled", "model-a", true);
+            if let Some(provider) = provider {
+                preset["provider"] = provider;
+            }
+            let settings = settings_from(serde_json::json!([preset]), bound_connection());
+            let (config, token) = super::scheduled_chat_ai_config(&settings, &serde_json::json!({}))
+                .expect("valid scheduled binding should pass");
+            assert_eq!(config.url, "http://127.0.0.1:18080/v1");
+            assert_eq!(config.model, "model-a");
+            assert!(config.api_key.is_none());
+            assert!(token.is_none());
+        }
+
+        let cases = [
+            settings_from(
+                serde_json::json!([{
+                    "id": "cloud", "provider": "screenpipe-cloud", "model": "auto",
+                    "defaultPreset": true, "url": "https://api.screenpipe.com/v1"
+                }]),
+                serde_json::json!([]),
+            ),
+            settings_from(
+                serde_json::json!([{
+                    "id": "unknown", "provider": "legacy-vendor", "model": "model-a",
+                    "defaultPreset": true, "url": "http://127.0.0.1:18080/v1"
+                }]),
+                serde_json::json!([]),
+            ),
+            settings_from(serde_json::json!([]), serde_json::json!([])),
+        ];
+        for settings in cases {
+            assert!(super::scheduled_chat_ai_config(&settings, &serde_json::json!({})).is_err());
+        }
+
+        let invalid_reference = settings_from(
+            serde_json::json!([bound_preset("saved", "model-a", true)]),
+            bound_connection(),
+        );
+        let error = super::scheduled_chat_ai_config(
+            &invalid_reference,
+            &serde_json::json!({"presetId": "missing"}),
+        )
+        .unwrap_err();
+        assert!(error.contains("was not found"), "{error}");
+
+        let mut bad_protocol = settings_from(
+            serde_json::json!([bound_preset("saved", "model-a", true)]),
+            bound_connection(),
+        );
+        let mut config = super::provider_config_for_chat_settings(&bad_protocol, &serde_json::json!({}))
+            .unwrap()
+            .0;
+        config.protocol = Some("unsupported-protocol".into());
+        assert!(super::pi::validate_background_ai_start(&config, &bad_protocol).is_err());
+        bad_protocol.ai_connections.clear();
+        assert!(super::scheduled_chat_ai_config(&bad_protocol, &serde_json::json!({})).is_err());
     }
 }
