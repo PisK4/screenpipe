@@ -1217,6 +1217,30 @@ bun run typecheck
 
 这些结果覆盖 Q1 的前端设置、连接、错误、Chat preset、每日总结和组织策略合同，并为 A-001–A-004/A-UI 提供单元测试证据。它们不证明真实 App 窗口、真实 Pi adapter、真实 Provider 请求、磁盘持久化、重启、TCC 或持续录制；真实 App 运行仍归 T033/T034，capture 归 T035。没有向收费 Provider 发送请求，也没有读取真实凭据。
 
+### 9.31 T031 Q2 原生矩阵与后台调用收尾（2026-11-20，已完成）
+
+被测提交为 `fc391685d`，原生测试均从 `apps/screenpipe-app-tauri/` 通过官方 `bun run test:tauri` 入口运行，并预置 Rust 1.94.0 工具链路径。测试没有读取真实凭据、启动真实 Provider、打开真实 App 窗口或启动真实录制。
+
+两种构建均先运行测试清单：
+
+```bash
+export PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH"
+SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run test:tauri -- -- --list
+SCREENPIPE_LOCAL_EDITION=0 SCREENPIPE_I18N_MODE=cached bun run test:tauri -- -- --list
+```
+
+两次清单都列出 **1638 个测试条目**（主测试二进制 1637 项，`shutdown_tasks` 1 项），退出码均为 **0**。随后两种构建都运行 `local_ai_` 过滤器：各 **33 passed、0 failed、1 ignored，退出码 0**。被忽略的隔离 admission probe 由父测试显式启动并完成：`managed=false` **1 passed**、`managed=true` **1 passed**。这证明 personal 与 managed fixture 均经过原生模式判断，不用 UI 开关伪造托管状态。
+
+本轮实际通过的原生合同包括：
+
+- raw Pi start scope、Provider admission、running dispatch、`set_model` 成功/失败/过期 runtime，以及 `local_ai_fresh_pi_acp_config_preserves_auth_route`；
+- Activity、首启总结、Workflow、scheduled Pipe 的真实后台函数入口；
+- `valid_settings_without_presets_restore_one_default_and_preserve_other_fields`、`organization_empty_presets_survive_recovery_and_boot_migrations`、`enterprise_managed_preset_survives_settings_persistence`、`acp_cloud_billing_route_survives_preset_persistence` 四个 store 恢复用例；
+- `app_mode::tests` **4 passed、1 ignored、退出码 0**，`local_edition::tests` **1 passed、退出码 0**；
+- `pi_update_config(None, None)` 只停止 Chat 且不启动新 Pi 的合同，复用已有 T007 定向测试证据。
+
+这些测试覆盖未配置、旧 Cloud/旧 token、unknown/missing provider、有效绑定、失败分类、默认选择、重试和后台独立门禁；有效绑定使用连接派生的 endpoint/protocol/model，未向托管地址发请求。证据位置为本节命令输出、`apps/screenpipe-app-tauri/src-tauri/src/pi.rs` 的 `local_ai_` 测试及 T027 对应后台模块测试。原生测试使用合成 Settings、隔离配置目录和 loopback fixture，因此不把合成请求升级为真实 Provider 证据；真实 App、真实窗口、真实 Provider、真实 capture、TCC 与跨平台运行仍由 T033–T036 分别记录。
+
 ## 10. 边界声明
 
 - 本文件不是“功能已实现”或“SC 已通过”的声明。
