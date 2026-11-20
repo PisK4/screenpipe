@@ -801,6 +801,7 @@ T001 创建本文件时，主 checkout（`/Users/pis/workspace_intelligence/crea
 - **T066 未执行**：结构与语义审查及其发现修复完成后才进入最终运行验收；本次只补充要求与任务，未实施代码修复。
 - **平台证据**（Windows/Linux）：无官方队列环境时 static-only + blocked/not-run。
 - **网络运行时证据**：需权限或工具不可用时 not-run/blocked。
+- **T063 首启**：真实屏幕采集 blocked（宿主 `CGSSessionScreenIsLocked=true`，引擎日志 `deferring VisionManager until unlock`；DB 内 25 帧均为 `search-fixture` 种子，最新时间戳等于种子写入时刻，未产生真实新帧）；权限页可视截图 blocked（三项权限已授权自动前进，锁屏冻结入场动画）；原生时间线可视截图 blocked（独立 NSWindow，WebDriver 无句柄，锁屏下不能 `screencapture`）。其余旅程与门禁断言 passed，详见 §23。
 
 ## 22. 收尾任务文档修订验证（2026-11-20）
 
@@ -815,3 +816,30 @@ python3 -c 'import re; from pathlib import Path; p=Path("specs/007-telemetry-gat
 
 - 对照修订前副本核对：原 65 项任务复选框未变；本次仅追加未勾选 T066。人工复核规格、计划、任务、证据入口与生命周期矩阵相互一致；未来审查证据文件未提前创建。提交前的已暂存实现条目与修订前一致。
 - 上述结果只证明本次文档修订的格式、任务编号和对应关系，不代表任何新增产品验收通过；后续任务增加或状态改变时，不能沿用这里的快照计数。
+
+## 23. 首启（T063）
+
+**环境与命令**（基线 `97c0c30f6`）：本地版 e2e 构建与临时数据目录；新增测试 `apps/screenpipe-app-tauri/e2e/specs/first-run-local-edition.spec.ts`，默认 seed（含 `onboarding`/`no-recording`）时自动跳过，不覆盖共享 `e2e/helpers/*`。
+
+```bash
+cd apps/screenpipe-app-tauri
+SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run build:tauri:e2e
+# 输出 src-tauri/target/debug-dev/screenpipe-app；T062 阶段构建，T063 复用
+rm -rf /tmp/sp007-t063/first-run && mkdir -p /tmp/sp007-t063/first-run
+SCREENPIPE_E2E_SEED=search-fixture SCREENPIPE_E2E_DATA_DIR=/tmp/sp007-t063/first-run \
+SCREENPIPE_E2E_WEBDRIVER_PORT=4445 SCREENPIPE_PORT=11437 SCREENPIPE_FOCUS_PORT=11436 \
+SCREENPIPE_NO_UPDATE_CHECK=1 bun run test:e2e -- --spec e2e/specs/first-run-local-edition.spec.ts
+```
+
+结果：**3 passing (22s)**，`Spec Files: 1 passed, 1 total`；无失败项。数据目录为空启动（store/onboarding 全新），`SCREENPIPE_E2E_SEED=search-fixture` 只注入 25 帧历史 fixture 供时间线/搜索路径，不读取真实 `~/.screenpipe` 历史。
+
+**旅程与门禁**：
+
+1. **首次启动**：进入 onboarding，先渲染 acquisition 页（“How did you find screenpipe?”，第 1/5 步），截图 `evidence/T063/t063-01-onboarding.png`。点击 Skip 后权限轮盘渲染（“Unlock the full experience”）；本机三项权限已授权，页面对 1s 内自动前进，日志记录 `[T063] permission guide rendered (auto-advanced)`，未保留空白过渡帧。
+2. **Home**：`complete_onboarding` 后进入 `/home`，`[data-testid="section-home"]` 可见，截图 `evidence/T063/t063-03-home.png`。
+3. **录制**：隔离 engine `/health` 返回 `status=healthy`、`frame_status=ok`；应用日志 `capture_session: UI event recording started successfully`、`monitor_watcher: Starting monitor watcher`。但宿主屏幕已锁定（`CGSSessionScreenIsLocked=true`），日志 `Screen locked at capture startup — deferring VisionManager until unlock`、`deferring monitor enumeration until unlock`；`frames` 表 25 条均为 fixture（时间范围 2026-11-20T18:26:31Z–19:56:31Z，最大值等于 fixture 写入时刻），**未写入真实新帧** → 真实采集记 blocked。
+4. **时间线/搜索**：`GET /search?q=vector&limit=5` 返回 **5 条** fixture 命中；时间线通过真实侧栏导航打开 `/home?section=timeline`，导航期间断言无商业入口。macOS 原生时间线为独立 NSWindow，WebDriver 无法截图，锁屏下也不能 `screencapture` → 时间线可视截图 blocked。
+5. **BYOK Provider + 本地 Chat**：`PiConversationHarness.configureAppPreset()` 写入本地 OpenAI-compatible preset（`127.0.0.1:61845/v1`，`uiLocale:"en"`）；`⌘N` 新建 chat、发送 `T063 local provider check`，`waitForRequestCount(1)` 通过，证明请求只发往用户所选 mock provider；截图 `evidence/T063/t063-05-local-chat.png` 显示 “mock-ok” 回复。AI 设置页截图 `evidence/T063/t063-06-settings-ai.png` 显示该 provider 与默认 preset。
+6. **无商业入口断言**：acquisition、权限页、Home、timeline、chat、AI 设置逐页对 body 文本检查 `sign in`/`log in`/`upgrade`/`credits`/`trial`/`invite`/`checkout`/`subscription`/`billing`/`manage plan`/`sync device`/`enterprise`，**0 命中**；截图 `evidence/T063/t063-04-recording-search.png`（Home + 本地历史入口）与其余 4 张一并作为视觉证据。
+
+**方法与限制**：截图由 WebDriver 捕获 webview（iOS/WebKit 605.1.15，macOS），非系统级录屏；宿主机锁屏会冻结入场动画，截图前仅对已渲染节点的 `opacity/transform/visibility` 做呈现性强制，不改变功能状态或数据。测试使用 debug e2e 二进制与空临时数据目录模拟全新安装，不是打包 `.app` 安装器；Windows/Linux 首启未运行（not-run）。
