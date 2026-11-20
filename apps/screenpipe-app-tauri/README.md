@@ -191,19 +191,13 @@ shows an explicit unknown-scenario notice and injects nothing.
 
 ## localization integration
 
-`gt.config.json` owns the source language and bundled languages. The initial
-pilot is Japanese (`ja`), behind the PostHog flag `desktop-localization`.
-The flag defaults off: the app stays English and hides the language selector.
-When enabled, Japanese appears as 日本語 in Settings and onboarding, and Japanese
-system locales such as `ja-JP` resolve to `ja`. English stays
+`gt.config.json` owns the source language and bundled languages. The local edition
+enables localization by default; `uiLocalizationEnabled` in the settings store is
+the shared switch every window and native surface reads, including after restart.
+Changing `uiLocale` never affects capture. English stays
 in JSX and `useGT()` calls; shared definitions use `msg()` and `useMessages()`.
 Explicit native labels use `ui_text("English")`.
-The primary window persists successful flag evaluations in `uiLocalizationEnabled`
-through the existing settings store, so every window and native surface shares
-the decision, including after restart. Loading/network failures retain the last
-decision; an explicit false or a missing flag in a successful response disables
-localization without clearing `uiLocale`. The existing PostHog refresh loop picks
-up rollout changes without restarting the app. Build-time generation is unchanged.
+Build-time generation is unchanged.
 Generated translations are ignored build artifacts. Never pass recorded text,
 user messages, AI output, executable prompts, or diagnostic logs to these helpers.
 

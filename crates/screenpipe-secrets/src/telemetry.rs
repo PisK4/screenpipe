@@ -125,10 +125,8 @@ impl<T> ReportSecretStoreSqliteIntegrity<T> for Result<T, sqlx::Error> {
 
             if let Some(details) = classify_sqlite_integrity_failure(code.as_deref(), &message) {
                 if should_report(&REPORTED_FAILURES, details.class) {
-                    // The desktop and engine tracing subscribers map ERROR events
-                    // to Sentry issues. `tags.*` fields become searchable tags.
-                    // Keep the message fixed for stable grouping, and never attach
-                    // the raw error, key, value, account, or database path.
+                    // 本地 tracing 记录，供诊断日志使用；不含原始错误、密钥、
+                    // 账号或数据库路径，消息固定以稳定分组。
                     let encryption_state = match encryption_enabled {
                         Some(true) => "enabled",
                         Some(false) => "disabled",

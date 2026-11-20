@@ -1431,7 +1431,7 @@ pub struct SettingsStore {
     #[serde(rename = "uiLocale")]
     pub ui_locale: String,
 
-    /// Last resolved PostHog rollout decision, shared with all native surfaces.
+    /// 界面本地化是否启用；本地版默认开启，所有原生界面共享该值。
     #[serde(rename = "uiLocalizationEnabled")]
     pub ui_localization_enabled: bool,
 

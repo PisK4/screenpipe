@@ -379,6 +379,13 @@ U0 出口按 T011 的实施补充判定：B15 全量分类已转为各删除任�
   - 运行时工具表：以 `dist/index.js` stdio 建连并 `listTools`（环境含 `SCREENPIPE_ENTERPRISE_TOKEN` 与 `SCREENPIPE_TEAM_API_URL`，后端指向 `127.0.0.1:1`）→ **32 tools**，`team-search`/`team-devices`/`team-records`/`team-frame` **均为 0**，`search-content`/`search-chats`/`screenpipe-skills`/`list-workflows`/`get-workflow` 均在。
   - 静态复查：`rg -n -i "team|enterprise|gateway" src scripts README.md manifest.json server.json package.json`（排除 `dist`/`node_modules`/`src/generated`）仅余 3 类非企业工具引用——README:40「本包不是托管 personal/enterprise MCP 服务」的事实说明、`index.ts` 的 `screenpipe enterprise` App 安装目录探测、`index.ts:358` 的 Microsoft Teams 会议应用名；**无 `team-*` 工具注册或 team API 调用**。
   - 未做/边界：已安装旧版客户端的降级行为不在本任务；`docs/` 历史企业说明归 T065/T066；`crates/screenpipe-gateway` 的 e2e/conformance 脚本（`mcp_team_search.mjs`、`enterprise-v1.yaml`）仍引用 `team-*`，属范围外服务端，T065 单列；`evals/coding-agent` 的 `mcp-team-reload` 夹具按 T051 记录归 T058。本地 frame/媒体与 workflow 工具合同未改。
+- [x] T069 [US5] 修复 T066 审查发现：①`crates/screenpipe-core/src/workflows/pipeline.rs` 的 rollout 默认值与 `require_rollout` 门禁改为本地恒开；②清理 `screenpipe-secrets/src/telemetry.rs`、`store.rs`、`window/gesture.rs`、`notifications/routes.rs` 与 `apps/screenpipe-app-tauri/README.md` 中指向已删 PostHog/Sentry 链路的注释/文档。不改采集、存储与本地保护行为；复验后关闭 T066 的范围内项。（FR-018；SC-006）
+  **实施记录（2026-11-21，基线 `533f7293b`）**：F1/F3–F6 已修，证据见 `evidence/T066-retirement-convergence-review.md`。
+  - `workflows/pipeline.rs`：`ROLLOUT_ENABLED` 默认改 `true`，删除 `require_rollout` 及其在 `check_admission_for_provider` 的调用，注释改为本地恒开；测试改为断言默认开启、setter 可切换。
+  - 注释/文档：`screenpipe-secrets/src/telemetry.rs` 改为本地 tracing 说明；`store.rs` 的 `uiLocalizationEnabled` 改为本地开关说明；`window/gesture.rs` 改为前端本地设置；`notifications/routes.rs` 去掉 PostHog 对照；`apps/screenpipe-app-tauri/README.md` 的本地化段落改写为本地默认开启。
+  - 验证：`cargo test -p screenpipe-core workflows::pipeline` **8 passed**；`cargo test -p screenpipe-secrets` **45 passed / 1 ignored**；`cargo check -p screenpipe-engine --all-targets` **Finished（25.45s）**；`bun run test:tauri localization` **7 passed**、`gesture` **1 passed**、`notifications` **106 passed**。
+  - 未做/边界：`workflow_rollout_disabled` 的错误文案映射保留（`pipes/mod.rs`、`scheduled-discovery.ts`），已无门禁产生点；O5 `piggyback_meeting_summary` 保持原状（范围外，见 T066）。
+
 ## 依赖与执行顺序
 
 - **U0（T001–T011）是硬前置**：三张清单、范围外消费者、宽读、本地版行为、001/006 交集任何一项未取得，不得开始删代码；按 T011 已记录的补充，T003/B15 分类尾项在各任务实施时核实、T058 汇总关闭，其他未明确边界仍记 blocked。

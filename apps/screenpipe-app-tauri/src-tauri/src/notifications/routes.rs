@@ -708,8 +708,8 @@ pub struct NotifyPayload {
 
     // ── announcement mode ────────────────────────────────────────────
     // When `surface` names an announcement surface, `/notify` pushes an
-    // in-app announcement instead of a notification panel — the on-demand
-    // counterpart to the PostHog `app-announcement` flag. These fields mirror
+    // in-app announcement instead of a notification panel — the local
+    // counterpart to the announcement payload. These fields mirror
     // the announcement payload; validation / normalization happens in the
     // frontend (lib/announcements.ts).
     #[serde(default)]
