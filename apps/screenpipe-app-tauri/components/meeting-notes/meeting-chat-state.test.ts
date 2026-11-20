@@ -45,7 +45,6 @@ const base = (
   transcriptTurnCount: 12,
   hasWrittenContext: false,
   hasPreset: true,
-  quotaExhausted: false,
   turnInFlight: false,
   ...overrides,
 });
@@ -122,12 +121,6 @@ describe("availability precedence", () => {
     ).toBe("no-preset");
   });
 
-  it("case 71: blocks when quota is exhausted", () => {
-    expect(
-      resolveMeetingChatAvailability(base({ quotaExhausted: true })).reason,
-    ).toBe("quota");
-  });
-
   it("case 15: a live meeting stays askable", () => {
     expect(resolveMeetingChatAvailability(base({ isLive: true })).enabled).toBe(
       true,
@@ -150,7 +143,6 @@ describe("availability precedence", () => {
         isStopping: true,
         transcriptTurnCount: 0,
         hasPreset: false,
-        quotaExhausted: true,
         summaryLifecycle: { kind: "running", execution },
       }),
     );
@@ -289,6 +281,6 @@ describe("submit", () => {
   });
 
   it("rejects when the composer is disabled", () => {
-    expect(canSubmitTurn("hi", base({ quotaExhausted: true }))).toBe(false);
+    expect(canSubmitTurn("hi", base({ hasPreset: false }))).toBe(false);
   });
 });

@@ -30,14 +30,8 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { toast } from "@/components/ui/use-toast";
-import { commands } from "@/lib/utils/tauri";
+import { commands, type User } from "@/lib/utils/tauri";
 import { openExternalUrl } from "@/lib/open-external-url";
-import {
-  canUseDataSync,
-  isSignedInCloudSubscriber,
-  isBusinessSubscriptionPlan,
-  type AppUser,
-} from "@/lib/app-entitlement";
 import { useManagedPolicy } from "@/lib/hooks/use-managed-policy";
 import { Card } from "../ui/card";
 import { Input } from "@/components/ui/input";
@@ -109,10 +103,12 @@ export function AccountSection() {
   const dataSyncDeviceNameInitRef = useRef(false);
   const subscriptionPlan = settings.user?.subscription_plan ?? null;
   const hasNamedPlan = !!subscriptionPlan && subscriptionPlan !== "none";
-  const appUser = settings.user as AppUser | null;
-  const isSignedInBusinessSubscriber =
-    isSignedInCloudSubscriber(settings.user) &&
-    isBusinessSubscriptionPlan(subscriptionPlan);
+  // T045：产品 entitlement 判定已删除。本文件只保留账户/同步 UI 的既有骨架，
+  // 是否继续存在由 T052 的同步面删除决定；这里只按“是否存在已登录的云账户”分流。
+  const appUser = settings.user as User | null;
+  const isSignedInBusinessSubscriber = Boolean(
+    appUser?.token && appUser?.cloud_subscribed === true,
+  );
 
   const setDataSyncEnabled = async (checked: boolean) => {
     if (dataSyncSaving) return false;
@@ -620,7 +616,7 @@ export function AccountSection() {
         </>
       )}
 
-      {canUseDataSync(appUser) && (
+      {isSignedInBusinessSubscriber && (
         <AccountDataSyncCard
           enabled={settings.dataSyncEnabled ?? false}
           saving={dataSyncSaving}

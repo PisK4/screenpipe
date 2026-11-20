@@ -60,8 +60,6 @@ export interface MeetingChatConditions {
   hasWrittenContext: boolean;
   /** An AI preset is configured and usable. */
   hasPreset: boolean;
-  /** Hosted allowance is spent for the selected preset. */
-  quotaExhausted: boolean;
   /** A chat turn is currently streaming. */
   turnInFlight: boolean;
 }
@@ -69,8 +67,7 @@ export interface MeetingChatConditions {
 export type MeetingChatDisabledReason =
   | "refreshing"
   | "no-transcript"
-  | "no-preset"
-  | "quota";
+  | "no-preset";
 
 export interface MeetingChatAvailability {
   enabled: boolean;
@@ -138,10 +135,6 @@ export function resolveMeetingChatAvailability(
       placeholder: "Set up AI in settings",
       reason: "no-preset",
     };
-  }
-  // Case 71.
-  if (c.quotaExhausted) {
-    return { enabled: false, placeholder: "AI limit reached", reason: "quota" };
   }
   return { enabled: true, placeholder: REST_PLACEHOLDER, reason: null };
 }

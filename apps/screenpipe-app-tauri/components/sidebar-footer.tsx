@@ -10,21 +10,19 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 import { useGT } from "gt-react";
 
 
-export function SidebarFooter({ onSettings, onHelp, onKeyboardShortcuts, isTranslucent = false, hideHelp = false, helpActive = false, trialActivationLocked = false }: {
+export function SidebarFooter({ onSettings, onHelp, onKeyboardShortcuts, isTranslucent = false, hideHelp = false, helpActive = false }: {
   onSettings: () => void;
   onHelp: () => void;
   onKeyboardShortcuts?: () => void;
   isTranslucent?: boolean;
   hideHelp?: boolean;
   helpActive?: boolean;
-  trialActivationLocked?: boolean;
 }) {
   const ui = useGT();
   const itemStyle = isTranslucent ? "vibrant-nav-item vibrant-nav-hover" : "text-muted-foreground hover:bg-card/50 hover:text-foreground";
   const helpButton = <button type="button" data-testid="nav-help" data-announcement-anchor="sidebar-help" aria-label={ui("Help")}
-    disabled={trialActivationLocked} onClick={onKeyboardShortcuts ? undefined : onHelp}
+    onClick={onKeyboardShortcuts ? undefined : onHelp}
     className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all duration-150",
-      trialActivationLocked && "cursor-not-allowed",
       helpActive ? isTranslucent ? "vibrant-nav-active" : "border border-border bg-card text-primary shadow-sm" : itemStyle)}>
     <HelpCircle className="h-4 w-4" />
   </button>;

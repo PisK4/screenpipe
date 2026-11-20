@@ -21,16 +21,6 @@ import {
   DEFAULT_PROMPT,
   useSettings,
 } from "@/lib/hooks/use-settings";
-import {
-  useUsageStatus,
-  messagesLeftForModel,
-  shouldWarnLowQuota,
-  formatResetTime,
-  formatAllowanceReset,
-  formatUsagePercent,
-  hostedAiAllowanceForModel,
-  shouldWarnLowHostedAiAllowance,
-} from "@/lib/hooks/use-usage-status";
 import { testAiPresetConnection } from "@/lib/utils/ai-preset-connection";
 import { isHostedScreenpipeProvider } from "@/lib/chat/provider-errors";
 import { geminiSelectionUpdate, isGeminiPreset, type AIProviderChoice } from "@/lib/utils/gemini-preset";
@@ -263,9 +253,6 @@ const AISection = ({
   const aiPresetPolicy = enterprisePolicy.aiPresetPolicy ?? DEFAULT_ENTERPRISE_AI_PRESET_POLICY;
   const employeePresetsAllowed =
     !isManagedDeployment || aiPresetPolicy.allow_employee_custom_presets || (preset ? isEnterpriseManagedPreset(preset) : false);
-  // Hosted usage snapshot — Cloudflare rules drive the current dollar meter;
-  // legacy deployments keep the weighted "N left today" fallback.
-  const usage = useUsageStatus();
   const [settingsPreset, setSettingsPreset] = useState<
     Partial<AIPreset> | undefined
   >(preset);
@@ -1833,10 +1820,6 @@ const AISection = ({
                       <CommandGroup heading={models?.some((m) => m.free) ? "Included with Screenpipe" : "Available Models"}>
                         {models?.filter((m) => !m.free).map((model) => {
                           const costLabel = model.cost_tier === 'low' ? '$' : model.cost_tier === 'medium' ? '$$' : model.cost_tier === 'high' ? '$$$' : model.cost_tier === 'very_high' ? '$$$$' : '';
-                          const cloudflareAllowance = hostedAiAllowanceForModel(usage, model.id);
-                          const lowCloudflareAllowance = shouldWarnLowHostedAiAllowance(cloudflareAllowance);
-                          const lowLegacyAllowance = !usage?.hosted_ai &&
-                            shouldWarnLowQuota(usage, model.query_weight);
                           return (
                           <CommandItem
                             key={model.id}
@@ -1852,22 +1835,6 @@ const AISection = ({
                                 <div className="flex items-center gap-1 ml-2">
                                   {costLabel && <Badge variant="outline" className="text-[10px]">{costLabel}</Badge>}
                                   {model.speed === "fast" && <Badge variant="outline" className="text-[10px]">Fast</Badge>}
-                                  {/* Cloudflare lanes always show percentage remaining; the badge
-                                      turns yellow near exhaustion. Legacy counters stay quiet until
-                                      they are low. Never render either beside a locked model. */}
-                                  {(cloudflareAllowance || lowLegacyAllowance) && (
-                                    <Badge
-                                      variant="outline"
-                                      className={`text-[10px] ${lowCloudflareAllowance || lowLegacyAllowance ? "bg-yellow-500/10 text-yellow-700 border-yellow-500/40 dark:text-yellow-400" : ""}`}
-                                      title={cloudflareAllowance
-                                        ? `${formatUsagePercent(cloudflareAllowance.used_percent)} used${cloudflareAllowance.resets_at ? ` — resets ${formatAllowanceReset(cloudflareAllowance.resets_at)}` : ""}`
-                                        : ui("Approaching daily limit{value1}", { value1: usage?.resets_at ? ` — resets ${formatResetTime(usage.resets_at)}` : "" })}
-                                    >
-                                      {cloudflareAllowance
-                                        ? `${formatUsagePercent(cloudflareAllowance.remaining_percent)} left`
-                                        : ui("≈ {value1} left", { value1: messagesLeftForModel(usage, model.query_weight) })}
-                                    </Badge>
-                                  )}
                                 </div>
                               </div>
                               <span className="text-xs text-muted-foreground">

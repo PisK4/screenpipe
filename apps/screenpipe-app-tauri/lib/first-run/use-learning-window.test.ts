@@ -9,14 +9,8 @@ const mocks = vi.hoisted(() => ({
   getOnboardingStatus: vi.fn(),
   setOnboardingStep: vi.fn(async () => undefined),
   fetchRecentActivity: vi.fn().mockResolvedValue(null),
-  local: false,
-  enterprise: false,
 }));
 
-vi.mock("@/lib/hooks/use-is-enterprise-build", () => ({
-  useEnterpriseBuildStatus: () => ({ isEnterprise: mocks.enterprise, resolved: true, error: false }),
-}));
-vi.mock("@/lib/local-edition", () => ({ get LOCAL_EDITION() { return mocks.local; } }));
 vi.mock("@tauri-apps/api/event", () => ({
   listen: vi.fn(async () => () => {}),
 }));
@@ -36,7 +30,6 @@ import {
   beginLearningWindow,
   markLearningReady,
   markLearningReadyShown,
-  markLearningSummaryOpened,
   readLearningWindow,
 } from "./learning-window";
 
@@ -76,19 +69,10 @@ beforeEach(() => {
   }
   window.localStorage.clear();
   vi.clearAllMocks();
-  mocks.local = false;
-  mocks.enterprise = false;
   mocks.fetchRecentActivity.mockResolvedValue(null);
 });
 
 describe("native first-run summary projection", () => {
-  it("本地构建进入 managed 后仍保留既有试用状态", async () => {
-    mocks.local = true; mocks.enterprise = true;
-    mocks.getOnboardingStatus.mockResolvedValue(nativeStatus("ready", "managed-chat", "trial-activation-v1-paywall"));
-    const { result } = renderHook(() => useLearningWindow());
-    await waitFor(() => expect(result.current.activationState).toBe("paywall"));
-  });
-
   it("shows the native writing phase without starting an agent in React", async () => {
     mocks.getOnboardingStatus.mockResolvedValue(nativeStatus("writing"));
     const { result } = renderHook(() => useLearningWindow());
@@ -157,65 +141,13 @@ describe("native first-run summary projection", () => {
     expect(restored.result.current.phase).toBe("done");
   });
 
-  it("retains a treatment summary when it renders before the initial status poll", async () => {
-    beginLearningWindow();
-    markLearningReady("first-run-native-chat");
-    markLearningSummaryOpened();
-    mocks.getOnboardingStatus
-      .mockReturnValueOnce(new Promise(() => {}))
-      .mockResolvedValue(nativeStatus("ready", "first-run-native-chat", "trial-activation-v1-summary"));
-    const { result } = renderHook(() => useLearningWindow());
-
-    await act(async () => result.current.markSummaryRendered());
-
-    expect(result.current.activationState).toBe("paywall");
-    expect(readLearningWindow().phase).toBe("ready");
-    expect(readLearningWindow().summaryOpenedAt).not.toBeNull();
-  });
-
-  it("retains the saved summary behind a persisted treatment paywall", async () => {
-    beginLearningWindow();
-    markLearningReady("first-run-native-chat");
-    markLearningSummaryOpened();
-    mocks.getOnboardingStatus.mockResolvedValue(
-      nativeStatus("ready", "first-run-native-chat", "trial-activation-v1-paywall"),
-    );
-    const { result } = renderHook(() => useLearningWindow());
-
-    await act(async () => result.current.markSummaryRendered());
-
-    expect(readLearningWindow().phase).toBe("ready");
-    expect(mocks.setOnboardingStep).not.toHaveBeenCalled();
-  });
-
-  it.each(["trial-activation-v1-summary", "trial-activation-v1-paywall"])("本地个人版不会用残留 %s 锁定主界面", async (step) => {
-    mocks.local = true;
+  it.each(["trial-activation-v1-summary", "trial-activation-v1-paywall"])("残留的 %s 步骤不会锁住或复活首启摘要", async (step) => {
     mocks.getOnboardingStatus.mockResolvedValue(nativeStatus("ready", "old-summary", step));
     const { result } = renderHook(() => useLearningWindow());
     await waitFor(() => expect(result.current.phase).toBe("ready"));
-    expect(result.current.activationState).toBe("inactive");
     await act(async () => result.current.markSummaryRendered());
     expect(result.current.phase).toBe("done");
     expect(mocks.setOnboardingStep).not.toHaveBeenCalled();
-  });
-
-  it("persists the paywall only after the treatment summary reports a render", async () => {
-    mocks.getOnboardingStatus.mockResolvedValue(
-      nativeStatus(
-        "ready",
-        "first-run-native-chat",
-        "trial-activation-v1-summary",
-      ),
-    );
-    const { result } = renderHook(() => useLearningWindow());
-
-    await waitFor(() => expect(result.current.activationState).toBe("summary"));
-    await act(async () => result.current.markSummaryRendered());
-
-    expect(mocks.setOnboardingStep).toHaveBeenCalledWith(
-      "trial-activation-v1-paywall",
-    );
-    expect(result.current.activationState).toBe("paywall");
   });
 });
 

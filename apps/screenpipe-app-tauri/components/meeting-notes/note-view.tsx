@@ -164,9 +164,6 @@ import {
   type MeetingSummaryLifecycle,
   type MeetingSummaryStatus,
 } from "./meeting-summary-lifecycle";
-import { QUOTA_PLAN_LABELS } from "@/lib/chat/quota-errors";
-import { openExternalUrl } from "@/lib/open-external-url";
-import { openBusinessUpgradeSurface } from "@/lib/upgrade-flow";
 import { MeetingSummaryTransition } from "./meeting-summary-transition";
 import {
   advanceMeetingSummaryStream,
@@ -220,10 +217,6 @@ import {
   summaryPresetModelLabel,
   summaryPresetOptions,
 } from "./meeting-summary-presets";
-import {
-  hostedAiAllowanceForModel,
-  useUsageStatus,
-} from "@/lib/hooks/use-usage-status";
 import { useGT, useMessages } from "gt-react";
 import { useUiLocale as useLocale } from "@/lib/i18n/provider";
 
@@ -390,7 +383,6 @@ export function NoteView({
   const { settings, updateSettings } = useSettings();
   const { isManagedDeployment, policy: enterprisePolicy } =
     useManagedPolicy();
-  const chatUsage = useUsageStatus();
   const noteEditorRef = useRef<NoteEditorHandle>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLDivElement>(null);
@@ -1735,27 +1727,6 @@ export function NoteView({
     visibleSummaryLifecycle.kind === "failed"
       ? meetingSummaryFailure(visibleSummaryLifecycle.execution, uiMessages)
       : null;
-  const summaryUpgrade = summaryFailure?.upgrade ?? null;
-  const handleSummaryUpgrade = useCallback(async () => {
-    if (!summaryUpgrade) return;
-    try {
-      // The native account surface owns the common Basic → Business offer.
-      // Higher tiers and Basic have gateway-owned billing URLs whose exact
-      // target cannot be represented by that one offer card.
-      if (summaryUpgrade.requiredPlan === "business") {
-        await openBusinessUpgradeSurface("meeting-summary-limit");
-      } else {
-        await openExternalUrl(summaryUpgrade.upgradeUrl);
-      }
-    } catch (error) {
-      console.error("failed to open meeting summary upgrade", error);
-      toast({
-        title: ui("Couldn't open upgrade options"),
-        description: ui("Try again from Settings → Account."),
-        variant: "destructive",
-      });
-    }
-  }, [summaryUpgrade, toast, uiLanguage]);
   // Notes and Summary now own their summary lifecycle in the reading area.
   // Repeating the same state in the footer made the page look like two jobs
   // were running. Transcript still gets the global footer because it has no
@@ -1897,17 +1868,6 @@ export function NoteView({
     },
     [chatPreset, settings.aiPresets, updateSettings],
   );
-  const chatCloudflareAllowance = hostedAiAllowanceForModel(
-    chatUsage,
-    chatPreset?.model,
-  );
-  const chatQuotaExhausted = Boolean(
-    chatPreset?.provider === "screenpipe-cloud" &&
-      chatUsage &&
-      (chatUsage.hosted_ai?.allowance_managed_by === "cloudflare"
-        ? chatCloudflareAllowance?.remaining_percent === 0
-        : chatUsage.remaining <= 0),
-  );
 
   const readChatTranscript = useCallback(
     async (): Promise<MeetingChatTranscriptSnapshot> => {
@@ -1982,7 +1942,6 @@ export function NoteView({
     transcriptTurnCount: chatTranscript.turnCount,
     hasWrittenContext: Boolean(note.trim()),
     hasPreset: Boolean(meetingChatPreset),
-    quotaExhausted: chatQuotaExhausted,
     turnInFlight: meetingChat.inFlight,
   };
 
@@ -2488,14 +2447,6 @@ export function NoteView({
                     title: summaryFailure.title,
                     detail: summaryFailure.copy,
                     retryable: summaryFailure.retryable,
-                    upgrade: summaryUpgrade
-                      ? {
-                          label: ui("Upgrade to {value1}", { value1: QUOTA_PLAN_LABELS[
-                            summaryUpgrade.requiredPlan
-                          ].toLowerCase() }),
-                          onSelect: () => void handleSummaryUpgrade(),
-                        }
-                      : undefined,
                     model: summaryFailure.changeModelRecommended
                       ? {
                           selectedId: summaryPresetId,
@@ -2698,22 +2649,6 @@ export function NoteView({
                   </span>
                   <span aria-hidden>·</span>
                   <span>{summaryStatus.detail}</span>
-                  {summaryUpgrade && (
-                    <>
-                      <span aria-hidden>·</span>
-                      <button
-                        type="button"
-                        data-testid="meeting-summary-upgrade-link"
-                        className="underline underline-offset-2 transition-colors hover:text-foreground"
-                        onClick={() => void handleSummaryUpgrade()}
-                      >
-                        Upgrade to{" "}
-                        {QUOTA_PLAN_LABELS[
-                          summaryUpgrade.requiredPlan
-                        ].toLowerCase()}
-                      </button>
-                    </>
-                  )}
                   {hasSaveStatus && (
                     <>
                       <span aria-hidden>·</span>

@@ -16,12 +16,10 @@ vi.mock("@/lib/hooks/use-managed-policy", () => ({ ManagedPolicyProvider: ({ chi
 vi.mock("@/components/theme-provider", () => ({ ThemeProvider: ({ children }: any) => children }));
 vi.mock("@/lib/hooks/use-permission-monitor", () => ({ PermissionMonitorProvider: ({ children }: any) => children }));
 vi.mock("@/lib/auth-guard", () => ({ AuthGuard: ({ children }: any) => children }));
-vi.mock("@/components/app-entitlement-gate", () => ({ AppEntitlementGate: ({ children }: any) => children }));
 vi.mock("@/lib/hooks/use-changelog-dialog", () => ({ ChangelogDialogProvider: ({ children }: any) => children }));
 vi.mock("@/components/update-banner", () => ({ useUpdateListener: () => {} }));
 vi.mock("@/components/deeplink-handler", () => ({ DeeplinkHandler: () => null }));
 vi.mock("@/components/live-view-onboarding-follow-up", () => ({ LiveViewOnboardingFollowUp: () => null }));
-vi.mock("@/components/background-pipe-allowance-notifier", () => ({ BackgroundPipeAllowanceNotifier: () => null }));
 vi.mock("@/lib/utils/tauri", () => ({ commands: { getEnv: async () => "not_required" } }));
 
 import { Providers } from "./providers";

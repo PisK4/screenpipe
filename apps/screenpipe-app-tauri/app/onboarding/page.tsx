@@ -8,32 +8,15 @@ import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { LanguageSelector } from "@/components/language-selector";
 import { useLocalizationEnabled } from "@/lib/i18n/provider";
 import { useRouter } from "next/navigation";
-import { useToast } from "@/components/ui/use-toast";
-import OnboardingLogin from "@/components/onboarding/login-gate";
 import AcquisitionStep from "@/components/onboarding/acquisition-step";
 import PermissionsStep from "@/components/onboarding/permissions-step";
 import TimelineChoice from "@/components/onboarding/timeline-choice";
 import EngineStartup from "@/components/onboarding/engine-startup";
-import PlanSelectionStep from "@/components/onboarding/plan-selection-step";
 import FinalSetupStep from "@/components/onboarding/final-setup-step";
 import { useOnboarding } from "@/lib/hooks/use-onboarding";
 import { useManagedPolicy } from "@/lib/hooks/use-managed-policy";
 import { useSettings } from "@/lib/hooks/use-settings";
-import { EnterpriseLicensePrompt } from "@/components/enterprise-license-prompt";
 import { commands } from "@/lib/utils/tauri";
-import type { AppUser } from "@/lib/app-entitlement";
-import {
-  isTrialActivationEligible,
-  TRIAL_ACTIVATION_DEV_FORCE,
-  TRIAL_ACTIVATION_CHECKOUT_STATE_KEY,
-  TRIAL_ACTIVATION_PAYWALL_STEP,
-  TRIAL_ACTIVATION_SUMMARY_STEP,
-  TRIAL_ACTIVATION_TREATMENT,
-  TRIAL_ACTIVATION_UNLOCKED_STEP,
-} from "@/lib/first-run/trial-activation";
-import { readOnboardingCheckoutStatus } from "@/lib/onboarding-checkout-navigation";
-import { StartupAuthenticationContext } from "@/components/app-entitlement-gate";
-import { shouldRestoreOnboardingLogin } from "@/lib/onboarding-auth-restore";
 
 import { useWorkflowsRolloutEnabled } from "@/lib/workflows/rollout";
 import { FirstTaskChoice } from "@/components/workflows/first-task-choice";
@@ -41,12 +24,10 @@ import { saveProductMode } from "@/lib/workflows/entry-preference";
 import { desktopWorkflowsPlatform } from "@/lib/workflows/desktop-platform";
 
 type SlideKey =
-  | "login"
   | "acquisition"
   | "permissions"
   | "timeline"
   | "engine"
-  | "plan"
   | "recommended-setup"
   | "first-task";
 
@@ -62,47 +43,20 @@ type SlideKey =
 // Must match the inner_size the Rust side creates the window at, in
 // window/show.rs, so opening onboarding doesn't resize on first paint.
 const ONBOARDING_WINDOW_SIZE = { width: 500, height: 680 };
-const FINAL_STEP_RETRY_DELAY_MS = 300;
-
-type TrialActivationAssignment = {
-  variant: string;
-  source: "persisted_route";
-};
-
-const persistOnboardingStepWithRetry = async (step: string) => {
-  let lastError: unknown;
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    try {
-      const result = await commands.setOnboardingStep(step);
-      if (result?.status === "error") throw new Error(result.error);
-      return;
-    } catch (error) {
-      lastError = error;
-      if (attempt === 0) {
-        await new Promise((resolve) =>
-          window.setTimeout(resolve, FINAL_STEP_RETRY_DELAY_MS),
-        );
-      }
-    }
-  }
-  throw lastError;
-};
 
 // When shown, the screenshot choice sits before "engine" so disableScreenshots is
 // persisted before the engine spawns and reads it — no restart needed.
 const SLIDE_ORDER: SlideKey[] = [
-  "login",
   "acquisition",
   "permissions",
   "timeline",
   "engine",
-  "plan",
   "recommended-setup",
   "first-task",
 ];
 
-// endowed progress: the bar first renders on permissions with login already
-// counted done, so it always starts above zero. When the current step reports
+// endowed progress: the bar first renders on permissions, so it always starts
+// above zero. When the current step reports
 // sub-progress (e.g. one sub per permission grant), its segment splits so the
 // bar advances with every grant instead of stalling for the whole step.
 const EndowedProgress = ({
@@ -170,19 +124,7 @@ const applyOnboardingWindowSize = async () => {
 export default function OnboardingPage() {
   const localizationEnabled = useLocalizationEnabled();
   const router = useRouter();
-  const { toast } = useToast();
-  const [checkoutReturnStatus] = useState(() =>
-    typeof window === "undefined"
-      ? null
-      : readOnboardingCheckoutStatus(window.location.search),
-  );
-  useEffect(() => {
-    if (!checkoutReturnStatus) return;
-    window.sessionStorage.removeItem(TRIAL_ACTIVATION_CHECKOUT_STATE_KEY);
-  }, [checkoutReturnStatus]);
-  const [currentSlide, setCurrentSlide] = useState<SlideKey>(() =>
-    checkoutReturnStatus ? "plan" : "login",
-  );
+  const [currentSlide, setCurrentSlide] = useState<SlideKey>("acquisition");
   const [isVisible, setIsVisible] = useState(true);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [permissionsProgress, setPermissionsProgress] = useState<{
@@ -195,27 +137,14 @@ export default function OnboardingPage() {
   );
   const { onboardingData, isLoading, completeOnboarding } = useOnboarding();
   const { settings, isSettingsLoaded } = useSettings();
-  const user = settings.user as AppUser | null | undefined;
-  const isLoggedIn = Boolean(user?.token);
-  const startupAuthenticationStatus = React.useContext(
-    StartupAuthenticationContext,
-  );
   const completedForHiddenUiRef = React.useRef(false);
   const transitioningRef = React.useRef(false);
 
   const {
     isManagedDeployment,
     isManagedDeploymentResolved,
-    authenticationState,
-    authenticationError,
-    isManagedAuthenticated,
-    selectAuthenticationMethod,
-    submitLicenseKey,
-    policy: managedPolicy,
     isSettingLocked,
   } = useManagedPolicy();
-
-  const signupNotRequired = startupAuthenticationStatus === "not_required" && !isManagedDeployment;
 
   // This intervention is intentionally narrow: only a canonical "low" tier
   // written by the native hardware detector is enough evidence to show it.
@@ -231,58 +160,6 @@ export default function OnboardingPage() {
     isSettingLocked("screen_recording");
   const timelineChoiceVisible =
     isConfidentLowEndDevice && !timelineChoiceLocked;
-  const needsOnboardingCheckout = !signupNotRequired && isTrialActivationEligible(
-    onboardingData.trialActivationFreshInstall === true,
-    user,
-  );
-  const persistedRouteAssignment = useMemo<
-    TrialActivationAssignment | undefined
-  >(() => {
-    if (onboardingData.currentStep === TRIAL_ACTIVATION_PAYWALL_STEP) {
-      return {
-        variant: TRIAL_ACTIVATION_TREATMENT,
-        source: "persisted_route",
-      };
-    }
-    if (
-      onboardingData.currentStep === "plan" ||
-      checkoutReturnStatus !== null
-    ) {
-      return { variant: "control", source: "persisted_route" };
-    }
-    return undefined;
-  }, [checkoutReturnStatus, onboardingData.currentStep]);
-  const effectiveTrialActivationAssignment = persistedRouteAssignment;
-  const trialActivationVariant = TRIAL_ACTIVATION_DEV_FORCE
-    ? TRIAL_ACTIVATION_TREATMENT
-    : effectiveTrialActivationAssignment?.variant;
-  // 没有远端实验分配后，控制组直接视为已解析，避免首启等待不存在的 flag。
-  const trialActivationAssignmentResolved = true;
-  const usesSummaryFirstTrial =
-    needsOnboardingCheckout &&
-    trialActivationVariant === TRIAL_ACTIVATION_TREATMENT;
-  const shouldShowPlanSelection =
-    !isManagedDeployment && !signupNotRequired &&
-    (checkoutReturnStatus !== null ||
-      (needsOnboardingCheckout &&
-        trialActivationAssignmentResolved &&
-        !usesSummaryFirstTrial));
-  // Only a fully resolved new consumer account enters mandatory checkout.
-  // Manual grants, lifetime ownership, Enterprise membership, subscriptions,
-  // and partially hydrated account responses all stay out. A later contextual
-  // card ask may still be appropriate for an expiring manual grant, but that is
-  // a different intervention from first-run setup.
-  // "plan" is the last slide, so auto-advancing onto it without a token traps
-  // the user in onboarding: PlanSelectionStep cannot open hosted checkout
-  // (it renders "sign in to continue"),
-  // and handleNextSlide stops calling completeOnboarding once a next slide
-  // exists. Someone who skipped sign-in would sit on /onboarding forever.
-  //
-  // This gates only the automatic walk out of the engine slide. An eligible
-  // account keeps plan in visibleOrder and can enter it; every other account
-  // excludes it from progress and saved-step restoration as well.
-  const canAdvanceIntoPlanSelection =
-    shouldShowPlanSelection && Boolean(user?.token);
   const workflowsRolloutEnabled = useWorkflowsRolloutEnabled();
   const visibleOrder = useMemo(
     () =>
@@ -293,16 +170,14 @@ export default function OnboardingPage() {
           // rollout and files those installs under a marketing channel they
           // never came from, so the attribution this step exists to collect is
           // worse for having been asked.
-          (s !== "login" || !signupNotRequired) &&
-          (s !== "acquisition" || (!isManagedDeployment && !signupNotRequired)) &&
+          (s !== "acquisition" || !isManagedDeployment) &&
           (s !== "timeline" || timelineChoiceVisible) &&
-          (s !== "plan" || shouldShowPlanSelection) &&
           // Managed deployments may authenticate with only a license key, so
           // consumer Gmail/Calendar authorization is not available there.
-          (s !== "recommended-setup" || (!isManagedDeployment && !signupNotRequired)) &&
-          (s !== "first-task" || (workflowsRolloutEnabled && !isManagedDeployment && !signupNotRequired && !usesSummaryFirstTrial)),
+          (s !== "recommended-setup" || !isManagedDeployment) &&
+          (s !== "first-task" || (workflowsRolloutEnabled && !isManagedDeployment)),
       ),
-    [isManagedDeployment, signupNotRequired, shouldShowPlanSelection, timelineChoiceVisible, usesSummaryFirstTrial, workflowsRolloutEnabled],
+    [isManagedDeployment, timelineChoiceVisible, workflowsRolloutEnabled],
   );
   // Read by the hydration-gated restore effect below. Assigned during render,
   // per the ref-mirror rule in CLAUDE.md.
@@ -319,41 +194,17 @@ export default function OnboardingPage() {
       const { loadOnboardingStatus } = useOnboarding.getState();
       await loadOnboardingStatus();
       const { onboardingData } = useOnboarding.getState();
-      const returnsToTrialActivation =
-        onboardingData.currentStep === TRIAL_ACTIVATION_PAYWALL_STEP;
-
-      // Hosted checkout temporarily replaces this webview's local document.
-      // Its explicit complete/cancel return always resumes the plan controller,
-      // even if a stale persisted step predates the outbound navigation.
-      if (checkoutReturnStatus && !isManagedDeployment && !signupNotRequired) {
-        if (
-          returnsToTrialActivation &&
-          checkoutReturnStatus === "cancelled"
-        ) {
-          router.replace("/home");
-          return;
-        }
-        try {
-          if (!returnsToTrialActivation) {
-            await commands.setOnboardingStep("plan");
-          }
-        } catch {
-          // non-critical: the in-memory restore below is enough for this run
-        }
-        setCurrentSlide("plan");
-        return;
-      }
 
       if (onboardingData.currentStep && !onboardingData.isCompleted) {
         const step = onboardingData.currentStep as string;
-        // Map old and new step names
+        // Map old and new step names. Retired product-account steps resume on
+        // the nearest local step so a saved install is not stranded on a slide
+        // that no longer exists.
         const stepMap: Record<string, SlideKey> = {
-          login: "login",
           acquisition: "acquisition",
           permissions: "permissions",
           timeline: "timeline",
           engine: "engine",
-          plan: "plan",
           "recommended-setup": "recommended-setup",
           "first-task": "first-task",
           // Native Rust now connects detected AI tools in the background, and
@@ -369,61 +220,38 @@ export default function OnboardingPage() {
           encrypt: "engine",
           read: "engine",
           shortcut: "engine",
-          welcome: "login",
-          intro: "login",
+          // Sign-in, plan and trial slides no longer exist. A login-stage
+          // install has not granted permissions yet; a plan-stage install has
+          // already passed the engine and only has local setup left.
+          login: "permissions",
+          welcome: "permissions",
+          intro: "permissions",
+          plan: "engine",
           usecases: "permissions",
           status: "permissions",
           setup: "permissions",
         };
-        const localSetupRequired = signupNotRequired && [
-          "login", "welcome", "intro", "acquisition", "plan",
-          "recommended-setup", "first-task", TRIAL_ACTIVATION_SUMMARY_STEP,
-          TRIAL_ACTIVATION_PAYWALL_STEP, TRIAL_ACTIVATION_UNLOCKED_STEP,
-        ].includes(step);
-        const mapped = localSetupRequired ? "permissions" : stepMap[step];
+        const mapped = step.startsWith("trial-activation")
+          ? "engine"
+          : stepMap[step];
         if (mapped) {
           // A saved step must not resume onto a slide that this device or its
           // managed policy is no longer eligible to see.
           const mappedSlide =
-            // Post-login steps assume native startup authentication succeeded.
-            // If the session was lost between launches, restoring one of those
-            // steps calls spawn_screenpipe while signed out and strands the user
-            // on the engine error screen. Return consumer installs to the login
-            // gate so they can re-authenticate before setup resumes.
-            shouldRestoreOnboardingLogin({
-              isManagedDeployment,
-              startupAuthenticationStatus,
-              isLoggedIn,
-              mappedSlide: mapped,
-            })
-              ? "login"
-              : mapped === "acquisition" && isManagedDeployment
-              ? // A managed install saved mid-acquisition, from a build that
-                // still asked, resumes at the step that follows it rather than
-                // at the engine: permissions still have to be granted.
+            mapped === "acquisition" && isManagedDeployment
+              ? // A managed install saved mid-acquisition resumes at the step
+                // that follows it rather than at the engine: permissions still
+                // have to be granted.
                 "permissions"
-              : (mapped === "timeline" && !timelineChoiceVisibleRef.current) ||
-                  (mapped === "plan" && !shouldShowPlanSelection)
+              : mapped === "timeline" && !timelineChoiceVisibleRef.current
                 ? "engine"
                 : mapped;
           setCurrentSlide(mappedSlide);
         }
-      } else if (signupNotRequired && !onboardingData.isCompleted) {
-        setCurrentSlide("permissions");
       }
     };
     init();
-  }, [
-    checkoutReturnStatus,
-    isManagedDeployment,
-    isManagedDeploymentResolved,
-    isLoggedIn,
-    isSettingsLoaded,
-    router,
-    shouldShowPlanSelection,
-    signupNotRequired,
-    startupAuthenticationStatus,
-  ]);
+  }, [isManagedDeployment, isManagedDeploymentResolved, isSettingsLoaded]);
 
   // The window is sized once, not per slide, so stepping through setup no
   // longer resizes it under the user.
@@ -449,41 +277,16 @@ export default function OnboardingPage() {
     }
   }, [onboardingData.isCompleted]);
 
-  useEffect(() => {
-    // nothing needed for error state currently
-  }, [toast]);
-
   const handleNextSlide = useCallback(async () => {
     if (transitioningRef.current) return;
     transitioningRef.current = true;
     setIsTransitioning(true);
 
-    // Never let an eligible install walk past the experiment fork while its
-    // authenticated assignment is unresolved. The pending UI normally makes
-    // this unreachable, but the guard also covers programmatic step advances.
-    if (needsOnboardingCheckout && !trialActivationAssignmentResolved) {
-      transitioningRef.current = false;
-      setIsTransitioning(false);
-      return;
-    }
-
     const currentIdx = SLIDE_ORDER.indexOf(currentSlide);
 
-    if (
-      currentSlide === "plan" &&
-      checkoutReturnStatus === "complete" &&
-      onboardingData.currentStep === TRIAL_ACTIVATION_PAYWALL_STEP
-    ) {
-      await commands.setOnboardingStep(TRIAL_ACTIVATION_UNLOCKED_STEP);
-      router.replace("/home");
-      transitioningRef.current = false;
-      setIsTransitioning(false);
-      return;
-    }
-
-    // Hidden enterprise deployments only need authentication + permissions.
-    // Their engine and integration screens depend on app UI that headless mode
-    // has already disabled, so finish onboarding at this boundary instead.
+    // Hidden enterprise deployments only need permissions. Their engine and
+    // integration screens depend on app UI that headless mode has already
+    // disabled, so finish onboarding at this boundary instead.
     if (currentSlide === "permissions" && isManagedDeployment) {
       let appUiHidden = false;
       try {
@@ -512,29 +315,19 @@ export default function OnboardingPage() {
 
     // Walk SLIDE_ORDER (never the filtered list) so the index stays valid even
     // for a slide that policy hides, then land on the next visible slide.
-    // Consumer onboarding ends on recommended setup after the engine is ready
-    // and, when required, checkout has completed. This step must not depend on
-    // the post-onboarding learning window: Gmail and Calendar belong in setup.
-    const nextSlide = SLIDE_ORDER.slice(currentIdx + 1).find(
-      (s) =>
-        visibleOrder.includes(s) &&
-        (s !== "plan" || canAdvanceIntoPlanSelection),
+    const nextSlide = SLIDE_ORDER.slice(currentIdx + 1).find((s) =>
+      visibleOrder.includes(s),
     );
     if (!nextSlide) {
       try {
-        if (usesSummaryFirstTrial) {
-          await persistOnboardingStepWithRetry(
-            TRIAL_ACTIVATION_SUMMARY_STEP,
-          );
-        }
         await completeOnboarding({ method: "setup_finished" });
       } catch (error) {
         console.error("failed to finish onboarding:", error);
         if (currentSlide === "first-task" || currentSlide === "recommended-setup") throw error;
       } finally {
         // A transient store/IPC failure must not permanently consume the
-        // user's click. The automatic retry above handles the common case;
-        // releasing this guard keeps a later manual click retryable too.
+        // user's click. Releasing this guard keeps a later manual click
+        // retryable.
         transitioningRef.current = false;
         setIsTransitioning(false);
       }
@@ -554,41 +347,12 @@ export default function OnboardingPage() {
       setIsTransitioning(false);
     }, 300);
   }, [
-    canAdvanceIntoPlanSelection,
     completeOnboarding,
     currentSlide,
-    effectiveTrialActivationAssignment?.source,
     isManagedDeployment,
-    needsOnboardingCheckout,
-    onboardingData.currentStep,
-    router,
     timelineChoiceLocked,
     timelineChoiceVisible,
-    trialActivationAssignmentResolved,
-    trialActivationVariant,
-    usesSummaryFirstTrial,
     visibleOrder,
-  ]);
-
-  // Enterprise authentication owns the onboarding login step. Existing saved
-  // keys and accepted workspace accounts advance silently once verified.
-  useEffect(() => {
-    if (
-      currentSlide === "login" &&
-      isManagedDeploymentResolved &&
-      isManagedDeployment &&
-      isManagedAuthenticated &&
-      !isTransitioning
-    ) {
-      void handleNextSlide();
-    }
-  }, [
-    currentSlide,
-    isManagedDeployment,
-    isManagedDeploymentResolved,
-    isManagedAuthenticated,
-    isTransitioning,
-    handleNextSlide,
   ]);
 
   // Initial hydration needs the full-page loader. A step saving completion
@@ -618,59 +382,11 @@ export default function OnboardingPage() {
             isVisible ? "opacity-100" : "opacity-0"
           }`}
         >
-          {currentSlide !== "login" && (
-            <EndowedProgress
-              step={Math.max(1, visibleOrder.indexOf(currentSlide) + 1)}
-              total={visibleOrder.length}
-              sub={currentSlide === "permissions" ? permissionsProgress : null}
-            />
-          )}
-          {currentSlide === "login" &&
-            (isManagedDeployment ? (
-              authenticationState === "license_key" ? (
-                <div className="mx-auto w-full max-w-sm">
-                  <h2 className="mb-1 text-lg font-semibold">
-                    Activate this device
-                  </h2>
-                  <p className="mb-4 text-sm text-muted-foreground">
-                    Enter the enterprise key provided by your administrator
-                  </p>
-                  <EnterpriseLicensePrompt
-                    embedded
-                    onSubmit={submitLicenseKey}
-                    onSignIn={() => selectAuthenticationMethod("account")}
-                  />
-                </div>
-              ) : authenticationState === "choice" ||
-                authenticationState === "account" ? (
-                <div className="flex flex-col items-center">
-                  {authenticationError && (
-                    <p className="mb-3 max-w-[360px] text-center font-mono text-[11px] text-destructive">
-                      {authenticationError}
-                    </p>
-                  )}
-                  <OnboardingLogin
-                    handleNextSlide={handleNextSlide}
-                    suppressAutoAdvance
-                  />
-                  {!managedPolicy?.requireAccountLogin && (
-                    <button
-                      type="button"
-                      onClick={() => selectAuthenticationMethod("license_key")}
-                      className="mt-3 font-mono text-xs text-muted-foreground/70 underline underline-offset-4 decoration-muted-foreground/40 transition-colors hover:text-foreground hover:decoration-foreground"
-                    >
-                      Use enterprise key
-                    </button>
-                  )}
-                </div>
-              ) : (
-                <div className="flex min-h-[400px] items-center justify-center">
-                  <div className="h-6 w-6 animate-spin rounded-full border border-foreground border-t-transparent" />
-                </div>
-              )
-            ) : (
-              <OnboardingLogin handleNextSlide={handleNextSlide} />
-            ))}
+          <EndowedProgress
+            step={Math.max(1, visibleOrder.indexOf(currentSlide) + 1)}
+            total={visibleOrder.length}
+            sub={currentSlide === "permissions" ? permissionsProgress : null}
+          />
           {currentSlide === "acquisition" && (
             <AcquisitionStep handleNextSlide={handleNextSlide} />
           )}
@@ -685,9 +401,6 @@ export default function OnboardingPage() {
           )}
           {currentSlide === "engine" && (
             <EngineStartup handleNextSlide={handleNextSlide} />
-          )}
-          {currentSlide === "plan" && (
-            <PlanSelectionStep handleNextSlide={handleNextSlide} />
           )}
           {currentSlide === "first-task" && workflowsRolloutEnabled && <FirstTaskChoice onComplete={async (mode, goal) => {
             if (mode === "workflows" && goal) {
@@ -706,7 +419,9 @@ export default function OnboardingPage() {
           }} />}
           {currentSlide === "recommended-setup" && (
             <FinalSetupStep
-              userToken={user?.token}
+              // 账号不再是首启门槛；若用户已登录，仍把既有 token 交给
+              // Composio/Gmail 连接（007 保留 Connector 的既有授权）。
+              userToken={settings.user?.token ?? null}
               handleNextSlide={handleNextSlide}
             />
           )}

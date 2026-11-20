@@ -1053,14 +1053,6 @@ async isEnterpriseBuildCmd() : Promise<boolean> {
     return await TAURI_INVOKE("is_enterprise_build_cmd");
 },
 /**
- * Whether the running local API currently enforces the rolling history window.
- * This is the authoritative app-wide value shared by every webview and backend
- * route, so detached windows do not depend on duplicating account hydration.
- */
-async isHistoryAccessRestricted() : Promise<boolean> {
-    return await TAURI_INVOKE("is_history_access_restricted");
-},
-/**
  * Check if click-through is currently enabled (Windows only)
  */
 async isOverlayClickThrough() : Promise<boolean> {
@@ -3514,13 +3506,7 @@ export type OnboardingStore = { isCompleted: boolean; completedAt: string | null
  * Current step in onboarding flow (login, intro, usecases, status)
  * Used to resume after app restart (e.g., after granting permissions)
  */
-currentStep?: string | null; firstRunSummaryPhase?: string; firstRunSummaryStartedAt?: string | null; firstRunSummaryChatId?: string | null; firstRunSummaryNotificationSentAt?: string | null; firstRunSummaryNotificationId?: string | null; firstRunSummaryError?: string | null; firstRunSummaryTelemetryVersion?: number;
-/**
- * Written only when this app version creates the install's first
- * onboarding record. Existing records deserialize to false, and reset
- * clears it, so onboarding replay can never enter the experiment.
- */
-trialActivationFreshInstall?: boolean }
+currentStep?: string | null; firstRunSummaryPhase?: string; firstRunSummaryStartedAt?: string | null; firstRunSummaryChatId?: string | null; firstRunSummaryNotificationSentAt?: string | null; firstRunSummaryNotificationId?: string | null; firstRunSummaryError?: string | null; firstRunSummaryTelemetryVersion?: number }
 /**
  * Snapshot of a pending update, exposed to the frontend via
  * `get_pending_update`. The banner queries this on mount so it can hydrate

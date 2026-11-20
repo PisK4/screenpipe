@@ -31,12 +31,9 @@ import {
 import { runDailySummaryWithPi } from "@/lib/daily-summary-pi";
 import {
 	presentQuotaError,
-	QUOTA_PLAN_LABELS,
 	type QuotaErrorType,
 	type QuotaUpgradeAction,
 } from "@/lib/chat/quota-errors";
-import { formatAllowanceReset } from "@/lib/hooks/use-usage-status";
-import { openExternalUrl } from "@/lib/open-external-url";
 import { useSettings } from "@/lib/hooks/use-settings";
 import { cn } from "@/lib/utils";
 import { commands, type AIPreset } from "@/lib/utils/tauri";
@@ -137,9 +134,6 @@ export function TimelineDailySummary({
 	const [status, setStatus] = useState<SummaryStatus>("idle");
 	const [panelOpen, setPanelOpen] = useState(false);
 	const [error, setError] = useState("");
-	const [errorUpgrade, setErrorUpgrade] = useState<QuotaUpgradeAction | null>(
-		null,
-	);
 	const [copied, setCopied] = useState(false);
 	const abortRef = useRef<AbortController | null>(null);
 	const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -175,7 +169,6 @@ export function TimelineDailySummary({
 		setSummary(cached);
 		setStatus(cached ? "complete" : "idle");
 		setError("");
-		setErrorUpgrade(null);
 		setCopied(false);
 		setPanelOpen(false);
 
@@ -191,7 +184,6 @@ export function TimelineDailySummary({
 				setPanelOpen(true);
 				setStatus("error");
 				setError(ui("No AI model is configured. Choose one in Settings."));
-				setErrorUpgrade(null);
 				return;
 			}
 
@@ -205,7 +197,6 @@ export function TimelineDailySummary({
 			setStatus("gathering");
 			setSummary("");
 			setError("");
-			setErrorUpgrade(null);
 			setCopied(false);
 
 			try {
@@ -236,7 +227,6 @@ export function TimelineDailySummary({
 				const presented = presentGenerationError(generationError);
 				setStatus("error");
 				setError(presented.message);
-				setErrorUpgrade(presented.upgrade);
 			}
 		},
 		[aiConnections, currentDate, dailySummaryPreset, dateId],
@@ -481,45 +471,15 @@ export function TimelineDailySummary({
 											: ui("Couldn’t create summary")}
 									</p>
 									<p className="mt-2 text-sm text-muted-foreground">{error}</p>
-									{errorUpgrade?.resetsAt &&
-										formatAllowanceReset(errorUpgrade.resetsAt) && (
-											<p className="mt-1 text-xs text-muted-foreground">
-												Limit resets{" "}
-												{formatAllowanceReset(errorUpgrade.resetsAt)}.
-											</p>
-										)}
 									<div className="mt-4 flex items-center gap-2">
-										{errorUpgrade ? (
-											<>
-												<Button
-													size="sm"
-													data-testid="daily-summary-upgrade-button"
-													onClick={() =>
-														void openExternalUrl(errorUpgrade.upgradeUrl)
-													}
-												>
-													Upgrade to{" "}
-													{QUOTA_PLAN_LABELS[errorUpgrade.requiredPlan]}
-												</Button>
-												<Button
-													variant="outline"
-													size="sm"
-													onClick={retryGeneration}
-												>
-													<RefreshCw className="mr-2 h-3.5 w-3.5" />
-													Try again
-												</Button>
-											</>
-										) : (
-											<Button
-												variant="outline"
-												size="sm"
-												onClick={retryGeneration}
-											>
-												<RefreshCw className="mr-2 h-3.5 w-3.5" />
-												Try again
-											</Button>
-										)}
+										<Button
+											variant="outline"
+											size="sm"
+											onClick={retryGeneration}
+										>
+											<RefreshCw className="mr-2 h-3.5 w-3.5" />
+											Try again
+										</Button>
 									</div>
 								</div>
 							)}

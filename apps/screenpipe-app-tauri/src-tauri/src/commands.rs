@@ -420,17 +420,6 @@ pub fn is_enterprise_build_cmd(app_handle: tauri::AppHandle) -> bool {
     is_enterprise_build(&app_handle)
 }
 
-/// Whether the running local API currently enforces the rolling history window.
-/// This is the authoritative app-wide value shared by every webview and backend
-/// route, so detached windows do not depend on duplicating account hydration.
-#[tauri::command]
-#[specta::specta]
-pub fn is_history_access_restricted(
-    state: tauri::State<'_, crate::recording::RecordingState>,
-) -> bool {
-    state.history_access.is_restricted()
-}
-
 /// Return the macOS bundle identifier of the running app
 /// (e.g. `screenpi.pe`, `screenpi.pe.beta`, `screenpi.pe.dev`,
 /// `screenpi.pe.enterprise`). The onboarding stuck-screen surfaces this so

@@ -121,8 +121,8 @@ export function DeeplinkHandler() {
           }
         }
         if (!chatId) return;
-        // The trial-activation screen does not mount Chat until the summary is
-        // opened. Preserve the requested conversation across that remount so
+        // The first-run summary panel is not mounted until Home renders.
+        // Preserve the requested conversation across that remount so
         // a notification can never land on the generic Chat starter.
         localStorage.setItem("pending-chat-conversation", chatId);
         markLearningSummaryOpened();

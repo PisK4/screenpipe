@@ -384,7 +384,7 @@ describe("TimelineDailySummary", () => {
 
 	});
 
-	it("offers a plan upgrade instead of a bare retry when the usage limit is hit", async () => {
+	it("presents a quota error as local copy without an upgrade link", async () => {
 		mocks.runDailySummaryWithPi
 			.mockReset()
 			.mockRejectedValue(
@@ -396,20 +396,20 @@ describe("TimelineDailySummary", () => {
 
 		fireEvent.click(screen.getByTestId("timeline-daily-summary-trigger"));
 
-		const upgradeButton = await screen.findByTestId(
-			"daily-summary-upgrade-button",
-		);
-		expect(upgradeButton).toHaveTextContent("Upgrade to Business");
-		expect(screen.getByText(/usage limit is reached/i)).toBeInTheDocument();
-		expect(screen.getByText(/limit resets/i)).toBeInTheDocument();
+		expect(
+			await screen.findByText(/usage limit is reached/i),
+		).toBeInTheDocument();
+		// 产品升级入口已退役：只保留本地错误说明，不发任何外链。
+		expect(
+			screen.queryByTestId("daily-summary-upgrade-button"),
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: /upgrade/i }),
+		).not.toBeInTheDocument();
 		// Raw gateway JSON must never surface.
 		expect(
 			screen.queryByText(/daily_cost_limit_exceeded/),
 		).not.toBeInTheDocument();
-
-		fireEvent.click(upgradeButton);
-		expect(mocks.openExternalUrl).toHaveBeenCalledWith(
-			"https://screenpi.pe/account/billing",
-		);
+		expect(mocks.openExternalUrl).not.toHaveBeenCalled();
 	});
 });

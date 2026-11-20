@@ -25,7 +25,6 @@ import { fixtureCloudWorkflows } from "@/lib/dev/cloud-workflows-fixture";
 import { useSettings } from "@/lib/hooks/use-settings";
 import { useEnterpriseBuildStatus } from "@/lib/hooks/use-is-enterprise-build";
 import { WorkflowModelSelector } from "./workflow-model-selector";
-import { WorkflowAccess } from "./workflow-access";
 
 function WorkflowDictation(props: WorkflowComposerAccessoryProps) {
   const { isMac } = usePlatform();
@@ -62,8 +61,6 @@ export function DeviceWorkflows({ active, fullscreen = false, onModeChange, reco
     workflowReviewOpened(reviewRequest, found);
     setReviewRequest(undefined);
   }, [reviewRequest]);
-  const [accessRequested, setAccessRequested] = useState(false);
-  const [analysisUnavailableReason, setAnalysisUnavailableReason] = useState<string | undefined>(platform.managesAnalysis ? "Checking workflow access…" : undefined);
   const [shareArtifact, setShareArtifact] = useState<ConnectedShareArtifact | null>(null);
   const openShare = useCallback((workflow: WorkflowMap) => setShareArtifact(createWorkflowShareArtifact(workflow)), []);
   const shareDocument: NonNullable<WorkflowsAppProps["onShareDocument"]> = document => setShareArtifact(createLibraryShareArtifact(document));
@@ -90,8 +87,8 @@ export function DeviceWorkflows({ active, fullscreen = false, onModeChange, reco
         onConnectionClose={closeConnections}
       />}
 
-      <WorkflowsApp desktopAppearance modelControl={<WorkflowModelSelector preference={platform.modelPreference} />} readyWorkflowIds={readyWorkflowIds} reviewRequest={reviewRequest} onReviewRequestHandled={handleReview} onAnalysisUnavailable={() => setAccessRequested(true)} analysisUnavailableReason={analysisUnavailableReason} composerAccessory={composerAccessory} fullscreen={fullscreen} onShareWorkflow={openShare} onShareDocument={shareDocument} workflowAgentActions={workflowAgentActions} platform={platform} active={active} storageKey={null}
-        toolbarAccessory={platform.managesAnalysis ? <WorkflowAccess requested={accessRequested} onRequestChange={setAccessRequested} active={active} onAccessChange={setAnalysisUnavailableReason} /> : process.env.NEXT_PUBLIC_SCREENPIPE_WEB_DEV === "mock" ? <WorkflowTasksPrompt active={active} tasks={fixtureWorkflowTasks} /> : undefined}
+      <WorkflowsApp desktopAppearance modelControl={<WorkflowModelSelector preference={platform.modelPreference} />} readyWorkflowIds={readyWorkflowIds} reviewRequest={reviewRequest} onReviewRequestHandled={handleReview} composerAccessory={composerAccessory} fullscreen={fullscreen} onShareWorkflow={openShare} onShareDocument={shareDocument} workflowAgentActions={workflowAgentActions} platform={platform} active={active} storageKey={null}
+        toolbarAccessory={process.env.NEXT_PUBLIC_SCREENPIPE_WEB_DEV === "mock" ? <WorkflowTasksPrompt active={active} tasks={fixtureWorkflowTasks} /> : undefined}
         recordingStatus={recordingStatus} navigationFooter={navigationFooter}
         sourceControl={sourceControl} navigationBrand={<ProductSwitcher mode="workflows" onChange={onModeChange} />} />
     </TooltipProvider>

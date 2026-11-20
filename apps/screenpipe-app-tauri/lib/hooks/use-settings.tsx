@@ -20,11 +20,6 @@ import React, { createContext, useContext, useEffect, useRef, useState } from "r
 import { User } from "../utils/tauri";
 import { SettingsStore } from "../utils/tauri";
 import { installAuthInterceptor } from "../auth-guard";
-import {
-	getLocalPlanPolicy,
-	hasAppEntitlement,
-	normalizeAppUser,
-} from "@/lib/app-entitlement";
 import { screenpipeWebUrl } from "@/lib/web-url";
 import { LOCAL_EDITION } from "@/lib/local-edition";
 import type { SourceCitation } from "@/lib/source-citations";
@@ -676,43 +671,6 @@ export function upgradeAnonymousDefaultPreset(settings: Settings): boolean {
 
 const DEFAULT_AUDIO_ENGINE = "whisper-large-v3-turbo-quantized";
 
-// "Paid" = any active app entitlement (Basic / Business / Enterprise / Lifetime)
-// OR the legacy cloud-sync subscription. Broadened from `cloud_subscribed`-only so
-// every paying user — not just Cloud Sync subscribers — gets Screenpipe Cloud
-// transcription on by default. A database ID identifies an account but is not
-// a credential, so cloud defaults require the verified session token.
-const isLoggedInProUser = (user: User | null | undefined) =>
-	hasAppEntitlement(user as any) && Boolean(user?.token);
-
-const applyProCloudAudioDefaults = (settings: Settings): Settings => {
-	if (!isLoggedInProUser(settings.user)) return settings;
-	if ((settings as any)._proCloudAudioDefaultsAppliedV2) return settings;
-
-	// If the user picked a non-default, non-cloud engine, they've configured audio
-	// themselves — don't flip live-meeting on or rewrite the provider behind their back.
-	// V2 marker is intentionally left unset so a later switch back to default re-evaluates.
-	// Both platform defaults count as "untouched": macOS seeds whisper-turbo, while
-	// Windows/Linux seed parakeet — without the latter, paid users on those platforms
-	// would never be auto-switched to cloud.
-	const isPlatformDefaultEngine =
-		settings.audioTranscriptionEngine === DEFAULT_AUDIO_ENGINE ||
-		settings.audioTranscriptionEngine === "parakeet";
-	const userChoseCustomEngine =
-		!isPlatformDefaultEngine &&
-		settings.audioTranscriptionEngine !== "screenpipe-cloud";
-	if (userChoseCustomEngine) return settings;
-
-	const oldCloudEngineMigrationAlreadyRan = (settings as any)._cloudEngineApplied === true;
-	if (!oldCloudEngineMigrationAlreadyRan) {
-		settings.audioTranscriptionEngine = "screenpipe-cloud";
-	}
-	settings.meetingLiveTranscriptionEnabled = true;
-	settings.meetingLiveTranscriptionProvider = "screenpipe-cloud";
-	(settings as any)._proCloudAudioDefaultsAppliedV2 = true;
-
-	return settings;
-};
-
 let DEFAULT_SETTINGS: Settings = {
             uiLocale: LOCAL_EDITION ? "zh-CN" : "system",
             uiLocalizationEnabled: LOCAL_EDITION || (process.env.NEXT_PUBLIC_SCREENPIPE_WEB_DEV === "mock"
@@ -1310,48 +1268,6 @@ function createSettingsStore() {
 			needsUpdate = true;
 		}
 
-		// Post-migration: when a logged-in Pro user is first confirmed, default
-		// both background and live transcription to Screenpipe Cloud. The marker
-		// prevents future user refreshes from overriding a manual engine choice.
-		if (isLoggedInProUser(settings.user) && !(settings as any)._proCloudAudioDefaultsAppliedV2) {
-			applyProCloudAudioDefaults(settings);
-			needsUpdate = true;
-		}
-
-		// Post-migration: if user becomes pro and the Chat preset is still on the
-		// non-pro fallback (Sonnet), upgrade it to Opus 5.
-		// Guards:
-		//   - only touches the preset with id === "chat" (leaves user-created presets alone)
-		//   - only if provider is still screenpipe-cloud and model is exactly the seeded
-		//     Sonnet value (prevents clobbering a manual override like glm-5)
-		//   - _chatOpusAppliedForPro flag prevents re-upgrading after user manually
-		//     switches back to something else
-		if (
-			settings.user?.cloud_subscribed &&
-			!(settings as any)._chatOpusAppliedForPro &&
-			Array.isArray(settings.aiPresets)
-		) {
-			let upgraded = false;
-			settings.aiPresets = settings.aiPresets.map((p: any) => {
-				if (
-					p?.id === "chat" &&
-					p?.provider === "screenpipe-cloud" &&
-					p?.model === "claude-sonnet-4-5"
-				) {
-					upgraded = true;
-					return { ...p, model: "claude-opus-5" };
-				}
-				return p;
-			});
-			if (upgraded) {
-				(settings as any)._chatOpusAppliedForPro = true;
-				needsUpdate = true;
-			}
-		}
-
-		// Migration: retired hosted Claude presets keep working on the current
-		// model lanes. Cloud presets use Luna; direct Anthropic BYOK presets use
-		// Sonnet 5 because that endpoint cannot route to an OpenAI model.
 		if (Array.isArray(settings.aiPresets)) {
 			let migratedRetiredClaude = false;
 			settings.aiPresets = settings.aiPresets.map((p: any) => {
@@ -1432,14 +1348,6 @@ function createSettingsStore() {
 				throw new Error("Turn off Workflows sharing before changing cloud redaction.");
 			}
 			let newSettings = { ...current, ...value } as Settings;
-			if ("user" in value) {
-				// On logout / Pro→non-Pro transition, clear the V2 marker so a future
-				// Pro login re-evaluates cloud defaults (handles account switching).
-				if (!isLoggedInProUser(newSettings.user)) {
-					delete (newSettings as any)._proCloudAudioDefaultsAppliedV2;
-				}
-				newSettings = applyProCloudAudioDefaults(newSettings);
-			}
 			newSettings = applyManagedOverrides(
 				newSettings as Record<string, unknown>,
 				managedValues
@@ -1615,8 +1523,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 			const source = entitlement && typeof entitlement === "object" && !Array.isArray(entitlement)
 				? entitlement.source : null;
 			return JSON.stringify([
-				user?.id, user?.enterprise_account,
-				getLocalPlanPolicy(user as any), source,
+				user?.id, user?.enterprise_account, source,
 			]);
 		};
 		let previousUser = modeKey(settings.user);
@@ -1993,23 +1900,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 				throw new Error("account session was rejected by the server");
 			}
 
-			const userData = normalizeAppUser(data.user, token) as User;
-			const localPlanPolicy = getLocalPlanPolicy(userData as any);
-			if (localPlanPolicy === "unknown") {
-				// Preserve the authenticated identity so the user can retry, but
-				// replace any cached paid state with this unknown state immediately.
-				// setCloudToken then refreshes the native PipeManager's safe cap.
-				await updateSettings({ user: userData }, requestStillCurrent);
-				if (!requestStillCurrent()) return;
-				try {
-					await commands.setCloudToken(token);
-				} catch (e) {
-					console.warn("failed to apply unknown-plan restrictions:", e);
-				}
-				throw new Error(
-					"account response did not contain verified free or paid plan truth",
-				);
-			}
+			const userData = { ...data.user, token } as User;
 
 			await updateSettings({ user: userData }, requestStillCurrent);
 			// Persistence can yield while logout invalidates this refresh. Never

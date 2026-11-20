@@ -17,11 +17,6 @@ import { isHostedScreenpipeProvider } from "@/lib/chat/provider-errors";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useSettings } from "@/lib/hooks/use-settings";
-import {
-  hostedAiAllowanceForModel,
-  useUsageStatus,
-} from "@/lib/hooks/use-usage-status";
-import { openBusinessUpgradeSurface } from "@/lib/upgrade-flow";
 import type { AIPreset } from "@/lib/utils/tauri";
 import type { LiveViewGenerationScope } from "@/lib/live-views/generate-live-view-with-pi";
 import { useGT } from "gt-react";
@@ -115,7 +110,6 @@ export function LiveViewAiComposer({
 
   const ui = useGT();
   const { settings } = useSettings();
-  const usage = useUsageStatus();
   const presets = useMemo(
     () => (settings.aiPresets ?? []) as AIPreset[],
     [settings.aiPresets],
@@ -130,34 +124,11 @@ export function LiveViewAiComposer({
   const hostedPresetSelected = isHostedScreenpipeProvider(
     selectedPreset?.provider,
   );
-  const cloudflareAllowance = hostedAiAllowanceForModel(
-    usage,
-    selectedPreset?.model,
-  );
-  const quotaExhausted = Boolean(
-    selectedPreset?.provider === "screenpipe-cloud" &&
-    usage &&
-    (usage.hosted_ai?.allowance_managed_by === "cloudflare"
-      ? cloudflareAllowance?.remaining_percent === 0
-      : usage.remaining <= 0),
-  );
-  // 旧 Cloud 的修复状态优先于配额/升级：升级无法恢复已移除的 Cloud，
-  // 修复选择器必须始终可见可点。
-  const hostedUsageExhausted = quotaExhausted && !hostedPresetSelected;
-  const canUpgrade = Boolean(
-    hostedUsageExhausted &&
-    usage?.upgrade_eligible === true &&
-    usage.upsell_banner !== false &&
-    usage.tier !== "subscribed" &&
-    usage.tier !== "business_max" &&
-    usage.tier !== "business_ultra",
-  );
   const canSubmit = Boolean(
-    prompt.trim() && selectedPreset && !hostedPresetSelected && !busy && !hostedUsageExhausted,
+    prompt.trim() && selectedPreset && !hostedPresetSelected && !busy,
   );
   const compactExpanded =
     compact &&
-    !hostedUsageExhausted &&
     (compactFocused || busy || Boolean(feedback));
   // Keep the model control independent from the textarea's focus disclosure.
   // Radix renders its menu in a portal, so hiding this row on blur can make the
@@ -165,7 +136,6 @@ export function LiveViewAiComposer({
   // 修复状态下即使 busy/feedback 也不隐藏入口，否则用户无法改选连接。
   const compactOptionsVisible =
     compact &&
-    (!hostedUsageExhausted || hostedPresetSelected) &&
     (hostedPresetSelected || (!busy && !feedback));
   const intent = inferLiveViewGenerationIntent(
     prompt,
@@ -193,7 +163,7 @@ export function LiveViewAiComposer({
     <div
       data-testid="live-view-ai-composer"
       onFocusCapture={() => {
-        if (compact && !hostedUsageExhausted) setCompactFocused(true);
+        if (compact) setCompactFocused(true);
       }}
       onBlurCapture={(event) => {
         if (
@@ -222,7 +192,7 @@ export function LiveViewAiComposer({
           data-testid="live-view-ai-prompt"
           autoFocus={autoFocus}
           value={prompt}
-          disabled={busy || hostedUsageExhausted}
+          disabled={busy}
           rows={compactExpanded ? 2 : compact ? 1 : 3}
           maxLength={1_500}
           className={
@@ -235,9 +205,7 @@ export function LiveViewAiComposer({
           placeholder={
             hostedPresetSelected
               ? ui("Select an AI connection to repair this preset.")
-              : hostedUsageExhausted
-                ? ui("AI limit reached")
-                : compact
+              : compact
                   ? ui("Ask AI to change this Live View...")
                   : ui("For example: show how I spend my time and what changed this week")
           }
@@ -252,38 +220,25 @@ export function LiveViewAiComposer({
             }
           }}
         />
-        {compact &&
-          (canUpgrade ? (
-            <Button
-              data-testid="live-view-ai-upgrade"
-              type="button"
-              size="sm"
-              className="h-10 shrink-0 rounded-md px-3 text-xs"
-              onClick={() =>
-                void openBusinessUpgradeSurface("live-view-ai-composer")
-              }
-            >
-              Upgrade
-            </Button>
-          ) : (
-            <Button
-              data-testid="live-view-ai-generate"
-              type="button"
-              size="icon"
-              className="h-10 w-10 shrink-0 rounded-md"
-              aria-label={actionLabel}
-              title={actionLabel}
-              disabled={busy ? !onCancel : !canSubmit}
-              onClick={busy ? onCancel : () => void submit()}
-            >
-              {busy ? (
-                <X className="h-3.5 w-3.5" />
-              ) : (
-                <ArrowUp className="h-3.5 w-3.5" />
-              )}
-              <span className="sr-only">{actionLabel}</span>
-            </Button>
-          ))}
+        {compact && (
+          <Button
+            data-testid="live-view-ai-generate"
+            type="button"
+            size="icon"
+            className="h-10 w-10 shrink-0 rounded-md"
+            aria-label={actionLabel}
+            title={actionLabel}
+            disabled={busy ? !onCancel : !canSubmit}
+            onClick={busy ? onCancel : () => void submit()}
+          >
+            {busy ? (
+              <X className="h-3.5 w-3.5" />
+            ) : (
+              <ArrowUp className="h-3.5 w-3.5" />
+            )}
+            <span className="sr-only">{actionLabel}</span>
+          </Button>
+        )}
       </div>
       {compact ? (
         <div
@@ -338,40 +293,26 @@ export function LiveViewAiComposer({
               </span>
             )}
           </div>
-          {canUpgrade ? (
-            <Button
-              data-testid="live-view-ai-upgrade"
-              type="button"
-              size="sm"
-              className="h-8 rounded-md"
-              onClick={() =>
-                void openBusinessUpgradeSurface("live-view-ai-composer")
-              }
-            >
-              Upgrade
-            </Button>
-          ) : (
-            <Button
-              data-testid="live-view-ai-generate"
-              type="button"
-              size="sm"
-              className="h-8 rounded-md"
-              disabled={busy ? !onCancel : !canSubmit}
-              onClick={busy ? onCancel : () => void submit()}
-            >
-              {busy ? (
-                <>
-                  <X className="mr-1.5 h-3.5 w-3.5" />
-                  <span>Stop</span>
-                </>
-              ) : (
-                <>
-                  <span className="mr-1.5">Update Live View</span>
-                  <ArrowUp className="h-3.5 w-3.5" />
-                </>
-              )}
-            </Button>
-          )}
+          <Button
+            data-testid="live-view-ai-generate"
+            type="button"
+            size="sm"
+            className="h-8 rounded-md"
+            disabled={busy ? !onCancel : !canSubmit}
+            onClick={busy ? onCancel : () => void submit()}
+          >
+            {busy ? (
+              <>
+                <X className="mr-1.5 h-3.5 w-3.5" />
+                <span>Stop</span>
+              </>
+            ) : (
+              <>
+                <span className="mr-1.5">Update Live View</span>
+                <ArrowUp className="h-3.5 w-3.5" />
+              </>
+            )}
+          </Button>
         </div>
       )}
       {hostedPresetSelected && (
@@ -394,7 +335,7 @@ export function LiveViewAiComposer({
             <button
               key={suggestion}
               type="button"
-              disabled={busy || hostedUsageExhausted}
+              disabled={busy}
               className="border border-border px-2 py-1 text-[11px] text-muted-foreground hover:border-foreground hover:text-foreground disabled:opacity-50"
               onClick={() => setPrompt(suggestion)}
             >
