@@ -71,8 +71,6 @@ jobs:
           if-no-files-found: error
           path: |
             packages/screenpipe-mcp/installers/screenpipe-local.mcpb
-            packages/screenpipe-mcp/installers/screenpipe-cloud.zip
-            packages/screenpipe-mcp/installers/SUBMISSION.md
 
       - name: Pack contents include the gateway config module
         # npm 0.18.15 shipped with NO team-config in the tarball, so every

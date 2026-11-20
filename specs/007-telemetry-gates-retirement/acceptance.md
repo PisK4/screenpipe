@@ -607,6 +607,14 @@ T001 创建本文件时，主 checkout（`/Users/pis/workspace_intelligence/crea
 - 验证命令与结果（前置 rustup PATH、`set -o pipefail`）：`cargo check -p screenpipe-connect --all-targets` → **Finished（0 error）**；`cargo test -p screenpipe-connect` → **214 passed / 0 failed / 1 ignored**（较 T054 少 7 项，全部是被删模块的测试）；`cargo check -p screenpipe-engine -p screenpipe-core` → **Finished（0 error）**；`cd apps/screenpipe-app-tauri && bun run test:tauri --no-run` → **Finished `debug-dev`（2m41s，0 error）**。
 - 未运行/边界：旧 SSH 配置下 0 连接的运行时证据 → **not-run（T057/T062）**；远端同步持久配置字段的宽读复核 → T059。
 
+**T056 Cloud MCP 工具与云插件移除（2026-11-21，基线 `0e2abcb9b`，工作区未提交）**
+
+- 工具面：`packages/screenpipe-mcp/src/index.ts` 删除 `synced-devices`/`search-synced-content` 工具定义、两个 handler（原调用 `/data-sync/devices`、`/data-sync/search`）与使用指南的跨设备段落/示例；本地查询工具合同未改。全包 `rg` 两个工具名 → **NO_MATCH**。
+- 分发物：`plugins/screenpipe-cloud/`（`plugin.json`、`mcp.json`、`README.md`、`SUBMISSION.md`）整体删除；`scripts/build-installers.mjs` 只保留本地 `.mcpb` 打包；`src/installers.test.ts` 去掉 cloud 归档断言；`RELEASE.md`、`.github/workflows/test-mcp.yml` 上传清单、`README.md` 同步更新。
+- 技能与生成物：`crates/screenpipe-core/assets/skills/screenpipe-api/SKILL.md` 删除「Synced devices — `/data-sync/devices` 与 `/data-sync/search`」整段并修正 description；执行 `cd packages/screenpipe-mcp && bun scripts/gen-bundled-skills.mjs` 与 `cd apps/screenpipe-app-tauri && bun run skills:generate` 重建两份生成文件，`rg` 两个工具名 → **0 命中**。
+- 验证命令与结果：`cd packages/screenpipe-mcp && bun run typecheck` → **exit 0**；`bun run build` → **exit 0**；`bun run test` → **28 files / 170 passed / 0 failed**；`bun run test -- src/installers.test.ts` → **3 passed / 0 failed**；`cd apps/screenpipe-app-tauri && bun run typecheck` → **exit 0**。
+- 未运行/边界：旧客户端调用已删工具的运行时「工具不存在」验证 → T057；`http-server.ts` 仅暴露 `search_content` 未改；`team-*` 工具 → T068。
+
 ## 15. 旧数据与宽读
 
 `<未运行：T007 记录宽读静态结论；T061 写入临时数据目录 fixture 的五条加载路径、既有记录与媒体保留、SQLite `PRAGMA integrity_check`、媒体哈希对比。>`

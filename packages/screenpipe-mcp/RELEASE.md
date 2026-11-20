@@ -75,12 +75,11 @@ in the README):
 
 ## Installable artifacts
 
-`bun run build:installers` builds the local Claude Desktop `.mcpb` and the
-portable cloud plugin ZIP from an explicit allowlist. The release workflow uses
-this same builder, preserves the existing `screenpipe-mcp.mcpb` download name,
-and attaches `screenpipe-cloud.zip`. PR CI uploads both tested installers as the
-`screenpipe-mcp-installers` artifact. Neither build nor PR CI publishes them to
-an AI app directory. Cloud OAuth acceptance and directory review remain separate.
+`bun run build:installers` builds the local Claude Desktop `.mcpb` from an
+explicit allowlist. The release workflow uses this same builder and preserves
+the existing `screenpipe-mcp.mcpb` download name. PR CI uploads the tested
+installer as the `screenpipe-mcp-installers` artifact. Neither build nor PR CI
+publishes it to an AI app directory.
 
 ## Before releasing
 
