@@ -552,6 +552,13 @@ T001 创建本文件时，主 checkout（`/Users/pis/workspace_intelligence/crea
 - 验证（前置 rustup PATH、`set -o pipefail`）：`bun run test:tauri --no-run` → **exit 0**；`bun run bindings:check` → **1 passed**（`lib/utils/tauri.ts` 无需变更）；`bun run typecheck` → **exit 0**；`bun run test:tauri enterprise` → **2 passed / 0 failed**，两项均为 `store::tests` 的 T052 字段测试；`rg` 复查保留源码无 `enterprise_policy`/`enterprise_sync`/`app_mode`/`telemetry_context` 引用。
 - 未运行：残留 `enterprise.json`/license ingest env fixture 启动、0 企业请求/心跳/上传 → T051；全仓残留与交付链 → T049；Cargo 特性/依赖 → T050。
 
+**T049 交付链与运行时入口收尾（2026-11-20，基线 `042e4a9e9`）**：企业打包、安装、CI、mock 与简化 UI 路由从个人版移除。
+- 删除 23 个交付文件：`tauri.enterprise.conf.json`、`tauri.enterprise-persistent.conf.json`、`windows/enterprise-installer.nsi`、`windows/persistent-hooks.nsh`、`windows/persistence-supervisor/`、`macos/persistence/`、`scripts/enterprise-installer.test.ts`、`scripts/windows-enterprise-installer.integration.ps1`、`scripts/windows-uninstall-data.integration.ps1`、`e2e/mock-updates/windows-persistence-server.ts`、`.github/workflows/release-enterprise.yml`；`Cargo.toml` 移除 supervisor member，`Cargo.lock` −25 行。
+- 队列/脚本：`native-build-queue.ts` 删除 5 个 persistence/enterprise 模式与 6 个辅助函数，usage 为 `<dev|build|e2e|signed|packaged-updater|test|status>`；`package.json` 删除 5 个企业脚本；`knip.json`/`coverage-map.json`/`COVERAGE.md` 删除死条目；`linux-appimage-smoke.yml` 改用 `tauri.prod.conf.json` 作 Linux 发布基准并保留 updater 关闭。
+- 运行时：删除 `shortcut-reminder` 的 `?simplified=true` 路由分支与测试；`pi.rs` 删除 `ensure_enterprise_team_skill` 及 `--skill` 注入；`authorized_start.rs` 去掉 `enterprise:` 日志前缀。
+- 验证（前置 rustup PATH、`set -o pipefail`）：`bun run bindings:check` → **1 passed**，生成绑定企业命令/`ManagedTeamSkill*` NO_MATCH；`bun run test:tauri --no-run` → **exit 0**；`bun run test:tauri enterprise` → **2 passed / 0 failed**（T052 store 字段）；`bun run typecheck` → **exit 0**；`bun test scripts/native-build-queue.test.ts` → **6 pass**；定向 vitest → **51 passed**。
+- 残留分类：`enterprise_account` 等字段 → T052；`recovery_log::MEASUREMENT_FAILED`、Swift/Win `simplifiedUI` 解析、`skills.rs` managed-team 死代码 → T059；`evals/coding-agent` 历史夹具 → T058；`workflows-web` 企业预览与 runner 允许列表 → 范围外；`test:tauri enterprise` 运行时 fixture 与 0 企业请求 → T051。
+
 ## 14. 同步
 
 `<未运行：T052–T057 写入 `cargo test -p screenpipe-engine && -p screenpipe-core && -p screenpipe-connect`、`test:tauri data_sync`/`sync`、前端测试与 MCP 测试；旧 token/设备/队列 fixture 启动结论、路由与工具不存在的验证。>`

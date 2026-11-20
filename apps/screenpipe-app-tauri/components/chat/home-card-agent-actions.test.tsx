@@ -7,7 +7,6 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import tauriConfig from "../../src-tauri/tauri.conf.json";
 import productionConfig from "../../src-tauri/tauri.prod.conf.json";
-import enterpriseConfig from "../../src-tauri/tauri.enterprise.conf.json";
 import {
   agentHandoffTargetForPrompt,
   handoffTargets,
@@ -213,7 +212,6 @@ describe("HomeCardAgentActions", () => {
   it.each([
     ["development", tauriConfig],
     ["production", productionConfig],
-    ["enterprise", enterpriseConfig],
   ])("allows home-card deeplinks in the %s shell config", (_, config) => {
     // Release workflows replace the base config, so each packaged config
     // must retain the same narrow shell allowlist.
