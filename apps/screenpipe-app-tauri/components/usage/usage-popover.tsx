@@ -24,7 +24,6 @@ import { useGT } from "gt-react";
 export function UsagePopover({
   sessionId,
 }: {
-  activePreset: unknown;
   sessionId: string | null;
 }) {
   const ui = useGT();

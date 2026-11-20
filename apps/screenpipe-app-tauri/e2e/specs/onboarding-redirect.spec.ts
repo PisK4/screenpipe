@@ -135,9 +135,9 @@ const signupFree = () => startupAuthenticationStatus === "not_required";
       if (signupFree()) this.skip();
       // The page has a top-level isLoading branch that shows only a
       // spinner — guard against the test passing while the user actually
-      // sees nothing useful. Asserting visible text from login-gate.tsx
-      // (the brand wordmark + tagline) catches both "spinner never
-      // resolved" and "login component threw and got unmounted".
+      // sees nothing useful. The login gate was deleted in 007; this hosted
+      // branch now asserts the generic shell wordmark and is superseded by
+      // the local first-run E2E in T063.
       const bodyText = ((await browser.execute(
         () => document.body?.innerText || "",
       )) as string).toLowerCase();

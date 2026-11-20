@@ -22,7 +22,6 @@ import {
 import { timelineTimestampFromDeepLink } from "@/lib/timeline-deeplink";
 import { describeDeepLinkForLog } from "@/lib/utils/deep-link-log";
 import { rememberSelectedLiveViewDashboard } from "@/lib/live-views/onboarding-activation";
-import { isBusinessSubscriptionPurchaseDeepLink } from "@/lib/utils/purchase-deep-link";
 import { localFetch } from "@/lib/api";
 import { foregroundAfterOAuth } from "@/lib/connections/foreground-oauth";
 import { settingsSectionFromDeepLink } from "@/lib/utils/settings-deep-link";
@@ -77,8 +76,7 @@ export function DeeplinkHandler() {
   const { toast } = useToast();
   const { setShowChangelogDialog } = useChangelogDialog();
   const { open: openStatusDialog } = useStatusDialog();
-  const { settings, loadUser, reloadStore } = useSettings();
-  const userToken = settings.user?.token;
+  const { loadUser, reloadStore } = useSettings();
   const setPendingNavigation = useTimelineStore((s) => s.setPendingNavigation);
 
   useEffect(() => {
@@ -203,62 +201,6 @@ export function DeeplinkHandler() {
             toast({
               title: ui("Failed to load user"),
               description: msg || ui("Unknown error"),
-            });
-          }
-        }
-      }
-
-      // Hosted Stripe Checkout returns through the website, whose "return to
-      // screenpipe" button opens this link. Refresh the authenticated account
-      // against Stripe-backed entitlement immediately instead of relying only
-      // on AccountSection's background poll.
-      if (isBusinessSubscriptionPurchaseDeepLink(parsedUrl)) {
-        await commands.showWindowActivated({ Home: { page: "account" } });
-        if (userToken) {
-          try {
-            await loadUser(userToken, true);
-            toast({
-              title: ui("Subscription active"),
-              description: ui("Screenpipe Business is ready"),
-            });
-          } catch (error) {
-            const msg = error instanceof Error ? error.message : String(error);
-            toast({
-              title: ui("Couldn't refresh subscription"),
-              description: msg || ui("Try signing in again"),
-              variant: "destructive",
-            });
-          }
-        } else {
-          toast({
-            title: ui("Sign in to finish"),
-            description: ui("Open Account and sign in with the email used at checkout"),
-          });
-        }
-      }
-
-      // Handle subscription activation deep link.
-      // Louis's email/success page can include:
-      //   screenpipe://subscription-success?purchase_token=<token>
-      // This lets existing app users activate pro without re-logging in.
-      if (
-        parsedUrl.host === "subscription-success" ||
-        parsedUrl.pathname?.includes("subscription-success")
-      ) {
-        const purchaseToken = parsedUrl.searchParams.get("purchase_token");
-        if (purchaseToken) {
-          try {
-            await loadUser(purchaseToken);
-            toast({
-              title: ui("Welcome to screenpipe business!"),
-              description: ui("Your subscription is now active"),
-            });
-          } catch (error) {
-            const msg = error instanceof Error ? error.message : String(error);
-            toast({
-              title: ui("Activation failed"),
-              description: msg || ui("Try logging out and back in"),
-              variant: "destructive",
             });
           }
         }
@@ -659,7 +601,6 @@ export function DeeplinkHandler() {
     loadUser,
     reloadStore,
     setPendingNavigation,
-    userToken,
   ]);
 
   return null; // This component doesn't render anything

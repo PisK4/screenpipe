@@ -26,10 +26,6 @@ vi.mock("@/lib/hooks/use-team", () => ({
     pushConfig: mocks.pushConfig,
   }),
 }));
-vi.mock("@/lib/hooks/use-usage-status", () => ({ useUsageStatus: () => null }));
-vi.mock("@/lib/hooks/use-model-upsell-gating", () => ({
-  useModelUpsellGating: () => false,
-}));
 vi.mock("@/lib/acp-rollout", () => ({
   useAcpRolloutEnabled: () => false,
   useSelectableAcpAdapters: () => [],

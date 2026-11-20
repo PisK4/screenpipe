@@ -207,10 +207,7 @@ export function ComposerControlsRow({
           hideModeControl
         />
       )}
-      <UsagePopover
-        activePreset={modelControls.activePreset}
-        sessionId={modelControls.currentQueueSessionId}
-      />
+      <UsagePopover sessionId={modelControls.currentQueueSessionId} />
       {dictation && <ComposerDictationControl {...dictation} />}
       <Button
         type={sendButton.isStopMode ? "button" : "submit"}

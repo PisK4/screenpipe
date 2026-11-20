@@ -29,11 +29,6 @@ vi.mock("@/lib/hooks/use-settings", () => ({
   }),
 }));
 
-vi.mock("@/lib/hooks/use-usage-status", () => ({
-  hostedAiAllowanceForModel: () => null,
-  useUsageStatus: () => null,
-}));
-
 vi.mock("@/lib/hooks/use-pi-models", () => ({
   usePiModels: () => ({
     piModels: [],
@@ -42,9 +37,6 @@ vi.mock("@/lib/hooks/use-pi-models", () => ({
   }),
 }));
 
-vi.mock("@/lib/hooks/use-model-upsell-gating", () => ({
-  useModelUpsellGating: () => false,
-}));
 
 vi.mock("@/lib/hooks/use-managed-policy", () => ({
   useManagedPolicy: () => ({

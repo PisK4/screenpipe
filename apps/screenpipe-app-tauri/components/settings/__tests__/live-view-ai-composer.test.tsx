@@ -16,20 +16,10 @@ const mocks = vi.hoisted(() => ({
       },
     ] as Array<Record<string, unknown>>,
   },
-  usage: null as Record<string, unknown> | null,
 }));
 
 vi.mock("@/lib/hooks/use-settings", () => ({
   useSettings: () => ({ settings: mocks.settings }),
-}));
-
-vi.mock("@/lib/hooks/use-usage-status", () => ({
-  hostedAiAllowanceForModel: () => null,
-  useUsageStatus: () => mocks.usage,
-}));
-
-vi.mock("@/lib/upgrade-flow", () => ({
-  openBusinessUpgradeSurface: vi.fn(),
 }));
 
 vi.mock("@/components/rewind/ai-presets-selector", () => ({
@@ -52,7 +42,6 @@ import { LiveViewAiComposer } from "../live-view-ai-composer";
 
 describe("LiveViewAiComposer", () => {
   beforeEach(() => {
-    mocks.usage = null;
     mocks.settings = {
       aiPresets: [{ id: "auto", provider: "screenpipe-cloud", model: "auto" }],
     };

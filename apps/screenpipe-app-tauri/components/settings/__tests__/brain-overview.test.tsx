@@ -31,8 +31,6 @@ const mocks = vi.hoisted(() => ({
   localFetch: vi.fn(),
   toast: vi.fn(),
   refetchPipes: vi.fn(),
-  usageState: null as any,
-  openBusinessUpgradeSurface: vi.fn(),
   selectorPresetId: { current: "quality" },
   listeners: new Map<string, (event: { payload: any }) => void>(),
 }));
@@ -123,13 +121,6 @@ vi.mock("@/lib/hooks/use-settings", () => ({
       ],
     },
   }),
-}));
-vi.mock("@/lib/hooks/use-usage-status", () => ({
-  useUsageStatus: () => mocks.usageState,
-  hostedAiAllowanceForModel: () => null,
-}));
-vi.mock("@/lib/upgrade-flow", () => ({
-  openBusinessUpgradeSurface: mocks.openBusinessUpgradeSurface,
 }));
 vi.mock("@/lib/hooks/use-health-check", () => ({
   useHealthCheck: () => ({
@@ -348,10 +339,8 @@ const processMapTemplate = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.usageState = null;
   mocks.selectorPresetId.current = "quality";
   mocks.listeners.clear();
-  mocks.openBusinessUpgradeSurface.mockResolvedValue(undefined);
   Object.defineProperty(window, "localStorage", {
     configurable: true,
     value: localStorageMock,
@@ -856,15 +845,6 @@ describe("BrainOverview", () => {
     // 旧 Cloud 已不可执行，升级无法恢复它；修复选择器必须优先于配额/升级。
     localStorage.setItem(ACTIVE_AI_PRESET_STORAGE_KEY, "quality");
     mocks.selectorPresetId.current = "auto";
-    mocks.usageState = {
-      tier: "logged_in",
-      used_today: 30,
-      limit_today: 30,
-      remaining: 0,
-      resets_at: "2026-08-03T00:00:00.000Z",
-      upsell_banner: true,
-      upgrade_eligible: true,
-    };
     mocks.listBrainViews.mockResolvedValue({
       status: "ok",
       data: [populatedView],
@@ -889,7 +869,6 @@ describe("BrainOverview", () => {
     );
     expect(screen.getByTestId("model-selector")).toBeVisible();
     expect(screen.queryByTestId("live-view-ai-upgrade")).toBeNull();
-    expect(mocks.openBusinessUpgradeSurface).not.toHaveBeenCalled();
   });
 
   it("adopts the persisted replacement after its selected preset is deleted", async () => {

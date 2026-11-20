@@ -5,10 +5,6 @@
 import { msg } from "gt-react";
 import { englishUiMessage, type UiMessage } from "@/lib/i18n/message";
 
-import {
-  parseQuotaUpgradeAction,
-  type QuotaUpgradeAction,
-} from "@/lib/chat/quota-errors";
 import { parsePipeError, type PipeErrorType } from "@/lib/pipe-errors";
 
 /** How often to re-read summary status while a run is in flight. */
@@ -178,8 +174,6 @@ export interface MeetingSummaryFailurePresentation {
   /** Short, explicit heading for the persistent recovery surface. */
   title: string;
   copy: string;
-  /** Validated plan-upgrade action when the gateway offered one. */
-  upgrade: QuotaUpgradeAction | null;
   /** Whether "retry summary" is a sensible primary action for this failure. */
   retryable: boolean;
   /** Whether choosing another summary model is a useful recovery path. */
@@ -215,7 +209,6 @@ export function meetingSummaryFailure(
       kind: "nothing_to_summarize",
       title: ui(msg("Nothing to summarize")),
       copy: ui(msg("No speech was captured for this meeting, so there's no summary. Anything recorded stays saved on this note.")),
-      upgrade: null,
       retryable: false,
       changeModelRecommended: false,
     };
@@ -225,7 +218,6 @@ export function meetingSummaryFailure(
       kind: "summary_not_saved",
       title: ui(msg("Summary didn't save")),
       copy: ui(msg("The summary run finished but nothing landed on this meeting. Your transcript is safe — retry to summarize again.")),
-      upgrade: null,
       retryable: true,
       changeModelRecommended: false,
     };
@@ -235,7 +227,6 @@ export function meetingSummaryFailure(
       kind: "auth_failed",
       title: ui(msg("AI provider needs attention")),
       copy: ui(msg("The configured summary model couldn't authenticate with its AI provider. Choose another model or check its API key. Your meeting and transcript are safe.")),
-      upgrade: null,
       retryable: false,
       changeModelRecommended: true,
     };
@@ -243,7 +234,6 @@ export function meetingSummaryFailure(
   const kind =
     RUST_ERROR_TYPE_MAP[normalizedErrorType] ??
     parsePipeError(`${execution.error_type ?? ""} ${errorMessage}`.trim()).type;
-  const upgrade = parseQuotaUpgradeAction(errorMessage);
 
   switch (kind) {
     case "rate_limit":
@@ -251,8 +241,7 @@ export function meetingSummaryFailure(
         kind,
         title: ui(msg("AI is temporarily rate-limited")),
         copy: ui(msg("AI is temporarily rate-limited. Retry in a moment — your meeting and transcript are safe.")),
-        upgrade: null,
-        retryable: true,
+          retryable: true,
         changeModelRecommended: true,
       };
     case "daily_limit":
@@ -261,17 +250,15 @@ export function meetingSummaryFailure(
       return {
         kind,
         title: ui(msg("AI usage limit reached")),
-        copy: ui(msg("The configured summary model hit your AI usage limit. Upgrade for a higher limit, or choose a local model or one with your own provider key. Your meeting and transcript are safe.")),
-        upgrade,
+        copy: ui(msg("The configured summary model hit its usage limit. Choose a local model or one with your own provider key. Your meeting and transcript are safe.")),
         retryable: false,
         changeModelRecommended: true,
       };
     case "model_not_allowed":
       return {
         kind,
-        title: ui(msg("Summary model not included")),
-        copy: ui(msg("Your plan doesn't include the configured summary model. Choose an included model or upgrade. Your meeting and transcript are safe.")),
-        upgrade,
+        title: ui(msg("Summary model unavailable")),
+        copy: ui(msg("The configured summary model isn't available for this provider. Choose another model or check its API key. Your meeting and transcript are safe.")),
         retryable: false,
         changeModelRecommended: true,
       };
@@ -280,8 +267,7 @@ export function meetingSummaryFailure(
         kind,
         title: ui(msg("Summary could not be generated")),
         copy: ui(msg("Your meeting and transcript are safe. Retry when you're ready.")),
-        upgrade: null,
-        retryable: true,
+          retryable: true,
         changeModelRecommended: false,
       };
   }

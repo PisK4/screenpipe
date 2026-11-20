@@ -16,7 +16,7 @@ vi.mock("@/components/chat/standalone/hooks/use-context-usage", () => ({
 }));
 
 const renderUsagePopover = () =>
-  render(<UsagePopover activePreset={null} sessionId="chat-1" />);
+  render(<UsagePopover sessionId="chat-1" />);
 
 function contextAt(percent: number): ContextUsageSnapshot {
   return {

@@ -46,9 +46,6 @@ vi.mock("@/lib/hooks/use-managed-policy", () => ({
 vi.mock("@/lib/hooks/use-pi-models", () => ({
   usePiModels: () => ({ piModels: [], isLoading: false, upgradeEligible: false }),
 }));
-vi.mock("@/lib/hooks/use-model-upsell-gating", () => ({
-  useModelUpsellGating: () => false,
-}));
 vi.mock("@/lib/acp-rollout", () => ({
   useAcpRolloutEnabled: () => mocks.acpEnabled.current,
   useSelectableAcpAdapters: () => [
