@@ -2123,6 +2123,18 @@ mod tests {
     }
 
     #[test]
+    fn an_unconfigured_default_preset_is_refused_instead_of_generated() {
+        // 首启总结与活动历史共用此后台入口：新装默认预设没有 url/model 时必须
+        // 本地失败，不能自动挑模型，也不能借账号回退到产品托管推理。
+        let settings = SettingsStore::default();
+
+        let error = provider_config(&settings, None, SYSTEM_PROMPT)
+            .expect_err("an untouched default preset must not generate");
+
+        assert_eq!(error, "No AI model is configured");
+    }
+
+    #[test]
     fn the_selected_agent_preset_wins_over_the_default_preset() {
         let settings = settings_with_presets(
             "cursor",

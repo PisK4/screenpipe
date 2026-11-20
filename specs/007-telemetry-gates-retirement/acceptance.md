@@ -478,7 +478,15 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
 - `git grep -n "analytics_enabled|analytics_id|telemetry_disabled_by_env" -- '*.rs'` → 仅剩 `crates/screenpipe-engine/src/telemetry_context.rs` 对 `SCREENPIPE_ANALYTICS_ID` 的读取（该模块最后消费者随企业面在 T048 删除；本任务已停止注入该环境变量）；`git grep -n "trial_activation_fresh_install|TRIAL_ACTIVATION|LocalPlanPolicy|restricts_paid_local_features|has_verified_free_plan|is_free_or_unattributed_user|app_entitled_or_dev|local_plan_policy" -- '*.rs'` → **NO_MATCH（exit 1）**。
 - 未做/边界：本任务**不重新生成** `lib/utils/tauri.ts`（生成绑定仍声明 `analyticsEnabled`/`analyticsId` 与 `User` 商业字段、`AIPreset.enterpriseManaged`）——此时重新生成会移除 T045 尚未清理的前端命令（如 `is_history_access_restricted`），故按 tasks.md 在 T047/T049 统一再生成；在此之前前端默认值仍会写入已删键，原生宽读按 `extra` 保留或忽略，验收不要求键消失（T007 结论）。`enterpriseManaged` 的唯一残留即该生成绑定。T043 的 Provider 选择、T045 的 entitlement/usage 前端、T048 的 `telemetry_context.rs` 未在本任务处理。
 
-`<未运行：T043–T046 写入其余过滤器与冷启动结论；只认领 SC-002 的本地可用部分。>`
+**T043（2026-11-20，基线 HEAD `7b92b8037`，`feature/local-product-cut` worktree）**：首启总结只用用户配置的 Provider（FR-012、FR-020）。
+
+- 账号/trial 分支已由 T042 在同一文件删除；复核 `first_run_summary.rs` 全文无 `account`/`cloud`/`trial`/`plan` 词面，生成只有一条路径：`activity_history::run_background_pi(app, "first-run", "pi-first-run", prompt, None, None, SYSTEM_PROMPT)`。
+- `run_background_pi` → `provider_config(&settings, None, ...)`：按设置中 `default_preset`（否则首个）选择用户配置的 preset，端点/密钥来自 preset/connection，不使用产品账号分支。新装默认种子是 `Custom` 空 `url`/`model`（id 仍为 `screenpipe-cloud` 仅为旧引用兼容）→ 返回 `"No AI model is configured"`；tick 将其写入 `firstRunSummaryError` 并保持 `writing`，60s 后重试——即未配置时不生成、不外发，符合 001「不承诺自动生成成功、保留 writing/延迟重试、不加 Cloud fallback」。
+- 新增回归 `activity_history::tests::an_unconfigured_default_preset_is_refused_instead_of_generated`：`SettingsStore::default()` + `selected_preset_key=None` → `expect_err("No AI model is configured")`，锁定「未配置 ≠ 自动挑模型」。
+- 命令与结果：`cd apps/screenpipe-app-tauri && bun run test:tauri activity_history`（前置 rustup PATH、`set -o pipefail`）→ **exit 0，31 passed / 0 failed / 1427 filtered**（T041 基线 30 + 新增 1）；`... first_run_summary` → **exit 0，5 passed / 0 failed / 1453 filtered**。提交前 `git status` 仅两处预期修改，无 `src-tauri/gen/schemas` 噪声。
+- 未做/边界：001 的每运行 consent UI 与 Cloud 全局拒绝属 001 分支，本工作树未合入，故不在此新增 consent 逻辑；`firstRunSummaryTelemetryVersion` 为无消费者的历史标记，字段清理归 T059 的 no-op/残留分类，本任务不动。
+
+`<未运行：T044–T046 写入其余过滤器与冷启动结论；只认领 SC-002 的本地可用部分。>`
 
 ## 13. 企业
 

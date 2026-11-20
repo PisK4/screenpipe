@@ -338,6 +338,8 @@ async fn tick(app: &AppHandle, state: &FirstRunSummaryState) -> Result<(), Strin
     info!(elapsed_seconds, "first-run summary: evidence ready; starting native generation");
     update_state(app, "writing", None, None)?;
     let facts = build_facts(&snapshot, elapsed_seconds);
+    // 生成只走用户配置的 Provider：预设由设置决定；未配置时共享后台入口返回本地错误，
+    // 按既有 writing/延迟重试处理，不自动挑模型，也不回退产品托管推理。
     let result = activity_history::run_background_pi(
         app,
         "first-run",
