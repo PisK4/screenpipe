@@ -3954,7 +3954,7 @@ aiConnections: AIConnection[]; isLoading: boolean;
  */
 uiLocale: string;
 /**
- * Last resolved PostHog rollout decision, shared with all native surfaces.
+ * 界面本地化是否启用；本地版默认开启，所有原生界面共享该值。
  */
 uiLocalizationEnabled: boolean; devMode: boolean; ocrEngine: string; dataDir: string; embeddedLLM: EmbeddedLLM; autoStartEnabled: boolean; platform: string; disabledShortcuts: string[]; user: User; showScreenpipeShortcut: string; startRecordingShortcut: string; stopRecordingShortcut: string; startAudioShortcut: string; stopAudioShortcut: string; showChatShortcut: string; searchShortcut: string; lockVaultShortcut?: string; starSessionShortcut?: string;
 /**

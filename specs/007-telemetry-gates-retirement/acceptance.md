@@ -802,6 +802,7 @@ T001 创建本文件时，主 checkout（`/Users/pis/workspace_intelligence/crea
 - **平台证据**（Windows/Linux）：无官方队列环境时 static-only + blocked/not-run。
 - **网络运行时证据**：需权限或工具不可用时 not-run/blocked。
 - **T063 首启**：真实屏幕采集 blocked（宿主 `CGSSessionScreenIsLocked=true`，引擎日志 `deferring VisionManager until unlock`；DB 内 25 帧均为 `search-fixture` 种子，最新时间戳等于种子写入时刻，未产生真实新帧）；权限页可视截图 blocked（三项权限已授权自动前进，锁屏冻结入场动画）；原生时间线可视截图 blocked（独立 NSWindow，WebDriver 无句柄，锁屏下不能 `screencapture`）。其余旅程与门禁断言 passed，详见 §23。
+- **T064 验证失败保留**：前端 1 例时区相关失败、engine 1 例 ffmpeg 9 `-vsync` 失败、原生 3 例既有断言失败（health/skills/workflow_video）与 2 例 flaky（updates/disk_usage，复跑通过）；均相对 `Master-2` 无实现改动或为宿主环境问题，未修复、未关闭，详见 §24.2。绑定过期与未使用 Sentry 依赖已在本轮修复（§24.1）。
 
 ## 22. 收尾任务文档修订验证（2026-11-20）
 
@@ -843,3 +844,44 @@ SCREENPIPE_NO_UPDATE_CHECK=1 bun run test:e2e -- --spec e2e/specs/first-run-loca
 6. **无商业入口断言**：acquisition、权限页、Home、timeline、chat、AI 设置逐页对 body 文本检查 `sign in`/`log in`/`upgrade`/`credits`/`trial`/`invite`/`checkout`/`subscription`/`billing`/`manage plan`/`sync device`/`enterprise`，**0 命中**；截图 `evidence/T063/t063-04-recording-search.png`（Home + 本地历史入口）与其余 4 张一并作为视觉证据。
 
 **方法与限制**：截图由 WebDriver 捕获 webview（iOS/WebKit 605.1.15，macOS），非系统级录屏；宿主机锁屏会冻结入场动画，截图前仅对已渲染节点的 `opacity/transform/visibility` 做呈现性强制，不改变功能状态或数据。测试使用 debug e2e 二进制与空临时数据目录模拟全新安装，不是打包 `.app` 安装器；Windows/Linux 首启未运行（not-run）。
+
+## 24. Validation Plan 运行记录（T064）
+
+**基线**：`d62db65ed`（T063 后）。以下命令在 worktree `/Users/pis/.../screenpipe-worktrees/local-product-cut` 执行；原生命令均先 `export PATH="$HOME/.rustup/toolchains/stable-aarch64-apple-darwin/bin:$PATH"`，经机器级原生构建队列运行。T064 期间发现并修复两项收尾问题（见 §24.1），之后重跑了受影响检查；各条注明是否为最终代码版本的结果。
+
+| Validation Plan 行 | 实际命令 | 退出码 | 用例/过滤命中 | 结论 |
+|---|---|---|---|---|
+| FR-001/010/013 前端 | `cd apps/screenpipe-app-tauri && bun run test`；`bun run typecheck` | test **1**；typecheck **0** | vitest **6125 passed / 1 failed / 1 skipped（562 文件，561 passed）**；bun 子测试在同一命令内通过 | **failed（1 例时区相关）**；typecheck passed；手动冒烟由 T063 覆盖（§23） |
+| FR-002/007 原生 | `bun run test:tauri`（整包）；过滤 `analytics`/`diagnostic` 等见下 | 整包 **101**；过滤均 **0** | 整包 **1109 passed / 4 failed / 12 ignored**（lib 1125 项）；`analytics` 0/1125 filtered、`feedback` 7、`diagnostic` 37 | **failed（4 例，见 §24.2）**；无 Sentry/PostHog 发送器测试通过 |
+| FR-003 引擎/配置 | `cargo test -p screenpipe-engine`；`cargo test -p screenpipe-config` | engine **101**；config **0** | engine lib **1690 passed / 10 ignored**，integration **4+4+2 passed / 1 failed**；config **50 passed** | **failed（1 例 ffmpeg 版本，见 §24.2）**；“无统计发送”相关测试通过 |
+| FR-004 CLI wrapper | `bun test packages/cli/screenpipe/lib` | **0** | **3 pass / 0 fail** | passed |
+| FR-005 SDK | `cd packages/sdk && bun run test && bun run test:rust`；`cargo check -p screenpipe-tauri`；`SCREENPIPE_RUN_NATIVE_EXAMPLE_BUILDS=1 node --test --test-name-pattern='Tauri native example' __test__/examples_e2e.test.mjs` | 全部 **0** | Node **55 pass / 0 fail / 29 skipped**；`test:rust` **0 tests**（根包 `--lib`，按计划由桥接检查补足）；`cargo check -p screenpipe-tauri` Finished；示例编译 **1 pass / 0 fail / 0 skipped** | passed（skip 不计通过；桥接与示例编译均有证据） |
+| FR-006/015 MCP | `cd packages/screenpipe-mcp && bun run test && bun run typecheck` | **0** / **0** | **25 文件 / 155 tests passed**；typecheck passed | passed |
+| FR-008 客服/反馈 | `bun run test:tauri remote_support_logs`；`feedback`；`diagnostic` | 均 **0** | **0 / 7 / 37 passed**；0 命中由整包 1125 项覆盖 | passed；远端上传链无测试与调用 |
+| FR-009/011 acquisition | `bun run test:tauri acquisition_handoff`；`store`；`notifications` | 均 **0** | **0 / 106 / 106 passed**；0 命中由整包覆盖 | passed；旧快照/claim 不复活由 store 用例覆盖 |
+| FR-012 产品门禁 | `bun run test:tauri recording`；`activity_history`；`storage_migration`；`search_only`；`first_run_summary` | 均 **0** | **70 / 31 / 9 / 8 / 5 passed** | passed |
+| FR-014 企业托管 | `bun run test:tauri enterprise` | **0** | **0 passed / 1125 filtered** → 整包覆盖 | passed；无企业策略/心跳代码 |
+| FR-015–017 同步 | `cargo test -p screenpipe-engine`；`-p screenpipe-core`；`-p screenpipe-connect`；`bun run test:tauri data_sync`；`sync` | engine 101；core/connect **0**；data_sync **0**；sync **0** | core **729 passed / 2 ignored** + 6 integration passed；connect **214 passed / 1 ignored**；data_sync **0** → 整包；sync **7 passed** | passed（engine 的 ffmpeg 失败同 FR-003）；路由/工具删除后无同步用例 |
+| FR-018/019 旧数据/宽读 | T061 fixture 复用：`cargo run -p screenpipe-db --bin screenpipe-storage -- verify /tmp/sp007-t061/data/storage`；`bun run test:tauri store` | verify **0**；store **0** | verify `{"verified":true}`；store **106 passed / 1019 filtered** | passed；五路径与旧字段加载见 §15（T061），旧键无消费者 |
+| FR-012/019/020 热路径 | `cargo test -p screenpipe-db write_queue`；T061 注入/重启证据复用 | **0** | write_queue **39 passed / 170 filtered** | passed；后台失败/积压/重启持久写入与资源测量见 §16（T061），未重复注入真实采集 |
+| SC-001/FR-022 网络矩阵 | T062 受控端点/代理 sink/`lsof`；`sudo tcpdump` 不可用 | T062 记录 | 禁止面运行时 **0**；允许面分类；`tcpdump` **blocked** | passed（等价手段覆盖内）；载荷与短连接限制见 §17 |
+| SC-006/SC-007 破坏面/依赖 | `bun run typecheck`；`cargo check -p screenpipe-engine --all-targets`；`cargo metadata --no-deps`；`cargo tree -p screenpipe-gateway --depth 1`；`cargo tree --workspace -i screenpipe-sync`；`bun run bindings:check` | typecheck **0**；check **0**；metadata **0**；tree **0**；bindings **0** | engine check Finished（19.21s，仅 `unused import: Args` 警告）；metadata OK；gateway 依赖 `screenpipe-sync`/`screenpipe-telemetry-wire`；sync 反向仅 gateway；bindings **1 passed / 0 failed** | passed；见 §24.1 两项修复 |
+| FR-018/020 SC-005/006 结构审查 | T066 审查 + T069 复验 | 见 §18/§20 | 5 项范围内发现全部修复；范围外单列 | passed（审查记录保留） |
+
+**§24.1 T064 发现并修复的收尾问题**：
+
+1. **绑定过期（007 范围内）**：整包原生测试 `specta_bindings::tests::tauri_bindings_are_current` 失败，`lib/utils/tauri.ts` 与 Rust 生成的 `uiLocalizationEnabled` 文档注释不一致（T069 F4 改了 Rust 注释但未重新生成绑定）。执行 `bun run bindings:generate` → 仅 1 行注释差异；`bun run bindings:check` → **1 passed / 0 failed / exit 0**。随 T064 提交。
+2. **未使用依赖（T060/T064 收尾）**：`apps/screenpipe-app-tauri/package.json` 仍声明 `tauri-plugin-sentry-api`，全仓产品源码 **0** 命中（`rg` 于 `src-tauri`、`lib`、`components`、`app`）。执行 `bun remove tauri-plugin-sentry-api` → package.json 删 1 行、bun.lock 删 5 行；移除后重跑前端 `bun run test` 与 `typecheck`、原生整包，结果见上表。
+
+**§24.2 保留的 failed / blocked / not-run（未修复，均为 Master-2 既有或宿主环境）**：
+
+- 前端 `components/workflows/workflow-run-progress.test.tsx`：期望 “Sep 16”，本机时区（UTC+8）渲染为 “Sep 17”；该文件相对 `Master-2` **无 diff**；记 **failed**。
+- engine `crates/screenpipe-engine/tests/compaction_encoder_test.rs::extracts_fractional_compaction_frame_by_decoded_index`：Homebrew ffmpeg **9.0.1** 不再接受 `-vsync`（`Unrecognized option 'vsync'`）；文件相对 `Master-2` **无 diff**；记 **failed（环境）**。
+- 原生 `health::tests::overlay_failure_details_are_brief_specific_and_privacy_safe`：`MANUAL_SCREEN_CAPTURE_RECOVERY_DETAIL` 长度 52 > 测试上限 49；常量与测试相对 `Master-2` 一致；复跑仍失败；记 **failed（既有）**。
+- 原生 `skills::tests::validate_repo_rejects_junk`：`validate_repo("../etc")` 把 `..` 视为合法字符；验证函数相对 `Master-2` 未改；复跑仍失败；记 **failed（既有）**。
+- 原生 `workflow_video::tests::workflow_video_renderer_success_failure_and_cancel`：调用 Homebrew ffmpeg 9 生成视频失败；复跑仍失败；记 **failed（环境）**。
+- 原生 `updates::tests::await_safe_restart_returns_pending_on_timeout`：整包中偶发（全局 boot phase 测试顺序），单测复跑 **1 passed**；记 **flaky，整包未通过**；原始失败保留。
+- 原生 `disk_usage::tests::concurrent_callers_share_a_single_walk`：首次整包失败（8 并发未收敛为 1 次遍历），单测复跑 **1 passed**，最终整包通过；记 **flaky**。
+- `tcpdump` 需 root/`/dev/bpf*`：**blocked**，T062 已用代理 sink + `lsof` 等价覆盖并记录限制。
+- Windows/Linux 平台验证、真实断网后联网、休眠恢复、原生时间线可视截图：**not-run/blocked**，见 §17、§21、§23。
+- 真实屏幕采集在锁屏宿主上 **blocked**（§23）；T061 无法注入真实采集的项保持 blocked（§16）。
