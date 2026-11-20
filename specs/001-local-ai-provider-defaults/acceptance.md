@@ -9,7 +9,7 @@
 **规格输入**: `specs/001-local-ai-provider-defaults/`；原始研究基线 `3adbad2b958e74407e0b5bd8ec4604877180246d`，不以研究 SHA 代替验收。
 **最新结论（2026-11-20）**: T002 launcher 交付已进入共同基线，复验见 §9.3。T004 在独立实施 worktree 完成，官方队列原生回归 16 项通过，见 §9.4。T005 内部用途接线完成，默认 feature 17 项及显式 e2e feature 1 项通过，见 §9.5；用途尚未用于运行期会话校验。T006 启动准入与连接快照补差已落盘，最新定向原生回归 61 项通过，managed/personal 隔离子进程各 1 项通过；同一集合在 local-edition+e2e feature 与非 local-edition 默认 feature 下也分别通过 61 项及两个模式 probe。尚缺完整启动路径的零前置副作用与真实 App 构建矩阵证据，保持 `[ ]`，详见 §9.6。T007–T010 的实现与局部验证见 §9.7–§9.10；T011 的 PID 身份与目录约束补差及局部测试见 §9.11；T012 的新装种子收敛与去订阅重播种见 §9.12；T013 的未配置保存豁免、已绑定探测/六类错误前置与发现 origin/重定向边界见 §9.13；T014 的两个 preset 入口绑定/保真/窄屏回归见 §9.14（部分实现；连接存在时编辑器内新建/切换 ACP 入口待补）；以上任务按依赖顺序因 T006 未闭合保持 `[ ]`。绑定已生成并通过检查（§9.9），原生产品验收仍待执行。编译期共享 fixture 目前只在实施 worktree，交付时须随代码纳入同一提交树。T017–T027 的实现与局部证据已分别记录于 §9.17–§9.27；T027 已接上四类后台入口的统一门禁，真实模型请求、两种构建完整矩阵及实机录制仍未运行；T028 已完成 capture lane 接线与持久 OCR 读取，T029–T038 尚未完成，证据见 §9.28。
 
-**收尾状态修订（2026-11-20）**: 上一段保留了 T029 开始前的状态快照；当前状态以第 2 节任务表和 §9.30 为准。T028、T029、T030 已完成并分别勾选；T031–T038 仍未完成，不能由 T029 的本地化、browser mock 或 Q1 单元测试证据替代。
+**收尾状态修订（2026-11-20）**: 上一段保留了 T029 开始前的状态快照；当前状态以第 2 节任务表和 §9.32 为准。T028–T032 已完成并分别勾选；T033–T038 仍未完成，不能由本地化、browser mock、Q1 单元测试、Q2 原生矩阵或独立合同测试替代真实 App、capture 和跨平台证据。
 
 ## 1. 本轮环境、checkout 与未提交差异
 
@@ -92,6 +92,8 @@ HEAD:   a7c2174a142a92fc9a2c6c0ac7be563e0addf5f0
 | T028 | 已完成，已勾选；真实 capture 未运行 | lifecycle spec 增加显式 capture lane、macOS/TCC/设备/实例/端口/认证 fail-closed 前置、authenticated `/health` 与 OCR 持久记录读取；默认 lane 仍 `no-recording`，四类真实故障留给 T035；见 §9.28 |
 | T029 | **已完成，已勾选；真实 App 每日总结交互未运行** | `zh-CN.json` 增加 26 条接入后配置、修复、连接校验、错误和每日总结文案；`i18n:prepare` exit 0；复用 T017 的英文/窄屏/键盘证据并补中文每日总结错误截图，见 §9.29 |
 | T030 | **已完成，已勾选；真实 App 与 Provider 执行未运行** | Q1-FULL 的 19 文件 / 340 项 Vitest、每日总结 prompt eval 3 文件 / 34 项、typecheck 均 exit 0；见 §9.30 |
+| T031 | **已完成，已勾选；真实 App 与 Provider 执行未运行** | 两种构建各列出 1638 项、`local_ai_` 各 33 passed / 1 ignored，managed/personal 隔离 probe 各 1 passed；后台入口、store 恢复和独立 ACP 路由通过；见 §9.31 |
+| T032 | **已完成，已勾选；真实 App 与跨平台执行未运行** | Q5 独立 CLI/core/store 合同测试通过；Q1 组织策略/Pipe picker 与 Q2 fresh ACP 结果按记录复用；A-006 仍需 T033/T034/T036 的真实运行证据，见 §9.32 |
 
 ## 3. Provider 历史复核与决定 A（最新 launcher 交付见 §9.3）
 
@@ -232,7 +234,7 @@ Provider 已提交交付可用与 001 验收通过是两个状态。决定 A 与
 | A-003 | Chat/总结 × 本地/BYOK 执行矩阵 | T030、T033 | not-run |
 | A-004 | 多 preset 修复/恢复保真 | T022、T031、T033 | not-run |
 | A-005 | 真实 capture 在故障期间持久写入/查询/恢复 | T035 | not-run（需 TCC/设备/隔离实例） |
-| A-006 | 构建模式、组织/managed、独立 CLI/core/ACP 兼容 | T031–T032、T036 | not-run |
+| A-006 | 构建模式、组织/managed、独立 CLI/core/ACP 兼容 | T031–T032、T036 | 部分证据；整体 not-run（待 T036） |
 | A-BIND | `bindings:generate` → `bindings:check` → `typecheck` | T009、T010 | not-run |
 | A-UI | 两处编辑器、Chat、每日总结的中英文/窄屏/键盘证据 | T017、T029 | T017 已提供英文设置/连接/rewind 两入口、旧 Cloud/失效引用、375/320px 与键盘焦点证据（§9.17）；T029 补中文目录、中文每日总结错误截图与英文每日总结缓存预览观察（§9.29）。每日总结首次 consent、Cancel、Enter/Escape 仍未由此 browser mock 证明 |
 | A-BG | Activity/首启/Workflow/定时 Pipe 后台拒绝与有效路由 | T027、T031 | not-run |
@@ -1240,6 +1242,36 @@ SCREENPIPE_LOCAL_EDITION=0 SCREENPIPE_I18N_MODE=cached bun run test:tauri -- -- 
 - `pi_update_config(None, None)` 只停止 Chat 且不启动新 Pi 的合同，复用已有 T007 定向测试证据。
 
 这些测试覆盖未配置、旧 Cloud/旧 token、unknown/missing provider、有效绑定、失败分类、默认选择、重试和后台独立门禁；有效绑定使用连接派生的 endpoint/protocol/model，未向托管地址发请求。证据位置为本节命令输出、`apps/screenpipe-app-tauri/src-tauri/src/pi.rs` 的 `local_ai_` 测试及 T027 对应后台模块测试。原生测试使用合成 Settings、隔离配置目录和 loopback fixture，因此不把合成请求升级为真实 Provider 证据；真实 App、真实窗口、真实 Provider、真实 capture、TCC 与跨平台运行仍由 T033–T036 分别记录。
+
+### 9.32 T032 Q5 独立合同测试（2026-11-20，已完成；真实 App 与跨平台执行未运行）
+
+T032 复用 T030 的 Q1-FULL 结果，不重复运行组织设置策略和 Pipe picker；复用 T031 中已实际匹配且通过的 `local_ai_fresh_pi_acp_config_preserves_auth_route`，不重复启动 ACP。独立 CLI/core 测试只处理合成配置，store 测试使用临时目录和注入测试密钥，不读取用户 home、真实凭据或生产 store。
+
+在 `apps/screenpipe-app-tauri/` 下执行：
+
+```bash
+export PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH"
+cargo test --manifest-path ../../Cargo.toml -p screenpipe-engine --lib \
+  cli::presets::tests::provider_combos -- --exact --nocapture
+cargo test --manifest-path ../../Cargo.toml -p screenpipe-core --lib \
+  agents::pi::tests::test_ensure_pi_config_adds_ollama_provider \
+  -- --exact --nocapture --test-threads=1
+cargo test --manifest-path ../../Cargo.toml -p screenpipe-core --lib \
+  agents::pi::tests::custom_provider_compat_ -- --nocapture
+cargo test --manifest-path ../../Cargo.toml -p screenpipe-engine --lib \
+  cli::store_file::tests -- --nocapture
+```
+
+实际结果：
+
+- `provider_combos`：**1 passed / 0 failed / 1811 filtered，exit 0**。
+- `test_ensure_pi_config_adds_ollama_provider`：**1 passed / 0 failed / 751 filtered，exit 0**。
+- `custom_provider_compat_`：**3 passed / 0 failed / 749 filtered，exit 0**；覆盖通用 URL 和 User-Agent、AI Genesis endpoint 修复、Gemini/OpenAI endpoint 的 store 禁用。
+- `cli::store_file::tests`：**13 passed / 0 failed / 1799 filtered，exit 0**。新增 `reads_synthetic_ai_settings_without_rewriting_fields` 写入并读取隔离加密 store，确认 `settings.aiPresets`、`connectionId`、`settings.aiConnections`、合成 `apiKey` 和无关设置字段保持原值。
+
+早先使用带 `--bin screenpipe` 的过滤命令时实际匹配 **0** 项，该结果不计入通过；以上四条命令均显式使用实际包含目标测试的 lib target。测试期间没有修改独立 CLI/core/ACP 执行合同，没有向真实或收费 Provider 发请求，也没有比较真实 auth 内容或哈希。
+
+A-006 现有 Q1/Q2/CLI/core/store 合同证据已补齐，但仍不是整体通过：真实桌面 E2E 由 T033/T034 运行，Windows/Linux 和 macOS 平台边界由 T036 记录。
 
 ## 10. 边界声明
 
