@@ -62,33 +62,10 @@ export const aiPresetSchema = z.object({
   maxContextChars: z.number().int().min(1000, "Must be at least 1,000 characters").max(8000000, "Cannot exceed 8,000,000 characters"),
 });
 
-const aecModeSchema = z.enum(["off", "screenpipe", "macos", "windows"]);
 const domainRuleSchema = z.object({
   domain: z.string().min(3),
   includeSubdomains: z.boolean(),
   excludedSubdomains: z.array(z.string()),
-}).strict();
-const booleanRemotePolicySchema = z.object({
-  defaultEnabled: z.boolean(),
-  forceDisabled: z.boolean(),
-}).strict();
-const remoteControlPreferencesSchema = z.object({
-  semanticContext: z.boolean().nullable(),
-  coreAudioSystemAudio: z.boolean().nullable(),
-  smartRecording: z.boolean().nullable(),
-  aecMode: aecModeSchema.nullable(),
-}).strict();
-const remoteControlPolicySchema = z.object({
-  schemaVersion: z.literal(1),
-  boolean: z.object({
-    semanticContext: booleanRemotePolicySchema,
-    coreAudioSystemAudio: booleanRemotePolicySchema,
-    smartRecording: booleanRemotePolicySchema,
-  }).strict(),
-  aecMode: z.object({
-    defaultValue: aecModeSchema,
-    forceDisabled: z.boolean(),
-  }).strict(),
 }).strict();
 
 export const settingsStoreSchema = z.object({
@@ -122,8 +99,7 @@ export const settingsStoreSchema = z.object({
   disableScreenshots: z.boolean().optional(),
   focusedWindowScreenshots: z.boolean().optional(),
   enableSemanticContext: z.boolean().optional(),
-  remoteControlPreferences: remoteControlPreferencesSchema.optional(),
-  remoteControlPolicy: remoteControlPolicySchema.optional(),
+  aecMode: z.enum(["off", "screenpipe", "macos", "windows"]).optional(),
   semanticContextMode: z.enum(["memory", "computerUse", "both"]).optional(),
   useAllMonitors: z.boolean(),
   fps: z.number().min(0.1, "FPS must be at least 0.1").max(60, "FPS cannot exceed 60"),

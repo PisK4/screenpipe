@@ -13,12 +13,9 @@ import { useSettingsIndexDriftCheck, type SettingsField } from "./settings-searc
 import { CaptureFrequencyPreview, AudioCaptureModePreview } from "./setting-previews";
 import {
   getAecModeSettings,
-  getRemoteAecModePolicy,
   normalizeAecModeForPlatform,
-  normalizeDesktopRemotePreferences,
-  resolveAecModeRemoteValue,
   type AecMode,
-} from "@/lib/desktop-remote-control";
+} from "@/lib/aec-mode";
 import {
   createSettingsWriteQueue,
   enqueueSettingsWrite,
@@ -2117,26 +2114,13 @@ export function RecordingSettings({ section }: { section: RecordingSettingsSecti
     settings.aecMode ?? "off",
     currentPlatform,
   );
-  const aecModeRemotePolicy = getRemoteAecModePolicy(settings);
   const screenContextEnabled = !settings.disableVision;
   const screenshotImagesEnabled = screenContextEnabled && !(settings.disableScreenshots ?? false);
 
   const handleAecModeChange = useCallback((mode: AecMode) => {
-    const preferences = normalizeDesktopRemotePreferences(settings);
-    const policy = getRemoteAecModePolicy(settings);
-    const effectiveMode = resolveAecModeRemoteValue(
-      mode,
-      policy,
-      currentPlatform,
-    );
-    handleSettingsChange(
-      {
-        remoteControlPreferences: { ...preferences, aecMode: mode },
-        ...getAecModeSettings(effectiveMode),
-      },
-      true,
-    );
-  }, [currentPlatform, handleSettingsChange, settings]);
+    const effectiveMode = normalizeAecModeForPlatform(mode, currentPlatform);
+    handleSettingsChange(getAecModeSettings(effectiveMode), true);
+  }, [currentPlatform, handleSettingsChange]);
 
   useEffect(() => {
     if (!platformReady) return;
@@ -3273,7 +3257,6 @@ Your screen is a pipe. Everything you see, hear, and type flows through it. Scre
                   <Switch
                     id="aecToggle"
                     checked={aecMode !== "off"}
-                    disabled={aecModeRemotePolicy.forceDisabled}
                     onCheckedChange={(checked) => {
                       const mode: AecMode = checked
                         ? (isMacOS ? "macos" : isWindows ? "windows" : "screenpipe")
@@ -3282,12 +3265,6 @@ Your screen is a pipe. Everything you see, hear, and type flows through it. Scre
                     }}
                   />
                 </div>
-                {aecModeRemotePolicy.forceDisabled && (
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    Temporarily disabled by the remote safety control. Your
-                    preference is preserved.
-                  </p>
-                )}
               </div>
             )}
           </CardContent>

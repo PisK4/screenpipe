@@ -398,6 +398,20 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
 - 命令与结果：`cd apps/screenpipe-app-tauri && bun run test:tauri store::tests`（前置 rustup PATH、`set -o pipefail`）→ **exit 0，101 passed / 0 failed（1413 filtered）**。原生其余模块 `rg -n "remoteControlPolicy|remoteControlPreferences" apps/screenpipe-app-tauri/src-tauri/src` → **NO_MATCH（exit 1）**。
 - 未做（T037）：`lib/desktop-remote-control.ts` 与其测试、`lib/utils/validation.ts` schema、`lib/hooks/use-settings.tsx` 归一化/默认、`components/desktop-remote-control.tsx` 与录制/通用设置 UI；本任务后到 T037 前，前端仍可能把旧键写回 store（宽读保留），但 Rust 不再 seed、不再强制执行。
 
+**T037（2026-11-20，基线 HEAD `43d8ff997`，`feature/local-product-cut` worktree）**：删除前端远控策略层并保留本地 AEC 能力（FR-011）。
+
+- `git rm lib/desktop-remote-control.ts`（682 行）与 `lib/desktop-remote-control.test.ts`（477 行）：布尔控制注册表、schema-v1 策略快照解析/归一化、preferences 继承与迁移、managed/remote 取值解析、`buildDesktopRemoteControlPatch`、autoUpdate 强制开启、AEC remote policy 全部删除。
+- 新增 `lib/aec-mode.ts`（仅本地能力）：`AecMode`、`normalizeAecModeForPlatform`、`getAecModeSettings`，逻辑从原模块原样迁移（平台不匹配回落 `off`，一个选择展开为四个持久化布尔字段）；新增 `lib/aec-mode.test.ts` 覆盖 4 种模式 × 平台匹配/不匹配与四字段映射。
+- `components/settings/recording-settings.tsx`：AEC 开关改为直接保存本地选择（`normalizeAecModeForPlatform` + `getAecModeSettings`），不再写 `remoteControlPreferences`、不再被 remote `forceDisabled` 禁用、不再显示「remote safety control」提示；平台校准同步 effect 保留。
+- `components/settings/general-settings.tsx`：删除 `getRemoteAutoUpdatePolicy` 与 `autoUpdateForcedByRemote`，更新开关不再被 remote 强制开启/禁用，提示文案恢复为本地说明；本地 `autoUpdate` 保存不变。
+- `lib/hooks/use-settings.tsx`：删除 `remoteControlPreferences`/`remoteControlPolicy`/`semanticContextPreference` 类型、默认值与归一化/迁移块（含 legacy `semanticContextRemote*` 键的删除逻辑）；`experimentalMeetingPiggyback` 默认值改为字面量 `true`；`aecMode` 改用本地 `AecMode` 类型。旧键仍随 store 宽读存在，不主动清除（不写迁移标记）。
+- `lib/utils/validation.ts`：删除 `remoteControlPreferencesSchema`/`remoteControlPolicySchema`/`booleanRemotePolicySchema`；保留本地 `aecMode` 枚举校验（不再嵌套于远控偏好）。
+- `components/desktop-remote-control.tsx`：本 checkout 中不存在（T027 已删除挂载与文件），`rg` 确认无任何 `desktop-remote-control` 引用。
+- 命令与结果：`bun run typecheck`（`tsc --noEmit`）→ **exit 0**；定向 `bun x vitest run --config vitest.config.ts lib/aec-mode.test.ts lib/hooks/__tests__/default-settings-local-controls.test.ts` → **2 files / 3 tests passed**；默认设置组（activities/headless/input-capture/pii/remote-logs/local-controls/collection-normalization）→ **7 files / 24 tests passed**；全量 `TZ=UTC bun run test` → **exit 0，601 files passed / 1 skipped，6650 tests passed / 1 skipped**。`rg -n "desktop-remote-control|remoteControlPolicy|remoteControlPreferences|semanticContextPreference|getRemoteAecModePolicy|getRemoteAutoUpdatePolicy" apps/screenpipe-app-tauri`（排除 node_modules/target）→ **NO_MATCH（exit 1）**。
+- 测试文件重命名：`lib/hooks/__tests__/default-settings-remote-controls.test.ts` → `default-settings-local-controls.test.ts`，移除 remote 默认断言，保留本地录制/更新默认断言。
+- 保留：本地设置保存路径、`store://change`（Rust localization 监听与 dev mock）未改；AEC 平台校准与「一个选择 → 四字段」持久化行为保留。
+- 未做（T038）：旧策略 store / last-good / prev 快照的真实启动加载、`test:tauri store` 整包过滤器与 `notifications`、本地 `/notify` 可用性（T036 仅跑过 `store::tests` 子集）。
+
 ## 12. 门禁（产品登录/商业状态）
 
 `<未运行：T039–T046 写入 `test:tauri recording`、`activity_history`、`storage_migration`、`search_only`、`first_run_summary`、`notifications` 结果与 `bun run test && bun run typecheck`；无账号/零 credits/旧 pause fixture 冷启动结论。只认领 SC-002 的本地可用部分。>`
