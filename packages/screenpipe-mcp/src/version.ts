@@ -7,9 +7,10 @@
  * reports it (MCP `initialize` on both transports).
  *
  * Why a module instead of `require("../package.json")` at three call sites:
- * npm's `screenpipe-mcp@0.18.15` was built from a tree that predated
- * `team-config.ts`, so its `team-*` tools could not be repointed at a
- * customer gateway — and because nobody bumped `package.json`, the registry's
+ * npm's `screenpipe-mcp@0.18.15` was built from a tree that predated a
+ * module the repo later shipped, so a published build could silently differ
+ * from the repo despite sharing one version — and because nobody bumped
+ * `package.json`, the registry's
  * "0.18.15" and the repo's "0.18.15" were two different trees with one name
  * (SCR-352). The version string is the only thing support can use to tell
  * builds apart, so it must never be able to disagree with itself: the HTTP

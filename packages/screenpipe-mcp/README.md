@@ -36,7 +36,6 @@ anywhere else.
 | Local agent chat search | `search-chats` | `search-chats` |
 | Bundled guides | `screenpipe-skills` | `screenpipe-skills` |
 | Frame inspection and saved workflows | Available | Not exposed |
-| Enterprise team tools | With team configuration | Not exposed |
 
 This describes this package, not the separate hosted personal or enterprise MCP
 services. A hung backend read no longer keeps a stdio helper alive after stdin
@@ -103,10 +102,6 @@ stale version forever. Get your key with `screenpipe auth token`. If you omit th
 key, the server will try to discover it through the bundled Screenpipe CLI and
 then `npx`. It never opens the live SQLite database directly. Discovery can be
 slower on first run, so setting the environment variable is still recommended.
-
-Enterprise admins: add `SCREENPIPE_ENTERPRISE_TOKEN` (and, for orgs running their
-own query gateway, `SCREENPIPE_TEAM_API_URL`) to the same `env` block to get the
-`team-*` tools — see [Enterprise team tools](#enterprise-team-tools-team-).
 
 ### Option 3: HTTP Server (Remote / Network Access)
 
@@ -200,82 +195,6 @@ Then configure Claude Desktop:
 
 **Note:** Restart Claude Desktop after making changes.
 
-## Enterprise team tools (`team-*`)
-
-`team-search`, `team-devices`, `team-records`, and `team-frame` query your whole
-org instead of just this machine. They are registered **only** when an enterprise
-admin token is present, and they need **two** independent settings: a token, and
-the base URL of the API that token is valid for.
-
-### 1. The token
-
-An `sk_ent_…` enterprise admin token, resolved in this order:
-
-1. `SCREENPIPE_ENTERPRISE_TOKEN` env var (MCP config, terminal)
-2. `team_api_token` in `~/.screenpipe/enterprise.json` — written by the desktop
-   app's **Settings → Privacy → Admin Team API Token**
-
-No token → the `team-*` tools do not appear at all.
-
-The MCP rereads `enterprise.json` for each team request, so replacing or clearing
-the saved token takes effect without restarting it. An explicit
-`SCREENPIPE_ENTERPRISE_TOKEN` still takes priority. If that override expires,
-replace it or remove it to use the desktop app's saved token, then restart the
-MCP server to reload its environment.
-
-### 2. The base URL
-
-| Priority | Where | Example |
-|---|---|---|
-| 1 | `--team-api-url` flag | `npx -y screenpipe-mcp --team-api-url https://sp-gw.acme.internal/api/enterprise/v1` |
-| 2 | `SCREENPIPE_TEAM_API_URL` env var | `SCREENPIPE_TEAM_API_URL=https://sp-gw.acme.internal/api/enterprise/v1` |
-| 3 | `gateway_url` in `~/.screenpipe/enterprise.json` | `{ "gateway_url": "https://sp-gw.acme.internal/api/enterprise/v1" }` |
-| 4 | *(default)* the hosted control plane | `https://screenpi.pe/api/enterprise/v1` |
-
-Trailing slashes are trimmed, so both `…/v1` and `…/v1/` work.
-
-**If your org runs its own query gateway, you must set this.** On the write-only
-archive tier your telemetry never reaches the hosted API — it lands in your own
-object storage and is served by a gateway inside your network. The hosted API has
-no read path to that data, so leaving the default in place makes every `team-*`
-call fail with **HTTP 401**, even though the tools show up and the token is valid.
-The bearer token is the same either way; only the base URL moves.
-
-Full Claude Desktop config for a gateway org:
-
-```json
-{
-  "mcpServers": {
-    "screenpipe": {
-      "command": "npx",
-      "args": ["-y", "screenpipe-mcp@latest"],
-      "env": {
-        "SCREENPIPE_LOCAL_API_KEY": "sp-…",
-        "SCREENPIPE_ENTERPRISE_TOKEN": "sk_ent_…",
-        "SCREENPIPE_TEAM_API_URL": "https://sp-gw.acme.internal/api/enterprise/v1"
-      }
-    }
-  }
-}
-```
-
-Verify which base a running server picked up by asking for `team-devices` — the
-error text on a missing token also prints the base currently in use.
-
-### Known limits
-
-- **Requires `screenpipe-mcp` >= 0.19.0.** `0.18.15` and earlier hardcode the
-  hosted base and cannot be repointed at a gateway at all. Check with
-  `npm view screenpipe-mcp version`, or read `serverInfo.version` from the MCP
-  `initialize` response.
-- Priority 3 is populated by the desktop app, which writes `gateway_url` from
-  the org's policy poll. It needs an admin signed in on that machine; on a
-  server or CI box use the env var or the flag.
-- The HTTP transport (`--http`) exposes `search_content`, `search-chats`, and bundled guides; `team-*` tools are
-  stdio-only.
-- The `.mcpb` bundle (Claude Desktop extension install) has no UI for these
-  variables — use the manual NPX config above for gateway orgs.
-
 ## Testing
 
 Test with MCP Inspector:
@@ -298,7 +217,7 @@ npx @modelcontextprotocol/inspector npx screenpipe-mcp
 Search existing local Screenpipe, Codex, Claude Code, Cursor, and Gemini CLI
 conversations through the connected engine. The external tool reuses the core
 search behind the internal `screenpipe-chats` skill. It never sends messages,
-resumes agents, or accesses the enterprise team API.
+resumes agents.
 
 - `query`: optional phrase, title, workspace, or exact ID (up to 1,000 characters).
 - `sources`: optional array of `screenpipe`, `codex`, `claude`, `cursor`, `gemini`.
@@ -408,9 +327,6 @@ List available monitors/screens for capture.
 
 ### list-pipes / create-pipe / run-pipe / pipe-logs
 Manage pipes — scheduled AI automations that run a markdown prompt on a schedule (e.g. "every day at 9am"). `list-pipes` shows enabled state + schedule; `create-pipe` creates one; `run-pipe` triggers a one-off test run; `pipe-logs` fetches recent execution output.
-
-### team-search / team-devices / team-records / team-frame
-Team-tier tools, registered only when an enterprise admin token is configured. `team-search` runs substring search across the entire org's telemetry, `team-devices` lists enrolled devices (hostname, OS), `team-records` dumps chronological frame, parsed-app, or audio data for a time window, and `team-frame` returns one bounded PII-redacted JPEG using IDs from search or records. Orgs running their own query gateway must also set `SCREENPIPE_TEAM_API_URL` — see [Enterprise team tools](#enterprise-team-tools-team-) for the full precedence order.
 
 ## Example Queries in Claude
 

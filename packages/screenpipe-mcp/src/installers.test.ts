@@ -61,7 +61,6 @@ async function withInstalledClient(run: (client: Client) => Promise<void>) {
   const settings: Record<string, string> = { api_url: baseUrl, api_key: "sp-installer-fixture" };
   const env: Record<string, string> = {
     PATH: "", NODE_PATH: "", SCREENPIPE_DISABLE_TELEMETRY: "1",
-    SCREENPIPE_ENTERPRISE_TOKEN: "sk_ent_fixture", SCREENPIPE_TEAM_API_URL: baseUrl,
   };
   for (const [key, value] of Object.entries(config.env)) {
     env[key] = String(value).replace(/\$\{user_config\.(\w+)\}/g, (_, name) => settings[name]);

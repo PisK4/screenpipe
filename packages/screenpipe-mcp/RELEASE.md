@@ -24,6 +24,10 @@ credentials for this package.
 
 ## 0.19.0 — release notes (pending publish)
 
+> **Note (this fork):** the `team-*` tools and the enterprise gateway knob
+> described below were removed in the local-edition cut. This section is kept
+> as release history; current builds expose only the local tools.
+
 **Headline: `team-*` tools can finally be pointed at a customer's own query
 gateway.** Orgs on the write-only archive tier keep telemetry in their own
 object storage, served by a gateway inside their network; the hosted API has no
@@ -44,10 +48,9 @@ this MCP from source.
   gateway yet.
 - The release path now inspects its own artifact. `scripts/assert-pack-contents.js`
   (`npm run verify:pack`) runs in the step before `npm publish` and fails the
-  release if the tarball is missing `dist/team-config.js` / `dist/version.js`, if
-  a built file lost the override strings, or if the team API base is a hardcoded
-  literal again — the exact shape of the 0.18.15 artifact. The `.mcpb` bundle gets
-  the same treatment right after `mcpb pack`.
+  release if the tarball is missing a required entry bundle or a built file lost
+  a required workflow/marker string — the exact shape of the 0.18.15 artifact.
+  The `.mcpb` bundle gets the same treatment right after `mcpb pack`.
 
 **Why 0.19.0 and not 0.18.16.** npm's `0.18.15` was built from a tree that
 predated `src/team-config.ts`, and nobody bumped `package.json`, so the registry
@@ -83,16 +86,12 @@ publishes it to an AI app directory.
 
 ## Before releasing
 
-1. **The source commit must be on `main`.** `src/team-config.ts` arrived with
-   PR #5400 (`feat(enterprise): write-only archive + customer-run query
-   gateway`). Publishing from a feature branch ships a tree nobody reviewed as
-   `latest`. Confirm — this asks whether the *file* is on `main`, not whether a
-   particular sha is an ancestor, so it stays correct when the PR is squash- or
-   rebase-merged and commit `930020705` ceases to exist:
+1. **The source commit must be on `main`.** Publishing from a feature branch
+   ships a tree nobody reviewed as `latest`. Confirm:
    ```bash
    git fetch origin
-   git cat-file -e origin/main:packages/screenpipe-mcp/src/team-config.ts 2>/dev/null \
-     && echo "team-config.ts is on main — safe to release" \
+   git merge-base --is-ancestor HEAD origin/main \
+     && echo "HEAD is on main — safe to release" \
      || echo "NOT on main — do not release"
    ```
 2. **The version must not already be on npm.** `release-mcp.yml` now *fails* in
@@ -113,9 +112,8 @@ publishes it to an AI app directory.
    ```
    `verify:pack` is the same gate `release-mcp.yml` runs in the step immediately
    before `npm publish`, so a green run there means the artifact was checked, not
-   assumed. It fails if `dist/team-config.js` / `dist/version.js` are missing from
-   the pack list, if a built file lost `SCREENPIPE_TEAM_API_URL` / `--team-api-url`,
-   or if the team API base is back to a hardcoded literal. `npm pack --dry-run`
+   assumed. It fails if a required entry bundle is missing from the pack list or
+   a built file lost a required workflow/marker string. `npm pack --dry-run`
    writes nothing and needs no npm auth, so it is safe to run anywhere.
 
 ## Publishing
@@ -153,21 +151,22 @@ npm view screenpipe-mcp dist-tags --json              # latest == $VER
 gh run list --workflow=release-mcp.yml -R screenpipe/screenpipe --limit=3
 gh run view <id> --log | grep -i "already on npm"     # must find nothing
 
-# 3. the artifact carries the gateway knob (this is the whole point)
+# 3. the artifact carries the built entry bundles
 curl -sSL https://registry.npmjs.org/screenpipe-mcp/-/screenpipe-mcp-$VER.tgz \
-  | tar -xzO package/dist/team-config.js | grep SCREENPIPE_TEAM_API_URL
+  | tar -xzO package/dist/index.js | grep -q 'list-workflows' \
+  && echo "ok — entry bundle built from this tree"
 
-# 4. no hardcoded team base survived
+# 4. no direct recording-database access shipped
 curl -sSL https://registry.npmjs.org/screenpipe-mcp/-/screenpipe-mcp-$VER.tgz \
-  | tar -xzO package/dist/index.js | grep 'TEAM_API = "https' \
-  && echo "REGRESSION: hardcoded base" || echo "ok — base is resolved, not hardcoded"
+  | tar -xzO package/dist/index.js | grep -qE '\bsqlite3\b|\bdb\.sqlite' \
+  && echo "REGRESSION: direct SQLite access" || echo "ok — no direct SQLite access"
 
 # 5. the .mcpb bundle attached to the GitHub release contains it too.
-#    The run now gates on this itself ("Verify the mcpb bundle carries the
-#    gateway knob") and prints the full `unzip -l` listing, so read that step's
-#    log for the definitive answer. Independent confirmation from the artifact:
+#    The run now gates on this itself and prints the full `unzip -l` listing,
+#    so read that step's log for the definitive answer. Independent
+#    confirmation from the artifact:
 gh release download mcp-v$VER -R screenpipe/screenpipe -p '*.mcpb' -D /tmp
-unzip -l /tmp/screenpipe-mcp.mcpb | grep team-config
+unzip -l /tmp/screenpipe-mcp.mcpb | grep dist/index.js
 ```
 
 Checks 3–5 duplicate gates the release run already enforces (`verify:pack` before
@@ -175,14 +174,12 @@ Checks 3–5 duplicate gates the release run already enforces (`verify:pack` bef
 time: they are the only ones that inspect what the **registry** actually serves
 rather than what CI built.
 
-End-to-end against a real gateway:
+End-to-end against a local backend:
 
 ```bash
-SCREENPIPE_ENTERPRISE_TOKEN=sk_ent_… \
-SCREENPIPE_TEAM_API_URL=https://<gateway>/api/enterprise/v1 \
-npx -y screenpipe-mcp@0.19.0
-# then call team-devices over stdio and confirm the request reached the
-# gateway's access log, not screenpi.pe
+SCREENPIPE_LOCAL_API_URL=http://127.0.0.1:3030 npx -y screenpipe-mcp@latest
+# then call search-content over stdio and confirm the request reached the
+# local desktop API
 ```
 
 ## Notes

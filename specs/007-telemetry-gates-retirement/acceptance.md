@@ -576,6 +576,13 @@ T001 创建本文件时，主 checkout（`/Users/pis/workspace_intelligence/crea
 - 验证：`cargo check -p screenpipe-engine -p screenpipe-core --all-targets` **Finished（0 error）**；`cargo test -p screenpipe-engine cli::` **191 passed / 0 failed**；`screenpipe --help` 中 `team` **0 命中**；`rg 'team_api_token|api/enterprise/v1|screenpipe team'`（engine/core/src-tauri 源码）**NO_MATCH**。
 - 边界：MCP `team-*` → T068；`docs/` 历史说明 → T065/T066；本地搜索/录制/pipe/frame 命令保留。
 
+**T068 MCP 企业 team 工具移除（2026-11-21，基线 `de2dda4d8`，工作区未提交）**：
+- 删除 `src/{team-config.ts,team-frame.ts,team-config.test.ts,team-frame.test.ts,team-auth.test.ts}`；`src/index.ts` 去掉 team 配置发现、`--team-api-url` 覆盖、`fetchTeam`、`TEAM_TOOLS`/`SYNTHESIZED_KINDS`、`ListTools` 合并分支与 4 个 team handler；本地查询、frame/媒体与 workflow 工具合同未改。
+- 打包与测试门禁：`pack-contents.test.ts`/`stdio-startup.test.ts`/`installers.test.ts` 去掉 team fixture、企业会话暴露用例与 enterprise env 注入；`assert-pack-contents.js` 删除 team 标记、team 禁止正则及随 `team-frame.ts` 消失的 `Do not claim to have seen this image` 标记；`version.ts`/`version.test.ts` 的历史注释改为通用表述、常量更名 `LAST_UNGUARDED_NPM_VERSION`（值 `0.18.15` 不变）；README 删除「Enterprise team tools」能力行与整节工具文档，RELEASE.md 的发布门禁/发布前后检查改为当前产物校验并给 0.19.0 历史段加移除注记。
+- 前端映射：`lib/source-citations.ts`、`lib/chat/tool-presentation.ts` 删除无来源的 `team-search` 映射（2 行）。
+- 验证：`bun run typecheck` **exit 0**；`bun run build` **3 bundles**；`bun run test` **25 files / 155 passed**；`bun run verify:pack` **OK（60 files、5 required paths、6 content markers、zero runtime dependencies）**；运行时 `listTools`（带 `SCREENPIPE_ENTERPRISE_TOKEN`/`SCREENPIPE_TEAM_API_URL`）**32 tools、`team-*` 0 个**，本地工具全部在列；前端 `bun run typecheck` **exit 0**、`tool-presentation` + `source-citations` **2 files / 93 passed**。
+- 边界：`rg` 仅余托管 MCP 事实说明、`screenpipe enterprise` App 目录探测与 Microsoft Teams 会议应用名三类非企业工具引用；`crates/screenpipe-gateway` 的 e2e/conformance 脚本属范围外服务端（T065 单列），`evals/coding-agent` 的 `mcp-team-reload` 夹具归 T058；旧客户端降级行为与 `docs/` 历史说明不在本任务。T051 的「CLI/MCP 不存在企业面」结论在 T067/T068 后成立。
+
 ## 14. 同步
 
 **T052 桌面同步移除（2026-11-21，基线 `2d5eca9f9`，工作区未提交）**
