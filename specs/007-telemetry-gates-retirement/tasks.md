@@ -331,7 +331,14 @@ U0 出口按 T011 的实施补充判定：B15 全量分类已转为各删除任�
 **Goal**: 补掉 T051 阶段审查发现、US4 要求「CLI/MCP 中不存在企业面」但原任务未覆盖的两块残留。
 **Dependencies**: T067 可在 U8 后执行；T068 与 T056 共享 `packages/screenpipe-mcp/src/index.ts`，必须在 T056 之后。
 
-- [ ] T067 [US4] 移除 engine 企业 team CLI：删除 `crates/screenpipe-engine/src/cli/{team.rs,team_pipes.rs,team_skills.rs}` 与 `cli/mod.rs` 的 `mod team*`、`Team` 子命令及 `Team*` 参数/枚举类型；删除 `crates/screenpipe-core/assets/skills/screenpipe-team/SKILL.md` 与 `packages/e2e/src/suites/cli.ts` 的 team 用例；同步清理 CLI 帮助/README 中 `screenpipe team` 说明。保留本地 `screenpipe` 搜索/录制/pipe 等命令与本地 frame 读取。验证 `cargo test -p screenpipe-engine`（或受影响过滤）、`cargo check -p screenpipe-core`、`rg 'team_api_token|api/enterprise/v1|team-*'` 无本地产品消费者；结果写入 `acceptance.md`「企业」条目。（FR-014、FR-018；SC-003、SC-006）
+- [x] T067 [US4] 移除 engine 企业 team CLI：删除 `crates/screenpipe-engine/src/cli/{team.rs,team_pipes.rs,team_skills.rs}` 与 `cli/mod.rs` 的 `mod team*`、`Team` 子命令及 `Team*` 参数/枚举类型；删除 `crates/screenpipe-core/assets/skills/screenpipe-team/SKILL.md` 与 `packages/e2e/src/suites/cli.ts` 的 team 用例；同步清理 CLI 帮助/README 中 `screenpipe team` 说明。保留本地 `screenpipe` 搜索/录制/pipe 等命令与本地 frame 读取。验证 `cargo test -p screenpipe-engine`（或受影响过滤）、`cargo check -p screenpipe-core`、`rg 'team_api_token|api/enterprise/v1|team-*'` 无本地产品消费者；结果写入 `acceptance.md`「企业」条目。（FR-014、FR-018；SC-003、SC-006）
+  **实施记录（2026-11-21，基线 `2f307034b`，`feature/local-product-cut` worktree）**：engine 企业 team CLI 整体移除。
+  - 删除 `crates/screenpipe-engine/src/cli/{team.rs,team_pipes.rs,team_skills.rs}`；`cli/mod.rs` 去掉三个 `pub mod`、`Command::Team` 变体与整个 `TeamCommand`/`TeamSkillCommand`/`TeamPipeCommand`/`Team*Args` 定义块（原 2189–2466 行）；`bin/screenpipe-engine.rs` 去掉 `team::handle_team_command` 导入与 `Command::Team` 分发。
+  - 技能资产：删除 `crates/screenpipe-core/assets/skills/screenpipe-team/SKILL.md`；`crates/screenpipe-core/assets/extensions/lib/glm-protocol.ts` 的 `GLM_CORE_SKILLS` 名单去掉 `screenpipe-team`。
+  - e2e：`packages/e2e/src/suites/cli.ts` 删除 `team --help` 回归用例及其注释。
+  - 生成物重建：`cd packages/screenpipe-mcp && bun scripts/gen-bundled-skills.mjs`、`cd apps/screenpipe-app-tauri && bun run skills:generate`（两处不再包含该技能）。
+  - 验证（前置 rustup PATH、`set -o pipefail`）：`cargo check -p screenpipe-engine -p screenpipe-core --all-targets` → **Finished（0 error，27.81s）**；`cargo test -p screenpipe-engine cli::` → **191 passed / 0 failed**；`./target/debug/screenpipe --help | rg -c team` → **0**；`rg 'team_api_token|api/enterprise/v1|screenpipe team' crates/screenpipe-engine/src crates/screenpipe-core/src apps/screenpipe-app-tauri/src-tauri/src` → **NO_MATCH**。
+  - 未做/边界：MCP `team-*` 工具与 `src/team-*.ts` 归 T068；`docs/` 中的历史企业说明按 T065/T066 文档修订处理；CLI README 无 `screenpipe team` 段落（无需改）。
 - [ ] T068 [US4] 移除 MCP 企业 team 工具：在 `packages/screenpipe-mcp/src/index.ts` 删除 `team-search`/`team-devices`/`team-records`/`team-frame` 定义、handler 与测试，删除 `team-config.ts`/`team-frame.ts` 及 README/`plugins/screenpipe-cloud` 中的企业工具说明；保留本地查询工具与本地 frame/媒体访问。与 T056 串行，不改其他工具合同；验证 MCP 测试与工具表（`rg 'team-'` 无注册），结果写入 `acceptance.md`「企业」条目。（FR-014、FR-018；SC-003、SC-006）
 
 ## 依赖与执行顺序

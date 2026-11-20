@@ -17,7 +17,6 @@ const GLM_CORE_SKILLS = new Set([
 	'screenpipe-api',
 	'screenpipe-chats',
 	'screenpipe-cli',
-	'screenpipe-team',
 	'screenpipe-workflow-maintenance',
 ]);
 const GLM_COMPACTED_MIN_OUTPUT_TOKENS = 4096;

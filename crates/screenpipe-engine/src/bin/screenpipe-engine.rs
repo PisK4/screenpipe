@@ -32,7 +32,6 @@ use screenpipe_engine::{
         profile::handle_profile_command,
         search::handle_search_command,
         status::handle_status_command,
-        team::handle_team_command,
         view::handle_view_command,
         vision::handle_vision_command,
         Cli, Command, RecordArgSources,
@@ -353,10 +352,6 @@ async fn run(cli: Cli, record_arg_sources: RecordArgSources) -> anyhow::Result<(
         }
         Command::Search(ref args) => {
             handle_search_command(args).await?;
-            return Ok(());
-        }
-        Command::Team { ref subcommand } => {
-            handle_team_command(subcommand).await?;
             return Ok(());
         }
         Command::Pipe { ref subcommand } => {

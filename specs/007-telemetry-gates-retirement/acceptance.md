@@ -571,6 +571,11 @@ T001 创建本文件时，主 checkout（`/Users/pis/workspace_intelligence/crea
 - 运行时 fixture 启动（残留 `enterprise.json` + license/ingest env，观察 0 出站）：**not-run**——需要 local-edition App 构建与隔离数据目录/端口；现有 `test:tauri` 二进制为 consumer 形态，直接启动会进入登录并停引擎，且与在跑实例共享默认数据目录（单 writer）。运行时证据由 T062（受控端点/抓包）与 T063（本地版首启 E2E）补齐。
 - 审查发现：engine `team`/`team_pipes`/`team_skills` CLI（2122 行）与 MCP `team-*` 4 工具仍存在，违反 US4「CLI/MCP 中不存在企业面」→ 追加 **T067/T068**；陈旧企业默认值注释 → T066；`evals/coding-agent` 历史夹具 → T058。
 
+**T067 engine 企业 team CLI 移除（2026-11-21，基线 `2f307034b`，工作区未提交）**：
+- 删除 `crates/screenpipe-engine/src/cli/{team.rs,team_pipes.rs,team_skills.rs}`；`cli/mod.rs` 去掉三个模块声明、`Command::Team` 与全部 `Team*` 参数/枚举定义；`bin/screenpipe-engine.rs` 去掉导入与分发。技能资产 `screenpipe-team/SKILL.md` 删除，`glm-protocol.ts` 的 `GLM_CORE_SKILLS` 名单同步移除；`packages/e2e/src/suites/cli.ts` 删除 `team --help` 用例；MCP 与应用两处生成技能文件重建。
+- 验证：`cargo check -p screenpipe-engine -p screenpipe-core --all-targets` **Finished（0 error）**；`cargo test -p screenpipe-engine cli::` **191 passed / 0 failed**；`screenpipe --help` 中 `team` **0 命中**；`rg 'team_api_token|api/enterprise/v1|screenpipe team'`（engine/core/src-tauri 源码）**NO_MATCH**。
+- 边界：MCP `team-*` → T068；`docs/` 历史说明 → T065/T066；本地搜索/录制/pipe/frame 命令保留。
+
 ## 14. 同步
 
 **T052 桌面同步移除（2026-11-21，基线 `2d5eca9f9`，工作区未提交）**
