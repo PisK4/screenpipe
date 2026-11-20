@@ -125,8 +125,6 @@ fn apply_inner() -> bool {
     set_if_unset("SCREENPIPE_DATA_DIR", &data_dir.to_string_lossy());
     set_if_unset("SCREENPIPE_PORT", DEV_API_PORT);
     set_if_unset("SCREENPIPE_FOCUS_PORT", DEV_FOCUS_PORT);
-    // Dev sessions are not product usage; keep them out of PostHog/Sentry.
-    set_if_unset("SCREENPIPE_DISABLE_TELEMETRY", "1");
     // Read via its own variable rather than being derived from the data dir,
     // so it can be pointed at a real home when deliberately testing MCP setup.
     set_if_unset(
@@ -168,8 +166,7 @@ fn env_or(key: &str, fallback: &str) -> String {
 
 #[cfg(debug_assertions)]
 fn is_truthy(key: &str) -> bool {
-    // Lenient, matching the engine's SCREENPIPE_DISABLE_TELEMETRY handling:
-    // an opt-out the developer typed as "true" must not be silently ignored.
+    // 宽松匹配：开发者写成 "true" 的 opt-out 不能被静默忽略。
     std::env::var(key).is_ok_and(|v| {
         matches!(
             v.trim().to_ascii_lowercase().as_str(),

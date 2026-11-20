@@ -486,7 +486,15 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
 - 命令与结果：`cd apps/screenpipe-app-tauri && bun run test:tauri activity_history`（前置 rustup PATH、`set -o pipefail`）→ **exit 0，31 passed / 0 failed / 1427 filtered**（T041 基线 30 + 新增 1）；`... first_run_summary` → **exit 0，5 passed / 0 failed / 1453 filtered**。提交前 `git status` 仅两处预期修改，无 `src-tauri/gen/schemas` 噪声。
 - 未做/边界：001 的每运行 consent UI 与 Cloud 全局拒绝属 001 分支，本工作树未合入，故不在此新增 consent 逻辑；`firstRunSummaryTelemetryVersion` 为无消费者的历史标记，字段清理归 T059 的 no-op/残留分类，本任务不动。
 
-`<未运行：T044–T046 写入其余过滤器与冷启动结论；只认领 SC-002 的本地可用部分。>`
+**T044（2026-11-20，基线 HEAD `22da58ff7`，`feature/local-product-cut` worktree）**：`local_edition.rs` 压缩为编译期标识（FR-012、FR-020；SC-002）。
+
+- `local_edition.rs` 34 → 7 行：仅保留 `ENABLED = cfg!(screenpipe_local_edition)`；删除 `personal_access`/`personal_access_for_app`/`personal_mode`（其内部读取 `app_mode::for_settings`/`is_managed`）与 `personal_mode` 测试；删除 `initialize()`（唯一行为是 `std::env::set_var("SCREENPIPE_DISABLE_TELEMETRY", "1")`）。全仓已无 `personal_access*` 生产消费者（T042 已移除 `commands.rs` 最后一处）。
+- 同变更清理遗留注入：`main.rs` 删 `local_edition::initialize();`；`dev_isolation.rs` 删 `set_if_unset("SCREENPIPE_DISABLE_TELEMETRY", "1")` 及「keep them out of PostHog/Sentry」注释（`is_truthy` 注释改为中性表述）；`scripts/install-local-macos.ts` 的 `localInstallEnvironment()` 不再返回该变量，`install-local-macos.test.ts` 期望同步。`SCREENPIPE_DISABLE_TELEMETRY` 在源码中已无读取者，仅测试/E2E fixture 与文档仍提及（T058/T060 分类）。
+- 行为不变核对（T008）：`use-settings.tsx:717` 仍为 `uiLocale: LOCAL_EDITION ? "zh-CN" : "system"`；安装脚本仍注入 `SCREENPIPE_LOCAL_EDITION=1`、`SCREENPIPE_I18N_MODE=cached`；`build.rs` 的 `cfg(screenpipe_local_edition)` 与 `lib/local-edition.ts` 未改；`app:install:local` 与 E2E 构建参数不变。
+- 命令与结果：`cd apps/screenpipe-app-tauri && bun run test:tauri local_edition` → **exit 0**（编译通过，0 项匹配 / 1457 filtered；该过滤器按设计无测试，用于证明改动可编译）；`bun test scripts/install-local-macos.test.ts` → **12 pass / 0 fail / 51 expect()**（该文件用 `bun:test`，vitest 配置显式排除；首次误用 `bun x vitest` 得 exit 1 = No test files found，已纠正为官方 `test:bun` runner）。`rg -n "personal_access|personal_access_for_app|local_edition::initialize" apps/screenpipe-app-tauri/src-tauri/src` → **NO_MATCH（exit 1）**。
+- 未做：`app_mode.rs` 本体与其余企业消费（`updates.rs`、`commands.rs`、`enterprise_*`）归 T047/T048；`dev_isolation` 的其余隔离行为未改。
+
+`<未运行：T045–T046 写入其余过滤器与冷启动结论；只认领 SC-002 的本地可用部分。>`
 
 ## 13. 企业
 

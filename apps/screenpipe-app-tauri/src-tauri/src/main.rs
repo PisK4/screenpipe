@@ -477,7 +477,6 @@ macro_rules! define_specta_builder {
 
 #[tokio::main]
 async fn main() {
-    local_edition::initialize();
     #[cfg(target_os = "macos")]
     if let Some(code) = screenpipe_audio::core::vpio_process::run_hidden_mode().await {
         std::process::exit(code);
