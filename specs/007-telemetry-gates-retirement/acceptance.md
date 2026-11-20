@@ -615,6 +615,14 @@ T001 创建本文件时，主 checkout（`/Users/pis/workspace_intelligence/crea
 - 验证命令与结果：`cd packages/screenpipe-mcp && bun run typecheck` → **exit 0**；`bun run build` → **exit 0**；`bun run test` → **28 files / 170 passed / 0 failed**；`bun run test -- src/installers.test.ts` → **3 passed / 0 failed**；`cd apps/screenpipe-app-tauri && bun run typecheck` → **exit 0**。
 - 未运行/边界：旧客户端调用已删工具的运行时「工具不存在」验证 → T057；`http-server.ts` 仅暴露 `search_content` 未改；`team-*` 工具 → T068。
 
+**T057 U9 退出验证（2026-11-21，基线 `02e65f61d`，工作区未提交）**
+
+- Rust：`cargo test -p screenpipe-engine` → **1714 passed / 0 failed / 10 ignored**（另有 4 个集成目标通过；1 项既有失败 `compaction_encoder_test::extracts_fractional_compaction_frame_by_decoded_index`：本机 ffmpeg 9.0.1 移除 `-vsync`，参数来自上游未改文件 `video_utils.rs`，同文件另 2 项通过）；`cargo test -p screenpipe-core` → **729 passed / 2 ignored**；`cargo test -p screenpipe-connect` → **214 passed / 1 ignored**。
+- 桌面端：`bun run test:tauri data_sync` → **0 项（1125 filtered）**；`... sync` → **7 passed / 0 failed**（3 个 `health` desync、`pi` 会话同步状态、3 个 `store` fsync，无同步模块命中）；`... retention` → **6 passed**。
+- 前端与 MCP：`TZ=UTC bun run test` → **561 files passed / 1 skipped；6126 tests passed / 1 skipped**，bun **416 pass / 35 files**。MCP `bun run test` → **28 files / 170 passed**；运行时 `listTools` → **32 工具，`synced-devices`/`search-synced-content` 均不存在，`search-content` 存在**。
+- 运行时 fixture：`/tmp/sp007-t057/data` 预置 `data_sync_cursor.json`、`.connection_sync_tombstones.json`、`.oauth_gen_highwater.json`、`machine_id=legacy-machine-007`、`connections.json`、`pipes/fixture-pipe.md`；`SCREENPIPE_DATA_DIR=<fixture> screenpipe record --data-dir <fixture> --port 3957 --disable-vision --disable-audio`（不采集真实屏幕/音频）。`/health` 200；`/search`、`/memories`、`/pipes`、`/connections` → 200；`/sync/*`、`/archive/*`、`/data-sync/*` → 404；memory 写入成功且 `_device=legacy-machine-007`；套接字 6 次采样仅 `127.0.0.1:3957`；日志无同步/归档/SSH/遥测关键字；`data_sync_cursor.json` 未改动；`screenpipe sync` → `unrecognized subcommand`，`record --help` 无 `--sync*`。
+- FR-018 审查：`connection_state` 两类写入仍为 best-effort（warn 不阻断主流程），高水位单调，文件格式兼容；retention 行为不变；memories 删除不再发布 tombstone，本地 CRUD 正常；`/search` 本地过滤保留。边界：`get_or_create_machine_id` 走 `SCREENPIPE_DATA_DIR`/home 而非 `--data-dir`，与旧 `device.rs` 一致（非回归），T066 复核是否统一；真实旧 token 启动未做（token 读取路径已随 T052 删除），系统级抓包归 T062。
+
 ## 15. 旧数据与宽读
 
 `<未运行：T007 记录宽读静态结论；T061 写入临时数据目录 fixture 的五条加载路径、既有记录与媒体保留、SQLite `PRAGMA integrity_check`、媒体哈希对比。>`
