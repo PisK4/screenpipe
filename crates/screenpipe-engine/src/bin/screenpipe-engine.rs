@@ -32,7 +32,6 @@ use screenpipe_engine::{
         profile::handle_profile_command,
         search::handle_search_command,
         status::handle_status_command,
-        sync::{handle_sync_command, start_sync_service},
         team::handle_team_command,
         view::handle_view_command,
         vision::handle_vision_command,
@@ -391,10 +390,6 @@ async fn run(cli: Cli, record_arg_sources: RecordArgSources) -> anyhow::Result<(
         }
         Command::Service { ref subcommand } => {
             screenpipe_engine::cli::service::handle_service_command(subcommand).await?;
-            return Ok(());
-        }
-        Command::Sync { ref subcommand } => {
-            handle_sync_command(subcommand).await?;
             return Ok(());
         }
         Command::Connection { ref subcommand } => {
@@ -892,22 +887,6 @@ async fn run(cli: Cli, record_arg_sources: RecordArgSources) -> anyhow::Result<(
     // accessibility transitions and confirms restorations across all three.
     let _permission_monitor_handle = screenpipe_engine::permission_monitor::start();
 
-    // Start cloud sync service if enabled
-    let sync_service_handle = if record_args.enable_sync {
-        match start_sync_service(&record_args, db.clone()).await {
-            Ok(handle) => {
-                info!("cloud sync service started");
-                Some(handle)
-            }
-            Err(e) => {
-                error!("failed to start sync service: {}", e);
-                None
-            }
-        }
-    } else {
-        None
-    };
-
     let db_server = db.clone();
 
     let warning_audio_transcription_engine_clone =
@@ -1333,13 +1312,6 @@ async fn run(cli: Cli, record_arg_sources: RecordArgSources) -> anyhow::Result<(
         }
     }
 
-    // Attach sync handle if sync is enabled
-    let server = if let Some(ref handle) = sync_service_handle {
-        server.with_sync_handle_arc(handle.clone())
-    } else {
-        server
-    };
-
     // Initialize pipe manager
     screenpipe_core::health_diagnostics::startup_phase("starting_pipes");
     let pipes_dir = local_data_dir.join("pipes");
@@ -1509,20 +1481,6 @@ async fn run(cli: Cli, record_arg_sources: RecordArgSources) -> anyhow::Result<(
         "│ included windows       │ {:<34} │",
         format_cell(&format!("{:?}", &included_windows_clone), VALUE_WIDTH)
     );
-    println!(
-        "│ cloud sync             │ {:<34} │",
-        if record_args.enable_sync {
-            "enabled"
-        } else {
-            "disabled"
-        }
-    );
-    if record_args.enable_sync {
-        println!(
-            "│ sync interval          │ {:<34} │",
-            format!("{} seconds", record_args.sync_interval_secs)
-        );
-    }
     println!(
         "│ auto-destruct pid      │ {:<34} │",
         record_args.auto_destruct_pid.unwrap_or(0)
@@ -2195,9 +2153,6 @@ async fn run(cli: Cli, record_arg_sources: RecordArgSources) -> anyhow::Result<(
         resource_reporter.shutdown().await;
         if let Err(error) = audio_manager.shutdown().await {
             warn!("audio shutdown during database recovery: {error}");
-        }
-        if let Some(ref handle) = sync_service_handle {
-            let _ = handle.stop().await;
         }
         db.close().await;
         screenpipe_secrets::close_all_secret_pools().await;

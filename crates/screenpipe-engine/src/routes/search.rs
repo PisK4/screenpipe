@@ -185,9 +185,6 @@ pub(crate) struct SearchQuery {
     /// Filter audio transcriptions by speaker name (case-insensitive partial match)
     #[serde(default)]
     speaker_name: Option<String>,
-    /// Include cloud-synced data in search results (requires cloud sync to be enabled)
-    #[serde(default, deserialize_with = "deserialize_flexible_bool")]
-    include_cloud: bool,
     /// Truncate each result's text/transcription to this many characters using middle-truncation.
     /// When set, long content is replaced with first half + "...(truncated N chars)..." + last half.
     #[serde(default)]
@@ -424,9 +421,6 @@ pub struct SearchResponse {
     pub privacy: Option<SearchPrivacy>,
     pub data: Vec<StarredSearchHit>,
     pub pagination: PaginationInfo,
-    /// Metadata about cloud search availability (only present when cloud sync is available)
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub cloud: Option<crate::cloud_search::CloudSearchMetadata>,
     /// Tags that co-occur with the requested `tags`, grouped by namespace
     /// (`people`, `projects`, `workflows`, …) and ordered most-frequent
     /// first. Present only when `include_related=true` and a `tags` filter
@@ -894,7 +888,6 @@ pub(crate) fn compute_search_cache_key(query: &SearchQuery) -> u64 {
     query.on_screen.hash(&mut hasher);
     query.browser_url.hash(&mut hasher);
     query.speaker_name.hash(&mut hasher);
-    query.include_cloud.hash(&mut hasher);
     query.max_content_length.hash(&mut hasher);
     query.device_name.hash(&mut hasher);
     query.machine_id.hash(&mut hasher);
@@ -1032,7 +1025,6 @@ fn empty_search_response(
                 offset: query.pagination.offset,
                 total: 0,
             },
-            cloud: None,
             related: None,
         },
     )
@@ -1651,20 +1643,6 @@ pub(crate) async fn search(
 
     debug!("search completed: found {} results", total);
 
-    // Get cloud search metadata
-    let time_range = match (query.start_time, query.end_time) {
-        (Some(start), Some(end)) => Some(crate::cloud_search::TimeRange { start, end }),
-        _ => None,
-    };
-    let cloud_metadata = state.cloud_search.get_metadata(query_str, time_range).await;
-
-    // Only include cloud metadata if cloud search is available or was requested
-    let cloud = if cloud_metadata.cloud_search_available || query.include_cloud {
-        Some(cloud_metadata)
-    } else {
-        None
-    };
-
     let timestamps: Vec<_> = content_items.iter().map(captured_at).collect();
     // Stars annotate these results; failure must not hide already-retrieved
     // recordings from chat or workflow evidence research. Explicit star filters
@@ -1704,7 +1682,6 @@ pub(crate) async fn search(
             offset: query.pagination.offset,
             total: total as i64,
         },
-        cloud,
         related,
     };
 
@@ -1946,7 +1923,6 @@ mod tests {
             on_screen: None,
             browser_url: None,
             speaker_name: None,
-            include_cloud: false,
             max_content_length: None,
             device_name: None,
             machine_id: None,
@@ -2501,7 +2477,6 @@ mod tests {
             on_screen: None,
             browser_url: None,
             speaker_name: None,
-            include_cloud: false,
             max_content_length: None,
             device_name: None,
             machine_id: None,
@@ -2538,7 +2513,6 @@ mod tests {
             on_screen: None,
             browser_url: None,
             speaker_name: None,
-            include_cloud: false,
             max_content_length: None,
             device_name: None,
             machine_id: None,
@@ -2583,7 +2557,6 @@ mod tests {
             on_screen: None,
             browser_url: None,
             speaker_name: None,
-            include_cloud: false,
             max_content_length: None,
             device_name: None,
             machine_id: None,
@@ -2620,7 +2593,6 @@ mod tests {
             on_screen: None,
             browser_url: None,
             speaker_name: None,
-            include_cloud: false,
             max_content_length: None,
             device_name: None,
             machine_id: None,
@@ -2672,7 +2644,6 @@ mod tests {
             on_screen,
             browser_url: None,
             speaker_name: None,
-            include_cloud: false,
             max_content_length: None,
             device_name: None,
             machine_id: None,
@@ -2720,7 +2691,6 @@ mod tests {
             on_screen: None,
             browser_url: None,
             speaker_name: None,
-            include_cloud: false,
             max_content_length: None,
             device_name: None,
             machine_id: None,
@@ -2805,7 +2775,6 @@ mod tests {
                 offset: 0,
                 total: 1,
             },
-            cloud: None,
             related: None,
         };
 

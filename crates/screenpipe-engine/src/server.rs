@@ -10,7 +10,6 @@ use chrono::{DateTime, Utc};
 use screenpipe_db::DatabaseManager;
 
 use screenpipe_audio::audio_manager::AudioManager;
-use screenpipe_core::sync::SyncServiceHandle;
 use tracing::{debug, error, info};
 
 use crate::telemetry_reporting::DiagnosticShutdown;
@@ -79,7 +78,6 @@ use crate::{
             ws_meeting_status_handler, ws_metrics_handler, WebSocketLifecycle,
         },
     },
-    sync_api::{self, SyncState},
     video_cache::FrameCache,
 };
 use arc_swap::ArcSwap;
@@ -185,12 +183,6 @@ pub struct AppState {
     pub pipe_query_semaphore: Arc<tokio::sync::Semaphore>,
     /// Enable PII removal from text content
     pub use_pii_removal: bool,
-    /// Cloud search client for hybrid local + cloud queries
-    pub cloud_search: Arc<crate::cloud_search::CloudSearchClient>,
-    /// Cloud sync service handle (if enabled via CLI)
-    pub sync_handle: Option<Arc<SyncServiceHandle>>,
-    /// Runtime sync state (initialized via /sync/init endpoint)
-    pub sync_state: SyncState,
     /// Video quality preset for frame extraction (JPEG quality).
     pub video_quality: String,
     /// Pipe manager for scheduled agent execution
@@ -208,8 +200,6 @@ pub struct AppState {
     /// Hot frame cache — in-memory cache for today's frames.
     /// Timeline WS reads from here instead of polling the DB.
     pub hot_frame_cache: Arc<HotFrameCache>,
-    /// Cloud archive state (initialized via /archive/init endpoint)
-    pub archive_state: crate::archive::ArchiveState,
     /// Local data retention state (auto-delete old data)
     pub retention_state: crate::retention::RetentionState,
     /// Vault lock manager — encrypts data at rest when locked
@@ -264,7 +254,6 @@ pub struct SCServer {
     vision_disabled: bool,
     audio_disabled: bool,
     use_pii_removal: bool,
-    sync_handle: Option<Arc<SyncServiceHandle>>,
     video_quality: String,
     pipe_manager: Option<crate::pipes_api::SharedPipeManager>,
     pub vision_metrics: Arc<screenpipe_screen::PipelineMetrics>,
@@ -397,7 +386,6 @@ impl SCServer {
             audio_disabled,
             audio_manager,
             use_pii_removal,
-            sync_handle: None,
             video_quality,
             pipe_manager: None,
             vision_metrics: Arc::new(screenpipe_screen::PipelineMetrics::new()),
@@ -458,18 +446,6 @@ impl SCServer {
         registry: screenpipe_core::pipes::mcp_access::McpSessionAccessRegistry,
     ) -> Self {
         self.mcp_session_access = Some(registry);
-        self
-    }
-
-    /// Set the sync service handle
-    pub fn with_sync_handle(mut self, handle: SyncServiceHandle) -> Self {
-        self.sync_handle = Some(Arc::new(handle));
-        self
-    }
-
-    /// Set the sync service handle from an Arc
-    pub fn with_sync_handle_arc(mut self, handle: Arc<SyncServiceHandle>) -> Self {
-        self.sync_handle = Some(handle);
         self
     }
 
@@ -702,12 +678,6 @@ impl SCServer {
                 search_query_concurrency(self.db.pool.options().get_max_connections()),
             )),
             use_pii_removal: self.use_pii_removal,
-            // Cloud search client (disabled by default, can be enabled via API)
-            cloud_search: Arc::new(crate::cloud_search::CloudSearchClient::new()),
-            // Cloud sync service handle (from CLI)
-            sync_handle: self.sync_handle.clone(),
-            // Runtime sync state (initialized via /sync/init)
-            sync_state: sync_api::new_sync_state(),
             video_quality: self.video_quality.clone(),
             pipe_manager: self.pipe_manager.clone(),
             vision_metrics: self.vision_metrics.clone(),
@@ -720,7 +690,6 @@ impl SCServer {
             // Pipes get 503 when all permits are taken; recording writes are unaffected.
             pipe_query_semaphore: Arc::new(tokio::sync::Semaphore::new(3)),
             hot_frame_cache,
-            archive_state: crate::archive::ArchiveState::new(),
             retention_state: crate::retention::RetentionState::new(),
             pipe_permissions: self.pipe_permissions.clone(),
             vault: screenpipe_vault::VaultManager::new(self.screenpipe_dir.clone()),
@@ -934,29 +903,6 @@ impl SCServer {
             .post("/vault/lock", crate::routes::vault::vault_lock)
             .post("/vault/unlock", crate::routes::vault::vault_unlock)
             .post("/vault/setup", crate::routes::vault::vault_setup)
-            // Cloud Sync API routes
-            .post("/sync/init", sync_api::sync_init)
-            .get("/sync/status", sync_api::sync_status)
-            .post("/sync/trigger", sync_api::sync_trigger)
-            .post("/sync/lock", sync_api::sync_lock)
-            .post("/sync/reset-account", sync_api::sync_reset_account)
-            .post("/sync/download", sync_api::sync_download)
-            .post("/sync/pipes/push", sync_api::sync_pipes_push)
-            .post("/sync/pipes/pull", sync_api::sync_pipes_pull)
-            .post("/sync/connections/push", sync_api::sync_connections_push)
-            .post("/sync/connections/pull", sync_api::sync_connections_pull)
-            .post("/sync/memories/push", sync_api::sync_memories_push)
-            .post("/sync/memories/pull", sync_api::sync_memories_pull)
-            // Cloud Archive API routes
-            .post("/archive/init", crate::archive::archive_init)
-            .post("/archive/configure", crate::archive::archive_configure)
-            .get("/archive/status", crate::archive::archive_status)
-            .post("/archive/run", crate::archive::archive_run)
-            .post("/archive/download", crate::archive::archive_download)
-            .get(
-                "/archive/download/status",
-                crate::archive::archive_download_status,
-            )
             // Local data retention (auto-delete old data)
             .post(
                 "/retention/configure",
@@ -1145,16 +1091,6 @@ impl SCServer {
             .route(
                 "/v1/web-search",
                 axum::routing::post(crate::routes::web_search::web_search),
-            )
-            // User-scoped cloud data reads. The signed-in identity determines
-            // the bucket upstream; callers cannot provide an account or bucket.
-            .route(
-                "/data-sync/devices",
-                get(crate::routes::data_sync_proxy::devices),
-            )
-            .route(
-                "/data-sync/search",
-                get(crate::routes::data_sync_proxy::search),
             )
             // Blocking connect broker for the harness MCP `screenpipe_connect_app`
             // tool: raise the in-chat connect card and wait for the user's answer.
