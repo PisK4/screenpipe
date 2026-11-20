@@ -949,8 +949,6 @@ fn decide_status(
 struct EngineRespawnCheck {
     /// Capture is supposed to be running (vs a deliberate stop).
     wants_recording: bool,
-    /// Active subscription / dev build — don't respawn a lapsed install.
-    entitled: bool,
     /// The server was up at some point, or DB startup is awaiting access.
     ever_connected: bool,
     database_retry: bool,
@@ -983,7 +981,6 @@ impl EngineRespawnCheck {
     /// server — and the per-window respawn budget isn't spent.
     fn should_respawn(&self) -> bool {
         self.wants_recording
-            && self.entitled
             && (self.ever_connected || self.database_retry)
             && self.past_startup_grace
             && !self.in_restart_grace
@@ -1125,11 +1122,6 @@ fn respawn_engine_if_crashed(
         wants_recording: app
             .try_state::<crate::recording::RecordingState>()
             .map(|s| s.capture_intended())
-            .unwrap_or(false),
-        entitled: crate::store::SettingsStore::get(app)
-            .ok()
-            .flatten()
-            .map(|s| crate::recording::recording_access_allowed(app, &s))
             .unwrap_or(false),
         ever_connected,
         database_retry,
@@ -4358,7 +4350,6 @@ mod tests {
     fn crash_baseline() -> EngineRespawnCheck {
         EngineRespawnCheck {
             wants_recording: true,
-            entitled: true,
             ever_connected: true,
             database_retry: false,
             past_startup_grace: true,
@@ -4392,15 +4383,6 @@ mod tests {
         // wants_recording = false → deliberate stop (incl. the tray "stop").
         assert!(!EngineRespawnCheck {
             wants_recording: false,
-            ..crash_baseline()
-        }
-        .should_respawn());
-    }
-
-    #[test]
-    fn never_respawns_when_not_entitled() {
-        assert!(!EngineRespawnCheck {
-            entitled: false,
             ..crash_baseline()
         }
         .should_respawn());

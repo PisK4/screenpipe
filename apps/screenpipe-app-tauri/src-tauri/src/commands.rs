@@ -1193,24 +1193,11 @@ pub async fn set_cloud_token(
     // `loadUser` writes the fresh plan before calling this command. Refresh the
     // already-running pipe manager before any fallible persistence.
     let settings = crate::store::SettingsStore::get(&app).ok().flatten();
-    // 缺少设置时也遵循本地个人版策略，组织模式仍保守限制。
+    // 缺少设置时也遵循本地个人版策略。
     let restrict_paid_features = settings
         .as_ref()
         .map(|settings| settings.restricts_paid_local_features())
         .unwrap_or_else(|| !crate::local_edition::personal_access_for_app(&app));
-    if let Some(settings) = settings.as_ref() {
-        crate::recording::refresh_history_access_policy(&state.history_access, settings);
-    } else {
-        // 缺少设置时沿用同一构建策略，本地版不因令牌刷新恢复商业历史限制。
-        let managed = crate::app_mode::is_managed(&app);
-        state.history_access.set_last_24_hours(
-            crate::recording::history_access_restricted(
-                managed,
-                true,
-                crate::local_edition::ENABLED && !managed,
-            ),
-        );
-    }
     let pipe_manager = {
         let server = state.server.lock().await;
         server.as_ref().map(|core| core.pipe_manager.clone())

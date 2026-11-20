@@ -200,20 +200,11 @@ pub fn wake(app: &AppHandle) -> bool {
     }
     // Publish intent before scheduling work. The capture helper rechecks it
     // under the capture lock, so a later Stop or Quit wins over this request.
-    let store = crate::store::SettingsStore::get(app)
-        .ok()
-        .flatten()
-        .unwrap_or_default();
-    let capture_allowed = crate::recording::recording_access_allowed(app, &store);
     app.state::<crate::recording::RecordingState>()
-        .set_capture_intent(capture_allowed);
+        .set_capture_intent(true);
     diagnostic(
         "search_reopen_resume_requested",
-        if capture_allowed {
-            "source=manual_reopen; outcome=start_requested"
-        } else {
-            "source=manual_reopen; outcome=recording_access_required"
-        },
+        "source=manual_reopen; outcome=start_requested",
     );
     let app = app.clone();
     tauri::async_runtime::spawn(async move {

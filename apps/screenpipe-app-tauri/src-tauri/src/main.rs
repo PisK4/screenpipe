@@ -1377,11 +1377,6 @@ async fn main() {
             app.manage(store.clone());
             localization::initialize(app.handle(), &store.ui_locale, store.ui_localization_enabled);
 
-            crate::recording::refresh_history_access_policy(
-                &app.state::<RecordingState>().history_access,
-                &store,
-            );
-
             // Set Chinese HuggingFace mirror early — before any model downloads
             if store.recording.use_chinese_mirror {
                 std::env::set_var("HF_ENDPOINT", "https://hf-mirror.com");
@@ -1751,23 +1746,12 @@ async fn main() {
             'start_server: {
                 let store_clone = store.clone();
                 let data_dir_clone = data_dir.clone();
-                if !crate::recording::server_access_allowed(&app_handle, &store_clone) {
-                    info!("Skipping server auto-start: local access policy denied");
-                    crate::health::set_recording_status(crate::health::RecordingStatus::Paused);
-                    let _ = app_handle.emit("app-entitlement-required", ());
-                    break 'start_server;
-                }
                 let recording_state = app_handle.state::<RecordingState>();
                 // Native auto-start has the same intent semantics as the
                 // spawn_screenpipe command. DB-wedge recovery consults this
                 // shared flag so it can rebuild the server without silently
                 // leaving a normally auto-started recording paused.
-                let capture_allowed =
-                    crate::recording::recording_access_allowed(&app_handle, &store_clone);
-                recording_state.set_capture_intent(capture_allowed);
-                if !capture_allowed {
-                    info!("Starting local read server without capture for trial activation");
-                }
+                recording_state.set_capture_intent(true);
                 // Reserve the lifecycle slot before publishing is_starting or
                 // spawning the OS thread. Otherwise a frontend spawn can win
                 // the scheduling gap, hold this lock while waiting on

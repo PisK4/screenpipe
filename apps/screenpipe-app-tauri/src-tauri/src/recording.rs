@@ -12,7 +12,7 @@ use crate::capture_session::CaptureSession;
 use crate::config;
 use crate::permissions::{do_permissions_check, OSPermissionStatus};
 use crate::server_core::ServerCore;
-use crate::store::{LocalPlanPolicy, OnboardingStore, SettingsStore};
+use crate::store::SettingsStore;
 use screenpipe_engine::RecordingConfig;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -122,107 +122,6 @@ fn configured_local_api_port(app: &tauri::AppHandle) -> u16 {
     build_config(app)
         .map(|config| config.port)
         .unwrap_or(DEFAULT_LOCAL_API_PORT)
-}
-
-fn recording_access_policy(
-    is_enterprise_build: bool,
-    dev_bypass: bool,
-    has_verified_local_plan: bool,
-    enterprise_authorized: bool,
-    consumer_requires_enterprise_app: bool,
-    trial_activation_paywall: bool,
-) -> bool {
-    if trial_activation_paywall {
-        return false;
-    }
-    // Debug builds may bypass consumer billing while developing locally, but
-    // managed recording policy remains authoritative in every build. Keep the
-    // local read server available; only capture admission is closed here.
-    if is_enterprise_build && !enterprise_authorized {
-        return false;
-    }
-    server_access_policy(
-        is_enterprise_build,
-        dev_bypass,
-        has_verified_local_plan,
-        enterprise_authorized,
-        consumer_requires_enterprise_app,
-    )
-}
-
-fn server_access_policy(
-    is_enterprise_build: bool,
-    dev_bypass: bool,
-    has_verified_local_plan: bool,
-    enterprise_authorized: bool,
-    consumer_requires_enterprise_app: bool,
-) -> bool {
-    if dev_bypass {
-        return true;
-    }
-    if !is_enterprise_build && consumer_requires_enterprise_app {
-        return false;
-    }
-    if is_enterprise_build {
-        // Consumer billing entitlement is not an Enterprise credential. Both
-        // account and key deployments use the same process-local grant, set
-        // only after policy and seat enrollment succeed for the organization.
-        return enterprise_authorized;
-    }
-    has_verified_local_plan
-}
-
-pub(crate) fn server_access_allowed(_app: &tauri::AppHandle, store: &SettingsStore) -> bool {
-    if crate::local_edition::personal_access(store) {
-        return true;
-    }
-    server_access_policy(
-        crate::app_mode::for_settings(store),
-        cfg!(debug_assertions),
-        store.local_plan_policy() != LocalPlanPolicy::Unknown,
-        crate::enterprise_policy::recording_authorized(),
-        !cfg!(debug_assertions) && store.requires_enterprise_app_for_consumer(),
-    )
-}
-
-/// Personal accounts may record on a verified free plan. Managed accounts and
-/// deployments require native organization policy and seat authorization.
-pub(crate) fn recording_access_allowed(app: &tauri::AppHandle, store: &SettingsStore) -> bool {
-    // 本地个人版与跳过引导的启动不读取账号/计划证据。
-    if crate::local_edition::personal_access(store) || crate::should_skip_onboarding() {
-        return true;
-    }
-    let trial_activation_paywall = OnboardingStore::get(app)
-        .ok()
-        .flatten()
-        .unwrap_or_default()
-        .blocks_trial_activation_recording();
-    recording_access_policy(
-        crate::app_mode::for_settings(store),
-        cfg!(debug_assertions),
-        store.local_plan_policy() != LocalPlanPolicy::Unknown,
-        crate::enterprise_policy::recording_authorized(),
-        !cfg!(debug_assertions) && store.requires_enterprise_app_for_consumer(),
-        trial_activation_paywall,
-    )
-}
-
-fn require_recording_access(app: &tauri::AppHandle, store: &SettingsStore) -> Result<(), String> {
-    if recording_access_allowed(app, store) {
-        return Ok(());
-    }
-
-    crate::health::set_recording_status(crate::health::RecordingStatus::Paused);
-    Err("account_required: sign in to start screenpipe recording".to_string())
-}
-
-fn require_server_access(app: &tauri::AppHandle, store: &SettingsStore) -> Result<(), String> {
-    if server_access_allowed(app, store) {
-        return Ok(());
-    }
-
-    crate::health::set_recording_status(crate::health::RecordingStatus::Paused);
-    Err("account_required: sign in to start screenpipe".to_string())
 }
 
 pub fn notify_audio_engine_fallback(store: &SettingsStore) {
@@ -369,25 +268,6 @@ impl RecordingState {
     pub fn capture_intended(&self) -> bool {
         capture_intended_now(&self.wants_recording)
     }
-}
-
-pub(crate) fn refresh_history_access_policy(
-    policy: &screenpipe_engine::history_access::HistoryAccessPolicy,
-    settings: &SettingsStore,
-) {
-    policy.set_last_24_hours(history_access_restricted(
-        crate::app_mode::for_settings(settings),
-        settings.is_free_or_unattributed_user(),
-        crate::local_edition::personal_access(settings),
-    ));
-}
-
-pub(crate) fn history_access_restricted(
-    is_managed: bool,
-    free_or_unattributed: bool,
-    local_personal: bool,
-) -> bool {
-    !is_managed && !local_personal && free_or_unattributed
 }
 
 fn capture_intended_now(wants_recording: &AtomicBool) -> bool {
@@ -782,8 +662,6 @@ async fn start_capture_inner(
         return Err("Storage migration is running. Recording resumes when it finishes.".into());
     }
     info!("Starting capture session");
-    let store = SettingsStore::get(&app).ok().flatten().unwrap_or_default();
-    require_recording_access(&app, &store)?;
 
     if explicit_resume {
         crate::search_only::resume_capture()?;
@@ -1014,16 +892,8 @@ pub async fn spawn_screenpipe(
     if crate::storage_migration::is_running(&app) {
         return Err("Storage migration is running. Recording resumes when it finishes.".into());
     }
-    // A summary-paywall install still needs the long-lived local read server
-    // for Timeline, but it must not publish capture intent or restart capture.
-    let store = SettingsStore::get(&app).ok().flatten().unwrap_or_default();
-    require_server_access(&app, &store)?;
-    let capture_allowed = recording_access_allowed(&app, &store);
-
-    // Normal starts publish capture intent before touching lifecycle state.
-    // The paywall deliberately leaves it OFF, so the same server startup path
-    // cannot accidentally create a CaptureSession.
-    state.set_capture_intent(capture_allowed);
+    // 纯本地启动：本地保护（暂停/过滤、OS 权限、磁盘/完整性）在启动路径内执行。
+    state.set_capture_intent(true);
 
     // Do not wait for the lifecycle lock. It is held across a full stop/start,
     // so when the app is already bringing the server up — the ordinary case
@@ -1243,11 +1113,7 @@ async fn spawn_screenpipe_after_migration(
     }
 
     let store = SettingsStore::get(&app).ok().flatten().unwrap_or_default();
-    if let Err(err) = require_server_access(&app, &store) {
-        state.is_starting.store(false, Ordering::SeqCst);
-        state.is_starting_capture.store(false, Ordering::SeqCst);
-        return Err(err);
-    }
+
     // `to_recording_config` applies SCREENPIPE_PORT for isolated dev/E2E
     // instances. Lifecycle health checks and conflict detection must use that
     // same effective port or one instance can block an unrelated app on :3030.
@@ -1835,9 +1701,6 @@ pub(crate) async fn start_capture_internal(
     state: &RecordingState,
     app: &tauri::AppHandle,
 ) -> Result<(), String> {
-    let store = SettingsStore::get(app).ok().flatten().unwrap_or_default();
-    require_recording_access(app, &store)?;
-
     let Some(mut capture_guard) =
         retry::lock_intended_capture(&state.capture, &state.wants_recording).await
     else {
@@ -2168,141 +2031,6 @@ mod local_api_auth_tests {
         let config = store.to_recording_config(std::path::PathBuf::from("test-data"));
 
         assert!(config.api_auth);
-    }
-}
-
-#[cfg(test)]
-mod recording_access_tests {
-    use super::{recording_access_policy, server_access_policy};
-
-    #[test]
-    fn verified_free_consumer_can_record_without_a_paid_entitlement() {
-        assert!(recording_access_policy(
-            false,
-            false,
-            true,
-            false,
-            false,
-            false,
-            ));
-    }
-
-    #[test]
-    fn consumer_with_unknown_plan_cannot_record() {
-        assert!(!recording_access_policy(
-            false,
-            false,
-            false,
-            false,
-            false,
-            false,
-            ));
-    }
-
-    #[test]
-    fn enterprise_build_requires_verified_enterprise_session() {
-        assert!(!recording_access_policy(
-            true,
-            false,
-            true,
-            false,
-            false,
-            false,
-            ));
-        assert!(recording_access_policy(
-            true,
-            false,
-            false,
-            true,
-            false,
-            false,
-            ));
-    }
-
-    #[test]
-    fn managed_debug_build_cannot_bypass_recording_policy() {
-        assert!(!recording_access_policy(
-            true,
-            true,
-            true,
-            false,
-            false,
-            false,
-            ));
-        assert!(recording_access_policy(
-            true,
-            true,
-            false,
-            true,
-            false,
-            false,
-            ));
-    }
-
-    #[test]
-    fn mandatory_enterprise_org_cannot_record_from_consumer_binary() {
-        assert!(!recording_access_policy(
-            false,
-            false,
-            true,
-            true,
-            true,
-            false,
-            ));
-    }
-
-    #[test]
-    fn summary_paywall_blocks_capture_even_in_debug_builds() {
-        assert!(!recording_access_policy(
-            false,
-            true,
-            true,
-            false,
-            false,
-            true,
-            ));
-    }
-
-    #[test]
-    fn summary_paywall_keeps_the_local_read_server_available() {
-        assert!(server_access_policy(false, true, true, false, false));
-        assert!(server_access_policy(false, false, true, false, false));
-    }
-}
-
-#[cfg(test)]
-mod history_access_tests {
-    use super::history_access_restricted;
-
-    #[test]
-    fn consumer_free_and_unattributed_accounts_are_restricted() {
-        assert!(history_access_restricted(false, true, false));
-    }
-
-    #[test]
-    fn verified_paid_consumer_is_unrestricted() {
-        assert!(!history_access_restricted(false, false, false));
-    }
-
-    #[test]
-    fn enterprise_build_is_unrestricted_without_consumer_plan_truth() {
-        assert!(!history_access_restricted(true, true, false));
-    }
-
-    #[test]
-    fn local_personal_history_does_not_require_account_or_plan_truth() {
-        use screenpipe_engine::history_access::HistoryAccessPolicy;
-        let now = "2026-08-24T20:00:00Z".parse::<chrono::DateTime<chrono::Utc>>().unwrap();
-        let old = now - chrono::Duration::days(2);
-        for _restart in 0..2 {
-            let policy = HistoryAccessPolicy::unrestricted();
-            for _token_refresh in 0..3 {
-                policy.set_last_24_hours(history_access_restricted(false, true, true));
-                assert!(!policy.is_restricted());
-                assert!(policy.allows(old, now));
-                assert_eq!(policy.clamp_start(Some(old), now), Some(old));
-            }
-        }
     }
 }
 

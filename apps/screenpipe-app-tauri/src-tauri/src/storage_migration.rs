@@ -315,9 +315,7 @@ pub(crate) async fn resume_before_startup(
     }
     let root = root.canonicalize().map_err(|e| e.to_string())?;
     if let Some(saved) = &preference {
-        recording.set_capture_intent(
-            saved.recording && crate::recording::recording_access_allowed(app, &settings),
-        );
+        recording.set_capture_intent(saved.recording);
     }
     // An explicit migration already owns progress, the wake lock and final
     // activation verification. Its reopen must not start a second operation.
