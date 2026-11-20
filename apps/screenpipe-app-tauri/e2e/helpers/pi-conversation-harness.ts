@@ -138,6 +138,14 @@ export class PiConversationHarness {
     await this.installWireRecorder();
   }
 
+  async assertRunOwnedPaths(): Promise<void> {
+    for (const command of ["get_screenpipe_base_dir", "get_active_data_dir"]) {
+      if (resolve(await invokePi<string>(command, {})) !== resolve(E2E_DATA_DIR)) {
+        throw new Error(`${command} does not point to the E2E data root`);
+      }
+    }
+  }
+
   /**
    * Point the mounted app at this harness's local provider. Updating the
    * already-loaded Tauri store emits the same cross-window settings event as

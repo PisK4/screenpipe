@@ -82,7 +82,7 @@ describe("runDailySummaryWithPi", () => {
     mocks.piStop.mockResolvedValue({ status: "ok", data: { running: false } });
   });
 
-  it("uses known model metadata instead of legacy saved defaults", () => {
+  it("uses saved model limits, then preset limits, without overriding either from static metadata", () => {
     const config = buildDailySummaryProviderConfig(
       {
         ...PRESET,
@@ -95,9 +95,8 @@ describe("runDailySummaryWithPi", () => {
       CONNECTIONS,
     );
 
-    expect(config.maxContextChars).toBe(4_200_000);
-    // Daily summaries intentionally cap the model's 128K output budget at 8K.
-    expect(config.maxTokens).toBe(8_192);
+    expect(config.maxContextChars).toBe(512_000);
+    expect(config.maxTokens).toBe(4_096);
   });
 
   it("fails closed when the preset has no model connection", () => {

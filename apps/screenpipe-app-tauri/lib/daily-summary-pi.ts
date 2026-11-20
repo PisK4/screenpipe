@@ -19,7 +19,6 @@ import {
   type PiProviderConfig,
 } from "@/lib/utils/tauri";
 import { INTERNAL_TITLE_PREFIX } from "@/lib/utils/internal-session";
-import { applyResolvedModelLimits } from "@/lib/model-metadata";
 import {
   buildPiProviderConfigFromPreset,
   PresetConnectionError,
@@ -57,18 +56,11 @@ export function buildDailySummaryProviderConfig(
       "Daily summaries need an AI connection. Coding-agent presets are not supported for summaries yet.",
     );
   }
-  const effectivePreset = applyResolvedModelLimits(preset);
   const presetPrompt = preset.prompt?.trim();
-  const config = buildPiProviderConfigFromPreset(effectivePreset, connections, {
+  // 原生准入核对已保存的连接与模型上限，不能在摘要入口另行覆盖。
+  return buildPiProviderConfigFromPreset(preset, connections, {
     systemPrompt: [presetPrompt, systemPrompt].filter(Boolean).join("\n\n"),
   });
-  return {
-    ...config,
-    maxTokens: Math.max(
-      2_048,
-      Math.min(config.maxTokens ?? 4_096, 8_192),
-    ),
-  };
 }
 
 function contentText(content: unknown): string {

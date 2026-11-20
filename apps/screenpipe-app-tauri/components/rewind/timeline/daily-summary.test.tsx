@@ -32,7 +32,7 @@ const PIPE_PRESET = {
 	apiKey: null,
 	connectionId: "conn:pipes",
 	maxContextChars: 200_000,
-	defaultPreset: false,
+	defaultPreset: true,
 	prompt: "",
 };
 
@@ -193,6 +193,7 @@ describe("TimelineDailySummary", () => {
 		});
 		window.localStorage.clear();
 		mocks.settings.user = { token: "test-token" };
+		mocks.settings.enhancedAI = true;
 		mocks.settings.aiConnections = [PIPE_CONNECTION];
 		mocks.settings.aiPresets = [PIPE_PRESET];
 		mocks.updateSettings.mockReset().mockResolvedValue(undefined);
@@ -311,12 +312,20 @@ describe("TimelineDailySummary", () => {
 		});
 	});
 
-	it("explicit click generates once without writing any preference", async () => {
+	it("discloses the destination, cancels without dispatch, and confirms only one summary", async () => {
 		const selectedDate = new Date(2026, 6, 25);
 		mocks.settings.user = null;
+		mocks.settings.enhancedAI = false;
 		render(<TimelineDailySummary currentDate={selectedDate} />);
 
-		fireEvent.click(screen.getByTestId("timeline-daily-summary-trigger"));
+		const trigger = screen.getByTestId("timeline-daily-summary-trigger");
+		fireEvent.click(trigger);
+		expect(await screen.findByRole("alertdialog")).toHaveTextContent("http://127.0.0.1:1234");
+		expect(mocks.runDailySummaryWithPi).not.toHaveBeenCalled();
+		fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+		expect(mocks.runDailySummaryWithPi).not.toHaveBeenCalled();
+		fireEvent.click(trigger);
+		fireEvent.click(await screen.findByRole("button", { name: "Generate this summary" }));
 
 		await waitFor(() => {
 			expect(mocks.runDailySummaryWithPi).toHaveBeenCalledTimes(1);
@@ -437,10 +446,10 @@ describe("TimelineDailySummary", () => {
 		);
 	});
 
-	it("uses the unique default preset when no pipes preset exists", async () => {
+	it("uses the unique default preset even when a non-default pipes preset exists", async () => {
 		mocks.settings.aiPresets = [
 			{ ...PIPE_PRESET, id: "only-default", defaultPreset: true },
-			{ ...PIPE_PRESET, id: "not-default", defaultPreset: false },
+			{ ...PIPE_PRESET, defaultPreset: false },
 		];
 		render(<TimelineDailySummary currentDate={new Date(2026, 6, 25)} />);
 		fireEvent.click(screen.getByTestId("timeline-daily-summary-trigger"));
@@ -472,6 +481,7 @@ describe("TimelineDailySummary", () => {
 
 	it("keeps auth copy controlled and retries the same day after a runtime failure", async () => {
 		const selectedDate = new Date(2026, 6, 25);
+		mocks.settings.enhancedAI = false;
 		const rawMarker = "e2e-raw-auth-marker";
 		mocks.runDailySummaryWithPi
 			.mockReset()
@@ -485,10 +495,11 @@ describe("TimelineDailySummary", () => {
 
 		render(<TimelineDailySummary currentDate={selectedDate} />);
 		fireEvent.click(screen.getByTestId("timeline-daily-summary-trigger"));
+		fireEvent.click(await screen.findByRole("button", { name: "Generate this summary" }));
 
 		expect(
 			await screen.findByText(
-				"Your session expired. Sign in again to continue.",
+				/The AI provider rejected the credentials/,
 			),
 		).toBeInTheDocument();
 		// raw marker 不进入 UI 或日志，只保留受控分类。
@@ -498,6 +509,9 @@ describe("TimelineDailySummary", () => {
 		}
 
 		fireEvent.click(screen.getByRole("button", { name: /Try again/i }));
+		const confirm = await screen.findByRole("button", { name: "Generate this summary" });
+		expect(mocks.runDailySummaryWithPi).toHaveBeenCalledTimes(1);
+		fireEvent.click(confirm);
 		await waitFor(() => {
 			expect(mocks.runDailySummaryWithPi).toHaveBeenCalledTimes(2);
 		});
