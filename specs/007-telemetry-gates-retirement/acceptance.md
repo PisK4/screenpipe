@@ -389,6 +389,15 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
 - 命令与结果：`cd apps/screenpipe-app-tauri && bun run test:tauri auth_token::tests::extracts_only_user_subject`（前置 `$HOME/.rustup/toolchains/stable-aarch64-apple-darwin/bin` 到 PATH、`set -o pipefail`）→ **exit 0，1 passed / 0 failed（1515 filtered）**，`-p screenpipe-app --bin screenpipe-app` 编译闭合。删除后主测试二进制由 1529 降至 1516：−14 个 acquisition 编译期测试（3 个 Linux 专属用例在 macOS 未编译）+1 个新测试；整包 native suite 的 9 项失败与归因见 §10 T034，均与本次删除无关。
 - 未勾选项（归 T036/T038）：`remoteControlPolicy`/`remoteControlPreferences` 与旧策略快照启动验证、`test:tauri store`/`notifications`、本地 `/notify` 可用性。
 
+**T036（2026-11-20，基线 HEAD `63f56832b`，`feature/local-product-cut` worktree）**：删除 `store.rs` 的远控策略字段解析与消费（FR-011、FR-018）。
+
+- `SettingsStore::default()`：删除 `remoteControlPreferences`/`remoteControlPolicy` 的 seed 对象（新装继承 null、schemaVersion 1 默认值、`extra: remote_control`），改为 `extra: Default::default()`；注释中「Rust 在 frontend 挂载前持久化远控默认/强制执行」的说明一并删除。
+- `to_recording_settings()`：删除 `remoteControlPolicy`（仅 `schemaVersion == 1`）的 emergency force-off 应用——`semanticContext`/`coreAudioSystemAudio`/`smartRecording`/`filterMusic`/`prioritizeInputLatency` 的 `forceDisabled` 与 `aecMode.forceDisabled`→`AecMode::Off` 整块；本地恒开语义（semanticContext 恒 true、smartRecording 默认/managed 覆盖）保留。
+- 宽读与旧数据：`#[serde(flatten)] extra` 未变，旧 store 中的 `remoteControlPreferences`/`remoteControlPolicy` 仍可反序列化并被原样 round-trip，不主动清除、不写迁移标记、不新增清理逻辑（保存路径会保留 `extra` 内的未知键）。last-good/last-good.prev 的通用快照/轮转/恢复机制未改（T007 结论）；两条路径加载旧快照时这两个键只作为未知字段被忽略，不再产生任何强制行为。
+- 测试：删除 `remote_force_offs_win_after_recording_settings` 与 `new_store_marks_remote_control_preferences_as_inherited`（后者即整包补跑中的基线失败项，随字段删除消失，不是改为通过）；`structured_context_is_automatic_before_frontend_startup`/`smart_recording_is_automatic_for_legacy_stores_before_frontend_startup` 移除 remote 偏好/force-off 断言，保留本地自动开启断言；`managed_smart_audio_choice_overrides_the_default`（改名）保留 managed 覆盖断言，删除 emergency-off 尾部。
+- 命令与结果：`cd apps/screenpipe-app-tauri && bun run test:tauri store::tests`（前置 rustup PATH、`set -o pipefail`）→ **exit 0，101 passed / 0 failed（1413 filtered）**。原生其余模块 `rg -n "remoteControlPolicy|remoteControlPreferences" apps/screenpipe-app-tauri/src-tauri/src` → **NO_MATCH（exit 1）**。
+- 未做（T037）：`lib/desktop-remote-control.ts` 与其测试、`lib/utils/validation.ts` schema、`lib/hooks/use-settings.tsx` 归一化/默认、`components/desktop-remote-control.tsx` 与录制/通用设置 UI；本任务后到 T037 前，前端仍可能把旧键写回 store（宽读保留），但 Rust 不再 seed、不再强制执行。
+
 ## 12. 门禁（产品登录/商业状态）
 
 `<未运行：T039–T046 写入 `test:tauri recording`、`activity_history`、`storage_migration`、`search_only`、`first_run_summary`、`notifications` 结果与 `bun run test && bun run typecheck`；无账号/零 credits/旧 pause fixture 冷启动结论。只认领 SC-002 的本地可用部分。>`

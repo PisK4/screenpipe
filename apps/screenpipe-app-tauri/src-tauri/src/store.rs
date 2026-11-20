@@ -2178,60 +2178,6 @@ impl Default for SettingsStore {
             connection_id: None,
         };
 
-        // Rust persists store.bin before the frontend mounts. Null values
-        // identify a genuinely new install that may inherit remote defaults;
-        // legacy stores lack this object and are migrated from their current
-        // effective values. The persisted policy also lets Rust enforce every
-        // emergency force-off after flattened/Enterprise settings are applied.
-        let remote_control = std::collections::HashMap::from([
-            (
-                "remoteControlPreferences".to_string(),
-                json!({
-                    "semanticContext": true,
-                    "coreAudioSystemAudio": null,
-                    "smartRecording": null,
-                    "filterMusic": null,
-                    "prioritizeInputLatency": null,
-                    "aecMode": null,
-                }),
-            ),
-            (
-                "remoteControlPolicy".to_string(),
-                json!({
-                    "schemaVersion": 1,
-                    "boolean": {
-                        "semanticContext": {
-                            "defaultEnabled": true,
-                            "forceDisabled": false,
-                        },
-                        "coreAudioSystemAudio": {
-                            "defaultEnabled": true,
-                            "forceDisabled": false,
-                        },
-                        "smartRecording": {
-                            "defaultEnabled": screenpipe_config::default_experimental_meeting_piggyback(),
-                            "forceDisabled": false,
-                        },
-                        "filterMusic": {
-                            "defaultEnabled": true,
-                            "forceDisabled": false,
-                        },
-                        "prioritizeInputLatency": {
-                            "defaultEnabled": false,
-                            "forceDisabled": false,
-                        },
-                    },
-                    "aecMode": {
-                        "defaultValue": "off",
-                        "forceDisabled": false,
-                    },
-                    "autoUpdate": {
-                        "forceEnabled": false,
-                    },
-                }),
-            ),
-        ]);
-
         Self {
             // App-specific defaults override RecordingSettings::default() where needed
             recording: screenpipe_config::RecordingSettings {
@@ -2333,7 +2279,7 @@ impl Default for SettingsStore {
             headless: false,
             headless_record_only: false,
             keep_search_available_after_quit: true,
-            extra: remote_control,
+            extra: Default::default(),
         }
     }
 }
@@ -2548,7 +2494,6 @@ impl SettingsStore {
     pub fn to_recording_settings(&self) -> screenpipe_config::RecordingSettings {
         let mut settings = self.recording.clone();
         // App context is built in, even for old stores with the toggle off.
-        // The remote emergency shutoff below still takes precedence.
         settings.enable_semantic_context = true;
         // Automatic meeting capture also applies before the frontend mounts,
         // including old stores with the former opt-in saved as false.
@@ -2571,48 +2516,6 @@ impl SettingsStore {
             .filter(|s| !s.trim().is_empty())
             .or_else(|| self.user.name.clone().filter(|s| !s.trim().is_empty()))
             .or_else(|| self.user.email.clone().filter(|s| !s.trim().is_empty()));
-        // Remote emergency stops are intentionally applied after the flattened
-        // recording settings (including Enterprise-managed values). Remote
-        // config can only turn these reviewed controls off; it cannot force
-        // capture-sensitive behavior on.
-        if let Some(policy) = self
-            .extra
-            .get("remoteControlPolicy")
-            .filter(|policy| policy.get("schemaVersion").and_then(Value::as_u64) == Some(1))
-        {
-            let boolean_force_disabled = |control: &str| {
-                policy
-                    .pointer(&format!("/boolean/{control}/forceDisabled"))
-                    .and_then(Value::as_bool)
-                    .unwrap_or(false)
-            };
-
-            if boolean_force_disabled("semanticContext") {
-                settings.enable_semantic_context = false;
-            }
-            if boolean_force_disabled("coreAudioSystemAudio") {
-                settings.experimental_coreaudio_system_audio = false;
-            }
-            if boolean_force_disabled("smartRecording") {
-                settings.experimental_meeting_piggyback = false;
-            }
-            if boolean_force_disabled("filterMusic") {
-                settings.filter_music = false;
-            }
-            if boolean_force_disabled("prioritizeInputLatency") {
-                settings.prioritize_input_latency = false;
-            }
-            if policy
-                .pointer("/aecMode/forceDisabled")
-                .and_then(Value::as_bool)
-                .unwrap_or(false)
-            {
-                settings.aec_mode = screenpipe_config::AecMode::Off;
-                settings.screenpipe_aec_enabled = false;
-                settings.macos_input_vpio_enabled = false;
-                settings.windows_input_aec_enabled = false;
-            }
-        }
         settings
     }
 
@@ -5985,20 +5888,8 @@ mod tests {
         let mut store = SettingsStore::default();
         assert!(store.recording.enable_semantic_context);
         assert!(store.to_recording_settings().enable_semantic_context);
+        // 旧 store 即使存过关闭值/遥测偏好，也被本地恒开语义覆盖。
         store.recording.enable_semantic_context = false;
-        store.extra.insert(
-            "remoteControlPreferences".into(),
-            json!({"semanticContext": false}),
-        );
-        assert!(store.to_recording_settings().enable_semantic_context);
-        store.extra.insert(
-            "remoteControlPolicy".into(),
-            json!({"schemaVersion": 1, "boolean": {
-                "semanticContext": {"defaultEnabled": false, "forceDisabled": true}
-            }}),
-        );
-        assert!(!store.to_recording_settings().enable_semantic_context);
-        store.extra.remove("remoteControlPolicy");
         assert!(store.to_recording_settings().enable_semantic_context);
     }
 
@@ -6006,112 +5897,16 @@ mod tests {
     fn smart_recording_is_automatic_for_legacy_stores_before_frontend_startup() {
         let mut store = SettingsStore::default();
         store.recording.experimental_meeting_piggyback = false;
-        store.extra.insert(
-            "remoteControlPreferences".into(),
-            json!({"smartRecording": false}),
-        );
         assert!(store.to_recording_settings().experimental_meeting_piggyback);
     }
 
     #[test]
-    fn managed_smart_audio_choice_overrides_the_default_but_emergency_off_still_wins() {
+    fn managed_smart_audio_choice_overrides_the_default() {
         let mut settings = SettingsStore::default();
         for enabled in [false, true] {
             settings.extra.insert("enterpriseManagedSettings".into(), json!({"experimentalMeetingPiggyback":enabled}));
             assert_eq!(settings.to_recording_settings().experimental_meeting_piggyback, enabled);
         }
-        settings.extra.insert("remoteControlPolicy".into(), json!({"schemaVersion":1,"boolean":{"smartRecording":{"defaultEnabled":true,"forceDisabled":true}}}));
-        assert!(!settings.to_recording_settings().experimental_meeting_piggyback);
-    }
-
-    #[test]
-    fn remote_force_offs_win_after_recording_settings() {
-        let mut store = SettingsStore::default();
-        store.recording.enable_semantic_context = true;
-        store.recording.experimental_coreaudio_system_audio = true;
-        store.recording.experimental_meeting_piggyback = true;
-        store.recording.filter_music = true;
-        store.recording.prioritize_input_latency = true;
-        store.recording.aec_mode = screenpipe_config::AecMode::Macos;
-        store.recording.macos_input_vpio_enabled = true;
-        store.extra.insert(
-            "remoteControlPolicy".to_string(),
-            json!({
-                "schemaVersion": 1,
-                "boolean": {
-                    "semanticContext": {"defaultEnabled": true, "forceDisabled": true},
-                    "coreAudioSystemAudio": {"defaultEnabled": true, "forceDisabled": true},
-                    "smartRecording": {"defaultEnabled": true, "forceDisabled": true},
-                    "filterMusic": {"defaultEnabled": true, "forceDisabled": true},
-                    "prioritizeInputLatency": {"defaultEnabled": true, "forceDisabled": true},
-                },
-                "aecMode": {"defaultValue": "macos", "forceDisabled": true},
-            }),
-        );
-
-        let effective = store.to_recording_settings();
-        assert!(!effective.enable_semantic_context);
-        assert!(!effective.experimental_coreaudio_system_audio);
-        assert!(!effective.experimental_meeting_piggyback);
-        assert!(!effective.filter_music);
-        assert!(!effective.prioritize_input_latency);
-        assert_eq!(effective.aec_mode, screenpipe_config::AecMode::Off);
-        assert!(!effective.screenpipe_aec_enabled);
-        assert!(!effective.macos_input_vpio_enabled);
-        assert!(!effective.windows_input_aec_enabled);
-
-        let round_tripped: SettingsStore =
-            serde_json::from_value(serde_json::to_value(store).unwrap()).unwrap();
-        assert_eq!(
-            round_tripped
-                .extra
-                .get("remoteControlPolicy")
-                .and_then(|policy| policy.pointer("/aecMode/forceDisabled"))
-                .and_then(Value::as_bool),
-            Some(true)
-        );
-        assert!(!round_tripped.to_recording_settings().enable_semantic_context);
-    }
-
-    #[test]
-    fn new_store_marks_remote_control_preferences_as_inherited() {
-        let store = SettingsStore::default();
-        assert_eq!(
-            store
-                .extra
-                .get("remoteControlPreferences")
-                .and_then(|preferences| preferences.get("semanticContext")),
-            Some(&Value::Null),
-        );
-        assert_eq!(
-            store
-                .extra
-                .get("remoteControlPreferences")
-                .and_then(|preferences| preferences.get("coreAudioSystemAudio")),
-            Some(&Value::Null),
-        );
-        assert_eq!(
-            store
-                .extra
-                .get("remoteControlPreferences")
-                .and_then(|preferences| preferences.get("filterMusic")),
-            Some(&Value::Null),
-        );
-        assert_eq!(
-            store
-                .extra
-                .get("remoteControlPreferences")
-                .and_then(|preferences| preferences.get("prioritizeInputLatency")),
-            Some(&Value::Null),
-        );
-        assert_eq!(
-            store
-                .extra
-                .get("remoteControlPolicy")
-                .and_then(|policy| policy.pointer("/boolean/coreAudioSystemAudio/defaultEnabled"))
-                .and_then(Value::as_bool),
-            Some(true),
-        );
     }
 
     fn mtime(path: &std::path::Path) -> std::time::SystemTime {
