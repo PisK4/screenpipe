@@ -4,7 +4,7 @@
 
 **创建日期**: 2026-11-19
 **证据锚点**: 本文件是全轮唯一证据入口；各 Task 完成后把实际命令、退出状态、用例数、fixture 与环境写入对应小节。
-**状态**: 实施与验收记录完成（2026-11-21，代码版本 `d95be6cfc`）。T001–T069 全部勾选；适用检查的实际结果与 failed/blocked/not-run 保留在各节，重点见 §21、§23、§24.2、§25。任务勾选与文档一致不等于整轮全绿。
+**状态**: 实现已提交、适用验证已记录，整体验收**未通过**（2026-11-21，代码版本 `d95be6cfc`）。**68/69 任务勾选；T063 因真实录制与两处可视证据 blocked 保持未勾选**。适用检查的实际结果与 failed/blocked/not-run 保留在各节，重点见 §21、§23、§24.2、§25。任务勾选与文档一致不等于整轮全绿。
 
 ## 1. 实施环境与基线
 
@@ -800,7 +800,7 @@ T001 创建本文件时，主 checkout（`/Users/pis/workspace_intelligence/crea
 - **T066（已执行并修复）**：审查完成于 `evidence/T066-retirement-convergence-review.md`；范围内 5 项（F1、F3、F4、F5、F6）由 T069 修复并复验（§18），F4 的绑定注释在 T064 重新生成后通过；范围外 5 项（O1–O5）单列，不阻塞收尾。无 open 的范围内审查项。
 - **平台证据**（Windows/Linux）：无官方队列环境时 static-only + blocked/not-run。
 - **网络运行时证据**：需权限或工具不可用时 not-run/blocked。
-- **T063 首启**：真实屏幕采集 blocked（宿主 `CGSSessionScreenIsLocked=true`，引擎日志 `deferring VisionManager until unlock`；DB 内 25 帧均为 `search-fixture` 种子，最新时间戳等于种子写入时刻，未产生真实新帧）；权限页可视截图 blocked（三项权限已授权自动前进，锁屏冻结入场动画）；原生时间线可视截图 blocked（独立 NSWindow，WebDriver 无句柄，锁屏下不能 `screencapture`）。其余旅程与门禁断言 passed，详见 §23。
+- **T063 首启（未勾选）**：真实屏幕采集 blocked（宿主 `CGSSessionScreenIsLocked=true`，引擎日志 `deferring VisionManager until unlock`；DB 内 25 帧均为 `search-fixture` 种子，最新时间戳等于种子写入时刻，未产生真实新帧）；权限页可视截图 blocked（三项权限已授权自动前进，锁屏冻结入场动画）；原生时间线可视截图 blocked（独立 NSWindow，WebDriver 无句柄，锁屏下不能 `screencapture`）。门禁、BYOK 与 UI 旅程 passed，但完整「录制 → 时间线/搜索」未成立，详见 §23。
 - **T064 验证失败保留**：前端 1 例时区相关失败、engine 1 例 ffmpeg 9 `-vsync` 失败、原生 3 例既有断言失败（health/skills/workflow_video）与 2 例 flaky（updates/disk_usage，复跑通过）；均相对 `Master-2` 无实现改动或为宿主环境问题，未修复、未关闭，详见 §24.2。绑定过期与未使用 Sentry 依赖已在本轮修复（§24.1）。
 
 ## 22. 收尾任务文档修订验证（2026-11-20）
@@ -818,6 +818,8 @@ python3 -c 'import re; from pathlib import Path; p=Path("specs/007-telemetry-gat
 - 上述结果只证明本次文档修订的格式、任务编号和对应关系，不代表任何新增产品验收通过；后续任务增加或状态改变时，不能沿用这里的快照计数。
 
 ## 23. 首启（T063）
+
+**状态：部分通过，任务保持未勾选。** 门禁与 BYOK/UI 旅程通过；真实录制、权限页截图与原生时间线截图被宿主环境 blocked，不能视为完整首启验收。截图构建早于 T064 的依赖删除与绑定注释更新（运行时二进制未变）。
 
 **环境与命令**（基线 `97c0c30f6`）：本地版 e2e 构建与临时数据目录；新增测试 `apps/screenpipe-app-tauri/e2e/specs/first-run-local-edition.spec.ts`，默认 seed（含 `onboarding`/`no-recording`）时自动跳过，不覆盖共享 `e2e/helpers/*`。
 
@@ -850,7 +852,7 @@ SCREENPIPE_NO_UPDATE_CHECK=1 bun run test:e2e -- --spec e2e/specs/first-run-loca
 
 | Validation Plan 行 | 实际命令 | 退出码 | 用例/过滤命中 | 结论 |
 |---|---|---|---|---|
-| FR-001/010/013 前端 | `cd apps/screenpipe-app-tauri && bun run test`；`bun run typecheck` | test **1**；typecheck **0** | vitest **6125 passed / 1 failed / 1 skipped（562 文件，561 passed）**；bun 子测试在同一命令内通过 | **failed（1 例时区相关）**；typecheck passed；手动冒烟由 T063 覆盖（§23） |
+| FR-001/010/013 前端 | `cd apps/screenpipe-app-tauri && bun run test`；`bun run test:bun`（单独补跑）；`bun run typecheck` | `test` **1**；`test:bun` **0**；typecheck **0** | vitest **6125 passed / 1 failed / 1 skipped（562 文件，561 passed）**；`test` 因 `&&` 在 vitest 失败后未运行 bun 套件，单独执行 `test:bun` → **416 pass / 0 fail / 35 files** | **failed（1 例时区相关）**；typecheck passed；bun 套件单独 passed；手动冒烟由 T063 覆盖（§23，录制部分 blocked） |
 | FR-002/007 原生 | `bun run test:tauri`（整包）；过滤 `analytics`/`diagnostic` 等见下 | 整包 **101**；过滤均 **0** | 整包 **1109 passed / 4 failed / 12 ignored**（lib 1125 项）；`analytics` 0/1125 filtered、`feedback` 7、`diagnostic` 37 | **failed（4 例，见 §24.2）**；无 Sentry/PostHog 发送器测试通过 |
 | FR-003 引擎/配置 | `cargo test -p screenpipe-engine`；`cargo test -p screenpipe-config` | engine **101**；config **0** | engine lib **1690 passed / 10 ignored**，integration **4+4+2 passed / 1 failed**；config **50 passed** | **failed（1 例 ffmpeg 版本，见 §24.2）**；“无统计发送”相关测试通过 |
 | FR-004 CLI wrapper | `bun test packages/cli/screenpipe/lib` | **0** | **3 pass / 0 fail** | passed |
@@ -884,6 +886,10 @@ SCREENPIPE_NO_UPDATE_CHECK=1 bun run test:e2e -- --spec e2e/specs/first-run-loca
 - `tcpdump` 需 root/`/dev/bpf*`：**blocked**，T062 已用代理 sink + `lsof` 等价覆盖并记录限制。
 - Windows/Linux 平台验证、真实断网后联网、休眠恢复、原生时间线可视截图：**not-run/blocked**，见 §17、§21、§23。
 - 真实屏幕采集在锁屏宿主上 **blocked**（§23）；T061 无法注入真实采集的项保持 blocked（§16）。
+- 前端 `bun run test` 的 `&&` 链在 vitest 失败后不会运行 bun 子套件；已单独执行 `bun run test:bun`（**416 pass / 0 fail / 35 files**），不沿用“同一命令内通过”的旧说法。
+- 旧 onboarding E2E `onboarding-first-run.spec.ts`（依赖已删除的 `screenpipe-e2e-seed-account-user` 监听）与 `onboarding-redirect.spec.ts`（local edition 先渲染 acquisition slide）仍是 stale test，**failed**；T063 的本地流程 spec 只覆盖已通过的门禁/BYOK 部分，不把旧 spec 的失败掩盖。
+- T063 截图来自 T064 依赖删除/绑定注释更新前的 e2e 构建；运行时二进制未变，但证据版本与最终代码不同，重跑首启时需刷新。
+- E2E 日志显示 Pi title sidecar 的 cwd 为真实 `~/.screenpipe/pi-title`；复核该目录无 2026-11-20 19:00 之后的新文件（仅既有 `.pi`，创建于 11-18），未观察到测试写入用户数据，但不宣称测试完全隔离。
 
 ## 25. 一致性核对与证据索引（T065）
 
@@ -892,8 +898,9 @@ SCREENPIPE_NO_UPDATE_CHECK=1 bun run test:e2e -- --spec e2e/specs/first-run-loca
 **规格 ↔ 计划 ↔ 任务 ↔ 实现**：
 
 - `spec.md` 需求 **31 项**（FR-001–FR-023、SC-001–SC-008）全部出现在 `tasks.md` 需求矩阵，**31/31 mapped，0 missing**。
-- 任务 **69 项**（T001–T069）全部有复选框与实施记录；T065 执行前 68 项已勾选、仅 T065 打开，收尾后 69/69。
-- `plan.md` Validation Plan 的 16 行全部执行或有明确 blocked/not-run 归属（§24）；0 命中过滤器已改跑整包（`bun run test:tauri` 1125 项 lib）。
+- 任务 **69 项**（T001–T069）全部有复选框与实施记录；**68 项已勾选，T063 因录制/可视证据 blocked 保持未勾选**；T065 本身完成后应为 68/69，而不是全勾选。
+- `plan.md` Validation Plan 的 16 行全部执行或有明确 blocked/not-run 归属（§24）；0 命中过滤器已改跑整包（`bun run test:tauri` 1125 项 lib）；整包仍有 failed，不能据此写成对应场景通过。
+- 001 回归已补跑 6 个现存文件（79 tests passed）；T009 所列 `ai-presets.test.tsx` 当前不存在，未以旧结果替代。旧 onboarding E2E（`onboarding-first-run`/`onboarding-redirect`）依赖已删除的账号 seed/监听或非本地版流程，属 stale test，未纳入本轮通过证据；T063 的本地流程 spec 另行覆盖已通过部分。
 - 实现与规格的关键交叉点：本地版无登录/商业门禁（T063）、六类入口零禁止面发送（T062/T064）、旧数据五路径宽读（T061）、企业与同步面删除（§13/§14）、范围外网关保留（§20）。
 - 未把「任务勾选」「文档一致」当作产品验收通过；§24.2 的 failed/blocked/not-run 保留原状。
 

@@ -7,7 +7,7 @@ description: "本地个人产品切割：遥测/日志/门禁退役、企业托�
 **Input**: 本目录 `spec.md`、`plan.md`、`research.md`、`data-model.md`、`contracts/`、`quickstart.md` 与 `checklists/requirements.md`。
 **代码基线**: `ae90fc63d19ea45a1c247cd04be1079a7f78d400`（`Master-2`）。主报告的源码事实固定于 `14ea890dc43d45e0c4fb915ac1de60944f239783`，与本基线不同；两者行号只作线索，实施开始时按当时 `HEAD` 重新定位（T002）。
 **执行位置**: 实施前从最新 `Master-2` 建 `feature/local-product-cut` worktree，不在主 checkout 实施；规划文档经用户 2026-11-19 明确授权提交到 `Master-2`（仅 `specs/007-*`，不含代码）。
-**当前状态**: 实施与验收完成（2026-11-21，代码版本 `d95be6cfc`）。T001–T069 全部勾选；T003/T031/T066 已关闭，适用范围、failed/blocked/not-run 与限制见 `acceptance.md` §21、§24.2、§25。任务勾选不等于整轮全绿。
+**当前状态**: 实现与适用验证完成、整体验收**未通过**（2026-11-21，代码版本 `d95be6cfc`）。**68/69 任务勾选；T063 未勾选（录制/截图 blocked）**。T003/T031/T066 已关闭；failed/blocked/not-run 与限制见 `acceptance.md` §21、§23、§24.2、§25。
 **2026-11-19 修订**: 依据 `speckit-analyze` 对 001（`local-ai-provider-foundation@bdf1a3f8a`）与 007 的只读交叉核对，把六项共享面缺口并入既有任务，不新增编号、不改变阶段顺序：C1/C2 → T003/T011/T027（`lib/**` 的 PostHog flag 消费者与 ACP 门控）、C3 → T045（`useManagedPolicy` 无 Provider 时 throw）、C4 → T042（`AIPreset.enterpriseManaged` 归属）、C5 → T058（托管 origin 拒绝的 `rg` 分类）、C6 → T009（`e2e/helpers/` 共享面）。
 **2026-11-20 修订**: 用户授权补强功能退役的完整性与收敛性评估：保留历史任务及结果，细化待执行任务，新增 T066 结构与语义审查；T066 在 T060 后、T061 前执行，发现的具体修复任务从 T067 起追加，不按编号盲目执行。
 
@@ -358,15 +358,16 @@ U0 出口按 T011 的实施补充判定：B15 全量分类已转为各删除任�
   - 受控端点：`SCREENPIPE_API_BASE_URL=http://127.0.0.1:8899 screenpipe pipe search t061` → sink `GET /api/pipes/store?q=t061`（用户显式 registry，分类允许/范围外）；MCP `SCREENPIPE_LOCAL_API_URL` 指向本地。
   - 运行时：engine 无 opt-out 仅 `registry.npmjs.org:443`（`cli_reminder.rs:19` 更新检查）；带 `SCREENPIPE_NO_UPDATE_CHECK=1 SCREENPIPE_NO_REMINDERS=1` sink 空、lsof 仅 loopback。桌面 e2e `/health` healthy、sockets 仅 loopback；首启 bun 执行 Pi/MCP npm 依赖安装（允许的运行时引导），二次启动 registry 指向 sink 仅见 npm 元数据 GET。MCP **32 tools**/无外连/exit 0；SDK **84 tests / 55 pass / 29 skipped / 0 fail**，sink 空；CLI telemetry **3 pass**。旧遥测/商业/同步 fixture 日志 0 命中、路由 404。
   - 判定与边界：禁止面在等价手段覆盖内 **passed**；`registry.npmjs.org` 更新通道、Pi/MCP 依赖安装单列为允许/范围外。桌面聚焦/休眠恢复、旧引导恢复/重复挂载、真实断网→联网 **blocked/not-run**（T063 覆盖首启）；代理与 lsof 不证明载荷，短连接可能漏采。
-- [x] T063 [US1] 全新安装首启端到端：用临时数据目录与本地版构建 `cd apps/screenpipe-app-tauri && SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run build:tauri:e2e`，走完 权限引导 → 录制 → 时间线/搜索 → 配置 BYOK Provider → 本地 Chat；确认无登录/激活/试用/credits/邀请/升级/同步/企业入口，Provider 请求只发往用户所选目标；附截图或录屏证据；结果写入 `acceptance.md`「首启」条目。（FR-012、FR-013；SC-002）
-  **实施记录（2026-11-21，基线 `97c0c30f6`）**：证据写入 `acceptance.md` §23 与 `evidence/T063/`（5 张截图）。
+- [ ] T063 [US1] 全新安装首启端到端：用临时数据目录与本地版构建 `cd apps/screenpipe-app-tauri && SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run build:tauri:e2e`，走完 权限引导 → 录制 → 时间线/搜索 → 配置 BYOK Provider → 本地 Chat；确认无登录/激活/试用/credits/邀请/升级/同步/企业入口，Provider 请求只发往用户所选目标；附截图或录屏证据；结果写入 `acceptance.md`「首启」条目。（FR-012、FR-013；SC-002）
+  **实施记录（2026-11-21，基线 `97c0c30f6`；部分通过 / 未勾选）**：证据写入 `acceptance.md` §23 与 `evidence/T063/`（5 张截图）。门禁、BYOK 与 UI 旅程通过，但录制与两处可视证据被宿主环境阻塞，不能按完整旅程勾选。
   - 新增 `apps/screenpipe-app-tauri/e2e/specs/first-run-local-edition.spec.ts`；仅在本地版且 seed 不含 `onboarding`/`no-recording` 时运行，不覆盖 `e2e/helpers/*`。命令：`SCREENPIPE_E2E_SEED=search-fixture SCREENPIPE_E2E_DATA_DIR=/tmp/sp007-t063/first-run SCREENPIPE_E2E_WEBDRIVER_PORT=4445 SCREENPIPE_PORT=11437 SCREENPIPE_FOCUS_PORT=11436 SCREENPIPE_NO_UPDATE_CHECK=1 bun run test:e2e -- --spec e2e/specs/first-run-local-edition.spec.ts` → **3 passing / 0 failing（22s）**，`Spec Files: 1 passed`。
   - 旅程：空数据目录进入 onboarding（acquisition 截图）→ 权限轮盘渲染（已授权自动前进）→ Home → `/health` healthy/`frame_status=ok` → `/search?q=vector` 5 条 → 时间线导航 `/home?section=timeline` → BYOK preset + 本地 Chat 命中 1 次 mock 请求（截图 “mock-ok”）→ AI 设置显示所选 provider（截图）。
-  - 门禁：6 个页面检查 12 个商业入口关键词 → **0 命中**。Provider 请求仅发往 `127.0.0.1:61845/v1`（用户配置的 mock）。
-  - blocked/边界：宿主 `CGSSessionScreenIsLocked=true`，日志确认 `deferring VisionManager until unlock`，25 帧全为 fixture 种子，真实屏幕采集 **blocked**；权限页可视截图（自动前进 + 锁屏冻结动画）与原生时间线截图（独立 NSWindow）**blocked**；e2e debug 二进制非打包安装器；Windows/Linux not-run。
+  - 门禁：6 个页面检查 12 个商业入口关键词 → **0 命中**。Provider 请求仅发往 `127.0.0.1:61845/v1`（用户配置的 mock）；本测试只证明所选 Provider 收到 1 次请求，未独立观测其他目的地，全量网络目的地以 T062（§17）为准。
+  - blocked/边界：宿主 `CGSSessionScreenIsLocked=true`，日志确认 `deferring VisionManager until unlock`，25 帧全为 fixture 种子，真实屏幕采集 **blocked**；权限页可视截图（自动前进 + 锁屏冻结动画）与原生时间线截图（独立 NSWindow）**blocked**；e2e debug 二进制非打包安装器；截图来自 T064 依赖/绑定变更前的构建（运行时二进制未变）；Windows/Linux not-run。完整旅程需在已解锁、已授权桌面上重跑并验证真实新帧与独立网络观测。
 - [x] T064 [US5] 运行 `plan.md` Validation Plan 的全部适用项，把实际命令、退出码、用例数与过滤命中情况逐条写入 `specs/007-telemetry-gates-retirement/acceptance.md`；failed/blocked/not-run 保留原状，不用「与既有覆盖等价」替代；确认 0 项过滤器已改跑整包。（FR-018–FR-023；SC-006、SC-007）
   **实施记录（2026-11-21，基线 `d62db65ed`）**：逐行结果写入 `acceptance.md` §24。
-  - 前端：`bun run test` → vitest **6125 passed / 1 failed / 1 skipped**（1 例时区相关 `workflow-run-progress`），`bun run typecheck` **exit 0**。
+  - 前端：`bun run test` → vitest **6125 passed / 1 failed / 1 skipped**（1 例时区相关 `workflow-run-progress`），整体 exit 1；因 `&&` 未运行 bun 套件，`bun run test:bun` 单独补跑 → **416 pass / 0 fail / 35 files**；`bun run typecheck` **exit 0**。
+  - 001 回归（SC-008）：6 个现存回归文件 → **79 tests passed**（`ai-presets.test.tsx` 当前不存在）。
   - 原生：15 个计划过滤器全部执行（`feedback` 7、`diagnostic` 37、`store` 106、`notifications` 106、`recording` 70、`activity_history` 31、`storage_migration` 9、`search_only` 8、`first_run_summary` 5、`sync` 7；`analytics`/`remote_support_logs`/`acquisition_handoff`/`enterprise`/`data_sync` 为 0 命中）；0 命中项已用整包覆盖：`bun run test:tauri` → **1109 passed / 4 failed / 12 ignored**，另有 2 例 flaky 复跑通过。
   - Rust/包：engine lib **1690 passed / 10 ignored** + 1 failed（ffmpeg 9 `-vsync`）；config **50**；core **729**；connect **214**；write_queue **39**；CLI **3**；MCP **155 / 25 文件** + typecheck 0；SDK **55 pass / 0 fail / 29 skipped**、`test:rust` 0 tests、`cargo check -p screenpipe-tauri` 0、Tauri 示例编译 **1 pass**。
   - 兼容/依赖：`cargo check -p screenpipe-engine --all-targets` 0、`cargo metadata --no-deps` 0、gateway 依赖树保留 `screenpipe-sync`/`screenpipe-telemetry-wire`、`cargo tree --workspace -i screenpipe-sync` 唯一消费者 gateway；`bindings:check` 0。
@@ -375,7 +376,7 @@ U0 出口按 T011 的实施补充判定：B15 全量分类已转为各删除任�
 - [x] T065 [US5] 交叉核对 `spec.md`、`plan.md`、`tasks.md` 与实际实现的一致性，更新 `acceptance.md` 的证据索引、限制与剩余缺口；准备 PR 正文所需的本地 eval 命令与结果（不自动提交、推送、发布）；范围外服务端残留（`crates/screenpipe-gateway`、`packages/ai-gateway`）单列，不宣称全仓已无相关代码。（FR-021；SC-008）
   对照 T066 审查记录逐项核对修复任务及复验结果，确认 T003/T031 去向和 failed/blocked/not-run 的当前状态；后续复验单列，保留原始失败证据。核对最终证据的代码 SHA/未提交 diff；验收后代码有变更时重跑受影响检查，不能用旧版本通过替代。范围内未解决问题不关闭，不把文档一致性检查当作产品验收。（FR-018、FR-020；SC-006）
   **实施记录（2026-11-21，代码版本 `d95be6cfc`）**：核对结果写入 `acceptance.md` §25，PR 正文草稿写入 `pr-body.md`。
-  - 映射：spec 需求 **31/31 mapped、0 missing**（FR-001–FR-023、SC-001–SC-008）；任务 **69/69**（T065 前 68 勾选，收尾后全勾选）；`plan.md` Validation Plan 16 行全部执行或有 blocked/not-run 归属（§24）。
+  - 映射：spec 需求 **31/31 mapped、0 missing**（FR-001–FR-023、SC-001–SC-008）；任务 **68/69 勾选，T063 因录制 blocked 保持未勾选**；`plan.md` Validation Plan 16 行全部执行或有 blocked/not-run 归属（§24）。
   - T066 复验：F1/F3/F4/F5/F6 均由 T069 修复并复验（workflows 8、secrets 45/1 ignored、localization 7、gesture 1、notifications 106；F4 绑定在 T064 重新生成后 `bindings:check` 1 passed）；O1–O5 范围外单列。
   - T003/T031：T058 分类账与 T046 网络/前端复验均有记录并已关闭；§21 的旧“未完成”条目已按当前状态改写，历史证据保留。
   - 文档：重写 `docs/telemetry-support-context.md`（支持身份合同对本地产品已退役；`telemetry-wire` 仅网关保留），更新 `doc-covers`/`doc-verified`；`bun scripts/check-doc-freshness.ts --check` → **exit 1**（本文件 `ok`、0 drift；仅既有 `docs/STARRED_SESSIONS.md`/`docs/pii-release-gate.md` 未声明，非 007 改动）；`git diff --check` exit 0。
@@ -492,7 +493,7 @@ U0 出口按 T011 的实施补充判定：B15 全量分类已转为各删除任�
 
 ## Blocked & Remaining Work
 
-- **实施完成**：T001–T069 全部勾选；T003/T031 已由 T058/T046 关闭，T066 及其修复（T067–T069）完成。2026-11-20 的 T045 未提交快照已被后续提交取代。剩余项仅为平台/网络/采集限制与既有失败，见 `acceptance.md` §21、§24.2、§25。
+- **实施完成但整体验收未通过**：T003/T031 已由 T058/T046 关闭，T066 及其修复（T067–T069）完成，T064 适用项已执行。**T063 保持未勾选**：真实录制、权限页与原生时间线可视证据被锁屏宿主 blocked。剩余项另见 `acceptance.md` §21、§24.2、§25。
 - **平台证据**：Windows/Linux 无官方原生队列环境时，相关原生/安装验证只能静态核对并记 blocked/not-run（T008、T025、T034、T046、T051、T057、T064）。
 - **网络运行时证据**：包捕获需要权限或工具不可用时，T062 记 not-run/blocked，只保留代码级与受控端点证据。
 - **范围外残留**：`crates/screenpipe-gateway`、`packages/ai-gateway` 等范围外服务端保留的遥测/同步代码单列于 `acceptance.md`（T006、T058、T065），不据此宣称全仓已无相关代码。

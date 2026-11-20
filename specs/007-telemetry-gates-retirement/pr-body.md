@@ -32,11 +32,11 @@
 
 ## 本地验证（最终代码版本 `d95be6cfc`）
 
-完整命令、退出码、用例数、fixture 与证据位置见 `specs/007-telemetry-gates-retirement/acceptance.md` §24；任务级证据见同文件各节与 `evidence/`。
+完整命令、退出码、用例数、fixture 与证据位置见 `specs/007-telemetry-gates-retirement/acceptance.md` §24；任务级证据见同文件各节与 `evidence/`。**整体验收未通过：68/69 任务勾选，T063 因真实录制与部分可视证据 blocked 保持未勾选。**
 
 | 验证面 | 命令 | 结果 |
 | --- | --- | --- |
-| 前端 | `cd apps/screenpipe-app-tauri && bun run test`；`bun run typecheck` | vitest **6125 passed / 1 failed / 1 skipped**（1 例时区相关既有失败）；typecheck **0** |
+| 前端 | `cd apps/screenpipe-app-tauri && bun run test`；`bun run test:bun`；`bun run typecheck` | vitest **6125 passed / 1 failed / 1 skipped**（1 例时区相关既有失败，整条命令 exit 1，`&&` 后的 bun 子套件未运行，故单独执行）；`test:bun` **416 pass / 0 fail / 35 files**；typecheck **0** |
 | 原生整包 | `bun run test:tauri` | **1109 passed / 4 failed / 12 ignored**（3 例既有断言 + 1 例顺序 flaky；详见 §24.2） |
 | 计划过滤器 | `bun run test:tauri <filter>`（15 项） | `feedback` 7、`diagnostic` 37、`store` 106、`notifications` 106、`recording` 70、`activity_history` 31、`storage_migration` 9、`search_only` 8、`first_run_summary` 5、`sync` 7；`analytics`/`remote_support_logs`/`acquisition_handoff`/`enterprise`/`data_sync` 0 命中，已由整包覆盖 |
 | 引擎/配置 | `cargo test -p screenpipe-engine`；`cargo test -p screenpipe-config` | engine **1690 passed / 10 ignored**，另有 1 例 ffmpeg 9 `-vsync` 环境失败；config **50** |
@@ -46,20 +46,22 @@
 | MCP | `cd packages/screenpipe-mcp && bun run test && bun run typecheck` | **155 tests / 25 files passed**；typecheck **0** |
 | 网络矩阵 | 受控端点 + 代理 sink + `lsof`（`tcpdump` 无 root，blocked） | 禁止面运行时 **0**；允许面分类见 acceptance §17 |
 | 兼容/依赖 | `bun run typecheck`；`cargo check -p screenpipe-engine --all-targets`；`cargo metadata --no-deps`；`cargo tree ...`；`bun run bindings:check` | 全部 **0**；网关依赖与 sync 唯一消费者符合预期；bindings **1 passed** |
-| 首启 E2E | `SCREENPIPE_E2E_SEED=search-fixture ... bun run test:e2e -- --spec e2e/specs/first-run-local-edition.spec.ts` | **3 passing / 0 failing**；截图见 `evidence/T063/` |
+| 首启 E2E | `SCREENPIPE_E2E_SEED=search-fixture ... bun run test:e2e -- --spec e2e/specs/first-run-local-edition.spec.ts` | **3 passing / 0 failing**，但仅覆盖门禁、BYOK 与 UI 旅程；真实录制/权限页/原生时间线可视证据 blocked，**T063 未勾选**（§23） |
 
 ### failed / blocked / not-run（保留，未宣称整轮全绿）
 
 - 前端 1 例时区相关失败；engine 1 例 ffmpeg 9 `-vsync` 失败；原生 health/skills/workflow_video 3 例既有断言失败；updates/disk_usage 2 例 flaky（复跑通过）。
 - `tcpdump` 需 root：network 捕获记 blocked，已用等价手段覆盖。
-- 真实屏幕采集（宿主锁屏）、权限页与原生时间线可视截图：blocked；Windows/Linux：not-run。
-- 详见 `acceptance.md` §21、§23、§24.2。
+- 真实屏幕采集（宿主锁屏）、权限页与原生时间线可视截图：blocked；Windows/Linux：not-run。因此 **T063 保持未勾选，整体验收未通过（68/69）**。T063 的 Provider 目的地只证明所选本地 mock 收到 1 次请求；全量六类入口的目的地由 T062 覆盖。
+- 旧 onboarding E2E（`onboarding-first-run.spec.ts`、`onboarding-redirect.spec.ts`）仍是 stale test，failed；001 回归相关 6 文件 79 tests 已单独补跑并通过（`ai-presets.test.tsx` 已不存在）。
+- T063 截图来自 T064 依赖删除/绑定注释更新前的 e2e 构建，重跑首启时需刷新；测试进程曾以真实 `~/.screenpipe/pi-title` 为 Pi sidecar cwd，复核无新用户数据写入，但不宣称测试完全隔离。
+- 详见 `acceptance.md` §21、§23、§24.2、§25。
 
 ## 证据
 
-- `specs/007-telemetry-gates-retirement/acceptance.md`（§1–§24）
+- `specs/007-telemetry-gates-retirement/acceptance.md`（§1–§25）
 - `specs/007-telemetry-gates-retirement/evidence/`（T002–T010、T066、T063 截图）
-- `specs/007-telemetry-gates-retirement/tasks.md`（69/69 任务与需求映射）
+- `specs/007-telemetry-gates-retirement/tasks.md`（68/69 任务勾选，T063 未勾选；31/31 需求映射）
 
 ## 发布边界
 
