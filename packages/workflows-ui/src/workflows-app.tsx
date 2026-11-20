@@ -369,6 +369,7 @@ export function AppShell({
   const activeView = view === "workflow" ? "workflows" : view;
   const workspaceView = Boolean(runtime?.workspace);
   const nav = primaryNavigation.filter(([target]) => target !== "library" || hasLibrary);
+  const navLabel = (target: (typeof primaryNavigation)[number][0]) => target === "workflows" ? ui("Home") : target === "library" ? ui("Library") : ui("Context");
   const statusLabel = workspaceView
     ? runtime?.recording ? "Reports ready" : "Loading"
     : runtime?.recording
@@ -394,7 +395,7 @@ export function AppShell({
         <nav className={styles.nav} aria-label={ui("Primary navigation")}>
           {nav.map(([target, Icon, label]) => (
             <button key={target} className={activeView === target ? styles.navActive : ""} onClick={() => { navigate(target); if (window.innerWidth <= 680) setNavigationCollapsed(true); }}>
-              <Icon size={16} />{label}
+              <Icon size={16} />{navLabel(target)}
               {target === "workflows" && <span>{workflowCount || "—"}</span>}
             </button>
           ))}
@@ -438,7 +439,7 @@ export function AppShell({
         </header>
         {embedded && <nav className={styles.embeddedNav} aria-label={ui("Workflows sections")}>
           {nav.map(([target, Icon, label]) => (
-            <button key={target} className={activeView === target ? styles.embeddedNavActive : ""} onClick={() => { navigate(target); if (window.innerWidth <= 680) setNavigationCollapsed(true); }}><Icon size={14} />{label}</button>
+            <button key={target} className={activeView === target ? styles.embeddedNavActive : ""} onClick={() => { navigate(target); if (window.innerWidth <= 680) setNavigationCollapsed(true); }}><Icon size={14} />{navLabel(target)}</button>
           ))}
         </nav>}
         <main className={`${styles.main} ${view === "workflow" ? styles.detailMain : ""}`}><WorkflowShellContext.Provider value={view === "workflow"}>{children}</WorkflowShellContext.Provider></main>
@@ -482,7 +483,7 @@ export function WorkflowsView({ refreshControl, emptyState, reviewIds, workflows
   const [sort, setSort] = useState("task-confidence");
   const [view, setView] = useState<WorkflowCollectionView>("cards");
   const statusFor = (workflow: WorkflowMap) => workflow.reviewStatus === "reviewed" ? "approved" : workflow.reviewStatus === "needs-edits" ? "needs_edits" : "unreviewed";
-  const statusLabels: Record<string, string> = { approved: "Approved", needs_edits: "Needs edits", unreviewed: "Unreviewed" };
+  const statusLabels: Record<string, string> = { approved: ui("Approved"), needs_edits: ui("Needs edits"), unreviewed: ui("Unreviewed") };
   const hasFilters = Boolean(query || showArchived || selectedApps.length || selectedPeople.length || selectedStatuses.length);
   const resetFilters = () => { setQuery(""); setSelectedApps([]); setSelectedPeople([]); setSelectedStatuses([]); setShowArchived(false); };
   const toggleFilter = (kind: "apps" | "people" | "status", key: string, clearQuery: boolean) => {
@@ -519,14 +520,14 @@ export function WorkflowsView({ refreshControl, emptyState, reviewIds, workflows
         {refreshControl ? <div className={styles.quietHeaderActions}>{refreshControl}</div> : <WorkflowRunProgress activityState={activityState} quiet disabledReason={analysisUnavailableReason} job={job} active={analyzing} subscribe={subscribe} stop={stop} analyze={analyze} updatedAt={updatedAt} checkedThrough={checkedThrough} changes={changes} />}
       </div>
       <WorkflowCollectionToolbar count={visible.length} reset={hasFilters ? resetFilters : undefined} order={sort} onOrderChange={setSort} view={view} onViewChange={setView}
-        sortDescription={sort === "task-confidence" ? "Model confidence in the observed workflow, not automation readiness" : undefined}
+        sortDescription={sort === "task-confidence" ? ui("Model confidence in the observed workflow, not automation readiness") : undefined}
         sortOptions={[
-          { value: "task-confidence", label: "Task confidence" },
-          { value: "confidence", label: "Automation confidence (not available)", disabled: true },
-          { value: "savings", label: "Estimated savings (none linked)", disabled: true },
-          { value: "steps", label: "With steps first" },
-          { value: "activity", label: "Most active time", disabled: !workflows.some(w => w.durationSource === "measured-meeting") },
-          { value: "name", label: "Name" },
+          { value: "task-confidence", label: ui("Task confidence") },
+          { value: "confidence", label: ui("Automation confidence (not available)"), disabled: true },
+          { value: "savings", label: ui("Estimated savings (none linked)"), disabled: true },
+          { value: "steps", label: ui("With steps first") },
+          { value: "activity", label: ui("Most active time"), disabled: !workflows.some(w => w.durationSource === "measured-meeting") },
+          { value: "name", label: ui("Name") },
         ]}
         search={<WorkflowSearch query={query} onQueryChange={setQuery}
           apps={suggestions(w => w.apps.map(workflowAppFilterKey), key => appLabels.get(key) ?? key)}
@@ -540,11 +541,11 @@ export function WorkflowsView({ refreshControl, emptyState, reviewIds, workflows
           const originalIndex = workflows.indexOf(workflow);
           const status = statusFor(workflow);
           const review = <span className={collection.review}>{status === "unreviewed" ? <>Review now<ArrowRight size={14} aria-hidden="true" /></> : statusLabels[status]}</span>;
-          const details = <>{workflow.stages.length ? `${workflow.stages.length} steps` : "No steps yet"}{!!workflow.people?.length && <><span aria-hidden="true">·</span><span title={`Inferred people: ${workflow.people.join(", ")}`}><Users size={14} aria-label={`${workflow.people.length} people`} /></span></>}</>;
+          const details = <>{workflow.stages.length ? ui("{count} steps", { count: workflow.stages.length }) : ui("No steps yet")}{!!workflow.people?.length && <><span aria-hidden="true">·</span><span title={ui("Inferred people: {people}", { people: workflow.people.join(", ") })}><Users size={14} aria-label={ui("{count} people", { count: workflow.people.length })} /></span></>}</>;
           const linkedSteps = workflow.stages.filter(stage => stage.evidence.length || stage.screenshot || stage.screenshots?.length).length;
           const metrics = <span className={collection.metrics}>
             <span title="Estimated opportunity savings, not measured time saved"><span className={collection.metricLabel}>Est. saved / month</span><span className={collection.metricValue}>Not estimated</span></span>
-            <span title="Steps with source links"><span className={collection.metricLabel}>Evidence-backed steps</span><span className={collection.metricValue}>{linkedSteps}/{workflow.stages.length} steps</span></span>
+            <span title="Steps with source links"><span className={collection.metricLabel}>Evidence-backed steps</span><span className={collection.metricValue}>{ui("{linked}/{total} steps", { linked: linkedSteps, total: workflow.stages.length })}</span></span>
           </span>;
           if (view === "cards") return <WorkflowCard key={workflow.id || workflow.title} title={workflow.title} details={details} metrics={metrics} apps={workflow.apps} review={review} onClick={() => openWorkflow(originalIndex)} />;
           return <WorkflowListRow key={workflow.id || workflow.title} title={workflow.title} details={details} apps={workflow.apps} review={review} onClick={() => openWorkflow(originalIndex)} />;
@@ -1196,16 +1197,18 @@ export function WorkflowsApp({ onUsageEvent, modelControl, readyWorkflowIds, rev
   const paletteCommands = useMemo<PaletteCommand[]>(() => {
     const navigationCommands = primaryNavigation
       .filter(([target]) => target !== "library" || platform.guides?.list || platform.library)
-      .map(([target, icon, label, shortcut]) => ({
+      .map(([target, icon, , shortcut]) => {
+        const label = target === "workflows" ? ui("Home") : target === "library" ? ui("Library") : ui("Context");
+        return {
         id: `navigate-${target}`,
         label: ui("Go to {value1}", { value1: label }),
-        detail: `Open the ${label.toLowerCase()} view`,
+        detail: ui("Open the {value1} view", { value1: label }),
         group: "Navigate" as const,
         icon,
         keywords: target,
         shortcut,
         action: () => navigate(target),
-      }));
+      }; });
     const scopeCommands = scopes.length > 1 ? scopes.map((scope) => ({
       id: `scope-${scope.id}`,
       label: scope.label,

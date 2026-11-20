@@ -531,7 +531,7 @@ fn build_hd_action(
     // Embed the note deeplink so the click also opens the live note. The JS
     // notification handler reads `deeplinkUrl` after the HD start succeeds.
     if let Some(url) = note_url.filter(|u| !u.trim().is_empty()) {
-        action["label"] = json!("open note + HD");
+        action["label"] = json!(crate::localization::ui_text("open note + HD"));
         action["deeplinkUrl"] = json!(url);
     }
     Some(action)

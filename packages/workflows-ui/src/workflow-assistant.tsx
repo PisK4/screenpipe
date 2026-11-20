@@ -49,7 +49,7 @@ export function WorkflowAssistant({ session, platform, context, onDockChange, on
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<AssistantState>(emptyAssistantState);
   const useHeaderToggle = headerToggle && state.mode === "sidebar";
-  const launcherLabel = headerToggle ? "Open chat" : "Ask Screenpipe";
+  const launcherLabel = headerToggle ? ui("Open chat") : ui("Ask Screenpipe");
   const stateRef = useRef(state);
   const [localLoaded, setLoaded] = useState(false);
   const loadedRef = useRef(false);

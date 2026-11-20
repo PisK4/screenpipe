@@ -28,7 +28,7 @@ import {
   buildPiProviderConfigFromPreset,
   resolvePresetConnection,
 } from "@/lib/ai/resolve-connection";
-import { useGT } from "gt-react";
+import { useGT, useMessages } from "gt-react";
 import { useUiLocale as useLocale } from "@/lib/i18n/provider";
 
 
@@ -141,6 +141,7 @@ export function usePiSessionLifecycle({
 }: UsePiSessionLifecycleOptions) {
   const uiLanguage = useLocale();
   const ui = useGT();
+  const message = useMessages();
   const pendingPresetRef = useRef<AIPreset | null>(null);
   // 选择生命周期：一旦完成首次解析，后续列表刷新不得再把它当作“从未选择”。
   // 失效的身份保留下来，只有明确的删除替代关系或用户显式重选才能解除。
@@ -311,9 +312,9 @@ export function usePiSessionLifecycle({
   const connectionResolution = useMemo(
     () =>
       activePreset && activePreset.provider !== "acp"
-        ? resolvePresetConnection(activePreset, aiConnections)
+        ? resolvePresetConnection(activePreset, aiConnections, message)
         : null,
-    [activePreset, aiConnections],
+    [activePreset, aiConnections, message],
   );
   const isAcpPreset = activePreset?.provider === "acp";
   const hasValidModel = isAcpPreset
@@ -328,13 +329,13 @@ export function usePiSessionLifecycle({
   const canChat = hasPresets && hasValidModel && !needsConnectionRepair;
 
   const disabledReason = (() => {
-    if (!hasPresets) return "No AI presets configured";
-    if (!activePreset) return "No preset selected";
+    if (!hasPresets) return ui("No AI presets configured");
+    if (!activePreset) return ui("No preset selected");
     if (needsConnectionRepair) {
-      return "Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.";
+      return ui("Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.");
     }
     if (isAcpPreset && !hasValidModel) {
-      return `No agent selected in "${activePreset.id}" preset`;
+      return ui('No agent selected in "{preset}" preset', { preset: activePreset.id });
     }
     if (!isAcpPreset && connectionResolution && !connectionResolution.ok) {
       return connectionResolution.message;
