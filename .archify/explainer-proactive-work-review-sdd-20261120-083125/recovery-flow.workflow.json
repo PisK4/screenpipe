@@ -1,0 +1,44 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "发布后的恢复与提醒",
+    "output": "recovery-flow.html",
+    "locale": "zh-CN",
+    "animation": "trace",
+    "visual_preset": "signal-flow",
+    "quality_profile": "showcase"
+  },
+  "lanes": [
+    { "id": "state", "label": "持久状态检查" },
+    { "id": "recovery", "label": "修复、终止与补跑", "variant": "exception" },
+    { "id": "notify", "label": "提醒投递" }
+  ],
+  "mainPath": ["inspect", "published", "repair", "ready", "claim", "deliver"],
+  "nodes": [
+    { "id": "inspect", "lane": "state", "col": 0, "type": "backend", "label": "启动时检查状态" },
+    { "id": "published", "lane": "state", "col": 1, "type": "security", "label": "已有发布凭据？", "icon": "decision" },
+    { "id": "repair", "lane": "recovery", "col": 2, "type": "backend", "label": "只修复投影", "yOffset": -70 },
+    { "id": "attempt", "lane": "recovery", "col": 2, "type": "backend", "label": "检查当前尝试", "yOffset": 70 },
+    { "id": "terminate", "lane": "recovery", "col": 3, "type": "security", "label": "残余进程已停", "yOffset": 70 },
+    { "id": "invalidate", "lane": "recovery", "col": 3, "type": "security", "label": "撤销结果", "yOffset": -70 },
+    { "id": "retry", "lane": "recovery", "col": 5, "type": "messagebus", "label": "预算内补跑", "yOffset": 70 },
+    { "id": "skip", "lane": "recovery", "col": 4, "type": "database", "label": "24h后记缺口", "yOffset": -70 },
+    { "id": "ready", "lane": "notify", "col": 4, "type": "backend", "label": "结果可提醒" },
+    { "id": "claim", "lane": "notify", "col": 5, "type": "security", "label": "检查提醒预算", "yOffset": -70 },
+    { "id": "deliver", "lane": "notify", "col": 5, "type": "external", "label": "投递通用提醒", "yOffset": 70 }
+  ],
+  "edges": [
+    { "id": "inspect-published", "from": "inspect", "to": "published", "label": "检查", "variant": "emphasis" },
+    { "id": "published-repair", "from": "published", "to": "repair", "label": "是", "variant": "default" },
+    { "id": "published-attempt", "from": "published", "to": "attempt", "label": "否", "variant": "default" },
+    { "id": "attempt-terminate", "from": "attempt", "to": "terminate", "label": "在途或不明", "variant": "security" },
+    { "id": "terminate-retry", "from": "terminate", "to": "retry", "label": "已确认停止", "variant": "emphasis", "labelDx": -60 },
+    { "id": "terminate-skip", "from": "terminate", "to": "skip", "label": "超过窗口", "variant": "dashed" },
+    { "id": "repair-ready", "from": "repair", "to": "ready", "label": "结果有效", "variant": "default" },
+    { "id": "retry-ready", "from": "retry", "to": "ready", "variant": "dashed" },
+    { "id": "ready-claim", "from": "ready", "to": "claim", "variant": "default" },
+    { "id": "invalidate-claim", "from": "invalidate", "to": "claim", "label": "禁止投递", "variant": "security", "labelDx": -80 },
+    { "id": "claim-deliver", "from": "claim", "to": "deliver", "label": "小时预算可用", "variant": "emphasis", "fromSide": "bottom", "toSide": "top" }
+  ]
+}
