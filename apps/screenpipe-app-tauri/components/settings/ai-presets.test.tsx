@@ -31,12 +31,26 @@ vi.mock("@/lib/hooks/use-model-upsell-gating", () => ({
 }));
 vi.mock("@/lib/acp-rollout", () => ({
   useAcpRolloutEnabled: () => mocks.acpEnabled,
-  useSelectableAcpAdapters: () => [],
+  useSelectableAcpAdapters: () =>
+    mocks.acpEnabled
+      ? [
+          {
+            id: "codex-acp",
+            name: "Codex",
+            imageSrc: "/images/codex.svg",
+            presetName: "codex",
+            description: "Use Codex.",
+          },
+          {
+            id: "custom",
+            name: "Agent command",
+            imageSrc: "/images/custom.png",
+            presetName: "acp agent",
+            description: "Use a command.",
+          },
+        ]
+      : [],
   filterAcpPresets: (presets: unknown) => presets,
-}));
-vi.mock("@/components/settings/acp-agent-picker", () => ({
-  AcpAgentPicker: () => <div data-testid="acp-agent-picker" />,
-  acpAgentForSelection: (_agent: unknown, id: string) => ({ id }),
 }));
 vi.mock("@/lib/ai-gateway-url", () => ({ fetchAiGateway: mocks.gateway }));
 vi.mock("@/lib/http/tauri-fetch", () => ({
@@ -45,6 +59,16 @@ vi.mock("@/lib/http/tauri-fetch", () => ({
 vi.mock("@/lib/utils/tauri", () => ({
   commands: {
     piCheck: vi.fn(async () => ({ status: "ok", data: { available: false } })),
+    piAcpAgentInstallStatus: vi.fn(async () => ({
+      requiresInstall: false,
+      installed: true,
+    })),
+    piAcpAgentDownloadPending: vi.fn(async () => false),
+    piAcpProbeAgent: vi.fn(async () => ({
+      status: "error",
+      error: "model and mode choices unavailable",
+    })),
+    piAcpExternalLogin: vi.fn(async () => ({ status: "ok", data: true })),
     chatgptOauthCheckToken: vi.fn(async () => ({
       status: "ok",
       data: false,
@@ -318,13 +342,62 @@ describe("preset editor — preservation and binding boundaries", () => {
     await openEditor();
 
     expect(screen.queryByLabelText("LLM provider")).toBeNull();
-    expect(screen.getByTestId("acp-agent-picker")).toBeInTheDocument();
+    expect(screen.getByRole("listbox", { name: "Agent" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Update preset" }));
     await waitFor(() => expect(mocks.update).toHaveBeenCalledOnce());
     const saved = mocks.update.mock.calls[0][0].aiPresets[0];
     expect(saved.provider).toBe("acp");
-    expect(saved.acpAgent).toEqual({ id: "codex-acp" });
+    expect(saved.acpAgent).toMatchObject({ id: "codex-acp" });
     expect(mocks.fetch).not.toHaveBeenCalled();
+  });
+
+  it("switches a bound preset to ACP and preserves its role fields", async () => {
+    mocks.acpEnabled = true;
+    await openEditor();
+
+    fireEvent.click(screen.getByRole("button", { name: "Codex" }));
+    expect(screen.getByRole("listbox", { name: "Agent" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("LLM provider")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Update preset" }));
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledOnce());
+    const saved = mocks.update.mock.calls[0][0].aiPresets[0];
+    expect(saved.provider).toBe("acp");
+    expect(saved.connectionId).toBeNull();
+    expect(saved.model).toBe("codex-acp");
+    expect(saved.acpAgent).toMatchObject({ id: "codex-acp" });
+    expect(saved.id).toBe("clinic");
+    expect(saved.prompt).toBe("keep my role prompt");
+    expect(saved.maxContextChars).toBe(100_000);
+    expect(saved.maxTokens).toBe(2048);
+    expect(mocks.fetch).not.toHaveBeenCalled();
+    expect(mocks.gateway).not.toHaveBeenCalled();
+  });
+
+  it("creates a custom ACP preset from the connection editor and keeps its limits", async () => {
+    mocks.acpEnabled = true;
+    await openEditor();
+
+    fireEvent.click(screen.getByRole("button", { name: "Use a command" }));
+    const command = await screen.findByLabelText(/Agent command/);
+    fireEvent.change(command, { target: { value: "my-acp-agent" } });
+    fireEvent.click(screen.getByRole("button", { name: "Update preset" }));
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledOnce());
+
+    const saved = mocks.update.mock.calls[0][0].aiPresets[0];
+    expect(saved.provider).toBe("acp");
+    expect(saved.connectionId).toBeNull();
+    expect(saved.model).toBe("custom");
+    expect(saved.acpAgent).toMatchObject({
+      id: "custom",
+      command: "my-acp-agent",
+    });
+    expect(saved.id).toBe("clinic");
+    expect(saved.prompt).toBe("keep my role prompt");
+    expect(saved.maxContextChars).toBe(100_000);
+    expect(saved.maxTokens).toBe(2048);
+    expect(mocks.fetch).not.toHaveBeenCalled();
+    expect(mocks.gateway).not.toHaveBeenCalled();
   });
 
   it("saves the unconfigured local-ai seed without connections or requests", async () => {

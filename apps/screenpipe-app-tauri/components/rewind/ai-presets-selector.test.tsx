@@ -892,6 +892,57 @@ describe("AIPresetDialog connection binding", () => {
     expect(saved.defaultPreset).toBe(true);
   });
 
+  it("switches a bound preset to ACP and clears the connection reference", async () => {
+    mocks.acpEnabled.current = true;
+    const { onSave } = renderDialog(structuredClone(boundPreset));
+
+    expect(await screen.findByLabelText("LLM provider")).toHaveValue("conn:clinic");
+    expect(screen.getByRole("button", { name: "Codex" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Codex" }));
+    fireEvent.click(screen.getByRole("button", { name: "Claude Code" }));
+
+    expect(screen.getByText(/Claude Code still runs locally/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "save changes" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
+    const saved = onSave.mock.calls[0][0] as AIPreset;
+    expect(saved.provider).toBe("acp");
+    expect(saved.connectionId).toBeNull();
+    expect(saved.model).toBe("claude-acp");
+    expect(saved.acpAgent?.id).toBe("claude-acp");
+    expect(saved.id).toBe("clinic");
+    expect(saved.prompt).toBe("keep this prompt");
+    expect(saved.maxContextChars).toBe(100_000);
+    expect(saved.maxTokens).toBe(2048);
+    expect(tauriFetchWithDeadline).not.toHaveBeenCalled();
+  });
+
+  it("creates a custom ACP preset from the connection editor", async () => {
+    mocks.acpEnabled.current = true;
+    const onSave = vi.fn();
+    render(
+      <AIPresetDialog
+        open
+        onOpenChange={vi.fn()}
+        onSave={onSave}
+        mode="create"
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Use a command/ }));
+    const command = await screen.findByLabelText("Agent command");
+    fireEvent.change(command, { target: { value: "my-acp-agent" } });
+    fireEvent.click(screen.getByRole("button", { name: "continue" }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
+    expect(onSave.mock.calls[0][0]).toMatchObject({
+      provider: "acp",
+      connectionId: null,
+      model: "custom",
+      acpAgent: { id: "custom", command: "my-acp-agent" },
+    });
+    expect(tauriFetchWithDeadline).not.toHaveBeenCalled();
+  });
+
   it("rebinds to the first enabled model of another connection without clearing legacy fields", async () => {
     const legacyBound = {
       ...boundPreset,

@@ -38,6 +38,7 @@ import {
   AcpAgentPicker,
   acpAgentForSelection,
 } from "@/components/settings/acp-agent-picker";
+import { AIProviderChoices } from "@/components/settings/ai-provider-choices";
 import {
   useAcpRolloutEnabled,
   useSelectableAcpAdapters,
@@ -786,6 +787,35 @@ export function AIProviderConfig({
               }
             />
           </div>
+
+          {acpEnabled && (
+            <div className="space-y-2">
+              <Label className="text-xs">Agent</Label>
+              <AIProviderChoices
+                selectedProvider={formData.provider}
+                selectedAcpAgentId={formData.acpAgent?.id}
+                showScreenpipeCloud={false}
+                screenpipeDisabled
+                acpEnabled
+                acpOnly
+                primaryAcpAdapters={primaryAcpAdapters}
+                customAcpAdapter={customAcpAdapter}
+                onSelectProvider={() => {}}
+                onSelectAcpAgent={(id) => {
+                  const agent = acpAgentForSelection(formData.acpAgent, id);
+                  setSelectedProvider("acp");
+                  setFormData({
+                    ...formData,
+                    provider: "acp",
+                    connectionId: null,
+                    url: "",
+                    model: agent.id,
+                    acpAgent: agent,
+                  });
+                }}
+              />
+            </div>
+          )}
 
           <div className="space-y-1">
             <Label htmlFor="preset_connection" className="text-xs">

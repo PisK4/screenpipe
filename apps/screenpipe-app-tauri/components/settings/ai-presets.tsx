@@ -709,6 +709,7 @@ const AISection = ({
       const agent = acpAgentForSelection(settingsPreset?.acpAgent, id);
       updateSettingsPreset({
         provider: "acp",
+        connectionId: null,
         url: "",
         model: agent.id,
         acpAgent: agent,
@@ -1367,6 +1368,24 @@ const AISection = ({
           </h1>
         </div>
 
+        {acpEnabled && (
+          <div className="space-y-2">
+            <Label className="min-w-[80px]">Agent</Label>
+            <AIProviderChoices
+              selectedProvider={settingsPreset?.provider}
+              selectedAcpAgentId={settingsPreset?.acpAgent?.id}
+              showScreenpipeCloud={false}
+              screenpipeDisabled
+              acpEnabled
+              acpOnly
+              primaryAcpAdapters={primaryAcpAdapters}
+              customAcpAdapter={customAcpAdapter}
+              onSelectProvider={() => {}}
+              onSelectAcpAgent={selectAcpAgent}
+            />
+          </div>
+        )}
+
         {isHostedScreenpipeProvider(settingsPreset?.provider) && (
           <p role="alert" className="text-sm text-destructive">
             {ui(
@@ -1568,6 +1587,7 @@ const AISection = ({
             showScreenpipeCloud={showScreenpipeCloud}
             screenpipeDisabled={!settings.user?.token}
             acpEnabled={acpEnabled}
+            acpOnly={connectionMode}
             primaryAcpAdapters={primaryAcpAdapters}
             customAcpAdapter={customAcpAdapter}
             onSelectProvider={handleAiProviderChange}
