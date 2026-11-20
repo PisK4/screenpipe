@@ -7,7 +7,7 @@ description: "本地个人产品切割：遥测/日志/门禁退役、企业托�
 **Input**: 本目录 `spec.md`、`plan.md`、`research.md`、`data-model.md`、`contracts/`、`quickstart.md` 与 `checklists/requirements.md`。
 **代码基线**: `ae90fc63d19ea45a1c247cd04be1079a7f78d400`（`Master-2`）。主报告的源码事实固定于 `14ea890dc43d45e0c4fb915ac1de60944f239783`，与本基线不同；两者行号只作线索，实施开始时按当时 `HEAD` 重新定位（T002）。
 **执行位置**: 实施前从最新 `Master-2` 建 `feature/local-product-cut` worktree，不在主 checkout 实施；规划文档经用户 2026-11-19 明确授权提交到 `Master-2`（仅 `specs/007-*`，不含代码）。
-**当前状态**: 实施中，`acceptance.md` 已创建；进度以本文件复选框和逐任务证据为准。2026-11-20 文档修订前的代码快照为 `57ba96d34`：已提交实现推进到 T044，T045 有未提交改动，T003/T031 未关闭，最终验收未完成；完整快照见 `acceptance.md` §1.3。此快照不替代后续实时进度。
+**当前状态**: 实施与验收完成（2026-11-21，代码版本 `d95be6cfc`）。T001–T069 全部勾选；T003/T031/T066 已关闭，适用范围、failed/blocked/not-run 与限制见 `acceptance.md` §21、§24.2、§25。任务勾选不等于整轮全绿。
 **2026-11-19 修订**: 依据 `speckit-analyze` 对 001（`local-ai-provider-foundation@bdf1a3f8a`）与 007 的只读交叉核对，把六项共享面缺口并入既有任务，不新增编号、不改变阶段顺序：C1/C2 → T003/T011/T027（`lib/**` 的 PostHog flag 消费者与 ACP 门控）、C3 → T045（`useManagedPolicy` 无 Provider 时 throw）、C4 → T042（`AIPreset.enterpriseManaged` 归属）、C5 → T058（托管 origin 拒绝的 `rg` 分类）、C6 → T009（`e2e/helpers/` 共享面）。
 **2026-11-20 修订**: 用户授权补强功能退役的完整性与收敛性评估：保留历史任务及结果，细化待执行任务，新增 T066 结构与语义审查；T066 在 T060 后、T061 前执行，发现的具体修复任务从 T067 起追加，不按编号盲目执行。
 
@@ -372,8 +372,15 @@ U0 出口按 T011 的实施补充判定：B15 全量分类已转为各删除任�
   - 兼容/依赖：`cargo check -p screenpipe-engine --all-targets` 0、`cargo metadata --no-deps` 0、gateway 依赖树保留 `screenpipe-sync`/`screenpipe-telemetry-wire`、`cargo tree --workspace -i screenpipe-sync` 唯一消费者 gateway；`bindings:check` 0。
   - 修复：`bun run bindings:generate` 更新 1 行 `uiLocalizationEnabled` 注释后 bindings 通过；`bun remove tauri-plugin-sentry-api`（产品源码 0 消费者）后重跑前端与原生。
   - failed/blocked/not-run 保留：前端时区 1、engine ffmpeg 1、原生 health/skills/workflow_video 3、updates/disk_usage flaky 2；tcpdump/真实采集/Windows/Linux/时间线截图 blocked/not-run，详见 §24.2 与 §21。
-- [ ] T065 [US5] 交叉核对 `spec.md`、`plan.md`、`tasks.md` 与实际实现的一致性，更新 `acceptance.md` 的证据索引、限制与剩余缺口；准备 PR 正文所需的本地 eval 命令与结果（不自动提交、推送、发布）；范围外服务端残留（`crates/screenpipe-gateway`、`packages/ai-gateway`）单列，不宣称全仓已无相关代码。（FR-021；SC-008）
+- [x] T065 [US5] 交叉核对 `spec.md`、`plan.md`、`tasks.md` 与实际实现的一致性，更新 `acceptance.md` 的证据索引、限制与剩余缺口；准备 PR 正文所需的本地 eval 命令与结果（不自动提交、推送、发布）；范围外服务端残留（`crates/screenpipe-gateway`、`packages/ai-gateway`）单列，不宣称全仓已无相关代码。（FR-021；SC-008）
   对照 T066 审查记录逐项核对修复任务及复验结果，确认 T003/T031 去向和 failed/blocked/not-run 的当前状态；后续复验单列，保留原始失败证据。核对最终证据的代码 SHA/未提交 diff；验收后代码有变更时重跑受影响检查，不能用旧版本通过替代。范围内未解决问题不关闭，不把文档一致性检查当作产品验收。（FR-018、FR-020；SC-006）
+  **实施记录（2026-11-21，代码版本 `d95be6cfc`）**：核对结果写入 `acceptance.md` §25，PR 正文草稿写入 `pr-body.md`。
+  - 映射：spec 需求 **31/31 mapped、0 missing**（FR-001–FR-023、SC-001–SC-008）；任务 **69/69**（T065 前 68 勾选，收尾后全勾选）；`plan.md` Validation Plan 16 行全部执行或有 blocked/not-run 归属（§24）。
+  - T066 复验：F1/F3/F4/F5/F6 均由 T069 修复并复验（workflows 8、secrets 45/1 ignored、localization 7、gesture 1、notifications 106；F4 绑定在 T064 重新生成后 `bindings:check` 1 passed）；O1–O5 范围外单列。
+  - T003/T031：T058 分类账与 T046 网络/前端复验均有记录并已关闭；§21 的旧“未完成”条目已按当前状态改写，历史证据保留。
+  - 文档：重写 `docs/telemetry-support-context.md`（支持身份合同对本地产品已退役；`telemetry-wire` 仅网关保留），更新 `doc-covers`/`doc-verified`；`bun scripts/check-doc-freshness.ts --check` → **exit 1**（本文件 `ok`、0 drift；仅既有 `docs/STARRED_SESSIONS.md`/`docs/pii-release-gate.md` 未声明，非 007 改动）；`git diff --check` exit 0。
+  - 范围外：`crates/screenpipe-gateway`（依赖 sync/telemetry-wire）、`packages/ai-gateway`（Sentry）、`screenpipe-team-memory`、历史文档保留，单列于 §20/§25，不宣称全仓已无相关代码。
+  - 未提交代码 diff：T065 仅改文档与 PR 草稿，代码与 §24 验证版本一致；未推送、未创建 PR、未发布。failed/blocked/not-run 保持原状（§24.2）。
 - [x] T066 [US5] 功能退役后的结构与语义审查：在 T058–T060 后、T061 前，比较 `acceptance.md` 记录的实施起点与待验收 HEAD/相关未提交 diff，沿 007 保留功能及直接调用链检查接口/参数/类型/hook/Provider 的真实用途、重复或失效状态、过时注释/错误提示/测试名称，以及共享模块拆分后的启动/停止/失败处理；复核 T046/T051/T057 的阶段审查结论。写入 `specs/007-telemetry-gates-retirement/evidence/T066-retirement-convergence-review.md`，每项包含文件/行号、具体影响、FR/SC、处理结论与验证方式，零发现如实记零。范围内问题按具体文件、行为和 eval 从 T067 起追加修复任务，完成并复验后才能进入 T061–T064；影响残留/绑定/依赖时重跑 T058–T060 对应项。范围外问题单列，blocked 不算完成；审查不扩展为全仓命名/风格重构，不撤销已确认的本地化决定。T065 汇总证据。（FR-018、FR-020；SC-005、SC-006）
   **实施记录（2026-11-21，基线 `533f7293b`）**：证据文件 `evidence/T066-retirement-convergence-review.md`。
   - 范围内 5 项：F1 Workflows rollout 默认 false 且仍依赖已删 PostHog bridge（影响托盘入口与准入）；F3 `screenpipe-secrets` 注释称映射 Sentry；F4 `store.rs` 的 `uiLocalizationEnabled` 注释；F5 `window/gesture.rs` 注释；F6 通知公告注释与 `apps/screenpipe-app-tauri/README.md` 本地化段落。均追加 **T069** 修复。
@@ -485,7 +492,7 @@ U0 出口按 T011 的实施补充判定：B15 全量分类已转为各删除任�
 
 ## Blocked & Remaining Work
 
-- **实施快照与剩余任务**：见文件顶部和 `acceptance.md` §1.3；逐任务勾选不等于 FR/SC 通过。T003 分类由 T058 汇总，T031 的 usage 缺口由 T045 后的 T046 复验；T066 及其发现修复完成后才进入最终运行验收，现有失败/阻塞不得因本次文档修订关闭。
+- **实施完成**：T001–T069 全部勾选；T003/T031 已由 T058/T046 关闭，T066 及其修复（T067–T069）完成。2026-11-20 的 T045 未提交快照已被后续提交取代。剩余项仅为平台/网络/采集限制与既有失败，见 `acceptance.md` §21、§24.2、§25。
 - **平台证据**：Windows/Linux 无官方原生队列环境时，相关原生/安装验证只能静态核对并记 blocked/not-run（T008、T025、T034、T046、T051、T057、T064）。
 - **网络运行时证据**：包捕获需要权限或工具不可用时，T062 记 not-run/blocked，只保留代码级与受控端点证据。
 - **范围外残留**：`crates/screenpipe-gateway`、`packages/ai-gateway` 等范围外服务端保留的遥测/同步代码单列于 `acceptance.md`（T006、T058、T065），不据此宣称全仓已无相关代码。

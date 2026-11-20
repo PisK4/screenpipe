@@ -4,7 +4,7 @@
 
 **创建日期**: 2026-11-19
 **证据锚点**: 本文件是全轮唯一证据入口；各 Task 完成后把实际命令、退出状态、用例数、fixture 与环境写入对应小节。
-**状态**: 实施中，已追加多项实施与检查记录，最终验收未完成。当前任务状态以 `tasks.md` 为准；§1.3 是本次文档修订时的有界快照，不替代后续逐任务记录。
+**状态**: 实施与验收记录完成（2026-11-21，代码版本 `d95be6cfc`）。T001–T069 全部勾选；适用检查的实际结果与 failed/blocked/not-run 保留在各节，重点见 §21、§23、§24.2、§25。任务勾选与文档一致不等于整轮全绿。
 
 ## 1. 实施环境与基线
 
@@ -794,11 +794,10 @@ T001 创建本文件时，主 checkout（`/Users/pis/workspace_intelligence/crea
 
 ## 21. Blocked & Remaining Work
 
-- **T003 分类未完成**：B15 在各实施任务核实后由 T058 汇总；B1–B16 的初始风险见 `evidence/T003-telemetry-inventory.md` §6 与本文件 §3.3，按对应任务证据判定当前状态，不能继续把初始清单整体当作未处理结论。
-- **T031 复验待办**：T045 删除 usage 请求后由 T046 复验，满足原标准再关闭；原部分通过记录保留。
-- **T004 盘点发现，已明确任务归属但尚待实施/验证**：T047 已完成额外原生消费者、设备标识分离与企业 hook/Provider 的引用清扫，T048 已删除企业本体与 `commands.rs` 内嵌实现（证据见 §13）；打包/CI 与绑定复查 → T049；`screenpipe-telemetry-wire` 非 optional 且仍有同步消费者，待 T052 再删依赖。原始风险记录保留于 `evidence/T004-enterprise-inventory.md`，明确归属不等于风险已通过验证。
-- **T005 盘点发现，已明确任务归属但尚待实施/验证**：本地 retention 与混合前端/MCP 接入 → T052；云搜索退出及本地 `/search` → T053；本地机器标识 → T053/T054；OAuth/连接管理辅助能力拆分 → T054；MCP 文档/生成物 → T056；本地保留能力回归及证据基线 → T057。原始记录保留于 `evidence/T005-sync-inventory.md`，各任务开始时按当时 HEAD 重定位，不改写初始盘点版本。
-- **T066 未执行**：结构与语义审查及其发现修复完成后才进入最终运行验收；本次只补充要求与任务，未实施代码修复。
+- **T003 分类（已关闭，2026-11-21 复核）**：B15 已在 T058 汇总（§18 分类账：5,598/534 → 1,273/245；B1–B16 逐项去向），T003 自 T058 起勾选。初始风险仍保留在 `evidence/T003-telemetry-inventory.md` §6 与本文件 §3.3，作为历史基线，不再作为当前未处理结论。
+- **T031 复验（已关闭，2026-11-21 复核）**：T045 删除 usage 请求后由 T046 复验，§4（`banner`/网络采样）记录请求与 socket 命中均为 0，T031 已勾选；此前的部分通过记录保留在 §4。
+- **T004/T005 盘点发现（已完成）**：T004 的企业消费者/本体/打包/依赖分别由 T047–T052 完成（§13、§18）；T005 的 retention/云搜索/机器标识/OAuth/MCP/回归由 T052–T057 完成（§14、§9、§6）。原始盘点清单保留在对应 evidence 文件，归属不等于自动通过的说法仍适用于后续复核。
+- **T066（已执行并修复）**：审查完成于 `evidence/T066-retirement-convergence-review.md`；范围内 5 项（F1、F3、F4、F5、F6）由 T069 修复并复验（§18），F4 的绑定注释在 T064 重新生成后通过；范围外 5 项（O1–O5）单列，不阻塞收尾。无 open 的范围内审查项。
 - **平台证据**（Windows/Linux）：无官方队列环境时 static-only + blocked/not-run。
 - **网络运行时证据**：需权限或工具不可用时 not-run/blocked。
 - **T063 首启**：真实屏幕采集 blocked（宿主 `CGSSessionScreenIsLocked=true`，引擎日志 `deferring VisionManager until unlock`；DB 内 25 帧均为 `search-fixture` 种子，最新时间戳等于种子写入时刻，未产生真实新帧）；权限页可视截图 blocked（三项权限已授权自动前进，锁屏冻结入场动画）；原生时间线可视截图 blocked（独立 NSWindow，WebDriver 无句柄，锁屏下不能 `screencapture`）。其余旅程与门禁断言 passed，详见 §23。
@@ -885,3 +884,56 @@ SCREENPIPE_NO_UPDATE_CHECK=1 bun run test:e2e -- --spec e2e/specs/first-run-loca
 - `tcpdump` 需 root/`/dev/bpf*`：**blocked**，T062 已用代理 sink + `lsof` 等价覆盖并记录限制。
 - Windows/Linux 平台验证、真实断网后联网、休眠恢复、原生时间线可视截图：**not-run/blocked**，见 §17、§21、§23。
 - 真实屏幕采集在锁屏宿主上 **blocked**（§23）；T061 无法注入真实采集的项保持 blocked（§16）。
+
+## 25. 一致性核对与证据索引（T065）
+
+**代码版本**：实现与运行证据对应 `d95be6cfc`（T064 提交）。T065 只修改文档（本文件、`tasks.md`、`docs/telemetry-support-context.md`、`pr-body.md`），不改变产品代码，因此 §24 的命令结果仍是最终代码版本的结果。T065 收尾前 `git status` 的未提交内容仅上述文档；未提交代码 diff 为 **空**。
+
+**规格 ↔ 计划 ↔ 任务 ↔ 实现**：
+
+- `spec.md` 需求 **31 项**（FR-001–FR-023、SC-001–SC-008）全部出现在 `tasks.md` 需求矩阵，**31/31 mapped，0 missing**。
+- 任务 **69 项**（T001–T069）全部有复选框与实施记录；T065 执行前 68 项已勾选、仅 T065 打开，收尾后 69/69。
+- `plan.md` Validation Plan 的 16 行全部执行或有明确 blocked/not-run 归属（§24）；0 命中过滤器已改跑整包（`bun run test:tauri` 1125 项 lib）。
+- 实现与规格的关键交叉点：本地版无登录/商业门禁（T063）、六类入口零禁止面发送（T062/T064）、旧数据五路径宽读（T061）、企业与同步面删除（§13/§14）、范围外网关保留（§20）。
+- 未把「任务勾选」「文档一致」当作产品验收通过；§24.2 的 failed/blocked/not-run 保留原状。
+
+**T066 发现与复验**：
+
+| 项 | 结论 | 复验证据 |
+|---|---|---|
+| F1 Workflows 准入默认关闭 | 已修复（T069） | `cargo test -p screenpipe-core workflows::pipeline` **8 passed** |
+| F3 secrets 完整性上报注释称 Sentry | 已修复（T069） | `cargo test -p screenpipe-secrets` **45 passed / 1 ignored** |
+| F4 `uiLocalizationEnabled` 注释称 PostHog 决策 | 已修复（T069；绑定在 T064 重新生成） | `bun run bindings:check` **1 passed**；`test:tauri localization` **7 passed** |
+| F5 窗口手势注释称 PostHog 决策 | 已修复（T069） | `test:tauri gesture` **1 passed** |
+| F6 通知公告注释与 README 本地化段落 | 已修复（T069） | `test:tauri notifications` **106 passed** |
+| O1–O5 范围外（team-memory crate、托管团队 UI、历史文档、gateway e2e、meeting piggyback） | 保留并单列，不阻塞收尾 | `evidence/T066-retirement-convergence-review.md` §4 |
+
+**证据索引**（入口均在本目录）：
+
+| 范围 | 位置 |
+|---|---|
+| 环境、基线与 001 在途快照 | `acceptance.md` §1（历史基线保留；最终版本见 §25 开头） |
+| 前端 / 原生 / engine / CLI wrapper / SDK / MCP | §4、§5、§6、§7、§8、§9 |
+| 客服反馈、acquisition、商业门禁 | §10、§11、§12 |
+| 企业、同步 | §13、§14 |
+| 旧数据与宽读、热路径与持久写入 | §15、§16 |
+| 网络矩阵 | §17 |
+| 兼容与依赖、001/006 协调、范围外残留、Blocked | §18、§19、§20、§21 |
+| 收尾文档修订、首启、Validation Plan | §22、§23、§24 |
+| 任务级清单 | `evidence/T002`–`T010`、`evidence/T066-retirement-convergence-review.md`、`evidence/T063/` |
+| 需求→任务→证据矩阵 | `tasks.md` 文末矩阵（31/31） |
+
+**已知限制与剩余缺口**（不随任务完成而关闭）：
+
+- 真实屏幕/音频采集在锁屏宿主上无法验证；T061/T063 记 blocked。真实采集资源基线与删除前对照未取得。
+- `tcpdump` 需 root，网络证据依赖代理 sink/`lsof` 等价手段，不证明载荷、可能漏掉短连接（§17）。
+- 原生时间线为独立 NSWindow，权限页已授权时自动前进；两者可视截图 blocked（§23）。
+- 前端 1 例时区失败、engine 1 例 ffmpeg 版本失败、原生 3 例既有断言失败与 2 例 flaky（§24.2）。
+- Windows/Linux 原生与安装验证 not-run；发布物签名/公证/更新指针不在本轮范围。
+- 范围外网关仍保留同步/遥测代码；**不宣称全仓已无相关代码**。
+
+**文档与格式核对**：
+
+- `bun scripts/check-doc-freshness.ts --check`：**exit 1**。`docs/telemetry-support-context.md` 本身 **ok**（`doc-covers`/`doc-verified: d95be6cfc`，0 commits drift）；仓库级失败仅来自两个既有未声明文档 `docs/STARRED_SESSIONS.md`、`docs/pii-release-gate.md`（相对 `Master-2` 未改，不属 007 范围）。这不算本文件通过整个仓库门禁。
+- `git diff --check -- specs/007-telemetry-gates-retirement docs/telemetry-support-context.md` → exit 0。
+- `pr-body.md` 已准备，仅本地文件；未推送、未创建 PR、未发布。
