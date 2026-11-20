@@ -447,7 +447,16 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
 - 命令与结果：`cd apps/screenpipe-app-tauri && bun run test:tauri recording`（前置 rustup PATH、`set -o pipefail`）→ **exit 0，107 passed / 0 failed / 1372 filtered**（T039 基线 118 − 删除 11 个产品策略测试）；`... activity_history` → **exit 0，36 passed / 0 failed / 1443 filtered**；`... health` → **134 passed / 1 failed / 1344 filtered**，失败项 `health::tests::overlay_failure_details_are_brief_specific_and_privacy_safe`（tooltip 长度断言）与 T038 整包基线的同一已知失败一致，非本变更引入，原样保留。`rg -n "recording_access_allowed|server_access_allowed|recording_access_policy|server_access_policy|require_recording_access|require_server_access|refresh_history_access_policy|history_access_restricted|activity_history_is_restricted|settings_restrict_activity_history|restricted_history_in_range|activity_access_range|app-entitlement-required" apps/screenpipe-app-tauri/src-tauri/src` → 仅剩 `store.rs:3935` 注释（T042 处理）与 `commands.rs:431 is_history_access_restricted`（见上，T045 处理）；`app_mode::for_settings|app_mode::is_managed` 在 `recording.rs`、`activity_history.rs` → **NO_MATCH（exit 1）**。
 - 未做：`store.rs` 字段逐项删除（T042）、activity quota/allowance（T041）、企业模块（T047–T051）、前端 entitlement/usage 与 `is_history_access_restricted` 消费者（T045）。
 
-`<未运行：T041–T046 写入其余过滤器与冷启动结论；只认领 SC-002 的本地可用部分。>`
+**T041（2026-11-20，基线 HEAD `d238b9be0`，`feature/local-product-cut` worktree）**：删除活动历史的 allowance/quota 暂停（FR-012）。
+
+- `git rm src-tauri/src/activity_history/quota.rs`（205 行）：删除 `QuotaPause`（`free_chat_limit_exceeded`/`hosted_ai_allowance_exceeded`/`trial_cost_limit_exceeded` 解析、reset 时间提取、退避、`blocks`/`log_outcome`）与 6 个模块测试。
+- `activity_history.rs`（−135 行）：删除 `mod quota`/`QuotaPause`/`QUOTA_PAUSE_KEY`/`Sha256` 导入、`quota_context()`（组装 `user.id`/`clerk_id`/`subscription_plan`/`app_entitled`/`credits_balance`/`entitlement`）、`write_quota_pause`/`clear_quota_pause`/`pause_after_quota_error`；`generate()` 不再读取 allowance context 或在成功/失败后写入暂停；调度循环删除 pause 读取、过期清除与 `quota_resumed` 强跑分支，只看 `activitiesNextRunAt` 与本地 `activitiesEnabled`。生成、覆盖区间、下一次运行时间与本地持久化保留；不补生成、不重放旧任务。
+- `app_mode::for_settings` 读取已在 T040 随 `activity_history_is_restricted` 删除，本任务 `rg` 复核本文件 **NO_MATCH（exit 1）**。
+- 前端同步删除半成品消费者：`components/settings/activities-settings.tsx` 删除 allowance 暂停提示/`Retry summaries` 按钮与 `Button` 导入；`__tests__/activities-settings.test.tsx` 删除 2 个 allowance 测试；`lib/hooks/use-settings.tsx` 删除 `activitiesQuotaPause` 类型。其余活动开关、间隔与 `activitiesNextRunAt` 保留。
+- 命令与结果：`cd apps/screenpipe-app-tauri && bun run test:tauri activity_history`（前置 rustup PATH、`set -o pipefail`）→ **exit 0，29 passed / 0 failed / 1443 filtered**（T040 后 36 − 删除 7 个 quota 测试）；`bun x vitest run --config vitest.config.ts components/settings/__tests__/activities-settings.test.tsx` → **2 passed**；`bun run typecheck`（`tsc --noEmit`）→ **exit 0**。`rg -n "activitiesQuotaPause|QuotaPause|quota_context|pause_after_quota|clear_quota|write_quota" apps/screenpipe-app-tauri/src-tauri/src` → **NO_MATCH（exit 1）**。
+- 未做：`store.rs` 的 `user.credits/credits_balance/entitlement` 等字段逐项删除（T042）；workflows 用量暂停（`lib/workflows/access.ts`，T045）；翻译目录中遗留的旧文案键不手工清理（生成物，无渲染消费者）。
+
+`<未运行：T042–T046 写入其余过滤器与冷启动结论；只认领 SC-002 的本地可用部分。>`
 
 ## 13. 企业
 
