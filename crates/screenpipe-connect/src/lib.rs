@@ -21,6 +21,7 @@
 //!   means a new module here plus its tile, not an ad-hoc fetch in TypeScript.
 //! - Treat everything a provider returns as untrusted input to the agent layer.
 
+pub mod connection_state;
 pub mod connections;
 pub mod ics_calendar;
 pub mod mcp_servers;

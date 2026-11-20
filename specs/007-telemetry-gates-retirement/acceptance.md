@@ -588,6 +588,18 @@ T001 创建本文件时，主 checkout（`/Users/pis/workspace_intelligence/crea
 - 验证命令与结果（前置 rustup PATH、`set -o pipefail`）：`cargo check -p screenpipe-engine` → **Finished（0 error）**；`cargo check -p screenpipe-engine --all-targets` → **Finished（0 error，31.37s）**；`cargo test -p screenpipe-engine routes::search` → **29 passed / 0 failed**；`cargo test -p screenpipe-engine memories` → **7 passed / 0 failed**；`cargo test -p screenpipe-engine agent_profile` → **4 passed / 0 failed**；`cargo test -p screenpipe-engine cli::` → **215 passed / 0 failed**；`rg '"/sync/|"/archive/|"/data-sync/' crates/screenpipe-engine/src` → **NO_MATCH（exit 1）**；`rg 'sync_api|sync_provider|cloud_search|data_sync_proxy|SyncState|SyncServiceHandle|record_memory_tombstone|sync_uuid' crates/screenpipe-engine/src` → **NO_MATCH（exit 1）**。
 - 未运行/边界：运行时验证「路由不存在、旧 token/队列 0 请求」→ **not-run（T057/T062）**；`screenpipe-core/src/sync/` 删除、`get_or_create_machine_id` 重定位与 db/connect 同步专用方法 → T054；`remote_sync.rs` → T055；MCP 工具 → T056；engine 依赖树 → T060。macOS 非测试构建的 `analytics::env_value_truthy` never-used warning 为 `process_priority` 的 `cfg(any(windows, test))` 用法所致，非本任务引入。
 
+**T054 共享 crate 同步协议移除与本地状态迁移（2026-11-21，基线 `f58f4d29c`，工作区未提交）**
+
+- 保留消费者与新位置（逐项）：
+  - 连接删除墓碑 —— `crates/screenpipe-core/src/connections/sync.rs` → **新建** `crates/screenpipe-connect/src/connection_state.rs`：`record_connection_tombstone`/`clear_connection_tombstone`，文件 `.connection_sync_tombstones.json`，tmp+rename 原子写；调用方 `crates/screenpipe-connect/src/connections/mod.rs`（4 处）与 `oauth.rs`（3 处）。
+  - OAuth 轮转代次高水位 —— 同文件迁入 `read_oauth_gen_highwater`/`bump_oauth_gen_highwater` 与常量 `OAUTH_REFRESH_GEN_FIELD`，文件 `.oauth_gen_highwater.json`；调用方 `oauth.rs`（写入时抬升代数）。
+  - 本机标识 —— `core/src/sync/device.rs` → `crates/screenpipe-core/src/paths.rs::get_or_create_machine_id`，读/写 `~/.screenpipe/machine_id`；唯一调用方 engine `routes/memories.rs::enrich_source_context_with_device`。
+  - 未迁移 `clear_connection_tombstones(actions)`：只服务已删的 `ConnectionSyncAction` 合并动作。
+- 删除：`crates/screenpipe-core/src/sync/`（9 文件）、`src/connections/`（`mod.rs` 仅 `pub mod sync;`）、`src/memories/sync.rs`、`src/pipes/sync.rs`；`lib.rs` 的 `pub mod connections;` 与 `cloud-sync` 门控导出；`memories/mod.rs` 只保留本地 `external_sync`。`screenpipe-db` 只删 `list_memories_for_sync`、`set_memory_sync_identity`、`upsert_synced_memory`、`delete_memory_by_sync_uuid`、`get_memory_sync_uuid` 与 `MemorySyncRow`，本地 CRUD/FTS/external_sync 未动。
+- 依赖：`crates/screenpipe-core/Cargo.toml` 删除 `cloud-sync` feature 与 `screenpipe-sync`/`argon2`/`chacha20poly1305`/`hmac`/`base64`/`zeroize`/`thiserror`/`hex` 八个 optional 依赖（非 sync 代码零引用）；`sha2` 无条件保留（Windows 下载校验）；`wiremock` 保留（其他 HTTP 桩测试）。`screenpipe-engine` 与 `src-tauri` 的 `screenpipe-core` 特性列表去掉 `"cloud-sync"`。`Cargo.lock` 仅移除依赖边（−8 / −28 行）。
+- 验证命令与结果（前置 rustup PATH、`set -o pipefail`）：`cargo check -p screenpipe-core -p screenpipe-connect -p screenpipe-db` → **Finished（0 error）**；`cargo check -p screenpipe-engine --all-targets` → **Finished（0 error）**；`cargo test -p screenpipe-connect connection_state` → **2 passed / 0 failed**；`cargo test -p screenpipe-core` → **729 passed / 0 failed / 2 ignored**；`cargo test -p screenpipe-connect` → **221 passed / 0 failed / 1 ignored**；`cargo test -p screenpipe-engine memories` → **7 passed / 0 failed**；`cd apps/screenpipe-app-tauri && bun run test:tauri --no-run` → **Finished `debug-dev`，0 error（1m57s）**。
+- 未运行/边界：运行时旧数据加载与 0 请求证据 → **not-run（T057/T062）**；`screenpipe-sync` crate 本体 → T060；`pipes/favorites.rs` 注释、`settings-sections.test.ts` 回退样本、`evals/coding-agent` 路径与 e2e `/api/cloud-sync/*` mock → T058/T059；`remote_sync.rs` → T055。
+
 ## 15. 旧数据与宽读
 
 `<未运行：T007 记录宽读静态结论；T061 写入临时数据目录 fixture 的五条加载路径、既有记录与媒体保留、SQLite `PRAGMA integrity_check`、媒体哈希对比。>`

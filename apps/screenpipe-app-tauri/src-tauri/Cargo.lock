@@ -11160,10 +11160,7 @@ dependencies = [
  "agent-client-protocol",
  "anyhow",
  "arc-swap",
- "argon2 0.5.3",
  "async-trait",
- "base64 0.22.1",
- "chacha20poly1305",
  "chrono",
  "chrono-tz",
  "clap",
@@ -11174,8 +11171,6 @@ dependencies = [
  "dirs 6.0.0",
  "ffmpeg-sidecar",
  "futures",
- "hex",
- "hmac 0.12.1",
  "lazy_static",
  "libc",
  "log",
@@ -11190,21 +11185,18 @@ dependencies = [
  "screenpipe-fs",
  "screenpipe-resource",
  "screenpipe-secrets",
- "screenpipe-sync",
  "screenpipe-vault",
  "serde",
  "serde_json",
  "serde_yaml",
  "sha2 0.10.9",
  "tempfile",
- "thiserror 1.0.69",
  "tokio",
  "tracing",
  "uiautomation",
  "uuid",
  "which 7.0.3",
  "windows-sys 0.59.0",
- "zeroize",
 ]
 
 [[package]]
@@ -11512,26 +11504,6 @@ version = "0.4.58"
 dependencies = [
  "cc",
  "libsqlite3-sys",
-]
-
-[[package]]
-name = "screenpipe-sync"
-version = "0.4.58"
-dependencies = [
- "async-trait",
- "base64 0.22.1",
- "bytes",
- "chacha20poly1305",
- "hex",
- "rand 0.9.2",
- "reqwest 0.13.4",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "thiserror 1.0.69",
- "tokio",
- "tracing",
- "zeroize",
 ]
 
 [[package]]

@@ -141,8 +141,8 @@ async-trait = "0.1"
 # Cloud sync utilities
 hostname = "0.4"
 
-# Screenpipe core (for sync)
-screenpipe-core = { path = "../../../crates/screenpipe-core", features = ["cloud-sync", "secrets", "acp"] }
+# Screenpipe core
+screenpipe-core = { path = "../../../crates/screenpipe-core", features = ["secrets", "acp"] }
 
 # Embedded screenpipe server
 screenpipe-config = { path = "../../../crates/screenpipe-config", features = ["specta"] }

@@ -21,6 +21,26 @@ pub fn default_screenpipe_data_dir() -> PathBuf {
         })
 }
 
+/// 读取或创建本机持久标识。
+///
+/// 读 `~/.screenpipe/machine_id`，不存在时生成 UUID v4 并写回。
+/// 仅用于本地来源标注（如 memories 的 `_device` 字段），不参与任何云端同步。
+pub fn get_or_create_machine_id() -> String {
+    let machine_id_path = default_screenpipe_data_dir().join("machine_id");
+
+    if let Ok(id) = std::fs::read_to_string(&machine_id_path) {
+        let id = id.trim().to_string();
+        if !id.is_empty() {
+            return id;
+        }
+    }
+
+    let id = uuid::Uuid::new_v4().to_string();
+    let _ = std::fs::create_dir_all(machine_id_path.parent().unwrap());
+    let _ = std::fs::write(&machine_id_path, &id);
+    id
+}
+
 /// Recursively copy the directory tree at `src` into `dst`, creating `dst`
 /// (and parents) if missing and overwriting any existing files. Symlinks are
 /// skipped to avoid cycles and surprising escapes outside the tree. Used to
