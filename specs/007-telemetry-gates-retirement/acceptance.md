@@ -359,7 +359,7 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
 - `rg` 残留分类：`app crates` 的非 enterprise 代码已无 `/api/logs`、`feedback_upload`、`redact_pii_for_feedback`；仍存：①`src-tauri/src/enterprise/sync.rs` 与其测试的 `/api/logs`（企业上传面，T047/T048 删除面）；②`scripts/i18n/catalogs/zh-CN.json` 的 " Send logs"/"Remote support logs" 缓存键（生成物料、无调用，随 T058 分类）；③`lib/utils/tauri.ts` 的 `getLogFiles` 绑定已无前端消费者（本地日志命令，非上传；T059 复核）；④`crates/screenpipe-core/src/pii_removal.rs:359` 的历史注释引用 `share-logs-button.tsx`（测试理由，无运行消费者）；⑤`evals/coding-agent` 的 log-share fixture 以历史 `fix_commit` 为沙箱来源，不依赖当前工作树文件。
 - 未做（后续）：旧请求/任务状态 fixture 的启动不轮询验证与 `test:tauri remote_support_logs` 复跑归 T034；`store.rs` 的 remote-log 字段、`getLogFiles` 绑定处置归 T042/T048/T059。
 
-**T034（部分通过，2026-11-20，基线 HEAD `94467f34d`）**：U5 客服/反馈退出验证（FR-008、FR-020；SC-001）。**未勾选，缺口见末条。**
+**T034（2026-11-20，基线 HEAD `94467f34d`，同日补齐启动验证）**：U5 客服/反馈退出验证（FR-008、FR-020；SC-001）。**已勾选，补齐证据见本条末。**
 
 - `diagnostic_logs.rs` 的收集/轮转/大小/隐私约束未变：T033 对该文件的改动只有①迁入只读迁移元数据 helper（2 秒超时、不打开录制数据库）②删除无消费者的 `collect_redacted`；`MAX_FILES`/`MAX_FILE_BYTES`/`MAX_BUNDLE_BYTES`/`MAX_REDACTED_BUNDLE_BYTES`/`REDACTION_TIMEOUT`、符号链接拒绝、仅接受 screenpipe 日志名、失败返回显式本地错误均原样。
 - 命令与结果（前置 `$HOME/.rustup/toolchains/stable-aarch64-apple-darwin/bin` 到 PATH；每条命令单独保存完整日志并用 `$?` 记录退出码）：
@@ -375,7 +375,8 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
   3. `health::tests::overlay_failure_details_are_brief_specific_and_privacy_safe`：`MANUAL_SCREEN_CAPTURE_RECOVERY_DETAIL` 为 52 字符，测试断言 ≤49。常量由 Master-2 `6d12203db` 引入，断言来自更早提交；本分支未改该断言（T023 只删遥测调用）。
   4. `enterprise::sync::tests::fulfill_frame_requests_splits_large_manifest_without_dropping_ids`（requested 0 vs 21）、`enterprise::sync::tests::readable_frame_upload_failure_retries`（0/0/0 vs 1/0/1）、`enterprise::sync::screenshot_delivery::tests::first_ready_jpeg_uploads_before_a_later_local_read_finishes`（Elapsed）——计时/上传型断言；两文件未被本分支修改。
   5. `updates::tests::await_safe_restart_returns_pending_on_timeout`（proceed vs pending）、`workflow_video::tests::workflow_video_renderer_success_failure_and_cancel`（ffmpeg mock 未收到请求）、`skills::tests::validate_repo_rejects_junk`（`../etc` 相对路径）——计时/本机工具路径依赖；三文件未被本分支修改。以上未做基线 worktree 对照，按「未归因于本分支改动，但有环境/基线嫌疑」如实记录，不称通过。
-- **缺口（not-run，未完成）**：①~~整包补跑~~（已完成，结果见上）；②「旧请求/任务状态 fixture + 真实 App 启动确认不轮询、不上传」未执行，仅完成代码级 0 消费者证明与 store fixture 单测——不能据此勾选 T034。补齐时不得打扰生产实例（PID 1437/:3030）或绕过 TCC；可考虑独立数据目录的本地版构建与受控网络观测。
+- **缺口（not-run，已补齐）**：①~~整包补跑~~（已完成，结果见上）；②「旧请求/任务状态 fixture + 真实 App 启动确认不轮询、不上传」未执行（已在下方补齐）。
+- **启动验证补齐（2026-11-20，基线 HEAD `5651da89e`）**：复用 T038 的隔离本地版 dev 启动（官方 `bun run dev:tauri`，数据目录 `/tmp/sp007-t038/data`，API `3939`、focus `15435`，`TAURI_CONFIG` 标识符覆盖避免触碰已安装实例），fixture 显式注入旧客服同意状态 `remoteLogCollectionEnabled=true`、`remoteLogCollectionUserId="user_fixture_t038"`，与远控旧键一起写入 `store.bin`/`store.bin.last-good`/`.last-good.prev`。应用正常启动并运行约 1 分钟：`remote_support_logs.rs`/`feedback_upload.rs` 已不存在（T032/T033 删除），日志对 `remote_support|support_log|feedback|api/logs|posthog|sentry` 命中 **0**，`remote-support-log-status`/`feedback-upload-completed` 无定义、无监听；进程 socket 1s×5 采样仅 loopback（API 3939、focus 15435），无外发。旧 job 状态原本只在已删除模块的内存里，无重启恢复点；磁盘上可留存的旧状态即 store 的两个字段，本次 fixture 覆盖了真实旧同意态。生产实例 PID 1437/:3030 全程健康，`~/.screenpipe` 未被本实例写入（store.bin mtime 保持 08:43，早于本次 08:55 启动）。与上一段 `remote_log_collection` 4 passed、`remote_support_logs` 0 tests、`feedback` 8 passed/1 ignored、`diagnostic` 42 passed 共同关闭 T034 唯一缺口；整包 9 项基线失败仍按上文记录，不称全绿。证据细节见 §11 T038。
 
 ## 11. acquisition 与策略
 
@@ -411,6 +412,16 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
 - 测试文件重命名：`lib/hooks/__tests__/default-settings-remote-controls.test.ts` → `default-settings-local-controls.test.ts`，移除 remote 默认断言，保留本地录制/更新默认断言。
 - 保留：本地设置保存路径、`store://change`（Rust localization 监听与 dev mock）未改；AEC 平台校准与「一个选择 → 四字段」持久化行为保留。
 - 未做（T038）：旧策略 store / last-good / prev 快照的真实启动加载、`test:tauri store` 整包过滤器与 `notifications`、本地 `/notify` 可用性（T036 仅跑过 `store::tests` 子集）。
+
+**T038（2026-11-20，基线 HEAD `5651da89e`，`feature/local-product-cut` worktree）**：U6 退出验证（FR-009、FR-011；SC-001、SC-004）。
+
+- 过滤器（最终工作树，含新增回归测试；前置 rustup PATH、`set -o pipefail`）：`bun run test:tauri store::tests` → **exit 0，102 passed / 0 failed**（101 + 新增 `store::tests::legacy_remote_policy_is_ignored_and_preserved`）；`... notifications` → **exit 0，107 passed / 0 failed**；`... acquisition_handoff` → **exit 0，0 tests（1515 filtered）**，crate 编译闭合。0 命中后按任务要求跑整包：`/tmp/t038-full-native.log` → **exit 101，1492 passed / 9 failed / 13 ignored**；9 项与 §10 T034 已归类的基线/环境失败同组（enterprise managed_settings、enterprise sync ×3、disk_usage 缓存遍历、health 常量长度、skills 相对路径、updates 计时、workflow_video ffmpeg mock），均不在 U6 删除面。新增测试为纯测试改动，最终定向结果 102 passed；整包未重跑，不宣称全绿。
+- 隔离启动方式：官方 `bun run dev:tauri`，`SCREENPIPE_DATA_DIR=/tmp/sp007-t038/data`、`SCREENPIPE_PORT=3939`、`SCREENPIPE_FOCUS_PORT=15435`、`SCREENPIPE_LOCAL_EDITION=1`、`SCREENPIPE_I18N_MODE=cached`、`env -u SCREENPIPE_DEV_USE_PROD_DATA`，另以 `TAURI_CONFIG='{"identifier":"screenpi.pe.dev"}'` 覆盖标识符。**发现并记录的上游缺口**：不带标识符覆盖时，dev 启动先后被 `/focus`（生产 :11435）与单实例 socket（`/tmp/screenpi_pe_si.sock`，dev 隔离只覆盖 data/ports，不覆盖 identifier）交给已安装实例并静默退出；两次均未写数据（`~/.screenpipe/store.bin` mtime 保持 Nov 20 08:43，早于该次启动），生产 PID 1437/:3030 全程健康。带覆盖后用同一官方脚本一次启动成功，未修改工作树。
+- 空 store 首启：`POST /notify {"title":"T038 fixture","body":"local notification works"}` → `200 {"success":true}`；`GET /notifications` 返回该条（`notifications.json` 296 B 落盘）。store 142 键，无 `remoteControlPreferences`/`remoteControlPolicy`（T036 的 seed 删除在运行时可见），`remoteLogCollectionEnabled=false`。
+- fixture（停机注入 `store.bin` 并同步 last-good/prev）：旧 `remoteControlPreferences`（semanticContext/filterMusic=false、aecMode=off）、`remoteControlPolicy`（schemaVersion 1、布尔项全部 `forceDisabled`、aecMode `forceDisabled` 默认 macos、autoUpdate `forceEnabled`）、`semanticContextPreference=false`/`RemoteDefault=false`/`RemoteForceDisabled=true`、`remoteLogCollectionEnabled=true`、`remoteLogCollectionUserId="user_fixture_t038"`；本地 `enableSemanticContext=false`、`filterMusic=true`、`aecMode="screenpipe"`。
+- 带 fixture 重启：应用正常启动（server+capture 成功，无 store 加载错误）；`GET /notifications` 仍返回上一轮通知（持久化可见）；再次 `POST /notify {"title":"T038 fixture loaded"}` → `200`，列表变为 2 条且 `notifications.json` 落盘。启动后 `store.bin` 两个远控键原样保留，本地 `aecMode` 仍为 `screenpipe`、`filterMusic` 仍为 `true`（旧 policy 的 `forceDisabled` 未改写任何本地值），`store.bin.last-good`/`.last-good.prev` 同样保留旧键。有效语义由新增回归测试断言：semanticContext 恒开、filterMusic 保持本地 true、AEC 保持本地 `Macos`（非强制 `Off`）、旧键经序列化 round-trip 保留。
+- 无远控/客服活动：启动日志（550 行）对 `remote_support|support_log|feedback|api/logs|posthog|sentry|telemetry|analytics|remoteControl|remote_control` 命中 0（唯一近似项是 `onboarding_completion_persisted` 本地 receipt 的字段名 `telemetry_schema_version`）；进程 socket 1s×5 采样（lsof）仅 `127.0.0.1:3939`/`127.0.0.1:15435`，无任何非 loopback 连接。`acquisition_handoff` 模块不存在，无 claim/bind/cancel/watch 请求可发。
+- 清理：隔离数据目录 `/tmp/sp007-t038/data`（含测试期间的本地屏幕帧）在记录证据后删除；仅保留 `/tmp/sp007-t038/*.log` 与 `/tmp/t038-*` 日志。
 
 ## 12. 门禁（产品登录/商业状态）
 

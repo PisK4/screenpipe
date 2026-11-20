@@ -5894,6 +5894,45 @@ mod tests {
     }
 
     #[test]
+    fn legacy_remote_policy_is_ignored_and_preserved() {
+        // T038 fixture：旧 store 的远控键必须能加载、原样保留，但不再产生强制行为。
+        let mut store: SettingsStore = serde_json::from_value(json!({
+            "enableSemanticContext": false,
+            "filterMusic": true,
+            "aecMode": "macos",
+            "remoteControlPreferences": {
+                "semanticContext": false,
+                "filterMusic": false,
+                "aecMode": "off"
+            },
+            "remoteControlPolicy": {
+                "schemaVersion": 1,
+                "boolean": {
+                    "semanticContext": {"defaultEnabled": false, "forceDisabled": true},
+                    "filterMusic": {"defaultEnabled": false, "forceDisabled": true}
+                },
+                "aecMode": {"defaultValue": "off", "forceDisabled": true},
+                "autoUpdate": {"forceEnabled": true}
+            }
+        }))
+        .unwrap();
+
+        // 本地恒开/本地选择优先，旧 force-off 与 AEC 强制关闭不再生效。
+        let effective = store.to_recording_settings();
+        assert!(effective.enable_semantic_context);
+        assert!(effective.filter_music);
+        assert_eq!(effective.aec_mode, screenpipe_config::AecMode::Macos);
+
+        // 宽读：旧键仍在 extra 中，不被清除。
+        assert!(store.extra.contains_key("remoteControlPolicy"));
+        assert!(store.extra.contains_key("remoteControlPreferences"));
+        let round_tripped: SettingsStore =
+            serde_json::from_value(serde_json::to_value(store).unwrap()).unwrap();
+        assert!(round_tripped.extra.contains_key("remoteControlPolicy"));
+        assert!(round_tripped.extra.contains_key("remoteControlPreferences"));
+    }
+
+    #[test]
     fn smart_recording_is_automatic_for_legacy_stores_before_frontend_startup() {
         let mut store = SettingsStore::default();
         store.recording.experimental_meeting_piggyback = false;
