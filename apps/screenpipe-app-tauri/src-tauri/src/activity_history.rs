@@ -1530,10 +1530,13 @@ fn should_notify_completion(source: &str) -> bool {
     source == "manual"
 }
 
-fn requested_range(start: String, end: String) -> Result<(DateTime<Utc>, DateTime<Utc>), String> {
+fn requested_range(
+    start: String,
+    end: String,
+) -> Result<Option<(DateTime<Utc>, DateTime<Utc>)>, String> {
     let start = parse_time(&start).ok_or("Invalid activity start time")?;
     let end = parse_time(&end).ok_or("Invalid activity end time")?;
-    Ok((start, end))
+    Ok((start < end).then_some((start, end)))
 }
 
 #[tauri::command]
@@ -1543,7 +1546,9 @@ pub async fn get_activity_history(
     start: String,
     end: String,
 ) -> Result<PersistedActivityHistory, String> {
-    let (start, end) = requested_range(start, end)?;
+    let Some((start, end)) = requested_range(start, end)? else {
+        return Ok(PersistedActivityHistory::default());
+    };
     Ok(history_in_range(read_all(&app)?, start, end))
 }
 
@@ -1556,7 +1561,9 @@ pub async fn generate_activity_history(
     end: String,
     idempotency_key: String,
 ) -> Result<PersistedActivityHistory, String> {
-    let (start, end) = requested_range(start, end)?;
+    let Some((start, end)) = requested_range(start, end)? else {
+        return Ok(PersistedActivityHistory::default());
+    };
     generate(
         &app,
         state.inner(),
@@ -1703,6 +1710,18 @@ pub fn start(app: AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn requested_range_rejects_empty_or_reversed_intervals() {
+        let range = |start: &str, end: &str| {
+            requested_range(start.to_string(), end.to_string())
+                .expect("valid timestamps")
+                .is_some()
+        };
+        assert!(range("2026-08-24T12:00:00Z", "2026-08-24T13:00:00Z"));
+        assert!(!range("2026-08-24T12:00:00Z", "2026-08-24T12:00:00Z"));
+        assert!(!range("2026-08-24T13:00:00Z", "2026-08-24T12:00:00Z"));
+    }
 
     #[test]
     fn duplicate_selected_interval_is_a_noop_until_the_original_finishes() {

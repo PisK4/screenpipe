@@ -455,6 +455,7 @@ T003 的 B15（`feedback` 139 文件 / 1197 行与 `posthog|sentry` 1394 行未�
 - 前端同步删除半成品消费者：`components/settings/activities-settings.tsx` 删除 allowance 暂停提示/`Retry summaries` 按钮与 `Button` 导入；`__tests__/activities-settings.test.tsx` 删除 2 个 allowance 测试；`lib/hooks/use-settings.tsx` 删除 `activitiesQuotaPause` 类型。其余活动开关、间隔与 `activitiesNextRunAt` 保留。
 - 命令与结果：`cd apps/screenpipe-app-tauri && bun run test:tauri activity_history`（前置 rustup PATH、`set -o pipefail`）→ **exit 0，29 passed / 0 failed / 1443 filtered**（T040 后 36 − 删除 7 个 quota 测试）；`bun x vitest run --config vitest.config.ts components/settings/__tests__/activities-settings.test.tsx` → **2 passed**；`bun run typecheck`（`tsc --noEmit`）→ **exit 0**。`rg -n "activitiesQuotaPause|QuotaPause|quota_context|pause_after_quota|clear_quota|write_quota" apps/screenpipe-app-tauri/src-tauri/src` → **NO_MATCH（exit 1）**。
 - 未做：`store.rs` 的 `user.credits/credits_balance/entitlement` 等字段逐项删除（T042）；workflows 用量暂停（`lib/workflows/access.ts`，T045）；翻译目录中遗留的旧文案键不手工清理（生成物，无渲染消费者）。
+- **补正（2026-11-20，同日）**：T040 删除 `activity_access_range` 时一并丢失了原来的 `start < end` 无效区间校验。现改为 `requested_range` 返回 `Option`，空区间/倒置区间在 `get_activity_history`/`generate_activity_history` 直接返回空 `PersistedActivityHistory`（与删除前行为一致），新增 `requested_range_rejects_empty_or_reversed_intervals`。`bun run test:tauri activity_history` → **exit 0，30 passed / 0 failed**；`bun run typecheck`（`set -o pipefail` 复核）→ **exit 0**。
 
 `<未运行：T042–T046 写入其余过滤器与冷启动结论；只认领 SC-002 的本地可用部分。>`
 
