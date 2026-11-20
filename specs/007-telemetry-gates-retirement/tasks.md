@@ -347,7 +347,12 @@ U0 出口按 T011 的实施补充判定：B15 全量分类已转为各删除任�
 - [ ] T064 [US5] 运行 `plan.md` Validation Plan 的全部适用项，把实际命令、退出码、用例数与过滤命中情况逐条写入 `specs/007-telemetry-gates-retirement/acceptance.md`；failed/blocked/not-run 保留原状，不用「与既有覆盖等价」替代；确认 0 项过滤器已改跑整包。（FR-018–FR-023；SC-006、SC-007）
 - [ ] T065 [US5] 交叉核对 `spec.md`、`plan.md`、`tasks.md` 与实际实现的一致性，更新 `acceptance.md` 的证据索引、限制与剩余缺口；准备 PR 正文所需的本地 eval 命令与结果（不自动提交、推送、发布）；范围外服务端残留（`crates/screenpipe-gateway`、`packages/ai-gateway`）单列，不宣称全仓已无相关代码。（FR-021；SC-008）
   对照 T066 审查记录逐项核对修复任务及复验结果，确认 T003/T031 去向和 failed/blocked/not-run 的当前状态；后续复验单列，保留原始失败证据。核对最终证据的代码 SHA/未提交 diff；验收后代码有变更时重跑受影响检查，不能用旧版本通过替代。范围内未解决问题不关闭，不把文档一致性检查当作产品验收。（FR-018、FR-020；SC-006）
-- [ ] T066 [US5] 功能退役后的结构与语义审查：在 T058–T060 后、T061 前，比较 `acceptance.md` 记录的实施起点与待验收 HEAD/相关未提交 diff，沿 007 保留功能及直接调用链检查接口/参数/类型/hook/Provider 的真实用途、重复或失效状态、过时注释/错误提示/测试名称，以及共享模块拆分后的启动/停止/失败处理；复核 T046/T051/T057 的阶段审查结论。写入 `specs/007-telemetry-gates-retirement/evidence/T066-retirement-convergence-review.md`，每项包含文件/行号、具体影响、FR/SC、处理结论与验证方式，零发现如实记零。范围内问题按具体文件、行为和 eval 从 T067 起追加修复任务，完成并复验后才能进入 T061–T064；影响残留/绑定/依赖时重跑 T058–T060 对应项。范围外问题单列，blocked 不算完成；审查不扩展为全仓命名/风格重构，不撤销已确认的本地化决定。T065 汇总证据。（FR-018、FR-020；SC-005、SC-006）
+- [x] T066 [US5] 功能退役后的结构与语义审查：在 T058–T060 后、T061 前，比较 `acceptance.md` 记录的实施起点与待验收 HEAD/相关未提交 diff，沿 007 保留功能及直接调用链检查接口/参数/类型/hook/Provider 的真实用途、重复或失效状态、过时注释/错误提示/测试名称，以及共享模块拆分后的启动/停止/失败处理；复核 T046/T051/T057 的阶段审查结论。写入 `specs/007-telemetry-gates-retirement/evidence/T066-retirement-convergence-review.md`，每项包含文件/行号、具体影响、FR/SC、处理结论与验证方式，零发现如实记零。范围内问题按具体文件、行为和 eval 从 T067 起追加修复任务，完成并复验后才能进入 T061–T064；影响残留/绑定/依赖时重跑 T058–T060 对应项。范围外问题单列，blocked 不算完成；审查不扩展为全仓命名/风格重构，不撤销已确认的本地化决定。T065 汇总证据。（FR-018、FR-020；SC-005、SC-006）
+  **实施记录（2026-11-21，基线 `533f7293b`）**：证据文件 `evidence/T066-retirement-convergence-review.md`。
+  - 范围内 5 项：F1 Workflows rollout 默认 false 且仍依赖已删 PostHog bridge（影响托盘入口与准入）；F3 `screenpipe-secrets` 注释称映射 Sentry；F4 `store.rs` 的 `uiLocalizationEnabled` 注释；F5 `window/gesture.rs` 注释；F6 通知公告注释与 `apps/screenpipe-app-tauri/README.md` 本地化段落。均追加 **T069** 修复。
+  - 范围外 5 项：O1 `crates/screenpipe-team-memory` 无消费者 crate；O2 `use-team.ts` 托管团队共享（无 token 不发请求）；O3 `docs/coverage`/`TESTING.md`/`telemetry-support-context.md` 文档；O4 gateway e2e 脚本；O5 `piggyback_meeting_summary` 进程内无消费者事件（无外发，删除需改音频状态机）。
+  - 复核 T046/T051/T057：商业面、企业面（含 T067/T068 后）、U9 同步面结论与当前代码一致，无重新接线。
+  - 未做/边界：未扩展命名/风格重构；O1–O5 不阻塞 T061–T064，交后续或 T065 文档修订。
 
 ## Phase 12: T051 审查追加修复（US4）
 
@@ -374,7 +379,6 @@ U0 出口按 T011 的实施补充判定：B15 全量分类已转为各删除任�
   - 运行时工具表：以 `dist/index.js` stdio 建连并 `listTools`（环境含 `SCREENPIPE_ENTERPRISE_TOKEN` 与 `SCREENPIPE_TEAM_API_URL`，后端指向 `127.0.0.1:1`）→ **32 tools**，`team-search`/`team-devices`/`team-records`/`team-frame` **均为 0**，`search-content`/`search-chats`/`screenpipe-skills`/`list-workflows`/`get-workflow` 均在。
   - 静态复查：`rg -n -i "team|enterprise|gateway" src scripts README.md manifest.json server.json package.json`（排除 `dist`/`node_modules`/`src/generated`）仅余 3 类非企业工具引用——README:40「本包不是托管 personal/enterprise MCP 服务」的事实说明、`index.ts` 的 `screenpipe enterprise` App 安装目录探测、`index.ts:358` 的 Microsoft Teams 会议应用名；**无 `team-*` 工具注册或 team API 调用**。
   - 未做/边界：已安装旧版客户端的降级行为不在本任务；`docs/` 历史企业说明归 T065/T066；`crates/screenpipe-gateway` 的 e2e/conformance 脚本（`mcp_team_search.mjs`、`enterprise-v1.yaml`）仍引用 `team-*`，属范围外服务端，T065 单列；`evals/coding-agent` 的 `mcp-team-reload` 夹具按 T051 记录归 T058。本地 frame/媒体与 workflow 工具合同未改。
-
 ## 依赖与执行顺序
 
 - **U0（T001–T011）是硬前置**：三张清单、范围外消费者、宽读、本地版行为、001/006 交集任何一项未取得，不得开始删代码；按 T011 已记录的补充，T003/B15 分类尾项在各任务实施时核实、T058 汇总关闭，其他未明确边界仍记 blocked。

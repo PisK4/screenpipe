@@ -701,7 +701,7 @@ T001 创建本文件时，主 checkout（`/Users/pis/workspace_intelligence/crea
 - 验证：`cargo metadata --no-deps` → **metadata OK**；`cargo check -p screenpipe-engine` → **Finished**；`cargo tree`/`rg` 结果如上。
 - 边界：`crates/screenpipe-team-memory` 为无消费者的 workspace crate（Cargo.toml 无反向依赖），其去留交 T066 结构与语义审查判定；`screenpipe-sync`/`screenpipe-telemetry-wire` 作为网关依赖保留。
 
-**结构与语义审查（T066）**：未执行。证据文件为 `evidence/T066-retirement-convergence-review.md`，由 T066 实际审查时创建；逐项记录位置、影响、FR/SC、处理结论、具体修复任务与复验结果。T046/T051/T057 先按相同标准作阶段审查，T066 汇总全轮；执行位置在 T060 后、T061 前。范围内未解决问题不关闭，范围外问题单列，不制造没有实际发现的修复任务。
+**结构与语义审查（T066，基线 `533f7293b`）**：已完成。证据文件 `evidence/T066-retirement-convergence-review.md`。范围内 5 项：F1 Workflows rollout 默认关闭且依赖已删 PostHog bridge；F3 secrets 注释称映射 Sentry；F4 `uiLocalizationEnabled` 注释；F5 手势注释；F6 通知公告注释与 README 本地化段落。全部由 **T069** 修复并复验（`cargo test -p screenpipe-core workflows::pipeline` 8 passed；`cargo test -p screenpipe-secrets` 45 passed/1 ignored；`cargo check -p screenpipe-engine --all-targets` Finished；`test:tauri localization` 7、`gesture` 1、`notifications` 106 passed）。范围外 5 项：`screenpipe-team-memory` 无消费者 crate、`use-team.ts` 托管团队共享、`docs/coverage`/`TESTING.md`/`telemetry-support-context.md` 文档、gateway e2e 脚本、`piggyback_meeting_summary` 进程内事件（无外发，删除需改音频状态机）。T046/T051/T057 阶段结论复核一致，无重新接线。
 
 ## 19. 001/006 协调
 
