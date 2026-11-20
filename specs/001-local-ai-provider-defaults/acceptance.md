@@ -9,6 +9,8 @@
 **规格输入**: `specs/001-local-ai-provider-defaults/`；原始研究基线 `3adbad2b958e74407e0b5bd8ec4604877180246d`，不以研究 SHA 代替验收。
 **最新结论（2026-11-20）**: T002 launcher 交付已进入共同基线，复验见 §9.3。T004 在独立实施 worktree 完成，官方队列原生回归 16 项通过，见 §9.4。T005 内部用途接线完成，默认 feature 17 项及显式 e2e feature 1 项通过，见 §9.5；用途尚未用于运行期会话校验。T006 启动准入与连接快照补差已落盘，最新定向原生回归 61 项通过，managed/personal 隔离子进程各 1 项通过；同一集合在 local-edition+e2e feature 与非 local-edition 默认 feature 下也分别通过 61 项及两个模式 probe。尚缺完整启动路径的零前置副作用与真实 App 构建矩阵证据，保持 `[ ]`，详见 §9.6。T007–T010 的实现与局部验证见 §9.7–§9.10；T011 的 PID 身份与目录约束补差及局部测试见 §9.11；T012 的新装种子收敛与去订阅重播种见 §9.12；T013 的未配置保存豁免、已绑定探测/六类错误前置与发现 origin/重定向边界见 §9.13；T014 的两个 preset 入口绑定/保真/窄屏回归见 §9.14（部分实现；连接存在时编辑器内新建/切换 ACP 入口待补）；以上任务按依赖顺序因 T006 未闭合保持 `[ ]`。绑定已生成并通过检查（§9.9），原生产品验收仍待执行。编译期共享 fixture 目前只在实施 worktree，交付时须随代码纳入同一提交树。T017–T027 的实现与局部证据已分别记录于 §9.17–§9.27；T027 已接上四类后台入口的统一门禁，真实模型请求、两种构建完整矩阵及实机录制仍未运行；T028 已完成 capture lane 接线与持久 OCR 读取，T029–T038 尚未完成，证据见 §9.28。
 
+**收尾状态修订（2026-11-20）**: 上一段保留了 T029 开始前的状态快照；当前状态以第 2 节任务表和 §9.29 为准。T028、T029 已完成并分别勾选；T030–T038 仍未完成，不能由 T029 的本地化或 browser mock 证据替代。
+
 ## 1. 本轮环境、checkout 与未提交差异
 
 ### 1.1 初始 T001/T002 复核的工具与平台（历史，后续原生版本见 §9.4–§9.6）
@@ -45,7 +47,7 @@ HEAD:   a7c2174a142a92fc9a2c6c0ac7be563e0addf5f0
 | `specs/001-local-ai-provider-defaults/acceptance.md` | T001 新建的未跟踪证据骨架；本轮更新 T002 复核、当前基线和验证记录 |
 | `specs/001-local-ai-provider-defaults/fixtures/local-ai-provider-cases.json` | T003 准备的未跟踪共享合成 fixture；本轮仅复跑自检 |
 | `specs/001-local-ai-provider-defaults/fixtures/validate-local-ai-provider-cases.mjs` | T003 准备的未跟踪 fixture 结构与合同自检；本轮未修改 |
-| `specs/001-local-ai-provider-defaults/tasks.md` | T001/T003 沿用已勾选状态；本轮只更新执行前提与 Blocked 说明，T002 保持未勾选 |
+| `specs/001-local-ai-provider-defaults/tasks.md` | T001/T003 沿用已勾选状态；本轮更新执行前提、T029 状态与后续验收指针 |
 | `specs/001-local-ai-provider-defaults/plan.md` | 前序轮次的未提交输入；本轮仅更正规划时态和当前验收指针 |
 | `specs/001-local-ai-provider-defaults/review-stage1.md` | 前序轮次的未提交历史评审；本轮仅将 Provider 旧观察标记为历史，并指向当前验收 |
 | `specs/001-local-ai-provider-defaults/quickstart.md` | 前序轮次的未提交输入；本轮未修改 |
@@ -88,6 +90,7 @@ HEAD:   a7c2174a142a92fc9a2c6c0ac7be563e0addf5f0
 | T026 | 场景完成；App 未运行 | 两份桌面 Chat 场景改用合成本地模型与独立托管请求记录器，原首条消息交互断言保留；见 §9.26 |
 | T027 | 已完成，已勾选；真实后台请求未运行 | Activity、首启总结、Workflow、定时 Pipe 统一在入口前执行后台准入；有效连接从 connection 快照读取并丢弃产品 token，首启失败保持 writing 并延迟重试；见 §9.27 |
 | T028 | 已完成，已勾选；真实 capture 未运行 | lifecycle spec 增加显式 capture lane、macOS/TCC/设备/实例/端口/认证 fail-closed 前置、authenticated `/health` 与 OCR 持久记录读取；默认 lane 仍 `no-recording`，四类真实故障留给 T035；见 §9.28 |
+| T029 | **已完成，已勾选；真实 App 每日总结交互未运行** | `zh-CN.json` 增加 26 条接入后配置、修复、连接校验、错误和每日总结文案；`i18n:prepare` exit 0；复用 T017 的英文/窄屏/键盘证据并补中文每日总结错误截图，见 §9.29 |
 
 ## 3. Provider 历史复核与决定 A（最新 launcher 交付见 §9.3）
 
@@ -230,7 +233,7 @@ Provider 已提交交付可用与 001 验收通过是两个状态。决定 A 与
 | A-005 | 真实 capture 在故障期间持久写入/查询/恢复 | T035 | not-run（需 TCC/设备/隔离实例） |
 | A-006 | 构建模式、组织/managed、独立 CLI/core/ACP 兼容 | T031–T032、T036 | not-run |
 | A-BIND | `bindings:generate` → `bindings:check` → `typecheck` | T009、T010 | not-run |
-| A-UI | 两处编辑器、Chat、每日总结的中英文/窄屏/键盘证据 | T017、T029 | T017 阶段：设置页/连接面板与 rewind 两入口、旧 Cloud/失效引用操作前后、375/320px、键盘焦点（§9.17）；中文文案与每日总结由 T029 补 |
+| A-UI | 两处编辑器、Chat、每日总结的中英文/窄屏/键盘证据 | T017、T029 | T017 已提供英文设置/连接/rewind 两入口、旧 Cloud/失效引用、375/320px 与键盘焦点证据（§9.17）；T029 补中文目录、中文每日总结错误截图与英文每日总结缓存预览观察（§9.29）。每日总结首次 consent、Cancel、Enter/Escape 仍未由此 browser mock 证明 |
 | A-BG | Activity/首启/Workflow/定时 Pipe 后台拒绝与有效路由 | T027、T031 | not-run |
 | A-FIRST | 首启 writing/延迟重试，不承诺未配置自动生成 | T027、T031 | not-run |
 | A-E2E | 改写后的桌面 E2E specs 与请求 ledger | T034 | not-run |
@@ -1152,6 +1155,28 @@ git diff --check
 - capture lane 真实运行、TCC/设备采集、故障注入与恢复：**not-run**，由 T035 在独立测试 App/设备上验收。
 
 边界：本节证明 lane 前置与持久记录读取逻辑已接入，不证明真实帧在故障期间继续写入、重启后可读或 Provider 修复后重试成功；因此不构成 SC-005 通过。实际命令运行前再次确认 47 条诊断来自基线且本文件没有新增诊断；capture lane 由于依赖授权设备和独立 App，本轮没有启用。
+
+### 9.29 T029 中文目录与每日总结 browser mock 证据（2026-11-20，已完成）
+
+本任务只修改 `apps/screenpipe-app-tauri/scripts/i18n/catalogs/zh-CN.json`，新增 **26 条**中文文案，覆盖配置入口、连接/模型校验、旧 Cloud 修复、未配置与多默认修复、每日总结按次确认和认证失败。没有外发翻译，也没有修改英文目录或生成文件。
+
+执行命令：
+
+```bash
+cd apps/screenpipe-app-tauri
+SCREENPIPE_I18N_MODE=cached bun run i18n:prepare
+```
+
+结果：**exit 0**；`ja: frontend 0/5848; native 0/358`，`zh-CN: frontend 1188/5848; native 356/358`。既有英文回退警告仍存在；本任务没有把回退警告改写成通过。`lib/i18n/generated.json` 与 `.localization/` 是生成/缓存目录，按 `.gitignore` 保持未提交。目录 JSON 的变更通过 `git diff --check`。
+
+browser mock 证据：
+
+- 复用 T017 的英文设置/连接/rewind 两个编辑入口、旧 Cloud/失效引用操作前后、375/320px 无横向溢出和键盘焦点证据：见 `/tmp/screenpipe-001-t017/` 与 §9.17。对应截图已包含英文界面、375/320px viewport 和 Enter 打开选择器后的焦点位置。
+- 在 1439 端口的本 worktree 开发服务上观察 `http://127.0.0.1:1439/home?section=timeline&mockProvider=valid-local&mockLocale=en`：英文每日总结入口打开已缓存的 `Daily summary / Today` 预览，页面显示 `Generated on demand. Saved on this device.` 和 browser mock 摘要正文。该场景用于确认英文文案/缓存状态在当前页面可见，不代表真实 Pi 或 Provider 执行。
+- 中文错误状态截图：`/tmp/screenpipe-001-t029/zh-summary-error.png`，PNG **1917×957**。截图显示中文每日总结错误与修复提示，证明中文目录已被当前 browser mock 页面加载。`/tmp/screenpipe-001-t029/recovered.png` 是开发服务加载期间的空白截图，不作为证据。
+- browser mock 的 `valid-local`、`valid-local-auth-failure`、`valid-local-timeout` 与 `valid-local-unavailable` 都会在场景初始化时预置当天摘要缓存；因此本任务没有把缓存打开误写成首次按次确认通过。首次 consent、Cancel、Enter/Escape、真实认证失败重试和目标/model 请求仍由 T025 场景与 T033 真实 App 运行提供，当前均未由本节证明。
+
+A-UI 结论：中文目录和中文每日总结错误状态已补齐；英文页面、窄屏和键盘证据沿用 §9.17；每日总结缓存预览已观察。真实 App、真实 Pi、真实 Provider、磁盘持久化、重启、真实录制和真实请求账本均未由 browser mock 证明，分别留给 T030–T035。A-UI 不因此把 A-001–A-006 或 SC-001–SC-005 标为通过。
 
 ## 10. 边界声明
 
