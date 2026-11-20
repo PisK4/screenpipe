@@ -9,7 +9,7 @@
 **规格输入**: `specs/001-local-ai-provider-defaults/`；原始研究基线 `3adbad2b958e74407e0b5bd8ec4604877180246d`，不以研究 SHA 代替验收。
 **最新结论（2026-11-20）**: T002 launcher 交付已进入共同基线，复验见 §9.3。T004 在独立实施 worktree 完成，官方队列原生回归 16 项通过，见 §9.4。T005 内部用途接线完成，默认 feature 17 项及显式 e2e feature 1 项通过，见 §9.5；用途尚未用于运行期会话校验。T006 启动准入与连接快照补差已落盘，最新定向原生回归 61 项通过，managed/personal 隔离子进程各 1 项通过；同一集合在 local-edition+e2e feature 与非 local-edition 默认 feature 下也分别通过 61 项及两个模式 probe。尚缺完整启动路径的零前置副作用与真实 App 构建矩阵证据，保持 `[ ]`，详见 §9.6。T007–T010 的实现与局部验证见 §9.7–§9.10；T011 的 PID 身份与目录约束补差及局部测试见 §9.11；T012 的新装种子收敛与去订阅重播种见 §9.12；T013 的未配置保存豁免、已绑定探测/六类错误前置与发现 origin/重定向边界见 §9.13；T014 的两个 preset 入口绑定/保真/窄屏回归见 §9.14（部分实现；连接存在时编辑器内新建/切换 ACP 入口待补）；以上任务按依赖顺序因 T006 未闭合保持 `[ ]`。绑定已生成并通过检查（§9.9），原生产品验收仍待执行。编译期共享 fixture 目前只在实施 worktree，交付时须随代码纳入同一提交树。T017–T027 的实现与局部证据已分别记录于 §9.17–§9.27；T027 已接上四类后台入口的统一门禁，真实模型请求、两种构建完整矩阵及实机录制仍未运行；T028 已完成 capture lane 接线与持久 OCR 读取，T029–T038 尚未完成，证据见 §9.28。
 
-**收尾状态修订（2026-11-20）**: 上一段保留了 T029 开始前的状态快照；当前状态以第 2 节任务表和 §9.29 为准。T028、T029 已完成并分别勾选；T030–T038 仍未完成，不能由 T029 的本地化或 browser mock 证据替代。
+**收尾状态修订（2026-11-20）**: 上一段保留了 T029 开始前的状态快照；当前状态以第 2 节任务表和 §9.30 为准。T028、T029、T030 已完成并分别勾选；T031–T038 仍未完成，不能由 T029 的本地化、browser mock 或 Q1 单元测试证据替代。
 
 ## 1. 本轮环境、checkout 与未提交差异
 
@@ -91,6 +91,7 @@ HEAD:   a7c2174a142a92fc9a2c6c0ac7be563e0addf5f0
 | T027 | 已完成，已勾选；真实后台请求未运行 | Activity、首启总结、Workflow、定时 Pipe 统一在入口前执行后台准入；有效连接从 connection 快照读取并丢弃产品 token，首启失败保持 writing 并延迟重试；见 §9.27 |
 | T028 | 已完成，已勾选；真实 capture 未运行 | lifecycle spec 增加显式 capture lane、macOS/TCC/设备/实例/端口/认证 fail-closed 前置、authenticated `/health` 与 OCR 持久记录读取；默认 lane 仍 `no-recording`，四类真实故障留给 T035；见 §9.28 |
 | T029 | **已完成，已勾选；真实 App 每日总结交互未运行** | `zh-CN.json` 增加 26 条接入后配置、修复、连接校验、错误和每日总结文案；`i18n:prepare` exit 0；复用 T017 的英文/窄屏/键盘证据并补中文每日总结错误截图，见 §9.29 |
+| T030 | **已完成，已勾选；真实 App 与 Provider 执行未运行** | Q1-FULL 的 19 文件 / 340 项 Vitest、每日总结 prompt eval 3 文件 / 34 项、typecheck 均 exit 0；见 §9.30 |
 
 ## 3. Provider 历史复核与决定 A（最新 launcher 交付见 §9.3）
 
@@ -1177,6 +1178,44 @@ browser mock 证据：
 - browser mock 的 `valid-local`、`valid-local-auth-failure`、`valid-local-timeout` 与 `valid-local-unavailable` 都会在场景初始化时预置当天摘要缓存；因此本任务没有把缓存打开误写成首次按次确认通过。首次 consent、Cancel、Enter/Escape、真实认证失败重试和目标/model 请求仍由 T025 场景与 T033 真实 App 运行提供，当前均未由本节证明。
 
 A-UI 结论：中文目录和中文每日总结错误状态已补齐；英文页面、窄屏和键盘证据沿用 §9.17；每日总结缓存预览已观察。真实 App、真实 Pi、真实 Provider、磁盘持久化、重启、真实录制和真实请求账本均未由 browser mock 证明，分别留给 T030–T035。A-UI 不因此把 A-001–A-006 或 SC-001–SC-005 标为通过。
+
+### 9.30 T030 Q1-FULL 完整 Vitest、每日总结 prompt eval 与类型检查（2026-11-20，已完成）
+
+在 `apps/screenpipe-app-tauri` 下按 `quickstart.md` 的 Q1-FULL 文件组运行：
+
+```bash
+bun x vitest run --config vitest.config.ts \
+  lib/hooks/__tests__/settings-collection-normalization.test.ts \
+  lib/hooks/__tests__/ai-connections-migration.test.ts \
+  lib/ai/resolve-connection.test.ts \
+  lib/hooks/__tests__/use-is-enterprise-build.test.tsx \
+  lib/hooks/__tests__/use-pi-models.test.tsx \
+  lib/utils/validation.test.ts \
+  lib/utils/ai-preset-connection.test.ts \
+  lib/chat/__tests__/provider-errors.test.ts \
+  lib/utils/pick-pipe-preset.test.ts \
+  lib/ai-preset-deletion.test.ts \
+  components/settings/ai-presets.test.tsx \
+  components/settings/__tests__/ai-connections-panel.test.tsx \
+  components/settings/__tests__/ai-presets-connection-binding.test.tsx \
+  components/settings/__tests__/ai-presets-legacy-cloud.test.tsx \
+  components/rewind/ai-presets-selector.test.tsx \
+  components/chat/standalone/hooks/__tests__/pi-preset-switch.test.tsx \
+  lib/daily-summary-pi.test.ts \
+  components/rewind/timeline/daily-summary.test.tsx \
+  lib/enterprise-ai-preset-policy.test.ts
+bun run test:daily-summary-prompt-evals
+bun run typecheck
+```
+
+实际结果：
+
+- Q1-FULL：**19 files passed / 340 tests passed，exit 0**。
+- `bun run test:daily-summary-prompt-evals`：**3 files passed / 34 tests passed，exit 0**。运行时有一条既有 `daily summary generation failed daily` stderr，但没有失败用例。
+- `bun run typecheck`：**exit 0**；实际执行 `bun x tsc --noEmit`。
+- 工具版本：Bun **1.4.4**、Vitest **1.6.1**、Node **24.19.0**、Darwin arm64。
+
+这些结果覆盖 Q1 的前端设置、连接、错误、Chat preset、每日总结和组织策略合同，并为 A-001–A-004/A-UI 提供单元测试证据。它们不证明真实 App 窗口、真实 Pi adapter、真实 Provider 请求、磁盘持久化、重启、TCC 或持续录制；真实 App 运行仍归 T033/T034，capture 归 T035。没有向收费 Provider 发送请求，也没有读取真实凭据。
 
 ## 10. 边界声明
 
