@@ -54,7 +54,7 @@
 - `tcpdump` 需 root：network 捕获记 blocked，已用等价手段覆盖。
 - 真实屏幕采集（宿主锁屏）、权限页与原生时间线可视截图：blocked；Windows/Linux：not-run。因此 **T063 保持未勾选，整体验收未通过（68/69）**。T063 的 Provider 目的地只证明所选本地 mock 收到 1 次请求；全量六类入口的目的地由 T062 覆盖。
 - 旧 onboarding E2E（`onboarding-first-run.spec.ts`、`onboarding-redirect.spec.ts`）仍是 stale test，failed；001 回归相关 6 文件 79 tests 已单独补跑并通过（`ai-presets.test.tsx` 已不存在）。
-- T063 截图来自 T064 依赖删除/绑定注释更新前的 e2e 构建，重跑首启时需刷新；测试进程曾以真实 `~/.screenpipe/pi-title` 为 Pi sidecar cwd，复核无新用户数据写入，但不宣称测试完全隔离。
+- T063 截图来自 T064 依赖删除/绑定注释更新前的 e2e 构建，重跑首启时需刷新；测试进程曾以真实 `~/.screenpipe/pi-title` 为 Pi sidecar cwd，复核该目录未见新增文件（不排除既有文件被修改或写入其他路径），不能据此宣称测试完全隔离。
 - 详见 `acceptance.md` §21、§23、§24.2、§25。
 
 ## 证据

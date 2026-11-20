@@ -841,7 +841,7 @@ SCREENPIPE_NO_UPDATE_CHECK=1 bun run test:e2e -- --spec e2e/specs/first-run-loca
 2. **Home**：`complete_onboarding` 后进入 `/home`，`[data-testid="section-home"]` 可见，截图 `evidence/T063/t063-03-home.png`。
 3. **录制**：隔离 engine `/health` 返回 `status=healthy`、`frame_status=ok`；应用日志 `capture_session: UI event recording started successfully`、`monitor_watcher: Starting monitor watcher`。但宿主屏幕已锁定（`CGSSessionScreenIsLocked=true`），日志 `Screen locked at capture startup — deferring VisionManager until unlock`、`deferring monitor enumeration until unlock`；`frames` 表 25 条均为 fixture（时间范围 2026-11-20T18:26:31Z–19:56:31Z，最大值等于 fixture 写入时刻），**未写入真实新帧** → 真实采集记 blocked。
 4. **时间线/搜索**：`GET /search?q=vector&limit=5` 返回 **5 条** fixture 命中；时间线通过真实侧栏导航打开 `/home?section=timeline`，导航期间断言无商业入口。macOS 原生时间线为独立 NSWindow，WebDriver 无法截图，锁屏下也不能 `screencapture` → 时间线可视截图 blocked。
-5. **BYOK Provider + 本地 Chat**：`PiConversationHarness.configureAppPreset()` 写入本地 OpenAI-compatible preset（`127.0.0.1:61845/v1`，`uiLocale:"en"`）；`⌘N` 新建 chat、发送 `T063 local provider check`，`waitForRequestCount(1)` 通过，证明请求只发往用户所选 mock provider；截图 `evidence/T063/t063-05-local-chat.png` 显示 “mock-ok” 回复。AI 设置页截图 `evidence/T063/t063-06-settings-ai.png` 显示该 provider 与默认 preset。
+5. **BYOK Provider + 本地 Chat**：`PiConversationHarness.configureAppPreset()` 写入本地 OpenAI-compatible preset（`127.0.0.1:61845/v1`，`uiLocale:"en"`）；`⌘N` 新建 chat、发送 `T063 local provider check`，`waitForRequestCount(1)` 通过，证明该 mock 收到 1 次请求；本测试未独立观测其他目的地，不能据此断言请求只发往所选 Provider；截图 `evidence/T063/t063-05-local-chat.png` 显示 “mock-ok” 回复。AI 设置页截图 `evidence/T063/t063-06-settings-ai.png` 显示该 provider 与默认 preset。
 6. **无商业入口断言**：acquisition、权限页、Home、timeline、chat、AI 设置逐页对 body 文本检查 `sign in`/`log in`/`upgrade`/`credits`/`trial`/`invite`/`checkout`/`subscription`/`billing`/`manage plan`/`sync device`/`enterprise`，**0 命中**；截图 `evidence/T063/t063-04-recording-search.png`（Home + 本地历史入口）与其余 4 张一并作为视觉证据。
 
 **方法与限制**：截图由 WebDriver 捕获 webview（iOS/WebKit 605.1.15，macOS），非系统级录屏；宿主机锁屏会冻结入场动画，截图前仅对已渲染节点的 `opacity/transform/visibility` 做呈现性强制，不改变功能状态或数据。测试使用 debug e2e 二进制与空临时数据目录模拟全新安装，不是打包 `.app` 安装器；Windows/Linux 首启未运行（not-run）。
@@ -889,7 +889,7 @@ SCREENPIPE_NO_UPDATE_CHECK=1 bun run test:e2e -- --spec e2e/specs/first-run-loca
 - 前端 `bun run test` 的 `&&` 链在 vitest 失败后不会运行 bun 子套件；已单独执行 `bun run test:bun`（**416 pass / 0 fail / 35 files**），不沿用“同一命令内通过”的旧说法。
 - 旧 onboarding E2E `onboarding-first-run.spec.ts`（依赖已删除的 `screenpipe-e2e-seed-account-user` 监听）与 `onboarding-redirect.spec.ts`（local edition 先渲染 acquisition slide）仍是 stale test，**failed**；T063 的本地流程 spec 只覆盖已通过的门禁/BYOK 部分，不把旧 spec 的失败掩盖。
 - T063 截图来自 T064 依赖删除/绑定注释更新前的 e2e 构建；运行时二进制未变，但证据版本与最终代码不同，重跑首启时需刷新。
-- E2E 日志显示 Pi title sidecar 的 cwd 为真实 `~/.screenpipe/pi-title`；复核该目录无 2026-11-20 19:00 之后的新文件（仅既有 `.pi`，创建于 11-18），未观察到测试写入用户数据，但不宣称测试完全隔离。
+- E2E 日志显示 Pi title sidecar 的 cwd 为真实 `~/.screenpipe/pi-title`；复核该目录无 2026-11-20 19:00 之后的新文件（仅既有 `.pi`，创建于 11-18）。这只说明指定目录未观察到新增文件，不排除既有文件被修改或写入其他路径，不能据此宣称测试完全隔离。
 
 ## 25. 一致性核对与证据索引（T065）
 
