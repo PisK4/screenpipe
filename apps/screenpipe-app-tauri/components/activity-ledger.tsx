@@ -129,18 +129,18 @@ type ActivityLedgerArtifactsResponse = {
   intervals?: ActivityLedgerArtifactInterval[];
 };
 
-function noActivityMessage(dataStatus: string): string {
+function noActivityMessage(dataStatus: string, ui: ReturnType<typeof useGT>): string {
   switch (dataStatus) {
     case "privacy_processing":
-      return "Privacy processing is in progress. Recorded activity will appear as its checks finish.";
+      return ui("Privacy processing is in progress. Recorded activity will appear as its checks finish.");
     case "not_recording":
-      return "No recorded activity is available yet. Start recording, then try again.";
+      return ui("No recorded activity is available yet. Start recording, then try again.");
     case "no_capture_in_range":
-      return "No recorded activity was found in this range. Choose another range and try again.";
+      return ui("No recorded activity was found in this range. Choose another range and try again.");
     case "empty_but_recording":
-      return "Recording is active, but this range does not have enough activity yet. Keep working for a moment, then try again.";
+      return ui("Recording is active, but this range does not have enough activity yet. Keep working for a moment, then try again.");
     default:
-      return "There is not enough recorded activity in this range to generate a history yet.";
+      return ui("There is not enough recorded activity in this range to generate a history yet.");
   }
 }
 
@@ -1831,7 +1831,7 @@ export function ActivityLedger({
         const quota = presentQuotaError(rawError);
         setHistoryError(
           noDataStatus
-            ? noActivityMessage(noDataStatus)
+            ? noActivityMessage(noDataStatus, ui)
             : qualityFailure
               ? "Some recorded activity could not be validated. Your existing history was preserved; try again."
               : rawError.toLowerCase().includes("hosted_ai_allowance_exceeded")
@@ -1849,7 +1849,7 @@ export function ActivityLedger({
         }
       }
     },
-    [preset, range],
+    [preset, range, ui],
   );
 
   const regenerateSelectedRange = useCallback(

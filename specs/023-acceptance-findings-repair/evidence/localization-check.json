@@ -1,0 +1,131 @@
+{
+  "snapshotRevision": "dc821409890ff87fbb86421bda5bfe7c6b52249ae2502dd25693b10401d8f76b",
+  "coverage": {
+    "frontend": {
+      "fallback": 173,
+      "total": 5392,
+      "translated": 5219
+    },
+    "native": {
+      "fallback": 0,
+      "total": 353,
+      "translated": 353
+    }
+  },
+  "checked": [
+    {
+      "english": "Theme & text",
+      "ids": [
+        "70b403a992bc2f6d"
+      ],
+      "translations": [
+        "主题与文字"
+      ]
+    },
+    {
+      "english": "Windows & overlays",
+      "ids": [
+        "06aadaf484c596d4"
+      ],
+      "translations": [
+        "窗口与浮层"
+      ]
+    },
+    {
+      "english": "Content filtering, PII redaction, and capture privacy",
+      "ids": [
+        "724face52275a194"
+      ],
+      "translations": [
+        "内容过滤、个人信息脱敏与采集隐私"
+      ]
+    },
+    {
+      "english": "Show activity details",
+      "ids": [
+        "a4652ed1103ed6eb"
+      ],
+      "translations": [
+        "显示活动详情"
+      ]
+    },
+    {
+      "english": "Hide activity details",
+      "ids": [
+        "21d4e2eae35631e5"
+      ],
+      "translations": [
+        "隐藏活动详情"
+      ]
+    },
+    {
+      "english": "Reading this day’s timeline…",
+      "ids": [
+        "4517d71ffa16ae03"
+      ],
+      "translations": [
+        [
+          {
+            "i": 1,
+            "t": "Loader2"
+          },
+          "正在阅读当天的时间线……"
+        ]
+      ]
+    },
+    {
+      "english": "Privacy processing is in progress. Recorded activity will appear as its checks finish.",
+      "ids": [
+        "f100fd125317b0ab"
+      ],
+      "translations": [
+        "隐私处理正在进行中。已记录的活动将在检查完成后显示。"
+      ]
+    },
+    {
+      "english": "No recorded activity is available yet. Start recording, then try again.",
+      "ids": [
+        "12472c626a8b5fa8"
+      ],
+      "translations": [
+        "暂无已记录的活动。请开始录制后重试。"
+      ]
+    },
+    {
+      "english": "No recorded activity was found in this range. Choose another range and try again.",
+      "ids": [
+        "1381fc9c95552382"
+      ],
+      "translations": [
+        "此时间范围内未找到已记录的活动。请选择其他范围后重试。"
+      ]
+    },
+    {
+      "english": "Recording is active, but this range does not have enough activity yet. Keep working for a moment, then try again.",
+      "ids": [
+        "72bc603eb7e662e9"
+      ],
+      "translations": [
+        "正在录制，但此时间范围内的活动还不够。请继续工作片刻后重试。"
+      ]
+    },
+    {
+      "english": "There is not enough recorded activity in this range to generate a history yet.",
+      "ids": [
+        "00e3fbd8c758d740"
+      ],
+      "translations": [
+        "此时间范围内已记录的活动还不足以生成历史记录。"
+      ]
+    },
+    {
+      "english": "screenpipe will keep running in the background so you can search saved history. Reopen the app to resume recording.",
+      "ids": [
+        "ad915f25548bfed7"
+      ],
+      "translations": [
+        "screenpipe 将继续在后台运行，以便搜索已保存的历史记录。重新打开应用可恢复录制。"
+      ]
+    }
+  ]
+}

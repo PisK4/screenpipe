@@ -300,6 +300,8 @@ pub(crate) enum VisionReason {
     DisabledBySetting,
     /// Every selected display is user-paused, asleep, or inactive.
     NoDisplaysExpected,
+    /// 锁屏期间按隐私规则暂停，解锁后自动恢复。
+    ScreenLocked,
     /// `disableScreenshots`: pixels are off on purpose, a11y text continues.
     ScreenshotsDisabledByConfig,
     /// The active power profile turned pixels off (low battery / low-power).
@@ -323,6 +325,7 @@ impl VisionReason {
             Self::Ok => "ok",
             Self::DisabledBySetting => "disabled_by_setting",
             Self::NoDisplaysExpected => "no_displays_expected",
+            Self::ScreenLocked => "screen_locked",
             Self::ScreenshotsDisabledByConfig => "screenshots_disabled_by_config",
             Self::ScreenshotsDisabledByPowerProfile => "screenshots_disabled_by_power_profile",
             Self::PermissionDenied => "permission_denied",
@@ -346,7 +349,7 @@ impl VisionReason {
     /// by an actual permission result.
     pub(crate) fn instruction(self) -> Option<&'static str> {
         match self {
-            Self::Ok => None,
+            Self::Ok | Self::ScreenLocked => None,
             // Deliberately avoids the phrase "screen recording": that is the
             // name of the macOS permission, and reusing it here is what makes
             // an intentional off-state read as a permission fault.
@@ -400,6 +403,7 @@ pub(crate) fn classify_vision_reason(
         permission_granted,
         frame_status,
         true,
+        false,
     )
 }
 
@@ -410,11 +414,16 @@ pub(crate) fn classify_vision_reason_with_ocr(
     permission_granted: bool,
     frame_status: &str,
     ocr_available: bool,
+    screen_locked: bool,
 ) -> VisionReason {
     use screenpipe_screen::ScreenshotCaptureState as S;
 
     if vision_disabled {
         return VisionReason::DisabledBySetting;
+    }
+    // watcher 收敛后也保留锁屏原因，不退化成笼统的无显示器。
+    if screen_locked {
+        return VisionReason::ScreenLocked;
     }
     if !displays_expected {
         return VisionReason::NoDisplaysExpected;
@@ -715,6 +724,7 @@ pub struct HealthCheckResponse {
     /// Stable causes and remedies; legacy message text is retained unchanged.
     #[serde(default)]
     pub unhealthy_reasons: Vec<serde_json::Value>,
+    /// 最近一次帧处理终态的时间，含写入、去重及损坏帧跳过；新帧入库须看 frames_db_written 增量。
     pub last_frame_timestamp: Option<chrono::DateTime<Utc>>,
     pub last_audio_timestamp: Option<chrono::DateTime<Utc>>,
     pub frame_status: String,
@@ -730,6 +740,7 @@ pub struct HealthCheckResponse {
     /// granted. Clients should prefer this field when choosing what to tell
     /// the user; only `permission_denied` warrants permission guidance, while
     /// `ocr_unavailable` means fresh frames are not yielding searchable text.
+    /// 锁屏暂停使用 `screen_locked`，不代表权限或采集故障。
     pub vision_reason: String,
     /// Capture-loop stage last entered, and how long ago. A frozen loop is the
     /// only thing that can make `frame_status` stale (it is a max of the DB
@@ -1546,11 +1557,12 @@ async fn health_check_inner(state: &Arc<AppState>) -> HealthCheckResponse {
         false
     };
 
+    let screen_locked = crate::sleep_monitor::screen_is_locked();
     let frame_status = if state.vision_disabled {
         "disabled"
     } else if !vision_capture_expected {
         "disabled" // all selected displays are user-paused or asleep/inactive
-    } else if crate::sleep_monitor::screen_is_locked() {
+    } else if screen_locked {
         "ok" // screen locked — no captures expected, not a real stall
     } else if last_frame_ts == 0 {
         "not_started"
@@ -1573,6 +1585,7 @@ async fn health_check_inner(state: &Arc<AppState>) -> HealthCheckResponse {
         crate::permission_monitor::screen_recording_granted(),
         frame_status,
         ocr_available,
+        screen_locked,
     );
 
     // Cross-check: if audio is enabled, uptime > 2 min, but zero chunks were ever
@@ -2462,8 +2475,35 @@ mod vision_reason_tests {
     const DENIED: bool = false;
 
     #[test]
+    fn screen_lock_is_non_faulting_before_and_after_the_display_watcher_settles() {
+        for displays_expected in [false, true] {
+            for frame_status in ["ok", "disabled", "stale", "not_started"] {
+                let reason = classify_vision_reason_with_ocr(
+                    false, displays_expected, S::Enabled, DENIED, frame_status, false, true,
+                );
+                assert_eq!(reason, VisionReason::ScreenLocked);
+                assert_eq!(reason.as_str(), "screen_locked");
+                assert!(!reason.is_fault());
+                assert_eq!(reason.instruction(), None);
+            }
+        }
+        assert_eq!(
+            classify_vision_reason_with_ocr(true, false, S::Enabled, DENIED, "stale", false, true),
+            VisionReason::DisabledBySetting,
+        );
+        assert_eq!(
+            classify_vision_reason_with_ocr(false, true, S::Enabled, GRANTED, "ok", true, false),
+            VisionReason::Ok,
+        );
+        assert_eq!(
+            classify_vision_reason_with_ocr(false, true, S::Enabled, DENIED, "stale", true, false),
+            VisionReason::PermissionDenied,
+        );
+    }
+
+    #[test]
     fn fresh_linux_frames_with_missing_ocr_are_degraded() {
-        let reason = classify_vision_reason_with_ocr(false, true, S::Enabled, GRANTED, "ok", false);
+        let reason = classify_vision_reason_with_ocr(false, true, S::Enabled, GRANTED, "ok", false, false);
         assert_eq!(reason, VisionReason::OcrUnavailable);
         assert!(reason.is_fault());
         let instruction = reason.instruction().expect("actionable OCR recovery");
@@ -2474,11 +2514,11 @@ mod vision_reason_tests {
     #[test]
     fn available_ocr_and_intentional_pauses_keep_existing_reasons() {
         assert_eq!(
-            classify_vision_reason_with_ocr(false, true, S::Enabled, GRANTED, "ok", true),
+            classify_vision_reason_with_ocr(false, true, S::Enabled, GRANTED, "ok", true, false),
             VisionReason::Ok,
         );
         assert_eq!(
-            classify_vision_reason_with_ocr(true, true, S::Enabled, GRANTED, "ok", false),
+            classify_vision_reason_with_ocr(true, true, S::Enabled, GRANTED, "ok", false, false),
             VisionReason::DisabledBySetting,
         );
         assert_eq!(
@@ -2489,11 +2529,12 @@ mod vision_reason_tests {
                 GRANTED,
                 "stale",
                 false,
+                false,
             ),
             VisionReason::ScreenshotsDisabledByConfig,
         );
         assert_eq!(
-            classify_vision_reason_with_ocr(false, true, S::Enabled, DENIED, "stale", false),
+            classify_vision_reason_with_ocr(false, true, S::Enabled, DENIED, "stale", false, false),
             VisionReason::PermissionDenied,
         );
     }
@@ -2539,6 +2580,7 @@ mod vision_reason_tests {
             VisionReason::Ok,
             VisionReason::DisabledBySetting,
             VisionReason::NoDisplaysExpected,
+            VisionReason::ScreenLocked,
             VisionReason::ScreenshotsDisabledByConfig,
             VisionReason::ScreenshotsDisabledByPowerProfile,
             VisionReason::CaptureStalled,
@@ -2617,6 +2659,7 @@ mod vision_reason_tests {
             VisionReason::Ok,
             VisionReason::DisabledBySetting,
             VisionReason::NoDisplaysExpected,
+            VisionReason::ScreenLocked,
             VisionReason::ScreenshotsDisabledByConfig,
             VisionReason::ScreenshotsDisabledByPowerProfile,
             VisionReason::PermissionDenied,

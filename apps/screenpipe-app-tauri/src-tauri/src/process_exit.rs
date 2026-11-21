@@ -761,16 +761,31 @@ pub fn confirm_and_request_app_quit(app: AppHandle) {
 /// to the both-on wording when settings can't be read.
 #[cfg(target_os = "macos")]
 fn quit_message(app: &AppHandle, show_minimize: bool) -> String {
-    use crate::localization::ui_text;
-
     let (audio_on, vision_on) = crate::store::SettingsStore::get(app)
         .ok()
         .flatten()
         .map(|s| (!s.recording.disable_audio, !s.recording.disable_vision))
         .unwrap_or((true, true));
 
-    // Translate complete sentences so each locale can choose its own word order.
-    match (vision_on, audio_on, show_minimize) {
+    quit_message_for_state(
+        vision_on,
+        audio_on,
+        show_minimize,
+        crate::search_only::keep_after_quit(app),
+    )
+}
+
+#[cfg(target_os = "macos")]
+fn quit_message_for_state(
+    vision_on: bool,
+    audio_on: bool,
+    show_minimize: bool,
+    keep_search: bool,
+) -> String {
+    use crate::localization::ui_text;
+
+    // 沿用完整句子的翻译，避免把停录与保留搜索混为最小化到托盘。
+    let mut message = match (vision_on, audio_on, show_minimize) {
         (true, true, true) => ui_text("Screen and audio recording will stop. Minimize to Tray to keep recording in the background."),
         (true, false, true) => ui_text("Screen recording will stop. Minimize to Tray to keep recording in the background."),
         (false, true, true) => ui_text("Audio recording will stop. Minimize to Tray to keep recording in the background."),
@@ -779,7 +794,12 @@ fn quit_message(app: &AppHandle, show_minimize: bool) -> String {
         (true, false, false) => ui_text("Screen recording will stop when you quit."),
         (false, true, false) => ui_text("Audio recording will stop when you quit."),
         (false, false, false) => ui_text("All recording will stop when you quit."),
+    };
+    if keep_search {
+        message.push_str("\n\n");
+        message.push_str(&ui_text("screenpipe will keep running in the background so you can search saved history. Reopen the app to resume recording."));
     }
+    message
 }
 
 /// Build and run the quit-confirmation NSAlert on the main thread, then act on
@@ -907,6 +927,23 @@ fn request_full_app_quit_with_reason(app: AppHandle, reason: &'static str) {
 #[cfg(test)]
 mod tests {
     use super::{extract_cf_bundle_executable, macos_updater_relaunch_command};
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn quit_message_discloses_background_search_only_when_retained() {
+        let disclosure = crate::localization::ui_text("screenpipe will keep running in the background so you can search saved history. Reopen the app to resume recording.");
+        for vision in [false, true] {
+            for audio in [false, true] {
+                for minimize in [false, true] {
+                    let exited = super::quit_message_for_state(vision, audio, minimize, false);
+                    let retained = super::quit_message_for_state(vision, audio, minimize, true);
+                    assert!(!exited.is_empty());
+                    assert!(!exited.contains(&disclosure));
+                    assert_eq!(retained, format!("{exited}\n\n{disclosure}"));
+                }
+            }
+        }
+    }
 
     #[test]
     fn relaunch_home_visibility_child() {
