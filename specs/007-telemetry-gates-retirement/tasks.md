@@ -7,7 +7,7 @@ description: "本地个人产品切割：遥测/日志/门禁退役、企业托�
 **Input**: 本目录 `spec.md`、`plan.md`、`research.md`、`data-model.md`、`contracts/`、`quickstart.md` 与 `checklists/requirements.md`。
 **代码基线**: `ae90fc63d19ea45a1c247cd04be1079a7f78d400`（`Master-2`）。主报告的源码事实固定于 `14ea890dc43d45e0c4fb915ac1de60944f239783`，与本基线不同；两者行号只作线索，实施开始时按当时 `HEAD` 重新定位（T002）。
 **执行位置**: 实施前从最新 `Master-2` 建 `feature/local-product-cut` worktree，不在主 checkout 实施；规划文档经用户 2026-11-19 明确授权提交到 `Master-2`（仅 `specs/007-*`，不含代码）。
-**当前状态**: 实现与适用验证完成、整体验收**未通过**（2026-11-21，代码版本 `d95be6cfc`）。**68/69 任务勾选；T063 未勾选（录制/截图 blocked）**。T003/T031/T066 已关闭；failed/blocked/not-run 与限制见 `acceptance.md` §21、§23、§24.2、§25。
+**当前状态**: T070/T071 已在 `a372d9e79` 基线上完成实现与定向复验；整体验收仍**未通过**。**70/71 任务勾选；T063 未勾选（真实录制/原生可视证据 blocked）**。failed/blocked/not-run 保留；本轮修复与 SDK Node 全量测试结果见 `acceptance.md` §26。
 **2026-11-19 修订**: 依据 `speckit-analyze` 对 001（`local-ai-provider-foundation@bdf1a3f8a`）与 007 的只读交叉核对，把六项共享面缺口并入既有任务，不新增编号、不改变阶段顺序：C1/C2 → T003/T011/T027（`lib/**` 的 PostHog flag 消费者与 ACP 门控）、C3 → T045（`useManagedPolicy` 无 Provider 时 throw）、C4 → T042（`AIPreset.enterpriseManaged` 归属）、C5 → T058（托管 origin 拒绝的 `rg` 分类）、C6 → T009（`e2e/helpers/` 共享面）。
 **2026-11-20 修订**: 用户授权补强功能退役的完整性与收敛性评估：保留历史任务及结果，细化待执行任务，新增 T066 结构与语义审查；T066 在 T060 后、T061 前执行，发现的具体修复任务从 T067 起追加，不按编号盲目执行。
 
@@ -421,6 +421,17 @@ U0 出口按 T011 的实施补充判定：B15 全量分类已转为各删除任�
   - 验证：`cargo test -p screenpipe-core workflows::pipeline` **8 passed**；`cargo test -p screenpipe-secrets` **45 passed / 1 ignored**；`cargo check -p screenpipe-engine --all-targets` **Finished（25.45s）**；`bun run test:tauri localization` **7 passed**、`gesture` **1 passed**、`notifications` **106 passed**。
   - 未做/边界：`workflow_rollout_disabled` 的错误文案映射保留（`pipes/mod.rs`、`scheduled-discovery.ts`），已无门禁产生点；O5 `piggyback_meeting_summary` 保持原状（范围外，见 T066）。
 
+- [x] T070 [US4] 清除 `apps/screenpipe-app-tauri/src-tauri/src/skills.rs` 中已无消费者的企业托管技能同步与组织权限判断；保留本地技能导入、列表、删除、内置名称保护、路径遍历校验，并保证带旧组织标记的技能可本地管理而不改写来源目录。绑定若受生成结果影响，按仓库流程更新。以原生定向测试和本地版 WebView E2E 验证；证据写入 `evidence/20261121-acceptance-recovery/` 与 `acceptance.md` §26。（FR-014、FR-020；SC-003、SC-005、SC-006）
+  **实施记录（2026-11-21，基线 `a372d9e79`，未提交）**：移除 `skills.rs` 中约 1,100 行未使用的托管包验证、同步、目的地写入、组织标记权限判断和列表代码；内置技能保留 3 个名称保护；一般路径安全函数与本地技能命令保留。`lib/utils/tauri.ts` 只随生成结果移除失效命令注释，没有改变命令签名。
+  - 新增 E2E 探针 `evidence/20261121-acceptance-recovery/skills-local-import.spec.ts`：导入、列出并删除带旧组织标记的本地技能，确认来源文件与标记未变、安装副本被删除；另确认内置 `screenpipe-api` 名称仍拒绝导入。
+  - 验证：`cd apps/screenpipe-app-tauri && PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" bun run test:tauri skills` → **16 passed / 0 failed**；`SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" bun run build:tauri:e2e` → **exit 0**；新增探针使用隔离数据目录与 11447/11446/4457 端口 → **2 passing / 0 failing**。构建改写的 4 个 `src-tauri/gen/schemas/` 文件已恢复。
+  - 边界：使用 `onboarding,no-recording` seed，只验证本地技能命令与桌面 WebView 桥接；不验证录制、T063 首启或跨平台行为。原生完整测试中的既有失败保留于 §24.2；本轮定向验证不覆盖它们。
+- [x] T071 [US5] 修正 `packages/sdk/Cargo.lock`，使 SDK 当前工作区依赖图与锁文件一致，支持 CI 已使用的 `--locked` 测试和本机 N-API 构建；不移除 `--locked` 或恢复无消费者依赖。按 SDK CI 在锁定目标上运行 workspace lib、SQLite coordinator 与 N-API build，并核对构建后锁文件哈希；证据写入 `acceptance.md` §26。（FR-023；SC-006、SC-007）
+  **实施记录（2026-11-21，基线 `a372d9e79`）**：重建 `packages/sdk/Cargo.lock`，只保留 SDK workspace 当前解析所需条目；更新后哈希 `967d4b70f0d945f0d9f5f73d0d9d2e642312079f25d408cdbb331c2e94711e3f`。
+  - 验证：安装 SDK 锁定 Bun 依赖后，`bun run build --target aarch64-apple-darwin --cargo-flags="--locked"` → **exit 0**（stable Rust/Cargo **1.98.0**）；`cargo test --locked --workspace --lib --target aarch64-apple-darwin`（Rust/Cargo **1.94.0**）→ recorder **38 passed**、Tauri bridge **11 passed**、SDK root **0 tests**；`cargo test --locked -p screenpipe-recorder --test sqlite_coordinator --target aarch64-apple-darwin` → **1 passed**。构建后 Cargo.lock 哈希未变。
+  - SDK 遥测退役相关 Node 用例 → **9 passed**；生命周期文件定向重跑 → **7 passed**。补跑 `cd packages/sdk && bun run test` → **exit 1**（84 项中 77 passed、2 failed、5 skipped）：`framesWritten()` 得到 `0 -> 0`；混合截图压力测试耗时 **231,829 ms**，超过 10 秒门槛。单独复跑压力用例时 CoreGraphics 截图回调 2 秒未返回，测试被标记为环境跳过（1 skipped）。SDK 源码未改，但未在正常解锁、可采集的实机条件下复验；因此保留失败并留待合入 `Master-2` 后复跑，不将其计作通过。
+  - 边界：本机 N-API build 使用 stable 1.98.0；锁定目标 workspace 测试使用 1.94.0。Windows 目标与发布矩阵未运行。
+
 ## 依赖与执行顺序
 
 - **U0（T001–T011）是硬前置**：三张清单、范围外消费者、宽读、本地版行为、001/006 交集任何一项未取得，不得开始删代码；按 T011 已记录的补充，T003/B15 分类尾项在各任务实施时核实、T058 汇总关闭，其他未明确边界仍记 blocked。
@@ -454,7 +465,7 @@ U0 出口按 T011 的实施补充判定：B15 全量分类已转为各删除任�
 | FR-002 原生 AnalyticsManager/归因 | T023、T024 | T025 → 「原生」 |
 | FR-003 engine/CLI 统计与 `/internal/telemetry` | T016–T021 | T022 → 「engine」 |
 | FR-004 npm wrapper/安装统计 | T012 | T015 → 「CLI wrapper」 |
-| FR-005 SDK 统计/Sentry | T013 | T015 → 「SDK」 |
+| FR-005 SDK 统计/Sentry | T013、T071 | T015、T071 → 「SDK」「合并后验收修复」 |
 | FR-006 MCP Sentry | T014、T056 | T015、T057 → 「MCP」 |
 | FR-007 桌面/engine Sentry 与会话 | T020、T023 | T022、T025 → 「原生」「engine」 |
 | FR-008 客服/反馈上传链 | T032、T033 | T034 → 「客服/反馈」 |
@@ -463,7 +474,7 @@ U0 出口按 T011 的实施补充判定：B15 全量分类已转为各删除任�
 | FR-011 `remoteControlPolicy`/`Preferences` | T036、T037 | T038 → 「acquisition/策略」 |
 | FR-012 产品门禁与商业状态 | T039–T045、T052（`user`/`device_id` 最终删除） | T046、T063 → 「门禁」「首启」 |
 | FR-013 推荐/营销/checkout | T029、T045 | T031、T046、T063 |
-| FR-014 企业托管 S07 | T047–T050 | T051 → 「企业」 |
+| FR-014 企业托管 S07 | T047–T050、T070 | T051、T070 → 「企业」「合并后验收修复」 |
 | FR-015 账号同步 S01–S05 | T052、T053、T054、T056 | T057 → 「同步」 |
 | FR-016 旧云归档 S06 | T052、T053 | T057 → 「同步」 |
 | FR-017 SSH/SFTP 远端同步 S08 | T052、T055 | T057 → 「同步」 |
@@ -472,14 +483,14 @@ U0 出口按 T011 的实施补充判定：B15 全量分类已转为各删除任�
 | FR-020 保留能力 | T019、T034、T040、T043、T044、T061、T066 | T022、T046、T051、T057、T061、T066 |
 | FR-021 范围与并行边界 | T006、T009、T065 | T065 → 「范围外」 |
 | FR-022 网络验收矩阵 | T062 | T062 → 「网络矩阵」 |
-| FR-023 依赖与构建清理 | T020、T030、T050、T052、T060 | T015、T022、T051、T057、T060 |
+| FR-023 依赖与构建清理 | T020、T030、T050、T052、T060、T071 | T015、T022、T051、T057、T060、T071 |
 | SC-001 六类入口零发送 | T012–T034、T062 | T015、T022、T025、T031、T034、T038、T062 |
 | SC-002 全新安装完整可用 | T029、T039–T045、T063 | T063 → 「首启」（T046 只验本地可用部分） |
-| SC-003 企业/同步面消失 | T047–T057、T058 | T051、T057、T058 |
+| SC-003 企业/同步面消失 | T047–T057、T058、T070 | T051、T057、T058、T070 |
 | SC-004 旧数据加载与完整性 | T007、T061 | T038、T046、T061 |
 | SC-005 本地保护未放宽 | T040、T061、T066 | T046、T061（含持久写入与资源测量）、T066 |
-| SC-006 破坏面、绑定与结构语义一致 | T059、T064、T066 | T059、T066 及发现修复、T064、T065 |
-| SC-007 依赖清理正确 | T050、T060 | T051、T057、T060 |
+| SC-006 破坏面、绑定与结构语义一致 | T059、T064、T066、T070、T071 | T059、T066 及发现修复、T064、T065、T070、T071 |
+| SC-007 依赖清理正确 | T050、T060、T071 | T051、T057、T060、T071 |
 | SC-008 001/006 不被覆盖或改写 | T009、T065 | T065 |
 
 ## 全局验收规则（每个任务都适用）
@@ -493,7 +504,7 @@ U0 出口按 T011 的实施补充判定：B15 全量分类已转为各删除任�
 
 ## Blocked & Remaining Work
 
-- **实施完成但整体验收未通过**：T003/T031 已由 T058/T046 关闭，T066 及其修复（T067–T069）完成，T064 适用项已执行。**T063 保持未勾选**：真实录制、权限页与原生时间线可视证据被锁屏宿主 blocked。剩余项另见 `acceptance.md` §21、§24.2、§25。
+- **实施完成但整体验收未通过**：T003/T031 已由 T058/T046 关闭；T066 及其修复（T067–T071）完成，T064 适用项已执行。**T063 保持未勾选**：真实录制、权限页与原生时间线可视证据被锁屏宿主 blocked。T070/T071 的本地修复仍未提交；证据见 `acceptance.md` §26。其他剩余项另见 §21、§24.2、§25。
 - **平台证据**：Windows/Linux 无官方原生队列环境时，相关原生/安装验证只能静态核对并记 blocked/not-run（T008、T025、T034、T046、T051、T057、T064）。
 - **网络运行时证据**：包捕获需要权限或工具不可用时，T062 记 not-run/blocked，只保留代码级与受控端点证据。
 - **范围外残留**：`crates/screenpipe-gateway`、`packages/ai-gateway` 等范围外服务端保留的遥测/同步代码单列于 `acceptance.md`（T006、T058、T065），不据此宣称全仓已无相关代码。

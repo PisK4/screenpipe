@@ -4,7 +4,7 @@
 
 **创建日期**: 2026-11-19
 **证据锚点**: 本文件是全轮唯一证据入口；各 Task 完成后把实际命令、退出状态、用例数、fixture 与环境写入对应小节。
-**状态**: 实现已提交、适用验证已记录，整体验收**未通过**（2026-11-21，代码版本 `d95be6cfc`）。**68/69 任务勾选；T063 因真实录制与两处可视证据 blocked 保持未勾选**。适用检查的实际结果与 failed/blocked/not-run 保留在各节，重点见 §21、§23、§24.2、§25。任务勾选与文档一致不等于整轮全绿。
+**状态**: 原实施与 T070/T071 定向修复已记录，整体验收**未通过**。截至 2026-11-21，**70/71 任务勾选；T063 因真实录制与原生可视证据 blocked 保持未勾选**。早期实现结果对应历史提交 `d95be6cfc`；T070/T071 修复基于 `a372d9e79`。failed/blocked/not-run 保留，修复结果见 §26。任务勾选不等于整轮全绿。
 
 ## 1. 实施环境与基线
 
@@ -944,3 +944,39 @@ SCREENPIPE_NO_UPDATE_CHECK=1 bun run test:e2e -- --spec e2e/specs/first-run-loca
 - `bun scripts/check-doc-freshness.ts --check`：**exit 1**。`docs/telemetry-support-context.md` 本身 **ok**（`doc-covers`/`doc-verified: d95be6cfc`，0 commits drift）；仓库级失败仅来自两个既有未声明文档 `docs/STARRED_SESSIONS.md`、`docs/pii-release-gate.md`（相对 `Master-2` 未改，不属 007 范围）。这不算本文件通过整个仓库门禁。
 - `git diff --check -- specs/007-telemetry-gates-retirement docs/telemetry-support-context.md` → exit 0。
 - `pr-body.md` 已准备，仅本地文件；未推送、未创建 PR、未发布。
+
+## 26. 合并后验收修复（T070 / T071）
+
+**基线**：`a372d9e79674da78712b9a6127280017608b80ee`，WorkTree `fix/sdd007-acceptance-recovery`。T063 及 §24.2 的失败、阻塞与未运行项维持原判定；本节只证明 T070/T071 所列范围。
+
+### T070：本地技能管理
+
+`apps/screenpipe-app-tauri/src-tauri/src/skills.rs` 删除未使用的企业托管技能实现：托管包验证、同步、向多个 Agent 目录写入、基于旧组织标记阻止本地管理的代码。保留普通本地技能导入、列表、删除、保留内置技能名和路径安全校验。`apps/screenpipe-app-tauri/lib/utils/tauri.ts` 更新生成结果带来的旧注释变化；命令和绑定签名未变。新增 E2E 探针 `evidence/20261121-acceptance-recovery/skills-local-import.spec.ts`。
+
+| 检查 | 命令与结果 | 结论 |
+|---|---|---|
+| 原生技能测试 | `cd apps/screenpipe-app-tauri && PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" bun run test:tauri skills`；退出码 0 | **16 passed / 0 failed** |
+| 本地版 E2E 构建 | `cd apps/screenpipe-app-tauri && SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" bun run build:tauri:e2e`；退出码 0，经机器级原生构建队列 | passed；构建脚本刷新了 4 个受管 schema，之后已恢复 |
+| WebView 技能探针 | 完整命令、临时数据目录、seed 与端口见 `evidence/20261121-acceptance-recovery/README.md` §T070；退出码 0 | **2 passing / 0 failing** |
+| 前端类型与绑定一致性 | `cd apps/screenpipe-app-tauri && bun run typecheck`；以及加 Rust 1.94.0 工具链 PATH 后运行 `bun run bindings:check`；均退出码 0 | **通过**；绑定原生探针 **1 passed**。第一次未加 Rust PATH 的绑定检查因找不到 `cargo` 失败，补齐 PATH 后复跑通过 |
+
+探针覆盖以下行为：带旧 `.screenpipe-managed.json` 的技能可导入、列出、删除；安装副本保留技能正文和标记；删除副本不删除或改写来源目录；`screenpipe-api` 内置名称仍被拒绝。两次早期探针运行因 WDIO 断言写法错误失败，修正后最终通过；失败属于探针实现，不用作产品失败或通过证据。完整原生测试的既有失败仍见 §24.2，定向测试没有覆盖它们。E2E 使用 `no-recording`，不构成 T063 录制或首启证据；它隔离了 Screenpipe 数据目录，但没有隔离 `HOME`，Pi title helper 仍可能访问真实 `~/.screenpipe/pi-title`，不得据此宣称所有写入均隔离。
+
+### T071：SDK 锁文件
+
+更新 `packages/sdk/Cargo.lock` 以匹配 SDK workspace 当前依赖。SDK Bun 锁定依赖安装成功（`cd packages/sdk && bun install --frozen-lockfile`，退出码 0）。修复后的 Cargo.lock SHA-256 为 `967d4b70f0d945f0d9f5f73d0d9d2e642312079f25d408cdbb331c2e94711e3f`；本机 N-API 构建后哈希不变。
+
+| CI 范围 | 实际命令 | 结果 |
+|---|---|---|
+| Rust workspace lib（Rust/Cargo 1.94.0） | `cargo test --locked --workspace --lib --target aarch64-apple-darwin` | 退出码 0；recorder **38 passed**、Tauri bridge **11 passed**、SDK root **0 tests** |
+| SQLite coordinator（Rust/Cargo 1.94.0） | `cargo test --locked -p screenpipe-recorder --test sqlite_coordinator --target aarch64-apple-darwin` | 退出码 0；**1 passed** |
+| N-API 本机目标构建（stable Rust/Cargo 1.98.0） | `bun run build --target aarch64-apple-darwin --cargo-flags="--locked"` | 退出码 0；生成 arm64 macOS 原生模块；Cargo.lock 哈希未变 |
+
+`rust-objcopy` 因本机缺少 `libLLVM.dylib` 发出无法剥离调试信息的非致命 warning，Cargo 最终成功。SDK 三个遥测退役相关 Node 测试文件 **9 passed**；`lifecycle.test.mjs` 单文件重跑 **7 passed**。补跑 `cd packages/sdk && bun run test` 后退出码 **1**：**84 项中 77 passed、2 failed、5 skipped**。失败是 `framesWritten()` 预期增加但实际 `0 -> 0`，以及 `mixed audioLevel+snapshot burst` 用时 **231,829 ms**，超过 10 秒门槛。隔离复跑混合压力用例时，CoreGraphics 截图回调 2 秒未返回，该用例被环境跳过（**1 skipped**）。SDK 源码没有本轮改动，但这些失败依赖本机屏幕采集；尚未在正常解锁、可采集条件下复验，所以保留 failed 结果，不归因为本轮回归，也不记作通过。原始输出在 `/tmp/sp007-acceptance-20261121/sdk-node-final.log` 与 `/tmp/sdd007-sdk-stress-rerun.log`；合入 `Master-2` 后需要在可采集的实机条件下复跑。此补充 Node 全量运行不是 T071 指定的 CI `--locked` 范围；上表所列锁定 Rust 测试及 N-API 构建仍通过。
+
+### 当前状态与未覆盖项
+
+- T070、T071 各自的实现与本节规定的定向复验完成，故任务计数更新为 **70/71**；T063 仍未勾选，整体验收仍未通过。
+- T063 仍缺真实新帧、权限页可视证据和独立原生时间线可视证据；旧记录及锁屏宿主限制见 §23，不以本轮 `no-recording` 探针替代。
+- T071 的 Windows 目标与发布矩阵未运行；Node 全量测试退出码为 1，其屏幕采集用例待在 `Master-2` 实机条件下复验。原有 failed/blocked/not-run 项继续保留。
+- 本节完整基线、命令、种子、临时目录及范围说明见 `evidence/20261121-acceptance-recovery/README.md`。
