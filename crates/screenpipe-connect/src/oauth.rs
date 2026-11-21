@@ -619,7 +619,7 @@ pub async fn write_oauth_token(integration_id: &str, data: &Value) -> Result<()>
 /// so the counter never regresses below a generation this device already issued
 /// or observed, even after a disconnect→reconnect or a transient keychain read
 /// miss reset `prior` to absent. See [`write_oauth_token_instance`] and
-/// `screenpipe_core::connections::sync::remote_is_newer`.
+/// [`crate::connection_state::bump_oauth_gen_highwater`].
 fn next_refresh_gen(
     incoming_refresh: Option<&str>,
     prior_refresh: Option<&str>,
@@ -664,13 +664,10 @@ pub async fn write_oauth_token_instance(
     // they don't trigger spurious merge churn. Seeding a rotation from a
     // persistent high-water mark keeps the counter monotonic even across a
     // disconnect→reconnect or a transient keychain read miss (the documented
-    // dev↔prod bundle ACL split) that would otherwise read prior as absent,
-    // regress the counter to 1, and let a stale higher-generation peer token
-    // win the merge. This is the keystone that makes the merge in
-    // `screenpipe_core::connections::sync::remote_is_newer` immune to the
-    // wall-clock skew between two devices refreshing the same connection.
+    // dev↔prod bundle ACL split) that would otherwise read prior as absent
+    // and regress the counter to 1.
     {
-        let gen_field = screenpipe_core::connections::sync::OAUTH_REFRESH_GEN_FIELD;
+        let gen_field = crate::connection_state::OAUTH_REFRESH_GEN_FIELD;
         let data_dir = screenpipe_core::paths::default_screenpipe_data_dir();
         let prior = load_oauth_json_exact(store, integration_id, instance).await;
         let prior_refresh = prior
@@ -682,7 +679,7 @@ pub async fn write_oauth_token_instance(
             .and_then(|p| p[gen_field].as_u64())
             .unwrap_or(0);
         let highwater =
-            screenpipe_core::connections::sync::read_oauth_gen_highwater(&data_dir, &manifest_key);
+            crate::connection_state::read_oauth_gen_highwater(&data_dir, &manifest_key);
         let new_gen = next_refresh_gen(
             stored["refresh_token"].as_str(),
             prior_refresh.as_deref(),
@@ -690,7 +687,7 @@ pub async fn write_oauth_token_instance(
             highwater,
         );
         stored[gen_field] = Value::from(new_gen);
-        screenpipe_core::connections::sync::bump_oauth_gen_highwater(
+        crate::connection_state::bump_oauth_gen_highwater(
             &data_dir,
             &manifest_key,
             new_gen,
@@ -716,7 +713,7 @@ pub async fn write_oauth_token_instance(
                 path.display(),
             );
         }
-        screenpipe_core::connections::sync::clear_connection_tombstone(
+        crate::connection_state::clear_connection_tombstone(
             &screenpipe_core::paths::default_screenpipe_data_dir(),
             &manifest_key,
         );
@@ -726,7 +723,7 @@ pub async fn write_oauth_token_instance(
     // Fallback: no SecretStore available — `0o600` plaintext file.
     let path = oauth_token_path_instance(integration_id, instance);
     write_plaintext_0600(&path, &stored)?;
-    screenpipe_core::connections::sync::clear_connection_tombstone(
+    crate::connection_state::clear_connection_tombstone(
         &screenpipe_core::paths::default_screenpipe_data_dir(),
         &manifest_key,
     );
@@ -760,7 +757,7 @@ pub async fn delete_oauth_token_instance(
     let plaintext_result = remove_plaintext_if_exists(&path);
     store_result?;
     plaintext_result?;
-    screenpipe_core::connections::sync::record_connection_tombstone(
+    crate::connection_state::record_connection_tombstone(
         &screenpipe_core::paths::default_screenpipe_data_dir(),
         &manifest_key,
     );

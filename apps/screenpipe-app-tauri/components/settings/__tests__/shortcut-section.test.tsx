@@ -7,7 +7,6 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  experimentalEnabled: false,
   settings: {
     disabledShortcuts: [] as string[],
     showScreenpipeShortcut: "Control+Super+S",
@@ -22,9 +21,6 @@ const mocks = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@/lib/experimental-features", () => ({
-  useExperimentalFeaturesEnabled: () => mocks.experimentalEnabled,
-}));
 vi.mock("@/lib/hooks/use-platform", () => ({
   usePlatform: () => ({ isMac: true }),
 }));
@@ -49,11 +45,10 @@ import ShortcutSection from "@/components/settings/shortcut-section";
 
 afterEach(() => {
   cleanup();
-  mocks.experimentalEnabled = false;
   mocks.settings.starSessionShortcut = "Control+Super+B";
 });
 
-describe("ShortcutSection experimental rollout", () => {
+describe("ShortcutSection", () => {
   it("allows restoring defaults when only the star shortcut changed", () => {
     mocks.settings.starSessionShortcut = "CTRL+SUPER+J";
     render(<ShortcutSection />);
@@ -67,14 +62,5 @@ describe("ShortcutSection experimental rollout", () => {
     expect(screen.queryByText("In app")).toBeNull();
     expect(screen.queryByText("Next chat tab")).toBeNull();
     expect(screen.getByText("Toggle screenpipe overlay")).toBeVisible();
-  });
-
-  it("shows in-app navigation commands for experimental users", () => {
-    mocks.experimentalEnabled = true;
-    render(<ShortcutSection />);
-
-    expect(screen.getByText("In-app commands and global hotkeys")).toBeVisible();
-    expect(screen.getByText("In app")).toBeVisible();
-    expect(screen.getByText("Next chat tab")).toBeVisible();
   });
 });

@@ -7,8 +7,7 @@
  *
  * A team admin shares one of their pipes through the team configs channel
  * (use-team `pushConfigPlain("pipe", name, payload)`). Teammates' apps
- * install a local copy marked with `# team-shared:vN` (mirrors the
- * `# enterprise-managed:vN` marker in use-enterprise-pipes.ts) so the app can
+ * install a local copy marked with `# team-shared:vN` so the app can
  * tell managed copies apart from the user's own pipes:
  *
  * - install: copy arrives OFF by default, recipient opts in
@@ -25,8 +24,7 @@
  * Pipe shares are stored PLAINTEXT on the server (decision 2026-06-10: the
  * E2E team key ceremony killed the UX — keys don't follow accounts, invite
  * links lose the fragment, data is unrecoverable). Pipes are workflow
- * prompts, not credentials, and the enterprise managed-pipes path is already
- * server-readable. TLS + at-rest encryption still apply. E2E stays for
+ * prompts, not credentials. TLS + at-rest encryption still apply. E2E stays for
  * config types that carry real secrets (AI presets). The plaintext envelope
  * reuses the same /api/team/configs columns with a sentinel nonce, so no
  * backend change is needed and members without a team key receive shares.
@@ -81,7 +79,7 @@ export function isSafePipeName(name: string): boolean {
 }
 
 /** Version of a locally installed team copy, or null when the content is not
- * team-managed (the user's own pipe, a fork, an enterprise pipe, ...). */
+ * team-managed (the user's own pipe, a fork, ...). */
 export function parseTeamVersion(content: string): number | null {
   const m = content.match(TEAM_MARKER_RE);
   return m ? parseInt(m[1], 10) : null;

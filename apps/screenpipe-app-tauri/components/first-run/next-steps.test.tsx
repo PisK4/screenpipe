@@ -19,7 +19,6 @@ const mocks = vi.hoisted(() => ({
   openUrl: vi.fn(),
   foregroundAfterOAuth: vi.fn(),
   notifyConnectionsUpdated: vi.fn(),
-  capture: vi.fn(),
 }));
 
 vi.mock("@/lib/api", () => ({ localFetch: mocks.localFetch }));
@@ -42,10 +41,6 @@ vi.mock("@/lib/utils/tauri", () => ({
     oauthConnect: mocks.oauthConnect,
   },
 }));
-vi.mock("posthog-js", () => ({
-  default: { capture: mocks.capture },
-}));
-
 function response(body: unknown, ok = true): Response {
   return {
     ok,
@@ -202,13 +197,6 @@ describe("first-run next steps", () => {
     expect(
       mocks.authorizeComposioToolkit.mock.invocationCallOrder[0],
     ).toBeLessThan(mocks.oauthConnect.mock.invocationCallOrder[0]);
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "first_run_next_step_selected",
-      expect.objectContaining({ step: "recommended-setup-bundle" }),
-    );
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "first_run_setup_bundle_completed",
-    );
   });
 
   it("does not reinstall tasks or reopen approvals that are already connected", async () => {

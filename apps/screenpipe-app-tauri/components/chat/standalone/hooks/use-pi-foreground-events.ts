@@ -4,7 +4,6 @@
 
 import { useEffect } from "react";
 import { emit, type UnlistenFn } from "@tauri-apps/api/event";
-import posthog from "posthog-js";
 import { piProjectDirForSession } from "@/lib/chat/pi-project-dir";
 import { mountAgentEventBus, onTerminated as onAgentTerminated } from "@/lib/events/bus";
 import { commands } from "@/lib/utils/tauri";
@@ -25,17 +24,9 @@ import {
   parseRateLimitWaitSeconds,
   PI_MAX_RATE_LIMIT_RETRIES,
 } from "@/lib/chat/quota-errors";
-import { reportChatDailyLimitWall } from "@/lib/card-ask/wall-hit";
-import {
-  clearQuotaUpgrade,
-  setQuotaUpgradeFromError,
-} from "@/lib/chat/quota-upgrade";
-import { clearFreeWall, setFreeWallFromError } from "@/lib/chat/free-wall";
 import { buildInvalidatedAuthTokenMessage, isInvalidatedAuthTokenError } from "@/lib/chat/auth-errors";
 import { buildNoResponseMessage, buildProviderErrorPresentation } from "@/lib/chat/provider-errors";
-import { chatTelemetryContextForResponse } from "@/lib/chat/response-feedback";
 import { optimisticAssistantForUserEcho } from "@/lib/chat/cross-window-transcript-sync";
-import { qualifiedValue } from "@/lib/analytics/qualified-value";
 import { acpAdapterInfo } from "@/lib/utils/preset-appearance";
 import { normalizePlanEntries, upsertPlanBlock } from "@/lib/chat/acp-plan";
 import {
@@ -65,8 +56,6 @@ import type { Message, ToolCall } from "@/lib/chat/types";
 import type { PiForegroundEventsOptions } from "@/components/chat/standalone/hooks/pi-types";
 import { useGT } from "gt-react";
 
-
-const POST_STREAM_SIDE_EFFECT_DELAY_MS = 1_500;
 
 /** Agents currently showing an "installing" toast, so the "connected" toast
  *  fires only after a real install finishes, not on every cached/instant
@@ -152,9 +141,6 @@ export function usePiForegroundEvents({
     return classifyHostedQuotaError(error);
   };
   const dailyLimitMessage = (errorStr: string) => {
-    setQuotaUpgradeFromError(errorStr);
-    // No-op unless this is the free-plan wall (free_chat_limit_exceeded).
-    setFreeWallFromError(errorStr);
     return buildDailyLimitMessage(errorStr);
   };
   // Listen for Pi / pipe events.
@@ -744,10 +730,6 @@ export function usePiForegroundEvents({
 
           // Detect rate limit or daily limit from the error
           if (quotaErrorType === "daily" || quotaErrorType === "hosted_busy" || quotaErrorType === "rate") {
-            if (quotaErrorType === "daily") {
-              reportChatDailyLimitWall();
-            }
-
             if (piMessageIdRef.current) {
               const msgId = piMessageIdRef.current;
               const content = quotaErrorType === "daily"
@@ -850,10 +832,6 @@ export function usePiForegroundEvents({
             }
           }
         } else if (data.type === "message_start" && data.message?.role === "user") {
-          // A new turn is a fresh admission attempt. Hide the previous blocked
-          // action while it runs; a repeated structured rejection restores it.
-          clearQuotaUpgrade();
-          clearFreeWall();
           // Pi fires `message_start` for each user turn. When a queued
           // follow-up starts, close the previous streaming target here so the
           // next text_delta creates a fresh assistant bubble instead of
@@ -1066,7 +1044,6 @@ export function usePiForegroundEvents({
                 prev.map((m) => m.id === msgId ? { ...m, content: buildInvalidatedAuthTokenMessage() } : m)
               );
             } else if (quotaErrorType === "daily") {
-              reportChatDailyLimitWall();
               setMessages((prev) =>
                 prev.map((m) => m.id === msgId ? { ...m, content: dailyLimitMessage(errMsg) } : m)
               );
@@ -1237,16 +1214,6 @@ export function usePiForegroundEvents({
             piContentBlocksRef.current = blocksSnapshot;
             const streamedText = piStreamingTextRef.current;
             const wasStoppedByUser = piActiveStopRequestedRef.current;
-            const hasNonEmptyChatResult =
-              Boolean(streamedText?.trim()) ||
-              blocksSnapshot.some(
-                (block) => block.type === "text" && Boolean(block.text?.trim()),
-              );
-            const isQualifiedChatResult =
-              !wasStoppedByUser &&
-              !agentEndError &&
-              !piLastErrorRef.current &&
-              hasNonEmptyChatResult;
 
             // Check if content was already set by error handlers above
             setMessages((prev) => {
@@ -1290,7 +1257,6 @@ export function usePiForegroundEvents({
                 const lastErr = piLastErrorRef.current;
                 const lastErrKind = lastErr ? classifyQuotaError(lastErr) : "none";
                 if (lastErr && lastErrKind === "daily") {
-                  reportChatDailyLimitWall();
                   content = dailyLimitMessage(lastErr);
                 } else if (lastErr && lastErrKind === "rate") {
                   content = buildRateLimitMessage(lastErr);
@@ -1336,25 +1302,6 @@ export function usePiForegroundEvents({
               }
               return nextMessages;
             });
-            if (!isPipeWatch) {
-              const telemetryContext = chatTelemetryContextForResponse(
-                messagesRef.current,
-                msgId,
-              );
-              const analyticsPayload = {
-                provider: getActivePreset()?.provider,
-                model: getActivePreset()?.model,
-                has_tool_use: blocksSnapshot.some((b) => b.type === "tool"),
-                response_length: streamedText?.length ?? 0,
-                ...telemetryContext,
-              };
-              setTimeout(() => {
-                posthog.capture("chat_response_received", analyticsPayload);
-                if (isQualifiedChatResult) {
-                  qualifiedValue.chatResponseReceived();
-                }
-              }, POST_STREAM_SIDE_EFFECT_DELAY_MS);
-            }
           }
           if (!isPipeWatch) {
             piStreamingTextRef.current = "";
@@ -1520,15 +1467,6 @@ export function usePiForegroundEvents({
             : quotaErrorType === "rate" ? "rate_limit"
             : errorStr.includes("model_not_allowed") ? "model_not_allowed"
             : "other";
-          posthog.capture("chat_response_error", {
-            provider: getActivePreset()?.provider,
-            model: getActivePreset()?.model,
-            error_type: errorCategory,
-            ...chatTelemetryContextForResponse(
-              messagesRef.current,
-              piMessageIdRef.current ?? "",
-            ),
-          });
           piStreamingTextRef.current = "";
           optimisticSteerRef.current = null;
           if (piMessageIdRef.current?.startsWith("pipe-")) {

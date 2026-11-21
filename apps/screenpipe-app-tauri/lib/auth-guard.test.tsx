@@ -12,21 +12,13 @@ const mocks = vi.hoisted(() => ({
   loadUser: vi.fn().mockResolvedValue(undefined),
   updateSettings: vi.fn().mockResolvedValue(undefined),
   setCloudToken: vi.fn().mockResolvedValue(undefined),
-  capture: vi.fn(),
   toast: vi.fn(),
   state: { user: null as any },
   local: false,
-  enterprise: false,
-  resolved: true,
 }));
 
 vi.mock("@/lib/local-edition", () => ({
   get LOCAL_EDITION() { return mocks.local; },
-}));
-vi.mock("@/lib/hooks/use-is-enterprise-build", () => ({
-  useEnterpriseBuildStatus: () => ({
-    isEnterprise: mocks.enterprise, resolved: mocks.resolved, error: false,
-  }),
 }));
 
 vi.mock("@/lib/hooks/use-settings", () => ({
@@ -41,8 +33,6 @@ vi.mock("@/lib/hooks/use-settings", () => ({
 vi.mock("@/lib/utils/tauri", () => ({
   commands: { setCloudToken: mocks.setCloudToken },
 }));
-
-vi.mock("posthog-js", () => ({ default: { capture: mocks.capture } }));
 
 vi.mock("@/components/ui/use-toast", () => ({ toast: mocks.toast }));
 vi.mock("@/components/ui/toast", () => ({ ToastAction: () => null }));
@@ -86,7 +76,7 @@ function setVisibility(state: "visible" | "hidden"): () => void {
 }
 
 beforeEach(() => {
-  mocks.local = false; mocks.enterprise = false; mocks.resolved = true;
+  mocks.local = false;
 });
 
 afterEach(() => {
@@ -280,28 +270,14 @@ describe("AuthGuard verification schedule", () => {
     vi.useRealTimers();
   });
 
-  it.each([false, true])("本地个人模式不执行定时或焦点认证，解析完成=%s", async resolved => {
-    mocks.local = true; mocks.resolved = resolved;
+  it("本地个人模式不执行定时或焦点认证", async () => {
+    mocks.local = true;
     renderGuard();
     fireEvent(window, new Event("focus"));
     fireEvent(document, new Event("visibilitychange"));
     await act(async () => { await vi.advanceTimersByTimeAsync(600_000); });
     expect(mocks.loadUser).not.toHaveBeenCalled();
     expect(mocks.updateSettings).not.toHaveBeenCalled();
-  });
-
-  it("本地构建解析为 managed 后继续处理无效会话", async () => {
-    mocks.local = true; mocks.resolved = false;
-    const view = renderGuard();
-    await act(async () => { await vi.advanceTimersByTimeAsync(5_000); });
-    expect(mocks.loadUser).not.toHaveBeenCalled();
-    mocks.enterprise = true; mocks.resolved = true;
-    mocks.loadUser.mockRejectedValueOnce(new Error("failed to verify token: 401 Unauthorized"));
-    view.rerender(<AuthGuard><div>child</div></AuthGuard>);
-    await act(async () => { await vi.advanceTimersByTimeAsync(5_000); });
-    expect(mocks.loadUser).toHaveBeenCalledWith("tok-123");
-    expect(mocks.updateSettings).toHaveBeenCalledWith({ user: null });
-    expect(mocks.setCloudToken).toHaveBeenCalledWith(null);
   });
 
   it("does not restart the startup check after successful account refreshes", async () => {
@@ -372,10 +348,6 @@ describe("AuthGuard session-expiry handling", () => {
     const arg = mocks.updateSettings.mock.calls[0][0];
     expect(arg.user).toBeNull();
     expect(mocks.setCloudToken).toHaveBeenCalledWith(null);
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "session_expired",
-      expect.objectContaining({ source: "verify_token", status: 401 }),
-    );
   });
 
   it("keeps the session when a focus re-verify returns 403", async () => {
@@ -424,7 +396,6 @@ describe("AuthGuard session-expiry handling", () => {
     await waitFor(() => expect(mocks.loadUser).toHaveBeenCalledTimes(1));
     expect(mocks.updateSettings).not.toHaveBeenCalled();
     expect(mocks.setCloudToken).not.toHaveBeenCalled();
-    expect(mocks.capture).not.toHaveBeenCalled();
   });
 });
 
@@ -442,7 +413,6 @@ describe("installAuthInterceptor sign-out scoping", () => {
 
   beforeEach(() => {
     clearSession.mockClear();
-    mocks.capture.mockClear();
     originalFetch.mockReset();
   });
 
@@ -450,7 +420,6 @@ describe("installAuthInterceptor sign-out scoping", () => {
     originalFetch.mockResolvedValue({ status: 403 });
     await (window as any).fetch("https://api.screenpipe.com/v1/chat/completions");
     expect(clearSession).not.toHaveBeenCalled();
-    expect(mocks.capture).not.toHaveBeenCalled();
   });
 
   it("does NOT sign out on a 401 from the gateway /v1/messages proxy", async () => {
@@ -463,17 +432,12 @@ describe("installAuthInterceptor sign-out scoping", () => {
     originalFetch.mockResolvedValue({ status: 401 });
     await (window as any).fetch("https://screenpipe.com/api/user");
     expect(clearSession).toHaveBeenCalledTimes(1);
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "session_expired",
-      expect.objectContaining({ source: "fetch_interceptor", status: 401 }),
-    );
   });
 
   it("does NOT sign out on a 403 from the website auth surface", async () => {
     originalFetch.mockResolvedValue({ status: 403 });
     await (window as any).fetch("https://screenpipe.com/api/composio/authorize");
     expect(clearSession).not.toHaveBeenCalled();
-    expect(mocks.capture).not.toHaveBeenCalled();
   });
 
   it("ignores a 200 from the auth surface", async () => {

@@ -31,6 +31,7 @@
 use std::path::Path;
 use std::sync::RwLock;
 
+use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use screenpipe_secrets::SecretStore;
 
 /// SecretStore row key for the cloud auth token.
@@ -55,6 +56,18 @@ pub fn seed_cloud_token(token: Option<String>) {
 /// Read the process-cached cloud token, if seeded.
 pub fn cached_cloud_token() -> Option<String> {
     RESOLVED_CLOUD_TOKEN.read().ok()?.clone()
+}
+
+/// 本地账号边界：读取会话 JWT payload 的 `sub`，用于判断账号是否真正变化。
+/// 签名由 API 校验，这里只做本地形状检查；刷新同一账号的 token 不应视为切换账号。
+pub(crate) fn token_subject(token: &str) -> Option<String> {
+    let bytes = URL_SAFE_NO_PAD.decode(token.split('.').nth(1)?).ok()?;
+    let json: serde_json::Value = serde_json::from_slice(&bytes).ok()?;
+    let sub = json.get("sub")?.as_str()?;
+    (sub.starts_with("user_")
+        && sub.len() <= 105
+        && sub[5..].chars().all(|c| c.is_ascii_alphanumeric()))
+    .then(|| sub.to_string())
 }
 
 /// Keychain key for WRITES. `Ok(None)` when the user never opted into
@@ -122,15 +135,7 @@ async fn load_session_token_at(data_dir: &Path, key: Option<[u8; 32]>) -> Option
 pub async fn store_cloud_token(token: Option<&str>) -> anyhow::Result<()> {
     let normalized = normalize_cloud_token(token.map(str::to_string));
     let token = normalized.as_deref();
-    let previous = cached_cloud_token().as_deref().and_then(crate::acquisition_handoff::subject);
-    let next = token.and_then(crate::acquisition_handoff::subject);
-    if token.is_none() || (previous.is_some() && previous != next) {
-        // Retire attribution before changing accounts. The worker cannot overwrite
-        // the independent retirement marker if an HTTP request is already in flight.
-        crate::acquisition_handoff::retire();
-    }
     seed_cloud_token(normalized.clone());
-    crate::acquisition_handoff::wake();
     let dir = crate::config::app_data_dir();
     match token {
         Some(t) => store_token_at(dir, write_encryption_key()?, Some(t)).await,
@@ -482,6 +487,35 @@ mod tests {
             assert_eq!(normalize_cloud_token(Some(invalid.to_string())), None);
         }
         assert_eq!(normalize_cloud_token(None), None);
+    }
+
+    #[test]
+    fn extracts_only_user_subject_from_session_jwt() {
+        fn token_with_payload(payload: &str) -> String {
+            format!(
+                "eyJhbGciOiJSUzI1NiJ9.{}.sig",
+                URL_SAFE_NO_PAD.encode(payload)
+            )
+        }
+        // 同一账号刷新 token（iat 变化、签名不同）拿到的 sub 不变。
+        assert_eq!(
+            token_subject(&token_with_payload(r#"{"sub":"user_2ppjMkjVL86ft5q"}"#)),
+            Some("user_2ppjMkjVL86ft5q".to_string())
+        );
+        assert_eq!(
+            token_subject(&token_with_payload(r#"{"iat":1,"sub":"user_abc"}"#)),
+            Some("user_abc".to_string())
+        );
+        for invalid in [
+            token_with_payload(r#"{"sub":"x"}"#),
+            token_with_payload(r#"{"sub":"user_a-b"}"#),
+            token_with_payload(&format!(r#"{{"sub":"user_{}"}}"#, "a".repeat(101))),
+            token_with_payload(r#"{"email":"a@b.c"}"#),
+            "eyJhbGciOiJSUzI1NiJ9".to_string(),
+            "not-a-jwt".to_string(),
+        ] {
+            assert_eq!(token_subject(&invalid), None, "must reject: {invalid}");
+        }
     }
 
     #[test]

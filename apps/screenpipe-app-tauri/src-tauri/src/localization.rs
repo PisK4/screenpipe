@@ -211,6 +211,11 @@ mod tests {
     use super::{resolve_locale, diagnostics_for, LocaleState};
     use serde_json::json;
 
+    /// 保持原反馈上传链 helper 的本地诊断拼接格式。
+    fn append_localization_diagnostics(bundle: String, diagnostics: &str) -> String {
+        format!("{bundle}\n\n=== Localization Diagnostics ===\n{diagnostics}")
+    }
+
     #[test]
     fn interpolation_never_reinterprets_private_values() {
         let values = [("name", "{error}".to_string()), ("error", "private diagnostic".to_string())];
@@ -286,7 +291,7 @@ mod tests {
             let restarted: crate::store::SettingsStore = serde_json::from_slice(&saved).unwrap();
             let mut state = LocaleState::default();
             state.update(&restarted.ui_locale, restarted.ui_localization_enabled, &[], &["en".into(), "ja".into()], "en");
-            let collected = crate::feedback_upload::append_localization_diagnostics(
+            let collected = append_localization_diagnostics(
                 "[no log files found]".into(), &diagnostics_for(&json!({"revision": "rollout-test"}), &state),
             );
             let report = crate::feedback_redact::redact_diagnostics_locally(collected).await.unwrap();
@@ -307,7 +312,7 @@ mod tests {
         // A fresh process has no in-memory fallback history and no old log file.
         for _restart in 0..2 {
             let state = LocaleState { configured: "system".into(), resolved: "fr".into(), rollout_enabled: true, ..Default::default() };
-            let collected = crate::feedback_upload::append_localization_diagnostics(
+            let collected = append_localization_diagnostics(
                 "[no log files found]".into(), &diagnostics_for(&snapshot, &state),
             );
             let report = crate::feedback_redact::redact_diagnostics_locally(collected).await.unwrap();

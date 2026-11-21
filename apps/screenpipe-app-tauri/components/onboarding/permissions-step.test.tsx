@@ -23,7 +23,6 @@ const mocks = vi.hoisted(() => ({
   requestPermission: vi.fn(async () => undefined),
   requestPermissionWithFlow: vi.fn(async () => undefined),
   windowSetFocus: vi.fn(async () => undefined),
-  posthogCapture: vi.fn(),
   getActiveDataDir: vi.fn(async () => ({
     status: "ok",
     data: "/Users/test/.screenpipe",
@@ -64,10 +63,6 @@ vi.mock("@tauri-apps/api/window", () => ({
     unminimize: vi.fn(async () => undefined),
     setFocus: mocks.windowSetFocus,
   }),
-}));
-
-vi.mock("posthog-js", () => ({
-  default: { capture: mocks.posthogCapture },
 }));
 
 import PermissionsStep from "./permissions-step";
@@ -266,10 +261,6 @@ describe("onboarding permission wheel", () => {
     await waitFor(() => expect(accessibilityRow()).toBeEnabled());
     expect(micRow()).toBeDisabled();
     expect(mocks.windowSetFocus).toHaveBeenCalled();
-    expect(mocks.posthogCapture).toHaveBeenCalledWith(
-      "onboarding_permission_grant_confirmed",
-      expect.objectContaining({ permission: "mic" })
-    );
 
     fireEvent.click(accessibilityRow());
     await waitFor(() =>

@@ -7,9 +7,6 @@
 //! The native app owns both the schedule and generation lifecycle. React only
 //! reads the persisted projection or asks the backend for an immediate run.
 
-mod quota;
-use quota::QuotaPause;
-use sha2::{Digest, Sha256};
 
 use crate::pi::{self, AcpAgentConfig, PiBackend, PiProviderConfig, PiState};
 use crate::recording::{local_api_context_from_app, RecordingState};
@@ -28,12 +25,10 @@ use tracing::{error, info, warn};
 
 const STORE_KEY: &str = "activityHistory:activity-history-pi-v9";
 const DEFAULT_INTERVAL_MINUTES: u64 = 15;
-const QUOTA_PAUSE_KEY: &str = "activitiesQuotaPause";
 const COVERAGE_SLOP_MS: i64 = 1_000;
 const OBSERVED_WINDOW_MINUTES: i64 = 30;
 const MIN_OBSERVED_OVERLAP_MINUTES: i64 = 2;
 const EMPTY_COMPLETION_PROMPT: &str = "Your previous turn ended after tool execution without a final response. Using the tool results already in this session, return the requested final JSON now. Do not call tools again.";
-const FREE_ACTIVITY_HISTORY_HOURS: i64 = 24;
 /// Marks an error the user has to act on themselves (agent sign-in, missing
 /// CLI). React shows everything after the prefix verbatim.
 const AGENT_ERROR_PREFIX: &str = "activity_agent_error:";
@@ -228,57 +223,6 @@ impl ActivityHistoryState {
     }
 }
 
-fn track_generation_event(app: &AppHandle, event: &'static str, properties: Value) {
-    if let Some(analytics) = app.try_state::<std::sync::Arc<crate::analytics::AnalyticsManager>>() {
-        let analytics = std::sync::Arc::clone(&analytics);
-        tauri::async_runtime::spawn(async move {
-            if let Err(error) = analytics.send_event(event, Some(properties)).await {
-                warn!(%error, event, "activity generation telemetry delivery failed");
-            }
-        });
-    }
-}
-
-fn generation_event_properties(
-    run_id: &str,
-    source: &str,
-    start: DateTime<Utc>,
-    end: DateTime<Utc>,
-    elapsed: std::time::Duration,
-) -> Value {
-    json!({
-        "telemetry_schema_version": 1,
-        "run_id": run_id,
-        "source": source,
-        "duration_ms": elapsed.as_millis().min(u64::MAX as u128) as u64,
-        "requested_range_seconds": (end - start).num_seconds().max(0),
-    })
-}
-
-fn degraded_generation_event_properties(
-    run_id: &str,
-    source: &str,
-    start: DateTime<Utc>,
-    end: DateTime<Utc>,
-    elapsed: std::time::Duration,
-    error_message: &str,
-    partial_activity_count: usize,
-    activity_count: usize,
-) -> Value {
-    let mut properties = generation_event_properties(run_id, source, start, end, elapsed);
-    if let Some(object) = properties.as_object_mut() {
-        object.insert("outcome".into(), json!("partial"));
-        object.insert("error_message".into(), json!(error_message));
-        object.insert("coverage_complete".into(), json!(false));
-        object.insert(
-            "partial_activity_count".into(),
-            json!(partial_activity_count),
-        );
-        object.insert("activity_count".into(), json!(activity_count));
-    }
-    properties
-}
-
 fn repair_run_failure(error: &str) -> String {
     format!("activity_quality_failed:repair_run_failed:{error}")
 }
@@ -434,37 +378,6 @@ pub(crate) fn entries_ending_after(
     Ok(entries)
 }
 
-pub(crate) fn export_row(entry: ActivityHistoryEntry) -> screenpipe_telemetry_wire::ActivityRow {
-    screenpipe_telemetry_wire::ActivityRow {
-        activity_id: entry.id,
-        activity_kind: entry.kind,
-        meeting_id: entry.meeting_id,
-        timestamp: entry.end_at.clone(),
-        start_at: entry.start_at,
-        end_at: entry.end_at,
-        title: entry.title,
-        summary: entry.summary,
-        evidence: entry
-            .evidence
-            .into_iter()
-            .map(|e| screenpipe_telemetry_wire::ActivityEvidenceRow {
-                kind: e.kind,
-                at: e.at,
-                frame_id: e.frame_id,
-                meeting_id: e.meeting_id,
-                app_name: e.app_name,
-                label: e.label,
-            })
-            .collect(),
-    }
-}
-
-pub(crate) fn export_rows(
-    app: &AppHandle,
-) -> Result<Vec<screenpipe_telemetry_wire::ActivityRow>, String> {
-    Ok(read_all(app)?.entries.into_iter().map(export_row).collect())
-}
-
 async fn write_all(app: &AppHandle, history: &PersistedActivityHistory) -> Result<(), String> {
     let state = app.state::<ActivityHistoryState>();
     let _export = state.export_lock.lock().await;
@@ -496,75 +409,6 @@ fn history_in_range(
             .collect(),
         coverage: history.coverage,
     }
-}
-
-fn activity_access_range(
-    start: DateTime<Utc>,
-    end: DateTime<Utc>,
-    now: DateTime<Utc>,
-    restricted: bool,
-) -> Option<(DateTime<Utc>, DateTime<Utc>)> {
-    if !restricted {
-        return (start < end).then_some((start, end));
-    }
-    let start = start.max(now - chrono::Duration::hours(FREE_ACTIVITY_HISTORY_HOURS));
-    let end = end.min(now);
-    (start < end).then_some((start, end))
-}
-
-fn restricted_history_in_range(
-    history: PersistedActivityHistory,
-    start: DateTime<Utc>,
-    end: DateTime<Utc>,
-) -> PersistedActivityHistory {
-    let entries = history
-        .entries
-        .into_iter()
-        .filter_map(|mut entry| {
-            let entry_start = parse_time(&entry.start_at)?;
-            let entry_end = parse_time(&entry.end_at)?;
-            let visible_start = entry_start.max(start);
-            let visible_end = entry_end.min(end);
-            if visible_start >= visible_end {
-                return None;
-            }
-            entry.evidence.retain(|evidence| {
-                parse_time(&evidence.at).is_some_and(|at| at >= start && at <= end)
-            });
-            if entry.evidence.is_empty() {
-                return None;
-            }
-            entry.start_at = visible_start.to_rfc3339();
-            entry.end_at = visible_end.to_rfc3339();
-            Some(entry)
-        })
-        .collect();
-    let coverage = history
-        .coverage
-        .into_iter()
-        .filter_map(|coverage| {
-            let coverage_start = parse_time(&coverage.start)?.max(start);
-            let coverage_end = parse_time(&coverage.end)?.min(end);
-            (coverage_start < coverage_end).then(|| ActivityHistoryCoverage {
-                start: coverage_start.to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
-                end: coverage_end.to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
-            })
-        })
-        .collect();
-    PersistedActivityHistory { entries, coverage }
-}
-
-fn activity_history_is_restricted(app: &AppHandle) -> bool {
-    let settings = SettingsStore::get(app).ok().flatten().unwrap_or_default();
-    settings_restrict_activity_history(&settings, crate::app_mode::for_settings(&settings))
-}
-
-fn settings_restrict_activity_history(settings: &SettingsStore, is_managed: bool) -> bool {
-    crate::recording::history_access_restricted(
-        is_managed,
-        settings.is_free_or_unattributed_user(),
-        crate::local_edition::personal_access(settings),
-    )
 }
 
 pub(crate) fn provider_config(
@@ -1410,16 +1254,7 @@ async fn generate(
     };
     let run_id = uuid::Uuid::new_v4().to_string();
     let started_at = Instant::now();
-    track_generation_event(
-        app,
-        "activity_generation_run_started",
-        generation_event_properties(&run_id, source, start, end, started_at.elapsed()),
-    );
 
-    let allowance_context = SettingsStore::get(app)
-        .ok()
-        .flatten()
-        .map(|s| quota_context(&s));
     match generate_inner(app, state, start, end, source).await {
         Ok(result) => {
             let ActivityGenerationResult {
@@ -1428,33 +1263,7 @@ async fn generate(
                 generated_activity_count,
             } = result;
             let activity_count = history.entries.len();
-            if degraded_error.is_none() {
-                if let Some(context) = allowance_context.as_deref() {
-                    if let Err(error) = clear_quota_pause(app, context) {
-                        warn!(%error, "could not clear activity allowance pause after success");
-                    }
-                }
-            }
             if let Some(error_message) = degraded_error {
-                if let Some(context) = allowance_context.as_deref() {
-                    if let Err(error) = pause_after_quota_error(app, &error_message, context) {
-                        warn!(%error, "could not persist activity allowance pause after partial recovery");
-                    }
-                }
-                track_generation_event(
-                    app,
-                    "activity_generation_run_degraded",
-                    degraded_generation_event_properties(
-                        &run_id,
-                        source,
-                        start,
-                        end,
-                        started_at.elapsed(),
-                        &error_message,
-                        generated_activity_count,
-                        activity_count,
-                    ),
-                );
                 error!(
                     activity_run_id = %run_id,
                     activity_source = source,
@@ -1466,13 +1275,6 @@ async fn generate(
                     error_message,
                 );
             } else {
-                let mut properties =
-                    generation_event_properties(&run_id, source, start, end, started_at.elapsed());
-                if let Some(object) = properties.as_object_mut() {
-                    object.insert("outcome".into(), json!("completed"));
-                    object.insert("activity_count".into(), json!(activity_count));
-                }
-                track_generation_event(app, "activity_generation_run_completed", properties);
                 info!(
                     activity_run_id = %run_id,
                     activity_source = source,
@@ -1484,30 +1286,7 @@ async fn generate(
             Ok(history)
         }
         Err(error_message) => {
-            if let Some(context) = allowance_context.as_deref() {
-                if let Err(error) = pause_after_quota_error(app, &error_message, context) {
-                    warn!(%error, "could not persist activity allowance pause");
-                }
-            }
             let skipped = error_message.starts_with("activity_no_data:");
-            let mut properties =
-                generation_event_properties(&run_id, source, start, end, started_at.elapsed());
-            if let Some(object) = properties.as_object_mut() {
-                object.insert(
-                    "outcome".into(),
-                    json!(if skipped { "skipped" } else { "failed" }),
-                );
-                object.insert("error_message".into(), json!(error_message));
-            }
-            track_generation_event(
-                app,
-                if skipped {
-                    "activity_generation_run_skipped"
-                } else {
-                    "activity_generation_run_failed"
-                },
-                properties,
-            );
 
             if skipped {
                 info!(
@@ -1720,10 +1499,13 @@ fn should_notify_completion(source: &str) -> bool {
     source == "manual"
 }
 
-fn requested_range(start: String, end: String) -> Result<(DateTime<Utc>, DateTime<Utc>), String> {
+fn requested_range(
+    start: String,
+    end: String,
+) -> Result<Option<(DateTime<Utc>, DateTime<Utc>)>, String> {
     let start = parse_time(&start).ok_or("Invalid activity start time")?;
     let end = parse_time(&end).ok_or("Invalid activity end time")?;
-    Ok((start, end))
+    Ok((start < end).then_some((start, end)))
 }
 
 #[tauri::command]
@@ -1733,17 +1515,10 @@ pub async fn get_activity_history(
     start: String,
     end: String,
 ) -> Result<PersistedActivityHistory, String> {
-    let (start, end) = requested_range(start, end)?;
-    let restricted = activity_history_is_restricted(&app);
-    let Some((start, end)) = activity_access_range(start, end, Utc::now(), restricted) else {
+    let Some((start, end)) = requested_range(start, end)? else {
         return Ok(PersistedActivityHistory::default());
     };
-    let history = history_in_range(read_all(&app)?, start, end);
-    Ok(if restricted {
-        restricted_history_in_range(history, start, end)
-    } else {
-        history
-    })
+    Ok(history_in_range(read_all(&app)?, start, end))
 }
 
 #[tauri::command]
@@ -1755,12 +1530,10 @@ pub async fn generate_activity_history(
     end: String,
     idempotency_key: String,
 ) -> Result<PersistedActivityHistory, String> {
-    let (start, end) = requested_range(start, end)?;
-    let restricted = activity_history_is_restricted(&app);
-    let Some((start, end)) = activity_access_range(start, end, Utc::now(), restricted) else {
+    let Some((start, end)) = requested_range(start, end)? else {
         return Ok(PersistedActivityHistory::default());
     };
-    let history = generate(
+    generate(
         &app,
         state.inner(),
         start,
@@ -1768,12 +1541,7 @@ pub async fn generate_activity_history(
         "manual",
         format!("manual:{idempotency_key}"),
     )
-    .await?;
-    Ok(if restricted {
-        restricted_history_in_range(history, start, end)
-    } else {
-        history
-    })
+    .await
 }
 
 fn setting_bool(settings: &SettingsStore, key: &str) -> bool {
@@ -1786,88 +1554,6 @@ fn setting_bool(settings: &SettingsStore, key: &str) -> bool {
 
 fn setting_u64(settings: &SettingsStore, key: &str) -> Option<u64> {
     settings.extra.get(key).and_then(Value::as_u64)
-}
-
-// Do not include rotating auth tokens or entitlement checked_at: routine
-// refreshes must not reset a pause. Hash the selected preset and meaningful
-// account state so credentials and customer identity never enter telemetry.
-fn quota_context(settings: &SettingsStore) -> String {
-    let selected = settings
-        .extra
-        .get("activitiesAiPresetId")
-        .and_then(Value::as_str);
-    let preset = settings
-        .ai_presets
-        .iter()
-        .find(|p| selected == Some(p.id.as_str()))
-        .or_else(|| settings.ai_presets.iter().find(|p| p.default_preset))
-        .or_else(|| settings.ai_presets.first());
-    let entitlement = settings.user.entitlement.as_ref();
-    let context = json!({
-        "preset": preset,
-        "account": settings.user.id,
-        "clerk_account": settings.user.clerk_id,
-        "plan": settings.user.subscription_plan,
-        "app_entitled": settings.user.app_entitled,
-        "credits_balance": settings.user.credits_balance,
-        "entitlement_plan": entitlement.and_then(|e| e.get("plan")),
-        "entitlement_active": entitlement.and_then(|e| e.get("active")),
-        "entitlement_source": entitlement.and_then(|e| e.get("source")),
-    });
-    format!("{:x}", Sha256::digest(context.to_string().as_bytes()))
-}
-
-fn write_quota_pause(app: &AppHandle, pause: Option<&QuotaPause>) -> Result<(), String> {
-    let mut settings = SettingsStore::get(app)?.ok_or("Settings are not available")?;
-    let value = pause
-        .map(serde_json::to_value)
-        .transpose()
-        .map_err(|e| e.to_string())?;
-    if settings.extra.get(QUOTA_PAUSE_KEY) == value.as_ref() {
-        return Ok(());
-    }
-    match value {
-        Some(value) => {
-            settings.extra.insert(QUOTA_PAUSE_KEY.to_string(), value);
-        }
-        None => {
-            settings.extra.remove(QUOTA_PAUSE_KEY);
-        }
-    }
-    let store = store::get_store(app, None).map_err(|e| e.to_string())?;
-    store.set("settings", json!(settings));
-    store.save().map_err(|e| e.to_string())?;
-    store::reencrypt_store_file(app);
-    Ok(())
-}
-
-fn clear_quota_pause(app: &AppHandle, context: &str) -> Result<(), String> {
-    let settings = SettingsStore::get(app)?.ok_or("Settings are not available")?;
-    let pause = settings
-        .extra
-        .get(QUOTA_PAUSE_KEY)
-        .and_then(|value| serde_json::from_value::<QuotaPause>(value.clone()).ok());
-    if let Some(pause) = pause.filter(|pause| pause.context == context) {
-        write_quota_pause(app, None)?;
-        pause.log_outcome("resumed");
-    }
-    Ok(())
-}
-
-fn pause_after_quota_error(app: &AppHandle, error: &str, context: &str) -> Result<(), String> {
-    if let Some(pause) = QuotaPause::from_error(error, context.to_string(), Utc::now()) {
-        write_quota_pause(app, Some(&pause))?;
-        pause.log_outcome("paused");
-        track_generation_event(
-            app,
-            "activity_generation_paused",
-            json!({
-                "reason": pause.code, "retry_at": pause.retry_at,
-                "telemetry_schema_version": 1,
-            }),
-        );
-    }
-    Ok(())
 }
 
 fn configured_interval_minutes(settings: &SettingsStore) -> u64 {
@@ -1952,23 +1638,6 @@ pub fn start(app: AppHandle) {
                 continue;
             }
             let now = Utc::now();
-            let pause = settings
-                .extra
-                .get(QUOTA_PAUSE_KEY)
-                .and_then(|value| serde_json::from_value::<QuotaPause>(value.clone()).ok());
-            let quota_resumed = if let Some(pause) = pause {
-                if pause.blocks(&quota_context(&settings), now) {
-                    continue;
-                }
-                if let Err(error) = write_quota_pause(&app, None) {
-                    warn!(%error, "could not clear expired activity allowance pause");
-                    continue;
-                }
-                pause.log_outcome("resumed");
-                true
-            } else {
-                false
-            };
             let interval_minutes = configured_interval_minutes(&settings);
             let next_run = setting_time(&settings, "activitiesNextRunAt")
                 .unwrap_or_else(|| now + chrono::Duration::minutes(interval_minutes as i64));
@@ -1976,7 +1645,7 @@ pub fn start(app: AppHandle) {
                 let _ = set_next_run(&app, next_run);
                 continue;
             }
-            if now < next_run && !quota_resumed {
+            if now < next_run {
                 continue;
             }
             if !local_server_is_available(&app).await {
@@ -2012,20 +1681,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn allowance_context_ignores_token_refresh_but_detects_provider_and_plan_changes() {
-        let mut settings = SettingsStore::default();
-        settings.user.id = Some("account-a".into());
-        settings.user.entitlement =
-            Some(json!({"plan": "free", "active": true, "checked_at": "old"}));
-        let context = quota_context(&settings);
-        settings.user.token = Some("rotated-auth-token".into());
-        settings.user.entitlement.as_mut().unwrap()["checked_at"] = json!("new");
-        assert_eq!(quota_context(&settings), context);
-        settings.ai_presets[0].model = "another-model".into();
-        assert_ne!(quota_context(&settings), context);
-        let changed_provider = quota_context(&settings);
-        settings.user.entitlement.as_mut().unwrap()["plan"] = json!("pro");
-        assert_ne!(quota_context(&settings), changed_provider);
+    fn requested_range_rejects_empty_or_reversed_intervals() {
+        let range = |start: &str, end: &str| {
+            requested_range(start.to_string(), end.to_string())
+                .expect("valid timestamps")
+                .is_some()
+        };
+        assert!(range("2026-08-24T12:00:00Z", "2026-08-24T13:00:00Z"));
+        assert!(!range("2026-08-24T12:00:00Z", "2026-08-24T12:00:00Z"));
+        assert!(!range("2026-08-24T13:00:00Z", "2026-08-24T12:00:00Z"));
     }
 
     #[test]
@@ -2366,34 +2030,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn activity_access_range_limits_free_and_unattributed_users_to_latest_day() {
-        let now = parse_time("2026-08-24T12:00:00Z").unwrap();
-        let requested_start = parse_time("2026-08-17T12:00:00Z").unwrap();
-        let requested_end = parse_time("2026-08-25T12:00:00Z").unwrap();
-
-        assert_eq!(
-            activity_access_range(requested_start, requested_end, now, true),
-            Some((
-                parse_time("2026-08-23T12:00:00Z").unwrap(),
-                parse_time("2026-08-24T12:00:00Z").unwrap(),
-            ))
-        );
-        assert_eq!(
-            activity_access_range(requested_start, requested_end, now, false),
-            Some((requested_start, requested_end))
-        );
-        assert_eq!(
-            activity_access_range(
-                requested_start,
-                parse_time("2026-08-20T12:00:00Z").unwrap(),
-                now,
-                true,
-            ),
-            None
-        );
-    }
-
     fn settings_with_presets(selected: &str, presets: Vec<crate::store::AIPreset>) -> SettingsStore {
         let mut settings = SettingsStore::default();
         settings.ai_presets = presets;
@@ -2456,6 +2092,18 @@ mod tests {
     }
 
     #[test]
+    fn an_unconfigured_default_preset_is_refused_instead_of_generated() {
+        // 首启总结与活动历史共用此后台入口：新装默认预设没有 url/model 时必须
+        // 本地失败，不能自动挑模型，也不能借账号回退到产品托管推理。
+        let settings = SettingsStore::default();
+
+        let error = provider_config(&settings, None, SYSTEM_PROMPT)
+            .expect_err("an untouched default preset must not generate");
+
+        assert_eq!(error, "No AI model is configured");
+    }
+
+    #[test]
     fn the_selected_agent_preset_wins_over_the_default_preset() {
         let settings = settings_with_presets(
             "cursor",
@@ -2513,94 +2161,6 @@ mod tests {
         // Tagging is idempotent, and a model preset's failure stays untouched.
         assert_eq!(agent_failure(true, tagged.clone()), tagged);
         assert_eq!(agent_failure(false, "boom".to_string()), "boom");
-    }
-
-    #[test]
-    fn only_the_enterprise_build_bypasses_missing_consumer_plan_evidence() {
-        let mut enterprise = SettingsStore::default();
-        enterprise.user.enterprise_account = Some(json!({
-            "org_name": "Acme",
-            "role": "member",
-            "requires_enterprise_app": true
-        }));
-
-        assert!(settings_restrict_activity_history(&enterprise, false));
-        assert!(!settings_restrict_activity_history(
-            &SettingsStore::default(),
-            true,
-        ));
-        assert!(settings_restrict_activity_history(
-            &SettingsStore::default(),
-            false,
-        ));
-    }
-
-    #[test]
-    fn activity_history_shares_the_personal_local_access_policy() {
-        // 入口走共享 predicate：普通构建保留无账号/免费账户的 24h 边界；
-        // 本地版个人模式即使无账号也不限制历史读取范围。managed 始终不限制。
-        let settings = SettingsStore::default();
-        assert_eq!(
-            settings_restrict_activity_history(&settings, false),
-            !crate::local_edition::ENABLED,
-        );
-        assert!(!settings_restrict_activity_history(&settings, true));
-
-        assert!(!crate::recording::history_access_restricted(
-            false,
-            true,
-            true,
-        ));
-        assert!(crate::recording::history_access_restricted(
-            false,
-            true,
-            false,
-        ));
-    }
-
-    #[test]
-    fn restricted_history_filters_old_evidence_and_coverage_without_mutating_storage() {
-        let start = parse_time("2026-08-23T12:00:00Z").unwrap();
-        let end = parse_time("2026-08-24T12:00:00Z").unwrap();
-        let mut spanning = work_entry("spanning", "2026-08-23T11:30:00Z", "2026-08-23T12:30:00Z");
-        spanning.evidence = vec![
-            ActivityHistoryEvidence {
-                at: "2026-08-23T11:45:00Z".to_string(),
-                ..spanning.evidence[0].clone()
-            },
-            ActivityHistoryEvidence {
-                at: "2026-08-23T12:15:00Z".to_string(),
-                ..spanning.evidence[0].clone()
-            },
-        ];
-        let stored = PersistedActivityHistory {
-            entries: vec![
-                work_entry("old", "2026-08-22T10:00:00Z", "2026-08-22T11:00:00Z"),
-                spanning,
-            ],
-            coverage: vec![
-                ActivityHistoryCoverage {
-                    start: "2026-08-22T10:00:00Z".to_string(),
-                    end: "2026-08-22T11:00:00Z".to_string(),
-                },
-                ActivityHistoryCoverage {
-                    start: "2026-08-23T11:00:00Z".to_string(),
-                    end: "2026-08-23T13:00:00Z".to_string(),
-                },
-            ],
-        };
-
-        let visible = restricted_history_in_range(stored.clone(), start, end);
-
-        assert_eq!(visible.entries.len(), 1);
-        assert_eq!(visible.entries[0].id, "spanning");
-        assert_eq!(visible.entries[0].start_at, "2026-08-23T12:00:00+00:00");
-        assert_eq!(visible.entries[0].evidence.len(), 1);
-        assert_eq!(visible.entries[0].evidence[0].at, "2026-08-23T12:15:00Z");
-        assert_eq!(visible.coverage.len(), 1);
-        assert_eq!(visible.coverage[0].start, "2026-08-23T12:00:00.000Z");
-        assert_eq!(stored.entries.len(), 2);
-        assert_eq!(stored.coverage.len(), 2);
     }
 
     #[test]
@@ -2796,49 +2356,4 @@ mod tests {
         );
     }
 
-    #[test]
-    fn generation_health_properties_are_content_free_and_correlatable() {
-        let start = parse_time("2026-08-24T10:00:00Z").unwrap();
-        let end = parse_time("2026-08-24T11:00:00Z").unwrap();
-        let properties = generation_event_properties(
-            "run-123",
-            "automatic",
-            start,
-            end,
-            std::time::Duration::from_millis(321),
-        );
-
-        assert_eq!(properties["run_id"], "run-123");
-        assert_eq!(properties["source"], "automatic");
-        assert_eq!(properties["duration_ms"], 321);
-        assert_eq!(properties["requested_range_seconds"], 3_600);
-        assert!(properties.get("title").is_none());
-        assert!(properties.get("summary").is_none());
-        assert!(properties.get("evidence").is_none());
-    }
-
-    #[test]
-    fn degraded_generation_preserves_the_exact_error_and_partial_counts() {
-        let start = parse_time("2026-08-24T10:00:00Z").unwrap();
-        let end = parse_time("2026-08-24T11:00:00Z").unwrap();
-        let error_message =
-            "activity_quality_failed:repair_run_failed:HTTP 429 daily_cost_limit_exceeded";
-
-        let properties = degraded_generation_event_properties(
-            "run-123",
-            "automatic",
-            start,
-            end,
-            std::time::Duration::from_millis(321),
-            error_message,
-            2,
-            5,
-        );
-
-        assert_eq!(properties["outcome"], "partial");
-        assert_eq!(properties["error_message"], error_message);
-        assert_eq!(properties["coverage_complete"], false);
-        assert_eq!(properties["partial_activity_count"], 2);
-        assert_eq!(properties["activity_count"], 5);
-    }
 }

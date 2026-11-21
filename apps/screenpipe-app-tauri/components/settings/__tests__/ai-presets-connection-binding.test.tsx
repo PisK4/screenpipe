@@ -20,14 +20,7 @@ vi.mock("@/lib/hooks/use-settings", () => ({
   DEFAULT_PROMPT: "",
   useSettings: () => ({ settings: mocks.settings, updateSettings: mocks.update }),
 }));
-vi.mock("@/lib/hooks/use-managed-policy", () => ({
-  useManagedPolicy: () => ({ isManagedDeployment: false, policy: {} }),
-}));
 vi.mock("@/lib/hooks/use-team", () => ({ useTeam: () => ({ team: null }) }));
-vi.mock("@/lib/hooks/use-usage-status", () => ({ useUsageStatus: () => null }));
-vi.mock("@/lib/hooks/use-model-upsell-gating", () => ({
-  useModelUpsellGating: () => false,
-}));
 vi.mock("@/lib/acp-rollout", () => ({
   useAcpRolloutEnabled: () => false,
   useSelectableAcpAdapters: () => [],

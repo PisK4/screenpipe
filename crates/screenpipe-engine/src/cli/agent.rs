@@ -11,15 +11,72 @@
 //! SKILL.md + MCP entry point at that host instead of localhost. With no flags
 //! it wires a co-located agent to the local engine on `http://localhost:3030`.
 
-use crate::qualified_value::AgentClient;
 use anyhow::{Context, Result};
 use colored::Colorize;
+use serde::Deserialize;
 use std::{
     borrow::Cow,
     collections::{BTreeMap, BTreeSet},
     io::{self, IsTerminal, Write},
     path::{Path, PathBuf},
 };
+
+/// `--target` 的固定取值。用于把 `X-Screenpipe-Agent` 写成对应客户端标识，
+/// 不再承担任何遥测归类；只接受白名单标识，绝不保留任意输入。
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum AgentClient {
+    #[serde(alias = "claude-code", alias = "claude-desktop")]
+    Claude,
+    Chatgpt,
+    Codex,
+    Cursor,
+    Gemini,
+    Openclaw,
+    Hermes,
+    Runner,
+    Windsurf,
+    Vscode,
+    Opencode,
+    Antigravity,
+    Cline,
+    Kiro,
+    Perplexity,
+    Grok,
+    Grokbot,
+    #[default]
+    Unknown,
+}
+
+impl AgentClient {
+    pub(crate) fn from_name(value: &str) -> Self {
+        Self::deserialize(serde::de::value::StrDeserializer::<serde::de::value::Error>::new(value))
+            .unwrap_or_default()
+    }
+
+    pub(crate) fn as_str(self) -> &'static str {
+        match self {
+            Self::Claude => "claude",
+            Self::Chatgpt => "chatgpt",
+            Self::Codex => "codex",
+            Self::Cursor => "cursor",
+            Self::Gemini => "gemini",
+            Self::Openclaw => "openclaw",
+            Self::Hermes => "hermes",
+            Self::Runner => "runner",
+            Self::Windsurf => "windsurf",
+            Self::Vscode => "vscode",
+            Self::Opencode => "opencode",
+            Self::Antigravity => "antigravity",
+            Self::Cline => "cline",
+            Self::Kiro => "kiro",
+            Self::Perplexity => "perplexity",
+            Self::Grok => "grok",
+            Self::Grokbot => "grokbot",
+            Self::Unknown => "unknown",
+        }
+    }
+}
 
 // Canonical skill sources — single source of truth lives in screenpipe-core
 // (the same files the pi-agent and the desktop app ship). Embedded at compile

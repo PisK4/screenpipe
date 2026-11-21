@@ -366,10 +366,10 @@ impl VisionReason {
                 Some("macOS is blocking screen capture. Grant Screen Recording to screenpipe in System Settings → Privacy & Security, then restart the app.")
             }
             Self::CaptureStalled => {
-                Some("Screen capture stopped producing frames. Restarting screenpipe usually clears it; if it returns, please send logs from the Help section.")
+                Some("Screen capture stopped producing frames. Restarting screenpipe usually clears it; if it returns, check the logs in ~/.screenpipe.")
             }
             Self::NotStarted => {
-                Some("Screen capture has not produced a frame yet. If this persists, please send logs from the Help section.")
+                Some("Screen capture has not produced a frame yet. If this persists, check the logs in ~/.screenpipe.")
             }
             Self::OcrUnavailable => Some(
                 "Screen text capture is unavailable because Tesseract could not be found. Update or reinstall screenpipe; on Debian/Ubuntu, run `sudo apt install tesseract-ocr`, then restart screenpipe.",
@@ -385,6 +385,7 @@ impl VisionReason {
 /// must not be handed a permission instruction for a permission that is fine.
 /// `permission_granted` is the last-known result from the permission monitor's
 /// 5s poll and capture-side enumeration, never a fresh syscall.
+#[cfg(test)]
 pub(crate) fn classify_vision_reason(
     vision_disabled: bool,
     displays_expected: bool,
@@ -2245,7 +2246,7 @@ pub(crate) fn get_verbose_instructions(
                 instructions.push('\n');
             }
             None => instructions.push_str(
-                "Vision system is not working properly. Please send logs from the Help section.\n",
+                "Vision system is not working properly. Please check the logs in ~/.screenpipe.\n",
             ),
         }
     }

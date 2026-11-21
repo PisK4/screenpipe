@@ -37,8 +37,6 @@ import { useHealthCheck } from "@/lib/hooks/use-health-check";
 import { useSettings } from "@/lib/hooks/use-settings";
 import { usePipes, type TemplatePipe } from "@/lib/hooks/use-pipes";
 import type { FrameLoadSuccessDetails } from "@/components/rewind/hooks/use-frame-loading";
-
-import posthog from "posthog-js";
 import { toast } from "@/components/ui/use-toast";
 import { useTimelineFilters } from "@/components/rewind/hooks/use-timeline-filters";
 import { useScrollZoom } from "@/components/rewind/hooks/use-scroll-zoom";
@@ -46,13 +44,6 @@ import { useDateNavigation } from "@/components/rewind/hooks/use-date-navigation
 import { useTimelineKeyboard } from "@/components/rewind/hooks/use-timeline-keyboard";
 import { localFetch } from "@/lib/api";
 import { hydrateSearchResultNavigation } from "@/lib/search-result-navigation";
-import type { AppUser } from "@/lib/app-entitlement";
-import { useEnterpriseBuildStatus } from "@/lib/hooks/use-is-enterprise-build";
-import { LOCAL_EDITION } from "@/lib/local-edition";
-import {
-	shouldRestrictTimelineHistory,
-	useAuthoritativeTimelineHistoryAccess,
-} from "@/lib/hooks/use-timeline-cache";
 import { useGT, useMessages } from "gt-react";
 import { useUiLocale } from "@/lib/i18n/provider";
 
@@ -117,15 +108,6 @@ export default function Timeline({ embedded = false, onDismiss }: {
   const uiMessages = useMessages();
 	const { isMac } = usePlatform();
 	const { settings } = useSettings();
-	const enterpriseBuild = useEnterpriseBuildStatus();
-	const locallyRestrictedHistory = shouldRestrictTimelineHistory(
-		settings?.user as AppUser | null | undefined,
-		enterpriseBuild.isEnterprise,
-		LOCAL_EDITION && enterpriseBuild.resolved && !enterpriseBuild.isEnterprise,
-	);
-	const historyAccessRestricted = useAuthoritativeTimelineHistoryAccess(
-		locallyRestrictedHistory,
-	);
 	const { health } = useHealthCheck();
 	const [currentIndex, setCurrentIndex] = useState(0);
 	const [showAudioTranscript, setShowAudioTranscript] = useState(false);
@@ -219,18 +201,7 @@ export default function Timeline({ embedded = false, onDismiss }: {
 	const { frames, isLoading, error, message, fetchNextDayData, websocket } =
 		useTimelineData(currentDate, (frame) => {
 			setCurrentFrame(frame);
-		}, historyAccessRestricted, enterpriseBuild.resolved);
-
-	useEffect(() => {
-		if (!historyAccessRestricted || !currentFrame) return;
-		const timestampMs = new Date(currentFrame.timestamp).getTime();
-		if (
-			!Number.isFinite(timestampMs) ||
-			timestampMs < Date.now() - 24 * 60 * 60 * 1000
-		) {
-			setCurrentFrame(null);
-		}
-	}, [currentFrame, historyAccessRestricted, setCurrentFrame]);
+		});
 
 	// Audio-only markers advance the playhead and subtitles, but they have no
 	// image to render. Keep the nearest captured screenshot on the canvas while
@@ -723,15 +694,6 @@ export default function Timeline({ embedded = false, onDismiss }: {
 		if (startedAt === null || !readyFrame || firstFrameMeasuredRef.current) return;
 
 		firstFrameMeasuredRef.current = true;
-		posthog.capture("timeline_time_to_first_frame", {
-			measurement_version: 2,
-			duration_ms: Math.max(0, Math.round(performance.now() - startedAt)),
-			had_cache: firstFrameHadCacheRef.current,
-			frames_count: firstFrameCountRef.current,
-			frame_id: readyFrame.frameId,
-			load_mode: readyFrame.mode,
-			surface: embedded ? "home" : "overlay",
-		});
 	}, [embedded]);
 
 	const beginFirstFrameMeasurement = useCallback(() => {
@@ -804,8 +766,6 @@ export default function Timeline({ embedded = false, onDismiss }: {
 		framesFailedRef.current = 0;
 		dateChangesRef.current = 0;
 
-		posthog.capture("timeline_opened");
-
 
 		// Send session summary when timeline closes
 		return () => {
@@ -813,15 +773,6 @@ export default function Timeline({ embedded = false, onDismiss }: {
 			const loadingPercentage = sessionDuration > 0
 				? (totalLoadingTimeRef.current / sessionDuration) * 100
 				: 0;
-
-			posthog.capture("timeline_loading_time_total", {
-				session_duration_ms: Math.round(sessionDuration),
-				loading_time_ms: Math.round(totalLoadingTimeRef.current),
-				loading_percentage: Math.round(loadingPercentage * 10) / 10,
-				frames_viewed: framesViewedRef.current,
-				frames_failed: framesFailedRef.current,
-				date_changes: dateChangesRef.current,
-			});
 		};
 	}, []);
 
@@ -922,12 +873,6 @@ export default function Timeline({ embedded = false, onDismiss }: {
 		} else {
 			await showChatWithPrefill({ context, prompt: `Based on my activity from ${startTime} to ${endTime}, `, source: "timeline" });
 		}
-
-		posthog.capture("timeline_selection_to_chat", {
-			selection_duration_ms: selectionRange.end.getTime() - selectionRange.start.getTime(),
-			frames_in_selection: selectedFrames.length,
-			pipe_name: pipe?.name,
-		});
 
 		if (pipe) {
 			toast({ title: ui("{value1} {value2}", { value1: pipe.icon, value2: pipe.title }), description: ui("Running scheduled task with selection context") });
@@ -1171,7 +1116,7 @@ export default function Timeline({ embedded = false, onDismiss }: {
 	// The same Timeline component is used in both overlay and window mode.
 	// The window sizing/decoration is handled by Rust (window_api.rs).
 
-	// Retain the legacy managed timeline gate: render a placeholder and never
+	// Retain the timeline-disabled gate: render a placeholder and never
 	// mount CurrentFrameTimeline (which attaches the native Live Text overlay).
 	// This both honors the setting and prevents the VisionKit overlay from
 	// leaking a native selection layer over other windows (e.g. the chat input).
@@ -1412,7 +1357,6 @@ export default function Timeline({ embedded = false, onDismiss }: {
 						currentDate={currentDate}
 						currentTime={currentFrame ? new Date(currentFrame.timestamp) : null}
 						startAndEndDates={startAndEndDates}
-						historyAccessRestricted={historyAccessRestricted}
 						onDateChange={handleDateChange}
 						onJumpToday={handleJumpToday}
 						// Embedded timeline no longer renders a search button

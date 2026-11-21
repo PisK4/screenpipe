@@ -11,13 +11,8 @@ pub(crate) mod overlay_anchor;
 pub(crate) mod starred_sessions;
 
 use crate::{
-    analytics::{AnalyticsManager, Attribution},
     native_notification, native_shortcut_reminder,
-    store::{
-        OnboardingStore, SettingsStore, TRIAL_ACTIVATION_PAYWALL_STEP,
-        TRIAL_ACTIVATION_SUMMARY_STEP, TRIAL_ACTIVATION_UNLOCKED_STEP,
-    },
-    updates::is_enterprise_build,
+    store::{OnboardingStore, SettingsStore},
     window::{RewindWindowId, ShowRewindWindow},
 };
 #[cfg(target_os = "macos")]
@@ -38,14 +33,8 @@ pub(crate) fn install_native_timeline_bridge(app_handle: &tauri::AppHandle) {
 
 /// Log a `WebviewWindowBuilder::build()` failure with structured context.
 ///
-/// Why: Sentry events for webview build failures currently say only
-/// "failed to create webview: WebView2 error: …". Without knowing which
-/// window was being built (pipe-store, login, notifications, etc.) we
-/// can't triage.
-///
-/// Tracing's `sentry` layer (see `main.rs`) maps structured fields to
-/// Sentry tags, so `webview_label` and `webview_url` become filterable
-/// tags in the Sentry dashboard.
+/// Without knowing which window was being built (pipe-store, login,
+/// notifications, etc.) the error is hard to triage.
 ///
 /// Call at every `WebviewWindowBuilder::build()` error site instead of
 /// a bare `error!(...)`. Return the error unchanged — this function is
@@ -64,28 +53,9 @@ fn log_webview_build_failure(label: &str, url_hint: &str, err: &(impl std::fmt::
 #[cfg(all(test, target_os = "macos"))]
 mod tests {
     use super::{
-        enterprise_license_key_sha256, fallback_local_api_config, is_login_callback_scheme,
-        merge_enterprise_file_configs, normalize_enterprise_config_value,
-        persist_enterprise_device_config,
-        persist_recovered_enterprise_device_config, read_enterprise_config_from_path,
-        notification_belongs_to_overlay, recovery_anchor_license_key, save_enterprise_team_config,
-        scan_chat_entries_by_mtime, shortcut_overlay_hidden_by_choice,
-        should_resume_snoozed_overlay, EnterpriseFileConfig, RecoveredEnterpriseDeviceConfig,
+        fallback_local_api_config, is_login_callback_scheme, notification_belongs_to_overlay,
+        scan_chat_entries_by_mtime, shortcut_overlay_hidden_by_choice, should_resume_snoozed_overlay,
     };
-
-    #[test]
-    fn simplified_ui_cache_round_trips_without_becoming_fully_hidden() {
-        let mut json = serde_json::json!({"hide_app": true, "org": "example"}).as_object().unwrap().clone();
-        super::update_enterprise_ui_cache(&mut json, true, true);
-        assert_eq!(json["ui_mode"], "simplified");
-        assert_eq!(json["hide_app"], false);
-        assert_eq!(json["org"], "example");
-        super::update_enterprise_ui_cache(&mut json, true, false);
-        assert!(!json.contains_key("ui_mode"));
-        assert_eq!(json["hide_app"], true);
-        super::update_enterprise_ui_cache(&mut json, false, false);
-        assert_eq!(json["hide_app"], false);
-    }
 
     #[test]
     fn shortcut_reminder_star_hint_tracks_registered_settings() {
@@ -182,177 +152,6 @@ mod tests {
         assert!(!notification_belongs_to_overlay(None));
     }
 
-    /// The whole point of SCR-300: `gateway_url` is the ONE name the server,
-    /// this file, and all three readers use, and this is its only writer.
-    /// Assert the writer actually sets the key, that a changed URL overwrites
-    /// (the 5-minute policy poll re-asserts it, so a moved gateway must
-    /// self-heal), and that `None` leaves it alone.
-    #[test]
-    fn team_config_writes_and_updates_gateway_url() {
-        let dir = tempfile::tempdir().unwrap();
-        std::env::set_var("SCREENPIPE_DATA_DIR", dir.path());
-        let path = dir.path().join("enterprise.json");
-        let read = || -> serde_json::Value {
-            serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap()
-        };
-
-        save_enterprise_team_config(
-            Some(true),
-            Some(true),
-            None,
-            Some("https://gw.acme.com/api/enterprise/v1/".to_string()),
-        )
-        .unwrap();
-        // Trailing slash trimmed, matching what the three readers expect.
-        assert_eq!(
-            read()["gateway_url"],
-            "https://gw.acme.com/api/enterprise/v1"
-        );
-
-        // Gateway moved: the next poll overwrites it.
-        save_enterprise_team_config(None, None, None, Some("https://gw2.acme.com".to_string()))
-            .unwrap();
-        assert_eq!(read()["gateway_url"], "https://gw2.acme.com");
-
-        // Hosted org / older backend omits the field: leave the key as-is
-        // rather than silently sending clients to the hosted base.
-        save_enterprise_team_config(None, None, Some("sk_ent_abc".to_string()), None).unwrap();
-        assert_eq!(read()["gateway_url"], "https://gw2.acme.com");
-        assert_eq!(read()["team_api_token"], "sk_ent_abc");
-
-        // Junk is refused, not written.
-        save_enterprise_team_config(None, None, None, Some("not a url".to_string())).unwrap();
-        assert_eq!(read()["gateway_url"], "https://gw2.acme.com");
-
-        // Empty string is the explicit "clear it" signal (binding removed).
-        save_enterprise_team_config(None, None, None, Some(String::new())).unwrap();
-        assert!(read()["gateway_url"].is_null());
-
-        persist_recovered_enterprise_device_config(
-            "rejected-key",
-            "replacement-key",
-            Some("https://new.example/api/enterprise/ingest"),
-        )
-        .unwrap();
-        let persisted = read();
-        assert_eq!(
-            persisted["credential_recovery"]["replaces_license_key_sha256"],
-            enterprise_license_key_sha256("rejected-key")
-        );
-        assert_eq!(
-            persisted["credential_recovery"]["license_key"],
-            "replacement-key"
-        );
-        assert_ne!(
-            persisted["credential_recovery"]["replaces_license_key_sha256"],
-            "rejected-key"
-        );
-
-        persist_enterprise_device_config(Some("manual-key"), None).unwrap();
-        assert!(read().get("credential_recovery").is_none());
-
-        std::env::remove_var("SCREENPIPE_DATA_DIR");
-    }
-
-    #[test]
-    fn bundled_config_accepts_only_its_matching_recovery_record() {
-        let bundled = EnterpriseFileConfig {
-            license_key: Some("bundled-rejected-key".to_string()),
-            ingest_url: Some("https://old.example/api/enterprise/ingest".to_string()),
-            recovered_device_config: None,
-        };
-        let user = EnterpriseFileConfig {
-            license_key: Some("replacement-key".to_string()),
-            ingest_url: Some("https://new.example/api/enterprise/ingest".to_string()),
-            recovered_device_config: Some(RecoveredEnterpriseDeviceConfig {
-                replaces_license_key_sha256: enterprise_license_key_sha256("bundled-rejected-key"),
-                license_key: "replacement-key".to_string(),
-                ingest_url: Some("https://new.example/api/enterprise/ingest".to_string()),
-            }),
-        };
-
-        let recovered = merge_enterprise_file_configs(Some(bundled.clone()), Some(user.clone()));
-        assert_eq!(recovered.license_key.as_deref(), Some("replacement-key"));
-        assert_eq!(
-            recovered.ingest_url.as_deref(),
-            Some("https://new.example/api/enterprise/ingest")
-        );
-
-        let updated_mdm = EnterpriseFileConfig {
-            license_key: Some("new-mdm-key".to_string()),
-            ..bundled
-        };
-        let authoritative = merge_enterprise_file_configs(Some(updated_mdm), Some(user));
-        assert_eq!(authoritative.license_key.as_deref(), Some("new-mdm-key"));
-        assert_eq!(
-            authoritative.ingest_url.as_deref(),
-            Some("https://old.example/api/enterprise/ingest")
-        );
-
-        assert_eq!(
-            recovery_anchor_license_key(Some("bundled-rejected-key"), "recovered-key-now-rejected"),
-            "bundled-rejected-key"
-        );
-        assert_eq!(
-            recovery_anchor_license_key(None, "unbundled-rejected-key"),
-            "unbundled-rejected-key"
-        );
-    }
-
-    #[test]
-    fn enterprise_json_parses_license_and_ingest_url() {
-        let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("enterprise.json");
-
-        // Both fields (sign-in auto-config or full MDM drop).
-        std::fs::write(
-            &path,
-            r#"{"license_key":"ENT-AAAA-BBBB-CCCC-DDDD","ingest_url":"http://192.168.10.161:3000/api/enterprise/ingest"}"#,
-        )
-        .unwrap();
-        let cfg = read_enterprise_config_from_path(&path).unwrap();
-        assert_eq!(cfg.license_key.as_deref(), Some("ENT-AAAA-BBBB-CCCC-DDDD"));
-        assert_eq!(
-            cfg.ingest_url.as_deref(),
-            Some("http://192.168.10.161:3000/api/enterprise/ingest")
-        );
-
-        // Legacy file: license only — ingest stays None (default base applies).
-        std::fs::write(&path, r#"{"license_key":"ENT-AAAA-BBBB-CCCC-DDDD"}"#).unwrap();
-        let cfg = read_enterprise_config_from_path(&path).unwrap();
-        assert!(cfg.ingest_url.is_none());
-        assert!(!cfg.is_empty());
-
-        // URL-only file: valid "MDM points at the control plane, sign-in
-        // supplies the license" deployment.
-        std::fs::write(&path, r#"{"ingest_url":"https://cp.acme.com/api/enterprise/ingest"}"#)
-            .unwrap();
-        let cfg = read_enterprise_config_from_path(&path).unwrap();
-        assert!(cfg.license_key.is_none());
-        assert_eq!(
-            cfg.ingest_url.as_deref(),
-            Some("https://cp.acme.com/api/enterprise/ingest")
-        );
-
-        // Blank/whitespace values are treated as absent, not empty strings.
-        std::fs::write(&path, r#"{"license_key":"  ","ingest_url":""}"#).unwrap();
-        let cfg = read_enterprise_config_from_path(&path).unwrap();
-        assert!(cfg.is_empty());
-    }
-
-    #[test]
-    fn registry_enterprise_key_ignores_blank_values() {
-        assert_eq!(
-            normalize_enterprise_config_value(Some("  ENT-REGISTRY-KEY  ".to_string())),
-            Some("ENT-REGISTRY-KEY".to_string())
-        );
-        assert_eq!(
-            normalize_enterprise_config_value(Some("   ".to_string())),
-            None
-        );
-        assert_eq!(normalize_enterprise_config_value(None), None);
-    }
-
     #[test]
     fn chat_entries_missing_dir_is_empty() {
         // First run (no chats dir yet) must be a clean empty list, not an error.
@@ -422,51 +221,6 @@ mod tests {
         let v = fallback_local_api_config(Some("sp-cold-spawn-test".to_string()), 3041);
         assert_eq!(v["port"], 3041);
     }
-}
-
-#[tauri::command]
-#[specta::specta]
-pub fn is_enterprise_build_cmd(app_handle: tauri::AppHandle) -> bool {
-    is_enterprise_build(&app_handle)
-}
-
-/// Whether the running local API currently enforces the rolling history window.
-/// This is the authoritative app-wide value shared by every webview and backend
-/// route, so detached windows do not depend on duplicating account hydration.
-#[tauri::command]
-#[specta::specta]
-pub fn is_history_access_restricted(
-    state: tauri::State<'_, crate::recording::RecordingState>,
-) -> bool {
-    state.history_access.is_restricted()
-}
-
-/// Whether an automated environment has force-disabled telemetry
-/// (`SCREENPIPE_DISABLE_TELEMETRY` / `GITHUB_ACTIONS` / `CI`).
-///
-/// The Rust senders already consult
-/// [`screenpipe_engine::analytics::telemetry_disabled_by_env`] directly, but the
-/// webview cannot: its PostHog gate in `app/providers.tsx` only sees build-time
-/// `process.env`, so a runtime env var never reaches it. Without this command a
-/// CI run of the shipped bundle still fires `$identify` and mints a real
-/// PostHog person — which is exactly how the Docker AppImage smoke test came to
-/// account for a quarter of weekly "app users".
-#[tauri::command]
-#[specta::specta]
-pub fn is_telemetry_disabled_by_env() -> bool {
-    screenpipe_engine::analytics::telemetry_disabled_by_env()
-}
-
-/// Return the website UTM attribution already resolved at app startup.
-///
-/// This is read-only and never triggers another network request. Analytics can
-/// be disabled before the manager is installed, so absence is a normal result.
-#[tauri::command]
-#[specta::specta]
-pub async fn get_onboarding_attribution(app_handle: tauri::AppHandle) -> Option<Attribution> {
-    let analytics = app_handle.try_state::<std::sync::Arc<AnalyticsManager>>()?;
-    let analytics = std::sync::Arc::clone(&analytics);
-    analytics.attribution_snapshot().await
 }
 
 /// Return the macOS bundle identifier of the running app
@@ -729,407 +483,6 @@ pub fn set_cloud_media_analysis_skill(enabled: bool) -> Result<(), String> {
     Ok(())
 }
 
-/// Everything `enterprise.json` can carry. `license_key` activates the
-/// telemetry pipeline; `ingest_url` re-bases every enterprise endpoint
-/// (control_plane_base derives the origin), which is how on-prem / staging
-/// control planes work without env vars. Both optional — a file with only
-/// `ingest_url` is a valid "MDM points the device at the control plane,
-/// sign-in supplies the license" deployment.
-#[derive(Debug, Clone, Default)]
-pub struct EnterpriseFileConfig {
-    pub license_key: Option<String>,
-    pub ingest_url: Option<String>,
-    recovered_device_config: Option<RecoveredEnterpriseDeviceConfig>,
-}
-
-#[derive(Debug, Clone)]
-struct RecoveredEnterpriseDeviceConfig {
-    replaces_license_key_sha256: String,
-    license_key: String,
-    ingest_url: Option<String>,
-}
-
-impl EnterpriseFileConfig {
-    /// Assertion helper for the `enterprise.json` parser tests — production
-    /// code branches on the individual fields instead.
-    #[cfg(test)]
-    pub fn is_empty(&self) -> bool {
-        self.license_key.is_none() && self.ingest_url.is_none()
-    }
-}
-
-fn enterprise_license_key_sha256(license_key: &str) -> String {
-    format!("{:x}", Sha256::digest(license_key.trim().as_bytes()))
-}
-
-fn recovery_anchor_license_key<'a>(
-    bundled_license_key: Option<&'a str>,
-    rejected_license_key: &'a str,
-) -> &'a str {
-    bundled_license_key.unwrap_or(rejected_license_key)
-}
-
-#[cfg(any(test, target_os = "windows"))]
-fn normalize_enterprise_config_value(value: Option<String>) -> Option<String> {
-    value
-        .map(|value| value.trim().to_string())
-        .filter(|value| !value.is_empty())
-}
-
-/// Preserve bundled/MDM precedence except for a recovery record tied to the
-/// exact bundled key it replaces. A later MDM key automatically wins because
-/// its fingerprint no longer matches.
-fn merge_enterprise_file_configs(
-    bundled: Option<EnterpriseFileConfig>,
-    user: Option<EnterpriseFileConfig>,
-) -> EnterpriseFileConfig {
-    let Some(mut bundled) = bundled else {
-        return user.unwrap_or_default();
-    };
-    let Some(bundled_key) = bundled.license_key.as_deref() else {
-        return bundled;
-    };
-    let Some(recovered) = user.and_then(|user| user.recovered_device_config) else {
-        return bundled;
-    };
-    if recovered.replaces_license_key_sha256 != enterprise_license_key_sha256(bundled_key) {
-        return bundled;
-    }
-
-    bundled.license_key = Some(recovered.license_key);
-    if recovered.ingest_url.is_some() {
-        bundled.ingest_url = recovered.ingest_url;
-    }
-    info!("enterprise: applied persisted credential recovery over bundled config");
-    bundled
-}
-
-#[cfg(target_os = "windows")]
-fn read_enterprise_config_from_windows_registry() -> Option<EnterpriseFileConfig> {
-    use winreg::enums::{HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_32KEY, KEY_WOW64_64KEY};
-    use winreg::RegKey;
-
-    let hklm = RegKey::predef(HKEY_LOCAL_MACHINE);
-    // Intune runs 64-bit PowerShell by default, but older deployment scripts
-    // may have written through a 32-bit host. Prefer the documented 64-bit view
-    // and fall back to the 32-bit view so upgrades do not strand those fleets.
-    for view in [KEY_WOW64_64KEY, KEY_WOW64_32KEY] {
-        let Ok(key) = hklm.open_subkey_with_flags("SOFTWARE\\screenpipe", KEY_READ | view) else {
-            continue;
-        };
-        let license_key = normalize_enterprise_config_value(
-            key.get_value::<String, _>("EnterpriseLicenseKey").ok(),
-        );
-        if license_key.is_some() {
-            info!(
-                "enterprise: license key loaded from HKLM\\SOFTWARE\\screenpipe ({})",
-                if view == KEY_WOW64_64KEY {
-                    "64-bit view"
-                } else {
-                    "32-bit view"
-                }
-            );
-            return Some(EnterpriseFileConfig {
-                license_key,
-                ..EnterpriseFileConfig::default()
-            });
-        }
-    }
-    None
-}
-
-#[cfg(not(target_os = "windows"))]
-fn read_enterprise_config_from_windows_registry() -> Option<EnterpriseFileConfig> {
-    None
-}
-
-/// Read an administrator-deployed config. An executable-adjacent file is the
-/// explicit cross-platform contract and therefore wins as a complete config;
-/// the Windows registry is the documented Intune fallback when no such file is
-/// bundled.
-fn read_enterprise_config_from_deployment() -> Option<EnterpriseFileConfig> {
-    read_enterprise_config_from_exe_dir().or_else(read_enterprise_config_from_windows_registry)
-}
-
-/// Read enterprise device config. Bundled/MDM config is authoritative unless
-/// the user file carries a validated recovery for that exact deployed key.
-pub fn get_enterprise_file_config() -> EnterpriseFileConfig {
-    let bundled = read_enterprise_config_from_deployment();
-    let user_path = screenpipe_core::paths::default_screenpipe_data_dir().join("enterprise.json");
-    let user = if user_path.exists() {
-        info!(
-            "enterprise: checking user config at {}",
-            user_path.display()
-        );
-        read_enterprise_config_from_path(&user_path)
-    } else {
-        None
-    };
-    if bundled.is_none() && user.is_none() {
-        info!("enterprise: no deployed or user enterprise config found");
-    }
-    merge_enterprise_file_configs(bundled, user)
-}
-
-/// Read the enterprise license key from deployment config (`enterprise.json`
-/// or the documented Windows registry value) and the user recovery config.
-/// Returns None if no valid key is found.
-#[tauri::command]
-#[specta::specta]
-pub fn get_enterprise_license_key() -> Option<String> {
-    get_enterprise_file_config().license_key
-}
-
-fn read_enterprise_config_from_exe_dir() -> Option<EnterpriseFileConfig> {
-    let exe = match std::env::current_exe() {
-        Ok(e) => e,
-        Err(e) => {
-            warn!("enterprise: failed to get current_exe: {}", e);
-            return None;
-        }
-    };
-    let exe_dir = exe.parent()?;
-
-    let config_path = exe_dir.join("enterprise.json");
-
-    #[cfg(target_os = "macos")]
-    let config_path = if config_path.exists() {
-        config_path
-    } else {
-        exe_dir.join("../Resources/enterprise.json")
-    };
-
-    if !config_path.exists() {
-        info!(
-            "enterprise: no enterprise.json at {}",
-            config_path.display()
-        );
-        return None;
-    }
-
-    read_enterprise_config_from_path(&config_path)
-}
-
-fn read_enterprise_config_from_path(path: &std::path::Path) -> Option<EnterpriseFileConfig> {
-    info!("enterprise: found enterprise.json at {}", path.display());
-
-    let contents = match std::fs::read_to_string(path) {
-        Ok(c) => c,
-        Err(e) => {
-            error!("enterprise: failed to read {}: {}", path.display(), e);
-            return None;
-        }
-    };
-    let parsed: serde_json::Value = match serde_json::from_str(&contents) {
-        Ok(v) => v,
-        Err(e) => {
-            error!("enterprise: failed to parse enterprise.json: {}", e);
-            return None;
-        }
-    };
-    let string_field = |name: &str| {
-        parsed
-            .get(name)
-            .and_then(|v| v.as_str())
-            .map(|s| s.trim().to_string())
-            .filter(|s| !s.is_empty())
-    };
-    let cfg = EnterpriseFileConfig {
-        license_key: string_field("license_key"),
-        ingest_url: string_field("ingest_url"),
-        recovered_device_config: parsed
-            .get("credential_recovery")
-            .and_then(|value| value.as_object())
-            .and_then(|recovery| {
-                let string = |name: &str| {
-                    recovery
-                        .get(name)
-                        .and_then(|value| value.as_str())
-                        .map(str::trim)
-                        .filter(|value| !value.is_empty())
-                        .map(str::to_string)
-                };
-                Some(RecoveredEnterpriseDeviceConfig {
-                    replaces_license_key_sha256: string("replaces_license_key_sha256")?,
-                    license_key: string("license_key")?,
-                    ingest_url: string("ingest_url"),
-                })
-            }),
-    };
-
-    match &cfg.license_key {
-        Some(k) => info!(
-            "enterprise: license key loaded ({}...)",
-            &k[..k.len().min(8)]
-        ),
-        None => info!("enterprise: enterprise.json has no 'license_key' field"),
-    }
-    if let Some(url) = &cfg.ingest_url {
-        info!("enterprise: ingest url from enterprise.json: {}", url);
-    }
-
-    Some(cfg)
-}
-
-/// Merge-write device config fields into `~/.screenpipe/enterprise.json`,
-/// preserving any other keys already in the file. Used by the in-app
-/// license prompt and by the sign-in-driven auto-config
-/// (enterprise/device_config.rs).
-fn persist_enterprise_device_config_inner(
-    license_key: Option<&str>,
-    ingest_url: Option<&str>,
-    replaces_license_key: Option<&str>,
-) -> Result<(), String> {
-    let dir = screenpipe_core::paths::default_screenpipe_data_dir();
-    let path = dir.join("enterprise.json");
-    crate::enterprise_config_file::update(&path, |json| {
-        if let Some(key) = license_key {
-            json.insert(
-                "license_key".to_string(),
-                serde_json::Value::String(key.to_string()),
-            );
-        }
-        if let Some(url) = ingest_url {
-            json.insert(
-                "ingest_url".to_string(),
-                serde_json::Value::String(url.to_string()),
-            );
-        }
-        if let Some(replaced) = replaces_license_key {
-            let mut recovery = serde_json::json!({
-                "replaces_license_key_sha256": enterprise_license_key_sha256(replaced),
-                "license_key": license_key.expect("recovery includes a replacement key"),
-            });
-            if let Some(url) = ingest_url {
-                recovery["ingest_url"] = serde_json::Value::String(url.to_string());
-            }
-            json.insert("credential_recovery".to_string(), recovery);
-        } else if license_key.is_some() {
-            json.remove("credential_recovery");
-        }
-        Ok(())
-    })?;
-
-    info!("enterprise: device config saved to {}", path.display());
-    Ok(())
-}
-
-pub fn persist_enterprise_device_config(
-    license_key: Option<&str>,
-    ingest_url: Option<&str>,
-) -> Result<(), String> {
-    persist_enterprise_device_config_inner(license_key, ingest_url, None)
-}
-
-pub fn persist_recovered_enterprise_device_config(
-    replaced_license_key: &str,
-    license_key: &str,
-    ingest_url: Option<&str>,
-) -> Result<(), String> {
-    // A user recovery overlays the executable-adjacent file. Keep every
-    // subsequent rotation tied to that immutable source key so recovery B can
-    // replace recovery A without making the overlay disappear on restart.
-    let bundled_license_key =
-        read_enterprise_config_from_deployment().and_then(|cfg| cfg.license_key);
-    let recovery_anchor =
-        recovery_anchor_license_key(bundled_license_key.as_deref(), replaced_license_key);
-    persist_enterprise_device_config_inner(Some(license_key), ingest_url, Some(recovery_anchor))
-}
-
-/// Save the enterprise license key to `~/.screenpipe/enterprise.json`.
-/// Used by the in-app prompt when enterprise.json is not deployed via MDM.
-#[tauri::command]
-#[specta::specta]
-pub fn save_enterprise_license_key(license_key: String) -> Result<(), String> {
-    let bundled_key = read_enterprise_config_from_deployment().and_then(|cfg| cfg.license_key);
-    match bundled_key
-        .as_deref()
-        .filter(|key| *key != license_key.as_str())
-    {
-        Some(replaced) => persist_recovered_enterprise_device_config(replaced, &license_key, None),
-        None => persist_enterprise_device_config(Some(&license_key), None),
-    }
-}
-
-/// Persist the resolved "hide app UI" decision into `~/.screenpipe/enterprise.json`
-/// so the NEXT launch starts hidden *before* any window is created.
-///
-/// `is_app_ui_hidden()` is true for the running session as soon as the policy
-/// is pushed (the hidden sections live in a process global), but Rust resolves
-/// it on the very first window-gate check at startup — before the frontend has
-/// fetched the network policy. Mirroring the decision into the same file that
-/// `enterprise_policy::enterprise_json_hides_app_ui()` already reads at boot
-/// closes that gap, so a managed-background device never flashes its UI on
-/// subsequent launches.
-///
-/// We only ever touch the user-writable file; a bundled MDM `enterprise.json`
-/// (checked first at boot) keeps precedence. To avoid littering consumer
-/// machines we skip writing a `false` when there's nothing to clear.
-fn update_enterprise_ui_cache(json: &mut serde_json::Map<String, serde_json::Value>, hidden: bool, simplified: bool) {
-    if simplified {
-        json.insert("ui_mode".into(), serde_json::json!("simplified"));
-    } else if json.get("ui_mode").and_then(|value| value.as_str()) == Some("simplified") {
-        json.remove("ui_mode");
-    }
-    if (hidden && !simplified) || json.contains_key("hide_app") {
-        json.insert("hide_app".into(), serde_json::json!(hidden && !simplified));
-    }
-}
-
-fn persist_enterprise_hide_app(hidden: bool) {
-    let simplified = crate::enterprise_policy::is_simplified_ui();
-    let path = screenpipe_core::paths::default_screenpipe_data_dir().join("enterprise.json");
-    match crate::enterprise_config_file::update(&path, |json| {
-        update_enterprise_ui_cache(json, hidden, simplified);
-        Ok(())
-    }) {
-        Ok(true) => info!(
-            "enterprise: persisted hide_app={} to {}",
-            hidden,
-            path.display()
-        ),
-        Ok(false) => {}
-        Err(error) => warn!("enterprise: failed to persist hide_app: {error}"),
-    }
-}
-
-/// Reconcile the live app + the next-boot config with the current enterprise
-/// hidden-UI policy. The frontend calls this right after pushing a freshly
-/// fetched policy via `set_enterprise_policy`, so the moment an admin turns on
-/// "hide app", the windows already on screen are retracted and the dock icon
-/// drops — without waiting for a restart. Best-effort: never returns an error.
-/// Returns the resolved visibility so onboarding can stop after permissions
-/// instead of entering UI-only setup steps on a managed-background device.
-#[tauri::command]
-#[specta::specta]
-pub fn apply_enterprise_ui_visibility(app: tauri::AppHandle) -> bool {
-    let hidden = crate::enterprise_policy::is_app_ui_hidden();
-    persist_enterprise_hide_app(hidden);
-    crate::window::enforce_enterprise_ui_visibility(&app);
-    hidden
-}
-
-/// Read the enterprise admin API token (`team_api_token`) from
-/// `~/.screenpipe/enterprise.json`. Returns None when the file is
-/// missing, malformed, or the field is empty.
-///
-/// Used by the Settings → Enterprise → Admin API token card to render
-/// "configured" state without round-tripping the plaintext value through
-/// the React state. The token itself is treated as a secret: the
-/// frontend only learns "yes there's a value" via this getter, never
-/// gets the value back.
-#[tauri::command]
-#[specta::specta]
-pub fn get_enterprise_team_api_token() -> Option<String> {
-    let path = screenpipe_core::paths::default_screenpipe_data_dir().join("enterprise.json");
-    let raw = std::fs::read_to_string(&path).ok()?;
-    let parsed: serde_json::Value = serde_json::from_str(&raw).ok()?;
-    parsed
-        .get("team_api_token")
-        .and_then(|t| t.as_str())
-        .filter(|s| !s.is_empty())
-        .map(String::from)
-}
 
 /// Read the user's screenpipe cloud session JWT.
 ///
@@ -1192,14 +545,6 @@ pub async fn set_cloud_token(
     if supplied_non_empty && normalized.is_none() {
         return Err("invalid_cloud_session_token".to_string());
     }
-    let previous_token = state.cloud_token.load_full();
-    let account_changed = match (
-        previous_token.as_deref().and_then(crate::acquisition_handoff::subject),
-        normalized.as_deref().and_then(crate::acquisition_handoff::subject),
-    ) {
-        (Some(previous), Some(next)) => previous != next,
-        _ => previous_token.as_ref() != &normalized,
-    };
     let should_clear_pi_auth = normalized.is_none();
     // Unblock cloud calls for THIS session first — the ArcSwap + cache are the
     // runtime source of truth, so a failed durable write below never breaks an
@@ -1208,56 +553,12 @@ pub async fn set_cloud_token(
         .cloud_token
         .store(std::sync::Arc::new(normalized.clone()));
 
-    // Entering managed mode must stop a personal recording before native
-    // organization/seat verification can grant the new account access.
-    if crate::app_mode::is_managed(&app)
-        && (account_changed || !crate::enterprise_policy::recording_authorized())
-    {
-        crate::enterprise_recording_access::revoke_enterprise_recording(&app).await?;
-    }
-
     // Sign-out: scrub the screenpipe token from pi's auth files before the
     // fallible secret-store write so the on-disk copies never outlive the
     // session even if persistence below fails.
     if should_clear_pi_auth {
-        state.deferred_account_start.cancel();
         if let Err(e) = crate::pi::clear_screenpipe_auth_token_files() {
             warn!("failed to clear pi screenpipe auth token: {}", e);
-        }
-    }
-
-    // `loadUser` writes the fresh plan before calling this command. Refresh the
-    // already-running pipe manager before any fallible persistence.
-    let settings = crate::store::SettingsStore::get(&app).ok().flatten();
-    // 缺少设置时也遵循本地个人版策略，组织模式仍保守限制。
-    let restrict_paid_features = settings
-        .as_ref()
-        .map(|settings| settings.restricts_paid_local_features())
-        .unwrap_or_else(|| !crate::local_edition::personal_access_for_app(&app));
-    if let Some(settings) = settings.as_ref() {
-        crate::recording::refresh_history_access_policy(&state.history_access, settings);
-    } else {
-        // 缺少设置时沿用同一构建策略，本地版不因令牌刷新恢复商业历史限制。
-        let managed = crate::app_mode::is_managed(&app);
-        state.history_access.set_last_24_hours(
-            crate::recording::history_access_restricted(
-                managed,
-                true,
-                crate::local_edition::ENABLED && !managed,
-            ),
-        );
-    }
-    let pipe_manager = {
-        let server = state.server.lock().await;
-        server.as_ref().map(|core| core.pipe_manager.clone())
-    };
-    if let Some(pipe_manager) = pipe_manager {
-        let mut pipe_manager = pipe_manager.lock().await;
-        if pipe_manager.set_max_non_template_pipes(restrict_paid_features.then_some(2)) {
-            pipe_manager
-                .load_pipes()
-                .await
-                .map_err(|e| format!("failed to reload pipes after plan change: {e}"))?;
         }
     }
 
@@ -1269,87 +570,7 @@ pub async fn set_cloud_token(
     let persistence_result = crate::auth_token::store_cloud_token(normalized.as_deref())
         .await
         .map_err(|e| format!("failed to persist cloud token to secret store: {e}"));
-    if !should_clear_pi_auth {
-        // `loadUser` calls this after saving verified account data. Both
-        // in-process token caches are now updated, even if persistence failed.
-        // Resume native startup without relying on a frontend gate transition.
-        crate::recording::resume_deferred_account_start(app.clone());
-    }
     persistence_result
-}
-
-/// Persist the user's enterprise admin status, team API token, and the org's
-/// team API base URL. The Enterprise app uses the role/license/token fields to
-/// decide whether to inject `screenpipe-team`; the native CLI resolves the API
-/// base and token from the same file when that skill invokes it.
-///
-/// Called by the frontend right after a policy fetch confirms admin
-/// role. Storing this alongside the license key in `enterprise.json`
-/// keeps the Enterprise app and native CLI on one local configuration contract
-/// without a Tauri round-trip.
-///
-/// All fields are optional so callers can update one at a time —
-/// e.g. revoke admin without wiping the cached team token, or refresh
-/// just the token after a rotation. To FORCE a field to null, pass
-/// an empty string for strings or `false` for `is_admin`/`license_active`.
-#[tauri::command]
-#[specta::specta]
-pub fn save_enterprise_team_config(
-    is_admin: Option<bool>,
-    license_active: Option<bool>,
-    team_api_token: Option<String>,
-    gateway_url: Option<String>,
-) -> Result<(), String> {
-    let dir = screenpipe_core::paths::default_screenpipe_data_dir();
-    let path = dir.join("enterprise.json");
-    let token_set = team_api_token.is_some();
-    let url_set = gateway_url.is_some();
-    crate::enterprise_config_file::update(&path, |json| {
-        if let Some(v) = is_admin {
-            json.insert("is_admin".to_string(), serde_json::Value::Bool(v));
-        }
-        if let Some(v) = license_active {
-            json.insert("license_active".to_string(), serde_json::Value::Bool(v));
-        }
-        if let Some(t) = team_api_token.as_ref() {
-            json.insert(
-                "team_api_token".to_string(),
-                if t.is_empty() {
-                    serde_json::Value::Null
-                } else {
-                    serde_json::Value::String(t.clone())
-                },
-            );
-        }
-        // The org's team-API base (a gateway org's `gateway_url`). Every client
-        // reads this key; the 5-minute policy poll re-asserts it, so a changed
-        // gateway URL propagates without user action. Only http(s) values are
-        // written — a junk value would silently redirect all three readers.
-        if let Some(u) = gateway_url.as_deref() {
-            let u = u.trim();
-            if u.is_empty() {
-                json.insert("gateway_url".to_string(), serde_json::Value::Null);
-            } else if u.starts_with("http://") || u.starts_with("https://") {
-                json.insert(
-                    "gateway_url".to_string(),
-                    serde_json::Value::String(u.trim_end_matches('/').to_string()),
-                );
-            } else {
-                warn!("enterprise: ignoring non-http gateway_url: {}", u);
-            }
-        }
-        Ok(())
-    })?;
-
-    info!(
-        "enterprise: team config saved to {} (is_admin set: {}, license_active set: {}, token set: {}, url set: {})",
-        path.display(),
-        is_admin.is_some(),
-        license_active.is_some(),
-        token_set,
-        url_set
-    );
-    Ok(())
 }
 
 #[tauri::command]
@@ -1543,11 +764,6 @@ pub fn set_tray_health_icon(app_handle: tauri::AppHandle) {
 #[specta::specta]
 pub fn show_main_window(app_handle: tauri::AppHandle) {
     info!("show_main_window called");
-    if crate::enterprise_policy::is_app_ui_hidden() {
-        info!("enterprise: suppressing main window in hidden UI mode");
-        return;
-    }
-
     set_main_close_in_progress(false);
     let window_to_show = ShowRewindWindow::Main;
 
@@ -2988,41 +2204,9 @@ pub async fn complete_onboarding(app_handle: tauri::AppHandle) -> Result<(), Str
         attempt_id,
         receipt.as_ref().unwrap_or(&serde_json::Value::Null)
     );
-    // Capture only after persistence succeeds. The task belongs to the native
-    // process and survives the onboarding webview being destroyed below.
-    if let (Some(properties), Some(analytics)) = (
-        receipt,
-        app_handle.try_state::<std::sync::Arc<AnalyticsManager>>(),
-    ) {
-        let analytics = std::sync::Arc::clone(&analytics);
-        tauri::async_runtime::spawn(async move {
-            match tokio::time::timeout(
-                std::time::Duration::from_secs(10),
-                analytics.send_event("onboarding_completed", Some(properties)),
-            )
-            .await
-            {
-                Ok(Ok(())) => {}
-                Ok(Err(error)) => tracing::warn!(%error, "onboarding completion receipt failed"),
-                Err(_) => tracing::warn!("onboarding completion receipt timed out"),
-            }
-        });
-    }
-
     crate::first_run_summary::arm(&app_handle)
         .map_err(|error| onboarding_completion_failure("arm_summary", &attempt_id, &error))?;
     let _ = refresh_tray_menu(app_handle.clone()).await;
-
-    // Hidden UI applies to the main app, but incomplete onboarding remains
-    // visible long enough to finish permissions. Once onboarding completes,
-    // close that sole exemption without trying to open Home.
-    if crate::enterprise_policy::is_app_ui_hidden() {
-        close_window(app_handle.clone(), ShowRewindWindow::Onboarding)
-            .await
-            .map_err(|error| onboarding_completion_failure("close_setup", &attempt_id, &error))?;
-        info!("enterprise: onboarding completed; keeping main UI hidden");
-        return Ok(());
-    }
 
     // Setup ends at Home. It no longer builds a first Live View, so opening
     // Brain would land the user on an empty container before anything has been
@@ -3068,36 +2252,10 @@ pub async fn reset_onboarding(app_handle: tauri::AppHandle) -> Result<(), String
 #[tauri::command]
 #[specta::specta]
 pub async fn set_onboarding_step(app_handle: tauri::AppHandle, step: String) -> Result<(), String> {
-    let previous_step = OnboardingStore::get(&app_handle)
-        .ok()
-        .flatten()
-        .and_then(|onboarding| onboarding.current_step);
     OnboardingStore::update(&app_handle, |onboarding| {
         onboarding.current_step = Some(step.clone());
-        if step == TRIAL_ACTIVATION_SUMMARY_STEP
-            && crate::store::trial_activation_dev_force_enabled()
-        {
-            onboarding.trial_activation_fresh_install = true;
-        }
     })?;
-    let _ = refresh_tray_menu(app_handle.clone()).await;
-
-    if !crate::should_skip_onboarding() && step == TRIAL_ACTIVATION_PAYWALL_STEP {
-        let state = app_handle.state::<crate::recording::RecordingState>();
-        crate::recording::stop_capture(state, app_handle.clone()).await?;
-        let _ = app_handle.emit("trial-activation-state", "paywall");
-    } else if step == TRIAL_ACTIVATION_UNLOCKED_STEP
-        && previous_step.as_deref() == Some(TRIAL_ACTIVATION_PAYWALL_STEP)
-    {
-        let _ = app_handle.emit("trial-activation-state", "trial-unlocked");
-        let recording_app = app_handle.clone();
-        tauri::async_runtime::spawn(async move {
-            let state = recording_app.state::<crate::recording::RecordingState>();
-            if let Err(error) = crate::spawn_screenpipe(state, recording_app.clone(), None).await {
-                warn!("failed to restart capture after trial activation: {error}");
-            }
-        });
-    }
+    let _ = refresh_tray_menu(app_handle).await;
     Ok(())
 }
 
@@ -3375,7 +2533,6 @@ fn shortcut_reminder_payload(
     settings: &crate::store::SettingsStore,
 ) -> serde_json::Map<String, serde_json::Value> {
     let mut map = serde_json::Map::new();
-    map.insert("simplifiedUI".into(), serde_json::json!(crate::enterprise_policy::is_simplified_ui().to_string()));
     map.insert(
         "overlay".to_string(),
         serde_json::Value::String(shortcut_reminder_label(
@@ -3491,7 +2648,7 @@ pub(crate) async fn maybe_show_shortcut_reminder_on_startup(
     let mut store = crate::store::SettingsStore::get(&app_handle)?.unwrap_or_default();
     let now_unix = chrono::Utc::now().timestamp();
     if shortcut_overlay_hidden_by_choice(
-        store.show_shortcut_overlay || crate::enterprise_policy::is_simplified_ui(),
+        store.show_shortcut_overlay,
         store.shortcut_overlay_snoozed_until,
         now_unix,
     ) {
@@ -3539,7 +2696,7 @@ pub async fn show_shortcut_reminder(
     let mut store = crate::store::SettingsStore::get(&app_handle)?.unwrap_or_default();
     let now_unix = chrono::Utc::now().timestamp();
     if shortcut_overlay_hidden_by_choice(
-        store.show_shortcut_overlay || crate::enterprise_policy::is_simplified_ui(),
+        store.show_shortcut_overlay,
         store.shortcut_overlay_snoozed_until,
         now_unix,
     ) {
@@ -3577,25 +2734,13 @@ pub(crate) async fn show_shortcut_reminder_impl(
 
     info!("show_shortcut_reminder called");
 
-    let trial_locked = !crate::should_skip_onboarding()
-        && !crate::local_edition::personal_access_for_app(&app_handle)
-        && OnboardingStore::get(&app_handle)
-            .ok()
-            .flatten()
-            .unwrap_or_default()
-            .blocks_trial_activation_app();
-    if trial_locked {
-        info!("trial activation: suppressed shortcut reminder overlay");
-        return Ok(());
-    }
-
     // The screenpipe shortcut only opens the timeline/rewind overlay, so the
     // reminder is pointless when the timeline is disabled. Suppress it here so
     // every caller (startup, settings toggles, shortcut edits) is covered.
     let store = crate::store::SettingsStore::get(&app_handle)
         .unwrap_or_default()
         .unwrap_or_default();
-    if respect_timeline_disabled && store.recording.disable_timeline && !crate::enterprise_policy::is_simplified_ui() {
+    if respect_timeline_disabled && store.recording.disable_timeline {
         info!("timeline disabled: skipping shortcut reminder overlay");
         return Ok(());
     }
@@ -3672,11 +2817,6 @@ pub(crate) async fn show_shortcut_reminder_impl(
             }
             let native_payload = serde_json::Value::Object(map).to_string();
             if native_shortcut_reminder::show(Some(&native_payload)) {
-                native_actions::track_native_overlay_event(
-                    &app_handle,
-                    "shortcut_reminder_shown",
-                    serde_json::json!({}),
-                );
                 // A recording incident may already be active (e.g. this show IS
                 // the incident reveal), so sync the panel's health state.
                 native_shortcut_reminder::set_health_state(
@@ -3763,7 +2903,7 @@ pub(crate) async fn show_shortcut_reminder_impl(
     let mut builder = WebviewWindowBuilder::new(
         &app_handle,
         label,
-        tauri::WebviewUrl::App(format!("shortcut-reminder?simplified={}", crate::enterprise_policy::is_simplified_ui()).into()),
+        tauri::WebviewUrl::App("shortcut-reminder".into()),
     )
     .title("")
     .inner_size(window_width, window_height)
@@ -3964,30 +3104,6 @@ pub async fn show_notification_inbox(app_handle: tauri::AppHandle) -> Result<(),
             let payload = serde_json::json!({ "entries": entries, "anchor": anchor });
             let visible = native_notification::toggle_inbox(&payload.to_string());
             info!("native notification inbox toggled (visible: {})", visible);
-            if visible {
-                if let Some(analytics) =
-                    app_handle.try_state::<std::sync::Arc<crate::analytics::AnalyticsManager>>()
-                {
-                    let analytics = std::sync::Arc::clone(&analytics);
-                    let unread = entries
-                        .iter()
-                        .filter(|entry| !entry.read && entry.is_high_priority())
-                        .count();
-                    let total = entries.len();
-                    tauri::async_runtime::spawn(async move {
-                        let _ = analytics
-                            .send_event(
-                                "notification_bell_opened",
-                                Some(serde_json::json!({
-                                    "high_priority_unread_count": unread,
-                                    "total_count": total,
-                                    "surface": "native_overlay",
-                                })),
-                            )
-                            .await;
-                    });
-                }
-            }
             return Ok(());
         }
     }
@@ -5328,30 +4444,13 @@ fn dir_size(path: &std::path::Path) -> u64 {
 pub fn set_autostart(app_handle: tauri::AppHandle, enabled: bool) -> Result<(), String> {
     use tauri_plugin_autostart::ManagerExt as AutostartManagerExt;
 
-    #[cfg(all(feature = "enterprise-build", target_os = "windows"))]
-    if crate::enterprise_persistence::installed() {
-        // The protected service owns startup for this package. Keep the
-        // user-writable Run entry absent even if an old setting is toggled.
-        return app_handle
-            .autolaunch()
-            .disable()
-            .map_err(|error| error.to_string());
-    }
-
-    #[cfg(all(feature = "enterprise-support", target_os = "macos"))]
-    crate::enterprise_autostart::set_macos_employee_autostart(&app_handle, enabled)?;
-
-    #[cfg(not(all(feature = "enterprise-support", target_os = "macos")))]
-    {
-        let manager = app_handle.autolaunch();
-        if enabled {
-            manager.enable().map_err(|e| e.to_string())?;
-        } else {
-            manager.disable().map_err(|e| e.to_string())?;
-        }
-    }
-
     let manager = app_handle.autolaunch();
+    if enabled {
+        manager.enable().map_err(|e| e.to_string())?;
+    } else {
+        manager.disable().map_err(|e| e.to_string())?;
+    }
+
     info!(
         "autostart {}: is_enabled={}",
         if enabled { "enabled" } else { "disabled" },

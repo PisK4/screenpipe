@@ -7,13 +7,12 @@ import React, { useEffect, useState } from "react";
 import { LanguageSelector } from "@/components/language-selector";
 import { useLocalizationEnabled } from "@/lib/i18n/provider";
 import { useGT, useMessages } from "gt-react";
-import { LockedSetting, ManagedSwitch } from "@/components/enterprise-locked-setting";
 import { useSettings } from "@/lib/hooks/use-settings";
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { Rocket, Moon, Sun, Monitor, FlaskConical, ExternalLink, Layers, RefreshCw, Search } from "lucide-react";
+import { Rocket, Moon, Sun, Monitor, ExternalLink, Layers, RefreshCw, Search } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,7 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Settings, type UpdateChannel } from "@/lib/hooks/use-settings";
+import { Settings } from "@/lib/hooks/use-settings";
 import { getVersion } from "@tauri-apps/api/app";
 import { commands } from "@/lib/utils/tauri";
 import { useOnboarding } from "@/lib/hooks/use-onboarding";
@@ -35,7 +34,6 @@ import {
   normalizeUserGoalCategory,
   type UserGoalCategory,
 } from "@/lib/live-views/onboarding-activation";
-import posthog from "posthog-js";
 
 /** Settings search index for this section. Co-located with the component so adding a field here means updating one file. See `SettingsField` in `./settings-search` for the schema. */
 export const searchIndex: SettingsField[] = [
@@ -48,17 +46,8 @@ export const searchIndex: SettingsField[] = [
   { label: msg("Reset Onboarding", {}), keywords: ["setup"] },
   { label: msg("Your goal", {}), keywords: ["onboarding", "purpose", "personalization"] },
 ];
-import { useManagedPolicy } from "@/lib/hooks/use-managed-policy";
 import { screenpipeWebUrl } from "@/lib/web-url";
 import { open as openUrl } from "@tauri-apps/plugin-shell";
-import {
-  DEFAULT_ENTERPRISE_APP_UPDATE_POLICY,
-  describeEnterpriseUpdateMode,
-  normalizeEnterpriseAppUpdatePolicy,
-} from "@/lib/enterprise/app-update-policy";
-import { getRemoteAutoUpdatePolicy } from "@/lib/desktop-remote-control";
-import { useEnterpriseBuildStatus } from "@/lib/hooks/use-is-enterprise-build";
-import { useExperimentalFeaturesEnabled } from "@/lib/experimental-features";
 import { msg } from "gt-react";
 
 
@@ -67,9 +56,6 @@ export default function GeneralSettings() {
 
   const gt = useGT();
   const m = useMessages();
-  const { isManagedDeployment } = useManagedPolicy();
-  const enterpriseBuild = useEnterpriseBuildStatus();
-  const experimentalFeaturesEnabled = useExperimentalFeaturesEnabled();
   const { settings, updateSettings } = useSettings();
   const resetOnboarding = useOnboarding((state) => state.resetOnboarding);
   const { toast } = useToast();
@@ -79,19 +65,9 @@ export default function GeneralSettings() {
   const userGoal =
     normalizeUserGoalCategory(settings.userGoalCategory) ??
     DEFAULT_USER_GOAL_CATEGORY;
-  const autoUpdateRemotePolicy = getRemoteAutoUpdatePolicy(settings);
-  const autoUpdateForcedByRemote =
-    enterpriseBuild.resolved &&
-    !enterpriseBuild.isEnterprise &&
-    autoUpdateRemotePolicy.forceEnabled;
-
   const handleUserGoalChange = async (category: UserGoalCategory) => {
     try {
       await updateSettings({ userGoalCategory: category });
-      posthog.capture("user_goal_changed", {
-        goal_category: category,
-        source: "general_settings",
-      });
     } catch (error) {
       console.error("failed to save user goal:", error);
       toast({
@@ -199,11 +175,6 @@ export default function GeneralSettings() {
       });
     }
   };
-  const enterpriseAppUpdatePolicy = normalizeEnterpriseAppUpdatePolicy(
-    settings?.enterpriseAppUpdatePolicy || DEFAULT_ENTERPRISE_APP_UPDATE_POLICY
-  );
-  const enterpriseInstallMetadata = settings?.enterpriseInstallMetadata;
-
   const getDesktopPlatform = async () => {
     try {
       const { arch, type: osType } = await import("@tauri-apps/plugin-os").then(m => ({ arch: m.arch(), type: m.type() }));
@@ -223,8 +194,7 @@ export default function GeneralSettings() {
     const platform = await getDesktopPlatform();
     if (platform) params.set("platform", platform);
 
-    const path = isManagedDeployment ? "/enterprise" : "/account/versions";
-    if (isManagedDeployment) params.set("tab", "builds");
+    const path = "/account/versions";
     const url = screenpipeWebUrl(`${path}?${params.toString()}`, "https://screenpipe.com");
 
     try {
@@ -251,7 +221,6 @@ export default function GeneralSettings() {
 
       <div className="space-y-2">
         {localizationEnabled && <Card><CardContent className="px-3 py-2.5"><LanguageSelector /></CardContent></Card>}
-        <LockedSetting settingKey="auto_start">
         <Card className="border-border bg-card">
           <CardContent className="px-3 py-2.5">
             <div className="flex items-center justify-between">
@@ -262,8 +231,7 @@ export default function GeneralSettings() {
                   <p className="text-xs text-muted-foreground">Start in the background when you log in</p>
                 </div>
               </div>
-              <ManagedSwitch
-                settingKey="autoStartEnabled"
+              <Switch
                 id="auto-start-toggle"
                 checked={settings?.autoStartEnabled ?? false}
                 onCheckedChange={handleAutoStartChange}
@@ -272,7 +240,6 @@ export default function GeneralSettings() {
             </div>
           </CardContent>
         </Card>
-        </LockedSetting>
 
         <Card className="border-border bg-card">
           <CardContent className="px-3 py-2.5">
@@ -306,7 +273,7 @@ export default function GeneralSettings() {
           </CardContent>
         </Card>
 
-        {!isManagedDeployment && (
+        {(
           <Card className="border-border bg-card">
             <CardContent className="px-3 py-2.5">
               <div className="flex items-center justify-between">
@@ -315,16 +282,13 @@ export default function GeneralSettings() {
                   <div>
                     <h3 className="text-sm font-medium text-foreground">Auto-update</h3>
                     <p className="text-xs text-muted-foreground">
-                      {autoUpdateForcedByRemote
-                        ? gt("Required temporarily so this installation receives reliability fixes.")
-                        : gt("Restart automatically when an update is downloaded. Off: a \"restart to update\" banner appears instead.")}
+                      {gt("Restart automatically when an update is downloaded. Off: a \"restart to update\" banner appears instead.")}
                     </p>
                   </div>
                 </div>
                 <Switch
                   id="auto-update-toggle"
                   checked={settings?.autoUpdate ?? true}
-                  disabled={autoUpdateForcedByRemote}
                   onCheckedChange={(checked) =>
                     handleSettingsChange({ autoUpdate: checked })
                   }
@@ -335,39 +299,7 @@ export default function GeneralSettings() {
           </Card>
         )}
 
-        {!isManagedDeployment && experimentalFeaturesEnabled && (
-          <Card className="border-border bg-card">
-            <CardContent className="px-3 py-2.5">
-              <div className="flex items-center justify-between gap-4">
-                <div className="flex items-center space-x-2.5">
-                  <FlaskConical className="h-4 w-4 text-muted-foreground shrink-0" />
-                  <div>
-                    <h3 className="text-sm font-medium text-foreground">Release channel</h3>
-                    <p className="text-xs text-muted-foreground">
-                      Pre-release receives new public builds before Standard.
-                    </p>
-                  </div>
-                </div>
-                <Select
-                  value={settings?.updateChannel ?? "stable"}
-                  onValueChange={(value: UpdateChannel) =>
-                    handleSettingsChange({ updateChannel: value })
-                  }
-                >
-                  <SelectTrigger className="w-[140px] h-8">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="stable">Standard</SelectItem>
-                    <SelectItem value="pre-release">Pre-release</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {!isManagedDeployment && (
+        {(
           <Card className="border-border bg-card">
             <CardContent className="px-3 py-2.5">
               <div className="flex items-center justify-between">
@@ -389,34 +321,6 @@ export default function GeneralSettings() {
                 >
                   {isCheckingForUpdate ? gt("Checking...") : gt("Check now")}
                 </Button>
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {isManagedDeployment && (
-          <Card className="border-border bg-card">
-            <CardContent className="px-3 py-2.5">
-              <div className="flex items-center justify-between gap-4">
-                <div className="flex items-center space-x-2.5">
-                  <RefreshCw className="h-4 w-4 text-muted-foreground shrink-0" />
-                  <div>
-                    <h3 className="text-sm font-medium text-foreground">App updates</h3>
-                    <p className="text-xs text-muted-foreground">
-                      {describeEnterpriseUpdateMode(enterpriseAppUpdatePolicy)}
-                      {enterpriseInstallMetadata?.managed ? gt(" · managed device detected") : ""}
-                    </p>
-                  </div>
-                </div>
-                <Switch
-                  id="enterprise-auto-update-toggle"
-                  checked={settings?.autoUpdate ?? enterpriseAppUpdatePolicy.default_auto_update}
-                  disabled={!enterpriseAppUpdatePolicy.allow_employee_override}
-                  onCheckedChange={(checked) =>
-                    handleSettingsChange({ autoUpdate: checked })
-                  }
-                  className="ml-4"
-                />
               </div>
             </CardContent>
           </Card>
@@ -454,9 +358,7 @@ export default function GeneralSettings() {
                     Version{currentVersion ? ` ${currentVersion}` : ""}
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    {isManagedDeployment
-                      ? gt("Open builds managed by your organization")
-                      : gt("Open recent stable versions on screenpipe.com")}
+                    {gt("Open recent stable versions on screenpipe.com")}
                   </p>
                 </div>
               </div>

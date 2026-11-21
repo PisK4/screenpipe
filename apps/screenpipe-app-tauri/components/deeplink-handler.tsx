@@ -22,11 +22,9 @@ import {
 import { timelineTimestampFromDeepLink } from "@/lib/timeline-deeplink";
 import { describeDeepLinkForLog } from "@/lib/utils/deep-link-log";
 import { rememberSelectedLiveViewDashboard } from "@/lib/live-views/onboarding-activation";
-import { isBusinessSubscriptionPurchaseDeepLink } from "@/lib/utils/purchase-deep-link";
 import { localFetch } from "@/lib/api";
 import { foregroundAfterOAuth } from "@/lib/connections/foreground-oauth";
 import { settingsSectionFromDeepLink } from "@/lib/utils/settings-deep-link";
-import posthog from "posthog-js";
 import { handleExternalDeepLink } from "@/lib/external-deeplink";
 import {
   handoffTargetById,
@@ -37,7 +35,6 @@ import {
   markLearningSummaryOpened,
   readLearningWindow,
 } from "@/lib/first-run/learning-window";
-import { trackFirstRunSummaryNotificationOpened } from "@/lib/first-run/telemetry";
 import {
   artifactOpenRequestFromUrl,
   OPEN_BRAIN_ARTIFACT_EVENT,
@@ -79,8 +76,7 @@ export function DeeplinkHandler() {
   const { toast } = useToast();
   const { setShowChangelogDialog } = useChangelogDialog();
   const { open: openStatusDialog } = useStatusDialog();
-  const { settings, loadUser, reloadStore } = useSettings();
-  const userToken = settings.user?.token;
+  const { loadUser, reloadStore } = useSettings();
   const setPendingNavigation = useTimelineStore((s) => s.setPendingNavigation);
 
   useEffect(() => {
@@ -123,8 +119,8 @@ export function DeeplinkHandler() {
           }
         }
         if (!chatId) return;
-        // The trial-activation screen does not mount Chat until the summary is
-        // opened. Preserve the requested conversation across that remount so
+        // The first-run summary panel is not mounted until Home renders.
+        // Preserve the requested conversation across that remount so
         // a notification can never land on the generic Chat starter.
         localStorage.setItem("pending-chat-conversation", chatId);
         markLearningSummaryOpened();
@@ -135,10 +131,6 @@ export function DeeplinkHandler() {
           conversationId: chatId,
           targetWindow: "home",
         });
-        posthog.capture("first_run_summary_opened", {
-          source: "notification",
-        });
-        trackFirstRunSummaryNotificationOpened();
         return;
       }
 
@@ -149,7 +141,7 @@ export function DeeplinkHandler() {
         const target = handoffTargetById(parsedUrl.searchParams.get("target"));
         if (!target) return;
         await commands.showWindowActivated({ Home: { page: "home" } });
-        const result = await performAgentHandoff(target, {
+        await performAgentHandoff(target, {
           copyText: async (text) => {
             const copied = await commands.copyTextToClipboard(text);
             if (copied.status === "error") throw new Error(copied.error);
@@ -159,31 +151,6 @@ export function DeeplinkHandler() {
             await openUrl(targetUrl);
           },
         });
-        if (!result.copied) {
-          posthog.capture("first_run_agent_handoff_failed", {
-            agent: target.id,
-            stage: "clipboard",
-            source: "notification",
-          });
-        }
-        if (result.failedStage) {
-          posthog.capture("first_run_agent_handoff_failed", {
-            agent: target.id,
-            stage: result.failedStage,
-            source: "notification",
-          });
-        }
-        if (result.prefilled || result.copied) {
-          posthog.capture("first_run_agent_handoff_clicked", {
-            agent: target.id,
-            opened: result.launched,
-            prefilled: result.prefilled,
-            replayed: result.replayed,
-            copy_only: !result.prefilled,
-            clipboard_copied: result.copied,
-            source: "notification",
-          });
-        }
         return;
       }
 
@@ -239,63 +206,6 @@ export function DeeplinkHandler() {
         }
       }
 
-      // Hosted Stripe Checkout returns through the website, whose "return to
-      // screenpipe" button opens this link. Refresh the authenticated account
-      // against Stripe-backed entitlement immediately instead of relying only
-      // on AccountSection's background poll.
-      if (isBusinessSubscriptionPurchaseDeepLink(parsedUrl)) {
-        await commands.showWindowActivated({ Home: { page: "account" } });
-        posthog.capture("desktop_upgrade_returned_to_app");
-        if (userToken) {
-          try {
-            await loadUser(userToken, true);
-            toast({
-              title: ui("Subscription active"),
-              description: ui("Screenpipe Business is ready"),
-            });
-          } catch (error) {
-            const msg = error instanceof Error ? error.message : String(error);
-            toast({
-              title: ui("Couldn't refresh subscription"),
-              description: msg || ui("Try signing in again"),
-              variant: "destructive",
-            });
-          }
-        } else {
-          toast({
-            title: ui("Sign in to finish"),
-            description: ui("Open Account and sign in with the email used at checkout"),
-          });
-        }
-      }
-
-      // Handle subscription activation deep link.
-      // Louis's email/success page can include:
-      //   screenpipe://subscription-success?purchase_token=<token>
-      // This lets existing app users activate pro without re-logging in.
-      if (
-        parsedUrl.host === "subscription-success" ||
-        parsedUrl.pathname?.includes("subscription-success")
-      ) {
-        const purchaseToken = parsedUrl.searchParams.get("purchase_token");
-        if (purchaseToken) {
-          try {
-            await loadUser(purchaseToken);
-            toast({
-              title: ui("Welcome to screenpipe business!"),
-              description: ui("Your subscription is now active"),
-            });
-          } catch (error) {
-            const msg = error instanceof Error ? error.message : String(error);
-            toast({
-              title: ui("Activation failed"),
-              description: msg || ui("Try logging out and back in"),
-              variant: "destructive",
-            });
-          }
-        }
-      }
-
       // Handle Google Calendar OAuth callback
       if (
         parsedUrl.host === "auth" &&
@@ -321,8 +231,8 @@ export function DeeplinkHandler() {
       // Handle OAuth callbacks relayed from the HTTPS page on screenpi.pe.
       // Safari's HTTPS-Only mode blocks plain-http localhost navigations, so
       // the relay finishes on https and hands the provider params back here:
-      //   screenpipe[-enterprise]://oauth/connections/callback?code=...&state=...
-      //   screenpipe[-enterprise]://oauth/mcp/<serverId>/callback?code=...&state=...
+      //   screenpipe://oauth/connections/callback?code=...&state=...
+      //   screenpipe://oauth/mcp/<serverId>/callback?code=...&state=...
       // This deep link is the relay's only delivery path. Forward it to the
       // same engine endpoint the browser would have reached on localhost.
       if (parsedUrl.host === "oauth") {
@@ -691,7 +601,6 @@ export function DeeplinkHandler() {
     loadUser,
     reloadStore,
     setPendingNavigation,
-    userToken,
   ]);
 
   return null; // This component doesn't render anything

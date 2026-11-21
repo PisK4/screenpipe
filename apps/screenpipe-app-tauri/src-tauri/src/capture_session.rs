@@ -328,10 +328,6 @@ impl CaptureSession {
 
         screenpipe_engine::meeting_watcher::set_capture_stopped(false);
         info!("Capture session started successfully");
-        #[cfg(feature = "enterprise-support")]
-        crate::enterprise::recording_events::record_reason(
-            crate::enterprise::recording_events::State::Started, "session_started",
-        );
 
         Ok(Self {
             shutdown_tx,
@@ -370,11 +366,6 @@ impl CaptureSession {
 
     /// Quit-to-search must report failures before claiming capture is stopped.
     pub async fn stop_checked_with_reason(mut self, reason: &'static str) -> Result<(), String> {
-        // Persist the trigger before teardown can fail, hang, or exit midway.
-        #[cfg(feature = "enterprise-support")]
-        crate::enterprise::recording_events::record_reason(
-            crate::enterprise::recording_events::State::Stopping, reason,
-        );
         info!("Stopping capture session");
         screenpipe_engine::meeting_watcher::set_capture_stopped(true);
         let mut failures = Vec::new();
@@ -440,16 +431,8 @@ impl CaptureSession {
 
         info!("Capture session stopped");
         if failures.is_empty() {
-            #[cfg(feature = "enterprise-support")]
-            crate::enterprise::recording_events::record_reason(
-                crate::enterprise::recording_events::State::Stopped, reason,
-            );
             Ok(())
         } else {
-            #[cfg(feature = "enterprise-support")]
-            crate::enterprise::recording_events::record_reason(
-                crate::enterprise::recording_events::State::Error, "stop_failed",
-            );
             record_stop_failure(&self.disk_pressure_data_dir, reason, &failures);
             Err(failures.join("; "))
         }

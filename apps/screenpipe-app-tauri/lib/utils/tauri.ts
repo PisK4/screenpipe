@@ -24,18 +24,6 @@ async analyzeWorkflows(days: number | null, profile: JsonValue | null) : Promise
 }
 },
 /**
- * Reconcile the live app + the next-boot config with the current enterprise
- * hidden-UI policy. The frontend calls this right after pushing a freshly
- * fetched policy via `set_enterprise_policy`, so the moment an admin turns on
- * "hide app", the windows already on screen are retracted and the dock icon
- * drops — without waiting for a restart. Best-effort: never returns an error.
- * Returns the resolved visibility so onboarding can stop after permissions
- * instead of entering UI-only setup steps on a managed-background device.
- */
-async applyEnterpriseUiVisibility() : Promise<boolean> {
-    return await TAURI_INVOKE("apply_enterprise_ui_visibility");
-},
-/**
  * Frontend-callable gate. The banner awaits this before calling
  * `downloadAndInstall` (Windows: triggers process::exit internally) or
  * `relaunch`. Returns `"proceed"` when a restart may go ahead — including
@@ -425,30 +413,6 @@ async deleteCacheFiles(paths: string[]) : Promise<Result<number, string>> {
     else return { status: "error", error: e  as any };
 }
 },
-/**
- * Delete all cloud data.
- */
-async deleteCloudData() : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("delete_cloud_data") };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * Delete all locally-stored data that was synced from a specific remote device.
- * This calls the local screenpipe server's /data/delete-device endpoint.
- * Refuses to delete data for the current device as a safety guard.
- */
-async deleteDeviceLocalData(machineId: string) : Promise<Result<string, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("delete_device_local_data", { machineId }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
 async deleteOriginalStorageDatabase(root: string, generation: string, confirmPermanentDeletion: boolean) : Promise<Result<number, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("delete_original_storage_database", { root, generation, confirmPermanentDeletion }) };
@@ -717,34 +681,6 @@ async getDiskUsage(forceRefresh: boolean | null, dataDir: string | null) : Promi
     else return { status: "error", error: e  as any };
 }
 },
-async getEnterpriseHostIdentity() : Promise<EnterpriseHostIdentity> {
-    return await TAURI_INVOKE("get_enterprise_host_identity");
-},
-async getEnterpriseInstallMetadata() : Promise<EnterpriseInstallMetadata> {
-    return await TAURI_INVOKE("get_enterprise_install_metadata");
-},
-/**
- * Read the enterprise license key from deployment config (`enterprise.json`
- * or the documented Windows registry value) and the user recovery config.
- * Returns None if no valid key is found.
- */
-async getEnterpriseLicenseKey() : Promise<string | null> {
-    return await TAURI_INVOKE("get_enterprise_license_key");
-},
-/**
- * Read the enterprise admin API token (`team_api_token`) from
- * `~/.screenpipe/enterprise.json`. Returns None when the file is
- * missing, malformed, or the field is empty.
- *
- * Used by the Settings → Enterprise → Admin API token card to render
- * "configured" state without round-tripping the plaintext value through
- * the React state. The token itself is treated as a secret: the
- * frontend only learns "yes there's a value" via this getter, never
- * gets the value back.
- */
-async getEnterpriseTeamApiToken() : Promise<string | null> {
-    return await TAURI_INVOKE("get_enterprise_team_api_token");
-},
 async getEnv(name: string) : Promise<string> {
     return await TAURI_INVOKE("get_env", { name });
 },
@@ -810,15 +746,6 @@ async getMonitors() : Promise<Result<MonitorDevice[], string>> {
     else return { status: "error", error: e  as any };
 }
 },
-/**
- * Return the website UTM attribution already resolved at app startup.
- *
- * This is read-only and never triggers another network request. Analytics can
- * be disabled before the manager is installed, so absence is a normal result.
- */
-async getOnboardingAttribution() : Promise<Attribution | null> {
-    return await TAURI_INVOKE("get_onboarding_attribution");
-},
 async getOnboardingStatus() : Promise<Result<OnboardingStore, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("get_onboarding_status") };
@@ -882,39 +809,6 @@ async getStorageMigrationActivity() : Promise<StorageMigrationActivity> {
 async getStorageMigrationStatus() : Promise<Result<StorageMigrationStatus, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("get_storage_migration_status") };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * Get sync configuration.
- */
-async getSyncConfig() : Promise<Result<SyncConfig, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("get_sync_config") };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * Get list of registered devices.
- */
-async getSyncDevices() : Promise<Result<SyncDeviceInfo[], string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("get_sync_devices") };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * Get current sync status.
- */
-async getSyncStatus() : Promise<Result<SyncStatusResponse, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("get_sync_status") };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -1003,19 +897,6 @@ async importSkill(sourcePath: string) : Promise<Result<ImportedSkill, string>> {
     else return { status: "error", error: e  as any };
 }
 },
-/**
- * Initialize sync with password.
- * This initializes both the local SyncManager (for device queries) and
- * the server's SyncService (for actual data sync).
- */
-async initSync(password: string) : Promise<Result<boolean, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("init_sync", { password }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
 async installBrainViewTemplateKit(request: InstallBrainViewTemplateKitRequest) : Promise<Result<BrainViewDefinition, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("install_brain_view_template_kit", { request }) };
@@ -1058,17 +939,6 @@ async installRegistrySkill(repo: string, gitRef: string, path: string, name: str
 async isCapturePaused() : Promise<boolean> {
     return await TAURI_INVOKE("is_capture_paused");
 },
-async isEnterpriseBuildCmd() : Promise<boolean> {
-    return await TAURI_INVOKE("is_enterprise_build_cmd");
-},
-/**
- * Whether the running local API currently enforces the rolling history window.
- * This is the authoritative app-wide value shared by every webview and backend
- * route, so detached windows do not depend on duplicating account hydration.
- */
-async isHistoryAccessRestricted() : Promise<boolean> {
-    return await TAURI_INVOKE("is_history_access_restricted");
-},
 /**
  * Check if click-through is currently enabled (Windows only)
  */
@@ -1082,21 +952,6 @@ async isServerRunning() : Promise<Result<boolean, string>> {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
-},
-/**
- * Whether an automated environment has force-disabled telemetry
- * (`SCREENPIPE_DISABLE_TELEMETRY` / `GITHUB_ACTIONS` / `CI`).
- *
- * The Rust senders already consult
- * [`screenpipe_engine::analytics::telemetry_disabled_by_env`] directly, but the
- * webview cannot: its PostHog gate in `app/providers.tsx` only sees build-time
- * `process.env`, so a runtime env var never reaches it. Without this command a
- * CI run of the shipped bundle still fires `$identify` and mints a real
- * PostHog person — which is exactly how the Docker AppImage smoke test came to
- * account for a quarter of weekly "app users".
- */
-async isTelemetryDisabledByEnv() : Promise<boolean> {
-    return await TAURI_INVOKE("is_telemetry_disabled_by_env");
 },
 async listBrainViewTemplateKits() : Promise<Result<BrainViewTemplateKit[], string>> {
     try {
@@ -1148,14 +1003,6 @@ async listChatEntriesByMtime(dir: string) : Promise<Result<ChatDirEntry[], strin
 async listImportedSkills() : Promise<Result<ImportedSkill[], string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("list_imported_skills") };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-async listManagedTeamSkills() : Promise<Result<ManagedTeamSkillLocal[], string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("list_managed_team_skills") };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -1271,17 +1118,6 @@ async loadBrainViewCanvas(viewId: string) : Promise<Result<BrainViewCanvasDocume
 async loadWorkflowRecording(timestamp: string, appName: string) : Promise<Result<JsonValue, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("load_workflow_recording", { timestamp, appName }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * Lock sync (clear keys from memory and stop server sync service).
- */
-async lockSync() : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("lock_sync") };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -2103,23 +1939,6 @@ async readViewerFile(path: string) : Promise<Result<ViewerContent, string>> {
 }
 },
 /**
- * Redact a feedback bundle for upload.
- *
- * `text` is the raw logs + chat (PII-dense chat first); `settings_json` is the
- * raw settings store. Config secrets are stripped by field name, then the whole
- * thing goes through the crate's deterministic local pipeline before bounded,
- * concurrent enclave enrichment. Never returns `Err` — worst case is
- * regex-only redaction — so feedback submission is never blocked.
- */
-async redactPiiForFeedback(text: string, settingsJson: string) : Promise<Result<string, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("redact_pii_for_feedback", { text, settingsJson }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
  * Strict contribution redaction. No regex-only fallback, no content-bearing
  * errors, no capture settings, and no chunk boundaries through identifiers.
  */
@@ -2182,76 +2001,6 @@ async registerWindowShortcuts() : Promise<Result<null, string>> {
 async releaseWorkflowRecording(url: string) : Promise<void> {
     await TAURI_INVOKE("release_workflow_recording", { url });
 },
-async remoteSyncDiscoverHosts() : Promise<Result<DiscoveredHost[], string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("remote_sync_discover_hosts") };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * One-click remote agent setup: SSH into the host (same creds as sync) and run
- * `screenpipe agent setup <target>` there, wiring the screenpipe MCP + skill
- * into the agent — no terminal needed.
- */
-async remoteSyncExecSetup(config: RemoteSyncConfig, target: string) : Promise<Result<RemoteExecResult, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("remote_sync_exec_setup", { config, target }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-async remoteSyncNow(config: RemoteSyncConfig, dataDir: string | null) : Promise<Result<RemoteSyncResult, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("remote_sync_now", { config, dataDir }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * Get the scheduler status (last sync time, last error, is running).
- */
-async remoteSyncSchedulerStatus() : Promise<Result<SchedulerStatus, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("remote_sync_scheduler_status") };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * Start the background sync scheduler. Runs sync on an interval regardless of UI state.
- */
-async remoteSyncStartScheduler(config: RemoteSyncConfig, dataDir: string | null) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("remote_sync_start_scheduler", { config, dataDir }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * Stop the background sync scheduler.
- */
-async remoteSyncStopScheduler() : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("remote_sync_stop_scheduler") };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-async remoteSyncTest(config: RemoteSyncConfig) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("remote_sync_test", { config }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
 /**
  * Remove the two built-in screenpipe skills from a supported external agent.
  * Mirror of `install_external_agent_skills`; MCP entry removal stays in the
@@ -2273,17 +2022,6 @@ async removeExternalAgentSkills(target: string) : Promise<Result<string[], strin
 async removeImportedSkill(name: string) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("remove_imported_skill", { name }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * Remove a device from sync.
- */
-async removeSyncDevice(deviceId: string) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("remove_sync_device", { deviceId }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -2479,42 +2217,6 @@ async saveBrainViewCanvas(request: SaveBrainViewCanvasRequest) : Promise<Result<
     else return { status: "error", error: e  as any };
 }
 },
-/**
- * Save the enterprise license key to `~/.screenpipe/enterprise.json`.
- * Used by the in-app prompt when enterprise.json is not deployed via MDM.
- */
-async saveEnterpriseLicenseKey(licenseKey: string) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("save_enterprise_license_key", { licenseKey }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * Persist the user's enterprise admin status, team API token, and the org's
- * team API base URL. The Enterprise app uses the role/license/token fields to
- * decide whether to inject `screenpipe-team`; the native CLI resolves the API
- * base and token from the same file when that skill invokes it.
- *
- * Called by the frontend right after a policy fetch confirms admin
- * role. Storing this alongside the license key in `enterprise.json`
- * keeps the Enterprise app and native CLI on one local configuration contract
- * without a Tauri round-trip.
- *
- * All fields are optional so callers can update one at a time —
- * e.g. revoke admin without wiping the cached team token, or refresh
- * just the token after a rotation. To FORCE a field to null, pass
- * an empty string for strings or `false` for `is_admin`/`license_active`.
- */
-async saveEnterpriseTeamConfig(isAdmin: boolean | null, licenseActive: boolean | null, teamApiToken: string | null, gatewayUrl: string | null) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("save_enterprise_team_config", { isAdmin, licenseActive, teamApiToken, gatewayUrl }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
 async saveWorkflowSkill(draft: JsonValue) : Promise<Result<JsonValue, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("save_workflow_skill", { draft }) };
@@ -2548,9 +2250,6 @@ async searchNavigateToTimeline(timestamp: string, frameId: number | null, search
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
-},
-async setActivitySyncEnabled(activities: boolean) : Promise<void> {
-    await TAURI_INVOKE("set_activity_sync_enabled", { activities });
 },
 /**
  * Persist the user's explicit Settings choice. Automatic launch reconciliation
@@ -2704,29 +2403,6 @@ async setEnhancedAiSuggestions(enabled: boolean, token: string) : Promise<Result
 }
 },
 /**
- * Called by the native policy owner after authenticating enterprise policy.
- */
-async setEnterprisePolicy(hiddenSections: string[], enforceAutoStart: boolean) : Promise<void> {
-    await TAURI_INVOKE("set_enterprise_policy", { hiddenSections, enforceAutoStart });
-},
-/**
- * Request or revoke Enterprise recording access. A webview may always revoke
- * its current session, but it cannot grant itself access: native code verifies
- * the supplied key/account credential against both the Enterprise policy and
- * seat-bearing heartbeat endpoints before setting the process-local grant.
- *
- * The grant is never persisted. Every launch must revalidate against the
- * control plane, and an explicit credential rejection revokes it immediately.
- */
-async setEnterpriseRecordingAuthorized(authorized: boolean, credentialType: string | null, credential: string | null) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("set_enterprise_recording_authorized", { authorized, credentialType, credential }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
  * Apply the frontend's experimental rollout decision to native history swipes.
  * The platform implementation keeps every non-Home webview forced off.
  */
@@ -2784,27 +2460,6 @@ async setShortcutOverlayAnchor(anchor: string, display: string | null) : Promise
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
-},
-/**
- * Enable or disable sync.
- */
-async setSyncEnabled(enabled: boolean) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("set_sync_enabled", { enabled }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * Called by the frontend after fetching the `syncStreams` block from
- * `/api/enterprise/policy`. Flat params rather than a struct so the
- * specta-generated TS binding stays trivial. `frame_images` is the mode
- * string ("off" | "cited" | "all"; legacy "true" accepted) and invalid
- * values fail closed in FrameImagesMode::parse.
- */
-async setSyncStreams(frames: boolean, parsed: boolean, audio: boolean, uiEvents: boolean, memories: boolean, snapshots: boolean, feedback: string, frameImages: string) : Promise<void> {
-    await TAURI_INVOKE("set_sync_streams", { frames, parsed, audio, uiEvents, memories, snapshots, feedback, frameImages });
 },
 async setTrayHealthIcon() : Promise<void> {
     await TAURI_INVOKE("set_tray_health_icon");
@@ -2975,14 +2630,6 @@ async startExportRecording(meetingId: number | null, start: string | null, end: 
     else return { status: "error", error: e  as any };
 }
 },
-async startFeedbackUpload(request: FeedbackUploadRequest) : Promise<Result<string, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("start_feedback_upload", { request }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
 /**
  * Own the stop/convert/restart sequence in the native app even if settings closes.
  */
@@ -3028,19 +2675,6 @@ async suspendGlobalShortcuts() : Promise<Result<null, string>> {
 }
 },
 /**
- * Apply the exact organization-managed skill desired state. Only directories
- * written by this command (namespaced + marker-checked) can be refreshed or
- * pruned; personal skills and unrelated agent configuration are untouched.
- */
-async syncManagedTeamSkills(skills: ManagedTeamSkill[], pruneUnlisted: boolean) : Promise<Result<ManagedTeamSkillReceipt[], string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("sync_managed_team_skills", { skills, pruneUnlisted }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
  * Verifies an OpenAI-compatible endpoint with the exact request path and
  * audio encoding used by the recording engine. A successful response is
  * required before the settings UI can activate this engine, so recordings
@@ -3069,17 +2703,6 @@ async toggleStarredSessions() : Promise<Result<null, string>> {
 async trainVoice(name: string, startTime: string, endTime: string) : Promise<Result<string, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("train_voice", { name, startTime, endTime }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * Trigger an immediate sync via the screenpipe server.
- */
-async triggerSync() : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("trigger_sync") };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -3123,17 +2746,6 @@ async updateGlobalShortcuts(showShortcut: string, startShortcut: string, stopSho
 async updateShowScreenpipeShortcut(newShortcut: string, enabled: boolean) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("update_show_screenpipe_shortcut", { newShortcut, enabled }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * Update sync configuration.
- */
-async updateSyncConfig(config: SyncConfig) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("update_sync_config", { config }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -3243,7 +2855,7 @@ export type AIConnectionProtocol = "openai-completions" | "openai-codex-response
  * 连接内的一条模型目录记录。`source` 为 `manual` 或 `discovered`。
  */
 export type AIModelEntry = { id: string; enabled?: boolean; maxTokens?: number | null; maxContextChars?: number | null; supportsImages?: boolean | null; source?: string }
-export type AIPreset = { id: string; prompt: string; provider: AIProviderType; acpAgent?: AcpAgentPresetConfig | null; url?: string; model?: string; defaultPreset: boolean; enterpriseManaged?: boolean; apiKey: string | null; maxContextChars: number; maxTokens?: number;
+export type AIPreset = { id: string; prompt: string; provider: AIProviderType; acpAgent?: AcpAgentPresetConfig | null; url?: string; model?: string; defaultPreset: boolean; apiKey: string | null; maxContextChars: number; maxTokens?: number;
 /**
  * 绑定的 AI 连接 ID；迁移后每个可执行 preset 都指向一条连接。
  */
@@ -3327,7 +2939,6 @@ export type ActivityHistoryCoverage = { start: string; end: string }
 export type ActivityHistoryEntry = { id: string; kind: string; meeting_id: number | null; start_at: string; end_at: string; title: string; summary: string; evidence: ActivityHistoryEvidence[] }
 export type ActivityHistoryEvidence = { kind: string; at: string; frame_id: number | null; meeting_id: number | null; app_name: string | null; label: string }
 export type AecMode = "off" | "screenpipe" | "macos" | "windows"
-export type Attribution = { utmSource: string | null; utmMedium: string | null; utmCampaign: string | null; utmContent: string | null; utmTerm: string | null }
 export type AudioDeviceInfo = { name: string; isDefault: boolean;
 /**
  * True for a Bluetooth *input* device that is also a combo headset (the
@@ -3438,7 +3049,6 @@ export type ChatGptOAuthStatus = { logged_in: boolean;
 error: string | null }
 export type CodingWorkspace = { version: number; conversationId: string; repoRoot: string; gitCommonDir: string; worktreePath: string; branch: string; baseCommit: string; sourceDirty: boolean; createdAt: string }
 export type CodingWorkspacePreparation = { status: string; workspace: CodingWorkspace | null; candidates: string[]; reason: string | null; routeSessionId: string | null }
-export type Credits = { amount: number }
 /**
  * A skill folder discovered somewhere on the user's device.
  */
@@ -3464,15 +3074,6 @@ source: string;
  */
 imported: boolean }
 /**
- * An SSH host discovered from ~/.ssh/config or ~/.ssh/known_hosts.
- */
-export type DiscoveredHost = { host: string; port: number; user: string | null; key_path: string | null; source: string;
-/**
- * Human-friendly alias from SSH config `Host` directive (e.g. "my-server").
- * Only set when `HostName` resolves to an IP different from the alias.
- */
-alias?: string | null }
-/**
  * One strict hostname rule used by browser capture allowlists and blocklists.
  *
  * `domain` is normalized by the capture policy before matching. The rule
@@ -3482,12 +3083,9 @@ alias?: string | null }
 export type DomainRule = { domain: string; includeSubdomains?: boolean; excludedSubdomains?: string[] }
 export type EmbeddedLLM = { enabled: boolean; model: string; port: number }
 export type EngineEvent = { name: string; data: JsonValue }
-export type EnterpriseHostIdentity = { machine_id_hash: string | null; os_user_id_hash: string | null }
-export type EnterpriseInstallMetadata = { install_source: string; update_manager: string; managed: boolean; detected_by: string[] }
 export type ExcludedApp = { bundleId: string; name: string | null; icon: string | null }
 export type ExportEvent = { kind: "started"; jobId: string; request: ExportRequestInfo } | { kind: "completed"; jobId: string; request: ExportRequestInfo; summary: MeetingExportSummary } | { kind: "failed"; jobId: string; request: ExportRequestInfo; error: string }
 export type ExportRequestInfo = { meetingId: number | null; start: string | null; end: string | null; outputPath: string }
-export type FeedbackUploadRequest = { jobId: string; identifier: string; reportType: string; feedbackText: string; settingsJson: string; chatHistory: string; consoleLog: string; analyticsId: string | null; os: string; osVersion: string; appVersion: string; screenshotDataUrl: string | null; videoDataUrl: string | null; videoPath: string | null; videoExt: string | null }
 export type HardwareCapability = { hasGpu: boolean; cpuCores: number; totalMemoryGb: number; recommendedEngine: string; reason: string }
 export type IcsCalendarEntry = { name: string; url: string; enabled: boolean }
 /**
@@ -3511,40 +3109,6 @@ export type LoginMode = "sign-in" | "sign-up"
  * from drifting away from the values enforced by the capture engine.
  */
 export type LowDiskGuardConfig = { thresholdBytes: number; checkIntervalSeconds: number }
-/**
- * A reviewed organization skill delivered by the Enterprise policy endpoint.
- * Package files contain no credentials or device-specific filesystem paths.
- */
-export type ManagedTeamSkill = { artifact_id: string;
-/**
- * Desired-state revision. Assignment changes bump this value.
- */
-version: number;
-/**
- * Immutable package release.
- */
-release_version: number; name: string; description?: string; package: ManagedTeamSkillPackage; destinations?: string[] }
-/**
- * Read-only summary rendered in Settings. Organization-managed skills are
- * deliberately separate from user-imported skills and cannot be removed there.
- */
-export type ManagedTeamSkillLocal = { artifact_id: string; version: number; release_version: number; digest: string; name: string; description: string; file_count: number; discovery_chars: number; activation_chars: number; has_scripts: boolean; destinations: string[] }
-/**
- * A portable Agent Skills directory. The server freezes the exact text files;
- * each device verifies the per-file and aggregate digests before installation.
- */
-export type ManagedTeamSkillPackage = { format: string; package_version: number; entrypoint: string; digest: string; name: string; description: string; files: ManagedTeamSkillPackageFile[]; context: ManagedTeamSkillPackageContext; risk: ManagedTeamSkillPackageRisk }
-export type ManagedTeamSkillPackageContext = { discovery_chars: number; activation_chars: number }
-export type ManagedTeamSkillPackageFile = { path: string; content: string; sha256: string; bytes: number }
-export type ManagedTeamSkillPackageRisk = { has_scripts: boolean }
-/**
- * Per-destination receipt from the most recent managed sync attempt.
- */
-export type ManagedTeamSkillReceipt = { artifact_id: string; version: number; release_version: number; digest: string; destination: string;
-/**
- * `installed` or `error`. Errors never prevent the other destinations.
- */
-status: string; detail?: string | null }
 export type MeetingExportSummary = { job_id: string; output_path: string; frame_count: number; audio_chunk_count: number; duration_secs: number; file_size_bytes: number }
 export type MonitorDevice = { id: number; stableId: string; name: string; isDefault: boolean; width: number; height: number }
 export type NotificationActionEvent = { actionType: string | null; rawJson: string; payload: JsonValue }
@@ -3565,13 +3129,7 @@ export type OnboardingStore = { isCompleted: boolean; completedAt: string | null
  * Current step in onboarding flow (login, intro, usecases, status)
  * Used to resume after app restart (e.g., after granting permissions)
  */
-currentStep?: string | null; firstRunSummaryPhase?: string; firstRunSummaryStartedAt?: string | null; firstRunSummaryChatId?: string | null; firstRunSummaryNotificationSentAt?: string | null; firstRunSummaryNotificationId?: string | null; firstRunSummaryError?: string | null; firstRunSummaryTelemetryVersion?: number;
-/**
- * Written only when this app version creates the install's first
- * onboarding record. Existing records deserialize to false, and reset
- * clears it, so onboarding replay can never enter the experiment.
- */
-trialActivationFreshInstall?: boolean }
+currentStep?: string | null; firstRunSummaryPhase?: string; firstRunSummaryStartedAt?: string | null; firstRunSummaryChatId?: string | null; firstRunSummaryNotificationSentAt?: string | null; firstRunSummaryNotificationId?: string | null; firstRunSummaryError?: string | null; firstRunSummaryTelemetryVersion?: number }
 /**
  * Snapshot of a pending update, exposed to the frontend via
  * `get_pending_update`. The banner queries this on mount so it can hydrate
@@ -3585,12 +3143,7 @@ downloaded: boolean;
 /**
  * True when download failed with 401/403 — user must sign in.
  */
-auth_required: boolean;
-/**
- * True when the privileged persistence supervisor must apply the complete
- * system package rather than the ordinary Tauri app-only artifact.
- */
-persistent: boolean }
+auth_required: boolean }
 export type PersistedActivityHistory = { entries: ActivityHistoryEntry[]; coverage: ActivityHistoryCoverage[] }
 export type PiBackend = "acp"
 export type PiCheckResult = { available: boolean; path: string | null }
@@ -3790,18 +3343,6 @@ featured?: boolean;
  * True when a skill of the same normalized name is already in the store.
  */
 imported?: boolean }
-/**
- * Result of a remote command run over SSH.
- */
-export type RemoteExecResult = { code: number; stdout: string; stderr: string }
-/**
- * Configuration for remote sync.
- */
-export type RemoteSyncConfig = { host: string; port: number; user: string; key_path: string; remote_path: string; interval_minutes: number; enabled: boolean }
-/**
- * Result of a sync operation.
- */
-export type RemoteSyncResult = { ok: boolean; files_transferred: number; bytes_transferred: number; error: string | null }
 export type SaveBrainViewCanvasRequest = { viewId: string; expectedRevision: number | null; mode: BrainViewDisplayMode; viewport: BrainViewCanvasViewport; blocks: BrainViewCanvasBlock[]; notes: BrainViewCanvasNote[]; arrows: BrainViewCanvasArrow[]; strokes: BrainViewCanvasStroke[] }
 export type SaveBrainViewRequest = { id: string; title: string; expectedRevision: number | null; timeRange: BrainViewTimeRange; periodPolicy: BrainViewPeriodPolicy; slots: BrainViewSlotInput[] }
 /**
@@ -3824,7 +3365,6 @@ endTime: string;
  * What to record: "all", "audio_only", "screen_only"
  */
 recordMode: string }
-export type SchedulerStatus = { running: boolean; last_sync: string | null; last_error: string | null }
 export type ScreenCaptureProtectionStatus = { requestedHidden: boolean; effectiveHidden: boolean; platformSupported: boolean; e2EBypass: boolean; windowLabels: string[] }
 /**
  * Which AI projection to build from the existing screen/accessibility stream.
@@ -4364,16 +3904,6 @@ keepComputerAwake?: boolean;
  */
 useChineseMirror: boolean;
 /**
- * Enable product analytics (PostHog). Events carry only a random device
- * ID when signed out; when signed in they are linked to the account,
- * including its email. Never includes recordings, audio, or OCR text.
- */
-analyticsEnabled: boolean;
-/**
- * Persistent analytics ID (UUID, stable across sessions).
- */
-analyticsId: string;
-/**
  * Enable AI workflow event detection (cloud feature, requires subscription).
  * When enabled, classifies desktop activity and triggers event-based pipes.
  */
@@ -4424,7 +3954,7 @@ aiConnections: AIConnection[]; isLoading: boolean;
  */
 uiLocale: string;
 /**
- * Last resolved PostHog rollout decision, shared with all native surfaces.
+ * 界面本地化是否启用；本地版默认开启，所有原生界面共享该值。
  */
 uiLocalizationEnabled: boolean; devMode: boolean; ocrEngine: string; dataDir: string; embeddedLLM: EmbeddedLLM; autoStartEnabled: boolean; platform: string; disabledShortcuts: string[]; user: User; showScreenpipeShortcut: string; startRecordingShortcut: string; stopRecordingShortcut: string; startAudioShortcut: string; stopAudioShortcut: string; showChatShortcut: string; searchShortcut: string; lockVaultShortcut?: string; starSessionShortcut?: string;
 /**
@@ -4455,10 +3985,6 @@ shortcutOverlayAnchor?: string;
  * so the pill stays put instead of following the cursor between monitors.
  */
 shortcutOverlayDisplay?: string;
-/**
- * Unique device ID for AI usage tracking (generated on first launch)
- */
-deviceId?: string;
 /**
  * Auto-install updates and restart when a new version is available.
  * When disabled, users must click "update now" in the tray menu.
@@ -4568,18 +4094,6 @@ preview?: string | null;
  */
 priority?: number }
 /**
- * Sync configuration.
- */
-export type SyncConfig = { enabled: boolean; syncIntervalMinutes: number; syncTranscripts: boolean; syncOcr: boolean; syncAudio: boolean; syncFrames: boolean }
-/**
- * Device information.
- */
-export type SyncDeviceInfo = { id: string; deviceId: string; deviceName: string | null; deviceOs: string; lastSyncAt: string | null; createdAt: string; isCurrent: boolean }
-/**
- * Sync status response.
- */
-export type SyncStatusResponse = { enabled: boolean; isSyncing: boolean; lastSync: string | null; lastError: string | null; storageUsed: number | null; storageLimit: number | null; deviceCount: number | null; deviceLimit: number | null; syncTier: string | null; machineId: string }
-/**
  * A browser URL block rule.
  *
  * Strings are the legacy `ignoredUrls` format and keep their historical
@@ -4587,7 +4101,7 @@ export type SyncStatusResponse = { enabled: boolean; isSyncing: boolean; lastSyn
  * subdomain, and exception semantics without introducing a second setting.
  */
 export type UrlRule = string | DomainRule
-export type User = { id: string | null; name: string | null; email: string | null; image: string | null; token: string | null; clerk_id: string | null; api_key: string | null; credits: Credits | null; stripe_connected: boolean | null; stripe_account_status: string | null; github_username: string | null; bio: string | null; website: string | null; contact: string | null; cloud_subscribed: boolean | null; credits_balance: number | null; app_entitled: boolean | null; subscription_plan: string | null; entitlement: JsonValue | null; enterprise_account: JsonValue | null }
+export type User = { id: string | null; name: string | null; email: string | null; image: string | null; token: string | null; clerk_id: string | null; api_key: string | null; github_username: string | null; bio: string | null; website: string | null; contact: string | null; app_entitled: boolean | null; subscription_plan: string | null; entitlement: JsonValue | null }
 export type ViewerContent = { kind: "text"; text: string; name: string; path: string; truncated: boolean; total_bytes: number } | { kind: "image"; data_url: string; name: string; path: string } |
 /**
  * Non-text, non-image file (random binary). The UI surfaces a

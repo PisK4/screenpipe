@@ -86,7 +86,7 @@ impl Recovery {
                         return Err(error);
                     };
                     attempts = attempts.saturating_add(1);
-                    tracing::warn!("enterprise: recording start failed; native retry {attempts} in {delay:?}: {error}");
+                    tracing::warn!("recording start failed; native retry {attempts} in {delay:?}: {error}");
                     // Do not hold the recorder lifecycle during backoff. A stop
                     // cancels this generation and wakes its owner immediately.
                     let sleep = tokio::time::sleep(*delay);

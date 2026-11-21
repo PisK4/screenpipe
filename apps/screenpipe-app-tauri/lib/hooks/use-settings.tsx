@@ -17,36 +17,13 @@ import {
 	flushSettingsWrites,
 } from "@/components/settings/settings-write-queue";
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
-import posthog from "posthog-js";
-import { cacheAnalyticsId, cacheAnalyticsEnabled } from "@/lib/analytics-id";
-import { captureSettingsChange } from "@/lib/analytics/settings-change";
-import { resolveTelemetryDisabledByEnv, shouldIdentifyInPostHog } from "@/lib/telemetry-env";
 import { User } from "../utils/tauri";
 import { SettingsStore } from "../utils/tauri";
 import { installAuthInterceptor } from "../auth-guard";
-import {
-	getLocalPlanPolicy,
-	hasAppEntitlement,
-	normalizeAppUser,
-} from "@/lib/app-entitlement";
 import { screenpipeWebUrl } from "@/lib/web-url";
 import { LOCAL_EDITION } from "@/lib/local-edition";
 import type { SourceCitation } from "@/lib/source-citations";
-import type {
-	EnterpriseAppUpdatePolicy,
-	EnterpriseInstallMetadata,
-} from "@/lib/enterprise/app-update-policy";
 import { type FontSize, applyFontSize } from "@/lib/utils/font-size";
-import {
-	applyManagedOverrides,
-	type ManagedSettingValue,
-} from "./managed-settings";
-import {
-	invalidateEnterpriseBuildStatus,
-	isResolvedConsumerBuild,
-	resolveEnterpriseBuild,
-	useEnterpriseBuildStatus,
-} from "./use-is-enterprise-build";
 import {
 	clearLegacyUserGoalCategory,
 	DEFAULT_USER_GOAL_CATEGORY,
@@ -54,15 +31,7 @@ import {
 	readLegacyUserGoalCategory,
 	type UserGoalCategory,
 } from "@/lib/live-views/onboarding-activation";
-import {
-	cloneLocalDesktopRemotePolicy,
-	LOCAL_DESKTOP_REMOTE_POLICY,
-	NEW_INSTALL_REMOTE_CONTROL_PREFERENCES,
-	normalizeDesktopRemotePolicySnapshot,
-	normalizeDesktopRemotePreferences,
-	type DesktopRemotePolicySnapshot,
-	type DesktopRemotePreferences,
-} from "@/lib/desktop-remote-control";
+import type { AecMode } from "@/lib/aec-mode";
 import {
 	DEFAULT_SIDEBAR_NAV_LAYOUT,
 	type SidebarNavLayout,
@@ -311,20 +280,19 @@ export interface ChatHistoryStore {
 
 // Extend SettingsStore with fields added before Rust types are regenerated
 export type Settings = SettingsStore & {
-	/** Explicit consent on this device. Content is never stored in this field. */
-	workflowSource?: "device" | "cloud";
-	/** One-time local workflow processing choice when opening the cloud view. */
-	cloudWorkflowProcessingPromptSeen?: boolean;
+	/**
+	 * 旧版账号字段仍可能留在已持久化的 store.bin 中，账号面删除（T052）前保持宽读。
+	 * 原生类型已不再输出这些字段，读取处按缺省值处理。
+	 */
+	user: SettingsStore["user"] & {
+		cloud_subscribed?: boolean | null;
+		stripe_connected?: boolean | null;
+		stripe_account_status?: string | null;
+		credits?: { amount?: number } | null;
+		credits_balance?: number | null;
+	};
 	workflowSharingPromptSeen?: Record<string, string>;
 	workflowSharing?: { accountId: string; epoch: string; enabledAt: number; priorBackend: "local" | "tinfoil" } | null;
-	/** Enable account data sync for this device. Default false. */
-	dataSyncEnabled?: boolean;
-	/** Friendly name used to partition this device's synced data. */
-	dataSyncDeviceName?: string;
-	/** Start boundary for this device's current explicit opt-in. */
-	dataSyncEnabledAt?: string;
-	/** Account that explicitly enabled Data Sync on this device. */
-	dataSyncAccountId?: string;
 	/** Enable automatic Activities generation. Default false. */
 	activitiesEnabled?: boolean;
 	/** Native Activity generation cadence in minutes. Default 15. */
@@ -333,23 +301,11 @@ export type Settings = SettingsStore & {
 	activitiesAiPresetId?: string;
 	/** Next native Activity generation run as an ISO timestamp. */
 	activitiesNextRunAt?: string;
-	/** Native account allowance backoff; null clears it for an explicit retry. */
-	activitiesQuotaPause?: { context: string; code: string; retry_at: string | null } | null;
 	/** Goal used to prioritize the Home cards. Persisted in store.bin. */
 	userGoalCategory?: UserGoalCategory;
 	/** Where the user says they found screenpipe, answered once during setup.
 	 *  A fixed enum from the onboarding step — never free text. */
 	acquisitionSource?: string;
-	/** Stable local identifier used for device-scoped behavior. */
-	deviceId?: string;
-	/** Device-key values enforced by the current enterprise policy. */
-	enterpriseManagedSettings?: Record<string, ManagedSettingValue>;
-	/** @deprecated PR #5878 transition field; migrated into remoteControlPreferences. */
-	semanticContextPreference?: boolean | null;
-	/** Explicit local choices. null means inherit that control's remote rollout default. */
-	remoteControlPreferences?: DesktopRemotePreferences;
-	/** Last valid bounded policies, persisted for offline restarts and Rust enforcement. */
-	remoteControlPolicy?: DesktopRemotePolicySnapshot;
 	updateChannel?: UpdateChannel;
 	chatHistory?: ChatHistoryStore;
 	/**
@@ -382,26 +338,11 @@ export type Settings = SettingsStore & {
 	};
 	/** Custom vocabulary entries for transcription biasing and word replacement */
 	vocabularyWords?: Array<{ word: string; replacement?: string }>;
-	/** Cloud archive: auto-upload and delete data older than retention period */
-	cloudArchiveEnabled?: boolean;
-	/** Days to keep data locally before archiving (default: 7) */
-	cloudArchiveRetentionDays?: number;
-	/** Sync pipe configurations across devices (requires cloud sync subscription) */
-	pipeSyncEnabled?: boolean;
 	/** Slug of the pipe used to summarize meetings. Drives both the manual
 	 * "Summarize with AI" button (its body becomes the chat prompt) and the
 	 * auto-fire on meeting_ended (the picked pipe owns the trigger). Default:
 	 * "meeting-summary" (the built-in pipe). */
 	meetingSummaryPipeSlug?: string;
-	/** Sync memories (facts, preferences, decisions, insights) across devices.
-	 * Independent of pipeSyncEnabled — a user might want their memories on
-	 * every device but keep pipes device-local, or vice versa. Pro-gated. */
-	memoriesSyncEnabled?: boolean;
-	/** Sync connected-account credentials (OAuth tokens + manual API keys)
-	 * across devices. Off by default and kept separate from pipes/memories on
-	 * purpose: it syncs secrets, so enabling it is a distinct informed choice.
-	 * Credentials are end-to-end encrypted in the sync blob. Pro-gated. */
-	connectionsSyncEnabled?: boolean;
 	/** Font size for the entire app UI */
 	fontSize?: FontSize;
 	/** OpenAI-compatible transcription endpoint URL */
@@ -430,9 +371,9 @@ export type Settings = SettingsStore & {
 	hideAppInScreenShare?: boolean;
 	/** Pause all screen capture when a DRM-protected streaming app (Netflix, Disney+, etc.) or a remote-desktop client (Omnissa/VMware Horizon) is focused — they blank their windows during screen recording */
 	pauseOnDrmContent?: boolean;
-	/** Skip clipboard capture in the UI recorder (events + content). Defaults to false in enterprise builds and true in consumer builds. */
+	/** Skip clipboard capture in the UI recorder (events + content). Defaults to true in the local edition. */
 	disableClipboardCapture?: boolean;
-	/** Skip keyboard / typed-text capture in the UI recorder. Defaults to false in enterprise builds and true in consumer builds. */
+	/** Skip keyboard / typed-text capture in the UI recorder. Defaults to true in the local edition. */
 	disableKeyboardCapture?: boolean;
 	/** Skip mouse-click rows in the UI recorder. Defaults to false (click capture ON) — clicks carry no text payload and drive workflow/task mining. Clicks still wake event-driven capture when disabled. */
 	disableClickCapture?: boolean;
@@ -459,7 +400,7 @@ export type Settings = SettingsStore & {
 	/** Request Screenpipe's software Acoustic Echo Cancellation (via sonora WebRTC AEC3). */
 	screenpipeAecEnabled?: boolean;
 	/** Selected echo cancellation engine. Missing values default to off. */
-	aecMode?: "off" | "screenpipe" | "macos" | "windows";
+	aecMode?: AecMode;
 	/** Continue recording audio when the screen is locked (default: false) */
 	recordWhileLocked?: boolean;
 	/** Auto-delete local data older than retention days (free alternative to cloud archive) */
@@ -534,10 +475,6 @@ export type Settings = SettingsStore & {
 			address: string;
 			label?: string;
 		}>;
-		/** Enterprise app-update policy fetched from the admin dashboard. */
-		enterpriseAppUpdatePolicy?: EnterpriseAppUpdatePolicy;
-		/** Local install/update-manager detection for enterprise fleet reporting. */
-		enterpriseInstallMetadata?: EnterpriseInstallMetadata;
 		/** Enable recording schedule — when on, recording only runs during defined time ranges */
 		scheduleEnabled?: boolean;
 	/** Per-day-of-week time ranges defining when recording is active */
@@ -696,56 +633,16 @@ export function upgradeAnonymousDefaultPreset(settings: Settings): boolean {
 
 const DEFAULT_AUDIO_ENGINE = "whisper-large-v3-turbo-quantized";
 
-// "Paid" = any active app entitlement (Basic / Business / Enterprise / Lifetime)
-// OR the legacy cloud-sync subscription. Broadened from `cloud_subscribed`-only so
-// every paying user — not just Cloud Sync subscribers — gets Screenpipe Cloud
-// transcription on by default. A database ID identifies an account but is not
-// a credential, so cloud defaults require the verified session token.
-const isLoggedInProUser = (user: User | null | undefined) =>
-	hasAppEntitlement(user as any) && Boolean(user?.token);
-
-const applyProCloudAudioDefaults = (settings: Settings): Settings => {
-	if (!isLoggedInProUser(settings.user)) return settings;
-	if ((settings as any)._proCloudAudioDefaultsAppliedV2) return settings;
-
-	// If the user picked a non-default, non-cloud engine, they've configured audio
-	// themselves — don't flip live-meeting on or rewrite the provider behind their back.
-	// V2 marker is intentionally left unset so a later switch back to default re-evaluates.
-	// Both platform defaults count as "untouched": macOS seeds whisper-turbo, while
-	// Windows/Linux seed parakeet — without the latter, paid users on those platforms
-	// would never be auto-switched to cloud.
-	const isPlatformDefaultEngine =
-		settings.audioTranscriptionEngine === DEFAULT_AUDIO_ENGINE ||
-		settings.audioTranscriptionEngine === "parakeet";
-	const userChoseCustomEngine =
-		!isPlatformDefaultEngine &&
-		settings.audioTranscriptionEngine !== "screenpipe-cloud";
-	if (userChoseCustomEngine) return settings;
-
-	const oldCloudEngineMigrationAlreadyRan = (settings as any)._cloudEngineApplied === true;
-	if (!oldCloudEngineMigrationAlreadyRan) {
-		settings.audioTranscriptionEngine = "screenpipe-cloud";
-	}
-	settings.meetingLiveTranscriptionEnabled = true;
-	settings.meetingLiveTranscriptionProvider = "screenpipe-cloud";
-	(settings as any)._proCloudAudioDefaultsAppliedV2 = true;
-
-	return settings;
-};
-
 let DEFAULT_SETTINGS: Settings = {
             uiLocale: LOCAL_EDITION ? "zh-CN" : "system",
             uiLocalizationEnabled: LOCAL_EDITION || (process.env.NEXT_PUBLIC_SCREENPIPE_WEB_DEV === "mock"
               && typeof window !== "undefined"
               && new URLSearchParams(window.location.search).get("mockLocalization") === "true"),
-			dataSyncEnabled: false,
 			activitiesEnabled: false,
 			activitiesIntervalMinutes: 15,
 			aiPresets: makeDefaultPresets(false) as any,
 			aiConnections: [],
 			userGoalCategory: DEFAULT_USER_GOAL_CATEGORY,
-			// Native startup persists the device identity before opening a webview.
-			deviceId: "",
 			deepgramApiKey: "",
 			isLoading: false,
 			userId: "",
@@ -759,8 +656,8 @@ let DEFAULT_SETTINGS: Settings = {
 			monitorIds: ["default"],
 			audioDevices: ["default"],
 			useSystemDefaultAudio: true,
-			// Basic regex redaction stays on for new desktop installs.
-			// Enterprise AI defaults are selected in createDefaultSettingsObject.
+			// 基础正则脱敏对新桌面安装保持开启；AI 相关默认在
+			// createDefaultSettingsObject 中决定。
 			usePiiRemoval: true,
 			port: 3030,
 			dataDir: "default",
@@ -815,7 +712,6 @@ let DEFAULT_SETTINGS: Settings = {
 				app_entitled: null,
 				subscription_plan: null,
 				entitlement: null,
-				enterprise_account: null,
 			},
 			showScreenpipeShortcut: "Control+Super+S",
 			startRecordingShortcut: "Super+Alt+U",
@@ -830,10 +726,6 @@ let DEFAULT_SETTINGS: Settings = {
 			disableScreenshots: false,
 			focusedWindowScreenshots: false,
 			enableSemanticContext: true,
-			remoteControlPreferences: {
-				...NEW_INSTALL_REMOTE_CONTROL_PREFERENCES,
-			},
-			remoteControlPolicy: cloneLocalDesktopRemotePolicy(),
 			semanticContextMode: "memory",
 			useAllMonitors: true,
 			chatHistory: {
@@ -850,8 +742,6 @@ let DEFAULT_SETTINGS: Settings = {
 			videoQuality: "balanced",
 			recordingDetail: "auto",
 			transcriptionMode: "batch",
-			cloudArchiveEnabled: false,
-			cloudArchiveRetentionDays: 7,
 			meetingSummaryPipeSlug: "meeting-summary",
 			filterMusic: true,
 			prioritizeInputLatency: false,
@@ -868,7 +758,7 @@ let DEFAULT_SETTINGS: Settings = {
 			keepComputerAwake: false,
 			showRestartNotifications: false,
 			experimentalCoreaudioSystemAudio: true,
-			experimentalMeetingPiggyback: LOCAL_DESKTOP_REMOTE_POLICY.boolean.smartRecording.defaultEnabled,
+			experimentalMeetingPiggyback: true,
 			alwaysRecordBluetoothMic: false,
 			windowsInputAecEnabled: false,
 			macosInputVpioEnabled: false,
@@ -887,7 +777,7 @@ let DEFAULT_SETTINGS: Settings = {
 			fontSize: "16px",
 		};
 
-export function createDefaultSettingsObject(isEnterprise = false): Settings {
+export function createDefaultSettingsObject(): Settings {
 	try {
 		const p = platform();
 		DEFAULT_SETTINGS.platform = p;
@@ -913,12 +803,12 @@ export function createDefaultSettingsObject(isEnterprise = false): Settings {
 		// Keep platform-independent defaults if platform detection fails.
 	}
 	return Object.assign({}, DEFAULT_SETTINGS, {
-		disableClipboardCapture: !isEnterprise,
-		disableKeyboardCapture: !isEnterprise,
-		asyncPiiRedaction: isEnterprise,
+		disableClipboardCapture: true,
+		disableKeyboardCapture: true,
+		asyncPiiRedaction: false,
 		requirePiiCompletion: false,
-		asyncImagePiiRedaction: isEnterprise,
-		piiBackend: isEnterprise ? "tinfoil" : "local",
+		asyncImagePiiRedaction: false,
+		piiBackend: "local",
 	});
 }
 
@@ -929,9 +819,7 @@ export function normalizeSettingsArrays(settings: Settings): boolean {
 	};
 	let changed = false;
 	const presets = settings.aiPresets;
-	const managedAiPolicy = settings.enterpriseAiPresetPolicy;
-	const nativeManagedAi = managedAiPolicy && typeof managedAiPolicy === "object" && !Array.isArray(managedAiPolicy) && managedAiPolicy.version === 2;
-	if (!Array.isArray(presets) || (presets.length === 0 && !nativeManagedAi)) {
+	if (!Array.isArray(presets) || presets.length === 0) {
 		settings.aiPresets = [defaults.aiPresets[0]] as any;
 		changed = true;
 	}
@@ -1099,45 +987,12 @@ async function hydrateCloudToken(settings: Settings): Promise<Settings> {
 	return settings;
 }
 
-/**
- * The managed values that should actually be enforced right now, or `undefined`
- * on a confirmed consumer build.
- *
- * Enterprise and consumer installs share `~/.screenpipe`, so a machine that ran
- * the enterprise binary once keeps its `enterpriseManagedSettings` blob. The UI
- * layer gates on `isEnterprise` (`use-enterprise-policy`), but this persistence
- * layer did not — so on a consumer build the switch rendered as a normal,
- * interactive control while every write was clamped straight back on both write
- * and read, with no lock shown and no way to clear the blob. Toggling
- * "screenshot images" off simply did nothing, forever.
- *
- * Fails closed: `isResolvedConsumerBuild` only reports true on an authoritative
- * `false` from Rust, so an unresolved or failed check keeps enforcing policy and
- * a managed device cannot escape it by racing the IPC.
- */
-async function activeManagedValues(
-	settings: Partial<Settings>
-): Promise<Record<string, ManagedSettingValue> | undefined> {
-	const managed = settings.enterpriseManagedSettings;
-	if (!managed) return undefined;
-	return (await isResolvedConsumerBuild()) ? undefined : managed;
-}
-
 // Store utilities similar to Cap's implementation
 function createSettingsStore() {
 	const get = async (persistMigrations = true): Promise<Settings> => {
 		const store = await getStore();
 		const settings = await store.get<Settings>("settings");
-		// Existing explicit choices do not need a build-identity lookup.
-		const needsBuildDefaults = !settings
-			|| settings.disableClipboardCapture === undefined
-			|| settings.disableKeyboardCapture === undefined
-			|| settings.asyncPiiRedaction === undefined
-			|| settings.asyncImagePiiRedaction === undefined
-			|| settings.piiBackend === undefined;
-		const defaults = createDefaultSettingsObject(
-			needsBuildDefaults ? await resolveEnterpriseBuild() : false,
-		);
+		const defaults = createDefaultSettingsObject();
 		if (!settings) {
 			// 全新安装没有 store：默认 preset 也要立刻具备稳定连接引用，
 			// 第一次设置写入时随默认值一起持久化。
@@ -1161,7 +1016,6 @@ function createSettingsStore() {
 			needsUpdate = true;
 		}
 
-		// Migration: Ensure existing users have deviceId for free tier tracking
 		const existingUserGoal = normalizeUserGoalCategory(
 			settings.userGoalCategory,
 		);
@@ -1171,10 +1025,6 @@ function createSettingsStore() {
 			needsUpdate = true;
 		} else {
 			settings.userGoalCategory = existingUserGoal;
-		}
-		if (!settings.deviceId) {
-			settings.deviceId = crypto.randomUUID();
-			needsUpdate = true;
 		}
 
 		// Temporary one-time migration: force restart notifications off for all
@@ -1208,50 +1058,6 @@ function createSettingsStore() {
 		if (!(settings as any).coreaudioTapMigrationV3) {
 			settings.experimentalCoreaudioSystemAudio = true;
 			(settings as any).coreaudioTapMigrationV3 = true;
-			needsUpdate = true;
-		}
-
-		// Existing installs predate the typed remote-control registry. Preserve
-		// the post-migration effective values as explicit choices. Rust seeds an
-		// all-null object for genuinely new installs, so those can inherit rollout
-		// defaults without changing any established user preference.
-		const normalizedRemotePreferences = normalizeDesktopRemotePreferences(settings);
-		if (
-			JSON.stringify(settings.remoteControlPreferences) !==
-			JSON.stringify(normalizedRemotePreferences)
-		) {
-			settings.remoteControlPreferences = normalizedRemotePreferences;
-			needsUpdate = true;
-		}
-		const legacyRemoteSettings = settings as Settings & {
-			semanticContextRemoteDefault?: boolean;
-			semanticContextRemoteForceDisabled?: boolean;
-		};
-		const normalizedRemotePolicy = normalizeDesktopRemotePolicySnapshot(
-			settings.remoteControlPolicy,
-			{
-				defaultEnabled: legacyRemoteSettings.semanticContextRemoteDefault,
-				forceDisabled:
-					legacyRemoteSettings.semanticContextRemoteForceDisabled,
-			},
-		);
-		if (
-			JSON.stringify(settings.remoteControlPolicy) !==
-			JSON.stringify(normalizedRemotePolicy)
-		) {
-			settings.remoteControlPolicy = normalizedRemotePolicy;
-			needsUpdate = true;
-		}
-		if (settings.semanticContextPreference !== undefined) {
-			delete settings.semanticContextPreference;
-			needsUpdate = true;
-		}
-		if (legacyRemoteSettings.semanticContextRemoteDefault !== undefined) {
-			delete legacyRemoteSettings.semanticContextRemoteDefault;
-			needsUpdate = true;
-		}
-		if (legacyRemoteSettings.semanticContextRemoteForceDisabled !== undefined) {
-			delete legacyRemoteSettings.semanticContextRemoteForceDisabled;
 			needsUpdate = true;
 		}
 
@@ -1378,48 +1184,6 @@ function createSettingsStore() {
 			needsUpdate = true;
 		}
 
-		// Post-migration: when a logged-in Pro user is first confirmed, default
-		// both background and live transcription to Screenpipe Cloud. The marker
-		// prevents future user refreshes from overriding a manual engine choice.
-		if (isLoggedInProUser(settings.user) && !(settings as any)._proCloudAudioDefaultsAppliedV2) {
-			applyProCloudAudioDefaults(settings);
-			needsUpdate = true;
-		}
-
-		// Post-migration: if user becomes pro and the Chat preset is still on the
-		// non-pro fallback (Sonnet), upgrade it to Opus 5.
-		// Guards:
-		//   - only touches the preset with id === "chat" (leaves user-created presets alone)
-		//   - only if provider is still screenpipe-cloud and model is exactly the seeded
-		//     Sonnet value (prevents clobbering a manual override like glm-5)
-		//   - _chatOpusAppliedForPro flag prevents re-upgrading after user manually
-		//     switches back to something else
-		if (
-			settings.user?.cloud_subscribed &&
-			!(settings as any)._chatOpusAppliedForPro &&
-			Array.isArray(settings.aiPresets)
-		) {
-			let upgraded = false;
-			settings.aiPresets = settings.aiPresets.map((p: any) => {
-				if (
-					p?.id === "chat" &&
-					p?.provider === "screenpipe-cloud" &&
-					p?.model === "claude-sonnet-4-5"
-				) {
-					upgraded = true;
-					return { ...p, model: "claude-opus-5" };
-				}
-				return p;
-			});
-			if (upgraded) {
-				(settings as any)._chatOpusAppliedForPro = true;
-				needsUpdate = true;
-			}
-		}
-
-		// Migration: retired hosted Claude presets keep working on the current
-		// model lanes. Cloud presets use Luna; direct Anthropic BYOK presets use
-		// Sonnet 5 because that endpoint cannot route to an OpenAI model.
 		if (Array.isArray(settings.aiPresets)) {
 			let migratedRetiredClaude = false;
 			settings.aiPresets = settings.aiPresets.map((p: any) => {
@@ -1445,24 +1209,6 @@ function createSettingsStore() {
 		// and crash with "Cannot read properties of undefined" when it's missing.
 			if (!Array.isArray(settings.disabledShortcuts)) {
 				settings.disabledShortcuts = [];
-				needsUpdate = true;
-			}
-
-			// Migrations may touch recording defaults. Enterprise values are the
-			// final authority and must survive reads as well as explicit writes.
-			const managedValues = await activeManagedValues(settings);
-			if (managedValues) {
-				const managedChanged = Object.entries(managedValues).some(
-					([key, value]) => JSON.stringify(settings[key]) !== JSON.stringify(value)
-				);
-				if (managedChanged) {
-					Object.assign(settings, applyManagedOverrides(settings, managedValues));
-					needsUpdate = true;
-				}
-			} else if (settings.enterpriseManagedSettings) {
-				// Confirmed consumer build carrying a stale policy blob: drop it so
-				// the machine stops re-clamping on every read.
-				delete settings.enterpriseManagedSettings;
 				needsUpdate = true;
 			}
 
@@ -1494,26 +1240,11 @@ function createSettingsStore() {
 			// Merge first, then persist once. Writing migrations here would mirror
 			// the preceding account token while a sign-out is clearing it.
 			const current = await get(false);
-			const managedValues = await activeManagedValues(current);
 			if (!isCurrent()) return;
 			if (current.workflowSharing && value.workflowSharing !== null && value.piiBackend !== undefined && value.piiBackend !== "tinfoil") {
 				throw new Error("Turn off Workflows sharing before changing cloud redaction.");
 			}
-			let newSettings = { ...current, ...value } as Settings;
-			if ("user" in value) {
-				// On logout / Pro→non-Pro transition, clear the V2 marker so a future
-				// Pro login re-evaluates cloud defaults (handles account switching).
-				if (!isLoggedInProUser(newSettings.user)) {
-					delete (newSettings as any)._proCloudAudioDefaultsAppliedV2;
-				}
-				newSettings = applyProCloudAudioDefaults(newSettings);
-			}
-			newSettings = applyManagedOverrides(
-				newSettings as Record<string, unknown>,
-				managedValues
-			) as Settings;
-			if (managedValues) newSettings.enterpriseManagedSettings = managedValues;
-			else delete newSettings.enterpriseManagedSettings;
+			const newSettings = { ...current, ...value } as Settings;
 			await saveWithPresetReassignment(current, newSettings, async (reassigned) => {
 				await setSettingsStripped(store, reassigned);
 				await saveAndEncrypt(store);
@@ -1524,12 +1255,9 @@ function createSettingsStore() {
 		enqueueSettingsStoreWrite(async () => {
 			const store = await getStore();
 			const current = await get();
-			const managedValues = await activeManagedValues(current);
-			const defaults = applyManagedOverrides(
-				{ ...createDefaultSettingsObject(await resolveEnterpriseBuild()), deviceId: current.deviceId } as Record<string, unknown>,
-				managedValues
-			) as Settings;
-			if (managedValues) defaults.enterpriseManagedSettings = managedValues;
+			const defaults = {
+				...createDefaultSettingsObject(),
+			} as Settings;
 			// 重置后的默认 preset 同样需要稳定连接引用。
 			migrateAiConnections(defaults);
 			await store.set("settings", defaults);
@@ -1537,9 +1265,8 @@ function createSettingsStore() {
 		});
 
 	const resetSetting = async <K extends keyof Settings>(key: K) => {
-		if (key === "deviceId") return;
 		const current = await get();
-		const defaultValue = createDefaultSettingsObject(await resolveEnterpriseBuild())[key];
+		const defaultValue = createDefaultSettingsObject()[key];
 		await set({ [key]: defaultValue } as Partial<Settings>);
 	};
 
@@ -1552,7 +1279,7 @@ function createSettingsStore() {
 			let seq = 0;
 			return store.onKeyChange("settings", async (newValue: Settings | null | undefined) => {
 				const mySeq = ++seq;
-				const next = await hydrateCloudToken(newValue || createDefaultSettingsObject(await resolveEnterpriseBuild()));
+				const next = await hydrateCloudToken(newValue || createDefaultSettingsObject());
 				normalizeSettingsArrays(next);
 				// 广播值可能来自另一个窗口或重置路径；保持 UI 拿到的
 				// preset 永远带可解析的连接引用。
@@ -1626,8 +1353,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 	const [settings, setSettings] = useState<Settings>(createDefaultSettingsObject());
 	const [isSettingsLoaded, setIsSettingsLoaded] = useState(false);
 	const [loadingError, setLoadingError] = useState<string | null>(null);
-	const { isEnterprise, resolved } = useEnterpriseBuildStatus();
-	const cloudAccountEnabled = !LOCAL_EDITION || (resolved && isEnterprise);
+	const cloudAccountEnabled = !LOCAL_EDITION;
 	const cloudAccountEnabledRef = useRef(cloudAccountEnabled);
 	cloudAccountEnabledRef.current = cloudAccountEnabled;
 
@@ -1676,24 +1402,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
 		loadSettings();
 
-		// Native mode follows persisted account truth, including changes from
-		// another window. Invalidate before managed settings can be edited.
-		const modeKey = (user: Settings["user"]) => {
-			const entitlement = user?.entitlement;
-			const source = entitlement && typeof entitlement === "object" && !Array.isArray(entitlement)
-				? entitlement.source : null;
-			return JSON.stringify([
-				user?.id, user?.enterprise_account,
-				getLocalPlanPolicy(user as any), source,
-			]);
-		};
-		let previousUser = modeKey(settings.user);
 		const unsubscribe = settingsStore.listen((newSettings) => {
-			const nextUser = modeKey(newSettings.user);
-			if (nextUser !== previousUser) {
-				previousUser = nextUser;
-				invalidateEnterpriseBuildStatus();
-			}
 			setSettings(newSettings);
 		});
 
@@ -1826,84 +1535,6 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [cloudAccountEnabled, isSettingsLoaded, settings.user?.token]);
 
-	// Identify the user in PostHog. When a Clerk-authenticated user is present,
-	// we identify by clerk_id (matches the web's identify call), so PostHog
-	// merges the web profile (carrying UTM/gclid from ad attribution) with the
-	// desktop-app profile. Before switching, alias the machine analyticsId to
-	// the clerk_id so prior anonymous app events also merge forward.
-	useEffect(() => {
-		if (LOCAL_EDITION || !settings.analyticsId) return;
-
-		// Cache the stable per-install id so posthog.init() in providers.tsx can
-		// bootstrap with it on the next launch/window — before this effect runs —
-		// keeping every window (esp. the floating search overlay) on one durable
-		// person instead of a fresh per-webview anonymous id. See lib/analytics-id.
-		cacheAnalyticsId(settings.analyticsId);
-
-		// Cache the analytics opt-out preference so providers.tsx can sync
-		// PostHog opt-in/out on the next boot. See lib/analytics-id.
-		cacheAnalyticsEnabled(settings.analyticsEnabled);
-
-		let cancelled = false;
-
-		const identifyNow = () => {
-			const clerkId = settings.user?.clerk_id || undefined;
-			const distinctId = clerkId || settings.analyticsId;
-
-			if (clerkId) {
-				try { posthog.alias(clerkId); } catch {}
-			}
-
-			const baseProps = {
-				email: settings.user?.email,
-				name: settings.user?.name,
-				user_id: settings.user?.id,
-				clerk_id: clerkId,
-				github_username: settings.user?.github_username,
-				website: settings.user?.website,
-				contact: settings.user?.contact,
-				cloud_subscribed: !!settings.user?.cloud_subscribed,
-				app_entitled: !!(settings.user as any)?.app_entitled,
-				subscription_plan: (settings.user as any)?.subscription_plan,
-				machine_analytics_id: settings.analyticsId,
-			};
-
-			getVersion()
-				.then((appVersion) => {
-					if (cancelled) return;
-					posthog.identify(distinctId, { ...baseProps, app_version: appVersion });
-				})
-				.catch(() => {
-					if (cancelled) return;
-					posthog.identify(distinctId, baseProps);
-				});
-		};
-
-		// alias()/identify() are what actually mint a PostHog person under
-		// `person_profiles: "identified_only"`, so they must clear BOTH opt-out
-		// signals before running:
-		//
-		//  - settings.analyticsEnabled — the user's own preference. providers.tsx
-		//    can only read the localStorage cache, which is EMPTY on a fresh
-		//    profile, so it opt_in's by default. Without this check a user who
-		//    has analytics turned off is still identified once on first boot.
-		//  - the environment guard (CI / SCREENPIPE_DISABLE_TELEMETRY), which is
-		//    known only to Rust. See lib/telemetry-env.
-		void resolveTelemetryDisabledByEnv().then((envDisabled) => {
-			if (cancelled) return;
-			if (!shouldIdentifyInPostHog({ analyticsEnabled: settings.analyticsEnabled, envDisabled })) {
-				try { posthog.opt_out_capturing(); } catch {}
-				return;
-			}
-			identifyNow();
-		});
-
-		return () => {
-			cancelled = true;
-		};
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [settings.analyticsId, settings.analyticsEnabled, settings.user?.id, settings.user?.clerk_id, settings.user?.cloud_subscribed, (settings.user as any)?.app_entitled, (settings.user as any)?.subscription_plan]);
-
 	// When user becomes a Pro subscriber, default to cloud transcription (one-time)
 	useEffect(() => {
 		if (!isSettingsLoaded) return;
@@ -1969,14 +1600,6 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 		// authoritative: a failed latest write is rolled back below.
 		setSettings((current) => ({ ...current, ...updates }) as Settings);
 
-		// Every settings mutation funnels through here, which makes this the one
-		// place that can answer "which controls do people actually change" without
-		// wiring ~40 call sites. The payload is redacted to booleans and numbers
-		// before it leaves — see lib/analytics/settings-change.
-		captureSettingsChange(
-			updates as Record<string, unknown>,
-			typeof window === "undefined" ? undefined : window.location.pathname,
-		);
 		const clearsAccount = "user" in updates && !updates.user;
 		// Sign-out (user → null) must invalidate any loadUser() request that is
 		// currently in flight so the cleared session can't be resurrected when a
@@ -2147,41 +1770,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 				throw new Error("account session was rejected by the server");
 			}
 
-			const userData = normalizeAppUser(data.user, token) as User;
-			const localPlanPolicy = getLocalPlanPolicy(userData as any);
-			if (localPlanPolicy === "unknown") {
-				// Preserve the authenticated identity so the user can retry, but
-				// replace any cached paid state with this unknown state immediately.
-				// setCloudToken then refreshes the native PipeManager's safe cap.
-				await updateSettings({ user: userData }, requestStillCurrent);
-				if (!requestStillCurrent()) return;
-				try {
-					await commands.setCloudToken(token);
-				} catch (e) {
-					console.warn("failed to apply unknown-plan restrictions:", e);
-				}
-				throw new Error(
-					"account response did not contain verified free or paid plan truth",
-				);
-			}
-
-			// if user was not logged in, send posthog event and bridge identity
-			if (!settings.user?.id) {
-				posthog.capture("app_login", {
-					email: userData.email,
-				});
-				// Bridge app identity → website identity via email alias
-				// This merges the anonymous app profile with any website profile
-				// that used the same email during checkout
-				if (userData.email) {
-					posthog.alias(userData.email);
-					posthog.people?.set({
-						email: userData.email,
-						app_user_id: userData.id,
-						login_source: "app",
-					});
-				}
-			}
+			const userData = { ...data.user, token } as User;
 
 			await updateSettings({ user: userData }, requestStillCurrent);
 			// Persistence can yield while logout invalidates this refresh. Never

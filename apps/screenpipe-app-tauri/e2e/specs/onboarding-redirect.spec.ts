@@ -24,6 +24,11 @@
 // 3. The home window handle is NOT what we land on first — catches a
 //    regression where the gate redirects but then the home window opens
 //    too, leaving the user with two windows and no clear next step.
+//
+// signup-free 构建（local edition：启动认证解析为 `not_required`）有意跳过
+// 产品登录门。这类构建在所需 OS 授权已就位时会自动前进并在约 1 秒内销毁
+// onboarding webview，因此上面的登录页断言不适用；改为断言 fork 约定：
+// 全新启动直接到达可用的 Home，全程不出现登录码提示，也不残留 onboarding 窗口。
 
 import { existsSync } from "node:fs";
 import { E2E_SEED_FLAGS } from "../helpers/app-launcher.js";
@@ -36,7 +41,7 @@ import {
   waitForWindowHandle,
   waitForWindowUrl,
 } from "../helpers/tauri.js";
-import { t, waitForAppReady } from "../helpers/test-utils.js";
+import { t, waitForAppReady, pinEnglishUiLocale } from "../helpers/test-utils.js";
 
 const seedFlags = E2E_SEED_FLAGS.split(",")
   .map((flag) => flag.trim().toLowerCase())
@@ -49,6 +54,11 @@ const seedFlags = E2E_SEED_FLAGS.split(",")
 // the spec safely no-ops.
 const canRun = !seedFlags.includes("onboarding");
 
+// 在 `before` 中从应用读取。signup-free 构建（local edition）解析为
+// `not_required`，不会渲染产品登录页。
+let startupAuthenticationStatus = "";
+const signupFree = () => startupAuthenticationStatus === "not_required";
+
 (canRun ? describe : describe.skip)(
   "Onboarding redirect (fresh install)",
   function () {
@@ -56,9 +66,55 @@ const canRun = !seedFlags.includes("onboarding");
 
     before(async () => {
       await waitForAppReady();
+
+      // signup-free 启动可能在本钩子执行前就完成 setup 并销毁 onboarding
+      // webview，使 WebDriver 会话停留在已关闭窗口上；先切到仍存活的窗口。
+      const liveHandle = await browser.waitUntil(
+        async () => {
+          const handles = await browser.getWindowHandles();
+          return handles.includes("onboarding")
+            ? "onboarding"
+            : handles.includes("home")
+              ? "home"
+              : false;
+        },
+        {
+          timeout: t(20_000),
+          timeoutMsg: "no live app window after fresh boot",
+        },
+      );
+      await browser.switchToWindow(liveHandle as string);
+      startupAuthenticationStatus = await invokeOrThrow<string>("get_env", {
+        name: "SCREENPIPE_STARTUP_AUTHENTICATION_STATUS",
+      }).catch(() => "");
+      await pinEnglishUiLocale();
     });
 
     it("lands on /onboarding when the onboarding seed is absent", async () => {
+      // signup-free 构建会自动完成全新安装的 setup（无产品登录门）；fork 约定是
+      // 用户进入可用的 Home，而不是让 onboarding 外壳停留在屏幕上。
+      if (signupFree()) {
+        await browser.waitUntil(
+          async () => {
+            const handles = await browser.getWindowHandles();
+            return handles.includes("home") && !handles.includes("onboarding");
+          },
+          {
+            timeout: t(30_000),
+            timeoutMsg:
+              "fresh signup-free install never reached Home and closed setup",
+          },
+        );
+        await browser.switchToWindow("home");
+        const localUrl = new URL(await browser.getUrl());
+        expect(localUrl.pathname).toBe("/home");
+        expect(await $('[data-testid="home-page"]').isExisting()).toBe(true);
+
+        const filepath = await saveScreenshot("onboarding-local-fresh-install");
+        expect(existsSync(filepath)).toBe(true);
+        return;
+      }
+
       // The app spawns its initial window and waitForAppReady already
       // settled the stores. The active webview's URL is the load-bearing
       // assertion: a regression that re-routes fresh installs to /home
@@ -74,12 +130,14 @@ const canRun = !seedFlags.includes("onboarding");
       expect(url.pathname).toBe("/onboarding");
     });
 
-    it("renders the login slide content, not a loading spinner or blank shell", async () => {
+    it("renders the login slide content, not a loading spinner or blank shell", async function () {
+      // signup-free 构建没有登录页可渲染。
+      if (signupFree()) this.skip();
       // The page has a top-level isLoading branch that shows only a
       // spinner — guard against the test passing while the user actually
-      // sees nothing useful. Asserting visible text from login-gate.tsx
-      // (the brand wordmark + tagline) catches both "spinner never
-      // resolved" and "login component threw and got unmounted".
+      // sees nothing useful. The login gate was deleted in 007; this hosted
+      // branch now asserts the generic shell wordmark and is superseded by
+      // the local first-run E2E in T063.
       const bodyText = ((await browser.execute(
         () => document.body?.innerText || "",
       )) as string).toLowerCase();
@@ -129,6 +187,14 @@ const canRun = !seedFlags.includes("onboarding");
     });
 
     it("does not open a home window alongside onboarding", async () => {
+      // signup-free setup 已自行完成并关闭；窗口列表只能有 Home，不能两者并存。
+      if (signupFree()) {
+        const handles = await browser.getWindowHandles();
+        expect(handles).toContain("home");
+        expect(handles).not.toContain("onboarding");
+        return;
+      }
+
       // Regression guard: the redirect logic in app/onboarding/page.tsx
       // calls showWindow({Home: …}) only when onboardingData.isCompleted.
       // If a future change accidentally calls it on every mount, the user
@@ -141,7 +207,9 @@ const canRun = !seedFlags.includes("onboarding");
       expect(existsSync(filepath)).toBe(true);
     });
 
-    it("destroys a closed onboarding webview without completing onboarding", async () => {
+    it("destroys a closed onboarding webview without completing onboarding", async function () {
+      // signup-free setup 一挂载就自动完成，无法在该构建上构造「未完成即关闭」。
+      if (signupFree()) this.skip();
       await showWindow({ Home: { page: "home" } });
       await waitForWindowHandle("home", t(10_000));
       await browser.switchToWindow("home");

@@ -19,7 +19,6 @@ import {
 } from "@/components/chat/standalone/attached-context";
 import { getFaviconUrl } from "@/components/rewind/timeline/favicon-utils";
 import { IntegrationIcon } from "@/components/settings/connections-section";
-import { useFeedbackStore } from "@/lib/stores/feedback-store";
 import { cn } from "@/lib/utils";
 import type { Message, ToolCall, ContentBlock } from "@/lib/chat/types";
 import { resolveAssistantTextPhase } from "@/lib/chat/assistant-text-phases";
@@ -1673,7 +1672,6 @@ export function MessageContent({
     <SourceCitationFooter citations={sourceCitations} onOpenFile={onOpenViewerPath} />
   ) : null;
 
-  const openFeedback = useFeedbackStore((s) => s.openFeedback);
   const isErrorMessage = !isUser && (
     !!message.retryPrompt ||
     message.content.startsWith("Error:") ||
@@ -1695,24 +1693,6 @@ export function MessageContent({
         Try again
       </button>
       <span className="text-xs text-muted-foreground">Or edit your message above</span>
-      <button
-        type="button"
-        onClick={() => openFeedback(`AI error in chat: ${message.content.slice(0, 300)}`)}
-        className="ml-auto flex items-center gap-1 text-xs text-muted-foreground/60 hover:text-muted-foreground transition-colors"
-      >
-        Report issue
-      </button>
-    </div>
-  ) : isErrorMessage ? (
-    <div className="mt-2 flex items-center gap-1.5">
-      <span className="text-xs text-destructive/60">Still happening?</span>
-      <button
-        type="button"
-        onClick={() => openFeedback(`AI error in chat: ${message.content.slice(0, 300)}`)}
-        className="text-xs text-muted-foreground hover:text-foreground transition-colors underline underline-offset-2"
-      >
-        Report issue
-      </button>
     </div>
   ) : null;
 

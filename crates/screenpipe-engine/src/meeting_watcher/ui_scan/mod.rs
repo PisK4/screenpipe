@@ -12,9 +12,6 @@
 //! - [`lifecycle`]: meeting start/end DB side effects, the no-apps path, and
 //!   in-meeting flag sync.
 
-use crate::meeting_watcher::shared::telemetry::{
-    capture_detection_decision, MeetingDetectionScanSummary,
-};
 use crate::meeting_watcher::shared::*;
 use crate::routes::meetings::{emit_meeting_status_changed, resolve_meeting_status_from};
 use chrono::{DateTime, Utc};
@@ -271,13 +268,12 @@ pub async fn run_meeting_detection_loop(
         let scan_results = scan_running_apps(&scanner, &profiles, &running_apps).await;
 
         // 2b. Audio/calendar liveness keeps an Ending meeting alive when controls
-        // are hidden but the call is still going. `has_output_audio` feeds
-        // detection telemetry; `keep_alive` feeds the state machine.
-        let (has_output_audio, keep_alive) =
+        // are hidden but the call is still going.
+        let (_, keep_alive) =
             ending_keepalive(&db, &detector, &state, &calendar_events).await;
 
         // 3. Advance state machine. Capture the prev variant before the move so we
-        // can count Active<->Ending oscillation (end-detection health telemetry).
+        // can count Active<->Ending oscillation.
         let was_active = matches!(state, MeetingState::Active { .. });
         let was_ending = matches!(state, MeetingState::Ending { .. });
         let (new_state, action) = advance_state(state, &scan_results, keep_alive);
@@ -308,8 +304,6 @@ pub async fn run_meeting_detection_loop(
                 &mut flap_count,
                 last_explicit_stop_id,
                 &calendar_events,
-                &scan_results,
-                has_output_audio,
             )
             .await;
         }

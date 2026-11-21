@@ -1,6 +1,6 @@
 # Implementation Plan: 本地个人产品切割 — 统计/日志/门禁退役、企业托管与账号同步移除
 
-**Branch**: `Master-2`（规划在主 checkout；实施前另建 `feature/local-product-cut` worktree）
+**Branch**: `feature/local-product-cut`（规划曾在 `Master-2` 完成；当前在 `screenpipe-worktrees/local-product-cut` 实施）
 **Date**: 2026-11-19 | **Spec**: [spec.md](spec.md)
 **Input**: `specs/007-telemetry-gates-retirement/spec.md`
 **代码基线**: 规划与源码核对基线为 `ae90fc63d19ea45a1c247cd04be1079a7f78d400`。主报告的源码事实固定于 `14ea890dc43d45e0c4fb915ac1de60944f239783`（报告第 7 行），与规划基线不同；审计行号只作线索。工作区 001 线程的在途改动仅用于只读交集识别，不属于本轮输入。实施开始时先按当时 `HEAD` 重新定位所有源码引用。
@@ -207,6 +207,7 @@ specs/007-telemetry-gates-retirement/
 - `first_run_summary.rs`：删除账号分支，改为使用用户配置的 Provider（与 001 协调）；本地生成失败按既有本地错误处理。
 - `local_edition.rs`：删除 `personal_access` 与 `SCREENPIPE_DISABLE_TELEMETRY` 注入；若默认语言等行为依赖此处，压缩为最小初始化并保留行为。
 - 删除 `app-entitlement-gate.tsx`、`app-entitlement.ts`、`use-usage-status.tsx` 及残留入口。
+- T045 按 T009 协调结论处理 `useManagedPolicy`：U7 不新增恒默认值 Provider；在 U8 的 T047 清完企业消费者后删除 Provider、hook 及其挂载/测试，不留无 Provider 的 hook 调用。T046 先审查本批保留接口、状态和说明是否准确，并在 T045 后复验 T031 的 usage 请求缺口；企业、同步的待实施内容仍按 U8/U9 边界判断。
 
 **依赖**：与 U8 共享 `main.rs`/`Cargo.toml`/设置组件；按 U7 → U8 顺序。001 若触及同一文件，先核对再改，冲突标协调阻塞。
 
@@ -215,8 +216,10 @@ specs/007-telemetry-gates-retirement/
 ### U8 — 企业托管整体移除（S07）
 
 - 先做企业引用清扫（T047，不删模块本体）：清除全部保留文件对 `enterprise_policy`/`enterprise_recording_access`/`enterprise_sync`/`app_mode`/`enterprise_config_file`/`enterprise_persistence`/`enterprise_autostart`/`windows_enterprise_takeover` 的引用与分支（`main.rs`、`commands.rs`、`health.rs`、`updates.rs`、`tray.rs`、`shortcuts.rs`、`window/*`、`headless.rs`、`skills.rs`、`storage_migration.rs`、`disk_pressure_notifications.rs`、`recording.rs`、`activity_history.rs`、`store.rs`、`local_edition.rs`、`log_files.rs`、`diagnostic_logs.rs`、前端企业设置与生成绑定）；企业模块本体仍在，全仓可编译。
+- T047 同变更覆盖 `capture_session.rs`、`process_exit.rs`、`deep_link.rs` 与 `src-tauri/build.rs` 的企业记录、scheme、命令注册断言；把新 store 的设备标识生成从企业模块依赖中分离，保留当时仍有消费者的本地能力，T052 再作最终字段复核。`commands.rs` 内嵌的企业配置实现、命令与测试由 T048 删除；T047 先清外部调用和相关命令接线，保证每步可编译。
 - 引用清扫完成后一次性删除企业面本体（T048）：`enterprise/`、`enterprise_{autostart,config_file,host_identity,install_metadata,persistence,policy,recording_access,sync}.rs`、`windows_enterprise_takeover.rs`、`app_mode.rs` 与 `main.rs` 模块声明；同一变更删除 `crates/screenpipe-engine/src/telemetry_context.rs`（最后消费者随企业面消失）；应用只以个人模式启动。
 - U8 收尾（T049）做 `rg` 残留、空目录、死 mock 与绑定一致性；Cargo 特性/依赖在模块删除后由 T050 移除。
+- T049 同时按 T004 §3.3 清理本地产品的企业打包/构建接线：企业 Tauri 配置、NSIS、持久化 plist、专用测试、`enterprise-bundle` 队列模式、package 脚本与企业 CI 工作流；保留通用构建队列和个人版安装。不执行发布操作，不改写发布指针或削弱人工发布保护。T051 按 FR-018 标准复查本批保留代码。
 - `Cargo.toml`：移除 `enterprise-support`/`enterprise-build` 特性与 `screenpipe-sync` 的 optional 依赖；`screenpipe-telemetry-wire` 仍被 `data_sync.rs` 使用，其依赖移除并入 U9。`dep:thiserror` 等若仅为企业使用则一并移除；同步核对 `crates/screenpipe-core`、`crates/screenpipe-config` 的 `enterprise-build` 特性移除（网关如需另行核对）。
 - 保留 `screenpipe-sync`/`screenpipe-telemetry-wire` crate 本体（网关消费者）；不删除 `packages/ai-gateway`。
 
@@ -227,10 +230,14 @@ specs/007-telemetry-gates-retirement/
 ### U9 — 账号同步与远端同步移除（S01–S06、S08）
 
 - 桌面：删除 `data_sync.rs`、`sync.rs`、`remote_sync_commands.rs` 与 `main.rs` 注册；删除同步设置页、`cloud-ai-client-setup.tsx`、`app/overlay/page.tsx` 的自动初始化、`lib/ai-tools-mcp.ts` 中的云 MCP 接线。**同一变更**复核 `SettingsStore` 中同步模块读到的 `user` 子字段与 `device_id`：无其他消费者后逐字段删除；仍被 `auth_token.rs`/`workflows_runtime.rs`/`updates.rs`/`oauth.rs` 使用的保留并记录；再删除 app 的 `screenpipe-telemetry-wire` 依赖（先确认无其他消费者）。
+- 删除桌面 `sync.rs` 前，T052 先分离并保留其本地 retention 调度及调用链；只删除同步/云归档任务注册，不删除本地保留策略。混合设置页和 Cloud MCP 组件按消费者拆分，保留本地设置与本地 MCP 接入。
 - Engine：删除 `/sync/*`、`/data-sync/*`、`/archive/*` 路由、`routes/data_sync_proxy.rs` 及对应状态/客户端；保留 `/health`、搜索、时间线、本地 memories/pipes/connections 查询。
+- T053 明确删除 `cloud_search.rs` 及 `routes/search.rs` 的云搜索/`SyncManager` 接线，保留本地 `/search` 路径；T053/T054 在删除 `sync/device.rs` 前处理本地 memories 路由与 CLI 的 `get_or_create_machine_id` 消费者。
 - 共享 crate：删除 `screenpipe-core` 中仅服务同步的模块（`sync/`、`connections/sync.rs`、`memories/sync.rs`、`pipes/sync.rs`）与 optional 依赖；**先确认范围外消费者**（`screenpipe-gateway` 等）。若某模块确有范围外消费者：只保留其中与该消费者相关的通用能力（例如被网关复用的存储/类型），删除旧产品专属的协议、任务与端点接入，并在 `acceptance.md` 逐项列出消费者与新用途；无法分离时按阻塞上报并修订本规格，不得保留整套旧代码或自行缩小删除范围。
+- T054 先把 `connections/sync.rs` 中本地 OAuth/连接管理所需的删除记录（tombstone）和凭据刷新版本计数（oauth-gen highwater）从云同步协议分离；这两项是仍有消费者的本地能力，不是为退役功能新增的兼容标记。本地 memories CRUD 与 external memory mirror 保留，仅删除同步专用方法。
 - 连接器：删除 `screenpipe-connect/src/remote_sync.rs`（SSH/SFTP）；保留 OAuth、Connector 数据源与 Composio。
 - MCP：删除同步/设备类工具（`synced-devices`、`search-synced-content` 等）及其测试；保留本地查询工具。
+- T056 覆盖 `plugins/screenpipe-cloud/{README.md,SUBMISSION.md}` 与 `src/generated/bundled-skills.ts` 的相关工具说明，生成内容从源文件重建；T057 按 FR-018 标准审查本批结构与语义，并验证本地 retention、OAuth、memories、pipes、connections 和搜索。
 - 依赖清理：engine/app 中不再使用的同步客户端依赖；网关不动。
 
 **依赖**：U8 完成后进行（共享 `main.rs`/`Cargo.toml`）。
@@ -240,11 +247,14 @@ specs/007-telemetry-gates-retirement/
 ### U10 — 共享清理、依赖与验收收口
 
 - 全仓 `rg` 复查：`posthog`、`Sentry`、`analytics::capture`、`qualified_value`、`remoteControlPolicy`、`log-requests`、`download-handoff`、`feedback_upload`、`tinfoil`、`referral`、`checkout`、`entitlement`、`credits`、`enterprise_sync`、`enterprise.json`、`data_sync`、`sync_api`、`remote_sync`、`search-synced`、`synced-devices`。剩余命中必须分类为"本地保留""范围外（网关/其他批次）""文档/测试"。
-- 确认没有 no-op/retired/deprecated/tombstone 残留；生成绑定与前端一致；删除测试 mock 与空模块。
+- 确认没有 no-op/retired/deprecated/退役兼容 tombstone 残留；生成绑定与前端一致；删除测试 mock 与空模块。
 - 清理依赖树；更新构建/安装文档中因删除而失效的说明（最小改动），不重写审计事实。
-- 运行 Validation Plan 全部适用项；创建 `acceptance.md` 记录命令/结果/限制；未测平台标 blocked/not-run。
+- T066 执行结构与语义审查：比较实施起点与待验收版本（含相关未提交 diff），沿保留功能真实调用链检查接口/状态/职责、生命周期和失败处理；证据写入 `evidence/T066-retirement-convergence-review.md`。每项记录文件/行号、影响、FR/SC、处理结论与验证方式；无发现则如实记零项。审查范围限于 007 及直接调用面，不做全仓风格整理。
+- 审查发现的范围内问题，按具体文件、行为和 eval 从 T067 起追加修复任务，完成并复验后再进入最终运行验收；范围外问题另记，范围内 blocked 不算完成。修复若影响残留、绑定或依赖，重跑对应 T058–T060 检查。T046/T051/T057 在各批出口提前使用同一审查标准，T066 汇总全轮结论。
+- 执行顺序：T057 → T058 → T059 → T060 → T066 → 已发现问题的具体修复与复验 → T061 → T062 → T063 → T064 → T065。编号不代表执行顺序；最终验收若又改代码，重跑受影响项并保留原结果。合并前按 `AGENTS.md` 同步最新 `Master-2`，在更新后的版本复验受影响检查。
+- 运行 Validation Plan 全部适用项；在已创建的 `acceptance.md` 追加命令/结果/限制；未测平台标 blocked/not-run。T062 按网络矩阵逐项覆盖适用的启动、聚焦、休眠恢复、退出、离线后联网与宿主/工具失败场景。
 
-**退出条件**：全仓复查有清单；共享符号只剩有意保留的用途；依赖树干净；验收记录完整。
+**退出条件**：全仓复查有清单；共享符号只剩有意保留的用途；依赖树干净；T003 分类与 T031 复验均有收尾结论；T066 发现逐项处理并有复验证据；验收记录与最终代码版本一致。适用项 failed/blocked/not-run 时不宣称整轮验收通过。
 
 ## 数据与旧状态策略（无迁移）
 
@@ -275,6 +285,7 @@ specs/007-telemetry-gates-retirement/
 | FR-012/FR-019/FR-020 热路径与持久写入（宪章 II） | 注入后台处理失败（索引/脱敏/资源采样写失败）、模拟积压/慢 IO、重启恢复；断言已授权录制持续持久写入；记录受影响路径的 CPU/内存/写入量与测量方法 | 本地版与独立 engine；合成数据；临时数据目录 | 故障与积压期间不拒绝、不丢弃已授权录制；重启后恢复写入且不补发外发；资源测量有基线对照；无法注入的场景记 blocked | acceptance.md "热路径"条目 |
 | SC-001/FR-022 网络矩阵 | 受控端点 + `sudo tcpdump -n -i any 'tcp port 443' -w <file>`（或环境允许的捕获）；按目的地/用途分类 | 本地版/独立包；合成数据；离线与阻断两组 | 禁止目的地请求尝试/后台注册/重放为 0；允许调用可分类；范围外单列；阻断只算 blocked | acceptance.md "网络矩阵"条目及摘要 |
 | SC-006/SC-007 破坏面与依赖 | 各包测试 + `bun run typecheck`；`cargo check` 经官方入口；依赖树复查 | 各包默认环境 | 构建/类型通过；无占位残留；依赖清理正确；网关消费者保留 | acceptance.md "兼容/依赖"条目 |
+| FR-018/FR-020、SC-005/SC-006 结构与语义 | T066 对实施起点至待验收版本的 diff 及直接调用链逐项审查；发现问题追加具体修复任务并执行受影响 eval | 明确 HEAD、相关未提交 diff；复用各阶段 fixture，不读取真实用户数据 | 每项有位置/影响/要求/处理/证据；保留接口和状态职责准确；范围内未解决问题不关闭 | evidence/T066-retirement-convergence-review.md；acceptance.md "兼容/依赖"条目 |
 
 补充：原生检查一律用 `cd apps/screenpipe-app-tauri && bun run test:tauri <filter>`；若机器级队列/sccache 不可用，停止并记 blocked，不裸跑 Cargo/Tauri。网络捕获需要权限或工具不可用时，记录 not-run/blocked，并保留代码级断言与受控端点证据。
 

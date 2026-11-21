@@ -6,13 +6,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LinkPreviewAnchor } from "./link-preview-anchor";
 
-const { fetchRichLinkPreviewMock, posthogCaptureMock } = vi.hoisted(() => ({
+const { fetchRichLinkPreviewMock } = vi.hoisted(() => ({
   fetchRichLinkPreviewMock: vi.fn(),
-  posthogCaptureMock: vi.fn(),
-}));
-
-vi.mock("posthog-js", () => ({
-  default: { capture: posthogCaptureMock },
 }));
 
 vi.mock("@/lib/chat/link-preview", async (importOriginal) => {
@@ -43,14 +38,6 @@ describe("LinkPreviewAnchor", () => {
     expect(screen.getByRole("tooltip")).toHaveTextContent("/docs/start");
     expect(screen.getByRole("tooltip")).not.toHaveTextContent("token=secret");
     expect(fetchRichLinkPreviewMock).not.toHaveBeenCalled();
-    expect(posthogCaptureMock).toHaveBeenCalledWith(
-      "chat_link_preview_opened",
-      {
-        schema_version: 1,
-        provider: "generic",
-        preview_result: "generic",
-      },
-    );
   });
 
   it("waits for hover intent before loading GitHub details", async () => {
@@ -111,14 +98,6 @@ describe("LinkPreviewAnchor", () => {
     );
     expect(tooltip).toHaveTextContent("By @screenpipe");
     expect(screen.getByText("open")).toHaveClass("normal-case");
-    expect(posthogCaptureMock).toHaveBeenCalledWith(
-      "chat_link_preview_opened",
-      {
-        schema_version: 1,
-        provider: "github",
-        preview_result: "enriched",
-      },
-    );
   });
 
   it("shows closed instead of leftover draft on a closed GitHub pull request", async () => {

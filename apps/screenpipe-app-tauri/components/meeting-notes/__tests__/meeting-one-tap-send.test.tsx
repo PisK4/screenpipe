@@ -8,10 +8,8 @@ import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { useMeetingOneTapSend } from "@/components/meeting-notes/use-meeting-one-tap-send";
 import type { ConnectedShareArtifact } from "@/lib/connected-share";
 
-const mocks = vi.hoisted(() => ({ localFetch: vi.fn(), capture: vi.fn() }));
+const mocks = vi.hoisted(() => ({ localFetch: vi.fn() }));
 vi.mock("@/lib/api", () => ({ localFetch: mocks.localFetch }));
-vi.mock("posthog-js", () => ({ default: { capture: mocks.capture } }));
-
 const artifact: ConnectedShareArtifact = {
   surface: "meeting",
   title: "Roadmap",

@@ -11,7 +11,6 @@ import { Button } from "@/components/ui/button";
 import { Loader2, RefreshCw, LogOut, ExternalLink, FileText, Plus } from "lucide-react";
 import { commands } from "@/lib/utils/tauri";
 import { notifyConnectionsUpdated } from "@/lib/connections-events";
-import posthog from "posthog-js";
 import { toast } from "@/components/ui/use-toast";
 import { localFetch } from "@/lib/api";
 import { GoogleOAuthUnverifiedAppHint } from "./google-oauth-unverified-app-hint";
@@ -118,7 +117,6 @@ export function GoogleDocsCard() {
     try {
       const res = await commands.oauthConnect("google-docs", null, null);
       if (res.status === "ok" && res.data.connected) {
-        posthog.capture("google_docs_connected");
         await fetchAccounts();
         notifyConnectionsUpdated();
       }
@@ -135,7 +133,6 @@ export function GoogleDocsCard() {
       const result = await commands.oauthDisconnect("google-docs", instance ?? null);
       if (result.status === "error") throw new Error(result.error);
       if (!result.data) throw new Error(ui("Disconnect was not completed. Please try again."));
-      posthog.capture("google_docs_disconnected", { instance });
       await fetchAccounts();
       notifyConnectionsUpdated();
     } catch (e) {

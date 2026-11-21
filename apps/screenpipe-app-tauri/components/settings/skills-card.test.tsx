@@ -8,7 +8,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   listImportedSkills: vi.fn(),
   scanDeviceSkills: vi.fn(),
-  listManagedTeamSkills: vi.fn(),
   importSkill: vi.fn(),
   removeImportedSkill: vi.fn(),
 }));
@@ -26,7 +25,7 @@ vi.mock("./provider-skill-catalog", () => ({
 
 import { SkillsCard } from "./skills-card";
 
-describe("SkillsCard organization skills", () => {
+describe("SkillsCard local skills", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.listImportedSkills.mockResolvedValue({
@@ -40,48 +39,15 @@ describe("SkillsCard organization skills", () => {
       ],
     });
     mocks.scanDeviceSkills.mockResolvedValue({ status: "ok", data: [] });
-    mocks.listManagedTeamSkills.mockResolvedValue({
-      status: "ok",
-      data: [
-        {
-          artifact_id: "meeting-follow-up",
-          version: 3,
-          release_version: 1,
-          digest: "a".repeat(64),
-          name: "Meeting follow-up",
-          description: "Turn a completed meeting into traceable next steps.",
-          file_count: 3,
-          discovery_chars: 84,
-          activation_chars: 640,
-          has_scripts: true,
-          destinations: ["screenpipe", "claude-code", "codex", "gemini"],
-        },
-      ],
-    });
   });
 
-  it("shows local install destinations and keeps managed skills read-only", async () => {
+  it("shows local installed skills with a remove action", async () => {
     render(<SkillsCard />);
 
     await waitFor(() =>
-      expect(screen.getByText("Meeting follow-up")).toBeInTheDocument(),
+      expect(screen.getByText("Personal notes")).toBeInTheDocument(),
     );
 
-    expect(screen.getByText("Organization (1)")).toBeInTheDocument();
-    expect(
-      screen.getByText("Verified on this device · managed by your organization"),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Release v1 · policy r3")).toBeInTheDocument();
-    expect(
-      screen.getByText("3 files · discovery 84 chars · activated 640 chars · scripts yes"),
-    ).toBeInTheDocument();
-    expect(screen.getByText("screenpipe")).toBeInTheDocument();
-    expect(screen.getByText("Claude Code")).toBeInTheDocument();
-    expect(screen.getByText("Codex")).toBeInTheDocument();
-    expect(screen.getByText("Gemini CLI")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Remove Meeting follow-up" }),
-    ).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Remove Personal notes" }),
     ).toBeInTheDocument();

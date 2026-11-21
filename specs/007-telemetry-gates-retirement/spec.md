@@ -1,13 +1,13 @@
 # Feature Specification: 本地个人产品切割 — 统计/日志/门禁退役、企业托管与账号同步移除
 
-**Feature Branch**: `Master-2`（本轮为规划，未创建 Git 分支；实施前另建 `feature/local-product-cut` worktree）
+**Feature Branch**: `feature/local-product-cut`（实施 worktree：`screenpipe-worktrees/local-product-cut`；规划曾在 `Master-2` 完成）
 **Created**: 2026-11-19
-**Status**: Draft — 规划中，未实施
+**Status**: Implementing — 实施中，最终验收未完成；进度以 `tasks.md` 与 `acceptance.md` 的实际记录为准
 **Input**: 用户接手 2026-11-19 交接文档后调用 `/speckit-plan`，并在复核中确认最终策略：**本项目是本地个人 AI Infra，不是企业托管产品，也不是账号同步产品。企业托管和账号同步都属于旧商业产品，代码删除；本地录制、历史、查询、BYOK、Connector 和本地 Agent 保留。** 因此本规格在原批次①（T01–T08、D01–D05、U01/U02/U04/U05）之上纳入 S07（企业 hosted/direct 上传、组织策略、心跳、企业日志/截图/恢复命令）与 S01–S08（账号内容/凭据/记忆/Pipe 同步、云搜索/Cloud MCP、旧云归档、SSH/SFTP 远端同步）的**直接删除**，并取消旧状态兼容、迁移与 tombstone 设计。编号 007；目录名沿用 `007-telemetry-gates-retirement` 仅为链接连续性，实际范围以本文件为准。
 
 ## Baseline & Scope
 
-- **代码基线**：规划与源码核对基线为 `ae90fc63d19ea45a1c247cd04be1079a7f78d400`（当前 `Master-2` `HEAD`）。主报告的源码事实固定在 `14ea890dc43d45e0c4fb915ac1de60944f239783`（报告第 7 行）；两者不同，审计行号只能作线索，不能当作当前行为或当前行号证明。工作区存在 001 线程的在途改动（`.gitignore`、`docs/superpowers/plans/*`、`specs/001-*` 及未跟踪 fixtures），仅用于只读交集识别，**不作为本轮需求或交付输入**；不改动、不 stage。
+- **代码基线**：规划与源码核对基线为 `ae90fc63d19ea45a1c247cd04be1079a7f78d400`（规划时的 `Master-2` `HEAD`）。主报告的源码事实固定在 `14ea890dc43d45e0c4fb915ac1de60944f239783`（报告第 7 行）；两者不同，审计行号只能作线索，不能当作当前行为或当前行号证明。规划时主 checkout 存在 001 线程的在途改动（`.gitignore`、`docs/superpowers/plans/*`、`specs/001-*` 及未跟踪 fixtures），仅用于只读交集识别，**不作为本轮需求或交付输入**；不改动、不 stage。实施起点与后续快照保留在 `acceptance.md`，不覆盖历史基线。
 - **所属阶段**：本地个人产品收尾批次。本轮把"旧商业产品"的两个大面——企业托管与账号同步——连同统计/日志/运营限制一起从代码中移除，使仓库只剩一条本地链路：采集 → 本地持久存储 → 类型化查询 → 用户自带 Provider 的本地 AI → HTTP/CLI/MCP 访问。
 - **覆盖模块**（实施时按当时 `HEAD` 重新定位，用 `rg` 建立删除清单）：
   - 桌面 WebView：`apps/screenpipe-app-tauri/app/providers.tsx`、`app/overlay/page.tsx`（同步自动初始化）、`lib/analytics/`、`lib/analytics-id.ts`、`lib/telemetry-env.ts`、`lib/feature-flag-refresh.ts`、`lib/desktop-remote-control.ts`、`lib/app-entitlement.ts`、`lib/hooks/use-usage-status.tsx`、`components/app-entitlement-gate.tsx`、`components/cloud-ai-client-setup.tsx`、`lib/ai-tools-mcp.ts`、账号/同步/企业/托管设置与引导组件、referral/upgrade/paywall/trial 入口。
@@ -15,7 +15,7 @@
   - 独立 engine/CLI：`crates/screenpipe-engine/src/` 的 `analytics.rs`、`telemetry_reporting.rs`、`telemetry_tasks.rs`、`telemetry_context.rs`、`resource_monitor.rs`（仅删除网络上报）、`sleep_monitor.rs`、`piggyback_telemetry.rs`、`server.rs`、`routes/internal_telemetry.rs`、`routes/data_sync_proxy.rs`、`routes/search.rs`、`routes/activity_summary.rs`、`semantic_worker.rs`、`meeting_watcher/`、`connections_api.rs`、`bin/screenpipe-engine.rs`、`cli/mod.rs`，以及 `/sync/*`、`/archive/*`、`/data-sync/*` 相关路由与状态（实施时以路由注册表为准）。
   - 共享 crate：`crates/screenpipe-config/src/recording.rs`（遥测/商业字段）、`crates/screenpipe-core` 的 sync 相关模块（`src/sync`、`connections/sync.rs`、`memories/sync.rs`、`pipes/sync.rs` 及 `enterprise-build` 特性使用）、`crates/screenpipe-connect/src/remote_sync.rs`（SSH/远端同步）。
   - JS 包：`packages/cli/screenpipe/lib/{telemetry.js,cli.js}`、`scripts/postinstall.js`；`packages/sdk/{session/telemetry*.js,tauri/index.js,tauri/rust/src/telemetry.rs}` 及桥接；`packages/screenpipe-mcp/src/{telemetry.ts,index.ts,http-server.ts}` 及同步相关工具（`search-synced-content`、`synced-devices` 等）。
-  - 构建配置：`apps/screenpipe-app-tauri/src-tauri/Cargo.toml`（`enterprise-support`/`enterprise-build` 特性、`screenpipe-sync`/`screenpipe-telemetry-wire` optional 依赖）、`crates/screenpipe-core/Cargo.toml`、`crates/screenpipe-config/Cargo.toml` 的对应特性。
+  - 构建配置：`apps/screenpipe-app-tauri/src-tauri/Cargo.toml`（`enterprise-support`/`enterprise-build` 特性、`screenpipe-sync` optional 依赖与 `screenpipe-telemetry-wire` 直接依赖）、`crates/screenpipe-core/Cargo.toml`、`crates/screenpipe-config/Cargo.toml` 的对应特性。
 - **来源与前序规格**：
   - `docs/fork-audit/TELEMETRY-EGRESS-INVENTORY.md` §0（R1–R5 边界）、§2（T01–T08、D01–D06）、§5.2（U01/U02/U04/U05）、§7（本地版保护边界）、§8/§8.1（批次与证据要求）、§9（不可删底座）、§10（未验证项）；`docs/fork-audit/LOCAL-INFRA-CUT-PLAN.md` §6 复评与批次建议；`docs/sdd.md`、`.specify/memory/constitution.md`、`AGENTS.md`。
   - 001（Local AI Provider Defaults）与 006（Browser Feedback Loop）的已提交规格只用于识别共享消费者；已对主 checkout 中 001 的在途 spec/tasks 做过只读关键词检索以识别交集，但这些文件不作为本规格的需求或交付输入，也不修改。
@@ -146,11 +146,12 @@
 - **FR-011（U02）**：删除 `remoteControlPolicy` 与 `remoteControlPreferences` 的解析、覆盖与消费代码；字段从类型中移除，旧值被忽略。不再有"迁移为本地默认"的专门逻辑——用户其余本地设置按原样保留，不做整体强开，不写入迁移标记。
 - **FR-012（U04）**：删除 Screenpipe 产品登录、entitlement/paywall/trial、credits/allowance/usage、`activitiesQuotaPause` 及 onboarding trial/paywall 标记对本地启动、录制、历史、查询、快捷键/托盘与所选 Provider 的**全部**判定与代码路径（`startup_auth.rs` 删除；`recording_access_policy`/`server_access_policy` 精简为纯本地判断：OS 权限、暂停/过滤、用户设置、磁盘/完整性；`activity_history`、`first_run_summary`、`health`、首个窗口与引导去账号化）。保留数据源/Composio/Provider 认证与本地安全边界。删除商业额度检查**不等于**授权后台生成或向 Provider 发送内容：生成仍由用户显式选择与 001 的 consent 语义决定；清除 pause 不自动补生成，也不重放旧任务。
 - **FR-013（U05）**：删除推荐奖励、营销邀请、checkout/升级状态查询与商业跳转的前后端代码；保留离线说明、权限引导与本地帮助。
-- **FR-014（S07 企业托管）**：删除企业托管整体面：`app_mode.rs`（托管部署解析：`enterprise.json`、license/ingest 环境变量、账号标志）、`enterprise/` 全部模块（策略、心跳、同步、上传、host identity、install metadata、managed settings、runtime policy、device config、recording events/coverage、backfill、frame context、export filter、screenshot delivery、sync diagnostics、recovery）、`enterprise_{autostart,config_file,host_identity,install_metadata,persistence,policy,recording_access,sync}.rs`、`windows_enterprise_takeover.rs`，以及 `main.rs`/`commands.rs`/`health.rs`/`updates.rs`/`tray.rs`/`shortcuts.rs`/`window/`/`headless.rs`/`skills.rs`/`storage_migration.rs`/`disk_pressure_notifications.rs`/`recording.rs`/`activity_history.rs`/`store.rs`/`local_edition.rs`/`log_files.rs`/`diagnostic_logs.rs` 与设置 UI 中的企业分支（以调用面清单为准）；删除 `enterprise-support`/`enterprise-build` 特性与 `screenpipe-sync`/`screenpipe-telemetry-wire` 在 app/core 的 optional 依赖（crate 本身因 `screenpipe-gateway` 消费者保留）。删除后无任何企业端点、策略轮询或上传任务注册。
+- **FR-014（S07 企业托管）**：删除企业托管整体面：`app_mode.rs`（托管部署解析：`enterprise.json`、license/ingest 环境变量、账号标志）、`enterprise/` 全部模块（策略、心跳、同步、上传、host identity、install metadata、managed settings、runtime policy、device config、recording events/coverage、backfill、frame context、export filter、screenshot delivery、sync diagnostics、recovery）、`enterprise_{autostart,config_file,host_identity,install_metadata,persistence,policy,recording_access,sync}.rs`、`windows_enterprise_takeover.rs`，以及 `main.rs`/`commands.rs`/`health.rs`/`updates.rs`/`tray.rs`/`shortcuts.rs`/`window/`/`headless.rs`/`skills.rs`/`storage_migration.rs`/`disk_pressure_notifications.rs`/`recording.rs`/`activity_history.rs`/`store.rs`/`local_edition.rs`/`log_files.rs`/`diagnostic_logs.rs` 与设置 UI 中的企业分支（以调用面清单为准）；删除 `enterprise-support`/`enterprise-build` 特性与 `screenpipe-sync`/`screenpipe-telemetry-wire` 在 app/core 的接入依赖（`screenpipe-telemetry-wire` 在 app 中为直接依赖，等同步最后消费者删除后再移除；crate 本身因 `screenpipe-gateway` 消费者保留）。删除后无任何企业端点、策略轮询或上传任务注册。
 - **FR-015（S01–S05 账号同步）**：删除账号内容同步、云搜索/Cloud MCP 接线、凭据同步、记忆同步与 Pipe 同步：桌面 `data_sync.rs`/`sync.rs` 及其启动注册、engine `/sync/*` 与 `/data-sync/*` 路由与 `routes/data_sync_proxy.rs`、`screenpipe-core` 的 sync 模块（含 `connections/sync.rs`、`memories/sync.rs`、`pipes/sync.rs`，以调用面清单为准）、前端同步设置/云 MCP 配置/overlay 自动初始化、MCP 同步工具（`search-synced-content`、`synced-devices` 等，以注册名为准）。本地 memories/pipes/connections 的存储与查询功能保留（只删除同步）。
 - **FR-016（S06 旧云归档）**：删除旧云端归档的下载/取回路由与 UI；本地历史与媒体不受影响，不提供云副本导入。
 - **FR-017（S08 远端同步）**：删除 SSH/SFTP remote sync：`screenpipe-connect/src/remote_sync.rs`、桌面 `remote_sync_commands.rs` 与相关 UI/设置。
-- **FR-018（无兼容、无迁移）**：删除即删尽：不得保留 no-op 命令、`retired` 错误占位、deprecated 字段读写、tombstone、兼容窗口或**专用迁移代码**；旧 store/配置中的已删字段由解析器默认忽略（必须保持宽读，不得引入 `deny_unknown_fields` 使旧文件加载失败），旧键可残留但无任何消费者，不承诺保存后消失。删除的对外面（Tauri 命令/事件、CLI 标志、SDK 选项、MCP 工具/环境变量、HTTP 路由、设置页）是破坏性变更，绑定、类型、README、帮助文本与测试同步更新。
+- **FR-018（无兼容、无迁移）**：删除即删尽：不得保留 no-op 命令、`retired` 错误占位、deprecated 字段读写、退役兼容 tombstone、兼容窗口或**专用迁移代码**；旧 store/配置中的已删字段由解析器默认忽略（必须保持宽读，不得引入 `deny_unknown_fields` 使旧文件加载失败），旧键可残留但无任何消费者，不承诺保存后消失。删除的对外面（Tauri 命令/事件、CLI 标志、SDK 选项、MCP 工具/环境变量、HTTP 路由、设置页）是破坏性变更，绑定、类型、README、帮助文本与测试同步更新。
+  **结构与语义完成标准**：本轮删除影响的保留代码，其接口、参数、类型、状态、注释与错误提示必须准确表达当前职责；处理因删除而失效的参数、重复状态、无消费者包装及仍指向旧流程的说明。沿真实调用链核对共享模块拆分后的启动、停止与失败处理；保留代码逐项有消费者和用途依据。审查限定于 007 改动及其直接调用面，不扩展为全仓命名或风格重构，也不撤销已经确认的 ACP、Workflows 本地化恒开决定。
 - **FR-019（本机数据保护）**：不得删除、移动或破坏用户 `~/.screenpipe` 下既有的录制、SQLite 记录、媒体、日志与凭据；不引入清空、重置或搬迁用户数据的逻辑，也不做"整理/压缩"式改写；应用既有 writer 的正常追加与必要更新（新录制、索引、日志轮转）不受影响；不改 bundle identifier `screenpi.pe`；不为被删的同步/企业数据做本地导入或导出；不把"本机功能已删除"写成"云端数据已删除"。
 - **FR-020（保留能力）**：保留 D06/§9 本地底座：health、诊断日志、panic/资源记录（本地）、本地 `/notify`、时间线、截图/录制回看、报告/会议笔记、SecretStore、PII 释放、API/LAN 认证、单 writer SQLite、低盘与完整性保护；保留 BYOK/远程 LLM、Connector/Composio、本地 Chat/摘要/建议/Workflow、本地 HTTP/CLI/MCP。不得借删除扩大日志正文收集或减少轮转/隐私约束。
 - **FR-021（范围与并行）**：A/C/U03/U06–U10/S09、`packages/ai-gateway`、`crates/screenpipe-gateway` 不在本轮。001/006 的边界分两层：**不可动**——在途未提交工作不得被覆盖或回退，其 spec/tasks/fixtures 不得被修改，其既定行为不得改变；**可协调**——共享实现文件（如 `server_core.rs`、`activity_history.rs`、`providers.tsx`、`use-settings.tsx`、`first_run_summary.rs`）在本轮删除面内的有界修改允许进行，前提是记录协调结论并重跑相关回归。不得引入新的云分析、崩溃或同步替代通道；其他批次尚未处理的请求标为范围外。
@@ -196,13 +197,13 @@
 - **SC-003**：企业托管与账号同步面从**本地产品及其交付依赖链**消失（范围外服务端残留单列说明，不宣称全仓已无相关代码）：`enterprise.json`、license/ingest 变量、旧同步 token 与残留队列存在时无任何企业/同步出站；已删 MCP 工具、HTTP 路由、Tauri 命令返回"不存在"；`rg` 清单中本地产品侧无残留消费者。（FR-014–FR-017、FR-018）
 - **SC-004**：在带旧字段的数据目录 fixture（含 last-good/prev）上启动新版本：配置加载成功、旧字段被忽略且无消费者（不检查键是否被删除）；录制可继续、既有历史记录仍可查询；既有媒体与日志未被删除或破坏（正常追加写入除外），SQLite 完整性检查通过。（FR-018、FR-019、US5）
 - **SC-005**：本地保护与底座可用且未放宽：OS 权限、暂停/过滤、PII 释放、API/LAN 认证、单 writer、低盘与完整性保护、本地通知、本地诊断可用；BYOK/Connector/Composio 未被删除或改路由。（FR-020、FR-022）
-- **SC-006**：破坏性面同步更新完成：`bun run typecheck`、各包测试与构建通过；无 no-op/retired/deprecated 占位残留；MCP 工具表、CLI 帮助、SDK 文档与实际一致；生成的 Tauri 绑定与前端调用一致。（FR-018、FR-023）
+- **SC-006**：破坏性面同步更新完成：`bun run typecheck`、各包测试与构建通过；无 no-op/retired/deprecated 占位残留；MCP 工具表、CLI 帮助、SDK 文档与实际一致；生成的 Tauri 绑定与前端调用一致。完成 FR-018 的结构与语义审查，每项发现记录文件/行号、影响、关联要求、处理结论与验证证据；范围内未解决问题保持未完成。修复后重跑受影响检查，最终验收证据对应修复后的版本。（FR-018、FR-020、FR-023）
 - **SC-007**：依赖清理正确：已无消费者的依赖/特性被移除；`screenpipe-sync`/`screenpipe-telemetry-wire` 与网关消费者保留；`cargo test`/`cargo check` 对受影响 crate 通过。（FR-014、FR-023）
 - **SC-008**：未覆盖、改写或回退 001/006 的在途未提交工作，未修改其 spec/tasks/fixtures，也未改变其既定行为；共享实现文件（如 `store.rs`、`first_run_summary.rs`、`use-settings.tsx`）在协调后所做的改动只包含本轮删除面，并已重跑 001/006 的相关回归；未引入新的云分析、崩溃或同步通道。（FR-021）
 
 ## Acceptance Evidence
 
-- **证据记录**：实施阶段在本目录创建 `acceptance.md`；本轮规划不预填通过记录。
+- **证据记录**：`acceptance.md` 已由 T001 创建，逐任务追加实际结果；历史失败和阻塞保留，后续复验另记版本与结论。
 - **对应关系**：US1→SC-002；US2→SC-001；US3→SC-001（策略/flag 部分）+SC-005；US4→SC-003+SC-007；US5→SC-004；FR-018/FR-023→SC-006/SC-007；FR-021→SC-008。精确命令在 plan.md 中确定，结果写入 acceptance.md。
 - **环境要求**：
   - 桌面本地版使用官方 native 队列与既有本地版构建方式；纯前端行为可用浏览器 mock，但不能替代原生发送方、store 宽读与删除面的证据。

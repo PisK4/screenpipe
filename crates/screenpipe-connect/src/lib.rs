@@ -9,7 +9,6 @@
 //! - `connections` — provider definitions and their capabilities.
 //! - `mcp_servers` — MCP server registration and lifecycle.
 //! - `calendar`, `calendar_windows`, `ics_calendar` — calendar sources per platform.
-//! - `remote_sync`, `sync_scheduler` — periodic pulls.
 //!
 //! Credential handling is the whole risk surface here:
 //!
@@ -21,14 +20,13 @@
 //!   means a new module here plus its tile, not an ad-hoc fetch in TypeScript.
 //! - Treat everything a provider returns as untrusted input to the agent layer.
 
+pub mod connection_state;
 pub mod connections;
 pub mod ics_calendar;
 pub mod mcp_servers;
 pub mod mdns;
 pub mod oauth;
 pub mod oauth_refresh_scheduler;
-pub mod remote_sync;
-pub mod sync_scheduler;
 pub mod unstructured_ocr;
 pub mod whatsapp;
 

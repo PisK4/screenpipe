@@ -6,7 +6,6 @@ import { Sparkles } from "lucide-react";
 import { AIPresetsSelector } from "@/components/rewind/ai-presets-selector";
 import { workflowModelPreference } from "@/lib/workflows/model-choice";
 import { supportsWorkflowPreset } from "@/lib/workflows/model-provider";
-import { useManagedPolicy } from "@/lib/hooks/use-managed-policy";
 import type {
   WorkflowModelMode,
   WorkflowModelPreference,
@@ -20,10 +19,6 @@ export function WorkflowModelSelector({
   const [mode, setMode] = useState<WorkflowModelMode | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const { isManagedDeployment, policy } = useManagedPolicy();
-  const cloudAllowed =
-    !isManagedDeployment ||
-    policy.aiPresetPolicy?.allow_screenpipe_cloud !== false;
   useEffect(() => {
     let active = true;
     const refresh = () => {
@@ -97,20 +92,16 @@ export function WorkflowModelSelector({
               "This agent is not supported by Workflows. Choose a model preset.",
             );
         }}
-        builtinOptions={
-          cloudAllowed
-            ? [
-                {
-                  id: "workflow-intelligent",
-                  label: "Intelligent",
-                  icon: <Sparkles className="h-4 w-4" />,
-                  description: "Automatic model selection",
-                  selected: mode === "intelligent",
-                  onSelect: () => void choose("intelligent"),
-                },
-              ]
-            : []
-        }
+        builtinOptions={[
+          {
+            id: "workflow-intelligent",
+            label: "Intelligent",
+            icon: <Sparkles className="h-4 w-4" />,
+            description: "Automatic model selection",
+            selected: mode === "intelligent",
+            onSelect: () => void choose("intelligent"),
+          },
+        ]}
         popoverFooter={
           <div className="space-y-2 text-xs text-muted-foreground">
             <p>

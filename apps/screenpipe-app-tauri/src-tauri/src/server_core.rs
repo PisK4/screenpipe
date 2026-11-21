@@ -22,7 +22,7 @@ use screenpipe_audio::transcription::stt::{
 };
 use screenpipe_db::DatabaseManager;
 use screenpipe_engine::{
-    analytics, hot_frame_cache::HotFrameCache, power::PowerManagerHandle, server::bind_listener,
+    hot_frame_cache::HotFrameCache, power::PowerManagerHandle, server::bind_listener,
     start_power_manager_with_pref, start_sleep_monitor, RecordingConfig, ResourceTelemetryReporter,
     SCServer,
 };
@@ -367,15 +367,10 @@ impl ServerCore {
 
         // --- Environment setup ---
         std::env::set_var("SCREENPIPE_FD_LIMIT", "8192");
-        if !config.analytics_id.is_empty() {
-            std::env::set_var("SCREENPIPE_ANALYTICS_ID", &config.analytics_id);
-        }
-        // Tag engine telemetry as the desktop app (vs cli / source) so WAU can be
-        // split by distribution. Respect an explicit override (e.g. enterprise embeds).
+        // 标识桌面 App 拉起的 engine（用于 CLI 提示判断）。允许显式覆盖（如企业嵌入）。
         if std::env::var("SCREENPIPE_DISTRIBUTION").is_err() {
             std::env::set_var("SCREENPIPE_DISTRIBUTION", "desktop-app");
         }
-        analytics::init(config.analytics_enabled);
 
         if config.use_chinese_mirror {
             std::env::set_var("HF_ENDPOINT", "https://hf-mirror.com");
@@ -648,11 +643,8 @@ impl ServerCore {
         let manual_meeting = Arc::new(tokio::sync::RwLock::new(None::<i64>));
 
         // --- Resource + sleep monitors (long-lived) ---
-        let resource_reporter = ResourceTelemetryReporter::new(config.analytics_enabled);
-        resource_reporter.start_monitoring(
-            Duration::from_secs(30),
-            Some(screenpipe_engine::telemetry_reporting::RESOURCE_DIAGNOSTIC_REPORT_INTERVAL),
-        );
+        let resource_reporter = ResourceTelemetryReporter::new();
+        resource_reporter.start_monitoring(Duration::from_secs(30));
         start_sleep_monitor();
 
         // --- HTTP server ---
@@ -668,8 +660,6 @@ impl ServerCore {
         );
         let diagnostic_shutdown = resource_reporter.shutdown_handle();
         server.diagnostic_shutdown = diagnostic_shutdown.clone();
-        server.diagnostic_report_interval =
-            screenpipe_engine::telemetry_reporting::DESKTOP_DIAGNOSTIC_REPORT_INTERVAL;
         server.workflow_catalog_dir = workflow_catalog_dir;
         server.vision_metrics = vision_metrics.clone();
         server.audio_metrics = audio_manager.metrics.clone();
@@ -903,21 +893,7 @@ impl ServerCore {
             let screenpipe_dir_for_cb = config.data_dir.clone();
             let pm_for_cb = shared_pipe_manager.clone();
             shared_pipe_manager.lock().await.set_on_run_complete(Arc::new(
-                move |pipe_name, execution_id, trigger_type, success, duration_secs, error_type| {
-                    let mut props = serde_json::json!({
-                        "pipe": pipe_name,
-                        "execution_id": execution_id,
-                        "trigger_type": trigger_type,
-                        "telemetry_schema_version": 2,
-                        "success": success,
-                        "duration_secs": duration_secs,
-                    });
-                    if let Some(et) = error_type {
-                        props["error_type"] = serde_json::Value::String(et.to_string());
-                    }
-                    // Keep the legacy event name so existing dashboards continue to work.
-                    analytics::capture_event_nonblocking("pipe_scheduled_run", props);
-
+                move |pipe_name, execution_id, _trigger_type, success, _duration_secs, _error_type| {
                     // Auto-register pipe artifacts to ~/.screenpipe/outputs/
                     if success {
                         let db = db_for_cb.clone();

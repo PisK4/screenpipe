@@ -8,7 +8,6 @@ import { RecordingStatus, type RecordingDevice } from "../recording-status";
 import { TooltipProvider } from "../ui/tooltip";
 import { localFetch } from "@/lib/api";
 
-vi.mock("posthog-js", () => ({ default: { capture: vi.fn() } }));
 vi.mock("@/lib/api", () => ({ localFetch: vi.fn() }));
 
 const devices: RecordingDevice[] = [

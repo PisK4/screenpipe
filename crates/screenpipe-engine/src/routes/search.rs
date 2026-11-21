@@ -11,7 +11,6 @@ use axum::{
 use oasgen::{oasgen, OaSchema};
 use screenpipe_core::pipes::permissions::PipePermissions;
 
-use super::request_origin::ExplicitApiClient;
 use super::response_format::{
     is_passthrough, parse_fields, parse_format, render_list, rows_from, OutputFormat,
 };
@@ -67,7 +66,6 @@ use tokio::{
 };
 use tracing::{debug, error, warn};
 
-use crate::analytics;
 use crate::history_access::HistoryAccessPolicy;
 use crate::server::AppState;
 use crate::video_utils::extract_frame;
@@ -187,9 +185,6 @@ pub(crate) struct SearchQuery {
     /// Filter audio transcriptions by speaker name (case-insensitive partial match)
     #[serde(default)]
     speaker_name: Option<String>,
-    /// Include cloud-synced data in search results (requires cloud sync to be enabled)
-    #[serde(default, deserialize_with = "deserialize_flexible_bool")]
-    include_cloud: bool,
     /// Truncate each result's text/transcription to this many characters using middle-truncation.
     /// When set, long content is replaced with first half + "...(truncated N chars)..." + last half.
     #[serde(default)]
@@ -426,9 +421,6 @@ pub struct SearchResponse {
     pub privacy: Option<SearchPrivacy>,
     pub data: Vec<StarredSearchHit>,
     pub pagination: PaginationInfo,
-    /// Metadata about cloud search availability (only present when cloud sync is available)
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub cloud: Option<crate::cloud_search::CloudSearchMetadata>,
     /// Tags that co-occur with the requested `tags`, grouped by namespace
     /// (`people`, `projects`, `workflows`, …) and ordered most-frequent
     /// first. Present only when `include_related=true` and a `tags` filter
@@ -563,7 +555,6 @@ fn group_related_tags(rows: Vec<(String, i64)>) -> std::collections::HashMap<Str
 pub struct SearchCacheEntry {
     privacy_epoch: i64,
     json_body: Bytes,
-    result_count: usize,
 }
 
 const SEARCH_CACHE_MAX_ITEMS: usize = 200;
@@ -589,41 +580,9 @@ fn build_search_cache_entry(response: &SearchResponse) -> Option<SearchCacheEntr
     Some(SearchCacheEntry {
         privacy_epoch: 0,
         json_body: Bytes::from(json_body),
-        result_count: response.data.len(),
     })
 }
 
-fn capture_direct_api_search_value(client: &ExplicitApiClient, result_count: usize) {
-    if client.is_direct_api() && result_count > 0 {
-        analytics::capture_event_nonblocking(
-            "qualified_value_event",
-            crate::qualified_value::api_outcome_properties(
-                crate::qualified_value::ApiOutcomeKind::SearchResult,
-                client.agent_client(),
-            ),
-        );
-    }
-}
-
-fn parsed_parser_profiles(content_items: &[ContentItem]) -> Vec<String> {
-    let mut parser_ids = Vec::new();
-    for item in content_items {
-        let ContentItem::Parsed(content) = item else {
-            continue;
-        };
-        if parser_ids
-            .iter()
-            .any(|parser_id| parser_id == &content.parser_id)
-        {
-            continue;
-        }
-        parser_ids.push(content.parser_id.clone());
-        if parser_ids.len() == 16 {
-            break;
-        }
-    }
-    parser_ids
-}
 
 /// Middle-truncate a string to at most `max_chars` characters.
 /// Keeps the first half and last half, inserting a marker in between.
@@ -929,7 +888,6 @@ pub(crate) fn compute_search_cache_key(query: &SearchQuery) -> u64 {
     query.on_screen.hash(&mut hasher);
     query.browser_url.hash(&mut hasher);
     query.speaker_name.hash(&mut hasher);
-    query.include_cloud.hash(&mut hasher);
     query.max_content_length.hash(&mut hasher);
     query.device_name.hash(&mut hasher);
     query.machine_id.hash(&mut hasher);
@@ -1067,7 +1025,6 @@ fn empty_search_response(
                 offset: query.pagination.offset,
                 total: 0,
             },
-            cloud: None,
             related: None,
         },
     )
@@ -1079,7 +1036,6 @@ pub(crate) async fn search(
     Query(mut query): Query<SearchQuery>,
     State(state): State<Arc<AppState>>,
     OptionalPipePerms(pipe_perms): OptionalPipePerms,
-    api_client: ExplicitApiClient,
 ) -> Result<Response<Body>, (StatusCode, JsonResponse<serde_json::Value>)> {
     // Presentation-only: parsed up front so a bad `format` 400s before any
     // DB work. Only the default JSON representation is cached; alternate
@@ -1243,7 +1199,6 @@ pub(crate) async fn search(
             .filter(|entry| entry.privacy_epoch == release_epoch)
         {
             debug!("search cache hit for key {}", cache_key);
-            capture_direct_api_search_value(&api_client, cached.result_count);
             let _admission = storage_read.admit(&state.db.pool).await.map_err(|e| {
                 (
                     StatusCode::CONFLICT,
@@ -1688,57 +1643,6 @@ pub(crate) async fn search(
 
     debug!("search completed: found {} results", total);
 
-    // Bound diagnostics for every source, including callers with no headers.
-    // All requests still contribute to api_usage_5min; qualified outcomes have
-    // their own budget. Decide before building the payload or spawning.
-    let response_non_empty = !content_items.is_empty();
-    if analytics::should_capture_search(
-        api_client.source_label(),
-        api_client.agent_client(),
-        parsed_search,
-        response_non_empty,
-    ) {
-        let parsed_parser_profiles = if parsed_search {
-            parsed_parser_profiles(&content_items)
-        } else {
-            Vec::new()
-        };
-
-        analytics::capture_event_nonblocking(
-            "search_performed",
-            serde_json::json!({
-                "telemetry_sample_interval_seconds": analytics::SEARCH_REPORT_INTERVAL.as_secs(),
-                "telemetry_sampling": "first_per_interval_per_source_client_result_kind",
-                "query_length": query.q.as_ref().map(|q| q.len()).unwrap_or(0),
-                "content_type": format!("{:?}", query.content_type),
-                "request_source": api_client.source_label(),
-                "agent_client": api_client.agent_client().as_str(),
-                "has_date_filter": query.start_time.is_some() || query.end_time.is_some(),
-                "has_app_filter": query.app_name.is_some(),
-                "result_count": total,
-                "non_empty": response_non_empty,
-                "parsed_non_empty": parsed_search && response_non_empty,
-                "parsed_parser_profiles": parsed_parser_profiles,
-                "limit": query.pagination.limit,
-                "offset": query.pagination.offset,
-            }),
-        );
-    }
-
-    // Get cloud search metadata
-    let time_range = match (query.start_time, query.end_time) {
-        (Some(start), Some(end)) => Some(crate::cloud_search::TimeRange { start, end }),
-        _ => None,
-    };
-    let cloud_metadata = state.cloud_search.get_metadata(query_str, time_range).await;
-
-    // Only include cloud metadata if cloud search is available or was requested
-    let cloud = if cloud_metadata.cloud_search_available || query.include_cloud {
-        Some(cloud_metadata)
-    } else {
-        None
-    };
-
     let timestamps: Vec<_> = content_items.iter().map(captured_at).collect();
     // Stars annotate these results; failure must not hide already-retrieved
     // recordings from chat or workflow evidence research. Explicit star filters
@@ -1778,11 +1682,8 @@ pub(crate) async fn search(
             offset: query.pagination.offset,
             total: total as i64,
         },
-        cloud,
         related,
     };
-
-    capture_direct_api_search_value(&api_client, response.data.len());
 
     let cache_entry = if !history_restricted
         && starred_metadata_available
@@ -2022,7 +1923,6 @@ mod tests {
             on_screen: None,
             browser_url: None,
             speaker_name: None,
-            include_cloud: false,
             max_content_length: None,
             device_name: None,
             machine_id: None,
@@ -2577,7 +2477,6 @@ mod tests {
             on_screen: None,
             browser_url: None,
             speaker_name: None,
-            include_cloud: false,
             max_content_length: None,
             device_name: None,
             machine_id: None,
@@ -2614,7 +2513,6 @@ mod tests {
             on_screen: None,
             browser_url: None,
             speaker_name: None,
-            include_cloud: false,
             max_content_length: None,
             device_name: None,
             machine_id: None,
@@ -2659,7 +2557,6 @@ mod tests {
             on_screen: None,
             browser_url: None,
             speaker_name: None,
-            include_cloud: false,
             max_content_length: None,
             device_name: None,
             machine_id: None,
@@ -2696,7 +2593,6 @@ mod tests {
             on_screen: None,
             browser_url: None,
             speaker_name: None,
-            include_cloud: false,
             max_content_length: None,
             device_name: None,
             machine_id: None,
@@ -2748,7 +2644,6 @@ mod tests {
             on_screen,
             browser_url: None,
             speaker_name: None,
-            include_cloud: false,
             max_content_length: None,
             device_name: None,
             machine_id: None,
@@ -2796,7 +2691,6 @@ mod tests {
             on_screen: None,
             browser_url: None,
             speaker_name: None,
-            include_cloud: false,
             max_content_length: None,
             device_name: None,
             machine_id: None,
@@ -2881,7 +2775,6 @@ mod tests {
                 offset: 0,
                 total: 1,
             },
-            cloud: None,
             related: None,
         };
 

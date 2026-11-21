@@ -191,9 +191,6 @@ pub async fn run_pre_exit_teardown(app: &AppHandle) {
 }
 
 async fn run_pre_exit_teardown_with_reason(app: &AppHandle, reason: &'static str) {
-    #[cfg(feature = "enterprise-support")]
-    crate::enterprise::recording_events::record_reason(crate::enterprise::recording_events::State::Stopping, reason);
-
     if let Some(recording_state) = app.try_state::<RecordingState>() {
         if let Some(session) = recording_state.capture.lock().await.take() {
             session.stop_with_reason(reason).await;
@@ -357,9 +354,8 @@ fn force_app_relaunch_with_home(app: AppHandle, status: i32, home_visible: Optio
     force_process_exit(status);
 }
 
-/// Spawn the replacement without terminating the current process on failure.
-/// Enterprise recovery uses this fallible boundary so its independent support
-/// path remains alive long enough to retain and report an originating error.
+/// Spawn the replacement without terminating the current process on failure,
+/// so the caller can retain and report an originating error.
 fn try_app_relaunch_with_home(
     app: &AppHandle,
     home_visible: Option<bool>,

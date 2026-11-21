@@ -5,13 +5,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  capture: vi.fn(),
   emit: vi.fn(async () => undefined),
   showChatWithPrefill: vi.fn(async () => undefined),
   showWindowActivated: vi.fn(async () => undefined),
 }));
 
-vi.mock("posthog-js", () => ({ default: { capture: mocks.capture } }));
 vi.mock("@tauri-apps/api/event", () => ({ emit: mocks.emit }));
 vi.mock("@/lib/chat-utils", () => ({
   showChatWithPrefill: mocks.showChatWithPrefill,
@@ -114,10 +112,6 @@ describe("external deep-link contract", () => {
       source: "external-deeplink",
       useHomeChat: true,
     });
-    expect(mocks.capture).toHaveBeenCalledWith("external_deeplink_opened", {
-      target: "chat",
-      result: "opened",
-    });
   });
 
   it("only navigates to an installed pipe and keeps a cold-mount fallback", async () => {
@@ -152,17 +146,5 @@ describe("external deep-link contract", () => {
     await openPipeForReview("../unsafe");
     expect(mocks.showWindowActivated).not.toHaveBeenCalled();
     expect(mocks.emit).not.toHaveBeenCalled();
-  });
-
-  it("does not put rejected prompt content into analytics", async () => {
-    expect(await handleExternalDeepLink(chatLink("secret", "&context=hidden"))).toBe(
-      true,
-    );
-    expect(mocks.showChatWithPrefill).not.toHaveBeenCalled();
-    expect(mocks.capture).toHaveBeenCalledWith("external_deeplink_opened", {
-      result: "unsupported",
-    });
-    expect(JSON.stringify(mocks.capture.mock.calls)).not.toContain("secret");
-    expect(JSON.stringify(mocks.capture.mock.calls)).not.toContain("hidden");
   });
 });

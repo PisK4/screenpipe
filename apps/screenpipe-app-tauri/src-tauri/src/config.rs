@@ -218,7 +218,7 @@ mod tests {
             return;
         };
 
-        use crate::store::{LocalPlanPolicy, SettingsStore};
+        use crate::store::SettingsStore;
         use serde_json::json;
         use tauri_plugin_store::StoreExt;
 
@@ -241,9 +241,6 @@ mod tests {
         settings.user.app_entitled = Some(true);
         native_store.set("settings", json!(settings));
         native_store.save().unwrap();
-        assert_eq!(settings.local_plan_policy(), LocalPlanPolicy::Unknown);
-        let pending = crate::startup_auth::DeferredAccountStart::default();
-        pending.defer();
 
         let selected = resolve_data_dir(&settings.data_dir).unwrap();
         assert_eq!(selected, recording_dir);
@@ -271,14 +268,6 @@ mod tests {
         }));
         webview_store.set("settings", json!(settings));
         webview_store.save().unwrap();
-        let refreshed: SettingsStore =
-            serde_json::from_value(native_store.get("settings").unwrap()).unwrap();
-        assert_eq!(refreshed.local_plan_policy(), LocalPlanPolicy::VerifiedPaid);
-        assert!(pending.take_if_allowed(
-            refreshed.local_plan_policy() != LocalPlanPolicy::Unknown,
-            || {},
-        ));
-        assert!(!pending.take_if_allowed(true, || {}));
         assert_eq!(fs::read(&other_store).unwrap(), other_bytes);
 
         // A refresh must persist its cloud session beside the startup store,

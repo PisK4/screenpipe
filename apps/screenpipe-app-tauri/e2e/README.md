@@ -14,8 +14,8 @@ bun run build:tauri:e2e
 
 - The script sets `NEXT_PUBLIC_SCREENPIPE_E2E=true` to compile in the frontend
   E2E hooks. CI sets this too (see `.github/workflows/e2e-test.yml`); without it
-  the app-entitlement account seed is compiled out, so any spec that needs a
-  signed-in surface (Brain, Chat) silently renders "sign in required" instead
+  E2E-only frontend hooks (account seeding, chat test seams) are compiled out,
+  so specs relying on them silently lose those hooks instead
 - It selects the fast `debug-dev` profile, builds only the binary, enables the
   WebDriver plugin, and enters the same system-wide native build queue as normal
   development.

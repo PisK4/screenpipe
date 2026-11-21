@@ -32,7 +32,6 @@ vi.mock("@/lib/utils/tauri", () => ({
     showNotificationPanel: bridge.show,
   },
 }));
-vi.mock("posthog-js", () => ({ default: { capture: vi.fn() } }));
 vi.mock("localforage", () => ({
   default: {
     getItem: vi.fn().mockResolvedValue([]),

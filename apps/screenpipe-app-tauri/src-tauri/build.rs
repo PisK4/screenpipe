@@ -501,7 +501,6 @@ fn generate_and_validate_tauri_commands() {
     for required in [
         "screenpipe_app::config::get_screenpipe_base_dir",
         "screenpipe_app::commands::get_cloud_token",
-        "screenpipe_app::commands::is_enterprise_build_cmd",
     ] {
         assert!(
             commands.lines().any(|command| command == required),
@@ -603,7 +602,6 @@ fn main() {
     println!("cargo:rustc-check-cfg=cfg(screenpipe_local_edition)");
     let local_edition = std::env::var("SCREENPIPE_LOCAL_EDITION").as_deref() == Ok("1");
     if local_edition {
-        assert!(std::env::var_os("CARGO_FEATURE_ENTERPRISE_BUILD").is_none(), "本地个人版不能与 enterprise-build 合并");
         assert!(std::env::var("SCREENPIPE_I18N_MODE").as_deref() == Ok("cached"), "本地个人版必须使用离线 cached 翻译");
         println!("cargo:rustc-cfg=screenpipe_local_edition");
     }

@@ -8,7 +8,6 @@ import { Settings, Workflow } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SummaryCards } from "@/components/chat/summary-cards";
 import { FirstRunLearningBanner } from "@/components/first-run/learning-banner";
-import { HomeStarterSurface } from "@/components/chat/home-starter-surface";
 import { PipeContextBanner } from "@/components/chat/pipe-context-banner";
 import { InlineChatHistory } from "@/components/chat/standalone/inline-chat-history";
 import { ChatMessageList, type ChatMessageListProps } from "@/components/chat/standalone/chat-message-list";
@@ -58,10 +57,6 @@ interface ChatMainPaneProps {
   onOpenSettings: () => void | Promise<void>;
   onOpenPipeSettings: () => void | Promise<void>;
   summaryCardsProps: React.ComponentProps<typeof SummaryCards>;
-  homeStarterProps: Omit<
-    React.ComponentProps<typeof HomeStarterSurface>,
-    "summaryCardsProps"
-  >;
   messageListProps: ChatMessageListProps;
   /**
    * A dispatched send whose durable row has not landed yet. Rendered as the
@@ -99,7 +94,6 @@ export function ChatMainPane({
   onOpenSettings,
   onOpenPipeSettings,
   summaryCardsProps,
-  homeStarterProps,
   messageListProps,
   pendingSend,
 }: ChatMainPaneProps) {
@@ -147,10 +141,7 @@ export function ChatMainPane({
     !isStreaming &&
     hasPresets &&
     hasValidModel ? (
-      <HomeStarterSurface
-        summaryCardsProps={summaryCardsProps}
-        {...homeStarterProps}
-      />
+      <SummaryCards {...summaryCardsProps} />
     ) : null;
 
   return (

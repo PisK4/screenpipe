@@ -8,7 +8,6 @@ import type { LucideIcon } from "lucide-react";
 import {
   Brain,
   CalendarClock,
-  History,
   Keyboard,
   ListTree,
   MessageSquare,
@@ -38,10 +37,6 @@ import { usePlatform } from "@/lib/hooks/use-platform";
 import { useEventListener } from "@/lib/hooks/use-event-listener";
 import type { SidebarNavId } from "@/lib/utils/sidebar-nav-layout";
 import {
-  commandPalette,
-  type CommandPaletteActionId,
-} from "@/lib/analytics/command-palette";
-import {
   globalShortcutHint,
   inAppShortcutLabel,
   matchesInAppShortcut,
@@ -69,15 +64,30 @@ export interface CommandPaletteDeps {
   newChat: () => void;
   pauseRecording: () => void;
   resumeRecording: () => void;
-  switchRecentChat: (direction: 1 | -1) => void;
   goToSection: (id: SidebarNavId) => void;
   toggleSidebar: () => void;
-  openShortcutGuide: () => void;
   openSettings: (section?: string) => void;
   /** sidebar sections currently available (policy + timeline-disabled aware) */
   sections: CommandPaletteSection[];
   timelineDisabled: boolean;
 }
+
+type CommandPaletteActionId =
+  | "open_search"
+  | "open_timeline_overlay"
+  | "new_chat"
+  | "pause_recording"
+  | "resume_recording"
+  | "go_chat"
+  | "go_brain"
+  | "go_meetings"
+  | "go_scheduled"
+  | "go_timeline"
+  | "go_activity"
+  | "go_connections"
+  | "toggle_sidebar"
+  | "open_settings"
+  | "open_shortcut_settings";
 
 export interface PaletteEntry {
   id: CommandPaletteActionId;
@@ -113,7 +123,6 @@ export function buildPaletteEntries(
   deps: CommandPaletteDeps,
   settings: ShortcutHintSettings,
   isMac: boolean,
-  experimentalFeaturesEnabled = false,
   message: (source: string) => string = mFallback,
 ): PaletteEntry[] {
   // In-app chords (handled by webview listeners, not the OS): fixed bindings,
@@ -168,28 +177,6 @@ export function buildPaletteEntries(
       icon: Play,
       run: deps.resumeRecording,
     },
-    ...(experimentalFeaturesEnabled
-      ? [
-          {
-            id: "next_recent_chat" as const,
-            label: message(msg("Next chat tab", {})),
-            keywords: "conversation previous recent mru cycle tab worktree",
-            group: "navigation" as const,
-            hint: inAppShortcutLabel("next_recent_chat", isMac),
-            icon: History,
-            run: () => deps.switchRecentChat(1),
-          },
-          {
-            id: "previous_recent_chat" as const,
-            label: message(msg("Previous chat tab", {})),
-            keywords: "conversation previous recent mru reverse tab worktree",
-            group: "navigation" as const,
-            hint: inAppShortcutLabel("previous_recent_chat", isMac),
-            icon: History,
-            run: () => deps.switchRecentChat(-1),
-          },
-        ]
-      : []),
     ...deps.sections.map((section) => ({
       id: SECTION_ACTION_IDS[section.id],
       label: section.label,
@@ -218,19 +205,6 @@ export function buildPaletteEntries(
       // No section: "open settings" means the panel, not the General page.
       run: () => deps.openSettings(),
     },
-    ...(experimentalFeaturesEnabled
-      ? [
-          {
-            id: "open_shortcut_guide" as const,
-            label: message(msg("Keyboard shortcut guide", {})),
-            keywords: "hotkeys keybindings reference help",
-            group: "settings" as const,
-            hint: inAppShortcutLabel("shortcut_guide", isMac),
-            icon: Keyboard,
-            run: deps.openShortcutGuide,
-          },
-        ]
-      : []),
     {
       id: "open_shortcut_settings",
       label: message(msg("Edit global shortcuts", {})),
@@ -255,14 +229,12 @@ interface CommandPaletteProps {
   deps: CommandPaletteDeps;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
-  experimentalFeaturesEnabled?: boolean;
 }
 
 export function CommandPalette({
   deps,
   open: controlledOpen,
   onOpenChange,
-  experimentalFeaturesEnabled = false,
 }: CommandPaletteProps) {
 
   const ui = useGT();
@@ -291,7 +263,6 @@ export function CommandPalette({
       setOpen(false);
       return;
     }
-    commandPalette.opened("keyboard");
     setOpen(true);
   });
 
@@ -299,13 +270,11 @@ export function CommandPalette({
     deps,
     settings,
     isMac,
-    experimentalFeaturesEnabled,
     message,
   );
 
   const runEntry = (entry: PaletteEntry) => {
     setOpen(false);
-    commandPalette.actionExecuted(entry.id);
     entry.run();
   };
 

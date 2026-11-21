@@ -19,7 +19,6 @@ import { useGT } from "gt-react";
 interface UpdateInfo {
   version: string;
   body: string;
-  persistent?: boolean;
 }
 
 interface AuthRequiredInfo {
@@ -261,7 +260,6 @@ interface PendingUpdateSnapshot {
   body: string;
   downloaded: boolean;
   auth_required: boolean;
-  persistent: boolean;
 }
 
 // Hook to listen for update events from Rust.
@@ -317,7 +315,6 @@ export function useUpdateListener() {
             showIfNotDismissed({
               version: pending.version,
               body: pending.body,
-              persistent: pending.persistent,
             });
           }
         }

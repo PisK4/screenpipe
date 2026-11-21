@@ -151,7 +151,7 @@ it("filters local archive and review state without losing the underlying workflo
   fireEvent.click(screen.getByRole("button",{name:"Filter workflows"}));
   fireEvent.click(screen.getByRole("option",{name:/Unreviewed/}));
   expect(screen.queryByRole("heading",{name:"Active research"})).toBeNull();
-  fireEvent.click(screen.getByRole("button",{name:"Reset",exact:true}));
+  fireEvent.click(screen.getByRole("button",{name:"Reset filters",exact:true}));
   expect(screen.getByRole("heading",{name:"Active research"})).toBeVisible();
   expect(screen.queryByRole("heading",{name:"Archived research"})).toBeNull();
 });

@@ -66,7 +66,6 @@ const store = vi.hoisted(() => ({
 
 // Hoisted alongside the mocks — vi.mock factories run before module scope.
 const noop = vi.hoisted(() => () => {});
-const posthogCapture = vi.hoisted(() => vi.fn());
 const tauriEventListeners = vi.hoisted(() => new Map<string, Array<(event: { payload: unknown }) => void>>());
 
 vi.mock("@/lib/hooks/use-timeline-store", () => ({
@@ -121,13 +120,6 @@ vi.mock("@/lib/hooks/use-settings", () => ({
 }));
 vi.mock("@/lib/hooks/use-platform", () => ({
 	usePlatform: () => ({ isMac: true }),
-}));
-vi.mock("@/lib/hooks/use-is-enterprise-build", () => ({
-	useEnterpriseBuildStatus: () => ({
-		isEnterprise: true,
-		resolved: true,
-		error: false,
-	}),
 }));
 vi.mock("@/lib/hooks/use-timeline-cache", () => ({
 	shouldRestrictTimelineHistory: () => false,
@@ -273,8 +265,6 @@ vi.mock("@/lib/chat-utils", () => ({
 	formatShortcutDisplay: (s: string) => s,
 }));
 vi.mock("@/components/ui/use-toast", () => ({ toast: vi.fn() }));
-vi.mock("posthog-js", () => ({ default: { capture: posthogCapture } }));
-
 import Timeline from "@/components/rewind/timeline";
 import { commands } from "@/lib/utils/tauri";
 
@@ -307,7 +297,6 @@ beforeEach(() => {
 		visionReason: null,
 		hasCachedData: false,
 	});
-	posthogCapture.mockClear();
 	vi.mocked(commands.closeWindow).mockClear();
 	tauriEventListeners.clear();
 });
@@ -321,22 +310,10 @@ describe("Timeline empty state (mounted)", () => {
 		setStore({ frames: [aug5Frame()], hasCachedData: true });
 
 		render(<Timeline embedded />);
-		expect(
-			posthogCapture.mock.calls.some(([event]) => event === "timeline_time_to_first_frame"),
-		).toBe(false);
 
 		now = 1_125;
 		fireEvent.click(screen.getByRole("button", { name: "finish frame load" }));
 
-		expect(posthogCapture).toHaveBeenCalledWith("timeline_time_to_first_frame", {
-			measurement_version: 2,
-			duration_ms: 125,
-			had_cache: true,
-			frames_count: 1,
-			frame_id: "567",
-			load_mode: "snapshot_direct",
-			surface: "home",
-		});
 		nowSpy.mockRestore();
 	});
 
@@ -348,9 +325,6 @@ describe("Timeline empty state (mounted)", () => {
 		render(<Timeline />);
 		now = 610_000;
 		fireEvent.click(screen.getByRole("button", { name: "finish frame load" }));
-		expect(
-			posthogCapture.mock.calls.some(([event]) => event === "timeline_time_to_first_frame"),
-		).toBe(false);
 
 		await waitFor(() => {
 			expect(tauriEventListeners.get("window-focused")?.length).toBeGreaterThan(0);
@@ -361,15 +335,6 @@ describe("Timeline empty state (mounted)", () => {
 			}
 		});
 
-		expect(posthogCapture).toHaveBeenCalledWith("timeline_time_to_first_frame", {
-			measurement_version: 2,
-			duration_ms: 0,
-			had_cache: false,
-			frames_count: 1,
-			frame_id: "567",
-			load_mode: "snapshot_direct",
-			surface: "overlay",
-		});
 		nowSpy.mockRestore();
 	});
 

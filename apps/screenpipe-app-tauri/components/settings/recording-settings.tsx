@@ -13,12 +13,9 @@ import { useSettingsIndexDriftCheck, type SettingsField } from "./settings-searc
 import { CaptureFrequencyPreview, AudioCaptureModePreview } from "./setting-previews";
 import {
   getAecModeSettings,
-  getRemoteAecModePolicy,
   normalizeAecModeForPlatform,
-  normalizeDesktopRemotePreferences,
-  resolveAecModeRemoteValue,
   type AecMode,
-} from "@/lib/desktop-remote-control";
+} from "@/lib/aec-mode";
 import {
   createSettingsWriteQueue,
   enqueueSettingsWrite,
@@ -64,7 +61,6 @@ export const searchIndex: SettingsField[] = [
 ];
 import { RecordingDetailCard } from "./recording-detail-card";
 import { ScreenshotFrameRateCard } from "./screenshot-frame-rate-card";
-import { LockedSetting, ManagedSwitch } from "@/components/enterprise-locked-setting";
 import {
   Select,
   SelectContent,
@@ -145,7 +141,6 @@ import { Slider } from "@/components/ui/slider";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { platform } from "@tauri-apps/plugin-os";
-import posthog from "posthog-js";
 import {
   Language,
   areLanguageSelectionsEqual,
@@ -167,8 +162,6 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { MeetingAppsPicker } from "./meeting-apps-picker";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useSqlAutocomplete } from "@/lib/hooks/use-sql-autocomplete";
-import * as Sentry from "@sentry/react";
-import { defaultOptions } from "tauri-plugin-sentry-api";
 import { useLoginDialog } from "../login-dialog";
 import { BatterySaverSection } from "./battery-saver-section";
 import { ApplyRestartBar } from "./apply-restart-bar";
@@ -2119,26 +2112,13 @@ export function RecordingSettings({ section }: { section: RecordingSettingsSecti
     settings.aecMode ?? "off",
     currentPlatform,
   );
-  const aecModeRemotePolicy = getRemoteAecModePolicy(settings);
   const screenContextEnabled = !settings.disableVision;
   const screenshotImagesEnabled = screenContextEnabled && !(settings.disableScreenshots ?? false);
 
   const handleAecModeChange = useCallback((mode: AecMode) => {
-    const preferences = normalizeDesktopRemotePreferences(settings);
-    const policy = getRemoteAecModePolicy(settings);
-    const effectiveMode = resolveAecModeRemoteValue(
-      mode,
-      policy,
-      currentPlatform,
-    );
-    handleSettingsChange(
-      {
-        remoteControlPreferences: { ...preferences, aecMode: mode },
-        ...getAecModeSettings(effectiveMode),
-      },
-      true,
-    );
-  }, [currentPlatform, handleSettingsChange, settings]);
+    const effectiveMode = normalizeAecModeForPlatform(mode, currentPlatform);
+    handleSettingsChange(getAecModeSettings(effectiveMode), true);
+  }, [currentPlatform, handleSettingsChange]);
 
   useEffect(() => {
     if (!platformReady) return;
@@ -2374,27 +2354,6 @@ export function RecordingSettings({ section }: { section: RecordingSettingsSecti
     try {
       await flushSettingsWrites(settingsWriteQueueRef.current);
 
-      if (!settings.analyticsEnabled) {
-        posthog.capture("telemetry", {
-          enabled: false,
-        });
-        posthog.opt_out_capturing();
-        Sentry.close();
-        console.log("Telemetry disabled");
-      } else {
-        const isDebug = process.env.TAURI_ENV_DEBUG === "true";
-        if (!isDebug) {
-          posthog.opt_in_capturing();
-          posthog.capture("telemetry", {
-            enabled: true,
-          });
-          console.log("Telemetry enabled");
-          Sentry.init({
-            ...defaultOptions,
-          });
-        }
-      }
-
       if (pendingAudioExclusions !== null) {
         try {
           const resWriteExcl = await commands.writeAudioExclusions(pendingAudioExclusions);
@@ -2595,11 +2554,7 @@ export function RecordingSettings({ section }: { section: RecordingSettingsSecti
     handleSettingsChange({ disableAudio: checked }, true);
   };
 
-  const handleAnalyticsToggle = (checked: boolean) => {
-    const newValue = checked;
-    handleSettingsChange({ analyticsEnabled: newValue }, true);
-  };
-
+  
   const handleChineseMirrorToggle = async (checked: boolean) => {
     handleSettingsChange({ useChineseMirror: checked }, true);
   };
@@ -2764,7 +2719,6 @@ Your screen is a pipe. Everything you see, hear, and type flows through it. Scre
       <div className="space-y-2 pt-2">
         <h2 className="text-xs font-semibold text-muted-foreground normal-case tracking-wider px-1">Audio &amp; meetings</h2>
 
-        <LockedSetting settingKey="audio_recording">
         <div className="space-y-2">
         {/* Audio Recording Toggle */}
         <Card className="border-border bg-card">
@@ -2777,7 +2731,7 @@ Your screen is a pipe. Everything you see, hear, and type flows through it. Scre
                   <p className="text-xs text-muted-foreground">Record microphone and system audio. Turning this off keeps existing recordings and meeting history.</p>
                 </div>
               </div>
-              <ManagedSwitch aria-label={ui("Audio Recording")} settingKey="disableAudio" id="disableAudio" checked={!settings.disableAudio} onCheckedChange={(checked) => handleDisableAudioChange(!checked)} />
+              <Switch aria-label={ui("Audio Recording")} id="disableAudio" checked={!settings.disableAudio} onCheckedChange={(checked) => handleDisableAudioChange(!checked)} />
             </div>
             <p className="ml-[26px] mt-2 text-xs text-muted-foreground">
               Right-click Meetings to hide it. Restore it from Sidebar options. This does not change audio recording.
@@ -3300,7 +3254,6 @@ Your screen is a pipe. Everything you see, hear, and type flows through it. Scre
                   <Switch
                     id="aecToggle"
                     checked={aecMode !== "off"}
-                    disabled={aecModeRemotePolicy.forceDisabled}
                     onCheckedChange={(checked) => {
                       const mode: AecMode = checked
                         ? (isMacOS ? "macos" : isWindows ? "windows" : "screenpipe")
@@ -3309,12 +3262,6 @@ Your screen is a pipe. Everything you see, hear, and type flows through it. Scre
                     }}
                   />
                 </div>
-                {aecModeRemotePolicy.forceDisabled && (
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    Temporarily disabled by the remote safety control. Your
-                    preference is preserved.
-                  </p>
-                )}
               </div>
             )}
           </CardContent>
@@ -3529,8 +3476,7 @@ Your screen is a pipe. Everything you see, hear, and type flows through it. Scre
                     )}
                   </Button>
                 )}
-                <ManagedSwitch
-                  settingKey="disableMeetingDetector"
+                <Switch
                   id="disableMeetingDetector"
                   checked={!settings.disableMeetingDetector}
                   onCheckedChange={(checked) => handleSettingsChange({ disableMeetingDetector: !checked }, true)}
@@ -3767,7 +3713,6 @@ Your screen is a pipe. Everything you see, hear, and type flows through it. Scre
         )}
 
       </div>
-      </LockedSetting>
       </div>
       </>
       )}
@@ -3775,7 +3720,6 @@ Your screen is a pipe. Everything you see, hear, and type flows through it. Scre
       {section === "screen" && (
       <>
       {/* Screen */}
-      <LockedSetting settingKey="screen_recording">
       <div className="space-y-2 pt-2">
         <h2 className="text-xs font-semibold text-muted-foreground normal-case tracking-wider px-1">Screen</h2>
 
@@ -3790,7 +3734,7 @@ Your screen is a pipe. Everything you see, hear, and type flows through it. Scre
                   <p className="text-xs text-muted-foreground">Capture app/window context, accessibility text, screenshot images, and OCR fallback</p>
                 </div>
               </div>
-              <ManagedSwitch settingKey="disableVision" id="disableVision" checked={!settings.disableVision} onCheckedChange={(checked) => handleSettingsChange({ disableVision: !checked }, true)} />
+              <Switch id="disableVision" checked={!settings.disableVision} onCheckedChange={(checked) => handleSettingsChange({ disableVision: !checked }, true)} />
             </div>
           </CardContent>
         </Card>
@@ -3806,9 +3750,8 @@ Your screen is a pipe. Everything you see, hear, and type flows through it. Scre
                     <p className="text-xs text-muted-foreground">Record screen images for the timeline and image-only text. Turning this off keeps existing history and searchable app text.</p>
                   </div>
                 </div>
-                <ManagedSwitch
+                <Switch
                   aria-label={ui("Screenshots")}
-                  settingKey="disableScreenshots"
                   id="disableScreenshots"
                   checked={!(settings.disableScreenshots ?? false)}
                   onCheckedChange={(checked) => handleSettingsChange({ disableScreenshots: !checked }, true)}
@@ -3912,12 +3855,10 @@ Your screen is a pipe. Everything you see, hear, and type flows through it. Scre
         )}
 
         {!settings.disableVision && (
-          <LockedSetting settingKey="recordingDetail">
             <RecordingDetailCard
               value={settings.recordingDetail ?? "auto"}
               onChange={(recordingDetail) => handleSettingsChange({ recordingDetail }, true)}
             />
-          </LockedSetting>
         )}
 
         {/* Recording quality — single knob for crispness + disk cost */}
@@ -3959,13 +3900,11 @@ Your screen is a pipe. Everything you see, hear, and type flows through it. Scre
           const minimum = idleMs != null && idleMs > 0
             ? Math.max(1, Math.ceil(1000 / idleMs)) : 1;
           return (
-            <LockedSetting settingKey="screenshotFrameRate">
               <ScreenshotFrameRateCard
                 value={Math.max(settings.screenshotFrameRate ?? DEFAULT_SCREENSHOT_FRAME_RATE, minimum)}
                 minimum={minimum}
                 onChange={handleScreenshotFrameRateChange}
               />
-            </LockedSetting>
           );
         })()}
 
@@ -4039,7 +3978,6 @@ Your screen is a pipe. Everything you see, hear, and type flows through it. Scre
         )}
 
       </div>
-      </LockedSetting>
 
 
       {/* System */}

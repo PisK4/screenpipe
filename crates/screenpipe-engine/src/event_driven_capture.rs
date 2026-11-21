@@ -13,7 +13,7 @@ use crate::capture_exclusions::{
 };
 use crate::hot_frame_cache::{HotFrame, HotFrameCache};
 use crate::power::PowerProfile;
-use crate::semantic_worker::{SemanticCaptureGap, SemanticProjectionJob, SemanticProjectionSender};
+use crate::semantic_worker::{SemanticProjectionJob, SemanticProjectionSender};
 use crate::visual_probe::bounded_visual_probe;
 use anyhow::Result;
 use chrono::Utc;
@@ -3509,9 +3509,6 @@ async fn do_capture(
             focused_window_bounds: None,
         };
         let result = paired_capture_deferred(&ctx).await?;
-        if let Some(sender) = params.semantic_tx {
-            sender.record_capture_gap(result.frame_id, SemanticCaptureGap::TreeMissing);
-        }
         let image = Arc::try_unwrap(ctx.image).unwrap_or_else(|arc| (*arc).clone());
         return Ok(CaptureOutput {
             result: Some(result),
@@ -4126,8 +4123,8 @@ async fn do_capture(
         paired_capture(&ctx, tree_snapshot.as_ref(), Some(ocr_gate)).await?
     };
     if let Some(sender) = params.semantic_tx {
-        match tree_snapshot {
-            Some(snapshot) if monitor_hosts_focus && ax_screenshot_coherent => {
+        if let Some(snapshot) = tree_snapshot {
+            if monitor_hosts_focus && ax_screenshot_coherent {
                 let _ = sender.submit(SemanticProjectionJob::from_capture(
                     result.frame_id,
                     result.captured_at,
@@ -4136,12 +4133,6 @@ async fn do_capture(
                     snapshot,
                     params.use_pii_removal,
                 ));
-            }
-            Some(_) => {
-                sender.record_capture_gap(result.frame_id, SemanticCaptureGap::FocusIncoherent);
-            }
-            None => {
-                sender.record_capture_gap(result.frame_id, SemanticCaptureGap::TreeMissing);
             }
         }
     }

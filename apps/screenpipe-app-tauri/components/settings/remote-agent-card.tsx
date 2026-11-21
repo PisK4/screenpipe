@@ -96,7 +96,6 @@ const TARGETS: { id: TargetId; label: string; props: AgentCardProps }[] = [
       homepage: "https://github.com/openclaw/openclaw",
       mcp: { format: "json", configPath: "~/.openclaw/openclaw.json", snippet: OPENCLAW_JSON_SNIPPET },
       skills: skillVariants("~/.openclaw/skills"),
-      sync: { defaultRemotePath: "~/screenpipe-data", storageKeyPrefix: "openclaw" },
       connect: {
         integrationId: "openclaw",
         fields: [
@@ -129,7 +128,6 @@ const TARGETS: { id: TargetId; label: string; props: AgentCardProps }[] = [
       homepage: "https://hermes-agent.nousresearch.com",
       mcp: { format: "yaml", configPath: "~/.hermes/config.yaml", snippet: YAML_SNIPPET },
       skills: skillVariants("~/.hermes/skills"),
-      sync: { defaultRemotePath: "~/screenpipe-data", storageKeyPrefix: "hermes" },
       connect: {
         integrationId: "hermes",
         fields: [
@@ -162,7 +160,6 @@ const TARGETS: { id: TargetId; label: string; props: AgentCardProps }[] = [
       homepage: "https://claude.com/claude-code",
       mcp: { format: "json", configPath: "~/.claude.json", snippet: JSON_SNIPPET },
       skills: skillVariants("~/.claude/skills"),
-      sync: { defaultRemotePath: "~/screenpipe-data", storageKeyPrefix: "claude-code" },
     },
   },
   {
@@ -179,7 +176,6 @@ const TARGETS: { id: TargetId; label: string; props: AgentCardProps }[] = [
         snippet: JSON_SNIPPET,
       },
       skills: [],
-      sync: { defaultRemotePath: "~/screenpipe-data", storageKeyPrefix: "claude-desktop" },
     },
   },
   {
@@ -192,7 +188,6 @@ const TARGETS: { id: TargetId; label: string; props: AgentCardProps }[] = [
       homepage: "https://developers.openai.com/codex",
       mcp: { format: "toml", configPath: "~/.codex/config.toml", snippet: TOML_SNIPPET },
       skills: [],
-      sync: { defaultRemotePath: "~/screenpipe-data", storageKeyPrefix: "codex" },
     },
   },
 ];
@@ -291,12 +286,12 @@ that installs the screenpipe MCP server${hasSkills ? " + skill" : ""} so ${name}
         </div>
 
         <p className="text-[11px] text-muted-foreground leading-relaxed">
-          Then push your screenpipe data to that box via the{" "}
-          <span className="font-medium">Sync (remote)</span> tab below.
+          Then point {name} at that box&apos;s screenpipe server with the MCP
+          config below.
         </p>
       </div>
 
-      {/* Manual MCP/skill snippets + remote-sync; key resets tabs on change */}
+      {/* Manual MCP/skill snippets; key resets tabs on change */}
       <AgentCard key={target.id} {...target.props} />
     </div>
   );

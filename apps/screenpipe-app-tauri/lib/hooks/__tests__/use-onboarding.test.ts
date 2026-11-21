@@ -27,7 +27,6 @@ const localStorageMock = (() => {
 const mocks = vi.hoisted(() => ({
   completeOnboarding: vi.fn(),
   resetOnboarding: vi.fn(),
-  capture: vi.fn(),
   emit: vi.fn().mockResolvedValue(undefined),
 }));
 
@@ -38,11 +37,6 @@ vi.mock("@/lib/utils/tauri", () => ({
   },
 }));
 
-vi.mock("posthog-js", () => ({
-  default: {
-    capture: mocks.capture,
-  },
-}));
 vi.mock("@/lib/logging/browser-log", () => ({ writeBrowserLogNow: vi.fn() }));
 
 vi.mock("@tauri-apps/api/event", () => ({
@@ -52,7 +46,6 @@ vi.mock("@tauri-apps/api/event", () => ({
 describe("useOnboarding measurement", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.capture.mockReset();
     vi.stubGlobal("localStorage", localStorageMock);
     localStorage.clear();
     useOnboarding.setState({
@@ -66,8 +59,7 @@ describe("useOnboarding measurement", () => {
     });
   });
 
-  it("does not let failed telemetry strand native completion or its retry state", async () => {
-    mocks.capture.mockImplementation(() => { throw new Error("analytics unavailable"); });
+  it("keeps native completion retry state after a failed save", async () => {
     mocks.completeOnboarding.mockResolvedValueOnce({ status: "error", error: "store unavailable" });
     await expect(useOnboarding.getState().completeOnboarding({ method: "setup_finished" })).rejects.toThrow("store unavailable");
     expect(useOnboarding.getState().isLoading).toBe(false);
@@ -81,8 +73,6 @@ describe("useOnboarding measurement", () => {
   it("records intent before native completion closes the webview", async () => {
     localStorage.setItem("screenpipe:pipes-collapsed", "true");
     mocks.completeOnboarding.mockImplementationOnce(async () => {
-      expect(mocks.capture).toHaveBeenCalledWith("onboarding_completion_requested", expect.anything(), { send_instantly: true });
-      expect(mocks.capture.mock.calls.some(([event]) => event === "onboarding_completed")).toBe(false);
       return { status: "ok", data: null };
     });
 
@@ -92,17 +82,6 @@ describe("useOnboarding measurement", () => {
       customized: false,
     });
 
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "onboarding_completion_requested",
-      {
-        attempt_id: expect.any(String),
-        completion_method: "pipes_installed",
-        pipe_count: 2,
-        customized: false,
-      },
-      // Intent must leave before the native command can destroy this webview.
-      { send_instantly: true },
-    );
     expect(useOnboarding.getState().onboardingData.isCompleted).toBe(true);
     expect(
       localStorage.getItem("screenpipe:first-run-guide-pending"),
@@ -129,16 +108,6 @@ describe("useOnboarding measurement", () => {
     // Never claim completion, but do report the failure: a completion that
     // does not persist also means `completedAt` is never written, so the
     // first-run window can never open — previously with no trace at all.
-    expect(mocks.capture).not.toHaveBeenCalledWith(
-      "onboarding_completed",
-      expect.anything(),
-      expect.anything(),
-    );
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "onboarding_completion_failed",
-      expect.objectContaining({ completion_method: "pipe_step_skipped", attempt_id: expect.any(String), stage: "native_command", error_code: "ipc_error" }),
-      { send_instantly: true },
-    );
     expect(useOnboarding.getState().onboardingData.isCompleted).toBe(false);
     expect(
       localStorage.getItem("screenpipe:first-run-guide-pending"),
@@ -169,20 +138,6 @@ describe("useOnboarding measurement", () => {
       url: "screenpipe://home?section=brain",
     });
     expect(mocks.emit).not.toHaveBeenCalledWith("first-run-guide-pending");
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "onboarding_completion_requested",
-      {
-        attempt_id: expect.any(String),
-        completion_method: "live_view_created",
-        pipe_count: 2,
-        customized: undefined,
-        dashboard_block_count: 5,
-        goal_category: "work_memory",
-        live_view_flow_variant: "existing_live_views",
-        existing_live_view_count_bucket: "multiple",
-      },
-      { send_instantly: true },
-    );
   });
 
   it("opens Connections for the explicit AI-context path", async () => {
@@ -198,19 +153,6 @@ describe("useOnboarding measurement", () => {
     expect(mocks.emit).toHaveBeenCalledWith("navigate", {
       url: "screenpipe://home?section=connections",
     });
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "onboarding_completion_requested",
-      {
-        attempt_id: expect.any(String),
-        completion_method: "ai_connections_selected",
-        pipe_count: undefined,
-        customized: undefined,
-        goal_category: "ai_context",
-        live_view_flow_variant: "first_live_view",
-        existing_live_view_count_bucket: "none",
-      },
-      { send_instantly: true },
-    );
   });
 
   it("keeps setup reset separate from the optional app tour", async () => {

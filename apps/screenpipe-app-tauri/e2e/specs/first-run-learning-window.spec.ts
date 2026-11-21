@@ -50,9 +50,10 @@ const seedFlags = E2E_SEED_FLAGS.split(",")
 const canRun = seedFlags.includes("onboarding");
 
 const LEARNING_STORAGE_KEY = "screenpipe.first-run.learning-window.v1";
-// The app's own E2E account hook (components/app-entitlement-gate.tsx), compiled
-// in only for e2e builds. Brain sits behind the account gate, and no seed flag
-// creates a signed-in user, so without this the section never renders.
+// Legacy E2E account seed key. The entitlement gate that consumed this hook
+// was deleted in 007, so seeding is no longer what makes Brain render; the
+// spec keeps the write for hosted-biased fixtures until the first-run E2E
+// rewrite in T063.
 const E2E_ACCOUNT_USER_KEY = "screenpipe_e2e_account_user";
 const BANNER = '[data-testid="first-run-learning-banner"]';
 const SUMMARY_CHAT_ID = "first-run-e2e";

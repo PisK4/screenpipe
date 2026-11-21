@@ -141,7 +141,7 @@ function substringScore(query: string, label: string, keywords: string[] = []): 
  * field surfaced as the row subtitle (Claude-style). Section-name-only hits get
  * no subtitle, matching the pattern in the reference screenshots.
  *
- * Enterprise: fields belonging to hidden sections are excluded so policy-gated
+ * Fields belonging to hidden sections are excluded so those
  * sections don't leak into results.
  */
 export function searchSettingsNav<T extends SearchableNavItem>(

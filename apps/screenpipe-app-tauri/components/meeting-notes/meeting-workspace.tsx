@@ -226,10 +226,6 @@ export interface MeetingSummaryRecovery {
   title: string;
   detail: string;
   retryable: boolean;
-  upgrade?: {
-    label: string;
-    onSelect: () => void;
-  };
   model?: {
     selectedId: string | null;
     selectedLabel: string;
@@ -373,16 +369,6 @@ export function MeetingSummarySurface({
                   {attention.detail}
                 </p>
                 <div className="mt-4 flex flex-wrap items-center gap-2">
-                  {attention.upgrade && (
-                    <button
-                      type="button"
-                      data-testid="meeting-summary-upgrade-button"
-                      onClick={attention.upgrade.onSelect}
-                      className="h-9 rounded-md border border-foreground bg-foreground px-3 font-mono text-[10px] normal-case tracking-[0.12em] text-background transition-colors hover:bg-background hover:text-foreground"
-                    >
-                      {attention.upgrade.label}
-                    </button>
-                  )}
                   {attention.model && (
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>

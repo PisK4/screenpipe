@@ -10,23 +10,11 @@ import {
 } from "./timeline-controls";
 
 describe("timeline calendar history access", () => {
-	it("shows only yesterday and today for restricted users", () => {
-		const bounds = timelineCalendarBounds(
-			new Date(2025, 0, 1),
-			new Date(2026, 7, 24, 12),
-			true,
-		);
-
-		expect(bounds.start).toEqual(new Date(2026, 7, 23));
-		expect(bounds.end).toEqual(new Date(2026, 7, 24));
-	});
-
-	it("preserves recorded history for unrestricted users", () => {
+	it("preserves all recorded history without a product cutoff", () => {
 		const recordedStart = new Date(2025, 0, 1, 16);
 		const bounds = timelineCalendarBounds(
 			recordedStart,
 			new Date(2026, 7, 24, 12),
-			false,
 		);
 
 		expect(bounds.start).toEqual(new Date(2025, 0, 1));
@@ -37,19 +25,17 @@ describe("timeline calendar history access", () => {
 		const bounds = timelineCalendarBounds(
 			new Date(2026, 7, 24, 8),
 			new Date(2026, 7, 24, 12),
-			true,
 		);
 
 		expect(bounds.start).toEqual(new Date(2026, 7, 24));
 	});
 
-	it("disables every date except yesterday and today for restricted users", () => {
+	it("disables dates outside the recorded bounds or without frames", () => {
 		const bounds = timelineCalendarBounds(
-			new Date(2025, 0, 1),
+			new Date(2026, 7, 23),
 			new Date(2026, 7, 24, 12),
-			true,
 		);
-		const available = new Set(["2026-08-22", "2026-08-23", "2026-08-24"]);
+		const available = new Set(["2026-08-23", "2026-08-24"]);
 
 		expect(
 			isTimelineCalendarDateDisabled(new Date(2026, 7, 22), bounds, available),

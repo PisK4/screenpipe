@@ -19,14 +19,12 @@ Element.prototype.scrollIntoView ||= () => {};
 const mocks = vi.hoisted(() => ({
   emit: vi.fn(),
   local: false,
-  enterprise: false,
   eventListeners: new Map<string, (event: unknown) => void>(),
   generateActivityHistory: vi.fn(),
   getAppServerBaseUrl: vi.fn(),
   getActivityHistory: vi.fn(),
   loadPersistedActivityHistory: vi.fn(),
   localFetch: vi.fn(),
-  posthogCapture: vi.fn(),
   reconcilePersistedActivityHistory: vi.fn(),
   refreshApiConfig: vi.fn(),
   routerPush: vi.fn(),
@@ -81,9 +79,6 @@ vi.mock("@tauri-apps/api/event", () => ({
     return () => mocks.eventListeners.delete(event);
   }),
 }));
-vi.mock("posthog-js", () => ({
-  default: { capture: mocks.posthogCapture },
-}));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mocks.routerPush }),
 }));
@@ -134,13 +129,6 @@ vi.mock("@/lib/local-edition", () => ({
   get LOCAL_EDITION() {
     return mocks.local;
   },
-}));
-vi.mock("@/lib/hooks/use-is-enterprise-build", () => ({
-  useEnterpriseBuildStatus: () => ({
-    isEnterprise: mocks.enterprise,
-    resolved: true,
-    error: false,
-  }),
 }));
 vi.mock("@/lib/hooks/use-timeline-store", () => ({
   useTimelineStore: (selector: (state: unknown) => unknown) =>
@@ -353,7 +341,6 @@ beforeEach(() => {
   mocks.refreshApiConfig.mockResolvedValue(undefined);
   mocks.eventListeners.clear();
   mocks.local = false;
-  mocks.enterprise = false;
   mocks.settings.enhancedAI = true;
   mocks.settings.activitiesEnabled = true;
   delete (mocks.settings as { activitiesAiPresetId?: string })
@@ -517,17 +504,11 @@ it("retries privacy admission failures even before the first summary loads", asy
 });
 
 describe("activity history helpers", () => {
-  it("offers only today and 24 hours when activity history is restricted", () => {
-    expect(activityRangePresets(true)).toEqual(["today", "24h"]);
-    expect(activityRangePresets(false)).toEqual([
-      "today",
-      "24h",
-      "7d",
-      "custom",
-    ]);
+  it("offers every local time range preset", () => {
+    expect(activityRangePresets()).toEqual(["today", "24h", "7d", "custom"]);
   });
 
-  it("limits the restricted activity calendar to yesterday and today", () => {
+  it("keeps the activity calendar start at yesterday and only disables future days", () => {
     const now = new Date(2026, 7, 24, 12);
     const twoDaysAgo = new Date(2026, 7, 22, 12);
     const yesterday = new Date(2026, 7, 23, 12);
@@ -535,11 +516,10 @@ describe("activity history helpers", () => {
     const tomorrow = new Date(2026, 7, 25, 8);
 
     expect(activityCalendarStartDate(now)).toEqual(new Date(2026, 7, 23));
-    expect(isActivityCalendarDateDisabled(twoDaysAgo, true, now)).toBe(true);
-    expect(isActivityCalendarDateDisabled(yesterday, true, now)).toBe(false);
-    expect(isActivityCalendarDateDisabled(today, true, now)).toBe(false);
-    expect(isActivityCalendarDateDisabled(tomorrow, true, now)).toBe(true);
-    expect(isActivityCalendarDateDisabled(twoDaysAgo, false, now)).toBe(false);
+    expect(isActivityCalendarDateDisabled(twoDaysAgo, now)).toBe(false);
+    expect(isActivityCalendarDateDisabled(yesterday, now)).toBe(false);
+    expect(isActivityCalendarDateDisabled(today, now)).toBe(false);
+    expect(isActivityCalendarDateDisabled(tomorrow, now)).toBe(true);
   });
 
   it("keeps the last 24 hours rolling across midnight", () => {
@@ -551,94 +531,42 @@ describe("activity history helpers", () => {
     expect(range!.end.getTime() - range!.start.getTime()).toBe(86_400_000);
   });
 
-  it("limits free and unattributed activity ranges while preserving paid ranges", () => {
+  it("clamps an activity range at now without cutting its start", () => {
     const now = new Date("2026-08-24T12:00:00.000Z");
     const requested = {
       start: new Date("2026-08-17T12:00:00.000Z"),
       end: new Date("2026-08-25T12:00:00.000Z"),
     };
 
-    expect(effectiveActivityRange(requested, null, now)).toEqual({
-      start: new Date("2026-08-23T12:00:00.000Z"),
+    // 本地版无账号：商业化 24 小时窗口已删除，起点保持不变。
+    expect(effectiveActivityRange(requested, now)).toEqual({
+      start: new Date("2026-08-17T12:00:00.000Z"),
       end: now,
     });
-    expect(
-      effectiveActivityRange(requested, mocks.settings.user as any, now),
-    ).toBe(requested);
-    expect(
-      effectiveActivityRange(
-        requested,
-        {
-          id: "enterprise-user",
-          subscription_plan: "enterprise",
-          app_entitled: true,
-          entitlement: {
-            active: true,
-            plan: "enterprise",
-            checked_at: "2026-08-17T19:00:00.000Z",
-            features: { app: true },
-          },
-          enterprise_account: {
-            org_name: "Acme",
-            role: "member",
-            requires_enterprise_app: true,
-          },
-        } as any,
-        now,
-      ),
-    ).toBe(requested);
-    expect(effectiveActivityRange(requested, null, now, true)).toBe(
-      requested,
-    );
+    // 完全位于将来的区间返回 null。
     expect(
       effectiveActivityRange(
         {
-          start: new Date("2026-08-17T12:00:00.000Z"),
-          end: new Date("2026-08-20T12:00:00.000Z"),
+          start: new Date("2026-08-25T12:00:00.000Z"),
+          end: new Date("2026-08-26T12:00:00.000Z"),
         },
-        undefined,
         now,
       ),
     ).toBeNull();
   });
 
-  it("keeps the full range for local personal edition without an account", () => {
-    const now = new Date("2026-08-24T12:00:00.000Z");
-    const requested = {
-      start: new Date("2026-08-17T12:00:00.000Z"),
-      end: new Date("2026-08-25T12:00:00.000Z"),
+  it("builds paths from the exact requested range", () => {
+    const range = {
+      start: new Date("2026-08-10T00:00:00Z"),
+      end: new Date("2026-08-17T00:00:00Z"),
     };
-
-    // 本地个人版无账号也不受商业 24h 限制。
-    expect(effectiveActivityRange(requested, null, now, false, true)).toBe(
-      requested,
-    );
-    // 非本地版仍受限，边界保持不变。
-    expect(effectiveActivityRange(requested, null, now)).toEqual({
-      start: new Date("2026-08-23T12:00:00.000Z"),
-      end: now,
-    });
-    // 组织部署在本地构建里仍走原有的 enterprise 边界。
-    expect(effectiveActivityRange(requested, null, now, true, true)).toBe(
-      requested,
-    );
-  });
-
-  it("does not expand meeting evidence before the restricted access boundary", () => {
-    const accessStart = new Date("2026-08-23T12:00:00.000Z");
     const meetings = new URL(
-      buildActivityMeetingsPath(
-        {
-          start: accessStart,
-          end: new Date("2026-08-24T12:00:00.000Z"),
-        },
-        accessStart,
-      ),
+      buildActivityMeetingsPath(range),
       "http://localhost",
     );
 
     expect(meetings.searchParams.get("start_time")).toBe(
-      "2026-08-23T12:00:00.000Z",
+      "2026-08-10T00:00:00.000Z",
     );
   });
 
@@ -663,7 +591,7 @@ describe("activity history helpers", () => {
     );
     expect(meetings.pathname).toBe("/meetings");
     expect(meetings.searchParams.get("start_time")).toBe(
-      "2026-08-09T00:00:00.000Z",
+      "2026-08-10T00:00:00.000Z",
     );
 
     const artifacts = new URL(
@@ -1679,7 +1607,7 @@ describe("ActivityLedger", () => {
     expect(screen.getByLabelText("AI preset")).toBeVisible();
   });
 
-  it("coerces a restricted persisted 7-day range to 24 hours", async () => {
+  it("keeps a persisted 7-day range for an install without an account", async () => {
     const originalUser = mocks.settings.user;
     (mocks.settings as any).user = null;
     window.localStorage.setItem("screenpipe:activity-history:range", "7d");
@@ -1687,25 +1615,20 @@ describe("ActivityLedger", () => {
     try {
       render(<ActivityLedger />);
 
+      // 账号/套餐不再收窄可选范围：无账号也保留 7d 与自定义区间。
       const timeRange = await screen.findByRole("combobox", {
-        name: "Time range: Last 24 hours",
+        name: "Time range: Last 7 days",
       });
       fireEvent.click(timeRange);
 
       expect(
-        await screen.findByRole("option", { name: "Today" }),
+        await screen.findByRole("option", { name: "Last 7 days" }),
       ).toBeVisible();
       expect(
-        screen.getByRole("option", { name: "Last 24 hours" }),
+        screen.getByRole("option", { name: "Custom range" }),
       ).toBeVisible();
-      expect(
-        screen.queryByRole("option", { name: "Last 7 days" }),
-      ).toBeNull();
-      expect(
-        screen.queryByRole("option", { name: "Custom range" }),
-      ).toBeNull();
       expect(window.localStorage.getItem("screenpipe:activity-history:range")).toBe(
-        "24h",
+        "7d",
       );
     } finally {
       mocks.settings.user = originalUser;
@@ -2070,14 +1993,6 @@ describe("ActivityLedger", () => {
     expect(
       screen.queryByText(/Turn on Enhanced AI|Choose an AI model/i),
     ).toBeNull();
-    expect(mocks.posthogCapture).toHaveBeenCalledWith(
-      "activity_generation_failed",
-      {
-        range: "today",
-        source: "empty_state",
-        error_kind: "daily",
-      },
-    );
   });
 
   it("explains an empty recording range instead of silently returning", async () => {
@@ -2105,20 +2020,6 @@ describe("ActivityLedger", () => {
     );
     expect(mocks.runDailySummaryWithPi).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
-    expect(mocks.posthogCapture).toHaveBeenCalledWith(
-      "activity_generation_completed",
-      {
-        range: "today",
-        source: "empty_state",
-        outcome: "no_activity",
-        activity_count: 0,
-        data_status: "empty_but_recording",
-      },
-    );
-    expect(mocks.posthogCapture).not.toHaveBeenCalledWith(
-      "activity_generation_failed",
-      expect.anything(),
-    );
   });
 
   it("keeps a slow backend generation running past two minutes", async () => {
@@ -2164,22 +2065,6 @@ describe("ActivityLedger", () => {
     await generateActivities();
     await screen.findByText("Fixed a capture reliability regression");
 
-    expect(mocks.posthogCapture).toHaveBeenCalledWith("activity_viewed", {
-      range: "today",
-    });
-    expect(mocks.posthogCapture).toHaveBeenCalledWith(
-      "activity_generation_started",
-      { range: "today", source: "empty_state" },
-    );
-    expect(mocks.posthogCapture).toHaveBeenCalledWith(
-      "activity_generation_completed",
-      {
-        range: "today",
-        source: "empty_state",
-        outcome: "generated",
-        activity_count: 2,
-      },
-    );
   });
 
   it("loads a completed encrypted ledger without regenerating it", async () => {
@@ -2389,14 +2274,6 @@ describe("ActivityLedger", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Some recorded activity could not be validated. Your existing history was preserved; try again.",
     );
-    expect(mocks.posthogCapture).toHaveBeenCalledWith(
-      "activity_generation_failed",
-      {
-        range: "today",
-        source: "empty_state",
-        error_kind: "quality_validation",
-      },
-    );
     expect(mocks.reconcilePersistedActivityHistory).not.toHaveBeenCalled();
   });
 
@@ -2480,10 +2357,6 @@ describe("ActivityLedger", () => {
         "navigate-to-timestamp",
         "2026-08-17T16:20:00.000Z",
       ),
-    );
-    expect(mocks.posthogCapture).toHaveBeenCalledWith(
-      "activity_evidence_opened",
-      { evidence_kind: "screen", destination: "timeline" },
     );
 
     fireEvent.click(transcriptArtifact);
@@ -2588,10 +2461,6 @@ describe("ActivityLedger", () => {
     );
     expect(mocks.setPendingNavigation).not.toHaveBeenCalled();
     expect(mocks.emit).not.toHaveBeenCalled();
-    expect(mocks.posthogCapture).toHaveBeenCalledWith(
-      "activity_evidence_opened",
-      { evidence_kind: "meeting", destination: "meetings" },
-    );
   });
 
   it("can draft a skill from every activity interval", async () => {
@@ -2614,7 +2483,6 @@ describe("ActivityLedger", () => {
         }),
       ),
     );
-    expect(mocks.posthogCapture).toHaveBeenCalledWith("activity_skill_clicked");
   });
 
   it("can ask about every activity interval in chat", async () => {
@@ -2638,6 +2506,5 @@ describe("ActivityLedger", () => {
         }),
       ),
     );
-    expect(mocks.posthogCapture).toHaveBeenCalledWith("activity_chat_clicked");
   });
 });

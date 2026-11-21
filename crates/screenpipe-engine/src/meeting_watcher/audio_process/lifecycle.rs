@@ -226,9 +226,6 @@ pub(crate) async fn start_or_adopt_auto_meeting_guarded(
                         ),
                     }
                 }
-                if let Ok(meeting) = db.get_meeting_by_id(recent.id).await {
-                    capture_detection_decision(&meeting, "audio_process_reopen", None);
-                }
                 AutoStartOutcome::AdoptedActive(recent.id)
             }
             Err(e) => {
@@ -288,9 +285,6 @@ pub(crate) async fn insert_new_audio_process_meeting(
                     e
                 );
             }
-            if let Ok(meeting) = db.get_meeting_by_id(id).await {
-                capture_detection_decision(&meeting, "audio_process_start", None);
-            }
             AutoStartOutcome::Started(id)
         }
         Err(e) => {
@@ -332,16 +326,6 @@ pub(crate) async fn emit_ended_and_status(
     }
     if let Ok(status) = resolve_meeting_status_from(db, manual_meeting).await {
         emit_meeting_status_changed(&status);
-    }
-}
-
-pub(crate) async fn capture_meeting_outcome(
-    db: &DatabaseManager,
-    meeting_id: i64,
-    flap_count: u32,
-) {
-    if let Ok(meeting) = db.get_meeting_by_id(meeting_id).await {
-        capture_detection_outcome(&meeting, "auto_timeout", flap_count);
     }
 }
 
@@ -403,7 +387,6 @@ async fn apply_start_meeting(
     calendar_events: &[CalendarEventSignal],
     now: Instant,
     action_now_utc: DateTime<Utc>,
-    decision_trigger: &'static str,
 ) {
     let StartMeetingParams {
         platform,
@@ -436,11 +419,6 @@ async fn apply_start_meeting(
     .await;
     match outcome {
         AutoStartOutcome::Started(meeting_id) | AutoStartOutcome::AdoptedActive(meeting_id) => {
-            if decision_trigger != "audio_process_start" {
-                if let Ok(meeting) = db.get_meeting_by_id(meeting_id).await {
-                    capture_detection_decision(&meeting, decision_trigger, None);
-                }
-            }
             *state = AudioProcessMeetingState::Active {
                 meeting_id,
                 platform: platform.clone(),
@@ -540,7 +518,6 @@ pub(crate) async fn apply_state_action(
                 calendar_events,
                 now,
                 action_now_utc,
-                "audio_process_start",
             )
             .await;
         }
@@ -557,7 +534,6 @@ pub(crate) async fn apply_state_action(
                 .await
             {
                 Ok(persisted_end) => {
-                    capture_meeting_outcome(db, meeting_id, *flap_count).await;
                     *flap_count = 0;
                     emit_ended_and_status(db, manual_meeting, meeting_id, &persisted_end).await;
                 }
@@ -607,9 +583,6 @@ pub(crate) async fn apply_state_action(
             {
                 Ok(persisted_end) => {
                     suppress_session(suppressed_sessions, ended_session);
-                    if let Ok(meeting) = db.get_meeting_by_id(ended_meeting_id).await {
-                        capture_detection_outcome(&meeting, "room_change", *flap_count);
-                    }
                     *flap_count = 0;
                     emit_ended_and_status(db, manual_meeting, ended_meeting_id, &persisted_end)
                         .await;
@@ -656,7 +629,6 @@ pub(crate) async fn apply_state_action(
                 calendar_events,
                 now,
                 action_now_utc,
-                "audio_process_room_change",
             )
             .await;
         }

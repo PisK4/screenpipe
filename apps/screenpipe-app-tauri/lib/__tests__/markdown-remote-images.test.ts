@@ -17,7 +17,6 @@ import { relative, resolve } from "node:path";
 const REVIEWED_MARKDOWN_RENDERERS = [
   "../../packages/workflows-ui/src/chat-primitives.tsx", // img renders nothing
   "app/notification-panel/page.tsx", // img shows alt text
-  "components/announcement-body.tsx", // img shows alt text
   "components/markdown.tsx", // MemoizedReactMarkdown: local files only
   "components/notification-bell.tsx", // img shows alt text
   "components/settings/live-view-card.tsx", // allowedElements excludes img

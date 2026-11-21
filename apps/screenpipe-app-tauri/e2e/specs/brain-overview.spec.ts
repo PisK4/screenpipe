@@ -1096,8 +1096,9 @@ describe("Brain Live Views", function () {
 
   it("reviews Canvas edits per Block without opening Chat", async () => {
     await waitForAppReady();
-    // Seed the isolated account before Home navigation so the current
-    // app-entitlement gate does not replace the product surface.
+    // Seed the isolated account for hosted-biased fixtures. The entitlement
+    // gate that used to require it was deleted in 007; local edition renders
+    // the product surface without an account.
     await seedEntitledAccount();
     await openHomeWithDiagnostics();
     const piConversation = new PiConversationHarness(

@@ -282,7 +282,7 @@ describe("meeting summary lifecycle", () => {
       status: "failed",
       error_type: "daily_limit",
     });
-    expect(copy).toContain("AI usage limit");
+    expect(copy).toContain("usage limit");
     expect(copy).toContain("Your meeting and transcript are safe");
   });
 });
@@ -304,7 +304,6 @@ describe("meetingSummaryFailure", () => {
     expect(failure.title).toBe("AI is temporarily rate-limited");
     expect(failure.retryable).toBe(true);
     expect(failure.copy).toContain("rate-limited");
-    expect(failure.upgrade).toBeNull();
   });
 
   it("treats credits and quota exhaustion as usage limits, not retries", () => {
@@ -322,28 +321,17 @@ describe("meetingSummaryFailure", () => {
     }
   });
 
-  it("extracts the gateway's validated upgrade action from the error body", () => {
+  it("never surfaces a commercial upgrade action from a gateway rejection", () => {
+    // 本地产品不得用错误文案把用户导去买套餐；恢复路径只留在本地模型/自带 key。
     const failure = meetingSummaryFailure(
       failed(
         "daily_limit",
         'HTTP 429 {"error":"daily_limit_exceeded","required_plan":"business","upgrade_url":"https://screenpi.pe/account/billing","resets_at":"2026-08-06T00:00:00Z"}',
       ),
     );
-    expect(failure.upgrade).toEqual({
-      requiredPlan: "business",
-      upgradeUrl: "https://screenpi.pe/account/billing",
-      resetsAt: "2026-08-06T00:00:00Z",
-    });
-  });
-
-  it("rejects upgrade URLs outside the billing allow-list", () => {
-    const failure = meetingSummaryFailure(
-      failed(
-        "credits_exhausted",
-        '{"error":"credits_exhausted","required_plan":"business","upgrade_url":"https://evil.example/upgrade"}',
-      ),
-    );
-    expect(failure.upgrade).toBeNull();
+    expect(failure.copy).toContain("local model");
+    expect(failure.copy.toLowerCase()).not.toContain("upgrade");
+    expect("upgrade" in failure).toBe(false);
   });
 
   /// Engine finalizer verdicts: a meeting with no captured speech is a fact,
@@ -359,7 +347,6 @@ describe("meetingSummaryFailure", () => {
     expect(failure.title).toBe("Nothing to summarize");
     expect(failure.retryable).toBe(false);
     expect(failure.changeModelRecommended).toBe(false);
-    expect(failure.upgrade).toBeNull();
   });
 
   it("offers a retry when a run finished without saving its summary", () => {
@@ -378,7 +365,7 @@ describe("meetingSummaryFailure", () => {
   it("suggests switching models when the plan gates the model", () => {
     const failure = meetingSummaryFailure(failed("model_not_allowed"));
     expect(failure.kind).toBe("model_not_allowed");
-    expect(failure.title).toBe("Summary model not included");
+    expect(failure.title).toBe("Summary model unavailable");
     expect(failure.retryable).toBe(false);
     expect(failure.copy.toLowerCase()).toContain("model");
   });

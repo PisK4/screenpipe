@@ -83,7 +83,6 @@ const mocks = vi.hoisted(() => ({
 	setEnhancedAiSuggestions: vi.fn(),
 	showWindow: vi.fn(),
 	copyTextToClipboard: vi.fn(),
-	posthogCapture: vi.fn(),
 	openExternalUrl: vi.fn(),
 }));
 
@@ -104,10 +103,6 @@ vi.mock("@/lib/utils/tauri", () => ({
 		showWindow: mocks.showWindow,
 		copyTextToClipboard: mocks.copyTextToClipboard,
 	},
-}));
-
-vi.mock("posthog-js", () => ({
-	default: { capture: mocks.posthogCapture },
 }));
 
 vi.mock("@/lib/open-external-url", () => ({
@@ -208,7 +203,6 @@ describe("TimelineDailySummary", () => {
 		mocks.copyTextToClipboard
 			.mockReset()
 			.mockResolvedValue({ status: "ok", data: null });
-		mocks.posthogCapture.mockReset();
 	});
 
 	it("renders a compact icon-only trigger with an accessible label", () => {
@@ -362,14 +356,6 @@ describe("TimelineDailySummary", () => {
 		expect(
 			window.localStorage.getItem(dailySummaryCacheKey(selectedDate)),
 		).toBe(GENERATED_SUMMARY);
-		expect(mocks.posthogCapture).toHaveBeenCalledWith(
-			"timeline_daily_summary_generated",
-			expect.objectContaining({
-				runtime: "pi-agent",
-				model: "auto",
-				format_valid: true,
-			}),
-		);
 	});
 
 	it("records an explicit terminal event when generation is cancelled", async () => {
@@ -396,15 +382,9 @@ describe("TimelineDailySummary", () => {
 			}),
 		);
 
-		await waitFor(() => {
-			expect(mocks.posthogCapture).toHaveBeenCalledWith(
-				"timeline_daily_summary_cancelled",
-				expect.objectContaining({ reason: "panel_closed" }),
-			);
-		});
 	});
 
-	it("offers a plan upgrade instead of a bare retry when the usage limit is hit", async () => {
+	it("presents a quota error as local copy without an upgrade link", async () => {
 		mocks.runDailySummaryWithPi
 			.mockReset()
 			.mockRejectedValue(
@@ -416,24 +396,20 @@ describe("TimelineDailySummary", () => {
 
 		fireEvent.click(screen.getByTestId("timeline-daily-summary-trigger"));
 
-		const upgradeButton = await screen.findByTestId(
-			"daily-summary-upgrade-button",
-		);
-		expect(upgradeButton).toHaveTextContent("Upgrade to Business");
-		expect(screen.getByText(/usage limit is reached/i)).toBeInTheDocument();
-		expect(screen.getByText(/limit resets/i)).toBeInTheDocument();
+		expect(
+			await screen.findByText(/usage limit is reached/i),
+		).toBeInTheDocument();
+		// 产品升级入口已退役：只保留本地错误说明，不发任何外链。
+		expect(
+			screen.queryByTestId("daily-summary-upgrade-button"),
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: /upgrade/i }),
+		).not.toBeInTheDocument();
 		// Raw gateway JSON must never surface.
 		expect(
 			screen.queryByText(/daily_cost_limit_exceeded/),
 		).not.toBeInTheDocument();
-
-		fireEvent.click(upgradeButton);
-		expect(mocks.openExternalUrl).toHaveBeenCalledWith(
-			"https://screenpi.pe/account/billing",
-		);
-		expect(mocks.posthogCapture).toHaveBeenCalledWith(
-			"timeline_daily_summary_failed",
-			expect.objectContaining({ error_kind: "daily" }),
-		);
+		expect(mocks.openExternalUrl).not.toHaveBeenCalled();
 	});
 });

@@ -1,55 +1,37 @@
 # Telemetry Support Context
 
 <!-- doc-covers: crates/screenpipe-telemetry-wire -->
-<!-- doc-verified: 86f43d4c8 -->
-> **Current.** Last verified against 86f43d4c8 (2026-06-05).
+<!-- doc-verified: d95be6cfc -->
 
-Customers who embed the Screenpipe CLI can attach a stable, non-PII support
-identity to Screenpipe's existing telemetry pipeline. This lets Screenpipe support
-filter Sentry errors and PostHog events by customer, deployment, or host app.
+> **Retired for the local product (2026-11-21).** The 007 local-product cut
+> removed PostHog, Sentry, usage reporting, referral/checkout and support-upload
+> paths from the desktop app, engine, npm CLI wrapper, SDK and MCP server. The
+> support-identity contract below no longer applies to those surfaces.
 
-```bash
-export SCREENPIPE_SUPPORT_ID="spcust_acme_123"
-export SCREENPIPE_CUSTOMER_ID="acme"
-export SCREENPIPE_DEPLOYMENT_ID="prod-laptop-fleet-01"
-export SCREENPIPE_EMBEDDER="acme-agent"
-export SCREENPIPE_EMBEDDER_VERSION="2026.6.4"
+## Current state
 
-npx screenpipe record
-```
+- No analytics or crash sender is initialized by the local desktop app,
+  `screenpipe-engine`, the npm CLI wrapper, the SDK or the MCP server. A missing
+  telemetry opt-in is never interpreted as permission to send.
+- `SCREENPIPE_SUPPORT_ID` and its aliases are not read by the local product.
+  Searching for `SCREENPIPE_SUPPORT_ID`, `SCREENPIPE_TELEMETRY_ID` or
+  `SCREENPIPE_CUSTOMER_ID` outside `docs/` and generated/vendor trees returns no
+  product consumer.
+- The `--disable-telemetry` CLI flag, the SDK `telemetry` option and related
+  environment variables were removed as breaking changes. Passing them is not a
+  supported no-op in the local product.
+- `crates/screenpipe-telemetry-wire` still defines the wire format consumed by
+  `crates/screenpipe-gateway` (server-side, out of scope for 007). The local
+  edition neither links nor calls it.
+- Local diagnostics remain local: logs, `/health`, `last-panic.log` and resource
+  sampling are files/routes on the device, not uploads.
 
-## Environment Variables
+## Historical contract
 
-| Variable | Purpose |
-| --- | --- |
-| `SCREENPIPE_SUPPORT_ID` | Stable support ID for this customer/user/deployment. Used as the CLI PostHog `distinct_id` when `SCREENPIPE_ANALYTICS_ID` is not set, and attached to Sentry/PostHog as `screenpipe_support_id`. |
-| `SCREENPIPE_CUSTOMER_ID` | Customer or organization key, attached as `screenpipe_customer_id`. |
-| `SCREENPIPE_DEPLOYMENT_ID` | Fleet, endpoint group, device, or environment key, attached as `screenpipe_deployment_id`. |
-| `SCREENPIPE_EMBEDDER` | Name of the app embedding or launching Screenpipe, attached as `screenpipe_embedder`. |
-| `SCREENPIPE_EMBEDDER_VERSION` | Version of the embedding app, attached as `screenpipe_embedder_version`. |
-
-Aliases are also accepted for easier integration with existing deployments:
-
-| Canonical variable | Accepted aliases |
-| --- | --- |
-| `SCREENPIPE_SUPPORT_ID` | `SCREENPIPE_TELEMETRY_ID` |
-| `SCREENPIPE_CUSTOMER_ID` | `SCREENPIPE_ORG_ID`, `SCREENPIPE_TELEMETRY_CUSTOMER_ID` |
-| `SCREENPIPE_DEPLOYMENT_ID` | `SCREENPIPE_TELEMETRY_DEPLOYMENT_ID` |
-| `SCREENPIPE_EMBEDDER` | `SCREENPIPE_HOST_APP`, `SCREENPIPE_TELEMETRY_HOST_APP` |
-| `SCREENPIPE_EMBEDDER_VERSION` | `SCREENPIPE_HOST_VERSION`, `SCREENPIPE_TELEMETRY_HOST_VERSION` |
-
-`SCREENPIPE_ANALYTICS_ID` remains the highest-priority explicit PostHog
-`distinct_id`. Use it only when you intentionally want to control the exact
-person identity. Otherwise prefer `SCREENPIPE_SUPPORT_ID`.
-
-## Privacy Boundary
-
-These variables should contain opaque IDs, not emails or names. Screenpipe
-telemetry still follows the normal telemetry settings: `--disable-telemetry`
-turns it off, and telemetry does not include screen content, audio, transcripts,
-or file contents.
-
-The JavaScript/Swift SDK does not send first-party Screenpipe telemetry on its
-own. If an SDK host wants Screenpipe support correlation, it should set the same
-environment variables when launching the Screenpipe CLI/engine, and may also add
-the same fields to the host application's own Sentry/PostHog reports.
+Before the cut, embedding customers could attach a stable non-PII support
+identity to Screenpipe's telemetry pipeline so support could filter Sentry
+errors and PostHog events by customer, deployment or host app. That pipeline,
+its environment variables and the `--disable-telemetry` escape hatch are gone
+from the local product. Retirement evidence, including the zero-sender
+inventory and network matrix, lives in
+`specs/007-telemetry-gates-retirement/`.

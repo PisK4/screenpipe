@@ -5,7 +5,6 @@
 import React, { useEffect, useState } from "react";
 import { CalendarDays, X } from "lucide-react";
 import { useGT } from "gt-react";
-import posthog from "posthog-js";
 import {
   claimInlineCalendarNudge,
   dismissCalendarNudge,
@@ -71,9 +70,6 @@ export function CalendarNudge({
           size="sm"
           className="mt-2 h-7 text-xs"
           onClick={() => {
-            posthog.capture("meeting_calendar_nudge_clicked", {
-              surface: "note",
-            });
             onConnect();
           }}
         >
@@ -92,9 +88,6 @@ export function CalendarNudge({
               error,
             ),
           );
-          posthog.capture("meeting_calendar_nudge_dismissed", {
-            surface: "note",
-          });
         }}
       >
         <X className="h-4 w-4" />
