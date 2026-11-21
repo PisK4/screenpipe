@@ -166,10 +166,10 @@ export function ConnectionDetailViewport({
               "min-w-0 flex-col overflow-y-auto overscroll-contain border border-border bg-background",
               isNarrow
                 ? isOpen
-                  ? "fixed left-1/2 top-1/2 z-[51] flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2"
+                  ? "fixed left-1/2 top-1/2 z-[51] flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 animate-in fade-in-0 duration-150 motion-reduce:animate-none"
                   : "hidden"
                 : isOpen
-                  ? "relative flex max-h-[calc(100dvh-10rem)]"
+                  ? "relative flex max-h-[calc(100dvh-10rem)] animate-in fade-in-0 duration-150 motion-reduce:animate-none"
                   : "hidden",
             )}
           >

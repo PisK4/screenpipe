@@ -293,6 +293,7 @@ export function ViewerFileContent({
           : `overflow-auto overscroll-contain ${
               isMac ? "scrollbar-minimal" : "scrollbar-hide"
             }`,
+        content ? "animate-in fade-in-0 duration-150 motion-reduce:animate-none" : undefined,
         className,
       )}
     >

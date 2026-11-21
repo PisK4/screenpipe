@@ -2278,6 +2278,12 @@ describe("ActivityLedger", () => {
     const details = await screen.findByRole("complementary", {
       name: "Activity details",
     });
+    expect(details).toHaveClass(
+      "animate-in",
+      "fade-in-0",
+      "duration-150",
+      "motion-reduce:animate-none",
+    );
     expect(screen.getByTestId("activity-ledger")).toHaveClass("lg:flex-row");
     expect(details.previousElementSibling).toHaveClass("flex-1");
     expect(
