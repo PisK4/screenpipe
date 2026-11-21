@@ -7,7 +7,7 @@ import { mkdirSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { startApp, stopApp, prepareE2ERun, assertAppPortsAvailable, E2E_DATA_DIR, E2E_RUN_ID, WEBDRIVER_PORT } from './helpers/app-launcher.js';
+import { startApp, stopApp, prepareE2ERun, assertAppPortsAvailable, assertDesktopLocalAiLaunchAllowed, E2E_DATA_DIR, E2E_RUN_ID, WEBDRIVER_PORT } from './helpers/app-launcher.js';
 import { GatewayRequestProxy } from './helpers/gateway-request-proxy.js';
 import { writeGatewayLedger } from './helpers/gateway-request-ledger.js';
 import { startDesktopGatewaySink, validateDesktopLocalAiSelection } from './helpers/desktop-local-ai.js';
@@ -254,9 +254,7 @@ export const config: TestrunnerConfig = {
     const desktopEnabled = process.env.SCREENPIPE_E2E_DESKTOP_LOCAL_AI === 'true';
     const selection = (runConfig as (Options.Testrunner & { spec?: string[] }) | undefined)?.spec;
     validateDesktopLocalAiSelection(selection ?? [], desktopEnabled);
-    if (desktopEnabled && process.env.SCREENPIPE_E2E_LOCAL_AI_GATEWAY === 'true') {
-      throw new Error('Desktop local AI specs cannot start the hosted Worker fixture');
-    }
+    assertDesktopLocalAiLaunchAllowed(WEBDRIVER_PORT);
     console.log('Starting Screenpipe app (WebDriver on port %s)...', WEBDRIVER_PORT);
     assertAppPortsAvailable(WEBDRIVER_PORT);
     prepareE2ERun();

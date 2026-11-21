@@ -3,13 +3,13 @@
 <!-- T001 建立的实施证据骨架；T002 于 Provider 接入后复核。任务勾选不等于 FR/SC 验收通过；failed、blocked、not-run 保持原状。 -->
 
 **创建日期**: 2026-11-18
-**本轮范围**: 复核 T002、评估 006、按决定 A 同步 001 规格及合成 fixture，完成 T004 设置保真与 T005 用途接线，并实施 T006 启动准入及有限原生回归；T006 尚缺完整启动副作用与构建矩阵证据。
+**本轮范围**: 接入 Provider 交付并按决定 A 完成 SDD 001 实施、局部回归和可执行验收；按 2026-11-21 用户决定，本轮只保证 macOS，Windows/Linux 原生验证移出验收范围。完整启动零副作用、真实桌面 E2E 和独立设备录制仍未验收通过。
 **实施 checkout**: 主 checkout 保留既有规格 WIP。T002 交付在 `screenpipe-worktrees/local-ai-launcher-delivery` 完成。T004 起在 `screenpipe-worktrees/local-ai-provider-foundation`（`fix/local-ai-provider-foundation`）实施，基线 `08286a58e81548af019f8ffd01b9696dba984cc2`。
 **决定 A 修订基线**: `Master-2@01e9093478ebdda5f04c244419788899e24b9e2e`；Provider merge `dee87bb405f9e14409c6613a8901bc33d33904e9` 为祖先。此前 T002 静态观察点为 `a7c2174a142a92fc9a2c6c0ac7be563e0addf5f0`，历史快照和行号不静默改成新观察。
 **规格输入**: `specs/001-local-ai-provider-defaults/`；原始研究基线 `3adbad2b958e74407e0b5bd8ec4604877180246d`，不以研究 SHA 代替验收。
-**最新结论（2026-11-20）**: T002 launcher 交付已进入共同基线，复验见 §9.3。T004 在独立实施 worktree 完成，官方队列原生回归 16 项通过，见 §9.4。T005 内部用途接线完成，默认 feature 17 项及显式 e2e feature 1 项通过，见 §9.5；用途尚未用于运行期会话校验。T006 启动准入与连接快照补差已落盘，最新定向原生回归 61 项通过，managed/personal 隔离子进程各 1 项通过；同一集合在 local-edition+e2e feature 与非 local-edition 默认 feature 下也分别通过 61 项及两个模式 probe。尚缺完整启动路径的零前置副作用与真实 App 构建矩阵证据，保持 `[ ]`，详见 §9.6。T007–T010 的实现与局部验证见 §9.7–§9.10；T011 的 PID 身份与目录约束补差及局部测试见 §9.11；T012 的新装种子收敛与去订阅重播种见 §9.12；T013 的未配置保存豁免、已绑定探测/六类错误前置与发现 origin/重定向边界见 §9.13；T014 的两个 preset 入口绑定/保真/窄屏回归见 §9.14（部分实现；连接存在时编辑器内新建/切换 ACP 入口待补）；以上任务按依赖顺序因 T006 未闭合保持 `[ ]`。绑定已生成并通过检查（§9.9），原生产品验收仍待执行。编译期共享 fixture 目前只在实施 worktree，交付时须随代码纳入同一提交树。T017–T027 的实现与局部证据已分别记录于 §9.17–§9.27；T027 已接上四类后台入口的统一门禁，真实模型请求、两种构建完整矩阵及实机录制仍未运行；T028 已完成 capture lane 接线与持久 OCR 读取，T029–T038 尚未完成，证据见 §9.28。
+**最新结论（2026-11-21）**：T028–T032 已完成并记录于 §9.28–§9.32。T014 连接模式 ACP 编辑入口已补齐，组件回归、20 文件 Q1 与 typecheck 通过，见 §9.33；T014 仍因 T006 前置门槛保持未勾选。T033 的 local-edition 与普通 edition E2E 二进制构建已通过，但两份真实 App spec 未运行；T034 specs 未运行；T035 因缺少获准的独立录制设备而阻塞。T036 按用户决定仅要求 macOS，复用既有原生矩阵与独立合同证据，Windows/Linux 原生验证移出本轮验收范围，见 §9.40。T037 的 A-* 状态汇总已完成；T038 的文档和格式核对见 §9.35–§9.36；2026-11-21 新增的启动守卫、重启 companion 与真实运行阻塞见 §9.37–§9.38。以上不等于所有 FR/SC 通过，T006–T014、T033–T035 仍有未闭合项。
 
-**收尾状态修订（2026-11-20）**: 上一段保留了 T029 开始前的状态快照；当前状态以第 2 节任务表和 §9.32 为准。T028–T032 已完成并分别勾选；T033–T038 仍未完成，不能由本地化、browser mock、Q1 单元测试、Q2 原生矩阵或独立合同测试替代真实 App、capture 和跨平台证据。
+**收尾状态修订（2026-11-21）**：T028–T032、T036–T038 已完成并勾选。T033 的两种 macOS edition E2E 二进制已构建，但桌面 specs 未运行；T034 specs 为 not-run，T035 为 blocked。T036 的 macOS 原生验证已用既有证据完成；Windows/Linux 按用户决定移出本轮验收范围，未验证且不宣称通过。browser mock、Q1 单元测试、Q2 原生矩阵和独立合同测试均未替代真实 App、capture 或 T006 的完整启动副作用证明。
 
 ## 1. 本轮环境、checkout 与未提交差异
 
@@ -67,7 +67,7 @@ HEAD:   a7c2174a142a92fc9a2c6c0ac7be563e0addf5f0
 | T003 | 已完成（A 修订） | version 2：36 个操作 case + 9 个迁移 case；1867 项合同断言与校验器 11 个正/反例测试通过（§8.1）；仍未跟踪，未进入共同提交基线，不代表产品 migration/resolver 通过 |
 | T004 | 实施树完成，未交付 | provider 无损 wire 与 typed/plugin 保存回归，16 项原生回归通过；见 §9.4 |
 | T005 | 实施树完成，未交付 | 内部用途参数成组接线，默认 17 项 / e2e feature 1 项通过；不代表运行期身份校验，见 §9.5 |
-| T006 | **实施中，保持 `[ ]`** | 启动准入与连接快照补差已落盘；默认 local-edition、local-edition+e2e feature、非 local-edition 默认 feature 各 61 项回归及两个模式 probe 通过。尚缺完整 start 零前置副作用与真实 App 矩阵证据；见 §9.6 |
+| T006 | **代码与局部验证完成；运行验收 blocked，保持 `[ ]`** | 启动准入与连接快照补差已落盘；默认 local-edition、local-edition+e2e feature、非 local-edition 默认 feature 各 61 项回归及两个模式 probe 通过，两个 edition 的 E2E 二进制也已编译。尚缺完整 `pi_start_inner` 零前置副作用的隔离 App 运行证据；当前交接不允许启动真实 App，见 §9.6、§9.34.1 |
 | T007 | 实现与局部验证完成，未勾选（前置 T006 未闭合） | 运行期 scope/config 记录与准入、热切身份更新；本任务 6 项 + T009 归一化 1 项同批 7 passed，见 §9.7 |
 | T008 | 实现与局部验证完成，未勾选（前置 T006 未闭合） | raw Pi/pi-acp auth 与产品环境隔离；`local_ai_fresh_pi_acp_config_preserves_auth_route` 通过，见 §9.8 |
 | T009 | 实现与局部验证完成，未勾选（前置 T006 未闭合） | 官方生成器更新 `lib/utils/tauri.ts`，`bindings:check` 1 passed，见 §9.9 |
@@ -75,7 +75,7 @@ HEAD:   a7c2174a142a92fc9a2c6c0ac7be563e0addf5f0
 | T011 | 实现与局部验证完成，未勾选（前置 T006 未闭合） | PID OS 身份校验、悬空/文件链接约束、Windows taskkill 身份门控、harness 显式项目目录校验；launcher/harness 24 项通过，typecheck 与 E2E bun-tests tsc 均为 0，见 §9.11 |
 | T012 | 实现与局部验证完成，未勾选（前置 T006 未闭合） | Rust 与前端新装/缺项统一为 `local-ai` 未配置项，移除订阅重播种；迁移只处理有数据的旧项，新装种子保持未绑定；Rust 4 项、前端 12/52/54 项与修复后 43 项通过，typecheck 0，见 §9.12 |
 | T013 | 实现与局部验证完成，未勾选（前置 T006 未闭合） | 未配置 `local-ai` 仅豁免保存与连接测试；已绑定项、hosted alias 与 ACP 先失败且只探测连接快照；发现/连接拒绝 unsupported、缺凭据、非法 URL、托管 origin（含 loopback 覆盖）与重定向；定向 91 项、相关 142 项、UI 导入 114 项通过，typecheck 0，见 §9.13 |
-| T014 | 部分实现，未勾选（前置 T006 未闭合；编辑器内新建/切换 ACP 入口待补） | 设置页与 rewind 入口统一连接绑定：只选已启用模型、endpoint/key 不在 preset 编辑；补齐 rewind 的 connectionId 传递与连接选择；null/缺失/未知 provider 的有效绑定可保存，hosted alias 必须先修复，重绑与取消不丢失 ID/prompt/limits/legacy 字段，连接模式零发现请求与零 limits 改写；连接存在时已有 ACP preset 仍走 ACP 分支，但编辑器内新建/切换 ACP 入口不可见，列为未闭合项；键盘/焦点与窄屏渲染回归；60 项定向与 284 项相关通过，typecheck 0，见 §9.14 |
+| T014 | ACP 编辑入口已补齐，局部验证完成；保持未勾选（前置 T006 未闭合） | 两个 preset 编辑器在连接模式下都可选择 ACP agent 和自定义命令；使用真实 `AcpAgentPicker` 覆盖创建/切换，清空连接绑定、保留角色字段且不发模型发现请求；三文件 70 tests、Q1 20 文件 350 tests、typecheck 0，见 §9.33；设置页自定义命令表单另有 browser mock 截图。原连接绑定/保真/窄屏证据仍见 §9.14 |
 | T015 | 实现与局部验证完成，已勾选 | 唯一明确默认语义：精确 ID 优先、失效 ID 保持未选中；零/多默认均不回落首项；删除重分配改用独立 `pickPresetReplacement`（唯一默认 → 仅剩一项 → 拒绝猜测）；定向 53 项、相邻消费者 68 项通过，全量 vitest 7359 passed（1 项与本次无关的既有日期断言失败），typecheck 0，见 §9.15 |
 | T016 | 已完成，已勾选 | 稳定空目录与所有构建零 Cloud catalog 核验；2 文件 46 项通过，见 §9.16 |
 | T017 | 已完成，已勾选 | Q1-US1 精确子集 13 files / 209 tests passed、typecheck 退出 0；browser mock 记录新装、未配置保存、旧 Cloud 修复、失效引用的操作前后，以及两个编辑入口、375/320px 与键盘焦点；见 §9.17 |
@@ -94,6 +94,12 @@ HEAD:   a7c2174a142a92fc9a2c6c0ac7be563e0addf5f0
 | T030 | **已完成，已勾选；真实 App 与 Provider 执行未运行** | Q1-FULL 的 19 文件 / 340 项 Vitest、每日总结 prompt eval 3 文件 / 34 项、typecheck 均 exit 0；见 §9.30 |
 | T031 | **已完成，已勾选；真实 App 与 Provider 执行未运行** | 两种构建各列出 1638 项、`local_ai_` 各 33 passed / 1 ignored，managed/personal 隔离 probe 各 1 passed；后台入口、store 恢复和独立 ACP 路由通过；见 §9.31 |
 | T032 | **已完成，已勾选；真实 App 与跨平台执行未运行** | Q5 独立 CLI/core/store 合同测试通过；Q1 组织策略/Pipe picker 与 Q2 fresh ACP 结果按记录复用；A-006 仍需 T033/T034/T036 的真实运行证据，见 §9.32 |
+| T033 | **部分执行；spec not-run，未勾选** | `SCREENPIPE_LOCAL_EDITION=1` 与 `=0` 的官方 E2E 二进制构建均通过；未启动真实 App、未运行两份 spec，因此没有 E2E 用例结果，详见 §9.34.1 |
+| T034 | **not-run，未勾选** | 两个桌面 Chat E2E spec 未运行；需真实 App、显式本地 fixture 与执行用例数，详见 §9.34.2 |
+| T035 | **blocked，未勾选** | 没有获准的独立测试 App/设备与 TCC 条件；不停止生产录制、不用模拟数据替代，详见 §9.34.3 |
+| T036 | **macOS 范围内已完成，已勾选** | 按 2026-11-21 用户决定仅要求 macOS；原生矩阵、managed/personal probe 与 Q5 独立合同见 §9.31–§9.32，两种 edition E2E 二进制构建见 §9.34.1。Windows/Linux 未验证且移出本轮验收，不声称通过；T006/T033–T035 仍是独立未闭合项，见 §9.40 |
+| T037 | **已完成，已勾选** | A-001–A-006、A-BIND、A-UI、A-BG、A-FIRST、A-E2E、A-STOP 已逐项标注通过范围、部分证据、blocked/not-run 与复查位置，见 §7、§9.35 |
+| T038 | **已完成，已勾选** | spec/plan/tasks/quickstart/contracts 与实际证据已核对；改动文档链接、格式和差异检查记录于 §9.36 |
 
 ## 3. Provider 历史复核与决定 A（最新 launcher 交付见 §9.3）
 
@@ -204,43 +210,43 @@ Provider 已提交交付可用与 001 验收通过是两个状态。决定 A 与
 
 ## 6. 需求与成功标准跟踪
 
-所有条目当前均为 **未验收（not-run）**，不因任务勾选或 fixture 就绪而改变。
+下表汇总截至 2026-11-20 的实际证据。标为“部分”的项目只代表列出的测试边界通过，不代表整条产品行为已验收。
 
 | 需求 | 目标摘要 | 当前证据状态 | 主要核验/运行任务 |
 |---|---|---|---|
-| FR-001 | 所有构建新装为可保存的未配置状态 | not-run；Provider 种子已接入，ID 与 001 `local-ai` 不一致 | T012–T017、T031、T033 |
-| FR-002 | 桌面 raw Pi 链零托管目录/推理请求 | not-run；Cloud registry 删除已接入，统一最终 origin 检查与运行会话合同仍有缺口 | T005–T008、T013、T016、T018、T021、T026–T027；T022、T030–T034 |
-| FR-003 | 旧 Cloud 可识别、可修复、不可执行 | not-run；UI 修复和 resolver 已接入，store/provider 保真与多 preset 修复仍待 001 核验 | T004、T006、T013–T014、T019–T021 |
-| FR-004 | 无效配置/引用在调用模型前失败 | not-run；连接 fail-closed resolver 已接入，缺统一原生准入与运行会话检查 | T004、T006–T007、T013、T015、T018、T020–T021、T024 |
-| FR-005 | 保留各 Provider endpoint/key 规则 | not-run；connection endpoint/protocol 解析已接入，统一 origin 比较及 001 矩阵未验收 | T006、T008、T013、T023–T025 |
-| FR-006 | 身份与非目标字段保留 | 部分证据见 §9.4；T004 无损 `Option<String>` 与 typed/plugin 保存回归通过，决定 A 已接受连接 schema/迁移；碰撞、同批保存与恢复安全仍待 T019 | T004、T010、T012、T014–T015、T019 |
-| FR-007 | Chat/总结按选择执行且失败不换连接 | not-run；Chat resolver 与每日总结已接入，唯一明确默认仍需补差；合同要求的未持久同意确认载体另见 §3.4 | T005、T015、T018、T023–T026 |
-| FR-008 | 重启/损坏恢复 | not-run；preserve 基础已交付且 helper 单测通过，实际重启/恢复尚未运行 | T004、T011–T013、T019、T021 |
-| FR-009 | 安全错误与持续录制 | not-run；每日总结仍有 raw error 出口，001 capture lane 未交付 | T007–T008、T011、T020、T023–T025、T027–T028 |
-| FR-010 | 全桌面 raw Pi 与独立合同 | not-run；connection route 已接入，scope/后台入口及独立合同仍需补差验收 | T004–T010、T015–T016、T018、T026–T027 |
-| SC-001 | 新装/回填/正常与异常重启 | not-run | T031、T033 → A-001 |
-| SC-002 | 配置错误零请求且可修复 | not-run | T022、T030–T031、T033–T034 → A-002 |
-| SC-003 | Chat × 总结 × 本地/BYOK 四格 | not-run | T030、T033 → A-003 |
-| SC-004 | 升级/修复/恢复保真 | not-run | T009、T022、T031–T033 → A-004/A-BIND |
-| SC-005 | 故障期间持续持久录制与脱敏 | not-run | T030、T035 → A-005 |
-| SC-006 | 各构建/后台/独立合同 | not-run | T031–T032、T034、T036 → A-006/A-BG/A-FIRST/A-E2E/A-STOP |
+| FR-001 | 所有构建新装为可保存的未配置状态 | 部分：T030 前端合同和 T031 两构建 store 恢复通过；真实 App 创建/编辑与正常、异常重启未运行（A-001） | T012–T017、T031、T033 |
+| FR-002 | 桌面 raw Pi 链零托管目录/推理请求 | 部分：T031 两构建原生准入和后台入口使用合成 fixture；桌面 E2E ledger 未运行（A-002/A-E2E） | T005–T008、T013、T016、T018、T021、T026–T027；T022、T030–T034 |
+| FR-003 | 旧 Cloud 可识别、可修复、不可执行 | 部分：T017/T030 UI 与 T031 原生拒绝合同通过；真实 App 修复路径未运行（A-002） | T004、T006、T013–T014、T019–T021 |
+| FR-004 | 无效配置/引用在调用模型前失败 | 部分：Vitest 与 T031 原生准入合同通过；真实 App 端零请求结果未运行（A-002/A-STOP） | T004、T006–T007、T013、T015、T018、T020–T021、T024 |
+| FR-005 | 保留各 Provider endpoint/key 规则 | 部分：T030 prompt tests、T031 原生配置与 T032 独立合同使用合成配置通过；本地模型四格真实 Pi 执行未运行（A-003/A-006） | T006、T008、T013、T023–T025 |
+| FR-006 | 身份与非目标字段保留 | 部分：T030 前端、T031 原生 store 恢复和 T032 隔离 CLI store 读取通过；真实 App 重启对照未运行（A-004/A-BIND） | T004、T010、T012、T014–T015、T019 |
+| FR-007 | Chat/总结按选择执行且失败不换连接 | 部分：T030 组件/prompt 合同通过；Chat/总结真实 Pi 请求、同意/取消/retry 未运行（A-003） | T005、T015、T018、T023–T026 |
+| FR-008 | 重启/损坏恢复 | 部分：T031 store 恢复合同与 T019 迁移/last-good 局部回归通过；桌面真实重启未运行（A-001/A-004） | T004、T011–T013、T019、T021 |
+| FR-009 | 安全错误与持续录制 | 部分：T030 错误脱敏合同和 T031 首启失败状态回归通过；capture lane blocked，不能判定持续录制（A-005/A-FIRST） | T007–T008、T011、T020、T023–T025、T027–T028 |
+| FR-010 | 全桌面 raw Pi 与独立合同 | 部分：macOS T031 两构建、后台入口与 T032 CLI/core/ACP 合同有证据；真实桌面 E2E 未验证（A-006）。Windows/Linux 按用户决定移出本轮验收范围，未验证且不推断通过。 | T004–T010、T015–T016、T018、T026–T027 |
+| SC-001 | 新装/回填/正常与异常重启 | 部分：合成设置/store 恢复通过；真实 App 正常/异常重启 not-run（A-001） | T031、T033 → A-001 |
+| SC-002 | 配置错误零请求且可修复 | 部分：原生合成准入与 UI 合同通过；真实 App 请求 ledger not-run（A-002） | T022、T030–T031、T033–T034 → A-002 |
+| SC-003 | Chat × 总结 × 本地/BYOK 四格 | not-run：真实 Pi/本地兼容端点请求矩阵未执行（A-003） | T030、T033 → A-003 |
+| SC-004 | 升级/修复/恢复保真 | 部分：绑定、迁移、store 和 CLI 合同通过；重启前后 App 状态比对 not-run（A-004/A-BIND） | T009、T022、T031–T033 → A-004/A-BIND |
+| SC-005 | 故障期间持续持久录制与脱敏 | blocked：没有获准的独立测试 App/设备与 TCC 条件（A-005） | T030、T035 → A-005 |
+| SC-006 | 各构建/后台/独立合同 | 部分：macOS 构建、managed fixture、后台、CLI/core/ACP 证据通过；真实桌面 E2E not-run（A-006）。Windows/Linux 按用户决定移出本轮验收范围，未验证且不推断通过。 | T031–T032、T034、T036 → A-006/A-BG/A-FIRST/A-E2E/A-STOP |
 
-## 7. A-* 证据骨架（全部 not-run）
+## 7. A-* 证据状态汇总（T037）
 
 | 证据项 | 覆盖 | 对应任务 | 状态 |
 |---|---|---|---|
-| A-001 | 新装、回填、保存、正常/异常重启 | T031、T033 | T017 阶段：新装未配置显示、保存与 Chat 配置提示（browser mock，§9.17）；正常/异常重启仍 not-run |
-| A-002 | 旧配置修复、零托管请求、可操作错误 | T022、T030–T031、T033–T034 | not-run |
-| A-003 | Chat/总结 × 本地/BYOK 执行矩阵 | T030、T033 | not-run |
-| A-004 | 多 preset 修复/恢复保真 | T022、T031、T033 | not-run |
-| A-005 | 真实 capture 在故障期间持久写入/查询/恢复 | T035 | not-run（需 TCC/设备/隔离实例） |
-| A-006 | 构建模式、组织/managed、独立 CLI/core/ACP 兼容 | T031–T032、T036 | 部分证据；整体 not-run（待 T036） |
-| A-BIND | `bindings:generate` → `bindings:check` → `typecheck` | T009、T010 | not-run |
-| A-UI | 两处编辑器、Chat、每日总结的中英文/窄屏/键盘证据 | T017、T029 | T017 已提供英文设置/连接/rewind 两入口、旧 Cloud/失效引用、375/320px 与键盘焦点证据（§9.17）；T029 补中文目录、中文每日总结错误截图与英文每日总结缓存预览观察（§9.29）。每日总结首次 consent、Cancel、Enter/Escape 仍未由此 browser mock 证明 |
-| A-BG | Activity/首启/Workflow/定时 Pipe 后台拒绝与有效路由 | T027、T031 | not-run |
-| A-FIRST | 首启 writing/延迟重试，不承诺未配置自动生成 | T027、T031 | not-run |
-| A-E2E | 改写后的桌面 E2E specs 与请求 ledger | T034 | not-run |
-| A-STOP | `pi_update_config(None,None)` 只停 chat、不 spawn | T031 | not-run |
+| A-001 | 新装、回填、保存、正常/异常重启 | T031、T033 | 部分：T017 browser mock 新装/保存（§9.17），T031 store 回填/恢复合同（§9.31）；真实桌面保存和两种重启 not-run（§9.34.1） |
+| A-002 | 旧配置修复、零托管请求、可操作错误 | T022、T030–T031、T033–T034 | 部分：T017/T030 UI 与 T031 原生拒绝合同；真实桌面请求账本和修复流程 not-run（§9.34.1–§9.34.2） |
+| A-003 | Chat/总结 × 本地/BYOK 执行矩阵 | T030、T033 | not-run：组件/prompt 测试不是真实 Pi 请求；四格矩阵留待桌面 E2E（§9.34.1） |
+| A-004 | 多 preset 修复/恢复保真 | T022、T031、T033 | 部分：T019 migration/last-good、T031 store 合同通过；App 重启前后状态比对 not-run（§9.34.1） |
+| A-005 | 真实 capture 在故障期间持久写入/查询/恢复 | T035 | blocked：无获准独立测试 App/设备与 TCC；生产录制不受影响（§9.34.3） |
+| A-006 | 构建模式、组织/managed、独立 CLI/core/ACP 兼容 | T031–T032、T036 | 部分：macOS local/普通 native 矩阵、两种 edition E2E 二进制编译、managed fixture、CLI/core/ACP 合同通过（§9.31–§9.32、§9.34.1）；真实 App 尚未验证（§9.34.2）。Windows/Linux 按用户决定移出本轮验收范围，未验证且不推断通过（§9.40） |
+| A-BIND | `bindings:generate` → `bindings:check` → `typecheck` | T009、T010 | 通过：官方 generate/check exit 0、binding test 1 passed；typecheck exit 0，命令和版本见 §9.9–§9.10 |
+| A-UI | 两处编辑器、Chat、每日总结的中英文/窄屏/键盘证据 | T017、T029、T014 | 部分：英文编辑入口、旧 Cloud/失效引用、375/320px 与键盘、中文每日总结错误状态，以及 T014 ACP 自定义命令表单有 browser mock 证据（§9.17、§9.29、§9.33）；真实每日总结 consent/Cancel 仍未由 browser mock 证明 |
+| A-BG | Activity/首启/Workflow/定时 Pipe 后台拒绝与有效路由 | T027、T031 | 原生合成调用链测试通过：各入口经过门禁，scope/连接路由有 `local_ai_` 证据；不代表真实 Provider 请求（§9.27、§9.31） |
+| A-FIRST | 首启 writing/延迟重试，不承诺未配置自动生成 | T027、T031 | 原生状态与重试期限合同通过；实际生成未配置摘要未执行（§9.27、§9.31） |
+| A-E2E | 改写后的桌面 E2E specs 与请求 ledger | T034 | not-run：T033/T034 均未启动真实 App，0 个 E2E 用例执行（§9.34.1–§9.34.2） |
+| A-STOP | `pi_update_config(None,None)` 只停 chat、不 spawn | T031 | 原生定向合同通过；普通空配置启动仍单独拒绝（§9.31） |
 
 每项最终填写要求：实际代码 SHA/相关 diff、精确命令、工具版本、fixture、退出状态、用例数、环境与证据位置；failed/blocked/not-run 保持原状。
 
@@ -541,10 +547,31 @@ SCREENPIPE_LOCAL_EDITION=0 SCREENPIPE_I18N_MODE=cached SCREENPIPE_ENCRYPT_STORE=
 T006 仍未完成：
 
 1. 尚未直接穿过完整 `pi_start_inner` 观测无效配置的目录/文件/扩展/spawn 与 fast reuse 副作用，不能把纯 helper 或空 wiremock 请求冒充完整启动零副作用证据。2026-11-19 可行性核查：`pi_start_inner` 的参数是具体 `tauri::AppHandle`（Wry），`tauri::test::mock_builder()` 只产生 `MockRuntime` handle；调用链上的 `workflows_runtime::assistant_agent_context`、`workflow_recorder_context` 等也固定 `&AppHandle`。要在单测中直接调用完整函数，只能把启动链大范围泛型化（为测试扩大生产改动）或启动真实 App（需用户明确授权）。因此该项保持 blocked；可执行的下一步是用授权的隔离 App 运行断言：非法配置下既有会话不变、项目目录未创建、合成 auth/扩展文件内容不变、本地请求账本为零，且拒绝发生在 fast reuse、目录创建与 spawn 之前。
-2. 三组原生单测组合已见上表，但未运行 `SCREENPIPE_LOCAL_EDITION=0` + `e2e`，未构建/运行这两个 edition 的真实 E2E App，也未覆盖 Windows/enterprise-build；不据有限编译组合勾选完整构建/模式矩阵。
+2. 原生定向测试已覆盖 local-edition 默认、local-edition+e2e feature 与普通 edition 默认组合；§9.34.1 又补齐 macOS 上两个 edition 的 E2E 二进制编译。仍未启动真实 E2E App、未验证运行时会话与拒绝副作用，也未覆盖 Windows/enterprise-build；不能据编译结果勾选完整运行矩阵。
 3. running prompt/queue/tracked queue/steer、`pi_steer_queued`、`pi_set_model`、broker 早返回的实际 session 准入、scope/策略/config 与 fingerprint 仍待 T007；start 前置检查不替代它们。
 4. T008 的 raw Pi/ACP auth/env 与真实无 key adapter、T009 官方绑定生成、T010 TS 适配、T011 完整隔离和 T018/T019 均未由本节完成。前端连接测试路径未在本轮修改或对齐，不以 Rust endpoint helper 证明全前端一致。
 5. 真实 App/Pi/收费 Provider/Keychain/加密/正常异常重启/录制及跨平台矩阵均 not-run。没有安装、替换或停止生产 App/录制，没有新增 commit/merge/push/PR/发布。本地临时日志不是共同交付，源码与编译期 fixture 仍须同树交付。
+
+#### 9.6.5 2026-11-21 补跑：T006 准入层定向回归
+
+运行前已核对实施树 `screenpipe-worktrees/local-ai-provider-foundation`、分支 `fix/local-ai-provider-foundation`、HEAD `044ef53626ead7bb369c20ceb50b969f032011a5`。运行命令如下，工作目录为 `apps/screenpipe-app-tauri/`：
+
+```bash
+cd /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe-worktrees/local-ai-provider-foundation/apps/screenpipe-app-tauri
+export PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH"
+SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached SCREENPIPE_ENCRYPT_STORE=0 \
+  bun run test:tauri --bin screenpipe-app -- "pi::tests::local_ai_t006" --nocapture
+```
+
+命令经官方 `test:tauri`、机器级原生构建队列、`pre_build.js` 与 `debug-dev` 流程执行，退出 **0**。主进程结果为 **6 passed / 0 failed / 1 ignored / 1631 filtered out**；`local_ai_t006_isolated_admission_probe` 在主进程列表中标为 ignored，由模式驱动器分别启动 managed=false 与 managed=true 的隔离子进程，两边各 **1 passed / 0 failed**，均打印 `provider admission enforced for both scopes`。既有 dead-code/unused-variable warnings 不影响结果。
+
+更早一次官方队列尝试在 Cargo 启动前因 `$PATH` 中找不到 `cargo` 而失败；该次没有编译或执行测试，是启动环境失败，不是测试失败。补入上述 Rust 1.94 工具链目录后，才取得本条记录的成功结果。
+
+本次仅补证既有准入层/连接快照层测试；不调用完整 `pi_start_inner`，不证明该函数运行期的 fast reuse、项目目录、配置/扩展文件或 spawn 零副作用。故 T006 仍为 `[ ]`；完整 `pi_start_inner` 零副作用与真实 App 构建矩阵仍缺证据，其承接方尚未确定，见下段。T033/T034/T035/T036 状态不因本次运行改变。
+
+构建可能重写四份 `src-tauri/gen/schemas/`；这些路径在本次运行前的工作树状态中已是 modified，当前差异无法可靠区分既有 WIP 与本次生成内容，故未还原。保留原样，不将这些 schema 差异归因于本次功能变更。
+
+**待澄清的门槛归属**：2026-11-19 的 T006 门槛修订将完整 `pi_start_inner` 零副作用与真实 App 构建矩阵指向 T031 收尾门；但 T031 当前为 `[x]`，其任务说明及既有验收证据明确排除完整 `pi_start_inner` App 运行零副作用证明。因此，T031 的已勾选状态不能作为 T006 该项门槛已满足的证据，T006 继续保持 `[ ]`。在不改写既有 T031 完成记录的前提下，剩余验收需由用户授权的隔离 App 运行承接，或另行明确指定承接任务/责任范围；本轮不启动宿主真实 App、不自行改门槛，也不抽取纯 helper 冒充完整启动覆盖。
 
 ### 9.7 T007 运行期身份与热切准入（2026-11-19，实现与局部验证完成；前置 T006 未闭合，保持 `[ ]`）
 
@@ -1271,12 +1298,169 @@ cargo test --manifest-path ../../Cargo.toml -p screenpipe-engine --lib \
 
 早先使用带 `--bin screenpipe` 的过滤命令时实际匹配 **0** 项，该结果不计入通过；以上四条命令均显式使用实际包含目标测试的 lib target。测试期间没有修改独立 CLI/core/ACP 执行合同，没有向真实或收费 Provider 发请求，也没有比较真实 auth 内容或哈希。
 
-A-006 现有 Q1/Q2/CLI/core/store 合同证据已补齐，但仍不是整体通过：真实桌面 E2E 由 T033/T034 运行，Windows/Linux 和 macOS 平台边界由 T036 记录。
+A-006 现有 Q1/Q2/CLI/core/store 合同证据已补齐，但仍不是整体通过：真实桌面 E2E 由 T033/T034 运行；macOS 平台结论见 T036/§9.40。Windows/Linux 未验证且已移出本轮验收范围。
+
+### 9.33 T014 连接模式 ACP 编辑入口补齐与 Q1 定向验证（2026-11-20）
+
+实施基线为 `75ccb43c2ba0bee5b94ffce7e394aca0c64b9d86`；ACP 编辑入口实现已提交为 `044ef53626ead7bb369c20ceb50b969f032011a5`，仅涉及六个组件源码与测试文件。调用面限定为设置页 preset 编辑器、rewind preset 编辑器、共享 `AIProviderChoices`、真实 `AcpAgentPicker` 与三份对应组件测试；不改 ACP rollout 门控、不改连接面板，也不调整 007 交集策略。
+
+- 设置页连接模式中增加 ACP agent 与自定义命令入口；选择后从连接编辑态转到 ACP 配置态，清空 `connectionId`，`acpAgentForSelection()` 负责完整 ACP 对象与默认值。Rewind 的 `AIProviderConfig` 使用相同选择器入口；选择 agent 后 `AcpAgentPicker` 显示配置和自定义 command/args 字段。`AIProviderChoices.acpOnly` 将该模式限制为 ACP 选择，不显示 Cloud、直接模型或 Advanced 区域。
+- 两条真实交互测试覆盖连接绑定 preset 切换到 Codex、设置页新建自定义命令 preset、rewind 新建自定义命令 preset；保存断言 ACP provider/agent/model、清除 connectionId，设置页同时断言原 preset ID、prompt 与 limits 保留。选择器键盘 Enter/Space 测试确认调用自定义 agent 选择回调且焦点仍在控件上。以上用例没有 stub `AcpAgentPicker`。
+- 设置页新增 T014 用例的 ACP 标准化对象以 `toMatchObject({id})` 检查已选择 agent，不假定保存对象只有一个字段；自定义命令的 label 以包含必填标记的正则定位。
+- 新 ACP 入口的 browser mock 截图：[t014-acp-editor-browser-mock.png](evidence/t014-acp-editor-browser-mock.png)，1917×957。截图显示设置页的自定义 Agent command 输入框、启动选项及 ACP 说明；左下角标明页面仅为浏览器模拟。该截图补足入口的视觉证据，不证明真实 App 布局或 ACP 进程启动。
+
+实际命令与结果（工作目录均为 `apps/screenpipe-app-tauri/`）：
+
+```bash
+bun x vitest run --config vitest.config.ts components/settings/ai-presets.test.tsx components/settings/ai-provider-choices.test.tsx components/rewind/ai-presets-selector.test.tsx --reporter dot --silent
+bun x vitest run --config vitest.config.ts lib/hooks/__tests__/settings-collection-normalization.test.ts lib/hooks/__tests__/ai-connections-migration.test.ts lib/ai/resolve-connection.test.ts lib/hooks/__tests__/use-is-enterprise-build.test.tsx lib/hooks/__tests__/use-pi-models.test.tsx lib/utils/validation.test.ts lib/utils/ai-preset-connection.test.ts lib/chat/__tests__/provider-errors.test.ts lib/utils/pick-pipe-preset.test.ts lib/ai-preset-deletion.test.ts components/settings/ai-presets.test.tsx components/settings/ai-provider-choices.test.tsx components/settings/__tests__/ai-connections-panel.test.tsx components/settings/__tests__/ai-presets-connection-binding.test.tsx components/settings/__tests__/ai-presets-legacy-cloud.test.tsx components/rewind/ai-presets-selector.test.tsx components/chat/standalone/hooks/__tests__/pi-preset-switch.test.tsx lib/daily-summary-pi.test.ts components/rewind/timeline/daily-summary.test.tsx lib/enterprise-ai-preset-policy.test.ts --reporter dot --silent
+bun run typecheck
+```
+
+- 三个 ACP/UI 定向测试文件：**3 files / 70 tests passed / 0 failed，exit 0**。
+- quickstart Q1-FULL 指定文件组：**20 files / 350 tests passed / 0 failed，exit 0**。该命令在新增 keyboard 回归前运行了一次为 19 files / 344 tests；以上 20/350 是当前代码之后的完整复跑。
+- `bun run typecheck`：exit 0。运行版本：Bun **1.4.4**；Vitest **1.6.1**（配置启动日志显示版本；`bun x vitest --version` 解析到 5.1.1，因此不以该命令报告项目 runner 版本）。
+- `git diff --check`：exit 0。测试有 React testing-library `act(...)` 警告，未影响断言退出状态。
+
+T014 的 ACP 入口缺口在代码和本地表单回归层面已修复。但 T014 仍保持 `[ ]`：tasks.md 依赖门槛要求 T006 的完整 `pi_start_inner` 零前置副作用/真实构建矩阵证据先关闭；T006 §9.6 明确说明该项尚无真实 App 证据。本次没有启动真实 App、真实 ACP agent、Provider 或录制，jsdom 不证明实际布局，ACP 门控关闭时仍按既有门控隐藏入口；本节不将局部测试升级为 FR/SC 或完整产品验收。
+
+### 9.34 T033–T036 真实运行与平台验证状态（2026-11-20）
+
+#### 9.34.1 T033 桌面本地 Provider 与重启 E2E：构建通过，真实 App spec not-run
+
+被测 checkout 为 `fix/local-ai-provider-foundation@044ef53626ead7bb369c20ceb50b969f032011a5`。Bun **1.4.4**、Rust/Cargo **1.94.0**、Tauri **2.11.2**。按官方队列分别构建 local-edition 与普通 edition 的 E2E 二进制，没有启动产物：
+
+```bash
+cd apps/screenpipe-app-tauri
+PATH="$(dirname "$(rustup which cargo)"):$PATH" \
+SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run build:tauri:e2e
+PATH="$(dirname "$(rustup which cargo)"):$PATH" \
+SCREENPIPE_LOCAL_EDITION=0 SCREENPIPE_I18N_MODE=cached bun run build:tauri:e2e
+```
+
+两条命令均 **exit 0**，在 macOS Darwin arm64 下完成；分别生成 `src-tauri/target/debug-dev/screenpipe-app`，启用 `e2e` feature 且未打包。前端 Next 静态构建和原生编译通过；输出有既有 i18n fallback、workflows-ui 动态依赖及 Rust unused/dead-code warnings，无编译错误。第一次未补 Rust PATH 的尝试在 `cargo metadata` 阶段 exit 1，未进入编译；补上 rustup 工具链后两次成功。
+
+没有运行 `local-ai-preset-lifecycle.spec.ts` 或 `daily-summary-local-provider.spec.ts`。当前任务交接不允许启动真实 App，因此没有 App PID、运行数据目录、请求账本或 E2E 执行用例（0 executed），也没有四格 Chat/summary 的真实 Pi 请求或重启证据。构建结果只证明两个 macOS edition 的 E2E 二进制可编译，不替代真实 App 场景、完整 `pi_start_inner` 零副作用或 T033 通过。T033 保持未勾选；其 spec 运行状态为 **not-run**。
+
+#### 9.34.2 T034 两份桌面 Chat E2E：not-run
+
+没有设置 `SCREENPIPE_E2E_DESKTOP_LOCAL_AI=true`，没有启动本地模型 fixture，也没有运行 `chat-local-ai-gateway.spec.ts` 或 `chat-new-chat-first-message-ux.spec.ts`。本轮未启动真实 App，所以两个 spec 的实际执行数为 **0**；未生成构建版本、请求账本或 UX 结果。T031 的 managed 原生 fixture 不等于 managed 桌面 E2E。状态为 **not-run**，不勾选 T034。
+
+#### 9.34.3 T035 真实 capture 故障矩阵：blocked
+
+本轮没有一台获准用于本规格的独立测试 App/设备及可核验的 TCC 屏幕录制条件。没有构建或运行 `SCREENPIPE_E2E_LOCAL_AI_CAPTURE=true` lane，也没有注入未配置、认证失败、超时或服务不可用故障；没有新 capture ID、writer 持久提交、重启后读取或恢复后重试数据。为避免影响生产录制，没有暂停/停止生产 recorder，也没有用 no-recording、health flag、mock 或合成数据冒充证据。T028 只证明 capture lane 接线，不证明录制。状态为 **blocked**，A-005/SC-005 不通过，T035 不勾选。
+
+### 9.34.4 T036 历史平台证据（2026-11-20；范围修订见 §9.40）
+
+- **macOS**：复用 §9.31 的实际官方 `bun run test:tauri` 矩阵（被测提交 `fc391685d`）：`SCREENPIPE_LOCAL_EDITION=1` 与 `=0` 各列出 1638 条测试，`local_ai_` 各 33 passed、1 ignored，两个构建都通过 managed/personal 子进程 probe；Q5 独立合同见 §9.32。§9.34.1 补充 `SCREENPIPE_LOCAL_EDITION=1/0` 两种 `e2e` feature 二进制均经官方构建队列编译通过，但没有启动。命令、Rust 1.94.0 和测试范围均在对应章节记录。本证据是本机 macOS 原生合同与编译结果；不等同于 Windows/Linux 或真实 E2E。
+- **Windows**：没有派发 VM。当前主机为 Darwin arm64；`az` 和 PowerShell 不可用。仓库存在 `infra/windows-dev-image/dispatch-autonomous.sh`，但该脚本依赖 Azure CLI、不可变的已验证 Azure Windows 镜像 ID 与 worker managed identity；本轮没有这些可用运行条件。技能规定 VM 接管原生验证、证据和交付；本轮没有创建云资源、没有交叉编译，也没有 Windows 测试结果。需恢复 Azure 派发能力并确认 validated image 后再安排验证。
+- **Linux**：本轮只有 macOS 主机，没有受支持的 Linux 原生验证环境或实际 Linux 构建结果；未以 macOS、TypeScript 或交叉编译推断 Linux 通过。需在项目支持的 Linux 环境运行对应官方、限定原生合同后补记。
+
+因此，在当时要求覆盖 Windows/Linux 的范围下，A-006 有 macOS 部分证据；T036 当时保持未勾选。该平台范围后来于 2026-11-21 按用户决定收窄为 macOS-only，当前验收结论及任务状态见 §9.40。环境观察：`uname -a` 为 Darwin 27.0.0 arm64；`command -v az` 与 `command -v pwsh` 均无可执行文件；Docker 29.7.2 可用，但未将临时容器当作项目支持的 Linux 原生验收环境。
+
+### 9.35 T037 验收状态汇总完成（2026-11-20）
+
+§6 按 FR/SC 汇总了当前证据边界，§7 逐项填写 A-001–A-006、A-BIND、A-UI、A-BG、A-FIRST、A-E2E、A-STOP；§2 对 T001–T038 标记完成、部分、blocked 或 not-run。主要实现提交与证据位置如下；具体命令、工具版本、fixture、退出状态和用例数以各节记录为准。
+
+| 范围 | 实现/被测代码 SHA | 证据 |
+|---|---|---|
+| Provider 与隔离 launcher 复用交付 | Provider `dee87bb405f9e14409c6613a8901bc33d33904e9`；launcher merge `85855f3a34b48409532c4575decf88975a91f69e` | §3.1、§9.3；不自动抵扣 001 验收 |
+| T004–T014 原生/设置基础 | `6d5d563ec`；门槛与 T014 入口任务修订 `0b509c2fe` | §9.4–§9.14；当前 T014 ACP 入口补差见下行 |
+| T015–T018 默认、目录与 broker | `bcc43a7da`、`2bf014a00`、`dcee8c069`、`b4743dcef`；T012 种子修复 `14b32fbac` | §9.12、§9.15–§9.18 |
+| T019–T023 保真、错误、E2E 场景与原生配置 | `8e242f65d`、`5cffcd787`、`d6012b8ac`、`a7b2a96be`、`df70cf42e`、`2b474e68e`、`2c09dd94c` | §9.19–§9.23 |
+| T024–T028 每日总结、Chat、后台与 capture lane | `60b23d095`、`047cae4dc`、`7bb229134`、`a6a9afefa`、`bd1a6a94f` | §9.24–§9.28；E2E/capture 实机结果仍按 T033–T035 区分 |
+| T029–T032 i18n、Q1/Q2/Q5 验收修订 | `8ab83a3df`、`fc391685d`、`b57f195ee`、`75ccb43c2` | §9.29–§9.32 |
+| T014 ACP 编辑入口补差 | 实现提交 `044ef53626ead7bb369c20ceb50b969f032011a5`；六个组件源码/测试文件，`+266/-23`；代码 diff SHA-256 `343d7f491ab26753ba1df702263836673037920451b7c859082e8ef4be33065e` | §9.33：3 files/70 tests、Q1 20 files/350 tests、typecheck exit 0；另有 ACP 自定义命令表单 browser mock 截图，非真实 App 验收 |
+| T033–T036 | T033/T034 macOS E2E checkout `044ef53626ead7bb369c20ceb50b969f032011a5`；T036 macOS 原生测试提交 `fc391685d`；真实 App 运行无通过代码 SHA | §9.34.1：两种 macOS edition E2E 二进制编译通过、spec not-run；§9.34.2 not-run；§9.34.3 blocked；T036 当前 macOS 范围状态见 §9.40，Windows/Linux 历史未验证见 §9.34.4 |
+
+模拟 fixture、loopback 原生测试、真实 App E2E 和真实 capture 分开记录。独立 core/CLI/PiExecutor 的 Q5 测试只证明合成配置兼容，不证明实际推理；桌面 ACP fresh-config 测试证明隔离初始化/认证路由，不证明真实 agent 启动；Pipe picker 与 scheduled Pipe 的现有合同仍独立保留。建议功能及其他云链不由本规格变更或整体验收；本规格不声称整个 App 没有外部请求。T037 的含义是验收表已完整填写，不表示所有 FR/SC 通过。
+
+### 9.36 T038 文档一致性与格式核对（2026-11-20）
+
+复核 `spec.md`、`plan.md`、`tasks.md`、`quickstart.md`、`contracts/` 与本文件：FR-001–FR-010/SC-001–SC-006 范围及验收边界一致；`plan.md` 描述验证方案并指向本验收记录，`quickstart.md` 明确区分已完成的 Q1/Q2/Q5 合同和 T033–T036 未完成的真实运行项目；tasks 的勾选只标完成的测试/汇总，T033–T036 保持空框。（本节为 2026-11-20 时点记录；T036 的勾选状态于 2026-11-21 由 §9.40 更新，其余结论不变。）未运行与失败项目不会因文档核对变成通过。
+
+检查结果：
+
+- `git diff --check`：exit 0，无空白错误。
+- Python Markdown 完整性检查（读取 `specs/001-local-ai-provider-defaults/**/*.md`）：**12 个文件、34 个相对文件链接、0 错误**；同时检查末尾换行、行尾空白和代码围栏成对。
+- `SPECIFY_FEATURE_DIRECTORY=specs/001-local-ai-provider-defaults SPECIFY_FEATURE_NO_PERSIST=1 .specify/scripts/bash/check-prerequisites.sh --json --require-tasks --include-tasks`：exit 0，返回当前 feature 路径；`requirements.md` 为 **16/16** 已勾选，`.specify/extensions.yml` 不存在。
+- `bun specs/001-local-ai-provider-defaults/fixtures/validate-local-ai-provider-cases.mjs`：Bun **1.4.4**，exit 0；36 个操作 case、9 个迁移 case、1867 项断言、0 错误。
+- 补记两种 edition 的 E2E 编译结果后，重跑 `git diff --check`：exit 0；Markdown 检查为 **12 个文件、34 个相对链接、0 错误**；Spec Kit prerequisites exit 0，requirements checklist **16/16**，`.specify/extensions.yml` 不存在；fixture 自检为 **36 个操作 case、9 个迁移 case、1867 项断言、0 错误**。T033 build 通过但真实 spec 未运行，未把 build 结果计作桌面 E2E 通过。
+- 后续补充 T014 ACP 自定义命令表单 browser mock 截图 `evidence/t014-acp-editor-browser-mock.png`，并更新 A-UI 与 T037 证据索引；截图标注了模拟环境，不作为真实 App/ACP 启动证明。随本次文档更新重跑的格式与 fixture 检查结果见本节末尾。
+- 截图补档后的最终复核：`git diff --check` exit 0；Markdown 检查 **12 个文件、35 个相对文件链接、0 错误**；Spec Kit prerequisites exit 0，requirements checklist **16/16**；fixture 自检 **36 个操作 case、9 个迁移 case、1867 项断言、0 错误**。`.specify/extensions.yml` 不存在，因此没有实现后扩展钩子。T033/T034 的 not-run、T035 的 blocked 与 T036 的跨平台阻塞状态均未改变。
+- T014 源码提交为 `044ef53626ead7bb369c20ceb50b969f032011a5`；本文件后续验收文档改动尚未提交。真实运行项没有虚报为已执行。
+
+### 9.37 本轮 E2E 守卫、重启 companion 与真实运行阻塞（2026-11-21）
+
+本节只记录本轮增量检查；没有把脚本接线或类型检查升级为真实 App 验收。
+
+#### 启动守卫与定向回归
+
+- `assertDesktopLocalAiLaunchAllowed()` 同时位于 `e2e/wdio.conf.ts:onPrepare` 和 `e2e/helpers/app-launcher.ts:startApp`，并且在 `assertAppPortsAvailable()` 之前执行。它要求桌面 lane 使用 `SCREENPIPE_E2E_ISOLATED_HOST=true`、禁止 hosted Worker；no-recording lane 只接受 `onboarding`（可选 `search-fixture`），capture lane 只接受 macOS 的 `onboarding,no-audio`。另由 `assertOwnedAppPort()`、`waitForOwnedAppPort()` 核对本 run owner marker、PID/OS 启动身份及唯一监听者；`prepareE2EDataRoot()` 对根目录和 owner marker 的类型做 fail-closed 检查。
+- `cd apps/screenpipe-app-tauri && bun test e2e/helpers/app-launcher.test.ts e2e/helpers/desktop-local-ai.test.ts e2e/helpers/pi-conversation-harness.test.ts`：Bun 1.4.4，**27 pass / 78 expect，exit 0**。新增桌面 lane 守卫测试验证缺少隔离客户机、错误 seed 和 capture/desktop 不匹配时在真实 App 启动前失败；该回归不会启动 App。
+- `cd apps/screenpipe-app-tauri && bun x tsc -p e2e/tsconfig.json --noEmit --incremental false`：**exit 2 / 40 条既有诊断**；`e2e-tsc-before.log`（2026-11-20 21:59:54）与最终 `e2e-tsc-final.log`（2026-11-21 00:17:38）比较，改动文件 `local-ai-restart.e2e.ts`、`app-launcher.ts`、两份 desktop helper、相关 specs 和 `wdio.conf.ts` 均无新增诊断。一个既有 ACP union 诊断的类型成员排序发生文本漂移，但诊断数量、所属既有文件和本轮改动文件均未增加。进程级 companion 的代码已接入但从未执行。
+- `local-ai-restart.e2e.ts` 只作为 T033 future-run companion：它先 fresh 认领全新根，再在同一 run ID/root/Pi dir 中通过 `restartOwnedApp('normal'|'abnormal')` preserve，核对两个目录、三个端口、API 认证、preset/connection/无关字段和 frame ID+timestamp。未配置、有效、多 preset/connection 及缺列表回填矩阵尚无真实 PID、请求账本或重启结果。
+
+#### 误启动事故与清理
+
+在本轮新增启动守卫之前，一次 `desktop-local-ai.test.ts` 回归调用了未被 mock 的 `config.onPrepare()`，错误地启动了实施树的 E2E App（PID **17455**，子进程 Bun PID **18625**）。由于启动在守卫落盘前发生，无法排除该进程执行过 `main.rs:1022` 的宿主钥匙串读取，也不能把它当成隔离安全证明。之后只用完整可执行路径和 `ps lstart` 核对身份，才向 17455 和 18625 发送 SIGTERM；生产 App PID **1437**（`/Applications/screenpipe.app/Contents/MacOS/screenpipe-app`）未收到任何信号。该启动和其所有观察结果**不计入任何 T033/T034/T035/T036 或其他验收**，并且**不排除已接触宿主凭据**。本轮没有读取或记录钥匙串内容，也没有向收费 Provider 发请求。
+
+#### 环境阻塞
+
+本段记录的是 2026-11-21 平台范围修订前的环境状态：真实 App 与进程级重启矩阵因独立 macOS guest 不可用而未执行，T033/T034 保持 not-run；capture 故障注入因缺少获准环境未执行，T035 保持 blocked。T036 当时因 Windows/Linux 未验证而仅有部分证据；其后用户将本轮范围收窄为 macOS，当前 T036 结论见 §9.40。
+
+- `main.rs:1022` 无条件调用 `auth_token::migrate_plaintext_token(app_data_dir())`；`auth_token.rs:188` 无条件调用 `screenpipe_secrets::keychain::get_key_for_read()`。因此独立 `SCREENPIPE_DATA_DIR`/Pi 根和 `.migrated-from-global` marker 不能单独证明宿主钥匙串不可达。
+- `main.rs:601` 调用 `fix_path_env::fix()`；该库在 macOS 通过登录 shell `zsh -ilc 'env'` 重写 `PATH`。因此向父进程 prepend `security` stub 不能作为阻断系统钥匙串的证据；没有修改系统钥匙串、TCC 或登录项。
+- `command -v tart`、`command -v az`、`command -v pwsh` 均无输出；本机为 Darwin 27.0.0 arm64。仓库支持的可弃置 macOS 流程需要 `scripts/dev-vm/` 的 Tart 镜像，Windows 需要已验证 Azure 镜像派发。两者均未就绪，本轮没有创建 VM 或云资源。
+- 因此 T033、T034 仍为 **not-run**；T035 仍为 **blocked**（没有获准独立测试设备/TCC）。T036 的 macOS 范围结论见 §9.40；Windows/Linux 未验证且已移出本轮验收范围，不作为当前阻塞。误启动、browser mock、原生编译、类型检查或合成 fixture 均不能替代真实 App/capture 证据。
+
+### 9.38 T038 本轮验收文档复核（2026-11-21）
+
+- `git diff --check`：exit 0。
+- `apps/screenpipe-app-tauri` 的 helper 单测：`bun test apps/screenpipe-app-tauri/e2e/helpers/app-launcher.test.ts apps/screenpipe-app-tauri/e2e/helpers/desktop-local-ai.test.ts apps/screenpipe-app-tauri/e2e/helpers/pi-conversation-harness.test.ts`：Bun 1.4.4，**27 pass / 78 expect / exit 0**。
+- E2E TypeScript：`cd apps/screenpipe-app-tauri && bun x tsc -p e2e/tsconfig.json --noEmit --incremental false`：采用 §9.37 记录的代表性结果（`e2e-tsc-final.log`，2026-11-21 00:17:38），**exit 2 / 40 条既有诊断**，改动文件 **0 条新增诊断**；本次仅改 Markdown，未重跑该检查。
+- Python Markdown 链接/围栏/空白检查：**12 个规格文件、35 个相对链接、0 错误**。
+- Spec Kit prerequisite：exit 0，返回 `specs/001-local-ai-provider-defaults`；`requirements.md` 为 **16/16**。fixture 自检：Bun 1.4.4，36 operation cases、9 migration cases、1867 assertions、0 errors。`.specify/extensions.yml` 不存在。
+- `bun scripts/check-doc-freshness.ts` 未作为本轮规格验收通过：此实施 worktree 缺少其所需基础对象 `5ccec2debee1a9d1e58739b328048a9a5d893be4`、`c288183019`，并报告仓库中多个既有 doc stale/drifting/no-base；没有改 doc freshness header。
+- 已有 T014 ACP browser mock 截图仍是唯一新增视觉证据 `evidence/t014-acp-editor-browser-mock.png`。本轮没有运行新的 App/UI 截图、PID、model ledger 或 capture，不得把该截图当成本轮真实 App 证据。
+
+### 9.39 静态序列化与 E2E 合同核对（2026-11-21；静态证据，不替代真实运行）
+
+- `apps/screenpipe-app-tauri/src-tauri/src/store.rs` 的 `AIPreset.acp_agent`（serde 名 `acpAgent`）未设置 `skip_serializing_if`，`None` 序列化为 `null`；`enterprise_managed`（serde 名 `enterpriseManaged`）未跳过默认值，`false` 序列化为 `false`。因此 `e2e/local-ai-restart.e2e.ts` 的快照字段符合 Rust serde 静态合同；这不证明真实 App 磁盘往返。
+- 每日总结存在两条渲染路径：React `TimelineControls` 直接挂载 `TimelineDailySummary`，默认 `hideTrigger=false`，因此渲染 `timeline-daily-summary-trigger`；原生时间线附着后由 `NativeTimelineBridge` 通过 `timeline-open-daily-summary`/`openRequest` 打开组件并传 `hideTrigger`，trigger 不渲染。Home timeline 的 `NativeTimeline` 在 `available !== true`、API 尚未就绪或附着失败（`attached === false`）时回退 React `Timeline`；原生可用且附着状态仍为 `null` 时会先渲染承载原生窗口的 host，附着成功后由原生窗口显示。现有静态代码不能证明 `daily-summary-local-provider.spec.ts` 的 guest 在其等待窗口内实际处于哪条路径。该 E2E 直接等待并点击 trigger，需在独立 guest 真实运行中确认；若实际附着原生窗口，应改为驱动原生 action/event，而不是改变 `hideTrigger` 产品语义。此为待核验风险，不是已确认失败。
+- `/frames/:frame_id/metadata` 的 `FrameMetadataResponse` 直接序列化 `frame_id` 与 `timestamp`，与 `local-ai-restart.e2e.ts` 的读取一致；`/search` 返回 `SearchResponse.data: Vec<StarredSearchHit>`，其中 `item` 通过 `#[serde(flatten)]` 展开，`ContentItem` 以 `type`/`content` 标记，OCR 项的 `content` 含 `frame_id`、`text`、`timestamp`。`search.rs` 的现有序列化测试也读取 `content.text`，支持 companion 的静态 shape 断言；上述均不替代真实 API/guest 运行。
+
+
+### 9.40 macOS-only 平台范围修订与 T036 状态（2026-11-21，用户决定）
+
+用户明确决定 SDD 001 只需保证 macOS，Windows/Linux 原生验证不属于当前范围。本修订只改变平台验收范围，不新增测试证据、不宣称 Windows/Linux 通过；历史平台检查与当时的未验证结论完整保留于 §9.34.4。
+
+T036 的 macOS 平台结论依据既有、可定位的证据：§9.31 记录 local-edition 与普通 edition 的官方原生队列矩阵（各列出 1638 项，`local_ai_` 各 33 passed / 1 ignored，managed/personal 隔离 probe 各 1 passed）以及 store 恢复和后台调用合同；§9.32 记录 Q5 独立 CLI/core/store 合同；§9.34.1 记录两种 edition 的 macOS E2E 二进制构建 exit 0。原生矩阵被测提交为 `fc391685d`，早于当前工作树中的 E2E 隔离守卫修改，因此这些历史证据**不覆盖**下述守卫。当前未提交原生差异涉及 `pi.rs`（E2E 跳过机器级 Pi orphan 清理）、`main.rs`（E2E 跳过系统 autostart 注册）和 `enterprise_autostart.rs`（E2E 跳过 reconciler 启动）；三处守卫已按 §9.41 经 macOS 官方原生队列定向回归：`pi.rs` 与 `enterprise_autostart.rs` 有运行级用例，`main.rs` 仅有 e2e feature 编译级证据。本段只记录 T036 按用户收窄后的平台范围及所复用证据，不据此改变 T006、T033/T034 或 T035 的状态。Windows/Linux 未验证且移出本轮验收要求，不宣称通过。
+
+本机支持的隔离 macOS guest 运行环境仍缺：`command -v tart`、`command -v az`、`command -v pwsh` 均未找到可执行文件；SSH 配置仅有 `Host github.com`，没有预置 guest 主机；故 T033/T034 仍 not-run、T035 仍 blocked。T036 移出 Windows/Linux 要求不会解除上述独立验收门槛，也不改变 T006 与 T031 证据归属尚待澄清的问题。
+
+### 9.41 E2E 隔离守卫定向原生回归（2026-11-21）
+
+为覆盖当前工作树相对 `fc391685d` 新增的三处 E2E 隔离守卫，从 `apps/screenpipe-app-tauri` 经官方入口 `bun run test:tauri` 执行；工具为 Bun 1.4.4、Rust 1.94.0、`debug-dev` profile，系统构建队列正常占用并释放。
+
+| 命令 | 结果 |
+|---|---|
+| `SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached SCREENPIPE_ENCRYPT_STORE=0 bun run test:tauri --bin screenpipe-app --features e2e -- enterprise_autostart::tests --nocapture` | exit 0；9 passed / 0 failed / 1631 filtered；构建 2m56s，队列 3m00s。覆盖 `should_spawn_reconciler(true, false) == false`，并在 e2e feature 下编译 `main.rs`、`pi.rs` 守卫。 |
+| `SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached SCREENPIPE_ENCRYPT_STORE=0 bun run test:tauri --bin screenpipe-app --features e2e -- test_kill_orphan_noop_when_none --ignored --nocapture` | exit 0；1 passed / 0 failed / 1639 filtered；构建 1m11s，队列 1m15s。该用例在 e2e feature 下实际进入 `kill_orphan_pi_processes(false)` 并提前返回，不执行 `pkill`。 |
+| `SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached SCREENPIPE_ENCRYPT_STORE=0 bun run test:tauri --bin screenpipe-app --features e2e -- local_ai_t006 --nocapture` | exit 0；9 passed / 1 ignored / 1630 filtered；managed=false/true 子进程 probe 各 1 passed。仅复验准入层/连接快照层，仍不证明完整 `pi_start_inner` 运行期零副作用。 |
+
+边界：`main.rs` 的 autostart 守卫没有独立运行级 seam，本轮只证明 e2e feature 下编译并通过整个测试二进制；没有修改系统登录项，也没有启动真实 E2E App。`pi.rs` 的运行级归因可确认：`dev_isolation::is_active()` 在 `apply()` 前返回 `false`，而 `apply()` 只在 `main.rs` 启动路径调用，单测二进制不执行该路径；同时 `apply_inner()` 在 e2e feature 下直接返回 `false`。因此 `test_kill_orphan_noop_when_none` 的提前返回来自 `cfg!(feature = "e2e")`，不是旧 dev isolation 分支偶然命中。**该用例只能在 e2e feature 下运行；默认构建会执行机器级 `pkill -f "pi --mode rpc"`，可能终止生产 App 的 Pi，不得作为补证运行。**
+
+E2E helper 合同复验：`bun test e2e/helpers/app-launcher.test.ts e2e/helpers/desktop-local-ai.test.ts e2e/helpers/pi-conversation-harness.test.ts`，Bun 1.4.4，**27 pass / 0 fail / 78 expect，exit 0**；未启动 App。测试重写的四个 `src-tauri/gen/schemas/*.json` 已还原为 HEAD（`git status` 无残留），`git diff --check` exit 0。该回归不改变 T006、T033/T034、T035 的状态。
+
+同日为 T033 的真实运行修正 `local-ai-preset-lifecycle.spec.ts` 的 `expectPresetArrays`：不再对完整 preset 对象做 `toStrictEqual`，改为先比较 id 数量/顺序，再用既有 `expectPresetFieldsPreserved()` 逐字段核对身份与非目标字段，以容忍 Rust 读回补入的 `acpAgent: null`、`enterpriseManaged: false` 等 serde 默认值。`bun x tsc -p e2e/tsconfig.json --noEmit --incremental false` 为 exit 2、40 条既有诊断，改动文件 0 条新增；该修改尚未经真实 E2E 运行，不能据此宣称 T033 通过。
 
 ## 10. 边界声明
 
 - 本文件不是“功能已实现”或“SC 已通过”的声明。
 - Provider 分支自记测试数字、历史 `review-stage1.md`、静态代码定位均不替代本规格的运行证据。
 - 本轮还完成明确授权的 E2E launcher 交付与隔离单测/类型检查；后续 T004–T006 已有官方队列原生单测证据，分别记录于 §9.4–§9.6。它们不替代真实 App、模型、capture 或重启验收；未执行项目继续保持 not-run。
-- 2026-11-19 T007–T014 的实现与局部回归记录于 §9.7–§9.14；因前置 T006 的完整 `pi_start_inner` 零副作用与真实构建矩阵证据未闭合，八项在 `tasks.md` 保持 `[ ]`，不视为 FR/SC 通过。T014 另标注为部分实现：连接存在时编辑器内新建/切换 ACP 的入口缺失，待补实现与真实 picker 回归。
+- 2026-11-20 T014 ACP 编辑入口补差与 Q1 局部回归见 §9.33；T014 代码已闭合，但按既定依赖仍保持 `[ ]`，直到 T006 完整启动副作用验收关闭。
+- T007–T013 的实现与局部回归记录于 §9.7–§9.13；因前置 T006 的完整 `pi_start_inner` 零副作用证据未闭合，这些任务保持 `[ ]`，不视为 FR/SC 通过。
 - 2026-11-19 T015 已完成并勾选，证据见 §9.15。该勾选只表示任务范围内的选择解析与删除重分配实现和局部测试完成，不表示 FR-004/FR-006 或 SC-002/SC-004 已整体通过：真实 App、ACP 登录、原生派发与 T017 的 browser mock 视觉证据仍未运行。T006 的证据门槛已按 `tasks.md` 2026-11-19 修订分流至 T031，T006 本身在取得该证据前保持 `[ ]`。
+- 2026-11-21 的真实 App、进程级重启矩阵与 capture 故障注入仍未执行，T033/T034 为 not-run，T035 为 blocked；T036 已按 macOS-only 范围完成，Windows/Linux 未验证且移出本轮验收范围。原因和证据边界见 §9.37、§9.40。

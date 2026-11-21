@@ -22,12 +22,25 @@
 // Configuration — loaded from Tauri IPC (fast, synchronous on Rust side)
 // ---------------------------------------------------------------------------
 
-let _port = 3030;
+function hasTauriRuntime(): boolean {
+  if (typeof window === "undefined") return false;
+  const runtimeWindow = window as Window & {
+    __TAURI__?: unknown;
+    __TAURI_INTERNALS__?: unknown;
+  };
+  return Boolean(runtimeWindow.__TAURI__ || runtimeWindow.__TAURI_INTERNALS__);
+}
+
+const E2E_BUILD = process.env.NEXT_PUBLIC_SCREENPIPE_E2E === "true";
+const REQUIRE_TAURI_API_CONFIG = () => E2E_BUILD && hasTauriRuntime();
+
+let _port = REQUIRE_TAURI_API_CONFIG() ? 0 : 3030;
 let _apiKey: string | null = null;
 let _authEnabled = false;
 let _initialized = false;
 let _initPromise: Promise<void> | null = null;
 let _fetchPatched = false;
+let _runtimeConfigLoaded = false;
 
 type LocalApiConfig = {
   key: string | null;
@@ -36,9 +49,19 @@ type LocalApiConfig = {
 };
 
 function applyApiConfig(config: LocalApiConfig): void {
+  if (
+    !Number.isInteger(config.port) ||
+    config.port < 1 ||
+    config.port > 65535 ||
+    (config.key !== null && typeof config.key !== "string") ||
+    typeof config.auth_enabled !== "boolean"
+  ) {
+    throw new Error("The local API returned an invalid runtime configuration.");
+  }
   _port = config.port;
   _apiKey = config.key;
   _authEnabled = config.auth_enabled;
+  _runtimeConfigLoaded = true;
 
   if (_authEnabled && _apiKey && typeof document !== "undefined") {
     document.cookie = `screenpipe_auth=${_apiKey}; path=/; SameSite=Strict`;
@@ -77,24 +100,46 @@ function installLocalFetchInterceptor(): void {
 }
 
 async function readLocalApiConfig(maxRetries: number): Promise<LocalApiConfig | null> {
+  let lastError: unknown;
+  let commands: typeof import("@/lib/utils/tauri")["commands"] | undefined;
   try {
-    const { commands } = await import("@/lib/utils/tauri");
-    for (let attempt = 0; attempt < maxRetries; attempt++) {
+    ({ commands } = await import("@/lib/utils/tauri"));
+  } catch (error) {
+    lastError = error;
+  }
+
+  for (let attempt = 0; commands && attempt < maxRetries; attempt++) {
+    try {
       const config = await (commands.getLocalApiConfig() as Promise<LocalApiConfig>);
       applyApiConfig(config);
       if (config.key || !config.auth_enabled) {
         return config;
       }
+    } catch (error) {
+      lastError = error;
+      if (!REQUIRE_TAURI_API_CONFIG()) break;
+    }
+    if (attempt + 1 < maxRetries) {
       await new Promise((r) => setTimeout(r, 500));
     }
-  } catch {
-    // Not in Tauri context (tests, SSR) — defaults are fine.
+  }
+
+  if (REQUIRE_TAURI_API_CONFIG() && !_runtimeConfigLoaded) {
+    throw new Error(
+      "Could not load the isolated local API configuration; refusing to use the default port.",
+      { cause: lastError },
+    );
   }
   return null;
 }
 
 export async function refreshApiConfig(): Promise<void> {
   await readLocalApiConfig(10);
+  if (REQUIRE_TAURI_API_CONFIG() && !_runtimeConfigLoaded) {
+    throw new Error(
+      "Could not load the isolated local API configuration; refusing to use the default port.",
+    );
+  }
   installLocalFetchInterceptor();
   _initialized = true;
 }
@@ -113,15 +158,27 @@ function ensureInitialized(): Promise<void> {
     // The server generates the API key on startup, but the webview may load
     // before it's ready — get_local_api_config returns key:null in that case.
     await readLocalApiConfig(30);
+    if (REQUIRE_TAURI_API_CONFIG() && !_runtimeConfigLoaded) {
+      throw new Error(
+        "Could not load the isolated local API configuration; refusing to use the default port.",
+      );
+    }
     installLocalFetchInterceptor();
     _initialized = true;
   })();
+
+  const pending = _initPromise;
+  void pending.catch(() => {
+    if (_initPromise === pending) _initPromise = null;
+  });
 
   return _initPromise;
 }
 
 // Start loading immediately on import
-ensureInitialized();
+void ensureInitialized().catch((error) => {
+  console.error("Failed to initialize local API configuration:", error);
+});
 
 /**
  * Wait until `get_local_api_config` has run so port, API key, and auth cookie
@@ -153,14 +210,14 @@ export function configureApi(opts: {
   apiKey?: string | null;
   authEnabled?: boolean;
 }) {
-  if (opts.port !== undefined) _port = opts.port;
+  if (opts.port !== undefined && !hasTauriRuntime()) _port = opts.port;
   // Only overwrite the cached key when the caller has a real value to set.
   // settings.apiKey is empty for users on the auto-generated server key, and
   // wiping _apiKey to null here would race with `ensureInitialized` and break
   // every WS connection (cookie auth + ?token= both come from this same var).
   if (opts.apiKey) _apiKey = opts.apiKey;
   if (opts.authEnabled !== undefined) _authEnabled = opts.authEnabled;
-  _initialized = true;
+  if (!hasTauriRuntime()) _initialized = true;
 
   // Update auth cookie. Only clear when auth is explicitly disabled — if it's
   // enabled but _apiKey is momentarily null (init not finished), leave any

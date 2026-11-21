@@ -3511,8 +3511,9 @@ fn kill_orphan_pi_processes(managed_alive: bool) {
     // isolated in dev, but this is process-wide, so an isolated build skips it
     // rather than reaching into another instance. Cost is a stale dev Pi child
     // surviving a dev crash; killing production's agent mid-turn is worse.
-    if crate::dev_isolation::is_active() {
-        debug!("dev isolation active, skipping machine-wide Pi orphan cleanup");
+    // E2E 与生产实例可以同时运行；测试进程不能清理本轮未启动的 Pi。
+    if cfg!(feature = "e2e") || crate::dev_isolation::is_active() {
+        debug!("isolated app, skipping machine-wide Pi orphan cleanup");
         return;
     }
 

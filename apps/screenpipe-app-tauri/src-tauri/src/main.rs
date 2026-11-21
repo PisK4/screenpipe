@@ -2347,8 +2347,9 @@ async fn main() {
             // development build at every login alongside the real app. Never
             // touch the OS login item from a dev build; leave whatever the
             // installed app registered exactly as it is.
-            if crate::dev_isolation::is_active() {
-                debug!("dev isolation active, skipping autostart registration");
+            // E2E 也可能和已安装的 App 共用同一个系统登录项。
+            if cfg!(feature = "e2e") || crate::dev_isolation::is_active() {
+                debug!("isolated app, skipping autostart registration");
             } else if crate::enterprise_persistence::installed() {
                 #[cfg(all(feature = "enterprise-build", target_os = "macos"))]
                 match enterprise_autostart::set_macos_employee_autostart(&app_handle, false) {

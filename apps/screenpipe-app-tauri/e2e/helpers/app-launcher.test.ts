@@ -134,6 +134,22 @@ describe("E2E data root ownership", () => {
 });
 
 describe("E2E launch preparation", () => {
+  test("direct desktop launch rejects unsafe host before even opening its binary", async () => {
+    const root = temporaryRoot();
+    const launcher = join(import.meta.dir, "app-launcher.ts");
+    const child = Bun.spawn([process.execPath, "-e", `
+      import assert from "node:assert/strict";
+      const m = await import(${JSON.stringify(launcher)});
+      await assert.rejects(m.startApp(), /requires SCREENPIPE_E2E_ISOLATED_HOST/);
+    `], {
+      env: { ...process.env, SCREENPIPE_E2E_DATA_DIR: root, SCREENPIPE_PI_AGENT_DIR: join(root, "pi-agent"), SCREENPIPE_E2E_APP_PATH: join(root, "missing-app"), SCREENPIPE_E2E_DESKTOP_LOCAL_AI: "true", SCREENPIPE_E2E_LOCAL_AI_GATEWAY: "false", SCREENPIPE_E2E_ISOLATED_HOST: "false" },
+      stdout: "pipe", stderr: "pipe",
+    });
+    expect(await new Response(child.stderr).text()).toBe("");
+    expect(await child.exited).toBe(0);
+    expect(existsSync(join(root, ".e2e-run-owner.json"))).toBe(false);
+  });
+
   test("first run claims root before gateway write; app preserve check keeps ledger", async () => {
     const root = temporaryRoot();
     const launcher = join(import.meta.dir, "app-launcher.ts");

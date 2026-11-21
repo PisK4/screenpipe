@@ -1,6 +1,6 @@
 # Quickstart: 本地 AI 默认配置验收
 
-本指南用于 001 接入 Provider 交付后的产品验证；T002 launcher 单测/类型验证已通过，产品 Q1–Q5 尚无本轮运行通过记录。先按 plan 的并行交付表复用已完成的设置、选择、每日总结和隔离能力，再补差；所列新增测试与旧 hosted E2E 改写须由对应任务完成后运行。Provider 原有结果需记录版本与覆盖范围，不自动抵扣 001 验收。行为详见 [派发合同](contracts/desktop-provider-dispatch.md)、[配置合同](contracts/preset-settings-and-selection.md) 与 [spec.md](spec.md)。
+本指南列出 SDD 001 的可复验命令。当前状态（2026-11-21）：Q1-FULL、Q2 原生矩阵和 Q5 独立合同有部分/局部通过记录；T033/T034 桌面 E2E 未运行，T035 真实 capture blocked。按用户决定，本轮仅验收 macOS；T036 的原生平台验证复用已有证据完成，Windows/Linux 未验证且移出本轮要求。逐项结果和边界见 [acceptance.md](acceptance.md) §6–§9；Provider 自身结果不自动抵扣 001 验收。行为详见 [派发合同](contracts/desktop-provider-dispatch.md)、[配置合同](contracts/preset-settings-and-selection.md) 与 [spec.md](spec.md)。
 
 除特别说明外，以下命令从 `apps/screenpipe-app-tauri/` 运行。`acceptance.md` 已由 T001 创建，后续任务继续记录被测 SHA、相关未提交 diff、工具版本、时间、精确命令、退出状态、实际用例数和证据位置；区分 passed、failed、blocked、not-run。过滤器匹配 0 个测试、缺 Pi 导致 skip、mock 成功均不能冒充运行验收通过。
 
@@ -124,12 +124,18 @@ bun run typecheck
 
 ## Q3 — Pi 集成、请求矩阵与设置重启
 
-先完成两个 E2E specs；launcher preserve 基础已交付，首跑采用 fresh，重启阶段用同一 run ID 和目录启用 preserve。本次使用 shell 新建独立根，不覆盖系统环境变量；端口是候选值，bootstrap 必须逐个 bind/preflight，冲突立即停止。测试只持有这一根的所有权标记，目录复用须验证该标记和实例身份。
+先运行两份桌面 spec，再单独运行进程级重启 companion；三者共用桌面本地 AI 守卫与专用机器前提。
+
+**执行约束**：本节的桌面本地 AI lane 必须在专用的 macOS 测试客户机内执行，宿主机直接运行会被 `SCREENPIPE_E2E_ISOLATED_HOST` fail closed 拒绝。Screenpipe 的隔离 data root 不隔离 OS 钥匙串（启动迁移仍可能查询系统钥匙串）、Tauri/WKWebView website storage/cookies，也不隔离 Screen Recording TCC 与实际录制设备；此标志只表示操作者已经在独立客户机内核验这些边界，不会自行实施隔离。不设置 `SCREENPIPE_SKIP_ONBOARDING`，以保留本地个人版无账号准入路径。
+
+首次 WDIO run 使用 fresh；重启 companion 在**新建且尚不存在**的 data root 上重新 fresh 并认领 marker，然后仅通过 `restartOwnedApp()` 在同一 run ID / root / Pi dir 下 preserve。执行前确保 14445/15436/15437 三个候选端口均空闲；每个 WebDriver/API/control listener 都必须由本 run 的 PID 和 OS 启动标识唯一拥有。若根已存在，companion 立即拒绝启动；不得删除现有目录让命令“重试成功”。
 
 ```bash
 SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run build:tauri:e2e
 LOCAL_AI_E2E_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/screenpipe-local-ai.XXXXXX")"
 env -u SCREENPIPE_E2E_LOCAL_AI_GATEWAY \
+SCREENPIPE_E2E_DESKTOP_LOCAL_AI=true \
+SCREENPIPE_E2E_ISOLATED_HOST=true \
 SCREENPIPE_E2E_PRESERVE_DATA=false \
 SCREENPIPE_E2E_RUN_ID="$LOCAL_AI_E2E_ROOT" \
 SCREENPIPE_E2E_DATA_DIR="$LOCAL_AI_E2E_ROOT/data" \
@@ -145,11 +151,30 @@ bootstrap 先做端口前置；由 launcher 的 `prepareE2ERun()` 认领测试�
 
 复用 `e2e/helpers/pi-conversation-harness.ts`，成功会话显式使用本地 custom/BYOK 配置，不能继续硬编码 `screenpipe-cloud`。模型请求只到本地兼容 server；托管目录 seam 使用第二个本地计数接收器/fixture。请求 ledger 记录来源、目标/model 与受控结果，不保存真实 Authorization/context。旧 hosted Worker 的公共 Cloud 成功断言改为拒绝负路径；`chat-new-chat-first-message-ux` 的成功行为改用本地 fixture，不因移除 Cloud 而删掉原 UX 断言。不得通过 managed、非 local-edition 或测试开关恢复桌面 Cloud 派发。
 
-在同一隔离前提下，运行改写后的两个桌面 spec 并确认各自实际执行用例数大于 0；使用 Q3 相同环境和已核验的测试根，记录实际构建版本。T026 改写时引入的新标志 `SCREENPIPE_E2E_DESKTOP_LOCAL_AI` 当前尚未实现；改写后由桌面本地 AI lane 显式启用，并验证本地 fixture 已就绪。显式选择这两个 spec 的验收运行若缺标志或 fixture 应失败，不能静默 skip；全量非目标 suite 保留 opt-in 语义。T026 同步将旧 `test:e2e:local-ai-gateway:macos` 调整为只运行独立 Pipe gateway，本次桌面验收使用以下命令，不启动 hosted Worker：
+```bash
+LOCAL_AI_RESTART_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/screenpipe-local-ai-restart.XXXXXX")"
+env -u SCREENPIPE_E2E_LOCAL_AI_GATEWAY \
+SCREENPIPE_E2E_DESKTOP_LOCAL_AI=true \
+SCREENPIPE_E2E_ISOLATED_HOST=true \
+SCREENPIPE_E2E_PRESERVE_DATA=false \
+SCREENPIPE_E2E_RUN_ID="$LOCAL_AI_RESTART_ROOT" \
+SCREENPIPE_E2E_DATA_DIR="$LOCAL_AI_RESTART_ROOT/data" \
+SCREENPIPE_E2E_WEBDRIVER_PORT=14445 \
+SCREENPIPE_FOCUS_PORT=15436 \
+SCREENPIPE_PORT=15437 \
+SCREENPIPE_PI_AGENT_DIR="$LOCAL_AI_RESTART_ROOT/data/pi-agent" \
+SCREENPIPE_E2E_SEED=onboarding,no-recording,search-fixture \
+bun e2e/local-ai-restart.e2e.ts
+```
+
+companion 只认领全新的测试根；同一进程内首启 fresh，之后七次重启由 `restartOwnedApp` 校验 PID、OS 启动身份和三个监听端口后 preserve。它经生产 Quit 路径验证正常退出，并仅在精确核验本 run 进程后使用 SIGKILL 模拟异常重启。设置图、无关字段及本机 API key 需在每次重启后复核；旧历史以 frame ID 和精确时间戳回查。报告写入测试根。真实运行仍是 T033 必需证据，本机类型检查或脚本接线不计入真实 App 用例。
+
+在同一隔离前提下，运行改写后的两个桌面 spec 并确认各自实际执行用例数大于 0；使用 Q3 相同环境和已核验的测试根，记录实际构建版本。桌面 lane 由 `SCREENPIPE_E2E_DESKTOP_LOCAL_AI=true` 显式启用，并验证本地 fixture 已就绪。显式选择这些 spec 的验收运行若缺标志、隔离客户机或 fixture 应失败，不能静默 skip；全量非目标 suite 保留 opt-in 语义。
 
 ```bash
 env -u SCREENPIPE_E2E_LOCAL_AI_GATEWAY \
 SCREENPIPE_E2E_DESKTOP_LOCAL_AI=true \
+SCREENPIPE_E2E_ISOLATED_HOST=true \
 SCREENPIPE_E2E_PRESERVE_DATA=false \
 SCREENPIPE_E2E_RUN_ID="$LOCAL_AI_E2E_ROOT" \
 SCREENPIPE_E2E_DATA_DIR="$LOCAL_AI_E2E_ROOT/data" \
@@ -167,6 +192,7 @@ bun run wdio run e2e/wdio.conf.ts --spec e2e/specs/chat-local-ai-gateway.spec.ts
 LOCAL_AI_ORDINARY_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/screenpipe-local-ai-ordinary.XXXXXX")"
 env -u SCREENPIPE_E2E_LOCAL_AI_GATEWAY \
 SCREENPIPE_E2E_DESKTOP_LOCAL_AI=true \
+SCREENPIPE_E2E_ISOLATED_HOST=true \
 SCREENPIPE_E2E_PRESERVE_DATA=false \
 SCREENPIPE_E2E_RUN_ID="$LOCAL_AI_ORDINARY_ROOT" \
 SCREENPIPE_E2E_DATA_DIR="$LOCAL_AI_ORDINARY_ROOT/data" \
@@ -202,6 +228,8 @@ bun run wdio run e2e/wdio.conf.ts --spec e2e/specs/chat-local-ai-gateway.spec.ts
 SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run build:tauri:e2e
 LOCAL_AI_CAPTURE_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/screenpipe-local-ai-capture.XXXXXX")"
 env -u SCREENPIPE_E2E_LOCAL_AI_GATEWAY \
+SCREENPIPE_E2E_DESKTOP_LOCAL_AI=true \
+SCREENPIPE_E2E_ISOLATED_HOST=true \
 SCREENPIPE_E2E_LOCAL_AI_CAPTURE=true \
 SCREENPIPE_E2E_PRESERVE_DATA=false \
 SCREENPIPE_E2E_RUN_ID="$LOCAL_AI_CAPTURE_ROOT" \
@@ -236,7 +264,7 @@ cargo test --manifest-path ../../Cargo.toml -p screenpipe-core --lib agents::pi:
 
 补一项隔离合成 store 的 CLI 读取核对，使用既有 CLI store-file seam，不运行用户 home 下的配置命令。桌面 managed/background 不保留 missing→Cloud 或 unknown→custom 的执行回退；独立 CLI/core/ACP 如需类型适配，其既有行为与不回写原值分别验证。
 
-macOS 是本轮真实 Pi/capture 验收目标。公共 Rust/TS 改动也影响 Windows/Linux；前端合同平台无关，Windows 原生编译/针对性测试须遵守 `develop-screenpipe-windows` 的一次性镜像与官方入口，Linux 原生兼容用支持的构建环境运行同一有限合同。此规划阶段未启动这些环境；未测平台如实保留 not-run/blocked，不由 macOS 结果推断通过。共享后台的托管拒绝与独立 core PiExecutor/Pipe、建议、CLI/ACP 等剩余托管依赖分别列明；本轮不宣称整个 App 零外呼。
+**平台范围（2026-11-21，用户决定）**：本轮只保证 macOS，Windows/Linux 原生验证移出本轮验收范围，不再作为 blocked 项或完成前提；其他平台未验证，不由 macOS 结果推断通过。T036 复用 acceptance §9.31–§9.32、§9.34.1 中已记录的 macOS 官方队列原生矩阵、独立合同和两种 edition 的 E2E 二进制编译证据；这不替代 T006 的完整启动零副作用、T033/T034 的真实 App 或 T035 的持久 capture 验收。共享后台的托管拒绝与独立 core PiExecutor/Pipe、建议、CLI/ACP 等剩余托管依赖分别列明；本轮不宣称整个 App 零外呼。
 
 ## 验收映射
 

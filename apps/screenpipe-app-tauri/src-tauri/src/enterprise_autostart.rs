@@ -161,7 +161,7 @@ fn finish_employee_disable(
     any(target_os = "macos", target_os = "windows")
 ))]
 pub fn spawn(app: &AppHandle) {
-    let dev_isolation = crate::dev_isolation::is_active();
+    let dev_isolation = cfg!(feature = "e2e") || crate::dev_isolation::is_active();
     let persistent_install = crate::enterprise_persistence::installed();
     if !should_spawn_reconciler(dev_isolation, persistent_install) {
         if persistent_install {

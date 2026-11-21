@@ -2,6 +2,7 @@
 // https://screenpipe.com
 
 import { PiConversationHarness } from "../helpers/pi-conversation-harness.js";
+import { readDesktopGatewaySink } from "../helpers/desktop-local-ai.js";
 import { openHomeWindow, reloadAndWaitForHome, t, waitForAppReady } from "../helpers/test-utils.js";
 
 const NO_KEY = "screenpipe-local-no-key";
@@ -11,7 +12,8 @@ const trigger = '[data-testid="timeline-daily-summary-trigger"]';
 const consent = '[role="alertdialog"]';
 const panel = '[data-testid="timeline-daily-summary-panel"]';
 
-describe("Daily summary with local AI providers", function () {
+const enabled = process.env.SCREENPIPE_E2E_DESKTOP_LOCAL_AI === "true";
+(enabled ? describe : describe.skip)("Daily summary with local AI providers", function () {
   this.timeout(180_000);
   const fixture = new PiConversationHarness("daily-summary-local-provider");
 
@@ -19,6 +21,7 @@ describe("Daily summary with local AI providers", function () {
     await waitForAppReady();
     await openHomeWindow();
     await fixture.assertRunOwnedPaths();
+    await readDesktopGatewaySink();
     await fixture.initialize();
   });
 
@@ -58,6 +61,7 @@ describe("Daily summary with local AI providers", function () {
       await $(trigger).waitForDisplayed({ timeout: t(20_000) });
       await fixture.clearCaptures();
       const before = await fixture.requestLedgerBaseline();
+      const hostedBefore = await readDesktopGatewaySink();
 
       await $(trigger).click();
       await $(consent).waitForDisplayed({ timeout: t(10_000) });
@@ -95,6 +99,7 @@ describe("Daily summary with local AI providers", function () {
         expect(fixture.requestAuthorization(i) === `Bearer ${apiKey ?? NO_KEY}`).toBe(true);
       }
       expect((await fixture.readSettings()).enhancedAI).toBe(false);
+      expect((await readDesktopGatewaySink()).requests).toEqual(hostedBefore.requests);
       await $('button[aria-label="Close daily summary"]').click();
     });
   }

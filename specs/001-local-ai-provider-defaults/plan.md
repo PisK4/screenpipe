@@ -134,7 +134,9 @@ E2E 重启使用独立临时 data dir 并显式保留，端口忙就 blocked/停
 
 ## Validation Plan
 
-精确命令、fixture 与证据操作见 [quickstart.md](quickstart.md)。所有命令均是实施后待运行项；此计划不记录测试通过。
+精确命令、fixture 与证据操作见 [quickstart.md](quickstart.md)；本计划描述预期验证方式，不维护实时通过状态。实际命令、结果和未覆盖范围以 [acceptance.md](acceptance.md) 的当前记录为准。
+
+**平台范围修订（2026-11-21，用户决定）**：本轮只保证 macOS，不再要求 Windows/Linux 原生编译或验证。macOS 的 local-edition、普通构建、managed fixture、隔离真实 App 和持久 capture 仍按原合同验收；移出其他平台不放宽权限、隐私、单 writer 或生产录制隔离要求。
 
 | 需求/场景 | 精确命令或操作 | 环境与 fixture | 预期结果 | 证据位置 |
 |---|---|---|---|---|

@@ -49,10 +49,7 @@ import {
   getLocalApiConfig,
   type LocalApiConfig,
 } from "../helpers/api-utils.js";
-import {
-  readGatewayLedger,
-  waitForGatewayLedger,
-} from "../helpers/gateway-request-ledger.js";
+import { readDesktopGatewaySink } from "../helpers/desktop-local-ai.js";
 import { PiConversationHarness } from "../helpers/pi-conversation-harness.js";
 import { getPermissions, invokeOrThrow } from "../helpers/tauri.js";
 import {
@@ -629,15 +626,22 @@ async function expectPresetArrays(
   label: string,
 ): Promise<void> {
   const settings = await piConversation.readSettings();
-  const actualPresets = JSON.parse(JSON.stringify(settings.aiPresets ?? []));
-  const actualConnections = JSON.parse(
-    JSON.stringify(settings.aiConnections ?? []),
-  );
-  if (JSON.stringify(actualPresets) !== JSON.stringify(presets)) {
-    throw new Error(`${label}: presets changed`);
+  const actualPresets: JsonRecord[] = settings.aiPresets ?? [];
+  if (
+    actualPresets.length !== presets.length ||
+    actualPresets.some((preset, index) => preset.id !== presets[index]?.id)
+  ) {
+    throw new Error(
+      `${label}: preset id/order mismatch: ${JSON.stringify(actualPresets.map((preset) => preset.id))}`,
+    );
   }
-  if (JSON.stringify(actualConnections) !== JSON.stringify(connections)) {
-    throw new Error(`${label}: connections changed`);
+  // Rust 读回会补入 acpAgent:null、enterpriseManaged:false 等 serde 默认值，
+  // 逐字段比较身份和非目标字段，避免把新增默认值误判成用户数据被改写。
+  expectPresetFieldsPreserved(presets, actualPresets, label);
+  try {
+    expect(settings.aiConnections ?? []).toStrictEqual(connections);
+  } catch (error) {
+    throw new Error(`${label}: connections mismatch: ${String(error)}`);
   }
 }
 
@@ -653,80 +657,8 @@ async function assertRunOwnedPaths(): Promise<void> {
   }
 }
 
-/**
- * 独立 loopback 托管网关的入站账本。
- *
- * 只有启用 `SCREENPIPE_E2E_LOCAL_AI_GATEWAY=true` 的 lane 才会配置该账本；
- * 未配置时返回 null（默认 lane 的网关 origin 是构建默认值，但拒绝发生在
- * 本机准入，不会向它发请求）。
- */
-function gatewayInboundBaseline(): { seq: number; requestCount: number } | null {
-  const path = process.env.SCREENPIPE_E2E_GATEWAY_INBOUND_REQUESTS_FILE;
-  if (!path) return null;
-  const snapshot = readGatewayLedger<unknown>(
-    path,
-    "gateway request recorder",
-  );
-  return { seq: snapshot.seq, requestCount: snapshot.requests.length };
-}
-
-async function expectNoGatewayRequestsSince(
-  baseline: { seq: number; requestCount: number } | null,
-  label: string,
-): Promise<void> {
-  const path = process.env.SCREENPIPE_E2E_GATEWAY_INBOUND_REQUESTS_FILE;
-  if (!baseline || !path) return;
-  // seq 前进证明 launcher 的账本刷新仍活着；请求数不变证明失败关闭没有
-  // 把配置泄漏成一次网关调用（包括 catalog）。
-  const fresh = await waitForGatewayLedger<unknown>(
-    path,
-    "gateway request recorder",
-    (snapshot) => snapshot.seq > baseline.seq,
-    { timeoutMs: 5_000, intervalMs: 50 },
-  );
-  if (fresh.requests.length !== baseline.requestCount) {
-    throw new Error(`${label}: hosted gateway received unexpected requests`);
-  }
-}
-
-/** 只有 loopback 网关才允许作为被拒绝的 origin 输入。 */
-function isLoopbackGateway(rawUrl: string): boolean {
-  let host: string;
-  try {
-    host = new URL(rawUrl).hostname.toLowerCase().replace(/^\[|\]$/g, "");
-  } catch {
-    return false;
-  }
-  return host === "localhost" || host === "127.0.0.1" || host === "::1";
-}
-
-/** 发一次无副作用探针，并等到入站账本真的记录到它。 */
-async function probeGatewayRecorder(
-  gatewayUrl: string,
-  ledgerPath: string,
-): Promise<void> {
-  const before = readGatewayLedger<unknown>(
-    ledgerPath,
-    "gateway request recorder",
-  );
-  try {
-    await fetch(`${gatewayUrl}/__e2e_lifecycle_probe_${E2E_RUN_ID}`);
-  } catch (error) {
-    throw new Error(
-      `hosted gateway probe failed: ${error instanceof Error ? error.message : String(error)}`,
-    );
-  }
-  await waitForGatewayLedger<unknown>(
-    ledgerPath,
-    "gateway request recorder",
-    (snapshot) =>
-      snapshot.seq > before.seq &&
-      snapshot.requests.length > before.requests.length,
-    { timeoutMs: 5_000, intervalMs: 50 },
-  );
-}
-
-describe("Local AI preset lifecycle", function () {
+const enabled = process.env.SCREENPIPE_E2E_DESKTOP_LOCAL_AI === "true";
+(enabled ? describe : describe.skip)("Local AI preset lifecycle", function () {
   this.timeout(180_000);
 
   let originalSettings: JsonRecord;
@@ -743,6 +675,10 @@ describe("Local AI preset lifecycle", function () {
     await openHomeWindow();
     await reloadAndWaitForHome();
     await assertRunOwnedPaths();
+    expect(await invokeOrThrow("get_screenpipe_ai_gateway_url")).toBe(
+      process.env.SCREENPIPE_E2E_AI_GATEWAY_URL,
+    );
+    await readDesktopGatewaySink();
     await piConversation.initialize();
     originalSettings = await piConversation.readSettings();
     originalActivePreset = (await browser.execute(() =>
@@ -983,17 +919,8 @@ describe("Local AI preset lifecycle", function () {
     const gatewayUrl = await invokeOrThrow<string>(
       "get_screenpipe_ai_gateway_url",
     );
-    const inboundPath =
-      process.env.SCREENPIPE_E2E_GATEWAY_INBOUND_REQUESTS_FILE;
-    if (!inboundPath || !isLoopbackGateway(gatewayUrl)) {
-      // 默认 lane 的网关是构建默认值。被测的拒绝逻辑不能当作外发防线：
-      // 没有已探活的独立 loopback 网关时，该子场景记为 not-run。
-      this.skip();
-    }
-
-    // 先用无副作用请求证明代理确实在接收并记账，再把它当作被测 origin。
-    await probeGatewayRecorder(gatewayUrl!, inboundPath!);
-    const gatewayBaseline = gatewayInboundBaseline();
+    expect(gatewayUrl).toBe(process.env.SCREENPIPE_E2E_AI_GATEWAY_URL);
+    const gatewayBaseline = await readDesktopGatewaySink();
     const baseline = await piConversation.requestLedgerBaseline();
 
     // 应用配置的托管网关 origin 即使被写进连接也必须拒绝，不能把用户连接变成托管回退。
@@ -1014,10 +941,7 @@ describe("Local AI preset lifecycle", function () {
       baseline,
       "hosted gateway origin override",
     );
-    await expectNoGatewayRequestsSince(
-      gatewayBaseline,
-      "hosted gateway origin override",
-    );
+    expect((await readDesktopGatewaySink()).requests).toEqual(gatewayBaseline.requests);
   });
 
   it("runs a fully bound graph with missing, null or unknown legacy provider and preserves old values", async () => {
@@ -1323,7 +1247,7 @@ describe("Local AI preset lifecycle", function () {
     const presetsBefore = JSON.parse(JSON.stringify(seeded.aiPresets));
     const connectionsBefore = JSON.parse(JSON.stringify(seeded.aiConnections));
 
-    const gatewayBaseline = gatewayInboundBaseline();
+    const gatewayBaseline = await readDesktopGatewaySink();
     await openNewChat();
     await selectPresetFromComposer(failurePreset.id);
     await waitForComposerEnabled();
@@ -1413,9 +1337,6 @@ describe("Local AI preset lifecycle", function () {
       }
     }
 
-    await expectNoGatewayRequestsSince(
-      gatewayBaseline,
-      "four provider failures",
-    );
+    expect((await readDesktopGatewaySink()).requests).toEqual(gatewayBaseline.requests);
   });
 });

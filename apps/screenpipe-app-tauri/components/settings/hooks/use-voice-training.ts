@@ -5,6 +5,7 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import { Settings } from "@/lib/hooks/use-settings";
 import { commands } from "@/lib/utils/tauri";
+import { localFetch } from "@/lib/api";
 import { useToast } from "@/components/ui/use-toast";
 import { useGT } from "gt-react";
 import { useUiLocale as useLocale } from "@/lib/i18n/provider";
@@ -30,15 +31,15 @@ export function useVoiceTraining(opts: {
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(
-          `http://localhost:${settings.port}/speakers/search?name=${encodeURIComponent(name)}`,
-          { signal: controller.signal }
-        );
+        const res = await localFetch(
+			`/speakers/search?name=${encodeURIComponent(name)}`,
+			{ signal: controller.signal },
+		);
         if (res.ok) setSpeakerSuggestions(await res.json());
       } catch { /* ignore */ }
     }, 300);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [settings.userName, settings.port]);
+	}, [settings.userName]);
 
   const handleStartTraining = useCallback(() => {
     const name = (settings.userName || "").trim();

@@ -1621,23 +1621,8 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 				setIsSettingsLoaded(true);
 				setLoadingError(null);
 
-				// Configure the API module — single source of truth for port + auth.
-				// `apiKey` is intentionally NOT passed: `ensureInitialized` in
-				// lib/api.ts loads the canonical key from the server via IPC
-				// (`get_local_api_config`). settings.apiKey is a user preference
-				// fed to the server's auth resolver; the server then exposes the
-				// resolved key via that IPC. Passing it here would race with the
-				// IPC and overwrite a good key with `null` for the majority of
-				// users (who never set a custom api key) — which silently breaks
-				// every WebSocket auth path.
-				const { configureApi, refreshApiConfig } = await import("@/lib/api");
-				configureApi({
-					port: loadedSettings.port ?? 3030,
-					authEnabled: loadedSettings.apiAuth ?? true,
-				});
-				// The running backend is the source of truth for effective overrides
-				// such as SCREENPIPE_PORT. Refresh after applying the persisted
-				// fallback so every window talks to the server that actually started.
+				// 运行中的后端是端口和认证配置的唯一事实来源，不能先用持久化设置覆盖它。
+				const { refreshApiConfig } = await import("@/lib/api");
 				await refreshApiConfig();
 
 				// Hydrate Rust's owned-browser runtime cache from persisted settings.
@@ -1997,17 +1982,6 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 			}
 		}
 
-		// Only update the port in the API module immediately — auth changes
-		// (apiAuth / apiKey) must NOT be applied until after the server restarts.
-		// Calling configureApi({ authEnabled: false }) before restart clears the
-		// auth cookie, causing every frontend WebSocket to reconnect without a
-		// token and flood the logs with 403 rejections (the server still requires
-		// auth until it restarts with the new setting).
-		if ("port" in updates) {
-			const { configureApi } = await import("@/lib/api");
-			const merged = { ...settings, ...updates };
-			configureApi({ port: merged.port ?? 3030 });
-		}
 	};
 
 	const resetSettings = async () => {

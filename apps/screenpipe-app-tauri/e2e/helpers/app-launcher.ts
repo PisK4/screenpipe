@@ -31,7 +31,7 @@ export const WEBDRIVER_PORT = Number(
  *  Defaults to a non-default port so the e2e instance can coexist with a
  *  developer's running production screenpipe app (which holds 11435). The
  *  Rust binary reads `SCREENPIPE_FOCUS_PORT` from env when this differs. */
-const FOCUS_PORT = Number(process.env.SCREENPIPE_FOCUS_PORT ?? '11436');
+export const FOCUS_PORT = Number(process.env.SCREENPIPE_FOCUS_PORT ?? '11436');
 /** Local Core API port — keep E2E away from the developer's production :3030.
  *  The Rust server reads `SCREENPIPE_PORT`, and specs discover the matching
  *  runtime value through `get_local_api_config`. */
@@ -156,6 +156,13 @@ export function prepareE2EDataRoot(
   runId: string,
   mode: 'fresh' | 'preserve',
 ): void {
+  if (fileExists(root) && !lstatSync(root).isDirectory()) {
+    throw new Error('Refusing E2E data root that is not a real directory.');
+  }
+  const markerPath = resolve(root, E2E_OWNERSHIP_FILE);
+  if (fileExists(markerPath) && !lstatSync(markerPath).isFile()) {
+    throw new Error('Refusing E2E data root with an invalid ownership marker.');
+  }
   const ownership = readE2EDataOwnership(root);
   if (mode === 'preserve') {
     if (!ownership || ownership.runId !== runId) {
@@ -328,7 +335,7 @@ export function getProcessIdentity(pid: number): string | null {
     }
     const output = execFileSync(
       'ps',
-      ['-p', String(pid), '-o', 'lstart=,comm='],
+      ['-ww', '-p', String(pid), '-o', 'lstart=,comm='],
       {
         encoding: 'utf8',
         stdio: ['ignore', 'pipe', 'ignore'],
@@ -460,6 +467,35 @@ const persistAppLogs = process.env.SCREENPIPE_E2E_PERSIST_APP_LOGS === 'true';
 // device monitor must survive to recover a device stopped afterwards.
 export const E2E_SEED_FLAGS =
   process.env.SCREENPIPE_E2E_SEED ?? 'onboarding,no-recording,search-fixture';
+// 调用者必须在独立客户机核验钥匙串、WebView 和设备归属；此标志不是隔离机制。
+export function assertDesktopLocalAiLaunchAllowed(port = WEBDRIVER_PORT): void {
+  const desktop = process.env.SCREENPIPE_E2E_DESKTOP_LOCAL_AI === 'true';
+  const capture = process.env.SCREENPIPE_E2E_LOCAL_AI_CAPTURE === 'true';
+  if (capture && !desktop) {
+    throw new Error('Local AI capture requires SCREENPIPE_E2E_DESKTOP_LOCAL_AI=true');
+  }
+  if (!desktop) return;
+  if (process.env.SCREENPIPE_E2E_LOCAL_AI_GATEWAY === 'true') {
+    throw new Error('Desktop local AI specs cannot start the hosted Worker fixture');
+  }
+  if (process.env.SCREENPIPE_E2E_ISOLATED_HOST !== 'true') {
+    throw new Error('Desktop local AI requires SCREENPIPE_E2E_ISOLATED_HOST=true on an isolated test host without production credentials');
+  }
+  const flags = new Set(E2E_SEED_FLAGS.split(',').map((flag) => flag.trim().toLowerCase()).filter(Boolean));
+  if (capture) {
+    if (process.platform !== 'darwin' || !flags.has('onboarding') || !flags.has('no-audio') || flags.size !== 2) {
+      throw new Error('Desktop local AI capture requires macOS and exactly the onboarding,no-audio seeds');
+    }
+  } else if (!flags.has('onboarding') || !flags.has('no-recording') ||
+      [...flags].some((flag) => !['onboarding', 'no-recording', 'search-fixture'].includes(flag))) {
+    throw new Error('Desktop local AI requires no-recording and onboarding, with only the optional search-fixture seed');
+  }
+  const ports = [port, FOCUS_PORT, LOCAL_API_PORT];
+  if (new Set(ports).size !== ports.length || ports.some((value) => value === 3030 || value === 11435)) {
+    throw new Error('Desktop local AI requires three distinct non-production ports');
+  }
+}
+
 const backgroundAiToolsEnabled = E2E_SEED_FLAGS.split(',').some(
   (flag) => flag.trim().toLowerCase() === 'background-ai-tools',
 );
@@ -485,8 +521,18 @@ export function getAppPath(): string {
 async function waitForServerStatus(port: number, timeoutMs: number): Promise<void> {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
+    if (process.env.SCREENPIPE_E2E_DESKTOP_LOCAL_AI === 'true') {
+      const listeners = listeningPids(port);
+      if (listeners.length === 0) {
+        await new Promise((r) => setTimeout(r, 500));
+        continue;
+      }
+      assertOwnedAppPort(port);
+    }
     try {
-      const res = await fetch(`http://127.0.0.1:${port}/status`);
+      const res = await fetch(`http://127.0.0.1:${port}/status`, {
+        redirect: 'error', signal: AbortSignal.timeout(2_000),
+      });
       if (res.ok) return;
     } catch {
       // not ready
@@ -608,10 +654,7 @@ async function terminateProcessTree(
 }
 
 export function getAppPid(): number | null {
-  const pid = appProcess?.pid;
-  if (pid) return pid;
-
-  // 跨 worker 读取时只接受本 run 写下、pid 与 OS 进程身份都一致的记录。
+  // 同一进程或跨 worker 都只接受本 run 写下、pid 与 OS 进程身份一致的记录。
   // 身份不符或查询失败时返回 null，绝不把未知或已复用的 PID 当成测试 App。
   let filePid: number;
   try {
@@ -630,6 +673,24 @@ export function getAppPid(): number | null {
   return filePid;
 }
 
+export function assertOwnedAppPort(port: number): number {
+  const pid = getAppPid();
+  const listeners = listeningPids(port);
+  if (pid === null || listeners.length !== 1 || listeners[0] !== pid) {
+    throw new Error(`E2E port ${port} is not listening exclusively on this run's verified App PID`);
+  }
+  return pid;
+}
+
+export async function waitForOwnedAppPort(port: number, timeoutMs = 30_000): Promise<number> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline && getAppPid() !== null) {
+    if (listeningPids(port).length > 0) return assertOwnedAppPort(port);
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  throw new Error(`Verified E2E App did not open port ${port}`);
+}
+
 export function assertAppPortsAvailable(port = WEBDRIVER_PORT): void {
   for (const candidate of new Set([port, FOCUS_PORT, LOCAL_API_PORT])) {
     if (!Number.isInteger(candidate) || candidate <= 0 || candidate > 65535) {
@@ -643,6 +704,7 @@ export async function startApp(
   port = WEBDRIVER_PORT,
   options: { preserveData?: boolean } = {},
 ): Promise<ReturnType<typeof spawn> | null> {
+  assertDesktopLocalAiLaunchAllowed(port);
   // 启动前再次检查，避免准备网关期间端口被其他实例占用。
   assertAppPortsAvailable(port);
 
@@ -775,6 +837,53 @@ export async function startApp(
 
   await waitForServer(port);
   return launchedProcess;
+}
+
+export async function restartOwnedApp(mode: 'normal' | 'abnormal', afterExit?: () => void): Promise<void> {
+  assertDesktopLocalAiLaunchAllowed();
+  if (process.platform !== 'darwin' || process.env.SCREENPIPE_E2E_DESKTOP_LOCAL_AI !== 'true') {
+    throw new Error('Owned App restart is only available for the isolated macOS local AI lane');
+  }
+  const child = appProcess;
+  const pid = getAppPid();
+  if (!child || !pid || child.pid !== pid || child.exitCode !== null || child.signalCode !== null) {
+    throw new Error('Refusing to restart without this launcher\'s verified App process');
+  }
+  prepareE2EDataRoot(E2E_DATA_DIR, E2E_RUN_ID, 'preserve');
+  for (const port of [WEBDRIVER_PORT, FOCUS_PORT, LOCAL_API_PORT]) {
+    if (assertOwnedAppPort(port) !== pid) throw new Error('App identity changed before restart');
+  }
+  if (mode === 'normal') {
+    // 复用 E2E 控制入口的生产 Quit 路径；不以 SIGTERM 或回退 SIGKILL 代替正常退出。
+    const control = `http://127.0.0.1:${FOCUS_PORT}/e2e/search-only`;
+    const options = { redirect: 'error', signal: AbortSignal.timeout(5_000) } as const;
+    const response = await fetch(`${control}/state`, options);
+    const state = response.ok ? await response.json() as Record<string, unknown> : null;
+    if (state?.pid !== pid || state.search_only !== false || state.keep_search_after_quit !== false ||
+        assertOwnedAppPort(FOCUS_PORT) !== pid) {
+      throw new Error('Normal restart requires the owned, active App with Keep Search After Quit disabled');
+    }
+    const quit = await fetch(`${control}/quit`, { ...options, signal: AbortSignal.timeout(5_000), method: 'POST' });
+    if (!quit.ok || (await quit.json() as { accepted?: unknown }).accepted !== true) {
+      throw new Error('The owned App did not accept normal quit');
+    }
+  } else {
+    if (getAppPid() !== pid || !child.kill('SIGKILL')) {
+      throw new Error('Refusing abnormal restart: owned App could not be signalled');
+    }
+  }
+  if (!(await waitForProcessExit(child, 10_000)) ||
+      (mode === 'normal' ? child.exitCode !== 0 || child.signalCode !== null : child.signalCode !== 'SIGKILL')) {
+    throw new Error(`App exit did not match ${mode} restart (code=${child.exitCode}, signal=${child.signalCode})`);
+  }
+  // 仅在旧进程退出、端口释放后才允许准备磁盘恢复夹具。
+  assertAppPortsAvailable();
+  prepareE2EDataRoot(E2E_DATA_DIR, E2E_RUN_ID, 'preserve');
+  afterExit?.();
+  const replacement = await startApp(WEBDRIVER_PORT, { preserveData: true });
+  const nextPid = assertOwnedAppPort(WEBDRIVER_PORT);
+  if (replacement?.pid !== nextPid || nextPid === pid) throw new Error('Restart did not create a new owned App PID');
+  console.log(`[e2e] ${mode} restart: pid ${pid} -> ${nextPid}; exit=${child.exitCode}, signal=${child.signalCode}`);
 }
 
 export async function stopApp(): Promise<void> {
