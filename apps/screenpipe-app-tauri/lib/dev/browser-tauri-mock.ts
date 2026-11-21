@@ -622,10 +622,13 @@ export function installProviderScenarioStorage(
     return { ready: Promise.resolve(), restore: () => {} };
   }
   const saved = new Map<string, SavedStorageSlot>();
-  const write = (key: string, value: string) => {
+  let closed = false;
+  const write = (key: string, value: string | null) => {
+    if (closed) return;
     try {
       const original = readStorageSlot(key);
-      window.localStorage.setItem(key, value);
+      if (value === null) window.localStorage.removeItem(key);
+      else window.localStorage.setItem(key, value);
       saved.set(key, original);
     } catch {
       options.onNotice?.("浏览器存储不可用：场景仅在本页内存中预览");
@@ -633,7 +636,8 @@ export function installProviderScenarioStorage(
   };
   const restore = (persisted = false) => {
     // BFCache 保留的文档继续使用场景状态，等它真正卸载时再恢复。
-    if (persisted) return;
+    if (persisted || closed) return;
+    closed = true;
     window.removeEventListener("pagehide", handlePageHide);
     for (const [key, slot] of saved) {
       try {
@@ -653,8 +657,10 @@ export function installProviderScenarioStorage(
 
   const ready = (async () => {
     const activePresetId = providerScenarioActivePresetId(scenario);
-    if (activePresetId) {
+    if (activePresetId !== null) {
       write(ACTIVE_AI_PRESET_STORAGE_KEY, activePresetId);
+    } else if (scenario === "none") {
+      write(ACTIVE_AI_PRESET_STORAGE_KEY, null);
     }
     const summary = providerScenarioSummary(scenario);
     if (summary) {

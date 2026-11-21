@@ -350,6 +350,130 @@ describe("browser provider scenarios", () => {
   });
 });
 
+describe("browser provider storage lifecycle", () => {
+  const now = new Date(2026, 10, 20, 12);
+  const summaryKey = dailySummaryCacheKey(now);
+  const leases: Array<ReturnType<typeof installProviderScenarioStorage>> = [];
+  const install = (scenario: Parameters<typeof installProviderScenarioStorage>[0], onNotice = vi.fn()) => {
+    const lease = installProviderScenarioStorage(scenario, { now, onNotice });
+    leases.push(lease);
+    return lease;
+  };
+
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.localStorage.setItem("unrelated-key", "keep-me");
+  });
+
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    // 失败断言也必须等待旧初始化，归还自己的监听和精确键。
+    for (const lease of leases) lease.restore();
+    await Promise.all(leases.map((lease) => lease.ready));
+    for (const lease of leases.splice(0)) lease.restore();
+    window.dispatchEvent(new Event("pagehide"));
+    window.localStorage.clear();
+  });
+
+  it.each(["previous-selection", "stale-selection", "", null])("none 暂时移除旧选择 %j 并精确归还", async (original) => {
+    if (original !== null) window.localStorage.setItem(ACTIVE_AI_PRESET_STORAGE_KEY, original);
+    const lease = install("none");
+    await lease.ready;
+    expect(window.localStorage.getItem(ACTIVE_AI_PRESET_STORAGE_KEY)).toBeNull();
+    expect(window.localStorage.getItem("unrelated-key")).toBe("keep-me");
+    window.dispatchEvent(new Event("pagehide"));
+    expect(window.localStorage.getItem(ACTIVE_AI_PRESET_STORAGE_KEY)).toBe(original);
+    window.localStorage.setItem(ACTIVE_AI_PRESET_STORAGE_KEY, "new-owner-choice");
+    lease.restore();
+    expect(window.localStorage.getItem(ACTIVE_AI_PRESET_STORAGE_KEY)).toBe("new-owner-choice");
+  });
+
+  it.each(["pagehide", "restore"])("%s 早于 ready，原值和缺失状态均不被迟到写入", async (method) => {
+    for (const original of ["previous-summary", null]) {
+      if (original === null) window.localStorage.removeItem(summaryKey);
+      else window.localStorage.setItem(summaryKey, original);
+      window.localStorage.setItem(ACTIVE_AI_PRESET_STORAGE_KEY, "previous-selection");
+      const lease = install("valid-local");
+      if (method === "pagehide") window.dispatchEvent(new Event("pagehide"));
+      else lease.restore();
+      await lease.ready;
+      expect(window.localStorage.getItem(summaryKey)).toBe(original);
+      expect(window.localStorage.getItem(ACTIVE_AI_PRESET_STORAGE_KEY)).toBe("previous-selection");
+      expect(window.localStorage.getItem("unrelated-key")).toBe("keep-me");
+    }
+  });
+
+  it("普通恢复后新所有者的值不被旧初始化或重复恢复覆盖", async () => {
+    const old = install("valid-local");
+    old.restore();
+    window.localStorage.setItem(summaryKey, "new-owner-summary");
+    const next = install("legacy-cloud");
+    await Promise.all([old.ready, next.ready]);
+    expect(window.localStorage.getItem(summaryKey)).toBe("new-owner-summary");
+    expect(window.localStorage.getItem(ACTIVE_AI_PRESET_STORAGE_KEY)).toBe("browser-dev-legacy-cloud");
+    old.restore();
+    expect(window.localStorage.getItem(summaryKey)).toBe("new-owner-summary");
+    expect(window.localStorage.getItem(ACTIVE_AI_PRESET_STORAGE_KEY)).toBe("browser-dev-legacy-cloud");
+  });
+
+  it.each(["original-summary", null])("BFCache 早于 ready 继续初始化，最终恢复 %j", async (original) => {
+    window.localStorage.setItem(ACTIVE_AI_PRESET_STORAGE_KEY, "original-choice");
+    if (original !== null) window.localStorage.setItem(summaryKey, original);
+    const lease = install("valid-local");
+    const event = new Event("pagehide");
+    Object.defineProperty(event, "persisted", { value: true });
+    window.dispatchEvent(event);
+    await lease.ready;
+    expect(window.localStorage.getItem(summaryKey)).toContain("浏览器模拟");
+    expect(window.localStorage.getItem(ACTIVE_AI_PRESET_STORAGE_KEY)).toBe("browser-dev-local-preset");
+    window.dispatchEvent(new Event("pagehide"));
+    expect(window.localStorage.getItem(summaryKey)).toBe(original);
+    expect(window.localStorage.getItem(ACTIVE_AI_PRESET_STORAGE_KEY)).toBe("original-choice");
+    expect(window.localStorage.getItem("unrelated-key")).toBe("keep-me");
+  });
+
+  it.each(["read", "remove"])("none 的 %s 失败不取得恢复所有权", async (failure) => {
+    window.localStorage.setItem(ACTIVE_AI_PRESET_STORAGE_KEY, "original-choice");
+    const onNotice = vi.fn();
+    const remove = vi.spyOn(Storage.prototype, "removeItem");
+    const write = vi.spyOn(Storage.prototype, "setItem");
+    const fault = vi.spyOn(Storage.prototype, failure === "read" ? "getItem" : "removeItem").mockImplementation(() => { throw new Error("storage blocked"); });
+    const lease = install("none", onNotice);
+    await lease.ready;
+    expect(onNotice).toHaveBeenCalledWith(expect.stringContaining("浏览器存储不可用"));
+    if (failure === "read") expect(remove).not.toHaveBeenCalled();
+    expect(write).not.toHaveBeenCalled();
+    fault.mockRestore();
+    remove.mockRestore();
+    const restoredRemove = vi.spyOn(Storage.prototype, "removeItem");
+    lease.restore();
+    expect(restoredRemove).not.toHaveBeenCalled();
+    expect(write).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem(ACTIVE_AI_PRESET_STORAGE_KEY)).toBe("original-choice");
+    expect(window.localStorage.getItem("unrelated-key")).toBe("keep-me");
+  });
+
+  it.each([true, false])("恢复存储失败明确提示，重复恢复不重试或覆盖新值（原值存在=%s）", async (existed) => {
+    if (existed) {
+      window.localStorage.setItem(ACTIVE_AI_PRESET_STORAGE_KEY, "original-choice");
+      window.localStorage.setItem(summaryKey, "original-summary");
+    }
+    const onNotice = vi.fn();
+    const lease = install("valid-local", onNotice);
+    await lease.ready;
+    const fault = vi.spyOn(Storage.prototype, existed ? "setItem" : "removeItem").mockImplementation(() => { throw new Error("restore blocked"); });
+    lease.restore();
+    expect(onNotice).toHaveBeenCalledWith(expect.stringContaining("浏览器存储恢复失败"));
+    fault.mockRestore();
+    window.localStorage.setItem(ACTIVE_AI_PRESET_STORAGE_KEY, "new-choice");
+    window.localStorage.setItem(summaryKey, "new-summary");
+    lease.restore();
+    expect(window.localStorage.getItem(ACTIVE_AI_PRESET_STORAGE_KEY)).toBe("new-choice");
+    expect(window.localStorage.getItem(summaryKey)).toBe("new-summary");
+    expect(window.localStorage.getItem("unrelated-key")).toBe("keep-me");
+  });
+});
+
 describe("browser provider synthetic sessions", () => {
   beforeEach(() => {
     window.localStorage.clear();

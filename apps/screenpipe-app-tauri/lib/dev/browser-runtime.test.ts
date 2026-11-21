@@ -9,6 +9,8 @@ import type {
 } from "@/lib/utils/tauri";
 import { mockLocalApiResponse, createMockHealth } from "./browser-engine-mock";
 import { createBrowserIpcMock } from "./browser-tauri-mock";
+import type { IntegrationInfo } from "@/components/settings/connections-section";
+import { visibleConnectionCredentials } from "@/lib/utils/connection-credentials";
 
 const runtimeMocks = vi.hoisted(() => ({
   emit: vi.fn(),
@@ -390,6 +392,62 @@ describe("browser development runtime", () => {
         expect.objectContaining({ id: "meeting-follow-ups" }),
       ]),
     );
+  });
+});
+
+describe("browser connection fixtures", () => {
+  async function connections(scenario: "ready" | "empty" = "ready") {
+    const response = mockLocalApiResponse(new URL("http://localhost:3030/connections"), undefined, scenario);
+    return (await response.json()).data as Array<IntegrationInfo & { mcp?: boolean }>;
+  }
+
+  it("Linear 的生产详情表达式可读取 fields", async () => {
+    const linear = (await connections()).find((entry) => entry.id === "linear")!;
+    expect(() => linear.is_oauth || linear.fields.length > 0).not.toThrow();
+    expect(linear.is_oauth || linear.fields.length > 0).toBe(true);
+  });
+
+  it("Slack 的生产凭据筛选可消费 fields", async () => {
+    const slack = (await connections()).find((entry) => entry.id === "slack")!;
+    expect(() => visibleConnectionCredentials(slack.fields, {})).not.toThrow();
+    expect(visibleConnectionCredentials(slack.fields, { token: "synthetic-secret" })).toEqual({});
+  });
+
+  it("四条目录完整表达字段和 OAuth 能力，不伪装凭据", async () => {
+    const data = await connections();
+    expect(data.map((entry) => entry.id)).toEqual(["slack", "notion", "linear", "obsidian"]);
+    for (const entry of data) {
+      for (const key of ["id", "name", "icon", "category", "description"] as const) {
+        expect(typeof entry[key]).toBe("string");
+        expect(entry[key].length).toBeGreaterThan(0);
+      }
+      expect(entry.connected).toBe(true);
+      expect(typeof entry.is_oauth).toBe("boolean");
+      expect(typeof entry.supports_oauth_instances).toBe("boolean");
+      expect(Array.isArray(entry.fields)).toBe(true);
+      for (const field of entry.fields) {
+        expect(Object.keys(field).sort()).toEqual(["help_url", "key", "label", "placeholder", "secret"]);
+        expect(typeof field.secret).toBe("boolean");
+        for (const key of ["key", "label", "placeholder", "help_url"] as const) expect(typeof field[key]).toBe("string");
+      }
+    }
+    expect(data).toMatchObject([
+      { id: "slack", icon: "slack", category: "notification", fields: [], is_oauth: true, supports_oauth_instances: true },
+      { id: "notion", icon: "notion", category: "productivity", fields: [], is_oauth: true, supports_oauth_instances: false, mcp: true },
+      { id: "linear", icon: "linear", category: "productivity", is_oauth: false, supports_oauth_instances: false, mcp: true, fields: [
+        { key: "api_key", label: "API Key", secret: true, placeholder: "lin_api_...", help_url: "https://linear.app/settings/api" },
+      ] },
+      { id: "obsidian", icon: "obsidian", category: "productivity", is_oauth: false, supports_oauth_instances: false, fields: [
+        { key: "vault_path", label: "Vault Path", secret: false, placeholder: "/Users/you/Documents/MyVault", help_url: "https://help.obsidian.md/Getting+started/Create+a+vault" },
+        { key: "daily_note_folder", label: "Daily Note Folder (optional)", secret: false, placeholder: "daily-notes", help_url: "https://help.obsidian.md/Plugins/Daily+notes" },
+      ] },
+    ]);
+    expect(data[2].fields).toHaveLength(1);
+    expect(data[3].fields).toHaveLength(2);
+  });
+
+  it("empty 目录仍为空", async () => {
+    expect(await connections("empty")).toEqual([]);
   });
 });
 

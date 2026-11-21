@@ -90,6 +90,16 @@ the settings store, the local engine HTTP API, and the health/meeting WebSockets
 are replaced by in-memory browser mocks. Rust and the sidecar are not built or
 started, so this is the shortest loop for layout and ordinary React work.
 
+Set `SCREENPIPE_WEB_PORT` when another worktree already uses 1420:
+
+```bash
+SCREENPIPE_WEB_PORT=1427 SCREENPIPE_I18N_MODE=cached bun run dev:web
+```
+
+页面端口缺省为 1420，显式值只接受 1–65535 的十进制整数；空值、非法值在本地化准备前失败。所选端口已占用时非零退出，不自动跳号，不停止其他服务。日志 URL 与 Next 参数来自同一解析值；浏览器 eval 的目标 URL（例如 `CLOUD_WORKFLOWS_URL`）也要改成实际打印的端口。不同工作目录各用自己的 `.next`，不要在同一目录启动两个 Next 实例。
+
+`SCREENPIPE_WEB_API_PORT` 只控制引擎 API 端口，缺省 3030，不决定页面地址；`dev:web:live` 同样支持页面端口配置。原生 Tauri `devUrl` 与原生开发入口不变。
+
 Useful mock states:
 
 ```bash
@@ -109,6 +119,8 @@ WORKFLOW_SCHEDULE_URL=http://127.0.0.1:1420 bun apps/screenpipe-workflows-web/sc
 
  The check exercises the real Memory/Workflows switcher, consent, persistence,
 keyboard control, partial-save recovery and narrow layouts with fictional data.
+
+Connections 的 `/connections` 合成目录按生产 `IntegrationInfo` 和 `crates/screenpipe-connect/src/connections/` 字段定义提供 Slack、Notion、Linear、Obsidian。包含必填 fields、OAuth/实例能力与字段元数据，Linear/Slack 可以进入生产详情组件；`empty` 仍返回空列表。connected/MCP 只是合成展示状态，不表示真实授权、凭据或连接成功；不要为验证布局执行 OAuth、连接或断开。
 
 The default `ready` state also seeds a stateful Live View and canvas document.
 Edits such as changing the time range or layout mode are preserved for the
@@ -173,11 +185,16 @@ shows an explicit unknown-scenario notice and injects nothing.
 - Same-document navigation and HMR keep the scenario and in-memory edits; a
   full reload rebuilds from the current query. `plugin:store|save` and
   `plugin:store|reload` remain no-ops.
-- The scenario temporarily occupies only the active-preset key and the current
-  day's summary cache key. A normal unload restores the previous value or
-  absence, BFCache keeps the document state, and an abnormal browser exit is not
-  promised to clean up. If storage is unavailable the page keeps the in-memory
-  preview and shows a degradation notice.
+- Scenarios temporarily occupy only the exact active-preset key and, when
+  seeded, the current day's summary cache key. `none` temporarily removes the
+  active-preset key instead of inheriting a prior selection. An ordinary
+  `pagehide` or explicit `restore(false)` restores the previous value or absence
+  of owned keys and prevents delayed initialization from writing after restore.
+  BFCache (`pagehide.persisted`) keeps the document and initialization alive
+  until ordinary unload. If storage is unavailable, the in-memory preview stays
+  active with a degradation notice. Cleanup is not guaranteed after a failed
+  restore or an abnormal browser exit. Use separate page ports for concurrent
+  scenario checks: tabs at the same origin share local storage.
 - AI/native HTTP operations that the scenario does not simulate
   (`pi_set_model`, `pi_set_thinking_level`, `pi_steer*`, `pi_update_config`,
   `pi_queue_prompt`, `plugin:http|*`) fail explicitly and log the command name
