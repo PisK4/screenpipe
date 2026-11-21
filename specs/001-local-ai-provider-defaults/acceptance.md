@@ -11,7 +11,7 @@
 
 **收尾状态修订（2026-11-21）**：T028–T032、T036–T038 已完成并勾选。用户随后改用本机签名安装和 Codex Computer Use，安装、无密钥 Chat、旧 Cloud 聊天禁发、401/503/504 错误及同一聊天恢复的实测见 §9.45–§9.46；真实 MacPi 模型回复通过，见 §9.47。这不再是“完全未运行真实 App”。T033 的两种 macOS edition E2E 二进制已构建，但桌面 specs 未运行；T034 有手工场景证据，自动化 specs 仍为 not-run；T035 尚缺记录 ID、认证持久查询和重启后回查。每日总结的原生控件无法通过本轮 Computer Use 可靠读取。T036 的 macOS 原生验证已用既有证据完成；Windows/Linux 按用户决定移出本轮验收范围，未验证且不宣称通过。上述手工结果不替代 T006 的完整启动副作用、T033 重启矩阵或 T035 的完整持久 capture 证明。
 
-**合并记录与遗留事项（2026-11-21，用户决定）**：本规格分支 `fix/local-ai-provider-foundation@1e5f9d64f` 已以 `--no-ff` 合入 `Master-2`，合并提交 `9b2058903`，第一父提交为当时的 `Master-2@3b333587e`，第二父提交为规格分支。按用户决定，本轮合并不重新执行验收；T006、T007–T014、T033、T034、T035 仍未勾选，具体缺口见 §9.48。既有本机手工记录（§9.45–§9.47）不因合并变成自动化验收通过。
+**合并记录与遗留事项（2026-11-21，用户决定）**：本规格分支 `fix/local-ai-provider-foundation@1e5f9d64f` 已以 `--no-ff` 合入 `Master-2`，合并提交 `fc270fd7b`，第一父提交为当时的 `Master-2@3b333587e`，第二父提交为规格分支。按用户决定，本轮合并不重新执行验收；T006、T007–T014、T033、T034、T035 仍未勾选，具体缺口见 §9.48。既有本机手工记录（§9.45–§9.47）不因合并变成自动化验收通过。
 
 ## 1. 本轮环境、checkout 与未提交差异
 
@@ -1540,7 +1540,7 @@ lifecycle spec 新增真实运行场景：用本地 fixture 连接启动 Pi，�
 
 ### 9.48 合并到 Master-2 后的遗留验收事项（2026-11-21，用户决定）
 
-本轮范围只有合并与文档登记，没有重新安装 App、运行 Computer Use、桌面 E2E 或原生验收。合并结果：`Master-2@3b333587e` + `fix/local-ai-provider-foundation@1e5f9d64f`，合并提交 `9b2058903ced9410a32ec59d5df421352a2cd812`。合并前已完成的检查（typecheck、定向 Vitest、E2E helper、原生 `first_run_summary` 与 `bindings:check`）只证明对应范围，不构成验收通过。
+本轮范围只有合并与文档登记，没有重新安装 App、运行 Computer Use、桌面 E2E 或原生验收。合并结果：`Master-2@3b333587e` + `fix/local-ai-provider-foundation@1e5f9d64f`，合并提交 `fc270fd7bef2f191932389f651afc21d8bce5d59`。合并前已完成的检查（typecheck、定向 Vitest、E2E helper、原生 `first_run_summary` 与 `bindings:check`）只证明对应范围，不构成验收通过。
 
 | 任务 | 当前状态 | 未完成事项 |
 |---|---|---|
