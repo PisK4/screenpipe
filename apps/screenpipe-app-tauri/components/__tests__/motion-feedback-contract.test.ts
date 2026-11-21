@@ -27,4 +27,17 @@ describe("motion feedback contract", () => {
       'content ? "animate-in fade-in-0 duration-150 motion-reduce:animate-none" : undefined',
     );
   });
+
+  it("keeps step chevrons rotating instead of swapping icons", () => {
+    const source = read("components/chat/standalone/message-content.tsx");
+    expect(source).toContain(
+      "transition-transform duration-150 motion-reduce:transition-none",
+    );
+    expect(source).toContain("rotate-90");
+  });
+
+  it("lets the command palette use the shared dialog fade", () => {
+    const source = read("components/ui/command.tsx");
+    expect(source).not.toContain("animate-none");
+  });
 });

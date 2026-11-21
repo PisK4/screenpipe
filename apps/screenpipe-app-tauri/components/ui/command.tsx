@@ -37,11 +37,7 @@ interface CommandDialogProps extends DialogProps {}
 const CommandDialog = ({ children, ...props }: CommandDialogProps) => {
   return (
     <Dialog {...props}>
-      <DialogContent
-        className="overflow-hidden p-0 shadow-lg data-[state=closed]:animate-none data-[state=open]:animate-none"
-        overlayStyle={{ animation: "none" }}
-        style={{ animation: "none", opacity: 1 }}
-      >
+      <DialogContent className="overflow-hidden p-0 shadow-lg">
         <DialogTitle className="sr-only">Command menu</DialogTitle>
         <DialogDescription className="sr-only">
           Search and run screenpipe actions

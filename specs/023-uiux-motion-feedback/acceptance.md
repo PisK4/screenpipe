@@ -18,7 +18,9 @@ SDD 008 落地已交付 Ask 右栏（M01）、引用展开（M03）、发送按�
 - `components/settings/connection-detail-viewport.tsx`：同上。
 - `components/activity-ledger.tsx`：宽窗活动详情 aside 增加同类入场。
 - `components/file-viewer.tsx`：内容存在时根容器增加同类入场。
-- 测试：扩展两个详情视口测试与活动详情测试；新增 `components/__tests__/motion-feedback-contract.test.ts`。
+- `components/chat/standalone/message-content.tsx`：执行步骤 chevron 从图标瞬时替换改为单个 `ChevronRight` + `rotate-90` 150ms 过渡。
+- `components/ui/command.tsx`：移除 `animate-none` 与内联 `animation: none`，恢复共享 Dialog 的 150ms opacity 淡入。
+- 测试：扩展两个详情视口测试与活动详情测试；新增 `components/__tests__/motion-feedback-contract.test.ts`（5 项）。
 
 ## 验证结果
 
@@ -31,10 +33,14 @@ bun x vitest run --config vitest.config.ts \
   components/__tests__/motion-feedback-contract.test.ts \
   components/ui/shared-controls.test.tsx \
   components/__tests__/reduced-motion.test.ts \
-  components/__tests__/dialog-motion.test.tsx
+  components/__tests__/dialog-motion.test.tsx \
+  components/__tests__/command-palette.test.tsx \
+  components/chat/standalone/message-content.activity-icons.test.tsx \
+  components/chat/standalone/message-content.repeated-tools.test.tsx \
+  components/chat/standalone/message-content.agent-action.test.tsx
 ```
 
-结果：7 个测试文件、88 项通过，退出码 0。Vitest 输出既有 Vite CJS Node API 弃用提示，不影响结果。
+结果：11 个测试文件、114 项通过，退出码 0。Vitest 输出既有 Vite CJS Node API 弃用提示，不影响结果。
 
 ```bash
 bun run typecheck
@@ -51,5 +57,5 @@ git diff --check
 ## 未运行与边界
 
 - 未运行浏览器 mock、真实 App、WebKit 或录屏；不能声称实际观感、帧率、耗电或 WebKit 表现已改善。
-- Tabs 移动指示、命令面板动画、侧栏选中指示未实现：前两项需设计决定，命令面板自 `effae801c9` 起被有意 `animate-none`，原因未记录。均记 `not-run` / `deferred`。
+- Tabs 移动指示与侧栏选中指示未实现：两者都会改变现有视觉结构，需单独设计决定，记 `deferred`。
 - 组件测试只证明类名与开关语义，不证明动画在真实渲染中的中间帧。

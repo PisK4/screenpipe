@@ -9,11 +9,11 @@
 
 - **代码基线**：`b9126e439fb1a189e0ec2c297eef4afa602931c8`（SDD 008 已合入 Master-2，31/32 任务；T030 F9 原生焦点仍 blocked）。
 - **所属阶段**：SDD 008 之后的动效补足切片，不重开设计方向。
-- **覆盖模块**：`apps/screenpipe-app-tauri/components/` 的 Toast、Progress、Pipes 详情视口、连接详情视口、文件查看器。
+- **覆盖模块**：`apps/screenpipe-app-tauri/components/` 的 Toast、Progress、Pipes 详情视口、连接详情视口、活动详情、文件查看器、聊天执行步骤 chevron、命令面板。
 - **来源与前序规格**：SDD 008 `specs/008-uiux-design-system-refresh/`；017 交互状态反馈；`docs/DESIGN.md:225-247`。
 - **已确认决定**：SDD 008 已交付 Ask 右栏（M01）、引用展开（M03）、发送按钮（M05）的 150ms 与 reduced-motion；本切片不重复这些。
 - **非目标**：不新增依赖、不引入第二套组件库、不改业务状态、不碰录制/音频/SQLite/授权/隐私、不做全局 `transition-all`、不做页面级转场、不改原生子窗口几何。
-- **暂缓项**：Tabs 移动指示（需设计决定）、命令面板动画（008 前被有意禁用，原因未记录）、侧栏选中指示（设计决定）。
+- **暂缓项**：Tabs 移动指示与侧栏选中指示（均需设计决定，且会改变现有视觉结构）。
 
 ## User Scenarios & Testing
 

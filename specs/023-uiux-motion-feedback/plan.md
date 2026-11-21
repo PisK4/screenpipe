@@ -16,7 +16,10 @@
 | `components/ui/progress.tsx:21` | `transition-all` → `transition-transform duration-150` | 设置页进度、上传进度 |
 | `components/settings/pipe-detail-viewport.tsx:170` | 打开的 `<aside>` 增加 `animate-in fade-in-0 duration-150 motion-reduce:animate-none` | `pipes-section.tsx`；现有测试 `__tests__/pipe-detail-viewport.test.tsx` |
 | `components/settings/connection-detail-viewport.tsx:162` | 同上 | `connections-section.tsx`；现有测试 `__tests__/connection-detail-viewport.test.tsx` |
-| `components/file-viewer.tsx:287` | 内容存在时根容器增加 `animate-in fade-in-0 duration-150 motion-reduce:animate-none` | 文件查看器调用方；无独立测试，新增源码合同测试 |
+| `components/file-viewer.tsx:287` | 内容存在时根容器增加 `animate-in fade-in-0 duration-150 motion-reduce:animate-none` | 文件查看器调用方；新增源码合同测试 |
+| `components/activity-ledger.tsx:2350` | 宽窗活动详情 aside 增加同类入场 | 活动详情测试 `activity-ledger.test.tsx` |
+| `components/chat/standalone/message-content.tsx:616,1524` | 执行步骤 chevron 改为单个 `ChevronRight` + `rotate-90` 150ms 过渡 | 6 个 message-content 定向测试 |
+| `components/ui/command.tsx:40` | 恢复 Dialog 默认 150ms opacity 淡入，不再 `animate-none` | `command-palette.test.tsx` |
 
 ## 设计约束
 
@@ -24,7 +27,7 @@
 - 宽窗详情是 grid 列宽变化，不做宽高动画；只让内容淡入。
 - 文件查看器只在内容出现时应用入场类，skeleton 不加。
 - 不触碰 `app/globals.css` 全局 reduced-motion 规则。
-- Tabs、命令面板、侧栏指示本切片不做，理由见 spec 非目标。
+- Tabs 与侧栏的移动指示本切片不做：会改变现有视觉结构，需单独设计决定。
 
 ## 测试策略
 
