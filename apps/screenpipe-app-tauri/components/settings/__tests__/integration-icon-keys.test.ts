@@ -60,6 +60,22 @@ describe("INK_INTEGRATION_ICONS", () => {
   });
 });
 
+describe("IntegrationIcon fallback", () => {
+  it("renders the Send glyph for unknown brands without replacing known marks", () => {
+    const unknown = renderToStaticMarkup(
+      createElement(IntegrationIcon, { icon: "unknown-provider", className: "" }),
+    );
+    const known = renderToStaticMarkup(
+      createElement(IntegrationIcon, { icon: "slack", className: "" }),
+    );
+
+    expect(unknown).toContain("lucide-send");
+    expect(unknown).toContain("text-muted-foreground");
+    expect(known).not.toContain("lucide-send");
+    expect(known).toContain("#E01E5A");
+  });
+});
+
 // Brand colours are fixed, so a dark mark (Sentry's #362D59) all but vanishes
 // on the dark canvas. Logos drawn with flat fills must reach 3:1 against it
 // somewhere, or carry the light plate dark mode gives such marks.

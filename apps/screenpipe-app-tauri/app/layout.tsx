@@ -26,7 +26,7 @@ import {
   writeBrowserLogNow,
 } from "@/lib/logging/browser-log";
 
-const inter = Inter({ subsets: ["latin"] });
+const inter = Inter({ subsets: ["latin"], variable: "--font-ui" });
 const workflowHeading = Space_Grotesk({ subsets: ["latin"], variable: "--font-workflow-heading", display: "swap" });
 
 function WebviewGestureControls() {
@@ -283,7 +283,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className={`${inter.className} ${workflowHeading.variable} scrollbar-hide ${usesTransparentWindowBackground ? "bg-transparent" : ""}`}>
+      <body className={`${inter.className} ${inter.variable} ${workflowHeading.variable} font-sans scrollbar-hide ${usesTransparentWindowBackground ? "bg-transparent" : ""}`}>
         {/* Providers sits INSIDE <body> so the body element is present in
             both the static export and the first client render. With Providers
             wrapping <body>, gating Providers' children on a post-mount flag

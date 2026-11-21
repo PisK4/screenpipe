@@ -2,7 +2,7 @@
 
 - **分支**：`feature/uiux-design-system-plan`
 - **创建日期**：2026-11-19
-- **状态**：规划中；本轮只交付设计与实施计划，不改产品界面
+- **状态**：本文件保留原规划基线和设计合同。SDD 007/022 后的实现范围见 [Master-2 收敛计划](implementation-master2.md)，当前结果见 [验收](acceptance.md)。
 - **输入**：用户要求系统评估并规划前端 UI/UX 重构；明确 A/B/C 只是方案比较，不作为给用户切换的产品功能。
 
 ## Baseline & Scope

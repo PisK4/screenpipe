@@ -220,6 +220,34 @@ describe("ReplayStrip", () => {
     expect(container.querySelector("audio, video")).toBeNull();
   });
 
+  it("keeps the full transcript available when the replay caption is clamped", async () => {
+    const longTranscript = "https://example.test/" + "long-transcript-segment-".repeat(20);
+    mocks.fetchMeetingAudio.mockResolvedValue([
+      {
+        audioChunkId: 10,
+        audioFilePath: "/tmp/repro.wav",
+        speakerId: null,
+        speakerName: "me",
+        deviceType: "input",
+        isInput: true,
+        transcription: longTranscript,
+        timestamp: transcriptAt,
+      },
+    ]);
+
+    render(
+      <ReplayStrip
+        meetingId={42}
+        segments={[]}
+        timeRange={{ start: meetingStart, end: meetingEnd }}
+      />,
+    );
+
+    const caption = await screen.findByTitle(longTranscript);
+    expect(caption).toHaveTextContent(longTranscript);
+    expect(caption.className).toContain("[overflow-wrap:anywhere]");
+  });
+
   it("reserves a separate row for controls below the captured frame", async () => {
     mocks.fetchFrameSamples.mockResolvedValue([
       { frameId: 1, timestamp: transcriptAt },

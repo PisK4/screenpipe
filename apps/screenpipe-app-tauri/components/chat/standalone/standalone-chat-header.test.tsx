@@ -89,5 +89,11 @@ describe("StandaloneChatHeader", () => {
     expect(
       screen.queryByTestId("chat-header-tab-spacer"),
     ).not.toBeInTheDocument();
+    const historyButton = screen.getByRole("button", { name: "Chat history" });
+    expect(historyButton).toHaveAttribute("aria-label", "Chat history");
+    expect(historyButton.querySelector("svg")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
   });
 });

@@ -8,7 +8,6 @@ import { open as openUrl } from "@tauri-apps/plugin-shell";
 import {
   Activity,
   ChevronDown,
-  ChevronUp,
   Database,
   ExternalLink,
   FileText,
@@ -121,9 +120,9 @@ export function SourceCitationFooter({ citations, className, onOpenFile }: Sourc
         aria-expanded={expanded}
       >
         {expanded ? (
-          <ChevronUp className="h-3.5 w-3.5 shrink-0" />
+          <ChevronDown className="h-3.5 w-3.5 shrink-0 rotate-180 transition-transform duration-150 motion-reduce:transition-none" />
         ) : (
-          <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+          <ChevronDown className="h-3.5 w-3.5 shrink-0 transition-transform duration-150 motion-reduce:transition-none" />
         )}
         <span className="shrink-0 font-medium">{label}</span>
         {!expanded && preview && (
@@ -135,7 +134,7 @@ export function SourceCitationFooter({ citations, className, onOpenFile }: Sourc
       </button>
 
       {expanded && (
-        <div className="mt-2 grid gap-1.5">
+        <div className="mt-2 grid gap-1.5 animate-in fade-in-0 slide-in-from-top-1 duration-150 motion-reduce:animate-none">
           {citations.map((citation, index) => (
             <SourceCitationRow
               key={citationRowKey(citation, index)}
@@ -185,7 +184,9 @@ function SourceCitationRow({
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex min-w-0 items-center gap-1.5">
-          <span className="truncate font-medium text-foreground/80">{citation.title}</span>
+          <span className="truncate font-medium text-foreground/80" title={citation.title}>
+            {citation.title}
+          </span>
           <span className="shrink-0 rounded border border-border/50 px-1 py-0.5 text-[10px] font-medium normal-case leading-none text-muted-foreground/75">
             {kindLabel}
           </span>

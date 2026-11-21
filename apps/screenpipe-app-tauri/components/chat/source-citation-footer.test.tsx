@@ -45,6 +45,25 @@ describe("SourceCitationFooter", () => {
     expect(duplicateKeyErrors).toEqual([]);
   });
 
+  it("expands citations with a short reduced-motion-safe entrance", () => {
+    render(
+      <SourceCitationFooter
+        citations={[
+          { id: "source-one", kind: "file", title: "First source" },
+          { id: "source-two", kind: "file", title: "Second source" },
+        ]}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("source-citation-toggle"));
+
+    const list = screen.getByText("First source").closest("div.mt-2");
+    expect(list).toHaveClass("animate-in", "duration-150", "motion-reduce:animate-none");
+    expect(
+      screen.getByTestId("source-citation-toggle").querySelector("svg"),
+    ).toHaveClass("rotate-180");
+  });
+
   it("uses the Perplexity icon for Perplexity connector sources", () => {
     const { container } = render(
       <SourceCitationFooter
@@ -135,5 +154,19 @@ describe("SourceCitationFooter", () => {
 
     // Without an onOpenFile handler the row stays a plain, unclickable card.
     expect(screen.queryByTestId("source-citation-file")).toBeNull();
+  });
+
+  it("keeps the complete source title available when the row is narrow", () => {
+    const title = "https://example.com/" + "very-long-source-name-".repeat(20);
+
+    render(
+      <SourceCitationFooter
+        citations={[{ id: "long-source", kind: "web", title }]}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /1 source/i }));
+
+    expect(screen.getByText(title)).toHaveAttribute("title", title);
   });
 });

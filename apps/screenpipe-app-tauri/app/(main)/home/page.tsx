@@ -1316,7 +1316,7 @@ function HomeContent() {
                   aria-label={sidebarCollapsed ? ui("Expand sidebar") : ui("Collapse sidebar")}
                   data-announcement-anchor="top-sidebar-toggle"
                   className={cn(
-                    "p-1 rounded-md transition-colors",
+                    "rounded-md p-1 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-signal motion-reduce:transition-none",
                     sidebarCollapsed && activeSection === "timeline"
                       ? "backdrop-blur-sm bg-background/80 shadow-sm text-muted-foreground hover:text-foreground hover:bg-background"
                       : isTranslucent ? "vibrant-nav-item" : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
@@ -1369,7 +1369,7 @@ function HomeContent() {
                     data-testid="nav-meetings"
                     data-announcement-anchor="top-meetings"
                     className={cn(
-                      "relative p-1 rounded-md transition-colors",
+                      "relative rounded-md p-1 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-signal motion-reduce:transition-none",
                       activeSection === "meetings"
                         ? isTranslucent
                           ? "vibrant-nav-active"

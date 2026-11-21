@@ -558,6 +558,7 @@ const E2E_COMMANDS: &[&str] = &[
     "owned_browser_detach",
     "owned_browser_tab_control",
     "owned_browser_tab_snapshot",
+    "e2e_chat_window_state",
     "inject_db_hard_fault",
     "inject_db_transient_fault",
     "recover_meeting_from_db_wedge",

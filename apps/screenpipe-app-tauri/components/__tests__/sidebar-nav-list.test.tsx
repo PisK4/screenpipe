@@ -97,6 +97,21 @@ describe("SidebarNavList", () => {
     );
   });
 
+  it("keeps the active row and its options trigger keyboard-focusable", () => {
+    renderList();
+    const activeRow = screen.getByTestId("nav-home");
+    const options = screen.getByTestId("nav-home-options");
+
+    activeRow.focus();
+    expect(document.activeElement).toBe(activeRow);
+    expect(activeRow).toHaveClass("focus-visible:ring-signal");
+
+    options.focus();
+    expect(document.activeElement).toBe(options);
+    expect(options).toHaveAccessibleName("Chat options");
+    expect(options).toHaveClass("focus-visible:ring-signal");
+  });
+
   it("selects a section on click", () => {
     const handlers = renderList();
     fireEvent.click(screen.getByTestId("nav-brain"));

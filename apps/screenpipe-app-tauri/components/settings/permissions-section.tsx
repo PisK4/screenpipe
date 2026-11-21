@@ -264,7 +264,7 @@ function RequiredPermissions() {
 
   return (
     <div className="space-y-2" data-testid="permissions-required">
-      <h2 className="text-xs font-semibold text-muted-foreground normal-case tracking-wider px-1">
+      <h2 className="px-1 text-sm font-semibold text-foreground">
         Required
       </h2>
       {rows.map((row) => {
@@ -430,7 +430,7 @@ export function PermissionsSection() {
       <RequiredPermissions />
 
       <div className="space-y-2" data-testid="permissions-optional">
-        <h2 className="text-xs font-semibold text-muted-foreground normal-case tracking-wider px-1">
+        <h2 className="px-1 text-sm font-semibold text-foreground">
           Optional
         </h2>
         <InputMonitoringPermissionRow />

@@ -1649,17 +1649,17 @@ export function BrowserSidebar({
                     onClick={() => void moveHistory("back")}
                     title={ui("Back")}
                     aria-label={ui("Browser back")}
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                   >
-                    <ChevronLeft className="h-3.5 w-3.5" />
+                    <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                   <button
                     onClick={() => void moveHistory("forward")}
                     title={ui("Forward")}
                     aria-label={ui("Browser forward")}
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                   >
-                    <ChevronRight className="h-3.5 w-3.5" />
+                    <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                   <form className="min-w-0 flex-1" onSubmit={submitAddress}>
                     <input
@@ -1679,18 +1679,18 @@ export function BrowserSidebar({
                       onClick={openCookieMenu}
                       title={ui("Browser session cookies")}
                       aria-label={ui("Browser session cookies")}
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     >
-                      <Cookie className="h-3.5 w-3.5" />
+                      <Cookie className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   )}
                   <button
                     onClick={reload}
                     title={ui("Reload")}
                     aria-label={ui("Reload page")}
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                   >
-                    <RotateCw className="h-3.5 w-3.5" />
+                    <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                   {loading && (
                     <div

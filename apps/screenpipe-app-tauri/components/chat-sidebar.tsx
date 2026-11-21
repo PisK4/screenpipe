@@ -3073,6 +3073,10 @@ export function SidebarChatRow({
 }: ChatRowProps) {
 
   const ui = useGT();
+  const displayTitle =
+    session.streamingTitle ||
+    (isInjectedTitle(session.title) ? undefined : session.title) ||
+    ui("Untitled");
   const isLive =
     session.status === "streaming" ||
     session.status === "thinking" ||
@@ -3151,8 +3155,7 @@ export function SidebarChatRow({
       <ContextMenuTrigger asChild disabled={!canShowActions}>
     <div
       className={cn(
-        "group relative flex items-center gap-2 border-l-2 px-2.5 py-1 rounded-md select-none",
-        "transition-colors",
+        "group relative flex min-h-8 items-center gap-2 rounded-md border-l-2 px-2.5 py-1.5 select-none transition-colors duration-150 motion-reduce:transition-none",
         isCurrent
           ? "border-foreground bg-foreground/[0.08] text-foreground"
           : disableHover
@@ -3169,7 +3172,7 @@ export function SidebarChatRow({
     >
       <button
         type="button"
-        className="min-w-0 flex-1 flex items-center gap-2 text-left disabled:cursor-not-allowed"
+        className="min-w-0 flex-1 flex items-center gap-2 rounded-sm text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-signal disabled:cursor-not-allowed"
         aria-current={isCurrent ? "page" : undefined}
         onClick={() => {
           setOpenConversationMenuId?.(null);
@@ -3200,17 +3203,18 @@ export function SidebarChatRow({
         <span className="min-w-0 flex-1">
           <span
             className={cn(
-            "block truncate text-xs font-normal",
-            isUnread
-              ? "font-medium text-foreground"
-              : isCurrent
+              "block truncate text-xs font-normal",
+              isUnread
                 ? "font-medium text-foreground"
-                : tone === "subtle"
-                  ? "sidebar-text-tertiary"
-                : "sidebar-text-secondary"
-          )}
+                : isCurrent
+                  ? "font-medium text-foreground"
+                  : tone === "subtle"
+                    ? "sidebar-text-tertiary"
+                    : "sidebar-text-secondary"
+            )}
+            title={displayTitle}
           >
-            {session.streamingTitle || (isInjectedTitle(session.title) ? undefined : session.title) || ui("Untitled")}
+            {displayTitle}
           </span>
         </span>
         <span className="ml-1 h-4 w-10 shrink-0 relative flex items-center justify-end">

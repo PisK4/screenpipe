@@ -279,7 +279,9 @@ function MergePreviewRow({ meeting }: { meeting: MeetingRecord }) {
   const title = meeting.title?.trim() || titleFromApp(meeting.meeting_app, message);
   return (
     <div className="flex items-center gap-3">
-      <span className="text-foreground truncate">{title}</span>
+      <span className="text-foreground truncate" title={title}>
+        {title}
+      </span>
       <span className="ml-auto text-[11px] tabular-nums">
         {formatDuration(meeting.meeting_start, meeting.meeting_end, message)}
       </span>
@@ -407,9 +409,14 @@ function PastMeetingRow({
         </div>
 
         <div className="flex-1 min-w-0 flex items-baseline gap-2">
-          <span className="text-sm text-foreground truncate">{title}</span>
+          <span className="text-sm text-foreground truncate" title={title}>
+            {title}
+          </span>
           {meeting.attendees && (
-            <span className="text-[11px] text-muted-foreground/70 truncate hidden sm:inline">
+            <span
+              className="text-[11px] text-muted-foreground/70 truncate hidden sm:inline"
+              title={firstAttendee(meeting.attendees)}
+            >
               {firstAttendee(meeting.attendees)}
             </span>
           )}

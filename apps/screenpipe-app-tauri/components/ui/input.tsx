@@ -21,8 +21,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       <input
         type={type}
         className={cn(
-          // Command-line aesthetic with a compact soft-industrial control radius.
-          "flex h-10 w-full rounded-md border border-border bg-input px-3 py-2 text-sm font-mono ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-mono placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-foreground disabled:cursor-not-allowed disabled:opacity-50 caret-foreground",
+          // 输入控件默认使用正文字体；技术字段由调用方显式指定等宽字体。
+          "flex h-10 w-full rounded-md border border-border bg-input px-3 py-2 text-sm font-sans ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-sans placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-2 aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive disabled:cursor-not-allowed disabled:opacity-50 caret-foreground",
           className
         )}
         ref={ref}

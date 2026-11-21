@@ -5,13 +5,8 @@
 
 import * as React from "react";
 import { open as openUrl } from "@tauri-apps/plugin-shell";
-import { FileText, Settings2 } from "lucide-react";
+import { FileText, PanelRightClose, PanelRightOpen, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
 import {
   Tooltip,
@@ -30,6 +25,11 @@ import {
 } from "@/lib/timeline-navigation";
 import { cn } from "@/lib/utils";
 import { useGT } from "gt-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 
 interface ChatInspectorProps {
@@ -38,58 +38,170 @@ interface ChatInspectorProps {
   onOpenFile: (path: string) => void;
 }
 
-interface ChatInspectorPopoverProps extends ChatInspectorProps {
+interface ChatInspectorToggleProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  hasContent: boolean;
+  controlsId: string;
+  buttonRef?: React.Ref<HTMLButtonElement>;
 }
 
-export function ChatInspectorPopover({
+interface ChatInspectorPanelProps extends ChatInspectorProps {
+  open: boolean;
+  onClose: () => void;
+  isNarrow: boolean;
+  returnFocusRef?: React.RefObject<HTMLButtonElement>;
+}
+
+export const CHAT_INSPECTOR_NARROW_QUERY = "(max-width: 1023px)";
+
+export function useChatInspectorNarrow() {
+  const [isNarrow, setIsNarrow] = React.useState(false);
+
+  React.useEffect(() => {
+    const media = window.matchMedia(CHAT_INSPECTOR_NARROW_QUERY);
+    const update = () => setIsNarrow(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+
+  return isNarrow;
+}
+
+export function ChatInspectorToggle({
   open,
   onOpenChange,
-  outputs,
-  sources,
-  onOpenFile,
-}: ChatInspectorPopoverProps) {
+  hasContent,
+  controlsId,
+  buttonRef,
+}: ChatInspectorToggleProps) {
 
   const ui = useGT();
   // Keep the control out of the toolbar until there is something to inspect,
   // while still mounting it when an explicit action such as `/inspector`
   // opens the empty state.
-  if (!open && outputs.length === 0 && sources.length === 0) return null;
+  if (!open && !hasContent) return null;
 
   return (
-    <Popover open={open} onOpenChange={onOpenChange}>
-      <PopoverTrigger asChild>
+    <Button
+      ref={buttonRef}
+      type="button"
+      variant="ghost"
+      size="icon"
+      className={cn(
+        "h-8 w-8 focus-visible:ring-1 focus-visible:ring-signal motion-reduce:transition-none",
+        open && "bg-muted text-foreground",
+      )}
+      title={ui("Toggle pinned summary")}
+      aria-label={ui("Toggle pinned summary")}
+      aria-expanded={open}
+      aria-controls={controlsId}
+      aria-pressed={open}
+      onMouseDown={(event) => event.stopPropagation()}
+      onClick={(event) => {
+        event.stopPropagation();
+        onOpenChange(!open);
+      }}
+    >
+      {open ? <PanelRightClose className="h-4 w-4" /> : <PanelRightOpen className="h-4 w-4" />}
+    </Button>
+  );
+}
+
+export function ChatInspectorPanel({
+  open,
+  onClose,
+  outputs,
+  sources,
+  onOpenFile,
+  isNarrow,
+  returnFocusRef,
+}: ChatInspectorPanelProps) {
+  const ui = useGT();
+  const closeAndRestoreFocus = React.useCallback(() => {
+    onClose();
+    requestAnimationFrame(() => returnFocusRef?.current?.focus());
+  }, [onClose, returnFocusRef]);
+
+  if (isNarrow) {
+    return (
+      <Dialog
+        open={open}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) closeAndRestoreFocus();
+        }}
+      >
+        <DialogContent
+          id="chat-context-panel"
+          hideCloseButton
+          aria-describedby={undefined}
+          overlayClassName="bg-black/20"
+          className="flex h-[min(36rem,calc(100dvh-2rem))] max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-sm flex-col gap-0 overflow-hidden p-0"
+        >
+          <header className="flex h-10 shrink-0 items-center justify-between border-b border-border px-3">
+            <DialogTitle className="text-xs font-medium">{ui("Pinned summary")}</DialogTitle>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7"
+              aria-label={ui("Close context panel")}
+              onClick={closeAndRestoreFocus}
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </header>
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <ChatInspector
+              outputs={outputs}
+              sources={sources}
+              onOpenFile={onOpenFile}
+            />
+          </div>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
+  return (
+    <aside
+      id="chat-context-panel"
+      data-testid="chat-context-panel"
+      aria-label={ui("Pinned summary")}
+      hidden={!open}
+      className={cn(
+        "min-h-0 shrink-0 flex-col border-l border-border bg-background",
+        open && "flex w-[min(352px,32vw)] min-w-64 max-w-[352px]",
+      )}
+    >
+      <header className="flex h-10 shrink-0 items-center justify-between border-b border-border px-3">
+        <h2 className="text-xs font-medium">{ui("Pinned summary")}</h2>
         <Button
           type="button"
           variant="ghost"
           size="icon"
-          className={cn(
-            "h-7 w-7",
-            open && "bg-muted ring-2 ring-primary ring-offset-1 ring-offset-background",
-          )}
-          title={ui("Toggle pinned summary")}
-          aria-label={ui("Toggle pinned summary")}
-          aria-pressed={open}
-          onMouseDown={(event) => event.stopPropagation()}
-          onClick={(event) => event.stopPropagation()}
+          className="h-7 w-7"
+          aria-label={ui("Close context panel")}
+          onClick={closeAndRestoreFocus}
         >
-          <Settings2 className="h-4 w-4" />
+          <X className="h-4 w-4" />
         </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        align="end"
-        sideOffset={8}
-        className="w-[22rem] max-w-[calc(100vw-2rem)] rounded-lg p-0 shadow-xl"
-        onInteractOutside={(event) => event.preventDefault()}
+      </header>
+      <div
+        data-testid="chat-inspector-content"
+        className={cn(
+          "min-h-0 flex-1 overflow-y-auto",
+          open && "animate-in fade-in-0 slide-in-from-right-1 duration-150 motion-reduce:animate-none",
+        )}
       >
         <ChatInspector
           outputs={outputs}
           sources={sources}
           onOpenFile={onOpenFile}
         />
-      </PopoverContent>
-    </Popover>
+      </div>
+    </aside>
   );
 }
 
@@ -104,7 +216,7 @@ export function ChatInspector({
     <div
       role="region"
       aria-label={ui("Pinned summary")}
-      className="max-h-[min(34rem,calc(100vh-5rem))] overflow-y-auto"
+      className="overflow-y-auto"
     >
       <div className="px-4 pb-2 pt-3">
         <h2 className="text-sm font-medium">Outputs</h2>

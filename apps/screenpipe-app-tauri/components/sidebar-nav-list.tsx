@@ -94,7 +94,7 @@ export type SidebarCustomizationMenuProps = Pick<
 };
 
 const ITEM_CLS =
-  "flex cursor-pointer items-center gap-2 text-xs [&>svg]:h-3 [&>svg]:w-3 [&>svg]:text-muted-foreground";
+  "flex cursor-pointer items-center gap-2 rounded-sm text-xs transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-signal motion-reduce:transition-none [&>svg]:h-3 [&>svg]:w-3 [&>svg]:text-muted-foreground";
 
 function rowClassName(isActive: boolean, isTranslucent: boolean) {
   return cn(
@@ -353,7 +353,7 @@ export function SidebarCustomizationMenu({
           data-testid="sidebar-options"
           data-announcement-anchor="top-sidebar-options"
           className={cn(
-            "rounded-md p-1 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-signal",
+            "rounded-md p-1 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-signal motion-reduce:transition-none",
             isTranslucent
               ? "vibrant-nav-item"
               : "text-muted-foreground hover:bg-muted/50 hover:text-foreground",

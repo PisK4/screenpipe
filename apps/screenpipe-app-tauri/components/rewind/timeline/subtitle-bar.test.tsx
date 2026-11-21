@@ -55,4 +55,13 @@ describe("timeline captions from live meeting audio", () => {
     expect(screen.getByText("“Arrived after the frame”")).toBeInTheDocument();
     expect(mergeTimelineAudioUpdate(updated, new Date(now).toISOString(), update)).toBe(updated);
   });
+
+  it("keeps long caption values inside the timeline and exposes the full text", () => {
+    const longText = "https://example.test/" + "very-long-segment-".repeat(20);
+    render(<SubtitleBar frames={[frame(0, [audio(longText)])]} currentIndex={0} />);
+
+    const caption = screen.getByTitle(longText);
+    expect(caption).toHaveTextContent(`“${longText}”`);
+    expect(caption.className).toContain("[overflow-wrap:anywhere]");
+  });
 });

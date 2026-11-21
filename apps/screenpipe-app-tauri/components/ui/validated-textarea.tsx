@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect, useMemo, useRef } from "react";
+import React, { useState, useCallback, useEffect, useMemo, useRef, useId } from "react";
 import { Textarea, TextareaProps } from "./textarea";
 import { Label } from "./label";
 import { cn } from "@/lib/utils";
@@ -37,6 +37,7 @@ export const ValidatedTextarea = React.forwardRef<HTMLTextAreaElement, Validated
     maxLength,
     minLength,
     className,
+    onBlur,
     ...props
   }, ref) => {
   const ui = useGT();
@@ -44,6 +45,8 @@ export const ValidatedTextarea = React.forwardRef<HTMLTextAreaElement, Validated
     const [validationResult, setValidationResult] = useState<FieldValidationResult>({ isValid: true });
     const [isTouched, setIsTouched] = useState(false);
     const innerRef = useRef<HTMLTextAreaElement | null>(null);
+    const generatedId = useId();
+    const textareaId = props.id || `validated-textarea-${generatedId}`;
 
     // Sync external value changes into the field, but never while the user
     // is focused in it: their keystrokes reach the parent through a
@@ -145,10 +148,17 @@ export const ValidatedTextarea = React.forwardRef<HTMLTextAreaElement, Validated
       return "text-muted-foreground";
     };
 
+    const message = getMessage();
+    const invalid = isTouched && !validationResult.isValid;
+    const messageId = `${textareaId}-message`;
+    const describedBy = [props["aria-describedby"], message ? messageId : undefined]
+      .filter(Boolean)
+      .join(" ") || undefined;
+
     return (
       <div className="space-y-2">
         {label && (
-          <Label htmlFor={props.id} className="flex items-center gap-1">
+          <Label htmlFor={textareaId} className="flex items-center gap-1">
             {label}
             {required && <span className="text-destructive">*</span>}
           </Label>
@@ -158,9 +168,15 @@ export const ValidatedTextarea = React.forwardRef<HTMLTextAreaElement, Validated
           <Textarea
             ref={setRefs}
             {...props}
+            id={textareaId}
+            aria-invalid={invalid || props["aria-invalid"] || undefined}
+            aria-describedby={describedBy}
             value={value}
             onChange={handleChange}
-            onBlur={() => setIsTouched(true)}
+            onBlur={(event) => {
+              setIsTouched(true);
+              onBlur?.(event);
+            }}
             className={cn(
               getTextareaVariant(),
               showValidationIcon && "pr-10",
@@ -185,9 +201,9 @@ export const ValidatedTextarea = React.forwardRef<HTMLTextAreaElement, Validated
           )}
         </div>
 
-        {getMessage() && (
-          <p className={cn("text-sm", getMessageColor())}>
-            {getMessage()}
+        {message && (
+          <p id={messageId} className={cn("text-sm", getMessageColor())}>
+            {message}
             {maxLength && (
               <span className="float-right text-muted-foreground">
                 {value.length}/{maxLength}

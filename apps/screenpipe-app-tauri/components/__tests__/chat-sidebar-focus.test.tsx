@@ -104,6 +104,25 @@ describe("SidebarChatRow current conversation", () => {
     expect(screen.queryByText("Current")).toBeNull();
   });
 
+  it("keeps the complete long title available to assistive and pointer users", () => {
+    const title = "中文会话" + "very-long-provider-session-".repeat(12);
+    renderRow(false, "idle", { title });
+
+    expect(screen.getByText(title)).toHaveAttribute("title", title);
+  });
+
+  it("keeps the current conversation visibly focused by keyboard", () => {
+    renderRow(true);
+    const button = screen.getByRole("button", {
+      name: /focused conversation current/i,
+    });
+
+    button.focus();
+
+    expect(document.activeElement).toBe(button);
+    expect(button).toHaveClass("focus-visible:ring-signal");
+  });
+
   it("keeps live activity visible on the focused chat", () => {
     renderRow(true, "streaming");
 

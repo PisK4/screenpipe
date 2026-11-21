@@ -81,6 +81,7 @@ import { AiToolsCard } from "./ai-tools-card";
 import { GrokBotPanel } from "./grokbot-panel";
 import { isGrokBotDetected, isGrokBotConnected } from "@/lib/grokbot-connection";
 import { CursorLogo } from "./tool-logos";
+import { ConnectionDetailViewport } from "./connection-detail-viewport";
 
 // ---------------------------------------------------------------------------
 // Utility functions (unchanged)
@@ -896,7 +897,7 @@ export function ListRow({ tile, selected, onClick, onTryInChat }: {
                       e.stopPropagation();
                       onTryInChat?.();
                     }}
-                    className="absolute inset-0 rounded-lg flex items-center justify-center opacity-0 group-hover/row:opacity-100 group-hover/row:bg-muted transition-all"
+                    className="absolute inset-0 rounded-lg flex items-center justify-center opacity-0 group-hover/row:opacity-100 group-hover/row:bg-muted focus-visible:opacity-100 focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 transition-all"
                   >
                     <MessageSquare className="h-4 w-4 text-foreground" />
                   </button>
@@ -3798,6 +3799,7 @@ export function ConnectionsSection({
   const [categoryFilter, setCategoryFilter] = useState(ALL_CONNECTION_CATEGORIES);
 
   const [selected, setSelected] = useState<string | null>(null);
+  const [focusedSelection, setFocusedSelection] = useState(false);
   const [requestedScopeVariant, setRequestedScopeVariant] = useState<{
     connectionId: string;
     scopeVariant: string;
@@ -3819,11 +3821,13 @@ export function ConnectionsSection({
     const pending = sessionStorage.getItem("openConnection");
     if (!pending) return;
     sessionStorage.removeItem("openConnection");
+    setFocusedSelection(false);
     setSelected(pending === "claude-code" ? "claude" : pending);
   }, []);
 
   useEffect(() => {
     if (!focusRequestId) return;
+    setFocusedSelection(true);
     setSelected(focusConnectionId === "claude-code" ? "claude" : focusConnectionId || null);
     setRequestedScopeVariant(
       focusConnectionId && focusScopeVariant
@@ -4489,30 +4493,19 @@ export function ConnectionsSection({
 
   const selectedTile = allTiles.find(t => t.id === selected);
 
-  return (
-    <div className="space-y-5">
-      {!panelOnly && <>
-      {/* Header: title + inline search */}
-      <div className="flex items-center gap-3">
-        <p className="flex-1 text-sm text-muted-foreground">Connect your apps</p>
-        <div className="relative w-52 shrink-0">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-          <Input
-            {...searchInputBehaviorProps}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={ui("Find an app")}
-            className="pl-8 h-8 text-xs"
-          />
-        </div>
-      </div>
+  const selectConnection = (connectionId: string) => {
+    setFocusedSelection(false);
+    setSelected(selected === connectionId ? null : connectionId);
+  };
 
+  const connectionDirectory = (
+    <div className="min-w-0 space-y-5">
       {isDefaultView ? (
         <>
           <div className="space-y-3">
             <AiToolsSpotlight
               selected={selected === "pi-extensions"}
-              onClick={() => setSelected(selected === "pi-extensions" ? null : "pi-extensions")}
+              onClick={() => selectConnection("pi-extensions")}
             />
             <AiToolsCard
               onChanged={() => {
@@ -4523,13 +4516,13 @@ export function ConnectionsSection({
             <SkillsSpotlight
               count={importedSkillsCount}
               selected={selected === "skills"}
-              onClick={() => setSelected(selected === "skills" ? null : "skills")}
+              onClick={() => selectConnection("skills")}
             />
             <McpSpotlight
               enabledCount={customMcpEnabledCount}
               totalCount={customMcpServerCount}
               selected={selected === "custom-mcp"}
-              onClick={() => setSelected(selected === "custom-mcp" ? null : "custom-mcp")}
+              onClick={() => selectConnection("custom-mcp")}
             />
           </div>
 
@@ -4542,7 +4535,7 @@ export function ConnectionsSection({
                     key={tile.id}
                     tile={tile}
                     selected={selected === tile.id}
-                    onClick={() => setSelected(selected === tile.id ? null : tile.id)}
+                    onClick={() => selectConnection(tile.id)}
                     onTryInChat={() => tryInChat(tile)}
                   />
                 ))}
@@ -4559,7 +4552,7 @@ export function ConnectionsSection({
                     key={tile.id}
                     tile={tile}
                     selected={selected === tile.id}
-                    onClick={() => setSelected(selected === tile.id ? null : tile.id)}
+                    onClick={() => selectConnection(tile.id)}
                   />
                 ))}
               </div>
@@ -4595,7 +4588,7 @@ export function ConnectionsSection({
                           key={tile.id}
                           tile={tile}
                           selected={selected === tile.id}
-                          onClick={() => setSelected(selected === tile.id ? null : tile.id)}
+                          onClick={() => selectConnection(tile.id)}
                         />
                       ))}
                     </div>
@@ -4604,7 +4597,6 @@ export function ConnectionsSection({
               )}
             </div>
           </details>
-
         </>
       ) : !integrationsLoaded ? (
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -4618,7 +4610,7 @@ export function ConnectionsSection({
               key={tile.id}
               tile={tile}
               selected={selected === tile.id}
-              onClick={() => setSelected(selected === tile.id ? null : tile.id)}
+              onClick={() => selectConnection(tile.id)}
               onTryInChat={tile.connected ? () => tryInChat(tile) : undefined}
             />
           ))}
@@ -4626,13 +4618,69 @@ export function ConnectionsSection({
       ) : (
         <p className="py-8 text-center text-sm text-muted-foreground">No matching apps</p>
       )}
+    </div>
+  );
 
-      </>}
+  const detailHeader = selectedTile ? (
+    <div className="flex items-center gap-3">
+      <IntegrationIcon icon={selectedTile.icon} />
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="text-sm font-semibold font-sans normal-case">{selectedTile.name}</h3>
+          {selectedTile.id === "apple-calendar" && (
+            <span className="inline-flex items-center gap-1 border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground">
+              <CalendarIcon className="h-2.5 w-2.5" />
+              MacOS
+            </span>
+          )}
+        </div>
+        {selectedTile.connected && (
+          <span className="text-xs text-foreground">
+            {selectedTile.id === "pi-extensions" ? ui("Ready") : ui("Connected")}
+          </span>
+        )}
+      </div>
+    </div>
+  ) : null;
+
+  return (
+    <div className="min-w-0">
+      {!panelOnly && (
+        <ConnectionDetailViewport
+          list={connectionDirectory}
+          listToolbar={(
+            <div className="flex min-w-0 items-center gap-3">
+              <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground">Connect your apps</p>
+              <div className="relative w-52 max-w-[45vw] shrink-0">
+                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                <Input
+                  {...searchInputBehaviorProps}
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder={ui("Find an app")}
+                  className="pl-8 h-8 text-xs"
+                />
+              </div>
+            </div>
+          )}
+          detail={selectedTile ? (
+            <div className="space-y-4">
+              {detailHeader}
+              {renderPanel()}
+            </div>
+          ) : null}
+          detailKey={focusedSelection ? null : selected}
+          hasSelection={!focusedSelection && !!selected && !!selectedTile}
+          detailTitle={ui("Connection details")}
+        />
+      )}
+
       <Dialog
-        open={!!selected && !!selectedTile}
+        open={!!selected && !!selectedTile && (panelOnly || focusedSelection)}
         onOpenChange={(open) => {
           if (!open) {
             setSelected(null);
+            setFocusedSelection(false);
             setRequestedScopeVariant(null);
             onConnectionClose?.();
           }
@@ -4677,14 +4725,11 @@ export function ConnectionsSection({
                   </button>
                 </DialogClose>
               </DialogHeader>
-              <div className="p-4">
-                {renderPanel()}
-              </div>
+              <div className="p-4">{renderPanel()}</div>
             </>
           )}
         </DialogContent>
       </Dialog>
-
     </div>
   );
 }

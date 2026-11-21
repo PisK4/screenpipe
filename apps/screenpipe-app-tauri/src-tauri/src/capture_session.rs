@@ -70,6 +70,10 @@ impl CaptureSession {
         config: &RecordingConfig,
         close_orphaned_meetings_on_start: bool,
     ) -> Result<Self, String> {
+        #[cfg(feature = "e2e")]
+        if crate::e2e::seeds::capture_disabled() {
+            return Err("capture disabled by E2E no-capture seed".into());
+        }
         info!("Starting capture session");
 
         let (shutdown_tx, _) = broadcast::channel::<()>(1);

@@ -56,7 +56,12 @@ export function QueuedPromptsList({
         </span>
       </div>
       <TooltipProvider delayDuration={150}>
-        <div ref={queuedScrollRef} className="max-h-[112px] overflow-y-auto scrollbar-minimal">
+        <div
+          ref={queuedScrollRef}
+          role="list"
+          aria-label={ui("Queued messages")}
+          className="max-h-[112px] overflow-y-auto scrollbar-minimal"
+        >
           {queuedPrompts.map((p, i) => {
             const isBusy = queuedActionPromptId === p.id;
             const queuedDisplay = queuedDisplayById?.[p.id];

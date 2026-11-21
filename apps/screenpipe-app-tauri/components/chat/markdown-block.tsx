@@ -139,7 +139,7 @@ export function MarkdownBlock({
     isUser ? text : sanitizeToolCallXml(text),
   );
   const markdownClassName = cn(
-    "prose prose-sm max-w-full break-words overflow-hidden [word-break:break-word] flex flex-col items-start",
+    "prose prose-sm max-w-full break-words overflow-hidden [overflow-wrap:anywhere] flex flex-col items-start",
     isUser ? "text-foreground dark:prose-invert" : "dark:prose-invert",
     className,
   );

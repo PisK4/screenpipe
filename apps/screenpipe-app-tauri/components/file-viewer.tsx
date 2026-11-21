@@ -115,15 +115,15 @@ function LoadingSkeleton() {
 
 function ErrorState({ message, path }: { message: string; path: string }) {
   return (
-    <div className="font-mono text-[12px] text-foreground/70 max-w-prose">
-      <div className="normal-case tracking-wider text-[10px] mb-2 text-foreground/40">
+    <div className="font-sans text-[12px] text-foreground/70 max-w-prose">
+      <div className="font-sans normal-case tracking-wider text-[10px] mb-2 text-foreground/40">
         Couldn&apos;t open file
       </div>
-      <pre className="whitespace-pre-wrap break-words mb-4">{message}</pre>
+      <pre className="whitespace-pre-wrap break-words mb-4 font-mono">{message}</pre>
       {path && (
         <div className="text-foreground/40 break-all" title={path}>
-          <span className="opacity-60">Looked in: </span>
-          {viewerPathBreadcrumb(path)}
+          <span className="font-sans opacity-60">Looked in: </span>
+          <span className="font-mono">{viewerPathBreadcrumb(path)}</span>
         </div>
       )}
     </div>
@@ -307,7 +307,7 @@ export function ViewerFileContent({
       )}
 
       {content?.kind === "binary" && (
-        <div className="font-mono text-[12px] text-foreground/70 max-w-prose">
+        <div className="font-sans text-[12px] text-foreground/70 max-w-prose">
           <div className="normal-case tracking-wider text-[10px] mb-2 text-foreground/40">
             Binary file · {formatViewerBytes(content.total_bytes)}
           </div>
@@ -317,7 +317,7 @@ export function ViewerFileContent({
           </p>
           <button
             onClick={() => void commands.openNotePath(path)}
-            className="px-3 py-1 text-[10px] tracking-wider normal-case font-mono border border-border bg-foreground/[0.06] hover:bg-foreground hover:text-background transition-colors"
+            className="px-3 py-1 text-[10px] tracking-wider normal-case font-sans border border-border bg-foreground/[0.06] hover:bg-foreground hover:text-background transition-colors"
           >
             Open in default app
           </button>
@@ -325,7 +325,7 @@ export function ViewerFileContent({
       )}
 
       {content?.kind === "text" && content.truncated && (
-        <div className="font-mono text-[10px] tracking-wide normal-case text-foreground/50 mb-3 px-3 py-1 border border-border bg-foreground/[0.04] flex items-center justify-between gap-3">
+        <div className="font-sans text-[10px] tracking-wide normal-case text-foreground/50 mb-3 px-3 py-1 border border-border bg-foreground/[0.04] flex items-center justify-between gap-3">
           <span>
             Showing first {formatViewerBytes(MAX_VIEWER_PREVIEW_BYTES)} · file is{" "}
             {formatViewerBytes(content.total_bytes)}
@@ -340,7 +340,7 @@ export function ViewerFileContent({
       )}
 
       {content?.kind === "text" && content.text === "" && (
-        <div className="font-mono text-[12px] text-foreground/40 italic">
+        <div className="font-sans text-[12px] text-foreground/40 italic">
           (empty file)
         </div>
       )}
@@ -349,7 +349,7 @@ export function ViewerFileContent({
         <article
           data-testid="file-preview-markdown"
           className="prose prose-sm dark:prose-invert max-w-none
-                     prose-headings:font-mono prose-headings:tracking-tight
+                     prose-headings:font-sans prose-headings:tracking-tight
                      prose-pre:p-0 prose-pre:bg-transparent prose-pre:border-0
                      prose-code:before:hidden prose-code:after:hidden"
         >
@@ -454,7 +454,7 @@ export function ViewerFileContent({
         content.text !== "" &&
         detection?.kind === "text" &&
         !canRenderHtml && (
-        <pre className="whitespace-pre-wrap break-words text-[12px] leading-relaxed font-mono">
+        <pre className="whitespace-pre-wrap break-words text-[12px] leading-relaxed font-sans">
           {renderedText}
         </pre>
       )}

@@ -881,7 +881,7 @@ export function PrivacySection() {
 
       {/* Security */}
       <div className="space-y-2">
-        <h2 className="text-xs font-semibold text-muted-foreground normal-case tracking-wider px-1">
+        <h2 className="px-1 text-sm font-semibold text-foreground">
           Security
         </h2>
         <Card className="border-border bg-card">
@@ -1071,7 +1071,7 @@ export function PrivacySection() {
 
       {/* Capture Rules */}
       <div className="space-y-2">
-        <h2 className="text-xs font-semibold text-muted-foreground normal-case tracking-wider px-1">
+        <h2 className="px-1 text-sm font-semibold text-foreground">
           Capture rules
         </h2>
 
@@ -1281,7 +1281,7 @@ export function PrivacySection() {
       {/* Data Protection */}
       <WorkflowSharingControls />
       <div className="space-y-2">
-        <h2 className="text-xs font-semibold text-muted-foreground normal-case tracking-wider px-1">
+        <h2 className="px-1 text-sm font-semibold text-foreground">
           Data protection
         </h2>
         {/* One PII Removal section with two modes — Basic (regex on the
@@ -1588,7 +1588,7 @@ export function PrivacySection() {
       </div>
 
       <div className="space-y-2">
-        <h2 className="text-xs font-semibold text-muted-foreground normal-case tracking-wider px-1">
+        <h2 className="px-1 text-sm font-semibold text-foreground">
           Agent logs
         </h2>
 
@@ -1620,7 +1620,7 @@ export function PrivacySection() {
       </div>
 
       <div className="space-y-2">
-        <h2 className="text-xs font-semibold text-muted-foreground normal-case tracking-wider px-1">
+        <h2 className="px-1 text-sm font-semibold text-foreground">
           Content filters
         </h2>
 

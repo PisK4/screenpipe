@@ -51,6 +51,14 @@ describe("DisplaySection sidebar layout", () => {
 
   afterEach(() => cleanup());
 
+  it("groups appearance controls by theme and window behavior", () => {
+    render(<DisplaySection />);
+
+    expect(
+      screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent),
+    ).toEqual(["Theme & text", "Windows & overlays"]);
+  });
+
   it("leaves timeline visibility to the sidebar menu instead of another toggle", () => {
     render(<DisplaySection />);
     expect(screen.queryByText("Timeline / rewind")).toBeNull();

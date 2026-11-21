@@ -294,7 +294,10 @@ function SubtitleLine({
 					Transcribing…
 				</span>
 			) : (
-				<span className={`text-sm text-muted-foreground flex-1 transition-all duration-200 ${isHovered || isLookahead ? "whitespace-normal" : "whitespace-normal line-clamp-2"}`}>
+				<span
+					title={text}
+					className={`text-sm text-muted-foreground flex-1 break-words [overflow-wrap:anywhere] transition-all duration-200 ${isHovered || isLookahead ? "whitespace-normal" : "whitespace-normal line-clamp-2"}`}
+				>
 					&ldquo;{text}&rdquo;
 				</span>
 			)}

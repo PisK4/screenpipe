@@ -55,6 +55,7 @@ import { Input } from "@/components/ui/input";
 import { PipeTriggerPicker } from "./pipe-trigger-picker";
 import { PipePresetChain } from "./pipe-preset-chain";
 import { ProviderAutomationsPanel } from "./provider-automations-panel";
+import { PipeDetailViewport } from "./pipe-detail-viewport";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   Select,
@@ -213,6 +214,37 @@ export function ScheduledTasksRefreshButton({
         <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
       )}
     </Button>
+  );
+}
+
+export function PipeSelectionClearButton({ onClick }: { onClick: () => void }) {
+  const ui = useGT();
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      className="h-7 w-7"
+      onClick={onClick}
+      aria-label={ui("Clear selection")}
+    >
+      <X className="h-3.5 w-3.5" aria-hidden="true" />
+    </Button>
+  );
+}
+
+export function PipeTaskMoreOptionsTrigger() {
+  const ui = useGT();
+  return (
+    <DropdownMenuTrigger asChild>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="h-7 w-7 shrink-0"
+        aria-label={ui("More options")}
+      >
+        <MoreHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+      </Button>
+    </DropdownMenuTrigger>
   );
 }
 
@@ -2457,14 +2489,7 @@ export function PipesSection() {
             {bulkDeleting ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <Trash2 className="h-3 w-3 mr-1" />}
             Delete
           </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7"
-            onClick={clearSelection}
-          >
-            <X className="h-3.5 w-3.5" />
-          </Button>
+          <PipeSelectionClearButton onClick={clearSelection} />
         </div>
       ) : (
         <div className="flex items-center gap-2">
@@ -2527,15 +2552,6 @@ export function PipesSection() {
           searchQuery={searchQuery}
           refreshToken={providerRefreshToken}
         />
-      )}
-
-      {!selectMode && (
-        <div className="flex items-baseline gap-2 px-1 pt-1">
-          <h3 className="text-sm font-medium">Scheduled tasks</h3>
-          <span className="text-xs tabular-nums text-muted-foreground">
-            {filteredPipes.length} total
-          </span>
-        </div>
       )}
 
       {loading || settledApiBase !== apiBase ? (
@@ -2653,7 +2669,7 @@ export function PipesSection() {
           </CardContent>
         </Card>
       ) : (
-        <div className="flex min-h-[28rem] items-stretch border border-border">
+        <div className="min-w-0">
           {(() => {
             // Master-detail. The left column stays scannable — name plus one
             // line of schedule and last run — and everything heavier (badges,
@@ -3065,11 +3081,7 @@ export function PipesSection() {
                     {/* Overflow menu */}
                     <div className="absolute right-4 top-3 z-10 flex items-center">
                       <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0">
-                            <MoreHorizontal className="h-3.5 w-3.5" />
-                          </Button>
-                        </DropdownMenuTrigger>
+                        <PipeTaskMoreOptionsTrigger />
                         <DropdownMenuContent align="end">
                           {/* "optimize with ai" stays a visible button — it edits
                               THIS task. Fork spawns a new one, so it lives here. */}
@@ -4076,12 +4088,33 @@ export function PipesSection() {
             }
 
             return (
-              <>
-                <div className="scrollbar-minimal max-h-[70vh] w-[19rem] shrink-0 divide-y divide-border overflow-y-auto overscroll-contain border-r border-border [scrollbar-gutter:stable]">
-                  {rows}
-                </div>
-                <div className="scrollbar-minimal max-h-[70vh] min-w-0 flex-1 overflow-y-auto overscroll-contain">
-                  {creating ? (
+              <PipeDetailViewport
+                detailKey={creating ? "__creating__" : expanded}
+                hasSelection={Boolean(expanded) || creating}
+                listToolbar={
+                  !selectMode ? (
+                    <div className="flex min-w-0 items-baseline gap-2">
+                      <h3 className="truncate text-sm font-medium">Scheduled tasks</h3>
+                      <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                        {filteredPipes.length} total
+                      </span>
+                    </div>
+                  ) : null
+                }
+                emptyHint={
+                  <div className="space-y-1">
+                    <p className="text-sm text-foreground">Select a scheduled task</p>
+                    <p className="text-xs text-muted-foreground">
+                      Its schedule, prompt, runs and logs open here.
+                    </p>
+                  </div>
+                }
+                list={
+                  <div className="divide-y divide-border">
+                    {rows}
+                  </div>
+                }
+                detail={creating ? (
                     <div className="px-5 pb-6 pt-4" data-testid="pipe-create-pane">
                       <div className="flex items-start gap-2">
                         <div className="min-w-0 flex-1">
@@ -4159,9 +4192,9 @@ export function PipesSection() {
                         </div>
                       </div>
                     )
-                  )}
-                </div>
-              </>
+                  )
+                }
+              />
             );
           })()}
         </div>

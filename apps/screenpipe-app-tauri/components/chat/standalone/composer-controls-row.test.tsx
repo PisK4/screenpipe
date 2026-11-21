@@ -305,6 +305,78 @@ describe("ComposerControlsRow", () => {
     ).toBeInTheDocument();
   });
 
+  it("crossfades fixed send/stop icons and keeps a static spinner under reduced motion", () => {
+    const commonProps = {
+      canChat: true,
+      filters: {
+        activeFilterCount: 0,
+        activeFilters: [],
+        activeFilterLabels: [],
+        hasActiveFilters: false,
+        appFilterOpen: false,
+        onFilterMenuOpenChange: vi.fn(),
+      } as any,
+      modelControls: {
+        settings: { aiPresets: [] },
+        activePreset: null,
+        activePipeExecution: null,
+        currentQueueSessionId: null,
+        onSelectPreset: vi.fn(),
+        onPresetSaved: vi.fn(),
+      },
+      codingWorkspace: idleCodingWorkspace,
+      isStreaming: false,
+    };
+    const { rerender } = render(
+      <ComposerControlsRow
+        {...commonProps}
+        sendButton={{
+          isStopMode: false,
+          hasPendingDocs: false,
+          sendDisabled: false,
+          onStop: vi.fn(),
+        }}
+      />,
+    );
+
+    const send = screen.getByRole("button", { name: "Send message" });
+    expect(send.querySelector(".lucide-arrow-up")).toHaveClass("opacity-100");
+    expect(send.querySelector(".lucide-square")).toHaveClass("opacity-0");
+
+    rerender(
+      <ComposerControlsRow
+        {...commonProps}
+        sendButton={{
+          isStopMode: true,
+          hasPendingDocs: false,
+          sendDisabled: false,
+          onStop: vi.fn(),
+        }}
+      />,
+    );
+    const stop = screen.getByRole("button", { name: "Stop reply" });
+    expect(stop.querySelector(".lucide-square")).toHaveClass("opacity-100");
+    expect(stop.querySelector(".lucide-arrow-up")).toHaveClass("opacity-0");
+
+    rerender(
+      <ComposerControlsRow
+        {...commonProps}
+        sendButton={{
+          isStopMode: false,
+          hasPendingDocs: true,
+          sendDisabled: false,
+          onStop: vi.fn(),
+        }}
+      />,
+    );
+    const waiting = screen.getByRole("button", {
+      name: "Send disabled while attachment is extracting",
+    });
+    const spinner = waiting.querySelector("svg.animate-spin");
+    expect(spinner).toHaveClass("opacity-100");
+    expect(spinner).toHaveClass("motion-reduce:animate-none");
+  });
+
   it("activates and restarts with a newly created preset absent from the stale settings list", () => {
     const onSelectPreset = vi.fn();
     const onPresetSaved = vi.fn();

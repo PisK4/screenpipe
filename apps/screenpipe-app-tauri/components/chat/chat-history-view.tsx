@@ -371,6 +371,8 @@ export function ChatHistoryView({
   const Row = ({ conv }: { conv: ConversationMeta }) => {
 
   const ui = useGT();
+    const displayTitle =
+      (isInjectedTitle(conv.title) ? undefined : conv.title) || ui("Untitled");
     const updatedAt = conv.updatedAt ? fmt.format(new Date(conv.updatedAt)) : "";
     const selected = selectedIds.has(conv.id);
     const selectionMode = selectedIds.size > 0;
@@ -441,8 +443,9 @@ export function ChatHistoryView({
               "text-sm truncate",
               conv.hidden ? "text-muted-foreground" : "text-foreground"
             )}
+            title={displayTitle}
           >
-            {(isInjectedTitle(conv.title) ? undefined : conv.title) || ui("Untitled")}
+            {displayTitle}
           </p>
         </div>
 
