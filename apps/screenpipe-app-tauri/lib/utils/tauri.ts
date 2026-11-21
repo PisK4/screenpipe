@@ -884,11 +884,6 @@ async icsCalendarTestUrl(url: string) : Promise<Result<number, string>> {
     else return { status: "error", error: e  as any };
 }
 },
-/**
- * Copy a skill folder into the screenpipe store. `source_path` is the folder
- * that directly contains `SKILL.md` (from a scan result or the folder picker).
- * Re-importing the same name refreshes it.
- */
 async importSkill(sourcePath: string) : Promise<Result<ImportedSkill, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("import_skill", { sourcePath }) };
@@ -997,9 +992,6 @@ async listChatEntriesByMtime(dir: string) : Promise<Result<ChatDirEntry[], strin
     else return { status: "error", error: e  as any };
 }
 },
-/**
- * List skills currently in the screenpipe store.
- */
 async listImportedSkills() : Promise<Result<ImportedSkill[], string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("list_imported_skills") };
@@ -2014,11 +2006,6 @@ async removeExternalAgentSkills(target: string) : Promise<Result<string[], strin
     else return { status: "error", error: e  as any };
 }
 },
-/**
- * Remove a skill from the store. The pi executor's sync drops the mirrored
- * copies from new sessions; we also clear the chat agent's live copy so it
- * disappears without waiting for a restart.
- */
 async removeImportedSkill(name: string) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("remove_imported_skill", { name }) };
@@ -2225,9 +2212,6 @@ async saveWorkflowSkill(draft: JsonValue) : Promise<Result<JsonValue, string>> {
     else return { status: "error", error: e  as any };
 }
 },
-/**
- * Scan the standard locations for skill folders the user could import.
- */
 async scanDeviceSkills() : Promise<Result<DeviceSkill[], string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("scan_device_skills") };
