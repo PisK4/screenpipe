@@ -183,8 +183,8 @@ pub(crate) fn configure_history_swipe_navigation(window: &tauri::WebviewWindow) 
     }
 }
 
-/// Apply the frontend's fail-closed PostHog rollout decision to the invoking
-/// webview. Only Home can ever be enabled; every other window is forced off.
+/// 应用前端根据本地设置下发的启用状态到当前 webview。
+/// Only Home can ever be enabled; every other window is forced off.
 pub(crate) async fn set_history_swipe_navigation_enabled(
     window: tauri::WebviewWindow,
     enabled: bool,

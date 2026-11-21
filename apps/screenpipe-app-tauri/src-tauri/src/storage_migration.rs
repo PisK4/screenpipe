@@ -65,7 +65,6 @@ struct Operation {
     bytes_saved: Option<u64>,
     available_bytes: Option<u64>,
     completed: bool,
-    background: bool,
 }
 
 impl Operation {
@@ -83,8 +82,7 @@ impl Operation {
             total_records: self.total_records,
             bytes_saved: self.bytes_saved,
             available_bytes: self.available_bytes,
-            // A hidden migration can remove the old recovery copy.
-            completed: self.completed && !self.background,
+            completed: self.completed,
         }
     }
 }
@@ -146,47 +144,6 @@ pub struct StorageMigrationStatus {
     pub can_cancel: bool,
     pub can_delete_source: bool,
     pub blocked_reason: Option<String>,
-}
-
-fn should_start_hidden_ui_migration(
-    status: &StorageMigrationStatus,
-    ui_hidden: bool,
-    authorized: bool,
-    recorder_ready: bool,
-) -> bool {
-    ui_hidden
-        && authorized
-        && recorder_ready
-        && !status.busy
-        // Failures and interrupted attempts stay blocked across app restarts.
-        && status.error.is_none()
-        && !status.pending
-        && status.blocked_reason.is_none()
-        && (status.can_migrate || status.can_delete_source)
-}
-
-/// Called by the native policy watcher, including when no webview exists.
-/// Completion, failure and cleanup are recorded in logs without opening UI.
-pub(crate) async fn maybe_start_hidden_ui_migration(app: tauri::AppHandle) {
-    if !crate::enterprise_policy::is_app_ui_hidden()
-        || !crate::enterprise_policy::recording_authorized()
-    {
-        return;
-    }
-    let result = async {
-        let root = selected_root(&app)?;
-        start_storage_migration_inner(
-            app.clone(),
-            app.state::<RecordingState>(),
-            root.display().to_string(),
-            true,
-        )
-        .await
-    }
-    .await;
-    if let Err(error) = result {
-        tracing::debug!(%error, "background storage migration deferred");
-    }
 }
 
 pub(crate) fn is_running(app: &tauri::AppHandle) -> bool {
@@ -315,9 +272,7 @@ pub(crate) async fn resume_before_startup(
     }
     let root = root.canonicalize().map_err(|e| e.to_string())?;
     if let Some(saved) = &preference {
-        recording.set_capture_intent(
-            saved.recording && crate::recording::recording_access_allowed(app, &settings),
-        );
+        recording.set_capture_intent(saved.recording);
     }
     // An explicit migration already owns progress, the wake lock and final
     // activation verification. Its reopen must not start a second operation.
@@ -471,10 +426,7 @@ async fn verify_recording_ready(
     Ok(())
 }
 
-fn finish_operation(app: &tauri::AppHandle, root: &Path, result: &Result<(), String>) {
-    if result.is_ok() {
-        track_completed_migration(app, root);
-    }
+fn finish_operation(app: &tauri::AppHandle, result: &Result<(), String>) {
     update_operation(app, |operation| {
         operation.elapsed_seconds = operation.activity().elapsed_seconds;
         operation.started_at = None;
@@ -509,7 +461,7 @@ pub(crate) async fn finish_startup(
     if migration.recovering {
         finish_recovery_operation(app, &migration.root, &result).await;
     } else {
-        finish_operation(app, &migration.root, &result);
+        finish_operation(app, &result);
     }
     result
 }
@@ -557,44 +509,6 @@ async fn finish_recovery_operation(
             "Recording recovery needs attention. Saved progress has been kept."
         }
         .into();
-    });
-}
-
-fn track_completed_migration(app: &tauri::AppHandle, root: &Path) {
-    let Some(analytics) = app.try_state::<std::sync::Arc<crate::analytics::AnalyticsManager>>()
-    else {
-        return;
-    };
-    // Use sizes captured in the verified conversion receipt, so resumed recording
-    // cannot change the comparison. Exclude the recovery copy and external media.
-    let report = match migration_report(root) {
-        Ok(Some(report)) => report,
-        result => {
-            tracing::warn!(?result, "migration telemetry receipt unavailable");
-            return;
-        }
-    };
-    let migrated_db_bytes = report
-        .allocated_after_bytes
-        .unwrap_or_else(|| report.index_bytes.saturating_add(report.payload_bytes));
-    let original_db_bytes = report.allocated_before_bytes.unwrap_or(report.source_bytes);
-    if migrated_db_bytes == 0 {
-        return;
-    }
-    let event = "storage_migration_completed";
-    let properties = serde_json::json!({
-        "$insert_id": format!("{event}:{}", report.generation),
-        "original_db_bytes": original_db_bytes,
-        "migrated_db_bytes": migrated_db_bytes,
-        "compression_multiplier": original_db_bytes as f64 / migrated_db_bytes as f64,
-    });
-    let analytics = std::sync::Arc::clone(&analytics);
-    // AnalyticsManager honors the existing telemetry preference. Delivery never
-    // holds up the migration UI, recording, or release of the wake lock.
-    tauri::async_runtime::spawn(async move {
-        if let Err(error) = analytics.send_event(event, Some(properties)).await {
-            tracing::warn!(%error, event, "migration telemetry delivery failed");
-        }
     });
 }
 
@@ -756,7 +670,7 @@ pub async fn start_storage_migration(
     recording: State<'_, RecordingState>,
     root: String,
 ) -> Result<(), String> {
-    start_storage_migration_inner(app, recording, root, false).await
+    start_storage_migration_inner(app, recording, root).await
 }
 
 /// Explicit Settings action. Keep exclusive lifecycle ownership through reopen,
@@ -858,63 +772,20 @@ pub async fn compact_storage(
     result
 }
 
-async fn acquire_migration_lifecycle(
-    lifecycle: Arc<tokio::sync::Mutex<()>>,
-    background: bool,
-) -> Option<tokio::sync::OwnedMutexGuard<()>> {
-    if background {
-        // Policy checks must not queue automatic work behind a restart or an
-        // explicit migration. A later check will inspect the resulting state.
-        lifecycle.try_lock_owned().ok()
-    } else {
-        // The user's retry remains requested while startup/recovery owns the
-        // database. Take exclusive ownership when it finishes, without polling
-        // or interrupting the current writer.
-        Some(lifecycle.lock_owned().await)
-    }
-}
-
 async fn start_storage_migration_inner(
     app: tauri::AppHandle,
     recording: State<'_, RecordingState>,
     root: String,
-    background: bool,
 ) -> Result<(), String> {
     require_selected_root(&app, &root)?;
-    let Some(lifecycle) =
-        acquire_migration_lifecycle(recording.server_lifecycle.clone(), background).await
-    else {
-        return Ok(());
-    };
+    // 用户点击的迁移保持独占生命周期所有权：等启动/恢复释放数据库后再执行，
+    // 不轮询、不打断当前 writer。
+    let lifecycle = recording.server_lifecycle.clone().lock_owned().await;
     // Settings and storage may have changed while the request waited. Never
     // migrate a different directory using the earlier confirmation.
     let root = require_selected_root(&app, &root)?;
     let status = storage_migration_status(&app, &recording, false).await?;
-    if background {
-        if let Some(error) = &status.error {
-            report_migration_failure(&app, &root, error);
-            return Ok(());
-        }
-        let recording = app.state::<RecordingState>();
-        let server_ready = recording.server.try_lock().is_ok_and(|server| {
-            server
-                .as_ref()
-                .is_some_and(|server| !server.db.pool.is_closed())
-        });
-        let capture_ready = !recording.capture_intended()
-            || recording
-                .capture
-                .try_lock()
-                .is_ok_and(|capture| capture.is_some());
-        if !should_start_hidden_ui_migration(
-            &status,
-            crate::enterprise_policy::is_app_ui_hidden(),
-            crate::enterprise_policy::recording_authorized(),
-            server_ready && capture_ready,
-        ) {
-            return Ok(());
-        }
-    } else if !status.can_migrate {
+    if !status.can_migrate {
         if status.completed
             && status.using_new_storage
             && !status.pending
@@ -959,89 +830,52 @@ async fn start_storage_migration_inner(
             }
             .into(),
             started_at: Some(Instant::now()),
-            background,
             ..Default::default()
         };
     });
     tauri::async_runtime::spawn(async move {
         let _lifecycle = lifecycle;
         let _awake = awake;
-        let telemetry_app = app.clone();
         let migration = async {
             screenpipe_db::storage::diagnostics::app_version(
                 app.package_info().version.to_string(),
             );
             let recording = app.state::<RecordingState>();
-            // A completed legacy migration may retain its original source.
-            // Verify and clean it up without pausing capture.
-            if !background || !status.can_delete_source {
-                screenpipe_db::storage::diagnostics::stage("pausing_recording");
-                crate::recording::stop_screenpipe_inner_with_reason(&recording, "storage_migration").await?;
-                if !status.completed || status.pending {
-                    screenpipe_db::storage::migrate_with_progress(
-                        &root,
-                        Default::default(),
-                        Default::default(),
-                        |message| progress(&app, message),
-                    )
-                    .await
-                    .map_err(|e| e.to_string())?;
-                }
-                require_selected_root(&app, &root.display().to_string())?;
-                progress(
-                    &app,
-                    MigrationProgress {
-                        message: "resuming recording on the new storage",
-                        completed_records: None,
-                        total_records: None,
-                        bytes_saved: None,
-                        available_bytes: None,
-                    },
-                );
-                screenpipe_db::storage::diagnostics::stage("starting_migrated_engine");
-                crate::recording::spawn_screenpipe_inner(&recording, app.clone()).await?;
+            screenpipe_db::storage::diagnostics::stage("pausing_recording");
+            crate::recording::stop_screenpipe_inner_with_reason(&recording, "storage_migration").await?;
+            if !status.completed || status.pending {
+                screenpipe_db::storage::migrate_with_progress(
+                    &root,
+                    Default::default(),
+                    Default::default(),
+                    |message| progress(&app, message),
+                )
+                .await
+                .map_err(|e| e.to_string())?;
             }
+            require_selected_root(&app, &root.display().to_string())?;
+            progress(
+                &app,
+                MigrationProgress {
+                    message: "resuming recording on the new storage",
+                    completed_records: None,
+                    total_records: None,
+                    bytes_saved: None,
+                    available_bytes: None,
+                },
+            );
+            screenpipe_db::storage::diagnostics::stage("starting_migrated_engine");
+            crate::recording::spawn_screenpipe_inner(&recording, app.clone()).await?;
             require_selected_root(&app, &root.display().to_string())?;
             screenpipe_db::storage::diagnostics::stage("verifying_running_storage");
             verify_running(&app, &root).await?;
-            let descriptor = StorageDescriptor::read(&root)
-                .map_err(|e| e.to_string())?
-                .ok_or("The migrated storage is not active. Saved progress has been kept.")?;
-            if background
-                && crate::enterprise_policy::is_app_ui_hidden()
-                && crate::enterprise_policy::recording_authorized()
-            {
-                let server = recording.server.lock().await;
-                let server = server.as_ref().ok_or(
-                    "The new storage is no longer running. The original database has been kept.",
-                )?;
-                // The DB primitive rechecks the live generation, parity receipt,
-                // source identity, WAL/journal absence and a real query under
-                // the source lease before deleting only the old db.sqlite.
-                if server
-                    .db
-                    .retained_migration_source_bytes()
-                    .map_err(|e| e.to_string())?
-                    .is_some()
-                {
-                    let bytes = server
-                        .db
-                        .delete_migration_source(&descriptor.generation)
-                        .await
-                        .map_err(|e| e.to_string())?;
-                    tracing::info!(
-                        bytes,
-                        "background storage migration removed the verified original database"
-                    );
-                }
-            }
             clear_migration_error(&root)?;
             Ok::<_, String>(())
         };
         let mut result = screenpipe_db::storage::diagnostics::observe(
             &root,
             "conversion",
-            move |event, snapshot| track_migration_diagnostic(&telemetry_app, event, snapshot),
+            |_, _| {},
             migration,
         )
         .await;
@@ -1058,46 +892,9 @@ async fn start_storage_migration_inner(
                 result = Err(error);
             }
         }
-        finish_operation(&app, &root, &result);
+        finish_operation(&app, &result);
     });
     Ok(())
-}
-
-fn track_migration_diagnostic(
-    app: &tauri::AppHandle,
-    event: &str,
-    snapshot: &screenpipe_db::storage::diagnostics::Snapshot,
-) {
-    let event = match event {
-        "started" => "storage_migration_started",
-        "stalled" => "storage_migration_stalled",
-        "failed" | "interrupted" => "storage_migration_failed",
-        // Completion continues to require the existing verified receipt event.
-        _ => return,
-    };
-    let Some(analytics) = app.try_state::<Arc<crate::analytics::AnalyticsManager>>() else {
-        return;
-    };
-    let mut properties = serde_json::to_value(snapshot).unwrap_or_default();
-    let analytics = Arc::clone(&analytics);
-    tauri::async_runtime::spawn(async move {
-        redact_migration_diagnostic_error(&mut properties);
-        if let Err(error) = analytics.send_event(event, Some(properties)).await {
-            tracing::warn!(%error, event, "migration diagnostic telemetry failed");
-        }
-    });
-}
-
-fn redact_migration_diagnostic_error(properties: &mut serde_json::Value) {
-    if let Some(error) = properties.get_mut("error") {
-        if let Some(message) = error.as_str() {
-            // Keep diagnostic context while scrubbing recognizable secrets/PII
-            // locally. The snapshot already bounds the error to 512 characters.
-            *error = screenpipe_redact::adapters::regex::redact_one(message)
-                .redacted
-                .into();
-        }
-    }
 }
 
 fn report_migration_failure(app: &tauri::AppHandle, root: &Path, error: &str) {
@@ -1264,33 +1061,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn migration_diagnostics_keep_useful_errors_and_scrub_sensitive_values() {
-        let mut properties = serde_json::json!({
-            "attempt_id": "attempt-42",
-            "stage": "selecting_element_batch",
-            "first_id": 1_400_786,
-            "last_id": 158_475_583,
-            "completed_records": 1_400_785,
-            "error": "SQLite error (code: 5): database is locked; account=operator@example.com api_key=deadbeef",
-        });
-        let original = properties.clone();
-        redact_migration_diagnostic_error(&mut properties);
-        let error = properties["error"]
-            .as_str()
-            .expect("error must be reported");
-        assert!(error.contains("SQLite error (code: 5): database is locked"));
-        assert!(!error.contains("operator@example.com"));
-        assert!(!error.contains("deadbeef"));
-        properties["error"] = original["error"].clone();
-        assert_eq!(properties, original, "diagnostic context must be preserved");
-
-        // A stalled query need not have returned an error yet.
-        properties["error"] = serde_json::Value::Null;
-        redact_migration_diagnostic_error(&mut properties);
-        assert!(properties["error"].is_null());
-    }
-
     #[tokio::test]
     async fn migration_status_waits_for_server_readers_after_startup() {
         let server = tokio::sync::Mutex::new(None);
@@ -1332,7 +1102,7 @@ mod tests {
     async fn explicit_retry_waits_for_restart_then_owns_storage_before_later_restarts() {
         let lifecycle = Arc::new(tokio::sync::Mutex::new(()));
         let restart = lifecycle.lock().await;
-        let retry = acquire_migration_lifecycle(lifecycle.clone(), false);
+        let retry = lifecycle.clone().lock_owned();
         tokio::pin!(retry);
         // Poll once to enqueue the click while startup/recovery still owns DB.
         tokio::select! {
@@ -1350,32 +1120,12 @@ mod tests {
         drop(restart);
         let migration = tokio::time::timeout(std::time::Duration::from_secs(1), retry)
             .await
-            .expect("one click must proceed when startup finishes")
-            .unwrap();
+            .expect("one click must proceed when startup finishes");
         assert!(lifecycle.try_lock().is_err());
         drop(migration);
         let _restart = tokio::time::timeout(std::time::Duration::from_secs(1), later_restart)
             .await
             .expect("later restarts must proceed after migration releases storage");
-    }
-
-    #[tokio::test]
-    async fn background_migration_skips_busy_storage_without_queueing_a_retry() {
-        let lifecycle = Arc::new(tokio::sync::Mutex::new(()));
-        let restart = lifecycle.lock().await;
-        assert!(tokio::time::timeout(
-            std::time::Duration::from_secs(1),
-            acquire_migration_lifecycle(lifecycle.clone(), true),
-        )
-        .await
-        .expect("background checks must not wait for startup")
-        .is_none());
-        drop(restart);
-        assert!(
-            lifecycle.try_lock().is_ok(),
-            "no automatic retry was queued"
-        );
-        assert!(acquire_migration_lifecycle(lifecycle, true).await.is_some());
     }
 
     #[test]
@@ -1421,56 +1171,7 @@ mod tests {
     }
 
     #[test]
-    fn hidden_ui_migration_requires_live_authorization_and_ready_recorder() {
-        let status = legacy_status();
-        assert!(should_start_hidden_ui_migration(&status, true, true, true));
-        for (hidden, authorized, ready) in [
-            (false, true, true),
-            (true, false, true),
-            (true, true, false),
-        ] {
-            assert!(!should_start_hidden_ui_migration(
-                &status, hidden, authorized, ready
-            ));
-        }
-    }
-
-    #[test]
-    fn hidden_ui_migration_waits_for_safe_storage_and_does_not_loop_on_failure() {
-        for status in [
-            StorageMigrationStatus {
-                busy: true,
-                ..legacy_status()
-            },
-            StorageMigrationStatus {
-                error: Some("conversion failed".into()),
-                ..legacy_status()
-            },
-            StorageMigrationStatus {
-                blocked_reason: Some("vault is protected".into()),
-                ..legacy_status()
-            },
-            StorageMigrationStatus {
-                can_migrate: false,
-                ..legacy_status()
-            },
-        ] {
-            assert!(!should_start_hidden_ui_migration(&status, true, true, true));
-        }
-        // Even a journal from an older app without a saved error must not
-        // automatically pause recording again. Explicit retry remains available.
-        let resumed = StorageMigrationStatus {
-            pending: true,
-            ..legacy_status()
-        };
-        assert!(!should_start_hidden_ui_migration(
-            &resumed, true, true, true
-        ));
-        assert!(resumed.can_migrate);
-    }
-
-    #[test]
-    fn migration_failure_and_interruption_block_automatic_retries_across_restarts() {
+    fn migration_failure_and_interruption_persist_across_restarts() {
         let root = tempfile::tempdir().unwrap();
         let other_root = tempfile::tempdir().unwrap();
         for error in [INTERRUPTED_MIGRATION, "not enough free disk space"] {
@@ -1483,7 +1184,6 @@ mod tests {
                 ..legacy_status()
             };
             assert_eq!(status.error.as_deref(), Some(error));
-            assert!(!should_start_hidden_ui_migration(&status, true, true, true));
             assert!(status.can_migrate, "explicit retry remains possible");
             assert!(saved_migration_error(other_root.path()).is_none());
         }
@@ -1541,45 +1241,9 @@ mod tests {
                 .await
                 .unwrap();
             assert_eq!(rows.as_array().unwrap().len(), id as usize);
-            let status = StorageMigrationStatus {
-                error: saved_migration_error(root.path()),
-                pending: root.path().join("storage-migration.json").exists(),
-                ..legacy_status()
-            };
-            assert!(!should_start_hidden_ui_migration(&status, true, true, true));
             db.close().await;
         }
         assert!(path.is_file());
     }
 
-    #[test]
-    fn hidden_ui_cleanup_recovers_after_restart_and_stops_after_source_removal() {
-        let mut status = StorageMigrationStatus {
-            completed: true,
-            using_new_storage: true,
-            can_migrate: false,
-            can_delete_source: true,
-            ..legacy_status()
-        };
-        assert!(should_start_hidden_ui_migration(&status, true, true, true));
-        status.can_delete_source = false;
-        status.source_bytes = 0;
-        assert!(!should_start_hidden_ui_migration(&status, true, true, true));
-    }
-
-    #[test]
-    fn background_completion_does_not_offer_the_interactive_recovery_copy_prompt() {
-        let mut operation = Operation {
-            background: true,
-            busy: true,
-            ..Default::default()
-        };
-        // If the admin reveals the UI mid-conversion, writes remain blocked.
-        assert!(operation.activity().busy);
-        operation.busy = false;
-        operation.completed = true;
-        assert!(!operation.activity().completed);
-        operation.background = false;
-        assert!(operation.activity().completed);
-    }
 }

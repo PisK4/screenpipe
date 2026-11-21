@@ -23,7 +23,6 @@ type ShortcutOutcome = {
 };
 
 const mocks = vi.hoisted(() => ({
-  capture: vi.fn(),
   listener: null as ((event: { payload: ShortcutOutcome }) => void) | null,
   unlisten: vi.fn(),
   openSettingsWindow: vi.fn().mockResolvedValue(undefined),
@@ -34,10 +33,6 @@ const mocks = vi.hoisted(() => ({
     disabledShortcuts: [] as string[],
     platform: "macos",
   },
-}));
-
-vi.mock("posthog-js", () => ({
-  default: { capture: mocks.capture },
 }));
 
 vi.mock("@tauri-apps/api/event", () => ({
@@ -90,7 +85,6 @@ describe("first-run search shortcut practice", () => {
     mocks.isSettingsLoaded = false;
     const view = render(<FirstRunSearchShortcutPractice />);
 
-    expect(mocks.capture).not.toHaveBeenCalled();
     expect(
       screen.getByTestId("first-run-search-shortcut-start"),
     ).toBeDisabled();
@@ -99,12 +93,6 @@ describe("first-run search shortcut practice", () => {
     view.rerender(<FirstRunSearchShortcutPractice />);
     await waitUntilReady();
     expect(screen.getByText("⌘⌃K")).toBeInTheDocument();
-    expect(mocks.capture).toHaveBeenCalledWith("shortcut_teach_shown", {
-      schema_version: 1,
-      surface: "first_run_summary",
-      shortcut_name: "show_search",
-      exposure_number: 1,
-    });
   });
 
   it("completes only after native code verifies Search was shown", async () => {
@@ -126,13 +114,6 @@ describe("first-run search shortcut practice", () => {
       exposureCount: 1,
       acknowledged: false,
     });
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "shortcut_practice_completed",
-      expect.objectContaining({
-        shortcut_name: "show_search",
-        practice_started: true,
-      }),
-    );
   });
 
   it("offers shortcut settings when Search failed to open", async () => {
@@ -156,10 +137,11 @@ describe("first-run search shortcut practice", () => {
     emitOutcome({ success: true });
 
     expect(
-      mocks.capture.mock.calls.filter(
-        ([event]) => event === "shortcut_practice_completed",
+      JSON.parse(
+        window.localStorage.getItem(FIRST_RUN_SEARCH_SHORTCUT_STORAGE_KEY) ||
+          "{}",
       ),
-    ).toHaveLength(1);
+    ).toMatchObject({ status: "completed", exposureCount: 1 });
   });
 
   it("keeps confirmation until the user returns and acknowledges it", async () => {
@@ -222,20 +204,5 @@ describe("first-run search shortcut practice", () => {
     expect(
       screen.queryByTestId("first-run-search-shortcut-practice"),
     ).not.toBeInTheDocument();
-    expect(mocks.capture).not.toHaveBeenCalled();
-  });
-
-  it("keeps telemetry content-free", async () => {
-    mocks.settings.searchShortcut = "Private+Secret+K";
-    render(<FirstRunSearchShortcutPractice />);
-    await waitUntilReady();
-    fireEvent.click(screen.getByTestId("first-run-search-shortcut-start"));
-    emitOutcome({ success: true });
-
-    const serialized = JSON.stringify(mocks.capture.mock.calls);
-    expect(serialized).not.toContain("Private");
-    expect(serialized).not.toContain("Secret");
-    expect(serialized).not.toContain("prompt");
-    expect(serialized).not.toContain("content");
   });
 });

@@ -6,7 +6,7 @@
  * Guard: no webview code may hardcode the production website origin.
  *
  * `NEXT_PUBLIC_SCREENPIPE_WEB_URL` bakes the control-plane base into the whole
- * app (enterprise builds, previews, local stacks). Every website URL must
+ * app (previews, local stacks). Every website URL must
  * therefore go through `screenpipeWebUrl()` / `screenpipeWebBase()` — a raw
  * `https://screenpipe.com/...` literal silently escapes the knob. One such
  * straggler (`/api/team` in use-team.ts) 401'd against prod from baked local

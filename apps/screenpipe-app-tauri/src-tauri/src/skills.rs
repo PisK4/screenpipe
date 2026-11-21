@@ -201,7 +201,6 @@ pub fn connect_detected_ai_tools_in_background(config: &screenpipe_engine::Recor
             format!("http://localhost:{api_port}"),
             ai_tool_auto_connect_opt_out_dir(),
             AI_TOOL_CHECK_INTERVAL,
-            crate::enterprise_policy::ai_tool_setup_policy,
         )
         .await;
     });
@@ -214,26 +213,11 @@ async fn connect_detected_ai_tools_in(
     api_url: String,
     opt_out_dir: PathBuf,
     check_interval: Duration,
-    auto_connect_policy: impl Fn() -> crate::enterprise_policy::AiToolSetupPolicy + Send + 'static,
 ) {
     let mut reconciler = screenpipe_engine::cli::agent::DesktopAgentReconciler::default();
     let mut previous_report = None;
     let mut attempt = 0;
-    let mut policy_revision = None;
     loop {
-        let policy = auto_connect_policy();
-        if policy_revision != Some(policy.revision) {
-            reconciler = Default::default();
-            previous_report = None;
-            attempt = 0;
-            policy_revision = Some(policy.revision);
-        }
-        // Keep the watcher alive while disabled so the next policy refresh can
-        // enable setup, including on deployments with no webview.
-        if !policy.allowed {
-            tokio::time::sleep(check_interval).await;
-            continue;
-        }
         attempt = (attempt + 1).min(3);
         let home = home.clone();
         let bun_path = bun_path.clone();
@@ -246,11 +230,6 @@ async fn connect_detected_ai_tools_in(
         // returns, no older launch repair can still reconnect that target.
         let result = {
             let _guard = AI_TOOL_AUTO_CONNECT_LOCK.lock().await;
-            let latest_policy = auto_connect_policy();
-            if !latest_policy.allowed || latest_policy.revision != policy.revision {
-                // Retry with a coherent policy/cache after any lock-wait change.
-                continue;
-            }
             tokio::task::spawn_blocking(move || {
                 let opted_out = ai_tool_auto_connect_opt_outs_in(&opt_out_dir);
                 let report =
@@ -1251,8 +1230,6 @@ pub(crate) fn sync_managed_team_skills_in(
 /// Apply the exact organization-managed skill desired state. Only directories
 /// written by this command (namespaced + marker-checked) can be refreshed or
 /// pruned; personal skills and unrelated agent configuration are untouched.
-#[tauri::command]
-#[specta::specta]
 pub fn sync_managed_team_skills(
     skills: Vec<ManagedTeamSkill>,
     prune_unlisted: bool,
@@ -1321,8 +1298,6 @@ fn list_managed_team_skills_in(home: &Path, store: &Path) -> Vec<ManagedTeamSkil
         .collect()
 }
 
-#[tauri::command]
-#[specta::specta]
 pub fn list_managed_team_skills() -> Result<Vec<ManagedTeamSkillLocal>, String> {
     let home = dirs::home_dir().ok_or_else(|| "could not resolve home directory".to_string())?;
     Ok(list_managed_team_skills_in(&home, &skills_store_dir()))
@@ -1776,7 +1751,6 @@ pub(crate) mod tests {
             "http://localhost:3137".into(),
             opt_out_dir.clone(),
             Duration::from_millis(20),
-            || crate::enterprise_policy::AiToolSetupPolicy { allowed: true, revision: 0 },
         ));
         let outcome = tokio::time::timeout(Duration::from_secs(5), async {
             tokio::time::sleep(Duration::from_millis(100)).await;
@@ -1849,72 +1823,6 @@ pub(crate) mod tests {
             wait_for_background_api_key(false, || panic!("unauthenticated local API needs no key")).await,
             None
         );
-    }
-
-    #[tokio::test]
-    async fn ai_tool_policy_pauses_and_resumes_background_setup() {
-        use std::sync::Arc;
-        let fixture = tempfile::tempdir().unwrap();
-        let home = fixture.path().join("home");
-        std::fs::create_dir_all(home.join(".cursor")).unwrap();
-        let enabled = Arc::new(crate::enterprise_policy::AiToolPolicy::new(false, true));
-        let policy = enabled.clone();
-        let task = tokio::spawn(connect_detected_ai_tools_in(
-            home.clone(),
-            home.join("bun"),
-            Some("sp-fixture".into()),
-            "http://localhost:3137".into(),
-            fixture.path().join("opt-outs"),
-            Duration::from_millis(20),
-            move || policy.snapshot(),
-        ));
-        let outcome = tokio::time::timeout(Duration::from_secs(5), async {
-            tokio::time::sleep(Duration::from_millis(100)).await;
-            if home.join(".cursor/mcp.json").exists() || home.join(".cursor/skills").exists() {
-                return Err("disabled policy wrote a configuration".to_string());
-            }
-            enabled.update(enabled.begin_refresh(), true);
-            while !home.join(".cursor/skills/screenpipe-api/SKILL.md").is_file()
-                || !home.join(".cursor/mcp.json").is_file()
-            {
-                tokio::time::sleep(Duration::from_millis(10)).await;
-            }
-            {
-                let _guard = AI_TOOL_AUTO_CONNECT_LOCK.lock().await;
-                enabled.update(enabled.begin_refresh(), false);
-                std::fs::remove_file(home.join(".cursor/mcp.json")).map_err(|e| e.to_string())?;
-                enabled.update(enabled.begin_refresh(), true);
-            }
-            while !home.join(".cursor/mcp.json").is_file() {
-                tokio::time::sleep(Duration::from_millis(10)).await;
-            }
-            enabled.update(enabled.begin_refresh(), false);
-            // Drain an in-flight pass before introducing the next tool.
-            {
-                let _guard = AI_TOOL_AUTO_CONNECT_LOCK.lock().await;
-            }
-            tokio::time::sleep(Duration::from_millis(50)).await;
-            std::fs::create_dir_all(home.join(".runner")).map_err(|e| e.to_string())?;
-            tokio::time::sleep(Duration::from_millis(100)).await;
-            if home.join(".runner/mcp.json").exists() || !home.join(".cursor/mcp.json").is_file() {
-                return Err("disabled policy must preserve existing connections without adding new ones".to_string());
-            }
-            // A successful target may be changed while the org disables setup.
-            // Re-enabling must reconcile it again, not retain a stale success.
-            std::fs::remove_file(home.join(".cursor/mcp.json")).map_err(|e| e.to_string())?;
-            enabled.update(enabled.begin_refresh(), true);
-            while !home.join(".runner/mcp.json").is_file()
-                || !home.join(".cursor/mcp.json").is_file()
-            {
-                tokio::time::sleep(Duration::from_millis(10)).await;
-            }
-            Ok::<(), String>(())
-        })
-        .await;
-        let _guard = AI_TOOL_AUTO_CONNECT_LOCK.lock().await;
-        task.abort();
-        let _ = task.await;
-        outcome.expect("AI-tool policy did not resume setup").unwrap();
     }
 
     #[tokio::test]

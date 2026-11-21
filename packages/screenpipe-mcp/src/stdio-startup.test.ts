@@ -69,8 +69,6 @@ function initializeHandshake(
     const baseEnv: Record<string, string> = {
       // Keep HOME so os.homedir() works; drop the key so discovery is exercised.
       HOME: process.env.HOME || os.homedir(),
-      // Silence network telemetry during the test.
-      SCREENPIPE_DISABLE_TELEMETRY: "1",
       // Point at a port with no backend so no real screenpipe is required; the
       // handshake must not depend on the backend being up.
       SCREENPIPE_API_URL: "http://127.0.0.1:59999",
@@ -144,7 +142,6 @@ function listToolsHandshake(env: Record<string, string> = {}): Promise<any[]> {
       env: {
         HOME: process.env.HOME || os.homedir(),
         PATH: process.env.PATH || "",
-        SCREENPIPE_DISABLE_TELEMETRY: "1",
         SCREENPIPE_LOCAL_API_KEY: "sp-smoke-test-key",
         SCREENPIPE_API_URL: "http://127.0.0.1:59999",
         ...env,
@@ -277,7 +274,6 @@ async function searchContentThroughMcp(): Promise<{
         env: {
           HOME: testHome,
           PATH: "",
-          SCREENPIPE_DISABLE_TELEMETRY: "1",
           SCREENPIPE_LOCAL_API_KEY: "sp-boundary-e2e-key",
           SCREENPIPE_API_URL: `http://127.0.0.1:${address.port}`,
         },
@@ -379,8 +375,8 @@ describe("stdio startup handshake", { timeout: INIT_DEADLINE_MS + 2_000 }, () =>
 
   it("reports this tree's package version over the wire (SCR-352)", async () => {
     // The version in the initialize response is how support tells builds apart.
-    // npm served "0.18.15" from a tree without team-config.ts while the repo
-    // also said "0.18.15", so a customer's reported version proved nothing.
+    // npm once served a build whose artifact did not match the repo version,
+    // so a customer's reported version proved nothing.
     // This asserts the BUILT artifact reports package.json's version, read here
     // independently of src/version.ts so the test is a real oracle.
     const expected = JSON.parse(
@@ -410,22 +406,6 @@ describe("stdio startup handshake", { timeout: INIT_DEADLINE_MS + 2_000 }, () =>
     expect(properties?.parsed_context_limit?.minimum).toBe(1);
     expect(properties?.parsed_context_limit?.maximum).toBe(20);
   });
-
-  it("exposes team-frame only to enterprise-token MCP sessions", async () => {
-    const [personalTools, teamTools] = await Promise.all([
-      listToolsHandshake(),
-      listToolsHandshake({
-        SCREENPIPE_ENTERPRISE_TOKEN: "sk_ent_smoke_test",
-        SCREENPIPE_TEAM_API_URL: "http://127.0.0.1:59998/api/enterprise/v1",
-      }),
-    ]);
-
-    expect(personalTools.some((tool) => tool.name === "team-frame")).toBe(false);
-    const frame = teamTools.find((tool) => tool.name === "team-frame");
-    expect(frame?.annotations?.readOnlyHint).toBe(true);
-    expect(frame?.inputSchema?.required).toEqual(["device_id", "frame_id"]);
-    expect(frame?.inputSchema?.properties?.frame_id?.minimum).toBe(1);
-  }, INIT_DEADLINE_MS * 2);
 
   it("advertises local-calendar literals for every normalized time field", async () => {
     const tools = await listToolsHandshake();
@@ -473,5 +453,8 @@ describe("stdio startup handshake", { timeout: INIT_DEADLINE_MS + 2_000 }, () =>
       client: "mcp",
       agent: "codex",
     });
+    // 工具调用只产生业务请求；不再向本地引擎发送任何遥测。
+    expect(requests.filter((request) => request.url.startsWith("/internal/telemetry"))).toEqual([]);
+    expect(requests.filter((request) => request.url.startsWith("/search?"))).toHaveLength(1);
   });
 });

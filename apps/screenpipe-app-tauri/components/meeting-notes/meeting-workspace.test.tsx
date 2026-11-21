@@ -444,9 +444,8 @@ describe("meeting summary surface", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("turns a terminal usage limit into explicit upgrade and model recovery", async () => {
+  it("turns a terminal usage limit into explicit model recovery", async () => {
     const onGenerate = vi.fn();
-    const onUpgrade = vi.fn();
     const onSelectModel = vi.fn();
     const onManage = vi.fn();
     render(
@@ -459,12 +458,8 @@ describe("meeting summary surface", () => {
         recovery={{
           title: "AI usage limit reached",
           detail:
-            "The configured summary model has no usage left. Choose another model or upgrade.",
+            "The configured summary model has no usage left. Choose another model.",
           retryable: false,
-          upgrade: {
-            label: "upgrade to business",
-            onSelect: onUpgrade,
-          },
           model: {
             selectedId: "cloud",
             selectedLabel: "screenpipe cloud · frontier",
@@ -493,10 +488,9 @@ describe("meeting summary surface", () => {
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
     expect(screen.queryByText("No summary yet")).toBeNull();
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "upgrade to business" }),
-    );
-    expect(onUpgrade).toHaveBeenCalledOnce();
+    expect(
+      screen.queryByTestId("meeting-summary-upgrade-button"),
+    ).toBeNull();
 
     fireEvent.keyDown(
       screen.getByRole("button", { name: /change summary model/i }),

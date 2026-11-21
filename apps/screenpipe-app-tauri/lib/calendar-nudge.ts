@@ -2,7 +2,6 @@
 // https://screenpipe.com
 
 import { getStore, saveAndEncrypt } from "@/lib/hooks/use-settings";
-import posthog from "posthog-js";
 import { fetchUpcomingCalendarSnapshot } from "@/lib/utils/calendar";
 import type { MeetingRecord } from "@/lib/utils/meeting-format";
 
@@ -81,8 +80,6 @@ export async function claimInlineCalendarNudge(
         inlineMeetingId: meeting.id,
         reminderConsumed: true,
       });
-      if (state.inlineMeetingId == null)
-        posthog.capture("meeting_calendar_nudge_shown", { surface: "note" });
       return true;
     })) ?? false
   );

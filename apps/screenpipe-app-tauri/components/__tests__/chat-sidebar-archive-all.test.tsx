@@ -154,13 +154,10 @@ afterEach(() => {
 });
 
 describe("archive all recent chats", () => {
-  it("allows only the current summary chat during the trial restriction", () => {
+  it("keeps every chat row interactive", () => {
     render(
       <TooltipProvider>
-        <ChatSidebar
-          allowedConversationId="pinned-chat"
-          onViewAll={undefined}
-        />
+        <ChatSidebar onViewAll={undefined} />
       </TooltipProvider>,
     );
 
@@ -172,11 +169,13 @@ describe("archive all recent chats", () => {
       .querySelector("button");
 
     expect(currentButton).toBeEnabled();
-    expect(otherButton).toBeDisabled();
-    expect(screen.getAllByLabelText("Locked during trial").length).toBeGreaterThan(0);
+    expect(otherButton).toBeEnabled();
+    expect(
+      screen.queryByLabelText("Locked during trial"),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Organize recents" }),
-    ).toBeDisabled();
+    ).toBeEnabled();
 
     fireEvent.click(currentButton!);
     expect(mocks.emit).toHaveBeenCalledWith("chat-load-conversation", {

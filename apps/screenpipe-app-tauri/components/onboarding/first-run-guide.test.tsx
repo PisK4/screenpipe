@@ -6,7 +6,6 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  capture: vi.fn(),
   emit: vi.fn().mockResolvedValue(undefined),
   subscribe: vi.fn(() => vi.fn()),
 }));
@@ -18,7 +17,6 @@ vi.mock("@tauri-apps/api/event", () => ({ emit: mocks.emit }));
 vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => ({ label: "main" }),
 }));
-vi.mock("posthog-js", () => ({ default: { capture: mocks.capture } }));
 vi.mock("framer-motion", () => ({
   motion: new Proxy(
     {},
@@ -37,7 +35,6 @@ vi.mock("framer-motion", () => ({
 import FirstRunGuide from "./first-run-guide";
 
 beforeEach(() => {
-  mocks.capture.mockClear();
   mocks.emit.mockClear();
   mocks.subscribe.mockClear();
 });
@@ -64,7 +61,6 @@ describe("first-run guide", () => {
 
     startTour();
 
-    expect(mocks.capture).toHaveBeenCalledWith("firstrun_guide_accepted");
     expect(screen.getByText("1 of 3")).toBeInTheDocument();
   });
 
@@ -80,10 +76,6 @@ describe("first-run guide", () => {
     fireEvent.click(screen.getByRole("button", { name: "I'll explore" }));
 
     expect(onDone).toHaveBeenCalledOnce();
-    expect(mocks.capture).toHaveBeenCalledWith("firstrun_guide_skipped", {
-      phase: "invite",
-      method: "declined",
-    });
   });
 
   it("shows skip intro as a high-contrast secondary button", () => {
@@ -118,10 +110,6 @@ describe("first-run guide", () => {
     fireEvent.click(screen.getByRole("button", { name: "Skip intro" }));
 
     expect(onDone).toHaveBeenCalledOnce();
-    expect(mocks.capture).toHaveBeenCalledWith("firstrun_guide_skipped", {
-      phase: "ask",
-      method: "skip_button",
-    });
   });
 
   it("dismisses the guide when Escape is pressed", () => {
@@ -137,10 +125,6 @@ describe("first-run guide", () => {
     fireEvent.keyDown(window, { key: "Escape" });
 
     expect(onDone).toHaveBeenCalledOnce();
-    expect(mocks.capture).toHaveBeenCalledWith("firstrun_guide_skipped", {
-      phase: "ask",
-      method: "escape",
-    });
   });
 
   it("dismisses the guide when clicking away on the scrim", () => {
@@ -156,10 +140,6 @@ describe("first-run guide", () => {
     fireEvent.click(screen.getByTestId("firstrun-scrim"));
 
     expect(onDone).toHaveBeenCalledOnce();
-    expect(mocks.capture).toHaveBeenCalledWith("firstrun_guide_skipped", {
-      phase: "ask",
-      method: "click_away",
-    });
   });
 
   it("shows the esc hint and progress inside the guide card", () => {
@@ -220,9 +200,6 @@ describe("first-run guide", () => {
       );
 
       expect(onSubmit).toHaveBeenCalledOnce();
-      expect(mocks.capture).toHaveBeenCalledWith(
-        "firstrun_send_prompt_clicked",
-      );
     } finally {
       composer.remove();
     }
@@ -256,9 +233,6 @@ describe("first-run guide", () => {
     expect(
       screen.queryByText("2 of 3 · building your automation"),
     ).not.toBeInTheDocument();
-    expect(mocks.capture).not.toHaveBeenCalledWith(
-      "firstrun_prompt_sent",
-    );
   });
 
   it("drops the scrim and shows a status pill with skip during streaming", () => {
@@ -358,14 +332,6 @@ describe("first-run guide", () => {
       act(() => vi.advanceTimersByTime(2000));
 
       expect(onDone).toHaveBeenCalledOnce();
-      expect(mocks.capture).toHaveBeenCalledWith(
-        "firstrun_guide_target_unavailable",
-        { phase: "ask", reason: "missing" },
-      );
-      expect(mocks.capture).toHaveBeenCalledWith("firstrun_guide_skipped", {
-        phase: "ask",
-        method: "target_missing",
-      });
     } finally {
       vi.useRealTimers();
     }
@@ -426,14 +392,6 @@ describe("first-run guide", () => {
       act(() => vi.advanceTimersByTime(2000));
 
       expect(onDone).toHaveBeenCalledOnce();
-      expect(mocks.capture).toHaveBeenCalledWith(
-        "firstrun_guide_target_unavailable",
-        { phase: "ask", reason: "blocked" },
-      );
-      expect(mocks.capture).toHaveBeenCalledWith("firstrun_guide_skipped", {
-        phase: "ask",
-        method: "target_blocked",
-      });
     } finally {
       document.elementFromPoint = originalFromPoint;
       composer.remove();

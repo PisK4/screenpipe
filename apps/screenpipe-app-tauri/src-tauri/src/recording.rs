@@ -12,7 +12,7 @@ use crate::capture_session::CaptureSession;
 use crate::config;
 use crate::permissions::{do_permissions_check, OSPermissionStatus};
 use crate::server_core::ServerCore;
-use crate::store::{LocalPlanPolicy, OnboardingStore, SettingsStore};
+use crate::store::SettingsStore;
 use screenpipe_engine::RecordingConfig;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -22,9 +22,6 @@ use std::time::{Duration, Instant};
 use tauri::{Emitter, Manager, State};
 use tokio::sync::Mutex;
 use tracing::{debug, error, info, warn};
-
-#[cfg(feature = "enterprise-support")]
-mod authorized_start;
 
 pub const DEFAULT_LOCAL_API_PORT: u16 = 3030;
 
@@ -124,147 +121,6 @@ fn configured_local_api_port(app: &tauri::AppHandle) -> u16 {
         .unwrap_or(DEFAULT_LOCAL_API_PORT)
 }
 
-fn recording_access_policy(
-    is_enterprise_build: bool,
-    dev_bypass: bool,
-    has_verified_local_plan: bool,
-    enterprise_authorized: bool,
-    consumer_requires_enterprise_app: bool,
-    trial_activation_paywall: bool,
-    authentication_status: crate::startup_auth::AuthenticationStatus,
-) -> bool {
-    if authentication_status == crate::startup_auth::AuthenticationStatus::LoggedOut {
-        return false;
-    }
-    if trial_activation_paywall {
-        return false;
-    }
-    if authentication_status == crate::startup_auth::AuthenticationStatus::NotRequired {
-        return !crate::local_edition::ENABLED || !is_enterprise_build || enterprise_authorized;
-    }
-    // Debug builds may bypass consumer billing while developing locally, but
-    // managed recording policy remains authoritative in every build. Keep the
-    // local read server available; only capture admission is closed here.
-    if is_enterprise_build && !enterprise_authorized {
-        return false;
-    }
-    server_access_policy(
-        is_enterprise_build,
-        dev_bypass,
-        has_verified_local_plan,
-        enterprise_authorized,
-        consumer_requires_enterprise_app,
-    )
-}
-
-fn server_access_policy(
-    is_enterprise_build: bool,
-    dev_bypass: bool,
-    has_verified_local_plan: bool,
-    enterprise_authorized: bool,
-    consumer_requires_enterprise_app: bool,
-) -> bool {
-    if dev_bypass {
-        return true;
-    }
-    if !is_enterprise_build && consumer_requires_enterprise_app {
-        return false;
-    }
-    if is_enterprise_build {
-        // Consumer billing entitlement is not an Enterprise credential. Both
-        // account and key deployments use the same process-local grant, set
-        // only after policy and seat enrollment succeed for the organization.
-        return enterprise_authorized;
-    }
-    has_verified_local_plan
-}
-
-pub(crate) fn server_access_allowed(app: &tauri::AppHandle, store: &SettingsStore) -> bool {
-    let startup_authentication = app
-        .try_state::<crate::startup_auth::AuthenticationStatus>()
-        .map(|status| *status)
-        .unwrap_or(crate::startup_auth::AuthenticationStatus::LoggedOut);
-    let authenticated_after_startup = if crate::app_mode::for_settings(store) {
-        crate::enterprise_policy::recording_authorized()
-    } else {
-        store.has_cloud_authentication()
-    };
-    if startup_authentication == crate::startup_auth::AuthenticationStatus::LoggedOut
-        && !authenticated_after_startup
-    {
-        return false;
-    }
-
-    if crate::local_edition::personal_access(store) {
-        return true;
-    }
-    server_access_policy(
-        crate::app_mode::for_settings(store),
-        cfg!(debug_assertions),
-        store.local_plan_policy() != LocalPlanPolicy::Unknown,
-        crate::enterprise_policy::recording_authorized(),
-        !cfg!(debug_assertions) && store.requires_enterprise_app_for_consumer(),
-    )
-}
-
-/// Personal accounts may record on a verified free plan. Managed accounts and
-/// deployments require native organization policy and seat authorization.
-pub(crate) fn recording_access_allowed(app: &tauri::AppHandle, store: &SettingsStore) -> bool {
-    let trial_activation_paywall = !crate::local_edition::personal_access(store)
-        && !crate::should_skip_onboarding()
-        && OnboardingStore::get(app)
-            .ok()
-            .flatten()
-            .unwrap_or_default()
-            .blocks_trial_activation_recording();
-    let resolved_authentication = app
-        .try_state::<crate::startup_auth::AuthenticationStatus>()
-        .map(|status| *status)
-        .unwrap_or(crate::startup_auth::AuthenticationStatus::LoggedOut);
-    // The bootstrap result owns initial startup ordering. A later successful
-    // sign-in may open recording without relaunching the already-initialized
-    // app, so derive the current authenticated state from the same native
-    // authorities used by the runtime guards.
-    let authentication_status = if resolved_authentication
-        == crate::startup_auth::AuthenticationStatus::LoggedOut
-        && if crate::app_mode::for_settings(store) {
-            crate::enterprise_policy::recording_authorized()
-        } else {
-            store.has_cloud_authentication()
-        } {
-        crate::startup_auth::AuthenticationStatus::Authenticated
-    } else {
-        resolved_authentication
-    };
-    recording_access_policy(
-        crate::app_mode::for_settings(store),
-        cfg!(debug_assertions),
-        store.local_plan_policy() != LocalPlanPolicy::Unknown,
-        crate::enterprise_policy::recording_authorized(),
-        !cfg!(debug_assertions) && store.requires_enterprise_app_for_consumer(),
-        trial_activation_paywall,
-        authentication_status,
-    )
-}
-
-fn require_recording_access(app: &tauri::AppHandle, store: &SettingsStore) -> Result<(), String> {
-    if recording_access_allowed(app, store) {
-        return Ok(());
-    }
-
-    crate::health::set_recording_status(crate::health::RecordingStatus::Paused);
-    Err("account_required: sign in to start screenpipe recording".to_string())
-}
-
-fn require_server_access(app: &tauri::AppHandle, store: &SettingsStore) -> Result<(), String> {
-    if server_access_allowed(app, store) {
-        return Ok(());
-    }
-
-    crate::health::set_recording_status(crate::health::RecordingStatus::Paused);
-    Err("account_required: sign in to start screenpipe".to_string())
-}
-
 pub fn notify_audio_engine_fallback(store: &SettingsStore) {
     if store.recording.disable_audio {
         return;
@@ -360,9 +216,6 @@ pub struct RecordingState {
     /// recording" that keeps the server up. `last_spawn_epoch` can't carry this
     /// — it's reset to 0 on a failed spawn too, and never sees the tray toggle.
     pub wants_recording: Arc<AtomicBool>,
-    pub(crate) deferred_account_start: crate::startup_auth::DeferredAccountStart,
-    #[cfg(feature = "enterprise-support")]
-    pub(crate) authorization_recovery: authorized_start::Recovery,
     /// Recently active meeting to revive when capture is immediately restarted.
     pub(crate) interrupted_meeting: Arc<Mutex<Option<InterruptedMeeting>>>,
     /// App-scoped cloud-auth token (Clerk JWT). Outlives the Server (which
@@ -398,11 +251,6 @@ impl RecordingState {
     /// `stop_screenpipe` clear it. (Capture has two on-paths and two off-paths;
     /// missing any one is how a tray-stopped capture got resurrected.)
     pub fn set_capture_intent(&self, on: bool) {
-        // An explicit start owns the lifecycle now; an explicit stop must not
-        // be undone by a later background account refresh.
-        self.deferred_account_start.cancel();
-        #[cfg(feature = "enterprise-support")]
-        self.authorization_recovery.cancel();
         self.wants_recording.store(
             on && !crate::search_only::capture_paused() && !crate::search_only::is_active(),
             Ordering::SeqCst,
@@ -413,25 +261,6 @@ impl RecordingState {
     pub fn capture_intended(&self) -> bool {
         capture_intended_now(&self.wants_recording)
     }
-}
-
-pub(crate) fn refresh_history_access_policy(
-    policy: &screenpipe_engine::history_access::HistoryAccessPolicy,
-    settings: &SettingsStore,
-) {
-    policy.set_last_24_hours(history_access_restricted(
-        crate::app_mode::for_settings(settings),
-        settings.is_free_or_unattributed_user(),
-        crate::local_edition::personal_access(settings),
-    ));
-}
-
-pub(crate) fn history_access_restricted(
-    is_managed: bool,
-    free_or_unattributed: bool,
-    local_personal: bool,
-) -> bool {
-    !is_managed && !local_personal && free_or_unattributed
 }
 
 fn capture_intended_now(wants_recording: &AtomicBool) -> bool {
@@ -583,11 +412,6 @@ pub(crate) async fn stop_capture_with_reason(
     // off). Clear the intent so a later engine crash doesn't get auto-respawned
     // — which would resurrect capture the user deliberately stopped.
     state.set_capture_intent(false);
-    #[cfg(feature = "enterprise-support")]
-    crate::enterprise::recording_events::record_reason(
-        crate::enterprise::recording_events::State::Stopping,
-        reason,
-    );
 
     screenpipe_engine::meeting_watcher::set_capture_stopped(true);
 
@@ -826,8 +650,6 @@ async fn start_capture_inner(
         return Err("Storage migration is running. Recording resumes when it finishes.".into());
     }
     info!("Starting capture session");
-    let store = SettingsStore::get(&app).ok().flatten().unwrap_or_default();
-    require_recording_access(&app, &store)?;
 
     if explicit_resume {
         crate::search_only::resume_capture()?;
@@ -1058,16 +880,8 @@ pub async fn spawn_screenpipe(
     if crate::storage_migration::is_running(&app) {
         return Err("Storage migration is running. Recording resumes when it finishes.".into());
     }
-    // A summary-paywall install still needs the long-lived local read server
-    // for Timeline, but it must not publish capture intent or restart capture.
-    let store = SettingsStore::get(&app).ok().flatten().unwrap_or_default();
-    require_server_access(&app, &store)?;
-    let capture_allowed = recording_access_allowed(&app, &store);
-
-    // Normal starts publish capture intent before touching lifecycle state.
-    // The paywall deliberately leaves it OFF, so the same server startup path
-    // cannot accidentally create a CaptureSession.
-    state.set_capture_intent(capture_allowed);
+    // 纯本地启动：本地保护（暂停/过滤、OS 权限、磁盘/完整性）在启动路径内执行。
+    state.set_capture_intent(true);
 
     // Do not wait for the lifecycle lock. It is held across a full stop/start,
     // so when the app is already bringing the server up — the ordinary case
@@ -1089,128 +903,6 @@ pub async fn spawn_screenpipe(
         return Ok(());
     };
     spawn_screenpipe_inner(&state, app).await
-}
-
-/// Account verification can complete on either side of the native startup
-/// check, without the frontend ever rendering an access gate. Reconcile both
-/// events against current settings and the same native access policy.
-pub(crate) fn resume_deferred_account_start(app: tauri::AppHandle) {
-    tauri::async_runtime::spawn(async move {
-        let state = app.state::<RecordingState>();
-        // Wait before claiming the deferred start so a busy lifecycle cannot
-        // discard recovery. An explicit start/stop or sign-out cancels it.
-        let _lifecycle_guard = state.server_lifecycle.lock().await;
-        if crate::process_exit::QUIT_REQUESTED.load(Ordering::SeqCst) {
-            return;
-        }
-        let Some(settings) = SettingsStore::get(&app).ok().flatten() else {
-            return;
-        };
-        let access_allowed =
-            state.cloud_token.load().as_ref().is_some() && server_access_allowed(&app, &settings);
-        let capture_allowed = recording_access_allowed(&app, &settings);
-        if !state
-            .deferred_account_start
-            .take_if_allowed(access_allowed, || {
-                state
-                    .wants_recording
-                    .store(capture_allowed, Ordering::SeqCst);
-            })
-        {
-            return;
-        }
-        info!("Account access verified; resuming deferred server auto-start");
-        if let Err(error) = spawn_screenpipe_inner(&state, app.clone()).await {
-            error!(
-                "Failed to resume server after account verification: {}",
-                error
-            );
-        }
-    });
-}
-
-/// Schedule one paced native recovery request for this intent generation.
-/// Policy refresh remains free to revoke access while startup is retrying.
-#[cfg(feature = "enterprise-support")]
-pub(crate) async fn resume_enterprise_recording(app: &tauri::AppHandle) {
-    let generation = app
-        .state::<RecordingState>()
-        .authorization_recovery
-        .generation();
-    let app = app.clone();
-    tauri::async_runtime::spawn(async move {
-        let state = app.state::<RecordingState>();
-        let allowed = || {
-            state.authorization_recovery.is_current(generation)
-                && crate::enterprise_policy::recording_authorized()
-                && !crate::process_exit::QUIT_REQUESTED.load(Ordering::SeqCst)
-                && !crate::db_relaunch::manual_recovery_required()
-        };
-        let delays = [1, 5, 15, 30].map(std::time::Duration::from_secs);
-        let result = state
-            .authorization_recovery
-            .run(
-                generation,
-                allowed,
-                || async {
-                    retry::run(
-                        &crate::db_relaunch::active_data_dir(),
-                        &state.wants_recording,
-                        async {
-                            // Settings failures belong to the same retry cadence. Do not
-                            // abandon first login or start from the previous policy.
-                            crate::enterprise::managed_settings::apply(&app).await?;
-                            authorized_start::attempt(
-                                &state.server_lifecycle,
-                                || allowed() && state.capture_intended(),
-                                || async {
-                                    // Drop each slot guard before acquiring the other;
-                                    // capture teardown can itself need the server slot.
-                                    let server_running = state.server.lock().await.is_some();
-                                    let capture_running = state.capture.lock().await.is_some();
-                                    if server_running && capture_running {
-                                        return Ok(());
-                                    }
-                                    let now = std::time::SystemTime::now()
-                                        .duration_since(std::time::UNIX_EPOCH)
-                                        .unwrap_or_default()
-                                        .as_secs();
-                                    let last = state.last_spawn_epoch.load(Ordering::SeqCst);
-                                    if last > 0
-                                        && now.saturating_sub(last) < RESTART_COOLDOWN_SECS
-                                    {
-                                        // The general spawn command defers through a webview event.
-                                        // Keep ownership here when no webview exists.
-                                        return Err(
-                                            "recording restart cooldown is still active".into()
-                                        );
-                                    }
-                                    spawn_screenpipe_inner(&state, app.clone()).await?;
-                                    let server_running = state.server.lock().await.is_some();
-                                    let capture_running = state.capture.lock().await.is_some();
-                                    if allowed() && (!server_running || !capture_running) {
-                                        return Err("native startup completed without an active capture session".into());
-                                    }
-                                    Ok(())
-                                },
-                            )
-                            .await
-                        },
-                    )
-                    .await
-                },
-                &delays,
-            )
-            .await;
-        if let Err(error) = result {
-            recovery_log::append(
-                &crate::db_relaunch::active_data_dir(),
-                "enterprise_start_exhausted",
-                &error,
-            );
-            warn!("enterprise: native authorization recovery exhausted: {error}");
-        }
-    });
 }
 
 /// Automatic retry preserves capture intent; unlike the user command it must
@@ -1325,11 +1017,7 @@ async fn spawn_screenpipe_after_migration(
     }
 
     let store = SettingsStore::get(&app).ok().flatten().unwrap_or_default();
-    if let Err(err) = require_server_access(&app, &store) {
-        state.is_starting.store(false, Ordering::SeqCst);
-        state.is_starting_capture.store(false, Ordering::SeqCst);
-        return Err(err);
-    }
+
     // `to_recording_config` applies SCREENPIPE_PORT for isolated dev/E2E
     // instances. Lifecycle health checks and conflict detection must use that
     // same effective port or one instance can block an unrelated app on :3030.
@@ -1881,13 +1569,10 @@ async fn spawn_screenpipe_after_migration(
                 .unwrap_or_default()
                 .as_secs();
             state.last_spawn_epoch.store(spawn_epoch, Ordering::SeqCst);
-            // A first-time free user may sign in after the one-shot launch
-            // timer already ran. Re-apply persisted retention policy whenever
-            // a server becomes ready so the 7-day rule cannot be skipped by
-            // that startup race.
+            // 服务器就绪后重新下发本地保留策略，避免启动竞态跳过用户设置的天数规则。
             let retention_app = app.clone();
             tauri::async_runtime::spawn(async move {
-                crate::sync::auto_start_retention(&retention_app).await;
+                crate::retention::auto_start_retention(&retention_app).await;
             });
             Ok(())
         }
@@ -1917,9 +1602,6 @@ pub(crate) async fn start_capture_internal(
     state: &RecordingState,
     app: &tauri::AppHandle,
 ) -> Result<(), String> {
-    let store = SettingsStore::get(app).ok().flatten().unwrap_or_default();
-    require_recording_access(app, &store)?;
-
     let Some(mut capture_guard) =
         retry::lock_intended_capture(&state.capture, &state.wants_recording).await
     else {
@@ -2238,7 +1920,7 @@ mod local_api_auth_tests {
 
     #[test]
     fn managed_lan_access_requires_a_key_when_persisted_api_auth_is_false() {
-        // This is the exact flattened store shape produced when enterprise
+        // This is the exact flattened store shape produced when a managed
         // policy enables LAN access on a device that previously disabled API
         // auth. Startup must follow the effective config, not `apiAuth` alone.
         let store: SettingsStore = serde_json::from_value(json!({
@@ -2250,281 +1932,6 @@ mod local_api_auth_tests {
         let config = store.to_recording_config(std::path::PathBuf::from("test-data"));
 
         assert!(config.api_auth);
-    }
-}
-
-#[cfg(test)]
-mod recording_access_tests {
-    use super::{recording_access_policy, server_access_policy};
-    use crate::startup_auth::{AuthenticationStatus, DeferredAccountStart};
-    use crate::store::{LocalPlanPolicy, SettingsStore};
-
-    #[test]
-    fn account_refresh_recovers_deferred_start_without_a_frontend_gate() {
-        let pending = DeferredAccountStart::default();
-        let mut settings = SettingsStore::default();
-        settings.user.id = Some("subscribed-user".into());
-        settings.user.subscription_plan = Some("pro".into());
-        settings.user.app_entitled = Some(true);
-        let access = |settings: &SettingsStore| {
-            server_access_policy(
-                false,
-                false,
-                settings.local_plan_policy() != LocalPlanPolicy::Unknown,
-                false,
-                false,
-            )
-        };
-
-        // Boot has a signed-in paid account but no verified cached evidence.
-        assert!(!access(&settings));
-        pending.defer();
-        assert!(!pending.take_if_allowed(access(&settings), || {}));
-
-        // /api/user refresh supplies verified evidence before any UI gate
-        // mounts. Recovery must not require a frontend stop or gate transition.
-        settings.user.entitlement = Some(serde_json::json!({
-            "plan": "pro",
-            "active": true,
-            "source": "subscription",
-            "checked_at": chrono::Utc::now().to_rfc3339(),
-            "features": { "app": true }
-        }));
-        assert!(access(&settings));
-        assert!(pending.take_if_allowed(access(&settings), || {}));
-        assert!(!pending.take_if_allowed(access(&settings), || {}));
-    }
-
-    #[test]
-    fn account_refresh_does_not_start_an_unrequested_or_cancelled_engine() {
-        let pending = DeferredAccountStart::default();
-        assert!(!pending.take_if_allowed(true, || {}));
-        pending.defer();
-        pending.cancel(); // explicit capture stop or sign-out
-        assert!(!pending.take_if_allowed(true, || {}));
-    }
-
-    #[test]
-    fn account_refresh_before_native_deferral_is_reconciled_at_deferral() {
-        let pending = DeferredAccountStart::default();
-        // A refresh before the native gate has nothing to resume yet.
-        assert!(!pending.take_if_allowed(true, || {}));
-        pending.defer();
-        // Native deferral also checks current access, not its old snapshot.
-        assert!(pending.take_if_allowed(true, || {}));
-        assert!(!pending.take_if_allowed(true, || {}));
-    }
-
-    #[test]
-    fn concurrent_account_refreshes_claim_only_one_deferred_start() {
-        let pending = std::sync::Arc::new(DeferredAccountStart::default());
-        pending.defer();
-        let workers: Vec<_> = (0..8)
-            .map(|_| {
-                let pending = pending.clone();
-                std::thread::spawn(move || pending.take_if_allowed(true, || {}))
-            })
-            .collect();
-        let starts = workers
-            .into_iter()
-            .map(|worker| usize::from(worker.join().unwrap()))
-            .sum::<usize>();
-        assert_eq!(starts, 1);
-    }
-
-    #[test]
-    fn explicit_stop_wins_over_an_in_flight_account_resume() {
-        use std::sync::atomic::{AtomicBool, Ordering};
-        let pending = DeferredAccountStart::default();
-        let wants_recording = AtomicBool::new(false);
-        pending.defer();
-        let (stop_requested, stop_request) = std::sync::mpsc::channel();
-        std::thread::scope(|scope| {
-            pending.take_if_allowed(true, || {
-                scope.spawn(|| {
-                    stop_requested.send(()).unwrap();
-                    pending.cancel();
-                    wants_recording.store(false, Ordering::SeqCst);
-                });
-                stop_request.recv().unwrap();
-                wants_recording.store(true, Ordering::SeqCst);
-            });
-        });
-        assert!(!wants_recording.load(Ordering::SeqCst));
-        assert!(!pending.take_if_allowed(true, || panic!("stop was lost")));
-    }
-
-    #[test]
-    fn verified_free_consumer_can_record_without_a_paid_entitlement() {
-        assert!(recording_access_policy(
-            false,
-            false,
-            true,
-            false,
-            false,
-            false,
-            AuthenticationStatus::Authenticated,
-        ));
-    }
-
-    #[test]
-    fn consumer_with_unknown_plan_cannot_record() {
-        assert!(!recording_access_policy(
-            false,
-            false,
-            false,
-            false,
-            false,
-            false,
-            AuthenticationStatus::Authenticated,
-        ));
-    }
-
-    #[test]
-    fn signed_out_consumer_cannot_start_recording() {
-        assert!(!recording_access_policy(
-            false,
-            false,
-            true,
-            false,
-            false,
-            false,
-            AuthenticationStatus::LoggedOut,
-        ));
-    }
-
-    #[test]
-    fn enterprise_build_requires_verified_enterprise_session() {
-        assert!(!recording_access_policy(
-            true,
-            false,
-            true,
-            false,
-            false,
-            false,
-            AuthenticationStatus::Authenticated,
-        ));
-        assert!(recording_access_policy(
-            true,
-            false,
-            false,
-            true,
-            false,
-            false,
-            AuthenticationStatus::Authenticated,
-        ));
-    }
-
-    #[test]
-    fn managed_debug_build_cannot_bypass_recording_policy() {
-        assert!(!recording_access_policy(
-            true,
-            true,
-            true,
-            false,
-            false,
-            false,
-            AuthenticationStatus::Authenticated,
-        ));
-        assert!(recording_access_policy(
-            true,
-            true,
-            false,
-            true,
-            false,
-            false,
-            AuthenticationStatus::Authenticated,
-        ));
-    }
-
-    #[test]
-    fn mandatory_enterprise_org_cannot_record_from_consumer_binary() {
-        assert!(!recording_access_policy(
-            false,
-            false,
-            true,
-            true,
-            true,
-            false,
-            AuthenticationStatus::Authenticated,
-        ));
-    }
-
-    #[test]
-    fn summary_paywall_blocks_capture_even_in_debug_builds() {
-        assert!(!recording_access_policy(
-            false,
-            true,
-            true,
-            false,
-            false,
-            true,
-            AuthenticationStatus::Authenticated,
-        ));
-    }
-
-    #[test]
-    fn signup_free_startup_does_not_require_account_or_enterprise_auth() {
-        assert!(recording_access_policy(
-            false,
-            false,
-            false,
-            false,
-            false,
-            false,
-            AuthenticationStatus::NotRequired,
-        ));
-        assert_eq!(recording_access_policy(
-            true,
-            false,
-            false,
-            false,
-            false,
-            false,
-            AuthenticationStatus::NotRequired,
-        ), !crate::local_edition::ENABLED);
-    }
-
-    #[test]
-    fn summary_paywall_keeps_the_local_read_server_available() {
-        assert!(server_access_policy(false, true, true, false, false));
-        assert!(server_access_policy(false, false, true, false, false));
-    }
-}
-
-#[cfg(test)]
-mod history_access_tests {
-    use super::history_access_restricted;
-
-    #[test]
-    fn consumer_free_and_unattributed_accounts_are_restricted() {
-        assert!(history_access_restricted(false, true, false));
-    }
-
-    #[test]
-    fn verified_paid_consumer_is_unrestricted() {
-        assert!(!history_access_restricted(false, false, false));
-    }
-
-    #[test]
-    fn enterprise_build_is_unrestricted_without_consumer_plan_truth() {
-        assert!(!history_access_restricted(true, true, false));
-    }
-
-    #[test]
-    fn local_personal_history_does_not_require_account_or_plan_truth() {
-        use screenpipe_engine::history_access::HistoryAccessPolicy;
-        let now = "2026-08-24T20:00:00Z".parse::<chrono::DateTime<chrono::Utc>>().unwrap();
-        let old = now - chrono::Duration::days(2);
-        for _restart in 0..2 {
-            let policy = HistoryAccessPolicy::unrestricted();
-            for _token_refresh in 0..3 {
-                policy.set_last_24_hours(history_access_restricted(false, true, true));
-                assert!(!policy.is_restricted());
-                assert!(policy.allows(old, now));
-                assert_eq!(policy.clamp_start(Some(old), now), Some(old));
-            }
-        }
     }
 }
 

@@ -3,9 +3,8 @@
 import React from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-const f = vi.hoisted(() => ({ settings: {} as any, update: vi.fn(), token: "token", managed: false }));
+const f = vi.hoisted(() => ({ settings: {} as any, update: vi.fn(), token: "token" }));
 vi.mock("@/lib/hooks/use-settings", () => ({ useSettings: () => ({ settings: f.settings, updateSettings: f.update }) }));
-vi.mock("@/lib/hooks/use-managed-policy", () => ({ useManagedPolicy: () => ({ isManagedDeployment: f.managed }) }));
 vi.mock("@/lib/utils/tauri", () => ({ commands: { getCloudToken: async () => f.token } }));
 import { WorkflowSharingControls } from "./workflow-sharing-controls";
 let remote: any;
@@ -13,7 +12,7 @@ let requests: Array<{ method: string; body: any }>;
 let offline: boolean;
 beforeEach(() => {
   f.settings = { user: { id: "internal-id" }, piiBackend: "local", workflowSharing: null };
-  f.managed = false; f.token = "token";
+  f.token = "token";
   f.update.mockReset().mockImplementation(async (updates: any) => { f.settings = { ...f.settings, ...updates }; });
   remote = { accountId: "user_one", available: true, sharing: false, training: false, epoch: null, revision: 0, noticeVersion: "2026-09-23", acceptedNoticeVersion: null };
   requests = []; offline = false;
@@ -77,18 +76,6 @@ describe("sharing consent UI", () => {
     expect(done).not.toHaveBeenCalled();
     expect(f.update).not.toHaveBeenCalled();
     expect(requests.every(r => r.method === "GET")).toBe(true);
-  });
-  it.each([false, true])("allows managed accounts to opt in explicitly (compact=%s)", async compact => {
-    f.managed = true;
-    f.settings.enterpriseManagedSettings = { serverUrl: "https://example.com" };
-    render(<WorkflowSharingControls compact={compact} />);
-    const control = compact ? screen.getByRole("button", { name: "Allow sharing" }) : screen.getByRole("switch");
-    await waitFor(() => expect(control).toBeEnabled());
-    expect(requests.every(r => r.method === "GET")).toBe(true);
-    expect(f.update).not.toHaveBeenCalled();
-    fireEvent.click(control);
-    await waitFor(() => expect(f.settings.workflowSharing).toMatchObject({ accountId: "user_one" }));
-    expect(requests.find(r => r.method === "PUT")!.body).toMatchObject({ sharing: true, training: true });
   });
   it("submits both permissions only after the explicit prompt action", async () => {
     const done = vi.fn();

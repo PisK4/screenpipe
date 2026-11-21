@@ -80,7 +80,7 @@ pub mod zoom;
 use crate::oauth;
 use anyhow::{Context, Result};
 use async_trait::async_trait;
-use screenpipe_core::connections::sync as core_connections_sync;
+use crate::connection_state;
 use screenpipe_secrets::SecretStore;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -694,7 +694,7 @@ impl ConnectionManager {
         .await;
 
         if result.is_ok() {
-            core_connections_sync::clear_connection_tombstone(&self.screenpipe_dir, id);
+            connection_state::clear_connection_tombstone(&self.screenpipe_dir, id);
         }
 
         result
@@ -796,7 +796,7 @@ impl ConnectionManager {
             }
         }
 
-        core_connections_sync::record_connection_tombstone(&self.screenpipe_dir, id);
+        connection_state::record_connection_tombstone(&self.screenpipe_dir, id);
         Ok(())
     }
 
@@ -860,7 +860,7 @@ impl ConnectionManager {
         .await;
 
         if result.is_ok() {
-            core_connections_sync::clear_connection_tombstone(&self.screenpipe_dir, &key);
+            connection_state::clear_connection_tombstone(&self.screenpipe_dir, &key);
         }
 
         result
@@ -885,7 +885,7 @@ impl ConnectionManager {
         let result =
             remove_connection(self.secret_store.as_deref(), &self.screenpipe_dir, &key).await;
         if result.is_ok() {
-            core_connections_sync::record_connection_tombstone(&self.screenpipe_dir, &key);
+            connection_state::record_connection_tombstone(&self.screenpipe_dir, &key);
         }
         result
     }

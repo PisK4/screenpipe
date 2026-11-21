@@ -490,32 +490,6 @@ impl ShowRewindWindow {
             .unwrap_or_default();
         let allowed_while_hidden = allowed_while_hidden_ui(&id, onboarding_store.is_completed);
 
-        if onboarding_store.blocks_trial_activation_app()
-            && !crate::local_edition::personal_access_for_app(app)
-            && !crate::should_skip_onboarding()
-            && !matches!(&id, RewindWindowId::Home | RewindWindowId::PermissionRecovery)
-        {
-            info!(
-                "trial activation: routing blocked {} entry point to first summary",
-                id.label()
-            );
-            return ShowRewindWindow::Home {
-                page: Some("home".to_string()),
-            }
-            .show(app);
-        }
-
-        if crate::enterprise_policy::is_app_ui_hidden() && !allowed_while_hidden {
-            info!(
-                "enterprise: suppressed {} window in hidden UI mode",
-                id.label()
-            );
-            return Err(tauri::Error::Anyhow(anyhow::anyhow!(
-                "window suppressed by enterprise hidden UI mode: {}",
-                id.label()
-            )));
-        }
-
         if crate::headless::should_suppress_window(
             crate::headless::is_dormant(),
             allowed_while_hidden,
@@ -1991,12 +1965,9 @@ impl ShowRewindWindow {
     /// unfocused so the FIRST user-triggered open reuses this warm webview
     /// (instant) instead of cold-booting Next.js for several seconds (the
     /// "search bar frozen ~10s before you can type" bug). No-op if the window
-    /// already exists or the UI is suppressed (enterprise hidden mode).
+    /// already exists.
     #[cfg(not(target_os = "windows"))]
     pub fn prewarm_search(app: &AppHandle) -> tauri::Result<()> {
-        if crate::enterprise_policy::is_app_ui_hidden() {
-            return Ok(());
-        }
         if app
             .get_webview_window(RewindWindowId::Search.label())
             .is_some()

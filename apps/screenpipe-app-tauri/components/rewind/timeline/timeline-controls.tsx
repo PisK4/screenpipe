@@ -38,17 +38,11 @@ interface TimeRange {
 export function timelineCalendarBounds(
 	recordedStart: Date,
 	now: Date,
-	historyAccessRestricted: boolean,
 ): TimeRange {
 	const end = startOfDay(now);
 	const earliestRecorded = startOfDay(recordedStart);
-	const accessStart = historyAccessRestricted
-		? subDays(end, 1)
-		: earliestRecorded;
 	return {
-		start: isAfter(earliestRecorded, accessStart)
-			? earliestRecorded
-			: accessStart,
+		start: earliestRecorded,
 		end,
 	};
 }
@@ -68,7 +62,6 @@ export function isTimelineCalendarDateDisabled(
 interface TimelineControlsProps {
 	startAndEndDates: TimeRange;
 	currentDate: Date;
-	historyAccessRestricted?: boolean;
 	// Timestamp of the frame currently under the playhead. Drives the time
 	// shown in the date pill so the label tracks the cursor minute-to-minute
 	// (currentDate only changes when the day changes). Null until frames load.
@@ -93,7 +86,6 @@ interface TimelineControlsProps {
 export function TimelineControls({
 	startAndEndDates,
 	currentDate,
-	historyAccessRestricted = false,
 	currentTime,
 	onDateChange,
 	onJumpToday,
@@ -121,9 +113,8 @@ export function TimelineControls({
 			timelineCalendarBounds(
 				startAndEndDates.start,
 				new Date(),
-				historyAccessRestricted,
 			),
-		[startAndEndDates.start, historyAccessRestricted],
+		[startAndEndDates.start],
 	);
 
 	// Set of "YYYY-MM-DD" local-day strings that have at least one frame.
@@ -163,7 +154,6 @@ export function TimelineControls({
 		const { start, end: today } = timelineCalendarBounds(
 			startAndEndDates.start,
 			new Date(),
-			historyAccessRestricted,
 		);
 
 		// Use startOfDay so the date passed to handleDateChange is a clean

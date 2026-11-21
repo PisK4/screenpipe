@@ -23,7 +23,7 @@ test("隔离测试环境不会污染安装包，固定本地版和离线翻译",
     CARGO_PROFILE_DEV_DEBUG: "2", TAURI_CONFIG: "e2e", SCREENPIPE_LOCAL_EDITION: "0" };
   const env = localInstallEnvironment(source, "Local Certificate");
   expect(env).toEqual({ PATH: "/usr/bin", SCREENPIPE_LOCAL_EDITION: "1", SCREENPIPE_I18N_MODE: "cached",
-    SCREENPIPE_DISABLE_TELEMETRY: "1", APPLE_SIGNING_IDENTITY: "Local Certificate" });
+    APPLE_SIGNING_IDENTITY: "Local Certificate" });
   expect(source.SCREENPIPE_DATA_DIR).toBe("/isolated");
 });
 

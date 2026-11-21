@@ -120,8 +120,8 @@ export function normalizeSidebarNavLayout(
 /**
  * The ids that actually render as sidebar rows, in order.
  *
- * `available` is the caller's policy-filtered set (enterprise hidden sections,
- * the timeline-disabled rule). Policy always wins over the user's layout.
+ * `available` is the caller's filtered set (the timeline-disabled rule).
+ * 可用集合始终优先于用户布局。
  */
 export function resolveVisibleSidebarNavIds(
   layout: SidebarNavLayout,

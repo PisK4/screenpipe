@@ -46,18 +46,11 @@ fn configured_updater(app: &tauri::AppHandle) -> Result<tauri_plugin_updater::Up
     let is_beta_build = app.config().identifier.contains("beta");
     // Packaged updater acceptance supplies a local signed fixture endpoint.
     // Keep that endpoint in E2E builds; shipping consumer builds use their channel.
-    if !cfg!(feature = "enterprise-build") && !is_beta_build && !cfg!(feature = "e2e") {
+    if !is_beta_build && !cfg!(feature = "e2e") {
         let channel = consumer_update_channel(settings.as_ref());
         builder = builder.endpoints(vec![consumer_update_endpoint(channel).parse()?])?;
     }
-    if is_enterprise_build(app) {
-        if let Some(license_key) = crate::commands::get_enterprise_license_key() {
-            builder = builder.header("X-License-Key", license_key)?;
-        }
-        if let Some(token) = crate::commands::get_cloud_token() {
-            builder = builder.header("Authorization", format!("Bearer {token}"))?;
-        }
-    } else if let Some(settings) = settings {
+    if let Some(settings) = settings {
         if let Some(token) = settings
             .user
             .token
@@ -162,11 +155,6 @@ async fn install_windows_update(
 /// The website's /rollback endpoint returns a manifest with a fake high version
 /// so the updater accepts it as an "update".
 pub async fn install_specific_version(app: &tauri::AppHandle, version: &str) -> Result<(), String> {
-    if crate::enterprise_persistence::installed() {
-        return Err(
-            "rollback is unavailable for persistence-managed enterprise installations".to_string(),
-        );
-    }
     let target_arch = get_target_arch();
     let rollback_url = format!(
         "https://screenpipe.com/api/app-update/rollback/{}/{}",
@@ -253,66 +241,7 @@ fn get_target_arch() -> &'static str {
 pub fn is_source_build(_app: &tauri::AppHandle) -> bool {
     // The official-build feature is only enabled during CI releases
     // Source builds will not have this feature enabled
-    !cfg!(feature = "official-build") && !cfg!(feature = "enterprise-build")
-}
-
-/// Enterprise build: update transport is selected by the administrator policy.
-pub fn is_enterprise_build(app: &tauri::AppHandle) -> bool {
-    crate::app_mode::is_managed(app)
-}
-
-fn enterprise_app_update_policy(app: &tauri::AppHandle) -> Option<serde_json::Value> {
-    SettingsStore::get(app)
-        .ok()
-        .flatten()
-        .and_then(|settings| settings.extra.get("enterpriseAppUpdatePolicy").cloned())
-}
-
-fn enterprise_update_mode(app: &tauri::AppHandle) -> Option<String> {
-    enterprise_app_update_policy(app)
-        .and_then(|policy| {
-            policy
-                .get("mode")
-                .and_then(|mode| mode.as_str())
-                .map(str::to_string)
-        })
-        .map(|mode| mode.to_lowercase())
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum EnterpriseUpdateRoute {
-    Tauri,
-    PersistentPackage,
-    ExternalManager,
-}
-
-fn enterprise_update_route_for(
-    mode: Option<&str>,
-    metadata_managed: bool,
-    persistence_installed: bool,
-) -> EnterpriseUpdateRoute {
-    let external = matches!(mode, Some("mdm") | Some("manual"))
-        || mode == Some("auto_detect") && metadata_managed;
-    if external {
-        EnterpriseUpdateRoute::ExternalManager
-    } else if persistence_installed {
-        // The privileged supervisor owns the whole persistence-capable package.
-        // Never replace only the app bundle: the package route establishes a
-        // trusted maintenance window and reconciles the privileged components.
-        EnterpriseUpdateRoute::PersistentPackage
-    } else {
-        EnterpriseUpdateRoute::Tauri
-    }
-}
-
-fn enterprise_update_route(app: &tauri::AppHandle) -> EnterpriseUpdateRoute {
-    let metadata = crate::enterprise_install_metadata::get_enterprise_install_metadata();
-    let mode = enterprise_update_mode(app);
-    enterprise_update_route_for(
-        mode.as_deref(),
-        metadata.managed,
-        crate::enterprise_persistence::installed(),
-    )
+    !cfg!(feature = "official-build")
 }
 
 /// Snapshot of a pending update, exposed to the frontend via
@@ -326,9 +255,6 @@ pub struct PendingUpdateSnapshot {
     pub downloaded: bool,
     /// True when download failed with 401/403 — user must sign in.
     pub auth_required: bool,
-    /// True when the privileged persistence supervisor must apply the complete
-    /// system package rather than the ordinary Tauri app-only artifact.
-    pub persistent: bool,
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -493,20 +419,6 @@ pub async fn await_safe_restart(timeout_secs: Option<u64>) -> String {
 /// second trigger from starting a parallel teardown+relaunch.
 static UPDATE_RESTART_STARTED: AtomicBool = AtomicBool::new(false);
 
-fn request_persistent_update_for_restart() -> Result<(), String> {
-    let result = crate::enterprise_persistence::request_staged_update().and_then(|version| {
-        version.ok_or_else(|| {
-            "persistent update is no longer staged; check for updates again".to_string()
-        })
-    });
-    if result.is_err() {
-        // No privileged handoff occurred. A deleted/failed staging write must
-        // remain retryable, rather than permanently latching "restarting".
-        UPDATE_RESTART_STARTED.store(false, Ordering::SeqCst);
-    }
-    result.map(|_| ())
-}
-
 const MEETING_RESTART_QUIET_WINDOW: Duration = Duration::from_secs(30);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -670,7 +582,7 @@ pub async fn restart_for_update(
 ) -> Result<String, String> {
     let cap = Duration::from_secs(timeout_secs.unwrap_or(BANNER_GATE_TIMEOUT_SECS));
     #[cfg(target_os = "windows")]
-    if !is_enterprise_build(&app) || enterprise_update_route(&app) == EnterpriseUpdateRoute::Tauri {
+    {
         // Keep recovery running during the download. Reserve native startup
         // only for the bounded teardown and installer handoff.
         let update = configured_updater(&app)
@@ -706,16 +618,15 @@ pub async fn restart_for_update(
         format!("failed to persist settings before update restart: {err}")
     })?;
 
-    let persistent_version = if is_enterprise_build(&app)
-        && enterprise_update_route(&app) == EnterpriseUpdateRoute::PersistentPackage
-    {
-        Some(
-            crate::enterprise_persistence::staged_version().ok_or_else(|| {
-                "persistent update is no longer staged; check for updates again".to_string()
-            })?,
-        )
-    } else {
-        None
+    let persistent_version = {
+        #[cfg(target_os = "macos")]
+        {
+            crate::staged_update::staged_version()
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            None
+        }
     };
 
     // Only the first trigger applies; later ones ride the in-flight restart.
@@ -727,16 +638,7 @@ pub async fn restart_for_update(
     // Durable "we are about to apply vX" marker: the next boot compares it
     // with the running version, so a swap that silently failed to apply is
     // detected instead of the app just quietly staying old.
-    if let Some(to_version) = persistent_version.clone().or_else(|| {
-        #[cfg(target_os = "macos")]
-        {
-            crate::staged_update::staged_version()
-        }
-        #[cfg(not(target_os = "macos"))]
-        {
-            None
-        }
-    }) {
+    if let Some(to_version) = persistent_version {
         record_update_attempt(&app, &to_version);
     }
 
@@ -745,27 +647,15 @@ pub async fn restart_for_update(
     // Recording-mode recovery still permits a bounded teardown timeout.
     // Search-only mode defers the update if the database owner cannot drain.
     stop_before_update(&app).await?;
-    if persistent_version.is_some() {
-        if let Err(error) = request_persistent_update_for_restart() {
-            UPDATE_RESTART_STARTED.store(false, Ordering::SeqCst);
-            crate::search_only::cancel_restart();
-            crate::search_only::recover_after_failed_update(app.clone());
-            return Err(error);
-        }
-    }
 
     // Off-thread so the IPC reply flushes before runtime teardown.
     // Keep the reservation until process exit, including that IPC delay.
     std::mem::forget(restart);
-    if persistent_version.is_some() {
-        crate::process_exit::request_full_app_quit(app.clone());
-    } else {
-        crate::process_exit::request_prepared_app_relaunch(
-            app.clone(),
-            "banner update restart",
-            Duration::from_millis(250),
-        );
-    }
+    crate::process_exit::request_prepared_app_relaunch(
+        app.clone(),
+        "banner update restart",
+        Duration::from_millis(250),
+    );
 
     Ok("proceed".to_string())
 }
@@ -1104,30 +994,7 @@ fn auto_update_enabled_from_settings(settings: Result<Option<SettingsStore>, Str
         .unwrap_or(false)
 }
 
-/// A "Run hidden" managed device has no UI: no settings panel to flip auto-update
-/// on, and no "Restart to update" banner to click. So if auto-update resolved to
-/// off (an admin disabled it, or `allow_employee_override` left the device's own
-/// setting off), a hidden device would be stranded on whatever version it
-/// installed — silently, forever, with no recourse. Force auto-update ON when the
-/// app UI is hidden: the employee-override only makes sense when there's a UI to
-/// honor it.
-///
-/// EXCEPTION — never force when updates are managed externally (`mode = mdm |
-/// manual`, or `auto_detect` with MDM detected). There the in-app updater is
-/// intentionally off so it doesn't fight Intune/MDM, and `check_for_updates`
-/// already bails before reaching here; we gate again so this can't regress if
-/// that ordering ever changes. Visible installs always honor the stored setting.
-fn resolve_auto_update_enabled(
-    settings_enabled: bool,
-    app_ui_hidden: bool,
-    updates_managed_externally: bool,
-) -> bool {
-    if updates_managed_externally {
-        return settings_enabled;
-    }
-    app_ui_hidden || settings_enabled
-}
-
+/// 读取用户持久化的自动更新开关；设置缺失或读取失败时按关闭处理。
 fn load_auto_update_enabled(app: &tauri::AppHandle) -> bool {
     let settings = SettingsStore::get(app);
     match &settings {
@@ -1138,26 +1005,14 @@ fn load_auto_update_enabled(app: &tauri::AppHandle) -> bool {
             err
         ),
     }
-    let settings_enabled = auto_update_enabled_from_settings(settings);
-    let app_ui_hidden = crate::enterprise_policy::is_app_ui_hidden();
-    // mdm/manual (and auto_detect-with-MDM) => updates are managed outside the
-    // app; don't override that even when hidden.
-    let updates_managed_externally = is_enterprise_build(app)
-        && enterprise_update_route(app) == EnterpriseUpdateRoute::ExternalManager;
-    if app_ui_hidden && !settings_enabled && !updates_managed_externally {
-        info!(
-            "enterprise: forcing auto-update ON in hidden UI mode \
-             (no banner/settings exist to trigger it otherwise)"
-        );
-    }
-    resolve_auto_update_enabled(settings_enabled, app_ui_hidden, updates_managed_externally)
+    auto_update_enabled_from_settings(settings)
 }
 
 pub struct UpdatesManager {
     interval: Duration,
     update_available: Arc<Mutex<bool>>,
     app: tauri::AppHandle,
-    /// None for enterprise builds (no in-app update UI).
+    /// Update menu entry; absent in source builds.
     update_menu_item: Option<MenuItem<Wry>>,
     update_installed: Arc<Mutex<bool>>,
     /// Latest pending update info, mirrored to the frontend on demand. None
@@ -1243,9 +1098,7 @@ impl UpdatesManager {
         let failed_attempt = consume_update_attempt_marker(app);
         let last_failed_update = cooldown_from_failed_attempt(failed_attempt.as_ref());
 
-        let update_menu_item = if is_enterprise_build(app) {
-            None
-        } else {
+        let update_menu_item = {
             let (menu_text, enabled) = if is_source_build(app) {
                 (crate::localization::source_text("Auto-updates unavailable (source build)"), true) // Enable to show info dialog
             } else if failed_attempt.is_some() {
@@ -1298,21 +1151,6 @@ impl UpdatesManager {
             }
         }
         let _guard = CheckGuard(&self.is_checking);
-
-        // Enterprise: honor the dashboard-selected external, ordinary in-app,
-        // or privileged persistent-package transport for this install context.
-        let enterprise_route = if is_enterprise_build(&self.app) {
-            enterprise_update_route(&self.app)
-        } else {
-            EnterpriseUpdateRoute::Tauri
-        };
-        if enterprise_route == EnterpriseUpdateRoute::ExternalManager {
-            info!(
-                "enterprise build, updates managed outside app (mode={:?})",
-                enterprise_update_mode(&self.app)
-            );
-            return Result::Ok(false);
-        }
 
         // Handle source/community builds
         if is_source_build(&self.app) {
@@ -1461,7 +1299,6 @@ impl UpdatesManager {
                 body: update.body.clone().unwrap_or_default(),
                 downloaded: false,
                 auth_required: false,
-                persistent: enterprise_route == EnterpriseUpdateRoute::PersistentPackage,
             });
 
             let auto_update = load_auto_update_enabled(&self.app);
@@ -1510,7 +1347,7 @@ impl UpdatesManager {
             // the user's banner click; the frontend handler in
             // update-banner.tsx re-checks and runs downloadAndInstall itself.
             #[cfg(target_os = "windows")]
-            if !auto_update && enterprise_route != EnterpriseUpdateRoute::PersistentPackage {
+            if !auto_update {
                 info!(
                     "auto-update disabled on windows; deferring installer to user banner click (v{})",
                     update.version
@@ -1608,65 +1445,43 @@ impl UpdatesManager {
                     // on the exit path (see staged_update.rs). Persisting the
                     // ~160 MB archive includes blocking file I/O and fsync, so
                     // it runs on the blocking pool, not an async worker.
-                    let persistent_package =
-                        enterprise_route == EnterpriseUpdateRoute::PersistentPackage;
-                    #[cfg(any(target_os = "macos", target_os = "windows"))]
-                    let persistent_result = if persistent_package {
-                        Some(
-                            crate::enterprise_persistence::stage_update(&self.app, &update)
-                                .await
-                                .map_err(|error| {
-                                    tauri_plugin_updater::Error::Io(std::io::Error::other(error))
-                                }),
-                        )
-                    } else {
-                        None
-                    };
                     #[cfg(target_os = "macos")]
-                    let result = if let Some(result) = persistent_result {
-                        result
-                    } else {
-                        match update.download(on_chunk, || {}).await {
-                            Ok(bytes) => {
-                                let app = self.app.clone();
-                                let staged_update = update.clone();
-                                match tauri::async_runtime::spawn_blocking(move || {
-                                    crate::staged_update::stage(&app, staged_update, &bytes)
-                                })
-                                .await
-                                {
-                                    Ok(stage_result) => {
-                                        stage_result.map_err(tauri_plugin_updater::Error::Io)
-                                    }
-                                    Err(join_err) => {
-                                        Err(tauri_plugin_updater::Error::Io(std::io::Error::other(
-                                            format!("stage task panicked: {join_err}"),
-                                        )))
-                                    }
+                    let result = match update.download(on_chunk, || {}).await {
+                        Ok(bytes) => {
+                            let app = self.app.clone();
+                            let staged_update = update.clone();
+                            match tauri::async_runtime::spawn_blocking(move || {
+                                crate::staged_update::stage(&app, staged_update, &bytes)
+                            })
+                            .await
+                            {
+                                Ok(stage_result) => {
+                                    stage_result.map_err(tauri_plugin_updater::Error::Io)
+                                }
+                                Err(join_err) => {
+                                    Err(tauri_plugin_updater::Error::Io(std::io::Error::other(
+                                        format!("stage task panicked: {join_err}"),
+                                    )))
                                 }
                             }
-                            Err(e) => Err(e),
                         }
+                        Err(e) => Err(e),
                     };
                     #[cfg(target_os = "windows")]
-                    let result = if let Some(result) = persistent_result {
-                        result
-                    } else {
-                        match update.download(on_chunk, || {}).await {
-                            Ok(bytes) => {
-                                if auto_update {
-                                    wait_for_meeting_restart_window(&self.app).await;
-                                }
-                                install_windows_update(
-                                    &self.app,
-                                    &update,
-                                    bytes,
-                                    AUTO_UPDATE_GATE_TIMEOUT,
-                                )
-                                .await
+                    let result = match update.download(on_chunk, || {}).await {
+                        Ok(bytes) => {
+                            if auto_update {
+                                wait_for_meeting_restart_window(&self.app).await;
                             }
-                            Err(error) => Err(error),
+                            install_windows_update(
+                                &self.app,
+                                &update,
+                                bytes,
+                                AUTO_UPDATE_GATE_TIMEOUT,
+                            )
+                            .await
                         }
+                        Err(error) => Err(error),
                     };
                     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
                     let result = match update.download(on_chunk, || {}).await {
@@ -1828,7 +1643,6 @@ impl UpdatesManager {
             let update_info = serde_json::json!({
                 "version": update.version,
                 "body": update.body.clone().unwrap_or_default(),
-                "persistent": enterprise_route == EnterpriseUpdateRoute::PersistentPackage
             });
             if let Err(e) = self.app.emit("update-available", update_info) {
                 error!("Failed to emit update-available event: {}", e);
@@ -1891,30 +1705,15 @@ impl UpdatesManager {
 
                 record_update_attempt(&self.app, &update.version);
 
-                let persistent_update =
-                    enterprise_route == EnterpriseUpdateRoute::PersistentPackage;
-
                 stop_before_update(&self.app)
                     .await
                     .map_err(std::io::Error::other)?;
-                if persistent_update {
-                    if let Err(error) = request_persistent_update_for_restart() {
-                        UPDATE_RESTART_STARTED.store(false, Ordering::SeqCst);
-                        crate::search_only::cancel_restart();
-                        crate::search_only::recover_after_failed_update(self.app.clone());
-                        return Err(std::io::Error::other(error).into());
-                    }
-                }
                 std::mem::forget(restart);
-                if persistent_update {
-                    crate::process_exit::request_full_app_quit(self.app.clone());
-                } else {
-                    crate::process_exit::request_prepared_app_relaunch(
-                        self.app.clone(),
-                        "auto-update restart",
-                        Duration::from_millis(0),
-                    );
-                }
+                crate::process_exit::request_prepared_app_relaunch(
+                    self.app.clone(),
+                    "auto-update restart",
+                    Duration::from_millis(0),
+                );
             }
 
             return Result::Ok(true);
@@ -2790,74 +2589,6 @@ pub(crate) mod tests {
     #[test]
     fn auto_update_setting_fails_closed_when_missing() {
         assert!(!auto_update_enabled_from_settings(Ok(None)));
-    }
-
-    #[test]
-    fn hidden_ui_forces_auto_update_on_even_when_setting_off() {
-        // a "run hidden" device has no banner/settings to update otherwise — it
-        // must auto-update or it's stranded forever (self-update mode)
-        assert!(resolve_auto_update_enabled(false, true, false));
-        assert!(resolve_auto_update_enabled(true, true, false));
-    }
-
-    #[test]
-    fn visible_ui_respects_the_stored_setting() {
-        assert!(!resolve_auto_update_enabled(false, false, false));
-        assert!(resolve_auto_update_enabled(true, false, false));
-    }
-
-    #[test]
-    fn mdm_managed_updates_are_never_forced_even_when_hidden() {
-        // updates managed by Intune/MDM (or manual): the in-app updater is
-        // intentionally off so it doesn't fight the external manager — hidden
-        // must NOT override that.
-        assert!(!resolve_auto_update_enabled(false, true, true));
-        // and an explicitly-on setting is still honored
-        assert!(resolve_auto_update_enabled(true, true, true));
-    }
-
-    #[test]
-    fn persistent_enterprise_package_uses_privileged_updates_when_self_managed() {
-        assert_eq!(
-            enterprise_update_route_for(None, false, true),
-            EnterpriseUpdateRoute::PersistentPackage
-        );
-        assert_eq!(
-            enterprise_update_route_for(Some("screenpipe"), false, true),
-            EnterpriseUpdateRoute::PersistentPackage
-        );
-        assert_eq!(
-            enterprise_update_route_for(Some("auto_detect"), false, true),
-            EnterpriseUpdateRoute::PersistentPackage
-        );
-        assert_eq!(
-            enterprise_update_route_for(Some("auto_detect"), true, true),
-            EnterpriseUpdateRoute::ExternalManager
-        );
-        assert_eq!(
-            enterprise_update_route_for(Some("manual"), false, true),
-            EnterpriseUpdateRoute::ExternalManager
-        );
-    }
-
-    #[test]
-    fn ordinary_enterprise_update_policy_is_unchanged() {
-        assert_eq!(
-            enterprise_update_route_for(None, false, false),
-            EnterpriseUpdateRoute::Tauri
-        );
-        assert_eq!(
-            enterprise_update_route_for(Some("screenpipe"), true, false),
-            EnterpriseUpdateRoute::Tauri
-        );
-        assert_eq!(
-            enterprise_update_route_for(Some("auto_detect"), true, false),
-            EnterpriseUpdateRoute::ExternalManager
-        );
-        assert_eq!(
-            enterprise_update_route_for(Some("manual"), false, false),
-            EnterpriseUpdateRoute::ExternalManager
-        );
     }
 
     #[test]

@@ -26,20 +26,12 @@ export const searchIndex: SettingsField[] = [
   { label: msg("Help improve Workflows", {}), keywords: ["sharing", "training", "consent", "delete shared chats"] },
   { label: msg("Wait for AI privacy checks", {}), keywords: ["backlog", "queue", "completion", "background", "redaction"] },
   { label: msg("PII masking", {}), keywords: ["mask", "redact", "columns", "url", "fields", "dollar", "amount", "currency", "USD"] },
-  {
-    label: msg("Remote support logs", {}),
-    keywords: ["support", "diagnostic", "troubleshooting", "remote", "logs"],
-  },
-  { label: msg("Telemetry", {}) },
 ];
-import { LockedSetting, ManagedSwitch } from "@/components/enterprise-locked-setting";
-import { useManagedPolicy } from "@/lib/hooks/use-managed-policy";
 import { screenpipeWebUrl } from "@/lib/web-url";
 import {
   Eye,
   EyeOff,
   Shield,
-  Monitor,
   Loader2,
   RefreshCw,
   Tv,
@@ -63,7 +55,6 @@ import { InputMonitoringPanel } from "./input-monitoring-card";
 import { ApplyRestartBar } from "./apply-restart-bar";
 import { useSettings, Settings } from "@/lib/hooks/use-settings";
 import { ScheduleSettings } from "./schedule-settings";
-import { RemoteSupportLogsCard } from "./remote-support-logs-card";
 import { open as openUrl } from "@tauri-apps/plugin-shell";
 import { platform } from "@tauri-apps/plugin-os";
 import { useToast } from "@/components/ui/use-toast";
@@ -71,10 +62,6 @@ import { useSqlAutocomplete } from "@/lib/hooks/use-sql-autocomplete";
 import { useInstalledApps } from "@/lib/hooks/use-installed-apps";
 import { commands } from "@/lib/utils/tauri";
 import { planEnhancedIncognitoPermission } from "@/lib/utils/incognito-permission";
-import posthog from "posthog-js";
-import * as Sentry from "@sentry/react";
-import { defaultOptions } from "tauri-plugin-sentry-api";
-import { cacheAnalyticsEnabled } from "@/lib/analytics-id";
 import {
   validateField,
   sanitizeValue,
@@ -381,18 +368,7 @@ export function PrivacySection() {
   // renders there (alongside the keyboard/click capture toggles it gates).
   const isMacOS = typeof window !== "undefined" && platform() === "macos";
   const { toast } = useToast();
-  // when the admin forces the PII backend (local/cloud) we lock the radios so
-  // the employee can't override it (the value itself is applied to settings by
-  // The managed policy runtime reapplies PII policy on every policy poll.
-  const { getManagedValue, isManagedDeployment } = useManagedPolicy();
-  const managedPiiBackend = getManagedValue("piiBackend");
   const sharingRequiresCloud = !!settings.workflowSharing;
-  // Same idea for input capture: the admin can force keyboard/click rows on
-  // or off org-wide (applied by the managed policy runtime).
-  // These settings are inverted ("disable…"), so ManagedSwitch — which assumes
-  // checked == managed value — doesn't fit; lock the switches manually.
-  const managedKeyboardCapture = getManagedValue("disableKeyboardCapture");
-  const managedClickCapture = getManagedValue("disableClickCapture");
 
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
@@ -483,26 +459,6 @@ export function PrivacySection() {
         setPendingApiKey(null);
       }
 
-      const analyticsEnabled =
-        pendingSettings.analyticsEnabled ?? settings.analyticsEnabled;
-
-      // Cache immediately so the next boot picks up the change before
-      // settings IPC resolves (see readCachedAnalyticsEnabled in providers.tsx).
-      cacheAnalyticsEnabled(analyticsEnabled);
-
-      if (!analyticsEnabled) {
-        posthog.capture("telemetry", { enabled: false });
-        posthog.opt_out_capturing();
-        Sentry.close();
-      } else {
-        const isDebug = process.env.TAURI_ENV_DEBUG === "true";
-        if (!isDebug) {
-          posthog.opt_in_capturing();
-          posthog.capture("telemetry", { enabled: true });
-          Sentry.init({ ...defaultOptions });
-        }
-      }
-
       await commands.stopScreenpipe();
       await new Promise((resolve) => setTimeout(resolve, 1000));
       await commands.spawnScreenpipe(null);
@@ -561,9 +517,7 @@ export function PrivacySection() {
     );
   };
 
-  // Kept for the ManagedSwitch path (enterprise lock on usePiiRemoval).
-  // Falls back to a Basic-mode flip; enterprise admins who pinned the
-  // legacy flag still get exactly what they pinned.
+  // Falls back to a Basic-mode flip.
   const handlePiiRemovalChange = (checked: boolean) => {
     handlePiiModeChange(checked ? "basic" : "off");
   };
@@ -870,20 +824,7 @@ export function PrivacySection() {
     handleSettingsChange({ recordWhileLocked: checked }, true);
   };
 
-  const handleAnalyticsToggle = (checked: boolean) => {
-    // no restart needed — analytics is purely frontend
-    handleSettingsChange({ analyticsEnabled: checked }, false);
-    cacheAnalyticsEnabled(checked);
-    const isDebug = process.env.TAURI_ENV_DEBUG === "true";
-    if (!isDebug) {
-      if (checked) {
-        posthog.opt_in_capturing();
-      } else {
-        posthog.opt_out_capturing();
-      }
-    }
-  };
-
+  
   // The two window lists travel together: `addRule` and friends drop a pattern
   // from the opposite list so a window can't be included and ignored at once.
   const windowRules = useMemo<WindowRules>(
@@ -916,7 +857,7 @@ export function PrivacySection() {
   return (
     <div className="space-y-5">
       <p className="text-muted-foreground text-sm mb-4">
-        Content filtering, PII redaction, and telemetry
+        Content filtering, PII redaction, and capture privacy
       </p>
 
       <div className="flex items-center justify-end">
@@ -943,7 +884,6 @@ export function PrivacySection() {
         <h2 className="text-xs font-semibold text-muted-foreground normal-case tracking-wider px-1">
           Security
         </h2>
-        <LockedSetting settingKey="api_auth">
         <Card className="border-border bg-card">
           <CardContent className="px-3 py-2.5">
             <div className="flex items-center justify-between">
@@ -972,7 +912,6 @@ export function PrivacySection() {
                 Click &quot;Apply &amp; Restart&quot; above for auth changes to take effect; existing browser connections keep using the old key until then
               </p>
             )}
-            <LockedSetting settingKey="api_key">
             {(settings.apiAuth ?? true) && (
               <div className="mt-2.5 flex items-center space-x-2.5 pl-6.5">
                 <Input
@@ -1082,17 +1021,13 @@ export function PrivacySection() {
                 </Button>
               </div>
             )}
-            </LockedSetting>
           </CardContent>
         </Card>
-        </LockedSetting>
 
-        {isManagedDeployment && <AdminTeamTokenCard />}
 
         {/* LAN access — off by default. Toggling on force-enables api_auth
             (the backend mirrors this guard in RecordingConfig::from_settings
             so the API is never exposed to the network unauthenticated). */}
-        <LockedSetting settingKey="listen_on_lan">
         <Card className="border-border bg-card">
           <CardContent className="px-3 py-2.5">
             <div className="flex items-center justify-between">
@@ -1125,7 +1060,6 @@ export function PrivacySection() {
             </div>
           </CardContent>
         </Card>
-        </LockedSetting>
 
         <EncryptDataCard
           encryptStore={settings.encryptStore ?? true}
@@ -1251,20 +1185,13 @@ export function PrivacySection() {
                   <HelpTooltip text={ui("when on, screenpipe records what you type (your keystrokes). off by default. the accessibility tree and OCR still capture on-screen text either way, so Rewind and Ask keep working — this only controls the raw keystroke stream, where passwords, API keys, and secrets you type would otherwise be logged.")} />
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                  {managedKeyboardCapture !== undefined
-                    ? ui("Managed by your organization.")
-                    : ui("Off by default. Records the raw keystroke stream (secrets often get typed). On-screen text is still captured.")}
+                  {ui("Off by default. Records the raw keystroke stream (secrets often get typed). On-screen text is still captured.")}
                 </p>
               </div>
             </div>
             <Switch
               id="captureKeyboard"
-              checked={
-                managedKeyboardCapture !== undefined
-                  ? managedKeyboardCapture === "false"
-                  : !(settings.disableKeyboardCapture ?? true)
-              }
-              disabled={managedKeyboardCapture !== undefined}
+              checked={!(settings.disableKeyboardCapture ?? true)}
               onCheckedChange={handleKeyboardCaptureToggle}
             />
           </div>
@@ -1283,20 +1210,13 @@ export function PrivacySection() {
                   <HelpTooltip text={ui("when on, screenpipe records mouse click events (where and what you clicked). on by default — clicks carry no text payload and power workflow analysis and task mining. turning this off only skips the click rows; clicks still trigger screen captures.")} />
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                  {managedClickCapture !== undefined
-                    ? ui("Managed by your organization.")
-                    : ui("On by default. Click events power workflow analysis; no text is recorded.")}
+                  {ui("On by default. Click events power workflow analysis; no text is recorded.")}
                 </p>
               </div>
             </div>
             <Switch
               id="captureClicks"
-              checked={
-                managedClickCapture !== undefined
-                  ? managedClickCapture === "false"
-                  : !(settings.disableClickCapture ?? false)
-              }
-              disabled={managedClickCapture !== undefined}
+              checked={!(settings.disableClickCapture ?? false)}
               onCheckedChange={handleClickCaptureToggle}
             />
           </div>
@@ -1360,7 +1280,6 @@ export function PrivacySection() {
 
       {/* Data Protection */}
       <WorkflowSharingControls />
-      <LockedSetting settingKey="pii_removal">
       <div className="space-y-2">
         <h2 className="text-xs font-semibold text-muted-foreground normal-case tracking-wider px-1">
           Data protection
@@ -1389,8 +1308,7 @@ export function PrivacySection() {
                   </p>
                 </div>
               </div>
-              <ManagedSwitch
-                settingKey="usePiiRemoval"
+              <Switch
                 id="usePiiRemoval"
                 checked={piiMode !== "off"}
                 onCheckedChange={(checked) =>
@@ -1498,22 +1416,21 @@ export function PrivacySection() {
               <div id="workflow-cloud-redaction" className="mt-3 ml-6 space-y-2 border-l-2 border-border pl-3">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
                   <span className="font-medium text-foreground">Where it runs</span>
-                  <label className={`flex items-center gap-1.5 ${managedPiiBackend || sharingRequiresCloud ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}>
+                  <label className={`flex items-center gap-1.5 ${sharingRequiresCloud ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}>
                     <input
                       type="radio"
                       name="piiBackend"
                       checked={piiBackend === "local"}
-                      disabled={!!managedPiiBackend || sharingRequiresCloud}
+                      disabled={sharingRequiresCloud}
                       onChange={() => handlePiiBackendChange("local")}
                     />
                     <span className="text-foreground">Local</span>
                   </label>
-                  <label className={`flex items-center gap-1.5 ${managedPiiBackend ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}>
+                  <label className="flex items-center gap-1.5 cursor-pointer">
                     <input
                       type="radio"
                       name="piiBackend"
                       checked={piiBackend === "tinfoil"}
-                      disabled={!!managedPiiBackend}
                       onChange={() => handlePiiBackendChange("tinfoil")}
                     />
                     <span className="text-foreground">Cloud (enclave)</span>
@@ -1654,8 +1571,7 @@ export function PrivacySection() {
                               : ui("AI redaction runs in the background. Recordings can be read and synced before AI checks finish.")}
                           </p>
                         </div>
-                        <ManagedSwitch
-                          settingKey="requirePiiCompletion"
+                        <Switch
                           id="requirePiiCompletion"
                           checked={settings.requirePiiCompletion ?? false}
                           onCheckedChange={(checked) => handleSettingsChange({ requirePiiCompletion: checked }, true)}
@@ -1670,7 +1586,6 @@ export function PrivacySection() {
           </CardContent>
         </Card>
       </div>
-      </LockedSetting>
 
       <div className="space-y-2">
         <h2 className="text-xs font-semibold text-muted-foreground normal-case tracking-wider px-1">
@@ -1740,41 +1655,6 @@ export function PrivacySection() {
         />
       </div>
 
-      <RemoteSupportLogsCard />
-
-      {/* Telemetry */}
-      <div className="space-y-2">
-        <h2 className="text-xs font-semibold text-muted-foreground normal-case tracking-wider px-1">
-          Telemetry
-        </h2>
-        <LockedSetting settingKey="telemetry">
-        <Card className="border-border bg-card">
-          <CardContent className="px-3 py-2.5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-2.5">
-                <Monitor className="h-4 w-4 text-muted-foreground shrink-0" />
-                <div>
-                  <h3 className="text-sm font-medium text-foreground flex items-center gap-1.5">
-                    Analytics
-                    <HelpTooltip text={ui("Product usage events only — features used, errors, performance. Never your screen recordings, audio, transcripts, or OCR text. Signed out, events carry only a random device ID. Signed in, they are linked to your account, including your email.")} />
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
-                    Usage data, linked to your account when signed in
-                  </p>
-                </div>
-              </div>
-              <ManagedSwitch
-                settingKey="analyticsEnabled"
-                id="analyticsEnabled"
-                checked={settings.analyticsEnabled}
-                onCheckedChange={handleAnalyticsToggle}
-              />
-            </div>
-          </CardContent>
-        </Card>
-        </LockedSetting>
-      </div>
-
       {/* Floating apply & restart bar */}
       <ApplyRestartBar
         visible={hasUnsavedChanges}
@@ -1800,223 +1680,5 @@ export function PrivacySection() {
         action={picker === "included" ? "include" : "ignore"}
       />
     </div>
-  );
-}
-
-/**
- * Admin team API token — enterprise builds only.
- *
- * Org-wide team-query auth has two intentionally separate pieces:
- * `license_key` is org-level (every employee's machine, deployed by IT);
- * `team_api_token` is per-admin and grants the `read:devices` /
- * `read:search` / `read:records` scopes that the `screenpipe-team` pi
- * skill calls v1 endpoints with. An admin mints one at
- * https://screenpipe.com/enterprise?tab=tokens, pastes it here, and the
- * desktop persists it to ~/.screenpipe/enterprise.json. Every new pi
- * chat reads that file at boot and (un)installs the skill accordingly —
- * no app restart needed, just open a new chat. Revoke from the same
- * dashboard page to kill team access immediately.
- *
- * UX mirrors the local API key card above (Input + Eye reveal + Copy).
- */
-function AdminTeamTokenCard() {
-  const uiLanguage = useLocale();
-
-  const ui = useGT();
-  const { toast } = useToast();
-  const [liveToken, setLiveToken] = useState<string | null>(null);
-  const [revealToken, setRevealToken] = useState(false);
-  const [pendingToken, setPendingToken] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  const reload = useCallback(async () => {
-    try {
-      const cur = await commands.getEnterpriseTeamApiToken();
-      setLiveToken(cur ?? null);
-    } catch {
-      setLiveToken(null);
-    }
-  }, []);
-
-  useEffect(() => {
-    void reload();
-  }, [reload]);
-
-  const handleSave = useCallback(async () => {
-    const trimmed = (pendingToken ?? "").trim();
-    if (!trimmed) {
-      toast({ title: ui("Paste a token first") });
-      return;
-    }
-    if (!trimmed.startsWith("sk_ent_")) {
-      toast({
-        title: ui("That doesn't look like an admin token"),
-        description: ui("Expected format: sk_ent_…"),
-      });
-      return;
-    }
-    setSaving(true);
-    try {
-      const res = await commands.saveEnterpriseTeamConfig(null, null, trimmed, null);
-      if (res.status === "error") throw new Error(res.error);
-      setLiveToken(trimmed);
-      setPendingToken(null);
-      toast({
-        title: ui("Admin token saved"),
-        description: ui("Open a new pi chat to use it — no app restart needed"),
-      });
-    } catch (e) {
-      toast({
-        title: ui("Failed to save"),
-        description: e instanceof Error ? e.message : String(e),
-        variant: "destructive",
-      });
-    } finally {
-      setSaving(false);
-    }
-  }, [pendingToken, toast, uiLanguage]);
-
-  const handleClear = useCallback(async () => {
-    setSaving(true);
-    try {
-      const res = await commands.saveEnterpriseTeamConfig(null, null, "", null);
-      if (res.status === "error") throw new Error(res.error);
-      setLiveToken(null);
-      setPendingToken(null);
-      setRevealToken(false);
-      toast({ title: ui("Admin token cleared") });
-    } catch (e) {
-      toast({
-        title: ui("Failed to clear"),
-        description: e instanceof Error ? e.message : String(e),
-        variant: "destructive",
-      });
-    } finally {
-      setSaving(false);
-    }
-  }, [toast, uiLanguage]);
-
-  const displayValue =
-    pendingToken !== null
-      ? pendingToken
-      : liveToken
-      ? revealToken
-        ? liveToken
-        : "•".repeat(Math.min(liveToken.length, 32))
-      : "";
-  const hasPending = pendingToken !== null && pendingToken !== (liveToken ?? "");
-
-  return (
-    <Card className="border-border bg-card">
-      <CardContent className="px-3 py-2.5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-2.5">
-            <Shield className="h-4 w-4 text-muted-foreground shrink-0" />
-            <div>
-              <h3 className="text-sm font-medium text-foreground">
-                Admin Team API Token
-              </h3>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Lets the pi agent query org-wide team data (devices, search,
-                records). Mint at{" "}
-                <button
-                  className="underline text-foreground hover:text-foreground/80"
-                  onClick={() =>
-                    openUrl(screenpipeWebUrl("/enterprise?tab=tokens", "https://screenpipe.com"))
-                  }
-                >
-                  Screenpipe.com/enterprise → API tokens
-                </button>
-                .
-              </p>
-            </div>
-          </div>
-        </div>
-        <div className="mt-2.5 flex items-center space-x-2.5 pl-6.5">
-          <Input
-            type="text"
-            // First-time users have no `liveToken` yet — they must always be able
-            // to type a fresh token in. Only lock the input when we're displaying
-            // an EXISTING token in masked form; clicking the eye unlocks edit mode.
-            readOnly={Boolean(liveToken) && !revealToken && pendingToken === null}
-            placeholder={ui("Sk_ent_…")}
-            data-testid="privacy-admin-token-input"
-            value={displayValue}
-            onChange={(e) => {
-              setPendingToken(e.target.value);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && hasPending) {
-                void handleSave();
-              }
-            }}
-            onClick={(e) => (e.target as HTMLInputElement).select()}
-            className="h-8 text-xs font-mono cursor-text select-all"
-          />
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-8 px-2 shrink-0"
-            title={revealToken ? ui("Hide token") : ui("Reveal token")}
-            onClick={() => {
-              setRevealToken((v) => !v);
-              if (pendingToken === null && liveToken) setPendingToken(liveToken);
-            }}
-            // Eye only makes sense when there's a saved token to unmask. Fresh
-            // users typing a new token don't need it.
-            disabled={!liveToken}
-            data-testid="privacy-admin-token-reveal"
-          >
-            {revealToken ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-8 px-2 shrink-0"
-            title={ui("Copy token")}
-            disabled={!liveToken}
-            data-testid="privacy-admin-token-copy"
-            onClick={async () => {
-              if (!liveToken) return;
-              try {
-                await commands.copyTextToClipboard(liveToken);
-                toast({ title: ui("Admin token copied to clipboard") });
-              } catch (error) {
-                toast({
-                  title: ui("Couldn't copy admin token"),
-                  description: error instanceof Error ? error.message : String(error),
-                  variant: "destructive",
-                });
-              }
-            }}
-          >
-            <Copy className="h-3.5 w-3.5" />
-          </Button>
-          {hasPending && (
-            <Button
-              size="sm"
-              className="h-8 text-xs"
-              disabled={saving}
-              onClick={handleSave}
-              data-testid="privacy-admin-token-save"
-            >
-              Save
-            </Button>
-          )}
-          {!hasPending && liveToken && (
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-8 text-xs"
-              disabled={saving}
-              onClick={handleClear}
-              data-testid="privacy-admin-token-clear"
-            >
-              Clear
-            </Button>
-          )}
-        </div>
-      </CardContent>
-    </Card>
   );
 }

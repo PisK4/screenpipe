@@ -15,7 +15,6 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 const root = path.resolve(__dirname, "..");
 const sandbox = mkdtempSync(path.join(tmpdir(), "screenpipe-installer-test-"));
 let local: Record<string, Uint8Array>;
-let cloud: Record<string, Uint8Array>;
 let api: Server;
 let baseUrl: string;
 let status = 200;
@@ -27,7 +26,6 @@ const parse = (archive: Record<string, Uint8Array>, file: string) =>
 beforeAll(async () => {
   execFileSync("bun", ["run", "build:installers"], { cwd: root, timeout: 120_000, stdio: "inherit" });
   local = unzipSync(readFileSync(path.join(root, "installers/screenpipe-local.mcpb")));
-  cloud = unzipSync(readFileSync(path.join(root, "installers/screenpipe-cloud.zip")));
   for (const [file, bytes] of Object.entries(local)) {
     const target = path.join(sandbox, file);
     mkdirSync(path.dirname(target), { recursive: true });
@@ -63,7 +61,6 @@ async function withInstalledClient(run: (client: Client) => Promise<void>) {
   const settings: Record<string, string> = { api_url: baseUrl, api_key: "sp-installer-fixture" };
   const env: Record<string, string> = {
     PATH: "", NODE_PATH: "", SCREENPIPE_DISABLE_TELEMETRY: "1",
-    SCREENPIPE_ENTERPRISE_TOKEN: "sk_ent_fixture", SCREENPIPE_TEAM_API_URL: baseUrl,
   };
   for (const [key, value] of Object.entries(config.env)) {
     env[key] = String(value).replace(/\$\{user_config\.(\w+)\}/g, (_, name) => settings[name]);
@@ -120,24 +117,4 @@ describe("installable MCP artifacts", () => {
       expect(JSON.stringify(result)).not.toContain("synthetic installer evidence");
     });
   }, 15_000);
-
-  it("keeps all cloud hosts on the same OAuth endpoint without embedding credentials", () => {
-    expect(Object.keys(cloud).sort()).toEqual([
-      ".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".mcp.json",
-      "LICENSE.md", "README.md", "assets/icon.png", "mcp.json", "plugin.json",
-    ]);
-    const portable = parse(cloud, "plugin.json");
-    const codex = parse(cloud, ".codex-plugin/plugin.json");
-    const claude = parse(cloud, ".claude-plugin/plugin.json");
-    for (const manifest of [portable, codex, claude]) {
-      expect(manifest.name).toBe("screenpipe-cloud");
-      expect(manifest.version).toBe(portable.version);
-    }
-    const endpoint = "https://screenpipe.com/api/user/data-sync/mcp";
-    expect(parse(cloud, "mcp.json").mcpServers).toEqual({ "screenpipe-cloud": { type: "streamable-http", url: endpoint } });
-    expect(parse(cloud, ".mcp.json").mcpServers).toEqual({ "screenpipe-cloud": { type: "http", url: endpoint } });
-    expect(codex.mcpServers).toBe("./.mcp.json");
-    expect(codex.interface.capabilities).toEqual(["Read"]);
-    expect(cloud[codex.interface.logo.replace(/^\.\//, "")]).toBeDefined();
-  });
 });

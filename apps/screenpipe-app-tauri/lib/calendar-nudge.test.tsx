@@ -19,7 +19,6 @@ const mocks = vi.hoisted(() => ({
   fetch: vi.fn(),
   notify: vi.fn(),
   log: vi.fn(),
-  capture: vi.fn(),
   persistedLogs: vi.fn(async () => {}),
 }));
 vi.mock("@/lib/hooks/use-settings", () => ({
@@ -51,7 +50,6 @@ vi.mock("@/lib/logging/browser-log", async () => {
     actual.writeBrowserLogNow(...args);
   } };
 });
-vi.mock("posthog-js", () => ({ default: { capture: mocks.capture } }));
 vi.mock("@/lib/notifications/actions", () => ({
   CALENDAR_CONNECTIONS_URL: "screenpipe://calendar-connections",
 }));
@@ -137,7 +135,6 @@ describe("shared calendar prompt budget", () => {
     expect(mocks.notify).not.toHaveBeenCalled();
     expect(await claimInlineCalendarNudge({ ...meeting, id: 43 })).toBe(false);
     expect(await claimInlineCalendarNudge(meeting)).toBe(true);
-    expect(mocks.capture).toHaveBeenCalledTimes(1);
     expect(mocks.save).toHaveBeenCalled();
   });
   it("dismissal survives a remount and suppresses every surface", async () => {
@@ -214,7 +211,6 @@ describe("shared calendar prompt budget", () => {
     await expect(claimInlineCalendarNudge(meeting)).rejects.toThrow(
       "disk full",
     );
-    expect(mocks.capture).not.toHaveBeenCalled();
   });
 });
 

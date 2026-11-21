@@ -5,7 +5,6 @@ import { listen } from "@tauri-apps/api/event";
 import { save } from "@tauri-apps/plugin-dialog";
 import { copyFile, mkdir, remove, readDir, stat } from "@tauri-apps/plugin-fs";
 import { appDataDir } from "@tauri-apps/api/path";
-import posthog from "posthog-js";
 import { commands } from "@/lib/utils/tauri";
 import type { GuideVideoPlatform, GuideVideoResult } from "@screenpipe/workflows-ui";
 import { findWorkflowScreenshot } from "./source-screenshot";
@@ -81,7 +80,6 @@ export const desktopGuideVideo: GuideVideoPlatform = {
         prepared.push({ title: scene.title, narration: scene.narration, image: images.get(frameId ?? 0) || scene.image || null, pace: scene.pace ?? 1, focus: scene.focus ?? null });
       }
       signal.throwIfAborted();
-      posthog.capture("workflow_video_started", { sections: scenes.length, screenshots: prepared.filter(s => s.image).length });
       const output = await commands.createWorkflowVideo(id, prepared);
       if (output.status === "error") throw new Error(output.error);
       if (signal.aborted) {
@@ -90,10 +88,8 @@ export const desktopGuideVideo: GuideVideoPlatform = {
       }
       const result = { ...output.data, url: convertFileSrc(output.data.path), captionsUrl: convertFileSrc(output.data.captionsPath) };
       ids.set(result, id);
-      posthog.capture("workflow_video_completed", { sections: scenes.length });
       return result;
     } catch (error) {
-      posthog.capture(signal.aborted ? "workflow_video_cancelled" : "workflow_video_failed");
       throw error;
     } finally {
       signal.removeEventListener("abort", stop);
@@ -108,7 +104,6 @@ export const desktopGuideVideo: GuideVideoPlatform = {
     });
     if (!path) return false;
     await copyFile(captions ? result.captionsPath : result.path, path);
-    posthog.capture("workflow_video_downloaded", { format: extension });
     return true;
   },
   async release(result) {

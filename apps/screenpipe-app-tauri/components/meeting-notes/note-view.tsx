@@ -42,8 +42,6 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open as openExternal } from "@tauri-apps/plugin-shell";
 import { save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { readFile } from "@tauri-apps/plugin-fs";
-import posthog from "posthog-js";
-import { qualifiedValue } from "@/lib/analytics/qualified-value";
 import { Button } from "@/components/ui/button";
 import { LANGUAGE_OPTIONS } from "@/lib/language";
 import {
@@ -115,15 +113,7 @@ import {
   resizeImageDataUrl,
 } from "./image-utils";
 import { TranscriptPanel } from "./transcript-panel";
-import {
-  useSettings,
-  type Settings,
-} from "@/lib/hooks/use-settings";
-import { useManagedPolicy } from "@/lib/hooks/use-managed-policy";
-import {
-  DEFAULT_ENTERPRISE_AI_PRESET_POLICY,
-  filterPresetsForEnterprisePolicy,
-} from "@/lib/enterprise-ai-preset-policy";
+import { useSettings, type Settings } from "@/lib/hooks/use-settings";
 import {
   MeetingNoteSaveQueue,
   sameMeetingNoteDraft,
@@ -166,9 +156,6 @@ import {
   type MeetingSummaryLifecycle,
   type MeetingSummaryStatus,
 } from "./meeting-summary-lifecycle";
-import { QUOTA_PLAN_LABELS } from "@/lib/chat/quota-errors";
-import { openExternalUrl } from "@/lib/open-external-url";
-import { openBusinessUpgradeSurface } from "@/lib/upgrade-flow";
 import { MeetingSummaryTransition } from "./meeting-summary-transition";
 import {
   advanceMeetingSummaryStream,
@@ -222,10 +209,6 @@ import {
   summaryPresetModelLabel,
   summaryPresetOptions,
 } from "./meeting-summary-presets";
-import {
-  hostedAiAllowanceForModel,
-  useUsageStatus,
-} from "@/lib/hooks/use-usage-status";
 import { useGT, useMessages } from "gt-react";
 import { useUiLocale as useLocale } from "@/lib/i18n/provider";
 
@@ -390,9 +373,6 @@ export function NoteView({
     "retranscribe" | "delete" | null
   >(null);
   const { settings, updateSettings } = useSettings();
-  const { isManagedDeployment, policy: enterprisePolicy } =
-    useManagedPolicy();
-  const chatUsage = useUsageStatus();
   const noteEditorRef = useRef<NoteEditorHandle>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLDivElement>(null);
@@ -483,18 +463,8 @@ export function NoteView({
   // meeting-summary-presets.ts, next to their tests.
   const acpEnabled = useAcpRolloutEnabled();
   const summaryPresets = useMemo(
-    () =>
-      summaryPresetOptions(settings.aiPresets, {
-        acpEnabled,
-        isManagedDeployment,
-        aiPresetPolicy: enterprisePolicy.aiPresetPolicy,
-      }),
-    [
-      acpEnabled,
-      enterprisePolicy.aiPresetPolicy,
-      isManagedDeployment,
-      settings.aiPresets,
-    ],
+    () => summaryPresetOptions(settings.aiPresets, { acpEnabled }),
+    [acpEnabled, settings.aiPresets],
   );
   const defaultSummaryPresetId = useMemo(
     () => implicitSummaryPresetId(summaryPresets),
@@ -546,10 +516,6 @@ export function NoteView({
           currentPresetIds: previousPresetIds,
         });
         setSummaryPresetIds(saved.presetIds);
-        posthog.capture("meeting_summary_model_changed", {
-          pipe_slug: summaryPipeSlug,
-          provider: preset.provider,
-        });
         return true;
       } catch (error) {
         setSummaryPresetIds(previousPresetIds);
@@ -864,11 +830,6 @@ export function NoteView({
           });
           return;
         }
-        posthog.capture("meeting_note_images_inserted", {
-          meeting_id: meeting.id,
-          count: images.length,
-          source: "drag_drop",
-        });
       } catch (err) {
         console.error("failed to insert dropped meeting note image", err);
         toast({
@@ -985,18 +946,6 @@ export function NoteView({
   // A fresh mount re-runs the useState initializers and lastSavedRef above,
   // which reproduce exactly what a reset effect would set — so no reset effect
   // is needed. (A dedicated effect below applies explicit transcript intent.)
-
-  useEffect(() => {
-    posthog.capture("meeting_note_opened", {
-      meeting_id: meeting.id,
-      is_live: isLive,
-      has_title: !!meeting.title,
-      has_note: !!meeting.note,
-    });
-    if (meeting.note?.trim()) {
-      qualifiedValue.meetingNoteOpened();
-    }
-  }, [meeting.id]);
 
   useEffect(() => {
     let cancelled = false;
@@ -1181,11 +1130,6 @@ export function NoteView({
   }, [saveState.kind, save, title, attendees, note]);
 
   const handleSummarize = async () => {
-    posthog.capture("meeting_summarize_clicked", {
-      meeting_id: meeting.id,
-      was_live: isLive,
-      pipe_slug: settings.meetingSummaryPipeSlug || "meeting-summary",
-    });
     if (!canSummarizeMeeting) {
       toast({
         title: ui("Stop the meeting first"),
@@ -1286,12 +1230,6 @@ export function NoteView({
 
   const handleStopClick = async () => {
     if (savingBeforeStop) return;
-    posthog.capture("meeting_stop_clicked", {
-      meeting_id: meeting.id,
-      summarize_automatically: autoSummaryEnabled !== false,
-      pipe_slug: summaryPipeSlug,
-      source: "meeting_note",
-    });
     setSavingBeforeStop(true);
     try {
       const current = { title, attendees, note };
@@ -1770,31 +1708,6 @@ export function NoteView({
     visibleSummaryLifecycle.kind === "failed"
       ? meetingSummaryFailure(visibleSummaryLifecycle.execution, uiMessages)
       : null;
-  const summaryUpgrade = summaryFailure?.upgrade ?? null;
-  const handleSummaryUpgrade = useCallback(async () => {
-    if (!summaryUpgrade) return;
-    posthog.capture("meeting_summary_upgrade_clicked", {
-      source: "meeting-summary-limit",
-      target_plan: summaryUpgrade.requiredPlan,
-    });
-    try {
-      // The native account surface owns the common Basic → Business offer.
-      // Higher tiers and Basic have gateway-owned billing URLs whose exact
-      // target cannot be represented by that one offer card.
-      if (summaryUpgrade.requiredPlan === "business") {
-        await openBusinessUpgradeSurface("meeting-summary-limit");
-      } else {
-        await openExternalUrl(summaryUpgrade.upgradeUrl);
-      }
-    } catch (error) {
-      console.error("failed to open meeting summary upgrade", error);
-      toast({
-        title: ui("Couldn't open upgrade options"),
-        description: ui("Try again from Settings → Account."),
-        variant: "destructive",
-      });
-    }
-  }, [summaryUpgrade, toast, uiLanguage]);
   // Notes and Summary now own their summary lifecycle in the reading area.
   // Repeating the same state in the footer made the page look like two jobs
   // were running. Transcript still gets the global footer because it has no
@@ -1865,18 +1778,10 @@ export function NoteView({
   // ── chat rail ──────────────────────────────────────────────────────────
   // The rail can ask during or after a meeting and reports while it is working.
   // Everything decidable without React lives in meeting-chat-state.ts.
-  const chatPresets = useMemo(() => {
-    const presets = (settings.aiPresets ?? []) as AIPreset[];
-    if (!isManagedDeployment) return presets;
-    return filterPresetsForEnterprisePolicy(
-      presets,
-      enterprisePolicy.aiPresetPolicy ?? DEFAULT_ENTERPRISE_AI_PRESET_POLICY,
-    );
-  }, [
-    enterprisePolicy.aiPresetPolicy,
-    isManagedDeployment,
-    settings.aiPresets,
-  ]);
+  const chatPresets = useMemo(
+    () => (settings.aiPresets ?? []) as AIPreset[],
+    [settings.aiPresets],
+  );
   const resolvedChatPreset = useMemo(
     () => resolveActiveAiPreset(chatPresets, chatPresetId),
     [chatPresetId, chatPresets],
@@ -1935,17 +1840,6 @@ export function NoteView({
       });
     },
     [chatPreset, settings.aiPresets, updateSettings],
-  );
-  const chatCloudflareAllowance = hostedAiAllowanceForModel(
-    chatUsage,
-    chatPreset?.model,
-  );
-  const chatQuotaExhausted = Boolean(
-    chatPreset?.provider === "screenpipe-cloud" &&
-      chatUsage &&
-      (chatUsage.hosted_ai?.allowance_managed_by === "cloudflare"
-        ? chatCloudflareAllowance?.remaining_percent === 0
-        : chatUsage.remaining <= 0),
   );
 
   const readChatTranscript = useCallback(
@@ -2021,7 +1915,6 @@ export function NoteView({
     transcriptTurnCount: chatTranscript.turnCount,
     hasWrittenContext: Boolean(note.trim()),
     hasPreset: Boolean(meetingChatPreset),
-    quotaExhausted: chatQuotaExhausted,
     turnInFlight: meetingChat.inFlight,
   };
 
@@ -2389,15 +2282,7 @@ export function NoteView({
                 aria-pressed={chatOpen}
                 title={ui("Ask about this meeting")}
                 onClick={() => {
-                  setChatOpen((open) => {
-                    if (!open) {
-                      posthog.capture("meeting_chat_opened", {
-                        tab: activeTab,
-                        has_summary: canShareSummary,
-                      });
-                    }
-                    return !open;
-                  });
+                  setChatOpen((open) => !open);
                 }}
                 className={cn(
                   MEETING_RULE_ACTION_CLASS,
@@ -2422,22 +2307,10 @@ export function NoteView({
                 // and did not find what they wanted.
                 onMenuOpenChange={(open) => {
                   if (!open) return;
-                  posthog.capture("meeting_share_menu_opened", {
-                    has_summary: canShareSummary,
-                    can_send: shareArtifact.sections.length > 0,
-                  });
                 }}
                 resendLabel={oneTapSend.label ?? undefined}
                 suggestedDestinations={oneTapSend.suggestions}
                 onShare={(action) => {
-                  posthog.capture("meeting_share_action", {
-                    action,
-                    from_rule:
-                      action === "summary" ||
-                      action === "send" ||
-                      action === "resend",
-                    has_summary: canShareSummary,
-                  });
                   if (action === "summary") void handleCopySummary();
                   else if (action === "email") void handleEmailSummary();
                   else if (action === "transcript") void handleCopyTranscript();
@@ -2452,10 +2325,6 @@ export function NoteView({
                   const suggestion = oneTapSend.suggestions.find(
                     (item) => item.destination === destination,
                   );
-                  posthog.capture("meeting_share_destination_clicked", {
-                    destination,
-                    observed_in_meeting: suggestion?.observed === true,
-                  });
                   setRequestedShareDestination(destination);
                   setShareOpen(true);
                 }}
@@ -2551,14 +2420,6 @@ export function NoteView({
                     title: summaryFailure.title,
                     detail: summaryFailure.copy,
                     retryable: summaryFailure.retryable,
-                    upgrade: summaryUpgrade
-                      ? {
-                          label: ui("Upgrade to {value1}", { value1: QUOTA_PLAN_LABELS[
-                            summaryUpgrade.requiredPlan
-                          ].toLowerCase() }),
-                          onSelect: () => void handleSummaryUpgrade(),
-                        }
-                      : undefined,
                     model: summaryFailure.changeModelRecommended
                       ? {
                           selectedId: summaryPresetId,
@@ -2761,22 +2622,6 @@ export function NoteView({
                   </span>
                   <span aria-hidden>·</span>
                   <span>{summaryStatus.detail}</span>
-                  {summaryUpgrade && (
-                    <>
-                      <span aria-hidden>·</span>
-                      <button
-                        type="button"
-                        data-testid="meeting-summary-upgrade-link"
-                        className="underline underline-offset-2 transition-colors hover:text-foreground"
-                        onClick={() => void handleSummaryUpgrade()}
-                      >
-                        Upgrade to{" "}
-                        {QUOTA_PLAN_LABELS[
-                          summaryUpgrade.requiredPlan
-                        ].toLowerCase()}
-                      </button>
-                    </>
-                  )}
                   {hasSaveStatus && (
                     <>
                       <span aria-hidden>·</span>

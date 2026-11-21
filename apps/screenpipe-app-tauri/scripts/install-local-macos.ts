@@ -62,7 +62,7 @@ export function localInstallEnvironment(source: NodeJS.ProcessEnv, identity: str
       ].includes(name)) delete env[name];
   }
   return { ...env, SCREENPIPE_LOCAL_EDITION: "1", SCREENPIPE_I18N_MODE: "cached",
-    SCREENPIPE_DISABLE_TELEMETRY: "1", APPLE_SIGNING_IDENTITY: identity };
+    APPLE_SIGNING_IDENTITY: identity };
 }
 
 export function parseSignature(text: string): Omit<Bundle, "version"> {

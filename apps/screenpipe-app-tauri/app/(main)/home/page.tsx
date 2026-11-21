@@ -56,7 +56,6 @@ import { useToast } from "@/components/ui/use-toast";
 import { ToastAction } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
 import { AppSidebar, useSidebarContext } from "@/components/app-sidebar";
-import { AnnualPlanBanner } from "@/components/annual-plan-banner";
 import { UpdateBanner } from "@/components/update-banner";
 import { usePlatform } from "@/lib/hooks/use-platform";
 import { useIsFullscreen } from "@/lib/hooks/use-is-fullscreen";
@@ -93,8 +92,6 @@ import {
   type ChatLoadConversationPayload,
   shouldActivateHomeSectionForChatLoadConversation,
 } from "@/lib/chat-utils";
-import { useManagedPolicy } from "@/lib/hooks/use-managed-policy";
-import { LOCAL_EDITION } from "@/lib/local-edition";
 import { useTauriEvent } from "@/lib/hooks/use-tauri-event";
 import { PipeActivityIndicator } from "@/components/pipe-activity-indicator";
 import FirstRunGuide from "@/components/onboarding/first-run-guide";
@@ -103,7 +100,6 @@ import {
   setFirstRunGuidePending,
   shouldShowFirstRunGuide,
 } from "@/lib/first-run-guide";
-import { open as openUrl } from "@tauri-apps/plugin-shell";
 import { computeMeetingActive, type MeetingStatusResponse } from "@/lib/utils/meeting-state";
 import type { MeetingRecord } from "@/lib/utils/meeting-format";
 import { useRouter } from "next/navigation";
@@ -114,27 +110,13 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { PlanExpirationNotice } from "@/components/plan-expiration-notice";
-import { getEnterpriseAccount, type AppUser } from "@/lib/app-entitlement";
-import { useTeamSummary } from "@/lib/hooks/use-team-summary";
 import { ONBOARDING_BRAIN_HANDOFF_EVENT } from "@/lib/live-views/onboarding-activation";
 import { ActivityLedger } from "@/components/activity-ledger";
 import { ShortcutKeycap } from "@/components/shortcut-keycap";
-import { ExperimentalShortcutGuide } from "@/components/shortcut-guide";
-import { commandPalette as commandPaletteAnalytics } from "@/lib/analytics/command-palette";
-import { useExperimentalFeaturesEnabled } from "@/lib/experimental-features";
 import {
-  dispatchChatShortcutAction,
   inAppShortcutLabel,
   matchesInAppShortcut,
 } from "@/lib/shortcuts";
-import { useFirstRunLearningWindow } from "@/components/first-run/learning-window-provider";
-import {
-  TrialActivationSummaryExperience,
-  TrialActivationUnlockPrompt,
-} from "@/components/first-run/learning-banner";
-import { blocksTrialActivationApp } from "@/lib/first-run/trial-activation";
-
 import { ProductSwitcher, type ProductMode } from "@/components/workflows/product-switcher";
 import { SidebarFooter } from "@/components/sidebar-footer";
 import { WorkflowsHelpDialog } from "@/components/workflows/workflows-help-dialog";
@@ -147,11 +129,6 @@ import { useUiLocale as useLocale } from "@/lib/i18n/provider";
 
 
 type MainSection = "home" | "timeline" | "activity" | "brain" | "pipes" | "connections" | "meetings" | "help";
-const TRIAL_ACTIVATION_ALLOWED_SECTIONS = new Set<MainSection>([
-  "home",
-  "timeline",
-  "connections",
-]);
 type ConnectionFocusRequest = {
   id: string | null;
   category: string | null;
@@ -200,16 +177,7 @@ function HomeContent() {
       if (!modeInteraction.current && saved === "workflows") void setRequestedMode(saved);
     }).catch(() => {});
   }, [setRequestedMode]);
-  const {
-    learning: firstRunLearning,
-    openTrialActivationPaywall,
-  } = useFirstRunLearningWindow();
-  const trialActivationLocked = blocksTrialActivationApp(
-    firstRunLearning.activationState,
-  );
   const { isMac } = usePlatform();
-  const experimentalFeaturesEnabled = useExperimentalFeaturesEnabled();
-  const [shortcutGuideOpen, setShortcutGuideOpen] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   // In fullscreen, macOS hides the traffic lights — collapse the
   // reservation that keeps the top-left action icons clear of them.
@@ -256,20 +224,6 @@ function HomeContent() {
       void setConnectionCategory(null, { history: "replace" });
     }
   }, [activeSection, connectionCategory, setConnectionCategory]);
-
-  useEffect(() => {
-    if (!trialActivationLocked) return;
-    if (!TRIAL_ACTIVATION_ALLOWED_SECTIONS.has(activeSection as MainSection)) {
-      setActiveSection("home", { history: "replace" });
-    }
-    const blockShortcut = (event: KeyboardEvent) => {
-      if (!event.metaKey && !event.ctrlKey && !event.altKey) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-    };
-    window.addEventListener("keydown", blockShortcut, true);
-    return () => window.removeEventListener("keydown", blockShortcut, true);
-  }, [activeSection, setActiveSection, trialActivationLocked]);
 
   const { settings, updateSettings, isSettingsLoaded } = useSettings();
   const { toast } = useToast();
@@ -348,23 +302,7 @@ function HomeContent() {
     void updateSettings({ firstRunGuideDone: true });
   }, [updateSettings]);
 
-  const { isSectionHidden, isSettingLocked, isManagedDeployment, isManagedDeploymentResolved, policy } = useManagedPolicy();
-  const cloudAccountVisible = !LOCAL_EDITION || (isManagedDeploymentResolved && isManagedDeployment);
-  const enterpriseAccount = getEnterpriseAccount(settings.user);
-  const teamEntry = useTeamSummary({
-    token: settings.user?.token,
-    enabled: cloudAccountVisible && isSettingsLoaded && isManagedDeploymentResolved && !trialActivationLocked && !isSectionHidden("team") && !isSectionHidden("account"),
-    enterprise: isManagedDeployment || Boolean(enterpriseAccount?.team_id),
-    orgName: isManagedDeployment ? policy.orgName : enterpriseAccount?.org_name,
-  });
-  const openTeam = () => {
-    if (teamEntry) void openUrl(teamEntry.href).catch(() => toast({
-      title: "Could not open team page",
-      description: "Please try again.",
-      variant: "destructive",
-    }));
-  };
-  const workflowsAvailable = workflowsRolloutEnabled && isManagedDeploymentResolved && !trialActivationLocked;
+  const workflowsAvailable = workflowsRolloutEnabled;
   const workflowsActive = workflowsAvailable && requestedMode === "workflows";
   useEffect(() => { if (workflowsActive) setWorkflowsVisited(true); }, [workflowsActive]);
   const runningPipes = useRunningPipes();
@@ -414,13 +352,6 @@ function HomeContent() {
       router.push(`/settings?section=${settingsSection}`);
     }
   }, [activeSection, router]);
-
-  // If current section is hidden by enterprise policy, redirect to first visible one
-  useEffect(() => {
-    if (!isSectionHidden(activeSection)) return;
-    const fallback = ["home", "timeline", "pipes"].find((s) => !isSectionHidden(s));
-    setActiveSection(fallback ?? "home", { history: "replace" });
-  }, [activeSection, isSectionHidden, setActiveSection]);
 
   // Timeline can be turned off in Display settings. When it is, the nav item is
   // gone, so bounce out of the (now unreachable) timeline section to chat.
@@ -647,21 +578,13 @@ function HomeContent() {
       if (workflowsActive) return;
       if (matchesInAppShortcut(event, "command_menu", isMac)) {
         event.preventDefault();
-        if (!commandPaletteOpen) commandPaletteAnalytics.opened("keyboard");
         setCommandPaletteOpen(!commandPaletteOpen);
         return;
-      }
-      if (
-        experimentalFeaturesEnabled &&
-        matchesInAppShortcut(event, "shortcut_guide", isMac)
-      ) {
-        event.preventDefault();
-        setShortcutGuideOpen((open) => !open);
       }
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [commandPaletteOpen, experimentalFeaturesEnabled, isMac, workflowsActive]);
+  }, [commandPaletteOpen, isMac, workflowsActive]);
   // Fetch actual recording devices. Audio comes from /audio/device/status so
   // user-paused devices stay visible and can be resumed from the same control.
   interface AudioDeviceStatus {
@@ -1089,14 +1012,6 @@ function HomeContent() {
   }, [setActiveSection]);
 
   const renderMainSection = () => {
-    if (isSectionHidden(activeSection) && activeSection !== "help") {
-      return (
-        <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
-          <img src="/128x128.png" alt={ui("Screenpipe")} className="w-16 h-16 opacity-30 mb-4" />
-          <p className="text-sm font-mono">Screenpipe</p>
-        </div>
-      );
-    }
     switch (activeSection) {
       case "home":
         // Chat is rendered separately below — always-mounted so streaming
@@ -1121,13 +1036,6 @@ function HomeContent() {
                 showActivityReturn={activityReturnVisible}
               />
             </div>
-            {trialActivationLocked &&
-              firstRunLearning.activationState === "paywall" && (
-                <TrialActivationUnlockPrompt
-                  onStartTrial={openTrialActivationPaywall}
-                  inline
-                />
-              )}
           </div>
         );
       case "activity":
@@ -1184,8 +1092,8 @@ function HomeContent() {
   };
 
   // Sidebar nav definitions. The user owns order and which rows are visible
-  // (see lib/utils/sidebar-nav-layout); enterprise policy and the
-  // timeline-disabled rule decide what is even eligible, and always win.
+  // (see lib/utils/sidebar-nav-layout); the timeline-disabled rule decides what
+  // is even eligible.
   const SIDEBAR_SECTION_DEFS: Record<SidebarNavId, { label: string; icon: React.ReactNode }> = {
     // The Chat row doubles as "go to chat view + start a fresh conversation".
     // Each click allocates a new session id (empty rows are not reused — that
@@ -1201,7 +1109,6 @@ function HomeContent() {
 
   const sidebarLayout = normalizeSidebarNavLayout(settings.sidebarNavLayout);
   const availableSidebarIds = (Object.keys(SIDEBAR_SECTION_DEFS) as SidebarNavId[])
-    .filter((id) => !isSectionHidden(id) && !(id === "brain" && isSectionHidden("memories")))
     // Timeline can be turned off in Display settings — when it is, drop it from
     // the sidebar entirely (the "Timeline Disabled" placeholder was poor UX).
     .filter((id) => !(id === "timeline" && (settings.disableTimeline ?? false)));
@@ -1267,9 +1174,6 @@ function HomeContent() {
     id,
     label: SIDEBAR_SECTION_DEFS[id].label,
     icon: SIDEBAR_SECTION_DEFS[id].icon,
-    disabled:
-      trialActivationLocked &&
-      !TRIAL_ACTIVATION_ALLOWED_SECTIONS.has(id as MainSection),
     trailing:
       id === "pipes" && runningPipeCount > 0 ? (
         <PipeActivityIndicator
@@ -1331,52 +1235,12 @@ function HomeContent() {
     activeSection === "history" ||
     activeSection === "brain";
 
-  const trialActivationContent = (() => {
-    if (!trialActivationLocked || activeSection !== "home") return null;
-    if (firstRunLearning.phase === "ready" && firstRunLearning.summaryOpenedAt) {
-      const summaryLocked = firstRunLearning.activationState === "paywall";
-      return (
-        <div
-          className="relative h-full min-h-0 flex-1 bg-background"
-          data-testid="trial-activation-summary-chat"
-        >
-          <div
-            className={cn(
-              "h-full",
-              summaryLocked && "pointer-events-none select-none",
-            )}
-            aria-hidden={summaryLocked || undefined}
-            inert={summaryLocked || undefined}
-          >
-            <StandaloneChat
-              className="h-full"
-              hideInlineHistory
-              chatShortcutsEnabled={false}
-              sidebarCollapsed
-              firstRunLearningEnabled
-            />
-          </div>
-          {summaryLocked && (
-            <TrialActivationUnlockPrompt
-              onStartTrial={openTrialActivationPaywall}
-            />
-          )}
-        </div>
-      );
-    }
-    return <TrialActivationSummaryExperience />;
-  })();
-
   // The outer flex row (sidebar shell + content column) lives in the shared
   // (main)/layout.tsx so the sidebar width survives navigation to /settings.
   // This page contributes overlays, the floating top-left strip, the sidebar
   // content (portaled into the shell by AppSidebar) and the content column.
   return (
     <>
-      <ExperimentalShortcutGuide
-        open={shortcutGuideOpen}
-        onOpenChange={setShortcutGuideOpen}
-      />
       {/* ⌘K command palette — a second door to actions the sidebar, toolbar,
           and global shortcuts already own. Each row prints its shortcut, so
           palette use teaches the direct key. Home window only: the settings
@@ -1391,7 +1255,6 @@ function HomeContent() {
       <CommandPalette
         open={commandPaletteOpen}
         onOpenChange={setCommandPaletteOpen}
-        experimentalFeaturesEnabled={experimentalFeaturesEnabled}
         deps={{
           openSearch: () => {
             void commands.showWindow({ Search: { query: null } });
@@ -1410,24 +1273,10 @@ function HomeContent() {
           resumeRecording: () => {
             void resumeRecording();
           },
-          switchRecentChat: (direction) => {
-            const dispatch = () =>
-              dispatchChatShortcutAction(
-                direction === 1 ? "next_recent_chat" : "previous_recent_chat",
-              );
-            if (activeSection === "home") {
-              dispatch();
-              return;
-            }
-            void setActiveSection("home").then(() =>
-              window.requestAnimationFrame(dispatch),
-            );
-          },
           goToSection: (id) => {
             void setActiveSection(id);
           },
           toggleSidebar,
-          openShortcutGuide: () => setShortcutGuideOpen(true),
           openSettings,
           sections: availableSidebarIds.map((id) => ({
             id,
@@ -1488,38 +1337,7 @@ function HomeContent() {
               </TooltipContent>
             </Tooltip>
 
-            {!trialActivationLocked && !sidebarCollapsed && experimentalFeaturesEnabled && (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    onClick={() => {
-                      void commands.showWindow({ Search: { query: null } });
-                    }}
-                    aria-label={ui("Search")}
-                    data-announcement-anchor="top-search"
-                    className={cn(
-                      "p-1 rounded-md transition-colors",
-                      isTranslucent ? "vibrant-nav-item" : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-                    )}
-                  >
-                    <Search className="h-3.5 w-3.5" />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom" className="text-xs">
-                  <span className="flex items-center gap-2">
-                    Search
-                    {!settings.disabledShortcuts.includes("searchShortcut") &&
-                    settings.searchShortcut ? (
-                    <ShortcutKeycap>
-                      {formatShortcutDisplay(settings.searchShortcut, isMac)}
-                    </ShortcutKeycap>
-                    ) : null}
-                  </span>
-                </TooltipContent>
-              </Tooltip>
-            )}
-
-            {!trialActivationLocked && !sidebarCollapsed && (
+            {!sidebarCollapsed && (
               <SidebarCustomizationMenu
                 hiddenItems={hiddenSidebarIds.map((id) => ({
                   id,
@@ -1548,12 +1366,10 @@ function HomeContent() {
                     onClick={() => setActiveSection("meetings")}
                     aria-label={meetingState.active ? ui("Meetings — recording") : ui("Meetings")}
                     aria-current={activeSection === "meetings" ? "page" : undefined}
-                    disabled={trialActivationLocked}
                     data-testid="nav-meetings"
                     data-announcement-anchor="top-meetings"
                     className={cn(
                       "relative p-1 rounded-md transition-colors",
-                      trialActivationLocked && "cursor-not-allowed",
                       activeSection === "meetings"
                         ? isTranslucent
                           ? "vibrant-nav-active"
@@ -1599,24 +1415,17 @@ function HomeContent() {
             <div className="pt-2 pr-2 pb-2 flex-1 flex flex-col min-h-0">
               {workflowsAvailable && <div className="mb-3 px-1"><ProductSwitcher mode="screenpipe" onChange={changeMode} /></div>}
               {/* Main sections. Order and visibility are the user's — drag a
-                  row or right-click it; enterprise policy still decides
-                  eligibility. */}
+                  row or right-click it. */}
               <SidebarNavList
                 items={mainSections}
                 activeId={activeSection}
                 isTranslucent={isTranslucent}
                 canReset={!isSidebarNavLayoutDefault(sidebarLayout)}
                 onSelect={(id) => {
-                  if (
-                    trialActivationLocked &&
-                    !TRIAL_ACTIVATION_ALLOWED_SECTIONS.has(id as MainSection)
-                  ) {
-                    return;
-                  }
                   setActiveSection(id);
                   // The "home" slot is the New Chat affordance — clicking it
                   // (from any view) always spawns a new chat session.
-                  if (id === "home" && !trialActivationLocked) startNewChat();
+                  if (id === "home") startNewChat();
                 }}
                 onMove={(id, toIndex) =>
                   persistSidebarLayout(
@@ -1654,28 +1463,10 @@ function HomeContent() {
                   isTranslucent ? "vibrant-sidebar-border" : "border-border/50"
                 )}
               >
-                <ChatSidebar
-                  allowedConversationId={
-                    trialActivationLocked ? firstRunLearning.chatId : undefined
-                  }
-                  onViewAll={
-                    trialActivationLocked
-                      ? undefined
-                      : () => setActiveSection("history")
-                  }
-                />
+                <ChatSidebar onViewAll={() => setActiveSection("history")} />
               </div>
 
-              <div
-                className={cn(trialActivationLocked && "pointer-events-none")}
-                aria-disabled={trialActivationLocked || undefined}
-                inert={trialActivationLocked || undefined}
-              >
-                {cloudAccountVisible && <PlanExpirationNotice
-                  user={settings.user as AppUser | null}
-                  onClick={() => openSettings("account")}
-                />}
-
+              <div>
                 <UpdateBanner variant="sidebar" className="mb-2" />
 
                 {/* Remote announcements and surveys use this non-blocking slot
@@ -1683,8 +1474,8 @@ function HomeContent() {
                 <div id="announcement-sidebar-slot" />
               </div>
 
-              <SidebarFooter teamToken={settings.user?.token} teamEntry={teamEntry} onTeam={openTeam} onSettings={() => openSettings()} onHelp={() => { void setActiveSection("help"); }}
-                isTranslucent={isTranslucent} hideHelp={isSectionHidden("help")} helpActive={activeSection === "help"} trialActivationLocked={trialActivationLocked} />
+              <SidebarFooter onSettings={() => openSettings()} onHelp={() => { void setActiveSection("help"); }}
+                isTranslucent={isTranslucent} helpActive={activeSection === "help"} />
             </div>
           </AppSidebar>
           )}
@@ -1697,7 +1488,6 @@ function HomeContent() {
               narrow window with the sidebar open the whole pane gets
               clipped at the right window edge instead of truncating. */}
           <div className={cn("flex-1 min-w-0 flex flex-col h-full bg-background min-h-0 relative", workflowsActive && "hidden", isTranslucent ? "rounded-none" : "rounded-tr-lg")} data-testid="home-page">
-            <AnnualPlanBanner />
             {/* ALWAYS-MOUNTED chat layer.
                 Hidden via CSS (display:none) when the user is on a non-chat
                 section, so the StandaloneChat component never unmounts. This
@@ -1712,22 +1502,20 @@ function HomeContent() {
                 of the chat panel, so background sessions keep pulsing in the
                 sidebar even on non-chat views — though the sidebar itself is
                 only visible when the user navigates back to the chat. */}
-            {trialActivationContent ?? (
-              <div
-                className={cn(
-                  "flex-1 min-h-0 overflow-hidden",
-                  activeSection !== "home" && "hidden"
-                )}
-              >
-                <StandaloneChat
-                  className="h-full"
-                  hideInlineHistory
-                  chatShortcutsEnabled={!workflowsActive && activeSection === "home"}
-                  sidebarCollapsed={sidebarCollapsed}
-                  firstRunLearningEnabled={!workflowsActive && activeSection === "home"}
-                />
-              </div>
-            )}
+            <div
+              className={cn(
+                "flex-1 min-h-0 overflow-hidden",
+                activeSection !== "home" && "hidden"
+              )}
+            >
+              <StandaloneChat
+                className="h-full"
+                hideInlineHistory
+                chatShortcutsEnabled={!workflowsActive && activeSection === "home"}
+                sidebarCollapsed={sidebarCollapsed}
+                firstRunLearningEnabled={!workflowsActive && activeSection === "home"}
+              />
+            </div>
 
             {/* Non-chat sections render on top when active. */}
             {activeSection !== "home" && (
@@ -1765,10 +1553,9 @@ function HomeContent() {
           </div>
 
           {workflowsAvailable && (workflowsActive || workflowsVisited) && <div className={cn("flex-1 min-w-0 h-full", !workflowsActive && "hidden")}><IntegratedWorkflows active={workflowsActive} fullscreen={isFullscreen} onModeChange={changeMode} recordingStatus={<RecordingStatus {...recordingStatusProps} />}
-            navigationFooter={({ openKeyboardShortcuts }) => <SidebarFooter isTranslucent={isTranslucent} teamToken={settings.user?.token} teamEntry={teamEntry} onTeam={openTeam} onSettings={() => openSettings()}
-              onHelp={() => { void setActiveSection("help"); }} onKeyboardShortcuts={openKeyboardShortcuts}
-              hideHelp={isSectionHidden("help")} trialActivationLocked={trialActivationLocked} />} /></div>}
-          <WorkflowsHelpDialog open={workflowsActive && (activeSection === "help" || activeSection === "feedback") && !isSectionHidden("help")}
+            navigationFooter={({ openKeyboardShortcuts }) => <SidebarFooter isTranslucent={isTranslucent} onSettings={() => openSettings()}
+              onHelp={() => { void setActiveSection("help"); }} onKeyboardShortcuts={openKeyboardShortcuts} />} /></div>}
+          <WorkflowsHelpDialog open={workflowsActive && (activeSection === "help" || activeSection === "feedback")}
             onOpenChange={open => { if (!open) void setActiveSection("home"); }} />
           {!workflowsActive && showFirstRunGuide && (
             <FirstRunGuide

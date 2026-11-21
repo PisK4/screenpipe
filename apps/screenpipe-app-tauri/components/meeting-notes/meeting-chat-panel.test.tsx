@@ -65,7 +65,6 @@ const conditions = (
   transcriptTurnCount: 12,
   hasWrittenContext: false,
   hasPreset: true,
-  quotaExhausted: false,
   turnInFlight: false,
   ...overrides,
 });
@@ -282,11 +281,6 @@ describe("meeting chat panel", () => {
     );
     expect(screen.getByTestId("meeting-chat-input")).toBeDisabled();
     noPreset.unmount();
-    setup({ conditions: conditions({ quotaExhausted: true }) });
-    expect(screen.getByTestId("meeting-chat-input")).toHaveAttribute(
-      "placeholder",
-      "AI limit reached",
-    );
   });
 
   it("case 11: a meeting with nothing in it says so", () => {

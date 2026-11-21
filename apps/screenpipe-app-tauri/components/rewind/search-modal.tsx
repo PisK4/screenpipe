@@ -10,7 +10,6 @@ import {
   SearchMatch,
   UiEventResult,
   queryHighlightTokens,
-  type SearchAnalyticsSurface,
 } from "@/lib/hooks/use-keyword-search-store";
 import { buildResultTimeRanges } from "@/lib/search/result-facets";
 import {
@@ -44,8 +43,6 @@ import { NearViewport } from "./near-viewport";
 import { localFetch, getApiBaseUrl, appendAuthToken } from "@/lib/api";
 import { searchInputBehaviorProps } from "@/lib/search-input-behavior";
 import { usePlatform } from "@/lib/hooks/use-platform";
-import posthog from "posthog-js";
-import { qualifiedValue } from "@/lib/analytics/qualified-value";
 import { useGT } from "gt-react";
 import { useUiLocale } from "@/lib/i18n/provider";
 
@@ -92,31 +89,6 @@ type SearchResultType =
   | "tagged_frame";
 
 type SearchSelectionMethod = "click" | "keyboard";
-
-function createAnalyticsId(): string {
-  if (typeof globalThis.crypto?.randomUUID === "function") {
-    return globalThis.crypto.randomUUID();
-  }
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-}
-
-function buildSearchAnalyticsKey(
-  searchEpoch: number,
-  query: string,
-  contentFilter: string,
-  appFilter: string | null,
-  domainFilter: string | null,
-  timeFilter: string | null,
-): string {
-  return JSON.stringify([
-    searchEpoch,
-    query,
-    contentFilter,
-    appFilter,
-    domainFilter,
-    timeFilter,
-  ]);
-}
 
 // stopwords to filter out from suggestions — keep this minimal so real
 // content words survive. Only filter grammatical words and code tokens.
@@ -592,11 +564,6 @@ function UiEventItem({ evt, onNavigate, selected = false, navIndex, onHover }: {
 export function SearchModal({ isOpen, onClose, onNavigateToTimestamp, embedded = false, standalone = false }: SearchModalProps) {
   const uiLocale = useUiLocale();
   const ui = useGT();
-  const analyticsSurface: SearchAnalyticsSurface = standalone
-    ? "standalone"
-    : embedded
-      ? "embedded"
-      : "modal";
   const { isMac } = usePlatform();
   const [query, setQuery] = useState("");
   // Index into `navItems` — the single selection shared by every section
@@ -613,17 +580,6 @@ export function SearchModal({ isOpen, onClose, onNavigateToTimestamp, embedded =
   const gridRef = useRef<HTMLDivElement>(null);
   // Standalone card root — measured to drive the Tauri window height
   const cardRef = useRef<HTMLDivElement>(null);
-  const settledSearchKeysRef = useRef(new Set<string>());
-  const searchAnalyticsIdsRef = useRef(new Map<string, string>());
-  const searchSessionIdRef = useRef("");
-
-  const getSearchAnalyticsId = useCallback((key: string) => {
-    const existing = searchAnalyticsIdsRef.current.get(key);
-    if (existing) return existing;
-    const next = createAnalyticsId();
-    searchAnalyticsIdsRef.current.set(key, next);
-    return next;
-  }, []);
 
   // Programmatically scroll via native-scroll events (macOS).
   // WKWebView in settings WebviewWindow doesn't dispatch JS wheel events,
@@ -1015,8 +971,6 @@ export function SearchModal({ isOpen, onClose, onNavigateToTimestamp, embedded =
   }, [chatResults]);
 
   // Refs for chat keyboard navigation (avoids re-registering the keydown effect)
-  const contentFilterRef = useRef<ContentFilter>(contentFilter);
-  contentFilterRef.current = contentFilter;
 
   // ── Unified selection ───────────────────────────────────────────────────
   // One flat, ordered list of every selectable row currently rendered, in the
@@ -1196,14 +1150,6 @@ export function SearchModal({ isOpen, onClose, onNavigateToTimestamp, embedded =
       const initialQuery = standalone
         ? new URLSearchParams(window.location.search).get("q") ?? ""
         : "";
-      settledSearchKeysRef.current.clear();
-      searchAnalyticsIdsRef.current.clear();
-      searchSessionIdRef.current = createAnalyticsId();
-      posthog.capture("search_ui_opened", {
-        surface: analyticsSurface,
-        search_session_id: searchSessionIdRef.current,
-        has_prefilled_query: initialQuery.trim().length > 0,
-      });
       setQuery(initialQuery);
       resetSearch();
       setSearchEpoch(e => e + 1);
@@ -1226,7 +1172,7 @@ export function SearchModal({ isOpen, onClose, onNavigateToTimestamp, embedded =
       setTranscriptionOffset(0);
       setHasMoreTranscriptions(true);
     }
-  }, [analyticsSurface, isOpen, resetSearch, standalone]);
+  }, [isOpen, resetSearch, standalone]);
 
   // A raw keystroke starts a new search epoch immediately. Abort and clear the
   // previous epoch now; the debounced effect below starts its replacement. Keep
@@ -1267,25 +1213,12 @@ export function SearchModal({ isOpen, onClose, onNavigateToTimestamp, embedded =
     setTagResults([]);
     setOcrOffset(0);
     setHasMoreOcr(true);
-    const searchId = getSearchAnalyticsId(
-      buildSearchAnalyticsKey(
-        searchEpoch,
-        q,
-        contentFilterRef.current === "chats" ? "chats" : "all",
-        null,
-        null,
-        null,
-      ),
-    );
     searchKeywords(debouncedQuery, {
       limit: OCR_PAGE_SIZE,
       offset: 0,
-      analytics_surface: analyticsSurface,
-      analytics_search_id: searchId,
-      analytics_session_id: searchSessionIdRef.current,
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [analyticsSurface, debouncedQuery, getSearchAnalyticsId, query, searchKeywords, resetSearch, searchEpoch]);
+  }, [debouncedQuery, query, searchKeywords, resetSearch, searchEpoch]);
 
   // Search tags when query starts with #
   useEffect(() => {
@@ -1621,55 +1554,12 @@ export function SearchModal({ isOpen, onClose, onNavigateToTimestamp, embedded =
     return () => { cancelled = true; controller.abort(); };
   }, [selectedSpeaker]);
 
-  const trackSearchResultSelected = useCallback(
-    (
-      resultType: SearchResultType,
-      selectionMethod: SearchSelectionMethod,
-      destination: "timeline" | "chat" | "drilldown",
-    ) => {
-      posthog.capture("search_ui_result_selected", {
-        surface: analyticsSurface,
-        search_id: getSearchAnalyticsId(
-          buildSearchAnalyticsKey(
-            searchEpoch,
-            query.trim(),
-            contentFilter,
-            appFilter,
-            domainFilter,
-            timeFilter,
-          ),
-        ),
-        search_session_id: searchSessionIdRef.current,
-        result_type: resultType,
-        selection_method: selectionMethod,
-        destination,
-        query_length: query.trim().length,
-        content_filter: contentFilter,
-        has_app_filter: Boolean(appFilter),
-        has_domain_filter: Boolean(domainFilter),
-        has_time_filter: Boolean(timeFilter),
-      });
-      qualifiedValue.searchResultOpened();
-    },
-    [
-      analyticsSurface,
-      appFilter,
-      contentFilter,
-      domainFilter,
-      getSearchAnalyticsId,
-      query,
-      searchEpoch,
-      timeFilter,
-    ],
-  );
-
   const handleOpenChatResult = useCallback(
     async (conversationId: string, selectionMethod: SearchSelectionMethod) => {
       let homeShown = false;
       await runSearchResultNavigation({
         inFlightRef: resultNavigationInFlightRef,
         navigate: async () => {
-          trackSearchResultSelected("chat", selectionMethod, "chat");
           localStorage.setItem("pending-chat-conversation", conversationId);
           try {
             await commands.showWindowActivated({ Home: { page: "home" } });
@@ -1694,7 +1584,7 @@ export function SearchModal({ isOpen, onClose, onNavigateToTimestamp, embedded =
         },
       });
     },
-    [onClose, trackSearchResultSelected],
+    [onClose],
   );
 
   // Send to AI handler — acts on the selected frame only. The footer hides the
@@ -1707,26 +1597,6 @@ export function SearchModal({ isOpen, onClose, onNavigateToTimestamp, embedded =
     const result = filteredResults[active.index];
     if (!result) return;
 
-    posthog.capture("search_ui_ask_ai", {
-      surface: analyticsSurface,
-      search_id: getSearchAnalyticsId(
-        buildSearchAnalyticsKey(
-          searchEpoch,
-          query.trim(),
-          contentFilter,
-          appFilter,
-          domainFilter,
-          timeFilter,
-        ),
-      ),
-      search_session_id: searchSessionIdRef.current,
-      query_length: query.trim().length,
-      result_type: "screen",
-      has_app_filter: Boolean(appFilter),
-      has_domain_filter: Boolean(domainFilter),
-      has_time_filter: Boolean(timeFilter),
-    });
-
     const context = `Context from search result:\n${result.app_name} - ${result.window_name}\nTime: ${format(new Date(result.timestamp), "PPpp")}\n\nText:\n${result.text || ""}`;
 
     // Close search modal first
@@ -1735,15 +1605,12 @@ export function SearchModal({ isOpen, onClose, onNavigateToTimestamp, embedded =
     // Show chat window and deliver prefill (handles fresh webview creation)
     await showChatWithPrefill({ context, frameId: result.frame_id });
   }, [
-    analyticsSurface,
     appFilter,
     contentFilter,
     domainFilter,
     filteredResults,
-    getSearchAnalyticsId,
     onClose,
     query,
-    searchEpoch,
     timeFilter,
   ]);
 
@@ -1780,11 +1647,9 @@ export function SearchModal({ isOpen, onClose, onNavigateToTimestamp, embedded =
       offset: number;
       start_time?: Date;
       end_time?: Date;
-      analytics_surface: SearchAnalyticsSurface;
     } = {
       limit: OCR_PAGE_SIZE,
       offset: newOffset,
-      analytics_surface: analyticsSurface,
     };
     // Paginate within the selected day — this is what makes the date chip reach
     // frames the first page never returned, rather than just hiding rows.
@@ -1793,7 +1658,7 @@ export function SearchModal({ isOpen, onClose, onNavigateToTimestamp, embedded =
       opts.end_time = new Date(timeFilter + "T23:59:59.999");
     }
     searchKeywords(debouncedQuery, opts).finally(() => setIsLoadingMore(false));
-  }, [analyticsSurface, isLoadingMore, hasMoreOcr, debouncedQuery, ocrOffset, searchKeywords, timeFilter]);
+  }, [isLoadingMore, hasMoreOcr, debouncedQuery, ocrOffset, searchKeywords, timeFilter]);
 
   // Selecting (or clearing) a day is a backend change, not a client-side filter:
   // the page has to be refetched with the new bounds so pagination walks that
@@ -1813,20 +1678,8 @@ export function SearchModal({ isOpen, onClose, onNavigateToTimestamp, embedded =
           end_time: new Date(nextFilter + "T23:59:59.999"),
         }
         : {}),
-      analytics_surface: analyticsSurface,
-      analytics_search_id: getSearchAnalyticsId(
-        buildSearchAnalyticsKey(
-          searchEpoch,
-          debouncedQuery.trim(),
-          contentFilter,
-          appFilter,
-          domainFilter,
-          nextFilter,
-        ),
-      ),
-      analytics_session_id: searchSessionIdRef.current,
     });
-  }, [analyticsSurface, appFilter, contentFilter, debouncedQuery, domainFilter, getSearchAnalyticsId, searchEpoch, searchKeywords]);
+  }, [appFilter, contentFilter, debouncedQuery, domainFilter, searchKeywords]);
 
   // Visibility verification can discard an entire candidate page when its
   // matches exist only in hidden accessibility data. Pagination therefore
@@ -1961,7 +1814,6 @@ export function SearchModal({ isOpen, onClose, onNavigateToTimestamp, embedded =
     const navigationResults = filteredResultsRef.current.filter((candidate) =>
       readyThumbnailFrameIdsRef.current.has(candidate.frame_id),
     );
-    trackSearchResultSelected("screen", selectionMethod, "timeline");
     if (queryTokens.length > 0) {
       setHighlight(queryTokens, result.frame_id);
     }
@@ -1976,7 +1828,7 @@ export function SearchModal({ isOpen, onClose, onNavigateToTimestamp, embedded =
       resultsJson,
       query,
     );
-  }, [navigateToResult, queryTokens, setHighlight, query, setCurrentResultIndex, trackSearchResultSelected]);
+  }, [navigateToResult, queryTokens, setHighlight, query, setCurrentResultIndex]);
 
   // Keyboard navigation — uses refs for data arrays to avoid re-mounting when results change
   useEffect(() => {
@@ -2005,11 +1857,6 @@ export function SearchModal({ isOpen, onClose, onNavigateToTimestamp, embedded =
             e.preventDefault();
             setSelectedTranscriptionIndex(i => {
               if (transcriptions[i]?.timestamp) {
-                trackSearchResultSelected(
-                  "speaker_transcription",
-                  "keyboard",
-                  "timeline",
-                );
                 void navigateToResult(transcriptions[i].timestamp);
               }
               return i;
@@ -2101,7 +1948,6 @@ export function SearchModal({ isOpen, onClose, onNavigateToTimestamp, embedded =
           } else if (item.kind === "uievent") {
             const evt = uiEventResultsRef.current.find((u) => String(u.id) === item.id);
             if (evt) {
-              trackSearchResultSelected("input", "keyboard", "timeline");
               void navigateToResult(
                 evt.timestamp,
                 undefined,
@@ -2135,7 +1981,7 @@ export function SearchModal({ isOpen, onClose, onNavigateToTimestamp, embedded =
       window.removeEventListener("keydown", handleKeyDown);
       document.removeEventListener("keydown", captureEscape, true);
     };
-  }, [isOpen, selectedSpeaker, selectedApp, handleBackFromApp, onClose, navigateToResult, handleSelectResult, handleSendToAI, handleBackFromSpeaker, handleOpenChatResult, trackSearchResultSelected, embedded, frameColumns]);
+  }, [isOpen, selectedSpeaker, selectedApp, handleBackFromApp, onClose, navigateToResult, handleSelectResult, handleSendToAI, handleBackFromSpeaker, handleOpenChatResult, embedded, frameColumns]);
 
   // Scroll selected row into view (only on arrow-key navigation, not on new page load)
   const prevNavIndex = useRef(navIndex);
@@ -2187,96 +2033,6 @@ export function SearchModal({ isOpen, onClose, onNavigateToTimestamp, embedded =
     return () => observer.disconnect();
   }, [standalone, isOpen]);
 
-  useEffect(() => {
-    if (!isOpen || selectedSpeaker) return;
-
-    const settledQuery = debouncedQuery.trim();
-    if (query.trim() !== settledQuery || !settledQuery) return;
-
-    const queryMode = settledQuery.startsWith("#")
-      ? "tag"
-      : settledQuery.startsWith("@")
-        ? "person"
-        : "keyword";
-    if (queryMode === "keyword" && settledQuery.length < 3) return;
-    if (queryMode === "keyword" && searchQuery.trim() !== settledQuery) return;
-    if (
-      isSearching ||
-      isSearchingUiEvents ||
-      isSearchingSpeakers ||
-      isSearchingTags ||
-      isLoadingChats
-    ) {
-      return;
-    }
-
-    const analyticsKey = buildSearchAnalyticsKey(
-      searchEpoch,
-      settledQuery,
-      contentFilter,
-      appFilter,
-      domainFilter,
-      timeFilter,
-    );
-    if (settledSearchKeysRef.current.has(analyticsKey)) return;
-    settledSearchKeysRef.current.add(analyticsKey);
-
-    const resultCounts = {
-      screen_result_count: filteredResults.length,
-      input_result_count: uiEventResults.length,
-      chat_result_count: filteredChats.length,
-      person_result_count: speakerResults.length,
-      tag_result_count: tagResults.length,
-    };
-    const totalResultCount = Object.values(resultCounts).reduce(
-      (sum, count) => sum + count,
-      0,
-    );
-    // The local key may contain filters, but analytics receives only opaque IDs,
-    // counts, booleans, and enum values — never query or result content.
-    const properties = {
-      surface: analyticsSurface,
-      search_id: getSearchAnalyticsId(analyticsKey),
-      search_session_id: searchSessionIdRef.current,
-      query_mode: queryMode,
-      query_length: settledQuery.length,
-      content_filter: contentFilter,
-      ...resultCounts,
-      total_result_count: totalResultCount,
-      has_results: totalResultCount > 0,
-      has_app_filter: Boolean(appFilter),
-      has_domain_filter: Boolean(domainFilter),
-      has_time_filter: Boolean(timeFilter),
-    };
-
-    posthog.capture("search_ui_query_settled", properties);
-    if (totalResultCount === 0) {
-      posthog.capture("search_ui_no_results", properties);
-    }
-  }, [
-    analyticsSurface,
-    appFilter,
-    contentFilter,
-    debouncedQuery,
-    domainFilter,
-    filteredChats.length,
-    filteredResults.length,
-    getSearchAnalyticsId,
-    isLoadingChats,
-    isOpen,
-    isSearching,
-    isSearchingSpeakers,
-    isSearchingTags,
-    isSearchingUiEvents,
-    query,
-    searchEpoch,
-    searchQuery,
-    selectedSpeaker,
-    speakerResults.length,
-    tagResults.length,
-    timeFilter,
-    uiEventResults.length,
-  ]);
 
   if (!isOpen) return null;
 
@@ -2566,11 +2322,6 @@ export function SearchModal({ isOpen, onClose, onNavigateToTimestamp, embedded =
                     data-index={index}
                     onClick={() => {
                       if (t.timestamp) {
-                        trackSearchResultSelected(
-                          "speaker_transcription",
-                          "click",
-                          "timeline",
-                        );
                         void navigateToResult(
                           t.timestamp,
                           undefined,
@@ -2765,11 +2516,6 @@ export function SearchModal({ isOpen, onClose, onNavigateToTimestamp, embedded =
                 <div
                   key={frame.frame_id}
                   onClick={() => {
-                    trackSearchResultSelected(
-                      "tagged_frame",
-                      "click",
-                      "timeline",
-                    );
                     const resultsJson = JSON.stringify(searchResults);
                     void navigateToResult(
                       frame.timestamp,
@@ -2839,7 +2585,6 @@ export function SearchModal({ isOpen, onClose, onNavigateToTimestamp, embedded =
                   <button
                     key={app.name}
                     onClick={() => {
-                      trackSearchResultSelected("app", "click", "drilldown");
                       setSelectedApp(app);
                       setNavIndex(0);
                     }}
@@ -2920,11 +2665,6 @@ export function SearchModal({ isOpen, onClose, onNavigateToTimestamp, embedded =
                   <button
                     key={speaker.id}
                     onClick={() => {
-                      trackSearchResultSelected(
-                        "person",
-                        "click",
-                        "drilldown",
-                      );
                       setSelectedSpeaker(speaker);
                       setSelectedTranscriptionIndex(0);
                     }}
@@ -3078,7 +2818,6 @@ export function SearchModal({ isOpen, onClose, onNavigateToTimestamp, embedded =
                       navIndex={pos}
                       onHover={() => pos !== undefined && setNavIndex(pos)}
                       onNavigate={() => {
-                        trackSearchResultSelected("input", "click", "timeline");
                         void navigateToResult(
                           evt.timestamp,
                           undefined,

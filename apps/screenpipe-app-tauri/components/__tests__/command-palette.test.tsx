@@ -20,7 +20,6 @@ import {
 } from "@testing-library/react";
 
 const mocks = vi.hoisted(() => ({
-  capture: vi.fn(),
   settings: {
     searchShortcut: "Control+Super+K",
     showScreenpipeShortcut: "Control+Super+S",
@@ -32,9 +31,6 @@ const mocks = vi.hoisted(() => ({
   isMac: true,
 }));
 
-vi.mock("posthog-js", () => ({
-  default: { capture: mocks.capture },
-}));
 vi.mock("@/lib/hooks/use-settings", () => ({
   useSettings: () => ({ settings: mocks.settings }),
 }));
@@ -68,10 +64,8 @@ function makeDeps(overrides: Partial<CommandPaletteDeps> = {}): CommandPaletteDe
     newChat: vi.fn(),
     pauseRecording: vi.fn(),
     resumeRecording: vi.fn(),
-    switchRecentChat: vi.fn(),
     goToSection: vi.fn(),
     toggleSidebar: vi.fn(),
-    openShortcutGuide: vi.fn(),
     openSettings: vi.fn(),
     sections: [
       { id: "home", label: "Chat" },
@@ -150,29 +144,6 @@ describe("buildPaletteEntries", () => {
     expect(entries.find((e) => e.id === "new_chat")?.hint).toBe("Ctrl+N");
     expect(entries.find((e) => e.id === "toggle_sidebar")?.hint).toBe("Ctrl+B");
   });
-
-  it("hides recent-chat and shortcut-guide commands by default", () => {
-    const entries = buildPaletteEntries(makeDeps(), mocks.settings, true);
-
-    expect(entries.some((entry) => entry.id === "next_recent_chat")).toBe(false);
-    expect(entries.some((entry) => entry.id === "previous_recent_chat")).toBe(false);
-    expect(entries.some((entry) => entry.id === "open_shortcut_guide")).toBe(false);
-  });
-
-  it("exposes recent-chat and shortcut-guide commands for experimental users", () => {
-    const deps = makeDeps();
-    const entries = buildPaletteEntries(deps, mocks.settings, true, true);
-
-    entries.find((entry) => entry.id === "next_recent_chat")?.run();
-    entries.find((entry) => entry.id === "open_shortcut_guide")?.run();
-
-    expect(deps.switchRecentChat).toHaveBeenCalledWith(1);
-    expect(deps.openShortcutGuide).toHaveBeenCalledTimes(1);
-    expect(entries.find((e) => e.id === "next_recent_chat")?.hint).toBe(
-      "⌃Tab",
-    );
-    expect(entries.some((entry) => entry.id.includes("open_chat"))).toBe(false);
-  });
 });
 
 describe("CommandPalette", () => {
@@ -183,9 +154,6 @@ describe("CommandPalette", () => {
     openPalette();
 
     expect(await screen.findByTestId("command-palette-input")).toBeVisible();
-    expect(mocks.capture).toHaveBeenCalledWith("command_palette_opened", {
-      trigger: "keyboard",
-    });
   });
 
   it("cmd+k again closes the palette without a second opened event", async () => {
@@ -198,14 +166,9 @@ describe("CommandPalette", () => {
     await waitFor(() =>
       expect(screen.queryByTestId("command-palette-input")).toBeNull(),
     );
-    expect(
-      mocks.capture.mock.calls.filter(
-        ([event]) => event === "command_palette_opened",
-      ),
-    ).toHaveLength(1);
   });
 
-  it("runs the filtered action on enter, closes, and reports only the action id", async () => {
+  it("runs the filtered action on enter and closes", async () => {
     const deps = makeDeps();
     render(<CommandPalette deps={deps} />);
     openPalette();
@@ -217,12 +180,6 @@ describe("CommandPalette", () => {
     fireEvent.keyDown(input, { key: "Enter" });
 
     await waitFor(() => expect(deps.pauseRecording).toHaveBeenCalledTimes(1));
-    expect(mocks.capture).toHaveBeenCalledWith("command_palette_action", {
-      action_id: "pause_recording",
-    });
-    for (const [, properties] of mocks.capture.mock.calls) {
-      expect(JSON.stringify(properties)).not.toContain("privacy");
-    }
     await waitFor(() =>
       expect(screen.queryByTestId("command-palette-input")).toBeNull(),
     );

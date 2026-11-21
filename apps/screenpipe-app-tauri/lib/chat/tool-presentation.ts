@@ -739,7 +739,6 @@ const MCP_SCREENPIPE_ENDPOINTS: Record<string, { path: string; method: string }>
   "search-elements": { path: "/search", method: "GET" },
   "get-frame-elements": { path: "/search", method: "GET" },
   "frame-context": { path: "/search", method: "GET" },
-  "team-search": { path: "/search", method: "GET" },
   screenpipe: { path: "/search", method: "GET" },
   "list-pipes": { path: "/pipes", method: "GET" },
   "pipe-logs": { path: "/pipes", method: "GET" },

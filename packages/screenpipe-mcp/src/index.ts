@@ -21,17 +21,8 @@ import {
   NOTIFICATION_DAEMON_URL,
 } from "./notification-request";
 import {
-  captureMcpException,
-  captureMcpMessage,
-  flushMcpTelemetry,
-  initMcpTelemetry,
-} from "./telemetry";
-import {
-  createMcpQualifiedValueReporter,
   resolveMcpClient,
 } from "./qualified-value";
-import { discoverTeamConfig } from "./team-config";
-import { teamFrameContent, teamFramePath } from "./team-frame";
 import { CHAT_SEARCH_TOOL, searchChats } from "./chat-search";
 import { WORKFLOW_TOOLS, readWorkflowTool, frameAutomationContent } from "./workflow-tools";
 import { PKG_VERSION } from "./version";
@@ -43,18 +34,15 @@ import {
   normalizeTime,
   normalizeTimeFields,
 } from "./time-normalization";
-import { createCallObserver, currentMcpRequestId, observeMcpError, observeSearchResult } from "./call-observation";
+import { currentMcpRequestId, withMcpRequestContext } from "./call-observation";
 import { formatSearchHit, searchContentCap, searchResultHeader } from "./search-result";
 import { resolveScreenpipeApiBase } from "./api-base";
-
-initMcpTelemetry({ transport: "stdio" });
 
 // Parse command line arguments
 const args = process.argv.slice(2);
 let port = 3030;
 let host = "localhost";
 let baseOverride: string | undefined;
-let teamApiOverride: string | undefined;
 for (let i = 0; i < args.length; i++) {
   if (args[i] === "--port" && args[i + 1]) {
     port = parseInt(args[i + 1], 10);
@@ -65,8 +53,6 @@ for (let i = 0; i < args.length; i++) {
     args[i + 1]
   ) {
     baseOverride = args[i + 1];
-  } else if (args[i] === "--team-api-url" && args[i + 1]) {
-    teamApiOverride = args[i + 1];
   }
 }
 
@@ -243,14 +229,8 @@ async function discoverApiKey(): Promise<string> {
       "",
     ].join("\n"),
   );
-  // This is a user-side misconfiguration (no key set + no desktop app / CLI),
-  // not a screenpipe defect — the stderr hint above tells the user
-  // how to fix it. Log it as `info` for activation signal, and throttle to one
-  // event per machine per day so a respawning MCP host can't escalate it.
-  captureMcpMessage("api key discovery failed", "info", {
-    phase: "api_key_discovery",
-    throttleKey: "api_key_discovery",
-  });
+  // 这条 warning 已经写在 stderr 上，用户可从宿主机的 MCP 日志里看到，
+  // 不再额外上报。
   return "";
 }
 
@@ -283,29 +263,6 @@ function ensureApiKey(): Promise<string> {
       .catch(() => "");
   }
   return apiKeyDiscovery;
-}
-
-// Team calls use the current token and matching gateway from team-config.
-// Keep one snapshot for the whole call so a file update cannot pair a new
-// credential with a gateway cached from the previous configuration.
-async function fetchTeam(
-  p: string,
-  config: ReturnType<typeof discoverTeamConfig>
-): Promise<Response> {
-  const response = await fetch(`${config.apiBase}${p}`, {
-    headers: { Authorization: `Bearer ${config.token}` },
-  });
-  if (response.status === 401) {
-    const body = await response.clone().json().catch(() => null);
-    if (body?.error === "token expired") {
-      throw new Error(
-        "Enterprise API token expired. Save a current token in Settings → Privacy → Admin Team API Token. " +
-        "If SCREENPIPE_ENTERPRISE_TOKEN is set in your MCP config, replace it or remove that override " +
-        "to use ~/.screenpipe/enterprise.json, then restart the MCP server."
-      );
-    }
-  }
-  return response;
 }
 
 // Initialize server
@@ -392,36 +349,6 @@ const TOOLS: Tool[] = [
           type: "integer",
           description: "Truncate each result's text via middle-truncation. Use 200-500 to keep responses compact.",
         },
-      },
-    },
-  },
-  {
-    name: "synced-devices",
-    description:
-      "List this signed-in user's Screenpipe devices that have uploaded Data Sync records, including each device name and last sync time. " +
-      "USE WHEN: the user asks what devices are available, names another device, or asks a cross-device question and you need the exact device_name filter. " +
-      "This never accepts an account or bucket identifier; the local app forwards the signed-in user's identity.",
-    annotations: { title: "Synced Devices", readOnlyHint: true, openWorldHint: true, idempotentHint: true },
-    inputSchema: { type: "object", properties: {} },
-  },
-  {
-    name: "search-synced-content",
-    description:
-      "Search Data Sync records from this signed-in user's devices. Results include device name, device ID, and timestamp for attribution. " +
-      "USE WHEN: the user asks about another/named device, asks across devices, or local search does not cover the requested machine. " +
-      "For the current machine only, use search-content. Start with a narrow time range and limit=10.",
-    annotations: { title: "Search Synced Content", readOnlyHint: true, openWorldHint: true, idempotentHint: true },
-    inputSchema: {
-      type: "object",
-      properties: {
-        q: { type: "string", description: "Case-insensitive substring query. Omit to return all matching records in the window." },
-        device_name: { type: "string", description: "Exact device name from synced-devices." },
-        device_id: { type: "string", description: "Exact device ID from synced-devices." },
-        app_name: { type: "string", description: "Exact app name, case-insensitive." },
-        since: { type: "string", description: "ISO 8601 lower bound." },
-        until: { type: "string", description: "ISO 8601 upper bound." },
-        since_hours_ago: { type: "number", description: "Alternative relative time window in hours." },
-        limit: { type: "integer", description: "Max results (default 50, max 200).", default: 50 },
       },
     },
   },
@@ -952,130 +879,7 @@ const TOOLS: Tool[] = [
   },
 ];
 
-// ---------------------------------------------------------------------------
-// Enterprise team tools — registered only when a team API token is present.
-// Same endpoint surface as the desktop `screenpipe-team` pi-agent skill:
-// proxy GETs to `${TEAM_API}/*` with Bearer auth, where TEAM_API is the hosted
-// control plane OR the org's own query gateway (see discoverTeamApiBase above).
-//
-// Naming convention: every team tool is `team-*` so it's obvious at a glance
-// which scope (just-me vs the-whole-org) any given call is hitting.
-// ---------------------------------------------------------------------------
-const TEAM_TOOLS: Tool[] = [
-  {
-    name: "team-search",
-    description:
-      "Substring-search across the ENTIRE ORG's telemetry (every enrolled " +
-      "device). Use when the question is about the team or another teammate " +
-      "(\"what did engineering work on yesterday\", \"did alice touch the auth code\"). " +
-      "For your own machine only, use search-content. " +
-      "Auth: enterprise admin token (sk_ent_…). " +
-      "Defaults: since=now-24h, limit=50. Returns matched records with device + timestamp.",
-    annotations: { title: "Team Search", readOnlyHint: true, openWorldHint: true, idempotentHint: true },
-    inputSchema: {
-      type: "object",
-      properties: {
-        q: { type: "string", description: "Substring to match (case-insensitive). Empty = all records in window." },
-        device_id: { type: "string", description: "Restrict to one device. Get the ID from team-devices." },
-        app_name: { type: "string", description: "Restrict to records whose app_name equals this (case-insensitive)." },
-        since: { type: "string", description: "ISO 8601 lower bound. Default = now - 24h." },
-        until: { type: "string", description: "ISO 8601 upper bound. Default = now." },
-        since_hours_ago: { type: "integer", description: "Convenience: equivalent to since=now-N*h." },
-        limit: { type: "integer", description: "Max records (default 50, max 200).", default: 50 },
-      },
-    },
-  },
-  {
-    name: "team-devices",
-    description:
-      "List all devices enrolled under this org's license — hostname, OS, " +
-      "app version, last-seen timestamp. Use to discover device IDs to pass " +
-      "to team-search or team-records, or to spot stale machines.",
-    annotations: { title: "Team Devices", readOnlyHint: true, openWorldHint: true, idempotentHint: true },
-    inputSchema: { type: "object", properties: {} },
-  },
-  {
-    name: "team-records",
-    description:
-      "Chronological dump of the org's data for a time window — both raw " +
-      "telemetry (frame/parsed/audio/feedback) and the structured outputs of the enterprise-" +
-      "worker pipes (sop/skill/trajectory/memory/workflow). " +
-      "Raw kinds return oldest → newest (vs team-search which is recency-ranked). " +
-      "Synthesized kinds return one record per device's latest run by default " +
-      "(set latest_only=false to walk run history). " +
-      "Use raw for ETL / \"walk me through X from Y to Z\". " +
-      "Use synthesized for \"what SOPs / skills / trajectories / memories did " +
-      "we extract from my team's work\" — each item carries evidence-cited " +
-      "event_ids/frame_ids that team-search can resolve back to raw records. " +
-      "Auth: enterprise admin token.",
-    annotations: { title: "Team Records", readOnlyHint: true, openWorldHint: true, idempotentHint: true },
-    inputSchema: {
-      type: "object",
-      properties: {
-        device_id: { type: "string", description: "Restrict to one device (optional). Raw kinds only." },
-        kind: {
-          type: "string",
-          enum: ["frame", "parsed", "audio", "feedback", "all", "sop", "skill", "trajectory", "memory", "workflow"],
-          description:
-            "What to return. Raw: frame|parsed|audio|feedback|all (telemetry and human feedback). " +
-            "Synthesized: sop|skill|trajectory|memory|workflow (pipe outputs). " +
-            "Default: all.",
-          default: "all",
-        },
-        since: { type: "string", description: "ISO 8601 lower bound. Raw kinds only." },
-        until: { type: "string", description: "ISO 8601 upper bound. Raw kinds only." },
-        since_hours_ago: { type: "integer", description: "Convenience: equivalent to since=now-N*h. Raw kinds only." },
-        limit: { type: "integer", description: "Max records (default 50, max 200). Raw kinds only.", default: 50 },
-        latest_only: {
-          type: "boolean",
-          description:
-            "Synthesized kinds only: if true (default), collapse to the newest " +
-            "run per device. Set false to walk run history.",
-          default: true,
-        },
-      },
-    },
-  },
-  {
-    name: "team-frame",
-    description:
-      "Read one PII-redacted team screenshot. Use device_id and frame_id from " +
-      "team-search or team-records. Returns actual JPEG image content when the " +
-      "device has uploaded it, or an explicit unavailable result. Never claim " +
-      "to have seen a frame unless this tool returns image content. " +
-      "Auth: enterprise admin token with read:records.",
-    annotations: { title: "Team Frame", readOnlyHint: true, openWorldHint: true, idempotentHint: true },
-    inputSchema: {
-      type: "object",
-      properties: {
-        device_id: {
-          type: "string",
-          minLength: 1,
-          maxLength: 64,
-          pattern: "^[A-Za-z0-9_-]+$",
-          description: "Device ID from team-search or team-devices.",
-        },
-        frame_id: {
-          type: "integer",
-          minimum: 1,
-          maximum: 999999999999999,
-          description: "Frame ID from team-search or team-records.",
-        },
-      },
-      required: ["device_id", "frame_id"],
-      additionalProperties: false,
-    },
-  },
-];
-
-// Pipe-output kinds map to /workflows/generated, raw kinds map to /records.
-const SYNTHESIZED_KINDS = new Set(["sop", "skill", "trajectory", "memory", "workflow"]);
-
-server.setRequestHandler(ListToolsRequestSchema, async () => {
-  const { token } = discoverTeamConfig(teamApiOverride);
-  const tools = token ? [...TOOLS, ...TEAM_TOOLS] : TOOLS;
-  return { tools };
-});
+server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOLS }));
 
 // ---------------------------------------------------------------------------
 // Resources — dynamic context only (no duplicated reference docs)
@@ -1161,10 +965,6 @@ server.setRequestHandler(ReadResourceRequestSchema, async (request) => {
 | 3 | search-elements | Need UI structure: buttons, links, form fields |
 | 4 | frame-context | Need full detail for a specific moment (use frame_id from step 2) |
 
-For another/named device or an across-device question, use synced-devices to
-resolve the device name, then search-synced-content. Keep search-content for the
-current machine. Synced results must be attributed with their device and timestamp.
-
 ## Search Strategy
 
 - **Always provide start_time** — without it, search scans the entire history
@@ -1180,8 +980,6 @@ current machine. Synced results must be attributed with their device and timesta
 - "What did I discuss in my meeting?" → list-meetings to find it, then get-meeting with include_transcript=true
 - "When did I last talk to <person>?" → list-meetings with q=<name or email>, NO start_time (q searches all history)
 - "Find when I was on Twitter" → search-content with app_name='Arc' (or the browser name), q='twitter'
-- "What was I doing on my MacBook this morning?" → synced-devices, then search-synced-content with device_name='MacBook' and the requested time window
-- "Find this across my devices" → search-synced-content with the requested time window and no device filter
 - "Remember that I prefer X" → update-memory with content describing the preference
 - "What do you remember about X?" → search-content with content_type='memory', q='X'
 - "Automate X every day / on a schedule" → read the screenpipe://guide/pipes resource, then create-pipe (a scheduled AI automation)
@@ -1355,14 +1153,6 @@ async function callAPI(endpoint: string, options: RequestInit = {}): Promise<Res
   return response;
 }
 
-const qualifiedValue = createMcpQualifiedValueReporter((payload) =>
-  callAPI("/internal/telemetry/mcp-value", {
-    method: "POST",
-    body: JSON.stringify(payload),
-  }),
-  currentMcpClient,
-);
-
 // Zone label for a timestamp's HH:MM slice. The server serializes timestamps in
 // its LOCAL timezone (e.g. "...T09:03:44+05:30"), so the HH:MM is already local —
 // derive the label from the string's own offset instead of hardcoding "UTC"
@@ -1410,12 +1200,7 @@ function screenTag(textSource: unknown): string {
 // ---------------------------------------------------------------------------
 // Tool handlers
 // ---------------------------------------------------------------------------
-const observeCall = createCallObserver({
-  tools: [...TOOLS.map(tool => tool.name), ...TEAM_TOOLS.map(tool => tool.name), ...WORKFLOW_TOOLS.map(tool => tool.name), BUNDLED_SKILLS_TOOL.name],
-  transport: "stdio", client: currentMcpClient,
-  send: (payload, signal) => callAPI("/internal/telemetry/mcp-call", { method: "POST", body: JSON.stringify(payload), signal }),
-});
-server.setRequestHandler(CallToolRequestSchema, async (request) => observeCall(request.params.name, async () => {
+server.setRequestHandler(CallToolRequestSchema, async (request) => withMcpRequestContext(async () => {
   const { name, arguments: suppliedArgs } = request.params;
   const args = suppliedArgs ?? (name === CHAT_SEARCH_TOOL.name ? {} : undefined);
 
@@ -1550,69 +1335,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => observeCall(r
         return { content: [{ type: "text", text: trimmed || "(no logs yet)" }] };
       }
 
-      case "synced-devices": {
-        const response = await callAPI("/data-sync/devices");
-        const data = await response.json();
-        const devices = Array.isArray(data.devices) ? data.devices : [];
-        if (devices.length === 0) {
-          return {
-            content: [{
-              type: "text",
-              text: data.enabled === false
-                ? "Data Sync is off and no synced devices are available. Enable Data Sync in Screenpipe settings on the devices you want to query."
-                : "No synced devices are available yet. Enable Data Sync and let a device complete its first upload.",
-            }],
-          };
-        }
-        return {
-          content: [{
-            type: "text",
-            text: devices
-              .map((device: any) =>
-                `${device.device_name} (${device.device_id}) — last synced ${device.last_synced_at}` +
-                `${device.platform ? ` — ${device.platform}` : ""}`
-              )
-              .join("\n"),
-          }],
-        };
-      }
-
-      case "search-synced-content": {
-        const params = new URLSearchParams();
-        for (const key of ["q", "device_name", "device_id", "app_name", "since", "until", "since_hours_ago", "limit"]) {
-          const value = args[key];
-          if (value !== null && value !== undefined && value !== "") {
-            params.set(key, String(value));
-          }
-        }
-        const response = await callAPI(`/data-sync/search?${params.toString()}`);
-        const data = await response.json();
-        const results = Array.isArray(data.results) ? data.results : [];
-        if (results.length === 0) {
-          return {
-            content: [{
-              type: "text",
-              text: data.enabled === false
-                ? "No matching synced records. Data Sync is currently off, so no new records are uploading."
-                : "No matching synced records. Try a wider time range, confirm the device with synced-devices, or use a broader query.",
-            }],
-          };
-        }
-        const prefix = data.truncated
-          ? "Results are truncated; narrow the device, time range, or query.\n\n"
-          : "";
-        return {
-          content: [{
-            type: "text",
-            text: prefix + results.map((record: any) => {
-              const content = record.text || record.transcription || record.content || "";
-              return `[${record.device || record.device_id || "unknown device"}] ${record.t || "unknown time"}` +
-                `${record.app ? ` — ${record.app}` : ""}\n${truncateMiddle(String(content), DEFAULT_SEARCH_CONTENT_TRUNCATE)}`;
-            }).join("\n\n"),
-          }],
-        };
-      }
-
       case "search-content": {
         const includeFrames = args.include_frames === true;
         const normalized = normalizeTimeFields(args);
@@ -1634,7 +1356,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => observeCall(r
         const data = await response.json();
         const results = data.data || [];
         const pagination = data.pagination || {};
-        observeSearchResult(results.length, false);
 
         if (results.length === 0) {
           return {
@@ -1647,8 +1368,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => observeCall(r
           };
         }
 
-        qualifiedValue.searchResult();
-
         const contentItems: Array<
           | { type: "text"; text: string }
           | { type: "image"; data: string; mimeType: string }
@@ -1656,19 +1375,17 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => observeCall(r
 
         const formattedResults: string[] = [];
         const images: Array<{ data: string; context: string }> = [];
-        let truncated = false;
 
         for (const result of results) {
           const content = result.content;
           if (!content) continue;
           const hit = formatSearchHit(result, effectiveCap);
-          if (hit) { formattedResults.push(hit.text); truncated ||= hit.truncated; }
+          if (hit) formattedResults.push(hit.text);
           if (includeFrames && result.type === "OCR" && content.frame) {
             images.push({ data: content.frame, context: `${content.app_name} at ${content.timestamp}` });
           }
         }
 
-        observeSearchResult(results.length, truncated);
         const header = searchResultHeader(results.length, pagination);
 
         // Co-occurring tags (only present when include_related=true + tags set).
@@ -1720,8 +1437,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => observeCall(r
           };
         }
 
-        qualifiedValue.meetingResult();
-
         const formatted = meetings.map((m: Record<string, unknown>) => {
           const start = m.meeting_start as string;
           const end = (m.meeting_end as string) || "ongoing";
@@ -1744,9 +1459,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => observeCall(r
 
       case "activity-summary": {
         const result = await buildActivitySummaryResult(args, callAPI);
-        if (result.hasArtifact) {
-          qualifiedValue.artifactResult();
-        }
         return { content: [{ type: "text", text: result.text }] };
       }
 
@@ -1769,10 +1481,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => observeCall(r
 
         const response = await callAPI(`/elements?${params.toString()}`);
         const text = (await response.text()).trim();
-
-        if (text.length && !text.startsWith("No elements")) {
-          qualifiedValue.searchResult();
-        }
 
         return {
           content: [
@@ -1797,10 +1505,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => observeCall(r
         const data = await response.json();
         if (args.purpose === "automation") return frameAutomationContent(data, args);
         const lines = [`Frame ${data.frame_id} (source: ${data.text_source})`];
-
-        if (data.text || data.nodes?.length || data.urls?.length) {
-          qualifiedValue.searchResult();
-        }
 
         if (data.urls?.length) {
           lines.push("", "URLs:", ...data.urls.map((u: string) => `  ${u}`));
@@ -1860,9 +1564,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => observeCall(r
           const sizeMb = data.file_size_bytes
             ? (data.file_size_bytes / (1024 * 1024)).toFixed(1)
             : null;
-          if ((data.frame_count ?? 0) > 0 || (data.audio_chunk_count ?? 0) > 0) {
-            qualifiedValue.artifactCreated();
-          }
           return {
             content: [
               {
@@ -2189,10 +1890,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => observeCall(r
           }
         }
 
-        if (meeting && Object.keys(meeting).length > 0) {
-          qualifiedValue.meetingResult();
-        }
-
         return {
           content: [{ type: "text", text }],
         };
@@ -2265,7 +1962,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => observeCall(r
         if (results.length === 0) {
           return { content: [{ type: "text", text: "No keyword search results found." }] };
         }
-        qualifiedValue.searchResult();
         const formatted = results.map((r) => {
           // Flat shape from search_with_text_positions: { app_name, frame_id,
           // timestamp, text, text_source, ... }. Truncate to keep responses
@@ -2302,9 +1998,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => observeCall(r
         const format = formatForElementPurpose(args.purpose);
         const response = await callAPI(`/frames/${frameId}/elements?format=${format}`);
         const text = (await response.text()).trim();
-        if (text.length && !text.startsWith("No elements")) {
-          qualifiedValue.searchResult();
-        }
         return {
           content: [
             {
@@ -2332,81 +2025,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => observeCall(r
         };
       }
 
-      // ---------------------------------------------------------------------
-      // Resolve again for every call: saved credentials can change while the
-      // host keeps this MCP process and its previously listed tools alive.
-      // ---------------------------------------------------------------------
-      case "team-search":
-      case "team-devices":
-      case "team-records":
-      case "team-frame": {
-        const teamConfig = discoverTeamConfig(teamApiOverride);
-        if (!teamConfig.token) {
-          return {
-            isError: true,
-            content: [
-              {
-                type: "text",
-                text:
-                  `team-* tools require an enterprise admin token (sk_ent_…). ` +
-                  `Set SCREENPIPE_ENTERPRISE_TOKEN in your MCP env, or paste ` +
-                  `the token into Settings → Privacy → Admin Team API Token in ` +
-                  `the screenpipe desktop app.\n` +
-                  `Where to get it: hosted orgs mint one at ` +
-                  `https://screenpi.pe/enterprise → API Tokens. Orgs running ` +
-                  `their own query gateway use the token their gateway accepts, ` +
-                  `and must ALSO point this MCP at that gateway — ` +
-                  `SCREENPIPE_TEAM_API_URL=https://<gateway>/api/enterprise/v1 ` +
-                  `(or --team-api-url). Requests currently go to ${teamConfig.apiBase}.`,
-              },
-            ],
-          };
-        }
-        if (name === "team-frame") {
-          const deviceId = args.device_id;
-          const frameId = args.frame_id;
-          const path = teamFramePath(deviceId, frameId);
-          const response = await fetchTeam(path, teamConfig);
-          return teamFrameContent(response, deviceId as string, frameId as number);
-        }
-        // Map MCP tool name → /api/enterprise/v1 path. team-records also
-        // routes synthesized pipe outputs (kind=sop|skill|...) to the
-        // workflows endpoint so callers see one tool surface for "give me
-        // the org's data."
-        const kindArg = typeof args.kind === "string" ? args.kind : "";
-        const subpath =
-          name === "team-search" ? "/search"
-          : name === "team-devices" ? "/devices"
-          : name === "team-records" && SYNTHESIZED_KINDS.has(kindArg) ? "/workflows/generated"
-          : "/records";
-        // Forward every primitive arg as a query param. The server validates;
-        // unknown params are ignored, so we don't need to gatekeep here.
-        const params = new URLSearchParams();
-        for (const [k, v] of Object.entries(args)) {
-          if (v !== null && v !== undefined && v !== "") {
-            params.append(k, String(v));
-          }
-        }
-        const query = params.toString();
-        const response = await fetchTeam(`${subpath}${query ? `?${query}` : ""}`, teamConfig);
-        const body = await response.text();
-        if (!response.ok) {
-          throw new Error(
-            `${name} failed: HTTP ${response.status} ${response.statusText} — ${body.slice(0, 300)}`
-          );
-        }
-        return { content: [{ type: "text", text: body }] };
-      }
-
       default:
         throw new Error(`Unknown tool: ${name}`);
     }
   } catch (error) {
-    observeMcpError(error);
     const errorMessage = error instanceof Error ? error.message : "Unknown error";
-    if (!(error instanceof BackendDownError) && !(error instanceof BackendHttpError)) {
-      captureMcpMessage("tool call failed", "error", { phase: "tool_call", tool: name });
-    }
     // isError flags the result as a failure so the model retries with a
     // different approach instead of treating the error text as data.
     return {
@@ -2430,7 +2053,6 @@ async function main() {
   process.stdin.once("end", () => {
     const deadline = setTimeout(() => process.exit(0), 500);
     void server.close()
-      .then(() => flushMcpTelemetry(250))
       .catch(() => {})
       .finally(() => { clearTimeout(deadline); process.exit(0); });
   });
@@ -2440,9 +2062,7 @@ async function main() {
   void ensureApiKey();
 }
 
-main().catch(async (error) => {
-  captureMcpException(error, { phase: "stdio_startup" });
-  await flushMcpTelemetry();
+main().catch((error) => {
   console.error("Fatal error:", error);
   process.exit(1);
 });

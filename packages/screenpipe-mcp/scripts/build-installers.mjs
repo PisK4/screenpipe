@@ -1,13 +1,12 @@
 // screenpipe — AI that knows everything you've seen, said, or heard
 // https://screenpipe.com
 
-import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, copyFileSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { packExtension } from "@anthropic-ai/mcpb/cli";
-import { zipSync } from "fflate";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const output = path.join(root, "installers");
@@ -44,31 +43,6 @@ try {
     throw new Error("MCPB validation or packaging failed");
   }
 
-  const portable = JSON.parse(read("plugins/screenpipe-cloud/plugin.json"));
-  const mcp = JSON.parse(read("plugins/screenpipe-cloud/mcp.json"));
-  const { $schema, extensions, ...identity } = portable;
-  const legacyMcp = { mcpServers: Object.fromEntries(Object.entries(mcp.mcpServers)
-    .map(([name, config]) => [name, { ...config, type: "http" }])) };
-  const cloudFiles = {
-    "plugin.json": json(portable),
-    "mcp.json": json(mcp),
-    ".claude-plugin/plugin.json": json(identity),
-    ".codex-plugin/plugin.json": json({ ...identity, mcpServers: "./.mcp.json", ...extensions["com.openai"] }),
-    ".mcp.json": json(legacyMcp),
-    "assets/icon.png": icon,
-    "README.md": read("plugins/screenpipe-cloud/README.md"),
-    "LICENSE.md": license,
-  };
-  // Expose the same directory as the ZIP for local host validation/install.
-  const cloudDir = path.join(output, "screenpipe-cloud");
-  rmSync(cloudDir, { recursive: true, force: true });
-  for (const [file, bytes] of Object.entries(cloudFiles)) {
-    const target = path.join(cloudDir, file);
-    mkdirSync(path.dirname(target), { recursive: true });
-    writeFileSync(target, bytes);
-  }
-  writeFileSync(path.join(output, "screenpipe-cloud.zip"), zipSync(cloudFiles));
-  copyFileSync(path.join(root, "plugins/screenpipe-cloud/SUBMISSION.md"), path.join(output, "SUBMISSION.md"));
   console.log(`Installers written to ${output}`);
 } finally {
   rmSync(stage, { recursive: true, force: true });

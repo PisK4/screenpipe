@@ -4,13 +4,11 @@ import { videoEditPrompt, applyVideoEdit, parseVideoEdit, type VideoEdit, type G
 import { runWorkflowAgent } from "./agent-runner";
 import { stageVideoProject } from "./video-project";
 import { adoptAgentVideo } from "./guide-video";
-import posthog from "posthog-js";
 import { assistantProviderConfig } from "./assistant";
 
 export const editGuideVideo: NonNullable<GuideVideoPlatform["edit"]> = async (draft, instruction, history, signal, progress, scenes = []) => {
   let patch: VideoEdit | null = null;
   let rendered = false;
-  let renderAttempted = false;
   // The project is read on demand. The initial prompt contains only the request and bounded conversation.
   const project = await stageVideoProject(draft, scenes, signal);
   try {
@@ -23,10 +21,8 @@ export const editGuideVideo: NonNullable<GuideVideoPlatform["edit"]> = async (dr
 
     onEvent: event => {
       if (event.toolName === "render_video_sop") {
-        if (event.type === "tool_execution_start") { renderAttempted = true; posthog.capture("workflow_video_started", {sections: draft.scenes.length}); }
         if (event.type === "tool_execution_end") {
           if (!event.isError) rendered = true;
-          posthog.capture(!event.isError ? "workflow_video_completed" : "workflow_video_failed");
         }
       }
       if (event.type !== "tool_execution_end" || event.toolName !== "edit_video_sop" || event.isError) return;
@@ -41,7 +37,6 @@ export const editGuideVideo: NonNullable<GuideVideoPlatform["edit"]> = async (dr
   const result = rendered ? await adoptAgentVideo(project.path, signal) : undefined;
   return { draft: next, changed, render: false, result, message };
   } catch (error) {
-    if (renderAttempted && signal.aborted) posthog.capture("workflow_video_cancelled");
     throw error;
   } finally { await project.dispose().catch(() => {}); }
 };

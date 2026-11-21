@@ -23,8 +23,6 @@ vi.mock("@/lib/hooks/use-settings", () => ({
 vi.mock("@/lib/api", () => ({ localFetch: mocks.localFetch }));
 vi.mock("@/lib/connections-events", () => ({ notifyConnectionsUpdated: vi.fn() }));
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: mocks.openUrl }));
-vi.mock("posthog-js", () => ({ default: { capture: vi.fn() } }));
-
 function statusResponse(gmail: any) {
   return {
     ok: true,

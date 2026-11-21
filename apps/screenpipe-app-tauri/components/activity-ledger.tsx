@@ -13,7 +13,6 @@ import React, {
 } from "react";
 import { emit } from "@tauri-apps/api/event";
 import { useRouter } from "next/navigation";
-import posthog from "posthog-js";
 import {
   AppWindow,
   AudioLines,
@@ -65,13 +64,7 @@ import {
 } from "@/lib/frame-thumbnails";
 import { presentQuotaError } from "@/lib/chat/quota-errors";
 import { showChatWithPrefill } from "@/lib/chat-utils";
-import {
-  isFreeOrUnattributedUser,
-  type AppUser,
-} from "@/lib/app-entitlement";
 import { useSettings } from "@/lib/hooks/use-settings";
-import { useEnterpriseBuildStatus } from "@/lib/hooks/use-is-enterprise-build";
-import { LOCAL_EDITION } from "@/lib/local-edition";
 import { useTauriEvent } from "@/lib/hooks/use-tauri-event";
 import { useTimelineStore } from "@/lib/hooks/use-timeline-store";
 import { getAppServerBaseUrl } from "@/lib/notifications/app-server";
@@ -171,7 +164,6 @@ const MAX_VISIBLE_ARTIFACTS = 6;
 const MAX_PREVIEW_FRAMES = 6;
 const PREVIEW_FRAME_INTERVAL_MS = 600;
 const ACTIVITY_HISTORY_REFRESH_INTERVAL_MS = 10 * 60_000;
-const FREE_ACTIVITY_HISTORY_MS = 24 * 3_600_000;
 const ACTIVITY_RANGE_STORAGE_KEY = "screenpipe:activity-history:range";
 const ACTIVITY_CUSTOM_START_STORAGE_KEY =
   "screenpipe:activity-history:custom-start";
@@ -205,12 +197,8 @@ const RANGE_SHORT_COPY: Record<RangePreset, string> = {
   custom: "Custom",
 };
 
-export function activityRangePresets(
-  historyAccessRestricted: boolean,
-): RangePreset[] {
-  return historyAccessRestricted
-    ? ["today", "24h"]
-    : ["today", "24h", "7d", "custom"];
+export function activityRangePresets(): RangePreset[] {
+  return ["today", "24h", "7d", "custom"];
 }
 
 function readStoredRangePreset(): RangePreset {
@@ -267,14 +255,11 @@ export function activityCalendarStartDate(now: Date): Date {
 
 export function isActivityCalendarDateDisabled(
   date: Date,
-  historyAccessRestricted: boolean,
   now: Date,
 ): boolean {
   const day = startOfLocalDay(date).getTime();
   const today = startOfLocalDay(now);
-  if (day > today.getTime()) return true;
-  if (!historyAccessRestricted) return false;
-  return day < activityCalendarStartDate(today).getTime();
+  return day > today.getTime();
 }
 
 function customRangeLabel(range: DateRange | undefined, locale: string): string {
@@ -311,31 +296,11 @@ export function rangeForPreset(
 
 export function effectiveActivityRange(
   range: TimeRange | null,
-  user: AppUser | null | undefined,
-  now: Date,
-  isEnterpriseBuild = false,
-  localPersonal = false,
-): TimeRange | null {
-  return effectiveActivityRangeForAccess(
-    range,
-    !isEnterpriseBuild && !localPersonal && isFreeOrUnattributedUser(user),
-    now,
-  );
-}
-
-function effectiveActivityRangeForAccess(
-  range: TimeRange | null,
-  historyAccessRestricted: boolean,
   now: Date,
 ): TimeRange | null {
-  if (!range || !historyAccessRestricted) {
-    return range;
-  }
-  const start = new Date(
-    Math.max(range.start.getTime(), now.getTime() - FREE_ACTIVITY_HISTORY_MS),
-  );
+  if (!range) return range;
   const end = new Date(Math.min(range.end.getTime(), now.getTime()));
-  return start < end ? { start, end } : null;
+  return range.start < end ? { start: range.start, end } : null;
 }
 
 export function buildActivitySummaryPath(range: TimeRange): string {
@@ -351,20 +316,9 @@ export function buildActivitySummaryPath(range: TimeRange): string {
   return `/activity-summary?${params.toString()}`;
 }
 
-export function buildActivityMeetingsPath(
-  range: TimeRange,
-  earliestAccessibleAt?: Date,
-): string {
-  const expandedStart = new Date(
-    range.start.getTime() - FREE_ACTIVITY_HISTORY_MS,
-  );
+export function buildActivityMeetingsPath(range: TimeRange): string {
   const params = new URLSearchParams({
-    start_time: new Date(
-      Math.max(
-        expandedStart.getTime(),
-        earliestAccessibleAt?.getTime() ?? Number.NEGATIVE_INFINITY,
-      ),
-    ).toISOString(),
+    start_time: range.start.toISOString(),
     end_time: range.end.toISOString(),
     limit: "100",
   });
@@ -1438,8 +1392,6 @@ export function ActivityLedger({
     string | null
   >(null);
   const { settings, updateSettings } = useSettings();
-  const enterpriseBuild = useEnterpriseBuildStatus();
-  const localPersonal = LOCAL_EDITION && enterpriseBuild.resolved && !enterpriseBuild.isEnterprise;
   useEffect(() => {
     if (!selectedReviewPresetId && settings.activitiesAiPresetId) {
       setSelectedReviewPresetId(settings.activitiesAiPresetId);
@@ -1449,36 +1401,12 @@ export function ActivityLedger({
     settings.activitiesEnabled === undefined && historyCoverage.length > 0;
   const activitiesEnabled =
     settings.activitiesEnabled ?? legacyActivitiesEnabled;
-  const activityUser = settings.user as AppUser | null | undefined;
-  const activityHistoryRestricted =
-    !enterpriseBuild.isEnterprise &&
-    !localPersonal &&
-    isFreeOrUnattributedUser(activityUser);
-  useEffect(() => {
-    if (
-      activityHistoryRestricted &&
-      preset !== "today" &&
-      preset !== "24h"
-    ) {
-      setPreset("24h");
-    }
-  }, [activityHistoryRestricted, preset]);
-  const activityHistoryAccessStart = useMemo(
-    () =>
-      activityHistoryRestricted
-        ? new Date(anchor.getTime() - FREE_ACTIVITY_HISTORY_MS)
-        : undefined,
-    [activityHistoryRestricted, anchor],
-  );
-
   const range = useMemo(
-    () =>
-      effectiveActivityRangeForAccess(
-        rangeForPreset(preset, anchor, customStart, customEnd),
-        activityHistoryRestricted,
-        anchor,
-      ),
-    [activityHistoryRestricted, anchor, customEnd, customStart, preset],
+    () => effectiveActivityRange(
+      rangeForPreset(preset, anchor, customStart, customEnd),
+      anchor,
+    ),
+    [anchor, customEnd, customStart, preset],
   );
   const invalidRange = !range || range.start >= range.end;
   const reviewPresets = useMemo(
@@ -1505,20 +1433,9 @@ export function ActivityLedger({
     const now = new Date();
     return effectiveActivityRange(
       rangeForPreset(preset, now, customStart, customEnd),
-      settings.user as AppUser | null | undefined,
       now,
-      enterpriseBuild.isEnterprise,
-      localPersonal,
     );
-  }, [
-    customEnd,
-    customStart,
-    enterpriseBuild.isEnterprise,
-    localPersonal,
-    preset,
-    recentEligibilityTick,
-    settings.user,
-  ]);
+  }, [customEnd, customStart, preset, recentEligibilityTick]);
   const pendingHistoryRange = recentRange
     ? nextActivityHistoryRange(recentRange, historyCoverage, 0)
     : null;
@@ -1550,7 +1467,6 @@ export function ActivityLedger({
   ]);
 
   useEffect(() => {
-    posthog.capture("activity_viewed", { range: initialPresetRef.current });
   }, []);
 
   useEffect(() => {
@@ -1615,7 +1531,7 @@ export function ActivityLedger({
               signal: controller.signal,
             }),
             localFetch(
-              buildActivityMeetingsPath(range, activityHistoryAccessStart),
+              buildActivityMeetingsPath(range),
               {
                 signal: controller.signal,
               },
@@ -1699,7 +1615,7 @@ export function ActivityLedger({
       }
     });
     return () => { controller.abort(); clearTimeout(privacyTimer); };
-  }, [activityHistoryAccessStart, range]);
+  }, [range]);
 
   useEffect(() => {
     historyAbortRef.current?.abort();
@@ -1770,10 +1686,6 @@ export function ActivityLedger({
       viewRange: TimeRange = range!,
     ) => {
       if (!range || historyLoadingRef.current) return;
-      posthog.capture("activity_generation_started", {
-        range: preset,
-        source,
-      });
       historyAbortRef.current?.abort();
       const controller = new AbortController();
       historyAbortRef.current = controller;
@@ -1799,12 +1711,6 @@ export function ActivityLedger({
         const persisted = snapshot.data;
         setHistory(historyDocumentFromNative(persisted.entries));
         setHistoryCoverage(persisted.coverage);
-        posthog.capture("activity_generation_completed", {
-          range: preset,
-          source,
-          outcome: "generated",
-          activity_count: result.data.entries.length,
-        });
       } catch (reason) {
         if (controller.signal.aborted) return;
         const rawError =
@@ -1831,21 +1737,6 @@ export function ActivityLedger({
                     ? agentFailure
                     : "History could not be updated. Try again.",
         );
-        if (noDataStatus) {
-          posthog.capture("activity_generation_completed", {
-            range: preset,
-            source,
-            outcome: "no_activity",
-            activity_count: 0,
-            data_status: noDataStatus,
-          });
-        } else {
-          posthog.capture("activity_generation_failed", {
-            range: preset,
-            source,
-            error_kind: qualityFailure ? "quality_validation" : quota.kind,
-          });
-        }
       } finally {
         if (historyAbortRef.current === controller) {
           historyLoadingRef.current = false;
@@ -1861,33 +1752,19 @@ export function ActivityLedger({
       const now = new Date();
       const clickedRange = effectiveActivityRange(
         rangeForPreset(preset, now, customStart, customEnd),
-        settings.user as AppUser | null | undefined,
         now,
-        enterpriseBuild.isEnterprise,
-        localPersonal,
       );
       if (!clickedRange) return;
       void generateHistory(clickedRange, source, clickedRange);
     },
-    [
-      customEnd,
-      customStart,
-      enterpriseBuild.isEnterprise,
-      localPersonal,
-      generateHistory,
-      preset,
-      settings.user,
-    ],
+    [customEnd, customStart, generateHistory, preset],
   );
 
   const enableActivities = useCallback(async () => {
     const now = new Date();
     const clickedRange = effectiveActivityRange(
       rangeForPreset(preset, now, customStart, customEnd),
-      settings.user as AppUser | null | undefined,
       now,
-      enterpriseBuild.isEnterprise,
-      localPersonal,
     );
     if (!clickedRange) return;
     try {
@@ -1899,25 +1776,13 @@ export function ActivityLedger({
       return;
     }
     await generateHistory(clickedRange, "enable", clickedRange);
-  }, [
-    customEnd,
-    customStart,
-    enterpriseBuild.isEnterprise,
-    localPersonal,
-    generateHistory,
-    preset,
-    settings.user,
-    updateSettings,
-  ]);
+  }, [customEnd, customStart, generateHistory, preset, updateSettings]);
 
   const addRecentActivity = useCallback(() => {
     const now = new Date();
     const clickedRange = effectiveActivityRange(
       rangeForPreset(preset, now, customStart, customEnd),
-      settings.user as AppUser | null | undefined,
       now,
-      enterpriseBuild.isEnterprise,
-      localPersonal,
     );
     const clickedHistoryRange = clickedRange
       ? nextActivityHistoryRange(clickedRange, historyCoverage, 0)
@@ -1938,15 +1803,12 @@ export function ActivityLedger({
     cacheReady,
     customEnd,
     customStart,
-    enterpriseBuild.isEnterprise,
-    localPersonal,
     generateHistory,
     historyCoverage,
     historyLoading,
     invalidRange,
     loading,
     preset,
-    settings.user,
   ]);
 
   const recentActivityDisabled =
@@ -1957,7 +1819,6 @@ export function ActivityLedger({
     !recentActivityAvailable;
 
   const makeSkill = (entry: ActivityHistoryEntry) => {
-    posthog.capture("activity_skill_clicked");
     void showChatWithPrefill({
       context: compactEntryContext(entry),
       displayLabel: `Make a skill from “${entry.title}”`,
@@ -1969,7 +1830,6 @@ Re-query Screenpipe only inside the cited time range and use the cited frames an
   };
 
   const askAboutActivity = (entry: ActivityHistoryEntry) => {
-    posthog.capture("activity_chat_clicked");
     void showChatWithPrefill({
       context: compactEntryContext(entry),
       displayLabel: `Ask about “${entry.title}”`,
@@ -1981,13 +1841,6 @@ Re-query Screenpipe only inside the cited time range and use the cited frames an
   const openEvidence = useCallback(
     (evidence: ActivityArtifact) => {
       onOpenArtifact?.();
-      posthog.capture("activity_evidence_opened", {
-        evidence_kind: evidence.kind,
-        destination:
-          evidence.kind === "meeting" && evidence.meeting_id
-            ? "meetings"
-            : "timeline",
-      });
       if (
         evidence.kind === "meeting" &&
         evidence.meeting_id &&
@@ -2032,9 +1885,6 @@ Re-query Screenpipe only inside the cited time range and use the cited frames an
                 onValueChange={(value) => {
                   const nextPreset = value as RangePreset;
                   setPreset(nextPreset);
-                  posthog.capture("activity_range_changed", {
-                    range: nextPreset,
-                  });
                 }}
               >
                 <SelectTrigger
@@ -2047,7 +1897,7 @@ Re-query Screenpipe only inside the cited time range and use the cited frames an
                   <span aria-hidden="true">{RANGE_SHORT_COPY[preset]}</span>
                 </SelectTrigger>
                 <SelectContent>
-                  {activityRangePresets(activityHistoryRestricted).map(
+                  {activityRangePresets().map(
                     (value) => (
                       <SelectItem key={value} value={value}>
                         {RANGE_COPY[value]}
@@ -2141,27 +1991,9 @@ Re-query Screenpipe only inside the cited time range and use the cited frames an
                         toLocalInputValue(endOfSelectedDay(nextRange.to, now)),
                       );
                     }}
-                    defaultMonth={
-                      activityHistoryRestricted
-                        ? startOfLocalDay(anchor)
-                        : customDateRange?.from
-                    }
-                    fromMonth={
-                      activityHistoryRestricted
-                        ? activityCalendarStartDate(anchor)
-                        : undefined
-                    }
-                    toMonth={
-                      activityHistoryRestricted
-                        ? startOfLocalDay(anchor)
-                        : undefined
-                    }
+                    defaultMonth={customDateRange?.from}
                     disabled={(date) =>
-                      isActivityCalendarDateDisabled(
-                        date,
-                        activityHistoryRestricted,
-                        anchor,
-                      )
+                      isActivityCalendarDateDisabled(date, anchor)
                     }
                     numberOfMonths={1}
                     className="p-3"

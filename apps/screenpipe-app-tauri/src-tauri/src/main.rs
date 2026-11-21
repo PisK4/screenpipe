@@ -7,16 +7,13 @@
 #![allow(unused_imports)]
 // `cargo test`/`--all-targets` compiles this binary with the test harness in
 // place of `main`, so everything reachable only from `main` looks unreachable
-// and rustc emits ~21 bogus `never used` warnings (enterprise_autostart, the
-// policy enforcement entrypoints). They are live in the real binary; deleting
-// them breaks the app. Suppress dead_code under cfg(test) only, so the real
+// and rustc emits ~21 bogus `never used` warnings. They are live in the real
+// binary. Suppress dead_code under cfg(test) only, so the real
 // build still reports genuine dead code.
 #![cfg_attr(test, allow(dead_code))]
-// analytics.rs builds a ~70-field json! health blob; the default recursion limit
-// (128) overflows while expanding the macro. Raise it for the whole crate.
+// 大体积 json! 健康快照在默认递归上限（128）下会溢出，整 crate 提高上限。
 #![recursion_limit = "256"]
 
-use analytics::AnalyticsManager;
 use serde_json::json;
 use std::env;
 use std::str::FromStr;
@@ -44,19 +41,16 @@ pub(crate) const LOG_FILTER: &str = "info,hyper=error,tower_http=error,whisper_r
 mod activity_history;
 mod app_panic;
 mod first_run_summary;
-mod analytics;
 mod local_edition;
 mod auth_session;
 mod focus_handoff;
 #[allow(deprecated)]
 mod icons;
-use crate::analytics::start_analytics;
 mod agent_event_emitter;
 mod audio_exclusions;
 #[cfg(all(test, target_os = "windows", feature = "vulkan"))]
 mod whisper_vulkan_tests;
 mod auth_token;
-mod acquisition_handoff;
 mod brain_views;
 mod calendar;
 mod capture_session;
@@ -65,7 +59,6 @@ mod chatgpt_oauth;
 mod coding_workspace;
 #[allow(deprecated)]
 mod commands;
-mod data_sync;
 mod db_recovery_notifications;
 mod db_relaunch;
 mod db_self_heal;
@@ -77,33 +70,14 @@ mod storage_migration;
 mod disk_pressure_notifications;
 #[cfg(feature = "e2e")]
 mod e2e;
-mod embedded_server;
-mod enterprise;
-#[cfg(any(
-    test,
-    all(
-        feature = "enterprise-support",
-        any(target_os = "macos", target_os = "windows")
-    )
-))]
-mod enterprise_autostart;
-mod enterprise_config_file;
-mod enterprise_host_identity;
-mod enterprise_install_metadata;
-mod app_mode;
-mod enterprise_policy;
-mod enterprise_recording_access;
-mod enterprise_sync;
 mod events;
 mod feedback_redact;
-mod feedback_upload;
 mod google_calendar;
 mod hardware;
 mod ics_calendar;
 mod livetext;
 #[cfg(target_os = "macos")]
 mod livetext_ffi;
-mod enterprise_persistence;
 mod meeting_export;
 mod workflow_video;
 mod workflow_video_cli;
@@ -128,8 +102,7 @@ mod port_conflict;
 mod process_exit;
 mod provider_automations;
 mod recording;
-mod remote_support_logs;
-mod remote_sync_commands;
+mod retention;
 mod search_only;
 #[cfg(any(target_os = "macos", test))]
 mod manual_handoff;
@@ -142,12 +115,10 @@ mod space_monitor;
 mod store;
 mod localization;
 mod suggestions;
-mod sync;
 mod tray;
 #[cfg(target_os = "macos")]
 mod staged_update;
 mod stale_tier;
-mod startup_auth;
 mod update_restart;
 mod update_diagnostics;
 mod updates;
@@ -156,8 +127,6 @@ mod window;
 mod workflows_runtime;
 mod workflows_media;
 mod windows_ca_bundle;
-#[cfg(target_os = "windows")]
-mod windows_enterprise_takeover;
 #[cfg(target_os = "windows")]
 mod windows_process_diagnostics;
 #[cfg(target_os = "windows")]
@@ -188,15 +157,9 @@ pub use recording::stop_screenpipe;
 pub use server::spawn_server;
 // Removed: pub use store::get_profiles_store; // Profile functionality has been removed
 
-pub use enterprise_install_metadata::get_enterprise_install_metadata;
-pub use enterprise_host_identity::get_enterprise_host_identity;
-pub use enterprise_policy::set_enterprise_policy;
-pub use enterprise_policy::{set_activity_sync_enabled, set_sync_streams};
-pub use enterprise_recording_access::set_enterprise_recording_authorized;
 pub use permissions::do_permissions_check;
 pub use permissions::open_permission_settings;
 pub use permissions::request_permission;
-use sentry;
 use tauri::AppHandle;
 #[cfg(target_os = "macos")]
 mod dock_menu;
@@ -314,79 +277,10 @@ fn emit_menu_close_window(app: &tauri::AppHandle) {
 /// Used to skip Home so login starts stay in the tray.
 const AUTOSTART_ARG: &str = "--autostart";
 
-#[cfg(any(test, all(feature = "enterprise-build", target_os = "macos")))]
-const MACOS_LOGIN_DUPLICATE_WINDOW: std::time::Duration = std::time::Duration::from_secs(30);
-
-#[cfg(any(test, all(feature = "enterprise-build", target_os = "macos")))]
-#[derive(Default)]
-struct PendingPlainLoginDuplicate {
-    expires_at: Option<std::time::Instant>,
-}
-
-#[cfg(any(test, all(feature = "enterprise-build", target_os = "macos")))]
-impl PendingPlainLoginDuplicate {
-    fn arm(&mut self, legacy_launch: bool, main_app_enabled: bool, now: std::time::Instant) {
-        self.expires_at =
-            (legacy_launch && main_app_enabled).then_some(now + MACOS_LOGIN_DUPLICATE_WINDOW);
-    }
-
-    fn consume_if_plain<S: AsRef<str>>(&mut self, args: &[S], now: std::time::Instant) -> bool {
-        let Some(expires_at) = self.expires_at else {
-            return false;
-        };
-        if now > expires_at {
-            self.expires_at = None;
-            return false;
-        }
-        if args.len() != 1 || args[0].as_ref().starts_with("screenpipe://") {
-            return false;
-        }
-        self.expires_at = None;
-        true
-    }
-}
-
-#[cfg(all(feature = "enterprise-build", target_os = "macos"))]
-static PENDING_MACOS_LOGIN_DUPLICATE: once_cell::sync::Lazy<
-    std::sync::Mutex<PendingPlainLoginDuplicate>,
-> = once_cell::sync::Lazy::new(|| std::sync::Mutex::new(PendingPlainLoginDuplicate::default()));
-
 /// True when this process was started by the OS login/autostart entry
 /// (LaunchAgent / Run registry), not a manual user launch.
 fn launched_from_autostart() -> bool {
-    let argument_launch = args_contain_autostart(std::env::args());
-    #[cfg(all(feature = "enterprise-build", target_os = "macos"))]
-    let login_item_event = match enterprise_autostart::launched_as_macos_login_item() {
-        Ok(detected) => detected,
-        Err(error) => {
-            warn!("autostart: could not inspect macOS launch event: {error}");
-            false
-        }
-    };
-    #[cfg(not(all(feature = "enterprise-build", target_os = "macos")))]
-    let login_item_event = false;
-
-    #[cfg(all(feature = "enterprise-build", target_os = "macos"))]
-    if argument_launch {
-        match enterprise_autostart::macos_main_app_is_enabled() {
-            Ok(main_app_enabled) => {
-                let mut pending = PENDING_MACOS_LOGIN_DUPLICATE
-                    .lock()
-                    .unwrap_or_else(|poisoned| poisoned.into_inner());
-                pending.arm(true, main_app_enabled, std::time::Instant::now());
-                if main_app_enabled {
-                    info!("autostart: armed one-shot main-app login duplicate suppression");
-                }
-            }
-            Err(error) => warn!("autostart: could not inspect main-app enrollment: {error}"),
-        }
-    }
-
-    let login_launch = classify_login_launch(argument_launch, login_item_event);
-    if login_item_event {
-        info!("autostart: macOS login-item launch event detected");
-    }
-    login_launch
+    args_contain_autostart(std::env::args())
 }
 
 fn args_contain_autostart<I, S>(args: I) -> bool
@@ -400,24 +294,7 @@ where
 /// Keep OS-startup handoffs in the background regardless of whether they
 /// arrive through tauri-plugin-single-instance or the early HTTP fallback.
 pub(crate) fn should_suppress_startup_handoff<S: AsRef<str>>(args: &[S]) -> bool {
-    if args_contain_autostart(args.iter()) {
-        return true;
-    }
-
-    #[cfg(all(feature = "enterprise-build", target_os = "macos"))]
-    {
-        return PENDING_MACOS_LOGIN_DUPLICATE
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .consume_if_plain(args, std::time::Instant::now());
-    }
-
-    #[cfg(not(all(feature = "enterprise-build", target_os = "macos")))]
-    false
-}
-
-fn classify_login_launch(argument_launch: bool, login_item_event: bool) -> bool {
-    argument_launch || login_item_event
+    args_contain_autostart(args.iter())
 }
 
 // check if the server is running
@@ -460,17 +337,12 @@ macro_rules! define_specta_builder {
             )
             .typ::<SettingsStore>()
             .typ::<OnboardingStore>()
-            .typ::<sync::SyncStatusResponse>()
-            .typ::<sync::SyncDeviceInfo>()
-            .typ::<sync::SyncConfig>()
             .typ::<calendar::CalendarStatus>()
             .typ::<calendar::CalendarEventItem>()
             .typ::<store::IcsCalendarEntry>()
             .typ::<suggestions::CachedSuggestions>()
             .typ::<suggestions::Suggestion>()
             .typ::<hardware::HardwareCapability>()
-            .typ::<enterprise_install_metadata::EnterpriseInstallMetadata>()
-            .typ::<enterprise_host_identity::EnterpriseHostIdentity>()
             .typ::<chatgpt_oauth::ChatGptOAuthStatus>()
             .typ::<provider_automations::ProviderAutomation>()
             .typ::<oauth::OAuthStatus>()
@@ -486,7 +358,6 @@ macro_rules! define_specta_builder {
 
 #[tokio::main]
 async fn main() {
-    local_edition::initialize();
     #[cfg(target_os = "macos")]
     if let Some(code) = screenpipe_audio::core::vpio_process::run_hidden_mode().await {
         std::process::exit(code);
@@ -534,57 +405,6 @@ async fn main() {
         .ok()
         .and_then(|value| value.parse().ok())
         .unwrap_or_else(|| recording::LocalApiContext::default().port);
-
-    // Enterprise owns an edition marker before either build can initialize
-    // Tauri, the store, database, or recorder. Consumer exits based on this
-    // kernel-backed build identity even while Enterprise has not bound a port
-    // or its HTTP endpoints are unhealthy.
-    #[cfg(target_os = "windows")]
-    if !arguments.iter().any(|argument| argument == "--cpu-smoke")
-    {
-        #[cfg(feature = "enterprise-build")]
-        match windows_enterprise_takeover::handoff_to_registered_user_install(&arguments) {
-            Ok(true) => std::process::exit(0),
-            Ok(false) => {}
-            Err(_) => std::process::exit(1),
-        }
-
-        #[cfg(feature = "enterprise-build")]
-        if let Err(error) =
-            windows_enterprise_takeover::publish_enterprise_presence(focus_port, api_port)
-        {
-            eprintln!("screenpipe: enterprise presence initialization failed: {error}");
-            std::process::exit(1);
-        }
-
-        #[cfg(not(feature = "enterprise-build"))]
-        match windows_enterprise_takeover::enterprise_is_present(focus_port, api_port).await {
-            Ok(true) => {
-                eprintln!("screenpipe: Enterprise is running; Consumer startup is blocked.");
-                std::process::exit(0);
-            }
-            Ok(false) => {}
-            Err(error) => {
-                eprintln!("screenpipe: Enterprise presence check failed: {error}");
-                std::process::exit(1);
-            }
-        }
-    }
-
-    #[cfg(all(target_os = "windows", feature = "enterprise-build"))]
-    let early_control_listener = if arguments.iter().any(|argument| argument == "--cpu-smoke") {
-        None
-    } else {
-        match windows_enterprise_takeover::reserve_registered_user_control_listener(focus_port, api_port).await {
-            Ok(listener) => listener.map(|listener| listener.into_inner()),
-            Err(error) => {
-                eprintln!("screenpipe: early Enterprise ownership failed: {error}");
-                std::process::exit(1);
-            }
-        }
-    };
-    #[cfg(not(all(target_os = "windows", feature = "enterprise-build")))]
-    let early_control_listener: Option<std::net::TcpListener> = None;
 
     #[cfg(target_os = "linux")]
     linux_webkit_env::configure();
@@ -699,26 +519,7 @@ async fn main() {
         #[cfg(not(target_os = "macos"))]
         let launchd_job_label: Option<String> = None;
 
-        #[cfg(all(target_os = "windows", feature = "enterprise-build"))]
-        let enterprise_duplicate = {
-            if early_control_listener.is_some() {
-                false
-            } else { match windows_enterprise_takeover::take_over_screenpipe_owners(focus_port, api_port).await {
-                Ok(windows_enterprise_takeover::TakeoverOutcome::SameExecutable) => true,
-                Ok(windows_enterprise_takeover::TakeoverOutcome::NoOwner)
-                | Ok(windows_enterprise_takeover::TakeoverOutcome::ReplacedCompetingOwner) => false,
-                Err(error) => {
-                    eprintln!("screenpipe: enterprise takeover failed: {error}");
-                    std::process::exit(1);
-                }
-            }}
-        };
-
-        #[cfg(all(target_os = "windows", feature = "enterprise-build"))]
-        let owns_early_control_listener = early_control_listener.is_some();
-        #[cfg(not(all(target_os = "windows", feature = "enterprise-build")))]
-        let owns_early_control_listener = false;
-        let focus_response = if owns_early_control_listener { None } else { Some(reqwest::Client::new()
+        let focus_response = Some(reqwest::Client::new()
             .post(format!("http://127.0.0.1:{}/focus", focus_port))
             .timeout(std::time::Duration::from_secs(2))
             .json(&serde_json::json!({
@@ -728,29 +529,17 @@ async fn main() {
                 "launchd_job_label": launchd_job_label,
             }))
             .send()
-            .await) };
-
-        #[cfg(all(target_os = "windows", feature = "enterprise-build"))]
-        if enterprise_duplicate {
-            eprintln!("screenpipe: Enterprise is already running — focused existing window, exiting.");
-            std::process::exit(0);
-        }
+            .await);
 
         if let Some(Ok(resp)) = focus_response {
             if resp.status().is_success() {
-                #[cfg(not(all(target_os = "windows", feature = "enterprise-build")))]
-                {
-                    eprintln!("screenpipe: another instance is already running — focused existing window, exiting.");
-                    std::process::exit(0);
-                }
+                eprintln!("screenpipe: another instance is already running — focused existing window, exiting.");
+                std::process::exit(0);
             } else if resp.status() == reqwest::StatusCode::CONFLICT {
-                #[cfg(not(all(target_os = "windows", feature = "enterprise-build")))]
-                {
                 // The control endpoint answered with Screenpipe's explicit
                 // cross-install rejection. Preserve that healthy instance;
                 // the bind path will report it instead of reclaiming its port.
                 crate::port_conflict::mark_healthy_control_server_present();
-                }
             }
         }
     }
@@ -761,142 +550,11 @@ async fn main() {
     #[cfg(target_os = "windows")]
     windows_crash_dump::install();
 
-    // Check if telemetry is disabled via store setting (analyticsEnabled)
-    let store_path = screenpipe_core::paths::default_screenpipe_data_dir().join("store.bin");
-    let store_json = store::read_startup_store(&store_path).ok();
-    // Helper: look up a bool key in the store JSON (check both top-level and nested "settings")
-    let store_bool = |key: &str| -> Option<bool> {
-        store_json.as_ref().and_then(|data| {
-            data.get(key).and_then(|v| v.as_bool()).or_else(|| {
-                data.get("settings")
-                    .and_then(|s| s.get(key))
-                    .and_then(|v| v.as_bool())
-            })
-        })
-    };
-    // CI / automation (GitHub Actions, etc.) always wins over the settings
-    // opt-in so the desktop-app e2e suite never reaches Sentry/PostHog.
-    let telemetry_disabled = store_bool("analyticsEnabled")
-        .map(|enabled| !enabled)
-        .unwrap_or(false)
-        || screenpipe_engine::analytics::telemetry_disabled_by_env();
-    // The webview gets this same decision through the
-    // `is_telemetry_disabled_by_env` command (see commands.rs); it cannot read
-    // the process env itself.
-
-    let app_version = env!("CARGO_PKG_VERSION");
-    crate::analytics::set_consent(!telemetry_disabled);
-    // Keep the client available for a later policy opt-in; delivery always
-    // checks current consent, including while the UI is absent.
-    let sentry_guard = if !screenpipe_engine::analytics::telemetry_disabled_by_env() {
-        Some(sentry::init((
-            "https://da4edafe2c8e5e8682505945695ecad7@o4505591122886656.ingest.us.sentry.io/4510761355116544",
-            sentry::ClientOptions {
-                release: Some(format!("screenpipe-app@{}", app_version).into()),
-                send_default_pii: false,
-                server_name: Some("screenpipe-app".into()),
-                transport: Some(std::sync::Arc::new(crate::analytics::sentry_transport)),
-                before_send: Some(std::sync::Arc::new(|mut event| {
-                    if !crate::analytics::consent_enabled() {
-                        return None;
-                    }
-                    // Self-expiring Sentry reports. Each build stamps the
-                    // unix epoch seconds of its build time (see build.rs) and
-                    // we refuse to emit events once it's > 90 days old. This
-                    // is the "never get an error from an older version" lever:
-                    // users who never update gradually fall silent, so the
-                    // inbox reflects what's running on current releases
-                    // instead of a 6-month tail of ancient builds. 90d is
-                    // loose enough that even slow updaters stay reporting
-                    // for a full release cycle but tight enough that truly
-                    // stale installs age out.
-                    const SENTRY_REPORT_TTL_SECS: u64 = 90 * 24 * 60 * 60;
-                    let build_time: u64 = env!("SCREENPIPE_BUILD_UNIX_TIME")
-                        .parse()
-                        .unwrap_or(0);
-                    if build_time > 0 {
-                        let now = std::time::SystemTime::now()
-                            .duration_since(std::time::UNIX_EPOCH)
-                            .map(|d| d.as_secs())
-                            .unwrap_or(0);
-                        if now.saturating_sub(build_time) > SENTRY_REPORT_TTL_SECS {
-                            return None;
-                        }
-                    }
-
-                    fn strip_user_paths(s: &str) -> String {
-                        let re_unix = regex::Regex::new(r"/Users/[^/\s]+").unwrap();
-                        let re_win = regex::Regex::new(r"(?i)C:\\Users\\[^\\\s]+").unwrap();
-                        let s = re_unix.replace_all(s, "~").to_string();
-                        re_win.replace_all(&s, "~").to_string()
-                    }
-                    if let Some(ref mut msg) = event.message {
-                        *msg = strip_user_paths(msg);
-                    }
-
-                    // Noise filter: drop events whose root cause is a user
-                    // environment problem we can't fix from code. These were
-                    // cluttering the Sentry inbox and drowning real bugs.
-                    // Patterns compiled lazily and shared across calls to
-                    // avoid per-event regex recompilation overhead.
-                    static USER_ENV_PATTERNS: std::sync::OnceLock<Vec<regex::Regex>> =
-                        std::sync::OnceLock::new();
-                    let env_patterns = USER_ENV_PATTERNS.get_or_init(|| {
-                        [
-                            // WKWebView IndexedDB crash — handled via auto-reload in layout.tsx (APP-2E)
-                            r"Indexed Database server lost",
-                            // User hasn't granted screen recording permission (CLI-49 — 706 users)
-                            r"Screen recording permission denied",
-                            // Linux system library missing — distro-local, not our bug (APP-70)
-                            r"Failed to load ayatana-appindicator3 or appindicator3 dynamic library",
-                            // Broken Homebrew install — external dylib missing (CLI-NN)
-                            r"Library not loaded.*libx265\.",
-                            // Local DB corruption — user dropped/restored part of their db.sqlite
-                            r"no such table: main\.speaker_embeddings",
-                            // Concurrent DB access / user ran CLI while app was running
-                            r"database is locked",
-                            // Transient network failures on /api/app-update — offline / DNS blip (APP-8X)
-                            r"failed to check for updates: error sending request",
-                            r"failed to lookup address information",
-                            // WebView2 runtime errors — Windows user env (APP-8T, APP-91)
-                            r"WebView2 error: WindowsError",
-                            // Deepgram DNS / connectivity blips — already logged locally, not Sentry-worthy
-                            r"deepgram transcription failed: Cannot resolve audio transcription server",
-                        ]
-                        .into_iter()
-                        .filter_map(|p| regex::Regex::new(p).ok())
-                        .collect()
-                    });
-
-                    let matches_noise = |text: &str| env_patterns.iter().any(|re| re.is_match(text));
-                    if event.message.as_deref().map(matches_noise).unwrap_or(false) {
-                        return None;
-                    }
-                    for val in event.exception.values.iter() {
-                        if let Some(ref v) = val.value {
-                            if matches_noise(v) {
-                                return None;
-                            }
-                        }
-                    }
-                    for val in event.exception.values.iter_mut() {
-                        if let Some(ref mut v) = val.value {
-                            *v = strip_user_paths(v);
-                        }
-                    }
-                    Some(event)
-                })),
-                ..Default::default()
-            },
-        )))
-    } else {
-        None
-    };
-
-    // Install a panic hook that logs to stderr + Sentry BEFORE the default hook runs.
-    // This is critical because panics inside `tao::send_event` (called from Obj-C)
-    // hit `panic_cannot_unwind` → `abort()`, and the default hook's output may be lost.
-    // By logging here we capture the actual panic message for diagnosis.
+    // Install a panic hook that logs to stderr + the local crash file BEFORE the
+    // default hook runs. This is critical because panics inside `tao::send_event`
+    // (called from Obj-C) hit `panic_cannot_unwind` → `abort()`, and the default
+    // hook's output may be lost. By logging here we capture the actual panic
+    // message for diagnosis.
     //
     // Rotate the crash log on startup (don't truncate). Relaunch after a crash
     // is the common case — truncating loses the message we most need to diagnose.
@@ -947,18 +605,6 @@ async fn main() {
         // Log to stderr (survives even if tracing isn't initialized yet)
         eprintln!("{}", crash_msg);
 
-        // Also report to Sentry if initialized
-        sentry::capture_message(
-            &format!(
-                "panic on thread '{}' at {}: {}",
-                thread_name, location, payload
-            ),
-            sentry::Level::Fatal,
-        );
-        // Flush Sentry so the event is sent before abort
-        if let Some(client) = sentry::Hub::current().client() {
-            client.flush(Some(std::time::Duration::from_secs(2)));
-        }
         // Call the default hook (prints backtrace etc.)
         default_hook(info);
     }));
@@ -1033,9 +679,6 @@ async fn main() {
         is_starting_capture: Arc::new(AtomicBool::new(false)),
         last_spawn_epoch: Arc::new(AtomicU64::new(0)),
         wants_recording: Arc::new(AtomicBool::new(false)),
-        deferred_account_start: Default::default(),
-        #[cfg(feature = "enterprise-support")]
-        authorization_recovery: Default::default(),
         interrupted_meeting: Arc::new(tokio::sync::Mutex::new(None)),
         cloud_token: Arc::new(arc_swap::ArcSwap::new(Arc::new(initial_cloud_token))),
         history_access: screenpipe_engine::history_access::HistoryAccessPolicy::unrestricted(),
@@ -1217,7 +860,7 @@ async fn main() {
             {
                 return;
             }
-            if !crate::enterprise_policy::is_app_ui_hidden() && !login_duplicate {
+            if !login_duplicate {
                 if crate::search_only::needs_wake() {
                     crate::headless::wake_from_tray(&app_for_closure);
                 }
@@ -1254,18 +897,8 @@ async fn main() {
         .plugin(tauri_plugin_webdriver::init())
         .plugin(e2e::plugin());
 
-    // The transport checks live consent for native and webview reports.
-    let app = if let Some(ref _guard) = sentry_guard {
-        let client = sentry::Hub::current().client().unwrap();
-        app.plugin(tauri_plugin_sentry::init(&client))
-    } else {
-        app
-    };
-
     #[cfg(target_os = "macos")]
     let app = app.plugin(tauri_nspanel::init());
-
-    let sync_scheduler = screenpipe_connect::sync_scheduler::SyncScheduler::new();
 
     let app = app.manage(recording_state)
         .manage(storage_migration::StorageMigrationState::default())
@@ -1274,7 +907,6 @@ async fn main() {
         .manage(disk_pressure_notifications::DiskPressureNotificationState::default())
         .manage(pi_state)
         .manage(suggestions_state)
-        .manage(sync_scheduler)
         .invoke_handler(tauri_helper::tauri_collect_commands!())
         .setup(move |app| {
             app_panic::mark_setup_started();
@@ -1326,26 +958,21 @@ async fn main() {
             #[cfg(target_os = "macos")]
             {
                 use tauri::menu::{MenuBuilder, SubmenuBuilder, PredefinedMenuItem, MenuItemBuilder};
-                let app_ui_hidden = crate::enterprise_policy::is_app_ui_hidden();
 
                 let mut app_submenu_builder = SubmenuBuilder::new(app, "screenpipe")
                     .item(&PredefinedMenuItem::about(app, Some(&localization::ui_text("About screenpipe")), None)?)
                     .separator();
-                if !crate::updates::is_enterprise_build(&app_handle) {
-                    app_submenu_builder = app_submenu_builder
-                        .item(&MenuItemBuilder::with_id("check_for_updates", localization::ui_text("Check for Updates..."))
-                            .build(app)?)
-                        .separator();
-                }
-                if !app_ui_hidden {
-                    app_submenu_builder = app_submenu_builder
-                        // Tauri menu listeners are global, including tray menus.
-                        // Keep this id distinct so Settings opens exactly once.
-                        .item(&MenuItemBuilder::with_id("app_settings", localization::ui_text("Settings..."))
-                            .accelerator("CmdOrCtrl+,")
-                            .build(app)?)
-                        .separator();
-                }
+                app_submenu_builder = app_submenu_builder
+                    .item(&MenuItemBuilder::with_id("check_for_updates", localization::ui_text("Check for Updates..."))
+                        .build(app)?)
+                    .separator();
+                app_submenu_builder = app_submenu_builder
+                    // Tauri menu listeners are global, including tray menus.
+                    // Keep this id distinct so Settings opens exactly once.
+                    .item(&MenuItemBuilder::with_id("app_settings", localization::ui_text("Settings..."))
+                        .accelerator("CmdOrCtrl+,")
+                        .build(app)?)
+                    .separator();
                 let app_submenu = app_submenu_builder
                     .item(
                         &MenuItemBuilder::with_id("quit_app", localization::ui_text("Quit screenpipe"))
@@ -1457,8 +1084,7 @@ async fn main() {
                 .with_writer(std::io::stdout)
                 .with_filter(EnvFilter::new(LOG_FILTER));
 
-            // Initialize the tracing subscriber with both layers + optional Sentry layer
-            // The Sentry layer captures error!() and warn!() events (not just panics)
+            // Initialize the tracing subscriber with both layers.
             let registry = tracing_subscriber::registry()
                 .with(file_layer)
                 .with(console_layer);
@@ -1466,13 +1092,7 @@ async fn main() {
             #[cfg(target_os = "macos")]
             let registry = registry.with(OsLogger::new("pe.screenpi", "app"));
 
-            if sentry_guard.is_some() {
-                registry
-                    .with(sentry::integrations::tracing::layer())
-                    .init();
-            } else {
-                registry.init();
-            }
+            registry.init();
 
             // Repeat the pre-logging compatibility-mode eprintln! now that the
             // subscriber is up, so it lands in the log files users send us.
@@ -1516,15 +1136,12 @@ async fn main() {
             info!("App version: {}", env!("CARGO_PKG_VERSION"));
             info!("Local data directory: {}", base_dir.display());
 
-            // PostHog analytics setup
-            let posthog_api_key = "phc_z7FZXE8vmXtdTQ78LMy3j1BQWW4zP6PGDUP46rgcdnb".to_string();
-            let interval_hours = 6;
-
             // Store setup and initialization - must be done first. A locked
             // encrypted store is fatal: continuing would let the webview load
             // an empty plugin handle and save defaults over the ciphertext.
             // Note: StoreBuilder handles file creation internally — pre-creating
             // store.bin here caused TOCTOU race conditions ("File exists" os error 17).
+            #[allow(unused_mut)] // e2e seed 需要可变，非 e2e 构建不再改 store
             let mut store = store::init_store(&app.handle()).map_err(|e| {
                 error!("Failed to init settings store; aborting startup: {}", e);
                 // A log line is invisible to the user: without this the app just
@@ -1545,20 +1162,8 @@ async fn main() {
             #[cfg(feature = "e2e")]
             e2e::seeds::apply_settings(app.handle(), &mut store);
 
-            // Resolve authentication at the first point its settings
-            // prerequisite is available, before beginning any application
-            // runtime. Consumer and Enterprise builds deliberately share these
-            // two sequential steps; only the credential check inside the
-            // resolver varies by build. `SCREENPIPE_SKIP_ONBOARDING` returns
-            // `NotRequired` without invoking either checker.
-            startup_auth::bootstrap(&app_handle, &mut store);
             app.manage(store.clone());
             localization::initialize(app.handle(), &store.ui_locale, store.ui_localization_enabled);
-
-            crate::recording::refresh_history_access_policy(
-                &app.state::<RecordingState>().history_access,
-                &store,
-            );
 
             // Set Chinese HuggingFace mirror early — before any model downloads
             if store.recording.use_chinese_mirror {
@@ -1623,61 +1228,6 @@ async fn main() {
                     );
                 }
             }
-
-            // Enterprise builds can identify org/device health in Sentry and
-            // PostHog without sending the raw license key. No-op on consumer
-            // builds; explicit MDM/support env vars still win when provided.
-            enterprise_sync::configure_telemetry_context(&app_handle);
-
-            // Attach non-sensitive settings to all future Sentry events
-            if !telemetry_disabled {
-                sentry::configure_scope(|scope| {
-                    // Set user.id to the persistent analytics UUID. Support
-                    // context env vars are attached as tags so managed
-                    // deployments can be filtered without replacing the app id.
-                    scope.set_user(Some(sentry::protocol::User {
-                        id: Some(store.recording.analytics_id.clone()),
-                        ..Default::default()
-                    }));
-                    let telemetry_context = screenpipe_engine::telemetry_context::TelemetryContext::from_env();
-                    for (key, value) in telemetry_context.pairs() {
-                        scope.set_tag(key, value);
-                    }
-                    if !telemetry_context.is_empty() {
-                        scope.set_context(
-                            "screenpipe_support",
-                            sentry::protocol::Context::Other(telemetry_context.to_json_map()),
-                        );
-                    }
-                    scope.set_context("app_settings", sentry::protocol::Context::Other({
-                        let mut map = std::collections::BTreeMap::new();
-                        map.insert("audio_chunk_duration".into(), serde_json::json!(store.recording.audio_chunk_duration));
-                        map.insert("port".into(), serde_json::json!(store.recording.port));
-                        map.insert("disable_audio".into(), serde_json::json!(store.recording.disable_audio));
-                        map.insert("audio_transcription_engine".into(), serde_json::json!(store.recording.audio_transcription_engine));
-                        map.insert("ocr_engine".into(), serde_json::json!(store.ocr_engine));
-                        map.insert("monitor_ids".into(), serde_json::json!(store.recording.monitor_ids));
-                        map.insert("use_all_monitors".into(), serde_json::json!(store.recording.use_all_monitors));
-                        map.insert("languages".into(), serde_json::json!(store.recording.languages));
-                        map.insert("use_pii_removal".into(), serde_json::json!(store.recording.use_pii_removal));
-                        map.insert("disable_vision".into(), serde_json::json!(store.recording.disable_vision));
-                        map.insert("auto_start_enabled".into(), serde_json::json!(store.auto_start_enabled));
-                        map.insert("platform".into(), serde_json::json!(store.platform));
-                        map.insert("embedded_llm_enabled".into(), serde_json::json!(store.embedded_llm.enabled));
-                        map.insert("embedded_llm_model".into(), serde_json::json!(store.embedded_llm.model));
-                        // Only send counts for privacy-sensitive lists (not actual values)
-                        map.insert("audio_device_count".into(), serde_json::json!(store.recording.audio_devices.len()));
-                        map.insert("ignored_windows_count".into(), serde_json::json!(store.recording.ignored_windows.len()));
-                        map.insert("included_windows_count".into(), serde_json::json!(store.recording.included_windows.len()));
-                        map.insert("ignored_urls_count".into(), serde_json::json!(store.recording.ignored_urls.len()));
-                        map.insert("ai_preset_count".into(), serde_json::json!(store.ai_presets.len()));
-                        map
-                    }));
-                });
-            }
-
-            // Initialize sync state
-            app.manage(sync::SyncState::default());
 
             // Initialize onboarding store
             let mut onboarding_store = store::init_onboarding_store(&app.handle()).unwrap_or_else(|e| {
@@ -1799,8 +1349,6 @@ async fn main() {
                 });
             }
 
-            let app_ui_hidden = crate::enterprise_policy::is_app_ui_hidden();
-
             // Keep every detected local AI tool connected to screenpipe. The
             // setup is backgrounded and idempotent: it installs missing MCP +
             // skill entries, refreshes stale screenpipe launchers, and leaves
@@ -1808,16 +1356,16 @@ async fn main() {
             let local_api_config = store.to_recording_config(data_dir.clone());
             skills::connect_detected_ai_tools_in_background(&local_api_config);
 
-            // Enterprise hidden-UI deployments always run headless with the
-            // recorder only, regardless of user settings or onboarding state.
-            let headless_startup = search_only_startup || app_ui_hidden
+            // Headless deployments run with the recorder only, regardless of
+            // user settings or onboarding state.
+            let headless_startup = search_only_startup
                 || crate::headless::should_start_dormant(
                     store.headless,
                     onboarding_store.is_completed,
                 );
             crate::headless::initialize(
                 headless_startup,
-                search_only_startup || app_ui_hidden || (store.headless && store.headless_record_only),
+                search_only_startup || (store.headless && store.headless_record_only),
             );
             if from_autostart {
                 info!("launched from OS startup enrollment; starting in background");
@@ -1825,13 +1373,11 @@ async fn main() {
 
             // Recovery and update restarts preserve Home visibility; explicit
             // restarts show Home, and login-autostart defaults to background.
-            // Incomplete onboarding still shows so required enterprise access
-            // can finish; an authenticated login launch skips Home below.
+            // Incomplete onboarding still shows so setup can finish; an
+            // authenticated login launch skips Home below.
             let restart_home_visible = relaunch_home_visible
                 .or_else(|| updates::update_startup_home_visibility(&app_handle));
-            if app_ui_hidden {
-                info!("enterprise: hidden UI mode active, skipping startup app windows");
-            } else if headless_startup {
+            if headless_startup {
                 info!("headless: starting with UI dormant; use the tray to open screenpipe");
             } else if !onboarding_store.is_completed {
                 let _ = ShowRewindWindow::Onboarding.show(&app.handle());
@@ -1857,7 +1403,7 @@ async fn main() {
             // macOS-only: on Windows/Linux the non-macOS chat builder doesn't
             // set .visible(false), causing a visible chat window on startup.
             #[cfg(target_os = "macos")]
-            if onboarding_store.is_completed && !app_ui_hidden && !headless_startup {
+            if onboarding_store.is_completed && !headless_startup {
                 let app_handle_chat = app.handle().clone();
                 tauri::async_runtime::spawn(async move {
                     // Wait for main window to finish setup
@@ -1883,7 +1429,7 @@ async fn main() {
             // always-on-top windows during startup, so skip this on Windows.
             #[cfg(not(target_os = "windows"))]
             {
-                if onboarding_store.is_completed && !app_ui_hidden && !headless_startup {
+                if onboarding_store.is_completed && !headless_startup {
                     let app_handle_search = app.handle().clone();
                     tauri::async_runtime::spawn(async move {
                         // Stagger after the chat pre-create (3s) so the two hidden
@@ -1906,9 +1452,8 @@ async fn main() {
             // Show the shortcut overlay after onboarding. The command applies
             // saved snoozes/preferences and the bounded re-show of the smaller
             // cross-platform design. Skip when the timeline itself is unavailable.
-            if onboarding_store.is_completed
-                && (crate::enterprise_policy::is_simplified_ui()
-                    || (!app_ui_hidden && !headless_startup && !store.recording.disable_timeline))
+            if onboarding_store.is_completed && !headless_startup
+                && !store.recording.disable_timeline
             {
                 let app_handle_reminder = app.handle().clone();
                 tauri::async_runtime::spawn(async move {
@@ -1923,6 +1468,7 @@ async fn main() {
             let app_handle = app.handle().clone();
 
             // Initialize server first (core service)
+            let early_control_listener: Option<std::net::TcpListener> = None;
             let server_shutdown_tx = spawn_server(app_handle.clone(), focus_port, early_control_listener);
             app.manage(server_shutdown_tx);
 
@@ -1933,7 +1479,7 @@ async fn main() {
             // Uses retry loop because CGPreflightScreenCaptureAccess can return false
             // transiently on startup before TCC fully initializes.
             #[cfg(target_os = "macos")]
-            if !search_only_startup && (onboarding_store.is_completed || app_ui_hidden) {
+            if !search_only_startup && onboarding_store.is_completed {
                 let mut screen_ok = false;
                 let mut mic_ok = false;
                 for attempt in 0..3 {
@@ -1977,29 +1523,12 @@ async fn main() {
             'start_server: {
                 let store_clone = store.clone();
                 let data_dir_clone = data_dir.clone();
-                if !crate::recording::server_access_allowed(&app_handle, &store_clone) {
-                    app_handle
-                        .state::<RecordingState>()
-                        .deferred_account_start
-                        .defer();
-                    info!("Skipping server auto-start: screenpipe account access required");
-                    crate::health::set_recording_status(crate::health::RecordingStatus::Paused);
-                    let _ = app_handle.emit("app-entitlement-required", ());
-                    // A webview may already have refreshed the startup snapshot.
-                    crate::recording::resume_deferred_account_start(app_handle.clone());
-                    break 'start_server;
-                }
                 let recording_state = app_handle.state::<RecordingState>();
                 // Native auto-start has the same intent semantics as the
                 // spawn_screenpipe command. DB-wedge recovery consults this
                 // shared flag so it can rebuild the server without silently
                 // leaving a normally auto-started recording paused.
-                let capture_allowed =
-                    crate::recording::recording_access_allowed(&app_handle, &store_clone);
-                recording_state.set_capture_intent(capture_allowed);
-                if !capture_allowed {
-                    info!("Starting local read server without capture for trial activation");
-                }
+                recording_state.set_capture_intent(true);
                 // Reserve the lifecycle slot before publishing is_starting or
                 // spawning the OS thread. Otherwise a frontend spawn can win
                 // the scheduling gap, hold this lock while waiting on
@@ -2349,23 +1878,6 @@ async fn main() {
             // installed app registered exactly as it is.
             if crate::dev_isolation::is_active() {
                 debug!("dev isolation active, skipping autostart registration");
-            } else if crate::enterprise_persistence::installed() {
-                #[cfg(all(feature = "enterprise-build", target_os = "macos"))]
-                match enterprise_autostart::set_macos_employee_autostart(&app_handle, false) {
-                    Ok(()) => {
-                        info!("persistence: retired redundant employee startup registrations")
-                    }
-                    Err(error) => warn!(
-                        "persistence: could not retire redundant startup registrations: {error}"
-                    ),
-                }
-                #[cfg(all(feature = "enterprise-build", target_os = "windows"))]
-                match app_handle.autolaunch().disable() {
-                    Ok(()) => info!("persistence: retired redundant Windows startup registration"),
-                    Err(error) => warn!(
-                        "persistence: could not retire Windows startup registration: {error}"
-                    ),
-                }
             } else if is_autostart_enabled {
                 let _ = autostart_manager.enable();
             } else {
@@ -2376,39 +1888,6 @@ async fn main() {
                 "registered for autostart? {}",
                 autostart_manager.is_enabled().unwrap_or(false)
             );
-
-            #[cfg(all(
-                feature = "enterprise-support",
-                any(target_os = "macos", target_os = "windows")
-            ))]
-            enterprise_autostart::spawn(&app_handle);
-
-            acquisition_handoff::spawn(app_handle.clone());
-
-            // Use persistent analytics_id for PostHog (consistent across frontend and backend)
-            let unique_id = store.recording.analytics_id.clone();
-            let email = store.user.email.unwrap_or_default();
-            let local_api = crate::recording::local_api_context_from_app(&app_handle);
-
-            {
-                match start_analytics(
-                    unique_id,
-                    email,
-                    posthog_api_key,
-                    interval_hours,
-                    local_api.url(""),
-                    local_api.api_key.clone(),
-                    data_dir.clone(),
-                    crate::analytics::consent_enabled(),
-                ) {
-                    Ok(analytics_manager) => {
-                        app.manage(analytics_manager);
-                    }
-                    Err(e) => {
-                        error!("Failed to start analytics: {}", e);
-                    }
-                }
-            }
 
             // Start health check service (macos only)
             let app_handle_clone = app_handle.clone();
@@ -2469,27 +1948,7 @@ async fn main() {
             // instance), apply_shortcuts early-returns and skips the rest. Fix this to:
             // 1. Collect per-shortcut failures instead of aborting on the first one
             // 2. Emit a user-visible notification listing the conflicting shortcuts
-            if app_ui_hidden {
-                // With windows torn down, the tray is the only pause affordance.
-                // Only when the admin ALSO suppresses the tray does the app have
-                // no way to stop capture at all — and then the start/stop hotkeys
-                // are registered and routed natively, because the usual
-                // `shortcut-*-recording` emits have no webview listener here.
-                if crate::enterprise_policy::is_tray_hidden() || crate::enterprise_policy::is_simplified_ui() {
-                    info!("enterprise: registering native recording and simplified controls");
-                    let app_handle_clone = app_handle.clone();
-                    tauri::async_runtime::spawn(async move {
-                        crate::shortcuts::reconcile_with_enterprise_policy(
-                            &app_handle_clone,
-                            true,
-                            true,
-                        )
-                        .await;
-                    });
-                } else {
-                    info!("enterprise: hidden UI mode active, skipping global app shortcuts");
-                }
-            } else if headless_startup {
+            if headless_startup {
                 info!("headless: skipping global shortcuts while UI is dormant");
             } else {
                 let app_handle_clone = app_handle.clone();
@@ -2562,48 +2021,11 @@ async fn main() {
                 google_calendar::start_google_calendar_publisher(gcal_app_handle).await;
             });
 
-            // Enterprise telemetry sync (no-op stub on consumer builds).
-            // Runs forever in background; only takes effect on enterprise-
-            // telemetry builds with SCREENPIPE_ENTERPRISE_LICENSE_KEY env set.
-            let _enterprise_shutdown_tx = enterprise_sync::spawn(&app_handle);
-
-            // Account data sync. Runtime eligibility keeps customer-managed
-            // Enterprise accounts out while allowing Screenpipe's own org.
-            data_sync::spawn(&app_handle);
-
-            // Personal mode uses authenticated support-log consent. Managed
-            // mode uses the license-authenticated collector above.
-            remote_support_logs::spawn(&app_handle);
-
-            // Disable removed Storage cloud backends if old settings enabled them.
-            let app_handle_clone = app_handle.clone();
-            let sync_state = app_handle.state::<sync::SyncState>();
-            let sync_state_clone = sync::SyncState {
-                enabled: sync_state.enabled.clone(),
-                is_syncing: sync_state.is_syncing.clone(),
-                last_sync: sync_state.last_sync.clone(),
-                last_error: sync_state.last_error.clone(),
-                manager: sync_state.manager.clone(),
-                machine_id: sync_state.machine_id.clone(),
-            };
-            tauri::async_runtime::spawn(async move {
-                // Wait for server to be ready
-                tokio::time::sleep(tokio::time::Duration::from_secs(12)).await;
-                sync::auto_start_sync(&app_handle_clone, &sync_state_clone).await;
-            });
-
-            // Disable removed Storage archive backend if old settings enabled it.
-            let app_handle_clone = app_handle.clone();
-            tauri::async_runtime::spawn(async move {
-                tokio::time::sleep(tokio::time::Duration::from_secs(15)).await;
-                sync::auto_start_archive(&app_handle_clone).await;
-            });
-
             // Auto-start local data retention if it was enabled
             let app_handle_clone = app_handle.clone();
             tauri::async_runtime::spawn(async move {
                 tokio::time::sleep(tokio::time::Duration::from_secs(20)).await;
-                sync::auto_start_retention(&app_handle_clone).await;
+                retention::auto_start_retention(&app_handle_clone).await;
             });
 
             #[cfg(target_os = "macos")]
@@ -2616,10 +2038,8 @@ async fn main() {
     // Setup dock right-click menu (fallback for when tray is behind the notch)
     #[cfg(target_os = "macos")]
     {
-        if !crate::enterprise_policy::is_app_ui_hidden() {
-            let app_handle_dock = app.app_handle().clone();
-            dock_menu::setup_dock_menu(app_handle_dock);
-        }
+        let app_handle_dock = app.app_handle().clone();
+        dock_menu::setup_dock_menu(app_handle_dock);
 
         // Route native terminate: (dock Quit, AppleScript quit) through the
         // quit confirmation — tao never surfaces it as ExitRequested.
@@ -2635,26 +2055,6 @@ async fn main() {
             match event {
                 tauri::RunEvent::Ready { .. } => {
                     debug!("Ready event");
-                    // Send app started event
-                    let app_handle = app_handle.app_handle().clone();
-                    tauri::async_runtime::spawn(async move {
-                        if let Some(analytics) = app_handle.try_state::<Arc<AnalyticsManager>>() {
-                            // cpu_avx2/cpu_features size the pre-AVX2 population
-                            // running in compatibility mode (local whisper/qwen3
-                            // STT disabled) — see cpu_features in screenpipe-core.
-                            let cpu = screenpipe_core::cpu_features::snapshot();
-                            let _ = analytics
-                                .send_event(
-                                    "app_started",
-                                    Some(json!({
-                                        "startup_type": "normal",
-                                        "cpu_avx2": cpu.avx2,
-                                        "cpu_features": cpu.as_log_string()
-                                    })),
-                                )
-                                .await;
-                        }
-                    });
                 }
                 tauri::RunEvent::ExitRequested { code, api, .. } => {
                     if code == Some(tauri::RESTART_EXIT_CODE) {
@@ -2675,22 +2075,6 @@ async fn main() {
 
                 tauri::RunEvent::Exit => {
                     info!("App exiting — running cleanup");
-
-                    // Best-effort analytics; do not block _exit on network.
-                    let app_handle_v2 = app_handle.app_handle().clone();
-                    tauri::async_runtime::spawn(async move {
-                        if let Some(analytics) = app_handle_v2.try_state::<Arc<AnalyticsManager>>()
-                        {
-                            let _ = analytics
-                                .send_event(
-                                    "app_closed",
-                                    Some(json!({
-                                        "shutdown_type": "normal"
-                                    })),
-                                )
-                                .await;
-                        }
-                    });
 
                     process_exit::run_blocking_pre_exit_teardown(app_handle.app_handle().clone());
 
@@ -2733,17 +2117,6 @@ async fn main() {
 
                 #[cfg(target_os = "macos")]
                 tauri::RunEvent::Reopen { .. } => {
-                    #[cfg(feature = "enterprise-build")]
-                    match enterprise_autostart::launched_as_macos_login_item() {
-                        Ok(true) => {
-                            info!("autostart: ignored macOS login-item Reopen event");
-                            return;
-                        }
-                        Ok(false) => {}
-                        Err(error) => {
-                            warn!("autostart: could not inspect macOS Reopen event: {error}")
-                        }
-                    }
                     if manual_handoff::reopen(app_handle.app_handle(), "native_reopen") {
                         return;
                     }
@@ -2764,7 +2137,7 @@ fn manual_reopen(app: &tauri::AppHandle) {
     if crate::search_only::needs_wake() {
         crate::headless::wake_from_tray(app);
     }
-    if crate::enterprise_policy::is_app_ui_hidden() || crate::headless::is_dormant() {
+    if crate::headless::is_dormant() {
         return;
     }
     let foreground = app.clone();
@@ -2775,10 +2148,7 @@ fn manual_reopen(app: &tauri::AppHandle) {
 
 #[cfg(test)]
 mod autostart_arg_tests {
-    use super::{
-        args_contain_autostart, classify_login_launch, should_suppress_startup_handoff,
-        PendingPlainLoginDuplicate, AUTOSTART_ARG, MACOS_LOGIN_DUPLICATE_WINDOW,
-    };
+    use super::{args_contain_autostart, should_suppress_startup_handoff, AUTOSTART_ARG};
 
     #[test]
     fn detects_autostart_flag() {
@@ -2799,42 +2169,6 @@ mod autostart_arg_tests {
         ]));
         assert!(!args_contain_autostart(["screenpipe", "--autostarted"]));
         assert!(!should_suppress_startup_handoff(&["screenpipe"]));
-    }
-
-    #[test]
-    fn login_launch_accepts_cli_or_apple_event_signal() {
-        assert!(!classify_login_launch(false, false));
-        assert!(classify_login_launch(true, false));
-        assert!(classify_login_launch(false, true));
-        assert!(classify_login_launch(true, true));
-    }
-
-    #[test]
-    fn plain_login_duplicate_is_bounded_and_one_shot() {
-        let start = std::time::Instant::now();
-        let mut pending = PendingPlainLoginDuplicate::default();
-
-        pending.arm(true, true, start);
-        assert!(!pending.consume_if_plain(&["screenpipe", "--manual"], start));
-        assert!(!pending.consume_if_plain(&["screenpipe://open"], start));
-        assert!(pending.consume_if_plain(&["screenpipe"], start));
-        assert!(!pending.consume_if_plain(&["screenpipe"], start));
-
-        pending.arm(true, true, start);
-        assert!(!pending.consume_if_plain(
-            &["screenpipe"],
-            start + MACOS_LOGIN_DUPLICATE_WINDOW + std::time::Duration::from_millis(1)
-        ));
-    }
-
-    #[test]
-    fn plain_login_duplicate_arms_only_for_legacy_with_main_app_enabled() {
-        let start = std::time::Instant::now();
-        for (legacy_launch, main_app_enabled) in [(false, true), (true, false), (false, false)] {
-            let mut pending = PendingPlainLoginDuplicate::default();
-            pending.arm(legacy_launch, main_app_enabled, start);
-            assert!(!pending.consume_if_plain(&["screenpipe"], start));
-        }
     }
 }
 

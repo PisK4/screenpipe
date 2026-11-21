@@ -11,8 +11,8 @@ import { PKG_VERSION } from "./version";
  * Version-identity guards (SCR-352).
  *
  * The incident: npm's `screenpipe-mcp@0.18.15` was built from a tree that
- * predated `src/team-config.ts`, so its `team-*` tools registered and then
- * 401'd against any customer query gateway. Nobody bumped `package.json`, so
+ * predated a module the repo later shipped, so a published build could
+ * silently differ from the repo. Nobody bumped `package.json`, so
  * the registry's "0.18.15" and the repo's "0.18.15" were two different trees
  * wearing one version string — and `release-mcp.yml`'s publish step SKIPS
  * (reporting success) when the version already exists on npm, so re-running
@@ -44,18 +44,16 @@ function compareSemver(a: string, b: string): number {
 }
 
 /**
- * The last version npm published from a tree WITHOUT customer-gateway support
- * (no team-config.ts: verified against the published tarball, which contains
- * no dist/team-config.js and zero occurrences of SCREENPIPE_TEAM_API_URL).
- * Any tree that has team-config MUST ship as a strictly higher version, or
+ * The last version npm published before the version-identity guard existed.
+ * Any tree containing newer modules MUST ship as a strictly higher version, or
  * release-mcp.yml silently publishes nothing.
  */
-const LAST_PRE_GATEWAY_NPM_VERSION = "0.18.15";
+const LAST_UNGUARDED_NPM_VERSION = "0.18.15";
 
 describe("package version identity", () => {
-  it("is strictly greater than the last pre-gateway version on npm", () => {
+  it("is strictly greater than the last unguarded version on npm", () => {
     const { version } = readJson("package.json");
-    expect(compareSemver(version, LAST_PRE_GATEWAY_NPM_VERSION)).toBe(1);
+    expect(compareSemver(version, LAST_UNGUARDED_NPM_VERSION)).toBe(1);
   });
 
   it("is a plain x.y.z semver", () => {

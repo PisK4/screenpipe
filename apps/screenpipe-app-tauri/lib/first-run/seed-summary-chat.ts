@@ -6,7 +6,7 @@ import { emit } from "@tauri-apps/api/event";
 import type { ChatConversation } from "@/lib/hooks/use-settings";
 
 // chat-storage is imported lazily inside the seeder. Statically importing it
-// pulls the settings/managed-policy graph into every module that renders the
+// pulls the settings graph into every module that renders the
 // first-run banner, which drags a provider requirement into unrelated
 // components (and their tests) that have no business knowing about chats.
 

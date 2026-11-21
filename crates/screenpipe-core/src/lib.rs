@@ -29,7 +29,6 @@
 
 pub mod agents;
 pub use screenpipe_resource::background_work;
-pub mod connections;
 pub mod display_topology;
 // Runtime CPU-feature detection lives in its own leaf crate so that
 // screenpipe-config can use it too (config can't depend on core — package
@@ -69,7 +68,3 @@ pub mod pii_removal;
 pub use pii_removal::*;
 
 pub use language::{Language, TESSERACT_LANGUAGES};
-#[cfg(feature = "cloud-sync")]
-pub mod sync;
-#[cfg(feature = "cloud-sync")]
-pub use sync::*;

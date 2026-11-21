@@ -16,7 +16,7 @@ use tauri_plugin_global_shortcut::{Code, Modifiers, Shortcut};
 use tracing::{error, info};
 
 use crate::commands::{hide_main_window, show_main_window};
-use crate::store::{get_store, OnboardingStore, SettingsStore};
+use crate::store::{get_store, SettingsStore};
 use crate::window::ShowRewindWindow;
 
 #[derive(Clone, Serialize)]
@@ -49,29 +49,6 @@ fn emit_search_shortcut_outcome_after_settle(app: &AppHandle) {
             error!("failed to verify search shortcut outcome: {}", error);
         }
     });
-}
-
-/// Record a physical global-shortcut press once, before any app-wide events
-/// are broadcast to webviews. This avoids duplicate analytics from multiple
-/// mounted listeners and covers native-only window paths.
-fn track_shortcut_used(app: &AppHandle, shortcut_name: &'static str) {
-    if let Some(analytics) =
-        app.try_state::<std::sync::Arc<crate::analytics::AnalyticsManager>>()
-    {
-        let analytics = std::sync::Arc::clone(&analytics);
-        tauri::async_runtime::spawn(async move {
-            let _ = analytics
-                .send_event(
-                    "shortcut_used",
-                    Some(serde_json::json!({
-                        "shortcut_name": shortcut_name,
-                        "source": "global_shortcut",
-                        "telemetry_schema_version": 2,
-                    })),
-                )
-                .await;
-        });
-    }
 }
 
 #[derive(Debug, Default)]
@@ -171,17 +148,6 @@ async fn register_shortcut(
     global_shortcut
         .on_shortcut(shortcut, move |app, _shortcut, event| {
             if matches!(event.state, ShortcutState::Pressed) {
-                let trial_locked = !crate::should_skip_onboarding()
-                    && !crate::local_edition::personal_access_for_app(app)
-                    && OnboardingStore::get(app)
-                        .ok()
-                        .flatten()
-                        .unwrap_or_default()
-                        .blocks_trial_activation_app();
-                if trial_locked {
-                    info!("trial activation: suppressed global shortcut");
-                    return;
-                }
                 if let Err(e) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                     handler(app);
                 })) {
@@ -224,91 +190,6 @@ pub async fn initialize_global_shortcuts(app: &AppHandle) -> Result<(), String> 
     apply_shortcuts(app, &config).await
 }
 
-/// Register ONLY the start/stop capture shortcuts, and route them through the
-/// native recording path rather than the normal `shortcut-*-recording` webview
-/// events.
-///
-/// Enterprise policy can leave the app with no tray and no windows. In that state
-/// the regular handlers are dead: `shortcut-start-recording` / `-stop-recording`
-/// are consumed by `deeplink-handler` and the home page, and every webview is
-/// destroyed, so the emit lands on nothing and the user cannot pause capture.
-/// The native path is authoritative and needs no webview, which keeps a working
-/// pause control in a fully surface-free deployment.
-pub async fn initialize_recording_control_shortcuts(app: &AppHandle) -> Result<(), String> {
-    let config = ShortcutConfig::from_store(app).await?;
-    let global_shortcut = app.global_shortcut();
-    if let Err(e) = global_shortcut.unregister_all() {
-        error!("failed to unregister all shortcuts for recording-only setup: {}", e);
-    }
-
-    register_shortcut(
-        app,
-        &config.start,
-        config.is_disabled("start_recording"),
-        |app| {
-            track_shortcut_used(app, "start_recording");
-            crate::tray::start_recording_native(app);
-        },
-    )
-    .await?;
-
-    register_shortcut(
-        app,
-        &config.stop,
-        config.is_disabled("stop_recording"),
-        |app| {
-            track_shortcut_used(app, "stop_recording");
-            crate::tray::stop_recording_native(app);
-        },
-    )
-    .await?;
-
-    info!("registered recording control shortcuts only (hidden UI mode)");
-    Ok(())
-}
-
-/// Reconcile the global shortcut set against enterprise policy.
-///
-/// Called at startup and on every enterprise-policy transition, so a policy that
-/// arrives after launch (or is later relaxed) converges on the same state.
-///
-/// - normal mode: the full shortcut set.
-/// - hidden UI, tray visible: nothing registered. The tray carries Pause, and
-///   registering hotkeys here would change behavior for existing deployments and
-///   risk colliding with another app's shortcut.
-/// - hidden UI, tray also suppressed: start/stop capture only, routed natively.
-///   This is the one state with no visible pause affordance at all, so it must
-///   not be left without one.
-pub async fn reconcile_with_enterprise_policy(app: &AppHandle, ui_hidden: bool, tray_hidden: bool) {
-    let result = if crate::enterprise_policy::is_simplified_ui() {
-        initialize_simplified_shortcuts(app).await
-    } else if ui_hidden && tray_hidden {
-        info!("shortcuts: hidden UI with suppressed tray, recording controls only");
-        initialize_recording_control_shortcuts(app).await
-    } else if ui_hidden {
-        info!("shortcuts: hidden UI, tray retains pause, registering none");
-        Ok(())
-    } else {
-        initialize_global_shortcuts(app).await
-    };
-
-    if let Err(e) = result {
-        error!("failed to reconcile global shortcuts: {}", e);
-    }
-}
-
-async fn initialize_simplified_shortcuts(app: &AppHandle) -> Result<(), String> {
-    // Native capture controls work without Home's webview event listeners.
-    initialize_recording_control_shortcuts(app).await?;
-    let config = ShortcutConfig::from_store(app).await?;
-    register_shortcut(app, &config.star_session, config.is_disabled("star_session"), |app| {
-        if crate::enterprise_policy::is_simplified_ui() {
-            track_shortcut_used(app, "star_session");
-            let _ = crate::commands::starred_sessions::toggle(app);
-        }
-    }).await
-}
-
 async fn apply_shortcuts(app: &AppHandle, config: &ShortcutConfig) -> Result<(), String> {
     let global_shortcut = app.global_shortcut();
     if let Err(e) = global_shortcut.unregister_all() {
@@ -317,7 +198,6 @@ async fn apply_shortcuts(app: &AppHandle, config: &ShortcutConfig) -> Result<(),
 
     // Register show shortcut
     register_shortcut(app, &config.show, config.is_disabled("show"), |app| {
-        track_shortcut_used(app, "show_screenpipe");
         let app_for_closure = app.clone();
         let _ = app.run_on_main_thread(move || {
             let app = &app_for_closure;
@@ -372,7 +252,6 @@ async fn apply_shortcuts(app: &AppHandle, config: &ShortcutConfig) -> Result<(),
         &config.start,
         config.is_disabled("start_recording"),
         |app| {
-            track_shortcut_used(app, "start_recording");
             let _ = app.emit("shortcut-start-recording", ());
             // The frontend listener only shows an in-app toast, which is
             // invisible when the main window is hidden — i.e. exactly when a
@@ -391,7 +270,6 @@ async fn apply_shortcuts(app: &AppHandle, config: &ShortcutConfig) -> Result<(),
         &config.stop,
         config.is_disabled("stop_recording"),
         |app| {
-            track_shortcut_used(app, "stop_recording");
             let _ = app.emit("shortcut-stop-recording", ());
             crate::notifications::client::send(
                 crate::localization::ui_text("recording paused"),
@@ -406,7 +284,6 @@ async fn apply_shortcuts(app: &AppHandle, config: &ShortcutConfig) -> Result<(),
         &config.start_audio,
         config.is_disabled("start_audio"),
         |app| {
-            track_shortcut_used(app, "start_audio");
             if let Ok(store) = get_store(app, None) {
                 store.set("disableAudio", false);
                 let _ = store.save();
@@ -422,7 +299,6 @@ async fn apply_shortcuts(app: &AppHandle, config: &ShortcutConfig) -> Result<(),
         &config.stop_audio,
         config.is_disabled("stop_audio"),
         |app| {
-            track_shortcut_used(app, "stop_audio");
             if let Ok(store) = get_store(app, None) {
                 store.set("disableAudio", true);
                 let _ = store.save();
@@ -438,7 +314,6 @@ async fn apply_shortcuts(app: &AppHandle, config: &ShortcutConfig) -> Result<(),
         &config.show_chat,
         config.is_disabled("show_chat"),
         |app| {
-            track_shortcut_used(app, "show_chat");
             let app_for_closure = app.clone();
             let _ = app.run_on_main_thread(move || {
                 let app = &app_for_closure;
@@ -475,7 +350,6 @@ async fn apply_shortcuts(app: &AppHandle, config: &ShortcutConfig) -> Result<(),
     .await?;
 
     register_shortcut(app, &config.search, config.is_disabled("search"), |app| {
-        track_shortcut_used(app, "show_search");
         let app_for_closure = app.clone();
         let _ = app.run_on_main_thread(move || {
             let app = &app_for_closure;
@@ -494,7 +368,6 @@ async fn apply_shortcuts(app: &AppHandle, config: &ShortcutConfig) -> Result<(),
         &config.star_session,
         config.is_disabled("star_session"),
         |app| {
-            track_shortcut_used(app, "star_session");
             let handle = app.clone();
             let _ = app.run_on_main_thread(move || {
                 if let Err(e) = crate::commands::starred_sessions::toggle(&handle) {

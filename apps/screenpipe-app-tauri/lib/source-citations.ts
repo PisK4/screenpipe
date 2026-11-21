@@ -194,7 +194,6 @@ function sourceCitationsFromToolCall(toolCall: ToolCallLike | undefined): Source
       toolName === "keyword-search" ||
       toolName === "search" ||
       toolName === "screenpipe" ||
-      toolName === "team-search" ||
       toolName === "activity-summary" ||
       toolName === "search-elements" ||
       toolName === "get-frame-elements" ||

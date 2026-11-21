@@ -83,7 +83,7 @@ describe("resolveVisibleSidebarNavIds", () => {
     expect(visible).toEqual(ALL.filter((id) => id !== "brain"));
   });
 
-  it("lets enterprise policy win over the user layout", () => {
+  it("lets the available set win over the user layout", () => {
     const layout = normalizeSidebarNavLayout({ order: ALL, hidden: [] });
     const visible = resolveVisibleSidebarNavIds(layout, ["home", "pipes"]);
     expect(visible).toEqual(["home", "pipes"]);

@@ -23,10 +23,6 @@ pub mod starred;
 pub mod status;
 pub(crate) mod store_file;
 pub mod survey;
-pub mod sync;
-pub mod team;
-pub mod team_pipes;
-pub mod team_skills;
 pub mod vault;
 pub mod view;
 pub mod vision;
@@ -252,14 +248,6 @@ pub enum Command {
         port: u16,
     },
 
-    /// Enterprise: query teammates' screen + audio history via
-    /// `screenpi.pe/api/enterprise/v1/*`. Admin-only — needs a
-    /// `team_api_token` minted at https://screenpi.pe/enterprise?tab=tokens.
-    Team {
-        #[command(subcommand)]
-        subcommand: TeamCommand,
-    },
-
     /// Manage pipes (scheduled agents on screen data)
     Pipe {
         #[command(subcommand)]
@@ -282,12 +270,6 @@ pub enum Command {
     Vision {
         #[command(subcommand)]
         subcommand: VisionCommand,
-    },
-
-    /// Cloud sync management commands
-    Sync {
-        #[command(subcommand)]
-        subcommand: SyncCommand,
     },
 
     /// MCP Server management commands
@@ -353,23 +335,18 @@ pub enum Command {
     /// Check system readiness (permissions, ffmpeg, etc.)
     Doctor,
 
-    /// Collect recent logs + system info and send them to screenpipe support,
-    /// returning a ticket id. The headless twin of the app's "send logs &
-    /// feedback" button — for VPS/boxes with no UI, or for an agent to
-    /// self-report a crash. Use `--dry-run` to only save the bundle locally.
+    /// 把最近的日志与系统信息收集成一份本地 bundle 文件，不上传；
+    /// 由用户自行附加到 GitHub issue 或分享到 screenpipe Discord。
     Diagnose {
-        /// Short description of the problem (attached as feedback)
+        /// 问题简述（写入本地 bundle）
         #[arg(short = 'm', long)]
         message: Option<String>,
-        /// Data directory. Default to $HOME/.screenpipe
+        /// 数据目录，默认 $HOME/.screenpipe
         #[arg(long, value_hint = ValueHint::DirPath)]
         data_dir: Option<String>,
-        /// Local API port to probe for a live /health snapshot
+        /// 用于探测本地 /health 快照的 API 端口
         #[arg(short = 'p', long, default_value_t = 3030)]
         port: u16,
-        /// Collect + save the bundle to a temp file without uploading
-        #[arg(long, default_value_t = false)]
-        dry_run: bool,
     },
 
     /// Manage local API authentication
@@ -716,10 +693,6 @@ pub struct RecordArgs {
     #[arg(long, value_enum, default_value_t = CliTranscriptionMode::Batch)]
     pub transcription_mode: CliTranscriptionMode,
 
-    /// Disable telemetry
-    #[arg(long, default_value_t = false)]
-    pub disable_telemetry: bool,
-
     /// Video quality preset: low, balanced, high, max
     #[arg(long, default_value = "balanced")]
     pub video_quality: String,
@@ -808,31 +781,11 @@ pub struct RecordArgs {
     #[arg(long, default_value_t = 150)]
     pub pause_extraction_on_input_ms: u64,
 
-    /// Enable cloud sync
-    #[arg(long, default_value_t = false)]
-    pub enable_sync: bool,
-
     /// Enable mDNS LAN discovery (advertise this instance + browse for peers).
     /// Off by default: it opens a multicast socket, which triggers the macOS
     /// "Local Network" permission prompt. Opt in for multi-device sync.
     #[arg(long, env = "SCREENPIPE_ENABLE_MDNS", default_value_t = false)]
     pub enable_mdns: bool,
-
-    /// API token for cloud sync
-    #[arg(long, env = "SCREENPIPE_SYNC_TOKEN")]
-    pub sync_token: Option<String>,
-
-    /// Password for encrypting synced data
-    #[arg(long, env = "SCREENPIPE_SYNC_PASSWORD")]
-    pub sync_password: Option<String>,
-
-    /// Interval between sync cycles in seconds
-    #[arg(long, default_value_t = 300)]
-    pub sync_interval_secs: u64,
-
-    /// Override the machine ID for this device
-    #[arg(long)]
-    pub sync_machine_id: Option<String>,
 
     /// Pause screen and audio capture when a DRM-protected streaming app
     /// (Netflix, Disney+, etc.) or a remote-desktop client (Omnissa/VMware
@@ -963,7 +916,6 @@ pub struct RecordArgSources {
     pub ignored_meeting_apps: bool,
     pub deepgram_api_key: bool,
     pub transcription_mode: bool,
-    pub disable_telemetry: bool,
     pub video_quality: bool,
     pub recording_detail: bool,
     pub capture_max_width: bool,
@@ -1036,7 +988,6 @@ impl RecordArgSources {
             ignored_meeting_apps: from_command_line(record, "ignored_meeting_apps"),
             deepgram_api_key: from_command_line(record, "deepgram_api_key"),
             transcription_mode: from_command_line(record, "transcription_mode"),
-            disable_telemetry: from_command_line(record, "disable_telemetry"),
             video_quality: from_command_line(record, "video_quality"),
             recording_detail: from_command_line(record, "recording_detail"),
             capture_max_width: from_command_line(record, "capture_max_width"),
@@ -1095,7 +1046,6 @@ impl RecordArgSources {
             || self.ignored_meeting_apps
             || self.deepgram_api_key
             || self.transcription_mode
-            || self.disable_telemetry
             || self.video_quality
             || self.recording_detail
             || self.capture_max_width
@@ -1312,7 +1262,6 @@ impl RecordArgs {
             prioritize_input_latency: self.prioritize_input_latency,
             extraction_thread_priority: self.extraction_thread_priority.clone(),
             pause_extraction_on_input_ms: self.pause_extraction_on_input_ms,
-            analytics_enabled: !self.disable_telemetry,
             keep_computer_awake: self.keep_computer_awake,
             ignore_incognito_windows: self.ignore_incognito_windows,
             enhanced_incognito_detection: self.enhanced_incognito_detection,
@@ -1643,9 +1592,6 @@ impl RecordArgs {
                 CliTranscriptionMode::Realtime => "realtime".to_string(),
                 CliTranscriptionMode::Batch => "batch".to_string(),
             };
-        }
-        if sources.disable_telemetry {
-            settings.analytics_enabled = !self.disable_telemetry;
         }
         if sources.recording_detail {
             settings.recording_detail = self.to_recording_settings().recording_detail;
@@ -2229,285 +2175,6 @@ pub struct SearchArgs {
 }
 
 // =============================================================================
-// Team (enterprise) subcommands
-// =============================================================================
-
-/// Mirrors the `screenpipe-team` skill — same endpoints, same vocabulary.
-/// All variants hit `https://screenpi.pe/api/enterprise/v1/*` directly
-/// with the admin's `team_api_token` from `~/.screenpipe/enterprise.json`
-/// (or `SCREENPIPE_TEAM_API_TOKEN` env override). No daemon needed.
-#[derive(Subcommand, Debug)]
-pub enum TeamCommand {
-    /// List devices reporting to this org
-    Devices(TeamDevicesArgs),
-    /// Substring search across the team's screen + audio history
-    Search(TeamSearchArgs),
-    /// Chronological dump for one device — use after `devices` + `search`
-    /// have narrowed down a person and a moment
-    Records(TeamRecordsArgs),
-    /// Download one PII-redacted team frame after `search` or `records`
-    /// returns its device and frame ids
-    Frame(TeamFrameArgs),
-    /// Manage the organization's hosted Pipes
-    Pipes {
-        #[command(subcommand)]
-        subcommand: TeamPipeCommand,
-    },
-    /// Discover approved skills or propose a local Agent Skills folder
-    Skills {
-        #[command(subcommand)]
-        subcommand: TeamSkillCommand,
-    },
-}
-
-#[derive(Subcommand, Debug)]
-pub enum TeamSkillCommand {
-    /// List compact approved-skill metadata (no package bodies)
-    List(TeamSkillListArgs),
-    /// Fetch one approved skill, including its exact package manifest
-    Show(TeamSkillShowArgs),
-    /// Propose a local Agent Skills folder for private admin review
-    Propose(TeamSkillProposeArgs),
-}
-
-#[derive(Parser, Clone, Debug)]
-pub struct TeamSkillListArgs {
-    /// Emit the complete API response as JSON
-    #[arg(long)]
-    pub json: bool,
-}
-
-#[derive(Parser, Clone, Debug)]
-pub struct TeamSkillShowArgs {
-    /// Approved skill id from `screenpipe team skills list`
-    pub id: String,
-
-    /// Emit the complete API response as JSON
-    #[arg(long)]
-    pub json: bool,
-}
-
-#[derive(Parser, Clone, Debug)]
-pub struct TeamSkillProposeArgs {
-    /// Skill directory, or its root SKILL.md
-    #[arg(value_hint = ValueHint::DirPath)]
-    pub source: PathBuf,
-
-    /// Optional review title; defaults to the skill name
-    #[arg(long)]
-    pub title: Option<String>,
-
-    /// Submit after preview without an interactive confirmation
-    #[arg(long)]
-    pub yes: bool,
-
-    /// Emit the complete API receipt as JSON
-    #[arg(long)]
-    pub json: bool,
-}
-
-#[derive(Subcommand, Debug)]
-pub enum TeamPipeCommand {
-    /// List managed Pipes and their deployed versions
-    List(TeamPipeListArgs),
-    /// Preview a pipe.md deployment without changing the organization
-    Preview(TeamPipePreviewArgs),
-    /// Preview, confirm, and deploy a pipe.md to the organization
-    Deploy(TeamPipeDeployArgs),
-    /// Preview, confirm, and change an existing managed Pipe's schedule
-    Schedule(TeamPipeScheduleArgs),
-}
-
-#[derive(Parser, Clone, Debug)]
-pub struct TeamPipeListArgs {
-    /// Emit the complete API response as JSON instead of a compact table
-    #[arg(long)]
-    pub json: bool,
-}
-
-#[derive(Args, Clone, Debug)]
-pub struct TeamPipeSpecArgs {
-    /// Path to pipe.md, or a directory containing pipe.md
-    #[arg(value_hint = ValueHint::FilePath)]
-    pub source: PathBuf,
-
-    /// Managed Pipe slug. Defaults to the pipe.md parent directory name
-    #[arg(long)]
-    pub name: Option<String>,
-
-    /// Human-readable name. Defaults to frontmatter title or the slug
-    #[arg(long)]
-    pub display_name: Option<String>,
-
-    /// Override the pipe.md schedule, e.g. "every 30m" or "0 9 * * *"
-    #[arg(long)]
-    pub schedule: Option<String>,
-
-    /// Execution timeout in seconds (5-3600)
-    #[arg(long)]
-    pub timeout: Option<u64>,
-
-    /// Organization AI preset id. Defaults to the organization's configured preset
-    #[arg(long)]
-    pub ai_preset: Option<String>,
-
-    /// Deploy disabled instead of using the pipe.md enabled state
-    #[arg(long)]
-    pub disabled: bool,
-
-    /// Target every enrolled device and Cloud Runner
-    #[arg(long)]
-    pub all_runtimes: bool,
-
-    /// Target one enrolled device id. Repeat for multiple devices
-    #[arg(long)]
-    pub device: Vec<String>,
-
-    /// Target one member email. Repeat for multiple members
-    #[arg(long)]
-    pub member: Vec<String>,
-
-    /// Include Cloud Runner with selected device targets
-    #[arg(long)]
-    pub cloud: bool,
-
-    /// Require this currently deployed version (0 means the Pipe must not exist)
-    #[arg(long)]
-    pub expected_version: Option<u64>,
-
-    /// Emit API receipts as JSON
-    #[arg(long)]
-    pub json: bool,
-}
-
-#[derive(Parser, Clone, Debug)]
-pub struct TeamPipePreviewArgs {
-    #[command(flatten)]
-    pub spec: TeamPipeSpecArgs,
-}
-
-#[derive(Parser, Clone, Debug)]
-pub struct TeamPipeDeployArgs {
-    #[command(flatten)]
-    pub spec: TeamPipeSpecArgs,
-
-    /// Deploy after preview without an interactive confirmation prompt
-    #[arg(long)]
-    pub yes: bool,
-}
-
-#[derive(Parser, Clone, Debug)]
-pub struct TeamPipeScheduleArgs {
-    /// Existing managed Pipe slug
-    pub name: String,
-
-    /// New schedule, e.g. "every 30m" or "0 9 * * *"
-    pub schedule: String,
-
-    /// Require this currently deployed version
-    #[arg(long)]
-    pub expected_version: Option<u64>,
-
-    /// Apply after preview without an interactive confirmation prompt
-    #[arg(long)]
-    pub yes: bool,
-
-    /// Emit API receipts as JSON
-    #[arg(long)]
-    pub json: bool,
-}
-
-#[derive(Parser, Clone, Debug)]
-pub struct TeamDevicesArgs {
-    /// Emit compact JSON-lines (one device per line). Default is pretty JSON.
-    #[arg(long)]
-    pub raw: bool,
-}
-
-#[derive(Parser, Clone, Debug)]
-pub struct TeamSearchArgs {
-    /// Search query (case-insensitive substring across app, window, frame
-    /// text, audio transcript, speaker, device label, browser URL).
-    pub query: String,
-
-    /// Restrict to one device — get the id from `screenpipe team devices`.
-    #[arg(long)]
-    pub device_id: Option<String>,
-
-    /// Exact match on app_name (case-insensitive), e.g. `Excel`, `Slack`.
-    #[arg(long)]
-    pub app: Option<String>,
-
-    /// Relative time window — accepts `24h`, `2d`, `30m`, `1w`. Default 24h.
-    #[arg(long)]
-    pub since: Option<String>,
-
-    /// ISO 8601 start (alternative to `--since`).
-    #[arg(long)]
-    pub start: Option<String>,
-
-    /// ISO 8601 end. Defaults to now.
-    #[arg(long)]
-    pub end: Option<String>,
-
-    /// Max results. Server caps at 200; default 20 to protect terminals.
-    #[arg(short = 'n', long, default_value_t = 20)]
-    pub limit: u32,
-
-    /// Emit compact JSON-lines (one result per line). Default is pretty JSON.
-    #[arg(long)]
-    pub raw: bool,
-}
-
-#[derive(Parser, Clone, Debug)]
-pub struct TeamRecordsArgs {
-    /// Device id to dump records for (required — without it you'd get the
-    /// whole org, which is rarely useful).
-    #[arg(long)]
-    pub device_id: String,
-
-    /// Record kind: `frame` (screen) / `parsed` (structured app data) /
-    /// `audio` / `all`. Default `all`.
-    #[arg(long, default_value = "all")]
-    pub kind: String,
-
-    /// Relative time window — `4h`, `1d`, `30m`. Default 4h.
-    #[arg(long)]
-    pub since: Option<String>,
-
-    /// ISO 8601 start (alternative to `--since`).
-    #[arg(long)]
-    pub start: Option<String>,
-
-    /// ISO 8601 end. Defaults to now.
-    #[arg(long)]
-    pub end: Option<String>,
-
-    /// Max records. Server caps at 200; default 50.
-    #[arg(short = 'n', long, default_value_t = 50)]
-    pub limit: u32,
-
-    /// Emit compact JSON-lines (one record per line). Default is pretty JSON.
-    #[arg(long)]
-    pub raw: bool,
-}
-
-#[derive(Parser, Clone, Debug)]
-pub struct TeamFrameArgs {
-    /// Device id returned by `screenpipe team search` or `records`.
-    #[arg(long)]
-    pub device_id: String,
-
-    /// Frame id returned by `screenpipe team search` or `records`.
-    #[arg(long)]
-    pub frame_id: u64,
-
-    /// New JPEG file to create. Existing files are never overwritten.
-    #[arg(long, value_hint = ValueHint::FilePath)]
-    pub output: PathBuf,
-}
-
-// =============================================================================
 // Other subcommands
 // =============================================================================
 
@@ -2553,111 +2220,9 @@ pub enum McpCommand {
     },
 }
 
-#[derive(Subcommand)]
-pub enum SyncCommand {
-    /// Show sync status
-    Status {
-        /// Output format
-        #[arg(short, long, value_enum, default_value_t = OutputFormat::Text)]
-        output: OutputFormat,
-        /// Server port
-        #[arg(short = 'p', long, default_value_t = 3030)]
-        port: u16,
-    },
-    /// Trigger an immediate sync
-    Now {
-        /// Server port
-        #[arg(short = 'p', long, default_value_t = 3030)]
-        port: u16,
-    },
-    /// Download data from other devices
-    Download {
-        /// Time range in hours to download (default: 24)
-        #[arg(long, default_value_t = 24)]
-        hours: u32,
-        /// Server port
-        #[arg(short = 'p', long, default_value_t = 3030)]
-        port: u16,
-    },
-    /// Sync ~/.screenpipe to a remote SSH server (SFTP, no cloud account)
-    Remote {
-        #[command(subcommand)]
-        subcommand: RemoteSyncCommand,
-    },
-}
-
-/// SSH/SFTP-based sync of `~/.screenpipe` to a remote server.
-///
-/// No cloud account or screenpipe-cloud dependency — pushes the entire data
-/// directory over SFTP using a private key from `~/.ssh/`. Use this to
-/// centralize multiple machines onto a server you control (home box, VPS).
-#[derive(Subcommand)]
-pub enum RemoteSyncCommand {
-    /// Test SSH connectivity (dry-run, no upload)
-    Test {
-        #[command(flatten)]
-        cfg: RemoteSyncArgs,
-    },
-    /// Push `~/.screenpipe/` to the remote once
-    Now {
-        #[command(flatten)]
-        cfg: RemoteSyncArgs,
-        /// Override the local data directory (default: $HOME/.screenpipe)
-        #[arg(long)]
-        data_dir: Option<String>,
-    },
-    /// Scan ~/.ssh/config and ~/.ssh/known_hosts for candidate hosts
-    Discover {
-        /// Output as JSON
-        #[arg(long, default_value_t = false)]
-        json: bool,
-    },
-}
-
-/// Shared connection flags for `screenpipe sync remote {test,now}`.
-///
-/// All values can also come from env vars: SCREENPIPE_REMOTE_HOST,
-/// SCREENPIPE_REMOTE_USER, SCREENPIPE_REMOTE_KEY, SCREENPIPE_REMOTE_PATH.
-#[derive(clap::Args, Debug)]
-pub struct RemoteSyncArgs {
-    /// Remote host (IP or DNS, e.g. "myserver.tail-scale.ts.net")
-    #[arg(long, env = "SCREENPIPE_REMOTE_HOST")]
-    pub host: String,
-    /// SSH user
-    #[arg(long, env = "SCREENPIPE_REMOTE_USER")]
-    pub user: String,
-    /// Path to SSH private key (e.g. ~/.ssh/id_ed25519)
-    #[arg(long, env = "SCREENPIPE_REMOTE_KEY")]
-    pub key_path: String,
-    /// Absolute path on the remote where ~/.screenpipe/ should land
-    #[arg(long, env = "SCREENPIPE_REMOTE_PATH")]
-    pub remote_path: String,
-    /// SSH port
-    #[arg(long, default_value_t = 22)]
-    pub port: u16,
-    /// Skip recordings: the `data/` + `exports/` dirs and media files
-    /// (mp4/wav/jpg/...). Syncs the searchable db + config only — the fast
-    /// way to put a huge ~/.screenpipe on a small remote.
-    #[arg(long, default_value_t = false)]
-    pub no_media: bool,
-    /// Exclude paths matching a glob (repeatable, `*` wildcards). Also reads
-    /// `<data-dir>/.screenpipeignore` (one glob per line, `#` comments).
-    #[arg(long = "exclude")]
-    pub exclude: Vec<String>,
-}
-
 // =============================================================================
 // Helpers
 // =============================================================================
-
-/// Get or create a persistent machine ID for sync
-pub fn get_or_create_machine_id(override_id: Option<String>) -> String {
-    if let Some(id) = override_id {
-        return id;
-    }
-
-    screenpipe_core::sync::get_or_create_machine_id()
-}
 
 #[cfg(test)]
 mod tests {

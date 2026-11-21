@@ -10,13 +10,9 @@
 //!
 //!   NEXT_PUBLIC_SCREENPIPE_WEB_URL=http://192.168.10.161:3000 bun tauri build
 //!
-//! produces an app whose login window, enterprise policy watcher, device
-//! auto-config, telemetry ingest, and every URL derived from them all
-//! target that deployment — exactly like a prod build targets
-//! screenpipe.com. Unset = production behavior, byte-for-byte.
-//!
-//! Runtime env overrides (SCREENPIPE_ENTERPRISE_INGEST_URL etc.) still win
-//! over the baked base where they exist — MDM stays authoritative.
+//! produces an app whose login window, device auto-config, and every URL
+//! derived from them all target that deployment — exactly like a prod build
+//! targets screenpipe.com. Unset = production behavior, byte-for-byte.
 
 const DEFAULT_WEB_BASE: &str = "https://screenpipe.com";
 
@@ -57,8 +53,8 @@ mod tests {
         let base = screenpipe_web_base();
         assert!(!base.ends_with('/'));
         assert_eq!(
-            screenpipe_web_url("/api/enterprise/ingest"),
-            format!("{base}/api/enterprise/ingest")
+            screenpipe_web_url("/api/health"),
+            format!("{base}/api/health")
         );
         assert_eq!(screenpipe_web_url("login"), format!("{base}/login"));
     }

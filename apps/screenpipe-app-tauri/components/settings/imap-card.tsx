@@ -13,7 +13,6 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { localFetch } from "@/lib/api";
 import { notifyConnectionsUpdated } from "@/lib/connections-events";
 import { useInterval } from "@/lib/hooks/use-interval";
-import posthog from "posthog-js";
 import { useGT } from "gt-react";
 
 
@@ -109,7 +108,6 @@ export function ImapCard({ onChanged }: { onChanged?: () => void } = {}) {
       setWatching(false);
       setSavedUsername(email.trim());
       notifyConnectionsUpdated();
-      posthog.capture("connection_saved", { integration: "imap" });
       onChanged?.();
     } catch (e: any) {
       setError(e?.message || ui("Unknown error"));

@@ -10,7 +10,7 @@ import {
   type ContextUsageSnapshot,
 } from "@/lib/chat/context-usage";
 import { UsageMeter } from "@/components/usage/usage-meter";
-import type { UsageAllowanceState } from "@/lib/hooks/use-usage-status";
+import type { UsageAllowanceState } from "@/lib/usage-allowance";
 import { useGT } from "gt-react";
 
 

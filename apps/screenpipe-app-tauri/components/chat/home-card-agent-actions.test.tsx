@@ -7,7 +7,6 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import tauriConfig from "../../src-tauri/tauri.conf.json";
 import productionConfig from "../../src-tauri/tauri.prod.conf.json";
-import enterpriseConfig from "../../src-tauri/tauri.enterprise.conf.json";
 import {
   agentHandoffTargetForPrompt,
   handoffTargets,
@@ -19,13 +18,8 @@ import {
 } from "./home-card-agent-actions";
 
 const mocks = vi.hoisted(() => ({
-  capture: vi.fn(),
   copyTextToClipboard: vi.fn(),
   openUrl: vi.fn(),
-}));
-
-vi.mock("posthog-js", () => ({
-  default: { capture: mocks.capture },
 }));
 
 vi.mock("@/lib/utils/tauri", () => ({
@@ -118,32 +112,6 @@ describe("HomeCardAgentActions", () => {
     expect(actions).toHaveClass("left-1/2", "-translate-x-1/2");
   });
 
-  it("tracks each agent action once when it is hovered or keyboard-focused", () => {
-    render(<HomeCardAgentActions pipe={DAY_RECAP} />);
-    const claude = screen.getByRole("button", { name: "Run in Claude" });
-    const codex = screen.getByRole("button", { name: "Run in Codex" });
-
-    fireEvent.pointerEnter(claude);
-    fireEvent.focus(claude);
-    fireEvent.focus(codex);
-
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "home_card_agent_action_viewed",
-      { agent: "claude", card: "day_recap", trigger: "hover" },
-    );
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "home_card_agent_action_viewed",
-      { agent: "codex", card: "day_recap", trigger: "keyboard" },
-    );
-    expect(
-      mocks.capture.mock.calls.filter(
-        ([event, properties]) =>
-          event === "home_card_agent_action_viewed" &&
-          properties.agent === "claude",
-      ),
-    ).toHaveLength(1);
-  });
-
   it("builds a short, target-specific setup and task prompt", () => {
     const prompt = buildHomeCardAgentPrompt(DAY_RECAP, "codex");
 
@@ -172,25 +140,6 @@ describe("HomeCardAgentActions", () => {
     expect(mocks.openUrl).toHaveBeenCalledWith(
       `claude://claude.ai/new?q=${encodeURIComponent(prompt)}`,
     );
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "home_card_agent_handoff_clicked",
-      { agent: "claude", card: "day_recap" },
-    );
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "home_card_agent_handoff_completed",
-      expect.objectContaining({
-        agent: "claude",
-        card: "day_recap",
-        outcome: "opened",
-        opened: true,
-        prefilled: true,
-        copy_only: false,
-        clipboard_copied: true,
-      }),
-    );
-    expect(JSON.stringify(mocks.capture.mock.calls)).not.toContain(
-      "Summarize what I worked on today",
-    );
   });
 
   it("uses the supplied normalized card for quick and custom actions", async () => {
@@ -212,14 +161,6 @@ describe("HomeCardAgentActions", () => {
 
     await waitFor(() =>
       expect(screen.getByRole("status")).toHaveTextContent("Opened"),
-    );
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "home_card_agent_handoff_clicked",
-      { agent: "codex", card: "custom" },
-    );
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "home_card_agent_handoff_completed",
-      expect.objectContaining({ agent: "codex", card: "custom" }),
     );
     const prompt = buildHomeCardAgentPrompt(
       {
@@ -245,17 +186,6 @@ describe("HomeCardAgentActions", () => {
     await waitFor(() =>
       expect(screen.getByRole("status")).toHaveTextContent("Copied"),
     );
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "home_card_agent_handoff_completed",
-      expect.objectContaining({
-        agent: "codex",
-        outcome: "copied",
-        opened: false,
-        prefilled: false,
-        copy_only: true,
-        clipboard_copied: true,
-      }),
-    );
   });
 
   it("reports unavailable only when both launch and clipboard fail", async () => {
@@ -277,21 +207,11 @@ describe("HomeCardAgentActions", () => {
     expect(mocks.openUrl).toHaveBeenCalledWith(
       `cursor://anysphere.cursor-deeplink/prompt?text=${encodeURIComponent(prompt)}`,
     );
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "home_card_agent_handoff_completed",
-      expect.objectContaining({
-        agent: "cursor",
-        outcome: "unavailable",
-        opened: false,
-        clipboard_copied: false,
-      }),
-    );
   });
 
   it.each([
     ["development", tauriConfig],
     ["production", productionConfig],
-    ["enterprise", enterpriseConfig],
   ])("allows home-card deeplinks in the %s shell config", (_, config) => {
     // Release workflows replace the base config, so each packaged config
     // must retain the same narrow shell allowlist.

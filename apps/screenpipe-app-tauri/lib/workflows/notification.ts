@@ -1,7 +1,5 @@
 // screenpipe — AI that knows everything you've seen, said, or heard
 // https://screenpipe.com
-import posthog from "posthog-js";
-
 const PENDING = "screenpipe:workflow-review-request";
 const OUTCOMES = "screenpipe:workflow-review-outcomes";
 const ATTRIBUTION = "screenpipe:workflow-review-attribution";
@@ -18,10 +16,6 @@ export function workflowReviewLink(value: string): { workflowId?: string; workfl
     if (ids && (ids.length > 100 || ids.some(value => !/^wf-[a-zA-Z0-9_-]{1,128}$/.test(value)))) return null;
     return id ? { workflowId: id } : ids ? { workflowIds: [...new Set(ids)] } : {};
   } catch { return null; }
-}
-
-export function workflowReviewClicked() {
-  posthog.capture("workflow_notification_clicked", { notification_category: "workflow_review", reason: "webview_action" });
 }
 
 export function rememberWorkflowReview(request: WorkflowReviewRequest) {
@@ -51,13 +45,9 @@ export function workflowReviewOpened(request: WorkflowReviewRequest, found: bool
     if (found) sessionStorage.removeItem(OUTCOMES);
     if (found) sessionStorage.setItem(ATTRIBUTION, JSON.stringify({ workflowId: request.workflowId, workflowIds: request.workflowIds, at: Date.now(), outcomes: [] }));
   } catch { /* analytics never blocks navigation */ }
-  posthog.capture(found ? "workflow_notification_opened" : "workflow_notification_open_failed", {
-    notification_category: "workflow_review", destination: request.workflowId ? "workflow" : "catalog",
-    ...(found ? {} : { reason: "workflow_unavailable" }),
-  });
 }
 
-/** Attribution stays local and expires. No workflow IDs or content enter PostHog. */
+/** Attribution stays local and expires. */
 export function trackWorkflowOutcome(event: "workflow_feedback_saved" | "workflow_sop_saved", workflowId: string) {
   let fromNotification = false;
   try {
@@ -75,5 +65,4 @@ export function trackWorkflowOutcome(event: "workflow_feedback_saved" | "workflo
       sessionStorage.setItem(ATTRIBUTION, JSON.stringify(value));
     }
   } catch { /* unavailable local attribution */ }
-  posthog.capture(event, { source: fromNotification ? "notification" : "workflows" });
 }

@@ -19,7 +19,6 @@ import {
   Users,
 } from "lucide-react";
 import { commands } from "@/lib/utils/tauri";
-import posthog from "posthog-js";
 import { dismissCalendarNudge } from "@/lib/calendar-nudge";
 import { useGT } from "gt-react";
 
@@ -92,7 +91,6 @@ export function IcsCalendarCard() {
 
       setNewUrl("");
       setNewName("");
-      posthog.capture("ics_calendar_url_added", { event_count: count });
     } catch (e) {
       setTestError(
         `Could not fetch calendar: ${e instanceof Error ? e.message : String(e)}`
@@ -106,7 +104,6 @@ export function IcsCalendarCard() {
     await dismissCalendarNudge().catch((error) => console.error("calendar nudge: disconnect suppression could not be saved", error));
     const updated = entries.filter((_, i) => i !== index);
     await saveEntries(updated);
-    posthog.capture("ics_calendar_url_removed");
   };
 
   const handleToggle = async (index: number, enabled: boolean) => {
@@ -115,7 +112,6 @@ export function IcsCalendarCard() {
       i === index ? { ...e, enabled } : e
     );
     await saveEntries(updated);
-    posthog.capture(enabled ? "ics_calendar_enabled" : "ics_calendar_disabled");
   };
 
   // Fetch upcoming events

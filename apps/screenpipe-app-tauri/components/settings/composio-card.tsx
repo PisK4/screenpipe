@@ -18,7 +18,6 @@ import { useSettings } from "@/lib/hooks/use-settings";
 import { useInterval } from "@/lib/hooks/use-interval";
 import { notifyConnectionsUpdated } from "@/lib/connections-events";
 import { foregroundAfterOAuth } from "@/lib/connections/foreground-oauth";
-import posthog from "posthog-js";
 import {
   COMPOSIO_API,
   COMPOSIO_TOOLKITS,
@@ -190,7 +189,6 @@ export function ComposioCard({
         }
         await foregroundAfterOAuth();
         notifyConnectionsUpdated();
-        posthog.capture("connection_saved", { integration: `composio-${toolkit}` });
       }
     })();
   }, waiting ? POLL_MS : null);

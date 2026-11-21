@@ -10,15 +10,11 @@ use chrono::{DateTime, Utc};
 use screenpipe_db::DatabaseManager;
 
 use screenpipe_audio::audio_manager::AudioManager;
-use screenpipe_core::sync::SyncServiceHandle;
 use tracing::{debug, error, info};
 
-use crate::telemetry_reporting::{
-    DiagnosticShutdown, HealthReportSchedule, CLI_DIAGNOSTIC_REPORT_INTERVAL,
-};
+use crate::telemetry_reporting::DiagnosticShutdown;
 
 use crate::{
-    analytics,
     history_access::HistoryAccessPolicy,
     hot_frame_cache::HotFrameCache,
     routes::{
@@ -82,14 +78,12 @@ use crate::{
             ws_meeting_status_handler, ws_metrics_handler, WebSocketLifecycle,
         },
     },
-    sync_api::{self, SyncState},
     video_cache::FrameCache,
 };
 use arc_swap::ArcSwap;
 use dashmap::DashMap;
 use lru::LruCache;
 use moka::future::Cache as MokaCache;
-use serde_json::json;
 use std::{
     future::Future,
     net::SocketAddr,
@@ -97,7 +91,7 @@ use std::{
     panic::AssertUnwindSafe,
     path::PathBuf,
     sync::{
-        atomic::{AtomicUsize, Ordering},
+        atomic::AtomicUsize,
         Arc,
     },
     time::Duration,
@@ -189,16 +183,8 @@ pub struct AppState {
     pub pipe_query_semaphore: Arc<tokio::sync::Semaphore>,
     /// Enable PII removal from text content
     pub use_pii_removal: bool,
-    /// Cloud search client for hybrid local + cloud queries
-    pub cloud_search: Arc<crate::cloud_search::CloudSearchClient>,
-    /// Cloud sync service handle (if enabled via CLI)
-    pub sync_handle: Option<Arc<SyncServiceHandle>>,
-    /// Runtime sync state (initialized via /sync/init endpoint)
-    pub sync_state: SyncState,
     /// Video quality preset for frame extraction (JPEG quality).
     pub video_quality: String,
-    /// API request counter for usage analytics
-    pub api_request_count: Arc<AtomicUsize>,
     /// Pipe manager for scheduled agent execution
     pub pipe_manager: Option<crate::pipes_api::SharedPipeManager>,
     /// Vision pipeline metrics (shared across all monitors)
@@ -214,8 +200,6 @@ pub struct AppState {
     /// Hot frame cache — in-memory cache for today's frames.
     /// Timeline WS reads from here instead of polling the DB.
     pub hot_frame_cache: Arc<HotFrameCache>,
-    /// Cloud archive state (initialized via /archive/init endpoint)
-    pub archive_state: crate::archive::ArchiveState,
     /// Local data retention state (auto-delete old data)
     pub retention_state: crate::retention::RetentionState,
     /// Vault lock manager — encrypts data at rest when locked
@@ -258,7 +242,6 @@ pub struct AppState {
 
 pub struct SCServer {
     pub diagnostic_shutdown: Arc<DiagnosticShutdown>,
-    pub diagnostic_report_interval: Duration,
     /// Exact catalog directory supplied by the desktop owner; never inferred from another app.
     pub workflow_catalog_dir: Option<PathBuf>,
     db: Arc<DatabaseManager>,
@@ -271,7 +254,6 @@ pub struct SCServer {
     vision_disabled: bool,
     audio_disabled: bool,
     use_pii_removal: bool,
-    sync_handle: Option<Arc<SyncServiceHandle>>,
     video_quality: String,
     pipe_manager: Option<crate::pipes_api::SharedPipeManager>,
     pub vision_metrics: Arc<screenpipe_screen::PipelineMetrics>,
@@ -395,7 +377,6 @@ impl SCServer {
         let audio_metrics = audio_manager.metrics.clone();
         SCServer {
             diagnostic_shutdown: Arc::default(),
-            diagnostic_report_interval: CLI_DIAGNOSTIC_REPORT_INTERVAL,
             workflow_catalog_dir: None,
             db,
             history_access: HistoryAccessPolicy::unrestricted(),
@@ -405,7 +386,6 @@ impl SCServer {
             audio_disabled,
             audio_manager,
             use_pii_removal,
-            sync_handle: None,
             video_quality,
             pipe_manager: None,
             vision_metrics: Arc::new(screenpipe_screen::PipelineMetrics::new()),
@@ -466,18 +446,6 @@ impl SCServer {
         registry: screenpipe_core::pipes::mcp_access::McpSessionAccessRegistry,
     ) -> Self {
         self.mcp_session_access = Some(registry);
-        self
-    }
-
-    /// Set the sync service handle
-    pub fn with_sync_handle(mut self, handle: SyncServiceHandle) -> Self {
-        self.sync_handle = Some(Arc::new(handle));
-        self
-    }
-
-    /// Set the sync service handle from an Arc
-    pub fn with_sync_handle_arc(mut self, handle: Arc<SyncServiceHandle>) -> Self {
-        self.sync_handle = Some(handle);
         self
     }
 
@@ -623,10 +591,6 @@ impl SCServer {
             .protected_reads()
             .await
             .expect("privacy read adapter must initialize before API admission");
-        let api_request_count = Arc::new(AtomicUsize::new(0));
-        let analytics_enabled = analytics::is_enabled();
-        let mut telemetry_tasks = crate::telemetry_tasks::TelemetryTasks::default();
-        let api_usage_counter = analytics_enabled.then(|| api_request_count.clone());
 
         // Recording-coverage sampler: accumulates working-time-vs-healthy-capture
         // seconds every 5s. Spawned UNCONDITIONALLY (accumulation is cheap, local,
@@ -643,183 +607,6 @@ impl SCServer {
         // binary and the desktop's embedded server) build their router through
         // this path; the finalizer itself is once-per-process.
         crate::meeting_summary::spawn_meeting_summary_finalizer(self.db.clone());
-
-        if analytics_enabled {
-            // Spawn periodic API usage reporter (every 5 minutes)
-            let counter_clone = api_request_count.clone();
-            tokio::spawn(async move {
-                let mut interval = tokio::time::interval(Duration::from_secs(300));
-                loop {
-                    interval.tick().await;
-                    let count = counter_clone.swap(0, Ordering::Relaxed);
-                    if count > 0 {
-                        info!("api_usage_5min: {} requests", count);
-                        // Fire analytics event for API usage tracking
-                        analytics::track_api_usage(count);
-                    }
-                }
-            });
-
-            // Check failures every minute; use the owner-selected healthy cadence.
-            let metrics_for_posthog = self.vision_metrics.clone();
-            let shutdown = self.diagnostic_shutdown.clone();
-            let report_interval = self.diagnostic_report_interval;
-            telemetry_tasks.spawn(self.diagnostic_shutdown.track(async move {
-                let mut interval = tokio::time::interval(Duration::from_secs(60));
-                let started = std::time::Instant::now();
-                let mut reports = HealthReportSchedule::new(report_interval);
-                loop {
-                    let stopping = tokio::select! {
-                        biased;
-                        _ = shutdown.cancelled() => true,
-                        _ = interval.tick() => false,
-                    };
-                    let snap = metrics_for_posthog.snapshot();
-                    // Only report if the pipeline has captured any frames
-                    if snap.frames_captured > 0
-                        && (stopping
-                            || reports.should_report(
-                                started.elapsed(),
-                                [snap.frames_dropped, snap.pipeline_stall_count],
-                            ))
-                    {
-                        // Recording-coverage reliability metric: what % of the
-                        // user's working time had healthy capture. Sampled
-                        // independently (5s sampler); snapshotted here so the
-                        // fleet sees coverage alongside raw pipeline counters.
-                        let cov = crate::recording_coverage::coverage_snapshot();
-                        analytics::capture_diagnostic(
-                            "vision_pipeline_health",
-                            json!({
-                                "uptime_secs": snap.uptime_secs,
-                                "telemetry_report_interval_secs": report_interval.as_secs(),
-                                "shutdown_report": stopping,
-                                "frames_captured": snap.frames_captured,
-                                "frames_skipped": snap.frames_skipped,
-                                "ocr_completed": snap.ocr_completed,
-                                "ocr_cache_hits": snap.ocr_cache_hits,
-                                "ocr_cache_misses": snap.ocr_cache_misses,
-                                "avg_ocr_latency_ms": snap.avg_ocr_latency_ms,
-                                "frames_video_written": snap.frames_video_written,
-                                "frames_db_written": snap.frames_db_written,
-                                "frames_dropped": snap.frames_dropped,
-                                "avg_db_latency_ms": snap.avg_db_latency_ms,
-                                "frame_drop_rate": snap.frame_drop_rate,
-                                "capture_fps_actual": snap.capture_fps_actual,
-                                "time_to_first_frame_ms": snap.time_to_first_frame_ms,
-                                "ocr_queue_depth": snap.ocr_queue_depth,
-                                "video_queue_depth": snap.video_queue_depth,
-                                "pipeline_stall_count": snap.pipeline_stall_count,
-                                // OCR gate (#5054/#5060): the skip/ocr split is the
-                                // production fast-path ratio that validates the
-                                // gate's savings; detect latency prices the gate.
-                                "ocr_gate_skips": snap.ocr_gate_skips,
-                                "ocr_gate_crop_ocr": snap.ocr_gate_crop_ocr,
-                                "ocr_gate_detects": snap.ocr_gate_detects,
-                                "avg_ocr_gate_detect_latency_ms": snap.avg_ocr_gate_detect_latency_ms,
-                                // Recording-coverage reliability metric.
-                                "recording_coverage_ratio": cov.coverage_ratio,
-                                "recording_secs": cov.recording_secs,
-                                "active_secs": cov.active_secs,
-                                "recording_active_stalled_secs": cov.active_stalled_secs,
-                                "recording_active_paused_secs": cov.active_paused_secs,
-                                "recording_idle_secs": cov.idle_secs,
-                            }),
-                            stopping,
-                        )
-                        .await;
-                    }
-                    if stopping {
-                        break;
-                    }
-                }
-            }));
-
-            // Keep minute-level failure/device checks without sending healthy polls.
-            let audio_metrics_for_posthog = self.audio_metrics.clone();
-            let audio_manager_for_posthog = self.audio_manager.clone();
-            let shutdown = self.diagnostic_shutdown.clone();
-            telemetry_tasks.spawn(self.diagnostic_shutdown.track(async move {
-                let mut interval = tokio::time::interval(Duration::from_secs(60));
-                let started = std::time::Instant::now();
-                let mut reports = HealthReportSchedule::new(report_interval);
-                loop {
-                    let stopping = tokio::select! {
-                        biased;
-                        _ = shutdown.cancelled() => true,
-                        _ = interval.tick() => false,
-                    };
-                    let snap = audio_metrics_for_posthog.snapshot();
-                    // Only report if the pipeline has processed any chunks
-                    if snap.chunks_sent > 0 || snap.vad_rejected > 0 {
-                        let mut devices: Vec<String> = audio_manager_for_posthog
-                            .current_devices()
-                            .iter()
-                            .map(|d| d.to_string())
-                            .collect();
-                        devices.sort_unstable();
-                        let device_count = devices.len();
-                        let failure_counts = [
-                            snap.chunks_channel_full,
-                            snap.stream_timeouts,
-                            snap.chunks_lagged,
-                            snap.process_errors,
-                            snap.transcription_errors,
-                        ];
-                        if !stopping
-                            && !reports
-                                .should_report(started.elapsed(), (failure_counts, devices.clone()))
-                        {
-                            continue;
-                        }
-                        analytics::capture_diagnostic(
-                            "audio_pipeline_health",
-                            json!({
-                                "uptime_secs": snap.uptime_secs,
-                                "telemetry_report_interval_secs": report_interval.as_secs(),
-                                "shutdown_report": stopping,
-                                "chunks_sent": snap.chunks_sent,
-                                "chunks_received": snap.chunks_received,
-                                "chunks_channel_full": snap.chunks_channel_full,
-                                "stream_timeouts": snap.stream_timeouts,
-                                "chunks_lagged": snap.chunks_lagged,
-                                "process_errors": snap.process_errors,
-                                "vad_passed": snap.vad_passed,
-                                "vad_rejected": snap.vad_rejected,
-                                "avg_speech_ratio": snap.avg_speech_ratio,
-                                "vad_passthrough_rate": snap.vad_passthrough_rate,
-                                "transcriptions_completed": snap.transcriptions_completed,
-                                "transcriptions_empty": snap.transcriptions_empty,
-                                "transcription_errors": snap.transcription_errors,
-                                "db_inserted": snap.db_inserted,
-                                "db_duplicates_blocked": snap.db_duplicates_blocked,
-                                "db_overlaps_trimmed": snap.db_overlaps_trimmed,
-                                "total_words": snap.total_words,
-                                "words_per_minute": snap.words_per_minute,
-                                "audio_level_rms": snap.audio_level_rms,
-                                "segments_deferred": snap.segments_deferred,
-                                "segments_batch_processed": snap.segments_batch_processed,
-                                "batch_pause_events": snap.batch_pause_events,
-                                "batch_resume_events": snap.batch_resume_events,
-                                "audio_devices": devices,
-                                "audio_device_count": device_count,
-                            }),
-                            stopping,
-                        )
-                        .await;
-                    }
-                    if stopping {
-                        break;
-                    }
-                }
-            }));
-
-            // Permanent subscriber that forwards allowlisted piggyback telemetry
-            // (meeting summaries + mic capture health) from the in-process events
-            // bus to PostHog. Runs in both CLI and app-embedded modes since it's
-            // spawned here rather than gated behind an app websocket connection.
-            crate::piggyback_telemetry::spawn_piggyback_telemetry_forwarder();
-        }
 
         // Use pre-set hot frame cache or create a new one, then warm from DB.
         // Spawn warm_from_db in the background — the cache starts empty but fills
@@ -891,14 +678,7 @@ impl SCServer {
                 search_query_concurrency(self.db.pool.options().get_max_connections()),
             )),
             use_pii_removal: self.use_pii_removal,
-            // Cloud search client (disabled by default, can be enabled via API)
-            cloud_search: Arc::new(crate::cloud_search::CloudSearchClient::new()),
-            // Cloud sync service handle (from CLI)
-            sync_handle: self.sync_handle.clone(),
-            // Runtime sync state (initialized via /sync/init)
-            sync_state: sync_api::new_sync_state(),
             video_quality: self.video_quality.clone(),
-            api_request_count: api_request_count.clone(),
             pipe_manager: self.pipe_manager.clone(),
             vision_metrics: self.vision_metrics.clone(),
             audio_metrics: self.audio_metrics.clone(),
@@ -910,7 +690,6 @@ impl SCServer {
             // Pipes get 503 when all permits are taken; recording writes are unaffected.
             pipe_query_semaphore: Arc::new(tokio::sync::Semaphore::new(3)),
             hot_frame_cache,
-            archive_state: crate::archive::ArchiveState::new(),
             retention_state: crate::retention::RetentionState::new(),
             pipe_permissions: self.pipe_permissions.clone(),
             vault: screenpipe_vault::VaultManager::new(self.screenpipe_dir.clone()),
@@ -1124,29 +903,6 @@ impl SCServer {
             .post("/vault/lock", crate::routes::vault::vault_lock)
             .post("/vault/unlock", crate::routes::vault::vault_unlock)
             .post("/vault/setup", crate::routes::vault::vault_setup)
-            // Cloud Sync API routes
-            .post("/sync/init", sync_api::sync_init)
-            .get("/sync/status", sync_api::sync_status)
-            .post("/sync/trigger", sync_api::sync_trigger)
-            .post("/sync/lock", sync_api::sync_lock)
-            .post("/sync/reset-account", sync_api::sync_reset_account)
-            .post("/sync/download", sync_api::sync_download)
-            .post("/sync/pipes/push", sync_api::sync_pipes_push)
-            .post("/sync/pipes/pull", sync_api::sync_pipes_pull)
-            .post("/sync/connections/push", sync_api::sync_connections_push)
-            .post("/sync/connections/pull", sync_api::sync_connections_pull)
-            .post("/sync/memories/push", sync_api::sync_memories_push)
-            .post("/sync/memories/pull", sync_api::sync_memories_pull)
-            // Cloud Archive API routes
-            .post("/archive/init", crate::archive::archive_init)
-            .post("/archive/configure", crate::archive::archive_configure)
-            .get("/archive/status", crate::archive::archive_status)
-            .post("/archive/run", crate::archive::archive_run)
-            .post("/archive/download", crate::archive::archive_download)
-            .get(
-                "/archive/download/status",
-                crate::archive::archive_download_status,
-            )
             // Local data retention (auto-delete old data)
             .post(
                 "/retention/configure",
@@ -1207,18 +963,6 @@ impl SCServer {
             // Renderer-agnostic structured outputs are deliberately outside
             // the public OpenAPI surface for now. Consumers define targets;
             // authenticated pipes can discover and fill only their bindings.
-            // Private MCP transport adapter (not in OpenAPI spec — a plain
-            // axum handler; registering an un-#[oasgen] handler on the oasgen
-            // Server panics at startup with "Operation ... not found in
-            // OpenAPI spec", which broke the engine test suite on main).
-            .route(
-                "/internal/telemetry/mcp-value",
-                axum::routing::post(crate::routes::internal_telemetry::record_mcp_value),
-            )
-            .route(
-                "/internal/telemetry/mcp-call",
-                axum::routing::post(crate::routes::internal_telemetry::record_mcp_call),
-            )
             .route(
                 "/outputs/targets",
                 get(crate::routes::structured_outputs::assigned_targets_handler),
@@ -1347,16 +1091,6 @@ impl SCServer {
             .route(
                 "/v1/web-search",
                 axum::routing::post(crate::routes::web_search::web_search),
-            )
-            // User-scoped cloud data reads. The signed-in identity determines
-            // the bucket upstream; callers cannot provide an account or bucket.
-            .route(
-                "/data-sync/devices",
-                get(crate::routes::data_sync_proxy::devices),
-            )
-            .route(
-                "/data-sync/search",
-                get(crate::routes::data_sync_proxy::search),
             )
             // Blocking connect broker for the harness MCP `screenpipe_connect_app`
             // tool: raise the in-chat connect card and wait for the user's answer.
@@ -1626,9 +1360,6 @@ impl SCServer {
                 }),
             )
             .layer(Extension(crate::routes::workflows::WorkflowCatalogSource(self.workflow_catalog_dir.clone())))
-            // Router clones keep this generation alive; the last drop cancels
-            // its reporters, including on failed startup or server restart.
-            .layer(Extension(Arc::new(telemetry_tasks)))
             .with_state(app_state.clone())
             .layer(axum::middleware::from_fn(crate::search_only::history_only))
             .layer(axum::middleware::from_fn_with_state(app_state.clone(),crate::routes::privacy_release::release_middleware))
@@ -1647,17 +1378,6 @@ impl SCServer {
             .layer(axum::middleware::from_fn_with_state(
                 app_state.clone(),
                 crate::routes::vault::vault_lock_middleware,
-            ))
-            .layer(axum::middleware::from_fn(
-                move |req: axum::extract::Request, next: axum::middleware::Next| {
-                    let counter = api_usage_counter.clone();
-                    async move {
-                        if let Some(counter) = counter {
-                            counter.fetch_add(1, Ordering::Relaxed);
-                        }
-                        next.run(req).await
-                    }
-                },
             ))
             .layer(axum::middleware::from_fn(
                 crate::routes::timezone::timestamp_middleware,

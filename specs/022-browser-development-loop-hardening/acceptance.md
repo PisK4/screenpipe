@@ -219,3 +219,10 @@ env -u SCREENPIPE_I18N_SNAPSHOT -u SCREENPIPE_LOCAL_API_KEY SCREENPIPE_WEB_PORT=
 合并前从 App 目录重新执行 T008 列出的完整八文件 Vitest、`bun test lib/events/__tests__/bus.test.ts`、`bun test scripts/dev-web.test.ts` 与 `bun run typecheck`：全部退出 0，分别为 **8 文件 / 142 项通过（3.96s）**、**21 项 / 31 assertions 通过（198ms）**、**24 项 / 43 assertions 通过（8.50s）**及类型检查通过。`git diff --check` 退出 0；当前切片与 `Master-2` 的提交基线仍同为本页 SHA，复验未引入生成物或额外文件。已有真实 Chromium 及双实例证据未重跑，源码未变。
 
 目标 `Master-2` 由主 checkout 占用；当前会话的 worktree 隔离保护拒绝跨目录检查，尚未核实目标工作树的未提交改动。不得以移动分支指针、覆盖工作区或跨会话代执行绕过该保护；实际合并须先在获准的目标工作树检查状态。
+
+### 同步并行集成更新后的复验
+
+- 本轮切片先提交为 `ede199cd684fcf1d2e32d198123989a69cf69438`。随后发现 `Master-2` 已推进到 `950a19b9139470612c9df667534c772eaed30109`（SDD 007 集成），因此在自己的切片中执行 `git merge --no-commit Master-2`；自动合并成功、无未解决冲突。保留新基线的 enterprise mock/测试删除、本地化说明及依赖移除，同时保留 022 的端口、完整 Connections fixture 和存储租期改动。
+- 从 App 目录执行 `bun install --offline --frozen-lockfile --ignore-scripts`，退出 0，按新锁文件调整依赖；再运行上文 T008 的完整八文件 Vitest、`bun test lib/events/__tests__/bus.test.ts`、`bun test scripts/dev-web.test.ts` 与 `bun run typecheck`，均退出 0。结果分别为 **8 文件 / 140 项通过（3.34s）**、**21 项 / 31 assertions 通过（189ms）**、**24 项 / 43 assertions 通过（3.17s）**和类型检查通过。140 与旧 142 的差异来自新基线删除的 enterprise fixture 与 organization-policy 两项测试，非本轮跳过或丢失用例。
+- `git diff --cached Master-2 --check` 退出 0，相对新集成基线的切片仍为上述 14 个文件。整体同步差异的 `git diff --cached --check` 报告新基线带入的四处既有尾随空白（privacy-section.tsx、recording-settings.tsx、tray.rs、semantic_worker.rs），未为本轮合并改动无关文件。
+- 本次同步仅更新自己的 `fix/browser-mock-feedback-followup`；没有推进 `Master-2`。旧 Chromium 和双实例证据保持原基线历史，不声称已经在 `950a19b91` 重跑；本次真实端口占用检查包含在 24 项启动合同中。实际向集成分支合并仍受上述工作树隔离保护阻塞。

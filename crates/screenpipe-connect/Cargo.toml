@@ -30,14 +30,6 @@ screenpipe-core = { path = "../screenpipe-core" }
 screenpipe-secrets = { path = "../screenpipe-secrets" }
 screenpipe-vault = { path = "../screenpipe-vault" }
 tracing = { workspace = true }
-# NOTE: dropped the `rsa` feature — it pulls `rsa = "0.10.0-rc.12"` which
-# has a `match`-arm type error against the pinned `pkcs8 = 0.11`. Ring
-# already covers Ed25519 and ECDSA SSH keys, which is what every modern
-# host accepts; if a user genuinely needs RSA SSH key support, re-enable
-# this feature and pin `rsa` to a version compatible with the resolved
-# `pkcs8`. v2.4.170 left this broken on a pristine cargo check.
-russh = { version = "0.62", default-features = false, features = ["ring", "flate2"] }
-russh-sftp = "2.1"
 dirs = { workspace = true }
 chrono = { workspace = true }
 chrono-tz = "0.10"

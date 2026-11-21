@@ -38,12 +38,7 @@ vi.mock("@/components/notification-bell", () => ({ NotificationBell: () => null 
 vi.mock("@/components/pipe-store-submission", () => ({
   PipeStoreSubmissionDialog: () => null,
 }));
-vi.mock("@/lib/stores/feedback-store", () => ({
-  useFeedbackStore: () => vi.fn(),
-}));
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }));
-vi.mock("posthog-js", () => ({ default: { capture: vi.fn() } }));
-
 function jsonResponse(data: unknown, status = 200): Response {
   return {
     ok: status >= 200 && status < 300,

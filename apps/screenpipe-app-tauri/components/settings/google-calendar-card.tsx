@@ -17,7 +17,6 @@ import {
 import { commands } from "@/lib/utils/tauri";
 import { notifyConnectionsUpdated } from "@/lib/connections-events";
 import { toast } from "@/components/ui/use-toast";
-import posthog from "posthog-js";
 import { dismissCalendarNudge } from "@/lib/calendar-nudge";
 import { localFetch } from "@/lib/api";
 import { GoogleOAuthUnverifiedAppHint } from "./google-oauth-unverified-app-hint";
@@ -162,7 +161,6 @@ export function GoogleCalendarCard({ onConnected, onDisconnected }: { onConnecte
     try {
       const res = await commands.oauthConnect("google-calendar", null, null);
       if (res.status === "ok" && res.data.connected) {
-        posthog.capture("google_calendar_connected");
         await fetchStatus();
         notifyConnectionsUpdated();
         onConnected?.();
@@ -198,7 +196,6 @@ export function GoogleCalendarCard({ onConnected, onDisconnected }: { onConnecte
       if (!result.data) throw new Error(ui("Disconnect was not completed. Please try again."));
       setAccounts(remainingAccounts);
       await fetchStatus();
-      posthog.capture("google_calendar_disconnected");
       notifyConnectionsUpdated();
       if (remainingAccounts.length === 0) {
         onDisconnected?.();

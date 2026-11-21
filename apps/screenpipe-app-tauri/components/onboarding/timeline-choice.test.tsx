@@ -17,7 +17,6 @@ import TimelineChoice from "./timeline-choice";
 const mocks = vi.hoisted(() => ({
   updateSettings: vi.fn().mockResolvedValue(undefined),
   settings: { deviceTier: undefined as string | null | undefined },
-  capture: vi.fn(),
 }));
 
 vi.mock("@/lib/hooks/use-settings", () => ({
@@ -25,12 +24,6 @@ vi.mock("@/lib/hooks/use-settings", () => ({
     settings: mocks.settings,
     updateSettings: mocks.updateSettings,
   }),
-}));
-
-vi.mock("posthog-js", () => ({
-  default: {
-    capture: mocks.capture,
-  },
 }));
 
 describe("TimelineChoice", () => {
@@ -115,15 +108,6 @@ describe("TimelineChoice", () => {
     expect(mocks.updateSettings).toHaveBeenCalledWith({
       disableScreenshots: false,
     });
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "onboarding_timeline_choice",
-      expect.objectContaining({
-        capture_choice_version: 2,
-        screenshots_enabled: true,
-        device_tier: "low",
-        followed_recommendation: false,
-      }),
-    );
     expect(handleNextSlide).toHaveBeenCalledTimes(1);
   });
 
@@ -142,10 +126,6 @@ describe("TimelineChoice", () => {
     expect(handleNextSlide).not.toHaveBeenCalled();
     expect(await screen.findByRole("alert")).toHaveTextContent(
       /couldn't save that choice/i,
-    );
-    expect(mocks.capture).toHaveBeenCalledWith(
-      "onboarding_timeline_choice_failed",
-      { stage: "persist" },
     );
   });
 

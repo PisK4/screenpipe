@@ -7,11 +7,9 @@
 import { T, useGT } from "gt-react";
 import React, { useEffect, useRef, useCallback } from "react";
 import { useSettings } from "@/lib/hooks/use-settings";
-import { useEnterpriseBuildStatus } from "@/lib/hooks/use-is-enterprise-build";
 import { LOCAL_EDITION } from "@/lib/local-edition";
 import { toast } from "@/components/ui/use-toast";
 import { ToastAction } from "@/components/ui/toast";
-import posthog from "posthog-js";
 import { commands } from "@/lib/utils/tauri";
 import { PROD_WEB_BASE, screenpipeWebBase, screenpipeWebUrl } from "@/lib/web-url";
 
@@ -136,8 +134,8 @@ function cloudRequestFullHost(url: string): string | null {
 // endpoints). This is what the fetch interceptor keys its sign-out on.
 //
 // The session authority is wherever the app actually authenticates. When
-// NEXT_PUBLIC_SCREENPIPE_WEB_URL repoints the app (baked enterprise build,
-// Vercel preview, local control plane), THAT deployment minted the token and
+// NEXT_PUBLIC_SCREENPIPE_WEB_URL repoints the app (Vercel preview, local
+// control plane), THAT deployment minted the token and
 // only its 401s may clear it — a 401 from prod screenpipe.com then just means
 // "prod doesn't know this token" (it never did) and must not sign the user
 // out. This bit every baked local build: any straggler call site still
@@ -147,7 +145,7 @@ function cloudRequestFullHost(url: string): string | null {
 // auth (a bad/expired token silently degrades to the anonymous tier) and returns
 // 401 (anonymous-tier `/v1/messages`) and 403 (`model_not_allowed` / entitlement)
 // for reasons that are NOT session expiry. Treating a gateway 401/403 as a
-// sign-out nulled the whole user and looped enterprise users through onboarding
+// sign-out nulled the whole user and looped users through onboarding
 // after an auto-update (SCR-132). Session validity lives on the website, not the
 // inference subdomain.
 export function isScreenpipeAuthApi(
@@ -170,8 +168,7 @@ export function isScreenpipeAuthApi(
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const { settings, updateSettings, loadUser } = useSettings();
-  const { isEnterprise, resolved } = useEnterpriseBuildStatus();
-  const cloudAccountEnabled = !LOCAL_EDITION || (resolved && isEnterprise);
+  const cloudAccountEnabled = !LOCAL_EDITION;
   const tokenRef = useRef(settings.user?.token);
   tokenRef.current = cloudAccountEnabled ? settings.user?.token : null;
 
@@ -179,14 +176,6 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     async (context?: { source?: string; status?: number | null }) => {
       if (!tokenRef.current) return; // already signed out
       console.warn("auth-guard: session expired, clearing");
-      // Capture WHY the session dropped so a transient post-update 401 (token
-      // briefly invalid while the encrypted secret store re-hydrates) can be
-      // told apart from a real sign-out. Without this the Bungalow enterprise
-      // post-update loop (SCR-132) is invisible in PostHog.
-      posthog.capture("session_expired", {
-        source: context?.source ?? "verify_token",
-        status: context?.status ?? null,
-      });
       // A verified 401 is not a hydration failure. Clear the entire account
       // so the persisted id cannot masquerade as an indefinitely pending token.
       await updateSettings({ user: null as any });
@@ -317,12 +306,6 @@ export function installAuthInterceptor(
           apiHost = u.host;
           apiPath = u.pathname;
         } catch {}
-        posthog.capture("session_expired", {
-          source: "fetch_interceptor",
-          status: res.status,
-          api_host: apiHost,
-          api_path: apiPath,
-        });
         await clearSession();
         showSignedOutToast();
       }

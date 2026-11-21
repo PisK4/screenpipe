@@ -535,41 +535,6 @@ struct HealthCheckResponse {
     schedule_paused: bool,
 }
 
-#[cfg(feature = "enterprise-support")]
-fn recording_requirements(
-    app: &tauri::AppHandle,
-) -> Option<crate::enterprise::recording_coverage::Requirements> {
-    // Read the same saved capture configuration used by build_config, without
-    // creating directories, migrating settings, or changing capture controls.
-    let raw = crate::store::get_store(app, None).ok()?.get("settings")?;
-    recording_requirements_from_settings(raw)
-}
-
-#[cfg(feature = "enterprise-support")]
-fn recording_requirements_from_settings(
-    raw: serde_json::Value,
-) -> Option<crate::enterprise::recording_coverage::Requirements> {
-    let config: screenpipe_config::RecordingSettings = serde_json::from_value(raw).ok()?;
-    Some(crate::enterprise::recording_coverage::Requirements {
-        screen: !config.disable_vision,
-        audio: !config.disable_audio && !config.audio_capture_mode.eq_ignore_ascii_case("disabled"),
-        meetings_only: config.audio_capture_mode == "meetings-only",
-        record_while_locked: config.record_while_locked,
-        schedule_paused: config.schedule_enabled
-            && screenpipe_engine::schedule_monitor::current_record_mode(&config.schedule_rules)
-                .is_none(),
-    })
-}
-
-#[cfg(feature = "enterprise-support")]
-fn recording_audio_reason(health: &HealthCheckResponse) -> Option<&str> {
-    health
-        .capture_status
-        .as_ref()
-        .map(|s| s.status.as_str())
-        .or(health.audio_reason.as_deref())
-}
-
 #[derive(Debug, Deserialize)]
 struct NativeAudioCaptureStatus {
     status: String,
@@ -949,8 +914,6 @@ fn decide_status(
 struct EngineRespawnCheck {
     /// Capture is supposed to be running (vs a deliberate stop).
     wants_recording: bool,
-    /// Active subscription / dev build — don't respawn a lapsed install.
-    entitled: bool,
     /// The server was up at some point, or DB startup is awaiting access.
     ever_connected: bool,
     database_retry: bool,
@@ -983,7 +946,6 @@ impl EngineRespawnCheck {
     /// server — and the per-window respawn budget isn't spent.
     fn should_respawn(&self) -> bool {
         self.wants_recording
-            && self.entitled
             && (self.ever_connected || self.database_retry)
             && self.past_startup_grace
             && !self.in_restart_grace
@@ -1125,11 +1087,6 @@ fn respawn_engine_if_crashed(
         wants_recording: app
             .try_state::<crate::recording::RecordingState>()
             .map(|s| s.capture_intended())
-            .unwrap_or(false),
-        entitled: crate::store::SettingsStore::get(app)
-            .ok()
-            .flatten()
-            .map(|s| crate::recording::recording_access_allowed(app, &s))
             .unwrap_or(false),
         ever_connected,
         database_retry,
@@ -1459,9 +1416,6 @@ pub async fn start_health_check(app: tauri::AppHandle) -> Result<()> {
     // One notification per hard-failure run (see the `>=` + latch rationale
     // at the notification site).
     let mut vision_hard_notified = false;
-    // One detected/recovered analytics pair per incident run, independent of
-    // the notification setting (which defaults off).
-    let mut stall_reported = false;
     let mut vision_progress = VisionProgressTracker::default();
     let mut ocr_unavailable_latch = OcrUnavailableLatch::default();
     let mut last_audio_notification: Option<Instant> = None;
@@ -1507,8 +1461,6 @@ pub async fn start_health_check(app: tauri::AppHandle) -> Result<()> {
                 vision_progress = VisionProgressTracker::default();
             }
 
-            #[cfg(feature = "enterprise-support")]
-            let coverage_generation = crate::enterprise::recording_coverage::generation();
             let health_result = check_health(&app, &client).await;
 
             if matches!(
@@ -1579,53 +1531,6 @@ pub async fn start_health_check(app: tauri::AppHandle) -> Result<()> {
             } else {
                 (None, false, false)
             };
-            #[cfg(feature = "enterprise-support")]
-            if crate::enterprise::recording_events::is_bound() {
-                let measurement = health_result.as_ref().ok().map(|h| {
-                    crate::enterprise::recording_coverage::Measurement {
-                        frame: h.frame_status.as_deref(),
-                        audio: h.audio_status.as_deref(),
-                        vision_reason: h.vision_reason.as_deref(),
-                        audio_reason: recording_audio_reason(h),
-                        persistence_failed: persistence_failure_confirmed(h),
-                        schedule_paused: h.schedule_paused,
-                        protected_content: h.drm_content_paused,
-                    }
-                });
-                // File persistence runs off the health/capture executor. No per-frame hook.
-                let sleep = screenpipe_engine::sleep_monitor::observed_sleep();
-                let environment = crate::enterprise::recording_coverage::Environment {
-                    requirements: recording_requirements(&app),
-                    locked: screenpipe_engine::sleep_monitor::screen_is_locked(),
-                    suspended: screenpipe_engine::sleep_monitor::system_is_suspended()
-                        || sleep.is_some_and(|(_, end)| end == 0),
-                    sleep: sleep
-                        .and_then(|(start, end)| {
-                            Some((
-                                chrono::DateTime::from_timestamp_millis(start)?,
-                                chrono::DateTime::from_timestamp_millis(end)?,
-                            ))
-                        })
-                        .filter(|(start, end)| end > start),
-                };
-                let samples = crate::enterprise::recording_coverage::sample(
-                    measurement,
-                    capture_running,
-                    capture_intended,
-                    environment,
-                    coverage_generation,
-                    HEALTH_POLL_INTERVAL + HEALTH_REQUEST_TIMEOUT,
-                    crate::enterprise_sync::NATIVE_POLICY_POLL_INTERVAL,
-                );
-                if !samples.is_empty() {
-                    let _ = tokio::task::spawn_blocking(move || {
-                        for sample in samples {
-                            sample.persist();
-                        }
-                    })
-                    .await;
-                }
-            }
             // Clamp the flag so a leaked atomic / contended capture lock can't
             // pin the tray on "Starting…" forever while capture is actually
             // flowing (see START_PIN_CEILING).
@@ -1968,36 +1873,6 @@ pub async fn start_health_check(app: tauri::AppHandle) -> Result<()> {
                                 recovered_after
                             );
                         }
-                        if stall_reported {
-                            stall_reported = false;
-                            send_capture_stall_event(
-                                &app,
-                                "capture_stall_recovered",
-                                json!({
-                                    "stale_checks": recovered_after,
-                                    "user_active": user_active,
-                                }),
-                            );
-                        }
-                    }
-
-                    // Fleet visibility for the gone-silent stall, emitted on the
-                    // confirmation edge and NOT gated on `show_restart_notifications`:
-                    // that setting defaults off, so gating here would undercount the
-                    // incident to near zero. Content-free — stage name, ages and a
-                    // presence flag only, never window titles, app names or pixels.
-                    if !stall_reported && stale_tier.confirmed() {
-                        stall_reported = true;
-                        send_capture_stall_event(
-                            &app,
-                            "capture_stall_detected",
-                            json!({
-                                "stale_checks": stale_tier.consecutive(),
-                                "user_active": user_active,
-                                "loop_stage": health.loop_stage.clone(),
-                                "loop_stage_age_secs": health.loop_stage_age_secs,
-                            }),
-                        );
                     }
 
                     // After wake from sleep, reset stall counters and notification
@@ -2175,24 +2050,6 @@ async fn show_port_conflict_notification(app: &tauri::AppHandle, error_msg: &str
         .map_err(|e| anyhow::anyhow!(e))
 }
 
-/// Report a capture-stall incident edge to analytics.
-///
-/// Deliberately NOT gated on `show_restart_notifications`: that setting
-/// defaults off, so gating here would undercount the incident to near zero and
-/// leave us unable to answer "how many users hit this". Respects the user's
-/// analytics opt-out, which `AnalyticsManager::send_event` already enforces.
-///
-/// Payload is content-free by construction: a stage name from a fixed enum,
-/// integer ages and a presence flag. No window titles, app names, monitor
-/// names, paths or pixels.
-fn send_capture_stall_event(app: &tauri::AppHandle, event: &'static str, props: serde_json::Value) {
-    let Some(analytics) = app.try_state::<std::sync::Arc<crate::analytics::AnalyticsManager>>()
-    else {
-        return;
-    };
-    analytics.send_event_nonblocking(event, Some(props));
-}
-
 /// Show a notification telling the user that capture has stalled, with a restart button.
 /// Skips showing if the main overlay panel is visible — the notification panel
 /// steals focus and causes a deadlock with the overlay's focus-loss handler.
@@ -2271,39 +2128,6 @@ async fn check_health(
 
 #[cfg(test)]
 mod tests {
-    #[cfg(feature = "enterprise-support")]
-    #[test]
-    fn recording_policy_requirements_are_independent_of_health_and_accept_no_invalid_fallback() {
-        let mut settings = screenpipe_config::RecordingSettings::default();
-        settings.disable_vision = true;
-        settings.disable_audio = true;
-        settings.schedule_enabled = true;
-        settings.schedule_rules.clear();
-        let policy =
-            super::recording_requirements_from_settings(serde_json::to_value(settings).unwrap())
-                .unwrap();
-        assert!(!policy.screen);
-        assert!(!policy.audio);
-        assert!(policy.schedule_paused);
-        assert!(super::recording_requirements_from_settings(
-            serde_json::json!({"disableVision":"invalid"})
-        )
-        .is_none());
-    }
-    #[cfg(feature = "enterprise-support")]
-    #[test]
-    fn recording_audio_reason_uses_the_actual_engine_response_shape() {
-        let health: super::HealthCheckResponse = serde_json::from_value(serde_json::json!({
-            "status":"healthy", "frame_status":"ok", "audio_status":"waiting_for_meeting",
-            "audio_capture_mode":"meetings-only", "capture_status":{"status":"waiting_for_meeting"}
-        }))
-        .unwrap();
-        assert_eq!(
-            super::recording_audio_reason(&health),
-            Some("waiting_for_meeting")
-        );
-    }
-
     use super::*;
 
     #[tokio::test]
@@ -4409,7 +4233,6 @@ mod tests {
     fn crash_baseline() -> EngineRespawnCheck {
         EngineRespawnCheck {
             wants_recording: true,
-            entitled: true,
             ever_connected: true,
             database_retry: false,
             past_startup_grace: true,
@@ -4443,15 +4266,6 @@ mod tests {
         // wants_recording = false → deliberate stop (incl. the tray "stop").
         assert!(!EngineRespawnCheck {
             wants_recording: false,
-            ..crash_baseline()
-        }
-        .should_respawn());
-    }
-
-    #[test]
-    fn never_respawns_when_not_entitled() {
-        assert!(!EngineRespawnCheck {
-            entitled: false,
             ..crash_baseline()
         }
         .should_respawn());

@@ -52,16 +52,8 @@ vi.mock("@/components/thinking-level-selector", () => ({
   ThinkingLevelSlider: () => <div data-testid="mock-inline-effort" />,
 }));
 vi.mock("@/components/usage/usage-popover", () => ({
-  UsagePopover: ({
-    activePreset,
-    sessionId,
-  }: {
-    activePreset?: AIPreset | null;
-    sessionId: string | null;
-  }) => (
-    <div data-testid="mock-usage-preset">
-      {activePreset?.id ?? "none"}|{sessionId ?? "none"}
-    </div>
+  UsagePopover: ({ sessionId }: { sessionId: string | null }) => (
+    <div data-testid="mock-usage-preset">{sessionId ?? "none"}</div>
   ),
 }));
 
@@ -413,7 +405,7 @@ describe("ComposerControlsRow", () => {
     );
     expect(screen.queryByTestId("mock-inline-effort")).not.toBeInTheDocument();
     expect(screen.getByTestId("mock-usage-preset")).toHaveTextContent(
-      "codex|chat-1",
+      "chat-1",
     );
 
     rerender(
@@ -441,7 +433,7 @@ describe("ComposerControlsRow", () => {
       "claude-acp",
     );
     expect(screen.getByTestId("mock-usage-preset")).toHaveTextContent(
-      "claude|chat-1",
+      "chat-1",
     );
 
     const nativeProviders: AIPreset["provider"][] = [
@@ -479,7 +471,7 @@ describe("ComposerControlsRow", () => {
       expect(screen.getByTestId("mock-inline-effort")).toBeInTheDocument();
       expect(screen.queryByTestId("mock-effort-trigger")).not.toBeInTheDocument();
       expect(screen.getByTestId("mock-usage-preset")).toHaveTextContent(
-        `${provider}|chat-1`,
+        "chat-1",
       );
     }
   });

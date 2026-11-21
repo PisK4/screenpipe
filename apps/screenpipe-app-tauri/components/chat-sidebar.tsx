@@ -50,8 +50,7 @@ import {
   Terminal,
   MoreHorizontal,
   GitBranch,
-  LockKeyhole,
-} from "lucide-react";
+  } from "lucide-react";
 import { ChatActionMenuItems, CHAT_MENU_CLASS, handleChatMenuShortcut } from "@/components/chat/chat-action-menu";
 import { usePlatform } from "@/lib/hooks/use-platform";
 import { emit, listen } from "@tauri-apps/api/event";
@@ -374,12 +373,7 @@ function persistDeletedPipeExecutionIds(ids: Set<string>): void {
 interface ChatSidebarProps {
   className?: string;
   onViewAll?: () => void;
-  /** When set, every chat except this conversation remains visible but inert. */
-  allowedConversationId?: string | null;
 }
-
-const ChatSidebarAllowedConversationContext =
-  React.createContext<string | null | undefined>(undefined);
 
 function readCollapsedPref(key: string, defaultValue = false): boolean {
   try {
@@ -483,13 +477,11 @@ function useQueueDepths(): Map<string, number> {
 export function ChatSidebar({
   className,
   onViewAll,
-  allowedConversationId,
 }: ChatSidebarProps) {
   const uiLanguage = useLocale();
 
   const uiMessages = useMessages();
   const ui = useGT();
-  const conversationRestrictionActive = allowedConversationId !== undefined;
   const currentId = useChatStore(selectDisplayedChatId);
   // Reactive group key for the current session — re-evaluates when the
   // session appears in the store (handles the race where currentId is set
@@ -1791,9 +1783,6 @@ export function ChatSidebar({
         if (openConversationMenuId) setOpenConversationMenuId(null);
       }}
     >
-      <ChatSidebarAllowedConversationContext.Provider
-        value={allowedConversationId}
-      >
       <div className="flex flex-col gap-1">
         <div className="min-h-0 flex flex-col">
           {pinned.length > 0 && (
@@ -1838,7 +1827,6 @@ export function ChatSidebar({
                     <DropdownMenuTrigger asChild>
                       <button
                         type="button"
-                        disabled={conversationRestrictionActive}
                         className="inline-flex h-5 w-5 items-center justify-center rounded hover:bg-muted/40"
                         aria-label={ui("Organize recents")}
                         title={ui("Organize recents")}
@@ -2239,8 +2227,6 @@ export function ChatSidebar({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      </ChatSidebarAllowedConversationContext.Provider>
     </div>
   );
 }
@@ -3087,12 +3073,6 @@ export function SidebarChatRow({
 }: ChatRowProps) {
 
   const ui = useGT();
-  const allowedConversationId = React.useContext(
-    ChatSidebarAllowedConversationContext,
-  );
-  const conversationRestrictionActive = allowedConversationId !== undefined;
-  const interactionDisabled =
-    conversationRestrictionActive && session.id !== allowedConversationId;
   const isLive =
     session.status === "streaming" ||
     session.status === "thinking" ||
@@ -3102,7 +3082,7 @@ export function SidebarChatRow({
   const showCurrentLabel =
     isCurrent && !isLive && !isError && queuedCount === 0;
   const canShowActions =
-    showActions && !disableHover && !conversationRestrictionActive;
+    showActions && !disableHover;
   const activityAt = session.lastUserMessageAt ?? session.updatedAt ?? session.createdAt;
   const now = useMinuteTick(!isLive && !isUnread && !isError && queuedCount === 0);
   const rowLocale = useLocale();
@@ -3182,7 +3162,6 @@ export function SidebarChatRow({
             : tone === "subtle"
               ? "border-transparent sidebar-text-tertiary hover:bg-muted/12"
               : "border-transparent sidebar-text-secondary hover:bg-muted/20",
-        interactionDisabled && "cursor-not-allowed"
       )}
       data-testid={`chat-row-${session.id}`}
       data-current={isCurrent ? "true" : undefined}
@@ -3192,7 +3171,6 @@ export function SidebarChatRow({
         type="button"
         className="min-w-0 flex-1 flex items-center gap-2 text-left disabled:cursor-not-allowed"
         aria-current={isCurrent ? "page" : undefined}
-        disabled={interactionDisabled}
         onClick={() => {
           setOpenConversationMenuId?.(null);
           onSelect(session.id);
@@ -3243,12 +3221,7 @@ export function SidebarChatRow({
               menuOpen && "opacity-0"
             )}
           >
-            {interactionDisabled ? (
-              <LockKeyhole
-                aria-label={ui("Locked during trial")}
-                className="h-3 w-3 text-muted-foreground"
-              />
-            ) : showCurrentLabel ? (
+            {showCurrentLabel ? (
               <span className="text-[9px] font-medium normal-case tracking-[0.08em] text-foreground/70">
                 Current
               </span>

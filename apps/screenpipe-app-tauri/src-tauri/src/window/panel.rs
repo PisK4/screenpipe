@@ -80,17 +80,14 @@ pub fn main_label_for_mode(mode: &str) -> &'static str {
 
 /// Apply the desired macOS activation policy (and keep the tray reachable).
 ///
-/// Default is `Regular` — dock icon and tray both visible. Three cases switch to
+/// Default is `Regular` — dock icon and tray both visible. Two cases switch to
 /// `Accessory` (menu-bar-only "agent" app, no dock icon):
-///   1. enterprise hidden-UI policy, or
-///   2. Headless mode has torn down every webview, or
-///   3. the user opted into `hideDockIcon` in Settings → Display.
+///   1. Headless mode has torn down every webview, or
+///   2. the user opted into `hideDockIcon` in Settings → Display.
 ///
 /// This function only sets the activation policy; it never creates a tray, so
 /// it cannot resurrect one. The tray stays reachable in the cases above because
-/// `tray::enforce_tray_visibility` keeps it unless enterprise tray suppression
-/// is explicitly on — see `is_tray_hidden` for why that is a separate, opt-in
-/// decision rather than a consequence of hidden UI. This is a single explicit
+/// `tray::enforce_tray_visibility` keeps it. This is a single explicit
 /// call (on startup, window close, and when the user toggles the setting) — NOT
 /// the per-tick watchdog toggling that was removed for causing crashes; setting
 /// the policy once on a real event is safe.
@@ -98,12 +95,6 @@ pub fn main_label_for_mode(mode: &str) -> &'static str {
 pub fn reset_to_regular_and_refresh_tray(app: &AppHandle) {
     if !super::window_activation_allowed() {
         info!("Setting activation policy to Accessory (e2e — non-activating test run)");
-        let _ = app.set_activation_policy(tauri::ActivationPolicy::Accessory);
-        return;
-    }
-
-    if crate::enterprise_policy::is_app_ui_hidden() {
-        info!("Setting activation policy to Accessory (enterprise hidden UI mode)");
         let _ = app.set_activation_policy(tauri::ActivationPolicy::Accessory);
         return;
     }

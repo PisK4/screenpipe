@@ -5,13 +5,7 @@
 "use client";
 
 import { StandaloneChat } from "@/components/standalone-chat";
-import { ExperimentalShortcutGuide } from "@/components/shortcut-guide";
 
 export default function ChatPage() {
-	return (
-		<>
-			<ExperimentalShortcutGuide />
-			<StandaloneChat />
-		</>
-	);
+	return <StandaloneChat />;
 }

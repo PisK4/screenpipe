@@ -11,9 +11,6 @@ import React, {
   useState,
 } from "react";
 import dynamic from "next/dynamic";
-import posthog from "posthog-js";
-import { qualifiedValue } from "@/lib/analytics/qualified-value";
-import { onboardingFunnel } from "@/lib/analytics/onboarding-funnel";
 import {
   AlertCircle,
   Check,
@@ -217,59 +214,6 @@ type AiBlockProposal = {
 
 const STARTER_DASHBOARD_ID = "my-dashboard";
 const STARTER_DASHBOARD_TITLE = "My dashboard";
-const LIVE_VIEW_ANALYTICS_SCHEMA_VERSION = 3;
-
-function analyticsErrorType(error: unknown): string {
-  return error instanceof Error ? error.name : "unknown";
-}
-
-function liveViewAnalyticsProperties(
-  targetView: ViewDefinition,
-  dashboardCount: number,
-) {
-  const boundSlots = targetView.slots.filter((slot) => slot.binding);
-  const resultSlots = targetView.slots.filter((slot) => slot.value !== null);
-  const positiveFeedbackBlockCount = targetView.slots.filter(
-    (slot) => slot.feedback?.current?.rating === "up",
-  ).length;
-  const negativeFeedbackBlockCount = targetView.slots.filter(
-    (slot) => slot.feedback?.current?.rating === "down",
-  ).length;
-  return {
-    analytics_schema_version: LIVE_VIEW_ANALYTICS_SCHEMA_VERSION,
-    dashboard_count: dashboardCount,
-    block_count: targetView.slots.length,
-    bound_block_count: boundSlots.length,
-    result_block_count: resultSlots.length,
-    source_pipe_count: new Set(
-      boundSlots
-        .map((slot) => slot.binding?.pipeName)
-        .filter((name): name is string => Boolean(name)),
-    ).size,
-    time_range: targetView.timeRange,
-    has_result: resultSlots.length > 0,
-    all_bound_blocks_have_results:
-      boundSlots.length > 0 && boundSlots.every((slot) => slot.value !== null),
-    reviewed_block_count:
-      positiveFeedbackBlockCount + negativeFeedbackBlockCount,
-    positive_feedback_block_count: positiveFeedbackBlockCount,
-    negative_feedback_block_count: negativeFeedbackBlockCount,
-    is_starter_dashboard: targetView.id === STARTER_DASHBOARD_ID,
-  };
-}
-
-function liveViewResultSignature(targetView: ViewDefinition): string | null {
-  const resultVersions = targetView.slots
-    .flatMap((slot) =>
-      slot.value
-        ? [
-            `${slot.id}:${slot.value.artifactOutputId}:${slot.value.artifactVersion}`,
-          ]
-        : [],
-    )
-    .sort();
-  return resultVersions.length > 0 ? resultVersions.join("|") : null;
-}
 
 const COMPONENTS: Array<{
   value: ViewComponent;
@@ -608,12 +552,7 @@ export function BrainOverview({
   >(null);
   const builderAbortRef = useRef<AbortController | null>(null);
   const builderFeedbackTimerRef = useRef<number | null>(null);
-  const activationViewedRef = useRef(new Set<string>());
   const lastViewedDashboardRef = useRef<string | null>(null);
-  const lastViewedResultRef = useRef<{
-    viewId: string;
-    signature: string;
-  } | null>(null);
   const lastRefreshOutcomeRef = useRef<number | null>(null);
   const emptyStateViewedRef = useRef(new Set<string>());
   // Read inside the refresh callback without making the poll's fresh snapshot
@@ -928,10 +867,6 @@ export function BrainOverview({
           });
           if (starter.status === "ok") {
             loadedViews = [starter.data];
-            posthog.capture("live_view_empty_state_initialized", {
-              ...liveViewAnalyticsProperties(starter.data, 1),
-              empty_state_reason: "first_live_view",
-            });
           } else {
             // A second mount can win the create race in development or after
             // a fast route change. Read back before treating that as a failure.
@@ -957,10 +892,6 @@ export function BrainOverview({
         });
       } catch (loadError) {
         if (!silent) {
-          posthog.capture("live_view_load_failed", {
-            analytics_schema_version: LIVE_VIEW_ANALYTICS_SCHEMA_VERSION,
-            failure_type: analyticsErrorType(loadError),
-          });
           setError(
             loadError instanceof Error
               ? loadError.message
@@ -991,12 +922,6 @@ export function BrainOverview({
     const entry_method =
       lastViewedDashboardRef.current === null ? "initial" : "selection";
     lastViewedDashboardRef.current = view.id;
-    posthog.capture("live_view_viewed", {
-      ...liveViewAnalyticsProperties(view, views.length),
-      entry_method,
-      is_onboarding: Boolean(onboardingActivation),
-      onboarding_goal_category: onboardingActivation?.goalCategory ?? "unknown",
-    });
   }, [onboardingActivation, view, views.length]);
 
   useEffect(() => {
@@ -1009,71 +934,7 @@ export function BrainOverview({
       return;
     }
     emptyStateViewedRef.current.add(view.id);
-    posthog.capture("live_view_empty_state_viewed", {
-      ...liveViewAnalyticsProperties(view, views.length),
-      empty_state_reason:
-        view.id === STARTER_DASHBOARD_ID ? "starter_dashboard" : "no_blocks",
-      template_count: templateKits.length,
-    });
   }, [templateKits.length, templateKitsLoaded, view, views.length]);
-
-  useEffect(() => {
-    if (!view) return;
-    const signature = liveViewResultSignature(view);
-    if (!signature) return;
-
-    const captureVisibleResult = () => {
-      if (document.visibilityState === "hidden") return;
-      const previous = lastViewedResultRef.current;
-      if (previous?.viewId === view.id && previous.signature === signature) {
-        return;
-      }
-      const entryMethod = !previous
-        ? "initial"
-        : previous.viewId === view.id
-          ? "result_updated"
-          : "selection";
-      lastViewedResultRef.current = { viewId: view.id, signature };
-      const freshness = summarizeLiveViewFreshness(
-        view.slots,
-        Date.now(),
-        view.timeRange,
-      );
-      posthog.capture("live_view_result_viewed", {
-        ...liveViewAnalyticsProperties(view, views.length),
-        entry_method: entryMethod,
-        result_data_status: freshness.dataOutsideRange
-          ? "outside_requested_range"
-          : freshness.dataThroughMs === null
-            ? "data_date_unknown"
-            : "within_requested_range",
-        data_age_seconds:
-          freshness.dataThroughMs === null
-            ? null
-            : Math.max(
-                0,
-                Math.floor((Date.now() - freshness.dataThroughMs) / 1000),
-              ),
-        newest_source_check_age_seconds:
-          freshness.newestMs === null
-            ? null
-            : Math.max(0, Math.floor((Date.now() - freshness.newestMs) / 1000)),
-        oldest_source_check_age_seconds:
-          freshness.oldestMs === null
-            ? null
-            : Math.max(0, Math.floor((Date.now() - freshness.oldestMs) / 1000)),
-        is_onboarding: Boolean(onboardingActivation),
-        onboarding_goal_category:
-          onboardingActivation?.goalCategory ?? "unknown",
-      });
-      qualifiedValue.artifactOpened(false);
-    };
-
-    captureVisibleResult();
-    document.addEventListener("visibilitychange", captureVisibleResult);
-    return () =>
-      document.removeEventListener("visibilitychange", captureVisibleResult);
-  }, [onboardingActivation, view, views.length]);
 
   useEffect(() => {
     onViewCountChange?.(views.length);
@@ -1159,16 +1020,6 @@ export function BrainOverview({
             .filter((name): name is string => Boolean(name)),
         ),
       );
-      const analyticsProperties = {
-        ...liveViewAnalyticsProperties(targetView, views.length),
-        trigger,
-        requested_block_count: targetSlots.length,
-        connected_block_count: boundSlots.length,
-        unconfigured_block_count: unconfiguredCount,
-        requested_pipe_count: pipeNames.length,
-        is_onboarding: Boolean(getOnboardingLiveViewActivation(targetView.id)),
-      };
-      posthog.capture("live_view_refresh_requested", analyticsProperties);
       const startedAt = Date.now();
       if (pipeNames.length === 0) {
         setDataRefresh({
@@ -1244,15 +1095,6 @@ export function BrainOverview({
             `live view: could not set a cadence for ${cadenceFailures.join(", ")}; these blocks stay refresh-only`,
           );
         }
-        posthog.capture("live_view_source_cadence_applied", {
-          ...analyticsProperties,
-          scheduled_pipe_count: cadencePlans.filter((plan) => plan.schedule)
-            .length,
-          resumed_pipe_count: cadencePlans.filter((plan) => plan.enable).length,
-          // Non-zero means the cadence write silently failed and the dashboard
-          // is still frozen despite a refresh that reported success.
-          failed_pipe_count: cadenceFailures.length,
-        });
         try {
           const response = await localFetch("/pipes");
           if (response.ok) {
@@ -1373,27 +1215,12 @@ export function BrainOverview({
 
   useEffect(() => {
     if (!onboardingActivation) return;
-    if (!activationViewedRef.current.has(onboardingActivation.viewId)) {
-      activationViewedRef.current.add(onboardingActivation.viewId);
-      posthog.capture("onboarding_live_view_activation_viewed", {
-        goal_category: onboardingActivation.goalCategory,
-        has_result: onboardingHasResult,
-        pipe_count: onboardingPipeNames.length,
-        capture_state: captureReadiness,
-      });
-      onboardingFunnel.brainHandoffViewed(onboardingActivation.goalCategory);
-    }
     if (!onboardingHasResult || onboardingActivation.firstResultAt) return;
     const updated = markOnboardingLiveViewFirstResult(
       onboardingActivation.viewId,
     );
     if (!updated) return;
     setActivationVersion((version) => version + 1);
-    posthog.capture("onboarding_live_view_first_result", {
-      goal_category: onboardingActivation.goalCategory,
-      pipe_count: onboardingPipeNames.length,
-    });
-    onboardingFunnel.firstResultVisible(onboardingActivation.goalCategory);
   }, [
     captureReadiness,
     onboardingActivation,
@@ -1409,10 +1236,6 @@ export function BrainOverview({
       const updated = completeOnboardingLiveViewActivation(view.id);
       if (!updated) return;
       setActivationVersion((version) => version + 1);
-      posthog.capture("onboarding_live_view_activation_completed", {
-        goal_category: onboardingActivation.goalCategory,
-        method,
-      });
     },
     [onboardingActivation, view],
   );
@@ -1437,9 +1260,6 @@ export function BrainOverview({
     }
 
     setOnboardingRetrying(true);
-    posthog.capture("onboarding_live_view_setup_retried", {
-      goal_category: onboardingActivation.goalCategory,
-    });
     try {
       const result = await createOnboardingLiveView({
         goal: onboardingActivation.goal,
@@ -1452,17 +1272,8 @@ export function BrainOverview({
       setView(result.view);
       await refetchPipes();
       setActivationVersion((version) => version + 1);
-      posthog.capture("onboarding_live_view_setup_retry_succeeded", {
-        goal_category: onboardingActivation.goalCategory,
-        pipe_count: result.pipeSlugs.length,
-      });
     } catch (retryError) {
       setActivationVersion((version) => version + 1);
-      posthog.capture("onboarding_live_view_setup_retry_failed", {
-        goal_category: onboardingActivation.goalCategory,
-        failure_reason:
-          retryError instanceof Error ? retryError.name : "unknown",
-      });
       toast({
         title: ui("Setup still needs attention"),
         description:
@@ -1564,24 +1375,6 @@ export function BrainOverview({
       return;
     }
     lastRefreshOutcomeRef.current = dataRefresh.startedAt;
-    posthog.capture("live_view_refresh_completed", {
-      analytics_schema_version: LIVE_VIEW_ANALYTICS_SCHEMA_VERSION,
-      trigger: dataRefresh.trigger,
-      status: dataRefresh.status,
-      time_range: dataRefresh.timeRange,
-      duration_ms: Math.max(0, Date.now() - dataRefresh.startedAt),
-      requested_block_count: dataRefresh.total,
-      connected_block_count: dataRefresh.refreshableTotal,
-      unconfigured_block_count: dataRefresh.unconfiguredCount,
-      requested_pipe_count: dataRefresh.pipeNames.length,
-      refreshed_block_count: dataRefresh.filled,
-      pipe_start_failure_count: dataRefresh.startFailureCount,
-      blocked_reason: dataRefresh.blockedReason ?? null,
-      produced_result: dataRefresh.filled > 0,
-      all_requested_blocks_refreshed:
-        dataRefresh.total > 0 && dataRefresh.filled === dataRefresh.total,
-      is_onboarding: dataRefresh.trigger === "onboarding",
-    });
   }, [dataRefresh]);
 
   const clearTransientState = () => {
@@ -1611,12 +1404,6 @@ export function BrainOverview({
 
   const beginCreate = () => {
     if (views.length >= MAX_DASHBOARDS) {
-      posthog.capture("live_view_action_blocked", {
-        analytics_schema_version: LIVE_VIEW_ANALYTICS_SCHEMA_VERSION,
-        action: "create",
-        reason: "dashboard_limit",
-        dashboard_count: views.length,
-      });
       toast({
         title: ui("Dashboard limit reached"),
         description: ui("Delete a dashboard before creating another. You can keep up to {value1}.", { value1: MAX_DASHBOARDS }),
@@ -1624,20 +1411,10 @@ export function BrainOverview({
       });
       return;
     }
-    posthog.capture("live_view_creation_started", {
-      analytics_schema_version: LIVE_VIEW_ANALYTICS_SCHEMA_VERSION,
-      source: "ai",
-      dashboard_count: views.length,
-    });
     setCreateDashboardOpen(true);
   };
 
   const beginManualCreate = () => {
-    posthog.capture("live_view_creation_started", {
-      analytics_schema_version: LIVE_VIEW_ANALYTICS_SCHEMA_VERSION,
-      source: "manual",
-      dashboard_count: views.length,
-    });
     const now = new Date().toISOString();
     setCreateDashboardOpen(false);
     setDraft({
@@ -1659,9 +1436,6 @@ export function BrainOverview({
 
   const beginEdit = () => {
     if (!view) return;
-    posthog.capture("live_view_customize_started", {
-      ...liveViewAnalyticsProperties(view, views.length),
-    });
     setDraft(copyViewDefinition(view));
     setAiPreview(false);
     setPreviewSource(null);
@@ -1670,14 +1444,6 @@ export function BrainOverview({
   };
 
   const previewTemplate = (kit: BrainViewTemplateKit) => {
-    posthog.capture("live_view_template_previewed", {
-      analytics_schema_version: LIVE_VIEW_ANALYTICS_SCHEMA_VERSION,
-      template_id: kit.id,
-      template_block_count: kit.slots.length,
-      template_pipe_count: kit.pipes.length,
-      dashboard_count: views.length,
-      has_current_view: Boolean(view),
-    });
     const now = new Date().toISOString();
     setDraft({
       id: view?.id ?? "my-overview",
@@ -1727,21 +1493,6 @@ export function BrainOverview({
       });
       return false;
     }
-    const analyticsProperties = {
-      analytics_schema_version: LIVE_VIEW_ANALYTICS_SCHEMA_VERSION,
-      scope: target.scope,
-      operation: target.operation,
-      has_current_view: Boolean(reference),
-      current_block_count: reference?.slots.length ?? 0,
-      has_template_guide: Boolean(template),
-      prompt_length: request.length,
-      execution_surface: "live_view",
-      opened_chat: false,
-    };
-    posthog.capture(
-      "live_view_builder_agent_handoff_started",
-      analyticsProperties,
-    );
 
     const controller = new AbortController();
     builderAbortRef.current = controller;
@@ -1853,16 +1604,6 @@ export function BrainOverview({
             proposals[0].id,
         );
       }
-      posthog.capture("live_view_builder_agent_handoff_completed", {
-        ...analyticsProperties,
-        proposed_block_count: reference
-          ? buildAiBlockProposals(
-              reference,
-              generated,
-              target.scope === "block" ? target.block.id : null,
-            ).length
-          : generated.blocks.length,
-      });
       setBuilderFeedback({ tone: "success", label: ui("Changes ready to review") });
       builderFeedbackTimerRef.current = window.setTimeout(
         () => setBuilderFeedback(null),
@@ -1874,10 +1615,6 @@ export function BrainOverview({
         setBuilderFeedback(null);
         return false;
       }
-      posthog.capture("live_view_builder_agent_handoff_failed", {
-        ...analyticsProperties,
-        failure_type: analyticsErrorType(handoffError),
-      });
       // Quota/rate-limit failures get friendly copy (never the raw gateway
       // body); other errors keep their message, which is already human-scale.
       const quota = presentQuotaError(
@@ -1996,38 +1733,9 @@ export function BrainOverview({
             }
           : current,
       );
-      posthog.capture("live_view_card_feedback", {
-        ...liveViewAnalyticsProperties(view, views.length),
-        action: rating ?? "clear",
-        previous_action: slot.feedback?.current?.rating ?? "none",
-        is_first_feedback: !slot.feedback?.current,
-        component: slot.component,
-        has_pipe: Boolean(slot.binding),
-        has_correction: Boolean(correction?.trim()),
-        is_onboarding: Boolean(onboardingActivation),
-        onboarding_goal_category:
-          onboardingActivation?.goalCategory ?? "unknown",
-      });
-      if (rating === "up" && persistedFeedback.current?.rating === "up") {
-        qualifiedValue.liveViewResultAccepted();
-        if (onboardingActivation) {
-          onboardingFunnel.firstResultAccepted(
-            onboardingActivation.goalCategory,
-            "positive_feedback",
-          );
-        }
-      }
       if (rating) finishOnboardingActivation("feedback");
       return true;
     } catch (feedbackError) {
-      posthog.capture("live_view_card_feedback_failed", {
-        analytics_schema_version: LIVE_VIEW_ANALYTICS_SCHEMA_VERSION,
-        action: rating ?? "clear",
-        component: slot.component,
-        has_pipe: Boolean(slot.binding),
-        has_correction: Boolean(correction?.trim()),
-        failure_type: analyticsErrorType(feedbackError),
-      });
       toast({
         title: ui("Failed to save feedback"),
         description:
@@ -2063,33 +1771,12 @@ export function BrainOverview({
             }
           : current,
       );
-      posthog.capture("live_view_item_action", {
-        ...liveViewAnalyticsProperties(view, views.length),
-        action: request.action,
-        component: slot.component,
-        has_pipe: Boolean(slot.binding),
-        has_correction: Boolean(request.correction?.trim()),
-      });
-      if (qualifiedValue.liveViewItemActionCompleted(request.action)) {
-        if (onboardingActivation) {
-          onboardingFunnel.firstResultAccepted(
-            onboardingActivation.goalCategory,
-            "item_action",
-          );
-        }
-      }
       // The row changes immediately from persisted local state. Reconcile the
       // whole dashboard in the background so metrics, timelines, and context
       // blocks cannot remain out of step with the list.
       void refreshConnectedPipes(view, undefined, "item_changed");
       return true;
     } catch (actionError) {
-      posthog.capture("live_view_item_action_failed", {
-        analytics_schema_version: LIVE_VIEW_ANALYTICS_SCHEMA_VERSION,
-        action: request.action,
-        component: slot.component,
-        failure_type: analyticsErrorType(actionError),
-      });
       toast({
         title: ui("Could not update this item"),
         description:
@@ -2231,13 +1918,6 @@ export function BrainOverview({
       );
       setUndoView(previous);
       setUndoRevision(result.data.revision);
-      posthog.capture("live_view_ai_proposal_applied", {
-        analytics_schema_version: LIVE_VIEW_ANALYTICS_SCHEMA_VERSION,
-        accepted_block_count: accepted.length,
-        rejected_block_count: reviewedProposals.filter(
-          (proposal) => proposal.status === "rejected",
-        ).length,
-      });
       discardAiProposals();
       const changedSlots = result.data.slots.filter(
         (slot) => acceptedById.has(slot.id) && Boolean(slot.binding),
@@ -2336,15 +2016,6 @@ export function BrainOverview({
           slotsToRefresh = changedSlots;
         }
       }
-      posthog.capture("live_view_dashboard_saved", {
-        ...liveViewAnalyticsProperties(
-          result.data,
-          creatingNew ? views.length + 1 : views.length,
-        ),
-        action: creatingNew ? "created" : "replaced",
-        source: saveSource,
-        refresh_requested: slotsToRefresh.length > 0,
-      });
       if (slotsToRefresh.length > 0) {
         void refreshConnectedPipes(
           result.data,
@@ -2353,14 +2024,6 @@ export function BrainOverview({
         );
       }
     } catch (saveError) {
-      posthog.capture("live_view_dashboard_save_failed", {
-        analytics_schema_version: LIVE_VIEW_ANALYTICS_SCHEMA_VERSION,
-        action: intendedAction,
-        source: saveSource,
-        block_count: draft.slots.length,
-        dashboard_count: views.length,
-        failure_type: analyticsErrorType(saveError),
-      });
       toast({
         title: ui("Failed to save Live View"),
         description:
@@ -2390,15 +2053,6 @@ export function BrainOverview({
         displayLabel: `Build “${kit.title}” with the Live View agent`,
       });
       if (!opened) return;
-
-      posthog.capture("live_view_template_agent_handoff", {
-        analytics_schema_version: LIVE_VIEW_ANALYTICS_SCHEMA_VERSION,
-        template_id: kit.id,
-        template_block_count: kit.slots.length,
-        template_pipe_count: kit.pipes.length,
-        destination,
-        dashboard_count: views.length,
-      });
       // A new-dashboard agent run leaves its generated definition in the
       // review preview. Clearing it here would send the user straight back to
       // the empty dashboard after a successful generation. Replacement runs
@@ -2435,17 +2089,8 @@ export function BrainOverview({
       });
       if (result.status === "error") throw new Error(result.error);
       setView(result.data);
-      posthog.capture("live_view_dashboard_action", {
-        ...liveViewAnalyticsProperties(result.data, views.length),
-        action: "renamed",
-      });
       toast({ title: ui("Renamed to {value1}", { value1: result.data.title }) });
     } catch (renameError) {
-      posthog.capture("live_view_dashboard_action_failed", {
-        analytics_schema_version: LIVE_VIEW_ANALYTICS_SCHEMA_VERSION,
-        action: "renamed",
-        failure_type: analyticsErrorType(renameError),
-      });
       toast({
         title: ui("Could not rename dashboard"),
         description:
@@ -2510,12 +2155,6 @@ export function BrainOverview({
       }
       clearTransientState();
       setView(result.data);
-      posthog.capture("live_view_dashboard_saved", {
-        ...liveViewAnalyticsProperties(result.data, views.length + 1),
-        action: "created",
-        source: "duplicate",
-        refresh_requested: true,
-      });
       toast({ title: ui("{value1} created", { value1: result.data.title }) });
       void refreshConnectedPipes(
         result.data,
@@ -2523,14 +2162,6 @@ export function BrainOverview({
         "dashboard_duplicated",
       );
     } catch (duplicateError) {
-      posthog.capture("live_view_dashboard_save_failed", {
-        analytics_schema_version: LIVE_VIEW_ANALYTICS_SCHEMA_VERSION,
-        action: "created",
-        source: "duplicate",
-        block_count: view.slots.length,
-        dashboard_count: views.length,
-        failure_type: analyticsErrorType(duplicateError),
-      });
       toast({
         title: ui("Could not duplicate dashboard"),
         description:
@@ -2561,17 +2192,8 @@ export function BrainOverview({
       setView(next);
       rememberSelectedLiveViewDashboard(next?.id ?? null);
       removeOnboardingLiveViewActivation(deletingId);
-      posthog.capture("live_view_dashboard_deleted", {
-        ...liveViewAnalyticsProperties(view, views.length),
-        dashboard_count_after: nextViews.length,
-      });
       toast({ title: ui("Dashboard deleted") });
     } catch (deleteError) {
-      posthog.capture("live_view_dashboard_action_failed", {
-        analytics_schema_version: LIVE_VIEW_ANALYTICS_SCHEMA_VERSION,
-        action: "deleted",
-        failure_type: analyticsErrorType(deleteError),
-      });
       toast({
         title: ui("Could not delete dashboard"),
         description:
@@ -2607,20 +2229,9 @@ export function BrainOverview({
       );
       setUndoView(null);
       setUndoRevision(null);
-      posthog.capture("live_view_dashboard_saved", {
-        ...liveViewAnalyticsProperties(result.data, views.length),
-        action: "restored",
-        source: "undo",
-        refresh_requested: true,
-      });
       toast({ title: ui("Previous dashboard restored") });
       void refreshConnectedPipes(result.data, undefined, "undo");
     } catch (restoreError) {
-      posthog.capture("live_view_dashboard_action_failed", {
-        analytics_schema_version: LIVE_VIEW_ANALYTICS_SCHEMA_VERSION,
-        action: "restored",
-        failure_type: analyticsErrorType(restoreError),
-      });
       toast({
         title: ui("Could not restore the previous dashboard"),
         description:
@@ -2690,20 +2301,11 @@ export function BrainOverview({
       setView(result.data);
       setUndoView(previousView);
       setUndoRevision(result.data.revision);
-      posthog.capture("live_view_time_range_changed", {
-        ...liveViewAnalyticsProperties(result.data, views.length),
-        previous_time_range: previousView.timeRange,
-      });
       toast({
         title: ui("Showing {value1}", { value1: uiMessages(getLiveViewTimeRangeOption(timeRange).label).toLocaleLowerCase() }),
       });
       void refreshConnectedPipes(result.data, undefined, "time_range");
     } catch (rangeError) {
-      posthog.capture("live_view_dashboard_action_failed", {
-        analytics_schema_version: LIVE_VIEW_ANALYTICS_SCHEMA_VERSION,
-        action: "time_range_changed",
-        failure_type: analyticsErrorType(rangeError),
-      });
       toast({
         title: ui("Could not change the time range"),
         description:
@@ -3465,10 +3067,6 @@ export function BrainOverview({
               )
             }
             onRefresh={() => {
-              posthog.capture("onboarding_live_view_refresh_requested", {
-                goal_category: onboardingActivation.goalCategory,
-                pipe_count: onboardingPipeNames.length,
-              });
               void refreshConnectedPipes(view, undefined, "onboarding");
             }}
             onComplete={() => finishOnboardingActivation("confirmed")}

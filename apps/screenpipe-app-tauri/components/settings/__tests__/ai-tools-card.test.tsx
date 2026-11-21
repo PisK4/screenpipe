@@ -76,8 +76,6 @@ vi.mock("@/lib/ai-tools-mcp", () => ({
 vi.mock("@/lib/hooks/use-hardcoded-tiles", () => hookMocks);
 vi.mock("@/lib/external-agent-skills", () => skillsMocks);
 vi.mock("@tauri-apps/plugin-os", () => ({ platform: () => "macos" }));
-vi.mock("posthog-js", () => ({ default: { capture: vi.fn() } }));
-
 describe("AiToolsCard", () => {
   beforeEach(() => {
     vi.clearAllMocks();

@@ -17,8 +17,6 @@ import {
   Users,
   Mic,
   Bell,
-  BarChart3,
-  Gift,
   ChevronLeft,
   SlidersHorizontal,
   KeyRound,
@@ -45,27 +43,15 @@ import {
   screenSearchIndex,
 } from "@/components/settings/recording-settings";
 import GeneralSettings, { searchIndex as generalSearchIndex } from "@/components/settings/general-settings";
-import { TeamSection, searchIndex as teamSearchIndex } from "@/components/settings/team-section";
 import { DisplaySection, searchIndex as displaySearchIndex } from "@/components/settings/display-section";
 import { PrivacySection, searchIndex as privacySearchIndex } from "@/components/settings/privacy-section";
 import { PermissionsSection, searchIndex as permissionsSearchIndex } from "@/components/settings/permissions-section";
 import { StorageSection, searchIndex as storageSearchIndex } from "@/components/settings/storage-section";
 import { NotificationsSettings, searchIndex as notificationsSearchIndex } from "@/components/settings/notifications-settings";
-import { UsageSection, searchIndex as usageSearchIndex } from "@/components/settings/usage-section";
 import { SpeakersSection, searchIndex as speakersSearchIndex } from "@/components/settings/speakers-section";
 import { ActivitiesSettings, searchIndex as activitiesSearchIndex } from "@/components/settings/activities-settings";
 import { searchIndex as powerSearchIndex } from "@/components/settings/battery-saver-section";
-import { ReferralCard } from "@/components/settings/referral-card";
-import { SettingsSearchInput, SettingsSearchPopover, searchSettingsNav, scrollToSettingsField, type IndexedSettingsField, type SettingsField } from "@/components/settings/settings-search";
-import { ExperimentalShortcutGuide } from "@/components/shortcut-guide";
-
-// Settings search index for the inline ReferralSection defined further down in
-// this file. Lives here because the section itself lives here; same co-location
-// principle as the standalone sections.
-const referralSearchIndex: SettingsField[] = [
-  { label: msg("Invite link", {}), keywords: ["invite", "refer", "promo"] },
-  { label: msg("Free month", {}), keywords: ["discount", "earn"] },
-];
+import { SettingsSearchInput, SettingsSearchPopover, searchSettingsNav, scrollToSettingsField, type IndexedSettingsField } from "@/components/settings/settings-search";
 
 /**
  * Aggregate every section's co-located `searchIndex` export into one flat list,
@@ -89,18 +75,13 @@ const ALL_SETTINGS_FIELDS: IndexedSettingsField[] = [
   ...powerSearchIndex.map((f) => ({ ...f, section: "recording" })),
   ...shortcutsSearchIndex.map((f) => ({ ...f, section: "shortcuts" })),
   ...notificationsSearchIndex.map((f) => ({ ...f, section: "notifications" })),
-  ...usageSearchIndex.map((f) => ({ ...f, section: "usage" })),
   ...privacySearchIndex.map((f) => ({ ...f, section: "privacy" })),
   ...permissionsSearchIndex.map((f) => ({ ...f, section: "permissions" })),
   ...storageSearchIndex.map((f) => ({ ...f, section: "storage" })),
   ...speakersSearchIndex.map((f) => ({ ...f, section: "speakers" })),
-  ...teamSearchIndex.map((f) => ({ ...f, section: "team" })),
   ...accountSearchIndex.map((f) => ({ ...f, section: "account" })),
-  ...referralSearchIndex.map((f) => ({ ...f, section: "referral" })),
 ];
-import { useManagedPolicy } from "@/lib/hooks/use-managed-policy";
 import { usePlatform } from "@/lib/hooks/use-platform";
-import posthog from "posthog-js";
 import { msg, useMessages } from "gt-react";
 import { localizeDefinitions } from "@/lib/i18n/definitions";
 import { LOCAL_EDITION } from "@/lib/local-edition";
@@ -116,10 +97,6 @@ import { LOCAL_EDITION } from "@/lib/local-edition";
  */
 const NAV_LAYOUT_VERSION = "v2-demand-ordered";
 
-function ReferralSection() {
-  return <ReferralCard />;
-}
-
 function SettingsContent() {
 
   const uiMessages = useMessages();
@@ -127,27 +104,19 @@ function SettingsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const fromSection = searchParams.get("from");
-  const { isSectionHidden, isManagedDeployment, isManagedDeploymentResolved } = useManagedPolicy();
-  const cloudAccountVisible = !LOCAL_EDITION || (isManagedDeploymentResolved && isManagedDeployment);
+  const cloudAccountVisible = !LOCAL_EDITION;
   const { isTranslucent } = useSidebarContext();
   const { isMac, isLoading: isPlatformLoading } = usePlatform();
   // macOS TCC recovery only. Non-mac must not see the nav item, search hits,
   // or deep-link content. System Settings permissions are not a Windows/Linux surface.
   const showPermissions = isMac;
 
-  // `ai-settings` shares the legacy `ai` policy key so existing managed
-  // deployments that hide AI continue to hide both destinations.
   const isSettingsSectionHidden = useCallback(
     (sectionId: SettingsSection) => {
       if (sectionId === "permissions" && !showPermissions) return true;
-      const policySection = sectionId === "ai-settings"
-        ? "ai"
-        : sectionId === "audio"
-          ? "recording"
-          : sectionId;
-      return (!cloudAccountVisible && ["account", "team", "referral", "usage"].includes(sectionId)) || isSectionHidden(policySection);
+      return !cloudAccountVisible && sectionId === "account";
     },
-    [cloudAccountVisible, isSectionHidden, showPermissions],
+    [cloudAccountVisible, showPermissions],
   );
 
   // Static default, not the remembered section: callers pass an explicit
@@ -168,16 +137,16 @@ function SettingsContent() {
     if (raw === "connections") router.replace("/?section=connections");
   }, [router]);
 
-  // Enterprise + platform guard: if the active section is hidden by policy or
-  // unavailable on this OS, redirect to the first visible section.
+  // Platform guard: if the active section is unavailable on this OS, redirect
+  // to the first visible section.
   useEffect(() => {
-    if (isPlatformLoading || (LOCAL_EDITION && !isManagedDeploymentResolved)) return;
+    if (isPlatformLoading) return;
     if (!isSettingsSectionHidden(section)) return;
     const fallback =
       ALL_SETTINGS_SECTIONS.find((s) => !isSettingsSectionHidden(s)) ??
       DEFAULT_SETTINGS_SECTION;
     setSection(fallback as SettingsSection);
-  }, [section, isSettingsSectionHidden, isPlatformLoading, isManagedDeploymentResolved, setSection]);
+  }, [section, isSettingsSectionHidden, isPlatformLoading, setSection]);
 
   // Grouping and order follow measured demand — deliberate navigations, i.e.
   // section views minus the forced landing that opens the panel. Two changes
@@ -192,7 +161,7 @@ function SettingsContent() {
   //
   // Group headers cost attention, so six groups collapse to four while keeping
   // every section reachable. Section ids are deliberately unchanged: deep
-  // links, enterprise policy filters and `settings-nav-*` E2E selectors all key
+  // links and `settings-nav-*` E2E selectors all key
   // off the id, not the label.
   const navGroups = [
     {
@@ -216,15 +185,12 @@ function SettingsContent() {
         { id: "activities" as const, label: gt("Activities"), icon: <ListChecks className="h-4 w-4" /> },
         { id: "ai-settings" as const, label: gt("AI features"), icon: <SlidersHorizontal className="h-4 w-4" /> },
         { id: "ai" as const, label: gt("Models & keys"), icon: <Brain className="h-4 w-4" /> },
-        { id: "usage" as const, label: gt("AI credits"), icon: <BarChart3 className="h-4 w-4" /> },
       ].filter((s) => !isSettingsSectionHidden(s.id)),
     },
     {
       label: gt("Account"),
       items: [
         { id: "account" as const, label: gt("Account"), icon: <User className="h-4 w-4" /> },
-        { id: "team" as const, label: gt("Team"), icon: <Users className="h-4 w-4" /> },
-        { id: "referral" as const, label: gt("Refer a friend"), icon: <Gift className="h-4 w-4" /> },
       ].filter((s) => !isSettingsSectionHidden(s.id)),
     },
     {
@@ -237,7 +203,7 @@ function SettingsContent() {
         { id: "display" as const, label: gt("Appearance"), icon: <Layout className="h-4 w-4" /> },
         { id: "notifications" as const, label: gt("Notifications"), icon: <Bell className="h-4 w-4" /> },
         { id: "shortcuts" as const, label: gt("Shortcuts"), icon: <Keyboard className="h-4 w-4" /> },
-      ].filter((s) => !isSectionHidden(s.id)),
+      ],
     },
   ];
 
@@ -262,19 +228,11 @@ function SettingsContent() {
   const results = searchSettingsNav(searchQuery, flatItems, searchableFields);
 
   useEffect(() => {
-    posthog.capture("settings_viewed", {
-      initial_section: section,
-      nav_layout: NAV_LAYOUT_VERSION,
-    });
   // The initial page view should be sent once per settings mount.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    posthog.capture("settings_section_viewed", { section });
-    if (section === "general") {
-      posthog.capture("settings_general_opened");
-    }
     // Reopen here next time rather than dropping the user on a fixed page.
     rememberSettingsSection(section);
   }, [section]);
@@ -283,15 +241,6 @@ function SettingsContent() {
   useEffect(() => { setActiveIndex(0); }, [searchQuery]);
 
   const pickResult = (result: { item: { id: string }; matchedFieldLabel?: string }) => {
-    posthog.capture("settings_search_result_selected", {
-      section: result.item.id,
-      matched_field: Boolean(result.matchedFieldLabel),
-      // 98% of searches resolve to a specific field rather than a section name,
-      // and we were discarding which one — the most direct signal we have about
-      // labels people cannot find. The label is a static string from our own
-      // searchIndex, never anything the user typed or stored.
-      matched_field_label: result.matchedFieldLabel ?? null,
-    });
     setSection(result.item.id as SettingsSection);
     setSearchQuery("");
     searchInputRef.current?.blur();
@@ -361,10 +310,7 @@ function SettingsContent() {
       case "privacy":       return <PrivacySection />;
       case "permissions":   return showPermissions ? <PermissionsSection /> : null;
       case "storage":       return <StorageSection />;
-      case "team":          return <TeamSection />;
       case "notifications": return <NotificationsSettings />;
-      case "referral":      return <ReferralSection />;
-      case "usage":         return <UsageSection />;
       case "speakers":      return <SpeakersSection />;
     }
   };
@@ -517,7 +463,6 @@ function SettingsContent() {
 export default function SettingsPage() {
   return (
     <>
-      <ExperimentalShortcutGuide />
       <Suspense fallback={
         <div className="flex-1 min-w-0 h-full bg-background flex items-center justify-center">
           <div className="text-muted-foreground text-sm">Loading...</div>

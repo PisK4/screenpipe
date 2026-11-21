@@ -6,7 +6,6 @@
 
 import { useEffect } from "react";
 import { writeBrowserLogNow } from "@/lib/logging/browser-log";
-import { useFeedbackStore } from "@/lib/stores/feedback-store";
 import { useGT } from "gt-react";
 
 
@@ -19,7 +18,6 @@ export default function GlobalError({
 }) {
 
   const ui = useGT();
-  const openFeedback = useFeedbackStore((s) => s.openFeedback);
 
   useEffect(() => {
     // Explicitly extract Error fields — JSON.stringify(error) returns `{}` because
@@ -57,12 +55,6 @@ export default function GlobalError({
             className="px-4 py-2 bg-neutral-800 text-white rounded-md text-sm font-medium hover:bg-neutral-700 transition-colors"
           >
             Reload
-          </button>
-          <button
-            onClick={() => openFeedback(`App crashed: ${error.message || "unknown error"}`)}
-            className="px-4 py-2 bg-neutral-800 text-white rounded-md text-sm font-medium hover:bg-neutral-700 transition-colors"
-          >
-            Report crash
           </button>
         </div>
       </div>

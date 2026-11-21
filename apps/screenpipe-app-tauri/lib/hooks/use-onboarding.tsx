@@ -7,7 +7,6 @@ import { readProductMode } from "@/lib/workflows/entry-preference";
 import { emit } from "@tauri-apps/api/event";
 import { commands, OnboardingStore } from "@/lib/utils/tauri";
 import { useEffect } from "react";
-import posthog from "posthog-js";
 import { captureSetupEvent, completionFailureProperties } from "@/lib/onboarding-diagnostics";
 import {
   isFirstRunGuidePending,
@@ -18,19 +17,17 @@ import {
   LEARNING_WINDOW_RESET_EVENT,
   resetLearningWindow,
 } from "@/lib/first-run/learning-window";
-import type { OnboardingLiveViewFlowProperties } from "@/lib/analytics/onboarding-funnel";
 
 export type OnboardingCompletionContext = {
   method:
     // Setup finished at its last slide. This is now the ordinary path: setup
     // no longer builds a dashboard, so completion is not tied to a Live View
     // outcome. The live_view_* methods remain for installs that resume mid
-    // flow and for the enterprise short-circuit.
+    // flow.
     | "setup_finished"
     | "pipes_installed"
     | "pipe_step_skipped"
     | "live_view_deferred"
-    | "hidden_enterprise"
     | "live_view_created"
     | "existing_live_view_selected"
     | "ai_connections_selected";
@@ -38,7 +35,7 @@ export type OnboardingCompletionContext = {
   customized?: boolean;
   dashboardBlockCount?: number;
   goalCategory?: string;
-} & Partial<OnboardingLiveViewFlowProperties>;
+};
 
 interface OnboardingState {
   onboardingData: OnboardingStore;
@@ -63,7 +60,6 @@ export const useOnboarding = create<OnboardingState>((set, get) => ({
     firstRunSummaryNotificationId: null,
     firstRunSummaryError: null,
     firstRunSummaryTelemetryVersion: 0,
-    trialActivationFreshInstall: false,
   },
   isLoading: true,
   error: null,
@@ -100,29 +96,6 @@ export const useOnboarding = create<OnboardingState>((set, get) => ({
       setFirstRunGuidePending(false);
       // Native code owns the persisted completion receipt: this webview may
       // be destroyed before the command resolves. Send intent and context now.
-      try { posthog.capture(
-        "onboarding_completion_requested",
-        {
-          attempt_id: attemptId,
-          completion_method: context.method,
-          pipe_count: context.pipeCount,
-          customized: context.customized,
-          ...(context.dashboardBlockCount !== undefined
-            ? { dashboard_block_count: context.dashboardBlockCount }
-            : {}),
-          ...(context.goalCategory
-            ? { goal_category: context.goalCategory }
-            : {}),
-          ...(context.live_view_flow_variant
-            ? {
-                live_view_flow_variant: context.live_view_flow_variant,
-                existing_live_view_count_bucket:
-                  context.existing_live_view_count_bucket,
-              }
-            : {}),
-        },
-        { send_instantly: true },
-      ); } catch { /* Telemetry must not block the native completion attempt. */ }
       const result = await commands.completeOnboarding();
 
       if (result.status === "ok") {

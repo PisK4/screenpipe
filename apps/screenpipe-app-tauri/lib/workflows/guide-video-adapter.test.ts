@@ -1,23 +1,21 @@
 // screenpipe — AI that knows everything you've seen, said, or heard
 // https://screenpipe.com
 import { beforeEach, describe, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ create: vi.fn(), cancel: vi.fn(), discard: vi.fn(), fetch: vi.fn(), listen: vi.fn(), unlisten: vi.fn(), save: vi.fn(), copy: vi.fn(), capture: vi.fn() }));
+const mocks = vi.hoisted(() => ({ create: vi.fn(), cancel: vi.fn(), discard: vi.fn(), fetch: vi.fn(), listen: vi.fn(), unlisten: vi.fn(), save: vi.fn(), copy: vi.fn() }));
 vi.mock("@/lib/utils/tauri", () => ({ commands: { createWorkflowVideo: mocks.create, cancelWorkflowVideo: mocks.cancel, discardWorkflowVideo: mocks.discard } }));
 vi.mock("@/lib/api", () => ({ localFetch: mocks.fetch }));
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (path: string) => `asset:${path}` }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: mocks.listen }));
 vi.mock("@tauri-apps/plugin-dialog", () => ({ save: mocks.save }));
 vi.mock("@tauri-apps/plugin-fs", () => ({ copyFile: mocks.copy }));
-vi.mock("posthog-js", () => ({ default: { capture: mocks.capture } }));
 import { desktopGuideVideo } from "./guide-video";
 const scenes = [{ title: "Private title", narration: "Private instructions", image: null }];
 beforeEach(() => { vi.resetAllMocks(); mocks.listen.mockResolvedValue(mocks.unlisten); mocks.cancel.mockResolvedValue({status:"ok"}); mocks.discard.mockResolvedValue({status:"ok"}); mocks.create.mockResolvedValue({ status:"ok", data: { path:"/local/video.mp4", captionsPath:"/local/captions.vtt" } }); });
 describe("desktop video boundary", () => {
-  it("uses native rendering and emits no source content in telemetry", async () => {
+  it("uses native rendering and unloads the boundary", async () => {
     const output = await desktopGuideVideo.generate(scenes, new AbortController().signal, vi.fn());
     expect(output.url).toBe("asset:/local/video.mp4");
     expect(mocks.create).toHaveBeenCalledWith(expect.any(String), scenes.map(scene => ({...scene, pace: 1, focus: null})));
-    expect(JSON.stringify(mocks.capture.mock.calls)).not.toMatch(/Private|local/);
     expect(mocks.unlisten).toHaveBeenCalledOnce();
     await desktopGuideVideo.release(output);
     expect(mocks.discard).toHaveBeenCalledWith(mocks.create.mock.calls[0][0]);
@@ -44,12 +42,11 @@ describe("desktop video boundary", () => {
     expect(mocks.discard).toHaveBeenCalledWith(mocks.create.mock.calls[0][0]);
     expect(mocks.unlisten).toHaveBeenCalledOnce();
   });
-  it("never copies or tracks a download when the save dialog is cancelled", async () => {
+  it("never copies a download when the save dialog is cancelled", async () => {
     mocks.save.mockResolvedValue(null);
     const result = {url:"asset:test",path:"/video.mp4",captionsPath:"/captions.vtt"};
     expect(await desktopGuideVideo.export(result,"SOP",false)).toBe(false);
     expect(mocks.copy).not.toHaveBeenCalled();
-    expect(mocks.capture).not.toHaveBeenCalled();
   });
 });
 
