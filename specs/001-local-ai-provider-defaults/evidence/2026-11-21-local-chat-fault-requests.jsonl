@@ -1,0 +1,16 @@
+{"endpoint":"http://127.0.0.1:52039/v1","model":"sdd001-local-smoke","pid":13522}
+{"step":"chat","seq":1,"expectedModel":true,"stream":false,"mode":"success","status":200,"time":"2026-11-21T07:55:20.189Z"}
+{"step":"chat","seq":2,"expectedModel":true,"stream":false,"mode":"auth","status":401,"time":"2026-11-21T07:55:20.191Z"}
+{"step":"chat","seq":3,"expectedModel":true,"stream":false,"mode":"unavailable","status":503,"time":"2026-11-21T07:55:20.192Z"}
+{"step":"chat","seq":4,"expectedModel":true,"stream":false,"mode":"gateway-timeout","status":504,"time":"2026-11-21T07:55:20.192Z"}
+{"step":"chat","seq":5,"expectedModel":true,"stream":true,"mode":"auth","status":401,"time":"2026-11-21T08:01:48.781Z"}
+{"step":"chat","seq":6,"expectedModel":true,"stream":true,"mode":"auth","status":401,"time":"2026-11-21T08:01:49.589Z"}
+{"step":"chat","seq":7,"expectedModel":true,"stream":true,"mode":"unavailable","status":503,"time":"2026-11-21T08:04:20.835Z"}
+{"step":"chat","seq":8,"expectedModel":true,"stream":true,"mode":"unavailable","status":503,"time":"2026-11-21T08:04:22.842Z"}
+{"step":"chat","seq":9,"expectedModel":true,"stream":true,"mode":"unavailable","status":503,"time":"2026-11-21T08:04:26.846Z"}
+{"step":"chat","seq":10,"expectedModel":true,"stream":true,"mode":"unavailable","status":503,"time":"2026-11-21T08:04:34.852Z"}
+{"step":"chat","seq":11,"expectedModel":true,"stream":true,"mode":"gateway-timeout","status":504,"time":"2026-11-21T08:08:05.954Z"}
+{"step":"chat","seq":12,"expectedModel":true,"stream":true,"mode":"gateway-timeout","status":504,"time":"2026-11-21T08:08:07.960Z"}
+{"step":"chat","seq":13,"expectedModel":true,"stream":true,"mode":"gateway-timeout","status":504,"time":"2026-11-21T08:08:11.966Z"}
+{"step":"chat","seq":14,"expectedModel":true,"stream":true,"mode":"gateway-timeout","status":504,"time":"2026-11-21T08:08:19.971Z"}
+{"step":"chat","seq":15,"expectedModel":true,"stream":true,"mode":"success","status":200,"time":"2026-11-21T08:11:09.504Z"}

@@ -50,7 +50,7 @@ import {
   type LocalApiConfig,
 } from "../helpers/api-utils.js";
 import { readDesktopGatewaySink } from "../helpers/desktop-local-ai.js";
-import { PiConversationHarness } from "../helpers/pi-conversation-harness.js";
+import { PiConversationHarness, piHarnessProjectDir } from "../helpers/pi-conversation-harness.js";
 import { getPermissions, invokeOrThrow } from "../helpers/tauri.js";
 import {
   openHomeWindow,
@@ -942,6 +942,45 @@ const enabled = process.env.SCREENPIPE_E2E_DESKTOP_LOCAL_AI === "true";
       "hosted gateway origin override",
     );
     expect((await readDesktopGatewaySink()).requests).toEqual(gatewayBaseline.requests);
+  });
+
+  it("rejects a disabled model before reusing an identical running session", async () => {
+    const conn = connection({
+      id: "conn-reuse-admission",
+      endpoint: piConversation.modelBaseUrl(),
+      apiKey: SYNTHETIC_BYOK_KEY,
+      models: [modelEntry("reuse-admission-model")],
+    });
+    const item = preset({ id: "reuse-admission", connectionId: conn.id, model: "reuse-admission-model" });
+    await seedAndReload({ presets: [item], connections: [conn], activePresetId: "local-ai-missing-selection" });
+    const config = {
+      provider: "custom", connectionId: conn.id, protocol: conn.protocol,
+      url: conn.endpoint, apiKey: conn.apiKey, model: item.model,
+      maxTokens: 32, maxContextChars: 64,
+    };
+    const projectDir = piHarnessProjectDir(`pi-reuse-admission-${crypto.randomUUID()}`);
+    const args = { sessionId: SESSION_ID, projectDir, userToken: null, providerConfig: config };
+    const settings = await piConversation.readSettings();
+    try {
+      await piConversation.stopPi();
+      const started = await invokeOrThrow<{ running: boolean; pid: number | null }>("pi_start", args);
+      expect(started.running).toBe(true);
+      expect(started.pid).not.toBeNull();
+      const reused = await invokeOrThrow<{ pid: number | null }>("pi_start", args);
+      expect(reused.pid).toBe(started.pid);
+
+      // 不改变启动参数或 fingerprint；只有 store 中模型状态变化，必须先重新准入。
+      await piConversation.writeSettings({ ...settings, aiConnections: [{ ...conn, models: [modelEntry(item.model, { enabled: false })] }] });
+      const local = await piConversation.requestLedgerBaseline();
+      const gateway = await readDesktopGatewaySink();
+      const rejection = await piConversation.expectPiStartRejection(config, null, "disabled-model-before-reuse", projectDir);
+      expect(rejection).toContain("disabled_model");
+      await piConversation.assertNoModelRequestsSince(local, "disabled model before reuse");
+      expect((await readDesktopGatewaySink()).requests).toEqual(gateway.requests);
+    } finally {
+      await piConversation.stopPi();
+      await piConversation.writeSettings(settings);
+    }
   });
 
   it("runs a fully bound graph with missing, null or unknown legacy provider and preserves old values", async () => {

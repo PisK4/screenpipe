@@ -30,7 +30,9 @@ test("focused desktop lanes fail before launching and the sink records only requ
         "chat-local-ai-gateway.spec.ts", "chat-new-chat-first-message-ux.spec.ts",
         "local-ai-preset-lifecycle.spec.ts", "daily-summary-local-provider.spec.ts",
       ]) {
-        await assert.rejects(() => config.onPrepare({ spec: ["e2e/specs/" + spec] }), /requires SCREENPIPE_E2E_DESKTOP_LOCAL_AI/);
+        await assert.rejects(() => config.onPrepare({ spec: ["e2e/specs/" + spec] }), {
+          name: "SevereServiceError", message: /requires SCREENPIPE_E2E_DESKTOP_LOCAL_AI/,
+        });
       }
       assert.throws(() => validateDesktopLocalAiSelection(["e2e/specs/chat-new-chat-first-message-ux*"], false), /requires/);
       assert.doesNotThrow(() => validateDesktopLocalAiSelection([], false));
@@ -40,7 +42,9 @@ test("focused desktop lanes fail before launching and the sink records only requ
       delete process.env.SCREENPIPE_E2E_LOCAL_AI_CAPTURE;
       process.env.SCREENPIPE_E2E_DESKTOP_LOCAL_AI = "true";
       delete process.env.SCREENPIPE_E2E_ISOLATED_HOST;
-      await assert.rejects(() => config.onPrepare(), /requires SCREENPIPE_E2E_ISOLATED_HOST/);
+      await assert.rejects(() => config.onPrepare(), {
+        name: "SevereServiceError", message: /requires SCREENPIPE_E2E_ISOLATED_HOST/,
+      });
       process.env.SCREENPIPE_E2E_ISOLATED_HOST = "true";
       await assert.rejects(() => config.onPrepare(), /requires no-recording/);
       process.env.SCREENPIPE_E2E_LOCAL_AI_CAPTURE = "true";

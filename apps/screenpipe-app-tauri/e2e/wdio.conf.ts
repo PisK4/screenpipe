@@ -20,7 +20,8 @@ import { TestRecorder } from './helpers/test-recorder.js';
 // UND_ERR_INVALID_ARG. E2E only talks to the local Tauri WebDriver server, so use
 // a plain Agent here. Resolve WebDriver's own undici: a hoisted v8 Agent
 // rejects the numeric Content-Length sent by WebDriver's v6 fetch.
-const wdioRequire = createRequire(import.meta.resolve('@wdio/cli'));
+const wdioEntry = import.meta.resolve('@wdio/cli');
+const wdioRequire = createRequire(wdioEntry);
 const webdriverioRequire = createRequire(wdioRequire.resolve('webdriverio'));
 const webdriverRequire = createRequire(webdriverioRequire.resolve('webdriver'));
 const { Agent, setGlobalDispatcher } = webdriverRequire('undici');
@@ -59,6 +60,7 @@ interface LocalGatewayLifecycle {
 }
 
 let localGateway: LocalGatewayLifecycle | null = null;
+let appRunPrepared = false;
 let desktopGatewaySink: Awaited<ReturnType<typeof startDesktopGatewaySink>> | null = null;
 let gatewayRequestProxy: GatewayRequestProxy | null = null;
 let gatewayRequestFlush: ReturnType<typeof setInterval> | null = null;
@@ -186,6 +188,17 @@ async function stopLocalGateway(): Promise<void> {
   if (assertionError) throw assertionError;
 }
 
+async function stopPreparedRun(): Promise<void> {
+  if (!appRunPrepared) return;
+  appRunPrepared = false;
+  console.log('Stopping app...');
+  try {
+    await stopApp();
+  } finally {
+    await stopLocalGateway();
+  }
+}
+
 type TestrunnerConfig = Options.Testrunner & Record<string, unknown> & {
   autoCompileOpts?: {
     autoCompile?: boolean;
@@ -253,12 +266,13 @@ export const config: TestrunnerConfig = {
   onPrepare: async (runConfig) => {
     const desktopEnabled = process.env.SCREENPIPE_E2E_DESKTOP_LOCAL_AI === 'true';
     const selection = (runConfig as (Options.Testrunner & { spec?: string[] }) | undefined)?.spec;
-    validateDesktopLocalAiSelection(selection ?? [], desktopEnabled);
-    assertDesktopLocalAiLaunchAllowed(WEBDRIVER_PORT);
-    console.log('Starting Screenpipe app (WebDriver on port %s)...', WEBDRIVER_PORT);
-    assertAppPortsAvailable(WEBDRIVER_PORT);
-    prepareE2ERun();
     try {
+      validateDesktopLocalAiSelection(selection ?? [], desktopEnabled);
+      assertDesktopLocalAiLaunchAllowed(WEBDRIVER_PORT);
+      console.log('Starting Screenpipe app (WebDriver on port %s)...', WEBDRIVER_PORT);
+      assertAppPortsAvailable(WEBDRIVER_PORT);
+      prepareE2ERun();
+      appRunPrepared = true;
       if (desktopEnabled) {
         desktopGatewaySink = await startDesktopGatewaySink();
         for (const key of gatewayEnvironmentKeys) previousGatewayEnvironment[key] = process.env[key];
@@ -270,21 +284,17 @@ export const config: TestrunnerConfig = {
       await startApp(WEBDRIVER_PORT, { preserveData: true });
     } catch (error) {
       try {
-        await stopApp();
-      } finally {
-        await stopLocalGateway();
+        await stopPreparedRun();
+      } catch (cleanupError) {
+        console.error('Failed to clean up the E2E run:', cleanupError);
       }
-      throw error;
+      // WDIO 会记录普通钩子错误后继续启动 worker。用 CLI 自己加载的错误类型中止运行。
+      const { resolve: resolveFrom } = await import(pathToFileURL(wdioRequire.resolve('import-meta-resolve')).href);
+      const { SevereServiceError } = await import(resolveFrom('webdriverio', wdioEntry));
+      throw new SevereServiceError(error instanceof Error ? error.message : String(error));
     }
   },
-  onComplete: async () => {
-    console.log('Stopping app...');
-    try {
-      await stopApp();
-    } finally {
-      await stopLocalGateway();
-    }
-  },
+  onComplete: stopPreparedRun,
   beforeSession: async () => {
     if (!sessionRecorder) {
       return;

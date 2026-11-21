@@ -13,6 +13,7 @@ import {
 } from "@/lib/active-ai-preset";
 
 const commandMocks = vi.hoisted(() => ({
+  getScreenpipeBaseDir: vi.fn(async () => ({ status: "ok", data: "/tmp" })),
   piGetThinkingLevel: vi.fn(),
   piInfo: vi.fn(),
   piRequestState: vi.fn(),
@@ -42,7 +43,6 @@ vi.mock("@tauri-apps/api/event", () => ({
 }));
 
 vi.mock("@tauri-apps/api/path", () => ({
-  homeDir: vi.fn(async () => "/tmp"),
   join: vi.fn(async (...parts: string[]) => parts.join("/")),
 }));
 

@@ -7,9 +7,9 @@
 **实施 checkout**: 主 checkout 保留既有规格 WIP。T002 交付在 `screenpipe-worktrees/local-ai-launcher-delivery` 完成。T004 起在 `screenpipe-worktrees/local-ai-provider-foundation`（`fix/local-ai-provider-foundation`）实施，基线 `08286a58e81548af019f8ffd01b9696dba984cc2`。
 **决定 A 修订基线**: `Master-2@01e9093478ebdda5f04c244419788899e24b9e2e`；Provider merge `dee87bb405f9e14409c6613a8901bc33d33904e9` 为祖先。此前 T002 静态观察点为 `a7c2174a142a92fc9a2c6c0ac7be563e0addf5f0`，历史快照和行号不静默改成新观察。
 **规格输入**: `specs/001-local-ai-provider-defaults/`；原始研究基线 `3adbad2b958e74407e0b5bd8ec4604877180246d`，不以研究 SHA 代替验收。
-**最新结论（2026-11-21）**：T028–T032 已完成并记录于 §9.28–§9.32。T014 连接模式 ACP 编辑入口已补齐，组件回归、20 文件 Q1 与 typecheck 通过，见 §9.33；T014 仍因 T006 前置门槛保持未勾选。T033 的 local-edition 与普通 edition E2E 二进制构建已通过，但两份真实 App spec 未运行；T034 specs 未运行；T035 因缺少获准的独立录制设备而阻塞。T036 按用户决定仅要求 macOS，复用既有原生矩阵与独立合同证据，Windows/Linux 原生验证移出本轮验收范围，见 §9.40。T037 的 A-* 状态汇总已完成；T038 的文档和格式核对见 §9.35–§9.36；2026-11-21 新增的启动守卫、重启 companion 与真实运行阻塞见 §9.37–§9.38。以上不等于所有 FR/SC 通过，T006–T014、T033–T035 仍有未闭合项。
+**最新结论（2026-11-21）**：T028–T032 已完成并记录于 §9.28–§9.32。T014 连接模式 ACP 编辑入口已补齐，组件回归、20 文件 Q1 与 typecheck 通过，见 §9.33；T014 仍因 T006 前置门槛保持未勾选。T033 的 local-edition 与普通 edition E2E 二进制构建已通过，但两份真实 App spec 未运行；T034 specs 未运行；T035 因缺少获准的独立录制设备而阻塞。T036 按用户决定仅要求 macOS，复用既有原生矩阵与独立合同证据，Windows/Linux 原生验证移出本轮验收范围，见 §9.40。T037 的 A-* 状态汇总已完成；T038 的文档和格式核对见 §9.35–§9.36；启动守卫、重启 companion 与真实运行阻塞见 §9.37–§9.38；接手后 Q1、合成 fixture、E2E helper 和两种 edition 构建复跑见 §9.42；桌面验收命令的启动前拦截见 §9.43。以上不等于所有 FR/SC 通过，T006–T014、T033–T035 仍有未闭合项。
 
-**收尾状态修订（2026-11-21）**：T028–T032、T036–T038 已完成并勾选。T033 的两种 macOS edition E2E 二进制已构建，但桌面 specs 未运行；T034 specs 为 not-run，T035 为 blocked。T036 的 macOS 原生验证已用既有证据完成；Windows/Linux 按用户决定移出本轮验收范围，未验证且不宣称通过。browser mock、Q1 单元测试、Q2 原生矩阵和独立合同测试均未替代真实 App、capture 或 T006 的完整启动副作用证明。
+**收尾状态修订（2026-11-21）**：T028–T032、T036–T038 已完成并勾选。用户随后改用本机签名安装和 Codex Computer Use，安装、无密钥 Chat、旧 Cloud 聊天禁发、401/503/504 错误及同一聊天恢复的实测见 §9.45–§9.46；真实 MacPi 模型回复通过，见 §9.47。这不再是“完全未运行真实 App”。T033 的两种 macOS edition E2E 二进制已构建，但桌面 specs 未运行；T034 有手工场景证据，自动化 specs 仍为 not-run；T035 尚缺记录 ID、认证持久查询和重启后回查。每日总结的原生控件无法通过本轮 Computer Use 可靠读取。T036 的 macOS 原生验证已用既有证据完成；Windows/Linux 按用户决定移出本轮验收范围，未验证且不宣称通过。上述手工结果不替代 T006 的完整启动副作用、T033 重启矩阵或 T035 的完整持久 capture 证明。
 
 ## 1. 本轮环境、checkout 与未提交差异
 
@@ -1455,6 +1455,87 @@ E2E helper 合同复验：`bun test e2e/helpers/app-launcher.test.ts e2e/helpers
 
 同日为 T033 的真实运行修正 `local-ai-preset-lifecycle.spec.ts` 的 `expectPresetArrays`：不再对完整 preset 对象做 `toStrictEqual`，改为先比较 id 数量/顺序，再用既有 `expectPresetFieldsPreserved()` 逐字段核对身份与非目标字段，以容忍 Rust 读回补入的 `acpAgent: null`、`enterpriseManaged: false` 等 serde 默认值。`bun x tsc -p e2e/tsconfig.json --noEmit --incremental false` 为 exit 2、40 条既有诊断，改动文件 0 条新增；该修改尚未经真实 E2E 运行，不能据此宣称 T033 通过。
 
+### 9.42 接手后的验收复跑（2026-11-21）
+
+被测基线为 `fix/local-ai-provider-foundation@ea3bf32987bcebcc7bfb868b14bf1a5ca36b6bff`，接手时工作树干净。环境为 macOS 27.0.1（26A434）arm64、Bun 1.4.4、Vitest 1.6.1。首次 Q1 失败后，未提交差异为一处 Chat 测试替身修复、Q3 命令修正和本记录。
+
+| 检查 | 命令及实测结果 |
+|---|---|
+| 合成配置合同 | 从仓库根运行 `bun specs/001-local-ai-provider-defaults/fixtures/validate-local-ai-provider-cases.mjs`，36 个场景、9 个迁移场景、1,867 项断言、0 错误，退出 0。`bun test specs/001-local-ai-provider-defaults/fixtures/validate-local-ai-provider-cases.test.mjs`，11 通过、0 失败，退出 0。 |
+| 桌面测试辅助代码 | 从 App 目录运行 `bun test e2e/helpers/{app-launcher,desktop-local-ai,pi-conversation-harness}.test.ts`，27 通过、0 失败、78 项断言，退出 0。 |
+| Q1-FULL 前端合同 | 从 App 目录按 [Q1-FULL](quickstart.md#q1-full--us3-完成后的完整合同) 的 19 文件列表执行 `bun x --no-install vitest run --config vitest.config.ts …`。首次 343 通过、1 失败，退出 1。ACP 切换的测试替身缺 `getScreenpipeBaseDir`，导致还没走到 `piStart` 模拟的取消认证就抛错。补上隔离目录返回值并移除旧 `homeDir` 替身后，以同一命令复跑 344 通过、0 失败，退出 0。 |
+| 每日总结与类型 | 从 App 目录运行 `bun run test:daily-summary-prompt-evals`，3 个文件、34 项通过，退出 0（其中 30 项与 Q1-FULL 重合）。测试替身修复后 `bun run typecheck` 退出 0。 |
+| 两种 macOS E2E 二进制 | 按 quickstart Q3 的官方 `bun run build:tauri:e2e`，经系统原生构建队列、`SCREENPIPE_LOCAL_EDITION=1` 与 `=0` 各运行一次，均退出 0；被测 SHA 为 `ea3bf3298`，Rust 1.94.0、macOS arm64。无 bundle 产物 SHA-256：local-edition `13207d24d47c1a111af8d3416857a88814802cebebb18a3baf97120b0503cb1e`，普通 edition `fe3e22858f48222cddcb594726ab58dd3d722ded4bac31f3c2bd02ae0fb989fb`。这只证明可构建，不证明真实 App spec、Pi 请求或重启。 |
+
+Q3 的 Chat 回归命令原先复用 T033 首轮的 run ID 与数据根。launcher 在 `fresh` 模式下会清空相同 run ID 已认领的根，包括请求账本。已改用为 T034 新建的测试根与 run ID，保留两轮证据。
+
+接手时 T006 的桌面 E2E helper 先停止目标会话，再用新项目目录调用 `pi_start`。该路径可检查拒绝之后无存活的 Pi、无新项目目录，但当时的断言无法观察已运行会话的复用，也没有比对拒绝前后的 Pi 共享配置与扩展文件。验收代码已在 §9.44 补差；真实运行仍未执行。
+
+本机未发现 Tart 或已配置的独立 macOS 客户机。仓库 `scripts/dev-vm/` 流程首次需下载约 30 GB 镜像，`setup.sh` 列出的宿主空闲磁盘建议值约 80 GB。本轮开始时宿主预检约 54–56 GiB，同日复核约 40 GiB。真实 App、进程级重启与采集用例执行数仍为 0。T006 未闭合，T033/T034 仍为 `not-run`，T035 仍为 `blocked`。
+
+### 9.43 桌面验收命令的启动前拦截（2026-11-21）
+
+在 `ea3bf3298` 的实施工作树上，从 App 目录执行 `bun run wdio run e2e/wdio.conf.ts --spec e2e/specs/local-ai-preset-lifecycle.spec.ts`。使用 Q3 的桌面开关和临时数据根，显式设 `SCREENPIPE_E2E_ISOLATED_HOST=false`。首次退出 1，App 启动和数据根创建均被拦截，但 WebdriverIO 9.26.1 记录 `onPrepare` 的普通错误后仍启动测试进程，向本机 WebDriver 端口发送了会话请求。没有创建会话或执行 spec 用例。
+
+修改 `e2e/wdio.conf.ts`，用 WebdriverIO 命令行自身识别的 `SevereServiceError` 中止启动，并只清理本次已认领的数据根和启动资源。复验使用临时环回监听服务和不存在的 App 路径，均退出 1，未启动测试进程，监听端收到 0 个请求，数据根均未创建。前两项使用同一 lifecycle spec，分别设置桌面开关为 `true`（宿主未隔离）与 `false`（显式选中却没有开关）。第三项使用 `--spec e2e/specs/settings-sections.spec.ts`，验证普通测试遇到被占用的端口也立即停止。原始日志位于 `/private/tmp/sdd001-wdio-guard-tjsnuovi/`。
+
+从 App 目录运行 `bun test e2e/helpers/{app-launcher,desktop-local-ai,pi-conversation-harness}.test.ts`，27 通过、0 失败、78 项断言，退出 0。`bun x --no-install tsc -p e2e/tsconfig.json --noEmit --incremental false` 退出 2，仍为 40 条既有诊断，`wdio.conf.ts` 无诊断。上述结果只覆盖测试命令的启动前行为，T006 未闭合，T033/T034 的真实桌面用例仍未执行，T035 仍待获准录制环境。
+
+### 9.44 恢复验收后补齐 T006 场景断言（2026-11-21；真实运行未执行）
+
+工作树仍以 `ea3bf32987bcebcc7bfb868b14bf1a5ca36b6bff` 为基线；新增差异限于测试辅助代码、lifecycle spec、Q3 命令说明与本轮任务/证据记录，没有修改原生产品实现或绑定。规格质量清单 `requirements.md` 的 16 项均已勾选；无 `.specify/extensions.yml`。
+
+`expectPiStartRejection` 的冷启动路径新增 Pi 共享配置和项目文件前后快照比较，覆盖 models/auth/settings/trust、迁移标记、共享 skills/extensions 和项目目录；比较哈希、权限、修改时间及 inode，不保存正文，不遍历 runtime 安装包或会话日志。文件路径在本轮根内核验，越界或非常规文件直接失败。已有会话路径不先停机，检查拒绝后运行状态、PID、操作系统进程身份、项目路径和上述文件均保留。
+
+lifecycle spec 新增真实运行场景：用本地 fixture 连接启动 Pi，以相同参数确认复用同一 PID，再只把 store 中模型置为禁用，以原封不动的启动参数调用 `pi_start`；要求 `disabled_model` 拒绝、原进程/文件保留、本地模型与托管请求均无增加。该场景尚未在客户机执行。合同测试使用合成 IPC 结果与临时文件，证明断言可以检测重写、扩展修改、越界及运行进程丢失；不替代真实 Pi。
+
+从 App 目录运行 `bun test e2e/helpers/pi-conversation-harness.test.ts`，5 通过、0 失败、16 项断言，退出 0；随后完整运行 `bun test e2e/helpers/{app-launcher,desktop-local-ai,pi-conversation-harness}.test.ts`，29 通过、0 失败、80 项断言，退出 0。`bun x --no-install tsc -p e2e/tsconfig.bun-tests.json --noEmit --incremental false` 退出 0；`bun x --no-install tsc -p e2e/tsconfig.json --noEmit --incremental false` 退出 2，仍有 40 条既有诊断，harness、lifecycle spec 和 WDIO 配置均无诊断。调用前后状态无法单独排除短暂 spawn；完整 T006 运行仍需补充原生启动阶段或进程观测证据。
+
+环境复核出现变化：宿主可用空间约 256 GiB，已不再受约 80 GB 的磁盘预留条件限制；但 Tart 尚未安装、SSH 仍只有 GitHub 配置，没有独立客户机。创建虚拟机的确认尚未收到，未因恢复目标而视为已授权。T006 未闭合，T033/T034 真实用例仍为 0，T035 仍待独立设备及 TCC。
+
+### 9.45 本机签名安装与真实桌面聊天（2026-11-21）
+
+用户改用本机安装和 Codex Computer Use 验收，不再创建虚拟机。被测包从 `fix/local-ai-provider-foundation@ea3bf32987bcebcc7bfb868b14bf1a5ca36b6bff` 构建。这轮已有未提交差异仅涉及测试及文档，不改变 App 运行代码。测试的是已签名、安装到 `/Applications/screenpipe.app` 的 macOS 本地个人版 `2.7.151`，使用原有用户设置与数据目录。
+
+- **安装与录制交接通过。** 从 App 目录执行 `SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run app:install:local --check`。旧实例 `/health` 为 `degraded` 时预检拒绝；状态恢复 `healthy` 后预检通过。执行 `SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run app:install:local`，官方队列签名构建成功，安装退出 0。安装凭证 `stage=verified`，旧 PID `1437`，新 PID `30410`，新安装签名哈希 `4b5629ae5f445c38e94b8a0f2aa7ff42bb67a0dd`。同一新进程的持久帧计数从 2 增至 4；聊天完成后复核 `/health` 为 `healthy`、`frame_status=ok`、`startup.phase=ready`，持久帧计数 312。安装日志 `/private/tmp/sdd001-local-install.XaRQmnQ0`，安装凭证和旧包在 `/Applications/.screenpipe-local-install.mPo5qe/`。另对安装路径运行 `codesign --verify --deep --strict`，退出 0。
+- **旧托管预设的设置界面提示已观察到。** 新 App 打开「模型与密钥」，旧 `Default Preset` 仍保留，界面显示「Screenpipe Cloud 已不可用。请先添加 LLM 提供商，再创建预设。」本步骤未向该预设发送消息，不能证明原生启动拒绝或托管请求计数为零。
+- **无密钥回环模型的桌面 Chat 正向场景通过。** 用 Computer Use 从 `http://127.0.0.1:52039/v1` 拉取模型，新建无密钥连接并创建绑定 `sdd001-local-smoke` 的 `SDD 001 Smoke` 预设。在新聊天中显式选择它，发送一条不附带附件、未请求工具或历史的合成消息，界面显示 `SDD001_LOCAL_FIXTURE_OK`。请求账本 `/private/tmp/sdd001-native-smoke.d1SZ29tp/requests.jsonl` 区分早期自检与 App 操作：App 拉取模型目录一次，发送后记录两条命中指定模型的流式请求，两条均返回 200；未为这两条请求分别归因。测试服务只监听回环地址，账本不记录提示词或认证头。完成后切回原 `Pis` 预设（`auto/glm-5.3-flash`），停止测试服务。合成测试连接、预设和聊天记录保留，原 `3425` 连接未改动，本轮未向其发聊天请求。
+
+这为 T034 补充一个已安装本地个人版的真实 Chat 正向场景，并为 A-005 补充正常安装交接后的实际持久化证据。T034 两份自动化桌面 spec 与普通版运行仍未执行。T006 的完整启动副作用、T033 的每日总结和重启矩阵、T035 的四类录制故障及重启后回查没有由这次运行覆盖，均不勾选。
+
+### 9.46 本机 Chat 旧 Cloud 阻断、Provider 故障与恢复（2026-11-21）
+
+沿用 §9.45 的已安装签名本地个人版、代码基线和 App PID `30410`，没有修改产品代码或重新安装。测试仍通过 Codex Computer Use 操作实际 App，只使用合成消息与回环测试连接，不向原有 MacPi `3425` 连接发送聊天。Enhanced AI 保持关闭，原全局默认预设不变。
+
+**旧 Cloud 的 UI 阻断通过。** 在 Chat 预设选择器用 `screenpipe-cloud` 找到保留的旧预设，选择后显示「Screenpipe Cloud 已不可用。请选择 AI 连接以修复此预设。」输入区与发送按钮均为禁用状态。这只证明该聊天界面的阻断，不替代完整 `pi_start_inner` 拒绝、零瞬时 spawn、零配置副作用或托管请求计数证明。搜索显示名 `Default Preset` 未命中，搜索 `screenpipe-cloud` 可命中；未在本轮修改该搜索行为。
+
+**真实 Chat 的错误与恢复通过。** 临时服务 `/private/tmp/sdd001-native-smoke.d1SZ29tp/fixture.ts` 只监听 `127.0.0.1:52039`，复用 §9.45 的无密钥连接与 `sdd001-local-smoke` 模型。它按 `mode.json` 返回固定流式成功结果或含合成正文标记 `SDD001_PRIVATE_UPSTREAM_BODY` 的 401/503/504；不保存提示词、认证头或上游实际正文。账本的 seq 1–4 是服务自检，不能计为 App 请求；seq 5–15 才是下列真实 App 请求。脱敏账本保存于 [本机故障请求记录](evidence/2026-11-21-local-chat-fault-requests.jsonl)，不会只依赖临时目录。
+
+| Computer Use 操作 | App 请求记录（UTC） | 界面实际结果 |
+|---|---|---|
+| 在测试预设中新发合成消息，服务置为认证失败 | seq 5–6，08:01:48–49，401 | `The AI provider rejected the credentials. Check the API key for the selected connection in Settings → AI, then try again.`；两条请求未逐一归因 |
+| 原错误卡片点「重试」，服务置为不可用 | seq 7–10，08:04:20–34，503，含自动重试 | `The AI provider is unavailable right now. Check the local service or endpoint, then try again.` |
+| 同一聊天再次重试，服务返回上游网关超时 | seq 11–14，08:08:05–19，504，含自动重试 | `The AI provider did not respond in time. Check that the local service or endpoint is running, then try again.` |
+| 服务恢复成功，再点超时卡片的「重试」 | seq 15，08:11:09，200 | 同一聊天显示 `SDD001_LOCAL_FIXTURE_OK`，没有另建连接或会话 |
+
+上述观察到的三类错误文本均未包含合成正文标记，错误结束后可再次点击重试。504 是服务主动返回的 HTTP 网关超时，**不证明客户端对无响应连接的真实等待超时**。本轮未补 BYOK、有密钥请求头、每日总结或托管零请求矩阵，也未运行 T034 的两份自动化 spec。
+
+**故障期间持续写帧有计数证据，T035 仍未通过。** 同一 App PID 在故障前、401 后、503 后、504 后、恢复后均存活，`/health` 均为 `healthy`、`frame_status=ok`；`frames_db_written` 依次为 `845 → 858 → 894 → 941 → 970`，最后帧时间随之推进。原始阶段记录保存于 [故障期间写帧观察](evidence/2026-11-21-local-chat-fault-capture.jsonl)。通过 `/raw_sql` 仅请求 `SELECT id, timestamp FROM frames ORDER BY id DESC LIMIT 3` 返回 403；未为此读取钥匙串、认证文件或直接打开生产 SQLite，不能把拒绝访问解释为数据不存在。尚无新记录 ID、认证持久查询或重启后回查，因此这组计数不能替代 SC-005，也不关闭 T035。
+
+**每日总结未运行。** 时间线已经打开，原生按钮未出现在 Computer Use 的无障碍树中；普通窗口截图出现倾斜缩略图，改用全屏后主体仍为黑色，期间一次 ScreenCaptureKit 捕捉返回 `-3811`。源码 `components/rewind/native-timeline.tsx` 与 `src-tauri/swift/timeline/TimelineWindow.swift` 确认时间线位于覆盖宿主的独立无边框子窗口，不能把宿主 WKWebView 的黑色占位区当作实际时间线画面。结合上述现象，本轮只记录工具无法可靠定位和操作原生入口，不能据此认定产品功能损坏。未把首页 `Day Recap` 卡片当作时间线每日总结，未触发真实历史分析，也未改变 Enhanced AI。T033 的每日总结与重启矩阵保持未验收。
+
+收尾时关闭测试会话标签但保留历史，恢复原 `Pis` 聊天选择，界面确认模型为 `auto/glm-5.3-flash`；验证临时服务 PID `13522` 的命令和端口归属后仅向它发送 SIGTERM，生产 App 未停止。测试连接、预设和聊天历史保留，未永久删除。现有用户数据的设置破坏、正常/异常重启和未配置场景未在本机执行。
+
+### 9.47 用户 MacPi 的真实模型与桌面 Chat（2026-11-21）
+
+按用户提供的本地 MacPi 地址 `http://127.0.0.1:3425`，没有读取凭据，也未为它配置新密钥。先用 Bun `fetch` 发送无 Authorization 的 `GET /v1/models`，返回 HTTP 200、29 个模型，确认已有预设所选 `auto/glm-5.3-flash` 在目录中。该读取不等于完成一次模型推理。
+
+随后在同一个已安装的 App 中，通过 Codex Computer Use 使用原 `Pis` 预设新发合成消息：「SDD 001 本机 MacPi 验收。这是合成测试，不要调用任何工具，不要搜索或读取任何屏幕、文件、历史和记忆。请只回复一行：SDD001_MACPI_OK」。没有附加附件或主动检索历史。界面在 16:43 显示该消息，随后实际助手回复 `SDD001_MACPI_OK`，选中模型仍为 `auto/glm-5.3-flash`，不再显示停止生成按钮；无障碍树和真实截图均已观察到成功回复，界面未出现工具调用卡片。测试聊天保留并停在该成功结果，窗口处于本轮检查使用的全屏状态。
+
+同时通过 `ps -p 30410,56215 -o pid,ppid,lstart,comm` 和 `lsof -nP -a -p 56215 -iTCP:3425 -sTCP:ESTABLISHED` 确认：App PID 仍为 `30410`，其直属子进程 `56215` 的可执行文件为安装包内的 `Contents/MacOS/bun`，该子进程存在到 `127.0.0.1:3425` 的连接。本项只使用连接元数据，不抓取请求正文、认证头或 MacPi 的其他会话。未读取 MacPi 的请求账本，不能声称精确请求数为 1、没有自动标题请求或范围内托管请求绝对为零。
+
+08:44:57 UTC 再读 `/health`，HTTP 200、`status=healthy`、`frame_status=ok`、`pipeline.frames_db_written=1355`，最后帧时间 `2026-11-21T16:44:53+08:00`。结构化观察见 [MacPi 桌面聊天记录](evidence/2026-11-21-local-macpi-chat.json)。这为无密钥本地连接补充实际模型端到端正向证据；MacPi 后续采用什么上游由该服务决定，本轮没有验证。此结果仍不覆盖 BYOK 请求头、每日总结四格矩阵、启动零副作用或重启后持久回查。
+
 ## 10. 边界声明
 
 - 本文件不是“功能已实现”或“SC 已通过”的声明。
@@ -1463,4 +1544,4 @@ E2E helper 合同复验：`bun test e2e/helpers/app-launcher.test.ts e2e/helpers
 - 2026-11-20 T014 ACP 编辑入口补差与 Q1 局部回归见 §9.33；T014 代码已闭合，但按既定依赖仍保持 `[ ]`，直到 T006 完整启动副作用验收关闭。
 - T007–T013 的实现与局部回归记录于 §9.7–§9.13；因前置 T006 的完整 `pi_start_inner` 零副作用证据未闭合，这些任务保持 `[ ]`，不视为 FR/SC 通过。
 - 2026-11-19 T015 已完成并勾选，证据见 §9.15。该勾选只表示任务范围内的选择解析与删除重分配实现和局部测试完成，不表示 FR-004/FR-006 或 SC-002/SC-004 已整体通过：真实 App、ACP 登录、原生派发与 T017 的 browser mock 视觉证据仍未运行。T006 的证据门槛已按 `tasks.md` 2026-11-19 修订分流至 T031，T006 本身在取得该证据前保持 `[ ]`。
-- 2026-11-21 的真实 App、进程级重启矩阵与 capture 故障注入仍未执行，T033/T034 为 not-run，T035 为 blocked；T036 已按 macOS-only 范围完成，Windows/Linux 未验证且移出本轮验收范围。原因和证据边界见 §9.37、§9.40。
+- 2026-11-21 的本机签名安装与部分真实 Chat 场景已执行，见 §9.45–§9.47；T033/T034 的自动化 specs、进程级重启矩阵与完整 capture 故障持久性验收仍未执行，不能因手工场景通过而勾选。T036 已按 macOS-only 范围完成，Windows/Linux 未验证且移出本轮验收范围。
