@@ -65,7 +65,7 @@ export function ComposerInputBox({
           </>
         )}
         <ComposerTextArea
-          aria-label={input.ariaLabel}
+          aria-label={input.ariaLabel ?? ui("Message")}
           ref={input.inputRef}
           value={input.value}
           onChange={input.onChange}
@@ -83,7 +83,7 @@ export function ComposerInputBox({
           autoCorrect="off"
           rows={1}
           className={cn(
-            "block w-full max-h-52 border-0 bg-transparent px-3 text-sm leading-[22px] font-mono placeholder:text-muted-foreground focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 caret-signal resize-none overscroll-contain scrollbar-minimal py-2",
+            "block w-full max-h-52 border-0 bg-transparent px-3 text-sm leading-[22px] font-sans placeholder:text-muted-foreground focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 caret-signal resize-none overscroll-contain scrollbar-minimal py-2",
             SCROLL_FADE,
             input.connectionChip ? "pr-7" : "pr-3",
           )}

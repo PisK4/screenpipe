@@ -2716,8 +2716,7 @@ Your screen is a pipe. Everything you see, hear, and type flows through it. Scre
       {section === "audio" && (
       <>
       {/* Audio */}
-      <div className="space-y-2 pt-2">
-        <h2 className="text-xs font-semibold text-muted-foreground normal-case tracking-wider px-1">Audio &amp; meetings</h2>
+      <div className="space-y-2">
 
         <div className="space-y-2">
         {/* Audio Recording Toggle */}
@@ -3720,8 +3719,7 @@ Your screen is a pipe. Everything you see, hear, and type flows through it. Scre
       {section === "screen" && (
       <>
       {/* Screen */}
-      <div className="space-y-2 pt-2">
-        <h2 className="text-xs font-semibold text-muted-foreground normal-case tracking-wider px-1">Screen</h2>
+      <div className="space-y-2">
 
         {/* Screen context capture toggle */}
         <Card className="border-border bg-card">

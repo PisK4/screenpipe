@@ -786,6 +786,76 @@ async fn owned_browser_tab_snapshot(tab_id: String) -> Option<serde_json::Value>
     crate::owned_browser::tab_snapshot_for_harness(&tab_id).await
 }
 
+#[command]
+async fn e2e_chat_window_state(
+    app_handle: tauri::AppHandle,
+) -> Result<serde_json::Value, String> {
+    #[cfg(target_os = "macos")]
+    {
+        use objc::{msg_send, sel, sel_impl};
+        use tauri_nspanel::ManagerExt;
+
+        let (sender, receiver) = tokio::sync::oneshot::channel();
+        let app_on_main = app_handle.clone();
+        app_handle
+            .run_on_main_thread(move || {
+            let snapshot = (|| -> Result<serde_json::Value, String> {
+                let native_window = app_on_main
+                    .get_webview_window("chat")
+                    .ok_or_else(|| "Chat webview not found".to_string())?;
+                let panel = app_on_main
+                    .get_webview_panel("chat")
+                    .map_err(|error| format!("Chat panel not found: {error:?}"))?;
+                let ns_window = native_window
+                    .ns_window()
+                    .map_err(|error| format!("failed to get Chat NSWindow: {error}"))?
+                    as tauri_nspanel::cocoa::base::id;
+                if ns_window.is_null() {
+                    return Err("Chat NSWindow is null".to_string());
+                }
+                let number: isize = unsafe { msg_send![ns_window, windowNumber] };
+                let alpha: f64 = unsafe { msg_send![ns_window, alphaValue] };
+                let key_window: bool = unsafe { msg_send![ns_window, isKeyWindow] };
+                let on_active_space: bool = unsafe { msg_send![ns_window, isOnActiveSpace] };
+                let level: isize = unsafe { msg_send![ns_window, level] };
+                let position = native_window.outer_position().map_err(|error| error.to_string())?;
+                let size = native_window.outer_size().map_err(|error| error.to_string())?;
+                if number <= 0 {
+                    return Err(format!("invalid Chat windowNumber: {number}"));
+                }
+                Ok(serde_json::json!({
+                    "processId": std::process::id(),
+                    "windowId": number,
+                    "label": "chat",
+                    "visible": panel.is_visible(),
+                    "minimized": native_window.is_minimized().map_err(|error| error.to_string())?,
+                    "alpha": alpha,
+                    "keyWindow": key_window,
+                    "onActiveSpace": on_active_space,
+                    "level": level,
+                    "positionPx": { "x": position.x, "y": position.y },
+                    "sizePx": { "width": size.width, "height": size.height },
+                    "scaleFactor": native_window.scale_factor().map_err(|error| error.to_string())?,
+                    "activationAllowed": crate::window::window_activation_allowed(),
+                    "observedAtMs": std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_err(|error| error.to_string())?.as_millis(),
+                }))
+            })();
+            let _ = sender.send(snapshot);
+        })
+        .map_err(|error| format!("failed to schedule Chat window query: {error}"))?;
+        tokio::time::timeout(std::time::Duration::from_secs(2), receiver)
+            .await
+            .map_err(|_| "Chat window query timed out".to_string())?
+            .map_err(|_| "Chat window query channel closed".to_string())?
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = app_handle;
+        Err("Chat native window state is macOS-only".to_string())
+    }
+}
+
 /// Drive the production tab commands from a WebDriver context that survives
 /// native child attachment. On macOS, attaching a child replaces the parent
 /// window's automation context even though the visible app stays intact.
@@ -982,6 +1052,7 @@ pub(super) fn plugin() -> TauriPlugin<Wry> {
             owned_browser_detach,
             owned_browser_tab_control,
             owned_browser_tab_snapshot,
+            e2e_chat_window_state,
             inject_db_hard_fault,
             inject_db_transient_fault,
             recover_meeting_from_db_wedge,

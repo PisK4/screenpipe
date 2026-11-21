@@ -13,6 +13,7 @@ const tailwindConfig = require("../../tailwind.config.ts") as {
   theme: {
     extend: {
       borderRadius: Record<string, string>;
+      fontFamily: Record<string, string[]>;
     };
   };
 };
@@ -45,6 +46,22 @@ function productionUiSourceFiles(directory: string): string[] {
 }
 
 describe("calm app design token contract", () => {
+  it("uses the loaded Inter face for sans text and a separate technical mono stack", () => {
+    const layout = readFileSync(resolve(process.cwd(), "app/layout.tsx"), "utf8");
+    const sans = tailwindConfig.theme.extend.fontFamily.sans;
+    const mono = tailwindConfig.theme.extend.fontFamily.mono;
+
+    expect(layout).toContain('variable: "--font-ui"');
+    expect(layout).toContain("inter.variable");
+    expect(layout).toContain("font-sans");
+    expect(sans[0]).toBe("var(--font-ui)");
+    expect(sans).toContain("PingFang SC");
+    expect(sans).toContain("Noto Sans CJK SC");
+    expect(mono).toEqual(["var(--font-mono)"]);
+    expect(tokensFor(":root")["--font-mono"]).toContain("JetBrains Mono");
+    expect(tokensFor(":root")["--font-mono"]).not.toContain("--font-ui");
+  });
+
   it("uses the shared warm-neutral light palette", () => {
     const light = tokensFor(":root");
 
@@ -74,6 +91,30 @@ describe("calm app design token contract", () => {
     expect(dark["--foreground"]).toBe("0 0% 96%");
     expect(dark["--card"]).toBe("0 0% 8%");
     expect(dark["--border"]).toBe("0 0% 20%");
+  });
+
+  it("keeps tertiary text readable against both app canvases", () => {
+    const light = tokensFor(":root");
+    const dark = tokensFor(".dark");
+    const grayFromHslLightness = (value: string) => {
+      const match = value.match(/0 0% ([\d.]+)%/);
+      if (!match) throw new Error(`Expected grayscale HSL token, got ${value}`);
+      return Math.round((Number(match[1]) / 100) * 255);
+    };
+    const contrastAgainstGray = (foreground: number, background: number) => {
+      const channelLuminance = (channel: number) => {
+        const normalized = channel / 255;
+        return normalized <= 0.04045
+          ? normalized / 12.92
+          : ((normalized + 0.055) / 1.055) ** 2.4;
+      };
+      const first = channelLuminance(foreground);
+      const second = channelLuminance(background);
+      return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+    };
+
+    expect(contrastAgainstGray(grayFromHslLightness(light["--text-tertiary"]), 246)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastAgainstGray(grayFromHslLightness(dark["--text-tertiary"]), 10)).toBeGreaterThanOrEqual(4.5);
   });
 
   it("uses soft work surfaces while keeping structural geometry sharp", () => {

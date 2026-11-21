@@ -4,7 +4,7 @@
 
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { ListRow, OAuthPanel } from "../connections-section";
 
 const mocks = vi.hoisted(() => ({
@@ -71,6 +71,45 @@ describe("connection descriptions", () => {
 
     expect(screen.getByText(description)).toHaveClass("line-clamp-2");
     expect(screen.getByText(description)).toHaveAttribute("title", description);
+  });
+
+  it("keeps the brand mark independent from connection state and exposes the chat action", () => {
+    const onClick = vi.fn();
+    const onTryInChat = vi.fn();
+    const tile = {
+      id: "linear",
+      name: "Linear",
+      icon: "linear",
+      connected: false,
+      description: "Track project work.",
+    };
+    const { container, rerender } = render(
+      <ListRow tile={tile} selected={false} onClick={onClick} onTryInChat={onTryInChat} />,
+    );
+
+    const disconnectedMark = screen.getByAltText("Linear");
+    expect(disconnectedMark).toHaveAttribute("src", "/images/linear.svg");
+    expect(container.querySelector(".lucide-plus")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Try in Chat" })).toBeNull();
+
+    rerender(
+      <ListRow
+        tile={{ ...tile, connected: true }}
+        selected={false}
+        onClick={onClick}
+        onTryInChat={onTryInChat}
+      />,
+    );
+
+    const connectedMark = screen.getByAltText("Linear");
+    expect(connectedMark).toHaveAttribute("src", disconnectedMark.getAttribute("src"));
+    expect(container.querySelector(".lucide-check")).toBeInTheDocument();
+
+    const action = screen.getByRole("button", { name: "Try in Chat" });
+    expect(action).toHaveClass("focus-visible:opacity-100", "focus-visible:ring-2");
+    fireEvent.click(action);
+    expect(onTryInChat).toHaveBeenCalledOnce();
+    expect(onClick).not.toHaveBeenCalled();
   });
 
   it("renders an integration description in the OAuth panel", () => {

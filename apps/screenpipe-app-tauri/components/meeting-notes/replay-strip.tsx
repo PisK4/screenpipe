@@ -588,6 +588,11 @@ export function ReplayStrip({
 
   const speakerLabel =
     activeChunk?.speakerName || (activeChunk?.isInput ? "me" : "speaker");
+  const transcriptText = chunksLoading
+    ? ui("Loading transcript…")
+    : activeChunk
+      ? activeChunk.transcription.replace(/\s+/g, " ").trim()
+      : ui("No transcript at this moment");
   // Only a real (positive) audio_chunk_id can be reassigned via
   // /speakers/reassign — audioFilePath is merely for the optional playback
   // preview inside the popover and can legitimately be empty (e.g. a
@@ -785,12 +790,11 @@ export function ReplayStrip({
                 </span>
               )
             )}
-            <span className="text-sm text-foreground/90 line-clamp-3">
-              {chunksLoading
-                ? ui("Loading transcript…")
-                : activeChunk
-                  ? activeChunk.transcription.replace(/\s+/g, " ").trim()
-                  : ui("No transcript at this moment")}
+            <span
+              className="text-sm text-foreground/90 break-words [overflow-wrap:anywhere] line-clamp-3"
+              title={activeChunk ? transcriptText : undefined}
+            >
+              {transcriptText}
             </span>
           </div>
         </div>

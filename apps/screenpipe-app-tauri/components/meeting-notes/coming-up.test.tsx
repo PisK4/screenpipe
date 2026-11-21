@@ -53,4 +53,27 @@ describe("ComingUp empty state", () => {
       screen.getByText("Google Calendar connected. Nothing in the next 8h."),
     ).toBeInTheDocument();
   });
+
+  it("keeps a complete event title available when the row truncates it", () => {
+    const title = "Customer sync " + "with-a-very-long-calendar-title-".repeat(6);
+    render(
+      <ComingUp
+        events={[
+          {
+            id: "event-1",
+            title,
+            start: "2099-06-12T10:00:00.000Z",
+            end: "2099-06-12T10:30:00.000Z",
+          },
+        ]}
+        status="ready"
+        connectedSources={["google"]}
+        onOpenCalendarConnections={vi.fn()}
+        onStart={vi.fn()}
+        meetingActive={false}
+      />,
+    );
+
+    expect(screen.getByText(title)).toHaveAttribute("title", title);
+  });
 });

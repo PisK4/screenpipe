@@ -615,6 +615,14 @@ describe("MarkdownBlock", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it("allows long words and URLs to wrap inside the message column", () => {
+    const longText = "中文".repeat(80) + "https://example.com/" + "segment".repeat(40);
+    const { container } = render(<MarkdownBlock text={longText} isUser={false} />);
+
+    expect(container.firstElementChild).toHaveClass("[overflow-wrap:anywhere]");
+    expect(container).toHaveTextContent(longText);
+  });
+
   it("drops stale rich markup immediately when a stream is rewritten", () => {
     vi.useFakeTimers();
     const initial = "## old finding\n\nold paragraph\n\npending";

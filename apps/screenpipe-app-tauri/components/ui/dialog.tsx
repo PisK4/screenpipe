@@ -7,9 +7,9 @@
 import * as React from "react"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { X } from "lucide-react"
+import { useGT } from "gt-react"
 
 import { cn } from "@/lib/utils"
-import { hide } from "@tauri-apps/api/app"
 
 const Dialog = DialogPrimitive.Root
 
@@ -42,8 +42,9 @@ const DialogContent = React.forwardRef<
     overlayClassName?: string;
     overlayStyle?: React.CSSProperties;
   }
->(({ className, children, hideCloseButton, overlayClassName, overlayStyle, ...props }, ref) => (
-  <DialogPortal>
+>(({ className, children, hideCloseButton, overlayClassName, overlayStyle, ...props }, ref) => {
+  const ui = useGT()
+  return <DialogPortal>
     <DialogOverlay className={overlayClassName} style={overlayStyle} />
     <DialogPrimitive.Content
       ref={ref}
@@ -56,14 +57,14 @@ const DialogContent = React.forwardRef<
     >
       {children}
       {!hideCloseButton && (
-        <DialogPrimitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">
+        <DialogPrimitive.Close className="absolute right-4 top-4 inline-flex h-6 w-6 items-center justify-center rounded-sm opacity-70 ring-offset-background transition-colors duration-150 hover:bg-accent hover:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none data-[state=open]:text-muted-foreground">
           <X className="h-4 w-4" />
-          <span className="sr-only">Close</span>
+          <span className="sr-only">{ui("Close")}</span>
         </DialogPrimitive.Close>
       )}
     </DialogPrimitive.Content>
   </DialogPortal>
-))
+})
 DialogContent.displayName = DialogPrimitive.Content.displayName
 
 const DialogHeader = ({
@@ -101,8 +102,7 @@ const DialogTitle = React.forwardRef<
   <DialogPrimitive.Title
     ref={ref}
     className={cn(
-      // Screenpipe Brand: Monospace, sentence case
-      "text-lg font-mono font-medium leading-none tracking-tight normal-case",
+      "text-lg font-sans font-medium leading-none tracking-tight",
       className
     )}
     {...props}

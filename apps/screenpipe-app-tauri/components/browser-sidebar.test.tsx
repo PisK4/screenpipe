@@ -186,6 +186,30 @@ describe("BrowserSidebar session access", () => {
     expect(screen.queryByText("Keep your work close")).toBeNull();
   });
 
+  it("names browser toolbar actions, hides their icons, and shows keyboard focus", () => {
+    render(<BrowserSidebar conversationId="chat-1" />);
+    act(() => {
+      emit("owned-browser:navigate", {
+        url: "https://example.com/",
+        owner: "chat-1",
+        navigationId: "toolbar",
+        reveal: true,
+      });
+    });
+
+    const actions = [
+      "Browser back",
+      "Browser forward",
+      "Browser session cookies",
+      "Reload page",
+    ].map((name) => screen.getByRole("button", { name }));
+
+    for (const action of actions) {
+      expect(action).toHaveClass("focus-visible:ring-1", "focus-visible:ring-ring");
+      expect(action.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    }
+  });
+
   it("lists this chat's output files and opens the selected path", async () => {
     const open = vi.fn();
     render(<BrowserSidebar conversationId="chat-1" outputs={[{id:"report",kind:"file",path:"/reports/weekly.md",title:"Weekly report"}]} onReplaceFilePreviewPath={open} />);

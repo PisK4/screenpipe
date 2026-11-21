@@ -33,6 +33,28 @@ pub(super) fn flags() -> Vec<String> {
         .unwrap_or_default()
 }
 
+pub(crate) fn capture_disabled_by_flags(flags: &str) -> bool {
+    flags
+        .split(',')
+        .any(|flag| flag.trim().eq_ignore_ascii_case("no-capture"))
+}
+
+pub(crate) fn capture_disabled() -> bool {
+    std::env::var("SCREENPIPE_E2E_SEED")
+        .map(|flags| capture_disabled_by_flags(&flags))
+        .unwrap_or(false)
+}
+
+pub(crate) fn capture_intent_allowed_by_flags(requested: bool, flags: &str) -> bool {
+    requested && !capture_disabled_by_flags(flags)
+}
+
+pub(crate) fn capture_intent_allowed(requested: bool) -> bool {
+    std::env::var("SCREENPIPE_E2E_SEED")
+        .map(|flags| capture_intent_allowed_by_flags(requested, &flags))
+        .unwrap_or(requested)
+}
+
 pub(crate) fn apply_onboarding(app: &AppHandle) {
     if !seed_requested("onboarding") {
         return;
@@ -527,6 +549,28 @@ fn seed_requested(flag: &str) -> bool {
         .unwrap_or_default()
         .split(',')
         .any(|candidate| candidate.trim().eq_ignore_ascii_case(flag))
+}
+
+#[cfg(test)]
+mod no_capture_tests {
+    use super::{capture_disabled_by_flags, capture_intent_allowed_by_flags};
+
+    #[test]
+    fn no_capture_matches_only_explicit_token() {
+        assert!(!capture_disabled_by_flags(""));
+        assert!(!capture_disabled_by_flags("onboarding,no-recording"));
+        assert!(capture_disabled_by_flags("onboarding,no-recording,no-capture"));
+        assert!(capture_disabled_by_flags(" onboarding, NO-CAPTURE "));
+        assert!(!capture_disabled_by_flags("no-capture-extra"));
+    }
+
+    #[test]
+    fn no_capture_only_suppresses_requested_capture() {
+        assert!(capture_intent_allowed_by_flags(true, "onboarding,no-recording"));
+        assert!(!capture_intent_allowed_by_flags(false, "onboarding,no-recording"));
+        assert!(!capture_intent_allowed_by_flags(true, "onboarding,no-capture"));
+        assert!(!capture_intent_allowed_by_flags(false, "onboarding,no-capture"));
+    }
 }
 
 fn require_isolated_db_hard_fault_seed() -> Result<PathBuf, String> {

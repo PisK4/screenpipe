@@ -3,7 +3,7 @@
 **Branch**: `feature/uiux-design-system-plan` | **Date**: 2026-11-19 | **Spec**: [spec.md](spec.md)
 **Input**: `specs/008-uiux-design-system-refresh/spec.md`
 **代码基线**: `ae90fc63d19ea45a1c247cd04be1079a7f78d400`
-**当前阶段**：交付设计、路线图和实施总任务清单，不执行产品代码重构。总任务清单只用于衔接后续工作；各实施切片开始前仍须另立规格、核对新基线、细化任务并实际验收。
+**阶段说明**：以下为原设计与拆分计划，不是实际验收。SDD 007/022 合入后的文件范围和验证见 [Master-2 收敛计划](implementation-master2.md) 及 [验收](acceptance.md)。
 
 ## Summary
 
@@ -71,7 +71,7 @@ specs/008-uiux-design-system-refresh/
 | `components/standalone-chat.tsx`；`components/chat/standalone/`；`components/activity-ledger.tsx`；`components/rewind/`；`components/meeting-notes/` | F3/F4/F5：按任务拆开的高频内容 | 使用既有聊天、活动、时间线与会议 fixture/测试，不更换状态与数据获取层 |
 | `components/settings/{pipes-section,connections-section,display-section}.tsx`；`components/settings/tool-logos.tsx`；`components/connected-share-app-icon.tsx`；`public/images/` | F6/F7：管理与品牌资产 | Pipes 配置/运行、连接授权、设置保存不变；素材按需、来源可追溯 |
 | `components/workflows/`；仓库 `packages/workflows-ui/`；`apps/screenpipe-workflows-web/` | F8：现有跨工作区视觉衔接；共享包变化需另核消费者 | 不在 F1 顺带重写另一应用 token；本地/云、共享 UI 与独立预览需共同验收 |
-| `app/{notification-panel,shortcut-reminder}/layout.tsx`；`components/{browser-sidebar,shortcut-guide}.tsx`；`components/rewind/native-timeline.tsx` | F9：独立窗口/原生衔接核对，必要才改源码 | 字体、透明背景、子窗口坐标和焦点必须实机，不改 Rust 命令或安装策略 |
+| `app/{notification-panel,shortcut-reminder}/layout.tsx`；`components/browser-sidebar.tsx` | F9：独立窗口/原生衔接核对；主界面 `ShortcutGuide` 已退役，原生时间线归 F4 | 原生焦点须在隔离 App 验证；只允许 [SDD 021](../021-uiux-independent-windows/spec.md) 明列的 E2E 隔离和观察支持，不改生产窗口或安装策略 |
 
 这些是经源码核对的起点，不是允许大批量修改整个目录。每轮实施规格必须把本轮准确文件与完整相关调用者缩小列出；若需要表外的业务行为变化，先修订范围。
 

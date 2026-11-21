@@ -60,6 +60,7 @@ export function DisplaySection() {
       </p>
 
       <div className="space-y-2">
+        <h2 className="px-1 text-sm font-semibold text-foreground">{gt("Theme & text")}</h2>
         <Card className="border-border bg-card">
           <CardContent className="px-3 py-2.5">
             <div className="space-y-2.5">
@@ -137,6 +138,7 @@ export function DisplaySection() {
           </CardContent>
         </Card>
 
+        <h2 className="px-1 pt-3 text-sm font-semibold text-foreground">{gt("Windows & overlays")}</h2>
         <Card className="border-border bg-card">
           <CardContent className="px-3 py-2.5">
             <div className="space-y-2.5">

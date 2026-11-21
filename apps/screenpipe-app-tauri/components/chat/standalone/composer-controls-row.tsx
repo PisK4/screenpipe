@@ -236,13 +236,29 @@ export function ComposerControlsRow({
               : ui("Send message")
         }
       >
-        {pending ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" /> : sendButton.isStopMode ? (
-          <Square className="h-4 w-4" />
-        ) : sendButton.hasPendingDocs ? (
-          <Loader2 className="h-4 w-4 animate-spin" />
-        ) : (
-          <ArrowUp className="h-4 w-4" />
-        )}
+        <span
+          className="relative flex h-4 w-4 items-center justify-center"
+          aria-hidden="true"
+        >
+          <Loader2
+            className={cn(
+              "absolute h-4 w-4 animate-spin motion-reduce:animate-none transition-opacity duration-150 motion-reduce:transition-none",
+              pending || sendButton.hasPendingDocs ? "opacity-100" : "opacity-0",
+            )}
+          />
+          <Square
+            className={cn(
+              "absolute h-4 w-4 transition-opacity duration-150 motion-reduce:transition-none",
+              sendButton.isStopMode && !pending ? "opacity-100" : "opacity-0",
+            )}
+          />
+          <ArrowUp
+            className={cn(
+              "absolute h-4 w-4 transition-opacity duration-150 motion-reduce:transition-none",
+              !pending && !sendButton.isStopMode && !sendButton.hasPendingDocs ? "opacity-100" : "opacity-0",
+            )}
+          />
+        </span>
       </Button>
     </div>
   );

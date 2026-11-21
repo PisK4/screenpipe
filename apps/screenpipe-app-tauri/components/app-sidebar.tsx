@@ -199,7 +199,7 @@ export function AppSidebarLayout({ children }: { children: React.ReactNode }) {
               // `relative` so callers can absolutely-position items into the
               // top reservation area (e.g. the sidebar collapse icon next to
               // the macOS traffic lights — Claude-style).
-              "relative border-r flex flex-col min-h-0 flex-shrink-0",
+              "relative flex flex-col min-h-0 flex-shrink-0 border-r border-border",
               // Animate width only when not actively dragging — otherwise the
               // 300ms transition fights the pointer. Also skip it until the
               // stored width has hydrated, so the one-time default → stored

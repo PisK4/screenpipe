@@ -49,7 +49,7 @@ We build the layer that gives AI full context of human work so it can act autono
 - Escher monochrome with one phosphor signal for human-to-model transformation.
   1px borders. Soft work surfaces around sharp structural geometry. No
   decorative shadows or gradients.
-- 40% of any composition should be empty space.
+- 留白用于分组和阅读，内容密度随任务变化。
 - When in doubt, remove.
 
 ## North star metrics

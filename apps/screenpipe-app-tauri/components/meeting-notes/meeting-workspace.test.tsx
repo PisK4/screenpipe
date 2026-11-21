@@ -16,6 +16,8 @@ import {
   MEETING_SHELL_CLASS,
   MeetingSummarySurface,
   MeetingWorkspaceTabs,
+  MeetingContextToggle,
+  useMeetingContextFocus,
   preferredMeetingWorkspaceTab,
   stopMeetingAndOpenSummary,
 } from "./meeting-workspace";
@@ -215,6 +217,44 @@ describe("meeting workspace tabs", () => {
       />,
     );
     expect(withTrailing.querySelectorAll(".border-b")).toHaveLength(0);
+  });
+});
+
+describe("meeting context toggle", () => {
+  it("reports expansion and names the controlled panel", () => {
+    const onToggle = vi.fn();
+    const view = render(
+      <MeetingContextToggle open={false} onToggle={onToggle} />,
+    );
+    const toggle = screen.getByRole("button", { name: "Show meeting context" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveAttribute("aria-controls", "meeting-chat-panel");
+    fireEvent.click(toggle);
+    expect(onToggle).toHaveBeenCalledOnce();
+
+    view.rerender(<MeetingContextToggle open onToggle={onToggle} />);
+    expect(
+      screen.getByRole("button", { name: "Hide meeting context" }),
+    ).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("returns focus to the trigger after closing", () => {
+    function Harness({ open }: { open: boolean }) {
+      const toggleRef = useMeetingContextFocus(open);
+      return (
+        <>
+          <button ref={toggleRef}>toggle</button>
+          <input autoFocus aria-label="panel input" />
+        </>
+      );
+    }
+
+    const view = render(<Harness open={false} />);
+    const toggle = screen.getByRole("button", { name: "toggle" });
+    view.rerender(<Harness open />);
+    screen.getByRole("textbox", { name: "panel input" }).focus();
+    view.rerender(<Harness open={false} />);
+    expect(document.activeElement).toBe(toggle);
   });
 });
 
@@ -500,6 +540,14 @@ describe("meeting summary surface", () => {
       '[role="menuitem"]',
     );
     expect(localModel).not.toBeNull();
+    expect(screen.getByText("screenpipe cloud · frontier")).toHaveAttribute(
+      "title",
+      "screenpipe cloud · frontier",
+    );
+    expect(screen.getByText("ollama · llama 3.2")).toHaveAttribute(
+      "title",
+      "ollama · llama 3.2",
+    );
     fireEvent.click(localModel!);
     expect(onSelectModel).toHaveBeenCalledOnce();
 

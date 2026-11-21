@@ -333,12 +333,24 @@ function FriendlyToolDetails({ toolCall }: { toolCall: ToolCall }) {
   if (entries.length === 0) return null;
   return (
     <div className="py-1.5 text-xs font-mono text-muted-foreground space-y-0">
-      {entries.map(([key, val]) => (
-        <div key={key} className="truncate">
-          <span className="text-foreground/40">{key}:</span>{" "}
-          <span className="text-foreground/70">{typeof val === "string" ? val.slice(0, 200) : JSON.stringify(val).slice(0, 200)}</span>
-        </div>
-      ))}
+      {entries.map(([key, val]) => {
+        const fullValue =
+          typeof val === "string" ? val : (JSON.stringify(val) ?? String(val));
+        const displayValue = fullValue.slice(0, 200);
+        return (
+          <div
+            key={key}
+            className="truncate [overflow-wrap:anywhere]"
+            title={`${key}: ${fullValue}`}
+          >
+            <span className="text-foreground/40">{key}:</span>{" "}
+            <span className="text-foreground/70">
+              {displayValue}
+              {displayValue.length < fullValue.length ? "…" : ""}
+            </span>
+          </div>
+        );
+      })}
     </div>
   );
 }

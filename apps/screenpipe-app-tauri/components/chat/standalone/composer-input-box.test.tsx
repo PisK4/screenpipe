@@ -2,7 +2,7 @@
 // https://screenpipe.com
 
 import React, { createRef } from "react";
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ComposerInputBox } from "./composer-input-box";
 import type { ComposerInputProps, ComposerMentionsProps } from "./composer-types";
@@ -88,6 +88,14 @@ describe("ComposerInputBox", () => {
 
     rerender(composer(""));
     expect(textarea.style.height).toBe("auto");
+  });
+
+  it("uses a stable accessible name and reading font for the prompt", () => {
+    render(composer(""));
+    const textarea = screen.getByRole("textbox", { name: "Message" });
+
+    expect(textarea).toHaveClass("font-sans");
+    expect(textarea).not.toHaveClass("font-mono");
   });
 
   it("scrolls only once the text is taller than the max height", () => {

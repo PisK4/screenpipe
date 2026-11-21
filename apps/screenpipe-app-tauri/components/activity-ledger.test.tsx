@@ -1091,6 +1091,11 @@ describe("activity history helpers", () => {
       }),
     ).toBeVisible();
     expect(
+      screen.getByRole("button", {
+        name: "Select activity Fixed a capture reliability regression",
+      }),
+    ).toHaveAttribute("title", "Fixed a capture reliability regression");
+    expect(
       screen.getByRole("link", { name: /Open Arc .* in Timeline/ }),
     ).toBeVisible();
     expect(
@@ -2235,6 +2240,144 @@ describe("ActivityLedger", () => {
       expect.any(String),
       "today",
     );
+  });
+
+  it("preserves the selected activity and its evidence while details are collapsed", async () => {
+    render(<ActivityLedger />);
+    await generateActivities();
+    await screen.findByRole("heading", {
+      name: "Fixed a capture reliability regression",
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Select activity Fixed a capture reliability regression",
+      }),
+    );
+
+    const details = await screen.findByRole("complementary", {
+      name: "Activity details",
+    });
+    expect(screen.getByTestId("activity-ledger")).toHaveClass("lg:flex-row");
+    expect(details.previousElementSibling).toHaveClass("flex-1");
+    expect(
+      within(details).getByRole("heading", {
+        name: "Fixed a capture reliability regression",
+      }),
+    ).toBeVisible();
+    expect(
+      within(details).getByText(
+        "You traced locked starts to the recovery path, corrected the failure, and verified recording resumed reliably.",
+      ),
+    ).toBeVisible();
+    expect(
+      within(details).getByRole("button", {
+        name: "Open Reviewed the locked-start recovery change in timeline",
+      }),
+    ).toBeVisible();
+
+    fireEvent.click(
+      within(details).getByRole("button", { name: "Hide activity details" }),
+    );
+    expect(
+      screen.queryByRole("complementary", { name: "Activity details" }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("button", {
+        name: "Select activity Fixed a capture reliability regression",
+      }),
+    ).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Show activity details" }),
+    );
+    const restoredDetails = await screen.findByRole("complementary", {
+      name: "Activity details",
+    });
+    expect(
+      within(restoredDetails).getByRole("heading", {
+        name: "Fixed a capture reliability regression",
+      }),
+    ).toBeVisible();
+    expect(
+      within(restoredDetails).getByRole("button", {
+        name: "Open Reviewed the locked-start recovery change in timeline",
+      }),
+    ).toBeVisible();
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Select activity Unblocked a customer's onboarding",
+      }),
+    );
+    expect(
+      within(restoredDetails).getByRole("heading", {
+        name: "Unblocked a customer's onboarding",
+      }),
+    ).toBeVisible();
+    expect(
+      within(restoredDetails).queryByText(
+        "You traced locked starts to the recovery path, corrected the failure, and verified recording resumed reliably.",
+      ),
+    ).toBeNull();
+  });
+
+  it("opens activity details in a narrow dialog and restores focus on close and Escape", async () => {
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      value: vi.fn((query: string) => ({
+        matches: query === "(max-width: 1023px)",
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    });
+    render(<ActivityLedger />);
+    expect(screen.queryByRole("dialog", { name: "Activity details" })).toBeNull();
+    await generateActivities();
+    await screen.findByRole("heading", {
+      name: "Fixed a capture reliability regression",
+    });
+    const apiCallCount = mocks.localFetch.mock.calls.length;
+    const selectActivity = screen.getByRole("button", {
+      name: "Select activity Fixed a capture reliability regression",
+    });
+
+    fireEvent.click(selectActivity);
+    const dialog = await screen.findByRole("dialog", {
+      name: "Activity details",
+    });
+    expect(
+      within(dialog).getByRole("heading", {
+        name: "Fixed a capture reliability regression",
+      }),
+    ).toBeVisible();
+    expect(mocks.localFetch).toHaveBeenCalledTimes(apiCallCount);
+
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Close activity details" }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(screen.getByRole("button", {
+      name: "Show activity details",
+    })).toHaveFocus());
+    expect(selectActivity).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(selectActivity);
+    expect(
+      await screen.findByRole("dialog", { name: "Activity details" }),
+    ).toBeVisible();
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(screen.getByRole("button", {
+      name: "Show activity details",
+    })).toHaveFocus());
+    expect(selectActivity).toHaveAttribute("aria-pressed", "true");
+    expect(mocks.localFetch).toHaveBeenCalledTimes(apiCallCount);
   });
 
   it("renders a backend-repaired activity document", async () => {

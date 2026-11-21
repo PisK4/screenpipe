@@ -22,9 +22,9 @@ module.exports = {
 	  },
 	  extend: {
 		fontFamily: {
-		  /* Screenpipe Brand: Monospace primary */
-		  sans: ["JetBrains Mono", "SF Mono", "IBM Plex Mono", "ui-monospace", "monospace"],
-		  mono: ["JetBrains Mono", "SF Mono", "IBM Plex Mono", "ui-monospace", "monospace"],
+			/* 正文使用根布局加载的 Inter，并提供系统字体回退。 */
+			sans: ["var(--font-ui)", "ui-sans-serif", "system-ui", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "sans-serif"],
+		  mono: ["var(--font-mono)"],
 		},
 		fontSize: {
 		  xs:    ["var(--text-xs)",   { lineHeight: "1rem" }],

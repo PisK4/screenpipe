@@ -8,9 +8,9 @@
 import { FC, memo } from "react";
 import { PrismAsyncLight as SyntaxHighlighter } from "react-syntax-highlighter";
 import { coldarkDark } from "react-syntax-highlighter/dist/cjs/styles/prism";
+import { Check, Copy, Download } from "lucide-react";
 
 import { useCopyToClipboard } from "@/lib/hooks/use-copy-to-clipboard";
-import { IconCheck, IconCopy, IconDownload } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 
 interface Props {
@@ -97,24 +97,28 @@ const CodeBlock: FC<Props> = memo(({ language, value }) => {
   return (
     <div className="relative w-full font-sans codeblock bg-zinc-950">
       <div className="flex items-center justify-between w-full px-6 py-2 pr-4 bg-zinc-800 text-zinc-100">
-        <span className="text-xs normal-case">{language}</span>
+        <span className="text-xs font-mono normal-case">{language}</span>
         <div className="flex items-center space-x-1">
           <Button
             variant="ghost"
-            className="hover:bg-zinc-800 focus-visible:ring-1 focus-visible:ring-slate-700 focus-visible:ring-offset-0"
+            className="hover:bg-zinc-800 focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0"
             onClick={downloadAsFile}
             size="icon"
           >
-            <IconDownload />
+            <Download size={16} aria-hidden="true" />
             <span className="sr-only">Download</span>
           </Button>
           <Button
             variant="ghost"
             size="icon"
-            className="text-xs hover:bg-zinc-800 focus-visible:ring-1 focus-visible:ring-slate-700 focus-visible:ring-offset-0"
+            className="text-xs hover:bg-zinc-800 focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-0"
             onClick={onCopy}
           >
-            {isCopied ? <IconCheck /> : <IconCopy />}
+            {isCopied ? (
+              <Check size={16} aria-hidden="true" />
+            ) : (
+              <Copy size={16} aria-hidden="true" />
+            )}
             <span className="sr-only">Copy code</span>
           </Button>
         </div>

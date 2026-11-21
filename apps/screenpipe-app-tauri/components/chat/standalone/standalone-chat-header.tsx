@@ -136,8 +136,9 @@ export function StandaloneChatHeader({
           }}
           className="relative z-10 h-7 w-7"
           title={ui("Chat history")}
+          aria-label={ui("Chat history")}
         >
-          <History size={14} />
+          <History size={14} aria-hidden="true" />
         </Button>
       )}
       {tabStrip}
@@ -169,7 +170,7 @@ export function StandaloneChatHeader({
             className="relative z-10 h-7 px-3 gap-1.5 text-xs bg-foreground text-background hover:bg-background hover:text-foreground transition-colors duration-150"
             title={ui("New chat")}
           >
-            <Plus size={14} />
+            <Plus size={14} aria-hidden="true" />
             <span>New</span>
           </Button>
           {!settings.disabledShortcuts.includes("showChatShortcut") &&

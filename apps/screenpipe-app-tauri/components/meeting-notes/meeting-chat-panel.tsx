@@ -64,6 +64,7 @@ import {
 } from "./meeting-chat-state";
 import { useGT } from "gt-react";
 import { useUiLocale as useLocale } from "@/lib/i18n/provider";
+import { MEETING_CHAT_PANEL_ID } from "./meeting-context";
 
 
 export interface MeetingChatTurn {
@@ -173,6 +174,7 @@ export function MeetingChatPanel({
           ? "notes"
           : "meeting context";
   const contextTime = formatMeetingChatTimeRange(meetingStart, meetingEnd);
+  const contextLabel = `${contextSource}${contextTime ? ` · ${contextTime}` : ""}`;
 
   // Case 30: opening the panel puts the cursor where the user is going.
   useEffect(() => {
@@ -217,24 +219,22 @@ export function MeetingChatPanel({
     [conditions.turnInFlight, onRunSummary, submit],
   );
 
-  // Case 32/97: Escape blurs first, then closes, and never bubbles out to a
-  // parent dialog. The draft survives both steps.
+  // Sending stays scoped to the composer; Escape is handled by the panel so
+  // it closes from any focused control without clearing the draft.
   const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === "Escape") {
-      event.stopPropagation();
-      if (document.activeElement === inputRef.current) {
-        inputRef.current?.blur();
-      } else {
-        onClose();
-      }
-      return;
-    }
     if (event.key === "Enter" && !event.shiftKey) {
       // Case 28: never send mid-IME-composition.
       if (event.nativeEvent.isComposing) return;
       event.preventDefault();
       submit(draft);
     }
+  };
+
+  const handlePanelKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopPropagation();
+    onClose();
   };
 
   // Case 52: dragging the edge resizes without selecting the document behind
@@ -263,9 +263,11 @@ export function MeetingChatPanel({
 
   return (
     <aside
+      id={MEETING_CHAT_PANEL_ID}
       data-testid="meeting-chat-panel"
       aria-label={ui("Ask about this meeting")}
       style={{ width }}
+      onKeyDown={handlePanelKeyDown}
       // Absolute, always. Docking this in a column shrank the shell and slid
       // the centred reading column leftward on open, so the transcript jumped
       // sideways because you asked a question about it. The panel is an
@@ -310,9 +312,9 @@ export function MeetingChatPanel({
           <p
             data-testid="meeting-chat-context"
             className="mt-0.5 truncate text-[10px] text-muted-foreground"
+            title={contextLabel}
           >
-            {contextSource}
-            {contextTime ? ` · ${contextTime}` : ""}
+            {contextLabel}
           </p>
         </div>
         <Button

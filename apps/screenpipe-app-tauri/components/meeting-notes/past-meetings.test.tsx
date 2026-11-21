@@ -61,5 +61,9 @@ describe("PastMeetings", () => {
     expect(
       screen.getByRole("button", { name: "Copy full meeting" }),
     ).toBeInTheDocument();
+    expect(screen.getByText("customer call")).toHaveAttribute(
+      "title",
+      "customer call",
+    );
   });
 });

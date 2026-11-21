@@ -14,13 +14,59 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { AlertTriangle, Check, ChevronDown, Loader2 } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  ChevronDown,
+  Loader2,
+  MessageSquareText,
+} from "lucide-react";
 import { useGT } from "gt-react";
 import { msg, useMessages } from "gt-react";
 import { localizeDefinitions } from "@/lib/i18n/definitions";
+import { MEETING_CHAT_PANEL_ID } from "./meeting-context";
 
 
 export type MeetingWorkspaceTab = "notes" | "transcript" | "summary";
+
+export { MEETING_CHAT_PANEL_ID } from "./meeting-context";
+
+export const MeetingContextToggle = React.forwardRef<
+  HTMLButtonElement,
+  { open: boolean; onToggle: () => void }
+>(function MeetingContextToggle({ open, onToggle }, ref) {
+  const ui = useGT();
+  const label = open ? ui("Hide meeting context") : ui("Show meeting context");
+  return (
+    <button
+      ref={ref}
+      type="button"
+      data-testid="meeting-chat-toggle"
+      aria-label={label}
+      aria-expanded={open}
+      aria-controls={MEETING_CHAT_PANEL_ID}
+      title={label}
+      onClick={onToggle}
+      className={cn(
+        MEETING_RULE_ACTION_CLASS,
+        "px-4",
+        open && "bg-foreground text-background",
+      )}
+    >
+      <MessageSquareText className="h-3.5 w-3.5" />
+    </button>
+  );
+});
+
+export function useMeetingContextFocus(open: boolean) {
+  const toggleRef = React.useRef<HTMLButtonElement>(null);
+  const wasOpen = React.useRef(open);
+  React.useEffect(() => {
+    if (wasOpen.current && !open) toggleRef.current?.focus();
+    wasOpen.current = open;
+  }, [open]);
+  return toggleRef;
+}
 
 // One shell owns the horizontal rhythm of the whole meeting view: the header
 // (title, chips, tabs), every tab panel, and the footer. Keeping them on a
@@ -392,7 +438,10 @@ export function MeetingSummarySurface({
                           <p className="font-mono text-[9px] normal-case tracking-[0.12em] text-muted-foreground">
                             Current summary model
                           </p>
-                          <p className="mt-1 truncate text-xs text-foreground">
+                          <p
+                            className="mt-1 truncate text-xs text-foreground"
+                            title={attention.model.selectedLabel}
+                          >
                             {attention.model.selectedLabel}
                           </p>
                         </div>
@@ -404,10 +453,16 @@ export function MeetingSummarySurface({
                           >
                             <span className="flex min-w-0 flex-1 items-center gap-2">
                               <span className="min-w-0 flex-1">
-                                <span className="block truncate text-xs">
+                                <span
+                                  className="block truncate text-xs"
+                                  title={option.label}
+                                >
                                   {option.label}
                                 </span>
-                                <span className="block truncate text-[10px] text-muted-foreground">
+                                <span
+                                  className="block truncate text-[10px] text-muted-foreground"
+                                  title={option.detail}
+                                >
                                   {option.detail}
                                 </span>
                               </span>

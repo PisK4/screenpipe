@@ -41,8 +41,7 @@ const CardTitle = React.forwardRef<
   <h3
     ref={ref}
     className={cn(
-      // Screenpipe Brand: Monospace, sentence case
-      "text-xl font-mono font-medium leading-none tracking-tight normal-case",
+      "text-xl font-sans font-medium leading-none tracking-tight",
       className
     )}
     {...props}

@@ -109,7 +109,7 @@
     /* Text colors - B&W hierarchy */
     --text-primary: 0 0% 4%;
     --text-secondary: 0 0% 40%; /* #666666 */
-    --text-tertiary: 0 0% 60%; /* #999999 */
+    --text-tertiary: 0 0% 40%; /* 在浅色画布上满足正文对比度 */
     --text-disabled: 0 0% 70%;
 
     /* Brand colors - All black for B&W aesthetic */
@@ -154,6 +154,7 @@
 
     /* Font size scale — controlled by the font size setting */
     --font-size-base: 16px;
+    --font-mono: "JetBrains Mono", "SF Mono", "IBM Plex Mono", ui-monospace, monospace;
     --text-xs: calc(var(--font-size-base) * 0.75);
     --text-sm: calc(var(--font-size-base) * 0.875);
     --text-base: var(--font-size-base);
@@ -244,7 +245,7 @@
     /* Text colors */
     --text-primary: 0 0% 96%;
     --text-secondary: 0 0% 64%;
-    --text-tertiary: 0 0% 40%; /* #666666 */
+    --text-tertiary: 0 0% 56%; /* 在深色画布上保持清楚 */
     --text-disabled: 0 0% 30%;
 
     /* Brand colors */

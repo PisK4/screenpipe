@@ -1,12 +1,14 @@
 // screenpipe — AI that knows everything you've seen, said, or heard
 // https://screenpipe.com
 
-import type { ReactElement } from "react";
+import { useState, type ReactElement } from "react";
 import { createRequire } from "node:module";
-import { render, screen } from "@testing-library/react";
-import postcss from "postcss";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import postcss, { type AtRule } from "postcss";
 import tailwindcss from "tailwindcss";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -22,6 +24,7 @@ import {
 
 const require = createRequire(import.meta.url);
 const tailwindConfig = require("../../tailwind.config.ts");
+const globalStyles = postcss.parse(readFileSync(resolve(process.cwd(), "app/globals.css"), "utf8"));
 
 function renderedClassNames(ui: ReactElement, role: "dialog" | "alertdialog") {
   const { unmount } = render(ui);
@@ -85,6 +88,23 @@ const openAlertDialog = (
   </AlertDialog>
 );
 
+function ReducedMotionDialogHarness() {
+  const [open, setOpen] = useState(true);
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent>
+        <DialogTitle>Title</DialogTitle>
+        <DialogDescription>Description</DialogDescription>
+        <button type="button" onClick={() => setOpen(false)}>Close dialog</button>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 describe("dialog motion", () => {
   it.each([
     ["Dialog", "dialog", openDialog],
@@ -101,5 +121,44 @@ describe("dialog motion", () => {
         ]);
       }
     }
+  });
+
+  it("keeps dialog close actions working when reduced motion is requested", async () => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((query: string) => ({
+        matches: query === "(prefers-reduced-motion: reduce)",
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    );
+
+    const { root } = await postcss([
+      tailwindcss({ ...tailwindConfig, content: [{ raw: "data-[state=closed]:animate-dialog-fade-out" }] }),
+    ]).process("@tailwind utilities;", { from: undefined });
+    const reducedMotionRules: AtRule[] = [];
+    globalStyles.walkAtRules("media", (rule) => {
+      if (/prefers-reduced-motion:\s*reduce/.test(rule.params)) reducedMotionRules.push(rule);
+    });
+    const hasDurationOverride = reducedMotionRules.some((rule) => {
+      let applies = false;
+      rule.walkRules((nested) => {
+        if (nested.selectors.some((selector) => ["*", "*::before", "*::after"].includes(selector.trim()))) {
+          applies = nested.nodes?.some((node) => node.type === "decl" && node.prop === "animation-duration" && /0\.01ms/.test(node.value)) ?? false;
+        }
+      });
+      return applies;
+    });
+    expect(hasDurationOverride).toBe(true);
+    expect(root.toString()).toContain("animation: dialog-fade-out 150ms ease");
+
+    render(<ReducedMotionDialogHarness />);
+    fireEvent.click(screen.getByRole("button", { name: "Close dialog" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 });

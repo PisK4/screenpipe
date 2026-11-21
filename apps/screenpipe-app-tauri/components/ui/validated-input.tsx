@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect, useMemo, useRef } from "react";
+import React, { useState, useCallback, useEffect, useMemo, useRef, useId } from "react";
 import { Input, InputProps } from "./input";
 import { Label } from "./label";
 import { cn } from "@/lib/utils";
@@ -46,6 +46,8 @@ export const ValidatedInput = React.forwardRef<HTMLInputElement, ValidatedInputP
     const [validationResult, setValidationResult] = useState<FieldValidationResult>({ isValid: true });
     const [isTouched, setIsTouched] = useState(false);
     const innerRef = useRef<HTMLInputElement | null>(null);
+    const generatedId = useId();
+    const inputId = props.id || `validated-input-${generatedId}`;
 
     // Sync external value changes (e.g. an auto-generated preset name or a
     // provider switch rewriting the URL) into the field. Never while the
@@ -148,10 +150,17 @@ export const ValidatedInput = React.forwardRef<HTMLInputElement, ValidatedInputP
       return "text-muted-foreground";
     };
 
+    const message = getMessage();
+    const invalid = isTouched && !validationResult.isValid;
+    const messageId = `${inputId}-message`;
+    const describedBy = [props["aria-describedby"], message ? messageId : undefined]
+      .filter(Boolean)
+      .join(" ") || undefined;
+
     return (
       <div className="space-y-2">
         {label && (
-          <Label htmlFor={props.id} className="flex items-center gap-1">
+          <Label htmlFor={inputId} className="flex items-center gap-1">
             {label}
             {required && <span className="text-destructive">*</span>}
           </Label>
@@ -161,6 +170,9 @@ export const ValidatedInput = React.forwardRef<HTMLInputElement, ValidatedInputP
           <Input
             ref={setRefs}
             {...props}
+            id={inputId}
+            aria-invalid={invalid || props["aria-invalid"] || undefined}
+            aria-describedby={describedBy}
             value={value}
             onChange={handleChange}
             onBlur={(e) => {
@@ -194,9 +206,9 @@ export const ValidatedInput = React.forwardRef<HTMLInputElement, ValidatedInputP
           )}
         </div>
 
-        {getMessage() && (
-          <p className={cn("text-sm", getMessageColor())}>
-            {getMessage()}
+        {message && (
+          <p id={messageId} className={cn("text-sm", getMessageColor())}>
+            {message}
             {maxLength && (
               <span className="float-right text-muted-foreground">
                 {value.length}/{maxLength}

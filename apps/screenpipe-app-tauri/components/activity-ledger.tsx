@@ -18,14 +18,22 @@ import {
   AudioLines,
   CalendarDays,
   CalendarRange,
+  PanelRightClose,
+  PanelRightOpen,
   RefreshCw,
   Users,
+  X,
 } from "lucide-react";
 import { format } from "date-fns";
 import type { DateRange } from "react-day-picker";
 
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Popover,
   PopoverContent,
@@ -163,6 +171,7 @@ type FramePreviewSamplesResponse = {
 const MAX_VISIBLE_ARTIFACTS = 6;
 const MAX_PREVIEW_FRAMES = 6;
 const PREVIEW_FRAME_INTERVAL_MS = 600;
+const ACTIVITY_DETAILS_NARROW_QUERY = "(max-width: 1023px)";
 const ACTIVITY_HISTORY_REFRESH_INTERVAL_MS = 10 * 60_000;
 const ACTIVITY_RANGE_STORAGE_KEY = "screenpipe:activity-history:range";
 const ACTIVITY_CUSTOM_START_STORAGE_KEY =
@@ -400,6 +409,10 @@ function formatEntryTime(entry: ActivityHistoryEntry): string {
     hour: "numeric",
     minute: "2-digit",
   }).format(new Date(entry.start_at));
+}
+
+function activityEntryKey(entry: ActivityHistoryEntry): string {
+  return `${entry.id}:${entry.start_at}`;
 }
 
 function formatEvidenceTime(at: string): string {
@@ -1106,7 +1119,10 @@ function ArtifactPreviewTooltip({
         </div>
         <div className="flex items-start justify-between gap-4 px-3 py-2.5">
           <div className="min-w-0">
-            <p className="truncate font-sans text-sm font-medium">
+            <p
+              className="break-words font-sans text-sm font-medium"
+              title={artifactName}
+            >
               {artifactName}
             </p>
             {displayPreview ? (
@@ -1236,6 +1252,76 @@ function ActivityEntryArtifacts({
         })}
       </div>
     </TooltipProvider>
+  );
+}
+
+function ActivityDetailsContent({
+  entry,
+  openEvidence,
+  onMakeSkill,
+  onAsk,
+}: {
+  entry: ActivityHistoryEntry;
+  openEvidence: (evidence: ActivityArtifact) => void;
+  onMakeSkill: (entry: ActivityHistoryEntry) => void;
+  onAsk: (entry: ActivityHistoryEntry) => void;
+}) {
+  const ui = useGT();
+
+  return (
+    <div className="space-y-5 p-4">
+      <div>
+        <h3 className="break-words font-sans text-lg font-medium leading-6 tracking-tight [overflow-wrap:anywhere]">
+          {entry.title}
+        </h3>
+        <p className="mt-2 font-mono text-xs text-muted-foreground">
+          {formatEntryTime(entry)} – {new Intl.DateTimeFormat(undefined, {
+            hour: "numeric",
+            minute: "2-digit",
+          }).format(new Date(entry.end_at))}
+        </p>
+      </div>
+      <p className="break-words text-sm leading-6 text-muted-foreground [overflow-wrap:anywhere]">
+        {entry.summary}
+      </p>
+      <section aria-label={ui("Evidence")} className="border-t border-border pt-4">
+        <h4 className="mb-3 font-sans text-sm font-medium">{ui("Evidence")}</h4>
+        {entry.evidence.length > 0 ? (
+          <ul className="space-y-1.5">
+            {entry.evidence.map((evidence, index) => (
+              <li key={`${evidence.kind}:${evidence.at}:${index}`}>
+                <button
+                  type="button"
+                  aria-label={ui("Open {value1} in timeline", {
+                    value1: evidence.label,
+                  })}
+                  onClick={() => openEvidence({ ...evidence, browser_url: null })}
+                  className="flex w-full items-start justify-between gap-3 rounded-sm px-2 py-1.5 text-left text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-signal"
+                >
+                  <span className="min-w-0 break-words">{evidence.label}</span>
+                  <time
+                    dateTime={evidence.at}
+                    className="shrink-0 font-mono text-xs text-muted-foreground"
+                  >
+                    {formatEvidenceTime(evidence.at)}
+                  </time>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">{ui("No evidence available")}</p>
+        )}
+      </section>
+      <div className="flex flex-wrap gap-2 border-t border-border pt-4">
+        <Button type="button" variant="outline" size="sm" onClick={() => onMakeSkill(entry)}>
+          {ui("Make skill")}
+        </Button>
+        <Button type="button" variant="ghost" size="sm" onClick={() => onAsk(entry)}>
+          {ui("Chat")}
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -1376,6 +1462,13 @@ export function ActivityLedger({
   >([]);
   const [ledgerArtifactsReady, setLedgerArtifactsReady] = useState(false);
   const [history, setHistory] = useState<ActivityHistoryDocument | null>(null);
+  const [selectedActivityKey, setSelectedActivityKey] = useState<string | null>(
+    null,
+  );
+  const [activityDetailsOpen, setActivityDetailsOpen] = useState(false);
+  const [isActivityDetailsNarrow, setIsActivityDetailsNarrow] =
+    useState(false);
+  const activityDetailsToggleRef = useRef<HTMLButtonElement>(null);
   const [historyCoverage, setHistoryCoverage] = useState<
     ActivityHistoryCoverage[]
   >([]);
@@ -1392,6 +1485,18 @@ export function ActivityLedger({
     string | null
   >(null);
   const { settings, updateSettings } = useSettings();
+  useEffect(() => {
+    const media = window.matchMedia(ACTIVITY_DETAILS_NARROW_QUERY);
+    const update = () => setIsActivityDetailsNarrow(media.matches);
+    update();
+    media.addEventListener?.("change", update);
+    return () => media.removeEventListener?.("change", update);
+  }, []);
+
+  const closeActivityDetails = useCallback(() => {
+    setActivityDetailsOpen(false);
+    requestAnimationFrame(() => activityDetailsToggleRef.current?.focus());
+  }, []);
   useEffect(() => {
     if (!selectedReviewPresetId && settings.activitiesAiPresetId) {
       setSelectedReviewPresetId(settings.activitiesAiPresetId);
@@ -1870,14 +1975,18 @@ Re-query Screenpipe only inside the cited time range and use the cited frames an
     () => groupByDay(history?.entries ?? []),
     [history?.entries],
   );
+  const selectedActivity = (history?.entries ?? []).find(
+    (entry) => activityEntryKey(entry) === selectedActivityKey,
+  );
 
   return (
     <div
-      className="flex h-full min-h-0 flex-col bg-background"
+      className="flex h-full min-h-0 flex-col bg-background lg:flex-row"
       data-testid="activity-ledger"
     >
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <header className="shrink-0 border-b border-border px-6 pb-4 pt-9">
-        <div className="mx-auto max-w-4xl">
+        <div className="mx-auto max-w-6xl">
           <div className="flex flex-wrap items-center justify-end gap-2">
             <div className="flex items-center gap-2">
               <Select
@@ -1957,6 +2066,27 @@ Re-query Screenpipe only inside the cited time range and use the cited frames an
                 />
                 {ui("Refresh history")}
               </Button>
+              <Button
+                ref={activityDetailsToggleRef}
+                type="button"
+                variant="ghost"
+                size="icon"
+                disabled={!selectedActivity}
+                aria-label={
+                  activityDetailsOpen
+                    ? ui("Hide activity details")
+                    : ui("Show activity details")
+                }
+                aria-expanded={activityDetailsOpen}
+                aria-controls={selectedActivity ? "activity-details" : undefined}
+                onClick={() => setActivityDetailsOpen((open) => !open)}
+              >
+                {activityDetailsOpen ? (
+                  <PanelRightClose className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <PanelRightOpen className="h-4 w-4" aria-hidden="true" />
+                )}
+              </Button>
             </div>
           </div>
 
@@ -2014,7 +2144,7 @@ Re-query Screenpipe only inside the cited time range and use the cited frames an
       </header>
 
       <main className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-4xl px-6 py-8">
+        <div className="mx-auto max-w-6xl px-6 py-8">
           {summary?.data_status === "privacy_processing" && (
             <p role="status" className="mb-6 border-b border-border pb-4 text-sm text-muted-foreground">
               {ui("Privacy checks are still processing part of this range. Activities and links update automatically.")}
@@ -2096,7 +2226,11 @@ Re-query Screenpipe only inside the cited time range and use the cited frames an
                   {entries.map((entry) => (
                     <article
                       key={`${day}-${entry.id}-${entry.start_at}`}
-                      className="grid gap-3 border-b border-border py-6 last:border-b-0 sm:grid-cols-[112px_1fr]"
+                      className={cn(
+                        "grid gap-3 border-b border-border py-6 last:border-b-0 sm:grid-cols-[112px_1fr]",
+                        selectedActivityKey === activityEntryKey(entry) &&
+                          "bg-muted/30",
+                      )}
                     >
                       <a
                         href={`screenpipe://timeline?timestamp=${encodeURIComponent(
@@ -2120,10 +2254,26 @@ Re-query Screenpipe only inside the cited time range and use the cited frames an
                       </a>
 
                       <div className="min-w-0">
-                        <h3 className="font-sans text-lg font-medium leading-6 tracking-tight">
-                          {entry.title}
+                        <h3 className="break-words font-sans text-lg font-medium leading-6 tracking-tight [overflow-wrap:anywhere]">
+                          <button
+                            type="button"
+                            aria-label={ui("Select activity {value1}", {
+                              value1: entry.title,
+                            })}
+                            aria-pressed={
+                              selectedActivityKey === activityEntryKey(entry)
+                            }
+                            title={entry.title}
+                            onClick={() => {
+                              setSelectedActivityKey(activityEntryKey(entry));
+                              setActivityDetailsOpen(true);
+                            }}
+                            className="text-left hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-signal focus-visible:ring-offset-2"
+                          >
+                            {entry.title}
+                          </button>
                         </h3>
-                        <p className="mt-1.5 max-w-2xl text-[15px] leading-6 text-muted-foreground">
+                        <p className="mt-1.5 max-w-2xl break-words text-[15px] leading-6 text-muted-foreground [overflow-wrap:anywhere]">
                           {entry.summary}
                         </p>
 
@@ -2191,6 +2341,78 @@ Re-query Screenpipe only inside the cited time range and use the cited frames an
           )}
         </div>
       </main>
+      </div>
+      {selectedActivity && activityDetailsOpen && !isActivityDetailsNarrow ? (
+        <aside
+          id="activity-details"
+          data-testid="activity-details"
+          aria-label={ui("Activity details")}
+          className="hidden min-h-0 w-[min(352px,32vw)] min-w-64 max-w-[352px] shrink-0 flex-col border-l border-border bg-background lg:flex"
+        >
+          <header className="flex h-10 shrink-0 items-center justify-between border-b border-border px-3">
+            <h2 className="font-sans text-sm font-medium">{ui("Activity details")}</h2>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7"
+              aria-label={ui("Hide activity details")}
+              onClick={closeActivityDetails}
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </header>
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <ActivityDetailsContent
+              entry={selectedActivity}
+              openEvidence={openEvidence}
+              onMakeSkill={makeSkill}
+              onAsk={askAboutActivity}
+            />
+          </div>
+        </aside>
+      ) : null}
+      <Dialog
+        open={Boolean(
+          selectedActivity && activityDetailsOpen && isActivityDetailsNarrow,
+        )}
+        onOpenChange={(open) => {
+          if (!open) closeActivityDetails();
+        }}
+      >
+        {selectedActivity && isActivityDetailsNarrow ? (
+          <DialogContent
+            id="activity-details"
+            hideCloseButton
+            aria-describedby={undefined}
+            className="flex h-[min(36rem,calc(100dvh-2rem))] max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-lg flex-col gap-0 overflow-hidden p-0"
+          >
+            <header className="flex h-10 shrink-0 items-center justify-between border-b border-border px-3">
+              <DialogTitle className="text-sm font-medium">
+                {ui("Activity details")}
+              </DialogTitle>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7"
+                aria-label={ui("Close activity details")}
+                onClick={closeActivityDetails}
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            </header>
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <ActivityDetailsContent
+                entry={selectedActivity}
+                openEvidence={openEvidence}
+                onMakeSkill={makeSkill}
+                onAsk={askAboutActivity}
+              />
+            </div>
+          </DialogContent>
+        ) : null}
+      </Dialog>
     </div>
   );
 }

@@ -24,7 +24,6 @@ import {
   Info,
   Languages,
   Loader2,
-  MessageSquareText,
   Mic2,
   Play,
   RefreshCw,
@@ -167,14 +166,16 @@ import {
   meetingSummarySaveIsVisible,
   MEETING_QUIET_CONTROL_CLASS,
   MEETING_READING_COLUMN_CLASS,
-  MEETING_RULE_ACTION_CLASS,
   MEETING_SHELL_CLASS,
+  MeetingContextToggle,
   MeetingSummarySurface,
   useMeetingSummaryTab,
+  useMeetingContextFocus,
   MeetingWorkspaceTabs,
   stopMeetingAndOpenSummary,
   type MeetingWorkspaceTab,
 } from "./meeting-workspace";
+import { MEETING_CHAT_PANEL_ID } from "./meeting-context";
 import { meetingRetranscribeSuccessCopy } from "./transcript-recovery-copy";
 import {
   loadMeetingSummaryPipeConfig,
@@ -393,6 +394,7 @@ export function NoteView({
   const [chatPresetOverride, setChatPresetOverride] =
     useState<AIPreset | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
+  const chatToggleRef = useMeetingContextFocus(chatOpen);
   const [paneWidth, setPaneWidth] = useState(0);
   const [storedPanelWidth, setStoredPanelWidth] = useState<number | null>(
     () => readStoredChatWidth(),
@@ -2276,23 +2278,13 @@ export function NoteView({
                   open, so it belongs on the rule that spans all of them,
                   beside the other whole-meeting actions. Nothing is rendered
                   until this is pressed. */}
-              <button
-                type="button"
-                data-testid="meeting-chat-toggle"
-                aria-label={ui("Ask about this meeting")}
-                aria-pressed={chatOpen}
-                title={ui("Ask about this meeting")}
-                onClick={() => {
+              <MeetingContextToggle
+                ref={chatToggleRef}
+                open={chatOpen}
+                onToggle={() => {
                   setChatOpen((open) => !open);
                 }}
-                className={cn(
-                  MEETING_RULE_ACTION_CLASS,
-                  "px-4",
-                  chatOpen && "bg-foreground text-background",
-                )}
-              >
-                <MessageSquareText className="h-3.5 w-3.5" />
-              </button>
+              />
               <MeetingShareMenu
                 canShareSummary={canShareSummary}
                 canSend={shareArtifact.sections.length > 0}
@@ -2512,6 +2504,14 @@ export function NoteView({
             setStoredPanelWidth(next);
             writeStoredChatWidth(next);
           }}
+        />
+      )}
+      {!chatOpen && (
+        <aside
+          id={MEETING_CHAT_PANEL_ID}
+          aria-label={ui("Ask about this meeting")}
+          aria-hidden="true"
+          hidden
         />
       )}
       </div>

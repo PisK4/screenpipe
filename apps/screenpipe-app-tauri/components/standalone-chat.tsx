@@ -45,7 +45,11 @@ import { useHardcodedTiles } from "@/lib/hooks/use-hardcoded-tiles";
 import { useIsFullscreen } from "@/lib/hooks/use-is-fullscreen";
 import { useChatFilePreview } from "@/lib/hooks/use-chat-file-preview";
 import { useChatInspector } from "@/lib/hooks/use-chat-inspector";
-import { ChatInspectorPopover } from "@/components/chat/chat-inspector";
+import {
+  ChatInspectorPanel,
+  ChatInspectorToggle,
+  useChatInspectorNarrow,
+} from "@/components/chat/chat-inspector";
 import { useSplitChatActions } from "@/components/chat/standalone/hooks/use-split-chat-actions";
 import { SplitChatComposer } from "@/components/chat/standalone/split-chat-composer";
 import { ChatSplitPane } from "@/components/chat/chat-split-pane";
@@ -836,8 +840,15 @@ export function StandaloneChat({
     selectFilePreview,
     setFilePreviewPanelOpen,
   } = useChatFilePreview(conversationId);
-  const { inspectorOpen, setInspectorOpen, outputs: inspectorOutputs, sources: inspectorSources } =
-    useChatInspector(messages, pipeRunArtifactSource);
+  const {
+    inspectorOpen,
+    setInspectorOpen: setInspectorOpenState,
+    outputs: inspectorOutputs,
+    sources: inspectorSources,
+  } = useChatInspector(messages, pipeRunArtifactSource);
+  const [inspectorWasOpened, setInspectorWasOpened] = useState(false);
+  const inspectorIsNarrow = useChatInspectorNarrow();
+  const inspectorToggleRef = useRef<HTMLButtonElement>(null);
   const [browserPanelState, setBrowserPanelState] = useState({
     hasUrl: false,
     open: false,
@@ -852,12 +863,22 @@ export function StandaloneChat({
     inspectorSources.length > 0;
 
   useEffect(() => {
-    setInspectorOpen(false);
-  }, [conversationId, setInspectorOpen]);
+    setInspectorOpenState(false);
+    setInspectorWasOpened(false);
+  }, [conversationId, setInspectorOpenState]);
+
+  const setInspectorOpen = useCallback((open: boolean) => {
+    if (open) setInspectorWasOpened(true);
+    setInspectorOpenState(open);
+  }, [setInspectorOpenState]);
 
   const toggleInspector = useCallback(() => {
     setInspectorOpen(!inspectorOpen);
   }, [inspectorOpen, setInspectorOpen]);
+
+  const closeInspector = useCallback(() => {
+    setInspectorOpen(false);
+  }, [setInspectorOpen]);
 
   const toggleBrowserPanel = useCallback(() => {
     window.dispatchEvent(new CustomEvent("screenpipe:browser-sidebar-toggle", {
@@ -2353,12 +2374,12 @@ export function StandaloneChat({
         rightActions={
           <div className="relative z-20 flex items-center gap-1">
             {hideInlineHistory && <ChatActionsDropdown conversationId={conversationId} />}
-            <ChatInspectorPopover
+            <ChatInspectorToggle
               open={inspectorOpen}
               onOpenChange={setInspectorOpen}
-              outputs={inspectorOutputs}
-              sources={inspectorSources}
-              onOpenFile={openFilePreview}
+              hasContent={inspectorHasContent || inspectorWasOpened}
+              controlsId="chat-context-panel"
+              buttonRef={inspectorToggleRef}
             />
             {hideInlineHistory ? (
               <Button
@@ -2389,12 +2410,17 @@ export function StandaloneChat({
         }
       />
 
-      <div className="flex-1 flex min-h-0" data-browser-panel-host>
+      <div className="flex-1 flex min-h-0 min-w-0 overflow-hidden" data-browser-panel-host>
       <div ref={primaryPaneRef} className={cn("relative flex-1 basis-0 flex flex-col min-w-0", splitChatId && splitChatId !== conversationId && "min-w-[280px]")} data-firstrun-target="messages" data-chat-pane-id={conversationId}>
       {splitChatId && splitChatId !== conversationId ? (
         <header className="flex h-10 shrink-0 items-center gap-2 border-b border-border/50 px-3">
           <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-foreground" aria-hidden />
-          <span className="min-w-0 truncate text-xs font-medium">{paneTitle && paneTitle !== "untitled" ? paneTitle : ui("New chat")}</span>
+          <span
+            className="min-w-0 truncate text-xs font-medium"
+            title={paneTitle && paneTitle !== "untitled" ? paneTitle : ui("New chat")}
+          >
+            {paneTitle && paneTitle !== "untitled" ? paneTitle : ui("New chat")}
+          </span>
         </header>
       ) : null}
       <ChatMainPane
@@ -2656,6 +2682,16 @@ export function StandaloneChat({
         />
       ) : null}
 
+      <ChatInspectorPanel
+        open={inspectorOpen}
+        isNarrow={inspectorIsNarrow}
+        returnFocusRef={inspectorToggleRef}
+        onClose={closeInspector}
+        outputs={inspectorOutputs}
+        sources={inspectorSources}
+        onOpenFile={openFilePreview}
+      />
+
       {/* Agent-controlled embedded browser. Slides in from the right when
           the agent navigates (or when restoring a chat that has saved
           state). The actual page is rendered by a Tauri WebviewWindow
@@ -2664,7 +2700,8 @@ export function StandaloneChat({
         outputs={inspectorOutputs}
         conversationId={conversationId}
         additionalReservedWidth={
-          splitChatId && splitChatId !== conversationId ? 280 : 0
+          (splitChatId && splitChatId !== conversationId ? 280 : 0) +
+          (inspectorOpen && !inspectorIsNarrow ? 352 : 0)
         }
         // Session id the agent process runs under (the value tagged as the
         // navigation `owner` via x-screenpipe-session). Lets the sidebar reveal

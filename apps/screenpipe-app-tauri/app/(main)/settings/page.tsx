@@ -347,7 +347,7 @@ function SettingsContent() {
               }
             }}
             className={cn(
-              "flex items-center space-x-1.5 text-sm transition-colors w-full",
+              "flex w-full items-center space-x-1.5 rounded-md text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-signal motion-reduce:transition-none",
               isTranslucent ? "vibrant-nav-item" : "text-muted-foreground hover:text-foreground",
             )}
           >
@@ -362,7 +362,7 @@ function SettingsContent() {
             (via --radix-popover-trigger-width) with a 320px floor. */}
         <PopoverPrimitive.Root open={!!searchQuery}>
           <PopoverPrimitive.Trigger asChild>
-            <div className="px-3 pt-3 pb-2">
+            <div className="px-3 pb-2 pt-3">
               <SettingsSearchInput
                 ref={searchInputRef}
                 value={searchQuery}
@@ -414,18 +414,18 @@ function SettingsContent() {
                         data-testid={`settings-nav-${item.id}`}
                         onClick={() => setSection(item.id)}
                         className={cn(
-                          "w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg text-left transition-all duration-150 group",
+                          "group flex min-h-8 w-full items-center space-x-2.5 rounded-md border border-transparent px-2.5 py-1.5 text-left text-xs transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-signal motion-reduce:transition-none",
                           section === item.id
                             ? isTranslucent
-                              ? "vibrant-nav-active"
-                              : "bg-card shadow-sm border border-border text-foreground"
+                              ? "vibrant-nav-active border-foreground/10 bg-foreground/[0.06]"
+                              : "border-border bg-card text-foreground"
                             : isTranslucent
                               ? "vibrant-nav-item vibrant-nav-hover"
                               : "hover:bg-card/50 text-muted-foreground hover:text-foreground",
                         )}
                       >
                         <div className={cn(
-                          "transition-colors flex-shrink-0",
+                          "flex-shrink-0 transition-colors duration-150",
                           section === item.id
                             ? isTranslucent ? "vibrant-sidebar-fg" : "text-primary"
                             : isTranslucent ? "vibrant-sidebar-fg-muted" : "text-muted-foreground group-hover:text-foreground",
@@ -448,7 +448,7 @@ function SettingsContent() {
       <div className="flex-1 flex flex-col min-w-0 bg-background">
         {/* Header */}
         <div className="flex items-center px-6 py-3 border-b border-border flex-shrink-0 pt-8">
-          <h2 className="text-sm font-medium text-foreground">{currentLabel}</h2>
+          <h1 className="text-base font-semibold text-foreground">{currentLabel}</h1>
         </div>
 
         {/* Scrollable content */}
