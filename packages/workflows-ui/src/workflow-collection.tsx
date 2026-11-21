@@ -6,6 +6,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { ChevronDown, FilterX, LayoutGrid, List } from "lucide-react";
 import { WorkflowAppIcons } from "./workflow-map-app-icon";
 import styles from "./workflow-collection.module.css";
+import { useGT } from "gt-react";
 
 export { WorkflowSearch, readWorkflowFilters, type WorkflowFilterOption } from "./workflow-search";
 export type WorkflowCollectionView = "cards" | "list";
@@ -17,18 +18,19 @@ export function WorkflowCollectionToolbar({ search, reset, count, order, onOrder
   sortOptions: Array<{ value: string; label: string; disabled?: boolean }>;
   view: WorkflowCollectionView; onViewChange: (value: WorkflowCollectionView) => void;
 }) {
+  const ui = useGT();
   return <div className={`${styles.theme} ${styles.toolbar}`}>
-    <div className={styles.searchArea}>{search}{reset && <button type="button" onClick={reset} aria-label="Reset" title="Reset filters" className={styles.reset}><FilterX size={16} aria-hidden="true" /></button>}</div>
+    <div className={styles.searchArea}>{search}{reset && <button type="button" onClick={reset} aria-label={ui("Reset filters")} title={ui("Reset filters")} className={styles.reset}><FilterX size={16} aria-hidden="true" /></button>}</div>
     <div className={styles.controls}>
-      <span className={styles.count}>{count} workflows</span>
+      <span className={styles.count}>{ui("{count} workflows", { count })}</span>
       <div className={styles.controlGroup}>
-        <label className={styles.sort}><span className={styles.sortLabel}>Sort:</span>
-          <select aria-label="Sort workflows" title={sortDescription} aria-description={sortDescription} value={order} onChange={event => onOrderChange(event.target.value)}>
+        <label className={styles.sort}><span className={styles.sortLabel}>{ui("Sort:")}</span>
+          <select aria-label={ui("Sort workflows")} title={sortDescription} aria-description={sortDescription} value={order} onChange={event => onOrderChange(event.target.value)}>
             {sortOptions.map(option => <option key={option.value} value={option.value} disabled={option.disabled}>{option.label}</option>)}
           </select><ChevronDown className={styles.chevron} aria-hidden="true" />
         </label>
-        <div role="group" aria-label="Workflow collection view" className={styles.viewButtons}>
-          {([["cards", LayoutGrid, "Cards"], ["list", List, "List"]] as const).map(([value, Icon, label]) => <button key={value} type="button" aria-label={label} title={label} aria-pressed={view === value} onClick={() => onViewChange(value)}><Icon size={14} aria-hidden="true" /></button>)}
+        <div role="group" aria-label={ui("Workflow collection view")} className={styles.viewButtons}>
+          {([["cards", LayoutGrid], ["list", List]] as const).map(([value, Icon]) => <button key={value} type="button" aria-label={value === "cards" ? ui("Cards") : ui("List")} title={value === "cards" ? ui("Cards") : ui("List")} aria-pressed={view === value} onClick={() => onViewChange(value)}><Icon size={14} aria-hidden="true" /></button>)}
         </div>
       </div>
     </div>

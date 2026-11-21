@@ -21,7 +21,7 @@ import type { LiveCaptureState } from "@/lib/utils/live-capture-state";
 import type { CalendarEvent, CalendarSource } from "@/lib/utils/calendar";
 import { ComingUp, type ComingUpStatus } from "./coming-up";
 import { PastMeetings } from "./past-meetings";
-import { useGT } from "gt-react";
+import { useGT, useMessages } from "gt-react";
 
 
 interface ListViewProps {
@@ -305,8 +305,9 @@ function RecordingStrip({
   captureState?: LiveCaptureState;
 }) {
   const ui = useGT();
-  const title = meeting.title?.trim() || "Untitled meeting";
-  const duration = formatDuration(meeting.meeting_start, meeting.meeting_end);
+  const message = useMessages();
+  const title = meeting.title?.trim() || ui("Untitled meeting");
+  const duration = formatDuration(meeting.meeting_start, meeting.meeting_end, message);
   const statusLabel = captureState?.shortLabel ?? "recording";
   const degraded = captureState?.severity === "warning";
   return (

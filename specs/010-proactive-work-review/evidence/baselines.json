@@ -1,0 +1,25 @@
+{
+  "observed_at": "2026-11-20T02:03:16.891009+08:00",
+  "screenpipe": {
+    "commit": "3ce2c16a2d0ab7ba23238283e2e1105698ad9a13",
+    "branch": "feature/proactive-context-plan",
+    "scope": "独立工作树的已提交源码；主目录未提交 Provider 规格未作为现状"
+  },
+  "minecontext": {
+    "repository": "https://github.com/volcengine/MineContext",
+    "commit": "171c7a9ea8091e326ddcf0f10718aa1b58c83c65",
+    "scope": "主分支源码静态核对，未运行完整 App 或模型"
+  },
+  "supplied_report": {
+    "path": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.archify/explainer-minecontext-competitive-20261119-181942/minecontext-competitive-report.html",
+    "sha256": "6551f35c8456d738cd0f1b9aa9c3e1b478d0ae2c8d14d0da5c447d2f3bfff0b9",
+    "screenpipe_baseline": "ae90fc63d19ea45a1c247cd04be1079a7f78d400",
+    "use": "作为检索入口；当前项目重新核对，不复制旧报告的能力结论"
+  },
+  "authorization": "仅调研、筛选、规格、Plan、Tasks、Analyze；不实施、不安装、不提交或推送",
+  "extensions": "本工作树无 .specify/extensions.yml；Plan/Tasks/Analyze 无扩展 hooks",
+  "feature_context": {
+    "SPECIFY_FEATURE_DIRECTORY": "specs/010-proactive-work-review",
+    "SPECIFY_FEATURE_NO_PERSIST": "1"
+  }
+}

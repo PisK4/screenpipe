@@ -277,7 +277,7 @@ mod tests {
         legacy["uiLocale"] = json!("ja");
         legacy.as_object_mut().unwrap().remove("uiLocalizationEnabled");
         let settings: crate::store::SettingsStore = serde_json::from_value(legacy).unwrap();
-        assert!(!settings.ui_localization_enabled);
+        assert_eq!(settings.ui_localization_enabled, crate::local_edition::ENABLED);
         assert_eq!(settings.ui_locale, "ja");
     }
 

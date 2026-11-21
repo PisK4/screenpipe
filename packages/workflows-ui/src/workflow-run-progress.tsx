@@ -45,9 +45,9 @@ export function WorkflowRunProgress({ job, active, subscribe, stop, analyze, upd
   changes = job?.result?.changes ?? changes;
   checkedThrough = job?.result?.checkedThrough ?? checkedThrough;
   const reviewed = checkedThrough && Number.isFinite(Date.parse(checkedThrough)) ? new Date(checkedThrough).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : undefined;
-  const result = changes ? changes.created === 0 && changes.updated === 0 ? "No changes found" : `${changes.created} new · ${changes.updated} updated` : "Workflows updated";
-  const label = active ? current?.label ?? (job?.status === "queued" ? "Waiting to start" : "Updating workflows")
-    : job?.status === "incomplete" ? "Update incomplete" : job?.status === "failed" ? "Update failed" : job?.status === "complete" ? result
+  const result = changes ? changes.created === 0 && changes.updated === 0 ? ui("No changes found") : ui("{created} new · {updated} updated", { created: changes.created, updated: changes.updated }) : ui("Workflows updated");
+  const label = active ? current?.label ?? (job?.status === "queued" ? ui("Waiting to start") : ui("Updating workflows"))
+    : job?.status === "incomplete" ? ui("Update incomplete") : job?.status === "failed" ? ui("Update failed") : job?.status === "complete" ? result
     : updatedAt ? result : "";
   const receipt = quiet && !active && reviewed && job?.status !== "failed" && job?.status !== "incomplete"
     ? ui("Reviewed through {date}", { date: reviewed }) : label;
@@ -56,13 +56,13 @@ export function WorkflowRunProgress({ job, active, subscribe, stop, analyze, upd
     {(active || items.length > 0 || job || updatedAt) ? <div ref={root} className={styles.runProgress}>
       <button ref={toggle} type="button" className={styles.runToggle} aria-expanded={open} aria-label={ui("{value1}. Show agent activity", { value1: label })} onClick={() => setOpen(!open)}>
         {active ? <Loader2 size={14} className={styles.runSpinner} /> : job?.status === "failed" ? <AlertCircle size={14} /> : job?.status === "incomplete" ? <Circle size={14} /> : <Check size={14} />}
-        <span role="status">{receipt}{!quiet && !active && reviewed && <small style={{ display: "block" }}>Through {reviewed}</small>}</span>
+        <span role="status">{receipt}{!quiet && !active && reviewed && <small style={{ display: "block" }}>{ui("Through {date}", { date: reviewed })}</small>}</span>
         {active && Number.isFinite(seconds) && <time>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</time>}
         <ChevronDown size={12} style={{ transform: open ? "rotate(180deg)" : undefined }} />
       </button>
       {open && <section className={styles.runActivity} aria-label={ui("Agent activity")}>
         <header><strong>{active ? ui("Updating workflows") : ui("Workflow update")}</strong><span>{active ? ui("Live activity") : ui("Recent activity")}</span></header>
-        {reviewed && !active && <p>Data reviewed through <time dateTime={checkedThrough}>{reviewed}</time></p>}
+        {reviewed && !active && <p>{ui("Data reviewed through {date}", { date: reviewed })}</p>}
         {items.length ? <ol>{items.map(item => <li key={item.id}>
           {item.status === "error" ? <AlertCircle size={13} /> : item.status === "complete" ? <Check size={13} /> : active ? <Loader2 size={13} className={styles.runSpinner} /> : <Circle size={13} />}
           <span>{item.label}{!active && item.status === "running" ? ui(" · ended") : ""}</span>

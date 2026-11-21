@@ -1657,8 +1657,7 @@ function HighFpsCard({
             <div className="min-w-0">
               <h3 className="text-sm font-medium text-foreground">HD recording for meetings</h3>
               <p className="text-xs text-muted-foreground">
-                Capture screen at higher rate during calls so you can rewatch
-                slides, demos, and shared docs. {statusBadge}.
+                {ui("Capture screen at higher rate during calls so you can rewatch slides, demos, and shared docs. {status}.", { status: statusBadge })}
               </p>
               <p className="text-[11px] text-muted-foreground mt-1">
                 Start from the meeting-start notification, the tray menu, or{" "}

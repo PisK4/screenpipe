@@ -333,7 +333,7 @@ export function PipeScheduleBuilder({
                 }
                 className="h-8 w-20 text-xs"
               />
-              <span className="text-muted-foreground">Runs</span>
+              <span className="text-muted-foreground">{ui("Run count")}</span>
             </div>
           )}
         </>
@@ -348,7 +348,7 @@ export function PipeScheduleBuilder({
         ) : (
           <>
             <p className="text-[11px]">
-              Runs <span className="text-foreground">{summary}</span>
+              {ui("Schedule: {value1}", { value1: summary })}
             </p>
             {nextRun && (
               <p className="text-[11px] text-muted-foreground">Next occurrence: {nextRun}</p>

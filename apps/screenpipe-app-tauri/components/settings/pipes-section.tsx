@@ -3250,7 +3250,7 @@ export function PipesSection() {
                           Config
                         </TabsTrigger>
                         <TabsTrigger value="runs" className="-mb-px rounded-none border-b-2 border-transparent px-3 text-xs normal-case tracking-wider data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:shadow-none">
-                          Runs{(pipe.execution_count ?? executions.length) > 0
+                          {ui("Run history")}{(pipe.execution_count ?? executions.length) > 0
                             ? ` (${pipe.execution_count ?? executions.length})`
                             : ""}
                         </TabsTrigger>
@@ -3708,7 +3708,7 @@ export function PipesSection() {
                           <section className="order-1 overflow-hidden rounded-lg border border-border">
                             <div className="grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_16rem] sm:items-center">
                               <div>
-                                <Label className="text-xs font-medium">Runs in</Label>
+                                <Label className="text-xs font-medium">{ui("Run destination")}</Label>
                                 <p
                                   id={`pipe-run-destination-description-${pipe.config.name}`}
                                   className="mt-0.5 text-[11px] text-muted-foreground"

@@ -1,0 +1,502 @@
+<!-- screenpipe — AI that knows everything you've seen, said, or heard -->
+<!-- https://screenpipe.com -->
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Screenpipe · UI 方向评审</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f5f2;
+      --surface: #fff;
+      --surface-2: #f8f8f6;
+      --ink: #20211f;
+      --muted: #777a74;
+      --line: #e8e9e5;
+      --accent: #3e6b58;
+      --accent-soft: #e9f1ec;
+      --warning: #a56b2e;
+      --warning-soft: #fbf1e5;
+      --radius-control: 8px;
+      --radius-surface: 14px;
+      --shadow: 0 12px 36px rgba(25, 31, 26, .08);
+      --sidebar: 222px;
+      --font: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--bg); font: 14px/1.55 var(--font); }
+    button, input, textarea, select { color: inherit; font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+      outline: 2px solid color-mix(in srgb, var(--accent), white 25%); outline-offset: 2px;
+    }
+    .app { min-height: 100vh; display: grid; grid-template-columns: var(--sidebar) minmax(0,1fr); }
+    .sidebar {
+      position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column;
+      padding: 22px 14px 14px; background: #fbfbf9; border-right: 1px solid var(--line);
+    }
+    .brand { display:flex; align-items:center; gap:10px; padding: 0 9px 24px; font-size:15px; font-weight:650; letter-spacing:-.02em; }
+    .brand-mark { width:26px; height:26px; display:grid; place-items:center; color:#fff; background:var(--accent); border-radius:9px; }
+    .brand-mark svg { width:16px; height:16px; }
+    .side-caption { margin: 12px 10px 7px; color:var(--muted); font-size:10px; font-weight:650; letter-spacing:.09em; text-transform:uppercase; }
+    .nav { display:grid; gap:3px; }
+    .nav-item { width:100%; display:flex; align-items:center; gap:11px; padding:9px 10px; border:0; border-radius:8px; background:transparent; color:#555953; text-align:left; transition:background .15s,color .15s,transform .15s; }
+    .nav-item:hover { background:#f0f1ed; color:var(--ink); }
+    .nav-item:active { transform:scale(.985); }
+    .nav-item[aria-current="page"] { background:var(--accent-soft); color:var(--accent); font-weight:600; }
+    .nav-icon { width:17px; height:17px; display:grid; place-items:center; flex:none; }
+    .nav-icon svg { width:17px; height:17px; stroke:currentColor; fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+    .side-spacer { flex:1; }
+    .recording { display:flex; align-items:center; gap:9px; margin:0 4px 12px; padding:10px; border:1px solid var(--line); border-radius:10px; background:#fff; }
+    .record-dot { width:8px; height:8px; border-radius:50%; background:#52a176; box-shadow:0 0 0 3px #e8f3ec; }
+    .recording strong { display:block; font-size:11px; font-weight:600; }
+    .recording small { display:block; margin-top:1px; color:var(--muted); font-size:10px; }
+    .user { display:flex; align-items:center; gap:10px; padding:11px 9px 2px; border-top:1px solid var(--line); }
+    .avatar { width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:#e9e3d9;color:#665946;font-size:11px;font-weight:650; }
+    .user strong { display:block; font-size:11px; font-weight:600; }
+    .user small { display:block; color:var(--muted); font-size:10px; }
+    .main { min-width:0; display:flex; flex-direction:column; }
+    .topbar { height:62px; display:flex; align-items:center; justify-content:space-between; padding:0 30px; border-bottom:1px solid var(--line); background:rgba(255,255,255,.72); }
+    .crumb { color:var(--muted); font-size:12px; }
+    .top-actions { display:flex; align-items:center; gap:8px; }
+    .icon-button { width:32px;height:32px;display:grid;place-items:center;border:1px solid transparent;border-radius:8px;background:transparent;color:#656a63;transition:background .15s,color .15s,border-color .15s; }
+    .icon-button:hover { background:var(--surface); border-color:var(--line); color:var(--ink); }
+    .icon-button svg { width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round; }
+    .screen { width:min(1160px,100%); margin:0 auto; padding:32px 34px 104px; }
+    .page-head { display:flex; align-items:flex-end; justify-content:space-between; gap:20px; margin-bottom:25px; }
+    .eyebrow { margin:0 0 4px; color:var(--muted); font-size:11px; }
+    .context-toggle { white-space:nowrap; }
+    .context-toggle svg { width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round; }
+    .context-close { display:none; }
+    h1 { margin:0; font-size:25px; line-height:1.22; font-weight:620; letter-spacing:-.04em; }
+    h2 { margin:0; font-size:15px; font-weight:620; letter-spacing:-.02em; }
+    h3 { margin:0; font-size:13px; font-weight:620; }
+    p { margin:0; }
+    .head-actions { display:flex; gap:8px; }
+    .button { display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:#444842;font-size:12px;font-weight:550;transition:background .15s,border-color .15s,transform .15s; }
+    .button:hover { background:#f8f9f6;border-color:#d7d9d3; }
+    .button:active { transform:scale(.98); }
+    .button.primary { border-color:var(--accent);background:var(--accent);color:white; }
+    .button.primary:hover { background:#315a47; }
+    .button svg { width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round; }
+    .pill { display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:10px;font-weight:600; }
+    .pill.neutral { background:#f1f2ef;color:#646860; }
+    .pill.warning { background:var(--warning-soft);color:var(--warning); }
+    .muted { color:var(--muted); }
+    .tiny { font-size:10px; }
+    .small { font-size:12px; }
+    .card { border:1px solid var(--line); border-radius:var(--radius-surface); background:var(--surface); }
+    .row { display:flex;align-items:center;justify-content:space-between;gap:14px; }
+    .divider { height:1px;background:var(--line); }
+    .screen-layout { display:grid; grid-template-columns:minmax(0,1fr); gap:18px; align-items:start; }
+    .context { display:none; }
+
+    /* 评审方向 A：以阅读为中心，侧栏保持安静，辅助信息收进内容层级。 */
+    [data-variant="A"] { --accent:#496853; --accent-soft:#edf2ed; --radius-control:8px; --radius-surface:12px; }
+    [data-variant="A"] .sidebar { background:#faf9f6; }
+    [data-variant="A"] .screen { max-width:1050px; padding-top:42px; }
+    [data-variant="A"] .chat-column { max-width:790px; margin:0 auto; }
+    [data-variant="A"] .chat-composer { max-width:790px; margin:22px auto 0; }
+    [data-variant="A"] .message { max-width:680px; }
+
+    /* 评审方向 B：对话与证据并置，当前上下文始终可见。 */
+    [data-variant="B"] { --accent:#365f9a; --accent-soft:#eaf0f8; --radius-control:7px; --radius-surface:10px; }
+    [data-variant="B"] .sidebar { background:#f7f8fa; }
+    [data-variant="B"] .screen { max-width:1320px; }
+    [data-variant="B"] .screen-layout { grid-template-columns:minmax(0,1fr) 272px; gap:20px; }
+    [data-variant="B"] .context { display:block; }
+    [data-variant="B"][data-context-open="false"] .screen-layout { grid-template-columns:minmax(0,1fr); }
+    [data-variant="B"][data-context-open="false"] .context { display:none; }
+    [data-variant="B"] .context .card { margin-bottom:12px; }
+    [data-variant="B"] .chat-column { min-width:0; }
+    [data-variant="B"] .chat-composer { margin-top:24px; }
+    [data-variant="B"] .context-card { padding:14px; }
+    [data-variant="B"] .context-list { display:grid; gap:12px; margin-top:14px; }
+
+    /* 评审方向 C：任务优先，列表与当前详情并排，信息密度更高。 */
+    [data-variant="C"] { --accent:#7a573b; --accent-soft:#f3eee9; --radius-control:6px; --radius-surface:8px; --bg:#f3f3f1; }
+    [data-variant="C"] .sidebar { width:var(--sidebar); padding:16px 10px 12px; background:#f6f6f4; }
+    [data-variant="C"] .screen { max-width:1450px; padding:24px 24px 96px; }
+    [data-variant="C"] .topbar { height:54px; }
+    [data-variant="C"] .page-head { margin-bottom:18px; }
+    [data-variant="C"] .card { box-shadow:none; }
+    [data-variant="C"] .screen-layout { grid-template-columns:minmax(0,1.15fr) minmax(250px,.85fr); gap:12px; }
+    [data-variant="C"] .context { display:block; }
+    [data-variant="C"] .context .card { margin-bottom:10px; }
+    [data-variant="C"] .nav-item { padding:8px 9px; }
+    [data-variant="C"] .chat-thread { display:grid; gap:14px; }
+    [data-variant="C"] .message { max-width:100%; }
+
+    .chat-thread { display:flex; flex-direction:column; gap:20px; min-height:358px; }
+    .assistant-mark { width:24px;height:24px;display:grid;place-items:center;border-radius:8px;background:var(--accent-soft);color:var(--accent);flex:none; }
+    .assistant-mark svg { width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round; }
+    .message { display:flex; gap:11px; align-items:flex-start; }
+    .message.user-message { align-self:flex-end; max-width:78%; padding:11px 14px; border:1px solid var(--line); border-radius:13px 13px 4px 13px; background:var(--surface); }
+    .message-copy { min-width:0; padding-top:1px; }
+    .message-copy p + p { margin-top:10px; }
+    .message-copy strong { font-weight:620; }
+    .inline-source { display:inline-flex;align-items:center;gap:5px;margin:0 2px;padding:2px 7px;border:1px solid var(--line);border-radius:6px;background:#fafaf8;color:#555a53;font-size:10px; }
+    .inline-source svg { width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:1.7; }
+    .chat-composer { padding:11px; border:1px solid #dfe1dc; border-radius:13px; background:#fff; box-shadow:0 6px 18px rgba(35,40,33,.04); }
+    .chat-composer textarea { width:100%;min-height:47px;resize:vertical;border:0;outline:0;background:transparent;font-size:13px;line-height:1.55; }
+    .composer-foot { display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:5px; }
+    .composer-tools { display:flex;gap:4px; }
+    .composer-tools .icon-button { width:29px;height:29px; }
+    .send { width:30px;height:30px;border:0;border-radius:9px;display:grid;place-items:center;background:var(--accent);color:white;transition:transform .15s,background .15s; }
+    .send:hover { background:#315844; }
+    .send:active { transform:scale(.93); }
+    .send svg { width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round; }
+    .source-card { display:flex;gap:10px;align-items:flex-start;padding:11px;border:1px solid var(--line);border-radius:9px;background:#fbfbf9; }
+    .source-file { width:27px;height:30px;display:grid;place-items:center;border-radius:6px;background:#eef0ec;color:#6b7169;flex:none; }
+    .source-file svg { width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.7; }
+    .source-card strong { display:block;font-size:11px;font-weight:600; }
+    .source-card small { display:block;margin-top:3px;color:var(--muted);font-size:10px; }
+    .context-card { padding:15px; }
+    .context-title { display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px; }
+    .activity-row { display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line); }
+    .activity-row:last-child { border-bottom:0; }
+    .app-tile { width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--line);border-radius:9px;background:#fbfbf9;color:#687067;font-size:11px;font-weight:650; }
+    .activity-row strong { display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:590; }
+    .activity-row small { display:block;margin-top:3px;color:var(--muted);font-size:10px; }
+    .date-tabs { display:flex;gap:5px; }
+    .date-tab { padding:6px 9px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--muted);font-size:10px; }
+    .date-tab.active { border-color:var(--line);background:white;color:var(--ink); }
+    .activity-list { overflow:hidden; }
+    .activity-item { display:grid;grid-template-columns:55px 1fr;gap:14px;padding:14px 17px;border-bottom:1px solid var(--line); }
+    .activity-item:last-child { border-bottom:0; }
+    .time { padding-top:2px;color:var(--muted);font-variant-numeric:tabular-nums;font-size:10px; }
+    .activity-main { min-width:0;display:flex;gap:11px; }
+    .activity-main .app-tile { width:32px;height:32px; }
+    .activity-main strong { display:block;font-size:12px;font-weight:600; }
+    .activity-main p { margin-top:3px;color:var(--muted);font-size:11px; }
+    .timeline { position:relative;margin:12px 17px 16px 81px;height:34px;border-radius:6px;background:linear-gradient(90deg,#dfe7dc 0 21%,transparent 21% 25%,#e7e1d7 25% 53%,transparent 53% 59%,#dbe4ed 59% 83%,transparent 83%); }
+    .timeline::before { content:"";position:absolute;top:0;bottom:0;left:66%;width:1px;background:#3e6b58; }
+    .timeline::after { content:"现在";position:absolute;top:-17px;left:calc(66% - 12px);color:var(--accent);font-size:9px; }
+    .detail-block { padding:16px; }
+    .detail-block + .detail-block { border-top:1px solid var(--line); }
+    .detail-meta { display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 14px; }
+    .detail-copy { color:#4e534d;font-size:12px;line-height:1.7; }
+    .detail-copy p + p { margin-top:9px; }
+    .meeting-list { overflow:hidden; }
+    .meeting-row { display:grid;grid-template-columns:45px minmax(0,1fr) auto;gap:12px;align-items:center;padding:13px 15px;border-bottom:1px solid var(--line); }
+    .meeting-row:last-child { border-bottom:0; }
+    .meeting-time { color:var(--muted);font-size:10px;line-height:1.5;font-variant-numeric:tabular-nums; }
+    .meeting-row strong { display:block;font-size:12px;font-weight:600; }
+    .meeting-row small { display:block;margin-top:3px;color:var(--muted);font-size:10px; }
+    .transcript { display:grid;gap:13px;margin-top:13px; }
+    .transcript-line { display:grid;grid-template-columns:32px minmax(0,1fr);gap:9px; }
+    .speaker { width:28px;height:28px;display:grid;place-items:center;border-radius:8px;background:#f0eee9;color:#74634f;font-size:9px;font-weight:650; }
+    .transcript-line p { color:#555a53;font-size:11px;line-height:1.6; }
+    .transcript-line time { display:block;margin-bottom:2px;color:#9a9d97;font-size:9px;font-variant-numeric:tabular-nums; }
+    .pipe-row { display:flex;align-items:center;gap:12px;padding:14px 15px;border-bottom:1px solid var(--line); }
+    .pipe-row:last-child { border-bottom:0; }
+    .pipe-mark { width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:9px;background:#fbfbfa;color:var(--accent); }
+    .pipe-mark svg { width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round; }
+    .pipe-info { flex:1;min-width:0; }
+    .pipe-info strong { display:block;font-size:12px;font-weight:600; }
+    .pipe-info small { display:block;margin-top:3px;color:var(--muted);font-size:10px; }
+    .switch { width:31px;height:18px;position:relative;border:0;border-radius:999px;background:#d7dad4;transition:background .15s; }
+    .switch::after { content:"";position:absolute;top:3px;left:3px;width:12px;height:12px;border-radius:50%;background:white;box-shadow:0 1px 2px #0002;transition:transform .15s; }
+    .switch[aria-checked="true"] { background:var(--accent); }
+    .switch[aria-checked="true"]::after { transform:translateX(13px); }
+    .settings-shell { display:grid;grid-template-columns:180px minmax(0,1fr);gap:23px; }
+    .settings-nav { display:grid;align-content:start;gap:3px; }
+    .settings-nav button { padding:8px 9px;border:0;border-radius:7px;background:transparent;color:#656962;text-align:left;font-size:11px; }
+    .settings-nav button.active { background:var(--accent-soft);color:var(--accent);font-weight:600; }
+    .settings-panel { overflow:hidden; }
+    .setting-row { display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;padding:15px 17px;border-bottom:1px solid var(--line); }
+    .setting-row:last-child { border-bottom:0; }
+    .setting-row strong { display:block;font-size:11px;font-weight:600; }
+    .setting-row small { display:block;margin-top:4px;color:var(--muted);font-size:10px; }
+    .select-like { min-width:130px;display:flex;justify-content:space-between;gap:12px;padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:white;color:#565b54;font-size:10px; }
+    .setting-caption { padding:13px 17px;border-bottom:1px solid var(--line);font-size:12px;font-weight:620; }
+    .two-col { display:grid;grid-template-columns:1fr 1fr;gap:14px; }
+    .metric { padding:17px; }
+    .metric span { color:var(--muted);font-size:10px; }
+    .metric strong { display:block;margin-top:8px;font-size:23px;font-weight:620;letter-spacing:-.04em; }
+    .metric small { display:block;margin-top:3px;color:var(--muted);font-size:10px; }
+    .variant-bar { position:fixed;z-index:10;left:calc(50% + var(--sidebar)/2);bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px 9px 7px 13px;border:1px solid #303531;border-radius:999px;background:#242a26;color:white;box-shadow:0 8px 26px #1113;font-size:11px; }
+    .variant-bar button { width:27px;height:27px;border:0;border-radius:50%;background:#3a423c;color:white;font-size:16px;line-height:1;transition:background .15s,transform .15s; }
+    .variant-bar button:hover { background:#4b554d; }
+    .variant-bar button:active { transform:scale(.92); }
+    .variant-label { min-width:173px;text-align:center; }
+    .variant-label strong { color:#d8ebdc;font-weight:650; }
+    .proto-note { position:fixed;left:calc(var(--sidebar) + 20px);bottom:24px;color:#8b9089;font-size:9px;letter-spacing:.01em; }
+    .toast { position:fixed;z-index:15;top:74px;right:24px;padding:9px 13px;border:1px solid var(--line);border-radius:9px;background:#fff;box-shadow:var(--shadow);font-size:11px;opacity:0;transform:translateY(-5px);pointer-events:none;transition:opacity .15s,transform .15s; }
+    .toast.show { opacity:1;transform:translateY(0); }
+    .empty-inline { padding:12px;border-radius:8px;background:var(--surface-2);color:var(--muted);font-size:10px; }
+    @media (max-width:900px) {
+      :root { --sidebar:66px; }
+      .sidebar { align-items:center;padding:16px 7px 10px; }
+      .brand { padding:0 0 24px; }
+      .brand-name,.side-caption,.nav-label,.recording,.user-copy { display:none; }
+      .nav { width:100%; }
+      .nav-item { justify-content:center;padding:10px 0; }
+      .user { border:0;padding:0; }
+      .topbar { padding:0 18px; }
+      .screen { padding:25px 18px 100px; }
+      [data-variant="B"] .screen-layout,[data-variant="C"] .screen-layout { grid-template-columns:minmax(0,1fr); }
+      [data-variant="B"] .context,[data-variant="C"] .context { display:none; }
+      [data-variant="B"][data-context-open="true"] .context {
+        display:block;
+        position:fixed;z-index:12;top:72px;right:12px;bottom:58px;width:min(360px,calc(100vw - 90px));
+        overflow:auto;align-content:start;padding:10px;border:1px solid var(--line);border-radius:12px;
+        background:var(--bg);box-shadow:var(--shadow);
+      }
+      [data-variant="B"][data-context-open="true"] .main::before {
+        content:"";position:fixed;z-index:11;inset:62px 0 0 66px;background:rgba(15,18,16,.34);pointer-events:none;
+      }
+      [data-variant="B"] .context-close { display:grid;width:28px;height:28px;margin:0 0 8px auto;place-items:center;position:sticky;top:0;z-index:1;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--muted); }
+      .settings-shell { grid-template-columns:145px minmax(0,1fr);gap:14px; }
+      .variant-bar { left:50%; }
+      .proto-note { display:none; }
+    }
+    @media (max-width:580px) {
+      .topbar { height:52px; }
+      .screen { padding:21px 13px 94px; }
+      .page-head { align-items:flex-start;flex-direction:column;gap:12px; }
+      h1 { font-size:22px; }
+      .screen-layout { grid-template-columns:minmax(0,1fr)!important; }
+      .context { display:none!important; }
+      [data-variant="B"][data-context-open="true"] .context { display:block!important; }
+      .settings-shell { grid-template-columns:minmax(0,1fr); }
+      .settings-nav { display:flex;overflow:auto; }
+      .settings-nav button { flex:none; }
+      .activity-item { grid-template-columns:42px minmax(0,1fr);gap:8px;padding:12px; }
+      .timeline { margin-left:62px; }
+      .variant-label { min-width:139px; }
+      .variant-bar { bottom:10px; }
+      .two-col { gap:8px; }
+      .metric { padding:13px; }
+      .setting-row { grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:13px; }
+      .select-like { min-width:104px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *,*::before,*::after { scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app" data-variant="A">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="brand-name">screenpipe</span></div>
+      <div class="side-caption">工作区</div>
+      <nav class="nav" aria-label="主导航">
+        <button class="nav-item" data-page="ask"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M7 18.5 3.8 20l.8-3.5A8 8 0 1 1 7 18.5Z"/><path d="M8 10h8M8 14h5"/></svg></span><span class="nav-label">Ask</span></button>
+        <button class="nav-item" data-page="activity"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 5v14M8 7h12M8 12h9M8 17h6"/><circle cx="4" cy="5" r="1" fill="currentColor"/></svg></span><span class="nav-label">活动回看</span></button>
+        <button class="nav-item" data-page="meetings"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M8 3.5v3M16 3.5v3M4 9h16M8 13h3M8 16h7"/></svg></span><span class="nav-label">会议</span></button>
+        <button class="nav-item" data-page="automations"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M4.2 7.2l2.8 2.1M17 14.7l2.8 2.1M3 12h4M17 12h4M4.2 16.8 7 14.7M17 9.3l2.8-2.1"/><circle cx="12" cy="12" r="4"/></svg></span><span class="nav-label">自动化</span></button>
+      </nav>
+      <div class="side-caption">偏好</div>
+      <nav class="nav" aria-label="偏好导航">
+        <button class="nav-item" data-page="settings"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1 1 1.7-1.8 3-2-.5-.1-.1a7.7 7.7 0 0 1-1.5.9l-.7 1.9h-3.5l-.7-1.9a7.7 7.7 0 0 1-1.5-.9l-2 .5-1.8-3 1-1.7.1-.1a7.8 7.8 0 0 1 0-1.8l-.1-.1-1-1.7 1.8-3 2 .5.1.1a7.7 7.7 0 0 1 1.5-.9l.7-1.9h3.5l.7 1.9a7.7 7.7 0 0 1 1.5.9l2-.5 1.8 3-1 1.7-.1.1a7.8 7.8 0 0 1 0 1.8Z" transform="translate(0 -1) scale(.88) translate(1.6 1.6)"/></svg></span><span class="nav-label">设置</span></button>
+      </nav>
+      <div class="side-spacer"></div>
+      <div class="recording"><span class="record-dot"></span><div><strong>本机采集已开启</strong><small>内容保存在此设备</small></div></div>
+      <div class="user"><span class="avatar">P</span><div class="user-copy"><strong>个人工作区</strong><small>本地模式</small></div></div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><div class="crumb" id="crumb">工作区　/　Ask</div><div class="top-actions"><button class="icon-button" aria-label="搜索" title="搜索"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m16 16 4.5 4.5"/></svg></button><button class="icon-button" aria-label="帮助" title="帮助"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.4 2.4 0 1 1 4.1 1.7c-1.2 1.1-1.8 1.5-1.8 3M12 17.5h.01"/></svg></button></div></header>
+      <div id="screen" class="screen"></div>
+    </main>
+  </div>
+  <div class="proto-note">评审原型 · 虚构内容 · 不连接本机数据</div>
+  <div class="variant-bar" aria-label="评审方向切换器">
+    <button id="prev" aria-label="上一个评审方向" title="上一个方向（←）">‹</button>
+    <div class="variant-label" id="variant-label"></div>
+    <button id="next" aria-label="下一个评审方向" title="下一个方向（→）">›</button>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script>
+    // 评审问题：在同一套虚构产品内容下，对比专注阅读、上下文并置和任务优先三种页面组织方式。
+    const variants = [
+      { key: "A", name: "阅读优先", note: "内容居中，来源按需展开" },
+      { key: "B", name: "上下文并置", note: "对话与来源同时可见" },
+      { key: "C", name: "任务优先", note: "列表与当前详情并排" }
+    ];
+    const pages = [
+      ["ask", "Ask"], ["activity", "活动回看"], ["meetings", "会议"],
+      ["automations", "自动化"], ["settings", "设置"]
+    ];
+    let page = "ask";
+    let toastTimer;
+    const screen = document.getElementById("screen");
+    const root = document.getElementById("app");
+    const safeVariant = key => variants.find(v => v.key === key)?.key || "A";
+    let variant = safeVariant(new URLSearchParams(location.search).get("variant"));
+    let contextOpen = variant === "B" && !window.matchMedia("(max-width: 900px)").matches;
+    const esc = value => String(value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[ch]));
+
+    const contextToggle = () => variant === "B" && page !== "settings" ? `<button class="button context-toggle" data-action="toggle-context" aria-expanded="${contextOpen}" aria-controls="context-panel"><svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M14.5 4v16"/><path d="m10 9-2 3 2 3"/></svg><span>${contextOpen ? "收起面板" : "显示面板"}</span></button>` : "";
+    const pageHead = (title, eyebrow, actions = "") => `<div class="page-head"><div><p class="eyebrow">${eyebrow}</p><h1>${title}</h1></div>${actions || contextToggle() ? `<div class="head-actions">${actions}${contextToggle()}</div>` : ""}</div>`;
+    const sourceCard = (title, meta) => `<div class="source-card"><span class="source-file"><svg viewBox="0 0 24 24"><path d="M7 3.5h7l4 4V20H7zM14 3.5v4h4M10 12h5M10 15.5h5"/></svg></span><div><strong>${title}</strong><small>${meta}</small></div></div>`;
+    const activityRows = `
+      <div class="activity-row"><span class="app-tile">F</span><div><strong>Figma · Workspace refresh</strong><small>设计文件 · 13:42</small></div><span class="tiny muted">3 分钟</span></div>
+      <div class="activity-row"><span class="app-tile">N</span><div><strong>项目评审记录</strong><small>文档 · 13:16</small></div><span class="tiny muted">8 分钟</span></div>
+      <div class="activity-row"><span class="app-tile">C</span><div><strong>uiux-design-system</strong><small>终端 · 12:58</small></div><span class="tiny muted">12 分钟</span></div>`;
+    const sourceRail = `<aside class="context" id="context-panel" aria-label="回答上下文"><button class="context-close" data-action="toggle-context" aria-label="关闭上下文面板">×</button><div class="card context-card"><div class="context-title"><h3>回答来源</h3><span class="pill neutral">2 项</span></div><div class="context-list">${sourceCard("项目评审记录.md", "本机记录 · 今天 13:16")}${sourceCard("Figma · Workspace refresh", "窗口记录 · 今天 13:42")}</div></div><div class="card context-card"><div class="context-title"><h3>相关活动</h3><button class="icon-button" aria-label="更多活动">···</button></div>${activityRows}</div></aside>`;
+
+    function askPage() {
+      const actions = `<button class="button" data-action="new-chat"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>新对话</button>`;
+      const thread = `<div class="chat-thread">
+        <div class="message user-message"><div class="message-copy"><p>上次评审里，我们为什么把自动化入口放在工作区导航，而不是设置里面？</p></div></div>
+        <div class="message"><span class="assistant-mark"><svg viewBox="0 0 24 24"><path d="M12 3.5v3M12 17.5v3M4.5 12h3M16.5 12h3M6.7 6.7l2.1 2.1M15.2 15.2l2.1 2.1M17.3 6.7l-2.1 2.1M8.8 15.2l-2.1 2.1"/><circle cx="12" cy="12" r="3.2"/></svg></span><div class="message-copy"><p>评审记录把自动化列为日常工作入口：用户需要查看任务、检查运行结果并决定是否继续。设置则主要管理系统偏好和连接。</p><p>因此把“运行任务”放在工作区，把“配置连接和偏好”留在设置。两者仍通过页面内的相关入口互相到达。</p><p>依据：<button class="inline-source" data-action="show-source"><svg viewBox="0 0 24 24"><path d="M7 3.5h7l4 4V20H7zM14 3.5v4h4"/></svg>项目评审记录.md · 13:16</button></p></div></div>
+      </div>`;
+      const composer = `<div class="chat-composer"><textarea aria-label="向本机记录提问" placeholder="问问你记得的内容…"></textarea><div class="composer-foot"><div class="composer-tools"><button class="icon-button" aria-label="添加上下文" title="添加上下文"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button class="icon-button" aria-label="选择时间范围" title="时间范围"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg></button></div><div class="row" style="gap:9px"><span class="tiny muted">仅搜索本机记录</span><button class="send" aria-label="发送" data-action="send"><svg viewBox="0 0 24 24"><path d="m5 12 14-7-5 14-2.5-5.5L5 12Z"/><path d="m11.5 13.5 4-4"/></svg></button></div></div></div>`;
+      const centeredContext = variant === "A" ? `<div style="margin-top:15px"><button class="button" data-action="show-source">查看 2 条来源</button></div>` : "";
+      return `${pageHead("Ask", "与本机记录对话", actions)}<div class="screen-layout"><section class="chat-column">${thread}${composer}${centeredContext}</section>${sourceRail}</div>`;
+    }
+
+    function activityPage() {
+      const actions = `<div class="date-tabs"><button class="date-tab active" data-date="今天">今天</button><button class="date-tab" data-date="昨天">昨天</button><button class="date-tab" data-date="7 天">7 天</button></div>`;
+      const list = `<div class="card activity-list">
+        <div class="activity-item"><span class="time">13:42</span><div class="activity-main"><span class="app-tile">F</span><div><strong>查看 Figma 中的工作区改版</strong><p>Figma · Workspace refresh · 3 分钟</p></div></div></div>
+        <div class="timeline"></div>
+        <div class="activity-item"><span class="time">13:16</span><div class="activity-main"><span class="app-tile">N</span><div><strong>记录 UI 评审结论</strong><p>项目评审记录.md · 8 分钟</p></div></div></div>
+        <div class="activity-item"><span class="time">12:58</span><div class="activity-main"><span class="app-tile">C</span><div><strong>检查 design-system 规划</strong><p>终端 · uiux-design-system · 12 分钟</p></div></div></div>
+        <div class="activity-item"><span class="time">12:24</span><div class="activity-main"><span class="app-tile">B</span><div><strong>阅读 Beautiful UI 组件笔记</strong><p>浏览器 · 6 分钟</p></div></div></div>
+      </div>`;
+      const detail = `<div class="card"><div class="detail-block"><div class="context-title"><h3>选中活动</h3><button class="icon-button" aria-label="关闭详情">×</button></div><p style="font-size:12px;font-weight:600">查看 Figma 中的工作区改版</p><div class="detail-meta"><span class="pill neutral">Figma</span><span class="pill neutral">13:42–13:45</span></div><div class="detail-copy"><p>正在查看 “Workspace refresh” 文件的主工作区与导航稿。</p><p class="muted">来源窗口：Figma · 当前记录仅保存在本机。</p></div></div><div class="detail-block"><h3 style="margin-bottom:10px">附近记录</h3>${sourceCard("项目评审记录.md", "13:16 · 本机内容")}</div></div>`;
+      return `${pageHead("活动回看", "按时间找到你看过和做过的事", actions)}<div class="screen-layout"><section>${list}</section><aside class="context" id="context-panel" aria-label="活动详情"><button class="context-close" data-action="toggle-context" aria-label="关闭上下文面板">×</button>${detail}</aside></div>`;
+    }
+
+    function meetingsPage() {
+      const actions = `<button class="button" data-action="calendar"><svg viewBox="0 0 24 24"><path d="M7 3v4M17 3v4M4 9h16M5 5h14a1 1 0 0 1 1 1v13H4V6a1 1 0 0 1 1-1Z"/></svg>打开日历</button>`;
+      const list = `<div class="card meeting-list">
+        <div class="setting-caption">今天 · 2 场</div>
+        <div class="meeting-row"><div class="meeting-time">14:30<br>即将开始</div><div><strong>产品体验周会</strong><small>3 位参与者 · Google Meet</small></div><span class="pill neutral">即将开始</span></div>
+        <div class="meeting-row"><div class="meeting-time">10:00<br>42 分钟</div><div><strong>设计评审：工作区导航</strong><small>2 位参与者 · 已生成记录</small></div><span class="pill">已完成</span></div>
+        <div class="setting-caption">昨天 · 1 场</div>
+        <div class="meeting-row"><div class="meeting-time">16:00<br>28 分钟</div><div><strong>一对一：季度目标</strong><small>仅本机记录</small></div><span class="pill neutral">历史</span></div>
+      </div>`;
+      const detail = `<div class="card"><div class="detail-block"><div class="row"><div><p class="eyebrow">今天 · 10:00–10:42</p><h3>设计评审：工作区导航</h3></div><button class="icon-button" aria-label="会议更多选项">···</button></div><div class="detail-meta"><span class="pill neutral">2 位参与者</span><span class="pill">摘要已就绪</span></div><div class="divider"></div><div class="transcript"><div class="transcript-line"><span class="speaker">林</span><p><time>10:04</time>我们先把导航和页面内容的层级分开，避免每个页面都像一组卡片。</p></div><div class="transcript-line"><span class="speaker">陈</span><p><time>10:11</time>不同页面的任务不同，会议页可以并排显示历史和当前记录，设置页则保留分类导航。</p></div><div class="transcript-line"><span class="speaker">林</span><p><time>10:19</time>先用一个静态 HTML 原型看版面，再决定具体实现的任务边界。</p></div></div></div><div class="detail-block"><div class="context-title"><h3>会议摘要</h3><button class="button" data-action="copy">复制</button></div><div class="detail-copy"><p>• 主导航保持稳定，内容区按页面任务组织。</p><p>• 先评审静态原型，再为选定设计拆分实施任务。</p></div></div></div>`;
+      return `${pageHead("会议", "即将开始与最近记录", actions)}<div class="screen-layout"><section>${list}</section><aside class="context" id="context-panel" aria-label="会议详情"><button class="context-close" data-action="toggle-context" aria-label="关闭上下文面板">×</button>${detail}</aside></div>`;
+    }
+
+    function automationsPage() {
+      const actions = `<button class="button primary" data-action="new-pipe"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>新建自动化</button>`;
+      const list = `<div class="card"><div class="setting-caption row"><span>我的自动化</span><span class="tiny muted">2 项</span></div>
+        <div class="pipe-row"><span class="pipe-mark"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/><circle cx="18" cy="12" r="2"/></svg></span><div class="pipe-info"><strong>每日工作摘要</strong><small>每天 17:30 · 最近运行 今天 17:30</small></div><button class="switch" role="switch" aria-checked="true" aria-label="每日工作摘要"></button></div>
+        <div class="pipe-row"><span class="pipe-mark"><svg viewBox="0 0 24 24"><path d="M6 4h12v16H6zM9 8h6M9 12h6M9 16h3"/></svg></span><div class="pipe-info"><strong>保存会议重点</strong><small>会议结束后 · 最近运行 昨天 16:28</small></div><button class="switch" role="switch" aria-checked="false" aria-label="保存会议重点"></button></div>
+        </div><div class="two-col" style="margin-top:13px"><div class="card metric"><span>本周运行</span><strong>12</strong><small>最近一次 · 今天 17:30</small></div><div class="card metric"><span>待处理</span><strong>0</strong><small>没有失败的运行</small></div></div>`;
+      const detail = `<div class="card"><div class="detail-block"><div class="context-title"><h3>每日工作摘要</h3><span class="pill">运行中</span></div><p class="small muted">每天 17:30 汇总当天的本机活动。</p><div class="divider" style="margin:14px 0"></div><div class="row small"><span class="muted">触发方式</span><strong>定时</strong></div><div class="row small" style="margin-top:10px"><span class="muted">数据范围</span><strong>今天</strong></div><div class="row small" style="margin-top:10px"><span class="muted">执行位置</span><strong>本机</strong></div></div><div class="detail-block"><div class="context-title"><h3>最近运行</h3><button class="button" data-action="run-log">查看记录</button></div><div class="source-card"><span class="source-file">✓</span><div><strong>摘要已生成</strong><small>今天 17:30 · 18 秒</small></div></div></div></div>`;
+      return `${pageHead("自动化", "管理任务与运行记录", actions)}<div class="screen-layout"><section>${list}</section><aside class="context" id="context-panel" aria-label="自动化详情"><button class="context-close" data-action="toggle-context" aria-label="关闭上下文面板">×</button>${detail}</aside></div>`;
+    }
+
+    function settingsPage() {
+      const actions = `<button class="button" data-action="reset">恢复默认</button>`;
+      const settings = `<div class="settings-shell"><nav class="settings-nav" aria-label="设置分类"><button class="active" data-settings="外观">外观</button><button data-settings="采集">采集</button><button data-settings="AI 提供方">AI 提供方</button><button data-settings="连接">连接</button><button data-settings="隐私与存储">隐私与存储</button><button data-settings="快捷键">快捷键</button></nav><section><div class="card settings-panel"><div class="setting-caption">外观</div>
+        <div class="setting-row"><div><strong>主题</strong><small>跟随系统，或固定使用一种主题</small></div><button class="select-like" data-action="theme"><span>跟随系统</span><span>⌄</span></button></div>
+        <div class="setting-row"><div><strong>文字大小</strong><small>调整整个应用的阅读字号</small></div><button class="select-like" data-action="font-size"><span>标准</span><span>⌄</span></button></div>
+        <div class="setting-row"><div><strong>启动时打开</strong><small>登录电脑后自动启动 Screenpipe</small></div><button class="switch" role="switch" aria-checked="true" aria-label="启动时打开"></button></div>
+        <div class="setting-row"><div><strong>减少动态效果</strong><small>使用系统的动态效果偏好</small></div><button class="switch" role="switch" aria-checked="false" aria-label="减少动态效果"></button></div>
+      </div><p class="tiny muted" style="margin:10px 2px">设置保存在此设备。</p></section></div>`;
+      return `${pageHead("设置", "偏好与设备", actions)}${settings}`;
+    }
+
+    const renderers = { ask: askPage, activity: activityPage, meetings: meetingsPage, automations: automationsPage, settings: settingsPage };
+    function render() {
+      root.dataset.variant = variant;
+      root.dataset.contextOpen = String(contextOpen);
+      const current = variants.find(v => v.key === variant);
+      document.getElementById("variant-label").innerHTML = `<strong>${current.key} · ${current.name}</strong>`;
+      const title = pages.find(p => p[0] === page)?.[1] || "Ask";
+      document.getElementById("crumb").textContent = `工作区　/　${title}`;
+      document.querySelectorAll(".nav-item[data-page]").forEach(item => {
+        if (item.dataset.page === page) item.setAttribute("aria-current", "page"); else item.removeAttribute("aria-current");
+      });
+      screen.innerHTML = renderers[page]();
+      document.title = `Screenpipe · ${title} · ${current.name}`;
+    }
+    function setVariant(next) {
+      variant = safeVariant(next);
+      contextOpen = variant === "B" && !window.matchMedia("(max-width: 900px)").matches;
+      const url = new URL(location.href);
+      url.searchParams.set("variant", variant);
+      history.replaceState({}, "", url);
+      render();
+    }
+    function cycle(step) {
+      const index = variants.findIndex(item => item.key === variant);
+      setVariant(variants[(index + step + variants.length) % variants.length].key);
+    }
+    function announce(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 1800);
+    }
+    function setContextOpen(open) {
+      contextOpen = open;
+      root.dataset.contextOpen = String(open);
+      const toggle = document.querySelector(".context-toggle");
+      if (toggle) {
+        toggle.setAttribute("aria-expanded", String(open));
+        toggle.querySelector("span").textContent = open ? "收起面板" : "显示面板";
+      }
+      if (!open) document.querySelector(".context-toggle")?.focus();
+    }
+    document.getElementById("prev").addEventListener("click", () => cycle(-1));
+    document.getElementById("next").addEventListener("click", () => cycle(1));
+    document.querySelectorAll(".nav-item[data-page]").forEach(item => item.addEventListener("click", () => {
+      page = item.dataset.page;
+      contextOpen = variant === "B" && !window.matchMedia("(max-width: 900px)").matches;
+      render();
+    }));
+    document.addEventListener("keydown", event => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.key === "Escape" && variant === "B" && contextOpen && window.matchMedia("(max-width: 900px)").matches) {
+        event.preventDefault();
+        setContextOpen(false);
+        return;
+      }
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+      if (event.key === "ArrowLeft") { event.preventDefault(); cycle(-1); }
+      if (event.key === "ArrowRight") { event.preventDefault(); cycle(1); }
+    });
+    document.addEventListener("click", event => {
+      if (variant === "B" && contextOpen && window.matchMedia("(max-width: 900px)").matches && !event.target.closest(".context, .context-toggle")) {
+        setContextOpen(false);
+        return;
+      }
+      const target = event.target.closest("[data-action], .switch, .date-tab, .settings-nav button");
+      if (!target) return;
+      if (target.dataset.action === "toggle-context") {
+        setContextOpen(!contextOpen);
+        return;
+      }
+      if (target.classList.contains("switch")) {
+        const next = target.getAttribute("aria-checked") !== "true";
+        target.setAttribute("aria-checked", String(next));
+        if (target.hasAttribute("role")) announce(next ? "已开启" : "已关闭");
+        return;
+      }
+      if (target.matches(".date-tab")) {
+        document.querySelectorAll(".date-tab").forEach(tab => tab.classList.toggle("active", tab === target));
+        announce(`显示${target.dataset.date}的活动`);
+        return;
+      }
+      if (target.matches(".settings-nav button")) {
+        document.querySelectorAll(".settings-nav button").forEach(tab => tab.classList.toggle("active", tab === target));
+        if (target.dataset.settings !== "外观") announce(`${target.dataset.settings}设置为演示占位`);
+        return;
+      }
+      const action = target.dataset.action;
+      const messages = {
+        "new-chat":"已开始一段演示对话", "show-source":"来源条目在此原型中仅作展示",
+        send:"演示原型不会发送请求", calendar:"日历入口为演示状态", copy:"摘要已复制（演示）",
+        "new-pipe":"自动化创建入口为演示状态", "run-log":"显示虚构的运行记录",
+        reset:"演示不会修改任何设置", theme:"主题选择仅作展示", "font-size":"字号选择仅作展示"
+      };
+      if (messages[action]) announce(messages[action]);
+    });
+    window.addEventListener("popstate", () => { variant = safeVariant(new URLSearchParams(location.search).get("variant")); render(); });
+    render();
+  </script>
+</body>
+</html>

@@ -42,7 +42,7 @@ import {
   matchesInAppShortcut,
   type ShortcutHintSettings,
 } from "@/lib/shortcuts";
-import { useGT } from "gt-react";
+import { mFallback, msg, useGT, useMessages } from "gt-react";
 
 
 export { globalShortcutHint } from "@/lib/shortcuts";
@@ -123,13 +123,14 @@ export function buildPaletteEntries(
   deps: CommandPaletteDeps,
   settings: ShortcutHintSettings,
   isMac: boolean,
+  message: (source: string) => string = mFallback,
 ): PaletteEntry[] {
   // In-app chords (handled by webview listeners, not the OS): fixed bindings,
   // so the hint is a plain platform ternary like settings-search's ⌘K badge.
   const entries: PaletteEntry[] = [
     {
       id: "open_search",
-      label: "Search everything you've seen",
+      label: message(msg("Search everything you've seen", {})),
       keywords: "find history recall rewind",
       group: "actions",
       hint: globalShortcutHint(settings, "searchShortcut", isMac),
@@ -141,7 +142,7 @@ export function buildPaletteEntries(
       : [
           {
             id: "open_timeline_overlay" as const,
-            label: "Open timeline overlay",
+            label: message(msg("Open timeline overlay", {})),
             keywords: "rewind replay screen",
             group: "actions" as const,
             hint: globalShortcutHint(settings, "showScreenpipeShortcut", isMac),
@@ -151,7 +152,7 @@ export function buildPaletteEntries(
         ]),
     {
       id: "new_chat",
-      label: "New chat",
+      label: message(msg("New chat", {})),
       keywords: "compose ask ai conversation",
       group: "actions",
       hint: inAppShortcutLabel("new_chat", isMac),
@@ -160,7 +161,7 @@ export function buildPaletteEntries(
     },
     {
       id: "pause_recording",
-      label: "Pause recording",
+      label: message(msg("Pause recording", {})),
       keywords: "stop capture privacy",
       group: "actions",
       hint: globalShortcutHint(settings, "stopRecordingShortcut", isMac),
@@ -169,7 +170,7 @@ export function buildPaletteEntries(
     },
     {
       id: "resume_recording",
-      label: "Resume recording",
+      label: message(msg("Resume recording", {})),
       keywords: "start capture record",
       group: "actions",
       hint: globalShortcutHint(settings, "startRecordingShortcut", isMac),
@@ -187,7 +188,7 @@ export function buildPaletteEntries(
     })),
     {
       id: "toggle_sidebar",
-      label: "Toggle sidebar",
+      label: message(msg("Toggle sidebar", {})),
       keywords: "collapse expand panel",
       group: "settings",
       hint: inAppShortcutLabel("toggle_sidebar", isMac),
@@ -196,7 +197,7 @@ export function buildPaletteEntries(
     },
     {
       id: "open_settings",
-      label: "Open settings",
+      label: message(msg("Open settings", {})),
       keywords: "preferences configuration",
       group: "settings",
       hint: "",
@@ -206,7 +207,7 @@ export function buildPaletteEntries(
     },
     {
       id: "open_shortcut_settings",
-      label: "Edit global shortcuts",
+      label: message(msg("Edit global shortcuts", {})),
       keywords: "hotkeys keybindings rebind settings",
       group: "settings",
       hint: "",
@@ -237,6 +238,13 @@ export function CommandPalette({
 }: CommandPaletteProps) {
 
   const ui = useGT();
+  const message = useMessages();
+  const groupLabels = {
+    actions: ui("actions"),
+    navigation: ui("navigation"),
+    "go to": ui("go to"),
+    settings: ui("settings"),
+  };
   const [internalOpen, setInternalOpen] = useState(false);
   const open = controlledOpen ?? internalOpen;
   const setOpen = onOpenChange ?? setInternalOpen;
@@ -262,6 +270,7 @@ export function CommandPalette({
     deps,
     settings,
     isMac,
+    message,
   );
 
   const runEntry = (entry: PaletteEntry) => {
@@ -284,7 +293,7 @@ export function CommandPalette({
           return (
             <React.Fragment key={group}>
               {groupIndex > 0 && <CommandSeparator />}
-              <CommandGroup heading={group}>
+              <CommandGroup heading={groupLabels[group]}>
                 {items.map((entry) => {
                   const Icon = entry.icon;
                   return (

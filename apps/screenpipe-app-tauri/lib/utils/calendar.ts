@@ -4,6 +4,8 @@
 
 import { localFetch } from "@/lib/api";
 import { commands, type CalendarEventItem } from "@/lib/utils/tauri";
+import { mFallback, msg } from "gt-react";
+import type { UiMessage } from "@/lib/i18n/message";
 
 export type CalendarSource = "native" | "google" | "ics";
 
@@ -579,18 +581,21 @@ export function attendeesToString(attendees?: string[] | null): string {
 export function formatStartsIn(
   startIso: string,
   now: number = Date.now(),
+  message: UiMessage = mFallback,
 ): string {
   const startMs = Date.parse(startIso);
   if (!Number.isFinite(startMs)) return "";
   const diffSecs = Math.round((startMs - now) / 1000);
-  if (diffSecs <= 0) return "now";
+  if (diffSecs <= 0) return message(msg("now", {}));
   const mins = Math.round(diffSecs / 60);
-  if (mins < 60) return `in ${mins}m`;
+  if (mins < 60) return message(msg("in {value1}m", { value1: mins }));
   const hours = Math.floor(mins / 60);
   const remMins = mins % 60;
   if (hours < 24) {
-    return remMins === 0 ? `in ${hours}h` : `in ${hours}h ${remMins}m`;
+    return remMins === 0
+      ? message(msg("in {value1}h", { value1: hours }))
+      : message(msg("in {hours}h {minutes}m", { hours, minutes: remMins }));
   }
   const days = Math.round(hours / 24);
-  return `in ${days}d`;
+  return message(msg("in {value1}d", { value1: days }));
 }
