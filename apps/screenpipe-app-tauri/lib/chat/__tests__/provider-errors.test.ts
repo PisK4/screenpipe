@@ -4,11 +4,17 @@
 
 import { describe, expect, it, vi } from "vitest";
 import {
+  buildContextOverflowMessage,
   buildNoResponseMessage,
   buildProviderErrorMessage,
   buildProviderErrorPresentation,
   normalizeOllamaBaseUrl,
   preflightChatProvider,
+  PROVIDER_AUTH_FAILED_MESSAGE,
+  PROVIDER_CONFIG_ERROR_MESSAGE,
+  PROVIDER_TIMEOUT_MESSAGE,
+  PROVIDER_UNAVAILABLE_MESSAGE,
+  PROVIDER_UNKNOWN_MESSAGE,
   SafetyRefusalError,
 } from "../provider-errors";
 
@@ -100,12 +106,13 @@ describe("provider error copy", () => {
       retryable: false,
     });
     expect(presentation?.message).not.toContain("untrusted upstream suffix");
+    // 非 Ollama 供应商的同类 400 不再返回 null：落固定配置文案，不回显正文。
     expect(
       buildProviderErrorPresentation(raw, {
         provider: "custom",
         model: "qwen2.5vl:3b",
-      }),
-    ).toBeNull();
+      })?.message,
+    ).toBe(PROVIDER_CONFIG_ERROR_MESSAGE);
   });
 
   it("maps screenpipe cloud connection errors to retry guidance without assigning a cause", () => {
@@ -259,7 +266,7 @@ describe("provider error copy", () => {
         provider: "screenpipe-cloud",
         model: "auto",
       }),
-    ).toBeNull();
+    ).toBe(PROVIDER_CONFIG_ERROR_MESSAGE);
   });
 
   it("maps the ChatGPT missing-account-id error to reconnect guidance", () => {
@@ -316,7 +323,7 @@ describe("provider error copy", () => {
           provider: "openai-chatgpt",
           model: "gpt-5.2-codex",
         }),
-      ).toBeNull();
+      ).toBe(PROVIDER_UNKNOWN_MESSAGE);
     }
   });
 
@@ -367,7 +374,10 @@ describe("provider error copy", () => {
       { provider: "acp", acpAgent: { id: "claude-acp", useScreenpipeCloud: true } },
       { provider: "anthropic" },
     ]) {
-      expect(buildProviderErrorPresentation("Credit balance is too low", preset)).toBeNull();
+      const presentation = buildProviderErrorPresentation("Credit balance is too low", preset);
+      // 未识别的 hosted 计费失败只落固定兜底，绝不套用 own-account ACP 文案。
+      expect(presentation?.message).toBe(PROVIDER_UNKNOWN_MESSAGE);
+      expect(presentation?.message).not.toContain("account's billing settings");
     }
   });
 
@@ -379,39 +389,46 @@ describe("provider error copy", () => {
   });
 
   it("does not map unrelated token errors to the ChatGPT account-id message", () => {
-    expect(buildProviderErrorMessage("invalid token", { provider: "openai-chatgpt" })).toBeNull();
-    expect(
-      buildProviderErrorMessage("failed to extract something else", { provider: "openai-chatgpt" })
-    ).toBeNull();
+    // “invalid token”属于受控认证类；其余未知文本落固定兜底，都不回显 raw，
+    // 也不能误用 ChatGPT account-id 文案。
+    const invalidToken = buildProviderErrorMessage("invalid token", { provider: "openai-chatgpt" });
+    expect(invalidToken).toBe(PROVIDER_AUTH_FAILED_MESSAGE);
+    expect(invalidToken).not.toContain("ChatGPT account id");
+    const unknown = buildProviderErrorMessage("failed to extract something else", {
+      provider: "openai-chatgpt",
+    });
+    expect(unknown).toBe(PROVIDER_UNKNOWN_MESSAGE);
+    expect(unknown).not.toContain("ChatGPT account id");
   });
 
-  it("leaves non-connection cloud errors untouched (quota/auth handled elsewhere)", () => {
+  it("keeps dedicated cloud branches authoritative via call-site ordering", () => {
+    // 这些文本由调用点的专门分支（quota/model_not_allowed）先行处理；
+    // helper 自身只给固定兜底，不回显 raw。
     expect(
       buildProviderErrorMessage("model_not_allowed", { provider: "screenpipe-cloud", model: "auto" })
-    ).toBeNull();
+    ).toBe(PROVIDER_UNKNOWN_MESSAGE);
     expect(
       buildProviderErrorMessage('{"resets_at":"2026-06-19T00:00:00Z"}', {
         provider: "screenpipe-cloud",
         model: "auto",
       })
-    ).toBeNull();
+    ).toBe(PROVIDER_UNKNOWN_MESSAGE);
   });
 
-  // --- no-regression guard: these strings are handled by dedicated branches at
-  // the call sites (5xx server error, already-processing race, model upgrade,
-  // generic). buildProviderErrorMessage MUST keep returning null for them so it
-  // does not shadow those branches now that it returns non-null for non-ollama.
+  // 这些文本在调用点有专门分支（5xx、already-processing 竞态、model_not_allowed、
+  // 空响应），且调用点必须在 provider 分类之前处理它们；helper 不再返回 null，
+  // 未知文本一律落固定兜底，绝不回显 raw error。
   it.each([
-    ["500 Internal server error", "screenpipe-cloud"],
-    ["api_error: something blew up", "screenpipe-cloud"],
-    ["504 Gateway Timeout", "screenpipe-cloud"], // 'Timeout' (one word) != 'timed out'
-    ["403 model_not_allowed", "screenpipe-cloud"],
-    ["agent is already processing a request", "screenpipe-cloud"],
-    ["The AI returned an empty response", "openai"],
-    ["", "anthropic"],
-    ["", "native-ollama"],
-  ])("returns null for non-connection error %j (provider %s)", (raw, provider) => {
-    expect(buildProviderErrorMessage(raw, { provider, model: "auto" })).toBeNull();
+    ["500 Internal server error", "screenpipe-cloud", PROVIDER_UNAVAILABLE_MESSAGE],
+    ["api_error: something blew up", "screenpipe-cloud", PROVIDER_UNKNOWN_MESSAGE],
+    ["504 Gateway Timeout", "screenpipe-cloud", PROVIDER_TIMEOUT_MESSAGE],
+    ["403 model_not_allowed", "screenpipe-cloud", PROVIDER_AUTH_FAILED_MESSAGE],
+    ["agent is already processing a request", "screenpipe-cloud", PROVIDER_UNKNOWN_MESSAGE],
+    ["The AI returned an empty response", "openai", PROVIDER_UNKNOWN_MESSAGE],
+    ["", "anthropic", PROVIDER_UNKNOWN_MESSAGE],
+    ["", "native-ollama", PROVIDER_UNKNOWN_MESSAGE],
+  ])("maps non-connection error %j (provider %s) to fixed copy", (raw, provider, expected) => {
+    expect(buildProviderErrorMessage(raw, { provider, model: "auto" })).toBe(expected);
   });
 
   it("names every remote provider in its connectivity copy", () => {
@@ -550,4 +567,92 @@ it("blocks retired hosted selections before any provider request, preserving BYO
     expect(await preflightChatProvider({provider:"custom",model},fetcher)).toEqual({ok:true});
   }
   expect(fetcher).not.toHaveBeenCalled();
+});
+
+describe("controlled provider error identifiers", () => {
+  const keyMarker = "{{SECRET_key_marker_5a1f}}";
+  const urlMarker = "{{SECRET_url_marker_8c2d}}";
+  const bodyMarker = "{{SECRET_body_marker_3e6b}}";
+  const contextMarker = "{{SECRET_context_marker_7d4a}}";
+  const markers = [keyMarker, urlMarker, bodyMarker, contextMarker];
+  const leakyTail = `key=${keyMarker} url=https://user:${urlMarker}@gw.example/v1?q=${urlMarker} body=${bodyMarker} context=${contextMarker}`;
+
+  it.each([
+    ["provider_auth_failed", "rejected the credentials"],
+    ["provider_timeout", "did not respond in time"],
+    ["provider_unavailable", "unavailable right now"],
+    ["provider_rate_limited", "rate-limiting"],
+    ["provider_config_error", "rejected this configuration"],
+    ["provider_account_blocked", "blocked this account"],
+    ["provider_context_overflow", "too long"],
+  ])("maps %s to fixed copy and drops the raw tail", (code, copy) => {
+    const presentation = buildProviderErrorPresentation(
+      `${code}: ${leakyTail}`,
+      { provider: "custom", model: "m" },
+    );
+    expect(presentation).not.toBeNull();
+    expect(presentation?.message).toContain(copy);
+    for (const marker of markers) {
+      expect(presentation?.message).not.toContain(marker);
+    }
+  });
+
+  it("keeps token counts from the native context-overflow projection", () => {
+    const raw =
+      "provider_context_overflow: request (33252 tokens) exceeds the available context size (32768 tokens)";
+    const preset = { provider: "screenpipe-cloud", model: "auto" };
+    expect(buildProviderErrorMessage(raw, preset)).toBe(
+      buildContextOverflowMessage(raw, preset),
+    );
+    expect(buildProviderErrorMessage(raw, preset)).toContain("32,768");
+  });
+
+  it("keeps a controlled class ahead of 401/timeout words in the body", () => {
+    const presentation = buildProviderErrorPresentation(
+      "provider_config_error: upstream said 401 timeout while parsing the body",
+      { provider: "custom", model: "m" },
+    );
+    expect(presentation?.message).toContain("rejected this configuration");
+    expect(presentation?.message).not.toContain("401");
+    expect(presentation?.message).not.toContain("timeout");
+  });
+
+  it("falls back to fixed unknown copy instead of raw error", () => {
+    const raw = `zqx opaque failure ${leakyTail}`;
+    const presentation = buildProviderErrorPresentation(raw, {
+      provider: "custom",
+      model: "m",
+    });
+    expect(presentation).toEqual({
+      kind: "provider",
+      message: expect.stringContaining("Check the selected provider"),
+      retryable: true,
+    });
+    for (const marker of markers) {
+      expect(presentation?.message).not.toContain(marker);
+    }
+  });
+
+  it("keeps ACP billing and permission semantics without the raw body", () => {
+    const preset = {
+      provider: "acp",
+      model: "codex-acp",
+      acpAgent: { id: "codex-acp", useScreenpipeCloud: false },
+    };
+    const billing = buildProviderErrorPresentation(
+      `agent_billing_credits: ${leakyTail}`,
+      preset,
+    );
+    expect(billing).toMatchObject({ kind: "agent_billing", retryable: false });
+    expect(billing?.message).toContain("needs more credits");
+    for (const marker of markers) expect(billing?.message).not.toContain(marker);
+
+    const permission = buildProviderErrorPresentation(
+      `agent_permission_denied: ${leakyTail}`,
+      preset,
+    );
+    expect(permission).toMatchObject({ kind: "provider", retryable: false });
+    expect(permission?.message).toContain("plan or organization policy");
+    for (const marker of markers) expect(permission?.message).not.toContain(marker);
+  });
 });

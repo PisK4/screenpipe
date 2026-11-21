@@ -1,7 +1,7 @@
 // screenpipe — AI that knows everything you've seen, said, or heard
 // https://screenpipe.com
 import {expect,test} from "bun:test";
-import {buildProviderErrorPresentation as present,buildProviderErrorMessage as message} from "../../../apps/screenpipe-app-tauri/lib/chat/provider-errors";
+import {buildProviderErrorPresentation as present,buildProviderErrorMessage as message,PROVIDER_UNKNOWN_MESSAGE} from "../../../apps/screenpipe-app-tauri/lib/chat/provider-errors";
 const raw="Error: certificate has expired";
 for(const [provider,input] of [["screenpipe-cloud",raw],["screenpipe-cloud",raw.toUpperCase()],["pi",raw]]){
  test(`expired certificate gets hosted recovery for ${provider}: ${input}`,()=>{
@@ -18,8 +18,15 @@ test("local provider certificate failure retains local instructions",()=>{
  const result=present(raw,{provider:"native-ollama",model:"synthetic-local-model"});expect(result).toMatchObject({kind:"provider",retryable:true});
  expect(result?.message.toLowerCase()).toContain("ollama serve");expect(result?.message).toContain("synthetic-local-model");expect(result?.message.toLowerCase()).not.toMatch(/screenpipe cloud|upgrade|certificate has expired/);
 });
+// 未知文本不再返回 null：落固定兜底文案，且不回显原始输入。
 for(const input of ["The attached document says the certificate has expired", "unknown synthetic failure"]){
- test(`unrecognized text retains null fallback: ${input}`,()=>{expect(present(input,{provider:"screenpipe-cloud"})).toBeNull();expect(message(input,{provider:"screenpipe-cloud"})).toBeNull();});
+ test(`unrecognized text falls back to fixed copy: ${input}`,()=>{
+  const result=present(input,{provider:"screenpipe-cloud"});
+  expect(result).toMatchObject({kind:"provider",retryable:true});
+  expect(result?.message).toBe(PROVIDER_UNKNOWN_MESSAGE);
+  expect(result?.message).not.toContain(input);
+  expect(message(input,{provider:"screenpipe-cloud"})).toBe(result?.message);
+ });
 }
 test("ordinary cloud connection errors keep recovery",()=>{const result=present("TLS handshake eof",{provider:"screenpipe-cloud"});expect(result).toMatchObject({kind:"provider",retryable:true});expect(result?.message.toLowerCase()).toContain("screenpipe cloud");});
 test("explicit throttling retains its distinct guidance",()=>{const result=present("rate limit exceeded",{provider:"screenpipe-cloud"});expect(result).toMatchObject({kind:"provider",retryable:true});expect(result?.message.toLowerCase()).toMatch(/rate.limit|too many requests/);expect(result?.message.toLowerCase()).toMatch(/wait|retry|try again/);});

@@ -1,0 +1,5 @@
+{"phase":"before-auth","time":"2026-11-21T07:58:03.842Z","pid":30410,"status":"healthy","frame_status":"ok","written":845,"last_frame_timestamp":"2026-11-21T15:57:53+08:00"}
+{"phase":"after-auth","time":"2026-11-21T08:03:01.987Z","pid":30410,"status":"healthy","frame_status":"ok","written":858,"last_frame_timestamp":"2026-11-21T16:02:41+08:00"}
+{"phase":"after-unavailable","time":"2026-11-21T08:06:44.529Z","pid":30410,"status":"healthy","frame_status":"ok","written":894,"last_frame_timestamp":"2026-11-21T16:06:41+08:00"}
+{"phase":"after-gateway-timeout","time":"2026-11-21T08:09:55.102Z","pid":30410,"status":"healthy","frame_status":"ok","written":941,"last_frame_timestamp":"2026-11-21T16:09:52+08:00"}
+{"phase":"after-recovery","time":"2026-11-21T08:12:09.251Z","pid":30410,"status":"healthy","frame_status":"ok","written":970,"last_frame_timestamp":"2026-11-21T16:12:08+08:00"}

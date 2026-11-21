@@ -390,7 +390,8 @@ function providerConfig(
       ...base,
       backend: "acp" as const,
       acpAgent: preset.acpAgent ?? null,
-      provider: preset.provider,
+      // 该分支只在 provider === "acp" 时进入，字面量即真实执行值。
+      provider: "acp",
       url: preset.url || "",
       model: preset.model || "",
       apiKey: preset.apiKey || null,

@@ -30,14 +30,16 @@
  * rAF is suspended and timers are throttled to ~1Hz there, and both distort the
  * transition timestamps this spec depends on.
  *
- *   SCREENPIPE_E2E_LOCAL_AI_GATEWAY=true bun run test:e2e -- \
+ *   SCREENPIPE_E2E_DESKTOP_LOCAL_AI=true bun run test:e2e -- \
  *     --spec e2e/specs/chat-new-chat-first-message-ux.spec.ts
  */
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { readDesktopGatewaySink } from "../helpers/desktop-local-ai.js";
 import { PiConversationHarness } from "../helpers/pi-conversation-harness.js";
-import { openHomeWindow, t, waitForAppReady } from "../helpers/test-utils.js";
+import { invokeOrThrow } from "../helpers/tauri.js";
+import { openHomeWindow, reloadAndWaitForHome, t, waitForAppReady } from "../helpers/test-utils.js";
 
 const SHOTS = join(process.cwd(), "e2e", "screenshots", "new-chat-first-message");
 const PROMPT = "what did i work on today";
@@ -61,25 +63,26 @@ async function readFrames(): Promise<Frame[]> {
   )) as Frame[];
 }
 
-describe("New chat, first message", function () {
+const enabled = process.env.SCREENPIPE_E2E_DESKTOP_LOCAL_AI === "true";
+(enabled ? describe : describe.skip)("New chat, first message", function () {
   this.timeout(240_000);
 
   const piConversation = new PiConversationHarness("home");
+  let baseline: Awaited<ReturnType<typeof readDesktopGatewaySink>>;
 
   before(async function () {
-    if (
-      process.platform !== "darwin" ||
-      process.env.SCREENPIPE_E2E_LOCAL_AI_GATEWAY !== "true"
-    ) {
-      this.skip();
-    }
+    baseline = await readDesktopGatewaySink();
     mkdirSync(SHOTS, { recursive: true });
     await waitForAppReady();
     await openHomeWindow();
+    await piConversation.assertRunOwnedPaths();
+    expect(await invokeOrThrow<string>("get_screenpipe_ai_gateway_url")).toBe(process.env.SCREENPIPE_E2E_AI_GATEWAY_URL);
     // Point the app preset at the harness's local mock and deliberately leave
     // Pi stopped: the first send owns the cold start this spec is about.
     await piConversation.initialize();
-    await piConversation.configureAppPreset();
+    await piConversation.configureAppPreset({ model: "first-message-local", apiKey: null });
+    await reloadAndWaitForHome();
+    await piConversation.requestLedgerBaseline();
   });
 
   after(async () => {
@@ -285,6 +288,11 @@ describe("New chat, first message", function () {
     }
     const railTops = frames.map((f) => f.railTop);
     expect(Math.max(...railTops) - Math.min(...railTops)).toBeLessThanOrEqual(40);
+    expect(frames.some((frame) => frame.assistantBubbles > 0)).toBe(true);
+    expect(piConversation.requestLedgerSnapshot().requests).toEqual(expect.arrayContaining([
+      { source: "local-model", kind: "chat", path: "/v1/chat/completions", model: "first-message-local", result: "responded" },
+    ]));
+    expect((await readDesktopGatewaySink()).requests.slice(baseline.requests.length)).toHaveLength(0);
 
     console.log("\n=== first-turn timeline ===");
     let prev = "";

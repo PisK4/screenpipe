@@ -85,6 +85,23 @@ it("rejects external agents instead of treating their name as a hosted model", a
     resolveWorkflowProvider("preset:Clinic model", base),
   ).rejects.toThrow("missing or unsupported");
 });
+
+it("accepts a bound preset even when the legacy provider is missing, null or unknown", async () => {
+  for (const provider of [undefined, null, "future-provider"] as const) {
+    store.get.mockResolvedValue({
+      aiPresets: [{ ...custom, provider }],
+      aiConnections: [clinicConnection],
+    });
+    expect(
+      await resolveWorkflowProvider("preset:Clinic model", base),
+    ).toMatchObject({
+      provider: "custom",
+      connectionId: "conn:Clinic model",
+      url: "http://localhost:1234/v1",
+      model: "my-model",
+    });
+  }
+});
 it("clears custom credentials when switching back to a built-in choice", async () => {
   expect(
     await resolveWorkflowProvider("intelligent", {

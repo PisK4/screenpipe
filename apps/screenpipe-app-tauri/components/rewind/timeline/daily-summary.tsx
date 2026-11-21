@@ -17,6 +17,15 @@ import {
 import { endOfDay, format, isSameDay, startOfDay } from "date-fns";
 
 import { MemoizedReactMarkdown } from "@/components/markdown";
+import {
+	AlertDialog,
+	AlertDialogAction,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
 	Tooltip,
@@ -29,11 +38,14 @@ import {
 	evaluateDailySummaryFormat,
 } from "@/lib/daily-summary-prompt";
 import { runDailySummaryWithPi } from "@/lib/daily-summary-pi";
+import { resolvePresetConnection } from "@/lib/ai/resolve-connection";
+import { isHostedScreenpipeProvider } from "@/lib/chat/provider-errors";
 import {
 	presentQuotaError,
 	type QuotaErrorType,
 	type QuotaUpgradeAction,
 } from "@/lib/chat/quota-errors";
+import { selectUniqueDefaultPreset } from "@/lib/active-ai-preset";
 import { useSettings } from "@/lib/hooks/use-settings";
 import { cn } from "@/lib/utils";
 import { commands, type AIPreset } from "@/lib/utils/tauri";
@@ -95,14 +107,15 @@ export function presentGenerationError(
 	// HTTP status, and the auth branch below must not swallow it.
 	const quota = presentQuotaError(error.message);
 	if (quota.kind !== "none") return quota;
-	if (/401|403/.test(error.message)) {
+	// 原生投影后的受控标识与原始状态码同义；正文词不再单独决定分类。
+	if (error.message.includes("provider_auth_failed") || /401|403/.test(error.message)) {
 		return {
 			kind: "auth",
-			message: "Your session expired. Sign in again to continue.",
+			message: "The AI provider rejected the credentials. Check the API key for the selected connection in Settings → AI, then try again.",
 			upgrade: null,
 		};
 	}
-	if (/timed out/i.test(error.message)) {
+	if (error.message.includes("provider_timeout") || /timed out/i.test(error.message)) {
 		return {
 			kind: "timeout",
 			message: "The AI took too long to read this day. Try again.",
@@ -133,6 +146,13 @@ export function TimelineDailySummary({
 	const [summary, setSummary] = useState("");
 	const [status, setStatus] = useState<SummaryStatus>("idle");
 	const [panelOpen, setPanelOpen] = useState(false);
+	const [consent, setConsent] = useState<{
+		connection: string;
+		model: string;
+		origin: string;
+		confirm: () => Promise<void>;
+		returnFocus: HTMLElement | null;
+	} | null>(null);
 	const [error, setError] = useState("");
 	const [copied, setCopied] = useState(false);
 	const abortRef = useRef<AbortController | null>(null);
@@ -140,18 +160,9 @@ export function TimelineDailySummary({
 	const panelRef = useRef<HTMLElement | null>(null);
 	const handledOpenRequestRef = useRef<number | undefined>(undefined);
 	const dateId = format(currentDate, "yyyy-MM-dd");
-	// 每日总结只认界面展示的 preset（pipes → 默认），且绝不改写模型名。
-	// ACP preset 不是可执行模型连接，直接跳过。
-	const dailySummaryPreset = useMemo(() => {
-		const presets = ((settings?.aiPresets ?? []) as AIPreset[]).filter(
-			(preset) => preset.provider !== "acp",
-		);
-		return (
-			presets.find((preset) => preset.id === "pipes") ??
-			presets.find((preset) => preset.defaultPreset) ??
-			null
-		);
-	}, [settings?.aiPresets]);
+	const presets = (settings?.aiPresets ?? []) as AIPreset[];
+	const dailySummaryPreset = selectUniqueDefaultPreset(presets);
+	const defaultSelectionBroken = presets.filter((preset) => preset.defaultPreset).length > 1;
 	const aiConnections = settings?.aiConnections ?? [];
 	const isGenerating = status === "gathering";
 
@@ -171,6 +182,7 @@ export function TimelineDailySummary({
 		setError("");
 		setCopied(false);
 		setPanelOpen(false);
+		setConsent(null);
 
 		return () =>
 			abortRef.current?.abort("selection_changed_or_unmounted");
@@ -179,14 +191,7 @@ export function TimelineDailySummary({
 	}, [dateId]);
 
 	const generate = useCallback(
-		async () => {
-			if (!dailySummaryPreset) {
-				setPanelOpen(true);
-				setStatus("error");
-				setError(ui("No AI model is configured. Choose one in Settings."));
-				return;
-			}
-
+		async (preset: AIPreset) => {
 			abortRef.current?.abort("superseded");
 			const controller = new AbortController();
 			abortRef.current = controller;
@@ -204,7 +209,7 @@ export function TimelineDailySummary({
 				const completedSummary = await runDailySummaryWithPi({
 					date: requestedDate,
 					range,
-					preset: dailySummaryPreset,
+					preset,
 					connections: aiConnections,
 					// 每日总结不使用产品账号 token：推理只走用户的连接。
 					userToken: null,
@@ -223,14 +228,57 @@ export function TimelineDailySummary({
 				) {
 					return;
 				}
-				console.error("daily summary generation failed", generationError);
 				const presented = presentGenerationError(generationError);
+				// 只记录受控分类；raw Provider 正文/endpoint 不进入日志。
+				console.error("daily summary generation failed", presented.kind);
 				setStatus("error");
-				setError(presented.message);
+				setError(presented.kind === "auth"
+					? ui("The AI provider rejected the credentials. Check the API key for the selected connection in Settings → AI, then try again.")
+					: presented.message);
 			}
 		},
-		[aiConnections, currentDate, dailySummaryPreset, dateId],
+		[aiConnections, currentDate, dateId, ui],
 	);
+
+	const requestGeneration = useCallback(() => {
+		const repair = (message: string) => {
+			setPanelOpen(true);
+			setStatus("error");
+			setError(message);
+		};
+		const preset = dailySummaryPreset;
+		if (!preset) return repair(defaultSelectionBroken
+			? ui("More than one AI preset is marked as default. Set exactly one default preset before generating a daily summary.")
+			: ui("No AI model is configured. Choose one in Settings."));
+		if (isHostedScreenpipeProvider(preset.provider)) {
+			return repair(ui("Screenpipe Cloud is no longer available. Select an AI connection to repair this preset."));
+		}
+		if (preset.provider === "acp") {
+			return repair(ui("Daily summaries need an AI connection. Coding-agent presets are not supported for summaries yet."));
+		}
+		const resolved = resolvePresetConnection(preset, aiConnections);
+		if (!resolved.ok) return repair(resolved.message);
+		const { connection, model } = resolved.value;
+		let origin: string;
+		try {
+			const url = new URL(connection.endpoint ?? "");
+			if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error();
+			origin = url.origin;
+		} catch {
+			return repair(ui("This AI connection needs a valid HTTP or HTTPS URL. Check Settings → AI connections."));
+		}
+		if (settings?.enhancedAI) {
+			void generate(preset);
+			return;
+		}
+		setConsent({
+			connection: connection.name || connection.id,
+			model: model.id,
+			origin,
+			confirm: () => generate(preset),
+			returnFocus: document.activeElement instanceof HTMLElement ? document.activeElement : null,
+		});
+	}, [aiConnections, dailySummaryPreset, defaultSelectionBroken, generate, settings?.enhancedAI, ui]);
 
 	const handleTriggerClick = useCallback(() => {
 		const cachedSummary = summary || readCachedSummary(currentDate);
@@ -248,9 +296,8 @@ export function TimelineDailySummary({
 			return;
 		}
 
-		// 显式点击只授权这一次摘要；不写任何持久化偏好。
-		void generate();
-	}, [currentDate, dateId, generate, isGenerating, summary]);
+		requestGeneration();
+	}, [currentDate, dateId, requestGeneration, isGenerating, summary]);
 
 	useEffect(() => {
 		if (
@@ -272,6 +319,11 @@ export function TimelineDailySummary({
 	}, [isGenerating]);
 
 	useEffect(() => {
+		if (consent) {
+			const dismiss = () => setConsent(null);
+			window.addEventListener(TIMELINE_DISMISS_TOP_OVERLAY_EVENT, dismiss);
+			return () => window.removeEventListener(TIMELINE_DISMISS_TOP_OVERLAY_EVENT, dismiss);
+		}
 		if (!panelOpen) return;
 
 		const handleOutsidePointerDown = (event: PointerEvent) => {
@@ -312,17 +364,13 @@ export function TimelineDailySummary({
 				handleNativeEscape,
 			);
 		};
-	}, [closePanel, panelOpen]);
+	}, [closePanel, consent, panelOpen]);
 
 	const copySummary = async () => {
 		if (!summary) return;
 		await commands.copyTextToClipboard(summary);
 		setCopied(true);
 		window.setTimeout(() => setCopied(false), 1500);
-	};
-
-	const retryGeneration = () => {
-		void generate();
 	};
 
 	const tooltipText = summary
@@ -475,7 +523,7 @@ export function TimelineDailySummary({
 										<Button
 											variant="outline"
 											size="sm"
-											onClick={retryGeneration}
+											onClick={requestGeneration}
 										>
 											<RefreshCw className="mr-2 h-3.5 w-3.5" />
 											Try again
@@ -505,7 +553,7 @@ export function TimelineDailySummary({
 									</button>
 									<button
 										type="button"
-										onClick={() => void generate()}
+										onClick={requestGeneration}
 										className="p-2 text-muted-foreground transition-colors hover:bg-foreground hover:text-background"
 										aria-label={ui("Regenerate daily summary")}
 									>
@@ -517,6 +565,34 @@ export function TimelineDailySummary({
 					</motion.aside>
 				)}
 			</AnimatePresence>
+			<AlertDialog open={consent !== null} onOpenChange={(open) => {
+				if (!open) setConsent(null);
+			}}>
+				{consent && (
+					<AlertDialogContent
+						className="z-[160] max-w-[min(28rem,calc(100vw-2rem))]"
+						data-native-timeline-occluder="true"
+						onCloseAutoFocus={(event) => {
+							event.preventDefault();
+							(consent.returnFocus?.isConnected ? consent.returnFocus : triggerRef.current)?.focus();
+						}}
+					>
+						<AlertDialogTitle>{ui("Generate a daily summary?")}</AlertDialogTitle>
+						<AlertDialogDescription>
+							{ui("Relevant timeline context will be sent to this AI connection for this summary.")}
+							<span className="mt-2 block break-all text-foreground">
+								{consent.connection} · {consent.model}<br />{consent.origin}
+							</span>
+						</AlertDialogDescription>
+						<AlertDialogFooter>
+							<AlertDialogCancel>{ui("Cancel")}</AlertDialogCancel>
+							<AlertDialogAction onClick={() => void consent.confirm()}>
+								{ui("Generate this summary")}
+							</AlertDialogAction>
+						</AlertDialogFooter>
+					</AlertDialogContent>
+				)}
+			</AlertDialog>
 		</>
 	);
 }

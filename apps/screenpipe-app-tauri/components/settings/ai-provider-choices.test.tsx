@@ -138,6 +138,52 @@ describe("AIProviderChoices", () => {
     expect(onSelectAcpAgent).toHaveBeenCalledWith("codex-acp");
   });
 
+  it("limits connection mode to ACP agents, including a custom command", () => {
+    render(
+      <AIProviderChoices
+        showScreenpipeCloud
+        screenpipeDisabled={false}
+        acpEnabled
+        acpOnly
+        primaryAcpAdapters={adapters}
+        customAcpAdapter={customAdapter}
+        onSelectProvider={vi.fn()}
+        onSelectAcpAgent={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "Codex" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Use a command/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Screenpipe" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /ChatGPT/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Advanced" })).toBeNull();
+  });
+
+  it("selects a custom ACP command by keyboard", () => {
+    const onSelectAcpAgent = vi.fn();
+    render(
+      <AIProviderChoices
+        showScreenpipeCloud={false}
+        screenpipeDisabled
+        acpEnabled
+        acpOnly
+        primaryAcpAdapters={adapters}
+        customAcpAdapter={customAdapter}
+        onSelectProvider={vi.fn()}
+        onSelectAcpAgent={onSelectAcpAgent}
+      />,
+    );
+
+    const customChoice = screen.getByRole("button", { name: /Use a command/ });
+    customChoice.focus();
+    fireEvent.keyDown(customChoice, { key: "Enter" });
+    fireEvent.keyDown(customChoice, { key: " " });
+
+    expect(onSelectAcpAgent).toHaveBeenNthCalledWith(1, "custom");
+    expect(onSelectAcpAgent).toHaveBeenNthCalledWith(2, "custom");
+    expect(customChoice).toHaveFocus();
+  });
+
   it("opens the model section when editing a direct-model preset", () => {
     render(
       <AIProviderChoices

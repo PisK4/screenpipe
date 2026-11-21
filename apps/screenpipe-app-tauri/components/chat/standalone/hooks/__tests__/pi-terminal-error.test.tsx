@@ -9,7 +9,7 @@ import { act, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Message } from "@/lib/chat/types";
 import type { AIPreset } from "@/lib/utils/tauri";
-import { buildCloudConnectionMessage, buildContextOverflowMessage } from "@/lib/chat/provider-errors";
+import { buildCloudConnectionMessage, buildContextOverflowMessage, PROVIDER_AUTH_FAILED_MESSAGE } from "@/lib/chat/provider-errors";
 import { MessageContent } from "../../message-content";
 import { usePiChatState } from "../use-pi-chat-state";
 import { usePiForegroundEvents } from "../use-pi-foreground-events";
@@ -127,15 +127,35 @@ describe("Pi terminal provider errors", () => {
         expect(result.current.messages[0].content).toContain("Your screenpipe session expired");
       } else {
         expect(result.current.handleInvalidatedAuthToken).not.toHaveBeenCalled();
-        expect(result.current.messages[0].content).toBe(`Error: ${raw}`);
-        expect(result.current.messages[0].content).not.toContain("screenpipe session expired");
+        // raw 认证错误不再原样回显：ACP 保留凭证过期语义，其余落受控认证文案。
+        const content = result.current.messages[0].content;
+        expect(content).not.toContain(raw);
+        expect(content).not.toContain("screenpipe session expired");
+        if (provider === "acp") {
+          expect(content).toContain("sign-in expired");
+        } else {
+          expect(content).toBe(`Error: ${PROVIDER_AUTH_FAILED_MESSAGE}`);
+        }
       }
       const saved = storeMessages.mock.calls.at(-1)?.[1]?.[0];
       expect(saved).toEqual(result.current.messages[0]);
       render(<MessageContent message={JSON.parse(JSON.stringify(saved))} />);
       expect(screen.getByText(saved.content.replace(/^Error: /, ""))).toBeInTheDocument();
       if (eventType !== "agent_end") {
-        expect(rawLog).toHaveBeenCalledWith("[Pi] LLM error via", eventType, ":", raw);
+        // 日志只记录受控文案：raw 认证文本不得出现在任何 console 输出里。
+        const loggedArgs = rawLog.mock.calls.find((args) => args[0] === "[Pi] LLM error via");
+        expect(loggedArgs).toBeDefined();
+        expect(loggedArgs!.slice(0, 3)).toEqual(["[Pi] LLM error via", eventType, ":"]);
+        const loggedText = String(loggedArgs![3]);
+        expect(loggedText).not.toContain(raw);
+        if (provider === "acp") {
+          expect(loggedText).toContain("sign-in expired");
+        } else {
+          expect(loggedText).toBe(PROVIDER_AUTH_FAILED_MESSAGE);
+        }
+        for (const args of rawLog.mock.calls) {
+          expect(JSON.stringify(args)).not.toContain(raw);
+        }
       }
     } finally {
       rawLog.mockRestore();
@@ -237,7 +257,7 @@ describe("Pi terminal provider errors", () => {
     expect(result.current.messages[0].content).toBe(progress);
   });
 
-  it("keeps transport evidence in support logs and existing connection guidance in saved chat", () => {
+  it("keeps classified transport evidence in support logs and existing connection guidance in saved chat", () => {
     const preset: AIPreset = {
       id: "screenpipe", provider: "screenpipe-cloud", model: "auto", prompt: "",
       defaultPreset: true, apiKey: null, maxContextChars: 100000,
@@ -252,7 +272,11 @@ describe("Pi terminal provider errors", () => {
         result.current.handler.current!({ type: "message_end", message: errorMessage });
         result.current.handler.current!({ type: "agent_end", messages: [errorMessage] });
       });
-      expect(rawLog).toHaveBeenCalledWith("[Pi] LLM error via", "message_end", ":", raw);
+      // console 只记录受控分类文案：raw 传输文本不进入日志。
+      expect(rawLog).toHaveBeenCalledWith("[Pi] LLM error via", "message_end", ":", buildCloudConnectionMessage());
+      for (const args of rawLog.mock.calls) {
+        expect(JSON.stringify(args)).not.toContain("transport_code");
+      }
       const saved = storeMessages.mock.calls.at(-1)?.[1]?.[0];
       expect(saved.content).toContain(buildCloudConnectionMessage());
       expect(saved.content).not.toContain("transport_code");
@@ -297,9 +321,16 @@ describe("Pi terminal provider errors", () => {
         expect(message.content).toContain(recovery);
         expect(message.content).toContain("choose another AI preset");
         expect(message.retryPrompt).toBeUndefined();
-        // Keep the original technical cause in the console logs collected by
-        // support, while persisted chat history carries the recovery message.
-        expect(rawLog).toHaveBeenCalledWith("[Pi] LLM error via", "message_end", ":", raw);
+        // console 只记录受控分类文案：raw 计费/用量正文不进入日志。
+        const loggedArgs = rawLog.mock.calls.find((args) => args[0] === "[Pi] LLM error via");
+        expect(loggedArgs).toBeDefined();
+        expect(loggedArgs!.slice(0, 3)).toEqual(["[Pi] LLM error via", "message_end", ":"]);
+        const loggedText = String(loggedArgs![3]);
+        expect(loggedText).not.toContain(raw);
+        expect(loggedText).toContain(recovery);
+        for (const args of rawLog.mock.calls) {
+          expect(JSON.stringify(args)).not.toContain(raw);
+        }
         const saved = storeMessages.mock.calls.at(-1)?.[1]?.[0];
         expect(saved).toEqual(message);
         render(<MessageContent message={JSON.parse(JSON.stringify(saved))} />);

@@ -6,8 +6,8 @@ import { emit } from "@tauri-apps/api/event";
 import { localFetch } from "@/lib/api";
 import {
   PRESET_REASSIGNMENT_EVENT,
+  pickPresetReplacement,
   recordPresetReassignment,
-  resolveActiveAiPreset,
   readActiveAiPresetId,
   writeActiveAiPresetId,
   type PresetReassignmentNotice,
@@ -41,8 +41,12 @@ export async function saveWithPresetReassignment(
     await save(next);
     return;
   }
-  const replacement = resolveActiveAiPreset(next.aiPresets, null);
-  if (!replacement) throw new Error("At least one AI preset is required");
+  const replacement = pickPresetReplacement(next.aiPresets);
+  if (!replacement) {
+    throw new Error(
+      "Cannot delete preset: the remaining presets have no single default. Set one default preset first.",
+    );
+  }
 
   const response = await localFetch("/pipes");
   const payload = await response.json();

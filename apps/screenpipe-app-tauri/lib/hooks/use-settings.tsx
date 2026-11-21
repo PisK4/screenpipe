@@ -6,7 +6,10 @@ import { homeDir } from "@tauri-apps/api/path";
 import { getVersion } from "@tauri-apps/api/app";
 import { commands } from "@/lib/utils/tauri";
 import { saveWithPresetReassignment } from "@/lib/ai-preset-deletion";
-import { migrateAiConnections } from "@/lib/ai/migrate-ai-connections";
+import {
+	migrateAiConnections,
+	type AiConnectionsMigrationIssue,
+} from "@/lib/ai/migrate-ai-connections";
 import defaultPresetContract from "@/lib/default-ai-preset.json";
 import { platform } from "@tauri-apps/plugin-os";
 import { Store } from "@tauri-apps/plugin-store";
@@ -87,6 +90,8 @@ export type AIPreset = {
 	model: string;
 	defaultPreset: boolean;
 	prompt: string;
+	/** 绑定的连接 ID；未配置种子为 null，不回退旧 endpoint/key。 */
+	connectionId?: string | null;
 } & (
 	| {
 			provider: "openai";
@@ -108,7 +113,7 @@ export type AIPreset = {
 	  }
 	| {
 			provider: "custom";
-			apiKey: string;
+			apiKey: string | null;
 	  }
 	| {
 			provider: "pi";
@@ -133,7 +138,7 @@ export interface ChatMessage {
 	contentBlocks?: any[];
 	sourceCitations?: SourceCitation[];
 	model?: string;
-	provider?: string;
+	provider?: string | null;
 	/** UI override — when set, the sidebar / panel header renders this
 	 *  instead of `content` for compact display (e.g. "pipe executed
 	 *  10:24 – 10:26" for synthetic prompts). Doesn't affect persistence
@@ -581,54 +586,24 @@ const DEFAULT_IGNORED_WINDOWS_PER_OS: Record<string, string[]> = {
 	linux: ["Info center", "Discover", "Parted"],
 };
 
-// Default screenpipe-cloud presets on first install — every seed runs on
-// "auto": the ai-gateway routes to the best model the user's tier allows, so
-// nobody starts pinned to a specific (possibly tier-gated) Claude model.
-// - "Chat":  default preset, used by interactive chat.
-// - "Pipes": same routing, separate id so recurring pipe runs can be
-//           customized independently; users can override per-pipe.
-const CHAT_PRESET_ID = "chat";
-const PIPES_PRESET_ID = "pipes";
-
-// Non-pro users get a single "screenpipe" preset on auto — auto handles
-// model routing without needing the user to know what to pick.
-const SCREENPIPE_PRESET_ID = "screenpipe";
-
-export function makeDefaultPresets(isPro: boolean): AIPreset[] {
-	// All builds seed an editable, unconfigured local connection. The Cloud
-	// provider is gone from the desktop Pi path; leaving endpoint/model empty
-	// makes the runtime fail closed with an actionable error until configured.
-	const ids = isPro ? [CHAT_PRESET_ID, PIPES_PRESET_ID] : [SCREENPIPE_PRESET_ID];
-	return ids.map((id, index) => ({
-		id,
+/**
+ * 新装与确实缺失列表时的唯一默认项。所有构建、所有订阅状态都使用同一条
+ * 未配置的 `local-ai`，不生成可执行连接，也不因登录或订阅变化改选模型。
+ * 已保存的旧 ID、prompt、limits 由读取/normalize 原样保留。
+ */
+export function makeDefaultPresets(): AIPreset[] {
+	return [{
+		id: "local-ai",
 		provider: "custom",
-		apiKey: "",
+		apiKey: null,
 		url: "",
 		model: "",
-		maxContextChars: 200000,
-		defaultPreset: index === 0,
-		prompt: "",
-	}));
-}
-
-/** 首次写入播种标记或替换默认项时返回 true，以便调用方持久化。 */
-export function upgradeAnonymousDefaultPreset(settings: Settings): boolean {
-	if ((settings as any)._presetsSeededForUser || !settings.user?.token) return false;
-	const isPro = settings.user.cloud_subscribed === true;
-	const presets = settings.aiPresets ?? [];
-	const first = presets[0] as (AIPreset & { apiKey?: string }) | undefined;
-	const isAnonymousPlaceholder =
-		presets.length === 1 &&
-		!!first &&
-		[SCREENPIPE_PRESET_ID, "screenpipe-cloud"].includes(first.id) &&
-		first.provider === "custom" &&
-		!first.url && !first.model && !first.apiKey &&
-		first.prompt === defaultPresetContract.prompt;
-	if (isPro && isAnonymousPlaceholder) {
-		settings.aiPresets = makeDefaultPresets(true) as any;
-	}
-	(settings as any)._presetsSeededForUser = true;
-	return true;
+		maxContextChars: 128000,
+		maxTokens: 4096,
+		defaultPreset: true,
+		connectionId: null,
+		prompt: defaultPresetContract.prompt,
+	}];
 }
 
 const DEFAULT_AUDIO_ENGINE = "whisper-large-v3-turbo-quantized";
@@ -640,7 +615,7 @@ let DEFAULT_SETTINGS: Settings = {
               && new URLSearchParams(window.location.search).get("mockLocalization") === "true"),
 			activitiesEnabled: false,
 			activitiesIntervalMinutes: 15,
-			aiPresets: makeDefaultPresets(false) as any,
+			aiPresets: makeDefaultPresets() as any,
 			aiConnections: [],
 			userGoalCategory: DEFAULT_USER_GOAL_CATEGORY,
 			deepgramApiKey: "",
@@ -815,7 +790,7 @@ export function createDefaultSettingsObject(): Settings {
 export function normalizeSettingsArrays(settings: Settings): boolean {
 	const defaults = {
 		...createDefaultSettingsObject(),
-		aiPresets: makeDefaultPresets(settings.user?.cloud_subscribed === true),
+		aiPresets: makeDefaultPresets(),
 	};
 	let changed = false;
 	const presets = settings.aiPresets;
@@ -1089,12 +1064,8 @@ function createSettingsStore() {
 		// installs default to "meetings-only" (via createDefaultSettingsObject, which
 		// get() returns directly when there are no stored settings).
 
-		// b2 seed: the first time we see a logged-in user, replace the anonymous
-		// untouched default placeholder with the pro pair (chat + pipes) IF they're
-		// pro. Existing users with their own presets are untouched. Runs once/install.
-		if (upgradeAnonymousDefaultPreset(settings)) {
-			needsUpdate = true;
-		}
+		// 已保存的 preset 不因登录或订阅状态重新播种：新装/缺项统一使用
+		// local-ai，登录后只做连接迁移，不改 ID、模型、prompt 或 limits。
 
 		// Migration: Rename "pi" provider to "screenpipe-cloud" for clarity
 		if (settings.aiPresets?.some((p: any) => p.provider === "pi")) {
@@ -1214,8 +1185,16 @@ function createSettingsStore() {
 
 		// 连接迁移放在所有 preset 迁移之后：确保模型目录取的是最终 model，
 		// 且 upgradeAnonymousDefaultPreset 替换过的 preset 也能被覆盖。
-		if (migrateAiConnections(settings)) {
+		const connectionMigrationIssues: AiConnectionsMigrationIssue[] = [];
+		if (migrateAiConnections(settings, connectionMigrationIssues)) {
 			needsUpdate = true;
+		}
+		// 碰撞只记录定位与原因，不把 endpoint 或凭据写入日志；设置保持
+		// 未绑定/旧 key，等待用户在界面显式选择连接。
+		for (const issue of connectionMigrationIssues) {
+			console.warn(
+				`AI connection migration skipped preset ${issue.presetId}: ${issue.reason} (${issue.connectionId})`,
+			);
 		}
 
 		// Save migrations if needed
@@ -1366,23 +1345,8 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 				setIsSettingsLoaded(true);
 				setLoadingError(null);
 
-				// Configure the API module — single source of truth for port + auth.
-				// `apiKey` is intentionally NOT passed: `ensureInitialized` in
-				// lib/api.ts loads the canonical key from the server via IPC
-				// (`get_local_api_config`). settings.apiKey is a user preference
-				// fed to the server's auth resolver; the server then exposes the
-				// resolved key via that IPC. Passing it here would race with the
-				// IPC and overwrite a good key with `null` for the majority of
-				// users (who never set a custom api key) — which silently breaks
-				// every WebSocket auth path.
-				const { configureApi, refreshApiConfig } = await import("@/lib/api");
-				configureApi({
-					port: loadedSettings.port ?? 3030,
-					authEnabled: loadedSettings.apiAuth ?? true,
-				});
-				// The running backend is the source of truth for effective overrides
-				// such as SCREENPIPE_PORT. Refresh after applying the persisted
-				// fallback so every window talks to the server that actually started.
+				// 运行中的后端是端口和认证配置的唯一事实来源，不能先用持久化设置覆盖它。
+				const { refreshApiConfig } = await import("@/lib/api");
 				await refreshApiConfig();
 
 				// Hydrate Rust's owned-browser runtime cache from persisted settings.
@@ -1639,17 +1603,6 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 			}
 		}
 
-		// Only update the port in the API module immediately — auth changes
-		// (apiAuth / apiKey) must NOT be applied until after the server restarts.
-		// Calling configureApi({ authEnabled: false }) before restart clears the
-		// auth cookie, causing every frontend WebSocket to reconnect without a
-		// token and flood the logs with 403 rejections (the server still requires
-		// auth until it restarts with the new setting).
-		if ("port" in updates) {
-			const { configureApi } = await import("@/lib/api");
-			const merged = { ...settings, ...updates };
-			configureApi({ port: merged.port ?? 3030 });
-		}
 	};
 
 	const resetSettings = async () => {

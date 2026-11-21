@@ -1,8 +1,8 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "types": ["node", "bun"]
+    "types": ["node", "bun", "@wdio/globals/types"]
   },
-  "include": ["./helpers/app-launcher.test.ts"],
+  "include": ["./helpers/app-launcher.test.ts", "./helpers/pi-conversation-harness.test.ts"],
   "exclude": []
 }

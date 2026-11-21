@@ -3,8 +3,10 @@
 
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  pickPresetReplacement,
   resetPresetReassignmentsForTests,
   resolveActiveAiPreset,
+  selectUniqueDefaultPreset,
   shouldAdoptPresetReassignment,
 } from "./active-ai-preset";
 import type { AIPreset } from "@/lib/utils/tauri";
@@ -39,13 +41,40 @@ describe("resolveActiveAiPreset", () => {
     expect(resolveActiveAiPreset([other, configured], null)).toBe(configured);
   });
 
-  it("falls back to the first preset when no default exists", () => {
-    expect(resolveActiveAiPreset([other], null)).toBe(other);
+  it("does not fall back to the first preset when no default exists", () => {
+    // 零个默认属于待修复状态：既不能选首项，也不能凭顺序猜用户意图。
+    expect(resolveActiveAiPreset([other], null)).toBeNull();
+  });
+
+  it("does not pick any preset when several defaults exist", () => {
+    const secondDefault = { ...other, id: "second-default", defaultPreset: true } as AIPreset;
+    expect(resolveActiveAiPreset([configured, secondDefault], null)).toBeNull();
+    expect(selectUniqueDefaultPreset([configured, secondDefault])).toBeNull();
+    expect(selectUniqueDefaultPreset([configured, other])).toBe(configured);
+    expect(selectUniqueDefaultPreset([other])).toBeNull();
   });
 
   it("returns null for an empty list", () => {
     expect(resolveActiveAiPreset([], null)).toBeNull();
     expect(resolveActiveAiPreset([], "deleted")).toBeNull();
+  });
+});
+
+describe("pickPresetReplacement", () => {
+  it("prefers the unique default preset", () => {
+    expect(pickPresetReplacement([configured, other])).toBe(configured);
+  });
+
+  it("uses the only survivor when the list has a single preset without a default", () => {
+    expect(pickPresetReplacement([other])).toBe(other);
+  });
+
+  it("refuses to guess when several presets have no unique default", () => {
+    expect(pickPresetReplacement([configured, other].map((p) => ({ ...p, defaultPreset: false })))).toBeNull();
+  });
+
+  it("refuses to guess when several defaults exist", () => {
+    expect(pickPresetReplacement([configured, { ...other, defaultPreset: true }])).toBeNull();
   });
 });
 

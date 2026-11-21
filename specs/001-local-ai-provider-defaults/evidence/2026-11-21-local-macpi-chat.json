@@ -1,0 +1,58 @@
+{
+  "date": "2026-11-21",
+  "timezone": "Asia/Shanghai",
+  "method": "Codex Computer Use against installed macOS app; process and socket metadata via ps/lsof",
+  "codeHead": "ea3bf32987bcebcc7bfb868b14bf1a5ca36b6bff",
+  "app": {
+    "path": "/Applications/screenpipe.app",
+    "version": "2.7.151",
+    "edition": "local",
+    "pid": 30410
+  },
+  "provider": {
+    "name": "MacPi",
+    "endpoint": "http://127.0.0.1:3425/v1",
+    "model": "auto/glm-5.3-flash",
+    "catalogRequest": {
+      "method": "GET",
+      "path": "/v1/models",
+      "authorizationSent": false,
+      "httpStatus": 200,
+      "modelCount": 29,
+      "selectedModelPresent": true
+    }
+  },
+  "chat": {
+    "uiMessageTime": "16:43",
+    "preset": "Pis",
+    "input": "synthetic acceptance message asking for SDD001_MACPI_OK and prohibiting tools/history/files/memory reads",
+    "attachmentsAdded": false,
+    "observedAssistantReply": "SDD001_MACPI_OK",
+    "stopReplyButtonPresentAfterCompletion": false,
+    "toolCardsObserved": false,
+    "observations": ["accessibility tree", "rendered app screenshot"],
+    "retainedInApp": true
+  },
+  "socketObservation": {
+    "childPid": 56215,
+    "parentPid": 30410,
+    "executable": "/Applications/screenpipe.app/Contents/MacOS/bun",
+    "remote": "127.0.0.1:3425",
+    "state": "ESTABLISHED"
+  },
+  "health": {
+    "observedAt": "2026-11-21T08:44:57.632Z",
+    "httpStatus": 200,
+    "status": "healthy",
+    "frame_status": "ok",
+    "pipeline.frames_db_written": 1355,
+    "last_frame_timestamp": "2026-11-21T16:44:53+08:00"
+  },
+  "limits": [
+    "No provider request ledger captured; exact request count and automatic title requests not established",
+    "Socket metadata does not establish the full request payload",
+    "MacPi upstream routing not verified",
+    "No claim of exhaustive zero tool or hosted requests",
+    "No BYOK, daily summary, startup side-effect, or restart-persistence coverage"
+  ]
+}

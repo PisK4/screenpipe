@@ -162,7 +162,7 @@ export function reportIncompleteAgentEnd(
   event: AgentInnerEvent,
   sessionId: string | null,
   error: string,
-  preset?: { provider?: string; model?: string } | null,
+  preset?: { provider?: string | null; model?: string } | null,
 ): void {
   const lastAssistant = Array.isArray(event.messages)
     ? ([...event.messages] as AssistantLikeMessage[]).reverse().find((message) => message?.role === "assistant")

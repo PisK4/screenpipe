@@ -9,7 +9,7 @@
 //! on the app-owned live Pi pool and saved AI presets.
 
 use crate::pi::{self, AcpAgentConfig, PiBackend, PiProviderConfig, PiState};
-use crate::store::{AIPreset, AIProviderType, SettingsStore};
+use crate::store::{AIPreset, SettingsStore};
 use async_trait::async_trait;
 use screenpipe_core::agents::chat_destination::ChatDestinationRequest;
 use screenpipe_core::agents::chat_control::{
@@ -31,37 +31,56 @@ struct DesktopChatHost {
     app: tauri::AppHandle,
 }
 
-fn provider_name(provider: &AIProviderType) -> String {
-    serde_json::to_value(provider)
-        .ok()
-        .and_then(|value| value.as_str().map(str::to_string))
-        .unwrap_or_else(|| "screenpipe-cloud".to_string())
-}
-
 fn provider_config_for_chat(
-    app: &tauri::AppHandle,
+    _app: &tauri::AppHandle,
     conversation: &Value,
 ) -> Result<(PiProviderConfig, Option<String>), String> {
-    let settings = SettingsStore::get(app)?
-        .ok_or_else(|| "screenpipe settings are unavailable".to_string())?;
+    let settings = SettingsStore::for_ai_admission()?;
+    provider_config_for_chat_settings(&settings, conversation)
+}
+
+/// 交互与后台投递共用同一 preset 选择语义：有显式 `presetId` 时只做精确匹配，
+/// 失效引用保留给用户修复；没有引用时只接受恰好一个默认项。不得回落到首个
+/// preset、首个默认项或“看起来可用”的其他项（与前端 T015 语义一致）。
+fn select_chat_preset<'a>(
+    presets: &'a [AIPreset],
+    preset_id: Option<&str>,
+) -> Result<&'a AIPreset, String> {
+    if let Some(preset_id) = preset_id {
+        return presets
+            .iter()
+            .find(|preset| preset.id.as_str() == preset_id)
+            .ok_or_else(|| {
+                format!(
+                    "AI preset '{preset_id}' was not found; choose a valid preset in Chat settings."
+                )
+            });
+    }
+    let mut defaults = presets.iter().filter(|preset| preset.default_preset);
+    let preset = defaults.next().ok_or_else(|| {
+        "No default AI preset is configured; set exactly one default preset in Settings → AI presets."
+            .to_string()
+    })?;
+    if defaults.next().is_some() {
+        return Err(
+            "Multiple default AI presets are configured; keep exactly one default preset in Settings → AI presets."
+                .to_string(),
+        );
+    }
+    Ok(preset)
+}
+
+fn provider_config_for_chat_settings(
+    settings: &SettingsStore,
+    conversation: &Value,
+) -> Result<(PiProviderConfig, Option<String>), String> {
     let preset_id = conversation.get("presetId").and_then(Value::as_str);
-    let preset: &AIPreset = settings
-        .ai_presets
-        .iter()
-        .find(|preset| preset_id == Some(preset.id.as_str()))
-        .or_else(|| {
-            settings
-                .ai_presets
-                .iter()
-                .find(|preset| preset.default_preset)
-        })
-        .or_else(|| settings.ai_presets.first())
-        .ok_or_else(|| "no AI preset is configured for this screenpipe chat".to_string())?;
-    if preset.model.trim().is_empty() && !matches!(&preset.provider, AIProviderType::Acp) {
+    let preset: &AIPreset = select_chat_preset(&settings.ai_presets, preset_id)?;
+    let is_acp = preset.provider.as_deref() == Some("acp");
+    if preset.model.trim().is_empty() && !is_acp {
         return Err(format!("AI preset '{}' has no model", preset.id));
     }
 
-    let is_acp = matches!(&preset.provider, AIProviderType::Acp);
     let acp_agent = if is_acp {
         let agent = preset
             .acp_agent
@@ -87,22 +106,12 @@ fn provider_config_for_chat(
         .clone()
         .filter(|token| !token.is_empty())
         .or_else(crate::auth_token::cached_cloud_token);
-    // 迁移后的 preset 只保留 connectionId；连接是端点与密钥的唯一来源。
-    // 尚未迁移的旧 store 仍回退到 preset 上的旧字段。
-    let connection = settings.ai_connection_for_preset(preset);
-    let url = connection
-        .map(|connection| connection.endpoint.clone())
-        .unwrap_or_else(|| preset.url.clone());
-    let api_key = connection
-        .and_then(|connection| connection.api_key.clone())
-        .or_else(|| preset.api_key.clone());
-    let protocol = connection.map(|connection| connection.protocol.as_wire_name().to_string());
     Ok((
-        PiProviderConfig {
+        pi::pi_config_for_preset(PiProviderConfig {
             backend: is_acp.then_some(PiBackend::Acp),
             acp_agent,
-            provider: provider_name(&preset.provider),
-            url,
+            provider: preset.provider.clone().unwrap_or_default(),
+            url: preset.url.clone(),
             model: if preset.model.trim().is_empty() {
                 preset
                     .acp_agent
@@ -112,9 +121,9 @@ fn provider_config_for_chat(
             } else {
                 preset.model.clone()
             },
-            api_key,
+            api_key: preset.api_key.clone(),
             connection_id: preset.connection_id.clone(),
-            protocol,
+            protocol: None,
             max_tokens: preset.max_tokens,
             max_context_chars: Some(preset.max_context_chars),
             system_prompt: (!preset.prompt.trim().is_empty())
@@ -127,7 +136,7 @@ fn provider_config_for_chat(
             // Chat is the attended surface: its approval cards are visible, so
             // the runtime must keep asking rather than deciding for the user.
             unattended: false,
-        },
+        }, preset, &settings)?,
         token,
     ))
 }
@@ -169,6 +178,7 @@ impl ScreenpipeChatHost for DesktopChatHost {
                         request.message.clone(),
                         None,
                         None,
+                        pi::PiStartScope::UserPreset,
                     )
                     .await?;
                     Ok(ScreenpipeDelivery {
@@ -185,6 +195,7 @@ impl ScreenpipeChatHost for DesktopChatHost {
                         &request.id,
                         request.message.clone(),
                         None,
+                        pi::PiStartScope::UserPreset,
                     )
                     .await?;
                     Ok(ScreenpipeDelivery {
@@ -213,6 +224,7 @@ impl ScreenpipeChatHost for DesktopChatHost {
             token,
             Some(provider_config),
             coding_workspace,
+            pi::PiStartScope::UserPreset,
         )
         .await?;
         if !started.running {
@@ -229,6 +241,7 @@ impl ScreenpipeChatHost for DesktopChatHost {
             prompt,
             None,
             Some(request.message.clone()),
+            pi::PiStartScope::UserPreset,
         )
         .await?;
         Ok(ScreenpipeDelivery {
@@ -310,7 +323,8 @@ pub(crate) async fn run_pipe_in_existing_chat(
     let message = if running {
         request.message
     } else {
-        let (provider_config, token) = provider_config_for_chat(app, &chat.conversation)?;
+        let settings = SettingsStore::for_ai_admission()?;
+        let (provider_config, token) = scheduled_chat_ai_config(&settings, &chat.conversation)?;
         let project_dir = screenpipe_core::paths::default_screenpipe_data_dir()
             .join("pi-chat")
             .to_string_lossy()
@@ -324,6 +338,7 @@ pub(crate) async fn run_pipe_in_existing_chat(
             token,
             Some(provider_config),
             coding_workspace,
+            pi::PiStartScope::LegacyBackground,
         )
         .await?;
         if !started.running {
@@ -340,6 +355,7 @@ pub(crate) async fn run_pipe_in_existing_chat(
         &request.chat_id,
         message,
         Some(request.display_preview),
+        pi::PiStartScope::LegacyBackground,
     )
     .await?;
     let mut guard = ScheduledChatTurnGuard {
@@ -367,6 +383,16 @@ pub(crate) async fn run_pipe_in_existing_chat(
     }
 }
 
+fn scheduled_chat_ai_config(
+    settings: &SettingsStore,
+    conversation: &Value,
+) -> Result<(PiProviderConfig, Option<String>), String> {
+    let (config, token) = provider_config_for_chat_settings(settings, conversation)?;
+    pi::validate_background_ai_start(&config, settings)?;
+    let token = if config.backend.is_some() { token } else { None };
+    Ok((config, token))
+}
+
 pub async fn ensure_broker(app: &tauri::AppHandle) -> Result<ChatControlEndpoint, String> {
     CHAT_CONTROL_ENDPOINT
         .get_or_try_init(|| async {
@@ -374,4 +400,277 @@ pub async fn ensure_broker(app: &tauri::AppHandle) -> Result<ChatControlEndpoint
         })
         .await
         .cloned()
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn local_ai_t006_chat_uses_connection_snapshot_without_legacy_key() {
+        let mut settings: crate::store::SettingsStore = serde_json::from_value(serde_json::json!({
+            "aiPresets": [{"id": "synthetic-chat", "provider": "synthetic-unknown",
+                "connectionId": "conn:synthetic", "model": "synthetic-model", "defaultPreset": true,
+                "url": "https://legacy.example.invalid/v1", "apiKey": "synthetic-stale-key",
+                "maxTokens": 1024, "maxContextChars": 8192}],
+            "aiConnections": [{"id": "conn:synthetic", "protocol": "openai-completions",
+                "endpoint": "http://127.0.0.1:18080/v1", "apiKey": null,
+                "models": [{"id": "synthetic-model", "enabled": true,
+                    "maxTokens": 2048, "maxContextChars": 16384}]}],
+        })).unwrap();
+        let conversation = serde_json::json!({"presetId": "synthetic-chat"});
+        let (config, _) = super::provider_config_for_chat_settings(&settings, &conversation).unwrap();
+        assert_eq!(config.url, "http://127.0.0.1:18080/v1");
+        assert!(config.api_key.is_none());
+        assert_eq!(config.max_tokens, 2048);
+        assert_eq!(config.max_context_chars, Some(16384));
+        settings.ai_connections[0].models[0].enabled = false;
+        assert!(super::provider_config_for_chat_settings(&settings, &conversation).is_err());
+        settings.ai_connections.clear();
+        assert!(super::provider_config_for_chat_settings(&settings, &conversation).is_err());
+    }
+
+    fn settings_from(
+        presets: serde_json::Value,
+        connections: serde_json::Value,
+    ) -> crate::store::SettingsStore {
+        serde_json::from_value(serde_json::json!({
+            "aiPresets": presets,
+            "aiConnections": connections,
+        }))
+        .unwrap()
+    }
+
+    fn bound_connection() -> serde_json::Value {
+        serde_json::json!([{
+            "id": "conn:shared", "protocol": "openai-completions",
+            "endpoint": "http://127.0.0.1:18080/v1", "apiKey": null,
+            "models": [
+                {"id": "model-a", "enabled": true, "maxTokens": 2048, "maxContextChars": 16384},
+                {"id": "model-b", "enabled": true}
+            ],
+        }])
+    }
+
+    fn bound_preset(id: &str, model: &str, default: bool) -> serde_json::Value {
+        serde_json::json!({
+            "id": id, "provider": "custom", "connectionId": "conn:shared",
+            "model": model, "defaultPreset": default,
+            "url": "https://legacy.example.invalid/v1", "apiKey": null,
+            "maxTokens": 1024, "maxContextChars": 8192,
+        })
+    }
+
+    fn admission(config: &crate::pi::PiProviderConfig) -> Result<(), String> {
+        crate::pi::validate_desktop_pi_provider(
+            Some(config),
+            &[],
+            crate::pi::PiStartScope::UserPreset,
+        )
+    }
+
+    #[test]
+    fn local_ai_t018_explicit_preset_id_is_exact_and_never_falls_back() {
+        let settings = settings_from(
+            serde_json::json!([
+                bound_preset("chosen", "model-a", false),
+                bound_preset("other-default", "model-b", true),
+            ]),
+            bound_connection(),
+        );
+        let (chosen, _) = super::provider_config_for_chat_settings(
+            &settings,
+            &serde_json::json!({"presetId": "chosen"}),
+        )
+        .unwrap();
+        assert_eq!(chosen.model, "model-a");
+
+        let error = super::provider_config_for_chat_settings(
+            &settings,
+            &serde_json::json!({"presetId": "missing"}),
+        )
+        .unwrap_err();
+        assert!(error.contains("was not found"), "{error}");
+    }
+
+    #[test]
+    fn local_ai_t018_without_reference_requires_exactly_one_default() {
+        let none = settings_from(
+            serde_json::json!([
+                bound_preset("a", "model-a", false),
+                bound_preset("b", "model-b", false),
+            ]),
+            bound_connection(),
+        );
+        let error =
+            super::provider_config_for_chat_settings(&none, &serde_json::json!({})).unwrap_err();
+        assert!(error.contains("No default AI preset"), "{error}");
+
+        let many = settings_from(
+            serde_json::json!([
+                bound_preset("a", "model-a", true),
+                bound_preset("b", "model-b", true),
+            ]),
+            bound_connection(),
+        );
+        let error =
+            super::provider_config_for_chat_settings(&many, &serde_json::json!({})).unwrap_err();
+        assert!(error.contains("Multiple default AI presets"), "{error}");
+
+        let one = settings_from(
+            serde_json::json!([
+                bound_preset("a", "model-a", false),
+                bound_preset("b", "model-b", true),
+            ]),
+            bound_connection(),
+        );
+        let (config, _) =
+            super::provider_config_for_chat_settings(&one, &serde_json::json!({})).unwrap();
+        assert_eq!(config.model, "model-b");
+    }
+
+    #[test]
+    fn local_ai_t018_bound_preset_survives_missing_null_and_unknown_provider() {
+        let providers: [Option<serde_json::Value>; 3] = [
+            None,
+            Some(serde_json::Value::Null),
+            Some(serde_json::json!("synthetic-unknown")),
+        ];
+        for provider in providers {
+            let mut entry = serde_json::json!({
+                "id": "bound", "connectionId": "conn:shared", "model": "model-a",
+                "defaultPreset": true, "url": "https://legacy.example.invalid/v1",
+                "apiKey": "synthetic-stale-key",
+            });
+            if let Some(provider) = provider {
+                entry["provider"] = provider;
+            }
+            let settings = settings_from(serde_json::json!([entry]), bound_connection());
+            let (config, _) =
+                super::provider_config_for_chat_settings(&settings, &serde_json::json!({}))
+                    .unwrap();
+            assert_eq!(config.url, "http://127.0.0.1:18080/v1");
+            assert!(config.api_key.is_none());
+            assert!(admission(&config).is_ok());
+        }
+    }
+
+    #[test]
+    fn local_ai_t018_unbound_legacy_items_and_bad_protocols_fail_before_start() {
+        let unknown = settings_from(
+            serde_json::json!([{
+                "id": "legacy-unknown", "provider": "synthetic-unsupported",
+                "model": "synthetic-model", "defaultPreset": true,
+                "url": "https://legacy.example.invalid/v1",
+            }]),
+            serde_json::json!([]),
+        );
+        let (config, _) =
+            super::provider_config_for_chat_settings(&unknown, &serde_json::json!({})).unwrap();
+        let error = admission(&config).unwrap_err();
+        assert!(error.contains("unsupported_provider"), "{error}");
+
+        let cloud = settings_from(
+            serde_json::json!([{
+                "id": "legacy-cloud", "provider": "screenpipe-cloud",
+                "model": "auto", "defaultPreset": true,
+                "url": "https://api.screenpipe.com/v1",
+            }]),
+            serde_json::json!([]),
+        );
+        let (config, _) =
+            super::provider_config_for_chat_settings(&cloud, &serde_json::json!({})).unwrap();
+        let error = admission(&config).unwrap_err();
+        assert!(error.contains("Screenpipe Cloud"), "{error}");
+
+        let bound = settings_from(
+            serde_json::json!([bound_preset("bound", "model-a", true)]),
+            bound_connection(),
+        );
+        let (mut config, _) =
+            super::provider_config_for_chat_settings(&bound, &serde_json::json!({})).unwrap();
+        config.protocol = Some("synthetic-protocol".to_string());
+        let error = admission(&config).unwrap_err();
+        assert!(error.contains("unsupported_protocol"), "{error}");
+        config.protocol = None;
+        let error = admission(&config).unwrap_err();
+        assert!(error.contains("missing its protocol"), "{error}");
+    }
+
+    #[test]
+    fn local_ai_t018_acp_preset_keeps_its_backend_contract() {
+        let settings = settings_from(
+            serde_json::json!([{
+                "id": "acp-chat", "provider": "acp", "model": "",
+                "defaultPreset": true, "acpAgent": {"id": "codex-acp"},
+            }]),
+            serde_json::json!([]),
+        );
+        let (config, _) =
+            super::provider_config_for_chat_settings(&settings, &serde_json::json!({})).unwrap();
+        assert!(matches!(
+            config.backend.as_ref(),
+            Some(crate::pi::PiBackend::Acp)
+        ));
+        assert!(admission(&config).is_ok());
+    }
+
+    #[test]
+    fn local_ai_scheduled_pipe_entry_uses_connection_and_rejects_invalid_choices() {
+        for provider in [None, Some(serde_json::Value::Null), Some(serde_json::json!("legacy-vendor"))] {
+            let mut preset = bound_preset("scheduled", "model-a", true);
+            if let Some(provider) = provider {
+                preset["provider"] = provider;
+            }
+            let settings = settings_from(serde_json::json!([preset]), bound_connection());
+            let (config, token) = super::scheduled_chat_ai_config(&settings, &serde_json::json!({}))
+                .expect("valid scheduled binding should pass");
+            assert_eq!(config.url, "http://127.0.0.1:18080/v1");
+            assert_eq!(config.model, "model-a");
+            assert!(config.api_key.is_none());
+            assert!(token.is_none());
+        }
+
+        let cases = [
+            settings_from(
+                serde_json::json!([{
+                    "id": "cloud", "provider": "screenpipe-cloud", "model": "auto",
+                    "defaultPreset": true, "url": "https://api.screenpipe.com/v1"
+                }]),
+                serde_json::json!([]),
+            ),
+            settings_from(
+                serde_json::json!([{
+                    "id": "unknown", "provider": "legacy-vendor", "model": "model-a",
+                    "defaultPreset": true, "url": "http://127.0.0.1:18080/v1"
+                }]),
+                serde_json::json!([]),
+            ),
+            settings_from(serde_json::json!([]), serde_json::json!([])),
+        ];
+        for settings in cases {
+            assert!(super::scheduled_chat_ai_config(&settings, &serde_json::json!({})).is_err());
+        }
+
+        let invalid_reference = settings_from(
+            serde_json::json!([bound_preset("saved", "model-a", true)]),
+            bound_connection(),
+        );
+        let error = super::scheduled_chat_ai_config(
+            &invalid_reference,
+            &serde_json::json!({"presetId": "missing"}),
+        )
+        .unwrap_err();
+        assert!(error.contains("was not found"), "{error}");
+
+        let mut bad_protocol = settings_from(
+            serde_json::json!([bound_preset("saved", "model-a", true)]),
+            bound_connection(),
+        );
+        let mut config = super::provider_config_for_chat_settings(&bad_protocol, &serde_json::json!({}))
+            .unwrap()
+            .0;
+        config.protocol = Some("unsupported-protocol".into());
+        assert!(super::pi::validate_background_ai_start(&config, &bad_protocol).is_err());
+        bad_protocol.ai_connections.clear();
+        assert!(super::scheduled_chat_ai_config(&bad_protocol, &serde_json::json!({})).is_err());
+    }
 }

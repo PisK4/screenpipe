@@ -330,7 +330,7 @@ async function perform(mode: BuildMode, args: string[]): Promise<number> {
     case "e2e":
       env.NEXT_PUBLIC_SCREENPIPE_E2E = "true";
       return run([
-        "bun", "tauri", "build", "--verbose", "--no-bundle", "--",
+        "bun", "tauri", "build", "--verbose", "--no-bundle", ...args, "--",
         "--profile", "debug-dev", "--features", "e2e",
       ], env);
     case "signed":

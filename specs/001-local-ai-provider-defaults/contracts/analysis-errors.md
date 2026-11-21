@@ -8,9 +8,12 @@
 |---|---|---|
 | 未配置 | 尚未配置 AI，打开模型设置 | 0 次模型请求 |
 | 旧托管配置 | 当前条目需要选择自带 Provider，打开原条目编辑 | 所有桌面 raw Pi 入口都不建议购买/登录来修复；0 次托管请求 |
-| 不支持/缺失 Provider | 指出配置项需要选择受支持 Provider | 未知值使用 unsupported 分类，不冒充旧 Cloud；保留原字段，不改成 custom/Cloud |
+| 未绑定旧项不支持/缺失 Provider | 指出配置项需要选择受支持连接 | 未知值使用 unsupported 分类，不冒充旧 Cloud；保留原字段。已有有效绑定时旧 provider 缺失/null/未知不单独报错，执行依据连接协议 |
 | 引用失效 / 默认歧义 | 重新选择配置或设定唯一默认项 | 不选首项、不发请求 |
-| endpoint / model 无效 | 提示修复对应字段 | 调用前失败 |
+| 连接不存在 / 协议不支持 | 指向所选 preset 的连接设置 | 对应 `missing_connection` / `unsupported_protocol`；不回退旧字段或其他连接 |
+| endpoint / model 无效或禁用 | 提示修复对应连接或启用模型 | `missing_endpoint` / `missing_model` / `disabled_model` 及 URL/网关检查均在调用前失败 |
+| 缺协议必需凭据 | 提示补充所选连接凭据 | `missing_credential`；不发请求，不误要求无 key 本地服务填写假 key |
+| 迁移冲突 / 保存失败 | 保留配置并提示检查连接或重试保存 | 不清空旧 key、不覆盖冲突连接；不以分析重试绕过 |
 | 认证失败 | 检查所选 Provider 的凭据或 OAuth | 不建议产品套餐；不更换目标 |
 | 超时 | 提示重试或检查目标状态 | 用户重试及既有运行时重试保持目标/model；支持取消 |
 | 服务不可用 / 模型不可用 | 检查本地服务、endpoint 或模型 | 不清配置、不恢复 Cloud |

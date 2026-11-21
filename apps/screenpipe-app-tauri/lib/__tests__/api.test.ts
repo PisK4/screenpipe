@@ -19,6 +19,8 @@ type ApiModule = typeof import("../api");
 let api: ApiModule;
 let originalFetch: typeof window.fetch;
 let transport: ReturnType<typeof vi.fn>;
+let hadTauriRuntime = false;
+let originalTauriRuntime: unknown;
 
 function requestHeaders(callIndex = 0): Headers {
   const init = transport.mock.calls[callIndex]?.[1] as RequestInit | undefined;
@@ -28,6 +30,7 @@ function requestHeaders(callIndex = 0): Headers {
 describe("local API URL boundary", () => {
   beforeEach(async () => {
     vi.resetModules();
+    vi.unstubAllEnvs();
     tauriMocks.getLocalApiConfig.mockReset();
     tauriMocks.getLocalApiConfig.mockResolvedValue({
       key: "local-secret",
@@ -36,6 +39,9 @@ describe("local API URL boundary", () => {
     });
 
     originalFetch = window.fetch;
+    hadTauriRuntime = Object.prototype.hasOwnProperty.call(window, "__TAURI_INTERNALS__");
+    originalTauriRuntime = (window as Window & { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
+    delete (window as Window & { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
     transport = vi.fn(async () => new Response(null, { status: 200 }));
     window.fetch = transport as typeof window.fetch;
 
@@ -44,7 +50,14 @@ describe("local API URL boundary", () => {
   });
 
   afterEach(() => {
+  vi.useRealTimers();
     window.fetch = originalFetch;
+    if (hadTauriRuntime) {
+      (window as Window & { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = originalTauriRuntime;
+    } else {
+      delete (window as Window & { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
+    }
+    vi.unstubAllEnvs();
   });
 
   it.each([
@@ -112,5 +125,54 @@ describe("local API URL boundary", () => {
 
     expect(transport.mock.calls[0]?.[0]).toBe("http://localhost:3030/health");
     expect(requestHeaders().get("Authorization")).toBe("Bearer local-secret");
+  });
+
+  it("keeps the browser mock default when Tauri IPC is unavailable", async () => {
+    vi.resetModules();
+    tauriMocks.getLocalApiConfig.mockRejectedValue(new Error("not in Tauri"));
+
+    api = await import("../api");
+    await api.ensureApiReady();
+    await api.localFetch("/health");
+
+    expect(api.getApiBaseUrl()).toBe("http://localhost:3030");
+    expect(transport.mock.calls[0]?.[0]).toBe("http://localhost:3030/health");
+  });
+
+  it("uses the runtime port in E2E and ignores a stale persisted port", async () => {
+    vi.resetModules();
+    vi.stubEnv("NEXT_PUBLIC_SCREENPIPE_E2E", "true");
+    (window as Window & { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = {};
+    tauriMocks.getLocalApiConfig.mockResolvedValue({
+      key: "local-secret",
+      port: 15437,
+      auth_enabled: true,
+    });
+
+    api = await import("../api");
+    await api.ensureApiReady();
+    api.configureApi({ port: 3030 });
+    await api.localFetch("/health");
+
+    expect(api.getApiBaseUrl()).toBe("http://localhost:15437");
+    expect(transport.mock.calls[0]?.[0]).toBe("http://localhost:15437/health");
+  });
+
+  it("does not fall back to port 3030 when E2E Tauri IPC fails", async () => {
+    vi.resetModules();
+    vi.useFakeTimers();
+    vi.stubEnv("NEXT_PUBLIC_SCREENPIPE_E2E", "true");
+    (window as Window & { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = {};
+    tauriMocks.getLocalApiConfig.mockRejectedValue(new Error("IPC unavailable"));
+
+    api = await import("../api");
+    const request = expect(api.localFetch("/health")).rejects.toThrow(
+      "refusing to use the default port",
+    );
+    await vi.runAllTimersAsync();
+    await request;
+
+    expect(api.getApiBaseUrl()).not.toBe("http://localhost:3030");
+    expect(transport).not.toHaveBeenCalled();
   });
 });

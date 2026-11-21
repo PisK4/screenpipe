@@ -4,7 +4,7 @@
 
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AIPreset } from "@/lib/utils/tauri";
+import type { AIConnection, AIPreset } from "@/lib/utils/tauri";
 
 const mocks = vi.hoisted(() => ({
   getChatsDir: vi.fn(),
@@ -54,10 +54,23 @@ const initialContext = {
 const preset = {
   id: "meeting model",
   provider: "custom",
-  url: "http://127.0.0.1:1/v1",
+  url: "http://legacy.invalid/v1",
   model: "local-model",
   maxTokens: 4096,
+  connectionId: "conn:meeting",
 } as AIPreset;
+
+const connection = {
+  id: "conn:meeting",
+  name: "Local",
+  vendor: "custom",
+  protocol: "openai-completions",
+  endpoint: "http://127.0.0.1:1/v1",
+  apiKey: null,
+  models: [{ id: "local-model", enabled: true }],
+} as AIConnection;
+
+const connections = [connection];
 
 afterEach(() => {
   vi.clearAllMocks();
@@ -84,6 +97,7 @@ describe("useMeetingChat", () => {
         context: initialContext,
         refreshContext,
         preset,
+        connections,
         userToken: null,
       }),
     );
@@ -113,6 +127,7 @@ describe("useMeetingChat", () => {
         context: initialContext,
         refreshContext,
         preset,
+        connections,
         userToken: null,
       }),
     );
@@ -139,6 +154,7 @@ describe("useMeetingChat", () => {
       useMeetingChat({
         context: initialContext,
         preset: hosted,
+        connections,
         userToken: "product-token",
       }),
     );
@@ -155,6 +171,7 @@ describe("useMeetingChat", () => {
       useMeetingChat({
         context: initialContext,
         preset: null,
+        connections,
         userToken: null,
       }),
     );
@@ -163,6 +180,34 @@ describe("useMeetingChat", () => {
     expect(result.current.inFlight).toBe(false);
     expect(mocks.piStart).not.toHaveBeenCalled();
     expect(mocks.piPrompt).not.toHaveBeenCalled();
+    unmount();
+  });
+
+  it("fails closed on a broken binding instead of using legacy preset fields", async () => {
+    mocks.getChatsDir.mockResolvedValue({
+      status: "ok",
+      data: "/tmp/screenpipe/chats",
+    });
+    mocks.mountAgentEventBus.mockResolvedValue(undefined);
+    mocks.registerForeground.mockReturnValue(() => {});
+    mocks.piStop.mockResolvedValue({ status: "ok", data: null });
+
+    const { result, unmount } = renderHook(() =>
+      useMeetingChat({
+        context: initialContext,
+        preset,
+        // preset 绑定的连接已不存在：不得回退到旧 url/apiKey 启动。
+        connections: [],
+        userToken: null,
+      }),
+    );
+
+    act(() => result.current.send("what did i miss?"));
+    await waitFor(() => expect(result.current.inFlight).toBe(false));
+    expect(mocks.piStart).not.toHaveBeenCalled();
+    expect(mocks.piPrompt).not.toHaveBeenCalled();
+    const last = result.current.turns[result.current.turns.length - 1];
+    expect(last?.error).toMatch(/connection/i);
     unmount();
   });
 });

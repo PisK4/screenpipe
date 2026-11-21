@@ -18,7 +18,8 @@ import { acpAdapterInfo } from "@/lib/utils/preset-appearance";
 
 interface SummaryPresetLike {
   id: string;
-  provider: string;
+  /** 无损 wire：provider 可缺失或为 null，未知值按非 ACP 处理。 */
+  provider?: string | null;
   defaultPreset: boolean;
 }
 
@@ -62,7 +63,7 @@ export function implicitSummaryPresetId<T extends SummaryPresetLike>(
  */
 export function summaryPresetModelLabel(
   preset:
-    | { provider: string; model?: string | null; acpAgent?: { id?: string } | null }
+    | { provider?: string | null; model?: string | null; acpAgent?: { id?: string } | null }
     | null
     | undefined,
 ): string {

@@ -25,7 +25,7 @@ import {
   PI_MAX_RATE_LIMIT_RETRIES,
 } from "@/lib/chat/quota-errors";
 import { buildInvalidatedAuthTokenMessage, isInvalidatedAuthTokenError } from "@/lib/chat/auth-errors";
-import { buildNoResponseMessage, buildProviderErrorPresentation } from "@/lib/chat/provider-errors";
+import { buildNoResponseMessage, buildProviderErrorPresentation, PROVIDER_UNKNOWN_MESSAGE } from "@/lib/chat/provider-errors";
 import { optimisticAssistantForUserEcho } from "@/lib/chat/cross-window-transcript-sync";
 import { acpAdapterInfo } from "@/lib/utils/preset-appearance";
 import { normalizePlanEntries, upsertPlanBlock } from "@/lib/chat/acp-plan";
@@ -131,6 +131,12 @@ export function usePiForegroundEvents({
     if (!preset) return preset;
     if (preset.provider !== "acp") return preset;
     return { ...preset, agentName: acpAdapterInfo(preset.acpAgent?.id).name };
+  };
+  // 会话活动事件只写受控分类文案：raw Pi 错误不进入事件或 Activity UI。
+  const safeSessionActivityError = (raw?: string | null): string | undefined => {
+    const text = (raw ?? "").trim();
+    if (!text) return undefined;
+    return buildProviderErrorPresentation(text, presetWithAgentName())?.message ?? PROVIDER_UNKNOWN_MESSAGE;
   };
   const classifyQuotaError = (error: string) => {
     // An ACP account can return 429 for exhausted credits. Keep its billing
@@ -429,7 +435,7 @@ export function usePiForegroundEvents({
             emitSessionActivity({
               status: next,
               title: useChatStore.getState().sessions[sid]?.title,
-              lastError: next === "error" ? (piLastErrorRef.current ?? undefined) : undefined,
+              lastError: next === "error" ? safeSessionActivityError(piLastErrorRef.current) : undefined,
             });
           }
         } catch {
@@ -726,7 +732,7 @@ export function usePiForegroundEvents({
             : console.error;
           logAutoRetryFailure("[Pi] Auto-retry failed:", errorStr);
           piLastErrorRef.current = errorStr;
-          emitSessionActivity({ status: "error", lastError: errorStr });
+          emitSessionActivity({ status: "error", lastError: safeSessionActivityError(errorStr) });
 
           // Detect rate limit or daily limit from the error
           if (quotaErrorType === "daily" || quotaErrorType === "hosted_busy" || quotaErrorType === "rate") {
@@ -778,8 +784,8 @@ export function usePiForegroundEvents({
           // Pi's LLM returned an error (e.g. rate limit, overloaded)
           const reason = stringValue(data.assistantMessageEvent.reason);
           const errorDetail = stringValue(data.assistantMessageEvent.error);
-          console.error("[Pi] Message error:", reason, errorDetail);
-          emitSessionActivity({ status: "error", lastError: `${reason} ${errorDetail}`.trim() || undefined });
+          console.error("[Pi] Message error:", safeSessionActivityError(`${reason} ${errorDetail}`) ?? PROVIDER_UNKNOWN_MESSAGE);
+          emitSessionActivity({ status: "error", lastError: safeSessionActivityError(`${reason} ${errorDetail}`) });
 
           if (piMessageIdRef.current) {
             const msgId = piMessageIdRef.current;
@@ -806,29 +812,25 @@ export function usePiForegroundEvents({
               setMessages((prev) =>
                 prev.map((m) => m.id === msgId ? { ...m, content: buildModelNotAllowedMessage(fullError) } : m)
               );
+            } else if (fullError.includes("already processing")) {
+              // Transient error — Pi was still busy when the prompt arrived.
+              // Don't show it; Pi will process the message once it's free.
+              // 队列繁忙竞态在 provider 分类之前处理。
+              console.warn("[Pi] Agent busy, waiting for it to finish: agent is already processing a request");
             } else {
+              // 受控分类永远非 null；未知失败固定兜底，绝不回显 raw error。
               const providerError = buildProviderErrorPresentation(fullError, presetWithAgentName());
-              if (providerError) {
-                setMessages((prev) =>
-                  prev.map((m) => m.id === msgId
-                    ? {
-                        ...m,
-                        content: providerError.message,
-                        retryPrompt: providerError.retryable
-                          ? lastUserMessageRef.current || undefined
-                          : undefined,
-                      }
-                    : m)
-                );
-              } else if (fullError.includes("already processing")) {
-                // Transient error — Pi was still busy when the prompt arrived.
-                // Don't show it; Pi will process the message once it's free.
-                console.warn("[Pi] Agent busy, waiting for it to finish:", fullError);
-              } else {
-                setMessages((prev) =>
-                  prev.map((m) => m.id === msgId ? { ...m, content: `Error: ${fullError || "Something went wrong"}` } : m)
-                );
-              }
+              setMessages((prev) =>
+                prev.map((m) => m.id === msgId
+                  ? {
+                      ...m,
+                      content: providerError?.message ?? PROVIDER_UNKNOWN_MESSAGE,
+                      retryPrompt: providerError?.retryable
+                        ? lastUserMessageRef.current || undefined
+                        : undefined,
+                    }
+                  : m)
+              );
             }
           }
         } else if (data.type === "message_start" && data.message?.role === "user") {
@@ -1027,9 +1029,9 @@ export function usePiForegroundEvents({
           const logLlmError = quotaErrorType === "daily" || quotaErrorType === "hosted_busy" || quotaErrorType === "rate" || errMsg.includes("model_not_allowed")
             ? console.warn
             : console.error;
-          logLlmError("[Pi] LLM error via", data.type, ":", errMsg);
+          logLlmError("[Pi] LLM error via", data.type, ":", safeSessionActivityError(errMsg) ?? PROVIDER_UNKNOWN_MESSAGE);
           piLastErrorRef.current = errMsg;
-          emitSessionActivity({ status: "error", lastError: errMsg });
+          emitSessionActivity({ status: "error", lastError: safeSessionActivityError(errMsg) });
           const authTokenInvalidated = isInvalidatedAuthTokenError(errMsg, getAuthProvider());
           if (authTokenInvalidated) {
             void handleInvalidatedAuthToken();
@@ -1055,21 +1057,18 @@ export function usePiForegroundEvents({
               setMessages((prev) =>
                 prev.map((m) => m.id === msgId ? { ...m, content: buildRateLimitMessage(errMsg) } : m)
               );
-            } else if (providerError) {
+            } else {
+              // 受控分类永远非 null；未知失败固定兜底，绝不回显 raw error。
               setMessages((prev) =>
                 prev.map((m) => m.id === msgId
                   ? {
                       ...m,
-                      content: providerError.message,
-                      retryPrompt: providerError.retryable
+                      content: providerError?.message ?? PROVIDER_UNKNOWN_MESSAGE,
+                      retryPrompt: providerError?.retryable
                         ? lastUserMessageRef.current || undefined
                         : undefined,
                     }
                   : m)
-              );
-            } else {
-              setMessages((prev) =>
-                prev.map((m) => m.id === msgId ? { ...m, content: `Error: ${errMsg}` } : m)
               );
             }
             // Do not clear the active turn here. Pi emits agent_end next, with
@@ -1336,11 +1335,11 @@ export function usePiForegroundEvents({
           }
         } else if (data.type === "response" && data.success === false) {
           const errorStr = stringValue(data.error, "Unknown error");
-          emitSessionActivity({ status: "error", lastError: errorStr });
+          emitSessionActivity({ status: "error", lastError: safeSessionActivityError(errorStr) });
           // Pi agent first-call bug (pi-mono#2461) — first RPC prompt crashes.
           // Auto-retry the same prompt once. The second call works.
           if (errorStr.includes("startsWith") || errorStr.includes("text.startsWith")) {
-            console.warn("[Pi] first-call bug hit, auto-retrying prompt:", errorStr);
+            console.warn("[Pi] first-call bug hit, auto-retrying prompt: startsWith first-call failure");
             if (piMessageIdRef.current && !piFirstCallRetried.current) {
               piFirstCallRetried.current = true;
               // Re-send the last prompt. Read the live ref, not the `messages`
@@ -1375,7 +1374,7 @@ export function usePiForegroundEvents({
             });
             const retrySession = piSessionIdRef.current;
             const retryPrompt = lastUserMessageRef.current;
-            console.warn(`[Pi] rate limited, auto-retry ${attempt}/${PI_MAX_RATE_LIMIT_RETRIES} in ${waitSecs}s:`, errorStr);
+            console.warn(`[Pi] rate limited, auto-retry ${attempt}/${PI_MAX_RATE_LIMIT_RETRIES} in ${waitSecs}s: provider_rate_limited`);
             // Reset the in-flight buffers so the retried turn renders cleanly into
             // the same bubble instead of appending onto any pre-429 partial output.
             piStreamingTextRef.current = "";
@@ -1422,43 +1421,39 @@ export function usePiForegroundEvents({
               setMessages((prev) =>
                 prev.map((m) => m.id === msgId ? { ...m, content: buildModelNotAllowedMessage(errorStr) } : m)
               );
+            } else if (errorStr.includes("already processing")) {
+              // 队列繁忙竞态在 provider 分类之前处理，保持原有重试语义。
+              console.warn("[Pi] already-processing race in response event: agent is already processing a request");
+              setMessages((prev) =>
+                prev.map((m) => m.id === msgId ? {
+                  ...m,
+                  content: "The previous reply was still finishing, so this message was not sent. Retry it in a moment.",
+                  retryPrompt: lastUserMessageRef.current || undefined,
+                } : m)
+              );
+            } else if (errorStr.includes("api_error") || errorStr.includes("Internal server error") || /\b5\d\d\b/.test(errorStr)) {
+              // Upstream API 5xx — SDK already exhausted its auto-retry attempts
+              setMessages((prev) =>
+                prev.map((m) => m.id === msgId ? {
+                  ...m,
+                  content: "Something went wrong on the server.",
+                  retryPrompt: lastUserMessageRef.current || undefined,
+                } : m)
+              );
             } else {
+              // 受控分类永远非 null；未知失败固定兜底，绝不回显 raw error。
               const providerError = buildProviderErrorPresentation(errorStr, presetWithAgentName());
-              if (providerError) {
-                setMessages((prev) =>
-                  prev.map((m) => m.id === msgId
-                    ? {
-                        ...m,
-                        content: providerError.message,
-                        retryPrompt: providerError.retryable
-                          ? lastUserMessageRef.current || undefined
-                          : undefined,
-                      }
-                    : m)
-                );
-              } else if (errorStr.includes("already processing")) {
-                console.warn("[Pi] already-processing race in response event:", errorStr);
-                setMessages((prev) =>
-                  prev.map((m) => m.id === msgId ? {
-                    ...m,
-                    content: "The previous reply was still finishing, so this message was not sent. Retry it in a moment.",
-                    retryPrompt: lastUserMessageRef.current || undefined,
-                  } : m)
-                );
-              } else if (errorStr.includes("api_error") || errorStr.includes("Internal server error") || /\b5\d\d\b/.test(errorStr)) {
-                // Upstream API 5xx — SDK already exhausted its auto-retry attempts
-                setMessages((prev) =>
-                  prev.map((m) => m.id === msgId ? {
-                    ...m,
-                    content: "Something went wrong on the server.",
-                    retryPrompt: lastUserMessageRef.current || undefined,
-                  } : m)
-                );
-              } else {
-                setMessages((prev) =>
-                  prev.map((m) => m.id === msgId ? { ...m, content: `Error: ${errorStr}` } : m)
-                );
-              }
+              setMessages((prev) =>
+                prev.map((m) => m.id === msgId
+                  ? {
+                      ...m,
+                      content: providerError?.message ?? PROVIDER_UNKNOWN_MESSAGE,
+                      retryPrompt: providerError?.retryable
+                        ? lastUserMessageRef.current || undefined
+                        : undefined,
+                    }
+                  : m)
+              );
             }
           }
           const quotaErrorType = classifyQuotaError(errorStr);
@@ -1632,11 +1627,18 @@ export function usePiForegroundEvents({
                   };
                 }
               } else {
-                console.error("[Pi] Auto-restart failed:", result.error);
+                // 启动失败同样不回显 raw：按受控分类记录。
+                const restartError = safeSessionActivityError(
+                  typeof result.error === "string" ? result.error : "Unknown error",
+                );
+                console.error("[Pi] Auto-restart failed:", restartError ?? PROVIDER_UNKNOWN_MESSAGE);
                 setPiInfo(null);
               }
             } catch (e) {
-              console.error("[Pi] Auto-restart exception:", e);
+              const restartError = safeSessionActivityError(
+                e instanceof Error ? e.message : "Unknown error",
+              );
+              console.error("[Pi] Auto-restart exception:", restartError ?? PROVIDER_UNKNOWN_MESSAGE);
               setPiInfo(null);
             } finally {
               piStartInFlightRef.current = false;

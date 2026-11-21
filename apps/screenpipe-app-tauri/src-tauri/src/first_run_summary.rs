@@ -280,6 +280,20 @@ fn generation_is_armed(onboarding: &OnboardingStore) -> bool {
         )
 }
 
+struct FirstRunRetry {
+    phase: &'static str,
+    error: String,
+    retry_not_before: Instant,
+}
+
+fn first_run_retry(error: String, now: Instant) -> FirstRunRetry {
+    FirstRunRetry {
+        phase: "writing",
+        error,
+        retry_not_before: now + RETRY_DELAY,
+    }
+}
+
 async fn tick(app: &AppHandle, state: &FirstRunSummaryState) -> Result<(), String> {
     let onboarding = OnboardingStore::get(app)?.unwrap_or_default();
     if !onboarding.is_completed {
@@ -355,11 +369,9 @@ async fn tick(app: &AppHandle, state: &FirstRunSummaryState) -> Result<(), Strin
         Ok(summary) => summary,
         Err(error) => {
             warn!(%error, "first-run summary: native generation failed; will retry");
-            // Stay in writing while the durable native owner backs off and
-            // retries. Returning to a 0:00 evidence countdown would make a
-            // recoverable agent failure look like the original stall.
-            update_state(app, "writing", None, Some(error.clone()))?;
-            *state.retry_not_before.lock().await = Some(Instant::now() + RETRY_DELAY);
+            let retry = first_run_retry(error, Instant::now());
+            update_state(app, retry.phase, None, Some(retry.error))?;
+            *state.retry_not_before.lock().await = Some(retry.retry_not_before);
             return Ok(());
         }
     };
@@ -369,6 +381,13 @@ async fn tick(app: &AppHandle, state: &FirstRunSummaryState) -> Result<(), Strin
     let ready = OnboardingStore::get(app)?.unwrap_or_default();
     ensure_notification(app, &ready).await?;
     Ok(())
+}
+
+#[cfg(test)]
+fn first_run_ai_config(
+    settings: &crate::store::SettingsStore,
+) -> Result<(crate::pi::PiProviderConfig, Option<String>), String> {
+    activity_history::prepare_background_pi(settings, None, SYSTEM_PROMPT)
 }
 
 pub fn start(app: AppHandle) {
@@ -439,4 +458,52 @@ mod tests {
         assert_ne!(notification_id("first-run-1"), notification_id("first-run-2"));
     }
 
+    #[test]
+    fn local_ai_first_run_entry_requires_a_valid_connection_binding() {
+        let empty = crate::store::SettingsStore::default();
+        assert!(first_run_ai_config(&empty).is_err());
+
+        let mut settings: crate::store::SettingsStore = serde_json::from_value(json!({
+            "aiPresets": [{
+                "id": "first-run", "provider": "legacy-vendor",
+                "connectionId": "conn:first-run", "model": "local-model",
+                "defaultPreset": true, "url": "https://legacy.example.invalid/v1",
+                "apiKey": "stale-key"
+            }],
+            "aiConnections": [{
+                "id": "conn:first-run", "protocol": "openai-completions",
+                "endpoint": "http://127.0.0.1:18080/v1", "apiKey": null,
+                "models": [{"id": "local-model", "enabled": true,
+                    "maxTokens": 6000, "maxContextChars": 14000}]
+            }]
+        }))
+        .unwrap();
+        let (config, token) = first_run_ai_config(&settings).expect("first-run binding should pass");
+        assert_eq!(config.url, "http://127.0.0.1:18080/v1");
+        assert_eq!(config.model, "local-model");
+        assert_eq!(config.max_tokens, 6000);
+        assert_eq!(config.max_context_chars, Some(14000));
+        assert!(config.api_key.is_none());
+        assert!(token.is_none());
+
+        settings.ai_connections[0].endpoint.clear();
+        assert!(first_run_ai_config(&settings).is_err());
+    }
+
+    #[test]
+    fn local_ai_first_run_failure_keeps_writing_and_sets_retry_deadline() {
+        let now = Instant::now();
+        let retry = first_run_retry("fixture failure".into(), now);
+        let onboarding = OnboardingStore {
+            is_completed: true,
+            first_run_summary_phase: retry.phase.into(),
+            first_run_summary_error: Some(retry.error.clone()),
+            ..Default::default()
+        };
+
+        assert_eq!(retry.phase, "writing");
+        assert_eq!(retry.error, "fixture failure");
+        assert!(generation_is_armed(&onboarding));
+        assert!(retry.retry_not_before >= now + Duration::from_secs(60));
+    }
 }

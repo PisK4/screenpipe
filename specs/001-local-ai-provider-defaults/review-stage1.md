@@ -6,6 +6,8 @@
 
 **历史快照说明**：下文保留来源 worktree 的评审和检查，包括当时“未生成 tasks”和候选代码“未实现”的状态。后续用户已授权在 `fix/local-ai-spec-analysis` 修正文档并生成 [tasks.md](tasks.md)，同时确认 Provider 方案会继续落地。当前责任、版本与实施前置以 [plan.md](plan.md) 为准，不将下方历史状态推断为后续交付事实。
 
+**决定 A 后的适用限制（2026-11-18）**：用户随后选择采用已合入的 aiConnections/connectionId 与迁移，已同步 spec/data-model/contracts/plan/tasks。下文“不新增连接/凭据迁移”和“尚未进入连接迁移”仅为当时范围，已被 spec 的决定 A 与 research R11 替代；本历史评审不重写为当前代码或运行证据。当前基线和 T002 剩余 launcher 门槛见 acceptance。
+
 ## 版本与证据
 
 | 对象 | 核对版本与状态 |
@@ -105,7 +107,7 @@
 
 Stage 1 的实现在未通过 001 验收前仍是候选；后续任务必须保留上表的修正、未实现和未验收项目。无需为拆任务先做连接迁移，也无需先把 Stage 1 整支合入 Master-2。进入任务阶段与宣称产品可用是两道不同的门槛。
 
-handoff 的 Stage 2 是新增 aiConnections 与存储迁移，属于另一项功能。001 的 FR-006 和非目标明确排除。早期 schema-review.md:24–25 把组织模式当作纯编译标记、普通构建不调用原生命令，与当前 `use-is-enterprise-build.ts:65`、`app_mode.rs` 不符；团队/企业移除也不能由评估稿当作已落地。进入该迁移前需另立规格并更新前提。
+**历史范围（已由决定 A 替代）**：handoff 的 Stage 2 是新增 aiConnections 与存储迁移，属于另一项功能。001 的 FR-006 和非目标明确排除。早期 schema-review.md:24–25 把组织模式当作纯编译标记、普通构建不调用原生命令，与当前 `use-is-enterprise-build.ts:65`、`app_mode.rs` 不符；团队/企业移除也不能由评估稿当作已落地。进入该迁移前需另立规格并更新前提。
 
 AGENTS.md 与通用 SDD 指针已由 `b9b7d69dd` 更新；本轮不重复修改。保留原始研究基线与历史检查记录，新评审版本单独记录，不能只换 SHA 冒充重新验收。
 
@@ -156,5 +158,5 @@ SPECIFY_FEATURE_DIRECTORY=specs/001-local-ai-provider-defaults SPECIFY_FEATURE_N
 ### 下一步评估与集成限制
 
 - 用户于 2026-11-18 授权将本次 11 份规格文档提交并以 `--no-ff` 合入 `Master-2`，未授权本轮实施应用任务、合入 Provider、推送或发布。检查时本地 `Master-2` 仍为 `ae436cf36`，`git merge-base --is-ancestor Master-2 HEAD` 为 exit 0。本会话的隔离规则已拒绝对其他 checkout 的 Git 访问；`Master-2` 检出在主 checkout，合并必须由有权访问该 checkout 的环境完成，不能绕过。此前主 checkout 存在同路径旧 43 项未跟踪清单，集成前必须重新检查并保留它及其他 WIP，不能覆盖。
-- Provider 已提交观察点仍为 `d57236221846cb890e6c350de2ba7d3aa6fbf53d`；后续选择/隔离/每日总结按既定计划持续交付。只读文件观察仍见 resolver 的 `default/first` 初始化，以及每日总结的 `pickPipePreset`、产品 token/建议开关和 `homeDir` 依赖；这些说明需在最终交付后核验差异，不能据此断言后续方案未完成或已验收。其他 worktree 的实时 Git 状态本轮未获访问。
+- **历史观察（2026-11-18，已被后续交付核验取代）**：当时 Provider 已提交观察点为 `d57236221846cb890e6c350de2ba7d3aa6fbf53d`，选择/隔离/每日总结仍按计划推进。该轮静态观察到 resolver `default/first`、每日总结 `pickPipePreset`、产品 token/建议开关及 `homeDir` 依赖；不得据此推断后续交付状态。当前代码状态以 `acceptance.md` §3 的本轮核验为准。
 - 下一轮先从最新 `Master-2` 建立实施切片：T001 记录实际版本与交付差异，随后 T003 合成 fixture 可与 T002 只读接收核对并行；Provider 最终交付已接入后再进入 T004–T010 原生类型、派发边界、绑定与 TS 适配，首个评审增量止于 T017。本轮不创建实施证据骨架或 fixture。来源 worktree 的同批未提交文档后续接入时须与本版对齐，不能覆盖其 WIP。

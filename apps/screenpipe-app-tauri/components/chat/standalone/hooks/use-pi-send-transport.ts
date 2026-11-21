@@ -7,7 +7,7 @@ import { toast } from "@/components/ui/use-toast";
 import { piProjectDirForSession } from "@/lib/chat/pi-project-dir";
 import { commands, type PiInfo, type Result } from "@/lib/utils/tauri";
 import { isPlaceholderConversationTitle } from "@/lib/chat/message-rendering";
-import { buildProviderErrorPresentation, preflightChatProvider } from "@/lib/chat/provider-errors";
+import { buildProviderErrorPresentation, preflightChatProvider, PROVIDER_UNKNOWN_MESSAGE } from "@/lib/chat/provider-errors";
 import { isAcpAuthenticationCancelledError, isAcpExternalAuthError } from "@/lib/chat/auth-errors";
 import { queuedPreviewForText } from "@/lib/chat/queued-display";
 import { attachContextToUserMessage } from "@/lib/chat/attached-context";
@@ -856,7 +856,8 @@ export function usePiSendTransport(options: PiSendTransportOptions) {
         } else if (rawError.includes("not found")) {
           errorMsg = `Model "${currentPreset?.model}" not found. Check your AI preset in settings.`;
         } else {
-          errorMsg = rawError;
+          // 未知失败固定兜底，绝不回显 raw error。
+          errorMsg = PROVIDER_UNKNOWN_MESSAGE;
           retryPrompt = userMessage;
         }
         if (isAttemptForeground()) {
@@ -895,13 +896,14 @@ export function usePiSendTransport(options: PiSendTransportOptions) {
         setMessages((prev) =>
           prev.map((m) =>
             m.id === assistantMessageId
-              ? { ...m, content: providerError?.message || `Error: ${rawError}` }
+              ? { ...m, content: providerError?.message ?? PROVIDER_UNKNOWN_MESSAGE }
               : m
           )
         );
       }
       if (sidNow) {
-        const content = providerError?.message || `Error: ${rawError}`;
+        // 受控分类永远非 null；未知失败固定兜底，绝不回显 raw error。
+        const content = providerError?.message ?? PROVIDER_UNKNOWN_MESSAGE;
         const storeState = useChatStore.getState();
         storeState.actions.patchMessage(sidNow, assistantMessageId, (message: any) => ({
           ...message,

@@ -334,6 +334,43 @@ mod tests {
     }
 
     #[test]
+    fn reads_synthetic_ai_settings_without_rewriting_fields() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = json!({
+            "settings": {
+                "aiPresets": [{
+                    "id": "local-ai",
+                    "provider": "custom",
+                    "connectionId": "conn:local-ai",
+                    "model": "qwen3:8b"
+                }],
+                "aiConnections": [{
+                    "id": "conn:local-ai",
+                    "protocol": "openai-completions",
+                    "baseUrl": "http://127.0.0.1:11434/v1",
+                    "apiKey": "synthetic-api-key",
+                    "models": [{"id": "qwen3:8b", "enabled": true}]
+                }],
+                "unrelatedSetting": "preserve-me"
+            }
+        });
+
+        write_store_for_with_key(dir.path(), &store, true, || Ok(test_key())).unwrap();
+        let read_back = read_store_for_with_key(dir.path(), || Ok(test_key())).unwrap();
+
+        assert_eq!(read_back, store);
+        assert_eq!(
+            read_back["settings"]["aiPresets"][0]["connectionId"],
+            "conn:local-ai"
+        );
+        assert_eq!(
+            read_back["settings"]["aiConnections"][0]["apiKey"],
+            "synthetic-api-key"
+        );
+        assert_eq!(read_back["settings"]["unrelatedSetting"], "preserve-me");
+    }
+
+    #[test]
     fn should_encrypt_when_existing_store_is_encrypted() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("store.bin");

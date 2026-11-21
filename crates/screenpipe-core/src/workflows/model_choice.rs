@@ -11,7 +11,7 @@ pub const PRIVATE_MODEL: &str = "glm-5.3-flash-reap50-iq3m";
 pub fn selected_provider() -> Result<ResolvedPreset> {
     read_provider(&crate::paths::default_screenpipe_data_dir())
 }
-fn read_provider(base: &Path) -> Result<ResolvedPreset> {
+pub fn read_mode(base: &Path) -> Result<String> {
     let text = match std::fs::read_to_string(base.join("workflows-model.json")) {
         Ok(text) => text,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
@@ -20,10 +20,16 @@ fn read_provider(base: &Path) -> Result<ResolvedPreset> {
         Err(error) => return Err(error.into()),
     };
     let value: serde_json::Value = serde_json::from_str(&text)?;
-    let model = match value["mode"].as_str() {
-        Some("intelligent") => "auto",
-        Some("private") => bail!("model_retired: Private AI is no longer available. Choose another AI model. No request was sent to another provider."),
-        Some(mode) if mode.starts_with("preset:") && !mode[7..].trim().is_empty() => {
+    value["mode"].as_str().map(str::to_owned)
+        .context("The saved Workflows AI choice is invalid. Choose an AI preset again.")
+}
+
+fn read_provider(base: &Path) -> Result<ResolvedPreset> {
+    let mode = read_mode(base)?;
+    let model = match mode.as_str() {
+        "intelligent" => "auto",
+        "private" => bail!("model_retired: Private AI is no longer available. Choose another AI model. No request was sent to another provider."),
+        mode if mode.starts_with("preset:") && !mode[7..].trim().is_empty() => {
             let preset = resolve_exact_preset(&base.join("pipes"), &mode[7..])
                 .context("Your Workflows AI preset is unavailable. Choose an AI preset again.")?;
             if preset.model.trim().is_empty()

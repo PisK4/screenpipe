@@ -22,7 +22,7 @@ export interface PresetLike {
   id?: string;
   defaultPreset?: boolean;
   model?: string;
-  provider?: string;
+  provider?: string | null;
 }
 
 // Frontier/premium models that must NOT run on a pipe (unattended, often

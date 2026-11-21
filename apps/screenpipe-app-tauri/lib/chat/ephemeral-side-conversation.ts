@@ -22,7 +22,7 @@ export function isEphemeralSideConversationNamespaceId(id: string): boolean {
 
 /** ACP has no standard ephemeral-session contract, so it must fail closed. */
 export function filterEphemeralSideConversationPresets<
-  T extends { provider: string },
+  T extends { provider?: string | null },
 >(presets: readonly T[]): T[] {
   return presets.filter((preset) => preset.provider !== "acp");
 }

@@ -4,7 +4,7 @@
 import { useMemo } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { ConfidentialVerificationDetails, useConfidentialVerification, type ConfidentialVerificationSource } from "@screenpipe/workflows-ui";
-export function usePrivateModelVerification({ sessionId, preset }: { sessionId: string | null; preset?: { model?: string; provider?: string } | null }) {
+export function usePrivateModelVerification({ sessionId, preset }: { sessionId: string | null; preset?: { model?: string; provider?: string | null } | null }) {
   const source = useMemo<ConfidentialVerificationSource>(() => ({
     subscribe: listener => listen<{ source: string; sessionId: string; event: Record<string, unknown> }>("agent_event", ({ payload }) => {
       if (sessionId && payload.source === "pi" && payload.sessionId === sessionId) listener(payload);

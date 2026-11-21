@@ -6044,5 +6044,13 @@
   "app": "应用",
   "people, apps or statuses": "人员、应用或状态",
   "recording source": "录制来源",
-  "status": "状态"
+  "status": "状态",
+  "Choose an AI connection and one of its enabled models before saving.": "保存前请选择一个 AI 连接及其启用的模型。",
+  "Daily summaries need an AI connection. Coding-agent presets are not supported for summaries yet.": "每日总结需要 AI 连接。编码代理预设暂不支持每日总结。",
+  "Generate a daily summary?": "要生成每日总结吗？",
+  "Generate this summary": "生成此总结",
+  "More than one AI preset is marked as default. Set exactly one default preset before generating a daily summary.": "有多个 AI 预设被设为默认。请先设置唯一的默认预设，再生成每日总结。",
+  "Relevant timeline context will be sent to this AI connection for this summary.": "此总结所需的时间线相关内容将发送到此 AI 连接。",
+  "The AI provider rejected the credentials. Check the API key for the selected connection in Settings → AI, then try again.": "AI 提供商拒绝了凭据。请在“设置 → AI”中检查所选连接的 API 密钥，然后重试。",
+  "This AI connection needs a valid HTTP or HTTPS URL. Check Settings → AI connections.": "此 AI 连接需要有效的 HTTP 或 HTTPS URL。请检查“设置 → AI 连接”。"
 }

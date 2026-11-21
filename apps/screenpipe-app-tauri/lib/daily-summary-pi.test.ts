@@ -82,7 +82,7 @@ describe("runDailySummaryWithPi", () => {
     mocks.piStop.mockResolvedValue({ status: "ok", data: { running: false } });
   });
 
-  it("uses known model metadata instead of legacy saved defaults", () => {
+  it("uses saved model limits, then preset limits, without overriding either from static metadata", () => {
     const config = buildDailySummaryProviderConfig(
       {
         ...PRESET,
@@ -95,15 +95,90 @@ describe("runDailySummaryWithPi", () => {
       CONNECTIONS,
     );
 
-    expect(config.maxContextChars).toBe(4_200_000);
-    // Daily summaries intentionally cap the model's 128K output budget at 8K.
-    expect(config.maxTokens).toBe(8_192);
+    expect(config.maxContextChars).toBe(512_000);
+    expect(config.maxTokens).toBe(4_096);
   });
 
   it("fails closed when the preset has no model connection", () => {
     expect(() =>
       buildDailySummaryProviderConfig({ ...PRESET, connectionId: null }, []),
     ).toThrow(/not connected/);
+  });
+
+  it("never falls back to legacy preset fields for a stale connection", () => {
+    // 失效绑定即使还带着旧 url/apiKey，也只能报连接错误。
+    expect(() =>
+      buildDailySummaryProviderConfig(
+        {
+          ...PRESET,
+          connectionId: "conn:missing",
+          url: "https://legacy.example.invalid/v1",
+          apiKey: "synthetic-legacy-key",
+        },
+        CONNECTIONS,
+      ),
+    ).toThrow(/connection no longer exists/i);
+  });
+
+  it("keeps the summary workspace under a custom recording directory", async () => {
+    mocks.getActiveDataDir.mockResolvedValue({
+      status: "ok",
+      data: "/Volumes/CustomRecorder/screenpipe",
+    });
+    mocks.registerForeground.mockReturnValue(vi.fn());
+    mocks.piStartAndPrompt.mockImplementation(async () => {
+      queueMicrotask(() => {
+        (
+          mocks.registerForeground.mock.calls[0]?.[1] as (envelope: unknown) => void
+        )({
+          event: {
+            type: "agent_end",
+            messages: [{ role: "assistant", content: "Custom dir summary" }],
+          },
+        });
+      });
+      return { status: "ok", data: null };
+    });
+
+    await expect(
+      runDailySummaryWithPi({
+        date: new Date(2026, 6, 25),
+        range: { start: "start", end: "end" },
+        preset: PRESET,
+        connections: CONNECTIONS,
+        userToken: null,
+        recoverTransientRuntimeStart: true,
+      }),
+    ).resolves.toBe("Custom dir summary");
+
+    expect(mocks.piStartAndPrompt).toHaveBeenCalledWith(
+      expect.stringContaining("daily-summary"),
+      "/Volumes/CustomRecorder/screenpipe/pi-daily-summary",
+      null,
+      expect.any(Object),
+      expect.any(String),
+    );
+  });
+
+  it("fails instead of falling back when the data directory is unavailable", async () => {
+    mocks.getActiveDataDir.mockResolvedValue({
+      status: "error",
+      error: "disk unmounted",
+    });
+
+    await expect(
+      runDailySummaryWithPi({
+        date: new Date(2026, 6, 25),
+        range: { start: "start", end: "end" },
+        preset: PRESET,
+        connections: CONNECTIONS,
+        userToken: null,
+        recoverTransientRuntimeStart: true,
+      }),
+    ).rejects.toThrow(/data directory is unavailable/i);
+    // 不回退 home/设置目录：数据目录不可用时根本不启动 Pi。
+    expect(mocks.piStart).not.toHaveBeenCalled();
+    expect(mocks.piStartAndPrompt).not.toHaveBeenCalled();
   });
 
   it("starts an isolated Pi session and returns only the final assistant response", async () => {

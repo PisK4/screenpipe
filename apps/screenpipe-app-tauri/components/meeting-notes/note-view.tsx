@@ -1903,6 +1903,7 @@ export function NoteView({
     context: meetingChatContext,
     refreshContext: refreshMeetingChatContext,
     preset: meetingChatPreset,
+    connections: settings.aiConnections,
     userToken: settings.user?.token ?? null,
   });
 
@@ -2432,7 +2433,7 @@ export function NoteView({
                             .map((preset) => ({
                               id: preset.id,
                               label: preset.id,
-                              detail: `${preset.provider.replace(/-/g, " ")} · ${preset.model}`,
+                              detail: [preset.provider?.replace(/-/g, " "), preset.model].filter(Boolean).join(" · "),
                               onSelect: () => {
                                 void (async () => {
                                   const changed =

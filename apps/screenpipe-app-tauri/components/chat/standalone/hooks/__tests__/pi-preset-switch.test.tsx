@@ -13,6 +13,7 @@ import {
 } from "@/lib/active-ai-preset";
 
 const commandMocks = vi.hoisted(() => ({
+  getScreenpipeBaseDir: vi.fn(async () => ({ status: "ok", data: "/tmp" })),
   piGetThinkingLevel: vi.fn(),
   piInfo: vi.fn(),
   piRequestState: vi.fn(),
@@ -42,7 +43,6 @@ vi.mock("@tauri-apps/api/event", () => ({
 }));
 
 vi.mock("@tauri-apps/api/path", () => ({
-  homeDir: vi.fn(async () => "/tmp"),
   join: vi.fn(async (...parts: string[]) => parts.join("/")),
 }));
 
@@ -487,15 +487,23 @@ describe("fail-closed preset selection", () => {
 
   // 评审复现 1：隐式默认选择失效后，后续列表刷新不得重新初始化成默认项。
   it("keeps an invalidated implicit selection unresolved across later settings updates", async () => {
-    const { result, rerender } = renderLifecycleSelection(undefined, [otherPreset]);
+    const { result, rerender } = renderLifecycleSelection(undefined, [configuredPreset]);
 
-    await waitFor(() => expect(result.current.activePreset).toBe(otherPreset));
-    rerender({ presets: [configuredPreset] });
+    await waitFor(() => expect(result.current.activePreset).toBe(configuredPreset));
+    rerender({ presets: [otherPreset] });
     await waitFor(() => expect(result.current.activePreset).toBeUndefined());
-    rerender({ presets: [{ ...configuredPreset }] });
+    rerender({ presets: [{ ...otherPreset }] });
     await waitFor(() => expect(result.current.activePreset).toBeUndefined());
     expect(result.current.canChat).toBe(false);
     expect(result.current.disabledReason).toBe("No preset selected");
+  });
+
+  // 零个默认不再视为隐式默认：没有唯一明确默认项时保持未选中，不猜首项。
+  it("leaves the selection unresolved when no preset is the single default", async () => {
+    const { result } = renderLifecycleSelection(undefined, [otherPreset]);
+
+    await waitFor(() => expect(result.current.activePreset).toBeUndefined());
+    expect(result.current.canChat).toBe(false);
   });
 
   // 评审复现 3：启动时先按默认项完成解析，随后设置列表被整体替换为另一份

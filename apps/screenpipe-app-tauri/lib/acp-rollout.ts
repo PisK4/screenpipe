@@ -31,7 +31,7 @@ export function useSelectableAcpAdapters(
   return selectableAcpAdapters(ACP_ADAPTER_FLAGS, currentId);
 }
 
-export function filterAcpPresets<T extends { provider: string }>(
+export function filterAcpPresets<T extends { provider?: string | null }>(
   presets: T[],
   enabled: boolean,
 ): T[] {

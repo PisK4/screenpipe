@@ -111,9 +111,12 @@ export function metadataFromDiscovery(
  * Resolve only metadata whose semantics are authoritative for this provider.
  * Matching names on ChatGPT subscription/ACP/custom endpoints are deliberately
  * not treated as OpenAI API models.
+ *
+ * Provider 字段既可缺失也可为 null（无损 wire），这里只按已知值匹配，
+ * 未知字符串不获得任何托管元数据。
  */
 export function resolveModelLimits(
-  provider: string | undefined,
+  provider: string | null | undefined,
   model: string | undefined,
   discovered?: DiscoveredModelMetadata | null,
 ): Partial<ModelLimitMetadata> | null {
@@ -138,7 +141,7 @@ export function resolveModelLimits(
 
 export function applyResolvedModelLimits<
   T extends {
-    provider?: string;
+    provider?: string | null;
     model?: string;
     maxContextChars?: number;
     maxTokens?: number;

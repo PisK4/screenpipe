@@ -6,6 +6,7 @@
 //!
 //! Manages the pi coding agent via RPC mode (stdin/stdout JSON protocol).
 
+use crate::store::AIProviderType;
 use screenpipe_core::agents::pi::{
     apply_custom_provider_compat, PI_AI_PACKAGE, PI_NAMESPACE_DIR, PI_PACKAGE,
     REQUIRED_PI_EXTENSION_PACKAGE, TINFOIL_SDK_VERSION,
@@ -215,14 +216,7 @@ fn emit_agent_event(
     event: Value,
 ) -> Result<(), tauri::Error> {
     broadcast_internal_agent_event(session_id, event.clone());
-    app.emit(
-        "agent_event",
-        json!({
-            "source": "pi",
-            "sessionId": session_id,
-            "event": event,
-        }),
-    )
+    app.emit("agent_event", agent_event_payload(session_id, &event))
 }
 
 fn flush_pending_text_delta(
@@ -235,6 +229,645 @@ fn flush_pending_text_delta(
         if let Err(e) = emit_agent_event(app, session_id, pending_delta.event) {
             error!("Failed to emit coalesced agent_event: {}", e);
         }
+    }
+}
+
+/// agent_event 信封。生产发出与出口测试共用一个构造函数，确保所有主题
+/// 承载的是同一份已投影事件。
+fn agent_event_payload(session_id: &str, event: &Value) -> Value {
+    json!({
+        "source": "pi",
+        "sessionId": session_id,
+        "event": event,
+    })
+}
+
+// ===== 受控失败投影 =====
+//
+// 契约：specs/001-local-ai-provider-defaults/contracts/analysis-errors.md。
+// Provider/Pi 的原始错误正文只用于本地分类，不进入 UI、agent_event、
+// pi_output、pi_log、命令返回或诊断日志。投影输出固定 `<标识>: <文案>`；
+// 前端 lib/chat/provider-errors.ts 按标识映射展示文案，未知一律落固定兜底。
+
+const PROVIDER_UNKNOWN_PROJECTION: &str = "provider_unknown: This request failed before AI could answer. Check the selected provider in Settings → AI, then try again.";
+const PROVIDER_AUTH_FAILED_PROJECTION: &str = "provider_auth_failed: The AI provider rejected the credentials. Check the API key for the selected connection in Settings → AI, then try again.";
+const PROVIDER_ACCOUNT_BLOCKED_PROJECTION: &str = "provider_account_blocked: The AI provider blocked this account. Check the account status with the provider, then try again.";
+const PROVIDER_RATE_LIMITED_PROJECTION: &str = "provider_rate_limited: The AI provider is rate-limiting requests. Wait a moment, then try again.";
+const PROVIDER_TIMEOUT_PROJECTION: &str = "provider_timeout: The AI provider did not respond in time. Check that the local service or endpoint is running, then try again.";
+const PROVIDER_UNAVAILABLE_PROJECTION: &str = "provider_unavailable: The AI provider is unavailable right now. Check the local service or endpoint, then try again.";
+const PROVIDER_CONFIG_ERROR_PROJECTION: &str = "provider_config_error: The AI provider rejected this configuration. Check the endpoint, model, and API key in Settings → AI, then try again.";
+const PROVIDER_USAGE_LIMIT_PROJECTION: &str = "provider_usage_limit: The AI provider usage limit has been reached. Wait for it to reset, or switch your AI preset or provider.";
+const PROVIDER_BILLING_REQUIRED_PROJECTION: &str = "provider_billing_required: The AI provider account cannot pay for this request. Check the provider account's billing settings, then try again.";
+const PROVIDER_SAFETY_REFUSAL_PROJECTION: &str = "provider_safety_refusal: the selected model declined this request because of its safety policy";
+const AGENT_BILLING_PROJECTION: &str = "agent_billing: provider billing issue";
+const AGENT_BILLING_CREDITS_PROJECTION: &str = "agent_billing_credits: provider credit balance too low";
+const AGENT_BILLING_SPEND_PROJECTION: &str = "agent_billing_spend_limit: provider spending limit reached";
+const AGENT_BILLING_USAGE_PROJECTION: &str = "agent_billing_usage_limit: provider usage limit reached";
+const AGENT_PERMISSION_DENIED_PROJECTION: &str = "agent_permission_denied: provider permission denied";
+const AGENT_CREDENTIAL_EXPIRED_PROJECTION: &str = "agent_credential_expired: provider credential expired";
+/// 兼容信号文案：保留前端既有分支依赖的固定短语（队列忙、首次调用缺陷、
+/// 传输终止），但不再携带上游正文。
+const PROVIDER_BUSY_PROJECTION: &str = "provider_busy: agent is already processing a request";
+const PROVIDER_FIRST_CALL_PROJECTION: &str = "provider_first_call: startsWith first-call failure";
+const PROVIDER_START_TIMEOUT_PROJECTION: &str = "provider_start_timeout: Pi did not start responding within the timeout";
+const PROVIDER_TRANSPORT_PROJECTION: &str =
+    "provider_transport: Broken pipe; Pi is not running and the Pi process has died (Pi not initialized)";
+const PROVIDER_CONNECTION_PROJECTION: &str = "provider_connection: connection refused";
+const PROVIDER_MODEL_MISSING_PROJECTION: &str = "provider_model_missing: model not found";
+const PROVIDER_OLLAMA_TOOLS_PROJECTION: &str = "provider_ollama: model does not support tools";
+const PROVIDER_CHATGPT_ACCOUNT_PROJECTION: &str =
+    "provider_chatgpt_account: Failed to extract accountId from token";
+/// 非 JSON 诊断行进入 pi_output/pi_log 的固定文案（原文不转发）。
+const NON_JSON_DIAGNOSTIC: &str = "Pi diagnostic (details are in the local app log)";
+
+const KNOWN_PROJECTIONS: &[(&str, &str)] = &[
+    ("provider_auth_failed", PROVIDER_AUTH_FAILED_PROJECTION),
+    ("provider_account_blocked", PROVIDER_ACCOUNT_BLOCKED_PROJECTION),
+    ("provider_rate_limited", PROVIDER_RATE_LIMITED_PROJECTION),
+    ("provider_timeout", PROVIDER_TIMEOUT_PROJECTION),
+    ("provider_unavailable", PROVIDER_UNAVAILABLE_PROJECTION),
+    ("provider_config_error", PROVIDER_CONFIG_ERROR_PROJECTION),
+    ("provider_usage_limit", PROVIDER_USAGE_LIMIT_PROJECTION),
+    ("provider_billing_required", PROVIDER_BILLING_REQUIRED_PROJECTION),
+    ("provider_safety_refusal", PROVIDER_SAFETY_REFUSAL_PROJECTION),
+    ("provider_busy", PROVIDER_BUSY_PROJECTION),
+    ("provider_first_call", PROVIDER_FIRST_CALL_PROJECTION),
+    ("provider_start_timeout", PROVIDER_START_TIMEOUT_PROJECTION),
+    ("provider_transport", PROVIDER_TRANSPORT_PROJECTION),
+    ("provider_connection", PROVIDER_CONNECTION_PROJECTION),
+    ("provider_model_missing", PROVIDER_MODEL_MISSING_PROJECTION),
+    ("provider_ollama", PROVIDER_OLLAMA_TOOLS_PROJECTION),
+    ("provider_chatgpt_account", PROVIDER_CHATGPT_ACCOUNT_PROJECTION),
+    ("provider_unknown", PROVIDER_UNKNOWN_PROJECTION),
+    ("agent_billing_credits", AGENT_BILLING_CREDITS_PROJECTION),
+    ("agent_billing_spend_limit", AGENT_BILLING_SPEND_PROJECTION),
+    ("agent_billing_usage_limit", AGENT_BILLING_USAGE_PROJECTION),
+    ("agent_billing", AGENT_BILLING_PROJECTION),
+    ("agent_permission_denied", AGENT_PERMISSION_DENIED_PROJECTION),
+    ("agent_credential_expired", AGENT_CREDENTIAL_EXPIRED_PROJECTION),
+];
+
+/// 托管网关的结构化配额码：只保留白名单字段，其余正文整体丢弃。
+const HOSTED_QUOTA_CODES: &[&str] = &[
+    "hosted_ai_allowance_exceeded",
+    "free_chat_limit_exceeded",
+    "free_chat_turn_request_limit_exceeded",
+    "free_plan_hosted_background_disabled",
+    "free_chat_client_update_required",
+    "credits_exhausted",
+    "daily_limit_exceeded",
+    "trial_cost_limit_exceeded",
+    "monthly_cost_limit_exceeded",
+    "daily_cost_limit_exceeded",
+];
+
+static PROJECTION_MODEL_NAME_RE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+static PROJECTION_REQUEST_TOKENS_RE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+static PROJECTION_AVAILABLE_TOKENS_RE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+static PROJECTION_REFUSAL_REASON_RE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+static PROJECTION_STATUS_RE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+
+fn projection_marker(raw: &str) -> Option<&'static str> {
+    KNOWN_PROJECTIONS.iter().find_map(|(marker, projection)| {
+        let rest = raw.strip_prefix(*marker)?;
+        (rest.is_empty() || rest.starts_with(':')).then_some(*projection)
+    })
+}
+
+/// 从可能带一层/两层 JSON 转义的正文里提取白名单字符串字段。
+fn json_string_field(raw: &str, field: &str) -> Option<String> {
+    let unescaped = raw.replace("\\\"", "\"");
+    let pattern = format!(r#""{}"\s*:\s*"([^"\\]{{1,512}})""#, field);
+    let value = regex::Regex::new(&pattern).ok()?.captures(&unescaped)?[1].to_string();
+    Some(value)
+}
+
+fn json_number_field(raw: &str, field: &str) -> Option<u64> {
+    let unescaped = raw.replace("\\\"", "\"");
+    let pattern = format!(r#""{}"\s*:\s*(\d{{1,10}})"#, field);
+    regex::Regex::new(&pattern)
+        .ok()?
+        .captures(&unescaped)?[1]
+        .parse()
+        .ok()
+}
+
+fn safe_project_field(value: &str, allowed: fn(char) -> bool, max: usize) -> Option<String> {
+    (value.len() <= max && value.chars().all(allowed)).then(|| value.to_string())
+}
+
+fn is_screenpipe_billing_url(value: &str) -> bool {
+    ["https://screenpi.pe/account/billing", "https://screenpipe.com/account/billing"]
+        .iter()
+        .any(|prefix| {
+            value
+                .strip_prefix(prefix)
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with('/') || rest.starts_with('?'))
+        })
+}
+
+fn planned_quota_fields(raw: &str) -> Vec<String> {
+    let mut fields = Vec::new();
+    if let Some(value) = json_string_field(raw, "resets_at")
+        .filter(|value| safe_project_field(value, |c| c.is_ascii_alphanumeric() || matches!(c, ':' | 'T' | 'Z' | '.' | '+' | '-'), 40).is_some())
+    {
+        fields.push(format!("\"resets_at\":\"{}\"", value));
+    }
+    if let Some(value) = json_string_field(raw, "required_plan")
+        .filter(|value| safe_project_field(value, |c| c.is_ascii_lowercase() || c == '_', 32).is_some())
+    {
+        fields.push(format!("\"required_plan\":\"{}\"", value));
+    }
+    if let Some(value) = json_string_field(raw, "upgrade_url").filter(|value| is_screenpipe_billing_url(value)) {
+        fields.push(format!("\"upgrade_url\":\"{}\"", value));
+    }
+    if let Some(value) = json_string_field(raw, "tier")
+        .filter(|value| safe_project_field(value, |c| c.is_ascii_lowercase() || c == '_', 32).is_some())
+    {
+        fields.push(format!("\"tier\":\"{}\"", value));
+    }
+    if let Some(value) = json_number_field(raw, "reset_in").filter(|value| *value <= 86_400) {
+        fields.push(format!("\"reset_in\":{}", value));
+    }
+    fields
+}
+
+fn hosted_quota_projection(lower: &str, raw: &str) -> Option<String> {
+    let code = HOSTED_QUOTA_CODES.iter().find(|code| lower.contains(**code))?;
+    let mut fields = vec![format!("\"error\":\"{}\"", code)];
+    fields.extend(planned_quota_fields(raw));
+    // free_plan_hosted_background_disabled / free_chat_client_update_required
+    // 不是速率类拒绝，不附带 429 前缀。
+    if matches!(
+        *code,
+        "free_plan_hosted_background_disabled" | "free_chat_client_update_required"
+    ) {
+        return Some(format!("{{ {} }}", fields.join(",")));
+    }
+    Some(format!("HTTP 429 {{ {} }}", fields.join(",")))
+}
+
+fn model_not_allowed_projection(lower: &str, raw: &str) -> Option<String> {
+    if !lower.contains("model_not_allowed") {
+        return None;
+    }
+    let mut fields = vec!["\"error\":\"model_not_allowed\"".to_string()];
+    fields.extend(
+        planned_quota_fields(raw)
+            .into_iter()
+            .filter(|field| field.starts_with("\"required_plan\"") || field.starts_with("\"upgrade_url\"")),
+    );
+    let mut projected = format!("HTTP 403 {{ {} }}", fields.join(","));
+    let model_re = PROJECTION_MODEL_NAME_RE.get_or_init(|| {
+        regex::Regex::new(r#"(?i)model\s+\\*"([^"\\]{1,64})\\*""#)
+            .expect("static model name regex")
+    });
+    if let Some(name) = model_re.captures(raw).map(|caps| caps[1].to_string()) {
+        projected.push_str(&format!(
+            " Model \"{}\" is not available on Screenpipe Cloud.",
+            name
+        ));
+    }
+    Some(projected)
+}
+
+fn context_overflow_projection(lower: &str, raw: &str) -> Option<String> {
+    const SIGNALS: &[&str] = &[
+        "context_length_exceeded",
+        "exceed_context_size_error",
+        "exceeds the available context size",
+        "context window",
+        "maximum context length",
+        "prompt is too long",
+        "input is too long",
+        "too many tokens",
+    ];
+    if !SIGNALS.iter().any(|signal| lower.contains(signal)) {
+        return None;
+    }
+    let requested = PROJECTION_REQUEST_TOKENS_RE
+        .get_or_init(|| {
+            regex::Regex::new(r"request\s*\(([\d,]+)\s*tokens?\)").expect("static token regex")
+        })
+        .captures(raw)
+        .and_then(|caps| caps[1].replace(',', "").parse::<u64>().ok());
+    let available = PROJECTION_AVAILABLE_TOKENS_RE
+        .get_or_init(|| {
+            regex::Regex::new(r"(?i)(?:available context size|n_ctx)[^\d]*([\d,]+)")
+                .expect("static context regex")
+        })
+        .captures(raw)
+        .and_then(|caps| caps[1].replace(',', "").parse::<u64>().ok());
+    let detail = match (requested, available) {
+        (Some(requested), Some(available)) => format!(
+            "request ({} tokens) exceeds the available context size ({} tokens)",
+            requested, available
+        ),
+        _ => "context window exceeded".to_string(),
+    };
+    Some(format!("provider_context_overflow: {}", detail))
+}
+
+fn safety_refusal_signal(lower: &str) -> bool {
+    lower.contains("content_filter")
+        || lower.contains("content filter")
+        || lower.contains("safety_refusal")
+        || lower.contains("safety refusal")
+        || lower.contains("flagged for possible cybersecurity risk")
+        || PROJECTION_REFUSAL_REASON_RE
+            .get_or_init(|| {
+                regex::Regex::new(r"(?i)(?:finish|stop)[_ ]reason[^\n]{0,80}\brefusal\b")
+                    .expect("static refusal regex")
+            })
+            .is_match(lower)
+}
+
+/// ACP 自有账号的计费/权限/凭据语义保留为受控标识，前端据此给出 agent 专属
+/// 恢复文案；原始正文不保留。非 ACP Provider 映射到通用分类。
+fn acp_billing_marker(lower: &str) -> Option<&'static str> {
+    if lower.contains("credit balance is too low")
+        || lower.contains("insufficient_credits")
+        || lower.contains("insufficient credits")
+        || lower.contains("insufficient_balance")
+        || lower.contains("insufficient balance")
+    {
+        return Some("agent_billing_credits");
+    }
+    if lower.contains("spending_limit_exceeded")
+        || lower.contains("spend_limit_exceeded")
+        || lower.contains("spend limit")
+        || lower.contains("spending limit")
+    {
+        return Some("agent_billing_spend_limit");
+    }
+    if lower.contains("usagelimitexceeded")
+        || lower.contains("usage_limit_exceeded")
+        || lower.contains("usage_limit_reached")
+        || lower.contains("usage limit has been reached")
+        || lower.contains("usage limit reached")
+        || lower.contains("usage limit exceeded")
+    {
+        return Some("agent_billing_usage_limit");
+    }
+    if lower.contains("billing_error") || lower.contains("insufficient_quota") {
+        return Some("agent_billing");
+    }
+    None
+}
+
+fn acp_permission_denied(lower: &str) -> bool {
+    let mentions_permission = lower.contains("not authorized")
+        || lower.contains("unauthorized")
+        || lower.contains("forbidden")
+        || lower.contains("access denied")
+        || lower.contains("not entitled")
+        || lower.contains("no access to")
+        || lower.contains("agent_permission_denied");
+    let mentions_policy = lower.contains("policy")
+        || lower.contains("organization")
+        || lower.contains("organisation")
+        || lower.contains("enterprise")
+        || lower.contains("subscription")
+        || lower.contains("plan does not")
+        || lower.contains("seat")
+        || lower.contains("agent_permission_denied");
+    mentions_permission && mentions_policy
+}
+
+fn acp_credential_expired(lower: &str) -> bool {
+    lower.contains("token expired")
+        || lower.contains("token has expired")
+        || lower.contains("expired token")
+        || lower.contains("credential expired")
+        || lower.contains("session expired")
+        || lower.contains("invalid_grant")
+        || lower.contains("re-authenticate")
+        || lower.contains("reauthenticate")
+        || lower.contains("agent_credential_expired")
+}
+
+fn wait_seconds_from_prose(raw: &str) -> Option<u64> {
+    let lower = raw.to_ascii_lowercase();
+    let index = lower.find("wait ")?;
+    let tail = &lower[index + 5..];
+    let digits: String = tail.chars().take_while(|c| c.is_ascii_digit()).collect();
+    digits.parse().ok().filter(|value| *value > 0 && *value <= 600)
+}
+
+fn provider_status_from(lower: &str) -> Option<&'static str> {
+    PROJECTION_STATUS_RE
+        .get_or_init(|| {
+            regex::Regex::new(r"\b(500|502|503|504)\b").expect("static status regex")
+        })
+        .captures(lower)
+        .map(|caps| match &caps[1] {
+            "500" => "500",
+            "502" => "502",
+            "503" => "503",
+            _ => "504",
+        })
+}
+
+static PROJECTION_AUTH_STATUS_RE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+static PROJECTION_RATE_STATUS_RE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+static PROJECTION_CONFIG_STATUS_RE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+
+fn status_token_matches(
+    slot: &'static std::sync::OnceLock<regex::Regex>,
+    pattern: &'static str,
+    lower: &str,
+) -> bool {
+    slot.get_or_init(|| regex::Regex::new(pattern).expect("static status regex"))
+        .is_match(lower)
+}
+
+fn rate_limit_projection(raw: &str) -> String {
+    let reset_in = json_number_field(raw, "reset_in").filter(|value| *value <= 86_400);
+    let wait = reset_in.or_else(|| wait_seconds_from_prose(raw));
+    let mut projected = String::from("provider_rate_limited: HTTP 429 rate limit");
+    if wait.is_some() {
+        projected.push_str(" exceeded");
+    }
+    if let Some(reset_in) = reset_in {
+        projected.push_str(&format!(", \"reset_in\":{}", reset_in));
+    }
+    if let Some(wait) = wait {
+        projected.push_str(&format!(", wait {} seconds", wait));
+    }
+    projected
+}
+
+fn model_missing_signal(lower: &str) -> bool {
+    lower.contains("model not found")
+        || lower.contains("unknown model")
+        || lower.contains("invalid model")
+        || lower.contains("not a valid model")
+        || lower.contains("does not exist")
+}
+
+fn connection_signal(lower: &str) -> bool {
+    lower.contains("connection error")
+        || lower.contains("failed to fetch")
+        || lower.contains("fetch failed")
+        || lower.contains("socket connection was closed unexpectedly")
+        || lower.contains("econnrefused")
+        || lower.contains("connection refused")
+        || lower.contains("error sending request")
+        || lower.contains("tls handshake")
+        || lower.contains("certificate has expired")
+        || lower.contains("unexpected eof")
+        || lower.contains("unexpectedeof")
+        || lower.contains("could not connect")
+        || lower.contains("unable to connect")
+        || lower.contains("connect error")
+        || lower.contains("network error")
+        || lower.contains("dns error")
+        || lower.contains("enotfound")
+        || lower.contains("etimedout")
+}
+
+fn auth_signal(lower: &str) -> bool {
+    lower.contains("unauthorized")
+        || lower.contains("forbidden")
+        || lower.contains("invalid api key")
+        || lower.contains("invalid_api_key")
+        || lower.contains("incorrect api key")
+        || lower.contains("authentication_error")
+        || lower.contains("invalid token")
+        || lower.contains("token has expired")
+        || lower.contains("authentication token")
+        || status_token_matches(&PROJECTION_AUTH_STATUS_RE, r"\b(401|403)\b", lower)
+}
+
+fn timeout_signal(lower: &str) -> bool {
+    lower.contains("timed out")
+        || lower.contains("timeout")
+        || lower.contains("etimedout")
+        || lower.contains("deadline exceeded")
+        || lower.contains("request took too long")
+}
+
+fn rate_limit_signal(lower: &str) -> bool {
+    lower.contains("rate limit")
+        || lower.contains("rate-limited")
+        || lower.contains("too many requests")
+        || lower.contains("requests per minute")
+        || status_token_matches(&PROJECTION_RATE_STATUS_RE, r"\b429\b", lower)
+}
+
+/// 把一条原始 Provider/Pi 错误正文投影为固定受控文本。
+/// 分类只依据受控本地信号；未知文本整体替换，不做截断式“脱敏”。
+fn project_provider_failure(raw: &str, is_acp: bool) -> String {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return PROVIDER_UNKNOWN_PROJECTION.to_string();
+    }
+    // 已投影文本（stdout/stderr 各带一份）只保留标识对应的固定文案，
+    // 其后的任何正文都不再透传。
+    if let Some(projection) = projection_marker(trimmed) {
+        return projection.to_string();
+    }
+    let lower = trimmed.to_ascii_lowercase();
+
+    if lower.contains("agent is already processing") || lower.contains("already processing a request") {
+        return PROVIDER_BUSY_PROJECTION.to_string();
+    }
+    if lower.contains("acp authentication cancelled") {
+        // 前端该分支按原文匹配，这是受控固定串，不含用户数据。
+        return "ACP authentication cancelled".to_string();
+    }
+    if lower.contains("needs a one-time cli login") {
+        return "needs a one-time CLI login".to_string();
+    }
+    if let Some(rest) = trimmed.strip_prefix("provider_context_overflow:") {
+        let rest_lower = rest.to_ascii_lowercase();
+        return context_overflow_projection(&rest_lower, rest)
+            .unwrap_or_else(|| "provider_context_overflow: context window exceeded".to_string());
+    }
+    if let Some(projected) = hosted_quota_projection(&lower, trimmed) {
+        return projected;
+    }
+    if lower.contains("priced_request_in_flight") {
+        return "priced_request_in_flight".to_string();
+    }
+    if lower.contains("model_not_allowed") {
+        return model_not_allowed_projection(&lower, trimmed)
+            .unwrap_or_else(|| PROVIDER_UNKNOWN_PROJECTION.to_string());
+    }
+    if lower.contains("account_not_in_good_standing") || lower.contains("not in good standing") {
+        return "account_not_in_good_standing".to_string();
+    }
+    if safety_refusal_signal(&lower) {
+        return PROVIDER_SAFETY_REFUSAL_PROJECTION.to_string();
+    }
+    if let Some(projected) = context_overflow_projection(&lower, trimmed) {
+        return projected;
+    }
+    if lower.contains("startswith") {
+        return PROVIDER_FIRST_CALL_PROJECTION.to_string();
+    }
+    if lower.contains("did not start responding within") {
+        return PROVIDER_START_TIMEOUT_PROJECTION.to_string();
+    }
+    if lower.contains("broken pipe")
+        || lower.contains("pi is not running")
+        || lower.contains("pi process has died")
+        || lower.contains("pi not initialized")
+        || lower.contains("pi command queue not initialized")
+        || lower.contains("pi command queue dropped")
+        || lower.contains("pi command queue closed")
+    {
+        return PROVIDER_TRANSPORT_PROJECTION.to_string();
+    }
+    if lower.contains("failed to extract accountid") {
+        return PROVIDER_CHATGPT_ACCOUNT_PROJECTION.to_string();
+    }
+    if lower.contains("does not support tools") {
+        return PROVIDER_OLLAMA_TOOLS_PROJECTION.to_string();
+    }
+    if is_acp {
+        if let Some(marker) = acp_billing_marker(&lower) {
+            return projection_marker(marker)
+                .unwrap_or(PROVIDER_UNKNOWN_PROJECTION)
+                .to_string();
+        }
+        if acp_permission_denied(&lower) {
+            return AGENT_PERMISSION_DENIED_PROJECTION.to_string();
+        }
+        if acp_credential_expired(&lower) {
+            return AGENT_CREDENTIAL_EXPIRED_PROJECTION.to_string();
+        }
+    } else if let Some(marker) = acp_billing_marker(&lower) {
+        return match marker {
+            "agent_billing_usage_limit" => PROVIDER_USAGE_LIMIT_PROJECTION.to_string(),
+            _ => PROVIDER_BILLING_REQUIRED_PROJECTION.to_string(),
+        };
+    }
+    if lower.contains("usage limit has been reached") {
+        return PROVIDER_USAGE_LIMIT_PROJECTION.to_string();
+    }
+    if model_missing_signal(&lower) {
+        return PROVIDER_MODEL_MISSING_PROJECTION.to_string();
+    }
+    if auth_signal(&lower) {
+        return PROVIDER_AUTH_FAILED_PROJECTION.to_string();
+    }
+    if rate_limit_signal(&lower) {
+        return rate_limit_projection(trimmed);
+    }
+    if timeout_signal(&lower) {
+        return PROVIDER_TIMEOUT_PROJECTION.to_string();
+    }
+    if let Some(status) = provider_status_from(&lower) {
+        return format!("provider_unavailable: HTTP {} service unavailable", status);
+    }
+    if lower.contains("overloaded")
+        || lower.contains("service unavailable")
+        || lower.contains("temporarily unavailable")
+        || lower.contains("unavailable")
+    {
+        return PROVIDER_UNAVAILABLE_PROJECTION.to_string();
+    }
+    if status_token_matches(&PROJECTION_CONFIG_STATUS_RE, r"\b(400|404|422)\b", &lower) {
+        return PROVIDER_CONFIG_ERROR_PROJECTION.to_string();
+    }
+    if connection_signal(&lower) {
+        return PROVIDER_CONNECTION_PROJECTION.to_string();
+    }
+    PROVIDER_UNKNOWN_PROJECTION.to_string()
+}
+
+fn project_error_fields(
+    object: &mut serde_json::Map<String, Value>,
+    keys: &[&str],
+    is_acp: bool,
+) -> bool {
+    let mut changed = false;
+    for key in keys {
+        let Some(value) = object.get_mut(*key) else {
+            continue;
+        };
+        let Some(raw) = value.as_str() else {
+            continue;
+        };
+        let projected = project_provider_failure(raw, is_acp);
+        if projected != raw {
+            *value = Value::String(projected);
+            changed = true;
+        }
+    }
+    changed
+}
+
+/// 只投影已确认的失败事件字段；成功事件、文本流、工具结果与队列生命周期
+/// 字段保持原样。返回是否有字段被替换。
+fn project_failure_event(event: &mut Value, is_acp: bool) -> bool {
+    let event_type = event
+        .get("type")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_string();
+    let Some(object) = event.as_object_mut() else {
+        return false;
+    };
+    match event_type.as_str() {
+        "error" | "auto_retry_start" | "auto_retry_end" => {
+            let mut changed = project_error_fields(
+                object,
+                &["errorMessage", "finalError", "message", "error"],
+                is_acp,
+            );
+            if let Some(inner) = object.get_mut("message").and_then(Value::as_object_mut) {
+                changed |= project_error_fields(inner, &["errorMessage", "error"], is_acp);
+            }
+            changed
+        }
+        "message_start" | "message_end" => {
+            let Some(message) = object.get_mut("message").and_then(Value::as_object_mut) else {
+                return false;
+            };
+            if message.get("stopReason").and_then(Value::as_str) != Some("error") {
+                return false;
+            }
+            project_error_fields(message, &["errorMessage", "error"], is_acp)
+        }
+        "message_update" => {
+            let Some(inner) = object
+                .get_mut("assistantMessageEvent")
+                .and_then(Value::as_object_mut)
+            else {
+                return false;
+            };
+            if inner.get("type").and_then(Value::as_str) != Some("error") {
+                return false;
+            }
+            project_error_fields(inner, &["error"], is_acp)
+        }
+        "agent_end" => {
+            let Some(messages) = object.get_mut("messages").and_then(Value::as_array_mut) else {
+                return false;
+            };
+            let mut changed = false;
+            for message in messages {
+                let Some(fields) = message.as_object_mut() else {
+                    continue;
+                };
+                if fields.get("stopReason").and_then(Value::as_str) != Some("error") {
+                    continue;
+                }
+                changed |= project_error_fields(fields, &["errorMessage", "error"], is_acp);
+            }
+            changed
+        }
+        "response" => {
+            if object.get("success").and_then(Value::as_bool) != Some(false)
+                && !object.contains_key("error")
+            {
+                return false;
+            }
+            project_error_fields(object, &["error"], is_acp)
+        }
+        _ => false,
     }
 }
 use std::ffi::OsString;
@@ -896,6 +1529,20 @@ pub struct PiManager {
     /// Hash of the spawn-time inputs. Multiple WebViews can request the same
     /// session concurrently; identical starts must reuse the live child.
     launch_fingerprint: Option<u64>,
+    /// 启动时由可信 Rust 调用方指定的内部用途。运行期投递据此拒绝交互入口
+    /// 复用后台留下的 runtime；停止时清除。
+    start_scope: Option<PiStartScope>,
+    /// 通过准入后实际使用的 Provider 配置快照。运行期再对照当前设置复用同
+    /// 一准入；不改写持久化用途，停止时清除。
+    provider_snapshot: Option<PiProviderConfig>,
+    /// 启动 token 的摘要，供 `pi_set_model` 成功后在不保留原 token 的前提下
+    /// 重算复用指纹。
+    token_digest: Option<u64>,
+    /// 当前 runtime 的实例身份，启动时分配、停止时清零。热切命令返回后
+    /// 只有身份仍一致才能更新记录，避免旧请求污染已停止或重建的 session。
+    runtime_id: u64,
+    /// 串行化同一 session 的热切请求，保证命令完成顺序与身份更新顺序一致。
+    set_model_guard: Arc<tokio::sync::Mutex<()>>,
     last_activity: std::time::Instant,
     /// Guard: ensures only one `pi_terminated` event is emitted per session.
     terminated_emitted: Arc<AtomicBool>,
@@ -958,6 +1605,11 @@ impl PiManager {
             is_acp: false,
             project_dir: None,
             launch_fingerprint: None,
+            start_scope: None,
+            provider_snapshot: None,
+            token_digest: None,
+            runtime_id: 0,
+            set_model_guard: Arc::new(tokio::sync::Mutex::new(())),
             last_activity: std::time::Instant::now(),
             terminated_emitted: Arc::new(AtomicBool::new(false)),
             pending_responses: Arc::new(std::sync::Mutex::new(HashMap::new())),
@@ -1079,6 +1731,10 @@ impl PiManager {
         self.project_dir = None;
         self.conversation_sync = PiConversationSync::new();
         self.launch_fingerprint = None;
+        self.start_scope = None;
+        self.provider_snapshot = None;
+        self.token_digest = None;
+        self.runtime_id = 0;
         self.starting = false;
         self.release_when_idle = false;
         // Drop all pending response channels so waiting callers get an error
@@ -2152,29 +2808,61 @@ fn context_window_tokens(max_context_chars: Option<i32>) -> Option<i32> {
         .map(|value| value.saturating_add(3) / 4)
 }
 
+/// 去掉 system prompt 中随构建时刻变化的行，避免并发的相同配置被误判成更新。
+fn normalized_pi_system_prompt(prompt: Option<String>) -> Option<String> {
+    // buildSystemPrompt adds exact wall-clock lines. Home and standalone
+    // Chat build those a few milliseconds apart, but that is not a real
+    // configuration change and must not churn the shared Pi child.
+    prompt.map(|prompt| {
+        prompt
+            .lines()
+            .filter(|line| {
+                !line.starts_with("Current time: ") && !line.starts_with("User's local time: ")
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    })
+}
+
+/// 启动 token 的稳定摘要；只用于指纹，不保留原始凭据。
+fn pi_token_digest(user_token: Option<&str>) -> Option<u64> {
+    user_token.map(|token| {
+        let mut hasher = DefaultHasher::new();
+        token.hash(&mut hasher);
+        hasher.finish()
+    })
+}
+
+fn pi_scope_tag(scope: PiStartScope) -> u8 {
+    match scope {
+        PiStartScope::UserPreset => 0,
+        PiStartScope::LegacyBackground => 1,
+    }
+}
+
+/// 每次 Pi runtime 启动分配新的非零身份；0 表示当前没有运行实例。
+static NEXT_PI_RUNTIME_ID: std::sync::atomic::AtomicU64 =
+    std::sync::atomic::AtomicU64::new(1);
+
+fn next_pi_runtime_id() -> u64 {
+    NEXT_PI_RUNTIME_ID.fetch_add(1, Ordering::Relaxed)
+}
+
 fn pi_launch_fingerprint(
     project_dir: &str,
-    user_token: Option<&str>,
+    token_digest: Option<u64>,
     provider_config: Option<&PiProviderConfig>,
+    scope: PiStartScope,
 ) -> u64 {
     let mut hasher = DefaultHasher::new();
     project_dir.hash(&mut hasher);
-    user_token.hash(&mut hasher);
+    token_digest.hash(&mut hasher);
+    // 用途与桌面派发策略共同决定复用身份：后台留下的 runtime 不能被交互启动
+    // 当作同一配置复用。
+    pi_scope_tag(scope).hash(&mut hasher);
     if let Some(config) = provider_config {
-        // buildSystemPrompt adds exact wall-clock lines. Home and standalone
-        // Chat build those a few milliseconds apart, but that is not a real
-        // configuration change and must not churn the shared Pi child.
-        let normalized_system_prompt = config.system_prompt.as_deref().map(|prompt| {
-            prompt
-                .lines()
-                .filter(|line| {
-                    !line.starts_with("Current time: ") && !line.starts_with("User's local time: ")
-                })
-                .collect::<Vec<_>>()
-                .join("\n")
-        });
         let normalized = PiProviderConfig {
-            system_prompt: normalized_system_prompt,
+            system_prompt: normalized_pi_system_prompt(config.system_prompt.clone()),
             ..config.clone()
         };
         // PiProviderConfig isn't `Hash` (its ACP agent config carries an
@@ -2339,18 +3027,8 @@ async fn build_models_json_with_api_url(
         let protocol = connection_id.map(|_| config.protocol.as_deref().unwrap_or(""));
 
         if let Some(provider_name) = provider_name {
-            let base_url = if connection_id.is_some() {
-                config.url.clone()
-            } else if config.provider == "native-ollama" && config.url.is_empty() {
-                "http://localhost:11434/v1".to_string()
-            } else if config.provider == "openai-chatgpt" {
-                "https://chatgpt.com/backend-api".to_string()
-            } else if config.provider == "anthropic" && config.url.is_empty() {
-                "https://api.anthropic.com".to_string()
-            } else if config.provider == "openai" && config.url.is_empty() {
-                "https://api.openai.com/v1".to_string()
-            } else {
-                config.url.clone()
+            let Ok(base_url) = resolved_pi_endpoint(config) else {
+                return json!({"providers": providers_map});
             };
 
             if base_url.is_empty() {
@@ -2474,11 +3152,7 @@ async fn build_models_json_with_api_url(
                     "apiKey": api_key,
                     "models": [ serde_json::Value::Object(model_def) ]
                 });
-                if matches!(
-                    protocol,
-                    Some("openai-completions") | Some("gemini")
-                ) || (protocol.is_none() && provider_name == "custom")
-                {
+                if pi_uses_custom_provider_compat(config) {
                     apply_custom_provider_compat(&mut user_provider);
                 }
 
@@ -2494,6 +3168,7 @@ async fn build_models_json_with_api_url(
 async fn ensure_pi_config(
     user_token: Option<&str>,
     provider_config: Option<&PiProviderConfig>,
+    preserve_screenpipe_auth: bool,
 ) -> Result<(), String> {
     let config_dir = get_pi_config_dir()?;
     std::fs::create_dir_all(&config_dir)
@@ -2543,11 +3218,56 @@ async fn ensure_pi_config(
     // before a chat process starts.
     ensure_required_pi_extension_setting()?;
 
-    // -- auth.json: merge screenpipe token, preserve other providers --
+    // -- auth.json: 合并而非覆盖，保留其他 Provider --
     let auth_path = config_dir.join("auth.json");
+    merge_pi_auth_file(&auth_path, user_token, preserve_screenpipe_auth)?;
+
+    info!("Pi config merged at {:?}", models_path);
+    Ok(())
+}
+
+/// 合并 auth.json。`preserve_screenpipe_auth` 为 true 时（桌面 raw Pi）不新增、
+/// 不删除、不改写 `screenpipe` 条目，只把其他 Provider 的旧凭据升级为 pi
+/// 0.83 能识别的带标签形状；显式退出登录仍走
+/// `clear_screenpipe_auth_token_files`。
+fn merge_pi_auth_file(
+    auth_path: &Path,
+    user_token: Option<&str>,
+    preserve_screenpipe_auth: bool,
+) -> Result<(), String> {
+    if preserve_screenpipe_auth {
+        if !auth_path.exists() {
+            return Ok(());
+        }
+        let content = std::fs::read_to_string(auth_path)
+            .map_err(|e| format!("Failed to read pi auth: {}", e))?;
+        let original: serde_json::Value =
+            serde_json::from_str(&content).unwrap_or_else(|_| json!({}));
+        let mut auth = original.clone();
+        screenpipe_core::agents::pi::upgrade_legacy_pi_credentials(&mut auth);
+        if let Some(obj) = auth.as_object_mut() {
+            match original.get("screenpipe") {
+                Some(value) => {
+                    obj.insert("screenpipe".to_string(), value.clone());
+                }
+                None => {
+                    obj.remove("screenpipe");
+                }
+            }
+        }
+        if auth != original {
+            let auth_str = serde_json::to_string_pretty(&auth)
+                .map_err(|e| format!("Failed to serialize auth: {}", e))?;
+            std::fs::write(auth_path, auth_str)
+                .map_err(|e| format!("Failed to write pi auth: {}", e))?;
+            harden_secret_file(auth_path);
+        }
+        return Ok(());
+    }
+
     if let Some(token) = user_token.filter(|token| !token.is_empty()) {
         let mut auth: serde_json::Value = if auth_path.exists() {
-            let content = std::fs::read_to_string(&auth_path).unwrap_or_default();
+            let content = std::fs::read_to_string(auth_path).unwrap_or_default();
             serde_json::from_str(&content).unwrap_or_else(|_| json!({}))
         } else {
             json!({})
@@ -2567,14 +3287,12 @@ async fn ensure_pi_config(
 
         let auth_str = serde_json::to_string_pretty(&auth)
             .map_err(|e| format!("Failed to serialize auth: {}", e))?;
-        std::fs::write(&auth_path, auth_str)
+        std::fs::write(auth_path, auth_str)
             .map_err(|e| format!("Failed to write pi auth: {}", e))?;
-        harden_secret_file(&auth_path);
+        harden_secret_file(auth_path);
     } else {
-        remove_screenpipe_auth_from_path(&auth_path)?;
+        remove_screenpipe_auth_from_path(auth_path)?;
     }
-
-    info!("Pi config merged at {:?}", models_path);
     Ok(())
 }
 
@@ -2713,6 +3431,7 @@ pub async fn pi_start(
         user_token,
         provider_config,
         coding_workspace,
+        PiStartScope::UserPreset,
     )
     .await
 }
@@ -2744,13 +3463,22 @@ pub async fn pi_start_and_prompt(
         user_token,
         provider_config,
         coding_workspace,
+        PiStartScope::UserPreset,
     )
     .await?;
     if !started.running {
         return Err("Pi did not start".to_string());
     }
-    let request_id =
-        pi_prompt_inner(&app, state.inner(), &session_id, message, None, None).await?;
+    let request_id = pi_prompt_inner(
+        &app,
+        state.inner(),
+        &session_id,
+        message,
+        None,
+        None,
+        PiStartScope::UserPreset,
+    )
+    .await?;
     info!(
         "pi_start_and_prompt stage=prompt_accepted session='{}' request_id='{}'",
         session_id, request_id
@@ -2771,8 +3499,9 @@ fn kill_orphan_pi_processes(managed_alive: bool) {
     // isolated in dev, but this is process-wide, so an isolated build skips it
     // rather than reaching into another instance. Cost is a stale dev Pi child
     // surviving a dev crash; killing production's agent mid-turn is worse.
-    if crate::dev_isolation::is_active() {
-        debug!("dev isolation active, skipping machine-wide Pi orphan cleanup");
+    // E2E 与生产实例可以同时运行；测试进程不能清理本轮未启动的 Pi。
+    if cfg!(feature = "e2e") || crate::dev_isolation::is_active() {
+        debug!("isolated app, skipping machine-wide Pi orphan cleanup");
         return;
     }
 
@@ -2840,17 +3569,277 @@ pub(crate) const NO_PRESET_CONFIGURED: &str =
 const PRESET_WITHOUT_MODEL: &str =
     "This AI connection has no model. Select a model in Settings → AI presets.";
 
-fn resolve_pi_selection(config: Option<&PiProviderConfig>) -> Result<(String, String), String> {
+/// 用途只由可信 Rust 调用方指定，不提供 Provider 准入豁免。
+#[derive(Clone, Copy)]
+pub(crate) enum PiStartScope {
+    UserPreset,
+    LegacyBackground,
+}
+
+fn resolve_pi_selection(
+    config: Option<&PiProviderConfig>,
+    scope: PiStartScope,
+) -> Result<(String, String), String> {
     let config = config.ok_or(NO_PRESET_CONFIGURED)?;
     if uses_acp_backend(Some(config)) {
         return Ok(("acp".to_string(), config.model.clone()));
     }
+    validate_desktop_pi_provider(Some(config), &desktop_pi_gateway_origins()?, scope)?;
     let provider = pi_registry_provider(config)?;
-    if config.model.trim().is_empty() {
-        return Err(PRESET_WITHOUT_MODEL.to_string());
-    }
     let model = resolve_pi_model(&config.model, &provider);
     Ok((provider, model))
+}
+
+/// 原生构造和准入共用连接/启用模型解析，绑定失效绝不读取旧字段。
+pub(crate) fn pi_config_for_preset(
+    mut config: PiProviderConfig,
+    preset: &crate::store::AIPreset,
+    settings: &crate::store::SettingsStore,
+) -> Result<PiProviderConfig, String> {
+    if uses_acp_backend(Some(&config)) {
+        return Ok(config);
+    }
+    let Some(connection_id) = preset.connection_id.as_deref().map(str::trim)
+        .filter(|id| !id.is_empty()) else {
+        return Ok(config);
+    };
+    if matches!(
+        preset.provider.as_deref().and_then(AIProviderType::from_wire_name),
+        Some(AIProviderType::ScreenpipeCloud | AIProviderType::Pi)
+    ) {
+        return Err(HOSTED_PRESET_WITHOUT_CONNECTION.into());
+    }
+    let connection = settings.ai_connections.iter()
+        .find(|connection| connection.id == connection_id)
+        .ok_or("missing_connection: Choose a connection in Settings → AI connections.")?;
+    if connection.endpoint.trim().is_empty() {
+        return Err("missing_endpoint: Set the Base URL in Settings → AI connections.".into());
+    }
+    let model = connection.models.iter()
+        .find(|model| model.id == preset.model.trim())
+        .ok_or("missing_model: Choose a model in Settings → AI presets.")?;
+    if !model.enabled {
+        return Err("disabled_model: Enable the selected model in Settings → AI connections.".into());
+    }
+    config.connection_id = Some(connection.id.clone());
+    config.protocol = Some(connection.protocol.as_wire_name().into());
+    config.url = connection.endpoint.clone();
+    config.api_key = connection.api_key.clone();
+    config.model = model.id.clone();
+    config.max_tokens = model.max_tokens.unwrap_or(preset.max_tokens);
+    config.max_context_chars = Some(model.max_context_chars.unwrap_or(preset.max_context_chars));
+    Ok(config)
+}
+
+fn validate_pi_connection_snapshot(
+    config: &PiProviderConfig,
+    settings: &crate::store::SettingsStore,
+) -> Result<(), String> {
+    if uses_acp_backend(Some(config)) {
+        return Ok(());
+    }
+    let Some(connection_id) = pi_config_connection_id(config) else {
+        return Ok(());
+    };
+    let connection = settings.ai_connections.iter()
+        .find(|connection| connection.id == connection_id)
+        .ok_or("missing_connection: Choose a connection in Settings → AI connections.")?;
+    if connection.endpoint.trim().is_empty() {
+        return Err("missing_endpoint: Set the Base URL in Settings → AI connections.".into());
+    }
+    let model = connection.models.iter()
+        .find(|model| model.id == config.model)
+        .ok_or("missing_model: Choose a model in Settings → AI presets.")?;
+    if !model.enabled {
+        return Err("disabled_model: Enable the selected model in Settings → AI connections.".into());
+    }
+    let mismatch = "AI_CONNECTION_CHANGED: Reload the selected AI preset before starting AI.";
+    let same_endpoint = url::Url::parse(config.url.trim()).ok()
+        .zip(url::Url::parse(connection.endpoint.trim()).ok())
+        .is_some_and(|(requested, saved)| requested == saved);
+    if config.protocol.as_deref() != Some(connection.protocol.as_wire_name())
+        || !same_endpoint
+        || config.api_key.as_deref().unwrap_or("") != connection.api_key.as_deref().unwrap_or("")
+    {
+        return Err(mismatch.into());
+    }
+    let mut hosted_only = false;
+    for preset in settings.ai_presets.iter().filter(|preset| {
+        preset.connection_id.as_deref().map(str::trim) == Some(connection_id)
+            && preset.model.trim() == config.model
+    }) {
+        match pi_config_for_preset(config.clone(), preset, settings) {
+            Ok(expected) if expected.max_tokens == config.max_tokens
+                && expected.max_context_chars == config.max_context_chars => return Ok(()),
+            Err(error) if error == HOSTED_PRESET_WITHOUT_CONNECTION => hosted_only = true,
+            _ => {}
+        }
+    }
+    Err(if hosted_only { HOSTED_PRESET_WITHOUT_CONNECTION } else { mismatch }.into())
+}
+
+fn validate_pi_start_snapshot(
+    config: Option<&PiProviderConfig>,
+    settings: &crate::store::SettingsStore,
+    origins: &[url::Url],
+    scope: PiStartScope,
+) -> Result<(String, String), String> {
+    let config = config.ok_or(NO_PRESET_CONFIGURED)?;
+    if uses_acp_backend(Some(config)) {
+        return Ok(("acp".into(), config.model.clone()));
+    }
+    validate_desktop_pi_provider(Some(config), origins, scope)?;
+    validate_pi_connection_snapshot(config, settings)?;
+    let provider = pi_registry_provider(config)?;
+    let model = resolve_pi_model(&config.model, &provider);
+    Ok((provider, model))
+}
+
+pub(crate) fn validate_background_ai_start(
+    config: &PiProviderConfig,
+    settings: &crate::store::SettingsStore,
+) -> Result<(), String> {
+    let origins = if uses_acp_backend(Some(config)) { Vec::new() } else { desktop_pi_gateway_origins()? };
+    validate_pi_start_snapshot(Some(config), settings, &origins, PiStartScope::LegacyBackground).map(|_| ())
+}
+
+fn desktop_pi_gateway_origins() -> Result<Vec<url::Url>, String> {
+    [
+        crate::config::SCREENPIPE_AI_GATEWAY_URL.to_string(),
+        crate::config::screenpipe_ai_gateway_url()?,
+    ]
+    .iter()
+    .map(|endpoint| {
+        url::Url::parse(endpoint).map_err(|_| {
+            "AI_GATEWAY_CONFIG_INVALID: The AI gateway configuration is invalid.".to_string()
+        })
+    })
+    .collect()
+}
+
+fn pi_uses_custom_provider_compat(config: &PiProviderConfig) -> bool {
+    if pi_config_connection_id(config).is_some() {
+        matches!(config.protocol.as_deref(), Some("openai-completions" | "gemini"))
+    } else {
+        config.provider == "custom"
+    }
+}
+
+/// 默认值与既有 API 别名统一解析，准入和 models.json 不得使用不同目标。
+fn resolved_pi_endpoint(config: &PiProviderConfig) -> Result<String, String> {
+    let endpoint = config.url.trim();
+    let endpoint = if pi_config_connection_id(config).is_some() {
+        endpoint
+    } else {
+        match config.provider.as_str() {
+            "openai-chatgpt" => "https://chatgpt.com/backend-api",
+            "openai" if endpoint.is_empty() => "https://api.openai.com/v1",
+            "anthropic" if endpoint.is_empty() => "https://api.anthropic.com",
+            "native-ollama" if endpoint.is_empty() => "http://localhost:11434/v1",
+            "custom" if endpoint.is_empty() => return Err(CUSTOM_PRESET_WITHOUT_URL.into()),
+            _ => endpoint,
+        }
+    };
+    let mut provider = json!({"baseUrl": endpoint});
+    if pi_uses_custom_provider_compat(config) {
+        apply_custom_provider_compat(&mut provider);
+    }
+    let endpoint = provider["baseUrl"].as_str().ok_or(CUSTOM_PRESET_WITHOUT_URL)?;
+    validate_pi_connection_endpoint(endpoint)?;
+    Ok(endpoint.to_string())
+}
+
+/// 纯准入检查；用途和组织模式均不能豁免 raw Pi 的托管目标禁令。
+/// `pub(crate)` 供 broker 内联测试核验“启动/投递前拒绝”与解析使用同一准入。
+pub(crate) fn validate_desktop_pi_provider(
+    config: Option<&PiProviderConfig>,
+    forbidden_gateway_origins: &[url::Url],
+    _scope: PiStartScope,
+) -> Result<(), String> {
+    let config = config.ok_or(NO_PRESET_CONFIGURED)?;
+    if uses_acp_backend(Some(config)) {
+        return Ok(());
+    }
+    pi_registry_provider(config)?;
+    if config.model.trim().is_empty() {
+        return Err(PRESET_WITHOUT_MODEL.into());
+    }
+    let endpoint = url::Url::parse(&resolved_pi_endpoint(config)?)
+        .map_err(|_| CUSTOM_PRESET_WITHOUT_URL.to_string())?;
+    if forbidden_gateway_origins
+        .iter()
+        .any(|gateway| gateway.origin() == endpoint.origin())
+    {
+        return Err(HOSTED_PRESET_WITHOUT_CONNECTION.into());
+    }
+    if pi_config_connection_id(config).is_some()
+        && matches!(config.protocol.as_deref(), Some("anthropic-messages" | "gemini"))
+        && config.api_key.as_deref().is_none_or(|key| key.trim().is_empty())
+    {
+        return Err("missing_credential: Add an API key in Settings → AI connections.".into());
+    }
+    Ok(())
+}
+
+pub(crate) const AI_SESSION_RESTART_REQUIRED: &str =
+    "AI_SESSION_RESTART_REQUIRED: This chat is running on an older or background configuration. Reopen the chat before sending a message.";
+
+/// 交互入口（UserPreset）只能投递到同样以 UserPreset 启动的 raw Pi 会话；
+/// 可信后台可向已有会话投递。ACP 保留原运行期语义，不套 raw Pi 的用途规则。
+fn running_session_scope_check(
+    manager_scope: Option<PiStartScope>,
+    is_acp: bool,
+    incoming_scope: Option<PiStartScope>,
+) -> Result<(), String> {
+    if is_acp {
+        return Ok(());
+    }
+    if let Some(incoming) = incoming_scope {
+        if matches!(incoming, PiStartScope::UserPreset)
+            && !matches!(manager_scope, Some(PiStartScope::UserPreset))
+        {
+            return Err(AI_SESSION_RESTART_REQUIRED.into());
+        }
+    }
+    Ok(())
+}
+
+/// 运行期投递前的身份与配置再准入：先核对用途，再用当前设置对会话启动
+/// 快照复用同一 Provider 检查。遗留 Cloud runtime 或失效连接在入队前失败，
+/// 不把交互消息送给后台留下的 runtime。`incoming_scope = None` 只做配置再检，
+/// 供提升既有队列项时复用。
+fn validate_running_session_admission(
+    manager: &PiManager,
+    incoming_scope: Option<PiStartScope>,
+) -> Result<(), String> {
+    if manager.is_acp || uses_acp_backend(manager.provider_snapshot.as_ref()) {
+        return Ok(());
+    }
+    running_session_scope_check(manager.start_scope, manager.is_acp, incoming_scope)?;
+    let settings = crate::store::SettingsStore::for_ai_admission()?;
+    let origins = desktop_pi_gateway_origins()?;
+    validate_pi_start_snapshot(
+        manager.provider_snapshot.as_ref(),
+        &settings,
+        &origins,
+        manager.start_scope.unwrap_or(PiStartScope::UserPreset),
+    )?;
+    Ok(())
+}
+
+/// `pi_set_model` 只允许 provider/model 热切；endpoint、key、protocol、prompt、
+/// limits、allowed tools 与 ACP 配置变化必须完整更新/重启，不能被单条
+/// `set_model` 吞掉。`resume_session_id` 是重连细节，不参与比较。
+fn pi_spawn_time_fields_equal(a: &PiProviderConfig, b: &PiProviderConfig) -> bool {
+    fn canonical(config: &PiProviderConfig) -> PiProviderConfig {
+        let mut config = config.clone();
+        config.provider.clear();
+        config.model.clear();
+        config.resume_session_id = None;
+        config.system_prompt = normalized_pi_system_prompt(config.system_prompt);
+        config
+    }
+    serde_json::to_value(canonical(a)).ok() == serde_json::to_value(canonical(b)).ok()
 }
 
 async fn stop_chat_session_for_clear(
@@ -2892,6 +3881,19 @@ fn pi_connection_env_prefix(connection_id: &str) -> String {
     format!("SP_CONN_{}", pi_connection_hash8(connection_id).to_uppercase())
 }
 
+/// 无 key 本地连接的内部非秘密占位值。
+///
+/// Pi 对 models.json 的 `$SP_CONN_*_API_KEY` 在 env 未定义时会拒绝解析，
+/// 允许无 key 的本地端点因此连一次请求都发不出去。占位值只用于完成
+/// provider 装配；它不是用户凭据，也不写入 auth.json。真实 BYOK key 永远优先。
+const LOCAL_NO_KEY_PLACEHOLDER: &str = "screenpipe-local-no-key";
+
+fn pi_connection_api_key_env(api_key: Option<&str>) -> &str {
+    api_key
+        .filter(|key| !key.trim().is_empty())
+        .unwrap_or(LOCAL_NO_KEY_PLACEHOLDER)
+}
+
 /// 连接 endpoint 必须是带 host 的 http(s) URL；空值或非法值 fail closed。
 fn validate_pi_connection_endpoint(url: &str) -> Result<(), String> {
     let valid_url = url::Url::parse(url).is_ok_and(|endpoint| {
@@ -2915,10 +3917,8 @@ fn pi_connection_route(connection_id: &str, protocol: Option<&str>) -> Result<St
         "" => {
             return Err("This AI connection is missing its protocol. Pick one in Settings → AI connections.".to_string())
         }
-        other => {
-            return Err(format!(
-                "This AI connection uses an unsupported protocol ('{other}'). Pick a supported protocol in Settings → AI connections."
-            ))
+        _ => {
+            return Err("unsupported_protocol: Pick a supported protocol in Settings → AI connections.".into())
         }
     };
     Ok(format!("{prefix}-{}", pi_connection_hash8(connection_id)))
@@ -2940,6 +3940,12 @@ fn pi_connection_route(connection_id: &str, protocol: Option<&str>) -> Result<St
 /// on an account that already had the plan. Fail loudly instead of silently
 /// spending someone's hosted allowance on a model id that cannot exist.
 fn pi_registry_provider(config: &PiProviderConfig) -> Result<String, String> {
+    if matches!(
+        AIProviderType::from_wire_name(&config.provider),
+        Some(AIProviderType::ScreenpipeCloud | AIProviderType::Pi)
+    ) {
+        return Err(HOSTED_PRESET_WITHOUT_CONNECTION.into());
+    }
     if let Some(connection_id) = pi_config_connection_id(config) {
         validate_pi_connection_endpoint(&config.url)?;
         return pi_connection_route(connection_id, config.protocol.as_deref());
@@ -2949,13 +3955,15 @@ fn pi_registry_provider(config: &PiProviderConfig) -> Result<String, String> {
 
 /// 旧 provider 字段到 Pi registry 名称的映射。
 fn pi_legacy_registry_provider(provider: &str, url: &str) -> Result<&'static str, String> {
-    Ok(match provider {
-        "openai" => "openai-byok",
-        "openai-chatgpt" => "openai-chatgpt",
-        "native-ollama" => "ollama",
-        "anthropic" => "anthropic-byok",
-        "custom" if url.trim().is_empty() => return Err(CUSTOM_PRESET_WITHOUT_URL.to_string()),
-        "custom" => {
+    Ok(match AIProviderType::from_wire_name(provider) {
+        Some(AIProviderType::OpenAI) => "openai-byok",
+        Some(AIProviderType::OpenAIChatGPT) => "openai-chatgpt",
+        Some(AIProviderType::NativeOllama) => "ollama",
+        Some(AIProviderType::Anthropic) => "anthropic-byok",
+        Some(AIProviderType::Custom) if url.trim().is_empty() => {
+            return Err(CUSTOM_PRESET_WITHOUT_URL.to_string());
+        }
+        Some(AIProviderType::Custom) => {
             let valid_url = url::Url::parse(url).is_ok_and(|endpoint| {
                 matches!(endpoint.scheme(), "http" | "https") && endpoint.host_str().is_some()
             });
@@ -2964,9 +3972,12 @@ fn pi_legacy_registry_provider(provider: &str, url: &str) -> Result<&'static str
             }
             "custom"
         },
-        "acp" => return Err(ACP_PRESET_WITHOUT_BACKEND.to_string()),
-        "screenpipe-cloud" | "pi" => return Err(HOSTED_PRESET_WITHOUT_CONNECTION.to_string()),
-        _ => return Err(HOSTED_PRESET_WITHOUT_CONNECTION.to_string()),
+        Some(AIProviderType::Acp) => return Err(ACP_PRESET_WITHOUT_BACKEND.to_string()),
+        Some(AIProviderType::ScreenpipeCloud | AIProviderType::Pi) => {
+            return Err(HOSTED_PRESET_WITHOUT_CONNECTION.to_string());
+        }
+        None if provider.trim().is_empty() => return Err(NO_PRESET_CONFIGURED.into()),
+        None => return Err("unsupported_provider: Choose a supported AI connection in Settings → AI presets.".into()),
     })
 }
 
@@ -3039,7 +4050,7 @@ fn resolve_pi_model(requested: &str, provider: &str) -> String {
 const MAX_PI_SESSIONS: usize = 20;
 
 /// Core Pi start logic — callable from both Tauri commands and Rust boot code.
-pub async fn pi_start_inner(
+pub(crate) async fn pi_start_inner(
     app: AppHandle,
     state: &PiState,
     session_id: &str,
@@ -3047,13 +4058,21 @@ pub async fn pi_start_inner(
     user_token: Option<String>,
     provider_config: Option<PiProviderConfig>,
     coding_workspace: Option<crate::coding_workspace::CodingWorkspaceLaunch>,
+    scope: PiStartScope,
 ) -> Result<PiInfo, String> {
     info!("pi_start stage=requested session='{}'", session_id);
     if crate::search_only::is_active() {
         return Err("Open Screenpipe before starting an agent.".into());
     }
-    // 配置拒绝先于会话复用、凭据落盘和扩展安装。
-    let (pi_provider, pi_model) = resolve_pi_selection(provider_config.as_ref())?;
+    // 启动已初始化设置；准入不重建 store，也不触发 sanitize 回写。
+    let settings = crate::store::SettingsStore::for_ai_admission()?;
+    let origins = if uses_acp_backend(provider_config.as_ref()) {
+        Vec::new()
+    } else {
+        desktop_pi_gateway_origins()?
+    };
+    let (pi_provider, pi_model) =
+        validate_pi_start_snapshot(provider_config.as_ref(), &settings, &origins, scope)?;
     let assistant_context = if session_id.starts_with("__title:workflow-assistant-") {
         Some(crate::workflows_runtime::assistant_agent_context(&app).await?)
     } else { None };
@@ -3070,10 +4089,12 @@ pub async fn pi_start_inner(
         .map(|workspace| workspace.path().to_path_buf())
         .unwrap_or_else(|| PathBuf::from(&project_dir));
     let launch_dir_key = screenpipe_core::agents::worktree::portable_path(&launch_dir);
+    let token_digest = pi_token_digest(user_token.as_deref());
     let launch_fingerprint = pi_launch_fingerprint(
         &launch_dir_key,
-        user_token.as_deref(),
+        token_digest,
         provider_config.as_ref(),
+        scope,
     );
     let mut extension_safe_mode = pi_extension_safe_mode_enabled(&project_dir);
     let sid = session_id.to_string();
@@ -3176,8 +4197,9 @@ pub async fn pi_start_inner(
         // variant in the mutually exclusive branch below.
         ensure_web_search_extension(&project_dir, provider_config.as_ref())?;
 
-        // Ensure Pi is configured with the user's provider
-        ensure_pi_config(user_token.as_deref(), provider_config.as_ref()).await?;
+        // Ensure Pi is configured with the user's provider. 桌面 raw Pi 不写删
+        // 旧 Cloud auth，避免把托管凭据当成执行许可。
+        ensure_pi_config(user_token.as_deref(), provider_config.as_ref(), true).await?;
         if !extension_safe_mode {
             if let Err(error) = ensure_required_pi_extension_package().await {
                 // The baseline subagent package improves capability, but a
@@ -3221,7 +4243,7 @@ pub async fn pi_start_inner(
         // repairs the physical install. Kept fatal (`?`) to match native pi's
         // guarantee — a fresh pi-acp user gets the baseline or fails loudly,
         // rather than silently degraded.
-        ensure_pi_config(user_token.as_deref(), provider_config.as_ref()).await?;
+        ensure_pi_config(user_token.as_deref(), provider_config.as_ref(), false).await?;
         if !extension_safe_mode {
             ensure_required_pi_extension_package().await?;
         }
@@ -3350,10 +4372,12 @@ pub async fn pi_start_inner(
                     .ok_or_else(|| {
                         let bun_found = find_bun_executable().is_some();
                         if bun_found {
-                            let install_err = take_pi_install_error()
-                                .map(|e| format!(" Install error: {}", e))
-                                .unwrap_or_default();
-                            format!("Pi not found after install attempt.{} Try restarting the app or delete ~/.screenpipe/pi-agent and restart.", install_err)
+                            // 安装输出可能含路径与环境细节：返回固定文案，原文留在日志。
+                            let install_failed = take_pi_install_error().is_some();
+                            format!(
+                                "Pi not found after install attempt.{} Try restarting the app or delete ~/.screenpipe/pi-agent and restart.",
+                                if install_failed { " The install step failed (details are in the local app log)." } else { "" }
+                            )
                         } else {
                             format!("Pi not found: bun is not installed. Screenpipe needs bun to run the AI assistant. Expected bundled bun next to the app executable.")
                         }
@@ -3754,9 +4778,10 @@ pub async fn pi_start_inner(
     });
 
     if !use_acp {
-        if let Some(ref token) = user_token {
-            cmd.env("SCREENPIPE_API_KEY", token);
-        }
+        // 桌面 raw Pi 不把产品 token 作为通用环境凭据传给子进程；本地 API
+        // 认证上下文由 SCREENPIPE_LOCAL_API_KEY 单独提供。父进程环境里可能
+        // 仍带旧值，这里显式去除。
+        cmd.env_remove("SCREENPIPE_API_KEY");
     }
 
     // The video skill invokes this binary's headless renderer. Credentials stay
@@ -3832,11 +4857,11 @@ pub async fn pi_start_inner(
                     }
                 }
             } else if config.protocol.as_deref() != Some("ollama") {
-                if let Some(ref api_key) = config.api_key {
-                    if !api_key.is_empty() {
-                        cmd.env(format!("{prefix}_API_KEY"), api_key);
-                    }
-                }
+                // 无 key 的连接也必须能发请求：注入非秘密占位，BYOK key 优先。
+                cmd.env(
+                    format!("{prefix}_API_KEY"),
+                    pi_connection_api_key_env(config.api_key.as_deref()),
+                );
             }
         } else {
             // 旧配置：保留既有环境变量名，仅为兼容旧 store。
@@ -3935,6 +4960,10 @@ pub async fn pi_start_inner(
         m.release_when_idle = false;
         m.project_dir = Some(screenpipe_core::agents::worktree::portable_path(&launch_dir));
         m.launch_fingerprint = Some(launch_fingerprint);
+        m.start_scope = Some(scope);
+        m.provider_snapshot = provider_config.clone();
+        m.token_digest = token_digest;
+        m.runtime_id = next_pi_runtime_id();
         m.last_activity = std::time::Instant::now();
         // Fresh flag for this session — old reader threads keep their own Arc
         m.terminated_emitted = terminated_emitted.clone();
@@ -3995,7 +5024,6 @@ pub async fn pi_start_inner(
     let startup_result: Arc<std::sync::Mutex<Option<Result<(), String>>>> =
         Arc::new(std::sync::Mutex::new(None));
     let startup_result_reader = startup_result.clone();
-    let first_stderr_line = Arc::new(std::sync::Mutex::new(None::<String>));
 
     // Spawn stdout reader thread — this is the SOLE emitter of `pi_terminated`.
     let app_handle = app.clone();
@@ -4027,6 +5055,19 @@ pub async fn pi_start_inner(
                 sid_clone,
                 event_type.as_deref().unwrap_or("non-json")
             );
+
+            // 失败事件先投影一次：RPC 返回、内部广播、agent_event、pi_output
+            // 与日志共用同一份受控文本，不再旁发原始行。
+            let mut parsed = parsed;
+            let projected_failure = parsed
+                .as_mut()
+                .map(|event| project_failure_event(event, use_acp))
+                .unwrap_or(false);
+            let controlled_line: Option<String> = match parsed.as_ref() {
+                Some(event) if projected_failure => serde_json::to_string(event).ok(),
+                Some(_) => None,
+                None => Some(NON_JSON_DIAGNOSTIC.to_string()),
+            };
 
             // Raw Pi is ready on its first JSON line. ACP has a real handshake,
             // so wait for acp_ready (or fail immediately on acp_fatal) rather
@@ -4080,14 +5121,15 @@ pub async fn pi_start_inner(
                 if event_type.as_deref() == Some("error")
                     && sid_clone.contains("activity-history")
                 {
+                    // 已投影：只记录受控分类文案，不透传原始 Provider 正文。
+                    let detail = event
+                        .get("errorMessage")
+                        .or_else(|| event.get("finalError"))
+                        .and_then(Value::as_str)
+                        .unwrap_or("provider failure classified");
                     error!(
                         "Pi provider error (session {}): {}",
-                        sid_clone,
-                        event
-                            .get("errorMessage")
-                            .or_else(|| event.get("finalError"))
-                            .or_else(|| event.get("message"))
-                            .unwrap_or(event)
+                        sid_clone, detail
                     );
                 } else if event_type.as_deref() == Some("agent_end")
                     && sid_clone.contains("activity-history")
@@ -4170,9 +5212,12 @@ pub async fn pi_start_inner(
                 }
                 None => {
                     flush_pending_text_delta(&app_handle, &sid_clone, &mut pending_text_delta);
-                    let end = line.len().min(100);
-                    let end = line.floor_char_boundary(end);
-                    warn!("Pi stdout not JSON: (line: {})", &line[..end]);
+                    // 非 JSON 诊断不转发原文，只记录行长度。
+                    warn!(
+                        "Pi stdout diagnostic (session {}): non-JSON line ({} bytes)",
+                        sid_clone,
+                        line.len()
+                    );
                 }
             }
             let is_internal_acp_process_event = use_acp
@@ -4182,7 +5227,8 @@ pub async fn pi_start_inner(
                 );
             if !is_stdout_text_delta && !is_internal_acp_process_event {
                 let event_name = format!("pi_output:{}", sid_clone);
-                if let Err(e) = app_handle.emit(&event_name, &line) {
+                let payload = controlled_line.as_deref().unwrap_or(&line);
+                if let Err(e) = app_handle.emit(&event_name, payload) {
                     error!("Failed to emit pi_output: {}", e);
                 }
             }
@@ -4237,7 +5283,7 @@ pub async fn pi_start_inner(
         let app_handle = app.clone();
         let sid_stderr = sid.clone();
         let project_dir_stderr = project_dir.clone();
-        let first_stderr_for_error = first_stderr_line.clone();
+        let use_acp_stderr = use_acp;
         std::thread::spawn(move || {
             let mut reader = BufReader::new(stderr);
             info!("Pi stderr reader started (session: {})", sid_stderr);
@@ -4250,15 +5296,9 @@ pub async fn pi_start_inner(
                         project_dir_stderr
                     );
                 }
-                if !line.trim().is_empty() {
-                    if let Ok(mut first) = first_stderr_for_error.lock() {
-                        if first.is_none() {
-                            *first = Some(line.clone());
-                        }
-                    }
-                }
                 // Try to parse as JSON RPC event and forward like stdout
-                if let Ok(event) = serde_json::from_str::<Value>(&line) {
+                let log_line = if let Ok(mut event) = serde_json::from_str::<Value>(&line) {
+                    let projected = project_failure_event(&mut event, use_acp_stderr);
                     let event_type = event.get("type").and_then(|t| t.as_str()).unwrap_or("?");
                     debug!(
                         "Pi stderr JSON (session {}): type={}",
@@ -4266,23 +5306,32 @@ pub async fn pi_start_inner(
                     );
                     // Stage 5: stderr JSON forwarded on the unified bus
                     // (legacy `pi_event` topic dropped).
-                    let unified = json!({
-                        "source": "pi",
-                        "sessionId": sid_stderr,
-                        "event": event,
-                    });
+                    let unified = agent_event_payload(&sid_stderr, &event);
                     if let Err(e) = app_handle.emit("agent_event", &unified) {
                         error!("Failed to emit agent_event from stderr: {}", e);
                     }
+                    let serialized = serde_json::to_string(&event)
+                        .unwrap_or_else(|_| PROVIDER_UNKNOWN_PROJECTION.to_string());
                     let event_name = format!("pi_output:{}", sid_stderr);
-                    if let Err(e) = app_handle.emit(&event_name, &line) {
+                    let output_line = if projected { &serialized } else { &line };
+                    if let Err(e) = app_handle.emit(&event_name, output_line) {
                         error!("Failed to emit pi_output from stderr: {}", e);
                     }
+                    if projected {
+                        serialized
+                    } else {
+                        line.clone()
+                    }
                 } else {
-                    // Not JSON — log as warn so Pi startup errors are visible
-                    warn!("Pi stderr: {}", &line[..line.len().min(500)]);
-                }
-                let _ = app_handle.emit("pi_log", &line);
+                    // 非 JSON 诊断不转发原文，只记录行长度。
+                    warn!(
+                        "Pi stderr diagnostic (session {}): non-JSON line ({} bytes)",
+                        sid_stderr,
+                        line.len()
+                    );
+                    NON_JSON_DIAGNOSTIC.to_string()
+                };
+                let _ = app_handle.emit("pi_log", &log_line);
             }
             info!("Pi stderr reader ended (session: {})", sid_stderr);
         });
@@ -4353,17 +5402,11 @@ pub async fn pi_start_inner(
                         m.stdin = None;
                         m.starting = false;
                         m.release_when_idle = false;
+                        // 安装失败细节只在本地日志；启动错误保持固定文案。
                         let install_hint = take_pi_install_error()
-                            .map(|e| format!(" The Pi install previously failed: {} Restart screenpipe to retry the install automatically.", e))
+                            .map(|_| " The Pi install previously failed (details are in the local app log). Restart screenpipe to retry the install automatically.")
                             .unwrap_or_default();
-                        let stderr_hint = first_stderr_line
-                            .lock()
-                            .ok()
-                            .and_then(|g| g.clone())
-                            .map(|line| format!(" First Pi stderr: {}", truncate_stderr(&line)))
-                            .unwrap_or_else(|| {
-                                " Check app logs for 'Pi stderr:' lines.".to_string()
-                            });
+                        let stderr_hint = " Check the local app log for 'Pi stderr' diagnostics.";
                         return Err(format!(
                             "Pi exited immediately with code {} (bun: {}).{}{}",
                             code, bun_path, install_hint, stderr_hint
@@ -4545,6 +5588,7 @@ async fn attach_foreground_connections_context(
 async fn acquire_pi_conversation_lease(
     state: &PiState,
     sid: &str,
+    incoming_scope: PiStartScope,
 ) -> Result<PiConversationLease, String> {
     let sync = {
         let mut pool = state.0.lock().await;
@@ -4562,6 +5606,9 @@ async fn acquire_pi_conversation_lease(
         if !manager.conversation_sync.is_same_process(&sync) || !manager.is_running() {
             return Err("Pi session restarted while preparing prompt".to_string());
         }
+        // 在与取队列相同的锁内完成用途/配置再准入，避免与并发重启交错；
+        // 失败发生在附加上下文和入队之前。
+        validate_running_session_admission(manager, Some(incoming_scope))?;
         manager.last_activity = std::time::Instant::now();
         manager
             .queue_handle
@@ -4625,6 +5672,7 @@ pub async fn pi_prompt(
         message,
         images,
         display_preview,
+        PiStartScope::UserPreset,
     )
     .await
 }
@@ -4636,8 +5684,9 @@ pub(crate) async fn pi_prompt_inner(
     message: String,
     images: Option<Vec<PiImageContent>>,
     display_preview: Option<String>,
+    scope: PiStartScope,
 ) -> Result<String, String> {
-    let mut conversation = acquire_pi_conversation_lease(state, sid).await?;
+    let mut conversation = acquire_pi_conversation_lease(state, sid, scope).await?;
     let message = conversation.prepare_prompt(message);
 
     let preview = display_preview.unwrap_or_else(|| message.clone());
@@ -4673,7 +5722,16 @@ pub async fn pi_queue_prompt(
     display_preview: Option<String>,
 ) -> Result<String, String> {
     let sid = session_id.unwrap_or_else(|| "chat".to_string());
-    pi_queue_prompt_inner(&app, state.inner(), &sid, message, images, display_preview).await
+    pi_queue_prompt_inner(
+        &app,
+        state.inner(),
+        &sid,
+        message,
+        images,
+        display_preview,
+        PiStartScope::UserPreset,
+    )
+    .await
 }
 
 /// Queue a follow-up from a non-Tauri caller such as the core chat-control
@@ -4686,8 +5744,9 @@ pub(crate) async fn pi_queue_prompt_inner(
     message: String,
     images: Option<Vec<PiImageContent>>,
     display_preview: Option<String>,
+    scope: PiStartScope,
 ) -> Result<String, String> {
-    let mut conversation = acquire_pi_conversation_lease(state, sid).await?;
+    let mut conversation = acquire_pi_conversation_lease(state, sid, scope).await?;
     let message = conversation.prepare_prompt(message);
 
     let preview = display_preview.unwrap_or_else(|| message.clone());
@@ -4750,6 +5809,7 @@ pub(crate) async fn pi_queue_prompt_tracked_inner(
     sid: &str,
     message: String,
     display_preview: Option<String>,
+    scope: PiStartScope,
 ) -> Result<
     (
         String,
@@ -4757,7 +5817,7 @@ pub(crate) async fn pi_queue_prompt_tracked_inner(
     ),
     String,
 > {
-    let mut conversation = acquire_pi_conversation_lease(state, sid).await?;
+    let mut conversation = acquire_pi_conversation_lease(state, sid, scope).await?;
     let message = conversation.prepare_prompt(message);
     let preview = display_preview.unwrap_or_else(|| message.clone());
     let message = attach_foreground_connections_context(app, sid, message).await;
@@ -4816,7 +5876,15 @@ pub async fn pi_steer(
     images: Option<Vec<PiImageContent>>,
 ) -> Result<(), String> {
     let sid = session_id.unwrap_or_else(|| "chat".to_string());
-    pi_steer_inner(&app, state.inner(), &sid, message, images).await
+    pi_steer_inner(
+        &app,
+        state.inner(),
+        &sid,
+        message,
+        images,
+        PiStartScope::UserPreset,
+    )
+    .await
 }
 
 pub(crate) async fn pi_steer_inner(
@@ -4825,6 +5893,7 @@ pub(crate) async fn pi_steer_inner(
     sid: &str,
     message: String,
     images: Option<Vec<PiImageContent>>,
+    scope: PiStartScope,
 ) -> Result<(), String> {
     let queue = {
         let mut pool = state.0.lock().await;
@@ -4832,6 +5901,8 @@ pub(crate) async fn pi_steer_inner(
         if !m.is_running() {
             return Err("Pi is not running".to_string());
         }
+        // 用途与配置再准入先于附加上下文和派发。
+        validate_running_session_admission(m, Some(scope))?;
         m.last_activity = std::time::Instant::now();
         m.queue_handle
             .clone()
@@ -4869,6 +5940,9 @@ pub async fn pi_steer_queued(
         if !m.is_running() {
             return Err("Pi is not running".to_string());
         }
+        // 提升的是已经通过入队准入的既有队列项；这里只复核配置仍然有效，
+        // 不按交互入口重新解释它的来源用途。
+        validate_running_session_admission(m, None)?;
         m.last_activity = std::time::Instant::now();
         m.queue_handle
             .clone()
@@ -5028,7 +6102,12 @@ pub async fn pi_new_session(
     session_id: Option<String>,
 ) -> Result<(), String> {
     let sid = session_id.unwrap_or_else(|| "chat".to_string());
-    let mut conversation = acquire_pi_conversation_lease(state.inner(), &sid).await?;
+    let mut conversation = acquire_pi_conversation_lease(
+        state.inner(),
+        &sid,
+        PiStartScope::UserPreset,
+    )
+    .await?;
     let rx = conversation
         .queue
         .send(
@@ -5084,11 +6163,22 @@ pub async fn bun_check() -> Result<PiCheckResult, String> {
 #[tauri::command]
 #[specta::specta]
 pub async fn pi_set_model(
+    _app: AppHandle,
     state: State<'_, PiState>,
     session_id: Option<String>,
     provider_config: PiProviderConfig,
 ) -> Result<(), String> {
     let sid = session_id.unwrap_or_else(|| "chat".to_string());
+
+    // 热切路径与启动共用同一准入：托管目标、失效连接和缺模型在派发前失败。
+    let settings = crate::store::SettingsStore::for_ai_admission()?;
+    let origins = desktop_pi_gateway_origins()?;
+    validate_pi_start_snapshot(
+        Some(&provider_config),
+        &settings,
+        &origins,
+        PiStartScope::UserPreset,
+    )?;
 
     // Map frontend provider name → Pi's internal registry name. Shared with
     // `pi_start_inner` so the two can't drift — a mismatch means Pi can't find
@@ -5099,16 +6189,40 @@ pub async fn pi_set_model(
     }
     let pi_model = resolve_pi_model(&provider_config.model, &pi_provider);
 
-    let queue = {
+    // 同一 session 的热切请求必须串行：若允许并发，命令完成顺序与身份更新
+    // 顺序可能交错，后完成的旧配置会覆盖新 runtime 的记录。
+    let set_model_guard = {
+        let pool = state.0.lock().await;
+        pool.sessions
+            .get(&sid)
+            .map(|m| m.set_model_guard.clone())
+            .ok_or("Pi not initialized")?
+    };
+    let _set_model_serialized = set_model_guard.lock().await;
+
+    let (queue, runtime_id) = {
         let mut pool = state.0.lock().await;
         let m = pool.sessions.get_mut(&sid).ok_or("Pi not initialized")?;
         if !m.is_running() {
             return Err("Pi is not running".to_string());
         }
+        // 交互热切要求实际会话属于 UserPreset；后台留下的 runtime 需先重开。
+        running_session_scope_check(m.start_scope, m.is_acp, Some(PiStartScope::UserPreset))?;
+        // 只有 provider/model 可以热切；spawn-time 字段变化必须完整重启。
+        if !m.is_acp {
+            if let Some(recorded) = m.provider_snapshot.as_ref() {
+                if !pi_spawn_time_fields_equal(recorded, &provider_config) {
+                    return Err(AI_SESSION_RESTART_REQUIRED.into());
+                }
+            }
+        }
         m.last_activity = std::time::Instant::now();
-        m.queue_handle
-            .clone()
-            .ok_or("Pi command queue not initialized")?
+        (
+            m.queue_handle
+                .clone()
+                .ok_or("Pi command queue not initialized")?,
+            m.runtime_id,
+        )
     };
 
     info!(
@@ -5126,7 +6240,37 @@ pub async fn pi_set_model(
         .send(cmd, crate::pi_command_queue::WaitMode::WaitDone)
         .await?;
     rx.await
-        .map_err(|_| "Pi command queue dropped".to_string())?
+        .map_err(|_| "Pi command queue dropped".to_string())??;
+
+    // 成功后更新记录的有效配置与复用身份；失败时保留原记录。
+    let mut pool = state.0.lock().await;
+    if let Some(m) = pool.sessions.get_mut(&sid) {
+        record_set_model_success(m, runtime_id, provider_config);
+    }
+    Ok(())
+}
+
+/// `pi_set_model` 成功后的身份更新：仅当会话仍是发起请求时的 runtime 才写入
+/// 新的有效配置并重算复用指纹；停止或重启后到达的旧请求被丢弃。返回是否应用。
+fn record_set_model_success(
+    m: &mut PiManager,
+    runtime_id: u64,
+    provider_config: PiProviderConfig,
+) -> bool {
+    if runtime_id == 0 || m.runtime_id != runtime_id {
+        return false;
+    }
+    let scope = m.start_scope.unwrap_or(PiStartScope::UserPreset);
+    if let Some(project_dir) = m.project_dir.clone() {
+        m.launch_fingerprint = Some(pi_launch_fingerprint(
+            &project_dir,
+            m.token_digest,
+            Some(&provider_config),
+            scope,
+        ));
+    }
+    m.provider_snapshot = Some(provider_config);
+    true
 }
 
 /// Change one ACP session configuration option (model, mode, or any other
@@ -5998,7 +7142,7 @@ pub async fn pi_update_config(
         info!("pi_update_config stage=clear_stop session=chat (no token, no provider)");
         return Ok(());
     }
-    resolve_pi_selection(provider_config.as_ref())?;
+    resolve_pi_selection(provider_config.as_ref(), PiStartScope::UserPreset)?;
 
     info!(
         "Pi preset changed (provider: {:?}, model: {:?}) — restarting chat session",
@@ -6022,6 +7166,7 @@ pub async fn pi_update_config(
         user_token,
         provider_config,
         coding_workspace,
+        PiStartScope::UserPreset,
     )
     .await?;
 
@@ -6516,15 +7661,42 @@ mod tests {
             resume_session_id: None,
             unattended: false,
         };
-        let first = super::pi_launch_fingerprint("/tmp/pi-chat", Some("token"), Some(&config));
-        let duplicate = super::pi_launch_fingerprint("/tmp/pi-chat", Some("token"), Some(&config));
+        let token_digest = super::pi_token_digest(Some("token"));
+        let first = super::pi_launch_fingerprint(
+            "/tmp/pi-chat",
+            token_digest,
+            Some(&config),
+            super::PiStartScope::UserPreset,
+        );
+        let duplicate = super::pi_launch_fingerprint(
+            "/tmp/pi-chat",
+            token_digest,
+            Some(&config),
+            super::PiStartScope::UserPreset,
+        );
         assert_eq!(first, duplicate);
+
+        // 用途属于复用身份：同一配置的后台启动不能被交互启动当作同一会话。
+        assert_ne!(
+            first,
+            super::pi_launch_fingerprint(
+                "/tmp/pi-chat",
+                token_digest,
+                Some(&config),
+                super::PiStartScope::LegacyBackground,
+            )
+        );
 
         let mut changed = config.clone();
         changed.system_prompt = Some("new system context".to_string());
         assert_ne!(
             first,
-            super::pi_launch_fingerprint("/tmp/pi-chat", Some("token"), Some(&changed),)
+            super::pi_launch_fingerprint(
+                "/tmp/pi-chat",
+                token_digest,
+                Some(&changed),
+                super::PiStartScope::UserPreset,
+            )
         );
 
         let mut first_time = config.clone();
@@ -6538,8 +7710,216 @@ mod tests {
                 .to_string(),
         );
         assert_eq!(
-            super::pi_launch_fingerprint("/tmp/pi-chat", Some("token"), Some(&first_time),),
-            super::pi_launch_fingerprint("/tmp/pi-chat", Some("token"), Some(&second_time),)
+            super::pi_launch_fingerprint(
+                "/tmp/pi-chat",
+                token_digest,
+                Some(&first_time),
+                super::PiStartScope::UserPreset,
+            ),
+            super::pi_launch_fingerprint(
+                "/tmp/pi-chat",
+                token_digest,
+                Some(&second_time),
+                super::PiStartScope::UserPreset,
+            )
+        );
+    }
+
+    /// T007：运行期用途规则——交互入口不得复用后台 runtime，后台可向已有
+    /// 会话投递；ACP 保留原运行期语义。
+    #[test]
+    fn local_ai_t007_running_scope_rules_match_dispatch_contract() {
+        use super::PiStartScope::{LegacyBackground, UserPreset};
+
+        assert!(super::running_session_scope_check(Some(UserPreset), false, Some(UserPreset)).is_ok());
+        assert!(super::running_session_scope_check(Some(LegacyBackground), false, Some(LegacyBackground)).is_ok());
+        // 可信后台可向有效的 UserPreset 会话投递。
+        assert!(super::running_session_scope_check(Some(UserPreset), false, Some(LegacyBackground)).is_ok());
+        // 交互入口命中后台 runtime：必须要求重开，且错误可操作。
+        let error = super::running_session_scope_check(Some(LegacyBackground), false, Some(UserPreset))
+            .expect_err("public UserPreset must not reuse a background runtime");
+        assert!(error.contains("AI_SESSION_RESTART_REQUIRED"), "{error}");
+        let unknown = super::running_session_scope_check(None, false, Some(UserPreset))
+            .expect_err("a session without recorded scope must not accept public prompts");
+        assert!(unknown.contains("AI_SESSION_RESTART_REQUIRED"), "{unknown}");
+        // 提升既有队列项只做配置再检，不重解释来源用途。
+        assert!(super::running_session_scope_check(Some(LegacyBackground), false, None).is_ok());
+        // ACP 保留原运行期语义。
+        assert!(super::running_session_scope_check(Some(LegacyBackground), true, Some(UserPreset)).is_ok());
+    }
+
+    /// T007：`pi_set_model` 只能热切 provider/model；spawn-time 字段变化必须
+    /// 走完整重启，不能被单条 set_model 吞掉。
+    #[test]
+    fn local_ai_t007_set_model_rejects_spawn_time_field_changes() {
+        let base = super::PiProviderConfig {
+            backend: None,
+            acp_agent: None,
+            provider: "custom".to_string(),
+            url: "http://127.0.0.1:18080/v1".to_string(),
+            model: "synthetic-model".to_string(),
+            api_key: None,
+            connection_id: Some("conn:synthetic".to_string()),
+            protocol: Some("openai-completions".to_string()),
+            max_tokens: 2048,
+            max_context_chars: Some(16384),
+            system_prompt: Some("stable context".to_string()),
+            allowed_tools: None,
+            resume_session_id: None,
+            unattended: false,
+        };
+
+        let mut hot_swap = base.clone();
+        hot_swap.model = "synthetic-model-2".to_string();
+        hot_swap.provider = "synthetic-unknown".to_string();
+        assert!(super::pi_spawn_time_fields_equal(&base, &hot_swap));
+
+        // 时间行不是配置变化。
+        let mut timed = base.clone();
+        timed.system_prompt = Some(
+            "stable context\nCurrent time: 2026-07-29T23:55:01.000Z\nUser's local time: 7/29/2026, 4:55:01 PM"
+                .to_string(),
+        );
+        assert!(super::pi_spawn_time_fields_equal(&base, &timed));
+
+        for mutate in [
+            |config: &mut super::PiProviderConfig| config.url = "http://127.0.0.1:18081/v1".to_string(),
+            |config: &mut super::PiProviderConfig| config.api_key = Some("synthetic-key".to_string()),
+            |config: &mut super::PiProviderConfig| config.protocol = Some("ollama".to_string()),
+            |config: &mut super::PiProviderConfig| config.max_tokens = 4096,
+            |config: &mut super::PiProviderConfig| config.max_context_chars = Some(32768),
+            |config: &mut super::PiProviderConfig| {
+                config.system_prompt = Some("other context".to_string())
+            },
+            |config: &mut super::PiProviderConfig| config.allowed_tools = Some(vec!["bash".into()]),
+            |config: &mut super::PiProviderConfig| {
+                config.connection_id = Some("conn:other".to_string())
+            },
+        ] {
+            let mut changed = base.clone();
+            mutate(&mut changed);
+            assert!(
+                !super::pi_spawn_time_fields_equal(&base, &changed),
+                "spawn-time field change must require a full restart"
+            );
+        }
+    }
+
+    /// T007：热切成功后才更新记录的身份；更新后的指纹必须等于新配置再次
+    /// 启动的指纹，后续准入复用看到同一份有效配置。失败路径在命令成功前
+    /// 返回，不调用身份更新。
+    #[test]
+    fn local_ai_t007_set_model_success_updates_reuse_identity() {
+        let base = super::PiProviderConfig {
+            backend: None,
+            acp_agent: None,
+            provider: "custom".to_string(),
+            url: "http://127.0.0.1:18080/v1".to_string(),
+            model: "synthetic-model".to_string(),
+            api_key: None,
+            connection_id: Some("conn:synthetic".to_string()),
+            protocol: Some("openai-completions".to_string()),
+            max_tokens: 2048,
+            max_context_chars: Some(16384),
+            system_prompt: Some("stable context".to_string()),
+            allowed_tools: None,
+            resume_session_id: None,
+            unattended: false,
+        };
+        let mut swapped = base.clone();
+        swapped.model = "synthetic-model-2".to_string();
+        swapped.provider = "synthetic-unknown".to_string();
+
+        let mut manager = super::PiManager::new();
+        manager.project_dir = Some("/tmp/pi-chat".to_string());
+        manager.token_digest = Some(42);
+        manager.start_scope = Some(super::PiStartScope::UserPreset);
+        manager.provider_snapshot = Some(base.clone());
+        manager.runtime_id = 7;
+        let before = super::pi_launch_fingerprint(
+            "/tmp/pi-chat",
+            Some(42),
+            Some(&base),
+            super::PiStartScope::UserPreset,
+        );
+        manager.launch_fingerprint = Some(before);
+
+        assert!(super::record_set_model_success(
+            &mut manager,
+            7,
+            swapped.clone(),
+        ));
+
+        assert_eq!(
+            manager.provider_snapshot.as_ref().map(|config| config.model.as_str()),
+            Some("synthetic-model-2")
+        );
+        assert_eq!(
+            manager.launch_fingerprint,
+            Some(super::pi_launch_fingerprint(
+                "/tmp/pi-chat",
+                Some(42),
+                Some(&swapped),
+                super::PiStartScope::UserPreset,
+            ))
+        );
+        assert_ne!(manager.launch_fingerprint, Some(before));
+    }
+
+    /// T007：停止或重建后到达的旧热切请求不得覆盖新 runtime 的记录。
+    #[test]
+    fn local_ai_t007_stale_set_model_cannot_pollute_new_runtime() {
+        let base = super::PiProviderConfig {
+            backend: None,
+            acp_agent: None,
+            provider: "custom".to_string(),
+            url: "http://127.0.0.1:18080/v1".to_string(),
+            model: "synthetic-model".to_string(),
+            api_key: None,
+            connection_id: Some("conn:synthetic".to_string()),
+            protocol: Some("openai-completions".to_string()),
+            max_tokens: 2048,
+            max_context_chars: Some(16384),
+            system_prompt: Some("stable context".to_string()),
+            allowed_tools: None,
+            resume_session_id: None,
+            unattended: false,
+        };
+        let mut swapped = base.clone();
+        swapped.model = "synthetic-model-2".to_string();
+
+        let mut manager = super::PiManager::new();
+        manager.project_dir = Some("/tmp/pi-chat".to_string());
+        manager.token_digest = Some(42);
+        manager.start_scope = Some(super::PiStartScope::UserPreset);
+        manager.provider_snapshot = Some(base.clone());
+        manager.runtime_id = 8;
+        let current = super::pi_launch_fingerprint(
+            "/tmp/pi-chat",
+            Some(42),
+            Some(&base),
+            super::PiStartScope::UserPreset,
+        );
+        manager.launch_fingerprint = Some(current);
+
+        // 旧 runtime（7）的请求即使成功返回，也不能写进当前 runtime（8）。
+        assert!(!super::record_set_model_success(
+            &mut manager,
+            7,
+            swapped.clone(),
+        ));
+        assert_eq!(
+            manager.provider_snapshot.as_ref().map(|config| config.model.as_str()),
+            Some("synthetic-model")
+        );
+        assert_eq!(manager.launch_fingerprint, Some(current));
+
+        // 停止后的 runtime_id 为 0，任何旧请求同样被丢弃。
+        manager.runtime_id = 0;
+        assert!(!super::record_set_model_success(&mut manager, 7, swapped));
+        assert_eq!(
+            manager.provider_snapshot.as_ref().map(|config| config.model.as_str()),
+            Some("synthetic-model")
         );
     }
 
@@ -6611,6 +7991,196 @@ mod tests {
             super::event_tool_call_ids(&tool_end),
             vec!["tool-1".to_string()]
         );
+    }
+
+    #[test]
+    fn provider_failure_projection_classifies_without_raw_text() {
+        const SECRET_KEY: &str = "syntheticApiKeyMarker";
+        const SECRET_USERINFO: &str = "syntheticUserinfoMarker";
+        const SECRET_QUERY: &str = "secretQueryMarker";
+        const SECRET_BODY: &str = "secretBodyMarker";
+        const SECRET_CONTEXT: &str = "secretContextMarker";
+        fn assert_no_secrets(text: &str, context: &str) {
+            for secret in [SECRET_KEY, SECRET_USERINFO, SECRET_QUERY, SECRET_BODY, SECRET_CONTEXT] {
+                assert!(!text.contains(secret), "{context} leaked {secret}");
+            }
+        }
+        let decorations = format!(
+            " endpoint=https://user:{SECRET_USERINFO}@api.example.com/v1?token={SECRET_QUERY} body={SECRET_BODY} context={SECRET_CONTEXT} key={SECRET_KEY}"
+        );
+        let cases = [
+            ("401 Unauthorized", "provider_auth_failed"),
+            ("403 Forbidden", "provider_auth_failed"),
+            ("408 request timeout", "provider_timeout"),
+            ("429 Too Many Requests", "provider_rate_limited"),
+            ("503 Service Unavailable", "provider_unavailable"),
+            ("422 unprocessable entity", "provider_config_error"),
+            ("ECONNREFUSED", "provider_connection"),
+            ("model not found", "provider_model_missing"),
+            ("agent is already processing a request", "provider_busy"),
+            ("Cannot read properties of undefined (reading 'startsWith')", "provider_first_call"),
+            ("Pi did not start responding within 30s", "provider_start_timeout"),
+            ("stdin write failed: Broken pipe (os error 32)", "provider_transport"),
+            ("some totally unrecognized provider failure", "provider_unknown"),
+        ];
+        for (raw, marker) in cases {
+            let projected = super::project_provider_failure(&format!("{raw}{decorations}"), false);
+            assert!(
+                projected.starts_with(marker),
+                "{raw} should classify as {marker}, got {projected}"
+            );
+            assert_no_secrets(&projected, raw);
+        }
+
+        let refusal = super::project_provider_failure(
+            &format!("content_filter refusal{decorations}"),
+            false,
+        );
+        assert!(refusal.starts_with("provider_safety_refusal"));
+        assert_no_secrets(&refusal, "safety refusal");
+
+        let overflow = super::project_provider_failure(
+            &format!("400 request (33252 tokens) exceeds the available context size (32768 tokens){decorations}"),
+            false,
+        );
+        assert!(overflow.starts_with(
+            "provider_context_overflow: request (33252 tokens) exceeds the available context size (32768 tokens)"
+        ));
+        assert_no_secrets(&overflow, "context overflow");
+    }
+
+    #[test]
+    fn hosted_quota_and_model_rejections_keep_only_whitelisted_fields() {
+        const SECRET_KEY: &str = "syntheticApiKeyMarker";
+        const SECRET_CONTEXT: &str = "secretContextMarker";
+        let quota = format!(
+            r#"HTTP 429 {{"error":"hosted_ai_allowance_exceeded","resets_at":"2026-12-01T00:00:00Z","required_plan":"business","upgrade_url":"https://screenpipe.com/account/billing?plan=business","api_key":"{SECRET_KEY}","context":"{SECRET_CONTEXT}"}}"#
+        );
+        let projected = super::project_provider_failure(&quota, false);
+        assert!(projected.contains("hosted_ai_allowance_exceeded"));
+        assert!(projected.contains(r#""resets_at":"2026-12-01T00:00:00Z""#));
+        assert!(projected.contains(r#""required_plan":"business""#));
+        assert!(projected.contains(r#""upgrade_url":"https://screenpipe.com/account/billing?plan=business""#));
+        assert!(!projected.contains(SECRET_KEY));
+        assert!(!projected.contains(SECRET_CONTEXT));
+
+        let hostile_url = r#"HTTP 429 {"error":"free_chat_limit_exceeded","required_plan":"business","upgrade_url":"https://evil.example.com/account/billing"}"#;
+        let projected = super::project_provider_failure(hostile_url, false);
+        assert!(!projected.contains("evil.example.com"));
+
+        let model = format!(
+            r#"403 {{"error":"model_not_allowed","required_plan":"business","upgrade_url":"https://screenpi.pe/account/billing"}} Model "gpt-9" is not available; key {SECRET_KEY}"#
+        );
+        let projected = super::project_provider_failure(&model, false);
+        assert!(projected.contains("model_not_allowed"));
+        assert!(projected.contains(r#""required_plan":"business""#));
+        assert!(projected.contains(r#"Model "gpt-9" is not available"#));
+        assert!(!projected.contains(SECRET_KEY));
+    }
+
+    #[test]
+    fn failure_projection_preserves_success_paths_and_event_shape() {
+        const SECRET_KEY: &str = "syntheticApiKeyMarker";
+        let raw = format!("401 invalid api key {SECRET_KEY}");
+        let mut agent_end = json!({
+            "type": "agent_end",
+            "messages": [
+                {"role": "assistant", "stopReason": "error", "errorMessage": raw},
+                {"role": "assistant", "stopReason": "stop", "content": [{"type": "text", "text": "the answer"}]}
+            ],
+            "willRetry": false,
+            "sessionId": "s-1"
+        });
+        assert!(super::project_failure_event(&mut agent_end, false));
+        assert_eq!(agent_end["messages"][0]["stopReason"], "error");
+        assert_eq!(agent_end["messages"][1]["content"][0]["text"], "the answer");
+        assert_eq!(agent_end["willRetry"], false);
+        assert_eq!(agent_end["sessionId"], "s-1");
+        assert!(agent_end["messages"][0]["errorMessage"]
+            .as_str()
+            .unwrap()
+            .starts_with("provider_auth_failed"));
+        assert!(!agent_end.to_string().contains(SECRET_KEY));
+
+        let mut text_delta = json!({
+            "type": "message_update",
+            "assistantMessageEvent": {"type": "text_delta", "delta": "hello"}
+        });
+        let original = text_delta.clone();
+        assert!(!super::project_failure_event(&mut text_delta, false));
+        assert_eq!(text_delta, original);
+
+        let mut clean_end = json!({
+            "type": "agent_end",
+            "messages": [{"role": "assistant", "stopReason": "stop", "content": [{"type": "text", "text": "ok"}]}]
+        });
+        let original = clean_end.clone();
+        assert!(!super::project_failure_event(&mut clean_end, false));
+        assert_eq!(clean_end, original);
+
+        let once = super::project_provider_failure(&format!("401 {SECRET_KEY}"), false);
+        assert_eq!(super::project_provider_failure(&once, false), once);
+    }
+
+    #[test]
+    fn acp_billing_and_credential_semantics_keep_controlled_markers() {
+        assert!(super::project_provider_failure("billing_error: credit balance is too low", true)
+            .starts_with("agent_billing_credits"));
+        assert!(super::project_provider_failure("credit balance is too low", false)
+            .starts_with("provider_billing_required"));
+        assert!(super::project_provider_failure(r#"{"codexErrorInfo":"usageLimitExceeded"}"#, true)
+            .starts_with("agent_billing_usage_limit"));
+        assert!(super::project_provider_failure(r#"{"codexErrorInfo":"usageLimitExceeded"}"#, false)
+            .starts_with("provider_usage_limit"));
+        assert!(super::project_provider_failure("agent_permission_denied", true)
+            .starts_with("agent_permission_denied"));
+        assert!(super::project_provider_failure("token has expired", true)
+            .starts_with("agent_credential_expired"));
+    }
+
+    #[tokio::test]
+    async fn failure_exit_topics_share_one_projected_event() {
+        const SECRET_KEY: &str = "syntheticApiKeyMarker";
+        const SECRET_QUERY: &str = "secretQueryMarker";
+        let raw = format!(
+            r#"{{"type":"response","success":false,"id":"r1","error":"HTTP 429 rate limit https://user:syntheticUserinfoMarker@api.example.com/?k={SECRET_QUERY} body secretBodyMarker key {SECRET_KEY}"}}"#
+        );
+        let mut event: Value = serde_json::from_str(&raw).unwrap();
+        assert!(raw.contains(SECRET_KEY));
+        assert!(super::project_failure_event(&mut event, false));
+
+        // agent_event 信封、pi_output 文本、RPC 返回与内部广播都派生自同一份投影。
+        let envelope = super::agent_event_payload("session-1", &event);
+        let pi_output = serde_json::to_string(&event).unwrap();
+        let rpc: super::RpcResponse = serde_json::from_value(event.clone()).unwrap();
+        for (label, artifact) in [
+            ("agent_event", envelope.to_string()),
+            ("pi_output", pi_output),
+            ("rpc", rpc.error.clone().unwrap_or_default()),
+        ] {
+            assert!(artifact.starts_with("provider_rate_limited") || artifact.contains("provider_rate_limited"));
+            assert!(!artifact.contains(SECRET_KEY), "{label} leaked key");
+            assert!(!artifact.contains(SECRET_QUERY), "{label} leaked query");
+            assert!(!artifact.contains("syntheticUserinfoMarker"), "{label} leaked userinfo");
+            assert!(!artifact.contains("secretBodyMarker"), "{label} leaked body");
+        }
+
+        let mut bus = super::subscribe_internal_agent_events();
+        let session_id = format!("projection-test-{}", uuid::Uuid::new_v4());
+        super::broadcast_internal_agent_event(&session_id, event.clone());
+        let envelope = tokio::time::timeout(std::time::Duration::from_secs(1), async {
+            loop {
+                let envelope = bus.recv().await.unwrap();
+                if envelope.session_id == session_id {
+                    break envelope;
+                }
+            }
+        })
+        .await
+        .expect("projected failure should reach the internal agent bus");
+        let event_text = envelope.event.to_string();
+        assert!(!event_text.contains(SECRET_KEY));
+        assert!(!event_text.contains(SECRET_QUERY));
     }
 
     #[test]
@@ -7934,32 +9504,348 @@ error: InstallFailed extracting tarball"#;
     };
 
     #[test]
+    fn local_ai_t006_bound_cloud_cannot_bypass_provider_admission() {
+        let mut config = make_provider_config("synthetic-unknown-vendor", "synthetic-model");
+        config.connection_id = Some("conn:synthetic".into());
+        config.protocol = Some("openai-completions".into());
+        config.url = "http://127.0.0.1:18080/v1".into();
+        assert!(pi_registry_provider(&config).is_ok());
+        for provider in ["screenpipe-cloud", "pi", "claude-code", "opencode"] {
+            config.provider = provider.into();
+            assert_eq!(
+                pi_registry_provider(&config).unwrap_err(),
+                HOSTED_PRESET_WITHOUT_CONNECTION
+            );
+        }
+    }
+
+    #[test]
+    fn local_ai_t006_unbound_unknown_is_not_mislabeled_cloud() {
+        let error = pi_legacy_registry_provider("synthetic-unknown-vendor", "").unwrap_err();
+        assert!(error.contains("unsupported"));
+        assert!(!error.contains("Cloud"));
+        assert_eq!(
+            pi_legacy_registry_provider("   ", "").unwrap_err(),
+            super::NO_PRESET_CONFIGURED
+        );
+    }
+
+    fn local_ai_fixture_settings(case_id: &str) -> crate::store::SettingsStore {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../specs/001-local-ai-provider-defaults/fixtures/local-ai-provider-cases.json"
+        )).unwrap();
+        let case = fixture["cases"].as_array().unwrap().iter()
+            .find(|case| case["id"] == case_id).unwrap();
+        serde_json::from_value(serde_json::json!({
+            "aiPresets": case["input"]["presets"],
+            "aiConnections": case["input"]["connections"],
+        })).unwrap()
+    }
+
+    #[test]
+    fn local_ai_t006_connection_fixture_uses_one_snapshot() {
+        for case_id in ["bound-missing-provider", "bound-null-provider", "bound-unknown-provider",
+            "connection-source-of-truth", "valid-byok-compatible"] {
+            let mut settings = local_ai_fixture_settings(case_id);
+            settings.ai_presets[0].api_key = Some("synthetic-stale-preset-key".into());
+            let preset = &settings.ai_presets[0];
+            let config = super::pi_config_for_preset(
+                make_provider_config(preset.provider.as_deref().unwrap_or(""), &preset.model),
+                preset, &settings,
+            ).unwrap();
+            let connection = settings.ai_connection_for_preset(preset).unwrap();
+            assert!(config.api_key == connection.api_key, "connection credential must win");
+            assert_eq!(config.url, connection.endpoint);
+            assert_eq!(config.protocol.as_deref(), Some(connection.protocol.as_wire_name()));
+            assert!(super::validate_pi_start_snapshot(Some(&config), &settings, &[],
+                super::PiStartScope::UserPreset).is_ok(), "{case_id}");
+            for field in ["endpoint", "protocol", "model", "key", "tokens", "context"] {
+                let mut changed = config.clone();
+                match field {
+                    "endpoint" => changed.url.push_str("/other-api"),
+                    "protocol" => changed.protocol = Some("ollama".into()),
+                    "model" => changed.model = "synthetic-unlisted-model".into(),
+                    "key" => changed.api_key = Some("synthetic-different-key".into()),
+                    "tokens" => changed.max_tokens += 1,
+                    "context" => changed.max_context_chars = Some(config.max_context_chars.unwrap_or(0) + 1),
+                    _ => unreachable!(),
+                }
+                assert!(super::validate_pi_start_snapshot(Some(&changed), &settings, &[],
+                    super::PiStartScope::UserPreset).is_err(), "accepted drift: {field}");
+            }
+        }
+    }
+
+    #[test]
+    fn local_ai_t006_connection_failure_never_uses_legacy_fields() {
+        let settings = local_ai_fixture_settings("bound-unknown-provider");
+        let preset = &settings.ai_presets[0];
+        let config = super::pi_config_for_preset(
+            make_provider_config("", &preset.model), preset, &settings,
+        ).unwrap();
+        for failure in ["missing_connection", "missing_model", "disabled_model", "missing_endpoint",
+            "missing_credential", "cloud"] {
+            let mut changed = settings.clone();
+            match failure {
+                "missing_connection" => changed.ai_connections.clear(),
+                "missing_model" => changed.ai_connections[0].models.clear(),
+                "disabled_model" => changed.ai_connections[0].models[0].enabled = false,
+                "missing_endpoint" => changed.ai_connections[0].endpoint.clear(),
+                "missing_credential" => {
+                    changed.ai_connections[0].protocol = crate::store::AIConnectionProtocol::AnthropicMessages;
+                    changed.ai_connections[0].api_key = None;
+                }
+                "cloud" => changed.ai_presets[0].provider = Some("screenpipe-cloud".into()),
+                _ => unreachable!(),
+            }
+            let result = super::pi_config_for_preset(config.clone(), &changed.ai_presets[0], &changed)
+                .and_then(|snapshot| super::validate_pi_start_snapshot(Some(&snapshot), &changed, &[],
+                    super::PiStartScope::UserPreset));
+            let error = result.unwrap_err();
+            if failure == "cloud" {
+                assert_eq!(error, HOSTED_PRESET_WITHOUT_CONNECTION);
+            } else {
+                assert!(error.starts_with(failure), "wrong failure category for {failure}");
+            }
+        }
+    }
+
+    /// T007：运行期会话快照按当前设置再准入——遗留 Cloud runtime 与失效绑定
+    /// 在入队前失败，有效本地/BYOK 通过。这里复用启动准入的同一函数，
+    /// `validate_running_session_admission` 只在此之上加用途规则。
+    #[test]
+    fn local_ai_t007_running_snapshot_readmission_rejects_stale_and_cloud() {
+        // 有效绑定：再准入通过。
+        let settings = local_ai_fixture_settings("valid-local-no-key");
+        let preset = &settings.ai_presets[0];
+        let valid = super::pi_config_for_preset(
+            make_provider_config(preset.provider.as_deref().unwrap_or(""), &preset.model),
+            preset,
+            &settings,
+        )
+        .unwrap();
+        assert!(super::validate_pi_start_snapshot(Some(&valid), &settings, &[],
+            super::PiStartScope::UserPreset).is_ok());
+
+        // 遗留 Cloud runtime：即便服务还在跑，也必须拒绝新的投递。
+        let mut hosted = valid.clone();
+        hosted.provider = "screenpipe-cloud".into();
+        assert_eq!(
+            super::validate_pi_start_snapshot(Some(&hosted), &settings, &[],
+                super::PiStartScope::UserPreset).unwrap_err(),
+            HOSTED_PRESET_WITHOUT_CONNECTION
+        );
+
+        // 设置里的连接被删除：快照失配，先失败而不是继续用旧 runtime。
+        let mut removed = settings.clone();
+        removed.ai_connections.clear();
+        assert!(super::validate_pi_start_snapshot(Some(&valid), &removed, &[],
+            super::PiStartScope::UserPreset).is_err());
+    }
+
+    /// T008：桌面 raw Pi 不新增/不删除/不改写旧 `screenpipe` auth 条目，其他
+    /// Provider 的认证路由保真；pi-acp 保留既有合并写入合同，fresh 初始化只
+    /// 写所选凭据。两者都保持 0600。
+    #[test]
+    fn local_ai_fresh_pi_acp_config_preserves_auth_route() {
+        use serde_json::json;
+
+        let dir = tempfile::tempdir().unwrap();
+        let auth_path = dir.path().join("auth.json");
+        let original = json!({
+            "screenpipe": "synthetic-legacy-cloud-token",
+            "anthropic": {"apiKey": "synthetic-anthropic-key"},
+            "openai": {"type": "api_key", "key": "synthetic-openai-key"},
+        });
+        std::fs::write(&auth_path, serde_json::to_string_pretty(&original).unwrap()).unwrap();
+
+        // raw Pi：即便带产品 token，旧 screenpipe 条目也原样保留（含旧裸字符串
+        // 形状），其他 Provider 升级后 key 值不变。
+        super::merge_pi_auth_file(&auth_path, Some("synthetic-product-token"), true).unwrap();
+        let after_raw: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&auth_path).unwrap()).unwrap();
+        assert_eq!(
+            after_raw["screenpipe"],
+            json!("synthetic-legacy-cloud-token"),
+            "raw Pi must not rewrite the legacy screenpipe auth entry"
+        );
+        assert_eq!(after_raw["openai"]["key"], json!("synthetic-openai-key"));
+        assert_eq!(after_raw["anthropic"]["key"], json!("synthetic-anthropic-key"));
+
+        // raw Pi 无 token 时也不删除旧 screenpipe 条目。
+        super::merge_pi_auth_file(&auth_path, None, true).unwrap();
+        let after_raw_none: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&auth_path).unwrap()).unwrap();
+        assert_eq!(
+            after_raw_none["screenpipe"],
+            json!("synthetic-legacy-cloud-token")
+        );
+        assert_eq!(after_raw_none["openai"]["key"], json!("synthetic-openai-key"));
+
+        // pi-acp 既有合同：合并写入 screenpipe 且保留其他 Provider 路由。
+        super::merge_pi_auth_file(&auth_path, Some("synthetic-product-token"), false).unwrap();
+        let after_acp: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&auth_path).unwrap()).unwrap();
+        assert_eq!(after_acp["screenpipe"]["type"], json!("api_key"));
+        assert_eq!(
+            after_acp["screenpipe"]["key"],
+            json!("synthetic-product-token")
+        );
+        assert_eq!(after_acp["openai"]["key"], json!("synthetic-openai-key"));
+        assert_eq!(after_acp["anthropic"]["key"], json!("synthetic-anthropic-key"));
+
+        // pi-acp fresh 初始化：创建只含所选凭据的文件，不继承产品 token。
+        let fresh = dir.path().join("fresh-auth.json");
+        super::merge_pi_auth_file(&fresh, Some("synthetic-fresh-token"), false).unwrap();
+        let fresh_auth: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&fresh).unwrap()).unwrap();
+        assert_eq!(fresh_auth["screenpipe"]["key"], json!("synthetic-fresh-token"));
+        assert_eq!(fresh_auth.as_object().unwrap().len(), 1);
+
+        // raw Pi fresh 初始化：不创建托管凭据文件。
+        let raw_fresh = dir.path().join("raw-fresh-auth.json");
+        super::merge_pi_auth_file(&raw_fresh, Some("synthetic-product-token"), true).unwrap();
+        assert!(!raw_fresh.exists());
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(&auth_path).unwrap().permissions().mode() & 0o777;
+            assert_eq!(mode, 0o600, "auth.json must stay owner-only");
+        }
+    }
+
+    #[tokio::test]
+    async fn local_ai_t006_endpoint_defaults_and_origins_match_dispatch() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../specs/001-local-ai-provider-defaults/fixtures/local-ai-provider-cases.json"
+        )).unwrap();
+        let default_gateway = url::Url::parse(crate::config::SCREENPIPE_AI_GATEWAY_URL).unwrap();
+        let local_gateway = wiremock::MockServer::start().await;
+        let origins = vec![default_gateway, url::Url::parse(&local_gateway.uri()).unwrap()];
+        for scope in [super::PiStartScope::UserPreset, super::PiStartScope::LegacyBackground] {
+            for provider in ["custom", "openai", "anthropic", "native-ollama"] {
+                let mut config = make_provider_config(provider, "synthetic-model");
+                let mut endpoints: Vec<String> = fixture["gateway"]["originEquivalents"]
+                    .as_array().unwrap().iter().map(|value| value.as_str().unwrap().into()).collect();
+                endpoints.push(format!("{}/different/api/path", local_gateway.uri()));
+                for endpoint in endpoints {
+                    config.url = endpoint;
+                    assert_eq!(super::validate_desktop_pi_provider(Some(&config), &origins, scope)
+                        .unwrap_err(), HOSTED_PRESET_WITHOUT_CONNECTION);
+                    config.connection_id = Some("conn:synthetic".into());
+                    config.protocol = Some("openai-completions".into());
+                    assert_eq!(super::validate_desktop_pi_provider(Some(&config), &origins, scope)
+                        .unwrap_err(), HOSTED_PRESET_WITHOUT_CONNECTION);
+                    config.connection_id = None;
+                }
+            }
+        }
+        for (provider, endpoint) in [
+            ("openai", "https://api.openai.com/v1"),
+            ("anthropic", "https://api.anthropic.com"),
+            ("native-ollama", "http://localhost:11434/v1"),
+            ("openai-chatgpt", "https://chatgpt.com/backend-api"),
+        ] {
+            let mut config = make_provider_config(provider, "synthetic-model");
+            for url in ["", "   "] {
+                config.url = url.into();
+                super::validate_desktop_pi_provider(Some(&config), &origins,
+                    super::PiStartScope::UserPreset).unwrap();
+                let models = build_models_json_with_api_url(None, Some(&config), &local_gateway.uri()).await;
+                let route = pi_registry_provider(&config).unwrap();
+                assert_eq!(models["providers"][route]["baseUrl"], endpoint);
+            }
+            config.connection_id = Some("conn:explicit-endpoint-required".into());
+            config.protocol = Some("openai-completions".into());
+            assert!(super::validate_desktop_pi_provider(Some(&config), &origins,
+                super::PiStartScope::UserPreset).is_err());
+        }
+        for endpoint in ["https://api.screenpipe.com.example.invalid/v1", "http://api.screenpipe.com/v1",
+            "https://api.screenpipe.com:444/v1", "http://[::1]:18080/custom/api"] {
+            let mut config = make_provider_config("custom", "synthetic-model");
+            config.url = endpoint.into();
+            super::validate_desktop_pi_provider(Some(&config), &origins,
+                super::PiStartScope::UserPreset).unwrap();
+        }
+        assert!(local_gateway.received_requests().await.unwrap().is_empty());
+    }
+
+    #[test]
+    fn local_ai_provider_admission_is_scope_independent() {
+        let settings = local_ai_fixture_settings("bound-unknown-provider");
+        let origins = super::desktop_pi_gateway_origins().unwrap();
+        let mut config = super::pi_config_for_preset(make_provider_config("", ""),
+            &settings.ai_presets[0], &settings).unwrap();
+        for scope in [super::PiStartScope::UserPreset, super::PiStartScope::LegacyBackground] {
+            super::validate_pi_start_snapshot(Some(&config), &settings, &origins, scope).unwrap();
+            config.provider = "screenpipe-cloud".into();
+            assert_eq!(super::validate_pi_start_snapshot(Some(&config), &settings, &origins, scope)
+                .unwrap_err(), HOSTED_PRESET_WITHOUT_CONNECTION);
+            config.provider.clear();
+            let previous = config.url.clone();
+            config.url = crate::config::SCREENPIPE_AI_GATEWAY_URL.into();
+            assert_eq!(super::validate_pi_start_snapshot(Some(&config), &settings, &origins, scope)
+                .unwrap_err(), HOSTED_PRESET_WITHOUT_CONNECTION);
+            config.url = previous;
+        }
+    }
+
+    #[test]
+    fn local_ai_start_scopes_share_provider_admission() {
+        for scope in [
+            super::PiStartScope::UserPreset,
+            super::PiStartScope::LegacyBackground,
+        ] {
+            assert_eq!(
+                super::resolve_pi_selection(None, scope).unwrap_err(),
+                super::NO_PRESET_CONFIGURED
+            );
+            for provider in ["screenpipe-cloud", "pi", "claude-code", "opencode"] {
+                let config = make_provider_config(provider, "auto");
+                assert_eq!(
+                    super::resolve_pi_selection(Some(&config), scope).unwrap_err(),
+                    HOSTED_PRESET_WITHOUT_CONNECTION
+                );
+            }
+            let config = make_provider_config("native-ollama", "chosen-model");
+            assert_eq!(
+                super::resolve_pi_selection(Some(&config), scope).unwrap(),
+                ("ollama".into(), "chosen-model".into())
+            );
+        }
+    }
+
+    #[test]
     fn provider_stage1_rejects_incomplete_selection_before_config_preparation() {
-        assert_eq!(super::resolve_pi_selection(None).unwrap_err(), super::NO_PRESET_CONFIGURED);
-        for provider in ["screenpipe-cloud", "pi"] {
+        assert_eq!(super::resolve_pi_selection(None, super::PiStartScope::UserPreset).unwrap_err(), super::NO_PRESET_CONFIGURED);
+        for provider in ["screenpipe-cloud", "pi", "claude-code", "opencode"] {
             let config = make_provider_config(provider, "auto");
-            assert_eq!(super::resolve_pi_selection(Some(&config)).unwrap_err(), HOSTED_PRESET_WITHOUT_CONNECTION);
+            assert_eq!(
+                super::resolve_pi_selection(Some(&config), super::PiStartScope::UserPreset).unwrap_err(),
+                HOSTED_PRESET_WITHOUT_CONNECTION
+            );
         }
         for url in ["", "   ", "relative/v1", "file:///tmp/model", "https://"] {
             let mut config = make_provider_config("custom", "model");
             config.url = url.to_string();
-            assert!(super::resolve_pi_selection(Some(&config)).is_err(), "accepted invalid endpoint");
+            assert!(super::resolve_pi_selection(Some(&config), super::PiStartScope::UserPreset).is_err(), "accepted invalid endpoint");
         }
         let mut config = make_provider_config("custom", "   ");
         config.url = "http://127.0.0.1:11434/v1".into();
-        assert_eq!(super::resolve_pi_selection(Some(&config)).unwrap_err(), super::PRESET_WITHOUT_MODEL);
+        assert_eq!(super::resolve_pi_selection(Some(&config), super::PiStartScope::UserPreset).unwrap_err(), super::PRESET_WITHOUT_MODEL);
     }
 
     #[test]
     fn provider_stage1_preserves_supported_defaults_and_acp_selection() {
         for provider in ["openai", "anthropic", "native-ollama", "openai-chatgpt"] {
             let config = make_provider_config(provider, "chosen-model");
-            assert!(super::resolve_pi_selection(Some(&config)).is_ok());
+            assert!(super::resolve_pi_selection(Some(&config), super::PiStartScope::UserPreset).is_ok());
         }
         let mut config = make_provider_config("acp", "");
         config.backend = Some(super::PiBackend::Acp);
         config.acp_agent = Some(serde_json::from_value(serde_json::json!({"id": "codex-acp"})).unwrap());
-        assert_eq!(super::resolve_pi_selection(Some(&config)).unwrap(), ("acp".into(), "".into()));
+        assert_eq!(super::resolve_pi_selection(Some(&config), super::PiStartScope::UserPreset).unwrap(), ("acp".into(), "".into()));
     }
 
     #[cfg(unix)]
@@ -8068,11 +9954,14 @@ error: InstallFailed extracting tarball"#;
     }
 
     #[test]
-    fn legacy_cloud_preset_is_rejected_with_actionable_error() {
-        let error = pi_legacy_registry_provider("screenpipe-cloud", "")
-            .expect_err("legacy cloud preset must be rejected in the desktop Pi path");
-        assert_eq!(error, super::HOSTED_PRESET_WITHOUT_CONNECTION);
-        assert!(pi_legacy_registry_provider("pi", "").is_err());
+    fn local_ai_legacy_cloud_and_hosted_aliases_are_rejected_with_actionable_error() {
+        for provider in ["screenpipe-cloud", "pi", "claude-code", "opencode"] {
+            assert_eq!(
+                pi_legacy_registry_provider(provider, "").unwrap_err(),
+                super::HOSTED_PRESET_WITHOUT_CONNECTION,
+                "legacy hosted provider must be rejected: {provider}"
+            );
+        }
     }
 
     #[test]
@@ -8266,6 +10155,24 @@ error: InstallFailed extracting tarball"#;
         assert_eq!(second_entry["baseUrl"], "https://api.example.com/v1");
         assert_ne!(first_route, second_route);
         assert_ne!(first_entry["apiKey"], second_entry["apiKey"]);
+    }
+
+    #[test]
+    fn local_no_key_connection_uses_non_secret_env_placeholder() {
+        // BYOK key 原样注入；缺失或空白 key 用内部占位，保证 Pi 能完成
+        // `$SP_CONN_*_API_KEY` 解析并发起请求。
+        assert_eq!(
+            super::pi_connection_api_key_env(Some("sk-byok-synthetic")),
+            "sk-byok-synthetic"
+        );
+        assert_eq!(
+            super::pi_connection_api_key_env(None),
+            super::LOCAL_NO_KEY_PLACEHOLDER
+        );
+        assert_eq!(
+            super::pi_connection_api_key_env(Some("   ")),
+            super::LOCAL_NO_KEY_PLACEHOLDER
+        );
     }
 
     #[tokio::test]

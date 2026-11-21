@@ -97,6 +97,7 @@ interface AIProviderChoicesProps {
   showScreenpipeCloud: boolean;
   screenpipeDisabled: boolean;
   acpEnabled: boolean;
+  acpOnly?: boolean;
   primaryAcpAdapters: readonly AcpAdapterInfo[];
   customAcpAdapter?: AcpAdapterInfo;
   onSelectProvider: (provider: AIProviderChoice) => void;
@@ -110,6 +111,7 @@ export function AIProviderChoices({
   showScreenpipeCloud,
   screenpipeDisabled,
   acpEnabled,
+  acpOnly = false,
   primaryAcpAdapters,
   customAcpAdapter,
   onSelectProvider,
@@ -133,7 +135,7 @@ export function AIProviderChoices({
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        {showScreenpipeCloud && (
+        {!acpOnly && showScreenpipeCloud && (
           <AIProviderCard
             type="screenpipe-cloud"
             title={ui("Screenpipe")}
@@ -164,22 +166,43 @@ export function AIProviderChoices({
           ))}
       </div>
 
-      <button
-        type="button"
-        aria-label={ui("Advanced")}
-        className="flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
-        onClick={() => setShowAdvanced((current) => !current)}
-        aria-expanded={showAdvanced}
-      >
-        {showAdvanced ? (
-          <ChevronDown className="size-4" />
-        ) : (
-          <ChevronRight className="size-4" />
-        )}
-        <span>Advanced</span>
-      </button>
+      {acpOnly && acpEnabled && customAcpAdapter && (
+        <div className="space-y-2">
+          <p className="text-sm font-medium">Connect another agent</p>
+          <AIProviderCard
+            type="acp"
+            title={ui("Use a command")}
+            description={ui("Connect another coding agent.")}
+            imageSrc={customAcpAdapter.imageSrc}
+            imageClassName={
+              customAcpAdapter.invertInDark ? "dark:invert" : undefined
+            }
+            selected={
+              selectedProvider === "acp" && selectedAcpAgentId === "custom"
+            }
+            onClick={() => onSelectAcpAgent(customAcpAdapter.id)}
+          />
+        </div>
+      )}
 
-      {showAdvanced && (
+      {!acpOnly && (
+        <button
+          type="button"
+          aria-label={ui("Advanced")}
+          className="flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+          onClick={() => setShowAdvanced((current) => !current)}
+          aria-expanded={showAdvanced}
+        >
+          {showAdvanced ? (
+            <ChevronDown className="size-4" />
+          ) : (
+            <ChevronRight className="size-4" />
+          )}
+          <span>Advanced</span>
+        </button>
+      )}
+
+      {!acpOnly && showAdvanced && (
         <div className="space-y-3">
           <div className="space-y-2">
             <p className="text-sm font-medium">Use a model directly</p>

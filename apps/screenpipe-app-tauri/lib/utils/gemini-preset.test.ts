@@ -7,6 +7,11 @@ import { testAiPresetConnection } from "./ai-preset-connection";
 import { validateAiPresetConnectionFields } from "./validation";
 import { pickPipePreset } from "./pick-pipe-preset";
 
+// 单元测试没有 Tauri IPC；固定托管网关地址，普通 Gemini 端点不应命中。
+vi.mock("@/lib/ai-gateway-url", () => ({
+  getAiGatewayBaseUrl: vi.fn(async () => "https://api.screenpipe.com/v1"),
+}));
+
 describe("Gemini presets", () => {
   it("recognizes saved Gemini presets, including trailing slashes", () => {
     expect(isGeminiPreset({ provider: "custom", url: `${GEMINI_API_URL}/` })).toBe(true);
