@@ -350,13 +350,15 @@ fn all_capture_disabled(health: &Value) -> bool {
 }
 
 fn any_capture_active(health: &Value) -> bool {
-    string_field(health, "frame_status") == Some("ok")
+    (string_field(health, "frame_status") == Some("ok")
+        && string_field(health, "vision_reason") != Some("screen_locked"))
         || string_field(health, "audio_status") == Some("ok")
 }
 
 fn screen_summary(snapshot: &StatusSnapshot, health: &Value, now: DateTime<Utc>) -> String {
     let status = string_field(health, "frame_status").unwrap_or("unknown");
-    let mut parts = vec![human_status(status)];
+    let screen_locked = string_field(health, "vision_reason") == Some("screen_locked");
+    let mut parts = vec![if screen_locked { "paused".to_string() } else { human_status(status) }];
 
     if let Some(monitors) = health.get("monitors").and_then(Value::as_array) {
         if !monitors.is_empty() {
@@ -389,7 +391,7 @@ fn screen_summary(snapshot: &StatusSnapshot, health: &Value, now: DateTime<Utc>)
         }
     }
 
-    if !matches!(status, "ok" | "disabled") {
+    if !matches!(status, "ok" | "disabled") || screen_locked {
         if let Some(reason) = string_field(health, "vision_reason") {
             if reason != status && reason != "ok" {
                 parts.push(human_status(reason));
@@ -599,6 +601,29 @@ mod tests {
         assert!(report.contains("storage     9.3 GB total · 9.0 GB media · 312.0 MB database"));
         assert!(report.contains("history     842,019 frames · 12,440 transcriptions"));
         assert!(report.contains("runtime     version 2.6.72 · port 3030"));
+    }
+
+    #[test]
+    fn screen_lock_reason_is_visible_without_a_capture_fault() {
+        for frame_status in ["ok", "disabled"] {
+            let health = json!({
+                "status": "healthy",
+                "frame_status": frame_status,
+                "vision_reason": "screen_locked",
+                "audio_status": "disabled"
+            });
+            let report = format_status_report(&snapshot(Some(health)), now());
+            let state = if frame_status == "disabled" {
+                "screenpipe  ● serving normally"
+            } else {
+                "screenpipe  ○ not capturing"
+            };
+            assert!(report.contains(state), "{report}");
+            assert!(report.contains("screen      paused"), "{report}");
+            assert!(report.contains("screen locked"), "{report}");
+            assert!(!report.contains("recording normally"));
+            assert!(!report.contains("needs attention"));
+        }
     }
 
     #[test]

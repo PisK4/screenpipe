@@ -655,6 +655,7 @@ fn vision_intentionally_paused(health: &HealthCheckResponse) -> bool {
     matches!(
         health.vision_reason.as_deref(),
         Some("disabled_by_setting")
+            | Some("screen_locked")
             | Some("no_displays_expected")
             | Some("screenshots_disabled_by_config")
             | Some("screenshots_disabled_by_power_profile")
@@ -2572,6 +2573,7 @@ mod tests {
     #[test]
     fn an_intentional_pixel_pause_never_raises_a_capture_failure() {
         for reason in [
+            "screen_locked",
             "screenshots_disabled_by_config",
             "screenshots_disabled_by_power_profile",
             "disabled_by_setting",
