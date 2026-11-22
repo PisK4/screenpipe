@@ -157,9 +157,6 @@ pub struct RecordingConfig {
     pub openai_compatible_headers: Option<std::collections::HashMap<String, String>>,
     pub openai_compatible_raw_audio: bool,
 
-    // Workflow events
-    /// Enable AI workflow event detection (cloud, requires subscription).
-    pub enable_workflow_events: bool,
 
     // Speaker identification
     /// User's display name for calendar-assisted speaker ID.
@@ -321,7 +318,6 @@ impl RecordingConfig {
             pii_redaction_columns: settings.pii_redaction_columns.clone(),
             pii_redaction_pseudonyms: settings.pii_redaction_pseudonyms,
             filter_music: settings.filter_music,
-            enable_workflow_events: settings.enable_workflow_events,
             audio_transcription_engine: engine_str
                 .parse()
                 .unwrap_or(AudioTranscriptionEngine::WhisperLargeV3Turbo),
