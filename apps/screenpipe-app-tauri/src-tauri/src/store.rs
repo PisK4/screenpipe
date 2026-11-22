@@ -1441,6 +1441,11 @@ pub struct SettingsStore {
     #[serde(rename = "aiAgents", default, deserialize_with = "deserialize_null_as_default")]
     pub ai_agents: Vec<AIAgent>,
 
+    /// 显式的「默认对话智能体」，与后台任务读取的 `defaultAgent` 分离。
+    /// 缺失表示尚未初始化；显式 `null` 表示用户/迁移明确留空，二者不能合并。
+    #[serde(rename = "chatDefaultAgentId", default)]
+    pub chat_default_agent_id: Option<String>,
+
     /// 用户自带的 AI 连接集合。模型目录嵌套在连接内，agent 通过
     /// `connectionId` 引用；Rust 只负责结构反序列化与不丢字段。
     #[serde(
@@ -1799,6 +1804,15 @@ pub struct AIAgent {
     /// 绑定的 AI 连接 ID；迁移后每个可执行 agent 都指向一条连接。
     #[serde(rename = "connectionId", default)]
     pub connection_id: Option<String>,
+    /// 展示名；为空时前端回退到可读化的 `id`。不改 `id` 语义。
+    #[serde(rename = "displayName", default, skip_serializing_if = "Option::is_none")]
+    pub display_name: Option<String>,
+    /// 头像引用：`builtin:rNcM` 或 `local:<uuid v4>`；不存图像字节。
+    #[serde(rename = "avatar", default, skip_serializing_if = "Option::is_none")]
+    pub avatar: Option<String>,
+    /// 纯展示用专长文案，不参与路由或模型选择。
+    #[serde(rename = "specialty", default, skip_serializing_if = "Option::is_none")]
+    pub specialty: Option<String>,
 }
 
 fn default_max_tokens() -> i32 {
@@ -1819,6 +1833,9 @@ impl Default for AIAgent {
             max_context_chars: 512000,
             max_tokens: 4096,
             connection_id: None,
+            display_name: None,
+            avatar: None,
+            specialty: None,
         }
     }
 }
@@ -1998,6 +2015,9 @@ impl Default for SettingsStore {
             max_context_chars: 128000,
             max_tokens: 4096,
             connection_id: None,
+            display_name: Some("Bob".to_string()),
+            avatar: Some("builtin:r1c1".to_string()),
+            specialty: Some("通用工作助手".to_string()),
         };
 
         Self {
@@ -2012,6 +2032,7 @@ impl Default for SettingsStore {
                 ..screenpipe_config::RecordingSettings::default()
             },
             ai_agents: vec![default_free_agent],
+            chat_default_agent_id: Some("local-ai".to_string()),
             ai_connections: Vec::new(),
             is_loading: false,
             ui_locale: if crate::local_edition::ENABLED { "zh-CN" } else { "system" }.to_string(),

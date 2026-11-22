@@ -41,3 +41,9 @@
 命令：`cd apps/screenpipe-app-tauri && TZ=UTC bun run test:vitest lib/__tests__/agent-role.test.ts`
 
 结果：exit 0；1 passed file，9 passed tests（显示名中文/emoji/空/超长/重名/首字，内置与本机头像语法、非法值回退）。状态：passed。
+
+## T003 持久化字段
+
+命令：`cd apps/screenpipe-app-tauri && bun run test:tauri store::tests:: -- --nocapture`
+
+结果：exit 0；`store::tests` 103 passed / 0 failed。`AIAgent` 新增 `displayName`/`avatar`/`specialty`（均 `#[serde(default)]` + 显式 rename），`SettingsStore` 新增 `chatDefaultAgentId`；默认种子写入 Bob 身份。状态：passed。
