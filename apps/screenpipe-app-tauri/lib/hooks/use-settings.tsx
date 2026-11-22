@@ -92,6 +92,12 @@ export type AIAgent = {
 	prompt: string;
 	/** 绑定的连接 ID；未配置种子为 null，不回退旧 endpoint/key。 */
 	connectionId?: string | null;
+	/** 展示名；为空时展示层回退到可读化 `id`。 */
+	displayName?: string | null;
+	/** 头像引用：`builtin:rNcM` 或 `local:<uuid v4>`。 */
+	avatar?: string | null;
+	/** 纯展示用专长，不参与路由或模型选择。 */
+	specialty?: string | null;
 } & (
 	| {
 			provider: "openai";
@@ -313,6 +319,9 @@ export type Settings = SettingsStore & {
 	acquisitionSource?: string;
 	updateChannel?: UpdateChannel;
 	chatHistory?: ChatHistoryStore;
+	/** 显式的「默认对话智能体」；与后台任务读取的 `defaultAgent` 分离。
+	 *  缺失由一次性初始化处理；显式 null 表示留空并请用户选择。 */
+	chatDefaultAgentId?: string | null;
 	/**
 	 * Entries the capture-category switches created, so turning a category off
 	 * removes only those and never a rule the user wrote by hand.
@@ -594,6 +603,9 @@ const DEFAULT_IGNORED_WINDOWS_PER_OS: Record<string, string[]> = {
 export function makeDefaultAgents(): AIAgent[] {
 	return [{
 		id: "local-ai",
+		displayName: "Bob",
+		avatar: "builtin:r1c1",
+		specialty: "通用工作助手",
 		provider: "custom",
 		apiKey: null,
 		url: "",
@@ -616,6 +628,7 @@ let DEFAULT_SETTINGS: Settings = {
 			activitiesEnabled: false,
 			activitiesIntervalMinutes: 15,
 			aiAgents: makeDefaultAgents() as any,
+			chatDefaultAgentId: "local-ai",
 			aiConnections: [],
 			userGoalCategory: DEFAULT_USER_GOAL_CATEGORY,
 			deepgramApiKey: "",
@@ -979,6 +992,18 @@ function createSettingsStore() {
 		await hydrateCloudToken(settings);
 
 		let needsUpdate = normalizeSettingsArrays(settings);
+
+		// 「默认对话智能体」只在字段缺失时初始化一次。显式 null 是用户的
+		// 明确选择，必须在下次启动后仍然保留。
+		if (!("chatDefaultAgentId" in settings)) {
+			const explicitDefaults = (settings.aiAgents ?? []).filter(
+				(agent) => agent.defaultAgent === true,
+			);
+			settings.chatDefaultAgentId =
+				explicitDefaults.length === 1 ? explicitDefaults[0].id : null;
+			needsUpdate = true;
+		}
+
 		for (const key of ["disableClipboardCapture", "disableKeyboardCapture", "asyncPiiRedaction", "asyncImagePiiRedaction", "requirePiiCompletion"] as const) {
 			if (settings[key] === undefined) {
 				settings[key] = defaults[key];

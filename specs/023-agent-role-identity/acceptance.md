@@ -47,3 +47,11 @@
 命令：`cd apps/screenpipe-app-tauri && bun run test:tauri store::tests:: -- --nocapture`
 
 结果：exit 0；`store::tests` 103 passed / 0 failed。`AIAgent` 新增 `displayName`/`avatar`/`specialty`（均 `#[serde(default)]` + 显式 rename），`SettingsStore` 新增 `chatDefaultAgentId`；默认种子写入 Bob 身份。状态：passed。
+
+## T005 设置类型与 Bob 种子
+
+改动：`AIAgent` 三个可选字段、`Settings.chatDefaultAgentId`、`makeDefaultAgents()` 的 Bob 身份（`displayName: "Bob"`、`avatar: "builtin:r1c1"`、`specialty: "通用工作助手"`）、`DEFAULT_SETTINGS.chatDefaultAgentId: "local-ai"`，以及仅在字段缺失时执行的一次性初始化（显式 `null` 保留）。
+
+命令：`cd apps/screenpipe-app-tauri && bun run typecheck`
+
+结果：exit 0，无输出。状态：passed（行为断言见 T012 的 `chat-default-agent.test.ts`）。
