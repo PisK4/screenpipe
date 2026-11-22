@@ -9,8 +9,6 @@ pub mod artifacts;
 pub mod audio;
 pub mod browser;
 pub mod capture;
-pub mod cloud_agents;
-pub mod cloud_proxy;
 pub mod connect_broker;
 pub mod content;
 pub mod data;
@@ -36,7 +34,6 @@ pub mod timezone;
 pub mod transcribe;
 pub mod vault;
 pub mod vision;
-pub mod web_search;
 pub mod websocket;
 
 pub mod workflows;

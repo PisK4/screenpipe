@@ -30,7 +30,7 @@ describe("Pi extension catalog", () => {
 
   it("keeps provider-neutral middleware capabilities separate from Pi packages", () => {
     expect(PORTABLE_AGENT_EXTENSION_CATALOG.map((item) => item.id)).toEqual(
-      expect.arrayContaining(["screen-history", "web-search", "connections", "artifacts"]),
+      expect.arrayContaining(["screen-history", "connections", "artifacts"]),
     );
     expect(PI_EXTENSION_CATALOG.every((item) => item.compatibility === "pi-only")).toBe(true);
   });

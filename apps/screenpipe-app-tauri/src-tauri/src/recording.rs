@@ -224,8 +224,8 @@ pub struct RecordingState {
     /// sign-in / sign-out — survive capture toggles. The Server's own
     /// `cloud_token` field is replaced with this same Arc at start, and
     /// `PiExecutor` is constructed with `with_shared_user_token(this)`, so
-    /// one update propagates to all three readers (cloud_proxy.rs, the
-    /// pi-agent's models.json apiKey, and any future Tauri-side consumer).
+    /// one update propagates to all readers (the pi-agent's models.json
+    /// apiKey, and any future Tauri-side consumer).
     pub cloud_token: Arc<arc_swap::ArcSwap<Option<String>>>,
     /// Live rolling-history policy shared with the local HTTP server. Consumer
     /// plan refreshes update this in place; server restart is not required.

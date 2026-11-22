@@ -27,8 +27,6 @@ pub(crate) fn secret_store_dirs() -> Vec<PathBuf> {
     dirs
 }
 
-pub const SCREENPIPE_AI_GATEWAY_URL: &str =
-    screenpipe_core::agents::pi::SCREENPIPE_API_URL;
 const E2E_AI_GATEWAY_URL_ENV: &str = "SCREENPIPE_E2E_AI_GATEWAY_URL";
 
 /// True when built with the `e2e` Cargo feature. When true, overlay/windows
@@ -78,13 +76,14 @@ fn validate_e2e_ai_gateway_url(raw_url: &str) -> Result<String, String> {
 }
 
 fn resolve_ai_gateway_url(e2e_override: Option<&str>, e2e_mode: bool) -> Result<String, String> {
+    // 官方云 AI 通道已随 A11 删除：仅 e2e 构建可用显式回环 override。
     if !e2e_mode {
-        return Ok(SCREENPIPE_AI_GATEWAY_URL.to_string());
+        return Err("official cloud AI channel removed".to_string());
     }
 
     match e2e_override {
         Some(raw_url) => validate_e2e_ai_gateway_url(raw_url),
-        None => Ok(SCREENPIPE_AI_GATEWAY_URL.to_string()),
+        None => Err("official cloud AI channel removed".to_string()),
     }
 }
 
@@ -367,8 +366,9 @@ mod tests {
     #[test]
     fn production_mode_ignores_ai_gateway_override() {
         assert_eq!(
-            resolve_ai_gateway_url(Some("http://127.0.0.1:8787/v1"), false).unwrap(),
-            SCREENPIPE_AI_GATEWAY_URL
+            resolve_ai_gateway_url(Some("http://127.0.0.1:8787/v1"), false)
+                .unwrap_err(),
+            "official cloud AI channel removed"
         );
     }
 

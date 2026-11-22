@@ -26,7 +26,7 @@ pub fn read_mode(base: &Path) -> Result<String> {
 
 fn read_provider(base: &Path) -> Result<ResolvedAgent> {
     let mode = read_mode(base)?;
-    let model = match mode.as_str() {
+    match mode.as_str() {
         // 托管默认已随 A09 退役：未选择 agent 时不回退官方端点。
         "intelligent" => bail!("Choose an AI agent for Workflows in settings. No request was sent to another provider."),
         "private" => bail!("model_retired: Private AI is no longer available. Choose another AI model. No request was sent to another provider."),
@@ -36,27 +36,15 @@ fn read_provider(base: &Path) -> Result<ResolvedAgent> {
             if agent.model.trim().is_empty()
                 || !matches!(
                     agent.provider.as_deref(),
-                    Some(
-                        "screenpipe"
-                            | "openai"
-                            | "openai-chatgpt"
-                            | "anthropic"
-                            | "custom"
-                            | "ollama"
-                    )
+                    Some("openai" | "openai-chatgpt" | "anthropic" | "custom" | "ollama")
                 )
             {
                 bail!("Your Workflows AI agent is unsupported. Choose an AI agent again.");
             }
-            if agent.provider.as_deref() == Some("screenpipe")
-                && matches!(agent.model.to_ascii_lowercase().as_str(), "glm-5.3-flash-reap50-iq3m" | "gemma4-e4b" | "gemma4-e2b")
-            {
-                bail!("model_retired: This confidential AI agent is retired. Choose another AI agent.");
-            }
             return Ok(agent);
         }
         _ => bail!("The saved Workflows AI choice is invalid. Choose an AI agent again."),
-    };
+    }
 }
 
 #[cfg(test)]

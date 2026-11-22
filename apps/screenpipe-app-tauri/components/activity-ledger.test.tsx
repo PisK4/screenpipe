@@ -36,7 +36,6 @@ const mocks = vi.hoisted(() => ({
   updateSettings: vi.fn(),
   settings: {
     activitiesEnabled: true,
-    enhancedAI: true,
     user: {
       id: "paid-user",
       token: "test-token",
@@ -343,7 +342,6 @@ beforeEach(() => {
   mocks.refreshApiConfig.mockResolvedValue(undefined);
   mocks.eventListeners.clear();
   mocks.local = false;
-  mocks.settings.enhancedAI = true;
   mocks.settings.activitiesEnabled = true;
   delete (mocks.settings as { activitiesAiAgentId?: string })
     .activitiesAiAgentId;
@@ -1972,7 +1970,6 @@ describe("ActivityLedger", () => {
   });
 
   it("shows a coding agent's own failure instead of a generic one", async () => {
-    mocks.settings.enhancedAI = false;
     mocks.runDailySummaryWithPi.mockRejectedValue(
       new Error(
         "activity_agent_error:authentication required: cursor is not signed in. Open Chat, select this coding agent, and sign in first.",
@@ -1993,7 +1990,6 @@ describe("ActivityLedger", () => {
   });
 
   it("shows the exhausted AI agent instead of a generic failure", async () => {
-    mocks.settings.enhancedAI = false;
     mocks.runDailySummaryWithPi.mockRejectedValue(
       new Error("hosted_ai_allowance_exceeded"),
     );

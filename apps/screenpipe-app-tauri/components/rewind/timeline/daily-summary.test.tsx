@@ -52,7 +52,6 @@ const GENERATED_SUMMARY = `The captured evidence shows a focused implementation 
 
 const mocks = vi.hoisted(() => ({
 	settings: {
-		enhancedAI: false,
 		user: { token: "test-token" },
 		aiConnections: [
 			{
@@ -80,7 +79,6 @@ const mocks = vi.hoisted(() => ({
 	},
 	updateSettings: vi.fn(),
 	runDailySummaryWithPi: vi.fn(),
-	setEnhancedAiSuggestions: vi.fn(),
 	showWindow: vi.fn(),
 	copyTextToClipboard: vi.fn(),
 	openExternalUrl: vi.fn(),
@@ -99,7 +97,6 @@ vi.mock("@/lib/daily-summary-pi", () => ({
 
 vi.mock("@/lib/utils/tauri", () => ({
 	commands: {
-		setEnhancedAiSuggestions: mocks.setEnhancedAiSuggestions,
 		showWindow: mocks.showWindow,
 		copyTextToClipboard: mocks.copyTextToClipboard,
 	},
@@ -188,16 +185,12 @@ describe("TimelineDailySummary", () => {
 		});
 		window.localStorage.clear();
 		mocks.settings.user = { token: "test-token" };
-		mocks.settings.enhancedAI = true;
 		mocks.settings.aiConnections = [PIPE_CONNECTION];
 		mocks.settings.aiAgents = [PIPE_AGENT];
 		mocks.updateSettings.mockReset().mockResolvedValue(undefined);
 		mocks.runDailySummaryWithPi
 			.mockReset()
 			.mockResolvedValue(GENERATED_SUMMARY);
-		mocks.setEnhancedAiSuggestions
-			.mockReset()
-			.mockResolvedValue({ status: "ok", data: null });
 		mocks.showWindow
 			.mockReset()
 			.mockResolvedValue({ status: "ok", data: null });
@@ -309,7 +302,6 @@ describe("TimelineDailySummary", () => {
 	it("discloses the destination, cancels without dispatch, and confirms only one summary", async () => {
 		const selectedDate = new Date(2026, 6, 25);
 		mocks.settings.user = null;
-		mocks.settings.enhancedAI = false;
 		render(<TimelineDailySummary currentDate={selectedDate} />);
 
 		const trigger = screen.getByTestId("timeline-daily-summary-trigger");
@@ -324,9 +316,8 @@ describe("TimelineDailySummary", () => {
 		await waitFor(() => {
 			expect(mocks.runDailySummaryWithPi).toHaveBeenCalledTimes(1);
 		});
-		// 点击只授权这一次摘要：不写 enhancedAI，不调用托管开关。
+		// 点击只授权这一次摘要，不写任何设置。
 		expect(mocks.updateSettings).not.toHaveBeenCalled();
-		expect(mocks.setEnhancedAiSuggestions).not.toHaveBeenCalled();
 		// 无产品账号也照常走用户自己的连接。
 		expect(mocks.runDailySummaryWithPi).toHaveBeenCalledWith(
 			expect.objectContaining({
@@ -341,6 +332,7 @@ describe("TimelineDailySummary", () => {
 		const selectedDate = new Date(2026, 6, 25);
 		render(<TimelineDailySummary currentDate={selectedDate} />);
 		fireEvent.click(screen.getByTestId("timeline-daily-summary-trigger"));
+		fireEvent.click(await screen.findByRole("button", { name: "Generate this summary" }));
 
 		await waitFor(() => {
 			expect(
@@ -348,7 +340,6 @@ describe("TimelineDailySummary", () => {
 			).toBeInTheDocument();
 		});
 		expect(mocks.updateSettings).not.toHaveBeenCalled();
-		expect(mocks.setEnhancedAiSuggestions).not.toHaveBeenCalled();
 		expect(mocks.runDailySummaryWithPi).toHaveBeenCalledTimes(1);
 		expect(mocks.runDailySummaryWithPi).toHaveBeenCalledWith(
 			expect.objectContaining({
@@ -385,6 +376,7 @@ describe("TimelineDailySummary", () => {
 		render(<TimelineDailySummary currentDate={new Date(2026, 6, 25)} />);
 
 		fireEvent.click(screen.getByTestId("timeline-daily-summary-trigger"));
+		fireEvent.click(await screen.findByRole("button", { name: "Generate this summary" }));
 		fireEvent.click(
 			await screen.findByRole("button", {
 				name: "Stop and close daily summary",
@@ -404,6 +396,7 @@ describe("TimelineDailySummary", () => {
 		render(<TimelineDailySummary currentDate={new Date(2026, 6, 25)} />);
 
 		fireEvent.click(screen.getByTestId("timeline-daily-summary-trigger"));
+		fireEvent.click(await screen.findByRole("button", { name: "Generate this summary" }));
 
 		expect(
 			await screen.findByText(/usage limit is reached/i),
@@ -429,6 +422,7 @@ describe("TimelineDailySummary", () => {
 		];
 		render(<TimelineDailySummary currentDate={new Date(2026, 6, 25)} />);
 		fireEvent.click(screen.getByTestId("timeline-daily-summary-trigger"));
+		fireEvent.click(await screen.findByRole("button", { name: "Generate this summary" }));
 
 		await waitFor(() => {
 			expect(mocks.runDailySummaryWithPi).toHaveBeenCalledWith(
@@ -457,7 +451,6 @@ describe("TimelineDailySummary", () => {
 
 	it("keeps auth copy controlled and retries the same day after a runtime failure", async () => {
 		const selectedDate = new Date(2026, 6, 25);
-		mocks.settings.enhancedAI = false;
 		const rawMarker = "e2e-raw-auth-marker";
 		mocks.runDailySummaryWithPi
 			.mockReset()

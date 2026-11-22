@@ -267,10 +267,6 @@ export function TimelineDailySummary({
 		} catch {
 			return repair(ui("This AI connection needs a valid HTTP or HTTPS URL. Check Settings → AI connections."));
 		}
-		if (settings?.enhancedAI) {
-			void generate(agent);
-			return;
-		}
 		setConsent({
 			connection: connection.name || connection.id,
 			model: model.id,
@@ -278,7 +274,7 @@ export function TimelineDailySummary({
 			confirm: () => generate(agent),
 			returnFocus: document.activeElement instanceof HTMLElement ? document.activeElement : null,
 		});
-	}, [aiConnections, dailySummaryAgent, defaultSelectionBroken, generate, settings?.enhancedAI, ui]);
+	}, [aiConnections, dailySummaryAgent, defaultSelectionBroken, generate, ui]);
 
 	const handleTriggerClick = useCallback(() => {
 		const cachedSummary = summary || readCachedSummary(currentDate);

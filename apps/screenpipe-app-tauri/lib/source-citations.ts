@@ -173,13 +173,6 @@ function sourceCitationsFromToolCall(toolCall: ToolCallLike | undefined): Source
   const args = isObject(toolCall.args) ? toolCall.args : {};
   const resultText = resultToText(toolCall.result);
 
-  // "sp_web_search" is the current bundled tool; bare "web_search" still
-  // appears when replaying sessions recorded before the sp_ rename
-  // (https://github.com/screenpipe/screenpipe/issues/3812).
-  if (toolName === "sp_web_search" || toolName === "web_search") {
-    return webSearchCitations(args, toolCall.result, resultText);
-  }
-
   if (toolName === "screenpipe_search") {
     return [screenpipeToolCitation(args)];
   }
@@ -232,33 +225,6 @@ function sourceCitationsFromToolCall(toolCall: ToolCallLike | undefined): Source
   }
 
   return [];
-}
-
-function webSearchCitations(
-  args: Record<string, unknown>,
-  result: unknown,
-  resultText: string
-): SourceCitation[] {
-  const query = stringArg(args, "query");
-  const urls = resultLinks(result, resultText);
-  if (urls.length > 0) {
-    return dedupeLinks(urls).slice(0, 6).map((link) => ({
-      id: stableId(["web", link.url]),
-      kind: "web",
-      title: link.title || hostname(link.url) || "Web source",
-      subtitle: query ? `web search: ${truncate(query, 90)}` : hostname(link.url),
-      href: link.url,
-    }));
-  }
-
-  return [
-    {
-      id: stableId(["web-search", query]),
-      kind: "web",
-      title: "Web search",
-      subtitle: query ? truncate(query, 120) : undefined,
-    },
-  ];
 }
 
 function screenpipeToolCitation(args: Record<string, unknown>): SourceCitation {
@@ -552,14 +518,6 @@ function extractStructuredSources(result: unknown): Array<{ title?: string; url:
   return links;
 }
 
-function resultLinks(result: unknown, resultText: string): Array<{ title?: string; url: string }> {
-  return dedupeLinks([
-    ...extractStructuredSources(result),
-    ...extractStructuredSourcesFromText(resultText),
-    ...extractWebLinks(resultText),
-  ]);
-}
-
 function extractStructuredSourcesFromText(text: string): Array<{ title?: string; url: string }> {
   if (!text.trim()) return [];
   try {
@@ -567,17 +525,6 @@ function extractStructuredSourcesFromText(text: string): Array<{ title?: string;
   } catch {
     return [];
   }
-}
-
-function dedupeLinks(links: Array<{ title?: string; url: string }>): Array<{ title?: string; url: string }> {
-  const seen = new Set<string>();
-  const out: Array<{ title?: string; url: string }> = [];
-  for (const link of links) {
-    if (seen.has(link.url)) continue;
-    seen.add(link.url);
-    out.push(link);
-  }
-  return out;
 }
 
 function extractFilePathsFromCommand(command: string): string[] {

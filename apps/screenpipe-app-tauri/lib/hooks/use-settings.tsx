@@ -1451,9 +1451,8 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 				// credential. Clear the account so it cannot be confused with a
 				// transient secret-store hydration miss.
 				await updateSettings({ user: null as any });
-				// Mirror the sign-out into the sidecar so the pi-agent and
-				// cloud_proxy.rs stop sending the now-revoked token on the
-				// next pipe run.
+				// Mirror the sign-out into the sidecar so the pi-agent stops
+				// sending the now-revoked token on the next pipe run.
 				try {
 					await commands.setCloudToken(null);
 				} catch (e) {

@@ -13,7 +13,7 @@ export async function fillWorkContext({ documents, website, profile, signal, onF
   const received = new Set<string>();
   await runWorkflowAgent({
     name: "context", signal, allowEmpty: true,
-    config: { ...assistantProviderConfig, maxTokens: 8000, allowedTools: [...CONTEXT_TOOLS, ...(website ? ["sp_web_search"] : [])] },
+    config: { ...assistantProviderConfig, maxTokens: 8000, allowedTools: [...CONTEXT_TOOLS] },
     prompt: buildContextPrompt({ documents, website, profile, discoverContext: true }),
     onProgress: ({ activity }) => onActivity(activity === "searching" ? "Reading sources…" : "Filling context…"),
     onEvent: (event) => {

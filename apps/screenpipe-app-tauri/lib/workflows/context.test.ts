@@ -19,9 +19,9 @@ it("applies only successful typed tool results, once, from the scoped harness", 
   expect(req.onField).toHaveBeenCalledOnce();
   expect(req.onField).toHaveBeenCalledWith({ field: "summary", value: "I own support operations." });
 });
-it("enables public web search only for an explicit website and rejects invalid output", async () => {
+it("rejects invalid output even when a website is supplied", async () => {
   run.mockImplementation(async ({ config, prompt, onEvent }) => {
-    expect(config.allowedTools).toEqual([...CONTEXT_TOOLS, "sp_web_search"]);
+    expect(config.allowedTools).toEqual(CONTEXT_TOOLS);
     expect(prompt).toContain("https://example.com");
     expect(prompt).not.toContain("secret-token");
     onEvent({ type: "tool_execution_end", toolName: "fill_work_context", result: { content: [{ text: '{"field":"visibility","value":"public"}' }] } });

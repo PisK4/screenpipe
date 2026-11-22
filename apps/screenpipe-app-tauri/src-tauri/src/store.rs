@@ -1536,8 +1536,6 @@ pub struct SettingsStore {
     pub auto_update_pipes: bool,
     /// Use screenpipe cloud for AI-powered features like suggestions.
     /// Better quality but sends activity context to the cloud (zero data retention).
-    #[serde(rename = "enhancedAI", default)]
-    pub enhanced_ai: bool,
     /// Default-enabled on-demand remote diagnostic log requests.
     /// Enterprise builds enforce remote log collection separately; this stored
     /// value can be disabled by the user after the one-time default migration.
@@ -2091,7 +2089,6 @@ impl Default for SettingsStore {
             auto_update: true,
             update_channel: default_update_channel(),
             auto_update_pipes: true,
-            enhanced_ai: false,
             #[cfg(target_os = "macos")]
             overlay_mode: "fullscreen".to_string(),
             #[cfg(not(target_os = "macos"))]

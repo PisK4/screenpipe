@@ -23,7 +23,6 @@ use crate::agents::{
     chat_destination::{
         ChatDestinationDispatch, ChatDestinationExecutor, CHAT_DESTINATION_EXECUTOR,
     },
-    cloud::CloudAgentConfig,
     pi::{pi_event_protocol_error, pi_package_enabled, PiExecutor},
     AgentExecutor, ExecutionHandle, SharedPid, STOP_REQUESTED_PID,
 };
@@ -371,8 +370,6 @@ pub struct PipeConfig {
     pub provider: Option<String>,
     /// Run this pipe in a user-owned provider cloud instead of a local Pi
     /// process. Context leaves the device only when the nested opt-in is true.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub cloud_agent: Option<CloudAgentConfig>,
     /// Reasoning effort used for every run. Background automation defaults to
     /// low so recurring work does not inherit Pi's more expensive chat default.
     #[serde(default, skip_serializing_if = "is_default_effort")]
@@ -536,24 +533,6 @@ struct CloudAgentRunSettings {
     model: String,
     provider: String,
     executor_config: serde_json::Value,
-}
-
-fn cloud_agent_run_settings(
-    config: &PipeConfig,
-    task_instructions: &str,
-) -> Result<CloudAgentRunSettings> {
-    let cloud = config
-        .cloud_agent
-        .as_ref()
-        .ok_or_else(|| anyhow!("cloud_agent config is missing"))?;
-    Ok(CloudAgentRunSettings {
-        model: cloud
-            .model
-            .clone()
-            .unwrap_or_else(|| "provider-default".into()),
-        provider: cloud.provider.as_str().to_string(),
-        executor_config: cloud.executor_config(task_instructions),
-    })
 }
 
 /// Cross-provider reasoning effort exposed by Pipes.
@@ -4157,18 +4136,6 @@ impl PipeManager {
                 CHAT_DESTINATION_EXECUTOR.to_string(),
                 Some(chat_config),
             )
-        } else if config.agent == "cloud-agent" {
-            let cloud = cloud_agent_run_settings(&config, &body)
-                .map_err(|error| anyhow!("pipe '{}': {error}", name))?;
-            (
-                cloud.model,
-                Some(cloud.provider),
-                None,
-                None,
-                None,
-                "cloud-agent".to_string(),
-                Some(cloud.executor_config),
-            )
         } else if let Some(agent_id) = config.ai_agent.first() {
             match resolve_agent(&self.pipes_dir, agent_id) {
                 Some(resolved) => (
@@ -4347,10 +4314,7 @@ impl PipeManager {
         // Pre-configure pi
         let mut pipe_token: Option<String> = None;
         if run_agent == "pi" {
-            let cloud_token = executor.user_token();
             if let Err(e) = PiExecutor::ensure_pi_config(
-                cloud_token.as_deref(),
-                executor.screenpipe_api_url(),
                 run_provider.as_deref(),
                 Some(&run_model),
                 run_provider_url.as_deref(),
@@ -4797,26 +4761,6 @@ impl PipeManager {
                     CHAT_DESTINATION_EXECUTOR.to_string(),
                     Some(chat_config),
                 )
-            } else if config.agent == "cloud-agent" {
-                let cloud = match cloud_agent_run_settings(&config, &body) {
-                    Ok(cloud) => cloud,
-                    Err(error) => {
-                        remove_pid_file(&self.pipes_dir, name);
-                        self.running.lock().await.remove(name);
-                        return Err(anyhow!("pipe '{}': {error}", name));
-                    }
-                };
-                (
-                    cloud.model,
-                    Some(cloud.provider),
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    "cloud-agent".to_string(),
-                    Some(cloud.executor_config),
-                )
             } else if !agent_ids.is_empty() {
                 // Pick the best available agent using the circuit breaker, but
                 // start at `retry_depth` so an in-run fallback retry advances to
@@ -5039,8 +4983,6 @@ impl PipeManager {
             let mut pipe_token: Option<String> = None;
             if run_agent == "pi" {
                 if let Err(e) = PiExecutor::ensure_pi_config(
-                    None,
-                    executor.screenpipe_api_url(),
                     run_provider.as_deref(),
                     Some(&run_model),
                     run_provider_url.as_deref(),
@@ -5541,17 +5483,6 @@ impl PipeManager {
                 "provider" => {
                     if let Some(s) = v.as_str() {
                         config.provider = Some(s.to_string());
-                    }
-                }
-                "cloud_agent" => {
-                    if v.is_null() {
-                        config.cloud_agent = None;
-                    } else {
-                        config.cloud_agent = Some(
-                            serde_json::from_value::<CloudAgentConfig>(v.clone()).map_err(|e| {
-                                anyhow!("invalid cloud_agent config for '{}': {}", name, e)
-                            })?,
-                        );
                     }
                 }
                 "effort" => {
@@ -6609,27 +6540,6 @@ impl PipeManager {
                             None,
                             None,
                         )
-                    } else if config.agent == "cloud-agent" {
-                        let cloud = match cloud_agent_run_settings(config, body) {
-                            Ok(cloud) => cloud,
-                            Err(error) => {
-                                warn!("scheduler: pipe '{}': {error}", name);
-                                let mut qr = queued_or_running.lock().await;
-                                qr.remove(name);
-                                continue;
-                            }
-                        };
-                        (
-                            cloud.model,
-                            Some(cloud.provider),
-                            None,
-                            None,
-                            None,
-                            "cloud-agent".to_string(),
-                            Some(cloud.executor_config),
-                            None,
-                            None,
-                        )
                     } else if !agent_ids.is_empty() {
                         let choice = resolve_configured_agent(
                             &pipes_dir,
@@ -6831,10 +6741,7 @@ impl PipeManager {
                     // Pre-configure pi with the pipe's provider
                     let mut pipe_token: Option<String> = None;
                     if run_agent == "pi" {
-                        let cloud_token = executor.user_token();
                         if let Err(e) = PiExecutor::ensure_pi_config(
-                            cloud_token.as_deref(),
-                            executor.screenpipe_api_url(),
                             provider.as_deref(),
                             Some(&model),
                             provider_url.as_deref(),
@@ -7850,7 +7757,6 @@ pub fn serialize_pipe(config: &PipeConfig, body: &str) -> Result<String> {
         "agent",
         "model",
         "provider",
-        "cloud_agent",
         "ai_agent",
         "connections",
         "permissions",
@@ -9903,43 +9809,6 @@ mod tests {
                 .back()
                 .unwrap()
                 .success
-        );
-    }
-
-    #[test]
-    fn cloud_scheduler_settings_preserve_task_and_provider_for_every_runner() {
-        for provider in ["codex", "claude", "cursor"] {
-            let source = format!(
-                "---\nschedule: daily\ncloud_agent:\n  provider: {provider}\n  send_screenpipe_context: false\n---\nSummarize my day"
-            );
-            let (config, task) = parse_frontmatter(&source).unwrap();
-            let settings = cloud_agent_run_settings(&config, &task).unwrap();
-
-            assert_eq!(settings.provider, provider);
-            assert_eq!(settings.model, "provider-default");
-            assert_eq!(settings.executor_config["task_instructions"], task);
-            assert_eq!(
-                settings.executor_config["cloud_agent"]["provider"],
-                provider
-            );
-            assert_eq!(
-                settings.executor_config["cloud_agent"]["send_screenpipe_context"],
-                false
-            );
-        }
-    }
-
-    #[test]
-    fn cloud_scheduler_rejects_missing_runner_configuration() {
-        let (config, task) =
-            parse_frontmatter("---\nschedule: daily\n---\nSummarize my day").unwrap();
-
-        assert_eq!(
-            cloud_agent_run_settings(&config, &task)
-                .err()
-                .unwrap()
-                .to_string(),
-            "cloud_agent config is missing"
         );
     }
 
@@ -12641,7 +12510,6 @@ Run the scheduled task.
             agent: "pi".to_string(),
             model: "claude-haiku-4-5".to_string(),
             provider: None,
-            cloud_agent: None,
             effort: PipeEffort::Low,
             ai_agent: vec!["default".to_string()],
             permissions: PipePermissionsConfig::default(),
@@ -13379,7 +13247,6 @@ Run the scheduled task.
             agent: "pi".to_string(),
             model: "claude-haiku-4-5".to_string(),
             provider: None,
-            cloud_agent: None,
             effort: PipeEffort::Low,
             ai_agent: vec!["default".to_string()],
             permissions: PipePermissionsConfig::default(),
@@ -13541,7 +13408,6 @@ Run the scheduled task.
             agent: "pi".to_string(),
             model: "test-model".to_string(),
             provider: None,
-            cloud_agent: None,
             effort: PipeEffort::Low,
             ai_agent: vec![],
             permissions: PipePermissionsConfig::default(),
@@ -13624,7 +13490,6 @@ Run the scheduled task.
             agent: "pi".to_string(),
             model: "test-model".to_string(),
             provider: None,
-            cloud_agent: None,
             effort: PipeEffort::Low,
             ai_agent: vec![],
             permissions: PipePermissionsConfig::default(),
@@ -13655,7 +13520,6 @@ Run the scheduled task.
             agent: "pi".to_string(),
             model: "test-model".to_string(),
             provider: None,
-            cloud_agent: None,
             effort: PipeEffort::Low,
             ai_agent: vec![],
             permissions: PipePermissionsConfig::default(),
@@ -13695,7 +13559,6 @@ Run the scheduled task.
             agent: "pi".to_string(),
             model: "test-model".to_string(),
             provider: None,
-            cloud_agent: None,
             effort: PipeEffort::Low,
             ai_agent: vec![],
             permissions: PipePermissionsConfig::default(),
@@ -13823,8 +13686,7 @@ Run the scheduled task.
                 agent: "pi".to_string(),
                 model: "test".to_string(),
                 provider: None,
-                cloud_agent: None,
-                effort: PipeEffort::Low,
+                    effort: PipeEffort::Low,
                 ai_agent: vec![],
                 permissions: PipePermissionsConfig::default(),
                 schedule_config: None,

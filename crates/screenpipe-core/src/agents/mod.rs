@@ -15,8 +15,6 @@ pub mod bash_env;
 pub mod chat_control;
 pub mod chat_destination;
 pub mod cli_runtime;
-pub mod cloud;
-mod cloud_context;
 pub mod pi;
 pub mod pi_compaction;
 pub mod worktree;
@@ -234,21 +232,4 @@ pub trait AgentExecutor: Send + Sync {
     /// Human-readable agent name, e.g. `"pi"`, `"claude-code"`.
     fn name(&self) -> &str;
 
-    /// Optional cloud auth token for screenpipe provider proxy.
-    /// Defaults to `None`; override in agents that support cloud auth.
-    ///
-    /// Returns an owned `Option<String>` (not `Option<&str>`) so
-    /// implementations can read from interior-mutable storage (e.g. an
-    /// `Arc<RwLock>`) without holding a lock across the caller's borrow.
-    /// This lets the desktop app refresh the token at runtime without
-    /// restarting the engine.
-    fn user_token(&self) -> Option<String> {
-        None
-    }
-
-    /// Hosted-AI base URL used when pre-configuring an agent provider.
-    /// Non-cloud executors keep the production default and ignore it.
-    fn screenpipe_api_url(&self) -> &str {
-        pi::SCREENPIPE_API_URL
-    }
 }

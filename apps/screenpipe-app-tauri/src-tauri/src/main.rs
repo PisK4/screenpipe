@@ -1963,35 +1963,9 @@ async fn main() {
 
             // Auto-start suggestions scheduler (always on)
             let suggestions_state = app_handle.state::<suggestions::SuggestionsState>();
-            // Initialize enhanced AI config from saved settings
-            {
-                if let Ok(Some(store)) = crate::store::SettingsStore::get(&app_handle) {
-                    if store.enhanced_ai {
-                        // #3943: the token no longer persists in store.bin —
-                        // fall back to the secret-store-backed cache.
-                        let token = store
-                            .user
-                            .token
-                            .clone()
-                            .filter(|t| !t.is_empty())
-                            .or_else(crate::auth_token::cached_cloud_token)
-                            .unwrap_or_default();
-                        if !token.is_empty() {
-                            // Use try_lock — blocking_lock panics inside a tokio runtime context
-                            if let Ok(mut guard) = suggestions_state.enhanced_ai.try_lock() {
-                                *guard = Some(suggestions::EnhancedAIConfig {
-                                    enabled: true,
-                                    token,
-                                });
-                            }
-                        }
-                    }
-                }
-            }
             let suggestions_state_clone = suggestions::SuggestionsState {
                 cache: suggestions_state.cache.clone(),
                 scheduler_handle: suggestions_state.scheduler_handle.clone(),
-                enhanced_ai: suggestions_state.enhanced_ai.clone(),
             };
             let app_handle_for_suggestions = app_handle.clone();
             tauri::async_runtime::spawn(async move {
