@@ -153,6 +153,23 @@ describe("AcpPermissionSelector", () => {
     expect(screen.getByTestId("acp-permission-trigger")).toBeDisabled();
   });
 
+  it("closes an open permission menu when a run starts", () => {
+    seedLive();
+    const { rerender } = render(
+      <AcpPermissionSelector sessionId={SESSION} agentId="codex-acp" />,
+    );
+
+    fireEvent.click(screen.getByTestId("acp-permission-trigger"));
+    expect(screen.getByTestId("acp-permission-popover")).toBeInTheDocument();
+
+    rerender(
+      <AcpPermissionSelector sessionId={SESSION} agentId="codex-acp" disabled />,
+    );
+    expect(
+      screen.queryByTestId("acp-permission-popover"),
+    ).not.toBeInTheDocument();
+  });
+
   it("persists and applies Codex's advertised mode config option", async () => {
     seedLive();
     mocks.setConfigOption.mockResolvedValue({ status: "ok", data: null });

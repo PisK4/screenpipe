@@ -48,14 +48,8 @@ export async function waitForAppReady(): Promise<void> {
   await browser.pause(t(3000));
 }
 
-/**
- * 把 WebView 界面语言固定为英文。
- *
- * local edition 默认把 `uiLocale` 设为 zh-CN（宿主 locale 也可能从其他入口
- * 渗入），而多数 spec 断言英文文案。通过应用监听的同一个 plugin-store 写入，
- * 让 provider 原地重新渲染。
- */
-export async function pinEnglishUiLocale(): Promise<void> {
+/** 把 WebView 界面语言固定为指定 locale。 */
+export async function pinUiLocale(locale: 'en' | 'zh-CN'): Promise<void> {
   const { join } = await import('node:path');
   const { E2E_DATA_DIR } = await import('./app-launcher.js');
   const { invokeOrThrow } = await import('./tauri.js');
@@ -68,13 +62,24 @@ export async function pinEnglishUiLocale(): Promise<void> {
     [Record<string, unknown>, boolean]
   >('plugin:store|get', { rid, key: 'settings' });
   if (!exists || !settings) throw new Error('settings are not loaded');
-  if (settings.uiLocale === 'en') return;
+  if (settings.uiLocale === locale) return;
   await invokeOrThrow('plugin:store|set', {
     rid,
     key: 'settings',
-    value: { ...settings, uiLocale: 'en' },
+    value: { ...settings, uiLocale: locale },
   });
   await browser.pause(t(500));
+}
+
+/**
+ * 把 WebView 界面语言固定为英文。
+ *
+ * local edition 默认把 `uiLocale` 设为 zh-CN（宿主 locale 也可能从其他入口
+ * 渗入），而多数 spec 断言英文文案。通过应用监听的同一个 plugin-store 写入，
+ * 让 provider 原地重新渲染。
+ */
+export async function pinEnglishUiLocale(): Promise<void> {
+  await pinUiLocale('en');
 }
 
 /**
