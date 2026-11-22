@@ -66,8 +66,8 @@
 **Independent Test**: 空设置下两页独立可达；provider 为空时智能体页给出配置入口；`?section=ai` 落在 provider。
 **Dependencies**: T008、T013。
 
-- [ ] T020 [US4] 在 `apps/screenpipe-app-tauri/lib/settings-sections.ts` 增加 `agents`，在 `app/(main)/settings/page.tsx` 的 `navGroups` 增加「智能体」，让 `ai` 只渲染连接面板；**保留既有 `ai-settings`（AI features）section 不变**，最终 AI 组为 `ai-settings`、`ai`、`agents` 三项；拆分 `searchIndex` 为 provider、agents 与既有 AI features 三份，避免搜索把智能体字段指到 provider 页；旧深链 `?section=ai` 仍落 provider，对应 FR-021。
-- [ ] T021 [US4] 在 `apps/screenpipe-app-tauri/components/agent-roles/` 与 `apps/screenpipe-app-tauri/components/settings/agents.tsx` 加入无连接/无启用模型时的「先去配置模型」入口，不阻止查看与编辑已有智能体；模型下拉只列该连接已启用模型，对应 FR-022。
+- [x] T020 [US4] 在 `apps/screenpipe-app-tauri/lib/settings-sections.ts` 增加 `agents`，在 `app/(main)/settings/page.tsx` 的 `navGroups` 增加「智能体」，让 `ai` 只渲染连接面板；**保留既有 `ai-settings`（AI features）section 不变**，最终 AI 组为 `ai-settings`、`ai`、`agents` 三项；拆分 `searchIndex` 为 provider、agents 与既有 AI features 三份，避免搜索把智能体字段指到 provider 页；旧深链 `?section=ai` 仍落 provider，对应 FR-021。
+- [x] T021 [US4] 在 `apps/screenpipe-app-tauri/components/agent-roles/` 与 `apps/screenpipe-app-tauri/components/settings/agents.tsx` 加入无连接/无启用模型时的「先去配置模型」入口，不阻止查看与编辑已有智能体；模型下拉只列该连接已启用模型，对应 FR-022。
 - [ ] T022 [US4] 更新并执行 `lib/settings-sections.test.ts`、`components/settings/__tests__/settings-navigation.test.tsx`、`e2e/tests/settings-navigation.js`；浏览器 mock 截图两页与空状态，结果写入 `acceptance.md` U9，对应 SC-006。
 
 ## Phase 7: 收尾与交付

@@ -28,6 +28,14 @@ describe("resolveSettingsSection", () => {
     expect(resolveSettingsSection("permissions")).toBe("permissions");
   });
 
+  it("keeps models, agents and AI features as separate sections", () => {
+    expect(ALL_SETTINGS_SECTIONS).toEqual(
+      expect.arrayContaining(["ai", "agents", "ai-settings"]),
+    );
+    expect(resolveSettingsSection("agents")).toBe("agents");
+    expect(resolveSettingsSection("ai")).toBe("ai");
+  });
+
   it.each(["disk-usage", "cloud-archive", "cloud-sync"])(
     "follows the legacy alias %s to storage",
     (alias) => {

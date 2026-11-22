@@ -21,6 +21,7 @@ import {
   SlidersHorizontal,
   KeyRound,
   ListChecks,
+  Bot,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
@@ -35,7 +36,8 @@ import {
 } from "@/lib/settings-sections";
 import { AccountSection, searchIndex as accountSearchIndex } from "@/components/settings/account-section";
 import ShortcutSection, { searchIndex as shortcutsSearchIndex } from "@/components/settings/shortcut-section";
-import { AIAgents, searchIndex as aiSearchIndex } from "@/components/settings/agents";
+import { AIAgents, searchIndex as agentsSearchIndex } from "@/components/settings/agents";
+import { AIConnectionsPanel, searchIndex as aiSearchIndex } from "@/components/settings/ai-connections-panel";
 import { AISettings, searchIndex as aiSettingsSearchIndex } from "@/components/settings/ai-settings";
 import {
   RecordingSettings,
@@ -68,6 +70,7 @@ const ALL_SETTINGS_FIELDS: IndexedSettingsField[] = [
   ...displaySearchIndex.map((f) => ({ ...f, section: "display" })),
   ...generalSearchIndex.map((f) => ({ ...f, section: "general" })),
   ...aiSearchIndex.map((f) => ({ ...f, section: "ai" })),
+  ...agentsSearchIndex.map((f) => ({ ...f, section: "agents" })),
   ...aiSettingsSearchIndex.map((f) => ({ ...f, section: "ai-settings" })),
   ...activitiesSearchIndex.map((f) => ({ ...f, section: "activities" })),
   ...audioSearchIndex.map((f) => ({ ...f, section: "audio" })),
@@ -155,8 +158,9 @@ function SettingsContent() {
   //   * Account was 15th of 16 while ranking 5th on demand, and it is the only
   //     surface where a subscription starts. Its group now sits above App.
   //   * "AI Agents" / "AI Settings" read as synonyms and drove ~3.8k round
-  //     trips a month between the two pages. They are now "Models & keys" and
-  //     "AI features", which say what is on each page. Same for Storage/Usage,
+  //     trips a month between the two pages. The AI group is now three
+  //     destinations: "Models & keys" (providers), "Agents" (roles) and
+  //     "AI features" (app-wide preferences). Same for Storage/Usage,
   //     where "Usage" was widely read as disk usage rather than AI credits.
   //
   // Group headers cost attention, so six groups collapse to four while keeping
@@ -185,6 +189,7 @@ function SettingsContent() {
         { id: "activities" as const, label: gt("Activities"), icon: <ListChecks className="h-4 w-4" /> },
         { id: "ai-settings" as const, label: gt("AI features"), icon: <SlidersHorizontal className="h-4 w-4" /> },
         { id: "ai" as const, label: gt("Models & keys"), icon: <Brain className="h-4 w-4" /> },
+        { id: "agents" as const, label: gt("Agents"), icon: <Bot className="h-4 w-4" /> },
       ].filter((s) => !isSettingsSectionHidden(s.id)),
     },
     {
@@ -300,7 +305,8 @@ function SettingsContent() {
     switch (section) {
       case "general":       return <GeneralSettings />;
       case "display":       return <DisplaySection />;
-      case "ai":            return <AIAgents />;
+      case "ai":            return <AIConnectionsPanel />;
+      case "agents":        return <AIAgents />;
       case "ai-settings":   return <AISettings />;
       case "activities":    return <ActivitiesSettings />;
       case "account":       return <AccountSection />;

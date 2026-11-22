@@ -14,7 +14,8 @@ import {
   RefreshCw,
   Trash2,
 } from "lucide-react";
-import { useGT } from "gt-react";
+import { msg, useGT } from "gt-react";
+import type { SettingsField } from "./settings-search";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -47,6 +48,16 @@ import type {
   AIModelEntry,
 } from "@/lib/utils/tauri";
 import { cn } from "@/lib/utils";
+
+/** Settings search index for the provider/model page. */
+export const searchIndex: SettingsField[] = [
+  { label: msg("AI connections", {}), keywords: ["provider", "endpoint"] },
+  {
+    label: msg("API key", {}),
+    keywords: ["openai", "anthropic", "gemini", "google", "ai studio", "key"],
+  },
+  { label: msg("Model", {}), keywords: ["gpt", "claude", "gemini", "llm"] },
+];
 
 export const PROTOCOL_LABELS: Record<AIConnectionProtocol, string> = {
   "openai-completions": "OpenAI-compatible",
@@ -320,6 +331,7 @@ export function AIConnectionsPanel() {
   return (
     <section
       aria-labelledby="ai-connections-heading"
+      data-testid="section-settings-ai"
       className="w-full rounded-md border border-border bg-card p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
