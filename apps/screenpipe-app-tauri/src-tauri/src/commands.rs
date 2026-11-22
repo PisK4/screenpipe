@@ -2160,7 +2160,7 @@ mod onboarding_receipt_tests {
             "onboarding_default_setup_failed",
             "speaker-reconciliation",
             "skill-learning",
-            "free_pipe_limit_reached",
+            "installation_failed",
             "configure",
             "permission_denied",
             "digital-clone",
