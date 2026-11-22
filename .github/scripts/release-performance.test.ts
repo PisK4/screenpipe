@@ -6,7 +6,6 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, wr
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { symbolPaths } from "./release-symbols.cjs";
 
 const roots: string[] = [];
 const scripts = import.meta.dir;
@@ -32,18 +31,17 @@ function fixture() {
   return { root, env, write, stub, run, calls: () => readFileSync(env.CALLS, "utf8") };
 }
 
-for (const workflow of ["release-app.yml", "release-enterprise.yml"]) {
-  for (const failure of ["none", "repack", "sign"]) {
-    test(`${workflow}: Linux repack repairs private extraction modes and propagates ${failure} failure`, () => {
-      const f = fixture();
-      const config = Bun.YAML.parse(readFileSync(join(scripts, "../workflows", workflow), "utf8")) as any;
-      const job = config.jobs[workflow === "release-app.yml" ? "publish-tauri" : "release-enterprise-linux"];
-      const step = job.steps.find((item: any) => item.name === (workflow === "release-app.yml" ? "Build (Linux)" : "Build (enterprise, Linux x64)"));
-      expect(step.run.startsWith("set -euo pipefail\n")).toBe(true);
-      const block = step.run.slice(step.run.indexOf("for APPIMAGE in "))
-        .replaceAll("${{ matrix.target }}", "x86_64-unknown-linux-gnu")
-        .replaceAll("/tmp/appimagetool", join(f.root, "bin/appimagetool"));
-      const image = f.write("src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/appimage/screenpipe.AppImage", header + `
+for (const failure of ["none", "repack", "sign"]) {
+  test(`Linux repack repairs private extraction modes and propagates ${failure} failure`, () => {
+    const f = fixture();
+    const config = Bun.YAML.parse(readFileSync(join(scripts, "../workflows", "release-app.yml"), "utf8")) as any;
+    const job = config.jobs["publish-tauri"];
+    const step = job.steps.find((item: any) => item.name === "Build (Linux)");
+    expect(step.run.startsWith("set -euo pipefail\n")).toBe(true);
+    const block = step.run.slice(step.run.indexOf("for APPIMAGE in "))
+      .replaceAll("${{ matrix.target }}", "x86_64-unknown-linux-gnu")
+      .replaceAll("/tmp/appimagetool", join(f.root, "bin/appimagetool"));
+    const image = f.write("src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/appimage/screenpipe.AppImage", header + `
 mkdir -p squashfs-root/usr/bin squashfs-root/usr/lib
 printf payload > squashfs-root/usr/lib/resource
 printf old-glib > squashfs-root/usr/lib/libglib-2.0.so.0
@@ -51,24 +49,23 @@ printf launcher > squashfs-root/AppRun
 chmod 0700 squashfs-root squashfs-root/usr squashfs-root/usr/bin squashfs-root/usr/lib squashfs-root/AppRun
 chmod 0600 squashfs-root/usr/lib/resource
 `);
-      f.write("src-tauri/bun-x86_64-unknown-linux-gnu", "pristine bun");
-      const bundle = f.write(".github/scripts/linux/bundle-appimage-runtime-deps.sh", header + 'echo bundle >> "$CALLS"\n');
-      chmodSync(bundle, 0o755);
-      f.stub("appimagetool", `
+    f.write("src-tauri/bun-x86_64-unknown-linux-gnu", "pristine bun");
+    const bundle = f.write(".github/scripts/linux/bundle-appimage-runtime-deps.sh", header + 'echo bundle >> "$CALLS"\n');
+    chmodSync(bundle, 0o755);
+    f.stub("appimagetool", `
 echo repack >> "$CALLS"
 python3 -c 'import pathlib,stat; root=pathlib.Path("squashfs-root"); assert all(p.stat().st_mode & 0o555 == 0o555 for p in [root,*[p for p in root.rglob("*") if p.is_dir()]]); assert (root/"AppRun").stat().st_mode & 0o555 == 0o555; assert (root/"usr/lib/resource").stat().st_mode & 0o111 == 0; assert (root/"usr/lib/resource").read_text() == "payload"; assert (root/"usr/bin/bun").read_text() == "pristine bun"; assert not (root/"usr/lib/libglib-2.0.so.0").exists()'
 ${failure === "repack" ? "exit 42" : 'printf repacked > "$2"'}
 `);
-      f.stub("bunx", `echo sign >> "$CALLS"\n${failure === "sign" ? "exit 43" : 'printf signature > "$4.sig"'}\n`);
-      const result = spawnSync("bash", ["-euo", "pipefail", "-c", block], {
-        cwd: f.root, env: { ...f.env, GITHUB_WORKSPACE: f.root }, encoding: "utf8",
-      });
-      expect(result.status, result.stderr).toBe(failure === "repack" ? 42 : failure === "sign" ? 43 : 0);
-      expect(f.calls().trim().split("\n")).toEqual(failure === "repack" ? ["bundle", "repack"] : ["bundle", "repack", "sign"]);
-      expect(existsSync(`${image}.sig`)).toBe(failure === "none");
-      if (failure !== "repack") expect(readFileSync(image, "utf8")).toBe("repacked");
+    f.stub("bunx", `echo sign >> "$CALLS"\n${failure === "sign" ? "exit 43" : 'printf signature > "$4.sig"'}\n`);
+    const result = spawnSync("bash", ["-euo", "pipefail", "-c", block], {
+      cwd: f.root, env: { ...f.env, GITHUB_WORKSPACE: f.root }, encoding: "utf8",
     });
-  }
+    expect(result.status, result.stderr).toBe(failure === "repack" ? 42 : failure === "sign" ? 43 : 0);
+    expect(f.calls().trim().split("\n")).toEqual(failure === "repack" ? ["bundle", "repack"] : ["bundle", "repack", "sign"]);
+    expect(existsSync(`${image}.sig`)).toBe(failure === "none");
+    if (failure !== "repack") expect(readFileSync(image, "utf8")).toBe("repacked");
+  });
 }
 
 test("artifact upload failures retain the filename, server cause and exit code without credentials", () => {
@@ -109,25 +106,6 @@ assert calls == [(1,signal.SIGTERM)]
   expect(result.status).toBe(0);
 });
 
-test("Sentry inputs include current app and sidecars but exclude accumulated executables and archives", () => {
-  const f = fixture();
-  const binary = f.write("release/screenpipe-app");
-  const app = join(f.root, "release/bundle/macos/screenpipe.app"); mkdirSync(app, { recursive: true });
-  const dsym = join(f.root, "release/screenpipe-app.dSYM"); mkdirSync(dsym);
-  f.write("release/deps/screenpipe_app-old"); f.write("release/build/compiler-probe");
-  f.write("release/bundle/macos/screenpipe.app.tar.gz");
-  expect(symbolPaths(join(f.root, "release"), "darwin").sort()).toEqual([binary, dsym, app].sort());
-});
-test("Windows symbol upload requires the current executable and PDB", () => {
-  const f = fixture(); const dir = join(f.root, "release");
-  expect(() => symbolPaths(dir, "win32")).toThrow();
-  const exe = f.write("release/screenpipe-app.exe");
-  expect(() => symbolPaths(dir, "win32")).toThrow("Missing current release symbols");
-  const pdb = f.write("release/screenpipe_app.pdb");
-  f.write("release/deps/stale.pdb");
-  expect(symbolPaths(dir, "win32")).toEqual([exe, pdb]);
-});
-
 test("sccache restarts with persistent location and capacity already exported", () => {
   const f = fixture();
   f.stub("uname", "echo Linux\n");
@@ -158,18 +136,16 @@ test("MLX retains a successfully built matching cache and invalidates changed to
   expect(run().status).not.toBe(0);
 });
 
-test("release workflows retain the router gate and use helpers from the workflow revision", () => {
+test("release workflow retains the router gate and uses helpers from the workflow revision", () => {
   const read = (name: string): any => Bun.YAML.parse(readFileSync(join(scripts, "../workflows", name), "utf8"));
   const app = read("release-app.yml");
-  const enterprise = read("release-enterprise.yml");
-  for (const job of [app.jobs["publish-tauri"], enterprise.jobs["release-enterprise-macos"]]) {
-    const checkout = job.steps.find((s: any) => s.name === "Checkout macOS release helpers");
-    expect(checkout.with.ref).toBe("${{ github.workflow_sha }}");
-    expect(checkout.with["sparse-checkout"]).toContain(".github/scripts");
-    expect(checkout.with["sparse-checkout"]).toContain("apps/screenpipe-app-tauri/scripts");
-    expect(job.steps.some((s: any) => s.run?.includes('.release-workflow/apps/screenpipe-app-tauri/scripts/macos_bundle_sidecars.js "$TARGET" "$GITHUB_WORKSPACE/apps/screenpipe-app-tauri"'))).toBe(true);
-    expect(job.steps.some((s: any) => s.run?.includes(".release-workflow/.github/scripts/finalize-macos-updater.sh"))).toBe(true);
-  }
+  const job = app.jobs["publish-tauri"];
+  const checkout = job.steps.find((s: any) => s.name === "Checkout macOS release helpers");
+  expect(checkout.with.ref).toBe("${{ github.workflow_sha }}");
+  expect(checkout.with["sparse-checkout"]).toContain(".github/scripts");
+  expect(checkout.with["sparse-checkout"]).toContain("apps/screenpipe-app-tauri/scripts");
+  expect(job.steps.some((s: any) => s.run?.includes('.release-workflow/apps/screenpipe-app-tauri/scripts/macos_bundle_sidecars.js "$TARGET" "$GITHUB_WORKSPACE/apps/screenpipe-app-tauri"'))).toBe(true);
+  expect(job.steps.some((s: any) => s.run?.includes(".release-workflow/.github/scripts/finalize-macos-updater.sh"))).toBe(true);
   const steps = app.jobs["publish-tauri"].steps;
   const buildIndex = steps.findIndex((s: any) => s.name === "Build (Linux)");
   const build = steps[buildIndex];
@@ -226,17 +202,15 @@ test("an invalid extracted bundle fails the gate even when the original app vali
   const f = notarization("valid"); expect(f.run({ REJECT_EXTRACTED: "1" }).status).not.toBe(0);
 });
 
-test("consumer and enterprise DMGs open the regular app without a separate launcher", () => {
-  for (const name of ["release-app.yml", "release-enterprise.yml"]) {
-    const source = readFileSync(join(scripts, "../workflows", name), "utf8");
-    const workflow = Bun.YAML.parse(source) as any;
-    const steps = (Object.values(workflow.jobs) as any[]).flatMap(job => job.steps ?? []);
-    const dmg = steps.find(step => step.name?.startsWith("Create headless DMG"));
-    expect(dmg.if ?? "").not.toContain("self-hosted");
-    expect(dmg.run).toContain('create-headless-dmg.sh "$APP_PATH" "$DMG_PATH"');
-    expect(source).not.toContain("build-macos-update-recovery");
-    expect(source).not.toContain("RECOVERY_ARGS");
-  }
+test("the DMG opens the regular app without a separate launcher", () => {
+  const source = readFileSync(join(scripts, "../workflows", "release-app.yml"), "utf8");
+  const workflow = Bun.YAML.parse(source) as any;
+  const steps = (Object.values(workflow.jobs) as any[]).flatMap(job => job.steps ?? []);
+  const dmg = steps.find(step => step.name?.startsWith("Create headless DMG"));
+  expect(dmg.if ?? "").not.toContain("self-hosted");
+  expect(dmg.run).toContain('create-headless-dmg.sh "$APP_PATH" "$DMG_PATH"');
+  expect(source).not.toContain("build-macos-update-recovery");
+  expect(source).not.toContain("RECOVERY_ARGS");
 });
 
 // Use real tar/xattr with the fixture signing services to match the updater's

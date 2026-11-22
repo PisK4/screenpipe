@@ -10,7 +10,6 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
 VERIFIER="${SCRIPT_DIR}/verify-pipewire-runtime-packages.sh"
 RELEASE_WORKFLOWS=(
   "${REPO_ROOT}/.github/workflows/release-app.yml"
-  "${REPO_ROOT}/.github/workflows/release-enterprise.yml"
 )
 RUNTIME_PACKAGES=(
   libpipewire-0.3-dev
