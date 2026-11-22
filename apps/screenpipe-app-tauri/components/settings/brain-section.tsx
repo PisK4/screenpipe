@@ -151,32 +151,6 @@ function artifactKindLabel(kind: string | null | undefined): string {
 type ArtifactOpenSurface = "card" | "card_action" | "detail";
 type DeleteMode = "single" | "batch";
 
-// Brain content is private by design. Analytics must stay limited to coarse
-// enums, booleans, and counts — never text, tags, sources, ids, or file paths.
-const ANALYTICS_ARTIFACT_KINDS = new Set([
-  "audio",
-  "csv",
-  "html",
-  "image",
-  "json",
-  "markdown",
-  "pdf",
-  "text",
-  "video",
-]);
-
-function analyticsArtifactKind(kind: string | null | undefined): string {
-  const normalized = kind?.trim().toLowerCase() ?? "";
-  return ANALYTICS_ARTIFACT_KINDS.has(normalized) ? normalized : "other";
-}
-
-function memoryAnalyticsProperties(memory: MemoryRecord) {
-  return {
-    has_frame: memory.frame_id != null,
-    tag_count: memory.tags.length,
-  };
-}
-
 // ---------------------------------------------------------------------------
 // Unified item type for interleaved list
 // ---------------------------------------------------------------------------

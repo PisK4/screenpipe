@@ -6,15 +6,6 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { localFetch } from "@/lib/api";
 import { useSettings } from "./use-settings";
 
-interface DiscoveredHost {
-  host: string;
-  port: number;
-  user?: string;
-  key_path?: string;
-  source: string;
-  alias?: string;
-}
-
 export interface PipeExecution {
   id: number;
   pipe_name: string;
