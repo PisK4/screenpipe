@@ -439,7 +439,6 @@ mod tests {
         }))
         .unwrap();
         assert_eq!(onboarding.first_run_summary_phase, "idle");
-        assert_eq!(onboarding.first_run_summary_telemetry_version, 0);
         assert!(!generation_is_armed(&onboarding));
     }
 

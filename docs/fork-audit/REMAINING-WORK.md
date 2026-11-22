@@ -51,10 +51,10 @@ T 编号是 grilling 时为了逐件确认起的临时名，审计报告用 F/S 
 | **T3** | 删企业防御残留：`enterprise_managed` 钳制（`pipes/mod.rs` 11 处）、`SCREENPIPE_ENTERPRISE_ID_HASH` env 钩子 | F-005 企业部分（原列 O/需裁决，定案为删） |
 | **T4** | 删六个死物：mdns `browse()`、`DiscoveredHost`、`piggyback_meeting_summary`、`ShortcutTracker`、brain-section 死代码、`cloud-sync.json` | F-005 死代码部分（piggyback 即 O5） |
 | **T5** | 删 team-memory 孤儿 crate + 配套 `docs/ORG_DATA_UNIFICATION_SPEC.md` | O1，定案为删 |
-| **T6** | memories `sync_uuid/sync_modified_by` 孤儿 schema：**不动**（历史迁移不可改），仅文档记录 | O 类，定案为“不动”，**不是清理项** |
-| **T7** | 删 `docs/mintlify/` 临时目录（124 个迁移文件 + `validate-docs.mjs`）；恒 true 桩降级为常量；`telemetry_reporting.rs` / `call-observation.ts` 改名 | S-5 + S-2 + S-3 |
+| **T6** | memories `sync_uuid/sync_modified_by` 孤儿 schema：**不动**（历史迁移不可改），仅文档记录。技术记录：本地代码 0 读写；唯一消费方在 `crates/screenpipe-gateway`（属服务端 5 包删除范围，服务端包删了 schema 也不删——删列会让已有用户库无法打开）。**永久保留，任何切片不得触碰** | O 类，定案为“不动”，**不是清理项** |
+| **T7** | ~~删 `docs/mintlify/` 临时目录~~ **修正（2026-11-22 实施复核）：不删**——`docs/mintlify/docs-mintlify-mig-tmp/` 是活跃文档站源码（完整 Mintlify 站点配置，`docs.yml:40` 每次跑 `validate-docs.mjs` 校验它，2026-10 还在改），按“删临时目录”执行会删掉文档站。T7 只做恒 true 桩补注释与两处改名 | S-5 + S-2 + S-3 |
 
-**未指派（F-005 里但不在 T1–T7 清单内）**：`remoteLogCollection*` 默认值与迁移、`hooks.nsh` 的 `SCREENPIPE_PERSISTENT_INSTALLER` 死分支、孤儿脚本 `exe-to-intunewin.ps1`、`home/page.tsx` 的 teamPromo 死状态、`screenpipe-team` 保留名、`first_run_summary_telemetry_version`。这些既没进 T 清单也没进切片①，动前需要用户确认归属。
+**未指派（F-005 里但不在 T1–T7 清单内）**：`remoteLogCollection*` 默认值与迁移、`hooks.nsh` 的 `SCREENPIPE_PERSISTENT_INSTALLER` 死分支、孤儿脚本 `exe-to-intunewin.ps1`、`home/page.tsx` 的 teamPromo 死状态、`screenpipe-team` 保留名、`first_run_summary_telemetry_version`。**归属已定（2026-11-22）：并入技术清理切片处理**。处理方式：除 `screenpipe-team` 保留名（审计建议暂留，保持现状）外，其余五项删除。
 
 ## 时效性复核（2026-11-22，`cd836c8b0`）
 
@@ -70,33 +70,33 @@ T 编号是 grilling 时为了逐件确认起的临时名，审计报告用 F/S 
 |---|---|---|---|
 | [未落地] A06 训练轨迹贡献与云脱敏 | `apps/screenpipe-app-tauri/lib/trajectories/` 仍在；确认上传、同意与队列调用 | 移除训练贡献、云脱敏与旧队列；保留本地会话和工具记录 | 旧同意/账号/队列均不上传；重启不重放；删除贡献队列不误删用户会话 |
 | [未落地] A07 远程 PII 处理（Tinfoil） | `crates/screenpipe-redact/src/adapters/tinfoil*.rs` 仍在 | 保留并本地化文本/图像 PII；移除远程内容处理，缺本地模型时 fail-closed | 全链无 enclave 请求；积压时继续录制、推迟释放，不静默回云 |
-| [未落地] A08 云转写与实时语音 Provider | `crates/screenpipe-audio/src/transcription/deepgram/` 仍在；核对引擎选择与旧配置 | 保留本地转写；移除官方代理和远程音频发送；用户自有语音 key 单独裁决 | 断网/重启/旧配置均不发送音频；缺本地模型明确提示，不阻塞录制 |
-| [未落地] A09 Workflow 识别与规划 | `crates/screenpipe-engine/src/workflow_classifier.rs`、桌面 `workflows_runtime.rs` 仍有托管默认/Cloud 资格 | 接用户所选 Provider，退出固定官方 hosted 与 Cloud 资格 | 未启用无后台识别；启用后只调用所选 Provider；旧资格/任务不恢复官方请求 |
+| [未落地] A08 云转写与实时语音 Provider | `crates/screenpipe-audio/src/transcription/deepgram/` 仍在；核对引擎选择与旧配置。**审计补编（2026-11-22）**：远程音频另有两条前端路径——Composer 语音听写 `lib/chat/composer-dictation.ts:90` POST `/listen?language=multi`（经 `fetchAiGateway`，需登录）；Workflow 语音问卷 `lib/workflows/questionnaire-voice.ts:17,24` 打 `/workflow-voice`。删除时三条路径都要覆盖 | 保留本地转写；移除官方代理和远程音频发送；用户自有语音 key 单独裁决 | 断网/重启/旧配置均不发送音频；缺本地模型明确提示，不阻塞录制 |
+| [未落地] A09 Workflow 识别与规划 | `crates/screenpipe-engine/src/workflow_classifier.rs`、桌面 `workflows_runtime.rs` 仍有托管默认/Cloud 资格。**审计补编（2026-11-22）**：`crates/screenpipe-core/src/workflows/pipeline.rs` 的 `/usage` 付费门禁（GET 官方 /usage + business/pro/team/enterprise plan 白名单硬门禁，仅 Workflow 运行路径，`agents/pi.rs` 两处调用）一并删除；既有 `admission_for_model` dead_code 警告即此链残余 | 接用户所选 Provider，退出固定官方 hosted 与 Cloud 资格 | 未启用无后台识别；启用后只调用所选 Provider；旧资格/任务不恢复官方请求 |
 | [未落地] A10 托管 TTS | `crates/screenpipe-core/src/workflow_video.rs` 仍向 `{gateway}/tts` 发送旁白文本 | 移除托管 TTS；本地 TTS 如需要再单独验证 | 生成不发旁白到远端；无本地 TTS 时明确禁用该步骤，不回云；SOP/截图/字幕保留 |
-| [需裁决] A11 官方 AI gateway 与 tail | `packages/ai-gateway`、`packages/ai-gateway-tail` 仍在；未发现客户端对该服务端包的直接代码依赖，但 A09/A10 等仍有调用托管 HTTP 服务的路径 | 先迁移这些调用点，再决定服务端包去留；旧报告“移除”不是最终决定 | 不因旧 hosted 映射或空 endpoint 被隐式导向官方网关；所选路由可核 |
+| [需裁决] A11 官方 AI gateway 与 tail | `packages/ai-gateway`、`packages/ai-gateway-tail` 仍在；未发现客户端对该服务端包的直接代码依赖，但 A09/A10 等仍有调用托管 HTTP 服务的路径。**审计补编（2026-11-22）**：云端 AI 建议 `src-tauri/src/suggestions.rs`（`{gateway}/chat/completions`，后台每 10 分钟 + 会议事件，enhancedAI 开关默认关）属本族；官方默认值 `SCREENPIPE_API_URL = "https://api.screenpipe.com/v1"`（`agents/pi.rs:122`）被写进 Pi provider 配置与 `.pi/extensions/web-search.ts`，随本项删除（注意：`skills.rs` 写进用户 MCP 配置的是 localhost 值，不在删除范围） | 先迁移这些调用点，再决定服务端包去留；旧报告“移除”不是最终决定 | 不因旧 hosted 映射或空 endpoint 被隐式导向官方网关；所选路由可核 |
 
 ## 2. 连接、分享、浏览器与同步
 
 | 事项 | 现状（需按当前 HEAD 复核） | 方向 | 最低验收 |
 |---|---|---|---|
-| [未落地] C01 OAuth broker | `crates/screenpipe-connect/src/oauth.rs` 仍固定 `screenpi.pe/api/oauth/exchange` | 保留授权与本地凭据，迁移后移除官方中转；逐 provider 核直连可行性 | 旧 token 与刷新周期不访问官方 broker；不能直连的 provider 明确报缺 |
+| [未落地] C01 OAuth broker | `crates/screenpipe-connect/src/oauth.rs` 仍固定 `screenpi.pe/api/oauth/exchange`。**审计补编（2026-11-22）**：另有两条官方回调/刷新面——MCP OAuth 官网回调 `crates/screenpipe-engine/src/mcp_servers_api.rs`（`screenpi.pe/api/oauth/mcp/{id}/callback`）；OAuth 刷新调度 `crates/screenpipe-connect/src/oauth_refresh_scheduler.rs`（SCAN_INTERVAL 15 分钟，经官方 broker 主动刷新）。直连改造时三者都要覆盖 | 保留授权与本地凭据，迁移后移除官方中转；逐 provider 核直连可行性 | 旧 token 与刷新周期不访问官方 broker；不能直连的 provider 明确报缺 |
 | [需裁决] C02 Composio 与官方中转 | `apps/screenpipe-app-tauri/lib/composio.ts` 保持集成；官方 `/api/composio`、`/mcp` 仍在使用 | 保留 Composio 与用户授权；官方中转单独评估数据流、产品门禁与改接兼容性，不预先判删 | 核状态/授权/MCP URL 的接收方；区分 Composio 授权与 Screenpipe 产品门禁；不承诺直连已实现 |
 | [待复核] C03 连接器写回 | `crates/screenpipe-engine/src/connections_api.rs` 与 Slack/Outlook/webhook 等发送路径仍在 | 只读读入保留；写回动作逐项裁决，不因连接已授权自动保留 | 凭据不进模型 prompt；读请求只含任务所需内容；写回有独立授权与最小参数 |
 | [待复核] C04 浏览器扩展与本地桥 | `packages/browser-extension/`、`connections_api.rs` 浏览器桥仍在 | 保留 loopback 配对与读入；远端 base、cookie 外传和通用脚本动作按最小权限另核 | 默认且受支持连接保持 loopback；未配对/撤销不能读 cookie 或执行 |
 | [未落地] C05 Pipe 云分享 | `components/settings/pipes-section.tsx` 仍调用 `/api/pipes/share`，携带完整 `raw_content` 与作者信息 | 移除云分享上传；保留本机复制/导出 `pipe.md` 与本地运行 | 复制/导出无分享请求和作者上报；本地 prompt/历史不丢 |
-| [未落地] C06 SOP/Workflow 云分享 | `lib/workflows/guide-web-images.ts`、`guides.ts`、`cloud-catalog.ts` 仍有上传/云目录路径 | 保留本地 SOP、截图证据、编辑与导出；移除官方托管分享 | 本地浏览/导出不上传截图或正文；旧队列不重放 |
+| [未落地] C06 SOP/Workflow 云分享 | `lib/workflows/guide-web-images.ts`、`guides.ts` 仍有上传/云目录路径（`cloud-catalog.ts` 已于 `7ab7d4179` 删除，勿照旧稿执行） | 保留本地 SOP、截图证据、编辑与导出；移除官方托管分享 | 本地浏览/导出不上传截图或正文；旧队列不重放 |
 | [需裁决] C07 团队邀请与托管摘要 | `lib/hooks/use-team.ts`、`lib/team-pipes.ts`、`ai-presets.tsx`、`pipes-section.tsx` 仍有调用；企业托管本体已由 007 删除。旧报告内部有冲突：`TELEMETRY-EGRESS-INVENTORY.md` 的 C07 要求移除团队云邀请与托管摘要，`DECISION-MATRIX.md` 2026-11-18 的已确认方向则把团队分享/邀请列为移除范围之外、按需评估 | 托管摘要按 C07 原处置不进入目标个人版；团队邀请/分享按 2026-11-18 方向按需评估，冲突需在实施规格中定稿；本地 Pipe、摘要与导出保留 | 先补全实际消费者与后台重试；旧团队配置不请求托管接口；本地资料不丢；未点击不触发邀请或摘要上传 |
-| [待复核] C08 Chat 链接富预览 | `lib/chat/link-preview.ts` 仍构造第三方预览请求 | 待核自动加载与 fallback；只考虑显式直读原始资源 | 未点击无请求；已点击只取选定资源且不带其他上下文；离线呈现正常 |
+| [待复核] C08 Chat 链接富预览 | `lib/chat/link-preview.ts` 仍构造第三方预览请求（已定案：hover 240ms 后自动发出，非点击、非页面加载；保留） | 待核自动加载与 fallback；只考虑显式直读原始资源 | 未点击无请求；已点击只取选定资源且不带其他上下文；离线呈现正常 |
 | [需裁决] S09 本地记忆外部同步 | `crates/screenpipe-core/src/memories/external_sync.rs`、`crates/screenpipe-engine/src/external_memory_sync.rs` 仍支持本地文件导出/召回，并可指向外部目录或远程挂载 | 本地文件导出与召回可保留；云盘/远程挂载同步未获批准，周期扫描是否默认启用需裁决 | 无授权目的地时不启动扫描；本地 memory 导出/召回不丢；开关状态与扫描边界可核 |
 
 ## 3. 供给、商店与默认下载
 
 | 事项 | 现状（需按当前 HEAD 复核） | 方向 | 最低验收 |
 |---|---|---|---|
-| [未落地] U03 官方更新源 | `src-tauri/src/updates.rs` 仍有上游 feed 与后台注册 | 关闭默认上游 feed，保留签名/架构校验；自发行方案另定 | 实际发行包无默认上游轮询或 Bearer/许可证外发；手动下载只带必要版本/平台信息 |
+| [未落地] U03 官方更新源 | `src-tauri/src/updates.rs` 仍有上游 feed 与后台注册（`SCREENPIPE_NO_UPDATE_CHECK` 只作用于 CLI 提醒 `cli_reminder.rs`，桌面 updater 无任何 env opt-out） | 关闭默认上游 feed，保留签名/架构校验；自发行方案另定 | 实际发行包无默认上游轮询或 Bearer/许可证外发；手动下载只带必要版本/平台信息 |
 | [未落地] U06 Pipe Store | `crates/screenpipe-engine/src/routes/pipe_store.rs` 仍有列表/发布/计数/自动更新 | 移除官方商店运营代理与默认自动更新；保留本地 Pipe 和显式内容导入 | 旧 slug/更新开关不触发官方请求或计数；本地编辑/运行/历史不丢 |
 | [未落地] U07 skills registry | `src-tauri/src/skills.rs` 仍有 registry 拉取与自动配置 | 随包/本地 skills 与显式来源导入保留；移除默认后台 registry 接线 | 离线随包可用；未选择无 registry 请求；撤销不重写外部 Agent 配置 |
-| [未落地] U08 运行时下载与预热 | Pi/MCP/ACP/Bun/ffmpeg 等仍可能默认 ensure 或 prewarm | 改为受控供给；未启用不预热，保留完整性与失败呈现 | 空/热缓存与离线均测；预置后无隐式下载/统计；核最终模型/连接目标 |
+| [未落地] U08 运行时下载与预热 | Pi/MCP/ACP/Bun 等仍可能默认 ensure 或 prewarm（ffmpeg 部分不成立：无 ensure/prewarm 逻辑，仅使用传入 binary，勿照旧稿执行） | 改为受控供给；未启用不预热，保留完整性与失败呈现 | 空/热缓存与离线均测；预置后无隐式下载/统计；核最终模型/连接目标 |
 
 U09 与 U10 已不再作为删除待办：本地模型权重（U09）保留已是现状，但离线预置后的运行验收仍需单独做；cached 构建下，009 的中文补全已验证运行链无翻译服务请求（证据见该规格 `acceptance.md`），不代表所有构建或运行模式。二者不进入上表。
 

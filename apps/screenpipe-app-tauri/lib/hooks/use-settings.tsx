@@ -667,8 +667,6 @@ let DEFAULT_SETTINGS: Settings = {
 			teamFilters: { ignoredWindows: [], includedWindows: [], ignoredUrls: [] },
 
 			analyticsEnabled: !LOCAL_EDITION,
-			remoteLogCollectionEnabled: !LOCAL_EDITION,
-			remoteLogCollectionUserId: null,
 			audioChunkDuration: 30,
 			useChineseMirror: false,
 			languages: [],

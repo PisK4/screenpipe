@@ -1,7 +1,7 @@
 // screenpipe — AI that knows everything you've seen, said, or heard
 // https://screenpipe.com
 import { expect, it } from "vitest";
-import { currentMcpRequestId, withMcpRequestContext } from "./call-observation";
+import { currentMcpRequestId, withMcpRequestContext } from "./request-context";
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
 it("isolates concurrent calls and exposes the correlation id in _meta", async () => {

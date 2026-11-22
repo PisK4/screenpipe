@@ -32,11 +32,11 @@
 //! priority itself (our call would otherwise override its choice).
 
 /// True when `SCREENPIPE_KEEP_NORMAL_PRIORITY` opts out of the priority drop
-/// (shared lenient truthiness — see `analytics::env_value_truthy`).
+/// (shared lenient truthiness — see `env_value_truthy` below).
 #[cfg(any(windows, test))]
 fn keep_normal_requested(value: Option<&str>) -> bool {
     value
-        .map(crate::analytics::env_value_truthy)
+        .map(env_value_truthy)
         .unwrap_or(false)
 }
 
@@ -120,4 +120,11 @@ mod tests {
             std::env::set_var("SCREENPIPE_KEEP_NORMAL_PRIORITY", v);
         }
     }
+}
+
+/// Lenient truthiness for the engine's kill-switch env vars: empty / "0" /
+/// "false" / "no" / "off" mean unset.
+fn env_value_truthy(value: &str) -> bool {
+    let v = value.trim().to_ascii_lowercase();
+    !matches!(v.as_str(), "" | "0" | "false" | "no" | "off")
 }

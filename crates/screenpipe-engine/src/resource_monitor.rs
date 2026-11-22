@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 use tracing::debug;
 use tracing::{error, info, warn};
 
-use crate::telemetry_reporting::{finish_report, DiagnosticShutdown};
+use crate::diagnostic_shutdown::{finish_report, DiagnosticShutdown};
 
 // --- memory-leak sentinel -------------------------------------------------
 // A leak that users actually feel ("screenpipe ate 10GB overnight") is slow

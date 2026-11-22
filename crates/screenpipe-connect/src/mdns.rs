@@ -10,10 +10,9 @@
 //! Best-effort: if mDNS fails (firewall, no multicast support), the rest of
 //! screenpipe continues to work. Discovery falls back to SSH/Tailscale.
 
-use mdns_sd::{ServiceDaemon, ServiceEvent, ServiceInfo};
+use mdns_sd::{ServiceDaemon, ServiceInfo};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
-use std::time::Duration;
 use tracing::{debug, info, warn};
 
 fn get_hostname() -> String {
@@ -33,7 +32,6 @@ fn get_hostname() -> String {
 }
 
 const SERVICE_TYPE: &str = "_screenpipe._tcp.local.";
-const BROWSE_TIMEOUT: Duration = Duration::from_secs(3);
 
 /// Global daemon handle — kept alive for the lifetime of the process so the
 /// service stays advertised. Dropping the daemon would unregister the service.
@@ -126,74 +124,6 @@ pub fn advertise(port: u16) -> Result<(), String> {
 
     info!("mdns: advertising screenpipe on port {}", port);
     Ok(())
-}
-
-/// Discover screenpipe instances on the local network.
-///
-/// Returns a list of `(host, port)` pairs. Best-effort: returns an empty
-/// vec if mDNS is unavailable or no instances are found within the timeout.
-pub async fn browse() -> Vec<(String, u16)> {
-    if !is_enabled() {
-        return Vec::new();
-    }
-    // Run the blocking browse on a dedicated thread
-    tokio::task::spawn_blocking(browse_blocking)
-        .await
-        .unwrap_or_default()
-}
-
-fn browse_blocking() -> Vec<(String, u16)> {
-    let daemon = match get_or_init_daemon() {
-        Some(d) => d,
-        None => return vec![],
-    };
-
-    let receiver = match daemon.browse(SERVICE_TYPE) {
-        Ok(r) => r,
-        Err(e) => {
-            debug!("mdns: browse failed: {}", e);
-            return vec![];
-        }
-    };
-
-    let mut results = Vec::new();
-    let deadline = std::time::Instant::now() + BROWSE_TIMEOUT;
-
-    while let Ok(event) = receiver.recv_deadline(deadline) {
-        if let ServiceEvent::ServiceResolved(info) = event {
-            let port = info.get_port();
-            // Collect all advertised addresses
-            for addr in info.get_addresses() {
-                let host = if addr.is_ipv6() {
-                    // Skip link-local IPv6 — they require a scope ID and
-                    // rarely work for HTTP connections across machines.
-                    continue;
-                } else {
-                    addr.to_string()
-                };
-                debug!("mdns: found screenpipe at {}:{}", host, port);
-                results.push((host, port));
-            }
-            // Also use the hostname if available
-            let hostname = info.get_hostname().trim_end_matches('.').to_string();
-            if !hostname.is_empty() {
-                results.push((hostname, port));
-            }
-        }
-    }
-
-    // Stop browsing — we only need a snapshot
-    let _ = daemon.stop_browse(SERVICE_TYPE);
-
-    // Dedup by host:port
-    results.sort();
-    results.dedup();
-
-    if !results.is_empty() {
-        info!("mdns: discovered {} screenpipe instance(s)", results.len());
-    }
-
-    results
 }
 
 /// Shut down the mDNS daemon cleanly. Call on app exit.

@@ -14,6 +14,9 @@ import {
  * The single place ACP visibility is resolved. Every entry point must call this
  * rather than deciding for itself, so the gate cannot drift between surfaces
  * (it has been silently dropped once already — see acp-rollout.test).
+ *
+ * 何时删除：刻意保留的单一事实源，防止各入口自行判断漂移；
+ * 只有重新引入远控/灰度开关时才改写，不要当死代码内联进调用方。
  */
 export function useAcpRolloutEnabled(): boolean {
   return true;
