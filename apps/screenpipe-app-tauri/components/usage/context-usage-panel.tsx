@@ -18,9 +18,10 @@ export function contextUsagePercent(
   snapshot: ContextUsageSnapshot | null,
 ): number | null {
   if (!snapshot || snapshot.maxTokens <= 0) return null;
+  // 只显示整数百分比；没有真实用量或上限时由调用方隐藏整个位置。
   return Math.min(
     100,
-    Math.max(0, (snapshot.totalUsedTokens / snapshot.maxTokens) * 100),
+    Math.max(0, Math.round((snapshot.totalUsedTokens / snapshot.maxTokens) * 100)),
   );
 }
 
