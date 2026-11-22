@@ -68,7 +68,7 @@ TZ=UTC bun run test:vitest components/chat lib/chat
 |---|---|
 | `evidence/u3-composer-1024.png` | 1024×820：附件、智能体选择、无占用环、听写、发送同一行，无横向滚动 |
 | `evidence/u3-composer-1440.png` | 1440×900：同一行布局，内容区加宽后仍无横向滚动 |
-| `evidence/u3-composer-compact-450.png` | 控制行 450px：worktree 与听写已隐藏，附件、智能体/模型、上下文占用与发送保持可见；该 mock 会话非 ACP，ACP 权限控件未渲染 |
+| `evidence/u3-composer-compact-450.png` | 控制行 450px：听写已隐藏，附件、智能体/模型、上下文占用与发送保持可见。截图主体是 codex 会话，但 mock 没有 ACP session config，ACP 权限控件自身未渲染；该会话也无 worktree 状态，worktree 组件返回 null。因此这张图只能证明 secondary 的听写收起与主控件布局，worktree/ACP 权限的收起由下面的 DOM 计算样式断言证明 |
 
 DOM 断言（两种宽度）：
 
@@ -78,7 +78,7 @@ DOM 断言（两种宽度）：
 容器宽度收起（T018）：
 
 - 控制行以 `[container-type:inline-size]` 作为查询容器；`data-composer-priority="secondary"`（worktree、听写）在 `≤480px` 隐藏，`data-composer-priority="tertiary"`（ACP 权限）在 `≤400px` 隐藏，`app/globals.css` 中为 `display: none`。
-- 浏览器内强制行宽：520px → secondary/tertiary 均为 `contents`；450px → secondary 为 `none`、tertiary 为 `contents`、听写按钮不可见、智能体/模型仍显示；350px → 两者均为 `none`；恢复宽度后均为 `contents`，`scrollWidth === clientWidth`（901/901），横向滚动为 false。
+- 浏览器内强制行宽并读取 wrapper 的计算样式：520px → secondary/tertiary 均为 `contents`；450px → secondary 为 `none`、tertiary 为 `contents`、听写按钮不可见、智能体/模型仍显示；350px → 两者均为 `none`；恢复宽度后均为 `contents`，`scrollWidth === clientWidth`（901/901），横向滚动为 false。该 mock 的 ACP 权限选择器没有 session config，`tertiary` wrapper 内没有实际按钮，所以 450px 截图不能视觉证明 ACP 控件被隐藏；`tertiary` 规则由 350px 的 `display: none` 断言和组件单测覆盖。
 - 运行态（`isStreaming`）：行标记 `data-run-state="running"`，附件按钮、worktree 徽标、ACP 权限触发器与听写禁用；智能体/模型选择与上下文占用保持可用，发送键切换为 `Stop reply`。`composer-controls-row.test.tsx` 新增 `disables secondary controls and keeps the model surface while streaming`；`acp-permission-selector.test.tsx` 新增 `disables the trigger while a run owns the conversation` 与 `closes an open permission menu when a run starts`（运行开始时收起已打开的菜单，选项按钮同时受 `disabled` 约束，`apply` 内也有早退保护）。
 - 运行态视觉未在浏览器 mock 中截取：mock 没有把会话强制置为 streaming 的钩子；运行态布局、禁用项与停止按钮由上述单测断言。真实 Provider 的中止/持久化边界未做端到端演练（not-run）；本次未修改 `handleStop → piAbort` 的既有停止语义。
 
@@ -100,7 +100,7 @@ bun run typecheck
 - `src-tauri/capabilities/main.json` 已包含 `core:window:allow-set-title`；前端在 `isStreaming`/会话标题变化时调用 `getCurrentWindow().setTitle()`，失败静默降级，卸载时恢复基线标题。
 - 原生标题自动验证（T019）：`e2e/specs/chat-window-title-run-state.spec.ts`，英文与中文两个用例，均在 WebView 内通过 `__TAURI_INTERNALS__.invoke("plugin:window|title", { label: "home" })` 读回原生标题：
   - 英文用例：seed 后先跑完一轮，让会话标题从占位 `E2e` 稳定为消息文本 `E2E run-state window title`；第一轮覆盖 `Running · E2e`，第二轮覆盖运行中 `Running · E2E run-state window title` 与 `agent_end` 后恢复同值。
-  - 中文用例：`pinUiLocale("zh-CN")` 后等待 UI 出现「设置」，新会话运行中读回 `运行中 · E2e`，结束后恢复为派生的 `E2E run-state window title`。实际字典值是「运行中」（`scripts/i18n/catalogs/zh-CN.json:3939`）；spec/plan 里的「进行中」是状态描述，不是实际 UI 字符串。
+  - 中文用例：`pinUiLocale("zh-CN")` 后等待 UI 出现「设置」，新会话运行中读回 `运行中 · E2e`，结束后恢复为派生的 `E2E run-state window title`。这里存在文案偏差：规格 FR-007/SC-003 明确写「进行中」，实现复用了既有 `Running` 字典值「运行中」（`scripts/i18n/catalogs/zh-CN.json:3939`）；本轮没有改全局 `Running` 翻译，以免影响其他界面。若要求逐字符合规格，应为窗口标题单独建源文案。
 - 命令与结果（退出码直接取自命令，不经管道）：
 
   ```bash
@@ -119,10 +119,17 @@ bun run typecheck
 - E2E TypeScript：`bun x tsc -p e2e/tsconfig.json --noEmit` 目前有既有错误（`Bun` 类型缺失及若干历史 spec），不能作为全量门禁；新增 spec 与改动 helper 用等价的单文件 tsc 配置检查 exit 0。
 - 证据：`evidence/u4-window-title-running.png`（英文运行态断言命中时）、`evidence/u4-window-title-restored.png`（英文结束恢复后）、`evidence/u4-window-title-zh-running.png`（中文运行态断言命中时）。WebDriver 的 `browser.saveScreenshot`/`getTitle()` 只覆盖 WebView（`tauri-plugin-webdriver` 的 `get_title()` 返回 `document.title`，此应用为空），所以原生标题的断言语义来自 Tauri window API 读回，而不是截图或 WebDriver 标题。
 
-SC-003 状态：passed（英文与中文原生标题均自动验证；覆盖运行中前缀与 `agent_end` 结束恢复）。剩余未覆盖：
+SC-003 状态：部分通过（partially passed），不能整项标为 passed。
 
-- OS 实际显示（Mission Control / ⌘Tab）未做像素级核验；断言的是 `set_title` 写入、`title` 读回的 Tauri 窗口标题状态。
-- 用户点击停止后的恢复沿既有 `piAbort` 路径，未在 E2E 中单独演练；本 spec 覆盖的是运行自然结束的恢复。
+已验证：
+
+- Tauri 窗口标题状态：英文 `Running · <会话标题>`、中文 `运行中 · <会话标题>`，以及 `agent_end` 自然结束后的恢复（E2E；中文文案见上面的偏差说明）。
+- 标题映射单测与 `core:window:allow-set-title` 权限。
+
+未验证：
+
+- 规格要求 Mission Control / ⌘Tab 可见；未做 OS 像素级核验，断言的是 `set_title` 写入、`title` 读回的 Tauri 窗口标题状态。
+- 规格要求点击停止后 3 秒内恢复；E2E 未演练停止路径，只覆盖运行自然结束的恢复。
 - 无人值守会话未做人工录屏复核。
 
 SC-006 状态：passed（122 files / 1226 tests 全绿；新增标题映射与 E2E 覆盖）。
@@ -196,7 +203,7 @@ git diff --name-status 5781aaef2..HEAD -- apps/screenpipe-app-tauri/src-tauri
 | FR-004 | `trace-list` / `trace-timeline` 共用同一事件数组；200 条分页 | 双视图条数/文本一致；250 条夹具首屏 200 | 一致 |
 | FR-005 | `composer-controls-row.tsx` 一行 `flex-nowrap`，智能体/模型/推理/占用/发送同排 | 1024/1440 截图；800/900px DOM `scrollWidth === clientWidth` | 基本一致；显式优先级隐藏未实现（见残余风险） |
 | FR-006 | 运行态禁用附件/听写，保留智能体、模型与占用；发送变停止 | `composer-controls-row.test.tsx` 运行态断言；停止调用既有 `handleStop` | 控件行为一致；工具调用边界沿用既有 `piAbort`，未新增/未端到端演练 |
-| FR-007 | `run-state-title.ts` + 每窗口 `getCurrentWindow().setTitle()`，卸载恢复基线 | 5 条映射测试；`capabilities/main.json` 权限；E2E 原生标题读回 | 映射一致；E2E 覆盖运行中与 `agent_end` 恢复（U4） |
+| FR-007 | `run-state-title.ts` + 每窗口 `getCurrentWindow().setTitle()`，卸载恢复基线 | 5 条映射测试；`capabilities/main.json` 权限；E2E 原生标题读回 | 映射一致；E2E 覆盖运行中与 `agent_end` 恢复；中文文案与规格有偏差、OS/停止未验证，SC-003 部分通过（U4） |
 | FR-008 | `contextUsagePercent` 整数百分比；无快照或无上限返回 `null` | 7 条 usage-popover 测试；浏览器无用量时无 `%` 文本 | 一致 |
 | FR-009 | `follow-bottom.tsx` + `agent-flow-scroll` 滚动监听 | 组件测试上滚出现、点击回底 | 一致 |
 | FR-010 | 10 条新文案进 `zh-CN.json`；既有 6 条复用 | i18n:prepare + 双语浏览器断言 | 一致 |
@@ -248,7 +255,7 @@ not-run：用户未要求 PR 或 push，本轮只按授权把分支合并到 `Ma
 
 ## 修复分支合并（T018/T019）
 
-`fix/agent-visibility-gaps` 以 `--no-ff` 合并进 `Master-2`，合并提交 `fb01ec076`（第一父 `834d377b3`，第二父 `29693ef21`）。T018 补 composer 窄宽度收起与运行态禁用，T019 新增原生标题 E2E 并把 U4 从 blocked 改为 passed；T017（PR）维持 not-run。
+`fix/agent-visibility-gaps` 以 `--no-ff` 合并进 `Master-2`，合并提交 `fb01ec076`（第一父 `834d377b3`，第二父 `29693ef21`）。T018 补 composer 窄宽度收起与运行态禁用，T019 新增原生标题 E2E，把 U4 从 blocked 推进到部分通过（运行中与 `agent_end` 恢复已验证；OS 显示与停止恢复仍未验证）；T017（PR）维持 not-run。
 
 合并后集成回归（主 checkout，未改动源码）：
 
