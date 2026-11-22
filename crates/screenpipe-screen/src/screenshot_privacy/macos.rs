@@ -1871,20 +1871,24 @@ mod tests {
     }
 
     /// 中文系统：壁纸 agent 的 owner 名是「墙纸」，只靠 bundle id 才认得出。
-    /// `isOnScreen` 会翻转，所以判定完全不能依赖它——这里显式覆盖两种状态。
+    /// `is_desktop_backdrop` 的签名里没有 `isOnScreen`，该标志无法影响判定——
+    /// 这正是修复要保证的性质，因为它会周期性翻转。
     #[test]
-    fn localized_wallpaper_agent_is_a_backdrop_in_both_onscreen_states() {
+    fn localized_wallpaper_agent_is_a_backdrop_by_bundle_id() {
         let wallpaper = shell_surface("墙纸", i32::MIN as i64 + 23);
         let owner = shell_owner("墙纸", Some("com.apple.wallpaper.agent"));
         assert_eq!(owner, ShellOwner::WallpaperAgent);
-        for _is_on_screen in [true, false] {
-            assert!(is_desktop_backdrop(&wallpaper, owner, display_area()));
-        }
+        assert!(is_desktop_backdrop(&wallpaper, owner, display_area()));
         // 同名的普通应用不是 shell，不能借名字获得豁免。
         assert_eq!(
             shell_owner("墙纸", Some("com.example.app")),
             ShellOwner::Other
         );
+        assert!(!is_desktop_backdrop(
+            &wallpaper,
+            shell_owner("墙纸", Some("com.example.app")),
+            display_area()
+        ));
     }
 
     /// 现场复现：macOS 桌面层表面在 SCK 里都有对应窗口，默认忽略列表里的
