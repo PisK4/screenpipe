@@ -27,6 +27,7 @@ import {
 } from "@/lib/utils/ai-agent-connection";
 import { isHostedScreenpipeProvider } from "@/lib/chat/provider-errors";
 import {
+  agentDisplayName,
   builtinAvatarSrc,
   isAgentConfigured,
   normalizeAgentDisplayName,
@@ -160,18 +161,6 @@ import { msg, useMessages } from "gt-react";
 import { localizeDefinitions } from "@/lib/i18n/definitions";
 import { useUiLocale as useLocale } from "@/lib/i18n/provider";
 
-
-// Helper to detect UUID-like strings and format agent names nicely
-const formatAgentName = (name: string): string => {
-  // 旧托管智能体不再可用，统一显示为可理解的名字。
-  if (name === "screenpipe-cloud") return "Default Agent";
-  // Check if the name looks like a UUID (8-4-4-4-12 format)
-  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  if (uuidRegex.test(name)) {
-    return `Agent ${name.slice(0, 8)}...`;
-  }
-  return name;
-};
 
 type DiagnosticStatus = "pass" | "fail" | "skip" | "pending" | "running";
 
@@ -2426,7 +2415,7 @@ function SortableAgentCard({
               )}
             />
             <h3 className="text-sm font-semibold text-foreground truncate" title={agent.id}>
-              {formatAgentName(agent.id)}
+              {agentDisplayName(agent)}
             </h3>
             {isDefault && (
               <Badge variant="default" className="text-[10px] px-1.5 py-0">
@@ -2486,18 +2475,23 @@ function SortableAgentCard({
               </Tooltip>
             </TooltipProvider>
           )}
-          {onDelete && (
-            <Button
-              aria-label={ui("Delete {value1}", { value1: agent.id })}
-              variant="ghost"
-              size="sm"
-              className="text-[11px] h-6 px-2 text-destructive hover:text-destructive ml-auto"
-              onClick={(e) => { e.stopPropagation(); onDelete(); }}
-              disabled={isLoading}
-            >
-              <Trash2 className="w-3 h-3" />
-            </Button>
-          )}
+          <Button
+            aria-label={
+              onDelete
+                ? ui("Delete {value1}", { value1: agent.id })
+                : ui("Delete agent unavailable: at least one AI agent is required")
+            }
+            title={
+              onDelete ? undefined : ui("At least one AI agent is required")
+            }
+            variant="ghost"
+            size="sm"
+            className="text-[11px] h-6 px-2 text-destructive hover:text-destructive ml-auto"
+            onClick={(e) => { e.stopPropagation(); onDelete?.(); }}
+            disabled={isLoading || !onDelete}
+          >
+            <Trash2 className="w-3 h-3" />
+          </Button>
         </div>
       </div>
     </Card>
@@ -2519,6 +2513,9 @@ export const AIAgents = () => {
   );
   const [isDuplicating, setIsDuplicating] = useState(false);
   const visibleAgents = useMemo(() => aiAgents, [aiAgents]);
+  // 用户可见的位置一律显示 displayName；缺省时回退到可读 ID。
+  const agentNameById = (id: string) =>
+    agentDisplayName(aiAgents.find((entry) => entry.id === id) ?? { id });
   const [chatgptTokenValid, setChatgptTokenValid] = useState<boolean | null>(null);
   const team = useTeam();
   const isTeamAdmin = !!team.team && team.role === "admin";
@@ -2534,7 +2531,7 @@ export const AIAgents = () => {
         model: agent.model,
       };
       await team.pushConfig("ai_provider", agent.id, shared);
-      toast({ title: ui("Shared to team"), description: ui("\"{value1}\" is now available to all team members (e2e encrypted)", { value1: formatAgentName(agent.id) }) });
+      toast({ title: ui("Shared to team"), description: ui("\"{value1}\" is now available to all team members (e2e encrypted)", { value1: agentDisplayName(agent) }) });
     } catch (err: any) {
       toast({ title: ui("Failed to share to team"), description: err.message, variant: "destructive" });
     }
@@ -2829,7 +2826,7 @@ useEffect(() => {
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
               This action cannot be undone. This will permanently delete the
-              agent &quot;{agentToDelete ? formatAgentName(agentToDelete) : ''}&quot;.
+              agent &quot;{agentToDelete ? agentNameById(agentToDelete) : ''}&quot;.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -2856,7 +2853,7 @@ useEffect(() => {
           <AlertDialogHeader>
             <AlertDialogTitle>Change default agent?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will set &quot;{agentToSetDefault ? formatAgentName(agentToSetDefault) : ''}&quot; as the default agent and apply its settings.
+              This will set &quot;{agentToSetDefault ? agentNameById(agentToSetDefault) : ''}&quot; as the default agent and apply its settings.
               The current default agent will remain but will no longer be the default.
             </AlertDialogDescription>
           </AlertDialogHeader>

@@ -282,3 +282,42 @@ bun run typecheck
 ```
 
 状态：passed。「仅剩一个智能体时删除入口不可用」的 UI 断言留给 T015。
+
+## T015 回归断言（U1/U2/U8，SC-002）
+
+改动：
+
+- `components/settings/agents.tsx` 的智能体卡片标题与删除/设默认对话框改为 `agentDisplayName(agent)`（缺省回退 `readableAgentName`），移除仅供 ID 展示的 `formatAgentName`；旧 ID 仍作为标题 `title` 保留，便于悬停识别。
+- 新增 `components/settings/__tests__/agents-identity.test.tsx`：
+  - 改名只写 `displayName`，保存后以持久化值重新渲染，列表与编辑器仍读到原 ID `local-ai` 且 ID 字段只读。
+  - 空/纯空白显示名保存回退为可读 ID；头像 `builtin:r2c3` 持久化；ID 复制写入剪贴板；重名（忽略大小写与首尾空白）与 41 字符均拒绝保存。
+- 新增 `components/settings/__tests__/agents-delete-last.test.tsx`：仅剩一个智能体时删除按钮禁用且 `title` 说明「At least one AI agent is required」；多智能体删除默认项后仍恰好一个默认。
+- `lib/agent-deletion.test.ts` 断言删除后会话 `agentId` 原样保留；`components/chat/standalone/hooks/__tests__/pi-agent-switch.test.tsx` 断言固定绑定会话在智能体被删后显示「This agent was removed (…)…」且不可发送，不改派。
+
+命令与结果：
+
+```bash
+cd apps/screenpipe-app-tauri
+TZ=UTC bun run test:vitest components/settings/__tests__/agents-identity.test.tsx \
+  components/settings/__tests__/agents-connection-binding.test.tsx \
+  lib/agent-deletion.test.ts \
+  lib/__tests__/chat-storage.test.ts \
+  components/settings/__tests__/agents-delete-last.test.tsx
+# exit 0；5 passed files，56 passed tests
+
+TZ=UTC bun run test:vitest components/settings/agents.test.tsx \
+  components/settings/__tests__/agents-legacy-cloud.test.tsx \
+  components/chat/standalone/hooks/__tests__/pi-agent-switch.test.tsx
+# exit 0；3 passed files，55 passed tests
+
+bun run typecheck
+# exit 0
+```
+
+结论：
+
+- U1（数据字段与纯逻辑）：改名、空名回退、头像引用与 ID 稳定性在持久化后重新读取仍成立。
+- U2（编辑器）：显示名校验、ID 只读复制、头像与专长字段均按 FR-001/FR-009 工作。
+- U8（删除与重分配兼容）：会话保留原 `agentId` 与 `agentBinding`，UI 显示智能体已移除；仅剩一个智能体时不可删除并说明原因。对应 SC-002。
+
+状态：passed。唯一未覆盖的是真实应用重启（T025 负责）；本任务用持久化设置重新渲染模拟读取路径。
