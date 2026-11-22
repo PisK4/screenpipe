@@ -45,6 +45,8 @@
 
 T 编号是 grilling 时为了逐件确认起的临时名，审计报告用 F/S 编号。两套并存，不互相替代。
 
+**批次状态（2026-11-23）**：T1–T7、F-003/F-005/F-006/F-007/F-008、S-1 已实施合并（`5933f9fa5` CI 硬伤 / `7e96f0c68` 技术清理 / `b3f8514b7` 付费残留 / `38c5fe337` 收敛清理）；切片④规格 026–037 已落档（`2a2896229`），实施按依赖顺序逐规格走 SDD。遗留两项 deferred（死种子监听逐 spec 验证、登出守卫新覆盖）见下方附加行。
+
 | T | 内容 | 对应审计报告 |
 |---|---|---|
 | **T1** | 修 CI 三处悬空（`release-app.yml:1832` dispatch-enterprise、`release-workflows.test.ts:15` 读已删文件、`linux-appimage-smoke.yml:201` 的 `enterprise-build` feature）+ 停两条官方 Sentry 死管线（`release-cli.yml` 符号上传三处、`sentry-cleanup.yml` 整条） | **F-001 + F-002**，合为一包，不分优先档 |
