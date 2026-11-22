@@ -365,3 +365,71 @@ TZ=UTC bun run test:vitest components/agent-roles/agent-roles-section.test.tsx \
 - 读取失败（文件缺失/损坏/越界）只影响头像展示，不修改设置或会话数据。
 
 状态：passed（自动化范围）。T025 负责真实 App 端到端。
+
+## T020/T021 设置分组与配置模型入口（U9，SC-006）
+
+改动：
+
+- `lib/settings-sections.ts` 的 `SettingsSection` 增加 `"agents"`；AI 组固定为 `ai-settings`（AI features）、`ai`（模型与密钥）、`agents`（智能体）三页，`ALL_SETTINGS_SECTIONS` 同步。
+- `app/(main)/settings/page.tsx`：导航新增 `agents`（Bot 图标），`ai` 渲染 `AIConnectionsPanel`，`agents` 渲染 `AIAgents`，`ai-settings` 保持原面板；旧深链 `?section=ai` 仍落在模型与密钥页。
+- `components/settings/agents.tsx`：移除内嵌的 `AIConnectionsPanel`；新增页面级 `configure-model-cta`（无任何启用模型时显示）与编辑器内 `editor-configure-model-cta`，均链接 `/settings?section=ai`；不阻止查看、改名、删除已有智能体。智能体详情在不可执行时提供 `Configure models` 按钮。
+- 设置搜索索引按 provider / agents / AI features 拆分，`components/settings/ai-connections-panel.tsx` 导出自己的 `searchIndex`。
+
+浏览器 mock 截图（`SCREENPIPE_WEB_PORT=1428 bun run dev:web`）：
+
+- `evidence/u9-models-keys.png`：AI 组中 Models & keys 与 Agents 为两个独立入口；provider 页显示添加 LLM provider 与「无已启用模型」提示。
+- `evidence/u9-agents-empty-models-cta.png`：Agents 页顶部出现 `Configure models` 入口，同时 Bob 卡片与编辑入口仍可用。
+
+命令与结果：
+
+```bash
+cd apps/screenpipe-app-tauri
+TZ=UTC bun run test:vitest lib/settings-sections.test.ts \
+  components/settings/__tests__/settings-navigation.test.tsx \
+  components/settings/__tests__/agents-configure-models-cta.test.tsx
+# exit 0；3 passed files，26 passed tests
+
+TZ=UTC bun run test:vitest components/settings
+# exit 0；65 passed files，478 passed tests
+```
+
+`settings-navigation.test.tsx` 断言三个入口分别渲染 `section-settings-ai`、`section-settings-agents`、`section-settings-ai-settings`，且 `?section=ai` 不再落智能体页。`agents-configure-models-cta.test.tsx` 断言无连接/模型全停用时显示入口、有启用模型时隐藏，且两种状态下编辑器都可打开。
+
+状态：passed。SC-006 的分组与入口部分满足；E2E 见 T022。
+
+## T022 设置分组 E2E（U9，SC-006）
+
+更新：
+
+- `e2e/tests/settings-navigation.js` 的 section 列表加入 `agents`，并注明 `ai` 是 provider 页、`agents` 是独立智能体页。该文件不在当前 `e2e/wdio.conf.ts` 的采集范围（`specs: e2e/specs/**/*.spec.ts`），实际执行证据来自下面的 spec。
+- `e2e/specs/settings-sections.spec.ts`：`SETTINGS_SECTIONS` 中 `ai` 只匹配 provider 关键词；新增 `agents`；把原「AI agents」用例拆成「Models & keys 与 Agents 分离」和「Agents 页渲染」两个用例，并各保存截图。spec 通过 `pinEnglishUiLocale()` 固定英文 locale。
+
+命令与结果：
+
+```bash
+cd apps/screenpipe-app-tauri
+bun run build:tauri:e2e
+# exit 0；增量构建 2m 24s（首次完整构建 5m 16s）
+strings -a src-tauri/target/debug-dev/screenpipe-app | rg -qi webdriver
+# exit 0；确认最终二进制包含 E2E WebDriver 插件
+
+env -u SCREENPIPE_DEV_USE_PROD_DATA SCREENPIPE_I18N_MODE=cached \
+  SCREENPIPE_E2E_PERSIST_APP_LOGS=true \
+  bun run wdio run e2e/wdio.conf.ts --spec e2e/specs/settings-sections.spec.ts
+# exit 0；1 spec file passed；29 passing (27.9s)
+```
+
+其中与 U9/SC-006 直接相关的通过项：
+
+- `keeps models and keys separate from the agents page`：`section-settings-ai` 存在且不含 `section-settings-agents`，provider 关键词命中。
+- `navigates to the Agents page and renders agent controls`：`section-settings-agents` 存在并渲染。
+- `loads Settings > ai|agents|ai-settings via the sidebar nav`：三个入口分别可进入。
+- 真实 App 截图：`evidence/u9-e2e-models-and-keys.png`、`evidence/u9-e2e-agents.png`（隔离数据根，`env -u SCREENPIPE_DEV_USE_PROD_DATA`）。
+
+第一次尝试的失败与原因（保留记录）：
+
+- 首次 `wdio` 以 `WebDriver server did not start on port 4445 within 60000ms` 失败。检查发现 `target/debug-dev/screenpipe-app` 已被随后的原生 `cargo test`（`bindings:check`）重新链接成不带 `--features e2e` 的二进制：启动日志只有 dev isolation banner，`strings` 中无 `webdriver`，而 `deps/` 里仍留有 e2e 链接产物。
+- 处理：先重新 `bun run build:tauri:e2e`，构建后校验二进制含 `webdriver`，紧接着运行 wdio，未再穿插任何原生构建/测试。生产实例在跑不会干扰 E2E，因为 `e2e` feature 会编译掉 single-instance 插件。
+- 另：本机全局环境有 `SCREENPIPE_DEV_USE_PROD_DATA=1`，E2E 运行必须 `env -u SCREENPIPE_DEV_USE_PROD_DATA`，否则会指向正式 profile。
+
+状态：passed。

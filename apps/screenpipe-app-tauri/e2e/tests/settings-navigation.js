@@ -50,7 +50,8 @@ describe('Settings Navigation', () => {
         expect(url).toContain('settings');
     });
 
-    const sections = ['general', 'recording', 'ai', 'shortcuts', 'account', 'disk'];
+    // `ai` is the provider/model page; `agents` is the separate agent page.
+    const sections = ['general', 'recording', 'ai', 'agents', 'shortcuts', 'account', 'disk'];
 
     for (const section of sections) {
         it(`should load ${section} section`, async () => {
