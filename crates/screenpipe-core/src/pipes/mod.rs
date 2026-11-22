@@ -815,22 +815,6 @@ fn is_default_effort(effort: &PipeEffort) -> bool {
 fn is_false(b: &bool) -> bool {
     !b
 }
-fn is_enterprise_managed(config: &PipeConfig) -> bool {
-    config
-        .config
-        .get("enterprise_managed")
-        .and_then(|value| value.as_bool())
-        .unwrap_or(false)
-}
-fn content_is_enterprise_managed(content: &str) -> bool {
-    parse_frontmatter(content)
-        .map(|(config, _)| is_enterprise_managed(&config))
-        .unwrap_or_else(|_| {
-            content
-                .lines()
-                .any(|line| line.trim() == "enterprise_managed: true")
-        })
-}
 /// Front-matter fields `PipeManager::update_config` applies. Every other key is
 /// free-form user config, so an unrecognized key cannot simply be rejected.
 const KNOWN_CONFIG_UPDATE_KEYS: &[&str] = &[
@@ -2216,7 +2200,7 @@ fn effective_agent_ids(pipes_dir: &Path, config: &PipeConfig) -> Vec<String> {
         .filter(|agent| agent.as_str() != CONFIGURED_AGENT_WILDCARD)
         .cloned()
         .collect();
-    if is_enterprise_managed(config) || !uses_configured_agent_wildcard(config) {
+    if !uses_configured_agent_wildcard(config) {
         return agent_ids;
     }
 
@@ -2234,10 +2218,7 @@ fn effective_agent_ids(pipes_dir: &Path, config: &PipeConfig) -> Vec<String> {
 /// Wildcard ACP fallbacks run unattended, so approve their tool calls for this
 /// run without mutating the saved agent.
 fn prepare_agent_for_run(config: &PipeConfig, agent: &mut ResolvedAgent) {
-    if is_enterprise_managed(config)
-        || !uses_configured_agent_wildcard(config)
-        || agent.executor.as_deref() != Some("acp")
-    {
+    if !uses_configured_agent_wildcard(config) || agent.executor.as_deref() != Some("acp") {
         return;
     }
     if let Some(agent) = agent
@@ -4199,16 +4180,6 @@ impl PipeManager {
                     resolved.executor.unwrap_or_else(|| config.agent.clone()),
                     resolved.executor_config,
                 ),
-                None if is_enterprise_managed(&config) => {
-                    remove_pid_file(&self.pipes_dir, name);
-                    let mut running = self.running.lock().await;
-                    running.remove(name);
-                    return Err(anyhow!(
-                            "pipe '{}': configured agent '{}' is unavailable; refusing to fall back to another AI provider",
-                            name,
-                            agent_id
-                        ));
-                }
                 None => (
                     config.model.clone(),
                     config.provider.clone(),
@@ -4851,23 +4822,12 @@ impl PipeManager {
                 // start at `retry_depth` so an in-run fallback retry advances to
                 // the next agent even when the failed one's breaker never
                 // tripped (timeouts/crashes don't trip it) — see #3914.
-                let choice = if is_enterprise_managed(&config) {
-                    let agent_id = agent_ids
-                        .get(retry_depth)
-                        .ok_or_else(|| anyhow!("pipe '{}': no agents configured", name))?;
-                    resolve_agent(&self.pipes_dir, agent_id).map(|agent| ResolvedAgentChoice {
-                        id: agent_id.clone(),
-                        index: retry_depth,
-                        agent,
-                    })
-                } else {
-                    resolve_configured_agent(
-                        &self.pipes_dir,
-                        &self.fallback_registry,
-                        &agent_ids,
-                        retry_depth,
-                    )
-                };
+                let choice = resolve_configured_agent(
+                    &self.pipes_dir,
+                    &self.fallback_registry,
+                    &agent_ids,
+                    retry_depth,
+                );
 
                 match choice {
                     Some(choice) => {
@@ -5370,11 +5330,7 @@ impl PipeManager {
             // (`record_failure_from_output`) and never for timeouts or executor
             // crashes — so gating fallback on it meant the next model silently
             // never ran when the main one timed out or errored (#3914).
-            let max_attempts = if is_enterprise_managed(&config) {
-                1
-            } else {
-                agent_ids.len().min(agent_fallback::MAX_FALLBACK_DEPTH)
-            };
+            let max_attempts = agent_ids.len().min(agent_fallback::MAX_FALLBACK_DEPTH);
             if let (false, Some(cur_idx), false, true) = (
                 log.success,
                 active_agent_idx,
@@ -5441,12 +5397,6 @@ impl PipeManager {
 
         let content = std::fs::read_to_string(&pipe_md)?;
         let (mut config, body) = parse_frontmatter(&content)?;
-        if is_enterprise_managed(&config) {
-            return Err(anyhow!(
-                "pipe '{}' is managed by your organization and cannot be enabled or disabled locally",
-                name
-            ));
-        }
         // Block enabling a stale one-off — would either silently no-op
         // (caught by the scheduler's stale guard) or fire a confusingly
         // old reminder. User must set a new `at <iso>` first.
@@ -5504,13 +5454,6 @@ impl PipeManager {
         }
 
         let content = std::fs::read_to_string(&pipe_md)?;
-        if content_is_enterprise_managed(&content) {
-            return Err(anyhow!(
-                "pipe '{}' is managed by your organization and cannot be edited locally",
-                name
-            ));
-        }
-
         // A caller that wraps its fields in a `config` envelope would otherwise
         // land in the catch-all arm below, be filed under free-form user config,
         // and get `{"success": true}` back with not one requested field applied.
@@ -5995,16 +5938,6 @@ impl PipeManager {
         let dir = self.pipes_dir.join(name);
         if !dir.exists() {
             return Err(self.pipe_not_found_error(name));
-        }
-
-        let pipe_md = dir.join("pipe.md");
-        if let Ok(content) = std::fs::read_to_string(&pipe_md) {
-            if content_is_enterprise_managed(&content) {
-                return Err(anyhow!(
-                    "pipe '{}' is managed by your organization and cannot be deleted locally",
-                    name
-                ));
-            }
         }
 
         // Stop if running
@@ -6698,23 +6631,12 @@ impl PipeManager {
                             None,
                         )
                     } else if !agent_ids.is_empty() {
-                        let choice = if is_enterprise_managed(config) {
-                            let agent_id = &agent_ids[0];
-                            resolve_agent(&pipes_dir, agent_id).map(|agent| {
-                                ResolvedAgentChoice {
-                                    id: agent_id.clone(),
-                                    index: 0,
-                                    agent,
-                                }
-                            })
-                        } else {
-                            resolve_configured_agent(
-                                &pipes_dir,
-                                &fallback_registry,
-                                &agent_ids,
-                                0,
-                            )
-                        };
+                        let choice = resolve_configured_agent(
+                            &pipes_dir,
+                            &fallback_registry,
+                            &agent_ids,
+                            0,
+                        );
                         match choice {
                             Some(choice) => {
                                 let ResolvedAgentChoice {
@@ -6738,22 +6660,15 @@ impl PipeManager {
                                 )
                             }
                             None => {
-                                let message = if is_enterprise_managed(config) {
-                                    format!(
-                                        "configured agent '{}' is unavailable; refusing to fall back to another AI provider",
-                                        agent_ids[0]
-                                    )
+                                let available = list_available_agent_ids(&pipes_dir);
+                                let available_hint = if available.is_empty() {
+                                    "no agents are configured".to_string()
                                 } else {
-                                    let available = list_available_agent_ids(&pipes_dir);
-                                    let available_hint = if available.is_empty() {
-                                        "no agents are configured".to_string()
-                                    } else {
-                                        format!("available agents: {}", available.join(", "))
-                                    };
-                                    format!(
-                                        "none of the configured fallback agents exist in settings ({available_hint})"
-                                    )
+                                    format!("available agents: {}", available.join(", "))
                                 };
+                                let message = format!(
+                                    "none of the configured fallback agents exist in settings ({available_hint})"
+                                );
                                 warn!("scheduler: pipe '{}': {}", name, message);
                                 let failed_at = Utc::now();
                                 let mut execution_id = None;
@@ -7047,9 +6962,7 @@ impl PipeManager {
                     let fallback_event_context = event_triggered.get(name).cloned();
                     let fallback_runner = fallback_runner.clone();
                     let fallback_registry = fallback_registry.clone();
-                    let max_fallback_attempts = if run_agent == CHAT_DESTINATION_EXECUTOR
-                        || is_enterprise_managed(config)
-                    {
+                    let max_fallback_attempts = if run_agent == CHAT_DESTINATION_EXECUTOR {
                         1
                     } else {
                         agent_ids.len().min(agent_fallback::MAX_FALLBACK_DEPTH)
@@ -12137,15 +12050,6 @@ Do resilient work.
                 .unwrap()["approvalMode"],
             "ask"
         );
-        let mut managed = config.clone();
-        managed
-            .config
-            .insert("enterprise_managed".into(), serde_json::json!(true));
-        assert_eq!(
-            effective_agent_ids(&pipes_dir, &managed),
-            ["hosted-primary"]
-        );
-
         let executor = Arc::new(SequencedExecutor {
             outputs: std::sync::Mutex::new(VecDeque::from([
                 AgentOutput {
@@ -12712,51 +12616,6 @@ Run the scheduled task.
         let (config, body) = parse_frontmatter(content).unwrap();
         assert_eq!(config.ai_agent, vec!["primary", "fallback"]);
         assert_eq!(body, "Body");
-    }
-
-    #[test]
-    fn test_parse_frontmatter_marks_enterprise_managed_pipe() {
-        let content = "---\nschedule: every 1h\nenabled: true\nai_agent: [\"org-ai\"]\nenterprise_managed: true\n---\n\nBody";
-        let (config, _) = parse_frontmatter(content).unwrap();
-        assert!(is_enterprise_managed(&config));
-        assert_eq!(config.ai_agent, vec!["org-ai"]);
-    }
-
-    #[tokio::test]
-    async fn enterprise_managed_pipe_rejects_local_mutations() {
-        let temp = tempfile::tempdir().unwrap();
-        let pipes_dir = temp.path().join("pipes");
-        let pipe_dir = pipes_dir.join("managed-review");
-        std::fs::create_dir_all(&pipe_dir).unwrap();
-        std::fs::write(
-            pipe_dir.join("pipe.md"),
-            "---\nschedule: every 1h\nenabled: true\nai_agent: [\"org-ai\"]\nenterprise_managed: true\n---\n\nReview work",
-        )
-        .unwrap();
-
-        let manager = PipeManager::new(pipes_dir, HashMap::new(), None, 0);
-        assert!(manager
-            .enable_pipe("managed-review", false)
-            .await
-            .unwrap_err()
-            .to_string()
-            .contains("managed by your organization"));
-        assert!(manager
-            .update_config(
-                "managed-review",
-                HashMap::from([("schedule".to_string(), serde_json::json!("daily"))]),
-            )
-            .await
-            .unwrap_err()
-            .to_string()
-            .contains("managed by your organization"));
-        assert!(manager
-            .delete_pipe("managed-review")
-            .await
-            .unwrap_err()
-            .to_string()
-            .contains("managed by your organization"));
-        assert!(pipe_dir.exists());
     }
 
     #[test]
