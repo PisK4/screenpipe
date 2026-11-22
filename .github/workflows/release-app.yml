@@ -1828,38 +1828,3 @@ jobs:
         continue-on-error: true
         shell: bash
         run: sccache --show-stats
-
-  dispatch-enterprise:
-    name: Start enterprise after consumer
-    needs: [check_commit, publish-tauri, localization]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      actions: write
-      statuses: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.workflow_sha }}
-      - uses: actions/github-script@v7
-        env:
-          RELEASE_SHA: ${{ needs.check_commit.outputs.release_sha }}
-          RELEASE_VERSION: ${{ needs.check_commit.outputs.release_version }}
-          FORCE_GITHUB_RUNNERS: ${{ inputs.force_github_runners }}
-          DRY_RUN: ${{ inputs.dry_run }}
-          LOCALIZATION_RUN_ID: ${{ needs.localization.outputs.enabled == 'true' && github.run_id || '' }}
-        with:
-          script: |
-            const { dispatchEnterprise } = require('./.github/scripts/enterprise-release.cjs');
-            await dispatchEnterprise({
-              github, context,
-              sha: process.env.RELEASE_SHA,
-              version: process.env.RELEASE_VERSION,
-              forceGithubRunners: process.env.FORCE_GITHUB_RUNNERS === 'true',
-              dryRun: process.env.DRY_RUN === 'true',
-              localizationRunId: process.env.LOCALIZATION_RUN_ID,
-            });
-            await core.summary
-              .addHeading(`Consumer ${process.env.RELEASE_VERSION} ready; enterprise queued`)
-              .addRaw('The Enterprise artifacts commit check stays pending until its build finishes. Public publication remains a human action.')
-              .write();
