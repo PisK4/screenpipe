@@ -257,7 +257,7 @@ git grep -n "ai_agent:\|pipe agents" -- crates/screenpipe-core/assets/skills/scr
 | `screenpipe-engine` `tests/router_contract_test.rs` | `full_router_exposes_openapi_and_private_axum_routes` | 期望 `/internal/telemetry/mcp-value`、`/internal/telemetry/mcp-call`；这两个路由已被 007 提交 `b65a56237`、`7612c5736` 删除，基线同样失败 |
 | `screenpipe-engine` `tests/video_utils_test.rs` | `test_extract_frame_from_still_image_with_nonzero_offset` | ffmpeg 9 `-vsync` |
 
-**T017**：本轮未准备 PR、未提交、未推送（按「只有用户要求时才提交和推送」）。
+**T017**：本轮未准备 PR、未推送。实现已按 SDD 逐 Task 提交到 `feature/agent-role-identity`，并随 023/025 一起以 `--no-ff` 合并进 `Master-2`（合并提交 `97f34fa36`）；合并与依赖刷新后的集成回归见文末「分支与集成状态」。
 
 ## Blocked & Not Run
 
@@ -266,5 +266,13 @@ git grep -n "ai_agent:\|pipe agents" -- crates/screenpipe-core/assets/skills/scr
 3. **真实 HTTP 服务与 curl 未执行**：HTTP 契约已用进程内 Axum Router 验证；未以隔离数据根启动引擎 HTTP 服务（会进入采集/设备路径）。
 4. **真实 App 端到端升级未执行**：同上；升级逻辑以临时目录测试覆盖。
 5. **ffmpeg 9 环境不兼容（未在基线复现）**：`compaction_encoder_test` 1 条、`frame_locator_test` 4 条、`video_utils_test` 1 条均因 `ffmpeg 9.0.1` 不再识别 `-vsync` 而失败（`Unrecognized option 'vsync'`；`ffmpeg -hide_banner -h | grep -c vsync` = 0）。`endpoint_test` 的 2 条（404/500）走帧提取路径，疑同源但未单独复跑确认。024 未修改这些测试或编码逻辑，但缺改名前复现，只能判定为「与本轮改动无关的环境问题」，不写成已证实的基线失败。
-6. **真实 App E2E 未跑**：本轮只做浏览器 mock 与单元/集成测试；未构建本地版 App。
+6. **真实 App E2E 未跑**：本 feature 只做浏览器 mock 与单元/集成测试，未演练真实 App 的旧存储升级。共享分支后续为 023 的验证构建过 E2E 二进制并跑通 29 条既有 spec，但那些 spec 不包含 024 的升级路径，不能替代本项。
 7. **全量 workspace 的其他失败**：`credential_readers_resolve_the_existing_os_vault_key` 与 `full_router_exposes_openapi_and_private_axum_routes` 为基线既有；`audio_manager...reopen` 单独重跑通过，判定为并行 DB 所有权 flake；`e2e::test_rapid_app_switching_stress` 因前台/无障碍焦点超时失败。详细清单见 T016。
+## 分支与集成状态（2026-11-22 追加）
+
+- 本 feature 与 023-agent-role-identity、025-agent-execution-visibility 位于同一 worktree/branch `feature/agent-role-identity`，逐 Task 提交后以 `--no-ff` 合并进 `Master-2`，合并提交 `97f34fa36`（第一父 `99a4f3ea7`，第二父 `5320fc5ec`）。未 push、未创建 PR。
+- 合并后首次集成回归暴露的是依赖副本问题，不是源码问题：主 checkout 的 `apps/screenpipe-app-tauri/node_modules/@screenpipe/workflows-ui` 还是 11 月 16 日的 `preset:` 旧副本，导致 `workflow-model-selector.tsx` 类型报错与 2 条 `lib/workflows` 测试失败；feature worktree 的同一副本已是 `agent:` 版本。
+- 在 `apps/screenpipe-app-tauri` 执行 `bun install` 刷新 `file:../../packages/workflows-ui` 副本后（内容与 worktree 一致，源码无改动）：
+  - `bun run typecheck`：exit 0。
+  - `TZ=UTC bun run test:vitest`：exit 0；583 passed / 1 skipped files；6403 passed / 1 skipped tests。
+- 025 的逐项验收与本轮合并记录见 `specs/025-agent-execution-visibility/acceptance.md`。
