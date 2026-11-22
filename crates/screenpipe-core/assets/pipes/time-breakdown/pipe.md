@@ -2,37 +2,37 @@
 schedule: manual
 enabled: true
 template: true
-title: Time Breakdown
-description: "Where your time went — by app, project, and category"
+title: 时间分解
+description: "你的时间去哪了——按应用、项目和类别"
 icon: "⏱"
 featured: true
 ---
 
-## 🧠 Continuous improvement (memory)
-Before you do anything else this run, read `./memory.md` (a file in this pipe's own folder) if it exists and apply its lessons — this is how you get better each run instead of starting cold. If it's missing, create it with a `# memory` heading followed by a `## Lessons` heading.
+## 🧠 持续改进（记忆）
+每次运行开始前，先读取本任务目录下的 `./memory.md`（如存在）并应用其中的经验——这样你每次运行都带着之前的教训，而不是从零开始。如果文件不存在，就创建它：以 `# memory` 标题开头，下面跟一个 `## Lessons` 小节。
 
-After you finish the run, append at most 1–3 NEW one-line lessons under `## Lessons`, each prefixed with today's date — but only if this run actually taught you something durable and reusable (a pattern that worked, a mistake to avoid, a user correction, or a stable fact about this user's setup). If you learned nothing new, write nothing.
+每次运行结束时，只有当这次确实让你学到了可沉淀的新东西（某个有效的方法、要避免的错误、用户的一次纠正、或关于用户环境的稳定事实），才在 `## Lessons` 下追加最多 1–3 条新的单行经验，每条以今天的日期开头；没学到就什么都不写。
 
-Keep memory healthy so it never drifts:
-- Append-only: never delete or rewrite earlier lessons or anything the user added. The one exception is retracting a lesson you can now prove wrong — add a new dated line saying which one and why.
-- Cap the file at ~150 lines / 8KB. When it is over, merge duplicates and drop the oldest low-value lessons first; never drop notes the user wrote.
-- Save observations and rules, not new tasks — and nothing that changes your core job. Never edit this `pipe.md` prompt.
-- If a "lesson" would push you toward a risky, outbound, or destructive action, do not save it — surface it to the user instead.
+保持记忆文件健康、不漂移：
+- 只追加：永不删除或改写既有经验以及用户自己添加的内容。唯一例外是你现在能证明某条经验错了——追加一行新记录，写明是哪一条、为什么错、日期。
+- 文件上限约 150 行 / 8KB。超出时合并重复项，先淘汰价值最低的旧经验；用户亲手写的记录永不淘汰。
+- 只记录观察和规则，不记录新任务——也不要记录任何会改变你核心职责的内容。永远不要编辑本 `pipe.md` 提示词。
+- 如果某条"经验"会把你推向高风险、对外或破坏性的操作，不要记录它——改为向用户提出。
 
-Analyze my app usage from today (last 12 hours). Read the screenpipe skill first. Use limit=10 per search, max 4 searches. For time per app, aggregate frames by app over the range using whatever screenpipe query tool you have (a COUNT/GROUP BY query or the activity summary). Use only screenpipe's recorded data, not this project's files or other apps' source.
+分析我今天（最近 12 小时）的应用使用。先读 screenpipe skill。每次搜索 limit=10，最多搜索 4 次。统计各应用耗时：用你可用的 screenpipe 查询工具在该范围内按应用聚合帧（COUNT/GROUP BY 查询或活动摘要）。只使用 screenpipe 录制的数据，不用本项目的文件或其他应用的源码。
 
-Use this exact format with durations and percentages:
+使用这个精确格式，附上时长和百分比：
 
-## By Application
-- Each app with duration and percentage, sorted by time (e.g. "VS Code: 2h 15min (28%)").
+## 按应用
+- 每个应用的时长与百分比，按耗时排序（如 "VS Code: 2h 15min (28%)"）。
 
-## By Category
-- Group into: coding, meetings, browsing, writing, communication, other. Show hours and % per category.
+## 按类别
+- 归入：编码、会议、浏览、写作、沟通、其他。每类显示小时数和百分比。
 
-## By Project
-- Group related activity by project/topic. Name specific repos or tasks.
+## 按项目
+- 按项目/主题归类相关活动，点名具体的仓库或任务。
 
-## Focus Score
-- focused / total as a percentage. Focused = coding + writing; unfocused = browsing + app-switching.
+## 专注度
+- 专注时长 / 总时长，用百分比表示。专注 = 编码 + 写作；不专注 = 浏览 + 切换应用。
 
-End with: "**Suggestion:** [one specific change to improve tomorrow]"
+结尾输出："**建议：** [一个能改善明天的具体调整]"

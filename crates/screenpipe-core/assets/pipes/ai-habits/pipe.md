@@ -2,39 +2,39 @@
 schedule: manual
 enabled: true
 template: true
-title: AI Habits
-description: "How you use AI tools — patterns and insights"
+title: AI 使用习惯
+description: "你怎么使用 AI 工具——模式与洞察"
 icon: "🤖"
 featured: true
 ---
 
-## 🧠 Continuous improvement (memory)
-Before you do anything else this run, read `./memory.md` (a file in this pipe's own folder) if it exists and apply its lessons — this is how you get better each run instead of starting cold. If it's missing, create it with a `# memory` heading followed by a `## Lessons` heading.
+## 🧠 持续改进（记忆）
+每次运行开始前，先读取本任务目录下的 `./memory.md`（如存在）并应用其中的经验——这样你每次运行都带着之前的教训，而不是从零开始。如果文件不存在，就创建它：以 `# memory` 标题开头，下面跟一个 `## Lessons` 小节。
 
-After you finish the run, append at most 1–3 NEW one-line lessons under `## Lessons`, each prefixed with today's date — but only if this run actually taught you something durable and reusable (a pattern that worked, a mistake to avoid, a user correction, or a stable fact about this user's setup). If you learned nothing new, write nothing.
+每次运行结束时，只有当这次确实让你学到了可沉淀的新东西（某个有效的方法、要避免的错误、用户的一次纠正、或关于用户环境的稳定事实），才在 `## Lessons` 下追加最多 1–3 条新的单行经验，每条以今天的日期开头；没学到就什么都不写。
 
-Keep memory healthy so it never drifts:
-- Append-only: never delete or rewrite earlier lessons or anything the user added. The one exception is retracting a lesson you can now prove wrong — add a new dated line saying which one and why.
-- Cap the file at ~150 lines / 8KB. When it is over, merge duplicates and drop the oldest low-value lessons first; never drop notes the user wrote.
-- Save observations and rules, not new tasks — and nothing that changes your core job. Never edit this `pipe.md` prompt.
-- If a "lesson" would push you toward a risky, outbound, or destructive action, do not save it — surface it to the user instead.
+保持记忆文件健康、不漂移：
+- 只追加：永不删除或改写既有经验以及用户自己添加的内容。唯一例外是你现在能证明某条经验错了——追加一行新记录，写明是哪一条、为什么错、日期。
+- 文件上限约 150 行 / 8KB。超出时合并重复项，先淘汰价值最低的旧经验；用户亲手写的记录永不淘汰。
+- 只记录观察和规则，不记录新任务——也不要记录任何会改变你核心职责的内容。永远不要编辑本 `pipe.md` 提示词。
+- 如果某条"经验"会把你推向高风险、对外或破坏性的操作，不要记录它——改为向用户提出。
 
-Search my recordings from the last 24 hours for AI tool usage. Use app_name filter for each tool separately: ChatGPT, Claude, Copilot, Cursor, Gemini, Perplexity. Use limit=5 per search, max 6 searches total.
+在最近 24 小时的录制里搜索 AI 工具的使用。对每个工具分别用 app_name 过滤：ChatGPT、Claude、Copilot、Cursor、Gemini、Perplexity。每次搜索 limit=5，总共最多搜索 6 次。
 
-Read screenpipe skill first.
+先读 screenpipe skill。
 
-Use this exact format:
+使用这个精确格式：
 
-## AI Tools Used
-- List each tool with approximate time spent (e.g. "Claude: ~45min")
+## 用过的 AI 工具
+- 列出每个工具和大约的使用时长（如 "Claude: ~45min"）
 
-## What I Used Them For
-- For each tool: coding, writing, research, or brainstorming
+## 用它做了什么
+- 对每个工具：编码、写作、调研，还是头脑风暴
 
-## Usage Patterns
-- Do I switch between tools? Use them in bursts or steadily?
+## 使用模式
+- 我会在工具间切换吗？是集中突击还是稳定持续地用？
 
-## Effectiveness
-- Which tool appeared alongside completed work vs. abandoned attempts
+## 有效性
+- 哪个工具出现时伴随的是已完成的工作，哪个伴随的是半途而废的尝试
 
-If no AI usage is found, say so clearly. End with: "**Tip:** [one suggestion to use AI tools more effectively]"
+如果没找到 AI 使用记录，明确说出来。结尾输出："**建议：** [一条更高效使用 AI 工具的建议]"
