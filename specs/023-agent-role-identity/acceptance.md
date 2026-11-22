@@ -518,7 +518,7 @@ PATH="/opt/homebrew/opt/rustup/bin:$PATH" bun run test:tauri agent_avatars:: -- 
 原因：
 
 - 导入入口调用 `tauri-plugin-dialog` 的原生 `blocking_pick_file`，打开的是 WebView 之外的 macOS `NSOpenPanel`。`e2e/wdio.conf.ts` 通过 `tauri-plugin-webdriver` 只能驱动 WebView DOM 与 `executeAsync`，不能定位或点击原生面板。
-- 用 AppleScript/System Events 模拟按键需要本机授予 Accessibility/Automation 权限；当前环境没有该授权，且点击坐标可能落到正在运行的正式实例窗口上。未采用该方式。
+- 用 AppleScript/System Events 模拟按键需要本机授予 Accessibility/Automation 权限；首次尝试时没有该授权，且点击坐标可能落到正在运行的正式实例窗口上。2026-11-22 复核时授权已具备，但面板仍不可见（见上），因此未采用该方式。
 - 没有为 E2E 增加绕过原生对话框的测试后门；产品代码未因验收改动。
 - 真实 App 的隔离启动与设置页导航已由 T022 验证（`env -u SCREENPIPE_DEV_USE_PROD_DATA`，独立数据根）。剩余未自动化的一步仅是「点击 Choose from computer → 在原生面板选文件」。
 

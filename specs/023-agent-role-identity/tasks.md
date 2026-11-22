@@ -110,4 +110,5 @@
 
 ## Blocked & Remaining Work
 
-无。头像素材的授权问题在公开分发前需另行确认，不阻塞本地开发。
+- T025：原生文件面板（`NSOpenPanel`）无法由 WebDriver/System Events 自动化，记录 blocked 并给出人工复核步骤；等价证据见 `acceptance.md` T025。若后续要自动化，需要 XCUITest 或为测试注入文件选择器接口。
+- 头像素材的授权问题在公开分发前需另行确认，不阻塞本地开发。
