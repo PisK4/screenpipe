@@ -25,7 +25,7 @@
 - [x] T004 [P] 新增 `apps/screenpipe-app-tauri/lib/agent-role.ts`：显示名回退（空 → 可读 ID）、重名校验（忽略大小写与首尾空白）、`builtin:rNcM` 与 `local:<uuid v4>` 的 ID 校验；非法值回退而不是抛错，对应 FR-002、FR-003、FR-004。
 - [x] T005 [P] 在 `apps/screenpipe-app-tauri/lib/hooks/use-settings.tsx` 同步 `AIAgent` 三个新字段、`chatDefaultAgentId`、`makeDefaultAgents()` 的 Bob 身份（`displayName: "Bob"`、`specialty: "通用工作助手"`、`avatar: "builtin:r2c7"`）与 `chatDefaultAgentId: "local-ai"` 种子，并保证 `normalizeSettingsArrays` 与 `assertValidAiAgentUpdate` 对缺省字段不报错，对应 FR-001、FR-008、FR-023。
 - [x] T006 [P] 改写 `apps/screenpipe-app-tauri/lib/default-ai-agent.json`：第一人称生活助手语气、简短口语；保留 `.pi/skills` 按需加载指令与 markdown 本地路径规则；不改 `allowed_tools`、不改 `buildSystemPrompt()`，对应 FR-023。
-- [ ] T007 运行 `cd apps/screenpipe-app-tauri && bun run bindings:generate` 并提交 `lib/utils/tauri.ts`；`bun run bindings:check` 通过。依赖 T003，对应 FR-001。
+- [x] T007 运行 `cd apps/screenpipe-app-tauri && bun run bindings:generate` 并提交 `lib/utils/tauri.ts`；`bun run bindings:check` 通过。依赖 T003，对应 FR-001。
 
 ## Phase 3: User Story 1 - 从智能体入口开始一次有身份的对话 (Priority: P1)
 

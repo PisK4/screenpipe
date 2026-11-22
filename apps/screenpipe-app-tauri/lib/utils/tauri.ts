@@ -2826,7 +2826,19 @@ export type AIAgent = { id: string; prompt: string; provider?: string | null; ac
 /**
  * 绑定的 AI 连接 ID；迁移后每个可执行 agent 都指向一条连接。
  */
-connectionId?: string | null }
+connectionId?: string | null;
+/**
+ * 展示名；为空时前端回退到可读化的 `id`。不改 `id` 语义。
+ */
+displayName?: string | null;
+/**
+ * 头像引用：`builtin:rNcM` 或 `local:<uuid v4>`；不存图像字节。
+ */
+avatar?: string | null;
+/**
+ * 纯展示用专长文案，不参与路由或模型选择。
+ */
+specialty?: string | null }
 /**
  * 用户自带的模型连接：端点、协议、凭据与模型目录一起持久化。
  * agent 只保存 `connection_id` 引用，不再持有机密。
@@ -3927,6 +3939,11 @@ listenOnLan?: boolean }) &
  * serialize only known fields and silently wipe frontend-only data.
  */
 ({ [key in string]: null | boolean | number | string | JsonValue[] | { [key in string]: JsonValue } }) & { aiAgents?: AIAgent[];
+/**
+ * 显式的「默认对话智能体」，与后台任务读取的 `defaultAgent` 分离。
+ * 缺失表示尚未初始化；显式 `null` 表示用户/迁移明确留空，二者不能合并。
+ */
+chatDefaultAgentId?: string | null;
 /**
  * 用户自带的 AI 连接集合。模型目录嵌套在连接内，agent 通过
  * `connectionId` 引用；Rust 只负责结构反序列化与不丢字段。
