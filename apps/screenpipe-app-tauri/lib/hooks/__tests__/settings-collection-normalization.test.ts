@@ -16,6 +16,9 @@ describe("default agent seed", () => {
     const settings = createDefaultSettingsObject();
     expect(settings.aiAgents).toEqual([{
       id: "local-ai",
+      displayName: "Bob",
+      avatar: "builtin:r1c1",
+      specialty: "通用工作助手",
       provider: "custom",
       apiKey: null,
       url: "",
