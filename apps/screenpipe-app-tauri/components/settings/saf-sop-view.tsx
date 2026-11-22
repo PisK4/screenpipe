@@ -17,8 +17,8 @@ import { useGT } from "gt-react";
 
 
 // Typed renderer for SAF artifacts in the local artifacts view — the same
-// envelope the cloud dashboard renders, so a device-authored SOP and a
-// runner-authored SOP share one shape (docs/ORG_DATA_UNIFICATION_SPEC.md P1).
+// SAF v1 envelope shape shared by device-authored and runner-authored SOPs
+// (fields defined in lib/saf.ts, backend mirror in engine artifacts.rs).
 
 /**
  * Frame thumbnail fetched through localFetch (auth header required — a bare
