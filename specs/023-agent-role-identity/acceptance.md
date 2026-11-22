@@ -503,3 +503,27 @@ PATH="/opt/homebrew/opt/rustup/bin:$PATH" bun run test:tauri agent_avatars:: -- 
 - `typecheck`、`bindings:check` 与头像原生单测均通过；未新增 DB writer、未扩大 asset scope、未改动录制热路径（与 T023 的核对一致）。
 
 状态：passed。
+
+## T025 真实 App 导入→重启→删除源文件
+
+状态：blocked（原生文件选择器无法在当前环境自动化）。
+
+原因：
+
+- 导入入口调用 `tauri-plugin-dialog` 的原生 `blocking_pick_file`，打开的是 WebView 之外的 macOS `NSOpenPanel`。`e2e/wdio.conf.ts` 通过 `tauri-plugin-webdriver` 只能驱动 WebView DOM 与 `executeAsync`，不能定位或点击原生面板。
+- 用 AppleScript/System Events 模拟按键需要本机授予 Accessibility/Automation 权限；当前环境没有该授权，且点击坐标可能落到正在运行的正式实例窗口上。未采用该方式。
+- 没有为 E2E 增加绕过原生对话框的测试后门；产品代码未因验收改动。
+- 真实 App 的隔离启动与设置页导航已由 T022 验证（`env -u SCREENPIPE_DEV_USE_PROD_DATA`，独立数据根）。剩余未自动化的一步仅是「点击 Choose from computer → 在原生面板选文件」。
+
+已覆盖的等价证据：
+
+- `stores_and_reads_after_restart_without_source_file`：写入后只从磁盘重新读取，不依赖进程内状态；源文件不参与读取（T019 原生 6 tests）。
+- `agent-avatar.test.tsx`：IPC → Blob URL、卸载 revoke、读取失败回退首字，均不修改配置。
+- 导入失败矩阵（损坏、伪装、超限、取消）在原生测试中断言旧头像不变。
+
+人工复核步骤（真实 App，隔离数据根）：
+
+1. `SCREENPIPE_DATA_DIR=$(mktemp -d) ./src-tauri/target/debug-dev/screenpipe-app`（先确认二进制含 `--features e2e` 或用正常 debug 构建；不要指向正式数据）。
+2. 设置 → Agents → 编辑智能体 → Choose from computer，选择一张 PNG/JPEG/WebP。
+3. 退出并重启 App，确认头像仍显示。
+4. 删除原始图片文件，再次重启，确认头像仍显示（应用只读取 `~/.screenpipe-avatars/<uuid>.png`）。
