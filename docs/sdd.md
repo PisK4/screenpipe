@@ -17,6 +17,7 @@
 | `.specify/templates/overrides/` | 本项目的 spec、plan、tasks 模板，优先于官方模板 |
 | `specs/<编号>-<名称>/` | 每次有界改造的规格、计划、任务与验收证据 |
 | `docs/fork-audit/` | 当前产品边界与未落地事项；历史审计按 README 的固定提交取回 |
+| `docs/feature-retirement-completeness-convergence-sop.md` | 功能退役、旧能力替换和大范围重构的完整性与收敛性检查方法 |
 
 Skill Manager 只管理全局 Skill。项目级 Skill 保持在仓库内，不复制到 `~/.claude/skills/`，不启用 Spec Kit MCP、runtime hooks 或社区扩展。
 官方初始化附带 `speckit` workflow 定义，但本项目按步骤使用 Skill，不自动启动整套 workflow。
@@ -53,6 +54,8 @@ constitution 已初始化为 1.0.0，无需每轮重建。
 1. 用 `/speckit-specify <本轮目标与边界>` 创建一个有界规格，先审阅需求和非目标。
 2. 有关键未知时用 `/speckit-clarify`；没有则继续。
 3. 用 `/speckit-plan <现有模块、兼容约束和验证要求>` 形成技术方案，审阅后再拆任务。
+   若本轮包含功能退役或旧能力替换，按
+   `docs/feature-retirement-completeness-convergence-sop.md` 建立影响清单、保留行为和验收方法。
 4. 按需用 `/speckit-checklist <关注领域>` 检查需求质量，再用 `/speckit-tasks`、`/speckit-analyze` 核对任务与规格的一致性。
 5. 用 `/speckit-implement <本次执行范围>` 实施；`/speckit-converge` 追加缺口任务，按需要再次实施。
 6. 将实际检查写入本轮 `acceptance.md`，报告 passed、failed、blocked 和 not-run，保留环境与证据边界。
