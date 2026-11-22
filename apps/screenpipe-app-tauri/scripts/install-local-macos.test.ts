@@ -2,10 +2,10 @@
 // https://screenpipe.com
 
 import { afterEach, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { classifyProcessStamp, frameGrowth, localInstallEnvironment, parseSignature, persistedFrames, parseRunningProcesses, requirementVerifyArgs, runningCopies, shouldRelaunchThroughLaunchServices, swapBundles, validateReplacement } from "./install-local-macos";
+import { captureStageRequired, classifyInstallMode, classifyProcessStamp, clearInstallHandoff, frameGrowth, intentStageRequired, localInstallEnvironment, parseSignature, persistedFrames, parseRunningProcesses, readPersistedPause, requirementVerifyArgs, runningCopies, runningScreenpipeInstances, shouldRelaunchThroughLaunchServices, startupVerified, swapBundles, validateReplacement, writeInstallHandoff } from "./install-local-macos";
 
 const roots: string[] = [];
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
@@ -55,8 +55,7 @@ test("仅当旧实例退出、端口空、helper 与替代实例都不存在时�
   expect(shouldRelaunchThroughLaunchServices({ ...base, oldExited: false, listener: 4321 })).toBe(false);
 });
 
-test("进程检查失败不能被当作已退出", () => {
-  expect(classifyProcessStamp({ exitCode: 0, stdout: "Wed Nov 18 12:00:00 2026\n", stderr: "" }))
+test("进程检查失败不能被当作已退出", () => {  expect(classifyProcessStamp({ exitCode: 0, stdout: "Wed Nov 18 12:00:00 2026\n", stderr: "" }))
     .toEqual({ state: "running", value: "Wed Nov 18 12:00:00 2026" });
   expect(classifyProcessStamp({ exitCode: 1, stdout: "", stderr: "" })).toEqual({ state: "exited" });
   expect(() => classifyProcessStamp({ exitCode: 1, stdout: "", stderr: "ps: Invalid process id\n" })).toThrow();
@@ -162,4 +161,100 @@ test.skipIf(process.platform !== "darwin")("原子交换保留完整旧 bundle�
   symlinkSync(staged, link);
   expect(() => swapBundles(current, link)).toThrow();
   expect(existsSync(join(staged, "binary"))).toBe(true);
+});
+
+const pausedState = { capture_intended: false, capture_running: false, search_only: false, keep_search_after_quit: true };
+const recordingState = { capture_intended: true, capture_running: true, search_only: false, keep_search_after_quit: true };
+
+test("安装预检区分录制、暂停和未运行，歧义状态拒绝", () => {
+  const base = { listener3030: 34175, listener11435: 34175, appRunning: true, handoffRunning: false,
+    installState: { pid: 34175, ...recordingState }, startupReady: true, persistedFrames: 12 };
+  expect(classifyInstallMode(base)).toBe("recording");
+  expect(classifyInstallMode({ ...base,
+    installState: { pid: 34175, ...pausedState }, persistedFrames: undefined })).toBe("paused");
+  expect(classifyInstallMode({ ...base, listener3030: undefined, listener11435: undefined,
+    appRunning: false, installState: undefined, startupReady: false, persistedFrames: undefined }))
+    .toBe("not_running");
+  // 旧版本没有 /install-state：只有新鲜持久帧能回退为录制。
+  expect(classifyInstallMode({ ...base, installState: undefined })).toBe("recording");
+  expect(() => classifyInstallMode({ ...base, installState: undefined, persistedFrames: undefined })).toThrow();
+  // 暂停必须有 ready 启动阶段，且不能同时观察到新帧。
+  expect(() => classifyInstallMode({ ...base, installState: { pid: 34175, ...pausedState },
+    startupReady: false, persistedFrames: undefined })).toThrow();
+  expect(() => classifyInstallMode({ ...base, installState: { pid: 34175, ...pausedState } })).toThrow();
+  // 端口 owner 矛盾、残留进程和 PID 不一致都拒绝。
+  expect(() => classifyInstallMode({ ...base, listener11435: 7 })).toThrow();
+  expect(() => classifyInstallMode({ ...base, listener3030: undefined })).toThrow();
+  expect(() => classifyInstallMode({ ...base, listener3030: undefined, listener11435: undefined,
+    appRunning: true, installState: undefined, persistedFrames: undefined })).toThrow();
+  expect(() => classifyInstallMode({ ...base, handoffRunning: true,
+    listener3030: undefined, listener11435: undefined, installState: undefined, persistedFrames: undefined })).toThrow();
+  expect(() => classifyInstallMode({ ...base, installState: { pid: 9, ...recordingState } })).toThrow();
+});
+
+test("未运行判定覆盖其他 worktree 的 dev 构建，忽略参数中的同名文本", () => {
+  const uid = process.getuid!();
+  expect(runningScreenpipeInstances(
+    `9002 ${uid} /Applications/sc /Applications/screenpipe.app/Contents/MacOS/screenpipe-app -psn_0_1`)).toBe(true);
+  expect(runningScreenpipeInstances(
+    `9003 ${uid} screenpipe-ap /other/worktree/src-tauri/target/debug-dev/screenpipe-app`)).toBe(true);
+  expect(runningScreenpipeInstances(`9004 ${uid} bun bun run dev:tauri`)).toBe(false);
+  expect(runningScreenpipeInstances(`9005 ${uid} ugrep ugrep -F /tmp/x/screenpipe-app`)).toBe(false);
+  expect(runningScreenpipeInstances(`9006 ${uid + 1} bun /work/screenpipe-app`)).toBe(false);
+});
+
+test("未运行时只有可信的持久暂停标记才保持暂停", () => {
+  const root = mkdtempSync(join(tmpdir(), "screenpipe-install-pause-"));
+  roots.push(root);
+  expect(readPersistedPause(root)).toEqual({ trusted: false, searchOnly: false });
+  writeFileSync(join(root, "search-session.json"), JSON.stringify({ capture_paused: true, resume_search_only: true }));
+  expect(readPersistedPause(root)).toEqual({ trusted: true, searchOnly: true });
+  writeFileSync(join(root, "search-session.json"), JSON.stringify({ capture_paused: true, resume_search_only: false }));
+  expect(readPersistedPause(root)).toEqual({ trusted: true, searchOnly: false });
+  // 未暂停、字段类型不可信或文件损坏都不能算持久暂停。
+  writeFileSync(join(root, "search-session.json"), JSON.stringify({ capture_paused: false, resume_search_only: true }));
+  expect(readPersistedPause(root).trusted).toBe(false);
+  writeFileSync(join(root, "search-session.json"), JSON.stringify({ capture_paused: "true", resume_search_only: true }));
+  expect(readPersistedPause(root).trusted).toBe(false);
+  writeFileSync(join(root, "search-session.json"), "{interrupted");
+  expect(readPersistedPause(root).trusted).toBe(false);
+});
+
+test("安装意图标记包含目标 CDHash，仅当前用户可读且可清理", () => {
+  const root = mkdtempSync(join(tmpdir(), "screenpipe-install-handoff-"));
+  roots.push(root);
+  writeInstallHandoff(root, "abcdef12", true);
+  const path = join(root, "install-handoff.json");
+  const value = JSON.parse(readFileSync(path, "utf8"));
+  expect(value).toMatchObject({ version: 1, target_hash: "abcdef12", capture_intended: false, search_only: true });
+  expect(Number.isNaN(Date.parse(value.created_at))).toBe(false);
+  expect(lstatSync(path).mode & 0o777).toBe(0o600);
+  clearInstallHandoff(root);
+  expect(existsSync(path)).toBe(false);
+  clearInstallHandoff(root);
+});
+
+test("阶段 A 要求旧实例退出、新 PID 注册相同 CDHash 并持有标准端口", () => {
+  const base = { oldExited: true, oldPid: 10, newPid: 20, candidateHash: "new", registeredHash: "new",
+    listener3030: 20, listener11435: 20, startupReady: true };
+  expect(startupVerified(base)).toBe(true);
+  expect(startupVerified({ ...base, oldExited: false })).toBe(false);
+  expect(startupVerified({ ...base, newPid: 10 })).toBe(false);
+  expect(startupVerified({ ...base, registeredHash: "old" })).toBe(false);
+  expect(startupVerified({ ...base, listener3030: 21 })).toBe(false);
+  expect(startupVerified({ ...base, listener11435: 21 })).toBe(false);
+  expect(startupVerified({ ...base, startupReady: false })).toBe(false);
+  expect(startupVerified({ ...base, newPid: undefined })).toBe(false);
+  // 未运行时没有旧 PID，新实例只需自身注册。
+  expect(startupVerified({ ...base, oldPid: undefined })).toBe(true);
+});
+
+test("阶段 B 只对录制模式生效，暂停与可信持久暂停走意图验证", () => {
+  expect(captureStageRequired("recording")).toBe(true);
+  expect(captureStageRequired("paused")).toBe(false);
+  expect(captureStageRequired("not_running")).toBe(false);
+  expect(intentStageRequired("paused", { trusted: true, searchOnly: false })).toBe(true);
+  expect(intentStageRequired("not_running", { trusted: true, searchOnly: true })).toBe(true);
+  expect(intentStageRequired("not_running", { trusted: false, searchOnly: false })).toBe(false);
+  expect(intentStageRequired("recording", { trusted: true, searchOnly: true })).toBe(false);
 });

@@ -45,6 +45,11 @@ pub(crate) fn pending() -> bool {
     PENDING.load(Ordering::SeqCst)
 }
 
+/// 当前进程的 CDHash；仅供安装交接验证目标包身份，不对外暴露。
+pub(crate) fn process_cdhash(pid: i32) -> Result<String> {
+    signing::process_hash(pid)
+}
+
 fn manual_launch() -> bool {
     !std::env::args().any(|a| a == "--autostart" || a.contains("://"))
         && !std::env::var("XPC_SERVICE_NAME")

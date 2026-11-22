@@ -5,7 +5,7 @@ use super::*;
 use anyhow::{anyhow, ensure};
 use cidre::{api, cv, ns, sc};
 use once_cell::sync::Lazy;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::future::Future;
 use std::sync::{
     atomic::{AtomicU64, Ordering},
@@ -709,6 +709,59 @@ fn same_dock_coverage(before: Option<&[Surface]>, after: Option<&[Surface]>) -> 
     }
 }
 
+/// 共同表面的稳定身份。窗口 id 在同一次 WindowServer 会话内唯一；带上 pid
+/// 防止 id 复用。比较不依赖数组顺序，允许表面重排不算场景变化。
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct SurfaceIdentity {
+    id: u32,
+    pid: i32,
+}
+
+fn surface_identity(surface: &Surface) -> SurfaceIdentity {
+    SurfaceIdentity {
+        id: surface.id,
+        pid: surface.pid,
+    }
+}
+
+/// 被排除表面的遮罩边界必须原样成立；允许表面的几何变化不影响遮罩。
+fn excluded_composition_unchanged(before: &Surface, after: &Surface) -> bool {
+    before.x == after.x
+        && before.y == after.y
+        && before.width == after.width
+        && before.height == after.height
+        && before.alpha == after.alpha
+        && before.layer == after.layer
+}
+
+/// before/after 必须用同一套允许判定，调用方只替换“当前快照是否有
+/// ScreenCaptureKit 对应窗口”的查询；否则新出现表面的判定会与 before 漂移。
+struct ScenePolicy<'a> {
+    filters: &'a WindowFilters,
+    detector: Option<&'a dyn screenpipe_a11y::incognito::IncognitoDetector>,
+    excluded_ids: &'a [u32],
+    dock_pid: Option<i32>,
+    dock_unavailable: bool,
+}
+
+impl ScenePolicy<'_> {
+    fn allows<F>(&self, surface: &Surface, has_native: F) -> bool
+    where
+        F: Fn(&Surface) -> bool,
+    {
+        has_native(surface)
+            && !self.excluded_ids.contains(&surface.id)
+            && !(Some(surface.pid) == self.dock_pid && surface.layer == 20 && self.dock_unavailable)
+            && window_allowed(
+                self.filters,
+                self.detector,
+                &surface.app,
+                &surface.title,
+                surface.pid,
+            )
+    }
+}
+
 /// Composition depends on identity, geometry and stacking order. A title
 /// change matters only when it changes the policy used to select the pixels.
 /// Compare with the verdict recorded before capture, not a second evaluation
@@ -721,37 +774,79 @@ fn validate_scene(
     filters: &WindowFilters,
     detector: Option<&dyn screenpipe_a11y::incognito::IncognitoDetector>,
 ) -> anyhow::Result<()> {
-    validate_scene_excluding(before, allowed, after, filters, detector, &[])
+    // 单元测试没有原生窗口快照：after 按当前策略判定，原生可用性视为 true。
+    let after_allowed: Vec<bool> = after
+        .iter()
+        .map(|surface| window_allowed(filters, detector, &surface.app, &surface.title, surface.pid))
+        .collect();
+    validate_scene_excluding(
+        before,
+        allowed,
+        after,
+        &after_allowed,
+        filters,
+        detector,
+        &[],
+    )
 }
 
+/// 只对被排除表面保持严格：遮罩由 before 的排除集合决定，允许表面的几何、
+/// alpha、layer 和出现/消失不改变被排除像素的边界。共同表面的标题策略
+/// 转换仍按当前过滤器复核，旧判定与新判定不一致即拒绝。
 fn validate_scene_excluding(
     before: &[Surface],
     allowed: &[bool],
     after: &[Surface],
+    after_allowed: &[bool],
     filters: &WindowFilters,
     detector: Option<&dyn screenpipe_a11y::incognito::IncognitoDetector>,
     excluded_ids: &[u32],
 ) -> anyhow::Result<()> {
-    if before.len() != allowed.len() || !same_composition(before, after) {
+    if before.len() != allowed.len() || after.len() != after_allowed.len() {
         return Err(SceneChanged(
-            "desktop scene changed during privacy capture (identity, geometry or stacking)",
+            "desktop scene changed during privacy capture (verdicts missing)",
         )
         .into());
     }
-    for ((before, allowed), after) in before.iter().zip(allowed).zip(after) {
-        if before.title != after.title {
-            if before.title.is_empty() || after.title.is_empty() {
+    let current: HashMap<SurfaceIdentity, (&Surface, bool)> = after
+        .iter()
+        .zip(after_allowed)
+        .map(|(surface, ok)| (surface_identity(surface), (surface, *ok)))
+        .collect();
+    let before_ids: HashSet<SurfaceIdentity> = before.iter().map(surface_identity).collect();
+    for (surface, ok) in before.iter().zip(allowed) {
+        let Some((current, current_allowed)) = current.get(&surface_identity(surface)) else {
+            // 允许窗口可以关闭或移出屏幕；被排除窗口消失会留下未遮黑的旧像素。
+            if !*ok {
+                return Err(
+                    SceneChanged("excluded window disappeared during privacy capture").into(),
+                );
+            }
+            continue;
+        };
+        if surface.title != current.title {
+            if surface.title.is_empty() || current.title.is_empty() {
                 return Err(SceneChanged(
                     "window title availability changed during privacy capture",
                 )
                 .into());
             }
-            if *allowed
-                != (!excluded_ids.contains(&after.id)
-                    && window_allowed(filters, detector, &after.app, &after.title, after.pid))
-            {
+            let verdict = !excluded_ids.contains(&current.id)
+                && window_allowed(filters, detector, &current.app, &current.title, current.pid);
+            if *ok != verdict || *ok != *current_allowed {
                 return Err(SceneChanged("window privacy policy changed during capture").into());
             }
+        }
+        if !*ok && !excluded_composition_unchanged(surface, current) {
+            return Err(
+                SceneChanged("excluded window moved or changed during privacy capture").into(),
+            );
+        }
+    }
+    // 新表面按 before 使用的当前策略判定：应排除的一律拒绝，允许的放行。
+    for (surface, ok) in after.iter().zip(after_allowed) {
+        if !before_ids.contains(&surface_identity(surface)) && !*ok {
+            return Err(SceneChanged("new excluded window appeared during privacy capture").into());
         }
     }
     Ok(())
@@ -1344,14 +1439,16 @@ async fn prepare(
             .map(|_| s.pid)
     });
     let dock_before = dock_masks(dock_pid, frame, filters, detector.as_deref());
+    let scene_policy = ScenePolicy {
+        filters,
+        detector: detector.as_deref(),
+        excluded_ids: &policy.excluded_ids,
+        dock_pid,
+        dock_unavailable: dock_before.is_none(),
+    };
     let allowed: Vec<bool> = before
         .iter()
-        .map(|s| {
-            native(s).is_some()
-                && !policy.excluded_ids.contains(&s.id)
-                && !(Some(s.pid) == dock_pid && s.layer == 20 && dock_before.is_none())
-                && window_allowed(filters, detector.as_deref(), &s.app, &s.title, s.pid)
-        })
+        .map(|surface| scene_policy.allows(surface, |s| native(s).is_some()))
         .collect();
     let display_area = display_bounds(frame);
     let (before, allowed, backdrops) =
@@ -1442,13 +1539,15 @@ async fn prepare(
             // revealing excluded pixels or repainting unrelated foreground UI.
             // Sampling is process-wide throttled and cached per policy; a
             // skipped or failed sample leaves the black redaction in place.
-            let window = native(surface).ok_or_else(|| anyhow!("allowed window disappeared"))?;
-            if let Some(pixels) =
-                restore_layer(id, &policy, surface, rect, window, &mut samples_left).await
-            {
-                captured_at = captured_at.max(pixels.captured_at);
-                native_timestamp &= pixels.native_timestamp;
-                operations.push(Draw::Restore(rect, pixels));
+            // 允许窗口在取帧后关闭或移出屏幕时跳过恢复，保留黑色遮罩。
+            if let Some(window) = native(surface) {
+                if let Some(pixels) =
+                    restore_layer(id, &policy, surface, rect, window, &mut samples_left).await
+                {
+                    captured_at = captured_at.max(pixels.captured_at);
+                    native_timestamp &= pixels.native_timestamp;
+                    operations.push(Draw::Restore(rect, pixels));
+                }
             }
         }
     }
@@ -1478,48 +1577,42 @@ async fn prepare(
     };
     let after_windows = after.windows();
     let after_scene = snapshot(frame)?;
-    let after_len = after_scene.len();
-    // Filter the after snapshot with the same backdrop predicate as `before`
-    // before consulting the sharing-control cache. A length or order
-    // difference would otherwise look like a scene change on every frame and
-    // defeat the cache that avoids per-frame accessibility queries.
-    let (after_scene, _, _) = retain_content_surfaces(
+    let after_native = |surface: &Surface| {
+        after_windows.iter().any(|w| {
+            w.id() == surface.id
+                && w.is_on_screen()
+                && w.owning_app()
+                    .is_some_and(|a| a.process_id() == surface.pid)
+        })
+    };
+    // 与 before 使用同一 ScenePolicy，只是原生快照换成 after：新出现表面
+    // 的判定不会和 before 漂移。backdrop 剔除规则也保持一致。
+    let after_allowed: Vec<bool> = after_scene
+        .iter()
+        .map(|surface| scene_policy.allows(surface, |s| after_native(s)))
+        .collect();
+    let (after_scene, after_allowed, _) = retain_content_surfaces(
         after_scene,
-        vec![false; after_len],
-        |surface| {
-            after_windows.iter().any(|w| {
-                w.id() == surface.id
-                    && w.is_on_screen()
-                    && w.owning_app()
-                        .is_some_and(|a| a.process_id() == surface.pid)
-            })
-        },
+        after_allowed,
+        |surface| after_native(surface),
         display_area,
     );
+    debug_assert_eq!(after_scene.len(), after_allowed.len());
     let after_controls = sharing_controls(&after_scene, &pids);
-    let after_scene: Vec<_> = after_scene
+    let (after_scene, after_allowed): (Vec<_>, Vec<_>) = after_scene
         .into_iter()
-        .filter(|surface| !after_controls.ids.contains(&(surface.id, surface.pid)))
-        .collect();
+        .zip(after_allowed)
+        .filter(|(surface, _)| !after_controls.ids.contains(&(surface.id, surface.pid)))
+        .unzip();
     validate_scene_excluding(
         &before,
         &allowed,
         &after_scene,
+        &after_allowed,
         filters,
         detector.as_deref(),
         &policy.excluded_ids,
     )?;
-    for (s, ok) in before.iter().zip(&allowed) {
-        if *ok
-            && !after_windows.iter().any(|w| {
-                w.id() == s.id
-                    && w.is_on_screen()
-                    && w.owning_app().is_some_and(|a| a.process_id() == s.pid)
-            })
-        {
-            return Err(SceneChanged("allowed window changed during capture").into());
-        }
-    }
     Ok(PreparedFrame {
         policy,
         scene,
@@ -2124,7 +2217,7 @@ mod tests {
     }
 
     #[test]
-    fn composition_changes_still_withhold_screenshots() {
+    fn allowed_window_changes_do_not_withhold_screenshots() {
         let filters = WindowFilters::new(&["::Private".into()], &[], &[]);
         let original = surface("TextEdit", "Public");
         let mut changes = Vec::new();
@@ -2145,21 +2238,136 @@ mod tests {
         changed!(alpha, 0.5);
         changed!(layer, 1);
         for changed in changes {
-            assert!(
-                validate_scene(&[original.clone()], &[true], &[changed], &filters, None).is_err()
-            );
+            validate_scene(&[original.clone()], &[true], &[changed], &filters, None).unwrap();
         }
-        assert!(validate_scene(&[original.clone()], &[true], &[], &filters, None).is_err());
+        // 允许窗口可以关闭/移出屏幕，也可以新出现。
+        validate_scene(&[original.clone()], &[true], &[], &filters, None).unwrap();
+        validate_scene(&[], &[], &[original.clone()], &filters, None).unwrap();
+        // 重排不改变遮罩，按身份匹配而不是数组顺序。
         let mut other = original.clone();
         other.id = 43;
-        assert!(validate_scene(
+        validate_scene(
             &[original.clone(), other.clone()],
             &[true, true],
             &[other, original],
             &filters,
             None,
         )
-        .is_err());
+        .unwrap();
+    }
+
+    #[test]
+    fn excluded_window_changes_still_withhold_screenshots() {
+        let filters = WindowFilters::new(&["::Private".into()], &[], &[]);
+        let original = surface("TextEdit", "Private");
+        let mut changes = Vec::new();
+        macro_rules! changed {
+            ($field:ident, $value:expr) => {{
+                let mut changed = original.clone();
+                changed.$field = $value;
+                changes.push(changed);
+            }};
+        }
+        changed!(x, -1.0);
+        changed!(y, 1.0);
+        changed!(width, 801.0);
+        changed!(height, 601.0);
+        changed!(alpha, 0.5);
+        changed!(layer, 1);
+        for changed in changes {
+            let error = validate_scene(&[original.clone()], &[false], &[changed], &filters, None)
+                .unwrap_err();
+            assert!(error.to_string().contains("excluded window moved"));
+        }
+        // 被排除窗口消失会留下未遮黑的旧像素。
+        let error = validate_scene(&[original.clone()], &[false], &[], &filters, None).unwrap_err();
+        assert!(error.to_string().contains("excluded window disappeared"));
+        // 新出现且应被排除的表面必须等下一个安全场景。
+        let error = validate_scene(&[], &[], &[original.clone()], &filters, None).unwrap_err();
+        assert!(error.to_string().contains("new excluded window appeared"));
+        // 新出现的允许表面可以放行。
+        validate_scene(&[], &[], &[surface("TextEdit", "Public")], &filters, None).unwrap();
+        // 被排除窗口之间的重排不改变黑色遮罩。
+        let mut other = original.clone();
+        other.id = 43;
+        validate_scene(
+            &[original.clone(), other.clone()],
+            &[false, false],
+            &[other, original],
+            &filters,
+            None,
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn new_surface_without_native_counterpart_is_treated_as_excluded() {
+        let filters = WindowFilters::new(&[], &[], &[]);
+        let surface = surface("TextEdit", "Public");
+        // 没有 ScreenCaptureKit 对应窗口：允许判定为 false，不能把未知当安全。
+        let error =
+            validate_scene_excluding(&[], &[], &[surface.clone()], &[false], &filters, None, &[])
+                .unwrap_err();
+        assert!(error.to_string().contains("new excluded window appeared"));
+        // 已有表面丢失原生对应窗口时按允许表面放行，像素来自取帧时的允许集合。
+        validate_scene_excluding(
+            &[surface.clone()],
+            &[true],
+            &[surface.clone()],
+            &[false],
+            &filters,
+            None,
+            &[],
+        )
+        .unwrap();
+        // 标题不变时 allowed 翻转只可能来自原生可见性；旧遮罩或允许像素都已
+        // 在取帧时确定，不会把被排除像素放入输出，因此不单独拒绝。
+        validate_scene_excluding(
+            &[surface.clone()],
+            &[false],
+            &[surface],
+            &[true],
+            &filters,
+            None,
+            &[],
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn backdrop_appearance_is_removed_before_composition_is_compared() {
+        // 桌面 backdrop 在两侧用同一规则剔除；它出现或变化不算排除表面。
+        let backdrop = shell_surface("WindowManager", i32::MIN as i64 + 24);
+        let allowed_surface = surface("TextEdit", "Public");
+        let (kept, verdicts, removed) =
+            retain_content_surfaces(vec![backdrop], vec![false], |_| false, display_area());
+        assert_eq!(removed.len(), 1);
+        assert!(kept.is_empty() && verdicts.is_empty());
+        let (before, before_allowed, _) = retain_content_surfaces(
+            vec![allowed_surface.clone()],
+            vec![true],
+            |s| s.app != "WindowManager",
+            display_area(),
+        );
+        let filters = WindowFilters::new(&[], &[], &[]);
+        validate_scene_excluding(
+            &before,
+            &before_allowed,
+            &[allowed_surface],
+            &[true],
+            &filters,
+            None,
+            &[],
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn dock_coverage_rejects_alpha_changes() {
+        let before = [surface("Dock", "Private A")];
+        let mut faded = before.clone();
+        faded[0].alpha = 0.5;
+        assert!(!same_dock_coverage(Some(&before), Some(&faded)));
     }
 
     #[tokio::test]

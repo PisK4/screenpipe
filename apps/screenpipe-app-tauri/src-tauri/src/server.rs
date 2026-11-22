@@ -367,7 +367,8 @@ pub async fn run_server(app_handle: tauri::AppHandle, port: u16, reserved_listen
             axum::routing::get(list_installed_apps_handler),
         )
         .route("/window-size", axum::routing::post(set_window_size))
-        .route("/focus", axum::routing::post(handle_focus));
+        .route("/focus", axum::routing::post(handle_focus))
+        .route("/install-state", axum::routing::get(install_state_handler));
 
     // E2E driver for the packaged updater test (e2e/mock-updates). Native
     // tray menus can't be driven by WebDriver, so the packaged test reads the
@@ -673,6 +674,64 @@ async fn list_installed_apps_handler(State(_): State<ServerState>) -> impl IntoR
     Json(apps)
 }
 
+/// 本机安装脚本的只读安装状态；不含屏幕内容、路径、数据库内容或密钥。
+#[derive(Debug, Serialize)]
+struct InstallStateResponse {
+    pid: u32,
+    capture_intended: bool,
+    capture_running: bool,
+    search_only: bool,
+    keep_search_after_quit: bool,
+}
+
+/// 无法唯一判定时返回 Err，让安装脚本拒绝而不是把未知猜成暂停。
+fn install_state_response(
+    pid: u32,
+    capture_intended: bool,
+    capture_running: bool,
+    search_only: bool,
+    keep_search_after_quit: bool,
+) -> Result<InstallStateResponse, &'static str> {
+    if search_only && capture_running || capture_running && !capture_intended {
+        return Err("capture state is inconsistent");
+    }
+    Ok(InstallStateResponse {
+        pid,
+        capture_intended,
+        capture_running,
+        search_only,
+        keep_search_after_quit,
+    })
+}
+
+/// 安装脚本只在已核验 3030/11435 同 PID 与交接身份后调用；loopback 与
+/// Origin/Host guard 由 `with_control_server_boundary` 提供。
+async fn install_state_handler(State(state): State<ServerState>) -> axum::response::Response {
+    if crate::search_only::is_entering() {
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            "search-only transition in progress",
+        )
+            .into_response();
+    }
+    let recording = state.app_handle.state::<crate::recording::RecordingState>();
+    let Ok(capture) = recording.capture.try_lock() else {
+        return (StatusCode::SERVICE_UNAVAILABLE, "capture state is busy").into_response();
+    };
+    let capture_running = capture.is_some();
+    drop(capture);
+    match install_state_response(
+        std::process::id(),
+        recording.capture_intended(),
+        capture_running,
+        crate::search_only::is_active(),
+        crate::search_only::keep_after_quit(&state.app_handle),
+    ) {
+        Ok(state) => Json(state).into_response(),
+        Err(reason) => (StatusCode::SERVICE_UNAVAILABLE, reason).into_response(),
+    }
+}
+
 /// Content-free lifecycle state for the disposable E2E app.
 #[cfg(feature = "e2e")]
 async fn e2e_search_only_state(State(state): State<ServerState>) -> impl IntoResponse {
@@ -934,7 +993,7 @@ mod tests {
         focus_handoff_matches_current_exe, is_allowed_browser_extension_origin,
         is_allowed_local_host, is_allowed_local_origin, is_valid_app_icon_name,
         remember_app_icon_miss, with_control_server_boundary, APP_ICON_MISS_CAP,
-        MAX_APP_ICON_NAME_CHARS,
+        MAX_APP_ICON_NAME_CHARS, install_state_response,
     };
     use axum::{
         body::Body,
@@ -948,6 +1007,30 @@ mod tests {
 
     fn origin(v: &str) -> HeaderValue {
         HeaderValue::from_str(v).unwrap()
+    }
+
+    #[test]
+    fn install_state_reports_only_identity_and_capture_booleans() {
+        let state = install_state_response(42, false, false, true, true).unwrap();
+        assert_eq!(
+            serde_json::to_value(state).unwrap(),
+            serde_json::json!({
+                "pid": 42,
+                "capture_intended": false,
+                "capture_running": false,
+                "search_only": true,
+                "keep_search_after_quit": true,
+            })
+        );
+    }
+
+    #[test]
+    fn install_state_refuses_ambiguous_capture_states() {
+        // 采集锁忙或过渡中的状态由 handler 返回 503；这里覆盖可纯函数判定的矛盾。
+        assert!(install_state_response(42, false, true, false, true).is_err());
+        assert!(install_state_response(42, true, true, true, true).is_err());
+        assert!(install_state_response(42, true, false, false, true).is_ok());
+        assert!(install_state_response(42, false, false, false, true).is_ok());
     }
 
     #[test]

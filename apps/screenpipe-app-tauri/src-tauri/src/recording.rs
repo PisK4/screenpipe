@@ -254,7 +254,9 @@ impl RecordingState {
         #[cfg(feature = "e2e")]
         let on = crate::e2e::seeds::capture_intent_allowed(on);
         self.wants_recording.store(
-            on && !crate::search_only::capture_paused() && !crate::search_only::is_active(),
+            on && !crate::search_only::capture_paused()
+                && !crate::search_only::install_paused()
+                && !crate::search_only::is_active(),
             Ordering::SeqCst,
         );
     }
@@ -1899,8 +1901,26 @@ mod spawn_lifecycle_lock_tests {
 
 #[cfg(test)]
 mod capture_intent_tests {
-    use super::capture_intended_now;
-    use std::sync::atomic::{AtomicBool, Ordering};
+    use super::{capture_intended_now, RecordingState};
+    use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+    use std::sync::Arc;
+
+    fn test_state() -> RecordingState {
+        RecordingState {
+            server_lifecycle: Arc::new(tokio::sync::Mutex::new(())),
+            server: Arc::new(tokio::sync::Mutex::new(None)),
+            server_shutdown: Default::default(),
+            capture: Arc::new(tokio::sync::Mutex::new(None)),
+            is_starting: Arc::new(AtomicBool::new(false)),
+            is_starting_capture: Arc::new(AtomicBool::new(false)),
+            last_spawn_epoch: Arc::new(AtomicU64::new(0)),
+            wants_recording: Arc::new(AtomicBool::new(false)),
+            interrupted_meeting: Arc::new(tokio::sync::Mutex::new(None)),
+            cloud_token: Arc::new(arc_swap::ArcSwap::new(Arc::new(None))),
+            history_access: screenpipe_engine::history_access::HistoryAccessPolicy::unrestricted(),
+            db_wedge_breaker: super::new_db_wedge_breaker(),
+        }
+    }
 
     #[test]
     fn stop_during_debounce_is_honored_when_recovery_respawns() {
@@ -1912,6 +1932,22 @@ mod capture_intent_tests {
         wants_recording.store(false, Ordering::SeqCst);
 
         assert!(!capture_intended_now(&wants_recording));
+    }
+
+    #[test]
+    fn install_pause_keeps_capture_intent_off_until_explicit_resume() {
+        let state = test_state();
+        crate::search_only::set_install_paused_for_test(true);
+        state.set_capture_intent(true);
+        assert!(
+            !state.capture_intended(),
+            "安装交接保留的暂停必须挡住启动路径发布的采集意图"
+        );
+        // 用户显式恢复会清除安装暂停；普通启动路径不得自己解除它。
+        crate::search_only::set_install_paused_for_test(false);
+        state.set_capture_intent(true);
+        assert!(state.capture_intended());
+        state.set_capture_intent(false);
     }
 }
 
