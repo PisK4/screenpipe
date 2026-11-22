@@ -1121,7 +1121,7 @@ function HomeContent() {
     timeline: { label: ui("Timeline"), icon: <MonitorPlay className="h-3.5 w-3.5" /> },
     activity: { label: ui("Activity"), icon: <ListTree className="h-3.5 w-3.5" /> },
     brain: { label: ui("Library"), icon: <Brain className="h-3.5 w-3.5" /> },
-    pipes: { label: ui("Automations"), icon: <TimerReset className="h-3.5 w-3.5" /> },
+    pipes: { label: ui("Agent automations"), icon: <TimerReset className="h-3.5 w-3.5" /> },
     connections: { label: ui("Connections"), icon: <Plug className="h-3.5 w-3.5" /> },
   };
 
