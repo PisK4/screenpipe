@@ -90,3 +90,44 @@ SC-003 状态：blocked（自动命令不适用、WebDriver 不可观测、人�
 3. 点击停止，确认 3 秒内标题恢复为会话标题；再切换会话，确认不残留运行前缀。
 
 SC-006 状态：passed（122 files / 1223 tests 全绿；新增标题映射覆盖）。
+
+## T014 新增文案本地化（FR-010）
+
+新增字典条目（`apps/screenpipe-app-tauri/scripts/i18n/catalogs/zh-CN.json`）：
+
+| 源文案 | 中文 |
+|---|---|
+| `Thinking` | 思考 |
+| `Exploring` | 探索 |
+| `Executing` | 执行 |
+| `Writing` | 撰写 |
+| `Tools used: {count}` | 已用工具：{count} |
+| `Show execution details` | 显示执行详情 |
+| `Hide execution details` | 隐藏执行详情 |
+| `Execution trace view` | 执行轨迹视图 |
+| `Show more steps` | 显示更多步骤 |
+| `Follow latest output` | 跟随最新输出 |
+
+`Stopped`、`List`、`Timeline`、`Failed`、`Running`、`Context usage, {percent}% full` 已有中文条目，直接复用。
+
+校验命令与结果：
+
+```bash
+cd apps/screenpipe-app-tauri
+SCREENPIPE_I18N_MODE=cached bun run i18n:prepare
+# exit 0
+# [i18n] zh-CN: frontend 5213/5433; native 353/353
+```
+
+从 `.localization/source/en.json` 取上述 10 条源文案的 id，逐一在 `lib/i18n/generated.json` 的 `translations["zh-CN"]` 中确认命中上表中文；`fallbacks["zh-CN"]` 对这 10 个 id 均为 `null`。
+
+浏览器 mock 双语核对（`SCREENPIPE_WEB_PORT=1427 SCREENPIPE_I18N_MODE=cached bun run dev:web`）：
+
+| URL 参数 | 断言 |
+|---|---|
+| `?mockLocalization=true&mockLocale=zh-CN` | 阶段芯片「思考探索执行撰写」；摘要「已用工具：3」「42s」；折叠头「显示执行详情」；展开后「隐藏执行详情」、tablist「执行轨迹视图」、「列表/时间线」；长 trace「显示更多步骤」；上滚出现「跟随最新输出」 |
+| `?mockLocalization=true&mockLocale=en-US` | 同一位置显示 `Thinking Exploring Executing Writing`、`Tools used: 3`、`Show/Hide execution details`、`Execution trace view`、`List/Timeline`、`Show more steps`、`Follow latest output` |
+
+证据：`evidence/u5-agent-flow-zh-CN.png`、`u5-agent-flow-zh-CN-expanded.png`、`u5-agent-flow-en.png`、`u5-long-trace-zh-CN.png`、`u5-long-trace-en.png`。
+
+状态：passed。
