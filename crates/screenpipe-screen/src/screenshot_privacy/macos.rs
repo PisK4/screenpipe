@@ -2002,11 +2002,11 @@ mod tests {
             .zip(&verdicts)
             .filter(|(_, ok)| !**ok)
             .map(|(surface, _)| {
-                Draw::Black(
-                    output_rect(surface, display, 2560, 1080)
-                        .intersection(bounds)
-                        .unwrap_or(bounds),
-                )
+                let rect = output_rect(surface, display, 2560, 1080);
+                // 几何必须真的算出整屏；算出别的东西说明 fixture 或 output_rect
+                // 有问题，不能靠兜底补成全屏把错误盖住。
+                assert_eq!(rect, bounds, "被排除窗口的遮罩不是整屏");
+                Draw::Black(rect)
             })
             .collect();
         assert_eq!(operations.len(), 2);
@@ -2183,11 +2183,15 @@ mod tests {
         // App Icon Window 有真实像素，不能当作不可见层丢掉。
         let mut icon = surface("WindowManager", "App Icon Window");
         icon.id = 3;
-        let (kept, verdicts) = drop_invisible_shell_chrome(
-            vec![overlay, app.clone(), icon.clone()],
-            vec![true, true, true],
-            |s| shell_owner(&s.app, Some("com.apple.WindowManager")),
-        );
+        // 每个窗口用它自己的真实 bundle，而不是给整个场景套一个系统 bundle。
+        let bundles = std::collections::HashMap::from([
+            (1, Some("com.apple.WindowManager")),
+            (2, Some("com.winc.app")),
+            (3, Some("com.apple.WindowManager")),
+        ]);
+        let owner = |s: &Surface| shell_owner(&s.app, bundles[&s.id]);
+        let (kept, verdicts) =
+            drop_invisible_shell_chrome(vec![overlay, app, icon], vec![true, true, true], owner);
         assert_eq!(kept.iter().map(|s| s.id).collect::<Vec<_>>(), vec![2, 3]);
         assert_eq!(verdicts, vec![true, true]);
     }

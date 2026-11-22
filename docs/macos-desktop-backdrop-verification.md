@@ -38,10 +38,11 @@
 - **`com.apple.wallpaper.agent` 未做签名校验**。它是 ScreenCaptureKit 报告的
   bundle id，不是经过代码签名验证的系统身份。名字与 bundle 都不认识的表面
   会保留并涂黑（安全降级）。
-- **SCK 完全不返回壁纸窗口时不会剔除**。此时 `shell_owner` 只能拿到 `None`，
-  中文 owner 名「墙纸」认不出来 → 保留表面 → 该层若命中忽略规则仍会涂黑。
-  这是有意的安全降级，没有为此扩大名字白名单。现场（macOS 27.0 / Darwin
-  27.0.0）三个桌面层表面在 SCK 里都存在，所以当前机器上不会触发。
+- **SCK 完全不返回壁纸窗口时不会剔除**。此时 `shell_owner` 只能拿到 `None`：
+  中文 owner 名「墙纸」认不出来，`WindowManager` 也没有 bundle 可查 → 保留
+  表面 → 该层若命中忽略规则仍会涂黑整屏。这是有意的安全降级，没有为此扩大
+  名字白名单。现场（macOS 27.0 / Darwin 27.0.0）三个桌面层表面在 SCK 里都
+  存在，所以当前机器上不会触发，但**这是一个尚未覆盖的场景**，不能当成已解决。
 - **`isOnScreen` 翻转的原因未查明**。修复后判定不再依赖它，但别处若用它做
   隐私判断需要单独评估。
 
@@ -49,8 +50,9 @@
 
 ```
 $ cargo test -p screenpipe-screen
-test result: ok. 284 passed; 0 failed; 3 ignored   (lib)
+test result: ok. 283 passed; 0 failed; 3 ignored   (lib)
 集成测试全部通过（2 / 4 / 16 / 9 / 3 / 7 / 7 passed）
+cargo 退出码 0
 
 $ cargo fmt -p screenpipe-screen -- --check
 （无输出）
@@ -88,13 +90,17 @@ $ cargo clippy -p screenpipe-screen --lib -- -A clippy::while_immutable_conditio
 | | 修复前 | 修复后 |
 |---|---|---|
 | 整屏黑矩形 | 2 个（墙纸 agent、WindowManager） | 0 |
-| 不可见 shell 层抢名额 | 5 个 | 0（跳过） |
-| 用户窗口（ZCode / T3 Code / Chrome / Winc / ArcMD） | 全部排在预算耗尽之后 | 全部允许，无需恢复 |
+| 不可见 shell 层进入合成场景 | 5 个 | 0（跳过） |
 
-**这个模拟的适用范围有限**：它只复刻了 backdrop 判定、忽略规则匹配与
-遍历顺序，**没有**复刻进程级 `SAMPLE_MIN_INTERVAL = 5s` 节流，因此不能据此
-宣称「实际分配了 4 个采样名额」，也不能宣称「所有窗口都无需恢复」。它能证明
-的只是窗口分类的变化。
+**这个模拟的适用范围有限**，只能作为「两个整屏黑矩形不再产生」的分类证据：
+
+- 它只复刻了 backdrop 判定、忽略规则匹配与遍历顺序，**没有**复刻进程级
+  `SAMPLE_MIN_INTERVAL = 5s` 节流，因此不能据此宣称「实际分配了 4 个采样
+  名额」。
+- 真实 `prepare` 会把 Dock 的整屏 bounds 记入 `redacted`，排在其后的
+  Menubar 等表面仍可能进入恢复路径。所以也不能宣称「所有窗口都无需恢复」。
+
+修复后是否真的出完整画面，需要真机帧来确认（见下一节）。
 
 ## 5. 真机验收：blocked
 
