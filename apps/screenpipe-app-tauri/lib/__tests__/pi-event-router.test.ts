@@ -1403,3 +1403,49 @@ describe("pi-event-router: lazy-created rows stay hidden until they are real", (
     expect(session.messages?.length).toBeGreaterThan(0);
   });
 });
+
+describe("pi-event-router: fixed agent binding", () => {
+  beforeEach(reset);
+
+  it("后台保存保留固定绑定并同步回 store", async () => {
+    seed("A", {
+      agentId: "bob",
+      agentBinding: "fixed",
+      messages: [{ id: "u1", role: "user", content: "hello", timestamp: 1 }],
+      messageCount: 1,
+      isLoading: true,
+      isStreaming: true,
+    });
+    useChatStore.setState({ currentId: "B" });
+
+    handleTerminated({ sessionId: "A", exitCode: 0 } as any);
+    await flushPendingSaves();
+
+    expect(saveConversationFile).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: "A",
+        agentId: "bob",
+        agentBinding: "fixed",
+      }),
+    );
+    expect(useChatStore.getState().sessions.A.agentBinding).toBe("fixed");
+  });
+
+  it("首条用户消息的后台保存会锁定已有 agentId", async () => {
+    seed("A", {
+      agentId: "bob",
+      messages: [{ id: "u1", role: "user", content: "hello", timestamp: 1 }],
+      messageCount: 1,
+      isLoading: true,
+      isStreaming: true,
+    });
+    useChatStore.setState({ currentId: "B" });
+
+    handleTerminated({ sessionId: "A", exitCode: 0 } as any);
+    await flushPendingSaves();
+
+    const saved = (saveConversationFile as any).mock.calls.at(-1)[0];
+    expect(saved.agentId).toBe("bob");
+    expect(saved.agentBinding).toBe("fixed");
+  });
+});

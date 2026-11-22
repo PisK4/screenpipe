@@ -207,4 +207,28 @@ TZ=UTC bun run test:vitest lib/__tests__/agent-role.test.ts \
 
 **限制（not-run）**：浏览器 mock 的 `plugin:fs|read_text_file/read_dir` 只返回固定 fixture，新建会话的写入不会进入 mock 目录，因此「返回智能体列表后详情分区出现新会话」在 mock 内不可观察；该分区过滤由 `components/agent-roles/agent-roles-section.test.tsx` 覆盖，磁盘读取与绑定字段由 `lib/__tests__/chat-agent-binding.test.ts`、`lib/__tests__/chat-storage.test.ts` 覆盖。浏览器 mock 的界面语言取系统 locale（本次为英文），专长与 mock 提示仍为中文。
 
-结论：SC-001、SC-004、SC-006 在测试与 mock 截图范围内通过；原生数据根的重启读取留给 T025。状态：passed（含上条 not-run）。
+结论：SC-001 的浏览器路径可完成到发送；「回详情分区出现会话」受上述 mock 只读限制无法观察；SC-004 由写入载荷加上下方补丁测试覆盖；SC-006 由选择器测试与截图覆盖。原生数据根的重启读取留给 T025。状态：passed（含 not-run 项）。
+
+## T009 补丁：固定绑定同步到内存与后台保存
+
+浏览器 mock 抓取写入载荷时发现：`saveConversation` 只把 `agentBinding: "fixed"` 写入磁盘，未同步到 chat-store；选择器的改派保护读取 `sessions[id].agentBinding`，因此首条消息后、重载前仍可能改派当前会话。`pi-event-router` 的后台保存也未携带 `agentId`/`agentBinding`，会在正常保存路径把磁盘上的绑定抹掉。
+
+改动：
+
+- `components/hooks/use-chat-conversations.ts`：保存后的 store patch 同步 `agentId` 与 `agentBinding`。
+- `lib/stores/pi-event-router.ts`：后台保存采用同一绑定语义（已有绑定优先 → store → 含用户消息且已有 `agentId` 时锁定），并同步回 store。
+- 新增行为测试：首条用户消息保存后 store 立即可读 `fixed`、当前选择变化不改写；后台保存保留/锁定绑定。
+
+命令与结果：
+
+```bash
+cd apps/screenpipe-app-tauri
+TZ=UTC bun run test:vitest lib/__tests__/save-conversation-race.test.tsx \
+  lib/__tests__/pi-event-router.test.ts lib/__tests__/chat-agent-binding.test.ts
+# exit 0；3 passed files，75 passed tests
+
+bun run typecheck
+# exit 0
+```
+
+状态：passed。

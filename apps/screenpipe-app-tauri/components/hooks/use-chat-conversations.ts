@@ -1051,6 +1051,12 @@ export function useChatConversations(opts: UseChatConversationsOpts) {
           // file to disk but never clears draft:true in the store — so the
           // chat appears on refresh (file exists) but not in the live sidebar.
           draft: false,
+          // 固定绑定必须同步进内存：选择器用 sessions[id].agentBinding
+          // 判断是否允许改派；只写磁盘会让首次发送后仍可改选当前会话。
+          ...(conversation.agentId ? { agentId: conversation.agentId } : {}),
+          ...(conversation.agentBinding === "fixed"
+            ? { agentBinding: "fixed" as const }
+            : {}),
           ...(conversation.lastUserMessageAt
             ? { lastUserMessageAt: conversation.lastUserMessageAt }
             : {}),

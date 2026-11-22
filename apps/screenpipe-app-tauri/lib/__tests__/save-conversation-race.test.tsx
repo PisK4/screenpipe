@@ -637,3 +637,79 @@ describe("saveConversation race (PR #3600 / issue #3636 candidate)", () => {
     expect(result.current.piSessionIdRef.current).toBe("chat-C");
   });
 });
+
+describe("fixed agent binding after the first message", () => {
+  const agent = (id: string) => ({
+    id,
+    provider: "custom",
+    url: "http://127.0.0.1:11434/v1",
+    model: "mock-model",
+    apiKey: "",
+  });
+
+  function seedSession(id: string, sessionMessages: any[]) {
+    useChatStore.getState().actions.upsert({
+      id,
+      title: "bound chat",
+      preview: "",
+      status: "idle",
+      messageCount: sessionMessages.length,
+      messages: sessionMessages,
+      createdAt: 1,
+      updatedAt: 2,
+      pinned: false,
+      unread: false,
+    });
+  }
+
+  it("首条用户消息保存后立即把固定绑定同步到 store，后续改选不改写", async () => {
+    const sid = "bound-chat";
+    const messages = [
+      { id: "u1", role: "user" as const, content: "hello", timestamp: 1 },
+    ];
+    seedSession(sid, messages);
+
+    const first = renderHook(() =>
+      useHarness({
+        initialMessages: messages,
+        initialConversationId: sid,
+        initialPiSessionId: sid,
+        selectedAgent: agent("bob"),
+      }),
+    );
+    await act(async () => {
+      await first.result.current.hook.saveConversation(messages);
+    });
+
+    expect(saveCalls[0].agentId).toBe("bob");
+    // 选择器的改派保护读取的是 store，而不是磁盘；首次保存后必须立刻可读。
+    expect(useChatStore.getState().sessions[sid].agentId).toBe("bob");
+    expect(useChatStore.getState().sessions[sid].agentBinding).toBe("fixed");
+
+    // 第二次保存时当前选择已换成 other，但磁盘上的固定绑定优先。
+    (loadConversationFile as any).mockResolvedValueOnce({
+      id: sid,
+      title: "hello",
+      messages,
+      createdAt: 1,
+      updatedAt: 2,
+      agentId: "bob",
+      agentBinding: "fixed",
+    });
+    saveCalls.length = 0;
+    const second = renderHook(() =>
+      useHarness({
+        initialMessages: messages,
+        initialConversationId: sid,
+        initialPiSessionId: sid,
+        selectedAgent: agent("other"),
+      }),
+    );
+    await act(async () => {
+      await second.result.current.hook.saveConversation(messages);
+    });
+
+    expect(saveCalls[0].agentId).toBe("bob");
+    expect(useChatStore.getState().sessions[sid].agentBinding).toBe("fixed");
+  });
+});

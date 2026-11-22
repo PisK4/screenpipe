@@ -1097,6 +1097,16 @@ async function persistBackgroundSession(
       const title = existing?.title || derivedTitle;
 
       const storeSession = useChatStore.getState().sessions[sid];
+      // 后台保存与前台共享同一套固定绑定语义：已有绑定优先，其次采用
+      // 前台写入 store 的选择；含首条用户消息的会话在保存时锁定。
+      const bindingAgentId = existing?.agentId ?? storeSession?.agentId;
+      const hasUserMessage = Boolean(firstUserMsg);
+      const agentBinding =
+        existing?.agentBinding === "fixed" ||
+        storeSession?.agentBinding === "fixed" ||
+        (hasUserMessage && bindingAgentId)
+          ? ("fixed" as const)
+          : undefined;
       let computedLastUserMessageAt: number | undefined;
       for (const message of messages as any[]) {
         if (message?.role !== "user" || typeof message.timestamp !== "number") continue;
@@ -1201,6 +1211,8 @@ async function persistBackgroundSession(
         updatedAt: Date.now(),
         pinned: existing?.pinned ?? session.pinned,
         hidden: existing?.hidden ?? false,
+        ...(bindingAgentId ? { agentId: bindingAgentId } : {}),
+        ...(agentBinding ? { agentBinding } : {}),
         // Preserve kind / pipe metadata so a pipe-run conversation
         // doesn't silently demote to "chat" on its first router-side
         // save. Existing chats default to no `kind` field on disk
@@ -1232,6 +1244,8 @@ async function persistBackgroundSession(
           draft: false,
           title: conv.title,
           messageCount: conv.messages.length,
+          ...(bindingAgentId ? { agentId: bindingAgentId } : {}),
+          ...(agentBinding ? { agentBinding } : {}),
         });
       } catch (e) {
         console.warn("[router] background save failed for", sid, e);
