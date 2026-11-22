@@ -121,7 +121,7 @@ artifacts:
 - **当前没有 Agent 级调度**：调度、触发、重试、运行日志都属于 Pipe；Agent 只提供 prompt 与模型。若要把调度归属改到 Agent，需要单独设计，不能在现有字段上直接加。
 - **不做自动路由**：不会根据 `specialty`、消息内容或历史自动挑 Agent；用户选择，或由各场景自己的规则选择。
 - **不做多 Agent 编排**：没有 Agent 之间互相派活、投票或汇总的编排层。
-- **没有 per-Agent 工具权限**：工具与权限由后端类型（如 Pi / ACP）和全局设置决定，不是每个 Agent 勾选。
+- **没有 per-Agent 工具权限**：工具与权限由执行面决定——Chat 使用 Pi 默认工具面，Pipe 使用 `permissions` 规则，Workflow 使用代码白名单；ACP 后端可由适配器配置 `modeId` / `approvalMode`，但不是通用工具选择。
 - **凭据主要由 Connection 管理**：多个 Agent 可以共享同一个连接和模型；`AIAgent` 上仍保留部分 provider/apiKey 兼容字段。
 - **不是团队共享/市场**：没有 Agent 导入导出、团队共享或市场。
 - **升级说明**：024 的一次性升级会把旧聊天移出活动目录（`chats.pre-agent/`），并生成 `store.pre-agent.bin` 恢复点；这是升级行为，不是 Agent 的日常逻辑。
