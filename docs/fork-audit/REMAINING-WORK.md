@@ -39,6 +39,7 @@
 | 技术清理 T1–T7 | **照做（T6 为“不动”）** | grilling 第二轮 Q7 逐件确认的编号，映射见下表。T 编号与审计报告的 F/S 编号并存，实施时两者互查 |
 | 技术清理附加项（S-1 / S-4 / F-003 / F-006–F-008） | **照做** | 不在 T1–T7 内，属执行计划切片①“退役收尾清理（T组+失效测试+文档+i18n+结构壳）”的范围，用户已认可 |
 | BYOK 语音钥匙 / 用户钥匙网页搜索 / 商店自有源 | **todo** | 各自单独立规格 |
+| 失效测试遗留两项（F-006 部分 deferred） | **待可运行环境** | ① 死种子监听 `screenpipe-e2e-seed-account-user`（app 侧零消费者）遍布 6 个仍活 spec（focus-warm-pause / chat-sidebar-pipe-inventory / brain-overview / live-view-pinch-zoom / starred-session-popover / onboarding-first-run），删除需逐 spec 跑 e2e 验证；② `use-settings.tsx` 登出守卫（authGenerationRef）此前唯一回归覆盖是已删的 zz-logout-resurrect spec（其等待的 UI 元素已不存在），需要新覆盖 |
 
 ### 0.1 T1–T7 编号与审计报告映射
 
