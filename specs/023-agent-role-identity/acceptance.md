@@ -178,3 +178,33 @@ bun run typecheck
 ```
 
 状态：passed。本机头像读取（`local:`）留给 T017/T018。
+
+## T012 浏览器 mock 验收（U3/U4/U5/U10）
+
+**测试命令与结果**
+
+```bash
+cd apps/screenpipe-app-tauri
+TZ=UTC bun run test:vitest lib/__tests__/agent-role.test.ts \
+  lib/__tests__/chat-agent-binding.test.ts \
+  lib/__tests__/chat-default-agent.test.ts \
+  components/rewind/agents-selector.test.tsx
+# exit 0；4 passed files，57 passed tests
+```
+
+覆盖：显示名/头像引用/状态判定；固定绑定（首条消息写入、已绑定不被覆盖、删除不改派、旧会话不改派）；默认对话智能体的一次性初始化与歧义处理；选择器行只含勾选/头像/显示名/状态点，`ready`/`unconfigured`/`repair` 均可选中并带说明。状态：passed。
+
+**浏览器 mock 截图**
+
+启动：`cd apps/screenpipe-app-tauri && SCREENPIPE_WEB_PORT=1427 SCREENPIPE_I18N_MODE=cached bun run dev:web`（mock 模式，默认场景）。
+
+| 路径 | 操作与观察 | 截图 |
+|---|---|---|
+| `/home?section=agents` | Bob 置顶，头像 `avatar-r1c1.png`、显示名、专长「通用工作助手」、空心状态点（`title="No model configured"`）；搜索「通用」命中 `['Bob通用工作助手']`；详情含 64px 头像、专长、只读 ID `local-ai`、「Start chat」「Edit agent」与空会话分区 | [u3-agents-list-detail.png](evidence/u3-agents-list-detail.png) |
+| 详情 →「Start chat」 | 新会话在默认 mock（新装种子 `chatDefaultAgentId: "local-ai"`）下自动选中 Bob；未配置状态显示空心点与 `No Model Selected` 配置入口 | [u5-default-agent-new-install.png](evidence/u5-default-agent-new-install.png) |
+| 输入区选择器 | 行内容只有勾选、头像、显示名与状态点：`[{testid: "ai-agent-option-local-ai", text: "Bob", title: "No model configured"}]`，有「Create new agent」，无 provider、模型名、Default 徽章或管理按钮 | [u10-selector-identity-only.png](evidence/u10-selector-identity-only.png) |
+| `/home?mockProvider=valid-local` | 发送消息后 mock 回复；拦截 `plugin:fs|write_text_file` 载荷，会话 JSON 为 `{agentId: "browser-dev-local-agent", agentBinding: "fixed"}`；Recents 行显示智能体首字头像，输入区触发按钮显示头像 + 名称 + 无状态点（ready） | [u4-chat-bound-agent.png](evidence/u4-chat-bound-agent.png) |
+
+**限制（not-run）**：浏览器 mock 的 `plugin:fs|read_text_file/read_dir` 只返回固定 fixture，新建会话的写入不会进入 mock 目录，因此「返回智能体列表后详情分区出现新会话」在 mock 内不可观察；该分区过滤由 `components/agent-roles/agent-roles-section.test.tsx` 覆盖，磁盘读取与绑定字段由 `lib/__tests__/chat-agent-binding.test.ts`、`lib/__tests__/chat-storage.test.ts` 覆盖。浏览器 mock 的界面语言取系统 locale（本次为英文），专长与 mock 提示仍为中文。
+
+结论：SC-001、SC-004、SC-006 在测试与 mock 截图范围内通过；原生数据根的重启读取留给 T025。状态：passed（含上条 not-run）。

@@ -825,6 +825,20 @@ export function normalizeSettingsArrays(settings: Settings): boolean {
 	return changed;
 }
 
+/**
+ * 「默认对话智能体」只在字段缺失时初始化一次：恰有一个 `defaultAgent`
+ * 时写入它，否则留空。显式 `null` 是用户选择，后续启动不得覆盖。
+ */
+export function initializeChatDefaultAgentId(settings: Settings): boolean {
+	if ("chatDefaultAgentId" in settings) return false;
+	const explicitDefaults = (settings.aiAgents ?? []).filter(
+		(agent) => agent.defaultAgent === true,
+	);
+	settings.chatDefaultAgentId =
+		explicitDefaults.length === 1 ? explicitDefaults[0].id : null;
+	return true;
+}
+
 export function assertValidAiAgentUpdate(value: Partial<Settings>): void {
 	if (
 		"aiAgents" in value &&
@@ -996,14 +1010,7 @@ function createSettingsStore() {
 
 		let needsUpdate = normalizeSettingsArrays(settings);
 
-		// 「默认对话智能体」只在字段缺失时初始化一次。显式 null 是用户的
-		// 明确选择，必须在下次启动后仍然保留。
-		if (!("chatDefaultAgentId" in settings)) {
-			const explicitDefaults = (settings.aiAgents ?? []).filter(
-				(agent) => agent.defaultAgent === true,
-			);
-			settings.chatDefaultAgentId =
-				explicitDefaults.length === 1 ? explicitDefaults[0].id : null;
+		if (initializeChatDefaultAgentId(settings)) {
 			needsUpdate = true;
 		}
 
