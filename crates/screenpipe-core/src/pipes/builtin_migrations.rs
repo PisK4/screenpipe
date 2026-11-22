@@ -20,7 +20,9 @@
 //!    silently disagree. [`section_between`] slices the real bundled asset, so
 //!    there is only ever one source of truth for prompt wording.
 
-use super::{simple_hash, AUTOMATE_MY_WORK_LEGACY_PROMPT_HASHES, BUNDLED_BUILTIN_PIPES};
+use super::{
+    simple_hash, AUTOMATE_MY_WORK_LEGACY_PROMPT_HASHES, LEGACY_BUNDLED_BUILTIN_PIPES,
+};
 
 /// One surgical fragment swap applied to an installed builtin prompt.
 struct FragmentSwap {
@@ -34,8 +36,13 @@ struct FragmentSwap {
 }
 
 /// The shipped prompt for a builtin pipe.
+///
+/// 替换来源固定为翻译前的旧英文 fixture：下面所有迁移都在英文文档上做英文
+/// 锚点切片（`section_between` / `line_starting_with`）；若改用已翻译的中文
+/// 资产，锚点会失配、迁移静默降级，甚至把中文片段注入英文文档。中文终态
+/// 由安装流程在修复收敛到旧英文后一次性写入（见 `migrate_installed_builtin_pipe`）。
 fn bundled_prompt(name: &str) -> Option<&'static str> {
-    BUNDLED_BUILTIN_PIPES
+    LEGACY_BUNDLED_BUILTIN_PIPES
         .iter()
         .find_map(|(bundled_name, content)| (*bundled_name == name).then_some(*content))
 }
@@ -287,7 +294,9 @@ replace `<EXISTING_NOTE>` with the meeting's current `note` field (empty string 
 const LEGACY_MEETING_AUDIO_FETCH: &str = r###"  curl -s -G -H "$A" --data-urlencode "start_time=$S" --data-urlencode "end_time=$E" \
     -d content_type=audio -d limit=500 "http://localhost:3030/search" -o /tmp/audio.json &"###;
 
-const LEGACY_MEETING_TITLE_SAVE_RULE: &str = r###"`-f` matters: if this call fails, say so in your closing message instead of reporting success. for the title: if the current title is missing, generic ("untitled", "meeting", just the app name) or doesn't capture what actually happened, pass a 5-8 word plain-english title (no quotes, no "meeting about…" prefix) — otherwise pass the empty string so a user-set title is left alone. if there's nothing useful to summarize (empty transcript, irrelevant audio), say so out loud and skip the save — don't write a placeholder."###;
+/// 旧英文副本中"已知缺陷"的样例文本：测试用它构造需要先修复再翻译的副本；
+/// 提升到 pub(super) 仅供 pipes/mod.rs 的迁移测试复用。
+pub(super) const LEGACY_MEETING_TITLE_SAVE_RULE: &str = r###"`-f` matters: if this call fails, say so in your closing message instead of reporting success. for the title: if the current title is missing, generic ("untitled", "meeting", just the app name) or doesn't capture what actually happened, pass a 5-8 word plain-english title (no quotes, no "meeting about…" prefix) — otherwise pass the empty string so a user-set title is left alone. if there's nothing useful to summarize (empty transcript, irrelevant audio), say so out loud and skip the save — don't write a placeholder."###;
 
 /// Swaps for `meeting-summary`, oldest defect first.
 fn meeting_summary_swaps() -> Vec<FragmentSwap> {

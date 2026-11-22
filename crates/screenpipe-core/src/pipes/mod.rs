@@ -172,6 +172,128 @@ const BUNDLED_BUILTIN_PIPES: &[(&str, &str)] = &[
     ),
 ];
 
+/// 翻译前逐字冻结的旧英文内置任务（`assets/pipes-legacy/`）。
+/// 只用于两个目的：迁移时识别"未编辑的旧英文副本"（逐字节比较，不用哈希），
+/// 以及让英文修复链继续从英文资产切片替换文本；不参与运行时展示。
+const LEGACY_BUNDLED_BUILTIN_PIPES: &[(&str, &str)] = &[
+    (
+        "workflow-discover",
+        include_str!("../../assets/pipes-legacy/workflow-discover/pipe.md"),
+    ),
+    (
+        "workflow-deepen",
+        include_str!("../../assets/pipes-legacy/workflow-deepen/pipe.md"),
+    ),
+    (
+        "workflow-review",
+        include_str!("../../assets/pipes-legacy/workflow-review/pipe.md"),
+    ),
+    (
+        "workflow-maintain",
+        include_str!("../../assets/pipes-legacy/workflow-maintain/pipe.md"),
+    ),
+    (
+        "workflow-activity",
+        include_str!("../../assets/pipes-legacy/workflow-activity/pipe.md"),
+    ),
+    (
+        "workflow-patterns",
+        include_str!("../../assets/pipes-legacy/workflow-patterns/pipe.md"),
+    ),
+    (
+        "workflow-procedures",
+        include_str!("../../assets/pipes-legacy/workflow-procedures/pipe.md"),
+    ),
+    (
+        "workflow-timing",
+        include_str!("../../assets/pipes-legacy/workflow-timing/pipe.md"),
+    ),
+    (
+        "workflow-discovery",
+        include_str!("../../assets/pipes-legacy/workflow-discovery/pipe.md"),
+    ),
+    (
+        "skill-learning",
+        include_str!("../../assets/pipes-legacy/skill-learning/pipe.md"),
+    ),
+    (
+        "automate-my-work",
+        include_str!("../../assets/pipes-legacy/automate-my-work/pipe.md"),
+    ),
+    (
+        "missed-todos",
+        include_str!("../../assets/pipes-legacy/missed-todos/pipe.md"),
+    ),
+    (
+        "day-recap",
+        include_str!("../../assets/pipes-legacy/day-recap/pipe.md"),
+    ),
+    (
+        "standup-update",
+        include_str!("../../assets/pipes-legacy/standup-update/pipe.md"),
+    ),
+    (
+        "ai-habits",
+        include_str!("../../assets/pipes-legacy/ai-habits/pipe.md"),
+    ),
+    (
+        "time-breakdown",
+        include_str!("../../assets/pipes-legacy/time-breakdown/pipe.md"),
+    ),
+    (
+        "video-export",
+        include_str!("../../assets/pipes-legacy/video-export/pipe.md"),
+    ),
+    (
+        "meeting-summary",
+        include_str!("../../assets/pipes-legacy/meeting-summary/pipe.md"),
+    ),
+    (
+        "speaker-reconciliation",
+        include_str!("../../assets/pipes-legacy/speaker-reconciliation/pipe.md"),
+    ),
+    (
+        "commitments",
+        include_str!("../../assets/pipes-legacy/commitments/pipe.md"),
+    ),
+    (
+        "accounting-follow-through",
+        include_str!("../../assets/pipes-legacy/accounting-follow-through/pipe.md"),
+    ),
+];
+
+/// 已存在的内置任务副本升级处理（启动安装与显式安装共用）。
+///
+/// 顺序固定（见 specs/038 data-model 4.3）：
+/// ① 等于当前中文资产 → 跳过（必须先于修复链：修复链的幂等短路只认英文
+///    replacement，中文副本在链内不会被短路）；
+/// ② 等于旧英文 fixture → 一次性写当前中文资产；
+/// ③ 跑修复链（替换来源为旧英文，见 `builtin_migrations::bundled_prompt`），
+///    修复结果等于旧英文 fixture → 再写中文；
+/// ④ 修复结果仍是英文且不等于 fixture → 写回修复结果，保持英文并按用户
+///    任务处理（只改过 frontmatter 的旧副本落在这里，属已知限制）。
+/// 用户编辑副本、tombstone、写失败路径由调用方处理。
+fn migrate_installed_builtin_pipe(name: &str, local: &str) -> Option<String> {
+    let current = BUNDLED_BUILTIN_PIPES
+        .iter()
+        .find_map(|(bundled_name, content)| (*bundled_name == name).then_some(*content));
+    let legacy = LEGACY_BUNDLED_BUILTIN_PIPES
+        .iter()
+        .find_map(|(bundled_name, content)| (*bundled_name == name).then_some(*content));
+
+    if current.is_some_and(|content| local == content) {
+        return None;
+    }
+    if legacy.is_some_and(|content| local == content) {
+        return current.map(String::from);
+    }
+    let repaired = migrate_builtin_pipe_text(name, local)?;
+    if legacy.is_some_and(|content| repaired == content) {
+        return current.map(String::from);
+    }
+    Some(repaired)
+}
+
 /// Explicitly install one trusted Pipe bundled with the app.
 ///
 /// Unlike startup installation, this clears a deletion tombstone because the
@@ -189,7 +311,7 @@ pub fn install_bundled_pipe(pipes_dir: &Path, name: &str) -> Result<bool> {
     remove_tombstone(pipes_dir, name)?;
     if pipe_md.exists() {
         if let Ok(local) = std::fs::read_to_string(&pipe_md) {
-            if let Some(migrated) = migrate_builtin_pipe_text(name, &local) {
+            if let Some(migrated) = migrate_installed_builtin_pipe(name, &local) {
                 atomic_write(&pipe_md, &migrated)?;
             }
         }
@@ -3340,11 +3462,15 @@ impl PipeManager {
     }
 
     fn is_bundled_builtin_pipe(name: &str, content: &str) -> bool {
-        BUNDLED_BUILTIN_PIPES
-            .iter()
-            .any(|(builtin_name, builtin_content)| {
-                name == *builtin_name && content == *builtin_content
-            })
+        // 同时识别当前中文资产与翻译前的旧英文 fixture，覆盖"迁移尚未成功"
+        // 的窗口：未编辑旧副本在迁移前后都不计入用户限额。
+        let matches = |list: &[(&str, &str)]| {
+            list.iter()
+                .any(|(builtin_name, builtin_content)| {
+                    name == *builtin_name && content == *builtin_content
+                })
+        };
+        matches(&BUNDLED_BUILTIN_PIPES) || matches(&LEGACY_BUNDLED_BUILTIN_PIPES)
     }
 
     /// Read and parse all pipe files, applying the product cap only to the
@@ -7760,8 +7886,9 @@ impl PipeManager {
             } else if let Ok(local) = std::fs::read_to_string(&pipe_md) {
                 // already installed — don't overwrite the user's copy, but do
                 // repair known-broken instructions left over from older bundles
-                // (e.g. PATCH /meetings/:id, which the server never supported).
-                if let Some(migrated) = migrate_builtin_pipe_text(name, &local) {
+                // (e.g. PATCH /meetings/:id, which the server never supported),
+                // and translate an untouched pre-localization English copy.
+                if let Some(migrated) = migrate_installed_builtin_pipe(name, &local) {
                     atomic_write(&pipe_md, &migrated)?;
                     info!(
                         "migrated built-in pipe '{}' (fixed stale instructions)",
@@ -14537,6 +14664,216 @@ Run the scheduled task.
             !cleared.contains("title:"),
             "title survived clear:\n{}",
             cleared
+        );
+    }
+
+    // -- 旧英文 fixture 识别与迁移（specs/038 data-model 4.3）-----------------
+
+    fn legacy_fixture(name: &str) -> &'static str {
+        LEGACY_BUNDLED_BUILTIN_PIPES
+            .iter()
+            .find_map(|(n, c)| (*n == name).then_some(*c))
+            .unwrap()
+    }
+
+    fn current_fixture(name: &str) -> &'static str {
+        BUNDLED_BUILTIN_PIPES
+            .iter()
+            .find_map(|(n, c)| (*n == name).then_some(*c))
+            .unwrap()
+    }
+
+    #[test]
+    fn legacy_builtin_is_recognized_as_bundled() {
+        // 迁移窗口内未编辑的旧英文副本必须仍识别为内置，不计入用户限额。
+        for (name, content) in LEGACY_BUNDLED_BUILTIN_PIPES {
+            assert!(
+                PipeManager::is_bundled_builtin_pipe(name, content),
+                "legacy fixture '{}' not recognized as bundled builtin",
+                name
+            );
+            assert!(PipeManager::is_bundled_builtin_pipe(name, current_fixture(name)));
+            // 用户改动一字节就不再识别。
+            assert!(!PipeManager::is_bundled_builtin_pipe(
+                name,
+                &format!("{}\n", content)
+            ));
+        }
+    }
+
+    #[test]
+    fn legacy_builtin_translates_untouched_english_copy() {
+        // ② 与旧英文 fixture 逐字一致 → 一次性写当前中文资产。
+        let installed = tempfile::tempdir().unwrap();
+        let pipes_dir = installed.path().join("pipes");
+        std::fs::create_dir_all(pipes_dir.join("day-recap")).unwrap();
+        std::fs::write(
+            pipes_dir.join("day-recap/pipe.md"),
+            legacy_fixture("day-recap"),
+        )
+        .unwrap();
+
+        let manager = PipeManager::new(pipes_dir.clone(), HashMap::new(), None, 0);
+        manager.install_builtin_pipes().unwrap();
+
+        let on_disk = std::fs::read_to_string(pipes_dir.join("day-recap/pipe.md")).unwrap();
+        assert_eq!(on_disk, current_fixture("day-recap"));
+    }
+
+    #[test]
+    fn legacy_builtin_keeps_user_edited_copy() {
+        // 用户编辑过的副本字节不同 → 不迁移、不覆盖。
+        let installed = tempfile::tempdir().unwrap();
+        let pipes_dir = installed.path().join("pipes");
+        let edited = format!("{}\n\nMy own note.\n", legacy_fixture("day-recap"));
+        std::fs::create_dir_all(pipes_dir.join("day-recap")).unwrap();
+        std::fs::write(pipes_dir.join("day-recap/pipe.md"), &edited).unwrap();
+
+        let manager = PipeManager::new(pipes_dir.clone(), HashMap::new(), None, 0);
+        manager.install_builtin_pipes().unwrap();
+
+        let on_disk = std::fs::read_to_string(pipes_dir.join("day-recap/pipe.md")).unwrap();
+        assert_eq!(on_disk, edited);
+    }
+
+    #[test]
+    fn legacy_builtin_repairs_then_translates_stale_english_copy() {
+        // ③④ 带已知缺陷的旧英文副本先在英文谱系内修复；修复收敛到旧英文
+        // fixture 后再写当前中文资产。不得把中文片段注入英文文档。
+        // 构造方式与 builtin_migrations 的标题规则迁移测试一致：把当前规则
+        // 整段换成旧规则文本。
+        let installed = tempfile::tempdir().unwrap();
+        let pipes_dir = installed.path().join("pipes");
+        let legacy = legacy_fixture("meeting-summary");
+        let from = legacy.find("`-f` matters:").unwrap();
+        let to = from + legacy[from..].find("\n\nstep 4").unwrap();
+        let stale = legacy.replace(
+            legacy[from..to].trim_end(),
+            builtin_migrations::LEGACY_MEETING_TITLE_SAVE_RULE,
+        );
+        std::fs::create_dir_all(pipes_dir.join("meeting-summary")).unwrap();
+        std::fs::write(pipes_dir.join("meeting-summary/pipe.md"), &stale).unwrap();
+
+        let manager = PipeManager::new(pipes_dir.clone(), HashMap::new(), None, 0);
+        manager.install_builtin_pipes().unwrap();
+
+        let on_disk = std::fs::read_to_string(pipes_dir.join("meeting-summary/pipe.md")).unwrap();
+        assert_eq!(
+            on_disk, current_fixture("meeting-summary"),
+            "stale English copy should converge via repair chain and be translated"
+        );
+    }
+
+    #[test]
+    fn legacy_builtin_unrepairable_copy_stays_english() {
+        // ⑤ 修复链无法收敛的旧副本：写回修复结果（保留用户内容），保持英文，
+        // 不强行翻译；此后按用户任务计数。
+        let installed = tempfile::tempdir().unwrap();
+        let pipes_dir = installed.path().join("pipes");
+        let stale = format!(
+            "{}\n\nMy custom instructions stay here.\n",
+            legacy_fixture("meeting-summary")
+        );
+        std::fs::create_dir_all(pipes_dir.join("meeting-summary")).unwrap();
+        std::fs::write(pipes_dir.join("meeting-summary/pipe.md"), &stale).unwrap();
+
+        let manager = PipeManager::new(pipes_dir.clone(), HashMap::new(), None, 0);
+        manager.install_builtin_pipes().unwrap();
+
+        let on_disk = std::fs::read_to_string(pipes_dir.join("meeting-summary/pipe.md")).unwrap();
+        assert!(
+            on_disk.contains("My custom instructions stay here."),
+            "user content must survive:\n{}",
+            on_disk
+        );
+        assert!(
+            !PipeManager::is_bundled_builtin_pipe("meeting-summary", &on_disk),
+            "unrepairable copy counts as a user task"
+        );
+    }
+
+    #[test]
+    fn legacy_builtin_respects_tombstone() {
+        // ⑥ 缺失文件 + tombstone → 不重新安装；迁移不清理 tombstone。
+        let installed = tempfile::tempdir().unwrap();
+        let pipes_dir = installed.path().join("pipes");
+        std::fs::create_dir_all(&pipes_dir).unwrap();
+        {
+            let mut tombstones = HashMap::new();
+            tombstones.insert(
+                "day-recap".to_string(),
+                TombstoneEntry {
+                    deleted_at: Utc::now().to_rfc3339(),
+                    content_hash: None,
+                },
+            );
+            write_tombstones(&pipes_dir, &tombstones).unwrap();
+        }
+
+        let manager = PipeManager::new(pipes_dir.clone(), HashMap::new(), None, 0);
+        manager.install_builtin_pipes().unwrap();
+
+        assert!(
+            !pipes_dir.join("day-recap/pipe.md").exists(),
+            "tombstoned builtin must not be reinstalled"
+        );
+        assert!(
+            read_tombstones(&pipes_dir).contains_key("day-recap"),
+            "migration must not clear tombstones"
+        );
+    }
+
+    #[test]
+    fn legacy_builtin_write_failure_keeps_old_file() {
+        // 写失败保留旧文件并记录，下次启动重试；不删除用户目录。
+        // 用"旧英文 + 已知缺陷 + 用户附注"的副本：修复链会产出写回内容
+        // （⑤ 路径），目录只读时写入必须失败且旧文件原样保留。
+        let installed = tempfile::tempdir().unwrap();
+        let pipes_dir = installed.path().join("pipes");
+        let legacy = legacy_fixture("meeting-summary");
+        let from = legacy.find("`-f` matters:").unwrap();
+        let to = from + legacy[from..].find("\n\nstep 4").unwrap();
+        let stale = format!(
+            "{}\n\nMy custom instructions stay here.\n",
+            legacy.replace(
+                legacy[from..to].trim_end(),
+                builtin_migrations::LEGACY_MEETING_TITLE_SAVE_RULE,
+            )
+        );
+        let dir = pipes_dir.join("meeting-summary");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("pipe.md"), &stale).unwrap();
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o555)).unwrap();
+            let manager = PipeManager::new(pipes_dir.clone(), HashMap::new(), None, 0);
+            let result = manager.install_builtin_pipes();
+            std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).unwrap();
+            assert!(
+                result.is_err(),
+                "read-only dir should fail the repair write"
+            );
+        }
+        let on_disk = std::fs::read_to_string(dir.join("pipe.md")).unwrap();
+        assert_eq!(
+            on_disk, stale,
+            "failed write must keep the old file"
+        );
+
+        // 权限恢复后下次启动重试：写回修复结果，保留用户附注、保持英文。
+        let manager = PipeManager::new(pipes_dir.clone(), HashMap::new(), None, 0);
+        manager.install_builtin_pipes().unwrap();
+        let retried = std::fs::read_to_string(dir.join("pipe.md")).unwrap();
+        assert!(
+            retried.contains("My custom instructions stay here."),
+            "user content must survive the retry:\n{}",
+            retried
+        );
+        assert!(
+            !PipeManager::is_bundled_builtin_pipe("meeting-summary", &retried),
+            "unrepairable copy counts as a user task"
         );
     }
 
