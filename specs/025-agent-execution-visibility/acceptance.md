@@ -242,3 +242,16 @@ not-run：用户未要求 PR 或 push，本轮只按授权把分支合并到 `Ma
 首次合并后回归曾失败：`workflow-model-selector.tsx` 报 `agent:${string}` 不能赋给 `WorkflowModelMode`，另有 2 条 `lib/workflows` 测试失败。根因是主 checkout 的 `node_modules/@screenpipe/workflows-ui` 仍是 11 月 16 日的 `preset:` 旧副本（feature worktree 已刷新为 `agent:`）；源码合并结果本身一致。`bun install` 刷新副本后恢复全绿，未改动源码。该环境问题同时记录在 `specs/024-agent-terminology/acceptance.md` 的「分支与集成状态」。
 
 状态：passed。
+
+## 修复分支合并（T018/T019）
+
+`fix/agent-visibility-gaps` 以 `--no-ff` 合并进 `Master-2`，合并提交 `fb01ec076`（第一父 `834d377b3`，第二父 `29693ef21`）。T018 补 composer 窄宽度收起与运行态禁用，T019 新增原生标题 E2E 并把 U4 从 blocked 改为 passed；T017（PR）维持 not-run。
+
+合并后集成回归（主 checkout，未改动源码）：
+
+| 命令 | 退出码 | 结果 |
+|---|---|---|
+| `cd apps/screenpipe-app-tauri && bun run typecheck` | 0 | 无输出 |
+| `cd apps/screenpipe-app-tauri && TZ=UTC bun run test:vitest components/chat lib/chat` | 0 | 122 passed files；1225 passed tests |
+
+E2E 证据来自该分支在合并前构建的 `--features e2e` 二进制；合并后未重新构建 E2E 产物。worktree 与分支保留，未推送、未开 PR。
