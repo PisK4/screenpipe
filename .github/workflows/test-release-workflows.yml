@@ -9,12 +9,10 @@ on:
   pull_request:
     paths:
       - .github/workflows/release-app.yml
-      - .github/workflows/release-enterprise.yml
       - .github/workflows/test-release-workflows.yml
       - .github/actions/install-windows-frontend-dependencies/**
       - .github/actions/refresh-windows-signing-trust/**
       - .github/scripts/release-workflows.test.ts
-      - .github/scripts/enterprise-release.cjs
       - .github/actions/prepare-desktop-localization/**
       - apps/screenpipe-app-tauri/scripts/i18n/**
       - apps/screenpipe-app-tauri/scripts/build-production.ts
@@ -24,7 +22,6 @@ on:
       - .github/scripts/release-performance.test.ts
       - .github/scripts/check-macos-builder-load.py
       - apps/screenpipe-app-tauri/src-tauri/release-router-contract/**
-      - .github/scripts/release-symbols.cjs
       - .github/scripts/setup-release-sccache.sh
       - .github/scripts/prepare-mlx-cache.sh
       - .github/scripts/finalize-macos-updater.sh
@@ -35,12 +32,10 @@ on:
     branches: [main]
     paths:
       - .github/workflows/release-app.yml
-      - .github/workflows/release-enterprise.yml
       - .github/workflows/test-release-workflows.yml
       - .github/actions/install-windows-frontend-dependencies/**
       - .github/actions/refresh-windows-signing-trust/**
       - .github/scripts/release-workflows.test.ts
-      - .github/scripts/enterprise-release.cjs
       - .github/actions/prepare-desktop-localization/**
       - apps/screenpipe-app-tauri/scripts/i18n/**
       - apps/screenpipe-app-tauri/scripts/build-production.ts
@@ -50,7 +45,6 @@ on:
       - .github/scripts/release-performance.test.ts
       - .github/scripts/check-macos-builder-load.py
       - apps/screenpipe-app-tauri/src-tauri/release-router-contract/**
-      - .github/scripts/release-symbols.cjs
       - .github/scripts/setup-release-sccache.sh
       - .github/scripts/prepare-mlx-cache.sh
       - .github/scripts/finalize-macos-updater.sh
