@@ -16,7 +16,7 @@
 
 ## Phase 1: 范围与前置条件
 
-- [ ] T001 在干净 worktree（`Master-2`，未改名）运行并记录基线：`cd apps/screenpipe-app-tauri && TZ=UTC bun run test:vitest`、`bun run typecheck`、`bun run bindings:check`，以及根目录 `cargo test -p screenpipe-core`、`cargo test -p screenpipe-engine`。把退出码、通过/失败数量、失败清单写入 `specs/024-agent-terminology/acceptance.md` 的「基线」段，对应 SC-004、SC-005。
+- [x] T001 在干净 worktree（`Master-2`，未改名）运行并记录基线：`cd apps/screenpipe-app-tauri && TZ=UTC bun run test:vitest`、`bun run typecheck`、`bun run bindings:check`，以及根目录 `cargo test -p screenpipe-core`、`cargo test -p screenpipe-engine`。把退出码、通过/失败数量、失败清单写入 `specs/024-agent-terminology/acceptance.md` 的「基线」段，对应 SC-004、SC-005。Rust 三项为事后在 `b9126e4` 复测（非当时采集），并补跑 workspace 全量。
   - 状态：JS/TS 与 bindings 基线已采集；**Rust 基线未在改名前采集**，无法补测。按未完成保留，详见 acceptance「基线」与「Blocked & Not Run」。
 - [x] T002 [P] 在 `apps/screenpipe-app-tauri/src-tauri/src/store.rs` 的测试模块新增前提测试：反序列化一份含 `aiPresets`、`aiConnections`、`recording*`、`uiLanguage` 的旧 JSON，断言 `aiConnections` 与录制/语言字段逐字保留、`aiAgents` 为空、反序列化不报错。这是「只丢智能体、不重置整份设置」成立的前提，对应 FR-009、SC-002。
 - [x] T002a 在 `store.rs` 测试模块新增完整升级 fixture 与断言（先于 T011 改持久化键）：旧明文/加密 `store.bin`、旧 `chats/`、旧 `pipe.md`、旧 `ai_preset_fallback.json`、旧 `workflows-model.json`；断言「必须丢失」与「必须保留」两类清单逐条命中，`pipe.md` 字节不变。此任务只加测试，不改生产代码；只保证测试可被 `cd apps/screenpipe-app-tauri && bun run test:tauri agent_upgrade -- --nocapture` 选中并编译通过（T011 完成前断言预期为红），对应 FR-009、FR-013、SC-002、SC-006。
@@ -52,8 +52,8 @@
 
 - [x] T010 [US1] 验证 US1（依赖 T007–T009、T011）：运行 `git grep -i "preset" -- apps/screenpipe-app-tauri/components apps/screenpipe-app-tauri/lib apps/screenpipe-app-tauri/app crates/screenpipe-core/src crates/screenpipe-engine/src`，按 FR-015 允许清单排除测试 fixture、历史文档与无关领域名词后应无智能体实体名命中；运行 `bun run typecheck`、`bun run bindings:check`；用 `SCREENPIPE_WEB_PORT=1427 SCREENPIPE_I18N_MODE=cached bun run dev:web` 截图设置页、选择器、Pipe 编辑器。结果写入 `acceptance.md` U3，对应 SC-001、SC-004。
 - [x] T015 核对 `specs/024-agent-terminology/spec.md`、`plan.md`、`tasks.md` 与实际实现一致；在 `specs/024-agent-terminology/acceptance.md` 记录「不做迁移/alias/CLI 别名」的实现证据（无相关函数、无旧键读取），并列出 FR-015 的 grep 路径范围与允许清单（测试 fixture、历史文档、无关 `Preset` 名词）。
-- [ ] T016 运行全量回归并与 T001 基线比对：`cd apps/screenpipe-app-tauri && TZ=UTC bun run test:vitest`；根目录 `cargo test --workspace --exclude screenpipe-rfdetr-mlx`。失败清单不得新增，对应 SC-004、SC-005。
-  - 状态：vitest 与全量 workspace 已运行，结果写入 acceptance T016；但 T001 的改名前 Rust 基线缺失，「失败清单不得新增」无法严格比对，按未完成保留。
+- [x] T016 运行全量回归并与 T001 基线比对：`cd apps/screenpipe-app-tauri && TZ=UTC bun run test:vitest`；根目录 `cargo test --workspace --exclude screenpipe-rfdetr-mlx`。失败清单不得新增，对应 SC-004、SC-005。
+  - 状态：vitest 与全量 workspace 已运行；历史基线 `b9126e4` 事后复测的 11 条失败在 HEAD 全部复现，HEAD 多出的 audio 用例为并行 DB 所有权 flake（单独重跑通过）。没有基线之外的新失败。结果写入 acceptance T016。
 - [ ] T017 若准备 PR（本轮未提交、未开 PR；按「只有用户要求时才提交推送」保留待办）：把 T001、T010、T013、T014、T016 的精确命令与结果从 `specs/024-agent-terminology/acceptance.md` 摘入 PR 正文；提交/推送按用户授权单独执行。
 - [x] T018 真实 App 升级 E2E：E2E 启动器在应用启动前写入旧格式 store（无 `aiAgents`，含 `aiPresets`/`aiConnections`/`chatHistory`）与旧 `chats/`，断言 `store.pre-agent.bin`、旧键移除、`chats.pre-agent/`、`chatHistory.conversations` 清空且 `historyEnabled` 保留、`preAgentChatsCleanup=done`；结果写入 `acceptance.md` U6，对应 FR-009、FR-012、FR-013、FR-014、SC-002、SC-006。
 
@@ -90,8 +90,8 @@
 
 ## Blocked & Remaining Work
 
-- T001：改名前 Rust 基线未采集，事后无法补测，导致 T016 的 Rust 失败清单无法与基线严格比对。
+- T001：改名前 Rust 基线未当时采集；已在 `b9126e4` 事后复测并完成 T016 比对，限制是事后重跑而非当时采集。
 - T017：未获提交/推送授权，本轮未准备 PR。
-- 023/025：023 要求 024 先合入 `Master-2`，025 又依赖 023；当前 024 改动尚未提交，故两个后续切片都不具备开工条件。
+- 023/025：已随同一 feature 分支合入 `Master-2`（合并提交 `97f34fa36`），依赖已解除。
 
 原生测试若遇队列不可用，记录 `blocked` 并说明原因，不以裸 Cargo/Tauri 绕过。
