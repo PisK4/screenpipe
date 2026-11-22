@@ -55,7 +55,7 @@
 **Independent Test**: 隔离数据根导入合成 PNG → 重启 → 删除源文件，头像仍显示；损坏/超限/取消均保留旧头像。
 **Dependencies**: T003–T007；T002。
 
-- [ ] T016 [P] [US3] 复制 35 个 PNG 到 `apps/screenpipe-app-tauri/public/images/agent-avatars/avatar-r{1..5}c{1..7}.png`，新增 `apps/screenpipe-app-tauri/lib/agent-avatar.ts` 提供 `builtin:` → 静态路径映射与缺失回退，并新增 `apps/screenpipe-app-tauri/lib/__tests__/agent-avatar.test.ts`；列表、详情、选择器、会话行统一使用，对应 FR-011、FR-020、SC-003。
+- [x] T016 [P] [US3] 复制 35 个 PNG 到 `apps/screenpipe-app-tauri/public/images/agent-avatars/avatar-r{1..5}c{1..7}.png`，新增 `apps/screenpipe-app-tauri/lib/agent-avatar.ts` 提供 `builtin:` → 静态路径映射与缺失回退，并新增 `apps/screenpipe-app-tauri/lib/__tests__/agent-avatar.test.ts`；列表、详情、选择器、会话行统一使用，对应 FR-011、FR-020、SC-003。
 - [ ] T017 [US3] 新增 `apps/screenpipe-app-tauri/src-tauri/src/agent_avatars.rs`：`import_agent_avatar`（Rust 侧原生单选、按内容嗅探 PNG/JPEG/WebP、≤8 MiB、≤4096²、256×256 PNG、丢弃元数据、`~/.screenpipe-avatars/` 下 `.<uuid>.tmp` 原子 rename、0700/0600）与 `read_agent_avatar`（只接受 `local:<uuid v4>`，拒绝符号链接与越界，返回 `tauri::ipc::Response` 字节）；在 `src-tauri/src/main.rs` 增加 `mod agent_avatars;`；按 [contracts/agent-avatar-ipc.md](contracts/agent-avatar-ipc.md) 的错误码实现，对应 FR-012–FR-015。
 - [ ] T018 [US3] 运行 `bun run bindings:generate` 更新 `lib/utils/tauri.ts`；在编辑器接入导入/读取：`read_agent_avatar` → Blob → `URL.createObjectURL`，组件卸载或替换时 `revokeObjectURL`，失败显示首字占位且不改配置，对应 FR-013、FR-014、SC-003。
 - [ ] T019 [US3] 补并执行测试：`cd apps/screenpipe-app-tauri && bun run test:tauri agent_avatars:: -- --nocapture` 覆盖三格式、损坏、伪装、超限、取消、路径越界、重启读取；结果写入 `acceptance.md` U7，对应 SC-003。

@@ -143,7 +143,9 @@ import {
   uniquePipeExecutionConversations,
 } from "@/lib/pipe-execution-status";
 import { parsePipeSessionId } from "@/lib/events/types";
-import type { ChatConversation } from "@/lib/hooks/use-settings";
+import { useOptionalSettings, type ChatConversation } from "@/lib/hooks/use-settings";
+import { agentDisplayName } from "@/lib/agent-role";
+import { AgentAvatar } from "@/components/agent-roles/agent-avatar";
 import {
   startExternalChatSync,
   type ExternalChatSyncController,
@@ -3073,6 +3075,13 @@ export function SidebarChatRow({
 }: ChatRowProps) {
 
   const ui = useGT();
+  // 已绑定智能体的会话以头像表明身份；未指定时保留导入来源/终端图标。
+  const optionalSettings = useOptionalSettings();
+  const boundAgent = session.agentId
+    ? optionalSettings?.settings.aiAgents?.find(
+        (agent) => agent.id === session.agentId,
+      )
+    : undefined;
   const displayTitle =
     session.streamingTitle ||
     (isInjectedTitle(session.title) ? undefined : session.title) ||
@@ -3181,10 +3190,24 @@ export function SidebarChatRow({
       >
         <span
           className="flex h-5 w-5 shrink-0 items-center justify-center"
-          aria-label={harnessLabel ? `${harnessLabel} harness` : `${sourceLabel} source`}
-          title={harnessLabel ? `${harnessLabel}${sourceLabel ? ` · ${sourceLabel}` : ""}` : sourceLabel ?? undefined}
+          aria-label={
+            boundAgent
+              ? `${agentDisplayName(boundAgent)} agent`
+              : harnessLabel
+                ? `${harnessLabel} harness`
+                : `${sourceLabel} source`
+          }
+          title={
+            boundAgent
+              ? agentDisplayName(boundAgent)
+              : harnessLabel
+                ? `${harnessLabel}${sourceLabel ? ` · ${sourceLabel}` : ""}`
+                : sourceLabel ?? undefined
+          }
         >
-          {harnessIcon ? (
+          {boundAgent ? (
+            <AgentAvatar agent={boundAgent} className="h-5 w-5" />
+          ) : harnessIcon ? (
             <Image
               src={harnessIcon}
               alt=""

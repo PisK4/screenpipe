@@ -146,3 +146,35 @@ bun run typecheck
 ```
 
 覆盖：默认智能体置顶；按专长搜索；切换详情后只显示该智能体的会话；旧绑定显示 `Last used`；开始对话与打开会话回调；编辑入口事件。状态：passed。浏览器 mock 截图留在 T012。
+
+## T016 内置头像静态资源
+
+改动：
+- 35 个截图切割 PNG 从 `specs/023-agent-role-identity/assets/avatars/` 复制到 `public/images/agent-avatars/avatar-r{1..5}c{1..7}.png`。
+- 新增 `lib/agent-avatar.ts` 的 `staticAgentAvatarSrc()`：`builtin:rNcM` → 静态路径；本机引用与非法值返回 null，由 `AgentAvatar` 回退首字。
+- `AgentAvatar` 已用于智能体列表、详情、选择器与会话行；会话行优先显示已绑定智能体的头像，未绑定仍显示导入来源/终端图标。
+
+命令与结果：
+
+```bash
+cd apps/screenpipe-app-tauri
+ls public/images/agent-avatars | wc -l
+# 35
+file public/images/agent-avatars/avatar-r1c1.png
+# PNG image data, 220 x 220, 8-bit/color RGBA, non-interlaced
+
+TZ=UTC bun run test:vitest lib/__tests__/agent-avatar.test.ts
+# 2 tests passed, exit 0
+
+TZ=UTC bun run test:vitest components/agent-roles/agent-roles-section.test.tsx \
+  components/rewind/agents-selector.test.tsx \
+  components/__tests__/chat-sidebar-focus.test.tsx \
+  components/__tests__/chat-sidebar-archive-all.test.tsx \
+  components/__tests__/chat-sidebar-grouping.test.ts
+# 5 files / 123 tests passed, exit 0
+
+bun run typecheck
+# exit 0
+```
+
+状态：passed。本机头像读取（`local:`）留给 T017/T018。
