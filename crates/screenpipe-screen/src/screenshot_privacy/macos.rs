@@ -1826,7 +1826,13 @@ mod tests {
             ShellOwner::Other
         );
         // 中文「墙纸」没有 bundle 就认不出来——保留表面并涂黑，方向偏安全。
+        // 这也是 SCK 完全不返回壁纸窗口时的降级路径。
         assert_eq!(shell_owner("墙纸", None), ShellOwner::Other);
+        assert!(!is_desktop_backdrop(
+            &shell_surface("墙纸", i32::MIN as i64 + 23),
+            ShellOwner::Other,
+            display_area()
+        ));
         // Window Server 的表面没有 owning application，只能按名字识别。
         assert_eq!(shell_owner("Window Server", None), ShellOwner::WindowServer);
         // Desktop icons share the top of the range but belong to Finder.
@@ -1870,35 +1876,37 @@ mod tests {
         ));
     }
 
-    /// 中文系统：壁纸 agent 的 owner 名是「墙纸」，只靠 bundle id 才认得出。
-    /// `is_desktop_backdrop` 的签名里没有 `isOnScreen`，该标志无法影响判定——
-    /// 这正是修复要保证的性质，因为它会周期性翻转。
-    #[test]
-    fn localized_wallpaper_agent_is_a_backdrop_by_bundle_id() {
-        let wallpaper = shell_surface("墙纸", i32::MIN as i64 + 23);
-        let owner = shell_owner("墙纸", Some("com.apple.wallpaper.agent"));
-        assert_eq!(owner, ShellOwner::WallpaperAgent);
-        assert!(is_desktop_backdrop(&wallpaper, owner, display_area()));
-        // 同名的普通应用不是 shell，不能借名字获得豁免。
-        assert_eq!(
-            shell_owner("墙纸", Some("com.example.app")),
-            ShellOwner::Other
-        );
-        assert!(!is_desktop_backdrop(
-            &wallpaper,
-            shell_owner("墙纸", Some("com.example.app")),
-            display_area()
-        ));
-    }
-
     /// 现场复现：macOS 桌面层表面在 SCK 里都有对应窗口，默认忽略列表里的
     /// `Wallpaper` 又会通过标题子串命中它们。修复前这里会产出一个整屏黑矩形，
     /// 用户看到「整屏黑 + 一块亮窗」。
     #[test]
     fn desktop_scene_never_blackens_the_whole_display() {
-        let (scene, allowed, backdrops, chrome) = live_desktop_scene();
-        assert_eq!(backdrops, 3);
-        assert_eq!(chrome, 1);
+        let filters = WindowFilters::new(&MACOS_DEFAULT_IGNORED.map(String::from), &[], &[]);
+        let mut scene = Vec::new();
+        let mut owners = Vec::new();
+        for (index, (app, bundle, title, layer, (width, height))) in
+            LIVE_DESKTOP.into_iter().enumerate()
+        {
+            let mut surface = shell_surface(app, layer);
+            surface.id = index as u32 + 1;
+            surface.title = title.into();
+            surface.width = width;
+            surface.height = height;
+            owners.push(shell_owner(app, bundle));
+            scene.push(surface);
+        }
+        // 按 id 回查 owner，避免闭包借用已移动的场景。
+        let owner_of = |s: &Surface| owners[(s.id - 1) as usize];
+        let allowed: Vec<bool> = scene
+            .iter()
+            .map(|s| window_allowed(&filters, None, &s.app, &s.title, s.pid))
+            .collect();
+        let (scene, allowed, backdrops) =
+            retain_content_surfaces(scene, allowed, owner_of, display_area());
+        let before_chrome = scene.len();
+        let (scene, allowed) = drop_invisible_shell_chrome(scene, allowed, owner_of);
+        assert_eq!(backdrops.len(), 3);
+        assert_eq!(before_chrome - scene.len(), 1);
 
         // 合成计划里不能出现覆盖整屏的黑色矩形：那正是「整屏黑」的形状。
         // Dock 是例外——它走 native alpha coverage 遮罩，不是整屏黑块。
@@ -2054,101 +2062,81 @@ mod tests {
         "Control Center",
     ];
 
-    /// 现场窗口集合（2026-11-22 实测顺序，从底到顶）。返回过滤后的场景、
-    /// 允许判定、被剔除的 backdrop 数、被跳过的不可见 shell 层数。
-    fn live_desktop_scene() -> (Vec<Surface>, Vec<bool>, usize, usize) {
-        let filters = WindowFilters::new(&MACOS_DEFAULT_IGNORED.map(String::from), &[], &[]);
-        // 每条是 (owner, bundle id, title, layer)。
-        let live: [(&str, Option<&str>, &str, i64); 11] = [
-            (
-                "Window Server",
-                None,
-                "Display 4 Backstop",
-                i32::MIN as i64 + 22,
-            ),
-            (
-                "墙纸",
-                Some("com.apple.wallpaper.agent"),
-                "Offscreen Wallpaper Window",
-                i32::MIN as i64 + 23,
-            ),
-            (
-                "WindowManager",
-                Some("com.apple.WindowManager"),
-                "Wallpaper",
-                i32::MIN as i64 + 24,
-            ),
-            (
-                "访达",
-                Some("com.apple.finder"),
-                "",
-                CG_DESKTOP_ICON_WINDOW_LEVEL,
-            ),
-            ("Window Server", None, "underbelly", i32::MIN as i64 + 46),
-            (
-                "通知中心",
-                Some("com.apple.notificationcenterui"),
-                "天气预报",
-                i32::MIN as i64 + 47,
-            ),
-            ("Winc", Some("com.winc.app"), "项目窗口", 0),
-            (
-                "WindowManager",
-                Some("com.apple.WindowManager"),
-                "Gesture Blocking Overlay",
-                0,
-            ),
-            (
-                "WindowManager",
-                Some("com.apple.WindowManager"),
-                "App Icon Window",
-                0,
-            ),
-            ("T3 Code (Beta)", Some("com.t3tools.t3code"), "项目", 0),
-            ("程序坞", Some("com.apple.dock"), "Dock", 20),
-        ];
-        // 每个窗口 id 唯一，owner 按 id 查表，避免闭包借用已移动的场景。
-        let mut scene = Vec::new();
-        let mut owners = std::collections::HashMap::new();
-        for (index, (app, bundle, title, layer)) in live.into_iter().enumerate() {
-            let mut surface = shell_surface(app, layer);
-            surface.id = index as u32 + 1;
-            surface.title = title.into();
-            // 桌面层表面覆盖全屏；layer 0 的图标角标与 widget 是真实的小窗口。
-            // 现场实测：App Icon Window 66x82，通知中心 widget 180x180。
-            match title {
-                "App Icon Window" => {
-                    surface.x = -7.0;
-                    surface.y = 944.0;
-                    surface.width = 66.0;
-                    surface.height = 82.0;
-                }
-                "天气预报" => {
-                    surface.x = 2365.0;
-                    surface.y = 30.0;
-                    surface.width = 180.0;
-                    surface.height = 180.0;
-                }
-                "underbelly" => {
-                    surface.height = 91.0;
-                }
-                _ => {}
-            }
-            owners.insert(surface.id, shell_owner(app, bundle));
-            scene.push(surface);
-        }
-        let owner_of = |s: &Surface| owners.get(&s.id).copied().unwrap_or(ShellOwner::Other);
-        let allowed: Vec<bool> = scene
-            .iter()
-            .map(|s| window_allowed(&filters, None, &s.app, &s.title, s.pid))
-            .collect();
-        let (scene, allowed, backdrops) =
-            retain_content_surfaces(scene, allowed, &owner_of, display_area());
-        let before_chrome = scene.len();
-        let (scene, allowed) = drop_invisible_shell_chrome(scene, allowed, &owner_of);
-        let chrome = before_chrome - scene.len();
-        (scene, allowed, backdrops.len(), chrome)
-    }
+    /// 现场窗口集合（2026-11-22 实测顺序，从底到顶），每条是
+    /// (owner, bundle id, title, layer, 真实宽高)。
+    const LIVE_DESKTOP: [(&str, Option<&str>, &str, i64, (f64, f64)); 11] = [
+        (
+            "Window Server",
+            None,
+            "Display 4 Backstop",
+            i32::MIN as i64 + 22,
+            (2560.0, 1080.0),
+        ),
+        (
+            "墙纸",
+            Some("com.apple.wallpaper.agent"),
+            "Offscreen Wallpaper Window",
+            i32::MIN as i64 + 23,
+            (2560.0, 1080.0),
+        ),
+        (
+            "WindowManager",
+            Some("com.apple.WindowManager"),
+            "Wallpaper",
+            i32::MIN as i64 + 24,
+            (2560.0, 1080.0),
+        ),
+        (
+            "访达",
+            Some("com.apple.finder"),
+            "",
+            CG_DESKTOP_ICON_WINDOW_LEVEL,
+            (2560.0, 1080.0),
+        ),
+        (
+            "Window Server",
+            None,
+            "underbelly",
+            i32::MIN as i64 + 46,
+            (2560.0, 91.0),
+        ),
+        (
+            "通知中心",
+            Some("com.apple.notificationcenterui"),
+            "天气预报",
+            i32::MIN as i64 + 47,
+            (180.0, 180.0),
+        ),
+        ("Winc", Some("com.winc.app"), "项目窗口", 0, (130.0, 135.0)),
+        (
+            "WindowManager",
+            Some("com.apple.WindowManager"),
+            "Gesture Blocking Overlay",
+            0,
+            (130.0, 135.0),
+        ),
+        (
+            "WindowManager",
+            Some("com.apple.WindowManager"),
+            "App Icon Window",
+            0,
+            (66.0, 82.0),
+        ),
+        (
+            "T3 Code (Beta)",
+            Some("com.t3tools.t3code"),
+            "项目",
+            0,
+            (134.0, 140.0),
+        ),
+        (
+            "程序坞",
+            Some("com.apple.dock"),
+            "Dock",
+            20,
+            (2560.0, 1080.0),
+        ),
+    ];
 
     /// 身份反例：名字和标题都能被普通应用仿冒，判定只认 bundle id。
     #[test]
