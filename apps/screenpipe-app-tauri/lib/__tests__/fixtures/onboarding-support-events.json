@@ -9,6 +9,6 @@
   },
   {
     "event": "onboarding_default_setup_failed",
-    "properties": { "step": "skill-learning", "stage": "setup", "operation": "configure", "error_code": "free_pipe_limit_reached", "http_status": 400, "outcome": "retry_available", "completed_steps": ["digital-clone", "speaker-reconciliation"] }
+    "properties": { "step": "skill-learning", "stage": "setup", "operation": "configure", "error_code": "installation_failed", "http_status": 400, "outcome": "retry_available", "completed_steps": ["digital-clone", "speaker-reconciliation"] }
   }
 ]

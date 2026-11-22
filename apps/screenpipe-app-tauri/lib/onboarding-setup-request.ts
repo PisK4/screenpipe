@@ -3,7 +3,7 @@
 import { localFetch } from "@/lib/api";
 
 type Operation = "health" | "read" | "install" | "configure" | "enable" | "verify" | "model";
-const ERROR_CODES = ["timeout", "network", "http_error", "invalid_response", "backend_error", "verification_failed", "model_unavailable", "registry_timeout", "registry_network", "registry_http_error", "invalid_registry_response", "pipe_not_found", "installation_failed", "permission_denied", "disk_full", "invalid_state", "io_error", "operation_failed", "free_pipe_limit_reached"] as const;
+const ERROR_CODES = ["timeout", "network", "http_error", "invalid_response", "backend_error", "verification_failed", "model_unavailable", "registry_timeout", "registry_network", "registry_http_error", "invalid_registry_response", "pipe_not_found", "installation_failed", "permission_denied", "disk_full", "invalid_state", "io_error", "operation_failed"] as const;
 type ErrorCode = typeof ERROR_CODES[number];
 
 // Keep raw backend errors, URLs and request bodies out of analytics.

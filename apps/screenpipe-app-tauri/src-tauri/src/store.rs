@@ -1818,7 +1818,9 @@ impl Default for AIAgent {
             prompt: String::new(),
             provider: None,
             acp_agent: None,
-            url: "https://api.screenpipe.com/v1".to_string(),
+            // 与生产种子 agent 一致：空 URL 走运行时 fail-closed 提示，
+            // 不预填官方端点。
+            url: String::new(),
             model: "qwen/qwen3.5-flash-02-23".to_string(),
             default_agent: false,
             api_key: None,

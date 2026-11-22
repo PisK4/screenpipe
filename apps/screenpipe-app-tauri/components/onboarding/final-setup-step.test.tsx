@@ -5,7 +5,6 @@ import React from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import FinalSetupStep from "./final-setup-step";
-import supportEvents from "@/lib/__tests__/fixtures/onboarding-support-events.json";
 import { writeBrowserLogNow } from "@/lib/logging/browser-log";
 import { ComposioRequestError } from "@/lib/composio";
 const mocks = vi.hoisted(() => ({ fetch: vi.fn(), spawn: vi.fn(), receipt: vi.fn(), gmailStatus: vi.fn(), authorize: vi.fn(), register: vi.fn(), open: vi.fn(), calendarStatus: vi.fn(), calendarConnect: vi.fn(), agents: [{ id: "local", model: "local-test", provider: "native-ollama", defaultAgent: true }] }));
@@ -89,32 +88,6 @@ describe("default onboarding setup", () => {
     const next = vi.fn(); render(<FinalSetupStep handleNextSlide={next} />); start(); await screen.findByRole("alert");
     expect(next).not.toHaveBeenCalled(); fireEvent.click(screen.getByRole("button", { name: "Finish setup later" }));
     await waitFor(() => expect(next).toHaveBeenCalledTimes(1));
-  });
-  it("explains the task cap, preserves completed setup, and allows finishing later", async () => {
-    mocks.fetch.mockImplementation((path, init) => path === "/pipes/skill-learning/config"
-      ? Promise.resolve(Response.json({ error: "free_pipe_limit_reached: private backend detail", error_code: "free_pipe_limit_reached" }, { status: 400 }))
-      : normalFetch(path, init));
-    const next = vi.fn(); render(<FinalSetupStep handleNextSlide={next} />); start();
-    expect(await screen.findByRole("alert")).toHaveTextContent("Your free plan's task limit is reached");
-    expect(screen.getByRole("alert")).not.toHaveTextContent("private backend detail");
-    expect(tasks.get("digital-clone")?.enabled).toBe(true);
-    expect(tasks.get("speaker-reconciliation")?.enabled).toBe(true);
-    expect(tasks.get("skill-learning")?.enabled).toBe(false);
-    expect(writeBrowserLogNow).toHaveBeenCalledWith("warn", expect.stringContaining('"error_code":"free_pipe_limit_reached"'));
-    expect(next).not.toHaveBeenCalled();
-    const completedWrites = writes().length;
-    fireEvent.click(screen.getByRole("button", { name: "Finish setup later" }));
-    await waitFor(() => expect(next).toHaveBeenCalledTimes(1));
-    expect(writes()).toHaveLength(completedWrites);
-  });
-  it("reports a suppressed installed task without reinstalling or retrying the read", async () => {
-    mocks.fetch.mockImplementation((path, init) => path === "/pipes/digital-clone"
-      ? Promise.resolve(Response.json({ error: "free_pipe_limit_reached: task retained on disk", error_code: "free_pipe_limit_reached" }))
-      : normalFetch(path, init));
-    render(<FinalSetupStep handleNextSlide={vi.fn()} />); start();
-    expect(await screen.findByRole("alert")).toHaveTextContent("Your free plan's task limit is reached");
-    expect(writes()).toEqual([]);
-    expect(mocks.fetch.mock.calls.filter(([path]) => path === "/pipes/digital-clone")).toHaveLength(1);
   });
   it("does not duplicate installation on a double click", async () => {
     const next = vi.fn(); render(<FinalSetupStep handleNextSlide={next} />); const button = screen.getByRole("button", { name: "Start Screenpipe" }); fireEvent.click(button); fireEvent.click(button);

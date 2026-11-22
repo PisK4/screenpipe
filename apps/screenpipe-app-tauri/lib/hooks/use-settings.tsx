@@ -1543,40 +1543,6 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [settings.user?.cloud_subscribed, isSettingsLoaded]);
 
-	// Upgrade the seeded "chat" agent Sonnet → Opus 5 the moment the user
-	// becomes pro (mirrors the on-load migration for same-session transitions).
-	// Guards match the migration: only touch the unmodified seeded chat agent,
-	// never clobber a user override, only fire once.
-	useEffect(() => {
-		if (!isSettingsLoaded) return;
-		if (!settings.user?.cloud_subscribed) return;
-		if ((settings as any)._chatOpusAppliedForPro) return;
-		if (!Array.isArray(settings.aiAgents)) return;
-
-		const idx = settings.aiAgents.findIndex(
-			(p: any) =>
-				p?.id === "chat" &&
-				p?.provider === "screenpipe-cloud" &&
-				p?.model === "claude-sonnet-4-5"
-		);
-		if (idx === -1) {
-			// Nothing to upgrade, but still record the decision so we don't re-check
-			// every render. User either (a) already has Opus, (b) customized, or
-			// (c) deleted the chat agent.
-			settingsStore.set({ _chatOpusAppliedForPro: true } as any);
-			return;
-		}
-
-		const nextAgents = settings.aiAgents.map((p: any, i: number) =>
-			i === idx ? { ...p, model: "claude-opus-5" } : p
-		);
-		settingsStore.set({
-			aiAgents: nextAgents,
-			_chatOpusAppliedForPro: true,
-		} as any);
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [settings.user?.cloud_subscribed, isSettingsLoaded]);
-
 	useEffect(() => {
 		applyFontSize(settings.fontSize);
 	}, [settings.fontSize]);
