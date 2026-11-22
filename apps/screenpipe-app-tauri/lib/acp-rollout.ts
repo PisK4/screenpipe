@@ -15,9 +15,8 @@ import {
  * rather than deciding for itself, so the gate cannot drift between surfaces
  * (it has been silently dropped once already — see acp-rollout.test).
  *
- * 何时删除：此函数是刻意保留的单一事实源（恒 true），防止各入口自行判断漂移。
- * 只有在重新引入远控/灰度开关机制时才改写或删除；不要为"看起来是死代码"
- * 而把它内联进调用方。`filterAcpAgents` 的 enabled=false 分支因此永不可达。
+ * 何时删除：刻意保留的单一事实源，防止各入口自行判断漂移；
+ * 只有重新引入远控/灰度开关时才改写，不要当死代码内联进调用方。
  */
 export function useAcpRolloutEnabled(): boolean {
   return true;

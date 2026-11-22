@@ -5,9 +5,8 @@ import { localFetch } from "@/lib/api";
 /**
  * Workflows 在本地版恒开：PostHog 远控 flag 随遥测一并删除（2026-11-19 用户决定）。
  *
- * 何时删除：刻意保留的单一事实源，只有重新引入远控/灰度开关时才改写或删除，
- * 不要内联进调用方。注意 syncWorkflowsRollout 是活代码（本地 /workflows/rollout
- * 接口仍被 scheduled-discovery 调用），不要连带删。
+ * 何时删除：刻意保留的单一事实源，只有重新引入远控/灰度开关时才改写；
+ * 注意 syncWorkflowsRollout 是活代码，删整个文件会断 /workflows/rollout 接线。
  */
 export function useWorkflowsRolloutEnabled(): boolean {
   return true;
