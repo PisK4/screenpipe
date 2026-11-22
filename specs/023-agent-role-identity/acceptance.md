@@ -508,6 +508,13 @@ PATH="/opt/homebrew/opt/rustup/bin:$PATH" bun run test:tauri agent_avatars:: -- 
 
 状态：blocked（原生文件选择器无法在当前环境自动化）。
 
+2026-11-22 复核：宿主进程现在有 Accessibility/Automation 授权（System Events 能读取 screenpipe 窗口标题，025 的 OS 标题验收已用到）。再次尝试自动化 T025：
+
+- 从 WebView 触发 `import_agent_avatar`（不等待），再用 System Events 轮询 `screenpipe` 与 `openAndSavePanelService` 进程的窗口/sheet，并尝试 ⇧⌘G 输入路径。
+- 结果：原生面板不出现在 System Events 的窗口列表里；命令保持 pending，wdio 在应用模态面板未关闭时无法结束，最终只能终止本轮。
+- 结论：macOS 的 Open 面板由独立服务承载，当前 WebDriver/System Events 组合仍无法可靠定位与操作；不再把这条实验路径留在仓库（临时 spec 已删除），也不加产品测试后门。
+- 若后续要自动化，需要改用 macOS 原生 UI 测试框架（XCUITest）或为测试单独包一层可注入的文件选择器接口——两者都超出本轮范围。
+
 原因：
 
 - 导入入口调用 `tauri-plugin-dialog` 的原生 `blocking_pick_file`，打开的是 WebView 之外的 macOS `NSOpenPanel`。`e2e/wdio.conf.ts` 通过 `tauri-plugin-webdriver` 只能驱动 WebView DOM 与 `executeAsync`，不能定位或点击原生面板。
