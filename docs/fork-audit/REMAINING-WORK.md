@@ -14,9 +14,37 @@
 - 源码文件仍存在不等于默认执行或真实外发；源码已删除也不等于运行验收通过。
 - 验收优先覆盖：全新无产品账号、旧配置 `true`/旧 token、退出或换账号、离线重启与 backlog、`last-good`/`prev` 恢复。
 
+## 0. 2026-11-22 grilling 定案（方向已裁决，实施仍需单独立规格）
+
+同日经三轮问答敲定，判断口径为 [README §3.6 功能去留准则](README.md#36-功能去留准则2026-11-22-grilling-定案)。**本表为最终方向；与下文各表“方向”列和“最低验收”列冲突的，一律以本表为准。**旧表的最低验收是按旧方向写的（例如 C08 要求“未点击无请求”、C01 要求“不访问官方 broker”），这些条目随新方向失效，实施时按本表重写验收，不要拿旧验收卡新方向。定案不改 §0 之外任何行的实施前提：动码前仍按当时 `HEAD` 重新定位、核对消费者与旧数据。
+
+| 事项 | 定案 | 说明 |
+|---|---|---|
+| C07 团队分享 | **删（整个功能）** | `use-team.ts`、`team-pipes.ts`、ai-presets/pipes-section 分享 UI 与 `/api/team` 全部调用清空 |
+| A09 Workflow 自动识别 | **删（整层）** | workflow_classifier、`/usage` 付费资格检查、托管默认 `model_choice`、桌面 cloud 资格全删；任务仅手动创建 |
+| A06 训练贡献 | **删** | trajectories 上传、同意、队列与本地会话记录分离处理 |
+| A08 官方云转写 | **删** | `screenpipe-cloud` 引擎选项；含 Chat 云听写（`/listen`）与工作流语音问卷（`/workflow-voice`）；本地转写保留；用户自带语音钥匙记 todo |
+| A10 视频旁白 TTS | **删** | 官方托管合成；视频、截图、字幕保留 |
+| C05 / C06 Pipe 与 SOP 云分享 | **删** | 上传与云目录路径 |
+| A11 官方 AI 通道（四件） | **删** | suggestions 云建议、`web_search` 云搜索、cloud_agents 云编程代理、cloud_proxy 引擎云聊天代理；网页搜索记 todo（用户自有钥匙重做） |
+| A07 Tinfoil 远程脱敏 | **删远程，只留本地** | 与旧方向一致，经“数据由用户完整把握”原则再确认 |
+| C01 OAuth broker / C02 Composio 中转 | **直连改造** | 能直连的现在改；改不动的（回执地址写死官方的）暂留走官方中转 + 清单排期 |
+| C03 连接器写回 | **保留** | 用户手动触发（准则④）；凭据不进 prompt 等既有边界不变 |
+| C04 浏览器扩展 cookie/eval | **保留** | 用户手动触发 |
+| C08 链接预览 | **保留** | hover 自动请求一并保留（准则④从宽） |
+| U06 Pipe 商店 | **保留** | 记入“自有源”清单。注意：桌面端写进用户 AI 工具 MCP 配置的 `SCREENPIPE_API_URL` 是 `http://localhost:{port}`（`skills.rs`），属本地接线，**不在删除范围**；官方默认值 `https://api.screenpipe.com/v1` 定义在 `crates/screenpipe-core/src/agents/pi.rs`，会写进 `.pi/extensions/web-search.ts` 与 Pi provider 配置，那部分随 A11 删除 |
+| S09 记忆外部同步 | **保留 + 收紧默认** | 允许网盘/挂载目的地（用户明确批准的唯一例外）；扫描改为配置了目的地才启动，不再默认空转 |
+| U03 更新源 | **停官方检查 + 自建管道** | 方案文档先行（影响签名/版本规则，先写避免返工）；cli_reminder 的启动查版本一并停 |
+| 服务端 5 包 | **客户端通道删尽后整体删除** | `packages/ai-gateway`、`packages/ai-gateway-tail`、`crates/screenpipe-gateway`、`crates/screenpipe-sync`、`crates/screenpipe-telemetry-wire` |
+| 技术清理 F-002 / F-005–F-008 / S-1–S-5 | **照做** | 编号与内容见 [retirement-audit-2026-11-22.md](../retirement-audit-2026-11-22.md) §8；其中 F-001 的 CI 三处硬伤（dispatch-enterprise / release-workflows.test.ts / appimage-smoke feature）最优先。本轮没有定义过“T1–T7”编号，实施时按 F/S 编号取材 |
+| 审计 §8 的 O 组（team-memory crate、piggyback 事件、`enterprise_managed` 钳制与 `SCREENPIPE_ENTERPRISE_ID_HASH` 钩子、memories `sync_uuid` schema、mdns browse、mintlify 镜像目录） | **尚未裁决** | 本轮三轮问答未覆盖，报告头的“已裁决”注不适用于这组；动它们之前需要单独裁决 |
+| BYOK 语音钥匙 / 用户钥匙网页搜索 / 商店自有源 | **todo** | 各自单独立规格 |
+
 ## 时效性复核（2026-11-22，`cd836c8b0`）
 
 按当前 HEAD 静态复核：A06、A07、A08、A09、A10、C01、C05、C06、U03、U06、U07、U08 的调用或模块仍存在，尚未被 007 处理；C03、C04、C08 的文件仍在，但写回、远端 base 与自动加载未逐项复核；S09 的本地文件同步仍在。A11 的客户端没有直接依赖，只有 A09/A10 等调用点仍指向托管服务。U09 的本地权重保留已是现状，U10 的 cached 构建与 009 中文补全已验证运行链无翻译服务请求，二者不再作为删除待办。C02、C07 的邀请/分享部分、S09 与 A11 的服务端包去留需要重新裁决；007 明确把这些项列为范围外，旧报告的“移除”不是最终决定。C07 的托管摘要另有明确移除记录，见下表。
+
+> **2026-11-22 更新**：本段点名的“需裁决”项（C02、C07 邀请/分享、S09、A11 服务端包）已在 §0 定案表裁决；审计报告 §8 的 O 组（team-memory、piggyback、`enterprise_managed` 钳制、`sync_uuid` schema、mdns browse、mintlify 目录）**不在本次裁决范围**，仍需单独定夺。本节保留为审计基线记录。
 
 表格前缀表示当前判定：`[未落地]` 仍存在且 007 未处理；`[需裁决]` 旧报告的移除结论不再直接成立，需先定方向；`[待复核]` 文件仍在但具体调用/写回/加载行为尚未逐项确认。
 
