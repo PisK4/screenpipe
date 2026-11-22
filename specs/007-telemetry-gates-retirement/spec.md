@@ -17,7 +17,7 @@
   - JS 包：`packages/cli/screenpipe/lib/{telemetry.js,cli.js}`、`scripts/postinstall.js`；`packages/sdk/{session/telemetry*.js,tauri/index.js,tauri/rust/src/telemetry.rs}` 及桥接；`packages/screenpipe-mcp/src/{telemetry.ts,index.ts,http-server.ts}` 及同步相关工具（`search-synced-content`、`synced-devices` 等）。
   - 构建配置：`apps/screenpipe-app-tauri/src-tauri/Cargo.toml`（`enterprise-support`/`enterprise-build` 特性、`screenpipe-sync` optional 依赖与 `screenpipe-telemetry-wire` 直接依赖）、`crates/screenpipe-core/Cargo.toml`、`crates/screenpipe-config/Cargo.toml` 的对应特性。
 - **来源与前序规格**：
-  - `docs/fork-audit/TELEMETRY-EGRESS-INVENTORY.md` §0（R1–R5 边界）、§2（T01–T08、D01–D06）、§5.2（U01/U02/U04/U05）、§7（本地版保护边界）、§8/§8.1（批次与证据要求）、§9（不可删底座）、§10（未验证项）；`docs/fork-audit/LOCAL-INFRA-CUT-PLAN.md` §6 复评与批次建议；`docs/sdd.md`、`.specify/memory/constitution.md`、`AGENTS.md`。
+  - `docs/fork-audit/TELEMETRY-EGRESS-INVENTORY.md` §0（R1–R5 边界）、§2（T01–T08、D01–D06）、§5.2（U01/U02/U04/U05）、§7（本地版保护边界）、§8/§8.1（批次与证据要求）、§9（不可删底座）、§10（未验证项）；`docs/fork-audit/LOCAL-INFRA-CUT-PLAN.md` §6 复评与批次建议；`docs/sdd.md`、`.specify/memory/constitution.md`、`AGENTS.md`。两份评估文档在本轮收敛中从主分支移除，按该提交取回。
   - 001（Local AI Provider Defaults）与 006（Browser Feedback Loop）的已提交规格只用于识别共享消费者；已对主 checkout 中 001 的在途 spec/tasks 做过只读关键词检索以识别交集，但这些文件不作为本规格的需求或交付输入，也不修改。
 - **已确认决定**：
   - **产品定位**：本地个人 AI Infra。无产品登录、订阅、credits、企业 entitlement、企业托管、账号同步；全新安装即可完整使用本地能力（录制、历史、查询、BYOK 的 Chat/摘要、Connector、本地 Agent）。

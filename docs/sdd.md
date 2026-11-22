@@ -16,31 +16,32 @@
 | `.specify/memory/constitution.md` | SDD 阶段检查原则，引用 `AGENTS.md` |
 | `.specify/templates/overrides/` | 本项目的 spec、plan、tasks 模板，优先于官方模板 |
 | `specs/<编号>-<名称>/` | 每次有界改造的规格、计划、任务与验收证据 |
-| `docs/fork-audit/` | 长期方向、模块矩阵与历史审计；以所在版本的声明为准 |
+| `docs/fork-audit/` | 当前产品边界与未落地事项；历史审计按 README 的固定提交取回 |
 
 Skill Manager 只管理全局 Skill。项目级 Skill 保持在仓库内，不复制到 `~/.claude/skills/`，不启用 Spec Kit MCP、runtime hooks 或社区扩展。
 官方初始化附带 `speckit` workflow 定义，但本项目按步骤使用 Skill，不自动启动整套 workflow。
 
 ## 先确认阶段和事实来源
 
-当前阶段先完成取消产品登录与商业分级的本地全开放版，保留现有功能；后续才逐项推进 AI Infra。
-内部 Pi、Chat、Pipe、Workflow、业务 UI 或云功能的去留必须另立切片，不根据长期建议提前删除。
+当前阶段完成取消产品登录与商业分级的本地全开放版，保留现有功能与内置 AI；外部 Agent 经 HTTP/CLI/MCP 共用同一份本地上下文。
+内部 Pi、Chat、Pipe、Workflow、业务 UI 或云功能的去留必须另立切片，不根据旧长期建议提前删除。
 API 认证、OS 权限、用户暂停、PII 和真实低盘/完整性保护与商业门禁独立。
 
-长期事实源继续使用 fork-audit：README §16 管已确认方向，DECISION-MATRIX 管模块要求与建议，
-INFRA 评估管可行性与风险，FEATURE-INVENTORY 是固定上游版本的导航地图。
+长期事实源使用 fork-audit：README 管当前产品边界与不可破坏合同，REMAINING-WORK 管尚未由 SDD 承接的事项。
+已完成的模块去留、外发盘点与验收证据以对应规格的 `acceptance.md` 为准，不在 fork-audit 重复维护。
 现有 `docs/superpowers/` 计划和验收保留为对应任务的历史证据，不迁移勾选状态，不把它们全部升格为长期合同。
 
-`docs/fork-audit/` 已随 Git 入库，直接读当前 checkout 的版本即可；`LOCAL-INFRA-CUT-PLAN.md` 是当前阶段的精简评估与批次建议，
-不是删码授权，具体删除以本轮规格的明确范围为准。若某个 worktree 缺少该目录，从主 checkout 或 Git 历史读取并记录所用提交：
+`docs/fork-audit/` 已随 Git 入库；历史审计正文（旧个人分支、上游功能清单、52 项外发盘点、统计与图册）
+在 `cd836c8b0` 的收敛前快照中完整保留，需要时从该提交取回：
 
 ```bash
-git show ff559ab876887780724f7c2a149d3773b54d7952:docs/fork-audit/README.md
-git show ff559ab876887780724f7c2a149d3773b54d7952:docs/fork-audit/DECISION-MATRIX.md
-git show ff559ab876887780724f7c2a149d3773b54d7952:docs/fork-audit/INFRA-化评估.md
+git show cd836c8b0946110c33bde6b16510d2bbd3d4af17:docs/fork-audit/README.md
+git show cd836c8b0946110c33bde6b16510d2bbd3d4af17:docs/fork-audit/DECISION-MATRIX.md
+git show cd836c8b0946110c33bde6b16510d2bbd3d4af17:docs/fork-audit/INFRA-化评估.md
+git show cd836c8b0946110c33bde6b16510d2bbd3d4af17:docs/fork-audit/TELEMETRY-EGRESS-INVENTORY.md
 ```
 
-这是历史来源，不保证新 clone 一定含该对象；不可用时从包含这些文档的分支读取，明确记录版本，不从缺失资料推断需求。
+这是历史来源；新 clone 若不含该对象，从包含该提交的分支读取。不生成失效的相对链接，不从缺失资料推断需求。
 旧个人审计固定于 `8a290007e`，上游评估固定于 `c16ac155a`；本次 SDD 接入基线为
 `3adbad2b958e74407e0b5bd8ec4604877180246d`。后续每轮以实际代码基线重新核对。
 

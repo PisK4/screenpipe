@@ -47,7 +47,7 @@ screenpipe 采集屏幕（无障碍树优先，OCR 兜底）与音频/对话，�
 - `docs/VISION.md` / `docs/DESIGN.md`：产品方向与设计决策。
 - `docs/TESTING.md`：窗口、托盘/dock、显示器、音频相关改动前必读。
 - `docs/macos-dev-builds.md`：原生构建、签名与安装的完整命令和前提。
-- `docs/fork-audit/`：README §16 是当前方向，DECISION-MATRIX 记录模块要求与风险；旧基线不代表当前行为。
+- `docs/fork-audit/`：README 记录当前产品边界，REMAINING-WORK 记录尚未由 SDD 承接的事项；历史审计按 README 的固定提交取回。
 - `docs/human-only-app-publication.md`：发布相关动作前阅读。
 - skill `ponytail`：编码/评审前使用，最小完整改动；说明省略项与剩余风险。
 - skill `screenpipe-tauri`：改 Tauri 命令及 TS 绑定前阅读。

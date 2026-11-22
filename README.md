@@ -25,7 +25,7 @@ screenpipe 事件驱动地采集屏幕（无障碍树优先、OCR 兜底）和�
 屏幕 + 音频 → 本地采集与持久写入 → 本地索引 → 内置 AI / HTTP / CLI / MCP
 ```
 
-免产品账号是当前方向：登录、套餐、credits 和企业 entitlement 不应拦截本地启动、录制、历史或查询。OS 采集授权、用户暂停/过滤、PII 释放、单写者持久化和真实磁盘保护与商业门禁无关，始终保留。当前实现状态以代码和 `docs/fork-audit/` 的方向记录为准；本 fork 仍在推进中。
+免产品账号是当前方向：登录、套餐、credits 和企业 entitlement 不应拦截本地启动、录制、历史或查询。OS 采集授权、用户暂停/过滤、PII 释放、单写者持久化和真实磁盘保护与商业门禁无关，始终保留。当前实现状态以代码和 `docs/fork-audit/` 的边界记录为准；未落地事项见 [fork-audit 遗留清单](docs/fork-audit/REMAINING-WORK.md)。
 
 ## 本地运行
 
@@ -85,7 +85,7 @@ claude mcp add screenpipe -- npx -y screenpipe-mcp@latest
 - [Native builds](docs/macos-dev-builds.md)：受支持的构建与测试命令。
 - [App publication](docs/human-only-app-publication.md)：发布边界。
 - [SDD 使用说明](docs/sdd.md)、`.specify/`、[specs](specs/README.md)：Spec Kit 1.4.1 已接入，有界改造按 `specs/<编号>-<名称>/` 迭代，流程见该说明。
-- [fork-audit](docs/fork-audit/README.md)：长期方向与历史审计。`LOCAL-INFRA-CUT-PLAN.md` 是当前阶段的精简评估与批次建议，不是删码授权；具体删除以本轮规格为准。缺失相关材料时，从主 checkout 或 Git 历史读取并记录使用的提交。
+- [fork-audit](docs/fork-audit/README.md)：当前产品边界与[未落地事项](docs/fork-audit/REMAINING-WORK.md)。历史审计与统计在本轮收敛中移出主分支，按 README 的固定提交取回；具体删除以本轮规格为准。
 
 根 [package.json](package.json) 暴露的 `@screenpipe/workflows-ui` 供以 Git 依赖方式安装本仓库的项目使用；它不是根级 JS workspace 或应用。仓库内应用直接依赖 `packages/workflows-ui`，两个 manifest 的 exports 与 dependencies 需保持一致。
 
