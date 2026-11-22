@@ -1930,31 +1930,78 @@ mod tests {
         ));
     }
 
-    /// 隐私回归：被排除的用户窗口必须仍然真的被涂黑——按现场尺寸走一遍
-    /// render，读回像素，而不是只看 allowed 列表。
+    /// 隐私回归：真正全屏的 Private / Incognito 用户窗口经过**真实的过滤链**
+    /// （retain_content_surfaces + drop_invisible_shell_chrome）之后仍在场景里
+    /// 且 allowed=false，再按过滤结果生成遮罩渲染，读回像素确认整帧全黑。
+    /// 只看 allowed 列表证明不了过滤没把它们误删。
     #[test]
-    fn excluded_user_window_is_still_painted_black_in_the_rendered_frame() {
-        let display = display_area();
-        let mut secret = surface("Private", "Bank");
-        secret.x = 0.0;
-        secret.y = 0.0;
-        secret.width = 2560.0;
-        secret.height = 1080.0;
-        let mut app = surface("Winc", "项目窗口");
-        app.id = 43;
-        app.x = 0.0;
-        app.y = 0.0;
-        app.width = 2560.0;
-        app.height = 1080.0;
-        let filters = WindowFilters::new(&["Private".to_string()], &[], &[]);
-        let allowed: Vec<bool> = [&secret, &app]
+    fn fullscreen_excluded_user_windows_survive_filtering_and_stay_black() {
+        let filters = WindowFilters::new(&MACOS_DEFAULT_IGNORED.map(String::from), &[], &[]);
+        let mut private = shell_surface("Private", 0);
+        private.id = 1;
+        private.title = "Bank".into();
+        let mut incognito = shell_surface("Incognito", 0);
+        incognito.id = 2;
+        incognito.title = "Incognito".into();
+        let mut wallpaper = shell_surface("WindowManager", i32::MIN as i64 + 24);
+        wallpaper.id = 3;
+        wallpaper.title = "Wallpaper".into();
+        let mut scene = vec![wallpaper, private, incognito];
+        // 全屏：这就是修复前会被误判成 backdrop 的形状。
+        for surface in &scene {
+            assert!(covers_display(surface, display_area()));
+        }
+        let owners = |s: &Surface| {
+            if s.id == 3 {
+                ShellOwner::WindowManager
+            } else {
+                ShellOwner::Other
+            }
+        };
+        let allowed: Vec<bool> = scene
             .iter()
             .map(|s| window_allowed(&filters, None, &s.app, &s.title, s.pid))
             .collect();
-        assert_eq!(allowed, vec![false, true]);
-        // 全屏被排除窗口 → 整屏遮罩是**正确**的隐私行为，这里断言它确实发生。
-        assert!(covers_display(&secret, display));
+        assert_eq!(allowed, vec![false, false, false]);
+        let (filtered, verdicts, removed) =
+            retain_content_surfaces(scene, allowed, owners, display_area());
+        let (filtered, verdicts) = drop_invisible_shell_chrome(filtered, verdicts, owners);
+        // 只有 backdrop 被剔除；两个被排除的用户窗口必须原样留下且仍然排除。
+        assert_eq!(removed.len(), 1);
+        assert_eq!(removed[0].app, "WindowManager");
+        assert_eq!(
+            filtered.iter().map(|s| s.app.as_str()).collect::<Vec<_>>(),
+            vec!["Private", "Incognito"]
+        );
+        assert_eq!(verdicts, vec![false, false]);
 
+        // 按过滤结果生成遮罩（与 prepare 的循环同构），再渲染。
+        let display = cidre::cg::Rect {
+            origin: cidre::cg::Point { x: 0.0, y: 0.0 },
+            size: cidre::cg::Size {
+                width: 2560.0,
+                height: 1080.0,
+            },
+        };
+        let bounds = super::super::scene::Rect {
+            x: 0,
+            y: 0,
+            width: 2560,
+            height: 1080,
+        };
+        let operations: Vec<Draw> = filtered
+            .iter()
+            .zip(&verdicts)
+            .filter(|(_, ok)| !**ok)
+            .map(|(surface, _)| {
+                Draw::Black(
+                    output_rect(surface, display, 2560, 1080)
+                        .intersection(bounds)
+                        .unwrap_or(bounds),
+                )
+            })
+            .collect();
+        assert_eq!(operations.len(), 2);
         let prepared = PreparedFrame {
             policy: Arc::new(Policy {
                 filters: filters.clone(),
@@ -1962,19 +2009,14 @@ mod tests {
                 excluded_ids: vec![],
             }),
             scene: Arc::new(SceneMetadata {
-                surfaces: vec![secret, app],
-                allowed: allowed.clone(),
+                surfaces: filtered,
+                allowed: verdicts,
             }),
             width: 2560,
             height: 1080,
             // 源画面故意给亮色：任何漏出的被排除像素都会让断言失败。
             base: Some(solid_buffer(2560, 1080, [255, 0, 255, 255])),
-            operations: vec![Draw::Black(super::super::scene::Rect {
-                x: 0,
-                y: 0,
-                width: 2560,
-                height: 1080,
-            })],
+            operations,
             captured_at: chrono::Utc::now(),
             native_timestamp: false,
         };
@@ -2108,6 +2150,42 @@ mod tests {
         (scene, allowed, backdrops.len(), chrome)
     }
 
+    /// 身份反例：名字和标题都能被普通应用仿冒，判定只认 bundle id。
+    #[test]
+    fn ordinary_apps_cannot_impersonate_shell_surfaces() {
+        let filters = WindowFilters::new(&[], &[], &[]);
+        // 名字叫 WindowManager、也覆盖全屏，但 bundle 是普通应用 → 保留且允许。
+        let mut impostor = shell_surface("WindowManager", i32::MIN as i64 + 24);
+        impostor.id = 1;
+        impostor.title = "Wallpaper".into();
+        let impostor_owner = shell_owner("WindowManager", Some("com.example.app"));
+        assert_eq!(impostor_owner, ShellOwner::Other);
+        let (kept, verdicts, removed) = retain_content_surfaces(
+            vec![impostor],
+            vec![window_allowed(
+                &filters,
+                None,
+                "WindowManager",
+                "Wallpaper",
+                9,
+            )],
+            |_| impostor_owner,
+            display_area(),
+        );
+        assert!(removed.is_empty());
+        assert_eq!(kept.len(), 1);
+        assert_eq!(verdicts, vec![true]);
+
+        // 标题叫 Gesture Blocking Overlay 的普通应用同样不受影响。
+        let mut fake_overlay = surface("OtherApp", "Gesture Blocking Overlay");
+        fake_overlay.id = 2;
+        fake_overlay.layer = 0;
+        let (kept, _) = drop_invisible_shell_chrome(vec![fake_overlay], vec![true], |s| {
+            shell_owner(&s.app, Some("com.example.app"))
+        });
+        assert_eq!(kept.len(), 1);
+    }
+
     #[test]
     fn invisible_shell_chrome_is_dropped_before_sampling() {
         let mut overlay = surface("WindowManager", "Gesture Blocking Overlay");
@@ -2124,13 +2202,6 @@ mod tests {
         );
         assert_eq!(kept.iter().map(|s| s.id).collect::<Vec<_>>(), vec![2, 3]);
         assert_eq!(verdicts, vec![true, true]);
-        // 其他应用上的同名标题不受影响。
-        let (kept, _) = drop_invisible_shell_chrome(
-            vec![surface("OtherApp", "Gesture Blocking Overlay")],
-            vec![true],
-            |s| shell_owner(&s.app, Some("com.example.app")),
-        );
-        assert_eq!(kept.len(), 1);
     }
 
     #[test]
