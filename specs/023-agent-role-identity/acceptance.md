@@ -55,3 +55,9 @@
 命令：`cd apps/screenpipe-app-tauri && bun run typecheck`
 
 结果：exit 0，无输出。状态：passed（行为断言见 T012 的 `chat-default-agent.test.ts`）。
+
+## T006 Bob 默认提示词
+
+改动：`lib/default-ai-agent.json` 改为第一人称生活助手语气（简短口语），保留 `.pi/skills` 按需加载指令与 markdown 尖括号本地路径规则；`allowed_tools` 与 `buildSystemPrompt()` 未改。只被新装种子与空列表补种读取，不覆盖既有 prompt。
+
+状态：passed（文件内容审阅；运行时断言见 T012 的新装 mock）。
