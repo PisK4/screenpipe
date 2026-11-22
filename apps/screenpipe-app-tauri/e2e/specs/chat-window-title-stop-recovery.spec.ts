@@ -73,12 +73,14 @@ async function submitMessage(text: string): Promise<void> {
 describe("chat window title restores after Stop", function () {
   this.timeout(180_000);
   const fixture = new PiConversationHarness(randomUUID());
+  let originalSettings: Record<string, any> | null = null;
 
   before(async () => {
     await waitForAppReady();
     await pinUiLocale("en");
     await openHomeWindow();
     await fixture.assertRunOwnedPaths();
+    originalSettings = await fixture.readSettings();
     await fixture.initialize();
     fixture.setTextResponse(REPLY);
     await fixture.configureAppAgent({
@@ -89,6 +91,11 @@ describe("chat window title restores after Stop", function () {
   });
 
   after(async () => {
+    // 复原 agent/连接设置，避免本 spec 改写后续用例的默认智能体。
+    if (originalSettings) {
+      await fixture.writeSettings(originalSettings).catch(() => {});
+      await reloadAndWaitForHome().catch(() => {});
+    }
     await fixture.dispose().catch(() => {});
     await pinUiLocale("en").catch(() => {});
   });

@@ -44,11 +44,8 @@ describe("agent store upgrade in the real app", function () {
   this.timeout(120_000);
 
   before(async function () {
-    if (process.env.SCREENPIPE_E2E_SEED_LEGACY_AGENT_STORE !== "1") {
-      throw new Error(
-        "agent-store-upgrade requires SCREENPIPE_E2E_SEED_LEGACY_AGENT_STORE=1",
-      );
-    }
+    // 默认全量运行没有写入旧 store，跳过；专用运行见文件头命令。
+    if (process.env.SCREENPIPE_E2E_SEED_LEGACY_AGENT_STORE !== "1") this.skip();
     await waitForAppReady();
     await openHomeWindow();
   });
