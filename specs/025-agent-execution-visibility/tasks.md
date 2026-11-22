@@ -17,7 +17,7 @@
 ## Phase 1: 范围与前置条件
 
 - [ ] T001 记录本切片基线：`cd apps/screenpipe-app-tauri && TZ=UTC bun run test:vitest lib/chat components/chat`、`bun run typecheck` 的退出码与失败清单，写入 `specs/025-agent-execution-visibility/acceptance.md`，对应 SC-006。
-- [ ] T002 [P] 核对 `apps/screenpipe-app-tauri/lib/chat/types.ts` 与 `lib/chat/message-rendering.ts` 中本轮事件的既有字段（`ContentBlock.type`、`ToolCall.toolName`、`startedAtMs`/`endedAtMs`、`isRunning`/`isError`、`kind`）；缺字段时只补只读映射，不改事件协议，把结论写入 [data-model.md](data-model.md) 的 Turn Trace，对应 FR-001。
+- [x] T002 [P] 核对 `apps/screenpipe-app-tauri/lib/chat/types.ts` 与 `lib/chat/message-rendering.ts` 中本轮事件的既有字段（`ContentBlock.type`、`ToolCall.toolName`、`startedAtMs`/`endedAtMs`、`isRunning`/`isError`、`kind`）；缺字段时只补只读映射，不改事件协议，把结论写入 [data-model.md](data-model.md) 的 Turn Trace，对应 FR-001。
 
 ## Phase 2: User Story 1 - 看见智能体做了什么 (Priority: P1)
 

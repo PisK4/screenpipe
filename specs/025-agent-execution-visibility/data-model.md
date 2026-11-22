@@ -68,3 +68,20 @@
 - 双视图：同一事件数组下条数与文本一致。
 - 无 `maxTokens`：`percent` 为 `null`。
 - 停止：`stopped` 为 true，事件不丢。
+
+## 既有字段核对（T002）
+
+核对文件：`apps/screenpipe-app-tauri/lib/chat/types.ts`、`lib/chat/message-rendering.ts`。
+
+| 本轮需要 | 既有字段 | 结论 |
+|---|---|---|
+| 事件种类 | `ContentBlock.type`：`text` / `tool` / `thinking` / `plan` / `agent_action` / `connection_action` | 只用 `text`/`tool`/`thinking`；其余跳过，不改联合类型 |
+| 工具名 | `ToolCall.toolName`（必填） | 直接读取 |
+| 探索/执行分类 | `ToolCall.kind`（可选，ACP read/search/execute 等） | 有则按 kind，无则按工具名只读推断 |
+| 工具耗时 | `ToolCall.startedAtMs` / `endedAtMs`（可选） | 任一缺失时该行不显示耗时 |
+| 状态 | `ToolCall.isRunning`（必填）、`isError`（可选） | 只读映射为运行/失败样式 |
+| 本轮起止 | `Message.timestamp`、`Message.workDurationMs`（可选） | 两者都有时计算总耗时，否则 `null` |
+| 停止 | `Message.stoppedByUser`（可选） | 汇总条显示 `stopped` |
+| 应用中断 | `Message.interruptedByQuit`（可选） | 沿用既有「中断」呈现，不混同用户停止 |
+
+结论：字段齐全，不需要补映射字段、不改 Pi 事件协议、不改持久化格式；`plan`/`agent_action`/`connection_action` 不参与执行摘要。
