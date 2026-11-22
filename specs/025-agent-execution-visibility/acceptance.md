@@ -191,3 +191,7 @@ git diff --name-status 5781aaef2..HEAD -- apps/screenpipe-app-tauri/src-tauri
 - 无删除的测试文件或测试用例；无失败、无跳过。
 
 状态：passed。
+
+## T017 PR 准备
+
+not-run：用户未要求 PR 或 push，本轮只按授权把分支合并到 `Master-2`。PR 所需证据已分别落在 T009、T013、T016；若后续需要 PR，直接摘入即可。
