@@ -31,7 +31,7 @@
 - [x] T006 [P] [US1] 新增 `apps/screenpipe-app-tauri/components/chat/agent-flow/trace-list.tsx` 与 `trace-timeline.tsx`：同一归一化事件数组的两种渲染，切换只改视图不改数据；`trace-list` 在超过阈值（默认 200 事件）时分页或虚拟化，对应 FR-004 与长 trace 边界。
 - [x] T007 [P] [US1] 新增 `apps/screenpipe-app-tauri/components/chat/agent-flow/follow-bottom.tsx`：用户上滚后出现「跟随底部」，点击回到底部并恢复跟随，对应 FR-009。
 - [x] T008 [US1] 在 `apps/screenpipe-app-tauri/components/standalone-chat.tsx` 与 `apps/screenpipe-app-tauri/lib/chat/message-rendering.ts` 的助手消息渲染处挂载活动块，传入本轮事件；长 trace 默认折叠，对应 FR-001、SC-001。
-- [ ] T009 [US1] 新增并执行 `TZ=UTC bun run test:vitest components/chat/agent-flow/__tests__/agent-flow.test.tsx`，覆盖双视图一致性与长 trace 分页；用 `SCREENPIPE_WEB_PORT=1427 SCREENPIPE_I18N_MODE=cached bun run dev:web` 截图折叠/展开、双视图、长 trace、纯文本轮；结果写入 `acceptance.md` U2，对应 SC-001、SC-002。
+- [x] T009 [US1] 新增并执行 `TZ=UTC bun run test:vitest components/chat/agent-flow/__tests__/agent-flow.test.tsx`，覆盖双视图一致性与长 trace 分页；用 `SCREENPIPE_WEB_PORT=1427 SCREENPIPE_I18N_MODE=cached bun run dev:web` 截图折叠/展开、双视图、长 trace、纯文本轮；结果写入 `acceptance.md` U2，对应 SC-001、SC-002。
 
 ## Phase 3: User Story 2 - 运行中随时知道状态并能停 (Priority: P1)
 

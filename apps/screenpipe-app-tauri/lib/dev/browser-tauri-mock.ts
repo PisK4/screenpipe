@@ -725,6 +725,35 @@ export function createBrowserIpcMock(options: BrowserIpcMockOptions) {
   }));
   const initialTimestamp = new Date().toISOString();
   const chatsDir = "/Users/screenpipe/.screenpipe/chats";
+  // 合成执行 trace：chat-1 用于折叠/展开与双视图截图，chat-11 用于长 trace 分页。
+  const browserDevTrace = (base: number, steps: number) => {
+    const blocks: Array<Record<string, unknown>> = [
+      {
+        type: "thinking",
+        text: "Reviewing the release trace before changing anything",
+        isThinking: false,
+        durationMs: 1_200,
+      },
+    ];
+    for (let index = 0; index < steps; index += 1) {
+      const toolName = index % 3 === 0 ? "Grep" : index % 3 === 1 ? "Read" : "Edit";
+      const kind = index % 3 === 0 ? "search" : index % 3 === 1 ? "read" : "edit";
+      blocks.push({
+        type: "tool",
+        toolCall: {
+          id: `browser-trace-tool-${index}`,
+          toolName,
+          kind,
+          args: {},
+          isRunning: false,
+          startedAtMs: base + 1_000 + index * 100,
+          endedAtMs: base + 1_050 + index * 100,
+        },
+      });
+    }
+    blocks.push({ type: "text", text: "Triage complete; here is the summary." });
+    return blocks;
+  };
   const chatFixtures = new Map<string, string>(
     [
       ["browser-chat-1", "Ship Windows capture recovery", "codex", "cursor", true],
@@ -741,6 +770,8 @@ export function createBrowserIpcMock(options: BrowserIpcMockOptions) {
       ["browser-chat-12", "Find unresolved support threads", "claude-code", "cursor", false],
     ].map(([id, title, source, harness, pinned], index) => {
       const timestamp = Date.now() - index * 7 * 60_000;
+      const traceSteps = id === "browser-chat-1" ? 3 : id === "browser-chat-11" ? 230 : 0;
+      const contentBlocks = traceSteps > 0 ? browserDevTrace(timestamp, traceSteps) : undefined;
       return [`${chatsDir}/${id}.json`, JSON.stringify({
         id,
         title,
@@ -763,7 +794,15 @@ export function createBrowserIpcMock(options: BrowserIpcMockOptions) {
         },
         messages: [
           { id: `${id}-user`, role: "user", content: title, timestamp },
-          { id: `${id}-assistant`, role: "assistant", content: "Browser-dev fixture reply", timestamp: timestamp + 1 },
+          {
+            id: `${id}-assistant`,
+            role: "assistant",
+            content: traceSteps > 0 ? "Triage complete; here is the summary." : "Browser-dev fixture reply",
+            timestamp: timestamp + 1,
+            ...(contentBlocks
+              ? { contentBlocks, workDurationMs: traceSteps > 10 ? 180_000 : 42_000 }
+              : {}),
+          },
         ],
       })] as const;
     }),

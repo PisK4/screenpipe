@@ -21,3 +21,29 @@
 基线失败清单：无。
 
 状态：passed。
+
+## T009 活动块测试与截图（U2，SC-001/SC-002）
+
+命令与结果：
+
+```bash
+cd apps/screenpipe-app-tauri
+TZ=UTC bun run test:vitest components/chat/agent-flow/__tests__/agent-flow.test.tsx
+# exit 0；6 passed
+```
+
+覆盖：折叠摘要（阶段芯片、`Tools used: 3`、`42s`）、列表/时间线事件条数与文字一致、长 trace 首屏 200 条并可追加、纯文本轮不渲染、停止标记与缺失耗时隐藏、点击阶段芯片与上滚后的跟随入口。
+
+浏览器 mock（`SCREENPIPE_WEB_PORT=1427 SCREENPIPE_I18N_MODE=cached bun run dev:web`，合成本轮 trace 写入 `lib/dev/browser-tauri-mock.ts` 的 `browser-chat-1` 与 `browser-chat-11`）：
+
+| 证据 | 内容 |
+|---|---|
+| `evidence/u2-collapsed.png` | 折叠态：Thinking / Exploring / Executing / Writing 芯片、`Tools used: 3`、`42s` |
+| `evidence/u2-expanded-list.png` | 展开列表：思考、Grep、Read、Edit、文本共 5 条 |
+| `evidence/u2-expanded-timeline.png` | 同 5 条事件的时间线排布 |
+| `evidence/u2-long-trace-page1.png` | 232 条事件首屏 200 条 + `Show more steps` |
+| `evidence/u2-plain-text-no-block.png` | 纯文本轮无活动块（DOM 中无 `agent-flow`） |
+
+浏览器内断言：列表与时间线各 5 条 `[data-event-index]`；长 trace 首屏 200 条，点击 `Show more steps` 后 232 条且按钮消失；纯文本会话 `document.querySelector('[data-testid="agent-flow"]')` 为 null。
+
+状态：passed。
