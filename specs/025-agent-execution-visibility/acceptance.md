@@ -68,14 +68,31 @@ TZ=UTC bun run test:vitest components/chat lib/chat
 |---|---|
 | `evidence/u3-composer-1024.png` | 1024×820：附件、智能体选择、无占用环、听写、发送同一行，无横向滚动 |
 | `evidence/u3-composer-1440.png` | 1440×900：同一行布局，内容区加宽后仍无横向滚动 |
+| `evidence/u3-composer-compact-450.png` | 控制行 450px：worktree/听写/ACP 权限等次要项按容器宽度隐藏，附件、智能体/模型、上下文占用与发送保持可见 |
 
 DOM 断言（两种宽度）：
 
 - `[data-firstrun-target="composer-controls"]` 的 `scrollWidth === clientWidth`（1024px：733/733；1440px：901/901），`horizontalScroll: false`，行高 43px；控件为 `flex-nowrap`，没有第二排。
 - 本 mock 会话没有上下文快照：`[data-testid="usage-popover-trigger"]` 的 `textContent` 为空，`aria-label` 不含 `%`；页面正文既无 `0%` 也无任何 `%`，即不显示 0% 或估算值（SC-005）。
+
+容器宽度收起（T018）：
+
+- 控制行以 `[container-type:inline-size]` 作为查询容器；`data-composer-priority="secondary"`（worktree、听写）在 `≤480px` 隐藏，`data-composer-priority="tertiary"`（ACP 权限）在 `≤400px` 隐藏，`app/globals.css` 中为 `display: none`。
+- 浏览器内强制行宽：520px → secondary/tertiary 均为 `contents`；450px → secondary 为 `none`、tertiary 为 `contents`、听写按钮不可见、智能体/模型仍显示；350px → 两者均为 `none`；恢复宽度后均为 `contents`，`scrollWidth === clientWidth`（901/901），横向滚动为 false。
+- 运行态（`isStreaming`）：行标记 `data-run-state="running"`，附件按钮、worktree 徽标、ACP 权限触发器与听写禁用；智能体/模型选择与上下文占用保持可用，发送键切换为 `Stop reply`。`composer-controls-row.test.tsx` 新增 `disables secondary controls and keeps the model surface while streaming`，`acp-permission-selector.test.tsx` 新增 `disables the trigger while a run owns the conversation`。
 - 运行态视觉未在浏览器 mock 中截取：mock 没有把会话强制置为 streaming 的钩子；运行态布局、禁用项与停止按钮由上述单测断言。真实 Provider 的中止/持久化边界未做端到端演练（not-run）；本次未修改 `handleStop → piAbort` 的既有停止语义。
 
-状态：passed（布局与无用量两项）；运行态中止的端到端演练 not-run。
+回归命令与结果：
+
+```bash
+cd apps/screenpipe-app-tauri
+TZ=UTC bun run test:vitest components/chat lib/chat
+# exit 0；122 passed files；1225 passed tests
+bun run typecheck
+# exit 0
+```
+
+状态：passed（布局、容器收起、无用量与运行态单测）；运行态中止的端到端演练 not-run。
 
 ### U4 窗口标题（SC-003/SC-006）
 

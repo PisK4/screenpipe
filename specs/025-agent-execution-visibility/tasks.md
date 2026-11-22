@@ -50,6 +50,8 @@
 - [x] T015 核对 `specs/025-agent-execution-visibility/` 的 `spec.md`、`plan.md`、`data-model.md`、`tasks.md` 与实现一致；确认没有新增持久化字段、没有模型调用、没有事件协议变更，结论写入 `acceptance.md`。
 - [x] T016 运行全量相关回归并与 T001 基线比对：`bun run typecheck`；`TZ=UTC bun run test:vitest lib/chat components/chat`。结果写入 `acceptance.md` SC-006。
 - [ ] T017 若准备 PR：从 `specs/025-agent-execution-visibility/acceptance.md` 摘入 T009、T013、T016 的精确命令与结果，附截图与标题录屏；提交/推送按用户授权单独执行。
+- [x] T018 [US2] 补齐 FR-005/FR-006 的合并后缺口：composer 控制行按容器宽度隐藏次要项（worktree、听写、ACP 权限）而不是裁切；运行中禁用 worktree 与 ACP 权限控件，智能体/模型与上下文占用保持可用；补单测并更新 U3。
+- [ ] T019 [US2] 用 E2E 的 `plugin:e2e|emit_agent_stream` 触发合成运行，通过 Tauri 窗口 API 读取原生标题：运行中显示 `Running`（中文 `进行中`），结束后恢复会话标题；结果写入 U4，替代原生标题 blocked 项。
 
 ## Dependencies & Execution Order
 

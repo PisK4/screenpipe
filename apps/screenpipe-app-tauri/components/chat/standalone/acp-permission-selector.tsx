@@ -244,11 +244,13 @@ export function AcpPermissionSelector({
   sessionId,
   agentId,
   activeAgent,
+  disabled = false,
   onPersistDefault,
 }: {
   sessionId: string | null | undefined;
   agentId: string | null | undefined;
   activeAgent?: AIAgent | null;
+  disabled?: boolean;
   onPersistDefault?: (change: AcpConfigDefaultChange) => void;
 }) {
 
@@ -366,6 +368,7 @@ export function AcpPermissionSelector({
           type="button"
           variant="ghost"
           size="sm"
+          disabled={disabled}
           className={cn(
             "h-7 max-w-[150px] shrink-0 gap-1.5 rounded-md px-2 text-xs",
             selected.warning
