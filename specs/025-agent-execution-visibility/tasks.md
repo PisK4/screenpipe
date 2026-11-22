@@ -28,7 +28,7 @@
 - [ ] T003 [P] [US1] 新增 `apps/screenpipe-app-tauri/lib/chat/agent-flow.ts`：先把 `ContentBlock[]` 归一化为只读事件列表，再按 [data-model.md](data-model.md) 的规则切分为 `Phase[]`（固定词表 `thinking/exploring/executing/writing`，相邻同类合并，空阶段不产出），并计算 `toolCount`、`durationMs`、`stopped`；不发起任何请求，对应 FR-002。
 - [ ] T004 [P] [US1] 新增 `apps/screenpipe-app-tauri/lib/chat/__tests__/agent-flow.test.ts`：覆盖零事件、纯文本、单工具、连续工具、工具失败、缺字段六类输入，对应 FR-002、SC-006。
 - [ ] T005 [US1] 新增 `apps/screenpipe-app-tauri/components/chat/agent-flow/agent-flow.tsx` 与 `phase-chips.tsx`：折叠/展开、阶段芯片可点击跳转、当前阶段高亮；无工具调用时不渲染整个活动块，对应 FR-001、FR-003。
-- [ ] T006 [P] [US1] 新增 `apps/screenpipe-app-tauri/components/chat/agent-flow/trace-list.tsx` 与 `trace-timeline.tsx`：同一归一化事件数组的两种渲染，切换只改视图不改数据；`trace-list` 在超过阈值（默认 200 事件）时分页或虚拟化，对应 FR-004 与长 trace 边界。
+- [x] T006 [P] [US1] 新增 `apps/screenpipe-app-tauri/components/chat/agent-flow/trace-list.tsx` 与 `trace-timeline.tsx`：同一归一化事件数组的两种渲染，切换只改视图不改数据；`trace-list` 在超过阈值（默认 200 事件）时分页或虚拟化，对应 FR-004 与长 trace 边界。
 - [ ] T007 [P] [US1] 新增 `apps/screenpipe-app-tauri/components/chat/agent-flow/follow-bottom.tsx`：用户上滚后出现「跟随底部」，点击回到底部并恢复跟随，对应 FR-009。
 - [ ] T008 [US1] 在 `apps/screenpipe-app-tauri/components/standalone-chat.tsx` 与 `apps/screenpipe-app-tauri/lib/chat/message-rendering.ts` 的助手消息渲染处挂载活动块，传入本轮事件；长 trace 默认折叠，对应 FR-001、SC-001。
 - [ ] T009 [US1] 新增并执行 `TZ=UTC bun run test:vitest components/chat/agent-flow/__tests__/agent-flow.test.tsx`，覆盖双视图一致性与长 trace 分页；用 `SCREENPIPE_WEB_PORT=1427 SCREENPIPE_I18N_MODE=cached bun run dev:web` 截图折叠/展开、双视图、长 trace、纯文本轮；结果写入 `acceptance.md` U2，对应 SC-001、SC-002。
