@@ -10631,42 +10631,52 @@ mod tests {
 
     #[test]
     fn explicit_install_migrates_existing_meeting_speaker_rules_end_to_end() {
+        // 旧英文副本（带已知缺陷）经英文修复链收敛到旧英文 fixture 后，
+        // 安装流程一次性写入当前中文资产；memory.md 等用户文件不动，
+        // 第二次安装幂等。英文谱系内的修复链行为由 builtin_migrations
+        // 的单元测试覆盖（migrate_builtin_pipe_labels_two_person_speakers 等）。
         let dir = tempfile::tempdir().unwrap();
         let pipe_dir = dir.path().join("meeting-summary");
         std::fs::create_dir_all(&pipe_dir).unwrap();
-        let bundled = BUNDLED_BUILTIN_PIPES
+        let legacy = LEGACY_BUNDLED_BUILTIN_PIPES
             .iter()
             .find_map(|(name, source)| (*name == "meeting-summary").then_some(*source))
-            .expect("meeting-summary should be bundled");
-        let naming_start = bundled
+            .expect("meeting-summary legacy fixture should exist");
+        // 用与修复链相同的 trim 语义构造旧副本：注入旧缺陷时保留步骤间的
+        // 空行分隔，修复链的 new 值（trim_end 后的切片）才能逐字还原 fixture，
+        // 从而命中 ④ 的"修复结果等于旧英文 → 翻译"分支。
+        let naming_from = legacy
             .find("step 2d — give every distinct speaker")
-            .expect("bundled naming step should start");
-        let naming_end = naming_start
-            + bundled[naming_start..]
+            .expect("legacy naming step should start");
+        let naming_to = naming_from
+            + legacy[naming_from..]
                 .find("step 3 — write the summary")
-                .expect("bundled naming step should end");
-        let audio_shape = bundled
-            .lines()
-            .find(|line| line.starts_with("  - audio `content`:"))
-            .expect("bundled audio shape should exist");
-        let audio_render = bundled
-            .lines()
-            .find(|line| line.starts_with("  bun -e 'const d=await Bun.file(\"/tmp/audio.json\")"))
-            .expect("bundled audio renderer should exist");
-        let stale = format!(
-            "{}{}{}",
-            &bundled[..naming_start],
-            builtin_migrations::LEGACY_ACTIVE_SPEAKER_ONLY_MEETING_NAMING,
-            &bundled[naming_end..]
-        )
-        .replace(
-            audio_shape,
-            builtin_migrations::LEGACY_DEVICELESS_MEETING_AUDIO_SHAPE,
-        )
-        .replace(
-            audio_render,
-            builtin_migrations::LEGACY_DEVICELESS_MEETING_AUDIO_RENDER,
-        );
+                .expect("legacy naming step should end");
+        let shape_from = legacy
+            .find("  - audio `content`:")
+            .expect("legacy audio shape should exist");
+        let shape_to = shape_from
+            + legacy[shape_from..]
+                .find("  - accessibility")
+                .expect("legacy audio shape should end");
+        let stale = legacy
+            .replace(
+                legacy[naming_from..naming_to].trim_end(),
+                builtin_migrations::LEGACY_ACTIVE_SPEAKER_ONLY_MEETING_NAMING,
+            )
+            .replace(
+                legacy[shape_from..shape_to].trim_end(),
+                builtin_migrations::LEGACY_DEVICELESS_MEETING_AUDIO_SHAPE,
+            )
+            .replace(
+                legacy
+                    .lines()
+                    .find(|line| {
+                        line.starts_with("  bun -e 'const d=await Bun.file(\"/tmp/audio.json\")")
+                    })
+                    .expect("legacy audio renderer should exist"),
+                builtin_migrations::LEGACY_DEVICELESS_MEETING_AUDIO_RENDER,
+            );
         std::fs::write(pipe_dir.join("pipe.md"), stale).unwrap();
         std::fs::write(
             pipe_dir.join("memory.md"),
@@ -10677,24 +10687,24 @@ mod tests {
         assert!(!install_bundled_pipe(dir.path(), "meeting-summary").unwrap());
 
         let installed = std::fs::read_to_string(pipe_dir.join("pipe.md")).unwrap();
-        assert!(installed.contains("`device_type` (`Input` or `Output`)"));
-        assert!(installed.contains(r#"id=${c.speaker?.id??"?"}"#));
-        assert!(installed.contains("deterministic call topology"));
-        assert!(installed.contains("`device_type=Input` rows as the local participant"));
-        assert!(installed.contains("never emit an unnamed, blank, `unknown`"));
-        assert!(!installed.contains("leave the speaker unnamed"));
-        assert!(!installed.contains("\n  jq "));
+        let current = BUNDLED_BUILTIN_PIPES
+            .iter()
+            .find_map(|(name, source)| (*name == "meeting-summary").then_some(*source))
+            .expect("meeting-summary should be bundled");
+        assert_eq!(
+            installed, current,
+            "repaired stale English copy should land exactly on the current bundled asset"
+        );
         assert_eq!(
             std::fs::read_to_string(pipe_dir.join("memory.md")).unwrap(),
             "# memory\n\n## Lessons\n- user note\n"
         );
 
         // A second install is a no-op, proving startup-safe idempotence.
-        let once = installed.clone();
         assert!(!install_bundled_pipe(dir.path(), "meeting-summary").unwrap());
         assert_eq!(
             std::fs::read_to_string(pipe_dir.join("pipe.md")).unwrap(),
-            once
+            installed
         );
     }
 
@@ -10720,17 +10730,18 @@ mod tests {
             .trigger
             .as_ref()
             .is_some_and(|trigger| trigger.events.iter().any(|event| event == "meeting_ended")));
-        assert!(body.contains("Automatic event runs are always preview-only"));
+        // 资产已中文化：机器令牌断言保持原样，英文句子断言改为中文关键句。
+        assert!(body.contains("自动事件\n运行永远是仅预览"));
         assert!(body.contains("APPROVE SPEAKER <numeric_id> AS <display name> FROM <proposal_id>"));
         assert!(body.contains("GET /meetings/<id>/transcript"));
-        assert!(body.contains("no more than 5 minutes before this run began"));
-        assert!(body.contains("duration of at least 2\n   minutes"));
-        assert!(body.contains("Meeting-local mappings"));
-        assert!(body.contains("must never\nemit an `APPROVE SPEAKER` command"));
-        assert!(body.contains("Never call `/feedback`, send a\nnotification, or call port 11435"));
+        assert!(body.contains("距本次运行开始不超过 5 分钟"));
+        assert!(body.contains("窗口至少 2 分钟"));
+        assert!(body.contains("**会议本地映射**"));
+        assert!(body.contains("也绝不能发出 `APPROVE SPEAKER` 命令"));
+        assert!(body.contains("绝不调用 `/feedback`、不发通知、不碰 11435 端口"));
         assert!(body.contains("content_type=accessibility&on_screen=true"));
         assert!(body.contains("content_type=parsed"));
-        assert!(body.contains("Never call `content_type=ocr`"));
+        assert!(body.contains("绝不调用 `content_type=ocr`"));
         let permissions = permissions::PipePermissions::from_config(&config);
         assert!(permissions.is_endpoint_allowed("GET", "/meetings/42"));
         assert!(permissions.is_endpoint_allowed("GET", "/meetings/42/transcript"));

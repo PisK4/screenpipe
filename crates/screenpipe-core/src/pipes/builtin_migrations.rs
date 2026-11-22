@@ -1409,9 +1409,15 @@ replace `<EXISTING_NOTE>` with the meeting's current `note` field (empty string 
             .expect("startup builtin installation");
         manager.load_pipes().await.expect("startup pipe loading");
 
+        // 修复链先在英文谱系内收敛到旧英文 fixture，随后安装流程一次性
+        // 写入当前中文资产；识别仍走内置身份，不占用户限额。
+        let translated = crate::pipes::BUNDLED_BUILTIN_PIPES
+            .iter()
+            .find_map(|(name, source)| (*name == "meeting-summary").then_some(*source))
+            .expect("translated meeting-summary asset");
         let persisted = std::fs::read_to_string(pipe_dir.join("pipe.md"))
             .expect("persisted meeting-summary pipe.md");
-        assert_eq!(persisted, current);
+        assert_eq!(persisted, translated);
         let meeting_summary = manager
             .get_pipe("meeting-summary")
             .await
@@ -1443,9 +1449,14 @@ replace `<EXISTING_NOTE>` with the meeting's current `note` field (empty string 
             !created,
             "existing pipe should be repaired, not newly installed"
         );
+        // 英文修复链收敛后，安装流程把旧英文副本写成当前中文资产。
+        let translated = crate::pipes::BUNDLED_BUILTIN_PIPES
+            .iter()
+            .find_map(|(name, source)| (*name == "meeting-summary").then_some(*source))
+            .expect("translated meeting-summary asset");
         let persisted = std::fs::read_to_string(pipe_dir.join("pipe.md"))
             .expect("persisted meeting-summary pipe.md");
-        assert_eq!(persisted, current);
+        assert_eq!(persisted, translated);
     }
 
     #[test]
