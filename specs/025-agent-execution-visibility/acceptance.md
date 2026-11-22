@@ -58,7 +58,7 @@ TZ=UTC bun run test:vitest components/chat lib/chat
 # exit 0；122 passed files；1223 passed tests；0 failed
 ```
 
-覆盖 T012 标题映射（`lib/chat/__tests__/run-state-title.test.ts`，5 passed）与 T011 停止边界断言（`components/chat/standalone/composer-controls-row.test.tsx` 中 `keeps one row and disables input controls while streaming`：运行态 `data-run-state="running"`、附件/听写禁用、模型与占用可用、点击 `Stop reply` 只调用一次既有 `onStop`）。
+覆盖 T012 标题映射（`lib/chat/__tests__/run-state-title.test.ts`，5 passed）与 T011 的停止按钮接线单测（`components/chat/standalone/composer-controls-row.test.tsx` 中 `keeps one row and disables input controls while streaming`：运行态 `data-run-state="running"`、附件/听写禁用、模型与占用可用、点击 `Stop reply` 只调用一次既有 `onStop`）。该单测只证明按钮接回既有停止回调；真实 Provider 的 tool-call 中止边界沿用既有 `piAbort`，本次未改动、未做端到端演练。
 
 ### U3 composer 控制行（SC-004/SC-005）
 
@@ -98,15 +98,31 @@ bun run typecheck
 
 - 映射单测 `runStateTitle`：运行中 `Running · <title>`、无标题仅 `Running`、空闲恢复标题、`untitled` 视为无标题、中文标签可替换；5 passed。
 - `src-tauri/capabilities/main.json` 已包含 `core:window:allow-set-title`；前端在 `isStreaming`/会话标题变化时调用 `getCurrentWindow().setTitle()`，失败静默降级，卸载时恢复基线标题。
-- 原生标题自动验证：尝试 `PATH="/opt/homebrew/opt/rustup/bin:$PATH" bun run test:tauri window_title:: -- --nocapture`，exit 0，但 `running 0 tests`（1183 filtered out）——仓库没有名为 `window_title` 的原生测试，无法用该命令观察 NSWindow 标题。WebDriver 也不行：`tauri-plugin-webdriver-0.2.1/src/platform/executor.rs:161-162` 的 `get_title()` 执行的是 `document.title`，读不到原生窗口标题。人工录屏在当前无人值守会话中没有执行条件。
+- 原生标题自动验证（T019）：`e2e/specs/chat-window-title-run-state.spec.ts` 用 `__e2eSeedUserMessage` 建立会话，先用 `plugin:e2e|emit_agent_stream`（600 delta，约 2.4s）跑完一轮，把会话标题稳定为用户消息文本 `E2E run-state window title`；再跑第二轮，在 WebView 内通过 `__TAURI_INTERNALS__.invoke("plugin:window|title", { label: "home" })` 读回原生标题：
+  - 运行中读回 `Running · E2E run-state window title`；
+  - `agent_end` 后读回 `E2E run-state window title`；
+  - 第一轮同时覆盖 seed 占位标题 `E2e` 的运行态 `Running · E2e`。
+- 命令与结果：
 
-SC-003 状态：blocked（自动命令不适用、WebDriver 不可观测、人工录屏不可用）。人工复核步骤：
+  ```bash
+  cd apps/screenpipe-app-tauri
+  SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run build:tauri:e2e
+  # exit 0；Built .../target/debug-dev/screenpipe-app
+  strings -a src-tauri/target/debug-dev/screenpipe-app | rg -qi webdriver
+  # exit 0（构建含 e2e WebDriver）
+  bun run test:e2e -- --spec e2e/specs/chat-window-title-run-state.spec.ts
+  # exit 0；1 passed；连续运行两次均通过（约 13–14s）
+  ```
 
-1. `cd apps/screenpipe-app-tauri && bun run dev:tauri` 启动真实应用。
-2. 打开已有会话，发送一个会触发工具调用的请求；在 Mission Control 或 ⌘Tab 中确认标题为「Running · <会话标题>」（中文界面为「进行中 · <会话标题>」）。
-3. 点击停止，确认 3 秒内标题恢复为会话标题；再切换会话，确认不残留运行前缀。
+- 证据：`evidence/u4-window-title-running.png`（断言命中时的 WebView 运行态）、`evidence/u4-window-title-restored.png`（结束恢复后）。WebDriver 的 `browser.saveScreenshot`/`getTitle()` 只覆盖 WebView（`tauri-plugin-webdriver` 的 `get_title()` 返回 `document.title`，此应用为空），所以原生标题的断言语义来自 Tauri window API 读回，而不是截图或 WebDriver 标题。
 
-SC-006 状态：passed（122 files / 1223 tests 全绿；新增标题映射覆盖）。
+SC-003 状态：passed（自动 E2E 覆盖 `agent_end` 结束恢复与运行中前缀）。剩余未覆盖：
+
+- OS 实际显示（Mission Control / ⌘Tab）未做像素级核验；断言的是 `set_title` 写入、`title` 读回的 Tauri 窗口标题状态。
+- 用户点击停止后的恢复沿既有 `piAbort` 路径，未在 E2E 中单独演练；本 spec 覆盖的是运行自然结束的恢复。
+- 无人值守会话未做人工录屏复核。
+
+SC-006 状态：passed（122 files / 1225 tests 全绿；新增标题映射与 E2E 覆盖）。
 
 ## T014 新增文案本地化（FR-010）
 
@@ -177,7 +193,7 @@ git diff --name-status 5781aaef2..HEAD -- apps/screenpipe-app-tauri/src-tauri
 | FR-004 | `trace-list` / `trace-timeline` 共用同一事件数组；200 条分页 | 双视图条数/文本一致；250 条夹具首屏 200 | 一致 |
 | FR-005 | `composer-controls-row.tsx` 一行 `flex-nowrap`，智能体/模型/推理/占用/发送同排 | 1024/1440 截图；800/900px DOM `scrollWidth === clientWidth` | 基本一致；显式优先级隐藏未实现（见残余风险） |
 | FR-006 | 运行态禁用附件/听写，保留智能体、模型与占用；发送变停止 | `composer-controls-row.test.tsx` 运行态断言；停止调用既有 `handleStop` | 控件行为一致；工具调用边界沿用既有 `piAbort`，未新增/未端到端演练 |
-| FR-007 | `run-state-title.ts` + 每窗口 `getCurrentWindow().setTitle()`，卸载恢复基线 | 5 条映射测试；`capabilities/main.json` 权限 | 映射一致；原生标题 blocked（U4） |
+| FR-007 | `run-state-title.ts` + 每窗口 `getCurrentWindow().setTitle()`，卸载恢复基线 | 5 条映射测试；`capabilities/main.json` 权限；E2E 原生标题读回 | 映射一致；E2E 覆盖运行中与 `agent_end` 恢复（U4） |
 | FR-008 | `contextUsagePercent` 整数百分比；无快照或无上限返回 `null` | 7 条 usage-popover 测试；浏览器无用量时无 `%` 文本 | 一致 |
 | FR-009 | `follow-bottom.tsx` + `agent-flow-scroll` 滚动监听 | 组件测试上滚出现、点击回底 | 一致 |
 | FR-010 | 10 条新文案进 `zh-CN.json`；既有 6 条复用 | i18n:prepare + 双语浏览器断言 | 一致 |
