@@ -11,7 +11,7 @@
 | 字段 | 含义与本轮规则 |
 |---|---|
 | `id` | 稳定引用身份；修复/迁移不变，新装未配置项为 `local-ai` |
-| `provider` | Rust wire 已由 T004 改为 `Option<String>`：known/unknown 原样保留，缺失/null 为 None 且省略序列化，typed/plugin 保存证据见 acceptance §9.4；生成绑定待 T009。执行目标仍须补齐：未绑定旧项缺失/未知时待修复；完整有效绑定不因旧 provider 缺失/null/未知而失败。显式旧 Cloud/hosted alias 仍拒绝，有效 ACP 先分流 |
+| `provider` | 目标 wire 类型为 `Option<String>`：known/unknown 原样保留，缺失/null 为 None 且省略序列化。未绑定旧项缺失/未知时待修复；完整有效绑定不因旧 provider 缺失/null/未知而失败。显式旧 Cloud/hosted alias 仍拒绝，有效 ACP 先分流。当前 Rust 仍为 enum，此处为待补差目标 |
 | `connectionId` | 既有可选引用；绑定后 connection 是连接信息唯一来源。引用缺失/失效不能回退到旧字段或其他项 |
 | `model` | 对应连接内 `AIModelEntry.id`，必须存在且 `enabled=true`；不按套餐改为 `auto` |
 | `url`、`apiKey` | 遗留兼容字段/迁移输入；不覆盖已绑定连接。成功同批迁移后旧 `apiKey` 清空，`provider/url/model` 保留 |

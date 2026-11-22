@@ -106,3 +106,5 @@ sqlite:/
 
 # Generated release translation snapshot
 /.release-localization/
+.intent
+.archify

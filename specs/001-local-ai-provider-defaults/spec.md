@@ -9,7 +9,6 @@
 
 - **代码基线**：`3adbad2b958e74407e0b5bd8ec4604877180246d`。规格创建前，`AGENTS.md` 有未提交修改；`.claude/skills/speckit-*`、`.specify/`、`docs/sdd.md`、`docs/superpowers/plans/2026-11-17-spec-kit-sdd.md`、`scripts/spec-kit.test.ts` 和 `specs/` 为未跟踪的 SDD 接入资产。上述内容是当前流程环境，不是该提交已包含的文件；本轮不覆盖它们。创建时未发现应用运行时代码的未提交改动。
 - **所属阶段**：本地全开放版；为保留自选 Provider 的内置 AI 解除默认托管依赖。
-- **平台验收范围（2026-11-21，用户决定）**：本轮仅要求保证 macOS 平台，Windows/Linux 原生验证移出本轮验收范围，未验证不构成本轮阻塞，也不据此宣称其他平台通过。“所有桌面构建”仍包括 macOS 的 local-edition、普通构建及 managed 模式；T006 完整启动零副作用、T033/T034 真实桌面 E2E 和 T035 真实 capture 要求保持不变。
 - **覆盖模块**：桌面所有构建的 AI preset 默认值、读取与回填、配置校验和错误呈现，以及桌面 raw Pi 的模型配置准备与派发。代码位置包括 `apps/screenpipe-app-tauri/lib/hooks/use-settings.tsx`、`components/settings/ai-presets.tsx`、`lib/utils/ai-preset-connection.ts`、`src-tauri/src/store.rs` 和 `src-tauri/src/pi.rs`。Chat 与每日总结作为主要用户验收入口；Activity、首启总结、Workflow 与定时 Pipe 复用桌面 Pi 的入口也纳入托管拒绝验证，文件级范围见 plan。
 - **来源与前序规格**：
   - 本次用户要求：向本地 AI Infra 演进，保留自选 LLM Provider 的产品内分析，并通过现有接口供外部 Harness 使用；本轮仅落实其中的默认配置与托管回退行为。
