@@ -4017,17 +4017,6 @@ autoUpdatePipes?: boolean;
  */
 enhancedAI?: boolean;
 /**
- * Default-enabled on-demand remote diagnostic log requests.
- * Enterprise builds enforce remote log collection separately; this stored
- * value can be disabled by the user after the one-time default migration.
- */
-remoteLogCollectionEnabled?: boolean;
-/**
- * Account for an explicit enable; None uses the device-wide default.
- * An explicit account binding must match the current user; None uses the device default.
- */
-remoteLogCollectionUserId?: string | null;
-/**
  * Timeline overlay mode: "fullscreen" (floating panel above everything) or
  * "window" (normal resizable window with title bar).
  */
