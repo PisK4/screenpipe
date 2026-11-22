@@ -387,9 +387,6 @@ control it via the storage settings panel.
 ### Third-party sharing
 The MCP server talks to the configured Screenpipe API endpoint for tool calls
 and does not contact Anthropic or send recorded content to Screenpipe's servers.
-If you choose to enable optional cloud features inside the Screenpipe
-app itself (e.g. cloud sync, cloud AI), those are governed by the
-Screenpipe app's privacy policy, not this MCP server's data flow.
 
 ### Retention
 The MCP server has no persistent state. The data your Screenpipe app
