@@ -189,6 +189,72 @@ export function prepareE2EDataRoot(
     createdAt: new Date().toISOString(),
   };
   writeFileSync(resolve(root, E2E_OWNERSHIP_FILE), JSON.stringify(marker));
+  seedLegacyAgentStoreIfRequested(root);
+}
+
+/**
+ * 024 升级 E2E：在应用启动前写入一份「没有 aiAgents」的旧格式 store 与旧
+ * `chats/`。只在显式 opt-in 且本轮刚清空数据根时写入，避免覆盖真实状态或
+ * 影响其它 spec。夹具内容与 `store.rs` 的 `legacy_agent_store_fixture` 对齐。
+ */
+function seedLegacyAgentStoreIfRequested(root: string): void {
+  if (process.env.SCREENPIPE_E2E_SEED_LEGACY_AGENT_STORE !== '1') return;
+  const storePath = resolve(root, 'store.bin');
+  if (fileExists(storePath)) {
+    throw new Error('Refusing to overwrite store.bin while seeding the legacy agent store.');
+  }
+  const legacySettings = {
+    aiPresets: [{ id: 'legacy-agent', prompt: 'old' }],
+    aiConnections: [
+      {
+        id: 'conn-openai',
+        name: 'OpenAI',
+        vendor: 'openai',
+        protocol: 'openai-completions',
+        endpoint: 'https://api.example.test/v1',
+        apiKey: 'e2e-key',
+        models: [{
+          id: 'gpt-x',
+          enabled: true,
+          maxTokens: 2048,
+          maxContextChars: 32000,
+          source: 'manual',
+        }],
+        createdAt: '2026-01-02T03:04:05.000Z',
+      },
+      {
+        id: 'conn-anthropic',
+        name: 'Claude',
+        vendor: 'anthropic',
+        protocol: 'anthropic-messages',
+        endpoint: 'https://api.example.test',
+        apiKey: null,
+        models: [{ id: 'claude-y', enabled: false }],
+        createdAt: null,
+      },
+    ],
+    uiLocale: 'zh-CN',
+    uiLocalizationEnabled: false,
+    keepSearchAvailableAfterQuit: true,
+    disableAudio: true,
+    videoQuality: 'max',
+    usePiiRemoval: true,
+    showScreenpipeShortcut: 'Alt+Shift+S',
+    disabledShortcuts: ['open-chat', 'toggle-timeline'],
+    chatHistory: {
+      conversations: [{ id: 'old-chat' }],
+      historyEnabled: true,
+    },
+  };
+  writeFileSync(
+    storePath,
+    JSON.stringify({ settings: legacySettings }, null, 2) + '\n',
+  );
+  mkdirSync(resolve(root, 'chats'), { recursive: true });
+  writeFileSync(
+    resolve(root, 'chats', 'legacy-chat.json'),
+    JSON.stringify({ id: 'old-chat', title: 'Legacy chat', messages: [] }, null, 2) + '\n',
+  );
 }
 
 // WDIO 在网关写账本前认领；已准备的根须显式 preserve，不能再次 fresh 清空。

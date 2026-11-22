@@ -55,6 +55,7 @@
 - [ ] T016 运行全量回归并与 T001 基线比对：`cd apps/screenpipe-app-tauri && TZ=UTC bun run test:vitest`；根目录 `cargo test --workspace --exclude screenpipe-rfdetr-mlx`。失败清单不得新增，对应 SC-004、SC-005。
   - 状态：vitest 与全量 workspace 已运行，结果写入 acceptance T016；但 T001 的改名前 Rust 基线缺失，「失败清单不得新增」无法严格比对，按未完成保留。
 - [ ] T017 若准备 PR（本轮未提交、未开 PR；按「只有用户要求时才提交推送」保留待办）：把 T001、T010、T013、T014、T016 的精确命令与结果从 `specs/024-agent-terminology/acceptance.md` 摘入 PR 正文；提交/推送按用户授权单独执行。
+- [x] T018 真实 App 升级 E2E：E2E 启动器在应用启动前写入旧格式 store（无 `aiAgents`，含 `aiPresets`/`aiConnections`/`chatHistory`）与旧 `chats/`，断言 `store.pre-agent.bin`、旧键移除、`chats.pre-agent/`、`chatHistory.conversations` 清空且 `historyEnabled` 保留、`preAgentChatsCleanup=done`；结果写入 `acceptance.md` U6，对应 FR-009、FR-012、FR-013、FR-014、SC-002、SC-006。
 
 ## Dependencies & Execution Order
 

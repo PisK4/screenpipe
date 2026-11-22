@@ -221,6 +221,28 @@ git grep -n "ai_agent:\|pipe agents" -- crates/screenpipe-core/assets/skills/scr
 # 两条 SKILL.md 均为 pipe agents + ai_agent: 示例；无 preset:
 ```
 
+## U6 真实 App 升级 E2E（T018，FR-009/FR-012/FR-013/FR-014）
+
+E2E 启动器在应用启动前向本轮隔离数据根写入旧格式 `store.bin`（解密后 JSON 没有 `aiAgents`，含 1 条 `aiPresets`、2 条 `aiConnections`、`chatHistory.conversations` 与 `historyEnabled`）和旧 `chats/legacy-chat.json`。写入只在本轮数据根刚创建且
+`SCREENPIPE_E2E_SEED_LEGACY_AGENT_STORE=1` 时发生，不影响其它 spec，也没有产品测试后门。
+
+```bash
+cd apps/screenpipe-app-tauri
+SCREENPIPE_E2E_SEED_LEGACY_AGENT_STORE=1 \
+  bun run test:e2e -- --spec e2e/specs/agent-store-upgrade.spec.ts
+# exit 0；2 passing (7.5s)
+```
+
+断言：
+
+- `store.pre-agent.bin` 存在，内容仍是旧格式：`aiPresets` 1 条、`aiConnections` 2 条、`chatHistory.conversations` 含旧会话；备份是升级前原文。
+- 运行中的应用设置里 `aiPresets` / `defaultPreset` / `activitiesAiPresetId` / `enterpriseAiPresetPolicy` 均不存在；`aiAgents` 至少含 `local-ai`。
+- 两条 `aiConnections` 的 ID 顺序不变；`chatHistory.conversations == []` 且 `historyEnabled == true`；`preAgentChatsCleanup == "done"`；`usePiiRemoval`、`disabledShortcuts` 保留。
+- 旧聊天文件已移动到 `chats.pre-agent/legacy-chat.json`，`chats/legacy-chat.json` 不存在；未生成 `store.pre-agent.2.bin`（没有二次备份）。
+- 录制质量 `videoQuality` 不在断言内：真实启动的 tier 默认值会覆盖它，这与升级契约无关（Rust 函数级测试仍断言升级函数本身不碰录制字段）。
+
+这一步补上了此前「真实 App 端到端升级未执行」的缺口；仍在 Rust 测试边界覆盖的是加密 store 的系统 keychain 取钥步骤。
+
 ## SC 对照
 
 | SC | 结果 |
@@ -264,9 +286,9 @@ git grep -n "ai_agent:\|pipe agents" -- crates/screenpipe-core/assets/skills/scr
 1. **改名前 Rust 基线缺失**：T001 的 `cargo test -p screenpipe-core`、`cargo test -p screenpipe-engine` 未在改名前运行。事后无法回到同一干净状态补测；T016 的 Rust 比对因此只能按失败原因相关性判断。
 2. **encrypted store 的 keychain 取钥未测**：加密/解密（vault crypto）与升级组合已用临时密钥覆盖；`decrypt_store_file` 从系统 keychain 取钥无法在测试中注入，这一步不覆盖。
 3. **真实 HTTP 服务与 curl 未执行**：HTTP 契约已用进程内 Axum Router 验证；未以隔离数据根启动引擎 HTTP 服务（会进入采集/设备路径）。
-4. **真实 App 端到端升级未执行**：同上；升级逻辑以临时目录测试覆盖。
+4. ~~**真实 App 端到端升级未执行**~~：已由 T018（U6）在真实 App + 隔离数据根上覆盖，不再列为未执行。
 5. **ffmpeg 9 环境不兼容（未在基线复现）**：`compaction_encoder_test` 1 条、`frame_locator_test` 4 条、`video_utils_test` 1 条均因 `ffmpeg 9.0.1` 不再识别 `-vsync` 而失败（`Unrecognized option 'vsync'`；`ffmpeg -hide_banner -h | grep -c vsync` = 0）。`endpoint_test` 的 2 条（404/500）走帧提取路径，疑同源但未单独复跑确认。024 未修改这些测试或编码逻辑，但缺改名前复现，只能判定为「与本轮改动无关的环境问题」，不写成已证实的基线失败。
-6. **真实 App E2E 未跑**：本 feature 只做浏览器 mock 与单元/集成测试，未演练真实 App 的旧存储升级。共享分支后续为 023 的验证构建过 E2E 二进制并跑通 29 条既有 spec，但那些 spec 不包含 024 的升级路径，不能替代本项。
+6. **真实 App E2E**：T018 已新增并跑通旧存储升级 E2E（U6）。该 spec 需要显式 `SCREENPIPE_E2E_SEED_LEGACY_AGENT_STORE=1` 单独运行；默认全量 E2E 不会自动覆盖旧 store 路径。
 7. **全量 workspace 的其他失败**：`credential_readers_resolve_the_existing_os_vault_key` 与 `full_router_exposes_openapi_and_private_axum_routes` 为基线既有；`audio_manager...reopen` 单独重跑通过，判定为并行 DB 所有权 flake；`e2e::test_rapid_app_switching_stress` 因前台/无障碍焦点超时失败。详细清单见 T016。
 ## 分支与集成状态（2026-11-22 追加）
 
