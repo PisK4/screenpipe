@@ -80,7 +80,7 @@ DOM 断言（两种宽度）：
 - 控制行以 `[container-type:inline-size]` 作为查询容器；`data-composer-priority="secondary"`（worktree、听写）在 `≤480px` 隐藏，`data-composer-priority="tertiary"`（ACP 权限）在 `≤400px` 隐藏，`app/globals.css` 中为 `display: none`。
 - 浏览器内强制行宽并读取 wrapper 的计算样式：520px → secondary/tertiary 均为 `contents`；450px → secondary 为 `none`、tertiary 为 `contents`、听写按钮不可见、智能体/模型仍显示；350px → 两者均为 `none`；恢复宽度后均为 `contents`，`scrollWidth === clientWidth`（901/901），横向滚动为 false。该 mock 的 ACP 权限选择器没有 session config，`tertiary` wrapper 内没有实际按钮，所以 450px 截图不能视觉证明 ACP 控件被隐藏；`tertiary` 规则由 350px 的 `display: none` 断言和组件单测覆盖。
 - 运行态（`isStreaming`）：行标记 `data-run-state="running"`，附件按钮、worktree 徽标、ACP 权限触发器与听写禁用；智能体/模型选择与上下文占用保持可用，发送键切换为 `Stop reply`。`composer-controls-row.test.tsx` 新增 `disables secondary controls and keeps the model surface while streaming`；`acp-permission-selector.test.tsx` 新增 `disables the trigger while a run owns the conversation` 与 `closes an open permission menu when a run starts`（运行开始时收起已打开的菜单，选项按钮同时受 `disabled` 约束，`apply` 内也有早退保护）。
-- 运行态视觉未在浏览器 mock 中截取：mock 没有把会话强制置为 streaming 的钩子；运行态布局、禁用项与停止按钮由上述单测断言。真实 Provider 的中止/持久化边界未做端到端演练（not-run）；本次未修改 `handleStop → piAbort` 的既有停止语义。
+- 运行态视觉未在浏览器 mock 中截取：mock 没有把会话强制置为 streaming 的钩子；运行态布局、禁用项与停止按钮由上述单测断言。真实 Stop 路径的端到端演练由 T021 补充（见 U4）；本次未修改 `handleStop → piAbort` 的既有停止语义。
 
 回归命令与结果：
 
@@ -92,7 +92,7 @@ bun run typecheck
 # exit 0
 ```
 
-状态：passed（布局、容器收起、无用量与运行态单测）；运行态中止的端到端演练 not-run。
+状态：passed（布局、容器收起、无用量与运行态单测）；运行态中止的端到端演练见 T021。
 
 ### U4 窗口标题（SC-003/SC-006）
 
@@ -100,7 +100,7 @@ bun run typecheck
 - `src-tauri/capabilities/main.json` 已包含 `core:window:allow-set-title`；前端在 `isStreaming`/会话标题变化时调用 `getCurrentWindow().setTitle()`，失败静默降级，卸载时恢复基线标题。
 - 原生标题自动验证（T019）：`e2e/specs/chat-window-title-run-state.spec.ts`，英文与中文两个用例，均在 WebView 内通过 `__TAURI_INTERNALS__.invoke("plugin:window|title", { label: "home" })` 读回原生标题：
   - 英文用例：seed 后先跑完一轮，让会话标题从占位 `E2e` 稳定为消息文本 `E2E run-state window title`；第一轮覆盖 `Running · E2e`，第二轮覆盖运行中 `Running · E2E run-state window title` 与 `agent_end` 后恢复同值。
-  - 中文用例：`pinUiLocale("zh-CN")` 后等待 UI 出现「设置」，新会话运行中读回 `运行中 · E2e`，结束后恢复为派生的 `E2E run-state window title`。这里存在文案偏差：规格 FR-007/SC-003 明确写「进行中」，实现复用了既有 `Running` 字典值「运行中」（`scripts/i18n/catalogs/zh-CN.json:3939`）；本轮没有改全局 `Running` 翻译，以免影响其他界面。若要求逐字符合规格，应为窗口标题单独建源文案。
+  - 中文用例：`pinUiLocale("zh-CN")` 后等待 UI 出现「设置」，新会话运行中读回 `进行中 · E2e`，结束后恢复为派生的 `E2E run-state window title`。早期实现复用了全局 `Running`（译文「运行中」），T020 已改为窗口标题独立源文案 `In progress`（zh-CN「进行中」），不再影响其它界面。
 - 命令与结果（退出码直接取自命令，不经管道）：
 
   ```bash
@@ -119,18 +119,37 @@ bun run typecheck
 - E2E TypeScript：`bun x tsc -p e2e/tsconfig.json --noEmit` 目前有既有错误（`Bun` 类型缺失及若干历史 spec），不能作为全量门禁；新增 spec 与改动 helper 用等价的单文件 tsc 配置检查 exit 0。
 - 证据：`evidence/u4-window-title-running.png`（英文运行态断言命中时）、`evidence/u4-window-title-restored.png`（英文结束恢复后）、`evidence/u4-window-title-zh-running.png`（中文运行态断言命中时）。WebDriver 的 `browser.saveScreenshot`/`getTitle()` 只覆盖 WebView（`tauri-plugin-webdriver` 的 `get_title()` 返回 `document.title`，此应用为空），所以原生标题的断言语义来自 Tauri window API 读回，而不是截图或 WebDriver 标题。
 
-SC-003 状态：部分通过（partially passed），不能整项标为 passed。
-
 已验证：
 
-- Tauri 窗口标题状态：英文 `Running · <会话标题>`、中文 `运行中 · <会话标题>`，以及 `agent_end` 自然结束后的恢复（E2E；中文文案见上面的偏差说明）。
+- Tauri 窗口标题状态：英文 `In progress · <会话标题>`、中文 `进行中 · <会话标题>`，以及 `agent_end` 自然结束后的恢复（E2E）。
+- OS 层可见性：`osascript`/System Events 读取 `screenpipe*` 进程的原生窗口标题，运行中读到 `In progress · <标题>`，结束后回到会话标题且不再包含运行前缀（T020；中文文案由 Tauri 标题用例覆盖）。
+- 会话切换：运行中切到另一个会话，标题立即复位为目标会话标题；后台会话的 `agent_end` 不覆盖前台标题（T020）。
+- Stop 恢复：真实 Pi 子进程 + 本地 mock model server + 真实 Chat 发送路径，点击 Stop 后 3 秒内标题恢复（T021）。
 - 标题映射单测与 `core:window:allow-set-title` 权限。
 
-未验证：
+剩余限制：
 
-- 规格要求 Mission Control / ⌘Tab 可见；未做 OS 像素级核验，断言的是 `set_title` 写入、`title` 读回的 Tauri 窗口标题状态。
-- 规格要求点击停止后 3 秒内恢复；E2E 未演练停止路径，只覆盖运行自然结束的恢复。
+- OS 证据是 System Events 读回的原生窗口标题（窗口管理器/⌘Tab 使用的同一属性），没有对 Mission Control 做像素级截图。
 - 无人值守会话未做人工录屏复核。
+
+SC-003 状态：passed（OS 层标题读回、运行中/结束恢复、切换会话复位、Stop 后 3 秒恢复；未做 Mission Control 像素截图）。
+
+### T020/T021 收口命令与结果
+
+```bash
+cd apps/screenpipe-app-tauri
+bun run test:e2e -- --spec e2e/specs/chat-window-title-run-state.spec.ts
+# exit 0；4 passing (33.8s)
+#   ✓ 合成运行中显示 In progress · <标题>，agent_end 恢复
+#   ✓ System Events 原生窗口列表读到运行中标题与恢复后的标题
+#   ✓ 运行中切换会话复位，后台结束不覆盖前台
+#   ✓ 中文运行中显示 进行中 · <标题>，结束后恢复
+#   无辅助功能权限时 OS 用例 skip，不退化为 WebView 截图
+
+bun run test:e2e -- --spec e2e/specs/chat-window-title-stop-recovery.spec.ts
+# exit 0；1 passing (32.6s)
+#   ✓ 运行中点击 Stop，3 秒内恢复会话标题
+```
 
 SC-006 状态：passed（122 files / 1226 tests 全绿；新增标题映射与 E2E 覆盖）。
 
@@ -203,7 +222,7 @@ git diff --name-status 5781aaef2..HEAD -- apps/screenpipe-app-tauri/src-tauri
 | FR-004 | `trace-list` / `trace-timeline` 共用同一事件数组；200 条分页 | 双视图条数/文本一致；250 条夹具首屏 200 | 一致 |
 | FR-005 | `composer-controls-row.tsx` 一行 `flex-nowrap`，智能体/模型/推理/占用/发送同排 | 1024/1440 截图；800/900px DOM `scrollWidth === clientWidth` | 基本一致；显式优先级隐藏未实现（见残余风险） |
 | FR-006 | 运行态禁用附件/听写，保留智能体、模型与占用；发送变停止 | `composer-controls-row.test.tsx` 运行态断言；停止调用既有 `handleStop` | 控件行为一致；工具调用边界沿用既有 `piAbort`，未新增/未端到端演练 |
-| FR-007 | `run-state-title.ts` + 每窗口 `getCurrentWindow().setTitle()`，卸载恢复基线 | 5 条映射测试；`capabilities/main.json` 权限；E2E 原生标题读回 | 映射一致；E2E 覆盖运行中与 `agent_end` 恢复；中文文案与规格有偏差、OS/停止未验证，SC-003 部分通过（U4） |
+| FR-007 | `run-state-title.ts` + 每窗口 `getCurrentWindow().setTitle()`，卸载恢复基线 | 5 条映射测试；`capabilities/main.json` 权限；E2E 原生标题读回 + System Events OS 层读回 + Stop 恢复 | 一致；中文「进行中」、OS 可见性、切换会话复位与 Stop 后 3 秒恢复均已验证（U4，T020/T021） |
 | FR-008 | `contextUsagePercent` 整数百分比；无快照或无上限返回 `null` | 7 条 usage-popover 测试；浏览器无用量时无 `%` 文本 | 一致 |
 | FR-009 | `follow-bottom.tsx` + `agent-flow-scroll` 滚动监听 | 组件测试上滚出现、点击回底 | 一致 |
 | FR-010 | 10 条新文案进 `zh-CN.json`；既有 6 条复用 | i18n:prepare + 双语浏览器断言 | 一致 |
@@ -212,8 +231,8 @@ git diff --name-status 5781aaef2..HEAD -- apps/screenpipe-app-tauri/src-tauri
 
 - `tasks.md` T008 原先写 `lib/chat/message-rendering.ts`，实际挂载点是 `components/chat/standalone/message-content.tsx`（`standalone-chat.tsx` 的消息渲染器）；已按实现更正任务文本，`plan.md` 的「standalone/*（消息渲染调用点）」本就一致。
 - FR-005 的「按优先级隐藏次要项」没有写成断点显式隐藏；当前是 `flex-nowrap + overflow-x-clip + 智能体选择器可收缩`。在支持的最小窗口 800×600（`src-tauri/src/window/show.rs:815`）下实测 6 个控件仍全部可见且无横向滚动；更窄或 ACP 额外控件同时出现时存在被裁切的风险，未验证。
-- FR-006 的停止边界没有新增代码；`handleStop → piAbort` 是既有路径，本切片只保证运行态按钮进入该路径。真实 Provider 中止与持久化不中断未做端到端演练（not-run）。
-- FR-007 的「按窗口维护 run-state 所有权」以每个窗口各自 `setTitle` 与其基线标题恢复实现，没有跨窗口所有权表；后台窗口不会改写前台窗口标题。切换会话时的实时复位未做端到端演练（not-run）。
+- FR-006 的停止边界没有新增代码；`handleStop → piAbort` 是既有路径，本切片只保证运行态按钮进入该路径。T021 已用真实 Pi + mock model server 验证 Stop 后标题恢复；「持久化不中断」由既有 piAbort 路径承担，本轮未单独断言落盘完整性。
+- FR-007 的「按窗口维护 run-state 所有权」以每个窗口各自 `setTitle` 与其基线标题恢复实现，没有跨窗口所有权表；后台窗口不会改写前台窗口标题。T020 已验证同窗口运行中切换会话的复位与后台 `agent_end` 不覆盖前台标题。
 
 状态：passed（三项硬约束与需求映射核对完成）；文档已更正 1 处路径，残余风险如上。
 
