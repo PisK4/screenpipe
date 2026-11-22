@@ -390,6 +390,7 @@ function renderLifecycleSelection(
   initialAgent: any,
   initialAgents: any[],
   userToken: string | null = null,
+  boundAgentId?: string,
 ) {
   return renderHook(
     ({ agents }: { agents: any[] }) => {
@@ -399,6 +400,7 @@ function renderLifecycleSelection(
         setActiveAgent,
         aiAgents: agents,
         aiConnections: [testConnection] as any,
+        boundAgentId,
         isSettingsLoaded: true,
         shouldFreezeAgentSelection: false,
         userToken,
@@ -450,6 +452,22 @@ describe("fail-closed agent selection", () => {
     expect(result.current.disabledReason).toBe("No agent selected");
     // 失效 ID 被保留，等待用户显式修复；不能静默覆盖成默认项。
     expect(storage.get(ACTIVE_AI_AGENT_STORAGE_KEY)).toBe("deleted");
+  });
+
+  it("shows the removed agent id for a fixed conversation without reassigning", async () => {
+    const { result } = renderLifecycleSelection(
+      configuredAgent,
+      [configuredAgent],
+      null,
+      "deleted-agent",
+    );
+
+    await waitFor(() =>
+      expect(result.current.disabledReason).toContain("deleted-agent"),
+    );
+    expect(result.current.disabledReason).toContain("removed");
+    expect(result.current.hasValidModel).toBe(false);
+    expect(result.current.canChat).toBe(false);
   });
 
   it("restores a valid saved selection", async () => {

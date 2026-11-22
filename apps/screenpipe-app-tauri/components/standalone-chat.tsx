@@ -769,6 +769,11 @@ export function StandaloneChat({
   const splitChatId = useChatStore((state) => state.splitChatId);
   const splitChatPosition = useChatStore((state) => state.splitChatPosition);
   const paneTitle = useChatStore((state) => state.sessions[conversationId ?? ""]?.title);
+  // 固定绑定会话的智能体 ID：删除后用于只读展示「智能体已移除」。
+  const conversationBoundAgentId = useChatStore((state) => {
+    const session = state.sessions[conversationId ?? ""];
+    return session?.agentBinding === "fixed" ? session.agentId : undefined;
+  });
   const splitSession = useChatStore((state) => state.sessions[state.splitChatId ?? ""]);
   // A file read started in the secondary pane can finish after promotion.
   // Keep that session's foreground attachment state in sync with the result.
@@ -1168,6 +1173,7 @@ export function StandaloneChat({
     aiAgents: chatAiAgents,
     aiConnections: settings.aiConnections,
     chatDefaultAgentId: settings.chatDefaultAgentId,
+    boundAgentId: conversationBoundAgentId,
     isSettingsLoaded,
     shouldFreezeAgentSelection: Boolean(activePipeExecution),
     userToken: settings.user?.token,

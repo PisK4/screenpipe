@@ -59,6 +59,8 @@ interface UsePiSessionLifecycleOptions {
   aiConnections: AIConnection[] | undefined;
   /** 显式默认对话智能体；undefined 表示旧设置尚未初始化。 */
   chatDefaultAgentId?: string | null;
+  /** 当前会话固定绑定的智能体 ID；指向已删除项时只读展示旧 ID。 */
+  boundAgentId?: string;
   isSettingsLoaded: boolean;
   shouldFreezeAgentSelection: boolean;
   userToken: string | null | undefined;
@@ -125,6 +127,7 @@ export function usePiSessionLifecycle({
   aiAgents,
   aiConnections,
   chatDefaultAgentId,
+  boundAgentId,
   isSettingsLoaded,
   shouldFreezeAgentSelection,
   userToken,
@@ -330,9 +333,15 @@ export function usePiSessionLifecycle({
     [activeAgent, aiConnections, message],
   );
   const isAcpAgent = activeAgent?.provider === "acp";
-  const hasValidModel = isAcpAgent
-    ? Boolean(activeAgent?.acpAgent?.id?.trim())
-    : connectionResolution?.ok === true;
+  // 固定绑定指向已删除智能体：会话保留旧 ID，只读展示，不自动改派。
+  const boundAgentRemoved = Boolean(
+    boundAgentId && !(aiAgents ?? []).some((agent) => agent.id === boundAgentId),
+  );
+  const hasValidModel = boundAgentRemoved
+    ? false
+    : isAcpAgent
+      ? Boolean(activeAgent?.acpAgent?.id?.trim())
+      : connectionResolution?.ok === true;
   // 旧 Screenpipe Cloud（screenpipe-cloud / pi）保留在设置里供修复，
   // 但登录不能让它恢复执行；必须显式改选其他连接。
   const needsConnectionRepair = isHostedScreenpipeProvider(activeAgent?.provider);
@@ -343,6 +352,12 @@ export function usePiSessionLifecycle({
 
   const disabledReason = (() => {
     if (!hasAgents) return ui("No AI agents configured");
+    if (boundAgentRemoved) {
+      return ui(
+        'This agent was removed ({id}). Choose an agent to start a new chat.',
+        { id: boundAgentId },
+      );
+    }
     if (!activeAgent) return ui("No agent selected");
     if (needsConnectionRepair) {
       return ui("Screenpipe Cloud is no longer available. Select an AI connection to repair this agent.");
