@@ -166,7 +166,7 @@ pub async fn handle_login_command() -> anyhow::Result<()> {
 ///
 /// Removes `settings.user.token` and any legacy `state.settings.user.token` so
 /// both the CLI and the desktop app agree the user is signed out. Leaves all
-/// other settings (AI presets, recording prefs, onboarding flags, etc.) intact.
+/// other settings (AI agents, recording prefs, onboarding flags, etc.) intact.
 pub async fn handle_logout_command() -> anyhow::Result<()> {
     let data_dir = screenpipe_core::paths::default_screenpipe_data_dir();
     let had_cloud_token = current_cloud_token(&data_dir).await.is_some();

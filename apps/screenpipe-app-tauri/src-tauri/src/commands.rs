@@ -525,7 +525,7 @@ pub fn get_cloud_token() -> Option<String> {
 /// users who signed in AFTER the engine started would stay on the
 /// gateway's anonymous tier (allowed_models = haiku/gemini only) on
 /// every pipe run, surfacing as `403 "model_not_allowed"` for any
-/// Sonnet/Opus preset even with an active Pro subscription. Logout +
+/// Sonnet/Opus agent even with an active Pro subscription. Logout +
 /// log-in from the webview alone does NOT restart the sidecar, which
 /// is why the previous user-facing workaround was "fully quit the
 /// app from the tray."

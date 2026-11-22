@@ -14,7 +14,7 @@ import {
 } from "react";
 import { emit, listen } from "@tauri-apps/api/event";
 import { ChatConversation } from "@/lib/hooks/use-settings";
-import { titleCreatedByAI } from "@/lib/utils/generate-title-with-preset";
+import { titleCreatedByAI } from "@/lib/utils/generate-title-with-agent";
 import { isPendingAgentActionMessage } from "@/lib/chat/message-rendering";
 import {
   deriveFallbackConversationTitle,
@@ -27,7 +27,7 @@ import {
   getCachedBrowserStateEntry,
   resolveNewestBrowserState,
 } from "@/lib/browser-state-cache";
-import { commands, type AIPreset } from "@/lib/utils/tauri";
+import { commands, type AIAgent } from "@/lib/utils/tauri";
 import {
   saveConversationFile,
   loadConversationFile,
@@ -105,11 +105,13 @@ interface UseChatConversationsOpts {
   attachedDocsRef?: MutableRefObject<any[]>;
   pendingDocsRef?: MutableRefObject<any[]>;
   settings: any;
-  selectedPreset?: AIPreset | null;
-  selectedPresetRef?: MutableRefObject<AIPreset | undefined | null>;
+  selectedAgent?: AIAgent | null;
+  selectedAgentRef?: MutableRefObject<AIAgent | undefined | null>;
   inlineHistoryEnabled?: boolean;
-  resolveConversationPreset?: (conversation: ChatConversation | ConversationMeta) => Promise<AIPreset | undefined>;
-  onRestorePreset?: (preset: AIPreset) => void;
+  resolveConversationAgent?: (conversation: ChatConversation | ConversationMeta) => Promise<AIAgent | undefined>;
+  onRestoreAgent?: (agent: AIAgent) => void;
+  /** 普通入口新建对话时切换到显式默认智能体；从智能体页发起时由调用方另设。 */
+  onNewConversationAgent?: () => void;
 }
 
 interface SaveConversationOptions {
@@ -171,13 +173,13 @@ export function useChatConversations(opts: UseChatConversationsOpts) {
     attachedDocsRef,
     pendingDocsRef,
     settings,
-    selectedPreset,
+    selectedAgent,
     inlineHistoryEnabled = true,
   } = opts;
-  const getSelectedPreset = () =>
-    opts.selectedPresetRef && opts.selectedPresetRef.current !== undefined
-      ? (opts.selectedPresetRef.current ?? null)
-      : opts.selectedPreset;
+  const getSelectedAgent = () =>
+    opts.selectedAgentRef && opts.selectedAgentRef.current !== undefined
+      ? (opts.selectedAgentRef.current ?? null)
+      : opts.selectedAgent;
   const componentUnmountedRef = useRef(false);
   const currentMessagesRef = useRef(messages);
   // Keep cross-window listeners mounted while chats switch. Re-registering
@@ -699,15 +701,16 @@ export function useChatConversations(opts: UseChatConversationsOpts) {
     const firstUserMsg = msgs.find((m) => (
       m.role === "user" && !isInjectedTitleSourcePrompt(m.content)
     ));
+    const hasUserMessage = Boolean(firstUserMsg);
     const fallbackTitle = deriveFallbackConversationTitle(firstUserMsg);
     const existingTitle = existing?.title?.trim() || null;
     const computedLastUserMessageAt = newestUserMessageTimestamp(msgs);
 
-    const currentPreset = getSelectedPreset();
-    const hasValidPreset =
-      currentPreset &&
-      currentPreset.provider &&
-      currentPreset.model?.trim();
+    const currentAgent = getSelectedAgent();
+    const hasValidAgent =
+      currentAgent &&
+      currentAgent.provider &&
+      currentAgent.model?.trim();
 
     const existingSource = existing?.titleSource;
     const existingLooksFallback = isFallbackLikeTitle(
@@ -758,7 +761,7 @@ export function useChatConversations(opts: UseChatConversationsOpts) {
       !turnIsActive &&
       titleSource === "fallback" &&
       rawContent &&
-      hasValidPreset &&
+      hasValidAgent &&
       !aiTitleAttempted.has(convId)
     ) {
       aiTitleAttempted.add(convId);
@@ -767,11 +770,11 @@ export function useChatConversations(opts: UseChatConversationsOpts) {
       // The user picked that agent's own provider deliberately (a privacy /
       // account boundary), so shipping the first prompt to a non-ACP default
       // (e.g. Screenpipe Cloud) to make a "smart" title would silently leak it.
-      // Keep currentPreset — titleCreatedByAI is a no-op for ACP presets — so
+      // Keep currentAgent — titleCreatedByAI is a no-op for ACP agents — so
       // an ACP chat keeps its local fallback title (deriveFallbackConversation-
       // Title). This matches how other ACP clients (e.g. Zed) title threads
       // locally; the user can still rename manually.
-      const titlePreset = currentPreset;
+      const titleAgent = currentAgent;
 
       // Generate title in background (non-blocking)
       // Pass the full raw user message — the AI can parse wrapper tags
@@ -780,7 +783,7 @@ export function useChatConversations(opts: UseChatConversationsOpts) {
         try {
           const aiTitle = await titleCreatedByAI(
             rawContent,
-            titlePreset,
+            titleAgent,
             settings?.aiConnections ?? [],
             settings?.user?.token ?? null,
             async (partial) => {
@@ -974,9 +977,22 @@ export function useChatConversations(opts: UseChatConversationsOpts) {
           ...(typeof lastViewedAt === "number" ? { lastViewedAt } : {}),
         };
       })()),
-      // Persist the preset ID so the model selection survives app restart
-      // and is restored when switching between chats.
-      ...(currentPreset?.id ? { presetId: currentPreset.id } : existing?.presetId ? { presetId: existing.presetId } : {}),
+      // 固定绑定：首条用户消息写入 agentId + agentBinding，之后任何保存都
+      // 不再用当前选择覆盖。未绑定的草稿/导入会话仍保留旧语义。
+      ...(existing?.agentBinding === "fixed" && existing.agentId
+        ? { agentId: existing.agentId, agentBinding: "fixed" as const }
+        : hasUserMessage && (existing?.agentId ?? currentAgent?.id)
+          ? {
+              agentId: existing?.agentId ?? currentAgent?.id,
+              agentBinding: "fixed" as const,
+            }
+          : {
+              ...(currentAgent?.id
+                ? { agentId: currentAgent.id }
+                : existing?.agentId
+                  ? { agentId: existing.agentId }
+                  : {}),
+            }),
     };
 
     // Mirror the final messages into the in-memory chat-store BEFORE
@@ -1035,6 +1051,12 @@ export function useChatConversations(opts: UseChatConversationsOpts) {
           // file to disk but never clears draft:true in the store — so the
           // chat appears on refresh (file exists) but not in the live sidebar.
           draft: false,
+          // 固定绑定必须同步进内存：选择器用 sessions[id].agentBinding
+          // 判断是否允许改派；只写磁盘会让首次发送后仍可改选当前会话。
+          ...(conversation.agentId ? { agentId: conversation.agentId } : {}),
+          ...(conversation.agentBinding === "fixed"
+            ? { agentBinding: "fixed" as const }
+            : {}),
           ...(conversation.lastUserMessageAt
             ? { lastUserMessageAt: conversation.lastUserMessageAt }
             : {}),
@@ -1288,8 +1310,8 @@ export function useChatConversations(opts: UseChatConversationsOpts) {
     //     the panel's mirrored copy back over the writer's accumulator
     //     would be a regression (lossy round-trip via React state).
     if (outgoingSid && store.sessions[outgoingSid]) {
-      const outgoingPresetId = getSelectedPreset()?.id;
-      if (outgoingPresetId) store.actions.patch(outgoingSid, { presetId: outgoingPresetId });
+      const outgoingAgentId = getSelectedAgent()?.id;
+      if (outgoingAgentId) store.actions.patch(outgoingSid, { agentId: outgoingAgentId });
       const outgoingKind = store.sessions[outgoingSid].kind;
       if (outgoingKind !== "pipe-watch") {
         store.actions.snapshotSession(outgoingSid, {
@@ -1560,24 +1582,21 @@ export function useChatConversations(opts: UseChatConversationsOpts) {
 
     // Resolve before exposing the incoming composer: imported chats must not
     // briefly send through the previous conversation's provider.
-    let restoredPreset: AIPreset | undefined;
-    if (opts.resolveConversationPreset) {
+    let restoredAgent: AIAgent | undefined;
+    if (opts.resolveConversationAgent) {
       const session = useChatStore.getState().sessions[conv.id];
-      restoredPreset = await opts.resolveConversationPreset({
+      restoredAgent = await opts.resolveConversationAgent({
         ...conv,
         ...(persisted ?? {}),
         importedFrom: persisted?.importedFrom ?? session?.importedFrom ?? conv.importedFrom,
         messages: messagesForPanel as ChatConversation["messages"],
-        presetId: session?.presetId ?? persisted?.presetId ?? conv.presetId,
+        agentId: session?.agentId ?? persisted?.agentId ?? conv.agentId,
       });
       if (!isLatestRequest()) return;
-      if (restoredPreset) {
-        if (!isEphemeralSideChat) {
-          await updateConversationFlags(conv.id, { presetId: restoredPreset.id });
-          if (!isLatestRequest()) return;
-        }
-        opts.onRestorePreset?.(restoredPreset);
-        store.actions.patch(conv.id, { presetId: restoredPreset.id });
+      if (restoredAgent) {
+        // 打开历史只恢复展示；不写回 agentId（固定绑定不允许被恢复覆盖）。
+        opts.onRestoreAgent?.(restoredAgent);
+        store.actions.patch(conv.id, { agentId: restoredAgent.id });
       }
     }
 
@@ -1642,12 +1661,12 @@ export function useChatConversations(opts: UseChatConversationsOpts) {
       }
     }
 
-    // Emit the preset ID so the chat panel can restore the model selection.
-    // This ensures the model selector reflects the preset used in this chat.
-    const presetId = useChatStore.getState().sessions[conv.id]?.presetId ?? persisted?.presetId ?? (conv as ChatConversation).presetId;
-    if (!opts.onRestorePreset && presetId && isLatestRequest()) {
+    // Emit the agent ID so the chat panel can restore the model selection.
+    // This ensures the model selector reflects the agent used in this chat.
+    const agentId = useChatStore.getState().sessions[conv.id]?.agentId ?? persisted?.agentId ?? (conv as ChatConversation).agentId;
+    if (!opts.onRestoreAgent && agentId && isLatestRequest()) {
       try {
-        await emit("chat-preset-restore", { presetId });
+        await emit("chat-agent-restore", { agentId });
       } catch {
         // ignore broadcast failures
       }
@@ -1891,6 +1910,8 @@ export function useChatConversations(opts: UseChatConversationsOpts) {
     // ("analyzing…" stuck). Setting conversationId here keeps the
     // foreground key in sync with piSessionIdRef from message 0.
     setConversationId(newSid);
+    // 普通入口新建对话回到显式默认智能体；打开历史不会走到这里。
+    opts.onNewConversationAgent?.();
   };
 
   // ---- archiveConversation ----

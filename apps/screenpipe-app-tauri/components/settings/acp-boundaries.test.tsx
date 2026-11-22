@@ -36,7 +36,7 @@ describe("ACP ownership split", () => {
     expect(owner("File and terminal")).toBe("agent");
   });
 
-  it("keeps preset API keys on Screenpipe and says they are not forwarded", () => {
+  it("keeps agent API keys on Screenpipe and says they are not forwarded", () => {
     const rows = acpBoundaryRows("Cursor");
     const keys = rows.find((r) => r.what.includes("API keys"));
 

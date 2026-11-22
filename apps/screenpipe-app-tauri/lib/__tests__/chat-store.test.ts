@@ -31,7 +31,7 @@ import {
 import { conversationDedupIdentity } from "../chat-dedup";
 import {
   createEphemeralSideConversationId,
-  filterEphemeralSideConversationPresets,
+  filterEphemeralSideConversationAgents,
   isEphemeralSideConversationNamespaceId,
 } from "../chat/ephemeral-side-conversation";
 
@@ -139,13 +139,13 @@ describe("chat-store: temporary side conversations", () => {
       .toBe(false);
   });
 
-  it("removes ACP presets because their history cannot be guaranteed ephemeral", () => {
-    const nativePreset = { id: "native", provider: "screenpipe-cloud" };
-    const acpPreset = { id: "agent", provider: "acp" };
+  it("removes ACP agents because their history cannot be guaranteed ephemeral", () => {
+    const nativeAgent = { id: "native", provider: "screenpipe-cloud" };
+    const acpAgent = { id: "agent", provider: "acp" };
 
     expect(
-      filterEphemeralSideConversationPresets([nativePreset, acpPreset]),
-    ).toEqual([nativePreset]);
+      filterEphemeralSideConversationAgents([nativeAgent, acpAgent]),
+    ).toEqual([nativeAgent]);
   });
 
   it("never surfaces or reuses a side conversation, even after it has messages", () => {

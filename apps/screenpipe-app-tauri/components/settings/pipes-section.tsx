@@ -53,7 +53,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { PipeTriggerPicker } from "./pipe-trigger-picker";
-import { PipePresetChain } from "./pipe-preset-chain";
+import { PipeAgentChain } from "./pipe-agent-chain";
 import { ProviderAutomationsPanel } from "./provider-automations-panel";
 import { PipeDetailViewport } from "./pipe-detail-viewport";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -516,7 +516,7 @@ interface PipeConfig {
   model: string;
   provider?: string;
   effort?: PipeEffort;
-  preset?: string | string[];
+  ai_agent?: string | string[];
   history?: boolean;
   run_in?: {
     mode: "existing_chat";
@@ -1086,7 +1086,7 @@ function errorTypeBadge(errorType: string | null) {
 }
 
 /** Ordered model fallback selector for a locally-run pipe. */
-function PipePresetSelector({
+function PipeAgentSelector({
   pipe,
   setPipes,
   fetchPipes,
@@ -1100,13 +1100,13 @@ function PipePresetSelector({
   apiBase: string;
 }) {
 
-  const savePresets = (presetValue: string | string[] | null) => {
+  const saveAiAgents = (agentValue: string | string[] | null) => {
     const pipeName = pipe.config.name;
 
     setPipes((prev: any[]) =>
       prev.map((p: any) =>
         p.config.name === pipeName
-          ? { ...p, config: { ...p.config, preset: presetValue || undefined } }
+          ? { ...p, config: { ...p.config, ai_agent: agentValue || undefined } }
           : p
       )
     );
@@ -1114,7 +1114,7 @@ function PipePresetSelector({
     const savePromise = fetch(`${apiBase}/pipes/${pipeName}/config`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ preset: presetValue }),
+      body: JSON.stringify({ ai_agent: agentValue }),
     })
       .then(async () => {
         await new Promise((r) => setTimeout(r, 500));
@@ -1130,7 +1130,7 @@ function PipePresetSelector({
   };
 
   return (
-    <PipePresetChain preset={pipe.config.preset} onChange={savePresets} />
+    <PipeAgentChain agent={pipe.config.ai_agent} onChange={saveAiAgents} />
   );
 }
 
@@ -1735,7 +1735,7 @@ export function PipesSection() {
       const version = nextShareVersion(existing?.value);
       // raw_content only — the parsed config object is never pushed (it can
       // hold secrets, and shares are stored plaintext server-side); teammates
-      // bring their own connections and presets.
+      // bring their own connections and agents.
       await team.pushConfigPlain("pipe", name, {
         name,
         raw_content: stripTeamMarker(pipe.raw_content),
@@ -2137,7 +2137,7 @@ export function PipesSection() {
   const runPipe = async (name: string) => {
     setRunningPipe(name);
     try {
-      // Wait for any pending config save (e.g. preset change) to land first
+      // Wait for any pending config save (e.g. agent change) to land first
       if (name in pendingConfigSaves.current) {
         await pendingConfigSaves.current[name];
       }
@@ -3411,7 +3411,7 @@ export function PipesSection() {
 
                         <div className="p-4">
                           <div className="divide-y divide-border border border-border">
-                            <PipePresetSelector
+                            <PipeAgentSelector
                               pipe={pipe}
                               setPipes={setPipes}
                               fetchPipes={fetchPipes}

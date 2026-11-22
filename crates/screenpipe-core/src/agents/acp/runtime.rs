@@ -240,7 +240,7 @@ struct UserMcpServer {
     env: HashMap<String, String>,
 }
 
-/// Preset-stored defaults applied after every session/new. Options or modes
+/// Agent-stored defaults applied after every session/new. Options or modes
 /// the adapter no longer advertises are skipped without failing startup.
 #[derive(Debug, Clone, Default, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -1149,7 +1149,7 @@ fn refresh_login_shell_path() {
 }
 
 /// Whether `id` names an agent screenpipe can launch (any agent in the static
-/// catalog, lib/acp/agents.json). Used to validate presets without a custom
+/// catalog, lib/acp/agents.json). Used to validate agents without a custom
 /// command.
 pub fn is_known_agent(id: &str) -> bool {
     builtin_agent(id, "bun").is_some()
@@ -2640,7 +2640,7 @@ fn finish_tool(output: &ParentOutput, agent_id: &str, id: &str, update: &Value) 
 /// Mirror the adapter's advertised session configuration (model/mode
 /// selectors) to the desktop so the UI can render pickers for them. The
 /// agent id lets the desktop cache advertisements per adapter for the
-/// preset editors.
+/// agent editors.
 fn send_session_config(
     output: &ParentOutput,
     agent_id: &str,
@@ -3418,7 +3418,7 @@ async fn create_session(
         .await
 }
 
-/// Build the wire value for a preset default, matching the ADVERTISED kind
+/// Build the wire value for an agent default, matching the ADVERTISED kind
 /// of the option: boolean options take {"type":"boolean"} values, everything
 /// else a value id string. None when the option is unknown or the stored
 /// string is not valid for the kind.
@@ -3443,9 +3443,9 @@ fn default_option_value(
     }
 }
 
-/// Apply the preset's default config options and mode to a fresh session.
+/// Apply the agent's default config options and mode to a fresh session.
 /// Tolerant on purpose: options, values, or modes the adapter no longer
-/// advertises are skipped so a stale preset can never block startup.
+/// advertises are skipped so a stale agent can never block startup.
 async fn apply_session_defaults(
     connection: &ConnectionTo<Agent>,
     config: &RuntimeConfig,
@@ -3467,7 +3467,7 @@ async fn apply_session_defaults(
         {
             Ok(response) => session.config_options = Some(response.config_options),
             Err(error) => eprintln!(
-                "[acp-runtime] preset default for option '{option_id}' was not applied: {error}"
+                "[acp-runtime] agent default for option '{option_id}' was not applied: {error}"
             ),
         }
     }
@@ -3498,7 +3498,7 @@ async fn apply_session_defaults(
             }
         }
         Err(error) => {
-            eprintln!("[acp-runtime] preset default mode '{mode_id}' was not applied: {error}")
+            eprintln!("[acp-runtime] agent default mode '{mode_id}' was not applied: {error}")
         }
     }
 }
@@ -3547,7 +3547,7 @@ fn model_access_guidance(text: &str, agent_id: &str) -> Option<String> {
     let agent_name = agent_display_name(agent_id);
     if agent_cloud_routing(agent_id).is_some() {
         return Some(format!(
-            "The selected model is not included in this {agent_name} account. Choose a different model, sign in with an account that includes it, or turn on Screenpipe Cloud for this preset."
+            "The selected model is not included in this {agent_name} account. Choose a different model, sign in with an account that includes it, or turn on Screenpipe Cloud for this agent."
         ));
     }
 
@@ -3814,7 +3814,7 @@ async fn authenticate(
 ) -> Result<(), String> {
     if config.unattended {
         return Err(format!(
-            "authentication required: {} is not signed in. Open Chat, select this coding-agent preset, and sign in first.",
+            "authentication required: {} is not signed in. Open Chat, select this coding agent, and sign in first.",
             config.agent_id
         ));
     }
@@ -4475,7 +4475,7 @@ async fn run_protocol(
                 .block_task()
                 .await?;
             // The adapter answered the protocol handshake. Session restore or
-            // creation is the final bounded step before a preset can use it.
+            // creation is the final bounded step before an agent can use it.
             state.output.send(json!({
                 "type": "acp_status",
                 "phase": "connecting",
@@ -5204,7 +5204,7 @@ pub(super) async fn run_from_env_with_observer(
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    // Apply after preset env so a shared CLAUDE_CONFIG_DIR cannot reconnect
+    // Apply after agent env so a shared CLAUDE_CONFIG_DIR cannot reconnect
     // Screenpipe sign-in to an external Claude Code session's credentials.
     isolate_claude_auth(
         &mut command,
@@ -5846,7 +5846,7 @@ mod tests {
     }
 
     #[test]
-    fn preset_defaults_match_the_advertised_option_kind() {
+    fn agent_defaults_match_the_advertised_option_kind() {
         let session: NewSessionResponse = serde_json::from_value(json!({
             "sessionId": "sid",
             "configOptions": [
@@ -6115,7 +6115,7 @@ mod tests {
         assert!(!none.contains("Before starting a task, list that folder"));
 
         // Durable instructions sit after the built-in tool contract, while an
-        // explicit preset prompt remains last.
+        // explicit agent prompt remains last.
         let combined = build_first_turn_context(
             Some("# screenpipe user instructions\n\nUse the weekly-report skill.".to_string()),
             Some("# screenpipe self-improvement\n\nUser prefers short reports.".to_string()),

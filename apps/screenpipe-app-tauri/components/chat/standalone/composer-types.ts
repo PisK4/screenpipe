@@ -12,7 +12,7 @@ import type {
 import type { QueuedDisplayPayload } from "@/lib/chat/types";
 import type { Suggestion } from "@/lib/hooks/use-auto-suggestions";
 import type { ExtractedDoc } from "@/lib/pi/extract-document";
-import type { AIPreset, CodingWorkspace, PiQueuedPrompt } from "@/lib/utils/tauri";
+import type { AIAgent, CodingWorkspace, PiQueuedPrompt } from "@/lib/utils/tauri";
 
 type ActiveChatFilters = {
   timeRanges: { label: string }[];
@@ -30,7 +30,7 @@ type ConnectionChip = {
 
 type ComposerSettings = {
   showChatSuggestions?: boolean;
-  aiPresets?: AIPreset[];
+  aiAgents?: AIAgent[];
 };
 
 export interface PrefillComposerProps {
@@ -156,13 +156,13 @@ export interface ComposerFiltersProps {
 
 export interface ComposerModelControlsProps {
   settings: ComposerSettings;
-  activePreset?: AIPreset | null;
+  activeAgent?: AIAgent | null;
   activePipeExecution: unknown;
   currentQueueSessionId: string | null;
-  onPresetSaved: (preset: AIPreset) => void | Promise<void>;
-  onSelectPreset: (preset: AIPreset) => void;
+  onAgentSaved: (agent: AIAgent) => void | Promise<void>;
+  onSelectAgent: (agent: AIAgent) => void;
   /** Persist an ACP config choice (a select option value, or the mode) onto the
-   *  active preset's `acpAgent` defaults, so it applies on the next session
+   *  active agent's `acpAgent` defaults, so it applies on the next session
    *  start — letting the user configure before sending the first message. */
   onAcpConfigDefault?: (change: {
     optionId?: string;

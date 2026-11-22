@@ -960,7 +960,7 @@ mod tests {
             provider: None,
             cloud_agent: None,
             effort: crate::pipes::PipeEffort::Low,
-            preset: vec![],
+            ai_agent: vec![],
             permissions: PipePermissionsConfig::default(),
             connections: vec![],
             timeout: None,
@@ -993,7 +993,7 @@ mod tests {
             provider: None,
             cloud_agent: None,
             effort: crate::pipes::PipeEffort::Low,
-            preset: vec![],
+            ai_agent: vec![],
             permissions: PipePermissionsConfig::Preset("reader".to_string()),
             connections: vec![],
             timeout: None,
@@ -1026,7 +1026,7 @@ mod tests {
             provider: None,
             cloud_agent: None,
             effort: crate::pipes::PipeEffort::Low,
-            preset: vec![],
+            ai_agent: vec![],
             permissions: PipePermissionsConfig::Rules {
                 allow: vec![
                     "Api(GET /search)".to_string(),

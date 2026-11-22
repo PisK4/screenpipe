@@ -20,7 +20,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { commands } from "@/lib/utils/tauri";
 import { useSettings } from "@/lib/hooks/use-settings";
 import { useToast } from "@/components/ui/use-toast";
-import { ensureChatGptPreset } from "@/lib/utils/chatgpt-preset";
+import { ensureChatGptAgent } from "@/lib/utils/chatgpt-agent";
 import { notifyConnectionsUpdated } from "@/lib/connections-events";
 import { foregroundAfterOAuth } from "@/lib/connections/foreground-oauth";
 import { appDeepLinkScheme } from "@/lib/connections/mcp-oauth";
@@ -2166,9 +2166,9 @@ function ChatGptPanel() {
       const res = await commands.chatgptOauthLogin();
       if (res.status === "ok" && res.data) {
         setStatus("logged_in");
-        await ensureChatGptPreset(
-          settings.aiPresets || [],
-          (presets) => updateSettings({ aiPresets: presets })
+        await ensureChatGptAgent(
+          settings.aiAgents || [],
+          (agents) => updateSettings({ aiAgents: agents })
         );
       } else {
         setStatus("idle");

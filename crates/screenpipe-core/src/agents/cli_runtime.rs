@@ -175,7 +175,7 @@ pub fn read_receipt(screenpipe_dir: &Path) -> Option<Receipt> {
     Receipt::from_json(&raw)
 }
 
-/// Atomic tmp-then-rename, matching `pi.rs` and `preset_fallback.rs`.
+/// Atomic tmp-then-rename, matching `pi.rs` and `agent_fallback.rs`.
 pub fn write_receipt(screenpipe_dir: &Path, receipt: &Receipt) -> std::io::Result<()> {
     let dir = store_dir(screenpipe_dir);
     std::fs::create_dir_all(&dir)?;

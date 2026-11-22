@@ -249,7 +249,7 @@ describe("createOnboardingLiveView", () => {
           return response({ name: "meeting-intel" });
         }
         if (url === "/pipes/meeting-intel/config") {
-          expect(JSON.parse(String(init?.body))).toEqual({ preset: "default" });
+          expect(JSON.parse(String(init?.body))).toEqual({ agent: "default" });
           return response({ success: true });
         }
         if (url === "/pipes/meeting-intel/run") {
@@ -280,14 +280,14 @@ describe("createOnboardingLiveView", () => {
     const result = await createOnboardingLiveView({
       goal: "help me follow through after meetings",
       goalCategory: "meeting_follow_through",
-      preset: {
+      agent: {
         id: "default",
         provider: "screenpipe-cloud",
         url: "",
         model: "auto",
         apiKey: null,
         maxTokens: 4096,
-        defaultPreset: true,
+        defaultAgent: true,
         maxContextChars: 100_000,
         prompt: "",
       },
@@ -355,13 +355,13 @@ describe("createOnboardingLiveView", () => {
     );
   });
 
-  const meetingPreset = {
+  const meetingAgent = {
     id: "default",
     provider: "screenpipe-cloud",
     url: "",
     model: "auto",
     apiKey: null,
-    defaultPreset: true,
+    defaultAgent: true,
     maxContextChars: 100_000,
     prompt: "",
   };
@@ -375,7 +375,7 @@ describe("createOnboardingLiveView", () => {
     const result = await createOnboardingLiveView({
       goal: "help me follow through after meetings",
       goalCategory: "meeting_follow_through",
-      preset: meetingPreset as any,
+      agent: meetingAgent as any,
       connections: [],
       userToken: "user-token",
       onProgress: progress,
@@ -419,7 +419,7 @@ describe("createOnboardingLiveView", () => {
     const result = await createOnboardingLiveView({
       goal: "help me follow through after meetings",
       goalCategory: "meeting_follow_through",
-      preset: meetingPreset as any,
+      agent: meetingAgent as any,
       connections: [],
       userToken: "user-token",
     });
@@ -444,7 +444,7 @@ describe("createOnboardingLiveView", () => {
       createOnboardingLiveView({
         goal: "help me follow through after meetings",
         goalCategory: "meeting_follow_through",
-        preset: meetingPreset as any,
+        agent: meetingAgent as any,
         connections: [],
         userToken: "user-token",
       }),
@@ -475,13 +475,13 @@ describe("createOnboardingLiveView", () => {
     await createOnboardingLiveView({
       goal: "help me follow through after meetings",
       goalCategory: "meeting_follow_through",
-      preset: {
+      agent: {
         id: "default",
         provider: "screenpipe-cloud",
         url: "",
         model: "auto",
         apiKey: null,
-        defaultPreset: true,
+        defaultAgent: true,
         maxContextChars: 100_000,
         prompt: "",
       },
@@ -551,13 +551,13 @@ describe("createOnboardingLiveView", () => {
     const result = await createOnboardingLiveView({
       goal: "help me follow through after meetings",
       goalCategory: "meeting_follow_through",
-      preset: {
+      agent: {
         id: "default",
         provider: "screenpipe-cloud",
         url: "",
         model: "auto",
         apiKey: null,
-        defaultPreset: true,
+        defaultAgent: true,
         maxContextChars: 100_000,
         prompt: "",
       },
@@ -600,13 +600,13 @@ describe("createOnboardingLiveView", () => {
       createOnboardingLiveView({
         goal: "help me follow through after meetings",
         goalCategory: "meeting_follow_through",
-        preset: {
+        agent: {
           id: "default",
           provider: "screenpipe-cloud",
           url: "",
           model: "auto",
           apiKey: null,
-          defaultPreset: true,
+          defaultAgent: true,
           maxContextChars: 100_000,
           prompt: "",
         },

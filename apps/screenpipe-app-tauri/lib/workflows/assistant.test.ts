@@ -12,8 +12,8 @@ const mocks = vi.hoisted(() => ({
   handlers: new Map<string, (e: AgentEventEnvelope) => void>(),
   start: vi.fn(), prompt: vi.fn(), stop: vi.fn(), save: vi.fn(), token: vi.fn(),
 }));
-const presetStore = vi.hoisted(() => ({ get: vi.fn() }));
-vi.mock("@/lib/hooks/use-settings", () => ({ getStore: async () => presetStore }));
+const agentStore = vi.hoisted(() => ({ get: vi.fn() }));
+vi.mock("@/lib/hooks/use-settings", () => ({ getStore: async () => agentStore }));
 vi.mock("./model-choice", () => ({ workflowModelPreference: { load: vi.fn(async () => "intelligent") } }));
 vi.mock("./disk-storage", () => ({ loadAssistantFromDisk: vi.fn(), saveAssistantToDisk: mocks.save }));
 vi.mock("@/lib/events/bus", () => ({
@@ -189,9 +189,9 @@ describe("workflow assistant agent transport", () => {
 });
 
 it("starts a custom workflow provider without a Screenpipe cloud token", async () => {
-  vi.mocked(workflowModelPreference.load).mockResolvedValue("preset:Own API");
-  presetStore.get.mockResolvedValue({
-    aiPresets: [{ id: "Own API", provider: "custom", model: "private-model", url: "http://localhost:1234/v1", apiKey: "", connectionId: "conn:own-api", maxContextChars: 64000, maxTokens: 1000, prompt: "", defaultPreset: false }],
+  vi.mocked(workflowModelPreference.load).mockResolvedValue("agent:Own API");
+  agentStore.get.mockResolvedValue({
+    aiAgents: [{ id: "Own API", provider: "custom", model: "private-model", url: "http://localhost:1234/v1", apiKey: "", connectionId: "conn:own-api", maxContextChars: 64000, maxTokens: 1000, prompt: "", defaultAgent: false }],
     aiConnections: [{
       id: "conn:own-api",
       protocol: "openai-completions",

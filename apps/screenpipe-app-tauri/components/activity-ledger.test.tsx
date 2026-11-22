@@ -51,14 +51,14 @@ const mocks = vi.hoisted(() => ({
         features: { app: true },
       },
     },
-    aiPresets: [
+    aiAgents: [
       {
         id: "chat",
         provider: "screenpipe-cloud" as const,
         model: "gpt-5.6-terra",
         url: "",
         maxContextChars: 200_000,
-        defaultPreset: true,
+        defaultAgent: true,
         prompt: "",
       },
       {
@@ -67,7 +67,7 @@ const mocks = vi.hoisted(() => ({
         model: "claude-sonnet-5",
         url: "",
         maxContextChars: 200_000,
-        defaultPreset: false,
+        defaultAgent: false,
         prompt: "",
       },
     ],
@@ -136,17 +136,17 @@ vi.mock("@/lib/hooks/use-timeline-store", () => ({
   useTimelineStore: (selector: (state: unknown) => unknown) =>
     selector({ setPendingNavigation: mocks.setPendingNavigation }),
 }));
-vi.mock("@/components/rewind/ai-presets-selector", async () => {
+vi.mock("@/components/rewind/agents-selector", async () => {
   const React = await import("react");
   return {
-    AIPresetsSelector: ({
-      controlledPresetId,
+    AgentsSelector: ({
+      controlledAgentId,
       onControlledSelect,
       triggerAriaLabel,
     }: {
-      controlledPresetId: string | null;
+      controlledAgentId: string | null;
       onControlledSelect: (
-        preset: (typeof mocks.settings.aiPresets)[number],
+        agent: (typeof mocks.settings.aiAgents)[number],
       ) => void;
       triggerAriaLabel?: string;
     }) =>
@@ -154,20 +154,20 @@ vi.mock("@/components/rewind/ai-presets-selector", async () => {
         "select",
         {
           "aria-label": triggerAriaLabel,
-          "data-testid": "shared-ai-preset-selector",
-          value: controlledPresetId ?? "",
+          "data-testid": "shared-agent-selector",
+          value: controlledAgentId ?? "",
           onChange: (event: React.ChangeEvent<HTMLSelectElement>) => {
-            const preset = mocks.settings.aiPresets.find(
+            const agent = mocks.settings.aiAgents.find(
               (candidate) => candidate.id === event.target.value,
             );
-            if (preset) onControlledSelect(preset);
+            if (agent) onControlledSelect(agent);
           },
         },
-        mocks.settings.aiPresets.map((preset) =>
+        mocks.settings.aiAgents.map((agent) =>
           React.createElement(
             "option",
-            { key: preset.id, value: preset.id },
-            preset.model,
+            { key: agent.id, value: agent.id },
+            agent.model,
           ),
         ),
       ),
@@ -345,8 +345,8 @@ beforeEach(() => {
   mocks.local = false;
   mocks.settings.enhancedAI = true;
   mocks.settings.activitiesEnabled = true;
-  delete (mocks.settings as { activitiesAiPresetId?: string })
-    .activitiesAiPresetId;
+  delete (mocks.settings as { activitiesAiAgentId?: string })
+    .activitiesAiAgentId;
   mocks.updateSettings.mockImplementation(async (update: object) => {
     Object.assign(mocks.settings, update);
   });
@@ -426,13 +426,13 @@ beforeEach(() => {
         throw new Error(`activity_no_data:${summary.data_status}`);
       }
       const raw = await mocks.runDailySummaryWithPi({
-        preset:
-          mocks.settings.aiPresets.find(
+        agent:
+          mocks.settings.aiAgents.find(
             (candidate) =>
               candidate.id ===
-              (mocks.settings as { activitiesAiPresetId?: string })
-                .activitiesAiPresetId,
-          ) ?? mocks.settings.aiPresets[0],
+              (mocks.settings as { activitiesAiAgentId?: string })
+                .activitiesAiAgentId,
+          ) ?? mocks.settings.aiAgents[0],
         range: { start, end },
         sessionPrefix: "activity-history",
       });
@@ -1595,14 +1595,14 @@ describe("ActivityLedger", () => {
     ).toBeVisible();
   });
 
-  it("waits for explicit generation and starts with the default preset", async () => {
+  it("waits for explicit generation and starts with the default agent", async () => {
     render(<ActivityLedger />);
 
     const generate = await screen.findByRole("button", {
       name: "Generate activities",
     });
-    expect(screen.getByTestId("shared-ai-preset-selector")).toBeVisible();
-    expect(screen.getByLabelText("AI preset")).toHaveTextContent(
+    expect(screen.getByTestId("shared-agent-selector")).toBeVisible();
+    expect(screen.getByLabelText("AI agent")).toHaveTextContent(
       "gpt-5.6-terra",
     );
     expect(mocks.runDailySummaryWithPi).not.toHaveBeenCalled();
@@ -1612,7 +1612,7 @@ describe("ActivityLedger", () => {
     await waitFor(() =>
       expect(mocks.runDailySummaryWithPi).toHaveBeenCalledWith(
         expect.objectContaining({
-          preset: expect.objectContaining({ id: "chat" }),
+          agent: expect.objectContaining({ id: "chat" }),
           sessionPrefix: "activity-history",
         }),
       ),
@@ -1629,7 +1629,7 @@ describe("ActivityLedger", () => {
     });
     expect(timeRange).toBeVisible();
     expect(timeRange).toHaveTextContent("Today");
-    expect(screen.getByLabelText("AI preset")).toBeVisible();
+    expect(screen.getByLabelText("AI agent")).toBeVisible();
   });
 
   it("keeps a persisted 7-day range for an install without an account", async () => {
@@ -1836,7 +1836,7 @@ describe("ActivityLedger", () => {
     render(<ActivityLedger />);
 
     await screen.findByText("Fixed a capture reliability regression");
-    fireEvent.change(screen.getByLabelText("AI preset"), {
+    fireEvent.change(screen.getByLabelText("AI agent"), {
       target: { value: "pipes" },
     });
     const refresh = screen.getByRole("button", { name: "Refresh history" });
@@ -1846,7 +1846,7 @@ describe("ActivityLedger", () => {
     await waitFor(() =>
       expect(mocks.runDailySummaryWithPi).toHaveBeenCalledWith(
         expect.objectContaining({
-          preset: expect.objectContaining({ id: "pipes" }),
+          agent: expect.objectContaining({ id: "pipes" }),
           sessionPrefix: "activity-history",
           range: expect.objectContaining({ start: coveredThrough }),
         }),
@@ -1941,7 +1941,7 @@ describe("ActivityLedger", () => {
     await waitFor(() => expect(refresh).toBeEnabled());
     fireEvent.click(refresh);
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "This AI preset has no usage left.",
+      "This AI agent has no usage left.",
     );
     expect(screen.getByText("Unblocked a customer's onboarding")).toBeVisible();
     expect(refresh).toBeEnabled();
@@ -1975,7 +1975,7 @@ describe("ActivityLedger", () => {
     mocks.settings.enhancedAI = false;
     mocks.runDailySummaryWithPi.mockRejectedValue(
       new Error(
-        "activity_agent_error:authentication required: cursor is not signed in. Open Chat, select this coding-agent preset, and sign in first.",
+        "activity_agent_error:authentication required: cursor is not signed in. Open Chat, select this coding agent, and sign in first.",
       ),
     );
 
@@ -1984,7 +1984,7 @@ describe("ActivityLedger", () => {
     await generateActivities();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "authentication required: cursor is not signed in. Open Chat, select this coding-agent preset, and sign in first.",
+      "authentication required: cursor is not signed in. Open Chat, select this coding agent, and sign in first.",
     );
     expect(document.body.textContent).not.toContain("activity_agent_error:");
     expect(
@@ -1992,7 +1992,7 @@ describe("ActivityLedger", () => {
     ).toBeNull();
   });
 
-  it("shows the exhausted AI preset instead of a generic failure", async () => {
+  it("shows the exhausted AI agent instead of a generic failure", async () => {
     mocks.settings.enhancedAI = false;
     mocks.runDailySummaryWithPi.mockRejectedValue(
       new Error("hosted_ai_allowance_exceeded"),
@@ -2003,7 +2003,7 @@ describe("ActivityLedger", () => {
     await generateActivities();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "This AI preset has no usage left. Choose a different AI preset, then try again.",
+      "This AI agent has no usage left. Choose a different AI agent, then try again.",
     );
     expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
     expect(document.body.textContent).not.toContain(

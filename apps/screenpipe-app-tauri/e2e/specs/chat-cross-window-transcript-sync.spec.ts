@@ -237,7 +237,7 @@ describe("Cross-window chat transcript sync", function () {
     await waitForWindowHandle("chat", t(15_000));
     await browser.switchToWindow("home");
     await piConversation.initialize();
-    await piConversation.configureAppPreset();
+    await piConversation.configureAppAgent();
     await piConversation.restartPi();
   });
 

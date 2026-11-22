@@ -569,7 +569,7 @@ mod tests {
 
     #[test]
     fn redacts_token_and_apikey_preserving_other_fields() {
-        let data = br#"{"settings":{"user":{"token":"jwt","apiKey":"sk-1","email":"a@b.c"},"aiPresets":[{"id":"x"}]}}"#;
+        let data = br#"{"settings":{"user":{"token":"jwt","apiKey":"sk-1","email":"a@b.c"},"aiAgents":[{"id":"x"}]}}"#;
         let out = redact_token_in_store_json(data).expect("should change");
         let json: serde_json::Value = serde_json::from_slice(&out).unwrap();
         assert!(json.pointer("/settings/user/token").unwrap().is_null());
@@ -578,7 +578,7 @@ mod tests {
             json.pointer("/settings/user/email").unwrap().as_str(),
             Some("a@b.c")
         );
-        assert!(json.pointer("/settings/aiPresets").unwrap().is_array());
+        assert!(json.pointer("/settings/aiAgents").unwrap().is_array());
     }
 
     #[test]
@@ -628,14 +628,14 @@ mod tests {
         let p = dir.join("store.bin");
         std::fs::write(
             &p,
-            br#"{"settings":{"user":{"token":"jwt","email":"a@b.c"},"aiPresets":[{"id":"x"}]}}"#,
+            br#"{"settings":{"user":{"token":"jwt","email":"a@b.c"},"aiAgents":[{"id":"x"}]}}"#,
         )
         .unwrap();
         scrub_store_bin_token(&p);
         let after = std::fs::read(&p).unwrap();
         assert_eq!(token_from_store_bytes(&after), None);
         let json: serde_json::Value = serde_json::from_slice(&after).unwrap();
-        assert!(json.pointer("/settings/aiPresets").unwrap().is_array());
+        assert!(json.pointer("/settings/aiAgents").unwrap().is_array());
         assert_eq!(
             json.pointer("/settings/user/email").unwrap().as_str(),
             Some("a@b.c")
@@ -794,7 +794,7 @@ mod tests {
         let dir = unique_dir("mig_store");
         std::fs::write(
             dir.join("store.bin"),
-            format!(r#"{{"settings":{{"user":{{"token":"{JWT}","email":"a@b.c"}},"aiPresets":[{{"id":"x"}}]}}}}"#),
+            format!(r#"{{"settings":{{"user":{{"token":"{JWT}","email":"a@b.c"}},"aiAgents":[{{"id":"x"}}]}}}}"#),
         )
         .unwrap();
 
@@ -945,12 +945,12 @@ mod tests {
         let dir = unique_dir("mig_lastgood");
         std::fs::write(
             dir.join("store.bin"),
-            br#"{"settings":{"user":{"token":"jwt"},"aiPresets":[{"id":"x"}]}}"#,
+            br#"{"settings":{"user":{"token":"jwt"},"aiAgents":[{"id":"x"}]}}"#,
         )
         .unwrap();
         std::fs::write(
             dir.join("store.bin.last-good"),
-            br#"{"settings":{"user":{"token":"jwt"},"aiPresets":[{"id":"x"}]}}"#,
+            br#"{"settings":{"user":{"token":"jwt"},"aiAgents":[{"id":"x"}]}}"#,
         )
         .unwrap();
         migrate_at(&dir, None, None).await;

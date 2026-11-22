@@ -473,7 +473,7 @@ describe("buildModelNotAllowedMessage", () => {
     const msg = buildModelNotAllowedMessage(GATEWAY_403);
     expect(msg).toContain('"codex-acp" isn\'t available');
     expect(msg).toContain("Switch to Auto");
-    expect(msg).toContain("Settings → AI presets");
+    expect(msg).toContain("Settings → AI agents");
   });
 
   it("survives an escaped body and a body with no model name", () => {

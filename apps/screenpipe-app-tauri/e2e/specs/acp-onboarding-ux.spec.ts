@@ -31,7 +31,7 @@ const fixturePath = path.join(
   "mock-acp-agent.ts",
 );
 
-function mockAcpPreset(scenario: "normal" | "auth"): Record<string, unknown> {
+function mockAcpAgent(scenario: "normal" | "auth"): Record<string, unknown> {
   return {
     backend: "acp",
     acpAgent: {
@@ -79,13 +79,13 @@ describe("ACP onboarding UX", () => {
     const before = await capturedAcpEvents();
     expect(before.some((type) => type === "acp_ready")).toBe(false);
 
-    // Selecting the preset is the only user action. No message is composed and
+    // Selecting the agent is the only user action. No message is composed and
     // no send is dispatched anywhere in this test.
     await invokeOrThrow("pi_start", {
       sessionId: null,
       projectDir: "",
       userToken: null,
-      providerConfig: mockAcpPreset("normal"),
+      providerConfig: mockAcpAgent("normal"),
     });
 
     await browser.waitUntil(

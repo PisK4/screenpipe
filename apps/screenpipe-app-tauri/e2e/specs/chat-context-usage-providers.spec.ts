@@ -518,8 +518,8 @@ async function expandBreakdownRows(): Promise<
 }
 
 /** Prompt the running session directly. The ACP case cannot go through the
- *  composer: the app's active preset is the native mock provider by then, and
- *  the send path would resolve that preset instead of the ACP session under
+ *  composer: the app's active agent is the native mock provider by then, and
+ *  the send path would resolve that agent instead of the ACP session under
  *  test. The reading still arrives on the real event bus and renders in the
  *  real popover, which is what this covers. */
 async function promptRunningSession(
@@ -564,8 +564,8 @@ describe("Context usage per provider", function () {
     rmSync(NATIVE_PROJECT_DIR, { recursive: true, force: true });
   });
 
-  // Runs first, before the native case rewrites the app's active preset, so the
-  // ACP session under test cannot be displaced by a preset-driven restart.
+  // Runs first, before the native case rewrites the app's active agent, so the
+  // ACP session under test cannot be displaced by a agent-driven restart.
   it("shows an out-of-process ACP adapter's total without inventing categories", async () => {
     const updatedAt = writeConversation(ACP_CHAT_ID, "context usage acp");
     const projectDir = join(
@@ -656,7 +656,7 @@ describe("Context usage per provider", function () {
       completionTokens: COMPLETION_TOKENS,
     });
     nativeChat.setTextResponse("context usage e2e reply");
-    await nativeChat.configureAppPreset();
+    await nativeChat.configureAppAgent();
     // Start this exact conversation explicitly, against the seeded project dir,
     // rather than letting the foreground hook auto-start on its own directory.
     await nativeChat.restartPi(NATIVE_PROJECT_DIR);

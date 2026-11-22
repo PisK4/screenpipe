@@ -67,7 +67,7 @@ describe("acp-session-config byAgent cache", () => {
     ).toHaveLength(0);
   });
 
-  it("session clear keeps the per-agent cache for the preset editors", () => {
+  it("session clear keeps the per-agent cache for the agent editors", () => {
     useAcpSessionConfig.getState().setFromEvent("chat", {
       type: "acp_session_config",
       agentId: "claude-acp",

@@ -138,3 +138,19 @@ describe("UsagePopover trigger ring", () => {
     expect(Number(arc.getAttribute("stroke-dashoffset"))).toBe(0);
   });
 });
+describe("context usage percent", () => {
+  afterEach(() => {
+    mocks.contextSnapshot = null;
+  });
+
+  // 只有真实快照才产出读数；小数向上取整为整数百分比。
+  it("rounds fractional usage to an integer percent", () => {
+    mocks.contextSnapshot = contextAt(15.6);
+    renderUsagePopover();
+
+    expect(screen.getByTestId("usage-popover-trigger")).toHaveAttribute(
+      "aria-label",
+      "Context usage, 16% full",
+    );
+  });
+});

@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
  * The one composer control for "how should the model answer".
  *
  * Both providers land here so the composer does not change shape when you
- * switch preset. It used to: raw Pi rendered a Brain icon over a narrow
+ * switch agent. It used to: raw Pi rendered a Brain icon over a narrow
  * checkmark list, ACP rendered a sliders icon over labelled selects, and the
  * two had different widths and different popover anatomy, so picking a coding
  * agent silently rearranged the row.

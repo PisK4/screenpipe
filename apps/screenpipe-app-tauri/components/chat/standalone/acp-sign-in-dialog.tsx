@@ -66,7 +66,7 @@ export function AcpSignInDialog({
   iconInvert = false,
   busy = false,
   error = null,
-  defaultPresetLabel,
+  defaultAgentLabel,
   onSwitchToDefault,
   onCliSignIn,
   onSelectMethod,
@@ -85,7 +85,7 @@ export function AcpSignInDialog({
   // A red line explaining why the last check failed (still not signed in, not
   // installed, timed out). Kept visible so the user knows what to do next.
   error?: string | null;
-  defaultPresetLabel: string;
+  defaultAgentLabel: string;
   onSwitchToDefault: () => void;
   onCliSignIn: () => void;
   onSelectMethod: (optionId?: string) => Promise<boolean> | boolean;
@@ -242,7 +242,7 @@ export function AcpSignInDialog({
                 onClick={onSwitchToDefault}
                 className="h-auto min-h-8 w-full whitespace-normal py-1.5 leading-tight"
               >
-                Switch to {defaultPresetLabel}
+                Switch to {defaultAgentLabel}
               </Button>
             </>
           ) : request?.kind === "methods" ? (

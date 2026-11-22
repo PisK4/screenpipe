@@ -326,13 +326,13 @@ describe("Automation card creates exactly one chat (#4719)", function () {
     // retry cannot recreate a deleted file after this attempt starts.
     await stopCurrentTurn();
     const conversationId = await openIsolatedChat();
-    // A clean E2E data directory has no AI preset, and the real Home surface
+    // A clean E2E data directory has no AI agent, and the real Home surface
     // correctly hides summary cards until a model is usable. Own a loopback
     // provider for this exact conversation so the test exercises the real
     // card send/save path without depending on a developer's persisted setup.
     piConversation = new PiConversationHarness(conversationId);
     await piConversation.initialize();
-    await piConversation.configureAppPreset();
+    await piConversation.configureAppAgent();
     await piConversation.restartPi();
     await settleRetryArtifacts(CARD_DISPLAY_LABEL);
     await waitForCard(CARD_SLUG);

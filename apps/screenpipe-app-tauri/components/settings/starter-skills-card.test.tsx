@@ -5,18 +5,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { SCREENPIPE_STARTER_SKILLS } from "@/lib/generated/screenpipe-skills";
 import { StarterSkillsCard } from "./starter-skills-card";
-const mocks = vi.hoisted(() => ({ fetch: vi.fn(), presets: [{ id: "local", model: "test-local-model", provider: "native-ollama", defaultPreset: true }] }));
+const mocks = vi.hoisted(() => ({ fetch: vi.fn(), agents: [{ id: "local", model: "test-local-model", provider: "native-ollama", defaultAgent: true }] }));
 vi.mock("@/lib/api", () => ({ localFetch: mocks.fetch }));
-vi.mock("@/lib/hooks/use-settings", () => ({ useSettings: () => ({ settings: { aiPresets: mocks.presets } }) }));
+vi.mock("@/lib/hooks/use-settings", () => ({ useSettings: () => ({ settings: { aiAgents: mocks.agents } }) }));
 let enabled = false;
-let configuredPreset: string[] = [];
+let configuredAgent: string[] = [];
 beforeEach(() => {
-  enabled = false; configuredPreset = []; mocks.fetch.mockReset();
-  mocks.presets = [{ id: "local", model: "test-local-model", provider: "native-ollama", defaultPreset: true }];
+  enabled = false; configuredAgent = []; mocks.fetch.mockReset();
+  mocks.agents = [{ id: "local", model: "test-local-model", provider: "native-ollama", defaultAgent: true }];
   mocks.fetch.mockImplementation(async (path: string, init: RequestInit) => {
     if (path.endsWith("/enable")) { enabled = JSON.parse(String(init.body)).enabled; return Response.json({ success: true }); }
-    if (path.endsWith("/config")) { configuredPreset = JSON.parse(String(init.body)).preset; return Response.json({ success: true }); }
-    return Response.json({ data: { config: { enabled, model: "test-local-model", preset: configuredPreset } } });
+    if (path.endsWith("/config")) { configuredAgent = JSON.parse(String(init.body)).ai_agent; return Response.json({ success: true }); }
+    return Response.json({ data: { config: { enabled, model: "test-local-model", ai_agent: configuredAgent } } });
   });
 });
 describe("starter skills and learning setup", () => {
@@ -31,31 +31,31 @@ describe("starter skills and learning setup", () => {
     await screen.findByRole("button", { name: "Pause learning" });
     const writes = mocks.fetch.mock.calls.filter(([, init]) => init.method === "POST");
     expect(writes.map(([path]) => path)).toEqual(["/pipes/skill-learning/config", "/pipes/skill-learning/enable"]);
-    expect(JSON.parse(writes[0][1].body)).toEqual({ agent: "pi", preset: ["local"], cloud_agent: null });
+    expect(JSON.parse(writes[0][1].body)).toEqual( { agent: "pi", ai_agent: ["local"], cloud_agent: null });
     fireEvent.click(screen.getByRole("button", { name: "Pause learning" })); await screen.findByRole("button", { name: "Turn on learning" }); expect(enabled).toBe(false);
   });
   for (const isEnabled of [true, false]) it(`saves a model change while learning is ${isEnabled ? "enabled" : "paused"} and preserves that state`, async () => {
-    enabled = isEnabled; configuredPreset = ["local"];
-    mocks.presets.push({ id: "cloud", model: "test-cloud-model", provider: "screenpipe-cloud", defaultPreset: false });
+    enabled = isEnabled; configuredAgent = ["local"];
+    mocks.agents.push({ id: "cloud", model: "test-cloud-model", provider: "screenpipe-cloud", defaultAgent: false });
     const view = render(<StarterSkillsCard />);
     await screen.findByRole("button", { name: isEnabled ? "Pause learning" : "Turn on learning" });
     const select = screen.getByRole("combobox", { name: "Skill learning model" });
     await waitFor(() => expect(select).toBeEnabled());
     fireEvent.change(select, { target: { value: "cloud" } });
-    await waitFor(() => expect(configuredPreset).toEqual(["cloud"]));
+    await waitFor(() => expect(configuredAgent).toEqual(["cloud"]));
     await waitFor(() => expect(select).toHaveValue("cloud"));
     expect(enabled).toBe(isEnabled);
     expect(mocks.fetch.mock.calls.filter(([, init]) => init.method === "POST").map(([path]) => path)).toEqual(["/pipes/skill-learning/config"]);
-    expect(JSON.parse(mocks.fetch.mock.calls.find(([path]) => path.endsWith("/config"))![1].body)).toEqual({ agent: "pi", preset: ["cloud"], cloud_agent: null });
+    expect(JSON.parse(mocks.fetch.mock.calls.find(([path]) => path.endsWith("/config"))![1].body)).toEqual( { agent: "pi", ai_agent: ["cloud"], cloud_agent: null });
     view.unmount(); render(<StarterSkillsCard />);
     await waitFor(() => expect(screen.getByRole("combobox")).toHaveValue("cloud"));
   });
   for (const failsWrite of [true, false]) it(`keeps the last confirmed selection when ${failsWrite ? "the save fails" : "read-back disagrees"}`, async () => {
     enabled = true;
-    mocks.presets.push({ id: "cloud", model: "test-cloud-model", provider: "screenpipe-cloud", defaultPreset: false });
+    mocks.agents.push({ id: "cloud", model: "test-cloud-model", provider: "screenpipe-cloud", defaultAgent: false });
     mocks.fetch.mockImplementation(async (path: string) => path.endsWith("/config")
       ? failsWrite ? Response.json({ error: "failed" }, { status: 500 }) : Response.json({ success: true })
-      : Response.json({ data: { config: { enabled: true, preset: ["local"] } } }));
+      : Response.json({ data: { config: { enabled: true, ai_agent: ["local"] } } }));
     render(<StarterSkillsCard />); await screen.findByRole("button", { name: "Pause learning" });
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "cloud" } });
     await screen.findByRole("alert");
@@ -64,7 +64,7 @@ describe("starter skills and learning setup", () => {
     expect(mocks.fetch.mock.calls.some(([path]) => path.endsWith("/enable"))).toBe(false);
   });
   it("keeps selection local until a missing learning task is enabled", async () => {
-    mocks.presets.push({ id: "cloud", model: "test-cloud-model", provider: "screenpipe-cloud", defaultPreset: false });
+    mocks.agents.push({ id: "cloud", model: "test-cloud-model", provider: "screenpipe-cloud", defaultAgent: false });
     mocks.fetch.mockImplementation(async () => Response.json({ error: "pipe not found" }, { status: 404 }));
     render(<StarterSkillsCard />); await screen.findByRole("button", { name: "Turn on learning" });
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "cloud" } });
@@ -91,7 +91,7 @@ describe("starter skills and learning setup", () => {
     expect(screen.getByText("Status unavailable")).toBeTruthy(); fireEvent.click(screen.getByRole("button", { name: "Retry" })); await screen.findByRole("button", { name: "Turn on learning" });
   });
   it("disables learning when no compatible model exists", async () => {
-    mocks.presets = []; render(<StarterSkillsCard />); await waitFor(() => expect(screen.getByRole("button", { name: "Turn on learning" })).toBeDisabled());
+    mocks.agents = []; render(<StarterSkillsCard />); await waitFor(() => expect(screen.getByRole("button", { name: "Turn on learning" })).toBeDisabled());
   });
   it("does not duplicate writes after a double click", async () => {
     render(<StarterSkillsCard />); const button = await screen.findByRole("button", { name: "Turn on learning" }); fireEvent.click(button); fireEvent.click(button);

@@ -676,18 +676,18 @@ fn workflow_provider_config(
     skill: bool,
 ) -> Result<PiProviderConfig, String> {
     match mode {
-        "intelligent" => return Err(crate::pi::HOSTED_PRESET_WITHOUT_CONNECTION.into()),
+        "intelligent" => return Err(crate::pi::HOSTED_AGENT_WITHOUT_CONNECTION.into()),
         "private" => return Err("model_retired: Private AI is no longer available. Choose another AI model. No request was sent to another provider.".into()),
         _ => {}
     }
-    let id = mode.strip_prefix("preset:").filter(|id| !id.trim().is_empty())
-        .ok_or("The saved Workflows AI choice is invalid. Choose an AI preset again.")?;
-    let preset = settings.ai_presets.iter().find(|preset| preset.id == id)
-        .ok_or("Your Workflows AI preset is unavailable. Choose an AI preset again.")?;
-    if preset.provider.as_deref() == Some("acp") {
-        return Err("Your Workflows AI preset is unsupported. Choose an AI preset again.".into());
+    let id = mode.strip_prefix("agent:").filter(|id| !id.trim().is_empty())
+        .ok_or("The saved Workflows AI choice is invalid. Choose an AI agent again.")?;
+    let agent = settings.ai_agents.iter().find(|agent| agent.id == id)
+        .ok_or("Your Workflows AI agent is unavailable. Choose an AI agent again.")?;
+    if agent.provider.as_deref() == Some("acp") {
+        return Err("Your Workflows AI agent is unsupported. Choose an AI agent again.".into());
     }
-    let config = crate::activity_history::background_config_for_preset(settings, preset, "")?;
+    let config = crate::activity_history::background_config_for_agent(settings, agent, "")?;
     let config = scope_workflow_agent(config, skill);
     crate::pi::validate_background_ai_start(&config, settings)?;
     Ok(config)
@@ -696,7 +696,7 @@ fn workflow_provider_config(
 fn configured_workflow_agent(skill: bool) -> Result<PiProviderConfig, String> {
     let settings = crate::store::SettingsStore::for_ai_admission()?;
     let mode = screenpipe_core::workflows::model_choice::read_mode(&screenpipe_core::paths::default_screenpipe_data_dir())
-        .map_err(|_| "The saved Workflows AI choice could not be read. Choose an AI preset again.")?;
+        .map_err(|_| "The saved Workflows AI choice could not be read. Choose an AI agent again.")?;
     workflow_provider_config(&settings, &mode, skill)
 }
 
@@ -1542,7 +1542,7 @@ mod tests {
 
     #[test]
     fn workflow_selection_keeps_custom_credentials_and_workflow_permissions() {
-        let preset = crate::store::AIPreset {
+        let agent = crate::store::AIAgent {
             id: "workflow".into(),
             provider: Some("custom".into()),
             model: "local-model".into(),
@@ -1551,8 +1551,8 @@ mod tests {
             prompt: "Prefer concise answers".into(),
             ..Default::default()
         };
-        let settings = crate::store::SettingsStore { ai_presets: vec![preset], ..Default::default() };
-        let config = workflow_provider_config(&settings, "preset:workflow", false).unwrap();
+        let settings = crate::store::SettingsStore { ai_agents: vec![agent], ..Default::default() };
+        let config = workflow_provider_config(&settings, "agent:workflow", false).unwrap();
         assert_eq!(config.provider, "custom");
         assert_eq!(config.model, "local-model");
         assert_eq!(config.url, "http://localhost:1234/v1");
@@ -1580,16 +1580,16 @@ mod tests {
             (Some(serde_json::Value::Null), None),
             (Some(json!("unsupported-legacy")), Some("unsupported-legacy")),
         ] {
-            let mut preset = json!({
+            let mut agent = json!({
                 "id": "workflow", "connectionId": "conn:workflow", "model": "local-model",
-                "defaultPreset": true, "url": "https://legacy.example.invalid/v1",
+                "defaultAgent": true, "url": "https://legacy.example.invalid/v1",
                 "apiKey": "stale-legacy-key", "maxTokens": 1024,
             });
             if let Some(provider) = provider.clone() {
-                preset["provider"] = provider;
+                agent["provider"] = provider;
             }
             let settings: crate::store::SettingsStore = serde_json::from_value(json!({
-                "aiPresets": [preset],
+                "aiAgents": [agent],
                 "aiConnections": [{
                     "id": "conn:workflow", "protocol": "openai-completions",
                     "endpoint": "http://127.0.0.1:18080/v1", "apiKey": null,
@@ -1597,8 +1597,8 @@ mod tests {
                         "maxTokens": 9000, "maxContextChars": 16000}]
                 }]
             })).unwrap();
-            let config = workflow_provider_config(&settings, "preset:workflow", false).unwrap();
-            assert_eq!(settings.ai_presets[0].provider.as_deref(), expected_legacy_provider);
+            let config = workflow_provider_config(&settings, "agent:workflow", false).unwrap();
+            assert_eq!(settings.ai_agents[0].provider.as_deref(), expected_legacy_provider);
             assert_eq!(config.provider, expected_legacy_provider.unwrap_or_default());
             assert_eq!(config.protocol.as_deref(), Some("openai-completions"));
             assert_eq!(config.url, "http://127.0.0.1:18080/v1");
@@ -1611,28 +1611,28 @@ mod tests {
         }
 
         let settings = crate::store::SettingsStore::default();
-        for mode in ["intelligent", "private", "preset:missing", "invalid"] {
+        for mode in ["intelligent", "private", "agent:missing", "invalid"] {
             assert!(workflow_provider_config(&settings, mode, false).is_err(), "{mode}");
         }
 
         let hosted = crate::store::SettingsStore {
-            ai_presets: vec![crate::store::AIPreset {
+            ai_agents: vec![crate::store::AIAgent {
                 id: "hosted".into(), provider: Some("screenpipe-cloud".into()),
                 model: "auto".into(), ..Default::default()
             }],
             ..Default::default()
         };
-        assert!(workflow_provider_config(&hosted, "preset:hosted", false).is_err());
+        assert!(workflow_provider_config(&hosted, "agent:hosted", false).is_err());
     }
 
     #[test]
     fn processing_preserves_the_configured_provider_and_scopes_tools() {
         let mut settings = crate::store::SettingsStore::default();
-        settings.ai_presets = vec![crate::store::AIPreset {
+        settings.ai_agents = vec![crate::store::AIAgent {
             provider: Some("custom".to_string()),
             url: "http://127.0.0.1:1234/v1".to_string(),
             model: "configured-model".to_string(),
-            default_preset: true,
+            default_agent: true,
             ..Default::default()
         }];
         let (base, _) = crate::activity_history::provider_config(&settings, None, "").unwrap();

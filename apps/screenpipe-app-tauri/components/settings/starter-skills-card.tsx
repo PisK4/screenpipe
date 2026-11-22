@@ -30,8 +30,8 @@ export function StarterSkillsCard() {
   const ui = useGT();
   const { settings } = useSettings();
   // ACP/cloud-agent executors do not load the restricted Pi extension.
-  const presets = (settings.aiPresets ?? []).filter(p => p.provider !== "acp" && !!p.model);
-  const [preset, setPreset] = useState("");
+  const agents = (settings.aiAgents ?? []).filter(p => p.provider !== "acp" && !!p.model);
+  const [agent, setAgent] = useState("");
   const [state, setState] = useState<State>("checking");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -47,9 +47,9 @@ export function StarterSkillsCard() {
     setRunning(data.is_running === true);
   }
   const operation = useRef(false);
-  const selected = presets.find(p => p.id === preset);
-  const defaultPreset = presets.find(p => p.defaultPreset) ?? presets[0];
-  const effectivePreset = selected ?? (!preset ? defaultPreset : undefined);
+  const selected = agents.find(p => p.id === agent);
+  const defaultAgent = agents.find(p => p.defaultAgent) ?? agents[0];
+  const effectiveAgent = selected ?? (!agent ? defaultAgent : undefined);
 
   const refresh = useCallback(async () => {
     try {
@@ -59,8 +59,8 @@ export function StarterSkillsCard() {
       if (typeof config?.enabled !== "boolean") throw new Error("Could not check the learning task. Retry when Screenpipe is ready.");
       readActivity(data.data);
       setState(config.enabled ? "enabled" : "paused");
-      const configured = Array.isArray(config.preset) ? config.preset[0] : config.preset;
-      if (configured) setPreset(configured);
+      const configured = Array.isArray(config.ai_agent) ? config.ai_agent[0] : config.ai_agent;
+      if (configured) setAgent(configured);
       setSavedModel(config.model ?? "");
       setSchedule(config.schedule ?? "every 6h");
     } catch (e) { setState("error"); setError(e instanceof Error ? e.message : ui("Could not check the learning task.")); }
@@ -68,21 +68,21 @@ export function StarterSkillsCard() {
   useEffect(() => { void refresh(); }, [refresh]);
 
   async function changeModel(id: string) {
-    if (operation.current || !presets.some(p => p.id === id) || id === effectivePreset?.id) return;
+    if (operation.current || !agents.some(p => p.id === id) || id === effectiveAgent?.id) return;
     operation.current = true; setBusy(true); setError("");
     try {
       const current = await request(`/pipes/${SLUG}`);
       // Choosing a model before setup must not install or enable the task.
-      if (current === null) { setPreset(id); setState("missing"); return; }
-      await request(`/pipes/${SLUG}/config`, { agent: "pi", preset: [id], cloud_agent: null });
+      if (current === null) { setAgent(id); setState("missing"); return; }
+      await request(`/pipes/${SLUG}/config`, { agent: "pi", ai_agent: [id], cloud_agent: null });
       const verified = await request(`/pipes/${SLUG}`);
       const config = verified?.data?.config;
-      const configured = Array.isArray(config?.preset) ? config.preset[0] : config?.preset;
+      const configured = Array.isArray(config?.ai_agent) ? config.ai_agent[0] : config?.ai_agent;
       if (configured !== id || typeof config?.enabled !== "boolean") {
         throw new Error("Could not verify the model change. Check the task before retrying.");
       }
       readActivity(verified.data);
-      setPreset(id);
+      setAgent(id);
       setSavedModel(config.model ?? "");
       setState(config.enabled ? "enabled" : "paused");
     } catch (e) { setError(e instanceof Error ? e.message : ui("Could not save the model. Please retry.")); }
@@ -90,21 +90,21 @@ export function StarterSkillsCard() {
   }
 
   async function changeEnabled(enabled: boolean) {
-    if (operation.current || enabled && !effectivePreset) return;
+    if (operation.current || enabled && !effectiveAgent) return;
     operation.current = true; setBusy(true); setError("");
     try {
       // Re-read before mutation; a remount or another window may have changed it.
       const current = await request(`/pipes/${SLUG}`);
       if (current === null && enabled) await request(`/pipes/bundled/${SLUG}/install`, {});
       if (enabled) {
-        await request(`/pipes/${SLUG}/config`, { agent: "pi", preset: [effectivePreset!.id], cloud_agent: null });
+        await request(`/pipes/${SLUG}/config`, { agent: "pi", ai_agent: [effectiveAgent!.id], cloud_agent: null });
       }
       await request(`/pipes/${SLUG}/enable`, { enabled });
       const verified = await request(`/pipes/${SLUG}`);
       if (verified?.data?.config?.enabled !== enabled) throw new Error("The change could not be verified. Check the task before retrying.");
       readActivity(verified.data);
       setState(enabled ? "enabled" : "paused");
-      if (enabled) setPreset(effectivePreset!.id);
+      if (enabled) setAgent(effectiveAgent!.id);
     } catch (e) { setError(e instanceof Error ? e.message : ui("Setup failed. Please retry.")); }
     finally { operation.current = false; setBusy(false); }
   }
@@ -161,24 +161,24 @@ export function StarterSkillsCard() {
         </div>
         <div className="mt-4 flex flex-col items-stretch gap-3 sm:flex-row sm:items-end">
           <label className="min-w-0 flex-1 text-xs font-medium">Model
-            <select aria-label={ui("Skill learning model")} aria-busy={busy} className="mt-1.5 block h-10 w-full rounded-md border border-border bg-background px-3 text-xs font-normal text-foreground focus-visible:outline focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-2" value={effectivePreset?.id ?? ""} onChange={e => void changeModel(e.target.value)} disabled={busy || state === "checking" || state === "error"}>
-              {!effectivePreset && <option value="">Choose a model in Settings</option>}
-              {presets.map(p => <option key={p.id} value={p.id}>{p.model} · {p.provider}</option>)}
+            <select aria-label={ui("Skill learning model")} aria-busy={busy} className="mt-1.5 block h-10 w-full rounded-md border border-border bg-background px-3 text-xs font-normal text-foreground focus-visible:outline focus-visible:outline-1 focus-visible:outline-foreground focus-visible:outline-offset-2" value={effectiveAgent?.id ?? ""} onChange={e => void changeModel(e.target.value)} disabled={busy || state === "checking" || state === "error"}>
+              {!effectiveAgent && <option value="">Choose a model in Settings</option>}
+              {agents.map(p => <option key={p.id} value={p.id}>{p.model} · {p.provider}</option>)}
             </select>
           </label>
           {state === "error" ? <Button className="h-10" size="sm" variant="outline" onClick={refreshStatus}><RefreshCw className="mr-2 h-3 w-3" />Retry</Button> :
-            <Button className="h-10" size="sm" variant={enabled ? "outline" : "default"} disabled={busy || state === "checking" || !enabled && !effectivePreset} onClick={() => void changeEnabled(!enabled)} aria-busy={busy}>
+            <Button className="h-10" size="sm" variant={enabled ? "outline" : "default"} disabled={busy || state === "checking" || !enabled && !effectiveAgent} onClick={() => void changeEnabled(!enabled)} aria-busy={busy}>
               {busy ? <Loader2 className="mr-2 h-3 w-3 animate-spin motion-reduce:animate-none" /> : enabled ? <Pause className="mr-2 h-3 w-3" /> : <Check className="mr-2 h-3 w-3" />}
               {busy ? ui("Saving…") : enabled ? ui("Pause learning") : ui("Turn on learning")}
             </Button>}
         </div>
         <div className="mt-2 flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
-          <span>{effectivePreset ? ui("Model changes apply to future runs.") : ui("Add a compatible model to turn on learning.")}</span>
+          <span>{effectiveAgent ? ui("Model changes apply to future runs.") : ui("Add a compatible model to turn on learning.")}</span>
           <a className="text-foreground underline underline-offset-4" href="/settings?section=ai">Manage models</a>
         </div>
         <div className="mt-4 rounded-md bg-muted/40 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
           <p className="font-medium text-foreground">Learned skills stay in Screenpipe</p>
-          <p className="mt-1">{effectivePreset?.provider === "native-ollama" ? ui("Uses your local model.") : ui("Context is sent to the selected model provider{value1}.", { value1: enabled && !effectivePreset && savedModel ? ` (${savedModel})` : "" })} Learned skills are not automatically shared with other agents.</p>
+          <p className="mt-1">{effectiveAgent?.provider === "native-ollama" ? ui("Uses your local model.") : ui("Context is sent to the selected model provider{value1}.", { value1: enabled && !effectiveAgent && savedModel ? ` (${savedModel})` : "" })} Learned skills are not automatically shared with other agents.</p>
         </div>
         {state !== "checking" && state !== "error" && <div className="mt-3 flex items-start justify-between gap-3 text-xs text-muted-foreground">
           <div>

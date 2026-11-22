@@ -41,7 +41,7 @@ export function registerPiLogListener({
       patchActiveMessage(
         setMessages,
         piMessageIdRef.current,
-        "This model requires an upgrade — try a different model in your AI preset.",
+        "This model requires an upgrade — try a different model in your AI agent.",
       );
     } else if (line.includes("429") || line.includes("rate") || line.includes("daily_limit")) {
       cancelStreamingMessageRender();
@@ -60,7 +60,7 @@ export function registerPiLogListener({
     } else if (line.includes("not found") || line.includes("ECONNREFUSED") || line.includes("connection refused")) {
       // 原生已把 stderr 投影为受控分类：toast 只给固定恢复提示，不回显该行。
       const hint = line.includes("not found")
-        ? "Model not found. Check your AI preset in settings."
+        ? "Model not found. Check your AI agent in settings."
         : "Cannot connect to Ollama — is it running? Start with: ollama serve";
       toast({ title: "Pi agent error", description: hint, variant: "destructive" });
     }

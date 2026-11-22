@@ -48,7 +48,7 @@ async function waitForPipe(slug: string, signal: AbortSignal) {
   }
 }
 
-async function setupPipe(task: typeof DEFAULTS[number], preset: string | undefined, enabled: boolean, signal: AbortSignal) {
+async function setupPipe(task: typeof DEFAULTS[number], agent: string | undefined, enabled: boolean, signal: AbortSignal) {
   const current = await waitForPipe(task.slug, signal);
   if (!enabled) {
     if (current?.data?.config?.enabled) {
@@ -58,7 +58,7 @@ async function setupPipe(task: typeof DEFAULTS[number], preset: string | undefin
     }
     return;
   }
-  if (!preset) throw new SetupRequestError("model", "model_unavailable");
+  if (!agent) throw new SetupRequestError("model", "model_unavailable");
   // Returning to onboarding must not replace an already running task's model.
   if (current?.data?.config?.enabled) return;
   if (current === null) {
@@ -66,7 +66,7 @@ async function setupPipe(task: typeof DEFAULTS[number], preset: string | undefin
     publishPipeInstalledReceipt({ pipeName: installed.name || task.slug, connections: Array.isArray(installed.connections) ? installed.connections : [] });
   }
   // Pin the model shown at consent, rather than silently using a task's cloud fallback.
-  await request(`/pipes/${task.slug}/config`, signal, { agent: "pi", preset: [preset], cloud_agent: null });
+  await request(`/pipes/${task.slug}/config`, signal, { agent: "pi", ai_agent: [agent], cloud_agent: null });
   await request(`/pipes/${task.slug}/enable`, signal, { enabled: true });
   const verified = await readPipe(task.slug, signal);
   if (verified?.data?.config?.enabled !== true) throw new SetupRequestError("verify", "verification_failed");
@@ -81,8 +81,8 @@ export default function FinalSetupStep({ userToken, handleNextSlide }: {
   const ui = useGT();
   const completionFailureMessage = ui("Screenpipe couldn't finish setup. Completed tasks are saved. Try again.");
   const { settings } = useSettings();
-  const presets = (settings.aiPresets ?? []).filter(p => p.provider !== "acp" && !!p.model);
-  const preset = presets.find(p => p.defaultPreset) ?? presets[0];
+  const agents = (settings.aiAgents ?? []).filter(p => p.provider !== "acp" && !!p.model);
+  const agent = agents.find(p => p.defaultAgent) ?? agents[0];
   const [selected, setSelected] = useState<Record<string, boolean>>(() => Object.fromEntries(localizeDefinitions(DEFAULTS, uiMessages).map(task => [task.slug, true])));
   const [gmailConnected, setGmailConnected] = useState<boolean | null>(userToken ? null : false);
   const [connectionBusy, setConnectionBusy] = useState(false);
@@ -98,7 +98,7 @@ export default function FinalSetupStep({ userToken, handleNextSlide }: {
   useEffect(() => () => operation.current?.abort(), []);
 
   async function start() {
-    if (running.current || connectionBusy || checkingGmail || needsModel && !preset) return;
+    if (running.current || connectionBusy || checkingGmail || needsModel && !agent) return;
     running.current = true;
     setBusy(true); setError("");
     const controller = new AbortController();
@@ -124,7 +124,7 @@ export default function FinalSetupStep({ userToken, handleNextSlide }: {
         taskSlug = task.slug; stage = "setup";
         setPhase(`${selected[task.slug] ? "Setting up" : "Turning off"} ${task.label.toLowerCase()}`);
         captureSetupEvent("onboarding_default_setup_attempted", { step: task.slug, enabled: selected[task.slug], setup_version: 3, attempt_id: attemptId });
-        await setupPipe(task, preset?.id, selected[task.slug], controller.signal);
+        await setupPipe(task, agent?.id, selected[task.slug], controller.signal);
         if (!completedThisAttempt.includes(task.slug)) completedThisAttempt.push(task.slug);
         setCompleted(previous => previous.includes(task.slug) ? previous : [...previous, task.slug]);
         // A distinct contract keeps automatic defaults out of historic opt-in metrics.
@@ -170,13 +170,13 @@ export default function FinalSetupStep({ userToken, handleNextSlide }: {
       </div>
       <SetupConnections userToken={userToken} disabled={busy} onGmailChange={setGmailConnected} onBusyChange={setConnectionBusy} />
       <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
-        {preset ? (preset.provider === "native-ollama" ? ui("Uses your local model ({value1}).", { value1: preset.model }) : ui("Work context goes to {value1} ({value2}).", { value1: preset.provider, value2: preset.model })) : ui("No compatible AI model available.")}
+        {agent ? (agent.provider === "native-ollama" ? ui("Uses your local model ({value1}).", { value1: agent.model }) : ui("Work context goes to {value1} ({value2}).", { value1: agent.provider, value2: agent.model })) : ui("No compatible AI model available.")}
         {" "}Use your own AI provider anytime in Scheduled Tasks.
       </p>
       {error && <div role="alert" className="mt-4 text-xs leading-relaxed text-destructive">{error}</div>}
       {busy && <p role="status" className="mt-4 text-xs text-muted-foreground">{phase}</p>}
-      <Button className="mt-4 w-full normal-case" onClick={() => void start()} disabled={busy || connectionBusy || checkingGmail || needsModel && !preset} aria-busy={busy}>{busy && <Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin motion-reduce:animate-none" />}{busy ? ui("Setting up") : error ? ui("Retry setup") : ui("Start Screenpipe")}</Button>
-      {(error || needsModel && !preset) && <Button variant="ghost" className="mt-2 w-full normal-case" disabled={busy || connectionBusy} onClick={() => void finishLater()}>Finish setup later</Button>}
+      <Button className="mt-4 w-full normal-case" onClick={() => void start()} disabled={busy || connectionBusy || checkingGmail || needsModel && !agent} aria-busy={busy}>{busy && <Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin motion-reduce:animate-none" />}{busy ? ui("Setting up") : error ? ui("Retry setup") : ui("Start Screenpipe")}</Button>
+      {(error || needsModel && !agent) && <Button variant="ghost" className="mt-2 w-full normal-case" disabled={busy || connectionBusy} onClick={() => void finishLater()}>Finish setup later</Button>}
     </div>
   );
 }

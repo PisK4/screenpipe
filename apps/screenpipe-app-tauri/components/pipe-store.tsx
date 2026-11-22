@@ -55,7 +55,7 @@ import {
   GitFork,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { pickPipePreset } from "@/lib/utils/pick-pipe-preset";
+import { pickPipeAgent } from "@/lib/utils/pick-pipe-agent";
 import { useSettings } from "@/lib/hooks/use-settings";
 import { useToast } from "@/components/ui/use-toast";
 import { MemoizedReactMarkdown } from "@/components/markdown";
@@ -98,8 +98,8 @@ interface StorePipe {
 }
 
 interface PipePermissions {
-  /// Unified permissions preset or rule summary from pipe.md frontmatter.
-  preset?: string; // "reader", "writer", "admin", "none"
+  /// Unified permissions agent or rule summary from pipe.md frontmatter.
+  agent?: string; // "reader", "writer", "admin", "none"
   allow_rules?: string[]; // e.g. ["Api(GET /search)", "App(Slack)", "Content(ocr)"]
   deny_rules?: string[]; // e.g. ["Api(* /meetings/stop)", "App(1Password)"]
   time?: string;
@@ -730,18 +730,18 @@ function DiscoverView({ onInstalled }: { onInstalled?: () => void }) {
       const data = await res.json();
       if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
 
-      // Override the pipe's preset so it works out of the box (published
-      // pipes may reference presets the user doesn't have). Prefer the
-      // dedicated "pipes" preset (auto, tier-safe) over the Opus chat
-      // default — see pickPipePreset() for the full rationale.
+      // Override the pipe's agent so it works out of the box (published
+      // pipes may reference agents the user doesn't have). Prefer the
+      // dedicated "pipes" agent (auto, tier-safe) over the Opus chat
+      // default — see pickPipeAgent() for the full rationale.
       const pipeName = data.name || slug;
-      const pipePreset = pickPipePreset(settings.aiPresets);
-      if (pipePreset?.id) {
+      const pipeAgent = pickPipeAgent(settings.aiAgents);
+      if (pipeAgent?.id) {
         try {
           await localFetch(`/pipes/${pipeName}/config`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ preset: pipePreset.id }),
+            body: JSON.stringify({ agent: pipeAgent.id }),
           });
         } catch {}
       }

@@ -74,7 +74,7 @@ describe("agent refusal", () => {
 });
 
 describe("agent refusal in the provider chain", () => {
-  it("classifies for ACP presets and marks the turn non-retryable", () => {
+  it("classifies for ACP agents and marks the turn non-retryable", () => {
     const presentation = buildProviderErrorPresentation(COPILOT_POLICY, {
       provider: "acp",
       agentName: "GitHub Copilot",

@@ -39,6 +39,7 @@ use window::ShowRewindWindow;
 pub(crate) const LOG_FILTER: &str = "info,hyper=error,tower_http=error,whisper_rs=warn,audiopipe=warn,ort=warn,xcap::platform::impl_window=off,xcap::platform::impl_monitor=off,xcap::platform::utils=off";
 
 mod activity_history;
+mod agent_avatars;
 mod app_panic;
 mod first_run_summary;
 mod local_edition;

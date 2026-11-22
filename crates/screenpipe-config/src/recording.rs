@@ -1501,7 +1501,7 @@ mod tests {
             "enableInputCapture": true,
             "enableAccessibility": true,
 
-            "aiPresets": [{"name": "test"}],
+            "aiAgents": [{"name": "test"}],
             "showScreenpipeShortcut": "Super+Alt+S",
             "overlayMode": "fullscreen",
             "chatAlwaysOnTop": true,
@@ -1524,7 +1524,7 @@ mod tests {
         );
 
         // Fields that don't exist in RecordingSettings (UI-only) are silently ignored
-        // This is critical for flatten compat — SettingsStore has aiPresets, shortcuts, etc.
+        // This is critical for flatten compat — SettingsStore has aiAgents, shortcuts, etc.
 
         // Fields that were in extra HashMap now have defaults
         assert_eq!(settings.transcription_mode, "batch"); // default, wasn't in JSON

@@ -289,19 +289,19 @@ const STORE_MAGIC: &[u8; 8] = b"SPSTORE1";
 // it can't parse — still-encrypted ciphertext after a keychain failure, a
 // torn write — comes back as a *successfully built EMPTY store*. init_store
 // then sees no `settings` key, treats it as a fresh install, and saves
-// defaults over the user's file at boot. The frontend seeds default aiPresets
-// on top, which makes the wiped state pass the "has presets" health check and
+// defaults over the user's file at boot. The frontend seeds default aiAgents
+// on top, which makes the wiped state pass the "has agents" health check and
 // freeze itself into `.last-good`. (Verified root cause for the 2026-06-11
 // Windows "update deleted all my AI models" report.)
 //
 // Layers, defense in depth:
 //   L1: snapshot `store.bin.last-good` after every successful save (only if
-//       the snapshot has aiPresets — never freeze a degraded state). The
+//       the snapshot has aiAgents — never freeze a degraded state). The
 //       previous, differing snapshot is rotated to `.last-good.prev` so one
 //       bad freeze can't destroy the only recovery source.
 //   L2: at boot, before the Tauri store plugin opens the file, auto-restore
 //       from `.last-good` (or `.prev`) IFF the current file is degraded
-//       (parses but no aiPresets) AND the snapshot is healthy. The bad file
+//       (parses but no aiAgents) AND the snapshot is healthy. The bad file
 //       is kept as `store.bin.pre-restore-<ts>` for forensics.
 //   L2b: same restore when store.bin is encrypted but UNREADABLE (keychain
 //       key denied/missing after retries, or decrypt failed). Without this,
@@ -327,7 +327,7 @@ const STORE_MAGIC: &[u8; 8] = b"SPSTORE1";
 const LAST_GOOD_SUFFIX: &str = "bin.last-good";
 
 /// Suffix for the rotated previous snapshot (one generation back). Protects
-/// against the freeze-over case: a wipe that re-seeded default presets looks
+/// against the freeze-over case: a wipe that re-seeded default agents looks
 /// "healthy" and replaces `.last-good` on its first save — the user's real
 /// state survives here.
 const LAST_GOOD_PREV_SUFFIX: &str = "bin.last-good.prev";
@@ -337,15 +337,15 @@ fn is_encrypted_bytes(data: &[u8]) -> bool {
     data.len() >= 8 && &data[..8] == STORE_MAGIC
 }
 
-/// Non-empty presets prove personal settings are healthy. An empty list is
+/// Non-empty agents prove personal settings are healthy. An empty list is
 /// repaired from the default; managed policies that permitted none no longer
-/// exist, so an old policy key cannot keep a preset-less store "healthy".
-fn store_json_has_presets(data: &[u8]) -> bool {
+/// exist, so an old policy key cannot keep a agent-less store "healthy".
+fn store_json_has_agents(data: &[u8]) -> bool {
     serde_json::from_slice::<Value>(data).ok().is_some_and(|value| {
         value
-            .pointer("/settings/aiPresets")
+            .pointer("/settings/aiAgents")
             .and_then(Value::as_array)
-            .is_some_and(|presets| !presets.is_empty())
+            .is_some_and(|agents| !agents.is_empty())
     })
 }
 
@@ -477,18 +477,18 @@ fn store_encryption_opted_in(store_path: &Path) -> bool {
 }
 
 /// L1 — copy `store.bin` → `store.bin.last-good` if the current file parses
-/// and has aiPresets. Skipped silently otherwise so we never freeze a wiped
+/// and has aiAgents. Skipped silently otherwise so we never freeze a wiped
 /// state as the recovery source. Called after every successful save.
 ///
 /// The outgoing snapshot is rotated to `.last-good.prev` when it differs, so
-/// a post-wipe state that re-seeded default presets (and therefore looks
+/// a post-wipe state that re-seeded default agents (and therefore looks
 /// healthy) can't destroy the only copy of the user's real settings.
 pub fn snapshot_last_good(store_path: &Path) {
     let data = match read_store_file(store_path) {
         Ok(d) => d,
         Err(_) => return,
     };
-    if !store_json_has_presets(&data) {
+    if !store_json_has_agents(&data) {
         return;
     }
     let last_good = store_path.with_extension(LAST_GOOD_SUFFIX);
@@ -498,7 +498,7 @@ pub fn snapshot_last_good(store_path: &Path) {
             // fsync ~262KB on every settings IPC even when nothing changed.
             return;
         }
-        if store_json_has_presets(&existing) {
+        if store_json_has_agents(&existing) {
             let prev = store_path.with_extension(LAST_GOOD_PREV_SUFFIX);
             if let Err(e) = durable_write(&prev, &existing) {
                 tracing::warn!(
@@ -524,7 +524,7 @@ fn read_healthy_snapshot(store_path: &Path) -> Option<(std::path::PathBuf, Vec<u
     for suffix in [LAST_GOOD_SUFFIX, LAST_GOOD_PREV_SUFFIX] {
         let p = store_path.with_extension(suffix);
         if let Ok(data) = read_store_file(&p) {
-            if store_json_has_presets(&data) {
+            if store_json_has_agents(&data) {
                 return Some((p, data));
             }
         }
@@ -583,7 +583,7 @@ fn restore_snapshot_over(store_path: &Path, why: &str) -> bool {
     true
 }
 
-/// L2 — if `store.bin` is degraded (parses but missing aiPresets) or missing
+/// L2 — if `store.bin` is degraded (parses but missing aiAgents) or missing
 /// entirely and a snapshot is healthy, restore it before anything else
 /// touches the file. The bad current file (when one exists) is preserved as
 /// `.pre-restore-<UTC ts>` so we have forensics if a user reports the
@@ -612,22 +612,22 @@ pub fn auto_restore_if_wiped(store_path: &Path) -> bool {
     if is_encrypted_bytes(&cur) {
         return false;
     }
-    if store_json_has_presets(&cur) {
+    if store_json_has_agents(&cur) {
         return false; // current state is healthy, nothing to do
     }
     if read_healthy_snapshot(store_path).is_none() {
-        // A valid legacy document can predate aiPresets. SettingsStore's serde
+        // A valid legacy document can predate aiAgents. SettingsStore's serde
         // defaults recover it below and init_store persists the non-empty
         // invariant; absence of a snapshot is not itself a recovery failure.
         tracing::warn!(
-            "settings recovery: store.bin has no aiPresets and no healthy snapshot; \
-             the settings migration will persist the default preset"
+            "settings recovery: store.bin has no aiAgents and no healthy snapshot; \
+             the settings migration will persist the default agent"
         );
         return false;
     }
     restore_snapshot_over(
         store_path,
-        "store.bin is degraded (parses but has no aiPresets)",
+        "store.bin is degraded (parses but has no aiAgents)",
     )
 }
 
@@ -812,7 +812,7 @@ pub(crate) fn reencrypt_store_at(store_path: &Path) {
 
     // Second IPC after saveAndEncrypt used to fsync 262KB of SPSTORE1 bytes
     // onto themselves on the AppKit main thread. Snapshot is a no-op
-    // (ciphertext has no aiPresets). Encrypt is a no-op. Leave the opt-in
+    // (ciphertext has no aiAgents). Encrypt is a no-op. Leave the opt-in
     // flag alone — encryptStore cannot be parsed from ciphertext.
     if is_encrypted_bytes(&bytes) {
         return;
@@ -941,7 +941,7 @@ pub(crate) fn save_store_at_with_permission_repair<R: tauri::Runtime>(
 
 /// 把一次设置变更写入插件 store：先记下旧值，持久化失败时回滚内存值。
 ///
-/// 回滚是凭据安全要求：迁移批次（建立连接、绑定 preset、清空旧 key）若写盘
+/// 回滚是凭据安全要求：迁移批次（建立连接、绑定 agent、清空旧 key）若写盘
 /// 失败，后续任何一次成功保存都不能把已清空 key 的脏内存状态落盘。
 pub(crate) fn persist_settings_with_rollback<R: tauri::Runtime>(
     store: &tauri_plugin_store::Store<R>,
@@ -1094,7 +1094,7 @@ pub(crate) fn build_store_at<R: tauri::Runtime>(
         }
     }
 
-    // L2 — if the file is degraded (parses but has no aiPresets) or missing
+    // L2 — if the file is degraded (parses but has no aiAgents) or missing
     // entirely (deleted, or quarantined by e.g. chkdsk after an unclean
     // shutdown), restore from .last-good before the plugin reads it. Runs
     // after decrypt so we operate on the plain-JSON form. No-op if the
@@ -1198,12 +1198,12 @@ pub(crate) fn build_store_at<R: tauri::Runtime>(
                     // file. The fresh in-memory store would later flush
                     // empty defaults to disk and silently overwrite the
                     // user's settings (verified root cause for Louis's
-                    // 2026-05-09 wipe). If the file has aiPresets — or is
+                    // 2026-05-09 wipe). If the file has aiAgents — or is
                     // encrypted at rest, which is user data we just can't
                     // parse here — surface the error so the retry loop runs
                     // again instead.
                     let disk_healthy = std::fs::read(&store_path)
-                        .map(|d| store_json_has_presets(&d) || is_encrypted_bytes(&d))
+                        .map(|d| store_json_has_agents(&d) || is_encrypted_bytes(&d))
                         .unwrap_or(false);
                     if disk_healthy {
                         tracing::error!(
@@ -1221,7 +1221,7 @@ pub(crate) fn build_store_at<R: tauri::Runtime>(
                     }
                     tracing::warn!(
                         "store resource stale (attempt {}): {}, rebuilding fresh \
-                         (disk file empty/missing presets, safe to create_new)",
+                         (disk file empty/missing agents, safe to create_new)",
                         attempt + 1,
                         msg
                     );
@@ -1438,10 +1438,15 @@ pub struct SettingsStore {
     pub recording: screenpipe_config::RecordingSettings,
 
     // ── App-only fields (UI, shortcuts, metadata) ────────────────────────
-    #[serde(rename = "aiPresets", deserialize_with = "deserialize_null_as_default")]
-    pub ai_presets: Vec<AIPreset>,
+    #[serde(rename = "aiAgents", default, deserialize_with = "deserialize_null_as_default")]
+    pub ai_agents: Vec<AIAgent>,
 
-    /// 用户自带的 AI 连接集合。模型目录嵌套在连接内，preset 通过
+    /// 显式的「默认对话智能体」，与后台任务读取的 `defaultAgent` 分离。
+    /// 缺失表示尚未初始化；显式 `null` 表示用户/迁移明确留空，二者不能合并。
+    #[serde(rename = "chatDefaultAgentId", default)]
+    pub chat_default_agent_id: Option<String>,
+
+    /// 用户自带的 AI 连接集合。模型目录嵌套在连接内，agent 通过
     /// `connectionId` 引用；Rust 只负责结构反序列化与不丢字段。
     #[serde(
         rename = "aiConnections",
@@ -1681,7 +1686,7 @@ impl AIProviderType {
 }
 
 /// 用户自带的模型连接：端点、协议、凭据与模型目录一起持久化。
-/// preset 只保存 `connection_id` 引用，不再持有机密。
+/// agent 只保存 `connection_id` 引用，不再持有机密。
 #[derive(Serialize, Deserialize, Type, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct AIConnection {
@@ -1749,7 +1754,7 @@ pub struct AIModelEntry {
 
 #[derive(Serialize, Deserialize, Type, Clone, Default)]
 #[serde(rename_all = "camelCase")]
-pub struct AcpAgentPresetConfig {
+pub struct AcpAgentAgentConfig {
     pub id: String,
     #[serde(default)]
     pub command: Option<String>,
@@ -1770,42 +1775,51 @@ pub struct AcpAgentPresetConfig {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub approval_mode: Option<String>,
     /// Send this agent's model calls through Screenpipe Cloud. `None` keeps
-    /// presets saved before this choice on the agent's own provider account.
+    /// agents saved before this choice on the agent's own provider account.
     #[serde(default)]
     pub use_screenpipe_cloud: Option<bool>,
 }
 
 #[derive(Serialize, Deserialize, Type, Clone)]
 #[serde(default)]
-pub struct AIPreset {
+pub struct AIAgent {
     pub id: String,
     pub prompt: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider: Option<String>,
     #[serde(rename = "acpAgent", default)]
-    pub acp_agent: Option<AcpAgentPresetConfig>,
+    pub acp_agent: Option<AcpAgentAgentConfig>,
     #[serde(default)]
     pub url: String,
     #[serde(default)]
     pub model: String,
-    #[serde(rename = "defaultPreset")]
-    pub default_preset: bool,
+    #[serde(rename = "defaultAgent")]
+    pub default_agent: bool,
     #[serde(rename = "apiKey")]
     pub api_key: Option<String>,
     #[serde(rename = "maxContextChars")]
     pub max_context_chars: i32,
     #[serde(rename = "maxTokens", default = "default_max_tokens")]
     pub max_tokens: i32,
-    /// 绑定的 AI 连接 ID；迁移后每个可执行 preset 都指向一条连接。
+    /// 绑定的 AI 连接 ID；迁移后每个可执行 agent 都指向一条连接。
     #[serde(rename = "connectionId", default)]
     pub connection_id: Option<String>,
+    /// 展示名；为空时前端回退到可读化的 `id`。不改 `id` 语义。
+    #[serde(rename = "displayName", default, skip_serializing_if = "Option::is_none")]
+    pub display_name: Option<String>,
+    /// 头像引用：`builtin:rNcM` 或 `local:<uuid v4>`；不存图像字节。
+    #[serde(rename = "avatar", default, skip_serializing_if = "Option::is_none")]
+    pub avatar: Option<String>,
+    /// 纯展示用专长文案，不参与路由或模型选择。
+    #[serde(rename = "specialty", default, skip_serializing_if = "Option::is_none")]
+    pub specialty: Option<String>,
 }
 
 fn default_max_tokens() -> i32 {
     4096
 }
 
-impl Default for AIPreset {
+impl Default for AIAgent {
     fn default() -> Self {
         Self {
             id: String::new(),
@@ -1814,11 +1828,14 @@ impl Default for AIPreset {
             acp_agent: None,
             url: "https://api.screenpipe.com/v1".to_string(),
             model: "qwen/qwen3.5-flash-02-23".to_string(),
-            default_preset: false,
+            default_agent: false,
             api_key: None,
             max_context_chars: 512000,
             max_tokens: 4096,
             connection_id: None,
+            display_name: None,
+            avatar: None,
+            specialty: None,
         }
     }
 }
@@ -1974,16 +1991,16 @@ impl Default for SettingsStore {
         // Cloud provider registration was removed from the desktop Pi path;
         // runtime fails closed with an actionable error until the user fills in
         // endpoint and model in Settings. Keep a non-empty list so store-health
-        // recovery (store_json_has_presets) still works after enterprise policy
+        // recovery (store_json_has_agents) still works after enterprise policy
         // removal removed the version==2 exemption.
-        let default_free_preset = AIPreset {
+        let default_free_agent = AIAgent {
             id: "local-ai".to_string(),
             // Shared contract with the frontend b2-seed check: both this Rust
             // seed and use-settings.tsx read the SAME file, so "is this still
             // the untouched default?" can compare the exact prompt without
             // two copies drifting apart.
             prompt: serde_json::from_str::<serde_json::Value>(
-                include_str!("../../lib/default-ai-preset.json"),
+                include_str!("../../lib/default-ai-agent.json"),
             )
             .unwrap()["prompt"]
                 .as_str()
@@ -1993,11 +2010,14 @@ impl Default for SettingsStore {
             acp_agent: None,
             url: String::new(),
             model: String::new(),
-            default_preset: true,
+            default_agent: true,
             api_key: None,
             max_context_chars: 128000,
             max_tokens: 4096,
             connection_id: None,
+            display_name: Some("Bob".to_string()),
+            avatar: Some("builtin:r1c1".to_string()),
+            specialty: Some("通用工作助手".to_string()),
         };
 
         Self {
@@ -2011,7 +2031,8 @@ impl Default for SettingsStore {
                 ignored_windows,
                 ..screenpipe_config::RecordingSettings::default()
             },
-            ai_presets: vec![default_free_preset],
+            ai_agents: vec![default_free_agent],
+            chat_default_agent_id: Some("local-ai".to_string()),
             ai_connections: Vec::new(),
             is_loading: false,
             ui_locale: if crate::local_edition::ENABLED { "zh-CN" } else { "system" }.to_string(),
@@ -2104,10 +2125,10 @@ impl Default for SettingsStore {
 }
 
 impl SettingsStore {
-    /// 返回 preset 绑定的 AI 连接；没有 connectionId 或连接不存在时返回 None。
+    /// 返回 agent 绑定的 AI 连接；没有 connectionId 或连接不存在时返回 None。
     /// 调用方必须把它当作可执行配置的唯一来源，绝不回退到旧 Cloud。
-    pub fn ai_connection_for_preset(&self, preset: &AIPreset) -> Option<&AIConnection> {
-        let connection_id = preset.connection_id.as_deref()?.trim();
+    pub fn ai_connection_for_agent(&self, agent: &AIAgent) -> Option<&AIConnection> {
+        let connection_id = agent.connection_id.as_deref()?.trim();
         if connection_id.is_empty() {
             return None;
         }
@@ -2148,14 +2169,14 @@ impl SettingsStore {
                 }
             }
 
-            if let Some(Value::Array(presets)) = obj.get_mut("aiPresets") {
-                for preset in presets {
-                    Self::repair_orphaned_acp_preset(preset);
+            if let Some(Value::Array(agents)) = obj.get_mut("aiAgents") {
+                for agent in agents {
+                    Self::repair_orphaned_acp_agent(agent);
                 }
             }
 
             // 缺失/未知协议无法 typed 读取。没有凭据的记录可以丢弃，引用它的
-            // preset 会在前端显示缺连接的修复入口；含凭据的记录不得在读取或
+            // agent 会在前端显示缺连接的修复入口；含凭据的记录不得在读取或
             // 普通保存中被静默删除：保留原值让 typed 读取安全失败，原文件与
             // last-good 快照保持可恢复。未知协议不加入已知列表。
             let known_protocols = [
@@ -2192,8 +2213,8 @@ impl SettingsStore {
     }
 
     /// 旧版本曾把不认识的 `acp` 改写为 `custom`，仅修复能确认的这类遗留项。
-    fn repair_orphaned_acp_preset(preset: &mut Value) {
-        let Some(obj) = preset.as_object_mut() else {
+    fn repair_orphaned_acp_agent(agent: &mut Value) {
+        let Some(obj) = agent.as_object_mut() else {
             return;
         };
         if obj.get("provider").and_then(Value::as_str) != Some("custom")
@@ -2219,7 +2240,7 @@ impl SettingsStore {
         {
             return;
         }
-        tracing::warn!("restoring 'acp' provider for orphaned coding-agent preset");
+        tracing::warn!("restoring 'acp' provider for orphaned coding agent");
         obj.insert("provider".to_string(), Value::String("acp".to_string()));
     }
 
@@ -2529,12 +2550,138 @@ fn migrate_remote_logs_default_enabled(settings: &mut SettingsStore) -> bool {
     true
 }
 
-fn backfill_default_ai_preset(settings: &mut SettingsStore) -> bool {
-    if !settings.ai_presets.is_empty() {
+fn backfill_default_agent(settings: &mut SettingsStore) -> bool {
+    if !settings.ai_agents.is_empty() {
         return false;
     }
-    settings.ai_presets = SettingsStore::default().ai_presets;
+    settings.ai_agents = SettingsStore::default().ai_agents;
     true
+}
+
+/// 024 破坏性改名的一次性升级清理。旧键不解析、不迁移；这里只负责在改写前
+/// 留可读恢复点，并把旧会话目录移出数据根。
+const PRE_AGENT_CHATS_CLEANUP: &str = "preAgentChatsCleanup";
+const LEGACY_AGENT_KEYS: &[&str] = &[
+    "aiPresets",
+    "defaultPreset",
+    "activitiesAiPresetId",
+    "enterpriseAiPresetPolicy",
+];
+
+enum LegacyAgentUpgrade {
+    Unchanged,
+    Changed,
+    BackupBlocked,
+}
+
+/// 备份失败时不得改写原 store；备份只供人工恢复，不被运行路径读取。
+/// 逐字节复制原文件，保留升级前原文（含仍加密的形态）。
+fn backup_pre_agent_store(store_path: &Path) -> std::io::Result<()> {
+    let bytes = std::fs::read(store_path)?;
+    let mut target = store_path.with_file_name("store.pre-agent.bin");
+    let mut n = 2u32;
+    while target.exists() {
+        target = store_path.with_file_name(format!("store.pre-agent.{n}.bin"));
+        n += 1;
+    }
+    durable_write(&target, &bytes)
+}
+
+/// 只移动 `chats/`，目标已存在则加序号，绝不覆盖。
+fn move_legacy_chats(data_dir: &Path) -> std::io::Result<bool> {
+    let source = data_dir.join("chats");
+    if !source.exists() {
+        return Ok(false);
+    }
+    let mut target = data_dir.join("chats.pre-agent");
+    let mut n = 2u32;
+    while target.exists() {
+        target = data_dir.join(format!("chats.pre-agent.{n}"));
+        n += 1;
+    }
+    std::fs::rename(&source, &target)?;
+    tracing::info!("agent upgrade: moved {:?} to {:?}", source, target);
+    Ok(true)
+}
+
+fn clear_legacy_chat_history(store: &mut SettingsStore) -> bool {
+    let Some(history) = store.extra.get_mut("chatHistory").and_then(Value::as_object_mut) else {
+        return false;
+    };
+    let was_empty = history
+        .get("conversations")
+        .and_then(Value::as_array)
+        .is_some_and(Vec::is_empty);
+    history.insert("conversations".to_string(), Value::Array(Vec::new()));
+    !was_empty
+}
+
+fn apply_legacy_agent_upgrade(
+    store_path: &Path,
+    data_dir: &Path,
+    store: &mut SettingsStore,
+    legacy_format: bool,
+) -> LegacyAgentUpgrade {
+    let marker = store
+        .extra
+        .get(PRE_AGENT_CHATS_CLEANUP)
+        .and_then(Value::as_str)
+        .map(str::to_string);
+    let mut changed = false;
+
+    if legacy_format && marker.as_deref() != Some("done") {
+        if marker.as_deref() != Some("pending") {
+            if let Err(error) = backup_pre_agent_store(store_path) {
+                tracing::error!(
+                    "agent upgrade: pre-agent store backup failed, refusing to rewrite {}: {}",
+                    store_path.display(),
+                    error
+                );
+                return LegacyAgentUpgrade::BackupBlocked;
+            }
+            store
+                .extra
+                .insert(PRE_AGENT_CHATS_CLEANUP.to_string(), json!("pending"));
+            changed = true;
+        }
+        for key in LEGACY_AGENT_KEYS {
+            if store.extra.remove(*key).is_some() {
+                changed = true;
+            }
+        }
+    } else if marker.as_deref() != Some("pending") {
+        return if changed {
+            LegacyAgentUpgrade::Changed
+        } else {
+            LegacyAgentUpgrade::Unchanged
+        };
+    }
+
+    match move_legacy_chats(data_dir) {
+        Ok(_) => {
+            if clear_legacy_chat_history(store) {
+                changed = true;
+            }
+            store
+                .extra
+                .insert(PRE_AGENT_CHATS_CLEANUP.to_string(), json!("done"));
+            changed = true;
+        }
+        Err(error) => {
+            // 失败不阻塞启动；标记留在 pending，下次启动重试。
+            tracing::error!(
+                "agent upgrade: moving legacy chats from {} failed, will retry: {}",
+                data_dir.display(),
+                error
+            );
+        }
+    }
+
+    if changed {
+        LegacyAgentUpgrade::Changed
+    } else {
+        LegacyAgentUpgrade::Unchanged
+    }
 }
 
 pub fn init_store(app: &AppHandle) -> Result<SettingsStore, String> {
@@ -2552,8 +2699,8 @@ pub fn init_store(app: &AppHandle) -> Result<SettingsStore, String> {
         .as_ref()
         .map(|obj| !obj.contains_key("restartNotificationsDefaultedOff"))
         .unwrap_or(false);
-    let should_persist_ai_preset_backfill = raw_obj.as_ref().is_some_and(|obj| {
-        obj.get("aiPresets")
+    let should_persist_ai_agent_backfill = raw_obj.as_ref().is_some_and(|obj| {
+        obj.get("aiAgents")
             .and_then(Value::as_array)
             .is_none_or(Vec::is_empty)
     });
@@ -2562,17 +2709,17 @@ pub fn init_store(app: &AppHandle) -> Result<SettingsStore, String> {
     let (mut store, mut should_save, can_run_settings_migrations) = match SettingsStore::get(app) {
         Ok(Some(mut store)) => {
             is_new_store = false;
-            if should_persist_ai_preset_backfill {
-                // At least one preset is a UI and persistence invariant. Keep
+            if should_persist_ai_agent_backfill {
+                // At least one agent is a UI and persistence invariant. Keep
                 // every other setting from the valid document and repair only
                 // the missing/null/empty list.
-                backfill_default_ai_preset(&mut store);
-                tracing::warn!("settings migration: restored the default AI preset");
+                backfill_default_agent(&mut store);
+                tracing::warn!("settings migration: restored the default AI agent");
             }
             (
                 store,
                 should_persist_restart_notification_migration
-                    || should_persist_ai_preset_backfill,
+                    || should_persist_ai_agent_backfill,
                 true,
             )
         }
@@ -2631,6 +2778,27 @@ pub fn init_store(app: &AppHandle) -> Result<SettingsStore, String> {
             }
         }
     };
+
+    // 024：旧格式以「解密后的 JSON 没有 aiAgents」判定；先留恢复点再清理旧会话。
+    let is_legacy_agent_store = raw_obj
+        .as_ref()
+        .is_some_and(|obj| !obj.contains_key("aiAgents"));
+    if let Ok(base_dir) = get_base_dir(app, None) {
+        let data_dir = screenpipe_core::paths::default_screenpipe_data_dir();
+        match apply_legacy_agent_upgrade(
+            &base_dir.join("store.bin"),
+            &data_dir,
+            &mut store,
+            is_legacy_agent_store,
+        ) {
+            LegacyAgentUpgrade::Changed => should_save = true,
+            LegacyAgentUpgrade::Unchanged => {}
+            LegacyAgentUpgrade::BackupBlocked => {
+                // 备份失败时停止改写；原 store 与其快照保持原样。
+                return Ok(store);
+            }
+        }
+    }
 
     // Tier detection. Two cases:
     // - New install: detect tier AND apply tier defaults (video_quality, power_mode, etc.)
@@ -2966,7 +3134,7 @@ mod tests {
         assert_eq!(SettingsStore::default().update_channel, "stable");
 
         let missing: SettingsStore = serde_json::from_value(json!({
-            "aiPresets": []
+            "aiAgents": []
         }))
         .unwrap();
         assert_eq!(missing.update_channel, "stable");
@@ -2978,7 +3146,7 @@ mod tests {
 
         // Settings written before the pill could be pinned have no anchor key.
         let missing: SettingsStore = serde_json::from_value(json!({
-            "aiPresets": []
+            "aiAgents": []
         }))
         .unwrap();
         assert_eq!(missing.shortcut_overlay_anchor, "top-center");
@@ -2991,14 +3159,14 @@ mod tests {
         assert_eq!(defaults.shortcut_overlay_snoozed_until, None);
 
         let missing: SettingsStore = serde_json::from_value(json!({
-            "aiPresets": []
+            "aiAgents": []
         }))
         .unwrap();
         assert!(missing.show_shortcut_overlay);
         assert_eq!(missing.shortcut_overlay_snoozed_until, None);
 
         let legacy: SettingsStore = serde_json::from_value(json!({
-            "aiPresets": [],
+            "aiAgents": [],
             "showShortcutOverlay": false,
             "shortcutOverlaySnoozedUntil": 4_102_444_800_i64,
             "shortcutOverlayMinimalReshowVersion": 1,
@@ -3012,7 +3180,7 @@ mod tests {
     fn retired_telemetry_and_plan_keys_still_load_from_an_old_store() {
         // 旧 store 里残留的遥测/套餐键不得阻止加载，其余设置与凭据必须保留。
         let settings: SettingsStore = serde_json::from_value(json!({
-            "aiPresets": [],
+            "aiAgents": [],
             "analyticsEnabled": true,
             "analyticsId": "posthog-uuid",
             "port": 3031,
@@ -3049,13 +3217,13 @@ mod tests {
         assert!(!SettingsStore::default().show_restart_notifications);
 
         let missing: SettingsStore = serde_json::from_value(json!({
-            "aiPresets": []
+            "aiAgents": []
         }))
         .unwrap();
         assert!(!missing.show_restart_notifications);
 
         let opted_in: SettingsStore = serde_json::from_value(json!({
-            "aiPresets": [],
+            "aiAgents": [],
             "showRestartNotifications": true
         }))
         .unwrap();
@@ -3067,13 +3235,13 @@ mod tests {
         assert!(SettingsStore::default().stop_recording_on_low_disk);
 
         let missing: SettingsStore = serde_json::from_value(json!({
-            "aiPresets": []
+            "aiAgents": []
         }))
         .unwrap();
         assert!(missing.stop_recording_on_low_disk);
 
         let opted_out: SettingsStore = serde_json::from_value(json!({
-            "aiPresets": [],
+            "aiAgents": [],
             "stopRecordingOnLowDisk": false
         }))
         .unwrap();
@@ -3083,7 +3251,7 @@ mod tests {
     #[test]
     fn missing_auto_update_deserializes_enabled() {
         let settings: SettingsStore = serde_json::from_value(json!({
-            "aiPresets": []
+            "aiAgents": []
         }))
         .unwrap();
 
@@ -3093,7 +3261,7 @@ mod tests {
     #[test]
     fn explicit_auto_update_false_is_respected() {
         let settings: SettingsStore = serde_json::from_value(json!({
-            "aiPresets": [],
+            "aiAgents": [],
             "autoUpdate": false
         }))
         .unwrap();
@@ -3104,7 +3272,7 @@ mod tests {
     #[test]
     fn explicit_auto_update_true_is_respected() {
         let settings: SettingsStore = serde_json::from_value(json!({
-            "aiPresets": [],
+            "aiAgents": [],
             "autoUpdate": true
         }))
         .unwrap();
@@ -3115,10 +3283,10 @@ mod tests {
     #[test]
     fn search_after_quit_defaults_on_and_preserves_explicit_opt_out() {
         assert!(SettingsStore::default().keep_search_available_after_quit);
-        let missing: SettingsStore = serde_json::from_value(json!({"aiPresets": []})).unwrap();
+        let missing: SettingsStore = serde_json::from_value(json!({"aiAgents": []})).unwrap();
         assert!(missing.keep_search_available_after_quit);
         let opted_out: SettingsStore = serde_json::from_value(json!({
-            "aiPresets": [], "keepSearchAvailableAfterQuit": false
+            "aiAgents": [], "keepSearchAvailableAfterQuit": false
         })).unwrap();
         assert!(!opted_out.keep_search_available_after_quit);
         let round_trip: SettingsStore = serde_json::from_value(serde_json::to_value(opted_out).unwrap()).unwrap();
@@ -3130,7 +3298,7 @@ mod tests {
         assert!(!SettingsStore::default().headless_record_only);
 
         let settings: SettingsStore = serde_json::from_value(json!({
-            "aiPresets": [],
+            "aiAgents": [],
             "headlessRecordOnly": true
         }))
         .unwrap();
@@ -3243,7 +3411,7 @@ mod tests {
     #[test]
     fn missing_remote_log_collection_deserializes_enabled() {
         let settings: SettingsStore = serde_json::from_value(json!({
-            "aiPresets": []
+            "aiAgents": []
         }))
         .unwrap();
 
@@ -3270,7 +3438,7 @@ mod tests {
     #[test]
     fn explicit_remote_log_collection_true_is_respected() {
         let settings: SettingsStore = serde_json::from_value(json!({
-            "aiPresets": [],
+            "aiAgents": [],
             "remoteLogCollectionEnabled": true,
             "remoteLogCollectionUserId": "user_123"
         }))
@@ -3291,7 +3459,7 @@ mod tests {
     #[test]
     fn missing_keep_computer_awake_deserializes_disabled() {
         let settings: SettingsStore = serde_json::from_value(json!({
-            "aiPresets": []
+            "aiAgents": []
         }))
         .unwrap();
 
@@ -3301,7 +3469,7 @@ mod tests {
     #[test]
     fn explicit_keep_computer_awake_true_is_respected() {
         let settings: SettingsStore = serde_json::from_value(json!({
-            "aiPresets": [],
+            "aiAgents": [],
             "keepComputerAwake": true
         }))
         .unwrap();
@@ -3351,9 +3519,9 @@ mod tests {
         good.recording.audio_transcription_engine = "parakeet".to_string();
 
         let mut settings_json = serde_json::to_value(&good).unwrap();
-        // read_healthy_snapshot requires presets, else it refuses the snapshot
+        // read_healthy_snapshot requires agents, else it refuses the snapshot
         // as degraded and there is nothing to restore from.
-        settings_json["aiPresets"] = json!([{ "id": "default" }]);
+        settings_json["aiAgents"] = json!([{ "id": "default" }]);
         std::fs::write(
             store_path.with_extension(LAST_GOOD_SUFFIX),
             serde_json::to_vec(&json!({ "settings": settings_json })).unwrap(),
@@ -3361,7 +3529,7 @@ mod tests {
         .unwrap();
 
         // A half-written temp renamed over the target.
-        let torn = br#"{"settings":{"aiPresets":[{"id":"def"#;
+        let torn = br#"{"settings":{"aiAgents":[{"id":"def"#;
         std::fs::write(&store_path, torn).unwrap();
         assert!(
             serde_json::from_slice::<Value>(torn).is_err(),
@@ -3547,102 +3715,438 @@ mod tests {
         p
     }
 
-    fn presets_n(n: usize) -> Vec<Value> {
+    fn agents_n(n: usize) -> Vec<Value> {
         (0..n)
             .map(|i| json!({"id": format!("p{}", i), "model": "x", "provider": "screenpipe-cloud"}))
             .collect()
     }
 
     #[test]
-    fn store_json_has_presets_recognises_healthy() {
+    fn store_json_has_agents_recognises_healthy() {
         let healthy =
-            serde_json::to_vec(&json!({"settings": {"aiPresets": presets_n(3)}})).unwrap();
-        assert!(store_json_has_presets(&healthy));
+            serde_json::to_vec(&json!({"settings": {"aiAgents": agents_n(3)}})).unwrap();
+        assert!(store_json_has_agents(&healthy));
     }
 
     #[test]
-    fn default_preset_is_unconfigured_local_ai_without_cloud_endpoint() {
+    fn default_agent_is_unconfigured_local_ai_without_cloud_endpoint() {
         let settings = SettingsStore::default();
-        let preset = &settings.ai_presets[0];
-        assert_eq!(preset.id, "local-ai");
-        assert_eq!(preset.provider.as_deref(), Some("custom"));
-        assert!(preset.url.is_empty());
-        assert!(preset.model.is_empty());
-        assert!(preset.api_key.is_none());
-        assert!(preset.connection_id.is_none());
-        assert!(preset.default_preset);
+        let agent = &settings.ai_agents[0];
+        assert_eq!(agent.id, "local-ai");
+        assert_eq!(agent.provider.as_deref(), Some("custom"));
+        assert!(agent.url.is_empty());
+        assert!(agent.model.is_empty());
+        assert!(agent.api_key.is_none());
+        assert!(agent.connection_id.is_none());
+        assert!(agent.default_agent);
         assert!(settings.ai_connections.is_empty());
 
         // Rust seed and frontend comparison read the SAME file, so the prompt
         // contract cannot drift between the two sides.
         let contract: serde_json::Value =
-            serde_json::from_str(include_str!("../../lib/default-ai-preset.json")).unwrap();
-        assert_eq!(preset.prompt, contract["prompt"].as_str().unwrap());
+            serde_json::from_str(include_str!("../../lib/default-ai-agent.json")).unwrap();
+        assert_eq!(agent.prompt, contract["prompt"].as_str().unwrap());
     }
 
     #[test]
-    fn persisted_preset_ids_are_not_renamed_by_defaults_or_backfill() {
+    fn persisted_agent_ids_are_not_renamed_by_defaults_or_backfill() {
         let raw = json!({
-            "aiPresets": [{
+            "aiAgents": [{
                 "id": "screenpipe-cloud",
                 "prompt": "user-edited",
                 "provider": "custom",
                 "url": "",
                 "model": "",
-                "defaultPreset": true,
+                "defaultAgent": true,
                 "maxContextChars": 64000
             }]
         });
         let mut settings: SettingsStore = serde_json::from_value(raw).unwrap();
-        assert!(!backfill_default_ai_preset(&mut settings));
-        assert_eq!(settings.ai_presets[0].id, "screenpipe-cloud");
-        assert_eq!(settings.ai_presets[0].prompt, "user-edited");
-        assert_eq!(settings.ai_presets[0].max_context_chars, 64000);
+        assert!(!backfill_default_agent(&mut settings));
+        assert_eq!(settings.ai_agents[0].id, "screenpipe-cloud");
+        assert_eq!(settings.ai_agents[0].prompt, "user-edited");
+        assert_eq!(settings.ai_agents[0].max_context_chars, 64000);
     }
 
     #[test]
-    fn store_json_has_presets_rejects_empty_or_missing() {
-        let empty_arr = serde_json::to_vec(&json!({"settings": {"aiPresets": []}})).unwrap();
+    fn store_json_has_agents_rejects_empty_or_missing() {
+        let empty_arr = serde_json::to_vec(&json!({"settings": {"aiAgents": []}})).unwrap();
         let missing = serde_json::to_vec(&json!({"settings": {}})).unwrap();
         let no_settings = serde_json::to_vec(&json!({})).unwrap();
         let invalid_json = b"{not json".to_vec();
-        assert!(!store_json_has_presets(&empty_arr));
-        assert!(!store_json_has_presets(&missing));
-        assert!(!store_json_has_presets(&no_settings));
-        assert!(!store_json_has_presets(&invalid_json));
+        assert!(!store_json_has_agents(&empty_arr));
+        assert!(!store_json_has_agents(&missing));
+        assert!(!store_json_has_agents(&no_settings));
+        assert!(!store_json_has_agents(&invalid_json));
     }
 
     #[test]
-    fn valid_settings_without_presets_restore_one_default_and_preserve_other_fields() {
+    fn valid_settings_without_agents_restore_one_default_and_preserve_other_fields() {
         let raw = json!({
             "autoUpdate": false,
-            "aiPresets": [],
+            "aiAgents": [],
         });
         let mut settings: SettingsStore = serde_json::from_value(raw).unwrap();
 
-        assert!(settings.ai_presets.is_empty());
+        assert!(settings.ai_agents.is_empty());
         let preserved_auto_update = settings.auto_update;
-        assert!(backfill_default_ai_preset(&mut settings));
+        assert!(backfill_default_agent(&mut settings));
 
-        assert_eq!(settings.ai_presets.len(), 1);
+        assert_eq!(settings.ai_agents.len(), 1);
         assert_eq!(settings.auto_update, preserved_auto_update);
-        assert!(!backfill_default_ai_preset(&mut settings));
-        assert_eq!(settings.ai_presets[0].id, "local-ai");
-        assert_eq!(settings.ai_presets[0].provider.as_deref(), Some("custom"));
-        assert!(settings.ai_presets[0].url.is_empty());
+        assert!(!backfill_default_agent(&mut settings));
+        assert_eq!(settings.ai_agents[0].id, "local-ai");
+        assert_eq!(settings.ai_agents[0].provider.as_deref(), Some("custom"));
+        assert!(settings.ai_agents[0].url.is_empty());
+    }
+
+    fn legacy_agent_store_fixture() -> (serde_json::Value, SettingsStore) {
+        let raw = json!({
+            "aiPresets": [{"id": "legacy-agent", "prompt": "old"}],
+            "aiConnections": [
+                {
+                    "id": "conn-openai",
+                    "name": "OpenAI",
+                    "vendor": "openai",
+                    "protocol": "openai-completions",
+                    "endpoint": "https://api.example.test/v1",
+                    "apiKey": "fixture-test-key",
+                    "models": [{
+                        "id": "gpt-x",
+                        "enabled": true,
+                        "maxTokens": 2048,
+                        "maxContextChars": 32000,
+                        "source": "manual"
+                    }],
+                    "createdAt": "2026-01-02T03:04:05.000Z"
+                },
+                {
+                    "id": "conn-anthropic",
+                    "name": "Claude",
+                    "vendor": "anthropic",
+                    "protocol": "anthropic-messages",
+                    "endpoint": "https://api.example.test",
+                    "apiKey": null,
+                    "models": [{"id": "claude-y", "enabled": false}],
+                    "createdAt": null
+                }
+            ],
+            "uiLocale": "zh-CN",
+            "uiLocalizationEnabled": false,
+            "keepSearchAvailableAfterQuit": true,
+            "disableAudio": true,
+            "videoQuality": "max",
+            "usePiiRemoval": true,
+            "showScreenpipeShortcut": "Alt+Shift+S",
+            "disabledShortcuts": ["open-chat", "toggle-timeline"],
+            "chatHistory": {"conversations": [{"id": "old-chat"}], "historyEnabled": true},
+        });
+        let settings: SettingsStore = serde_json::from_value(raw.clone()).unwrap();
+        (raw, settings)
     }
 
     #[test]
-    fn obsolete_managed_preset_policy_is_ignored_and_presets_are_backfilled() {
-        // 旧企业托管策略只作为无效旧字段存在：它不能让空 preset 列表“健康”，
-        // 也不能阻止本地默认 preset 回填。
-        let raw = json!({"settings":{"aiPresets":[],"enterpriseAiPresetPolicy":{"version":2,"allow_screenpipe_cloud":false,"allow_employee_custom_presets":false}}});
-        assert!(!store_json_has_presets(&serde_json::to_vec(&raw).unwrap()));
+    fn legacy_agent_upgrade_drops_keys_and_keeps_other_settings() {
+        let (_raw, mut settings) = legacy_agent_store_fixture();
+        assert!(settings.ai_agents.is_empty());
+        let expected_connections = serde_json::to_value(&settings.ai_connections).unwrap();
+
+        let dir = tempfile::tempdir().unwrap();
+        let store_path = dir.path().join("store.bin");
+        let original = b"legacy-store-bytes".to_vec();
+        std::fs::write(&store_path, &original).unwrap();
+        let result = apply_legacy_agent_upgrade(
+            &store_path,
+            dir.path(),
+            &mut settings,
+            true,
+        );
+        assert!(matches!(result, LegacyAgentUpgrade::Changed));
+
+        let upgraded = serde_json::to_value(&settings).unwrap();
+        for key in LEGACY_AGENT_KEYS {
+            assert!(upgraded.get(*key).is_none(), "{key} must not be written back");
+        }
+        assert_eq!(upgraded["aiConnections"], expected_connections);
+        assert_eq!(
+            upgraded["aiConnections"].as_array().unwrap().len(),
+            2,
+            "两条连接全部保留"
+        );
+        assert_eq!(upgraded["aiConnections"][0]["id"], "conn-openai");
+        assert_eq!(upgraded["aiConnections"][1]["id"], "conn-anthropic");
+        assert_eq!(upgraded["uiLocale"], "zh-CN");
+        assert_eq!(upgraded["uiLocalizationEnabled"], false);
+        assert_eq!(upgraded["keepSearchAvailableAfterQuit"], true);
+        assert_eq!(upgraded["disableAudio"], true);
+        assert_eq!(upgraded["videoQuality"], "max");
+        assert_eq!(upgraded["usePiiRemoval"], true);
+        assert_eq!(upgraded["showScreenpipeShortcut"], "Alt+Shift+S");
+        assert_eq!(
+            upgraded["disabledShortcuts"],
+            json!(["open-chat", "toggle-timeline"])
+        );
+        assert_eq!(
+            upgraded["chatHistory"]["conversations"],
+            json!([]),
+            "旧聊天记录清空"
+        );
+        assert_eq!(upgraded["chatHistory"]["historyEnabled"], true);
+        assert_eq!(upgraded[PRE_AGENT_CHATS_CLEANUP], "done");
+
+        let backup = dir.path().join("store.pre-agent.bin");
+        assert_eq!(
+            std::fs::read(backup).unwrap(),
+            original,
+            "恢复点逐字节等于升级前原文"
+        );
+    }
+
+    #[test]
+    fn legacy_agent_upgrade_moves_chats_and_is_idempotent() {
+        let (_raw, mut settings) = legacy_agent_store_fixture();
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("store.bin"), b"legacy").unwrap();
+        let chats = dir.path().join("chats");
+        std::fs::create_dir(&chats).unwrap();
+        std::fs::write(chats.join("old-chat.json"), "{}").unwrap();
+
+        assert!(matches!(
+            apply_legacy_agent_upgrade(
+                &dir.path().join("store.bin"),
+                dir.path(),
+                &mut settings,
+                true
+            ),
+            LegacyAgentUpgrade::Changed
+        ));
+        assert!(!chats.exists());
+        assert!(dir.path().join("chats.pre-agent").join("old-chat.json").exists());
+
+        // 新格式再次启动（标记 done）不得二次移动或二次备份。
+        assert!(matches!(
+            apply_legacy_agent_upgrade(
+                &dir.path().join("store.bin"),
+                dir.path(),
+                &mut settings,
+                false
+            ),
+            LegacyAgentUpgrade::Unchanged
+        ));
+        assert!(!dir.path().join("store.pre-agent.2.bin").exists());
+    }
+
+    #[test]
+    fn legacy_agent_upgrade_numbers_existing_pre_agent_dirs() {
+        let (_raw, mut settings) = legacy_agent_store_fixture();
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("store.bin"), b"legacy").unwrap();
+        std::fs::create_dir(dir.path().join("chats")).unwrap();
+        std::fs::create_dir(dir.path().join("chats.pre-agent")).unwrap();
+
+        apply_legacy_agent_upgrade(
+            &dir.path().join("store.bin"),
+            dir.path(),
+            &mut settings,
+            true,
+        );
+
+        assert!(dir.path().join("chats.pre-agent.2").exists());
+        assert!(dir.path().join("chats.pre-agent").exists());
+        assert!(!dir.path().join("chats").exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn legacy_agent_upgrade_retries_chats_move_after_failure() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let (_raw, mut settings) = legacy_agent_store_fixture();
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("store.bin"), b"legacy").unwrap();
+        std::fs::create_dir(dir.path().join("chats")).unwrap();
+        // 备份成功后才进入移动；用 pending 跳过备份，单独制造 rename 失败。
+        settings
+            .extra
+            .insert(PRE_AGENT_CHATS_CLEANUP.to_string(), json!("pending"));
+        let readonly = std::fs::Permissions::from_mode(0o555);
+        std::fs::set_permissions(dir.path(), readonly).unwrap();
+
+        assert!(matches!(
+            apply_legacy_agent_upgrade(
+                &dir.path().join("store.bin"),
+                dir.path(),
+                &mut settings,
+                false
+            ),
+            LegacyAgentUpgrade::Unchanged
+        ));
+        assert!(dir.path().join("chats").exists(), "失败时保留旧目录");
+        assert_eq!(settings.extra[PRE_AGENT_CHATS_CLEANUP], "pending");
+
+        let writable = std::fs::Permissions::from_mode(0o755);
+        std::fs::set_permissions(dir.path(), writable).unwrap();
+        assert!(matches!(
+            apply_legacy_agent_upgrade(
+                &dir.path().join("store.bin"),
+                dir.path(),
+                &mut settings,
+                false
+            ),
+            LegacyAgentUpgrade::Changed
+        ));
+        assert!(dir.path().join("chats.pre-agent").exists());
+        assert_eq!(settings.extra[PRE_AGENT_CHATS_CLEANUP], "done");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn legacy_agent_upgrade_blocks_rewrite_when_backup_fails() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let (_raw, mut settings) = legacy_agent_store_fixture();
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("store.bin"), b"legacy").unwrap();
+        std::fs::set_permissions(
+            dir.path(),
+            std::fs::Permissions::from_mode(0o555),
+        )
+        .unwrap();
+
+        assert!(matches!(
+            apply_legacy_agent_upgrade(
+                &dir.path().join("store.bin"),
+                dir.path(),
+                &mut settings,
+                true
+            ),
+            LegacyAgentUpgrade::BackupBlocked
+        ));
+        assert!(settings.extra.contains_key("aiPresets"), "备份失败不得改写");
+        assert!(!settings.extra.contains_key(PRE_AGENT_CHATS_CLEANUP));
+
+        std::fs::set_permissions(
+            dir.path(),
+            std::fs::Permissions::from_mode(0o755),
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn legacy_agent_upgrade_does_not_restore_legacy_last_good_over_store() {
+        let dir = tempfile::tempdir().unwrap();
+        let legacy = json!({
+            "settings": {
+                "aiPresets": [{"id": "legacy-agent", "prompt": "old"}],
+                "uiLocale": "zh-CN"
+            }
+        });
+        let store_path = write_store(dir.path(), &legacy);
+        write_last_good(dir.path(), &legacy);
+        let before = std::fs::read(&store_path).unwrap();
+
+        // 旧格式与旧快照都没有 aiAgents：恢复路径不得用快照覆盖文件。
+        assert!(!auto_restore_if_wiped(&store_path));
+        assert_eq!(std::fs::read(&store_path).unwrap(), before);
+
+        std::fs::create_dir_all(dir.path().join("pipes/legacy")).unwrap();
+        std::fs::write(
+            dir.path().join("pipes/legacy/pipe.md"),
+            b"---\npreset:\n  - old-model\nagent: pi\n---\n\nbody",
+        )
+        .unwrap();
+        std::fs::write(
+            dir.path().join("ai_preset_fallback.json"),
+            br#"{"old":"state"}"#,
+        )
+        .unwrap();
+        std::fs::write(
+            dir.path().join("workflows-model.json"),
+            br#"{"mode":"preset:default"}"#,
+        )
+        .unwrap();
+        let pipe_md_before = std::fs::read(dir.path().join("pipes/legacy/pipe.md")).unwrap();
+        let fallback_before = std::fs::read(dir.path().join("ai_preset_fallback.json")).unwrap();
+        let workflow_before = std::fs::read(dir.path().join("workflows-model.json")).unwrap();
+
+        let (_raw, mut settings) = legacy_agent_store_fixture();
+        assert!(matches!(
+            apply_legacy_agent_upgrade(&store_path, dir.path(), &mut settings, true),
+            LegacyAgentUpgrade::Changed
+        ));
+        assert_eq!(
+            std::fs::read(dir.path().join("store.pre-agent.bin")).unwrap(),
+            before,
+            "恢复点仍是升级前原文"
+        );
+        assert_eq!(
+            std::fs::read(dir.path().join("pipes/legacy/pipe.md")).unwrap(),
+            pipe_md_before,
+            "pipe.md 字节不变"
+        );
+        assert_eq!(
+            std::fs::read(dir.path().join("ai_preset_fallback.json")).unwrap(),
+            fallback_before,
+            "旧熔断文件不被读取/改写"
+        );
+        assert_eq!(
+            std::fs::read(dir.path().join("workflows-model.json")).unwrap(),
+            workflow_before,
+            "旧工作流偏好不被改写"
+        );
+    }
+
+    #[test]
+    fn legacy_agent_upgrade_after_decrypt_matches_plaintext_path() {
+        // 加密 store 在 build_store_at 中先原地解密，再进入同一升级路径；
+        // 用临时密钥复现该组合，断言恢复点是可读的解密原文。
+        let (raw, mut settings) = legacy_agent_store_fixture();
+        let plaintext = serde_json::to_vec(&raw).unwrap();
+        let key = [0x5Au8; screenpipe_vault::crypto::KEY_SIZE];
+        let ciphertext = screenpipe_vault::crypto::encrypt_small(&plaintext, &key).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let store_path = dir.path().join("store.bin");
+        let mut blob = STORE_MAGIC.to_vec();
+        blob.extend_from_slice(&ciphertext);
+        std::fs::write(&store_path, &blob).unwrap();
+        assert!(is_encrypted_bytes(&std::fs::read(&store_path).unwrap()));
+
+        let decrypted = screenpipe_vault::crypto::decrypt_small(&blob[8..], &key).unwrap();
+        assert_eq!(decrypted, plaintext);
+        std::fs::write(&store_path, &decrypted).unwrap();
+
+        assert!(matches!(
+            apply_legacy_agent_upgrade(&store_path, dir.path(), &mut settings, true),
+            LegacyAgentUpgrade::Changed
+        ));
+        assert_eq!(
+            std::fs::read(dir.path().join("store.pre-agent.bin")).unwrap(),
+            decrypted,
+            "store.pre-agent.bin 是解密后的可读原文"
+        );
+        let upgraded = serde_json::to_value(&settings).unwrap();
+        for key_name in LEGACY_AGENT_KEYS {
+            assert!(upgraded.get(*key_name).is_none(), "{key_name}");
+        }
+        assert_eq!(upgraded["aiConnections"].as_array().unwrap().len(), 2);
+
+        // init_store 在同一次启动中补种唯一默认智能体。
+        assert!(backfill_default_agent(&mut settings));
+        assert_eq!(settings.ai_agents.len(), 1);
+        assert_eq!(settings.ai_agents[0].id, "local-ai");
+    }
+
+    #[test]
+    fn obsolete_managed_agent_policy_is_ignored_and_agents_are_backfilled() {
+        // 旧企业托管策略只作为无效旧字段存在：它不能让空 agent 列表“健康”，
+        // 也不能阻止本地默认 agent 回填。
+        let raw = json!({"settings":{"aiAgents":[],"enterpriseAiAgentPolicy":{"version":2,"allow_screenpipe_cloud":false,"allow_employee_custom_agents":false}}});
+        assert!(!store_json_has_agents(&serde_json::to_vec(&raw).unwrap()));
         let mut settings: SettingsStore = serde_json::from_value(raw["settings"].clone()).unwrap();
-        assert!(backfill_default_ai_preset(&mut settings));
-        assert_eq!(settings.ai_presets.len(), 1);
+        assert!(backfill_default_agent(&mut settings));
+        assert_eq!(settings.ai_agents.len(), 1);
         // 宽读：旧策略键留在 extra 中，不被清除。
-        assert!(settings.extra.contains_key("enterpriseAiPresetPolicy"));
+        assert!(settings.extra.contains_key("enterpriseAiAgentPolicy"));
     }
 
     #[test]
@@ -3650,13 +4154,13 @@ mod tests {
         // 迁移前的 store 没有 aiConnections / connectionId：旧字段原样保留，
         // 新字段按空集合与 None 读取，前端迁移据此补齐。
         let raw = json!({
-            "aiPresets": [{
+            "aiAgents": [{
                 "id": "legacy",
                 "prompt": "",
                 "provider": "custom",
                 "url": "http://127.0.0.1:11434/v1",
                 "model": "qwen3",
-                "defaultPreset": true,
+                "defaultAgent": true,
                 "maxContextChars": 32000,
                 "apiKey": "sk-legacy"
             }]
@@ -3664,9 +4168,9 @@ mod tests {
         let settings: SettingsStore = serde_json::from_value(raw).unwrap();
 
         assert!(settings.ai_connections.is_empty());
-        assert!(settings.ai_presets[0].connection_id.is_none());
-        assert_eq!(settings.ai_presets[0].api_key.as_deref(), Some("sk-legacy"));
-        assert_eq!(settings.ai_presets[0].url, "http://127.0.0.1:11434/v1");
+        assert!(settings.ai_agents[0].connection_id.is_none());
+        assert_eq!(settings.ai_agents[0].api_key.as_deref(), Some("sk-legacy"));
+        assert_eq!(settings.ai_agents[0].url, "http://127.0.0.1:11434/v1");
     }
 
     #[test]
@@ -3689,7 +4193,7 @@ mod tests {
             }],
             created_at: Some("2026-11-18T00:00:00.000Z".to_string()),
         }];
-        settings.ai_presets[0].connection_id = Some("conn:test".to_string());
+        settings.ai_agents[0].connection_id = Some("conn:test".to_string());
         // 未知后端字段必须仍在 extra 中，save() 才能不丢前端新增字段。
         settings
             .extra
@@ -3702,7 +4206,7 @@ mod tests {
         assert_eq!(connection["models"][0]["maxTokens"], json!(2048));
         assert_eq!(connection["models"][0]["maxContextChars"], json!(32000));
         assert_eq!(
-            value["aiPresets"][0]["connectionId"],
+            value["aiAgents"][0]["connectionId"],
             json!("conn:test")
         );
         assert_eq!(value["futureFrontendOnlyField"], json!(1));
@@ -3710,7 +4214,7 @@ mod tests {
         let reloaded: SettingsStore = serde_json::from_value(value).unwrap();
         assert_eq!(reloaded.ai_connections, settings.ai_connections);
         assert_eq!(
-            reloaded.ai_presets[0].connection_id.as_deref(),
+            reloaded.ai_agents[0].connection_id.as_deref(),
             Some("conn:test")
         );
     }
@@ -3791,7 +4295,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let p = tmp.path().join("store.bin");
         let payload =
-            serde_json::to_vec(&json!({"settings": {"aiPresets": presets_n(3)}})).unwrap();
+            serde_json::to_vec(&json!({"settings": {"aiAgents": agents_n(3)}})).unwrap();
         durable_write(&p, &payload).unwrap();
 
         assert_eq!(
@@ -4018,10 +4522,10 @@ mod tests {
     #[test]
     fn startup_recovery_retries_transient_windows_read_lock() {
         let tmp = tempfile::tempdir().unwrap();
-        let store_path = write_store(tmp.path(), &json!({"settings": {"aiPresets": []}}));
+        let store_path = write_store(tmp.path(), &json!({"settings": {"aiAgents": []}}));
         write_last_good(
             tmp.path(),
-            &json!({"settings": {"aiPresets": presets_n(2)}}),
+            &json!({"settings": {"aiAgents": agents_n(2)}}),
         );
         let lock = open_with_share_mode(&store_path, 0);
         let unlocker = std::thread::spawn(move || {
@@ -4031,7 +4535,7 @@ mod tests {
 
         assert!(auto_restore_if_wiped(&store_path));
         unlocker.join().unwrap();
-        assert!(store_json_has_presets(&std::fs::read(&store_path).unwrap()));
+        assert!(store_json_has_agents(&std::fs::read(&store_path).unwrap()));
     }
 
     #[cfg(windows)]
@@ -4042,11 +4546,11 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let store_path = write_store(
             tmp.path(),
-            &json!({"settings": {"aiPresets": presets_n(2)}}),
+            &json!({"settings": {"aiAgents": agents_n(2)}}),
         );
         let snapshot_path = write_last_good(
             tmp.path(),
-            &json!({"settings": {"aiPresets": presets_n(3)}}),
+            &json!({"settings": {"aiAgents": agents_n(3)}}),
         );
         let canonical_before = std::fs::read(&store_path).unwrap();
         let snapshot_before = std::fs::read(&snapshot_path).unwrap();
@@ -4072,7 +4576,7 @@ mod tests {
     #[test]
     fn startup_build_retries_transient_windows_write_probe_lock_and_reopens() {
         let tmp = tempfile::tempdir().unwrap();
-        let canonical = json!({"settings": {"aiPresets": presets_n(2)}});
+        let canonical = json!({"settings": {"aiAgents": agents_n(2)}});
         let store_path = write_store(tmp.path(), &canonical);
         let canonical_before = std::fs::read(&store_path).unwrap();
         let app = tauri::test::mock_builder()
@@ -4099,8 +4603,8 @@ mod tests {
         let reopened = build_store_at(reopened_app.handle(), store_path.clone())
             .expect("settings must reopen after the transient lock recovery");
         assert_eq!(
-            reopened.get("settings").unwrap()["aiPresets"],
-            canonical["settings"]["aiPresets"]
+            reopened.get("settings").unwrap()["aiAgents"],
+            canonical["settings"]["aiAgents"]
         );
         assert_eq!(std::fs::read(&store_path).unwrap(), canonical_before);
     }
@@ -4120,7 +4624,7 @@ mod tests {
             .unwrap();
         store.set(
             "settings",
-            json!({"aiPresets": presets_n(2), "openaiApiKey": "representative-secret"}),
+            json!({"aiAgents": agents_n(2), "openaiApiKey": "representative-secret"}),
         );
         store.set("onboarding", json!(OnboardingStore::default()));
         save_store_to_disk(store.as_ref()).unwrap();
@@ -4158,7 +4662,7 @@ mod tests {
         assert!(reopened_onboarding.is_completed);
         assert!(reopened_onboarding.completed_at.is_some());
         assert_eq!(
-            reopened.get("settings").unwrap()["aiPresets"]
+            reopened.get("settings").unwrap()["aiAgents"]
                 .as_array()
                 .unwrap()
                 .len(),
@@ -4279,12 +4783,12 @@ mod tests {
 
         store.set(
             "settings",
-            json!({"aiPresets": presets_n(1), "autoUpdate": false}),
+            json!({"aiAgents": agents_n(1), "autoUpdate": false}),
         );
         save_store_to_disk(store.as_ref()).expect("failed to seed test store");
         store.set(
             "settings",
-            json!({"aiPresets": presets_n(1), "autoUpdate": true}),
+            json!({"aiAgents": agents_n(1), "autoUpdate": true}),
         );
 
         let before: Value = serde_json::from_slice(
@@ -4309,7 +4813,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let store_path = write_store(
             tmp.path(),
-            &json!({"settings": {"aiPresets": presets_n(2)}}),
+            &json!({"settings": {"aiAgents": agents_n(2)}}),
         );
         snapshot_last_good(&store_path);
         let lingering: Vec<_> = std::fs::read_dir(tmp.path())
@@ -4323,7 +4827,7 @@ mod tests {
             "no temp files should remain: {lingering:?}"
         );
         let lg = store_path.with_extension(LAST_GOOD_SUFFIX);
-        assert!(store_json_has_presets(&std::fs::read(&lg).unwrap()));
+        assert!(store_json_has_agents(&std::fs::read(&lg).unwrap()));
     }
 
     #[test]
@@ -4331,20 +4835,20 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let store_path = write_store(
             tmp.path(),
-            &json!({"settings": {"aiPresets": presets_n(2)}}),
+            &json!({"settings": {"aiAgents": agents_n(2)}}),
         );
         snapshot_last_good(&store_path);
         let lg = store_path.with_extension(LAST_GOOD_SUFFIX);
         assert!(lg.exists(), "should have written .last-good");
         let lg_data = std::fs::read(&lg).unwrap();
-        assert!(store_json_has_presets(&lg_data));
+        assert!(store_json_has_agents(&lg_data));
     }
 
     #[test]
     fn snapshot_last_good_skips_degraded() {
         // L1's contract: never freeze a wiped state as the recovery source.
         let tmp = tempfile::tempdir().unwrap();
-        let store_path = write_store(tmp.path(), &json!({"settings": {"aiPresets": []}}));
+        let store_path = write_store(tmp.path(), &json!({"settings": {"aiAgents": []}}));
         snapshot_last_good(&store_path);
         let lg = store_path.with_extension(LAST_GOOD_SUFFIX);
         assert!(!lg.exists(), "must not snapshot a degraded store");
@@ -4353,11 +4857,11 @@ mod tests {
     #[test]
     fn auto_restore_recovers_wiped_store_from_last_good() {
         let tmp = tempfile::tempdir().unwrap();
-        // Simulate the wipe — current file has no presets, last-good has them
-        let store_path = write_store(tmp.path(), &json!({"settings": {"aiPresets": []}}));
+        // Simulate the wipe — current file has no agents, last-good has them
+        let store_path = write_store(tmp.path(), &json!({"settings": {"aiAgents": []}}));
         write_last_good(
             tmp.path(),
-            &json!({"settings": {"aiPresets": presets_n(5)}}),
+            &json!({"settings": {"aiAgents": agents_n(5)}}),
         );
 
         let restored = auto_restore_if_wiped(&store_path);
@@ -4365,7 +4869,7 @@ mod tests {
 
         let now = std::fs::read(&store_path).unwrap();
         assert!(
-            store_json_has_presets(&now),
+            store_json_has_agents(&now),
             "store must be healthy after restore"
         );
 
@@ -4392,7 +4896,7 @@ mod tests {
         let store_path = tmp.path().join("store.bin");
         write_last_good(
             tmp.path(),
-            &json!({"settings": {"aiPresets": presets_n(5)}}),
+            &json!({"settings": {"aiAgents": agents_n(5)}}),
         );
 
         let restored = auto_restore_if_wiped(&store_path);
@@ -4403,7 +4907,7 @@ mod tests {
 
         let now = std::fs::read(&store_path).unwrap();
         assert!(
-            store_json_has_presets(&now),
+            store_json_has_agents(&now),
             "store must be healthy after restore"
         );
 
@@ -4436,21 +4940,21 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let store_path = write_store(
             tmp.path(),
-            &json!({"settings": {"aiPresets": presets_n(3)}}),
+            &json!({"settings": {"aiAgents": agents_n(3)}}),
         );
         // Even if last-good exists, current is fine — don't touch.
         write_last_good(
             tmp.path(),
-            &json!({"settings": {"aiPresets": presets_n(99)}}),
+            &json!({"settings": {"aiAgents": agents_n(99)}}),
         );
 
         let restored = auto_restore_if_wiped(&store_path);
         assert!(!restored);
 
-        // Confirm the current file wasn't replaced by .last-good's 99 presets
+        // Confirm the current file wasn't replaced by .last-good's 99 agents
         let now: Value = serde_json::from_slice(&std::fs::read(&store_path).unwrap()).unwrap();
         let n = now
-            .pointer("/settings/aiPresets")
+            .pointer("/settings/aiAgents")
             .unwrap()
             .as_array()
             .unwrap()
@@ -4461,7 +4965,7 @@ mod tests {
     #[test]
     fn auto_restore_noop_when_last_good_missing() {
         let tmp = tempfile::tempdir().unwrap();
-        let store_path = write_store(tmp.path(), &json!({"settings": {"aiPresets": []}}));
+        let store_path = write_store(tmp.path(), &json!({"settings": {"aiAgents": []}}));
         let restored = auto_restore_if_wiped(&store_path);
         assert!(!restored, "no last-good means no restore");
     }
@@ -4472,8 +4976,8 @@ mod tests {
         // happen due to L1's guard, but belt + suspenders), don't restore
         // garbage over garbage.
         let tmp = tempfile::tempdir().unwrap();
-        let store_path = write_store(tmp.path(), &json!({"settings": {"aiPresets": []}}));
-        write_last_good(tmp.path(), &json!({"settings": {"aiPresets": []}}));
+        let store_path = write_store(tmp.path(), &json!({"settings": {"aiAgents": []}}));
+        write_last_good(tmp.path(), &json!({"settings": {"aiAgents": []}}));
         let restored = auto_restore_if_wiped(&store_path);
         assert!(!restored);
     }
@@ -4489,7 +4993,7 @@ mod tests {
         std::fs::write(&store_path, &blob).unwrap();
         write_last_good(
             tmp.path(),
-            &json!({"settings": {"aiPresets": presets_n(3)}}),
+            &json!({"settings": {"aiAgents": agents_n(3)}}),
         );
 
         let restored = auto_restore_if_wiped(&store_path);
@@ -4511,11 +5015,11 @@ mod tests {
     fn snapshot_last_good_rotates_previous_to_prev() {
         // L1 rotation: a healthy .last-good about to be replaced by different
         // content must survive one generation as .last-good.prev — this is
-        // what saves the user when a wiped state re-seeds default presets and
+        // what saves the user when a wiped state re-seeds default agents and
         // "healthily" freezes itself into .last-good.
         let tmp = tempfile::tempdir().unwrap();
-        let v1 = json!({"settings": {"aiPresets": presets_n(5)}});
-        let v2 = json!({"settings": {"aiPresets": presets_n(1)}});
+        let v1 = json!({"settings": {"aiAgents": agents_n(5)}});
+        let v2 = json!({"settings": {"aiAgents": agents_n(1)}});
 
         let store_path = write_store(tmp.path(), &v1);
         snapshot_last_good(&store_path);
@@ -4531,7 +5035,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(
-            lg.pointer("/settings/aiPresets")
+            lg.pointer("/settings/aiAgents")
                 .unwrap()
                 .as_array()
                 .unwrap()
@@ -4539,7 +5043,7 @@ mod tests {
             1
         );
         assert_eq!(
-            prev.pointer("/settings/aiPresets")
+            prev.pointer("/settings/aiAgents")
                 .unwrap()
                 .as_array()
                 .unwrap()
@@ -4551,7 +5055,7 @@ mod tests {
     #[test]
     fn snapshot_last_good_no_rotation_when_unchanged() {
         let tmp = tempfile::tempdir().unwrap();
-        let v1 = json!({"settings": {"aiPresets": presets_n(2)}});
+        let v1 = json!({"settings": {"aiAgents": agents_n(2)}});
         let store_path = write_store(tmp.path(), &v1);
         snapshot_last_good(&store_path);
         snapshot_last_good(&store_path);
@@ -4566,11 +5070,11 @@ mod tests {
         // .last-good is degraded (e.g. frozen by a wipe before the rotation
         // fix) but .prev still holds the user's real state.
         let tmp = tempfile::tempdir().unwrap();
-        let store_path = write_store(tmp.path(), &json!({"settings": {"aiPresets": []}}));
-        write_last_good(tmp.path(), &json!({"settings": {"aiPresets": []}}));
+        let store_path = write_store(tmp.path(), &json!({"settings": {"aiAgents": []}}));
+        write_last_good(tmp.path(), &json!({"settings": {"aiAgents": []}}));
         write_prev(
             tmp.path(),
-            &json!({"settings": {"aiPresets": presets_n(4)}}),
+            &json!({"settings": {"aiAgents": agents_n(4)}}),
         );
 
         let restored = auto_restore_if_wiped(&store_path);
@@ -4578,7 +5082,7 @@ mod tests {
 
         let now: Value = serde_json::from_slice(&std::fs::read(&store_path).unwrap()).unwrap();
         assert_eq!(
-            now.pointer("/settings/aiPresets")
+            now.pointer("/settings/aiAgents")
                 .unwrap()
                 .as_array()
                 .unwrap()
@@ -4599,7 +5103,7 @@ mod tests {
         assert!(is_encrypted_bytes(&blob));
         write_last_good(
             tmp.path(),
-            &json!({"settings": {"aiPresets": presets_n(3)}}),
+            &json!({"settings": {"aiAgents": agents_n(3)}}),
         );
 
         let restored = restore_snapshot_over(&store_path, "test: locked blob");
@@ -4607,7 +5111,7 @@ mod tests {
 
         let now = std::fs::read(&store_path).unwrap();
         assert!(
-            store_json_has_presets(&now),
+            store_json_has_agents(&now),
             "store must be plain + healthy"
         );
 
@@ -4720,7 +5224,7 @@ mod tests {
         // the plugin would have registered during the locked launch.
         let recovered = json!({
             "settings": {
-                "aiPresets": presets_n(2),
+                "aiAgents": agents_n(2),
                 "audioTranscriptionEngine": "openai-compatible",
                 "openaiCompatibleEndpoint": "https://stt.example.test/v1/audio/transcriptions",
                 "openaiCompatibleApiKey": "preserved-api-key",
@@ -4810,7 +5314,7 @@ mod tests {
         // The disk heals underneath it — the user's data was there all along.
         write_store(
             tmp.path(),
-            &json!({"settings": {"aiPresets": presets_n(2)}}),
+            &json!({"settings": {"aiAgents": agents_n(2)}}),
         );
 
         let store = build_store_at(app.handle(), store_path.clone())
@@ -4845,16 +5349,16 @@ mod tests {
             "anthropic", "acp", "claude-code", "opencode", "synthetic-unknown-vendor", "", " custom ",
         ] {
             let sanitized = SettingsStore::sanitize_legacy_fields(json!({
-                "aiPresets": [{"id": "synthetic-preset", "provider": provider}]
+                "aiAgents": [{"id": "synthetic-agent", "provider": provider}]
             }));
-            assert_eq!(sanitized["aiPresets"][0]["provider"], json!(provider));
+            assert_eq!(sanitized["aiAgents"][0]["provider"], json!(provider));
             let mut settings: SettingsStore = serde_json::from_value(sanitized).unwrap();
             settings.auto_update = false;
             let saved = serde_json::to_value(settings).unwrap();
-            assert_eq!(saved["aiPresets"][0]["provider"], json!(provider));
+            assert_eq!(saved["aiAgents"][0]["provider"], json!(provider));
             let reloaded: SettingsStore = serde_json::from_value(saved).unwrap();
             assert_eq!(
-                serde_json::to_value(reloaded).unwrap()["aiPresets"][0]["provider"],
+                serde_json::to_value(reloaded).unwrap()["aiAgents"][0]["provider"],
                 json!(provider)
             );
         }
@@ -4862,41 +5366,41 @@ mod tests {
 
     #[test]
     fn local_ai_missing_and_null_provider_stay_absent_after_typed_save() {
-        for preset in [
+        for agent in [
             json!({"id": "missing"}),
             json!({"id": "null", "provider": null}),
         ] {
-            let sanitized = SettingsStore::sanitize_legacy_fields(json!({"aiPresets": [preset]}));
+            let sanitized = SettingsStore::sanitize_legacy_fields(json!({"aiAgents": [agent]}));
             let mut settings: SettingsStore = serde_json::from_value(sanitized).unwrap();
             settings.auto_update = false;
             let saved = serde_json::to_value(settings).unwrap();
-            assert!(saved["aiPresets"][0].get("provider").is_none());
+            assert!(saved["aiAgents"][0].get("provider").is_none());
             let reloaded: SettingsStore = serde_json::from_value(saved).unwrap();
             assert!(
-                serde_json::to_value(reloaded).unwrap()["aiPresets"][0]
+                serde_json::to_value(reloaded).unwrap()["aiAgents"][0]
                     .get("provider")
                     .is_none()
             );
         }
-        assert!(serde_json::to_value(AIPreset::default()).unwrap().get("provider").is_none());
+        assert!(serde_json::to_value(AIAgent::default()).unwrap().get("provider").is_none());
     }
 
     #[test]
     fn local_ai_structurally_invalid_provider_stays_invalid() {
         for provider in [json!(42), json!(true), json!([]), json!({})] {
             for orphaned_agent in [false, true] {
-                let mut preset = json!({"id": "invalid", "provider": provider});
+                let mut agent = json!({"id": "invalid", "provider": provider});
                 if orphaned_agent {
-                    preset["model"] = json!("synthetic-agent");
-                    preset["url"] = json!("");
-                    preset["acpAgent"] = json!({"id": "synthetic-agent"});
+                    agent["model"] = json!("synthetic-agent");
+                    agent["url"] = json!("");
+                    agent["acpAgent"] = json!({"id": "synthetic-agent"});
                 }
-                let sanitized = SettingsStore::sanitize_legacy_fields(json!({"aiPresets": [preset]}));
-                assert_eq!(sanitized["aiPresets"][0]["provider"], provider);
+                let sanitized = SettingsStore::sanitize_legacy_fields(json!({"aiAgents": [agent]}));
+                assert_eq!(sanitized["aiAgents"][0]["provider"], provider);
                 assert!(serde_json::from_value::<SettingsStore>(sanitized).is_err());
             }
         }
-        let malformed = SettingsStore::sanitize_legacy_fields(json!({"aiPresets": ["broken"]}));
+        let malformed = SettingsStore::sanitize_legacy_fields(json!({"aiAgents": ["broken"]}));
         assert!(serde_json::from_value::<SettingsStore>(malformed).is_err());
     }
 
@@ -4920,23 +5424,23 @@ mod tests {
                 .iter()
                 .find(|case| case["id"] == case_id)
                 .expect("shared fixture case must exist");
-            let raw_presets = case["input"]["presets"].clone();
+            let raw_agents = case["input"]["agents"].clone();
             let raw_connections = case["input"]["connections"].clone();
             let tmp = tempfile::tempdir().unwrap();
             let store_path = write_store(tmp.path(), &json!({"settings": {
-                "aiPresets": raw_presets,
+                "aiAgents": raw_agents,
                 "aiConnections": raw_connections,
                 "syntheticUnrelatedSetting": {"keep": true},
             }}));
             let store = build_store_at(app.handle(), store_path.clone()).unwrap();
             let raw_settings = store.get("settings").unwrap();
             let sanitized = SettingsStore::sanitize_legacy_fields(raw_settings);
-            assert_eq!(sanitized["aiPresets"], case["input"]["presets"], "fixture changed during sanitize: {case_id}");
+            assert_eq!(sanitized["aiAgents"], case["input"]["agents"], "fixture changed during sanitize: {case_id}");
             let mut settings: SettingsStore = serde_json::from_value(sanitized).unwrap();
             let mut expected = serde_json::to_value(&settings).unwrap();
             assert_eq!(
-                expected["aiPresets"][0].get("provider"),
-                case["input"]["presets"][0]
+                expected["aiAgents"][0].get("provider"),
+                case["input"]["agents"][0]
                     .get("provider")
                     .filter(|value| !value.is_null())
             );
@@ -4947,9 +5451,9 @@ mod tests {
             let disk: Value = serde_json::from_slice(&std::fs::read(&store_path).unwrap()).unwrap();
             let saved = &disk["settings"];
             assert_eq!(
-                saved["aiPresets"],
-                expected["aiPresets"],
-                "preset fields changed: {case_id}"
+                saved["aiAgents"],
+                expected["aiAgents"],
+                "agent fields changed: {case_id}"
             );
             assert_eq!(
                 saved["aiConnections"],
@@ -4960,9 +5464,9 @@ mod tests {
             assert_eq!(saved["autoUpdate"], expected["autoUpdate"]);
             for field in ["connectionId", "model", "maxContextChars", "maxTokens", "apiKey"] {
                 assert_eq!(
-                    saved["aiPresets"][0][field],
-                    case["input"]["presets"][0][field],
-                    "preset {field} changed: {case_id}"
+                    saved["aiAgents"][0][field],
+                    case["input"]["agents"][0][field],
+                    "agent {field} changed: {case_id}"
                 );
             }
             let connection = &saved["aiConnections"][0];
@@ -4996,7 +5500,7 @@ mod tests {
             .unwrap();
         let tmp = tempfile::tempdir().unwrap();
         let path = write_store(tmp.path(), &json!({"settings": {
-            "aiPresets": [{"id": "synthetic-orphan", "provider": "custom", "url": "",
+            "aiAgents": [{"id": "synthetic-orphan", "provider": "custom", "url": "",
                 "model": "synthetic-agent", "acpAgent": {"id": "synthetic-agent"}}],
             // 无凭据的未知协议连接在内存快照中被丢弃但不写盘；含凭据的未知
             // 协议连接改为保留并让 typed 读取安全失败（T019 保真测试）。
@@ -5007,10 +5511,10 @@ mod tests {
         let before = std::fs::read(&path).unwrap();
         let original = store.get("settings").unwrap();
         let settings = SettingsStore::ai_admission_snapshot_from_store(store.as_ref()).unwrap();
-        assert_eq!(settings.ai_presets[0].provider.as_deref(), Some("acp"));
+        assert_eq!(settings.ai_agents[0].provider.as_deref(), Some("acp"));
         assert_eq!(store.get("settings").unwrap(), original);
         assert_eq!(std::fs::read(&path).unwrap(), before);
-        store.set("settings", json!({"aiPresets": [{"provider": {"synthetic": true}}]}));
+        store.set("settings", json!({"aiAgents": [{"provider": {"synthetic": true}}]}));
         assert!(SettingsStore::ai_admission_snapshot_from_store(store.as_ref()).is_err());
         assert_eq!(std::fs::read(&path).unwrap(), before);
         store.delete("settings");
@@ -5021,31 +5525,31 @@ mod tests {
     #[test]
     fn test_sanitize_legacy_fields_does_not_panic() {
         let corrupted = json!({
-            "aiPresets": ["corrupted_string_not_an_object"]
+            "aiAgents": ["corrupted_string_not_an_object"]
         });
 
         let _sanitized = SettingsStore::sanitize_legacy_fields(corrupted);
 
         let valid = json!({
-            "aiPresets": [{"provider": "unknown_provider"}]
+            "aiAgents": [{"provider": "unknown_provider"}]
         });
         let sanitized = SettingsStore::sanitize_legacy_fields(valid);
-        let presets = sanitized["aiPresets"].as_array().unwrap();
-        assert_eq!(presets[0]["provider"], "unknown_provider");
+        let agents = sanitized["aiAgents"].as_array().unwrap();
+        assert_eq!(agents[0]["provider"], "unknown_provider");
 
         let acp = json!({
-            "aiPresets": [{"provider": "acp", "acpAgent": {"id": "codex-acp"}}]
+            "aiAgents": [{"provider": "acp", "acpAgent": {"id": "codex-acp"}}]
         });
         let sanitized_acp = SettingsStore::sanitize_legacy_fields(acp);
-        assert_eq!(sanitized_acp["aiPresets"][0]["provider"], "acp");
+        assert_eq!(sanitized_acp["aiAgents"][0]["provider"], "acp");
     }
 
     #[test]
     fn unknown_protocol_connection_with_credential_is_preserved_and_fails_typed_read() {
         let raw = json!({
-            "aiPresets": [{
+            "aiAgents": [{
                 "id": "company", "provider": "custom", "model": "synthetic-model",
-                "connectionId": "conn:synthetic", "defaultPreset": true,
+                "connectionId": "conn:synthetic", "defaultAgent": true,
             }],
             "aiConnections": [
                 {"id": "conn:synthetic", "protocol": "synthetic-protocol",
@@ -5073,9 +5577,9 @@ mod tests {
     #[test]
     fn typed_settings_read_failure_uses_fixed_identifier_without_raw_serde_text() {
         let raw = json!({
-            "aiPresets": [{
+            "aiAgents": [{
                 "id": "company", "provider": "custom", "model": "synthetic-model",
-                "defaultPreset": true,
+                "defaultAgent": true,
             }],
             "aiConnections": [{
                 "id": "conn:secretive",
@@ -5113,21 +5617,21 @@ mod tests {
             .build()
             .unwrap();
         let previous = json!({
-            "aiPresets": [{
+            "aiAgents": [{
                 "id": "local-ai", "provider": "custom", "model": "synthetic-model",
                 "url": "http://127.0.0.1:18080/v1",
-                "apiKey": "synthetic-old-credential", "defaultPreset": true,
+                "apiKey": "synthetic-old-credential", "defaultAgent": true,
             }],
         });
         store.set("settings", previous.clone());
         save_store_to_disk(store.as_ref()).unwrap();
         let bytes_before = std::fs::read(&store_path).unwrap();
 
-        // 迁移批次：建立连接、绑定 preset、同批清空旧 key。
+        // 迁移批次：建立连接、绑定 agent、同批清空旧 key。
         let next = json!({
-            "aiPresets": [{
+            "aiAgents": [{
                 "id": "local-ai", "provider": "custom", "model": "synthetic-model",
-                "connectionId": "conn:local-ai", "defaultPreset": true,
+                "connectionId": "conn:local-ai", "defaultAgent": true,
             }],
             "aiConnections": [{
                 "id": "conn:local-ai", "protocol": "openai-completions",
@@ -5172,9 +5676,9 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let raw = json!({
             "settings": {
-                "aiPresets": [{
+                "aiAgents": [{
                     "id": "local-ai", "provider": "custom", "model": "synthetic-model",
-                    "connectionId": "conn:local-ai", "defaultPreset": true,
+                    "connectionId": "conn:local-ai", "defaultAgent": true,
                 }],
                 "aiConnections": [{
                     "id": "conn:local-ai", "protocol": "openai-completions",
@@ -5204,7 +5708,7 @@ mod tests {
             if attempt == 1 {
                 assert!(!migrated_once, "reopen attempt {attempt} must not invent another migration");
             }
-            assert_eq!(settings.ai_presets[0].connection_id.as_deref(), Some("conn:local-ai"));
+            assert_eq!(settings.ai_agents[0].connection_id.as_deref(), Some("conn:local-ai"));
             assert_eq!(settings.ai_connections[0].id, "conn:local-ai");
             assert_eq!(
                 settings.ai_connections[0].api_key.as_deref(),
@@ -5221,9 +5725,9 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let pre = json!({
             "settings": {
-                "aiPresets": [{
+                "aiAgents": [{
                     "id": "local-ai", "provider": "custom", "model": "synthetic-model",
-                    "connectionId": "conn:local-ai", "defaultPreset": true,
+                    "connectionId": "conn:local-ai", "defaultAgent": true,
                 }],
                 "aiConnections": [{
                     "id": "conn:local-ai", "protocol": "openai-completions",
@@ -5297,8 +5801,8 @@ mod tests {
     }
 
     #[test]
-    fn acp_cloud_billing_route_survives_preset_persistence() {
-        let preset: AIPreset = serde_json::from_value(json!({
+    fn acp_cloud_billing_route_survives_agent_persistence() {
+        let agent: AIAgent = serde_json::from_value(json!({
             "id": "claude code",
             "provider": "acp",
             "model": "claude-acp",
@@ -5307,9 +5811,9 @@ mod tests {
                 "useScreenpipeCloud": true
             }
         }))
-        .expect("ACP preset should deserialize");
+        .expect("ACP agent should deserialize");
 
-        let persisted = serde_json::to_value(preset).expect("ACP preset should serialize");
+        let persisted = serde_json::to_value(agent).expect("ACP agent should serialize");
         assert_eq!(
             persisted["acpAgent"]["useScreenpipeCloud"].as_bool(),
             Some(true)
@@ -5317,9 +5821,9 @@ mod tests {
     }
 
     #[test]
-    fn orphaned_acp_preset_gets_its_provider_back() {
+    fn orphaned_acp_agent_gets_its_provider_back() {
         let downgraded = json!({
-            "aiPresets": [{
+            "aiAgents": [{
                 "id": "codex",
                 "provider": "custom",
                 "url": "",
@@ -5328,30 +5832,30 @@ mod tests {
             }]
         });
         let repaired = SettingsStore::sanitize_legacy_fields(downgraded);
-        assert_eq!(repaired["aiPresets"][0]["provider"], "acp");
+        assert_eq!(repaired["aiAgents"][0]["provider"], "acp");
 
         let unchanged = [
-            json!({"aiPresets": [{"provider": "synthetic-unknown-vendor", "acpAgent": {"id": "codex-acp"}, "model": "codex-acp", "url": ""}]}),
-            json!({"aiPresets": [{"provider": 42, "acpAgent": {"id": "codex-acp"}, "model": "codex-acp", "url": ""}]}),
-            json!({"aiPresets": [{"provider": "custom", "connectionId": "conn:synthetic", "acpAgent": {"id": "codex-acp"}, "model": "codex-acp", "url": ""}]}),
+            json!({"aiAgents": [{"provider": "synthetic-unknown-vendor", "acpAgent": {"id": "codex-acp"}, "model": "codex-acp", "url": ""}]}),
+            json!({"aiAgents": [{"provider": 42, "acpAgent": {"id": "codex-acp"}, "model": "codex-acp", "url": ""}]}),
+            json!({"aiAgents": [{"provider": "custom", "connectionId": "conn:synthetic", "acpAgent": {"id": "codex-acp"}, "model": "codex-acp", "url": ""}]}),
         ];
         for value in unchanged {
             let sanitized = SettingsStore::sanitize_legacy_fields(value.clone());
-            assert_eq!(sanitized["aiPresets"], value["aiPresets"]);
+            assert_eq!(sanitized["aiAgents"], value["aiAgents"]);
         }
     }
 
     #[test]
-    fn deliberate_non_acp_presets_are_left_alone() {
+    fn deliberate_non_acp_agents_are_left_alone() {
         let intentional = json!({
-            "aiPresets": [
+            "aiAgents": [
                 {"provider": "screenpipe-cloud", "url": "", "model": "auto", "acpAgent": {"id": "codex-acp"}},
                 {"provider": "native-ollama", "url": "http://localhost:11434/v1", "model": "codex-acp", "acpAgent": {"id": "codex-acp"}},
                 {"provider": "custom", "url": "", "model": "my-model"}
             ]
         });
         let sanitized = SettingsStore::sanitize_legacy_fields(intentional.clone());
-        assert_eq!(sanitized["aiPresets"], intentional["aiPresets"]);
+        assert_eq!(sanitized["aiAgents"], intentional["aiAgents"]);
     }
 
     #[test]
@@ -5360,12 +5864,12 @@ mod tests {
             "recording": {"audio": true, "video": true},
             "user": null,
             "embeddedLLM": null,
-            "aiPresets": null
+            "aiAgents": null
         });
         let settings: SettingsStore = serde_json::from_value(json_data).unwrap();
         assert_eq!(settings.user.token, None);
         assert!(!settings.embedded_llm.enabled);
-        assert!(settings.ai_presets.is_empty());
+        assert!(settings.ai_agents.is_empty());
     }
 
     #[test]
@@ -5431,7 +5935,7 @@ mod tests {
     fn production_sized_store(pad_bytes: usize) -> Value {
         json!({
             "settings": {
-                "aiPresets": presets_n(8),
+                "aiAgents": agents_n(8),
                 "encryptStore": false,
                 "padding": "x".repeat(pad_bytes),
             }
@@ -5463,7 +5967,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let store_path = write_store(
             tmp.path(),
-            &json!({"settings": {"aiPresets": presets_n(2)}}),
+            &json!({"settings": {"aiAgents": agents_n(2)}}),
         );
         snapshot_last_good(&store_path);
         let last_good = store_path.with_extension(LAST_GOOD_SUFFIX);
@@ -5522,7 +6026,7 @@ mod tests {
             snap_m,
             "second identical plaintext pass must not rewrite last-good"
         );
-        assert!(store_json_has_presets(&std::fs::read(&store_path).unwrap()));
+        assert!(store_json_has_agents(&std::fs::read(&store_path).unwrap()));
     }
 
     #[test]
@@ -5532,7 +6036,7 @@ mod tests {
             tmp.path(),
             &json!({
                 "settings": {
-                    "aiPresets": presets_n(2),
+                    "aiAgents": agents_n(2),
                     "encryptStore": true,
                 }
             }),
@@ -5546,7 +6050,7 @@ mod tests {
         );
         let last_good = store_path.with_extension(LAST_GOOD_SUFFIX);
         assert!(last_good.exists(), "first save still snapshots plaintext");
-        assert!(store_json_has_presets(&std::fs::read(&last_good).unwrap()));
+        assert!(store_json_has_agents(&std::fs::read(&last_good).unwrap()));
 
         let snap_m = mtime(&last_good);
         reencrypt_store_at(&store_path);
@@ -5562,7 +6066,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let contents = json!({
             "settings": {
-                "aiPresets": presets_n(2),
+                "aiAgents": agents_n(2),
                 "encryptStore": true,
                 "padding": "x".repeat(4096),
             }
@@ -5574,14 +6078,14 @@ mod tests {
 
         let last_good = store_path.with_extension(LAST_GOOD_SUFFIX);
         assert!(last_good.exists(), "last-good is the plaintext recovery copy");
-        assert!(store_json_has_presets(&std::fs::read(&last_good).unwrap()));
+        assert!(store_json_has_agents(&std::fs::read(&last_good).unwrap()));
 
         let now = std::fs::read(&store_path).unwrap();
         if is_encrypted_bytes(&now) {
             return; // keychain encrypted; ciphertext is the durable store.bin
         }
         assert!(
-            store_json_has_presets(&now),
+            store_json_has_agents(&now),
             "without a key, store.bin must stay readable plaintext"
         );
 

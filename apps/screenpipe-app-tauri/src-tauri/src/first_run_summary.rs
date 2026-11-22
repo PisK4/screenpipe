@@ -352,7 +352,7 @@ async fn tick(app: &AppHandle, state: &FirstRunSummaryState) -> Result<(), Strin
     info!(elapsed_seconds, "first-run summary: evidence ready; starting native generation");
     update_state(app, "writing", None, None)?;
     let facts = build_facts(&snapshot, elapsed_seconds);
-    // 生成只走用户配置的 Provider：预设由设置决定；未配置时共享后台入口返回本地错误，
+    // 生成只走用户配置的 Provider：智能体由设置决定；未配置时共享后台入口返回本地错误，
     // 按既有 writing/延迟重试处理，不自动挑模型，也不回退产品托管推理。
     let result = activity_history::run_background_pi(
         app,
@@ -464,10 +464,10 @@ mod tests {
         assert!(first_run_ai_config(&empty).is_err());
 
         let mut settings: crate::store::SettingsStore = serde_json::from_value(json!({
-            "aiPresets": [{
+            "aiAgents": [{
                 "id": "first-run", "provider": "legacy-vendor",
                 "connectionId": "conn:first-run", "model": "local-model",
-                "defaultPreset": true, "url": "https://legacy.example.invalid/v1",
+                "defaultAgent": true, "url": "https://legacy.example.invalid/v1",
                 "apiKey": "stale-key"
             }],
             "aiConnections": [{

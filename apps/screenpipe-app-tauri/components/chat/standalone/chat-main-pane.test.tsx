@@ -72,7 +72,7 @@ function paneProps(conversationId: string, messages: Message[]) {
     isLoading: false,
     isStreaming: false,
     disabledReason: null,
-    hasPresets: true,
+    hasAgents: true,
     hasValidModel: true,
     needsConnectionRepair: false,
     onOpenSettings: vi.fn(),
@@ -225,15 +225,15 @@ describe("ChatMainPane", () => {
     ).not.toBe(0);
   });
 
-  it("offers a visible repair path instead of login for a hosted legacy preset", () => {
+  it("offers a visible repair path instead of login for a hosted legacy agent", () => {
     const onOpenSettings = vi.fn();
     render(
       <ChatMainPane
         {...paneProps("chat", [])}
-        hasPresets
+        hasAgents
         hasValidModel
         needsConnectionRepair
-        disabledReason="Screenpipe Cloud is no longer available. Select an AI connection to repair this preset."
+        disabledReason="Screenpipe Cloud is no longer available. Select an AI connection to repair this agent."
         onOpenSettings={onOpenSettings}
       />,
     );
@@ -241,7 +241,7 @@ describe("ChatMainPane", () => {
     const repair = screen.getByTestId("chat-ai-repair-state");
     expect(repair).toHaveTextContent("Setup Required");
     expect(repair).toHaveTextContent(
-      "Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.",
+      "Screenpipe Cloud is no longer available. Select an AI connection to repair this agent.",
     );
     expect(screen.queryByRole("button", { name: /sign in/i })).not.toBeInTheDocument();
     expect(screen.queryByText("Login to continue")).not.toBeInTheDocument();
@@ -250,21 +250,21 @@ describe("ChatMainPane", () => {
     expect(onOpenSettings).toHaveBeenCalledOnce();
   });
 
-  it("offers a visible reselect path when the saved preset is missing", () => {
+  it("offers a visible reselect path when the saved agent is missing", () => {
     const onOpenSettings = vi.fn();
     render(
       <ChatMainPane
         {...paneProps("chat", [])}
-        hasPresets
+        hasAgents
         hasValidModel={false}
-        disabledReason="No preset selected"
+        disabledReason="No agent selected"
         onOpenSettings={onOpenSettings}
       />,
     );
 
     const repair = screen.getByTestId("chat-ai-repair-state");
     expect(repair).toHaveTextContent("No Model Selected");
-    expect(repair).toHaveTextContent("No preset selected");
+    expect(repair).toHaveTextContent("No agent selected");
 
     fireEvent.click(screen.getByRole("button", { name: "Go to Settings" }));
     expect(onOpenSettings).toHaveBeenCalledOnce();

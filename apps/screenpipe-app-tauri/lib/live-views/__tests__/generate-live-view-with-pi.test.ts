@@ -399,7 +399,7 @@ describe("buildLiveViewGenerationPrompt", () => {
     const prompt = buildLiveViewGenerationPrompt({
       prompt: "show more detail",
       scope: "dashboard",
-      preset: {} as any,
+      agent: {} as any,
       userToken: null,
       pipes: [],
       currentViewRef: { id: "daily", revision: 7 },
@@ -420,7 +420,7 @@ describe("buildLiveViewGenerationPrompt", () => {
     const prompt = buildLiveViewGenerationPrompt({
       prompt: "replace this with a weekly review",
       scope: "dashboard",
-      preset: {} as any,
+      agent: {} as any,
       userToken: null,
       pipes: [],
       currentViewRef: { id: "daily", revision: 7 },
@@ -437,7 +437,7 @@ describe("buildLiveViewGenerationPrompt", () => {
     const prompt = buildLiveViewGenerationPrompt({
       prompt: "track how I spend my time",
       scope: "dashboard",
-      preset: {} as any,
+      agent: {} as any,
       userToken: null,
       pipes: Array.from({ length: 20 }, (_, index) => ({
         name: `unrelated-${index}`,
@@ -454,7 +454,7 @@ describe("buildLiveViewGenerationPrompt", () => {
     const prompt = buildLiveViewGenerationPrompt({
       prompt: "remember my work",
       scope: "dashboard",
-      preset: {} as any,
+      agent: {} as any,
       userToken: null,
       pipes: [{ name: "daily-summary", description: "summarizes the day" }],
       pipeAvailability: "store",

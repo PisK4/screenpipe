@@ -13,7 +13,7 @@ import { useGT } from "gt-react";
  * A coding agent is a separate process with its own account, billing, model
  * choice and config. Screenpipe hosts the conversation and supplies context —
  * it does not supply the agent's credentials. Users reliably assume the
- * opposite: that the Anthropic key in their AI presets configures Claude Code,
+ * opposite: that the Anthropic key in their AI agents configures Claude Code,
  * or that picking a model in Screenpipe changes the agent's model. It does
  * neither, and before this panel nothing in the UI said so — the picker
  * carried one vague line ("your existing sign-in and agent settings stay in
@@ -41,10 +41,10 @@ export function acpBoundaryRows(agentName: string): AcpBoundaryRow[] {
     {
       what: "Model choice",
       owner: "agent",
-      detail: `Set the model inside ${agentName}. The model picker in Screenpipe presets does not apply.`,
+      detail: `Set the model inside ${agentName}. The model picker in Screenpipe agents does not apply.`,
     },
     {
-      what: "API keys in AI presets",
+      what: "API keys in AI agents",
       owner: "screenpipe",
       detail: `Used for Screenpipe's own AI. They are not passed to ${agentName}.`,
     },

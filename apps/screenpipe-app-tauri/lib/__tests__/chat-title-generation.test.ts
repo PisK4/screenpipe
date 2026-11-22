@@ -323,9 +323,9 @@ describe("AI title generation integration logic", () => {
   });
 
   it("should require provider and model for AI generation", () => {
-    const validPreset = { provider: "openai", model: "gpt-4" };
+    const validAgent = { provider: "openai", model: "gpt-4" };
     expect(
-      Boolean(validPreset && validPreset.provider && validPreset.model?.trim())
+      Boolean(validAgent && validAgent.provider && validAgent.model?.trim())
     ).toBe(true);
 
     const noModel = { provider: "openai", model: "" };
@@ -338,12 +338,12 @@ describe("AI title generation integration logic", () => {
       Boolean(noProvider && noProvider.provider && noProvider.model?.trim())
     ).toBe(false);
 
-    const nullPreset = null;
+    const nullAgent = null;
     expect(
       Boolean(
-        nullPreset &&
-          (nullPreset as any).provider &&
-          (nullPreset as any).model?.trim()
+        nullAgent &&
+          (nullAgent as any).provider &&
+          (nullAgent as any).model?.trim()
       )
     ).toBe(false);
   });

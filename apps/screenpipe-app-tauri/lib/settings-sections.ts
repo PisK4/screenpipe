@@ -17,6 +17,7 @@ export type SettingsSection =
   | "recording"
   | "ai"
   | "ai-settings"
+  | "agents"
   | "activities"
   | "general"
   | "display"
@@ -28,7 +29,7 @@ export type SettingsSection =
   | "speakers";
 
 export const ALL_SETTINGS_SECTIONS: SettingsSection[] = [
-  "display", "general", "ai", "ai-settings", "activities", "recording", "audio", "shortcuts", "notifications",
+  "display", "general", "ai", "ai-settings", "agents", "activities", "recording", "audio", "shortcuts", "notifications",
   "privacy", "permissions", "storage", "speakers",
   "account",
 ];

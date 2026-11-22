@@ -7,18 +7,18 @@ import type {
   AIConnection,
   AIConnectionProtocol,
   AIModelEntry,
-  AIPreset,
+  AIAgent,
   PiProviderConfig,
 } from "@/lib/utils/tauri";
 
-export type ResolvedPresetConnection = {
+export type ResolvedAgentConnection = {
   connection: AIConnection;
   model: AIModelEntry;
 };
 
-/** 解析只需要这两个稳定字段；连接检查可以复用同一入口而不构造完整 preset。 */
-export type PresetConnectionSelection = Pick<
-  AIPreset,
+/** 解析只需要这两个稳定字段；连接检查可以复用同一入口而不构造完整 agent。 */
+export type AgentConnectionSelection = Pick<
+  AIAgent,
   "connectionId" | "model"
 >;
 
@@ -31,16 +31,16 @@ export type ResolveErrorCode =
   | "unsupported_protocol";
 
 export type ResolveResult =
-  | { ok: true; value: ResolvedPresetConnection }
+  | { ok: true; value: ResolvedAgentConnection }
   | { ok: false; code: ResolveErrorCode; message: string };
 
 /** 带错误码的解析失败；调用点可以据此决定是否显示修复入口。 */
-export class PresetConnectionError extends Error {
+export class AgentConnectionError extends Error {
   readonly code: ResolveErrorCode;
 
   constructor(code: ResolveErrorCode, message: string) {
     super(message);
-    this.name = "PresetConnectionError";
+    this.name = "AgentConnectionError";
     this.code = code;
   }
 }
@@ -69,7 +69,7 @@ export function isAIConnectionProtocol(
  */
 export function protocolToPiProvider(
   protocol: AIConnectionProtocol,
-): NonNullable<AIPreset["provider"]> {
+): NonNullable<AIAgent["provider"]> {
   switch (protocol) {
     case "openai-codex-responses":
       return "openai-chatgpt";
@@ -87,7 +87,7 @@ export function protocolToPiProvider(
  * 需要显式密钥的协议。
  * - `ollama` 本地服务不需要认证。
  * - `openai-completions` 允许无密钥：LM Studio、vLLM、llama.cpp 等本地
- *   OpenAI 兼容端点常以空密钥运行（与既有 custom preset 行为一致）。
+ *   OpenAI 兼容端点常以空密钥运行（与既有 custom agent 行为一致）。
  * - `openai-codex-responses` 允许无密钥：ChatGPT OAuth 的 token 保存在
  *   系统凭据存储里，不在连接对象上；真正缺失时 Rust 会返回可操作的登录错误。
  */
@@ -96,22 +96,22 @@ function protocolRequiresCredential(protocol: AIConnectionProtocol): boolean {
 }
 
 /**
- * 把 preset 解析到连接与模型。绝不回退到默认 preset、旧 Cloud 或其他连接。
+ * 把 agent 解析到连接与模型。绝不回退到默认 agent、旧 Cloud 或其他连接。
  *
- * ACP preset 不进入连接解析：它们走原有 ACP 路径，调用方必须先判断
- * `preset.provider === "acp"`。
+ * ACP agent 不进入连接解析：它们走原有 ACP 路径，调用方必须先判断
+ * `agent.provider === "acp"`。
  */
-export function resolvePresetConnection(
-  preset: PresetConnectionSelection,
+export function resolveAgentConnection(
+  agent: AgentConnectionSelection,
   connections: AIConnection[] | null | undefined,
   message: (source: string) => string = mFallback,
 ): ResolveResult {
-  const connectionId = preset.connectionId?.trim();
+  const connectionId = agent.connectionId?.trim();
   if (!connectionId) {
     return {
       ok: false,
       code: "missing_connection",
-      message: message(msg("This AI preset is not connected to a model connection. Choose one in Settings → AI connections.", {})),
+      message: message(msg("This AI agent is not connected to a model connection. Choose one in Settings → AI connections.", {})),
     };
   }
   const connection = (connections ?? []).find(
@@ -121,7 +121,7 @@ export function resolvePresetConnection(
     return {
       ok: false,
       code: "missing_connection",
-      message: message(msg("This AI preset's connection no longer exists. Choose a connection in Settings → AI connections.", {})),
+      message: message(msg("This AI agent's connection no longer exists. Choose a connection in Settings → AI connections.", {})),
     };
   }
   if (!isAIConnectionProtocol(connection.protocol)) {
@@ -150,12 +150,12 @@ export function resolvePresetConnection(
     };
   }
 
-  const modelId = preset.model?.trim();
+  const modelId = agent.model?.trim();
   if (!modelId) {
     return {
       ok: false,
       code: "missing_model",
-      message: message(msg("This AI preset has no model. Pick an enabled model in Settings → AI presets.", {})),
+      message: message(msg("This AI agent has no model. Pick an enabled model in Settings → AI agents.", {})),
     };
   }
   const model = (connection.models ?? []).find((entry) => entry.id === modelId);
@@ -163,14 +163,14 @@ export function resolvePresetConnection(
     return {
       ok: false,
       code: "missing_model",
-      message: message(msg("This AI preset's model is not in the connection's model list. Pick an enabled model in Settings → AI presets.", {})),
+      message: message(msg("This AI agent's model is not in the connection's model list. Pick an enabled model in Settings → AI agents.", {})),
     };
   }
   if (!model.enabled) {
     return {
       ok: false,
       code: "disabled_model",
-      message: message(msg("This AI preset's model is disabled. Enable it or pick another model in Settings → AI presets.", {})),
+      message: message(msg("This AI agent's model is disabled. Enable it or pick another model in Settings → AI agents.", {})),
     };
   }
 
@@ -178,19 +178,19 @@ export function resolvePresetConnection(
 }
 
 /**
- * 构造 Pi 的 provider 配置。失败时抛 `PresetConnectionError`，
+ * 构造 Pi 的 provider 配置。失败时抛 `AgentConnectionError`，
  * 由调用点转成界面错误；绝不猜测或回退其他连接。
  *
  * 返回的是快照：模型/连接对象后续被编辑不会污染已启动的配置。
  */
-export function buildPiProviderConfigFromPreset(
-  preset: AIPreset,
+export function buildPiProviderConfigFromAgent(
+  agent: AIAgent,
   connections: AIConnection[] | null | undefined,
   base: Partial<PiProviderConfig> = {},
 ): PiProviderConfig {
-  const resolved = resolvePresetConnection(preset, connections);
+  const resolved = resolveAgentConnection(agent, connections);
   if (!resolved.ok) {
-    throw new PresetConnectionError(resolved.code, resolved.message);
+    throw new AgentConnectionError(resolved.code, resolved.message);
   }
   const { connection, model } = resolved.value;
   return {
@@ -201,10 +201,10 @@ export function buildPiProviderConfigFromPreset(
     url: connection.endpoint ?? "",
     model: model.id,
     apiKey: connection.apiKey ?? null,
-    maxTokens: model.maxTokens ?? preset.maxTokens ?? base.maxTokens ?? 4096,
+    maxTokens: model.maxTokens ?? agent.maxTokens ?? base.maxTokens ?? 4096,
     maxContextChars:
       model.maxContextChars ??
-      preset.maxContextChars ??
+      agent.maxContextChars ??
       base.maxContextChars ??
       null,
   };

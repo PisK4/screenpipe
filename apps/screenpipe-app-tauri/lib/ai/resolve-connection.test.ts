@@ -5,12 +5,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  buildPiProviderConfigFromPreset,
-  PresetConnectionError,
+  buildPiProviderConfigFromAgent,
+  AgentConnectionError,
   protocolToPiProvider,
-  resolvePresetConnection,
+  resolveAgentConnection,
 } from "@/lib/ai/resolve-connection";
-import type { AIConnection, AIPreset } from "@/lib/utils/tauri";
+import type { AIConnection, AIAgent } from "@/lib/utils/tauri";
 
 function connection(overrides: Partial<AIConnection> = {}): AIConnection {
   return {
@@ -28,7 +28,7 @@ function connection(overrides: Partial<AIConnection> = {}): AIConnection {
   };
 }
 
-function preset(overrides: Partial<AIPreset> = {}): AIPreset {
+function agent(overrides: Partial<AIAgent> = {}): AIAgent {
   return {
     id: "pipes",
     provider: "custom",
@@ -37,7 +37,7 @@ function preset(overrides: Partial<AIPreset> = {}): AIPreset {
     apiKey: "",
     connectionId: "conn:work",
     maxContextChars: 32_000,
-    defaultPreset: true,
+    defaultAgent: true,
     prompt: "",
     ...overrides,
   };
@@ -45,37 +45,37 @@ function preset(overrides: Partial<AIPreset> = {}): AIPreset {
 
 const WORK = connection();
 
-describe("resolvePresetConnection", () => {
+describe("resolveAgentConnection", () => {
   it("缺失连接时 fail closed", () => {
-    expect(resolvePresetConnection(preset({ connectionId: null }), [WORK]))
+    expect(resolveAgentConnection(agent({ connectionId: null }), [WORK]))
       .toMatchObject({ ok: false, code: "missing_connection" });
     expect(
-      resolvePresetConnection(preset({ connectionId: "conn:gone" }), [WORK]),
+      resolveAgentConnection(agent({ connectionId: "conn:gone" }), [WORK]),
     ).toMatchObject({ ok: false, code: "missing_connection" });
   });
 
   it("模型不在连接目录时 fail closed", () => {
-    expect(resolvePresetConnection(preset({ model: "not-listed" }), [WORK]))
+    expect(resolveAgentConnection(agent({ model: "not-listed" }), [WORK]))
       .toMatchObject({ ok: false, code: "missing_model" });
-    expect(resolvePresetConnection(preset({ model: "" }), [WORK])).toMatchObject(
+    expect(resolveAgentConnection(agent({ model: "" }), [WORK])).toMatchObject(
       { ok: false, code: "missing_model" },
     );
   });
 
   it("模型被禁用时 fail closed", () => {
-    expect(resolvePresetConnection(preset({ model: "disabled-model" }), [WORK]))
+    expect(resolveAgentConnection(agent({ model: "disabled-model" }), [WORK]))
       .toMatchObject({ ok: false, code: "disabled_model" });
   });
 
   it("endpoint 为空时 fail closed", () => {
     expect(
-      resolvePresetConnection(preset(), [connection({ endpoint: "   " })]),
+      resolveAgentConnection(agent(), [connection({ endpoint: "   " })]),
     ).toMatchObject({ ok: false, code: "missing_endpoint" });
   });
 
   it("需要密钥的协议缺 key 时 fail closed", () => {
     expect(
-      resolvePresetConnection(preset(), [
+      resolveAgentConnection(agent(), [
         connection({ protocol: "anthropic-messages", apiKey: null }),
       ]),
     ).toMatchObject({ ok: false, code: "missing_credential" });
@@ -83,7 +83,7 @@ describe("resolvePresetConnection", () => {
 
   it("Ollama 允许无密钥", () => {
     expect(
-      resolvePresetConnection(preset(), [
+      resolveAgentConnection(agent(), [
         connection({ protocol: "ollama", apiKey: null }),
       ]),
     ).toMatchObject({ ok: true });
@@ -91,27 +91,27 @@ describe("resolvePresetConnection", () => {
 
   it("本地 OpenAI 兼容端点允许无密钥（LM Studio/vLLM）", () => {
     expect(
-      resolvePresetConnection(preset(), [connection({ apiKey: null })]),
+      resolveAgentConnection(agent(), [connection({ apiKey: null })]),
     ).toMatchObject({ ok: true });
   });
 
-  it("ACP preset 不会借用任何连接", () => {
+  it("ACP agent 不会借用任何连接", () => {
     // ACP 必须由调用方先行分派；若误入解析则按缺连接失败，绝不猜测。
     expect(
-      resolvePresetConnection(preset({ provider: "acp", connectionId: null }), [
+      resolveAgentConnection(agent({ provider: "acp", connectionId: null }), [
         WORK,
       ]),
     ).toMatchObject({ ok: false, code: "missing_connection" });
   });
 
-  it("两个连接不串线：preset 只解析到自己绑定的连接", () => {
+  it("两个连接不串线：agent 只解析到自己绑定的连接", () => {
     const other = connection({
       id: "conn:other",
       endpoint: "http://10.0.0.2:8000/v1",
       apiKey: "sk-other",
       models: [{ id: "qwen3-8b", enabled: true }],
     });
-    const resolved = resolvePresetConnection(preset(), [other, WORK]);
+    const resolved = resolveAgentConnection(agent(), [other, WORK]);
     expect(resolved.ok).toBe(true);
     if (resolved.ok) {
       expect(resolved.value.connection.id).toBe("conn:work");
@@ -123,7 +123,7 @@ describe("resolvePresetConnection", () => {
 
   it("非法协议按 unsupported_protocol 失败", () => {
     expect(
-      resolvePresetConnection(preset(), [
+      resolveAgentConnection(agent(), [
         connection({ protocol: "not-a-protocol" as never }),
       ]),
     ).toMatchObject({ ok: false, code: "unsupported_protocol" });
@@ -131,7 +131,7 @@ describe("resolvePresetConnection", () => {
 
   it("provider 缺失/null/未知时，已绑定连接仍按协议解析且不回退旧字段", () => {
     for (const provider of [undefined, null, "future-provider"] as const) {
-      const resolved = resolvePresetConnection(preset({ provider }), [WORK]);
+      const resolved = resolveAgentConnection(agent({ provider }), [WORK]);
       expect(resolved.ok).toBe(true);
       if (!resolved.ok) continue;
       // 执行身份只来自连接，旧 provider/url 原样保留、不参与解析。
@@ -141,8 +141,8 @@ describe("resolvePresetConnection", () => {
       );
     }
 
-    const config = buildPiProviderConfigFromPreset(
-      preset({ provider: null, url: "http://legacy.invalid/v1" }),
+    const config = buildPiProviderConfigFromAgent(
+      agent({ provider: null, url: "http://legacy.invalid/v1" }),
       [WORK],
     );
     expect(config).toMatchObject({
@@ -154,9 +154,9 @@ describe("resolvePresetConnection", () => {
   });
 });
 
-describe("buildPiProviderConfigFromPreset", () => {
+describe("buildPiProviderConfigFromAgent", () => {
   it("返回连接快照：后续修改连接不污染已构造配置", () => {
-    const config = buildPiProviderConfigFromPreset(preset(), [WORK]);
+    const config = buildPiProviderConfigFromAgent(agent(), [WORK]);
     WORK.endpoint = "http://mutated.invalid/v1";
     WORK.models[0].enabled = false;
     expect(config.url).toBe("http://127.0.0.1:1234/v1");
@@ -168,7 +168,7 @@ describe("buildPiProviderConfigFromPreset", () => {
   });
 
   it("把协议映射为兼容 provider 字段，并写入 connectionId/protocol", () => {
-    const config = buildPiProviderConfigFromPreset(preset(), [WORK]);
+    const config = buildPiProviderConfigFromAgent(agent(), [WORK]);
     expect(config).toMatchObject({
       provider: "custom",
       connectionId: "conn:work",
@@ -181,17 +181,17 @@ describe("buildPiProviderConfigFromPreset", () => {
 
   it("失败时抛出带 code 的错误", () => {
     try {
-      buildPiProviderConfigFromPreset(preset({ connectionId: null }), [WORK]);
+      buildPiProviderConfigFromAgent(agent({ connectionId: null }), [WORK]);
       throw new Error("expected throw");
     } catch (error) {
-      expect(error).toBeInstanceOf(PresetConnectionError);
-      expect((error as PresetConnectionError).code).toBe("missing_connection");
+      expect(error).toBeInstanceOf(AgentConnectionError);
+      expect((error as AgentConnectionError).code).toBe("missing_connection");
     }
   });
 
-  it("base 中的任务限额在模型/预设未声明时保留", () => {
-    const config = buildPiProviderConfigFromPreset(
-      preset({ maxContextChars: 10_000 }),
+  it("base 中的任务限额在模型/智能体未声明时保留", () => {
+    const config = buildPiProviderConfigFromAgent(
+      agent({ maxContextChars: 10_000 }),
       [WORK],
       { maxTokens: 777, systemPrompt: "task rules" },
     );
@@ -214,7 +214,7 @@ describe("protocolToPiProvider", () => {
 });
 
 describe("local-ai 未配置与已绑定失败顺序", () => {
-  const seed: AIPreset = {
+  const seed: AIAgent = {
     id: "local-ai",
     provider: "custom",
     url: "",
@@ -223,24 +223,24 @@ describe("local-ai 未配置与已绑定失败顺序", () => {
     connectionId: null,
     maxContextChars: 128_000,
     maxTokens: 4096,
-    defaultPreset: true,
+    defaultAgent: true,
     enterpriseManaged: false,
     prompt: "",
   };
 
   it("未配置种子不可执行，也不借用任何连接", () => {
-    expect(resolvePresetConnection(seed, [WORK])).toMatchObject({
+    expect(resolveAgentConnection(seed, [WORK])).toMatchObject({
       ok: false,
       code: "missing_connection",
     });
 
     for (const connections of [[WORK], [], null]) {
       try {
-        buildPiProviderConfigFromPreset(seed, connections);
+        buildPiProviderConfigFromAgent(seed, connections);
         throw new Error("expected throw");
       } catch (error) {
-        expect(error).toBeInstanceOf(PresetConnectionError);
-        expect((error as PresetConnectionError).code).toBe("missing_connection");
+        expect(error).toBeInstanceOf(AgentConnectionError);
+        expect((error as AgentConnectionError).code).toBe("missing_connection");
       }
     }
   });
@@ -252,32 +252,32 @@ describe("local-ai 未配置与已绑定失败顺序", () => {
     };
     const cases: Array<{
       code: string;
-      current: AIPreset;
+      current: AIAgent;
       connections: AIConnection[];
     }> = [
       {
         code: "missing_connection",
-        current: preset({ ...legacy, connectionId: null }),
+        current: agent({ ...legacy, connectionId: null }),
         connections: [WORK],
       },
       {
         code: "missing_model",
-        current: preset({ ...legacy, model: "" }),
+        current: agent({ ...legacy, model: "" }),
         connections: [WORK],
       },
       {
         code: "disabled_model",
-        current: preset({ ...legacy, model: "disabled-model" }),
+        current: agent({ ...legacy, model: "disabled-model" }),
         connections: [WORK],
       },
       {
         code: "missing_endpoint",
-        current: preset(legacy),
+        current: agent(legacy),
         connections: [connection({ endpoint: "  " })],
       },
       {
         code: "missing_credential",
-        current: preset(legacy),
+        current: agent(legacy),
         connections: [
           connection({
             protocol: "anthropic-messages",
@@ -288,29 +288,29 @@ describe("local-ai 未配置与已绑定失败顺序", () => {
       },
       {
         code: "unsupported_protocol",
-        current: preset(legacy),
+        current: agent(legacy),
         connections: [connection({ protocol: "not-a-protocol" as never })],
       },
     ];
 
     for (const { code, current, connections } of cases) {
-      expect(resolvePresetConnection(current, connections)).toMatchObject({
+      expect(resolveAgentConnection(current, connections)).toMatchObject({
         ok: false,
         code,
       });
       try {
-        buildPiProviderConfigFromPreset(current, connections);
+        buildPiProviderConfigFromAgent(current, connections);
         throw new Error("expected throw");
       } catch (error) {
-        expect(error).toBeInstanceOf(PresetConnectionError);
-        expect((error as PresetConnectionError).code).toBe(code);
+        expect(error).toBeInstanceOf(AgentConnectionError);
+        expect((error as AgentConnectionError).code).toBe(code);
       }
     }
   });
 
   it("已绑定项只用连接的 endpoint/key/启用模型构造快照", () => {
-    const config = buildPiProviderConfigFromPreset(
-      preset({ url: "http://legacy.invalid/v1", apiKey: "legacy-key" }),
+    const config = buildPiProviderConfigFromAgent(
+      agent({ url: "http://legacy.invalid/v1", apiKey: "legacy-key" }),
       [WORK],
     );
     expect(config.url).toBe("http://127.0.0.1:1234/v1");

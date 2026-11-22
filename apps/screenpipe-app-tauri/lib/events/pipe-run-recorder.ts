@@ -251,7 +251,7 @@ async function finalizeBuffer(sid: string, buf: PipeRunBuffer): Promise<void> {
         pipeContext: existing.pipeContext,
         sidebarGroup: existing.sidebarGroup,
         browserState: existingConversation?.browserState,
-        presetId: existing.presetId ?? existingConversation?.presetId,
+        agentId: existing.agentId ?? existingConversation?.agentId,
       };
     }
     if (
@@ -324,7 +324,7 @@ async function finalizeBuffer(sid: string, buf: PipeRunBuffer): Promise<void> {
     hidden: existingConversation?.hidden,
     sidebarGroup: existingConversation?.sidebarGroup,
     browserState: existingConversation?.browserState,
-    presetId: existingConversation?.presetId,
+    agentId: existingConversation?.agentId,
     kind: "pipe-run",
     pipeContext: {
       pipeName: buf.pipeName,

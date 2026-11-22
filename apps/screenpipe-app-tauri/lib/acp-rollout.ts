@@ -6,7 +6,7 @@ import {
   ACP_ADAPTER_FLAGS,
   selectableAcpAdapters,
   type AcpAdapterInfo,
-} from "@/lib/utils/preset-appearance";
+} from "@/lib/utils/agent-appearance";
 
 /**
  * ACP 在本地版恒开：PostHog 远控 flag 随遥测一并删除（2026-11-19 用户决定）。
@@ -31,9 +31,9 @@ export function useSelectableAcpAdapters(
   return selectableAcpAdapters(ACP_ADAPTER_FLAGS, currentId);
 }
 
-export function filterAcpPresets<T extends { provider?: string | null }>(
-  presets: T[],
+export function filterAcpAgents<T extends { provider?: string | null }>(
+  agents: T[],
   enabled: boolean,
 ): T[] {
-  return enabled ? presets : presets.filter((preset) => preset.provider !== "acp");
+  return enabled ? agents : agents.filter((agent) => agent.provider !== "acp");
 }

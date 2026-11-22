@@ -25,7 +25,7 @@ import { useUiLocale } from "@/lib/i18n/provider";
  *
  * Three states stack, all enforced at the Rust gate (`gate.rs`), critical
  * recording-stopped alerts always exempt:
- *   - snooze     — pause until a timestamp (presets + auto-expiry)
+ *   - snooze     — pause until a timestamp (agents + auto-expiry)
  *   - off        — "until I turn it back on" (the hard master switch)
  *   - quiet hours — a recurring nightly window
  */
@@ -107,7 +107,7 @@ export function NotificationPauseControl({
         )}
       </div>
 
-      {/* snooze presets — only when not already paused */}
+      {/* snooze agents — only when not already paused */}
       {!paused && (
         <div className="flex flex-wrap items-center gap-1.5 border-t border-border px-4 py-3">
           <span className="mr-1 text-[11px] text-muted-foreground">Pause for</span>

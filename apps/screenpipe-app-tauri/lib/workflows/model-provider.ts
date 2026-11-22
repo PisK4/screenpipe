@@ -1,27 +1,27 @@
 // screenpipe — AI that knows everything you've seen, said, or heard
 // https://screenpipe.com
 
-import { isRetiredHostedPreset, RETIRED_ENCLAVE_MESSAGE } from "@/lib/retired-enclave-models";
+import { isRetiredHostedAgent, RETIRED_ENCLAVE_MESSAGE } from "@/lib/retired-enclave-models";
 import {
   WORKFLOW_MODELS,
   type WorkflowModelMode,
 } from "@screenpipe/workflows-ui";
 import { getStore } from "@/lib/hooks/use-settings";
 import { applyResolvedModelLimits } from "@/lib/model-metadata";
-import { buildPiProviderConfigFromPreset } from "@/lib/ai/resolve-connection";
+import { buildPiProviderConfigFromAgent } from "@/lib/ai/resolve-connection";
 import type {
   AIConnection,
-  AIPreset,
+  AIAgent,
   PiProviderConfig,
 } from "@/lib/utils/tauri";
 
-// Workflows uses the Pi tool/event contract. External ACP agents are not model presets.
-export const supportsWorkflowPreset = (preset: AIPreset) => {
-  if (isRetiredHostedPreset(preset)) return false;
+// Workflows uses the Pi tool/event contract. External ACP agents are not agents.
+export const supportsWorkflowAgent = (agent: AIAgent) => {
+  if (isRetiredHostedAgent(agent)) return false;
   // 已绑定连接：执行身份由连接协议派生，旧 provider 缺失/null/未知不构成拒绝。
-  if (preset.connectionId?.trim()) return preset.provider !== "acp";
+  if (agent.connectionId?.trim()) return agent.provider !== "acp";
   return (
-    preset.provider != null &&
+    agent.provider != null &&
     [
       "screenpipe-cloud",
       "openai",
@@ -30,7 +30,7 @@ export const supportsWorkflowPreset = (preset: AIPreset) => {
       "custom",
       "native-ollama",
       "pi",
-    ].includes(preset.provider)
+    ].includes(agent.provider)
   );
 };
 
@@ -53,28 +53,28 @@ export async function resolveWorkflowProvider(
   }
   const settings = await (
     await getStore()
-  ).get<{ aiPresets?: AIPreset[]; aiConnections?: AIConnection[] }>("settings");
-  const selected = settings?.aiPresets?.find(
-    (preset) => preset.id === mode.slice(7),
+  ).get<{ aiAgents?: AIAgent[]; aiConnections?: AIConnection[] }>("settings");
+  const selected = settings?.aiAgents?.find(
+    (agent) => agent.id === mode.slice(6),
   );
   if (
     !selected ||
-    !supportsWorkflowPreset(selected) ||
+    !supportsWorkflowAgent(selected) ||
     !selected.model?.trim()
   ) {
     throw new Error(
-      "Your Workflows AI preset is missing or unsupported. Choose an AI preset again.",
+      "Your Workflows AI agent is missing or unsupported. Choose an AI agent again.",
     );
   }
-  const preset = applyResolvedModelLimits(selected);
-  // 用户 preset 一律通过连接解析；缺连接/模型时抛出带 code 的错误，
+  const agent = applyResolvedModelLimits(selected);
+  // 用户 agent 一律通过连接解析；缺连接/模型时抛出带 code 的错误，
   // 由界面引导修复，绝不回退到 Cloud 或其他连接。
-  const resolved = buildPiProviderConfigFromPreset(
-    preset,
+  const resolved = buildPiProviderConfigFromAgent(
+    agent,
     settings?.aiConnections ?? [],
     {
       maxTokens: config.maxTokens ?? undefined,
-      systemPrompt: [config.systemPrompt, preset.prompt]
+      systemPrompt: [config.systemPrompt, agent.prompt]
         .filter(Boolean)
         .join("\n\n"),
     },

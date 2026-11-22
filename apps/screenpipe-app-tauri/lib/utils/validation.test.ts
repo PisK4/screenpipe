@@ -4,44 +4,44 @@
 
 import { describe, expect, it } from "vitest";
 import {
-  aiPresetConnectionFingerprint,
+  aiAgentConnectionFingerprint,
   aiProviderTypeSchema,
   extractAiProviderErrorMessage,
   GEMINI_OPENAI_BASE_URL,
-  isUnconfiguredLocalAiPreset,
+  isUnconfiguredLocalAiAgent,
   normalizeAiModelId,
-  requiresAiPresetConnectionTest,
-  shouldRequireAiPresetConnectionTest,
+  requiresAiAgentConnectionTest,
+  shouldRequireAiAgentConnectionTest,
   validateAiModel,
-  validateAiPresetConnectionFields,
+  validateAiAgentConnectionFields,
   validateAiProviderUrl,
   validateApiKey,
-  validatePresetName,
-  type AiPresetConnectionInput,
+  validateAgentName,
+  type AiAgentConnectionInput,
 } from "./validation";
 
-const visiblePresets = [
+const visibleAgents = [
   { id: "Daily Summary" },
   { id: "Research Helper" },
 ] as any[];
 
-describe("validatePresetName", () => {
+describe("validateAgentName", () => {
   it("rejects duplicates that only differ by surrounding whitespace", () => {
-    expect(validatePresetName("  Daily Summary  ", visiblePresets)).toEqual({
+    expect(validateAgentName("  Daily Summary  ", visibleAgents)).toEqual({
       isValid: false,
-      error: "A preset with this name already exists",
+      error: "An agent with this name already exists",
     });
   });
 
-  it("allows the current preset to keep its name with surrounding whitespace", () => {
+  it("allows the current agent to keep its name with surrounding whitespace", () => {
     expect(
-      validatePresetName("  Daily Summary  ", visiblePresets, "Daily Summary"),
+      validateAgentName("  Daily Summary  ", visibleAgents, "Daily Summary"),
     ).toEqual({ isValid: true });
   });
 });
 
 describe("aiProviderTypeSchema", () => {
-  it("preserves ACP presets during frontend validation", () => {
+  it("preserves ACP agents during frontend validation", () => {
     expect(aiProviderTypeSchema.parse("acp")).toBe("acp");
   });
 
@@ -136,7 +136,7 @@ describe("BYOK connection validation", () => {
 
   it("requires credentials for known BYOK providers but leaves generic custom auth optional", () => {
     expect(
-      validateAiPresetConnectionFields({
+      validateAiAgentConnectionFields({
         provider: "openai",
         url: "https://api.openai.com/v1",
         model: "gpt-5",
@@ -144,7 +144,7 @@ describe("BYOK connection validation", () => {
       }),
     ).toEqual({ apiKey: "API key is required" });
     expect(
-      validateAiPresetConnectionFields({
+      validateAiAgentConnectionFields({
         provider: "custom",
         url: "https://provider.example.com/v1",
         model: "model-1",
@@ -152,7 +152,7 @@ describe("BYOK connection validation", () => {
       }),
     ).toEqual({});
     expect(
-      validateAiPresetConnectionFields({
+      validateAiAgentConnectionFields({
         provider: "custom",
         url: GEMINI_OPENAI_BASE_URL,
         model: "gemini-3.6-flash",
@@ -161,15 +161,15 @@ describe("BYOK connection validation", () => {
     ).toEqual({ apiKey: "API key is required" });
   });
 
-  it("never requires an api key for an ACP preset (agents sign in on their own)", () => {
+  it("never requires an api key for an ACP agent (agents sign in on their own)", () => {
     expect(
-      validateAiPresetConnectionFields({ provider: "acp", model: "claude-acp", apiKey: "" }),
+      validateAiAgentConnectionFields({ provider: "acp", model: "claude-acp", apiKey: "" }),
     ).toEqual({});
   });
 
   it("validates an editable Ollama URL", () => {
     expect(
-      validateAiPresetConnectionFields({
+      validateAiAgentConnectionFields({
         provider: "native-ollama",
         url: "not-a-url",
         model: "qwen3.5:9b",
@@ -184,14 +184,14 @@ describe("BYOK connection validation", () => {
       model: "model-1",
       apiKey: "secret-a",
     };
-    expect(aiPresetConnectionFingerprint(base)).toBe(
-      aiPresetConnectionFingerprint({ ...base }),
+    expect(aiAgentConnectionFingerprint(base)).toBe(
+      aiAgentConnectionFingerprint({ ...base }),
     );
-    expect(aiPresetConnectionFingerprint(base)).not.toBe(
-      aiPresetConnectionFingerprint({ ...base, apiKey: "secret-b" }),
+    expect(aiAgentConnectionFingerprint(base)).not.toBe(
+      aiAgentConnectionFingerprint({ ...base, apiKey: "secret-b" }),
     );
-    expect(aiPresetConnectionFingerprint(base)).not.toBe(
-      aiPresetConnectionFingerprint({ ...base, model: "model-2" }),
+    expect(aiAgentConnectionFingerprint(base)).not.toBe(
+      aiAgentConnectionFingerprint({ ...base, model: "model-2" }),
     );
   });
 
@@ -202,17 +202,17 @@ describe("BYOK connection validation", () => {
       model: "model-1",
       apiKey: "secret-a",
     };
-    expect(shouldRequireAiPresetConnectionTest(original)).toBe(true);
-    expect(shouldRequireAiPresetConnectionTest(original, original)).toBe(false);
+    expect(shouldRequireAiAgentConnectionTest(original)).toBe(true);
+    expect(shouldRequireAiAgentConnectionTest(original, original)).toBe(false);
     expect(
-      shouldRequireAiPresetConnectionTest(
+      shouldRequireAiAgentConnectionTest(
         { ...original, model: "model-2" },
         original,
       ),
     ).toBe(true);
-    expect(shouldRequireAiPresetConnectionTest(original, original, true)).toBe(true);
+    expect(shouldRequireAiAgentConnectionTest(original, original, true)).toBe(true);
     expect(
-      shouldRequireAiPresetConnectionTest(
+      shouldRequireAiAgentConnectionTest(
         { provider: "screenpipe-cloud", model: "auto" },
         null,
       ),
@@ -229,7 +229,7 @@ describe("BYOK connection validation", () => {
 });
 
 describe("unconfigured local-ai save/execution split", () => {
-  const unconfiguredLocalAi: AiPresetConnectionInput = {
+  const unconfiguredLocalAi: AiAgentConnectionInput = {
     id: "local-ai",
     provider: "custom",
     connectionId: null,
@@ -239,12 +239,12 @@ describe("unconfigured local-ai save/execution split", () => {
   };
 
   it("recognizes only the exact unconfigured seed shape", () => {
-    expect(isUnconfiguredLocalAiPreset(unconfiguredLocalAi)).toBe(true);
-    expect(isUnconfiguredLocalAiPreset({ ...unconfiguredLocalAi, apiKey: "" })).toBe(
+    expect(isUnconfiguredLocalAiAgent(unconfiguredLocalAi)).toBe(true);
+    expect(isUnconfiguredLocalAiAgent({ ...unconfiguredLocalAi, apiKey: "" })).toBe(
       true,
     );
 
-    const deviations: AiPresetConnectionInput[] = [
+    const deviations: AiAgentConnectionInput[] = [
       { ...unconfiguredLocalAi, id: "local" },
       { ...unconfiguredLocalAi, provider: "openai" },
       { ...unconfiguredLocalAi, connectionId: "conn:work" },
@@ -252,28 +252,28 @@ describe("unconfigured local-ai save/execution split", () => {
       { ...unconfiguredLocalAi, model: "qwen3" },
       { ...unconfiguredLocalAi, apiKey: "sk-test" },
     ];
-    for (const preset of deviations) {
-      expect(isUnconfiguredLocalAiPreset(preset)).toBe(false);
+    for (const agent of deviations) {
+      expect(isUnconfiguredLocalAiAgent(agent)).toBe(false);
     }
 
-    expect(isUnconfiguredLocalAiPreset({ provider: "custom" })).toBe(false);
-    expect(isUnconfiguredLocalAiPreset(null)).toBe(false);
-    expect(isUnconfiguredLocalAiPreset(undefined)).toBe(false);
+    expect(isUnconfiguredLocalAiAgent({ provider: "custom" })).toBe(false);
+    expect(isUnconfiguredLocalAiAgent(null)).toBe(false);
+    expect(isUnconfiguredLocalAiAgent(undefined)).toBe(false);
   });
 
   it("saves that shape without endpoint, model, key, or a connection test", () => {
-    expect(validateAiPresetConnectionFields(unconfiguredLocalAi)).toEqual({});
-    expect(shouldRequireAiPresetConnectionTest(unconfiguredLocalAi)).toBe(false);
-    expect(requiresAiPresetConnectionTest("custom", unconfiguredLocalAi)).toBe(
+    expect(validateAiAgentConnectionFields(unconfiguredLocalAi)).toEqual({});
+    expect(shouldRequireAiAgentConnectionTest(unconfiguredLocalAi)).toBe(false);
+    expect(requiresAiAgentConnectionTest("custom", unconfiguredLocalAi)).toBe(
       false,
     );
-    // 未提供 preset 时保持既有 BYOK 行为。
-    expect(requiresAiPresetConnectionTest("custom")).toBe(true);
+    // 未提供 agent 时保持既有 BYOK 行为。
+    expect(requiresAiAgentConnectionTest("custom")).toBe(true);
   });
 
   it("已绑定项不校验旧 endpoint/model/key", () => {
     expect(
-      validateAiPresetConnectionFields({
+      validateAiAgentConnectionFields({
         id: "pipes",
         provider: "custom",
         connectionId: "conn:work",
@@ -284,26 +284,26 @@ describe("unconfigured local-ai save/execution split", () => {
     ).toEqual({});
   });
 
-  it("keeps ordinary custom presets on the existing field and test rules", () => {
-    const ordinaryCustom: AiPresetConnectionInput = {
+  it("keeps ordinary custom agents on the existing field and test rules", () => {
+    const ordinaryCustom: AiAgentConnectionInput = {
       ...unconfiguredLocalAi,
       id: "local",
     };
-    expect(validateAiPresetConnectionFields(ordinaryCustom)).toEqual({
+    expect(validateAiAgentConnectionFields(ordinaryCustom)).toEqual({
       url: "URL is required",
       model: "Model is required",
     });
-    expect(shouldRequireAiPresetConnectionTest(ordinaryCustom)).toBe(true);
-    expect(requiresAiPresetConnectionTest("custom", ordinaryCustom)).toBe(true);
+    expect(shouldRequireAiAgentConnectionTest(ordinaryCustom)).toBe(true);
+    expect(requiresAiAgentConnectionTest("custom", ordinaryCustom)).toBe(true);
 
     expect(
-      validateAiPresetConnectionFields({
+      validateAiAgentConnectionFields({
         ...unconfiguredLocalAi,
         url: "ftp://provider.example.com/v1",
       }),
     ).toMatchObject({ url: "Custom URL must use http or https" });
     expect(
-      validateAiPresetConnectionFields({
+      validateAiAgentConnectionFields({
         ...unconfiguredLocalAi,
         url: "http://localhost:1234/v1",
         model: "qwen3",

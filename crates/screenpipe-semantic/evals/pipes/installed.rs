@@ -493,7 +493,7 @@ pub fn run_live_installed_pipes(
 
     Ok(InstalledPipeReport {
         model: format!(
-            "requested screenpipe preset:{preset_id}; explicit fallback:{fallback_provider}/{fallback_model}"
+            "requested screenpipe ai agent:{preset_id}; explicit fallback:{fallback_provider}/{fallback_model}"
         ),
         repeats,
         case_filter: case_filter.map(str::to_owned),
@@ -752,14 +752,14 @@ fn validate_live_config(
         .pointer("/data/config")
         .ok_or_else(|| anyhow!("live pipe detail omitted parsed config"))?;
     let presets = config
-        .get("preset")
+        .get("ai_agent")
         .and_then(serde_json::Value::as_array)
-        .ok_or_else(|| anyhow!("live pipe detail omitted parsed preset list"))?;
+        .ok_or_else(|| anyhow!("live pipe detail omitted parsed ai_agent list"))?;
     if !presets
         .iter()
         .any(|value| value.as_str() == Some(preset_id))
     {
-        return Err(anyhow!("live runtime did not preserve requested preset"));
+        return Err(anyhow!("live runtime did not preserve requested ai agent"));
     }
     if config.get("model").and_then(serde_json::Value::as_str) != Some(fallback_model) {
         return Err(anyhow!(
@@ -801,7 +801,7 @@ fn live_evaluation_pipe_markdown(
     body: &str,
 ) -> String {
     format!(
-        "---\nname: {pipe}\ndescription: Ephemeral semantic context evaluation pipe\nschedule: manual\nenabled: false\npreset:\n  - {preset_id}\nmodel: {fallback_model}\nprovider: {fallback_provider}\ntimeout: 360\nhistory: false\nsubagent: false\npermissions:\n  deny:\n    - Api(* *)\nartifacts:\n  - path: {artifact_path}\n    title: Semantic context evaluation artifact\n    kind: markdown\n---\n\n{body}\n"
+        "---\nname: {pipe}\ndescription: Ephemeral semantic context evaluation pipe\nschedule: manual\nenabled: false\nai_agent:\n  - {preset_id}\nmodel: {fallback_model}\nprovider: {fallback_provider}\ntimeout: 360\nhistory: false\nsubagent: false\npermissions:\n  deny:\n    - Api(* *)\nartifacts:\n  - path: {artifact_path}\n    title: Semantic context evaluation artifact\n    kind: markdown\n---\n\n{body}\n"
     )
 }
 
@@ -1486,7 +1486,7 @@ mod tests {
         assert_eq!(config.name, "semantic-eval-test");
         assert!(!config.enabled);
         assert!(!config.subagent);
-        assert_eq!(config.preset, vec!["semantic-eval-model"]);
+        assert_eq!(config.ai_agent, vec!["semantic-eval-model"]);
         assert_eq!(config.model, "argus");
         assert_eq!(config.provider.as_deref(), Some("screenpipe"));
         assert_eq!(parsed_body, body);

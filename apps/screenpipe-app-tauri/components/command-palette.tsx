@@ -6,6 +6,7 @@
 import React, { useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
+  Bot,
   Brain,
   CalendarClock,
   Keyboard,
@@ -79,6 +80,7 @@ type CommandPaletteActionId =
   | "pause_recording"
   | "resume_recording"
   | "go_chat"
+  | "go_agents"
   | "go_brain"
   | "go_meetings"
   | "go_scheduled"
@@ -101,6 +103,7 @@ export interface PaletteEntry {
 
 const SECTION_ACTION_IDS: Record<SidebarNavId, CommandPaletteActionId> = {
   home: "go_chat",
+  agents: "go_agents",
   brain: "go_brain",
   meetings: "go_meetings",
   pipes: "go_scheduled",
@@ -111,6 +114,7 @@ const SECTION_ACTION_IDS: Record<SidebarNavId, CommandPaletteActionId> = {
 
 const SECTION_ICONS: Record<SidebarNavId, LucideIcon> = {
   home: MessageSquare,
+  agents: Bot,
   brain: Brain,
   meetings: CalendarClock,
   pipes: TimerReset,

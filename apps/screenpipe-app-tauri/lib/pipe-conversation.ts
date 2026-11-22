@@ -150,7 +150,7 @@ export function materializePipeExecutionConversation(
     conversation.hidden = existing.hidden;
     conversation.sidebarGroup = existing.sidebarGroup;
     conversation.browserState = existing.browserState;
-    conversation.presetId = existing.presetId;
+    conversation.agentId = existing.agentId;
   }
 
   if (conversation.messages.length === 0) {

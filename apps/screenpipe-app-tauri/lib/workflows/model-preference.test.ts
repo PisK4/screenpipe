@@ -35,8 +35,8 @@ it("never treats damaged preferences as permission to use Intelligent", async ()
   expect(fs.writeTextFile).not.toHaveBeenCalled();
 });
 
-it("persists only the custom preset reference, not its credentials", async () => {
-  await workflowModelPreference.save("preset:Clinic model");
-  expect(await workflowModelPreference.load()).toBe("preset:Clinic model");
-  expect(files.get("/test/base/workflows-model.json")).toBe('{"mode":"preset:Clinic model"}');
+it("persists only the custom agent reference, not its credentials", async () => {
+  await workflowModelPreference.save("agent:Clinic model");
+  expect(await workflowModelPreference.load()).toBe("agent:Clinic model");
+  expect(files.get("/test/base/workflows-model.json")).toBe('{"mode":"agent:Clinic model"}');
 });

@@ -58,8 +58,8 @@ export interface MeetingChatConditions {
    * "transcript or note", not "transcript".
    */
   hasWrittenContext: boolean;
-  /** An AI preset is configured and usable. */
-  hasPreset: boolean;
+  /** An AI agent is configured and usable. */
+  hasAgent: boolean;
   /** A chat turn is currently streaming. */
   turnInFlight: boolean;
 }
@@ -67,7 +67,7 @@ export interface MeetingChatConditions {
 export type MeetingChatDisabledReason =
   | "refreshing"
   | "no-transcript"
-  | "no-preset";
+  | "no-agent";
 
 export interface MeetingChatAvailability {
   enabled: boolean;
@@ -129,11 +129,11 @@ export function resolveMeetingChatAvailability(
     };
   }
   // Case 72: sending to nothing is worse than saying so.
-  if (!c.hasPreset) {
+  if (!c.hasAgent) {
     return {
       enabled: false,
       placeholder: "Set up AI in settings",
-      reason: "no-preset",
+      reason: "no-agent",
     };
   }
   return { enabled: true, placeholder: REST_PLACEHOLDER, reason: null };

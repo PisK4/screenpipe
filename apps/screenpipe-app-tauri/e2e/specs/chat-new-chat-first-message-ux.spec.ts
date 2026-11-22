@@ -77,10 +77,10 @@ const enabled = process.env.SCREENPIPE_E2E_DESKTOP_LOCAL_AI === "true";
     await openHomeWindow();
     await piConversation.assertRunOwnedPaths();
     expect(await invokeOrThrow<string>("get_screenpipe_ai_gateway_url")).toBe(process.env.SCREENPIPE_E2E_AI_GATEWAY_URL);
-    // Point the app preset at the harness's local mock and deliberately leave
+    // Point the app agent at the harness's local mock and deliberately leave
     // Pi stopped: the first send owns the cold start this spec is about.
     await piConversation.initialize();
-    await piConversation.configureAppPreset({ model: "first-message-local", apiKey: null });
+    await piConversation.configureAppAgent({ model: "first-message-local", apiKey: null });
     await reloadAndWaitForHome();
     await piConversation.requestLedgerBaseline();
   });

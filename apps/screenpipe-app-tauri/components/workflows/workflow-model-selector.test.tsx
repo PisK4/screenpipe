@@ -3,15 +3,15 @@
 import {render,waitFor,screen,cleanup} from "@testing-library/react";
 import {expect,it,vi,afterEach} from "vitest";
 const captured=vi.hoisted(()=>({props:null as any}));
-vi.mock("@/components/rewind/ai-presets-selector",()=>({AIPresetsSelector:(props:any)=>{captured.props=props;return <button>{props.selectionLabel}</button>}}));
+vi.mock("@/components/rewind/agents-selector",()=>({AgentsSelector:(props:any)=>{captured.props=props;return <button>{props.selectionLabel}</button>}}));
 vi.mock("@/lib/workflows/model-choice",()=>({workflowModelPreference:{load:async()=>"intelligent",save:vi.fn()}}));
 import {WorkflowModelSelector} from "./workflow-model-selector";
 afterEach(cleanup);
-it("offers Intelligent and custom presets without Private",async()=>{
+it("offers Intelligent and custom agents without Private",async()=>{
  render(<WorkflowModelSelector/>);
  await waitFor(()=>expect(captured.props.builtinOptions.map((o:any)=>o.id)).toEqual(["workflow-intelligent"]));
- expect(captured.props.presetFilter({provider:"screenpipe-cloud",model:"glm-5.3-flash-reap50-iq3m"})).toBe(false);
- expect(captured.props.presetFilter({provider:"custom",model:"glm-5.3-flash-reap50-iq3m"})).toBe(true);
+ expect(captured.props.agentFilter({provider:"screenpipe-cloud",model:"glm-5.3-flash-reap50-iq3m"})).toBe(false);
+ expect(captured.props.agentFilter({provider:"custom",model:"glm-5.3-flash-reap50-iq3m"})).toBe(true);
 });
 it("labels a legacy saved Private selection as retired without saving a replacement",async()=>{
  const save=vi.fn();render(<WorkflowModelSelector preference={{load:async()=>"private",save}}/>);

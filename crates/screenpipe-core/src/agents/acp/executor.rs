@@ -16,7 +16,7 @@ use std::sync::Arc;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::process::Command;
 
-/// ACP adapter configuration stored inside a provider preset.
+/// ACP adapter configuration stored inside a provider agent.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct AcpAgentConfig {
@@ -39,7 +39,7 @@ pub struct AcpAgentConfig {
     pub use_screenpipe_cloud: Option<bool>,
 }
 
-/// Runs a provider preset through the shared hidden ACP runtime.
+/// Runs a provider agent through the shared hidden ACP runtime.
 pub struct AcpExecutor {
     user_token: Arc<ArcSwap<Option<String>>>,
     gateway_url: String,
@@ -190,11 +190,11 @@ impl AcpExecutor {
         continue_session: bool,
         executor_config: Option<&Value>,
     ) -> Result<AgentOutput> {
-        let config = executor_config.ok_or_else(|| anyhow!("ACP preset is missing acpAgent"))?;
+        let config = executor_config.ok_or_else(|| anyhow!("ACP agent is missing acpAgent"))?;
         let agent: AcpAgentConfig = serde_json::from_value(config.clone())
-            .context("ACP preset has an invalid acpAgent configuration")?;
+            .context("ACP agent has an invalid acpAgent configuration")?;
         if agent.id.trim().is_empty() {
-            return Err(anyhow!("ACP preset is missing an agent id"));
+            return Err(anyhow!("ACP agent is missing an agent id"));
         }
 
         let bun = crate::agents::pi::find_bun_executable()

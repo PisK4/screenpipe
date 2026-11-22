@@ -5,30 +5,30 @@
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { AIPreset } from "@/lib/utils/tauri";
+import type { AIAgent } from "@/lib/utils/tauri";
 
-const newPreset: AIPreset = {
-  id: "new chat preset",
+const newAgent: AIAgent = {
+  id: "new chat agent",
   provider: "openai-chatgpt",
   url: "https://api.openai.com/v1",
   model: "gpt-5.6-terra",
-  defaultPreset: false,
+  defaultAgent: false,
   prompt: "",
   apiKey: null,
   maxContextChars: 100_000,
 };
 
-vi.mock("@/components/rewind/ai-presets-selector", () => ({
-  AIPresetsSelector: ({
+vi.mock("@/components/rewind/agents-selector", () => ({
+  AgentsSelector: ({
     onControlledSelect,
     popoverFooter,
   }: {
-    onControlledSelect: (preset: AIPreset) => void;
+    onControlledSelect: (agent: AIAgent) => void;
     popoverFooter?: React.ReactNode;
   }) => (
     <>
-      <button type="button" onClick={() => onControlledSelect(newPreset)}>
-        finish creating preset
+      <button type="button" onClick={() => onControlledSelect(newAgent)}>
+        finish creating agent
       </button>
       {popoverFooter}
     </>
@@ -53,7 +53,7 @@ vi.mock("@/components/thinking-level-selector", () => ({
 }));
 vi.mock("@/components/usage/usage-popover", () => ({
   UsagePopover: ({ sessionId }: { sessionId: string | null }) => (
-    <div data-testid="mock-usage-preset">{sessionId ?? "none"}</div>
+    <div data-testid="mock-usage-agent">{sessionId ?? "none"}</div>
   ),
 }));
 
@@ -100,12 +100,12 @@ describe("ComposerControlsRow", () => {
           } as any
         }
         modelControls={{
-          settings: { aiPresets: [] },
-          activePreset: null,
+          settings: { aiAgents: [] },
+          activeAgent: null,
           activePipeExecution: null,
           currentQueueSessionId: null,
-          onSelectPreset: vi.fn(),
-          onPresetSaved: vi.fn(),
+          onSelectAgent: vi.fn(),
+          onAgentSaved: vi.fn(),
         }}
         codingWorkspace={idleCodingWorkspace}
         isStreaming={false}
@@ -137,12 +137,12 @@ describe("ComposerControlsRow", () => {
           } as any
         }
         modelControls={{
-          settings: { aiPresets: [] },
-          activePreset: null,
+          settings: { aiAgents: [] },
+          activeAgent: null,
           activePipeExecution: null,
           currentQueueSessionId: null,
-          onSelectPreset: vi.fn(),
-          onPresetSaved: vi.fn(),
+          onSelectAgent: vi.fn(),
+          onAgentSaved: vi.fn(),
         }}
         codingWorkspace={activeCodingWorkspace}
         isStreaming={false}
@@ -178,12 +178,12 @@ describe("ComposerControlsRow", () => {
           } as any
         }
         modelControls={{
-          settings: { aiPresets: [] },
-          activePreset: null,
+          settings: { aiAgents: [] },
+          activeAgent: null,
           activePipeExecution: null,
           currentQueueSessionId: null,
-          onSelectPreset: vi.fn(),
-          onPresetSaved: vi.fn(),
+          onSelectAgent: vi.fn(),
+          onAgentSaved: vi.fn(),
         }}
         codingWorkspace={{
           ...idleCodingWorkspace,
@@ -228,12 +228,12 @@ describe("ComposerControlsRow", () => {
           } as any
         }
         modelControls={{
-          settings: { aiPresets: [] },
-          activePreset: null,
+          settings: { aiAgents: [] },
+          activeAgent: null,
           activePipeExecution: null,
           currentQueueSessionId: null,
-          onSelectPreset: vi.fn(),
-          onPresetSaved: vi.fn(),
+          onSelectAgent: vi.fn(),
+          onAgentSaved: vi.fn(),
         }}
         codingWorkspace={{
           ...idleCodingWorkspace,
@@ -280,12 +280,12 @@ describe("ComposerControlsRow", () => {
           } as any
         }
         modelControls={{
-          settings: { aiPresets: [] },
-          activePreset: null,
+          settings: { aiAgents: [] },
+          activeAgent: null,
           activePipeExecution: null,
           currentQueueSessionId: null,
-          onSelectPreset: vi.fn(),
-          onPresetSaved: vi.fn(),
+          onSelectAgent: vi.fn(),
+          onAgentSaved: vi.fn(),
         }}
         codingWorkspace={idleCodingWorkspace}
         isStreaming={false}
@@ -317,12 +317,12 @@ describe("ComposerControlsRow", () => {
         onFilterMenuOpenChange: vi.fn(),
       } as any,
       modelControls: {
-        settings: { aiPresets: [] },
-        activePreset: null,
+        settings: { aiAgents: [] },
+        activeAgent: null,
         activePipeExecution: null,
         currentQueueSessionId: null,
-        onSelectPreset: vi.fn(),
-        onPresetSaved: vi.fn(),
+        onSelectAgent: vi.fn(),
+        onAgentSaved: vi.fn(),
       },
       codingWorkspace: idleCodingWorkspace,
       isStreaming: false,
@@ -377,9 +377,9 @@ describe("ComposerControlsRow", () => {
     expect(spinner).toHaveClass("motion-reduce:animate-none");
   });
 
-  it("activates and restarts with a newly created preset absent from the stale settings list", () => {
-    const onSelectPreset = vi.fn();
-    const onPresetSaved = vi.fn();
+  it("activates and restarts with a newly created agent absent from the stale settings list", () => {
+    const onSelectAgent = vi.fn();
+    const onAgentSaved = vi.fn();
 
     render(
       <ComposerControlsRow
@@ -396,20 +396,20 @@ describe("ComposerControlsRow", () => {
         }
         modelControls={{
           settings: {
-            aiPresets: [
+            aiAgents: [
               {
-                ...newPreset,
+                ...newAgent,
                 id: "original",
                 model: "old-model",
-                defaultPreset: true,
+                defaultAgent: true,
               },
             ],
           },
-          activePreset: null,
+          activeAgent: null,
           activePipeExecution: null,
           currentQueueSessionId: null,
-          onSelectPreset,
-          onPresetSaved,
+          onSelectAgent,
+          onAgentSaved,
         }}
         codingWorkspace={idleCodingWorkspace}
         isStreaming={false}
@@ -423,14 +423,14 @@ describe("ComposerControlsRow", () => {
     );
 
     fireEvent.click(
-      screen.getByRole("button", { name: "finish creating preset" }),
+      screen.getByRole("button", { name: "finish creating agent" }),
     );
 
-    expect(onSelectPreset).toHaveBeenCalledWith(newPreset);
-    expect(onPresetSaved).toHaveBeenCalledWith(newPreset);
+    expect(onSelectAgent).toHaveBeenCalledWith(newAgent);
+    expect(onAgentSaved).toHaveBeenCalledWith(newAgent);
   });
 
-  it("uses one model and effort surface for ACP and native presets", () => {
+  it("uses one model and effort surface for ACP and native agents", () => {
     const commonProps = {
       canChat: true,
       filters: {
@@ -455,16 +455,16 @@ describe("ComposerControlsRow", () => {
       <ComposerControlsRow
         {...commonProps}
         modelControls={{
-          settings: { aiPresets: [] },
-          activePreset: {
+          settings: { aiAgents: [] },
+          activeAgent: {
             id: "codex",
             provider: "acp",
             acpAgent: { id: "codex-acp" },
-          } as AIPreset,
+          } as AIAgent,
           activePipeExecution: null,
           currentQueueSessionId: "chat-1",
-          onSelectPreset: vi.fn(),
-          onPresetSaved: vi.fn(),
+          onSelectAgent: vi.fn(),
+          onAgentSaved: vi.fn(),
         }}
       />,
     );
@@ -476,7 +476,7 @@ describe("ComposerControlsRow", () => {
       "codex-acp",
     );
     expect(screen.queryByTestId("mock-inline-effort")).not.toBeInTheDocument();
-    expect(screen.getByTestId("mock-usage-preset")).toHaveTextContent(
+    expect(screen.getByTestId("mock-usage-agent")).toHaveTextContent(
       "chat-1",
     );
 
@@ -484,16 +484,16 @@ describe("ComposerControlsRow", () => {
       <ComposerControlsRow
         {...commonProps}
         modelControls={{
-          settings: { aiPresets: [] },
-          activePreset: {
+          settings: { aiAgents: [] },
+          activeAgent: {
             id: "claude",
             provider: "acp",
             acpAgent: { id: "claude-acp" },
-          } as AIPreset,
+          } as AIAgent,
           activePipeExecution: null,
           currentQueueSessionId: "chat-1",
-          onSelectPreset: vi.fn(),
-          onPresetSaved: vi.fn(),
+          onSelectAgent: vi.fn(),
+          onAgentSaved: vi.fn(),
         }}
       />,
     );
@@ -504,11 +504,11 @@ describe("ComposerControlsRow", () => {
     expect(screen.getByTestId("mock-acp-config")).toHaveTextContent(
       "claude-acp",
     );
-    expect(screen.getByTestId("mock-usage-preset")).toHaveTextContent(
+    expect(screen.getByTestId("mock-usage-agent")).toHaveTextContent(
       "chat-1",
     );
 
-    const nativeProviders: AIPreset["provider"][] = [
+    const nativeProviders: AIAgent["provider"][] = [
       "screenpipe-cloud",
       "openai",
       "openai-chatgpt",
@@ -523,15 +523,15 @@ describe("ComposerControlsRow", () => {
         <ComposerControlsRow
           {...commonProps}
           modelControls={{
-            settings: { aiPresets: [] },
-            activePreset: {
+            settings: { aiAgents: [] },
+            activeAgent: {
               id: provider,
               provider,
-            } as AIPreset,
+            } as AIAgent,
             activePipeExecution: null,
             currentQueueSessionId: "chat-1",
-            onSelectPreset: vi.fn(),
-            onPresetSaved: vi.fn(),
+            onSelectAgent: vi.fn(),
+            onAgentSaved: vi.fn(),
           }}
         />,
       );
@@ -542,9 +542,59 @@ describe("ComposerControlsRow", () => {
       expect(screen.queryByTestId("mock-acp-config")).not.toBeInTheDocument();
       expect(screen.getByTestId("mock-inline-effort")).toBeInTheDocument();
       expect(screen.queryByTestId("mock-effort-trigger")).not.toBeInTheDocument();
-      expect(screen.getByTestId("mock-usage-preset")).toHaveTextContent(
+      expect(screen.getByTestId("mock-usage-agent")).toHaveTextContent(
         "chat-1",
       );
     }
+  });
+
+
+  it("keeps one row and disables input controls while streaming", () => {
+    const onStop = vi.fn();
+    render(
+      <ComposerControlsRow
+        canChat
+        filters={
+          {
+            activeFilterCount: 0,
+            activeFilters: [],
+            activeFilterLabels: [],
+            hasActiveFilters: false,
+            appFilterOpen: false,
+            onFilterMenuOpenChange: vi.fn(),
+          } as any
+        }
+        modelControls={{
+          settings: { aiAgents: [] },
+          activeAgent: null,
+          activePipeExecution: null,
+          currentQueueSessionId: "chat-1",
+          onSelectAgent: vi.fn(),
+          onAgentSaved: vi.fn(),
+        }}
+        codingWorkspace={idleCodingWorkspace}
+        isStreaming
+        sendButton={{
+          isStopMode: true,
+          hasPendingDocs: false,
+          sendDisabled: false,
+          onStop,
+        }}
+      />,
+    );
+
+    const row = screen.getByTestId("composer-controls-row");
+    expect(row.className).toContain("flex-nowrap");
+    expect(row.className).toContain("overflow-x-clip");
+    expect(row.className).not.toContain("flex-wrap");
+    expect(row).toHaveAttribute("data-run-state", "running");
+    expect(
+      screen.getByRole("button", { name: "Add attachments and filters" }),
+    ).toBeDisabled();
+
+    // 模型/上下文占用保持可用，发送键变成停止并在点击时进入既有停止路径。
+    expect(screen.getByTestId("mock-usage-agent")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Stop reply" }));
+    expect(onStop).toHaveBeenCalledTimes(1);
   });
 });

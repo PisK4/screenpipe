@@ -694,7 +694,7 @@ describe("Brain Live Views", function () {
       "e2e-live-view-template-recovery",
     );
     await piConversation.initialize();
-    await piConversation.configureAppPreset();
+    await piConversation.configureAppAgent();
     await restartPiAfterInstallSettles(piConversation, "Template model");
     await piConversation.prompt("reply with ready", "Template model preflight");
     await piConversation.waitForRequestCount(1, "Template model preflight");
@@ -942,7 +942,7 @@ describe("Brain Live Views", function () {
       "e2e-live-view-empty-canvas-builder",
     );
     await piConversation.initialize();
-    await piConversation.configureAppPreset();
+    await piConversation.configureAppAgent();
     await restartPiAfterInstallSettles(piConversation, "Empty Canvas model");
     await piConversation.prompt(
       "reply with ready",
@@ -1105,7 +1105,7 @@ describe("Brain Live Views", function () {
       "e2e-live-view-inline-builder",
     );
     await piConversation.initialize();
-    await piConversation.configureAppPreset();
+    await piConversation.configureAppAgent();
     // Prove the bundled Pi runtime and local model endpoint are ready before
     // exercising the dynamically-created private Canvas session.
     await restartPiAfterInstallSettles(piConversation, "Canvas model");

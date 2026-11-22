@@ -20,9 +20,9 @@ export interface ParsedAiModel {
 }
 
 export interface ParseOpenAiModelListOptions {
-  /** Preset provider, recorded on each entry. Defaults to "custom". */
+  /** Agent provider, recorded on each entry. Defaults to "custom". */
   provider?: string | null;
-  /** Preset base URL, used to pick provider-specific id normalization. */
+  /** Agent base URL, used to pick provider-specific id normalization. */
   url?: string | null;
 }
 

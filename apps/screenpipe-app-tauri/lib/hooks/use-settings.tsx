@@ -5,12 +5,12 @@
 import { homeDir } from "@tauri-apps/api/path";
 import { getVersion } from "@tauri-apps/api/app";
 import { commands } from "@/lib/utils/tauri";
-import { saveWithPresetReassignment } from "@/lib/ai-preset-deletion";
+import { saveWithAgentReassignment } from "@/lib/agent-deletion";
 import {
 	migrateAiConnections,
 	type AiConnectionsMigrationIssue,
 } from "@/lib/ai/migrate-ai-connections";
-import defaultPresetContract from "@/lib/default-ai-preset.json";
+import defaultAgentContract from "@/lib/default-ai-agent.json";
 import { platform } from "@tauri-apps/plugin-os";
 import { Store } from "@tauri-apps/plugin-store";
 import { emit, listen } from "@tauri-apps/api/event";
@@ -52,7 +52,7 @@ export type AIProviderType =
 	| "acp"
 	| "pi";
 
-export type AcpAgentPresetConfig = {
+export type AcpAgentAgentConfig = {
 	/** Stable adapter id from the ACP registry, or "custom". */
 	id: string;
 	/** Only needed for custom/local adapters. Curated adapters are resolved by id. */
@@ -82,16 +82,22 @@ export enum Shortcut {
 	STOP_RECORDING = "stop_recording",
 }
 
-export type AIPreset = {
+export type AIAgent = {
 	id: string;
 	maxContextChars: number;
 	maxTokens?: number;
 	url: string;
 	model: string;
-	defaultPreset: boolean;
+	defaultAgent: boolean;
 	prompt: string;
 	/** 绑定的连接 ID；未配置种子为 null，不回退旧 endpoint/key。 */
 	connectionId?: string | null;
+	/** 展示名；为空时展示层回退到可读化 `id`。 */
+	displayName?: string | null;
+	/** 头像引用：`builtin:rNcM` 或 `local:<uuid v4>`。 */
+	avatar?: string | null;
+	/** 纯展示用专长，不参与路由或模型选择。 */
+	specialty?: string | null;
 } & (
 	| {
 			provider: "openai";
@@ -105,7 +111,7 @@ export type AIPreset = {
 	  }
 	| {
 			provider: "acp";
-			acpAgent: AcpAgentPresetConfig;
+			acpAgent: AcpAgentAgentConfig;
 	  }
 	| {
 			provider: "anthropic";
@@ -267,10 +273,13 @@ export interface ChatConversation {
 	/** Title source priority: user > ai > fallback. Used to prevent
 	 *  lower-priority titles from overwriting higher-priority ones. */
 	titleSource?: "user" | "ai" | "fallback";
-	/** The AI preset ID last used in this conversation. Used to restore
+	/** The AI agent ID last used in this conversation. Used to restore
 	 *  the model selection when switching between chats. Persisted to disk
 	 *  so the selection survives app restart. */
-	presetId?: string;
+	agentId?: string;
+	/** `"fixed"` 表示首条用户消息已锁定该会话的智能体；缺失表示旧的
+	 *  「上次使用」语义（导入会话或 023 之前的数据）。 */
+	agentBinding?: "fixed";
 	/** The last live ACP session id for this conversation. Persisted so a
 	 *  reopen after the agent process is gone can reattach to that session
 	 *  (session/resume) instead of starting fresh. */
@@ -302,8 +311,8 @@ export type Settings = SettingsStore & {
 	activitiesEnabled?: boolean;
 	/** Native Activity generation cadence in minutes. Default 15. */
 	activitiesIntervalMinutes?: number;
-	/** AI preset used by native Activity generation. */
-	activitiesAiPresetId?: string;
+	/** AI agent used by native Activity generation. */
+	activitiesAiAgentId?: string;
 	/** Next native Activity generation run as an ISO timestamp. */
 	activitiesNextRunAt?: string;
 	/** Goal used to prioritize the Home cards. Persisted in store.bin. */
@@ -313,6 +322,9 @@ export type Settings = SettingsStore & {
 	acquisitionSource?: string;
 	updateChannel?: UpdateChannel;
 	chatHistory?: ChatHistoryStore;
+	/** 显式的「默认对话智能体」；与后台任务读取的 `defaultAgent` 分离。
+	 *  缺失由一次性初始化处理；显式 null 表示留空并请用户选择。 */
+	chatDefaultAgentId?: string | null;
 	/**
 	 * Entries the capture-category switches created, so turning a category off
 	 * removes only those and never a rule the user wrote by hand.
@@ -591,18 +603,21 @@ const DEFAULT_IGNORED_WINDOWS_PER_OS: Record<string, string[]> = {
  * 未配置的 `local-ai`，不生成可执行连接，也不因登录或订阅变化改选模型。
  * 已保存的旧 ID、prompt、limits 由读取/normalize 原样保留。
  */
-export function makeDefaultPresets(): AIPreset[] {
+export function makeDefaultAgents(): AIAgent[] {
 	return [{
 		id: "local-ai",
+		displayName: "Bob",
+		avatar: "builtin:r1c1",
+		specialty: "通用工作助手",
 		provider: "custom",
 		apiKey: null,
 		url: "",
 		model: "",
 		maxContextChars: 128000,
 		maxTokens: 4096,
-		defaultPreset: true,
+		defaultAgent: true,
 		connectionId: null,
-		prompt: defaultPresetContract.prompt,
+		prompt: defaultAgentContract.prompt,
 	}];
 }
 
@@ -615,7 +630,8 @@ let DEFAULT_SETTINGS: Settings = {
               && new URLSearchParams(window.location.search).get("mockLocalization") === "true"),
 			activitiesEnabled: false,
 			activitiesIntervalMinutes: 15,
-			aiPresets: makeDefaultPresets() as any,
+			aiAgents: makeDefaultAgents() as any,
+			chatDefaultAgentId: "local-ai",
 			aiConnections: [],
 			userGoalCategory: DEFAULT_USER_GOAL_CATEGORY,
 			deepgramApiKey: "",
@@ -790,17 +806,17 @@ export function createDefaultSettingsObject(): Settings {
 export function normalizeSettingsArrays(settings: Settings): boolean {
 	const defaults = {
 		...createDefaultSettingsObject(),
-		aiPresets: makeDefaultPresets(),
+		aiAgents: makeDefaultAgents(),
 	};
 	let changed = false;
-	const presets = settings.aiPresets;
-	if (!Array.isArray(presets) || presets.length === 0) {
-		settings.aiPresets = [defaults.aiPresets[0]] as any;
+	const agents = settings.aiAgents;
+	if (!Array.isArray(agents) || agents.length === 0) {
+		settings.aiAgents = [defaults.aiAgents[0]] as any;
 		changed = true;
 	}
 
 	for (const [key, fallback] of Object.entries(defaults)) {
-		if (key === "aiPresets") continue;
+		if (key === "aiAgents") continue;
 		if (!Array.isArray(fallback) || Array.isArray(settings[key])) continue;
 		settings[key] = [...fallback];
 		changed = true;
@@ -809,12 +825,26 @@ export function normalizeSettingsArrays(settings: Settings): boolean {
 	return changed;
 }
 
-export function assertValidAiPresetUpdate(value: Partial<Settings>): void {
+/**
+ * 「默认对话智能体」只在字段缺失时初始化一次：恰有一个 `defaultAgent`
+ * 时写入它，否则留空。显式 `null` 是用户选择，后续启动不得覆盖。
+ */
+export function initializeChatDefaultAgentId(settings: Settings): boolean {
+	if ("chatDefaultAgentId" in settings) return false;
+	const explicitDefaults = (settings.aiAgents ?? []).filter(
+		(agent) => agent.defaultAgent === true,
+	);
+	settings.chatDefaultAgentId =
+		explicitDefaults.length === 1 ? explicitDefaults[0].id : null;
+	return true;
+}
+
+export function assertValidAiAgentUpdate(value: Partial<Settings>): void {
 	if (
-		"aiPresets" in value &&
-		(!Array.isArray(value.aiPresets) || value.aiPresets.length === 0)
+		"aiAgents" in value &&
+		(!Array.isArray(value.aiAgents) || value.aiAgents.length === 0)
 	) {
-		throw new Error("At least one AI preset is required");
+		throw new Error("At least one AI agent is required");
 	}
 }
 
@@ -910,7 +940,7 @@ export const saveAndEncrypt = async (store: Store) => {
  * pre-hydration state can't sign the user out.
  */
 async function setSettingsStripped(store: Store, settings: Settings) {
-	// 所有写入都走这里：保证落盘的 preset 始终带 connectionId，密钥不回到 preset。
+	// 所有写入都走这里：保证落盘的 agent 始终带 connectionId，密钥不回到 agent。
 	migrateAiConnections(settings);
 	normalizeSettingsArrays(settings);
 
@@ -969,7 +999,7 @@ function createSettingsStore() {
 		const settings = await store.get<Settings>("settings");
 		const defaults = createDefaultSettingsObject();
 		if (!settings) {
-			// 全新安装没有 store：默认 preset 也要立刻具备稳定连接引用，
+			// 全新安装没有 store：默认 agent 也要立刻具备稳定连接引用，
 			// 第一次设置写入时随默认值一起持久化。
 			migrateAiConnections(defaults);
 			return defaults;
@@ -979,6 +1009,11 @@ function createSettingsStore() {
 		await hydrateCloudToken(settings);
 
 		let needsUpdate = normalizeSettingsArrays(settings);
+
+		if (initializeChatDefaultAgentId(settings)) {
+			needsUpdate = true;
+		}
+
 		for (const key of ["disableClipboardCapture", "disableKeyboardCapture", "asyncPiiRedaction", "asyncImagePiiRedaction", "requirePiiCompletion"] as const) {
 			if (settings[key] === undefined) {
 				settings[key] = defaults[key];
@@ -1064,20 +1099,20 @@ function createSettingsStore() {
 		// installs default to "meetings-only" (via createDefaultSettingsObject, which
 		// get() returns directly when there are no stored settings).
 
-		// 已保存的 preset 不因登录或订阅状态重新播种：新装/缺项统一使用
+		// 已保存的 agent 不因登录或订阅状态重新播种：新装/缺项统一使用
 		// local-ai，登录后只做连接迁移，不改 ID、模型、prompt 或 limits。
 
 		// Migration: Rename "pi" provider to "screenpipe-cloud" for clarity
-		if (settings.aiPresets?.some((p: any) => p.provider === "pi")) {
-			settings.aiPresets = settings.aiPresets.map((p: any) =>
+		if (settings.aiAgents?.some((p: any) => p.provider === "pi")) {
+			settings.aiAgents = settings.aiAgents.map((p: any) =>
 				p.provider === "pi" ? { ...p, provider: "screenpipe-cloud" } : p
 			);
 			needsUpdate = true;
 		}
 
-		// Migration: Rename "pi-agent" preset id to "screenpipe-cloud"
-		if (settings.aiPresets?.some((p: any) => p.id === "pi-agent")) {
-			settings.aiPresets = settings.aiPresets.map((p: any) =>
+		// Migration: Rename "pi-agent" agent id to "screenpipe-cloud"
+		if (settings.aiAgents?.some((p: any) => p.id === "pi-agent")) {
+			settings.aiAgents = settings.aiAgents.map((p: any) =>
 				p.id === "pi-agent" ? { ...p, id: "screenpipe-cloud" } : p
 			);
 			needsUpdate = true;
@@ -1155,9 +1190,9 @@ function createSettingsStore() {
 			needsUpdate = true;
 		}
 
-		if (Array.isArray(settings.aiPresets)) {
+		if (Array.isArray(settings.aiAgents)) {
 			let migratedRetiredClaude = false;
-			settings.aiPresets = settings.aiPresets.map((p: any) => {
+			settings.aiAgents = settings.aiAgents.map((p: any) => {
 				const model = typeof p?.model === "string" ? p.model : "";
 				if (!/claude-(?:3-(?:5-|7-)?(?:haiku|sonnet)|haiku|sonnet-4)/i.test(model)) {
 					return p;
@@ -1183,8 +1218,8 @@ function createSettingsStore() {
 				needsUpdate = true;
 			}
 
-		// 连接迁移放在所有 preset 迁移之后：确保模型目录取的是最终 model，
-		// 且 upgradeAnonymousDefaultPreset 替换过的 preset 也能被覆盖。
+		// 连接迁移放在所有 agent 迁移之后：确保模型目录取的是最终 model，
+		// 且 upgradeAnonymousDefaultAgent 替换过的 agent 也能被覆盖。
 		const connectionMigrationIssues: AiConnectionsMigrationIssue[] = [];
 		if (migrateAiConnections(settings, connectionMigrationIssues)) {
 			needsUpdate = true;
@@ -1193,7 +1228,7 @@ function createSettingsStore() {
 		// 未绑定/旧 key，等待用户在界面显式选择连接。
 		for (const issue of connectionMigrationIssues) {
 			console.warn(
-				`AI connection migration skipped preset ${issue.presetId}: ${issue.reason} (${issue.connectionId})`,
+				`AI connection migration skipped agent ${issue.agentId}: ${issue.reason} (${issue.connectionId})`,
 			);
 		}
 
@@ -1214,7 +1249,7 @@ function createSettingsStore() {
 	const set = (value: Partial<Settings>, isCurrent = () => true) =>
 		enqueueSettingsStoreWrite(async () => {
 			if (!isCurrent()) return;
-			assertValidAiPresetUpdate(value);
+			assertValidAiAgentUpdate(value);
 			const store = await getStore();
 			// Merge first, then persist once. Writing migrations here would mirror
 			// the preceding account token while a sign-out is clearing it.
@@ -1224,7 +1259,7 @@ function createSettingsStore() {
 				throw new Error("Turn off Workflows sharing before changing cloud redaction.");
 			}
 			const newSettings = { ...current, ...value } as Settings;
-			await saveWithPresetReassignment(current, newSettings, async (reassigned) => {
+			await saveWithAgentReassignment(current, newSettings, async (reassigned) => {
 				await setSettingsStripped(store, reassigned);
 				await saveAndEncrypt(store);
 			});
@@ -1237,7 +1272,7 @@ function createSettingsStore() {
 			const defaults = {
 				...createDefaultSettingsObject(),
 			} as Settings;
-			// 重置后的默认 preset 同样需要稳定连接引用。
+			// 重置后的默认 agent 同样需要稳定连接引用。
 			migrateAiConnections(defaults);
 			await store.set("settings", defaults);
 			await saveAndEncrypt(store);
@@ -1261,7 +1296,7 @@ function createSettingsStore() {
 				const next = await hydrateCloudToken(newValue || createDefaultSettingsObject());
 				normalizeSettingsArrays(next);
 				// 广播值可能来自另一个窗口或重置路径；保持 UI 拿到的
-				// preset 永远带可解析的连接引用。
+				// agent 永远带可解析的连接引用。
 				migrateAiConnections(next);
 				if (mySeq === seq) callback(next);
 			});
@@ -1510,17 +1545,17 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [settings.user?.cloud_subscribed, isSettingsLoaded]);
 
-	// Upgrade the seeded "chat" preset Sonnet → Opus 5 the moment the user
+	// Upgrade the seeded "chat" agent Sonnet → Opus 5 the moment the user
 	// becomes pro (mirrors the on-load migration for same-session transitions).
-	// Guards match the migration: only touch the unmodified seeded chat preset,
+	// Guards match the migration: only touch the unmodified seeded chat agent,
 	// never clobber a user override, only fire once.
 	useEffect(() => {
 		if (!isSettingsLoaded) return;
 		if (!settings.user?.cloud_subscribed) return;
 		if ((settings as any)._chatOpusAppliedForPro) return;
-		if (!Array.isArray(settings.aiPresets)) return;
+		if (!Array.isArray(settings.aiAgents)) return;
 
-		const idx = settings.aiPresets.findIndex(
+		const idx = settings.aiAgents.findIndex(
 			(p: any) =>
 				p?.id === "chat" &&
 				p?.provider === "screenpipe-cloud" &&
@@ -1529,16 +1564,16 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 		if (idx === -1) {
 			// Nothing to upgrade, but still record the decision so we don't re-check
 			// every render. User either (a) already has Opus, (b) customized, or
-			// (c) deleted the chat preset.
+			// (c) deleted the chat agent.
 			settingsStore.set({ _chatOpusAppliedForPro: true } as any);
 			return;
 		}
 
-		const nextPresets = settings.aiPresets.map((p: any, i: number) =>
+		const nextAgents = settings.aiAgents.map((p: any, i: number) =>
 			i === idx ? { ...p, model: "claude-opus-5" } : p
 		);
 		settingsStore.set({
-			aiPresets: nextPresets,
+			aiAgents: nextAgents,
 			_chatOpusAppliedForPro: true,
 		} as any);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1554,7 +1589,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 			updates.piiBackend !== undefined && updates.piiBackend !== "tinfoil") {
 			throw new Error("Turn off Workflows sharing before changing cloud redaction.");
 		}
-		assertValidAiPresetUpdate(updates);
+		assertValidAiAgentUpdate(updates);
 		const updateGeneration = ++settingsUpdateGenerationRef.current;
 		const settingsBeforeUpdate = settingsRef.current;
 

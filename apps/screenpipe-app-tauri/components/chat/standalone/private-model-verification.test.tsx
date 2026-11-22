@@ -10,18 +10,18 @@ function PrivateModelVerification(props: Parameters<typeof usePrivateModelVerifi
   const verification = usePrivateModelVerification(props);
   return props.open === false ? null : verification;
 }
-const preset = { provider: "screenpipe-cloud", model: "glm-5.3-flash-reap50-iq3m" };
+const agent = { provider: "screenpipe-cloud", model: "glm-5.3-flash-reap50-iq3m" };
 it("only shows confidential Screenpipe models and scopes evidence to the active Pi session", () => {
-  const view = render(<PrivateModelVerification sessionId="a" preset={preset} />);
+  const view = render(<PrivateModelVerification sessionId="a" agent={agent} />);
   const emit = (sessionId: string, source = "pi") => act(() => mocks.listeners.forEach(listener => listener({ payload: { sessionId, source, event: { type: "extension_ui_request", method: "setStatus", key: "screenpipe-confidential", text: JSON.stringify({requestId: "r", state: "verifying"}) } } })));
   emit("b"); emit("a", "pipe");
   expect(screen.getByRole("button", { name: "Private AI: Not verified yet" })).toBeTruthy();
-  view.rerender(<PrivateModelVerification sessionId="a" preset={preset} open={false} />);
+  view.rerender(<PrivateModelVerification sessionId="a" agent={agent} open={false} />);
   emit("a");
-  view.rerender(<PrivateModelVerification sessionId="a" preset={preset} />);
+  view.rerender(<PrivateModelVerification sessionId="a" agent={agent} />);
   expect(screen.getByRole("button", { name: "Private AI: Verifying enclave…" })).toBeTruthy();
-  view.rerender(<PrivateModelVerification sessionId="b" preset={preset} />);
+  view.rerender(<PrivateModelVerification sessionId="b" agent={agent} />);
   expect(screen.getByRole("button", { name: "Private AI: Not verified yet" })).toBeTruthy();
-  view.rerender(<PrivateModelVerification sessionId="b" preset={{...preset, model:"auto"}} />);
+  view.rerender(<PrivateModelVerification sessionId="b" agent={{...agent, model:"auto"}} />);
   expect(screen.queryByRole("button")).toBeNull();
 });

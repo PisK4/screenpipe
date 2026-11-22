@@ -14,24 +14,24 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import type { AIPreset } from "@/lib/utils/tauri";
+import type { AIAgent } from "@/lib/utils/tauri";
 
 type LiveViewCreateDashboardDialogProps = {
   open: boolean;
   busy: boolean;
-  selectedPresetId: string | null;
+  selectedAgentId: string | null;
   onOpenChange: (open: boolean) => void;
-  onSelectedPresetIdChange: (presetId: string | null) => void;
-  onGenerate: (prompt: string, preset: AIPreset) => Promise<boolean>;
+  onSelectedAgentIdChange: (agentId: string | null) => void;
+  onGenerate: (prompt: string, agent: AIAgent) => Promise<boolean>;
   onCreateBlank: () => void;
 };
 
 export function LiveViewCreateDashboardDialog({
   open,
   busy,
-  selectedPresetId,
+  selectedAgentId,
   onOpenChange,
-  onSelectedPresetIdChange,
+  onSelectedAgentIdChange,
   onGenerate,
   onCreateBlank,
 }: LiveViewCreateDashboardDialogProps) {
@@ -66,10 +66,10 @@ export function LiveViewCreateDashboardDialog({
           <LiveViewAiComposer
             busy={busy}
             autoFocus
-            selectedPresetId={selectedPresetId}
-            onSelectedPresetIdChange={onSelectedPresetIdChange}
-            onGenerate={async (prompt, _scope, preset) => {
-              const generated = await onGenerate(prompt, preset);
+            selectedAgentId={selectedAgentId}
+            onSelectedAgentIdChange={onSelectedAgentIdChange}
+            onGenerate={async (prompt, _scope, agent) => {
+              const generated = await onGenerate(prompt, agent);
               if (generated) onOpenChange(false);
             }}
           />

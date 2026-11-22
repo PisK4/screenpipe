@@ -5,7 +5,7 @@
 // Client-side document text extraction for chat attachments.
 //
 // Why text extraction (and not native "document" content blocks): the pi chat
-// runs on whatever preset is active (Claude, gpt, local gemma), and the pi
+// runs on whatever agent is active (Claude, gpt, local gemma), and the pi
 // sidecar RPC only carries text + image content — there is no document channel
 // (pi-ai's MessageContent is text|image only, verified in
 // @earendil-works/pi-ai dist/types.d.ts: UserMessage.content is

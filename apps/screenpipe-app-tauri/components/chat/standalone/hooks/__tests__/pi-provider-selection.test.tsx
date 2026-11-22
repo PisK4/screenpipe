@@ -21,18 +21,18 @@ import { usePiSendTransport } from "../use-pi-send-transport";
 
 const alternative = { id: "other-provider", provider: "custom", model: "other-model", url: "http://127.0.0.1:1/v1" };
 
-function options(activePreset: unknown): PiSendTransportOptions {
+function options(activeAgent: unknown): PiSendTransportOptions {
   return {
-    activePreset,
-    settings: { aiPresets: [activePreset, alternative].filter(Boolean), user: {} },
-    buildProviderConfig: (preset: unknown) => preset ?? null,
+    activeAgent,
+    settings: { aiAgents: [activeAgent, alternative].filter(Boolean), user: {} },
+    buildProviderConfig: (agent: unknown) => agent ?? null,
     canChat: true,
     autoSendBypassRef: { current: true },
     attachedDocsRef: { current: [] },
     pastedImages: [],
     messages: [],
     piSessionIdRef: { current: "provider-selection" },
-    piPresetSwitchPromiseRef: { current: null },
+    piAgentSwitchPromiseRef: { current: null },
     piStartInFlightRef: { current: false },
     piMessageIdRef: { current: null },
     forceQueueModeRef: { current: false },
@@ -53,22 +53,22 @@ describe("Chat keeps the selected provider on startup failure", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.piInfo.mockResolvedValue({ status: "ok", data: { running: false, pid: null } });
-    mocks.piStart.mockResolvedValue({ status: "error", error: "Configure an AI connection in Settings → AI presets." });
+    mocks.piStart.mockResolvedValue({ status: "error", error: "Configure an AI connection in Settings → AI agents." });
   });
 
   it.each([
     { id: "legacy", provider: "screenpipe-cloud", model: "auto", url: "" },
     { id: "unconfigured", provider: "custom", model: "", url: "" },
     { id: "byok", provider: "custom", model: "chosen-model", url: "http://127.0.0.1:2/v1" },
-  ])("does not try another connection after $id fails", async (preset) => {
-    const { result } = renderHook(() => usePiSendTransport(options(preset)));
+  ])("does not try another connection after $id fails", async (agent) => {
+    const { result } = renderHook(() => usePiSendTransport(options(agent)));
     await act(async () => { await result.current.sendMessage("private message"); });
     expect(mocks.piStart).toHaveBeenCalledTimes(1);
-    expect(mocks.piStart.mock.calls[0][3]).toEqual(preset);
+    expect(mocks.piStart.mock.calls[0][3]).toEqual(agent);
     expect(mocks.piPrompt).not.toHaveBeenCalled();
   });
 
-  it("does not select another connection when the selected preset is missing", async () => {
+  it("does not select another connection when the selected agent is missing", async () => {
     const { result } = renderHook(() => usePiSendTransport(options(undefined)));
     await act(async () => { await result.current.sendMessage("private message"); });
     expect(mocks.piStart).not.toHaveBeenCalled();

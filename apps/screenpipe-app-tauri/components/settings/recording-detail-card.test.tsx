@@ -10,7 +10,7 @@ vi.mock("gt-react", () => ({ msg: (text: string) => text, useMessages: () => (te
 afterEach(cleanup);
 
 describe("recording detail", () => {
-  it("names the control and exposes each persisted preset", () => {
+  it("names the control and exposes each persisted agent", () => {
     const change = vi.fn();
     render(<RecordingDetailCard value="auto" onChange={change} />);
     const control = screen.getByRole("combobox", { name: "Scroll capture" });

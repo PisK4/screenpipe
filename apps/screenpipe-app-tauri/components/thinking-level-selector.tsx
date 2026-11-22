@@ -59,7 +59,7 @@ export function useThinkingLevel({
   sessionId: string | null;
   /** True while Pi is replying; live changes wait for the reply to end. */
   streaming?: boolean;
-  /** False for presets that don't run through Pi. */
+  /** False for agents that don't run through Pi. */
   enabled?: boolean;
 }): ThinkingLevelControl {
   const [level, setShownLevel] = useState<ThinkingLevel>("medium");

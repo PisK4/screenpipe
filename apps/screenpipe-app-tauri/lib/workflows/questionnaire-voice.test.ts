@@ -33,8 +33,8 @@ it('uses the existing agent with no tools and only accepts known unlocked ground
  expect(() => parseVoiceAnswers('{}', [], '', [])).toThrow();
 });
 
-it('does not send custom-preset voice input to the hosted provider', async () => {
- stubs.mode.mockResolvedValueOnce('preset:Own API');
+it('does not send custom-agent voice input to the hosted provider', async () => {
+ stubs.mode.mockResolvedValueOnce('agent:Own API');
  await expect(desktopQuestionnaireVoice.connect({ sdp: 'v=0', title: 'Fixture', questions: [] }, new AbortController().signal)).rejects.toThrow('Switch to Intelligent');
  expect(stubs.fetch).not.toHaveBeenCalled();
 });

@@ -43,7 +43,7 @@ export function usePiChatState() {
   const piStoppedIntentionallyRef = useRef(false);
   const piIntentionallyStoppedPidsRef = useRef<Set<number>>(new Set());
   const piActiveStopRequestedRef = useRef(false);
-  const piPresetSwitchPromiseRef = useRef<Promise<void> | null>(null);
+  const piAgentSwitchPromiseRef = useRef<Promise<void> | null>(null);
   const piCrashCountRef = useRef(0);
   const piLastCrashRef = useRef(0);
   const piTerminationDedupRef = useRef<Record<string, number>>({});
@@ -84,7 +84,7 @@ export function usePiChatState() {
     piStoppedIntentionallyRef,
     piIntentionallyStoppedPidsRef,
     piActiveStopRequestedRef,
-    piPresetSwitchPromiseRef,
+    piAgentSwitchPromiseRef,
     piCrashCountRef,
     piLastCrashRef,
     piTerminationDedupRef,

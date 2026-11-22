@@ -123,7 +123,7 @@ fn ensure_ephemeral_side_chat_backend_supported(
 ) -> Result<(), String> {
     if is_ephemeral_side_conversation_id(session_id) && uses_acp {
         return Err(
-            "Temporary side chats do not support coding-agent presets because ACP cannot guarantee ephemeral history"
+            "Temporary side chats do not support coding agents because ACP cannot guarantee ephemeral history"
                 .to_string(),
         );
     }
@@ -256,7 +256,7 @@ const PROVIDER_RATE_LIMITED_PROJECTION: &str = "provider_rate_limited: The AI pr
 const PROVIDER_TIMEOUT_PROJECTION: &str = "provider_timeout: The AI provider did not respond in time. Check that the local service or endpoint is running, then try again.";
 const PROVIDER_UNAVAILABLE_PROJECTION: &str = "provider_unavailable: The AI provider is unavailable right now. Check the local service or endpoint, then try again.";
 const PROVIDER_CONFIG_ERROR_PROJECTION: &str = "provider_config_error: The AI provider rejected this configuration. Check the endpoint, model, and API key in Settings → AI, then try again.";
-const PROVIDER_USAGE_LIMIT_PROJECTION: &str = "provider_usage_limit: The AI provider usage limit has been reached. Wait for it to reset, or switch your AI preset or provider.";
+const PROVIDER_USAGE_LIMIT_PROJECTION: &str = "provider_usage_limit: The AI provider usage limit has been reached. Wait for it to reset, or switch your AI agent or provider.";
 const PROVIDER_BILLING_REQUIRED_PROJECTION: &str = "provider_billing_required: The AI provider account cannot pay for this request. Check the provider account's billing settings, then try again.";
 const PROVIDER_SAFETY_REFUSAL_PROJECTION: &str = "provider_safety_refusal: the selected model declined this request because of its safety policy";
 const AGENT_BILLING_PROJECTION: &str = "agent_billing: provider billing issue";
@@ -2555,7 +2555,7 @@ fn ensure_work_context_extension(project_dir: &str) -> Result<(), String> {
 /// Ensure the web-search extension exists in the project's .pi/extensions directory
 /// Install or remove the web-search extension based on provider.
 /// Web search uses the screenpipe cloud backend (Gemini + Google Search),
-/// so we only enable it for screenpipe-cloud presets to avoid sending
+/// so we only enable it for screenpipe-cloud agents to avoid sending
 /// user data to our backend when they chose a local/custom provider.
 fn ensure_web_search_extension(
     project_dir: &str,
@@ -2723,7 +2723,7 @@ pub struct AcpAgentConfig {
     /// Send the agent's model calls through Screenpipe Cloud instead of the
     /// user's own provider account. Only honoured for agents whose catalog
     /// entry declares `cloudRouting`; a closed agent (Cursor, Copilot) talks to
-    /// its own service and ignores this. `None` means the preset predates the
+    /// its own service and ignores this. `None` means the agent predates the
     /// choice, which keeps the agent on its own account.
     #[serde(default)]
     pub use_screenpipe_cloud: Option<bool>,
@@ -2771,7 +2771,7 @@ pub struct PiProviderConfig {
     /// tokens, so Screenpipe converts this value using four characters/token.
     #[serde(default)]
     pub max_context_chars: Option<i32>,
-    /// Optional system prompt from AI preset (appended to Pi's built-in system prompt)
+    /// Optional system prompt from AI agent (appended to Pi's built-in system prompt)
     #[serde(default)]
     pub system_prompt: Option<String>,
     /// Optional exact Pi tool allowlist for bounded agent surfaces. `None`
@@ -2835,7 +2835,7 @@ fn pi_token_digest(user_token: Option<&str>) -> Option<u64> {
 
 fn pi_scope_tag(scope: PiStartScope) -> u8 {
     match scope {
-        PiStartScope::UserPreset => 0,
+        PiStartScope::UserAgent => 0,
         PiStartScope::LegacyBackground => 1,
     }
 }
@@ -3431,7 +3431,7 @@ pub async fn pi_start(
         user_token,
         provider_config,
         coding_workspace,
-        PiStartScope::UserPreset,
+        PiStartScope::UserAgent,
     )
     .await
 }
@@ -3463,7 +3463,7 @@ pub async fn pi_start_and_prompt(
         user_token,
         provider_config,
         coding_workspace,
-        PiStartScope::UserPreset,
+        PiStartScope::UserAgent,
     )
     .await?;
     if !started.running {
@@ -3476,7 +3476,7 @@ pub async fn pi_start_and_prompt(
         message,
         None,
         None,
-        PiStartScope::UserPreset,
+        PiStartScope::UserAgent,
     )
     .await?;
     info!(
@@ -3555,24 +3555,24 @@ fn kill_orphan_pi_processes(managed_alive: bool) {
 /// 200ms is enough to detect immediate-exit crashes without delaying first chat.
 const PI_READY_TIMEOUT: std::time::Duration = std::time::Duration::from_millis(200);
 
-/// What a caller sees when an `acp` preset reaches a raw-Pi spawn path.
-pub(crate) const ACP_PRESET_WITHOUT_BACKEND: &str =
-    "This coding-agent preset is missing its agent configuration. Re-select the agent in Settings → AI presets.";
+/// What a caller sees when an `acp` agent reaches a raw-Pi spawn path.
+pub(crate) const ACP_AGENT_WITHOUT_BACKEND: &str =
+    "This coding agent is missing its agent configuration. Re-select the agent in Settings → agents.";
 
-/// Legacy hosted presets can no longer be used from the desktop Pi path.
-pub(crate) const HOSTED_PRESET_WITHOUT_CONNECTION: &str =
-    "This AI preset uses Screenpipe Cloud, which is not available. Configure an AI connection in Settings → AI presets.";
-pub(crate) const CUSTOM_PRESET_WITHOUT_URL: &str =
-    "This AI connection has no Base URL. Set the endpoint in Settings → AI presets.";
-pub(crate) const NO_PRESET_CONFIGURED: &str =
-    "No AI connection is configured. Set one up in Settings → AI presets.";
-const PRESET_WITHOUT_MODEL: &str =
-    "This AI connection has no model. Select a model in Settings → AI presets.";
+/// Legacy hosted agents can no longer be used from the desktop Pi path.
+pub(crate) const HOSTED_AGENT_WITHOUT_CONNECTION: &str =
+    "This AI agent uses Screenpipe Cloud, which is not available. Configure an AI connection in Settings → agents.";
+pub(crate) const CUSTOM_AGENT_WITHOUT_URL: &str =
+    "This AI connection has no Base URL. Set the endpoint in Settings → agents.";
+pub(crate) const NO_AGENT_CONFIGURED: &str =
+    "No AI connection is configured. Set one up in Settings → agents.";
+const AGENT_WITHOUT_MODEL: &str =
+    "This AI connection has no model. Select a model in Settings → agents.";
 
 /// 用途只由可信 Rust 调用方指定，不提供 Provider 准入豁免。
 #[derive(Clone, Copy)]
 pub(crate) enum PiStartScope {
-    UserPreset,
+    UserAgent,
     LegacyBackground,
 }
 
@@ -3580,7 +3580,7 @@ fn resolve_pi_selection(
     config: Option<&PiProviderConfig>,
     scope: PiStartScope,
 ) -> Result<(String, String), String> {
-    let config = config.ok_or(NO_PRESET_CONFIGURED)?;
+    let config = config.ok_or(NO_AGENT_CONFIGURED)?;
     if uses_acp_backend(Some(config)) {
         return Ok(("acp".to_string(), config.model.clone()));
     }
@@ -3591,23 +3591,23 @@ fn resolve_pi_selection(
 }
 
 /// 原生构造和准入共用连接/启用模型解析，绑定失效绝不读取旧字段。
-pub(crate) fn pi_config_for_preset(
+pub(crate) fn pi_config_for_agent(
     mut config: PiProviderConfig,
-    preset: &crate::store::AIPreset,
+    agent: &crate::store::AIAgent,
     settings: &crate::store::SettingsStore,
 ) -> Result<PiProviderConfig, String> {
     if uses_acp_backend(Some(&config)) {
         return Ok(config);
     }
-    let Some(connection_id) = preset.connection_id.as_deref().map(str::trim)
+    let Some(connection_id) = agent.connection_id.as_deref().map(str::trim)
         .filter(|id| !id.is_empty()) else {
         return Ok(config);
     };
     if matches!(
-        preset.provider.as_deref().and_then(AIProviderType::from_wire_name),
+        agent.provider.as_deref().and_then(AIProviderType::from_wire_name),
         Some(AIProviderType::ScreenpipeCloud | AIProviderType::Pi)
     ) {
-        return Err(HOSTED_PRESET_WITHOUT_CONNECTION.into());
+        return Err(HOSTED_AGENT_WITHOUT_CONNECTION.into());
     }
     let connection = settings.ai_connections.iter()
         .find(|connection| connection.id == connection_id)
@@ -3616,8 +3616,8 @@ pub(crate) fn pi_config_for_preset(
         return Err("missing_endpoint: Set the Base URL in Settings → AI connections.".into());
     }
     let model = connection.models.iter()
-        .find(|model| model.id == preset.model.trim())
-        .ok_or("missing_model: Choose a model in Settings → AI presets.")?;
+        .find(|model| model.id == agent.model.trim())
+        .ok_or("missing_model: Choose a model in Settings → agents.")?;
     if !model.enabled {
         return Err("disabled_model: Enable the selected model in Settings → AI connections.".into());
     }
@@ -3626,8 +3626,8 @@ pub(crate) fn pi_config_for_preset(
     config.url = connection.endpoint.clone();
     config.api_key = connection.api_key.clone();
     config.model = model.id.clone();
-    config.max_tokens = model.max_tokens.unwrap_or(preset.max_tokens);
-    config.max_context_chars = Some(model.max_context_chars.unwrap_or(preset.max_context_chars));
+    config.max_tokens = model.max_tokens.unwrap_or(agent.max_tokens);
+    config.max_context_chars = Some(model.max_context_chars.unwrap_or(agent.max_context_chars));
     Ok(config)
 }
 
@@ -3649,11 +3649,11 @@ fn validate_pi_connection_snapshot(
     }
     let model = connection.models.iter()
         .find(|model| model.id == config.model)
-        .ok_or("missing_model: Choose a model in Settings → AI presets.")?;
+        .ok_or("missing_model: Choose a model in Settings → agents.")?;
     if !model.enabled {
         return Err("disabled_model: Enable the selected model in Settings → AI connections.".into());
     }
-    let mismatch = "AI_CONNECTION_CHANGED: Reload the selected AI preset before starting AI.";
+    let mismatch = "AI_CONNECTION_CHANGED: Reload the selected AI agent before starting AI.";
     let same_endpoint = url::Url::parse(config.url.trim()).ok()
         .zip(url::Url::parse(connection.endpoint.trim()).ok())
         .is_some_and(|(requested, saved)| requested == saved);
@@ -3664,18 +3664,18 @@ fn validate_pi_connection_snapshot(
         return Err(mismatch.into());
     }
     let mut hosted_only = false;
-    for preset in settings.ai_presets.iter().filter(|preset| {
-        preset.connection_id.as_deref().map(str::trim) == Some(connection_id)
-            && preset.model.trim() == config.model
+    for agent in settings.ai_agents.iter().filter(|agent| {
+        agent.connection_id.as_deref().map(str::trim) == Some(connection_id)
+            && agent.model.trim() == config.model
     }) {
-        match pi_config_for_preset(config.clone(), preset, settings) {
+        match pi_config_for_agent(config.clone(), agent, settings) {
             Ok(expected) if expected.max_tokens == config.max_tokens
                 && expected.max_context_chars == config.max_context_chars => return Ok(()),
-            Err(error) if error == HOSTED_PRESET_WITHOUT_CONNECTION => hosted_only = true,
+            Err(error) if error == HOSTED_AGENT_WITHOUT_CONNECTION => hosted_only = true,
             _ => {}
         }
     }
-    Err(if hosted_only { HOSTED_PRESET_WITHOUT_CONNECTION } else { mismatch }.into())
+    Err(if hosted_only { HOSTED_AGENT_WITHOUT_CONNECTION } else { mismatch }.into())
 }
 
 fn validate_pi_start_snapshot(
@@ -3684,7 +3684,7 @@ fn validate_pi_start_snapshot(
     origins: &[url::Url],
     scope: PiStartScope,
 ) -> Result<(String, String), String> {
-    let config = config.ok_or(NO_PRESET_CONFIGURED)?;
+    let config = config.ok_or(NO_AGENT_CONFIGURED)?;
     if uses_acp_backend(Some(config)) {
         return Ok(("acp".into(), config.model.clone()));
     }
@@ -3736,7 +3736,7 @@ fn resolved_pi_endpoint(config: &PiProviderConfig) -> Result<String, String> {
             "openai" if endpoint.is_empty() => "https://api.openai.com/v1",
             "anthropic" if endpoint.is_empty() => "https://api.anthropic.com",
             "native-ollama" if endpoint.is_empty() => "http://localhost:11434/v1",
-            "custom" if endpoint.is_empty() => return Err(CUSTOM_PRESET_WITHOUT_URL.into()),
+            "custom" if endpoint.is_empty() => return Err(CUSTOM_AGENT_WITHOUT_URL.into()),
             _ => endpoint,
         }
     };
@@ -3744,7 +3744,7 @@ fn resolved_pi_endpoint(config: &PiProviderConfig) -> Result<String, String> {
     if pi_uses_custom_provider_compat(config) {
         apply_custom_provider_compat(&mut provider);
     }
-    let endpoint = provider["baseUrl"].as_str().ok_or(CUSTOM_PRESET_WITHOUT_URL)?;
+    let endpoint = provider["baseUrl"].as_str().ok_or(CUSTOM_AGENT_WITHOUT_URL)?;
     validate_pi_connection_endpoint(endpoint)?;
     Ok(endpoint.to_string())
 }
@@ -3756,21 +3756,21 @@ pub(crate) fn validate_desktop_pi_provider(
     forbidden_gateway_origins: &[url::Url],
     _scope: PiStartScope,
 ) -> Result<(), String> {
-    let config = config.ok_or(NO_PRESET_CONFIGURED)?;
+    let config = config.ok_or(NO_AGENT_CONFIGURED)?;
     if uses_acp_backend(Some(config)) {
         return Ok(());
     }
     pi_registry_provider(config)?;
     if config.model.trim().is_empty() {
-        return Err(PRESET_WITHOUT_MODEL.into());
+        return Err(AGENT_WITHOUT_MODEL.into());
     }
     let endpoint = url::Url::parse(&resolved_pi_endpoint(config)?)
-        .map_err(|_| CUSTOM_PRESET_WITHOUT_URL.to_string())?;
+        .map_err(|_| CUSTOM_AGENT_WITHOUT_URL.to_string())?;
     if forbidden_gateway_origins
         .iter()
         .any(|gateway| gateway.origin() == endpoint.origin())
     {
-        return Err(HOSTED_PRESET_WITHOUT_CONNECTION.into());
+        return Err(HOSTED_AGENT_WITHOUT_CONNECTION.into());
     }
     if pi_config_connection_id(config).is_some()
         && matches!(config.protocol.as_deref(), Some("anthropic-messages" | "gemini"))
@@ -3784,7 +3784,7 @@ pub(crate) fn validate_desktop_pi_provider(
 pub(crate) const AI_SESSION_RESTART_REQUIRED: &str =
     "AI_SESSION_RESTART_REQUIRED: This chat is running on an older or background configuration. Reopen the chat before sending a message.";
 
-/// 交互入口（UserPreset）只能投递到同样以 UserPreset 启动的 raw Pi 会话；
+/// 交互入口（UserAgent）只能投递到同样以 UserAgent 启动的 raw Pi 会话；
 /// 可信后台可向已有会话投递。ACP 保留原运行期语义，不套 raw Pi 的用途规则。
 fn running_session_scope_check(
     manager_scope: Option<PiStartScope>,
@@ -3795,8 +3795,8 @@ fn running_session_scope_check(
         return Ok(());
     }
     if let Some(incoming) = incoming_scope {
-        if matches!(incoming, PiStartScope::UserPreset)
-            && !matches!(manager_scope, Some(PiStartScope::UserPreset))
+        if matches!(incoming, PiStartScope::UserAgent)
+            && !matches!(manager_scope, Some(PiStartScope::UserAgent))
         {
             return Err(AI_SESSION_RESTART_REQUIRED.into());
         }
@@ -3822,7 +3822,7 @@ fn validate_running_session_admission(
         manager.provider_snapshot.as_ref(),
         &settings,
         &origins,
-        manager.start_scope.unwrap_or(PiStartScope::UserPreset),
+        manager.start_scope.unwrap_or(PiStartScope::UserAgent),
     )?;
     Ok(())
 }
@@ -3924,19 +3924,19 @@ fn pi_connection_route(connection_id: &str, protocol: Option<&str>) -> Result<St
     Ok(format!("{prefix}-{}", pi_connection_hash8(connection_id)))
 }
 
-/// Map a preset provider onto Pi's internal registry name.
+/// Map a agent provider onto Pi's internal registry name.
 ///
 /// A connection-backed config derives its own route from `connectionId`, so two
 /// custom connections never overwrite each other in `models.json`. Configs
 /// without a connection keep the legacy mapping for old stores and tests.
 ///
-/// An `acp` preset has no Pi provider at all: its model calls belong to the
+/// An `acp` agent has no Pi provider at all: its model calls belong to the
 /// coding agent, not to a Pi provider. Reaching this mapping with `acp` means
-/// the ACP backend was dropped between the preset and the spawn, and the
+/// the ACP backend was dropped between the agent and the spawn, and the
 /// catch-all used to answer that with "screenpipe" — which sent the *agent id*
 /// ("codex-acp") to the cloud gateway as a model name. The gateway rejected it
 /// as `model_not_allowed`, and the desktop rendered that as "upgrade to
-/// Screenpipe Business": a billing dead end for what is really a broken preset,
+/// Screenpipe Business": a billing dead end for what is really a broken agent,
 /// on an account that already had the plan. Fail loudly instead of silently
 /// spending someone's hosted allowance on a model id that cannot exist.
 fn pi_registry_provider(config: &PiProviderConfig) -> Result<String, String> {
@@ -3944,7 +3944,7 @@ fn pi_registry_provider(config: &PiProviderConfig) -> Result<String, String> {
         AIProviderType::from_wire_name(&config.provider),
         Some(AIProviderType::ScreenpipeCloud | AIProviderType::Pi)
     ) {
-        return Err(HOSTED_PRESET_WITHOUT_CONNECTION.into());
+        return Err(HOSTED_AGENT_WITHOUT_CONNECTION.into());
     }
     if let Some(connection_id) = pi_config_connection_id(config) {
         validate_pi_connection_endpoint(&config.url)?;
@@ -3961,23 +3961,23 @@ fn pi_legacy_registry_provider(provider: &str, url: &str) -> Result<&'static str
         Some(AIProviderType::NativeOllama) => "ollama",
         Some(AIProviderType::Anthropic) => "anthropic-byok",
         Some(AIProviderType::Custom) if url.trim().is_empty() => {
-            return Err(CUSTOM_PRESET_WITHOUT_URL.to_string());
+            return Err(CUSTOM_AGENT_WITHOUT_URL.to_string());
         }
         Some(AIProviderType::Custom) => {
             let valid_url = url::Url::parse(url).is_ok_and(|endpoint| {
                 matches!(endpoint.scheme(), "http" | "https") && endpoint.host_str().is_some()
             });
             if !valid_url {
-                return Err("This AI connection needs a valid HTTP(S) Base URL. Set the endpoint in Settings → AI presets.".to_string());
+                return Err("This AI connection needs a valid HTTP(S) Base URL. Set the endpoint in Settings → agents.".to_string());
             }
             "custom"
         },
-        Some(AIProviderType::Acp) => return Err(ACP_PRESET_WITHOUT_BACKEND.to_string()),
+        Some(AIProviderType::Acp) => return Err(ACP_AGENT_WITHOUT_BACKEND.to_string()),
         Some(AIProviderType::ScreenpipeCloud | AIProviderType::Pi) => {
-            return Err(HOSTED_PRESET_WITHOUT_CONNECTION.to_string());
+            return Err(HOSTED_AGENT_WITHOUT_CONNECTION.to_string());
         }
-        None if provider.trim().is_empty() => return Err(NO_PRESET_CONFIGURED.into()),
-        None => return Err("unsupported_provider: Choose a supported AI connection in Settings → AI presets.".into()),
+        None if provider.trim().is_empty() => return Err(NO_AGENT_CONFIGURED.into()),
+        None => return Err("unsupported_provider: Choose a supported AI connection in Settings → agents.".into()),
     })
 }
 
@@ -4492,7 +4492,7 @@ pub(crate) async fn pi_start_inner(
                 .or_insert_with(|| "true".to_string());
         }
         // Route the agent's model calls through Screenpipe Cloud when the
-        // preset asks for it and the catalog says this agent can be pointed at
+        // agent asks for it and the catalog says this agent can be pointed at
         // a provider base URL. The agent still owns its own sign-in; this only
         // changes which endpoint answers its model calls, so the user does not
         // need a separate provider account to use a coding agent at all.
@@ -4743,7 +4743,7 @@ pub(crate) async fn pi_start_inner(
         cmd.args(["--append-system-prompt", workspace_hint]);
     }
 
-    // Append the user's AI preset system prompt (enables Anthropic prompt caching —
+    // Append the user's AI agent system prompt (enables Anthropic prompt caching —
     // Pi's built-in system prompt + this text form the cached prefix, reducing
     // input costs by 90% on subsequent messages in the same conversation)
     if !use_acp {
@@ -5672,7 +5672,7 @@ pub async fn pi_prompt(
         message,
         images,
         display_preview,
-        PiStartScope::UserPreset,
+        PiStartScope::UserAgent,
     )
     .await
 }
@@ -5729,7 +5729,7 @@ pub async fn pi_queue_prompt(
         message,
         images,
         display_preview,
-        PiStartScope::UserPreset,
+        PiStartScope::UserAgent,
     )
     .await
 }
@@ -5882,7 +5882,7 @@ pub async fn pi_steer(
         &sid,
         message,
         images,
-        PiStartScope::UserPreset,
+        PiStartScope::UserAgent,
     )
     .await
 }
@@ -6105,7 +6105,7 @@ pub async fn pi_new_session(
     let mut conversation = acquire_pi_conversation_lease(
         state.inner(),
         &sid,
-        PiStartScope::UserPreset,
+        PiStartScope::UserAgent,
     )
     .await?;
     let rx = conversation
@@ -6157,7 +6157,7 @@ pub async fn bun_check() -> Result<PiCheckResult, String> {
 /// glued-transcript workaround.
 ///
 /// Pi's RPC `set_model` is the right path for provider+model changes only. If
-/// other preset fields change (url, apiKey, maxTokens, systemPrompt) the
+/// other agent fields change (url, apiKey, maxTokens, systemPrompt) the
 /// caller should fall back to `pi_update_config` which does a full restart
 /// because those are spawn-time args baked into models.json / CLI flags.
 #[tauri::command]
@@ -6177,7 +6177,7 @@ pub async fn pi_set_model(
         Some(&provider_config),
         &settings,
         &origins,
-        PiStartScope::UserPreset,
+        PiStartScope::UserAgent,
     )?;
 
     // Map frontend provider name → Pi's internal registry name. Shared with
@@ -6185,7 +6185,7 @@ pub async fn pi_set_model(
     // the model and returns "Model not found".
     let pi_provider = pi_registry_provider(&provider_config)?;
     if provider_config.model.trim().is_empty() {
-        return Err(PRESET_WITHOUT_MODEL.to_string());
+        return Err(AGENT_WITHOUT_MODEL.to_string());
     }
     let pi_model = resolve_pi_model(&provider_config.model, &pi_provider);
 
@@ -6206,8 +6206,8 @@ pub async fn pi_set_model(
         if !m.is_running() {
             return Err("Pi is not running".to_string());
         }
-        // 交互热切要求实际会话属于 UserPreset；后台留下的 runtime 需先重开。
-        running_session_scope_check(m.start_scope, m.is_acp, Some(PiStartScope::UserPreset))?;
+        // 交互热切要求实际会话属于 UserAgent；后台留下的 runtime 需先重开。
+        running_session_scope_check(m.start_scope, m.is_acp, Some(PiStartScope::UserAgent))?;
         // 只有 provider/model 可以热切；spawn-time 字段变化必须完整重启。
         if !m.is_acp {
             if let Some(recorded) = m.provider_snapshot.as_ref() {
@@ -6260,7 +6260,7 @@ fn record_set_model_success(
     if runtime_id == 0 || m.runtime_id != runtime_id {
         return false;
     }
-    let scope = m.start_scope.unwrap_or(PiStartScope::UserPreset);
+    let scope = m.start_scope.unwrap_or(PiStartScope::UserAgent);
     if let Some(project_dir) = m.project_dir.clone() {
         m.launch_fingerprint = Some(pi_launch_fingerprint(
             &project_dir,
@@ -6315,7 +6315,7 @@ pub async fn pi_acp_set_config_option(
     queue.send_immediate_awaited("set_config_option", cmd).await
 }
 
-fn is_acp_preset_setup_progress(event: &Value) -> bool {
+fn is_acp_agent_setup_progress(event: &Value) -> bool {
     event.get("type").and_then(Value::as_str) == Some("acp_status")
         && matches!(
             event.get("phase").and_then(Value::as_str),
@@ -6327,7 +6327,7 @@ fn is_acp_preset_setup_progress(event: &Value) -> bool {
 /// chat: spawn the hidden runtime, let it initialize and create a session,
 /// capture the acp_session_config event, and tear everything down. Returns
 /// the raw event JSON. Fails soft with the adapter's error message (e.g.
-/// sign-in required) so the preset editor can show it as a hint.
+/// sign-in required) so the agent editor can show it as a hint.
 #[tauri::command]
 #[specta::specta]
 pub async fn pi_acp_probe_agent(app: AppHandle, agent: AcpAgentConfig) -> Result<String, String> {
@@ -6386,12 +6386,12 @@ pub async fn pi_acp_probe_agent(app: AppHandle, agent: AcpAgentConfig) -> Result
             let Ok(event) = serde_json::from_str::<serde_json::Value>(&line) else {
                 continue;
             };
-            // The preset editor is waiting on this command, so the normal chat
+            // The agent editor is waiting on this command, so the normal chat
             // event stream is not mounted. Forward only the lifecycle events
             // its progress surface understands.
-            if is_acp_preset_setup_progress(&event) {
-                if let Err(error) = app.emit("acp_preset_setup_progress", &event) {
-                    debug!("failed to emit ACP preset setup progress: {error}");
+            if is_acp_agent_setup_progress(&event) {
+                if let Err(error) = app.emit("acp_agent_setup_progress", &event) {
+                    debug!("failed to emit ACP agent setup progress: {error}");
                 }
             }
             match event.get("type").and_then(|t| t.as_str()) {
@@ -6447,7 +6447,7 @@ pub async fn pi_acp_probe_agent(app: AppHandle, agent: AcpAgentConfig) -> Result
 
 /// Whether a built-in agent's CLI is installed on this computer. Binary agents
 /// (OpenCode, Cursor, Kimi) require the user to install the CLI; npx agents run
-/// via the bundled bun and are always available. The preset editor uses this to
+/// via the bundled bun and are always available. The agent editor uses this to
 /// gate saving and to show an install prompt instead of a cryptic spawn error.
 #[derive(Debug, serde::Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -6493,7 +6493,7 @@ pub async fn pi_acp_external_login(agent_id: String) -> Result<(), String> {
 }
 
 /// Whether launching this agent will trigger a first-run package install (a
-/// slow, silent-looking wait). The preset editor uses this to show an
+/// slow, silent-looking wait). The agent editor uses this to show an
 /// "Installing <agent>…" hint instead of a bare "loading…" label. Cheap cache
 /// stat; false for binary/cached agents.
 #[tauri::command]
@@ -7142,10 +7142,10 @@ pub async fn pi_update_config(
         info!("pi_update_config stage=clear_stop session=chat (no token, no provider)");
         return Ok(());
     }
-    resolve_pi_selection(provider_config.as_ref(), PiStartScope::UserPreset)?;
+    resolve_pi_selection(provider_config.as_ref(), PiStartScope::UserAgent)?;
 
     info!(
-        "Pi preset changed (provider: {:?}, model: {:?}) — restarting chat session",
+        "Pi agent changed (provider: {:?}, model: {:?}) — restarting chat session",
         provider_config.as_ref().map(|c| &c.provider),
         provider_config.as_ref().map(|c| &c.model),
     );
@@ -7166,7 +7166,7 @@ pub async fn pi_update_config(
         user_token,
         provider_config,
         coding_workspace,
-        PiStartScope::UserPreset,
+        PiStartScope::UserAgent,
     )
     .await?;
 
@@ -7563,19 +7563,19 @@ mod tests {
     }
 
     #[test]
-    fn acp_probe_forwards_only_preset_setup_progress() {
+    fn acp_probe_forwards_only_agent_setup_progress() {
         for phase in ["downloading", "starting", "connecting", "ready"] {
-            assert!(super::is_acp_preset_setup_progress(&json!({
+            assert!(super::is_acp_agent_setup_progress(&json!({
                 "type": "acp_status",
                 "phase": phase,
                 "agentId": "claude-acp",
             })));
         }
-        assert!(!super::is_acp_preset_setup_progress(&json!({
+        assert!(!super::is_acp_agent_setup_progress(&json!({
             "type": "acp_status",
             "phase": "unknown",
         })));
-        assert!(!super::is_acp_preset_setup_progress(&json!({
+        assert!(!super::is_acp_agent_setup_progress(&json!({
             "type": "acp_ready",
             "phase": "ready",
         })));
@@ -7666,13 +7666,13 @@ mod tests {
             "/tmp/pi-chat",
             token_digest,
             Some(&config),
-            super::PiStartScope::UserPreset,
+            super::PiStartScope::UserAgent,
         );
         let duplicate = super::pi_launch_fingerprint(
             "/tmp/pi-chat",
             token_digest,
             Some(&config),
-            super::PiStartScope::UserPreset,
+            super::PiStartScope::UserAgent,
         );
         assert_eq!(first, duplicate);
 
@@ -7695,7 +7695,7 @@ mod tests {
                 "/tmp/pi-chat",
                 token_digest,
                 Some(&changed),
-                super::PiStartScope::UserPreset,
+                super::PiStartScope::UserAgent,
             )
         );
 
@@ -7714,13 +7714,13 @@ mod tests {
                 "/tmp/pi-chat",
                 token_digest,
                 Some(&first_time),
-                super::PiStartScope::UserPreset,
+                super::PiStartScope::UserAgent,
             ),
             super::pi_launch_fingerprint(
                 "/tmp/pi-chat",
                 token_digest,
                 Some(&second_time),
-                super::PiStartScope::UserPreset,
+                super::PiStartScope::UserAgent,
             )
         );
     }
@@ -7729,23 +7729,23 @@ mod tests {
     /// 会话投递；ACP 保留原运行期语义。
     #[test]
     fn local_ai_t007_running_scope_rules_match_dispatch_contract() {
-        use super::PiStartScope::{LegacyBackground, UserPreset};
+        use super::PiStartScope::{LegacyBackground, UserAgent};
 
-        assert!(super::running_session_scope_check(Some(UserPreset), false, Some(UserPreset)).is_ok());
+        assert!(super::running_session_scope_check(Some(UserAgent), false, Some(UserAgent)).is_ok());
         assert!(super::running_session_scope_check(Some(LegacyBackground), false, Some(LegacyBackground)).is_ok());
-        // 可信后台可向有效的 UserPreset 会话投递。
-        assert!(super::running_session_scope_check(Some(UserPreset), false, Some(LegacyBackground)).is_ok());
+        // 可信后台可向有效的 UserAgent 会话投递。
+        assert!(super::running_session_scope_check(Some(UserAgent), false, Some(LegacyBackground)).is_ok());
         // 交互入口命中后台 runtime：必须要求重开，且错误可操作。
-        let error = super::running_session_scope_check(Some(LegacyBackground), false, Some(UserPreset))
-            .expect_err("public UserPreset must not reuse a background runtime");
+        let error = super::running_session_scope_check(Some(LegacyBackground), false, Some(UserAgent))
+            .expect_err("public UserAgent must not reuse a background runtime");
         assert!(error.contains("AI_SESSION_RESTART_REQUIRED"), "{error}");
-        let unknown = super::running_session_scope_check(None, false, Some(UserPreset))
+        let unknown = super::running_session_scope_check(None, false, Some(UserAgent))
             .expect_err("a session without recorded scope must not accept public prompts");
         assert!(unknown.contains("AI_SESSION_RESTART_REQUIRED"), "{unknown}");
         // 提升既有队列项只做配置再检，不重解释来源用途。
         assert!(super::running_session_scope_check(Some(LegacyBackground), false, None).is_ok());
         // ACP 保留原运行期语义。
-        assert!(super::running_session_scope_check(Some(LegacyBackground), true, Some(UserPreset)).is_ok());
+        assert!(super::running_session_scope_check(Some(LegacyBackground), true, Some(UserAgent)).is_ok());
     }
 
     /// T007：`pi_set_model` 只能热切 provider/model；spawn-time 字段变化必须
@@ -7833,14 +7833,14 @@ mod tests {
         let mut manager = super::PiManager::new();
         manager.project_dir = Some("/tmp/pi-chat".to_string());
         manager.token_digest = Some(42);
-        manager.start_scope = Some(super::PiStartScope::UserPreset);
+        manager.start_scope = Some(super::PiStartScope::UserAgent);
         manager.provider_snapshot = Some(base.clone());
         manager.runtime_id = 7;
         let before = super::pi_launch_fingerprint(
             "/tmp/pi-chat",
             Some(42),
             Some(&base),
-            super::PiStartScope::UserPreset,
+            super::PiStartScope::UserAgent,
         );
         manager.launch_fingerprint = Some(before);
 
@@ -7860,7 +7860,7 @@ mod tests {
                 "/tmp/pi-chat",
                 Some(42),
                 Some(&swapped),
-                super::PiStartScope::UserPreset,
+                super::PiStartScope::UserAgent,
             ))
         );
         assert_ne!(manager.launch_fingerprint, Some(before));
@@ -7891,14 +7891,14 @@ mod tests {
         let mut manager = super::PiManager::new();
         manager.project_dir = Some("/tmp/pi-chat".to_string());
         manager.token_digest = Some(42);
-        manager.start_scope = Some(super::PiStartScope::UserPreset);
+        manager.start_scope = Some(super::PiStartScope::UserAgent);
         manager.provider_snapshot = Some(base.clone());
         manager.runtime_id = 8;
         let current = super::pi_launch_fingerprint(
             "/tmp/pi-chat",
             Some(42),
             Some(&base),
-            super::PiStartScope::UserPreset,
+            super::PiStartScope::UserAgent,
         );
         manager.launch_fingerprint = Some(current);
 
@@ -9499,8 +9499,8 @@ error: InstallFailed extracting tarball"#;
 
     use super::{
         build_models_json, build_models_json_with_api_url, pi_legacy_registry_provider, pi_registry_provider, resolve_pi_model,
-        PiProviderConfig, ACP_PRESET_WITHOUT_BACKEND, CUSTOM_PRESET_WITHOUT_URL,
-        HOSTED_PRESET_WITHOUT_CONNECTION,
+        PiProviderConfig, ACP_AGENT_WITHOUT_BACKEND, CUSTOM_AGENT_WITHOUT_URL,
+        HOSTED_AGENT_WITHOUT_CONNECTION,
     };
 
     #[test]
@@ -9514,7 +9514,7 @@ error: InstallFailed extracting tarball"#;
             config.provider = provider.into();
             assert_eq!(
                 pi_registry_provider(&config).unwrap_err(),
-                HOSTED_PRESET_WITHOUT_CONNECTION
+                HOSTED_AGENT_WITHOUT_CONNECTION
             );
         }
     }
@@ -9526,7 +9526,7 @@ error: InstallFailed extracting tarball"#;
         assert!(!error.contains("Cloud"));
         assert_eq!(
             pi_legacy_registry_provider("   ", "").unwrap_err(),
-            super::NO_PRESET_CONFIGURED
+            super::NO_AGENT_CONFIGURED
         );
     }
 
@@ -9537,7 +9537,7 @@ error: InstallFailed extracting tarball"#;
         let case = fixture["cases"].as_array().unwrap().iter()
             .find(|case| case["id"] == case_id).unwrap();
         serde_json::from_value(serde_json::json!({
-            "aiPresets": case["input"]["presets"],
+            "aiAgents": case["input"]["agents"],
             "aiConnections": case["input"]["connections"],
         })).unwrap()
     }
@@ -9547,18 +9547,18 @@ error: InstallFailed extracting tarball"#;
         for case_id in ["bound-missing-provider", "bound-null-provider", "bound-unknown-provider",
             "connection-source-of-truth", "valid-byok-compatible"] {
             let mut settings = local_ai_fixture_settings(case_id);
-            settings.ai_presets[0].api_key = Some("synthetic-stale-preset-key".into());
-            let preset = &settings.ai_presets[0];
-            let config = super::pi_config_for_preset(
-                make_provider_config(preset.provider.as_deref().unwrap_or(""), &preset.model),
-                preset, &settings,
+            settings.ai_agents[0].api_key = Some("synthetic-stale-agent-key".into());
+            let agent = &settings.ai_agents[0];
+            let config = super::pi_config_for_agent(
+                make_provider_config(agent.provider.as_deref().unwrap_or(""), &agent.model),
+                agent, &settings,
             ).unwrap();
-            let connection = settings.ai_connection_for_preset(preset).unwrap();
+            let connection = settings.ai_connection_for_agent(agent).unwrap();
             assert!(config.api_key == connection.api_key, "connection credential must win");
             assert_eq!(config.url, connection.endpoint);
             assert_eq!(config.protocol.as_deref(), Some(connection.protocol.as_wire_name()));
             assert!(super::validate_pi_start_snapshot(Some(&config), &settings, &[],
-                super::PiStartScope::UserPreset).is_ok(), "{case_id}");
+                super::PiStartScope::UserAgent).is_ok(), "{case_id}");
             for field in ["endpoint", "protocol", "model", "key", "tokens", "context"] {
                 let mut changed = config.clone();
                 match field {
@@ -9571,7 +9571,7 @@ error: InstallFailed extracting tarball"#;
                     _ => unreachable!(),
                 }
                 assert!(super::validate_pi_start_snapshot(Some(&changed), &settings, &[],
-                    super::PiStartScope::UserPreset).is_err(), "accepted drift: {field}");
+                    super::PiStartScope::UserAgent).is_err(), "accepted drift: {field}");
             }
         }
     }
@@ -9579,9 +9579,9 @@ error: InstallFailed extracting tarball"#;
     #[test]
     fn local_ai_t006_connection_failure_never_uses_legacy_fields() {
         let settings = local_ai_fixture_settings("bound-unknown-provider");
-        let preset = &settings.ai_presets[0];
-        let config = super::pi_config_for_preset(
-            make_provider_config("", &preset.model), preset, &settings,
+        let agent = &settings.ai_agents[0];
+        let config = super::pi_config_for_agent(
+            make_provider_config("", &agent.model), agent, &settings,
         ).unwrap();
         for failure in ["missing_connection", "missing_model", "disabled_model", "missing_endpoint",
             "missing_credential", "cloud"] {
@@ -9595,15 +9595,15 @@ error: InstallFailed extracting tarball"#;
                     changed.ai_connections[0].protocol = crate::store::AIConnectionProtocol::AnthropicMessages;
                     changed.ai_connections[0].api_key = None;
                 }
-                "cloud" => changed.ai_presets[0].provider = Some("screenpipe-cloud".into()),
+                "cloud" => changed.ai_agents[0].provider = Some("screenpipe-cloud".into()),
                 _ => unreachable!(),
             }
-            let result = super::pi_config_for_preset(config.clone(), &changed.ai_presets[0], &changed)
+            let result = super::pi_config_for_agent(config.clone(), &changed.ai_agents[0], &changed)
                 .and_then(|snapshot| super::validate_pi_start_snapshot(Some(&snapshot), &changed, &[],
-                    super::PiStartScope::UserPreset));
+                    super::PiStartScope::UserAgent));
             let error = result.unwrap_err();
             if failure == "cloud" {
-                assert_eq!(error, HOSTED_PRESET_WITHOUT_CONNECTION);
+                assert_eq!(error, HOSTED_AGENT_WITHOUT_CONNECTION);
             } else {
                 assert!(error.starts_with(failure), "wrong failure category for {failure}");
             }
@@ -9617,30 +9617,30 @@ error: InstallFailed extracting tarball"#;
     fn local_ai_t007_running_snapshot_readmission_rejects_stale_and_cloud() {
         // 有效绑定：再准入通过。
         let settings = local_ai_fixture_settings("valid-local-no-key");
-        let preset = &settings.ai_presets[0];
-        let valid = super::pi_config_for_preset(
-            make_provider_config(preset.provider.as_deref().unwrap_or(""), &preset.model),
-            preset,
+        let agent = &settings.ai_agents[0];
+        let valid = super::pi_config_for_agent(
+            make_provider_config(agent.provider.as_deref().unwrap_or(""), &agent.model),
+            agent,
             &settings,
         )
         .unwrap();
         assert!(super::validate_pi_start_snapshot(Some(&valid), &settings, &[],
-            super::PiStartScope::UserPreset).is_ok());
+            super::PiStartScope::UserAgent).is_ok());
 
         // 遗留 Cloud runtime：即便服务还在跑，也必须拒绝新的投递。
         let mut hosted = valid.clone();
         hosted.provider = "screenpipe-cloud".into();
         assert_eq!(
             super::validate_pi_start_snapshot(Some(&hosted), &settings, &[],
-                super::PiStartScope::UserPreset).unwrap_err(),
-            HOSTED_PRESET_WITHOUT_CONNECTION
+                super::PiStartScope::UserAgent).unwrap_err(),
+            HOSTED_AGENT_WITHOUT_CONNECTION
         );
 
         // 设置里的连接被删除：快照失配，先失败而不是继续用旧 runtime。
         let mut removed = settings.clone();
         removed.ai_connections.clear();
         assert!(super::validate_pi_start_snapshot(Some(&valid), &removed, &[],
-            super::PiStartScope::UserPreset).is_err());
+            super::PiStartScope::UserAgent).is_err());
     }
 
     /// T008：桌面 raw Pi 不新增/不删除/不改写旧 `screenpipe` auth 条目，其他
@@ -9723,7 +9723,7 @@ error: InstallFailed extracting tarball"#;
         let default_gateway = url::Url::parse(crate::config::SCREENPIPE_AI_GATEWAY_URL).unwrap();
         let local_gateway = wiremock::MockServer::start().await;
         let origins = vec![default_gateway, url::Url::parse(&local_gateway.uri()).unwrap()];
-        for scope in [super::PiStartScope::UserPreset, super::PiStartScope::LegacyBackground] {
+        for scope in [super::PiStartScope::UserAgent, super::PiStartScope::LegacyBackground] {
             for provider in ["custom", "openai", "anthropic", "native-ollama"] {
                 let mut config = make_provider_config(provider, "synthetic-model");
                 let mut endpoints: Vec<String> = fixture["gateway"]["originEquivalents"]
@@ -9732,11 +9732,11 @@ error: InstallFailed extracting tarball"#;
                 for endpoint in endpoints {
                     config.url = endpoint;
                     assert_eq!(super::validate_desktop_pi_provider(Some(&config), &origins, scope)
-                        .unwrap_err(), HOSTED_PRESET_WITHOUT_CONNECTION);
+                        .unwrap_err(), HOSTED_AGENT_WITHOUT_CONNECTION);
                     config.connection_id = Some("conn:synthetic".into());
                     config.protocol = Some("openai-completions".into());
                     assert_eq!(super::validate_desktop_pi_provider(Some(&config), &origins, scope)
-                        .unwrap_err(), HOSTED_PRESET_WITHOUT_CONNECTION);
+                        .unwrap_err(), HOSTED_AGENT_WITHOUT_CONNECTION);
                     config.connection_id = None;
                 }
             }
@@ -9751,7 +9751,7 @@ error: InstallFailed extracting tarball"#;
             for url in ["", "   "] {
                 config.url = url.into();
                 super::validate_desktop_pi_provider(Some(&config), &origins,
-                    super::PiStartScope::UserPreset).unwrap();
+                    super::PiStartScope::UserAgent).unwrap();
                 let models = build_models_json_with_api_url(None, Some(&config), &local_gateway.uri()).await;
                 let route = pi_registry_provider(&config).unwrap();
                 assert_eq!(models["providers"][route]["baseUrl"], endpoint);
@@ -9759,14 +9759,14 @@ error: InstallFailed extracting tarball"#;
             config.connection_id = Some("conn:explicit-endpoint-required".into());
             config.protocol = Some("openai-completions".into());
             assert!(super::validate_desktop_pi_provider(Some(&config), &origins,
-                super::PiStartScope::UserPreset).is_err());
+                super::PiStartScope::UserAgent).is_err());
         }
         for endpoint in ["https://api.screenpipe.com.example.invalid/v1", "http://api.screenpipe.com/v1",
             "https://api.screenpipe.com:444/v1", "http://[::1]:18080/custom/api"] {
             let mut config = make_provider_config("custom", "synthetic-model");
             config.url = endpoint.into();
             super::validate_desktop_pi_provider(Some(&config), &origins,
-                super::PiStartScope::UserPreset).unwrap();
+                super::PiStartScope::UserAgent).unwrap();
         }
         assert!(local_gateway.received_requests().await.unwrap().is_empty());
     }
@@ -9775,18 +9775,18 @@ error: InstallFailed extracting tarball"#;
     fn local_ai_provider_admission_is_scope_independent() {
         let settings = local_ai_fixture_settings("bound-unknown-provider");
         let origins = super::desktop_pi_gateway_origins().unwrap();
-        let mut config = super::pi_config_for_preset(make_provider_config("", ""),
-            &settings.ai_presets[0], &settings).unwrap();
-        for scope in [super::PiStartScope::UserPreset, super::PiStartScope::LegacyBackground] {
+        let mut config = super::pi_config_for_agent(make_provider_config("", ""),
+            &settings.ai_agents[0], &settings).unwrap();
+        for scope in [super::PiStartScope::UserAgent, super::PiStartScope::LegacyBackground] {
             super::validate_pi_start_snapshot(Some(&config), &settings, &origins, scope).unwrap();
             config.provider = "screenpipe-cloud".into();
             assert_eq!(super::validate_pi_start_snapshot(Some(&config), &settings, &origins, scope)
-                .unwrap_err(), HOSTED_PRESET_WITHOUT_CONNECTION);
+                .unwrap_err(), HOSTED_AGENT_WITHOUT_CONNECTION);
             config.provider.clear();
             let previous = config.url.clone();
             config.url = crate::config::SCREENPIPE_AI_GATEWAY_URL.into();
             assert_eq!(super::validate_pi_start_snapshot(Some(&config), &settings, &origins, scope)
-                .unwrap_err(), HOSTED_PRESET_WITHOUT_CONNECTION);
+                .unwrap_err(), HOSTED_AGENT_WITHOUT_CONNECTION);
             config.url = previous;
         }
     }
@@ -9794,18 +9794,18 @@ error: InstallFailed extracting tarball"#;
     #[test]
     fn local_ai_start_scopes_share_provider_admission() {
         for scope in [
-            super::PiStartScope::UserPreset,
+            super::PiStartScope::UserAgent,
             super::PiStartScope::LegacyBackground,
         ] {
             assert_eq!(
                 super::resolve_pi_selection(None, scope).unwrap_err(),
-                super::NO_PRESET_CONFIGURED
+                super::NO_AGENT_CONFIGURED
             );
             for provider in ["screenpipe-cloud", "pi", "claude-code", "opencode"] {
                 let config = make_provider_config(provider, "auto");
                 assert_eq!(
                     super::resolve_pi_selection(Some(&config), scope).unwrap_err(),
-                    HOSTED_PRESET_WITHOUT_CONNECTION
+                    HOSTED_AGENT_WITHOUT_CONNECTION
                 );
             }
             let config = make_provider_config("native-ollama", "chosen-model");
@@ -9818,34 +9818,34 @@ error: InstallFailed extracting tarball"#;
 
     #[test]
     fn provider_stage1_rejects_incomplete_selection_before_config_preparation() {
-        assert_eq!(super::resolve_pi_selection(None, super::PiStartScope::UserPreset).unwrap_err(), super::NO_PRESET_CONFIGURED);
+        assert_eq!(super::resolve_pi_selection(None, super::PiStartScope::UserAgent).unwrap_err(), super::NO_AGENT_CONFIGURED);
         for provider in ["screenpipe-cloud", "pi", "claude-code", "opencode"] {
             let config = make_provider_config(provider, "auto");
             assert_eq!(
-                super::resolve_pi_selection(Some(&config), super::PiStartScope::UserPreset).unwrap_err(),
-                HOSTED_PRESET_WITHOUT_CONNECTION
+                super::resolve_pi_selection(Some(&config), super::PiStartScope::UserAgent).unwrap_err(),
+                HOSTED_AGENT_WITHOUT_CONNECTION
             );
         }
         for url in ["", "   ", "relative/v1", "file:///tmp/model", "https://"] {
             let mut config = make_provider_config("custom", "model");
             config.url = url.to_string();
-            assert!(super::resolve_pi_selection(Some(&config), super::PiStartScope::UserPreset).is_err(), "accepted invalid endpoint");
+            assert!(super::resolve_pi_selection(Some(&config), super::PiStartScope::UserAgent).is_err(), "accepted invalid endpoint");
         }
         let mut config = make_provider_config("custom", "   ");
         config.url = "http://127.0.0.1:11434/v1".into();
-        assert_eq!(super::resolve_pi_selection(Some(&config), super::PiStartScope::UserPreset).unwrap_err(), super::PRESET_WITHOUT_MODEL);
+        assert_eq!(super::resolve_pi_selection(Some(&config), super::PiStartScope::UserAgent).unwrap_err(), super::AGENT_WITHOUT_MODEL);
     }
 
     #[test]
     fn provider_stage1_preserves_supported_defaults_and_acp_selection() {
         for provider in ["openai", "anthropic", "native-ollama", "openai-chatgpt"] {
             let config = make_provider_config(provider, "chosen-model");
-            assert!(super::resolve_pi_selection(Some(&config), super::PiStartScope::UserPreset).is_ok());
+            assert!(super::resolve_pi_selection(Some(&config), super::PiStartScope::UserAgent).is_ok());
         }
         let mut config = make_provider_config("acp", "");
         config.backend = Some(super::PiBackend::Acp);
         config.acp_agent = Some(serde_json::from_value(serde_json::json!({"id": "codex-acp"})).unwrap());
-        assert_eq!(super::resolve_pi_selection(Some(&config), super::PiStartScope::UserPreset).unwrap(), ("acp".into(), "".into()));
+        assert_eq!(super::resolve_pi_selection(Some(&config), super::PiStartScope::UserAgent).unwrap(), ("acp".into(), "".into()));
     }
 
     #[cfg(unix)]
@@ -9958,7 +9958,7 @@ error: InstallFailed extracting tarball"#;
         for provider in ["screenpipe-cloud", "pi", "claude-code", "opencode"] {
             assert_eq!(
                 pi_legacy_registry_provider(provider, "").unwrap_err(),
-                super::HOSTED_PRESET_WITHOUT_CONNECTION,
+                super::HOSTED_AGENT_WITHOUT_CONNECTION,
                 "legacy hosted provider must be rejected: {provider}"
             );
         }
@@ -9968,16 +9968,16 @@ error: InstallFailed extracting tarball"#;
     fn custom_without_url_gets_url_specific_error_not_cloud_message() {
         let error = pi_legacy_registry_provider("custom", "")
             .expect_err("empty custom URL must fail closed, not fall back to Cloud");
-        assert_eq!(error, super::CUSTOM_PRESET_WITHOUT_URL);
+        assert_eq!(error, super::CUSTOM_AGENT_WITHOUT_URL);
         assert!(!error.contains("Cloud"), "custom URL error must not mention Cloud");
     }
 
     #[test]
-    fn no_preset_error_points_to_settings_not_cloud_upgrade() {
+    fn no_agent_error_points_to_settings_not_cloud_upgrade() {
         // The no-config path must give an actionable "set up a connection"
         // message, never the old implicit-Cloud model id.
-        assert!(super::NO_PRESET_CONFIGURED.contains("AI connection"));
-        assert!(!super::NO_PRESET_CONFIGURED.contains("upgrade"));
+        assert!(super::NO_AGENT_CONFIGURED.contains("AI connection"));
+        assert!(!super::NO_AGENT_CONFIGURED.contains("upgrade"));
     }
 
     #[test]
@@ -10013,7 +10013,7 @@ error: InstallFailed extracting tarball"#;
         assert!(config["providers"].as_object().unwrap().is_empty());
     }
 
-    /// An `acp` preset that lost its backend must never be answered with the
+    /// An `acp` agent that lost its backend must never be answered with the
     /// cloud provider. That silent fallback sent the *agent id* to the gateway
     /// as a model name, and the 403 surfaced as "upgrade to Screenpipe
     /// Business" on accounts that already had the plan.
@@ -10021,7 +10021,7 @@ error: InstallFailed extracting tarball"#;
     fn acp_provider_never_falls_back_to_the_cloud() {
         let error =
             pi_legacy_registry_provider("acp", "").expect_err("acp must not resolve to a provider");
-        assert_eq!(error, ACP_PRESET_WITHOUT_BACKEND);
+        assert_eq!(error, ACP_AGENT_WITHOUT_BACKEND);
         assert!(pi_legacy_registry_provider("acp", "https://example.com/v1").is_err());
     }
 
@@ -10044,15 +10044,15 @@ error: InstallFailed extracting tarball"#;
         // custom without a URL now fails closed instead of falling back to Cloud
         assert_eq!(
             pi_legacy_registry_provider("custom", "").unwrap_err(),
-            CUSTOM_PRESET_WITHOUT_URL
+            CUSTOM_AGENT_WITHOUT_URL
         );
         assert_eq!(
             pi_legacy_registry_provider("screenpipe-cloud", "").unwrap_err(),
-            HOSTED_PRESET_WITHOUT_CONNECTION
+            HOSTED_AGENT_WITHOUT_CONNECTION
         );
         assert_eq!(
             pi_legacy_registry_provider("pi", "").unwrap_err(),
-            HOSTED_PRESET_WITHOUT_CONNECTION
+            HOSTED_AGENT_WITHOUT_CONNECTION
         );
     }
 
@@ -10199,8 +10199,8 @@ error: InstallFailed extracting tarball"#;
     }
 
     #[tokio::test]
-    async fn test_build_models_json_screenpipe_cloud_rejects_screenpipe_cloud_preset() {
-        // A legacy Cloud preset cannot be mapped to a Pi provider any more.
+    async fn test_build_models_json_screenpipe_cloud_rejects_screenpipe_cloud_agent() {
+        // A legacy Cloud agent cannot be mapped to a Pi provider any more.
         assert!(pi_legacy_registry_provider("screenpipe-cloud", "").is_err());
     }
 
@@ -10224,7 +10224,7 @@ error: InstallFailed extracting tarball"#;
     }
 
     #[tokio::test]
-    async fn test_build_models_json_uses_preset_context_window() {
+    async fn test_build_models_json_uses_agent_context_window() {
         let mut pc = make_provider_config("custom", "qwen3.5");
         pc.url = "http://localhost:8080/v1".to_string();
         pc.max_context_chars = Some(32_768);

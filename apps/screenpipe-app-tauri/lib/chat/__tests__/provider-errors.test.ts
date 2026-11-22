@@ -102,7 +102,7 @@ describe("provider error copy", () => {
     expect(presentation).toEqual({
       kind: "provider",
       message:
-        'Ollama model "qwen2.5vl:3b" does not support tools. Switch your AI preset to an Ollama model that supports tools.',
+        'Ollama model "qwen2.5vl:3b" does not support tools. Switch your AI agent to an Ollama model that supports tools.',
       retryable: false,
     });
     expect(presentation?.message).not.toContain("untrusted upstream suffix");
@@ -252,7 +252,7 @@ describe("provider error copy", () => {
     expect(msg).toContain("Test Connection");
   });
 
-  it("maps the opaque custom-provider 400 to safe preset guidance", () => {
+  it("maps the opaque custom-provider 400 to safe agent guidance", () => {
     expect(
       buildProviderErrorMessage("400 status code (no body)", {
         provider: "custom",
@@ -288,9 +288,9 @@ describe("provider error copy", () => {
 
   it("maps only the full Codex usage-limit signature to sanitized recovery guidance", () => {
     const expected =
-      "The AI provider usage limit has been reached. Wait for it to reset, or switch your AI preset or provider.";
+      "The AI provider usage limit has been reached. Wait for it to reset, or switch your AI agent or provider.";
     const acpExpected =
-      "Your Codex account has reached its usage limit. Open your Codex account's usage settings to check when it resets or change your plan, then send your message again. To continue now, choose another AI preset.";
+      "Your Codex account has reached its usage limit. Open your Codex account's usage settings to check when it resets or change your plan, then send your message again. To continue now, choose another AI agent.";
 
     expect(
       buildProviderErrorMessage(
@@ -355,7 +355,7 @@ describe("provider error copy", () => {
       expect(result?.message).toContain(agentName);
       expect(result?.message).toContain(recovery);
       expect(result?.message).toContain("send your message again");
-      expect(result?.message).toContain("choose another AI preset");
+      expect(result?.message).toContain("choose another AI agent");
       expect(result?.message).not.toMatch(/Internal error|billing_error|screenpipe support|not our|can't grant|Anthropic|https?:/i);
     });
 
@@ -369,12 +369,12 @@ describe("provider error copy", () => {
   });
 
   it("keeps hosted billing failures out of own-account ACP guidance", () => {
-    for (const preset of [
+    for (const agent of [
       { provider: "screenpipe-cloud" },
       { provider: "acp", acpAgent: { id: "claude-acp", useScreenpipeCloud: true } },
       { provider: "anthropic" },
     ]) {
-      const presentation = buildProviderErrorPresentation("Credit balance is too low", preset);
+      const presentation = buildProviderErrorPresentation("Credit balance is too low", agent);
       // 未识别的 hosted 计费失败只落固定兜底，绝不套用 own-account ACP 文案。
       expect(presentation?.message).toBe(PROVIDER_UNKNOWN_MESSAGE);
       expect(presentation?.message).not.toContain("account's billing settings");
@@ -382,10 +382,10 @@ describe("provider error copy", () => {
   });
 
   it("keeps closed agents on their own billing and leaves transient errors retryable", () => {
-    const preset = { provider: "acp", acpAgent: { id: "cursor", useScreenpipeCloud: true } };
-    expect(buildProviderErrorPresentation("spend_limit_reached", preset)?.message).toContain("your Cursor account's billing settings");
-    expect(buildProviderErrorPresentation("Connection error.", preset)?.retryable).toBe(true);
-    expect(buildProviderErrorPresentation("429 Too many requests", preset)?.kind).not.toBe("agent_billing");
+    const agent = { provider: "acp", acpAgent: { id: "cursor", useScreenpipeCloud: true } };
+    expect(buildProviderErrorPresentation("spend_limit_reached", agent)?.message).toContain("your Cursor account's billing settings");
+    expect(buildProviderErrorPresentation("Connection error.", agent)?.retryable).toBe(true);
+    expect(buildProviderErrorPresentation("429 Too many requests", agent)?.kind).not.toBe("agent_billing");
   });
 
   it("does not map unrelated token errors to the ChatGPT account-id message", () => {
@@ -478,7 +478,7 @@ describe("provider error copy", () => {
     )).toBe("This model accepts 32,768 context tokens, but the request used 33,252. Start a new chat or choose a model with a larger context window, then retry.");
   });
 
-  it("points larger-context providers at the matching preset value", () => {
+  it("points larger-context providers at the matching agent value", () => {
     const raw = "request (70000 tokens) exceeds the available context size (65536 tokens)";
     expect(
       buildProviderErrorMessage(raw, { provider: "custom", model: "local-model" })
@@ -600,11 +600,11 @@ describe("controlled provider error identifiers", () => {
   it("keeps token counts from the native context-overflow projection", () => {
     const raw =
       "provider_context_overflow: request (33252 tokens) exceeds the available context size (32768 tokens)";
-    const preset = { provider: "screenpipe-cloud", model: "auto" };
-    expect(buildProviderErrorMessage(raw, preset)).toBe(
-      buildContextOverflowMessage(raw, preset),
+    const agent = { provider: "screenpipe-cloud", model: "auto" };
+    expect(buildProviderErrorMessage(raw, agent)).toBe(
+      buildContextOverflowMessage(raw, agent),
     );
-    expect(buildProviderErrorMessage(raw, preset)).toContain("32,768");
+    expect(buildProviderErrorMessage(raw, agent)).toContain("32,768");
   });
 
   it("keeps a controlled class ahead of 401/timeout words in the body", () => {
@@ -634,14 +634,14 @@ describe("controlled provider error identifiers", () => {
   });
 
   it("keeps ACP billing and permission semantics without the raw body", () => {
-    const preset = {
+    const agent = {
       provider: "acp",
       model: "codex-acp",
       acpAgent: { id: "codex-acp", useScreenpipeCloud: false },
     };
     const billing = buildProviderErrorPresentation(
       `agent_billing_credits: ${leakyTail}`,
-      preset,
+      agent,
     );
     expect(billing).toMatchObject({ kind: "agent_billing", retryable: false });
     expect(billing?.message).toContain("needs more credits");
@@ -649,7 +649,7 @@ describe("controlled provider error identifiers", () => {
 
     const permission = buildProviderErrorPresentation(
       `agent_permission_denied: ${leakyTail}`,
-      preset,
+      agent,
     );
     expect(permission).toMatchObject({ kind: "provider", retryable: false });
     expect(permission?.message).toContain("plan or organization policy");

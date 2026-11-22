@@ -42,7 +42,7 @@ declare global {
 export const BROWSER_DEV_PROVIDER_SCENARIO_IDS = [
   "none",
   "legacy-cloud",
-  "stale-preset",
+  "stale-agent",
   "valid-local",
   "valid-local-auth-failure",
   "valid-local-timeout",

@@ -5,7 +5,7 @@
 import type { InvokeArgs } from "@tauri-apps/api/core";
 import type {
   AIConnection,
-  AIPreset,
+  AIAgent,
   StorageMigrationStatus,
   BrainViewCanvasDocument,
   BrainViewDefinition,
@@ -17,7 +17,7 @@ import type {
   SaveBrainViewCanvasRequest,
   SaveBrainViewRequest,
 } from "@/lib/utils/tauri";
-import { ACTIVE_AI_PRESET_STORAGE_KEY } from "@/lib/active-ai-preset";
+import { ACTIVE_AI_AGENT_STORAGE_KEY } from "@/lib/active-agent";
 import type { BrowserDevScenario } from "./browser-engine-mock";
 import type { BrowserDevProviderScenario } from "./browser-runtime";
 import { buildProviderErrorPresentation } from "../chat/provider-errors";
@@ -501,9 +501,9 @@ const PROVIDER_SCENARIO_STORE_SUFFIX = "/store.bin";
 const VALID_LOCAL_CONNECTION_ID = "browser-dev-local-connection";
 const VALID_LOCAL_MODEL_ID = "browser-dev-local-model";
 const VALID_LOCAL_ENDPOINT = "https://provider.example.invalid/v1";
-const VALID_LOCAL_PRESET_ID = "browser-dev-local-preset";
-const LEGACY_CLOUD_PRESET_ID = "browser-dev-legacy-cloud";
-const STALE_PRESET_ID = "browser-dev-stale-preset";
+const VALID_LOCAL_AGENT_ID = "browser-dev-local-agent";
+const LEGACY_CLOUD_AGENT_ID = "browser-dev-legacy-cloud";
+const STALE_AGENT_ID = "browser-dev-stale-agent";
 
 const PROVIDER_SCENARIO_SUMMARY =
   "浏览器模拟的每日摘要预览：未调用真实 Pi、本地数据或 Provider。";
@@ -522,28 +522,28 @@ function createValidLocalConnection(): AIConnection {
   };
 }
 
-function createValidLocalPreset(): AIPreset {
+function createValidLocalAgent(): AIAgent {
   return {
-    id: VALID_LOCAL_PRESET_ID,
+    id: VALID_LOCAL_AGENT_ID,
     prompt: "",
     provider: "custom",
     url: VALID_LOCAL_ENDPOINT,
     model: VALID_LOCAL_MODEL_ID,
-    defaultPreset: true,
+    defaultAgent: true,
     apiKey: "",
     maxContextChars: 200000,
     connectionId: VALID_LOCAL_CONNECTION_ID,
   };
 }
 
-function createLegacyCloudPreset(): AIPreset {
+function createLegacyCloudAgent(): AIAgent {
   return {
-    id: LEGACY_CLOUD_PRESET_ID,
+    id: LEGACY_CLOUD_AGENT_ID,
     prompt: "keep my prompt",
     provider: "screenpipe-cloud",
     url: "https://api.screenpipe.com/v1",
     model: "auto",
-    defaultPreset: true,
+    defaultAgent: true,
     // 旧 Cloud 已不可执行：没有真实凭据，也没有连接引用。
     apiKey: null,
     maxContextChars: 128000,
@@ -555,36 +555,36 @@ function providerScenarioSettingsOverrides(
 ): Record<string, unknown> {
   switch (scenario) {
     case "none":
-      // 完整默认 Settings 自带未配置的 custom preset 与空连接列表。
+      // 完整默认 Settings 自带未配置的 custom agent 与空连接列表。
       return {};
     case "legacy-cloud":
-      return { aiPresets: [createLegacyCloudPreset()], aiConnections: [] };
-    case "stale-preset":
+      return { aiAgents: [createLegacyCloudAgent()], aiConnections: [] };
+    case "stale-agent":
     case "valid-local":
     case "valid-local-auth-failure":
     case "valid-local-timeout":
     case "valid-local-unavailable":
       // 三种故障复用同一有效绑定，只改变合成执行结果。
       return {
-        aiPresets: [createValidLocalPreset()],
+        aiAgents: [createValidLocalAgent()],
         aiConnections: [createValidLocalConnection()],
       };
   }
 }
 
-function providerScenarioActivePresetId(
+function providerScenarioActiveAgentId(
   scenario: BrowserDevProviderScenario,
 ): string | null {
   switch (scenario) {
     case "none":
       return null;
     case "legacy-cloud":
-      return LEGACY_CLOUD_PRESET_ID;
-    case "stale-preset":
+      return LEGACY_CLOUD_AGENT_ID;
+    case "stale-agent":
       // 明确写入一个查不到的 ID：生产 resolver 必须返回 null。
-      return STALE_PRESET_ID;
+      return STALE_AGENT_ID;
     default:
-      return VALID_LOCAL_PRESET_ID;
+      return VALID_LOCAL_AGENT_ID;
   }
 }
 
@@ -610,7 +610,7 @@ function readStorageSlot(key: string): SavedStorageSlot {
 }
 
 /**
- * 临时占用场景所需的最小浏览器存储：active preset 与当日摘要 cache。
+ * 临时占用场景所需的最小浏览器存储：active agent 与当日摘要 cache。
  * 首次写入前保存原值/缺失状态；普通卸载恢复，BFCache 保留。
  * 存储不可用时吞掉异常并提示，不清空整个 origin。
  */
@@ -656,11 +656,11 @@ export function installProviderScenarioStorage(
   window.addEventListener("pagehide", handlePageHide);
 
   const ready = (async () => {
-    const activePresetId = providerScenarioActivePresetId(scenario);
-    if (activePresetId !== null) {
-      write(ACTIVE_AI_PRESET_STORAGE_KEY, activePresetId);
+    const activeAgentId = providerScenarioActiveAgentId(scenario);
+    if (activeAgentId !== null) {
+      write(ACTIVE_AI_AGENT_STORAGE_KEY, activeAgentId);
     } else if (scenario === "none") {
-      write(ACTIVE_AI_PRESET_STORAGE_KEY, null);
+      write(ACTIVE_AI_AGENT_STORAGE_KEY, null);
     }
     const summary = providerScenarioSummary(scenario);
     if (summary) {
@@ -725,6 +725,35 @@ export function createBrowserIpcMock(options: BrowserIpcMockOptions) {
   }));
   const initialTimestamp = new Date().toISOString();
   const chatsDir = "/Users/screenpipe/.screenpipe/chats";
+  // 合成执行 trace：chat-1 用于折叠/展开与双视图截图，chat-11 用于长 trace 分页。
+  const browserDevTrace = (base: number, steps: number) => {
+    const blocks: Array<Record<string, unknown>> = [
+      {
+        type: "thinking",
+        text: "Reviewing the release trace before changing anything",
+        isThinking: false,
+        durationMs: 1_200,
+      },
+    ];
+    for (let index = 0; index < steps; index += 1) {
+      const toolName = index % 3 === 0 ? "Grep" : index % 3 === 1 ? "Read" : "Edit";
+      const kind = index % 3 === 0 ? "search" : index % 3 === 1 ? "read" : "edit";
+      blocks.push({
+        type: "tool",
+        toolCall: {
+          id: `browser-trace-tool-${index}`,
+          toolName,
+          kind,
+          args: {},
+          isRunning: false,
+          startedAtMs: base + 1_000 + index * 100,
+          endedAtMs: base + 1_050 + index * 100,
+        },
+      });
+    }
+    blocks.push({ type: "text", text: "Triage complete; here is the summary." });
+    return blocks;
+  };
   const chatFixtures = new Map<string, string>(
     [
       ["browser-chat-1", "Ship Windows capture recovery", "codex", "cursor", true],
@@ -741,6 +770,8 @@ export function createBrowserIpcMock(options: BrowserIpcMockOptions) {
       ["browser-chat-12", "Find unresolved support threads", "claude-code", "cursor", false],
     ].map(([id, title, source, harness, pinned], index) => {
       const timestamp = Date.now() - index * 7 * 60_000;
+      const traceSteps = id === "browser-chat-1" ? 3 : id === "browser-chat-11" ? 230 : 0;
+      const contentBlocks = traceSteps > 0 ? browserDevTrace(timestamp, traceSteps) : undefined;
       return [`${chatsDir}/${id}.json`, JSON.stringify({
         id,
         title,
@@ -763,7 +794,15 @@ export function createBrowserIpcMock(options: BrowserIpcMockOptions) {
         },
         messages: [
           { id: `${id}-user`, role: "user", content: title, timestamp },
-          { id: `${id}-assistant`, role: "assistant", content: "Browser-dev fixture reply", timestamp: timestamp + 1 },
+          {
+            id: `${id}-assistant`,
+            role: "assistant",
+            content: traceSteps > 0 ? "Triage complete; here is the summary." : "Browser-dev fixture reply",
+            timestamp: timestamp + 1,
+            ...(contentBlocks
+              ? { contentBlocks, workDurationMs: traceSteps > 10 ? 180_000 : 42_000 }
+              : {}),
+          },
         ],
       })] as const;
     }),

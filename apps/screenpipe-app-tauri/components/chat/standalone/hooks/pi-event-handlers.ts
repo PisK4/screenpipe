@@ -162,15 +162,15 @@ export function reportIncompleteAgentEnd(
   event: AgentInnerEvent,
   sessionId: string | null,
   error: string,
-  preset?: { provider?: string | null; model?: string } | null,
+  agent?: { provider?: string | null; model?: string } | null,
 ): void {
   const lastAssistant = Array.isArray(event.messages)
     ? ([...event.messages] as AssistantLikeMessage[]).reverse().find((message) => message?.role === "assistant")
     : undefined;
   console.error("[Pi] Incomplete response", {
     sessionId,
-    provider: preset?.provider,
-    model: preset?.model,
+    provider: agent?.provider,
+    model: agent?.model,
     stopReason: lastAssistant?.stopReason ?? "missing_final_answer",
     errorMessage: error,
     outcome: "incomplete",

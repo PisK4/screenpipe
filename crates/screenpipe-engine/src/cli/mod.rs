@@ -15,7 +15,7 @@ pub mod install;
 pub mod login;
 pub mod mcp;
 pub mod pipe;
-pub mod presets;
+pub mod agents;
 pub mod profile;
 pub mod search;
 pub mod service;
@@ -693,11 +693,11 @@ pub struct RecordArgs {
     #[arg(long, value_enum, default_value_t = CliTranscriptionMode::Batch)]
     pub transcription_mode: CliTranscriptionMode,
 
-    /// Video quality preset: low, balanced, high, max
+    /// Video quality agent: low, balanced, high, max
     #[arg(long, default_value = "balanced")]
     pub video_quality: String,
 
-    /// Screen history detail: adaptive capture cost, or a fixed sampling preset.
+    /// Screen history detail: adaptive capture cost, or a fixed sampling agent.
     #[arg(long, default_value = "auto", value_parser = ["auto", "low_impact", "balanced", "more_detail"])]
     pub recording_detail: String,
     /// Max width in pixels of the macOS screen capture that OCR reads.
@@ -1764,10 +1764,10 @@ pub enum PipeCommand {
         /// Pipe name
         name: String,
     },
-    /// Manage AI model presets
-    Models {
+    /// Manage AI agents
+    Agents {
         #[command(subcommand)]
-        subcommand: ModelCommand,
+        subcommand: AgentCommand,
     },
     /// Publish a local pipe to the registry
     Publish {
@@ -1789,13 +1789,13 @@ pub enum PipeCommand {
         /// Pipe slug (registry identifier)
         slug: String,
     },
-    /// Set which AI preset(s) a pipe uses (overrides inline model/provider)
-    SetPreset {
+    /// Set which AI agent(s) a pipe uses (overrides inline model/provider)
+    SetAgent {
         /// Pipe name
         name: String,
-        /// Preset id(s) — multiple ids form a fallback chain (first works wins)
+        /// Agent id(s) — multiple ids form a fallback chain (first works wins)
         #[arg(required = true, num_args = 1..)]
-        preset: Vec<String>,
+        agent: Vec<String>,
     },
 }
 
@@ -1866,24 +1866,24 @@ pub enum ViewCommand {
 }
 
 #[derive(Subcommand)]
-pub enum ModelCommand {
-    /// List available AI presets from settings
+pub enum AgentCommand {
+    /// List available AI agents from settings
     List {
         /// Output as JSON
         #[arg(long, default_value_t = false)]
         json: bool,
     },
-    /// Show one preset's full configuration (api key is masked in human view; raw in --json)
+    /// Show one agent's full configuration (api key is masked in human view; raw in --json)
     Show {
-        /// Preset id
+        /// Agent id
         id: String,
         /// Output as JSON (returns raw api key — for scripting / backup)
         #[arg(long, default_value_t = false)]
         json: bool,
     },
-    /// Create a new preset
+    /// Create a new agent
     Create {
-        /// Preset id (letters, digits, '-', '_'; max 64 chars)
+        /// Agent id (letters, digits, '-', '_'; max 64 chars)
         id: String,
         /// Provider: openai | anthropic | native-ollama | custom | screenpipe-cloud
         #[arg(long)]
@@ -1906,13 +1906,13 @@ pub enum ModelCommand {
         /// Max output tokens (1–200000)
         #[arg(long)]
         max_tokens: Option<i64>,
-        /// Make this the default preset for new pipes
+        /// Make this the default agent for new pipes
         #[arg(long, default_value_t = false)]
         set_default: bool,
     },
-    /// Update fields on an existing preset (only provided flags change)
+    /// Update fields on an existing agent (only provided flags change)
     Update {
-        /// Preset id to modify
+        /// Agent id to modify
         id: String,
         #[arg(long)]
         provider: Option<String>,
@@ -1931,21 +1931,21 @@ pub enum ModelCommand {
         max_context_chars: Option<i64>,
         #[arg(long)]
         max_tokens: Option<i64>,
-        /// Promote this preset to default (unsets others atomically)
+        /// Promote this agent to default (unsets others atomically)
         #[arg(long, default_value_t = false)]
         set_default: bool,
-        /// Clear default flag on this preset
+        /// Clear default flag on this agent
         #[arg(long, default_value_t = false)]
         unset_default: bool,
     },
-    /// Mark a preset as the default (atomically unsets others)
+    /// Mark an agent as the default (atomically unsets others)
     SetDefault {
-        /// Preset id
+        /// Agent id
         id: String,
     },
-    /// Delete a preset; refuses if any pipe references it (use --force to override)
+    /// Delete an agent; refuses if any pipe references it (use --force to override)
     Delete {
-        /// Preset id
+        /// Agent id
         id: String,
         /// Delete even if pipes reference it (those pipes will fall back to default)
         #[arg(long, default_value_t = false)]

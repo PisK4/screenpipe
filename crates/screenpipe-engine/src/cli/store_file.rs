@@ -338,7 +338,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let store = json!({
             "settings": {
-                "aiPresets": [{
+                "aiAgents": [{
                     "id": "local-ai",
                     "provider": "custom",
                     "connectionId": "conn:local-ai",
@@ -360,7 +360,7 @@ mod tests {
 
         assert_eq!(read_back, store);
         assert_eq!(
-            read_back["settings"]["aiPresets"][0]["connectionId"],
+            read_back["settings"]["aiAgents"][0]["connectionId"],
             "conn:local-ai"
         );
         assert_eq!(

@@ -13,9 +13,9 @@ import {
   within,
 } from "@testing-library/react";
 import {
-  ACTIVE_AI_PRESET_STORAGE_KEY,
-  PRESET_REASSIGNMENT_EVENT,
-} from "@/lib/active-ai-preset";
+  ACTIVE_AI_AGENT_STORAGE_KEY,
+  AGENT_REASSIGNMENT_EVENT,
+} from "@/lib/active-agent";
 
 const mocks = vi.hoisted(() => ({
   listBrainViews: vi.fn(),
@@ -31,7 +31,7 @@ const mocks = vi.hoisted(() => ({
   localFetch: vi.fn(),
   toast: vi.fn(),
   refetchPipes: vi.fn(),
-  selectorPresetId: { current: "quality" },
+  selectorAgentId: { current: "quality" },
   listeners: new Map<string, (event: { payload: any }) => void>(),
 }));
 
@@ -97,13 +97,13 @@ vi.mock("@/lib/hooks/use-settings", () => ({
     isSettingsLoaded: true,
     settings: {
       user: { token: "test-token" },
-      aiPresets: [
+      aiAgents: [
         {
           id: "auto",
           provider: "custom",
           url: "http://127.0.0.1:11434/v1",
           model: "auto",
-          defaultPreset: true,
+          defaultAgent: true,
           prompt: "",
           apiKey: "test-key",
           maxContextChars: 100_000,
@@ -113,7 +113,7 @@ vi.mock("@/lib/hooks/use-settings", () => ({
           provider: "screenpipe-cloud",
           url: "",
           model: "claude-sonnet-4-5",
-          defaultPreset: false,
+          defaultAgent: false,
           prompt: "",
           apiKey: null,
           maxContextChars: 100_000,
@@ -129,20 +129,20 @@ vi.mock("@/lib/hooks/use-health-check", () => ({
     isLoading: false,
   }),
 }));
-vi.mock("@/components/rewind/ai-presets-selector", () => ({
-  AIPresetsSelector: ({
-    controlledPresetId,
+vi.mock("@/components/rewind/agents-selector", () => ({
+  AgentsSelector: ({
+    controlledAgentId,
     onControlledSelect,
   }: {
-    controlledPresetId: string | null;
-    onControlledSelect?: (preset: { id: string } | null) => void;
+    controlledAgentId: string | null;
+    onControlledSelect?: (agent: { id: string } | null) => void;
   }) => (
     <button
       type="button"
       data-testid="model-selector"
-      onClick={() => onControlledSelect?.({ id: mocks.selectorPresetId.current })}
+      onClick={() => onControlledSelect?.({ id: mocks.selectorAgentId.current })}
     >
-      {controlledPresetId ?? "model"}
+      {controlledAgentId ?? "model"}
     </button>
   ),
 }));
@@ -339,7 +339,7 @@ const processMapTemplate = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.selectorPresetId.current = "quality";
+  mocks.selectorAgentId.current = "quality";
   mocks.listeners.clear();
   Object.defineProperty(window, "localStorage", {
     configurable: true,
@@ -843,8 +843,8 @@ describe("BrainOverview", () => {
 
   it("keeps repair, not upgrade, for exhausted legacy hosted AI", async () => {
     // 旧 Cloud 已不可执行，升级无法恢复它；修复选择器必须优先于配额/升级。
-    localStorage.setItem(ACTIVE_AI_PRESET_STORAGE_KEY, "quality");
-    mocks.selectorPresetId.current = "auto";
+    localStorage.setItem(ACTIVE_AI_AGENT_STORAGE_KEY, "quality");
+    mocks.selectorAgentId.current = "auto";
     mocks.listBrainViews.mockResolvedValue({
       status: "ok",
       data: [populatedView],
@@ -853,7 +853,7 @@ describe("BrainOverview", () => {
 
     expect(
       await screen.findByText(
-        "Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.",
+        "Screenpipe Cloud is no longer available. Select an AI connection to repair this agent.",
       ),
     ).toBeInTheDocument();
     const prompt = (await screen.findByTestId(
@@ -861,7 +861,7 @@ describe("BrainOverview", () => {
     )) as HTMLTextAreaElement;
     expect(prompt).not.toBeDisabled();
     expect(prompt.placeholder).toBe(
-      "Select an AI connection to repair this preset.",
+      "Select an AI connection to repair this agent.",
     );
     expect(screen.getByTestId("live-view-ai-options")).toHaveAttribute(
       "aria-hidden",
@@ -871,8 +871,8 @@ describe("BrainOverview", () => {
     expect(screen.queryByTestId("live-view-ai-upgrade")).toBeNull();
   });
 
-  it("adopts the persisted replacement after its selected preset is deleted", async () => {
-    localStorage.setItem(ACTIVE_AI_PRESET_STORAGE_KEY, "quality");
+  it("adopts the persisted replacement after its selected agent is deleted", async () => {
+    localStorage.setItem(ACTIVE_AI_AGENT_STORAGE_KEY, "quality");
     mocks.listBrainViews.mockResolvedValue({
       status: "ok",
       data: [populatedView],
@@ -882,11 +882,11 @@ describe("BrainOverview", () => {
       "quality",
     );
 
-    const listener = mocks.listeners.get(PRESET_REASSIGNMENT_EVENT);
+    const listener = mocks.listeners.get(AGENT_REASSIGNMENT_EVENT);
     expect(listener).toBeTruthy();
     act(() => {
       listener!({
-        payload: { removedPresetIds: ["quality"], replacementId: "auto" },
+        payload: { removedAgentIds: ["quality"], replacementId: "auto" },
       });
     });
 
@@ -895,13 +895,13 @@ describe("BrainOverview", () => {
     );
     expect(
       screen.queryByText(
-        "Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.",
+        "Screenpipe Cloud is no longer available. Select an AI connection to repair this agent.",
       ),
     ).toBeNull();
   });
 
   it("ignores a deletion that did not remove the Brain selection", async () => {
-    localStorage.setItem(ACTIVE_AI_PRESET_STORAGE_KEY, "auto");
+    localStorage.setItem(ACTIVE_AI_AGENT_STORAGE_KEY, "auto");
     mocks.listBrainViews.mockResolvedValue({
       status: "ok",
       data: [populatedView],
@@ -911,18 +911,18 @@ describe("BrainOverview", () => {
       "auto",
     );
 
-    const listener = mocks.listeners.get(PRESET_REASSIGNMENT_EVENT);
+    const listener = mocks.listeners.get(AGENT_REASSIGNMENT_EVENT);
     act(() => {
       listener!({
-        payload: { removedPresetIds: ["quality"], replacementId: "auto" },
+        payload: { removedAgentIds: ["quality"], replacementId: "auto" },
       });
     });
     expect(screen.getByTestId("model-selector")).toHaveTextContent("auto");
   });
 
   it("keeps a missing saved connection unselected and recovers only after reselect", async () => {
-    localStorage.setItem(ACTIVE_AI_PRESET_STORAGE_KEY, "deleted");
-    mocks.selectorPresetId.current = "auto";
+    localStorage.setItem(ACTIVE_AI_AGENT_STORAGE_KEY, "deleted");
+    mocks.selectorAgentId.current = "auto";
     mocks.listBrainViews.mockResolvedValue({
       status: "ok",
       data: [populatedView],
@@ -953,15 +953,15 @@ describe("BrainOverview", () => {
     await waitFor(() =>
       expect(mocks.generateLiveViewWithPi).toHaveBeenCalledWith(
         expect.objectContaining({
-          preset: expect.objectContaining({ id: "auto" }),
+          agent: expect.objectContaining({ id: "auto" }),
         }),
       ),
     );
   });
 
-  it("does not execute a legacy hosted preset and recovers through reselect", async () => {
-    localStorage.setItem(ACTIVE_AI_PRESET_STORAGE_KEY, "quality");
-    mocks.selectorPresetId.current = "auto";
+  it("does not execute a legacy hosted agent and recovers through reselect", async () => {
+    localStorage.setItem(ACTIVE_AI_AGENT_STORAGE_KEY, "quality");
+    mocks.selectorAgentId.current = "auto";
     mocks.listBrainViews.mockResolvedValue({
       status: "ok",
       data: [populatedView],
@@ -977,7 +977,7 @@ describe("BrainOverview", () => {
 
     expect(
       await screen.findByText(
-        "Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.",
+        "Screenpipe Cloud is no longer available. Select an AI connection to repair this agent.",
       ),
     ).toBeInTheDocument();
     const prompt = await screen.findByTestId("live-view-ai-prompt");
@@ -1054,7 +1054,7 @@ describe("BrainOverview", () => {
     const payload = JSON.parse(String(runCall?.[1]?.body));
     expect(payload.run_context.time_range).toEqual(
       expect.objectContaining({
-        preset: "7d",
+        agent: "7d",
         label: "Last 7 days",
         timezone: expect.any(String),
         start: expect.any(String),
@@ -2124,7 +2124,7 @@ describe("BrainOverview", () => {
       expect.objectContaining({
         scope: "block",
         currentViewRef: { id: "my-overview", revision: 3 },
-        preset: expect.objectContaining({ id: "auto" }),
+        agent: expect.objectContaining({ id: "auto" }),
       }),
     );
     fireEvent.click(screen.getByTestId("canvas-proposal-accept-focus-time"));

@@ -90,7 +90,7 @@ async function installFixture(): Promise<void> {
     `---
 schedule: "0 0 1 1 *"
 enabled: false
-preset: ["screenpipe-e2e"]
+agent: ["screenpipe-e2e"]
 history: false
 timeout: 120
 ---
@@ -264,7 +264,7 @@ describe("Pipes: continue in one chat", function () {
     await waitForLocalApi(config.port);
     await cleanupFixture();
     await piConversation.initialize();
-    await piConversation.configureAppPreset();
+    await piConversation.configureAppAgent();
     await installFixture();
   });
 

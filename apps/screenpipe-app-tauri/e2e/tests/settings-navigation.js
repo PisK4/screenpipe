@@ -6,7 +6,7 @@
  * Settings Navigation Test
  *
  * Covers TESTING.md sections:
- * - Section 10: AI presets & settings (settings survive restart, overlay mode switch)
+ * - Section 10: AI agents & settings (settings survive restart, overlay mode switch)
  * - Section 14: Windows-specific (COM, DPI)
  *
  * Verifies all settings sections load and render correctly.
@@ -50,7 +50,8 @@ describe('Settings Navigation', () => {
         expect(url).toContain('settings');
     });
 
-    const sections = ['general', 'recording', 'ai', 'shortcuts', 'account', 'disk'];
+    // `ai` is the provider/model page; `agents` is the separate agent page.
+    const sections = ['general', 'recording', 'ai', 'agents', 'shortcuts', 'account', 'disk'];
 
     for (const section of sections) {
         it(`should load ${section} section`, async () => {

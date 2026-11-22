@@ -9,18 +9,18 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/hooks/use-settings", () => ({
   useSettings: () => ({
     settings: {
-      aiPresets: [
+      aiAgents: [
         {
           id: "auto",
           provider: "screenpipe-cloud",
           model: "auto",
-          defaultPreset: true,
+          defaultAgent: true,
         },
         {
           id: "fast",
           provider: "screenpipe-cloud",
           model: "claude-haiku-4-5",
-          defaultPreset: false,
+          defaultAgent: false,
         },
       ],
       user: { token: "test-token" },
@@ -42,14 +42,14 @@ vi.mock("@/lib/hooks/use-pi-models", () => ({
 import { LiveViewAiComposer } from "../live-view-ai-composer";
 
 describe("Live View model dropdown", () => {
-  it("opens from the compact Live View composer and selects an existing preset", async () => {
-    const onSelectedPresetIdChange = vi.fn();
+  it("opens from the compact Live View composer and selects an existing agent", async () => {
+    const onSelectedAgentIdChange = vi.fn();
     render(
       <LiveViewAiComposer
         busy={false}
         compact
-        selectedPresetId="auto"
-        onSelectedPresetIdChange={onSelectedPresetIdChange}
+        selectedAgentId="auto"
+        onSelectedAgentIdChange={onSelectedAgentIdChange}
         onGenerate={vi.fn()}
       />,
     );
@@ -61,11 +61,11 @@ describe("Live View model dropdown", () => {
     fireEvent.click(screen.getByRole("combobox"));
 
     expect(
-      await screen.findByPlaceholderText("Search presets..."),
+      await screen.findByPlaceholderText("Search agents..."),
     ).toBeVisible();
     fireEvent.click(screen.getByText("fast"));
 
-    expect(onSelectedPresetIdChange).toHaveBeenCalledWith("fast");
-    expect(screen.queryByPlaceholderText("Search presets...")).toBeNull();
+    expect(onSelectedAgentIdChange).toHaveBeenCalledWith("fast");
+    expect(screen.queryByPlaceholderText("Search agents...")).toBeNull();
   });
 });

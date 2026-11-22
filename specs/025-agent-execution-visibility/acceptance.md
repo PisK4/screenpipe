@@ -1,0 +1,197 @@
+<!-- screenpipe — AI that knows everything you've seen, said, or heard -->
+<!-- https://screenpipe.com -->
+
+# Acceptance: 智能体运行可见性（025）
+
+**Feature**: `specs/025-agent-execution-visibility/`
+**执行环境**: macOS arm64（Darwin 27.0.0），bun、vitest、Rust stable 工具链经 PATH 显式加入。
+**日期**: 2026-11-22
+
+本文只记录实际执行过的命令与结果；failed、blocked、not-run 保留原样，不用任务勾选替代。
+
+## T001 基线（SC-006）
+
+**HEAD**: `5781aaef2`（`feature/agent-role-identity`，023 已完成）。
+
+| 命令 | 退出码 | 结果 |
+|---|---|---|
+| `cd apps/screenpipe-app-tauri && TZ=UTC bun run test:vitest lib/chat components/chat` | 0 | 119 passed files；1202 passed tests；0 failed |
+| `cd apps/screenpipe-app-tauri && bun run typecheck` | 0 | 无输出 |
+
+基线失败清单：无。
+
+状态：passed。
+
+## T009 活动块测试与截图（U2，SC-001/SC-002）
+
+命令与结果：
+
+```bash
+cd apps/screenpipe-app-tauri
+TZ=UTC bun run test:vitest components/chat/agent-flow/__tests__/agent-flow.test.tsx
+# exit 0；6 passed
+```
+
+覆盖：折叠摘要（阶段芯片、`Tools used: 3`、`42s`）、列表/时间线事件条数与文字一致、长 trace 首屏 200 条并可追加、纯文本轮不渲染、停止标记与缺失耗时隐藏、点击阶段芯片与上滚后的跟随入口。
+
+浏览器 mock（`SCREENPIPE_WEB_PORT=1427 SCREENPIPE_I18N_MODE=cached bun run dev:web`，合成本轮 trace 写入 `lib/dev/browser-tauri-mock.ts` 的 `browser-chat-1` 与 `browser-chat-11`）：
+
+| 证据 | 内容 |
+|---|---|
+| `evidence/u2-collapsed.png` | 折叠态：Thinking / Exploring / Executing / Writing 芯片、`Tools used: 3`、`42s` |
+| `evidence/u2-expanded-list.png` | 展开列表：思考、Grep、Read、Edit、文本共 5 条 |
+| `evidence/u2-expanded-timeline.png` | 同 5 条事件的时间线排布 |
+| `evidence/u2-long-trace-page1.png` | 232 条事件首屏 200 条 + `Show more steps` |
+| `evidence/u2-plain-text-no-block.png` | 纯文本轮无活动块（DOM 中无 `agent-flow`） |
+
+浏览器内断言：列表与时间线各 5 条 `[data-event-index]`；长 trace 首屏 200 条，点击 `Show more steps` 后 232 条且按钮消失；纯文本会话 `document.querySelector('[data-testid="agent-flow"]')` 为 null。
+
+状态：passed。
+
+## T013 运行态验收（U3/U4，SC-003/SC-004/SC-005/SC-006）
+
+命令与结果：
+
+```bash
+cd apps/screenpipe-app-tauri
+TZ=UTC bun run test:vitest components/chat lib/chat
+# exit 0；122 passed files；1223 passed tests；0 failed
+```
+
+覆盖 T012 标题映射（`lib/chat/__tests__/run-state-title.test.ts`，5 passed）与 T011 停止边界断言（`components/chat/standalone/composer-controls-row.test.tsx` 中 `keeps one row and disables input controls while streaming`：运行态 `data-run-state="running"`、附件/听写禁用、模型与占用可用、点击 `Stop reply` 只调用一次既有 `onStop`）。
+
+### U3 composer 控制行（SC-004/SC-005）
+
+浏览器 mock：`SCREENPIPE_WEB_PORT=1427 SCREENPIPE_I18N_MODE=cached bun run dev:web`，打开既有会话 `Cursor billing recovery`。
+
+| 证据 | 内容 |
+|---|---|
+| `evidence/u3-composer-1024.png` | 1024×820：附件、智能体选择、无占用环、听写、发送同一行，无横向滚动 |
+| `evidence/u3-composer-1440.png` | 1440×900：同一行布局，内容区加宽后仍无横向滚动 |
+
+DOM 断言（两种宽度）：
+
+- `[data-firstrun-target="composer-controls"]` 的 `scrollWidth === clientWidth`（1024px：733/733；1440px：901/901），`horizontalScroll: false`，行高 43px；控件为 `flex-nowrap`，没有第二排。
+- 本 mock 会话没有上下文快照：`[data-testid="usage-popover-trigger"]` 的 `textContent` 为空，`aria-label` 不含 `%`；页面正文既无 `0%` 也无任何 `%`，即不显示 0% 或估算值（SC-005）。
+- 运行态视觉未在浏览器 mock 中截取：mock 没有把会话强制置为 streaming 的钩子；运行态布局、禁用项与停止按钮由上述单测断言。真实 Provider 的中止/持久化边界未做端到端演练（not-run）；本次未修改 `handleStop → piAbort` 的既有停止语义。
+
+状态：passed（布局与无用量两项）；运行态中止的端到端演练 not-run。
+
+### U4 窗口标题（SC-003/SC-006）
+
+- 映射单测 `runStateTitle`：运行中 `Running · <title>`、无标题仅 `Running`、空闲恢复标题、`untitled` 视为无标题、中文标签可替换；5 passed。
+- `src-tauri/capabilities/main.json` 已包含 `core:window:allow-set-title`；前端在 `isStreaming`/会话标题变化时调用 `getCurrentWindow().setTitle()`，失败静默降级，卸载时恢复基线标题。
+- 原生标题自动验证：尝试 `PATH="/opt/homebrew/opt/rustup/bin:$PATH" bun run test:tauri window_title:: -- --nocapture`，exit 0，但 `running 0 tests`（1183 filtered out）——仓库没有名为 `window_title` 的原生测试，无法用该命令观察 NSWindow 标题。WebDriver 也不行：`tauri-plugin-webdriver-0.2.1/src/platform/executor.rs:161-162` 的 `get_title()` 执行的是 `document.title`，读不到原生窗口标题。人工录屏在当前无人值守会话中没有执行条件。
+
+SC-003 状态：blocked（自动命令不适用、WebDriver 不可观测、人工录屏不可用）。人工复核步骤：
+
+1. `cd apps/screenpipe-app-tauri && bun run dev:tauri` 启动真实应用。
+2. 打开已有会话，发送一个会触发工具调用的请求；在 Mission Control 或 ⌘Tab 中确认标题为「Running · <会话标题>」（中文界面为「进行中 · <会话标题>」）。
+3. 点击停止，确认 3 秒内标题恢复为会话标题；再切换会话，确认不残留运行前缀。
+
+SC-006 状态：passed（122 files / 1223 tests 全绿；新增标题映射覆盖）。
+
+## T014 新增文案本地化（FR-010）
+
+新增字典条目（`apps/screenpipe-app-tauri/scripts/i18n/catalogs/zh-CN.json`）：
+
+| 源文案 | 中文 |
+|---|---|
+| `Thinking` | 思考 |
+| `Exploring` | 探索 |
+| `Executing` | 执行 |
+| `Writing` | 撰写 |
+| `Tools used: {count}` | 已用工具：{count} |
+| `Show execution details` | 显示执行详情 |
+| `Hide execution details` | 隐藏执行详情 |
+| `Execution trace view` | 执行轨迹视图 |
+| `Show more steps` | 显示更多步骤 |
+| `Follow latest output` | 跟随最新输出 |
+
+`Stopped`、`List`、`Timeline`、`Failed`、`Running`、`Context usage, {percent}% full` 已有中文条目，直接复用。
+
+校验命令与结果：
+
+```bash
+cd apps/screenpipe-app-tauri
+SCREENPIPE_I18N_MODE=cached bun run i18n:prepare
+# exit 0
+# [i18n] zh-CN: frontend 5213/5433; native 353/353
+```
+
+从 `.localization/source/en.json` 取上述 10 条源文案的 id，逐一在 `lib/i18n/generated.json` 的 `translations["zh-CN"]` 中确认命中上表中文；`fallbacks["zh-CN"]` 对这 10 个 id 均为 `null`。
+
+浏览器 mock 双语核对（`SCREENPIPE_WEB_PORT=1427 SCREENPIPE_I18N_MODE=cached bun run dev:web`）：
+
+| URL 参数 | 断言 |
+|---|---|
+| `?mockLocalization=true&mockLocale=zh-CN` | 阶段芯片「思考探索执行撰写」；摘要「已用工具：3」「42s」；折叠头「显示执行详情」；展开后「隐藏执行详情」、tablist「执行轨迹视图」、「列表/时间线」；长 trace「显示更多步骤」；上滚出现「跟随最新输出」 |
+| `?mockLocalization=true&mockLocale=en-US` | 同一位置显示 `Thinking Exploring Executing Writing`、`Tools used: 3`、`Show/Hide execution details`、`Execution trace view`、`List/Timeline`、`Show more steps`、`Follow latest output` |
+
+证据：`evidence/u5-agent-flow-zh-CN.png`、`u5-agent-flow-zh-CN-expanded.png`、`u5-agent-flow-en.png`、`u5-long-trace-zh-CN.png`、`u5-long-trace-en.png`。
+
+状态：passed。
+
+## T015 规格与实现一致性审计
+
+审计范围：`specs/025-agent-execution-visibility/spec.md`、`plan.md`、`data-model.md`、`tasks.md` 与 `5781aaef2..HEAD` 的实现差异。
+
+### 三项硬约束
+
+```bash
+git diff --stat 5781aaef2..HEAD -- apps/screenpipe-app-tauri/src-tauri/src apps/screenpipe-app-tauri/lib/chat/types.ts
+# 无输出
+
+git diff --name-status 5781aaef2..HEAD -- apps/screenpipe-app-tauri/src-tauri
+# M apps/screenpipe-app-tauri/src-tauri/capabilities/main.json
+```
+
+- **无新增持久化字段**：Rust 侧只有 `capabilities/main.json` 增加 `core:window:allow-set-title`；`lib/chat/types.ts` 未改，无 store/DB/migration 变更。
+- **无新增模型调用**：新文件 `lib/chat/agent-flow.ts`、`lib/chat/run-state-title.ts` 与 `components/chat/agent-flow/*` 均未出现 `fetch(`、`invoke(`、`commands.`；阶段归并是纯函数。
+- **无事件协议变更**：`ContentBlock` 联合与 `ToolCall` 字段未改；`lib/dev/browser-tauri-mock.ts` 只给 mock 会话补 `contentBlocks` 夹具，不进入运行时代码路径。
+
+### 需求与证据对照
+
+| 需求 | 实现 | 证据 | 结论 |
+|---|---|---|---|
+| FR-001 | `message-content.tsx` 仅对非用户消息且 `toolCount > 0` 挂载 `AgentFlow` | U2 纯文本轮无 `agent-flow`；组件测试无工具不渲染 | 一致 |
+| FR-002 | `lib/chat/agent-flow.ts` 规则归并，固定四阶段词表 | 9 条纯逻辑测试 | 一致 |
+| FR-003 | `phase-chips.tsx` 按钮 + `aria-pressed` + 起始事件索引跳转 | 组件测试点击芯片断言滚动目标 | 一致 |
+| FR-004 | `trace-list` / `trace-timeline` 共用同一事件数组；200 条分页 | 双视图条数/文本一致；250 条夹具首屏 200 | 一致 |
+| FR-005 | `composer-controls-row.tsx` 一行 `flex-nowrap`，智能体/模型/推理/占用/发送同排 | 1024/1440 截图；800/900px DOM `scrollWidth === clientWidth` | 基本一致；显式优先级隐藏未实现（见残余风险） |
+| FR-006 | 运行态禁用附件/听写，保留智能体、模型与占用；发送变停止 | `composer-controls-row.test.tsx` 运行态断言；停止调用既有 `handleStop` | 控件行为一致；工具调用边界沿用既有 `piAbort`，未新增/未端到端演练 |
+| FR-007 | `run-state-title.ts` + 每窗口 `getCurrentWindow().setTitle()`，卸载恢复基线 | 5 条映射测试；`capabilities/main.json` 权限 | 映射一致；原生标题 blocked（U4） |
+| FR-008 | `contextUsagePercent` 整数百分比；无快照或无上限返回 `null` | 7 条 usage-popover 测试；浏览器无用量时无 `%` 文本 | 一致 |
+| FR-009 | `follow-bottom.tsx` + `agent-flow-scroll` 滚动监听 | 组件测试上滚出现、点击回底 | 一致 |
+| FR-010 | 10 条新文案进 `zh-CN.json`；既有 6 条复用 | i18n:prepare + 双语浏览器断言 | 一致 |
+
+### 文档修正与残余风险
+
+- `tasks.md` T008 原先写 `lib/chat/message-rendering.ts`，实际挂载点是 `components/chat/standalone/message-content.tsx`（`standalone-chat.tsx` 的消息渲染器）；已按实现更正任务文本，`plan.md` 的「standalone/*（消息渲染调用点）」本就一致。
+- FR-005 的「按优先级隐藏次要项」没有写成断点显式隐藏；当前是 `flex-nowrap + overflow-x-clip + 智能体选择器可收缩`。在支持的最小窗口 800×600（`src-tauri/src/window/show.rs:815`）下实测 6 个控件仍全部可见且无横向滚动；更窄或 ACP 额外控件同时出现时存在被裁切的风险，未验证。
+- FR-006 的停止边界没有新增代码；`handleStop → piAbort` 是既有路径，本切片只保证运行态按钮进入该路径。真实 Provider 中止与持久化不中断未做端到端演练（not-run）。
+- FR-007 的「按窗口维护 run-state 所有权」以每个窗口各自 `setTitle` 与其基线标题恢复实现，没有跨窗口所有权表；后台窗口不会改写前台窗口标题。切换会话时的实时复位未做端到端演练（not-run）。
+
+状态：passed（三项硬约束与需求映射核对完成）；文档已更正 1 处路径，残余风险如上。
+
+## T016 全量相关回归（SC-006）
+
+命令与结果：
+
+| 命令 | 退出码 | 结果 |
+|---|---|---|
+| `cd apps/screenpipe-app-tauri && bun run typecheck` | 0 | `tsc --noEmit` 无输出 |
+| `cd apps/screenpipe-app-tauri && TZ=UTC bun run test:vitest lib/chat components/chat` | 0 | 122 passed files；1223 passed tests；0 failed；0 skipped |
+
+与 T001 基线（119 files / 1202 tests）比对：
+
+- 文件数 +3：`lib/chat/__tests__/agent-flow.test.ts`、`lib/chat/__tests__/run-state-title.test.ts`、`components/chat/agent-flow/__tests__/agent-flow.test.tsx`。
+- 测试数 +21：三个新文件贡献 20（9 + 5 + 6），`composer-controls-row.test.tsx` 新增运行态断言 1。
+- `components/usage/usage-popover.test.tsx` 的整数百分比测试不在本命令范围（`components/usage`），已在 T010 单独执行：7 passed。
+- 无删除的测试文件或测试用例；无失败、无跳过。
+
+状态：passed。
+
+## T017 PR 准备
+
+not-run：用户未要求 PR 或 push，本轮只按授权把分支合并到 `Master-2`。PR 所需证据已分别落在 T009、T013、T016；若后续需要 PR，直接摘入即可。

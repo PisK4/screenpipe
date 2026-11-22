@@ -91,7 +91,7 @@ try {
     };
     const rid = await invoke("plugin:store|get_store", { path: "/Users/screenpipe/.screenpipe/store.bin" });
     const [settings] = await invoke("plugin:store|get", { rid, key: "settings" });
-    await invoke("plugin:store|set", { rid, key: "settings", value: { ...settings, showChatSuggestions: false, aiPresets: [{ id: "split-fixture", model: "gpt-4o-mini", provider: "openai", url: "http://127.0.0.1:9999", apiKey: "synthetic-browser-fixture", prompt: "", defaultPreset: true, maxContextChars: 128000 }, { id: "split-alternate", model: "gpt-4.1-mini", provider: "openai", url: "http://127.0.0.1:9999", apiKey: "synthetic-browser-fixture", prompt: "", defaultPreset: false, maxContextChars: 128000 }] } });
+    await invoke("plugin:store|set", { rid, key: "settings", value: { ...settings, showChatSuggestions: false, aiAgents: [{ id: "split-fixture", model: "gpt-4o-mini", provider: "openai", url: "http://127.0.0.1:9999", apiKey: "synthetic-browser-fixture", prompt: "", defaultAgent: true, maxContextChars: 128000 }, { id: "split-alternate", model: "gpt-4.1-mini", provider: "openai", url: "http://127.0.0.1:9999", apiKey: "synthetic-browser-fixture", prompt: "", defaultAgent: false, maxContextChars: 128000 }] } });
   });
   await page.getByRole("button", { name: /Investigate audio device switching/ }).first().click();
   await page.getByRole("tab", { name: "Investigate audio device switching", exact: true }).waitFor();

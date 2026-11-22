@@ -117,7 +117,7 @@ const waitForTestId = async (testId: string, timeout = 20_000) => {
  * and dev hardware the slide is filtered out of `visibleOrder` entirely and
  * `set_onboarding_step("timeline")` resolves to a different slide — which
  * reads as a spec bug rather than a hidden slide. Writing the tier straight to
- * store.bin is the same seam first-run-ai-summary.spec.ts uses for presets.
+ * store.bin is the same seam first-run-ai-summary.spec.ts uses for agents.
  */
 const seedLowDeviceTier = async () => {
   const storePath = join(E2E_DATA_DIR, "store.bin");

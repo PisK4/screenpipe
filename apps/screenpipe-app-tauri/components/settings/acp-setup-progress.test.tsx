@@ -9,7 +9,7 @@ import { AcpSetupProgress } from "./acp-setup-progress";
 
 afterEach(cleanup);
 
-describe("ACP preset setup progress", () => {
+describe("ACP agent setup progress", () => {
   it("shows all three real cold-start stages without inventing a percentage", () => {
     render(
       <AcpSetupProgress

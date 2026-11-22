@@ -361,7 +361,7 @@ describe("tauriFetchWithDeadline", () => {
   }, 20_000);
 
   it("still cancels when the caller aborts after the headers arrived", async () => {
-    // ai-presets aborts the previous diagnostics run mid-read. Before the body
+    // ai-agents aborts the previous diagnostics run mid-read. Before the body
     // phase was covered, the wrapper detached the caller's listener as soon as
     // the fetch promise settled, so this cancelled nothing and the Rust body
     // resource stayed alive.
@@ -394,7 +394,7 @@ describe("tauriFetchWithDeadline", () => {
     // `plugin:http|fetch_cancel_body` and releases the Rust body resource. A
     // wrapper whose `cancel` only clears its own timer (no
     // `reader.cancel(reason)`) leaks one FetchRequest for every abandoned read —
-    // ai-presets' cancel-on-restart, every abandoned diagnostics run.
+    // ai-agents' cancel-on-restart, every abandoned diagnostics run.
     expect(peer.bodyCancelled).toBe(true);
     expect(res.bodyUsed || res.body!.locked).toBe(true);
   });
@@ -473,7 +473,7 @@ describe("tauriFetchWithDeadline", () => {
 
   it("keeps the response url on a clone", async () => {
     // A constructed Response reads `url === ""`, and `clone()` does not carry an
-    // own property across. ai-presets clones a wrapper response on its non-ok
+    // own property across. ai-agents clones a wrapper response on its non-ok
     // diagnostics path, so losing it there is a live shape, not a hypothetical.
     mocks.fetch.mockImplementation(async () => {
       const res = new Response("{\"error\":\"nope\"}", { status: 500 });

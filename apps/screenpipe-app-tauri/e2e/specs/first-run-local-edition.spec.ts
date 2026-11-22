@@ -251,7 +251,7 @@ const waitForSlideVisible = async (testId: string) => {
 
   it("sends local Chat only to the user-selected provider", async () => {
     await harness.initialize();
-    await harness.configureAppPreset();
+    await harness.configureAppAgent();
     await openHomeWindow();
     const homeNav = await $('[data-testid="nav-home"]');
     await homeNav.waitForDisplayed({ timeout: t(15_000) });

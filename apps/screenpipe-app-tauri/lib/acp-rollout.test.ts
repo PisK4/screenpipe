@@ -6,11 +6,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  filterAcpPresets,
+  filterAcpAgents,
   useAcpRolloutEnabled,
   useSelectableAcpAdapters,
 } from "./acp-rollout";
-import { SELECTABLE_ACP_ADAPTERS } from "./utils/preset-appearance";
+import { SELECTABLE_ACP_ADAPTERS } from "./utils/agent-appearance";
 
 /**
  * Every surface that can put a user on an ACP provider. 本地版取消远端 flag 后
@@ -18,12 +18,12 @@ import { SELECTABLE_ACP_ADAPTERS } from "./utils/preset-appearance";
  * 都会再次造成漂移（历史上 ACP UI 曾漏掉门控）。
  */
 const ACP_ENTRY_POINTS = [
-  // Chat: filters ACP presets out of the composer.
+  // Chat: filters ACP agents out of the composer.
   "components/standalone-chat.tsx",
-  // Settings → AI presets: the "Coding agent" provider tile.
-  "components/settings/ai-presets.tsx",
-  // Rewind preset selector: a second provider picker.
-  "components/rewind/ai-presets-selector.tsx",
+  // Settings → AI agents: the "Coding agent" provider tile.
+  "components/settings/agents.tsx",
+  // Rewind agent selector: a second provider picker.
+  "components/rewind/agents-selector.tsx",
   // Meeting summary model picker.
   "components/meeting-notes/note-view.tsx",
 ];
@@ -38,16 +38,16 @@ describe("ACP visibility is resolved in one place", () => {
     ).toContain("acp-rollout");
     expect(source).toContain("useAcpRolloutEnabled");
     expect(
-      source.includes("acpEnabled") || source.includes("filterAcpPresets"),
+      source.includes("acpEnabled") || source.includes("filterAcpAgents"),
       `${relPath} imports the gate but never applies it`,
     ).toBe(true);
   });
 
-  it("keeps ACP out of the default presets every user is seeded with", () => {
+  it("keeps ACP out of the default agents every user is seeded with", () => {
     const settings = readFileSync(join(__dirname, "hooks", "use-settings.tsx"), "utf8");
     const defaults = settings.slice(
-      settings.indexOf("function makeDefaultPresets"),
-      settings.indexOf("function makeDefaultPresets") + 3000,
+      settings.indexOf("function makeDefaultAgents"),
+      settings.indexOf("function makeDefaultAgents") + 3000,
     );
     expect(defaults).not.toContain('provider: "acp"');
   });
@@ -61,13 +61,13 @@ describe("ACP rollout", () => {
     );
   });
 
-  it("hides ACP presets only when the caller passes an explicit false", () => {
-    const presets = [
+  it("hides ACP agents only when the caller passes an explicit false", () => {
+    const agents = [
       { id: "hosted", provider: "screenpipe-cloud" },
       { id: "claude-code", provider: "acp" },
     ];
 
-    expect(filterAcpPresets(presets, false)).toEqual([presets[0]]);
-    expect(filterAcpPresets(presets, true)).toEqual(presets);
+    expect(filterAcpAgents(agents, false)).toEqual([agents[0]]);
+    expect(filterAcpAgents(agents, true)).toEqual(agents);
   });
 });

@@ -17,6 +17,7 @@ import {
   CalendarClock,
   ListTree,
   ArrowLeft,
+  Bot,
 } from "lucide-react";
 import { emit } from "@tauri-apps/api/event";
 import {
@@ -67,6 +68,7 @@ import { MeetingNotesSection } from "@/components/meeting-notes";
 import { StandaloneChat } from "@/components/standalone-chat";
 import { ChatSidebar } from "@/components/chat-sidebar";
 import { ChatHistoryView } from "@/components/chat/chat-history-view";
+import { AgentRolesSection } from "@/components/agent-roles/agent-roles-section";
 import { mountPiEventRouter } from "@/lib/stores/pi-event-router";
 import { mountPipeRunRecorder } from "@/lib/events/pipe-run-recorder";
 import { mountPipeWatchWriter } from "@/lib/events/pipe-watch-writer";
@@ -84,7 +86,7 @@ import { listen } from "@tauri-apps/api/event";
 import { useSettings } from "@/lib/hooks/use-settings";
 import { useHealthCheck } from "@/lib/hooks/use-health-check";
 import { useRunningPipes } from "@/lib/hooks/use-running-pipes";
-import { commands } from "@/lib/utils/tauri";
+import { commands, type AIAgent } from "@/lib/utils/tauri";
 import { getE2eSeedFlags } from "@/lib/e2e/native";
 import { shouldAcceptTitleSource } from "@/lib/utils/chat-title";
 import {
@@ -128,7 +130,7 @@ import { useGT } from "gt-react";
 import { useUiLocale as useLocale } from "@/lib/i18n/provider";
 
 
-type MainSection = "home" | "timeline" | "activity" | "brain" | "pipes" | "connections" | "meetings" | "help";
+type MainSection = "home" | "agents" | "timeline" | "activity" | "brain" | "pipes" | "connections" | "meetings" | "help";
 type ConnectionFocusRequest = {
   id: string | null;
   category: string | null;
@@ -138,7 +140,7 @@ type ConnectionFocusRequest = {
 
 // All valid URL sections for the home page
 const ALL_SECTIONS = [
-  "home", "timeline", "activity", "pipes", "help", "brain", "connections", "meetings", "history",
+  "home", "agents", "timeline", "activity", "pipes", "help", "brain", "connections", "meetings", "history",
   "feedback", // backwards compat → maps to "help"
   "memories", // backwards compat → maps to "brain"
   "artifacts", // backwards compat → maps to "brain"
@@ -344,6 +346,16 @@ function HomeContent() {
     store.actions.setCurrent(id);
     void emit("chat-load-conversation", { conversationId: id });
   }, [setActiveSection, uiLanguage]);
+
+  // 从智能体页发起：新对话不继承上一个会话的绑定，先切回 Chat 再指定智能体。
+  const startAgentChat = useCallback(
+    (agent: AIAgent) => {
+      setActiveSection("home");
+      startNewChat();
+      void emit("chat-start-with-agent", { agentId: agent.id });
+    },
+    [setActiveSection, startNewChat],
+  );
 
   // Redirect settings sections to the standalone settings page
   useEffect(() => {
@@ -1038,6 +1050,13 @@ function HomeContent() {
             </div>
           </div>
         );
+      case "agents":
+        return (
+          <AgentRolesSection
+            onStartChat={startAgentChat}
+            onOpenConversation={selectChatConversation}
+          />
+        );
       case "activity":
         return (
           <ActivityLedger
@@ -1099,6 +1118,7 @@ function HomeContent() {
     // Each click allocates a new session id (empty rows are not reused — that
     // felt like opening an old recent).
     home: { label: ui("Chat"), icon: <Plus className="h-3.5 w-3.5" /> },
+    agents: { label: ui("Agents"), icon: <Bot className="h-3.5 w-3.5" /> },
     meetings: { label: ui("Meetings"), icon: <CalendarClock className="h-3.5 w-3.5" /> },
     timeline: { label: ui("Timeline"), icon: <MonitorPlay className="h-3.5 w-3.5" /> },
     activity: { label: ui("Activity"), icon: <ListTree className="h-3.5 w-3.5" /> },

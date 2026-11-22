@@ -5,7 +5,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import type { AcpAdapterInfo } from "@/lib/utils/preset-appearance";
+import type { AcpAdapterInfo } from "@/lib/utils/agent-appearance";
 import { AIProviderChoices } from "./ai-provider-choices";
 
 const adapters: AcpAdapterInfo[] = [
@@ -13,21 +13,21 @@ const adapters: AcpAdapterInfo[] = [
     id: "codex-acp",
     name: "Codex",
     imageSrc: "/images/codex.svg",
-    presetName: "codex",
+    agentName: "codex",
     description: "Use Codex.",
   },
   {
     id: "claude-acp",
     name: "Claude Code",
     imageSrc: "/images/claude-ai.svg",
-    presetName: "claude code",
+    agentName: "claude code",
     description: "Use Claude Code.",
   },
   {
     id: "cursor",
     name: "Cursor",
     imageSrc: "/images/cursor.png",
-    presetName: "cursor",
+    agentName: "cursor",
     description: "Use Cursor.",
   },
   {
@@ -35,14 +35,14 @@ const adapters: AcpAdapterInfo[] = [
     name: "GitHub Copilot",
     imageSrc: "/images/acp/github-copilot-cli.svg",
     invertInDark: true,
-    presetName: "github copilot",
+    agentName: "github copilot",
     description: "Use GitHub Copilot.",
   },
   {
     id: "pi-acp",
     name: "Pi",
     imageSrc: "/images/pi.svg",
-    presetName: "pi",
+    agentName: "pi",
     description: "Use Pi.",
   },
 ];
@@ -51,7 +51,7 @@ const customAdapter: AcpAdapterInfo = {
   id: "custom",
   name: "Agent command",
   imageSrc: "/images/custom.png",
-  presetName: "acp agent",
+  agentName: "acp agent",
   description: "Use a command.",
 };
 
@@ -184,7 +184,7 @@ describe("AIProviderChoices", () => {
     expect(customChoice).toHaveFocus();
   });
 
-  it("opens the model section when editing a direct-model preset", () => {
+  it("opens the model section when editing a direct-model agent", () => {
     render(
       <AIProviderChoices
         selectedProvider="openai-chatgpt"

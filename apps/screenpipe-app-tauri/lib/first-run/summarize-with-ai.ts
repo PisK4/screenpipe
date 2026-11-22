@@ -10,12 +10,12 @@ import { INTERNAL_TITLE_PREFIX } from "@/lib/utils/internal-session";
 import {
   commands,
   type AIConnection,
-  type AIPreset,
+  type AIAgent,
   type PiProviderConfig,
 } from "@/lib/utils/tauri";
 import {
-  buildPiProviderConfigFromPreset,
-  PresetConnectionError,
+  buildPiProviderConfigFromAgent,
+  AgentConnectionError,
 } from "@/lib/ai/resolve-connection";
 
 import type { ActivitySnapshot } from "./learning-window";
@@ -184,31 +184,31 @@ export function validateSummaryCandidate(
 }
 
 function buildProviderConfig(
-  preset: AIPreset,
+  agent: AIAgent,
   connections: AIConnection[],
 ): PiProviderConfig {
-  // ACP preset 走 agent 自身后端，不经过连接解析。
-  if (preset.provider === "acp") {
+  // ACP agent 走 agent 自身后端，不经过连接解析。
+  if (agent.provider === "acp") {
     return {
       backend: "acp",
-      acpAgent: preset.acpAgent ?? null,
-      provider: preset.provider,
-      url: preset.url || "",
-      model: preset.model || preset.acpAgent?.id || "",
-      apiKey: ("apiKey" in preset ? (preset.apiKey as string) : null) || null,
-      maxContextChars: preset.maxContextChars,
+      acpAgent: agent.acpAgent ?? null,
+      provider: agent.provider,
+      url: agent.url || "",
+      model: agent.model || agent.acpAgent?.id || "",
+      apiKey: ("apiKey" in agent ? (agent.apiKey as string) : null) || null,
+      maxContextChars: agent.maxContextChars,
       systemPrompt: null,
     };
   }
-  return buildPiProviderConfigFromPreset(preset, connections, {
+  return buildPiProviderConfigFromAgent(agent, connections, {
     systemPrompt: null,
   });
 }
 
 /**
- * Write the first-run summary with the user's own AI preset.
+ * Write the first-run summary with the user's own AI agent.
  *
- * Runs through the user's selected AI preset in a dedicated agent session.
+ * Runs through the user's selected AI agent in a dedicated agent session.
  * The session never lands in the sidebar or disturbs an open chat. There is
  * deliberately no wall-clock cutoff: the visible writing state owns the wait,
  * while only an actual agent result or error decides the outcome.
@@ -217,8 +217,8 @@ export async function summarizeFirstRunWithAi(
   activity: ActivitySnapshot,
   options: {
     elapsedMs: number;
-    preset: AIPreset | null | undefined;
-    /** preset 只通过 connectionId 引用连接；调用方传入当前设置里的集合。 */
+    agent: AIAgent | null | undefined;
+    /** agent 只通过 connectionId 引用连接；调用方传入当前设置里的集合。 */
     connections: AIConnection[];
     userToken?: string | null;
     /** Called with the decline reason when the model does not write the
@@ -229,11 +229,11 @@ export async function summarizeFirstRunWithAi(
     onFallback?: (reason: string) => void;
   },
 ): Promise<string | null> {
-  const { preset } = options;
+  const { agent } = options;
   const decline = (reason: string): null => {
     console.warn("[first-run] summary fell back to deterministic", {
       reason,
-      provider: preset?.provider ?? "none",
+      provider: agent?.provider ?? "none",
     });
     // Reason only. The summary text and the observations behind it never leave
     // the machine through this path.
@@ -241,13 +241,13 @@ export async function summarizeFirstRunWithAi(
     return null;
   };
 
-  if (!preset) return decline("no_preset");
-  // A hosted preset without a signed-in token cannot authenticate. Real
+  if (!agent) return decline("no_agent");
+  // A hosted agent without a signed-in token cannot authenticate. Real
   // onboarding signs in on its first slide, so this is mostly a dev-skip or
   // signed-out state — but it is the single likeliest cause of a silent
   // fallback, so say so rather than failing deep inside the session.
-  if (preset.provider === "screenpipe-cloud" && !options.userToken) {
-    return decline("cloud_preset_without_token");
+  if (agent.provider === "screenpipe-cloud" && !options.userToken) {
+    return decline("cloud_agent_without_token");
   }
 
   const facts = buildActivityFacts(activity, options.elapsedMs);
@@ -256,10 +256,10 @@ export async function summarizeFirstRunWithAi(
   // 连接解析失败时给出具体原因，而不是笼统的 threw。
   let providerConfig: PiProviderConfig;
   try {
-    providerConfig = buildProviderConfig(preset, options.connections);
+    providerConfig = buildProviderConfig(agent, options.connections);
   } catch (error) {
     return decline(
-      error instanceof PresetConnectionError
+      error instanceof AgentConnectionError
         ? `connection_${error.code}`
         : "provider_config_failed",
     );
@@ -269,7 +269,7 @@ export async function summarizeFirstRunWithAi(
     void commands
       .writeBrowserLog(
         "info",
-        `[first-run] agent stage=${stage} provider=${preset.provider}`,
+        `[first-run] agent stage=${stage} provider=${agent.provider}`,
       )
       .catch(() => {});
   };

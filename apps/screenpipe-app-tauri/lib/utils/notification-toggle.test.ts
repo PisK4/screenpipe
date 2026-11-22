@@ -125,7 +125,7 @@ describe("toggleNotificationInContent — disable notifications", () => {
     expect(matches?.length).toBe(1);
   });
 
-  it("converts preset permissions to rules format", () => {
+  it("converts agent permissions to rules format", () => {
     const input = "---\npermissions: reader\n---\n\n# My Pipe";
     const result = toggleNotificationInContent(input, false);
     expect(result).not.toContain("permissions: reader");
@@ -254,7 +254,7 @@ describe("round-trip: disable then enable", () => {
       input: "---\nschedule: every 30m\nenabled: true\n---\n\n# My Pipe\n\nDo stuff.",
     },
     {
-      name: "pipe with preset permissions",
+      name: "pipe with agent permissions",
       input: "---\nschedule: every 1h\npermissions: reader\n---\n\n# My Pipe",
     },
     {
@@ -268,9 +268,9 @@ describe("round-trip: disable then enable", () => {
         "---\npermissions:\n  deny:\n    - Api(POST /search)\n---\n\n# My Pipe",
     },
     {
-      name: "pipe with connections and preset",
+      name: "pipe with connections and agent",
       input:
-        "---\nschedule: '*/30 15-23,0-3 * * *'\nenabled: true\npreset:\n  - screenpipe-cloud\nconnections:\n  - obsidian\nhistory: false\npermissions:\n---\n\nSync screenpipe activity to an Obsidian vault",
+        "---\nschedule: '*/30 15-23,0-3 * * *'\nenabled: true\nagent:\n  - screenpipe-cloud\nconnections:\n  - obsidian\nhistory: false\npermissions:\n---\n\nSync screenpipe activity to an Obsidian vault",
     },
     {
       name: "pipe with empty permissions block",
@@ -352,11 +352,11 @@ describe("edge cases", () => {
     expect(isNotificationsDenied(content)).toBe(false);
   });
 
-  it("handles pipe with connections, preset, history, empty permissions", () => {
+  it("handles pipe with connections, agent, history, empty permissions", () => {
     const input = `---
 schedule: '*/30 15-23,0-3 * * *'
 enabled: true
-preset:
+agent:
   - screenpipe-cloud
 connections:
   - obsidian

@@ -59,7 +59,7 @@ let subagentSession = "";
 let metadataSession = "";
 let repeatedToolsSession = "";
 let resumeSession = "";
-let orphanedPresetSession = "";
+let orphanedAgentSession = "";
 let treeMarkerPrefix = "";
 let treeMarkerToken = "";
 
@@ -77,7 +77,7 @@ function resetRunIdentifiers(): void {
   metadataSession = randomUUID();
   repeatedToolsSession = randomUUID();
   resumeSession = randomUUID();
-  orphanedPresetSession = randomUUID();
+  orphanedAgentSession = randomUUID();
   treeMarkerPrefix = path.join(os.tmpdir(), `screenpipe-acp-process-${treeSession}`);
   treeMarkerToken = randomUUID();
 }
@@ -577,9 +577,9 @@ describe("ACP backend", function () {
     await navAi.waitForExist({ timeout: t(10_000) });
     await navAi.click();
 
-    const createPreset = await $('button*=Create Preset');
-    const createFirstPreset = await $('button*=Create Your First Preset');
-    const createButton = (await createPreset.isExisting()) ? createPreset : createFirstPreset;
+    const createAgent = await $('button*=Create Agent');
+    const createFirstAgent = await $('button*=Create Your First Agent');
+    const createButton = (await createAgent.isExisting()) ? createAgent : createFirstAgent;
     await createButton.waitForExist({ timeout: t(10_000) });
     await createButton.click();
 
@@ -1158,16 +1158,16 @@ describe("ACP backend", function () {
     expect(info.running).toBe(false);
   });
 
-  it("refuses a coding-agent preset that lost its ACP backend instead of charging the cloud", async () => {
-    // The exact shape an ACP-unaware build leaves behind: the preset still
+  it("refuses a coding agent that lost its ACP backend instead of charging the cloud", async () => {
+    // The exact shape an ACP-unaware build leaves behind: the agent still
     // names its agent in `model`, but `backend`/`acpAgent` are gone, so this
     // lands on the raw-Pi spawn path. That path used to answer an unmapped
     // provider with "screenpipe", which sent the agent id to the gateway as a
     // model name; the resulting 403 was rendered as "upgrade to Screenpipe
     // Business" on accounts that already held the plan.
     const startupError = await invokeOrThrow<string>("plugin:e2e|capture_pi_start_error", {
-      sessionId: orphanedPresetSession,
-      projectDir: path.join(os.tmpdir(), `screenpipe-acp-e2e-${orphanedPresetSession}`),
+      sessionId: orphanedAgentSession,
+      projectDir: path.join(os.tmpdir(), `screenpipe-acp-e2e-${orphanedAgentSession}`),
       providerConfig: {
         provider: "acp",
         url: "",
@@ -1183,7 +1183,7 @@ describe("ACP backend", function () {
     // Nothing may be left running: the old behaviour spawned a real Pi child
     // pointed at the cloud gateway.
     const info = await invokeOrThrow<{ running: boolean }>("pi_info", {
-      sessionId: orphanedPresetSession,
+      sessionId: orphanedAgentSession,
     });
     expect(info.running).toBe(false);
   });

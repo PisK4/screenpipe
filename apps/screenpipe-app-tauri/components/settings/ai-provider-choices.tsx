@@ -8,9 +8,9 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import type { AcpAdapterInfo } from "@/lib/utils/preset-appearance";
-import { isGeminiPreset, type AIProviderChoice } from "@/lib/utils/gemini-preset";
-import type { AIPreset } from "@/lib/utils/tauri";
+import type { AcpAdapterInfo } from "@/lib/utils/agent-appearance";
+import { isGeminiAgent, type AIProviderChoice } from "@/lib/utils/gemini-agent";
+import type { AIAgent } from "@/lib/utils/tauri";
 import { useGT } from "gt-react";
 
 
@@ -91,7 +91,7 @@ export function AIProviderCard({
 }
 
 interface AIProviderChoicesProps {
-  selectedProvider?: AIPreset["provider"];
+  selectedProvider?: AIAgent["provider"];
   selectedUrl?: string;
   selectedAcpAgentId?: string | null;
   showScreenpipeCloud: boolean;
@@ -119,7 +119,7 @@ export function AIProviderChoices({
 }: AIProviderChoicesProps) {
 
   const ui = useGT();
-  const geminiSelected = isGeminiPreset({ provider: selectedProvider, url: selectedUrl });
+  const geminiSelected = isGeminiAgent({ provider: selectedProvider, url: selectedUrl });
   const advancedSelected =
     selectedProvider === "custom" ||
     selectedProvider === "openai-chatgpt" ||

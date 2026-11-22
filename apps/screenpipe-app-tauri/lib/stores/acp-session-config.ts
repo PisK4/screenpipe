@@ -120,7 +120,7 @@ export function hasAcpPermissionModes(
 interface AcpSessionConfigState {
   sessions: Record<string, AcpSessionConfig>;
   /** Last advertisement seen per adapter id, kept across sessions (and app
-   *  restarts via localStorage) so the preset editors can offer model/mode
+   *  restarts via localStorage) so the agent editors can offer model/mode
    *  defaults without a live session. */
   byAgent: Record<string, AcpSessionConfig>;
   setFromEvent: (sessionId: string, event: unknown) => void;

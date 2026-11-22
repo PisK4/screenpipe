@@ -31,8 +31,8 @@ type WarmupInput = {
   enabled: boolean;
   sessionId: string;
   provider?: string;
-  presetId?: string;
   agentId?: string;
+  acpAgentId?: string;
   running: boolean;
   startInFlight: boolean;
   alreadyAttempted: string | null;
@@ -41,17 +41,17 @@ type WarmupInput = {
 /** Mirrors the guard chain at the top of the hook's effect. */
 function shouldWarm(input: WarmupInput): boolean {
   if (!input.enabled) return false;
-  if (input.provider !== "acp" || !input.presetId || !input.agentId) return false;
+  if (input.provider !== "acp" || !input.agentId || !input.acpAgentId) return false;
   if (input.running || input.startInFlight) return false;
-  return input.alreadyAttempted !== `${input.sessionId}:${input.presetId}:${input.agentId}`;
+  return input.alreadyAttempted !== `${input.sessionId}:${input.agentId}:${input.acpAgentId}`;
 }
 
 const base: WarmupInput = {
   enabled: true,
   sessionId: "chat-a",
   provider: "acp",
-  presetId: "p1",
-  agentId: "codex-acp",
+  agentId: "p1",
+  acpAgentId: "codex-acp",
   running: false,
   startInFlight: false,
   alreadyAttempted: null,
@@ -88,16 +88,16 @@ describe("ACP warmup fires exactly when it should", () => {
     expect(shouldWarm({ ...base, alreadyAttempted: "chat-a:p1:codex-acp" })).toBe(false);
   });
 
-  it("warms again when the user switches to a different agent", () => {
-    expect(shouldWarm({ ...base, agentId: "claude-acp", alreadyAttempted: "chat-a:p1:codex-acp" })).toBe(true);
+  it("warms again when the user switches to a different ACP agent", () => {
+    expect(shouldWarm({ ...base, acpAgentId: "claude-acp", alreadyAttempted: "chat-a:p1:codex-acp" })).toBe(true);
   });
 
-  it("warms again for the same agent under a different preset", () => {
-    // A second preset can carry different args/env, so it is a distinct launch.
-    expect(shouldWarm({ ...base, presetId: "p2", alreadyAttempted: "chat-a:p1:codex-acp" })).toBe(true);
+  it("warms again for the same ACP agent under a different AI agent", () => {
+    // A second agent can carry different args/env, so it is a distinct launch.
+    expect(shouldWarm({ ...base, agentId: "p2", alreadyAttempted: "chat-a:p1:codex-acp" })).toBe(true);
   });
 
-  it("warms the same preset separately for a different conversation", () => {
+  it("warms the same agent separately for a different conversation", () => {
     expect(
       shouldWarm({
         ...base,
@@ -109,7 +109,7 @@ describe("ACP warmup fires exactly when it should", () => {
 
   it("needs a resolved agent id before spawning anything", () => {
     expect(shouldWarm({ ...base, agentId: undefined })).toBe(false);
-    expect(shouldWarm({ ...base, presetId: undefined })).toBe(false);
+    expect(shouldWarm({ ...base, acpAgentId: undefined })).toBe(false);
   });
 
   it("keeps the start guard until the ACP handshake call resolves", async () => {
@@ -124,7 +124,7 @@ describe("ACP warmup fires exactly when it should", () => {
     const piStartInFlightRef = { current: false };
     const piSessionIdRef = { current: "chat-a" };
     const setPiStarting = vi.fn();
-    const activePreset = {
+    const activeAgent = {
       id: "p1",
       provider: "acp",
       acpAgent: { id: "github-copilot-cli" },
@@ -134,7 +134,7 @@ describe("ACP warmup fires exactly when it should", () => {
       ({ piInfo }) =>
         useAcpWarmup({
           enabled: true,
-          activePreset,
+          activeAgent,
           piInfo: piInfo as any,
           piStartInFlightRef,
           piSessionIdRef,
@@ -192,7 +192,7 @@ describe("ACP warmup fires exactly when it should", () => {
     const piSessionIdRef = { current: "first-chat" };
     const options = {
       enabled: true,
-      activePreset: { id: `declined-${outcome}`, provider: "acp", acpAgent: { id: "claude-acp" } } as any,
+      activeAgent: { id: `declined-${outcome}`, provider: "acp", acpAgent: { id: "claude-acp" } } as any,
       piInfo: null,
       piStartInFlightRef: { current: false },
       piSessionIdRef,
@@ -222,7 +222,7 @@ describe("ACP warmup fires exactly when it should", () => {
     const piSessionIdRef = { current: "first-ready-chat" };
     const options = {
       enabled: true,
-      activePreset: { id: "ready-preset", provider: "acp", acpAgent: { id: "claude-acp" } } as any,
+      activeAgent: { id: "ready-agent", provider: "acp", acpAgent: { id: "claude-acp" } } as any,
       piInfo: null,
       piStartInFlightRef: { current: false },
       piSessionIdRef,

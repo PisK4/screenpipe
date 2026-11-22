@@ -144,7 +144,7 @@ describe("chat native steering continuation", function () {
     await waitForAppReady();
     await openHomeWindow();
     await piConversation.initialize();
-    await piConversation.configureAppPreset();
+    await piConversation.configureAppAgent();
     await loadConversation(updatedAt);
   });
 

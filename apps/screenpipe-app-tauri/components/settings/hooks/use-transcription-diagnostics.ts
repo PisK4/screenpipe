@@ -73,7 +73,7 @@ export function useTranscriptionDiagnostics(opts: {
     // Native HTTP, never the webview's fetch: transcription servers are APIs
     // and rarely send CORS headers, so a browser fetch from the tauri origin
     // throws even when the server is up — the production path is reqwest and
-    // is not subject to CORS either. Same fix as ai-presets diagnostics.
+    // is not subject to CORS either. Same fix as ai-agents diagnostics.
     const probe = (url: string, init?: RequestInit) =>
       tauriFetchWithDeadline(
         url,

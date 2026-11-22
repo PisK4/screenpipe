@@ -3,9 +3,9 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Sparkles } from "lucide-react";
-import { AIPresetsSelector } from "@/components/rewind/ai-presets-selector";
+import { AgentsSelector } from "@/components/rewind/agents-selector";
 import { workflowModelPreference } from "@/lib/workflows/model-choice";
-import { supportsWorkflowPreset } from "@/lib/workflows/model-provider";
+import { supportsWorkflowAgent } from "@/lib/workflows/model-provider";
 import type {
   WorkflowModelMode,
   WorkflowModelPreference,
@@ -60,16 +60,16 @@ export function WorkflowModelSelector({
   }
   return (
     <div className="flex flex-col gap-1">
-      <AIPresetsSelector
+      <AgentsSelector
         compact
         containerClassName="w-auto"
         triggerClassName="max-w-[240px]"
         triggerAriaLabel="Workflows AI"
-        allowAgentPresets={false}
+        allowAcpAgents={false}
         shortcutKey=""
         disabled={busy}
-        presetFilter={supportsWorkflowPreset}
-        controlledPresetId={mode?.startsWith("preset:") ? mode.slice(7) : null}
+        agentFilter={supportsWorkflowAgent}
+        controlledAgentId={mode?.startsWith("agent:") ? mode.slice(6) : null}
         selectionLabel={
           busy ? (
             "Saving…"
@@ -84,12 +84,12 @@ export function WorkflowModelSelector({
             </span>
           ) : undefined
         }
-        onControlledSelect={(preset) => {
-          if (preset && supportsWorkflowPreset(preset))
-            void choose(`preset:${preset.id}`);
+        onControlledSelect={(agent) => {
+          if (agent && supportsWorkflowAgent(agent))
+            void choose(`agent:${agent.id}`);
           else
             setError(
-              "This agent is not supported by Workflows. Choose a model preset.",
+              "This agent is not supported by Workflows. Choose a model agent.",
             );
         }}
         builtinOptions={[
@@ -105,7 +105,7 @@ export function WorkflowModelSelector({
         popoverFooter={
           <div className="space-y-2 text-xs text-muted-foreground">
             <p>
-              Applies to new chats and workflow updates. Custom presets use your
+              Applies to new chats and workflow updates. Custom agents use your
               configured provider.
             </p>
             {mode === "private" && (

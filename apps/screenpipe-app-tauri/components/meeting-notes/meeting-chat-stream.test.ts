@@ -155,7 +155,7 @@ describe("tool allowlist", () => {
     expect(isAllowedMeetingChatTool("bash")).toBe(false);
   });
 
-  // The rail was dead on every ACP preset: those agents report MCP tools as
+  // The rail was dead on every ACP agent: those agents report MCP tools as
   // `mcp__<server>__<tool>` and underscore the bundled server's names, so even
   // the allowlisted tool failed the check and killed the turn on its first call.
   it("recognizes an allowed tool under every backend's spelling", () => {

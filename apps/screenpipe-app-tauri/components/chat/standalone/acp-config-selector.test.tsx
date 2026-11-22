@@ -6,7 +6,7 @@
  * The composer button is the only place the running model is visible before you
  * hit send. A bare "config" label hid it, so these tests pin that the trigger
  * names the *selected* model — live session value once a session exists, saved
- * preset default before that — and never drifts from what the dropdown shows.
+ * agent default before that — and never drifts from what the dropdown shows.
  */
 
 import React from "react";
@@ -22,7 +22,7 @@ import {
 import { AcpConfigSelector } from "./acp-config-selector";
 import { Toaster } from "@/components/ui/toaster";
 import { useAcpSessionConfig } from "@/lib/stores/acp-session-config";
-import type { AIPreset } from "@/lib/utils/tauri";
+import type { AIAgent } from "@/lib/utils/tauri";
 
 const mocks = vi.hoisted(() => ({
   setConfigOption: vi.fn(),
@@ -66,11 +66,11 @@ function seedSession(options: unknown[], modes: unknown = null) {
   });
 }
 
-function presetWith(
+function agentWith(
   config: Record<string, string>,
   id = "claude-acp",
-): AIPreset {
-  return { acpAgent: { id, config } } as unknown as AIPreset;
+): AIAgent {
+  return { acpAgent: { id, config } } as unknown as AIAgent;
 }
 
 afterEach(() => {
@@ -170,9 +170,9 @@ describe("ACP config trigger", () => {
     );
   });
 
-  it("shows the saved preset default before a live session advertises", () => {
+  it("shows the saved agent default before a live session advertises", () => {
     // No live advertisement yet (fresh chat): the cached adapter config carries
-    // the choices, and the user's saved preset default is the chosen value.
+    // the choices, and the user's saved agent default is the chosen value.
     useAcpSessionConfig.setState({
       sessions: { [SESSION]: { options: [], modes: null } as never },
       byAgent: { "claude-acp": { options: [modelOption("sonnet")], modes: null } as never },
@@ -182,7 +182,7 @@ describe("ACP config trigger", () => {
       <AcpConfigSelector
         sessionId={SESSION}
         agentId="claude-acp"
-        activePreset={presetWith({ model: "opus" })}
+        activeAgent={agentWith({ model: "opus" })}
       />,
     );
 
@@ -205,7 +205,7 @@ describe("ACP config trigger", () => {
       <AcpConfigSelector
         sessionId={null}
         agentId="claude-acp"
-        activePreset={presetWith({ model: "sonnet" })}
+        activeAgent={agentWith({ model: "sonnet" })}
         onPersistDefault={onPersistDefault}
       />,
     );
@@ -265,7 +265,7 @@ describe("ACP config trigger", () => {
       <AcpConfigSelector
         sessionId={SESSION}
         agentId="pi-acp"
-        activePreset={presetWith(
+        activeAgent={agentWith(
           { model: "screenpipe/Auto (recommended)" },
           "pi-acp",
         )}

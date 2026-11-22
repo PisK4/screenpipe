@@ -782,6 +782,61 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn update_config_http_rejects_legacy_preset_and_accepts_ai_agent() {
+        let dir = tempfile::tempdir().unwrap();
+        let pipes_dir = dir.path().join("pipes");
+        let mut manager = PipeManager::new(pipes_dir.clone(), HashMap::new(), None, 3030);
+        manager
+            .install_pipe_from_store(
+                "---\nenabled: true\nagent: fake\n---\n\nbody",
+                "legacy-key",
+                1,
+            )
+            .await
+            .unwrap();
+        manager.load_pipes().await.unwrap();
+        let state = Arc::new(Mutex::new(manager));
+        let app = Router::new()
+            .route("/pipes/:id/config", post(update_pipe_config))
+            .with_state(state);
+        let pipe_md = || std::fs::read_to_string(pipes_dir.join("legacy-key").join("pipe.md")).unwrap();
+
+        let response = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/pipes/legacy-key/config")
+                    .method("POST")
+                    .header("content-type", "application/json")
+                    .body(Body::from(r#"{"preset":["old-model"]}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+        assert!(
+            !pipe_md().contains("preset:"),
+            "旧 preset 键不得落盘到 pipe.md"
+        );
+
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/pipes/legacy-key/config")
+                    .method("POST")
+                    .header("content-type", "application/json")
+                    .body(Body::from(r#"{"ai_agent":["chosen-agent"]}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let written = pipe_md();
+        assert!(written.contains("ai_agent:"));
+        assert!(!written.contains("preset:"));
+    }
+
+    #[tokio::test]
     async fn setup_handlers_report_only_actual_cap_suppression_as_quota() {
         let dir = tempfile::tempdir().unwrap();
         let pipes_dir = dir.path().join("pipes");
@@ -803,7 +858,7 @@ mod tests {
             State(state.clone()),
             Path("skill-learning".into()),
             Json(ConfigUpdateRequest {
-                config: HashMap::from([("preset".into(), json!(["chosen-model"]))]),
+                config: HashMap::from([("ai_agent".into(), json!(["chosen-model"]))]),
             }),
         )
         .await;

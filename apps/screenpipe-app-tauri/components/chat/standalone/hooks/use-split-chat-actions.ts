@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useChatStore } from "@/lib/stores/chat-store";
 
 export type SplitControlAction =
-  | { type: "preset"; preset: import("@/lib/utils/tauri").AIPreset }
+  | { type: "agent"; agent: import("@/lib/utils/tauri").AIAgent }
   | {
       type: "acp";
       change: Parameters<

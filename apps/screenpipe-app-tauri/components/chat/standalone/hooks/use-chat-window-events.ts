@@ -15,7 +15,7 @@ import {
 import type { ContentBlock, Message, OptimisticSteerPayload } from "@/lib/chat/types";
 import { normalizeImageDataUrls } from "@/lib/chat/image-content";
 import type { ChatConversation } from "@/lib/hooks/use-settings";
-import type { AIPreset } from "@/lib/utils/tauri";
+import type { AIAgent } from "@/lib/utils/tauri";
 import {
   useChatStore,
   type SessionRecord,
@@ -664,13 +664,13 @@ export function useChatE2EGlobals({
 }
 
 interface UseChatWindowSyncEventsOptions {
-  aiPresets?: AIPreset[];
-  setActivePreset: React.Dispatch<React.SetStateAction<AIPreset | undefined>>;
+  aiAgents?: AIAgent[];
+  setActiveAgent: React.Dispatch<React.SetStateAction<AIAgent | undefined>>;
 }
 
 export function useChatWindowSyncEvents({
-  aiPresets,
-  setActivePreset,
+  aiAgents,
+  setActiveAgent,
 }: UseChatWindowSyncEventsOptions) {
   useEffect(() => {
     const unlisten = listen<{ id: string; title: string }>(
@@ -689,19 +689,25 @@ export function useChatWindowSyncEvents({
   }, []);
 
   useEffect(() => {
-    const unlisten = listen<{ presetId: string }>(
-      "chat-preset-restore",
-      (event) => {
-        const { presetId } = event.payload;
-        if (!presetId || !aiPresets) return;
-        const match = aiPresets.find((preset) => preset.id === presetId);
-        if (match) {
-          setActivePreset(match);
-        }
-      },
+    const selectAgent = (agentId: string | undefined) => {
+      if (!agentId || !aiAgents) return;
+      const match = aiAgents.find((agent) => agent.id === agentId);
+      if (match) {
+        setActiveAgent(match);
+      }
+    };
+    // 打开历史只恢复展示（T009）；智能体页「开始对话」在新会话上指定智能体。
+    const unlistenRestore = listen<{ agentId: string }>(
+      "chat-agent-restore",
+      (event) => selectAgent(event.payload.agentId),
+    );
+    const unlistenStart = listen<{ agentId: string }>(
+      "chat-start-with-agent",
+      (event) => selectAgent(event.payload.agentId),
     );
     return () => {
-      unlisten.then((fn) => fn()).catch(() => {});
+      unlistenRestore.then((fn) => fn()).catch(() => {});
+      unlistenStart.then((fn) => fn()).catch(() => {});
     };
-  }, [aiPresets, setActivePreset]);
+  }, [aiAgents, setActiveAgent]);
 }

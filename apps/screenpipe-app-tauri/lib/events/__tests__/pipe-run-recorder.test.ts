@@ -204,7 +204,7 @@ describe("pipe-run-recorder: finalize on terminal event", () => {
       kind: "pipe-run",
       pipeContext: { pipeName: "my-pipe", executionId: 41 },
       sidebarGroup: "reports",
-      presetId: "screenpipe-e2e",
+      agentId: "screenpipe-e2e",
     });
     const continuedEnv = (event: any): AgentEventEnvelope => ({
       source: "pipe",
@@ -244,7 +244,7 @@ describe("pipe-run-recorder: finalize on terminal event", () => {
     expect(conversation.hidden).toBe(true);
     expect(conversation.lastViewedAt).toBe(123);
     expect(conversation.sidebarGroup).toBe("reports");
-    expect(conversation.presetId).toBe("screenpipe-e2e");
+    expect(conversation.agentId).toBe("screenpipe-e2e");
     expect(conversation.browserState).toEqual(
       expect.objectContaining({ url: "https://example.com/report", width: 520 }),
     );

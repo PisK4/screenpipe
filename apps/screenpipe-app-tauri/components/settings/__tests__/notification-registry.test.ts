@@ -84,7 +84,7 @@ describe("notification registry", () => {
     expect(NOTIFICATION_CATEGORIES.filter((c) => c.hasPerPipe)).toHaveLength(1);
   });
 
-  it("preset values: all=true, none=false, recommended=defaults", () => {
+  it("notification preset values: all=true, none=false, recommended=defaults", () => {
     const all = categoryValuesForPreset("all");
     const none = categoryValuesForPreset("none");
     const rec = categoryValuesForPreset("recommended");

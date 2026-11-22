@@ -73,7 +73,8 @@ async function openSettings(): Promise<void> {
 const SETTINGS_SECTIONS = [
   { id: 'display', keywords: ['display', 'theme', 'window', 'sidebar', 'appearance'] },
   { id: 'general', keywords: ['general', 'startup', 'language', 'auto'] },
-  { id: 'ai', keywords: ['ai', 'model', 'preset', 'openai', 'ollama'] },
+  { id: 'ai', keywords: ['model', 'provider', 'api key', 'openai', 'ollama'] },
+  { id: 'agents', keywords: ['agent', 'prompt', 'model'] },
   { id: 'ai-settings', keywords: ['ai', 'analysis', 'chat', 'enhanced'] },
   { id: 'activities', keywords: ['activities', 'interval', 'summaries'] },
   { id: 'recording', keywords: ['screen', 'fps', 'capture', 'monitor'] },
@@ -229,20 +230,36 @@ describe('Settings sections', () => {
     }
   });
 
-  it('navigates to AI Presets and renders model/preset controls', async () => {
+  it('keeps models and keys separate from the agents page', async () => {
     const navAi = await $('[data-testid="settings-nav-ai"]');
     await navAi.waitForExist({ timeout: 8_000 });
     await navAi.click();
     await browser.pause(800);
 
-    const body = (await browser.execute(() => document.body.innerText.toLowerCase())) as string;
-    const hasContent = body.includes('model') || body.includes('preset') ||
-      body.includes('openai') || body.includes('ollama') || body.includes('api key');
-    expect(hasContent).toBe(true);
+    const provider = await $('[data-testid="section-settings-ai"]');
+    await provider.waitForExist({ timeout: 8_000 });
+    expect(await $('[data-testid="section-settings-agents"]').isExisting()).toBe(false);
+    const providerText = (await provider.getText()).toLowerCase();
+    const hasProviderContent = providerText.includes('model') || providerText.includes('provider') ||
+      providerText.includes('api key') || providerText.includes('openai') || providerText.includes('ollama');
+    expect(hasProviderContent).toBe(true);
 
-    const intro = await $('p*=Configure AI models and preferences');
-    await intro.moveTo();
-    const filepath = await saveScreenshot('settings-ai-presets');
+    const filepath = await saveScreenshot('settings-models-and-keys');
+    expect(existsSync(filepath)).toBe(true);
+  });
+
+  it('navigates to the Agents page and renders agent controls', async () => {
+    const navAgents = await $('[data-testid="settings-nav-agents"]');
+    await navAgents.waitForExist({ timeout: 8_000 });
+    await navAgents.click();
+    await browser.pause(800);
+
+    const section = await $('[data-testid="section-settings-agents"]');
+    await section.waitForExist({ timeout: 8_000 });
+    const body = (await section.getText()).toLowerCase();
+    expect(body).toContain('agents');
+
+    const filepath = await saveScreenshot('settings-agents');
     expect(existsSync(filepath)).toBe(true);
   });
 

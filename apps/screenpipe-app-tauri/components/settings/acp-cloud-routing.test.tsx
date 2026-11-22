@@ -6,12 +6,12 @@
  * Routing an agent through Screenpipe Cloud is what lets someone use a coding
  * agent without their own provider account. Two things must not drift: the
  * choice is offered only for agents that can actually be pointed at the
- * gateway, and a preset saved before the choice existed keeps billing exactly
+ * gateway, and an agent saved before the choice existed keeps billing exactly
  * where it already did.
  */
 
 import { describe, expect, it } from "vitest";
-import { acpAdapterInfo } from "@/lib/utils/preset-appearance";
+import { acpAdapterInfo } from "@/lib/utils/agent-appearance";
 import catalog from "../../../../crates/screenpipe-core/assets/acp/agents.json";
 
 type CatalogEntry = { id: string; cloudRouting?: Record<string, unknown> };
