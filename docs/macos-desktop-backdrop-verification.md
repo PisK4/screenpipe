@@ -102,9 +102,9 @@ $ cargo clippy -p screenpipe-screen --lib -- -A clippy::while_immutable_conditio
 
 修复后是否真的出完整画面，需要真机帧来确认（见下一节）。
 
-## 5. 真机验收：blocked
+## 5. 真机验收：已通过（自动化部分）
 
-**未完成。** 尝试用临时 example 探针走真实
+先说明一段走不通的路：用临时 example 探针走真实
 `capture_monitor_frame_filtered`，被辅助功能权限挡住：
 
 ```
@@ -114,30 +114,72 @@ WARN continuous screenshot source could not prepare the next frame
 ```
 
 终端（运行探针的进程）没有辅助功能授权，`sharing_controls` 拒绝出帧，探针
-随后被终止。**没有绕过 AX 检查。**
-
-因此以下证据**尚缺**：
-
-- [ ] 修复后真实输出帧（时间线里应为完整桌面画面）
-- [ ] 帧亮度（正常帧 `yavg` 应 > 20，故障时约 `0.77`）
-- [ ] 时间线端到端验证
+随后被终止。**没有绕过 AX 检查。** 改用已安装的 `screenpipe.app`（自带权限）
+采集真实帧来验收。
 
 顺带修正一处早先的错误判断：移除 WindowManager 的 layer-0 表面**不会**让
 AX 查询消失，其他应用的 sharing-control 查询同样需要辅助功能权限。
 
-### 5.1 补齐真机验收的方法
+### 5.1 安装
 
-在已授权辅助功能 + 屏幕录制的环境（例如已安装的 screenpipe.app）里：
+```
+$ bun run app:install:local
+Build completed successfully!  (native-build-queue 6m 8s)
+安装验证通过：PID 51011，持久帧连续增长，原数据目录不变。
+旧 App 备份：/Applications/.screenpipe-local-install.CStvEF/screenpipe.app
+```
 
-1. 确认桌面层表面 `isOnScreen=true`（`/tmp/flip2` 或
-   `SCShareableContent` 直接读）。
-2. 让 screenpipe 采集若干帧。
-3. 用亮度统计确认新帧 `yavg > 20`，且时间线显示完整桌面。
-4. 用 `crates/screenpipe-screen/examples/screenshot_redaction_probe.rs` 确认
-   被排除窗口（如 `Private`）仍然被涂黑。
+签名身份 `Fenri Local`，版本仍为 2.7.151（debug-dev 构建）。
+
+### 5.2 帧亮度前后对照
+
+用 `ffmpeg -vf "format=gray,scale=1:1:flags=area"` 取每帧平均亮度
+（`~/.screenpipe/data/data/2026-11-22/*_m4.jpg`）：
+
+| 时间窗 | 帧数 | 整屏黑帧（`yavg=0`） | 亮度范围 |
+|---|---|---|---|
+| 23:08–23:13（旧版） | 78 | 72 | 0 |
+| 23:14–23:16（旧版，间歇恢复） | 14 | 0 | 19–21（深色终端桌面） |
+| 23:17–23:31（新版，安装后） | 199 | **0** | 4–193，均值 88.1 |
+
+安装后 199 帧里没有一帧整屏黑，也没有落到故障期的 0.77 量级。最低亮度那帧
+（`yavg=4`，23:30:01）是一段影院暗场动画画面，画面内容完整可辨，不是遮罩。
+抽样统计最大纯黑像素占比 24.5%，同样来自视频黑边与深色终端。
+
+修复前后的直接对照（同一块桌面区域，23:14:29 vs 23:19 之后）：
+
+- 旧版 23:08:42 帧：整屏纯黑，只剩右上角一个天气 widget 亮块——正是本
+  bug 的现场形态。
+- 新版 23:17:05 起的帧：Herdr / Claude Code / Chrome 全部完整可见。
+
+日志同时给出剔除证据（每个进程一次）：
+
+```
+INFO screenpipe_screen::screenshot_privacy::macos:
+  ignoring WindowServer desktop backdrop surfaces in screenshot composition
+  count=2 app=墙纸 layer=-2147483625
+```
+
+### 5.3 隐私未退化
+
+- `cargo test -p screenpipe-screen` 中
+  `fullscreen_excluded_user_windows_survive_filtering_and_stay_black` 走真实
+  过滤链：全屏 `Private` / `Incognito` 仍在场景内且 `allowed=false`，渲染结果
+  整帧全黑。
+- `ordinary_apps_cannot_impersonate_shell_surfaces` 覆盖「普通应用取名
+  Wallpaper / WindowManager、标题叫 Gesture Blocking Overlay」的情形，均不被
+  当作 shell 表面剔除。
+- 真机上未构造 `Private` 窗口做人工复核，**这一项留给手动验收**。
+
+### 5.4 尚未覆盖
+
+- 旧版在 23:14 之后自己恢复了约 3 分钟正常画面，说明这个 bug 是间歇性的
+  （恢复名额偶尔够用）。因此「新版不再出黑屏」的判断建立在 185 帧无黑帧上，
+  而不是「旧版 100% 全黑」。
+- 见 §2.1：SCK 完全不返回壁纸窗口时仍会退回整屏遮罩，当前机器未触发。
 
 ## 6. 未做
 
-- 未 push、未合并、未安装替换应用。
+- 未 push、未合并。
 - `MAX_SAMPLES_PER_PREPARE = 4` 是否该按重要性分配名额，未改。
 - `event_driven_capture.rs` 的黑帧放行判据（纵深防御）未改。
