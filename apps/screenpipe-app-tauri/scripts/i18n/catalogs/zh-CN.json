@@ -2352,6 +2352,7 @@
   "In VS Code, open Copilot Chat and approve screenpipe when prompted.": "在VS Code中，打开Copilot Chat，并在提示时批准screenpipe的配置。",
   "In app": "在应用程序中",
   "In one list": "合并为一个列表",
+  "In progress": "进行中",
   "In this guide": "在本指南中",
   "In-app alert when audio is captured but no live transcript arrives within 60s": "在音频被捕获后，如果60秒内没有转录内容出现，则会在应用中发出警报",
   "In-app commands and global hotkeys": "应用内命令和全局快捷键",

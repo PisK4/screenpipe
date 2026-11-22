@@ -771,8 +771,9 @@ export function StandaloneChat({
   const splitChatId = useChatStore((state) => state.splitChatId);
   const splitChatPosition = useChatStore((state) => state.splitChatPosition);
   const paneTitle = useChatStore((state) => state.sessions[conversationId ?? ""]?.title);
-  // 窗口标题只反映本窗口当前会话：运行中前缀「运行中」，空闲恢复会话标题。
-  const runningTitleLabel = ui("Running");
+  // 窗口标题只反映本窗口当前会话：运行中前缀使用独立源文案（规格要求「进行中」），
+  // 不复用全局 `Running`（其译文为「运行中」），避免影响其它界面。
+  const runningTitleLabel = ui("In progress");
   const baseWindowTitleRef = useRef<string | null>(null);
   useEffect(() => {
     let cancelled = false;
