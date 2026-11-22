@@ -433,3 +433,46 @@ env -u SCREENPIPE_DEV_USE_PROD_DATA SCREENPIPE_I18N_MODE=cached \
 - 另：本机全局环境有 `SCREENPIPE_DEV_USE_PROD_DATA=1`，E2E 运行必须 `env -u SCREENPIPE_DEV_USE_PROD_DATA`，否则会指向正式 profile。
 
 状态：passed。
+
+## T023 规格一致性与 i18n 核对
+
+核对对象：`spec.md`（FR-001–FR-024、SC-001–SC-006）、`plan.md`（文件清单与 Validation Plan）、`tasks.md`（T008–T022 与 Requirement Coverage）。
+
+实现与规格一致：设置分组、默认对话智能体、固定会话绑定、身份编辑、头像引用、删除不变量均落在 `plan.md` 列出的文件内；未新增 DB writer、asset grant、HTTP 路由或静态挂载（`tauri.conf.json`/capabilities 无 023 相关改动），绑定生成仅新增本机头像导入命令与类型。
+
+FR-019（i18n）核对：
+
+- 新增界面文案全部走既有 `useGT()` / `msg()` / `gt()`，未引入裸文案。抽查命令与结果：
+
+```bash
+cd apps/screenpipe-app-tauri
+rg -c 'ui\(' components/agent-roles/agent-roles-section.tsx components/settings/agents.tsx
+# 19 / 127
+rg -n 'gt\(' "app/(main)/settings/page.tsx" | head -3
+# AI 组导航标签均由 gt() 包装（含新增 Agents）
+
+# 构建期提取（gt 编译产物，gitignored）确认新文案已进入提取源：
+for s in 'Configure models' 'No model configured' 'Built-in avatars' \
+         'Shown in lists and chats' 'At least one AI agent is required'; do
+  rg -c -F "$s" .localization/source/en.json
+done
+# 每条均为 1
+```
+
+- 对 023 提交范围内新增的 `.tsx` 做“裸 JSX 文案/裸属性文案”扫描，仅命中测试 mock 文案；toast 的 `title`/`description` 均以 `ui()` 包装。
+- local edition 仍默认 `zh-CN`（`use-settings.tsx` 未改该分支）；zh-CN 缺翻译时按既有机制回退英文，不影响呈现。E2E 断言英文文案时用 `pinEnglishUiLocale()` 固定 locale（`settings-sections.spec.ts:94`），运行日志 `resolved:"en"`。
+- 种子 `displayName: "Bob"`、`specialty: "通用工作助手"` 是持久化用户数据，按 data-model 的字面值只在创建时写入一次，不做运行时翻译；其余界面文案均 i18n。
+
+未新增必填字段：
+
+- TS：`displayName?`、`avatar?`、`specialty?` 均为可选；`chatDefaultAgentId?` 可选。
+- Rust：三个身份字段与 `chat_default_agent_id` 均 `#[serde(rename = ..., default)]`（`store.rs:1808/1811/1814/1446`），缺省不阻塞读取。
+- 归一化测试覆盖空列表补种、订阅状态切换与旧 Cloud 记录不被改写。
+
+未改写历史 `id`：
+
+- 编辑器只读展示 ID，保存按 `p.id === agent.id` 原地替换，ID 不来自可编辑输入（`components/settings/agents.tsx:745`）。
+- 空 `aiAgents` 才补种 `local-ai`；已有记录（含自定义 prompt/model）在订阅变化与重新读取时逐字段保留（`settings-collection-normalization.test.ts` 的 seed preservation 用例）。
+- 删除智能体只过滤列表与默认标记，不改写会话 `agentId`/`agentBinding`；T015 断言删除后绑定不变并显示已移除。
+
+结论：spec/plan/tasks 与实现一致，FR-019 覆盖新增文案，未新增必填字段，未改写历史 `id`。状态：passed。
