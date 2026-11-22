@@ -355,6 +355,10 @@ pub struct PipeConfig {
     /// Pipe name — auto-set from directory name, skipped in YAML frontmatter.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub name: String,
+    /// User-facing display name, any language. UI falls back to the directory
+    /// name when absent; the directory name stays the stable identifier.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
     /// Schedule: `"every 30m"`, `"every 2h"`, `"daily"`, `"manual"`, or cron (`"0 */2 * * *"`).
     #[serde(default = "default_schedule")]
     pub schedule: String,
@@ -5543,6 +5547,15 @@ impl PipeManager {
                         config.provider = Some(s.to_string());
                     }
                 }
+                "title" => {
+                    // 显示名是类型化字段；不接分支时 null/字符串会落进 extras，
+                    // 再被 serialize_pipe 的 KNOWN_FIELDS 删掉，标题静默丢失。
+                    if v.is_null() {
+                        config.title = None;
+                    } else if let Some(s) = v.as_str() {
+                        config.title = Some(s.to_string());
+                    }
+                }
                 "cloud_agent" => {
                     if v.is_null() {
                         config.cloud_agent = None;
@@ -7845,6 +7858,7 @@ pub fn serialize_pipe(config: &PipeConfig, body: &str) -> Result<String> {
     const KNOWN_FIELDS: &[&str] = &[
         "config",
         "name",
+        "title",
         "schedule",
         "enabled",
         "agent",
@@ -12636,6 +12650,7 @@ Run the scheduled task.
     fn test_serialize_roundtrip() {
         let config = PipeConfig {
             name: "test-pipe".to_string(),
+            title: None,
             schedule: "every 1h".to_string(),
             enabled: true,
             agent: "pi".to_string(),
@@ -13374,6 +13389,7 @@ Run the scheduled task.
         cfg_every_30m.interval = 30;
         let mut config = PipeConfig {
             name: "test-pipe".to_string(),
+            title: None,
             schedule: "manual".to_string(),
             enabled: true,
             agent: "pi".to_string(),
@@ -13536,6 +13552,7 @@ Run the scheduled task.
         // Port / body / system_prompt are handled by render_pipe_system_prompt.
         let config = PipeConfig {
             name: "test".to_string(),
+            title: None,
             schedule: "every 1h".to_string(),
             enabled: true,
             agent: "pi".to_string(),
@@ -13619,6 +13636,7 @@ Run the scheduled task.
     fn test_render_prompt_default_port() {
         let _config = PipeConfig {
             name: "test".to_string(),
+            title: None,
             schedule: "manual".to_string(),
             enabled: true,
             agent: "pi".to_string(),
@@ -13650,6 +13668,7 @@ Run the scheduled task.
     fn test_render_prompt_with_system_prompt() {
         let _config = PipeConfig {
             name: "test".to_string(),
+            title: None,
             schedule: "every 1h".to_string(),
             enabled: true,
             agent: "pi".to_string(),
@@ -13690,6 +13709,7 @@ Run the scheduled task.
     fn test_render_prompt_without_system_prompt() {
         let _config = PipeConfig {
             name: "test".to_string(),
+            title: None,
             schedule: "every 1h".to_string(),
             enabled: true,
             agent: "pi".to_string(),
@@ -13818,6 +13838,7 @@ Run the scheduled task.
         let status = PipeStatus {
             config: PipeConfig {
                 name: "test".to_string(),
+            title: None,
                 schedule: "manual".to_string(),
                 enabled: true,
                 agent: "pi".to_string(),
@@ -14432,6 +14453,91 @@ Run the scheduled task.
         assert_eq!(sc.at_minute, 30);
         assert_eq!(sc.timezone.as_deref(), Some("Europe/London"));
         assert_eq!(config2.schedule, "manual");
+    }
+
+    #[test]
+    fn test_parse_frontmatter_title_missing_defaults_to_none() {
+        // 旧文件没有顶层 title；解析后必须是 None，由界面回退目录名。
+        let content = "---\nschedule: manual\n---\n\nBody";
+        let (config, _) = parse_frontmatter(content).unwrap();
+        assert!(config.title.is_none());
+        assert!(config.config.get("title").is_none());
+    }
+
+    #[test]
+    fn test_title_frontmatter_roundtrips_without_duplicates() {
+        // 类型化 title：序列化只出现一次、能再解析回类型化字段、不落 extras。
+        let content = "---\ntitle: 每日开发总结\nschedule: manual\n---\n\nBody";
+        let (config, body) = parse_frontmatter(content).unwrap();
+        assert_eq!(config.title.as_deref(), Some("每日开发总结"));
+        assert!(
+            !config.config.contains_key("title"),
+            "title leaked into extras HashMap"
+        );
+
+        let serialized = serialize_pipe(&config, &body).unwrap();
+        let title_count = serialized.matches("title:").count();
+        assert_eq!(title_count, 1, "title duplicated:\n{}", serialized);
+
+        let (config2, _) = parse_frontmatter(&serialized).unwrap();
+        assert_eq!(config2.title.as_deref(), Some("每日开发总结"));
+    }
+
+    #[test]
+    fn test_legacy_top_level_title_moves_to_typed_field() {
+        // 基线上顶层 title 落在 flatten extras；加类型化字段后旧文件自然迁移，
+        // 序列化不得同时输出类型化字段与 extras 副本。
+        let content = "---\ntitle: My Legacy Title\nschedule: manual\n---\n\nBody";
+        let (config, body) = parse_frontmatter(content).unwrap();
+        assert_eq!(config.title.as_deref(), Some("My Legacy Title"));
+        assert!(!config.config.contains_key("title"));
+
+        let serialized = serialize_pipe(&config, &body).unwrap();
+        let title_count = serialized.matches("title:").count();
+        assert_eq!(title_count, 1, "title duplicated:\n{}", serialized);
+    }
+
+    #[tokio::test]
+    async fn update_config_sets_and_clears_title() {
+        // update_config 必须有 "title" 分支：没有它 {"title": ...} 会落进 extras
+        // 再被 KNOWN_FIELDS 删掉，POST /pipes/:id/config 写标题静默丢失。
+        let installed = tempfile::tempdir().unwrap();
+        let pipes_dir = installed.path().join("pipes");
+        std::fs::create_dir_all(&pipes_dir).unwrap();
+
+        let manager = PipeManager::new(pipes_dir.clone(), HashMap::new(), None, 0);
+        manager.install_builtin_pipes().unwrap();
+        manager.load_pipes().await.unwrap();
+
+        manager
+            .update_config(
+                "day-recap",
+                HashMap::from([("title".to_string(), serde_json::json!("每日回顾"))]),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            manager.get_pipe("day-recap").await.unwrap().config.title,
+            Some("每日回顾".to_string())
+        );
+        let on_disk = std::fs::read_to_string(pipes_dir.join("day-recap/pipe.md")).unwrap();
+        assert!(on_disk.contains("title: 每日回顾"), "missing title:\n{}", on_disk);
+        assert_eq!(on_disk.matches("title:").count(), 1, "duplicated:\n{}", on_disk);
+
+        manager
+            .update_config(
+                "day-recap",
+                HashMap::from([("title".to_string(), serde_json::Value::Null)]),
+            )
+            .await
+            .unwrap();
+        assert_eq!(manager.get_pipe("day-recap").await.unwrap().config.title, None);
+        let cleared = std::fs::read_to_string(pipes_dir.join("day-recap/pipe.md")).unwrap();
+        assert!(
+            !cleared.contains("title:"),
+            "title survived clear:\n{}",
+            cleared
+        );
     }
 
     #[test]
