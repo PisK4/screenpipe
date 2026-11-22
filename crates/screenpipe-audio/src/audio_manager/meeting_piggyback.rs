@@ -840,73 +840,20 @@ fn record_tap_strike(state: &mut PiggybackState) {
     }
 }
 
-// --- Per-meeting telemetry (piggyback_meeting_summary) ----------------------
+// --- Per-meeting telemetry ---------------------------------------------------
 //
-// A one-shot-per-meeting summary posted to the events bus for the PostHog
-// forwarder (Task 2) to relay. Purely additive: does not influence capture,
-// fallback, or health decisions above — it only observes them.
+// 每会议累计器，只保留仍驱动行为的最小面：`tap_ever_started` 决定 piggyback
+// 能否持有 capture，`tap_started_count` 进 stop-edge 日志与 capture_transition
+// 事件，`bundle_id` 进 tap 放弃的 error 日志。原 piggyback_meeting_summary
+// 事件（PostHog 面板数据）已随遥测退役删除，其余字段一并移除。
 
-/// Per-meeting telemetry accumulator. Ticked by the sweep (2s cadence) while a
-/// meeting is active with the flag on; volatile sweep state (strikes, the
-/// mic-failure flag) is FOLDED in at the piggybacking-stop edge because that
-/// state resets before meeting end on pid flaps. Emitted + reset at the
-/// meeting-end edge.
+/// 每会议遥测累计器。由 sweep（2s 节奏）在 flag 开且会议活跃时更新，
+/// 会议结束边界重置。
 #[derive(Debug, Default)]
 pub(crate) struct MeetingTelemetry {
     pub meeting_seen: bool,
-    pub meeting_ticks: u64,
-    pub tap_streaming_ticks: u64,
     pub tap_started_count: u32,
-    pub strikes_max: u32,
-    pub unavailable: bool,
-    pub pid_known: bool,
-    /// The user started this meeting manually (no sensor pid ever; the pid
-    /// set comes from the live mic-holder enumeration). Lets the PostHog
-    /// dashboards segment the manual-meeting population from detected ones.
-    pub manual: bool,
     pub bundle_id: Option<String>,
-    pub mic_resolved_devices: std::collections::BTreeSet<String>,
-    pub mic_session_started: bool,
-    pub capture_failed: bool,
-}
-
-/// The PostHog-bound summary. Field names are the PostHog property names —
-/// renaming any of them breaks the dashboard insights built on top.
-#[derive(Debug, serde::Serialize)]
-pub(crate) struct PiggybackMeetingSummary {
-    pub outcome: &'static str,
-    pub meeting_seconds: u64,
-    pub tap_streaming_seconds: u64,
-    pub tap_started_count: u32,
-    pub tap_strikes: u32,
-    pub tap_gave_up: bool,
-    pub mic_resolved_devices: Vec<String>,
-    pub mic_session_started: bool,
-    pub mic_capture_failed: bool,
-    pub meeting_app_bundle_id: Option<String>,
-    pub pid_known: bool,
-    pub manual: bool,
-    /// True when the piggyback owned capture for a meeting and delivered
-    /// nothing: the tap never streamed AND no meeting mic session ever
-    /// started. Normal capture is suspended for the meeting duration, so this
-    /// is the signal that the meeting recorded no audio at all.
-    ///
-    /// The `outcome` strings cannot carry this. `stable_fallback`,
-    /// `no_pid` and `unavailable` are all reported for meetings that captured
-    /// nothing, and all three read as benign, so a silent meeting is
-    /// indistinguishable from a healthy one in the dashboards without this
-    /// field. Additive on purpose — renaming an outcome would break the
-    /// existing insights.
-    pub captured_no_audio: bool,
-    pub platform: &'static str,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub os_version: Option<String>,
-}
-
-/// Whether the piggyback delivered no audio at all for a meeting it owned.
-/// Pure so the invariant is unit-testable without a sweep.
-pub(crate) fn captured_no_audio(t: &MeetingTelemetry) -> bool {
-    t.meeting_seen && t.tap_streaming_ticks == 0 && !t.mic_session_started
 }
 
 pub(crate) fn piggyback_stop_reason(
@@ -941,54 +888,6 @@ struct PiggybackCaptureTransition {
     platform: &'static str,
 }
 
-pub(crate) fn classify_outcome(t: &MeetingTelemetry) -> &'static str {
-    if t.unavailable {
-        return "unavailable";
-    }
-    if !t.pid_known {
-        return "no_pid";
-    }
-    if t.tap_streaming_ticks == 0 {
-        return "stable_fallback";
-    }
-    // meeting_ticks is >= 1 whenever meeting_seen; guard anyway.
-    if t.tap_streaming_ticks * 100 >= t.meeting_ticks.max(1) * 95 {
-        "full_piggyback"
-    } else {
-        "partial_piggyback"
-    }
-}
-
-const SWEEP_TICK_SECONDS: u64 = 2; // device-monitor cadence
-
-pub(crate) fn build_meeting_summary(t: &MeetingTelemetry) -> PiggybackMeetingSummary {
-    PiggybackMeetingSummary {
-        outcome: classify_outcome(t),
-        meeting_seconds: t.meeting_ticks * SWEEP_TICK_SECONDS,
-        tap_streaming_seconds: t.tap_streaming_ticks * SWEEP_TICK_SECONDS,
-        tap_started_count: t.tap_started_count,
-        tap_strikes: t.strikes_max,
-        tap_gave_up: t.strikes_max >= MAX_TAP_STRIKES,
-        mic_resolved_devices: t.mic_resolved_devices.iter().cloned().collect(),
-        mic_session_started: t.mic_session_started,
-        mic_capture_failed: t.capture_failed,
-        meeting_app_bundle_id: t.bundle_id.clone(),
-        pid_known: t.pid_known,
-        manual: t.manual,
-        captured_no_audio: captured_no_audio(t),
-        platform: std::env::consts::OS,
-        os_version: os_version_string(),
-    }
-}
-
-#[cfg(target_os = "macos")]
-fn os_version_string() -> Option<String> {
-    crate::core::process_tap::macos_version_string()
-}
-#[cfg(not(target_os = "macos"))]
-fn os_version_string() -> Option<String> {
-    None
-}
 
 /// Folds the volatile per-meeting sweep state (which resets at the
 /// piggybacking-stop edge — see `run_meeting_piggyback_sweep` step 6) into the
@@ -998,11 +897,6 @@ fn os_version_string() -> Option<String> {
 /// end while still piggybacking, where both edges fire on the same tick).
 /// Naturally idempotent: every fold is a `max`/`|=`, so double-folding on the
 /// same tick (or across stop/resume cycles) can never over-count.
-fn fold_volatile_state(telemetry: &mut MeetingTelemetry, state: &PiggybackState) {
-    telemetry.strikes_max = telemetry.strikes_max.max(state.tap_strikes);
-    telemetry.capture_failed |= state.mic_fail_reported;
-}
-
 /// True when the CoreAudio Process Tap / Windows per-process loopback API is
 /// available. The `process_tap` module (and thus `is_process_tap_available`)
 /// only exists on macOS and Windows; elsewhere the tap can't be built, so the
@@ -1388,31 +1282,19 @@ pub(crate) async fn run_meeting_piggyback_sweep(
     let tap_device_str = format!("{} (output)", MEETING_TAP_DEVICE_NAME);
     let tap_streaming = session_streaming.contains(&tap_device_str);
 
-    // 4b. Telemetry accumulation (Task 1). Purely observational — does not
-    //     feed back into any decision above. Gated on `engaged` (the flag)
-    //     AND a meeting being observed so flag-off users accumulate nothing
-    //     (matches the decider's own "disengaged" path).
+    // 4b. 每会议累计（原为 PostHog summary 服务，现只留仍被读的字段）。
+    //     Gated on `engaged` (the flag) AND a meeting being observed so
+    //     flag-off users accumulate nothing (matches the decider's own
+    //     "disengaged" path).
     if engaged && meeting_seen {
         let telemetry = &mut state.telemetry;
         telemetry.meeting_seen = true;
-        telemetry.meeting_ticks += 1;
-        telemetry.pid_known |= !meeting_pids.is_empty();
-        telemetry.manual |= active.as_ref().is_some_and(|m| m.manual);
         if telemetry.bundle_id.is_none() {
             telemetry.bundle_id = detector
                 .as_ref()
                 .and_then(|d| d.active_meeting())
                 .and_then(|m| m.bundle_id);
         }
-        if tap_streaming {
-            telemetry.tap_streaming_ticks += 1;
-        }
-        telemetry.unavailable |= !meeting_pids.is_empty() && !tap_avail;
-        telemetry
-            .mic_resolved_devices
-            .extend(resolved_inputs.iter().cloned());
-        telemetry.mic_session_started |=
-            resolved_inputs.iter().any(|d| session_devices.contains(d));
     }
 
     // 5. Apply actions in the decider's order. Suspend sets the flag BEFORE
@@ -1655,32 +1537,16 @@ pub(crate) async fn run_meeting_piggyback_sweep(
                 platform: std::env::consts::OS,
             },
         );
-        // Fold the volatile counters into the telemetry accumulator BEFORE the
-        // resets below zero them — this edge can fire mid-meeting on a pid
-        // flap, well before the meeting actually ends (see module docs on
-        // `MeetingTelemetry`). `mem::take` sidesteps borrowing `state.telemetry`
-        // mutably and `state` immutably in the same call.
-        let mut telemetry = std::mem::take(&mut state.telemetry);
-        fold_volatile_state(&mut telemetry, state);
-        state.telemetry = telemetry;
-
         state.tap_strikes = 0;
         state.last_tap_attempt = None;
     }
     state.was_piggybacking = piggybacking_now;
 
-    // 7. Meeting-end emission (Task 1). Separate edge from the piggybacking
-    //    transition above: a meeting can keep going through a pid gap, so this
-    //    only fires when the meeting itself is gone. Folds
-    //    once more (idempotent per meeting — see `fold_volatile_state`) to
-    //    catch meetings that end while STILL piggybacking, where this edge and
-    //    the one above fire on the very same tick.
+    // 7. 会议结束边界：与上面 piggybacking 转换是两条边——会议可以穿过
+    //    pid 间隙继续，所以只在会议真正消失时触发，重置每会议累计器
+    //    （原 piggyback_meeting_summary 事件已随遥测退役删除）。
     let meeting_now = engaged && meeting_seen;
     if state.last_meeting_seen && !meeting_now && state.telemetry.meeting_seen {
-        let mut telemetry = std::mem::take(&mut state.telemetry);
-        fold_volatile_state(&mut telemetry, state);
-        let summary = build_meeting_summary(&telemetry);
-        let _ = screenpipe_events::send_event("piggyback_meeting_summary", summary);
         state.telemetry = MeetingTelemetry::default();
     }
     state.last_meeting_seen = meeting_now;
@@ -2871,25 +2737,6 @@ mod tests {
         );
     }
 
-    // --- Per-meeting telemetry (piggyback_meeting_summary) -----------------
-
-    fn telem() -> MeetingTelemetry {
-        MeetingTelemetry {
-            meeting_seen: true,
-            meeting_ticks: 900, // 30 min at 2s ticks
-            pid_known: true,
-            ..Default::default()
-        }
-    }
-
-    #[test]
-    fn outcome_unavailable_takes_precedence() {
-        let mut t = telem();
-        t.unavailable = true;
-        t.tap_streaming_ticks = 900;
-        assert_eq!(classify_outcome(&t), "unavailable");
-    }
-
     #[test]
     fn piggyback_stop_reason_identifies_the_disengagement_gate() {
         assert_eq!(
@@ -2907,147 +2754,4 @@ mod tests {
         );
     }
 
-    #[test]
-    fn outcome_no_pid_when_never_known() {
-        let mut t = telem();
-        t.pid_known = false;
-        assert_eq!(classify_outcome(&t), "no_pid");
-    }
-
-    #[test]
-    fn outcome_full_at_95_percent() {
-        let mut t = telem();
-        t.tap_streaming_ticks = 855; // exactly 95% of 900
-        assert_eq!(classify_outcome(&t), "full_piggyback");
-    }
-
-    #[test]
-    fn outcome_partial_below_95() {
-        let mut t = telem();
-        t.tap_streaming_ticks = 500;
-        assert_eq!(classify_outcome(&t), "partial_piggyback");
-    }
-
-    #[test]
-    fn outcome_stable_fallback_when_tap_never_streamed() {
-        let t = telem(); // tap_streaming_ticks == 0
-        assert_eq!(classify_outcome(&t), "stable_fallback");
-    }
-
-    /// The three outcomes reported for meetings that captured nothing all read
-    /// as benign, so `outcome` alone cannot surface a silent meeting. Observed
-    /// live on 2.6.1: an 86s meeting produced 3,584 samples (~0.22s) and an
-    /// empty transcript while reporting `stable_fallback`.
-    #[test]
-    fn silent_meeting_is_flagged_under_every_benign_outcome() {
-        for (label, mutate) in [
-            (
-                "stable_fallback",
-                (|_: &mut MeetingTelemetry| {}) as fn(&mut MeetingTelemetry),
-            ),
-            ("no_pid", |t: &mut MeetingTelemetry| t.pid_known = false),
-            ("unavailable", |t: &mut MeetingTelemetry| {
-                t.unavailable = true
-            }),
-        ] {
-            let mut t = telem();
-            mutate(&mut t);
-            assert_eq!(classify_outcome(&t), label, "outcome for {label}");
-            assert!(
-                captured_no_audio(&t),
-                "{label} captured nothing but was not flagged"
-            );
-            assert!(build_meeting_summary(&t).captured_no_audio);
-        }
-    }
-
-    #[test]
-    fn a_streaming_tap_is_not_a_silent_meeting() {
-        let mut t = telem();
-        t.tap_streaming_ticks = 1;
-        assert!(!captured_no_audio(&t));
-    }
-
-    /// A resolved meeting mic carries the audio even when the far-end tap never
-    /// streams, so that is a real fallback rather than silence.
-    #[test]
-    fn a_resolved_meeting_mic_is_not_a_silent_meeting() {
-        let mut t = telem();
-        t.mic_session_started = true;
-        assert!(!captured_no_audio(&t));
-    }
-
-    #[test]
-    fn no_meeting_is_never_flagged_silent() {
-        let t = MeetingTelemetry::default(); // meeting_seen == false
-        assert!(!captured_no_audio(&t));
-    }
-
-    #[test]
-    fn summary_math_and_fields() {
-        let mut t = telem();
-        t.tap_streaming_ticks = 855;
-        t.tap_started_count = 2;
-        t.strikes_max = 1;
-        t.capture_failed = true;
-        t.bundle_id = Some("us.zoom.xos".into());
-        t.mic_resolved_devices.insert("Rode NT (input)".into());
-        t.mic_session_started = true;
-        t.manual = true;
-        let s = build_meeting_summary(&t);
-        assert_eq!(s.outcome, "full_piggyback");
-        assert_eq!(s.meeting_seconds, 1800);
-        assert_eq!(s.tap_streaming_seconds, 1710);
-        assert_eq!(s.tap_started_count, 2);
-        assert_eq!(s.tap_strikes, 1);
-        assert!(!s.tap_gave_up);
-        assert!(s.mic_capture_failed);
-        assert_eq!(s.meeting_app_bundle_id.as_deref(), Some("us.zoom.xos"));
-        assert_eq!(s.mic_resolved_devices, vec!["Rode NT (input)".to_string()]);
-        assert!(s.mic_session_started);
-        assert!(s.manual, "manual marker must survive into the summary");
-        assert_eq!(s.platform, std::env::consts::OS);
-        // Detected meetings stay segmentable: manual defaults to false.
-        assert!(!build_meeting_summary(&telem()).manual);
-    }
-
-    #[test]
-    fn gave_up_when_strikes_hit_max() {
-        let mut t = telem();
-        t.strikes_max = MAX_TAP_STRIKES;
-        let s = build_meeting_summary(&t);
-        assert!(s.tap_gave_up);
-        assert_eq!(s.outcome, "stable_fallback");
-    }
-
-    #[test]
-    fn fold_is_idempotent() {
-        // Both edges (piggybacking-stop and meeting-end) can fire on the same
-        // tick, so a double-fold of the same state must not change anything —
-        // and a later cycle's fold must still accumulate (max/|=).
-        let cycle1 = PiggybackState {
-            tap_strikes: 2,
-            mic_fail_reported: true,
-            ..Default::default()
-        };
-
-        let mut telemetry = MeetingTelemetry::default();
-        fold_volatile_state(&mut telemetry, &cycle1);
-        fold_volatile_state(&mut telemetry, &cycle1);
-
-        assert_eq!(telemetry.strikes_max, 2, "double-fold must be a no-op");
-        assert!(telemetry.capture_failed);
-
-        // A second stop/resume cycle within the same meeting still folds.
-        let cycle2 = PiggybackState {
-            tap_strikes: 3,
-            ..Default::default()
-        };
-        fold_volatile_state(&mut telemetry, &cycle2);
-        assert_eq!(
-            telemetry.strikes_max, 3,
-            "strikes_max must reflect the max across both cycles"
-        );
-        assert!(telemetry.capture_failed, "|= flags never un-latch");
-    }
 }
