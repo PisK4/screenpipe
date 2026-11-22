@@ -80,7 +80,6 @@ const mocks = vi.hoisted(() => ({
 	},
 	updateSettings: vi.fn(),
 	runDailySummaryWithPi: vi.fn(),
-	setEnhancedAiSuggestions: vi.fn(),
 	showWindow: vi.fn(),
 	copyTextToClipboard: vi.fn(),
 	openExternalUrl: vi.fn(),
@@ -99,7 +98,6 @@ vi.mock("@/lib/daily-summary-pi", () => ({
 
 vi.mock("@/lib/utils/tauri", () => ({
 	commands: {
-		setEnhancedAiSuggestions: mocks.setEnhancedAiSuggestions,
 		showWindow: mocks.showWindow,
 		copyTextToClipboard: mocks.copyTextToClipboard,
 	},
@@ -195,9 +193,6 @@ describe("TimelineDailySummary", () => {
 		mocks.runDailySummaryWithPi
 			.mockReset()
 			.mockResolvedValue(GENERATED_SUMMARY);
-		mocks.setEnhancedAiSuggestions
-			.mockReset()
-			.mockResolvedValue({ status: "ok", data: null });
 		mocks.showWindow
 			.mockReset()
 			.mockResolvedValue({ status: "ok", data: null });
@@ -326,7 +321,6 @@ describe("TimelineDailySummary", () => {
 		});
 		// 点击只授权这一次摘要：不写 enhancedAI，不调用托管开关。
 		expect(mocks.updateSettings).not.toHaveBeenCalled();
-		expect(mocks.setEnhancedAiSuggestions).not.toHaveBeenCalled();
 		// 无产品账号也照常走用户自己的连接。
 		expect(mocks.runDailySummaryWithPi).toHaveBeenCalledWith(
 			expect.objectContaining({
@@ -348,7 +342,6 @@ describe("TimelineDailySummary", () => {
 			).toBeInTheDocument();
 		});
 		expect(mocks.updateSettings).not.toHaveBeenCalled();
-		expect(mocks.setEnhancedAiSuggestions).not.toHaveBeenCalled();
 		expect(mocks.runDailySummaryWithPi).toHaveBeenCalledTimes(1);
 		expect(mocks.runDailySummaryWithPi).toHaveBeenCalledWith(
 			expect.objectContaining({

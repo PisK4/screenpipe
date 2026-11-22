@@ -2384,17 +2384,6 @@ async setCloudToken(token: string | null) : Promise<Result<null, string>> {
 }
 },
 /**
- * Enable or disable enhanced AI suggestions (uses screenpipe cloud).
- */
-async setEnhancedAiSuggestions(enabled: boolean, token: string) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("set_enhanced_ai_suggestions", { enabled, token }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
  * Apply the frontend's experimental rollout decision to native history swipes.
  * The platform implementation keeps every non-Home webview forced off.
  */
@@ -4015,7 +4004,6 @@ autoUpdatePipes?: boolean;
  * Use screenpipe cloud for AI-powered features like suggestions.
  * Better quality but sends activity context to the cloud (zero data retention).
  */
-enhancedAI?: boolean;
 /**
  * Timeline overlay mode: "fullscreen" (floating panel above everything) or
  * "window" (normal resizable window with title bar).
