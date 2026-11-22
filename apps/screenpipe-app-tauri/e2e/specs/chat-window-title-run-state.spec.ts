@@ -18,6 +18,7 @@ import { invokeOrThrow } from "../helpers/tauri.js";
 import {
   openHomeWindow,
   pinEnglishUiLocale,
+  pinUiLocale,
   waitForAppReady,
   t,
 } from "../helpers/test-utils.js";
@@ -167,6 +168,11 @@ describe("chat window title run state", function () {
     await waitForChatSeedHook();
   });
 
+  after(async () => {
+    // 后续 spec 默认断言英文文案，恢复英文界面。
+    await pinUiLocale("en").catch(() => {});
+  });
+
   it("shows Running during a synthetic run and restores the chat title after agent_end", async () => {
     const sessionId = randomUUID();
     await seedUserMessage(sessionId, TITLE_TEXT);
@@ -199,5 +205,38 @@ describe("chat window title run state", function () {
     );
     expect(await readStreamError()).toBeNull();
     await saveScreenshot("u4-window-title-restored");
+  });
+
+  it("shows the localized running title in Chinese", async () => {
+    await pinUiLocale("zh-CN");
+    await browser.waitUntil(
+      async () =>
+        (await browser.execute(() =>
+          document.body.innerText.includes("设置"),
+        )) as boolean,
+      {
+        timeout: t(10_000),
+        interval: 100,
+        timeoutMsg: "UI did not switch to Chinese",
+      },
+    );
+
+    const sessionId = randomUUID();
+    await seedUserMessage(sessionId, TITLE_TEXT);
+    await waitForForegroundSession(sessionId);
+    const initialTitle = await waitForSessionTitle();
+
+    await startSyntheticRun(sessionId);
+    await waitForWindowTitle(
+      `运行中 · ${initialTitle}`,
+      "native window title did not show the localized running state",
+    );
+    await saveScreenshot("u4-window-title-zh-running");
+
+    await waitForWindowTitle(
+      TITLE_TEXT,
+      "native window title did not restore after the Chinese run",
+    );
+    expect(await readStreamError()).toBeNull();
   });
 });

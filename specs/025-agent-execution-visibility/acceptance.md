@@ -68,7 +68,7 @@ TZ=UTC bun run test:vitest components/chat lib/chat
 |---|---|
 | `evidence/u3-composer-1024.png` | 1024×820：附件、智能体选择、无占用环、听写、发送同一行，无横向滚动 |
 | `evidence/u3-composer-1440.png` | 1440×900：同一行布局，内容区加宽后仍无横向滚动 |
-| `evidence/u3-composer-compact-450.png` | 控制行 450px：worktree/听写/ACP 权限等次要项按容器宽度隐藏，附件、智能体/模型、上下文占用与发送保持可见 |
+| `evidence/u3-composer-compact-450.png` | 控制行 450px：worktree 与听写已隐藏，附件、智能体/模型、上下文占用与发送保持可见；该 mock 会话非 ACP，ACP 权限控件未渲染 |
 
 DOM 断言（两种宽度）：
 
@@ -79,7 +79,7 @@ DOM 断言（两种宽度）：
 
 - 控制行以 `[container-type:inline-size]` 作为查询容器；`data-composer-priority="secondary"`（worktree、听写）在 `≤480px` 隐藏，`data-composer-priority="tertiary"`（ACP 权限）在 `≤400px` 隐藏，`app/globals.css` 中为 `display: none`。
 - 浏览器内强制行宽：520px → secondary/tertiary 均为 `contents`；450px → secondary 为 `none`、tertiary 为 `contents`、听写按钮不可见、智能体/模型仍显示；350px → 两者均为 `none`；恢复宽度后均为 `contents`，`scrollWidth === clientWidth`（901/901），横向滚动为 false。
-- 运行态（`isStreaming`）：行标记 `data-run-state="running"`，附件按钮、worktree 徽标、ACP 权限触发器与听写禁用；智能体/模型选择与上下文占用保持可用，发送键切换为 `Stop reply`。`composer-controls-row.test.tsx` 新增 `disables secondary controls and keeps the model surface while streaming`，`acp-permission-selector.test.tsx` 新增 `disables the trigger while a run owns the conversation`。
+- 运行态（`isStreaming`）：行标记 `data-run-state="running"`，附件按钮、worktree 徽标、ACP 权限触发器与听写禁用；智能体/模型选择与上下文占用保持可用，发送键切换为 `Stop reply`。`composer-controls-row.test.tsx` 新增 `disables secondary controls and keeps the model surface while streaming`；`acp-permission-selector.test.tsx` 新增 `disables the trigger while a run owns the conversation` 与 `closes an open permission menu when a run starts`（运行开始时收起已打开的菜单，选项按钮同时受 `disabled` 约束，`apply` 内也有早退保护）。
 - 运行态视觉未在浏览器 mock 中截取：mock 没有把会话强制置为 streaming 的钩子；运行态布局、禁用项与停止按钮由上述单测断言。真实 Provider 的中止/持久化边界未做端到端演练（not-run）；本次未修改 `handleStop → piAbort` 的既有停止语义。
 
 回归命令与结果：
@@ -87,7 +87,7 @@ DOM 断言（两种宽度）：
 ```bash
 cd apps/screenpipe-app-tauri
 TZ=UTC bun run test:vitest components/chat lib/chat
-# exit 0；122 passed files；1225 passed tests
+# exit 0；122 passed files；1226 passed tests
 bun run typecheck
 # exit 0
 ```
@@ -98,31 +98,34 @@ bun run typecheck
 
 - 映射单测 `runStateTitle`：运行中 `Running · <title>`、无标题仅 `Running`、空闲恢复标题、`untitled` 视为无标题、中文标签可替换；5 passed。
 - `src-tauri/capabilities/main.json` 已包含 `core:window:allow-set-title`；前端在 `isStreaming`/会话标题变化时调用 `getCurrentWindow().setTitle()`，失败静默降级，卸载时恢复基线标题。
-- 原生标题自动验证（T019）：`e2e/specs/chat-window-title-run-state.spec.ts` 用 `__e2eSeedUserMessage` 建立会话，先用 `plugin:e2e|emit_agent_stream`（600 delta，约 2.4s）跑完一轮，把会话标题稳定为用户消息文本 `E2E run-state window title`；再跑第二轮，在 WebView 内通过 `__TAURI_INTERNALS__.invoke("plugin:window|title", { label: "home" })` 读回原生标题：
-  - 运行中读回 `Running · E2E run-state window title`；
-  - `agent_end` 后读回 `E2E run-state window title`；
-  - 第一轮同时覆盖 seed 占位标题 `E2e` 的运行态 `Running · E2e`。
-- 命令与结果：
+- 原生标题自动验证（T019）：`e2e/specs/chat-window-title-run-state.spec.ts`，英文与中文两个用例，均在 WebView 内通过 `__TAURI_INTERNALS__.invoke("plugin:window|title", { label: "home" })` 读回原生标题：
+  - 英文用例：seed 后先跑完一轮，让会话标题从占位 `E2e` 稳定为消息文本 `E2E run-state window title`；第一轮覆盖 `Running · E2e`，第二轮覆盖运行中 `Running · E2E run-state window title` 与 `agent_end` 后恢复同值。
+  - 中文用例：`pinUiLocale("zh-CN")` 后等待 UI 出现「设置」，新会话运行中读回 `运行中 · E2e`，结束后恢复为派生的 `E2E run-state window title`。实际字典值是「运行中」（`scripts/i18n/catalogs/zh-CN.json:3939`）；spec/plan 里的「进行中」是状态描述，不是实际 UI 字符串。
+- 命令与结果（退出码直接取自命令，不经管道）：
 
   ```bash
   cd apps/screenpipe-app-tauri
-  SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run build:tauri:e2e
+  PATH="/opt/homebrew/opt/rustup/bin:$PATH" \
+    SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run build:tauri:e2e
   # exit 0；Built .../target/debug-dev/screenpipe-app
   strings -a src-tauri/target/debug-dev/screenpipe-app | rg -qi webdriver
   # exit 0（构建含 e2e WebDriver）
-  bun run test:e2e -- --spec e2e/specs/chat-window-title-run-state.spec.ts
-  # exit 0；1 passed；连续运行两次均通过（约 13–14s）
+  bun run test:e2e -- --spec e2e/specs/chat-window-title-run-state.spec.ts > /tmp/e2e-title.log 2>&1
+  echo $?
+  # 0；2 passing (16.8s)；连续两次均 exit 0
   ```
 
-- 证据：`evidence/u4-window-title-running.png`（断言命中时的 WebView 运行态）、`evidence/u4-window-title-restored.png`（结束恢复后）。WebDriver 的 `browser.saveScreenshot`/`getTitle()` 只覆盖 WebView（`tauri-plugin-webdriver` 的 `get_title()` 返回 `document.title`，此应用为空），所以原生标题的断言语义来自 Tauri window API 读回，而不是截图或 WebDriver 标题。
+- 迭代记录：首次 `build:tauri:e2e` 未带 rustup PATH，Tauri CLI 报 `cargo metadata ... No such file or directory`；补 PATH 后构建通过。初版 E2E 误以为 seed 标题等于消息文本，实际 seed 先写占位标题 `E2e`，导致前置断言两次失败；最终用例改为「第一轮稳定标题、第二轮断言运行态与恢复」，并增加中文用例。
+- E2E TypeScript：`bun x tsc -p e2e/tsconfig.json --noEmit` 目前有既有错误（`Bun` 类型缺失及若干历史 spec），不能作为全量门禁；新增 spec 与改动 helper 用等价的单文件 tsc 配置检查 exit 0。
+- 证据：`evidence/u4-window-title-running.png`（英文运行态断言命中时）、`evidence/u4-window-title-restored.png`（英文结束恢复后）、`evidence/u4-window-title-zh-running.png`（中文运行态断言命中时）。WebDriver 的 `browser.saveScreenshot`/`getTitle()` 只覆盖 WebView（`tauri-plugin-webdriver` 的 `get_title()` 返回 `document.title`，此应用为空），所以原生标题的断言语义来自 Tauri window API 读回，而不是截图或 WebDriver 标题。
 
-SC-003 状态：passed（自动 E2E 覆盖 `agent_end` 结束恢复与运行中前缀）。剩余未覆盖：
+SC-003 状态：passed（英文与中文原生标题均自动验证；覆盖运行中前缀与 `agent_end` 结束恢复）。剩余未覆盖：
 
 - OS 实际显示（Mission Control / ⌘Tab）未做像素级核验；断言的是 `set_title` 写入、`title` 读回的 Tauri 窗口标题状态。
 - 用户点击停止后的恢复沿既有 `piAbort` 路径，未在 E2E 中单独演练；本 spec 覆盖的是运行自然结束的恢复。
 - 无人值守会话未做人工录屏复核。
 
-SC-006 状态：passed（122 files / 1225 tests 全绿；新增标题映射与 E2E 覆盖）。
+SC-006 状态：passed（122 files / 1226 tests 全绿；新增标题映射与 E2E 覆盖）。
 
 ## T014 新增文案本地化（FR-010）
 
