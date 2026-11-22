@@ -144,6 +144,15 @@ describe("AcpPermissionSelector", () => {
     ).toBeInTheDocument();
   });
 
+  it("disables the trigger while a run owns the conversation", () => {
+    seedLive();
+    render(
+      <AcpPermissionSelector sessionId={SESSION} agentId="codex-acp" disabled />,
+    );
+
+    expect(screen.getByTestId("acp-permission-trigger")).toBeDisabled();
+  });
+
   it("persists and applies Codex's advertised mode config option", async () => {
     seedLive();
     mocks.setConfigOption.mockResolvedValue({ status: "ok", data: null });

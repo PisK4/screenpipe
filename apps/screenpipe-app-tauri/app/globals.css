@@ -1181,3 +1181,18 @@
 @media (prefers-reduced-motion: no-preference) {
   .motion-safe\:animate-star-session-pulse { animation: star-session-pulse 300ms ease-out both; }
 }
+
+/* Composer 控制行按自身宽度收起次要项；分屏窄到放不下时靠这里隐藏，不再被 overflow 裁切。 */
+[data-composer-controls] {
+  container-type: inline-size;
+}
+@container (max-width: 480px) {
+  [data-composer-controls] [data-composer-priority="secondary"] {
+    display: none;
+  }
+}
+@container (max-width: 400px) {
+  [data-composer-controls] [data-composer-priority="tertiary"] {
+    display: none;
+  }
+}

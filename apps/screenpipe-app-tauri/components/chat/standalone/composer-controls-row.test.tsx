@@ -43,8 +43,16 @@ vi.mock("@/components/chat/standalone/acp-config-selector", () => ({
   ),
 }));
 vi.mock("@/components/chat/standalone/acp-permission-selector", () => ({
-  AcpPermissionSelector: ({ agentId }: { agentId: string }) => (
-    <div data-testid="mock-acp-permission">{agentId}</div>
+  AcpPermissionSelector: ({
+    agentId,
+    disabled,
+  }: {
+    agentId: string;
+    disabled?: boolean;
+  }) => (
+    <div data-testid="mock-acp-permission" data-disabled={String(disabled)}>
+      {agentId}
+    </div>
   ),
 }));
 vi.mock("@/components/thinking-level-selector", () => ({
@@ -596,5 +604,61 @@ describe("ComposerControlsRow", () => {
     expect(screen.getByTestId("mock-usage-agent")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Stop reply" }));
     expect(onStop).toHaveBeenCalledTimes(1);
+  });
+
+  it("disables secondary controls and keeps the model surface while streaming", () => {
+    const { container } = render(
+      <ComposerControlsRow
+        canChat
+        filters={
+          {
+            activeFilterCount: 0,
+            activeFilters: [],
+            activeFilterLabels: [],
+            hasActiveFilters: false,
+            appFilterOpen: false,
+            onFilterMenuOpenChange: vi.fn(),
+          } as any
+        }
+        modelControls={{
+          settings: { aiAgents: [] },
+          activeAgent: {
+            id: "codex",
+            provider: "acp",
+            acpAgent: { id: "codex-acp" },
+          } as AIAgent,
+          activePipeExecution: null,
+          currentQueueSessionId: "chat-1",
+          onSelectAgent: vi.fn(),
+          onAgentSaved: vi.fn(),
+        }}
+        codingWorkspace={activeCodingWorkspace}
+        isStreaming
+        sendButton={{
+          isStopMode: true,
+          hasPendingDocs: false,
+          sendDisabled: false,
+          onStop: vi.fn(),
+        }}
+      />,
+    );
+
+    const badge = screen.getByTestId("coding-workspace-badge");
+    expect(badge).toBeDisabled();
+    expect(
+      badge.closest('[data-composer-priority="secondary"]'),
+    ).toBeInTheDocument();
+    const permission = screen.getByTestId("mock-acp-permission");
+    expect(permission).toHaveAttribute("data-disabled", "true");
+    expect(
+      permission.closest('[data-composer-priority="tertiary"]'),
+    ).toBeInTheDocument();
+
+    // 智能体/模型与上下文占用仍是运行中可用的模型面。
+    expect(screen.getByTestId("mock-acp-config")).toBeInTheDocument();
+    expect(screen.getByTestId("mock-usage-agent")).toBeInTheDocument();
+    expect(
+      container.querySelector("[data-composer-controls]"),
+    ).toHaveClass("[container-type:inline-size]");
   });
 });

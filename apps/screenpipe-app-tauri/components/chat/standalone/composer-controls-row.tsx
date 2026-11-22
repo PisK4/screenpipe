@@ -81,8 +81,9 @@ export function ComposerControlsRow({
     // Keep the row compact, but give primary controls a reliable 32px target.
     // It is supporting chrome under the input, not a second toolbar.
     <div
-      className="flex flex-nowrap items-center gap-1.5 overflow-x-clip pt-2"
+      className="flex flex-nowrap items-center gap-1.5 overflow-x-clip pt-2 [container-type:inline-size]"
       data-firstrun-target="composer-controls"
+      data-composer-controls
       data-testid="composer-controls-row"
       data-run-state={isStreaming ? "running" : "idle"}
     >
@@ -155,14 +156,22 @@ export function ComposerControlsRow({
         </PopoverContent>
       </Popover>
       {isAcp && (
-        <AcpPermissionSelector
-          sessionId={modelControls.currentQueueSessionId}
-          agentId={acpAgentId}
-          activeAgent={modelControls.activeAgent}
-          onPersistDefault={modelControls.onAcpConfigDefault}
-        />
+        <div className="contents" data-composer-priority="tertiary">
+          <AcpPermissionSelector
+            sessionId={modelControls.currentQueueSessionId}
+            agentId={acpAgentId}
+            activeAgent={modelControls.activeAgent}
+            disabled={isStreaming}
+            onPersistDefault={modelControls.onAcpConfigDefault}
+          />
+        </div>
       )}
-      <ComposerWorktreeToggle codingWorkspace={codingWorkspace} />
+      <div className="contents" data-composer-priority="secondary">
+        <ComposerWorktreeToggle
+          codingWorkspace={codingWorkspace}
+          disabled={isStreaming}
+        />
+      </div>
       <ActiveFilterLabels filters={filters} />
       <AgentsSelector
         compact
@@ -204,10 +213,12 @@ export function ComposerControlsRow({
       )}
       <UsagePopover sessionId={modelControls.currentQueueSessionId} />
       {dictation && (
-        <ComposerDictationControl
-          {...dictation}
-          disabled={dictation.disabled || isStreaming}
-        />
+        <div className="contents" data-composer-priority="secondary">
+          <ComposerDictationControl
+            {...dictation}
+            disabled={dictation.disabled || isStreaming}
+          />
+        </div>
       )}
       <Button
         type={sendButton.isStopMode ? "button" : "submit"}

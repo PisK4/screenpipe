@@ -16,8 +16,10 @@ import { useGT } from "gt-react";
 
 export function ComposerWorktreeToggle({
   codingWorkspace,
+  disabled = false,
 }: {
   codingWorkspace: ComposerCodingWorkspaceProps;
+  disabled?: boolean;
 }) {
   const ui = useGT();
   const { workspace, isLoading, error } = codingWorkspace;
@@ -50,7 +52,8 @@ export function ComposerWorktreeToggle({
           <PopoverTrigger asChild>
             <button
               type="button"
-              className="inline-flex h-6 max-w-[120px] items-center gap-1 truncate rounded-md border border-border/50 px-1.5 font-mono text-[10px] text-foreground hover:bg-muted/50"
+              disabled={disabled}
+              className="inline-flex h-6 max-w-[120px] items-center gap-1 truncate rounded-md border border-border/50 px-1.5 font-mono text-[10px] text-foreground hover:bg-muted/50 disabled:opacity-50"
               data-testid="coding-workspace-badge"
               title={workspace.worktreePath}
             >
@@ -97,7 +100,8 @@ export function ComposerWorktreeToggle({
           <PopoverTrigger asChild>
             <button
               type="button"
-              className="inline-flex h-6 shrink-0 items-center gap-1 rounded-sm border border-destructive/30 px-1.5 text-[10px] font-medium text-destructive transition-colors duration-150 hover:bg-destructive/5 focus-visible:ring-1 focus-visible:ring-destructive focus-visible:ring-offset-1 motion-reduce:transition-none"
+              disabled={disabled}
+              className="inline-flex h-6 shrink-0 items-center gap-1 rounded-sm border border-destructive/30 px-1.5 text-[10px] font-medium text-destructive transition-colors duration-150 hover:bg-destructive/5 focus-visible:ring-1 focus-visible:ring-destructive focus-visible:ring-offset-1 disabled:opacity-50 motion-reduce:transition-none"
               aria-label={ui("Worktree setup failed")}
             >
               <CircleAlert className="h-3 w-3" />
