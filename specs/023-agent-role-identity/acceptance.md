@@ -1,0 +1,24 @@
+<!-- screenpipe — AI that knows everything you've seen, said, or heard -->
+<!-- https://screenpipe.com -->
+
+# Acceptance: 智能体身份与对话归属（023）
+
+**Feature**: `specs/023-agent-role-identity/`
+**执行环境**: macOS arm64（Darwin 27.0.0），bun、vitest、Rust stable 工具链经 PATH 显式加入。
+**日期**: 2026-11-22
+
+本文只记录实际执行过的命令与结果；failed、blocked、not-run 保留原样，不用任务勾选替代。
+
+## 基线与流程偏差（T001）
+
+**HEAD**: `ccc5477b72f0bb2866cdcec686fbfe49fb9a35d3`（`feature/agent-role-identity`，0 behind / 3 ahead `Master-2`）。
+
+**流程偏差**：T001 原文要求「确认 024 已合入 `Master-2`」。按用户 2026-11-22 的明确指令，023/024/025 先在当前 worktree 实现，完成后再合并；因此本轮把前置解释为「024 代码已存在于当前 worktree」（`fc5fa21f9`），不等待合入。该偏差不改变 023 的命名与持久化前提。
+
+| 命令 | 退出码 | 结果 |
+|---|---|---|
+| `cd apps/screenpipe-app-tauri && TZ=UTC bun run test:vitest lib components/settings components/rewind` | 0 | 351 passed files；3842 passed tests；0 failed |
+| `cd apps/screenpipe-app-tauri && bun run typecheck` | 0 | 无输出 |
+| `cd apps/screenpipe-app-tauri && bun run bindings:check` | 0 | `specta_bindings::tests::tauri_bindings_are_current ... ok` |
+
+基线失败清单：无。
