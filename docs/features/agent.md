@@ -4,7 +4,7 @@
 
 # 智能体（Agent）
 
-> 可命名的 AI 使用身份：system prompt + 模型 + 展示身份。用户按名字找到它，在对话里使用，也可以让后台任务引用它。
+> 可命名的 AI 使用身份：自定义 prompt + 模型 + 展示身份。用户按名字找到它，在对话里使用，也可以让后台任务引用它。Custom Prompt 是追加在内置系统提示词之上的一层，不替换内置规则。
 
 | 项 | 值 |
 |---|---|
@@ -18,17 +18,19 @@
 Agent 不是“模型”本身，也不是一条聊天记录。它是一个用户可以命名、编辑、复用的身份：
 
 ```
-Agent = system prompt + 模型（通过连接绑定） + 展示身份（名字、头像、专长）
+Agent = 自定义 prompt + 模型（通过连接绑定） + 展示身份（名字、头像、专长）
 ```
 
-模型凭据属于 Connection，不属于 Agent。`specialty`（专长）只是列表里的展示文案，不参与自动路由或模型选择。
+模型凭据推荐放在 Connection 上；`AIAgent` 类型仍保留 `provider` / `apiKey` / `url` 等兼容字段，编辑器的连接模式优先，旧 provider 模式仍然存在，不能假设所有路径都已完全分离。`specialty`（专长）只是列表里的展示文案，不参与自动路由或模型选择。
+
+**Prompt 的层次**：内置 system prompt（工具说明、证据规则、输出格式、时间上下文等）始终生效；Agent 的 Custom Prompt 追加在它后面，用来增加角色、语气和任务规则。Pipe、工作流、会议总结等场景还可能追加自己的任务 system prompt。Custom Prompt 不是替换内置规则的开关。
 
 ## 核心概念（先消歧）
 
 | 概念 | 含义 | 关键点 |
 |---|---|---|
-| Connection | provider 的连接、凭据与已启用模型 | API key 在连接上，不在 Agent 上 |
-| Agent（`AIAgent`） | system prompt + 模型 + 名字/头像/专长 | 用户按显示名找到它；`id` 创建后只读 |
+| Connection | provider 的连接、凭据与已启用模型 | 推荐在这里管理凭据；Agent 上仍保留部分兼容字段 |
+| Agent（`AIAgent`） | 自定义 prompt 层 + 模型 + 名字/头像/专长 | 用户按显示名找到它；`id` 创建后只读 |
 | Chat binding | 一条新会话固定一个 Agent | 首条用户消息发出后锁定；换 Agent 要开新对话 |
 | Agent CLI（`agent:`） | pi / cursor / codex 等执行后端 | **不是** `AIAgent`，不要和 `ai_agent:` 混用 |
 | `ai_agent:` | Pipe 或 HTTP 配置里对 `AIAgent` 的引用 | 可写单个 ID 或 ID 数组做 fallback |
@@ -36,17 +38,19 @@ Agent = system prompt + 模型（通过连接绑定） + 展示身份（名字�
 
 ## 现状与目标
 
+「用户已确认」是 2026-11-22 讨论中明确的方向；「待讨论」是本文建议，尚未成为产品决定。
+
 | 能力 | 现状 | 目标 / 缺口 |
 |---|---|---|
-| 自由组装 prompt + 模型 | 已实现。设置 → 智能体中填写 Custom Prompt，并选择连接下已启用的模型 | 提供场景化起步模板，减少空白页 |
+| 自由组装 prompt + 模型 | 已实现。设置 → 智能体中填写 Custom Prompt，并选择连接下已启用的模型 | 用户已确认的核心能力；不需要新增语义 |
 | 命名、头像、专长 | 已实现。显示名可编辑，`id` 只读；35 个内置头像，也可从本机导入；列表支持按名字/ID/专长搜索 | 无重大缺口 |
 | 按名字找到 Agent | 已实现。左栏智能体列表、设置页搜索、Chat 选择器都显示头像与显示名 | 无重大缺口 |
 | 对话绑定 | 已实现。新会话发送首条消息时绑定 Agent；草稿可改选；已形成会话改选会转为“用 X 开新对话” | 无重大缺口 |
-| 后台研究 / 定时任务 | 部分实现。用 Pipe 的 `ai_agent` 引用 Agent，再设置 `schedule`；输出可写 artifact、发通知或投递到 Chat | 在 Agent 页直接创建/查看关联任务，而不必先理解 Pipe |
-| 日报 / 周报 | 部分实现。同样用 Pipe + `schedule` + `artifacts` 组合 | 预置报告模板与投递设置 |
-| 主动沟通 | 部分实现。Pipe 可以定时运行并把结果送到通知或 Chat | Agent 自身持续在线并主动发起对话 |
-| 任务反查 | 未实现。Agent 页看不到“这个 Agent 被哪些 Pipe、会议或场景使用” | 反向列出使用点，并提供跳转 |
-| 多 Agent 自动路由 / 编排 | 未实现，且当前不是目标。`specialty` 不会参与选择 | 暂不规划 |
+| 后台研究 / 定时任务 | 部分实现。用 Pipe 的 `ai_agent` 引用 Agent，再设置 `schedule`；输出可写 artifact、发通知或投递到 Chat | 用户已确认场景；产品化形式待讨论（例如在 Agent 页直接创建/查看关联任务） |
+| 日报 / 周报 | 部分实现。同样用 Pipe + `schedule` + `artifacts` 组合 | 用户已确认场景；预置报告模板与投递属于待讨论方案 |
+| 主动沟通 | 部分实现。Pipe 可以定时运行并把结果送到通知或 Chat | 待讨论：Agent 自身持续在线并主动发起对话 |
+| 任务反查 | 未实现。Agent 页看不到“这个 Agent 被哪些 Pipe、会议或场景使用” | 待讨论：反向列出使用点并提供跳转 |
+| 多 Agent 自动路由 / 编排 | 未实现。`specialty` 不会参与选择 | 当前未规划 |
 
 ## 现在能做什么
 
@@ -73,9 +77,11 @@ Agent = system prompt + 模型（通过连接绑定） + 展示身份（名字�
 
 适用：希望后台定期扫描上下文，沉淀研究笔记或阻塞项。当前实现是**按调度运行**，不是常驻进程。
 
+示例里的 `research-agent` / `daily-brief` 是 Agent 的 `id`：先在设置 → 智能体创建 Agent，复制它的只读 ID 再替换到 Pipe 配置里。
+
 在 Pipe 的 `pipe.md` 中使用：
 
-```yaml
+```markdown
 ---
 schedule: every 2h
 enabled: true
@@ -92,7 +98,7 @@ artifacts:
 
 ### 日报 / 周报 Agent
 
-```yaml
+```markdown
 ---
 schedule: every day at 9am
 enabled: true
@@ -112,11 +118,11 @@ artifacts:
 
 ## 边界与非目标
 
-- **没有 Agent 级调度**：调度、触发、重试、运行日志都属于 Pipe；Agent 只提供 prompt 与模型。
+- **当前没有 Agent 级调度**：调度、触发、重试、运行日志都属于 Pipe；Agent 只提供 prompt 与模型。若要把调度归属改到 Agent，需要单独设计，不能在现有字段上直接加。
 - **不做自动路由**：不会根据 `specialty`、消息内容或历史自动挑 Agent；用户选择，或由各场景自己的规则选择。
 - **不做多 Agent 编排**：没有 Agent 之间互相派活、投票或汇总的编排层。
 - **没有 per-Agent 工具权限**：工具与权限由后端类型（如 Pi / ACP）和全局设置决定，不是每个 Agent 勾选。
-- **凭据不归 Agent**：API key 属于 Connection；多个 Agent 可以共享同一个连接和模型。
+- **凭据主要由 Connection 管理**：多个 Agent 可以共享同一个连接和模型；`AIAgent` 上仍保留部分 provider/apiKey 兼容字段。
 - **不是团队共享/市场**：没有 Agent 导入导出、团队共享或市场。
 - **升级说明**：024 的一次性升级会把旧聊天移出活动目录（`chats.pre-agent/`），并生成 `store.pre-agent.bin` 恢复点；这是升级行为，不是 Agent 的日常逻辑。
 
@@ -152,6 +158,14 @@ TZ=UTC bun run test:vitest components/settings/__tests__/agents-identity.test.ts
 PATH="/opt/homebrew/opt/rustup/bin:$PATH" bun run test:tauri agent_avatars:: -- --nocapture
 ```
 
+E2E 需要先构建 `--features e2e` 二进制；构建完成后立即跑 spec，避免被其他构建覆盖：
+
+```bash
+cd apps/screenpipe-app-tauri
+PATH="/opt/homebrew/opt/rustup/bin:$PATH" SCREENPIPE_LOCAL_EDITION=1 \
+  SCREENPIPE_I18N_MODE=cached bun run build:tauri:e2e
+```
+
 E2E（隔离数据根；先移除环境里的 `SCREENPIPE_DEV_USE_PROD_DATA`）：
 
 ```bash
@@ -169,6 +183,6 @@ env -u SCREENPIPE_DEV_USE_PROD_DATA SCREENPIPE_E2E_SEED_LEGACY_AGENT_STORE=1 bun
 
 - 不要把 `ai_agent`（`AIAgent` 身份）与 `agent`（CLI 后端）合并成一个概念。
 - 不要让 `specialty` 参与路由、模型选择或权限判断。
-- 不要给 Agent 增加调度字段；调度属于 Pipe。需要“常驻”时，先设计 Pipe 的调度与输出语义。
+- 当前调度属于 Pipe；把调度归属改到 Agent 需要单独设计。需要“常驻”时，先明确 Pipe 的调度与输出语义。
 - 不要改写已绑定会话的 `agentId`；删除 Agent 也不改历史绑定。
 - 改动行为后，同步更新本文与 `docs/features/README.md` 的索引。
