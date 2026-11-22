@@ -6,7 +6,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
-import { MessageSquare, Pencil, Plus, Search } from "lucide-react";
+import { MessageSquare, Pencil, Plus, Search, Settings2 } from "lucide-react";
 import { useGT } from "gt-react";
 import { cn } from "@/lib/utils";
 import type { AIAgent } from "@/lib/utils/tauri";
@@ -243,8 +243,7 @@ export function AgentRolesSection({
                 onClick={() =>
                   window.dispatchEvent(
                     new CustomEvent("open-settings", {
-                      // T020 拆出智能体 section 后改指向 agents。
-                      detail: { section: "ai" },
+                      detail: { section: "agents" },
                     }),
                   )
                 }
@@ -252,6 +251,23 @@ export function AgentRolesSection({
                 <Pencil className="mr-1.5 h-3.5 w-3.5" />
                 {ui("Edit agent")}
               </Button>
+              {agentAvailability(selectedAgent) !== "ready" && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    window.dispatchEvent(
+                      new CustomEvent("open-settings", {
+                        detail: { section: "ai" },
+                      }),
+                    )
+                  }
+                >
+                  <Settings2 className="mr-1.5 h-3.5 w-3.5" />
+                  {ui("Configure models")}
+                </Button>
+              )}
             </div>
 
             <div className="mt-8">

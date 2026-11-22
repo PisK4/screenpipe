@@ -126,6 +126,30 @@ describe("AgentRolesSection", () => {
     fireEvent.click(screen.getByText("Edit agent"));
     await waitFor(() => expect(listener).toHaveBeenCalledTimes(1));
     expect((listener.mock.calls[0][0] as CustomEvent).detail).toEqual({
+      section: "agents",
+    });
+    window.removeEventListener("open-settings", listener);
+  });
+
+  it("offers a direct provider entry when the selected agent has no model", async () => {
+    mocks.settings.current = {
+      aiAgents: [
+        {
+          ...bob,
+          id: "new-agent",
+          displayName: "New",
+          url: "",
+          model: "",
+        },
+      ],
+    };
+    const listener = vi.fn();
+    window.addEventListener("open-settings", listener);
+    render(<AgentRolesSection onStartChat={vi.fn()} onOpenConversation={vi.fn()} />);
+
+    fireEvent.click(screen.getByText("Configure models"));
+    await waitFor(() => expect(listener).toHaveBeenCalledTimes(1));
+    expect((listener.mock.calls[0][0] as CustomEvent).detail).toEqual({
       section: "ai",
     });
     window.removeEventListener("open-settings", listener);
