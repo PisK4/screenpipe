@@ -2129,13 +2129,6 @@ impl AgentExecutor for PiExecutor {
                     pid: None,
                 });
             }
-            crate::workflows::pipeline::check_admission_for_provider(
-                &self.api_url,
-                self.current_user_token().as_deref(),
-                model,
-                provider.unwrap_or("screenpipe"),
-            )
-            .await?;
         }
         let workflow_save_state = crate::workflows::pipeline::save_state(working_dir).await?;
         let resolved_provider = provider.unwrap_or("screenpipe").to_string();
@@ -2307,13 +2300,6 @@ impl AgentExecutor for PiExecutor {
                     pid: None,
                 });
             }
-            crate::workflows::pipeline::check_admission_for_provider(
-                &self.api_url,
-                self.current_user_token().as_deref(),
-                model,
-                provider.unwrap_or("screenpipe"),
-            )
-            .await?;
         }
         let workflow_save_state = crate::workflows::pipeline::save_state(working_dir).await?;
         let resolved_provider = provider.unwrap_or("screenpipe").to_string();
