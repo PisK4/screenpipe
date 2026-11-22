@@ -9,6 +9,9 @@ const mocks = vi.hoisted(() => ({
   update: vi.fn(),
   gateway: vi.fn(),
   fetch: vi.fn(),
+  importAvatar: vi.fn(),
+  readAvatar: vi.fn(),
+  toast: vi.fn(),
   settings: {
     aiAgents: [] as any[],
     aiConnections: [] as any[],
@@ -37,6 +40,8 @@ vi.mock("@/lib/ai-gateway-url", () => ({ fetchAiGateway: mocks.gateway }));
 vi.mock("@/lib/http/tauri-fetch", () => ({
   tauriFetchWithDeadline: mocks.fetch,
 }));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.readAvatar }));
+vi.mock("@/components/ui/use-toast", () => ({ toast: mocks.toast }));
 vi.mock("@/lib/utils/tauri", () => ({
   commands: {
     piCheck: vi.fn(async () => ({ status: "ok", data: { available: false } })),
@@ -51,6 +56,7 @@ vi.mock("@/lib/utils/tauri", () => ({
     })),
     piAcpExternalLogin: vi.fn(async () => ({ status: "ok", data: true })),
     chatgptOauthCheckToken: vi.fn(async () => ({ status: "ok", data: false })),
+    importAgentAvatar: mocks.importAvatar,
   },
 }));
 
@@ -88,6 +94,8 @@ beforeEach(() => {
   mocks.fetch.mockResolvedValue({ ok: false, json: async () => ({}) });
   vi.stubGlobal("fetch", mocks.fetch);
   mocks.update.mockResolvedValue(undefined);
+  // 本机头像预览在 jsdom 中拿不到真实 IPC，统一按读取失败走首字占位。
+  mocks.readAvatar.mockRejectedValue(new Error("not_found"));
 });
 
 async function openEditor(name: string) {
@@ -158,6 +166,60 @@ describe("agent editor — identity fields", () => {
     expect(mocks.update.mock.calls[0][0].aiAgents[0]).toMatchObject({
       id: "local-ai",
       avatar: "builtin:r2c3",
+    });
+  });
+
+  it("本机导入写入 local 引用", async () => {
+    const localId = "local:5f0c2d1e-1111-4222-8333-444455556666";
+    mocks.importAvatar.mockResolvedValue({
+      status: "ok",
+      data: { status: "imported", avatarId: localId },
+    });
+    await openEditor("Bob");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Choose from computer" }),
+    );
+    await waitFor(() => expect(mocks.importAvatar).toHaveBeenCalledOnce());
+    fireEvent.click(screen.getByRole("button", { name: "Update agent" }));
+
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledOnce());
+    expect(mocks.update.mock.calls[0][0].aiAgents[0]).toMatchObject({
+      id: "local-ai",
+      avatar: localId,
+    });
+  });
+
+  it("取消或导入失败保留旧头像", async () => {
+    mocks.importAvatar.mockResolvedValue({
+      status: "ok",
+      data: { status: "cancelled" },
+    });
+    await openEditor("Bob");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Choose from computer" }),
+    );
+    await waitFor(() => expect(mocks.importAvatar).toHaveBeenCalledOnce());
+
+    mocks.importAvatar.mockResolvedValue({
+      status: "error",
+      error: "too_large",
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Choose from computer" }),
+    );
+    await waitFor(() => expect(mocks.importAvatar).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenCalledWith(
+        expect.objectContaining({ title: "Could not import image" }),
+      ),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Update agent" }));
+
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledOnce());
+    expect(mocks.update.mock.calls[0][0].aiAgents[0]).toMatchObject({
+      id: "local-ai",
+      avatar: "builtin:r1c1",
     });
   });
 

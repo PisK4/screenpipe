@@ -884,6 +884,14 @@ async icsCalendarTestUrl(url: string) : Promise<Result<number, string>> {
     else return { status: "error", error: e  as any };
 }
 },
+async importAgentAvatar() : Promise<Result<ImportAgentAvatarResult, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("import_agent_avatar") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async importSkill(sourcePath: string) : Promise<Result<ImportedSkill, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("import_skill", { sourcePath }) };
@@ -3083,6 +3091,10 @@ export type ExportEvent = { kind: "started"; jobId: string; request: ExportReque
 export type ExportRequestInfo = { meetingId: number | null; start: string | null; end: string | null; outputPath: string }
 export type HardwareCapability = { hasGpu: boolean; cpuCores: number; totalMemoryGb: number; recommendedEngine: string; reason: string }
 export type IcsCalendarEntry = { name: string; url: string; enabled: boolean }
+/**
+ * 导入结果：取消是正常路径，不与错误混用。
+ */
+export type ImportAgentAvatarResult = { status: "imported"; avatarId: string } | { status: "cancelled" }
 /**
  * A skill currently sitting in the screenpipe store.
  */

@@ -30,9 +30,11 @@ import {
   agentDisplayName,
   builtinAvatarSrc,
   isAgentConfigured,
+  isLocalAvatarId,
   normalizeAgentDisplayName,
   validateAgentDisplayName,
 } from "@/lib/agent-role";
+import { AgentAvatar } from "@/components/agent-roles/agent-avatar";
 import { geminiSelectionUpdate, isGeminiAgent, type AIProviderChoice } from "@/lib/utils/gemini-agent";
 import { CHATGPT_FALLBACK_MODELS } from "@/lib/utils/chatgpt-agent";
 import { Label } from "../ui/label";
@@ -236,6 +238,38 @@ function AgentIdentityFields({
 }) {
   const ui = useGT();
   const id = identity.id?.trim() ?? "";
+  const [isImporting, setIsImporting] = useState(false);
+
+  // 导入失败只提示并保留旧头像；错误码到文案的映射与 IPC 契约一致。
+  const chooseLocalAvatar = async () => {
+    setIsImporting(true);
+    try {
+      const result = await commands.importAgentAvatar();
+      if (result.status === "error") {
+        const message =
+          result.error === "unsupported_format"
+            ? ui("Unsupported image format. Choose a PNG, JPEG or WebP file.")
+            : result.error === "too_large"
+              ? ui("Image is too large. Choose a file under 8 MB and 4096×4096.")
+              : result.error === "write_failed"
+                ? ui("Could not save the avatar. Check disk access and try again.")
+                : result.error === "path_policy_violation"
+                  ? ui("Avatar storage is unavailable.")
+                  : ui("Could not read this image.");
+        toast({
+          title: ui("Could not import image"),
+          description: message,
+          variant: "destructive",
+        });
+        return;
+      }
+      if (result.data.status === "imported") {
+        onChange({ avatar: result.data.avatarId });
+      }
+    } finally {
+      setIsImporting(false);
+    }
+  };
 
   const copyId = async () => {
     if (!id) return;
@@ -348,15 +382,28 @@ function AgentIdentityFields({
           )}
         </div>
         <div className="flex items-center gap-2">
-          {/* shortcut: 本机导入在 T017/T018 接通；入口先保留并禁用，避免写入悬空引用 */}
+          {isLocalAvatarId(identity.avatar) && (
+            <AgentAvatar
+              agent={{
+                id: id || "avatar-preview",
+                displayName: identity.displayName,
+                avatar: identity.avatar,
+              }}
+              className="h-10 w-10"
+            />
+          )}
           <Button
             type="button"
             variant="outline"
             size="sm"
-            disabled
-            title={ui("Local image import is available in the desktop app")}
+            onClick={chooseLocalAvatar}
+            disabled={isImporting}
           >
-            {ui("Choose from computer")}
+            {isImporting ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              ui("Choose from computer")
+            )}
           </Button>
           {identity.avatar && (
             <Button
