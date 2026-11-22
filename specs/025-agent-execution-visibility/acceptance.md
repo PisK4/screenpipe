@@ -131,3 +131,45 @@ SCREENPIPE_I18N_MODE=cached bun run i18n:prepare
 证据：`evidence/u5-agent-flow-zh-CN.png`、`u5-agent-flow-zh-CN-expanded.png`、`u5-agent-flow-en.png`、`u5-long-trace-zh-CN.png`、`u5-long-trace-en.png`。
 
 状态：passed。
+
+## T015 规格与实现一致性审计
+
+审计范围：`specs/025-agent-execution-visibility/spec.md`、`plan.md`、`data-model.md`、`tasks.md` 与 `5781aaef2..HEAD` 的实现差异。
+
+### 三项硬约束
+
+```bash
+git diff --stat 5781aaef2..HEAD -- apps/screenpipe-app-tauri/src-tauri/src apps/screenpipe-app-tauri/lib/chat/types.ts
+# 无输出
+
+git diff --name-status 5781aaef2..HEAD -- apps/screenpipe-app-tauri/src-tauri
+# M apps/screenpipe-app-tauri/src-tauri/capabilities/main.json
+```
+
+- **无新增持久化字段**：Rust 侧只有 `capabilities/main.json` 增加 `core:window:allow-set-title`；`lib/chat/types.ts` 未改，无 store/DB/migration 变更。
+- **无新增模型调用**：新文件 `lib/chat/agent-flow.ts`、`lib/chat/run-state-title.ts` 与 `components/chat/agent-flow/*` 均未出现 `fetch(`、`invoke(`、`commands.`；阶段归并是纯函数。
+- **无事件协议变更**：`ContentBlock` 联合与 `ToolCall` 字段未改；`lib/dev/browser-tauri-mock.ts` 只给 mock 会话补 `contentBlocks` 夹具，不进入运行时代码路径。
+
+### 需求与证据对照
+
+| 需求 | 实现 | 证据 | 结论 |
+|---|---|---|---|
+| FR-001 | `message-content.tsx` 仅对非用户消息且 `toolCount > 0` 挂载 `AgentFlow` | U2 纯文本轮无 `agent-flow`；组件测试无工具不渲染 | 一致 |
+| FR-002 | `lib/chat/agent-flow.ts` 规则归并，固定四阶段词表 | 9 条纯逻辑测试 | 一致 |
+| FR-003 | `phase-chips.tsx` 按钮 + `aria-pressed` + 起始事件索引跳转 | 组件测试点击芯片断言滚动目标 | 一致 |
+| FR-004 | `trace-list` / `trace-timeline` 共用同一事件数组；200 条分页 | 双视图条数/文本一致；250 条夹具首屏 200 | 一致 |
+| FR-005 | `composer-controls-row.tsx` 一行 `flex-nowrap`，智能体/模型/推理/占用/发送同排 | 1024/1440 截图；800/900px DOM `scrollWidth === clientWidth` | 基本一致；显式优先级隐藏未实现（见残余风险） |
+| FR-006 | 运行态禁用附件/听写，保留智能体、模型与占用；发送变停止 | `composer-controls-row.test.tsx` 运行态断言；停止调用既有 `handleStop` | 控件行为一致；工具调用边界沿用既有 `piAbort`，未新增/未端到端演练 |
+| FR-007 | `run-state-title.ts` + 每窗口 `getCurrentWindow().setTitle()`，卸载恢复基线 | 5 条映射测试；`capabilities/main.json` 权限 | 映射一致；原生标题 blocked（U4） |
+| FR-008 | `contextUsagePercent` 整数百分比；无快照或无上限返回 `null` | 7 条 usage-popover 测试；浏览器无用量时无 `%` 文本 | 一致 |
+| FR-009 | `follow-bottom.tsx` + `agent-flow-scroll` 滚动监听 | 组件测试上滚出现、点击回底 | 一致 |
+| FR-010 | 10 条新文案进 `zh-CN.json`；既有 6 条复用 | i18n:prepare + 双语浏览器断言 | 一致 |
+
+### 文档修正与残余风险
+
+- `tasks.md` T008 原先写 `lib/chat/message-rendering.ts`，实际挂载点是 `components/chat/standalone/message-content.tsx`（`standalone-chat.tsx` 的消息渲染器）；已按实现更正任务文本，`plan.md` 的「standalone/*（消息渲染调用点）」本就一致。
+- FR-005 的「按优先级隐藏次要项」没有写成断点显式隐藏；当前是 `flex-nowrap + overflow-x-clip + 智能体选择器可收缩`。在支持的最小窗口 800×600（`src-tauri/src/window/show.rs:815`）下实测 6 个控件仍全部可见且无横向滚动；更窄或 ACP 额外控件同时出现时存在被裁切的风险，未验证。
+- FR-006 的停止边界没有新增代码；`handleStop → piAbort` 是既有路径，本切片只保证运行态按钮进入该路径。真实 Provider 中止与持久化不中断未做端到端演练（not-run）。
+- FR-007 的「按窗口维护 run-state 所有权」以每个窗口各自 `setTitle` 与其基线标题恢复实现，没有跨窗口所有权表；后台窗口不会改写前台窗口标题。切换会话时的实时复位未做端到端演练（not-run）。
+
+状态：passed（三项硬约束与需求映射核对完成）；文档已更正 1 处路径，残余风险如上。

@@ -9,7 +9,7 @@
 
 ## Format & Evidence
 
-- 任务格式：`- [x] T001 [P] [US1] 动作、准确路径、FR/SC 对应项和完成证据`。
+- 任务格式：`- [ ] T001 [P] [US1] 动作、准确路径、FR/SC 对应项和完成证据`。
 - `[P]` 只用于文件与状态都互不冲突且无未完成依赖的任务。
 - 不新增持久化字段、不新增模型调用、不改 Pi 事件协议。
 - 勾选表示工作完成；验收结果写入 `acceptance.md`。
@@ -30,7 +30,7 @@
 - [x] T005 [US1] 新增 `apps/screenpipe-app-tauri/components/chat/agent-flow/agent-flow.tsx` 与 `phase-chips.tsx`：折叠/展开、阶段芯片可点击跳转、当前阶段高亮；无工具调用时不渲染整个活动块，对应 FR-001、FR-003。
 - [x] T006 [P] [US1] 新增 `apps/screenpipe-app-tauri/components/chat/agent-flow/trace-list.tsx` 与 `trace-timeline.tsx`：同一归一化事件数组的两种渲染，切换只改视图不改数据；`trace-list` 在超过阈值（默认 200 事件）时分页或虚拟化，对应 FR-004 与长 trace 边界。
 - [x] T007 [P] [US1] 新增 `apps/screenpipe-app-tauri/components/chat/agent-flow/follow-bottom.tsx`：用户上滚后出现「跟随底部」，点击回到底部并恢复跟随，对应 FR-009。
-- [x] T008 [US1] 在 `apps/screenpipe-app-tauri/components/standalone-chat.tsx` 与 `apps/screenpipe-app-tauri/lib/chat/message-rendering.ts` 的助手消息渲染处挂载活动块，传入本轮事件；长 trace 默认折叠，对应 FR-001、SC-001。
+- [x] T008 [US1] 在 `apps/screenpipe-app-tauri/components/standalone-chat.tsx` 与 `apps/screenpipe-app-tauri/components/chat/standalone/message-content.tsx` 的助手消息渲染处挂载活动块，传入本轮事件；长 trace 默认折叠，对应 FR-001、SC-001。
 - [x] T009 [US1] 新增并执行 `TZ=UTC bun run test:vitest components/chat/agent-flow/__tests__/agent-flow.test.tsx`，覆盖双视图一致性与长 trace 分页；用 `SCREENPIPE_WEB_PORT=1427 SCREENPIPE_I18N_MODE=cached bun run dev:web` 截图折叠/展开、双视图、长 trace、纯文本轮；结果写入 `acceptance.md` U2，对应 SC-001、SC-002。
 
 ## Phase 3: User Story 2 - 运行中随时知道状态并能停 (Priority: P1)
@@ -47,7 +47,7 @@
 ## Phase 4: 收尾与交付
 
 - [x] T014 把新增文案加入 `apps/screenpipe-app-tauri` 的 `ui()` 调用与 `apps/screenpipe-app-tauri/scripts/i18n/catalogs/zh-CN.json`，确认中文默认、英文可切换，对应 FR-010。
-- [ ] T015 核对 `specs/025-agent-execution-visibility/` 的 `spec.md`、`plan.md`、`data-model.md`、`tasks.md` 与实现一致；确认没有新增持久化字段、没有模型调用、没有事件协议变更，结论写入 `acceptance.md`。
+- [x] T015 核对 `specs/025-agent-execution-visibility/` 的 `spec.md`、`plan.md`、`data-model.md`、`tasks.md` 与实现一致；确认没有新增持久化字段、没有模型调用、没有事件协议变更，结论写入 `acceptance.md`。
 - [ ] T016 运行全量相关回归并与 T001 基线比对：`bun run typecheck`；`TZ=UTC bun run test:vitest lib/chat components/chat`。结果写入 `acceptance.md` SC-006。
 - [ ] T017 若准备 PR：从 `specs/025-agent-execution-visibility/acceptance.md` 摘入 T009、T013、T016 的精确命令与结果，附截图与标题录屏；提交/推送按用户授权单独执行。
 
