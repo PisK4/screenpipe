@@ -364,7 +364,7 @@ describe("conversation agent restoration", () => {
     maxContextChars: 512000, prompt: "", defaultAgent: false,
     acpAgent: { id: "codex-acp", config: { model: "gpt-5.4" } } } as const;
 
-  it("resolves source metadata and persists the agent before showing the imported composer", async () => {
+  it("resolves source metadata and restores the agent without rewriting the binding", async () => {
     const imported = { ...conversation([user, completed]),
       importedFrom: { source: "codex", sourceId: "original", importedAt: 1,
         config: { model: "gpt-5.4" } } };
@@ -374,7 +374,11 @@ describe("conversation agent restoration", () => {
     const { result } = renderHook(() => useHarness({ resolveConversationAgent, onRestoreAgent }));
     await act(async () => { await result.current.hook.loadConversation(imported as any); });
     expect(resolveConversationAgent).toHaveBeenCalledWith(expect.objectContaining({ importedFrom: imported.importedFrom }));
-    expect(updateConversationFlags).toHaveBeenCalledWith("chat-target", { agentId: "codex" });
+    // 打开历史只恢复展示，不把当前选择写回会话文件（固定绑定不得被覆盖）。
+    expect(updateConversationFlags).not.toHaveBeenCalledWith(
+      "chat-target",
+      expect.objectContaining({ agentId: expect.anything() }),
+    );
     expect(onRestoreAgent).toHaveBeenCalledWith(agent);
     expect(useChatStore.getState().sessions["chat-target"].agentId).toBe("codex");
     expect(emit).not.toHaveBeenCalledWith("chat-agent-restore", expect.anything());

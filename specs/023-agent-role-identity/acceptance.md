@@ -67,3 +67,19 @@
 命令：`cd apps/screenpipe-app-tauri && bun run bindings:generate`；随后 `bun run bindings:check`。
 
 结果：exit 0；`lib/utils/tauri.ts` 新增 `displayName?`/`avatar?`/`specialty?` 与 `chatDefaultAgentId?`，`tauri_bindings_are_current` 通过。状态：passed。
+
+## T009 固定会话绑定
+
+改动：`ChatConversation.agentBinding?: "fixed"`（设置类型、`chat-storage`、`chat-store`）；`saveConversation` 在首条用户消息时写入 `agentId` + `agentBinding: "fixed"`，已绑定会话的保存不再用当前选择覆盖；打开历史只恢复展示，不再 `updateConversationFlags({ agentId })`；删除智能体时 `reassignConversationAgent` 跳过固定绑定；聊天选择器对已绑定会话改为「用 X 开新对话」。
+
+命令：`cd apps/screenpipe-app-tauri && bun run typecheck`；`TZ=UTC bun run test:vitest lib/__tests__/chat-storage.test.ts lib/__tests__/load-conversation-hydration.test.tsx lib/agent-deletion.test.ts lib/active-agent.test.ts`
+
+结果：typecheck exit 0；4 passed files，68 passed tests。状态：passed。
+
+## T010 默认对话智能体接入
+
+改动：`usePiSessionLifecycle` 接受 `chatDefaultAgentId`，从未选择过时优先精确匹配该 ID；显式 `null` 或指向已删除项保持未选中；普通入口新建对话通过 `onNewConversationAgent` 切回默认智能体。
+
+命令：`cd apps/screenpipe-app-tauri && bun run typecheck`
+
+结果：exit 0。状态：passed（专项断言见 T012 的 `chat-default-agent.test.ts`）。

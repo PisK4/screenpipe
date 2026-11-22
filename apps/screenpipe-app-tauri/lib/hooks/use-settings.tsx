@@ -277,6 +277,9 @@ export interface ChatConversation {
 	 *  the model selection when switching between chats. Persisted to disk
 	 *  so the selection survives app restart. */
 	agentId?: string;
+	/** `"fixed"` 表示首条用户消息已锁定该会话的智能体；缺失表示旧的
+	 *  「上次使用」语义（导入会话或 023 之前的数据）。 */
+	agentBinding?: "fixed";
 	/** The last live ACP session id for this conversation. Persisted so a
 	 *  reopen after the agent process is gone can reattach to that session
 	 *  (session/resume) instead of starting fresh. */

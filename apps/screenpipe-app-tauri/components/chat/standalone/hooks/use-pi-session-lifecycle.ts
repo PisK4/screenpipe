@@ -57,6 +57,8 @@ interface UsePiSessionLifecycleOptions {
   setActiveAgent: React.Dispatch<React.SetStateAction<AIAgent | undefined>>;
   aiAgents: AIAgent[] | undefined;
   aiConnections: AIConnection[] | undefined;
+  /** 显式默认对话智能体；undefined 表示旧设置尚未初始化。 */
+  chatDefaultAgentId?: string | null;
   isSettingsLoaded: boolean;
   shouldFreezeAgentSelection: boolean;
   userToken: string | null | undefined;
@@ -122,6 +124,7 @@ export function usePiSessionLifecycle({
   setActiveAgent,
   aiAgents,
   aiConnections,
+  chatDefaultAgentId,
   isSettingsLoaded,
   shouldFreezeAgentSelection,
   userToken,
@@ -270,9 +273,18 @@ export function usePiSessionLifecycle({
           invalidatedAgentIdRef.current = savedId;
           return undefined;
         }
-        // 从未选择过才允许采用唯一明确默认项；零个或多个默认保持未选中，
-        // 交给配置界面修复。列表为空时保持未初始化，等真实设置到达后再选。
-        const initial = selectUniqueDefaultAgent(agents) ?? undefined;
+        // 优先使用显式的「默认对话智能体」。显式 null 或指向已删除项时
+        // 保持未选中，绝不猜测；字段尚未初始化（undefined）才保留旧的
+        // “唯一默认项”兼容路径。列表为空时等真实设置到达后再选。
+        const configuredDefault =
+          chatDefaultAgentId != null
+            ? agents.find((agent) => agent.id === chatDefaultAgentId)
+            : undefined;
+        const initial =
+          configuredDefault ??
+          (chatDefaultAgentId === undefined
+            ? selectUniqueDefaultAgent(agents) ?? undefined
+            : undefined);
         if (initial) {
           selectionInitializedRef.current = true;
           invalidatedAgentIdRef.current = null;
@@ -305,7 +317,7 @@ export function usePiSessionLifecycle({
         ? prev
         : stillThere;
     });
-  }, [aiAgents, isSettingsLoaded, setActiveAgent, shouldFreezeAgentSelection]);
+  }, [aiAgents, chatDefaultAgentId, isSettingsLoaded, setActiveAgent, shouldFreezeAgentSelection]);
 
   const hasAgents = Boolean(aiAgents && aiAgents.length > 0);
   // 非 ACP 的可执行性取决于 agent→连接→已启用模型能否解析成功。

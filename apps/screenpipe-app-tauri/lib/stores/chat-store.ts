@@ -150,6 +150,8 @@ export interface SessionRecord {
    *  the model selection when switching between chats. Persisted to disk
    *  so the selection survives app restart. */
   agentId?: string;
+  /** 首条用户消息锁定后的固定绑定标记；缺失表示旧「上次使用」语义。 */
+  agentBinding?: "fixed";
   /** Compact, in-memory identity for a conversation-owned worktree. The
    *  backend remains authoritative; this lets inactive tabs keep showing
    *  which chats are isolated after the user switches away. */
@@ -992,6 +994,7 @@ export function sessionRecordFromMeta(m: ConversationMeta): SessionRecord {
     dedupKey: m.dedupKey,
     branchedFrom: m.branchedFrom,
     agentId: m.agentId,
+    agentBinding: m.agentBinding,
     importedFrom: m.importedFrom,
   };
   if (typeof m.lastViewedAt === "number") {

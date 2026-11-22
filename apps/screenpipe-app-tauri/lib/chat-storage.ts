@@ -368,6 +368,8 @@ export interface ConversationMeta {
   /** The AI agent ID last used in this conversation. Used to restore
    *  the model selection when switching between chats. */
   agentId?: string;
+  /** 首条用户消息锁定后的固定绑定标记。 */
+  agentBinding?: "fixed";
   /** Provenance for a local Codex or Claude conversation copied into screenpipe. */
   importedFrom?: ChatConversation["importedFrom"];
 }
@@ -517,6 +519,7 @@ export function conversationMetaFromJson(conv: any): ConversationMeta | null {
     dedupKey: conversationDedupIdentity(conv) ?? undefined,
     branchedFrom: typeof conv.branchedFrom === "string" ? conv.branchedFrom : undefined,
     agentId: typeof conv.agentId === "string" ? conv.agentId : undefined,
+    agentBinding: conv.agentBinding === "fixed" ? "fixed" : undefined,
     importedFrom:
       conv.importedFrom &&
       (conv.importedFrom.source === "claude-code" || conv.importedFrom.source === "codex") &&
@@ -814,6 +817,8 @@ export async function reassignConversationAgent(
   await withConversationLock(id, async () => {
     const conv = await loadConversationFile(id);
     if (!conv?.agentId || !removedIds.has(conv.agentId)) return;
+    // 已固定绑定的会话保留原引用，即使智能体已删除；按旧 ID 兜底展示。
+    if (conv.agentBinding === "fixed") return;
     await persistWithMerge({ ...conv, agentId: replacementId });
   });
 }

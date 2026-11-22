@@ -110,6 +110,8 @@ interface UseChatConversationsOpts {
   inlineHistoryEnabled?: boolean;
   resolveConversationAgent?: (conversation: ChatConversation | ConversationMeta) => Promise<AIAgent | undefined>;
   onRestoreAgent?: (agent: AIAgent) => void;
+  /** 普通入口新建对话时切换到显式默认智能体；从智能体页发起时由调用方另设。 */
+  onNewConversationAgent?: () => void;
 }
 
 interface SaveConversationOptions {
@@ -699,6 +701,7 @@ export function useChatConversations(opts: UseChatConversationsOpts) {
     const firstUserMsg = msgs.find((m) => (
       m.role === "user" && !isInjectedTitleSourcePrompt(m.content)
     ));
+    const hasUserMessage = Boolean(firstUserMsg);
     const fallbackTitle = deriveFallbackConversationTitle(firstUserMsg);
     const existingTitle = existing?.title?.trim() || null;
     const computedLastUserMessageAt = newestUserMessageTimestamp(msgs);
@@ -974,9 +977,22 @@ export function useChatConversations(opts: UseChatConversationsOpts) {
           ...(typeof lastViewedAt === "number" ? { lastViewedAt } : {}),
         };
       })()),
-      // Persist the agent ID so the model selection survives app restart
-      // and is restored when switching between chats.
-      ...(currentAgent?.id ? { agentId: currentAgent.id } : existing?.agentId ? { agentId: existing.agentId } : {}),
+      // 固定绑定：首条用户消息写入 agentId + agentBinding，之后任何保存都
+      // 不再用当前选择覆盖。未绑定的草稿/导入会话仍保留旧语义。
+      ...(existing?.agentBinding === "fixed" && existing.agentId
+        ? { agentId: existing.agentId, agentBinding: "fixed" as const }
+        : hasUserMessage && (existing?.agentId ?? currentAgent?.id)
+          ? {
+              agentId: existing?.agentId ?? currentAgent?.id,
+              agentBinding: "fixed" as const,
+            }
+          : {
+              ...(currentAgent?.id
+                ? { agentId: currentAgent.id }
+                : existing?.agentId
+                  ? { agentId: existing.agentId }
+                  : {}),
+            }),
     };
 
     // Mirror the final messages into the in-memory chat-store BEFORE
@@ -1572,10 +1588,7 @@ export function useChatConversations(opts: UseChatConversationsOpts) {
       });
       if (!isLatestRequest()) return;
       if (restoredAgent) {
-        if (!isEphemeralSideChat) {
-          await updateConversationFlags(conv.id, { agentId: restoredAgent.id });
-          if (!isLatestRequest()) return;
-        }
+        // 打开历史只恢复展示；不写回 agentId（固定绑定不允许被恢复覆盖）。
         opts.onRestoreAgent?.(restoredAgent);
         store.actions.patch(conv.id, { agentId: restoredAgent.id });
       }
@@ -1891,6 +1904,8 @@ export function useChatConversations(opts: UseChatConversationsOpts) {
     // ("analyzing…" stuck). Setting conversationId here keeps the
     // foreground key in sync with piSessionIdRef from message 0.
     setConversationId(newSid);
+    // 普通入口新建对话回到显式默认智能体；打开历史不会走到这里。
+    opts.onNewConversationAgent?.();
   };
 
   // ---- archiveConversation ----

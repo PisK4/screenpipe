@@ -349,6 +349,9 @@ export function StandaloneChat({
   const [activeAgent, setActiveAgent] = useState<AIAgent | undefined>();
   const activeAgentRef = useRef<AIAgent | undefined>(activeAgent);
   activeAgentRef.current = activeAgent;
+  const startNewForAgentSelectionRef = useRef<
+    ((id?: string) => Promise<void> | void) | null
+  >(null);
 
   const handleSetActiveAgent = useCallback((agent: AIAgent | undefined | ((prev: AIAgent | undefined) => AIAgent | undefined)) => {
     if (typeof agent === "function") {
@@ -370,9 +373,17 @@ export function StandaloneChat({
   }, []);
 
   const handleSelectAgent = useCallback((agent: AIAgent) => {
-    handleSetActiveAgent(agent);
     const state = useChatStore.getState();
     const id = state.panelSessionId ?? state.currentId;
+    const bound = Boolean(id && state.sessions[id]?.agentBinding === "fixed");
+    // 已绑定的会话不再改派：选择其他智能体等于「用 X 开新对话」。
+    if (bound) {
+      void Promise.resolve(startNewForAgentSelectionRef.current?.()).then(() => {
+        handleSetActiveAgent(agent);
+      });
+      return;
+    }
+    handleSetActiveAgent(agent);
     if (!id || !state.sessions[id]) return;
     state.actions.patch(id, { agentId: agent.id });
     void updateConversationFlags(id, { agentId: agent.id }).catch((error) => {
@@ -1038,12 +1049,21 @@ export function StandaloneChat({
     selectedAgentRef: activeAgentRef,
     resolveConversationAgent,
     onRestoreAgent: handleSetActiveAgent,
+    onNewConversationAgent: () => {
+      const defaultId = settings.chatDefaultAgentId;
+      if (!defaultId) return;
+      const defaultAgent = (settings.aiAgents ?? []).find(
+        (agent) => agent.id === defaultId,
+      );
+      if (defaultAgent) handleSetActiveAgent(defaultAgent);
+    },
     inlineHistoryEnabled: !hideInlineHistory,
   });
   const loadConversationRef = useRef(loadConversation);
   const startNewConversationRef = useRef(startNewConversation);
   loadConversationRef.current = loadConversation;
   startNewConversationRef.current = startNewConversation;
+  startNewForAgentSelectionRef.current = startNewConversation;
   openMentionConversationRef.current = async (targetConversationId) => {
     const conversation = await loadConversationFile(targetConversationId);
     if (conversation) {
@@ -1147,6 +1167,7 @@ export function StandaloneChat({
     setActiveAgent: handleSetActiveAgent,
     aiAgents: chatAiAgents,
     aiConnections: settings.aiConnections,
+    chatDefaultAgentId: settings.chatDefaultAgentId,
     isSettingsLoaded,
     shouldFreezeAgentSelection: Boolean(activePipeExecution),
     userToken: settings.user?.token,
