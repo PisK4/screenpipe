@@ -41,6 +41,12 @@ screenpipe 采集屏幕（无障碍树优先，OCR 兜底）与音频/对话，�
 
 `src-tauri` 不在 workspace 内。绝不对它直接跑裸 Tauri/Cargo 命令，一律走上面的封装脚本；脚本共用机器级构建队列/sccache，不可用时停下报告，不做本地编译回退。原生测试可能重写 `src-tauri/gen/schemas/`，只还原这部分生成噪声。
 
+## 核心功能文档
+
+核心功能的现行形态、目标、边界与典型用法在 `docs/features/`。修改或解释这些功能前先读对应文档；行为变化时在同一提交里更新文档与索引。非核心功能只登记在 `docs/features/README.md`，不在本文件逐条路由。
+
+- 智能体（Agent）：`docs/features/agent.md`
+
 ## 按需阅读
 
 - `docs/sdd.md`、`.specify/memory/constitution.md`、`specs/`：SDD 流程、验收证据与并行脚本变量。
