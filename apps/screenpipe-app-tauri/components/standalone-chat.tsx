@@ -145,6 +145,8 @@ import {
 import { AGENT_TOPICS, type AgentEventEnvelope } from "@/lib/events/types";
 import { listenTyped, TAURI_EVENTS } from "@/lib/events/tauri-events";
 import { localFetch } from "@/lib/api";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { runStateTitle } from "@/lib/chat/run-state-title";
 import { useGT } from "gt-react";
 import { msg, useMessages } from "gt-react";
 import { localizeDefinitions } from "@/lib/i18n/definitions";
@@ -769,6 +771,35 @@ export function StandaloneChat({
   const splitChatId = useChatStore((state) => state.splitChatId);
   const splitChatPosition = useChatStore((state) => state.splitChatPosition);
   const paneTitle = useChatStore((state) => state.sessions[conversationId ?? ""]?.title);
+  // 窗口标题只反映本窗口当前会话：运行中前缀「运行中」，空闲恢复会话标题。
+  const runningTitleLabel = ui("Running");
+  const baseWindowTitleRef = useRef<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    const apply = async () => {
+      try {
+        const window = getCurrentWindow();
+        if (baseWindowTitleRef.current === null) {
+          baseWindowTitleRef.current = (await window.title()) || "";
+        }
+        if (cancelled) return;
+        const next = runStateTitle(isStreaming, paneTitle, runningTitleLabel);
+        await window.setTitle(next ?? baseWindowTitleRef.current);
+      } catch {
+        // 标题失败降级为不改标题，不影响本轮运行。
+      }
+    };
+    void apply();
+    return () => {
+      cancelled = true;
+    };
+  }, [isStreaming, paneTitle, runningTitleLabel]);
+  useEffect(() => () => {
+    const base = baseWindowTitleRef.current;
+    if (base !== null) {
+      void getCurrentWindow().setTitle(base).catch(() => {});
+    }
+  }, []);
   // 固定绑定会话的智能体 ID：删除后用于只读展示「智能体已移除」。
   const conversationBoundAgentId = useChatStore((state) => {
     const session = state.sessions[conversationId ?? ""];
