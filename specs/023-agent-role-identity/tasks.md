@@ -17,7 +17,7 @@
 ## Phase 1: 范围与前置条件
 
 - [x] T001 确认 024 已合入 `Master-2`，并记录本切片基线：`cd apps/screenpipe-app-tauri && TZ=UTC bun run test:vitest lib components/settings components/rewind`、`bun run typecheck`、`bun run bindings:check` 的退出码与失败清单，写入 `specs/023-agent-role-identity/acceptance.md` 的「基线」段，对应 SC-005。
-- [ ] T002 [P] 核对头像素材：`specs/023-agent-role-identity/assets/avatars/` 的 35 个 PNG 与 `manifest.json` 行/列一一对应、尺寸一致；不一致则停止并记录，对应 FR-011、SC-003。
+- [x] T002 [P] 核对头像素材：`specs/023-agent-role-identity/assets/avatars/` 的 35 个 PNG 与 `manifest.json` 行/列一一对应、尺寸一致；不一致则停止并记录，对应 FR-011、SC-003。
 
 ## Phase 2: Foundational（阻塞所有用户故事）
 

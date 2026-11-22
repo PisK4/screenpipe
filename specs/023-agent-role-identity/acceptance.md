@@ -22,3 +22,16 @@
 | `cd apps/screenpipe-app-tauri && bun run bindings:check` | 0 | `specta_bindings::tests::tauri_bindings_are_current ... ok` |
 
 基线失败清单：无。
+
+## T002 头像素材核对
+
+命令：用 Python 读取 `assets/avatars/manifest.json` 与全部 PNG 头（`python3 -I`，只读）。
+
+结果：
+
+- `manifest.json` 共 35 条，ID 唯一，恰好覆盖 `r1c1..r5c7`，无缺失、无多余。
+- 35 个文件名与 `id` 一一对应（`avatar-rNcM.png`）。
+- 全部 PNG 魔数正确，实际像素均为 220×220；`sourcePx` 也均为 220×220。
+- 核对错误：无。
+
+状态：passed。
