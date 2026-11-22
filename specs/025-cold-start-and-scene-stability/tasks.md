@@ -80,8 +80,8 @@
 ## Blocked & Remaining Work
 
 - T001–T011 的实现与本地验证已完成，勾选依据见 `acceptance.md` 的矩阵与 T011 复跑记录；勾选不表示真实环境验收已通过。
-- 真实 `--check` 已执行但 blocked：当前安装的 App 是基线构建（无 `/install-state`），且 `/health=degraded`（`vision_write_stalled`），脚本按 FR-001/FR-002 拒绝猜测。本轮没有构建、替换或重启该实例。
+- 真实 `--check` 与真实 recording 安装已通过（合并 `b90036ebd` 后、用户明确授权；新 PID 52476，`stage=capture_verified`）；旧构建 + degraded 时同一 `--check` 曾按设计拒绝。
 - 真实 `paused` / `not_running` 替换与对应 `--check` 需用户主动进入该状态并明确授权；Agent 不得为验收停止、暂停或重启用户 App。当前 not-run，SC-002/SC-003 不据此判 passed。
-- 真实浮层对比（SC-005）需要授权安装新签名构建并在浮层活跃期观察；未授权，保持 blocked/not-run。fixture 结果不作为实机证据。
+- 真实浮层对比（SC-005）需要新构建在浮层活跃期观察；新构建已安装，但观察未执行，保持 blocked/not-run。fixture 结果不作为实机证据。
 - `cargo clippy` 不能作为门禁：`screenpipe-db/src/storage/in_place.rs:272` 的 `clippy::while_immutable_condition` 是既有 deny 级错误（本轮未改该 crate），未为绕过它改动无关代码。
 - 本轮未提交、未推送；按约束只在用户明确要求时执行。
