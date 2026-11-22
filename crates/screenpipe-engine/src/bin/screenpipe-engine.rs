@@ -1328,20 +1328,13 @@ async fn run(cli: Cli, record_arg_sources: RecordArgSources) -> anyhow::Result<(
         "acp".to_string(),
         std::sync::Arc::new(screenpipe_core::agents::acp::AcpExecutor::new(
             user_token.clone(),
-            screenpipe_core::agents::pi::SCREENPIPE_API_URL.to_string(),
+            // 托管网关已随 A11 删除：空 URL 使 ACP 云路由停用，
+            // agent 跑在用户自己的账号上。
+            String::new(),
             config.port,
             config.api_auth_key.clone(),
         )),
     );
-    let cloud_agent_executor = std::sync::Arc::new(
-        screenpipe_core::agents::cloud::CloudAgentExecutor::new(
-            config.port,
-            config.api_auth_key.clone(),
-        )
-        .with_secret_store(server.secret_store.clone()),
-    );
-    agent_executors.insert("cloud-agent".to_string(), cloud_agent_executor);
-
     // Create pipe store backed by the main SQLite DB
     let pipe_store: Option<std::sync::Arc<dyn screenpipe_core::pipes::PipeStore>> =
         Some(std::sync::Arc::new(

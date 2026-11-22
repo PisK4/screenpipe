@@ -220,11 +220,8 @@ pub struct AppState {
     pub api_auth: bool,
     /// The API key to validate against (from SCREENPIPE_API_KEY or auth.json)
     pub api_auth_key: Option<String>,
-    /// Cloud JWT (Clerk) used to authenticate proxied requests to api.screenpipe.com.
-    /// Held in ArcSwap so the desktop shell can refresh it after login/logout
-    /// without rebuilding the server. The pi-agent's bash deliberately can't see
-    /// this token — agent calls localhost/v1/chat/completions and the server
-    /// signs the upstream request here. See routes/cloud_proxy.rs.
+    /// Cloud JWT (Clerk) shared with the desktop shell, refreshed after
+    /// login/logout without rebuilding the server.
     pub cloud_token: Arc<ArcSwap<Option<String>>>,
     /// Unified credential store for OAuth tokens, API keys, etc.
     pub secret_store: Option<Arc<screenpipe_secrets::SecretStore>>,
@@ -420,7 +417,7 @@ impl SCServer {
     }
 
     /// Set the cloud JWT used to authenticate proxied chat-completion calls
-    /// to api.screenpipe.com. Safe to call before or after `start()` — the route
+    /// Safe to call before or after `start()` — the route
     /// reads the inner Arc on each request. Callers can also clone the Arc
     /// directly (see `cloud_token_handle`) to update it from elsewhere.
     pub fn with_cloud_token(self, token: Option<String>) -> Self {
@@ -878,26 +875,6 @@ impl SCServer {
             .get("/workflows/:id", crate::routes::workflows::get_workflow)
             .get("/activity-summary", get_activity_summary)
             .get("/activity-ledger", get_activity_ledger)
-            .get(
-                "/cloud-agents/status",
-                crate::routes::cloud_agents::cloud_agent_status,
-            )
-            .post(
-                "/cloud-agents/:provider/connect",
-                crate::routes::cloud_agents::connect_cloud_agent,
-            )
-            .get(
-                "/cloud-agents/cursor-agents",
-                crate::routes::cloud_agents::list_cursor_cloud_agents,
-            )
-            .get(
-                "/cloud-agents/:provider/codebases",
-                crate::routes::cloud_agents::list_cloud_agent_codebases,
-            )
-            .put(
-                "/cloud-agents/cursor-key",
-                crate::routes::cloud_agents::set_cursor_cloud_key,
-            )
             // Vault routes
             .get("/vault/status", crate::routes::vault::vault_status)
             .post("/vault/lock", crate::routes::vault::vault_lock)
@@ -1075,22 +1052,6 @@ impl SCServer {
                 "/v1/audio/transcriptions",
                 axum::routing::post(crate::routes::transcribe::transcribe_handler)
                     .layer(axum::extract::DefaultBodyLimit::max(250 * 1024 * 1024)), // 250MB
-            )
-            // Local proxy → api.screenpipe.com/v1/chat/completions. Lets the
-            // pi-agent's bash do cloud media analysis without ever seeing the
-            // cloud JWT (which the wrapper unsets). Body limit bumped because
-            // requests embed base64'd audio/images.
-            .route(
-                "/v1/chat/completions",
-                axum::routing::post(crate::routes::cloud_proxy::chat_completions)
-                    .layer(axum::extract::DefaultBodyLimit::max(50 * 1024 * 1024)), // 50MB
-            )
-            // Local proxy → api.screenpipe.com/v1/web-search. Lets coding-agent
-            // harnesses web-search through their bundled MCP tool without ever
-            // holding the cloud JWT (scrubbed from third-party adapter trees).
-            .route(
-                "/v1/web-search",
-                axum::routing::post(crate::routes::web_search::web_search),
             )
             // Blocking connect broker for the harness MCP `screenpipe_connect_app`
             // tool: raise the in-chat connect card and wait for the user's answer.

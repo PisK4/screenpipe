@@ -5,7 +5,7 @@
 use super::agents::{self, AgentInput, AgentPatch, Provider};
 use super::{AgentCommand, PipeCommand};
 use screenpipe_core::agents::acp::AcpExecutor;
-use screenpipe_core::agents::pi::{PiExecutor, SCREENPIPE_API_URL};
+use screenpipe_core::agents::pi::PiExecutor;
 use screenpipe_core::agents::AgentExecutor;
 use screenpipe_core::pipes::PipeManager;
 use serde_json::{json, Value};
@@ -30,7 +30,8 @@ pub async fn handle_pipe_command(command: &PipeCommand) -> anyhow::Result<()> {
     let pi: Arc<dyn AgentExecutor> = Arc::new(PiExecutor::new(user_token.clone()));
     let acp: Arc<dyn AgentExecutor> = Arc::new(AcpExecutor::new(
         user_token,
-        SCREENPIPE_API_URL.to_string(),
+        // 托管网关已随 A11 删除：空 URL 使 ACP 云路由停用。
+        String::new(),
         3030,
         std::env::var("SCREENPIPE_LOCAL_API_KEY").ok(),
     ));

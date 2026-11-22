@@ -345,8 +345,8 @@ impl ServerCore {
         // on every recording restart) so a token pushed via `set_cloud_token`
         // survives capture toggles and is automatically picked up by the next
         // Server + PiExecutor pair. Pre-existing per-Server cloud_token is
-        // replaced with this Arc so all three observers (cloud_proxy.rs,
-        // PiExecutor, the Tauri command writer) share one storage cell.
+        // replaced with this Arc so all observers (PiExecutor, the Tauri
+        // command writer) share one storage cell.
         cloud_token_handle: std::sync::Arc<arc_swap::ArcSwap<Option<String>>>,
         history_access: screenpipe_engine::history_access::HistoryAccessPolicy,
         workflow_catalog_dir: Option<std::path::PathBuf>,
@@ -363,8 +363,6 @@ impl ServerCore {
         );
         info!("Starting server core on port {}", config.port);
         crate::health::set_boot_phase("starting", Some("starting server"));
-        let ai_gateway_url = crate::config::screenpipe_ai_gateway_url()?;
-
         // --- Environment setup ---
         std::env::set_var("SCREENPIPE_FD_LIMIT", "8192");
         // 标识桌面 App 拉起的 engine（用于 CLI 提示判断）。允许显式覆盖（如企业嵌入）。
@@ -676,11 +674,11 @@ impl ServerCore {
         //
         // We replace the Server's per-instance cloud_token cell with the
         // app-scoped Arc so writes from `set_cloud_token` (Tauri command,
-        // pushed on every sign-in/out from the webview) are visible to both
-        // cloud_proxy.rs AND the PiExecutor that shares this same Arc.
-        // Without this, a token captured at engine boot was permanent until
-        // restart — paying users who signed in after the sidecar started got
-        // anonymous-tier 403s on every Sonnet/Opus pipe.
+        // pushed on every sign-in/out from the webview) are visible to the
+        // PiExecutor that shares this same Arc. Without this, a token captured
+        // at engine boot was permanent until restart — paying users who signed
+        // in after the sidecar started got anonymous-tier 403s on every
+        // Sonnet/Opus pipe.
         server.cloud_token = cloud_token_handle.clone();
         server.history_access = history_access.clone();
         // Seed the shared cell from persisted settings, but ONLY when empty
@@ -788,18 +786,16 @@ impl ServerCore {
         let pipes_dir = config.data_dir.join("pipes");
         std::fs::create_dir_all(&pipes_dir).ok();
 
-        // Share the cloud-token Arc between Server (for cloud_proxy.rs) and
-        // PiExecutor (for pi-agent provider auth). With one shared Arc the
-        // `set_cloud_token` Tauri command updates both readers in one shot,
-        // so a fresh sign-in or sign-out takes effect on the very next pipe
-        // run without restarting the engine.
+        // Share the cloud-token Arc between Server and PiExecutor (for
+        // pi-agent provider auth). With one shared Arc the `set_cloud_token`
+        // Tauri command updates both readers in one shot, so a fresh sign-in
+        // or sign-out takes effect on the very next pipe run without
+        // restarting the engine.
         let cloud_token_handle = server.cloud_token.clone();
-        let acp_gateway_url = ai_gateway_url.clone();
         let pi_executor = Arc::new(
             screenpipe_core::agents::pi::PiExecutor::with_shared_user_token(
                 cloud_token_handle.clone(),
             )
-            .with_api_url(ai_gateway_url)
             .with_api_auth_key(config.api_auth_key.clone()),
         );
         let mut agent_executors: std::collections::HashMap<
@@ -812,21 +808,13 @@ impl ServerCore {
             Arc::new(
                 screenpipe_core::agents::acp::AcpExecutor::with_shared_user_token(
                     cloud_token_handle.clone(),
-                    acp_gateway_url,
+                    // 托管网关已随 A11 删除：空 URL 使 ACP 云路由停用。
+                    String::new(),
                     config.port,
                     config.api_auth_key.clone(),
                 ),
             ),
         );
-        let cloud_agent_executor = Arc::new(
-            screenpipe_core::agents::cloud::CloudAgentExecutor::new(
-                config.port,
-                config.api_auth_key.clone(),
-            )
-            .with_secret_store(server.secret_store.clone()),
-        );
-        agent_executors.insert("cloud-agent".to_string(), cloud_agent_executor);
-
         let pipe_store: Option<Arc<dyn screenpipe_core::pipes::PipeStore>> = Some(Arc::new(
             screenpipe_engine::pipe_store::SqlitePipeStore::new(db.clone()),
         ));

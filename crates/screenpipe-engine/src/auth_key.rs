@@ -437,7 +437,7 @@ mod local_api_auth_tests {
 }
 
 // ---------------------------------------------------------------------------
-// Cloud auth token (Clerk JWT — the Bearer for api.screenpipe.com).
+// Cloud auth token (Clerk JWT).
 //
 // Distinct from the local `api_auth_key` above. Since #3943 the desktop app
 // stores this in the shared encrypted SecretStore (`db.sqlite`) instead of
