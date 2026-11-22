@@ -60,8 +60,7 @@ $ cargo fmt -p screenpipe-screen -- --check
 
 | 测试 | 覆盖什么 |
 |---|---|
-| `window_server_backdrops_are_not_privacy_exclusions` | 四个 backdrop 层 × 现场真实身份；`Wallpaper` 名字配普通 bundle 不被剔除 |
-| `localized_wallpaper_agent_is_a_backdrop_by_bundle_id` | 中文「墙纸」+ 真实 bundle 认得出；同名普通应用认不出 |
+| `window_server_backdrops_are_not_privacy_exclusions` | 四个 backdrop 层 × 现场真实身份（含中文「墙纸」+ bundle）；`Wallpaper` 名字配普通 bundle 不被剔除；无 bundle 时降级为保留 |
 | `desktop_scene_never_blackens_the_whole_display` | 现场 11 个窗口 + 真实几何，过滤后不存在覆盖整屏的黑色矩形 |
 | `fullscreen_excluded_user_windows_survive_filtering_and_stay_black` | 全屏 Private / Incognito 走**真实过滤链**后仍在场景且 `allowed=false`，按过滤结果渲染后整帧全黑 |
 | `ordinary_apps_cannot_impersonate_shell_surfaces` | 名字叫 WindowManager、标题叫 Gesture Blocking Overlay 的普通应用都不受影响 |
