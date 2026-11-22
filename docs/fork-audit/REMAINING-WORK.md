@@ -51,10 +51,10 @@ T 编号是 grilling 时为了逐件确认起的临时名，审计报告用 F/S 
 | **T3** | 删企业防御残留：`enterprise_managed` 钳制（`pipes/mod.rs` 11 处）、`SCREENPIPE_ENTERPRISE_ID_HASH` env 钩子 | F-005 企业部分（原列 O/需裁决，定案为删） |
 | **T4** | 删六个死物：mdns `browse()`、`DiscoveredHost`、`piggyback_meeting_summary`、`ShortcutTracker`、brain-section 死代码、`cloud-sync.json` | F-005 死代码部分（piggyback 即 O5） |
 | **T5** | 删 team-memory 孤儿 crate + 配套 `docs/ORG_DATA_UNIFICATION_SPEC.md` | O1，定案为删 |
-| **T6** | memories `sync_uuid/sync_modified_by` 孤儿 schema：**不动**（历史迁移不可改），仅文档记录 | O 类，定案为“不动”，**不是清理项** |
-| **T7** | 删 `docs/mintlify/` 临时目录（124 个迁移文件 + `validate-docs.mjs`）；恒 true 桩降级为常量；`telemetry_reporting.rs` / `call-observation.ts` 改名 | S-5 + S-2 + S-3 |
+| **T6** | memories `sync_uuid/sync_modified_by` 孤儿 schema：**不动**（历史迁移不可改），仅文档记录。技术记录：本地代码 0 读写；唯一消费方在 `crates/screenpipe-gateway`（属服务端 5 包删除范围，服务端包删了 schema 也不删——删列会让已有用户库无法打开）。**永久保留，任何切片不得触碰** | O 类，定案为“不动”，**不是清理项** |
+| **T7** | ~~删 `docs/mintlify/` 临时目录~~ **修正（2026-11-22 实施复核）：不删**——`docs/mintlify/docs-mintlify-mig-tmp/` 是活跃文档站源码（完整 Mintlify 站点配置，`docs.yml:40` 每次跑 `validate-docs.mjs` 校验它，2026-10 还在改），按“删临时目录”执行会删掉文档站。T7 只做恒 true 桩补注释与两处改名 | S-5 + S-2 + S-3 |
 
-**未指派（F-005 里但不在 T1–T7 清单内）**：`remoteLogCollection*` 默认值与迁移、`hooks.nsh` 的 `SCREENPIPE_PERSISTENT_INSTALLER` 死分支、孤儿脚本 `exe-to-intunewin.ps1`、`home/page.tsx` 的 teamPromo 死状态、`screenpipe-team` 保留名、`first_run_summary_telemetry_version`。这些既没进 T 清单也没进切片①，动前需要用户确认归属。
+**未指派（F-005 里但不在 T1–T7 清单内）**：`remoteLogCollection*` 默认值与迁移、`hooks.nsh` 的 `SCREENPIPE_PERSISTENT_INSTALLER` 死分支、孤儿脚本 `exe-to-intunewin.ps1`、`home/page.tsx` 的 teamPromo 死状态、`screenpipe-team` 保留名、`first_run_summary_telemetry_version`。**归属已定（2026-11-22）：并入技术清理切片处理**。处理方式：除 `screenpipe-team` 保留名（审计建议暂留，保持现状）外，其余五项删除。
 
 ## 时效性复核（2026-11-22，`cd836c8b0`）
 
