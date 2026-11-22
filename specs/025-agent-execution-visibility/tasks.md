@@ -16,7 +16,7 @@
 
 ## Phase 1: 范围与前置条件
 
-- [ ] T001 记录本切片基线：`cd apps/screenpipe-app-tauri && TZ=UTC bun run test:vitest lib/chat components/chat`、`bun run typecheck` 的退出码与失败清单，写入 `specs/025-agent-execution-visibility/acceptance.md`，对应 SC-006。
+- [x] T001 记录本切片基线：`cd apps/screenpipe-app-tauri && TZ=UTC bun run test:vitest lib/chat components/chat`、`bun run typecheck` 的退出码与失败清单，写入 `specs/025-agent-execution-visibility/acceptance.md`，对应 SC-006。
 - [x] T002 [P] 核对 `apps/screenpipe-app-tauri/lib/chat/types.ts` 与 `lib/chat/message-rendering.ts` 中本轮事件的既有字段（`ContentBlock.type`、`ToolCall.toolName`、`startedAtMs`/`endedAtMs`、`isRunning`/`isError`、`kind`）；缺字段时只补只读映射，不改事件协议，把结论写入 [data-model.md](data-model.md) 的 Turn Trace，对应 FR-001。
 
 ## Phase 2: User Story 1 - 看见智能体做了什么 (Priority: P1)
@@ -25,8 +25,8 @@
 **Independent Test**: 合成一轮含 3 次工具调用与 2 段思考的事件，活动块显示阶段、`用了 3 个工具`、耗时；双视图事件条数一致；纯文本轮不渲染。
 **Dependencies**: T001、T002。
 
-- [ ] T003 [P] [US1] 新增 `apps/screenpipe-app-tauri/lib/chat/agent-flow.ts`：先把 `ContentBlock[]` 归一化为只读事件列表，再按 [data-model.md](data-model.md) 的规则切分为 `Phase[]`（固定词表 `thinking/exploring/executing/writing`，相邻同类合并，空阶段不产出），并计算 `toolCount`、`durationMs`、`stopped`；不发起任何请求，对应 FR-002。
-- [ ] T004 [P] [US1] 新增 `apps/screenpipe-app-tauri/lib/chat/__tests__/agent-flow.test.ts`：覆盖零事件、纯文本、单工具、连续工具、工具失败、缺字段六类输入，对应 FR-002、SC-006。
+- [x] T003 [P] [US1] 新增 `apps/screenpipe-app-tauri/lib/chat/agent-flow.ts`：先把 `ContentBlock[]` 归一化为只读事件列表，再按 [data-model.md](data-model.md) 的规则切分为 `Phase[]`（固定词表 `thinking/exploring/executing/writing`，相邻同类合并，空阶段不产出），并计算 `toolCount`、`durationMs`、`stopped`；不发起任何请求，对应 FR-002。
+- [x] T004 [P] [US1] 新增 `apps/screenpipe-app-tauri/lib/chat/__tests__/agent-flow.test.ts`：覆盖零事件、纯文本、单工具、连续工具、工具失败、缺字段六类输入，对应 FR-002、SC-006。
 - [x] T005 [US1] 新增 `apps/screenpipe-app-tauri/components/chat/agent-flow/agent-flow.tsx` 与 `phase-chips.tsx`：折叠/展开、阶段芯片可点击跳转、当前阶段高亮；无工具调用时不渲染整个活动块，对应 FR-001、FR-003。
 - [x] T006 [P] [US1] 新增 `apps/screenpipe-app-tauri/components/chat/agent-flow/trace-list.tsx` 与 `trace-timeline.tsx`：同一归一化事件数组的两种渲染，切换只改视图不改数据；`trace-list` 在超过阈值（默认 200 事件）时分页或虚拟化，对应 FR-004 与长 trace 边界。
 - [x] T007 [P] [US1] 新增 `apps/screenpipe-app-tauri/components/chat/agent-flow/follow-bottom.tsx`：用户上滚后出现「跟随底部」，点击回到底部并恢复跟随，对应 FR-009。
