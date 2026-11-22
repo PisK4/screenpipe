@@ -26,6 +26,7 @@ import {
   testAiAgentConnection,
 } from "@/lib/utils/ai-agent-connection";
 import { isHostedScreenpipeProvider } from "@/lib/chat/provider-errors";
+import { isAgentConfigured } from "@/lib/agent-role";
 import { geminiSelectionUpdate, isGeminiAgent, type AIProviderChoice } from "@/lib/utils/gemini-agent";
 import { CHATGPT_FALLBACK_MODELS } from "@/lib/utils/chatgpt-agent";
 import { Label } from "../ui/label";
@@ -167,14 +168,6 @@ const formatAgentName = (name: string): string => {
   }
   return name;
 };
-
-function isAgentConfigured(agent: AIAgent): boolean {
-  if (isHostedScreenpipeProvider(agent.provider)) return false;
-  if (agent.provider === "acp") {
-    return Boolean(agent.acpAgent?.id && (agent.acpAgent.id !== "custom" || agent.acpAgent.command?.trim()));
-  }
-  return Boolean(agent.provider && agent.model?.trim() && (agent.url?.trim() || agent.provider === "openai-chatgpt"));
-}
 
 type DiagnosticStatus = "pass" | "fail" | "skip" | "pending" | "running";
 

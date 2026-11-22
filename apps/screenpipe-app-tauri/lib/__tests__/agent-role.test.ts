@@ -4,8 +4,10 @@
 import { describe, expect, it } from "vitest";
 import {
 	AGENT_DISPLAY_NAME_MAX,
+	agentAvailability,
 	agentDisplayName,
 	agentInitial,
+	isAgentConfigured,
 	builtinAvatarPosition,
 	builtinAvatarSrc,
 	isBuiltinAvatarId,
@@ -62,6 +64,47 @@ describe("agent display name", () => {
 	it("首字占位使用显示名", () => {
 		expect(agentInitial({ id: "a", displayName: "小博" })).toBe("小");
 		expect(agentInitial({ id: "local-ai" })).toBe("L");
+	});
+});
+
+describe("agent availability", () => {
+	it("可执行、未配置与待修复三态", () => {
+		expect(
+			agentAvailability({
+				id: "a",
+				provider: "custom",
+				url: "http://127.0.0.1:11434/v1",
+				model: "qwen3",
+			}),
+		).toBe("ready");
+		expect(
+			agentAvailability({
+				id: "local-ai",
+				provider: "custom",
+				url: "",
+				model: "",
+				apiKey: null,
+				connectionId: null,
+			}),
+		).toBe("unconfigured");
+		expect(
+			agentAvailability({ id: "cloud", provider: "screenpipe-cloud", model: "x" }),
+		).toBe("repair");
+		expect(
+			agentAvailability({ id: "a", provider: "custom", url: "http://x/v1", model: "" }),
+		).toBe("repair");
+	});
+
+	it("ACP 需要完整合同，custom 需要命令", () => {
+		expect(
+			isAgentConfigured({ id: "a", provider: "acp", acpAgent: { id: "codex-acp" } }),
+		).toBe(true);
+		expect(
+			isAgentConfigured({ id: "a", provider: "acp", acpAgent: { id: "custom", command: "" } }),
+		).toBe(false);
+		expect(
+			isAgentConfigured({ id: "a", provider: "acp", acpAgent: { id: "custom", command: "pi" } }),
+		).toBe(true);
 	});
 });
 

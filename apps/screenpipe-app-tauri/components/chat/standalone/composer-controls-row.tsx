@@ -164,16 +164,8 @@ export function ComposerControlsRow({
       <ActiveFilterLabels filters={filters} />
       <AgentsSelector
         compact
-        showModelOnly
-        providerIconOnly={isAcp}
-        containerClassName={cn(
-          "shrink gap-0",
-          isAcp ? "w-8" : "w-[180px] max-w-[42%] min-w-[80px]",
-        )}
-        triggerClassName={cn(
-          "h-8 rounded-md border border-transparent bg-transparent text-xs text-muted-foreground shadow-none transition-colors duration-150 hover:border-border hover:bg-muted/50 hover:text-foreground focus-visible:ring-1 focus-visible:ring-signal focus-visible:ring-offset-1 motion-reduce:transition-none",
-          isAcp ? "w-8 justify-center p-0" : "px-2",
-        )}
+        containerClassName="shrink gap-0 w-[180px] max-w-[42%] min-w-[80px]"
+        triggerClassName="h-8 rounded-md border border-transparent bg-transparent px-2 text-xs text-muted-foreground shadow-none transition-colors duration-150 hover:border-border hover:bg-muted/50 hover:text-foreground focus-visible:ring-1 focus-visible:ring-signal focus-visible:ring-offset-1 motion-reduce:transition-none"
         onAgentSaved={modelControls.onAgentSaved}
         controlledAgentId={modelControls.activeAgent?.id ?? null}
         onControlledSelect={(agent) => {

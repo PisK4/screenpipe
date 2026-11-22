@@ -2017,7 +2017,6 @@ Re-query Screenpipe only inside the cited time range and use the cited frames an
               {reviewAgents.length > 0 ? (
                 <AgentsSelector
                   compact
-                  showModelOnly
                   triggerAriaLabel="AI agent"
                   containerClassName="w-[190px] max-w-[36vw] min-w-[132px] shrink-0 gap-0"
                   triggerClassName="h-9 rounded-md border border-transparent bg-transparent px-2 text-xs text-muted-foreground shadow-none transition-colors duration-150 hover:border-border hover:bg-muted/50 hover:text-foreground focus-visible:ring-1 focus-visible:ring-signal focus-visible:ring-offset-1 motion-reduce:transition-none"

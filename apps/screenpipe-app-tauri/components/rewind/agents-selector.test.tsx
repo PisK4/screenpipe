@@ -200,7 +200,6 @@ function ControlledSelector() {
   return (
     <AgentsSelector
       compact
-      showModelOnly
       controlledAgentId={selectedId}
       onControlledSelect={(agent) => {
         mocks.controlledSelect(agent);
@@ -235,7 +234,7 @@ describe("AgentsSelector controlled agent creation", () => {
 
   it("shows agents and agent naming directly while keeping model connections advanced", async () => {
     mocks.acpEnabled.current = true;
-    render(<AgentsSelector compact showModelOnly />);
+    render(<AgentsSelector compact />);
 
     fireEvent.click(screen.getByRole("combobox"));
     fireEvent.click(await screen.findByText("Create new agent"));
@@ -344,7 +343,7 @@ describe("AgentsSelector controlled agent creation", () => {
     expect(agent).toEqual(saved);
   });
 
-  it("selects the full newly saved agent and shows its model after closing", async () => {
+  it("selects the full newly saved agent and shows its name after closing", async () => {
     render(<ControlledSelector />);
 
     await createChatGptAgent();
@@ -360,47 +359,51 @@ describe("AgentsSelector controlled agent creation", () => {
       );
     });
     expect(screen.queryByRole("button", { name: "continue" })).not.toBeInTheDocument();
-    expect(screen.getByRole("combobox")).toHaveTextContent("gpt-5.6-terra");
+    expect(screen.getByRole("combobox")).toHaveTextContent("new chat agent");
   });
 
   it("keeps an uncontrolled selector on its existing default after creation", async () => {
-    render(<AgentsSelector compact showModelOnly />);
+    render(<AgentsSelector compact />);
 
     await createChatGptAgent();
 
     await waitFor(() => expect(mocks.updateSettings).toHaveBeenCalled());
     expect(mocks.controlledSelect).not.toHaveBeenCalled();
-    expect(screen.getByRole("combobox")).toHaveTextContent("old-model");
+    expect(screen.getByRole("combobox")).toHaveTextContent("original");
   });
 
-  it("shows the colored mark for the active provider or model", () => {
+  it("shows the agent avatar and display name in the trigger", () => {
     mocks.settings.current = {
       aiAgents: [
         {
           ...originalAgent,
-          id: "gemini",
+          id: "local-ai",
+          displayName: "小博",
+          avatar: "builtin:r3c4",
           provider: "custom",
-          model: "gemini-3.6-flash",
-          url: "https://generativelanguage.googleapis.com/v1beta/openai",
+          model: "qwen3",
+          url: "http://127.0.0.1:11434/v1",
         },
       ],
       user: { token: "test-token" },
     };
 
-    render(<AgentsSelector compact showModelOnly />);
+    render(<AgentsSelector compact />);
 
-    expect(screen.getByTestId("active-model-provider-icon")).toHaveAttribute(
+    expect(screen.getByTestId("agent-avatar-local-ai")).toHaveAttribute(
       "src",
-      "/images/gemini.svg",
+      "/images/agent-avatars/avatar-r3c4.png",
     );
+    expect(screen.getByRole("combobox")).toHaveTextContent("小博");
   });
 
-  it("can collapse an ACP agent to its provider icon", () => {
+  it("keeps ACP agents on their display identity instead of the adapter slug", () => {
     mocks.settings.current = {
       aiAgents: [
         {
           ...originalAgent,
           id: "claude code",
+          displayName: "Claude 助手",
           provider: "acp",
           model: "claude-acp",
           acpAgent: { id: "claude-acp" },
@@ -409,34 +412,27 @@ describe("AgentsSelector controlled agent creation", () => {
       user: { token: "test-token" },
     };
 
-    render(<AgentsSelector compact showModelOnly providerIconOnly />);
+    render(<AgentsSelector compact />);
 
-    const trigger = screen.getByRole("combobox", {
-      name: "AI provider: Claude Code. Change provider",
-    });
-    expect(trigger).not.toHaveTextContent("Claude Code");
+    const trigger = screen.getByRole("combobox");
+    expect(trigger).toHaveTextContent("Claude 助手");
     expect(trigger).not.toHaveTextContent("claude-acp");
-    expect(screen.getByTestId("active-model-provider-icon")).toHaveAttribute(
-      "src",
-      "/images/claude-ai.svg",
-    );
   });
 
   it("accepts a surface-specific accessible label", () => {
     render(
       <AgentsSelector
         compact
-        showModelOnly
         triggerAriaLabel="AI agent"
       />,
     );
 
     expect(
       screen.getByRole("combobox", { name: "AI agent" }),
-    ).toHaveTextContent("old-model");
+    ).toHaveTextContent("original");
   });
 
-  it("keeps native effort in the model popover and trims context from its trigger", () => {
+  it("keeps model-only controls in the popover footer, out of the trigger", () => {
     mocks.settings.current = {
       aiAgents: [
         {
@@ -450,14 +446,12 @@ describe("AgentsSelector controlled agent creation", () => {
     render(
       <AgentsSelector
         compact
-        showModelOnly
         popoverFooter={<div>effort control</div>}
       />,
     );
 
     const trigger = screen.getByRole("combobox");
-    expect(trigger).toHaveTextContent("Opus 5");
-    expect(trigger).not.toHaveTextContent("1M context");
+    expect(trigger).not.toHaveTextContent("Opus 5");
 
     fireEvent.click(trigger);
     expect(screen.getByTestId("ai-agent-popover-footer")).toHaveTextContent(
@@ -465,22 +459,76 @@ describe("AgentsSelector controlled agent creation", () => {
     );
   });
 
-  it("keeps recommendation copy out of the native model trigger", () => {
+  it("shows only identity in rows and keeps unavailable agents selectable", () => {
+    const seed = {
+      id: "local-ai",
+      provider: "custom",
+      url: "",
+      model: "",
+      apiKey: null,
+      connectionId: null,
+      prompt: "",
+      defaultAgent: false,
+      maxContextChars: 100_000,
+    } as AIAgent;
+    const broken = {
+      ...originalAgent,
+      id: "broken",
+      provider: "screenpipe-cloud",
+      displayName: "归档助手",
+      defaultAgent: false,
+    };
+    const ready = {
+      ...originalAgent,
+      id: "original",
+      provider: "custom",
+      url: "http://127.0.0.1:11434/v1",
+      defaultAgent: true,
+    };
     mocks.settings.current = {
-      aiAgents: [
-        {
-          ...originalAgent,
-          model: "screenpipe/Auto (recommended)",
-        },
-      ],
+      aiAgents: [ready, seed, broken],
       user: { token: "test-token" },
     };
 
-    render(<AgentsSelector compact showModelOnly />);
+    render(<AgentsSelector compact />);
+    fireEvent.click(screen.getByRole("combobox"));
 
-    const trigger = screen.getByRole("combobox");
-    expect(trigger).toHaveTextContent("screenpipe/Auto");
-    expect(trigger).not.toHaveTextContent("Recommended");
+    const readyRow = screen.getByTestId("ai-agent-option-original");
+    expect(readyRow).toHaveTextContent("original");
+    expect(readyRow).not.toHaveTextContent("old-model");
+    expect(readyRow).not.toHaveTextContent("custom");
+    expect(readyRow).not.toHaveTextContent("Default");
+    expect(within(readyRow).queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("agent-status-original")).not.toBeInTheDocument();
+
+    const unconfigured = screen.getByTestId("ai-agent-option-local-ai");
+    expect(unconfigured).not.toHaveAttribute("data-disabled", "true");
+    expect(unconfigured).toHaveAccessibleName(/No model configured/);
+    expect(screen.getByTestId("agent-status-local-ai")).toHaveAttribute(
+      "data-status",
+      "unconfigured",
+    );
+    expect(screen.getByTestId("agent-status-local-ai")).toHaveAttribute(
+      "title",
+      "No model configured",
+    );
+
+    const repair = screen.getByTestId("ai-agent-option-broken");
+    expect(repair).not.toHaveAttribute("data-disabled", "true");
+    expect(repair).toHaveAccessibleName("归档助手 — This agent cannot run yet");
+    expect(screen.getByTestId("agent-status-broken")).toHaveAttribute(
+      "data-status",
+      "repair",
+    );
+
+    fireEvent.click(unconfigured);
+    expect(mocks.updateSettings).toHaveBeenCalledWith(
+      expect.objectContaining({
+        aiAgents: expect.arrayContaining([
+          expect.objectContaining({ id: "local-ai", defaultAgent: true }),
+        ]),
+      }),
+    );
   });
 });
 
@@ -553,7 +601,6 @@ describe("AgentsSelector agents", () => {
     render(
       <AgentsSelector
         compact
-        showModelOnly
         controlledAgentId={originalAgent.id}
         onControlledSelect={mocks.controlledSelect}
       />,
@@ -570,186 +617,6 @@ describe("AgentsSelector agents", () => {
   });
 });
 
-describe("AgentsSelector agent deletion", () => {
-  const localAgent: AIAgent = {
-    ...originalAgent,
-    id: "local",
-    provider: "native-ollama",
-    model: "qwen3",
-    url: "http://localhost:11434",
-    defaultAgent: false,
-  };
-
-  beforeEach(() => {
-    mocks.settings.listeners.clear();
-    mocks.updateSettings.mockClear();
-    mocks.controlledSelect.mockClear();
-    mocks.acpEnabled.current = false;
-  });
-
-  it("deletes the cloud agent when a local agent remains", () => {
-    mocks.settings.current = {
-      aiAgents: [originalAgent, localAgent],
-      user: { token: "test-token", cloud_subscribed: true },
-    };
-    render(<AgentsSelector compact showModelOnly />);
-
-    fireEvent.click(screen.getByRole("combobox"));
-    fireEvent.click(screen.getByRole("button", { name: "Delete original" }));
-
-    expect(mocks.updateSettings).toHaveBeenCalledWith({
-      aiAgents: [{ ...localAgent, defaultAgent: true }],
-    });
-  });
-
-  it("shows the app toast after removing an agent", async () => {
-    mocks.settings.current = {
-      aiAgents: [originalAgent, localAgent],
-      user: { token: "test-token", cloud_subscribed: true },
-    };
-    render(
-      <>
-        <AgentsSelector compact showModelOnly />
-        <Toaster />
-      </>,
-    );
-
-    fireEvent.click(screen.getByRole("combobox"));
-    fireEvent.click(screen.getByRole("button", { name: "Delete original" }));
-
-    expect(await screen.findByTestId("toast-success")).toHaveTextContent(
-      "Agent removed",
-    );
-  });
-
-  it("shows a destructive app toast when removal cannot be saved", async () => {
-    mocks.settings.current = {
-      aiAgents: [originalAgent, localAgent],
-      user: { token: "test-token", cloud_subscribed: true },
-    };
-    mocks.updateSettings.mockImplementationOnce(() => {
-      throw new Error("disk full");
-    });
-    render(
-      <>
-        <AgentsSelector compact showModelOnly />
-        <Toaster />
-      </>,
-    );
-
-    fireEvent.click(screen.getByRole("combobox"));
-    fireEvent.click(screen.getByRole("button", { name: "Delete original" }));
-
-    const toast = await screen.findByTestId("toast-error");
-    expect(toast).toHaveTextContent("Cannot delete agent");
-    expect(toast).toHaveTextContent("disk full");
-  });
-
-  it("does not offer deletion for the sole remaining agent", () => {
-    mocks.settings.current = {
-      aiAgents: [originalAgent],
-      user: { token: "test-token", cloud_subscribed: true },
-    };
-    render(<AgentsSelector compact showModelOnly />);
-
-    fireEvent.click(screen.getByRole("combobox"));
-
-    expect(
-      screen.queryByRole("button", { name: "Delete original" }),
-    ).not.toBeInTheDocument();
-  });
-});
-
-describe("AgentsSelector agent copy", () => {
-  const sourceAgent: AIAgent = {
-    ...originalAgent,
-    id: "screenpipe",
-    provider: "openai-chatgpt",
-    model: "gpt-5.6-terra",
-    url: "https://api.openai.com/v1",
-    maxContextChars: 524288,
-  };
-
-  beforeEach(() => {
-    mocks.settings.listeners.clear();
-    mocks.updateSettings.mockClear();
-    mocks.acpEnabled.current = false;
-    mocks.settings.current = {
-      aiAgents: [sourceAgent],
-      user: { token: "test-token", cloud_subscribed: true },
-    };
-  });
-
-  it("opens copy as a new agent, not an edit of the original", () => {
-    render(<AgentsSelector compact showModelOnly />);
-
-    fireEvent.click(screen.getByRole("combobox"));
-    fireEvent.click(screen.getByRole("button", { name: "Duplicate screenpipe" }));
-
-    const dialog = screen.getByRole("dialog", { name: "Duplicate Agent" });
-    expect(within(dialog).getByRole("heading", { name: "Duplicate AI" })).toBeInTheDocument();
-    expect(within(dialog).getByDisplayValue("screenpipe 2")).toBeEnabled();
-    expect(within(dialog).getByRole("button", { name: "create copy" })).toBeInTheDocument();
-    expect(within(dialog).queryByText(/edit/i)).not.toBeInTheDocument();
-  });
-
-  it("saves a copy as a new agent and leaves the original unchanged", async () => {
-    render(
-      <>
-        <AgentsSelector compact showModelOnly />
-        <Toaster />
-      </>,
-    );
-
-    fireEvent.click(screen.getByRole("combobox"));
-    fireEvent.click(screen.getByRole("button", { name: "Duplicate screenpipe" }));
-    fireEvent.click(screen.getByRole("button", { name: "create copy" }));
-
-    await waitFor(() =>
-      expect(mocks.settings.current.aiAgents.map((p: AIAgent) => p.id)).toEqual([
-        "screenpipe",
-        "screenpipe 2",
-      ]),
-    );
-    expect(mocks.settings.current.aiAgents[0]).toEqual(sourceAgent);
-    expect(mocks.settings.current.aiAgents[1]).toMatchObject({
-      provider: "openai-chatgpt",
-      model: "gpt-5.6-terra",
-      defaultAgent: false,
-    });
-    expect(await screen.findByTestId("toast-success")).toHaveTextContent("Agent copied");
-  });
-
-  it("keeps edit labeled as an edit with the saved name locked", () => {
-    render(<AgentsSelector compact showModelOnly />);
-
-    fireEvent.click(screen.getByRole("combobox"));
-    fireEvent.click(screen.getByRole("button", { name: "Edit screenpipe" }));
-
-    const dialog = screen.getByRole("dialog", { name: "Edit Agent" });
-    expect(within(dialog).getByRole("heading", { name: "Edit AI" })).toBeInTheDocument();
-    expect(within(dialog).getByDisplayValue("screenpipe")).toBeDisabled();
-    expect(within(dialog).getByRole("button", { name: "save changes" })).toBeInTheDocument();
-  });
-
-  it("opens edit as an edit after a copy was cancelled", () => {
-    render(<AgentsSelector compact showModelOnly />);
-
-    fireEvent.click(screen.getByRole("combobox"));
-    fireEvent.click(screen.getByRole("button", { name: "Duplicate screenpipe" }));
-    fireEvent.click(
-      within(screen.getByRole("dialog", { name: "Duplicate Agent" })).getByRole("button", {
-        name: "Close",
-      }),
-    );
-
-    fireEvent.click(screen.getByRole("combobox"));
-    fireEvent.click(screen.getByRole("button", { name: "Edit screenpipe" }));
-
-    const dialog = screen.getByRole("dialog", { name: "Edit Agent" });
-    expect(within(dialog).getByRole("button", { name: "save changes" })).toBeInTheDocument();
-  });
-});
 
 describe("Workflows model selection", () => {
   beforeEach(() => {

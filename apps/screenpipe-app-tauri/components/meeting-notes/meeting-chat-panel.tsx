@@ -444,21 +444,13 @@ export function MeetingChatPanel({
           >
             <AgentsSelector
               compact
-              showModelOnly
-              providerIconOnly={isAcp}
-              triggerAriaLabel="model for this meeting chat"
+              triggerAriaLabel="agent for this meeting chat"
               controlledAgentId={activeAgent?.id ?? null}
               onControlledSelect={(agent) => {
                 if (agent) onAgentSelect(agent);
               }}
-              containerClassName={cn(
-                "shrink-0 gap-0",
-                isAcp ? "w-7" : "w-[160px] max-w-[50vw] min-w-[112px]",
-              )}
-              triggerClassName={cn(
-                "h-7 rounded-md border border-transparent bg-transparent text-[11px] text-muted-foreground shadow-none transition-colors duration-150 hover:border-border hover:bg-muted/50 hover:text-foreground focus-visible:ring-1 focus-visible:ring-foreground focus-visible:ring-offset-1 motion-reduce:transition-none",
-                isAcp ? "w-7 justify-center p-0" : "px-2",
-              )}
+              containerClassName="shrink-0 gap-0 w-[160px] max-w-[50vw] min-w-[112px]"
+              triggerClassName="h-7 rounded-md border border-transparent bg-transparent px-2 text-[11px] text-muted-foreground shadow-none transition-colors duration-150 hover:border-border hover:bg-muted/50 hover:text-foreground focus-visible:ring-1 focus-visible:ring-foreground focus-visible:ring-offset-1 motion-reduce:transition-none"
             />
             {isAcp && (
               <AcpConfigSelector

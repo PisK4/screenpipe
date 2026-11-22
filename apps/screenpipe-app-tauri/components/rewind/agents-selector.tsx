@@ -16,7 +16,6 @@ import {
 } from "@/lib/utils/validation";
 import { useSettings } from "@/lib/hooks/use-settings";
 import { usePiModels } from "@/lib/hooks/use-pi-models";
-import { modelAllowanceNotice } from "@/lib/chat/model-allowance-cost";
 import { isHostedScreenpipeProvider } from "@/lib/chat/provider-errors";
 import {
   useMemo,
@@ -27,12 +26,15 @@ import {
   type ReactNode,
 } from "react";
 import {
-  acpAdapterInfo,
   generateAgentName,
   primaryAcpAdapterChoices,
-  agentImageClass,
-  agentImageSrc,
 } from "@/lib/utils/agent-appearance";
+import {
+  agentAvailability,
+  agentDisplayName,
+  type AgentConfigInput,
+} from "@/lib/agent-role";
+import { AgentAvatar } from "@/components/agent-roles/agent-avatar";
 import {
   AcpAgentPicker,
   acpAgentForSelection,
@@ -63,10 +65,6 @@ import {
   Check,
   ChevronsUpDown,
   Plus,
-  Copy,
-  Edit2,
-  Star,
-  Trash2,
   Terminal,
   Loader2,
   HelpCircle,
@@ -104,21 +102,44 @@ import {
   ollamaContextWindowFromShow,
   resolveModelLimits,
 } from "@/lib/model-metadata";
-import { compactModelLabel } from "@/lib/utils/model-label";
 import { CHATGPT_FALLBACK_MODELS } from "@/lib/utils/chatgpt-agent";
 import { useGT } from "gt-react";
 
-
-// Helper to detect UUID-like strings and format agent names nicely
-const formatAgentName = (name: string): string => {
-  // 旧托管智能体不再可用，统一显示为可理解的名字。
-  if (name === "screenpipe-cloud") return "Default Agent";
-  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  if (uuidRegex.test(name)) {
-    return `Agent ${name.slice(0, 8)}...`;
-  }
-  return name;
-};
+/**
+ * 选择器状态点：可执行不显示；未配置用空心环，待修复用实心琥珀点。
+ * 点本身带无障碍名称，行上另有 `title` 说明原因。
+ */
+function AgentStatusDot({
+  agent,
+  className,
+}: {
+  agent: AgentConfigInput;
+  className?: string;
+}) {
+  const ui = useGT();
+  const availability = agentAvailability(agent);
+  if (availability === "ready") return null;
+  const label =
+    availability === "unconfigured"
+      ? ui("No model configured")
+      : ui("This agent cannot run yet");
+  return (
+    <span
+      role="img"
+      aria-label={label}
+      title={label}
+      data-testid={`agent-status-${agent.id}`}
+      data-status={availability}
+      className={cn(
+        "h-1.5 w-1.5 shrink-0 rounded-full",
+        availability === "repair"
+          ? "bg-amber-500"
+          : "ring-1 ring-muted-foreground/60",
+        className,
+      )}
+    />
+  );
+}
 
 export const Icons = {
   openai: (props: any) => (
@@ -137,23 +158,6 @@ export const Icons = {
   spinner: Loader2,
 };
 
-
-interface BaseRecommendedAgent {
-  id: string;
-  maxContextChars: number;
-  model: string;
-  prompt: string;
-}
-
-type RecommendedAgent = BaseRecommendedAgent &
-  (
-    | {
-        provider: "openai";
-      }
-    | {
-        provider: "native-ollama";
-      }
-  );
 
 /** Whether the agent dialog creates, edits, or copies an agent. */
 type AgentDialogMode = "create" | "edit" | "copy";
@@ -1644,7 +1648,6 @@ interface AgentsSelectorProps {
   selectionLabel?: ReactNode;
   agentFilter?: (agent: AIAgent) => boolean;
   disabled?: boolean;
-  recommendedAgents?: RecommendedAgent[];
   shortcutKey?: string;
   onAgentChange?: (agent: AIAgent) => void;
   /** Called when user saves an agent (explicit action) — use to restart Pi deterministically */
@@ -1664,13 +1667,8 @@ interface AgentsSelectorProps {
   containerClassName?: string;
   /** Class applied to the trigger button. */
   triggerClassName?: string;
-  /** Accessible label for surfaces where the visible model name needs context. */
+  /** Accessible label for surfaces where the visible agent name needs context. */
   triggerAriaLabel?: string;
-  /** For tight composer UIs, show the active model instead of agent details. */
-  showModelOnly?: boolean;
-  /** ACP composers expose the live model in a separate control, so the agent
-   *  switcher can collapse to the provider mark instead of repeating its name. */
-  providerIconOnly?: boolean;
   /** Notify parent surfaces when the agent popover opens or closes. */
   onOpenChange?: (open: boolean) => void;
   /** Optional controls that belong with model selection in the same popover. */
@@ -1772,7 +1770,6 @@ export const AIAgentDialog = ({
 export const AgentsSelector = ({
   allowAcpAgents = true,
   builtinOptions, selectionLabel, agentFilter, disabled = false,
-  recommendedAgents,
   shortcutKey = "/",
   onAgentChange,
   onAgentSaved,
@@ -1785,8 +1782,6 @@ export const AgentsSelector = ({
   containerClassName,
   triggerClassName,
   triggerAriaLabel,
-  showModelOnly = false,
-  providerIconOnly = false,
   onOpenChange,
   popoverFooter,
 }: AgentsSelectorProps) => {
@@ -1795,10 +1790,6 @@ export const AgentsSelector = ({
   const { settings, updateSettings } = useSettings();
   const [open, setOpen] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [selectedAgentToEdit, setSelectedAgentToEdit] = useState<
-    AIAgent | undefined
-  >();
-  const [dialogMode, setDialogMode] = useState<AgentDialogMode>("create");
   const isControlled = onControlledSelect !== undefined;
 
   const { piModels } = usePiModels();
@@ -1840,18 +1831,6 @@ export const AgentsSelector = ({
     [aiAgents, selectedAgent]
   );
 
-  // Hosted frontier models burn the monthly AI allowance several times faster
-  // than the efficient lane. Surface that next to the model name so the user
-  // learns it before sending, not from a limit error days later.
-  const selectedModelAllowanceNotice = useMemo(
-    () =>
-      modelAllowanceNotice(
-        selectedAgentData?.provider,
-        selectedAgentData?.model,
-      ),
-    [selectedAgentData?.provider, selectedAgentData?.model]
-  );
-
   useEffect(() => {
     if (onAgentChange) {
       onAgentChange(aiAgents.find((p) => p.id === selectedAgent) as AIAgent);
@@ -1889,7 +1868,7 @@ export const AgentsSelector = ({
 
         toast({
           title: ui("Agent changed"),
-          description: ui("Switched to {value1} ({value2})", { value1: nextAgent.id, value2: nextAgent.model }),
+          description: ui("Switched to {value1}", { value1: agentDisplayName(nextAgent) }),
         });
       }
     };
@@ -1917,229 +1896,51 @@ export const AgentsSelector = ({
       return;
     }
 
-    let createdAgent: AIAgent | undefined;
-
-    // If we're editing an existing agent
-    if (selectedAgentToEdit) {
-      // A copy (or an agent that no longer exists) is saved as a new agent
-      if (
-        dialogMode === "copy" ||
-        !settings.aiAgents.some((p) => p.id === agent.id)
-      ) {
-        // Check for duplicate ID
-        const existingAgent = settings.aiAgents.find(
-          (pre) => pre.id === agent.id,
-        );
-
-        if (existingAgent) {
-          toast({
-            title: ui("Name already exists"),
-            description: ui("Please choose a different name"),
-            variant: "destructive",
-          });
-          return;
-        }
-
-        // Add as new agent
-        updateSettings({
-          aiAgents: [
-            ...settings.aiAgents,
-            {
-              ...agent,
-              defaultAgent: false,
-            } as AIAgent,
-          ],
-        });
-
-        toast({
-          title: ui("Agent copied"),
-          description: ui("New agent has been created from copy"),
-        });
-      } else {
-        // Normal edit operation
-        const updatedAgents = settings.aiAgents.map((p) =>
-          p.id === selectedAgentToEdit.id
-            ? ({ ...agent, defaultAgent: p.defaultAgent } as AIAgent)
-            : p,
-        );
-
-        // If editing the default agent, update the global settings as well
-        const isEditingDefaultAgent = selectedAgentToEdit.defaultAgent;
-        if (isEditingDefaultAgent) {
-          updateSettings({
-            aiAgents: updatedAgents,
-          });
-        } else {
-          updateSettings({
-            aiAgents: updatedAgents,
-          });
-        }
-
-        toast({
-          title: ui("Agent updated"),
-          description: ui("Your changes have been saved"),
-        });
-      }
-    } else {
-      // Check for duplicate ID only when creating new agent
-      const existingAgent = settings.aiAgents.find(
-        (pre) => pre.id === agent.id,
-      );
-
-      if (existingAgent) {
-        toast({
-          title: ui("Name already exists"),
-          description: ui("Please choose a different name"),
-          variant: "destructive",
-        });
-        return;
-      }
-
-      // Handle first agent creation
-      if (settings.aiAgents.length === 0) {
-        createdAgent = {
-          ...agent,
-          defaultAgent: true,
-        } as AIAgent;
-
-        updateSettings({
-          aiAgents: [createdAgent],
-
-        });
-      } else {
-        // Adding a new agent
-        createdAgent = {
-          ...agent,
-          defaultAgent: false,
-        } as AIAgent;
-        updateSettings({
-          aiAgents: [
-            ...settings.aiAgents,
-            createdAgent,
-          ],
-        });
-      }
-
+    // 选择器只负责新建；编辑、复制、设默认与删除都在智能体页完成（FR-024）。
+    if (settings.aiAgents.some((p) => p.id === agent.id)) {
       toast({
-        title: ui("Agent created"),
-        description: ui("New agent has been added"),
-      });
-    }
-
-    // A newly created agent belongs to the controlled surface that created
-    // it. Pass the full value so the host can activate it immediately without
-    // waiting for the settings store to publish the updated agent list.
-    if (isControlled && createdAgent) {
-      onControlledSelect(createdAgent);
-    }
-
-    // Notify parent to restart Pi only when the edited agent is the one in use.
-    // In chat (controlled mode): the selected agent is the one active in chat.
-    // In Settings (non-controlled): fall back to checking the app-wide default.
-    if (onAgentSaved) {
-      const savedFull = { ...agent } as AIAgent;
-      const shouldNotify = isControlled
-        ? selectedAgent === agent.id
-        : selectedAgentToEdit?.defaultAgent ||
-          (!selectedAgentToEdit && settings.aiAgents.length === 0);
-      if (shouldNotify) {
-        onAgentSaved(savedFull);
-      }
-    }
-
-    setDialogOpen(false);
-    setSelectedAgentToEdit(undefined);
-  };
-
-  const handleDuplicateAgent = (agent: AIAgent) => {
-    const baseName = agent.id.replace(/ \d+$/, "");
-    let counter = 2;
-    let newName = `${baseName} ${counter}`;
-    while ((settings.aiAgents ?? []).some((p) => p.id.toLowerCase() === newName.toLowerCase())) {
-      counter++;
-      newName = `${baseName} ${counter}`;
-    }
-    setSelectedAgentToEdit({
-      ...agent,
-      id: newName,
-      defaultAgent: false,
-    });
-    setDialogMode("copy");
-    setDialogOpen(true);
-  };
-
-  const handleEditAgent = (agent: AIAgent) => {
-    setSelectedAgentToEdit(agent);
-    setDialogMode("edit");
-    setDialogOpen(true);
-  };
-
-  const handleSetDefaultAgent = (agent: AIAgent) => {
-    if (!settings?.aiAgents) return;
-    if (agent.defaultAgent) return;
-
-    const updatedAgents = settings.aiAgents.map((p) => ({
-      ...p,
-      defaultAgent: p.id === agent.id,
-    }));
-
-    updateSettings({
-      aiAgents: updatedAgents,
-    });
-
-    // Restart Pi with the new default agent
-    if (onAgentSaved) {
-      onAgentSaved(agent);
-    }
-
-    toast({
-      title: ui("Default agent updated"),
-      description: ui("{value1} is now the default agent", { value1: agent.id }),
-    });
-  };
-
-  const handleRemoveAgent = async (agent: AIAgent) => {
-    if (!settings?.aiAgents) return;
-    if (settings.aiAgents.length <= 1) {
-      toast({
-        title: ui("Cannot delete agent"),
-        description: ui("At least one AI agent is required"),
+        title: ui("Name already exists"),
+        description: ui("Please choose a different name"),
         variant: "destructive",
       });
       return;
     }
 
-    let updatedAgents = settings.aiAgents.filter((p) => p.id !== agent.id);
-    // Deleting the default is allowed; promote the first remaining agent so
-    // there is always exactly one default and the user is never stuck.
-    if (agent.defaultAgent && updatedAgents.length > 0 && !updatedAgents.some((p) => p.defaultAgent)) {
-      updatedAgents = updatedAgents.map((p, index) => ({ ...p, defaultAgent: index === 0 }));
-    }
-    try {
-      await updateSettings({ aiAgents: updatedAgents });
-      toast({
-        title: ui("Agent removed"),
-        description: ui("{value1} has been removed", { value1: agent.id }),
-      });
-    } catch (error) {
-      toast({
-        title: ui("Cannot delete agent"),
-        description: error instanceof Error ? error.message : ui("Agent changes could not be saved"),
-        variant: "destructive",
-      });
-    }
-  };
+    const createdAgent = {
+      ...agent,
+      defaultAgent: settings.aiAgents.length === 0,
+    } as AIAgent;
+    updateSettings({
+      aiAgents: [...settings.aiAgents, createdAgent],
+    });
 
-  const isOnlyAgent = (settings?.aiAgents || []).length <= 1;
-  const selectedProviderName =
-    selectedAgentData?.provider === "acp"
-      ? acpAdapterInfo(selectedAgentData.acpAgent?.id).name
-      : selectedAgentData?.provider || "AI";
+    toast({
+      title: ui("Agent created"),
+      description: ui("New agent has been added"),
+    });
+
+    // A newly created agent belongs to the controlled surface that created
+    // it. Pass the full value so the host can activate it immediately without
+    // waiting for the settings store to publish the updated agent list.
+    if (isControlled) {
+      onControlledSelect(createdAgent);
+    }
+
+    // 非受控面（如设置页）只在补种第一个智能体时通知重启 Pi。
+    if (
+      onAgentSaved &&
+      (isControlled ? selectedAgent === agent.id : settings.aiAgents.length === 0)
+    ) {
+      onAgentSaved(createdAgent);
+    }
+
+    setDialogOpen(false);
+  };
 
   return (
     <>
       <div className={cn("flex flex-col w-full gap-2", containerClassName)}>
-        {!isControlled && selectedAgentRequiresRepair && !showModelOnly && (
+        {!isControlled && selectedAgentRequiresRepair && (
           <div role="alert" className="flex items-center gap-2 p-2 text-sm bg-muted border border-border rounded-lg">
             <AlertTriangle className="h-4 w-4 text-muted-foreground shrink-0" />
             <span className="text-foreground flex-1">
@@ -2165,12 +1966,8 @@ export const AgentsSelector = ({
                   variant="outline"
                   role="combobox"
                   disabled={disabled}
-                  aria-label={
-                    triggerAriaLabel ??
-                    (providerIconOnly
-                      ? ui("AI provider: {value1}. Change provider", { value1: selectedProviderName })
-                      : undefined)
-                  }
+                  aria-label={triggerAriaLabel}
+                  data-testid="agent-selector-trigger"
                   aria-expanded={open}
                   className={cn(
                     "w-full justify-between hover:bg-accent hover:text-accent-foreground",
@@ -2179,118 +1976,29 @@ export const AgentsSelector = ({
                     triggerClassName
                   )}
                 >
-                  {selectionLabel ? <span>{selectionLabel}</span> : selectedAgent ? (
-                    showModelOnly ? (
-                      <div className={cn(
-                        "flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden",
-                        providerIconOnly && "justify-center",
-                      )}>
-                        {selectedAgentRequiresRepair && (
-                          <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
-                        )}
-                        {/* The model name tells people what is selected; the
-                            real colored mark makes the provider scannable when
-                            cycling agents. Decorative because the label is the
-                            accessible name. */}
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={agentImageSrc(
-                            selectedAgentData?.provider,
-                            selectedAgentData?.acpAgent?.id,
-                            selectedAgentData?.model,
-                            selectedAgentData?.url,
-                          )}
-                          alt=""
-                          data-testid="active-model-provider-icon"
-                          className={cn(
-                            "h-4 w-4 shrink-0 object-contain",
-                            agentImageClass(
-                              selectedAgentData?.provider,
-                              selectedAgentData?.acpAgent?.id,
-                              selectedAgentData?.model,
-                              selectedAgentData?.url,
-                            ),
-                          )}
-                        />
-                        {!providerIconOnly && (
-                          <span
-                            className="truncate text-left font-medium"
-                            title={
-                              selectedAgentData
-                                ? `${selectedAgentData.id} (${selectedAgentData.model})`
-                                : undefined
-                            }
-                          >
-                            {/* ACP agents store the adapter id in `model`, so the
-                                raw slug ("claude-acp") is what showed here. Name
-                                the agent instead; the config control beside it
-                                names the model the agent is running. */}
-                            {selectedAgentData?.provider === "acp"
-                              ? acpAdapterInfo(selectedAgentData.acpAgent?.id).name
-                              : compactModelLabel(selectedAgentData?.model || "") ||
-                                formatAgentName(selectedAgent)}
-                          </span>
-                        )}
-                        {!providerIconOnly && selectedModelAllowanceNotice && (
-                          <TooltipProvider>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <span
-                                  data-testid="model-allowance-notice"
-                                  aria-label={selectedModelAllowanceNotice.description}
-                                  className={cn(
-                                    "shrink-0 rounded-sm px-1 py-px text-[10px] font-medium leading-none",
-                                    selectedModelAllowanceNotice.tier === "highest"
-                                      ? "bg-amber-500/15 text-amber-600 dark:text-amber-500"
-                                      : "bg-muted text-muted-foreground",
-                                  )}
-                                >
-                                  {selectedModelAllowanceNotice.tier === "highest"
-                                    ? "$$"
-                                    : "$"}
-                                </span>
-                              </TooltipTrigger>
-                              <TooltipContent side="top" className="max-w-[260px]">
-                                {selectedModelAllowanceNotice.description}
-                              </TooltipContent>
-                            </Tooltip>
-                          </TooltipProvider>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="flex w-full items-center justify-between gap-2 overflow-hidden min-w-0">
-                        <div className="flex items-center gap-2 min-w-0 flex-shrink overflow-hidden">
-                          {selectedAgentRequiresRepair && (
-                            <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
-                          )}
-                          <span className="font-medium truncate text-left">
-                            {formatAgentName(selectedAgentData?.id || '')}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground min-w-0 flex-1 justify-end overflow-hidden">
-                          <span className="rounded bg-muted px-1.5 py-0.5 whitespace-nowrap shrink-0">
-                            {selectedAgentData?.provider}
-                          </span>
-                          <span className="hidden sm:block truncate min-w-0" title={selectedAgentData?.model}>
-                            {selectedAgentData?.model}
-                          </span>
-                        </div>
-                      </div>
-                    )
+                  {selectionLabel ? (
+                    <span>{selectionLabel}</span>
+                  ) : selectedAgentData ? (
+                    <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
+                      <AgentAvatar
+                        agent={selectedAgentData}
+                        className="h-5 w-5"
+                      />
+                      <span className="truncate text-left font-medium">
+                        {agentDisplayName(selectedAgentData)}
+                      </span>
+                      <AgentStatusDot agent={selectedAgentData} />
+                    </div>
                   ) : allowNone && isControlled ? (
                     <span className="text-muted-foreground">{noneLabel}</span>
                   ) : (
                     ui("Select AI agent...")
                   )}
-                  {!providerIconOnly && (
-                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                  )}
+                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
               </PopoverTrigger>
               <TooltipContent>
-                {providerIconOnly ? (
-                  <p>{selectedProviderName} · switch provider</p>
-                ) : selectedAgentRequiresRepair ? (
+                {selectedAgentRequiresRepair ? (
                   <p className="text-muted-foreground">
                     {ui("Screenpipe Cloud is no longer available. Select an AI connection to repair this agent.")}
                   </p>
@@ -2309,8 +2017,7 @@ export const AgentsSelector = ({
           <PopoverContent
             side="top"
             sideOffset={6}
-            align={showModelOnly ? "end" : "center"}
-            alignOffset={showModelOnly ? -16 : 0}
+            align="center"
             className="min-w-[min(500px,calc(100vw-2rem))] w-[--radix-popover-trigger-width] p-0"
           >
             <Command>
@@ -2338,73 +2045,6 @@ export const AgentsSelector = ({
                     </CommandItem>
                   </CommandGroup>
                 )}
-                {recommendedAgents && recommendedAgents.length > 0 && (
-                  <CommandGroup heading="Recommended Agents">
-                    {recommendedAgents.map((agent) => (
-                      <CommandItem
-                        key={`${agent.id}-recommended`}
-                        value={`${agent.id}-recommened`}
-                        className="flex py-2"
-                      >
-                        <div className="flex w-full items-center justify-between gap-2 overflow-hidden">
-                          <div className="flex items-center gap-2 min-w-0 flex-shrink">
-                            <Check
-                              className={cn(
-                                "h-4 w-4 shrink-0",
-                                selectedAgent === agent.id
-                                  ? "opacity-100"
-                                  : "opacity-0",
-                              )}
-                            />
-                            <span className="font-medium truncate max-w-[30%]">
-                              {agent.id}
-                            </span>
-                            <span className="rounded bg-primary/10 text-primary px-1.5 py-0.5 text-xs font-medium shrink-0">
-                              Recommended
-                            </span>
-                          </div>
-                          <div className="flex items-center justify-end gap-2 text-xs text-muted-foreground shrink-0">
-                            <div className="flex items-center gap-2">
-                              <span className="rounded bg-muted px-1.5 py-0.5 whitespace-nowrap">
-                                {agent.provider}
-                              </span>
-                              <span className="hidden sm:block truncate max-w-[30%]">
-                                {agent.model}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-1">
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-6 w-6 shrink-0"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  // Create a full agent from the recommended agent with -copy suffix
-                                  const fullAgent = {
-                                    ...agent,
-                                    id: `${agent.id}`,
-                                    url:
-                                      agent.provider === "openai"
-                                        ? "https://api.openai.com/v1"
-                                        : agent.provider === "native-ollama"
-                                          ? "http://localhost:11434/v1"
-                                          : "",
-                                    defaultAgent: false,
-                                  } as AIAgent;
-                                  setSelectedAgentToEdit(fullAgent);
-                                  setDialogMode("copy");
-                                  setDialogOpen(true);
-                                }}
-                              >
-                                <Copy className="h-3.5 w-3.5" />
-                              </Button>
-                            </div>
-                          </div>
-                        </div>
-                      </CommandItem>
-                    ))}
-                  </CommandGroup>
-                )}
                 <CommandGroup>
                   {builtinOptions?.map(option => (
                     <CommandItem
@@ -2426,40 +2066,51 @@ export const AgentsSelector = ({
                     </CommandItem>
                   ))}
                   {aiAgents.map((agent) => {
+                    const availability = agentAvailability(agent);
+                    const name = agentDisplayName(agent);
+                    const unavailableReason =
+                      availability === "unconfigured"
+                        ? ui("No model configured")
+                        : availability === "repair"
+                          ? ui("This agent cannot run yet")
+                          : null;
 
                     return (
-                    <CommandItem
-                      key={agent.id}
-                      value={agent.id}
-                      onSelect={() => {
-                        // Use agent from closure — cmdk lowercases the value
-                        // so string comparison against agent.id would fail
-                        if (isControlled) {
-                          onControlledSelect(agent);
-                        } else if (agent.id !== selectedAgent) {
-                          const updatedAgents = (settings.aiAgents || []).map((p) => ({
-                            ...p,
-                            defaultAgent: p.id === agent.id,
-                          }));
+                      <CommandItem
+                        key={agent.id}
+                        value={`${name} ${agent.id}`}
+                        onSelect={() => {
+                          // Use agent from closure — cmdk lowercases the value
+                          // so string comparison against agent.id would fail
+                          if (isControlled) {
+                            onControlledSelect(agent);
+                          } else if (agent.id !== selectedAgent) {
+                            const updatedAgents = (settings.aiAgents || []).map((p) => ({
+                              ...p,
+                              defaultAgent: p.id === agent.id,
+                            }));
 
-                          updateSettings({
-                            aiAgents: updatedAgents,
-                          });
+                            updateSettings({
+                              aiAgents: updatedAgents,
+                            });
 
-                          onAgentSaved?.(agent);
+                            onAgentSaved?.(agent);
 
-                          toast({
-                            title: ui("Agent selected"),
-                            description: ui("{value1} is now active", { value1: agent.id }),
-                          });
+                            toast({
+                              title: ui("Agent selected"),
+                              description: ui("{value1} is now active", { value1: name }),
+                            });
+                          }
+                          handleOpenChange(false);
+                        }}
+                        className="flex py-2"
+                        data-testid={`ai-agent-option-${agent.id}`}
+                        title={unavailableReason ?? undefined}
+                        aria-label={
+                          unavailableReason ? `${name} — ${unavailableReason}` : undefined
                         }
-                        handleOpenChange(false);
-                      }}
-                      className="flex py-2"
-                      data-testid={`ai-agent-option-${agent.id}`}
-                    >
-                      <div className="flex w-full items-center justify-between gap-2 overflow-hidden">
-                        <div className="flex items-center gap-2 min-w-0">
+                      >
+                        <div className="flex w-full min-w-0 items-center gap-2">
                           <Check
                             className={cn(
                               "h-4 w-4 shrink-0",
@@ -2468,123 +2119,26 @@ export const AgentsSelector = ({
                                 : "opacity-0",
                             )}
                           />
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={agentImageSrc(
-                              agent.provider,
-                              agent.acpAgent?.id,
-                              agent.model,
-                              agent.url,
-                            )}
-                            alt=""
-                            className={cn(
-                              "h-4 w-4 rounded-sm shrink-0 opacity-80",
-                              agentImageClass(
-                                agent.provider,
-                                agent.acpAgent?.id,
-                                agent.model,
-                                agent.url,
-                              ),
-                            )}
-                          />
-                          <span className="font-medium truncate max-w-[120px]" title={agent.id}>
-                            {formatAgentName(agent.id)}
-                          </span>
-                          {agent.defaultAgent && (
-                            <span className="rounded bg-muted px-1.5 py-0.5 text-xs font-medium shrink-0">
-                              Default
-                            </span>
-                          )}
+                          <AgentAvatar agent={agent} className="h-6 w-6" />
+                          <span className="truncate font-medium">{name}</span>
+                          <AgentStatusDot agent={agent} />
                         </div>
-                        <div className="flex items-center justify-end gap-2 text-xs text-muted-foreground shrink-0">
-                          <div className="flex items-center gap-2">
-                            <span className="rounded bg-muted px-1.5 py-0.5 whitespace-nowrap">
-                              {agent.provider}
-                            </span>
-                            <span className="truncate max-w-[120px]">
-                              {agent.provider === "acp"
-                                ? acpAdapterInfo(agent.acpAgent?.id).name
-                                : agent.model}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-1">
-                            {(
-                              <>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-6 w-6 shrink-0"
-                                  aria-label={ui("Edit {value1}", { value1: agent.id })}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleEditAgent(agent);
-                                  }}
-                                >
-                                  <Edit2 className="h-3.5 w-3.5" />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-6 w-6 shrink-0"
-                                  aria-label={ui("Duplicate {value1}", { value1: agent.id })}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleDuplicateAgent(agent);
-                                  }}
-                                >
-                                  <Copy className="h-3.5 w-3.5" />
-                                </Button>
-                              </>
-                            )}
-                            {!agent.defaultAgent && (
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-6 w-6 shrink-0"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleSetDefaultAgent(agent);
-                                }}
-                              >
-                                <Star className="h-3.5 w-3.5" />
-                              </Button>
-                            )}
-                            {!isOnlyAgent && (
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                aria-label={ui("Delete {value1}", { value1: agent.id })}
-                                className="h-6 w-6 shrink-0"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleRemoveAgent(agent);
-                                }}
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </Button>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    </CommandItem>
+                      </CommandItem>
                     );
                   })}
                 </CommandGroup>
-                {(
-                  <CommandGroup>
-                    <CommandItem
-                      onSelect={() => {
-                        handleOpenChange(false);
-                        setSelectedAgentToEdit(undefined);
-                        setDialogMode("create");
-                        setDialogOpen(true);
-                      }}
-                    >
-                      <Plus className="mr-2 h-4 w-4" />
-                      Create new agent
-                    </CommandItem>
-                  </CommandGroup>
-                )}
+                <CommandGroup>
+                  <CommandItem
+                    data-testid="ai-agent-create"
+                    onSelect={() => {
+                      handleOpenChange(false);
+                      setDialogOpen(true);
+                    }}
+                  >
+                    <Plus className="mr-2 h-4 w-4" />
+                    Create new agent
+                  </CommandItem>
+                </CommandGroup>
               </CommandList>
             </Command>
             {popoverFooter && (
@@ -2604,9 +2158,8 @@ export const AgentsSelector = ({
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         onSave={handleSaveAgent}
-        agent={selectedAgentToEdit}
         showLoginCta={showLoginCta}
-        mode={dialogMode}
+        mode="create"
       />
     </>
   );

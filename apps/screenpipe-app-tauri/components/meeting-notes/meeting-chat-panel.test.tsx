@@ -26,16 +26,13 @@ vi.mock("@/components/rewind/agents-selector", () => ({
   AgentsSelector: ({
     controlledAgentId,
     onControlledSelect,
-    providerIconOnly,
   }: {
     controlledAgentId: string | null;
     onControlledSelect: (agent: AIAgent) => void;
-    providerIconOnly: boolean;
   }) => (
     <button
       type="button"
       data-testid="meeting-chat-agent-selector"
-      data-provider-icon-only={String(providerIconOnly)}
       onClick={() => onControlledSelect(secondAgent)}
     >
       {controlledAgentId ?? "select model"}
@@ -551,9 +548,6 @@ describe("meeting chat panel", () => {
       },
     });
     expect(screen.getByText("agent model")).toBeInTheDocument();
-    expect(screen.getByTestId("meeting-chat-agent-selector")).toHaveAttribute(
-      "data-provider-icon-only",
-      "true",
-    );
+    expect(screen.getByTestId("meeting-chat-agent-selector")).toBeInTheDocument();
   });
 });

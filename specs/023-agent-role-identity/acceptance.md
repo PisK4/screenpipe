@@ -83,3 +83,41 @@
 命令：`cd apps/screenpipe-app-tauri && bun run typecheck`
 
 结果：exit 0。状态：passed（专项断言见 T012 的 `chat-default-agent.test.ts`）。
+
+## T011 选择器只暴露身份
+
+改动：
+- `lib/agent-role.ts` 增加 `isAgentConfigured()` 与 `agentAvailability()`（`ready` / `unconfigured` / `repair`）；`settings/agents.tsx` 改为复用同一份判定。
+- `components/rewind/agents-selector.tsx`：行内容收敛为勾选 + 头像 + 显示名 + 状态点；移除 provider 标签、模型名、Default 徽章、编辑/复制/设默认/删除按钮；保留「新建智能体」入口。触发按钮同步为头像 + 显示名 + 状态点，删除无人调用的 `showModelOnly` / `providerIconOnly` 分支与 `recommendedAgents` 死代码。
+- 新增 `components/agent-roles/agent-avatar.tsx`：内置头像走静态资源，缺失时首字占位；本机头像读取在 T018 接入。
+- 调用点同步：Activity、会议内 Chat、Live View（两处）、Composer 移除 `showModelOnly`/`providerIconOnly`；Workflows、Pipe 链未传这些 props，行为不变。e2e 改以 `agent-selector-trigger` 定位。
+
+命令与结果：
+
+```bash
+cd apps/screenpipe-app-tauri
+TZ=UTC bun run test:vitest components/rewind/agents-selector.test.tsx \
+  components/meeting-notes/meeting-chat-panel.test.tsx \
+  components/chat/standalone/composer-controls-row.test.tsx \
+  components/activity-ledger.test.tsx \
+  components/settings/__tests__/live-view-ai-composer.test.tsx
+# 5 files / 153 tests passed, exit 0
+
+TZ=UTC bun run test:vitest lib/__tests__/agent-role.test.ts \
+  components/workflows/workflow-model-selector.test.tsx \
+  components/settings/pipe-agent-chain.test.tsx \
+  components/settings/__tests__/brain-overview.test.tsx
+# 4 files / 79 tests passed, exit 0
+
+TZ=UTC bun run test:vitest components/settings/agents.test.tsx \
+  components/settings/__tests__/agents-connection-binding.test.tsx \
+  components/settings/__tests__/agents-legacy-cloud.test.tsx \
+  components/settings/__tests__/agents-team-share.test.tsx \
+  components/settings/__tests__/live-view-model-dropdown.test.tsx
+# 5 files / 29 tests passed, exit 0
+
+bun run typecheck
+# exit 0
+```
+
+覆盖：行内不出现 provider/模型/Default/管理按钮；可执行无状态点；`local-ai` 空种子为 `unconfigured`、宿主旧配置为 `repair`，两者均可选中并带 `title`/`aria-label`；触发按钮显示头像与显示名。状态：passed。浏览器 mock 截图留在 T012。

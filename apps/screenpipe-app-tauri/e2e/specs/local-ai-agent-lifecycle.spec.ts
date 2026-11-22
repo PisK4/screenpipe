@@ -369,7 +369,7 @@ async function seedAndReload(options: {
 async function selectAgentFromComposer(agentId: string): Promise<void> {
   await browser.waitUntil(
     async () =>
-      (await $('[data-testid="active-model-provider-icon"]')).isExisting(),
+      (await $('[data-testid="agent-selector-trigger"]')).isExisting(),
     {
       timeout: t(15_000),
       interval: 100,
@@ -377,13 +377,10 @@ async function selectAgentFromComposer(agentId: string): Promise<void> {
     },
   );
   const opened = await browser.execute(() => {
-    // 触发器在 showModelOnly 模式带 active-model-provider-icon；用结构定位，
-    // 不依赖会被修复状态替换的显示文本。
-    const icon = document.querySelector(
-      '[data-testid="active-model-provider-icon"]',
+    // 触发器带稳定 testid；不依赖会被修复状态替换的显示文本。
+    const trigger = document.querySelector(
+      '[data-testid="agent-selector-trigger"]',
     );
-    const trigger =
-      icon?.closest('[role="combobox"]') ?? icon?.closest("button");
     if (!trigger) return false;
     (trigger as HTMLElement).click();
     return true;

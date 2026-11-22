@@ -1,12 +1,22 @@
 // screenpipe — AI that knows everything you've seen, said, or heard
 // https://screenpipe.com
 
+import { isHostedScreenpipeProvider } from "@/lib/chat/provider-errors";
+import type { AIAgent } from "@/lib/utils/tauri";
+import { isUnconfiguredLocalAiAgent } from "@/lib/utils/validation";
+
 /**
- * 智能体身份纯函数：显示名、头像引用与兜底展示。
+ * 智能体身份纯函数：显示名、头像引用、可执行状态与兜底展示。
  * 不读写存储、不调用 IPC；设置页、选择器、会话行共享同一套规则。
  */
 
 export const AGENT_DISPLAY_NAME_MAX = 40;
+
+/** 判定可执行性所需的最小字段，避免把整个 AIAgent 带进纯函数。 */
+export type AgentConfigInput = Pick<
+	AIAgent,
+	"provider" | "url" | "model" | "apiKey" | "connectionId" | "acpAgent"
+> & { id: string };
 
 /** 只依赖身份字段，避免与 use-settings 形成运行时循环依赖。 */
 export type AgentIdentity = {
@@ -101,4 +111,31 @@ export function builtinAvatarPosition(value: unknown): { row: number; column: nu
 	if (!isBuiltinAvatarId(value)) return null;
 	const match = BUILTIN_AVATAR.exec(value)!;
 	return { row: Number(match[1]), column: Number(match[2]) };
+}
+
+/** 智能体是否可执行：解析到连接与模型，或 ACP 合同完整。 */
+export function isAgentConfigured(agent: AgentConfigInput): boolean {
+	if (isHostedScreenpipeProvider(agent.provider)) return false;
+	if (agent.provider === "acp") {
+		return Boolean(
+			agent.acpAgent?.id &&
+				(agent.acpAgent.id !== "custom" || agent.acpAgent.command?.trim()),
+		);
+	}
+	return Boolean(
+		agent.provider &&
+			agent.model?.trim() &&
+			(agent.url?.trim() || agent.provider === "openai-chatgpt"),
+	);
+}
+
+/**
+ * 选择器状态点：可执行无点；`local-ai` 空种子是「未配置」，
+ * 其余不可执行项是「待修复」。两者都保留在列表里，不静默替换。
+ */
+export type AgentAvailability = "ready" | "unconfigured" | "repair";
+
+export function agentAvailability(agent: AgentConfigInput): AgentAvailability {
+	if (isUnconfiguredLocalAiAgent(agent)) return "unconfigured";
+	return isAgentConfigured(agent) ? "ready" : "repair";
 }
