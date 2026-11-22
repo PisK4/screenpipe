@@ -23,6 +23,7 @@ export interface TemplatePipe {
 interface PipeStatus {
   config: {
     name: string;
+    title?: string;
     schedule: string;
     enabled: boolean;
     history?: boolean;
@@ -59,7 +60,7 @@ export function usePipes() {
 
       const toTemplatePipe = (p: PipeStatus): TemplatePipe => ({
         name: p.config.name,
-        title: (p.config.config?.title as string) || p.config.name,
+        title: p.config.title || p.config.name,
         description: (p.config.config?.description as string) || "",
         icon: (p.config.config?.icon as string) || "📄",
         featured: (p.config.config?.featured as boolean) || false,

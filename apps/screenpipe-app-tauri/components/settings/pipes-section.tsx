@@ -507,6 +507,8 @@ type PipeEffort = "low" | "medium" | "high";
 
 interface PipeConfig {
   name: string;
+  /** User-facing display name (any language); falls back to `name` when absent. */
+  title?: string;
   schedule: string;
   /** Structured recurrence (Notion-style builder). Authoritative when present;
    *  otherwise the legacy `schedule` string is used. */
@@ -1273,7 +1275,10 @@ export function PipesSection() {
         .filter((p) => {
           if (searchQuery) {
             const q = searchQuery.toLowerCase();
-            if (!p.config.name.toLowerCase().includes(q)) return false;
+            // 搜索同时命中显示名与目录标识，中文标题与英文目录名都能找到。
+            const display = p.config.title ?? p.config.name;
+            if (!display.toLowerCase().includes(q) && !p.config.name.toLowerCase().includes(q))
+              return false;
           }
 
           if (!shouldShowInMyPipes(p)) return false;
@@ -2825,7 +2830,9 @@ export function PipesSection() {
 
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <div className="flex min-w-0 items-center gap-1.5">
-                      <span className="truncate text-sm font-medium">{pipe.config.name}</span>
+                      <span className="truncate text-sm font-medium">
+                        {pipe.config.title ?? pipe.config.name}
+                      </span>
                       {hasMissingConnections && (
                         <span
                           className="shrink-0 font-mono text-[10px] text-destructive"
@@ -2872,7 +2879,7 @@ export function PipesSection() {
                 <div key={pipe.config.name} data-testid="pipe-detail" className="relative flex flex-col">
                   <div className="border-b border-border px-5 pb-3 pt-4">
                     <h3 className="truncate text-base font-medium" title={pipe.config.name}>
-                      {pipe.config.name}
+                      {pipe.config.title ?? pipe.config.name}
                     </h3>
                     {description && (
                       <p className="mt-1 text-xs text-muted-foreground">{description}</p>

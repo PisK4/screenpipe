@@ -61,7 +61,7 @@ export function NotificationPipeControls({
       seen.add(name);
       rows.push({
         name,
-        title: (p.config?.config?.title as string) || name,
+        title: p.config?.title || name,
       });
     }
     return rows.sort((a, b) => a.title.localeCompare(b.title));
