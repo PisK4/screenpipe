@@ -55,13 +55,21 @@ describe("ConnectionDetailViewport", () => {
     expect(layout?.className).toContain("lg:grid-cols-[minmax(0,1fr)_22rem]");
     const detailId = hide.getAttribute("aria-controls");
     expect(detailId).toBeTruthy();
-    expect(document.getElementById(detailId!)).toHaveAttribute("id", detailId);
+    const panel = document.getElementById(detailId!);
+    expect(panel).toHaveAttribute("id", detailId);
+    expect(panel).toHaveClass(
+      "animate-in",
+      "fade-in-0",
+      "duration-150",
+      "motion-reduce:animate-none",
+    );
     fireEvent.click(hide);
 
     expect(screen.getByTestId("connection-detail-toggle")).toHaveAttribute(
       "aria-expanded",
       "false",
     );
+    expect(panel).not.toHaveClass("animate-in");
     expect(layout?.className).toContain("grid-cols-1");
     expect(screen.getByRole("button", { name: "Linear" })).toHaveAttribute(
       "aria-current",

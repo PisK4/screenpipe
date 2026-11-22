@@ -2347,7 +2347,7 @@ Re-query Screenpipe only inside the cited time range and use the cited frames an
           id="activity-details"
           data-testid="activity-details"
           aria-label={ui("Activity details")}
-          className="hidden min-h-0 w-[min(352px,32vw)] min-w-64 max-w-[352px] shrink-0 flex-col border-l border-border bg-background lg:flex"
+          className="hidden min-h-0 w-[min(352px,32vw)] min-w-64 max-w-[352px] shrink-0 flex-col border-l border-border bg-background animate-in fade-in-0 duration-150 motion-reduce:animate-none lg:flex"
         >
           <header className="flex h-10 shrink-0 items-center justify-between border-b border-border px-3">
             <h2 className="font-sans text-sm font-medium">{ui("Activity details")}</h2>

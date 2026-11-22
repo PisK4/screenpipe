@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Download, ExternalLink, Check, Loader2, Copy, Terminal, LogIn, LogOut, RotateCw, Send, X, HelpCircle, Search, Calendar as CalendarIcon, Eye, EyeOff, FolderOpen, Plus, AlertCircle, MessageSquare, Inbox, ChevronDown } from "lucide-react";
+import { ConnectStateIcon } from "@/components/settings/connect-state-icon";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { commands } from "@/lib/utils/tauri";
 import { useSettings } from "@/lib/hooks/use-settings";
@@ -1235,7 +1236,8 @@ function ClaudePanel({
           </Button>
         ) : (
           <Button onClick={handleConnect} disabled={state === "connecting"} size="sm" className="gap-1.5 h-7 text-xs normal-case font-sans tracking-normal">
-            {state === "connecting" ? (<><Loader2 className="h-3 w-3 animate-spin" />Connecting...</>) : connectError ? (<><RotateCw className="h-3 w-3" />Retry</>) : (<><Download className="h-3 w-3" />Connect</>)}
+            <ConnectStateIcon phase={state === "connecting" ? "busy" : connectError ? "error" : "idle"} />
+            {state === "connecting" ? "Connecting..." : connectError ? "Retry" : "Connect"}
           </Button>
         )}
         {targets.includes("claude") && claudeAppInstalled === false ? (
@@ -1336,7 +1338,8 @@ function CursorPanel({ onConnected, onDisconnected }: { onConnected?: () => void
           </Button>
         ) : (
           <Button onClick={handleConnect} disabled={state === "installing"} size="sm" className="gap-1.5 h-7 text-xs normal-case font-sans tracking-normal">
-            {state === "installing" ? (<><Loader2 className="h-3 w-3 animate-spin" />Installing...</>) : connectError ? (<><RotateCw className="h-3 w-3" />Retry</>) : (<><Download className="h-3 w-3" />Connect</>)}
+            <ConnectStateIcon phase={state === "installing" ? "busy" : connectError ? "error" : "idle"} />
+            {state === "installing" ? "Installing..." : connectError ? "Retry" : "Connect"}
           </Button>
         )}
         {cursorAppInstalled === false ? (
@@ -1414,7 +1417,8 @@ function CodexPanel({ onConnected, onDisconnected }: { onConnected?: () => void;
           </Button>
         ) : (
           <Button onClick={handleConnect} disabled={state === "installing"} size="sm" className="gap-1.5 h-7 text-xs normal-case font-sans tracking-normal">
-            {state === "installing" ? (<><Loader2 className="h-3 w-3 animate-spin" />Connecting...</>) : connectError ? (<><RotateCw className="h-3 w-3" />Retry</>) : (<><Download className="h-3 w-3" />Connect</>)}
+            <ConnectStateIcon phase={state === "installing" ? "busy" : connectError ? "error" : "idle"} />
+            {state === "installing" ? "Connecting..." : connectError ? "Retry" : "Connect"}
           </Button>
         )}
         <Button variant="outline" onClick={openCodex} size="sm" className="gap-1.5 h-7 text-xs normal-case font-sans tracking-normal">
@@ -1480,7 +1484,8 @@ function GrokPanel({ onConnected, onDisconnected }: { onConnected?: () => void; 
           </Button>
         ) : (
           <Button onClick={handleConnect} disabled={state === "installing"} size="sm" className="gap-1.5 h-7 text-xs normal-case font-sans tracking-normal">
-            {state === "installing" ? (<><Loader2 className="h-3 w-3 animate-spin" />Connecting...</>) : connectError ? (<><RotateCw className="h-3 w-3" />Retry</>) : (<><Download className="h-3 w-3" />Connect</>)}
+            <ConnectStateIcon phase={state === "installing" ? "busy" : connectError ? "error" : "idle"} />
+            {state === "installing" ? "Connecting..." : connectError ? "Retry" : "Connect"}
           </Button>
         )}
         <Button variant="outline" onClick={() => openUrl("https://github.com/superagent-ai/grok-cli")} size="sm" className="gap-1.5 h-7 text-xs normal-case font-sans tracking-normal">

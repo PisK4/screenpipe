@@ -440,13 +440,37 @@ function PastMeetingRow({
             title={ui("Copy full meeting")}
             aria-label={ui("Copy full meeting")}
           >
-            {copyState === "copying" ? (
-              <Loader2 className="h-3 w-3 animate-spin" />
-            ) : copyState === "copied" ? (
-              <Check className="h-3 w-3" />
-            ) : (
-              <Copy className="h-3 w-3" />
-            )}
+            {/* 固定槽位交叉淡入：图标切换不改变按钮尺寸 */}
+            <span
+              aria-hidden="true"
+              data-testid="meeting-copy-icon"
+              data-state={copyState}
+              className="relative h-3 w-3"
+            >
+              <Loader2
+                data-icon="loading"
+                className={cn(
+                  "absolute inset-0 h-3 w-3 transition-opacity duration-150 motion-reduce:transition-none",
+                  copyState === "copying"
+                    ? "opacity-100 animate-spin motion-reduce:animate-none"
+                    : "opacity-0",
+                )}
+              />
+              <Check
+                data-icon="copied"
+                className={cn(
+                  "absolute inset-0 h-3 w-3 transition-opacity duration-150 motion-reduce:transition-none",
+                  copyState === "copied" ? "opacity-100" : "opacity-0",
+                )}
+              />
+              <Copy
+                data-icon="idle"
+                className={cn(
+                  "absolute inset-0 h-3 w-3 transition-opacity duration-150 motion-reduce:transition-none",
+                  copyState === "idle" ? "opacity-100" : "opacity-0",
+                )}
+              />
+            </span>
           </button>
           {!isActive && (
             <AlertDialog>

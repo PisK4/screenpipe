@@ -99,11 +99,30 @@ export function AcpSetupProgress({
       )}
     >
       <div className="flex items-start gap-2.5">
-        {phase === "ready" ? (
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-foreground" />
-        ) : (
-          <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-muted-foreground" />
-        )}
+        {/* 固定槽位交叉淡入：完成时 spinner 立即让位给静态对勾 */}
+        <span
+          aria-hidden="true"
+          data-testid="acp-setup-icon"
+          data-state={phase === "ready" ? "ready" : "working"}
+          className="relative mt-0.5 h-4 w-4 shrink-0"
+        >
+          <CheckCircle2
+            data-icon="ready"
+            className={cn(
+              "absolute inset-0 h-4 w-4 text-foreground transition-opacity duration-150 motion-reduce:transition-none",
+              phase === "ready" ? "opacity-100" : "opacity-0",
+            )}
+          />
+          <Loader2
+            data-icon="working"
+            className={cn(
+              "absolute inset-0 h-4 w-4 text-muted-foreground transition-opacity duration-150 motion-reduce:transition-none",
+              phase === "ready"
+                ? "opacity-0"
+                : "opacity-100 animate-spin motion-reduce:animate-none",
+            )}
+          />
+        </span>
         <div className="min-w-0 space-y-1">
           <p className={cn("font-medium", compact ? "text-xs" : "text-sm")}>
             {phaseTitle(phase, agentName)}
@@ -134,7 +153,7 @@ export function AcpSetupProgress({
                     <span
                       data-step-state={state}
                       className={cn(
-                        "flex h-5 w-5 items-center justify-center rounded-full border text-[10px] tabular-nums",
+                        "flex h-5 w-5 items-center justify-center rounded-full border text-[10px] tabular-nums transition-colors duration-150 motion-reduce:transition-none",
                         state === "complete" && "border-foreground/35 bg-foreground/10 text-foreground",
                         state === "current" && "border-foreground bg-background font-medium text-foreground",
                         state === "upcoming" && "border-input bg-background text-muted-foreground",
@@ -154,7 +173,7 @@ export function AcpSetupProgress({
                   {index < stages.length - 1 && (
                     <span
                       className={cn(
-                        "mb-4 h-px min-w-4 flex-1",
+                        "mb-4 h-px min-w-4 flex-1 transition-colors duration-150 motion-reduce:transition-none",
                         step < currentStep || phase === "ready" ? "bg-foreground/30" : "bg-input",
                       )}
                     />

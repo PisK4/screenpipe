@@ -613,11 +613,12 @@ function ToolCallRailItem({
                 {childToolCalls!.length} {childToolCalls!.length === 1 ? ui("step") : ui("steps")}
               </span>
             ) : null}
-            {expanded ? (
-              <ChevronDown className="h-3 w-3 flex-shrink-0 text-foreground/30 group-hover:text-foreground/60 transition-colors duration-150" />
-            ) : (
-              <ChevronRight className="h-3 w-3 flex-shrink-0 text-foreground/30 group-hover:text-foreground/60 transition-colors duration-150" />
-            )}
+            <ChevronRight
+              className={cn(
+                "h-3 w-3 flex-shrink-0 text-foreground/30 group-hover:text-foreground/60 transition-transform duration-150 motion-reduce:transition-none",
+                expanded && "rotate-90",
+              )}
+            />
           </button>
         )}
         {!isAskUser && !compactedCalls && <RunningToolStatus toolCall={toolCall} />}
@@ -1521,11 +1522,14 @@ function ToolActivityGroup({
                 </>
               )}
             </span>
-            {!forceCollapsed && !hasInteractiveTool && (isExpanded ? (
-              <ChevronDown className="h-3.5 w-3.5 flex-shrink-0 text-foreground/30 group-hover:text-foreground/60 transition-colors duration-150" />
-            ) : (
-              <ChevronRight className="h-3.5 w-3.5 flex-shrink-0 text-foreground/30 group-hover:text-foreground/60 transition-colors duration-150" />
-            ))}
+            {!forceCollapsed && !hasInteractiveTool && (
+              <ChevronRight
+                className={cn(
+                  "h-3.5 w-3.5 flex-shrink-0 text-foreground/30 group-hover:text-foreground/60 transition-transform duration-150 motion-reduce:transition-none",
+                  isExpanded && "rotate-90",
+                )}
+              />
+            )}
           </button>
           {hasRunningTool && summaryToolCall && toolActivityFileName(summaryToolCall) && (
             <p className="mt-0.5 pl-6 font-mono text-xs text-muted-foreground [overflow-wrap:anywhere]" data-testid="tool-activity-current-target">

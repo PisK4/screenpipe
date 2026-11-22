@@ -63,13 +63,22 @@ describe("PipeDetailViewport", () => {
     const hide = screen.getByTestId("pipe-detail-toggle");
     const panelId = hide.getAttribute("aria-controls");
     expect(panelId).toBeTruthy();
-    expect(document.getElementById(panelId!)).toHaveAttribute("id", panelId);
+    const panel = document.getElementById(panelId!);
+    expect(panel).toHaveAttribute("id", panelId);
+    expect(panel).toHaveClass(
+      "animate-in",
+      "fade-in-0",
+      "duration-150",
+      "motion-reduce:animate-none",
+    );
     fireEvent.click(hide);
 
     expect(screen.getByTestId("pipe-detail-toggle")).toHaveAttribute(
       "aria-expanded",
       "false",
     );
+    expect(panel).not.toHaveClass("animate-in");
+    expect(panel).toHaveAttribute("aria-hidden", "true");
     expect(listViewport.className).toContain("w-full flex-1");
     expect(input).toHaveValue("updated prompt");
     expect(

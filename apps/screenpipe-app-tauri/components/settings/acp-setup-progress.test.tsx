@@ -61,4 +61,66 @@ describe("ACP preset setup progress", () => {
     expect(progress).toHaveTextContent("Install");
     expect(progress).toHaveTextContent("Step 1 of 3");
   });
+
+  it("transitions step state without changing the reported step", () => {
+    const { container, rerender } = render(
+      <AcpSetupProgress
+        agentName="Claude Code"
+        phase="downloading"
+        includesInstall
+      />,
+    );
+
+    const current = () =>
+      container.querySelector('[data-step-state="current"]');
+    expect(current()).toHaveClass(
+      "transition-colors",
+      "duration-150",
+      "motion-reduce:transition-none",
+    );
+    expect(screen.getByTestId("acp-setup-icon")).toHaveAttribute(
+      "data-state",
+      "working",
+    );
+
+    rerender(
+      <AcpSetupProgress
+        agentName="Claude Code"
+        phase="starting"
+        includesInstall
+      />,
+    );
+
+    expect(screen.getByTestId("acp-setup-progress")).toHaveAttribute(
+      "data-current-step",
+      "2",
+    );
+    expect(container.querySelectorAll('[data-step-state="complete"]')).toHaveLength(
+      1,
+    );
+    expect(screen.getByTestId("acp-setup-icon")).toHaveAttribute(
+      "data-state",
+      "working",
+    );
+  });
+
+  it("stops the spinner once setup is ready", () => {
+    const { container } = render(
+      <AcpSetupProgress agentName="Claude Code" phase="ready" includesInstall />,
+    );
+
+    expect(screen.getByTestId("acp-setup-icon")).toHaveAttribute(
+      "data-state",
+      "ready",
+    );
+    expect(container.querySelector('[data-icon="working"]')).toHaveClass(
+      "opacity-0",
+    );
+    expect(container.querySelector('[data-icon="working"]')).not.toHaveClass(
+      "animate-spin",
+    );
+    expect(container.querySelector('[data-icon="ready"]')).toHaveClass(
+      "opacity-100",
+    );
+  });
 });
