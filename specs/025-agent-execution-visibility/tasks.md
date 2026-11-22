@@ -48,7 +48,7 @@
 
 - [x] T014 把新增文案加入 `apps/screenpipe-app-tauri` 的 `ui()` 调用与 `apps/screenpipe-app-tauri/scripts/i18n/catalogs/zh-CN.json`，确认中文默认、英文可切换，对应 FR-010。
 - [x] T015 核对 `specs/025-agent-execution-visibility/` 的 `spec.md`、`plan.md`、`data-model.md`、`tasks.md` 与实现一致；确认没有新增持久化字段、没有模型调用、没有事件协议变更，结论写入 `acceptance.md`。
-- [ ] T016 运行全量相关回归并与 T001 基线比对：`bun run typecheck`；`TZ=UTC bun run test:vitest lib/chat components/chat`。结果写入 `acceptance.md` SC-006。
+- [x] T016 运行全量相关回归并与 T001 基线比对：`bun run typecheck`；`TZ=UTC bun run test:vitest lib/chat components/chat`。结果写入 `acceptance.md` SC-006。
 - [ ] T017 若准备 PR：从 `specs/025-agent-execution-visibility/acceptance.md` 摘入 T009、T013、T016 的精确命令与结果，附截图与标题录屏；提交/推送按用户授权单独执行。
 
 ## Dependencies & Execution Order

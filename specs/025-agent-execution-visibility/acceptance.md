@@ -173,3 +173,21 @@ git diff --name-status 5781aaef2..HEAD -- apps/screenpipe-app-tauri/src-tauri
 - FR-007 的「按窗口维护 run-state 所有权」以每个窗口各自 `setTitle` 与其基线标题恢复实现，没有跨窗口所有权表；后台窗口不会改写前台窗口标题。切换会话时的实时复位未做端到端演练（not-run）。
 
 状态：passed（三项硬约束与需求映射核对完成）；文档已更正 1 处路径，残余风险如上。
+
+## T016 全量相关回归（SC-006）
+
+命令与结果：
+
+| 命令 | 退出码 | 结果 |
+|---|---|---|
+| `cd apps/screenpipe-app-tauri && bun run typecheck` | 0 | `tsc --noEmit` 无输出 |
+| `cd apps/screenpipe-app-tauri && TZ=UTC bun run test:vitest lib/chat components/chat` | 0 | 122 passed files；1223 passed tests；0 failed；0 skipped |
+
+与 T001 基线（119 files / 1202 tests）比对：
+
+- 文件数 +3：`lib/chat/__tests__/agent-flow.test.ts`、`lib/chat/__tests__/run-state-title.test.ts`、`components/chat/agent-flow/__tests__/agent-flow.test.tsx`。
+- 测试数 +21：三个新文件贡献 20（9 + 5 + 6），`composer-controls-row.test.tsx` 新增运行态断言 1。
+- `components/usage/usage-popover.test.tsx` 的整数百分比测试不在本命令范围（`components/usage`），已在 T010 单独执行：7 passed。
+- 无删除的测试文件或测试用例；无失败、无跳过。
+
+状态：passed。
