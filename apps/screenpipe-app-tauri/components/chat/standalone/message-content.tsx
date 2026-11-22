@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Check, Calendar, ChevronDown, ChevronRight, ChevronUp, KeyRound, Loader2, Plug, RefreshCw, ShieldCheck } from "lucide-react";
 import { SourceCitationFooter } from "@/components/chat/source-citation-footer";
+import { AgentFlow } from "@/components/chat/agent-flow/agent-flow";
 import {
   MarkdownBlock,
   type MarkdownBlockOptions,
@@ -1853,6 +1854,7 @@ export function MessageContent({
     );
     return (
       <div className="space-y-2 min-w-0 w-full overflow-hidden">
+        {!isUser && <AgentFlow message={message} />}
         {displayGroups.map((group, groupIndex) => {
           if (group.type === "text") {
             const text = parsedTextByKey.get(group.key)?.text ?? group.text;
