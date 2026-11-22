@@ -4,7 +4,7 @@
 import { dlopen } from "bun:ffi";
 import {
   closeSync, constants, existsSync, lstatSync, mkdirSync, mkdtempSync,
-  openSync, readFileSync, writeFileSync,
+  openSync, readFileSync, renameSync, unlinkSync, writeFileSync,
 } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
@@ -15,11 +15,26 @@ const EXECUTABLE = join(INSTALLED, "Contents/MacOS/screenpipe-app");
 const CANDIDATE = join(APP_ROOT, "src-tauri/target/debug-dev/bundle/macos/screenpipe.app");
 const DATA_ROOT = join(homedir(), ".screenpipe");
 const IDENTITY_LOG = join(DATA_ROOT, "update-install.log");
+const HANDOFF_FILE = "install-handoff.json";
 const LIBSYSTEM = "/usr/lib/libSystem.B.dylib";
+// 启动/身份阶段与采集写入阶段分开计时：替换成功但采集未确认不能被当成替换失败，
+// 暂停/未运行更没有理由等待持久帧。
+const STARTUP_DEADLINE_MS = 90_000;
+const CAPTURE_DEADLINE_MS = 600_000;
+const INTENT_DEADLINE_MS = 30_000;
 
 type Bundle = { identifier: string; version: string; hash: string; authority: string; requirement: string };
 type RunningIdentity = { pid: number; hash: string; identifier: string; executable: string; started: number; uid: number };
 type Health = { status?: string; frame_status?: string; last_frame_timestamp?: string; startup?: { phase?: string }; pipeline?: { frames_db_written?: number } };
+export type InstallMode = "recording" | "paused" | "not_running";
+export type InstallState = {
+  pid: number;
+  capture_intended: boolean;
+  capture_running: boolean;
+  search_only: boolean;
+  keep_search_after_quit: boolean;
+};
+export type PersistedPause = { trusted: boolean; searchOnly: boolean };
 
 function requireCondition(value: unknown, message: string): asserts value {
   if (!value) throw new Error(message);
@@ -157,6 +172,123 @@ export function runningCopies(text: string, executable: string): { app: boolean;
   };
 }
 
+// 冷启动要求当前用户没有任何 screenpipe-app 主进程，包括其他 worktree 的
+// dev 构建（它们的可执行路径不是 /Applications）。只看 argv[0]，避免把
+// grep 之类的参数当成进程。
+export function runningScreenpipeInstances(text: string): boolean {
+  const uid = process.getuid!();
+  return parseRunningProcesses(text).some(row => row.uid === uid
+    && /(^|\/)screenpipe-app$/.test(row.args.split(/\s+/)[0] ?? ""));
+}
+
+// 只有正在录制时才要求持久帧；暂停/未运行不能因为“没有新帧”被拒绝。
+export function classifyInstallMode(input: {
+  listener3030: number | undefined;
+  listener11435: number | undefined;
+  appRunning: boolean;
+  handoffRunning: boolean;
+  installState: InstallState | undefined;
+  startupReady: boolean;
+  persistedFrames: number | undefined;
+}): InstallMode {
+  if (input.listener3030 === undefined && input.listener11435 === undefined) {
+    requireCondition(!input.appRunning && !input.handoffRunning,
+      "存在未监听标准端口的 screenpipe 进程或交接 helper；拒绝冷启动替换");
+    return "not_running";
+  }
+  requireCondition(input.listener3030 !== undefined && input.listener11435 === input.listener3030,
+    "标准端口 3030/11435 的 owner 不一致；无法唯一判定 App 状态");
+  const state = input.installState;
+  if (!state) {
+    // 旧版本没有 /install-state：只有新鲜持久帧能证明正在录制，
+    // 绝不能用“没有帧”推断暂停（那正是要修的 bug）。
+    requireCondition(input.persistedFrames !== undefined,
+      "旧版本未提供 /install-state，且没有健康持久帧证明正在录制；拒绝猜测采集状态");
+    return "recording";
+  }
+  requireCondition(state.pid === input.listener3030, "/install-state 的 PID 与端口 owner 不一致");
+  if (state.capture_intended) return "recording";
+  requireCondition(input.persistedFrames === undefined, "采集意图为暂停但仍观察到新持久帧；采集状态矛盾");
+  requireCondition(input.startupReady, "App 启动阶段尚未 ready；不能按运行中暂停放行");
+  return "paused";
+}
+
+// 旧版本没有该路由时返回 undefined，由调用方按“只有健康持久帧才能回退”处理。
+export async function readInstallState(pid: number): Promise<InstallState | undefined> {
+  let response: Response;
+  try {
+    response = await fetch("http://127.0.0.1:11435/install-state", { signal: AbortSignal.timeout(3000) });
+  } catch (error) {
+    throw new Error(`无法查询 /install-state：${String(error)}`);
+  }
+  if (response.status === 404) return undefined;
+  requireCondition(response.ok, `/install-state 返回 HTTP ${response.status}；无法唯一判定采集状态`);
+  const state = (await response.json()) as InstallState;
+  requireCondition(state.pid === pid && typeof state.capture_intended === "boolean",
+    "/install-state 响应与端口 owner 不一致");
+  return state;
+}
+
+// 只有解析成功且 capture_paused=true 的会话文件才算可信持久暂停；
+// 缺失或损坏时按现有正常启动语义处理，由调用方记录诊断。
+export function readPersistedPause(root: string): PersistedPause {
+  const untrusted: PersistedPause = { trusted: false, searchOnly: false };
+  let session: unknown;
+  try {
+    session = JSON.parse(readFileSync(join(root, "search-session.json"), "utf8"));
+  } catch { return untrusted; }
+  if (typeof session !== "object" || session === null) return untrusted;
+  const value = session as Record<string, unknown>;
+  if (value.capture_paused !== true || typeof value.resume_search_only !== "boolean") return untrusted;
+  return { trusted: true, searchOnly: value.resume_search_only };
+}
+
+// 一次性意图标记：仅当前用户可读，带目标 CDHash 与时间戳，供新实例启动早期消费。
+export function writeInstallHandoff(root: string, targetHash: string, searchOnly: boolean): void {
+  const path = join(root, HANDOFF_FILE);
+  const pending = `${path}.tmp`;
+  writeFileSync(pending, `${JSON.stringify({
+    version: 1, target_hash: targetHash, created_at: new Date().toISOString(),
+    capture_intended: false, search_only: searchOnly,
+  })}\n`, { mode: 0o600 });
+  renameSync(pending, path);
+}
+
+export function clearInstallHandoff(root: string): void {
+  try { unlinkSync(join(root, HANDOFF_FILE)); } catch { /* 标记已消费或从未写入。 */ }
+}
+
+// 阶段 A 只证明新实例已注册、持有标准端口并完成启动；与是否写帧无关。
+// 原 ~/.screenpipe 数据库由 verifyOwner 在调用方核验并重试。
+export function startupVerified(evidence: {
+  oldExited: boolean;
+  oldPid: number | undefined;
+  newPid: number | undefined;
+  candidateHash: string;
+  registeredHash: string | undefined;
+  listener3030: number | undefined;
+  listener11435: number | undefined;
+  startupReady: boolean;
+}): boolean {
+  return evidence.oldExited
+    && evidence.newPid !== undefined
+    && evidence.newPid !== evidence.oldPid
+    && evidence.registeredHash === evidence.candidateHash
+    && evidence.listener3030 === evidence.newPid
+    && evidence.listener11435 === evidence.newPid
+    && evidence.startupReady;
+}
+
+// 阶段 B 只对“运行且采集意图为开”的替换有意义；暂停/未运行不得等待帧。
+export function captureStageRequired(mode: InstallMode): boolean {
+  return mode === "recording";
+}
+
+// 暂停（含 Quit-to-search）与可信持久暂停必须在阶段 A 后仍报告 capture_intended=false。
+export function intentStageRequired(mode: InstallMode, persistedPause: PersistedPause): boolean {
+  return mode === "paused" || (mode === "not_running" && persistedPause.trusted);
+}
+
 function registeredIdentity(pid: number): RunningIdentity | undefined {
   let found: RunningIdentity | undefined;
   for (const line of readFileSync(IDENTITY_LOG, "utf8").split("\n")) {
@@ -196,6 +328,10 @@ async function health(): Promise<Health> {
   return response.json();
 }
 
+export function startupReady(value: Health): boolean {
+  return value.startup?.phase === "ready";
+}
+
 export function persistedFrames(value: Health, since: number): number | undefined {
   const frames = value.pipeline?.frames_db_written;
   if (value.status !== "healthy" || value.frame_status !== "ok" || value.startup?.phase !== "ready"
@@ -221,14 +357,142 @@ export function swapBundles(installed: string, staged: string): void {
   } finally { library.close(); }
 }
 
+function processList(): string {
+  return command(["/bin/ps", "-ax", "-o", "pid=,uid=,comm=,args="]);
+}
+
+// 交换前复核：构建/暂存期间采集意图、进程或端口改变即取消，不按旧模式继续。
+async function recheckMode(mode: InstallMode, pid: number | undefined, stamp: string | undefined,
+  old: Bundle): Promise<void> {
+  if (mode === "not_running") {
+    requireCondition(listener(3030) === undefined && listener(11435) === undefined,
+      "构建期间 App 已启动并占用标准端口，取消冷启动安装");
+    const processes = processList();
+    const copies = runningCopies(processes, EXECUTABLE);
+    requireCondition(!copies.app && !copies.handoff && !runningScreenpipeInstances(processes),
+      "构建期间出现 screenpipe 进程，取消冷启动安装");
+    return;
+  }
+  requireCondition(pid !== undefined && stamp !== undefined && stillOriginalProcess(pid, stamp)
+    && listener(3030) === pid && listener(11435) === pid, "构建期间 App 或进程已改变，取消安装");
+  verifyOwner(pid, old);
+  if (mode === "recording") {
+    requireCondition(persistedFrames(await health(), Date.now() - 120_000) !== undefined,
+      "构建期间录制已暂停或不健康，取消安装");
+    return;
+  }
+  const state = await readInstallState(pid);
+  requireCondition(state?.capture_intended === false, "构建期间采集意图已改变，取消安装");
+  requireCondition(startupReady(await health()), "构建期间启动阶段未就绪，取消安装");
+}
+
+// 阶段 A：新 PID 注册候选 CDHash、持有 3030/11435、使用原数据库并完成启动。
+async function waitForStartup(pid: number | undefined, stamp: string | undefined, candidate: Bundle,
+  relaunchFallback: boolean): Promise<number> {
+  const deadline = Date.now() + STARTUP_DEADLINE_MS;
+  let lastError = "新实例尚未注册交接身份";
+  let relaunched = false;
+  let lastProgress = 0;
+  while (Date.now() < deadline) {
+    if (Date.now() - lastProgress > 10_000) {
+      console.log("等待旧实例完成交接、新实例启动并注册交接身份……");
+      lastProgress = Date.now();
+    }
+    const nextPid = listener(3030);
+    const oldExited = pid === undefined || (stamp !== undefined && !stillOriginalProcess(pid, stamp));
+    // 旧实例已退出但端口为空时，共用 helper 可能还在等待系统释放采集资源
+    // 或正要 exec。只有 helper 已结束且替代进程尚未出现才允许一次兜底。
+    if (relaunchFallback && !relaunched && oldExited && nextPid === undefined) {
+      const copies = runningCopies(processList(), EXECUTABLE);
+      if (shouldRelaunchThroughLaunchServices({
+        oldExited, listener: nextPid, appRunning: copies.app, handoffRunning: copies.handoff,
+      })) {
+        relaunched = true;
+        console.log("旧实例已退出，交接 helper 与替代实例均不存在；通过 LaunchServices 重新打开已安装 App。");
+        command(["/usr/bin/open", "-a", INSTALLED]);
+      }
+    }
+    if (oldExited && nextPid !== undefined && nextPid !== pid && listener(11435) === nextPid) {
+      const registration = registeredIdentity(nextPid);
+      let ready = false;
+      try { ready = startupReady(await health()); } catch { /* 重启中的瞬时 HTTP 错误继续等待。 */ }
+      if (startupVerified({
+        oldExited, oldPid: pid, newPid: nextPid, candidateHash: candidate.hash,
+        registeredHash: registration?.hash, listener3030: nextPid, listener11435: nextPid, startupReady: ready,
+      })) {
+        try {
+          verifyOwner(nextPid, candidate);
+          return nextPid;
+        } catch (error) { lastError = String(error); }
+      }
+    }
+    await Bun.sleep(1000);
+  }
+  throw new Error(`${STARTUP_DEADLINE_MS / 1000} 秒内新实例未完成启动/身份验证（${lastError}）；请查看 ~/.screenpipe/update-install.log 和 App 状态`);
+}
+
+// 阶段 B：仅录制模式要求同一 PID 的持久帧计数连续增长。
+async function waitForCapture(newPid: number, since: number): Promise<boolean> {
+  const deadline = Date.now() + CAPTURE_DEADLINE_MS;
+  let frameState: { pid: number; first: number } | undefined;
+  let lastProgress = 0;
+  while (Date.now() < deadline) {
+    if (Date.now() - lastProgress > 10_000) {
+      console.log("等待新实例连续持久化屏幕帧……");
+      lastProgress = Date.now();
+    }
+    let next: Health | undefined;
+    try { next = await health(); } catch { /* 重启中的瞬时 HTTP 错误继续等待。 */ }
+    const count = next && persistedFrames(next, since);
+    if (count !== undefined) {
+      // 计数按进程重新起算，避免重启前后两个进程的帧数拼成连续增长。
+      const growth = frameGrowth(frameState, newPid, count);
+      frameState = growth.state;
+      if (growth.grown) return true;
+    }
+    await Bun.sleep(1000);
+  }
+  return false;
+}
+
+async function waitForPausedIntent(newPid: number): Promise<boolean> {
+  const deadline = Date.now() + INTENT_DEADLINE_MS;
+  while (Date.now() < deadline) {
+    try {
+      const state = await readInstallState(newPid);
+      if (state?.capture_intended === false) return true;
+    } catch { /* 新实例启动中的瞬时错误继续等待。 */ }
+    await Bun.sleep(500);
+  }
+  return false;
+}
+
 async function install(checkOnly: boolean): Promise<void> {
   const old = inspectBundle(INSTALLED);
-  const pid = listener(3030);
-  requireCondition(pid && listener(11435) === pid, "仅支持已有 App 正在标准端口正常录制的本地更新");
-  const stamp = verifyOwner(pid, old);
-  const before = await health();
-  requireCondition(persistedFrames(before, Date.now() - 120_000) !== undefined,
-    "当前屏幕录制未就绪、已暂停或不健康；保留用户状态，请先在 App 中确认");
+  const processes = processList();
+  const copies = runningCopies(processes, EXECUTABLE);
+  const port3030 = listener(3030);
+  const port11435 = listener(11435);
+  // 只有标准端口同 PID 且交接身份匹配后才查询 /install-state，避免向别的进程套取状态。
+  let pid: number | undefined;
+  let stamp: string | undefined;
+  let installState: InstallState | undefined;
+  let healthValue: Health | undefined;
+  if (port3030 !== undefined && port11435 === port3030) {
+    pid = port3030;
+    stamp = verifyOwner(pid, old);
+    installState = await readInstallState(pid);
+    healthValue = await health().catch(() => undefined);
+  }
+  const frames = healthValue && persistedFrames(healthValue, Date.now() - 120_000);
+  const mode = classifyInstallMode({
+    listener3030: port3030, listener11435: port11435,
+    appRunning: copies.app || runningScreenpipeInstances(processes), handoffRunning: copies.handoff,
+    installState, startupReady: healthValue !== undefined && startupReady(healthValue), persistedFrames: frames,
+  });
+  if (mode === "recording") {
+    requireCondition(frames !== undefined, "采集意图为录制，但没有健康持久帧；请先在 App 中确认录制状态");
+  }
   requireCondition(existsSync("/usr/bin/lockf") && (Bun.which("sccache") || existsSync(join(homedir(), ".local/bin/sccache"))),
     "官方构建队列和 sccache 必须可用，拒绝本地编译 fallback");
   requireCondition(Bun.which("cargo"), "PATH 中缺少 cargo；请将已安装 Rust 工具链加入 PATH 后重试");
@@ -237,9 +501,13 @@ async function install(checkOnly: boolean): Promise<void> {
   requireCondition(identities.split("\n").some(line => line.includes(`"${identity}"`)
     || /^[a-f\d]{40}$/i.test(identity) && line.toLowerCase().includes(identity.toLowerCase())),
     "找不到所选签名私钥，请设置 APPLE_SIGNING_IDENTITY 为现有稳定证书");
-  console.log(`已核验 PID ${pid}、原数据目录、主动交接能力和签名身份 ${identity}。`);
+  console.log(mode === "not_running"
+    ? `已核验 App 未运行、已安装包签名与签名身份 ${identity}。`
+    : `已核验${mode === "paused" ? "运行中已暂停" : "录制中"}（PID ${pid}）、原数据目录、主动交接能力和签名身份 ${identity}。`);
   if (checkOnly) {
-    console.log("检查通过；未构建、未替换，也未重启 App。");
+    console.log(mode === "not_running"
+      ? "检查通过；将冷启动安装（未构建、未替换、未重启）。"
+      : `检查通过；将按 ${mode} 路径替换（未构建、未替换、未重启）。`);
     return;
   }
   const build = Bun.spawn([process.execPath, "run", "tauri:build"], { cwd: APP_ROOT,
@@ -254,76 +522,66 @@ async function install(checkOnly: boolean): Promise<void> {
   }
   const directory = mkdtempSync("/Applications/.screenpipe-local-install.");
   const backup = join(directory, "screenpipe.app");
-  const receipt = { source: APP_ROOT, backup, oldPid: pid, oldHash: old.hash, newHash: candidate.hash,
-    startedAt: new Date().toISOString(), stage: "staging", newPid: undefined as number | undefined };
+  const receipt = { source: APP_ROOT, backup, mode, oldPid: pid, oldHash: old.hash, newHash: candidate.hash,
+    startedAt: new Date().toISOString(), stage: "staged", newPid: undefined as number | undefined };
   const save = () => writeFileSync(join(directory, "install.json"), `${JSON.stringify(receipt, null, 2)}\n`, { mode: 0o600 });
   save();
+  let handoffWritten = false;
   try {
     command(["/usr/bin/ditto", CANDIDATE, backup]);
     requireCondition(inspectBundle(backup).hash === candidate.hash, "暂存包与已验证产物不一致");
-    requireCondition(inspectBundle(INSTALLED).hash === old.hash && stillOriginalProcess(pid, stamp)
-      && listener(3030) === pid && listener(11435) === pid, "构建期间 App 或进程已改变，取消安装");
-    verifyOwner(pid, old);
-    requireCondition(persistedFrames(await health(), Date.now() - 120_000) !== undefined,
-      "构建期间录制已暂停或不健康，取消安装");
+    requireCondition(inspectBundle(INSTALLED).hash === old.hash, "构建期间已安装包被替换，取消安装");
+    await recheckMode(mode, pid, stamp, old);
+    // 未运行时可信任的暂停只来自 search-session.json；解析失败按普通启动语义。
+    const persistedPause: PersistedPause = mode === "not_running"
+      ? readPersistedPause(DATA_ROOT)
+      : { trusted: true, searchOnly: installState?.search_only === true };
+    if (mode === "not_running" && !persistedPause.trusted) {
+      console.log("未找到可信的持久暂停标记；按现有正常启动语义冷启动 App。");
+    }
+    // 意图标记必须在交换前写入：旧实例不读取，新实例启动早期消费。
+    if (intentStageRequired(mode, persistedPause)) {
+      writeInstallHandoff(DATA_ROOT, candidate.hash, persistedPause.searchOnly);
+      handoffWritten = true;
+    }
     const started = Date.now();
     swapBundles(INSTALLED, backup);
     receipt.stage = "swapped";
     save();
     console.log(`旧 App 备份：${backup}`);
-    // 让旧实例主动持久化设置并 drain；直接启动候选包会向旧实例发 SIGTERM。
-    command(["/usr/bin/osascript", "-e", 'tell application id "screenpi.pe" to «event aevtrapp»']);
-    receipt.stage = "waiting_for_capture";
+    receipt.stage = "launching";
     save();
-    const deadline = Date.now() + 120_000;
-    let frameState: { pid: number; first: number } | undefined;
-    let lastProgress = 0;
-    let relaunched = false;
-    while (Date.now() < deadline) {
-      if (Date.now() - lastProgress > 10_000) {
-        console.log("等待旧实例完成交接、新实例连续持久化屏幕帧……");
-        lastProgress = Date.now();
-      }
-      const nextPid = listener(3030);
-      const oldExited = !stillOriginalProcess(pid, stamp);
-      // 旧实例已退出但端口为空时，共用 helper 可能还在等待系统释放采集资源
-      // 或正要 exec。只有 helper 已结束且替代进程尚未出现才允许一次兜底。
-      if (!relaunched && oldExited && nextPid === undefined) {
-        const copies = runningCopies(command(["/bin/ps", "-ax", "-o", "pid=,uid=,comm=,args="]), EXECUTABLE);
-        if (shouldRelaunchThroughLaunchServices({
-          oldExited, listener: nextPid, appRunning: copies.app, handoffRunning: copies.handoff,
-        })) {
-          relaunched = true;
-          console.log("旧实例已退出，交接 helper 与替代实例均不存在；通过 LaunchServices 重新打开已安装 App。");
-          command(["/usr/bin/open", "-a", INSTALLED]);
-        }
-      }
-      if (oldExited && nextPid && nextPid !== pid && listener(11435) === nextPid) {
-        const registration = registeredIdentity(nextPid);
-        if (registration?.hash === candidate.hash) {
-          let next: Health | undefined;
-          try { next = await health(); } catch { /* 重启中的瞬时 HTTP 错误继续等待。 */ }
-          const count = next && persistedFrames(next, started);
-          if (count !== undefined) {
-            // 计数按进程重新起算，避免重启前后两个进程的帧数拼成连续增长。
-            const growth = frameGrowth(frameState, nextPid, count);
-            frameState = growth.state;
-            if (growth.grown) {
-              verifyOwner(nextPid, candidate);
-              receipt.newPid = nextPid;
-              receipt.stage = "verified";
-              save();
-              console.log(`安装验证通过：PID ${nextPid}，持久帧 ${frameState.first} → ${count}，原数据目录不变。`);
-              console.log(`安装记录：${join(directory, "install.json")}`);
-              return;
-            }
-          }
-        }
-      }
-      await Bun.sleep(1000);
+    if (mode === "not_running") {
+      console.log("App 未运行；通过 LaunchServices 启动已安装的新包。");
+      command(["/usr/bin/open", "-a", INSTALLED]);
+    } else {
+      // 让旧实例主动持久化设置并 drain；直接启动候选包会向旧实例发 SIGTERM。
+      command(["/usr/bin/osascript", "-e", 'tell application id "screenpi.pe" to «event aevtrapp»']);
     }
-    throw new Error("120 秒内未完成交接及连续写帧验证；请查看 ~/.screenpipe/update-install.log 和 App 状态");
+    const newPid = await waitForStartup(pid, stamp, candidate, mode !== "not_running");
+    receipt.newPid = newPid;
+    receipt.stage = "startup_verified";
+    save();
+    if (captureStageRequired(mode)) {
+      const captured = await waitForCapture(newPid, started);
+      receipt.stage = captured ? "capture_verified" : "capture_unverified";
+      save();
+      console.log(captured
+        ? `安装验证通过：PID ${newPid}，持久帧连续增长，原数据目录不变。`
+        : `替换成功，但 ${CAPTURE_DEADLINE_MS / 1000} 秒内未确认新实例连续持久化屏幕帧；安装未回滚。`);
+    } else if (intentStageRequired(mode, persistedPause)) {
+      requireCondition(await waitForPausedIntent(newPid),
+        `新实例未保持暂停意图：PID ${newPid} 未报告 capture_intended=false`);
+      receipt.stage = "intent_verified";
+      save();
+      console.log(`安装验证通过：PID ${newPid} 保持暂停（capture_intended=false）。`);
+    } else {
+      console.log(`安装验证通过：PID ${newPid} 冷启动完成。`);
+    }
+    clearInstallHandoff(DATA_ROOT);
+    console.log(`安装记录：${join(directory, "install.json")}`);
   } catch (error) {
+    if (handoffWritten) clearInstallHandoff(DATA_ROOT);
     console.error(`安装未完成验证，阶段=${receipt.stage}；保留 ${directory}，不会强杀或自动回滚活动实例。`);
     throw error;
   }

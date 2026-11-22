@@ -19,6 +19,13 @@ static SESSION_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 static STOPPED_AT: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 static LIFECYCLE_CHANGED: tokio::sync::Notify = tokio::sync::Notify::const_new();
 const SESSION_FILE: &str = "search-session.json";
+const INSTALL_HANDOFF_FILE: &str = "install-handoff.json";
+const INSTALL_HANDOFF_VERSION: u32 = 1;
+const INSTALL_HANDOFF_TTL_SECS: i64 = 600;
+
+/// 安装交接的暂停意图只在本次进程内生效。它不参与 `needs_wake`：
+/// 否则窗口打开、第二实例或 /focus 会把刚保留的暂停自动变回录制。
+static INSTALL_PAUSED: AtomicBool = AtomicBool::new(false);
 
 #[derive(Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -26,6 +33,20 @@ struct Session {
     capture_paused: bool,
     resume_search_only: bool,
     stopped_at: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct InstallHandoff {
+    version: u32,
+    target_hash: String,
+    created_at: String,
+    capture_intended: bool,
+    search_only: bool,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+struct InstallPause {
+    search_only: bool,
 }
 
 pub fn is_active() -> bool {
@@ -43,6 +64,82 @@ pub fn needs_wake() -> bool {
 
 pub fn is_entering() -> bool {
     ENTERING.load(Ordering::SeqCst)
+}
+
+/// 安装交接保留的暂停：进程内有效，用户显式 resume 时清除。
+pub(crate) fn install_paused() -> bool {
+    INSTALL_PAUSED.load(Ordering::SeqCst)
+}
+
+#[cfg(test)]
+pub(crate) fn set_install_paused_for_test(value: bool) {
+    INSTALL_PAUSED.store(value, Ordering::SeqCst);
+}
+
+#[cfg(target_os = "macos")]
+fn current_process_hash() -> String {
+    crate::manual_handoff::process_cdhash(std::process::id() as i32).unwrap_or_default()
+}
+
+#[cfg(not(target_os = "macos"))]
+fn current_process_hash() -> String {
+    String::new()
+}
+
+/// 读取并校验安装脚本写下的暂停意图。标记由安装脚本在阶段 A 后清理；
+/// 过期或不匹配时由本进程删除并按现有正常启动语义继续。
+fn take_install_pause(root: &Path, current_hash: &str) -> Option<InstallPause> {
+    let path = root.join(INSTALL_HANDOFF_FILE);
+    let bytes = match std::fs::read(&path) {
+        Ok(bytes) => bytes,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return None,
+        Err(error) => {
+            diagnostic(
+                "install_handoff_unreadable",
+                &format!("cause={error}; outcome=normal_startup"),
+            );
+            return None;
+        }
+    };
+    let invalid = |cause: &str| -> Option<InstallPause> {
+        let _ = std::fs::remove_file(&path);
+        diagnostic(
+            "install_handoff_ignored",
+            &format!("cause={cause}; outcome=normal_startup"),
+        );
+        None
+    };
+    let Ok(handoff) = serde_json::from_slice::<InstallHandoff>(&bytes) else {
+        return invalid("invalid_json");
+    };
+    if handoff.version != INSTALL_HANDOFF_VERSION {
+        return invalid("unsupported_version");
+    }
+    if handoff.capture_intended {
+        return invalid("capture_intended");
+    }
+    if handoff.target_hash != current_hash {
+        return invalid("target_hash_mismatch");
+    }
+    let Ok(created) = chrono::DateTime::parse_from_rfc3339(&handoff.created_at) else {
+        return invalid("invalid_timestamp");
+    };
+    let age = chrono::Utc::now().signed_duration_since(created);
+    if age > chrono::Duration::seconds(INSTALL_HANDOFF_TTL_SECS)
+        || age < -chrono::Duration::seconds(60)
+    {
+        return invalid("expired");
+    }
+    diagnostic(
+        "install_handoff_applied",
+        &format!(
+            "search_only={}; outcome=capture_paused",
+            handoff.search_only
+        ),
+    );
+    Some(InstallPause {
+        search_only: handoff.search_only,
+    })
 }
 
 /// Lifecycle reporting stays alive when Quit closes the webview. It never
@@ -159,6 +256,21 @@ pub fn initialize(from_autostart: bool) -> bool {
     CAPTURE_PAUSED.store(session.capture_paused, Ordering::SeqCst);
     let background = session.capture_paused && session.resume_search_only;
     screenpipe_core::background_work::set_suspended(background);
+    // 安装替换保留用户的暂停意图：普通手动启动会清除 Quit 暂停，只有安装脚本
+    // 写下的标记能让新实例继续保持暂停。必须在 restore_at 之后应用，避免被
+    // 会话恢复覆盖；标记本身由安装脚本在阶段 A 后清理，普通启动不读它。
+    if let Some(install) =
+        take_install_pause(&crate::config::app_data_dir(), &current_process_hash())
+    {
+        INSTALL_PAUSED.store(true, Ordering::SeqCst);
+        if install.search_only {
+            // Quit-to-search 的替换继续保持后台模式；这是既有 search_only
+            // 启动路径，不改变普通手动打开的语义。
+            CAPTURE_PAUSED.store(true, Ordering::SeqCst);
+            screenpipe_core::background_work::set_suspended(true);
+            return true;
+        }
+    }
     background
 }
 
@@ -178,6 +290,7 @@ pub fn resume_capture() -> Result<(), String> {
     }
     persist_at(&crate::config::app_data_dir(), &Session::default())?;
     CAPTURE_PAUSED.store(false, Ordering::SeqCst);
+    INSTALL_PAUSED.store(false, Ordering::SeqCst);
     *STOPPED_AT.lock().unwrap_or_else(|e| e.into_inner()) = None;
     LIFECYCLE_CHANGED.notify_one();
     Ok(())
@@ -522,6 +635,71 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(dir.path().join(SESSION_FILE), b"{interrupted").unwrap();
         assert!(restore_at(dir.path(), false).is_err());
+    }
+
+    fn write_handoff(
+        dir: &Path,
+        version: u32,
+        target_hash: &str,
+        created_at: &str,
+        capture_intended: bool,
+        search_only: bool,
+    ) {
+        std::fs::write(
+            dir.join(INSTALL_HANDOFF_FILE),
+            serde_json::json!({
+                "version": version,
+                "target_hash": target_hash,
+                "created_at": created_at,
+                "capture_intended": capture_intended,
+                "search_only": search_only,
+            })
+            .to_string(),
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn install_handoff_is_applied_once_and_malformed_or_stale_markers_are_ignored() {
+        let dir = tempfile::tempdir().unwrap();
+        let now = chrono::Utc::now().to_rfc3339();
+        let hash = "abcdef12";
+        write_handoff(dir.path(), 1, hash, &now, false, true);
+        let applied = take_install_pause(dir.path(), hash).expect("valid marker");
+        assert!(applied.search_only);
+        // 标记由安装脚本在阶段 A 后清理；应用本身不删除它。
+        assert!(dir.path().join(INSTALL_HANDOFF_FILE).exists());
+
+        for (version, target_hash, created_at, capture_intended) in [
+            (2, hash, now.as_str(), false),
+            (1, "ffffffff", now.as_str(), false),
+            (1, hash, now.as_str(), true),
+            (1, hash, "2000-01-01T00:00:00Z", false),
+            (1, hash, "not-a-time", false),
+        ] {
+            write_handoff(
+                dir.path(),
+                version,
+                target_hash,
+                created_at,
+                capture_intended,
+                false,
+            );
+            assert!(
+                take_install_pause(dir.path(), hash).is_none(),
+                "invalid marker must not pause capture: version={version} hash={target_hash} at={created_at}"
+            );
+            assert!(
+                !dir.path().join(INSTALL_HANDOFF_FILE).exists(),
+                "invalid marker must be cleaned up"
+            );
+        }
+
+        std::fs::write(dir.path().join(INSTALL_HANDOFF_FILE), b"{interrupted").unwrap();
+        assert!(take_install_pause(dir.path(), hash).is_none());
+        assert!(!dir.path().join(INSTALL_HANDOFF_FILE).exists());
+
+        assert!(take_install_pause(dir.path(), hash).is_none());
     }
 
     #[tokio::test]

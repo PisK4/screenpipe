@@ -103,44 +103,64 @@ bun run app:install:local
 requirement 校验，不能换成 ad-hoc 签名。签名私钥须已在本机钥匙串中可用。
 本机 Rust 不在默认 PATH 时，先把已安装工具链的 `bin` 加入 PATH。
 
-该命令限定为：更新 `/Applications/screenpipe.app`，旧实例已在 3030/11435
-正常录屏并使用 `~/.screenpipe/storage/`，且注册了匹配 PID、启动时间、CDHash
-和用户的主动交接身份。暂停、搜索服务模式、不健康采集、其他 edition、
-非标准端口和首次安装均会在替换前报错，避免改变用户当前录制意图。
-`--check` 的真实环境检查也遵守这些条件。
+该命令只更新 `/Applications/screenpipe.app`，预检按三种状态分流：
+
+- `recording`：App 运行中且采集意图为开，3030/11435 同 PID、交接身份和
+  健康持久帧都成立；替换后要求同一新 PID 的持久帧继续增长。
+- `paused`：App 运行中但用户已暂停采集（含 Quit-to-search），要求 3030/11435
+  同 PID、交接身份匹配、`/install-state` 的 `capture_intended=false`，且
+  `/health` 的 `startup.phase=ready`。预检不再要求持久帧。
+- `not_running`：3030/11435 无 listener，且当前用户没有任何 `screenpipe-app`
+  主进程或交接 helper（包括其他 Worktree 的 dev 构建）。仍校验已安装包签名、
+  版本与构建前提。
+
+端口 owner 矛盾、有进程无 listener、`/install-state` 不可读或状态矛盾、启动
+阶段未 ready 时一律拒绝，不猜测采集意图。旧版本没有 `/install-state` 时，只有
+新鲜健康持久帧能回退为 `recording`；没有帧就拒绝，绝不推断为暂停。
+`--check` 只打印所选模式与将执行的路径，不构建、不替换、不重启。
 
 替换流程如下：
 
-1. 先持有每用户安装锁，防止不同 Worktree 同时安装，再校验旧包、进程和健康状态。
+1. 先持有每用户安装锁，防止不同 Worktree 同时安装，再校验旧包、进程和状态。
 2. 在官方队列里构建、签名，检查版本未降级以及新旧包签名要求一致。
-3. 用 `ditto` 暂存并验签，重新确认构建期间旧 App、进程和录制状态未改变。
-4. 通过 macOS `renamex_np(RENAME_SWAP)` 原子交换 bundle，旧包完整保留在
+3. 用 `ditto` 暂存并验签，重新确认构建期间旧 App、进程、端口、采集意图和
+   启动阶段未改变；任何变化都取消替换并保留备份。
+4. 若用户处于暂停（或未运行时存在可信持久暂停），在交换前写入
+   `~/.screenpipe/install-handoff.json`（0600，含目标 CDHash、写入时间和
+   `search_only`；600 秒内有效）。旧实例不读取它；新实例在启动早期校验
+   CDHash 与 TTL 后保持暂停，并由安装脚本在阶段 A 完成后清理。
+5. 通过 macOS `renamex_np(RENAME_SWAP)` 原子交换 bundle，旧包完整保留在
    `/Applications/.screenpipe-local-install.*/screenpipe.app`。
-5. 向已有 App 发 `aevtrapp` 重新打开事件，让旧实例调用
-   `manual_handoff::reopen` 保存设置、停止 capture、排空 HTTP 和关闭 SQLite，
-   然后退出并启动磁盘上的新包。不能直接启动候选包：另一条 takeover 路径
-   会对旧 PID 发 SIGTERM，不能证明活动录制已排空。共用交接 helper 在旧 PID
-   约 5 秒内未退出时放弃启动，退出码 75 并在
-   `~/.screenpipe/update-install.log` 写入 `relaunch_cancelled`；旧实例继续运行，
-   不会叠加第二个实例。
-6. 最多等待 120 秒，确认旧 PID 退出、新 PID 的交接记录包含候选 CDHash、
-   新实例持有标准端口和原数据库、健康为 ready/healthy，并观察同一 PID 的
-   本轮持久帧计数再次增长，才输出验证通过。若旧实例主动交接受阻，脚本只在
-   “旧 PID 已退出、交接 helper 已不在、已安装可执行进程尚未运行、标准端口仍为空”
-   同时成立时做一次 LaunchServices 兜底；端口尚未监听不能推断新实例未启动，
-   `ps` 检查失败会直接报错而不是当作已退出。
+6. 运行中的实例通过 `aevtrapp` 重新打开事件完成交接；未运行实例在交换后由
+   `open -a` 冷启动。不能直接启动候选包：另一条 takeover 路径会对旧 PID 发
+   SIGTERM，不能证明活动录制已排空。共用交接 helper 在旧 PID 约 5 秒内未
+   退出时放弃启动，退出码 75 并在 `~/.screenpipe/update-install.log` 写入
+   `relaunch_cancelled`；旧实例继续运行，不会叠加第二个实例。
+7. 阶段 A（90 秒）只确认旧 PID 退出、新 PID 注册候选 CDHash 并使用原
+   `~/.screenpipe/storage/` 数据库、持有 3030/11435、`startup.phase=ready`。
+   阶段 B 只在 `recording` 模式要求同一 PID 的 `frames_db_written` 连续增长
+   且 `frame_status=ok`，独立 600 秒超时；超时记为 `capture_unverified`，
+   表示“替换成功、采集未确认”，不能报成替换失败。`paused` 或可信持久暂停
+   在阶段 A 后额外要求新实例仍报告 `capture_intended=false`。
+8. 若旧实例主动交接受阻，只在“旧 PID 已退出、交接 helper 已不在、已安装
+   可执行进程尚未运行、标准端口仍为空”同时成立时做一次 LaunchServices 兜底；
+   端口尚未监听不能推断新实例未启动，`ps` 检查失败会直接报错而不是当作已退出。
 
-安装目录的 `install.json` 保存源码路径、新旧 hash、备份路径、PID 和阶段，
-不保存密钥或屏幕内容。失败后保留备份与当前实例，不强杀、不自动回滚活动
-App、不清 TCC，也不把端口已监听当作成功。若 120 秒内没有新帧，先查
-`~/.screenpipe/update-install.log`、App 日志和系统权限；录制在空闲、隐私保护
-或屏幕锁定时可能没有新帧，因此超时只能说明验证未完成。停止或回滚应先
-确认当前进程和数据写入状态，不能直接启动备份覆盖运行中的新版。
+安装目录的 `install.json` 保存源码路径、新旧 hash、备份路径、安装模式、PID
+和阶段（`staged`/`swapped`/`launching`/`startup_verified`/`capture_verified`/
+`capture_unverified`/`intent_verified`），不保存密钥或屏幕内容。失败后保留
+备份与当前实例，不强杀、不自动回滚活动 App、不清 TCC，也不把端口已监听当作
+成功。停止或回滚应先确认当前进程和数据写入状态，不能直接启动备份覆盖运行中
+的新版。
 
-这属于本机开发安装，不是公开发布，也不提供零中断保证。本次手动安装观察到
-capture 约 6 秒重启、首帧持久化总间隔约 40 秒。脚本本身通过了临时目录原子
-交换测试、签名/版本/环境隔离/健康判断测试和真实 `--check`；没有为了测试
-脚本再次重启已恢复健康采集的 App。
+采集暂停只在本进程内保留：安装不会把用户的主动暂停或 Quit-to-search 改写为
+重新录制；普通手动打开 App 的既有启动语义不变（Quit 后的首次普通启动仍会
+正常开始录制）。
+
+这属于本机开发安装，不是公开发布，也不提供零中断保证。真实替换仍需用户明确
+授权；`--check` 可以在用户当前 App 状态下只读执行。脚本本身通过了临时目录
+原子交换测试、签名/版本/环境隔离/健康判断、三态分类与意图标记测试和真实
+`--check`。
 
 相关检查（无需原生编译）：
 
