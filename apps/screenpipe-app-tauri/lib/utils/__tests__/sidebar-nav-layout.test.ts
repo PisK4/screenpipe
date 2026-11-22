@@ -51,9 +51,12 @@ describe("normalizeSidebarNavLayout", () => {
     expect(layout.order).toContain("meetings");
     expect(layout.order).toContain("activity");
     expect(layout.order).toContain("connections");
-    // meetings sits after Chat (its canonical predecessor), not appended last.
-    expect(layout.order.indexOf("meetings")).toBe(
+    // Agents and meetings sit after Chat in canonical order, not appended last.
+    expect(layout.order.indexOf("agents")).toBe(
       layout.order.indexOf("home") + 1,
+    );
+    expect(layout.order.indexOf("meetings")).toBe(
+      layout.order.indexOf("agents") + 1,
     );
     expect(layout.order).toHaveLength(ALL.length);
   });
@@ -113,7 +116,7 @@ describe("reordering", () => {
   it("moves an item to an index among the visible rows", () => {
     const next = moveSidebarNavItem(DEFAULT_SIDEBAR_NAV_LAYOUT, ALL, "connections", 0);
     expect(resolveVisibleSidebarNavIds(next, ALL)).toEqual([
-      "connections", "home", "meetings", "timeline", "activity", "pipes",
+      "connections", "home", "agents", "meetings", "timeline", "activity", "pipes",
     ]);
   });
 
@@ -138,7 +141,7 @@ describe("reordering", () => {
 
   it("shifts up and down and no-ops at the ends", () => {
     const down = shiftSidebarNavItem(DEFAULT_SIDEBAR_NAV_LAYOUT, ALL, "home", 1);
-    expect(resolveVisibleSidebarNavIds(down, ALL).slice(0, 2)).toEqual(["meetings", "home"]);
+    expect(resolveVisibleSidebarNavIds(down, ALL).slice(0, 2)).toEqual(["agents", "home"]);
     const stuck = shiftSidebarNavItem(DEFAULT_SIDEBAR_NAV_LAYOUT, ALL, "home", -1);
     expect(stuck).toBe(DEFAULT_SIDEBAR_NAV_LAYOUT);
   });
@@ -172,8 +175,8 @@ describe("hide and show", () => {
     });
     const next = setSidebarNavItemHidden(meetingsHidden, ALL, "meetings", false);
     expect(resolveVisibleSidebarNavIds(next, ALL)).toContain("meetings");
-    // and it lands in its canonical neighbourhood, right after Chat.
-    expect(resolveVisibleSidebarNavIds(next, ALL).indexOf("meetings")).toBe(1);
+    // and it lands in its canonical neighbourhood, after Chat and Agents.
+    expect(resolveVisibleSidebarNavIds(next, ALL).indexOf("meetings")).toBe(2);
   });
 
   it("hides a row", () => {

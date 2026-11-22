@@ -689,19 +689,25 @@ export function useChatWindowSyncEvents({
   }, []);
 
   useEffect(() => {
-    const unlisten = listen<{ agentId: string }>(
+    const selectAgent = (agentId: string | undefined) => {
+      if (!agentId || !aiAgents) return;
+      const match = aiAgents.find((agent) => agent.id === agentId);
+      if (match) {
+        setActiveAgent(match);
+      }
+    };
+    // 打开历史只恢复展示（T009）；智能体页「开始对话」在新会话上指定智能体。
+    const unlistenRestore = listen<{ agentId: string }>(
       "chat-agent-restore",
-      (event) => {
-        const { agentId } = event.payload;
-        if (!agentId || !aiAgents) return;
-        const match = aiAgents.find((agent) => agent.id === agentId);
-        if (match) {
-          setActiveAgent(match);
-        }
-      },
+      (event) => selectAgent(event.payload.agentId),
+    );
+    const unlistenStart = listen<{ agentId: string }>(
+      "chat-start-with-agent",
+      (event) => selectAgent(event.payload.agentId),
     );
     return () => {
-      unlisten.then((fn) => fn()).catch(() => {});
+      unlistenRestore.then((fn) => fn()).catch(() => {});
+      unlistenStart.then((fn) => fn()).catch(() => {});
     };
   }, [aiAgents, setActiveAgent]);
 }

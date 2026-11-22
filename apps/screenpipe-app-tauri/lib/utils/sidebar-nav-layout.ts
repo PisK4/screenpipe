@@ -19,6 +19,7 @@
 /** Canonical order — also the fallback for ids a stored layout never mentioned. */
 export const SIDEBAR_NAV_ORDER = [
   "home",
+  "agents",
   "meetings",
   "timeline",
   "activity",

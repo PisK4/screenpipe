@@ -121,3 +121,28 @@ bun run typecheck
 ```
 
 覆盖：行内不出现 provider/模型/Default/管理按钮；可执行无状态点；`local-ai` 空种子为 `unconfigured`、宿主旧配置为 `repair`，两者均可选中并带 `title`/`aria-label`；触发按钮显示头像与显示名。状态：passed。浏览器 mock 截图留在 T012。
+
+## T008 左栏智能体入口与列表/详情
+
+改动：
+- `lib/utils/sidebar-nav-layout.ts` 的 `SIDEBAR_NAV_ORDER` 增加 `agents`（Chat 之后）；`app/(main)/home/page.tsx` 增加 `ALL_SECTIONS`、侧栏 def 与 `renderMainSection` 分支。
+- 新增 `components/agent-roles/agent-roles-section.tsx`：列表按默认优先排序，支持按显示名/ID/专长搜索；详情含头像、显示名、专长、只读 ID、「开始对话」「编辑智能体」与对话分区（仅显示绑定到该智能体的会话，旧无 `agentBinding` 的标记 `Last used`）。
+- 「开始对话」经 `chat-start-with-agent` 事件让 Chat 在新会话上选用该智能体；`use-chat-window-events` 增加监听。「编辑智能体」通过 `open-settings` 打开现有编辑器；T020 拆出 `agents` section 后改指向。
+- `components/command-palette.tsx` 补齐 `go_agents` 映射与图标。
+
+命令与结果：
+
+```bash
+cd apps/screenpipe-app-tauri
+TZ=UTC bun run test:vitest components/agent-roles/agent-roles-section.test.tsx
+# 3 tests passed, exit 0
+
+TZ=UTC bun run test:vitest lib/utils/__tests__/sidebar-nav-layout.test.ts \
+  components/__tests__/sidebar-nav-list.test.tsx components/__tests__/command-palette.test.tsx
+# 3 files / 52 tests passed, exit 0
+
+bun run typecheck
+# exit 0
+```
+
+覆盖：默认智能体置顶；按专长搜索；切换详情后只显示该智能体的会话；旧绑定显示 `Last used`；开始对话与打开会话回调；编辑入口事件。状态：passed。浏览器 mock 截图留在 T012。

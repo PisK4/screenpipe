@@ -33,7 +33,7 @@
 **Independent Test**: `bun run dev:web` 打开 `/home` → 智能体 → Bob → 开始对话 → 发送；会话文件出现 `agentId` + `agentBinding: "fixed"`，选择器只显示头像/名字/状态点。
 **Dependencies**: T003–T007。
 
-- [ ] T008 [US1] 在 `apps/screenpipe-app-tauri/app/(main)/home/page.tsx` 增加左栏「智能体」入口，并新增 `apps/screenpipe-app-tauri/components/agent-roles/`（列表：头像/名称/专长/搜索/新建；详情：开始对话、编辑、对话分区），复用现有按钮、输入与焦点约束，对应 FR-001、SC-001。
+- [x] T008 [US1] 在 `apps/screenpipe-app-tauri/app/(main)/home/page.tsx` 增加左栏「智能体」入口，并新增 `apps/screenpipe-app-tauri/components/agent-roles/`（列表：头像/名称/专长/搜索/新建；详情：开始对话、编辑、对话分区），复用现有按钮、输入与焦点约束，对应 FR-001、SC-001。
 - [x] T009 [US1] 在 `apps/screenpipe-app-tauri/components/hooks/use-chat-conversations.ts`、`components/standalone-chat.tsx`、`lib/chat-storage.ts` 实现固定绑定：首条用户消息写入 `agentId` 与 `agentBinding: "fixed"`；已绑定会话的发送路径不再用当前选择覆盖；无 `agentId` 的导入会话显示未指定；`chat-agent-restore` 只恢复展示不写默认；`agentId` 指向已删除智能体时显示「智能体已移除」与旧 ID 兜底，不自动改派，对应 FR-005、FR-006、FR-018。
 - [x] T010 [US1] 在 `apps/screenpipe-app-tauri/lib/hooks/use-settings.tsx` 与 Chat 入口读取 `chatDefaultAgentId`：普通入口开新对话用它，从智能体页发起用所选智能体，打开历史不改写它；字段缺失时一次性初始化（恰有一个 `defaultAgent === true` → 写入其 ID，否则保持空）；缺失或指向已删除智能体时保持空并提示选择；新装与 024 升级后的种子直接写入 `"local-ai"`，对应 FR-008。
 - [x] T011 [US1] 在 `apps/screenpipe-app-tauri/components/rewind/agents-selector.tsx` 把行内容收敛为勾选、头像、显示名、状态点；移除 provider 标签、模型名、Default 徽章与四个管理按钮；保留「新建智能体」入口；不可用项用 `isAgentConfigured()` 判定并加 `title`/`aria-label`；同步 Activity、会议内 Chat、Live View、Workflows、Pipe 链的调用点 props，对应 FR-010、FR-024、SC-006。
