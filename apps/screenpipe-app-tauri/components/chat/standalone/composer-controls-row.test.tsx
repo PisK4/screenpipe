@@ -547,4 +547,54 @@ describe("ComposerControlsRow", () => {
       );
     }
   });
+
+
+  it("keeps one row and disables input controls while streaming", () => {
+    const onStop = vi.fn();
+    render(
+      <ComposerControlsRow
+        canChat
+        filters={
+          {
+            activeFilterCount: 0,
+            activeFilters: [],
+            activeFilterLabels: [],
+            hasActiveFilters: false,
+            appFilterOpen: false,
+            onFilterMenuOpenChange: vi.fn(),
+          } as any
+        }
+        modelControls={{
+          settings: { aiAgents: [] },
+          activeAgent: null,
+          activePipeExecution: null,
+          currentQueueSessionId: "chat-1",
+          onSelectAgent: vi.fn(),
+          onAgentSaved: vi.fn(),
+        }}
+        codingWorkspace={idleCodingWorkspace}
+        isStreaming
+        sendButton={{
+          isStopMode: true,
+          hasPendingDocs: false,
+          sendDisabled: false,
+          onStop,
+        }}
+      />,
+    );
+
+    const row = screen.getByTestId("composer-controls-row");
+    expect(row.className).toContain("flex-nowrap");
+    expect(row.className).toContain("overflow-x-clip");
+    expect(row.className).not.toContain("flex-wrap");
+    expect(row).toHaveAttribute("data-run-state", "running");
+    expect(
+      screen.getByRole("button", { name: "Add attachments and filters" }),
+    ).toBeDisabled();
+
+    // 模型/上下文占用保持可用，发送键变成停止并在点击时进入既有停止路径。
+    expect(screen.getByTestId("mock-usage-agent")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Stop reply" }));
+    expect(onStop).toHaveBeenCalledTimes(1);
+  });
 });

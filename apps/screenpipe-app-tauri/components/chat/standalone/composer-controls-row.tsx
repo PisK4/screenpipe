@@ -81,8 +81,10 @@ export function ComposerControlsRow({
     // Keep the row compact, but give primary controls a reliable 32px target.
     // It is supporting chrome under the input, not a second toolbar.
     <div
-      className="flex flex-wrap items-center gap-1.5 pt-2"
+      className="flex flex-nowrap items-center gap-1.5 overflow-x-clip pt-2"
       data-firstrun-target="composer-controls"
+      data-testid="composer-controls-row"
+      data-run-state={isStreaming ? "running" : "idle"}
     >
       <Popover
         open={filters.appFilterOpen}
@@ -90,7 +92,7 @@ export function ComposerControlsRow({
       >
         <PopoverTrigger asChild>
           <Button
-            disabled={pending}
+            disabled={pending || isStreaming}
             type="button"
             size="icon"
             variant="ghost"
@@ -188,7 +190,8 @@ export function ComposerControlsRow({
           popover. Native providers already render effort inside the agent
           popover above, so neither path needs a second gauge trigger. Gated on
           the active agent (not stale session config) so switching away from
-          ACP hides its controls immediately instead of waiting for teardown. */}
+          ACP hides its controls immediately instead of waiting for teardown.
+          运行中保留 agent/model 与上下文占用，其余输入入口禁用。 */}
       {isAcp && (
         <AcpConfigSelector
           sessionId={modelControls.currentQueueSessionId}
@@ -200,7 +203,12 @@ export function ComposerControlsRow({
         />
       )}
       <UsagePopover sessionId={modelControls.currentQueueSessionId} />
-      {dictation && <ComposerDictationControl {...dictation} />}
+      {dictation && (
+        <ComposerDictationControl
+          {...dictation}
+          disabled={dictation.disabled || isStreaming}
+        />
+      )}
       <Button
         type={sendButton.isStopMode ? "button" : "submit"}
         size="icon"
