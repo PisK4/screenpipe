@@ -35,3 +35,9 @@
 - 核对错误：无。
 
 状态：passed。
+
+## T004 显示名与头像引用纯逻辑
+
+命令：`cd apps/screenpipe-app-tauri && TZ=UTC bun run test:vitest lib/__tests__/agent-role.test.ts`
+
+结果：exit 0；1 passed file，9 passed tests（显示名中文/emoji/空/超长/重名/首字，内置与本机头像语法、非法值回退）。状态：passed。
