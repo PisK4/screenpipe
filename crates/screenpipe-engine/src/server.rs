@@ -12,7 +12,7 @@ use screenpipe_db::DatabaseManager;
 use screenpipe_audio::audio_manager::AudioManager;
 use tracing::{debug, error, info};
 
-use crate::telemetry_reporting::DiagnosticShutdown;
+use crate::diagnostic_shutdown::DiagnosticShutdown;
 
 use crate::{
     history_access::HistoryAccessPolicy,

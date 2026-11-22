@@ -25,7 +25,7 @@ import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
-import { withMcpRequestContext, currentMcpRequestId } from "./call-observation";
+import { withMcpRequestContext, currentMcpRequestId } from "./request-context";
 import { formatSearchHit, searchContentCap, searchResultHeader } from "./search-result";
 import { CHAT_SEARCH_TOOL, searchChats } from "./chat-search";
 import { PKG_VERSION } from "./version";

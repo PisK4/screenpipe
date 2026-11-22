@@ -34,7 +34,7 @@ import {
   normalizeTime,
   normalizeTimeFields,
 } from "./time-normalization";
-import { currentMcpRequestId, withMcpRequestContext } from "./call-observation";
+import { currentMcpRequestId, withMcpRequestContext } from "./request-context";
 import { formatSearchHit, searchContentCap, searchResultHeader } from "./search-result";
 import { resolveScreenpipeApiBase } from "./api-base";
 

@@ -5945,7 +5945,7 @@
       "oracle_paths": [
         "packages/screenpipe-mcp/src/http-server.ts",
         "packages/screenpipe-mcp/src/search-result.ts",
-        "packages/screenpipe-mcp/src/call-observation.ts"
+        "packages/screenpipe-mcp/src/request-context.ts"
       ],
       "gate": "advisory",
       "trigger_paths": [
