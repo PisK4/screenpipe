@@ -1942,6 +1942,25 @@ mod tests {
                 surface.title
             );
         }
+        // 放宽 backdrop 条件不能让用户应用跟着消失：只有 shell 表面被剔除，
+        // Finder 桌面和真实应用窗口仍在场景里，命中忽略规则的应用仍被涂黑。
+        assert!(scene.iter().any(|s| s.app == "访达"));
+        assert!(scene.iter().any(|s| s.app == "Winc"));
+        assert!(scene.iter().any(|s| s.app == "通知中心"));
+        let excluded = |app: &str, title: &str, layer: i64| {
+            let mut s = surface(app, title);
+            s.layer = layer;
+            !window_allowed(&filters, None, &s.app, &s.title, s.pid)
+                && !is_shell_backdrop_owner(&s.app, None)
+                && !is_invisible_shell_chrome(&s)
+        };
+        // 真正需要打码的用户应用仍然被排除。
+        assert!(excluded("Private", "Bank", 0));
+        assert!(excluded("SomeApp", "wallpaper notes", 0));
+        // 覆盖全屏的用户应用不能因为「覆盖全屏」被误当成 backdrop。
+        let mut fullscreen = surface("SomeApp", "Slides");
+        fullscreen.layer = 0;
+        assert!(!is_desktop_backdrop(&fullscreen, false, display));
     }
 
     #[test]
