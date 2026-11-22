@@ -123,8 +123,7 @@ mod tests {
 }
 
 /// Lenient truthiness for the engine's kill-switch env vars: empty / "0" /
-/// "false" / "no" / "off" mean unset. 原 analytics.rs 于 2026-11-22 并入本文件
-///（模块只剩这一个函数，S-1 结构清理）。
+/// "false" / "no" / "off" mean unset.
 fn env_value_truthy(value: &str) -> bool {
     let v = value.trim().to_ascii_lowercase();
     !matches!(v.as_str(), "" | "0" | "false" | "no" | "off")

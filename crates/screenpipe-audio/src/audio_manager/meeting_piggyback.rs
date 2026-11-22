@@ -842,10 +842,9 @@ fn record_tap_strike(state: &mut PiggybackState) {
 
 // --- Per-meeting telemetry ---------------------------------------------------
 //
-// 每会议累计器，只保留仍驱动行为的最小面：`tap_ever_started` 决定 piggyback
-// 能否持有 capture，`tap_started_count` 进 stop-edge 日志与 capture_transition
-// 事件，`bundle_id` 进 tap 放弃的 error 日志。原 piggyback_meeting_summary
-// 事件（PostHog 面板数据）已随遥测退役删除，其余字段一并移除。
+// 每会议累计器只留仍被读的字段：`tap_started_count` 经 `tap_ever_started`
+// 决定 piggyback 能否持有 capture，并进 stop-edge 日志与 capture_transition
+// 事件；`bundle_id` 进 tap 放弃的 error 日志。
 
 /// 每会议遥测累计器。由 sweep（2s 节奏）在 flag 开且会议活跃时更新，
 /// 会议结束边界重置。
@@ -1282,7 +1281,7 @@ pub(crate) async fn run_meeting_piggyback_sweep(
     let tap_device_str = format!("{} (output)", MEETING_TAP_DEVICE_NAME);
     let tap_streaming = session_streaming.contains(&tap_device_str);
 
-    // 4b. 每会议累计（原为 PostHog summary 服务，现只留仍被读的字段）。
+    // 4b. 每会议累计。
     //     Gated on `engaged` (the flag) AND a meeting being observed so
     //     flag-off users accumulate nothing (matches the decider's own
     //     "disengaged" path).
@@ -1543,8 +1542,7 @@ pub(crate) async fn run_meeting_piggyback_sweep(
     state.was_piggybacking = piggybacking_now;
 
     // 7. 会议结束边界：与上面 piggybacking 转换是两条边——会议可以穿过
-    //    pid 间隙继续，所以只在会议真正消失时触发，重置每会议累计器
-    //    （原 piggyback_meeting_summary 事件已随遥测退役删除）。
+    //    pid 间隙继续，所以只在会议真正消失时触发，重置每会议累计器。
     let meeting_now = engaged && meeting_seen;
     if state.last_meeting_seen && !meeting_now && state.telemetry.meeting_seen {
         state.telemetry = MeetingTelemetry::default();
