@@ -258,3 +258,14 @@ not-run：用户未要求 PR 或 push，本轮只按授权把分支合并到 `Ma
 | `cd apps/screenpipe-app-tauri && TZ=UTC bun run test:vitest components/chat lib/chat` | 0 | 122 passed files；1225 passed tests |
 
 E2E 证据来自该分支在合并前构建的 `--features e2e` 二进制；合并后未重新构建 E2E 产物。worktree 与分支保留，未推送、未开 PR。
+
+## 修复分支二次合并（ACP 权限收紧 / 中文标题）
+
+`fix/agent-visibility-gaps` 在第一次合并后继续收口，并以 `--no-ff` 再次合并进 `Master-2`：合并提交 `1f46891c7`（第一父 `81367c567`，第二父 `da9d29c91`）。内容包括运行开始时收起已打开的 ACP 权限菜单、选项按钮禁用与 `apply` 早退，以及 E2E 的 zh-CN 原生标题断言和 U3/U4 修正。
+
+| 命令 | 退出码 | 结果 |
+|---|---|---|
+| `cd apps/screenpipe-app-tauri && bun run typecheck` | 0 | 无输出 |
+| `cd apps/screenpipe-app-tauri && TZ=UTC bun run test:vitest components/chat lib/chat` | 0 | 122 passed files；1226 passed tests |
+
+E2E 二进制在第二次合并前用 `PATH="/opt/homebrew/opt/rustup/bin:$PATH" SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run build:tauri:e2e` 重新构建（exit 0）；标题 spec 英文+中文 2 passing，连续两次 exit 0。worktree 与分支保留，未推送、未开 PR。
