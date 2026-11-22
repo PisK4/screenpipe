@@ -167,6 +167,8 @@ fn process_image(bytes: &[u8]) -> Result<Vec<u8>, &'static str> {
 
 fn store_avatar(root: &Path, png: &[u8]) -> Result<String, &'static str> {
     std::fs::create_dir_all(root).map_err(|_| ERR_WRITE_FAILED)?;
+    // 上一次导入中断可能留下临时文件；尽力清理，失败不影响本次导入。
+    cleanup_stale_temp_files(root);
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -182,6 +184,19 @@ fn store_avatar(root: &Path, png: &[u8]) -> Result<String, &'static str> {
         return Err(ERR_WRITE_FAILED);
     }
     Ok(format!("{AVATAR_FILE_PREFIX}{uuid}"))
+}
+
+fn cleanup_stale_temp_files(root: &Path) {
+    let Ok(entries) = std::fs::read_dir(root) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if name.starts_with('.') && name.ends_with(".tmp") {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
 }
 
 #[cfg(unix)]
@@ -305,8 +320,11 @@ mod tests {
     fn stores_and_reads_after_restart_without_source_file() {
         let root = tempfile::tempdir().unwrap();
         let png = process_image(&encoded(ImageFormat::Png, 32, 32)).unwrap();
+        let stale = root.path().join(".interrupted.tmp");
+        std::fs::write(&stale, b"partial").unwrap();
         let avatar_id = store_avatar(root.path(), &png).unwrap();
         assert!(avatar_id.starts_with("local:"));
+        assert!(!stale.exists(), "stale temp file must be cleaned up");
         // 重新从磁盘读取等价于重启后的读取路径；不依赖任何进程内状态。
         assert_eq!(read_avatar_at(root.path(), &avatar_id).unwrap(), png);
     }
