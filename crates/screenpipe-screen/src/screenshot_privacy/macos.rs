@@ -545,11 +545,20 @@ struct Surface {
 }
 
 // CoreGraphics keeps desktop wallpaper and WindowServer backdrop surfaces just
-// above kCGMinimumWindowLevel. They cover the whole display but have no
-// ScreenCaptureKit window counterpart, so the exclusion loop below would
-// otherwise black the entire display and restore every allowed window by
-// one-shot sampling. They are the desktop itself, not a privacy exclusion.
+// above kCGMinimumWindowLevel. They cover the whole display, so the exclusion
+// loop below would otherwise black the entire display and restore every
+// allowed window by one-shot sampling. They are the desktop itself, not a
+// privacy exclusion.
+//
+// 早期版本假定这些表面在 ScreenCaptureKit 里没有对应窗口，因此用
+// `!has_native` 作为守卫。该假定在当前 macOS 上已不成立（实测
+// `WindowManager/'Wallpaper'`、`墙纸/'Offscreen Wallpaper Window'`、
+// `Window Server/'Display 4 Backstop'` 的 `isOnScreen` 均为 true），守卫一旦为
+// 假，整屏壁纸就会被当成要打码的窗口涂黑。判定因此改为只看「层区间 + 是否覆盖
+// 全屏 + 是否系统 shell 表面」，不再依赖 `isOnScreen`（它会周期性翻转）。
 const CG_MINIMUM_WINDOW_LEVEL: i64 = i32::MIN as i64 + 5;
+/// 桌面图标层。Finder 桌面正好落在这一层，靠 owner 白名单排除，不能靠层边界
+/// 排除——否则同一层上的系统 backdrop 会漏掉。
 const CG_DESKTOP_ICON_WINDOW_LEVEL: i64 = i32::MIN as i64 + 45;
 
 static BACKDROPS_LOGGED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -578,18 +587,64 @@ fn covers_display(surface: &Surface, display: DisplayBounds) -> bool {
         && surface.y + surface.height >= display.y + display.height - 1.0
 }
 
+/// 桌面 shell 表面由哪些进程拥有。owner 名会随系统语言变化（中文系统上壁纸
+/// 代理显示为「墙纸」），因此优先用 bundle id；owner 名只作回退——Window
+/// Server 的 ScreenCaptureKit 窗口没有 owning application，只能靠名字识别。
+/// 这里刻意不收本地化的 owner 名：认不出来时结果是「保留表面并涂黑」，
+/// 方向偏安全，不会泄露像素。
+fn is_shell_backdrop_owner(app: &str, bundle_id: Option<&str>) -> bool {
+    const BUNDLES: [&str; 3] = [
+        "com.apple.WindowManager",
+        "com.apple.wallpaper.agent",
+        "com.apple.WallpaperAgent",
+    ];
+    const OWNERS: [&str; 5] = [
+        "WindowManager",
+        "Window Server",
+        "WindowServer",
+        "Wallpaper",
+        "WallpaperAgent",
+    ];
+    bundle_id.is_some_and(|id| BUNDLES.contains(&id)) || OWNERS.contains(&app)
+}
+
 /// A display-sized shell surface owned by the window server. Matching is by
 /// owner and level, never by title: window titles are localized and can change
 /// with the OS. Desktop icons stay at CG_DESKTOP_ICON_WINDOW_LEVEL but belong
-/// to Finder, so they are not removed.
-fn is_desktop_backdrop(surface: &Surface, has_native: bool, display: DisplayBounds) -> bool {
-    !has_native
-        && (CG_MINIMUM_WINDOW_LEVEL..=CG_DESKTOP_ICON_WINDOW_LEVEL).contains(&surface.layer)
-        && matches!(
-            surface.app.as_str(),
-            "WindowManager" | "Window Server" | "WindowServer"
-        )
+/// to Finder, so the level range stops before it.
+///
+/// `has_native` 不能参与判定：这些表面在当前 macOS 上都有 ScreenCaptureKit
+/// 对应窗口，且 `isOnScreen` 会周期性翻转，用它做守卫等于让整屏壁纸间歇性
+/// 变成隐私排除区域。
+fn is_desktop_backdrop(surface: &Surface, shell_owned: bool, display: DisplayBounds) -> bool {
+    (CG_MINIMUM_WINDOW_LEVEL..=CG_DESKTOP_ICON_WINDOW_LEVEL).contains(&surface.layer)
+        && shell_owned
         && covers_display(surface, display)
+}
+
+/// WindowManager 给每个桌面图标挂了 layer 0 的命中测试层
+/// （`Gesture Blocking Overlay`）：`kCGWindowAlpha` 是 1.0，但像素 alpha 全为
+/// 0，永远不显示内容。它们会被判成允许窗口，排在真实应用窗口之前抢走恢复
+/// 名额，所以直接不进入合成场景。这里只列已确认不可见的标题：漏掉一个新标题
+/// 的后果是继续浪费名额，不会泄露像素。
+fn is_invisible_shell_chrome(surface: &Surface) -> bool {
+    surface.layer == 0
+        && surface.app == "WindowManager"
+        && surface.title == "Gesture Blocking Overlay"
+}
+
+/// 剔除不贡献像素的 shell 交互层。before/after 必须用同一规则，否则场景
+/// 校验会看到长度不一致。
+fn drop_invisible_shell_chrome(
+    surfaces: Vec<Surface>,
+    allowed: Vec<bool>,
+) -> (Vec<Surface>, Vec<bool>) {
+    debug_assert_eq!(surfaces.len(), allowed.len());
+    surfaces
+        .into_iter()
+        .zip(allowed)
+        .filter(|(surface, _)| !is_invisible_shell_chrome(surface))
+        .unzip()
 }
 
 /// Remove backdrops from the scene used for composition. `allowed` travels in
@@ -599,7 +654,7 @@ fn is_desktop_backdrop(surface: &Surface, has_native: bool, display: DisplayBoun
 fn retain_content_surfaces<F>(
     surfaces: Vec<Surface>,
     allowed: Vec<bool>,
-    has_native: F,
+    shell_owned: F,
     display: DisplayBounds,
 ) -> (Vec<Surface>, Vec<bool>, Vec<Surface>)
 where
@@ -610,7 +665,7 @@ where
     let mut kept_allowed = Vec::with_capacity(allowed.len());
     let mut removed = Vec::new();
     for (surface, ok) in surfaces.into_iter().zip(allowed) {
-        if is_desktop_backdrop(&surface, has_native(&surface), display) {
+        if is_desktop_backdrop(&surface, shell_owned(&surface), display) {
             removed.push(surface);
         } else {
             kept_surfaces.push(surface);
@@ -1422,14 +1477,17 @@ async fn prepare(
     super::stream::start(stream_slot, &filter, key).await?;
     let before = snapshot(frame)?;
     let available = content.windows();
-    let native = |surface: &Surface| {
+    // 按 id + pid 找原生窗口，不看 `isOnScreen`。桌面 shell 表面的
+    // `isOnScreen` 会在一次会话里整组周期性翻转，用它做身份识别会让判定跟着
+    // 抖。允许判定另有 `native`，那里必须要求可见。
+    let native_any_state = |surface: &Surface| {
         available.iter().find(|w| {
             w.id() == surface.id
-                && w.is_on_screen()
                 && w.owning_app()
                     .is_some_and(|a| a.process_id() == surface.pid)
         })
     };
+    let native = |surface: &Surface| native_any_state(surface).filter(|w| w.is_on_screen());
     let dock_pid = before.iter().filter(|s| s.layer == 20).find_map(|s| {
         native(s)
             .filter(|w| {
@@ -1451,8 +1509,18 @@ async fn prepare(
         .map(|surface| scene_policy.allows(surface, |s| native(s).is_some()))
         .collect();
     let display_area = display_bounds(frame);
+    // 桌面 shell 表面按 owner 识别。bundle id 来自 ScreenCaptureKit 的 owning
+    // application；Window Server 自身的窗口没有 owning application，回退到
+    // owner 名。这里不看 `isOnScreen`，它会在一次会话里周期性翻转。
+    let shell_owned = |surface: &Surface| {
+        let bundle = native_any_state(surface)
+            .and_then(|w| w.owning_app())
+            .map(|a| a.bundle_id().to_string());
+        is_shell_backdrop_owner(&surface.app, bundle.as_deref())
+    };
     let (before, allowed, backdrops) =
-        retain_content_surfaces(before, allowed, |s| native(s).is_some(), display_area);
+        retain_content_surfaces(before, allowed, shell_owned, display_area);
+    let (before, allowed) = drop_invisible_shell_chrome(before, allowed);
     if let Some(surface) = backdrops
         .first()
         .filter(|_| !BACKDROPS_LOGGED.swap(true, Ordering::Relaxed))
@@ -1577,26 +1645,32 @@ async fn prepare(
     };
     let after_windows = after.windows();
     let after_scene = snapshot(frame)?;
-    let after_native = |surface: &Surface| {
-        after_windows.iter().any(|w| {
+    let after_window_any_state = |surface: &Surface| {
+        after_windows.iter().find(|w| {
             w.id() == surface.id
-                && w.is_on_screen()
                 && w.owning_app()
                     .is_some_and(|a| a.process_id() == surface.pid)
         })
     };
+    let after_window =
+        |surface: &Surface| after_window_any_state(surface).filter(|w| w.is_on_screen());
+    let after_native = |surface: &Surface| after_window(surface).is_some();
     // 与 before 使用同一 ScenePolicy，只是原生快照换成 after：新出现表面
-    // 的判定不会和 before 漂移。backdrop 剔除规则也保持一致。
+    // 的判定不会和 before 漂移。backdrop 与不可见 shell 层的剔除规则也保持
+    // 一致，否则两侧长度不同，每一帧都会被当成场景变化。
     let after_allowed: Vec<bool> = after_scene
         .iter()
         .map(|surface| scene_policy.allows(surface, |s| after_native(s)))
         .collect();
-    let (after_scene, after_allowed, _) = retain_content_surfaces(
-        after_scene,
-        after_allowed,
-        |surface| after_native(surface),
-        display_area,
-    );
+    let after_shell_owned = |surface: &Surface| {
+        let bundle = after_window_any_state(surface)
+            .and_then(|w| w.owning_app())
+            .map(|a| a.bundle_id().to_string());
+        is_shell_backdrop_owner(&surface.app, bundle.as_deref())
+    };
+    let (after_scene, after_allowed, _) =
+        retain_content_surfaces(after_scene, after_allowed, after_shell_owned, display_area);
+    let (after_scene, after_allowed) = drop_invisible_shell_chrome(after_scene, after_allowed);
     debug_assert_eq!(after_scene.len(), after_allowed.len());
     let after_controls = sharing_controls(&after_scene, &pids);
     let (after_scene, after_allowed): (Vec<_>, Vec<_>) = after_scene
@@ -1726,31 +1800,44 @@ mod tests {
     fn window_server_backdrops_are_not_privacy_exclusions() {
         let backdrop_layers = [
             i32::MIN as i64 + 22, // Display Backstop
+            i32::MIN as i64 + 23, // Offscreen Wallpaper Window
             i32::MIN as i64 + 24, // Wallpaper
             i32::MIN as i64 + 26, // Fullscreen Backdrop
         ];
         for layer in backdrop_layers {
-            assert!(is_desktop_backdrop(
-                &shell_surface("WindowManager", layer),
-                false,
-                display_area()
-            ));
-            assert!(is_desktop_backdrop(
-                &shell_surface("Window Server", layer),
-                false,
-                display_area()
-            ));
+            for owner in ["WindowManager", "Window Server", "Wallpaper"] {
+                // 与现场一致：这些表面在 ScreenCaptureKit 里**有**对应窗口，
+                // 判定不能依赖该事实（曾用 `!has_native` 做守卫，导致整屏壁纸
+                // 被当成隐私排除区域涂黑）。
+                assert!(is_desktop_backdrop(
+                    &shell_surface(owner, layer),
+                    true,
+                    display_area()
+                ));
+            }
         }
-        // A real ScreenCaptureKit window at the same level is content.
-        assert!(!is_desktop_backdrop(
-            &shell_surface("WindowManager", i32::MIN as i64 + 24),
-            true,
-            display_area()
+        // 本地化 owner 名认不出来时靠 bundle id；两者都没有就保留表面并涂黑，
+        // 方向偏安全。
+        assert!(is_shell_backdrop_owner(
+            "墙纸",
+            Some("com.apple.wallpaper.agent")
         ));
+        assert!(is_shell_backdrop_owner(
+            "WindowManager",
+            Some("com.apple.WindowManager")
+        ));
+        assert!(is_shell_backdrop_owner("Window Server", None));
+        assert!(!is_shell_backdrop_owner("墙纸", None));
+        assert!(!is_shell_backdrop_owner("SomeApp", Some("com.example.app")));
         // Desktop icons share the top of the range but belong to Finder.
         assert!(!is_desktop_backdrop(
             &shell_surface("Finder", CG_DESKTOP_ICON_WINDOW_LEVEL),
-            false,
+            is_shell_backdrop_owner("Finder", Some("com.apple.finder")),
+            display_area()
+        ));
+        assert!(!is_desktop_backdrop(
+            &shell_surface("访达", CG_DESKTOP_ICON_WINDOW_LEVEL),
+            is_shell_backdrop_owner("访达", Some("com.apple.finder")),
             display_area()
         ));
         assert!(!is_desktop_backdrop(
@@ -1760,16 +1847,124 @@ mod tests {
         ));
         assert!(!is_desktop_backdrop(
             &shell_surface("WindowManager", 0),
+            true,
+            display_area()
+        ));
+        // 通知中心 widget 与 underbelly 在桌面图标层之上，不属于 backdrop。
+        assert!(!is_desktop_backdrop(
+            &shell_surface("通知中心", i32::MIN as i64 + 47),
             false,
             display_area()
         ));
         let mut small = shell_surface("WindowManager", i32::MIN as i64 + 24);
         small.width = 1200.0;
-        assert!(!is_desktop_backdrop(&small, false, display_area()));
+        assert!(!is_desktop_backdrop(&small, true, display_area()));
         let mut edge = shell_surface("WindowManager", i32::MIN as i64 + 24);
         edge.x = 1.0;
         edge.y = -1.0;
-        assert!(is_desktop_backdrop(&edge, false, display_area()));
+        assert!(is_desktop_backdrop(&edge, true, display_area()));
+    }
+
+    /// 现场复现：macOS 桌面层表面在 SCK 里都有对应窗口，默认忽略列表里的
+    /// `Wallpaper` 又会通过标题子串命中它们。修复前这里会产出一个整屏黑矩形，
+    /// 用户看到「整屏黑 + 一块亮窗」。
+    #[test]
+    fn desktop_scene_never_blackens_the_whole_display() {
+        // 默认 ignoredWindows 的 macOS 部分（src-tauri/src/store.rs）。
+        let defaults = [
+            "bit",
+            "VPN",
+            "Trash",
+            "Private",
+            "Incognito",
+            "Wallpaper",
+            "Settings",
+            "Keepass",
+            "Recorder",
+            "vault",
+            "OBS Studio",
+            "screenpipe::",
+            ".env",
+            "Item-0",
+            "App Icon Window",
+            "Battery",
+            "Shortcuts",
+            "WiFi",
+            "BentoBox",
+            "Clock",
+            "Dock",
+            "DeepL",
+            "Control Center",
+        ];
+        let filters = WindowFilters::new(&defaults.map(String::from), &[], &[]);
+        let mut scene = vec![
+            shell_surface("Window Server", i32::MIN as i64 + 22), // Display Backstop
+            shell_surface("Wallpaper", i32::MIN as i64 + 23),     // 墙纸 agent
+            shell_surface("WindowManager", i32::MIN as i64 + 24), // Wallpaper
+        ];
+        scene[0].title = "Display 4 Backstop".into();
+        scene[1].title = "Offscreen Wallpaper Window".into();
+        let mut finder = shell_surface("访达", CG_DESKTOP_ICON_WINDOW_LEVEL);
+        finder.title = String::new();
+        let mut app = surface("Winc", "项目窗口");
+        app.layer = 0;
+        let mut overlay = surface("WindowManager", "Gesture Blocking Overlay");
+        overlay.layer = 0;
+        let mut widget = surface("通知中心", "天气预报");
+        widget.layer = i32::MIN as i64 + 47;
+        scene.extend([finder, app, overlay, widget]);
+
+        // 全部表面都有原生对应窗口且可见——这正是修复前让 backdrop 守卫失效的条件。
+        let shell_owned = |surface: &Surface| is_shell_backdrop_owner(&surface.app, None);
+        let allowed: Vec<bool> = scene
+            .iter()
+            .map(|surface| {
+                window_allowed(&filters, None, &surface.app, &surface.title, surface.pid)
+            })
+            .collect();
+        let (scene, allowed, backdrops) =
+            retain_content_surfaces(scene, allowed, shell_owned, display_area());
+        assert_eq!(backdrops.len(), 3);
+        let (scene, allowed) = drop_invisible_shell_chrome(scene, allowed);
+        // 剩下 Finder 桌面、应用窗口、通知中心 widget。
+        assert_eq!(scene.len(), 3);
+
+        // 合成计划里不能出现覆盖整屏的遮罩：那正是「整屏黑」的形状。
+        let display = display_area();
+        for (surface, ok) in scene.iter().zip(&allowed) {
+            if *ok {
+                continue;
+            }
+            assert!(
+                !covers_display(surface, display),
+                "{} / {} 被整屏涂黑",
+                surface.app,
+                surface.title
+            );
+        }
+    }
+
+    #[test]
+    fn invisible_shell_chrome_is_dropped_before_sampling() {
+        let mut overlay = surface("WindowManager", "Gesture Blocking Overlay");
+        overlay.id = 1;
+        let mut app = surface("Winc", "Project");
+        app.id = 2;
+        // App Icon Window 有真实像素，不能当作不可见层丢掉。
+        let mut icon = surface("WindowManager", "App Icon Window");
+        icon.id = 3;
+        let (kept, verdicts) = drop_invisible_shell_chrome(
+            vec![overlay, app.clone(), icon.clone()],
+            vec![true, true, true],
+        );
+        assert_eq!(kept.iter().map(|s| s.id).collect::<Vec<_>>(), vec![2, 3]);
+        assert_eq!(verdicts, vec![true, true]);
+        // 其他应用上的同名标题不受影响。
+        let (kept, _) = drop_invisible_shell_chrome(
+            vec![surface("OtherApp", "Gesture Blocking Overlay")],
+            vec![true],
+        );
+        assert_eq!(kept.len(), 1);
     }
 
     #[test]
@@ -1787,7 +1982,7 @@ mod tests {
         let (kept, verdicts, removed) = retain_content_surfaces(
             vec![wallpaper, app, dock],
             vec![false, true, true],
-            |s| s.app != "WindowManager",
+            |s| s.app == "WindowManager",
             display_area(),
         );
         assert_eq!(removed.len(), 1);
@@ -1797,7 +1992,7 @@ mod tests {
         let (kept, verdicts, removed) = retain_content_surfaces(
             vec![shell_surface("WindowManager", i32::MIN as i64 + 24)],
             vec![false],
-            |_| false,
+            |_| true,
             display_area(),
         );
         assert!(kept.is_empty());
@@ -2340,7 +2535,7 @@ mod tests {
         let backdrop = shell_surface("WindowManager", i32::MIN as i64 + 24);
         let allowed_surface = surface("TextEdit", "Public");
         let (kept, verdicts, removed) =
-            retain_content_surfaces(vec![backdrop], vec![false], |_| false, display_area());
+            retain_content_surfaces(vec![backdrop], vec![false], |_| true, display_area());
         assert_eq!(removed.len(), 1);
         assert!(kept.is_empty() && verdicts.is_empty());
         let (before, before_allowed, _) = retain_content_surfaces(
