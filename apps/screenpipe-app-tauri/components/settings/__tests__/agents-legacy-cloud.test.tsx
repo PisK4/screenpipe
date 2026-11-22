@@ -78,6 +78,9 @@ describe("legacy Cloud agent repair", () => {
 
     fireEvent.click(screen.getByRole("heading", { name: "Default Agent" }));
     await screen.findByRole("heading", { name: "Update agent" });
-    expect(screen.getByLabelText("Agent Name")).toBeEnabled();
+    // 旧 ID 只读展示；改名只改显示名。
+    expect(screen.getByLabelText("Display name")).toBeEnabled();
+    expect(screen.getByLabelText("ID")).toHaveValue("screenpipe-cloud");
+    expect(screen.getByLabelText("ID")).toHaveAttribute("readonly");
   });
 });

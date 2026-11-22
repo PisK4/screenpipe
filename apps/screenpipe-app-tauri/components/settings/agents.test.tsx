@@ -294,7 +294,8 @@ describe("agent editor — preservation and binding boundaries", () => {
     fireEvent.click(screen.getByRole("button", { name: "Update agent" }));
     await waitFor(() => expect(mocks.update).toHaveBeenCalledOnce());
     const saved = mocks.update.mock.calls[0][0].aiAgents[0];
-    expect(saved).toEqual(original);
+    // 旧项没有 displayName；保存按可读 ID 回退并持久化，其余字段不变。
+    expect(saved).toEqual({ ...original, displayName: "clinic" });
   });
 
   it("keeps a bound Ollama agent from probing /api/show or rewriting limits", async () => {
@@ -505,7 +506,7 @@ describe("agent editor — preservation and binding boundaries", () => {
     fireEvent(window, new Event("resize"));
     try {
       await openEditor();
-      expect(screen.getByLabelText("Agent Name")).toBeVisible();
+      expect(screen.getByLabelText("Display name")).toBeVisible();
       expect(screen.getByLabelText("LLM provider")).toBeVisible();
       expect(screen.getByLabelText("Enabled model")).toBeVisible();
       expect(screen.getByLabelText(/Custom Prompt/i)).toBeVisible();

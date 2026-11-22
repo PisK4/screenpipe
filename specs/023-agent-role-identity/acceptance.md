@@ -232,3 +232,32 @@ bun run typecheck
 ```
 
 状态：passed。
+
+## T013 编辑器：显示名、ID、头像与专长
+
+改动：
+
+- `components/settings/agents.tsx` 新增 `AgentIdentityFields`，连接模式与旧 provider 模式共用：
+  - 显示名可编辑，复用 `validateAgentDisplayName`（≤40 字符、忽略大小写与首尾空白重名）；空值保存时按可读 ID 回退并持久化。
+  - ID 只读展示 + 复制按钮（复制到剪贴板并提示）；更新沿用原 ID，新建/复制才生成一次稳定 ID，保存不再用名称覆盖 ID。
+  - 35 个内置头像网格（`builtin:rNcM`）与移除入口；本机导入按钮在 T017/T018 接通前保持禁用并注明原因。
+  - 专长为可选展示文案，保存时 trim，空值不写。
+- 复制智能体时清空 ID 与显示名，避免重名与沿用原 ID。
+- 既有测试同步：`Agent Name` 断言改为 `Display name`；旧 Cloud 改名用例断言 ID 只读且保持 `screenpipe-cloud`；字段保持用例接受按可读 ID 回退写入的 `displayName`。
+
+命令与结果：
+
+```bash
+cd apps/screenpipe-app-tauri
+TZ=UTC bun run test:vitest components/settings/agents.test.tsx \
+  components/settings/__tests__/agents-connection-binding.test.tsx \
+  components/settings/__tests__/agents-legacy-cloud.test.tsx \
+  components/settings/__tests__/agents-team-share.test.tsx \
+  lib/__tests__/agent-role.test.ts
+# exit 0；5 passed files，39 passed tests
+
+bun run typecheck
+# exit 0
+```
+
+状态：passed。改名后重启读取、重名拒绝与头像持久化的专项断言留给 T015。

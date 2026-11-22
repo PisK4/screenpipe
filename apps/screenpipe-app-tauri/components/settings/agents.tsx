@@ -26,7 +26,12 @@ import {
   testAiAgentConnection,
 } from "@/lib/utils/ai-agent-connection";
 import { isHostedScreenpipeProvider } from "@/lib/chat/provider-errors";
-import { isAgentConfigured } from "@/lib/agent-role";
+import {
+  builtinAvatarSrc,
+  isAgentConfigured,
+  normalizeAgentDisplayName,
+  validateAgentDisplayName,
+} from "@/lib/agent-role";
 import { geminiSelectionUpdate, isGeminiAgent, type AIProviderChoice } from "@/lib/utils/gemini-agent";
 import { CHATGPT_FALLBACK_MODELS } from "@/lib/utils/chatgpt-agent";
 import { Label } from "../ui/label";
@@ -135,7 +140,6 @@ import {
   shouldRequireAiAgentConnectionTest,
   validateAiAgentConnectionFields,
   validateAiProviderUrl,
-  validateAgentName,
   validateApiKey,
   debounce,
   FieldValidationResult,
@@ -226,6 +230,172 @@ export interface AIModel {
   locked?: boolean;
 }
 
+/**
+ * 智能体身份字段：显示名可编辑；ID 只读并可复制；头像与专长只做展示数据。
+ * 连接模式与旧 provider 模式共用，保存时由 AISection 统一归一化。
+ */
+function AgentIdentityFields({
+  identity,
+  currentAgentId,
+  visibleAgents,
+  onChange,
+}: {
+  identity: Partial<AIAgent>;
+  currentAgentId?: string;
+  visibleAgents: AIAgent[];
+  onChange: (patch: Partial<AIAgent>) => void;
+}) {
+  const ui = useGT();
+  const id = identity.id?.trim() ?? "";
+
+  const copyId = async () => {
+    if (!id) return;
+    try {
+      await navigator.clipboard.writeText(id);
+      toast({ title: ui("Copied agent ID") });
+    } catch {
+      toast({
+        title: ui("Could not copy agent ID"),
+        variant: "destructive",
+      });
+    }
+  };
+
+  return (
+    <div className="grid gap-4">
+      <ValidatedInput
+        id="agent_display_name"
+        label={ui("Display name")}
+        value={identity.displayName ?? ""}
+        onChange={(value) => onChange({ displayName: value })}
+        validation={(value) => {
+          const result = validateAgentDisplayName(
+            value,
+            visibleAgents,
+            currentAgentId,
+          );
+          return {
+            isValid: result.isValid,
+            error:
+              result.error === "too_long"
+                ? ui("Display name must be 40 characters or fewer")
+                : result.error === "duplicate"
+                  ? ui("Another agent already uses this display name")
+                  : undefined,
+          };
+        }}
+        placeholder={ui("e.g. Bob")}
+        helperText={ui("Shown in lists and chats. The ID below never changes.")}
+        spellCheck={false}
+        autoCorrect="off"
+        // 立即同步到表单状态：避免输入后立刻点保存时丢掉新名字。
+        debounceMs={0}
+      />
+
+      <div className="grid gap-2">
+        <Label htmlFor="agent_id">{ui("ID")}</Label>
+        <div className="flex gap-2">
+          <Input
+            id="agent_id"
+            readOnly
+            value={id}
+            placeholder={ui("Generated from your selection")}
+            aria-describedby="agent_id_help"
+            className="font-mono"
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            onClick={copyId}
+            disabled={!id}
+            aria-label={ui("Copy agent ID")}
+            title={ui("Copy agent ID")}
+          >
+            <Copy className="h-4 w-4" />
+          </Button>
+        </div>
+        <p id="agent_id_help" className="text-xs text-muted-foreground">
+          {ui("Used by Pipes, CLI and older chats; it cannot be edited.")}
+        </p>
+      </div>
+
+      <div className="grid gap-2">
+        <Label>{ui("Avatar")}</Label>
+        <div
+          role="group"
+          aria-label={ui("Built-in avatars")}
+          className="grid w-max grid-cols-7 gap-1"
+        >
+          {Array.from({ length: 5 }, (_, rowIndex) =>
+            Array.from({ length: 7 }, (_, columnIndex) => {
+              const ref = `builtin:r${rowIndex + 1}c${columnIndex + 1}`;
+              const src = builtinAvatarSrc(ref);
+              const selected = identity.avatar === ref;
+              return (
+                <button
+                  key={ref}
+                  type="button"
+                  aria-label={`${ui("Avatar")} r${rowIndex + 1}c${columnIndex + 1}`}
+                  aria-pressed={selected}
+                  data-testid={`agent-avatar-option-r${rowIndex + 1}c${columnIndex + 1}`}
+                  onClick={() => onChange({ avatar: ref })}
+                  className={cn(
+                    "h-8 w-8 overflow-hidden rounded-md border p-0 transition",
+                    selected
+                      ? "border-primary ring-2 ring-primary"
+                      : "border-border opacity-70 hover:opacity-100",
+                  )}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={src ?? ""}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
+                </button>
+              );
+            }),
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          {/* shortcut: 本机导入在 T017/T018 接通；入口先保留并禁用，避免写入悬空引用 */}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled
+            title={ui("Local image import is available in the desktop app")}
+          >
+            {ui("Choose from computer")}
+          </Button>
+          {identity.avatar && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => onChange({ avatar: undefined })}
+            >
+              {ui("Remove avatar")}
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <div className="grid gap-2">
+        <Label htmlFor="agent_specialty">{ui("Specialty")}</Label>
+        <Input
+          id="agent_specialty"
+          value={identity.specialty ?? ""}
+          onChange={(event) => onChange({ specialty: event.target.value })}
+          maxLength={60}
+          placeholder={ui("What this agent is best at")}
+        />
+      </div>
+    </div>
+  );
+}
+
 const AISection = ({
   agent,
   setDialog,
@@ -243,7 +413,11 @@ const AISection = ({
   const aiAgents = settings.aiAgents ?? [];
   const [settingsAgent, setSettingsAgent] = useState<
     Partial<AIAgent> | undefined
-  >(agent);
+  >(() =>
+    // 复制时保留 provider/提示词，但清空 ID 与显示名：ID 由应用重新生成，
+    // 显示名不能与原项重名。
+    isDuplicating && agent ? { ...agent, id: "", displayName: "" } : agent,
+  );
   const [isLoading, setIsLoading] = useState(false);
   const [showApiKey, setShowApiKey] = useState(false);
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
@@ -290,16 +464,14 @@ const AISection = ({
     () => debounce((agentData: Partial<AIAgent>) => {
       const errors: Record<string, string> = {};
 
-      // Validate name
-      if (agentData.id) {
-        const nameValidation = validateAgentName(
-          agentData.id,
-          visibleAgents,
-          agent?.id
-        );
-        if (!nameValidation.isValid && nameValidation.error) {
-          errors.id = nameValidation.error;
-        }
+      // 显示名可留空；非空时校验长度与重名（忽略大小写与首尾空白）。
+      const nameValidation = validateAgentDisplayName(
+        agentData.displayName ?? "",
+        visibleAgents,
+        agent?.id,
+      );
+      if (!nameValidation.isValid && nameValidation.error) {
+        errors.displayName = nameValidation.error;
       }
 
       setValidationErrors(errors);
@@ -393,6 +565,16 @@ const AISection = ({
     if (!settingsAgent || Object.keys(formErrors).length !== 0) {
       return false;
     }
+    // 显示名校验同步执行，避免防抖窗口内点保存绕过重名/超长检查。
+    if (
+      !validateAgentDisplayName(
+        settingsAgent.displayName ?? "",
+        visibleAgents,
+        agent?.id,
+      ).isValid
+    ) {
+      return false;
+    }
     // 完整有效绑定即使旧 provider 缺失/null 也可保存，由连接协议派生执行。
     const bindingWithoutProvider = connectionMode && Boolean(boundConnection);
     if (!settingsAgent.provider && !bindingWithoutProvider) {
@@ -439,6 +621,8 @@ const AISection = ({
     enabledModelEntries,
     connectionTestRequired,
     connectionTestPassed,
+    visibleAgents,
+    agent?.id,
   ]);
 
   const updateStoreSettings = async () => {
@@ -456,21 +640,27 @@ const AISection = ({
 
     setIsLoading(true);
     try {
-      // Never force the user to invent a name: an empty field gets a unique
-      // generated one derived from the provider/agent selection.
+      // ID 创建后不可编辑：更新沿用原 ID，新建/复制才生成一次稳定 ID。
+      // 显示名独立保存，空值按可读 ID 回退，永不回写 ID。
+      const targetId =
+        (agent && !isDuplicating ? agent.id : settingsAgent?.id?.trim()) ||
+        generateAgentName(
+          {
+            provider: settingsAgent?.provider,
+            acpAgentId: settingsAgent?.acpAgent?.id,
+            model: settingsAgent?.model,
+          },
+          visibleAgents.map((p) => p.id),
+          agent?.id,
+        );
       const agentToSave = {
         ...settingsAgent,
-        id:
-          settingsAgent?.id?.trim() ||
-          generateAgentName(
-            {
-              provider: settingsAgent?.provider,
-              acpAgentId: settingsAgent?.acpAgent?.id,
-              model: settingsAgent?.model,
-            },
-            visibleAgents.map((p) => p.id),
-            agent?.id,
-          ),
+        id: targetId,
+        displayName: normalizeAgentDisplayName(
+          settingsAgent?.displayName,
+          targetId,
+        ),
+        specialty: settingsAgent?.specialty?.trim() || undefined,
       };
 
       // If this is the first agent, make it default
@@ -704,25 +894,6 @@ const AISection = ({
     visibleAgents,
     updateSettingsAgent,
   ]);
-
-  // A cleared name refills the moment the field loses focus, so it can never
-  // sit empty. Re-selecting the already-selected agent also lands here (the
-  // click blurs the field) even though the selection effect sees no change.
-  const refillEmptyName = useCallback(() => {
-    if (settingsAgent?.id?.trim()) return;
-    if (!settingsAgent?.provider) return;
-    const autoName = generateAgentName(
-      {
-        provider: settingsAgent.provider,
-        acpAgentId: settingsAgent.acpAgent?.id,
-        model: settingsAgent.model || (isGeminiAgent(settingsAgent) ? "gemini" : undefined),
-      },
-      visibleAgents.map((p) => p.id),
-      agent?.id,
-    );
-    lastAutoNameRef.current = autoName;
-    updateSettingsAgent({ id: autoName });
-  }, [settingsAgent, visibleAgents, agent?.id, updateSettingsAgent]);
 
   const [models, setModels] = useState<AIModel[]>([]);
   const [isLoadingModels, setIsLoadingModels] = useState(false);
@@ -1345,22 +1516,11 @@ const AISection = ({
           </p>
         )}
 
-        <ValidatedInput
-          id="agent_id"
-          label={ui("Agent Name")}
-          value={settingsAgent?.id || ""}
-          onChange={(value) => updateSettingsAgent({ id: value })}
-          validation={(value) =>
-            value.trim()
-              ? validateAgentName(value, visibleAgents, agent?.id)
-              : { isValid: true }
-          }
-          placeholder={ui("Agent name")}
-          required={false}
-          spellCheck={false}
-          autoCorrect="off"
-          onBlur={refillEmptyName}
-          helperText={ui("Follows your selection automatically, or type your own")}
+        <AgentIdentityFields
+          identity={settingsAgent ?? {}}
+          currentAgentId={agent?.id}
+          visibleAgents={visibleAgents}
+          onChange={updateSettingsAgent}
         />
 
         <div className="grid gap-2">
@@ -1553,22 +1713,11 @@ const AISection = ({
         </p>
       )}
 
-      <ValidatedInput
-        id="agent_id"
-        label={ui("Agent Name")}
-        value={settingsAgent?.id || ""}
-        onChange={(value, isValid) => updateSettingsAgent({ id: value })}
-        validation={(value) =>
-          value.trim()
-            ? validateAgentName(value, visibleAgents, agent?.id)
-            : { isValid: true }
-        }
-        placeholder={ui("Agent name")}
-        required={false}
-        spellCheck={false}
-        autoCorrect="off"
-        onBlur={refillEmptyName}
-        helperText={ui("Follows your selection automatically, or type your own")}
+      <AgentIdentityFields
+        identity={settingsAgent ?? {}}
+        currentAgentId={agent?.id}
+        visibleAgents={visibleAgents}
+        onChange={updateSettingsAgent}
       />
 
       {settingsAgent?.provider === "acp" && (
