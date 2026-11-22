@@ -46,7 +46,7 @@
 **Dependencies**: T003–T007。
 
 - [x] T013 [US2] 在 `apps/screenpipe-app-tauri/components/settings/agents.tsx` 实现编辑器：显示名（Unicode、emoji、长度、重名校验）与只读 ID + 复制；头像选择（内置网格 + 本机导入入口）；专长；保存时不再用名称覆盖 ID，对应 FR-009、FR-002。
-- [ ] T014 [US2] 在 `apps/screenpipe-app-tauri/lib/agent-deletion.ts` 停止改写会话 `agentId`，保留 Pipe 与活动默认的重分配、唯一默认与「至少一个」守卫（两处 `length <= 1`、`assertValidAiAgentUpdate`、`normalizeSettingsArrays`、Rust `backfill_default_agent`、`store_json_has_agents` 均不改），对应 FR-017、FR-016。
+- [x] T014 [US2] 在 `apps/screenpipe-app-tauri/lib/agent-deletion.ts` 停止改写会话 `agentId`，保留 Pipe 与活动默认的重分配、唯一默认与「至少一个」守卫（两处 `length <= 1`、`assertValidAiAgentUpdate`、`normalizeSettingsArrays`、Rust `backfill_default_agent`、`store_json_has_agents` 均不改），对应 FR-017、FR-016。
 - [ ] T015 [US2] 补测试并执行：`TZ=UTC bun run test:vitest components/settings/__tests__/agents-identity.test.tsx components/settings/__tests__/agents-connection-binding.test.tsx lib/agent-deletion.test.ts lib/__tests__/chat-storage.test.ts components/settings/__tests__/agents-delete-last.test.tsx`；改名后重启读取断言 ID 不变；删除智能体后已绑定会话仍指向原 ID 并显示「智能体已移除」。结果写入 `acceptance.md` U1/U2/U8，对应 SC-002。
 
 ## Phase 5: User Story 3 - 内置头像与本机图片 (Priority: P2)

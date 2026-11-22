@@ -12,15 +12,12 @@ import {
   writeActiveAiAgentId,
   type AgentReassignmentNotice,
 } from "@/lib/active-agent";
-import { listConversations, reassignConversationAgent } from "@/lib/chat-storage";
-import { useChatStore } from "@/lib/stores/chat-store";
 import type { Settings } from "@/lib/hooks/use-settings";
 
 interface AgentPipe {
   config: {
     name: string;
     ai_agent?: string | string[] | null;
-    run_in?: { chat_id: string } | null;
   };
 }
 
@@ -74,42 +71,16 @@ export async function saveWithAgentReassignment(
     }
   }
 
-  // Include explicit chat destinations even if chat-list deduplication hides
-  // them. Automations targeting an existing chat use that chat's agent.
-  const conversations = await listConversations();
-  const chatIds = new Set(conversations.filter((chat) =>
-    chat.agentId && removed.has(chat.agentId),
-  ).map((chat) => chat.id));
-  for (const { config } of pipes) {
-    if (config.run_in?.chat_id) chatIds.add(config.run_in.chat_id);
-  }
-  for (const id of chatIds) {
-    await reassignConversationAgent(id, removed, replacement.id);
-  }
-
+  // 会话不随智能体删除改派：固定绑定保留原 agentId 与标记，
+  // 由展示层显示「智能体已移除」；旧的无标记会话同样保留。
   const settings = { ...next };
   if (settings.activitiesAiAgentId && removed.has(settings.activitiesAiAgentId)) {
     settings.activitiesAiAgentId = replacement.id;
-  }
-  // Older installs can still have conversations in store.bin before migration.
-  if (settings.chatHistory?.conversations) {
-    settings.chatHistory = {
-      ...settings.chatHistory,
-      conversations: settings.chatHistory.conversations.map((chat) =>
-        chat.agentId && removed.has(chat.agentId) ? { ...chat, agentId: replacement.id } : chat,
-      ),
-    };
   }
   await save(settings);
 
   const active = readActiveAiAgentId();
   if (active && removed.has(active)) writeActiveAiAgentId(replacement.id);
-  const chatStore = useChatStore.getState();
-  for (const session of Object.values(chatStore.sessions)) {
-    if (session.agentId && removed.has(session.agentId)) {
-      chatStore.actions.patch(session.id, { agentId: replacement.id });
-    }
-  }
   // 仅在保存、重分配全部成功后广播明确的 removed→replacement 关系。
   // 失败路径在上面直接抛出，不会走到这里，因此不会误报成功。
   const notice: AgentReassignmentNotice = {

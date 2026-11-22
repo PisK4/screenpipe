@@ -261,3 +261,24 @@ bun run typecheck
 ```
 
 状态：passed。改名后重启读取、重名拒绝与头像持久化的专项断言留给 T015。
+
+## T014 删除不再改派会话
+
+改动：
+
+- `lib/agent-deletion.ts` 移除会话改派：不再按 `listConversations` 重写 `reassignConversationAgent`，不再重写 `settings.chatHistory.conversations[].agentId`，也不再 patch 内存会话的 `agentId`。
+- 保留 Pipe `ai_agent` 链重分配、`activitiesAiAgentId` 重分配、活动选择（localStorage）重分配、唯一默认 / 至少一个的既有守卫，以及成功后的 `AGENT_REASSIGNMENT_EVENT`。
+- `lib/agent-deletion.test.ts` 同步：断言旧会话 ID 原样保留，删除会话写盘失败用例（不再存在该步骤）。
+
+```bash
+cd apps/screenpipe-app-tauri
+TZ=UTC bun run test:vitest lib/agent-deletion.test.ts \
+  lib/__tests__/chat-storage.test.ts \
+  components/chat/standalone/hooks/__tests__/pi-agent-switch.test.tsx
+# exit 0；3 passed files，76 passed tests
+
+bun run typecheck
+# exit 0
+```
+
+状态：passed。「仅剩一个智能体时删除入口不可用」的 UI 断言留给 T015。

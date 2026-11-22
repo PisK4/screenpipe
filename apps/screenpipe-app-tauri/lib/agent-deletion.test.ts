@@ -9,20 +9,9 @@ import { AGENT_REASSIGNMENT_EVENT } from "@/lib/active-agent";
 
 const mocks = vi.hoisted(() => ({
   request: vi.fn(),
-  listConversations: vi.fn(),
-  reassignConversationAgent: vi.fn(),
-  patch: vi.fn(),
-  sessions: {} as Record<string, { id: string; agentId: string }>,
 }));
 vi.mock("@/lib/api", () => ({ localFetch: mocks.request }));
-vi.mock("@/lib/chat-storage", () => ({
-  listConversations: mocks.listConversations,
-  reassignConversationAgent: mocks.reassignConversationAgent,
-}));
 vi.mock("@tauri-apps/api/event", () => ({ emit: vi.fn(async () => {}) }));
-vi.mock("@/lib/stores/chat-store", () => ({
-  useChatStore: { getState: () => ({ sessions: mocks.sessions, actions: { patch: mocks.patch } }) },
-}));
 
 import { saveWithAgentReassignment } from "./agent-deletion";
 import { readActiveAiAgentId, writeActiveAiAgentId } from "./active-agent";
@@ -44,9 +33,6 @@ beforeEach(() => {
     setItem: (key: string, value: string) => storage.set(key, value),
     removeItem: (key: string) => storage.delete(key),
   } });
-  mocks.sessions = {};
-  mocks.listConversations.mockResolvedValue([]);
-  mocks.reassignConversationAgent.mockResolvedValue(undefined);
   mocks.request.mockResolvedValue(Response.json({ data: [] }));
   writeActiveAiAgentId(null);
 });
@@ -68,21 +54,18 @@ describe("agent deletion dependencies", () => {
       Object.assign(pipe.config, JSON.parse(init.body));
       return Response.json({ success: true });
     });
-    mocks.listConversations.mockResolvedValue([{ id: "saved", agentId: "b" }, { id: "untouched", agentId: "c" }]);
-    mocks.sessions = { open: { id: "open", agentId: "b" } };
     writeActiveAiAgentId("b");
     const save = vi.fn(async (updated: Settings) => {
       expect(pipes[0].config.ai_agent).toBe(replacementId);
       expect(pipes[1].config.ai_agent).toEqual(["c", "a", "*"]);
       expect(updated.aiAgents.map((p) => p.id)).toEqual(["a", "c"]);
       expect(updated.activitiesAiAgentId).toBe(replacementId);
-      expect(updated.chatHistory.conversations[0].agentId).toBe(replacementId);
+      // 会话绑定不随删除改派：旧引用保留，由展示层兜底。
+      expect(updated.chatHistory.conversations[0].agentId).toBe("b");
     });
     await saveWithAgentReassignment(before, next, save);
     expect(save).toHaveBeenCalledOnce();
     expect(mocks.request).toHaveBeenCalledTimes(3);
-    expect(mocks.reassignConversationAgent.mock.calls.map(([id]) => id)).toEqual(["saved", "destination"]);
-    expect(mocks.patch).toHaveBeenCalledWith("open", { agentId: replacementId });
     expect(readActiveAiAgentId()).toBe(replacementId);
     expect(before.activitiesAiAgentId).toBe("b");
   });
@@ -106,16 +89,6 @@ describe("agent deletion dependencies", () => {
     expect(save).not.toHaveBeenCalled();
   });
 
-  it("does not delete when a chat reference cannot be saved", async () => {
-    const before = settings();
-    const next = { ...before, aiAgents: before.aiAgents.filter((p) => p.id !== "b") };
-    mocks.listConversations.mockResolvedValue([{ id: "saved", agentId: "b" }]);
-    mocks.reassignConversationAgent.mockRejectedValue(new Error("disk full"));
-    const save = vi.fn();
-    await expect(saveWithAgentReassignment(before, next, save)).rejects.toThrow("disk full");
-    expect(save).not.toHaveBeenCalled();
-  });
-
   it("does not touch dependencies on model edits or reordering", async () => {
     const before = settings();
     const next = { ...before, aiAgents: [...before.aiAgents].reverse() };
@@ -123,7 +96,6 @@ describe("agent deletion dependencies", () => {
     await saveWithAgentReassignment(before, next, save);
     expect(save).toHaveBeenCalledWith(next);
     expect(mocks.request).not.toHaveBeenCalled();
-    expect(mocks.listConversations).not.toHaveBeenCalled();
     expect(emit).not.toHaveBeenCalledWith(
       AGENT_REASSIGNMENT_EVENT,
       expect.anything(),
