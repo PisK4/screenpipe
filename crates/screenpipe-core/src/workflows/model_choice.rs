@@ -27,7 +27,8 @@ pub fn read_mode(base: &Path) -> Result<String> {
 fn read_provider(base: &Path) -> Result<ResolvedAgent> {
     let mode = read_mode(base)?;
     let model = match mode.as_str() {
-        "intelligent" => "auto",
+        // 托管默认已随 A09 退役：未选择 agent 时不回退官方端点。
+        "intelligent" => bail!("Choose an AI agent for Workflows in settings. No request was sent to another provider."),
         "private" => bail!("model_retired: Private AI is no longer available. Choose another AI model. No request was sent to another provider."),
         mode if mode.starts_with("agent:") && !mode[6..].trim().is_empty() => {
             let agent = resolve_exact_agent(&base.join("pipes"), &mode[6..])
@@ -56,15 +57,6 @@ fn read_provider(base: &Path) -> Result<ResolvedAgent> {
         }
         _ => bail!("The saved Workflows AI choice is invalid. Choose an AI agent again."),
     };
-    Ok(ResolvedAgent {
-        model: model.into(),
-        provider: Some("screenpipe".into()),
-        url: None,
-        api_key: None,
-        prompt: None,
-        executor: None,
-        executor_config: None,
-    })
 }
 
 #[cfg(test)]
@@ -74,7 +66,8 @@ mod tests {
     fn preserves_private_selection_and_rejects_corrupt_preferences() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("workflows-model.json");
-        assert_eq!(read_provider(dir.path()).unwrap().model, "auto");
+        let err = read_provider(dir.path()).err().unwrap().to_string();
+        assert!(err.contains("Choose an AI agent"), "{err}");
         std::fs::write(&path, r#"{"mode":"private"}"#).unwrap();
         assert!(read_provider(dir.path())
             .err()

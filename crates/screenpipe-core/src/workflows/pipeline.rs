@@ -3,7 +3,7 @@
 
 //! Shared workflow task identity and admission policy. The gateway owns balances,
 //! allowance thresholds and charging; desktop never invents a second credit ledger.
-use serde_json::{json, Value};
+use serde_json::Value;
 use std::path::Path;
 
 // 本地版恒开：无远端 flag 门禁，默认即允许 Workflows。
@@ -29,69 +29,6 @@ pub fn task_at(path: &Path) -> Option<&str> {
     path.file_name().and_then(|n| n.to_str()).filter(|n| {
         (stage(n).is_some() || super::workspace::is_task(n)) && path.join("pipe.md").is_file()
     })
-}
-
-#[cfg(test)]
-pub fn admission(usage: &Value) -> Result<(), (&'static str, &'static str)> {
-    admission_for_model(usage, "auto")
-}
-fn admission_for_model(usage: &Value, model: &str) -> Result<(), (&'static str, &'static str)> {
-    admission_for_provider(usage, model, "screenpipe")
-}
-fn admission_for_provider(
-    usage: &Value,
-    model: &str,
-    provider: &str,
-) -> Result<(), (&'static str, &'static str)> {
-    let plan = usage
-        .pointer("/hosted_ai/plan")
-        .and_then(Value::as_str)
-        .ok_or((
-            "workflow_usage_unavailable",
-            "Could not verify workflow access. Reconnect and try again.",
-        ))?;
-    if plan == "unknown" {
-        return Err((
-            "workflow_usage_unavailable",
-            "Could not verify workflow access. Reconnect and try again.",
-        ));
-    }
-    // Match the gateway's privileged allowance label as well as paid billing tiers.
-    // check_admission obtains this value from the authenticated gateway response.
-    if !matches!(
-        plan,
-        "business"
-            | "business_max"
-            | "business_ultra"
-            | "pro"
-            | "pro_max"
-            | "pro_ultra"
-            | "team"
-            | "enterprise"
-            | "super_admin"
-    ) {
-        return Err(("workflow_business_required", "Automatic workflow discovery requires Business. Your saved workflows are still available."));
-    }
-    // Owned-GPU inference has no paid-provider allowance debit. Authentication,
-    // Business entitlement and gateway capacity limits still apply.
-    if provider != "screenpipe" || model == super::model_choice::PRIVATE_MODEL {
-        return Ok(());
-    }
-    if usage["cost_limit_reached"] == true || usage["remaining"].as_f64().is_some_and(|n| n <= 0.0)
-    {
-        return Err(("workflow_allowance_paused", "Workflow updates paused because the AI allowance is exhausted. Manage usage to see available capacity and reset times."));
-    }
-    if usage
-        .pointer("/background_pipe_advisory/reason")
-        .and_then(Value::as_str)
-        == Some("background_pipe_allowance_low")
-    {
-        return Err(("workflow_allowance_paused", "Workflow updates paused to preserve AI allowance for chat. Increase capacity or wait for the allowance to recover."));
-    }
-    if usage["cost_limit_reached"].as_bool().is_none() {
-        return Err(("workflow_usage_unavailable", "AI allowance is unavailable. Saved workflows remain accessible; try again after reconnecting."));
-    }
-    Ok(())
 }
 
 /// Check durable inputs before starting a model session. Missing inputs and
@@ -184,49 +121,11 @@ pub async fn verify_saved(path: &Path, before: Option<SaveState>) -> anyhow::Res
     Ok(())
 }
 
-pub async fn check_admission(
-    api_url: &str,
-    token: Option<&str>,
-    model: &str,
-) -> anyhow::Result<()> {
-    check_admission_for_provider(api_url, token, model, "screenpipe").await
-}
-
-pub async fn check_admission_for_provider(
-    api_url: &str,
-    token: Option<&str>,
-    model: &str,
-    provider: &str,
-) -> anyhow::Result<()> {
-    let token = token.filter(|s| !s.is_empty()).ok_or_else(|| {
-        anyhow::anyhow!("workflow_sign_in_required: Sign in to enable workflow updates.")
-    })?;
-    let response = reqwest::Client::new()
-        .get(format!("{}/usage", api_url.trim_end_matches('/')))
-        .bearer_auth(token)
-        .timeout(std::time::Duration::from_secs(15))
-        .send()
-        .await
-        .map_err(|_| {
-            anyhow::anyhow!("workflow_usage_unavailable: Could not check AI allowance.")
-        })?;
-    if response.status() == reqwest::StatusCode::UNAUTHORIZED {
-        anyhow::bail!("workflow_sign_in_required: Sign in again to resume workflow updates.");
-    }
-    if !response.status().is_success() {
-        anyhow::bail!("workflow_usage_unavailable: Could not check AI allowance.");
-    }
-    let value: Value = response
-        .json()
-        .await
-        .map_err(|_| anyhow::anyhow!("workflow_usage_unavailable: Invalid allowance response."))?;
-    admission_for_provider(&value, model, provider).map_err(|(code, message)| {
-        anyhow::anyhow!("{}", json!({"error":{"code":code,"message":message}}))
-    })
-}
 
 #[cfg(test)]
 mod tests {
+    use serde_json::json;
+
     #[test]
     fn rollout_defaults_to_enabled_in_local_edition() {
         assert!(super::rollout_enabled());
@@ -350,76 +249,5 @@ mod tests {
             .await;
         assert!(has_pending_input(&task).await.unwrap());
         assert_eq!(server.received_requests().await.unwrap().len(), 1);
-    }
-    #[test]
-    fn custom_provider_ignores_hosted_allowance_but_requires_business() {
-        let mut usage =
-            json!({"hosted_ai":{"plan":"business"},"remaining":0,"cost_limit_reached":true});
-        assert!(admission_for_provider(&usage, "my-model", "custom").is_ok());
-        assert!(admission_for_provider(&usage, "my-model", "screenpipe").is_err());
-        usage["hosted_ai"]["plan"] = json!("free");
-        assert!(admission_for_provider(&usage, "my-model", "custom").is_err());
-        assert!(admission_for_provider(&Value::Null, "my-model", "ollama").is_err());
-    }
-
-    #[test]
-    fn private_model_ignores_paid_allowance_but_requires_business() {
-        let mut usage =
-            json!({"hosted_ai":{"plan":"business"},"remaining":0,"cost_limit_reached":true});
-        assert!(admission_for_model(&usage, super::super::model_choice::PRIVATE_MODEL).is_ok());
-        assert!(admission(&usage).is_err());
-        usage["hosted_ai"]["plan"] = json!("free");
-        assert!(admission_for_model(&usage, super::super::model_choice::PRIVATE_MODEL).is_err());
-        assert!(
-            admission_for_model(&Value::Null, super::super::model_choice::PRIVATE_MODEL).is_err()
-        );
-    }
-    #[test]
-    fn privileged_gateway_plan_retains_all_admission_checks() {
-        for plan in ["business_ultra", "super_admin"] {
-            let mut usage =
-                json!({"hosted_ai":{"plan":plan},"remaining":100,"cost_limit_reached":false});
-            assert!(admission(&usage).is_ok(), "{plan}");
-            usage["cost_limit_reached"] = json!(true);
-            assert_eq!(
-                admission(&usage).unwrap_err().0,
-                "workflow_allowance_paused"
-            );
-            usage["cost_limit_reached"] = Value::Null;
-            assert_eq!(
-                admission(&usage).unwrap_err().0,
-                "workflow_usage_unavailable"
-            );
-            usage["cost_limit_reached"] = json!(false);
-            usage["background_pipe_advisory"] = json!({"reason":"background_pipe_allowance_low"});
-            assert_eq!(
-                admission(&usage).unwrap_err().0,
-                "workflow_allowance_paused"
-            );
-        }
-        for plan in ["free", "basic", "internal"] {
-            let usage =
-                json!({"hosted_ai":{"plan":plan},"remaining":100,"cost_limit_reached":false});
-            assert_eq!(
-                admission(&usage).unwrap_err().0,
-                "workflow_business_required"
-            );
-        }
-    }
-
-    #[test]
-    fn gates_background_work_without_interpreting_unknown_as_empty() {
-        let mut u =
-            json!({"hosted_ai":{"plan":"business"},"remaining":100,"cost_limit_reached":false});
-        assert!(admission(&u).is_ok());
-        u["hosted_ai"]["plan"] = json!("basic");
-        assert_eq!(admission(&u).unwrap_err().0, "workflow_business_required");
-        u["hosted_ai"]["plan"] = json!("business_max");
-        u["background_pipe_advisory"] =
-            json!({"reason":"background_pipe_allowance_low","should_notify":false});
-        assert_eq!(admission(&u).unwrap_err().0, "workflow_allowance_paused");
-        u["background_pipe_advisory"] = Value::Null;
-        u["cost_limit_reached"] = Value::Null;
-        assert_eq!(admission(&u).unwrap_err().0, "workflow_usage_unavailable");
     }
 }

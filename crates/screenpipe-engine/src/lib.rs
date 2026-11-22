@@ -99,7 +99,6 @@ pub mod video_cache;
 pub mod video_utils;
 pub mod vision_manager;
 mod visual_probe;
-pub mod workflow_classifier;
 pub use auto_destruct::watch_pid;
 pub use axum::Json as JsonResponse;
 pub use cli::Cli;
