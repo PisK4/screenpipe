@@ -109,7 +109,6 @@ pub const PI_AI_PACKAGE: &str = "@earendil-works/pi-ai@0.84.1";
 pub const REQUIRED_PI_EXTENSION_PACKAGE: &str = "npm:pi-subagents@0.70.0";
 pub const TINFOIL_SDK_VERSION: &str = "1.2.1";
 pub const PI_NAMESPACE_DIR: &str = "@earendil-works";
-pub const SCREENPIPE_API_URL: &str = "https://api.screenpipe.com/v1";
 const PI_INSTALL_ARGS: [&str; 3] = ["install", "--force", "--ignore-scripts"];
 const CUSTOM_PROVIDER_USER_AGENT: &str = "screenpipe";
 const GEMINI_OPENAI_BASE_URL: &str = "https://generativelanguage.googleapis.com/v1beta/openai";
@@ -477,128 +476,23 @@ where
 }
 
 /// Fetch the model catalog from the Cloudflare Worker gateway and convert
-/// it into the format Pi's `models.json` expects.
-///
-/// The gateway (`/v1/models`) is the single source of truth. On failure
-/// (offline, timeout, gateway down) we fall back to a minimal hardcoded list
-/// so the app still works without network.
-pub async fn screenpipe_cloud_models(api_url: &str, token: Option<&str>) -> serde_json::Value {
-    match fetch_models_from_gateway(api_url, token).await {
-        Some(models) => models,
-        None => {
-            warn!("failed to fetch models from gateway, using fallback list");
-            fallback_cloud_models()
-        }
-    }
-}
-
-/// Fetch models from the gateway and transform into Pi's format.
-async fn fetch_models_from_gateway(
-    api_url: &str,
-    token: Option<&str>,
-) -> Option<serde_json::Value> {
-    let url = format!("{}/models", api_url.trim_end_matches('/'));
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(5))
-        .build()
-        .ok()?;
-
-    let mut req = client.get(&url);
-    if let Some(t) = token {
-        req = req.bearer_auth(t);
-    }
-
-    let resp = req.send().await.ok()?;
-    if !resp.status().is_success() {
-        warn!("gateway /v1/models returned {}", resp.status());
-        return None;
-    }
-
-    let body: serde_json::Value = resp.json().await.ok()?;
-    let data = body.get("data")?.as_array()?;
-
-    let Some(models) = selectable_gateway_models(data) else {
-        warn!("gateway /v1/models returned no selectable models");
-        return None;
-    };
-
-    info!("fetched {} models from gateway", models.len());
-    Some(json!(models))
-}
-
-fn retired_enclave_model(model: &str) -> bool {
-    matches!(
-        model
-            .trim()
-            .split('@')
-            .next()
-            .unwrap_or("")
-            .to_ascii_lowercase()
-            .as_str(),
-        "glm-5.3-flash-reap50-iq3m" | "gemma4-e4b" | "gemma4-e2b"
-    )
-}
-
-/// Turn the gateway catalog into Pi's provider catalog. The gateway retains
-/// locked models for UI upgrade prompts, while Pi treats every listed model as
-/// selectable. Omit locked entries here so a pipe never appears to select a
-/// model only for the gateway to silently rewrite it to `auto`.
-fn gateway_models_to_pi_models(data: &[serde_json::Value]) -> Vec<serde_json::Value> {
-    data.iter()
-        .filter(|m| !m.get("locked").and_then(|v| v.as_bool()).unwrap_or(false))
-        .filter(|m| !retired_enclave_model(m.get("id").and_then(|v| v.as_str()).unwrap_or("")))
-        .map(|m| {
-            let id = m.get("id").and_then(|v| v.as_str()).unwrap_or("");
-            let name = m.get("name").and_then(|v| v.as_str()).unwrap_or(id);
-            let ctx = m
-                .get("context_window")
-                .and_then(|v| v.as_u64())
-                .filter(|value| *value > 0)
-                .unwrap_or(128000);
-            let max_tokens = m
-                .get("max_output_tokens")
-                .and_then(|v| v.as_u64())
-                .filter(|value| *value > 0)
-                .unwrap_or(DEFAULT_CLOUD_MAX_OUTPUT_TOKENS)
-                .min(ctx);
-            let intelligence = m
-                .get("intelligence")
-                .and_then(|v| v.as_str())
-                .unwrap_or("standard");
-            let reasoning = intelligence == "highest" || intelligence == "high";
-
-            json!({
-                "id": id,
-                "name": name,
-                "reasoning": reasoning,
-                "api": "openai-completions",
-                "input": ["text", "image"],
-                "cost": {"input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0},
-                "contextWindow": ctx,
-                "maxTokens": max_tokens,
-                // Pi sends its stable agent session ID as x-session-affinity.
-                // The hosted gateway uses that plus the user-message ordinal to
-                // count one visible turn once across a multi-call tool loop.
-                "compat": {"sendSessionAffinityHeaders": true},
-            })
-        })
-        .collect()
-}
-
-/// An HTTP-successful catalog can still be unusable after locked entries are
-/// removed. Treat that like an unavailable catalog so callers use the safe
-/// `auto` fallback instead of writing an empty Pi provider.
-fn selectable_gateway_models(data: &[serde_json::Value]) -> Option<Vec<serde_json::Value>> {
-    let models = gateway_models_to_pi_models(data);
-    (!models.is_empty()).then_some(models)
-}
-
-/// Minimal fallback when the gateway is unreachable.
-/// Only auto — if the gateway is down, nothing works anyway.
-fn fallback_cloud_models() -> serde_json::Value {
-    json!([
-        {"id": "auto", "name": "Auto (recommended)", "reasoning": true, "input": ["text", "image"], "cost": {"input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0}, "contextWindow": 128000, "maxTokens": DEFAULT_CLOUD_MAX_OUTPUT_TOKENS, "compat": {"sendSessionAffinityHeaders": true}},
-    ])
+pub struct PiExecutor {
+    /// Screenpipe cloud token (for LLM calls via screenpipe proxy).
+    ///
+    /// Wrapped in `ArcSwap` so the desktop app can refresh it at
+    /// runtime via the `set_cloud_token` Tauri command — without this the
+    /// token captured at engine boot would be permanent for the lifetime of
+    /// the process. Users who sign in AFTER the engine started would stay on
+    /// the gateway's anonymous tier (allowed_models = haiku/gemini only)
+    /// until they fully quit and restart, because logout/login from the
+    /// webview doesn't restart the screenpipe sidecar.
+    pub user_token: Arc<ArcSwap<Option<String>>>,
+    /// Bearer token for the *local* screenpipe-server API (localhost:3030).
+    /// Exposed to the Pi subprocess as `SCREENPIPE_LOCAL_API_KEY` so bash/TS
+    /// pipe code can authenticate against the local server. `SCREENPIPE_API_AUTH_KEY`
+    /// is also exported as a deprecated alias (one release) for old pipe.md
+    /// files on disk. None = auth disabled.
+    pub api_auth_key: Option<String>,
 }
 
 pub(crate) const MALFORMED_TOOL_USE_ERROR: &str =
@@ -636,33 +530,10 @@ pub(crate) fn pi_event_protocol_error(event: &serde_json::Value) -> Option<&'sta
     (!has_executable_call).then_some(MALFORMED_TOOL_USE_ERROR)
 }
 
-/// Pi agent executor.
-pub struct PiExecutor {
-    /// Screenpipe cloud token (for LLM calls via screenpipe proxy).
-    ///
-    /// Wrapped in `ArcSwap` so the desktop app can refresh it at
-    /// runtime via the `set_cloud_token` Tauri command — without this the
-    /// token captured at engine boot would be permanent for the lifetime of
-    /// the process. Users who sign in AFTER the engine started would stay on
-    /// the gateway's anonymous tier (allowed_models = haiku/gemini only)
-    /// until they fully quit and restart, because logout/login from the
-    /// webview doesn't restart the screenpipe sidecar.
-    pub user_token: Arc<ArcSwap<Option<String>>>,
-    /// Screenpipe API base URL (default: `https://api.screenpipe.com/v1`).
-    pub api_url: String,
-    /// Bearer token for the *local* screenpipe-server API (localhost:3030).
-    /// Exposed to the Pi subprocess as `SCREENPIPE_LOCAL_API_KEY` so bash/TS
-    /// pipe code can authenticate against the local server. `SCREENPIPE_API_AUTH_KEY`
-    /// is also exported as a deprecated alias (one release) for old pipe.md
-    /// files on disk. None = auth disabled.
-    pub api_auth_key: Option<String>,
-}
-
 impl PiExecutor {
     pub fn new(user_token: Option<String>) -> Self {
         Self {
             user_token: Arc::new(ArcSwap::new(Arc::new(user_token))),
-            api_url: SCREENPIPE_API_URL.to_string(),
             api_auth_key: None,
         }
     }
@@ -675,7 +546,6 @@ impl PiExecutor {
     pub fn with_shared_user_token(user_token: Arc<ArcSwap<Option<String>>>) -> Self {
         Self {
             user_token,
-            api_url: SCREENPIPE_API_URL.to_string(),
             api_auth_key: None,
         }
     }
@@ -695,7 +565,7 @@ impl PiExecutor {
     }
 
     /// Expose the underlying `Arc` so it can be shared with other components
-    /// (the cloud_proxy.rs reader, Tauri-managed state) — write through any
+    /// (Tauri-managed state) — write through any
     /// of them is observed by all.
     pub fn user_token_arc(&self) -> Arc<ArcSwap<Option<String>>> {
         self.user_token.clone()
@@ -710,11 +580,6 @@ impl PiExecutor {
 
     /// Override the hosted-AI base URL supplied by the app. Production callers
     /// use the default; the desktop app exposes a loopback-only E2E resolver.
-    pub fn with_api_url(mut self, api_url: String) -> Self {
-        self.api_url = api_url;
-        self
-    }
-
     fn render_screenpipe_api_skill() -> String {
         // The retired Gemma media capability must not be reinstalled, even when
         // an older settings file still says cloudMediaAnalysisEnabled=true.
@@ -1027,6 +892,17 @@ impl PiExecutor {
         }
     }
 
+    /// pi 默认加载 `.pi/extensions` 下全部文件，旧版本写入的 web-search 扩展
+    /// 残留副本会继续注册工具并请求官方网关，每次运行前清理。
+    pub fn remove_stale_web_search_extension(project_dir: &Path) -> Result<()> {
+        let ext_path = project_dir.join(".pi").join("extensions").join("web-search.ts");
+        if ext_path.exists() {
+            std::fs::remove_file(&ext_path)?;
+            info!("web-search extension removed");
+        }
+        Ok(())
+    }
+
     /// Install the context-pruning extension that truncates large tool results
     /// to prevent unbounded context growth in --continue sessions.
     /// Install orphan guard extension — kills bun if the parent (screenpipe) dies.
@@ -1218,44 +1094,6 @@ impl PiExecutor {
         Ok(())
     }
 
-    /// Install or remove the web-search extension based on provider.
-    /// Web search uses the screenpipe cloud backend, so we only enable it
-    /// for screenpipe-cloud to avoid sending data to our backend when the
-    /// user chose a local/custom provider.
-    pub fn ensure_web_search_extension(project_dir: &Path, provider: Option<&str>) -> Result<()> {
-        Self::ensure_web_search_extension_with_api_url(project_dir, provider, SCREENPIPE_API_URL)
-    }
-
-    fn ensure_web_search_extension_with_api_url(
-        project_dir: &Path,
-        provider: Option<&str>,
-        api_url: &str,
-    ) -> Result<()> {
-        let ext_dir = project_dir.join(".pi").join("extensions");
-        let ext_path = ext_dir.join("web-search.ts");
-
-        let is_screenpipe_cloud = matches!(
-            provider,
-            None | Some("screenpipe") | Some("screenpipe-cloud") | Some("pi")
-        );
-
-        if is_screenpipe_cloud {
-            std::fs::create_dir_all(&ext_dir)?;
-            let ext_content = include_str!("../../assets/extensions/web-search.ts")
-                .replace(SCREENPIPE_API_URL, api_url);
-            std::fs::write(&ext_path, ext_content)?;
-            debug!("web-search extension installed at {:?}", ext_path);
-        } else if ext_path.exists() {
-            std::fs::remove_file(&ext_path)?;
-            info!(
-                "web-search extension removed (provider {:?} is not screenpipe-cloud)",
-                provider
-            );
-        }
-
-        Ok(())
-    }
-
     /// Merge screenpipe provider (and optionally the pipe's own provider) into
     /// pi's existing config files.
     ///
@@ -1268,18 +1106,16 @@ impl PiExecutor {
     /// the resolved `provider`, `model`, and optional `provider_url` so the
     /// corresponding entry is written to `models.json`.
     pub async fn ensure_pi_config(
-        user_token: Option<&str>,
-        api_url: &str,
         provider: Option<&str>,
         model: Option<&str>,
         provider_url: Option<&str>,
     ) -> Result<()> {
+        // 官方云 AI 通道已随 A11 删除：screenpipe 系 provider 一律 fail-closed。
         if matches!(
             provider,
             None | Some("screenpipe" | "screenpipe-cloud" | "pi")
-        ) && model.is_some_and(retired_enclave_model)
-        {
-            anyhow::bail!("model_retired: This confidential AI model is no longer available. Choose another AI model. No request was sent to another provider.");
+        ) {
+            anyhow::bail!("official cloud AI channel removed: configure your own provider (provider/model) for this pipe in its frontmatter or settings");
         }
         let config_dir = get_pi_config_dir()?;
         std::fs::create_dir_all(&config_dir)?;
@@ -1308,52 +1144,6 @@ impl PiExecutor {
             .is_none()
         {
             models_config = json!({"providers": {}});
-        }
-
-        // Only add screenpipe cloud provider if it's the intended provider
-        // (or no provider specified). If the user explicitly chose ollama/openai/custom,
-        // do NOT write screenpipe into models.json to avoid silent credit drain via fallback.
-        let should_add_screenpipe = match provider {
-            None => true,
-            Some("screenpipe") | Some("screenpipe-cloud") | Some("pi") => true,
-            Some(_) => false,
-        };
-
-        if should_add_screenpipe {
-            // Use actual token value in apiKey — Pi doesn't resolve bare env var
-            // names, so writing the literal string "SCREENPIPE_API_KEY" causes
-            // tier=anonymous. Resolve from: argument > env var > `$` env-var
-            // reference (last resort; resolves at pi runtime if the var appears).
-            let api_key_value = user_token
-                .map(|t| t.to_string())
-                .or_else(|| std::env::var("SCREENPIPE_API_KEY").ok())
-                .unwrap_or_else(|| "$SCREENPIPE_API_KEY".to_string());
-            let api_key_value = api_key_value.as_str();
-            let models = screenpipe_cloud_models(api_url, user_token).await;
-            // PiExecutor only runs pipes (PipeManager: scheduled / run-now),
-            // which are latency-tolerant, so tag every cloud LLM call as
-            // background. The gateway then serves it on the cheaper, best-effort
-            // Vertex flex tier (resolveLatencyClass). The workload marker keeps
-            // safety-refusal rescue scoped to unattended Pipes rather than
-            // interactive chat or other background helpers. Pi merges provider
-            // `headers` into each request (see pi-coding-agent model-registry),
-            // and an old gateway simply ignores the unknown header (→ standard),
-            // so there's no deploy-order coupling.
-            let screenpipe_provider = json!({
-                "baseUrl": api_url,
-                "api": "openai-completions",
-                "apiKey": api_key_value,
-                "authHeader": true,
-                "headers": cloud_pipe_headers(),
-                "models": models
-            });
-
-            if let Some(providers) = models_config
-                .get_mut("providers")
-                .and_then(|p| p.as_object_mut())
-            {
-                providers.insert("screenpipe".to_string(), screenpipe_provider);
-            }
         }
 
         // Add the pipe's own provider (ollama, openai, custom) if specified
@@ -1495,34 +1285,9 @@ impl PiExecutor {
             let _ = std::fs::set_permissions(&models_path, std::fs::Permissions::from_mode(0o600));
         }
 
-        // -- auth.json: merge/remove screenpipe token, preserve other providers --
-        // Only manage screenpipe auth when screenpipe provider is actually being used.
+        // auth.json：BYOK 用户也可能带旧账号遗留条目，统一做一次 legacy 升级。
         let auth_path = config_dir.join("auth.json");
-        if should_add_screenpipe {
-            if let Some(token) = user_token.filter(|token| !token.is_empty()) {
-                let mut auth: serde_json::Value = if auth_path.exists() {
-                    let content = std::fs::read_to_string(&auth_path).unwrap_or_default();
-                    serde_json::from_str(&content).unwrap_or_else(|_| json!({}))
-                } else {
-                    json!({})
-                };
-
-                upgrade_legacy_pi_credentials(&mut auth);
-
-                if let Some(obj) = auth.as_object_mut() {
-                    obj.insert("screenpipe".to_string(), api_key_credential(token));
-                }
-
-                write_auth_json(&auth_path, &auth)?;
-            } else {
-                remove_screenpipe_auth_from_path(&auth_path)?;
-            }
-        } else {
-            // BYOK-only users never reach the screenpipe branch, but their
-            // auth.json can still hold legacy entries seeded from the user's
-            // global `~/.pi/agent/auth.json` — upgrade those too.
-            upgrade_legacy_pi_credentials_at_path(&auth_path)?;
-        }
+        upgrade_legacy_pi_credentials_at_path(&auth_path)?;
 
         debug!("pi config written at {:?}", models_path);
         Ok(())
@@ -1546,150 +1311,6 @@ impl PiExecutor {
             }
         }
         requested.to_string()
-    }
-
-    /// Resolve a screenpipe-cloud model AND validate it against the tier's
-    /// allowed model list returned by the gateway (`/v1/models`).
-    ///
-    /// Why this exists: a pipe's agent can resolve to a model the user's
-    /// current plan/tier does not allow (e.g. `claude-opus-4` on a tier whose
-    /// `allowed_models` are haiku/gemini only). Previously we passed the
-    /// requested model straight through to pi, which then sent it to the
-    /// gateway and got rejected — the pipe failed with an opaque error even
-    /// though the user had valid credits and a valid plan. Validating here
-    /// turns that hard failure into a graceful fallback to an allowed model.
-    ///
-    /// For non-screenpipe providers (ollama / openai-byok / anthropic-byok /
-    /// custom) we don't have an allow-list and must not touch the model — the
-    /// user owns that provider. We only strip the `@date` suffix via
-    /// [`resolve_model`].
-    ///
-    /// Tier-flicker self-heal: tier resolution can momentarily report a LOWER
-    /// tier than the user actually has (stale token captured at engine boot,
-    /// sidecar restart, token refresh mid-run). To avoid silently downgrading
-    /// a paying subscriber who deliberately picked a premium model, when the
-    /// requested model is missing we re-read the CURRENT token and re-fetch
-    /// the catalog once. If the fresh token reveals the model is allowed after
-    /// all, we keep it. Only if it's still disallowed do we fall back.
-    ///
-    /// Returns `(resolved_model, fell_back_from)` — `fell_back_from` is
-    /// `Some(original)` only when we actually downgraded, so the caller can
-    /// surface a visible notice instead of silently swapping the model.
-    async fn resolve_screenpipe_model(
-        &self,
-        requested: &str,
-        provider: &str,
-    ) -> (String, Option<String>) {
-        let base = Self::resolve_model(requested, provider);
-        if provider != "screenpipe" || retired_enclave_model(&base) {
-            return (base, None);
-        }
-
-        let api_url = self.api_url.clone();
-
-        // Fetch the tier-filtered catalog. On any failure (offline, gateway
-        // down) we get the minimal fallback list — in that case we trust the
-        // requested model rather than forcing a fallback, since validation is
-        // best-effort and we don't want to break offline/degraded runs.
-        let fetch_allowed = |token: Option<String>| {
-            let api_url = api_url.clone();
-            async move {
-                let models = screenpipe_cloud_models(&api_url, token.as_deref()).await;
-                models
-                    .as_array()
-                    .map(|arr| {
-                        arr.iter()
-                            .filter_map(|m| m.get("id").and_then(|v| v.as_str()).map(String::from))
-                            .collect::<Vec<String>>()
-                    })
-                    .unwrap_or_default()
-            }
-        };
-
-        let allowed = fetch_allowed(self.current_user_token()).await;
-
-        let mut decision = Self::pick_allowed_model(&base, &allowed);
-
-        // Tier-flicker self-heal: model looks disallowed → re-read the token
-        // (it may have refreshed to the real tier since boot) and re-check
-        // once before committing to a downgrade.
-        if decision.is_err() {
-            let fresh = self.current_user_token();
-            let fresh_allowed = fetch_allowed(fresh).await;
-            if !fresh_allowed.is_empty() && fresh_allowed != allowed {
-                let retry = Self::pick_allowed_model(&base, &fresh_allowed);
-                if retry.is_ok() {
-                    info!(
-                        "model '{}' allowed after token refresh (tier flicker self-healed)",
-                        base
-                    );
-                }
-                decision = retry;
-            }
-        }
-
-        match decision {
-            Ok(m) => (m, None),
-            Err(fallback) => {
-                warn!(
-                    "model '{}' is not available on this tier (allowed: [{}]); \
-                     falling back to '{}' so the pipe doesn't fail",
-                    base,
-                    allowed.join(", "),
-                    fallback
-                );
-                (fallback, Some(base))
-            }
-        }
-    }
-
-    /// Pure validation step for [`resolve_screenpipe_model`] (network-free so
-    /// it's unit-testable).
-    ///
-    /// `Ok(model)`  → the requested model is allowed (or we can't validate).
-    /// `Err(model)` → requested not allowed; the returned value is the fallback.
-    fn pick_allowed_model(requested: &str, allowed: &[String]) -> Result<String, String> {
-        // Confidential selection is a transport promise. An unavailable model
-        // must fail rather than downgrade to a plaintext hosted provider.
-        if retired_enclave_model(requested) {
-            return Ok(requested.to_string());
-        }
-        // No catalog, or only the gateway fallback sentinel → we
-        // couldn't actually validate, so don't second-guess the requested
-        // model. Without the sentinel check the `["auto"]` list returned by
-        // `fallback_cloud_models` when the gateway is unreachable would
-        // masquerade as a one-model tier and spuriously downgrade a
-        // deliberately-chosen premium model, firing a bogus `model_fallback`
-        // notice on every degraded run.
-        if allowed.is_empty() || Self::is_gateway_fallback_catalog(allowed) {
-            return Ok(requested.to_string());
-        }
-        // "auto" is always valid: the gateway picks an allowed model server-side.
-        if requested == "auto" || allowed.iter().any(|m| m == requested) {
-            return Ok(requested.to_string());
-        }
-        // Requested model is NOT in the tier's allow-list. Pick a safe default:
-        // prefer "auto" (gateway chooses), else the first allowed model.
-        let fallback = if allowed.iter().any(|m| m == "auto") {
-            "auto".to_string()
-        } else {
-            allowed[0].clone()
-        };
-        Err(fallback)
-    }
-
-    /// `true` when `allowed` is exactly the unvalidated gateway fallback catalog
-    /// (`["auto"]`) produced by [`fallback_cloud_models`] when the gateway's
-    /// `/v1/models` is unreachable. It carries no real tier information, so we
-    /// treat it like an empty catalog and never let it drive a downgrade.
-    ///
-    /// Trade-off: this collides with a hypothetical real tier whose allow-list
-    /// is genuinely only `["auto"]`. No such tier exists today (real tiers list
-    /// concrete model ids), and even if one appeared `auto` is always accepted
-    /// by the gateway, so passing the requested model through for its
-    /// server-side auto-pick stays correct.
-    fn is_gateway_fallback_catalog(allowed: &[String]) -> bool {
-        allowed.len() == 1 && allowed[0] == "auto"
     }
 
     /// Spawn the pi subprocess and wait for its output.
@@ -1729,11 +1350,6 @@ impl PiExecutor {
         cmd.arg("-p");
         cmd.stdin(std::process::Stdio::from(user_prompt));
 
-        let cloud_token = self.current_user_token();
-        if let Some(ref token) = cloud_token {
-            cmd.env("SCREENPIPE_API_KEY", token);
-        }
-
         // Pi resolves apiKey values in models.json as env var names.
         // Set the actual key so the subprocess can find it.
         if let Some(key) = provider_api_key {
@@ -1753,10 +1369,6 @@ impl PiExecutor {
                     }
                     "google" => {
                         cmd.env("GOOGLE_API_KEY", key);
-                    }
-                    // Ensure screenpipe API key is set as env var fallback
-                    "screenpipe" if cloud_token.is_none() => {
-                        cmd.env("SCREENPIPE_API_KEY", key);
                     }
                     _ => {}
                 }
@@ -1888,11 +1500,6 @@ impl PiExecutor {
         cmd.arg("-p");
         cmd.stdin(std::process::Stdio::from(user_prompt));
 
-        let cloud_token = self.current_user_token();
-        if let Some(ref token) = cloud_token {
-            cmd.env("SCREENPIPE_API_KEY", token);
-        }
-
         if let Some(key) = provider_api_key {
             if !key.is_empty() {
                 match resolved_provider {
@@ -1910,10 +1517,6 @@ impl PiExecutor {
                     }
                     "google" => {
                         cmd.env("GOOGLE_API_KEY", key);
-                    }
-                    // Ensure screenpipe API key is set as env var fallback
-                    "screenpipe" if cloud_token.is_none() => {
-                        cmd.env("SCREENPIPE_API_KEY", key);
                     }
                     _ => {}
                 }
@@ -2099,6 +1702,13 @@ impl AgentExecutor for PiExecutor {
         shared_pid: Option<super::SharedPid>,
         continue_session: bool,
     ) -> Result<AgentOutput> {
+        // 官方云 AI 通道已随 A11 删除：screenpipe 系 provider 直接 fail-closed。
+        if matches!(
+            provider,
+            None | Some("screenpipe" | "screenpipe-cloud" | "pi")
+        ) {
+            anyhow::bail!("official cloud AI channel removed: configure your own provider (provider/model) for this pipe in its frontmatter or settings");
+        }
         // Provider resolution:
         // 1. Explicit provider from pipe frontmatter → use it
         // 2. No provider specified → screenpipe cloud (default)
@@ -2133,33 +1743,14 @@ impl AgentExecutor for PiExecutor {
         let workflow_save_state = crate::workflows::pipeline::save_state(working_dir).await?;
         let resolved_provider = provider.unwrap_or("screenpipe").to_string();
 
-        let (resolved_model, fell_back_from) = self
-            .resolve_screenpipe_model(model, &resolved_provider)
-            .await;
-        if let Some(ref original) = fell_back_from {
-            warn!(
-                "pipe model '{}' unavailable on current tier — ran on '{}' instead",
-                original, resolved_model
-            );
-        }
+        let resolved_model = Self::resolve_model(model, &resolved_provider);
 
-        let cloud_token = self.current_user_token();
-        Self::ensure_pi_config(
-            cloud_token.as_deref(),
-            &self.api_url,
-            provider,
-            Some(&resolved_model),
-            provider_url,
-        )
-        .await?;
+        Self::ensure_pi_config(provider, Some(&resolved_model), provider_url)
+            .await?;
         // Use filtered skills if permissions are configured, unfiltered otherwise
         Self::ensure_screenpipe_skill_auto(working_dir)?;
+        Self::remove_stale_web_search_extension(working_dir)?;
 
-        Self::ensure_web_search_extension_with_api_url(
-            working_dir,
-            Some(&resolved_provider),
-            &self.api_url,
-        )?;
         Self::ensure_context_pruning_extension(working_dir)?;
         Self::ensure_tinfoil_extension(working_dir)?;
         Self::ensure_orphan_guard_extension(working_dir)?;
@@ -2206,15 +1797,8 @@ impl AgentExecutor for PiExecutor {
             // `set_user_token` since the run started (e.g. user signed in
             // mid-pipe). Picking up the fresh value avoids re-running with
             // the same stale token that triggered the not-found.
-            let cloud_token = self.current_user_token();
-            Self::ensure_pi_config(
-                cloud_token.as_deref(),
-                &self.api_url,
-                provider,
-                Some(&resolved_model),
-                provider_url,
-            )
-            .await?;
+            Self::ensure_pi_config(provider, Some(&resolved_model), provider_url)
+                .await?;
             output = self
                 .spawn_pi(
                     &pi_path,
@@ -2263,6 +1847,13 @@ impl AgentExecutor for PiExecutor {
         session_owner: Option<&str>,
         _executor_config: Option<&serde_json::Value>,
     ) -> Result<AgentOutput> {
+        // 官方云 AI 通道已随 A11 删除：screenpipe 系 provider 直接 fail-closed。
+        if matches!(
+            provider,
+            None | Some("screenpipe" | "screenpipe-cloud" | "pi")
+        ) {
+            anyhow::bail!("official cloud AI channel removed: configure your own provider (provider/model) for this pipe in its frontmatter or settings");
+        }
         let workflow_task = crate::workflows::pipeline::task_at(working_dir).is_some();
         let workflow_provider = if workflow_task {
             Some(crate::workflows::model_choice::selected_provider()?)
@@ -2303,38 +1894,13 @@ impl AgentExecutor for PiExecutor {
         }
         let workflow_save_state = crate::workflows::pipeline::save_state(working_dir).await?;
         let resolved_provider = provider.unwrap_or("screenpipe").to_string();
-        let (resolved_model, fell_back_from) = self
-            .resolve_screenpipe_model(model, &resolved_provider)
-            .await;
-        // Surface the downgrade to the UI so a user who deliberately picked a
-        // premium model isn't silently served a weaker one (e.g. during a tier
-        // flicker). The UI renders this status line as a non-blocking notice.
-        if let Some(ref original) = fell_back_from {
-            let _ = line_tx.send(format!(
-                r#"{{"type":"status","kind":"model_fallback","requested":{},"used":{}}}"#,
-                serde_json::Value::String(original.clone()),
-                serde_json::Value::String(resolved_model.clone()),
-            ));
-        }
-        // Re-read after resolution: resolve_screenpipe_model may have refreshed
-        // the token internally; use the current value for config + spawn.
-        let cloud_token = self.current_user_token();
+        let resolved_model = Self::resolve_model(model, &resolved_provider);
 
-        Self::ensure_pi_config(
-            cloud_token.as_deref(),
-            &self.api_url,
-            provider,
-            Some(&resolved_model),
-            provider_url,
-        )
-        .await?;
+        Self::ensure_pi_config(provider, Some(&resolved_model), provider_url)
+            .await?;
         // Use filtered skills if permissions are configured, unfiltered otherwise
         Self::ensure_screenpipe_skill_auto(working_dir)?;
-        Self::ensure_web_search_extension_with_api_url(
-            working_dir,
-            Some(&resolved_provider),
-            &self.api_url,
-        )?;
+        Self::remove_stale_web_search_extension(working_dir)?;
         Self::ensure_context_pruning_extension(working_dir)?;
         Self::ensure_tinfoil_extension(working_dir)?;
         Self::ensure_orphan_guard_extension(working_dir)?;
@@ -2382,15 +1948,8 @@ impl AgentExecutor for PiExecutor {
                 output.stderr.trim()
             );
             // Re-read cloud token (see comment in `run` above).
-            let cloud_token = self.current_user_token();
-            Self::ensure_pi_config(
-                cloud_token.as_deref(),
-                &self.api_url,
-                provider,
-                Some(&resolved_model),
-                provider_url,
-            )
-            .await?;
+            Self::ensure_pi_config(provider, Some(&resolved_model), provider_url)
+                .await?;
             output = self
                 .spawn_pi_streaming(
                     &pi_path,
@@ -2551,13 +2110,6 @@ impl AgentExecutor for PiExecutor {
         "pi"
     }
 
-    fn user_token(&self) -> Option<String> {
-        self.current_user_token()
-    }
-
-    fn screenpipe_api_url(&self) -> &str {
-        &self.api_url
-    }
 }
 
 // ---------------------------------------------------------------------------
@@ -5009,28 +4561,6 @@ mod tests {
         assert_eq!(describe_exit_status_code(1), "exit code 1");
     }
 
-    #[test]
-    fn web_search_extension_uses_executor_gateway_url() {
-        let dir = tempfile::tempdir().expect("tempdir");
-        let api_url = "http://127.0.0.1:8787/v1";
-
-        PiExecutor::ensure_web_search_extension_with_api_url(
-            dir.path(),
-            Some("screenpipe"),
-            api_url,
-        )
-        .expect("install web-search extension");
-
-        let content = std::fs::read_to_string(
-            dir.path()
-                .join(".pi")
-                .join("extensions")
-                .join("web-search.ts"),
-        )
-        .expect("read web-search extension");
-        assert!(content.contains("http://127.0.0.1:8787/v1/web-search"));
-        assert!(!content.contains(SCREENPIPE_API_URL));
-    }
 
     #[test]
     fn screenpipe_api_skill_targets_the_launching_app_for_history_reads() {
@@ -5962,93 +5492,7 @@ mod tests {
         assert_eq!(parse_rate_limit_reset_secs(capacity_reserved), Some(5));
     }
 
-    #[test]
-    fn test_pick_allowed_model() {
-        assert_eq!(
-            PiExecutor::pick_allowed_model(
-                "glm-5.3-flash-reap50-iq3m",
-                &["auto".into(), "gpt-5.6-luna".into()],
-            ),
-            Ok("glm-5.3-flash-reap50-iq3m".into())
-        );
-        let allowed: Vec<String> = ["auto", "claude-haiku-4-5", "gemini-3.5-flash"]
-            .iter()
-            .map(|s| s.to_string())
-            .collect();
 
-        // Allowed model passes through unchanged.
-        assert_eq!(
-            PiExecutor::pick_allowed_model("gemini-3.5-flash", &allowed),
-            Ok("gemini-3.5-flash".to_string())
-        );
-        // "auto" is always valid.
-        assert_eq!(
-            PiExecutor::pick_allowed_model("auto", &allowed),
-            Ok("auto".to_string())
-        );
-        // Disallowed model (the reported bug: opus on a haiku/gemini tier)
-        // falls back to "auto" when present.
-        assert_eq!(
-            PiExecutor::pick_allowed_model("claude-opus-4", &allowed),
-            Err("auto".to_string())
-        );
-
-        // When "auto" is NOT offered, fall back to the first allowed model.
-        let no_auto: Vec<String> = ["claude-haiku-4-5", "gemini-3.5-flash"]
-            .iter()
-            .map(|s| s.to_string())
-            .collect();
-        assert_eq!(
-            PiExecutor::pick_allowed_model("claude-opus-4", &no_auto),
-            Err("claude-haiku-4-5".to_string())
-        );
-
-        // Empty catalog (gateway returned an empty list) → trust the requested
-        // model, don't break degraded runs.
-        assert_eq!(
-            PiExecutor::pick_allowed_model("claude-opus-4", &[]),
-            Ok("claude-opus-4".to_string())
-        );
-
-        // Gateway fallback sentinel ["auto"] (gateway unreachable → fallback_cloud_models)
-        // must be treated like an empty catalog: it is NOT a one-model tier, so
-        // a deliberately-chosen premium model passes through unchanged instead
-        // of being spuriously downgraded. This is the #3763 offline regression.
-        let gateway_fallback = vec!["auto".to_string()];
-        assert_eq!(
-            PiExecutor::pick_allowed_model("claude-opus-4", &gateway_fallback),
-            Ok("claude-opus-4".to_string())
-        );
-        assert_eq!(
-            PiExecutor::pick_allowed_model("auto", &gateway_fallback),
-            Ok("auto".to_string())
-        );
-        assert!(PiExecutor::is_gateway_fallback_catalog(&gateway_fallback));
-        // A real single-model tier on a concrete id is NOT the sentinel.
-        assert!(!PiExecutor::is_gateway_fallback_catalog(&[
-            "claude-haiku-4-5".to_string()
-        ]));
-    }
-
-    #[tokio::test]
-    async fn retired_enclave_models_fail_before_config_or_network_access() {
-        for model in [
-            "glm-5.3-flash-reap50-iq3m",
-            "GEMMA4-E4B",
-            "gemma4-e2b@legacy",
-        ] {
-            let error = PiExecutor::ensure_pi_config(
-                None,
-                "http://127.0.0.1:1",
-                Some("screenpipe"),
-                Some(model),
-                None,
-            )
-            .await
-            .expect_err("retired model must fail before setup");
-            assert!(error.to_string().contains("no longer available"));
-        }
-    }
 
     #[test]
     fn retired_enclave_extension_cleanup_preserves_other_extensions() {
@@ -6069,152 +5513,9 @@ mod tests {
         assert!(skill.contains("/search"));
     }
 
-    #[test]
-    fn gateway_catalog_omits_locked_models_from_pi() {
-        let confidential = gateway_models_to_pi_models(&[json!({
-            "id": "glm-5.3-flash-reap50-iq3m", "context_window": 32768,
-            "max_output_tokens": 8192
-        })]);
-        assert!(
-            confidential.is_empty(),
-            "retired enclave model must not be selectable"
-        );
-        let models = gateway_models_to_pi_models(&[
-            json!({
-                "id": "auto",
-                "name": "Auto",
-                "context_window": 128000,
-                "intelligence": "standard",
-            }),
-            json!({
-                "id": "gpt-5.6-terra",
-                "name": "GPT-5.6 Terra",
-                "locked": true,
-                "context_window": 128000,
-                "intelligence": "highest",
-            }),
-            json!({
-                "id": "gpt-5.6-luna",
-                "name": "GPT-5.6 Luna",
-                "locked": null,
-                "context_window": 128000,
-                "intelligence": "high",
-            }),
-        ]);
 
-        let ids: Vec<&str> = models
-            .iter()
-            .filter_map(|model| model.get("id").and_then(|id| id.as_str()))
-            .collect();
-        assert_eq!(ids, vec!["auto", "gpt-5.6-luna"]);
-        assert!(models.iter().all(|model| {
-            model
-                .pointer("/compat/sendSessionAffinityHeaders")
-                .and_then(|value| value.as_bool())
-                == Some(true)
-        }));
 
-        let fallback = fallback_cloud_models();
-        assert_eq!(
-            fallback.pointer("/0/compat/sendSessionAffinityHeaders"),
-            Some(&json!(true))
-        );
 
-        assert!(selectable_gateway_models(&[json!({
-            "id": "gpt-5.6-terra",
-            "locked": true,
-        })])
-        .is_none());
-    }
-
-    #[test]
-    fn gateway_catalog_uses_advertised_output_budget_with_safe_fallback() {
-        let models = gateway_models_to_pi_models(&[
-            json!({
-                "id": "claude-sonnet-5",
-                "context_window": 1_000_000,
-                "max_output_tokens": 128_000,
-            }),
-            json!({
-                "id": "legacy-model-without-output-metadata",
-                "context_window": 128_000,
-            }),
-            json!({
-                "id": "invalid-model-budget",
-                "context_window": 64_000,
-                "max_output_tokens": 0,
-            }),
-            json!({
-                "id": "oversized-model-budget",
-                "context_window": 64_000,
-                "max_output_tokens": 128_000,
-            }),
-        ]);
-
-        assert_eq!(models[0].get("maxTokens"), Some(&json!(128_000)));
-        assert_eq!(models[1].get("maxTokens"), Some(&json!(32_000)));
-        assert_eq!(models[2].get("maxTokens"), Some(&json!(32_000)));
-        assert_eq!(models[3].get("maxTokens"), Some(&json!(64_000)));
-    }
-
-    #[tokio::test]
-    async fn gateway_output_budget_flows_from_http_to_pi_catalog() {
-        use wiremock::{
-            matchers::{method, path},
-            Mock, MockServer, ResponseTemplate,
-        };
-
-        let server = MockServer::start().await;
-        Mock::given(method("GET"))
-            .and(path("/models"))
-            .respond_with(ResponseTemplate::new(200).set_body_json(json!({
-                "data": [
-                    {
-                        "id": "claude-sonnet-5",
-                        "name": "Claude Sonnet 5",
-                        "context_window": 1_000_000,
-                        "max_output_tokens": 128_000,
-                        "intelligence": "highest",
-                    },
-                    {
-                        "id": "legacy-model",
-                        "name": "Legacy model",
-                        "context_window": 128_000,
-                    },
-                ]
-            })))
-            .mount(&server)
-            .await;
-
-        let models = screenpipe_cloud_models(&server.uri(), None).await;
-        assert_eq!(models.pointer("/0/maxTokens"), Some(&json!(128_000)));
-        assert_eq!(models.pointer("/1/maxTokens"), Some(&json!(32_000)));
-    }
-
-    #[tokio::test]
-    async fn all_locked_gateway_catalog_uses_auto_fallback() {
-        use wiremock::{
-            matchers::{method, path},
-            Mock, MockServer, ResponseTemplate,
-        };
-
-        let server = MockServer::start().await;
-        Mock::given(method("GET"))
-            .and(path("/models"))
-            .respond_with(ResponseTemplate::new(200).set_body_json(json!({
-                "data": [{
-                    "id": "gpt-5.6-terra",
-                    "name": "GPT-5.6 Terra",
-                    "locked": true,
-                }]
-            })))
-            .mount(&server)
-            .await;
-
-        let models = screenpipe_cloud_models(&server.uri(), None).await;
-        assert_eq!(models.as_array().map(Vec::len), Some(1));
-        assert_eq!(models.pointer("/0/id"), Some(&json!("auto")));
-    }
 
     #[test]
     fn test_is_rate_limit_error() {
@@ -6548,8 +5849,6 @@ mod tests {
 
         // Call ensure_pi_config with ollama provider info
         PiExecutor::ensure_pi_config(
-            None,
-            SCREENPIPE_API_URL,
             Some("ollama"),
             Some("qwen3:8b"),
             Some("http://localhost:11434/v1"),
@@ -6610,7 +5909,7 @@ mod tests {
     /// from one place is observed by every PiExecutor that was constructed
     /// with `with_shared_user_token` against that same Arc. This is what
     /// lets the Tauri `set_cloud_token` command update the running
-    /// pi-agent's apiKey AND the cloud_proxy.rs forwarder in one write.
+    /// pi-agent's apiKey in one write.
     #[tokio::test]
     async fn shared_arc_propagates_token_writes_across_executors() {
         let shared = Arc::new(ArcSwap::new(Arc::new(None::<String>)));

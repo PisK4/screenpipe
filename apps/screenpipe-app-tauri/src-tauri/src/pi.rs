@@ -887,9 +887,8 @@ static REQUIRED_PI_PACKAGE_INSTALL_LOCK: std::sync::OnceLock<Mutex<()>> =
 static PI_EXTENSION_SAFE_MODE_PROJECTS: std::sync::OnceLock<std::sync::Mutex<HashSet<String>>> =
     std::sync::OnceLock::new();
 
-const MANAGED_PI_EXTENSION_FILES: [&str; 10] = [
+const MANAGED_PI_EXTENSION_FILES: [&str; 9] = [
     "answer-recovery.ts",
-    "web-search.ts",
     "mcp-bridge.ts",
     "save-artifact.ts",
     "live-views.ts",
@@ -2479,11 +2478,11 @@ fn ensure_context_pruning_extension(project_dir: &str) -> Result<(), String> {
 /// path and not the other is always a bug — and the two lists drifted once
 /// already: pi-acp shipped without `context-usage.ts` and silently lost its
 /// context breakdown while native Pi had it. Seeding from one list is what
-/// makes that class of drift impossible; only the deliberately different
-/// web-search variant stays per-branch.
+/// makes that class of drift impossible.
 fn ensure_shared_pi_extensions(project_dir: &str) -> Result<(), String> {
     let ext_dir = Path::new(project_dir).join(".pi").join("extensions");
     std::fs::create_dir_all(&ext_dir).map_err(|e| e.to_string())?;
+    remove_stale_web_search_extension(project_dir);
     std::fs::write(
         ext_dir.join("answer-recovery.ts"),
         include_str!("../assets/extensions/answer-recovery.ts"),
@@ -2507,6 +2506,19 @@ fn ensure_shared_pi_extensions(project_dir: &str) -> Result<(), String> {
     // continuing app-dependent tasks.
     ensure_connection_gate_extension(project_dir)?;
     Ok(())
+}
+
+// pi 默认加载 `.pi/extensions` 下全部文件，旧版本写入的 web-search 扩展
+// 残留副本会继续向官方网关发起请求，每次会话启动时清理。
+fn remove_stale_web_search_extension(project_dir: &str) {
+    let ext_path = Path::new(project_dir)
+        .join(".pi")
+        .join("extensions")
+        .join("web-search.ts");
+    if ext_path.exists() {
+        let _ = std::fs::remove_file(&ext_path);
+        info!("stale web-search extension removed");
+    }
 }
 
 /// The files [`ensure_shared_pi_extensions`] writes, for the parity assertion.
@@ -2550,45 +2562,6 @@ fn ensure_work_context_extension(project_dir: &str) -> Result<(), String> {
     std::fs::write(ext_dir.join("work-context.ts"),
         include_str!("../../../../packages/workflows-ui/src/context-tool.ts"))
         .map_err(|e| format!("Failed to install context tool: {}", e))
-}
-
-/// Ensure the web-search extension exists in the project's .pi/extensions directory
-/// Install or remove the web-search extension based on provider.
-/// Web search uses the screenpipe cloud backend (Gemini + Google Search),
-/// so we only enable it for screenpipe-cloud agents to avoid sending
-/// user data to our backend when they chose a local/custom provider.
-fn ensure_web_search_extension(
-    project_dir: &str,
-    _provider_config: Option<&PiProviderConfig>,
-) -> Result<(), String> {
-    let ext_path = std::path::Path::new(project_dir)
-        .join(".pi")
-        .join("extensions")
-        .join("web-search.ts");
-    if ext_path.exists() {
-        std::fs::remove_file(&ext_path)
-            .map_err(|e| format!("Failed to remove web-search extension: {}", e))?;
-        info!("Web search extension removed (no Cloud provider available)");
-    }
-    Ok(())
-}
-
-/// Install the local-proxy web-search extension for pi-acp. Writes the same
-/// `web-search.ts` slot as the cloud variant but with a body that hits the
-/// local engine's `/v1/web-search` proxy (which holds the cloud JWT) using only
-/// the local API key, so "Pi over ACP" keeps web search without the cloud JWT.
-fn ensure_web_search_local_extension(project_dir: &str) -> Result<(), String> {
-    let ext_dir = std::path::Path::new(project_dir)
-        .join(".pi")
-        .join("extensions");
-    std::fs::create_dir_all(&ext_dir)
-        .map_err(|e| format!("Failed to create extensions dir: {}", e))?;
-    let ext_path = ext_dir.join("web-search.ts");
-    let ext_content = include_str!("../assets/extensions/web-search-local.ts");
-    std::fs::write(&ext_path, ext_content)
-        .map_err(|e| format!("Failed to write local web-search extension: {}", e))?;
-    debug!("Local web search extension installed at {:?}", ext_path);
-    Ok(())
 }
 
 /// Install the MCP bridge extension. Registers proxy tools that route
@@ -3704,17 +3677,16 @@ pub(crate) fn validate_background_ai_start(
 }
 
 fn desktop_pi_gateway_origins() -> Result<Vec<url::Url>, String> {
-    [
-        crate::config::SCREENPIPE_AI_GATEWAY_URL.to_string(),
-        crate::config::screenpipe_ai_gateway_url()?,
-    ]
-    .iter()
-    .map(|endpoint| {
-        url::Url::parse(endpoint).map_err(|_| {
-            "AI_GATEWAY_CONFIG_INVALID: The AI gateway configuration is invalid.".to_string()
+    // 官方端点已随 A11 删除：只剩 e2e 构建的显式回环 override。
+    let e2e_url = crate::config::screenpipe_ai_gateway_url().ok();
+    e2e_url
+        .iter()
+        .map(|endpoint| {
+            url::Url::parse(endpoint).map_err(|_| {
+                "AI_GATEWAY_CONFIG_INVALID: The AI gateway configuration is invalid.".to_string()
+            })
         })
-    })
-    .collect()
+        .collect::<Result<Vec<_>, _>>()
 }
 
 fn pi_uses_custom_provider_compat(config: &PiProviderConfig) -> bool {
@@ -3981,42 +3953,6 @@ fn pi_legacy_registry_provider(provider: &str, url: &str) -> Result<&'static str
     })
 }
 
-/// Resolve a model name for the screenpipe provider.
-///
-/// The gateway (api.screenpipe.com) is the source of truth for model validation
-/// and supports many more models than the local hardcoded list (OpenRouter,
-/// Gemini, Anthropic, etc.). We only do lightweight normalization here
-/// (strip date suffixes) and pass through to the gateway which will reject
-/// unknown models with a proper error.
-fn resolve_screenpipe_model(requested: &str, provider: &str) -> String {
-    // Only touch screenpipe provider — other providers use their own model names
-    if provider != "screenpipe" {
-        return requested.to_string();
-    }
-
-    // Strip date suffix (@20251001 or -20251001) for cleaner model IDs
-    let base = requested.split('@').next().unwrap_or(requested);
-    let base = if base.len() > 9 && base.as_bytes()[base.len() - 9] == b'-' {
-        let suffix = &base[base.len() - 8..];
-        if suffix.chars().all(|c| c.is_ascii_digit()) {
-            &base[..base.len() - 9]
-        } else {
-            base
-        }
-    } else {
-        base
-    };
-
-    if base != requested {
-        info!(
-            "resolved model '{}' -> '{}' (stripped date suffix)",
-            requested, base
-        );
-    }
-
-    base.to_string()
-}
-
 fn resolve_chatgpt_model(requested: &str) -> String {
     let model = requested.trim();
     if model.to_ascii_lowercase().ends_with("-codex") {
@@ -4033,7 +3969,6 @@ fn resolve_chatgpt_model(requested: &str) -> String {
 
 fn resolve_pi_model(requested: &str, provider: &str) -> String {
     match provider {
-        "screenpipe" => resolve_screenpipe_model(requested, provider),
         "openai-chatgpt" => resolve_chatgpt_model(requested),
         _ => requested.to_string(),
     }
@@ -4192,11 +4127,6 @@ pub(crate) async fn pi_start_inner(
     if !use_acp {
         ensure_shared_pi_extensions(&project_dir)?;
 
-        // The cloud web-search extension is no longer installed; remove any
-        // stale copy left by an earlier version. pi-acp writes its local-proxy
-        // variant in the mutually exclusive branch below.
-        ensure_web_search_extension(&project_dir, provider_config.as_ref())?;
-
         // Ensure Pi is configured with the user's provider. 桌面 raw Pi 不写删
         // 旧 Cloud auth，避免把托管凭据当成执行许可。
         ensure_pi_config(user_token.as_deref(), provider_config.as_ref(), true).await?;
@@ -4218,13 +4148,6 @@ pub(crate) async fn pi_start_inner(
     } else if is_pi_acp {
         // Same pi as native, so the same shared extension set.
         ensure_shared_pi_extensions(&project_dir)?;
-
-        // web-search is the one deliberate difference: pi-acp uses the
-        // LOCAL-proxy variant because the cloud extension needs the
-        // screenpipe-cloud JWT (which ACP sessions never receive), while the
-        // local engine proxy at /v1/web-search injects the JWT server-side, so
-        // pi-acp keeps web search with only the local API key.
-        ensure_web_search_local_extension(&project_dir)?;
 
         // pi-acp can't pass pi's `--approve`, so rpc-mode pi would silently skip
         // the project's .pi/extensions and .pi/skills (untrusted-by-default).
@@ -9720,9 +9643,8 @@ error: InstallFailed extracting tarball"#;
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
             "../../../../specs/001-local-ai-provider-defaults/fixtures/local-ai-provider-cases.json"
         )).unwrap();
-        let default_gateway = url::Url::parse(crate::config::SCREENPIPE_AI_GATEWAY_URL).unwrap();
         let local_gateway = wiremock::MockServer::start().await;
-        let origins = vec![default_gateway, url::Url::parse(&local_gateway.uri()).unwrap()];
+        let origins = vec![url::Url::parse(&local_gateway.uri()).unwrap()];
         for scope in [super::PiStartScope::UserAgent, super::PiStartScope::LegacyBackground] {
             for provider in ["custom", "openai", "anthropic", "native-ollama"] {
                 let mut config = make_provider_config(provider, "synthetic-model");
@@ -9784,7 +9706,7 @@ error: InstallFailed extracting tarball"#;
                 .unwrap_err(), HOSTED_AGENT_WITHOUT_CONNECTION);
             config.provider.clear();
             let previous = config.url.clone();
-            config.url = crate::config::SCREENPIPE_AI_GATEWAY_URL.into();
+            config.url = "https://api.screenpipe.com/v1".into();
             assert_eq!(super::validate_pi_start_snapshot(Some(&config), &settings, &origins, scope)
                 .unwrap_err(), HOSTED_AGENT_WITHOUT_CONNECTION);
             config.url = previous;
