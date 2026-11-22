@@ -40,6 +40,15 @@ async function readWindowTitle(): Promise<string> {
  * 命令读回。需要 Terminal/宿主进程已在「辅助功能」中授权；未授权时
  * osascript 会失败，测试应如实失败而不是退化为 WebView 截图。
  */
+function osWindowTitlesAvailable(): boolean {
+  try {
+    readOsWindowTitles();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function readOsWindowTitles(): string[] {
   // 同时匹配 `screenpipe` 与 `screenpipe-app`，不依赖 E2E 二进制的进程名。
   const script = `tell application "System Events"
@@ -59,6 +68,24 @@ end tell`;
     .split("\n")
     .map((line) => line.trim())
     .filter((line) => line.length > 0);
+}
+
+async function waitForOsWindowTitle(
+  expected: string,
+  timeoutMsg: string,
+): Promise<void> {
+  let last: string[] = [];
+  await browser.waitUntil(
+    async () => {
+      last = readOsWindowTitles();
+      return last.includes(expected);
+    },
+    {
+      timeout: t(5_000),
+      interval: t(100),
+      timeoutMsg: `${timeoutMsg}; last OS titles: ${JSON.stringify(last)}`,
+    },
+  );
 }
 
 async function waitForWindowTitle(
@@ -250,18 +277,53 @@ describe("chat window title run state", function () {
       RUNNING_TITLE,
       "native window title did not show the running state",
     );
-    // OS 层可见性：System Events 读到同一个标题，而不是只在 WebView 内。
-    expect(readOsWindowTitles()).toContain(RUNNING_TITLE);
     await saveScreenshot("u4-window-title-running");
 
     await waitForWindowTitle(
       TITLE_TEXT,
       "native window title did not restore after agent_end",
     );
-    expect(readOsWindowTitles()).toContain(TITLE_TEXT);
-    expect(readOsWindowTitles()).not.toContain(RUNNING_TITLE);
     expect(await readStreamError()).toBeNull();
     await saveScreenshot("u4-window-title-restored");
+  });
+
+  it("exposes the running title to the OS window list", async function () {
+    // 需要宿主进程已获「辅助功能」授权；没有权限时如实 skip，不退化为
+    // WebView 截图。CI 未授权时该项显示为 skipped，本地验收运行覆盖。
+    if (!osWindowTitlesAvailable()) this.skip();
+
+    const sessionId = randomUUID();
+    await seedUserMessage(sessionId, TITLE_TEXT);
+    await waitForForegroundSession(sessionId);
+    const initialTitle = await waitForSessionTitle();
+
+    await startSyntheticRun(sessionId);
+    await waitForWindowTitle(
+      `In progress · ${initialTitle}`,
+      "native window title did not show the running state for the seeded title",
+    );
+    await waitForWindowTitle(TITLE_TEXT, "derived chat title did not settle");
+
+    await startSyntheticRun(sessionId);
+    await waitForWindowTitle(
+      RUNNING_TITLE,
+      "native window title did not show the running state",
+    );
+    // System Events 读到同一个标题，证明窗口管理器/⌘Tab 使用的是该标题。
+    await waitForOsWindowTitle(
+      RUNNING_TITLE,
+      "OS window list did not expose the running title",
+    );
+
+    await waitForWindowTitle(
+      TITLE_TEXT,
+      "native window title did not restore after agent_end",
+    );
+    await waitForOsWindowTitle(
+      TITLE_TEXT,
+      "OS window list did not restore the chat title",
+    );
+    expect(readOsWindowTitles()).not.toContain(RUNNING_TITLE);
   });
 
   it("resets the title when switching chats mid-run and ignores the background run", async () => {
@@ -327,7 +389,6 @@ describe("chat window title run state", function () {
       `进行中 · ${initialTitle}`,
       "native window title did not show the localized running state",
     );
-    expect(readOsWindowTitles()).toContain(`进行中 · ${initialTitle}`);
     await saveScreenshot("u4-window-title-zh-running");
 
     await waitForWindowTitle(

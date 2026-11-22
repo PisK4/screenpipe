@@ -141,11 +141,12 @@ SC-003 状态：passed（OS 层标题读回、运行中/结束恢复、切换会
 ```bash
 cd apps/screenpipe-app-tauri
 bun run test:e2e -- --spec e2e/specs/chat-window-title-run-state.spec.ts
-# exit 0；3 passing (26.5s)
+# exit 0；4 passing (33.8s)
 #   ✓ 合成运行中显示 In progress · <标题>，agent_end 恢复
+#   ✓ System Events 原生窗口列表读到运行中标题与恢复后的标题
 #   ✓ 运行中切换会话复位，后台结束不覆盖前台
 #   ✓ 中文运行中显示 进行中 · <标题>，结束后恢复
-#   三个用例均含 System Events 原生窗口标题断言
+#   无辅助功能权限时 OS 用例 skip，不退化为 WebView 截图
 
 bun run test:e2e -- --spec e2e/specs/chat-window-title-stop-recovery.spec.ts
 # exit 0；1 passing (32.6s)
