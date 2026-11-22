@@ -29,7 +29,8 @@ it("preserves saved Private and reports a failed replacement", async () => {
 it("reads legacy Private without silently replacing it and rejects corrupt choices", () => {
   expect(parseWorkflowModel(null)).toBe("intelligent");
   expect(parseWorkflowModel('{"mode":"private"}')).toBe("private");
-  for (const text of ["{", "null", '{"mode":"gpt"}']) expect(() => parseWorkflowModel(text)).toThrow();
+  expect(parseWorkflowModel('{"mode":"agent:my-agent"}')).toBe("agent:my-agent");
+  for (const text of ["{", "null", '{"mode":"gpt"}', '{"mode":"preset:my-agent"}']) expect(() => parseWorkflowModel(text)).toThrow();
 });
 it("keeps the remaining model keyboard accessible", async () => {
   render(<WorkflowModelControl preference={{ load: async () => "private", save: async () => {} }} />);

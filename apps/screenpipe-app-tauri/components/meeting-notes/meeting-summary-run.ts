@@ -15,7 +15,7 @@ interface StartMeetingSummaryRunResponse {
 }
 
 interface MeetingSummaryPipeConfig {
-  presetIds: string[];
+  agentIds: string[];
 }
 
 type LocalRequest = (path: string, init?: RequestInit) => Promise<Response>;
@@ -26,11 +26,11 @@ function responseRecord(payload: unknown): Record<string, unknown> {
     : {};
 }
 
-function pipePresetIds(payload: unknown): string[] {
+function pipeAgentIds(payload: unknown): string[] {
   const data = responseRecord(responseRecord(payload).data);
   const config = responseRecord(data.config);
-  const preset = config.preset;
-  const values = Array.isArray(preset) ? preset : [preset];
+  const agent = config.ai_agent;
+  const values = Array.isArray(agent) ? agent : [agent];
   return values.filter(
     (value): value is string =>
       typeof value === "string" && value.trim().length > 0 && value !== "auto",
@@ -51,30 +51,30 @@ export async function loadMeetingSummaryPipeConfig(
         : "meeting summary pipe is unavailable",
     );
   }
-  return { presetIds: pipePresetIds(payload) };
+  return { agentIds: pipeAgentIds(payload) };
 }
 
-export async function updateMeetingSummaryPrimaryPreset(
+export async function updateMeetingSummaryPrimaryAgent(
   input: {
     pipeSlug: string;
-    presetId: string;
-    currentPresetIds: string[];
+    agentId: string;
+    currentAgentIds: string[];
   },
   request: LocalRequest = localFetch,
 ): Promise<MeetingSummaryPipeConfig> {
-  const presetIds = [
-    input.presetId,
-    ...input.currentPresetIds
+  const agentIds = [
+    input.agentId,
+    ...input.currentAgentIds
       .slice(1)
-      .filter((presetId) => presetId !== input.presetId),
+      .filter((agentId) => agentId !== input.agentId),
   ];
-  const preset = presetIds.length === 1 ? presetIds[0] : presetIds;
+  const agent = agentIds.length === 1 ? agentIds[0] : agentIds;
   const response = await request(
     `/pipes/${encodeURIComponent(input.pipeSlug)}/config`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ preset }),
+      body: JSON.stringify({ ai_agent: agent }),
     },
   );
   const payload: unknown = await response.json();
@@ -86,7 +86,7 @@ export async function updateMeetingSummaryPrimaryPreset(
         : "meeting summary model did not save",
     );
   }
-  return { presetIds };
+  return { agentIds };
 }
 
 export async function startMeetingSummaryRun(

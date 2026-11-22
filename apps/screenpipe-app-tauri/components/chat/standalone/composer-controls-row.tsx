@@ -11,7 +11,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { AIPresetsSelector } from "@/components/rewind/ai-presets-selector";
+import { AgentsSelector } from "@/components/rewind/agents-selector";
 import { AcpConfigSelector } from "@/components/chat/standalone/acp-config-selector";
 import { AcpPermissionSelector } from "@/components/chat/standalone/acp-permission-selector";
 import {
@@ -61,14 +61,14 @@ export function ComposerControlsRow({
   const ui = useGT();
   const privateVerification = usePrivateModelVerification({
     sessionId: modelControls.currentQueueSessionId,
-    preset: modelControls.activePreset,
+    agent: modelControls.activeAgent,
   });
-  // ACP presets drive their adapter-advertised model/effort settings. Every
+  // ACP agents drive their adapter-advertised model/effort settings. Every
   // other provider runs through Pi and embeds its thinking level in the native
-  // preset/model popover below.
-  const isAcp = modelControls.activePreset?.provider === "acp";
-  const acpAgentId = modelControls.activePreset?.acpAgent?.id ?? null;
-  // Owned here rather than inside the preset popover: the popover unmounts on
+  // agent/model popover below.
+  const isAcp = modelControls.activeAgent?.provider === "acp";
+  const acpAgentId = modelControls.activeAgent?.acpAgent?.id ?? null;
+  // Owned here rather than inside the agent popover: the popover unmounts on
   // close, and the level (plus any change waiting for a reply to finish) must
   // survive that.
   const thinkingLevel = useThinkingLevel({
@@ -156,13 +156,13 @@ export function ComposerControlsRow({
         <AcpPermissionSelector
           sessionId={modelControls.currentQueueSessionId}
           agentId={acpAgentId}
-          activePreset={modelControls.activePreset}
+          activeAgent={modelControls.activeAgent}
           onPersistDefault={modelControls.onAcpConfigDefault}
         />
       )}
       <ComposerWorktreeToggle codingWorkspace={codingWorkspace} />
       <ActiveFilterLabels filters={filters} />
-      <AIPresetsSelector
+      <AgentsSelector
         compact
         showModelOnly
         providerIconOnly={isAcp}
@@ -174,13 +174,13 @@ export function ComposerControlsRow({
           "h-8 rounded-md border border-transparent bg-transparent text-xs text-muted-foreground shadow-none transition-colors duration-150 hover:border-border hover:bg-muted/50 hover:text-foreground focus-visible:ring-1 focus-visible:ring-signal focus-visible:ring-offset-1 motion-reduce:transition-none",
           isAcp ? "w-8 justify-center p-0" : "px-2",
         )}
-        onPresetSaved={modelControls.onPresetSaved}
-        controlledPresetId={modelControls.activePreset?.id ?? null}
-        onControlledSelect={(preset) => {
-          if (!preset) return;
-          modelControls.onSelectPreset(preset);
+        onAgentSaved={modelControls.onAgentSaved}
+        controlledAgentId={modelControls.activeAgent?.id ?? null}
+        onControlledSelect={(agent) => {
+          if (!agent) return;
+          modelControls.onSelectAgent(agent);
           if (!modelControls.activePipeExecution) {
-            void modelControls.onPresetSaved(preset);
+            void modelControls.onAgentSaved(agent);
           }
         }}
         popoverFooter={
@@ -192,16 +192,16 @@ export function ComposerControlsRow({
           ) : undefined
         }
       />
-      {/* ACP presets keep their advertised model and effort in one config
-          popover. Native providers already render effort inside the preset
+      {/* ACP agents keep their advertised model and effort in one config
+          popover. Native providers already render effort inside the agent
           popover above, so neither path needs a second gauge trigger. Gated on
-          the active preset (not stale session config) so switching away from
+          the active agent (not stale session config) so switching away from
           ACP hides its controls immediately instead of waiting for teardown. */}
       {isAcp && (
         <AcpConfigSelector
           sessionId={modelControls.currentQueueSessionId}
           agentId={acpAgentId}
-          activePreset={modelControls.activePreset}
+          activeAgent={modelControls.activeAgent}
           onPersistDefault={modelControls.onAcpConfigDefault}
           onReauthenticate={modelControls.onReauthenticate}
           hideModeControl

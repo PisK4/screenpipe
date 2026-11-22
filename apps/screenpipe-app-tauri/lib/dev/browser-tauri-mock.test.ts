@@ -6,12 +6,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { emit } from "@tauri-apps/api/event";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import {
-  ACTIVE_AI_PRESET_STORAGE_KEY,
-  resolveActiveAiPreset,
-} from "@/lib/active-ai-preset";
-import { resolvePresetConnection } from "@/lib/ai/resolve-connection";
+  ACTIVE_AI_AGENT_STORAGE_KEY,
+  resolveActiveAiAgent,
+} from "@/lib/active-agent";
+import { resolveAgentConnection } from "@/lib/ai/resolve-connection";
 import { dailySummaryCacheKey } from "@/components/rewind/timeline/daily-summary";
-import type { AIConnection, AIPreset } from "@/lib/utils/tauri";
+import type { AIConnection, AIAgent } from "@/lib/utils/tauri";
 import { commands } from "@/lib/utils/tauri";
 import {
   __testing as agentBusTesting,
@@ -101,19 +101,19 @@ describe("browser provider scenarios", () => {
     expect(settings.ocrEngine).toBeDefined();
     expect(settings.user).toBeDefined();
 
-    const presets = settings.aiPresets as AIPreset[];
+    const agents = settings.aiAgents as AIAgent[];
     const connections = settings.aiConnections as AIConnection[];
-    expect(presets).toHaveLength(1);
+    expect(agents).toHaveLength(1);
     expect(connections).toHaveLength(1);
 
-    const preset = presets[0];
+    const agent = agents[0];
     const connection = connections[0];
-    expect(preset.connectionId).toBe(connection.id);
-    expect(preset.model).toBe(connection.models?.[0]?.id);
+    expect(agent.connectionId).toBe(connection.id);
+    expect(agent.model).toBe(connection.models?.[0]?.id);
     expect(connection.endpoint).toBe("https://provider.example.invalid/v1");
     expect(connection.apiKey).toBe("");
     // 用生产 resolver 校验形状，不在 mock 里复制规则。
-    expect(resolvePresetConnection(preset, connections)).toMatchObject({
+    expect(resolveAgentConnection(agent, connections)).toMatchObject({
       ok: true,
     });
   });
@@ -163,18 +163,18 @@ describe("browser provider scenarios", () => {
     });
   });
 
-  it("none 使用未配置默认项且不写 active preset", async () => {
+  it("none 使用未配置默认项且不写 active agent", async () => {
     const invoke = createBrowserIpcMock({
       mode: "mock",
       apiPort: 3030,
       providerScenario: "none",
     });
     const { settings } = await loadSeededSettings(invoke);
-    const presets = settings.aiPresets as AIPreset[];
+    const agents = settings.aiAgents as AIAgent[];
 
-    expect(presets[0]).toMatchObject({ provider: "custom", url: "", model: "" });
+    expect(agents[0]).toMatchObject({ provider: "custom", url: "", model: "" });
     expect(settings.aiConnections).toEqual([]);
-    expect(window.localStorage.getItem(ACTIVE_AI_PRESET_STORAGE_KEY)).toBeNull();
+    expect(window.localStorage.getItem(ACTIVE_AI_AGENT_STORAGE_KEY)).toBeNull();
   });
 
   it("legacy-cloud 带旧 Cloud 输入但没有真实凭据", async () => {
@@ -184,32 +184,32 @@ describe("browser provider scenarios", () => {
       providerScenario: "legacy-cloud",
     });
     const { settings } = await loadSeededSettings(invoke);
-    const presets = settings.aiPresets as AIPreset[];
+    const agents = settings.aiAgents as AIAgent[];
 
-    expect(presets[0]).toMatchObject({
+    expect(agents[0]).toMatchObject({
       provider: "screenpipe-cloud",
       model: "auto",
       apiKey: null,
     });
-    expect(window.localStorage.getItem(ACTIVE_AI_PRESET_STORAGE_KEY)).toBe(
-      presets[0].id,
+    expect(window.localStorage.getItem(ACTIVE_AI_AGENT_STORAGE_KEY)).toBe(
+      agents[0].id,
     );
   });
 
-  it("stale-preset 保留对照项，失效 active ID 解析为 null", async () => {
+  it("stale-agent 保留对照项，失效 active ID 解析为 null", async () => {
     const invoke = createBrowserIpcMock({
       mode: "mock",
       apiPort: 3030,
-      providerScenario: "stale-preset",
+      providerScenario: "stale-agent",
     });
     const { settings } = await loadSeededSettings(invoke);
-    const presets = settings.aiPresets as AIPreset[];
-    const activeId = window.localStorage.getItem(ACTIVE_AI_PRESET_STORAGE_KEY);
+    const agents = settings.aiAgents as AIAgent[];
+    const activeId = window.localStorage.getItem(ACTIVE_AI_AGENT_STORAGE_KEY);
 
-    expect(activeId).toBe("browser-dev-stale-preset");
-    expect(presets.length).toBeGreaterThan(0);
+    expect(activeId).toBe("browser-dev-stale-agent");
+    expect(agents.length).toBeGreaterThan(0);
     // 生产 resolver 的失效语义：显式但查不到的 ID 不回退。
-    expect(resolveActiveAiPreset(presets, activeId)).toBeNull();
+    expect(resolveActiveAiAgent(agents, activeId)).toBeNull();
   });
 
   it("有效场景写入当日摘要 cache 精确键", async () => {
@@ -227,7 +227,7 @@ describe("browser provider scenarios", () => {
 
   it("pagehide 普通卸载恢复原值，BFCache 保留场景状态", async () => {
     window.localStorage.setItem(
-      ACTIVE_AI_PRESET_STORAGE_KEY,
+      ACTIVE_AI_AGENT_STORAGE_KEY,
       "previous-selection",
     );
     createBrowserIpcMock({
@@ -236,21 +236,21 @@ describe("browser provider scenarios", () => {
       providerScenario: "valid-local",
     });
 
-    expect(window.localStorage.getItem(ACTIVE_AI_PRESET_STORAGE_KEY)).toBe(
-      "browser-dev-local-preset",
+    expect(window.localStorage.getItem(ACTIVE_AI_AGENT_STORAGE_KEY)).toBe(
+      "browser-dev-local-agent",
     );
 
     // BFCache 保留的文档继续使用场景状态。
     const persisted = new Event("pagehide") as Event & { persisted?: boolean };
     Object.defineProperty(persisted, "persisted", { value: true });
     window.dispatchEvent(persisted);
-    expect(window.localStorage.getItem(ACTIVE_AI_PRESET_STORAGE_KEY)).toBe(
-      "browser-dev-local-preset",
+    expect(window.localStorage.getItem(ACTIVE_AI_AGENT_STORAGE_KEY)).toBe(
+      "browser-dev-local-agent",
     );
 
     // 真正卸载时恢复原值。
     window.dispatchEvent(new Event("pagehide"));
-    expect(window.localStorage.getItem(ACTIVE_AI_PRESET_STORAGE_KEY)).toBe(
+    expect(window.localStorage.getItem(ACTIVE_AI_AGENT_STORAGE_KEY)).toBe(
       "previous-selection",
     );
   });
@@ -261,13 +261,13 @@ describe("browser provider scenarios", () => {
       apiPort: 3030,
       providerScenario: "valid-local",
     });
-    expect(window.localStorage.getItem(ACTIVE_AI_PRESET_STORAGE_KEY)).toBe(
-      "browser-dev-local-preset",
+    expect(window.localStorage.getItem(ACTIVE_AI_AGENT_STORAGE_KEY)).toBe(
+      "browser-dev-local-agent",
     );
 
     window.dispatchEvent(new Event("pagehide"));
     expect(
-      window.localStorage.getItem(ACTIVE_AI_PRESET_STORAGE_KEY),
+      window.localStorage.getItem(ACTIVE_AI_AGENT_STORAGE_KEY),
     ).toBeNull();
   });
 
@@ -299,7 +299,7 @@ describe("browser provider scenarios", () => {
     async (failure) => {
       const now = new Date(2026, 10, 19);
       const summaryKey = dailySummaryCacheKey(now);
-      window.localStorage.setItem(ACTIVE_AI_PRESET_STORAGE_KEY, "original-choice");
+      window.localStorage.setItem(ACTIVE_AI_AGENT_STORAGE_KEY, "original-choice");
       window.localStorage.setItem(summaryKey, "original-summary");
       window.localStorage.setItem("unrelated-key", "keep-me");
       const onNotice = vi.fn();
@@ -317,7 +317,7 @@ describe("browser provider scenarios", () => {
       await installed.ready;
       read?.mockRestore();
       write?.mockRestore();
-      expect(window.localStorage.getItem(ACTIVE_AI_PRESET_STORAGE_KEY)).toBe("original-choice");
+      expect(window.localStorage.getItem(ACTIVE_AI_AGENT_STORAGE_KEY)).toBe("original-choice");
       expect(window.localStorage.getItem(summaryKey)).toBe("original-summary");
       expect(onNotice).toHaveBeenCalledWith(expect.stringContaining("浏览器存储不可用"));
 
@@ -326,7 +326,7 @@ describe("browser provider scenarios", () => {
       installed.restore();
       expect(restoredWrite).not.toHaveBeenCalled();
       expect(restoredDelete).not.toHaveBeenCalled();
-      expect(window.localStorage.getItem(ACTIVE_AI_PRESET_STORAGE_KEY)).toBe("original-choice");
+      expect(window.localStorage.getItem(ACTIVE_AI_AGENT_STORAGE_KEY)).toBe("original-choice");
       expect(window.localStorage.getItem(summaryKey)).toBe("original-summary");
       expect(window.localStorage.getItem("unrelated-key")).toBe("keep-me");
     },
@@ -376,29 +376,29 @@ describe("browser provider storage lifecycle", () => {
   });
 
   it.each(["previous-selection", "stale-selection", "", null])("none 暂时移除旧选择 %j 并精确归还", async (original) => {
-    if (original !== null) window.localStorage.setItem(ACTIVE_AI_PRESET_STORAGE_KEY, original);
+    if (original !== null) window.localStorage.setItem(ACTIVE_AI_AGENT_STORAGE_KEY, original);
     const lease = install("none");
     await lease.ready;
-    expect(window.localStorage.getItem(ACTIVE_AI_PRESET_STORAGE_KEY)).toBeNull();
+    expect(window.localStorage.getItem(ACTIVE_AI_AGENT_STORAGE_KEY)).toBeNull();
     expect(window.localStorage.getItem("unrelated-key")).toBe("keep-me");
     window.dispatchEvent(new Event("pagehide"));
-    expect(window.localStorage.getItem(ACTIVE_AI_PRESET_STORAGE_KEY)).toBe(original);
-    window.localStorage.setItem(ACTIVE_AI_PRESET_STORAGE_KEY, "new-owner-choice");
+    expect(window.localStorage.getItem(ACTIVE_AI_AGENT_STORAGE_KEY)).toBe(original);
+    window.localStorage.setItem(ACTIVE_AI_AGENT_STORAGE_KEY, "new-owner-choice");
     lease.restore();
-    expect(window.localStorage.getItem(ACTIVE_AI_PRESET_STORAGE_KEY)).toBe("new-owner-choice");
+    expect(window.localStorage.getItem(ACTIVE_AI_AGENT_STORAGE_KEY)).toBe("new-owner-choice");
   });
 
   it.each(["pagehide", "restore"])("%s 早于 ready，原值和缺失状态均不被迟到写入", async (method) => {
     for (const original of ["previous-summary", null]) {
       if (original === null) window.localStorage.removeItem(summaryKey);
       else window.localStorage.setItem(summaryKey, original);
-      window.localStorage.setItem(ACTIVE_AI_PRESET_STORAGE_KEY, "previous-selection");
+      window.localStorage.setItem(ACTIVE_AI_AGENT_STORAGE_KEY, "previous-selection");
       const lease = install("valid-local");
       if (method === "pagehide") window.dispatchEvent(new Event("pagehide"));
       else lease.restore();
       await lease.ready;
       expect(window.localStorage.getItem(summaryKey)).toBe(original);
-      expect(window.localStorage.getItem(ACTIVE_AI_PRESET_STORAGE_KEY)).toBe("previous-selection");
+      expect(window.localStorage.getItem(ACTIVE_AI_AGENT_STORAGE_KEY)).toBe("previous-selection");
       expect(window.localStorage.getItem("unrelated-key")).toBe("keep-me");
     }
   });
@@ -410,14 +410,14 @@ describe("browser provider storage lifecycle", () => {
     const next = install("legacy-cloud");
     await Promise.all([old.ready, next.ready]);
     expect(window.localStorage.getItem(summaryKey)).toBe("new-owner-summary");
-    expect(window.localStorage.getItem(ACTIVE_AI_PRESET_STORAGE_KEY)).toBe("browser-dev-legacy-cloud");
+    expect(window.localStorage.getItem(ACTIVE_AI_AGENT_STORAGE_KEY)).toBe("browser-dev-legacy-cloud");
     old.restore();
     expect(window.localStorage.getItem(summaryKey)).toBe("new-owner-summary");
-    expect(window.localStorage.getItem(ACTIVE_AI_PRESET_STORAGE_KEY)).toBe("browser-dev-legacy-cloud");
+    expect(window.localStorage.getItem(ACTIVE_AI_AGENT_STORAGE_KEY)).toBe("browser-dev-legacy-cloud");
   });
 
   it.each(["original-summary", null])("BFCache 早于 ready 继续初始化，最终恢复 %j", async (original) => {
-    window.localStorage.setItem(ACTIVE_AI_PRESET_STORAGE_KEY, "original-choice");
+    window.localStorage.setItem(ACTIVE_AI_AGENT_STORAGE_KEY, "original-choice");
     if (original !== null) window.localStorage.setItem(summaryKey, original);
     const lease = install("valid-local");
     const event = new Event("pagehide");
@@ -425,15 +425,15 @@ describe("browser provider storage lifecycle", () => {
     window.dispatchEvent(event);
     await lease.ready;
     expect(window.localStorage.getItem(summaryKey)).toContain("浏览器模拟");
-    expect(window.localStorage.getItem(ACTIVE_AI_PRESET_STORAGE_KEY)).toBe("browser-dev-local-preset");
+    expect(window.localStorage.getItem(ACTIVE_AI_AGENT_STORAGE_KEY)).toBe("browser-dev-local-agent");
     window.dispatchEvent(new Event("pagehide"));
     expect(window.localStorage.getItem(summaryKey)).toBe(original);
-    expect(window.localStorage.getItem(ACTIVE_AI_PRESET_STORAGE_KEY)).toBe("original-choice");
+    expect(window.localStorage.getItem(ACTIVE_AI_AGENT_STORAGE_KEY)).toBe("original-choice");
     expect(window.localStorage.getItem("unrelated-key")).toBe("keep-me");
   });
 
   it.each(["read", "remove"])("none 的 %s 失败不取得恢复所有权", async (failure) => {
-    window.localStorage.setItem(ACTIVE_AI_PRESET_STORAGE_KEY, "original-choice");
+    window.localStorage.setItem(ACTIVE_AI_AGENT_STORAGE_KEY, "original-choice");
     const onNotice = vi.fn();
     const remove = vi.spyOn(Storage.prototype, "removeItem");
     const write = vi.spyOn(Storage.prototype, "setItem");
@@ -449,13 +449,13 @@ describe("browser provider storage lifecycle", () => {
     lease.restore();
     expect(restoredRemove).not.toHaveBeenCalled();
     expect(write).not.toHaveBeenCalled();
-    expect(window.localStorage.getItem(ACTIVE_AI_PRESET_STORAGE_KEY)).toBe("original-choice");
+    expect(window.localStorage.getItem(ACTIVE_AI_AGENT_STORAGE_KEY)).toBe("original-choice");
     expect(window.localStorage.getItem("unrelated-key")).toBe("keep-me");
   });
 
   it.each([true, false])("恢复存储失败明确提示，重复恢复不重试或覆盖新值（原值存在=%s）", async (existed) => {
     if (existed) {
-      window.localStorage.setItem(ACTIVE_AI_PRESET_STORAGE_KEY, "original-choice");
+      window.localStorage.setItem(ACTIVE_AI_AGENT_STORAGE_KEY, "original-choice");
       window.localStorage.setItem(summaryKey, "original-summary");
     }
     const onNotice = vi.fn();
@@ -465,10 +465,10 @@ describe("browser provider storage lifecycle", () => {
     lease.restore();
     expect(onNotice).toHaveBeenCalledWith(expect.stringContaining("浏览器存储恢复失败"));
     fault.mockRestore();
-    window.localStorage.setItem(ACTIVE_AI_PRESET_STORAGE_KEY, "new-choice");
+    window.localStorage.setItem(ACTIVE_AI_AGENT_STORAGE_KEY, "new-choice");
     window.localStorage.setItem(summaryKey, "new-summary");
     lease.restore();
-    expect(window.localStorage.getItem(ACTIVE_AI_PRESET_STORAGE_KEY)).toBe("new-choice");
+    expect(window.localStorage.getItem(ACTIVE_AI_AGENT_STORAGE_KEY)).toBe("new-choice");
     expect(window.localStorage.getItem(summaryKey)).toBe("new-summary");
     expect(window.localStorage.getItem("unrelated-key")).toBe("keep-me");
   });

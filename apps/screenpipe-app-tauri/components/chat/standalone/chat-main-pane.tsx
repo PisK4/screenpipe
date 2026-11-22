@@ -51,7 +51,7 @@ interface ChatMainPaneProps {
   isLoading: boolean;
   isStreaming: boolean;
   disabledReason: string | null;
-  hasPresets: boolean;
+  hasAgents: boolean;
   hasValidModel: boolean | "" | undefined;
   needsConnectionRepair: boolean;
   onOpenSettings: () => void | Promise<void>;
@@ -88,7 +88,7 @@ export function ChatMainPane({
   isLoading,
   isStreaming,
   disabledReason,
-  hasPresets,
+  hasAgents,
   hasValidModel,
   needsConnectionRepair,
   onOpenSettings,
@@ -139,7 +139,7 @@ export function ChatMainPane({
     !activePipeExecution &&
     !isLoading &&
     !isStreaming &&
-    hasPresets &&
+    hasAgents &&
     hasValidModel ? (
       <SummaryCards {...summaryCardsProps} />
     ) : null;
@@ -226,7 +226,7 @@ export function ChatMainPane({
               !isLoading &&
               !isStreaming &&
               disabledReason &&
-              (!hasPresets || !hasValidModel || needsConnectionRepair) && (
+              (!hasAgents || !hasValidModel || needsConnectionRepair) && (
                 <div
                   data-testid="chat-ai-repair-state"
                   className="relative flex flex-col items-center justify-center py-12 space-y-4"
@@ -236,8 +236,8 @@ export function ChatMainPane({
                   </div>
                   <div className="text-center space-y-2">
                     <h3 className="font-semibold tracking-tight">
-                      {!hasPresets
-                        ? ui("No AI Presets")
+                      {!hasAgents
+                        ? ui("No AI Agents")
                         : needsConnectionRepair
                           ? ui("Setup Required")
                           : !hasValidModel
@@ -246,7 +246,7 @@ export function ChatMainPane({
                     </h3>
                     <p className="text-sm text-muted-foreground max-w-sm">
                       {needsConnectionRepair
-                        ? ui("Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.")
+                        ? ui("Screenpipe Cloud is no longer available. Select an AI connection to repair this agent.")
                         : disabledReason}
                     </p>
                   </div>

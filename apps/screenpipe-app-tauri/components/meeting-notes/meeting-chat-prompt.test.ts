@@ -16,7 +16,7 @@ vi.mock("@/lib/events/bus", () => ({
   registerForeground: vi.fn(),
 }));
 vi.mock("@/lib/model-metadata", () => ({
-  applyResolvedModelLimits: (preset: unknown) => preset,
+  applyResolvedModelLimits: (agent: unknown) => agent,
 }));
 
 const { buildMeetingChatPrompt } = await import("./use-meeting-chat");

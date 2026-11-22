@@ -1495,7 +1495,7 @@ async piAbortActive(sessionId: string | null) : Promise<Result<null, string>> {
 },
 /**
  * Whether launching this agent will trigger a first-run package install (a
- * slow, silent-looking wait). The preset editor uses this to show an
+ * slow, silent-looking wait). The agent editor uses this to show an
  * "Installing <agent>…" hint instead of a bare "loading…" label. Cheap cache
  * stat; false for binary/cached agents.
  */
@@ -1535,7 +1535,7 @@ async piAcpExternalLogin(agentId: string) : Promise<Result<null, string>> {
  * chat: spawn the hidden runtime, let it initialize and create a session,
  * capture the acp_session_config event, and tear everything down. Returns
  * the raw event JSON. Fails soft with the adapter's error message (e.g.
- * sign-in required) so the preset editor can show it as a hint.
+ * sign-in required) so the agent editor can show it as a hint.
  */
 async piAcpProbeAgent(agent: AcpAgentConfig) : Promise<Result<string, string>> {
     try {
@@ -1754,7 +1754,7 @@ async piRequestState(sessionId: string) : Promise<Result<null, string>> {
  * glued-transcript workaround.
  *
  * Pi's RPC `set_model` is the right path for provider+model changes only. If
- * other preset fields change (url, apiKey, maxTokens, systemPrompt) the
+ * other agent fields change (url, apiKey, maxTokens, systemPrompt) the
  * caller should fall back to `pi_update_config` which does a full restart
  * because those are spawn-time args baked into models.json / CLI flags.
  */
@@ -2358,7 +2358,7 @@ async setCloudMediaAnalysisSkill(enabled: boolean) : Promise<Result<null, string
  * users who signed in AFTER the engine started would stay on the
  * gateway's anonymous tier (allowed_models = haiku/gemini only) on
  * every pipe run, surfacing as `403 "model_not_allowed"` for any
- * Sonnet/Opus preset even with an active Pro subscription. Logout +
+ * Sonnet/Opus agent even with an active Pro subscription. Logout +
  * log-in from the webview alone does NOT restart the sidecar, which
  * is why the previous user-facing workaround was "fully quit the
  * app from the tray."
@@ -2822,9 +2822,14 @@ export const MAX_SCREENSHOT_FRAME_RATE = 2147483647 as const;
 
 /** user-defined types **/
 
+export type AIAgent = { id: string; prompt: string; provider?: string | null; acpAgent?: AcpAgentAgentConfig | null; url?: string; model?: string; defaultAgent: boolean; apiKey: string | null; maxContextChars: number; maxTokens?: number;
+/**
+ * 绑定的 AI 连接 ID；迁移后每个可执行 agent 都指向一条连接。
+ */
+connectionId?: string | null }
 /**
  * 用户自带的模型连接：端点、协议、凭据与模型目录一起持久化。
- * preset 只保存 `connection_id` 引用，不再持有机密。
+ * agent 只保存 `connection_id` 引用，不再持有机密。
  */
 export type AIConnection = { id: string; name?: string; vendor?: string;
 /**
@@ -2839,11 +2844,30 @@ export type AIConnectionProtocol = "openai-completions" | "openai-codex-response
  * 连接内的一条模型目录记录。`source` 为 `manual` 或 `discovered`。
  */
 export type AIModelEntry = { id: string; enabled?: boolean; maxTokens?: number | null; maxContextChars?: number | null; supportsImages?: boolean | null; source?: string }
-export type AIPreset = { id: string; prompt: string; provider?: string | null; acpAgent?: AcpAgentPresetConfig | null; url?: string; model?: string; defaultPreset: boolean; apiKey: string | null; maxContextChars: number; maxTokens?: number;
+export type AcpAgentAgentConfig = { id: string; command?: string | null; args?: string[];
 /**
- * 绑定的 AI 连接 ID；迁移后每个可执行 preset 都指向一条连接。
+ * Keys with empty values inherit from the desktop process environment.
  */
-connectionId?: string | null }
+env?: { [key in string]: string };
+/**
+ * Default session config option values (option id -> value id), applied
+ * after every session/new. Options the adapter no longer advertises are
+ * ignored at apply time.
+ */
+config?: { [key in string]: string };
+/**
+ * Default session mode id, applied after every session/new.
+ */
+modeId?: string | null;
+/**
+ * Screenpipe-owned ACP permission response policy (`ask` or `allow-all`).
+ */
+approvalMode?: string | null;
+/**
+ * Send this agent's model calls through Screenpipe Cloud. `None` keeps
+ * agents saved before this choice on the agent's own provider account.
+ */
+useScreenpipeCloud?: boolean | null }
 export type AcpAgentConfig = {
 /**
  * Registry id (for example `codex-acp`) or `custom`.
@@ -2883,41 +2907,17 @@ approvalMode?: string | null;
  * Send the agent's model calls through Screenpipe Cloud instead of the
  * user's own provider account. Only honoured for agents whose catalog
  * entry declares `cloudRouting`; a closed agent (Cursor, Copilot) talks to
- * its own service and ignores this. `None` means the preset predates the
+ * its own service and ignores this. `None` means the agent predates the
  * choice, which keeps the agent on its own account.
  */
 useScreenpipeCloud?: boolean | null }
 /**
  * Whether a built-in agent's CLI is installed on this computer. Binary agents
  * (OpenCode, Cursor, Kimi) require the user to install the CLI; npx agents run
- * via the bundled bun and are always available. The preset editor uses this to
+ * via the bundled bun and are always available. The agent editor uses this to
  * gate saving and to show an install prompt instead of a cryptic spawn error.
  */
 export type AcpAgentInstallStatus = { requiresInstall: boolean; installed: boolean; command: string | null; installUrl: string | null; canInstallAutomatically: boolean }
-export type AcpAgentPresetConfig = { id: string; command?: string | null; args?: string[];
-/**
- * Keys with empty values inherit from the desktop process environment.
- */
-env?: { [key in string]: string };
-/**
- * Default session config option values (option id -> value id), applied
- * after every session/new. Options the adapter no longer advertises are
- * ignored at apply time.
- */
-config?: { [key in string]: string };
-/**
- * Default session mode id, applied after every session/new.
- */
-modeId?: string | null;
-/**
- * Screenpipe-owned ACP permission response policy (`ask` or `allow-all`).
- */
-approvalMode?: string | null;
-/**
- * Send this agent's model calls through Screenpipe Cloud. `None` keeps
- * presets saved before this choice on the agent's own provider account.
- */
-useScreenpipeCloud?: boolean | null }
 export type ActivityHistoryCoverage = { start: string; end: string }
 export type ActivityHistoryEntry = { id: string; kind: string; meeting_id: number | null; start_at: string; end_at: string; title: string; summary: string; evidence: ActivityHistoryEvidence[] }
 export type ActivityHistoryEvidence = { kind: string; at: string; frame_id: number | null; meeting_id: number | null; app_name: string | null; label: string }
@@ -3203,7 +3203,7 @@ maxTokens?: number;
  */
 maxContextChars?: number | null;
 /**
- * Optional system prompt from AI preset (appended to Pi's built-in system prompt)
+ * Optional system prompt from AI agent (appended to Pi's built-in system prompt)
  */
 systemPrompt?: string | null;
 /**
@@ -3926,9 +3926,9 @@ listenOnLan?: boolean }) &
  * that the Rust struct doesn't know about. Without this, `save()` would
  * serialize only known fields and silently wipe frontend-only data.
  */
-({ [key in string]: null | boolean | number | string | JsonValue[] | { [key in string]: JsonValue } }) & { aiPresets: AIPreset[];
+({ [key in string]: null | boolean | number | string | JsonValue[] | { [key in string]: JsonValue } }) & { aiAgents?: AIAgent[];
 /**
- * 用户自带的 AI 连接集合。模型目录嵌套在连接内，preset 通过
+ * 用户自带的 AI 连接集合。模型目录嵌套在连接内，agent 通过
  * `connectionId` 引用；Rust 只负责结构反序列化与不丢字段。
  */
 aiConnections: AIConnection[]; isLoading: boolean;

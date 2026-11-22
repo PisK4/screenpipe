@@ -3,7 +3,7 @@
 "use client";
 
 import { isHostedScreenpipeProvider } from "@/lib/chat/provider-errors";
-import type { AIPreset } from "@/lib/utils/tauri";
+import type { AIAgent } from "@/lib/utils/tauri";
 
 /**
  * “Switch to default” 的落点：只接受用户可执行的连接。
@@ -13,21 +13,21 @@ import type { AIPreset } from "@/lib/utils/tauri";
  * 引导用户去设置，不能把消息重发到原 ACP 或其他未选择的连接。
  */
 export function resolveAcpSwitchTarget(
-  presets: readonly AIPreset[],
-): AIPreset | null {
-  const usable = (preset: AIPreset) =>
-    preset.provider !== "acp" &&
-    !isHostedScreenpipeProvider(preset.provider) &&
-    Boolean(preset.model && preset.model.trim() !== "");
+  agents: readonly AIAgent[],
+): AIAgent | null {
+  const usable = (agent: AIAgent) =>
+    agent.provider !== "acp" &&
+    !isHostedScreenpipeProvider(agent.provider) &&
+    Boolean(agent.model && agent.model.trim() !== "");
   return (
-    presets.find((preset) => preset.defaultPreset && usable(preset)) ??
-    presets.find(usable) ??
+    agents.find((agent) => agent.defaultAgent && usable(agent)) ??
+    agents.find(usable) ??
     null
   );
 }
 
 export type AcpSwitchPlan = {
-  preset: AIPreset | null;
+  agent: AIAgent | null;
   /** 有可用落点且存在待发送内容时才重发；否则为 null，内容留在输入框。 */
   resendText: string | null;
   /** 无可用落点时保留待发送文本，引导用户显式配置连接。 */
@@ -37,21 +37,21 @@ export type AcpSwitchPlan = {
 };
 
 export function planAcpSwitch(
-  presets: readonly AIPreset[],
+  agents: readonly AIAgent[],
   pendingText: string | null | undefined,
 ): AcpSwitchPlan {
-  const preset = resolveAcpSwitchTarget(presets);
+  const agent = resolveAcpSwitchTarget(agents);
   const pending = pendingText?.trim() ?? "";
   return {
-    preset,
-    resendText: preset && pending ? pending : null,
-    keepPendingText: !preset && Boolean(pending),
+    agent,
+    resendText: agent && pending ? pending : null,
+    keepPendingText: !agent && Boolean(pending),
     pendingText: pending,
   };
 }
 
 type ApplyAcpSwitchDeps = {
-  selectPreset: (preset: AIPreset) => void;
+  selectAgent: (agent: AIAgent) => void;
   resend: (text: string) => void;
   keepPendingText: (text: string) => void;
   notifyNoConnection: () => void;
@@ -65,13 +65,13 @@ export function applyAcpSwitch(
   plan: AcpSwitchPlan,
   deps: ApplyAcpSwitchDeps,
 ): void {
-  if (!plan.preset) {
+  if (!plan.agent) {
     if (plan.keepPendingText && plan.pendingText) {
       deps.keepPendingText(plan.pendingText);
     }
     deps.notifyNoConnection();
     return;
   }
-  deps.selectPreset(plan.preset);
+  deps.selectAgent(plan.agent);
   if (plan.resendText) deps.resend(plan.resendText);
 }

@@ -20,7 +20,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { commands, type AIPreset } from "@/lib/utils/tauri";
+import { commands, type AIAgent } from "@/lib/utils/tauri";
 import {
   findAcpModeOption,
   findAcpPermissionBooleanOption,
@@ -31,7 +31,7 @@ import {
   type AcpSessionConfig,
 } from "@/lib/stores/acp-session-config";
 import type { AcpConfigDefaultChange } from "@/components/chat/standalone/acp-config-selector";
-import { acpAdapterInfo } from "@/lib/utils/preset-appearance";
+import { acpAdapterInfo } from "@/lib/utils/agent-appearance";
 import { cn } from "@/lib/utils";
 import { useGT } from "gt-react";
 import { localizeDefinitions } from "@/lib/i18n/definitions";
@@ -243,12 +243,12 @@ function isAgentNotRunning(message: string): boolean {
 export function AcpPermissionSelector({
   sessionId,
   agentId,
-  activePreset,
+  activeAgent,
   onPersistDefault,
 }: {
   sessionId: string | null | undefined;
   agentId: string | null | undefined;
-  activePreset?: AIPreset | null;
+  activeAgent?: AIAgent | null;
   onPersistDefault?: (change: AcpConfigDefaultChange) => void;
 }) {
 
@@ -270,15 +270,15 @@ export function AcpPermissionSelector({
 
   const agentName = acpAdapterInfo(agentId).name;
 
-  const presetConfig = activePreset?.acpAgent?.config ?? {};
-  const presetModeId = activePreset?.acpAgent?.modeId ?? null;
+  const agentConfig = activeAgent?.acpAgent?.config ?? {};
+  const agentModeId = activeAgent?.acpAgent?.modeId ?? null;
   const approvalMode =
-    live?.approvalMode ?? activePreset?.acpAgent?.approvalMode ?? "ask";
+    live?.approvalMode ?? activeAgent?.acpAgent?.approvalMode ?? "ask";
   const adapterSelectedValue = liveControl
     ? liveControl.currentValue
     : control.source.kind !== "session-mode"
-      ? (presetConfig[control.source.optionId] ?? control.currentValue)
-      : (presetModeId ?? control.currentValue);
+      ? (agentConfig[control.source.optionId] ?? control.currentValue)
+      : (agentModeId ?? control.currentValue);
   const selectedValue =
     approvalMode === "allow-all" && control.hasClientFullAccess
       ? CLIENT_FULL_ACCESS_VALUE

@@ -25,7 +25,7 @@
  * E2E team key ceremony killed the UX — keys don't follow accounts, invite
  * links lose the fragment, data is unrecoverable). Pipes are workflow
  * prompts, not credentials. TLS + at-rest encryption still apply. E2E stays for
- * config types that carry real secrets (AI presets). The plaintext envelope
+ * config types that carry real secrets (AI agents). The plaintext envelope
  * reuses the same /api/team/configs columns with a sentinel nonce, so no
  * backend change is needed and members without a team key receive shares.
  */

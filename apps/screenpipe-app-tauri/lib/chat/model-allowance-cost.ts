@@ -15,8 +15,8 @@
  * internal margin and must not be rendered in the client.
  */
 
-import type { AIPreset } from "@/lib/utils/tauri";
-import { acpAdapterInfo } from "@/lib/utils/preset-appearance";
+import type { AIAgent } from "@/lib/utils/tauri";
+import { acpAdapterInfo } from "@/lib/utils/agent-appearance";
 
 export type ModelAllowanceTier = "standard" | "higher" | "highest";
 
@@ -67,23 +67,23 @@ export function usesHostedAllowance(
 }
 
 /**
- * Whether this preset's next chat request is configured to use Screenpipe's
+ * Whether this agent's next chat request is configured to use Screenpipe's
  * hosted allowance. ACP is a hybrid: the agent still runs locally, but an
  * adapter that advertises cloud routing can send its model calls through
- * Screenpipe Cloud when the preset explicitly opts in.
+ * Screenpipe Cloud when the agent explicitly opts in.
  */
-export function presetUsesHostedAllowance(
-  preset: Pick<AIPreset, "provider" | "acpAgent"> | null | undefined,
+export function agentUsesHostedAllowance(
+  agent: Pick<AIAgent, "provider" | "acpAgent"> | null | undefined,
 ): boolean {
-  if (usesHostedAllowance(preset?.provider)) return true;
-  if (preset?.provider !== "acp") return false;
+  if (usesHostedAllowance(agent?.provider)) return true;
+  if (agent?.provider !== "acp") return false;
 
-  const agent = preset.acpAgent;
-  return agent?.useScreenpipeCloud === true
-    && acpAdapterInfo(agent.id).supportsCloudRouting === true;
+  const acpAgent = agent.acpAgent;
+  return acpAgent?.useScreenpipeCloud === true
+    && acpAdapterInfo(acpAgent.id).supportsCloudRouting === true;
 }
 
-/** Display names for the providers a preset can pay through itself. */
+/** Display names for the providers an agent can pay through itself. */
 const OWN_ACCOUNT_PROVIDER_NAMES: Record<string, string> = {
   openai: "OpenAI",
   "openai-chatgpt": "ChatGPT",
@@ -92,32 +92,32 @@ const OWN_ACCOUNT_PROVIDER_NAMES: Record<string, string> = {
 };
 
 /**
- * Why this preset's next message will not draw on the Screenpipe Cloud
+ * Why this agent's next message will not draw on the Screenpipe Cloud
  * allowance, or `null` when it will.
  *
- * The plan a user is on is an account fact and stays true whatever preset the
+ * The plan a user is on is an account fact and stays true whatever agent the
  * composer happens to have selected; only who pays for the next request
  * changes. Hiding the plan and the allowance together is what made an ordinary
- * ACP preset read as "my subscription broke", so the caller keeps the plan
+ * ACP agent read as "my subscription broke", so the caller keeps the plan
  * visible and renders this in place of the meters.
  */
-export function presetAllowanceExemption(
-  preset: Pick<AIPreset, "provider" | "acpAgent"> | null | undefined,
+export function agentAllowanceExemption(
+  agent: Pick<AIAgent, "provider" | "acpAgent"> | null | undefined,
 ): string | null {
-  if (presetUsesHostedAllowance(preset)) return null;
+  if (agentUsesHostedAllowance(agent)) return null;
 
-  const provider = String(preset?.provider ?? "").trim().toLowerCase();
+  const provider = String(agent?.provider ?? "").trim().toLowerCase();
   if (provider === "acp") {
     // True whether the agent cannot route to the cloud at all (Cursor, Copilot)
     // or simply is not set to; either way the bill lands on their account.
-    return `this agent bills to your ${acpAdapterInfo(preset?.acpAgent?.id).name} account.`;
+    return `this agent bills to your ${acpAdapterInfo(agent?.acpAgent?.id).name} account.`;
   }
   if (provider === "native-ollama") {
     return "this model runs on your machine, so it costs nothing.";
   }
   const name = OWN_ACCOUNT_PROVIDER_NAMES[provider];
-  if (name) return `this preset uses your own ${name} key.`;
-  return "this preset does not use Screenpipe Cloud.";
+  if (name) return `this agent uses your own ${name} key.`;
+  return "this agent does not use Screenpipe Cloud.";
 }
 
 export type ModelAllowanceNotice = {

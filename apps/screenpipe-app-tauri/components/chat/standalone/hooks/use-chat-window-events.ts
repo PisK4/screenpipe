@@ -15,7 +15,7 @@ import {
 import type { ContentBlock, Message, OptimisticSteerPayload } from "@/lib/chat/types";
 import { normalizeImageDataUrls } from "@/lib/chat/image-content";
 import type { ChatConversation } from "@/lib/hooks/use-settings";
-import type { AIPreset } from "@/lib/utils/tauri";
+import type { AIAgent } from "@/lib/utils/tauri";
 import {
   useChatStore,
   type SessionRecord,
@@ -664,13 +664,13 @@ export function useChatE2EGlobals({
 }
 
 interface UseChatWindowSyncEventsOptions {
-  aiPresets?: AIPreset[];
-  setActivePreset: React.Dispatch<React.SetStateAction<AIPreset | undefined>>;
+  aiAgents?: AIAgent[];
+  setActiveAgent: React.Dispatch<React.SetStateAction<AIAgent | undefined>>;
 }
 
 export function useChatWindowSyncEvents({
-  aiPresets,
-  setActivePreset,
+  aiAgents,
+  setActiveAgent,
 }: UseChatWindowSyncEventsOptions) {
   useEffect(() => {
     const unlisten = listen<{ id: string; title: string }>(
@@ -689,19 +689,19 @@ export function useChatWindowSyncEvents({
   }, []);
 
   useEffect(() => {
-    const unlisten = listen<{ presetId: string }>(
-      "chat-preset-restore",
+    const unlisten = listen<{ agentId: string }>(
+      "chat-agent-restore",
       (event) => {
-        const { presetId } = event.payload;
-        if (!presetId || !aiPresets) return;
-        const match = aiPresets.find((preset) => preset.id === presetId);
+        const { agentId } = event.payload;
+        if (!agentId || !aiAgents) return;
+        const match = aiAgents.find((agent) => agent.id === agentId);
         if (match) {
-          setActivePreset(match);
+          setActiveAgent(match);
         }
       },
     );
     return () => {
       unlisten.then((fn) => fn()).catch(() => {});
     };
-  }, [aiPresets, setActivePreset]);
+  }, [aiAgents, setActiveAgent]);
 }

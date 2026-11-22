@@ -189,7 +189,7 @@ export function buildModelNotAllowedMessage(errorStr: string): string {
   const named = modelNotAllowedName(errorStr)
     ? `"${modelNotAllowedName(errorStr)}" isn't`
     : "This model isn't";
-  return `${named} available on Screenpipe Cloud. Switch to Auto, or use your own provider key. If you picked a coding agent, re-select it in Settings → AI presets.`;
+  return `${named} available on Screenpipe Cloud. Switch to Auto, or use your own provider key. If you picked a coding agent, re-select it in Settings → AI agents.`;
 }
 
 export function buildDailyLimitMessage(errorStr: string): string {
@@ -201,10 +201,10 @@ export function buildDailyLimitMessage(errorStr: string): string {
         : "Your AI usage limit is reached. Switch to Auto.";
     }
     if (normalized.includes("free_chat_limit_exceeded")) {
-      return "You've used today's 2 free AI messages. Try again tomorrow, upgrade, or switch your AI preset to Ollama, Claude, Codex, or your own provider key.";
+      return "You've used today's 2 free AI messages. Try again tomorrow, upgrade, or switch your AI agent to Ollama, Claude, Codex, or your own provider key.";
     }
     if (normalized.includes("free_chat_turn_request_limit_exceeded")) {
-      return "This free message reached its 8-step agent limit. Upgrade for longer agent runs, or switch your AI preset to your own provider.";
+      return "This free message reached its 8-step agent limit. Upgrade for longer agent runs, or switch your AI agent to your own provider.";
     }
     const isCostLimit = isCostLimitError(errorStr);
     const isRateLimit =

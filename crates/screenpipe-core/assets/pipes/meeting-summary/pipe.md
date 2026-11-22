@@ -1,7 +1,7 @@
 ---
 schedule: manual
 enabled: true
-preset:
+ai_agent:
   - screenpipe-cloud
   - "*"
 timeout: 600

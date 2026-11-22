@@ -38,17 +38,17 @@ import {
 	evaluateDailySummaryFormat,
 } from "@/lib/daily-summary-prompt";
 import { runDailySummaryWithPi } from "@/lib/daily-summary-pi";
-import { resolvePresetConnection } from "@/lib/ai/resolve-connection";
+import { resolveAgentConnection } from "@/lib/ai/resolve-connection";
 import { isHostedScreenpipeProvider } from "@/lib/chat/provider-errors";
 import {
 	presentQuotaError,
 	type QuotaErrorType,
 	type QuotaUpgradeAction,
 } from "@/lib/chat/quota-errors";
-import { selectUniqueDefaultPreset } from "@/lib/active-ai-preset";
+import { selectUniqueDefaultAgent } from "@/lib/active-agent";
 import { useSettings } from "@/lib/hooks/use-settings";
 import { cn } from "@/lib/utils";
-import { commands, type AIPreset } from "@/lib/utils/tauri";
+import { commands, type AIAgent } from "@/lib/utils/tauri";
 import { useGT } from "gt-react";
 import { useUiLocale } from "@/lib/i18n/provider";
 
@@ -160,9 +160,9 @@ export function TimelineDailySummary({
 	const panelRef = useRef<HTMLElement | null>(null);
 	const handledOpenRequestRef = useRef<number | undefined>(undefined);
 	const dateId = format(currentDate, "yyyy-MM-dd");
-	const presets = (settings?.aiPresets ?? []) as AIPreset[];
-	const dailySummaryPreset = selectUniqueDefaultPreset(presets);
-	const defaultSelectionBroken = presets.filter((preset) => preset.defaultPreset).length > 1;
+	const agents = (settings?.aiAgents ?? []) as AIAgent[];
+	const dailySummaryAgent = selectUniqueDefaultAgent(agents);
+	const defaultSelectionBroken = agents.filter((agent) => agent.defaultAgent).length > 1;
 	const aiConnections = settings?.aiConnections ?? [];
 	const isGenerating = status === "gathering";
 
@@ -191,7 +191,7 @@ export function TimelineDailySummary({
 	}, [dateId]);
 
 	const generate = useCallback(
-		async (preset: AIPreset) => {
+		async (agent: AIAgent) => {
 			abortRef.current?.abort("superseded");
 			const controller = new AbortController();
 			abortRef.current = controller;
@@ -209,7 +209,7 @@ export function TimelineDailySummary({
 				const completedSummary = await runDailySummaryWithPi({
 					date: requestedDate,
 					range,
-					preset,
+					agent,
 					connections: aiConnections,
 					// 每日总结不使用产品账号 token：推理只走用户的连接。
 					userToken: null,
@@ -246,17 +246,17 @@ export function TimelineDailySummary({
 			setStatus("error");
 			setError(message);
 		};
-		const preset = dailySummaryPreset;
-		if (!preset) return repair(defaultSelectionBroken
-			? ui("More than one AI preset is marked as default. Set exactly one default preset before generating a daily summary.")
+		const agent = dailySummaryAgent;
+		if (!agent) return repair(defaultSelectionBroken
+			? ui("More than one AI agent is marked as default. Set exactly one default agent before generating a daily summary.")
 			: ui("No AI model is configured. Choose one in Settings."));
-		if (isHostedScreenpipeProvider(preset.provider)) {
-			return repair(ui("Screenpipe Cloud is no longer available. Select an AI connection to repair this preset."));
+		if (isHostedScreenpipeProvider(agent.provider)) {
+			return repair(ui("Screenpipe Cloud is no longer available. Select an AI connection to repair this agent."));
 		}
-		if (preset.provider === "acp") {
-			return repair(ui("Daily summaries need an AI connection. Coding-agent presets are not supported for summaries yet."));
+		if (agent.provider === "acp") {
+			return repair(ui("Daily summaries need an AI connection. Coding agents are not supported for summaries yet."));
 		}
-		const resolved = resolvePresetConnection(preset, aiConnections);
+		const resolved = resolveAgentConnection(agent, aiConnections);
 		if (!resolved.ok) return repair(resolved.message);
 		const { connection, model } = resolved.value;
 		let origin: string;
@@ -268,17 +268,17 @@ export function TimelineDailySummary({
 			return repair(ui("This AI connection needs a valid HTTP or HTTPS URL. Check Settings → AI connections."));
 		}
 		if (settings?.enhancedAI) {
-			void generate(preset);
+			void generate(agent);
 			return;
 		}
 		setConsent({
 			connection: connection.name || connection.id,
 			model: model.id,
 			origin,
-			confirm: () => generate(preset),
+			confirm: () => generate(agent),
 			returnFocus: document.activeElement instanceof HTMLElement ? document.activeElement : null,
 		});
-	}, [aiConnections, dailySummaryPreset, defaultSelectionBroken, generate, settings?.enhancedAI, ui]);
+	}, [aiConnections, dailySummaryAgent, defaultSelectionBroken, generate, settings?.enhancedAI, ui]);
 
 	const handleTriggerClick = useCallback(() => {
 		const cachedSummary = summary || readCachedSummary(currentDate);

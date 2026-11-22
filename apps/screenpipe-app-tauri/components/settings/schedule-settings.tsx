@@ -144,11 +144,11 @@ export function ScheduleSettings({
     [rules, setScheduleRules]
   );
 
-  const applyPreset = useCallback(
-    (preset: "weekdays" | "always" | "custom") => {
-      if (preset === "weekdays") {
+  const applyAgent = useCallback(
+    (agent: "weekdays" | "always" | "custom") => {
+      if (agent === "weekdays") {
         setScheduleRules([...WEEKDAY_9_TO_5]);
-      } else if (preset === "always") {
+      } else if (agent === "always") {
         setScheduleRules([...ALWAYS_ON]);
       } else {
         setScheduleRules([]);
@@ -188,14 +188,14 @@ export function ScheduleSettings({
 
         {enabled && (
           <div className="space-y-3 mt-3">
-            {/* Presets */}
+            {/* Agents */}
             <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground">Presets:</span>
+              <span className="text-xs text-muted-foreground">Agents:</span>
               <Button
                 variant="outline"
                 size="sm"
                 className="h-6 px-2 text-xs font-mono"
-                onClick={() => applyPreset("weekdays")}
+                onClick={() => applyAgent("weekdays")}
               >
                 Weekdays 9-5
               </Button>
@@ -203,7 +203,7 @@ export function ScheduleSettings({
                 variant="outline"
                 size="sm"
                 className="h-6 px-2 text-xs font-mono"
-                onClick={() => applyPreset("always")}
+                onClick={() => applyAgent("always")}
               >
                 Always On
               </Button>
@@ -211,7 +211,7 @@ export function ScheduleSettings({
                 variant="outline"
                 size="sm"
                 className="h-6 px-2 text-xs font-mono"
-                onClick={() => applyPreset("custom")}
+                onClick={() => applyAgent("custom")}
               >
                 Clear All
               </Button>

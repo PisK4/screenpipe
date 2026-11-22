@@ -63,7 +63,7 @@ export function shouldInterruptActivePiTurn({
   return !startedFreshPiSession && hasAuthoritativeActivePiTurn(turnState);
 }
 
-export async function awaitPendingPiPresetSwitch(
+export async function awaitPendingPiAgentSwitch(
   promiseRef: { current: Promise<void> | null },
 ): Promise<void> {
   const pendingSwitch = promiseRef.current;
@@ -222,8 +222,8 @@ export function usePiSendTransport(options: PiSendTransportOptions) {
   const {
     abortControllerRef,
     activePipeExecution,
-    activePreset,
-    activePresetRef,
+    activeAgent,
+    activeAgentRef,
     attachedDocsRef,
     autoSendBypassRef,
     buildProviderConfig,
@@ -241,7 +241,7 @@ export function usePiSendTransport(options: PiSendTransportOptions) {
     piContentBlocksRef,
     piCrashCountRef,
     piMessageIdRef,
-    piPresetSwitchPromiseRef,
+    piAgentSwitchPromiseRef,
     piRateLimitRetries,
     piSessionIdRef,
     piSessionSyncedRef,
@@ -274,7 +274,7 @@ export function usePiSendTransport(options: PiSendTransportOptions) {
   } = options;
 
   const [pendingSend, setPendingSend] = useState<PendingSend | null>(null);
-  const getActivePreset = () => activePresetRef?.current ?? activePreset;
+  const getActiveAgent = () => activeAgentRef?.current ?? activeAgent;
   const { enqueuePiMessage } = createPiMessageQueueTransport(
     options,
     (message, displayLabel, imageDataUrls) => sendPiMessage(message, displayLabel, imageDataUrls),
@@ -360,7 +360,7 @@ export function usePiSendTransport(options: PiSendTransportOptions) {
     if (!aborted) {
       const providerConfig = buildProviderConfig();
       if (!providerConfig) {
-        throw new Error("No AI preset selected");
+        throw new Error("No AI agent selected");
       }
       await restartCurrentPiSession(providerConfig);
     }
@@ -380,7 +380,7 @@ export function usePiSendTransport(options: PiSendTransportOptions) {
     // re-read piSessionIdRef for the attempt after this point: it may already
     // point at the newly-opened chat.
     const attemptSessionId = piSessionIdRef.current;
-    const attemptPreset = getActivePreset();
+    const attemptAgent = getActiveAgent();
     const isAttemptForeground = () => piSessionIdRef.current === attemptSessionId;
     const setAttemptPiInfo = (info: PiInfo | null) => {
       if (isAttemptForeground()) setPiInfo(info);
@@ -399,12 +399,12 @@ export function usePiSendTransport(options: PiSendTransportOptions) {
       }
     };
     // Capture the attempt up front so it survives a failed ACP start — the
-    // "switch to default" sign-in card resends this message on the new preset.
+    // "switch to default" sign-in card resends this message on the new agent.
     lastUserMessageRef.current = userMessage;
 
     // Acknowledge the send in the same frame it was dispatched. The real user
     // bubble is only appended ~200 lines below — behind an unbounded preflight
-    // (a pending preset switch, an ACP sign-in round trip, Pi auto-start with
+    // (a pending agent switch, an ACP sign-in round trip, Pi auto-start with
     // its 5s ChatGPT token pre-check, two liveness checks, and the interrupt of
     // any active turn). Every abort and throw below restores this.
     setIsLoading(true);
@@ -433,7 +433,7 @@ export function usePiSendTransport(options: PiSendTransportOptions) {
     // (including "not now" during ACP authentication) abort this send before
     // a user bubble is persisted or a provider receives the prompt.
     try {
-      await awaitPendingPiPresetSwitch(piPresetSwitchPromiseRef);
+      await awaitPendingPiAgentSwitch(piAgentSwitchPromiseRef);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       if (!isAcpAuthenticationCancelledError(message) && !isAcpExternalAuthError(message)) {
@@ -455,7 +455,7 @@ export function usePiSendTransport(options: PiSendTransportOptions) {
     await awaitPiStartInFlight(piStartInFlightRef);
 
     // React's `piInfo` may still describe the process from before a completed
-    // preset switch. Ask the process manager first so a successful switch is
+    // agent switch. Ask the process manager first so a successful switch is
     // not immediately started a second time, and a failed one cannot reuse the
     // stale provider.
     let liveSession: Awaited<ReturnType<typeof checkLivePiSession>>;
@@ -474,11 +474,11 @@ export function usePiSendTransport(options: PiSendTransportOptions) {
       setPiStarting(true);
 
       try {
-        // 发送失败不能改变用户授权的连接；重试仍使用本次选定的 preset。
-        const providerConfig = attemptPreset ? buildProviderConfig(attemptPreset) : null;
+        // 发送失败不能改变用户授权的连接；重试仍使用本次选定的 agent。
+        const providerConfig = attemptAgent ? buildProviderConfig(attemptAgent) : null;
         if (!providerConfig) {
           finishAttempt();
-          throw new Error("No AI connection is configured. Set one up in Settings → AI presets.");
+          throw new Error("No AI connection is configured. Set one up in Settings → AI agents.");
         }
         const dir = await piProjectDirForSession(attemptSessionId);
         if (providerConfig.provider === "openai-chatgpt") {
@@ -490,7 +490,7 @@ export function usePiSendTransport(options: PiSendTransportOptions) {
           ]);
           if (checkResult.status !== "ok" || !checkResult.data) {
             finishAttempt();
-            throw new Error("ChatGPT OAuth token unavailable. Reconnect in Settings → AI presets.");
+            throw new Error("ChatGPT OAuth token unavailable. Reconnect in Settings → AI agents.");
           }
         }
 
@@ -519,7 +519,7 @@ export function usePiSendTransport(options: PiSendTransportOptions) {
         // ACP 登录卡片自行呈现取消和 CLI 登录状态，避免重复通知。
         if (!isAcpAuthenticationCancelledError(message) && !isAcpExternalAuthError(message)) {
           toast({
-            title: ui("Failed to start AI assistant ({value1})", { value1: attemptPreset?.id ?? "AI" }),
+            title: ui("Failed to start AI assistant ({value1})", { value1: attemptAgent?.id ?? "AI" }),
             description: message,
             variant: "destructive",
           });
@@ -601,8 +601,8 @@ export function usePiSendTransport(options: PiSendTransportOptions) {
       role: "assistant",
       content: "Processing...",
       timestamp: Date.now(),
-      model: attemptPreset?.model,
-      provider: attemptPreset?.provider,
+      model: attemptAgent?.model,
+      provider: attemptAgent?.provider,
     };
 
     piRateLimitRetries.current = 0;
@@ -747,7 +747,7 @@ export function usePiSendTransport(options: PiSendTransportOptions) {
         }
       }
 
-      const providerPreflight = await preflightChatProvider(attemptPreset);
+      const providerPreflight = await preflightChatProvider(attemptAgent);
       if (!providerPreflight.ok) {
         if (isAttemptForeground()) {
           piStreamingTextRef.current = "";
@@ -804,7 +804,7 @@ export function usePiSendTransport(options: PiSendTransportOptions) {
           throw new Error(stopRes.error);
         }
         const dir = await piProjectDirForSession(turnSessionId);
-        const providerConfig = buildProviderConfig(attemptPreset);
+        const providerConfig = buildProviderConfig(attemptAgent);
         const startRes = await commands.piStart(
           turnSessionId,
           dir,
@@ -835,8 +835,8 @@ export function usePiSendTransport(options: PiSendTransportOptions) {
         const rawError = result.error;
         let errorMsg: string;
         let retryPrompt: string | undefined;
-        const currentPreset = attemptPreset;
-        const providerError = buildProviderErrorPresentation(rawError, currentPreset);
+        const currentAgent = attemptAgent;
+        const providerError = buildProviderErrorPresentation(rawError, currentAgent);
 
         if (isPiPromptStartTimeout(rawError)) {
           errorMsg = piPromptStartTimeoutMessage();
@@ -845,7 +845,7 @@ export function usePiSendTransport(options: PiSendTransportOptions) {
           errorMsg = "The previous reply was still finishing, so this message was not sent. Retry it in a moment.";
           retryPrompt = userMessage;
         } else if (rawError.includes("Broken pipe") || rawError.includes("not running") || rawError.includes("has died") || rawError.includes("Pi not initialized")) {
-          const provider = currentPreset?.provider;
+          const provider = currentAgent?.provider;
           errorMsg = provider === "native-ollama"
             ? "Ollama isn't running. Start it with: `ollama serve`"
             : "AI agent crashed — restarting automatically...";
@@ -854,7 +854,7 @@ export function usePiSendTransport(options: PiSendTransportOptions) {
           errorMsg = providerError.message;
           retryPrompt = providerError.retryable ? userMessage : undefined;
         } else if (rawError.includes("not found")) {
-          errorMsg = `Model "${currentPreset?.model}" not found. Check your AI preset in settings.`;
+          errorMsg = `Model "${currentAgent?.model}" not found. Check your AI agent in settings.`;
         } else {
           // 未知失败固定兜底，绝不回显 raw error。
           errorMsg = PROVIDER_UNKNOWN_MESSAGE;
@@ -891,7 +891,7 @@ export function usePiSendTransport(options: PiSendTransportOptions) {
       if (timeoutId) clearTimeout(timeoutId);
       if (isAttemptForeground()) piMessageIdRef.current = null;
       const rawError = error instanceof Error ? error.message : "Unknown error";
-      const providerError = buildProviderErrorPresentation(rawError, attemptPreset);
+      const providerError = buildProviderErrorPresentation(rawError, attemptAgent);
       if (isAttemptForeground()) {
         setMessages((prev) =>
           prev.map((m) =>
@@ -929,9 +929,9 @@ export function usePiSendTransport(options: PiSendTransportOptions) {
     imageDataUrls?: string[],
     sendOptions?: ChatSendOptions,
   ) {
-    if ((!canChat && !autoSendBypassRef.current) || (!getActivePreset() && !autoSendBypassRef.current)) return;
+    if ((!canChat && !autoSendBypassRef.current) || (!getActiveAgent() && !autoSendBypassRef.current)) return;
     const originalTrimmed = userMessage.trim();
-    const routerProviderConfig = buildProviderConfig(getActivePreset());
+    const routerProviderConfig = buildProviderConfig(getActiveAgent());
     const workspacePreparation = await prepareCodingWorkspaceForSend({
       prompt: originalTrimmed,
       prepare: prepareCodingWorkspace,
@@ -1062,7 +1062,7 @@ export function usePiSendTransport(options: PiSendTransportOptions) {
   pendingSendRef.current = pendingSend;
 
   // Every abort between the optimistic append and the durable append clears the
-  // activity flags and returns — a failed preset switch, a cancelled ACP
+  // activity flags and returns — a failed agent switch, a cancelled ACP
   // sign-in, Pi failing to start, an interrupted turn. There are a dozen such
   // paths and none of them should silently eat the user's text, so recovery is
   // centralised here instead of patched into each one: when the turn goes quiet

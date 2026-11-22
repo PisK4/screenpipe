@@ -13,13 +13,13 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/hooks/use-settings", () => ({
-  useSettings: () => ({ settings: { aiPresets: [], user: null }, isSettingsLoaded: true }),
+  useSettings: () => ({ settings: { aiAgents: [], user: null }, isSettingsLoaded: true }),
 }));
 vi.mock("@/lib/acp-rollout", () => ({
   useAcpRolloutEnabled: () => false,
-  filterAcpPresets: (presets: unknown[]) => presets,
+  filterAcpAgents: (agents: unknown[]) => agents,
 }));
-vi.mock("@/lib/utils/pick-pipe-preset", () => ({ pickPipePreset: () => null }));
+vi.mock("@/lib/utils/pick-pipe-agent", () => ({ pickPipeAgent: () => null }));
 vi.mock("@/lib/first-run/use-learning-window", () => ({
   useLearningWindow: (...args: unknown[]) => mocks.useLearningWindow(...args),
 }));

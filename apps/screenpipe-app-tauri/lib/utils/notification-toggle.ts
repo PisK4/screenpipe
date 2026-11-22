@@ -73,7 +73,7 @@ export function toggleNotificationInContent(
     const hasPermissions = lines.some(
       (l) => /^permissions:/.test(l)
     );
-    const isPreset = lines.some((l) => /^permissions:\s+\S/.test(l));
+    const isAgent = lines.some((l) => /^permissions:\s+\S/.test(l));
 
     if (hasDeny) {
       // Already has deny block — check if rule already exists
@@ -84,7 +84,7 @@ export function toggleNotificationInContent(
         );
         lines.splice(idx + 1, 0, `    - ${DENY_RULE}`);
       }
-    } else if (hasPermissions && isPreset) {
+    } else if (hasPermissions && isAgent) {
       // "permissions: reader" → convert to Rules format with deny
       const permIdx = lines.findIndex((l) => /^permissions:\s+\S/.test(l));
       lines.splice(

@@ -12,16 +12,16 @@ import {
   stopApp, waitForOwnedAppPort, WEBDRIVER_PORT,
 } from "./helpers/app-launcher.js";
 import { readDesktopGatewaySink, startDesktopGatewaySink } from "./helpers/desktop-local-ai.js";
-import { prompt } from "../lib/default-ai-preset.json";
+import { prompt } from "../lib/default-ai-agent.json";
 
 type Json = Record<string, unknown>;
 type Frame = { frame_id: number; timestamp: string };
 const storeFile = join(E2E_DATA_DIR, "store.bin");
 const driver = `http://127.0.0.1:${WEBDRIVER_PORT}`;
 const api = `http://127.0.0.1:${LOCAL_API_PORT}`;
-const defaultPreset = {
+const defaultAgent = {
   id: "local-ai", prompt, provider: "custom", acpAgent: null, url: "", model: "", apiKey: null,
-  defaultPreset: true, enterpriseManaged: false, connectionId: null, maxContextChars: 128000, maxTokens: 4096,
+  defaultAgent: true, enterpriseManaged: false, connectionId: null, maxContextChars: 128000, maxTokens: 4096,
 };
 const stableSettings = { keepSearchAvailableAfterQuit: false, enhancedAI: false, autoUpdate: false, uiLocale: "en" };
 let session: string | undefined;
@@ -117,7 +117,7 @@ async function open(label: string): Promise<void> {
 }
 
 function graph(value: Json): Json {
-  return Object.fromEntries(["aiPresets", "aiConnections", ...Object.keys(stableSettings)].map((key) => [key, value[key]]));
+  return Object.fromEntries(["aiAgents", "aiConnections", ...Object.keys(stableSettings)].map((key) => [key, value[key]]));
 }
 
 function assertGraph(label: string, actual: Json, expected: Json): void {
@@ -139,7 +139,7 @@ function seedMissingList(): void {
     const path = assertInsideRunDataRoot(join(E2E_DATA_DIR, name));
     if (existsSync(path)) renameSync(path, join(archive, name));
   }
-  delete doc.settings.aiPresets;
+  delete doc.settings.aiAgents;
   delete doc.settings.aiConnections;
   writeFileSync(file, JSON.stringify(doc), { mode: 0o600, flag: "wx" });
 }
@@ -176,7 +176,7 @@ async function run(): Promise<void> {
   try {
     await startApp(WEBDRIVER_PORT, { preserveData: true });
     await open("fresh");
-    const initial = { aiPresets: [defaultPreset], aiConnections: [] };
+    const initial = { aiAgents: [defaultAgent], aiConnections: [] };
     assertGraph("初装", await settings(), initial);
     const rows = await history<{ data: { content: Frame & { text: string } }[] }>("/search?content_type=ocr&q=vector&limit=50");
   const existing = rows.data.find((row) => row.content.text === "vector search result number 11")?.content;
@@ -188,12 +188,12 @@ async function run(): Promise<void> {
 
     const first = connection("conn:restart-local");
     const second = connection("conn:restart-other");
-    const bound = { ...defaultPreset, id: "local-bound", connectionId: first.id, model: "fixture-model", prompt: "Keep the synthetic role.", maxTokens: 64 };
-    const { provider: _, ...missingProvider } = { ...bound, id: "legacy-missing", connectionId: second.id, defaultPreset: false };
+    const bound = { ...defaultAgent, id: "local-bound", connectionId: first.id, model: "fixture-model", prompt: "Keep the synthetic role.", maxTokens: 64 };
+    const { provider: _, ...missingProvider } = { ...bound, id: "legacy-missing", connectionId: second.id, defaultAgent: false };
     for (const [label, expected] of [
       ["未配置", { ...initial, ...stableSettings }],
-      ["已配置", { aiPresets: [bound], aiConnections: [first], ...stableSettings }],
-      ["多预设", { aiPresets: [{ ...bound, provider: "legacy-unknown" }, missingProvider], aiConnections: [first, second], ...stableSettings }],
+      ["已配置", { aiAgents: [bound], aiConnections: [first], ...stableSettings }],
+      ["多智能体", { aiAgents: [{ ...bound, provider: "legacy-unknown" }, missingProvider], aiConnections: [first, second], ...stableSettings }],
     ] as const) {
       await save(expected);
       const baseline = graph(await settings());

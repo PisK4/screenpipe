@@ -134,7 +134,7 @@ const DEFAULT_CLOUD_MAX_OUTPUT_TOKENS: u64 = 32_000;
 /// explicit choice.
 ///
 /// AI Genesis publishes `/v1` as its API root, but its dashboard origin and API
-/// origin both serve non-API routes at `/`. Older presets commonly saved one of
+/// origin both serve non-API routes at `/`. Older agents commonly saved one of
 /// those bare origins; repair only those proven aliases instead of guessing that
 /// every custom provider uses `/v1`.
 ///
@@ -1561,7 +1561,7 @@ impl PiExecutor {
     /// Resolve a screenpipe-cloud model AND validate it against the tier's
     /// allowed model list returned by the gateway (`/v1/models`).
     ///
-    /// Why this exists: a pipe's preset can resolve to a model the user's
+    /// Why this exists: a pipe's agent can resolve to a model the user's
     /// current plan/tier does not allow (e.g. `claude-opus-4` on a tier whose
     /// `allowed_models` are haiku/gemini only). Previously we passed the
     /// requested model straight through to pi, which then sent it to the
@@ -2286,9 +2286,9 @@ impl AgentExecutor for PiExecutor {
         } else {
             None
         };
-        let workflow_system_prompt = workflow_provider.as_ref().and_then(|preset| {
-            preset.prompt.as_deref().map(|preset_prompt| {
-                [pipe_system_prompt.unwrap_or(""), preset_prompt]
+        let workflow_system_prompt = workflow_provider.as_ref().and_then(|agent| {
+            agent.prompt.as_deref().map(|agent_prompt| {
+                [pipe_system_prompt.unwrap_or(""), agent_prompt]
                     .into_iter()
                     .filter(|part| !part.is_empty())
                     .collect::<Vec<_>>()

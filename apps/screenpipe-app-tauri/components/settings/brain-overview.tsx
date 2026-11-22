@@ -22,7 +22,7 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { usePresetReassignment } from "@/lib/chat/use-preset-reassignment";
+import { useAgentReassignment } from "@/lib/chat/use-agent-reassignment";
 import {
   Select,
   SelectContent,
@@ -74,10 +74,10 @@ import {
   persistLiveViewItemAction,
 } from "@/lib/live-views/item-actions";
 import {
-  readActiveAiPresetId,
-  resolveActiveAiPreset,
-  writeActiveAiPresetId,
-} from "@/lib/active-ai-preset";
+  readActiveAiAgentId,
+  resolveActiveAiAgent,
+  writeActiveAiAgentId,
+} from "@/lib/active-agent";
 import { isHostedScreenpipeProvider } from "@/lib/chat/provider-errors";
 import { Input } from "@/components/ui/input";
 import {
@@ -116,7 +116,7 @@ import {
 } from "@/lib/live-views/source-status";
 import {
   commands,
-  type AIPreset,
+  type AIAgent,
   type BrainViewCanvasDocument,
   type BrainViewComponent,
   type BrainViewDefinition,
@@ -533,8 +533,8 @@ export function BrainOverview({
   const [replaceConfirmationOpen, setReplaceConfirmationOpen] = useState(false);
   const [activationVersion, setActivationVersion] = useState(0);
   const [onboardingRetrying, setOnboardingRetrying] = useState(false);
-  const [selectedAiPresetId, setSelectedAiPresetId] = useState<string | null>(
-    readActiveAiPresetId,
+  const [selectedAiAgentId, setSelectedAiAgentId] = useState<string | null>(
+    readActiveAiAgentId,
   );
   const [builderFeedback, setBuilderFeedback] =
     useState<LiveViewAiFeedback | null>(null);
@@ -593,25 +593,25 @@ export function BrainOverview({
     () => new Set(installedPipes.map((pipe) => pipe.config.name)),
     [installedPipes],
   );
-  const aiPresets = useMemo(
-    () => (settings.aiPresets ?? []) as AIPreset[],
-    [settings.aiPresets],
+  const aiAgents = useMemo(
+    () => (settings.aiAgents ?? []) as AIAgent[],
+    [settings.aiAgents],
   );
-  const selectedAiPreset = useMemo(
+  const selectedAiAgent = useMemo(
     () =>
       isSettingsLoaded
-        ? resolveActiveAiPreset(aiPresets, selectedAiPresetId)
+        ? resolveActiveAiAgent(aiAgents, selectedAiAgentId)
         : null,
-    [aiPresets, isSettingsLoaded, selectedAiPresetId],
+    [aiAgents, isSettingsLoaded, selectedAiAgentId],
   );
-  const selectAiPreset = useCallback((presetId: string | null) => {
-    setSelectedAiPresetId(presetId);
-    writeActiveAiPresetId(presetId);
+  const selectAiAgent = useCallback((agentId: string | null) => {
+    setSelectedAiAgentId(agentId);
+    writeActiveAiAgentId(agentId);
   }, []);
   // 删除成功时只采用与当前选择相关的明确替代，不无条件切到全局默认项。
-  usePresetReassignment(selectedAiPresetId, (replacementId) => {
-    setSelectedAiPresetId(replacementId);
-    writeActiveAiPresetId(replacementId);
+  useAgentReassignment(selectedAiAgentId, (replacementId) => {
+    setSelectedAiAgentId(replacementId);
+    writeActiveAiAgentId(replacementId);
   });
   const activeViewId = view?.id;
   const slots = useMemo(
@@ -1245,14 +1245,14 @@ export function BrainOverview({
       !view ||
       !onboardingActivation ||
       !onboardingActivation.goal ||
-      !selectedAiPreset ||
-      isHostedScreenpipeProvider(selectedAiPreset.provider) ||
+      !selectedAiAgent ||
+      isHostedScreenpipeProvider(selectedAiAgent.provider) ||
       onboardingRetrying
     ) {
       toast({
         title: ui("Setup could not resume"),
-        description: isHostedScreenpipeProvider(selectedAiPreset?.provider)
-          ? ui("Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.")
+        description: isHostedScreenpipeProvider(selectedAiAgent?.provider)
+          ? ui("Screenpipe Cloud is no longer available. Select an AI connection to repair this agent.")
           : ui("Create or customize this Live View directly from Brain instead."),
         variant: "destructive",
       });
@@ -1265,7 +1265,7 @@ export function BrainOverview({
         goal: onboardingActivation.goal,
         goalCategory: onboardingActivation.goalCategory,
         dashboardId: view.id,
-        preset: selectedAiPreset,
+        agent: selectedAiAgent,
         connections: settings.aiConnections ?? [],
         userToken: settings.user?.token ?? null,
       });
@@ -1285,7 +1285,7 @@ export function BrainOverview({
     } finally {
       setOnboardingRetrying(false);
     }
-  }, [selectedAiPreset, onboardingActivation, onboardingRetrying, refetchPipes, settings.user?.token, toast, view, uiLanguage]);
+  }, [selectedAiAgent, onboardingActivation, onboardingRetrying, refetchPipes, settings.user?.token, toast, view, uiLanguage]);
 
   useEffect(() => {
     if (!dataRefresh || dataRefresh.status !== "running") return;
@@ -1481,13 +1481,13 @@ export function BrainOverview({
     template?: BrainViewTemplateKit | null;
     displayLabel?: string;
   }): Promise<boolean> => {
-    if (!selectedAiPreset || builderAbortRef.current) return false;
+    if (!selectedAiAgent || builderAbortRef.current) return false;
     // 旧 Screenpipe Cloud 保留数据但不可执行；登录无法恢复，必须显式改选连接。
-    if (isHostedScreenpipeProvider(selectedAiPreset.provider)) {
+    if (isHostedScreenpipeProvider(selectedAiAgent.provider)) {
       toast({
         title: ui("Choose an AI model first"),
         description: ui(
-          "Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.",
+          "Screenpipe Cloud is no longer available. Select an AI connection to repair this agent.",
         ),
         variant: "destructive",
       });
@@ -1505,10 +1505,10 @@ export function BrainOverview({
       const generated = await generateLiveViewWithPi({
         prompt: request,
         scope: target.scope === "block" ? "block" : "dashboard",
-        preset: selectedAiPreset,
+        agent: selectedAiAgent,
         connections: settings.aiConnections ?? [],
         userToken:
-          selectedAiPreset.provider === "screenpipe-cloud"
+          selectedAiAgent.provider === "screenpipe-cloud"
             ? (settings.user?.token ?? null)
             : null,
         pipes: installedPipes.map((pipe) => ({
@@ -1654,7 +1654,7 @@ export function BrainOverview({
   const generateFromComposer = async (
     prompt: string,
     _scope: LiveViewGenerationScope,
-    _preset: AIPreset,
+    _agent: AIAgent,
     intent: LiveViewGenerationIntent,
   ) => {
     const creating = intent === "new-dashboard";
@@ -1819,12 +1819,12 @@ export function BrainOverview({
     slot: ViewSlot,
     prompt: string,
   ): Promise<boolean> => {
-    if (!view || !selectedAiPreset || isHostedScreenpipeProvider(selectedAiPreset.provider)) {
+    if (!view || !selectedAiAgent || isHostedScreenpipeProvider(selectedAiAgent.provider)) {
       toast({
         title: ui("Choose an AI model first"),
-        description: isHostedScreenpipeProvider(selectedAiPreset?.provider)
-          ? ui("Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.")
-          : ui("Add an AI preset in Settings, then try again."),
+        description: isHostedScreenpipeProvider(selectedAiAgent?.provider)
+          ? ui("Screenpipe Cloud is no longer available. Select an AI connection to repair this agent.")
+          : ui("Add an AI agent in Settings, then try again."),
         variant: "destructive",
       });
       return false;
@@ -2381,8 +2381,8 @@ export function BrainOverview({
               busy={builderFeedback?.tone === "working"}
               feedback={builderFeedback}
               onCancel={() => builderAbortRef.current?.abort()}
-              selectedPresetId={selectedAiPreset?.id ?? null}
-              onSelectedPresetIdChange={selectAiPreset}
+              selectedAgentId={selectedAiAgent?.id ?? null}
+              onSelectedAgentIdChange={selectAiAgent}
               onGenerate={generateFromComposer}
             />
             <button
@@ -2783,14 +2783,14 @@ export function BrainOverview({
             <LiveViewCreateDashboardDialog
               open={createDashboardOpen}
               busy={false}
-              selectedPresetId={selectedAiPreset?.id ?? null}
+              selectedAgentId={selectedAiAgent?.id ?? null}
               onOpenChange={setCreateDashboardOpen}
-              onSelectedPresetIdChange={selectAiPreset}
-              onGenerate={(prompt, preset) =>
+              onSelectedAgentIdChange={selectAiAgent}
+              onGenerate={(prompt, agent) =>
                 generateFromComposer(
                   prompt,
                   "dashboard",
-                  preset,
+                  agent,
                   "new-dashboard",
                 )
               }
@@ -3118,8 +3118,8 @@ export function BrainOverview({
                   feedback={builderFeedback}
                   onCancel={() => builderAbortRef.current?.abort()}
                   currentViewTitle={view.title}
-                  selectedPresetId={selectedAiPreset?.id ?? null}
-                  onSelectedPresetIdChange={selectAiPreset}
+                  selectedAgentId={selectedAiAgent?.id ?? null}
+                  onSelectedAgentIdChange={selectAiAgent}
                   onGenerate={generateFromComposer}
                 />
                 <button
@@ -3184,8 +3184,8 @@ export function BrainOverview({
               onCancel={() => builderAbortRef.current?.abort()}
               compact
               currentViewTitle={view.title}
-              selectedPresetId={selectedAiPreset?.id ?? null}
-              onSelectedPresetIdChange={selectAiPreset}
+              selectedAgentId={selectedAiAgent?.id ?? null}
+              onSelectedAgentIdChange={selectAiAgent}
               onGenerate={generateFromComposer}
             />
           </div>

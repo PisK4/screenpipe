@@ -35,7 +35,7 @@ import {
   Volume2,
   X,
 } from "lucide-react";
-import { commands, type AIPreset } from "@/lib/utils/tauri";
+import { commands, type AIAgent } from "@/lib/utils/tauri";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open as openExternal } from "@tauri-apps/plugin-shell";
@@ -180,7 +180,7 @@ import { meetingRetranscribeSuccessCopy } from "./transcript-recovery-copy";
 import {
   loadMeetingSummaryPipeConfig,
   startMeetingSummaryRun,
-  updateMeetingSummaryPrimaryPreset,
+  updateMeetingSummaryPrimaryAgent,
 } from "./meeting-summary-run";
 import { MeetingChatPanel } from "./meeting-chat-panel";
 import {
@@ -198,18 +198,18 @@ import {
   readTranscriptRowBounds,
 } from "./transcript-focus";
 import {
-  readActiveAiPresetId,
-  resolveActiveAiPreset,
-  writeActiveAiPresetId,
-} from "@/lib/active-ai-preset";
-import { usePresetReassignment } from "@/lib/chat/use-preset-reassignment";
+  readActiveAiAgentId,
+  resolveActiveAiAgent,
+  writeActiveAiAgentId,
+} from "@/lib/active-agent";
+import { useAgentReassignment } from "@/lib/chat/use-agent-reassignment";
 import { isHostedScreenpipeProvider } from "@/lib/chat/provider-errors";
 import { useAcpRolloutEnabled } from "@/lib/acp-rollout";
 import {
-  implicitSummaryPresetId,
-  summaryPresetModelLabel,
-  summaryPresetOptions,
-} from "./meeting-summary-presets";
+  implicitSummaryAgentId,
+  summaryAgentModelLabel,
+  summaryAgentOptions,
+} from "./meeting-summary-agents";
 import { useGT, useMessages } from "gt-react";
 import { useUiLocale as useLocale } from "@/lib/i18n/provider";
 
@@ -332,9 +332,9 @@ export function NoteView({
   const [summarySavePending, setSummarySavePending] = useState(false);
   const [summaryStatusRefreshKey, setSummaryStatusRefreshKey] = useState(0);
   const [summaryRevealKey, setSummaryRevealKey] = useState(0);
-  const [summaryPresetIds, setSummaryPresetIds] = useState<string[]>([]);
-  const [summaryPresetReady, setSummaryPresetReady] = useState(false);
-  const [summaryPresetSaving, setSummaryPresetSaving] = useState(false);
+  const [summaryAgentIds, setSummaryAgentIds] = useState<string[]>([]);
+  const [summaryAgentReady, setSummaryAgentReady] = useState(false);
+  const [summaryAgentSaving, setSummaryAgentSaving] = useState(false);
   const [meetingCtx, setMeetingCtx] = useState<MeetingContext | null>(null);
   const [activeTab, setActiveTab] = useState<MeetingWorkspaceTab>(() =>
     initialWorkspaceTab ??
@@ -388,11 +388,11 @@ export function NoteView({
       turnCount: 0,
       truncated: false,
     });
-  const [chatPresetId, setChatPresetId] = useState<string | null>(() =>
-    readActiveAiPresetId(),
+  const [chatAgentId, setChatAgentId] = useState<string | null>(() =>
+    readActiveAiAgentId(),
   );
-  const [chatPresetOverride, setChatPresetOverride] =
-    useState<AIPreset | null>(null);
+  const [chatAgentOverride, setChatAgentOverride] =
+    useState<AIAgent | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
   const chatToggleRef = useMeetingContextFocus(chatOpen);
   const [paneWidth, setPaneWidth] = useState(0);
@@ -460,67 +460,67 @@ export function NoteView({
   }, [oneTapSend, toast, uiLanguage]);
 
   const summaryPipeSlug = settings.meetingSummaryPipeSlug || "meeting-summary";
-  // The picker offers ACP presets behind the same rollout gate as the rest of
+  // The picker offers ACP agents behind the same rollout gate as the rest of
   // the ACP UI, and falls back to a pipe-compatible model. Both rules live in
-  // meeting-summary-presets.ts, next to their tests.
+  // meeting-summary-agents.ts, next to their tests.
   const acpEnabled = useAcpRolloutEnabled();
-  const summaryPresets = useMemo(
-    () => summaryPresetOptions(settings.aiPresets, { acpEnabled }),
-    [acpEnabled, settings.aiPresets],
+  const summaryAgents = useMemo(
+    () => summaryAgentOptions(settings.aiAgents, { acpEnabled }),
+    [acpEnabled, settings.aiAgents],
   );
-  const defaultSummaryPresetId = useMemo(
-    () => implicitSummaryPresetId(summaryPresets),
-    [summaryPresets],
+  const defaultSummaryAgentId = useMemo(
+    () => implicitSummaryAgentId(summaryAgents),
+    [summaryAgents],
   );
-  const summaryPresetId = summaryPresetReady
-    ? summaryPresetIds[0] ?? defaultSummaryPresetId
+  const summaryAgentId = summaryAgentReady
+    ? summaryAgentIds[0] ?? defaultSummaryAgentId
     : null;
-  const summaryPreset = summaryPresets.find(
-    (preset) => preset.id === summaryPresetId,
+  const summaryAgent = summaryAgents.find(
+    (agent) => agent.id === summaryAgentId,
   );
 
   useEffect(() => {
     let cancelled = false;
-    setSummaryPresetReady(false);
+    setSummaryAgentReady(false);
     void loadMeetingSummaryPipeConfig(summaryPipeSlug)
-      .then(({ presetIds }) => {
+      .then(({ agentIds }) => {
         if (cancelled) return;
-        setSummaryPresetIds(presetIds);
-        setSummaryPresetReady(true);
+        setSummaryAgentIds(agentIds);
+        setSummaryAgentReady(true);
       })
       .catch((error) => {
         if (cancelled) return;
         console.warn("failed to read meeting summary model", error);
-        setSummaryPresetIds([]);
-        setSummaryPresetReady(true);
+        setSummaryAgentIds([]);
+        setSummaryAgentReady(true);
       });
     return () => {
       cancelled = true;
     };
   }, [summaryPipeSlug]);
 
-  const handleSummaryPresetSelect = useCallback(
-    async (preset: AIPreset | null) => {
-      if (!preset || summaryPresetSaving) return false;
-      const previousPresetIds = summaryPresetIds;
-      const optimisticPresetIds = [
-        preset.id,
-        ...previousPresetIds
+  const handleSummaryAgentSelect = useCallback(
+    async (agent: AIAgent | null) => {
+      if (!agent || summaryAgentSaving) return false;
+      const previousAgentIds = summaryAgentIds;
+      const optimisticAgentIds = [
+        agent.id,
+        ...previousAgentIds
           .slice(1)
-          .filter((presetId) => presetId !== preset.id),
+          .filter((agentId) => agentId !== agent.id),
       ];
-      setSummaryPresetIds(optimisticPresetIds);
-      setSummaryPresetSaving(true);
+      setSummaryAgentIds(optimisticAgentIds);
+      setSummaryAgentSaving(true);
       try {
-        const saved = await updateMeetingSummaryPrimaryPreset({
+        const saved = await updateMeetingSummaryPrimaryAgent({
           pipeSlug: summaryPipeSlug,
-          presetId: preset.id,
-          currentPresetIds: previousPresetIds,
+          agentId: agent.id,
+          currentAgentIds: previousAgentIds,
         });
-        setSummaryPresetIds(saved.presetIds);
+        setSummaryAgentIds(saved.agentIds);
         return true;
       } catch (error) {
-        setSummaryPresetIds(previousPresetIds);
+        setSummaryAgentIds(previousAgentIds);
         console.error("failed to save meeting summary model", error);
         toast({
           title: ui("Couldn't change summary model"),
@@ -529,10 +529,10 @@ export function NoteView({
         });
         return false;
       } finally {
-        setSummaryPresetSaving(false);
+        setSummaryAgentSaving(false);
       }
     },
-    [summaryPipeSlug, summaryPresetIds, summaryPresetSaving, toast, uiLanguage],
+    [summaryPipeSlug, summaryAgentIds, summaryAgentSaving, toast, uiLanguage],
   );
   const summaryPresentation = meetingSummaryPresentation({
     isLive,
@@ -1780,68 +1780,68 @@ export function NoteView({
   // ── chat rail ──────────────────────────────────────────────────────────
   // The rail can ask during or after a meeting and reports while it is working.
   // Everything decidable without React lives in meeting-chat-state.ts.
-  const chatPresets = useMemo(
-    () => (settings.aiPresets ?? []) as AIPreset[],
-    [settings.aiPresets],
+  const chatAgents = useMemo(
+    () => (settings.aiAgents ?? []) as AIAgent[],
+    [settings.aiAgents],
   );
-  const resolvedChatPreset = useMemo(
-    () => resolveActiveAiPreset(chatPresets, chatPresetId),
-    [chatPresetId, chatPresets],
+  const resolvedChatAgent = useMemo(
+    () => resolveActiveAiAgent(chatAgents, chatAgentId),
+    [chatAgentId, chatAgents],
   );
   // ACP configuration can be chosen before the private turn session exists.
   // Keep that choice local immediately while the settings context persists it.
-  const chatPreset =
-    chatPresetOverride?.id === resolvedChatPreset?.id
-      ? chatPresetOverride
-      : resolvedChatPreset;
+  const chatAgent =
+    chatAgentOverride?.id === resolvedChatAgent?.id
+      ? chatAgentOverride
+      : resolvedChatAgent;
   // 旧 Screenpipe Cloud 保留数据但不可执行；Meeting 不能用它启动 Pi。
-  const meetingChatPreset = isHostedScreenpipeProvider(chatPreset?.provider)
+  const meetingChatAgent = isHostedScreenpipeProvider(chatAgent?.provider)
     ? null
-    : chatPreset;
-  const handleChatPresetSelect = useCallback((preset: AIPreset) => {
-    setChatPresetId(preset.id);
-    setChatPresetOverride(null);
+    : chatAgent;
+  const handleChatAgentSelect = useCallback((agent: AIAgent) => {
+    setChatAgentId(agent.id);
+    setChatAgentOverride(null);
     // This is the same shared choice as the main Chat composer, so moving
     // between Chat and a meeting never silently changes the running model.
-    writeActiveAiPresetId(preset.id);
+    writeActiveAiAgentId(agent.id);
   }, []);
   // 删除成功时只采用与当前选择相关的明确替代，不无条件切到全局默认项。
-  usePresetReassignment(chatPresetId, (replacementId) => {
-    setChatPresetId(replacementId);
-    setChatPresetOverride(null);
+  useAgentReassignment(chatAgentId, (replacementId) => {
+    setChatAgentId(replacementId);
+    setChatAgentOverride(null);
     // 替代关系来自已保存的设置，保持共享选择与之一致。
-    writeActiveAiPresetId(replacementId);
+    writeActiveAiAgentId(replacementId);
   });
   const handleChatAcpConfigDefault = useCallback(
     (change: AcpConfigDefaultChange) => {
-      const agent = chatPreset?.acpAgent;
-      if (!chatPreset || !agent) return;
-      const nextAgent = { ...agent };
+      const agent = chatAgent?.acpAgent;
+      if (!chatAgent || !agent) return;
+      const nextAcpAgent = { ...agent };
       if ("modeId" in change && change.modeId !== undefined) {
-        nextAgent.modeId = change.modeId;
+        nextAcpAgent.modeId = change.modeId;
       }
       if (change.approvalMode !== undefined) {
-        nextAgent.approvalMode = change.approvalMode;
+        nextAcpAgent.approvalMode = change.approvalMode;
       }
       if (
         "optionId" in change &&
         change.optionId !== undefined &&
         change.value !== undefined
       ) {
-        nextAgent.config = {
+        nextAcpAgent.config = {
           ...(agent.config ?? {}),
           [change.optionId]: change.value,
         };
       }
-      const nextPreset = { ...chatPreset, acpAgent: nextAgent };
-      setChatPresetOverride(nextPreset);
+      const nextAgent = { ...chatAgent, acpAgent: nextAcpAgent };
+      setChatAgentOverride(nextAgent);
       void updateSettings({
-        aiPresets: settings.aiPresets.map((preset) =>
-          preset.id === chatPreset.id ? nextPreset : preset,
+        aiAgents: (settings.aiAgents ?? []).map((agent) =>
+          agent.id === chatAgent.id ? nextAgent : agent,
         ),
       });
     },
-    [chatPreset, settings.aiPresets, updateSettings],
+    [chatAgent, settings.aiAgents, updateSettings],
   );
 
   const readChatTranscript = useCallback(
@@ -1904,7 +1904,7 @@ export function NoteView({
   const meetingChat = useMeetingChat({
     context: meetingChatContext,
     refreshContext: refreshMeetingChatContext,
-    preset: meetingChatPreset,
+    agent: meetingChatAgent,
     connections: settings.aiConnections,
     userToken: settings.user?.token ?? null,
   });
@@ -1917,7 +1917,7 @@ export function NoteView({
     refreshingAfterRetranscription: retranscriptionSummaryRefreshWorking,
     transcriptTurnCount: chatTranscript.turnCount,
     hasWrittenContext: Boolean(note.trim()),
-    hasPreset: Boolean(meetingChatPreset),
+    hasAgent: Boolean(meetingChatAgent),
     turnInFlight: meetingChat.inFlight,
   };
 
@@ -2039,19 +2039,19 @@ export function NoteView({
       label: ui("Summary model"),
       icon: Sparkles,
       disabled:
-        !summaryPresetReady ||
-        summaryPresetSaving ||
-        summaryPresets.length === 0,
+        !summaryAgentReady ||
+        summaryAgentSaving ||
+        summaryAgents.length === 0,
       submenu: {
-        selectedKey: summaryPresetId,
-        selectedLabel: summaryPresetReady
-          ? summaryPresetModelLabel(summaryPreset) || "select"
+        selectedKey: summaryAgentId,
+        selectedLabel: summaryAgentReady
+          ? summaryAgentModelLabel(summaryAgent) || "select"
           : "loading…",
-        options: summaryPresets.map((preset) => ({
-          key: preset.id,
-          label: preset.id,
-          detail: summaryPresetModelLabel(preset),
-          onSelect: () => void handleSummaryPresetSelect(preset),
+        options: summaryAgents.map((agent) => ({
+          key: agent.id,
+          label: agent.id,
+          detail: summaryAgentModelLabel(agent),
+          onSelect: () => void handleSummaryAgentSelect(agent),
         })),
       },
     },
@@ -2405,7 +2405,7 @@ export function NoteView({
               canSummarizeMeeting &&
               !summaryWorking &&
               !retranscribing &&
-              !summaryPresetSaving
+              !summaryAgentSaving
             }
             recovery={
               summaryFailure
@@ -2415,21 +2415,21 @@ export function NoteView({
                     retryable: summaryFailure.retryable,
                     model: summaryFailure.changeModelRecommended
                       ? {
-                          selectedId: summaryPresetId,
-                          selectedLabel: summaryPreset
-                            ? `${summaryPreset.id} · ${summaryPreset.model}`
+                          selectedId: summaryAgentId,
+                          selectedLabel: summaryAgent
+                            ? `${summaryAgent.id} · ${summaryAgent.model}`
                             : "no summary model selected",
-                          saving: summaryPresetSaving,
-                          options: summaryPresets
-                            .filter((preset) => preset.id !== summaryPresetId)
-                            .map((preset) => ({
-                              id: preset.id,
-                              label: preset.id,
-                              detail: [preset.provider?.replace(/-/g, " "), preset.model].filter(Boolean).join(" · "),
+                          saving: summaryAgentSaving,
+                          options: summaryAgents
+                            .filter((agent) => agent.id !== summaryAgentId)
+                            .map((agent) => ({
+                              id: agent.id,
+                              label: agent.id,
+                              detail: [agent.provider?.replace(/-/g, " "), agent.model].filter(Boolean).join(" · "),
                               onSelect: () => {
                                 void (async () => {
                                   const changed =
-                                    await handleSummaryPresetSelect(preset);
+                                    await handleSummaryAgentSelect(agent);
                                   if (changed) await handleSummarize();
                                 })();
                               },
@@ -2492,8 +2492,8 @@ export function NoteView({
           onStop={meetingChat.stop}
           onRetry={meetingChat.retry}
           onClose={() => setChatOpen(false)}
-          activePreset={chatPreset}
-          onPresetSelect={handleChatPresetSelect}
+          activeAgent={chatAgent}
+          onAgentSelect={handleChatAgentSelect}
           onAcpConfigDefault={handleChatAcpConfigDefault}
           onRunSummary={handleSummaryAction}
           citationWindow={citationWindow}

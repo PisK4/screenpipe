@@ -112,7 +112,7 @@ export function CustomSummaryBuilder({
     return localizeDefinitions(TIME_RANGES, uiMessages).find((r) => r.value === selectedTime)?.label || selectedTime || "";
   };
 
-  const isPresetSelected = (value: string) =>
+  const isAgentSelected = (value: string) =>
     selectedTime === value && !dateRange?.from;
 
   const quickTemplatesBlock = (
@@ -242,7 +242,7 @@ export function CustomSummaryBuilder({
                   key={range.value}
                   onClick={() => { setSelectedTime(range.value); setDateRange(undefined); setCalendarOpen(false); }}
                   className={`px-2 py-0.5 text-[11px] font-mono transition-all duration-150 border cursor-pointer ${
-                    isPresetSelected(range.value)
+                    isAgentSelected(range.value)
                       ? "bg-foreground text-background border-foreground"
                       : "bg-muted/20 text-muted-foreground border-border/30 hover:bg-foreground hover:text-background hover:border-foreground"
                   }`}

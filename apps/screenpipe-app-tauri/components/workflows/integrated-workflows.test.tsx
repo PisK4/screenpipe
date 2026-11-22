@@ -10,7 +10,7 @@ import { DeviceWorkflows as IntegratedWorkflows, workflowAgentTask } from "./int
 
 // DeviceWorkflows is normally mounted beneath the app shell's settings and policy providers.
 vi.mock("@/lib/hooks/use-settings", () => ({
-  useSettings: () => ({ settings: { aiPresets: [], user: {} }, updateSettings: vi.fn() }),
+  useSettings: () => ({ settings: { aiAgents: [], user: {} }, updateSettings: vi.fn() }),
 }));
 vi.mock("@/lib/hooks/use-pi-models", () => ({
   usePiModels: () => ({ piModels: [], isLoading: false, upgradeEligible: false }),

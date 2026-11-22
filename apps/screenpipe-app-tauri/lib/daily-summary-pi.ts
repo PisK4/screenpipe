@@ -15,13 +15,13 @@ import {
 import {
   commands,
   type AIConnection,
-  type AIPreset,
+  type AIAgent,
   type PiProviderConfig,
 } from "@/lib/utils/tauri";
 import { INTERNAL_TITLE_PREFIX } from "@/lib/utils/internal-session";
 import {
-  buildPiProviderConfigFromPreset,
-  PresetConnectionError,
+  buildPiProviderConfigFromAgent,
+  AgentConnectionError,
 } from "@/lib/ai/resolve-connection";
 
 const DAILY_SUMMARY_PROJECT_DIR = "pi-daily-summary";
@@ -33,8 +33,8 @@ const RETRYABLE_RUNTIME_START_ERROR =
 export type RunDailySummaryOptions = {
   date: Date;
   range: DailySummaryRange;
-  preset: AIPreset;
-  /** 当前设置里的连接集合；preset 只通过 connectionId 引用它们。 */
+  agent: AIAgent;
+  /** 当前设置里的连接集合；agent 只通过 connectionId 引用它们。 */
   connections: AIConnection[];
   userToken: string | null;
   signal?: AbortSignal;
@@ -45,21 +45,21 @@ export type RunDailySummaryOptions = {
 };
 
 export function buildDailySummaryProviderConfig(
-  preset: AIPreset,
+  agent: AIAgent,
   connections: AIConnection[],
   systemPrompt = DAILY_SUMMARY_AGENT_SYSTEM_PROMPT,
 ): PiProviderConfig {
-  if (preset.provider === "acp") {
+  if (agent.provider === "acp") {
     // 每日总结需要可执行模型；ACP 摘要的授权与模型合同另立规格。
-    throw new PresetConnectionError(
+    throw new AgentConnectionError(
       "unsupported_protocol",
-      "Daily summaries need an AI connection. Coding-agent presets are not supported for summaries yet.",
+      "Daily summaries need an AI connection. Coding agents are not supported for summaries yet.",
     );
   }
-  const presetPrompt = preset.prompt?.trim();
+  const agentPrompt = agent.prompt?.trim();
   // 原生准入核对已保存的连接与模型上限，不能在摘要入口另行覆盖。
-  return buildPiProviderConfigFromPreset(preset, connections, {
-    systemPrompt: [presetPrompt, systemPrompt].filter(Boolean).join("\n\n"),
+  return buildPiProviderConfigFromAgent(agent, connections, {
+    systemPrompt: [agentPrompt, systemPrompt].filter(Boolean).join("\n\n"),
   });
 }
 
@@ -209,7 +209,7 @@ async function runDailySummaryAttempt(
 
   try {
     const providerConfig = buildDailySummaryProviderConfig(
-      options.preset,
+      options.agent,
       options.connections,
       options.systemPrompt ?? DAILY_SUMMARY_AGENT_SYSTEM_PROMPT,
     );
@@ -275,7 +275,7 @@ export async function runDailySummaryWithPi(
   options: RunDailySummaryOptions,
 ): Promise<string> {
   if (options.signal?.aborted) throw abortError();
-  if (!options.preset.model?.trim())
+  if (!options.agent.model?.trim())
     throw new Error("No AI model is configured");
 
   await mountAgentEventBus();

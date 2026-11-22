@@ -146,7 +146,7 @@ export function useChatComposerShellActions({
 
   // Recall source for the arrow-key history. `messageHistory` is derived from
   // the `messages` state, which lags a send: on the first message of a session
-  // `sendMessage` awaits session/preset init before committing the user
+  // `sendMessage` awaits session/agent init before committing the user
   // message, so the just-sent text isn't in `messageHistory` yet and recall
   // silently does nothing until a second message exists (#4400). We append to
   // this ref synchronously at send time so the message is recallable

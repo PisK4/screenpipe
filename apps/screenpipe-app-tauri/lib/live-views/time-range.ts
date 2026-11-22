@@ -18,7 +18,7 @@ export type LiveViewTimeRangeOption = {
 };
 
 export type LiveViewTimeContext = {
-  preset: BrainViewTimeRange;
+  agent: BrainViewTimeRange;
   label: string;
   start: string;
   end: string;
@@ -50,8 +50,8 @@ export function getLiveViewTimeRangeOption(timeRange: BrainViewTimeRange) {
 }
 
 /**
- * Resolves a saved period preset into the exact interval sent to a Pipe run.
- * `today` starts at local midnight. Other presets are rolling durations ending
+ * Resolves a saved period agent into the exact interval sent to a Pipe run.
+ * `today` starts at local midnight. Other agents are rolling durations ending
  * at the supplied instant.
  */
 export function buildLiveViewTimeContext(
@@ -69,7 +69,7 @@ export function buildLiveViewTimeContext(
   }
 
   return {
-    preset: selected.value,
+    agent: selected.value,
     label: selected.label,
     start: start.toISOString(),
     end: end.toISOString(),

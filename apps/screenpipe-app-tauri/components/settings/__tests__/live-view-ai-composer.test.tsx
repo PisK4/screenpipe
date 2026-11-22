@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   settings: {
-    aiPresets: [
+    aiAgents: [
       {
         id: "auto",
         provider: "screenpipe-cloud",
@@ -22,8 +22,8 @@ vi.mock("@/lib/hooks/use-settings", () => ({
   useSettings: () => ({ settings: mocks.settings }),
 }));
 
-vi.mock("@/components/rewind/ai-presets-selector", () => ({
-  AIPresetsSelector: ({
+vi.mock("@/components/rewind/agents-selector", () => ({
+  AgentsSelector: ({
     onOpenChange,
   }: {
     onOpenChange?: (open: boolean) => void;
@@ -43,7 +43,7 @@ import { LiveViewAiComposer } from "../live-view-ai-composer";
 describe("LiveViewAiComposer", () => {
   beforeEach(() => {
     mocks.settings = {
-      aiPresets: [{ id: "auto", provider: "screenpipe-cloud", model: "auto" }],
+      aiAgents: [{ id: "auto", provider: "screenpipe-cloud", model: "auto" }],
     };
   });
   it("keeps compact model options visible while focus moves into the model popover", () => {
@@ -51,8 +51,8 @@ describe("LiveViewAiComposer", () => {
       <LiveViewAiComposer
         busy={false}
         compact
-        selectedPresetId="auto"
-        onSelectedPresetIdChange={vi.fn()}
+        selectedAgentId="auto"
+        onSelectedAgentIdChange={vi.fn()}
         onGenerate={vi.fn()}
       />,
     );
@@ -79,8 +79,8 @@ describe("LiveViewAiComposer", () => {
       <LiveViewAiComposer
         busy={false}
         compact
-        selectedPresetId="auto"
-        onSelectedPresetIdChange={vi.fn()}
+        selectedAgentId="auto"
+        onSelectedAgentIdChange={vi.fn()}
         onGenerate={vi.fn()}
       />,
     );
@@ -105,7 +105,7 @@ describe("LiveViewAiComposer", () => {
   it("shows one compact live status and lets the user stop", () => {
     // 非旧 Cloud 的选择保持原行为：busy/feedback 时收起选项，只留停止入口。
     mocks.settings = {
-      aiPresets: [
+      aiAgents: [
         {
           id: "auto",
           provider: "custom",
@@ -121,8 +121,8 @@ describe("LiveViewAiComposer", () => {
         compact
         feedback={{ tone: "working", label: "updating Live View" }}
         onCancel={onCancel}
-        selectedPresetId="auto"
-        onSelectedPresetIdChange={vi.fn()}
+        selectedAgentId="auto"
+        onSelectedAgentIdChange={vi.fn()}
         onGenerate={vi.fn()}
       />,
     );
@@ -141,7 +141,7 @@ describe("LiveViewAiComposer", () => {
     "keeps the repair selector usable in compact mode when legacy Cloud quota is exhausted (upgrade_eligible=%s)",
     (upgradeEligible) => {
       mocks.settings = {
-        aiPresets: [
+        aiAgents: [
           { id: "legacy", provider: "screenpipe-cloud", model: "auto" },
           {
             id: "local",
@@ -164,8 +164,8 @@ describe("LiveViewAiComposer", () => {
         <LiveViewAiComposer
           compact
           busy={false}
-          selectedPresetId="legacy"
-          onSelectedPresetIdChange={vi.fn()}
+          selectedAgentId="legacy"
+          onSelectedAgentIdChange={vi.fn()}
           onGenerate={vi.fn()}
         />,
       );
@@ -188,7 +188,7 @@ describe("LiveViewAiComposer", () => {
   );
 
   it("still blocks a legacy Cloud submission without exhausting quota", () => {    mocks.settings = {
-      aiPresets: [
+      aiAgents: [
         { id: "legacy", provider: "screenpipe-cloud", model: "auto" },
         {
           id: "local",
@@ -203,8 +203,8 @@ describe("LiveViewAiComposer", () => {
       <LiveViewAiComposer
         compact
         busy={false}
-        selectedPresetId="legacy"
-        onSelectedPresetIdChange={vi.fn()}
+        selectedAgentId="legacy"
+        onSelectedAgentIdChange={vi.fn()}
         onGenerate={onGenerate}
       />,
     );

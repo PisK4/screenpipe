@@ -38,7 +38,7 @@
  *     out the OS default. Clamped to the overall deadline.
  *   - a caller-supplied `init.signal` is COMPOSED with the deadline and stays
  *     attached for the lifetime of the response, so cancel-on-restart (the
- *     ai-presets diagnostics runs) still cancels a read that is already into
+ *     ai-agents diagnostics runs) still cancels a read that is already into
  *     the body.
  *   - the init object is cloned, because the plugin *deletes*
  *     `maxRedirections` / `connectTimeout` / `proxy` / `danger` off whatever
@@ -302,7 +302,7 @@ export async function tauriFetchWithDeadline(
   // `url` is a read-only getter on Response and a constructed one reads "";
   // the plugin populates it with this same defineProperty. `clone()` builds a
   // fresh Response that would NOT inherit an own property, so carry it across —
-  // ai-presets clones a wrapper response on its non-ok diagnostics path.
+  // ai-agents clones a wrapper response on its non-ok diagnostics path.
   const withUrl = <T extends Response>(target: T): T =>
     Object.defineProperty(target, "url", { value: res.url, configurable: true });
   const cloneGuarded = guardedResponse.clone.bind(guardedResponse);

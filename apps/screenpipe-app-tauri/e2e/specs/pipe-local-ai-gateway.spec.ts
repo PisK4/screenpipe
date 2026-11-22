@@ -27,7 +27,7 @@ import {
 import { openHomeWindow, t, waitForAppReady } from "../helpers/test-utils.js";
 
 const PIPE_NAME = "e2e-hosted-gateway-headers";
-const PRESET_ID = "e2e-hosted-gateway-pipe";
+const AGENT_ID = "e2e-hosted-gateway-pipe";
 
 type InvokeResult<T> = { ok: true; value: T } | { ok: false; error: string };
 
@@ -49,7 +49,7 @@ let apiBase = "http://127.0.0.1:3030";
 let apiHeaders: Record<string, string> = { "Content-Type": "application/json" };
 let fixtureDir = "";
 let settingsResource: number | null = null;
-let originalAiPresets: unknown = undefined;
+let originalAiAgents: unknown = undefined;
 let initialized = false;
 
 async function invokeTauri<T>(
@@ -105,7 +105,7 @@ async function apiRequest(
   return { ok: response.ok, status: response.status, json, text };
 }
 
-async function seedHostedPipePreset(): Promise<void> {
+async function seedHostedPipeAgent(): Promise<void> {
   const storePath = join(E2E_DATA_DIR, "store.bin");
   settingsResource = await invokeTauri<number | null>(
     "plugin:store|get_store",
@@ -119,10 +119,10 @@ async function seedHostedPipePreset(): Promise<void> {
     [Record<string, unknown>, boolean]
   >("plugin:store|get", { rid: settingsResource, key: "settings" });
   if (!exists || !settings) throw new Error("settings are not loaded");
-  originalAiPresets = settings.aiPresets;
-  const existingPresets = Array.isArray(settings.aiPresets)
-    ? settings.aiPresets.filter(
-        (preset: any) => preset?.id !== PRESET_ID,
+  originalAiAgents = settings.aiAgents;
+  const existingAgents = Array.isArray(settings.aiAgents)
+    ? settings.aiAgents.filter(
+        (agent: any) => agent?.id !== AGENT_ID,
       )
     : [];
   await invokeTauri("plugin:store|set", {
@@ -130,15 +130,15 @@ async function seedHostedPipePreset(): Promise<void> {
     key: "settings",
     value: {
       ...settings,
-      aiPresets: [
-        ...existingPresets,
+      aiAgents: [
+        ...existingAgents,
         {
-          id: PRESET_ID,
+          id: AGENT_ID,
           provider: "screenpipe-cloud",
           model: "auto",
           apiKey: null,
           maxTokens: 64,
-          defaultPreset: false,
+          defaultAgent: false,
         },
       ],
     },
@@ -146,7 +146,7 @@ async function seedHostedPipePreset(): Promise<void> {
 }
 
 async function restoreHostedState(): Promise<void> {
-  if (settingsResource != null && originalAiPresets !== undefined) {
+  if (settingsResource != null && originalAiAgents !== undefined) {
     const [settings, exists] = await invokeTauri<
       [Record<string, unknown>, boolean]
     >("plugin:store|get", { rid: settingsResource, key: "settings" });
@@ -154,7 +154,7 @@ async function restoreHostedState(): Promise<void> {
       await invokeTauri("plugin:store|set", {
         rid: settingsResource,
         key: "settings",
-        value: { ...settings, aiPresets: originalAiPresets },
+        value: { ...settings, aiAgents: originalAiAgents },
       });
     }
   }
@@ -168,8 +168,8 @@ async function installFixture(): Promise<void> {
     `---
 schedule: manual
 enabled: false
-preset:
-  - ${PRESET_ID}
+agent:
+  - ${AGENT_ID}
 history: false
 timeout: 120
 ---
@@ -323,7 +323,7 @@ describe("Pipes: hosted gateway request identity", function () {
     await waitForLocalApi(config.port);
     initialized = true;
     await cleanupFixture();
-    await seedHostedPipePreset();
+    await seedHostedPipeAgent();
     await installFixture();
   });
 

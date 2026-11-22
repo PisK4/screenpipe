@@ -73,7 +73,7 @@ async function openSettings(): Promise<void> {
 const SETTINGS_SECTIONS = [
   { id: 'display', keywords: ['display', 'theme', 'window', 'sidebar', 'appearance'] },
   { id: 'general', keywords: ['general', 'startup', 'language', 'auto'] },
-  { id: 'ai', keywords: ['ai', 'model', 'preset', 'openai', 'ollama'] },
+  { id: 'ai', keywords: ['ai', 'model', 'agent', 'openai', 'ollama'] },
   { id: 'ai-settings', keywords: ['ai', 'analysis', 'chat', 'enhanced'] },
   { id: 'activities', keywords: ['activities', 'interval', 'summaries'] },
   { id: 'recording', keywords: ['screen', 'fps', 'capture', 'monitor'] },
@@ -229,20 +229,20 @@ describe('Settings sections', () => {
     }
   });
 
-  it('navigates to AI Presets and renders model/preset controls', async () => {
+  it('navigates to AI Agents and renders model/agent controls', async () => {
     const navAi = await $('[data-testid="settings-nav-ai"]');
     await navAi.waitForExist({ timeout: 8_000 });
     await navAi.click();
     await browser.pause(800);
 
     const body = (await browser.execute(() => document.body.innerText.toLowerCase())) as string;
-    const hasContent = body.includes('model') || body.includes('preset') ||
+    const hasContent = body.includes('model') || body.includes('agent') ||
       body.includes('openai') || body.includes('ollama') || body.includes('api key');
     expect(hasContent).toBe(true);
 
     const intro = await $('p*=Configure AI models and preferences');
     await intro.moveTo();
-    const filepath = await saveScreenshot('settings-ai-presets');
+    const filepath = await saveScreenshot('settings-ai-agents');
     expect(existsSync(filepath)).toBe(true);
   });
 

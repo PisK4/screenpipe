@@ -32,7 +32,7 @@ bun x screenpipe@latest pipe run <name>              # Run once immediately (for
 bun x screenpipe@latest pipe logs <name>             # View execution logs
 bun x screenpipe@latest pipe install <url-or-path>   # Install from GitHub or local path
 bun x screenpipe@latest pipe delete <name>           # Delete a pipe
-bun x screenpipe@latest pipe models list             # View AI model presets
+bun x screenpipe@latest pipe agents list             # View agents
 ```
 
 ### Creating a Pipe
@@ -43,7 +43,7 @@ Create `~/.screenpipe/pipes/<name>/pipe.md` with YAML frontmatter + prompt:
 ---
 schedule: every 30m
 enabled: true
-preset: ["Primary", "Fallback"]
+ai_agent: ["Primary", "Fallback"]
 ---
 
 Your prompt instructions here. The AI agent executes this on schedule.
@@ -57,7 +57,7 @@ Your prompt instructions here. The AI agent executes this on schedule.
 
 **Schedule syntax**: `every 30m`, `every 1h`, `every day at 9am`, `every monday at 9am`, or cron: `*/30 * * * *`, `0 9 * * *`
 
-**Config fields**: `schedule`, `enabled` (bool), `preset` (string or array — e.g. `"Oai"` or `["Primary", "Fallback"]`), `history` (bool — include previous output as context)
+**Config fields**: `schedule`, `enabled` (bool), `agent` (string or array — e.g. `"Oai"` or `["Primary", "Fallback"]`), `history` (bool — include previous output as context)
 
 Screenpipe prepends a context header with time range, timezone, OS, and API URL before each execution. No template variables needed.
 

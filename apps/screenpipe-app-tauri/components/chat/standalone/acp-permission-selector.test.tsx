@@ -11,7 +11,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import type { AIPreset } from "@/lib/utils/tauri";
+import type { AIAgent } from "@/lib/utils/tauri";
 import { useAcpSessionConfig } from "@/lib/stores/acp-session-config";
 
 const mocks = vi.hoisted(() => ({
@@ -35,7 +35,7 @@ const SESSION = "chat-1";
 const codexModeOption = {
   id: "mode",
   name: "Mode",
-  description: "Approval and sandboxing preset for the session",
+  description: "Approval and sandboxing agent for the session",
   category: "mode",
   type: "select",
   currentValue: "agent-full-access",
@@ -195,7 +195,7 @@ describe("AcpPermissionSelector", () => {
     expect(toast).toHaveTextContent("adapter rejected mode");
   });
 
-  it("uses the saved preset before a live Codex session exists", () => {
+  it("uses the saved agent before a live Codex session exists", () => {
     useAcpSessionConfig.setState({
       sessions: {},
       byAgent: {
@@ -205,19 +205,19 @@ describe("AcpPermissionSelector", () => {
         },
       } as never,
     });
-    const activePreset = {
+    const activeAgent = {
       provider: "acp",
       acpAgent: {
         id: "codex-acp",
         config: { mode: "read-only" },
       },
-    } as AIPreset;
+    } as AIAgent;
 
     render(
       <AcpPermissionSelector
         sessionId={SESSION}
         agentId="codex-acp"
-        activePreset={activePreset}
+        activeAgent={activeAgent}
       />,
     );
 

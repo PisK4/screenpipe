@@ -861,7 +861,7 @@ mod tests {
     }
 
     #[test]
-    fn pipe_config_reader_preset_still_allows_notify() {
+    fn pipe_config_reader_agent_still_allows_notify() {
         let raw = "---\nschedule: every 30m\npermissions: reader\n---\n\n# useful pipe";
         assert!(!pipe_config_denies_notify_from_content(raw).unwrap());
     }

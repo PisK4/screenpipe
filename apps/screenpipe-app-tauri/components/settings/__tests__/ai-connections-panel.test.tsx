@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   updateSettings: vi.fn(),
   discover: vi.fn(),
   settings: {
-    aiPresets: [] as any[],
+    aiAgents: [] as any[],
     aiConnections: [] as any[],
     user: { token: null },
   },
@@ -56,7 +56,7 @@ const unreferenced = {
 describe("AIConnectionsPanel", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.settings.aiPresets = [
+    mocks.settings.aiAgents = [
       { id: "pipes", provider: "custom", connectionId: "conn:clinic", model: "qwen3-8b" },
     ];
     mocks.settings.aiConnections = [
@@ -70,11 +70,11 @@ describe("AIConnectionsPanel", () => {
     expect(screen.getByText("Clinic")).toBeInTheDocument();
     expect(screen.getByText("Saved key")).toBeInTheDocument();
     expect(screen.getByText("No key")).toBeInTheDocument();
-    expect(screen.getByText("Used by 1 presets")).toBeInTheDocument();
+    expect(screen.getByText("Used by 1 agents")).toBeInTheDocument();
     expect(screen.getByText("http://127.0.0.1:1234/v1")).toBeInTheDocument();
   });
 
-  it("被 preset 引用的连接禁止删除，未引用的可删除", () => {
+  it("被 agent 引用的连接禁止删除，未引用的可删除", () => {
     render(<AIConnectionsPanel />);
     const referencedDelete = screen.getByRole("button", {
       name: "Delete Clinic",

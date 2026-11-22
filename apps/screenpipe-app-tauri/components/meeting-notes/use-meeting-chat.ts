@@ -23,12 +23,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { homeDir, join } from "@tauri-apps/api/path";
-import { commands, type AIPreset } from "@/lib/utils/tauri";
+import { commands, type AIAgent } from "@/lib/utils/tauri";
 import { mountAgentEventBus, registerForeground } from "@/lib/events/bus";
 import type { AgentEventEnvelope } from "@/lib/events/types";
 import { INTERNAL_TITLE_PREFIX } from "@/lib/utils/internal-session";
 import { applyResolvedModelLimits } from "@/lib/model-metadata";
-import { buildPiProviderConfigFromPreset } from "@/lib/ai/resolve-connection";
+import { buildPiProviderConfigFromAgent } from "@/lib/ai/resolve-connection";
 import { isHostedScreenpipeProvider } from "@/lib/chat/provider-errors";
 import type { AIConnection, PiProviderConfig } from "@/lib/utils/tauri";
 import type { MeetingChatTurn } from "./meeting-chat-panel";
@@ -66,10 +66,10 @@ export interface MeetingChatContext {
 }
 
 function providerConfig(
-  preset: AIPreset,
+  agent: AIAgent,
   connections: AIConnection[] | null | undefined,
 ): PiProviderConfig {
-  const effective = applyResolvedModelLimits(preset);
+  const effective = applyResolvedModelLimits(agent);
   const base = {
     maxTokens: Math.max(64, Math.min(effective.maxTokens ?? 4_096, 8_192)),
     ...(effective.maxContextChars != null
@@ -79,21 +79,21 @@ function providerConfig(
     systemPrompt: null,
     allowedTools: [...MEETING_CHAT_ALLOWED_TOOLS],
   };
-  if (preset.provider === "acp") {
+  if (agent.provider === "acp") {
     return {
       ...base,
       backend: "acp" as const,
-      acpAgent: preset.acpAgent ?? null,
+      acpAgent: agent.acpAgent ?? null,
       // 该分支只在 provider === "acp" 时进入，字面量即真实执行值。
       provider: "acp",
-      url: preset.url || "",
-      model: preset.model || "",
-      apiKey: preset.apiKey || null,
+      url: agent.url || "",
+      model: agent.model || "",
+      apiKey: agent.apiKey || null,
     };
   }
   // 非 ACP 一律经连接解析：失效绑定抛错、不回退旧 url/key，执行身份与
   // Chat/后台入口保持同一真值源。
-  return buildPiProviderConfigFromPreset(effective, connections, base);
+  return buildPiProviderConfigFromAgent(effective, connections, base);
 }
 
 async function meetingChatProjectDir(): Promise<string> {
@@ -173,8 +173,8 @@ export function useMeetingChat(options: {
    * snapshot is only a fallback, never the send-time source of truth.
    */
   refreshContext?: () => Promise<MeetingChatContext | null>;
-  preset: AIPreset | null;
-  /** 执行身份的唯一真值源；缺失或失效绑定必须失败，不回退预设旧字段。 */
+  agent: AIAgent | null;
+  /** 执行身份的唯一真值源；缺失或失效绑定必须失败，不回退智能体旧字段。 */
   connections?: AIConnection[] | null;
   userToken: string | null;
 }): UseMeetingChatResult {
@@ -233,13 +233,13 @@ export function useMeetingChat(options: {
       const {
         context: initialContext,
         refreshContext,
-        preset,
+        agent,
         connections,
         userToken,
       } = optionsRef.current;
-      if (!initialContext || !preset || inFlightRef.current) return;
+      if (!initialContext || !agent || inFlightRef.current) return;
       // 旧 Screenpipe Cloud 保留数据但不可执行；绝不向它发起请求。
-      if (isHostedScreenpipeProvider(preset.provider)) return;
+      if (isHostedScreenpipeProvider(agent.provider)) return;
 
       lastQuestionRef.current = question;
       streamRef.current = emptyStreamState();
@@ -303,7 +303,7 @@ export function useMeetingChat(options: {
           sessionId,
           projectDir,
           userToken,
-          providerConfig(preset, connections),
+          providerConfig(agent, connections),
         );
         if (!turnStillActive()) {
           if (started.status === "ok" && started.data.running) {

@@ -174,9 +174,9 @@ shows an explicit unknown-scenario notice and injects nothing.
 
 | `mockProvider` | Observable state | Input source |
 |---|---|---|
-| `none` | Complete default Settings: one unconfigured preset, empty connection list | 006 synthetic input (`createDefaultSettingsObject`) |
-| `legacy-cloud` | Legacy Cloud preset (`screenpipe-cloud`, `model: auto`, no credential); the production component shows "Screenpipe Cloud is no longer available" | 006 synthetic input |
-| `stale-preset` | A valid connection/preset stays available for comparison, while the active ID does not exist; the production resolver returns `null` | 006 synthetic input |
+| `none` | Complete default Settings: one unconfigured agent, empty connection list | 006 synthetic input (`createDefaultSettingsObject`) |
+| `legacy-cloud` | Legacy Cloud agent (`screenpipe-cloud`, `model: auto`, no credential); the production component shows "Screenpipe Cloud is no longer available" | 006 synthetic input |
+| `stale-agent` | A valid connection/agent stays available for comparison, while the active ID does not exist; the production resolver returns `null` | 006 synthetic input |
 | `valid-local` | Fictional connection at `https://provider.example.invalid/v1` (`openai-completions`, empty key) with an enabled model; sending a message yields a fixed synthetic reply | 006 synthetic input |
 | `valid-local-auth-failure` \| `valid-local-timeout` \| `valid-local-unavailable` | Same valid binding; synthetic execution returns 401, timeout, or unavailable and the production Chat classifies the error with its retry entry | 006 synthetic input |
 
@@ -185,9 +185,9 @@ shows an explicit unknown-scenario notice and injects nothing.
 - Same-document navigation and HMR keep the scenario and in-memory edits; a
   full reload rebuilds from the current query. `plugin:store|save` and
   `plugin:store|reload` remain no-ops.
-- Scenarios temporarily occupy only the exact active-preset key and, when
+- Scenarios temporarily occupy only the exact active-agent key and, when
   seeded, the current day's summary cache key. `none` temporarily removes the
-  active-preset key instead of inheriting a prior selection. An ordinary
+  active-agent key instead of inheriting a prior selection. An ordinary
   `pagehide` or explicit `restore(false)` restores the previous value or absence
   of owned keys and prevents delayed initialization from writing after restore.
   BFCache (`pagehide.persisted`) keeps the document and initialization alive

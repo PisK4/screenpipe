@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   handleNextSlide: vi.fn(),
   updateSettings: vi.fn(async () => undefined),
   settings: {
-    aiPresets: [{}],
+    aiAgents: [{}],
     user: null,
     disableScreenshots: false,
   },
@@ -35,7 +35,7 @@ vi.mock("@/lib/hooks/use-settings", () => ({
     settings: mocks.settings,
     updateSettings: mocks.updateSettings,
   }),
-  makeDefaultPresets: vi.fn(() => []),
+  makeDefaultAgents: vi.fn(() => []),
 }));
 vi.mock("@/lib/utils/permission-flow", () => ({
   openPermissionSettingsWithFlow: vi.fn(),

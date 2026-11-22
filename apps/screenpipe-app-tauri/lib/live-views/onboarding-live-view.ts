@@ -30,7 +30,7 @@ import {
 import {
   commands,
   type AIConnection,
-  type AIPreset,
+  type AIAgent,
   type BrainViewDefinition,
   type BrainViewSlotInput,
 } from "@/lib/utils/tauri";
@@ -383,7 +383,7 @@ async function loadStoreCandidates(
 
 async function ensurePipeReady(
   slug: string,
-  presetId: string | null,
+  agentId: string | null,
 ): Promise<{ name: string; installed: boolean }> {
   const enable = async (name: string) => {
     const response = await localFetch(
@@ -448,15 +448,15 @@ async function ensurePipeReady(
     typeof installBody.name === "string" && installBody.name.trim()
       ? installBody.name.trim()
       : slug;
-  if (presetId) {
+  if (agentId) {
     try {
       await localFetch(`/pipes/${encodeURIComponent(installedName)}/config`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ preset: presetId }),
+        body: JSON.stringify({ ai_agent: agentId }),
       });
     } catch {
-      // A Pipe can still inherit the default preset if this best-effort write fails.
+      // A Pipe can still inherit the default agent if this best-effort write fails.
     }
   }
   const enabled = await enable(installedName);
@@ -686,8 +686,8 @@ export async function createOnboardingLiveView(options: {
   goalCategory: OnboardingGoalCategory;
   dashboardId?: string;
   preparedView?: BrainViewDefinition;
-  preset: AIPreset;
-  /** preset 只通过 connectionId 引用连接；调用方传入当前设置里的完整集合。 */
+  agent: AIAgent;
+  /** agent 只通过 connectionId 引用连接；调用方传入当前设置里的完整集合。 */
   connections: AIConnection[];
   userToken: string | null;
   onProgress?: (progress: OnboardingLiveViewProgress) => void;
@@ -729,7 +729,7 @@ export async function createOnboardingLiveView(options: {
       const aiPlan = await generateLiveViewWithPi({
         prompt: options.goal,
         scope: "dashboard",
-        preset: options.preset,
+        agent: options.agent,
         connections: options.connections,
         userToken: options.userToken,
         pipes: candidates,
@@ -794,7 +794,7 @@ export async function createOnboardingLiveView(options: {
         pipeIndex: index,
         pipeCount: pipeSlugs.length,
       });
-      const ready = await ensurePipeReady(pipeSlug, options.preset.id || null);
+      const ready = await ensurePipeReady(pipeSlug, options.agent.id || null);
       readyPipeNames.set(pipeSlug, ready.name);
       report({
         stage: "pipe_ready",

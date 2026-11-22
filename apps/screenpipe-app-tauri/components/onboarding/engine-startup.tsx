@@ -10,7 +10,7 @@ import { Button } from "../ui/button";
 import { commands } from "@/lib/utils/tauri";
 import { openPermissionSettingsWithFlow } from "@/lib/utils/permission-flow";
 import { motion, AnimatePresence } from "framer-motion";
-import { useSettings, makeDefaultPresets } from "@/lib/hooks/use-settings";
+import { useSettings, makeDefaultAgents } from "@/lib/hooks/use-settings";
 import { localFetch } from "@/lib/api";
 import { open as openUrl } from "@tauri-apps/plugin-shell";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
@@ -450,11 +450,11 @@ export default function EngineStartup({ handleNextSlide }: EngineStartupProps) {
     setState("stuck");
   }, [state, bootPhase?.phase, bootPhase?.error]);
 
-  const ensureDefaultPreset = useCallback(async () => {
-    if (settings.aiPresets.length === 0) {
-      await updateSettings({ aiPresets: makeDefaultPresets() as any });
+  const ensureDefaultAgent = useCallback(async () => {
+    if ((settings.aiAgents ?? []).length === 0) {
+      await updateSettings({ aiAgents: makeDefaultAgents() as any });
     }
-  }, [settings.aiPresets.length, updateSettings]);
+  }, [settings.aiAgents, updateSettings]);
 
   // Move on as soon as the engine is ready. The activity recap that used to
   // follow this screen added another wait before users could finish setup.
@@ -472,12 +472,12 @@ export default function EngineStartup({ handleNextSlide }: EngineStartupProps) {
       if (hasAdvancedRef.current) return;
       hasAdvancedRef.current = true;
       try {
-        await ensureDefaultPreset();
+        await ensureDefaultAgent();
       } catch {}
       handleNextSlide();
     }, delay);
     return () => clearTimeout(timer);
-  }, [state, handleNextSlide, ensureDefaultPreset]);
+  }, [state, handleNextSlide, ensureDefaultAgent]);
 
   // Timers for taking-longer and stuck.
   //
@@ -540,7 +540,7 @@ export default function EngineStartup({ handleNextSlide }: EngineStartupProps) {
     // routes through here too, so this covers both explicit exits.
     leftDeliberatelyRef.current = true;
     try {
-      await ensureDefaultPreset();
+      await ensureDefaultAgent();
     } catch {}
     handleNextSlide();
   };

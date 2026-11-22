@@ -127,7 +127,7 @@ function useHarness(options: Partial<Parameters<typeof useChatConversations>[0]>
     setPastedImages: vi.fn() as any,
     settings: { chatHistory: { historyEnabled: true } },
     inlineHistoryEnabled: false,
-    selectedPreset: null,
+    selectedAgent: null,
     ...options,
   });
   return {
@@ -200,12 +200,12 @@ describe("direct conversation hydration", () => {
     );
   });
 
-  it("restores the latest per-chat model choice ahead of an older saved preset", async () => {
-    seedStore([user, completed], { presetId: "recent-choice" });
-    loadConversationFile.mockResolvedValueOnce({ ...conversation([user, completed]), presetId: "older-saved-choice" });
+  it("restores the latest per-chat model choice ahead of an older saved agent", async () => {
+    seedStore([user, completed], { agentId: "recent-choice" });
+    loadConversationFile.mockResolvedValueOnce({ ...conversation([user, completed]), agentId: "older-saved-choice" });
     const { result } = renderHook(() => useHarness());
     await act(async () => { await result.current.hook.loadConversation(conversation([]) as any); });
-    expect(emit).toHaveBeenCalledWith("chat-preset-restore", { presetId: "recent-choice" });
+    expect(emit).toHaveBeenCalledWith("chat-agent-restore", { agentId: "recent-choice" });
   });
 
   it("preserves a richer live reply when persisted state is older", async () => {
@@ -359,56 +359,56 @@ describe("direct conversation hydration", () => {
 });
 
 
-describe("conversation preset restoration", () => {
-  const preset = { id: "codex", provider: "acp", model: "codex-acp", apiKey: null,
-    maxContextChars: 512000, prompt: "", defaultPreset: false,
+describe("conversation agent restoration", () => {
+  const agent = { id: "codex", provider: "acp", model: "codex-acp", apiKey: null,
+    maxContextChars: 512000, prompt: "", defaultAgent: false,
     acpAgent: { id: "codex-acp", config: { model: "gpt-5.4" } } } as const;
 
-  it("resolves source metadata and persists the preset before showing the imported composer", async () => {
+  it("resolves source metadata and persists the agent before showing the imported composer", async () => {
     const imported = { ...conversation([user, completed]),
       importedFrom: { source: "codex", sourceId: "original", importedAt: 1,
         config: { model: "gpt-5.4" } } };
     loadConversationFile.mockResolvedValue(imported);
-    const resolveConversationPreset = vi.fn(async () => preset);
-    const onRestorePreset = vi.fn();
-    const { result } = renderHook(() => useHarness({ resolveConversationPreset, onRestorePreset }));
+    const resolveConversationAgent = vi.fn(async () => agent);
+    const onRestoreAgent = vi.fn();
+    const { result } = renderHook(() => useHarness({ resolveConversationAgent, onRestoreAgent }));
     await act(async () => { await result.current.hook.loadConversation(imported as any); });
-    expect(resolveConversationPreset).toHaveBeenCalledWith(expect.objectContaining({ importedFrom: imported.importedFrom }));
-    expect(updateConversationFlags).toHaveBeenCalledWith("chat-target", { presetId: "codex" });
-    expect(onRestorePreset).toHaveBeenCalledWith(preset);
-    expect(useChatStore.getState().sessions["chat-target"].presetId).toBe("codex");
-    expect(emit).not.toHaveBeenCalledWith("chat-preset-restore", expect.anything());
+    expect(resolveConversationAgent).toHaveBeenCalledWith(expect.objectContaining({ importedFrom: imported.importedFrom }));
+    expect(updateConversationFlags).toHaveBeenCalledWith("chat-target", { agentId: "codex" });
+    expect(onRestoreAgent).toHaveBeenCalledWith(agent);
+    expect(useChatStore.getState().sessions["chat-target"].agentId).toBe("codex");
+    expect(emit).not.toHaveBeenCalledWith("chat-agent-restore", expect.anything());
   });
 
   it("keeps the latest in-memory user choice when resolving a previously imported chat", async () => {
-    seedStore([user], { presetId: "cloud-choice" });
-    loadConversationFile.mockResolvedValue({ ...conversation([user]), presetId: "old-agent" });
-    const resolveConversationPreset = vi.fn(async () => undefined);
-    const { result } = renderHook(() => useHarness({ resolveConversationPreset }));
+    seedStore([user], { agentId: "cloud-choice" });
+    loadConversationFile.mockResolvedValue({ ...conversation([user]), agentId: "old-agent" });
+    const resolveConversationAgent = vi.fn(async () => undefined);
+    const { result } = renderHook(() => useHarness({ resolveConversationAgent }));
     await act(async () => { await result.current.hook.loadConversation(conversation([]) as any); });
-    expect(resolveConversationPreset).toHaveBeenCalledWith(expect.objectContaining({ presetId: "cloud-choice" }));
+    expect(resolveConversationAgent).toHaveBeenCalledWith(expect.objectContaining({ agentId: "cloud-choice" }));
   });
 
-  it("ignores a slow preset resolution after navigation to another chat", async () => {
+  it("ignores a slow agent resolution after navigation to another chat", async () => {
     loadConversationFile.mockImplementation(async (id: string) => ({ ...conversation([user]), id }));
-    let finish!: (value: typeof preset) => void;
-    const resolveConversationPreset = vi.fn()
+    let finish!: (value: typeof agent) => void;
+    const resolveConversationAgent = vi.fn()
       .mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }))
-      .mockResolvedValueOnce({ ...preset, id: "claude" });
-    const onRestorePreset = vi.fn();
-    const { result } = renderHook(() => useHarness({ resolveConversationPreset, onRestorePreset }));
+      .mockResolvedValueOnce({ ...agent, id: "claude" });
+    const onRestoreAgent = vi.fn();
+    const { result } = renderHook(() => useHarness({ resolveConversationAgent, onRestoreAgent }));
     let first!: Promise<void>;
     await act(async () => {
       first = result.current.hook.loadConversation(conversation([]) as any);
-      await vi.waitFor(() => expect(resolveConversationPreset).toHaveBeenCalledTimes(1));
+      await vi.waitFor(() => expect(resolveConversationAgent).toHaveBeenCalledTimes(1));
     });
     await act(async () => {
       await result.current.hook.loadConversation({ ...conversation([]), id: "second" } as any);
-      finish(preset);
+      finish(agent);
       await first;
     });
-    expect(onRestorePreset).toHaveBeenCalledTimes(1);
-    expect(onRestorePreset).toHaveBeenCalledWith(expect.objectContaining({ id: "claude" }));
-    expect(updateConversationFlags).not.toHaveBeenCalledWith("chat-target", { presetId: "codex" });
+    expect(onRestoreAgent).toHaveBeenCalledTimes(1);
+    expect(onRestoreAgent).toHaveBeenCalledWith(expect.objectContaining({ id: "claude" }));
+    expect(updateConversationFlags).not.toHaveBeenCalledWith("chat-target", { agentId: "codex" });
   });
 });

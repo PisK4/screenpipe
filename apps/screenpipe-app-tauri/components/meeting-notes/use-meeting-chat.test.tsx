@@ -4,7 +4,7 @@
 
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AIConnection, AIPreset } from "@/lib/utils/tauri";
+import type { AIConnection, AIAgent } from "@/lib/utils/tauri";
 
 const mocks = vi.hoisted(() => ({
   getChatsDir: vi.fn(),
@@ -35,7 +35,7 @@ vi.mock("@/lib/events/bus", () => ({
 }));
 
 vi.mock("@/lib/model-metadata", () => ({
-  applyResolvedModelLimits: (preset: unknown) => preset,
+  applyResolvedModelLimits: (agent: unknown) => agent,
 }));
 
 const { useMeetingChat } = await import("./use-meeting-chat");
@@ -51,14 +51,14 @@ const initialContext = {
   transcriptSettling: true,
 };
 
-const preset = {
+const agent = {
   id: "meeting model",
   provider: "custom",
   url: "http://legacy.invalid/v1",
   model: "local-model",
   maxTokens: 4096,
   connectionId: "conn:meeting",
-} as AIPreset;
+} as AIAgent;
 
 const connection = {
   id: "conn:meeting",
@@ -96,7 +96,7 @@ describe("useMeetingChat", () => {
       useMeetingChat({
         context: initialContext,
         refreshContext,
-        preset,
+        agent,
         connections,
         userToken: null,
       }),
@@ -126,7 +126,7 @@ describe("useMeetingChat", () => {
       useMeetingChat({
         context: initialContext,
         refreshContext,
-        preset,
+        agent,
         connections,
         userToken: null,
       }),
@@ -143,17 +143,17 @@ describe("useMeetingChat", () => {
     unmount();
   });
 
-  it("does not start a legacy hosted preset even with a product token", async () => {
+  it("does not start a legacy hosted agent even with a product token", async () => {
     const hosted = {
-      ...preset,
+      ...agent,
       provider: "screenpipe-cloud",
       model: "auto",
       url: "",
-    } as AIPreset;
+    } as AIAgent;
     const { result, unmount } = renderHook(() =>
       useMeetingChat({
         context: initialContext,
-        preset: hosted,
+        agent: hosted,
         connections,
         userToken: "product-token",
       }),
@@ -166,11 +166,11 @@ describe("useMeetingChat", () => {
     unmount();
   });
 
-  it("does nothing when no preset resolves", async () => {
+  it("does nothing when no agent resolves", async () => {
     const { result, unmount } = renderHook(() =>
       useMeetingChat({
         context: initialContext,
-        preset: null,
+        agent: null,
         connections,
         userToken: null,
       }),
@@ -183,7 +183,7 @@ describe("useMeetingChat", () => {
     unmount();
   });
 
-  it("fails closed on a broken binding instead of using legacy preset fields", async () => {
+  it("fails closed on a broken binding instead of using legacy agent fields", async () => {
     mocks.getChatsDir.mockResolvedValue({
       status: "ok",
       data: "/tmp/screenpipe/chats",
@@ -195,8 +195,8 @@ describe("useMeetingChat", () => {
     const { result, unmount } = renderHook(() =>
       useMeetingChat({
         context: initialContext,
-        preset,
-        // preset 绑定的连接已不存在：不得回退到旧 url/apiKey 启动。
+        agent,
+        // agent 绑定的连接已不存在：不得回退到旧 url/apiKey 启动。
         connections: [],
         userToken: null,
       }),

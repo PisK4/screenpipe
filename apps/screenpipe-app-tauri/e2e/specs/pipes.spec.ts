@@ -327,7 +327,7 @@ describe.skip('Pipes: discover → install → play', function () {
             const perms = p.permissions as any;
             if (!perms) return true;
             if (perms.allow_connections === true) return false;
-            if (perms.preset === 'admin' || perms.preset === 'writer') return false;
+            if (perms.agent === 'admin' || perms.agent === 'writer') return false;
             return true;
           });
           done(pipe ? (pipe.slug as string) : null);
@@ -385,11 +385,11 @@ describe.skip('Pipes: discover → install → play', function () {
 
   // ─── Step 3b: installed pipe must NOT be pinned to a premium model ───────
   // Regression guard for the "pipe failed: model not available for your tier"
-  // bug. On install we assign the dedicated "pipes" preset (auto, tier-safe)
-  // via pickPipePreset() — NOT the user's Opus chat default. A pipe pinned to
+  // bug. On install we assign the dedicated "pipes" agent (auto, tier-safe)
+  // via pickPipeAgent() — NOT the user's Opus chat default. A pipe pinned to
   // claude-opus-* 403s the moment tier resolution flickers to a lower tier.
-  // We assert through the API (preset is config, not visible in the DOM).
-  it('assigns a tier-safe preset to the installed pipe (not Opus)', async function () {
+  // We assert through the API (agent is config, not visible in the DOM).
+  it('assigns a tier-safe agent to the installed pipe (not Opus)', async function () {
     if (!installedPipeName) {
       this.skip();
       return;
@@ -405,21 +405,21 @@ describe.skip('Pipes: discover → install → play', function () {
       installedPipeName
     );
 
-    // The config may carry the preset id (e.g. "pipes" / "screenpipe") and/or
+    // The config may carry the agent id (e.g. "pipes" / "screenpipe") and/or
     // a resolved model string. Whichever is present, it must not be an Opus
     // premium model — that's the exact value that caused the reported failure.
     const blob = JSON.stringify(cfg ?? {}).toLowerCase();
     console.log(`[pipes-spec] installed pipe config: ${blob}`);
     expect(blob).not.toContain('claude-opus');
 
-    // If a preset id is exposed, prefer the dedicated "pipes" preset.
-    const presetId =
-      (cfg && (cfg.preset || cfg.aiPreset || cfg.preset_id)) || null;
-    if (presetId) {
-      console.log(`[pipes-spec] assigned preset id: ${presetId}`);
-      // Either the dedicated pipes preset, or (non-pro user) the single
+    // If a agent id is exposed, prefer the dedicated "pipes" agent.
+    const agentId =
+      (cfg && (cfg.agent || cfg.aiAgent || cfg.agent_id)) || null;
+    if (agentId) {
+      console.log(`[pipes-spec] assigned agent id: ${agentId}`);
+      // Either the dedicated pipes agent, or (non-pro user) the single
       // auto-based default — both are acceptable. Opus chat is not.
-      expect(String(presetId).toLowerCase()).not.toBe('chat');
+      expect(String(agentId).toLowerCase()).not.toBe('chat');
     }
   });
 
@@ -545,7 +545,7 @@ describe.skip('Pipes: discover → install → play', function () {
     // Wait for THIS pipe to actually enter the running state — i.e. its own
     // "stop pipe" button renders in the open detail pane. A manual run starts a
     // real pi subprocess that stays alive for tens of seconds, but runPipe()
-    // first awaits any pending preset save plus a 2s min-delay before POSTing
+    // first awaits any pending agent save plus a 2s min-delay before POSTing
     // /run, and the UI only flips after its next status poll — so this
     // legitimately takes a few seconds. Scope strictly to the detail pane (not a
     // global stop-button query or page text): the scheduler may be running other

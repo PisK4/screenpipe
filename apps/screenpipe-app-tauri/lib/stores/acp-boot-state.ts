@@ -4,7 +4,7 @@
 
 import { useEffect, useState } from "react";
 import { create } from "zustand";
-import { acpAdapterInfo } from "@/lib/utils/preset-appearance";
+import { acpAdapterInfo } from "@/lib/utils/agent-appearance";
 
 /**
  * Whether an ACP agent is still coming up, so the chat can say so.

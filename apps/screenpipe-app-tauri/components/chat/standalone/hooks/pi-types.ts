@@ -6,7 +6,7 @@ import type * as React from "react";
 import type { ResolvedPiProviderConfig } from "@/components/chat/standalone/hooks/use-pi-session-lifecycle";
 import type { Settings } from "@/lib/hooks/use-settings";
 import type {
-  AIPreset,
+  AIAgent,
   PiInfo,
   PiQueuedPrompt,
 } from "@/lib/utils/tauri";
@@ -55,7 +55,7 @@ type PiRunningConfig = {
 };
 
 type PiProviderConfigBuilder = (
-  preset?: AIPreset | null,
+  agent?: AIAgent | null,
 ) => ResolvedPiProviderConfig | null;
 
 type ChatStateActions = {
@@ -104,7 +104,7 @@ type PiSessionRefs = {
   piLastCrashRef?: React.MutableRefObject<number>;
   piLastErrorRef?: React.MutableRefObject<string | null>;
   piMessageIdRef: React.MutableRefObject<string | null>;
-  piPresetSwitchPromiseRef?: React.MutableRefObject<Promise<void> | null>;
+  piAgentSwitchPromiseRef?: React.MutableRefObject<Promise<void> | null>;
   piRateLimitRetries: React.MutableRefObject<number>;
   piRunningConfigRef?: React.MutableRefObject<PiRunningConfig | null>;
   piSessionIdRef: React.MutableRefObject<string>;
@@ -174,8 +174,8 @@ type PrefillActions = {
 export type PiSendTransportOptions = {
   abortControllerRef: PiTransportRefs["abortControllerRef"];
   activePipeExecution: { name: string } | null;
-  activePreset: AIPreset | undefined;
-  activePresetRef?: React.MutableRefObject<AIPreset | undefined>;
+  activeAgent: AIAgent | undefined;
+  activeAgentRef?: React.MutableRefObject<AIAgent | undefined>;
   attachedDocsRef: React.MutableRefObject<ExtractedDoc[]>;
   autoSendBypassRef: PiTransportRefs["autoSendBypassRef"];
   buildProviderConfig: PiProviderConfigBuilder;
@@ -204,7 +204,7 @@ export type PiSendTransportOptions = {
   piCrashCountRef: PiSessionRefs["piCrashCountRef"];
   piInfo: PiInfo | null;
   piMessageIdRef: PiSessionRefs["piMessageIdRef"];
-  piPresetSwitchPromiseRef: NonNullable<PiSessionRefs["piPresetSwitchPromiseRef"]>;
+  piAgentSwitchPromiseRef: NonNullable<PiSessionRefs["piAgentSwitchPromiseRef"]>;
   piRateLimitRetries: PiSessionRefs["piRateLimitRetries"];
   piSessionIdRef: PiSessionRefs["piSessionIdRef"];
   piSessionSyncedRef: PiSessionRefs["piSessionSyncedRef"];
@@ -260,8 +260,8 @@ export type PiSendTransportOptions = {
 };
 
 export type PiForegroundEventsOptions = {
-  activePreset: AIPreset | undefined;
-  activePresetRef?: React.MutableRefObject<AIPreset | undefined>;
+  activeAgent: AIAgent | undefined;
+  activeAgentRef?: React.MutableRefObject<AIAgent | undefined>;
   buildProviderConfig: PiProviderConfigBuilder;
   cancelStreamingMessageRender: StreamingActions["cancelStreamingMessageRender"];
   clearPipeExecution: () => void;

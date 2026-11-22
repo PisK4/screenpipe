@@ -16,7 +16,7 @@ pub mod connections;
 pub mod favorites;
 pub mod mcp_access;
 pub mod permissions;
-pub mod preset_fallback;
+pub mod agent_fallback;
 pub(crate) mod trajectory;
 
 use crate::agents::{
@@ -377,18 +377,18 @@ pub struct PipeConfig {
     /// low so recurring work does not inherit Pi's more expensive chat default.
     #[serde(default, skip_serializing_if = "is_default_effort")]
     pub effort: PipeEffort,
-    /// AI preset id(s) from `~/.screenpipe/store.bin` → `settings.aiPresets`.
+    /// AI agent id(s) from `~/.screenpipe/store.bin` → `settings.aiAgents`.
     /// When set, overrides `model` and `provider` at runtime.
     /// Accepts a single string or an array of strings for fallback.
-    /// A final `"*"` appends the user's other configured presets; ACP presets
+    /// A final `"*"` appends the user's other configured agents; ACP agents
     /// expanded this way run with automatic approval because Pipes are unattended.
-    /// Example: `preset: "my-preset"` or `preset: ["primary", "fallback"]`
+    /// Example: `ai_agent: "my-agent"` or `ai_agent: ["primary", "fallback"]`
     #[serde(
         default,
-        deserialize_with = "deserialize_preset_field",
+        deserialize_with = "deserialize_ai_agent_field",
         skip_serializing_if = "Vec::is_empty"
     )]
-    pub preset: Vec<String>,
+    pub ai_agent: Vec<String>,
 
     /// Connections this pipe uses (e.g. `["obsidian", "slack", "github"]`).
     /// Credential integrations: `GET /connections/<id>` returns saved fields.
@@ -638,21 +638,21 @@ fn default_interval() -> u32 {
     1
 }
 
-/// Deserialize `preset` field: accepts a single string or an array of strings.
-fn deserialize_preset_field<'de, D>(deserializer: D) -> Result<Vec<String>, D::Error>
+/// Deserialize `ai_agent` field: accepts a single string or an array of strings.
+fn deserialize_ai_agent_field<'de, D>(deserializer: D) -> Result<Vec<String>, D::Error>
 where
     D: serde::Deserializer<'de>,
 {
     use serde::de;
 
-    fn normalized_preset(s: &str) -> Option<String> {
+    fn normalized_agent(s: &str) -> Option<String> {
         let trimmed = s.trim();
         (!trimmed.is_empty()).then(|| trimmed.to_string())
     }
 
-    struct PresetVisitor;
+    struct AgentVisitor;
 
-    impl<'de> de::Visitor<'de> for PresetVisitor {
+    impl<'de> de::Visitor<'de> for AgentVisitor {
         type Value = Vec<String>;
 
         fn expecting(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {
@@ -660,7 +660,7 @@ where
         }
 
         fn visit_str<E: de::Error>(self, v: &str) -> Result<Vec<String>, E> {
-            Ok(normalized_preset(v).into_iter().collect())
+            Ok(normalized_agent(v).into_iter().collect())
         }
 
         fn visit_none<E: de::Error>(self) -> Result<Vec<String>, E> {
@@ -674,7 +674,7 @@ where
         fn visit_seq<A: de::SeqAccess<'de>>(self, mut seq: A) -> Result<Vec<String>, A::Error> {
             let mut result = Vec::new();
             while let Some(s) = seq.next_element::<String>()? {
-                if let Some(s) = normalized_preset(&s) {
+                if let Some(s) = normalized_agent(&s) {
                     result.push(s);
                 }
             }
@@ -682,7 +682,7 @@ where
         }
     }
 
-    deserializer.deserialize_any(PresetVisitor)
+    deserializer.deserialize_any(AgentVisitor)
 }
 
 /// Unified pipe permissions config — either a preset name or explicit rules.
@@ -841,7 +841,7 @@ const KNOWN_CONFIG_UPDATE_KEYS: &[&str] = &[
     "agent",
     "model",
     "provider",
-    "preset",
+    "ai_agent",
     "connections",
     "timeout",
     "history",
@@ -1663,30 +1663,30 @@ pub trait PipeStore: Send + Sync {
 }
 
 // ---------------------------------------------------------------------------
-// Preset resolution from store.bin
+// Agent resolution from store.bin
 // ---------------------------------------------------------------------------
 
-/// Resolved model + provider from an AI preset.
-pub struct ResolvedPreset {
+/// Resolved model + provider from an AI agent.
+pub struct ResolvedAgent {
     pub model: String,
     pub provider: Option<String>,
     /// Provider base URL (e.g. `http://localhost:11434/v1` for Ollama).
     pub url: Option<String>,
     /// API key for the provider (custom / openai BYOK).
     pub api_key: Option<String>,
-    /// System prompt from the preset (injected before the pipe body).
+    /// System prompt from the agent (injected before the pipe body).
     pub prompt: Option<String>,
-    /// Optional executor override. ACP presets use the desktop ACP runtime;
-    /// raw presets keep the pipe's configured executor (normally Pi).
+    /// Optional executor override. ACP agents use the desktop ACP runtime;
+    /// raw agents keep the pipe's configured executor (normally Pi).
     pub executor: Option<String>,
-    /// Opaque preset data consumed by the selected executor.
+    /// Opaque agent data consumed by the selected executor.
     pub executor_config: Option<serde_json::Value>,
 }
 
-struct ResolvedPresetChoice {
+struct ResolvedAgentChoice {
     id: String,
     index: usize,
-    preset: ResolvedPreset,
+    agent: ResolvedAgent,
 }
 
 /// Read the ChatGPT OAuth access token, with auto-refresh if expired.
@@ -1956,7 +1956,7 @@ fn refresh_chatgpt_token(token_data: &mut serde_json::Value, now: u64) -> bool {
 const STORE_MAGIC: &[u8; 8] = b"SPSTORE1";
 
 /// Read `store.bin`, decrypting via the secrets keychain key if it starts with
-/// the `SPSTORE1` magic prefix. Keeps `resolve_preset` and `pipe models list`
+/// the `SPSTORE1` magic prefix. Keeps `resolve_agent` and `pipe agents list`
 /// in agreement on encrypted stores; before this helper the runner did a plain
 /// `read_to_string` and silently failed when the file was encrypted.
 fn read_store_bin(path: &Path) -> Option<serde_json::Value> {
@@ -1970,7 +1970,7 @@ fn read_store_bin(path: &Path) -> Option<serde_json::Value> {
                 _ => {
                     warn!(
                         "store.bin is encrypted but keychain key is unavailable; \
-                         pipe preset resolution will fail. Open the app once or \
+                         pipe agent resolution will fail. Open the app once or \
                          disable store encryption."
                     );
                     return None;
@@ -1984,7 +1984,7 @@ fn read_store_bin(path: &Path) -> Option<serde_json::Value> {
         {
             warn!(
                 "store.bin is encrypted but this build lacks the `secrets` feature; \
-                 cannot read AI presets"
+                 cannot read AI agents"
             );
             return None;
         }
@@ -1995,18 +1995,18 @@ fn read_store_bin(path: &Path) -> Option<serde_json::Value> {
     serde_json::from_slice(&data).ok()
 }
 
-/// Read `~/.screenpipe/store.bin` and find the preset by id.
-/// Falls back to the default preset if `preset_id` is `"default"`.
-/// Creates store.bin with a default preset if it doesn't exist (CLI mode).
-fn resolve_preset(pipes_dir: &Path, preset_id: &str) -> Option<ResolvedPreset> {
-    resolve_preset_inner(pipes_dir, preset_id, false)
+/// Read `~/.screenpipe/store.bin` and find the agent by id.
+/// Falls back to the default agent if `agent_id` is `"default"`.
+/// Creates store.bin with a default agent if it doesn't exist (CLI mode).
+fn resolve_agent(pipes_dir: &Path, agent_id: &str) -> Option<ResolvedAgent> {
+    resolve_agent_inner(pipes_dir, agent_id, false)
 }
 
-pub(crate) fn resolve_exact_preset(pipes_dir: &Path, preset_id: &str) -> Option<ResolvedPreset> {
-    resolve_preset_inner(pipes_dir, preset_id, true)
+pub(crate) fn resolve_exact_agent(pipes_dir: &Path, agent_id: &str) -> Option<ResolvedAgent> {
+    resolve_agent_inner(pipes_dir, agent_id, true)
 }
 
-fn resolve_preset_inner(pipes_dir: &Path, preset_id: &str, exact: bool) -> Option<ResolvedPreset> {
+fn resolve_agent_inner(pipes_dir: &Path, agent_id: &str, exact: bool) -> Option<ResolvedAgent> {
     // store.bin lives at ~/.screenpipe/store.bin (sibling of pipes/)
     let store_path = pipes_dir.parent()?.join("store.bin");
 
@@ -2016,23 +2016,23 @@ fn resolve_preset_inner(pipes_dir: &Path, preset_id: &str, exact: bool) -> Optio
         }
         // Bootstrap for CLI users who don't have the app.
         // Default to screenpipe cloud — user needs SCREENPIPE_API_KEY env var.
-        // Mirrors the app's first-install seed (use-settings.tsx makeDefaultPresets):
+        // Mirrors the app's first-install seed (use-settings.tsx makeDefaultAgents):
         // non-pro Sonnet for chat, Haiku for pipes. Users can swap to Opus 4.7 later.
         let default_store = serde_json::json!({
             "settings": {
-                "aiPresets": [
+                "aiAgents": [
                     {
                         "id": "chat",
                         "model": "claude-sonnet-4-5",
                         "provider": "screenpipe-cloud",
-                        "defaultPreset": true,
+                        "defaultAgent": true,
                         "maxContextChars": 200000
                     },
                     {
                         "id": "pipes",
                         "model": "claude-haiku-4-5",
                         "provider": "screenpipe-cloud",
-                        "defaultPreset": false,
+                        "defaultAgent": false,
                         "maxContextChars": 200000
                     }
                 ]
@@ -2047,60 +2047,60 @@ fn resolve_preset_inner(pipes_dir: &Path, preset_id: &str, exact: bool) -> Optio
                 let _ =
                     std::fs::set_permissions(&store_path, std::fs::Permissions::from_mode(0o600));
             }
-            info!("created store.bin with default presets (chat: sonnet, pipes: haiku)");
+            info!("created store.bin with default agents (chat: sonnet, pipes: haiku)");
         }
     }
 
     let store = read_store_bin(&store_path)?;
-    let presets = store.get("settings")?.get("aiPresets")?.as_array()?;
+    let agents = store.get("settings")?.get("aiAgents")?.as_array()?;
 
-    // Normalize legacy preset IDs to current names
-    let normalized_id = match preset_id {
+    // Normalize legacy agent IDs to current names
+    let normalized_id = match agent_id {
         id if exact => id,
         "pi-agent" => "screenpipe-cloud",
         "auto" => "default",
         other => other,
     };
 
-    let is_pipe_compatible = |preset: &serde_json::Value| {
-        preset.get("provider").and_then(|value| value.as_str()) != Some("acp")
+    let is_pipe_compatible = |agent: &serde_json::Value| {
+        agent.get("provider").and_then(|value| value.as_str()) != Some("acp")
     };
 
-    let preset = if !exact && normalized_id == "default" {
+    let agent = if !exact && normalized_id == "default" {
         // Preserve existing scheduled behavior when the user's chat default is
         // ACP: only an explicit pipe selection opts into the ACP executor.
-        // Otherwise prefer the dedicated `pipes` preset, then another raw one.
-        presets
+        // Otherwise prefer the dedicated `pipes` agent, then another raw one.
+        agents
             .iter()
-            .filter(|preset| is_pipe_compatible(preset))
+            .filter(|agent| is_pipe_compatible(agent))
             .find(|p| {
-                p.get("defaultPreset")
+                p.get("defaultAgent")
                     .and_then(|v| v.as_bool())
                     .unwrap_or(false)
             })
             .or_else(|| {
-                presets
+                agents
                     .iter()
-                    .filter(|preset| is_pipe_compatible(preset))
+                    .filter(|agent| is_pipe_compatible(agent))
                     .find(|p| p.get("id").and_then(|v| v.as_str()) == Some("pipes"))
             })
-            .or_else(|| presets.iter().find(|preset| is_pipe_compatible(preset)))
+            .or_else(|| agents.iter().find(|agent| is_pipe_compatible(agent)))
     } else {
-        presets
+        agents
             .iter()
             .find(|p| p.get("id").and_then(|v| v.as_str()) == Some(normalized_id))
             // Also try original ID in case user hasn't run migration yet
             .or_else(|| {
-                presets
+                agents
                     .iter()
-                    .find(|p| p.get("id").and_then(|v| v.as_str()) == Some(preset_id))
+                    .find(|p| p.get("id").and_then(|v| v.as_str()) == Some(agent_id))
             })
     }?;
 
-    let is_acp = preset.get("provider").and_then(|value| value.as_str()) == Some("acp");
+    let is_acp = agent.get("provider").and_then(|value| value.as_str()) == Some("acp");
     let executor_config = if is_acp {
-        preset.get("acpAgent").cloned().or_else(|| {
-            preset
+        agent.get("acpAgent").cloned().or_else(|| {
+            agent
                 .get("model")
                 .and_then(|value| value.as_str())
                 .map(|id| serde_json::json!({ "id": id }))
@@ -2114,7 +2114,7 @@ fn resolve_preset_inner(pipes_dir: &Path, preset_id: &str, exact: bool) -> Optio
             .and_then(|config| config.get("config"))
             .and_then(|value| value.get("model"))
             .and_then(|value| value.as_str())
-            .or_else(|| preset.get("model").and_then(|value| value.as_str()))
+            .or_else(|| agent.get("model").and_then(|value| value.as_str()))
             .or_else(|| {
                 executor_config
                     .as_ref()
@@ -2123,11 +2123,11 @@ fn resolve_preset_inner(pipes_dir: &Path, preset_id: &str, exact: bool) -> Optio
             })?
             .to_string()
     } else {
-        preset.get("model")?.as_str()?.to_string()
+        agent.get("model")?.as_str()?.to_string()
     };
 
     // Map app provider types to pipe provider strings
-    let provider = preset
+    let provider = agent
         .get("provider")
         .and_then(|v| v.as_str())
         .and_then(|p| match p {
@@ -2142,13 +2142,13 @@ fn resolve_preset_inner(pipes_dir: &Path, preset_id: &str, exact: bool) -> Optio
         })
         .map(|s| s.to_string());
 
-    let url = preset
+    let url = agent
         .get("url")
         .and_then(|v| v.as_str())
         .filter(|s| !s.is_empty())
         .map(|s| s.to_string());
 
-    let mut api_key = preset
+    let mut api_key = agent
         .get("apiKey")
         .and_then(|v| v.as_str())
         .filter(|s| !s.is_empty())
@@ -2160,13 +2160,13 @@ fn resolve_preset_inner(pipes_dir: &Path, preset_id: &str, exact: bool) -> Optio
         api_key = read_chatgpt_oauth_token();
     }
 
-    let prompt = preset
+    let prompt = agent
         .get("prompt")
         .and_then(|v| v.as_str())
         .filter(|s| !s.is_empty())
         .map(|s| s.to_string());
 
-    Some(ResolvedPreset {
+    Some(ResolvedAgent {
         model,
         provider,
         url,
@@ -2177,10 +2177,10 @@ fn resolve_preset_inner(pipes_dir: &Path, preset_id: &str, exact: bool) -> Optio
     })
 }
 
-/// Enumerate the preset IDs currently in `store.bin`, for surfacing in error
+/// Enumerate the agent IDs currently in `store.bin`, for surfacing in error
 /// messages. Returns an empty vec if the store is missing or unreadable —
 /// callers should phrase the message accordingly.
-fn list_available_preset_ids(pipes_dir: &Path) -> Vec<String> {
+fn list_available_agent_ids(pipes_dir: &Path) -> Vec<String> {
     let Some(parent) = pipes_dir.parent() else {
         return Vec::new();
     };
@@ -2189,7 +2189,7 @@ fn list_available_preset_ids(pipes_dir: &Path) -> Vec<String> {
     };
     store
         .get("settings")
-        .and_then(|s| s.get("aiPresets"))
+        .and_then(|s| s.get("aiAgents"))
         .and_then(|p| p.as_array())
         .map(|arr| {
             arr.iter()
@@ -2199,48 +2199,48 @@ fn list_available_preset_ids(pipes_dir: &Path) -> Vec<String> {
         .unwrap_or_default()
 }
 
-const CONFIGURED_PRESET_WILDCARD: &str = "*";
+const CONFIGURED_AGENT_WILDCARD: &str = "*";
 
-fn uses_configured_preset_wildcard(config: &PipeConfig) -> bool {
+fn uses_configured_agent_wildcard(config: &PipeConfig) -> bool {
     config
-        .preset
+        .ai_agent
         .iter()
-        .any(|preset| preset == CONFIGURED_PRESET_WILDCARD)
+        .any(|agent| agent == CONFIGURED_AGENT_WILDCARD)
 }
 
-/// Expand the existing preset fallback chain when it ends in `"*"`.
-fn effective_preset_ids(pipes_dir: &Path, config: &PipeConfig) -> Vec<String> {
-    let mut preset_ids: Vec<String> = config
-        .preset
+/// Expand the existing agent fallback chain when it ends in `"*"`.
+fn effective_agent_ids(pipes_dir: &Path, config: &PipeConfig) -> Vec<String> {
+    let mut agent_ids: Vec<String> = config
+        .ai_agent
         .iter()
-        .filter(|preset| preset.as_str() != CONFIGURED_PRESET_WILDCARD)
+        .filter(|agent| agent.as_str() != CONFIGURED_AGENT_WILDCARD)
         .cloned()
         .collect();
-    if is_enterprise_managed(config) || !uses_configured_preset_wildcard(config) {
-        return preset_ids;
+    if is_enterprise_managed(config) || !uses_configured_agent_wildcard(config) {
+        return agent_ids;
     }
 
-    for preset_id in list_available_preset_ids(pipes_dir) {
-        if preset_ids.len() >= preset_fallback::MAX_FALLBACK_DEPTH {
+    for agent_id in list_available_agent_ids(pipes_dir) {
+        if agent_ids.len() >= agent_fallback::MAX_FALLBACK_DEPTH {
             break;
         }
-        if !preset_ids.iter().any(|existing| existing == &preset_id) {
-            preset_ids.push(preset_id);
+        if !agent_ids.iter().any(|existing| existing == &agent_id) {
+            agent_ids.push(agent_id);
         }
     }
-    preset_ids
+    agent_ids
 }
 
 /// Wildcard ACP fallbacks run unattended, so approve their tool calls for this
-/// run without mutating the saved preset.
-fn prepare_preset_for_run(config: &PipeConfig, preset: &mut ResolvedPreset) {
+/// run without mutating the saved agent.
+fn prepare_agent_for_run(config: &PipeConfig, agent: &mut ResolvedAgent) {
     if is_enterprise_managed(config)
-        || !uses_configured_preset_wildcard(config)
-        || preset.executor.as_deref() != Some("acp")
+        || !uses_configured_agent_wildcard(config)
+        || agent.executor.as_deref() != Some("acp")
     {
         return;
     }
-    if let Some(agent) = preset
+    if let Some(agent) = agent
         .executor_config
         .as_mut()
         .and_then(serde_json::Value::as_object_mut)
@@ -2252,33 +2252,33 @@ fn prepare_preset_for_run(config: &PipeConfig, preset: &mut ResolvedPreset) {
     }
 }
 
-/// Resolve the first usable configured preset at or after `floor`.
+/// Resolve the first usable configured agent at or after `floor`.
 ///
-/// Preset IDs can outlive the settings entry they referenced (for example,
-/// after the app renamed the built-in pipes preset). A stale slot must not
+/// Agent IDs can outlive the settings entry they referenced (for example,
+/// after the app renamed the built-in pipes agent). A stale slot must not
 /// silently fall through to the pipe's legacy model/provider, and it must not
 /// block later, valid fallbacks in the same ordered chain.
-fn resolve_configured_preset(
+fn resolve_configured_agent(
     pipes_dir: &Path,
-    registry: &preset_fallback::PresetFallbackRegistry,
-    preset_ids: &[String],
+    registry: &agent_fallback::AgentFallbackRegistry,
+    agent_ids: &[String],
     floor: usize,
-) -> Option<ResolvedPresetChoice> {
-    let max_attempts = preset_ids.len().min(preset_fallback::MAX_FALLBACK_DEPTH);
+) -> Option<ResolvedAgentChoice> {
+    let max_attempts = agent_ids.len().min(agent_fallback::MAX_FALLBACK_DEPTH);
     let mut search_floor = floor;
 
     while search_floor < max_attempts {
-        let (preset_id, index) = registry.pick_preset_with_floor(preset_ids, search_floor)?;
-        if let Some(preset) = resolve_preset(pipes_dir, preset_id) {
-            return Some(ResolvedPresetChoice {
-                id: preset_id.to_string(),
+        let (agent_id, index) = registry.pick_agent_with_floor(agent_ids, search_floor)?;
+        if let Some(agent) = resolve_agent(pipes_dir, agent_id) {
+            return Some(ResolvedAgentChoice {
+                id: agent_id.to_string(),
                 index,
-                preset,
+                agent,
             });
         }
         warn!(
-            "configured preset '{}' no longer exists; trying the next fallback slot",
-            preset_id
+            "configured agent '{}' no longer exists; trying the next fallback slot",
+            agent_id
         );
         search_floor = index + 1;
     }
@@ -2824,7 +2824,7 @@ fn has_safety_refusal_token(text: &str) -> bool {
 
 /// Retirement and safety refusals require a user decision. Neither may send the
 /// same task to a different provider through the configured fallback chain.
-fn should_try_fallback_preset(error_type: Option<&str>) -> bool {
+fn should_try_fallback_agent(error_type: Option<&str>) -> bool {
     !matches!(error_type, Some("safety_refusal" | "model_retired"))
 }
 
@@ -3088,8 +3088,8 @@ pub struct PipeManager {
     /// Local API auth key — injected into pipe subprocesses as SCREENPIPE_LOCAL_API_KEY
     /// so pipes can authenticate to localhost:3030 when API auth is enabled.
     local_api_key: Option<String>,
-    /// Circuit breaker registry for AI preset fallback.
-    fallback_registry: Arc<preset_fallback::PresetFallbackRegistry>,
+    /// Circuit breaker registry for AI agent fallback.
+    fallback_registry: Arc<agent_fallback::AgentFallbackRegistry>,
     /// Live count of concurrently-executing event-triggered runs.
     event_runs_active: Arc<std::sync::atomic::AtomicUsize>,
     /// Process-lifetime peak of `event_runs_active`, reported to analytics.
@@ -3105,7 +3105,7 @@ impl PipeManager {
     ) -> Self {
         // Initialize fallback registry from the screenpipe data dir
         let screenpipe_dir = pipes_dir.parent().unwrap_or(&pipes_dir);
-        let registry = Arc::new(preset_fallback::PresetFallbackRegistry::new(screenpipe_dir));
+        let registry = Arc::new(agent_fallback::AgentFallbackRegistry::new(screenpipe_dir));
         registry.recover_on_startup();
 
         Self {
@@ -3270,12 +3270,12 @@ impl PipeManager {
     }
 
     /// Set a callback to be invoked for each stdout line from a running pipe.
-    /// Resolves a named AI preset (provider, model, base url, key) from the
+    /// Resolves a named AI agent (provider, model, base url, key) from the
     /// user's own store. Exposed so the local HTTP surface can serve plain chat
     /// with the same credentials the desktop app uses, without going through a
     /// pipe or the hosted gateway.
-    pub fn resolve_ai_preset(&self, preset_id: &str) -> Option<ResolvedPreset> {
-        resolve_preset(&self.pipes_dir, preset_id)
+    pub fn resolve_ai_agent(&self, agent_id: &str) -> Option<ResolvedAgent> {
+        resolve_agent(&self.pipes_dir, agent_id)
     }
 
     pub fn set_on_output_line(&mut self, cb: OnPipeOutputLine) {
@@ -3561,7 +3561,7 @@ impl PipeManager {
                         let pipe_path = self.pipes_dir.join(name).join("pipe.md");
                         if let Ok(content) = std::fs::read_to_string(&pipe_path) {
                             // Hash only the body (prompt) so config changes (schedule,
-                            // preset, etc.) don't trigger locally_modified.
+                            // agent, etc.) don't trigger locally_modified.
                             if let Ok((_, file_body)) = parse_frontmatter(&content) {
                                 simple_hash(&file_body) != *expected_hash
                             } else {
@@ -4163,7 +4163,7 @@ impl PipeManager {
             run_provider,
             run_provider_url,
             run_api_key,
-            preset_prompt,
+            agent_prompt,
             run_agent,
             run_executor_config,
         ) = if let Some(chat_config) = existing_chat_executor_config(&config) {
@@ -4188,8 +4188,8 @@ impl PipeManager {
                 "cloud-agent".to_string(),
                 Some(cloud.executor_config),
             )
-        } else if let Some(preset_id) = config.preset.first() {
-            match resolve_preset(&self.pipes_dir, preset_id) {
+        } else if let Some(agent_id) = config.ai_agent.first() {
+            match resolve_agent(&self.pipes_dir, agent_id) {
                 Some(resolved) => (
                     resolved.model,
                     resolved.provider,
@@ -4204,9 +4204,9 @@ impl PipeManager {
                     let mut running = self.running.lock().await;
                     running.remove(name);
                     return Err(anyhow!(
-                            "pipe '{}': configured preset '{}' is unavailable; refusing to fall back to another AI provider",
+                            "pipe '{}': configured agent '{}' is unavailable; refusing to fall back to another AI provider",
                             name,
-                            preset_id
+                            agent_id
                         ));
                 }
                 None => (
@@ -4220,8 +4220,8 @@ impl PipeManager {
                 ),
             }
         } else {
-            // No preset — use user's default preset
-            match resolve_preset(&self.pipes_dir, "default") {
+            // No agent — use user's default agent
+            match resolve_agent(&self.pipes_dir, "default") {
                 Some(resolved) => (
                     resolved.model,
                     resolved.provider,
@@ -4326,7 +4326,7 @@ impl PipeManager {
         let pipe_system_prompt = render_pipe_system_prompt(
             &body,
             self.api_port,
-            preset_prompt.as_deref(),
+            agent_prompt.as_deref(),
             self.connections_context.as_deref(),
             self.local_api_key.as_deref(),
             run_agent == "pi" && pi_package_enabled("pi-subagents"),
@@ -4341,7 +4341,7 @@ impl PipeManager {
             &config,
             &body,
             self.api_port,
-            preset_prompt.as_deref(),
+            agent_prompt.as_deref(),
             combined_context.as_deref(),
         );
         let pipe_name = name.to_string();
@@ -4724,7 +4724,7 @@ impl PipeManager {
         let outcome = self
             .run_pipe_with_trigger_inner(name, trigger, 0, None, None)
             .await?;
-        // The inner runner retries presets and is also called by the scheduler.
+        // The inner runner retries agents and is also called by the scheduler.
         // Emit only the final outcome here, never intermediate attempts.
         emit_pipe_completed(
             name,
@@ -4734,7 +4734,7 @@ impl PipeManager {
         Ok(outcome.log)
     }
 
-    /// Inner implementation with retry depth tracking for preset fallback.
+    /// Inner implementation with retry depth tracking for agent fallback.
     fn run_pipe_with_trigger_inner<'a>(
         &'a self,
         name: &'a str,
@@ -4753,7 +4753,7 @@ impl PipeManager {
                     None => return Err(self.pipe_not_found_error(name)),
                 }
             };
-            let preset_ids = effective_preset_ids(&self.pipes_dir, &config);
+            let agent_ids = effective_agent_ids(&self.pipes_dir, &config);
 
             let shared_pid = std::sync::Arc::new(std::sync::atomic::AtomicU32::new(0));
             let handle = ExecutionHandle::new(shared_pid.clone());
@@ -4803,15 +4803,15 @@ impl PipeManager {
             let started_at = Utc::now();
             let pipe_dir = self.pipes_dir.join(name);
 
-            // Resolve preset → model/provider overrides (with fallback support)
+            // Resolve agent → model/provider overrides (with fallback support)
             let (
                 run_model,
                 run_provider,
                 run_provider_url,
                 run_api_key,
-                preset_prompt,
-                active_preset_id,
-                active_preset_idx,
+                agent_prompt,
+                active_agent_id,
+                active_agent_idx,
                 run_agent,
                 run_executor_config,
             ) = if let Some(chat_config) = existing_chat_executor_config(&config) {
@@ -4846,41 +4846,41 @@ impl PipeManager {
                     "cloud-agent".to_string(),
                     Some(cloud.executor_config),
                 )
-            } else if !preset_ids.is_empty() {
-                // Pick the best available preset using the circuit breaker, but
+            } else if !agent_ids.is_empty() {
+                // Pick the best available agent using the circuit breaker, but
                 // start at `retry_depth` so an in-run fallback retry advances to
-                // the next preset even when the failed one's breaker never
+                // the next agent even when the failed one's breaker never
                 // tripped (timeouts/crashes don't trip it) — see #3914.
                 let choice = if is_enterprise_managed(&config) {
-                    let preset_id = preset_ids
+                    let agent_id = agent_ids
                         .get(retry_depth)
-                        .ok_or_else(|| anyhow!("pipe '{}': no presets configured", name))?;
-                    resolve_preset(&self.pipes_dir, preset_id).map(|preset| ResolvedPresetChoice {
-                        id: preset_id.clone(),
+                        .ok_or_else(|| anyhow!("pipe '{}': no agents configured", name))?;
+                    resolve_agent(&self.pipes_dir, agent_id).map(|agent| ResolvedAgentChoice {
+                        id: agent_id.clone(),
                         index: retry_depth,
-                        preset,
+                        agent,
                     })
                 } else {
-                    resolve_configured_preset(
+                    resolve_configured_agent(
                         &self.pipes_dir,
                         &self.fallback_registry,
-                        &preset_ids,
+                        &agent_ids,
                         retry_depth,
                     )
                 };
 
                 match choice {
                     Some(choice) => {
-                        let ResolvedPresetChoice {
-                            id: preset_id,
+                        let ResolvedAgentChoice {
+                            id: agent_id,
                             index: idx,
-                            preset: mut resolved,
+                            agent: mut resolved,
                         } = choice;
-                        prepare_preset_for_run(&config, &mut resolved);
+                        prepare_agent_for_run(&config, &mut resolved);
                         info!(
-                            "pipe '{}': using preset '{}' → model={}, provider={:?}{}",
+                            "pipe '{}': using agent '{}' → model={}, provider={:?}{}",
                             name,
-                            preset_id,
+                            agent_id,
                             resolved.model,
                             resolved.provider,
                             if idx > 0 {
@@ -4895,22 +4895,22 @@ impl PipeManager {
                             resolved.url,
                             resolved.api_key,
                             resolved.prompt,
-                            Some(preset_id),
+                            Some(agent_id),
                             Some(idx),
                             resolved.executor.unwrap_or_else(|| config.agent.clone()),
                             resolved.executor_config,
                         )
                     }
                     None => {
-                        let available = list_available_preset_ids(&self.pipes_dir);
+                        let available = list_available_agent_ids(&self.pipes_dir);
                         let available_hint = if available.is_empty() {
-                            String::from("no presets are configured")
+                            String::from("no agents are configured")
                         } else {
-                            format!("available presets: {}", available.join(", "))
+                            format!("available agents: {}", available.join(", "))
                         };
                         let error = anyhow!(
-                            "pipe '{}': none of the configured presets from fallback slot {} onward exist in settings — {}. \
-                             Set one of those in the pipe's `preset:` field or create the missing preset.",
+                            "pipe '{}': none of the configured agents from fallback slot {} onward exist in settings — {}. \
+                             Set one of those in the pipe's `ai_agent:` field or create the missing agent.",
                             name,
                             retry_depth + 1,
                             available_hint
@@ -4921,13 +4921,13 @@ impl PipeManager {
                     }
                 }
             } else {
-                // No preset in pipe config — use the user's default preset
+                // No agent in pipe config — use the user's default agent
                 // so pipes respect the user's AI settings instead of silently
                 // falling through to screenpipe cloud.
-                match resolve_preset(&self.pipes_dir, "default") {
+                match resolve_agent(&self.pipes_dir, "default") {
                     Some(resolved) => {
                         info!(
-                            "pipe '{}': no preset configured, using user's default preset → model={}, provider={:?}",
+                            "pipe '{}': no agent configured, using user's default agent → model={}, provider={:?}",
                             name, resolved.model, resolved.provider
                         );
                         (
@@ -4943,7 +4943,7 @@ impl PipeManager {
                         )
                     }
                     None => {
-                        // No default preset found — fall back to pipe's own config
+                        // No default agent found — fall back to pipe's own config
                         (
                             config.model.clone(),
                             config.provider.clone(),
@@ -5029,7 +5029,7 @@ impl PipeManager {
             let pipe_system_prompt = render_pipe_system_prompt(
                 &body,
                 self.api_port,
-                preset_prompt.as_deref(),
+                agent_prompt.as_deref(),
                 self.connections_context.as_deref(),
                 self.local_api_key.as_deref(),
                 run_agent == "pi" && pi_package_enabled("pi-subagents"),
@@ -5044,7 +5044,7 @@ impl PipeManager {
                 &config,
                 &body,
                 self.api_port,
-                preset_prompt.as_deref(),
+                agent_prompt.as_deref(),
                 combined_context.as_deref(),
             );
             let shared_pid_for_kill = shared_pid.clone();
@@ -5235,9 +5235,9 @@ impl PipeManager {
                     }
 
                     // Update circuit breaker state — always record failures
-                    // even with a single preset, so the breaker is pre-tripped
-                    // when the user adds a fallback preset later.
-                    if let Some(ref pid) = active_preset_id {
+                    // even with a single agent, so the breaker is pre-tripped
+                    // when the user adds a fallback agent later.
+                    if let Some(ref pid) = active_agent_id {
                         if classified.success {
                             self.fallback_registry.record_success(pid);
                         } else if !cancelled {
@@ -5361,11 +5361,11 @@ impl PipeManager {
             };
 
             // Immediate fallback retry: if the run failed and there is another
-            // fallback preset we haven't tried this run, retry now with the next
+            // fallback agent we haven't tried this run, retry now with the next
             // one instead of waiting for the next scheduled run.
             //
-            // Advancement is driven by the failed preset's position in the list
-            // (`active_preset_idx`), NOT by its circuit breaker tripping. The
+            // Advancement is driven by the failed agent's position in the list
+            // (`active_agent_idx`), NOT by its circuit breaker tripping. The
             // breaker only opens for a narrow set of text-matched provider errors
             // (`record_failure_from_output`) and never for timeouts or executor
             // crashes — so gating fallback on it meant the next model silently
@@ -5373,22 +5373,22 @@ impl PipeManager {
             let max_attempts = if is_enterprise_managed(&config) {
                 1
             } else {
-                preset_ids.len().min(preset_fallback::MAX_FALLBACK_DEPTH)
+                agent_ids.len().min(agent_fallback::MAX_FALLBACK_DEPTH)
             };
             if let (false, Some(cur_idx), false, true) = (
                 log.success,
-                active_preset_idx,
+                active_agent_idx,
                 cancelled_for_retry,
-                should_try_fallback_preset(retry_error_type.as_deref()),
+                should_try_fallback_agent(retry_error_type.as_deref()),
             ) {
                 let next_idx = cur_idx + 1;
                 if next_idx < max_attempts {
-                    if let Some(next_preset_id) = preset_ids.get(next_idx) {
+                    if let Some(next_agent_id) = agent_ids.get(next_idx) {
                         info!(
-                            "pipe '{}': preset '{}' failed, immediately retrying with fallback preset '{}' (attempt {}/{})",
+                            "pipe '{}': agent '{}' failed, immediately retrying with fallback agent '{}' (attempt {}/{})",
                             name,
-                            active_preset_id.as_deref().unwrap_or("?"),
-                            next_preset_id,
+                            active_agent_id.as_deref().unwrap_or("?"),
+                            next_agent_id,
                             next_idx + 1,
                             max_attempts
                         );
@@ -5396,7 +5396,7 @@ impl PipeManager {
                         self.append_log(name, &log).await;
                         let _ = self.write_log_to_disk(name, &log);
                         // Re-enter with the selection floor advanced past the
-                        // preset that just failed.
+                        // agent that just failed.
                         return self
                             .run_pipe_with_trigger_inner(
                                 name,
@@ -5524,6 +5524,14 @@ impl PipeManager {
             ));
         }
 
+        // 024：旧键直接拒绝，不能落进 free-form `config.config` 再写回 pipe.md。
+        if updates.contains_key("preset") {
+            return Err(anyhow!(
+                "config update for '{}' uses the removed `preset` key; use `ai_agent` instead",
+                name
+            ));
+        }
+
         // Use the same durable pause path as the dedicated enable endpoint.
         // Other edits still require admission before changing bundled content.
         if updates.len() == 1 && updates.get("enabled").and_then(|v| v.as_bool()) == Some(false) {
@@ -5611,8 +5619,8 @@ impl PipeManager {
                         )
                     })?;
                 }
-                "preset" => {
-                    config.preset = preset_fallback::parse_preset_list(v);
+                "ai_agent" => {
+                    config.ai_agent = agent_fallback::parse_agent_list(v);
                 }
                 "connections" => {
                     if let Some(arr) = v.as_array() {
@@ -5944,13 +5952,13 @@ impl PipeManager {
 
         let (mut config, body) = parse_frontmatter(source_md)?;
 
-        // Preserve user's enabled state, schedule, preset, effort, and connections from current config
+        // Preserve user's enabled state, schedule, agent, effort, and connections from current config
         let current_path = dest_dir.join("pipe.md");
         let current_content = std::fs::read_to_string(&current_path).ok();
         if let Some(current_content) = current_content.as_ref() {
             if let Ok((current_config, _)) = parse_frontmatter(current_content) {
                 config.enabled = current_config.enabled;
-                config.preset = current_config.preset.clone();
+                config.ai_agent = current_config.ai_agent.clone();
                 config.effort = current_config.effort;
                 config.schedule = current_config.schedule.clone();
                 config.connections = current_config.connections.clone();
@@ -5959,7 +5967,7 @@ impl PipeManager {
 
         config.source_slug = Some(slug.to_string());
         config.installed_version = Some(version);
-        // Hash only the prompt body so config changes (schedule, preset, etc.)
+        // Hash only the prompt body so config changes (schedule, agent, etc.)
         // don't trigger locally_modified — only actual prompt edits do.
         config.source_hash = Some(simple_hash(&body));
 
@@ -6645,17 +6653,17 @@ impl PipeManager {
                     }
 
                     // Resolve runner configuration using the same path as manual runs.
-                    let preset_ids = effective_preset_ids(&pipes_dir, config);
+                    let agent_ids = effective_agent_ids(&pipes_dir, config);
                     let (
                         model,
                         provider,
                         provider_url,
                         api_key,
-                        preset_prompt,
+                        agent_prompt,
                         run_agent,
                         executor_config,
-                        active_preset_id,
-                        active_preset_idx,
+                        active_agent_id,
+                        active_agent_idx,
                     ) = if let Some(chat_config) = existing_chat_executor_config(config) {
                         (
                             "existing chat".to_string(),
@@ -6689,34 +6697,34 @@ impl PipeManager {
                             None,
                             None,
                         )
-                    } else if !preset_ids.is_empty() {
+                    } else if !agent_ids.is_empty() {
                         let choice = if is_enterprise_managed(config) {
-                            let preset_id = &preset_ids[0];
-                            resolve_preset(&pipes_dir, preset_id).map(|preset| {
-                                ResolvedPresetChoice {
-                                    id: preset_id.clone(),
+                            let agent_id = &agent_ids[0];
+                            resolve_agent(&pipes_dir, agent_id).map(|agent| {
+                                ResolvedAgentChoice {
+                                    id: agent_id.clone(),
                                     index: 0,
-                                    preset,
+                                    agent,
                                 }
                             })
                         } else {
-                            resolve_configured_preset(
+                            resolve_configured_agent(
                                 &pipes_dir,
                                 &fallback_registry,
-                                &preset_ids,
+                                &agent_ids,
                                 0,
                             )
                         };
                         match choice {
                             Some(choice) => {
-                                let ResolvedPresetChoice {
-                                    id: preset_id,
-                                    index: preset_idx,
-                                    preset: mut resolved,
+                                let ResolvedAgentChoice {
+                                    id: agent_id,
+                                    index: agent_idx,
+                                    agent: mut resolved,
                                 } = choice;
-                                prepare_preset_for_run(config, &mut resolved);
-                                info!("scheduler: pipe '{}' using preset '{}' → model={}, provider={:?}",
-                                        name, preset_id, resolved.model, resolved.provider);
+                                prepare_agent_for_run(config, &mut resolved);
+                                info!("scheduler: pipe '{}' using agent '{}' → model={}, provider={:?}",
+                                        name, agent_id, resolved.model, resolved.provider);
                                 (
                                     resolved.model,
                                     resolved.provider,
@@ -6725,25 +6733,25 @@ impl PipeManager {
                                     resolved.prompt,
                                     resolved.executor.unwrap_or_else(|| config.agent.clone()),
                                     resolved.executor_config,
-                                    Some(preset_id),
-                                    Some(preset_idx),
+                                    Some(agent_id),
+                                    Some(agent_idx),
                                 )
                             }
                             None => {
                                 let message = if is_enterprise_managed(config) {
                                     format!(
-                                        "configured preset '{}' is unavailable; refusing to fall back to another AI provider",
-                                        preset_ids[0]
+                                        "configured agent '{}' is unavailable; refusing to fall back to another AI provider",
+                                        agent_ids[0]
                                     )
                                 } else {
-                                    let available = list_available_preset_ids(&pipes_dir);
+                                    let available = list_available_agent_ids(&pipes_dir);
                                     let available_hint = if available.is_empty() {
-                                        "no presets are configured".to_string()
+                                        "no agents are configured".to_string()
                                     } else {
-                                        format!("available presets: {}", available.join(", "))
+                                        format!("available agents: {}", available.join(", "))
                                     };
                                     format!(
-                                        "none of the configured fallback presets exist in settings ({available_hint})"
+                                        "none of the configured fallback agents exist in settings ({available_hint})"
                                     )
                                 };
                                 warn!("scheduler: pipe '{}': {}", name, message);
@@ -6767,7 +6775,7 @@ impl PipeManager {
                                                 "",
                                                 &message,
                                                 None,
-                                                Some("ai_preset_unavailable"),
+                                                Some("ai_agent_unavailable"),
                                                 Some(&message),
                                                 None,
                                             )
@@ -6803,7 +6811,7 @@ impl PipeManager {
                                         trigger,
                                         false,
                                         0.0,
-                                        Some("ai_preset_unavailable"),
+                                        Some("ai_agent_unavailable"),
                                     );
                                 }
                                 // The run never happened, so don't let the claim
@@ -6823,13 +6831,13 @@ impl PipeManager {
                             }
                         }
                     } else {
-                        // No preset in pipe config — use the user's default preset
+                        // No agent in pipe config — use the user's default agent
                         // so scheduled pipes respect the user's AI settings instead
                         // of silently falling through to screenpipe cloud.
-                        match resolve_preset(&pipes_dir, "default") {
+                        match resolve_agent(&pipes_dir, "default") {
                             Some(resolved) => {
                                 info!(
-                                    "scheduler: pipe '{}' has no preset configured, using user's default preset → model={}, provider={:?}",
+                                    "scheduler: pipe '{}' has no agent configured, using user's default agent → model={}, provider={:?}",
                                     name, resolved.model, resolved.provider
                                 );
                                 (
@@ -6940,7 +6948,7 @@ impl PipeManager {
                     let pipe_system_prompt = render_pipe_system_prompt(
                         body,
                         api_port,
-                        preset_prompt.as_deref(),
+                        agent_prompt.as_deref(),
                         connections_context.as_deref(),
                         local_api_key.as_deref(),
                         run_agent == "pi" && pi_package_enabled("pi-subagents"),
@@ -6962,7 +6970,7 @@ impl PipeManager {
                         config,
                         body,
                         api_port,
-                        preset_prompt.as_deref(),
+                        agent_prompt.as_deref(),
                         combined_context.as_deref(),
                     );
                     let pipe_name = name.clone();
@@ -7044,7 +7052,7 @@ impl PipeManager {
                     {
                         1
                     } else {
-                        preset_ids.len().min(preset_fallback::MAX_FALLBACK_DEPTH)
+                        agent_ids.len().min(agent_fallback::MAX_FALLBACK_DEPTH)
                     };
 
                     tokio::spawn(async move {
@@ -7439,12 +7447,12 @@ impl PipeManager {
                             }
                         };
 
-                        if let Some(ref preset_id) = active_preset_id {
+                        if let Some(ref agent_id) = active_agent_id {
                             if log.success {
-                                fallback_registry.record_success(preset_id);
+                                fallback_registry.record_success(agent_id);
                             } else if !was_cancelled() {
                                 fallback_registry.record_failure_from_output(
-                                    preset_id,
+                                    agent_id,
                                     &log.stderr,
                                     &log.stdout,
                                 );
@@ -7456,16 +7464,16 @@ impl PipeManager {
                         let max_attempts = max_fallback_attempts;
                         if let (false, Some(current_idx), false, true) = (
                             log.success,
-                            active_preset_idx,
+                            active_agent_idx,
                             was_cancelled(),
-                            should_try_fallback_preset(cb_error_type.as_deref()),
+                            should_try_fallback_agent(cb_error_type.as_deref()),
                         ) {
                             let next_idx = current_idx + 1;
                             if next_idx < max_attempts {
                                 info!(
-                                    "scheduler: pipe '{}' preset '{}' failed; retrying fallback slot {}/{}",
+                                    "scheduler: pipe '{}' agent '{}' failed; retrying fallback slot {}/{}",
                                     pipe_name,
-                                    active_preset_id.as_deref().unwrap_or("?"),
+                                    active_agent_id.as_deref().unwrap_or("?"),
                                     next_idx + 1,
                                     max_attempts
                                 );
@@ -7930,7 +7938,7 @@ pub fn serialize_pipe(config: &PipeConfig, body: &str) -> Result<String> {
         "model",
         "provider",
         "cloud_agent",
-        "preset",
+        "ai_agent",
         "connections",
         "permissions",
         "timeout",
@@ -7959,7 +7967,7 @@ pub fn serialize_pipe(config: &PipeConfig, body: &str) -> Result<String> {
 /// timezone). No template variables needed in the prompt body.
 /// Build the static system prompt for a pipe.
 ///
-/// Contains the pipe body (instructions from pipe.md) and the preset system prompt.
+/// Contains the pipe body (instructions from pipe.md) and the agent system prompt.
 /// These are identical across runs and across turns within a run, making them
 /// ideal for Anthropic prompt caching (90% input cost reduction on cache hits).
 fn render_pipe_system_prompt(
@@ -7973,7 +7981,7 @@ fn render_pipe_system_prompt(
     let os = std::env::consts::OS;
     let mut sys = String::new();
 
-    // Prepend preset system prompt if present
+    // Prepend agent system prompt if present
     if let Some(sp) = system_prompt {
         sys.push_str(sp);
         sys.push_str("\n\n");
@@ -10650,7 +10658,7 @@ mod tests {
             Some(&serde_json::json!(true))
         );
         assert_eq!(
-            config.preset,
+            config.ai_agent,
             vec!["screenpipe-cloud".to_string(), "*".to_string()]
         );
         assert!(event_runs_are_read_only(&config));
@@ -10846,7 +10854,7 @@ mod tests {
                 "speaker-reconciliation",
                 HashMap::from([
                     ("agent".into(), serde_json::json!("pi")),
-                    ("preset".into(), serde_json::json!(["chosen-model"])),
+                    ("ai_agent".into(), serde_json::json!(["chosen-model"])),
                 ]),
             )
             .await
@@ -10871,7 +10879,7 @@ mod tests {
         for updates in [
             HashMap::from([
                 ("enabled".into(), serde_json::json!(true)),
-                ("preset".into(), serde_json::json!(["chosen-model"])),
+                ("ai_agent".into(), serde_json::json!(["chosen-model"])),
                 (
                     "run_in".into(),
                     serde_json::json!({ "mode": "existing_chat", "chat_id": "local-chat" }),
@@ -10937,7 +10945,7 @@ mod tests {
         );
         let speaker = restarted.get_pipe("speaker-reconciliation").await.unwrap();
         assert!(speaker.config.enabled);
-        assert_eq!(speaker.config.preset, vec!["chosen-model"]);
+        assert_eq!(speaker.config.ai_agent, vec!["chosen-model"]);
         assert!(
             restarted
                 .get_pipe("skill-learning")
@@ -10955,10 +10963,23 @@ mod tests {
         restarted
             .update_config(
                 "speaker-reconciliation",
-                HashMap::from([("preset".into(), serde_json::json!(["replacement-model"]))]),
+                HashMap::from([("ai_agent".into(), serde_json::json!(["replacement-model"]))]),
             )
             .await
             .unwrap();
+        let error = restarted
+            .update_config(
+                "speaker-reconciliation",
+                HashMap::from([("preset".into(), serde_json::json!(["old-model"]))]),
+            )
+            .await
+            .unwrap_err();
+        assert!(error.to_string().contains("use `ai_agent` instead"));
+        let written = std::fs::read_to_string(
+            pipes_dir.join("speaker-reconciliation").join("pipe.md"),
+        )
+        .unwrap();
+        assert!(!written.contains("preset:"), "旧键不得写回 pipe.md");
         let error = restarted
             .enable_pipe("skill-learning", true)
             .await
@@ -11847,7 +11868,7 @@ mod tests {
     }
 
     #[test]
-    fn explicit_acp_presets_resolve_without_changing_the_legacy_default() {
+    fn explicit_acp_agents_resolve_without_changing_the_legacy_default() {
         let temp = tempfile::tempdir().unwrap();
         let pipes_dir = temp.path().join("pipes");
         std::fs::create_dir_all(&pipes_dir).unwrap();
@@ -11855,7 +11876,7 @@ mod tests {
             temp.path().join("store.bin"),
             serde_json::to_vec(&serde_json::json!({
                 "settings": {
-                    "aiPresets": [
+                    "aiAgents": [
                         {
                             "id": "coding-agent",
                             "provider": "acp",
@@ -11864,13 +11885,13 @@ mod tests {
                                 "id": "codex-acp",
                                 "config": { "model": "gpt-5.6-codex" }
                             },
-                            "defaultPreset": true
+                            "defaultAgent": true
                         },
                         {
                             "id": "raw-pi",
                             "provider": "screenpipe-cloud",
                             "model": "auto",
-                            "defaultPreset": false
+                            "defaultAgent": false
                         }
                     ]
                 }
@@ -11879,18 +11900,18 @@ mod tests {
         )
         .unwrap();
 
-        let default = resolve_preset(&pipes_dir, "default").expect("raw Pi default fallback");
+        let default = resolve_agent(&pipes_dir, "default").expect("raw Pi default fallback");
         assert_eq!(default.provider.as_deref(), Some("screenpipe"));
         assert_eq!(default.model, "auto");
-        let acp = resolve_preset(&pipes_dir, "coding-agent").expect("explicit ACP preset");
+        let acp = resolve_agent(&pipes_dir, "coding-agent").expect("explicit ACP agent");
         assert_eq!(acp.provider.as_deref(), Some("acp"));
         assert_eq!(acp.executor.as_deref(), Some("acp"));
         assert_eq!(acp.model, "gpt-5.6-codex");
         assert_eq!(acp.executor_config.as_ref().unwrap()["id"], "codex-acp");
-        let raw = resolve_preset(&pipes_dir, "raw-pi").expect("raw Pi preset");
+        let raw = resolve_agent(&pipes_dir, "raw-pi").expect("raw Pi agent");
         assert_eq!(raw.provider.as_deref(), Some("screenpipe"));
         assert_eq!(
-            list_available_preset_ids(&pipes_dir),
+            list_available_agent_ids(&pipes_dir),
             vec!["coding-agent", "raw-pi"]
         );
     }
@@ -11923,7 +11944,7 @@ mod tests {
             msg.as_deref(),
             Some("AI provider declined this Pipe under its safety policy")
         );
-        assert!(!should_try_fallback_preset(etype.as_deref()));
+        assert!(!should_try_fallback_agent(etype.as_deref()));
 
         let (json_type, _) = parse_error_type(r#"{"choices":[{"finish_reason":"refusal"}]}"#);
         assert_eq!(json_type.as_deref(), Some("safety_refusal"));
@@ -12024,15 +12045,15 @@ mod tests {
         let message = "model_retired: Private AI is no longer available. Choose another AI model.";
         let (kind, _) = parse_error_type_from_output(message, "");
         assert_eq!(kind.as_deref(), Some("model_retired"));
-        assert!(!should_try_fallback_preset(kind.as_deref()));
+        assert!(!should_try_fallback_agent(kind.as_deref()));
         // The scheduler receives a failed executor result rather than model output.
         assert_eq!(executor_error_type(message, false), "model_retired");
-        assert!(!should_try_fallback_preset(Some(executor_error_type(
+        assert!(!should_try_fallback_agent(Some(executor_error_type(
             message, false
         ))));
         assert_eq!(executor_error_type("ordinary failure", false), "crash");
         assert_eq!(executor_error_type(message, true), "cancelled");
-        assert!(should_try_fallback_preset(Some("crash")));
+        assert!(should_try_fallback_agent(Some("crash")));
     }
 
     #[test]
@@ -12045,7 +12066,7 @@ mod tests {
             "rate_limited",
             "timeout",
         ] {
-            assert!(should_try_fallback_preset(Some(error)));
+            assert!(should_try_fallback_agent(Some(error)));
         }
     }
 
@@ -12059,12 +12080,12 @@ mod tests {
             temp.path().join("store.bin"),
             serde_json::to_vec(&serde_json::json!({
                 "settings": {
-                    "aiPresets": [
+                    "aiAgents": [
                         {
                             "id": "hosted-primary",
                             "provider": "screenpipe-cloud",
                             "model": "hosted-auto",
-                            "defaultPreset": true
+                            "defaultAgent": true
                         },
                         {
                             "id": "coding-agent",
@@ -12087,7 +12108,7 @@ mod tests {
 schedule: manual
 enabled: true
 agent: mock
-preset:
+ai_agent:
   - hosted-primary
   - "*"
 ---
@@ -12099,17 +12120,17 @@ Do resilient work.
         let pipe_md = std::fs::read_to_string(pipe_dir.join("pipe.md")).unwrap();
         let (config, _) = parse_frontmatter(&pipe_md).unwrap();
         assert_eq!(
-            effective_preset_ids(&pipes_dir, &config),
+            effective_agent_ids(&pipes_dir, &config),
             ["hosted-primary", "coding-agent"]
         );
-        let mut agent = resolve_preset(&pipes_dir, "coding-agent").unwrap();
-        prepare_preset_for_run(&config, &mut agent);
+        let mut agent = resolve_agent(&pipes_dir, "coding-agent").unwrap();
+        prepare_agent_for_run(&config, &mut agent);
         assert_eq!(
             agent.executor_config.as_ref().unwrap()["approvalMode"],
             "allow-all"
         );
         assert_eq!(
-            resolve_preset(&pipes_dir, "coding-agent")
+            resolve_agent(&pipes_dir, "coding-agent")
                 .unwrap()
                 .executor_config
                 .as_ref()
@@ -12121,7 +12142,7 @@ Do resilient work.
             .config
             .insert("enterprise_managed".into(), serde_json::json!(true));
         assert_eq!(
-            effective_preset_ids(&pipes_dir, &managed),
+            effective_agent_ids(&pipes_dir, &managed),
             ["hosted-primary"]
         );
 
@@ -12174,7 +12195,7 @@ Do resilient work.
     }
 
     #[tokio::test]
-    async fn scheduled_run_skips_stale_preset_and_falls_back_after_hosted_quota() {
+    async fn scheduled_run_skips_stale_agent_and_falls_back_after_hosted_quota() {
         let temp = tempfile::tempdir().unwrap();
         let pipes_dir = temp.path().join("pipes");
         let pipe_dir = pipes_dir.join("fallback-e2e");
@@ -12183,7 +12204,7 @@ Do resilient work.
             temp.path().join("store.bin"),
             serde_json::to_vec(&serde_json::json!({
                 "settings": {
-                    "aiPresets": [
+                    "aiAgents": [
                         {
                             "id": "hosted-primary",
                             "provider": "screenpipe-cloud",
@@ -12207,8 +12228,8 @@ schedule: every 1m
 enabled: true
 agent: mock
 history: false
-preset:
-  - removed-pipes-preset
+ai_agent:
+  - removed-pipes-agent
   - hosted-primary
   - byok-fallback
 ---
@@ -12280,7 +12301,7 @@ Run the scheduled task.
             temp.path().join("store.bin"),
             serde_json::to_vec(&serde_json::json!({
                 "settings": {
-                    "aiPresets": [
+                    "aiAgents": [
                         {
                             "id": "hosted-primary",
                             "provider": "screenpipe-cloud",
@@ -12304,8 +12325,8 @@ schedule: every 1m
 enabled: true
 agent: mock
 history: false
-preset:
-  - removed-pipes-preset
+ai_agent:
+  - removed-pipes-agent
   - hosted-primary
   - byok-fallback
 ---
@@ -12686,19 +12707,19 @@ Run the scheduled task.
     }
 
     #[test]
-    fn test_parse_frontmatter_trims_preset_ids() {
-        let content = "---\nschedule: every 1h\nenabled: true\npreset:\n  - \" primary \"\n  - \"   \"\n  - \"fallback  \"\n---\n\nBody";
+    fn test_parse_frontmatter_trims_agent_ids() {
+        let content = "---\nschedule: every 1h\nenabled: true\nai_agent:\n  - \" primary \"\n  - \"   \"\n  - \"fallback  \"\n---\n\nBody";
         let (config, body) = parse_frontmatter(content).unwrap();
-        assert_eq!(config.preset, vec!["primary", "fallback"]);
+        assert_eq!(config.ai_agent, vec!["primary", "fallback"]);
         assert_eq!(body, "Body");
     }
 
     #[test]
     fn test_parse_frontmatter_marks_enterprise_managed_pipe() {
-        let content = "---\nschedule: every 1h\nenabled: true\npreset: [\"org-ai\"]\nenterprise_managed: true\n---\n\nBody";
+        let content = "---\nschedule: every 1h\nenabled: true\nai_agent: [\"org-ai\"]\nenterprise_managed: true\n---\n\nBody";
         let (config, _) = parse_frontmatter(content).unwrap();
         assert!(is_enterprise_managed(&config));
-        assert_eq!(config.preset, vec!["org-ai"]);
+        assert_eq!(config.ai_agent, vec!["org-ai"]);
     }
 
     #[tokio::test]
@@ -12709,7 +12730,7 @@ Run the scheduled task.
         std::fs::create_dir_all(&pipe_dir).unwrap();
         std::fs::write(
             pipe_dir.join("pipe.md"),
-            "---\nschedule: every 1h\nenabled: true\npreset: [\"org-ai\"]\nenterprise_managed: true\n---\n\nReview work",
+            "---\nschedule: every 1h\nenabled: true\nai_agent: [\"org-ai\"]\nenterprise_managed: true\n---\n\nReview work",
         )
         .unwrap();
 
@@ -12763,7 +12784,7 @@ Run the scheduled task.
             provider: None,
             cloud_agent: None,
             effort: PipeEffort::Low,
-            preset: vec!["default".to_string()],
+            ai_agent: vec!["default".to_string()],
             permissions: PipePermissionsConfig::default(),
             schedule_config: None,
             config: HashMap::new(),
@@ -12783,7 +12804,7 @@ Run the scheduled task.
         let serialized = serialize_pipe(&config, body).unwrap();
         let (parsed, parsed_body) = parse_frontmatter(&serialized).unwrap();
         assert_eq!(parsed.schedule, "every 1h");
-        assert_eq!(parsed.preset, vec!["default".to_string()]);
+        assert_eq!(parsed.ai_agent, vec!["default".to_string()]);
         assert_eq!(parsed_body, body);
         assert!(!serialized.contains("effort:"));
         // Name should be empty after serialize (skip_serializing_if)
@@ -13501,7 +13522,7 @@ Run the scheduled task.
             provider: None,
             cloud_agent: None,
             effort: PipeEffort::Low,
-            preset: vec!["default".to_string()],
+            ai_agent: vec!["default".to_string()],
             permissions: PipePermissionsConfig::default(),
             schedule_config: Some(cfg_every_30m),
             config: HashMap::new(),
@@ -13663,7 +13684,7 @@ Run the scheduled task.
             provider: None,
             cloud_agent: None,
             effort: PipeEffort::Low,
-            preset: vec![],
+            ai_agent: vec![],
             permissions: PipePermissionsConfig::default(),
             schedule_config: None,
             config: HashMap::new(),
@@ -13746,7 +13767,7 @@ Run the scheduled task.
             provider: None,
             cloud_agent: None,
             effort: PipeEffort::Low,
-            preset: vec![],
+            ai_agent: vec![],
             permissions: PipePermissionsConfig::default(),
             schedule_config: None,
             config: HashMap::new(),
@@ -13777,7 +13798,7 @@ Run the scheduled task.
             provider: None,
             cloud_agent: None,
             effort: PipeEffort::Low,
-            preset: vec![],
+            ai_agent: vec![],
             permissions: PipePermissionsConfig::default(),
             schedule_config: None,
             config: HashMap::new(),
@@ -13817,7 +13838,7 @@ Run the scheduled task.
             provider: None,
             cloud_agent: None,
             effort: PipeEffort::Low,
-            preset: vec![],
+            ai_agent: vec![],
             permissions: PipePermissionsConfig::default(),
             schedule_config: None,
             config: HashMap::new(),
@@ -13945,7 +13966,7 @@ Run the scheduled task.
                 provider: None,
                 cloud_agent: None,
                 effort: PipeEffort::Low,
-                preset: vec![],
+                ai_agent: vec![],
                 permissions: PipePermissionsConfig::default(),
                 schedule_config: None,
                 config: HashMap::new(),
@@ -14288,7 +14309,7 @@ Run the scheduled task.
 
     #[test]
     fn test_no_duplicate_keys_all_fields() {
-        let content = "---\nschedule: every 2h\nenabled: true\nmodel: claude-haiku-4-5\nprovider: openai\npreset: my-preset\nconnections:\n  - slack\n  - google-calendar\ntimeout: 600\ntrigger:\n  events:\n    - test_event\nsource_slug: my-pipe\ninstalled_version: 5\nsource_hash: abc123\n---\n\nFull config";
+        let content = "---\nschedule: every 2h\nenabled: true\nmodel: claude-haiku-4-5\nprovider: openai\nagent: my-agent\nconnections:\n  - slack\n  - google-calendar\ntimeout: 600\ntrigger:\n  events:\n    - test_event\nsource_slug: my-pipe\ninstalled_version: 5\nsource_hash: abc123\n---\n\nFull config";
         let (config, body) = parse_frontmatter(content).unwrap();
 
         let serialized = serialize_pipe(&config, &body).unwrap();
@@ -14299,7 +14320,7 @@ Run the scheduled task.
             "enabled:",
             "model:",
             "provider:",
-            "preset:",
+            "ai_agent:",
             "connections:",
             "timeout:",
             "trigger:",
@@ -14397,7 +14418,7 @@ Run the scheduled task.
             .insert("source_hash".to_string(), serde_json::json!("abc"));
         config
             .config
-            .insert("preset".to_string(), serde_json::json!("my-preset"));
+            .insert("ai_agent".to_string(), serde_json::json!("my-agent"));
         config
             .config
             .insert("name".to_string(), serde_json::json!("test-pipe"));
@@ -14786,5 +14807,15 @@ Run the scheduled task.
                 "should be queueable after removal"
             );
         }
+    }
+
+    #[test]
+    fn legacy_preset_frontmatter_key_is_ignored_and_agent_stays_ai_cli() {
+        let content = "---\nname: legacy\nschedule: manual\nenabled: false\n\
+                       preset:\n  - old-model\nagent: pi\n---\n\nbody";
+        let (config, body) = parse_frontmatter(content).unwrap();
+        assert!(config.ai_agent.is_empty(), "旧 preset 不得解析为 ai_agent");
+        assert_eq!(config.agent, "pi");
+        assert_eq!(body.trim(), "body");
     }
 }

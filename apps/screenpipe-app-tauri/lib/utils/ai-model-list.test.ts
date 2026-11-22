@@ -52,7 +52,7 @@ describe("parseOpenAiModelList", () => {
     expect(models.map((m) => m.id)).toEqual(["gpt-4o-mini", "models/llama-3"]);
   });
 
-  it("records the preset provider and defaults to custom", () => {
+  it("records the agent provider and defaults to custom", () => {
     expect(
       parseOpenAiModelList({ data: [{ id: "gpt-4o" }] }, { provider: "openai" })[0]
         .provider,

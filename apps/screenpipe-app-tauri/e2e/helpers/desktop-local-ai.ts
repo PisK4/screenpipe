@@ -10,7 +10,7 @@ import { E2E_DATA_DIR, E2E_RUN_ID } from "./app-launcher.js";
 const DESKTOP_SPECS = [
   "chat-local-ai-gateway.spec.ts",
   "chat-new-chat-first-message-ux.spec.ts",
-  "local-ai-preset-lifecycle.spec.ts",
+  "local-ai-agent-lifecycle.spec.ts",
   "daily-summary-local-provider.spec.ts",
 ];
 const PROBE_PATH = "/__e2e_ledger_probe";

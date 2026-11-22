@@ -47,7 +47,7 @@ import {
 } from "@/components/ui/tooltip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { faviconUrl } from "@/components/settings/capture-filters/icon-urls";
-import { AIPresetsSelector } from "@/components/rewind/ai-presets-selector";
+import { AgentsSelector } from "@/components/rewind/agents-selector";
 import { getRootDomain } from "@/components/rewind/timeline/favicon-utils";
 import {
   Select,
@@ -77,7 +77,7 @@ import { useTauriEvent } from "@/lib/hooks/use-tauri-event";
 import { useTimelineStore } from "@/lib/hooks/use-timeline-store";
 import { getAppServerBaseUrl } from "@/lib/notifications/app-server";
 import { cn } from "@/lib/utils";
-import { commands, type AIPreset } from "@/lib/utils/tauri";
+import { commands, type AIAgent } from "@/lib/utils/tauri";
 import { useGT } from "gt-react";
 import { useUiLocale } from "@/lib/i18n/provider";
 
@@ -180,13 +180,13 @@ const ACTIVITY_CUSTOM_END_STORAGE_KEY =
   "screenpipe:activity-history:custom-end";
 const SYSTEM_ARTIFACT_APP =
   /^(controlcenter|notificationcenter|usernotificationcenter|loginwindow|spotlight|dock|systemuiserver|windowserver|interaction-tests)$/i;
-const DEFAULT_ACTIVITY_REVIEW_PRESET: AIPreset = {
+const DEFAULT_ACTIVITY_REVIEW_AGENT: AIAgent = {
   id: "activity-history",
   prompt: "",
   provider: "screenpipe-cloud",
   url: "",
   model: "auto",
-  defaultPreset: false,
+  defaultAgent: false,
   apiKey: null,
   maxContextChars: 200_000,
   maxTokens: 8_192,
@@ -1481,7 +1481,7 @@ export function ActivityLedger({
   const historyAbortRef = useRef<AbortController | null>(null);
   const historyLoadingRef = useRef(false);
   const legacyActivitiesActivationStartedRef = useRef(false);
-  const [selectedReviewPresetId, setSelectedReviewPresetId] = useState<
+  const [selectedReviewAgentId, setSelectedReviewAgentId] = useState<
     string | null
   >(null);
   const { settings, updateSettings } = useSettings();
@@ -1498,10 +1498,10 @@ export function ActivityLedger({
     requestAnimationFrame(() => activityDetailsToggleRef.current?.focus());
   }, []);
   useEffect(() => {
-    if (!selectedReviewPresetId && settings.activitiesAiPresetId) {
-      setSelectedReviewPresetId(settings.activitiesAiPresetId);
+    if (!selectedReviewAgentId && settings.activitiesAiAgentId) {
+      setSelectedReviewAgentId(settings.activitiesAiAgentId);
     }
-  }, [selectedReviewPresetId, settings.activitiesAiPresetId]);
+  }, [selectedReviewAgentId, settings.activitiesAiAgentId]);
   const legacyActivitiesEnabled =
     settings.activitiesEnabled === undefined && historyCoverage.length > 0;
   const activitiesEnabled =
@@ -1514,25 +1514,25 @@ export function ActivityLedger({
     [anchor, customEnd, customStart, preset],
   );
   const invalidRange = !range || range.start >= range.end;
-  const reviewPresets = useMemo(
-    () => (settings?.aiPresets ?? []) as AIPreset[],
-    [settings?.aiPresets],
+  const reviewAgents = useMemo(
+    () => (settings?.aiAgents ?? []) as AIAgent[],
+    [settings?.aiAgents],
   );
-  const selectableReviewPresets = useMemo(
+  const selectableReviewAgents = useMemo(
     () =>
-      reviewPresets.length > 0
-        ? reviewPresets
-        : [DEFAULT_ACTIVITY_REVIEW_PRESET],
-    [reviewPresets],
+      reviewAgents.length > 0
+        ? reviewAgents
+        : [DEFAULT_ACTIVITY_REVIEW_AGENT],
+    [reviewAgents],
   );
-  const reviewPreset = useMemo(
+  const reviewAgent = useMemo(
     () =>
-      selectableReviewPresets.find(
-        (candidate) => candidate.id === selectedReviewPresetId,
+      selectableReviewAgents.find(
+        (candidate) => candidate.id === selectedReviewAgentId,
       ) ??
-      selectableReviewPresets.find((candidate) => candidate.defaultPreset) ??
-      selectableReviewPresets[0],
-    [selectableReviewPresets, selectedReviewPresetId],
+      selectableReviewAgents.find((candidate) => candidate.defaultAgent) ??
+      selectableReviewAgents[0],
+    [selectableReviewAgents, selectedReviewAgentId],
   );
   const recentRange = useMemo(() => {
     const now = new Date();
@@ -1822,7 +1822,7 @@ export function ActivityLedger({
           reason instanceof Error ? reason.message : String(reason);
         const noDataStatus = rawError.match(/activity_no_data:([a-z_]+)/)?.[1];
         const qualityFailure = rawError.includes("activity_quality_failed:");
-        // A coding agent preset fails for reasons only the user can fix — not
+        // A coding agent fails for reasons only the user can fix — not
         // signed in, CLI missing. The backend writes those for a person, so
         // show them instead of the generic retry line.
         const agentFailure = rawError
@@ -1835,7 +1835,7 @@ export function ActivityLedger({
             : qualityFailure
               ? "Some recorded activity could not be validated. Your existing history was preserved; try again."
               : rawError.toLowerCase().includes("hosted_ai_allowance_exceeded")
-                ? "This AI preset has no usage left. Choose a different AI preset, then try again."
+                ? "This AI agent has no usage left. Choose a different AI agent, then try again."
                 : quota.kind !== "none"
                   ? quota.message
                   : agentFailure
@@ -1992,8 +1992,7 @@ Re-query Screenpipe only inside the cited time range and use the cited frames an
               <Select
                 value={preset}
                 onValueChange={(value) => {
-                  const nextPreset = value as RangePreset;
-                  setPreset(nextPreset);
+                  setPreset(value as RangePreset);
                 }}
               >
                 <SelectTrigger
@@ -2015,19 +2014,19 @@ Re-query Screenpipe only inside the cited time range and use the cited frames an
                   )}
                 </SelectContent>
               </Select>
-              {reviewPresets.length > 0 ? (
-                <AIPresetsSelector
+              {reviewAgents.length > 0 ? (
+                <AgentsSelector
                   compact
                   showModelOnly
-                  triggerAriaLabel="AI preset"
+                  triggerAriaLabel="AI agent"
                   containerClassName="w-[190px] max-w-[36vw] min-w-[132px] shrink-0 gap-0"
                   triggerClassName="h-9 rounded-md border border-transparent bg-transparent px-2 text-xs text-muted-foreground shadow-none transition-colors duration-150 hover:border-border hover:bg-muted/50 hover:text-foreground focus-visible:ring-1 focus-visible:ring-signal focus-visible:ring-offset-1 motion-reduce:transition-none"
-                  controlledPresetId={reviewPreset.id}
-                  onControlledSelect={(nextPreset) => {
-                    if (!nextPreset) return;
-                    setSelectedReviewPresetId(nextPreset.id);
+                  controlledAgentId={reviewAgent.id}
+                  onControlledSelect={(nextAgent) => {
+                    if (!nextAgent) return;
+                    setSelectedReviewAgentId(nextAgent.id);
                     void updateSettings({
-                      activitiesAiPresetId: nextPreset.id,
+                      activitiesAiAgentId: nextAgent.id,
                     });
                   }}
                 />
@@ -2036,10 +2035,10 @@ Re-query Screenpipe only inside the cited time range and use the cited frames an
                   type="button"
                   variant="outline"
                   disabled
-                  aria-label={ui("AI preset")}
+                  aria-label={ui("AI agent")}
                   className="h-9 w-[190px] max-w-[36vw] justify-start rounded-md text-xs"
                 >
-                  {reviewPreset.model || ui("Auto")}
+                  {reviewAgent.model || ui("Auto")}
                 </Button>
               )}
               <Button

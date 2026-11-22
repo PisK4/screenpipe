@@ -24,20 +24,20 @@ const REPLY = "Confirmed by the local desktop fixture.";
     expect(await invokeOrThrow<string>("get_screenpipe_ai_gateway_url")).toBe(process.env.SCREENPIPE_E2E_AI_GATEWAY_URL);
     await fixture.initialize();
     fixture.setTextResponse(REPLY);
-    await fixture.configureAppPreset({ model: MODEL, apiKey: API_KEY });
+    await fixture.configureAppAgent({ model: MODEL, apiKey: API_KEY });
     await reloadAndWaitForHome();
     await $("form textarea").waitForDisplayed({ timeout: t(15_000) });
   });
 
   after(async () => fixture.dispose());
 
-  it("rejects public IPC with a legacy Cloud preset before model or project setup", async () => {
+  it("rejects public IPC with a legacy Cloud agent before model or project setup", async () => {
     const local = await fixture.requestLedgerBaseline();
     const settings = await fixture.readSettings();
     const rejection = await fixture.expectHostedGatewayRejection("synthetic-legacy-product-token");
     expect(rejection).toContain("Screenpipe Cloud");
     expect(rejection).toContain("Configure an AI connection in Settings");
-    expect((await fixture.readSettings()).aiPresets).toEqual(settings.aiPresets);
+    expect((await fixture.readSettings()).aiAgents).toEqual(settings.aiAgents);
     expect((await fixture.readSettings()).aiConnections).toEqual(settings.aiConnections);
     await fixture.assertNoModelRequestsSince(local, "legacy hosted rejection");
     expect((await readDesktopGatewaySink()).requests.slice(baseline.requests.length)).toHaveLength(0);

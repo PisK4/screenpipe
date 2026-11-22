@@ -190,21 +190,21 @@ export class PiConversationHarness {
    * the real settings UI, so the chat owns Pi startup and keeps its running
    * snapshot in sync.
    */
-  async configureAppPreset(options?: { model: string; apiKey: string | null }): Promise<void> {
+  async configureAppAgent(options?: { model: string; apiKey: string | null }): Promise<void> {
     if (options) {
       const id = "screenpipe-e2e";
       const connectionId = "conn:screenpipe-e2e";
-      await this.seedPresetScenario({
-        activePresetId: id,
-        presets: [{ id, provider: "custom", connectionId, url: "", model: options.model,
-          apiKey: null, maxTokens: 64, maxContextChars: 200_000, prompt: "Reply briefly.", defaultPreset: true }],
+      await this.seedAgentScenario({
+        activeAgentId: id,
+        agents: [{ id, provider: "custom", connectionId, url: "", model: options.model,
+          apiKey: null, maxTokens: 64, maxContextChars: 200_000, prompt: "Reply briefly.", defaultAgent: true }],
         connections: [{ id: connectionId, name: "Local E2E", protocol: "openai-completions",
           endpoint: this.baseUrl, apiKey: options.apiKey,
           models: [{ id: options.model, enabled: true, source: "manual" }] }],
       });
       return;
     }
-    const preset = {
+    const agent = {
       id: "screenpipe-e2e",
       provider: "custom",
       url: this.baseUrl,
@@ -212,15 +212,15 @@ export class PiConversationHarness {
       apiKey: "screenpipe-e2e-key",
       maxTokens: 64,
       prompt: "Reply briefly for a local E2E test.",
-      defaultPreset: true,
+      defaultAgent: true,
     };
-    await browser.execute((presetId: string) => {
-      localStorage.setItem("chat-active-preset-id", presetId);
-    }, preset.id);
+    await browser.execute((agentId: string) => {
+      localStorage.setItem("chat-active-agent-id", agentId);
+    }, agent.id);
 
     // Local edition 的默认 uiLocale 是 zh-CN，宿主系统语言也会影响文案。
     // E2E 的断言基于英文原文，这里显式钉住 UI 语言，避免验收结果取决于机器 locale。
-    await this.updateSettings({ aiPresets: [preset], uiLocale: "en" });
+    await this.updateSettings({ aiAgents: [agent], uiLocale: "en" });
   }
 
   private async settingsStoreRid(): Promise<number> {
@@ -257,21 +257,21 @@ export class PiConversationHarness {
   }
 
   /**
-   * 写入一个明确的 preset/connection 场景。
+   * 写入一个明确的 agent/connection 场景。
    *
    * 显式写入空 `aiConnections` 数组：迁移只在字段缺失时运行，空数组表示
    * 「已迁移且没有连接」，避免测试准备的无绑定旧项被自动补成有效绑定。
    */
-  async seedPresetScenario(options: {
-    presets: Array<Record<string, unknown>>;
+  async seedAgentScenario(options: {
+    agents: Array<Record<string, unknown>>;
     connections: Array<Record<string, unknown>>;
-    activePresetId: string;
+    activeAgentId: string;
   }): Promise<void> {
-    await browser.execute((presetId: string) => {
-      localStorage.setItem("chat-active-preset-id", presetId);
-    }, options.activePresetId);
+    await browser.execute((agentId: string) => {
+      localStorage.setItem("chat-active-agent-id", agentId);
+    }, options.activeAgentId);
     await this.updateSettings({
-      aiPresets: options.presets,
+      aiAgents: options.agents,
       aiConnections: options.connections,
       uiLocale: "en",
     });
@@ -389,7 +389,7 @@ export class PiConversationHarness {
   }
 
   /**
-   * Start Pi with a legacy Screenpipe Cloud preset and return the rejection.
+   * Start Pi with a legacy Screenpipe Cloud agent and return the rejection.
    *
    * The desktop Pi path no longer registers the hosted provider, so this is
    * the exact providerConfig the chat used to send. The command must fail

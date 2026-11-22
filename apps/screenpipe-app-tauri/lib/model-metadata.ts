@@ -146,11 +146,11 @@ export function applyResolvedModelLimits<
     maxContextChars?: number;
     maxTokens?: number;
   },
->(preset: T, discovered?: DiscoveredModelMetadata | null): T {
-  const limits = resolveModelLimits(preset.provider, preset.model, discovered);
-  if (!limits) return preset;
+>(agent: T, discovered?: DiscoveredModelMetadata | null): T {
+  const limits = resolveModelLimits(agent.provider, agent.model, discovered);
+  if (!limits) return agent;
   return {
-    ...preset,
+    ...agent,
     ...(limits.contextWindow
       ? { maxContextChars: limits.contextWindow * 4 }
       : {}),

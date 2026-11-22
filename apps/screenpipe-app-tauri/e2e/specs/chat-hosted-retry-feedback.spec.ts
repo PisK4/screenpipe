@@ -131,7 +131,7 @@ describe("Hosted AI retry feedback and follow-up queue", function () {
     await waitForAppReady();
     await openHomeWindow();
     await piConversation.initialize();
-    await piConversation.configureAppPreset();
+    await piConversation.configureAppAgent();
     await loadConversation(updatedAt);
   });
 

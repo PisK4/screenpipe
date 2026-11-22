@@ -12,12 +12,12 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { AIPresetsSelector } from "@/components/rewind/ai-presets-selector";
+import { AgentsSelector } from "@/components/rewind/agents-selector";
 import { isHostedScreenpipeProvider } from "@/lib/chat/provider-errors";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useSettings } from "@/lib/hooks/use-settings";
-import type { AIPreset } from "@/lib/utils/tauri";
+import type { AIAgent } from "@/lib/utils/tauri";
 import type { LiveViewGenerationScope } from "@/lib/live-views/generate-live-view-with-pi";
 import { useGT } from "gt-react";
 
@@ -77,12 +77,12 @@ type LiveViewAiComposerProps = {
   currentViewTitle?: string | null;
   feedback?: LiveViewAiFeedback | null;
   onCancel?: () => void;
-  selectedPresetId: string | null;
-  onSelectedPresetIdChange: (presetId: string | null) => void;
+  selectedAgentId: string | null;
+  onSelectedAgentIdChange: (agentId: string | null) => void;
   onGenerate: (
     prompt: string,
     scope: LiveViewGenerationScope,
-    preset: AIPreset,
+    agent: AIAgent,
     intent: LiveViewGenerationIntent,
   ) => void | boolean | Promise<void | boolean>;
 };
@@ -103,29 +103,29 @@ export function LiveViewAiComposer({
   currentViewTitle = null,
   feedback = null,
   onCancel,
-  selectedPresetId,
-  onSelectedPresetIdChange,
+  selectedAgentId,
+  onSelectedAgentIdChange,
   onGenerate,
 }: LiveViewAiComposerProps) {
 
   const ui = useGT();
   const { settings } = useSettings();
-  const presets = useMemo(
-    () => (settings.aiPresets ?? []) as AIPreset[],
-    [settings.aiPresets],
+  const agents = useMemo(
+    () => (settings.aiAgents ?? []) as AIAgent[],
+    [settings.aiAgents],
   );
   const [prompt, setPrompt] = useState("");
   const [compactFocused, setCompactFocused] = useState(false);
 
-  const selectedPreset = presets.find(
-    (preset) => preset.id === selectedPresetId,
+  const selectedAgent = agents.find(
+    (agent) => agent.id === selectedAgentId,
   );
   // 旧 Screenpipe Cloud 保留数据但不可执行；登录无法恢复，只能显式改选连接。
-  const hostedPresetSelected = isHostedScreenpipeProvider(
-    selectedPreset?.provider,
+  const hostedAgentSelected = isHostedScreenpipeProvider(
+    selectedAgent?.provider,
   );
   const canSubmit = Boolean(
-    prompt.trim() && selectedPreset && !hostedPresetSelected && !busy,
+    prompt.trim() && selectedAgent && !hostedAgentSelected && !busy,
   );
   const compactExpanded =
     compact &&
@@ -136,7 +136,7 @@ export function LiveViewAiComposer({
   // 修复状态下即使 busy/feedback 也不隐藏入口，否则用户无法改选连接。
   const compactOptionsVisible =
     compact &&
-    (hostedPresetSelected || (!busy && !feedback));
+    (hostedAgentSelected || (!busy && !feedback));
   const intent = inferLiveViewGenerationIntent(
     prompt,
     Boolean(currentViewTitle),
@@ -149,11 +149,11 @@ export function LiveViewAiComposer({
   const actionLabel = busy ? "Stop update" : "Update Live View";
 
   const submit = async () => {
-    if (!canSubmit || !selectedPreset) return;
+    if (!canSubmit || !selectedAgent) return;
     const accepted = await onGenerate(
       prompt.trim(),
       scope,
-      selectedPreset,
+      selectedAgent,
       intent,
     );
     if (accepted !== false) setPrompt("");
@@ -203,8 +203,8 @@ export function LiveViewAiComposer({
               : "min-h-16 resize-none rounded-none border-0 px-4 py-3 text-sm shadow-none focus-visible:ring-0"
           }
           placeholder={
-            hostedPresetSelected
-              ? ui("Select an AI connection to repair this preset.")
+            hostedAgentSelected
+              ? ui("Select an AI connection to repair this agent.")
               : compact
                   ? ui("Ask AI to change this Live View...")
                   : ui("For example: show how I spend my time and what changed this week")
@@ -250,10 +250,10 @@ export function LiveViewAiComposer({
               : "pointer-events-none invisible flex h-0 min-w-0 overflow-hidden px-2 py-0"
           }
         >
-          <AIPresetsSelector
-            controlledPresetId={selectedPresetId}
-            onControlledSelect={(preset) =>
-              onSelectedPresetIdChange(preset?.id ?? null)
+          <AgentsSelector
+            controlledAgentId={selectedAgentId}
+            onControlledSelect={(agent) =>
+              onSelectedAgentIdChange(agent?.id ?? null)
             }
             compact
             showModelOnly
@@ -273,10 +273,10 @@ export function LiveViewAiComposer({
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-2 py-2">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <AIPresetsSelector
-              controlledPresetId={selectedPresetId}
-              onControlledSelect={(preset) =>
-                onSelectedPresetIdChange(preset?.id ?? null)
+            <AgentsSelector
+              controlledAgentId={selectedAgentId}
+              onControlledSelect={(agent) =>
+                onSelectedAgentIdChange(agent?.id ?? null)
               }
               compact
               showModelOnly
@@ -315,12 +315,12 @@ export function LiveViewAiComposer({
           </Button>
         </div>
       )}
-      {hostedPresetSelected && (
+      {hostedAgentSelected && (
         <p
           role="alert"
           className="border-t border-border px-3 py-2 text-[11px] text-destructive"
         >
-          {ui("Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.")}
+          {ui("Screenpipe Cloud is no longer available. Select an AI connection to repair this agent.")}
         </p>
       )}
       {feedback && (

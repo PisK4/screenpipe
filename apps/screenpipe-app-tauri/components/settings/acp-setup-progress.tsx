@@ -47,12 +47,12 @@ const phaseDescription = (phase: AcpSetupPhase) => {
     case "connecting":
       return "The adapter is running. Loading its model and mode choices.";
     case "ready":
-      return "Connected. Finishing the preset setup.";
+      return "Connected. Finishing the agent setup.";
   }
 };
 
 /**
- * Shared progress surface for ACP preset setup.
+ * Shared progress surface for ACP agent setup.
  *
  * It reports lifecycle boundaries the runtime actually observes instead of a
  * guessed download percentage. Cold npx adapters use Download / Start /

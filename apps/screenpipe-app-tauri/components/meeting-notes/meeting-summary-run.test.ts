@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   loadMeetingSummaryPipeConfig,
   startMeetingSummaryRun,
-  updateMeetingSummaryPrimaryPreset,
+  updateMeetingSummaryPrimaryAgent,
 } from "./meeting-summary-run";
 
 describe("startMeetingSummaryRun", () => {
@@ -57,11 +57,11 @@ describe("startMeetingSummaryRun", () => {
     ).rejects.toThrow("pipe is already running");
   });
 
-  it("reads the primary and fallback presets from the selected summary pipe", async () => {
+  it("reads the primary and fallback agents from the selected summary pipe", async () => {
     const request = vi.fn(async () =>
       Response.json({
         data: {
-          config: { preset: ["fast-summary", "reliable-fallback"] },
+          config: { ai_agent: ["fast-summary", "reliable-fallback"] },
         },
       }),
     );
@@ -69,7 +69,7 @@ describe("startMeetingSummaryRun", () => {
     await expect(
       loadMeetingSummaryPipeConfig("meeting summary/custom", request),
     ).resolves.toEqual({
-      presetIds: ["fast-summary", "reliable-fallback"],
+      agentIds: ["fast-summary", "reliable-fallback"],
     });
     expect(request).toHaveBeenCalledWith("/pipes/meeting%20summary%2Fcustom");
   });
@@ -78,21 +78,21 @@ describe("startMeetingSummaryRun", () => {
     const request = vi.fn(async () => Response.json({ success: true }));
 
     await expect(
-      updateMeetingSummaryPrimaryPreset(
+      updateMeetingSummaryPrimaryAgent(
         {
           pipeSlug: "meeting-summary",
-          presetId: "quality",
-          currentPresetIds: ["fast", "quality", "backup"],
+          agentId: "quality",
+          currentAgentIds: ["fast", "quality", "backup"],
         },
         request,
       ),
-    ).resolves.toEqual({ presetIds: ["quality", "backup"] });
+    ).resolves.toEqual({ agentIds: ["quality", "backup"] });
 
     expect(request).toHaveBeenCalledWith(
       "/pipes/meeting-summary/config",
       expect.objectContaining({
         method: "POST",
-        body: JSON.stringify({ preset: ["quality", "backup"] }),
+        body: JSON.stringify({ ai_agent: ["quality", "backup"] }),
       }),
     );
   });
@@ -103,11 +103,11 @@ describe("startMeetingSummaryRun", () => {
     );
 
     await expect(
-      updateMeetingSummaryPrimaryPreset(
+      updateMeetingSummaryPrimaryAgent(
         {
           pipeSlug: "meeting-summary",
-          presetId: "custom",
-          currentPresetIds: ["pipes"],
+          agentId: "custom",
+          currentAgentIds: ["pipes"],
         },
         request,
       ),

@@ -48,7 +48,7 @@ const connections = [
   },
 ] as any;
 
-const preset = {
+const agent = {
   provider: "custom",
   model: "auto",
   connectionId: "conn:default",
@@ -68,7 +68,7 @@ function run(drive: () => void) {
   return generateLiveViewWithPi({
     prompt: "show more detail",
     scope: "block",
-    preset,
+    agent,
     connections,
     userToken: null,
     pipes: [{ name: "time-breakdown", description: "time by app" }],

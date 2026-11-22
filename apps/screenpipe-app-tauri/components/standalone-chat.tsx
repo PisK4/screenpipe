@@ -7,7 +7,7 @@ import * as React from "react";
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { emit, listen } from "@tauri-apps/api/event";
 import { updateConversationFlags, deleteConversationFile } from "@/lib/chat-storage";
-import { writeActiveAiPresetId } from "@/lib/active-ai-preset";
+import { writeActiveAiAgentId } from "@/lib/active-agent";
 import {
   applyAcpSwitch,
   planAcpSwitch,
@@ -15,7 +15,7 @@ import {
 } from "@/lib/chat/acp-fallback";
 import { openAiSettings } from "@/lib/chat/open-ai-settings";
 import { useSettings, getStore, DEFAULT_PROMPT } from "@/lib/hooks/use-settings";
-import { resolveImportedChatPreset, type ImportedPresetConversation } from "@/lib/chat/imported-chat-preset";
+import { resolveImportedChatAgent, type ImportedAgentConversation } from "@/lib/chat/imported-chat-agent";
 import { cn } from "@/lib/utils";
 import {
   hasOpenShortcutBlockingLayer,
@@ -27,15 +27,15 @@ import { PanelRightClose, PanelRightOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SchedulePromptDialog } from "@/components/chat/schedule-prompt-dialog";
 import { AcpSignInDialog, type AcpSignInRequest } from "@/components/chat/standalone/acp-sign-in-dialog";
-import { acpAdapterInfo } from "@/lib/utils/preset-appearance";
+import { acpAdapterInfo } from "@/lib/utils/agent-appearance";
 import { ChatLinkBrowserContext } from "@/components/chat/chat-web-link";
 import { BrowserSidebar } from "@/components/browser-sidebar";
 import { toast } from "@/components/ui/use-toast";
-import type { AIPreset, JsonValue } from "@/lib/utils/tauri";
+import type { AIAgent, JsonValue } from "@/lib/utils/tauri";
 import { useAcpWarmup } from "@/components/chat/standalone/hooks/use-acp-warmup";
 import { piProjectDirForSession } from "@/lib/chat/pi-project-dir";
 import {
-  filterAcpPresets,
+  filterAcpAgents,
   useAcpRolloutEnabled,
 } from "@/lib/acp-rollout";
 import { commands } from "@/lib/utils/tauri";
@@ -140,7 +140,7 @@ import {
 } from "@/lib/stores/chat-store";
 import {
   createEphemeralSideConversationId,
-  filterEphemeralSideConversationPresets,
+  filterEphemeralSideConversationAgents,
 } from "@/lib/chat/ephemeral-side-conversation";
 import { AGENT_TOPICS, type AgentEventEnvelope } from "@/lib/events/types";
 import { listenTyped, TAURI_EVENTS } from "@/lib/events/tauri-events";
@@ -207,39 +207,39 @@ export function StandaloneChat({
   const ui = useGT();
   const { settings, updateSettings, isSettingsLoaded, reloadStore } = useSettings();
   // ACP stays invisible until PostHog hands out the rollout flag. Filtering the
-  // preset list is the choke point: the composer's ACP surface, the agent
+  // agent list is the choke point: the composer's ACP surface, the agent
   // config selector and the sign-in dialog all key off
-  // `activePreset.provider === "acp"`, so a preset list with no ACP entry makes
+  // `activeAgent.provider === "acp"`, so an agent list with no ACP entry makes
   // every one of them unreachable. Fails closed — an undefined flag (offline,
   // PostHog blocked, opt-out) hides ACP.
   const acpEnabled = useAcpRolloutEnabled();
-  const presetRestoreQueue = useRef<Promise<unknown>>(Promise.resolve());
-  const resolveConversationPreset = (conversation: ImportedPresetConversation): Promise<AIPreset | undefined> => {
+  const agentRestoreQueue = useRef<Promise<unknown>>(Promise.resolve());
+  const resolveConversationAgent = (conversation: ImportedAgentConversation): Promise<AIAgent | undefined> => {
     const resolve = async () => {
       // Read after prior creations finish, rather than append to a React
       // snapshot captured before another chat was opened.
       const store = await getStore();
-      const fresh = await store.get<{ aiPresets?: AIPreset[] }>("settings");
-      const allPresets = fresh?.aiPresets ?? settings.aiPresets;
-      const visible = filterAcpPresets(allPresets, acpEnabled);
-      const resolution = resolveImportedChatPreset(conversation, visible,
+      const fresh = await store.get<{ aiAgents?: AIAgent[] }>("settings");
+      const allAgents = fresh?.aiAgents ?? settings.aiAgents ?? [];
+      const visible = filterAcpAgents(allAgents, acpEnabled);
+      const resolution = resolveImportedChatAgent(conversation, visible,
         acpEnabled,
-        allPresets.map(preset => preset.id));
+        allAgents.map(agent => agent.id));
       if (!resolution) return undefined;
       if (resolution.created) {
-        const preset = { ...resolution.preset, prompt: DEFAULT_PROMPT };
-        await updateSettings({ aiPresets: [...allPresets, preset] });
-        return preset;
+        const agent = { ...resolution.agent, prompt: DEFAULT_PROMPT };
+        await updateSettings({ aiAgents: [...allAgents, agent] });
+        return agent;
       }
-      return resolution.preset;
+      return resolution.agent;
     };
-    const pending = presetRestoreQueue.current.then(resolve);
-    presetRestoreQueue.current = pending.catch(() => undefined);
+    const pending = agentRestoreQueue.current.then(resolve);
+    agentRestoreQueue.current = pending.catch(() => undefined);
     return pending;
   };
-  const availableAiPresets = React.useMemo(
-    () => filterAcpPresets(settings.aiPresets, acpEnabled),
-    [settings.aiPresets, acpEnabled],
+  const availableAiAgents = React.useMemo(
+    () => filterAcpAgents(settings.aiAgents ?? [], acpEnabled),
+    [settings.aiAgents, acpEnabled],
   );
   const { isMac, isWindows, isLoading: isPlatformLoading } = usePlatform();
   const hardcodedConnectionTiles = useHardcodedTiles();
@@ -346,42 +346,42 @@ export function StandaloneChat({
   const [isLoading, setIsLoading] = useState(false);
   const [isStreaming, setIsStreaming] = useState(false);
   const [highlightedMessageId, setHighlightedMessageId] = useState<string | null>(null);
-  const [activePreset, setActivePreset] = useState<AIPreset | undefined>();
-  const activePresetRef = useRef<AIPreset | undefined>(activePreset);
-  activePresetRef.current = activePreset;
+  const [activeAgent, setActiveAgent] = useState<AIAgent | undefined>();
+  const activeAgentRef = useRef<AIAgent | undefined>(activeAgent);
+  activeAgentRef.current = activeAgent;
 
-  const handleSetActivePreset = useCallback((preset: AIPreset | undefined | ((prev: AIPreset | undefined) => AIPreset | undefined)) => {
-    if (typeof preset === "function") {
-      setActivePreset((prev) => {
-        const next = preset(prev);
-        activePresetRef.current = next;
+  const handleSetActiveAgent = useCallback((agent: AIAgent | undefined | ((prev: AIAgent | undefined) => AIAgent | undefined)) => {
+    if (typeof agent === "function") {
+      setActiveAgent((prev) => {
+        const next = agent(prev);
+        activeAgentRef.current = next;
         return next;
       });
     } else {
-      activePresetRef.current = preset;
-      setActivePreset(preset);
-      // Persist to localStorage so the preset survives full navigation
+      activeAgentRef.current = agent;
+      setActiveAgent(agent);
+      // Persist to localStorage so the agent survives full navigation
       // (settings → home). Only for direct user selection, not the
       // lifecycle fallback which uses the function form.
-      if (preset?.id) {
-        writeActiveAiPresetId(preset.id);
+      if (agent?.id) {
+        writeActiveAiAgentId(agent.id);
       }
     }
   }, []);
 
-  const handleSelectPreset = useCallback((preset: AIPreset) => {
-    handleSetActivePreset(preset);
+  const handleSelectAgent = useCallback((agent: AIAgent) => {
+    handleSetActiveAgent(agent);
     const state = useChatStore.getState();
     const id = state.panelSessionId ?? state.currentId;
     if (!id || !state.sessions[id]) return;
-    state.actions.patch(id, { presetId: preset.id });
-    void updateConversationFlags(id, { presetId: preset.id }).catch((error) => {
-      console.warn("Failed to save chat preset:", error);
+    state.actions.patch(id, { agentId: agent.id });
+    void updateConversationFlags(id, { agentId: agent.id }).catch((error) => {
+      console.warn("Failed to save chat agent:", error);
     });
-  }, [handleSetActivePreset]);
+  }, [handleSetActiveAgent]);
 
   // Persist an ACP config choice (a select option value, or the mode) onto the
-  // active preset's acpAgent defaults, so `apply_session_defaults` applies it on
+  // active agent's acpAgent defaults, so `apply_session_defaults` applies it on
   // the next session/new. This is what lets the config popover work on a fresh
   // chat before any message: the live session (if one exists) is updated by the
   // selector separately, and a not-yet-started session reads these defaults.
@@ -392,27 +392,27 @@ export function StandaloneChat({
       modeId?: string;
       approvalMode?: "ask" | "allow-all";
     }) => {
-      const preset = activePresetRef.current;
-      const agent = preset?.acpAgent;
-      if (!preset || !agent) return;
-      const nextAgent = { ...agent };
+      const selectedAgent = activeAgentRef.current;
+      const acpAgentConfig = selectedAgent?.acpAgent;
+      if (!selectedAgent || !acpAgentConfig) return;
+      const nextAcpAgent = { ...acpAgentConfig };
       if (change.modeId !== undefined) {
-        nextAgent.modeId = change.modeId;
+        nextAcpAgent.modeId = change.modeId;
       }
       if (change.approvalMode !== undefined) {
-        nextAgent.approvalMode = change.approvalMode;
+        nextAcpAgent.approvalMode = change.approvalMode;
       }
       if (change.optionId !== undefined && change.value !== undefined) {
-        nextAgent.config = { ...(agent.config ?? {}), [change.optionId]: change.value };
+        nextAcpAgent.config = { ...(acpAgentConfig.config ?? {}), [change.optionId]: change.value };
       }
-      const nextPreset = { ...preset, acpAgent: nextAgent };
-      const nextPresets = (settings?.aiPresets ?? []).map((entry) =>
-        entry.id === preset.id ? nextPreset : entry,
+      const nextAgent = { ...selectedAgent, acpAgent: nextAcpAgent };
+      const nextAgents = (settings?.aiAgents ?? []).map((entry) =>
+        entry.id === selectedAgent.id ? nextAgent : entry,
       );
-      void updateSettings({ aiPresets: nextPresets });
-      handleSetActivePreset(nextPreset);
+      void updateSettings({ aiAgents: nextAgents });
+      handleSetActiveAgent(nextAgent);
     },
-    [settings, updateSettings, handleSetActivePreset],
+    [settings, updateSettings, handleSetActiveAgent],
   );
   const isStreamingRef = useRef(false);
   // Mirrors of streaming-relevant state so the unmount-snapshot effect (which
@@ -633,7 +633,7 @@ export function StandaloneChat({
     piStoppedIntentionallyRef,
     piIntentionallyStoppedPidsRef,
     piActiveStopRequestedRef,
-    piPresetSwitchPromiseRef,
+    piAgentSwitchPromiseRef,
     piCrashCountRef,
     piLastCrashRef,
     piTerminationDedupRef,
@@ -742,18 +742,18 @@ export function StandaloneChat({
       : false,
   );
   // ACP does not define an interoperable "do not retain this session" flag.
-  // Temporary chats therefore use native Pi presets only; Rust enforces the
-  // same boundary in case a stale renderer races this filtered preset list.
-  const chatAiPresets = React.useMemo(
+  // Temporary chats therefore use native Pi agents only; Rust enforces the
+  // same boundary in case a stale renderer races this filtered agent list.
+  const chatAiAgents = React.useMemo(
     () =>
       isTemporarySideConversation
-        ? filterEphemeralSideConversationPresets(availableAiPresets)
-        : availableAiPresets,
-    [availableAiPresets, isTemporarySideConversation],
+        ? filterEphemeralSideConversationAgents(availableAiAgents)
+        : availableAiAgents,
+    [availableAiAgents, isTemporarySideConversation],
   );
   const rolloutSettings = React.useMemo(
-    () => ({ ...settings, aiPresets: chatAiPresets }) as typeof settings,
-    [settings, chatAiPresets],
+    () => ({ ...settings, aiAgents: chatAiAgents }) as typeof settings,
+    [settings, chatAiAgents],
   );
   const splitChatId = useChatStore((state) => state.splitChatId);
   const splitChatPosition = useChatStore((state) => state.splitChatPosition);
@@ -1034,10 +1034,10 @@ export function StandaloneChat({
     attachedDocsRef,
     pendingDocsRef,
     settings: rolloutSettings,
-    selectedPreset: activePreset ?? null,
-    selectedPresetRef: activePresetRef,
-    resolveConversationPreset,
-    onRestorePreset: handleSetActivePreset,
+    selectedAgent: activeAgent ?? null,
+    selectedAgentRef: activeAgentRef,
+    resolveConversationAgent,
+    onRestoreAgent: handleSetActiveAgent,
     inlineHistoryEnabled: !hideInlineHistory,
   });
   const loadConversationRef = useRef(loadConversation);
@@ -1101,8 +1101,8 @@ export function StandaloneChat({
     setPiStarting,
   });
   useChatWindowSyncEvents({
-    aiPresets: settings?.aiPresets,
-    setActivePreset: handleSetActivePreset,
+    aiAgents: settings?.aiAgents,
+    setActiveAgent: handleSetActiveAgent,
   });
 
   const {
@@ -1136,19 +1136,19 @@ export function StandaloneChat({
     canChat,
     disabledReason,
     handlePiRestart,
-    hasPresets,
+    hasAgents,
     hasValidModel,
     needsConnectionRepair,
     restartCurrentPiSession,
     setRunningConfigFromProviderConfig,
     syncThinkingLevelAfterStart,
   } = usePiSessionLifecycle({
-    activePreset,
-    setActivePreset: handleSetActivePreset,
-    aiPresets: chatAiPresets,
+    activeAgent,
+    setActiveAgent: handleSetActiveAgent,
+    aiAgents: chatAiAgents,
     aiConnections: settings.aiConnections,
     isSettingsLoaded,
-    shouldFreezePresetSelection: Boolean(activePipeExecution),
+    shouldFreezeAgentSelection: Boolean(activePipeExecution),
     userToken: settings.user?.token,
     appItems,
     allConnectionItems,
@@ -1163,7 +1163,7 @@ export function StandaloneChat({
     piRunningConfigRef,
     piIntentionallyStoppedPidsRef,
     piStoppedIntentionallyRef,
-    piPresetSwitchPromiseRef,
+    piAgentSwitchPromiseRef,
   });
 
   // Connect an ACP agent as soon as it is picked, so its install and sign-in
@@ -1172,7 +1172,7 @@ export function StandaloneChat({
   // buildProviderConfig.
   useAcpWarmup({
     enabled: acpEnabled && isSettingsLoaded && !isTemporarySideConversation,
-    activePreset,
+    activeAgent,
     piInfo,
     piStartInFlightRef,
     piSessionIdRef,
@@ -1236,8 +1236,8 @@ export function StandaloneChat({
   });
 
   usePipeWatchSession({
-    aiPresets: settings.aiPresets,
-    setActivePreset: handleSetActivePreset,
+    aiAgents: settings.aiAgents,
+    setActiveAgent: handleSetActiveAgent,
     startPipeExecution,
     clearPipeExecution,
     loadConversationRef,
@@ -1257,8 +1257,8 @@ export function StandaloneChat({
   } = usePiSendTransport({
     abortControllerRef,
     activePipeExecution,
-    activePreset,
-    activePresetRef,
+    activeAgent,
+    activeAgentRef,
     attachedDocsRef,
     autoSendBypassRef,
     setConversationId,
@@ -1288,7 +1288,7 @@ export function StandaloneChat({
     piCrashCountRef,
     piInfo,
     piMessageIdRef,
-    piPresetSwitchPromiseRef,
+    piAgentSwitchPromiseRef,
     piRateLimitRetries,
     piSessionIdRef,
     piSessionSyncedRef,
@@ -1700,7 +1700,7 @@ export function StandaloneChat({
       // glitch — some agents (Cursor) authenticate instantly with no browser.
       if (inner.type === "acp_authenticated") {
         setAcpSignInError(null);
-        toast({ title: ui("Signed in to {value1}", { value1: acpAdapterInfo(activePresetRef.current?.acpAgent?.id).name }) });
+        toast({ title: ui("Signed in to {value1}", { value1: acpAdapterInfo(activeAgentRef.current?.acpAgent?.id).name }) });
       }
       return false;
     }
@@ -1754,7 +1754,7 @@ export function StandaloneChat({
         kind: "methods",
         // The prompt is for the currently active ACP agent — carry its id so
         // the dialog can show that agent's real icon and name.
-        agentId: activePresetRef.current?.acpAgent?.id,
+        agentId: activeAgentRef.current?.acpAgent?.id,
         requestId,
         sessionId,
         title,
@@ -1780,11 +1780,11 @@ export function StandaloneChat({
       return alreadyVisible ? prev : [...prev, message];
     });
     return true;
-  }, [removeAgentActionsForSession, setMessages, messagesRef, lastUserMessageRef, piSessionIdRef, sendMessageRef, startNewConversationRef, activePresetRef, uiLanguage]);
+  }, [removeAgentActionsForSession, setMessages, messagesRef, lastUserMessageRef, piSessionIdRef, sendMessageRef, startNewConversationRef, activeAgentRef, uiLanguage]);
 
   usePiForegroundEvents({
-    activePreset,
-    activePresetRef,
+    activeAgent,
+    activeAgentRef,
     buildProviderConfig,
     cancelStreamingMessageRender,
     clearPipeExecution,
@@ -1966,8 +1966,8 @@ export function StandaloneChat({
   });
 
   // Sign-in dialog actions.
-  const acpDefaultPresetLabel =
-    resolveAcpSwitchTarget(settings?.aiPresets ?? [])?.id ?? "AI settings";
+  const acpDefaultAgentLabel =
+    resolveAcpSwitchTarget(settings?.aiAgents ?? [])?.id ?? "AI settings";
   // Resolve the agent's real name + icon from the catalog so the dialog shows
   // its brand mark (Codex, Kimi, …) instead of a generic key. For CLI login
   // the ACP-reported name is more specific, so prefer it.
@@ -2067,8 +2067,8 @@ export function StandaloneChat({
       }
     })();
   }, [acpSignIn, clearAcpSignInProbe, handleAcpRetry]);
-  // "switch to default": leave the agent that needs sign-in for a preset the
-  // user can actually send to. Never fall back to a hosted legacy preset or
+  // "switch to default": leave the agent that needs sign-in for an agent the
+  // user can actually send to. Never fall back to a hosted legacy agent or
   // back to another ACP agent — both would just re-enter the same dead end.
   // With no usable candidate, keep the pending text in the composer and point
   // at AI settings instead of resending to an unselected provider.
@@ -2077,11 +2077,11 @@ export function StandaloneChat({
     setAcpSignInError(null);
     setAcpSignIn(null);
     const plan = planAcpSwitch(
-      settings?.aiPresets ?? [],
+      settings?.aiAgents ?? [],
       lastUserMessageRef.current,
     );
     applyAcpSwitch(plan, {
-      selectPreset: handleSetActivePreset,
+      selectAgent: handleSetActiveAgent,
       resend: (text) => {
         piMessageIdRef.current = null;
         void sendMessage(text).catch(() => {});
@@ -2101,7 +2101,7 @@ export function StandaloneChat({
   }, [
     clearAcpSignInProbe,
     settings,
-    handleSetActivePreset,
+    handleSetActiveAgent,
     lastUserMessageRef,
     piMessageIdRef,
     sendMessage,
@@ -2195,7 +2195,7 @@ export function StandaloneChat({
         messages: [],
         createdAt: session.createdAt,
         updatedAt: session.updatedAt,
-        presetId: session.presetId,
+        agentId: session.agentId,
         kind: session.kind,
         pipeContext: session.pipeContext,
       });
@@ -2214,9 +2214,9 @@ export function StandaloneChat({
     stop: handleStop,
     control: (action) => {
       switch (action.type) {
-        case "preset":
-          if (conversationId) useChatStore.getState().actions.patch(conversationId, { presetId: action.preset.id });
-          handleSelectPreset(action.preset); handlePiRestart(action.preset); break;
+        case "agent":
+          if (conversationId) useChatStore.getState().actions.patch(conversationId, { agentId: action.agent.id });
+          handleSelectAgent(action.agent); handlePiRestart(action.agent); break;
         case "acp": handleAcpConfigDefault(action.change); break;
         case "reauthenticate": return handleReauthenticate();
         case "command": return runComposerCommandRef.current?.(action.command);
@@ -2235,7 +2235,7 @@ export function StandaloneChat({
     pipes,
     pipesLoaded: !pipesLoading && !pipesError,
   });
-  const splitPreset = availableAiPresets.find((preset) => preset.id === splitSession?.presetId) ?? activePreset;
+  const splitAgent = availableAiAgents.find((agent) => agent.id === splitSession?.agentId) ?? activeAgent;
 
   const startDurableNewConversation = useCallback(async () => {
     const store = useChatStore.getState();
@@ -2290,7 +2290,7 @@ export function StandaloneChat({
   }, [focusComposerAtEnd, inputValueRef, setInput]);
 
   const askSelectedTextInSideChat = useCallback(async (text: string) => {
-    if (activePresetRef.current?.provider === "acp") {
+    if (activeAgentRef.current?.provider === "acp") {
       toast({
         title: ui("Temporary side chat is not available with coding agents"),
         description: ui("Coding-agent sessions cannot guarantee ephemeral history"),
@@ -2447,7 +2447,7 @@ export function StandaloneChat({
         isLoading={isLoading}
         isStreaming={isStreaming}
         disabledReason={disabledReason}
-        hasPresets={Boolean(hasPresets)}
+        hasAgents={Boolean(hasAgents)}
         hasValidModel={hasValidModel}
         needsConnectionRepair={needsConnectionRepair}
         onOpenSettings={async () => {
@@ -2494,10 +2494,10 @@ export function StandaloneChat({
         }}
         messageListProps={{
           ...messageListProps,
-          activeAcpAgentId: activePreset?.provider === "acp" ? activePreset.acpAgent?.id : null,
+          activeAcpAgentId: activeAgent?.provider === "acp" ? activeAgent.acpAgent?.id : null,
           onAddSelectedTextToChat: addSelectedTextToChat,
           onAskSelectedTextInSideChat:
-            isTemporarySideConversation || !activePreset || activePreset.provider === "acp"
+            isTemporarySideConversation || !activeAgent || activeAgent.provider === "acp"
             ? undefined
             : askSelectedTextInSideChat,
         }}
@@ -2624,11 +2624,11 @@ export function StandaloneChat({
         }}
         modelControls={{
           settings: rolloutSettings,
-          activePreset,
+          activeAgent,
           activePipeExecution,
           currentQueueSessionId,
-          onPresetSaved: handlePiRestart,
-          onSelectPreset: handleSelectPreset,
+          onAgentSaved: handlePiRestart,
+          onSelectAgent: handleSelectAgent,
           onAcpConfigDefault: handleAcpConfigDefault,
           onReauthenticate: handleReauthenticate,
         }}
@@ -2669,11 +2669,11 @@ export function StandaloneChat({
             onOpenImageViewer={(images, index) => imageViewerProps.onChange({ images, index })}
             filterData={{ appTagMap, tagMentionSuggestions, staticMentionSuggestions: localizeDefinitions(STATIC_MENTION_SUGGESTIONS, uiMessages), appMentionSuggestions, allTagMentionSuggestions, tagMentionSections, appsLoading, tagsLoading, connections, isWindows }}
             modelControls={{
-              settings: { ...settings, aiPresets: splitSession?.ephemeral ? filterEphemeralSideConversationPresets(availableAiPresets) : availableAiPresets },
-              activePreset: splitPreset, activePipeExecution: null, currentQueueSessionId: splitChatId,
-              // The shared selector calls onPresetSaved for both selection and edits.
-              onSelectPreset: () => {},
-              onPresetSaved: preset => { void splitActions.run(splitChatId, { type: "preset", preset }); },
+              settings: { ...settings, aiAgents: splitSession?.ephemeral ? filterEphemeralSideConversationAgents(availableAiAgents) : availableAiAgents },
+              activeAgent: splitAgent, activePipeExecution: null, currentQueueSessionId: splitChatId,
+              // The shared selector calls onAgentSaved for both selection and edits.
+              onSelectAgent: () => {},
+              onAgentSaved: agent => { void splitActions.run(splitChatId, { type: "agent", agent }); },
               onAcpConfigDefault: change => { void splitActions.run(splitChatId, { type: "acp", change }); },
               onReauthenticate: () => { void splitActions.run(splitChatId, { type: "reauthenticate" }); },
             }}
@@ -2729,7 +2729,7 @@ export function StandaloneChat({
         iconInvert={acpSignInAgent.iconInvert}
         busy={acpSignInBusy}
         error={acpSignInError}
-        defaultPresetLabel={acpDefaultPresetLabel}
+        defaultAgentLabel={acpDefaultAgentLabel}
         onSwitchToDefault={handleAcpSwitchToDefault}
         onCliSignIn={handleAcpCliSignIn}
         onSelectMethod={handleAcpSignInMethod}

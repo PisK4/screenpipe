@@ -24,7 +24,7 @@ const CONNECTIONS = [
   },
 ];
 
-const PRESET = {
+const AGENT = {
   id: "pipes",
   provider: "custom" as const,
   url: "",
@@ -32,7 +32,7 @@ const PRESET = {
   apiKey: null,
   connectionId: "conn:pipes",
   maxContextChars: 200_000,
-  defaultPreset: false,
+  defaultAgent: false,
   prompt: "",
 };
 
@@ -82,10 +82,10 @@ describe("runDailySummaryWithPi", () => {
     mocks.piStop.mockResolvedValue({ status: "ok", data: { running: false } });
   });
 
-  it("uses saved model limits, then preset limits, without overriding either from static metadata", () => {
+  it("uses saved model limits, then agent limits, without overriding either from static metadata", () => {
     const config = buildDailySummaryProviderConfig(
       {
-        ...PRESET,
+        ...AGENT,
         provider: "openai",
         model: "gpt-5.6-terra",
         apiKey: "",
@@ -99,18 +99,18 @@ describe("runDailySummaryWithPi", () => {
     expect(config.maxTokens).toBe(4_096);
   });
 
-  it("fails closed when the preset has no model connection", () => {
+  it("fails closed when the agent has no model connection", () => {
     expect(() =>
-      buildDailySummaryProviderConfig({ ...PRESET, connectionId: null }, []),
+      buildDailySummaryProviderConfig({ ...AGENT, connectionId: null }, []),
     ).toThrow(/not connected/);
   });
 
-  it("never falls back to legacy preset fields for a stale connection", () => {
+  it("never falls back to legacy agent fields for a stale connection", () => {
     // 失效绑定即使还带着旧 url/apiKey，也只能报连接错误。
     expect(() =>
       buildDailySummaryProviderConfig(
         {
-          ...PRESET,
+          ...AGENT,
           connectionId: "conn:missing",
           url: "https://legacy.example.invalid/v1",
           apiKey: "synthetic-legacy-key",
@@ -144,7 +144,7 @@ describe("runDailySummaryWithPi", () => {
       runDailySummaryWithPi({
         date: new Date(2026, 6, 25),
         range: { start: "start", end: "end" },
-        preset: PRESET,
+        agent: AGENT,
         connections: CONNECTIONS,
         userToken: null,
         recoverTransientRuntimeStart: true,
@@ -170,7 +170,7 @@ describe("runDailySummaryWithPi", () => {
       runDailySummaryWithPi({
         date: new Date(2026, 6, 25),
         range: { start: "start", end: "end" },
-        preset: PRESET,
+        agent: AGENT,
         connections: CONNECTIONS,
         userToken: null,
         recoverTransientRuntimeStart: true,
@@ -211,7 +211,7 @@ describe("runDailySummaryWithPi", () => {
         start: "2026-07-25T07:00:00.000Z",
         end: "2026-07-26T06:59:59.999Z",
       },
-      preset: PRESET,
+      agent: AGENT,
       connections: CONNECTIONS,
       userToken: "user-token",
       recoverTransientRuntimeStart: true,
@@ -258,7 +258,7 @@ describe("runDailySummaryWithPi", () => {
     await runDailySummaryWithPi({
       date: new Date(2026, 6, 25),
       range: { start: "start", end: "end" },
-      preset: PRESET,
+      agent: AGENT,
       connections: CONNECTIONS,
       userToken: "user-token",
       sessionPrefix: "activity-review",
@@ -323,7 +323,7 @@ describe("runDailySummaryWithPi", () => {
       runDailySummaryWithPi({
         date: new Date(2026, 7, 18),
         range: { start: "start", end: "end" },
-        preset: PRESET,
+        agent: AGENT,
         connections: CONNECTIONS,
         userToken: "user-token",
         recoverTransientRuntimeStart: true,
@@ -358,7 +358,7 @@ describe("runDailySummaryWithPi", () => {
       runDailySummaryWithPi({
         date: new Date(2026, 7, 18),
         range: { start: "start", end: "end" },
-        preset: PRESET,
+        agent: AGENT,
         connections: CONNECTIONS,
         userToken: "user-token",
         recoverTransientRuntimeStart: true,
@@ -394,7 +394,7 @@ describe("runDailySummaryWithPi", () => {
       runDailySummaryWithPi({
         date: new Date(2026, 7, 18),
         range: { start: "start", end: "end" },
-        preset: PRESET,
+        agent: AGENT,
         connections: CONNECTIONS,
         userToken: "user-token",
         recoverTransientRuntimeStart: true,
@@ -436,7 +436,7 @@ describe("runDailySummaryWithPi", () => {
       runDailySummaryWithPi({
         date: new Date(2026, 7, 18),
         range: { start: "start", end: "end" },
-        preset: PRESET,
+        agent: AGENT,
         connections: CONNECTIONS,
         userToken: "user-token",
         recoverTransientRuntimeStart: true,
@@ -474,7 +474,7 @@ describe("runDailySummaryWithPi", () => {
       runDailySummaryWithPi({
         date: new Date(2026, 7, 18),
         range: { start: "start", end: "end" },
-        preset: PRESET,
+        agent: AGENT,
         connections: CONNECTIONS,
         userToken: "user-token",
         recoverTransientRuntimeStart: true,
@@ -493,7 +493,7 @@ describe("runDailySummaryWithPi", () => {
     const running = runDailySummaryWithPi({
       date: new Date(2026, 6, 25),
       range: { start: "start", end: "end" },
-      preset: PRESET,
+      agent: AGENT,
       connections: CONNECTIONS,
       userToken: "user-token",
       signal: controller.signal,

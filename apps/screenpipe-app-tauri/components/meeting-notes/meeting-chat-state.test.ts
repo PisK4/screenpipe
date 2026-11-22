@@ -44,7 +44,7 @@ const base = (
   refreshingAfterRetranscription: false,
   transcriptTurnCount: 12,
   hasWrittenContext: false,
-  hasPreset: true,
+  hasAgent: true,
   turnInFlight: false,
   ...overrides,
 });
@@ -85,7 +85,7 @@ describe("availability precedence", () => {
         refreshingAfterRetranscription: true,
         summaryLifecycle: { kind: "completed", execution },
         transcriptTurnCount: 0,
-        hasPreset: false,
+        hasAgent: false,
       }),
     );
     expect(a.reason).toBe("refreshing");
@@ -115,10 +115,10 @@ describe("availability precedence", () => {
     ).toBe(true);
   });
 
-  it("case 72: blocks with no preset", () => {
+  it("case 72: blocks with no agent", () => {
     expect(
-      resolveMeetingChatAvailability(base({ hasPreset: false })).reason,
-    ).toBe("no-preset");
+      resolveMeetingChatAvailability(base({ hasAgent: false })).reason,
+    ).toBe("no-agent");
   });
 
   it("case 15: a live meeting stays askable", () => {
@@ -142,7 +142,7 @@ describe("availability precedence", () => {
         refreshingAfterRetranscription: true,
         isStopping: true,
         transcriptTurnCount: 0,
-        hasPreset: false,
+        hasAgent: false,
         summaryLifecycle: { kind: "running", execution },
       }),
     );
@@ -222,7 +222,7 @@ describe("suggestions", () => {
 
   it("offers nothing when the composer is disabled", () => {
     expect(
-      resolveMeetingChatSuggestions(base({ hasPreset: false }), false),
+      resolveMeetingChatSuggestions(base({ hasAgent: false }), false),
     ).toEqual([]);
   });
 
@@ -281,6 +281,6 @@ describe("submit", () => {
   });
 
   it("rejects when the composer is disabled", () => {
-    expect(canSubmitTurn("hi", base({ hasPreset: false }))).toBe(false);
+    expect(canSubmitTurn("hi", base({ hasAgent: false }))).toBe(false);
   });
 });

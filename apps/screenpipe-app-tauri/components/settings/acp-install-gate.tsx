@@ -33,10 +33,10 @@ export function AcpInstallGate({
   agentName: string;
   onBlockedChange: (blocked: boolean) => void;
   /** When provided, a "switch to Screenpipe Cloud" escape is offered. Used
-   *  mid-chat (a running chat whose agent CLI is missing); the preset editor
+   *  mid-chat (a running chat whose agent CLI is missing); the agent editor
    *  omits it — there you just pick a different agent. */
   onSwitchToDefault?: () => void;
-  /** Keeps the completed Install step visible when the preset probe takes over. */
+  /** Keeps the completed Install step visible when the agent probe takes over. */
   onInstalled?: () => void;
   compact?: boolean;
 }) {

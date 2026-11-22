@@ -24,7 +24,7 @@ const PIPE_CONNECTION = {
 	models: [{ id: "auto", enabled: true, source: "manual" }],
 };
 
-const PIPE_PRESET = {
+const PIPE_AGENT = {
 	id: "pipes",
 	provider: "custom" as const,
 	url: "",
@@ -32,7 +32,7 @@ const PIPE_PRESET = {
 	apiKey: null,
 	connectionId: "conn:pipes",
 	maxContextChars: 200_000,
-	defaultPreset: true,
+	defaultAgent: true,
 	prompt: "",
 };
 
@@ -64,7 +64,7 @@ const mocks = vi.hoisted(() => ({
 				models: [{ id: "auto", enabled: true, source: "manual" }],
 			},
 		],
-		aiPresets: [
+		aiAgents: [
 			{
 				id: "pipes",
 				provider: "custom" as const,
@@ -73,7 +73,7 @@ const mocks = vi.hoisted(() => ({
 				apiKey: null,
 				connectionId: "conn:pipes",
 				maxContextChars: 200_000,
-				defaultPreset: false,
+				defaultAgent: false,
 				prompt: "",
 			},
 		],
@@ -190,7 +190,7 @@ describe("TimelineDailySummary", () => {
 		mocks.settings.user = { token: "test-token" };
 		mocks.settings.enhancedAI = true;
 		mocks.settings.aiConnections = [PIPE_CONNECTION];
-		mocks.settings.aiPresets = [PIPE_PRESET];
+		mocks.settings.aiAgents = [PIPE_AGENT];
 		mocks.updateSettings.mockReset().mockResolvedValue(undefined);
 		mocks.runDailySummaryWithPi
 			.mockReset()
@@ -330,7 +330,7 @@ describe("TimelineDailySummary", () => {
 		// 无产品账号也照常走用户自己的连接。
 		expect(mocks.runDailySummaryWithPi).toHaveBeenCalledWith(
 			expect.objectContaining({
-				preset: PIPE_PRESET,
+				agent: PIPE_AGENT,
 				connections: [PIPE_CONNECTION],
 				userToken: null,
 			}),
@@ -354,7 +354,7 @@ describe("TimelineDailySummary", () => {
 			expect.objectContaining({
 				date: selectedDate,
 				range: dailySummaryTimeRange(selectedDate),
-				preset: PIPE_PRESET,
+				agent: PIPE_AGENT,
 				connections: [PIPE_CONNECTION],
 				// 每日总结不携带产品账号 token。
 				userToken: null,
@@ -422,10 +422,10 @@ describe("TimelineDailySummary", () => {
 		expect(mocks.openExternalUrl).not.toHaveBeenCalled();
 	});
 
-	it("uses the unique default preset even when a non-default pipes preset exists", async () => {
-		mocks.settings.aiPresets = [
-			{ ...PIPE_PRESET, id: "only-default", defaultPreset: true },
-			{ ...PIPE_PRESET, defaultPreset: false },
+	it("uses the unique default agent even when a non-default pipes agent exists", async () => {
+		mocks.settings.aiAgents = [
+			{ ...PIPE_AGENT, id: "only-default", defaultAgent: true },
+			{ ...PIPE_AGENT, defaultAgent: false },
 		];
 		render(<TimelineDailySummary currentDate={new Date(2026, 6, 25)} />);
 		fireEvent.click(screen.getByTestId("timeline-daily-summary-trigger"));
@@ -433,23 +433,23 @@ describe("TimelineDailySummary", () => {
 		await waitFor(() => {
 			expect(mocks.runDailySummaryWithPi).toHaveBeenCalledWith(
 				expect.objectContaining({
-					preset: expect.objectContaining({ id: "only-default" }),
+					agent: expect.objectContaining({ id: "only-default" }),
 				}),
 			);
 		});
 	});
 
 	it("reports multiple defaults as a repair state without generating", async () => {
-		mocks.settings.aiPresets = [
-			{ ...PIPE_PRESET, id: "first-default", defaultPreset: true },
-			{ ...PIPE_PRESET, id: "second-default", defaultPreset: true },
+		mocks.settings.aiAgents = [
+			{ ...PIPE_AGENT, id: "first-default", defaultAgent: true },
+			{ ...PIPE_AGENT, id: "second-default", defaultAgent: true },
 		];
 		render(<TimelineDailySummary currentDate={new Date(2026, 6, 25)} />);
 		fireEvent.click(screen.getByTestId("timeline-daily-summary-trigger"));
 
 		expect(
 			await screen.findByText(
-				/More than one AI preset is marked as default/,
+				/More than one AI agent is marked as default/,
 			),
 		).toBeInTheDocument();
 		expect(mocks.runDailySummaryWithPi).not.toHaveBeenCalled();
@@ -494,7 +494,7 @@ describe("TimelineDailySummary", () => {
 		expect(mocks.runDailySummaryWithPi).toHaveBeenLastCalledWith(
 			expect.objectContaining({
 				date: selectedDate,
-				preset: PIPE_PRESET,
+				agent: PIPE_AGENT,
 			}),
 		);
 		expect(

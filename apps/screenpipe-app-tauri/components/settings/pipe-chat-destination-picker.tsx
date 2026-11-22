@@ -50,7 +50,7 @@ function conversationToMeta(
     lastContentAt: conversation.lastContentAt,
     lastViewedAt: conversation.lastViewedAt,
     kind: "chat",
-    presetId: conversation.presetId,
+    agentId: conversation.agentId,
   };
 }
 

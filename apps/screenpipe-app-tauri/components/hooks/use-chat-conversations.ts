@@ -14,7 +14,7 @@ import {
 } from "react";
 import { emit, listen } from "@tauri-apps/api/event";
 import { ChatConversation } from "@/lib/hooks/use-settings";
-import { titleCreatedByAI } from "@/lib/utils/generate-title-with-preset";
+import { titleCreatedByAI } from "@/lib/utils/generate-title-with-agent";
 import { isPendingAgentActionMessage } from "@/lib/chat/message-rendering";
 import {
   deriveFallbackConversationTitle,
@@ -27,7 +27,7 @@ import {
   getCachedBrowserStateEntry,
   resolveNewestBrowserState,
 } from "@/lib/browser-state-cache";
-import { commands, type AIPreset } from "@/lib/utils/tauri";
+import { commands, type AIAgent } from "@/lib/utils/tauri";
 import {
   saveConversationFile,
   loadConversationFile,
@@ -105,11 +105,11 @@ interface UseChatConversationsOpts {
   attachedDocsRef?: MutableRefObject<any[]>;
   pendingDocsRef?: MutableRefObject<any[]>;
   settings: any;
-  selectedPreset?: AIPreset | null;
-  selectedPresetRef?: MutableRefObject<AIPreset | undefined | null>;
+  selectedAgent?: AIAgent | null;
+  selectedAgentRef?: MutableRefObject<AIAgent | undefined | null>;
   inlineHistoryEnabled?: boolean;
-  resolveConversationPreset?: (conversation: ChatConversation | ConversationMeta) => Promise<AIPreset | undefined>;
-  onRestorePreset?: (preset: AIPreset) => void;
+  resolveConversationAgent?: (conversation: ChatConversation | ConversationMeta) => Promise<AIAgent | undefined>;
+  onRestoreAgent?: (agent: AIAgent) => void;
 }
 
 interface SaveConversationOptions {
@@ -171,13 +171,13 @@ export function useChatConversations(opts: UseChatConversationsOpts) {
     attachedDocsRef,
     pendingDocsRef,
     settings,
-    selectedPreset,
+    selectedAgent,
     inlineHistoryEnabled = true,
   } = opts;
-  const getSelectedPreset = () =>
-    opts.selectedPresetRef && opts.selectedPresetRef.current !== undefined
-      ? (opts.selectedPresetRef.current ?? null)
-      : opts.selectedPreset;
+  const getSelectedAgent = () =>
+    opts.selectedAgentRef && opts.selectedAgentRef.current !== undefined
+      ? (opts.selectedAgentRef.current ?? null)
+      : opts.selectedAgent;
   const componentUnmountedRef = useRef(false);
   const currentMessagesRef = useRef(messages);
   // Keep cross-window listeners mounted while chats switch. Re-registering
@@ -703,11 +703,11 @@ export function useChatConversations(opts: UseChatConversationsOpts) {
     const existingTitle = existing?.title?.trim() || null;
     const computedLastUserMessageAt = newestUserMessageTimestamp(msgs);
 
-    const currentPreset = getSelectedPreset();
-    const hasValidPreset =
-      currentPreset &&
-      currentPreset.provider &&
-      currentPreset.model?.trim();
+    const currentAgent = getSelectedAgent();
+    const hasValidAgent =
+      currentAgent &&
+      currentAgent.provider &&
+      currentAgent.model?.trim();
 
     const existingSource = existing?.titleSource;
     const existingLooksFallback = isFallbackLikeTitle(
@@ -758,7 +758,7 @@ export function useChatConversations(opts: UseChatConversationsOpts) {
       !turnIsActive &&
       titleSource === "fallback" &&
       rawContent &&
-      hasValidPreset &&
+      hasValidAgent &&
       !aiTitleAttempted.has(convId)
     ) {
       aiTitleAttempted.add(convId);
@@ -767,11 +767,11 @@ export function useChatConversations(opts: UseChatConversationsOpts) {
       // The user picked that agent's own provider deliberately (a privacy /
       // account boundary), so shipping the first prompt to a non-ACP default
       // (e.g. Screenpipe Cloud) to make a "smart" title would silently leak it.
-      // Keep currentPreset — titleCreatedByAI is a no-op for ACP presets — so
+      // Keep currentAgent — titleCreatedByAI is a no-op for ACP agents — so
       // an ACP chat keeps its local fallback title (deriveFallbackConversation-
       // Title). This matches how other ACP clients (e.g. Zed) title threads
       // locally; the user can still rename manually.
-      const titlePreset = currentPreset;
+      const titleAgent = currentAgent;
 
       // Generate title in background (non-blocking)
       // Pass the full raw user message — the AI can parse wrapper tags
@@ -780,7 +780,7 @@ export function useChatConversations(opts: UseChatConversationsOpts) {
         try {
           const aiTitle = await titleCreatedByAI(
             rawContent,
-            titlePreset,
+            titleAgent,
             settings?.aiConnections ?? [],
             settings?.user?.token ?? null,
             async (partial) => {
@@ -974,9 +974,9 @@ export function useChatConversations(opts: UseChatConversationsOpts) {
           ...(typeof lastViewedAt === "number" ? { lastViewedAt } : {}),
         };
       })()),
-      // Persist the preset ID so the model selection survives app restart
+      // Persist the agent ID so the model selection survives app restart
       // and is restored when switching between chats.
-      ...(currentPreset?.id ? { presetId: currentPreset.id } : existing?.presetId ? { presetId: existing.presetId } : {}),
+      ...(currentAgent?.id ? { agentId: currentAgent.id } : existing?.agentId ? { agentId: existing.agentId } : {}),
     };
 
     // Mirror the final messages into the in-memory chat-store BEFORE
@@ -1288,8 +1288,8 @@ export function useChatConversations(opts: UseChatConversationsOpts) {
     //     the panel's mirrored copy back over the writer's accumulator
     //     would be a regression (lossy round-trip via React state).
     if (outgoingSid && store.sessions[outgoingSid]) {
-      const outgoingPresetId = getSelectedPreset()?.id;
-      if (outgoingPresetId) store.actions.patch(outgoingSid, { presetId: outgoingPresetId });
+      const outgoingAgentId = getSelectedAgent()?.id;
+      if (outgoingAgentId) store.actions.patch(outgoingSid, { agentId: outgoingAgentId });
       const outgoingKind = store.sessions[outgoingSid].kind;
       if (outgoingKind !== "pipe-watch") {
         store.actions.snapshotSession(outgoingSid, {
@@ -1560,24 +1560,24 @@ export function useChatConversations(opts: UseChatConversationsOpts) {
 
     // Resolve before exposing the incoming composer: imported chats must not
     // briefly send through the previous conversation's provider.
-    let restoredPreset: AIPreset | undefined;
-    if (opts.resolveConversationPreset) {
+    let restoredAgent: AIAgent | undefined;
+    if (opts.resolveConversationAgent) {
       const session = useChatStore.getState().sessions[conv.id];
-      restoredPreset = await opts.resolveConversationPreset({
+      restoredAgent = await opts.resolveConversationAgent({
         ...conv,
         ...(persisted ?? {}),
         importedFrom: persisted?.importedFrom ?? session?.importedFrom ?? conv.importedFrom,
         messages: messagesForPanel as ChatConversation["messages"],
-        presetId: session?.presetId ?? persisted?.presetId ?? conv.presetId,
+        agentId: session?.agentId ?? persisted?.agentId ?? conv.agentId,
       });
       if (!isLatestRequest()) return;
-      if (restoredPreset) {
+      if (restoredAgent) {
         if (!isEphemeralSideChat) {
-          await updateConversationFlags(conv.id, { presetId: restoredPreset.id });
+          await updateConversationFlags(conv.id, { agentId: restoredAgent.id });
           if (!isLatestRequest()) return;
         }
-        opts.onRestorePreset?.(restoredPreset);
-        store.actions.patch(conv.id, { presetId: restoredPreset.id });
+        opts.onRestoreAgent?.(restoredAgent);
+        store.actions.patch(conv.id, { agentId: restoredAgent.id });
       }
     }
 
@@ -1642,12 +1642,12 @@ export function useChatConversations(opts: UseChatConversationsOpts) {
       }
     }
 
-    // Emit the preset ID so the chat panel can restore the model selection.
-    // This ensures the model selector reflects the preset used in this chat.
-    const presetId = useChatStore.getState().sessions[conv.id]?.presetId ?? persisted?.presetId ?? (conv as ChatConversation).presetId;
-    if (!opts.onRestorePreset && presetId && isLatestRequest()) {
+    // Emit the agent ID so the chat panel can restore the model selection.
+    // This ensures the model selector reflects the agent used in this chat.
+    const agentId = useChatStore.getState().sessions[conv.id]?.agentId ?? persisted?.agentId ?? (conv as ChatConversation).agentId;
+    if (!opts.onRestoreAgent && agentId && isLatestRequest()) {
       try {
-        await emit("chat-preset-restore", { presetId });
+        await emit("chat-agent-restore", { agentId });
       } catch {
         // ignore broadcast failures
       }

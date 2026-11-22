@@ -24,7 +24,7 @@ const renderCursorLogin = (
         command: "cursor-agent login",
       }}
       agentName="Cursor"
-      defaultPresetLabel="screenpipe-cloud"
+      defaultAgentLabel="screenpipe-cloud"
       onSwitchToDefault={() => {}}
       onCliSignIn={onCliSignIn}
       onSelectMethod={() => true}
@@ -71,7 +71,7 @@ describe("AcpSignInDialog method login", () => {
           ],
         }}
         agentName="Claude Code"
-        defaultPresetLabel="screenpipe-cloud"
+        defaultAgentLabel="screenpipe-cloud"
         onSwitchToDefault={() => {}}
         onCliSignIn={() => {}}
         onSelectMethod={() => false}

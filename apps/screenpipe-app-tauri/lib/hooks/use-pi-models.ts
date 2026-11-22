@@ -18,6 +18,6 @@ export interface PiModel {
 export function usePiModels() {
   // Screenpipe Cloud provider was removed from the desktop Pi path. This
   // catalog only served that provider; fetching it when opening a legacy
-  // Cloud preset would still hit the gateway. Return a stable empty shape.
+  // Cloud agent would still hit the gateway. Return a stable empty shape.
   return { piModels: [] as PiModel[], isLoading: false, upgradeEligible: null };
 }

@@ -186,7 +186,7 @@ describe("thinking level", () => {
     expect(mocks.requestState).not.toHaveBeenCalledWith("s2");
   });
 
-  it("stays idle for presets that don't run through Pi", async () => {
+  it("stays idle for agents that don't run through Pi", async () => {
     const { result } = renderHook(() => useThinkingLevel({ sessionId: "s1", enabled: false }));
     await flush();
     act(() => result.current.setLevel("high"));

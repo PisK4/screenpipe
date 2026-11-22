@@ -120,7 +120,7 @@ export function AIConnectionsPanel() {
   const ui = useGT();
   const { settings, updateSettings } = useSettings();
   const connections = settings.aiConnections ?? [];
-  const presets = settings.aiPresets ?? [];
+  const agents = settings.aiAgents ?? [];
 
   const [draft, setDraft] = useState<ConnectionDraft | null>(null);
   const [modelDialog, setModelDialog] = useState<{
@@ -137,13 +137,13 @@ export function AIConnectionsPanel() {
 
   const referenceCounts = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const preset of presets) {
-      const id = preset.connectionId;
+    for (const agent of agents) {
+      const id = agent.connectionId;
       if (!id) continue;
       counts.set(id, (counts.get(id) ?? 0) + 1);
     }
     return counts;
-  }, [presets]);
+  }, [agents]);
 
   const persist = useCallback(
     (next: AIConnection[]) => {
@@ -329,7 +329,7 @@ export function AIConnectionsPanel() {
           </h2>
           <p className="mt-1 text-xs text-muted-foreground">
             {ui(
-              "An LLM provider is an endpoint plus a protocol, a credential and its model list. Presets reference a provider and one enabled model.",
+              "An LLM provider is an endpoint plus a protocol, a credential and its model list. Agents reference a provider and one enabled model.",
             )}
           </p>
         </div>
@@ -341,7 +341,7 @@ export function AIConnectionsPanel() {
 
       {connections.length === 0 ? (
         <p className="mt-4 text-sm text-muted-foreground">
-          {ui("No LLM providers yet. Add one to give presets an executable model.")}
+          {ui("No LLM providers yet. Add one to give agents an executable model.")}
         </p>
       ) : (
         <ul className="mt-4 space-y-2" aria-label={ui("Saved providers")}>
@@ -371,7 +371,7 @@ export function AIConnectionsPanel() {
                       </Badge>
                       {references > 0 && (
                         <Badge variant="outline">
-                          {ui("Used by {value1} presets", {
+                          {ui("Used by {value1} agents", {
                             value1: String(references),
                           })}
                         </Badge>
@@ -404,7 +404,7 @@ export function AIConnectionsPanel() {
                       title={
                         references > 0
                           ? ui(
-                              "Used by {value1} presets. Rebind them before deleting.",
+                              "Used by {value1} agents. Rebind them before deleting.",
                               { value1: String(references) },
                             )
                           : ui("Delete provider")
@@ -428,7 +428,7 @@ export function AIConnectionsPanel() {
                   {models.length === 0 ? (
                     <p className="mt-1 text-xs text-muted-foreground">
                       {ui(
-                        "No models yet. Fetch or add one so presets can use this provider.",
+                        "No models yet. Fetch or add one so agents can use this provider.",
                       )}
                     </p>
                   ) : (
@@ -641,7 +641,7 @@ export function AIConnectionsPanel() {
                 </div>
                 <p className="text-xs text-muted-foreground">
                   {ui(
-                    "Keys stay on this device. Team sharing only carries the preset's connection and model binding.",
+                    "Keys stay on this device. Team sharing only carries the agent's connection and model binding.",
                   )}
                 </p>
               </div>

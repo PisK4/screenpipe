@@ -8,9 +8,9 @@ import FinalSetupStep from "./final-setup-step";
 import supportEvents from "@/lib/__tests__/fixtures/onboarding-support-events.json";
 import { writeBrowserLogNow } from "@/lib/logging/browser-log";
 import { ComposioRequestError } from "@/lib/composio";
-const mocks = vi.hoisted(() => ({ fetch: vi.fn(), spawn: vi.fn(), receipt: vi.fn(), gmailStatus: vi.fn(), authorize: vi.fn(), register: vi.fn(), open: vi.fn(), calendarStatus: vi.fn(), calendarConnect: vi.fn(), presets: [{ id: "local", model: "local-test", provider: "native-ollama", defaultPreset: true }] }));
+const mocks = vi.hoisted(() => ({ fetch: vi.fn(), spawn: vi.fn(), receipt: vi.fn(), gmailStatus: vi.fn(), authorize: vi.fn(), register: vi.fn(), open: vi.fn(), calendarStatus: vi.fn(), calendarConnect: vi.fn(), agents: [{ id: "local", model: "local-test", provider: "native-ollama", defaultAgent: true }] }));
 vi.mock("@/lib/api", () => ({ localFetch: mocks.fetch }));
-vi.mock("@/lib/hooks/use-settings", () => ({ useSettings: () => ({ settings: { aiPresets: mocks.presets } }) }));
+vi.mock("@/lib/hooks/use-settings", () => ({ useSettings: () => ({ settings: { aiAgents: mocks.agents } }) }));
 vi.mock("@/lib/utils/tauri", () => ({ commands: { spawnScreenpipe: mocks.spawn, oauthStatus: mocks.calendarStatus, oauthConnect: mocks.calendarConnect } }));
 vi.mock("@/lib/pipe-install-receipt", () => ({ publishPipeInstalledReceipt: mocks.receipt }));
 vi.mock("@/lib/logging/browser-log", () => ({ writeBrowserLogNow: vi.fn() }));
@@ -28,7 +28,7 @@ beforeEach(() => {
   mocks.authorize.mockResolvedValue("https://example.com/oauth");
   mocks.register.mockResolvedValue(undefined);
   mocks.open.mockResolvedValue(undefined);
-  mocks.presets = [{ id: "local", model: "local-test", provider: "native-ollama", defaultPreset: true }];
+  mocks.agents = [{ id: "local", model: "local-test", provider: "native-ollama", defaultAgent: true }];
   mocks.spawn.mockResolvedValue({ status: "ok" });
   normalFetch = async (path, init) => {
     if (path === "/health") return Response.json({ status: "ok" });
@@ -62,7 +62,7 @@ describe("default onboarding setup", () => {
     const next = vi.fn(); render(<FinalSetupStep handleNextSlide={next} />); start();
     await waitFor(() => expect(next).toHaveBeenCalledTimes(1));
     expect(writes().map(([path]) => path)).toEqual(["/pipes/store/install", "/pipes/digital-clone/config", "/pipes/digital-clone/enable", "/pipes/bundled/speaker-reconciliation/install", "/pipes/speaker-reconciliation/config", "/pipes/speaker-reconciliation/enable", "/pipes/bundled/skill-learning/install", "/pipes/skill-learning/config", "/pipes/skill-learning/enable"]);
-    expect(JSON.parse(writes()[1][1].body)).toEqual({ agent: "pi", preset: ["local"], cloud_agent: null });
+    expect(JSON.parse(writes()[1][1].body)).toEqual({ agent: "pi", ai_agent: ["local"], cloud_agent: null });
     expect(tasks.get("digital-clone")?.enabled).toBe(true); expect(tasks.get("speaker-reconciliation")?.enabled).toBe(true);
   });
   it("respects learning opt-out and never installs recap without Gmail", async () => {
@@ -121,7 +121,7 @@ describe("default onboarding setup", () => {
     await waitFor(() => expect(next).toHaveBeenCalledTimes(1)); expect(writes().filter(([path]) => path === "/pipes/store/install")).toHaveLength(1);
   });
   it("allows recovery without a compatible model", async () => {
-    mocks.presets = []; const next = vi.fn(); render(<FinalSetupStep handleNextSlide={next} />);
+    mocks.agents = []; const next = vi.fn(); render(<FinalSetupStep handleNextSlide={next} />);
     expect(screen.getByRole("button", { name: "Start Screenpipe" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Finish setup later" })); await waitFor(() => expect(next).toHaveBeenCalled()); expect(writes()).toEqual([]);
   });
@@ -144,10 +144,10 @@ describe("default onboarding setup", () => {
     expect(writes()).toEqual([]); expect(next).not.toHaveBeenCalled();
   });
   it.each([true, false])("pins the compatible default or first compatible fallback (default: %s)", async (hasDefault) => {
-    mocks.presets = [
-      { id: "acp", model: "agent", provider: "acp", defaultPreset: !hasDefault },
-      { id: "first", model: "first-model", provider: "native-ollama", defaultPreset: false },
-      { id: "preferred", model: "preferred-model", provider: "native-ollama", defaultPreset: hasDefault },
+    mocks.agents = [
+      { id: "acp", model: "agent", provider: "acp", defaultAgent: !hasDefault },
+      { id: "first", model: "first-model", provider: "native-ollama", defaultAgent: false },
+      { id: "preferred", model: "preferred-model", provider: "native-ollama", defaultAgent: hasDefault },
     ];
     const next = vi.fn(); render(<FinalSetupStep handleNextSlide={next} />);
     const expected = hasDefault ? "preferred" : "first";
@@ -155,10 +155,10 @@ describe("default onboarding setup", () => {
     start(); await waitFor(() => expect(next).toHaveBeenCalledTimes(1));
     const configs = writes().filter(([path]) => path.endsWith("/config"));
     expect(configs).toHaveLength(3);
-    for (const [, init] of configs) expect(JSON.parse(init.body).preset).toEqual([expected]);
+    for (const [, init] of configs) expect(JSON.parse(init.body).ai_agent).toEqual([expected]);
   });
   it("discloses cloud processing before consent", () => {
-    mocks.presets = [{ id: "cloud", model: "auto", provider: "screenpipe-cloud", defaultPreset: true }];
+    mocks.agents = [{ id: "cloud", model: "auto", provider: "screenpipe-cloud", defaultAgent: true }];
     render(<FinalSetupStep handleNextSlide={vi.fn()} />);
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
     expect(screen.getByText(/Work context goes to screenpipe-cloud \(auto\)/)).toBeVisible(); expect(writes()).toEqual([]);
@@ -193,7 +193,7 @@ describe("default onboarding setup", () => {
 
   it("applies every opt-out, including pausing previously running tasks", async () => {
     for (const slug of ["digital-clone", "speaker-reconciliation", "skill-learning", "daily-email-summary"]) tasks.set(slug, { enabled: true });
-    mocks.presets = [];
+    mocks.agents = [];
     const next = vi.fn(); render(<FinalSetupStep handleNextSlide={next} />);
     screen.getAllByRole("switch").forEach(control => fireEvent.click(control)); start();
     await waitFor(() => expect(next).toHaveBeenCalled());

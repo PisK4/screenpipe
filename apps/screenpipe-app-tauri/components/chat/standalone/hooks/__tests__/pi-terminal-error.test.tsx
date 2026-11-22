@@ -8,7 +8,7 @@ import { redactForBrowserLog } from "@/lib/logging/browser-log";
 import { act, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Message } from "@/lib/chat/types";
-import type { AIPreset } from "@/lib/utils/tauri";
+import type { AIAgent } from "@/lib/utils/tauri";
 import { buildCloudConnectionMessage, buildContextOverflowMessage, PROVIDER_AUTH_FAILED_MESSAGE } from "@/lib/chat/provider-errors";
 import { MessageContent } from "../../message-content";
 import { usePiChatState } from "../use-pi-chat-state";
@@ -39,7 +39,7 @@ const initial: Message = {
   ],
 };
 
-function useErrorHarness(activePreset?: AIPreset) {
+function useErrorHarness(activeAgent?: AIAgent) {
   const pi = usePiChatState();
   const [messages, setMessages] = useState<Message[]>([initial]);
   const messagesRef = useRef(messages);
@@ -48,7 +48,7 @@ function useErrorHarness(activePreset?: AIPreset) {
   const handleInvalidatedAuthToken = useRef(vi.fn()).current;
   usePiForegroundEvents({
     ...pi,
-    activePreset,
+    activeAgent,
     buildProviderConfig: () => null,
     cancelStreamingMessageRender: vi.fn(),
     clearPipeExecution: vi.fn(),
@@ -96,14 +96,14 @@ describe("Pi terminal provider errors", () => {
   ].flatMap((providers) =>
     ["message_start", "message_end", "agent_end"].map((eventType) => ({ ...providers, eventType })),
   ))("scopes authentication on $eventType (selected: $provider, running: $runningProvider)", ({ provider, runningProvider, eventType }) => {
-    const preset: AIPreset = {
+    const agent: AIAgent = {
       id: provider, provider, model: "auto", prompt: "",
-      defaultPreset: true, apiKey: null, maxContextChars: 100000,
+      defaultAgent: true, apiKey: null, maxContextChars: 100000,
       // Even an ACP agent routing model calls through Screenpipe can return
       // authentication errors from the agent's own account.
       ...(provider === "acp" ? { acpAgent: { id: "claude-acp", useScreenpipeCloud: true } } : {}),
     };
-    const { result } = renderHook(() => useErrorHarness(preset));
+    const { result } = renderHook(() => useErrorHarness(agent));
     const raw = "Your authentication token has expired. Please try refreshing it.";
     const errorMessage = { role: "assistant", stopReason: "error", errorMessage: raw, content: [] };
     const rawLog = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -258,11 +258,11 @@ describe("Pi terminal provider errors", () => {
   });
 
   it("keeps classified transport evidence in support logs and existing connection guidance in saved chat", () => {
-    const preset: AIPreset = {
+    const agent: AIAgent = {
       id: "screenpipe", provider: "screenpipe-cloud", model: "auto", prompt: "",
-      defaultPreset: true, apiKey: null, maxContextChars: 100000,
+      defaultAgent: true, apiKey: null, maxContextChars: 100000,
     };
-    const { result } = renderHook(() => useErrorHarness(preset));
+    const { result } = renderHook(() => useErrorHarness(agent));
     const raw = "Connection error. [transport_code=ECONNRESET]";
     const errorMessage = { role: "assistant", stopReason: "error", errorMessage: raw, content: [] };
     const rawLog = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -295,12 +295,12 @@ describe("Pi terminal provider errors", () => {
   ].flatMap((agent) => [false, true].map((with429) => ({ ...agent, with429 }))))(
     "retains $agentName billing recovery through the saved turn (HTTP 429: $with429)",
     ({ agentId, agentName, error, recovery, with429 }) => {
-      const preset: AIPreset = {
+      const agent: AIAgent = {
         id: agentId, provider: "acp", model: agentId, prompt: "",
         acpAgent: { id: agentId, useScreenpipeCloud: false },
-        defaultPreset: true, apiKey: null, maxContextChars: 100000,
+        defaultAgent: true, apiKey: null, maxContextChars: 100000,
       };
-      const { result } = renderHook(() => useErrorHarness(preset));
+      const { result } = renderHook(() => useErrorHarness(agent));
       const raw = `${with429 ? "429 " : ""}${error}`;
       const errorMessage = { role: "assistant", stopReason: "error", errorMessage: raw, content: [] };
       const rawLog = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -319,7 +319,7 @@ describe("Pi terminal provider errors", () => {
         const message = result.current.messages[0];
         expect(message.content).toContain(agentName);
         expect(message.content).toContain(recovery);
-        expect(message.content).toContain("choose another AI preset");
+        expect(message.content).toContain("choose another AI agent");
         expect(message.retryPrompt).toBeUndefined();
         // console 只记录受控分类文案：raw 计费/用量正文不进入日志。
         const loggedArgs = rawLog.mock.calls.find((args) => args[0] === "[Pi] LLM error via");

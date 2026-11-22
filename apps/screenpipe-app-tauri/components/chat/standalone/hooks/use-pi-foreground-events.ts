@@ -27,7 +27,7 @@ import {
 import { buildInvalidatedAuthTokenMessage, isInvalidatedAuthTokenError } from "@/lib/chat/auth-errors";
 import { buildNoResponseMessage, buildProviderErrorPresentation, PROVIDER_UNKNOWN_MESSAGE } from "@/lib/chat/provider-errors";
 import { optimisticAssistantForUserEcho } from "@/lib/chat/cross-window-transcript-sync";
-import { acpAdapterInfo } from "@/lib/utils/preset-appearance";
+import { acpAdapterInfo } from "@/lib/utils/agent-appearance";
 import { normalizePlanEntries, upsertPlanBlock } from "@/lib/chat/acp-plan";
 import {
   finalizeAssistantTextPhases,
@@ -63,8 +63,8 @@ import { useGT } from "gt-react";
 const installingAgents = new Set<string>();
 
 export function usePiForegroundEvents({
-  activePreset,
-  activePresetRef,
+  activeAgent,
+  activeAgentRef,
   buildProviderConfig,
   cancelStreamingMessageRender,
   clearPipeExecution,
@@ -120,28 +120,28 @@ export function usePiForegroundEvents({
   noteTurnLivenessEvent,
 }: PiForegroundEventsOptions) {
   const ui = useGT();
-  const getActivePreset = () => activePresetRef?.current ?? activePreset;
-  // A newly selected preset can wait until the current response finishes.
+  const getActiveAgent = () => activeAgentRef?.current ?? activeAgent;
+  // A newly selected agent can wait until the current response finishes.
   // Classify auth against the provider that is still running that response.
-  const getAuthProvider = () => piRunningConfigRef.current?.provider ?? getActivePreset()?.provider;
+  const getAuthProvider = () => piRunningConfigRef.current?.provider ?? getActiveAgent()?.provider;
   // Error classification names the agent rather than saying "the agent", so a
   // refusal from the agent's own service reads as that agent's answer.
-  const presetWithAgentName = () => {
-    const preset = getActivePreset();
-    if (!preset) return preset;
-    if (preset.provider !== "acp") return preset;
-    return { ...preset, agentName: acpAdapterInfo(preset.acpAgent?.id).name };
+  const agentWithAgentName = () => {
+    const agent = getActiveAgent();
+    if (!agent) return agent;
+    if (agent.provider !== "acp") return agent;
+    return { ...agent, agentName: acpAdapterInfo(agent.acpAgent?.id).name };
   };
   // 会话活动事件只写受控分类文案：raw Pi 错误不进入事件或 Activity UI。
   const safeSessionActivityError = (raw?: string | null): string | undefined => {
     const text = (raw ?? "").trim();
     if (!text) return undefined;
-    return buildProviderErrorPresentation(text, presetWithAgentName())?.message ?? PROVIDER_UNKNOWN_MESSAGE;
+    return buildProviderErrorPresentation(text, agentWithAgentName())?.message ?? PROVIDER_UNKNOWN_MESSAGE;
   };
   const classifyQuotaError = (error: string) => {
     // An ACP account can return 429 for exhausted credits. Keep its billing
     // recovery instead of treating it as a brief throttle and retrying.
-    if (buildProviderErrorPresentation(error, getActivePreset())?.kind === "agent_billing") {
+    if (buildProviderErrorPresentation(error, getActiveAgent())?.kind === "agent_billing") {
       return "none";
     }
     return classifyHostedQuotaError(error);
@@ -235,8 +235,8 @@ export function usePiForegroundEvents({
         role: "assistant",
         content: "Processing...",
         timestamp: Date.now(),
-        model: getActivePreset()?.model,
-        provider: getActivePreset()?.provider,
+        model: getActiveAgent()?.model,
+        provider: getActiveAgent()?.provider,
       };
       setMessages((prev) => [...prev, assistantPlaceholder]);
       piMessageIdRef.current = newAssistantId;
@@ -755,7 +755,7 @@ export function usePiForegroundEvents({
               );
             }
           } else {
-            const providerError = buildProviderErrorPresentation(errorStr, presetWithAgentName());
+            const providerError = buildProviderErrorPresentation(errorStr, agentWithAgentName());
             if (providerError && piMessageIdRef.current) {
               const msgId = piMessageIdRef.current;
               setMessages((prev) =>
@@ -819,7 +819,7 @@ export function usePiForegroundEvents({
               console.warn("[Pi] Agent busy, waiting for it to finish: agent is already processing a request");
             } else {
               // 受控分类永远非 null；未知失败固定兜底，绝不回显 raw error。
-              const providerError = buildProviderErrorPresentation(fullError, presetWithAgentName());
+              const providerError = buildProviderErrorPresentation(fullError, agentWithAgentName());
               setMessages((prev) =>
                 prev.map((m) => m.id === msgId
                   ? {
@@ -976,8 +976,8 @@ export function usePiForegroundEvents({
               ...(matchedTurnIntent ? { turnIntentId: matchedTurnIntent.id } : {}),
               ...(nextUserIntent === "steer" ? { steeredResponse: true } : {}),
               timestamp: Date.now(),
-              model: getActivePreset()?.model,
-              provider: getActivePreset()?.provider,
+              model: getActiveAgent()?.model,
+              provider: getActiveAgent()?.provider,
             };
 
             let nextRows: Message[] | null = null;
@@ -1040,7 +1040,7 @@ export function usePiForegroundEvents({
           if (piMessageIdRef.current) {
             const msgId = piMessageIdRef.current;
 
-            const providerError = buildProviderErrorPresentation(errMsg, getActivePreset());
+            const providerError = buildProviderErrorPresentation(errMsg, getActiveAgent());
             if (authTokenInvalidated) {
               setMessages((prev) =>
                 prev.map((m) => m.id === msgId ? { ...m, content: buildInvalidatedAuthTokenMessage() } : m)
@@ -1177,11 +1177,11 @@ export function usePiForegroundEvents({
             );
             if (incompleteError) {
               agentEndError = piLastErrorRef.current || incompleteError;
-              reportIncompleteAgentEnd(data, piSessionIdRef.current, agentEndError, getActivePreset());
+              reportIncompleteAgentEnd(data, piSessionIdRef.current, agentEndError, getActiveAgent());
             }
 
             const agentEndProviderError = agentEndError
-              ? buildProviderErrorPresentation(agentEndError, getActivePreset())
+              ? buildProviderErrorPresentation(agentEndError, getActiveAgent())
               : null;
             // Progress text is not a successful answer. Preserve terminal
             // failures even when the model narrated its work before using tools.
@@ -1260,13 +1260,13 @@ export function usePiForegroundEvents({
                 } else if (lastErr && lastErrKind === "rate") {
                   content = buildRateLimitMessage(lastErr);
                 } else if (lastErr) {
-                  const providerError = buildProviderErrorPresentation(lastErr, getActivePreset());
+                  const providerError = buildProviderErrorPresentation(lastErr, getActiveAgent());
                   content = providerError?.message || `Error: ${lastErr}`;
                   if (providerError?.retryable !== false) {
                     emptyResponseRetryPrompt = lastUserMessageRef.current || undefined;
                   }
                 } else {
-                  content = buildNoResponseMessage(getActivePreset());
+                  content = buildNoResponseMessage(getActiveAgent());
                   emptyResponseRetryPrompt = lastUserMessageRef.current || undefined;
                 }
               }
@@ -1442,7 +1442,7 @@ export function usePiForegroundEvents({
               );
             } else {
               // 受控分类永远非 null；未知失败固定兜底，绝不回显 raw error。
-              const providerError = buildProviderErrorPresentation(errorStr, presetWithAgentName());
+              const providerError = buildProviderErrorPresentation(errorStr, agentWithAgentName());
               setMessages((prev) =>
                 prev.map((m) => m.id === msgId
                   ? {
@@ -1611,7 +1611,7 @@ export function usePiForegroundEvents({
               if (result.status === "ok") {
                 setPiInfo(result.data);
                 piSessionSyncedRef.current = false;
-                // Keep running-config ref in sync so preset watcher doesn't re-trigger
+                // Keep running-config ref in sync so agent watcher doesn't re-trigger
                 if (providerConfig) {
                   piRunningConfigRef.current = {
                     backend: providerConfig.backend === "acp" ? "acp" : null,

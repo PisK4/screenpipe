@@ -42,7 +42,7 @@ token` command. The real credential stays in the proxy; the agent gets an eval
 credential. `SCREENPIPE_LOCAL_API_URL` selects the local recorder. An optional
 `WORKFLOW_EVAL_MODEL` allows a controlled model comparison; it does not change
 product defaults. The script defaults to `auto`; it does not resolve the desktop's
-encrypted preset settings. Set the model explicitly to compare a particular preset.
+encrypted agent settings. Set the model explicitly to compare a particular agent.
 `WORKFLOW_EVAL_CONTEXT` optionally seeds the isolated catalog
 and profile from a private JSON snapshot of `/workflows/context`, for testing
 updates to an existing library. Real runs use each Pipe's configured timeout;

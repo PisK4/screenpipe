@@ -413,25 +413,25 @@ fn history_in_range(
 
 pub(crate) fn provider_config(
     settings: &SettingsStore,
-    selected_preset_key: Option<&str>,
+    selected_agent_key: Option<&str>,
     task_system_prompt: &str,
 ) -> Result<(PiProviderConfig, Option<String>), String> {
-    let selected_id = selected_preset_key
+    let selected_id = selected_agent_key
         .and_then(|key| settings.extra.get(key))
         .and_then(Value::as_str);
-    let preset = settings
-        .ai_presets
+    let agent = settings
+        .ai_agents
         .iter()
-        .find(|preset| selected_id == Some(preset.id.as_str()))
+        .find(|agent| selected_id == Some(agent.id.as_str()))
         .or_else(|| {
             settings
-                .ai_presets
+                .ai_agents
                 .iter()
-                .find(|preset| preset.default_preset)
+                .find(|agent| agent.default_agent)
         })
-        .or_else(|| settings.ai_presets.first())
-        .ok_or_else(|| "No compatible AI preset is configured".to_string())?;
-    let config = background_config_for_preset(settings, preset, task_system_prompt)?;
+        .or_else(|| settings.ai_agents.first())
+        .ok_or_else(|| "No compatible AI agent is configured".to_string())?;
+    let config = background_config_for_agent(settings, agent, task_system_prompt)?;
     let token = if config.backend.is_some() {
         settings.user.token.clone().filter(|token| !token.is_empty()).or_else(crate::auth_token::cached_cloud_token)
     } else {
@@ -440,19 +440,19 @@ pub(crate) fn provider_config(
     Ok((config, token))
 }
 
-pub(crate) fn background_config_for_preset(
+pub(crate) fn background_config_for_agent(
     settings: &SettingsStore,
-    preset: &crate::store::AIPreset,
+    agent: &crate::store::AIAgent,
     task_system_prompt: &str,
 ) -> Result<PiProviderConfig, String> {
-    let is_acp = preset.provider.as_deref() == Some("acp");
+    let is_acp = agent.provider.as_deref() == Some("acp");
     // A coding agent is defined by its adapter, not by a model id, and several
     // adapters advertise no model at all until their own account resolves one.
     let acp_agent = if is_acp {
-        let agent = preset
+        let agent = agent
             .acp_agent
             .as_ref()
-            .ok_or_else(|| format!("Coding agent preset '{}' has no agent", preset.id))?;
+            .ok_or_else(|| format!("Coding agent '{}' has no agent", agent.id))?;
         Some(AcpAgentConfig {
             id: agent.id.clone(),
             command: agent.command.clone(),
@@ -467,28 +467,28 @@ pub(crate) fn background_config_for_preset(
     } else {
         None
     };
-    let model = if preset.model.trim().is_empty() {
+    let model = if agent.model.trim().is_empty() {
         acp_agent
             .as_ref()
             .map(|agent| agent.id.clone())
             .filter(|id| !id.trim().is_empty())
             .ok_or_else(|| "No AI model is configured".to_string())?
     } else {
-        preset.model.clone()
+        agent.model.clone()
     };
-    pi::pi_config_for_preset(PiProviderConfig {
+    pi::pi_config_for_agent(PiProviderConfig {
             backend: is_acp.then_some(PiBackend::Acp),
             acp_agent,
-            provider: preset.provider.clone().unwrap_or_default(),
-            url: preset.url.clone(),
+            provider: agent.provider.clone().unwrap_or_default(),
+            url: agent.url.clone(),
             model,
-            api_key: preset.api_key.clone(),
-            connection_id: preset.connection_id.clone(),
+            api_key: agent.api_key.clone(),
+            connection_id: agent.connection_id.clone(),
             protocol: None,
-            max_tokens: preset.max_tokens.clamp(2_048, 8_192),
-            max_context_chars: Some(preset.max_context_chars),
+            max_tokens: agent.max_tokens.clamp(2_048, 8_192),
+            max_context_chars: Some(agent.max_context_chars),
             system_prompt: Some(
-                [preset.prompt.trim(), task_system_prompt]
+                [agent.prompt.trim(), task_system_prompt]
                     .into_iter()
                     .filter(|part| !part.is_empty())
                     .collect::<Vec<_>>()
@@ -501,7 +501,7 @@ pub(crate) fn background_config_for_preset(
             // times out. Unattended answers those requests the way a scheduled
             // task does.
             unattended: is_acp,
-        }, preset, settings)
+        }, agent, settings)
 }
 
 fn final_assistant_text(event: &Value) -> Option<String> {
@@ -948,11 +948,11 @@ pub(crate) async fn run_background_pi(
     project_directory_name: &str,
     prompt: String,
     timeout: Option<std::time::Duration>,
-    selected_preset_key: Option<&str>,
+    selected_agent_key: Option<&str>,
     task_system_prompt: &str,
 ) -> Result<String, String> {
     let settings = SettingsStore::for_ai_admission()?;
-    let (config, token) = prepare_background_pi(&settings, selected_preset_key, task_system_prompt)?;
+    let (config, token) = prepare_background_pi(&settings, selected_agent_key, task_system_prompt)?;
     run_background_pi_with_config(
         app,
         session_prefix,
@@ -967,17 +967,17 @@ pub(crate) async fn run_background_pi(
 
 pub(crate) fn prepare_background_pi(
     settings: &SettingsStore,
-    selected_preset_key: Option<&str>,
+    selected_agent_key: Option<&str>,
     task_system_prompt: &str,
 ) -> Result<(PiProviderConfig, Option<String>), String> {
-    let (config, token) = provider_config(settings, selected_preset_key, task_system_prompt)?;
+    let (config, token) = provider_config(settings, selected_agent_key, task_system_prompt)?;
     pi::validate_background_ai_start(&config, settings)?;
     Ok((config, token))
 }
 
 /// Run a private, headless turn through the same Pi/ACP harness, command queue,
 /// and completion events used by Chat. Callers with a fixed product-owned
-/// model can supply that configuration without writing a fake user preset.
+/// model can supply that configuration without writing a fake user agent.
 pub(crate) async fn run_background_pi_with_config(
     app: &AppHandle,
     session_prefix: &str,
@@ -1082,7 +1082,7 @@ async fn run_pi(app: &AppHandle, session_prefix: &str, prompt: String) -> Result
         "pi-daily-summary",
         prompt,
         Some(std::time::Duration::from_secs(15 * 60)),
-        Some("activitiesAiPresetId"),
+        Some("activitiesAiAgentId"),
         SYSTEM_PROMPT,
     )
     .await
@@ -2042,20 +2042,20 @@ mod tests {
         }
     }
 
-    fn settings_with_presets(selected: &str, presets: Vec<crate::store::AIPreset>) -> SettingsStore {
+    fn settings_with_agents(selected: &str, agents: Vec<crate::store::AIAgent>) -> SettingsStore {
         let mut settings = SettingsStore::default();
-        settings.ai_presets = presets;
+        settings.ai_agents = agents;
         settings
             .extra
-            .insert("activitiesAiPresetId".to_string(), json!(selected));
+            .insert("activitiesAiAgentId".to_string(), json!(selected));
         settings
     }
 
-    fn agent_preset(id: &str, agent_id: &str, model: &str) -> crate::store::AIPreset {
-        crate::store::AIPreset {
+    fn agent_agent(id: &str, agent_id: &str, model: &str) -> crate::store::AIAgent {
+        crate::store::AIAgent {
             id: id.to_string(),
             provider: Some("acp".to_string()),
-            acp_agent: Some(crate::store::AcpAgentPresetConfig {
+            acp_agent: Some(crate::store::AcpAgentAgentConfig {
                 id: agent_id.to_string(),
                 approval_mode: Some("allow-all".to_string()),
                 ..Default::default()
@@ -2066,11 +2066,11 @@ mod tests {
     }
 
     #[test]
-    fn a_coding_agent_preset_generates_activities_through_its_adapter() {
-        let settings = settings_with_presets("cursor", vec![agent_preset("cursor", "cursor", "")]);
+    fn a_coding_agent_agent_generates_activities_through_its_adapter() {
+        let settings = settings_with_agents("cursor", vec![agent_agent("cursor", "cursor", "")]);
 
-        let (config, _) = provider_config(&settings, Some("activitiesAiPresetId"), SYSTEM_PROMPT)
-            .expect("agent preset is usable");
+        let (config, _) = provider_config(&settings, Some("activitiesAiAgentId"), SYSTEM_PROMPT)
+            .expect("agent is usable");
 
         assert!(matches!(config.backend, Some(PiBackend::Acp)));
         let agent = config.acp_agent.expect("adapter config");
@@ -2084,7 +2084,7 @@ mod tests {
 
     #[test]
     fn local_ai_t006_activity_uses_connection_model_limits_without_legacy_key() {
-        let mut settings = settings_with_presets("synthetic", vec![crate::store::AIPreset {
+        let mut settings = settings_with_agents("synthetic", vec![crate::store::AIAgent {
             id: "synthetic".into(), provider: None, connection_id: Some("conn:synthetic".into()),
             model: "synthetic-model".into(), url: "https://legacy.example.invalid/v1".into(),
             api_key: Some("synthetic-stale-key".into()), max_tokens: 1024,
@@ -2096,24 +2096,24 @@ mod tests {
             "models": [{"id": "synthetic-model", "enabled": true,
                 "maxTokens": 9000, "maxContextChars": 16384}]
         }])).unwrap();
-        let (config, _) = provider_config(&settings, Some("activitiesAiPresetId"), SYSTEM_PROMPT).unwrap();
+        let (config, _) = provider_config(&settings, Some("activitiesAiAgentId"), SYSTEM_PROMPT).unwrap();
         assert!(config.api_key.is_none());
         assert_eq!(config.url, "http://127.0.0.1:18080/v1");
         assert_eq!(config.max_tokens, 9000);
         assert_eq!(config.max_context_chars, Some(16384));
         settings.ai_connections[0].models[0].max_tokens = None;
-        let (config, _) = provider_config(&settings, Some("activitiesAiPresetId"), SYSTEM_PROMPT).unwrap();
+        let (config, _) = provider_config(&settings, Some("activitiesAiAgentId"), SYSTEM_PROMPT).unwrap();
         assert_eq!(config.max_tokens, 1024);
         settings.ai_connections[0].models[0].enabled = false;
-        assert!(provider_config(&settings, Some("activitiesAiPresetId"), SYSTEM_PROMPT).is_err());
+        assert!(provider_config(&settings, Some("activitiesAiAgentId"), SYSTEM_PROMPT).is_err());
         settings.ai_connections.clear();
-        assert!(provider_config(&settings, Some("activitiesAiPresetId"), SYSTEM_PROMPT).is_err());
+        assert!(provider_config(&settings, Some("activitiesAiAgentId"), SYSTEM_PROMPT).is_err());
     }
 
     #[test]
     fn local_ai_provider_config_preserves_legacy_provider_values() {
         for provider in [None, Some("synthetic-unknown-vendor"), Some("claude-code"), Some("opencode")] {
-            let mut settings = settings_with_presets("synthetic", vec![crate::store::AIPreset {
+            let mut settings = settings_with_agents("synthetic", vec![crate::store::AIAgent {
                 id: "synthetic".to_string(),
                 provider: provider.map(str::to_string),
                 model: "synthetic-model".to_string(),
@@ -2121,7 +2121,7 @@ mod tests {
                 ..Default::default()
             }]);
             settings.user.token = Some("synthetic-token".to_string());
-            let (config, _) = provider_config(&settings, Some("activitiesAiPresetId"), SYSTEM_PROMPT).unwrap();
+            let (config, _) = provider_config(&settings, Some("activitiesAiAgentId"), SYSTEM_PROMPT).unwrap();
             assert_eq!(config.provider, provider.unwrap_or_default());
             assert!(config.backend.is_none());
         }
@@ -2132,28 +2132,28 @@ mod tests {
         let unconfigured = SettingsStore::default();
         assert!(prepare_background_pi(&unconfigured, None, SYSTEM_PROMPT).is_err());
 
-        let cloud = settings_with_presets(
+        let cloud = settings_with_agents(
             "cloud",
-            vec![crate::store::AIPreset {
+            vec![crate::store::AIAgent {
                 id: "cloud".into(),
                 provider: Some("screenpipe-cloud".into()),
                 model: "auto".into(),
                 url: "https://api.screenpipe.com/v1".into(),
-                default_preset: true,
+                default_agent: true,
                 ..Default::default()
             }],
         );
-        assert!(prepare_background_pi(&cloud, Some("activitiesAiPresetId"), SYSTEM_PROMPT).is_err());
+        assert!(prepare_background_pi(&cloud, Some("activitiesAiAgentId"), SYSTEM_PROMPT).is_err());
 
-        let mut bound = settings_with_presets(
+        let mut bound = settings_with_agents(
             "bound",
-            vec![crate::store::AIPreset {
+            vec![crate::store::AIAgent {
                 id: "bound".into(),
                 connection_id: Some("conn:bound".into()),
                 model: "local-model".into(),
                 url: "https://legacy.example.invalid/v1".into(),
                 api_key: Some("stale-legacy-key".into()),
-                default_preset: true,
+                default_agent: true,
                 ..Default::default()
             }],
         );
@@ -2164,11 +2164,11 @@ mod tests {
                 "maxTokens": 7000, "maxContextChars": 16000}]
         }])).unwrap();
         for provider in [None, Some("synthetic-unknown-vendor".to_string())] {
-            bound.ai_presets[0].provider = provider;
+            bound.ai_agents[0].provider = provider;
             bound.user.token = Some("product-token-must-not-route-local".into());
             let (config, token) = prepare_background_pi(
                 &bound,
-                Some("activitiesAiPresetId"),
+                Some("activitiesAiAgentId"),
                 SYSTEM_PROMPT,
             )
             .expect("valid connection binding should pass background admission");
@@ -2180,15 +2180,15 @@ mod tests {
             assert!(token.is_none(), "local background runs must not receive a product token");
         }
 
-        bound.ai_presets[0].connection_id = Some("conn:missing".into());
-        assert!(prepare_background_pi(&bound, Some("activitiesAiPresetId"), SYSTEM_PROMPT).is_err());
+        bound.ai_agents[0].connection_id = Some("conn:missing".into());
+        assert!(prepare_background_pi(&bound, Some("activitiesAiAgentId"), SYSTEM_PROMPT).is_err());
     }
 
     #[test]
-    fn a_model_preset_keeps_running_raw_pi_attended() {
-        let settings = settings_with_presets(
+    fn a_model_agent_keeps_running_raw_pi_attended() {
+        let settings = settings_with_agents(
             "cloud",
-            vec![crate::store::AIPreset {
+            vec![crate::store::AIAgent {
                 id: "cloud".to_string(),
                 provider: Some("screenpipe-cloud".to_string()),
                 model: "auto".to_string(),
@@ -2196,8 +2196,8 @@ mod tests {
             }],
         );
 
-        let (config, _) = provider_config(&settings, Some("activitiesAiPresetId"), SYSTEM_PROMPT)
-            .expect("model preset is usable");
+        let (config, _) = provider_config(&settings, Some("activitiesAiAgentId"), SYSTEM_PROMPT)
+            .expect("model agent is usable");
 
         assert!(config.backend.is_none());
         assert!(config.acp_agent.is_none());
@@ -2206,35 +2206,35 @@ mod tests {
     }
 
     #[test]
-    fn an_unconfigured_default_preset_is_refused_instead_of_generated() {
-        // 首启总结与活动历史共用此后台入口：新装默认预设没有 url/model 时必须
+    fn an_unconfigured_default_agent_is_refused_instead_of_generated() {
+        // 首启总结与活动历史共用此后台入口：新装默认智能体没有 url/model 时必须
         // 本地失败，不能自动挑模型，也不能借账号回退到产品托管推理。
         let settings = SettingsStore::default();
 
         let error = provider_config(&settings, None, SYSTEM_PROMPT)
-            .expect_err("an untouched default preset must not generate");
+            .expect_err("an untouched default agent must not generate");
 
         assert_eq!(error, "No AI model is configured");
     }
 
     #[test]
-    fn the_selected_agent_preset_wins_over_the_default_preset() {
-        let settings = settings_with_presets(
+    fn the_selected_agent_agent_wins_over_the_default_agent() {
+        let settings = settings_with_agents(
             "cursor",
             vec![
-                crate::store::AIPreset {
+                crate::store::AIAgent {
                     id: "cloud".to_string(),
                     provider: Some("screenpipe-cloud".to_string()),
                     model: "auto".to_string(),
-                    default_preset: true,
+                    default_agent: true,
                     ..Default::default()
                 },
-                agent_preset("cursor", "cursor", ""),
+                agent_agent("cursor", "cursor", ""),
             ],
         );
 
-        let (config, _) = provider_config(&settings, Some("activitiesAiPresetId"), SYSTEM_PROMPT)
-            .expect("agent preset is usable");
+        let (config, _) = provider_config(&settings, Some("activitiesAiAgentId"), SYSTEM_PROMPT)
+            .expect("agent is usable");
 
         assert!(matches!(config.backend, Some(PiBackend::Acp)));
         assert_eq!(
@@ -2244,10 +2244,10 @@ mod tests {
     }
 
     #[test]
-    fn an_agent_preset_without_an_adapter_is_refused_by_name() {
-        let settings = settings_with_presets(
+    fn an_agent_agent_without_an_adapter_is_refused_by_name() {
+        let settings = settings_with_agents(
             "broken",
-            vec![crate::store::AIPreset {
+            vec![crate::store::AIAgent {
                 id: "broken".to_string(),
                 provider: Some("acp".to_string()),
                 acp_agent: None,
@@ -2255,7 +2255,7 @@ mod tests {
             }],
         );
 
-        let error = provider_config(&settings, Some("activitiesAiPresetId"), SYSTEM_PROMPT)
+        let error = provider_config(&settings, Some("activitiesAiAgentId"), SYSTEM_PROMPT)
             .expect_err("an adapter is required");
 
         assert!(error.contains("broken"), "{error}");
@@ -2272,7 +2272,7 @@ mod tests {
             tagged,
             "activity_agent_error:authentication required: cursor is not signed in."
         );
-        // Tagging is idempotent, and a model preset's failure stays untouched.
+        // Tagging is idempotent, and a model agent's failure stays untouched.
         assert_eq!(agent_failure(true, tagged.clone()), tagged);
         assert_eq!(agent_failure(false, "boom".to_string()), "boom");
     }

@@ -9,10 +9,10 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import type { AcpAgentConfig } from "@/lib/utils/tauri";
-import { acpAdapterInfo } from "@/lib/utils/preset-appearance";
+import { acpAdapterInfo } from "@/lib/utils/agent-appearance";
 import { useSelectableAcpAdapters } from "@/lib/acp-rollout";
 import { AcpInstallGate } from "@/components/settings/acp-install-gate";
-import { AcpPresetDefaults } from "@/components/settings/acp-preset-defaults";
+import { AcpAgentDefaults } from "@/components/settings/acp-agent-defaults";
 import { AcpBoundaries } from "@/components/settings/acp-boundaries";
 import { useGT } from "gt-react";
 
@@ -33,7 +33,7 @@ export function acpAgentForSelection(
     args: id === "custom" ? agent?.args ?? [] : undefined,
     env: agent?.env ?? {},
     // Picking an agent that can run on Screenpipe Cloud defaults to that, so
-    // a new preset works without the user first getting a provider account.
+    // a new agent works without the user first getting a provider account.
     // Re-selecting the same agent keeps whatever they chose.
     useScreenpipeCloud: isSwitch
       ? acpAdapterInfo(id).supportsCloudRouting === true
@@ -48,7 +48,7 @@ export function acpAgentForSelection(
 }
 
 // Parse a textarea/CSV of environment-variable NAMES into a name -> "" map.
-// Only names are ever stored in a preset; values are inherited at launch and
+// Only names are ever stored in an agent; values are inherited at launch and
 // never persisted. Shared with any caller that still edits env directly.
 export const inheritedEnvFromText = (value: string): Record<string, string> =>
   Object.fromEntries(
@@ -62,7 +62,7 @@ export const inheritedEnvFromText = (value: string): Record<string, string> =>
 /**
  * The ACP coding-agent selector: agent grid, install gate, per-agent defaults,
  * custom command/args, and (full mode) an env-names editor. Rendered in two
- * places — the settings preset editor (full) and the rewind quick dialog
+ * places — the settings agent editor (full) and the rewind quick dialog
  * (`compact`) — so the selection/update logic lives here once. The two used to
  * be hand-duplicated and had already drifted (a stale per-agent override bug).
  *
@@ -99,7 +99,7 @@ export function AcpAgentPicker({
   // Some agents roll out on their own flag; the already-selected one is always
   // included so a user on a flagged agent still sees their selection.
   const adapters = useSelectableAcpAdapters(currentId);
-  // A preset saved before this choice existed has no value; those keep running
+  // An agent saved before this choice existed has no value; those keep running
   // on the agent's own account, so only an explicit true means cloud.
   const useCloud = agent?.useScreenpipeCloud === true;
 
@@ -257,7 +257,7 @@ export function AcpAgentPicker({
       />
 
       {!installBlocked && (
-        <AcpPresetDefaults
+        <AcpAgentDefaults
           compact={compact}
           agent={{
             id: currentId,
@@ -305,7 +305,7 @@ export function AcpAgentPicker({
               autoCapitalize="off"
             />
             <p className="text-[10px] text-muted-foreground">
-              Environment variables and per-line options live in settings → AI presets
+              Environment variables and per-line options live in settings → AI agents
             </p>
           </div>
         ) : (
@@ -358,7 +358,7 @@ export function AcpAgentPicker({
           />
           <p className="text-xs text-muted-foreground">
             Only variable names are saved. Their values are inherited at launch and never stored
-            in this preset. ACP adapters run locally with your account permissions, so use agents
+            in this agent. ACP adapters run locally with your account permissions, so use agents
             you trust.
           </p>
         </div>

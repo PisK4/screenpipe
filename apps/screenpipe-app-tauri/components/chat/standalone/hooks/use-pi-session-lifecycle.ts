@@ -7,27 +7,27 @@ import { listen } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type * as React from "react";
 import {
-  PRESET_REASSIGNMENT_EVENT,
-  clearPresetReassignment,
-  readActiveAiPresetId,
-  readPresetReassignment,
-  recordPresetReassignment,
-  selectUniqueDefaultPreset,
-  shouldAdoptPresetReassignment,
-  type PresetReassignmentNotice,
-} from "@/lib/active-ai-preset";
+  AGENT_REASSIGNMENT_EVENT,
+  clearAgentReassignment,
+  readActiveAiAgentId,
+  readAgentReassignment,
+  recordAgentReassignment,
+  selectUniqueDefaultAgent,
+  shouldAdoptAgentReassignment,
+  type AgentReassignmentNotice,
+} from "@/lib/active-agent";
 import { piProjectDirForSession } from "@/lib/chat/pi-project-dir";
 import { toast } from "@/components/ui/use-toast";
 import { buildAppAwarenessContext, buildConnectionsContext, buildSystemPrompt } from "@/lib/chat/system-prompt";
 import { isAcpAuthenticationCancelledError, isAcpExternalAuthError } from "@/lib/chat/auth-errors";
 import { isHostedScreenpipeProvider } from "@/lib/chat/provider-errors";
-import { commands, type AIConnection, type AIPreset, type PiInfo, type PiProviderConfig } from "@/lib/utils/tauri";
+import { commands, type AIConnection, type AIAgent, type PiInfo, type PiProviderConfig } from "@/lib/utils/tauri";
 import type { ActivityAppItem, ConnectedIntegration, ConnectionListItem } from "@/lib/chat/connection-suggestions";
 import { useAcpSessionConfig } from "@/lib/stores/acp-session-config";
 import { applyResolvedModelLimits } from "@/lib/model-metadata";
 import {
-  buildPiProviderConfigFromPreset,
-  resolvePresetConnection,
+  buildPiProviderConfigFromAgent,
+  resolveAgentConnection,
 } from "@/lib/ai/resolve-connection";
 import { useGT, useMessages } from "gt-react";
 import { useUiLocale as useLocale } from "@/lib/i18n/provider";
@@ -53,12 +53,12 @@ export type ResolvedPiProviderConfig = PiProviderConfig & {
 };
 
 interface UsePiSessionLifecycleOptions {
-  activePreset: AIPreset | undefined;
-  setActivePreset: React.Dispatch<React.SetStateAction<AIPreset | undefined>>;
-  aiPresets: AIPreset[] | undefined;
+  activeAgent: AIAgent | undefined;
+  setActiveAgent: React.Dispatch<React.SetStateAction<AIAgent | undefined>>;
+  aiAgents: AIAgent[] | undefined;
   aiConnections: AIConnection[] | undefined;
   isSettingsLoaded: boolean;
-  shouldFreezePresetSelection: boolean;
+  shouldFreezeAgentSelection: boolean;
   userToken: string | null | undefined;
   appItems: ActivityAppItem[];
   allConnectionItems: ConnectionListItem[];
@@ -73,28 +73,28 @@ interface UsePiSessionLifecycleOptions {
   piRunningConfigRef: React.MutableRefObject<PiRunningConfig | null>;
   piIntentionallyStoppedPidsRef: React.MutableRefObject<Set<number>>;
   piStoppedIntentionallyRef: React.MutableRefObject<boolean>;
-  piPresetSwitchPromiseRef: React.MutableRefObject<Promise<void> | null>;
+  piAgentSwitchPromiseRef: React.MutableRefObject<Promise<void> | null>;
 }
 
-type EnqueuePiPresetSwitchOptions = {
+type EnqueuePiAgentSwitchOptions = {
   promiseRef: React.MutableRefObject<Promise<void> | null>;
   task: () => Promise<void>;
   setSwitching?: (switching: boolean) => void;
 };
 
 /**
- * Serialize preset switches without hiding the result of the latest switch.
+ * Serialize agent switches without hiding the result of the latest switch.
  *
  * The no-op rejection handler prevents an unhandled-rejection report when the
  * user only changes the selector and does not immediately submit. The original
  * promise remains rejected, though, so the send path can observe the failure
  * and must not dispatch through the previous provider.
  */
-export function enqueuePiPresetSwitch({
+export function enqueuePiAgentSwitch({
   promiseRef,
   task,
   setSwitching,
-}: EnqueuePiPresetSwitchOptions): Promise<void> {
+}: EnqueuePiAgentSwitchOptions): Promise<void> {
   const previousSwitch = promiseRef.current;
   setSwitching?.(true);
 
@@ -118,12 +118,12 @@ export function enqueuePiPresetSwitch({
 }
 
 export function usePiSessionLifecycle({
-  activePreset,
-  setActivePreset,
-  aiPresets,
+  activeAgent,
+  setActiveAgent,
+  aiAgents,
   aiConnections,
   isSettingsLoaded,
-  shouldFreezePresetSelection,
+  shouldFreezeAgentSelection,
   userToken,
   appItems,
   allConnectionItems,
@@ -138,51 +138,51 @@ export function usePiSessionLifecycle({
   piRunningConfigRef,
   piIntentionallyStoppedPidsRef,
   piStoppedIntentionallyRef,
-  piPresetSwitchPromiseRef,
+  piAgentSwitchPromiseRef,
 }: UsePiSessionLifecycleOptions) {
   const uiLanguage = useLocale();
   const ui = useGT();
   const message = useMessages();
-  const pendingPresetRef = useRef<AIPreset | null>(null);
+  const pendingAgentRef = useRef<AIAgent | null>(null);
   // 选择生命周期：一旦完成首次解析，后续列表刷新不得再把它当作“从未选择”。
   // 失效的身份保留下来，只有明确的删除替代关系或用户显式重选才能解除。
   const selectionInitializedRef = useRef(false);
-  const invalidatedPresetIdRef = useRef<string | null>(null);
-  const aiPresetsRef = useRef(aiPresets);
-  aiPresetsRef.current = aiPresets;
-  const activePresetIdRef = useRef<string | null>(activePreset?.id ?? null);
-  activePresetIdRef.current = activePreset?.id ?? invalidatedPresetIdRef.current;
+  const invalidatedAgentIdRef = useRef<string | null>(null);
+  const aiAgentsRef = useRef(aiAgents);
+  aiAgentsRef.current = aiAgents;
+  const activeAgentIdRef = useRef<string | null>(activeAgent?.id ?? null);
+  activeAgentIdRef.current = activeAgent?.id ?? invalidatedAgentIdRef.current;
 
   useEffect(() => {
     let unlisten: (() => void) | null = null;
     try {
-      listen<PresetReassignmentNotice>(
-        PRESET_REASSIGNMENT_EVENT,
+      listen<AgentReassignmentNotice>(
+        AGENT_REASSIGNMENT_EVENT,
         (event) => {
           const notice = event.payload;
-          if (!notice?.replacementId || !Array.isArray(notice.removedPresetIds)) return;
+          if (!notice?.replacementId || !Array.isArray(notice.removedAgentIds)) return;
           // 只有自己的当前/保存选择确实被删除时才采用替代项；无关窗口保持原选择。
-          const savedId = readActiveAiPresetId();
-          const currentId = activePresetIdRef.current;
+          const savedId = readActiveAiAgentId();
+          const currentId = activeAgentIdRef.current;
           if (
-            !shouldAdoptPresetReassignment(
+            !shouldAdoptAgentReassignment(
               currentId,
               savedId,
-              notice.removedPresetIds,
+              notice.removedAgentIds,
             )
           ) {
             return;
           }
           // 其他窗口不共享模块状态，先把明确的 removed→replacement 记到本地，
           // 让选择 effect 在列表刷新后采用；替代项已在列表中则立即采用。
-          recordPresetReassignment(notice);
-          const replacement = aiPresetsRef.current?.find(
-            (preset) => preset.id === notice.replacementId,
+          recordAgentReassignment(notice);
+          const replacement = aiAgentsRef.current?.find(
+            (agent) => agent.id === notice.replacementId,
           );
           if (replacement) {
-            invalidatedPresetIdRef.current = null;
+            invalidatedAgentIdRef.current = null;
             selectionInitializedRef.current = true;
-            setActivePreset(replacement);
+            setActiveAgent(replacement);
           }
         },
       )
@@ -196,25 +196,25 @@ export function usePiSessionLifecycle({
     return () => {
       unlisten?.();
     };
-  }, [setActivePreset]);
+  }, [setActiveAgent]);
 
   useEffect(() => {
-    // Don't resolve preset until settings are loaded from the store. Before
-    // that, settings.aiPresets contains only the hardcoded default, which would
+    // Don't resolve agent until settings are loaded from the store. Before
+    // that, settings.aiAgents contains only the hardcoded default, which would
     // cause Pi to start with the wrong model then immediately restart.
     if (!isSettingsLoaded) return;
-    // Don't overwrite pipe-specific preset when watching a pipe execution.
-    if (shouldFreezePresetSelection) return;
-    const presets = aiPresets ?? [];
-    setActivePreset((prev) => {
-      const adoptReplacement = (removedId: string | null): AIPreset | undefined => {
+    // Don't overwrite pipe-specific agent when watching a pipe execution.
+    if (shouldFreezeAgentSelection) return;
+    const agents = aiAgents ?? [];
+    setActiveAgent((prev) => {
+      const adoptReplacement = (removedId: string | null): AIAgent | undefined => {
         if (!removedId) return undefined;
-        const replacementId = readPresetReassignment(removedId);
+        const replacementId = readAgentReassignment(removedId);
         if (!replacementId) return undefined;
-        const replacement = presets.find((preset) => preset.id === replacementId);
+        const replacement = agents.find((agent) => agent.id === replacementId);
         if (!replacement) return undefined;
-        clearPresetReassignment(removedId);
-        invalidatedPresetIdRef.current = null;
+        clearAgentReassignment(removedId);
+        invalidatedAgentIdRef.current = null;
         selectionInitializedRef.current = true;
         return replacement;
       };
@@ -222,12 +222,12 @@ export function usePiSessionLifecycle({
       // 默认项完成解析，随后设置从 store 换成用户上次保存的那份列表。保存值
       // 是用户自己的选择，不是默认项回落，所以可以恢复；已被删除的保存值不
       // 在新列表中，仍保持未选中。
-      const adoptSavedSelection = (): AIPreset | undefined => {
-        const savedId = readActiveAiPresetId();
+      const adoptSavedSelection = (): AIAgent | undefined => {
+        const savedId = readActiveAiAgentId();
         if (!savedId) return undefined;
-        const saved = presets.find((preset) => preset.id === savedId);
+        const saved = agents.find((agent) => agent.id === savedId);
         if (!saved) return undefined;
-        invalidatedPresetIdRef.current = null;
+        invalidatedAgentIdRef.current = null;
         selectionInitializedRef.current = true;
         return saved;
       };
@@ -236,13 +236,13 @@ export function usePiSessionLifecycle({
           // 已经解析过选择后再次为空，说明它已失效。保留失效身份，绝不因
           // 列表刷新重新走默认项初始化；只有明确删除替代或该 ID 重新出现
           // （同一用户选择的列表尚未同步）才恢复。
-          const invalidatedId = invalidatedPresetIdRef.current;
+          const invalidatedId = invalidatedAgentIdRef.current;
           const replacement = adoptReplacement(invalidatedId);
           if (replacement) return replacement;
           if (invalidatedId) {
-            const exact = presets.find((preset) => preset.id === invalidatedId);
+            const exact = agents.find((agent) => agent.id === invalidatedId);
             if (exact) {
-              invalidatedPresetIdRef.current = null;
+              invalidatedAgentIdRef.current = null;
               return exact;
             }
           }
@@ -251,15 +251,15 @@ export function usePiSessionLifecycle({
           return undefined;
         }
         // On fresh mount after a navigation (e.g. settings → home), restore
-        // the user's last-selected preset from localStorage instead of
+        // the user's last-selected agent from localStorage instead of
         // falling back to the default. localStorage is written by
-        // handleSetActivePreset on explicit user selection.
-        const savedId = readActiveAiPresetId();
+        // handleSetActiveAgent on explicit user selection.
+        const savedId = readActiveAiAgentId();
         if (savedId) {
-          const saved = presets.find((preset) => preset.id === savedId);
+          const saved = agents.find((agent) => agent.id === savedId);
           if (saved) {
             selectionInitializedRef.current = true;
-            invalidatedPresetIdRef.current = null;
+            invalidatedAgentIdRef.current = null;
             return saved;
           }
           const replacement = adoptReplacement(savedId);
@@ -267,20 +267,20 @@ export function usePiSessionLifecycle({
           // 已保存的选择失效时保持未选中；绝不自动改用默认项或其他连接。
           // localStorage 原值保留，用户可显式重新选择来修复。
           selectionInitializedRef.current = true;
-          invalidatedPresetIdRef.current = savedId;
+          invalidatedAgentIdRef.current = savedId;
           return undefined;
         }
         // 从未选择过才允许采用唯一明确默认项；零个或多个默认保持未选中，
         // 交给配置界面修复。列表为空时保持未初始化，等真实设置到达后再选。
-        const initial = selectUniqueDefaultPreset(presets) ?? undefined;
+        const initial = selectUniqueDefaultAgent(agents) ?? undefined;
         if (initial) {
           selectionInitializedRef.current = true;
-          invalidatedPresetIdRef.current = null;
+          invalidatedAgentIdRef.current = null;
         }
         return initial;
       }
       selectionInitializedRef.current = true;
-      const stillThere = presets.find((preset) => preset.id === prev.id);
+      const stillThere = agents.find((agent) => agent.id === prev.id);
       if (!stillThere) {
         // 当前选择被删除或被策略过滤时同样 fail closed，等待显式重新选择
         // 或明确的删除替代关系；绝不自动换到其他连接。唯一的例外是用户
@@ -289,10 +289,10 @@ export function usePiSessionLifecycle({
         if (replacement) return replacement;
         const saved = adoptSavedSelection();
         if (saved) return saved;
-        invalidatedPresetIdRef.current = prev.id;
+        invalidatedAgentIdRef.current = prev.id;
         return undefined;
       }
-      invalidatedPresetIdRef.current = null;
+      invalidatedAgentIdRef.current = null;
       return stillThere.provider === prev.provider &&
         stillThere.connectionId === prev.connectionId &&
         stillThere.model === prev.model &&
@@ -305,50 +305,50 @@ export function usePiSessionLifecycle({
         ? prev
         : stillThere;
     });
-  }, [aiPresets, isSettingsLoaded, setActivePreset, shouldFreezePresetSelection]);
+  }, [aiAgents, isSettingsLoaded, setActiveAgent, shouldFreezeAgentSelection]);
 
-  const hasPresets = Boolean(aiPresets && aiPresets.length > 0);
-  // 非 ACP 的可执行性取决于 preset→连接→已启用模型能否解析成功。
+  const hasAgents = Boolean(aiAgents && aiAgents.length > 0);
+  // 非 ACP 的可执行性取决于 agent→连接→已启用模型能否解析成功。
   // 解析失败时不猜测连接，界面直接给出可操作的修复提示。
   const connectionResolution = useMemo(
     () =>
-      activePreset && activePreset.provider !== "acp"
-        ? resolvePresetConnection(activePreset, aiConnections, message)
+      activeAgent && activeAgent.provider !== "acp"
+        ? resolveAgentConnection(activeAgent, aiConnections, message)
         : null,
-    [activePreset, aiConnections, message],
+    [activeAgent, aiConnections, message],
   );
-  const isAcpPreset = activePreset?.provider === "acp";
-  const hasValidModel = isAcpPreset
-    ? Boolean(activePreset?.acpAgent?.id?.trim())
+  const isAcpAgent = activeAgent?.provider === "acp";
+  const hasValidModel = isAcpAgent
+    ? Boolean(activeAgent?.acpAgent?.id?.trim())
     : connectionResolution?.ok === true;
   // 旧 Screenpipe Cloud（screenpipe-cloud / pi）保留在设置里供修复，
   // 但登录不能让它恢复执行；必须显式改选其他连接。
-  const needsConnectionRepair = isHostedScreenpipeProvider(activePreset?.provider);
+  const needsConnectionRepair = isHostedScreenpipeProvider(activeAgent?.provider);
   // Composition and submission do not depend on runtime readiness. A valid
-  // preset is enough to accept the user's intent; the send transport waits for
+  // agent is enough to accept the user's intent; the send transport waits for
   // an in-flight start/switch before dispatching it to the selected provider.
-  const canChat = hasPresets && hasValidModel && !needsConnectionRepair;
+  const canChat = hasAgents && hasValidModel && !needsConnectionRepair;
 
   const disabledReason = (() => {
-    if (!hasPresets) return ui("No AI presets configured");
-    if (!activePreset) return ui("No preset selected");
+    if (!hasAgents) return ui("No AI agents configured");
+    if (!activeAgent) return ui("No agent selected");
     if (needsConnectionRepair) {
-      return ui("Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.");
+      return ui("Screenpipe Cloud is no longer available. Select an AI connection to repair this agent.");
     }
-    if (isAcpPreset && !hasValidModel) {
-      return ui('No agent selected in "{preset}" preset', { preset: activePreset.id });
+    if (isAcpAgent && !hasValidModel) {
+      return ui('No agent selected in "{agent}" agent', { agent: activeAgent.id });
     }
-    if (!isAcpPreset && connectionResolution && !connectionResolution.ok) {
+    if (!isAcpAgent && connectionResolution && !connectionResolution.ok) {
       return connectionResolution.message;
     }
     return null;
   })();
 
-  const buildProviderConfig = useCallback((preset?: AIPreset | null): ResolvedPiProviderConfig | null => {
-    const selectedPreset = preset || activePreset;
-    if (!selectedPreset) return null;
-    const p = applyResolvedModelLimits(selectedPreset);
-    const presetPrompt = p.prompt || "";
+  const buildProviderConfig = useCallback((agent?: AIAgent | null): ResolvedPiProviderConfig | null => {
+    const selectedAgent = agent || activeAgent;
+    if (!selectedAgent) return null;
+    const p = applyResolvedModelLimits(selectedAgent);
+    const agentPrompt = p.prompt || "";
     const isAcp = p.provider === "acp";
     const connectionsCtx = buildConnectionsContext(connections);
     // App-awareness ("currently looking at app X") drifts continuously as the
@@ -362,7 +362,7 @@ export function usePiSessionLifecycle({
           apps: appItems,
           connections: allConnectionItems,
         });
-    const systemPrompt = `${buildSystemPrompt()}\n\n${presetPrompt}${connectionsCtx}${appAwarenessCtx}`.trim() || null;
+    const systemPrompt = `${buildSystemPrompt()}\n\n${agentPrompt}${connectionsCtx}${appAwarenessCtx}`.trim() || null;
     // Reopen-time resume: only on a cold start (no agent running for this
     // chat) do we ask the runtime to reattach to the chat's prior ACP
     // session. Mid-session respawns (model switches via new_session) must
@@ -388,26 +388,26 @@ export function usePiSessionLifecycle({
     }
     // 多个调用点用 null 表示“本次没有可执行配置”。失效连接由
     // disabledReason 在提交前拦截；这里不抛异常，也不回退其他连接。
-    // 注意：preset 可能是待切换项，不能复用 activePreset 的解析结果。
-    if (!resolvePresetConnection(p, aiConnections).ok) {
+    // 注意：agent 可能是待切换项，不能复用 activeAgent 的解析结果。
+    if (!resolveAgentConnection(p, aiConnections).ok) {
       return null;
     }
-    return buildPiProviderConfigFromPreset(p, aiConnections, {
+    return buildPiProviderConfigFromAgent(p, aiConnections, {
       maxTokens: p.maxTokens ?? 4096,
       maxContextChars: p.maxContextChars ?? null,
       systemPrompt,
       resumeSessionId,
     }) as ResolvedPiProviderConfig;
   }, [
-    activePreset?.acpAgent,
-    activePreset?.apiKey,
-    activePreset?.connectionId,
-    activePreset?.maxTokens,
-    activePreset?.maxContextChars,
-    activePreset?.model,
-    activePreset?.prompt,
-    activePreset?.provider,
-    activePreset?.url,
+    activeAgent?.acpAgent,
+    activeAgent?.apiKey,
+    activeAgent?.connectionId,
+    activeAgent?.maxTokens,
+    activeAgent?.maxContextChars,
+    activeAgent?.model,
+    activeAgent?.prompt,
+    activeAgent?.provider,
+    activeAgent?.url,
     aiConnections,
     allConnectionItems,
     appItems,
@@ -556,14 +556,14 @@ export function usePiSessionLifecycle({
     return () => clearInterval(interval);
   }, [piSessionIdRef, setPiInfo]);
 
-  const handlePiRestart = useCallback((preset: AIPreset) => {
+  const handlePiRestart = useCallback((agent: AIAgent) => {
     if (isStreamingRef.current) {
-      pendingPresetRef.current = preset;
+      pendingAgentRef.current = agent;
       toast({ title: ui("Model will switch after this response finishes") });
       return;
     }
 
-    const providerConfig = buildProviderConfig(preset);
+    const providerConfig = buildProviderConfig(agent);
     if (!providerConfig) return;
 
     const running = piRunningConfigRef.current;
@@ -588,15 +588,15 @@ export function usePiSessionLifecycle({
       return;
     }
 
-    const enqueuePresetSwitch = (task: () => Promise<void>) =>
-      enqueuePiPresetSwitch({
-        promiseRef: piPresetSwitchPromiseRef,
+    const enqueueAgentSwitch = (task: () => Promise<void>) =>
+      enqueuePiAgentSwitch({
+        promiseRef: piAgentSwitchPromiseRef,
         task,
       });
 
     if (!spawnTimeFieldsChanged && (providerChanged || modelChanged)) {
       console.log("[Pi] Hot-swap model:", providerConfig.provider, providerConfig.model);
-      const switchPromise = enqueuePresetSwitch(async () => {
+      const switchPromise = enqueueAgentSwitch(async () => {
         try {
           await commands.piSetModel(piSessionIdRef.current, providerConfig);
           setRunningConfigFromProviderConfig(providerConfig);
@@ -612,28 +612,28 @@ export function usePiSessionLifecycle({
         // was cancelled surfaces its own dialog — this rejection is expected,
         // so don't log it as an error (it would pop the dev overlay).
         if (isAcpExternalAuthError(message) || isAcpAuthenticationCancelledError(message)) {
-          console.warn("[Pi] preset switch needs sign-in:", message);
+          console.warn("[Pi] agent switch needs sign-in:", message);
           return;
         }
-        console.error("[Pi] Preset switch failed:", error);
+        console.error("[Pi] Agent switch failed:", error);
       });
       return;
     }
 
     console.log("[Pi] Full restart (spawn-time field changed):", providerConfig.provider, providerConfig.model);
-    const switchPromise = enqueuePresetSwitch(async () => {
+    const switchPromise = enqueueAgentSwitch(async () => {
       await restartCurrentPiSession(providerConfig);
     });
     void switchPromise.catch((error) => {
-      console.error("[Pi] Preset switch failed:", error);
+      console.error("[Pi] Agent switch failed:", error);
     });
-  }, [buildProviderConfig, isStreamingRef, piPresetSwitchPromiseRef, piRunningConfigRef, piSessionIdRef, restartCurrentPiSession, setRunningConfigFromProviderConfig, userToken, uiLanguage]);
+  }, [buildProviderConfig, isStreamingRef, piAgentSwitchPromiseRef, piRunningConfigRef, piSessionIdRef, restartCurrentPiSession, setRunningConfigFromProviderConfig, userToken, uiLanguage]);
 
   useEffect(() => {
-    if (!isStreaming && pendingPresetRef.current) {
-      const preset = pendingPresetRef.current;
-      pendingPresetRef.current = null;
-      handlePiRestart(preset);
+    if (!isStreaming && pendingAgentRef.current) {
+      const agent = pendingAgentRef.current;
+      pendingAgentRef.current = null;
+      handlePiRestart(agent);
     }
   }, [handlePiRestart, isStreaming]);
 
@@ -642,7 +642,7 @@ export function usePiSessionLifecycle({
     canChat,
     disabledReason,
     handlePiRestart,
-    hasPresets,
+    hasAgents,
     hasValidModel,
     needsConnectionRepair,
     restartCurrentPiSession,

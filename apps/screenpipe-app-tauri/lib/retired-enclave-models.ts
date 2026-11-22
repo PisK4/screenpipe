@@ -6,8 +6,8 @@ export function isRetiredEnclaveModel(model: string | null | undefined): boolean
     model?.trim().toLowerCase().split("@")[0] ?? "",
   );
 }
-export function isRetiredHostedPreset(preset: { provider?: string | null; model?: string | null }): boolean {
-  return ["screenpipe", "screenpipe-cloud", "pi"].includes(preset.provider ?? "")
-    && isRetiredEnclaveModel(preset.model);
+export function isRetiredHostedAgent(agent: { provider?: string | null; model?: string | null }): boolean {
+  return ["screenpipe", "screenpipe-cloud", "pi"].includes(agent.provider ?? "")
+    && isRetiredEnclaveModel(agent.model);
 }
 export const RETIRED_ENCLAVE_MESSAGE = "This confidential AI model is no longer available. Choose another AI model to continue. Your request has not been sent to a different provider.";

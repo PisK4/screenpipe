@@ -8,7 +8,7 @@
  * Pre-fix: `sendPiMessage` appended the user bubble and flipped
  * `isLoading` ~130 lines in, behind an unbounded preflight — Pi
  * auto-start (including a 5s ChatGPT token pre-check and `piStart`), a
- * pending preset switch, and the interrupt of any active turn. The Home
+ * pending agent switch, and the interrupt of any active turn. The Home
  * card grid is rendered only while `!isLoading`, so during that window
  * the grid sat there completely unchanged: clicking a card produced no
  * visible reaction at all. Measured on a live dev build: the prompt was
@@ -95,7 +95,7 @@ describe("chat send gives feedback in the same frame", () => {
     const lines = readFileSync(TRANSPORT, "utf8").split("\n");
     const fnStart = lines.findIndex((l) => l.includes("async function sendPiMessage"));
     const firstAwait = lines.findIndex(
-      (l, i) => i > fnStart && l.includes("await awaitPendingPiPresetSwitch"),
+      (l, i) => i > fnStart && l.includes("await awaitPendingPiAgentSwitch"),
     );
     const preAwait = lines.slice(fnStart, firstAwait).join("\n");
 
@@ -122,7 +122,7 @@ function showsSummaryCards(state: {
   activePipeExecution: boolean;
   isLoading: boolean;
   isStreaming: boolean;
-  hasPresets: boolean;
+  hasAgents: boolean;
   hasValidModel: boolean;
 }): boolean {
   return (
@@ -131,7 +131,7 @@ function showsSummaryCards(state: {
     !state.activePipeExecution &&
     !state.isLoading &&
     !state.isStreaming &&
-    state.hasPresets &&
+    state.hasAgents &&
     state.hasValidModel
   );
 }
@@ -143,7 +143,7 @@ describe("home card grid yields to the active turn", () => {
     activePipeExecution: false,
     isLoading: false,
     isStreaming: false,
-    hasPresets: true,
+    hasAgents: true,
     hasValidModel: true,
   };
 

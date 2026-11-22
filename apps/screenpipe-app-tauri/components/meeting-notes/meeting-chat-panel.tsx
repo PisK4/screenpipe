@@ -37,14 +37,14 @@ import { ArrowUp, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { MessageContent } from "@/components/chat/standalone/message-content";
-import { AIPresetsSelector } from "@/components/rewind/ai-presets-selector";
+import { AgentsSelector } from "@/components/rewind/agents-selector";
 import {
   AcpConfigSelector,
   type AcpConfigDefaultChange,
 } from "@/components/chat/standalone/acp-config-selector";
 import { createScreenpipeUrlTransform } from "@/components/markdown";
 import type { Message } from "@/lib/chat/types";
-import type { AIPreset } from "@/lib/utils/tauri";
+import type { AIAgent } from "@/lib/utils/tauri";
 import { isHostedScreenpipeProvider } from "@/lib/chat/provider-errors";
 import { cn } from "@/lib/utils";
 import {
@@ -89,8 +89,8 @@ export interface MeetingChatPanelProps {
   onStop: () => void;
   onRetry: () => void;
   onClose: () => void;
-  activePreset: AIPreset | null;
-  onPresetSelect: (preset: AIPreset) => void;
+  activeAgent: AIAgent | null;
+  onAgentSelect: (agent: AIAgent) => void;
   onAcpConfigDefault: (change: AcpConfigDefaultChange) => void;
   /** `summarize this` runs the existing summary path, not a chat turn. */
   onRunSummary: () => void;
@@ -140,8 +140,8 @@ export function MeetingChatPanel({
   onStop,
   onRetry,
   onClose,
-  activePreset,
-  onPresetSelect,
+  activeAgent,
+  onAgentSelect,
   onAcpConfigDefault,
   onRunSummary,
   citationWindow,
@@ -164,7 +164,7 @@ export function MeetingChatPanel({
     () => resolveMeetingChatSuggestions(conditions, hasThread),
     [conditions, hasThread],
   );
-  const isAcp = activePreset?.provider === "acp";
+  const isAcp = activeAgent?.provider === "acp";
   const contextSource =
     conditions.transcriptTurnCount > 0 && conditions.hasWrittenContext
       ? "transcript + notes"
@@ -410,12 +410,12 @@ export function MeetingChatPanel({
       </div>
 
       <div className="shrink-0 border-t border-border px-3 pb-2">
-        {isHostedScreenpipeProvider(activePreset?.provider) && (
+        {isHostedScreenpipeProvider(activeAgent?.provider) && (
           <p
             role="alert"
             className="border-b border-border py-2 text-[11px] text-destructive"
           >
-            {ui("Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.")}
+            {ui("Screenpipe Cloud is no longer available. Select an AI connection to repair this agent.")}
           </p>
         )}
         {/* Case 5 in the spec's layout section: scope is stated, not selectable. */}
@@ -442,14 +442,14 @@ export function MeetingChatPanel({
             data-testid="meeting-chat-model-controls"
             className="flex min-w-0 items-center gap-1"
           >
-            <AIPresetsSelector
+            <AgentsSelector
               compact
               showModelOnly
               providerIconOnly={isAcp}
               triggerAriaLabel="model for this meeting chat"
-              controlledPresetId={activePreset?.id ?? null}
-              onControlledSelect={(preset) => {
-                if (preset) onPresetSelect(preset);
+              controlledAgentId={activeAgent?.id ?? null}
+              onControlledSelect={(agent) => {
+                if (agent) onAgentSelect(agent);
               }}
               containerClassName={cn(
                 "shrink-0 gap-0",
@@ -463,8 +463,8 @@ export function MeetingChatPanel({
             {isAcp && (
               <AcpConfigSelector
                 sessionId={null}
-                agentId={activePreset.acpAgent?.id}
-                activePreset={activePreset}
+                agentId={activeAgent.acpAgent?.id}
+                activeAgent={activeAgent}
                 onPersistDefault={onAcpConfigDefault}
               />
             )}

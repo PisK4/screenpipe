@@ -1230,7 +1230,7 @@ impl SCServer {
                     .with_state(pipe_stream_hub),
             );
 
-            // Plain chat, no pipe: served locally using the user's own AI preset
+            // Plain chat, no pipe: served locally using the user's own AI agent
             // so clients can stream without going through the hosted gateway.
             router.merge(
                 Router::new()

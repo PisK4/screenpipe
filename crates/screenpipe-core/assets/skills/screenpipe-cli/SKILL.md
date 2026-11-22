@@ -131,7 +131,7 @@ cd "$(mktemp -d)" && ${SCREENPIPE_CLI:-bun x screenpipe@latest} pipe run <name> 
 cd "$(mktemp -d)" && ${SCREENPIPE_CLI:-bun x screenpipe@latest} pipe logs <name>             # View execution logs
 cd "$(mktemp -d)" && ${SCREENPIPE_CLI:-bun x screenpipe@latest} pipe install <url-or-abs-path>  # Install from GitHub or an absolute local path
 cd "$(mktemp -d)" && ${SCREENPIPE_CLI:-bun x screenpipe@latest} pipe delete <name>           # Delete a pipe
-cd "$(mktemp -d)" && ${SCREENPIPE_CLI:-bun x screenpipe@latest} pipe models list             # View AI model presets
+cd "$(mktemp -d)" && ${SCREENPIPE_CLI:-bun x screenpipe@latest} pipe agents list             # View agents
 ```
 
 ### Creating a Pipe
@@ -142,7 +142,7 @@ Create `~/.screenpipe/pipes/<name>/pipe.md` with YAML frontmatter + prompt:
 ---
 schedule: every 30m
 enabled: true
-preset: ["Primary", "Fallback"]
+ai_agent: ["Primary", "Fallback"]
 ---
 
 Your prompt instructions here. The AI agent executes this on schedule.
@@ -165,7 +165,7 @@ Your prompt instructions here. The AI agent executes this on schedule.
 ---
 schedule: at 2026-04-29T17:00:00-07:00
 enabled: true
-preset: auto
+ai_agent: auto
 ---
 
 Check Gmail for a reply from Mark about the HIPAA evidence pack.
@@ -176,7 +176,7 @@ Resolve "in 2 days" / "tomorrow 5pm" / "next Monday" against the user's local ti
 
 When fired, the pipe auto-disables itself — `enabled: false` is set in the local-overrides file. The pipe.md stays on disk as history. Users see upcoming one-offs in the chat sidebar's "upcoming" section with a countdown ("in 2d 4h"). To cancel before fire time: `pipe disable <name>`. To re-run after firing: `pipe enable <name>` then `pipe run <name>` (or set a new `at <iso>`).
 
-**Config fields**: `schedule`, `enabled` (bool), `preset` (string or array — e.g. `"Oai"` or `["Primary", "Fallback"]`), `history` (bool — include previous output as context)
+**Config fields**: `schedule`, `enabled` (bool), `agent` (string or array — e.g. `"Oai"` or `["Primary", "Fallback"]`), `history` (bool — include previous output as context)
 
 Screenpipe prepends a context header with time range, timezone, OS, and API URL before each execution. No template variables needed.
 

@@ -15,7 +15,7 @@ import {
   ComposerEffortSlider,
   isEffortOption,
 } from "@/components/chat/standalone/composer-effort-slider";
-import { commands, type AIPreset } from "@/lib/utils/tauri";
+import { commands, type AIAgent } from "@/lib/utils/tauri";
 import {
   dedupedModes,
   findAcpModeOption,
@@ -25,7 +25,7 @@ import {
   useAcpSessionConfig,
   type AcpConfigOption,
 } from "@/lib/stores/acp-session-config";
-import { acpAdapterInfo } from "@/lib/utils/preset-appearance";
+import { acpAdapterInfo } from "@/lib/utils/agent-appearance";
 import { cn } from "@/lib/utils";
 import { compactModelLabel } from "@/lib/utils/model-label";
 import { useGT } from "gt-react";
@@ -33,7 +33,7 @@ import { useGT } from "gt-react";
 
 // A live-session command fails this way before the first prompt spawns the ACP
 // runtime. That's expected on a fresh chat — the choice is persisted to the
-// preset and applied when the session starts — so it must not surface an error.
+// agent and applied when the session starts — so it must not surface an error.
 function isAgentNotRunning(message: string): boolean {
   const lower = message.toLowerCase();
   return (
@@ -44,7 +44,7 @@ function isAgentNotRunning(message: string): boolean {
   );
 }
 
-/** A single config change to persist onto the active preset's ACP defaults, so
+/** A single config change to persist onto the active agent's ACP defaults, so
  *  it is applied on the next session/new (apply_session_defaults). */
 export type AcpConfigDefaultChange =
   | { optionId: string; value: string; approvalMode?: "ask" | "allow-all" }
@@ -121,21 +121,21 @@ export function acpConfigValueLabel(
 export function AcpConfigSelector({
   sessionId,
   agentId,
-  activePreset,
+  activeAgent,
   onPersistDefault,
   onReauthenticate,
   hideModeControl = false,
 }: {
   sessionId: string | null | undefined;
-  /** The preset's ACP adapter id, used to fall back to the session-agnostic
+  /** The agent's ACP adapter id, used to fall back to the session-agnostic
    *  advertisement cache so the composer shows the agent's choices right away
-   *  (matching the preset editor) instead of waiting for a live event. */
+   *  (matching the agent editor) instead of waiting for a live event. */
   agentId?: string | null;
-  /** The active ACP preset. Its `acpAgent.config`/`modeId` hold the user's
+  /** The active ACP agent. Its `acpAgent.config`/`modeId` hold the user's
    *  chosen defaults, which win over the adapter's advertised default before a
    *  live session exists (a fresh chat with no message yet). */
-  activePreset?: AIPreset | null;
-  /** Persist a chosen value onto the active preset's ACP defaults, so it is
+  activeAgent?: AIAgent | null;
+  /** Persist a chosen value onto the active agent's ACP defaults, so it is
    *  applied on the next session start even before the first message. */
   onPersistDefault?: (change: AcpConfigDefaultChange) => void;
   /** Sign the agent out and respawn so the sign-in card returns. */
@@ -154,16 +154,16 @@ export function AcpConfigSelector({
     agentId ? state.byAgent[agentId] : undefined,
   );
   // Prefer the live session advertisement; fall back to the per-adapter cache
-  // (same source the preset editor uses) until the live event arrives, so the
+  // (same source the agent editor uses) until the live event arrives, so the
   // agent's models/modes never briefly disappear on a fresh or reopened chat.
   const liveHasChoices =
     !!live && ((live.options?.length ?? 0) > 0 || !!live.modes);
   const config = liveHasChoices ? live : (cached ?? live);
   // Before a live session exists (fresh chat, no message yet), the user's saved
-  // preset defaults are the chosen values and win over the adapter's advertised
+  // agent defaults are the chosen values and win over the adapter's advertised
   // default. Once a session is live, trust its current values instead.
-  const presetConfig = activePreset?.acpAgent?.config ?? {};
-  const presetModeId = activePreset?.acpAgent?.modeId ?? null;
+  const agentConfig = activeAgent?.acpAgent?.config ?? {};
+  const agentModeId = activeAgent?.acpAgent?.modeId ?? null;
   const [pendingId, setPendingId] = useState<string | null>(null);
   // An effort step being applied to the live session. The adapter confirms it
   // a round trip later; until then the dial shows it, or after a drag the
@@ -199,16 +199,16 @@ export function AcpConfigSelector({
     hideModeControl && hasAcpPermissionModes(config)
       ? null
       : dedupedModes(config);
-  // Live session wins once it exists; before that the saved preset default is
+  // Live session wins once it exists; before that the saved agent default is
   // the chosen value. Shared by the trigger label and the selects so the button
   // can never name a different model than the dropdown has selected.
   const selectedValue = (option: AcpConfigOption) =>
     liveHasChoices
       ? String(option.currentValue ?? "")
-      : (presetConfig[option.id] ?? String(option.currentValue ?? ""));
+      : (agentConfig[option.id] ?? String(option.currentValue ?? ""));
   const selectedModeId = liveHasChoices
     ? modes?.currentModeId
-    : (presetModeId ?? modes?.currentModeId);
+    : (agentModeId ?? modes?.currentModeId);
   // Name the active model on the trigger — a bare "config" hides the one thing
   // people check before sending. Falls back to the mode when an adapter
   // advertises no selects at all.
@@ -225,10 +225,10 @@ export function AcpConfigSelector({
     ? selectedValue(visibleModeOption)
     : "";
   // A fresh device has no prior localStorage advertisement cache. Keep the
-  // same text-first composer shape by using the saved preset value, then the
+  // same text-first composer shape by using the saved agent value, then the
   // adapter name, until the live adapter advertises its full model list.
   const fallbackLabel =
-    compactModelLabel(presetConfig.model ?? "") ||
+    compactModelLabel(agentConfig.model ?? "") ||
     (agentId ? acpAdapterInfo(agentId).name : "config");
   const triggerLabel =
     (modelOption && acpConfigValueLabel(modelOption, modelValue)) ||
@@ -263,10 +263,10 @@ export function AcpConfigSelector({
     }
   };
 
-  // Persist the choice to the preset (source of truth, applied on the next
+  // Persist the choice to the agent (source of truth, applied on the next
   // session start), then apply it to the live session too. A "not running"
   // failure means there's no session yet — expected on a fresh chat, so it's
-  // swallowed; the preset default carries the choice into the session.
+  // swallowed; the agent default carries the choice into the session.
   const applyChange = (
     key: string,
     persist: AcpConfigDefaultChange,
@@ -392,8 +392,8 @@ export function AcpConfigSelector({
               checked={
                 liveHasChoices
                   ? option.currentValue === true
-                  : presetConfig[option.id] !== undefined
-                    ? presetConfig[option.id] === "true"
+                  : agentConfig[option.id] !== undefined
+                    ? agentConfig[option.id] === "true"
                     : option.currentValue === true
               }
               disabled={pendingId === option.id}

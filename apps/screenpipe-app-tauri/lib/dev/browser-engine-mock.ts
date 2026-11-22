@@ -5,12 +5,12 @@
 import type { IntegrationInfo } from "@/components/settings/connections-section";
 
 const mockOnboardingTasks = new Map([
-  ["digital-clone", { enabled: false, preset: [] as string[] }],
-  ["daily-email-summary", { enabled: false, preset: [] as string[] }],
-  ["speaker-reconciliation", { enabled: false, preset: [] as string[] }],
+  ["digital-clone", { enabled: false, ai_agent: [] as string[] }],
+  ["daily-email-summary", { enabled: false, ai_agent: [] as string[] }],
+  ["speaker-reconciliation", { enabled: false, ai_agent: [] as string[] }],
 ]);
 let mockLearningEnabled = false;
-let mockLearningPreset: string[] = [];
+let mockLearningAiAgent: string[] = [];
 
 export type BrowserDevScenario = "ready" | "empty" | "backend-error";
 
@@ -60,7 +60,7 @@ let mockCloudAgentConfig: MockCloudAgentConfig = {
 };
 let mockPipeAgent = "cloud-agent";
 let mockPipeHistory = false;
-let mockPipePreset: string | string[] | null = null;
+let mockPipeAiAgent: string | string[] | null = null;
 let mockPipeRunIn: { mode: "existing_chat"; chat_id: string } | null = null;
 
 function mockCloudProviderStatuses() {
@@ -92,7 +92,7 @@ function mockDailyRecapPipe() {
       enabled: true,
       agent: mockPipeAgent,
       model: "default",
-      preset: mockPipePreset,
+      ai_agent: mockPipeAiAgent,
       cloud_agent:
         mockPipeAgent === "cloud-agent" ? mockCloudAgentConfig : null,
       connections: [],
@@ -222,11 +222,11 @@ export function mockLocalApiResponse(
   }
   if (url.pathname === "/export") return Response.json({error:"Video export requires the desktop engine and recorded media."},{status:409});
   if (url.pathname === "/pipes/skill-learning") {
-    return Response.json({ data: { name: "skill-learning", config: { enabled: mockLearningEnabled, schedule: "every 6h", model: "auto", preset: mockLearningPreset, agent: "pi" } } });
+    return Response.json({ data: { name: "skill-learning", config: { enabled: mockLearningEnabled, schedule: "every 6h", model: "auto", ai_agent: mockLearningAiAgent, agent: "pi" } } });
   }
   if (url.pathname === "/pipes/skill-learning/config" && method === "POST") {
     const body = parseJsonBody(init);
-    mockLearningPreset = Array.isArray(body.preset) ? body.preset as string[] : [];
+    mockLearningAiAgent = Array.isArray(body.ai_agent) ? body.ai_agent as string[] : [];
     return Response.json({ success: true });
   }
   if (url.pathname === "/pipes/skill-learning/enable" && method === "POST") {
@@ -239,7 +239,7 @@ export function mockLocalApiResponse(
     if (method === "POST") {
       const body = parseJsonBody(init);
       if (onboardingMatch[2] === "enable") task.enabled = body.enabled === true;
-      if (onboardingMatch[2] === "config") task.preset = Array.isArray(body.preset) ? body.preset as string[] : [];
+      if (onboardingMatch[2] === "config") task.ai_agent = Array.isArray(body.ai_agent) ? body.ai_agent as string[] : [];
       return Response.json({ success: true });
     }
     return Response.json({ data: { name: onboardingMatch[1], config: { ...task, agent: "pi" } } });
@@ -458,7 +458,7 @@ export function mockLocalApiResponse(
   }
   if (url.pathname === "/pipes/daily-recap/config" && method === "POST") {
     const body = parseJsonBody(init);
-    if ("preset" in body) mockPipePreset = body.preset as typeof mockPipePreset;
+    if ("ai_agent" in body) mockPipeAiAgent = body.ai_agent as typeof mockPipeAiAgent;
     if (typeof body.agent === "string") mockPipeAgent = body.agent;
     if (body.cloud_agent && typeof body.cloud_agent === "object") {
       mockCloudAgentConfig = body.cloud_agent as MockCloudAgentConfig;

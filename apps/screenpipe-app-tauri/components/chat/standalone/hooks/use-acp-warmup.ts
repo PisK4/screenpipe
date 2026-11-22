@@ -4,7 +4,7 @@
 
 import { useEffect, useRef } from "react";
 import { commands } from "@/lib/utils/tauri";
-import type { AIPreset, PiInfo } from "@/lib/utils/tauri";
+import type { AIAgent, PiInfo } from "@/lib/utils/tauri";
 import type { ResolvedPiProviderConfig } from "@/components/chat/standalone/hooks/use-pi-session-lifecycle";
 
 // A new conversation (or remounted chat view) is not consent to reopen a
@@ -26,7 +26,7 @@ const pendingOrFailedWarmups = new Set<string>();
  * the user is still typing. The sign-in card then appears while the composer is
  * still empty, and a message sent afterwards goes to an agent that is already
  * up. Nothing about the send path changes — it keeps its own auto-start for
- * the cases warmup could not cover (a crash, a preset edited mid-turn).
+ * the cases warmup could not cover (a crash, an agent edited mid-turn).
  *
  * Deliberately quiet: warmup owns no error UI. Auth problems surface through
  * the existing `acp_auth_error` card, and anything else is left for the send
@@ -38,7 +38,7 @@ const pendingOrFailedWarmups = new Set<string>();
  */
 export function useAcpWarmup({
   enabled,
-  activePreset,
+  activeAgent,
   piInfo,
   piStartInFlightRef,
   piSessionIdRef,
@@ -52,25 +52,25 @@ export function useAcpWarmup({
 }: {
   /** False while the rollout flag is off, or before settings have loaded. */
   enabled: boolean;
-  activePreset: AIPreset | null | undefined;
+  activeAgent: AIAgent | null | undefined;
   piInfo: PiInfo | null;
   piStartInFlightRef: React.MutableRefObject<boolean>;
   piSessionIdRef: React.MutableRefObject<string>;
   piProjectDirForSession: (sessionId: string) => Promise<string>;
-  buildProviderConfig: (preset: AIPreset) => ResolvedPiProviderConfig | null;
+  buildProviderConfig: (agent: AIAgent) => ResolvedPiProviderConfig | null;
   userToken: string | null | undefined;
   setPiInfo: (info: PiInfo | null) => void;
   setPiStarting: (starting: boolean) => void;
   setRunningConfigFromProviderConfig: (config: ResolvedPiProviderConfig) => void;
   syncThinkingLevelAfterStart: (sessionId: string) => void;
 }) {
-  // One attempt per agent+preset pair. A failed warmup must not retry on every
+  // One attempt per agent+agent pair. A failed warmup must not retry on every
   // render — the send path is the retry, and it reports what went wrong.
   const attemptedRef = useRef<string | null>(null);
 
-  const provider = activePreset?.provider;
-  const presetId = activePreset?.id;
-  const agentId = activePreset?.acpAgent?.id;
+  const provider = activeAgent?.provider;
+  const agentId = activeAgent?.id;
+  const acpAgentId = activeAgent?.acpAgent?.id;
   const sessionId = piSessionIdRef.current;
   const runningForSessionRef = useRef(false);
   runningForSessionRef.current = Boolean(
@@ -79,18 +79,18 @@ export function useAcpWarmup({
 
   useEffect(() => {
     if (!enabled) return;
-    if (provider !== "acp" || !presetId || !agentId) return;
+    if (provider !== "acp" || !agentId || !acpAgentId) return;
     // Already up, or the send path is mid-start — either way, leave it alone.
     if (runningForSessionRef.current || piStartInFlightRef.current) return;
 
-    const key = `${sessionId}:${presetId}:${agentId}`;
+    const key = `${sessionId}:${agentId}:${acpAgentId}`;
     if (attemptedRef.current === key) return;
-    const agentKey = JSON.stringify([presetId, agentId]);
+    const agentKey = JSON.stringify([agentId, acpAgentId]);
     if (pendingOrFailedWarmups.has(agentKey)) return;
     attemptedRef.current = key;
 
-    const preset = activePreset;
-    if (!preset) return;
+    const agent = activeAgent;
+    if (!agent) return;
     pendingOrFailedWarmups.add(agentKey);
 
     let cancelled = false;
@@ -99,7 +99,7 @@ export function useAcpWarmup({
 
     void (async () => {
       try {
-        const providerConfig = buildProviderConfig(preset);
+        const providerConfig = buildProviderConfig(agent);
         if (!providerConfig) return;
         const dir = await piProjectDirForSession(sessionId);
         const result = await commands.piStart(
@@ -136,12 +136,12 @@ export function useAcpWarmup({
       piStartInFlightRef.current = false;
       setPiStarting(false);
     };
-    // `activePreset` identity churns; the session/id/provider/agent tuple is
+    // `activeAgent` identity churns; the session/id/provider/agent tuple is
     // what actually decides whether a different runtime needs warming. Do not
     // depend on `piInfo.running`: the process becomes alive before ACP finishes
     // its handshake, and treating that poll result as effect cleanup releases
     // the start guard while the original `piStart` call is still pending.
-  }, [enabled, provider, presetId, agentId, sessionId]);
+  }, [enabled, provider, agentId, acpAgentId, sessionId]);
 
   // Selecting a different agent makes a previous failure irrelevant.
   useEffect(() => {

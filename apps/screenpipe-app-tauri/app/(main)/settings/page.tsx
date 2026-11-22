@@ -35,7 +35,7 @@ import {
 } from "@/lib/settings-sections";
 import { AccountSection, searchIndex as accountSearchIndex } from "@/components/settings/account-section";
 import ShortcutSection, { searchIndex as shortcutsSearchIndex } from "@/components/settings/shortcut-section";
-import { AIPresets, searchIndex as aiSearchIndex } from "@/components/settings/ai-presets";
+import { AIAgents, searchIndex as aiSearchIndex } from "@/components/settings/agents";
 import { AISettings, searchIndex as aiSettingsSearchIndex } from "@/components/settings/ai-settings";
 import {
   RecordingSettings,
@@ -154,7 +154,7 @@ function SettingsContent() {
   //
   //   * Account was 15th of 16 while ranking 5th on demand, and it is the only
   //     surface where a subscription starts. Its group now sits above App.
-  //   * "AI Presets" / "AI Settings" read as synonyms and drove ~3.8k round
+  //   * "AI Agents" / "AI Settings" read as synonyms and drove ~3.8k round
   //     trips a month between the two pages. They are now "Models & keys" and
   //     "AI features", which say what is on each page. Same for Storage/Usage,
   //     where "Usage" was widely read as disk usage rather than AI credits.
@@ -300,7 +300,7 @@ function SettingsContent() {
     switch (section) {
       case "general":       return <GeneralSettings />;
       case "display":       return <DisplaySection />;
-      case "ai":            return <AIPresets />;
+      case "ai":            return <AIAgents />;
       case "ai-settings":   return <AISettings />;
       case "activities":    return <ActivitiesSettings />;
       case "account":       return <AccountSection />;

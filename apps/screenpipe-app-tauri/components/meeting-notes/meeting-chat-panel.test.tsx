@@ -13,32 +13,32 @@ import {
 import { type MeetingChatConditions } from "./meeting-chat-state";
 import type { MeetingSummaryExecution } from "./meeting-summary-lifecycle";
 import { MeetingContextToggle, useMeetingContextFocus } from "./meeting-workspace";
-import type { AIPreset } from "@/lib/utils/tauri";
+import type { AIAgent } from "@/lib/utils/tauri";
 
-const secondPreset = {
+const secondAgent = {
   id: "fast meeting model",
   provider: "custom",
   url: "http://127.0.0.1:1/v1",
   model: "fast-local",
-} as AIPreset;
+} as AIAgent;
 
-vi.mock("@/components/rewind/ai-presets-selector", () => ({
-  AIPresetsSelector: ({
-    controlledPresetId,
+vi.mock("@/components/rewind/agents-selector", () => ({
+  AgentsSelector: ({
+    controlledAgentId,
     onControlledSelect,
     providerIconOnly,
   }: {
-    controlledPresetId: string | null;
-    onControlledSelect: (preset: AIPreset) => void;
+    controlledAgentId: string | null;
+    onControlledSelect: (agent: AIAgent) => void;
     providerIconOnly: boolean;
   }) => (
     <button
       type="button"
-      data-testid="meeting-chat-preset-selector"
+      data-testid="meeting-chat-agent-selector"
       data-provider-icon-only={String(providerIconOnly)}
-      onClick={() => onControlledSelect(secondPreset)}
+      onClick={() => onControlledSelect(secondAgent)}
     >
-      {controlledPresetId ?? "select model"}
+      {controlledAgentId ?? "select model"}
     </button>
   ),
 }));
@@ -49,12 +49,12 @@ vi.mock("@/components/chat/standalone/acp-config-selector", () => ({
 
 const execution: MeetingSummaryExecution = { id: 1, status: "running" };
 
-const activePreset = {
+const activeAgent = {
   id: "meeting model",
   provider: "custom",
   url: "http://127.0.0.1:2/v1",
   model: "meeting-local",
-} as AIPreset;
+} as AIAgent;
 
 const conditions = (
   overrides: Partial<MeetingChatConditions> = {},
@@ -66,7 +66,7 @@ const conditions = (
   refreshingAfterRetranscription: false,
   transcriptTurnCount: 12,
   hasWrittenContext: false,
-  hasPreset: true,
+  hasAgent: true,
   turnInFlight: false,
   ...overrides,
 });
@@ -86,8 +86,8 @@ function panelProps(
     onStop: vi.fn(),
     onRetry: vi.fn(),
     onClose: vi.fn(),
-    activePreset,
-    onPresetSelect: vi.fn(),
+    activeAgent,
+    onAgentSelect: vi.fn(),
     onAcpConfigDefault: vi.fn(),
     onRunSummary: vi.fn(),
     citationWindow: {
@@ -309,8 +309,8 @@ describe("meeting chat panel", () => {
           onStop={vi.fn()}
           onRetry={vi.fn()}
           onClose={vi.fn()}
-          activePreset={activePreset}
-          onPresetSelect={vi.fn()}
+          activeAgent={activeAgent}
+          onAgentSelect={vi.fn()}
           onAcpConfigDefault={vi.fn()}
           onRunSummary={vi.fn()}
           citationWindow={null}
@@ -338,13 +338,13 @@ describe("meeting chat panel", () => {
   });
 
   it("case 71/72: names why it is unavailable rather than going quiet", () => {
-    const noPreset = setup({ conditions: conditions({ hasPreset: false }) });
+    const noAgent = setup({ conditions: conditions({ hasAgent: false }) });
     expect(screen.getByTestId("meeting-chat-input")).toHaveAttribute(
       "placeholder",
       "Set up AI in settings",
     );
     expect(screen.getByTestId("meeting-chat-input")).toBeDisabled();
-    noPreset.unmount();
+    noAgent.unmount();
   });
 
   it("case 11: a meeting with nothing in it says so", () => {
@@ -503,34 +503,34 @@ describe("meeting chat panel", () => {
 
   it("keeps the selected model visible and lets this chat change it", () => {
     const { props } = setup();
-    expect(screen.getByTestId("meeting-chat-preset-selector")).toHaveTextContent(
+    expect(screen.getByTestId("meeting-chat-agent-selector")).toHaveTextContent(
       "meeting model",
     );
-    fireEvent.click(screen.getByTestId("meeting-chat-preset-selector"));
-    expect(props.onPresetSelect).toHaveBeenCalledWith(secondPreset);
+    fireEvent.click(screen.getByTestId("meeting-chat-agent-selector"));
+    expect(props.onAgentSelect).toHaveBeenCalledWith(secondAgent);
   });
 
-  it("shows a repair notice and keeps reselect available for a legacy hosted preset", () => {
+  it("shows a repair notice and keeps reselect available for a legacy hosted agent", () => {
     const { props } = setup({
-      activePreset: {
-        ...activePreset,
+      activeAgent: {
+        ...activeAgent,
         provider: "screenpipe-cloud",
         model: "auto",
       },
     });
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Screenpipe Cloud is no longer available. Select an AI connection to repair this preset.",
+      "Screenpipe Cloud is no longer available. Select an AI connection to repair this agent.",
     );
     expect(screen.queryByText(/login required/i)).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByTestId("meeting-chat-preset-selector"));
-    expect(props.onPresetSelect).toHaveBeenCalledWith(secondPreset);
+    fireEvent.click(screen.getByTestId("meeting-chat-agent-selector"));
+    expect(props.onAgentSelect).toHaveBeenCalledWith(secondAgent);
   });
 
-  it("keeps an actionable reselect control when no preset resolves", () => {
+  it("keeps an actionable reselect control when no agent resolves", () => {
     const { props } = setup({
-      activePreset: null,
-      conditions: conditions({ hasPreset: false }),
+      activeAgent: null,
+      conditions: conditions({ hasAgent: false }),
     });
     expect(screen.getByTestId("meeting-chat-input")).toBeDisabled();
     expect(screen.getByTestId("meeting-chat-input")).toHaveAttribute(
@@ -538,20 +538,20 @@ describe("meeting chat panel", () => {
       "Set up AI in settings",
     );
 
-    fireEvent.click(screen.getByTestId("meeting-chat-preset-selector"));
-    expect(props.onPresetSelect).toHaveBeenCalledWith(secondPreset);
+    fireEvent.click(screen.getByTestId("meeting-chat-agent-selector"));
+    expect(props.onAgentSelect).toHaveBeenCalledWith(secondAgent);
   });
 
-  it("shows the adapter's concrete model control for ACP presets", () => {
+  it("shows the adapter's concrete model control for ACP agents", () => {
     setup({
-      activePreset: {
-        ...activePreset,
+      activeAgent: {
+        ...activeAgent,
         provider: "acp",
         acpAgent: { id: "claude-acp" },
       },
     });
     expect(screen.getByText("agent model")).toBeInTheDocument();
-    expect(screen.getByTestId("meeting-chat-preset-selector")).toHaveAttribute(
+    expect(screen.getByTestId("meeting-chat-agent-selector")).toHaveAttribute(
       "data-provider-icon-only",
       "true",
     );

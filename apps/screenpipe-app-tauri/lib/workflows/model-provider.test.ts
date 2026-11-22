@@ -1,7 +1,7 @@
 // screenpipe — AI that knows everything you've seen, said, or heard
 // https://screenpipe.com
 import { beforeEach, expect, it, vi } from "vitest";
-import type { AIConnection, AIPreset, PiProviderConfig } from "@/lib/utils/tauri";
+import type { AIConnection, AIAgent, PiProviderConfig } from "@/lib/utils/tauri";
 const store = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock("@/lib/hooks/use-settings", () => ({ getStore: async () => store }));
 import { resolveWorkflowProvider } from "./model-provider";
@@ -29,17 +29,17 @@ const custom = {
   prompt: "Prefer concise answers",
   maxContextChars: 64000,
   maxTokens: 2000,
-  defaultPreset: false,
-} as AIPreset;
+  defaultAgent: false,
+} as AIAgent;
 beforeEach(() => {
   store.get.mockResolvedValue({
-    aiPresets: [custom],
+    aiAgents: [custom],
     aiConnections: [clinicConnection],
   });
 });
 it("uses the exact saved endpoint and credentials while retaining workflow permissions", async () => {
   expect(
-    await resolveWorkflowProvider("preset:Clinic model", base),
+    await resolveWorkflowProvider("agent:Clinic model", base),
   ).toMatchObject({
     provider: "custom",
     model: "my-model",
@@ -52,10 +52,10 @@ it("uses the exact saved endpoint and credentials while retaining workflow permi
     backend: null,
   });
 });
-it("reads edited presets again for the next run", async () => {
-  await resolveWorkflowProvider("preset:Clinic model", base);
+it("reads edited agents again for the next run", async () => {
+  await resolveWorkflowProvider("agent:Clinic model", base);
   store.get.mockResolvedValue({
-    aiPresets: [{ ...custom, model: "new-model", apiKey: "" }],
+    aiAgents: [{ ...custom, model: "new-model", apiKey: "" }],
     aiConnections: [
       {
         ...clinicConnection,
@@ -68,32 +68,32 @@ it("reads edited presets again for the next run", async () => {
     ],
   });
   expect(
-    await resolveWorkflowProvider("preset:Clinic model", base),
+    await resolveWorkflowProvider("agent:Clinic model", base),
   ).toMatchObject({ model: "new-model", apiKey: "new-fixture-key" });
 });
-it("does not use the chat default or cloud when the saved preset is deleted", async () => {
+it("does not use the chat default or cloud when the saved agent is deleted", async () => {
   store.get.mockResolvedValue({
-    aiPresets: [{ ...custom, id: "Other", defaultPreset: true }],
+    aiAgents: [{ ...custom, id: "Other", defaultAgent: true }],
   });
   await expect(
-    resolveWorkflowProvider("preset:Clinic model", base),
+    resolveWorkflowProvider("agent:Clinic model", base),
   ).rejects.toThrow("missing or unsupported");
 });
 it("rejects external agents instead of treating their name as a hosted model", async () => {
-  store.get.mockResolvedValue({ aiPresets: [{ ...custom, provider: "acp" }] });
+  store.get.mockResolvedValue({ aiAgents: [{ ...custom, provider: "acp" }] });
   await expect(
-    resolveWorkflowProvider("preset:Clinic model", base),
+    resolveWorkflowProvider("agent:Clinic model", base),
   ).rejects.toThrow("missing or unsupported");
 });
 
-it("accepts a bound preset even when the legacy provider is missing, null or unknown", async () => {
+it("accepts a bound agent even when the legacy provider is missing, null or unknown", async () => {
   for (const provider of [undefined, null, "future-provider"] as const) {
     store.get.mockResolvedValue({
-      aiPresets: [{ ...custom, provider }],
+      aiAgents: [{ ...custom, provider }],
       aiConnections: [clinicConnection],
     });
     expect(
-      await resolveWorkflowProvider("preset:Clinic model", base),
+      await resolveWorkflowProvider("agent:Clinic model", base),
     ).toMatchObject({
       provider: "custom",
       connectionId: "conn:Clinic model",
@@ -114,14 +114,14 @@ it("clears custom credentials when switching back to a built-in choice", async (
 
 it("rejects retired confidential choices while allowing the same model on a custom provider",async()=>{
  await expect(resolveWorkflowProvider("private",base)).rejects.toThrow("no longer available");
- store.get.mockResolvedValue({aiPresets:[{...custom,provider:"screenpipe-cloud",model:"glm-5.3-flash-reap50-iq3m"}],aiConnections:[clinicConnection]});
- await expect(resolveWorkflowProvider("preset:Clinic model",base)).rejects.toThrow("missing or unsupported");
+ store.get.mockResolvedValue({aiAgents:[{...custom,provider:"screenpipe-cloud",model:"glm-5.3-flash-reap50-iq3m"}],aiConnections:[clinicConnection]});
+ await expect(resolveWorkflowProvider("agent:Clinic model",base)).rejects.toThrow("missing or unsupported");
  store.get.mockResolvedValue({
-   aiPresets:[{...custom,model:"glm-5.3-flash-reap50-iq3m"}],
+   aiAgents:[{...custom,model:"glm-5.3-flash-reap50-iq3m"}],
    aiConnections:[{
      ...clinicConnection,
      models:[{id:"my-model",enabled:true},{id:"glm-5.3-flash-reap50-iq3m",enabled:true}],
    }],
  });
- expect(await resolveWorkflowProvider("preset:Clinic model",base)).toMatchObject({provider:"custom",model:"glm-5.3-flash-reap50-iq3m"});
+ expect(await resolveWorkflowProvider("agent:Clinic model",base)).toMatchObject({provider:"custom",model:"glm-5.3-flash-reap50-iq3m"});
 });

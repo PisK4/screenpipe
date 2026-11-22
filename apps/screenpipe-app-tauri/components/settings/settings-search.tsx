@@ -50,7 +50,7 @@ const SCORE_FUZZY_CAP = 0.6;
 
 /**
  * Searchable field descriptor. Each file that defines a settings section view
- * (regardless of naming — `*-section.tsx`, `*-settings.tsx`, `ai-presets.tsx`,
+ * (regardless of naming — `*-section.tsx`, `*-settings.tsx`, `agents.tsx`,
  * etc.) co-locates a `searchIndex` export listing its own user-visible fields.
  * The settings page (`app/settings/page.tsx`) imports those exports and merges
  * them into one flat list via `ALL_SETTINGS_FIELDS`.

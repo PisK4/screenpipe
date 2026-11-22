@@ -49,7 +49,7 @@ export const ValidatedInput = React.forwardRef<HTMLInputElement, ValidatedInputP
     const generatedId = useId();
     const inputId = props.id || `validated-input-${generatedId}`;
 
-    // Sync external value changes (e.g. an auto-generated preset name or a
+    // Sync external value changes (e.g. an auto-generated agent name or a
     // provider switch rewriting the URL) into the field. Never while the
     // user is focused in it: their keystrokes reach the parent through a
     // debounce, so the prop can briefly lag what they typed.

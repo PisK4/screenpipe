@@ -6,7 +6,7 @@
  * Settings Navigation Test
  *
  * Covers TESTING.md sections:
- * - Section 10: AI presets & settings (settings survive restart, overlay mode switch)
+ * - Section 10: AI agents & settings (settings survive restart, overlay mode switch)
  * - Section 14: Windows-specific (COM, DPI)
  *
  * Verifies all settings sections load and render correctly.

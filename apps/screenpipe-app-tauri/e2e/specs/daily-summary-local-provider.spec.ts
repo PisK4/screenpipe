@@ -39,10 +39,10 @@ const enabled = process.env.SCREENPIPE_E2E_DESKTOP_LOCAL_AI === "true";
       fixture.setTextResponse(reply);
       fixture.setGatewayErrorResponse(null);
       await fixture.updateSettings({ enhancedAI: false });
-      await fixture.seedPresetScenario({
-        activePresetId: id,
-        presets: [{
-          id, connectionId, model, provider: "custom", defaultPreset: true,
+      await fixture.seedAgentScenario({
+        activeAgentId: id,
+        agents: [{
+          id, connectionId, model, provider: "custom", defaultAgent: true,
           url: "", apiKey: null, maxTokens: 2048, maxContextChars: 200_000, prompt: "",
         }],
         connections: [{

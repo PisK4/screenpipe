@@ -44,7 +44,7 @@ export function usePiSteeringTransport(
 ) {
   const ui = useGT();
   const {
-    activePreset,
+    activeAgent,
     beginQueuedAction,
     consumePendingAttachments,
     currentQueueSessionId,
@@ -204,8 +204,8 @@ export function usePiSteeringTransport(
       intent: "steer",
       turnIntentId: item.turnIntentId,
       timestamp: Date.now() + index,
-      model: activePreset?.model,
-      provider: activePreset?.provider,
+      model: activeAgent?.model,
+      provider: activeAgent?.provider,
     }));
     const labelMarkerIds = new Set(labelMarkers.map((marker) => marker.id));
 
@@ -241,8 +241,8 @@ export function usePiSteeringTransport(
         turnIntentId: latest.turnIntentId,
         steeredResponse: true,
         timestamp: Date.now(),
-        model: activePreset?.model,
-        provider: activePreset?.provider,
+        model: activeAgent?.model,
+        provider: activeAgent?.provider,
       };
       let nextRowsAfterAssistant: Message[] | null = null;
       setMessages((prev) => {
@@ -325,7 +325,7 @@ export function usePiSteeringTransport(
         // inject into the open assistant stream and do not echo a second user
         // message_start, so their accepted command is also the transition ack.
         piActiveStopRequestedRef.current = false;
-        if (activePreset?.provider === "acp") {
+        if (activeAgent?.provider === "acp") {
           clearPendingSteerTransportState(sessionId);
         }
       }

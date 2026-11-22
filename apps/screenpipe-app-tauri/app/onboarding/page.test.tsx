@@ -24,12 +24,12 @@ const mocks = vi.hoisted(() => ({
     async (_entries: import("@/lib/utils/tauri").BrowserLogEntry[]) => undefined,
   ),
   settings: {
-    aiPresets: [
+    aiAgents: [
       {
         id: "local",
         model: "local-test",
         provider: "native-ollama",
-        defaultPreset: true,
+        defaultAgent: true,
       },
     ],
     deviceTier: "low" as string | null | undefined,
@@ -294,7 +294,7 @@ describe("onboarding 本地首启流程", () => {
     const originalClone = {
       enabled: true,
       agent: "pi",
-      preset: ["my-existing-model"],
+      agent: ["my-existing-model"],
       custom: "keep this configuration",
     };
     const tasks = new Map<string, Record<string, unknown>>([

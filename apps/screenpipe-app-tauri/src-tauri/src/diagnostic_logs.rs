@@ -721,7 +721,7 @@ mod tests {
         tracing::subscriber::with_default(subscriber, || {
             crate::commands::write_browser_log(
                 "warn".into(),
-                "[settings] failed to apply AI preset policy; continuing credential verification: save policy settings timed out after 8000ms".into(),
+                "[settings] failed to apply AI agent policy; continuing credential verification: save policy settings timed out after 8000ms".into(),
             );
             tracing::info!("contact=private-person@example.com");
         });

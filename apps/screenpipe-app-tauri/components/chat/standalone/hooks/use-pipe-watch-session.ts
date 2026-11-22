@@ -12,7 +12,7 @@ import { pipeExecutionToConversation } from "@/lib/pipe-ndjson-to-chat";
 import { isTerminalPipeExecutionStatus } from "@/lib/pipe-execution-status";
 import { sessionRecordFromMeta, useChatStore } from "@/lib/stores/chat-store";
 import type { ChatConversation } from "@/lib/hooks/use-settings";
-import type { AIPreset } from "@/lib/utils/tauri";
+import type { AIAgent } from "@/lib/utils/tauri";
 
 interface WatchedPipeExecution {
   id: number;
@@ -25,8 +25,8 @@ interface WatchedPipeExecution {
 }
 
 interface UsePipeWatchSessionOptions {
-  aiPresets: AIPreset[] | undefined;
-  setActivePreset: React.Dispatch<React.SetStateAction<AIPreset | undefined>>;
+  aiAgents: AIAgent[] | undefined;
+  setActiveAgent: React.Dispatch<React.SetStateAction<AIAgent | undefined>>;
   startPipeExecution: (pipeName: string, executionId: number) => void;
   clearPipeExecution: () => void;
   loadConversationRef: React.MutableRefObject<(conversation: ChatConversation) => void | Promise<void>>;
@@ -36,8 +36,8 @@ interface UsePipeWatchSessionOptions {
 }
 
 export function usePipeWatchSession({
-  aiPresets,
-  setActivePreset,
+  aiAgents,
+  setActiveAgent,
   startPipeExecution,
   clearPipeExecution,
   loadConversationRef,
@@ -45,10 +45,10 @@ export function usePipeWatchSession({
   setIsLoading,
   piSessionIdRef,
 }: UsePipeWatchSessionOptions) {
-  const aiPresetsRef = useRef(aiPresets);
+  const aiAgentsRef = useRef(aiAgents);
   useEffect(() => {
-    aiPresetsRef.current = aiPresets;
-  }, [aiPresets]);
+    aiAgentsRef.current = aiAgents;
+  }, [aiAgents]);
 
   useEffect(() => {
     let disposed = false;
@@ -154,13 +154,13 @@ export function usePipeWatchSession({
       }
     };
 
-    const initWatch = async (pipeName: string, executionId: number, presetId?: string | null) => {
+    const initWatch = async (pipeName: string, executionId: number, agentId?: string | null) => {
       startPipeExecution(pipeName, executionId);
 
-      const availablePresets = aiPresetsRef.current;
-      if (presetId && availablePresets) {
-        const match = availablePresets.find((preset) => preset.id === presetId);
-        if (match) setActivePreset(match);
+      const availableAgents = aiAgentsRef.current;
+      if (agentId && availableAgents) {
+        const match = availableAgents.find((agent) => agent.id === agentId);
+        if (match) setActiveAgent(match);
       }
 
       const pipeSid = pipeSessionId(pipeName, executionId);
@@ -227,17 +227,17 @@ export function usePipeWatchSession({
     if (stored) {
       sessionStorage.removeItem("watchPipe");
       try {
-        const { pipeName, executionId, presetId } = JSON.parse(stored);
+        const { pipeName, executionId, agentId } = JSON.parse(stored);
         if (pipeName && executionId != null) {
-          void initWatch(pipeName, executionId, presetId);
+          void initWatch(pipeName, executionId, agentId);
         }
       } catch {}
     }
 
     let unlisten: (() => void) | null = null;
-    listen<{ pipeName: string; executionId: number; presetId?: string | null }>("watch_pipe", (event) => {
-      const { pipeName, executionId, presetId } = event.payload;
-      void initWatch(pipeName, executionId, presetId);
+    listen<{ pipeName: string; executionId: number; agentId?: string | null }>("watch_pipe", (event) => {
+      const { pipeName, executionId, agentId } = event.payload;
+      void initWatch(pipeName, executionId, agentId);
     }).then((fn) => {
       if (disposed) fn();
       else unlisten = fn;
@@ -253,7 +253,7 @@ export function usePipeWatchSession({
     clearPipeExecution,
     loadConversationRef,
     piSessionIdRef,
-    setActivePreset,
+    setActiveAgent,
     setIsLoading,
     setIsStreaming,
     startPipeExecution,

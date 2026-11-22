@@ -76,7 +76,7 @@ const FAST_PATH_ANCHOR: &str =
     "read the screenpipe skill first so you know the meetings + search endpoints.";
 
 /// The previous bundled frontmatter before meeting-summary appended the
-/// configured-preset wildcard to its existing fallback chain.
+/// configured-agent wildcard to its existing fallback chain.
 const PRESET_CHAIN_ANCHOR: &str = "preset:\n  - screenpipe-cloud\ntimeout: 600";
 
 const MEETING_SEARCH_SHAPE_START: &str = "- `GET /search?...`";
@@ -434,12 +434,12 @@ fn meeting_summary_swaps() -> Vec<FragmentSwap> {
             new: audio_render,
         });
     }
-    if let Some(preset_chain) = meeting_summary_preset_chain() {
+    if let Some(agent_chain) = meeting_summary_agent_chain() {
         swaps.push(FragmentSwap {
-            why: "append the user's configured AI presets to meeting-summary's existing \
+            why: "append the user's configured AI agents to meeting-summary's existing \
                   fallback chain",
             old: PRESET_CHAIN_ANCHOR,
-            new: preset_chain,
+            new: agent_chain,
         });
     }
     if let Some(review_action) = meeting_summary_review_action() {
@@ -644,10 +644,10 @@ fn meeting_summary_row_counts() -> Option<&'static str> {
     )
 }
 
-/// The preset chain as shipped in meeting-summary frontmatter. It stops before
+/// The agent chain as shipped in meeting-summary frontmatter. It stops before
 /// `trigger`, preserving any installed trigger customization outside the span.
-fn meeting_summary_preset_chain() -> Option<&'static str> {
-    section_between(bundled_prompt("meeting-summary")?, "preset:", "trigger:")
+fn meeting_summary_agent_chain() -> Option<&'static str> {
+    section_between(bundled_prompt("meeting-summary")?, "ai_agent:", "trigger:")
 }
 
 fn meeting_summary_search_shape() -> Option<&'static str> {
@@ -1205,15 +1205,15 @@ replace `<EXISTING_NOTE>` with the meeting's current `note` field (empty string 
     }
 
     #[test]
-    fn migrate_builtin_pipe_appends_configured_presets_to_meeting_summary() {
-        let preset_chain =
-            meeting_summary_preset_chain().expect("bundled Pipe carries a preset chain");
-        let stale = bundled("meeting-summary").replace(preset_chain, PRESET_CHAIN_ANCHOR);
+    fn migrate_builtin_pipe_appends_configured_agents_to_meeting_summary() {
+        let agent_chain =
+            meeting_summary_agent_chain().expect("bundled Pipe carries an agent chain");
+        let stale = bundled("meeting-summary").replace(agent_chain, PRESET_CHAIN_ANCHOR);
 
         let fixed = migrate_builtin_pipe_text("meeting-summary", &stale)
             .expect("old meeting-summary frontmatter should gain the wildcard");
         let (config, _) = parse_frontmatter(&fixed).expect("migrated Pipe should parse");
-        assert_eq!(config.preset, ["screenpipe-cloud", "*"]);
+        assert_eq!(config.ai_agent, ["screenpipe-cloud", "*"]);
         assert!(migrate_builtin_pipe_text("meeting-summary", &fixed).is_none());
     }
 
@@ -1295,13 +1295,13 @@ replace `<EXISTING_NOTE>` with the meeting's current `note` field (empty string 
         let current_evidence = meeting_summary_evidence_steps().expect("bundled evidence steps");
         let current_ending = meeting_summary_output_and_save_steps()
             .expect("bundled prompt carries streamed output and save steps");
-        let bundled_presets =
-            meeting_summary_preset_chain().expect("bundled prompt carries preset chain");
+        let bundled_agents =
+            meeting_summary_agent_chain().expect("bundled prompt carries agent chain");
         let stale = bundled("meeting-summary")
             .replace(current_evidence, LEGACY_SIMPLE_MEETING_EVIDENCE)
             .replace(current_ending, LEGACY_DIRECT_SAVE_STEP)
             .replace(
-                bundled_presets,
+                bundled_agents,
                 "preset:\n  - screenpipe-cloud\n  - cursor\n  - codexxx\n  - d\ntimeout: 600",
             );
 
@@ -1319,9 +1319,9 @@ replace `<EXISTING_NOTE>` with the meeting's current `note` field (empty string 
             parse_frontmatter(&fixed).expect("migrated Pipe should parse");
         let (_, bundled_body) =
             parse_frontmatter(bundled("meeting-summary")).expect("bundled Pipe should parse");
-        assert_eq!(
-            fixed_config.preset,
-            ["screenpipe-cloud", "cursor", "codexxx", "d"]
+        assert!(
+            fixed_config.ai_agent.is_empty(),
+            "旧 preset 链按 024 忽略，不回填 ai_agent"
         );
         assert_eq!(fixed_body, bundled_body);
         assert!(migrate_builtin_pipe_text("meeting-summary", &fixed).is_none());
@@ -1331,12 +1331,12 @@ replace `<EXISTING_NOTE>` with the meeting's current `note` field (empty string 
     fn migrate_builtin_pipe_upgrades_before_saving_meeting_summary_ending() {
         let current_ending = meeting_summary_output_and_save_steps()
             .expect("bundled prompt carries streamed output and save steps");
-        let bundled_presets =
-            meeting_summary_preset_chain().expect("bundled prompt carries preset chain");
+        let bundled_agents =
+            meeting_summary_agent_chain().expect("bundled prompt carries agent chain");
         let stale = bundled("meeting-summary")
             .replace(current_ending, HISTORICAL_BEFORE_SAVING_ENDING)
             .replace(
-                bundled_presets,
+                bundled_agents,
                 "preset:\n  - screenpipe-cloud\n  - local-model\ntimeout: 600",
             );
 
@@ -1363,7 +1363,10 @@ replace `<EXISTING_NOTE>` with the meeting's current `note` field (empty string 
         assert_eq!(fixed_suffix, stale_suffix);
 
         let (config, _) = parse_frontmatter(&fixed).expect("migrated Pipe should parse");
-        assert_eq!(config.preset, ["screenpipe-cloud", "local-model"]);
+        assert!(
+            config.ai_agent.is_empty(),
+            "旧 preset 链按 024 忽略，不回填 ai_agent"
+        );
         assert!(migrate_builtin_pipe_text("meeting-summary", &fixed).is_none());
 
         let patch_variant = stale.replace(
@@ -1716,7 +1719,7 @@ replace `<EXISTING_NOTE>` with the meeting's current `note` field (empty string 
         assert!(migrate_builtin_pipe_text("meeting-summary", bundled).is_none());
         let (config, body) = parse_frontmatter(bundled).expect("bundled prompt should parse");
         assert_eq!(config.timeout, Some(600));
-        assert_eq!(config.preset, ["screenpipe-cloud", "*"]);
+        assert_eq!(config.ai_agent, ["screenpipe-cloud", "*"]);
         assert!(!body.contains("buildMeetingSummarizeInstructions"));
         assert!(body.contains("screenpipe API search is required"));
         assert!(body.contains("never run recursive `find` or `grep`"));

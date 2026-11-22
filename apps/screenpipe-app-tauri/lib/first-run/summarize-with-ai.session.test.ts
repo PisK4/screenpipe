@@ -54,7 +54,7 @@ const connections = [
     models: [{ id: "auto", enabled: true }],
   },
 ] as never;
-const preset = {
+const agent = {
   provider: "screenpipe-cloud",
   model: "auto",
   connectionId: "conn:default",
@@ -85,7 +85,7 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
     reset();
     const pending = summarizeFirstRunWithAi(activity, {
       elapsedMs: 3 * 60_000,
-      preset,
+      agent,
       connections,
       userToken: "token",
     });
@@ -108,7 +108,7 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
     reset();
     const pending = summarizeFirstRunWithAi(activity, {
       elapsedMs: 60_000,
-      preset,
+      agent,
       connections,
       userToken: "token",
     });
@@ -127,7 +127,7 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
     reset();
     const pending = summarizeFirstRunWithAi(activity, {
       elapsedMs: 60_000,
-      preset,
+      agent,
       connections,
       userToken: "token",
     });
@@ -146,7 +146,7 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
     reset();
     const pending = summarizeFirstRunWithAi(activity, {
       elapsedMs: 60_000,
-      preset,
+      agent,
       connections,
       userToken: "token",
     });
@@ -162,7 +162,7 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
     reset();
     const pending = summarizeFirstRunWithAi(activity, {
       elapsedMs: 60_000,
-      preset,
+      agent,
       connections,
       userToken: "token",
     });
@@ -175,7 +175,7 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
     reset();
     const pending = summarizeFirstRunWithAi(activity, {
       elapsedMs: 60_000,
-      preset,
+      agent,
       connections,
       userToken: "token",
     });
@@ -186,28 +186,28 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
     expect(await pending).toBeNull();
   });
 
-  it("returns null without starting a session for a missing preset", async () => {
+  it("returns null without starting a session for a missing agent", async () => {
     reset();
     expect(
       await summarizeFirstRunWithAi(activity, {
         elapsedMs: 60_000,
-        preset: null,
+        agent: null,
         connections,
       }),
     ).toBeNull();
     expect(piStartAndPrompt).not.toHaveBeenCalled();
   });
 
-  // A hosted preset with no signed-in token cannot authenticate, so spawning
+  // A hosted agent with no signed-in token cannot authenticate, so spawning
   // the session is guaranteed waste. Real onboarding signs in on its first
   // slide; this is the dev-skip / signed-out path, and it was the actual cause
   // of a silent deterministic fallback in a live dev session.
-  it("declines a hosted preset with no token instead of spawning a doomed session", async () => {
+  it("declines a hosted agent with no token instead of spawning a doomed session", async () => {
     reset();
     expect(
       await summarizeFirstRunWithAi(activity, {
         elapsedMs: 60_000,
-        preset,
+        agent,
         connections,
         userToken: null,
       }),
@@ -221,7 +221,7 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
     expect(
       await summarizeFirstRunWithAi(activity, {
         elapsedMs: 60_000,
-        preset,
+        agent,
         connections,
         userToken: "token",
       }),
@@ -236,18 +236,18 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
     const reasons: string[] = [];
     await summarizeFirstRunWithAi(activity, {
       elapsedMs: 60_000,
-      preset: null,
+      agent: null,
       connections,
       onFallback: (reason) => reasons.push(reason),
     });
     await summarizeFirstRunWithAi(activity, {
       elapsedMs: 60_000,
-      preset,
+      agent,
       connections,
       userToken: null,
       onFallback: (reason) => reasons.push(reason),
     });
-    expect(reasons).toEqual(["no_preset", "cloud_preset_without_token"]);
+    expect(reasons).toEqual(["no_agent", "cloud_agent_without_token"]);
   });
 
   it("keeps waiting for the selected agent instead of timing it out", async () => {
@@ -255,7 +255,7 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
     vi.useFakeTimers();
     const pending = summarizeFirstRunWithAi(activity, {
       elapsedMs: 60_000,
-      preset,
+      agent,
       connections,
       userToken: "token",
     });
@@ -280,16 +280,16 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
     vi.useRealTimers();
   });
 
-  it("passes an ACP preset through to the selected agent backend", async () => {
+  it("passes an ACP agent through to the selected agent backend", async () => {
     reset();
-    const acpPreset = {
+    const acpAgent = {
       provider: "acp",
       model: "",
       acpAgent: { id: "codex-acp" },
     } as never;
     const pending = summarizeFirstRunWithAi(activity, {
       elapsedMs: 60_000,
-      preset: acpPreset,
+      agent: acpAgent,
       connections,
     });
     await emit([{ type: "text_delta", delta: GOOD }, { type: "agent_end" }]);
@@ -306,7 +306,7 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
     const reasons: string[] = [];
     const pending = summarizeFirstRunWithAi(activity, {
       elapsedMs: 60_000,
-      preset,
+      agent,
       connections,
       userToken: "token",
       onFallback: (reason) => reasons.push(reason),

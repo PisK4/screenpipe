@@ -15,7 +15,7 @@ export function createPiMessageQueueTransport(
   sendPiMessage: PiSendCommand,
 ) {
   const {
-    activePreset,
+    activeAgent,
     consumePendingAttachments,
     input,
     messages,

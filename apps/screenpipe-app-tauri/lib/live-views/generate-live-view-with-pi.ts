@@ -6,7 +6,7 @@ import { homeDir, join } from "@tauri-apps/api/path";
 import {
   commands,
   type AIConnection,
-  type AIPreset,
+  type AIAgent,
   type BrainViewComponent,
   type BrainViewPeriodPolicy,
   type BrainViewTimeRange,
@@ -17,7 +17,7 @@ import { agentEventErrorText } from "@/lib/events/error-text";
 import type { AgentEventEnvelope } from "@/lib/events/types";
 import { INTERNAL_TITLE_PREFIX } from "@/lib/utils/internal-session";
 import { applyResolvedModelLimits } from "@/lib/model-metadata";
-import { buildPiProviderConfigFromPreset } from "@/lib/ai/resolve-connection";
+import { buildPiProviderConfigFromAgent } from "@/lib/ai/resolve-connection";
 
 const GENERATION_TIMEOUT_MS = 90_000;
 const PROJECT_DIR = "pi-live-views";
@@ -64,8 +64,8 @@ export type GeneratedLiveView = {
 type GenerateLiveViewOptions = {
   prompt: string;
   scope: LiveViewGenerationScope;
-  preset: AIPreset;
-  /** 当前设置里的连接集合；preset 通过 connectionId 引用。 */
+  agent: AIAgent;
+  /** 当前设置里的连接集合；agent 通过 connectionId 引用。 */
   connections: AIConnection[];
   userToken: string | null;
   pipes: LiveViewPipeSummary[];
@@ -363,14 +363,14 @@ ${options.targetBlockId ? JSON.stringify({ blockId: options.targetBlockId }) : "
 }
 
 function providerConfig(
-  preset: AIPreset,
+  agent: AIAgent,
   connections: AIConnection[],
 ): PiProviderConfig {
-  const effectivePreset = applyResolvedModelLimits(preset);
-  // This editor is deliberately isolated from the normal Chat preset prompt.
+  const effectiveAgent = applyResolvedModelLimits(agent);
+  // This editor is deliberately isolated from the normal Chat agent prompt.
   // Its bounded contract travels with the private user turn instead of the Pi
   // launch args, which also avoids reusing any normal Chat system context.
-  const isAcp = preset.provider === "acp";
+  const isAcp = agent.provider === "acp";
   // Respect small/local-model limits instead of silently forcing 2k output
   // tokens, which can exceed the model context before egress even starts.
   const base = {
@@ -380,24 +380,24 @@ function providerConfig(
     // advertised on this private editing surface.
     allowedTools: ["screenpipe_live_view", PROPOSE_TOOL],
     systemPrompt: null,
-    maxTokens: Math.max(64, Math.min(effectivePreset.maxTokens ?? 4_096, 8_192)),
-    ...(effectivePreset.maxContextChars != null
-      ? { maxContextChars: effectivePreset.maxContextChars }
+    maxTokens: Math.max(64, Math.min(effectiveAgent.maxTokens ?? 4_096, 8_192)),
+    ...(effectiveAgent.maxContextChars != null
+      ? { maxContextChars: effectiveAgent.maxContextChars }
       : {}),
   };
   if (isAcp) {
     return {
       ...base,
       backend: "acp" as const,
-      acpAgent: preset.acpAgent ?? null,
+      acpAgent: agent.acpAgent ?? null,
       // 该分支只在 provider === "acp" 时进入，字面量即真实执行值。
       provider: "acp",
-      url: preset.url || "",
-      model: preset.model || "",
-      apiKey: preset.apiKey || null,
+      url: agent.url || "",
+      model: agent.model || "",
+      apiKey: agent.apiKey || null,
     };
   }
-  return buildPiProviderConfigFromPreset(effectivePreset, connections, base);
+  return buildPiProviderConfigFromAgent(effectiveAgent, connections, base);
 }
 
 async function liveViewProjectDir(): Promise<string> {
@@ -513,7 +513,7 @@ async function runGeneration(
       sessionId,
       projectDir,
       options.userToken,
-      providerConfig(options.preset, options.connections),
+      providerConfig(options.agent, options.connections),
     );
     if (started.status !== "ok" || !started.data.running) {
       throw new Error(
@@ -555,12 +555,12 @@ export async function generateLiveViewWithPi(
   options: GenerateLiveViewOptions,
 ): Promise<GeneratedLiveView> {
   if (!options.prompt.trim()) throw new Error("Describe what you want to see");
-  if (options.preset.provider !== "acp" && !options.preset.model?.trim()) {
+  if (options.agent.provider !== "acp" && !options.agent.model?.trim()) {
     throw new Error("Select an AI model");
   }
   if (
-    options.preset.provider === "acp" &&
-    !options.preset.acpAgent?.id?.trim()
+    options.agent.provider === "acp" &&
+    !options.agent.acpAgent?.id?.trim()
   ) {
     throw new Error("Select an ACP agent");
   }

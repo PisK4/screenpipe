@@ -36,19 +36,19 @@ describe("model metadata resolution", () => {
   });
 
   it("corrects saved hosted GLM limits without applying them to other deployments", () => {
-    const preset = {
+    const agent = {
       provider: "screenpipe-cloud",
       model: "glm-5.3-flash-reap50-iq3m",
       maxContextChars: 512_000,
       maxTokens: 16_384,
     };
-    expect(applyResolvedModelLimits(preset)).toMatchObject({
+    expect(applyResolvedModelLimits(agent)).toMatchObject({
       maxContextChars: 131_072,
       maxTokens: 8_192,
     });
-    expect(resolveModelLimits("custom", preset.model)).toBeNull();
+    expect(resolveModelLimits("custom", agent.model)).toBeNull();
     expect(resolveModelLimits("screenpipe-cloud", "glm-5")).toBeNull();
-    expect(resolveModelLimits(preset.provider, preset.model, {
+    expect(resolveModelLimits(agent.provider, agent.model, {
       context_window: 65_536,
       max_output_tokens: 16_384,
     })).toEqual({ contextWindow: 65_536, maxOutputTokens: 16_384 });
@@ -99,13 +99,13 @@ describe("model metadata resolution", () => {
   });
 
   it("preserves saved fallback values when metadata is unknown", () => {
-    const preset = {
+    const agent = {
       provider: "custom" as const,
       model: "private-model",
       maxContextChars: 512_000,
       maxTokens: 4_096,
     };
-    expect(applyResolvedModelLimits(preset)).toBe(preset);
+    expect(applyResolvedModelLimits(agent)).toBe(agent);
   });
 
   it("converts resolved context tokens to the stored character field", () => {

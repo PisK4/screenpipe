@@ -5,12 +5,12 @@
 import { describe, expect, it } from "vitest";
 import {
   modelAllowanceNotice,
-  presetAllowanceExemption,
+  agentAllowanceExemption,
   modelAllowanceTier,
-  presetUsesHostedAllowance,
+  agentUsesHostedAllowance,
   usesHostedAllowance,
 } from "../model-allowance-cost";
-import type { AIPreset } from "@/lib/utils/tauri";
+import type { AIAgent } from "@/lib/utils/tauri";
 
 describe("modelAllowanceTier", () => {
   it("classifies frontier models as highest", () => {
@@ -64,39 +64,39 @@ describe("usesHostedAllowance", () => {
   });
 });
 
-describe("presetUsesHostedAllowance", () => {
-  it("is true for a direct Screenpipe Cloud preset", () => {
-    expect(presetUsesHostedAllowance({
+describe("agentUsesHostedAllowance", () => {
+  it("is true for a direct Screenpipe Cloud agent", () => {
+    expect(agentUsesHostedAllowance({
       provider: "screenpipe-cloud",
-    } as AIPreset)).toBe(true);
+    } as AIAgent)).toBe(true);
   });
 
-  it("is false for local and BYOK presets", () => {
-    expect(presetUsesHostedAllowance({ provider: "native-ollama" } as AIPreset)).toBe(false);
-    expect(presetUsesHostedAllowance({ provider: "anthropic" } as AIPreset)).toBe(false);
-    expect(presetUsesHostedAllowance({ provider: "openai" } as AIPreset)).toBe(false);
+  it("is false for local and BYOK agents", () => {
+    expect(agentUsesHostedAllowance({ provider: "native-ollama" } as AIAgent)).toBe(false);
+    expect(agentUsesHostedAllowance({ provider: "anthropic" } as AIAgent)).toBe(false);
+    expect(agentUsesHostedAllowance({ provider: "openai" } as AIAgent)).toBe(false);
   });
 
   it("follows the explicit billing route for a routeable ACP agent", () => {
-    expect(presetUsesHostedAllowance({
+    expect(agentUsesHostedAllowance({
       provider: "acp",
       acpAgent: { id: "claude-acp", useScreenpipeCloud: true },
-    } as AIPreset)).toBe(true);
-    expect(presetUsesHostedAllowance({
+    } as AIAgent)).toBe(true);
+    expect(agentUsesHostedAllowance({
       provider: "acp",
       acpAgent: { id: "claude-acp", useScreenpipeCloud: false },
-    } as AIPreset)).toBe(false);
-    expect(presetUsesHostedAllowance({
+    } as AIAgent)).toBe(false);
+    expect(agentUsesHostedAllowance({
       provider: "acp",
       acpAgent: { id: "claude-acp" },
-    } as AIPreset)).toBe(false);
+    } as AIAgent)).toBe(false);
   });
 
   it("does not claim cloud usage for an ACP adapter that cannot route there", () => {
-    expect(presetUsesHostedAllowance({
+    expect(agentUsesHostedAllowance({
       provider: "acp",
       acpAgent: { id: "codex-acp", useScreenpipeCloud: true },
-    } as AIPreset)).toBe(false);
+    } as AIAgent)).toBe(false);
   });
 });
 
@@ -136,16 +136,16 @@ describe("modelAllowanceNotice", () => {
   });
 });
 
-describe("presetAllowanceExemption", () => {
-  it("is null exactly when the preset spends the allowance", () => {
+describe("agentAllowanceExemption", () => {
+  it("is null exactly when the agent spends the allowance", () => {
     expect(
-      presetAllowanceExemption({ provider: "screenpipe-cloud" } as AIPreset),
+      agentAllowanceExemption({ provider: "screenpipe-cloud" } as AIAgent),
     ).toBeNull();
     expect(
-      presetAllowanceExemption({
+      agentAllowanceExemption({
         provider: "acp",
         acpAgent: { id: "claude-acp", useScreenpipeCloud: true },
-      } as AIPreset),
+      } as AIAgent),
     ).toBeNull();
   });
 
@@ -153,37 +153,37 @@ describe("presetAllowanceExemption", () => {
     // Cursor has no cloud routing in the catalog at all, so the opt-in is
     // irrelevant: its own service is always the one charging.
     expect(
-      presetAllowanceExemption({
+      agentAllowanceExemption({
         provider: "acp",
         acpAgent: { id: "cursor", useScreenpipeCloud: true },
-      } as AIPreset),
+      } as AIAgent),
     ).toMatch(/bills to your Cursor account/);
     // Routeable, but explicitly pointed at its own account.
     expect(
-      presetAllowanceExemption({
+      agentAllowanceExemption({
         provider: "acp",
         acpAgent: { id: "claude-acp", useScreenpipeCloud: false },
-      } as AIPreset),
+      } as AIAgent),
     ).toMatch(/bills to your Claude Code account/);
   });
 
   it("distinguishes a local model from a key the user pays for", () => {
     expect(
-      presetAllowanceExemption({ provider: "native-ollama" } as AIPreset),
+      agentAllowanceExemption({ provider: "native-ollama" } as AIAgent),
     ).toMatch(/runs on your machine/);
     expect(
-      presetAllowanceExemption({ provider: "openai" } as AIPreset),
+      agentAllowanceExemption({ provider: "openai" } as AIAgent),
     ).toMatch(/your own OpenAI key/);
     expect(
-      presetAllowanceExemption({ provider: "custom" } as AIPreset),
+      agentAllowanceExemption({ provider: "custom" } as AIAgent),
     ).toMatch(/your own custom provider key/);
   });
 
-  it("still explains itself for an unknown or missing preset", () => {
-    expect(presetAllowanceExemption(null)).toMatch(
+  it("still explains itself for an unknown or missing agent", () => {
+    expect(agentAllowanceExemption(null)).toMatch(
       /does not use Screenpipe Cloud/,
     );
-    expect(presetAllowanceExemption({ provider: "wat" } as AIPreset)).toMatch(
+    expect(agentAllowanceExemption({ provider: "wat" } as AIAgent)).toMatch(
       /does not use Screenpipe Cloud/,
     );
   });

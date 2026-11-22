@@ -16,7 +16,7 @@
 //!
 //! The desktop app wraps `RecordingSettings` inside its `SettingsStore`
 //! (via `#[serde(flatten)]`) alongside UI-only fields like shortcuts and
-//! AI presets. The CLI builds `RecordingSettings` from command-line args
+//! AI agents. The CLI builds `RecordingSettings` from command-line args
 //! or a TOML config file. Both paths produce the same type that the
 //! engine consumes.
 

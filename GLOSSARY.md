@@ -24,7 +24,7 @@ _Avoid_: 企业版, 托管模式
 
 ## AI 配置
 
-**AI preset**：
+**AI agent**：
 一种 AI 使用角色，保存名称、prompt、模型选择、默认标记与所绑定的 connection。
 _Avoid_: Provider, 模型配置, AI 设置项
 
@@ -37,15 +37,15 @@ AI connection 与模型服务之间实际使用的线协议。
 _Avoid_: provider type, API 类型, provider
 
 **provider**：
-旧 preset 中表示执行后端的字段。决定 A 之后它只是迁移输入，不再是配置的权威来源。
+旧 agent 中表示执行后端的字段。决定 A 之后它只是迁移输入，不再是配置的权威来源。
 _Avoid_: 用它指 AI connection, 供应商, 渠道
 
 **配置状态**：
-一个 preset 与 connection 组合的可用性，只有三种：未配置、待修复、可执行。
+一个 agent 与 connection 组合的可用性，只有三种：未配置、待修复、可执行。
 _Avoid_: 空配置, 无效配置, 不可用, 已启用
 
 **连接迁移**：
-把旧 preset 的 provider、endpoint 与凭据转换为 AI connection、并让 preset 绑定的唯一过程。
+把旧 agent 的 provider、endpoint 与凭据转换为 AI connection、并让 agent 绑定的唯一过程。
 _Avoid_: 数据迁移, 凭据迁移, schema 升级
 
 ## 分析执行
@@ -55,7 +55,7 @@ _Avoid_: 数据迁移, 凭据迁移, schema 升级
 _Avoid_: AI 调用, 模型请求, 推理调用
 
 **每日总结（daily summary）**：
-由唯一默认 preset 驱动的产品内摘要分析，属于分析操作。
+由唯一默认 agent 驱动的产品内摘要分析，属于分析操作。
 _Avoid_: 日报, 总结任务, 自动摘要
 
 **interactive Pi（交互式 Pi）**：
@@ -71,7 +71,7 @@ core 层的独立 Pi 执行器，服务桌面 Pipes 与 standalone CLI；不受�
 _Avoid_: 后台 Pi, 独立 Agent
 
 **ACP**：
-Agent Client Protocol 的接入层。ACP preset 的模型调用归该 Agent 自己，不经过 AI connection。
+Agent Client Protocol 的接入层。ACP agent 的模型调用归该 Agent 自己，不经过 AI connection。
 _Avoid_: Agent Provider, 编码 Agent 配置
 
 **Screenpipe Cloud（托管推理）**：
@@ -90,14 +90,14 @@ _Avoid_: gateway, 托管 URL, hosted endpoint
 
 | 主词条 | 代码 / 持久化标识 |
 |---|---|
-| AI preset | `AIPreset` |
+| AI agent | `AIAgent` |
 | AI connection | `AIConnection` |
 | connection protocol | `AIConnectionProtocol` |
-| provider | `AIProviderType`（枚举）、`AIPreset.provider` |
+| provider | `AIProviderType`（枚举）、`AIAgent.provider` |
 | 配置状态 | 无单一标识符（`未配置` / `待修复` / `可执行`） |
 | 连接迁移 | `migrateAiConnections()` |
 | 每日总结 | `daily-summary-pi.ts` |
-| interactive Pi | 桌面 `pi_start` / `pi_set_model` 的 UserPreset scope |
+| interactive Pi | 桌面 `pi_start` / `pi_set_model` 的 UserAgent scope |
 | raw Pi | `pi.rs` 的 `build_models_json*` / `pi_start_inner` 路径 |
 | PiExecutor | `crates/screenpipe-core/src/agents/pi.rs` |
 | ACP | `crates/screenpipe-core/src/agents/acp/` |

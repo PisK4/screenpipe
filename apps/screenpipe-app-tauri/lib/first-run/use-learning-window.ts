@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 
-import { commands, type AIPreset } from "@/lib/utils/tauri";
+import { commands, type AIAgent } from "@/lib/utils/tauri";
 import {
   LEARNING_POLL_INTERVAL_MS,
   LEARNING_WINDOW_CEILING_MS,
@@ -38,9 +38,9 @@ export type LearningWindowView = FirstRunLearningState & {
   dismiss: () => void;
 };
 
-/** Kept at the provider boundary while preset ownership moves fully native. */
+/** Kept at the provider boundary while agent ownership moves fully native. */
 export type LearningWindowOptions = {
-  aiPreset?: AIPreset | null;
+  aiAgent?: AIAgent | null;
   userToken?: string | null;
   aiSettingsLoaded?: boolean;
 };

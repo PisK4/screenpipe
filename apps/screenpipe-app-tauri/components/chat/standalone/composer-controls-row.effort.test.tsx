@@ -29,8 +29,8 @@ vi.mock("@/lib/utils/tauri", () => ({
 }));
 
 // Like the Radix popover in the real picker: the footer only exists while open.
-vi.mock("@/components/rewind/ai-presets-selector", () => ({
-  AIPresetsSelector: ({ popoverFooter }: { popoverFooter?: React.ReactNode }) => {
+vi.mock("@/components/rewind/agents-selector", () => ({
+  AgentsSelector: ({ popoverFooter }: { popoverFooter?: React.ReactNode }) => {
     const [open, setOpen] = useState(false);
     return (
       <>
@@ -68,12 +68,12 @@ function renderRow() {
         } as any
       }
       modelControls={{
-        settings: { aiPresets: [] },
-        activePreset: null,
+        settings: { aiAgents: [] },
+        activeAgent: null,
         activePipeExecution: null,
         currentQueueSessionId: null,
-        onSelectPreset: vi.fn(),
-        onPresetSaved: vi.fn(),
+        onSelectAgent: vi.fn(),
+        onAgentSaved: vi.fn(),
       }}
       codingWorkspace={{
         workspace: null,

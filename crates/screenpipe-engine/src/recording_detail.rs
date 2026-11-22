@@ -136,7 +136,7 @@ mod tests {
     }
 
     #[test]
-    fn fixed_presets_preserve_preference_but_respect_power_limits() {
+    fn fixed_agents_preserve_preference_but_respect_power_limits() {
         for (mode, ms) in [
             (RecordingDetail::LowImpact, 5_000),
             (RecordingDetail::Balanced, 2_000),

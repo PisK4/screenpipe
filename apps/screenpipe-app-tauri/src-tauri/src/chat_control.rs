@@ -6,10 +6,10 @@
 //!
 //! Core owns discovery, validation, external delivery, and transport. This
 //! module only translates a verified screenpipe-chat delivery into operations
-//! on the app-owned live Pi pool and saved AI presets.
+//! on the app-owned live Pi pool and saved AI agents.
 
 use crate::pi::{self, AcpAgentConfig, PiBackend, PiProviderConfig, PiState};
-use crate::store::{AIPreset, SettingsStore};
+use crate::store::{AIAgent, SettingsStore};
 use async_trait::async_trait;
 use screenpipe_core::agents::chat_destination::ChatDestinationRequest;
 use screenpipe_core::agents::chat_control::{
@@ -39,53 +39,53 @@ fn provider_config_for_chat(
     provider_config_for_chat_settings(&settings, conversation)
 }
 
-/// 交互与后台投递共用同一 preset 选择语义：有显式 `presetId` 时只做精确匹配，
+/// 交互与后台投递共用同一 agent 选择语义：有显式 `agentId` 时只做精确匹配，
 /// 失效引用保留给用户修复；没有引用时只接受恰好一个默认项。不得回落到首个
-/// preset、首个默认项或“看起来可用”的其他项（与前端 T015 语义一致）。
-fn select_chat_preset<'a>(
-    presets: &'a [AIPreset],
-    preset_id: Option<&str>,
-) -> Result<&'a AIPreset, String> {
-    if let Some(preset_id) = preset_id {
-        return presets
+/// agent、首个默认项或“看起来可用”的其他项（与前端 T015 语义一致）。
+fn select_chat_agent<'a>(
+    agents: &'a [AIAgent],
+    agent_id: Option<&str>,
+) -> Result<&'a AIAgent, String> {
+    if let Some(agent_id) = agent_id {
+        return agents
             .iter()
-            .find(|preset| preset.id.as_str() == preset_id)
+            .find(|agent| agent.id.as_str() == agent_id)
             .ok_or_else(|| {
                 format!(
-                    "AI preset '{preset_id}' was not found; choose a valid preset in Chat settings."
+                    "AI agent '{agent_id}' was not found; choose a valid agent in Chat settings."
                 )
             });
     }
-    let mut defaults = presets.iter().filter(|preset| preset.default_preset);
-    let preset = defaults.next().ok_or_else(|| {
-        "No default AI preset is configured; set exactly one default preset in Settings → AI presets."
+    let mut defaults = agents.iter().filter(|agent| agent.default_agent);
+    let agent = defaults.next().ok_or_else(|| {
+        "No default AI agent is configured; set exactly one default agent in Settings → AI agents."
             .to_string()
     })?;
     if defaults.next().is_some() {
         return Err(
-            "Multiple default AI presets are configured; keep exactly one default preset in Settings → AI presets."
+            "Multiple default AI agents are configured; keep exactly one default agent in Settings → AI agents."
                 .to_string(),
         );
     }
-    Ok(preset)
+    Ok(agent)
 }
 
 fn provider_config_for_chat_settings(
     settings: &SettingsStore,
     conversation: &Value,
 ) -> Result<(PiProviderConfig, Option<String>), String> {
-    let preset_id = conversation.get("presetId").and_then(Value::as_str);
-    let preset: &AIPreset = select_chat_preset(&settings.ai_presets, preset_id)?;
-    let is_acp = preset.provider.as_deref() == Some("acp");
-    if preset.model.trim().is_empty() && !is_acp {
-        return Err(format!("AI preset '{}' has no model", preset.id));
+    let agent_id = conversation.get("agentId").and_then(Value::as_str);
+    let agent: &AIAgent = select_chat_agent(&settings.ai_agents, agent_id)?;
+    let is_acp = agent.provider.as_deref() == Some("acp");
+    if agent.model.trim().is_empty() && !is_acp {
+        return Err(format!("AI agent '{}' has no model", agent.id));
     }
 
     let acp_agent = if is_acp {
-        let agent = preset
+        let agent = agent
             .acp_agent
             .as_ref()
-            .ok_or_else(|| format!("ACP preset '{}' has no agent", preset.id))?;
+            .ok_or_else(|| format!("ACP agent '{}' has no agent", agent.id))?;
         Some(AcpAgentConfig {
             id: agent.id.clone(),
             command: agent.command.clone(),
@@ -107,27 +107,27 @@ fn provider_config_for_chat_settings(
         .filter(|token| !token.is_empty())
         .or_else(crate::auth_token::cached_cloud_token);
     Ok((
-        pi::pi_config_for_preset(PiProviderConfig {
+        pi::pi_config_for_agent(PiProviderConfig {
             backend: is_acp.then_some(PiBackend::Acp),
             acp_agent,
-            provider: preset.provider.clone().unwrap_or_default(),
-            url: preset.url.clone(),
-            model: if preset.model.trim().is_empty() {
-                preset
+            provider: agent.provider.clone().unwrap_or_default(),
+            url: agent.url.clone(),
+            model: if agent.model.trim().is_empty() {
+                agent
                     .acp_agent
                     .as_ref()
                     .map(|agent| agent.id.clone())
                     .unwrap_or_default()
             } else {
-                preset.model.clone()
+                agent.model.clone()
             },
-            api_key: preset.api_key.clone(),
-            connection_id: preset.connection_id.clone(),
+            api_key: agent.api_key.clone(),
+            connection_id: agent.connection_id.clone(),
             protocol: None,
-            max_tokens: preset.max_tokens,
-            max_context_chars: Some(preset.max_context_chars),
-            system_prompt: (!preset.prompt.trim().is_empty())
-                .then(|| preset.prompt.trim().to_string()),
+            max_tokens: agent.max_tokens,
+            max_context_chars: Some(agent.max_context_chars),
+            system_prompt: (!agent.prompt.trim().is_empty())
+                .then(|| agent.prompt.trim().to_string()),
             allowed_tools: None,
             resume_session_id: conversation
                 .get("acpSessionId")
@@ -136,7 +136,7 @@ fn provider_config_for_chat_settings(
             // Chat is the attended surface: its approval cards are visible, so
             // the runtime must keep asking rather than deciding for the user.
             unattended: false,
-        }, preset, &settings)?,
+        }, agent, &settings)?,
         token,
     ))
 }
@@ -178,7 +178,7 @@ impl ScreenpipeChatHost for DesktopChatHost {
                         request.message.clone(),
                         None,
                         None,
-                        pi::PiStartScope::UserPreset,
+                        pi::PiStartScope::UserAgent,
                     )
                     .await?;
                     Ok(ScreenpipeDelivery {
@@ -195,7 +195,7 @@ impl ScreenpipeChatHost for DesktopChatHost {
                         &request.id,
                         request.message.clone(),
                         None,
-                        pi::PiStartScope::UserPreset,
+                        pi::PiStartScope::UserAgent,
                     )
                     .await?;
                     Ok(ScreenpipeDelivery {
@@ -224,7 +224,7 @@ impl ScreenpipeChatHost for DesktopChatHost {
             token,
             Some(provider_config),
             coding_workspace,
-            pi::PiStartScope::UserPreset,
+            pi::PiStartScope::UserAgent,
         )
         .await?;
         if !started.running {
@@ -241,7 +241,7 @@ impl ScreenpipeChatHost for DesktopChatHost {
             prompt,
             None,
             Some(request.message.clone()),
-            pi::PiStartScope::UserPreset,
+            pi::PiStartScope::UserAgent,
         )
         .await?;
         Ok(ScreenpipeDelivery {
@@ -407,8 +407,8 @@ mod tests {
     #[test]
     fn local_ai_t006_chat_uses_connection_snapshot_without_legacy_key() {
         let mut settings: crate::store::SettingsStore = serde_json::from_value(serde_json::json!({
-            "aiPresets": [{"id": "synthetic-chat", "provider": "synthetic-unknown",
-                "connectionId": "conn:synthetic", "model": "synthetic-model", "defaultPreset": true,
+            "aiAgents": [{"id": "synthetic-chat", "provider": "synthetic-unknown",
+                "connectionId": "conn:synthetic", "model": "synthetic-model", "defaultAgent": true,
                 "url": "https://legacy.example.invalid/v1", "apiKey": "synthetic-stale-key",
                 "maxTokens": 1024, "maxContextChars": 8192}],
             "aiConnections": [{"id": "conn:synthetic", "protocol": "openai-completions",
@@ -416,7 +416,7 @@ mod tests {
                 "models": [{"id": "synthetic-model", "enabled": true,
                     "maxTokens": 2048, "maxContextChars": 16384}]}],
         })).unwrap();
-        let conversation = serde_json::json!({"presetId": "synthetic-chat"});
+        let conversation = serde_json::json!({"agentId": "synthetic-chat"});
         let (config, _) = super::provider_config_for_chat_settings(&settings, &conversation).unwrap();
         assert_eq!(config.url, "http://127.0.0.1:18080/v1");
         assert!(config.api_key.is_none());
@@ -429,11 +429,11 @@ mod tests {
     }
 
     fn settings_from(
-        presets: serde_json::Value,
+        agents: serde_json::Value,
         connections: serde_json::Value,
     ) -> crate::store::SettingsStore {
         serde_json::from_value(serde_json::json!({
-            "aiPresets": presets,
+            "aiAgents": agents,
             "aiConnections": connections,
         }))
         .unwrap()
@@ -450,10 +450,10 @@ mod tests {
         }])
     }
 
-    fn bound_preset(id: &str, model: &str, default: bool) -> serde_json::Value {
+    fn bound_agent(id: &str, model: &str, default: bool) -> serde_json::Value {
         serde_json::json!({
             "id": id, "provider": "custom", "connectionId": "conn:shared",
-            "model": model, "defaultPreset": default,
+            "model": model, "defaultAgent": default,
             "url": "https://legacy.example.invalid/v1", "apiKey": null,
             "maxTokens": 1024, "maxContextChars": 8192,
         })
@@ -463,29 +463,29 @@ mod tests {
         crate::pi::validate_desktop_pi_provider(
             Some(config),
             &[],
-            crate::pi::PiStartScope::UserPreset,
+            crate::pi::PiStartScope::UserAgent,
         )
     }
 
     #[test]
-    fn local_ai_t018_explicit_preset_id_is_exact_and_never_falls_back() {
+    fn local_ai_t018_explicit_agent_id_is_exact_and_never_falls_back() {
         let settings = settings_from(
             serde_json::json!([
-                bound_preset("chosen", "model-a", false),
-                bound_preset("other-default", "model-b", true),
+                bound_agent("chosen", "model-a", false),
+                bound_agent("other-default", "model-b", true),
             ]),
             bound_connection(),
         );
         let (chosen, _) = super::provider_config_for_chat_settings(
             &settings,
-            &serde_json::json!({"presetId": "chosen"}),
+            &serde_json::json!({"agentId": "chosen"}),
         )
         .unwrap();
         assert_eq!(chosen.model, "model-a");
 
         let error = super::provider_config_for_chat_settings(
             &settings,
-            &serde_json::json!({"presetId": "missing"}),
+            &serde_json::json!({"agentId": "missing"}),
         )
         .unwrap_err();
         assert!(error.contains("was not found"), "{error}");
@@ -495,30 +495,30 @@ mod tests {
     fn local_ai_t018_without_reference_requires_exactly_one_default() {
         let none = settings_from(
             serde_json::json!([
-                bound_preset("a", "model-a", false),
-                bound_preset("b", "model-b", false),
+                bound_agent("a", "model-a", false),
+                bound_agent("b", "model-b", false),
             ]),
             bound_connection(),
         );
         let error =
             super::provider_config_for_chat_settings(&none, &serde_json::json!({})).unwrap_err();
-        assert!(error.contains("No default AI preset"), "{error}");
+        assert!(error.contains("No default AI agent"), "{error}");
 
         let many = settings_from(
             serde_json::json!([
-                bound_preset("a", "model-a", true),
-                bound_preset("b", "model-b", true),
+                bound_agent("a", "model-a", true),
+                bound_agent("b", "model-b", true),
             ]),
             bound_connection(),
         );
         let error =
             super::provider_config_for_chat_settings(&many, &serde_json::json!({})).unwrap_err();
-        assert!(error.contains("Multiple default AI presets"), "{error}");
+        assert!(error.contains("Multiple default AI agents"), "{error}");
 
         let one = settings_from(
             serde_json::json!([
-                bound_preset("a", "model-a", false),
-                bound_preset("b", "model-b", true),
+                bound_agent("a", "model-a", false),
+                bound_agent("b", "model-b", true),
             ]),
             bound_connection(),
         );
@@ -528,7 +528,7 @@ mod tests {
     }
 
     #[test]
-    fn local_ai_t018_bound_preset_survives_missing_null_and_unknown_provider() {
+    fn local_ai_t018_bound_agent_survives_missing_null_and_unknown_provider() {
         let providers: [Option<serde_json::Value>; 3] = [
             None,
             Some(serde_json::Value::Null),
@@ -537,7 +537,7 @@ mod tests {
         for provider in providers {
             let mut entry = serde_json::json!({
                 "id": "bound", "connectionId": "conn:shared", "model": "model-a",
-                "defaultPreset": true, "url": "https://legacy.example.invalid/v1",
+                "defaultAgent": true, "url": "https://legacy.example.invalid/v1",
                 "apiKey": "synthetic-stale-key",
             });
             if let Some(provider) = provider {
@@ -558,7 +558,7 @@ mod tests {
         let unknown = settings_from(
             serde_json::json!([{
                 "id": "legacy-unknown", "provider": "synthetic-unsupported",
-                "model": "synthetic-model", "defaultPreset": true,
+                "model": "synthetic-model", "defaultAgent": true,
                 "url": "https://legacy.example.invalid/v1",
             }]),
             serde_json::json!([]),
@@ -571,7 +571,7 @@ mod tests {
         let cloud = settings_from(
             serde_json::json!([{
                 "id": "legacy-cloud", "provider": "screenpipe-cloud",
-                "model": "auto", "defaultPreset": true,
+                "model": "auto", "defaultAgent": true,
                 "url": "https://api.screenpipe.com/v1",
             }]),
             serde_json::json!([]),
@@ -582,7 +582,7 @@ mod tests {
         assert!(error.contains("Screenpipe Cloud"), "{error}");
 
         let bound = settings_from(
-            serde_json::json!([bound_preset("bound", "model-a", true)]),
+            serde_json::json!([bound_agent("bound", "model-a", true)]),
             bound_connection(),
         );
         let (mut config, _) =
@@ -596,11 +596,11 @@ mod tests {
     }
 
     #[test]
-    fn local_ai_t018_acp_preset_keeps_its_backend_contract() {
+    fn local_ai_t018_acp_agent_keeps_its_backend_contract() {
         let settings = settings_from(
             serde_json::json!([{
                 "id": "acp-chat", "provider": "acp", "model": "",
-                "defaultPreset": true, "acpAgent": {"id": "codex-acp"},
+                "defaultAgent": true, "acpAgent": {"id": "codex-acp"},
             }]),
             serde_json::json!([]),
         );
@@ -616,11 +616,11 @@ mod tests {
     #[test]
     fn local_ai_scheduled_pipe_entry_uses_connection_and_rejects_invalid_choices() {
         for provider in [None, Some(serde_json::Value::Null), Some(serde_json::json!("legacy-vendor"))] {
-            let mut preset = bound_preset("scheduled", "model-a", true);
+            let mut agent = bound_agent("scheduled", "model-a", true);
             if let Some(provider) = provider {
-                preset["provider"] = provider;
+                agent["provider"] = provider;
             }
-            let settings = settings_from(serde_json::json!([preset]), bound_connection());
+            let settings = settings_from(serde_json::json!([agent]), bound_connection());
             let (config, token) = super::scheduled_chat_ai_config(&settings, &serde_json::json!({}))
                 .expect("valid scheduled binding should pass");
             assert_eq!(config.url, "http://127.0.0.1:18080/v1");
@@ -633,14 +633,14 @@ mod tests {
             settings_from(
                 serde_json::json!([{
                     "id": "cloud", "provider": "screenpipe-cloud", "model": "auto",
-                    "defaultPreset": true, "url": "https://api.screenpipe.com/v1"
+                    "defaultAgent": true, "url": "https://api.screenpipe.com/v1"
                 }]),
                 serde_json::json!([]),
             ),
             settings_from(
                 serde_json::json!([{
                     "id": "unknown", "provider": "legacy-vendor", "model": "model-a",
-                    "defaultPreset": true, "url": "http://127.0.0.1:18080/v1"
+                    "defaultAgent": true, "url": "http://127.0.0.1:18080/v1"
                 }]),
                 serde_json::json!([]),
             ),
@@ -651,18 +651,18 @@ mod tests {
         }
 
         let invalid_reference = settings_from(
-            serde_json::json!([bound_preset("saved", "model-a", true)]),
+            serde_json::json!([bound_agent("saved", "model-a", true)]),
             bound_connection(),
         );
         let error = super::scheduled_chat_ai_config(
             &invalid_reference,
-            &serde_json::json!({"presetId": "missing"}),
+            &serde_json::json!({"agentId": "missing"}),
         )
         .unwrap_err();
         assert!(error.contains("was not found"), "{error}");
 
         let mut bad_protocol = settings_from(
-            serde_json::json!([bound_preset("saved", "model-a", true)]),
+            serde_json::json!([bound_agent("saved", "model-a", true)]),
             bound_connection(),
         );
         let mut config = super::provider_config_for_chat_settings(&bad_protocol, &serde_json::json!({}))

@@ -237,20 +237,20 @@ function clearSeededSummaries(): void {
 }
 
 /**
- * Point the summary's preset at the local Worker.
+ * Point the summary's agent at the local Worker.
  *
- * Deliberately a `custom` preset rather than `screenpipe-cloud`. The cloud
+ * Deliberately a `custom` agent rather than `screenpipe-cloud`. The cloud
  * branch requires `settings.user.token`, and the app's auth interceptor clears
  * `settings.user` the moment the real account surface rejects a credential —
  * which a local harness token always is. That signs the account out mid-run and
- * the summary declines with `cloud_preset_without_token`, testing the harness
- * instead of the product. A custom preset carries its own key, so Pi still
+ * the summary declines with `cloud_agent_without_token`, testing the harness
+ * instead of the product. A custom agent carries its own key, so Pi still
  * posts through the real Worker and the same fake upstream, with nothing
  * depending on a real account session.
  *
- * `pickPipePreset` selects the `pipes` entry, and skips any `acp` preset.
+ * `pickPipeAgent` selects the `pipes` entry, and skips any `acp` agent.
  */
-async function seedHostedPreset(
+async function seedHostedAgent(
   gatewayUrl: string,
   apiKey: string,
 ): Promise<void> {
@@ -271,7 +271,7 @@ async function seedHostedPreset(
     key: "settings",
     value: {
       ...settings,
-      aiPresets: [
+      aiAgents: [
         {
           id: "pipes",
           provider: "custom",
@@ -279,7 +279,7 @@ async function seedHostedPreset(
           model: "gpt-5.4-mini",
           apiKey,
           maxTokens: 300,
-          defaultPreset: true,
+          defaultAgent: true,
         },
       ],
     },
@@ -325,7 +325,7 @@ async function openHomeMidWindow(
           id: "e2e-first-run-ai-user",
           email: "e2e-first-run-ai@screenpipe.test",
           // Only satisfies the entitlement gate. The summary's credential
-          // lives on the preset, not here.
+          // lives on the agent, not here.
           token,
           app_entitled: true,
           subscription_plan: "standard",
@@ -372,7 +372,7 @@ async function openHomeMidWindow(
 
   // Seeded only now: the entitlement gate writes `settings.user` during boot,
   // and anything written before that lands is liable to be replaced.
-  await seedHostedPreset(gatewayUrl, apiKey);
+  await seedHostedAgent(gatewayUrl, apiKey);
   await browser.waitUntil(
     async () => {
       const storePath = join(E2E_DATA_DIR, "store.bin");
@@ -384,14 +384,14 @@ async function openHomeMidWindow(
         "plugin:store|get",
         { rid, key: "settings" },
       );
-      const presets = (settings?.aiPresets ?? []) as Array<Record<string, any>>;
-      return presets.some((p) => p?.id === "pipes" && p?.url === gatewayUrl);
+      const agents = (settings?.aiAgents ?? []) as Array<Record<string, any>>;
+      return agents.some((p) => p?.id === "pipes" && p?.url === gatewayUrl);
     },
     {
       timeout: t(30_000),
       interval: 500,
       timeoutMsg:
-        "app never saw the local gateway preset, so the summary could only decline",
+        "app never saw the local gateway agent, so the summary could only decline",
     },
   );
 
@@ -529,7 +529,7 @@ describe("First-run summary is written by the model", function () {
     clearSeededSummaries();
     await waitForAppReady();
     await deleteSummaryNotification();
-    // The preset and token are seeded inside openHomeMidWindow, after the
+    // The agent and token are seeded inside openHomeMidWindow, after the
     // entitlement gate has finished writing `settings.user`.
     await openHomeMidWindow(gatewayUrl, token);
   });
