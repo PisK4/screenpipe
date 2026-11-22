@@ -85,12 +85,6 @@ export const PORTABLE_AGENT_EXTENSION_CATALOG: PortableAgentExtensionCatalogItem
     tools: ["activity-summary", "search-content", "query_recordings"],
   },
   {
-    id: "web-search",
-    name: "Web search",
-    summary: "Search the public web with sources when a task needs current information.",
-    tools: ["sp_web_search"],
-  },
-  {
     id: "connections",
     name: "Connections",
     summary: "Find and use the apps you've connected to screenpipe.",

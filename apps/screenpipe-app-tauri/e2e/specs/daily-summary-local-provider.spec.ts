@@ -38,7 +38,6 @@ const enabled = process.env.SCREENPIPE_E2E_DESKTOP_LOCAL_AI === "true";
       const reply = `Verified summary from ${model}.`;
       fixture.setTextResponse(reply);
       fixture.setGatewayErrorResponse(null);
-      await fixture.updateSettings({ enhancedAI: false });
       await fixture.seedAgentScenario({
         activeAgentId: id,
         agents: [{
@@ -98,7 +97,6 @@ const enabled = process.env.SCREENPIPE_E2E_DESKTOP_LOCAL_AI === "true";
       for (let i = 0; i < fixture.requestCount(); i++) {
         expect(fixture.requestAuthorization(i) === `Bearer ${apiKey ?? NO_KEY}`).toBe(true);
       }
-      expect((await fixture.readSettings()).enhancedAI).toBe(false);
       expect((await readDesktopGatewaySink()).requests).toEqual(hostedBefore.requests);
       await $('button[aria-label="Close daily summary"]').click();
     });

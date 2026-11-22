@@ -35,7 +35,7 @@ const initial: Message = {
   id: "assistant-1", role: "assistant", content: progress, timestamp: 0,
   contentBlocks: [
     { type: "text", text: progress, phase: "commentary" },
-    { type: "tool", toolCall: { id: "search-1", toolName: "sp_web_search", args: {}, isRunning: false } },
+    { type: "tool", toolCall: { id: "search-1", toolName: "save_artifact", args: {}, isRunning: false } },
   ],
 };
 

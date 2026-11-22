@@ -52,11 +52,6 @@ pub struct CachedSuggestions {
     pub tags: Vec<String>,
 }
 
-// ─── Enhanced AI config ─────────────────────────────────────────────────────
-
-/// When enabled, uses screenpipe cloud (api.screenpipe.com) instead of Apple
-/// Intelligence for generating suggestions. Produces much better results
-/// but sends recent activity context to the cloud.
 // ─── Managed state ──────────────────────────────────────────────────────────
 
 pub struct SuggestionsState {

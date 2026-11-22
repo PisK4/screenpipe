@@ -23,7 +23,7 @@ const defaultAgent = {
   id: "local-ai", prompt, provider: "custom", acpAgent: null, url: "", model: "", apiKey: null,
   defaultAgent: true, enterpriseManaged: false, connectionId: null, maxContextChars: 128000, maxTokens: 4096,
 };
-const stableSettings = { keepSearchAvailableAfterQuit: false, enhancedAI: false, autoUpdate: false, uiLocale: "en" };
+const stableSettings = { keepSearchAvailableAfterQuit: false, autoUpdate: false, uiLocale: "en" };
 let session: string | undefined;
 let apiKey: string | undefined;
 let anchor: Frame;
