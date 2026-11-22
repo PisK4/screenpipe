@@ -79,15 +79,22 @@ function toolDurationMs(tool: ToolCall): number | null {
   return endedAtMs - startedAtMs;
 }
 
+/** kind 优先；缺失或未知时按工具名兜底，供阶段归并与行图标共用。 */
+export function isExploringTool(
+  toolKind: string | null | undefined,
+  toolName: string,
+): boolean {
+  const kind = toolKind?.trim().toLowerCase();
+  if (kind) return EXPLORING_KINDS.has(kind);
+  return EXPLORING_TOOL_NAME.test(toolName);
+}
+
 function eventPhase(event: AgentFlowEvent): AgentFlowPhaseKind {
   if (event.type === "thinking") return "thinking";
   if (event.type === "text") return "writing";
-  return isExploringEvent(event) ? "exploring" : "executing";
-}
-
-function isExploringEvent(event: Extract<AgentFlowEvent, { type: "tool" }>): boolean {
-  if (event.toolKind) return EXPLORING_KINDS.has(event.toolKind);
-  return EXPLORING_TOOL_NAME.test(event.toolName);
+  return isExploringTool(event.toolKind, event.toolName)
+    ? "exploring"
+    : "executing";
 }
 
 /**

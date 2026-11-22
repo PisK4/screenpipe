@@ -42,7 +42,7 @@
 - [x] T010 [P] [US2] 复用既有的 `apps/screenpipe-app-tauri/lib/chat/context-usage.ts`、`components/usage/context-usage-panel.tsx` 与 `useContextUsage`：确认/补齐 `contextUsagePercent` 在 `totalUsedTokens` 与 `maxTokens > 0` 都存在时返回整数百分比，否则 `null`；不估算、不缓存跨轮次，不重写既有快照解析，对应 FR-008。
 - [x] T011 [US2] 修改 `apps/screenpipe-app-tauri/components/chat/standalone/composer-controls-row.tsx`：复用现有 `UsagePopover` 与发送/停止按钮，补智能体选择并把智能体、模型、推理档、工具开关、上下文占用、发送/停止排成一行；窄窗口按优先级隐藏次要项而非换行；运行中除模型与占用外禁用，发送变停止；停止等待当前工具调用边界，对应 FR-005、FR-006。
 - [x] T012 [US2] 新增 `apps/screenpipe-app-tauri/lib/chat/run-state-title.ts` 纯函数并加单测；在 `apps/screenpipe-app-tauri/src-tauri/capabilities/` 增加 `core:window:allow-set-title`，在前端运行态变化处调用 `getCurrentWindow().setTitle()`：运行中「进行中 · <会话标题>」，空闲恢复；按窗口维护 run-state 所有权，后台会话运行不得覆盖前台标题，切换会话先复位；失败降级为不改标题，对应 FR-007。
-- [ ] T013 [US2] 执行验收：`TZ=UTC bun run test:vitest components/chat lib/chat`（含 `run-state-title.test.ts` 与停止边界断言）；`bun run test:tauri window_title:: -- --nocapture` 或人工录屏（Mission Control / ⌘Tab）；1024px 与 1440px 截图；结果写入 `acceptance.md` U3/U4，对应 SC-003、SC-004、SC-005、SC-006。
+- [x] T013 [US2] 执行验收：`TZ=UTC bun run test:vitest components/chat lib/chat`（含 `run-state-title.test.ts` 与停止边界断言）；`bun run test:tauri window_title:: -- --nocapture` 或人工录屏（Mission Control / ⌘Tab）；1024px 与 1440px 截图；结果写入 `acceptance.md` U3/U4，对应 SC-003、SC-004、SC-005、SC-006。
 
 ## Phase 4: 收尾与交付
 
