@@ -321,3 +321,47 @@ bun run typecheck
 - U8（删除与重分配兼容）：会话保留原 `agentId` 与 `agentBinding`，UI 显示智能体已移除；仅剩一个智能体时不可删除并说明原因。对应 SC-002。
 
 状态：passed。唯一未覆盖的是真实应用重启（T025 负责）；本任务用持久化设置重新渲染模拟读取路径。
+
+## T017/T018/T019 本机头像 IPC 与前端接入（U7，SC-003）
+
+改动：
+
+- 新增 `src-tauri/src/agent_avatars.rs`：
+  - `import_agent_avatar`：Rust 侧原生单选对话框（png/jpg/jpeg/webp 过滤），源路径不进入 WebView；内容嗅探仅接受 PNG/JPEG/WebP；输入 ≤8 MiB、解码尺寸 ≤4096²、解码内存 ≤256 MiB；居中裁切为 256×256 并重编码 PNG（丢弃源元数据）；`.<uuid>.tmp` 写入后原子 rename，unix 下目录 0700、文件 0600。
+  - `read_agent_avatar`：只接受规范小写 `local:<uuid v4>`；拒绝符号链接、非普通文件、越界路径与 >2 MiB 文件；返回 `tauri::ipc::Response` 原始 PNG 字节。该命令刻意不带 `#[specta::specta]`，因为 `Response` 无法生成 TS 类型；前端用 `invoke` 直接调用。
+  - 头像根固定 `~/.screenpipe-avatars/`，读取/导入前校验其不是符号链接且与 `~/.screenpipe`、解析后的数据目录、`app_data_dir` 互不包含。
+- `bun run bindings:generate` 仅新增 `commands.importAgentAvatar` 与 `ImportAgentAvatarResult`（12 行），无其他漂移。
+- `components/agent-roles/agent-avatar.tsx`：`local:` 头像经 `read_agent_avatar` → Blob → `URL.createObjectURL`，卸载/替换时 revoke；加载失败回退首字占位且不改配置。所有列表、详情、选择器、会话行继续共用该组件。
+- `components/settings/agents.tsx`：「Choose from computer」启用，接入 `commands.importAgentAvatar()`；成功写入 `local:<uuid>`，取消与错误保留旧头像；错误码映射为固定文案。
+
+命令与结果：
+
+```bash
+cd apps/screenpipe-app-tauri
+PATH="/opt/homebrew/opt/rustup/bin:$PATH" bun run test:tauri agent_avatars:: -- --nocapture
+# exit 0；6 passed；0 failed
+# 覆盖：三格式导入、损坏/伪装/超大/超尺寸、临时根存储后重新读取（等价重启）、
+# 非法 ID（含 v1 与大小写同义）、符号链接、取消/导入结果序列化、受保护目录不重叠。
+
+PATH="/opt/homebrew/opt/rustup/bin:$PATH" bun run bindings:check
+# exit 0；1 passed
+
+bun run typecheck
+# exit 0
+
+TZ=UTC bun run test:vitest components/settings/__tests__/agents-identity.test.tsx \
+  components/agent-roles/__tests__/agent-avatar.test.tsx
+# exit 0；2 passed files，11 passed tests
+
+TZ=UTC bun run test:vitest components/agent-roles/agent-roles-section.test.tsx \
+  components/rewind/agents-selector.test.tsx components/settings/agents.test.tsx
+# exit 0；3 passed files，59 passed tests
+```
+
+说明：
+
+- 本机 `cargo` 不在默认 PATH，命令通过 `PATH="/opt/homebrew/opt/rustup/bin:$PATH"` 交给既有 `test:tauri` / `bindings:*` 封装与机器级队列执行，未改用裸 cargo。
+- 原生文件选择对话框本身不在自动化范围内；真实 App 的导入→重启→删除源文件在 T025 验证。
+- 读取失败（文件缺失/损坏/越界）只影响头像展示，不修改设置或会话数据。
+
+状态：passed（自动化范围）。T025 负责真实 App 端到端。
