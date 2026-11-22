@@ -476,3 +476,30 @@ done
 - 删除智能体只过滤列表与默认标记，不改写会话 `agentId`/`agentBinding`；T015 断言删除后绑定不变并显示已移除。
 
 结论：spec/plan/tasks 与实现一致，FR-019 覆盖新增文案，未新增必填字段，未改写历史 `id`。状态：passed。
+
+## T024 回归（SC-005）
+
+命令与结果（2026-11-22，当前 worktree）：
+
+```bash
+cd apps/screenpipe-app-tauri
+bun run typecheck
+# exit 0；无输出
+
+TZ=UTC bun run test:vitest components/settings components/chat components/rewind lib/__tests__
+# exit 0；209 passed files，2043 passed tests，0 failed
+
+PATH="/opt/homebrew/opt/rustup/bin:$PATH" bun run bindings:check
+# exit 0；specta_bindings::tests::tauri_bindings_are_current ... ok（1 passed）
+
+PATH="/opt/homebrew/opt/rustup/bin:$PATH" bun run test:tauri agent_avatars:: -- --nocapture
+# exit 0；6 passed（同 T019，本机头像 IPC 覆盖导入、失败矩阵、重启等价读取）
+```
+
+与 T001 基线比对：
+
+- T001 记录的基线为 351 files / 3842 tests（当时尚未实现 T008+）。实现后、修正测试种子期望后，同一基线范围（`lib components/settings components/rewind`）复跑为 359 files / 3878 tests，exit 0；新增用例均来自本规格。
+- T024 的回归范围把 `lib` 收窄为 `lib/__tests__` 并加入 `components/chat`，因此文件/用例总数不与基线直接相减；判定标准是同一批既有文件无新增失败。结果 0 failed，未发现回归。
+- `typecheck`、`bindings:check` 与头像原生单测均通过；未新增 DB writer、未扩大 asset scope、未改动录制热路径（与 T023 的核对一致）。
+
+状态：passed。

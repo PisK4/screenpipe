@@ -73,7 +73,7 @@
 ## Phase 7: 收尾与交付
 
 - [x] T023 核对 `specs/023-agent-role-identity/spec.md`、`plan.md`、`tasks.md` 与实现一致；确认 FR-019（i18n）覆盖所有新增文案、未新增必填字段、未改写历史 `id`，结论写入 `specs/023-agent-role-identity/acceptance.md`。
-- [ ] T024 执行回归：`bun run typecheck`；`TZ=UTC bun run test:vitest components/settings components/chat components/rewind lib/__tests__`；与 T001 基线比对。结果写入 `acceptance.md` SC-005。
+- [x] T024 执行回归：`bun run typecheck`；`TZ=UTC bun run test:vitest components/settings components/chat components/rewind lib/__tests__`；与 T001 基线比对。结果写入 `acceptance.md` SC-005。
 - [ ] T025 按 `specs/023-agent-role-identity/quickstart.md` 场景 4 在真实 App 验证导入→重启→删除源文件（隔离数据根，不读正式实例），结果写入 `specs/023-agent-role-identity/acceptance.md`；原生或环境受限时记录 `blocked` 并说明原因。
 - [ ] T026 若准备 PR：从 `specs/023-agent-role-identity/acceptance.md` 摘入 T019、T024、T025 的精确命令与结果，附浏览器 mock 截图与原生录屏；提交/推送按用户授权单独执行。
 
