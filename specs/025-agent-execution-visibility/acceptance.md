@@ -295,3 +295,17 @@ E2E 证据来自该分支在合并前构建的 `--features e2e` 二进制；合�
 | `cd apps/screenpipe-app-tauri && TZ=UTC bun run test:vitest components/chat lib/chat` | 0 | 122 passed files；1226 passed tests |
 
 E2E 二进制在第二次合并前用 `PATH="/opt/homebrew/opt/rustup/bin:$PATH" SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run build:tauri:e2e` 重新构建（exit 0）；标题 spec 英文+中文 2 passing，连续两次 exit 0。worktree 与分支保留，未推送、未开 PR。
+
+## 验收修复分支合并（T020/T021 / 024 T018）
+
+`fix/agent-role-acceptance` 以 `--no-ff` 合并进 `Master-2`，合并提交 `fa8b42f2e`（第一父 `201291bc4`，第二父 `93c0e52fa`）。该切片补齐 025 的 OS 标题读回、会话切换与 Stop 恢复，024 的真实 App 旧 store 升级 E2E 与历史 Rust 基线比对，以及 023 T025 的 blocked 记录。E2E 证据来自合并前在 worktree 构建的 `--features e2e` 二进制；合并后未重新构建 E2E 产物。
+
+合并后集成回归（主 checkout）：
+
+| 命令 | 退出码 | 结果 |
+|---|---|---|
+| `cd apps/screenpipe-app-tauri && bun install` | 0 | 刷新 `file:../../packages/workflows-ui` 依赖副本 |
+| `cd apps/screenpipe-app-tauri && bun run typecheck` | 0 | 无输出 |
+| `cd apps/screenpipe-app-tauri && TZ=UTC bun run test:vitest` | 0 | 583 passed / 1 skipped files；6406 passed / 1 skipped tests |
+
+worktree 与分支保留，未推送、未开 PR。

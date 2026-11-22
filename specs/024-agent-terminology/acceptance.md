@@ -35,6 +35,11 @@ PATH="/opt/homebrew/opt/rustup/bin:$PATH" cargo test -p screenpipe-engine
 # failures:
 #   extracts_fractional_compaction_frame_by_decoded_index
 #   Unrecognized option 'vsync'. Error splitting the argument list: Option not found
+
+PATH="/opt/homebrew/opt/rustup/bin:$PATH" cargo test --workspace \
+  --exclude screenpipe-rfdetr-mlx --no-fail-fast
+# exit 101；216 个 test result；5784 passed / 11 failed / 164 ignored
+# 失败 11 条、7 个 target，清单见 T016 比对
 ```
 
 工具链：`rustc 1.94.0 (4a4ef493e 2026-03-02)`、`cargo 1.94.0`、`ffmpeg 9.0.1`（Homebrew；`ffmpeg -h | grep -c vsync` = 0）。
@@ -270,7 +275,7 @@ SCREENPIPE_E2E_SEED_LEGACY_AGENT_STORE=1 \
 | SC-001 | grep 164 行均为允许清单；三张 mock 截图无 Preset/预设 |
 | SC-002 | U1 7 条升级测试；继续 `aiConnections`（2 条）与录制/隐私/快捷键盘；`store.pre-agent.bin` 逐字节；`chats.pre-agent/`；conversations 清空且 historyEnabled 保留 |
 | SC-003 | 旧 `pipe.md` 被忽略而非改写；旧工作流前缀拒绝；HTTP 进程内测试证明旧键 400 且不落盘 |
-| SC-004 | typecheck 0；bindings:check 0；vitest 全量绿；Rust 历史基线（`b9126e4` 事后复测）的 11 条失败全部在 HEAD 复现，HEAD 多出的 `audio_manager...reopen` 单独重跑通过（并行 DB 所有权 flake）；失败清单未新增，见 T016 |
+| SC-004 | typecheck 0；bindings:check 0；vitest 全量绿；Rust 历史基线（`b9126e4` 事后复测）的 11 条失败全部在 HEAD 复现，HEAD 多出的 `audio_manager...reopen` 单独重跑通过（并行 DB 所有权 flake）；未发现可重复的新回归，见 T016 |
 | SC-005 | vitest 与基线一致（570/6337）；行为测试覆盖删除/重分配/默认/去重/健康判定 |
 | SC-006 | 旧 last-good 不覆盖旧 store；备份失败不改写；幂等/重试测试 |
 
@@ -283,7 +288,7 @@ SCREENPIPE_E2E_SEED_LEGACY_AGENT_STORE=1 \
 | `cargo test --workspace --exclude screenpipe-rfdetr-mlx --no-fail-fast` | 101 | 5787 passed / 12 failed / 164 ignored；8 个 target 失败，清单见下 | 全量跑完（`WORKSPACE_NFF_EXIT=101`） |
 | 同上，在历史基线 `b9126e4` 事后复测 | 101 | 5784 passed / 11 failed / 164 ignored；7 个 target 失败 | 失败清单与 HEAD 逐项比对，见下 |
 
-**逐项比对结论**：历史基线的 11 条失败在 HEAD 全部复现；HEAD 只多出 `screenpipe-audio` 的 `unavailable_whisper_receiver_persists_audio_for_reconciliation_after_reopen`（`another process owns the database`），单独重跑通过，属于并行运行的 DB 所有权 flake，不是 024 引入。没有发现基线之外的新失败。
+**逐项比对结论**：历史基线的 11 条失败在 HEAD 全部复现；HEAD 只多出 `screenpipe-audio` 的 `unavailable_whisper_receiver_persists_audio_for_reconciliation_after_reopen`（`another process owns the database`），单独重跑通过，属于并行运行的 DB 所有权 flake，不是 024 引入。严格地说 HEAD 的失败数比基线多 1 条，但该条不可重复；本次结论是「未发现可重复的新回归」，而不是「失败清单逐条相同」。
 
 **credential 失败**：`credential_readers_resolve_the_existing_os_vault_key` 断言 `apps/screenpipe-app-tauri/src-tauri/src/main.rs` 含 `store::read_startup_store(`。本轮在 `b9126e4` 的事后复测直接复现了该失败；该提交的 `main.rs` 命中数为 0，删除调用的是更早的提交 `543c4d475`（007 遥测删除）。`main.rs` 本轮未修改（`git status` 为空）。因此该失败在基线即存在，与 024 无关。
 
@@ -297,7 +302,7 @@ SCREENPIPE_E2E_SEED_LEGACY_AGENT_STORE=1 \
 | `screenpipe-audio` lib | `audio_manager::manager::tests::unavailable_whisper_receiver_persists_audio_for_reconciliation_after_reopen` | HEAD 独有：`another process owns the database`；单独重跑通过（1 passed / 550 filtered / 0.15s），并行运行的 DB 所有权 flake；历史基线未出现 |
 | `screenpipe-db` `tests/sqlite_architecture_invariants_test.rs` | `credential_readers_resolve_the_existing_os_vault_key` | 基线既有；历史基线下直接复现（见上） |
 | `screenpipe-engine` `tests/compaction_encoder_test.rs` | `extracts_fractional_compaction_frame_by_decoded_index` | ffmpeg 9 不识别 `-vsync`；历史基线下复现 |
-| `screenpipe-engine` `tests/endpoint_test.rs` | `tests::frame_thumbnail_endpoint_caches_legacy_video_frame`（404 vs 200）、`tests::exact_frame_survives_compaction_with_original_frame_id`（500 vs 200） | 走帧提取/缩略图路径；历史基线下两条均复现，与 ffmpeg 9 同源 |
+| `screenpipe-engine` `tests/endpoint_test.rs` | `tests::frame_thumbnail_endpoint_caches_legacy_video_frame`（404 vs 200）、`tests::exact_frame_survives_compaction_with_original_frame_id`（500 vs 200） | 走帧提取/缩略图路径；历史基线下两条均复现，证明是既有失败；具体原因未单独复现确认 |
 | `screenpipe-engine` `tests/frame_locator_test.rs` | `extracts_the_requested_ordinal_at_fractional_frame_rates`、`compacted_chunks_still_resolve_by_decoded_ordinal`、`extracts_the_requested_ordinal_at_integer_frame_rates`、`offsets_past_the_end_return_the_last_stored_frame` | 均为 ffmpeg 9 `-vsync`；历史基线下 4 条全部复现 |
 | `screenpipe-engine` `tests/router_contract_test.rs` | `full_router_exposes_openapi_and_private_axum_routes` | 期望 `/internal/telemetry/mcp-value`、`/internal/telemetry/mcp-call`；这两个路由已被 007 提交 `b65a56237`、`7612c5736` 删除，历史基线下复现 |
 | `screenpipe-engine` `tests/video_utils_test.rs` | `test_extract_frame_from_still_image_with_nonzero_offset` | ffmpeg 9 `-vsync`；历史基线下复现 |
@@ -321,3 +326,5 @@ SCREENPIPE_E2E_SEED_LEGACY_AGENT_STORE=1 \
   - `bun run typecheck`：exit 0。
   - `TZ=UTC bun run test:vitest`：exit 0；583 passed / 1 skipped files；6403 passed / 1 skipped tests。
 - 025 的逐项验收与本轮合并记录见 `specs/025-agent-execution-visibility/acceptance.md`。
+- 验收修复分支 `fix/agent-role-acceptance` 以 `--no-ff` 合并进 `Master-2`，合并提交 `fa8b42f2e`（第一父 `201291bc4`，第二父 `93c0e52fa`）。该切片补齐 T018 真实 App 升级 E2E 与 T001/T016 历史 Rust 基线比对。
+- 合并后主 checkout：`bun install` exit 0；`bun run typecheck` exit 0；`TZ=UTC bun run test:vitest` exit 0（583 passed / 1 skipped files；6406 passed / 1 skipped tests）。
