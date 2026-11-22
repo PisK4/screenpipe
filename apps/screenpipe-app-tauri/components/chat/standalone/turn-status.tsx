@@ -36,22 +36,49 @@ import {
   type TurnSignals,
 } from "@/lib/chat/turn-phase";
 
+/**
+ * 读取系统“减少动态效果”偏好并跟随变化。
+ *
+ * 不用 framer-motion 的 useReducedMotion：它在模块级只初始化一次，
+ * 运行中切换系统偏好不会重新渲染，而这里必须能停掉已启动的扫描。
+ */
+function usePrefersReducedMotion(): boolean {
+  const [reduce, setReduce] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true,
+  );
+
+  useEffect(() => {
+    const query = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    if (!query) return;
+    const update = () => setReduce(query.matches);
+    update();
+    query.addEventListener?.("change", update);
+    return () => query.removeEventListener?.("change", update);
+  }, []);
+
+  return reduce;
+}
+
 /** A 3x5 scan that reads as the system looking at captured frames. */
 function ScanGlyph({ live, phase }: { live: boolean; phase: TurnPhase }) {
   const ROWS = 3;
   const COLS = 5;
   const TOTAL = ROWS * COLS;
   const [tick, setTick] = useState(0);
+  const reduceMotion = usePrefersReducedMotion();
 
   useEffect(() => {
-    if (!live) return;
+    if (!live || reduceMotion) return;
     const interval = phase === "writing" ? 200 : 100;
     const id = window.setInterval(() => setTick((t) => t + 1), interval);
     return () => window.clearInterval(id);
-  }, [live, phase]);
+  }, [live, phase, reduceMotion]);
 
   const cells = useMemo(() => {
-    const scanRow = tick % ROWS;
+    // 减少动态效果时停止扫描：tick 冻结，图形作为静态画面保留。
+    const scanRow = reduceMotion ? 0 : tick % ROWS;
     return Array.from({ length: TOTAL }, (_, i) => {
       const row = Math.floor(i / COLS);
       if (!live) return false;
@@ -59,7 +86,7 @@ function ScanGlyph({ live, phase }: { live: boolean; phase: TurnPhase }) {
       if (phase === "tool") return row <= tick % (ROWS + 1) || row === scanRow;
       return row === scanRow;
     });
-  }, [tick, live, phase]);
+  }, [tick, live, phase, reduceMotion]);
 
   return (
     <span
@@ -214,7 +241,7 @@ export function TurnStatus({
           <ChevronRight
             aria-hidden="true"
             className={cn(
-              "h-3 w-3 shrink-0 text-muted-foreground transition-colors duration-150",
+              "h-3 w-3 shrink-0 text-muted-foreground transition-[color,transform] duration-150 motion-reduce:transition-none",
               "group-hover:text-foreground",
               expanded && "rotate-90",
             )}
