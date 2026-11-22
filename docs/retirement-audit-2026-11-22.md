@@ -9,7 +9,7 @@
 
 按 [feature-retirement-completeness-convergence-sop.md](feature-retirement-completeness-convergence-sop.md) 对退役功能做的一次性静态审计。本文件是时点证据报告，不随代码演进维护；后续工作以其中问题清单落入各自的 SDD 规格为准。
 
-> **2026-11-22 定案去向**：本报告 §8 问题清单中 F 组（F-001–F-008）与 S 组（S-1–S-5）已由同日 grilling 裁决为"照做"，方向记录在 [docs/fork-audit/REMAINING-WORK.md](fork-audit/REMAINING-WORK.md) §0，判定口径见 [docs/fork-audit/README.md](fork-audit/README.md) §3.6 功能去留准则。**O 组（team-memory、piggyback、`enterprise_managed` 钳制、`sync_uuid` schema、mdns browse、mintlify 目录等）本轮未裁决，仍需单独定夺。**本文件其余"需裁决"字样按此区分理解。
+> **2026-11-22 定案去向**：本报告 §8 问题清单已全部裁决，方向记录在 [docs/fork-audit/REMAINING-WORK.md](fork-audit/REMAINING-WORK.md) §0 及其 §0.1 的 T1–T7 映射表，判定口径见 [docs/fork-audit/README.md](fork-audit/README.md) §3.6 功能去留准则。F 组、S 组与 O 组均"照做"，唯一例外是 memories `sync_uuid/sync_modified_by` 孤儿 schema（T6）**明确不动**——历史迁移不可改，仅作文档记录。
 
 ## 0. 基线与方法
 
@@ -79,7 +79,9 @@ posthog-js / @sentry 在产品代码 0 依赖、0 init；`SCREENPIPE_DISABLE_TEL
 
 同族死管线：`release-cli.yml:151-157` 仍向官方 Sentry（org `mediar`）上传 debug symbols；`sentry-cleanup.yml` 整条是对官方 org 清理 issue 的死 CI。两者与 007 "删除崩溃上报"方向冲突。
 
-需裁决的防御性残留（与 team-memory O1 同级）：`crates/screenpipe-core/src/pipes/mod.rs:818-833` 的 `enterprise_managed` pipe 钳制，实际运行时判断 11 处（`2219`/`2237`/`4202`/`4854`/`5373`/`5444`/`5507`/`6002`/`6701`/`6741`/`7051`；无任何写入方，历史磁盘 pipe 仍可触发）；`SCREENPIPE_ENTERPRISE_ID_HASH` env 钩子（唯一读取点 `crates/screenpipe-core/src/agents/pi.rs:1357`，无注入方）；`screenpipe-team` 保留名（建议暂留）；`apps/screenpipe-app-tauri/src-tauri/windows/hooks.nsh` 的 `SCREENPIPE_PERSISTENT_INSTALLER` 死编译分支（`!ifdef` 在 `937/966/983/1025`，宏 `_SP_StopPersistenceService` 在 `710`）；孤儿脚本 `apps/screenpipe-app-tauri/scripts/exe-to-intunewin.ps1`（除自身注释外零引用，输入生产者已删）；`home/page.tsx` teamPromo 死状态与死 localStorage 键。
+企业面防御性残留（T3 定案为删）：`crates/screenpipe-core/src/pipes/mod.rs:818-833` 的 `enterprise_managed` pipe 钳制，实际运行时判断 11 处（`2219`/`2237`/`4202`/`4854`/`5373`/`5444`/`5507`/`6002`/`6701`/`6741`/`7051`；无任何写入方，历史磁盘 pipe 仍可触发）；`SCREENPIPE_ENTERPRISE_ID_HASH` env 钩子（唯一读取点 `crates/screenpipe-core/src/agents/pi.rs:1357`，无注入方）。
+
+以下六项**未指派到任何清理单元**（既不在 T1–T7，也不在执行计划切片①），动前需用户确认归属：`screenpipe-team` 保留名（建议暂留）；`apps/screenpipe-app-tauri/src-tauri/windows/hooks.nsh` 的 `SCREENPIPE_PERSISTENT_INSTALLER` 死编译分支（`!ifdef` 在 `937/966/983/1025`，宏 `_SP_StopPersistenceService` 在 `710`）；孤儿脚本 `apps/screenpipe-app-tauri/scripts/exe-to-intunewin.ps1`（除自身注释外零引用）；`home/page.tsx` teamPromo 死状态与死 localStorage 键；`remoteLogCollection*` 默认值与一次性迁移；`first_run_summary_telemetry_version`。
 
 ### 2.4 账号/记忆/Pipe 同步、云搜索、SSH/SFTP —— 收敛
 
@@ -163,7 +165,7 @@ posthog-js / @sentry 在产品代码 0 依赖、0 init；`SCREENPIPE_DISABLE_TEL
 | 范围内未完成 | F-007 | 文档修订（~12 处 + REMAINING-WORK 六处修正） |
 | 范围内未完成 | F-008 | i18n 死键清理（需连同 `chat-sidebar-archive-all` 负向断言一起改） |
 | 范围内未完成 | S-1–S-5 | 结构专项（§6.1） |
-| 范围外 / 需裁决 | O | 团队 `/api/team` 分享面（C07，已裁决为删）、team-memory crate（O1，**未裁决**）、piggyback 事件（O5，**未裁决**）、`enterprise_managed` 钳制与 `ENTERPRISE_ID_HASH` 钩子（**未裁决**）、memories `sync_uuid` schema（**未裁决**）、mdns browse 去留（**未裁决**）、ai-gateway 服务端（007 已记范围外）、mintlify 镜像目录（**未裁决**） |
+| 范围外 / 需裁决 | O | 团队 `/api/team` 分享面（C07 → 删）、team-memory crate（O1 → T5 删）、piggyback 事件（O5 → T4 删）、`enterprise_managed` 钳制与 `ENTERPRISE_ID_HASH` 钩子（→ T3 删）、memories `sync_uuid` schema（→ T6 **不动**）、mdns browse（→ T4 删）、ai-gateway 服务端（007 已记范围外）、mintlify 镜像目录（→ T7 删） |
 
 ## 9. 建议后续优先级
 
