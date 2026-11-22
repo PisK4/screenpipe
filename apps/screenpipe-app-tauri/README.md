@@ -30,52 +30,6 @@ Mac shortcuts: `Cmd+B` toggles navigation; `Option+Cmd+B` toggles the assistant.
 Windows/Linux use `Ctrl+B` and `Ctrl+Alt+B`. Switching modes keeps both chat
 components mounted, but only the visible workspace handles its shortcuts.
 
-## Cloud workflows in desktop
-
-Workflows has a source selector. Enterprise builds default to Cloud workspace;
-consumer builds default to This device. The choice is saved in app settings.
-Cloud mode reads the existing `read:workflows` API using a configured team token,
-or the signed-in admin session plus the device license to identify its workspace.
-The device license alone cannot read cloud data. Employee sign-in without scoped
-workflow access shows an access message; this UI does not expand server permissions.
-
-Cloud mode displays generated SOP workflows and the discovered workflow inventory.
-Both sources render the shared Workflows navigation shell, catalog cards, filters,
-command palette and detail view. Cloud adds a read-only data adapter and processing
-status; it has no local model or analysis controls. Cloud context is unavailable
-until the API exposes it, and missing observation counts remain unknown.
-It disables local workflow schedules, stops active workflow jobs, and checks their
-status before reporting local analysis off. Older workflow schedules are included.
-It retries while the recorder reconnects. Recording, uploads, and unrelated tasks
-keep their existing settings. Returning to This device does not re-enable schedules;
-use Automatic updates when local analysis is wanted again.
-
-Browser-mock validation uses fictional workflows and never contacts the cloud or
-recorder. From the repository root, with `bun run dev:web` running:
-
-```sh
-CLOUD_WORKFLOWS_URL=http://127.0.0.1:1420 bun apps/screenpipe-workflows-web/scripts/eval-cloud-workflows.mjs
-```
-
-To verify enterprise entry from the main Home screen, start the browser-mock
-server with `NEXT_PUBLIC_SCREENPIPE_E2E=true bun run dev:web`, then run:
-
-```sh
-CLOUD_WORKFLOWS_URL=http://127.0.0.1:1420 bun apps/screenpipe-workflows-web/scripts/eval-enterprise-workflows-entry.mjs
-```
-
-This regression uses the existing fictional enterprise policy fixture. It checks
-the authentication gate, the Home workspace switcher, default cloud source,
-opening workflow steps, returning to Chat, and a denied cloud deep link. The
-enterprise build remains subject to the Workflows beta flag. These are browser
-checks; they do not establish packaged-app or live member authorization.
-
-The eval covers source switching, local updates staying off, workflow details,
-search, matching local/cloud sidebar bounds, collapse/reopen, keyboard navigation,
-the host light/dark setting, compact layout, empty results, and denied access. It selects themes through
-the app's Appearance settings. Known Next.js development warnings from that settings
-route are logged; development-tool badges are omitted from captures. The shared
-Workflows shell and local/cloud catalogs follow the resolved host light/dark theme.
 
 ## fast browser UI development
 
@@ -96,7 +50,7 @@ Set `SCREENPIPE_WEB_PORT` when another worktree already uses 1420:
 SCREENPIPE_WEB_PORT=1427 SCREENPIPE_I18N_MODE=cached bun run dev:web
 ```
 
-页面端口缺省为 1420，显式值只接受 1–65535 的十进制整数；空值、非法值在本地化准备前失败。所选端口已占用时非零退出，不自动跳号，不停止其他服务。日志 URL 与 Next 参数来自同一解析值；浏览器 eval 的目标 URL（例如 `CLOUD_WORKFLOWS_URL`）也要改成实际打印的端口。不同工作目录各用自己的 `.next`，不要在同一目录启动两个 Next 实例。
+页面端口缺省为 1420，显式值只接受 1–65535 的十进制整数；空值、非法值在本地化准备前失败。所选端口已占用时非零退出，不自动跳号，不停止其他服务。日志 URL 与 Next 参数来自同一解析值；浏览器 eval 的目标 URL 也要改成实际打印的端口。不同工作目录各用自己的 `.next`，不要在同一目录启动两个 Next 实例。
 
 `SCREENPIPE_WEB_API_PORT` 只控制引擎 API 端口，缺省 3030，不决定页面地址；`dev:web:live` 同样支持页面端口配置。原生 Tauri `devUrl` 与原生开发入口不变。
 
@@ -246,9 +200,8 @@ from `translationPolicy.context` in `scripts/i18n/config.mjs`, and provide
 Manage terminology and corrections in GT. Change the policy revision when
 changing those shared instructions. Add languages only to `gt.config.json`.
 
-Release jobs prepare one snapshot and coverage artifact before platform builds;
-enterprise handoff reuses the consumer run's snapshot. Manual enterprise
-recovery prepares one if no consumer run is supplied. Platform jobs require
+Release jobs prepare one snapshot and coverage artifact before platform builds.
+Platform jobs require
 the snapshot to match current source and policy before consulting the frontend
 cache. Local reuse accepts `SCREENPIPE_I18N_SNAPSHOT=/absolute/path/snapshot.json`
 with `SCREENPIPE_I18N_MODE=cached`.
@@ -275,7 +228,7 @@ Counts describe extracted messages; verify rendered surfaces before delivery.
 
 ## 中文本地个人版
 
-本地个人版使用同一个构建输入 `SCREENPIPE_LOCAL_EDITION=1` 派生 Next 的公开常量和 Rust 的编译配置，必须同时设置 `SCREENPIPE_I18N_MODE=cached`。不要单独设置 `NEXT_PUBLIC_SCREENPIPE_LOCAL_EDITION`。该组合不能与 `enterprise-build` 同时构建；运行时发现组织部署或受限组织账户时，仍执行原有组织授权。
+本地个人版使用同一个构建输入 `SCREENPIPE_LOCAL_EDITION=1` 派生 Next 的公开常量和 Rust 的编译配置，必须同时设置 `SCREENPIPE_I18N_MODE=cached`。不要单独设置 `NEXT_PUBLIC_SCREENPIPE_LOCAL_EDITION`。
 
 从当前目录执行：
 

@@ -171,9 +171,6 @@ describe("archive all recent chats", () => {
     expect(currentButton).toBeEnabled();
     expect(otherButton).toBeEnabled();
     expect(
-      screen.queryByLabelText("Locked during trial"),
-    ).not.toBeInTheDocument();
-    expect(
       screen.getByRole("button", { name: "Organize recents" }),
     ).toBeEnabled();
 
