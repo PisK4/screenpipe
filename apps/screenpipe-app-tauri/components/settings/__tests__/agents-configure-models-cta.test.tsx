@@ -109,13 +109,20 @@ describe("agents — configure models entry", () => {
     expect(
       await screen.findByRole("heading", { name: "Update agent" }),
     ).toBeInTheDocument();
+    expect(screen.getByTestId("editor-configure-model-cta")).toBeInTheDocument();
   });
 
-  it("有启用模型时不显示入口", () => {
+  it("有启用模型时不显示入口", async () => {
     mocks.settings.aiConnections = [structuredClone(connection)];
     render(<AIAgents />);
 
     expect(screen.queryByTestId("configure-model-cta")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("heading", { name: "Bob" }));
+    await screen.findByRole("heading", { name: "Update agent" });
+    expect(
+      screen.queryByTestId("editor-configure-model-cta"),
+    ).not.toBeInTheDocument();
   });
 
   it("连接存在但模型全部停用时显示入口", () => {

@@ -235,8 +235,15 @@ function AgentIdentityFields({
   onChange: (patch: Partial<AIAgent>) => void;
 }) {
   const ui = useGT();
+  const { settings } = useSettings();
   const id = identity.id?.trim() ?? "";
   const [isImporting, setIsImporting] = useState(false);
+  // ACP 智能体由命令行执行，不依赖 provider 模型目录。
+  const needsModelConfiguration =
+    identity.provider !== "acp" &&
+    !(settings.aiConnections ?? []).some((connection) =>
+      (connection.models ?? []).some((model) => model.enabled),
+    );
 
   // 导入失败只提示并保留旧头像；错误码到文案的映射与 IPC 契约一致。
   const chooseLocalAvatar = async () => {
@@ -284,6 +291,20 @@ function AgentIdentityFields({
 
   return (
     <div className="grid gap-4">
+      {needsModelConfiguration && (
+        <p
+          data-testid="editor-configure-model-cta"
+          className="text-xs text-muted-foreground"
+        >
+          <Link
+            href="/settings?section=ai"
+            className="font-medium underline underline-offset-2"
+          >
+            {ui("Configure models")}
+          </Link>{" "}
+          {ui("before this agent can run.")}
+        </p>
+      )}
       <ValidatedInput
         id="agent_display_name"
         label={ui("Display name")}
