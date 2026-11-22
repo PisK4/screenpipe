@@ -9,9 +9,9 @@
 | 项 | 值 |
 |---|---|
 | 状态 | partial；Agent 身份、prompt、模型与对话绑定已实现，后台任务可通过 Pipe 引用 Agent；Agent 级的任务管理与调度尚未实现 |
-| 最近核对 | 2026-11-22 |
+| 最近核对 | 2026-11-23 |
 | 规格 | [023-agent-role-identity](../../specs/023-agent-role-identity/spec.md)、[024-agent-terminology](../../specs/024-agent-terminology/spec.md)、[025-agent-execution-visibility](../../specs/025-agent-execution-visibility/spec.md) |
-| 主要入口 | 设置 → 智能体（Agents）；左栏 → 智能体；Chat 的智能体选择器 |
+| 主要入口 | 设置 → 智能体（Agents）；左栏 → 智能体；Chat 的智能体选择器；任务侧 → Agent 自动化 |
 
 ## 一句话理解
 
@@ -34,7 +34,7 @@ Agent = 自定义 prompt + 模型（通过连接绑定） + 展示身份（名�
 | Chat binding | 一条新会话固定一个 Agent | 首条用户消息发出后锁定；换 Agent 要开新对话 |
 | Agent CLI（`agent:`） | pi / cursor / codex 等执行后端 | **不是** `AIAgent`，不要和 `ai_agent:` 混用 |
 | `ai_agent:` | Pipe 或 HTTP 配置里对 `AIAgent` 的引用 | 可写单个 ID 或 ID 数组做 fallback |
-| Pipe | 定时或手动触发的后台任务 | 调度属于 Pipe，不属于 Agent |
+| Pipe（Agent 自动化） | 定时或手动触发的后台任务 | 用户可见名「Agent 自动化」；调度属于 Pipe，不属于 Agent |
 
 ## 现状与目标
 
@@ -46,7 +46,7 @@ Agent = 自定义 prompt + 模型（通过连接绑定） + 展示身份（名�
 | 命名、头像、专长 | 已实现。显示名可编辑，`id` 只读；35 个内置头像，也可从本机导入；列表支持按名字/ID/专长搜索 | 无重大缺口 |
 | 按名字找到 Agent | 已实现。左栏智能体列表、设置页搜索、Chat 选择器都显示头像与显示名 | 无重大缺口 |
 | 对话绑定 | 已实现。新会话发送首条消息时绑定 Agent；草稿可改选；已形成会话改选会转为“用 X 开新对话” | 无重大缺口 |
-| 后台研究 / 定时任务 | 部分实现。用 Pipe 的 `ai_agent` 引用 Agent，再设置 `schedule`；输出可写 artifact、发通知或投递到 Chat | 用户已确认场景；产品化形式待讨论（例如在 Agent 页直接创建/查看关联任务） |
+| 后台研究 / 定时任务 | 部分实现。用 Pipe 的 `ai_agent` 引用 Agent，再设置 `schedule`；输出可写 artifact、发通知或投递到 Chat | 用户已确认场景；草案：Agent 自动化页的可视新建表单（未实现）；Agent 页仍没有直接创建入口 |
 | 日报 / 周报 | 部分实现。同样用 Pipe + `schedule` + `artifacts` 组合 | 用户已确认场景；预置报告模板与投递属于待讨论方案 |
 | 主动沟通 | 部分实现。Pipe 可以定时运行并把结果送到通知或 Chat | 待讨论：Agent 自身持续在线并主动发起对话 |
 | 任务反查 | 未实现。Agent 页看不到“这个 Agent 被哪些 Pipe、会议或场景使用” | 待讨论：反向列出使用点并提供跳转 |
@@ -58,7 +58,7 @@ Agent = 自定义 prompt + 模型（通过连接绑定） + 展示身份（名�
 2. **创建 Agent**：设置 → 智能体 → 新建。填写显示名、头像、专长、Custom Prompt，选择模型；可以设为默认对话 Agent。
 3. **开始对话**：左栏 → 智能体 → 选择一个 Agent → 开始对话。新会话在发送首条消息时绑定该 Agent；从普通入口新建对话时使用“默认对话 Agent”。
 4. **查看运行状态**：运行中窗口标题显示 `In progress · <会话标题>`（中文 `进行中 · <会话标题>`）；切换会话会复位标题；点击 Stop 后 3 秒内恢复会话标题。
-5. **用于后台任务**：在 Pipe 配置里用 `ai_agent` 选择 Agent，再设置调度。会议总结、Live View、活动账本、工作流等既有调用点也会引用 Agent，具体选择规则仍由各场景维护。
+5. **用于后台任务**：在 Agent 自动化（Pipe）配置里用 `ai_agent` 选择 Agent，再设置触发时机。会议总结、Live View、活动账本、工作流等既有调用点也会引用 Agent，具体选择规则仍由各场景维护。
 6. **管理**：复制、删除、设为默认。至少保留一个 Agent；删除不会改写已绑定会话；`id` 只读，Pipes、CLI 与旧会话仍按 `id` 引用。
 
 ## 典型场景与配方
@@ -141,6 +141,7 @@ artifacts:
 ## 已知缺口
 
 - Agent 页没有“被哪些任务使用”的反查，也没有从 Agent 直接创建 Pipe 的入口。
+- 任务侧的可视新建表单仍是草案；当前创建仍要经 Chat。设计见 `docs/features/pipes.md`。
 - 没有场景模板：研究、日报需要用户自己写 prompt 和 Pipe。
 - 没有 Agent 级常驻/主动消息；只能通过 Pipe 定时运行并投递。
 - 023 T025 的“原生文件面板导入头像 → 重启 → 删除源文件”在真实 App 中仍无法自动化，验收记录为 blocked；等价原生测试与人工复核步骤在 023 acceptance 中。
@@ -182,6 +183,7 @@ env -u SCREENPIPE_DEV_USE_PROD_DATA SCREENPIPE_E2E_SEED_LEGACY_AGENT_STORE=1 bun
 ## 修改边界（给 Agent）
 
 - 不要把 `ai_agent`（`AIAgent` 身份）与 `agent`（CLI 后端）合并成一个概念。
+- 用户可见名用「Agent 自动化」，代码标识继续用 Pipe；不要改叫「工作流」，那是独立工作区。
 - 不要让 `specialty` 参与路由、模型选择或权限判断。
 - 当前调度属于 Pipe；把调度归属改到 Agent 需要单独设计。需要“常驻”时，先明确 Pipe 的调度与输出语义。
 - 不要改写已绑定会话的 `agentId`；删除 Agent 也不改历史绑定。

@@ -86,6 +86,22 @@ _Avoid_: 旧 Cloud, legacy alias
 配置的 endpoint 经规范化后与 Screenpipe Cloud 同源。这是 endpoint 层面的拒绝条件，与 provider 字段无关。
 _Avoid_: gateway, 托管 URL, hosted endpoint
 
+**Agent 自动化（Pipe）**：
+用户可见名是「Agent 自动化」；代码与持久化标识是 Pipe。由本地任务定义文件描述的定时或事件触发后台任务。任务可以引用一个或多个 AI agent，但调度属于任务本身，不属于 agent。
+_Avoid_: 工作流, 定时任务（指本概念时）, 自动化脚本
+
+**触发时机（schedule / trigger）**：
+用户可见的「什么时候运行」：可以按固定节奏、结构化日程或事件触发；只手动运行也是一种触发时机。多个触发来源可以并存。
+_Avoid_: 调度（指用户可见概念时）, 运行时间, 定时器
+
+**启用 / 停用（enabled）**：
+是否允许调度器自动运行任务；不影响手动运行。本机设置可以覆盖持久化值。
+_Avoid_: 开启, 关闭, 激活
+
+**通知开关（notifications）**：
+任务完成后是否允许主动通知用户。详情页的开关控制权限；新建表单的复选框表达意愿，两者不要合并成一个真假值。
+_Avoid_: 提醒, 推送, 消息通知
+
 ## 代码标识符对照
 
 | 主词条 | 代码 / 持久化标识 |
@@ -104,3 +120,7 @@ _Avoid_: gateway, 托管 URL, hosted endpoint
 | Screenpipe Cloud | `screenpipe-cloud`（持久化枚举值）、`screenpipe`（Pi 配置内部键）、`use_screenpipe_cloud`（ACP 开关） |
 | hosted alias | `pi` / `opencode` / `claude-code`（旧 provider 值） |
 | 已知网关 origin | `validate_desktop_pi_provider` 的 forbidden origin 参数（计划中） |
+| Agent 自动化 | `PipeConfig`、`~/.screenpipe/pipes/<name>/pipe.md` |
+| 触发时机 | `schedule_config`、`schedule`、`trigger` |
+| 启用 / 停用 | `PipeConfig.enabled`、`load_local_overrides()` |
+| 通知开关 | `toggleNotificationInContent()`、`Api(POST /notify)` |

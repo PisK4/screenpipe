@@ -46,6 +46,7 @@ screenpipe 采集屏幕（无障碍树优先，OCR 兜底）与音频/对话，�
 核心功能的现行形态、目标、边界与典型用法在 `docs/features/`。修改或解释这些功能前先读对应文档；行为变化时在同一提交里更新文档与索引。非核心功能只登记在 `docs/features/README.md`，不在本文件逐条路由。
 
 - 智能体（Agent）：`docs/features/agent.md`
+- Agent 自动化（Pipe）：`docs/features/pipes.md`
 
 ## 按需阅读
 
