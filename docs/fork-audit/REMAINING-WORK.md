@@ -36,15 +36,31 @@
 | S09 记忆外部同步 | **保留 + 收紧默认** | 允许网盘/挂载目的地（用户明确批准的唯一例外）；扫描改为配置了目的地才启动，不再默认空转 |
 | U03 更新源 | **停官方检查 + 自建管道** | 方案文档先行（影响签名/版本规则，先写避免返工）；cli_reminder 的启动查版本一并停 |
 | 服务端 5 包 | **客户端通道删尽后整体删除** | `packages/ai-gateway`、`packages/ai-gateway-tail`、`crates/screenpipe-gateway`、`crates/screenpipe-sync`、`crates/screenpipe-telemetry-wire` |
-| 技术清理 F-002 / F-005–F-008 / S-1–S-5 | **照做** | 编号与内容见 [retirement-audit-2026-11-22.md](../retirement-audit-2026-11-22.md) §8；其中 F-001 的 CI 三处硬伤（dispatch-enterprise / release-workflows.test.ts / appimage-smoke feature）最优先。本轮没有定义过“T1–T7”编号，实施时按 F/S 编号取材 |
-| 审计 §8 的 O 组（team-memory crate、piggyback 事件、`enterprise_managed` 钳制与 `SCREENPIPE_ENTERPRISE_ID_HASH` 钩子、memories `sync_uuid` schema、mdns browse、mintlify 镜像目录） | **尚未裁决** | 本轮三轮问答未覆盖，报告头的“已裁决”注不适用于这组；动它们之前需要单独裁决 |
+| 技术清理 T1–T7 | **照做（T6 为“不动”）** | grilling 第二轮 Q7 逐件确认的编号，映射见下表。T 编号与审计报告的 F/S 编号并存，实施时两者互查 |
+| 技术清理附加项（S-1 / S-4 / F-003 / F-006–F-008） | **照做** | 不在 T1–T7 内，属执行计划切片①“退役收尾清理（T组+失效测试+文档+i18n+结构壳）”的范围，用户已认可 |
 | BYOK 语音钥匙 / 用户钥匙网页搜索 / 商店自有源 | **todo** | 各自单独立规格 |
+
+### 0.1 T1–T7 编号与审计报告映射
+
+T 编号是 grilling 时为了逐件确认起的临时名，审计报告用 F/S 编号。两套并存，不互相替代。
+
+| T | 内容 | 对应审计报告 |
+|---|---|---|
+| **T1** | 修 CI 三处悬空（`release-app.yml:1832` dispatch-enterprise、`release-workflows.test.ts:15` 读已删文件、`linux-appimage-smoke.yml:201` 的 `enterprise-build` feature）+ 停两条官方 Sentry 死管线（`release-cli.yml` 符号上传三处、`sentry-cleanup.yml` 整条） | **F-001 + F-002**，合为一包，不分优先档 |
+| **T2** | 删付费套餐残留：`cloud_subscribed`→Opus 改写分支、free pipe limit 机制与文案、AIPreset 默认 URL | F-004 |
+| **T3** | 删企业防御残留：`enterprise_managed` 钳制（`pipes/mod.rs` 11 处）、`SCREENPIPE_ENTERPRISE_ID_HASH` env 钩子 | F-005 企业部分（原列 O/需裁决，定案为删） |
+| **T4** | 删六个死物：mdns `browse()`、`DiscoveredHost`、`piggyback_meeting_summary`、`ShortcutTracker`、brain-section 死代码、`cloud-sync.json` | F-005 死代码部分（piggyback 即 O5） |
+| **T5** | 删 team-memory 孤儿 crate + 配套 `docs/ORG_DATA_UNIFICATION_SPEC.md` | O1，定案为删 |
+| **T6** | memories `sync_uuid/sync_modified_by` 孤儿 schema：**不动**（历史迁移不可改），仅文档记录 | O 类，定案为“不动”，**不是清理项** |
+| **T7** | 删 `docs/mintlify/` 临时目录（124 个迁移文件 + `validate-docs.mjs`）；恒 true 桩降级为常量；`telemetry_reporting.rs` / `call-observation.ts` 改名 | S-5 + S-2 + S-3 |
+
+**未指派（F-005 里但不在 T1–T7 清单内）**：`remoteLogCollection*` 默认值与迁移、`hooks.nsh` 的 `SCREENPIPE_PERSISTENT_INSTALLER` 死分支、孤儿脚本 `exe-to-intunewin.ps1`、`home/page.tsx` 的 teamPromo 死状态、`screenpipe-team` 保留名、`first_run_summary_telemetry_version`。这些既没进 T 清单也没进切片①，动前需要用户确认归属。
 
 ## 时效性复核（2026-11-22，`cd836c8b0`）
 
 按当前 HEAD 静态复核：A06、A07、A08、A09、A10、C01、C05、C06、U03、U06、U07、U08 的调用或模块仍存在，尚未被 007 处理；C03、C04、C08 的文件仍在，但写回、远端 base 与自动加载未逐项复核；S09 的本地文件同步仍在。A11 的客户端没有直接依赖，只有 A09/A10 等调用点仍指向托管服务。U09 的本地权重保留已是现状，U10 的 cached 构建与 009 中文补全已验证运行链无翻译服务请求，二者不再作为删除待办。C02、C07 的邀请/分享部分、S09 与 A11 的服务端包去留需要重新裁决；007 明确把这些项列为范围外，旧报告的“移除”不是最终决定。C07 的托管摘要另有明确移除记录，见下表。
 
-> **2026-11-22 更新**：本段点名的“需裁决”项（C02、C07 邀请/分享、S09、A11 服务端包）已在 §0 定案表裁决；审计报告 §8 的 O 组（team-memory、piggyback、`enterprise_managed` 钳制、`sync_uuid` schema、mdns browse、mintlify 目录）**不在本次裁决范围**，仍需单独定夺。本节保留为审计基线记录。
+> **2026-11-22 更新**：本段点名的“需裁决”项（C02、C07 邀请/分享、S09、A11 服务端包）已在 §0 定案表裁决。审计报告 §8 的 O 组也已在 grilling Q7 中逐件裁决：team-memory 删（T5）、piggyback 删（T4）、`enterprise_managed` 钳制与 `ENTERPRISE_ID_HASH` 删（T3）、memories `sync_uuid` **不动**（T6）、mdns browse 删（T4）、mintlify 目录删（T7）。本节保留为审计基线记录。
 
 表格前缀表示当前判定：`[未落地]` 仍存在且 007 未处理；`[需裁决]` 旧报告的移除结论不再直接成立，需先定方向；`[待复核]` 文件仍在但具体调用/写回/加载行为尚未逐项确认。
 
