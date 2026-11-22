@@ -1149,18 +1149,6 @@ dependencies = [
 [[package]]
 name = "cidre"
 version = "0.15.1"
-source = "git+https://github.com/yury/cidre.git?rev=8481f3f0dc7dd39bb5be80d9424bfac0cad3801a#8481f3f0dc7dd39bb5be80d9424bfac0cad3801a"
-dependencies = [
- "cc",
- "cidre-macros 0.5.0",
- "half",
- "parking_lot",
- "tokio",
-]
-
-[[package]]
-name = "cidre"
-version = "0.15.1"
 source = "git+https://github.com/yury/cidre.git#7049fbfbb92a5b3ed034d3c3162e2fccf3dd5f3e"
 dependencies = [
  "cc",
@@ -1488,7 +1476,7 @@ version = "0.15.3"
 source = "git+https://github.com/screenpipe/cpal.git?rev=01b68e60c80a59bbc1cac3629e725cf3bb2e4901#01b68e60c80a59bbc1cac3629e725cf3bb2e4901"
 dependencies = [
  "alsa",
- "cidre 0.15.1 (git+https://github.com/yury/cidre.git)",
+ "cidre 0.15.1",
  "core-foundation-sys",
  "coreaudio-rs",
  "dasp_sample",
@@ -6333,7 +6321,7 @@ dependencies = [
  "atspi-proxies",
  "base64 0.22.1",
  "chrono",
- "cidre 0.15.1 (git+https://github.com/yury/cidre.git?rev=8481f3f0dc7dd39bb5be80d9424bfac0cad3801a)",
+ "cidre 0.16.1 (git+https://github.com/yury/cidre.git?rev=8d0f7307d201d75328ed82ea0d4ca7bb0a649716)",
  "core-foundation",
  "core-graphics",
  "image",

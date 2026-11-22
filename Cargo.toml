@@ -11,6 +11,9 @@ exclude = [
     "crates/screenpipe-rfdetr-mlx",
     "packages/sdk",
     ".github/ci/ort-smoke",
+    # vendor/cpal 是 screenpipe/cpal fork 的快照，只把 cidre 升到 0.16.1。
+    # 它自带 asio-sys 路径依赖，不能被外层 workspace 接管。
+    "vendor/cpal",
 ]
 resolver = "2"
 

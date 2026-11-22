@@ -295,4 +295,20 @@ mod tests {
             1
         ));
     }
+
+    /// cidre 0.15.1 的 `Status::result` 用 `transmute` 构造 `Result`，在
+    /// debug-assertions 构建里遇到 AX 负错误码会触发 non-unwinding abort，
+    /// 整个录制进程随之终止。升级到 0.16.1 后，错误码必须原样变成 `Err`。
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn ax_status_converts_without_aborting() {
+        // black_box 阻止常量折叠，保证真的走一遍运行时枚举校验。
+        let ok = std::hint::black_box(0);
+        assert!(cidre::os::Status(ok).result().is_ok());
+
+        // -25204 = kAXErrorCannotComplete，Dock 忙时 AX 调用的常见返回值。
+        let cannot_complete = std::hint::black_box(-25204);
+        let error = cidre::os::Status(cannot_complete).result().unwrap_err();
+        assert_eq!(error.status().0, -25204);
+    }
 }

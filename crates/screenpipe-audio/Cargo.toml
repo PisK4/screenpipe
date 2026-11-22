@@ -25,8 +25,11 @@ sha2 = { workspace = true }
 uuid = { workspace = true }
 
 # Cross-platform audio capture. Tracks screenpipe/cpal main, which carries
-# the Windows WASAPI AEC and macOS VoiceProcessingIO patches.
-cpal = { git = "https://github.com/screenpipe/cpal.git", rev = "aa6b20a265bd1d9e240f11db26824b531546395b" }
+# the Windows WASAPI AEC and macOS VoiceProcessingIO patches. Vendored at
+# vendor/cpal only to move its cidre pin from 0.15.1 to 0.16.1: 0.15.1 builds
+# `Result` with `transmute`, which aborts the process on any negative OSStatus
+# in debug-assertions builds. Drop the vendored copy once the fork bumps cidre.
+cpal = { path = "../../vendor/cpal" }
 
 # Wav encoding
 hound = { workspace = true }
@@ -170,7 +173,7 @@ libsamplerate-sys = { workspace = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 libc = { workspace = true }
-cidre = { git = "https://github.com/yury/cidre.git", rev = "8481f3f0dc7dd39bb5be80d9424bfac0cad3801a" }
+cidre = { git = "https://github.com/yury/cidre.git", rev = "8d0f7307d201d75328ed82ea0d4ca7bb0a649716" }
 once_cell = { workspace = true }
 objc = { workspace = true }
 
