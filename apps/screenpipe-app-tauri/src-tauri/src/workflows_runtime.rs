@@ -658,13 +658,7 @@ fn scope_workflow_agent(mut config: PiProviderConfig, skill: bool) -> PiProvider
             .join("\n\n"),
     );
     if config.connection_id.is_none() {
-        config.max_tokens = if skill {
-            6_000
-        } else if config.model == screenpipe_core::workflows::model_choice::PRIVATE_MODEL {
-            8_192
-        } else {
-            20_000
-        };
+        config.max_tokens = if skill { 6_000 } else { 20_000 };
     }
     config.unattended = true;
     config
