@@ -119,12 +119,10 @@ bun run typecheck
 - E2E TypeScript：`bun x tsc -p e2e/tsconfig.json --noEmit` 目前有既有错误（`Bun` 类型缺失及若干历史 spec），不能作为全量门禁；新增 spec 与改动 helper 用等价的单文件 tsc 配置检查 exit 0。
 - 证据：`evidence/u4-window-title-running.png`（英文运行态断言命中时）、`evidence/u4-window-title-restored.png`（英文结束恢复后）、`evidence/u4-window-title-zh-running.png`（中文运行态断言命中时）。WebDriver 的 `browser.saveScreenshot`/`getTitle()` 只覆盖 WebView（`tauri-plugin-webdriver` 的 `get_title()` 返回 `document.title`，此应用为空），所以原生标题的断言语义来自 Tauri window API 读回，而不是截图或 WebDriver 标题。
 
-SC-003 状态：passed（T020/T021 收口后）。
-
 已验证：
 
 - Tauri 窗口标题状态：英文 `In progress · <会话标题>`、中文 `进行中 · <会话标题>`，以及 `agent_end` 自然结束后的恢复（E2E）。
-- OS 层可见性：`osascript`/System Events 读取 `screenpipe*` 进程的原生窗口标题，运行中读到 `In progress · <标题>` 与 `进行中 · <标题>`，结束后回到会话标题且不再包含运行前缀（T020）。
+- OS 层可见性：`osascript`/System Events 读取 `screenpipe*` 进程的原生窗口标题，运行中读到 `In progress · <标题>`，结束后回到会话标题且不再包含运行前缀（T020；中文文案由 Tauri 标题用例覆盖）。
 - 会话切换：运行中切到另一个会话，标题立即复位为目标会话标题；后台会话的 `agent_end` 不覆盖前台标题（T020）。
 - Stop 恢复：真实 Pi 子进程 + 本地 mock model server + 真实 Chat 发送路径，点击 Stop 后 3 秒内标题恢复（T021）。
 - 标题映射单测与 `core:window:allow-set-title` 权限。
