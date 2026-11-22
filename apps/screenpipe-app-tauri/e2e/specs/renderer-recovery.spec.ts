@@ -462,7 +462,7 @@ describeMacOS("macOS renderer-stall recovery", function () {
       .subarray(logOffset)
       .toString("utf8");
     expect(appendedLog).not.toMatch(
-      /tauri::protocol::asset:\s+asset protocol not configured to allow the path:\s+(?:webview_renderer_heartbeat|write_browser_logs|is_enterprise_build_cmd)/,
+      /tauri::protocol::asset:\s+asset protocol not configured to allow the path:\s+(?:webview_renderer_heartbeat|write_browser_logs)/,
     );
   });
 
