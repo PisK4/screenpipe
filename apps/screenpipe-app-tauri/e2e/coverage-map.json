@@ -3167,6 +3167,130 @@
       "confidence": "conditional",
       "ux": "real-user-flow",
       "notes": "Recording-enabled Windows VM: verifies 2 fps default and persisted setting, live 2/24/4 native changes, pause/resume, and retained privacy-filtered screenshots using owned color fixtures."
+    },
+    {
+      "spec": "agent-store-upgrade.spec.ts",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "layers": [
+        "settings",
+        "tauri-command"
+      ],
+      "features": [
+        "settings-ai",
+        "chat"
+      ],
+      "criticality": "high",
+      "confidence": "conditional",
+      "ux": "mixed",
+      "notes": "024 agent store migration under an opt-in legacy seed: backs up store.pre-agent.bin, removes only preset keys, quarantines chats/ to chats.pre-agent/, and records the cleanup marker."
+    },
+    {
+      "spec": "chat-window-title-run-state.spec.ts",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "layers": [
+        "window-lifecycle",
+        "chat-ai",
+        "tauri-command"
+      ],
+      "features": [
+        "window-lifecycle",
+        "chat"
+      ],
+      "criticality": "medium",
+      "confidence": "conditional",
+      "ux": "synthetic",
+      "notes": "Run-state native window title: seeded agent stream shows 'In progress · <title>' and restores the session title after agent_end; optionally cross-checks the OS window title through System Events."
+    },
+    {
+      "spec": "chat-window-title-stop-recovery.spec.ts",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "layers": [
+        "window-lifecycle",
+        "chat-ai"
+      ],
+      "features": [
+        "window-lifecycle",
+        "chat"
+      ],
+      "criticality": "medium",
+      "confidence": "conditional",
+      "ux": "real-user-flow",
+      "notes": "Stop button aborts a real Pi turn driven by the local mock model server and restores the native window title within three seconds."
+    },
+    {
+      "spec": "daily-summary-local-provider.spec.ts",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "layers": [
+        "chat-ai",
+        "local-api",
+        "settings"
+      ],
+      "features": [
+        "chat",
+        "settings-ai"
+      ],
+      "criticality": "medium",
+      "confidence": "conditional",
+      "ux": "real-user-flow",
+      "notes": "Daily summary with no-key and BYOK OpenAI-compatible local providers: explicit confirmation, local gateway sink evidence, and no hosted gateway request."
+    },
+    {
+      "spec": "first-run-local-edition.spec.ts",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "layers": [
+        "onboarding",
+        "real-ui-e2e",
+        "local-api",
+        "chat-ai"
+      ],
+      "features": [
+        "app-launch",
+        "settings-permissions",
+        "chat"
+      ],
+      "criticality": "high",
+      "confidence": "conditional",
+      "ux": "real-user-flow",
+      "notes": "Local-edition first run without onboarding seeds: permissions, recording, timeline/search, BYOK provider, and local chat, with an assertion that commercial entries are absent."
+    },
+    {
+      "spec": "zzz-sdd008-f9-browser-focus.spec.ts",
+      "platforms": [
+        "macos"
+      ],
+      "layers": [
+        "window-lifecycle",
+        "real-ui-e2e",
+        "os-integration"
+      ],
+      "features": [
+        "window-lifecycle",
+        "app-launch"
+      ],
+      "criticality": "medium",
+      "confidence": "conditional",
+      "ux": "real-user-flow",
+      "notes": "macOS real BrowserSidebar focus: forward/reverse Tab, AX names, light/dark evidence screenshots, and no capture instance."
     }
   ]
 }

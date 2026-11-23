@@ -38,6 +38,7 @@ git show cd836c8b0946110c33bde6b16510d2bbd3d4af17:docs/fork-audit/TELEMETRY-EGRE
 | macOS 采集、安装与冷启动稳定性 | [002](../../specs/002-macos-sharing-control-ax/spec.md)、[003](../../specs/003-macos-install-single-launch/spec.md)、[025](../../specs/025-cold-start-and-scene-stability/spec.md) | 状态见各自 `acceptance.md` |
 | 主动工作回顾 | [010](../../specs/010-proactive-work-review/spec.md) | 规划阶段，未实施 |
 | 桌面验收问题修复 | [023-acceptance](../../specs/023-acceptance-findings-repair/spec.md) | 状态见该规格 `acceptance.md` |
+| 切片④ 云面删除（A06–A11、C01/C02、C05–C07、S09、U03、服务端 5 包） | [026](../../specs/026-workflow-auto-recognition-removal/spec.md)–[037](../../specs/037-server-packages-removal/spec.md) | 已全部 `--no-ff` 合并（037 为 `14acd477b`）；运行验收的 blocked/not-run 见各规格 `acceptance.md` |
 
 任务勾选不等于整体验收通过；失败、blocked 和 not-run 项保留在各自 `acceptance.md`，本目录不复述。
 
@@ -49,6 +50,7 @@ git show cd836c8b0946110c33bde6b16510d2bbd3d4af17:docs/fork-audit/TELEMETRY-EGRE
 - 产品登录、trial/paywall、credits、按套餐截断历史、远端 flag 与 `remoteControlPolicy` 对本地功能的钳制。
 - 企业托管、受管设备、管理员策略、组织侧上传和企业 license/seat 对本地功能的限制。
 - 账号内容、凭据、记忆与 Pipe 跨设备同步；云搜索与 Cloud MCP；旧云归档上传；SSH/SFTP 远端同步。
+- 官方云转写与远程音频、云端 AI 建议/搜索/代理、托管 TTS、Tinfoil 远程脱敏、团队分享、Pipe/SOP 云分享、官方自动更新检查，以及服务端 5 包（026–037）。
 
 这些是已实施的删除方向（007）；仍需按该规格的未关闭验收项复核。记忆与 Pipe 的跨设备云同步已移除；本地记忆文件导出/召回及其外部目录同步另见 REMAINING-WORK 的 S09。
 
@@ -57,7 +59,7 @@ git show cd836c8b0946110c33bde6b16510d2bbd3d4af17:docs/fork-audit/TELEMETRY-EGRE
 - 本地采集、持久存储、时间线、搜索、来源回跳、备份与导出。
 - 内置 Chat、摘要、日报/周报、会议总结、建议与本地自动化，使用用户自选 Provider。
 - HTTP/CLI/MCP、公共 skills、SDK、浏览器扩展本地桥。
-- Data Connector 只读读入、Composio 集成与用户授权；Screenpipe 官方中转单独评估。
+- Data Connector 只读读入、Composio 集成与用户授权；17 家 integration OAuth 与 Composio 暂留官方中转，直连排期见 [034 acceptance](../../specs/034-oauth-direct-connection/acceptance.md)。
 - 本地 health、诊断、脱敏与导出；SecretStore 与本地 API key。
 
 ### 3.3 不可破坏

@@ -40,7 +40,6 @@ updates:
       - "/packages/sdk"
       - "/packages/sdk/examples/electron-app"
       - "/packages/sdk/examples/tauri-app"
-      - "/crates/screenpipe-gateway/e2e/conformance"
     schedule:
       interval: weekly
     open-pull-requests-limit: 0

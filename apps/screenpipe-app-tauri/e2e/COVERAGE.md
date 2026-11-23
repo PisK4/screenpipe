@@ -10,9 +10,9 @@ and layer declared in the manifest, weighted by confidence and criticality.
 
 - Manifest: `e2e/coverage-map.json`
 - Specs directory: `e2e/specs`
-- Mapped specs: 143
-- Declared test blocks: 413
-- Weighted coverage points: 332.4
+- Mapped specs: 142
+- Declared test blocks: 418
+- Weighted coverage points: 329.6
 
 Confidence weights: strong=1.0, partial=0.7, conditional=0.4, smoke=0.3.
 Criticality weights: high=1.0, medium=0.7, low=0.4.
@@ -23,9 +23,9 @@ can execute more runtime cases than this number shows.
 
 | Platform | Specs | Declared tests | Weighted points | Layers | Features | Critical score |
 | --- | --- | --- | --- | --- | --- | --- |
-| windows | 110 | 351 | 293.0 | 15 | 125 | 85% |
-| macos | 138 | 374 | 301.8 | 17 | 134 | 88% |
-| linux | 97 | 308 | 262.0 | 14 | 122 | 80% |
+| windows | 111 | 358 | 293.0 | 14 | 117 | 85% |
+| macos | 137 | 379 | 299.0 | 14 | 124 | 88% |
+| linux | 98 | 315 | 262.0 | 13 | 114 | 80% |
 
 ## Runtime Results
 
@@ -37,23 +37,20 @@ pass/fail/skip counts.
 
 | Layer | windows | macos | linux |
 | --- | --- | --- | --- |
-| audio-device | 4 specs / 32 tests / 21.8 pts | 4 specs / 6 tests / 2.9 pts | - |
-| auth | - | 1 specs / 1 tests / 1.0 pts | - |
-| billing | 3 specs / 4 tests / 3.7 pts | 3 specs / 4 tests / 3.7 pts | 3 specs / 4 tests / 3.7 pts |
+| audio-device | 4 specs / 32 tests / 21.8 pts | 3 specs / 5 tests / 1.9 pts | - |
 | capture-ocr | 3 specs / 17 tests / 6.8 pts | 10 specs / 14 tests / 6.2 pts | 1 specs / 3 tests / 1.2 pts |
-| chat-ai | 37 specs / 87 tests / 71.3 pts | 50 specs / 115 tests / 89.8 pts | 35 specs / 86 tests / 70.8 pts |
-| entitlement | - | 1 specs / 1 tests / 1.0 pts | - |
-| local-api | 30 specs / 122 tests / 102.5 pts | 41 specs / 120 tests / 102.4 pts | 25 specs / 90 tests / 80.7 pts |
+| chat-ai | 41 specs / 96 tests / 74.2 pts | 52 specs / 122 tests / 90.7 pts | 39 specs / 95 tests / 73.7 pts |
+| local-api | 32 specs / 126 tests / 104.0 pts | 42 specs / 123 tests / 102.9 pts | 27 specs / 94 tests / 82.2 pts |
 | notifications | 4 specs / 26 tests / 17.3 pts | 3 specs / 5 tests / 3.4 pts | 2 specs / 4 tests / 3.1 pts |
-| onboarding | 9 specs / 39 tests / 34.8 pts | 11 specs / 43 tests / 38.2 pts | 9 specs / 39 tests / 34.8 pts |
-| os-integration | 8 specs / 37 tests / 31.9 pts | 17 specs / 36 tests / 23.8 pts | 3 specs / 20 tests / 15.8 pts |
+| onboarding | 10 specs / 42 tests / 36.0 pts | 12 specs / 46 tests / 39.4 pts | 10 specs / 42 tests / 36.0 pts |
+| os-integration | 8 specs / 37 tests / 31.9 pts | 18 specs / 37 tests / 24.1 pts | 3 specs / 20 tests / 15.8 pts |
 | performance | 3 specs / 45 tests / 45.0 pts | 5 specs / 36 tests / 31.8 pts | 2 specs / 30 tests / 30.0 pts |
-| pipes | 6 specs / 20 tests / 20.0 pts | 8 specs / 26 tests / 26.0 pts | 6 specs / 20 tests / 20.0 pts |
-| real-ui-e2e | 81 specs / 241 tests / 203.7 pts | 97 specs / 258 tests / 217.8 pts | 74 specs / 216 tests / 189.4 pts |
-| settings | 15 specs / 41 tests / 37.4 pts | 16 specs / 34 tests / 29.7 pts | 13 specs / 31 tests / 28.0 pts |
-| storage-privacy | 11 specs / 47 tests / 38.3 pts | 11 specs / 32 tests / 31.1 pts | 8 specs / 25 tests / 24.1 pts |
-| tauri-command | 26 specs / 73 tests / 59.4 pts | 37 specs / 95 tests / 76.8 pts | 25 specs / 74 tests / 60.3 pts |
-| window-lifecycle | 22 specs / 71 tests / 59.5 pts | 23 specs / 55 tests / 40.9 pts | 16 specs / 44 tests / 34.4 pts |
+| pipes | 6 specs / 20 tests / 20.0 pts | 7 specs / 25 tests / 25.0 pts | 6 specs / 20 tests / 20.0 pts |
+| real-ui-e2e | 78 specs / 240 tests / 201.2 pts | 94 specs / 257 tests / 214.5 pts | 71 specs / 215 tests / 186.9 pts |
+| settings | 13 specs / 40 tests / 34.8 pts | 13 specs / 32 tests / 26.1 pts | 11 specs / 30 tests / 25.4 pts |
+| storage-privacy | 11 specs / 48 tests / 39.3 pts | 11 specs / 33 tests / 32.1 pts | 8 specs / 26 tests / 25.1 pts |
+| tauri-command | 28 specs / 79 tests / 61.4 pts | 37 specs / 99 tests / 76.7 pts | 27 specs / 80 tests / 62.2 pts |
+| window-lifecycle | 24 specs / 76 tests / 60.9 pts | 26 specs / 61 tests / 42.5 pts | 18 specs / 49 tests / 35.8 pts |
 
 ## Critical Feature Matrix
 
@@ -68,7 +65,7 @@ pass/fail/skip counts.
 | Database hard-fault fail-closed containment | local-api, tauri-command | covered (strong; db-hard-fault-fail-closed) | covered (strong; db-hard-fault-fail-closed) | covered (strong; db-hard-fault-fail-closed) |
 | Screen and audio settings UX | settings | covered (strong; settings-sections, windows-user-journey) | covered (strong; settings-sections, meeting-apps-picker) | covered (strong; settings-sections, meeting-apps-picker) |
 | Screen-share window privacy preference | settings, tauri-command | covered (strong; settings-sections, windows-user-journey) | covered (strong; settings-sections) | - |
-| AI agents and preferences UX | settings | covered (strong; settings-sections) | covered (strong; settings-sections) | covered (strong; settings-sections) |
+| AI presets and preferences UX | settings | covered (strong; settings-sections, agent-store-upgrade) | covered (strong; settings-sections, agent-store-upgrade) | covered (strong; settings-sections, agent-store-upgrade) |
 | Privacy API auth settings UX | settings | covered (strong; settings-sections, windows-user-journey) | covered (strong; settings-sections, privacy-api-auth) | covered (strong; settings-sections, privacy-api-auth) |
 | Permissions settings recovery UX | settings | - | covered (strong; settings-sections) | - |
 | Notification history and viewer paths | notifications | covered (strong; windows-user-journey, notification-viewer-link) | covered (strong; notification-viewer-link, onboarding-h1-follow-up) | covered (strong; notification-viewer-link, onboarding-h1-follow-up) |
@@ -109,6 +106,7 @@ pass/fail/skip counts.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | acp-backend.spec.ts | windows, macos, linux | chat-ai, tauri-command, os-integration | chat, acp-backend, agent-streaming, agent-permissions, agent-cancellation, agent-terminal, agent-tool-metadata, agent-tool-compaction, mcp-registration, process-supervision | high | partial | mixed | 14 | Official Rust ACP SDK runtime and inline UI E2E with a deterministic stdio agent: initialization, session close, streaming, background permissions, cancellation, localized auth/cancel, malformed stdout, exact adapter/descendant reaping, terminal lifecycle/output draining, late tool metadata/error propagation with a provider fallback, progressive compaction of repeated Claude tool calls with drill-down access, and a real authenticated local API MCP health call. Curated third-party adapters remain manual smoke coverage. |
 | acp-onboarding-ux.spec.ts | windows, macos, linux | chat-ai, real-ui-e2e, tauri-command | chat, acp-backend, acp-onboarding, acp-auth | high | partial | real-user-flow | 2 | Selecting an ACP agent connects it with nothing sent (sign-in surfaces before the first send, not after a cold install), and the settings picker states who owns sign-in/models/API keys next to the agent list. |
+| agent-store-upgrade.spec.ts | windows, macos, linux | settings, tauri-command | settings-ai, chat | high | conditional | mixed | 2 | 024 agent store migration under an opt-in legacy seed: backs up store.pre-agent.bin, removes only preset keys, quarantines chats/ to chats.pre-agent/, and records the cleanup marker. |
 | api-key-cold-spawn.spec.ts | windows, macos, linux | local-api, tauri-command | local-api-auth, app-launch | medium | partial | command | 3 | Cold-spawn local API config regression coverage. |
 | api-search-stress.spec.ts | windows, macos, linux | local-api, performance | local-api-auth, local-api-search, health, audio-device-health, local-api-load | high | strong | api | 29 | Broad readonly API, auth, search, and load coverage. |
 | api.spec.ts | windows, macos, linux | local-api | health, audio-device-health, connections, local-api-auth | high | partial | api | 7 | Smoke coverage for local HTTP API shape and auth behavior. |
@@ -162,15 +160,19 @@ pass/fail/skip counts.
 | chat-switch-context-loss.spec.ts | windows, macos, linux | chat-ai | chat, chat-context | medium | partial | synthetic | 1 | Switching conversations during streaming must not corrupt state. |
 | chat-tool-activity.spec.ts | windows, macos, linux | chat-ai, real-ui-e2e | chat, chat-answer-rendering, chat-commentary, chat-long-tool-liveness, chat-tools, mcp-startup-filtering, pi-tool-activity, progressive-disclosure | high | strong | mixed | 9 | Mixed Python, JavaScript, Screenpipe API, file, test, recovered-error, and optional live Pi tool flows stay collapsed by default, expose only friendly activity on first expansion, and keep the trailing tool group active while the shared Pi turn is still streaming. Completed groups retain action and file summaries with secondary duration; earlier groups settle when later prose streams. Commentary remains visible in transcript order around live and completed tool groups; settled final answers remain distinct from progress, so unrecovered failure, user-stop, and app-interruption states stay truthful. Synthetic MCP startup events stay out of the transcript so the answer remains primary, connection diagnostics never leak into chat, and startup failures never inflate the command rail's failure count. |
 | chat-turn-liveness.spec.ts | windows, macos, linux | chat-ai, real-ui-e2e | chat, chat-streaming, offline-recovery | high | strong | real-user-flow | 1 | The real desktop chat turns off its active phosphor signal and explains that a message is saved when WebView connectivity drops, restores active state on reconnect, and exposes a silent harness after the bounded no-event deadline. |
+| chat-window-title-run-state.spec.ts | windows, macos, linux | window-lifecycle, chat-ai, tauri-command | window-lifecycle, chat | medium | conditional | synthetic | 4 | Run-state native window title: seeded agent stream shows 'In progress · <title>' and restores the session title after agent_end; optionally cross-checks the OS window title through System Events. |
+| chat-window-title-stop-recovery.spec.ts | windows, macos, linux | window-lifecycle, chat-ai | window-lifecycle, chat | medium | conditional | real-user-flow | 1 | Stop button aborts a real Pi turn driven by the local mock model server and restores the native window title within three seconds. |
 | chat-window.spec.ts | windows, macos, linux | chat-ai, window-lifecycle, real-ui-e2e | chat, window-lifecycle | high | strong | real-user-flow | 2 | Opens Chat and focuses the composer for typing. A chat saved from the floating window syncs into Home's Recents without becoming a second Home working tab. |
 | chat-within-session-context-loss.spec.ts | macos | chat-ai | chat, chat-context | medium | conditional | synthetic | 5 | macOS-only within-chat context retention regression. |
 | chat-workspace-tabs.spec.ts | windows, macos, linux | chat-ai, real-ui-e2e | chat, chat-tabs, chat-split-pane, owned-browser, browser-session-consent, right-panel-tabs | high | strong | real-user-flow | 2 | Native pointer clicks reach tabs, close, and new-chat controls above the window drag region; unused mount placeholders do not create extra untitled tabs. Multiple real chats remain in a non-destructive working set, a second live transcript stays visible, and promoting it swaps primary composer ownership. Back-to-back owned-browser navigation and consent events keep the login prompt visible without a false loading animation, retain the current address, and render both browser chrome rows at 36px. |
 | connected-share.spec.ts | windows, macos, linux | real-ui-e2e, local-api | meeting-notes, brain-overview, live-views, connections | high | strong | real-user-flow | 1 | Exercises the Send snapshot dialog from meeting notes and Live Views across disconnected setup, connected direct-send, receipt, and Chat-draft destinations, with mocked connection APIs and screenshot coverage. |
+| daily-summary-local-provider.spec.ts | windows, macos, linux | chat-ai, local-api, settings | chat, settings-ai | medium | conditional | real-user-flow | 1 | Daily summary with no-key and BYOK OpenAI-compatible local providers: explicit confirmation, local gateway sink evidence, and no hosted gateway request. |
 | db-hard-fault-fail-closed.spec.ts | windows, macos, linux | local-api, tauri-command, real-ui-e2e | database-hard-fault-containment, app-launch | high | strong | mixed | 2 | Opt-in packaged-desktop regression: causes real SQLITE_CORRUPT in the isolated E2E database, then proves the engine API and database owners stop while the desktop stays alive and does not respawn across the watchdog window. |
 | first-run-agent-handoff.spec.ts | windows, macos, linux | onboarding, real-ui-e2e | onboarding, first-run-learning, mcp-registration | high | partial | real-user-flow | 4 | Agent handoff beside the first-run summary: the summary stays primary and clickable whether or not an agent is offered, an offered target is never nameless or unclickable, the filesystem probe cannot break the ready banner or the summary click-through, opening the result collapses into the compact setup dock, and the paste instruction appears only after the handoff runs. Waits for the async probe before concluding absence. Does not assert WHICH agent: detectAiTools resolves the real home in the webview (SCREENPIPE_E2E_AI_TOOLS_HOME is Rust-only), so selection is host-dependent and is covered in lib/first-run/agent-handoff.test.ts and use-agent-handoff.test.ts. |
 | first-run-ai-summary.spec.ts | macos | onboarding, chat-ai, local-api, real-ui-e2e, tauri-command | onboarding, first-run-learning, chat, notifications | high | strong | real-user-flow | 3 | Opt-in hosted-AI lane for the post-setup summary: the real app starts its own Pi session through the Rust command and the production Worker under Miniflare. It proves a low-tier parsed-only fixture with one sustained app and no Timeline dependency reaches the model, accessibility evidence is used when parsed context is unavailable, and two transient activity-engine failures recover without a deterministic fallback. The seeded chat must hold the model's text and never the deterministic opener. Once ready, the real app must persist one content-free /notify entry whose primary deep link returns to the locally resolved summary and marks it opened. |
 | first-run-guide.spec.ts | windows, macos, linux | onboarding, chat-ai, real-ui-e2e | onboarding, chat, first-run-guide | high | strong | real-user-flow | 3 | Replayed first-run guide verifies the composer remains focused and clickable above its scrim, fails open when stacking defeats the lift, and remembers decline across reloads. |
 | first-run-learning-window.spec.ts | windows, macos, linux | onboarding, real-ui-e2e | onboarding, first-run-learning, shortcuts | high | strong | real-user-flow | 9 | Post-setup summary on Home under the authenticated seed: immediate runs show a live countdown, an interrupted first attempt gets exactly one quiet recovery, exhausted empty engine results settle with their diagnostic reason preserved, silent states stay silent across reloads, late returns retry in the background, ready summaries remain actionable, a verified shown Chat-shortcut outcome completes the contextual practice lesson while a hidden outcome stays recoverable, and idle/done never render. |
+| first-run-local-edition.spec.ts | windows, macos, linux | onboarding, real-ui-e2e, local-api, chat-ai | app-launch, settings-permissions, chat | high | conditional | real-user-flow | 3 | Local-edition first run without onboarding seeds: permissions, recording, timeline/search, BYOK provider, and local chat, with an assertion that commercial entries are absent. |
 | first-run-reset-learning-window.spec.ts | windows, macos, linux | onboarding, real-ui-e2e, tauri-command | onboarding, first-run-learning, settings-persistence | high | strong | real-user-flow | 2 | Home is the single first-summary lifecycle owner: reset events clear the mounted Home state, while the separate Chat webview neither renders nor claims a second learning window from the shared onboarding completion. |
 | focus-server.spec.ts | windows, macos, linux | local-api, window-lifecycle, tauri-command | window-lifecycle, focus-server, deeplink | medium | partial | api | 2 | Focus server opens windows and forwards deeplink args. |
 | focus-warm-pause.spec.ts | macos | capture-ocr, local-api, os-integration, real-ui-e2e | app-launch, capture-ocr, health | high | conditional | mixed | 1 | Opt-in disposable macOS test supplies Warm focus and pause inputs, verifies the real OS capture stream stays released throughout pause while loop heartbeats advance, then proves capture and durable frame writes resume in the same process. |
@@ -222,7 +224,7 @@ pass/fail/skip counts.
 | screen-recording-restart.spec.ts | macos | onboarding, os-integration, real-ui-e2e, tauri-command | onboarding, permission-recovery | high | conditional | real-user-flow | 1 | A deterministic post-Later TCC mismatch drives the packaged onboarding UI through the explicit restart button and into the native restart command without destroying the WebDriver session. |
 | screenshot-frame-rate-windows.spec.ts | windows | capture-ocr, settings, real-ui-e2e | capture-ocr, settings-recording | high | conditional | real-user-flow | 1 | Recording-enabled Windows VM: verifies 2 fps default and persisted setting, live 2/24/4 native changes, pause/resume, and retained privacy-filtered screenshots using owned color fixtures. |
 | search-request-priority.spec.ts | windows, macos, linux | real-ui-e2e, local-api | home-search, local-api-search | medium | partial | synthetic | 1 | Verifies keyword search request fires before secondary search, facet, and speaker requests. |
-| settings-sections.spec.ts | windows, macos, linux | settings, real-ui-e2e, storage-privacy | settings-recording, screen-share-privacy, settings-ai, settings-privacy-api-auth, settings-permissions, storage-retention, low-disk-recording-guard, audio-device-health | high | strong | real-user-flow | 14 | Separate Screen and Audio & meetings destinations, persisted screen-share privacy toggle with native-status readback, AI agent/preferences split, retained Enhanced AI and chat-title controls, and absence of retired cloud-media analysis controls, low-disk capture stop with persistent notification, storage, privacy, macOS-only permissions recovery hub (asserted absent on Windows/Linux), and rapid switching crash guard. |
+| settings-sections.spec.ts | windows, macos, linux | settings, real-ui-e2e, storage-privacy | settings-recording, screen-share-privacy, settings-ai, settings-privacy-api-auth, settings-permissions, storage-retention, low-disk-recording-guard, audio-device-health | high | strong | real-user-flow | 15 | Separate Screen and Audio & meetings destinations, persisted screen-share privacy toggle with native-status readback, AI preset/preferences split, retained Enhanced AI and chat-title controls, and absence of retired cloud-media analysis controls, low-disk capture stop with persistent notification, storage, privacy, macOS-only permissions recovery hub (asserted absent on Windows/Linux), and rapid switching crash guard. |
 | speaker-rename-scope.spec.ts | windows, macos, linux | local-api | meeting-notes, speaker-rename-scope | high | strong | real-user-flow | 3 | Seeds one unnamed voice across three chunks through the public API, renames a single line with scope=auto, and verifies the whole voice is relabelled while a correction on a named speaker stays on its line. Also asserts the orphaned-speaker repair migration is recorded applied after a real app boot and leaves no row pointing at a deleted speaker. |
 | spotlight-exclusion.spec.ts | macos | storage-privacy, os-integration | spotlight-exclusion | high | strong | mixed | 2 | Requires the launched app's exact E2E data directory to appear in Spotlight Search Privacy, then force-imports paired excluded/control canaries and proves only the control becomes searchable. |
 | starred-session-popover.spec.ts | macos, windows, linux | real-ui-e2e, local-api, tauri-command | shortcut-overlay | medium | partial | real-user-flow | 1 | Opens the floating star panel through the web toolbar when present or the shared native command, saves a 15-minute session against the isolated backend, and checks Escape, close, reopen, and that Home stays hidden. Runs without app activation; actual Space/focus transitions still need desktop acceptance. |
@@ -243,3 +245,4 @@ pass/fail/skip counts.
 | zz-owned-browser-background-nav.spec.ts | windows, macos | os-integration, window-lifecycle | owned-browser, window-lifecycle | low | smoke | command | 0 | Owned browser background navigation visibility. |
 | zzz-browser-state-chat-switch.spec.ts | windows, macos | real-ui-e2e, storage-privacy | chat, owned-browser | high | strong | synthetic | 0 | Synthetic E2E (zzz- prefix, search-driven): starts from a fresh chat with no conversation file, seeds browser state before the first durable save, then verifies auto-save persists that state and it survives a switch away and back. Keeps native visibility assertions out of this spec because post-zz window state is too brittle; deeper save/merge coverage lives in focused tests. |
 | zzz-owned-browser-headless.spec.ts | windows, macos | os-integration, window-lifecycle, local-api | owned-browser, window-lifecycle | high | strong | mixed | 0 | Headless owned browser for background pipes (#4248): with the sidebar never opened, a background eval and navigate-and-scrape over the local API lazily create a hidden offscreen child webview, return a real JS result (6*7 -> 42; document.readyState), and stay invisible; is_ready reflects real serviceability; the same singleton is then adopted into the sidebar panel (page state survives, no second webview). Search-driven and runs last because attaching the child to home tears down home's WebDriver handle. |
+| zzz-sdd008-f9-browser-focus.spec.ts | macos | window-lifecycle, real-ui-e2e, os-integration | window-lifecycle, app-launch | medium | conditional | real-user-flow | 1 | macOS real BrowserSidebar focus: forward/reverse Tab, AX names, light/dark evidence screenshots, and no capture instance. |

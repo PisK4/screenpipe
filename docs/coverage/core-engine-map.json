@@ -335,7 +335,6 @@
         "src/routes/memories.rs",
         "src/routes/pipe_store.rs",
         "src/routes/privacy_release.rs",
-        "src/routes/request_origin.rs",
         "src/routes/response_format.rs",
         "src/routes/retranscribe.rs",
         "src/routes/search.rs",
@@ -464,33 +463,23 @@
         "src/cli/install.rs",
         "src/cli/login.rs",
         "src/cli/mod.rs",
-        "src/cli/presets.rs",
         "src/cli/profile.rs",
         "src/cli/search.rs",
         "src/cli/service.rs",
         "src/cli/status.rs",
         "src/cli/store_file.rs",
-        "src/cli/team.rs",
-        "src/cli/team_pipes.rs",
-        "src/cli/team_skills.rs",
         "src/cli/view.rs",
-        "src/cloud_search.rs",
         "src/connections_api.rs",
         "src/drm_detector.rs",
         "src/external_memory_sync.rs",
         "src/live_views.rs",
-        "src/mcp_call.rs",
         "src/mcp_servers_api.rs",
         "src/meeting_export.rs",
         "src/pipe_store.rs",
         "src/pipes_api.rs",
         "src/privacy_filter.rs",
-        "src/qualified_value.rs",
         "src/structured_outputs.rs",
-        "src/sync_api.rs",
-        "src/sync_provider.rs",
-        "src/ui_recorder.rs",
-        "src/workflow_classifier.rs"
+        "src/ui_recorder.rs"
       ],
       "platforms": [
         "windows",
@@ -513,7 +502,7 @@
       "criticality": "medium",
       "confidence": "strong",
       "kind": "unit",
-      "notes": "Unit-heavy coverage for privacy filter policy, capture exclusions, UI recorder safety, pipes/live-view/structured-output helpers, sync helpers, and CLI parsing. Meeting detection moved to the engine-meeting-watcher suite."
+      "notes": "Unit-heavy coverage for privacy filter policy, capture exclusions, UI recorder safety, pipes/live-view/structured-output helpers, MCP server routes, and CLI parsing. Meeting detection moved to the engine-meeting-watcher suite."
     },
     {
       "id": "engine-meeting-watcher",
@@ -522,7 +511,6 @@
       "files": [
         "src/meeting_watcher/mod.rs",
         "src/meeting_watcher/shared/events.rs",
-        "src/meeting_watcher/shared/telemetry.rs",
         "src/meeting_watcher/audio_process/resolve.rs",
         "src/meeting_watcher/audio_process/state.rs",
         "src/meeting_watcher/audio_process/tests.rs",
@@ -551,7 +539,6 @@
       "label": "Engine retention, archive, and disk pressure",
       "crate": "screenpipe-engine",
       "files": [
-        "src/archive.rs",
         "src/atomic_file.rs",
         "src/disk_pressure.rs",
         "src/retention.rs",
@@ -574,22 +561,17 @@
       "criticality": "medium",
       "confidence": "strong",
       "kind": "mixed",
-      "notes": "Local retention deletion (including lean-mode heavy-text stripping), cloud archive watermarking, atomic state-file replacement, and the low-disk capture monitor."
+      "notes": "Local retention deletion (including lean-mode heavy-text stripping), atomic state-file replacement, and the low-disk capture monitor."
     },
     {
       "id": "engine-telemetry-observability",
-      "label": "Engine telemetry, crash logs, and reliability metrics",
+      "label": "Engine diagnostics, crash logs, and reliability metrics",
       "crate": "screenpipe-engine",
       "files": [
-        "src/analytics.rs",
-        "src/resource_summary.rs",
         "src/crash_log.rs",
-        "src/piggyback_telemetry.rs",
         "src/recording_coverage.rs",
         "src/resource_monitor.rs",
-        "src/telemetry_context.rs",
-        "src/telemetry_reporting.rs",
-        "src/telemetry_tasks.rs"
+        "src/diagnostic_shutdown.rs"
       ],
       "platforms": [
         "windows",
@@ -607,7 +589,7 @@
       "criticality": "medium",
       "confidence": "strong",
       "kind": "unit",
-      "notes": "PostHog capture gating, telemetry context shaping, piggyback telemetry forwarding, crash-log helpers, resource monitoring, and the recording-coverage reliability metric."
+      "notes": "Crash-log helpers, resource monitoring, recording-coverage reliability, and diagnostic shutdown."
     },
     {
       "id": "sqlite-coordinator-durable-quarantine",
@@ -874,8 +856,6 @@
       "files": [
         "src/core/engine.rs",
         "src/core/run_record_and_transcribe.rs",
-        "src/transcription/deepgram/batch.rs",
-        "src/transcription/deepgram/mod.rs",
         "src/transcription/engine.rs",
         "src/transcription/handle_new_transcript.rs",
         "src/transcription/openai_compatible/batch.rs",
@@ -1017,7 +997,6 @@
         "src/meeting_processes.rs",
         "src/meeting_streaming/config.rs",
         "src/meeting_streaming/controller.rs",
-        "src/meeting_streaming/deepgram_live.rs",
         "src/meeting_streaming/selected_engine.rs",
         "src/segmentation/segmentation_manager.rs",
         "src/speaker/embedding.rs",
@@ -1173,7 +1152,10 @@
         "tests/empty_window_name_test.rs",
         "tests/frame_window_mismatch_test.rs",
         "tests/monitor_cache_test.rs",
-        "tests/url_timing_test.rs"
+        "tests/url_timing_test.rs",
+        "src/screenshot_privacy/cg_window.rs",
+        "src/screenshot_privacy/consent.rs",
+        "src/screenshot_privacy/sampling.rs"
       ],
       "platforms": [
         "windows",
@@ -1484,6 +1466,30 @@
       "confidence": "partial",
       "kind": "mixed",
       "notes": "Catalog identity and persistence, revision-scoped feedback, workflow evidence and pipeline contracts, and denial of agent-granted rollout access. Does not assert live cloud discovery quality. Workflow publication orchestration deadlines and nested query backpressure are covered with virtual-time router tests."
+    },
+    {
+      "id": "engine-agent-cli-store",
+      "label": "CLI AI agent store IO and validation",
+      "crate": "screenpipe-engine",
+      "files": [
+        "src/cli/agents.rs"
+      ],
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "layers": [
+        "configuration",
+        "pipes"
+      ],
+      "flows": [
+        "settings-to-engine-config"
+      ],
+      "criticality": "medium",
+      "confidence": "strong",
+      "kind": "unit",
+      "notes": "Reads and writes AI agents in the store file, validates ids/providers/URLs, and keeps the desktop schema intact."
     },
     {
       "id": "filesystem-durable-sync",
