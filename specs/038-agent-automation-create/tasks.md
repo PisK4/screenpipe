@@ -31,7 +31,7 @@
   - `bundled_prompt()` 有 36 个调用点，全部在 `builtin_migrations.rs`（`meeting_summary_*`、`migrate_staged_workflow_prompt`、`replace_prompt_body_when_hash_matches`、`meeting_summary_fast_path` 等）。改来源时不要逐个改调用点，只改 `bundled_prompt()` 本体，否则漏一处就会在英文文档里注入中文片段。
   - `migrate_staged_workflow_prompt` 与 `replace_prompt_body_when_hash_matches` 都用“body 等于 replacement 就跳过”做幂等短路。切换到旧 fixture 后，已是中文的副本不会再命中该短路——这正是 ① 必须在跑修复链之前短路的原因；不要在修复链内部再补中文判断。
   - 这些函数被**运行时**调用（`install_builtin_pipes` 与 `install_bundled_pipe`），不只是测试；改错会让所有已安装用户的下次启动写坏 `pipe.md`。先用 `cargo test -p screenpipe-core pipes::` 跑通既有修复测试再改顺序。
-- [ ] T007 新增 `apps/screenpipe-app-tauri/lib/pipes/create-task.ts` 的最小骨架：标识派生、`task-YYYYMMDD-HHmm` 回退、冲突后缀枚举；客户端校验直接复用 `apps/screenpipe-app-tauri/lib/team-pipes.ts` 的 `isSafePipeName()`（`^[a-zA-Z0-9][a-zA-Z0-9_-]*$` 且 ≤100），不复制正则；暂不接入 UI；补 `lib/pipes/__tests__/create-task.test.ts` 覆盖中文名、纯标点名、超长名、连续冲突，对应 FR-003、SC-002。
+- [x] T007 新增 `apps/screenpipe-app-tauri/lib/pipes/create-task.ts` 的最小骨架：标识派生、`task-YYYYMMDD-HHmm` 回退、冲突后缀枚举；客户端校验直接复用 `apps/screenpipe-app-tauri/lib/team-pipes.ts` 的 `isSafePipeName()`（`^[a-zA-Z0-9][a-zA-Z0-9_-]*$` 且 ≤100），不复制正则；暂不接入 UI；补 `lib/pipes/__tests__/create-task.test.ts` 覆盖中文名、纯标点名、超长名、连续冲突，对应 FR-003、SC-002。
 
 **Checkpoint**: 显示名可读可搜、旧英文可被正确识别与迁移、标识派生有测试。
 
