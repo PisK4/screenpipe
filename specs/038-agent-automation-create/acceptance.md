@@ -198,3 +198,25 @@ schedule: manual
 **未验证（not-run）**：真实磁盘写入、离开 Chat 后保持停用、Agent 用 `raw_content` 写回、标识不变、用户确认后启用、`load_local_overrides` 核对。均需带本 feature 引擎的构建；本轮不替换用户正在录制的已装应用，也未在真实任务上写入。
 
 **方法备注**：mock 与 live 两个 Next dev server 同时从同一 worktree 启动会共用 `.next` 导致 `NEXT_PUBLIC_SCREENPIPE_WEB_DEV` 混用（页内 dataset 曾显示 `live`）；出现后已停掉两个 server、清 `.next`、只启 mock 重跑。上表 mock 证据来自隔离后的运行。
+
+---
+
+## 切片 ③ Optimize 验收（T028）
+
+**日期**：2026-11-23
+**环境**：`SCREENPIPE_WEB_PORT=1421 SCREENPIPE_LOCAL_API_KEY=<本机 key> bun run dev:web:live`（真实引擎 2.7.151）；在「Agent 自动化」展开真实任务 `Meeting Summary`，点击 `Optimize`。
+**抓取方式**：页面内 patch `Storage.prototype.setItem`，把 `pendingChatPrefill` 原样存到 `window.name`；跳转后读取实际发送内容。
+
+| 检查项 | 结果 |
+|---|---|
+| 跳转 Chat | 通过：`section=home` |
+| `context` 长度 | 21309 字符 |
+| 当前配置前置 | 通过：显示名 `Meeting Summary`；触发时机「会议结束时」（来自 `trigger.events`）；Agent「任务默认 Agent」；connections「无」；完成通知「权限规则允许」 |
+| 完整 `pipe.md` | 通过：`## 当前 pipe.md` 含 real `raw_content`（frontmatter 含 `preset`、`trigger.events` 等） |
+| 写回接口使用当前 `apiBase` | 通过：`POST http://127.0.0.1:3030/pipes/meeting-summary/config`，请求体 `{"raw_content": ...}` |
+| 执行记录查询保留 | 通过：`GET http://127.0.0.1:3030/pipes/meeting-summary/executions?limit=5` |
+| Pi session 检查保留 | 通过：`~/.screenpipe/pi-config/sessions/` |
+| 正文中文化、机器令牌原样 | 通过：要求为中文；URL/字段名/路径保持原样 |
+| `prompt` / `displayLabel` / `autoSend` | 通过：`帮我优化任务「Meeting Summary」。` / `Optimize scheduled task: meeting-summary` / true |
+
+**未验证（not-run）**：让真实 Agent 修改一个字段并用 `raw_content` 写回、确认标识不变。原因：`dev:web:live` 的 Chat/Tauri IPC 仍是 mock，没有真实 Agent 执行通道；本轮也刻意未对用户的真实任务 `meeting-summary` 发 `POST /config`，避免改动本机任务。写回合同本身由 `cargo test -p screenpipe-engine pipes_api::` 的 config 用例覆盖。
