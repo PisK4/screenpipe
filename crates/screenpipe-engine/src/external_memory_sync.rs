@@ -131,8 +131,8 @@ impl ExternalMemorySyncScheduler {
             return;
         }
 
-        // 收紧默认：未配置任何目的地时不进入扫描循环（基线是无条件启动、
-        // 每 tick 定时空转）。循环内每轮重探，用户后配置目的地即恢复扫描。
+        // 收紧默认：未配置任何目的地时，循环只做门控——不读 memories、不扫描
+        // 目标目录。每轮重探，用户后配置目的地即恢复扫描，全部关闭后回到 idle。
         let running = self.running.clone();
         let metrics = self.metrics.clone();
         let db_clone = db.clone();
@@ -140,47 +140,26 @@ impl ExternalMemorySyncScheduler {
         let dir_clone = screenpipe_dir.clone();
 
         let handle = tokio::spawn(async move {
-            if !any_destination_enabled(ss_clone.as_deref(), &dir_clone).await {
-                info!(
-                    "external memory sync: no enabled destinations — scheduler idle                      (scans start once a destination is enabled)"
-                );
-                info!(
-                    "external memory sync: started (scan every {}s)",
-                    SCAN_INTERVAL.as_secs()
-                );
-                sleep_cancellable(&running, STARTUP_DELAY).await;
-                while running.load(Ordering::SeqCst) {
-                    if screenpipe_core::background_work::is_suspended() {
-                        sleep_cancellable(&running, SCAN_INTERVAL).await;
-                        continue;
-                    }
-                    if !any_destination_enabled(ss_clone.as_deref(), &dir_clone).await {
-                        sleep_cancellable(&running, SCAN_INTERVAL).await;
-                        continue;
-                    }
-                    let outcomes = run_once(&db_clone, ss_clone.as_deref(), &dir_clone).await;
-                    record_outcomes(&metrics, &outcomes);
-                    metrics.last_tick_unix.store(now_unix(), Ordering::Relaxed);
-                    metrics.ticks_completed.fetch_add(1, Ordering::Relaxed);
+            info!(
+                "external memory sync: started (scan every {}s)",
+                SCAN_INTERVAL.as_secs()
+            );
+            sleep_cancellable(&running, STARTUP_DELAY).await;
+            while running.load(Ordering::SeqCst) {
+                if screenpipe_core::background_work::is_suspended() {
                     sleep_cancellable(&running, SCAN_INTERVAL).await;
+                    continue;
                 }
-            } else {
-                info!(
-                    "external memory sync: started (scan every {}s)",
-                    SCAN_INTERVAL.as_secs()
-                );
-                sleep_cancellable(&running, STARTUP_DELAY).await;
-                while running.load(Ordering::SeqCst) {
-                    if screenpipe_core::background_work::is_suspended() {
-                        sleep_cancellable(&running, SCAN_INTERVAL).await;
-                        continue;
-                    }
-                    let outcomes = run_once(&db_clone, ss_clone.as_deref(), &dir_clone).await;
-                    record_outcomes(&metrics, &outcomes);
-                    metrics.last_tick_unix.store(now_unix(), Ordering::Relaxed);
-                    metrics.ticks_completed.fetch_add(1, Ordering::Relaxed);
+                if !any_destination_enabled(ss_clone.as_deref(), &dir_clone).await {
+                    debug!("external memory sync: no enabled destinations — idle");
                     sleep_cancellable(&running, SCAN_INTERVAL).await;
+                    continue;
                 }
+                let outcomes = run_once(&db_clone, ss_clone.as_deref(), &dir_clone).await;
+                record_outcomes(&metrics, &outcomes);
+                metrics.last_tick_unix.store(now_unix(), Ordering::Relaxed);
+                metrics.ticks_completed.fetch_add(1, Ordering::Relaxed);
+                sleep_cancellable(&running, SCAN_INTERVAL).await;
             }
             info!("external memory sync: stopped");
         });
