@@ -156,7 +156,7 @@ async function fetchRunningPipes(): Promise<RunningPipe[]> {
           executionId: recent?.id,
           startedAt: recent?.started_at,
           lastEventAt: now,
-          title: (p.config?.config?.title as string) || (p.config?.name as string),
+          title: (p.config?.title as string) || (p.config?.name as string),
         } satisfies RunningPipe;
       })
       .filter((p) => !!p.pipeName);

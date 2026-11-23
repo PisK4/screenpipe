@@ -507,6 +507,8 @@ type PipeEffort = "low" | "medium" | "high";
 
 interface PipeConfig {
   name: string;
+  /** User-facing display name (any language); falls back to `name` when absent. */
+  title?: string;
   schedule: string;
   /** Structured recurrence (Notion-style builder). Authoritative when present;
    *  otherwise the legacy `schedule` string is used. */
@@ -755,7 +757,7 @@ function PipeConnectionPicker({
             className="flex w-full items-center gap-2 px-2 py-2 text-left text-xs text-muted-foreground transition-colors duration-150 hover:bg-muted/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground"
           >
             <ExternalLink className="h-3.5 w-3.5" />
-            Manage connections
+            {ui("Manage connections")}
           </button>
         </div>
       </PopoverContent>
@@ -1273,7 +1275,10 @@ export function PipesSection() {
         .filter((p) => {
           if (searchQuery) {
             const q = searchQuery.toLowerCase();
-            if (!p.config.name.toLowerCase().includes(q)) return false;
+            // 搜索同时命中显示名与目录标识，中文标题与英文目录名都能找到。
+            const display = p.config.title ?? p.config.name;
+            if (!display.toLowerCase().includes(q) && !p.config.name.toLowerCase().includes(q))
+              return false;
           }
 
           if (!shouldShowInMyPipes(p)) return false;
@@ -2455,7 +2460,7 @@ export function PipesSection() {
         <p className="text-sm font-medium">{selectedDeviceInfo.label} is offline</p>
         <p className="text-xs opacity-70">Check that screenpipe is running on the remote device</p>
         <Button variant="outline" size="sm" onClick={() => setSelectedDevice(null)}>
-          Back to this device
+          {ui("Back to this device")}
         </Button>
       </div>
     );
@@ -2541,7 +2546,7 @@ export function PipesSection() {
               data-testid="pipe-create-open"
             >
               <Plus className="h-3.5 w-3.5" />
-              NEW
+              {ui("NEW")}
             </Button>
           )}
         </div>
@@ -2598,7 +2603,7 @@ export function PipesSection() {
                 <p className="text-xs mt-2 font-mono text-muted-foreground/80">{loadError}</p>
               </div>
               <Button variant="outline" size="sm" onClick={() => void fetchPipes()}>
-                Retry
+                {ui("Retry")}
               </Button>
             </div>
           </CardContent>
@@ -2607,7 +2612,7 @@ export function PipesSection() {
         <Card>
           <CardContent className="py-8 text-center text-muted-foreground">
             {searchQuery ? (
-              <p>No scheduled tasks match your search</p>
+              <p>{ui("No scheduled tasks match your search")}</p>
             ) : pipeFavorites.showOnly && tabCounts.local > 0 ? (
               <div className="space-y-4">
                 <div>
@@ -2626,16 +2631,18 @@ export function PipesSection() {
                     size="sm"
                     onClick={() => pipeFavorites.setShowOnly(false)}
                   >
-                    Show all scheduled tasks
+                    {ui("Show all scheduled tasks")}
                   </Button>
                 </div>
               </div>
             ) : (
               <div className="space-y-4">
                 <div>
-                  <p className="text-foreground font-medium text-base">No scheduled tasks yet</p>
+                  <p className="text-foreground font-medium text-base">
+                    {ui("No scheduled tasks yet")}
+                  </p>
                   <p className="text-sm mt-1">
-                    Scheduled tasks run locally over your screen data — they can summarize your day, track your time, sync your notes, and more.
+                    {ui("Scheduled tasks run locally over your screen data — they can summarize your day, track your time, sync your notes, and more.")}
                   </p>
                 </div>
                 <div className="space-y-2 max-w-md mx-auto text-left">
@@ -2825,7 +2832,9 @@ export function PipesSection() {
 
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <div className="flex min-w-0 items-center gap-1.5">
-                      <span className="truncate text-sm font-medium">{pipe.config.name}</span>
+                      <span className="truncate text-sm font-medium">
+                        {pipe.config.title ?? pipe.config.name}
+                      </span>
                       {hasMissingConnections && (
                         <span
                           className="shrink-0 font-mono text-[10px] text-destructive"
@@ -2872,7 +2881,7 @@ export function PipesSection() {
                 <div key={pipe.config.name} data-testid="pipe-detail" className="relative flex flex-col">
                   <div className="border-b border-border px-5 pb-3 pt-4">
                     <h3 className="truncate text-base font-medium" title={pipe.config.name}>
-                      {pipe.config.name}
+                      {pipe.config.title ?? pipe.config.name}
                     </h3>
                     {description && (
                       <p className="mt-1 text-xs text-muted-foreground">{description}</p>
@@ -2940,7 +2949,7 @@ export function PipesSection() {
                           className="text-[10px] h-5 shrink-0 text-muted-foreground"
                           title={ui("No longer shared with the team — auto-run was disabled; fork to keep it or delete it")}
                         >
-                          No longer shared
+                          {ui("No longer shared")}
                         </Badge>
                       )}
                       {pipe.config.history && (
@@ -3045,7 +3054,7 @@ export function PipesSection() {
                             {hasMissingConnections
                               ? <AlertCircle className="h-4 w-4" />
                               : <Play className="h-4 w-4 fill-current" />}
-                            Run now
+                            {ui("Run now")}
                           </Button>
                         )}
                       </div>
@@ -3070,7 +3079,7 @@ export function PipesSection() {
                           title={ui("Optimize this scheduled task with AI — reads recent runs and improves the prompt")}
                         >
                           <Sparkles className="h-3.5 w-3.5" />
-                          Optimize
+                          {ui("Optimize")}
                         </Button>
                       </>
                     )}
@@ -3097,7 +3106,7 @@ export function PipesSection() {
                               }}
                             >
                               <GitFork className="h-3.5 w-3.5 mr-2" />
-                              Fork into a new task
+                              {ui("Fork into a new task")}
                             </DropdownMenuItem>
                           )}
 
@@ -3125,7 +3134,7 @@ export function PipesSection() {
                                   onClick={() => unsharePipeFromTeam(pipe.config.name)}
                                 >
                                   <Share2 className="h-3.5 w-3.5 mr-2" />
-                                  Unshare from team
+                                  {ui("Unshare from team")}
                                 </DropdownMenuItem>
                               </>
                             ) : (
@@ -3138,14 +3147,14 @@ export function PipesSection() {
                                 ) : (
                                   <Share2 className="h-3.5 w-3.5 mr-2" />
                                 )}
-                                Share with team
+                                {ui("Share with team")}
                               </DropdownMenuItem>
                             )
                           )}
                           {isReceivedTeamPipe(pipe) && (
                             <DropdownMenuItem onClick={() => forkTeamPipe(pipe)}>
                               <Copy className="h-3.5 w-3.5 mr-2" />
-                              Fork to edit
+                              {ui("Fork to edit")}
                             </DropdownMenuItem>
                           )}
 
@@ -3159,7 +3168,7 @@ export function PipesSection() {
                               ) : (
                                 <Link className="h-3.5 w-3.5 mr-2" />
                               )}
-                              Copy share link
+                              {ui("Copy share link")}
                             </DropdownMenuItem>
                           )}
                           {(pipe.source_slug || (pipe.config as any).config?.source_slug) && (
@@ -3170,7 +3179,7 @@ export function PipesSection() {
                               }}
                             >
                               <RefreshCw className="h-3.5 w-3.5 mr-2" />
-                              Check for updates
+                              {ui("Check for updates")}
                             </DropdownMenuItem>
                           )}
                           {!isReadOnlyPipe(pipe) && (
@@ -3178,7 +3187,7 @@ export function PipesSection() {
                               onClick={() => setPublishPipeName(pipe.config.name)}
                             >
                               <Upload className="h-3.5 w-3.5 mr-2" />
-                              Publish to store
+                              {ui("Publish to store")}
                             </DropdownMenuItem>
                           )}
                           <DropdownMenuSeparator />
@@ -3259,7 +3268,7 @@ export function PipesSection() {
                     <Tabs defaultValue="config" className="w-full">
                       <TabsList className="mb-2 h-9 w-full items-stretch justify-start gap-4 rounded-none border-b bg-transparent p-0">
                         <TabsTrigger value="config" className="-mb-px rounded-none border-b-2 border-transparent px-3 text-xs normal-case tracking-wider data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:shadow-none">
-                          Config
+                          {ui("Config")}
                         </TabsTrigger>
                         <TabsTrigger value="runs" className="-mb-px rounded-none border-b-2 border-transparent px-3 text-xs normal-case tracking-wider data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:shadow-none">
                           {ui("Run history")}{(pipe.execution_count ?? executions.length) > 0
@@ -3271,7 +3280,7 @@ export function PipesSection() {
                           data-testid={`pipe-advanced-tab-${pipe.config.name}`}
                           className="-mb-px rounded-none border-b-2 border-transparent px-3 text-xs normal-case tracking-wider data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:shadow-none"
                         >
-                          Advanced
+                          {ui("Advanced")}
                         </TabsTrigger>
                       </TabsList>
 
@@ -3540,7 +3549,7 @@ export function PipesSection() {
                                   ) : (
                                     <ChevronDown className="h-3.5 w-3.5 mr-2" />
                                   )}
-                                  Load older runs
+                                  {ui("Load older runs")}
                                 </Button>
                               )}
                             </>
@@ -3589,9 +3598,9 @@ export function PipesSection() {
                         <>
                       <section className="order-2 divide-y divide-border border border-border">
                       <div className="px-4 py-3">
-                        <p className="text-sm font-medium">Runtime</p>
+                        <p className="text-sm font-medium">{ui("Runtime")}</p>
                         <p className="mt-0.5 text-[11px] text-muted-foreground">
-                          Control reasoning, external notifications, and execution limits.
+                          {ui("Control reasoning, external notifications, and execution limits.")}
                         </p>
                       </div>
                       {/* Notification API permission */}
@@ -3660,7 +3669,7 @@ export function PipesSection() {
                         <div>
                           <Label className="cursor-help text-xs font-medium" title={ui("Max execution time before the scheduled task is stopped — increase for slow LLMs or complex tasks")}>Timeout</Label>
                           <p className="mt-0.5 text-[11px] text-muted-foreground">
-                            Stop a run if it exceeds this limit.
+                            {ui("Stop a run if it exceeds this limit.")}
                           </p>
                         </div>
                         <Select
@@ -3788,7 +3797,7 @@ export function PipesSection() {
                                     disabled
                                     className="h-8 justify-start rounded-md text-xs font-normal"
                                   >
-                                    Configured on selected device
+                                    {ui("Configured on selected device")}
                                   </Button>
                                 ) : (
                                   <PipeChatDestinationPicker
@@ -3877,7 +3886,7 @@ export function PipesSection() {
                                 !historyResetStatus[pipe.config.name] &&
                                 !historySaveStatus[pipe.config.name] && (
                                   <p className="text-[11px] text-muted-foreground">
-                                    Destination changes apply to the next run and never delete a chat.
+                                    {ui("Destination changes apply to the next run and never delete a chat.")}
                                   </p>
                                 )}
                             </div>
@@ -3889,8 +3898,8 @@ export function PipesSection() {
 
                       <section className="order-3 border border-border">
                       <div className="flex items-center gap-2 border-b border-border px-4 py-3">
-                        <Label className="text-sm font-medium">Task definition</Label>
-                        <span className="text-[11px] text-muted-foreground">Task configuration</span>
+                        <Label className="text-sm font-medium">{ui("Task definition")}</Label>
+                        <span className="text-[11px] text-muted-foreground">{ui("Task configuration")}</span>
                         <div className="ml-auto flex items-center gap-2">
                         {saveStatus[pipe.config.name] === "saving" && (
                           <span className="text-[11px] text-muted-foreground flex items-center gap-1">
@@ -3939,7 +3948,7 @@ export function PipesSection() {
                       <div className="mt-1 space-y-2 max-h-64 overflow-y-auto">
                         {executions.length === 0 && displayedLogs.length === 0 ? (
                           <p className="text-xs text-muted-foreground">
-                            No runs yet
+                            {ui("No runs yet")}
                           </p>
                         ) : executions.length > 0 ? (
                           executions.map((exec) => (
@@ -4315,7 +4324,7 @@ export function PipesSection() {
               historyResetStatus[historyResetPipe.config.name] === "clearing" ? (
                 <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
               ) : null}
-              Clear saved context
+              {ui("Clear saved context")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -4338,7 +4347,7 @@ export function PipesSection() {
             <p className="text-sm text-muted-foreground">
               You have local edits to this scheduled task. Updating will overwrite your prompt changes.
               A local backup will be saved before updating.
-              Your schedule, model, and enabled state will be preserved.
+              {ui("Your schedule, model, and enabled state will be preserved.")}
             </p>
           </div>
           <DialogFooter className="gap-2 sm:gap-0">

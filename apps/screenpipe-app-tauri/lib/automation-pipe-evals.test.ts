@@ -109,36 +109,38 @@ describe("Automate My Work evaluations", () => {
   });
 
   it("keeps the fresh-install template on the same evidence-first contract", () => {
+    // 资产已中文化（038）：机器令牌断言保持原样，英文句子断言改为对应的
+    // 中文关键句；每条断言的意图不变，不整段删除。
     const bundledTemplate = readFileSync(
       resolve(__dirname, "../../../crates/screenpipe-core/assets/pipes/automate-my-work/pipe.md"),
       "utf8",
     );
 
-    expect(bundledTemplate).toContain("last 7 days");
+    expect(bundledTemplate).toContain("最近 7 天");
     expect(bundledTemplate).toContain("/activity-summary?start_time=7d%20ago&end_time=now");
     expect(bundledTemplate).toContain("content_type=all");
-    expect(bundledTemplate).toContain("at least 2 different days or at least 3 separate occasions");
-    expect(bundledTemplate).toContain("Recommend exactly one next action");
-    expect(bundledTemplate).toContain("Create and test this one?");
-    expect(bundledTemplate).toContain("No automation proposed — I need more repeated evidence.");
+    expect(bundledTemplate).toContain("至少 2 个不同天或至少 3 个不同场合");
+    expect(bundledTemplate).toContain("恰好推荐一个下一步动作");
+    expect(bundledTemplate).toContain("创建并测试这一个吗？");
+    expect(bundledTemplate).toContain("暂不提议自动化——我需要更多重复出现的证据。");
     expect(bundledTemplate).toContain("POST http://localhost:11435/notify");
-    expect(bundledTemplate).toContain("one primary `chat` action labeled `Create and test`");
-    expect(bundledTemplate).toContain("a self-contained action prompt");
-    expect(bundledTemplate).toContain("use the exact same text for both paths");
-    expect(bundledTemplate).toContain("response message is exactly `Notification sent successfully`");
-    expect(bundledTemplate).toContain("print the complete follow-up prompt in a fenced, copyable block");
+    expect(bundledTemplate).toContain("一个主 `chat` 动作，label 为 `Create and test`");
+    expect(bundledTemplate).toContain("一段自足的动作提示词");
+    expect(bundledTemplate).toContain("两条路径用完全相同的文本");
+    expect(bundledTemplate).toContain("恰好是 `Notification sent successfully`");
+    expect(bundledTemplate).toContain("完整的后续提示词放进一个可复制的围栏代码块");
     expect(bundledTemplate).toContain("schedule: manual");
     expect(bundledTemplate).toContain("artifacts:");
     expect(bundledTemplate).toContain("POST `http://localhost:3030/pipes/<slug>/run`");
-    expect(bundledTemplate).toContain("Only after a successful CREATE test");
+    expect(bundledTemplate).toContain("只有 CREATE 测试成功后");
     expect(bundledTemplate).toContain("Authorization: Bearer $SCREENPIPE_LOCAL_API_KEY");
-    expect(bundledTemplate).toContain("honor `Retry-After` and retry that request once");
-    expect(bundledTemplate).toContain("numeric `execution_id`");
+    expect(bundledTemplate).toContain("遵守 `Retry-After` 并对该请求重试一次");
+    expect(bundledTemplate).toContain("数值型 `execution_id`");
     expect(bundledTemplate).toContain("/executions/<execution_id>");
-    expect(bundledTemplate).toContain("that exact execution");
-    expect(bundledTemplate).toContain("this proves only that the tracked run started");
-    expect(bundledTemplate).toContain("never infer a missing provider or API key");
-    expect(bundledTemplate).toContain("Do not use the screenpipe CLI");
+    expect(bundledTemplate).toContain("直到这次执行变为");
+    expect(bundledTemplate).toContain("这只证明被跟踪的运行已启动");
+    expect(bundledTemplate).toContain("绝不推断成缺供应商或缺 API key");
+    expect(bundledTemplate).toContain("不用 screenpipe CLI");
     expect(bundledTemplate).not.toContain("GET http://localhost:3030/raw_sql");
     expect(bundledTemplate).not.toContain("0–3 pipes");
     expect(bundledTemplate).not.toContain("schedule: every 1h\nenabled: true");

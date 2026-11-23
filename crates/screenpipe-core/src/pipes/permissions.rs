@@ -953,6 +953,7 @@ mod tests {
     fn from_config_no_permissions() {
         let config = PipeConfig {
             name: "test".to_string(),
+            title: None,
             schedule: "manual".to_string(),
             enabled: true,
             agent: "pi".to_string(),
@@ -985,6 +986,7 @@ mod tests {
     fn from_config_reader_preset() {
         let config = PipeConfig {
             name: "test".to_string(),
+            title: None,
             schedule: "manual".to_string(),
             enabled: true,
             agent: "pi".to_string(),
@@ -1017,6 +1019,7 @@ mod tests {
     fn from_config_with_unified_rules() {
         let config = PipeConfig {
             name: "test".to_string(),
+                title: None,
             schedule: "manual".to_string(),
             enabled: true,
             agent: "pi".to_string(),

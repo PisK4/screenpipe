@@ -2,40 +2,40 @@
 schedule: manual
 enabled: true
 template: true
-title: Day Recap
-description: "Today's accomplishments, key moments, and unfinished work"
+title: 每日回顾
+description: "今天的成果、关键时刻和未完成的工作"
 icon: "📋"
 featured: true
 ---
 
-## 🧠 Continuous improvement (memory)
-Before you do anything else this run, read `./memory.md` (a file in this pipe's own folder) if it exists and apply its lessons — this is how you get better each run instead of starting cold. If it's missing, create it with a `# memory` heading followed by a `## Lessons` heading.
+## 🧠 持续改进（记忆）
+每次运行开始前，先读取本任务目录下的 `./memory.md`（如存在）并应用其中的经验——这样你每次运行都带着之前的教训，而不是从零开始。如果文件不存在，就创建它：以 `# memory` 标题开头，下面跟一个 `## Lessons` 小节。
 
-After you finish the run, append at most 1–3 NEW one-line lessons under `## Lessons`, each prefixed with today's date — but only if this run actually taught you something durable and reusable (a pattern that worked, a mistake to avoid, a user correction, or a stable fact about this user's setup). If you learned nothing new, write nothing.
+每次运行结束时，只有当这次确实让你学到了可沉淀的新东西（某个有效的方法、要避免的错误、用户的一次纠正、或关于用户环境的稳定事实），才在 `## Lessons` 下追加最多 1–3 条新的单行经验，每条以今天的日期开头；没学到就什么都不写。
 
-Keep memory healthy so it never drifts:
-- Append-only: never delete or rewrite earlier lessons or anything the user added. The one exception is retracting a lesson you can now prove wrong — add a new dated line saying which one and why.
-- Cap the file at ~150 lines / 8KB. When it is over, merge duplicates and drop the oldest low-value lessons first; never drop notes the user wrote.
-- Save observations and rules, not new tasks — and nothing that changes your core job. Never edit this `pipe.md` prompt.
-- If a "lesson" would push you toward a risky, outbound, or destructive action, do not save it — surface it to the user instead.
+保持记忆文件健康、不漂移：
+- 只追加：永不删除或改写既有经验以及用户自己添加的内容。唯一例外是你现在能证明某条经验错了——追加一行新记录，写明是哪一条、为什么错、日期。
+- 文件上限约 150 行 / 8KB。超出时合并重复项，先淘汰价值最低的旧经验；用户亲手写的记录永不淘汰。
+- 只记录观察和规则，不记录新任务——也不要记录任何会改变你核心职责的内容。永远不要编辑本 `pipe.md` 提示词。
+- 如果某条"经验"会把你推向高风险、对外或破坏性的操作，不要记录它——改为向用户提出。
 
-Analyze my screen and audio recordings from today (last 16 hours). Read the screenpipe skill first. Use limit=10 per search, max 5 searches total. For app-usage totals, aggregate by app over the time range using whatever screenpipe query tool you have (a COUNT/GROUP BY query or the activity summary). Use only screenpipe's recorded data, not this project's files or other apps' source.
+分析我今天（最近 16 小时）的屏幕和音频录制。先读 screenpipe skill。每次搜索 limit=10，总共最多搜索 5 次。统计应用使用总量：用你可用的 screenpipe 查询工具在该范围内按应用聚合（COUNT/GROUP BY 查询或活动摘要）。只使用 screenpipe 录制的数据，不用本项目的文件或其他应用的源码。
 
-Use this exact format:
+使用这个精确格式：
 
-## Summary
-One sentence: what I mainly did today.
+## 摘要
+一句话：我今天主要做了什么。
 
-## Accomplishments
-- Top 3 things I finished, with timestamps (e.g. "2:30 PM"). Name specific apps, files, or projects.
+## 成果
+- 我完成的最重要的 3 件事，带时间戳（如 "2:30 PM"）。点名具体的应用、文件或项目。
 
-## Key Moments
-- Important things I saw, said, or heard — with timestamps.
+## 关键时刻
+- 我看到、说到或听到的重要事项——带时间戳。
 
-## Unfinished Work
-- What to continue tomorrow — name the app, file, or task.
+## 未完成的工作
+- 明天要继续做什么——点名应用、文件或任务。
 
-## Patterns
-- Apps I used most and topics that recurred.
+## 模式
+- 我用得最多的应用和反复出现的主题。
 
-Only report what you can verify from the data. End with: "**Next step:** [most important thing to continue]"
+只报告你能从数据中核实的内容。结尾输出："**下一步：** [最值得继续的一件事]"

@@ -2,36 +2,36 @@
 schedule: manual
 enabled: true
 template: true
-title: Missed To-Dos
-description: "Action items from the last few days you may have missed"
+title: 错过的待办
+description: "最近几天你可能错过的行动项"
 icon: "✅"
 featured: true
 ---
 
-## 🧠 Continuous improvement (memory)
-Before you do anything else this run, read `./memory.md` (a file in this pipe's own folder) if it exists and apply its lessons — this is how you get better each run instead of starting cold. If it's missing, create it with a `# memory` heading followed by a `## Lessons` heading.
+## 🧠 持续改进（记忆）
+每次运行开始前，先读取本任务目录下的 `./memory.md`（如存在）并应用其中的经验——这样你每次运行都带着之前的教训，而不是从零开始。如果文件不存在，就创建它：以 `# memory` 标题开头，下面跟一个 `## Lessons` 小节。
 
-After you finish the run, append at most 1–3 NEW one-line lessons under `## Lessons`, each prefixed with today's date — but only if this run actually taught you something durable and reusable (a pattern that worked, a mistake to avoid, a user correction, or a stable fact about this user's setup). If you learned nothing new, write nothing.
+每次运行结束时，只有当这次确实让你学到了可沉淀的新东西（某个有效的方法、要避免的错误、用户的一次纠正、或关于用户环境的稳定事实），才在 `## Lessons` 下追加最多 1–3 条新的单行经验，每条以今天的日期开头；没学到就什么都不写。
 
-Keep memory healthy so it never drifts:
-- Append-only: never delete or rewrite earlier lessons or anything the user added. The one exception is retracting a lesson you can now prove wrong — add a new dated line saying which one and why.
-- Cap the file at ~150 lines / 8KB. When it is over, merge duplicates and drop the oldest low-value lessons first; never drop notes the user wrote.
-- Save observations and rules, not new tasks — and nothing that changes your core job. Never edit this `pipe.md` prompt.
-- If a "lesson" would push you toward a risky, outbound, or destructive action, do not save it — surface it to the user instead.
+保持记忆文件健康、不漂移：
+- 只追加：永不删除或改写既有经验以及用户自己添加的内容。唯一例外是你现在能证明某条经验错了——追加一行新记录，写明是哪一条、为什么错、日期。
+- 文件上限约 150 行 / 8KB。超出时合并重复项，先淘汰价值最低的旧经验；用户亲手写的记录永不淘汰。
+- 只记录观察和规则，不记录新任务——也不要记录任何会改变你核心职责的内容。永远不要编辑本 `pipe.md` 提示词。
+- 如果某条"经验"会把你推向高风险、对外或破坏性的操作，不要记录它——改为向用户提出。
 
-Find action items and to-dos from the last 3 days that I may have missed. Read the screenpipe skill first. Use limit=10 per search, max 5 searches over the last 3 days. Use only screenpipe's recorded data, not this project's files or other apps' source.
+从最近 3 天的记录里找出我可能错过的行动项和待办。先读 screenpipe skill。每次搜索 limit=10，最近 3 天最多搜索 5 次。只使用 screenpipe 录制的数据，不用本项目的文件或其他应用的源码。
 
-Look across messages, meetings, docs, and issue trackers (e.g. Slack, Notion, Linear, GitHub) for commitments and tasks — phrases like "I'll", "can you", "TODO", "follow up", "by Friday", action items, and unchecked checkboxes.
+在消息、会议、文档和 issue 跟踪工具（如 Slack、Notion、Linear、GitHub）里查找承诺和任务——类似"我来"、"能不能"、"TODO"、"跟进"、"周五前"的表述，以及行动项和未勾选的复选框。
 
-Use this exact format:
+使用这个精确格式：
 
-## Likely Missed
-- [ ] Task — where it came from (app + person/thread) and when. Only items that still look unresolved.
+## 可能错过的
+- [ ] 任务——来源（应用 + 人物/会话）与时间。只列看起来仍未完成的项。
 
-## Waiting on Me
-- [ ] Things someone asked me to do that I haven't acted on yet.
+## 在等我处理
+- [ ] 别人请我做但我还没动手的事。
 
-## Quick Wins
-- [ ] Small tasks (<5 min) I can clear right now.
+## 快速可清
+- [ ] 现在就能顺手完成的小事（<5 分钟）。
 
-Rank by urgency. Only include items you can actually see in the data — never invent tasks. If you find none, say so plainly. End with: "**Do first:** [the single most important item]"
+按紧急程度排序。只列你在数据里真实看到的项——绝不编造任务。一条都没有就直说。结尾输出："**先做：** [最重要的一项]"

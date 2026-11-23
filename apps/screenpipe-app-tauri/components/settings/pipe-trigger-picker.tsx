@@ -134,32 +134,48 @@ function optionIcon(o: Option) {
 
 // ── chip labels ──────────────────────────────────────────────────────────────
 
-function eventLabel(e: string): string {
-  if (e === "meeting_started") return "When a meeting starts";
-  if (e === "meeting_ended") return "When a meeting ends";
-  if (e.startsWith("pipe_completed:")) return `After ${e.slice(15)} finishes`;
+// 这些是纯函数，不能使用 hook；由调用方把 useGT 的 ui 传进来。
+type UiFn = (message: string, values?: Record<string, unknown>) => string;
+
+function eventLabel(e: string, ui: UiFn): string {
+  if (e === "meeting_started") return ui("When a meeting starts");
+  if (e === "meeting_ended") return ui("When a meeting ends");
+  if (e.startsWith("pipe_completed:"))
+    return ui("After {value1} finishes", { value1: e.slice(15) });
   return e.replace(/_/g, " ");
 }
-function sourceLabel(s: TriggerSource): string {
-  if (s.app === "audio") return `When ${s.filter?.device === "all" ? "audio contains" : "you say"} ${(s.filter?.phrases || "").split("\n").filter(Boolean).map((p) => `“${p}”`).join(" or ")}`;
+function sourceLabel(s: TriggerSource, ui: UiFn): string {
+  if (s.app === "audio") {
+    const phrases = (s.filter?.phrases || "")
+      .split("\n")
+      .filter(Boolean)
+      .map((p) => `“${p}”`)
+      .join(" 或 ");
+    return s.filter?.device === "all"
+      ? ui("When audio contains {value1}", { value1: phrases })
+      : ui("When you say {value1}", { value1: phrases });
+  }
   const acct = s.instance ? ` (${s.instance})` : "";
-  if (s.app === "slack") return `slack${acct} · ${s.filter?.channel_name || s.filter?.channel || "a channel"}`;
-  if (s.app === "notion") return `notion${acct} · ${s.filter?.database_name || "any page edited"}`;
-  if (s.app === "obsidian") return `Obsidian · ${s.path || "vault"}`;
-  if (s.app === "imap") return `Email · ${s.kind === "sent_message" ? "sent in" : "new in"} ${s.filter?.mailbox || "INBOX"}`;
-  if (s.app === "google-calendar") return `Google calendar${acct} · event starts`;
-  if (s.app === "outlook-email") return `outlook${acct} · ${s.kind === "sent_message" ? "email sent" : "new email"}`;
-  if (s.app === "github") return `github${acct} · new ${s.kind === "pull_request" ? "pull request" : "issue"} in ${s.filter?.repository || "repository"}`;
+  if (s.app === "slack") return `slack${acct} · ${s.filter?.channel_name || s.filter?.channel || ui("a channel")}`;
+  if (s.app === "notion") return `notion${acct} · ${s.filter?.database_name || ui("any page edited")}`;
+  if (s.app === "obsidian") return `Obsidian · ${s.path || ui("vault")}`;
+  if (s.app === "imap") return `Email · ${s.kind === "sent_message" ? ui("sent in {value1}", { value1: s.filter?.mailbox || "INBOX" }) : ui("new in {value1}", { value1: s.filter?.mailbox || "INBOX" })}`;
+  if (s.app === "google-calendar") return `Google calendar${acct} · ${ui("event starts")}`;
+  if (s.app === "outlook-email") return `outlook${acct} · ${s.kind === "sent_message" ? ui("email sent") : ui("new email")}`;
+  if (s.app === "github")
+    return `github${acct} · ${s.kind === "pull_request"
+      ? ui("new pull request in {value1}", { value1: s.filter?.repository || ui("repository") })
+      : ui("new issue in {value1}", { value1: s.filter?.repository || ui("repository") })}`;
   if (s.app === "linear") {
     const action = s.kind === "issue_assigned"
-      ? "issue assigned to me"
+      ? ui("issue assigned to me")
       : s.kind === "issue_status_changed"
-        ? "issue status changed"
-        : "new issue";
-    return `Linear · ${action} in ${s.filter?.team_name || "team"}`;
+        ? ui("issue status changed")
+        : ui("new issue");
+    return `Linear · ${ui("{value1} in {value2}", { value1: action, value2: s.filter?.team_name || ui("team") })}`;
   }
-  if (s.app === "todoist") return "Todoist · new task";
-  return `${s.app} · ${s.kind || "new item"}`;
+  if (s.app === "todoist") return `Todoist · ${ui("new task")}`;
+  return `${s.app} · ${s.kind || ui("new item")}`;
 }
 
 // ── main ─────────────────────────────────────────────────────────────────────
@@ -196,19 +212,19 @@ export function PipeTriggerPicker(props: PickerProps) {
   return (
     <div>
       <div className="mb-2.5">
-        <div className="text-sm font-medium normal-case">When to run</div>
-        <div className="text-[11px] text-muted-foreground">On a schedule, after a meeting, on a new message…</div>
+        <div className="text-sm font-medium normal-case">{ui("When to run")}</div>
+        <div className="text-[11px] text-muted-foreground">{ui("On a schedule, after a meeting, on a new message…")}</div>
       </div>
       <div className="space-y-1.5">
         {events.map((e, i) => (
           <div key={`e${i}`} className="flex items-center gap-1.5 group/item">
-            <span className={chip}>› {eventLabel(e)}</span>
+            <span className={chip}>› {eventLabel(e, ui)}</span>
             <button className={xBtn} aria-label={ui("Remove")} onClick={() => remove("events", i)}>×</button>
           </div>
         ))}
         {sources.map((s, i) => (
           <div key={`s${i}`} className="flex items-center gap-1.5 group/item">
-            <span className={chip} title={s.path || s.filter?.channel || ""}>› {sourceLabel(s)}</span>
+            <span className={chip} title={s.path || s.filter?.channel || ""}>› {sourceLabel(s, ui)}</span>
             <button className={xBtn} aria-label={ui("Remove")} onClick={() => remove("sources", i)}>×</button>
           </div>
         ))}
@@ -222,7 +238,7 @@ export function PipeTriggerPicker(props: PickerProps) {
           onClick={() => setOpen(true)}
           className="w-full h-8 text-[11px] normal-case tracking-wide border rounded-md px-2 flex items-center gap-1.5 text-muted-foreground hover:bg-foreground hover:text-background hover:border-foreground transition-colors"
         >
-          <Plus className="h-3.5 w-3.5" /> Add trigger
+          <Plus className="h-3.5 w-3.5" /> {ui("Add trigger")}
         </button>
       </div>
 
@@ -287,7 +303,7 @@ function TriggerModal({
       {/* left rail */}
       <div className="w-[270px] border-r flex flex-col">
         <div className="p-3 pb-2">
-          <div className="text-sm font-medium mb-2 normal-case">Add trigger</div>
+          <div className="text-sm font-medium mb-2 normal-case">{ui("Add trigger")}</div>
           <div className="relative">
             <Search className="h-3.5 w-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
@@ -376,11 +392,12 @@ function Detail({
   onAddEvent: (e: string) => void;
   onSaveSchedule: (cfg: ScheduleConfig | null) => void;
 }) {
+  const ui = useGT();
   return (
     <div className="h-full flex flex-col">
       <div className="px-5 py-4 flex items-center gap-2 border-b">
         <span className="shrink-0">{optionIcon(option)}</span>
-        <span className="text-sm font-medium">{detailTitle(option.id)}</span>
+        <span className="text-sm font-medium">{detailTitle(option.id, ui)}</span>
       </div>
       <div className="flex-1 overflow-y-auto px-5 py-4">
         {option.id === "schedule" && (
@@ -415,34 +432,35 @@ function Detail({
   );
 }
 
-function detailTitle(id: OptionId): string {
+function detailTitle(id: OptionId, ui: UiFn): string {
   switch (id) {
-    case "voice_phrase": return "When a phrase is spoken";
-    case "schedule": return "On a schedule";
-    case "meeting_started": return "When a meeting starts";
-    case "meeting_ended": return "When a meeting ends";
-    case "email_received": return "When a new email arrives";
-    case "email_sent": return "When an email is sent";
-    case "outlook_received": return "When a new Outlook email arrives";
-    case "outlook_sent": return "When an Outlook email is sent";
-    case "google_calendar_started": return "When a calendar event starts";
-    case "slack": return "New Slack message in…";
-    case "notion": return "Notion page created or edited";
-    case "github_issue": return "New GitHub issue in…";
-    case "github_pull_request": return "New GitHub pull request in…";
-    case "linear_issue_created": return "New Linear issue in…";
-    case "linear_issue_assigned": return "Linear issue assigned to me in…";
-    case "linear_issue_status_changed": return "Linear issue status changed in…";
-    case "todoist_task": return "New Todoist task";
-    case "obsidian": return "New Obsidian note in…";
-    case "pipe": return "After a scheduled task finishes";
+    case "voice_phrase": return ui("When a phrase is spoken");
+    case "schedule": return ui("On a schedule");
+    case "meeting_started": return ui("When a meeting starts");
+    case "meeting_ended": return ui("When a meeting ends");
+    case "email_received": return ui("When a new email arrives");
+    case "email_sent": return ui("When an email is sent");
+    case "outlook_received": return ui("When a new Outlook email arrives");
+    case "outlook_sent": return ui("When an Outlook email is sent");
+    case "google_calendar_started": return ui("When a calendar event starts");
+    case "slack": return ui("New Slack message in…");
+    case "notion": return ui("Notion page created or edited");
+    case "github_issue": return ui("New GitHub issue in…");
+    case "github_pull_request": return ui("New GitHub pull request in…");
+    case "linear_issue_created": return ui("New Linear issue in…");
+    case "linear_issue_assigned": return ui("Linear issue assigned to me in…");
+    case "linear_issue_status_changed": return ui("Linear issue status changed in…");
+    case "todoist_task": return ui("New Todoist task");
+    case "obsidian": return ui("New Obsidian note in…");
+    case "pipe": return ui("After a scheduled task finishes");
   }
 }
 
-function PrimaryAdd({ disabled, onClick, label = "Add trigger" }: { disabled?: boolean; onClick: () => void; label?: string }) {
+function PrimaryAdd({ disabled, onClick }: { disabled?: boolean; onClick: () => void }) {
+  const ui = useGT();
   return (
     <div className="mt-5 flex justify-end">
-      <button disabled={disabled} onClick={onClick} className={BTN_PRIMARY}>{label}</button>
+      <button disabled={disabled} onClick={onClick} className={BTN_PRIMARY}>{ui("Add trigger")}</button>
     </div>
   );
 }
@@ -468,7 +486,7 @@ function VoicePhraseDetail({ onAdd }: { onAdd: (s: TriggerSource) => void }) {
     <div>
       <p className="text-xs text-muted-foreground mb-3">
         Run when a new transcript contains any phrase below. Matching ignores case and punctuation.
-        The task receives the matching words and their timestamp.
+        {ui("The task receives the matching words and their timestamp.")}
       </p>
       <label htmlFor="voice-trigger-phrases" className={LABEL}>Words or phrases, one per line</label>
       <textarea id="voice-trigger-phrases" value={phrases} onChange={(e) => setPhrases(e.target.value)}

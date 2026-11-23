@@ -2539,10 +2539,7 @@ export function StandaloneChat({
             .filter((pipe) => pipe.config.config?.template !== true)
             .map((pipe) => ({
               name: pipe.config.name,
-              title:
-                typeof pipe.config.config?.title === "string"
-                  ? pipe.config.config.title
-                  : pipe.config.name,
+              title: pipe.config.title || pipe.config.name,
               description:
                 typeof pipe.config.config?.description === "string"
                   ? pipe.config.config.description

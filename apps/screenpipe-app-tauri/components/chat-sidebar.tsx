@@ -2034,7 +2034,7 @@ export function ChatSidebar({
 
           <div className="group/pipes min-h-0 flex flex-col shrink-0">
               <Section
-                title={ui("Automations")}
+                title={ui("Agent automations")}
                 collapsed={pipesCollapsed}
                 onCollapsedChange={updatePipesCollapsed}
                 headerAction={

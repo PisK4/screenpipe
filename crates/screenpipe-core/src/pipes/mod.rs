@@ -171,6 +171,128 @@ const BUNDLED_BUILTIN_PIPES: &[(&str, &str)] = &[
     ),
 ];
 
+/// 翻译前逐字冻结的旧英文内置任务（`assets/pipes-legacy/`）。
+/// 只用于两个目的：迁移时识别"未编辑的旧英文副本"（逐字节比较，不用哈希），
+/// 以及让英文修复链继续从英文资产切片替换文本；不参与运行时展示。
+const LEGACY_BUNDLED_BUILTIN_PIPES: &[(&str, &str)] = &[
+    (
+        "workflow-discover",
+        include_str!("../../assets/pipes-legacy/workflow-discover/pipe.md"),
+    ),
+    (
+        "workflow-deepen",
+        include_str!("../../assets/pipes-legacy/workflow-deepen/pipe.md"),
+    ),
+    (
+        "workflow-review",
+        include_str!("../../assets/pipes-legacy/workflow-review/pipe.md"),
+    ),
+    (
+        "workflow-maintain",
+        include_str!("../../assets/pipes-legacy/workflow-maintain/pipe.md"),
+    ),
+    (
+        "workflow-activity",
+        include_str!("../../assets/pipes-legacy/workflow-activity/pipe.md"),
+    ),
+    (
+        "workflow-patterns",
+        include_str!("../../assets/pipes-legacy/workflow-patterns/pipe.md"),
+    ),
+    (
+        "workflow-procedures",
+        include_str!("../../assets/pipes-legacy/workflow-procedures/pipe.md"),
+    ),
+    (
+        "workflow-timing",
+        include_str!("../../assets/pipes-legacy/workflow-timing/pipe.md"),
+    ),
+    (
+        "workflow-discovery",
+        include_str!("../../assets/pipes-legacy/workflow-discovery/pipe.md"),
+    ),
+    (
+        "skill-learning",
+        include_str!("../../assets/pipes-legacy/skill-learning/pipe.md"),
+    ),
+    (
+        "automate-my-work",
+        include_str!("../../assets/pipes-legacy/automate-my-work/pipe.md"),
+    ),
+    (
+        "missed-todos",
+        include_str!("../../assets/pipes-legacy/missed-todos/pipe.md"),
+    ),
+    (
+        "day-recap",
+        include_str!("../../assets/pipes-legacy/day-recap/pipe.md"),
+    ),
+    (
+        "standup-update",
+        include_str!("../../assets/pipes-legacy/standup-update/pipe.md"),
+    ),
+    (
+        "ai-habits",
+        include_str!("../../assets/pipes-legacy/ai-habits/pipe.md"),
+    ),
+    (
+        "time-breakdown",
+        include_str!("../../assets/pipes-legacy/time-breakdown/pipe.md"),
+    ),
+    (
+        "video-export",
+        include_str!("../../assets/pipes-legacy/video-export/pipe.md"),
+    ),
+    (
+        "meeting-summary",
+        include_str!("../../assets/pipes-legacy/meeting-summary/pipe.md"),
+    ),
+    (
+        "speaker-reconciliation",
+        include_str!("../../assets/pipes-legacy/speaker-reconciliation/pipe.md"),
+    ),
+    (
+        "commitments",
+        include_str!("../../assets/pipes-legacy/commitments/pipe.md"),
+    ),
+    (
+        "accounting-follow-through",
+        include_str!("../../assets/pipes-legacy/accounting-follow-through/pipe.md"),
+    ),
+];
+
+/// 已存在的内置任务副本升级处理（启动安装与显式安装共用）。
+///
+/// 顺序固定（见 specs/038 data-model 4.3）：
+/// ① 等于当前中文资产 → 跳过（必须先于修复链：修复链的幂等短路只认英文
+///    replacement，中文副本在链内不会被短路）；
+/// ② 等于旧英文 fixture → 一次性写当前中文资产；
+/// ③ 跑修复链（替换来源为旧英文，见 `builtin_migrations::bundled_prompt`），
+///    修复结果等于旧英文 fixture → 再写中文；
+/// ④ 修复结果仍是英文且不等于 fixture → 写回修复结果，保持英文并按用户
+///    任务处理（只改过 frontmatter 的旧副本落在这里，属已知限制）。
+/// 用户编辑副本、tombstone、写失败路径由调用方处理。
+fn migrate_installed_builtin_pipe(name: &str, local: &str) -> Option<String> {
+    let current = BUNDLED_BUILTIN_PIPES
+        .iter()
+        .find_map(|(bundled_name, content)| (*bundled_name == name).then_some(*content));
+    let legacy = LEGACY_BUNDLED_BUILTIN_PIPES
+        .iter()
+        .find_map(|(bundled_name, content)| (*bundled_name == name).then_some(*content));
+
+    if current.is_some_and(|content| local == content) {
+        return None;
+    }
+    if legacy.is_some_and(|content| local == content) {
+        return current.map(String::from);
+    }
+    let repaired = migrate_builtin_pipe_text(name, local)?;
+    if legacy.is_some_and(|content| repaired == content) {
+        return current.map(String::from);
+    }
+    Some(repaired)
+}
+
 /// Explicitly install one trusted Pipe bundled with the app.
 ///
 /// Unlike startup installation, this clears a deletion tombstone because the
@@ -188,7 +310,7 @@ pub fn install_bundled_pipe(pipes_dir: &Path, name: &str) -> Result<bool> {
     remove_tombstone(pipes_dir, name)?;
     if pipe_md.exists() {
         if let Ok(local) = std::fs::read_to_string(&pipe_md) {
-            if let Some(migrated) = migrate_builtin_pipe_text(name, &local) {
+            if let Some(migrated) = migrate_installed_builtin_pipe(name, &local) {
                 atomic_write(&pipe_md, &migrated)?;
             }
         }
@@ -354,6 +476,10 @@ pub struct PipeConfig {
     /// Pipe name — auto-set from directory name, skipped in YAML frontmatter.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub name: String,
+    /// User-facing display name, any language. UI falls back to the directory
+    /// name when absent; the directory name stays the stable identifier.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
     /// Schedule: `"every 30m"`, `"every 2h"`, `"daily"`, `"manual"`, or cron (`"0 */2 * * *"`).
     #[serde(default = "default_schedule")]
     pub schedule: String,
@@ -3315,11 +3441,15 @@ impl PipeManager {
     }
 
     fn is_bundled_builtin_pipe(name: &str, content: &str) -> bool {
-        BUNDLED_BUILTIN_PIPES
-            .iter()
-            .any(|(builtin_name, builtin_content)| {
-                name == *builtin_name && content == *builtin_content
-            })
+        // 同时识别当前中文资产与翻译前的旧英文 fixture，覆盖"迁移尚未成功"
+        // 的窗口：未编辑旧副本在迁移前后都不计入用户限额。
+        let matches = |list: &[(&str, &str)]| {
+            list.iter()
+                .any(|(builtin_name, builtin_content)| {
+                    name == *builtin_name && content == *builtin_content
+                })
+        };
+        matches(&BUNDLED_BUILTIN_PIPES) || matches(&LEGACY_BUNDLED_BUILTIN_PIPES)
     }
 
     /// Read and parse all pipe files, applying the product cap only to the
@@ -5483,6 +5613,15 @@ impl PipeManager {
                 "provider" => {
                     if let Some(s) = v.as_str() {
                         config.provider = Some(s.to_string());
+                    }
+                }
+"title" => {
+                    // 显示名是类型化字段；不接分支时 null/字符串会落进 extras，
+                    // 再被 serialize_pipe 的 KNOWN_FIELDS 删掉，标题静默丢失。
+                    if v.is_null() {
+                        config.title = None;
+                    } else if let Some(s) = v.as_str() {
+                        config.title = Some(s.to_string());
                     }
                 }
                 "effort" => {
@@ -7654,8 +7793,9 @@ impl PipeManager {
             } else if let Ok(local) = std::fs::read_to_string(&pipe_md) {
                 // already installed — don't overwrite the user's copy, but do
                 // repair known-broken instructions left over from older bundles
-                // (e.g. PATCH /meetings/:id, which the server never supported).
-                if let Some(migrated) = migrate_builtin_pipe_text(name, &local) {
+                // (e.g. PATCH /meetings/:id, which the server never supported),
+                // and translate an untouched pre-localization English copy.
+                if let Some(migrated) = migrate_installed_builtin_pipe(name, &local) {
                     atomic_write(&pipe_md, &migrated)?;
                     info!(
                         "migrated built-in pipe '{}' (fixed stale instructions)",
@@ -7752,6 +7892,7 @@ pub fn serialize_pipe(config: &PipeConfig, body: &str) -> Result<String> {
     const KNOWN_FIELDS: &[&str] = &[
         "config",
         "name",
+        "title",
         "schedule",
         "enabled",
         "agent",
@@ -10359,42 +10500,52 @@ mod tests {
 
     #[test]
     fn explicit_install_migrates_existing_meeting_speaker_rules_end_to_end() {
+        // 旧英文副本（带已知缺陷）经英文修复链收敛到旧英文 fixture 后，
+        // 安装流程一次性写入当前中文资产；memory.md 等用户文件不动，
+        // 第二次安装幂等。英文谱系内的修复链行为由 builtin_migrations
+        // 的单元测试覆盖（migrate_builtin_pipe_labels_two_person_speakers 等）。
         let dir = tempfile::tempdir().unwrap();
         let pipe_dir = dir.path().join("meeting-summary");
         std::fs::create_dir_all(&pipe_dir).unwrap();
-        let bundled = BUNDLED_BUILTIN_PIPES
+        let legacy = LEGACY_BUNDLED_BUILTIN_PIPES
             .iter()
             .find_map(|(name, source)| (*name == "meeting-summary").then_some(*source))
-            .expect("meeting-summary should be bundled");
-        let naming_start = bundled
+            .expect("meeting-summary legacy fixture should exist");
+        // 用与修复链相同的 trim 语义构造旧副本：注入旧缺陷时保留步骤间的
+        // 空行分隔，修复链的 new 值（trim_end 后的切片）才能逐字还原 fixture，
+        // 从而命中 ④ 的"修复结果等于旧英文 → 翻译"分支。
+        let naming_from = legacy
             .find("step 2d — give every distinct speaker")
-            .expect("bundled naming step should start");
-        let naming_end = naming_start
-            + bundled[naming_start..]
+            .expect("legacy naming step should start");
+        let naming_to = naming_from
+            + legacy[naming_from..]
                 .find("step 3 — write the summary")
-                .expect("bundled naming step should end");
-        let audio_shape = bundled
-            .lines()
-            .find(|line| line.starts_with("  - audio `content`:"))
-            .expect("bundled audio shape should exist");
-        let audio_render = bundled
-            .lines()
-            .find(|line| line.starts_with("  bun -e 'const d=await Bun.file(\"/tmp/audio.json\")"))
-            .expect("bundled audio renderer should exist");
-        let stale = format!(
-            "{}{}{}",
-            &bundled[..naming_start],
-            builtin_migrations::LEGACY_ACTIVE_SPEAKER_ONLY_MEETING_NAMING,
-            &bundled[naming_end..]
-        )
-        .replace(
-            audio_shape,
-            builtin_migrations::LEGACY_DEVICELESS_MEETING_AUDIO_SHAPE,
-        )
-        .replace(
-            audio_render,
-            builtin_migrations::LEGACY_DEVICELESS_MEETING_AUDIO_RENDER,
-        );
+                .expect("legacy naming step should end");
+        let shape_from = legacy
+            .find("  - audio `content`:")
+            .expect("legacy audio shape should exist");
+        let shape_to = shape_from
+            + legacy[shape_from..]
+                .find("  - accessibility")
+                .expect("legacy audio shape should end");
+        let stale = legacy
+            .replace(
+                legacy[naming_from..naming_to].trim_end(),
+                builtin_migrations::LEGACY_ACTIVE_SPEAKER_ONLY_MEETING_NAMING,
+            )
+            .replace(
+                legacy[shape_from..shape_to].trim_end(),
+                builtin_migrations::LEGACY_DEVICELESS_MEETING_AUDIO_SHAPE,
+            )
+            .replace(
+                legacy
+                    .lines()
+                    .find(|line| {
+                        line.starts_with("  bun -e 'const d=await Bun.file(\"/tmp/audio.json\")")
+                    })
+                    .expect("legacy audio renderer should exist"),
+                builtin_migrations::LEGACY_DEVICELESS_MEETING_AUDIO_RENDER,
+            );
         std::fs::write(pipe_dir.join("pipe.md"), stale).unwrap();
         std::fs::write(
             pipe_dir.join("memory.md"),
@@ -10405,24 +10556,24 @@ mod tests {
         assert!(!install_bundled_pipe(dir.path(), "meeting-summary").unwrap());
 
         let installed = std::fs::read_to_string(pipe_dir.join("pipe.md")).unwrap();
-        assert!(installed.contains("`device_type` (`Input` or `Output`)"));
-        assert!(installed.contains(r#"id=${c.speaker?.id??"?"}"#));
-        assert!(installed.contains("deterministic call topology"));
-        assert!(installed.contains("`device_type=Input` rows as the local participant"));
-        assert!(installed.contains("never emit an unnamed, blank, `unknown`"));
-        assert!(!installed.contains("leave the speaker unnamed"));
-        assert!(!installed.contains("\n  jq "));
+        let current = BUNDLED_BUILTIN_PIPES
+            .iter()
+            .find_map(|(name, source)| (*name == "meeting-summary").then_some(*source))
+            .expect("meeting-summary should be bundled");
+        assert_eq!(
+            installed, current,
+            "repaired stale English copy should land exactly on the current bundled asset"
+        );
         assert_eq!(
             std::fs::read_to_string(pipe_dir.join("memory.md")).unwrap(),
             "# memory\n\n## Lessons\n- user note\n"
         );
 
         // A second install is a no-op, proving startup-safe idempotence.
-        let once = installed.clone();
         assert!(!install_bundled_pipe(dir.path(), "meeting-summary").unwrap());
         assert_eq!(
             std::fs::read_to_string(pipe_dir.join("pipe.md")).unwrap(),
-            once
+            installed
         );
     }
 
@@ -10448,17 +10599,18 @@ mod tests {
             .trigger
             .as_ref()
             .is_some_and(|trigger| trigger.events.iter().any(|event| event == "meeting_ended")));
-        assert!(body.contains("Automatic event runs are always preview-only"));
+        // 资产已中文化：机器令牌断言保持原样，英文句子断言改为中文关键句。
+        assert!(body.contains("自动事件\n运行永远是仅预览"));
         assert!(body.contains("APPROVE SPEAKER <numeric_id> AS <display name> FROM <proposal_id>"));
         assert!(body.contains("GET /meetings/<id>/transcript"));
-        assert!(body.contains("no more than 5 minutes before this run began"));
-        assert!(body.contains("duration of at least 2\n   minutes"));
-        assert!(body.contains("Meeting-local mappings"));
-        assert!(body.contains("must never\nemit an `APPROVE SPEAKER` command"));
-        assert!(body.contains("Never call `/feedback`, send a\nnotification, or call port 11435"));
+        assert!(body.contains("距本次运行开始不超过 5 分钟"));
+        assert!(body.contains("窗口至少 2 分钟"));
+        assert!(body.contains("**会议本地映射**"));
+        assert!(body.contains("也绝不能发出 `APPROVE SPEAKER` 命令"));
+        assert!(body.contains("绝不调用 `/feedback`、不发通知、不碰 11435 端口"));
         assert!(body.contains("content_type=accessibility&on_screen=true"));
         assert!(body.contains("content_type=parsed"));
-        assert!(body.contains("Never call `content_type=ocr`"));
+        assert!(body.contains("绝不调用 `content_type=ocr`"));
         let permissions = permissions::PipePermissions::from_config(&config);
         assert!(permissions.is_endpoint_allowed("GET", "/meetings/42"));
         assert!(permissions.is_endpoint_allowed("GET", "/meetings/42/transcript"));
@@ -12505,6 +12657,7 @@ Run the scheduled task.
     fn test_serialize_roundtrip() {
         let config = PipeConfig {
             name: "test-pipe".to_string(),
+            title: None,
             schedule: "every 1h".to_string(),
             enabled: true,
             agent: "pi".to_string(),
@@ -13242,6 +13395,7 @@ Run the scheduled task.
         cfg_every_30m.interval = 30;
         let mut config = PipeConfig {
             name: "test-pipe".to_string(),
+            title: None,
             schedule: "manual".to_string(),
             enabled: true,
             agent: "pi".to_string(),
@@ -13403,6 +13557,7 @@ Run the scheduled task.
         // Port / body / system_prompt are handled by render_pipe_system_prompt.
         let config = PipeConfig {
             name: "test".to_string(),
+            title: None,
             schedule: "every 1h".to_string(),
             enabled: true,
             agent: "pi".to_string(),
@@ -13485,6 +13640,7 @@ Run the scheduled task.
     fn test_render_prompt_default_port() {
         let _config = PipeConfig {
             name: "test".to_string(),
+            title: None,
             schedule: "manual".to_string(),
             enabled: true,
             agent: "pi".to_string(),
@@ -13515,6 +13671,7 @@ Run the scheduled task.
     fn test_render_prompt_with_system_prompt() {
         let _config = PipeConfig {
             name: "test".to_string(),
+            title: None,
             schedule: "every 1h".to_string(),
             enabled: true,
             agent: "pi".to_string(),
@@ -13554,6 +13711,7 @@ Run the scheduled task.
     fn test_render_prompt_without_system_prompt() {
         let _config = PipeConfig {
             name: "test".to_string(),
+            title: None,
             schedule: "every 1h".to_string(),
             enabled: true,
             agent: "pi".to_string(),
@@ -13681,6 +13839,7 @@ Run the scheduled task.
         let status = PipeStatus {
             config: PipeConfig {
                 name: "test".to_string(),
+            title: None,
                 schedule: "manual".to_string(),
                 enabled: true,
                 agent: "pi".to_string(),
@@ -14294,6 +14453,301 @@ Run the scheduled task.
         assert_eq!(sc.at_minute, 30);
         assert_eq!(sc.timezone.as_deref(), Some("Europe/London"));
         assert_eq!(config2.schedule, "manual");
+    }
+
+    #[test]
+    fn test_parse_frontmatter_title_missing_defaults_to_none() {
+        // 旧文件没有顶层 title；解析后必须是 None，由界面回退目录名。
+        let content = "---\nschedule: manual\n---\n\nBody";
+        let (config, _) = parse_frontmatter(content).unwrap();
+        assert!(config.title.is_none());
+        assert!(config.config.get("title").is_none());
+    }
+
+    #[test]
+    fn test_title_frontmatter_roundtrips_without_duplicates() {
+        // 类型化 title：序列化只出现一次、能再解析回类型化字段、不落 extras。
+        let content = "---\ntitle: 每日开发总结\nschedule: manual\n---\n\nBody";
+        let (config, body) = parse_frontmatter(content).unwrap();
+        assert_eq!(config.title.as_deref(), Some("每日开发总结"));
+        assert!(
+            !config.config.contains_key("title"),
+            "title leaked into extras HashMap"
+        );
+
+        let serialized = serialize_pipe(&config, &body).unwrap();
+        let title_count = serialized.matches("title:").count();
+        assert_eq!(title_count, 1, "title duplicated:\n{}", serialized);
+
+        let (config2, _) = parse_frontmatter(&serialized).unwrap();
+        assert_eq!(config2.title.as_deref(), Some("每日开发总结"));
+    }
+
+    #[test]
+    fn test_legacy_top_level_title_moves_to_typed_field() {
+        // 基线上顶层 title 落在 flatten extras；加类型化字段后旧文件自然迁移，
+        // 序列化不得同时输出类型化字段与 extras 副本。
+        let content = "---\ntitle: My Legacy Title\nschedule: manual\n---\n\nBody";
+        let (config, body) = parse_frontmatter(content).unwrap();
+        assert_eq!(config.title.as_deref(), Some("My Legacy Title"));
+        assert!(!config.config.contains_key("title"));
+
+        let serialized = serialize_pipe(&config, &body).unwrap();
+        let title_count = serialized.matches("title:").count();
+        assert_eq!(title_count, 1, "title duplicated:\n{}", serialized);
+    }
+
+    #[tokio::test]
+    async fn update_config_sets_and_clears_title() {
+        // update_config 必须有 "title" 分支：没有它 {"title": ...} 会落进 extras
+        // 再被 KNOWN_FIELDS 删掉，POST /pipes/:id/config 写标题静默丢失。
+        let installed = tempfile::tempdir().unwrap();
+        let pipes_dir = installed.path().join("pipes");
+        std::fs::create_dir_all(&pipes_dir).unwrap();
+
+        let manager = PipeManager::new(pipes_dir.clone(), HashMap::new(), None, 0);
+        manager.install_builtin_pipes().unwrap();
+        manager.load_pipes().await.unwrap();
+
+        manager
+            .update_config(
+                "day-recap",
+                HashMap::from([("title".to_string(), serde_json::json!("每日回顾"))]),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            manager.get_pipe("day-recap").await.unwrap().config.title,
+            Some("每日回顾".to_string())
+        );
+        let on_disk = std::fs::read_to_string(pipes_dir.join("day-recap/pipe.md")).unwrap();
+        assert!(on_disk.contains("title: 每日回顾"), "missing title:\n{}", on_disk);
+        assert_eq!(on_disk.matches("title:").count(), 1, "duplicated:\n{}", on_disk);
+
+        manager
+            .update_config(
+                "day-recap",
+                HashMap::from([("title".to_string(), serde_json::Value::Null)]),
+            )
+            .await
+            .unwrap();
+        assert_eq!(manager.get_pipe("day-recap").await.unwrap().config.title, None);
+        let cleared = std::fs::read_to_string(pipes_dir.join("day-recap/pipe.md")).unwrap();
+        assert!(
+            !cleared.contains("title:"),
+            "title survived clear:\n{}",
+            cleared
+        );
+    }
+
+    // -- 旧英文 fixture 识别与迁移（specs/038 data-model 4.3）-----------------
+
+    fn legacy_fixture(name: &str) -> &'static str {
+        LEGACY_BUNDLED_BUILTIN_PIPES
+            .iter()
+            .find_map(|(n, c)| (*n == name).then_some(*c))
+            .unwrap()
+    }
+
+    fn current_fixture(name: &str) -> &'static str {
+        BUNDLED_BUILTIN_PIPES
+            .iter()
+            .find_map(|(n, c)| (*n == name).then_some(*c))
+            .unwrap()
+    }
+
+    #[test]
+    fn legacy_builtin_is_recognized_as_bundled() {
+        // 迁移窗口内未编辑的旧英文副本必须仍识别为内置，不计入用户限额。
+        for (name, content) in LEGACY_BUNDLED_BUILTIN_PIPES {
+            assert!(
+                PipeManager::is_bundled_builtin_pipe(name, content),
+                "legacy fixture '{}' not recognized as bundled builtin",
+                name
+            );
+            assert!(PipeManager::is_bundled_builtin_pipe(name, current_fixture(name)));
+            // 用户改动一字节就不再识别。
+            assert!(!PipeManager::is_bundled_builtin_pipe(
+                name,
+                &format!("{}\n", content)
+            ));
+        }
+    }
+
+    #[test]
+    fn legacy_builtin_translates_untouched_english_copy() {
+        // ② 与旧英文 fixture 逐字一致 → 一次性写当前中文资产。
+        let installed = tempfile::tempdir().unwrap();
+        let pipes_dir = installed.path().join("pipes");
+        std::fs::create_dir_all(pipes_dir.join("day-recap")).unwrap();
+        std::fs::write(
+            pipes_dir.join("day-recap/pipe.md"),
+            legacy_fixture("day-recap"),
+        )
+        .unwrap();
+
+        let manager = PipeManager::new(pipes_dir.clone(), HashMap::new(), None, 0);
+        manager.install_builtin_pipes().unwrap();
+
+        let on_disk = std::fs::read_to_string(pipes_dir.join("day-recap/pipe.md")).unwrap();
+        assert_eq!(on_disk, current_fixture("day-recap"));
+    }
+
+    #[test]
+    fn legacy_builtin_keeps_user_edited_copy() {
+        // 用户编辑过的副本字节不同 → 不迁移、不覆盖。
+        let installed = tempfile::tempdir().unwrap();
+        let pipes_dir = installed.path().join("pipes");
+        let edited = format!("{}\n\nMy own note.\n", legacy_fixture("day-recap"));
+        std::fs::create_dir_all(pipes_dir.join("day-recap")).unwrap();
+        std::fs::write(pipes_dir.join("day-recap/pipe.md"), &edited).unwrap();
+
+        let manager = PipeManager::new(pipes_dir.clone(), HashMap::new(), None, 0);
+        manager.install_builtin_pipes().unwrap();
+
+        let on_disk = std::fs::read_to_string(pipes_dir.join("day-recap/pipe.md")).unwrap();
+        assert_eq!(on_disk, edited);
+    }
+
+    #[test]
+    fn legacy_builtin_repairs_then_translates_stale_english_copy() {
+        // ③④ 带已知缺陷的旧英文副本先在英文谱系内修复；修复收敛到旧英文
+        // fixture 后再写当前中文资产。不得把中文片段注入英文文档。
+        // 构造方式与 builtin_migrations 的标题规则迁移测试一致：把当前规则
+        // 整段换成旧规则文本。
+        let installed = tempfile::tempdir().unwrap();
+        let pipes_dir = installed.path().join("pipes");
+        let legacy = legacy_fixture("meeting-summary");
+        let from = legacy.find("`-f` matters:").unwrap();
+        let to = from + legacy[from..].find("\n\nstep 4").unwrap();
+        let stale = legacy.replace(
+            legacy[from..to].trim_end(),
+            builtin_migrations::LEGACY_MEETING_TITLE_SAVE_RULE,
+        );
+        std::fs::create_dir_all(pipes_dir.join("meeting-summary")).unwrap();
+        std::fs::write(pipes_dir.join("meeting-summary/pipe.md"), &stale).unwrap();
+
+        let manager = PipeManager::new(pipes_dir.clone(), HashMap::new(), None, 0);
+        manager.install_builtin_pipes().unwrap();
+
+        let on_disk = std::fs::read_to_string(pipes_dir.join("meeting-summary/pipe.md")).unwrap();
+        assert_eq!(
+            on_disk, current_fixture("meeting-summary"),
+            "stale English copy should converge via repair chain and be translated"
+        );
+    }
+
+    #[test]
+    fn legacy_builtin_unrepairable_copy_stays_english() {
+        // ⑤ 修复链无法收敛的旧副本：写回修复结果（保留用户内容），保持英文，
+        // 不强行翻译；此后按用户任务计数。
+        let installed = tempfile::tempdir().unwrap();
+        let pipes_dir = installed.path().join("pipes");
+        let stale = format!(
+            "{}\n\nMy custom instructions stay here.\n",
+            legacy_fixture("meeting-summary")
+        );
+        std::fs::create_dir_all(pipes_dir.join("meeting-summary")).unwrap();
+        std::fs::write(pipes_dir.join("meeting-summary/pipe.md"), &stale).unwrap();
+
+        let manager = PipeManager::new(pipes_dir.clone(), HashMap::new(), None, 0);
+        manager.install_builtin_pipes().unwrap();
+
+        let on_disk = std::fs::read_to_string(pipes_dir.join("meeting-summary/pipe.md")).unwrap();
+        assert!(
+            on_disk.contains("My custom instructions stay here."),
+            "user content must survive:\n{}",
+            on_disk
+        );
+        assert!(
+            !PipeManager::is_bundled_builtin_pipe("meeting-summary", &on_disk),
+            "unrepairable copy counts as a user task"
+        );
+    }
+
+    #[test]
+    fn legacy_builtin_respects_tombstone() {
+        // ⑥ 缺失文件 + tombstone → 不重新安装；迁移不清理 tombstone。
+        let installed = tempfile::tempdir().unwrap();
+        let pipes_dir = installed.path().join("pipes");
+        std::fs::create_dir_all(&pipes_dir).unwrap();
+        {
+            let mut tombstones = HashMap::new();
+            tombstones.insert(
+                "day-recap".to_string(),
+                TombstoneEntry {
+                    deleted_at: Utc::now().to_rfc3339(),
+                    content_hash: None,
+                },
+            );
+            write_tombstones(&pipes_dir, &tombstones).unwrap();
+        }
+
+        let manager = PipeManager::new(pipes_dir.clone(), HashMap::new(), None, 0);
+        manager.install_builtin_pipes().unwrap();
+
+        assert!(
+            !pipes_dir.join("day-recap/pipe.md").exists(),
+            "tombstoned builtin must not be reinstalled"
+        );
+        assert!(
+            read_tombstones(&pipes_dir).contains_key("day-recap"),
+            "migration must not clear tombstones"
+        );
+    }
+
+    #[test]
+    fn legacy_builtin_write_failure_keeps_old_file() {
+        // 写失败保留旧文件并记录，下次启动重试；不删除用户目录。
+        // 用"旧英文 + 已知缺陷 + 用户附注"的副本：修复链会产出写回内容
+        // （⑤ 路径），目录只读时写入必须失败且旧文件原样保留。
+        let installed = tempfile::tempdir().unwrap();
+        let pipes_dir = installed.path().join("pipes");
+        let legacy = legacy_fixture("meeting-summary");
+        let from = legacy.find("`-f` matters:").unwrap();
+        let to = from + legacy[from..].find("\n\nstep 4").unwrap();
+        let stale = format!(
+            "{}\n\nMy custom instructions stay here.\n",
+            legacy.replace(
+                legacy[from..to].trim_end(),
+                builtin_migrations::LEGACY_MEETING_TITLE_SAVE_RULE,
+            )
+        );
+        let dir = pipes_dir.join("meeting-summary");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("pipe.md"), &stale).unwrap();
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o555)).unwrap();
+            let manager = PipeManager::new(pipes_dir.clone(), HashMap::new(), None, 0);
+            let result = manager.install_builtin_pipes();
+            std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).unwrap();
+            assert!(
+                result.is_err(),
+                "read-only dir should fail the repair write"
+            );
+        }
+        let on_disk = std::fs::read_to_string(dir.join("pipe.md")).unwrap();
+        assert_eq!(
+            on_disk, stale,
+            "failed write must keep the old file"
+        );
+
+        // 权限恢复后下次启动重试：写回修复结果，保留用户附注、保持英文。
+        let manager = PipeManager::new(pipes_dir.clone(), HashMap::new(), None, 0);
+        manager.install_builtin_pipes().unwrap();
+        let retried = std::fs::read_to_string(dir.join("pipe.md")).unwrap();
+        assert!(
+            retried.contains("My custom instructions stay here."),
+            "user content must survive the retry:\n{}",
+            retried
+        );
+        assert!(
+            !PipeManager::is_bundled_builtin_pipe("meeting-summary", &retried),
+            "unrepairable copy counts as a user task"
+        );
     }
 
     #[test]

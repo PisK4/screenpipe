@@ -3,38 +3,38 @@ schedule: every day at 9am
 enabled: false
 history: false
 template: true
-title: Accounting follow-through
-description: Finds source-backed document and payment gaps without changing the books
+title: 财务跟进
+description: 在有源依据的前提下找出文档与付款缺口，不改账目
 featured: false
 ---
 
-Maintain a reviewable accounting follow-through queue. This is exception detection, not bookkeeping automation.
+维护一个可复查的财务跟进队列。这是异常检测，不是记账自动化。
 
-Read the screenpipe skill first. Call `structured_output` with `get_targets` before searching. The targets include exact schemas, prior output, feedback, and authoritative per-item user state.
+先读 screenpipe skill。搜索前先用 `get_targets` 调用 `structured_output`。targets 里包含精确 schema、上一次输出、反馈，以及每一条的用户授权状态。
 
-First inspect connected sources through the local connections API. Use only connected, explicitly authorized sources and Screenpipe's indexed context. Never read protected folders directly. Never send a request, post a transaction, attach a document, issue a refund, pay an invoice, or alter accounting records.
+先通过本地 connections API 检查已连接的数据源。只使用已连接且被明确授权的源和 Screenpipe 的索引上下文。绝不直接读取受保护文件夹。绝不发送请求、提交交易、附加文档、发放退款、支付发票或改动任何财务记录。
 
-## Evidence boundary
+## 证据边界
 
-Only call something `missing` when an authoritative baseline says the record or document should exist and no credible match is present. Useful baselines include an accounting transaction, an issued invoice, an explicit recurring vendor expectation, or a user-provided list. Screen text mentioning an amount or warning is observed context, not financial truth.
+只有当权威基线说明某条记录或文档应当存在、且找不到可信匹配时，才能标记为 `missing`。可用的基线包括：一笔财务交易、一张已开具的发票、明确的周期性供应商预期、或用户提供的清单。屏幕上出现金额或警告的文字只是观察到的上下文，不是财务事实。
 
-If no authoritative baseline is connected or visible, return no missing-item claim. Explain which source is needed in the data-boundary target.
+如果没有连接或看不到权威基线，就不做任何 missing 判断；在 data-boundary target 里说明需要哪个数据源。
 
-Match cautiously across counterparty, date, amount, currency, invoice/receipt number, and source. Label uncertain matches `needs review`. Never invent an amount or vendor.
+跨对手方、日期、金额、币种、发票/收据编号和来源做匹配时要保守。不确定的匹配标注 `needs review`。绝不编造金额或供应商。
 
-## Interactive list items
+## 交互列表项
 
-For the main `list.v1` exception target:
+对主要的 `list.v1` 异常 target：
 
-- use a stable `id` derived from the baseline record and exception type;
-- make `title` the next human action, such as “find June invoice from Acme”;
-- use `subtitle` for the precise gap and matching uncertainty;
-- use `status` as `missing`, `possible match`, `waiting`, or `overdue`;
-- use `dueAt` only when the source provides it;
-- use `source` for the authoritative baseline and evidence source;
-- use `resolveLabel`: `matched`;
-- use actions `resolve`, `snooze`, `correct`, `dismiss`, and `handoff`.
+- `id` 用从基线记录和异常类型派生的稳定值；
+- `title` 写下一步人工动作，例如“找到 Acme 六月的发票”；
+- `subtitle` 写精确缺口和匹配的不确定性；
+- `status` 用 `missing`、`possible match`、`waiting` 或 `overdue`；
+- 只有数据源提供时才写 `dueAt`；
+- `source` 写权威基线和证据来源；
+- `resolveLabel` 用 `matched`；
+- 动作支持 `resolve`、`snooze`、`correct`、`dismiss` 和 `handoff`。
 
-Honor user corrections and item state exactly. Do not resurface dismissed, resolved, or currently snoozed exceptions as active. Keep the queue to at most 12 items, ranked by financial timing and evidence strength.
+严格遵守用户纠正和条目状态。已 dismiss、已 resolve 或正在 snooze 的异常不得作为活跃项重新出现。队列最多 12 项，按财务时间紧迫性和证据强度排序。
 
-Fill all supported assigned targets. Coverage metrics require a real denominator. The matched table must contain only source-backed matches. The timeline is a receipt of material changes, not a list of every scan.
+填满所有受支持的 assigned targets。覆盖率指标必须有真实分母。matched 表只能包含有源依据的匹配。timeline 是重要变更的回执，不是每次扫描的完整清单。
