@@ -1146,28 +1146,24 @@ impl ServerCore {
         // own toggle. Both off by default; users opt in through
         // Settings → Privacy → "AI PII removal".
         //
-        // The single `pii_backend` config flag selects the inner
-        // adapter for BOTH modalities:
-        //   - "local"   → on-device ONNX models for both text and image
-        //   - "tinfoil" → confidential-compute enclave (H200) for both
+        // All backends are on-device (local ONNX models). The retired
+        // cloud values ("tinfoil"/"cloud"/"enclave") are absorbed into
+        // the local path with a warning instead of failing the config
+        // load.
         let backend = config.pii_backend.as_str();
-        let use_tinfoil = matches!(backend, "tinfoil" | "cloud" | "enclave");
+        if matches!(backend, "tinfoil" | "cloud" | "enclave") {
+            warn!(
+                backend,
+                "retired cloud PII backend selected; falling back to local models"
+            );
+        }
 
         // User-selected redaction classes (the `piiRedactionLabels`
         // setting, default ["secret"]). Local adapters return spans and
         // we filter client-side via the text/image policies built from
-        // this list; the tinfoil adapters forward the raw list so the
-        // enclave filters server-side. `secret` is always included
-        // regardless (see screenpipe_redact::parse_allow_list).
+        // this list. `secret` is always included regardless (see
+        // screenpipe_redact::parse_allow_list).
         let pii_labels = config.pii_redaction_labels.clone();
-
-        // Cloud Clerk JWT — same token used for the cloud transcription
-        // bearer (see line 96). Tinfoil's enclave is on the screenpipe
-        // cloud auth boundary, so the user's signed-in token is what
-        // authenticates redactor requests. Without this the worker logs
-        // "no api key — requests will be un-authenticated" on every
-        // restart even when the user is signed in.
-        let tinfoil_api_key = config.user_id.clone().filter(|s| !s.is_empty());
 
         // One shutdown signal, shared across both worker spawn paths and
         // stored on Self for `shutdown()` to fire on app quit.
@@ -1214,7 +1210,6 @@ impl ServerCore {
         if config.async_pii_redaction {
             use screenpipe_redact::adapters::onnx::{OnnxConfig, OnnxRedactor};
             use screenpipe_redact::adapters::opf::{OpfAdapter, OpfConfig};
-            use screenpipe_redact::adapters::tinfoil::{TinfoilConfig, TinfoilRedactor};
             use screenpipe_redact::pipeline::{Pipeline, PipelineConfig};
             use screenpipe_redact::worker::{Worker, WorkerConfig, ALL_TARGET_TABLES};
             use screenpipe_redact::Pseudonymizer;
@@ -1224,7 +1219,7 @@ impl ServerCore {
             // Consistent-pseudonym tokens (issue #4206), opt-in. Loads (or
             // creates on first run) the per-install key under the data dir.
             // On any IO error we log and fall back to static `[LABEL]`
-            // tags. No effect on the tinfoil backend (span-less output).
+            // tags.
             let pseudonymizer: Option<Arc<Pseudonymizer>> = if config.pii_redaction_pseudonyms {
                 match Pseudonymizer::load_or_create(&config.data_dir) {
                     Ok(p) => {
@@ -1243,13 +1238,12 @@ impl ServerCore {
                 None
             };
 
-            // Backend selection for the text "AI" step:
-            //   - "local"   → on-device candle OPF v3 (opf-rs). First
-            //                 run downloads ~2.8 GB from
-            //                 huggingface.co/screenpipe/pii-text-redactor
-            //                 in the background; until the download
-            //                 finishes the worker runs regex-only.
-            //   - "tinfoil" → Tinfoil confidential-compute enclave.
+            // Text "AI" step runs entirely on-device: candle OPF v3
+            // (opf-rs) fallback chain under the ONNX redactor. First run
+            // downloads ~2.8 GB from
+            // huggingface.co/screenpipe/pii-text-redactor in the
+            // background; until the download finishes the worker runs
+            // regex-only.
             //
             // The worker is destructive-only: it overwrites the source
             // columns (`text` / `transcription` / `text_content` /
@@ -1257,45 +1251,11 @@ impl ServerCore {
             // `*_redacted_at`. That's what the user-facing "AI PII
             // removal" toggle means. The 20260507 migration drops the
             // dead duplicate columns the old non-destructive mode used.
-            if use_tinfoil {
-                let ai: Arc<dyn Redactor> = Arc::new(TinfoilRedactor::new(TinfoilConfig {
-                    api_key: tinfoil_api_key.clone(),
-                    labels: pii_labels.clone(),
-                    ..Default::default()
-                }));
-                info!(
-                    model = ai.name(),
-                    version = ai.version(),
-                    has_api_key = tinfoil_api_key.is_some(),
-                    "starting async text-PII reconciliation worker (backend=tinfoil)"
-                );
-                let pipeline = Pipeline::regex_then_ai(
-                    ai,
-                    PipelineConfig {
-                        policy: TextRedactionPolicy::from_labels(&pii_labels),
-                        ..Default::default()
-                    },
-                )
-                .with_pseudonyms(pseudonymizer.clone());
-                let pipeline_arc = Arc::new(pipeline) as Arc<dyn Redactor>;
-                let cfg = WorkerConfig {
-                    tables: ALL_TARGET_TABLES.to_vec(),
-                    ..Default::default()
-                };
-                let _ = Worker::new_with_writer(
-                    db.pool.clone(),
-                    db.coordinated_writer(),
-                    pipeline_arc,
-                    cfg,
-                )
-                .with_frame_storage(Arc::clone(&db))
-                .with_database_error_hook(redact_database_error_hook.clone())
-                .spawn_with_shutdown(redact_shutdown.clone());
-            } else {
-                // Local mode: spawn the download+load off the boot path
-                // so a slow first-run HF pull doesn't block the app
-                // launch. The worker is created inside the spawned
-                // task once the model is ready.
+            //
+            // Spawn the download+load off the boot path so a slow
+            // first-run HF pull doesn't block the app launch. The worker
+            // is created inside the spawned task once the model is ready.
+            {
                 let pool = db.pool.clone();
                 let frame_storage_db = Arc::clone(&db);
                 let writer = db.coordinated_writer();
@@ -1364,9 +1324,7 @@ impl ServerCore {
                                 Err(e) => {
                                     warn!(
                                         "couldn't load OPF redactor either ({e}); running \
-                                         text-PII worker in regex-only mode. Switch backend \
-                                         to 'tinfoil' in Settings → Privacy → AI PII removal \
-                                         to use the cloud enclave instead."
+                                         text-PII worker in regex-only mode."
                                     );
                                     Pipeline::regex_only_with_policy(policy.clone())
                                 }
@@ -1395,41 +1353,14 @@ impl ServerCore {
 
         if config.async_image_pii_redaction {
             use screenpipe_redact::adapters::rfdetr::{RfdetrConfig, RfdetrRedactor};
-            use screenpipe_redact::adapters::tinfoil_image::{
-                TinfoilImageConfig, TinfoilImageRedactor,
-            };
             use screenpipe_redact::image::worker::{ImageWorker, ImageWorkerConfig};
             use screenpipe_redact::ImageRedactionPolicy;
             use screenpipe_redact::ImageRedactor;
 
             let pool = db.pool.clone();
             let writer = db.coordinated_writer();
-            if use_tinfoil {
-                let detector = Arc::new(TinfoilImageRedactor::new(TinfoilImageConfig {
-                    api_key: tinfoil_api_key.clone(),
-                    labels: pii_labels.clone(),
-                    ..Default::default()
-                })) as Arc<dyn ImageRedactor>;
-                info!(
-                    model = detector.name(),
-                    version = detector.version(),
-                    has_api_key = tinfoil_api_key.is_some(),
-                    "starting async image-PII worker (backend=tinfoil)"
-                );
-                let _ = ImageWorker::new_with_writer(
-                    pool,
-                    writer,
-                    detector,
-                    ImageWorkerConfig {
-                        policy: ImageRedactionPolicy::from_labels(&pii_labels),
-                        ..Default::default()
-                    },
-                )
-                .with_release_storage(Arc::clone(&db))
-                .with_database_error_hook(redact_database_error_hook.clone())
-                .spawn_with_shutdown(redact_shutdown.clone());
-            } else {
-                // Local mode: rfdetr ONNX. First-run downloads ~108 MB
+            {
+                // rfdetr ONNX. First-run downloads ~108 MB
                 // from huggingface.co/screenpipe/pii-image-redactor and
                 // verifies SHA-256 before landing in ~/.screenpipe/models/.
                 // The concrete model name + version are logged once it
@@ -1466,9 +1397,8 @@ impl ServerCore {
                         }
                         Err(e) => {
                             warn!(
-                                "image-PII (local) enabled but couldn't load local rfdetr image \
-                                 model; skipping: {e}. switch to backend=tinfoil in Settings to \
-                                 use the cloud enclave instead."
+                                "image-PII enabled but couldn't load local rfdetr image \
+                                 model; skipping: {e}."
                             );
                         }
                     }

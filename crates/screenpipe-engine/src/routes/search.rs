@@ -1498,8 +1498,9 @@ pub(crate) async fn search(
     deduplicate_ocr_and_ui(&mut content_items);
 
     // Redact PII on the final item set (post-dedup, pre-frame-extract) so we
-    // don't pay for Tinfoil calls on entries we're about to discard or on
-    // binary frame data. Fail closed — return 503 rather than leak raw text.
+    // don't pay for regex passes on entries we're about to discard or on
+    // binary frame data. Local and deterministic — cannot fail, so there is
+    // no fail-closed path here anymore.
     if query.filter_pii {
         let filter = crate::privacy_filter::global();
 
@@ -1582,16 +1583,7 @@ pub(crate) async fn search(
             }
         }
 
-        let redacted = filter.filter_batch(texts).await.map_err(|e| {
-            error!("privacy filter failed: {}", e);
-            (
-                StatusCode::SERVICE_UNAVAILABLE,
-                JsonResponse(json!({
-                    "error": "privacy_filter_unavailable",
-                    "message": format!("{}", e),
-                })),
-            )
-        })?;
+        let redacted = filter.filter_batch(texts).await;
 
         for ((idx, field), new_text) in targets.into_iter().zip(redacted.into_iter()) {
             match (field, &mut content_items[idx]) {
