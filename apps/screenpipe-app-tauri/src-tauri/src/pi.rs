@@ -4707,8 +4707,8 @@ pub(crate) async fn pi_start_inner(
         cmd.env_remove("SCREENPIPE_API_KEY");
     }
 
-    // The video skill invokes this binary's headless renderer. Credentials stay
-    // in the inherited account environment, never in a project or model prompt.
+    // 视频技能调用本二进制的无头渲染器；渲染已无账号凭据需求，env 只传递
+    // 可执行文件路径。
     if provider_config.as_ref().is_some_and(|config| config.allowed_tools.as_ref().is_some_and(|tools| tools.iter().any(|tool| tool == "render_video_sop"))) {
         cmd.env("SCREENPIPE_VIDEO_CLI", std::env::current_exe().map_err(|e| e.to_string())?);
     }
