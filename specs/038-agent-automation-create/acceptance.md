@@ -148,3 +148,53 @@ schedule: manual
 - 远端设备：`createTask` 已改为把 POST 与冲突刷新发往传入的 `apiBase`；本机 Browser Mock 与单测覆盖了 URL 构造，**未对真实远端引擎验证（not-run）**。
 
 **结论**：切片 ② 的直接创建路径在 Browser Mock + 单元/HTTP 测试下可用；中文命名、标识派生、冲突后缀、触发器草稿、Agent 预选与通知正文均有可复核证据。真实引擎的磁盘写入与远端创建未运行验证，已逐项标注。
+---
+
+## 切片 ③ AI 路径验收（T026）
+
+**日期**：2026-11-23
+**被测提交**：`8a437aee5`（T022–T025、T027 已提交；本轮只提交验收与文档）
+**环境**：Browser Mock（`SCREENPIPE_WEB_PORT=1420 SCREENPIPE_I18N_MODE=cached SCREENPIPE_LOCAL_EDITION=1 bun run dev:web`，中文 locale）；真实引擎（本机已装 screenpipe 2.7.151，`http://127.0.0.1:3030`，带本机 API key）。
+
+### 命令
+
+| 命令 | 结果 | 退出码 |
+|---|---|---|
+| `bun run test:vitest lib/pipes/__tests__/authoring-prompt.test.ts` | 10 passed（T025 时为 8，T027 补 describeTrigger 与通知权限断言后 10） | 0 |
+| `bun run test:vitest components/settings/__tests__/pipe-create-dialog.test.tsx` | 12 passed（含 AI 路径：落盘停用、context 含草案与 config 写回、prompt/displayLabel/autoSend、不回调 onCreated） | 0 |
+| `bun run typecheck` | `bun x tsc --noEmit` 无输出 | 0 |
+| `bun run i18n:prepare` | 无输出（成功）；词典含 `Refine task: {value1}` → `完善任务：{value1}` | 0 |
+
+### Browser Mock 手工场景（quickstart §5 第 1–3 步）
+
+操作：进入「Agent 自动化」→「新建任务」；显示名 `038 验收通知`、描述「每天下班前总结今天的开发工作，并通知我。」、打开「完成后通知我」；点击「交给 AI 完善」。
+
+| 检查项 | 结果 |
+|---|---|
+| 点击后跳转 `section=home` | 通过 |
+| 任务先以停用状态落盘 | 通过（以草案为准）：`enabled: false` 出现在 `context` 的「当前草案」 |
+| `context` 含标识与文件路径 | 通过：`038`、`~/.screenpipe/pipes/038/pipe.md` |
+| `context` 含显示名/触发/Agent/通知意愿 | 通过：显示名「038 验收通知」；触发「手动触发」；Agent「Bob」（mock 合成 `chatDefaultAgentId=local-ai`）；完成通知「用户希望完成后通知」 |
+| `context` 含「这是编辑已有任务，不要重新创建」 | 通过 |
+| 写回接口指向当前实例 | 通过：`POST http://localhost:3030/pipes/038/config`，请求体 `{"raw_content": ...}` |
+| `prompt` / `displayLabel` / `autoSend` | 通过：prompt 为描述原文；displayLabel「完善任务：038 验收通知」；autoSend=true |
+| 创建请求 | 通过（mock 内 `POST /pipes/create` 成功）；请求体为完整 `pipe.md` |
+
+**限制**：Browser Mock 的任务存在页面内存态；`window.location` 整页重载后 mock 模块重置，新建任务不再出现。因此「离开 Chat 后仍停用、仍可见」**无法在 mock 下验证（blocked）**，需真实引擎。
+
+### 真实引擎路径（`bun run dev:web:live`）—— blocked
+
+- 以 `SCREENPIPE_WEB_PORT=1421 SCREENPIPE_LOCAL_API_KEY=<本机 key> bun run dev:web:live` 启动并打开任务面（真实引擎数据可见：14 条任务列表）。
+- 填表点击「交给 AI 完善」后，对话框显示「Could not create the task」；抓取请求：`POST http://localhost:3030/pipes/create` → **405**。
+- 直接探测本机引擎：
+
+  ```text
+  POST /pipes/create -> 405 Method Not Allowed; allow: GET,HEAD,DELETE
+  GET  /pipes/create -> 200 {"error":"pipe 'create' not found"}
+  ```
+
+  原因：本机已装应用版本 2.7.151 早于切片 ②，引擎没有 `POST /pipes/create`，`create` 被当作 pipe id 捕获。
+
+**未验证（not-run）**：真实磁盘写入、离开 Chat 后保持停用、Agent 用 `raw_content` 写回、标识不变、用户确认后启用、`load_local_overrides` 核对。均需带本 feature 引擎的构建；本轮不替换用户正在录制的已装应用，也未在真实任务上写入。
+
+**方法备注**：mock 与 live 两个 Next dev server 同时从同一 worktree 启动会共用 `.next` 导致 `NEXT_PUBLIC_SCREENPIPE_WEB_DEV` 混用（页内 dataset 曾显示 `live`）；出现后已停掉两个 server、清 `.next`、只启 mock 重跑。上表 mock 证据来自隔离后的运行。
