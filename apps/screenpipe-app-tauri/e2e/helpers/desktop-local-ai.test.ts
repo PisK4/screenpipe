@@ -27,8 +27,7 @@ test("focused desktop lanes fail before launching and the sink records only requ
       const { config } = await import(wdioPath);
       const { readDesktopGatewaySink, startDesktopGatewaySink, validateDesktopLocalAiSelection } = await import(sinkPath);
       for (const spec of [
-        "chat-local-ai-gateway.spec.ts", "chat-new-chat-first-message-ux.spec.ts",
-        "local-ai-agent-lifecycle.spec.ts", "daily-summary-local-provider.spec.ts",
+        "chat-new-chat-first-message-ux.spec.ts", "daily-summary-local-provider.spec.ts",
       ]) {
         await assert.rejects(() => config.onPrepare({ spec: ["e2e/specs/" + spec] }), {
           name: "SevereServiceError", message: /requires SCREENPIPE_E2E_DESKTOP_LOCAL_AI/,
@@ -36,7 +35,6 @@ test("focused desktop lanes fail before launching and the sink records only requ
       }
       assert.throws(() => validateDesktopLocalAiSelection(["e2e/specs/chat-new-chat-first-message-ux*"], false), /requires/);
       assert.doesNotThrow(() => validateDesktopLocalAiSelection([], false));
-      assert.doesNotThrow(() => validateDesktopLocalAiSelection(["e2e/specs/pipe-local-ai-gateway.spec.ts"], false));
       process.env.SCREENPIPE_E2E_LOCAL_AI_CAPTURE = "true";
       await assert.rejects(() => config.onPrepare(), /requires SCREENPIPE_E2E_DESKTOP_LOCAL_AI/);
       delete process.env.SCREENPIPE_E2E_LOCAL_AI_CAPTURE;

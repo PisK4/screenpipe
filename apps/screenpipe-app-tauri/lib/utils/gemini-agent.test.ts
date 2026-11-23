@@ -7,11 +7,6 @@ import { testAiAgentConnection } from "./ai-agent-connection";
 import { validateAiAgentConnectionFields } from "./validation";
 import { pickPipeAgent } from "./pick-pipe-agent";
 
-// 单元测试没有 Tauri IPC；固定托管网关地址，普通 Gemini 端点不应命中。
-vi.mock("@/lib/ai-gateway-url", () => ({
-  getAiGatewayBaseUrl: vi.fn(async () => "https://api.screenpipe.com/v1"),
-}));
-
 describe("Gemini agents", () => {
   it("recognizes saved Gemini agents, including trailing slashes", () => {
     expect(isGeminiAgent({ provider: "custom", url: `${GEMINI_API_URL}/` })).toBe(true);

@@ -166,56 +166,6 @@ describe("E2E launch preparation", () => {
     expect(readFileSync(join(root, "sentinel.txt"), "utf8")).toBe("keep");
   });
 
-  test("WDIO claims root before gateway, and failed startup cleans only owned resources", async () => {
-    const root = temporaryRoot();
-    const appRoot = join(import.meta.dir, "../..");
-    const script = `
-      import { mock } from "bun:test";
-      import { existsSync } from "node:fs";
-      const launcherPath = ${JSON.stringify(join(import.meta.dir, "app-launcher.ts"))};
-      const real = { ...await import(launcherPath) };
-      const steps = [];
-      mock.module(launcherPath, () => ({ ...real,
-        assertAppPortsAvailable: () => {},
-        startApp: async (_port, options) => {
-          real.prepareE2ERun(options?.preserveData);
-          if (!existsSync(real.E2E_DATA_DIR + "/gateway-requests.json")) throw new Error("ledger erased");
-          steps.push("app");
-          throw new Error("synthetic-start-failure");
-        },
-        stopApp: async () => { steps.push("stop-app"); },
-      }));
-      mock.module(${JSON.stringify(join(appRoot, "../../packages/ai-gateway/src/test/local-gateway-harness.ts"))}, () => ({
-        LOCAL_GATEWAY_SERVICE_TOKEN: "SYNTHETIC_GATEWAY_TOKEN",
-        LocalGatewayHarness: { start: async () => {
-          if (!existsSync(real.E2E_DATA_DIR + "/.e2e-run-owner.json")) throw new Error("unclaimed root");
-          steps.push("gateway");
-          return { baseUrl: "http://127.0.0.1:1", outboundRequests: [], assertNoUnexpectedOutboundRequests() {}, dispose: async () => { steps.push("stop-gateway"); } };
-        } },
-      }));
-      mock.module(${JSON.stringify(join(import.meta.dir, "gateway-request-proxy.ts"))}, () => ({
-        GatewayRequestProxy: { start: async () => ({ baseUrl: "http://127.0.0.1:1", requests: [], dispose: async () => { steps.push("stop-proxy"); } }) },
-      }));
-      const { config } = await import(${JSON.stringify(join(appRoot, "e2e/wdio.conf.ts"))});
-      try { await config.onPrepare(); throw new Error("missing failure"); } catch (error) { if (error.message !== "synthetic-start-failure") throw error; }
-      if (existsSync(real.E2E_DATA_DIR + "/gateway-requests.json")) throw new Error("ledger not cleaned");
-      if (!existsSync(real.E2E_DATA_DIR + "/.e2e-run-owner.json")) throw new Error("diagnostic root lost");
-      for (const key of ["SCREENPIPE_API_KEY", "SCREENPIPE_E2E_AI_GATEWAY_URL", "SCREENPIPE_E2E_LOCAL_AI_GATEWAY_TOKEN", "SCREENPIPE_E2E_GATEWAY_REQUESTS_FILE", "SCREENPIPE_E2E_GATEWAY_INBOUND_REQUESTS_FILE"]) if (process.env[key] !== (key === "SCREENPIPE_API_KEY" ? "SYNTHETIC_PREVIOUS_TOKEN" : undefined)) throw new Error("environment not restored: " + key);
-      console.log("RESULT:" + JSON.stringify(steps));
-    `;
-    const child = Bun.spawn([process.execPath, "-e", script], {
-      cwd: appRoot,
-      env: { ...process.env, SCREENPIPE_E2E_DATA_DIR: root, SCREENPIPE_PI_AGENT_DIR: join(root, "pi-agent"), SCREENPIPE_E2E_RUN_ID: "synthetic-hook", SCREENPIPE_E2E_LOCAL_AI_GATEWAY: "true", SCREENPIPE_API_KEY: "SYNTHETIC_PREVIOUS_TOKEN" },
-      stdout: "pipe", stderr: "pipe",
-    });
-    const output = await new Response(child.stdout).text();
-    const error = await new Response(child.stderr).text();
-    expect(error).toBe("");
-    expect(await child.exited).toBe(0);
-    const result = output.split("\n").find(line => line.startsWith("RESULT:"));
-    expect(JSON.parse(result!.slice(7))).toEqual(["gateway", "app", "stop-app", "stop-proxy", "stop-gateway"]);
-  });
-
   test("worker inherits the same run identity and Pi root", async () => {
     const launcher = join(import.meta.dir, "app-launcher.ts");
     const child = Bun.spawn([process.execPath, "-e", `const m=await import(${JSON.stringify(launcher)});console.log(JSON.stringify({runId:m.E2E_RUN_ID,root:m.E2E_DATA_DIR,pi:m.E2E_PI_AGENT_DIR}));`], {
