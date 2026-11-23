@@ -71,7 +71,7 @@
 **Dependencies**: 切片 ① 已合入 `Master-2`；T007。
 **Evidence**: `acceptance.md` 的「创建接口」「Agent」「通知/触发」「UI」条目。
 
-- [ ] T013 [US1] 在 `crates/screenpipe-core/src/pipes/mod.rs` 实现 `PipeManager::create_pipe(name, content)`：复用 `validate_pipe_identifier`、`parse_frontmatter`、`ensure_pipe_write_allowed(name, None)`；确保 `pipes_dir` 存在后对目标目录做排他 `create_dir`，`AlreadyExists` 返回冲突；`atomic_write` 后 `remove_tombstone`、`load_pipes()` 并核对内存中出现该 `name`；失败只清理本次临时文件/空目录；补单元测试覆盖非法名、已存在、符号链接、解析失败、重载未出现，对应 FR-013、SC-006。
+- [x] T013 [US1] 在 `crates/screenpipe-core/src/pipes/mod.rs` 实现 `PipeManager::create_pipe(name, content)`：复用 `validate_pipe_identifier`、`parse_frontmatter`、`ensure_pipe_write_allowed(name, None)`；确保 `pipes_dir` 存在后对目标目录做排他 `create_dir`，`AlreadyExists` 返回冲突；`atomic_write` 后 `remove_tombstone`、`load_pipes()` 并核对内存中出现该 `name`；失败只清理本次临时文件/空目录；补单元测试覆盖非法名、已存在、符号链接、解析失败、重载未出现，对应 FR-013、SC-006。
   - `validate_pipe_identifier` 只拒绝空名/分隔符/绝对路径/盘符/非单段，**没有长度上限**；`isSafePipeName` 有 100 字符上限。前端派生已截断到 100，但服务端不能只靠前端——`create_pipe` 应显式拒绝超长名（否则会创建超长目录名，在部分文件系统上直接 `ENAMETOOLONG`，错误码会变成 `io_error` 而不是 `invalid_name`）。
   - `ensure_pipe_write_allowed(name, None)` 传 `None` 是刻意的：传 `Some(content)` 会让“用户复制内置任务全文”获得内置豁免。但注意它的实现里对已存在文件会读盘再判 `is_bundled_builtin_pipe`——创建时目录尚不存在，走的是 `NotFound` 分支，逻辑正确，不要“顺手优化”成先读盘。
   - `load_pipes()` 内部 `scan_pipes_from_disk()` 失败只 `warn!` 后 `return Ok(())`，所以它的 `Result` 不可信；核对内存 map 是唯一可靠的成功判据。`load_pipes()` 会 `pipes.clear()` 再填充，核对要在它返回之后做。
