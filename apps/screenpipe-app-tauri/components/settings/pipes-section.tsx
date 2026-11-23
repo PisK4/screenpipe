@@ -51,6 +51,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { localizeDefinitions } from "@/lib/i18n/definitions";
 import { PipeTriggerPicker } from "./pipe-trigger-picker";
 import { PipeCreateDialog } from "./pipe-create-dialog";
 import { PipeAgentChain } from "./pipe-agent-chain";
@@ -154,7 +155,7 @@ import { Monitor, Wifi, WifiOff, ScanSearch } from "lucide-react";
 import { requestPipeStop } from "@/lib/pipe-stop";
 import { PipeChatDestinationPicker } from "./pipe-chat-destination-picker";
 import { formatUiRelativeTime } from "@/lib/i18n/format";
-import { useMessages, useGT } from "gt-react";
+import { msg, useMessages, useGT } from "gt-react";
 import { useUiLocale } from "@/lib/i18n/provider";
 
 
@@ -319,17 +320,17 @@ function navigateHomeAndPrefill(data: ChatPrefillData): void {
 // Each `prompt` is sent straight into the create flow (autoSend).
 const PIPE_EXAMPLES: { label: string; prompt: string }[] = [
   {
-    label: "📋 daily recap",
+    label: msg("daily recap", {}),
     prompt:
       "every day at 6pm, summarize what i worked on today and send me a notification",
   },
   {
-    label: "🧠 track people i meet",
+    label: msg("track people i meet", {}),
     prompt:
       "keep a running note of the people i talk to and what we discussed, updated every hour",
   },
   {
-    label: "⏱ where my time goes",
+    label: msg("where my time goes", {}),
     prompt:
       "every evening, break down how i spent my time across apps and projects today",
   },
@@ -2517,7 +2518,7 @@ export function PipesSection() {
                     {ui("Create one in seconds — pick an example to build it, or describe your own below.")}
                   </p>
                   <div className="flex flex-wrap gap-2">
-                    {PIPE_EXAMPLES.map((ex) => (
+                    {localizeDefinitions(PIPE_EXAMPLES, uiMessages).map((ex) => (
                       <button
                         key={ex.label}
                         onClick={() =>

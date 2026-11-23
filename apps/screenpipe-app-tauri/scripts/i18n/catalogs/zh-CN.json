@@ -6116,5 +6116,8 @@
   "Scheduled task limit reached": "计划任务数量已达上限",
   "Permission denied while creating the task": "权限不足，无法创建任务",
   "Not enough disk space to create the task": "磁盘空间不足，无法创建任务",
-  "Task created": "任务已创建"
+  "Task created": "任务已创建",
+  "daily recap": "每日回顾",
+  "track people i meet": "记录我遇到的人",
+  "where my time goes": "我的时间去哪了"
 }
