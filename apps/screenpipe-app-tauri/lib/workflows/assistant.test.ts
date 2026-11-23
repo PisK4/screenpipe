@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
 }));
 const agentStore = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock("@/lib/hooks/use-settings", () => ({ getStore: async () => agentStore }));
-vi.mock("./model-choice", () => ({ workflowModelPreference: { load: vi.fn(async () => "intelligent") } }));
+vi.mock("./model-choice", () => ({ workflowModelPreference: { load: vi.fn(async () => "agent:Own API") } }));
 vi.mock("./disk-storage", () => ({ loadAssistantFromDisk: vi.fn(), saveAssistantToDisk: mocks.save }));
 vi.mock("@/lib/events/bus", () => ({
   mountAgentEventBus: vi.fn(),
@@ -23,15 +23,35 @@ vi.mock("@/lib/utils/tauri", () => ({ commands: {
   getCloudToken: mocks.token, piStart: mocks.start, piPrompt: mocks.prompt, piStop: mocks.stop,
 } }));
 import { workflowModelPreference } from "./model-choice";
-import { WORKFLOW_MODELS } from "@screenpipe/workflows-ui";
-import { ASSISTANT_TOOLS, assistantProviderConfig, buildAssistantPrompt, desktopAssistant } from "./assistant";
+import { ASSISTANT_TOOLS, buildAssistantPrompt, desktopAssistant } from "./assistant";
 import { CONTEXT_TOOLS, fillWorkContext } from "./context";
 import { fixturePersonalWorkProfile } from "@screenpipe/workflows-ui/fixture";
 
+const ownApiAgent = {
+  id: "Own API", provider: "custom", model: "private-model",
+  url: "http://localhost:1234/v1", apiKey: "", connectionId: "conn:own-api",
+  maxContextChars: 64000, maxTokens: 1000, prompt: "", defaultAgent: false,
+} as const;
+const ownApiConnection = {
+  id: "conn:own-api", protocol: "openai-completions",
+  endpoint: "http://localhost:1234/v1", apiKey: "fixture-key",
+  models: [{ id: "private-model", enabled: true }],
+};
+const ownApiResolved = {
+  provider: "custom", model: "private-model", url: "http://localhost:1234/v1",
+};
+
 describe("workflow assistant agent transport", () => {
-  beforeEach(() => { vi.clearAllMocks(); vi.mocked(workflowModelPreference.load).mockResolvedValue("intelligent"); mocks.handlers.clear(); mocks.token.mockResolvedValue("test-token"); mocks.start.mockResolvedValue({ status: "ok", data: { running: true } }); mocks.stop.mockResolvedValue({ status: "ok" }); });
-  it.each(["intelligent"] as const)("uses the existing harness, exact session routing, shared skill/API tools and real deltas", async (mode) => {
-    vi.mocked(workflowModelPreference.load).mockResolvedValue(mode);
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(workflowModelPreference.load).mockResolvedValue("agent:Own API");
+    agentStore.get.mockResolvedValue({ aiAgents: [ownApiAgent], aiConnections: [ownApiConnection] });
+    mocks.handlers.clear();
+    mocks.token.mockResolvedValue("test-token");
+    mocks.start.mockResolvedValue({ status: "ok", data: { running: true } });
+    mocks.stop.mockResolvedValue({ status: "ok" });
+  });
+  it("uses the selected local agent harness, exact session routing, shared skill/API tools and real deltas", async () => {
     mocks.prompt.mockImplementation(async (id: string) => {
       const emit = (event: AgentEventEnvelope["event"], sessionId = id) => mocks.handlers.get(id)?.({ sessionId, source: "pi", event });
       emit({ assistantMessageEvent: { type: "text_delta", delta: "Wrong session" } }, "another-chat");
@@ -42,7 +62,7 @@ describe("workflow assistant agent transport", () => {
     });
     const progress = vi.fn();
     await expect(desktopAssistant.ask({ question: "Find yesterday’s review", context: null, history: [], signal: new AbortController().signal, onProgress: progress })).resolves.toBe("Found a moment.");
-    expect(mocks.start).toHaveBeenCalledWith(expect.stringContaining("workflow-assistant"), "/isolated/profile/pi-workflows-assistant", "test-token", expect.objectContaining({ ...assistantProviderConfig, model: WORKFLOW_MODELS[mode].model }));
+    expect(mocks.start).toHaveBeenCalledWith(expect.stringContaining("workflow-assistant"), "/isolated/profile/pi-workflows-assistant", "test-token", expect.objectContaining({ ...ownApiResolved, allowedTools: ASSISTANT_TOOLS }));
     expect(ASSISTANT_TOOLS).toContain("read");
     expect(ASSISTANT_TOOLS).toContain("bash");
     expect(ASSISTANT_TOOLS).not.toContain("search-content");
@@ -73,7 +93,7 @@ describe("workflow assistant agent transport", () => {
     await expect(desktopAssistant.ask({ question: "Find yesterday", context: null, history: [], signal: new AbortController().signal, onProgress: vi.fn() })).rejects.toThrow("unexpected tool");
     expect(mocks.stop).toHaveBeenCalled();
   });
-  it("authenticates Context tool calls with the current account on every run", async () => {
+  it("reads the current token on every Context run and uses the selected agent", async () => {
     mocks.token.mockResolvedValueOnce("first-account-token").mockResolvedValueOnce("refreshed-account-token");
     mocks.prompt.mockImplementation(async (id: string) => {
       const emit = (event: AgentEventEnvelope["event"]) => mocks.handlers.get(id)?.({ sessionId: id, source: "pi", event });
@@ -85,7 +105,7 @@ describe("workflow assistant agent transport", () => {
     for (const token of ["first-account-token", "refreshed-account-token"]) {
       const onField = vi.fn();
       await fillWorkContext({ documents: [{ name: "Notes", text: "I own support operations." }], website: "", profile: fixturePersonalWorkProfile, signal: new AbortController().signal, onField, onActivity: vi.fn() });
-      expect(mocks.start).toHaveBeenLastCalledWith(expect.stringContaining("workflow-context"), "/isolated/profile/pi-workflows-context", token, expect.objectContaining({ provider: "screenpipe-cloud", allowedTools: CONTEXT_TOOLS }));
+      expect(mocks.start).toHaveBeenLastCalledWith(expect.stringContaining("workflow-context"), "/isolated/profile/pi-workflows-context", token, expect.objectContaining({ ...ownApiResolved, allowedTools: CONTEXT_TOOLS }));
       expect(onField).toHaveBeenCalledWith({ field: "summary", value: "I own support operations." });
     }
     expect(mocks.handlers.size).toBe(0);
@@ -98,7 +118,7 @@ describe("workflow assistant agent transport", () => {
     expect(prompt).not.toContain("feedback has already been saved");
     expect(prompt).toContain("call refine_workflow once");
   });
-  it("uses the same account and harness for feedback with read-only connected tools", async () => {
+  it("uses the same selected agent and harness for feedback with read-only connected tools", async () => {
     mocks.prompt.mockImplementation(async (id: string) => {
       const emit = (event: AgentEventEnvelope["event"]) => mocks.handlers.get(id)?.({ sessionId: id, source: "pi", event });
       emit({ type: "message_update", assistantMessageEvent: { type: "text_delta", delta: "What should the final step be?" } });
@@ -107,14 +127,14 @@ describe("workflow assistant agent transport", () => {
     });
     const context = { key: "feedback:wf-a", title: "Research", purpose: "feedback" as const };
     await desktopAssistant.ask({ question: "The final step is wrong", context, history: [], signal: new AbortController().signal, onProgress: vi.fn() });
-    expect(mocks.start).toHaveBeenCalledWith(expect.stringContaining("workflow-assistant"), "/isolated/profile/pi-workflows-assistant", "test-token", expect.objectContaining({ ...assistantProviderConfig, allowedTools: ASSISTANT_TOOLS }));
+    expect(mocks.start).toHaveBeenCalledWith(expect.stringContaining("workflow-assistant"), "/isolated/profile/pi-workflows-assistant", "test-token", expect.objectContaining({ ...ownApiResolved, allowedTools: ASSISTANT_TOOLS }));
     const prompt = buildAssistantPrompt("The final step is wrong", context, []);
     expect(prompt).toContain("Do not claim to update installed skills or start a new task");
     expect(prompt).toContain("Ask exactly 3 short, numbered, workflow-specific questions");
   });
-  it("does not launch Context without an account or expose Pi login instructions", async () => {
-    mocks.token.mockResolvedValue(null);
-    await expect(fillWorkContext({ documents: [{ name: "Notes", text: "Support" }], website: "", profile: fixturePersonalWorkProfile, signal: new AbortController().signal, onField: vi.fn(), onActivity: vi.fn() })).rejects.toThrow("Sign in to Screenpipe in Settings to continue.");
+  it("does not launch Context without a selected agent", async () => {
+    vi.mocked(workflowModelPreference.load).mockResolvedValue(null);
+    await expect(fillWorkContext({ documents: [{ name: "Notes", text: "Support" }], website: "", profile: fixturePersonalWorkProfile, signal: new AbortController().signal, onField: vi.fn(), onActivity: vi.fn() })).rejects.toThrow("Choose an AI agent");
     expect(mocks.start).not.toHaveBeenCalled();
     expect(mocks.prompt).not.toHaveBeenCalled();
   });

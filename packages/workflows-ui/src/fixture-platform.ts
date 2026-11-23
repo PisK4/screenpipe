@@ -479,7 +479,7 @@ export function createFixtureWorkflowsPlatform(analysis: WorkflowAnalysis = fixt
     current.analysis.workflows.forEach((workflow,index)=>{workflow.id ??= `wf-preview-${index}`;});
     return current;
   };
-  let mode: import("./model-choice").WorkflowModelMode = "intelligent";
+  let mode: import("./model-choice").WorkflowModelMode | null = "agent:Preview agent";
   return {
     modelPreference: { load: async () => mode, save: async next => { mode = next; } },
     assistant: fixtureAssistant(),

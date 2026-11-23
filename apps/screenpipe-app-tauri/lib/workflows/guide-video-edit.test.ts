@@ -9,7 +9,7 @@ vi.mock("./guide-video",()=>({adoptAgentVideo:adopt}));
 const stage=vi.hoisted(()=>vi.fn());
 vi.mock("./video-project",()=>({stageVideoProject:stage}));
 vi.mock("./agent-runner",()=>({runWorkflowAgent:run}));
-vi.mock("./assistant",()=>({assistantProviderConfig:{provider:"screenpipe-cloud",model:"auto"}}));
+vi.mock("./assistant",()=>({assistantProviderConfig:{provider:"custom",model:"test-model"}}));
 import { editGuideVideo } from "./guide-video-edit";
 import videoTool, { applyVideoEdit } from "../../../../packages/workflows-ui/src/video-tool";
 const draft={version:1 as const,sourceHash:"abc",scenes:[{id:"section-0",title:"Start",narration:"Read all sources carefully.",includeImage:false}]};

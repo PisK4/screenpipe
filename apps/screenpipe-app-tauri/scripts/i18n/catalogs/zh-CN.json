@@ -1065,6 +1065,7 @@
   "Choose a skill folder (must contain SKILL.md)": "请选择一个技能文件夹（必须包含 SKILL.md）",
   "Choose a template (optional)": "选择模板（可选）",
   "Choose an AI agent": "选择一位人工智能助手",
+  "Choose an AI agent in Settings → AI agents to run workflows.": "请在“设置 → 模型与密钥”中选择一个 AI 智能体来运行工作流。",
   "Choose an AI before continuing": "在继续之前，请先选择一种人工智能模型。",
   "Choose an AI model first": "请先选择 AI 模型",
   "Choose an LLM provider": "选择模型服务",

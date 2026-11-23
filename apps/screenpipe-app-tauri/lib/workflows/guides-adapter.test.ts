@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("./agent-runner", () => ({ runWorkflowAgent: mocks.run }));
 vi.mock("./assistant", () => ({
-  assistantProviderConfig: { provider: "screenpipe-cloud", model: "auto" },
+  assistantProviderConfig: { provider: "custom", model: "test-model" },
   ASSISTANT_TOOLS: ["search-content"],
 }));
 vi.mock("./disk-storage", () => ({
@@ -54,7 +54,7 @@ it("uses the shared agent runner and validates its output", async () => {
     expect.objectContaining({
       name: "guide",
       signal,
-      config: expect.objectContaining({ provider: "screenpipe-cloud" }),
+      config: expect.objectContaining({ provider: "custom" }),
     }),
   );
   mocks.run.mockResolvedValue(

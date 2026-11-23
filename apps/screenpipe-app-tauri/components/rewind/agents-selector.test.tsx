@@ -628,9 +628,9 @@ describe("Workflows model selection", () => {
 
   it("persists the workflow choice without changing the chat default", async () => {
     const { WorkflowModelSelector } = await import("../workflows/workflow-model-selector");
-    const preference = { load: vi.fn(async () => "intelligent" as const), save: vi.fn(async () => {}) };
+    const preference = { load: vi.fn(async () => null), save: vi.fn(async () => {}) };
     render(<WorkflowModelSelector preference={preference} />);
-    await waitFor(() => expect(screen.getByRole("combobox", { name: "Workflows AI" })).toHaveTextContent("Intelligent"));
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Workflows AI" })).toHaveTextContent("Select AI agent"));
     fireEvent.click(screen.getByRole("combobox", { name: "Workflows AI" }));
     fireEvent.click(screen.getByRole("option", { name: new RegExp(originalAgent.id) }));
     await waitFor(() => expect(preference.save).toHaveBeenCalledWith(`agent:${originalAgent.id}`));
@@ -638,14 +638,13 @@ describe("Workflows model selection", () => {
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Workflows AI" })).not.toBeDisabled());
     fireEvent.click(screen.getByRole("combobox", { name: "Workflows AI" }));
     expect(screen.queryByRole("option", { name: /Private/ })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("option", { name: /^Intelligent/ }));
-    await waitFor(() => expect(preference.save).toHaveBeenLastCalledWith("intelligent"));
+    expect(screen.queryByRole("option", { name: /Intelligent/ })).not.toBeInTheDocument();
   });
 
   it("offers agents without unsupported ones in the workflow create dialog", async () => {
     mocks.acpEnabled.current = true;
     const { WorkflowModelSelector } = await import("../workflows/workflow-model-selector");
-    const preference = { load: vi.fn(async () => "intelligent" as const), save: vi.fn(async () => {}) };
+    const preference = { load: vi.fn(async () => null), save: vi.fn(async () => {}) };
     render(<WorkflowModelSelector preference={preference} />);
     fireEvent.click(screen.getByRole("combobox", { name: "Workflows AI" }));
     fireEvent.click(await screen.findByText("Create new agent"));
@@ -656,13 +655,13 @@ describe("Workflows model selection", () => {
 
   it("keeps the previous choice and reports a failed save", async () => {
     const { WorkflowModelSelector } = await import("../workflows/workflow-model-selector");
-    const preference = { load: vi.fn(async () => "intelligent" as const), save: vi.fn(async () => { throw new Error("disk unavailable"); }) };
+    const preference = { load: vi.fn(async () => null), save: vi.fn(async () => { throw new Error("disk unavailable"); }) };
     render(<WorkflowModelSelector preference={preference} />);
-    await waitFor(() => expect(screen.getByRole("combobox", { name: "Workflows AI" })).toHaveTextContent("Intelligent"));
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Workflows AI" })).toHaveTextContent("Select AI agent"));
     fireEvent.click(screen.getByRole("combobox", { name: "Workflows AI" }));
     fireEvent.click(screen.getByRole("option", { name: new RegExp(originalAgent.id) }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not save");
-    expect(screen.getByRole("combobox", { name: "Workflows AI" })).toHaveTextContent("Intelligent");
+    expect(screen.getByRole("combobox", { name: "Workflows AI" })).toHaveTextContent("Select AI agent");
   });
 });
 
