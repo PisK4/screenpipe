@@ -314,15 +314,6 @@ export function SplitChatComposer({
             disabled: true,
             onToggle: workspace.toggleWorktree,
           }}
-          dictation={{
-            inputValue: input,
-            inputRef,
-            onValueChange: setInput,
-            disabled: !canChat,
-            sessionId,
-            isMac,
-            shortcutsEnabled: false,
-          }}
           sendButton={{
             isStopMode: stopMode,
             hasPendingDocs,

@@ -11,23 +11,15 @@ import { WORKFLOW_REVIEW_EVENT, pendingWorkflowReview, workflowReviewOpened, typ
 import { createLibraryShareArtifact, createWorkflowShareArtifact, type ConnectedShareArtifact, type ConnectedShareApp } from "@/lib/connected-share";
 import { ConnectionsSection } from "@/components/settings/connections-section";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { WorkflowsApp, type WorkflowsAppProps, type WorkflowMap, type WorkflowComposerAccessoryProps } from "@screenpipe/workflows-ui";
+import { WorkflowsApp, type WorkflowsAppProps, type WorkflowMap } from "@screenpipe/workflows-ui";
 import { createFixtureWorkflowsPlatform } from "@screenpipe/workflows-ui/fixture";
 import { desktopWorkflowsPlatform } from "@/lib/workflows/desktop-platform";
 import { ProductSwitcher, type ProductMode } from "./product-switcher";
-import { ComposerDictationControl } from "@/components/chat/standalone/composer-dictation-control";
-import { usePlatform } from "@/lib/hooks/use-platform";
 import { useWorkflowsRolloutEnabled } from "@/lib/workflows/rollout";
 import { WorkflowTasksPrompt } from "./workflow-tasks-prompt";
 import { fixtureWorkflowTasks } from "@/lib/dev/workflow-tasks-fixture";
 import { useSettings } from "@/lib/hooks/use-settings";
 import { WorkflowModelSelector } from "./workflow-model-selector";
-
-function WorkflowDictation(props: WorkflowComposerAccessoryProps) {
-  const { isMac } = usePlatform();
-  return <ComposerDictationControl {...props} isMac={isMac} />;
-}
-const composerAccessory = (props: WorkflowComposerAccessoryProps) => <WorkflowDictation key={props.sessionId} {...props} />;
 
 const workflowAgentActions = (workflow: WorkflowMap) => <WorkflowAgentActions key={workflow.id || workflow.title} workflow={workflow} />;
 
@@ -84,7 +76,7 @@ export function DeviceWorkflows({ active, fullscreen = false, onModeChange, reco
         onConnectionClose={closeConnections}
       />}
 
-      <WorkflowsApp desktopAppearance modelControl={<WorkflowModelSelector preference={platform.modelPreference} />} readyWorkflowIds={readyWorkflowIds} reviewRequest={reviewRequest} onReviewRequestHandled={handleReview} composerAccessory={composerAccessory} fullscreen={fullscreen} onShareWorkflow={openShare} onShareDocument={shareDocument} workflowAgentActions={workflowAgentActions} platform={platform} active={active} storageKey={null}
+      <WorkflowsApp desktopAppearance modelControl={<WorkflowModelSelector preference={platform.modelPreference} />} readyWorkflowIds={readyWorkflowIds} reviewRequest={reviewRequest} onReviewRequestHandled={handleReview} fullscreen={fullscreen} onShareWorkflow={openShare} onShareDocument={shareDocument} workflowAgentActions={workflowAgentActions} platform={platform} active={active} storageKey={null}
         toolbarAccessory={process.env.NEXT_PUBLIC_SCREENPIPE_WEB_DEV === "mock" ? <WorkflowTasksPrompt active={active} tasks={fixtureWorkflowTasks} /> : undefined}
         recordingStatus={recordingStatus} navigationFooter={navigationFooter}
         sourceControl={sourceControl} navigationBrand={<ProductSwitcher mode="workflows" onChange={onModeChange} />} />

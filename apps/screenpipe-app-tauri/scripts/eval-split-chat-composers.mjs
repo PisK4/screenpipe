@@ -147,40 +147,6 @@ try {
   await pane(right).getByRole("combobox").click();
   await snap("model-menu");
   await page.keyboard.press("Escape");
-  // A deterministic in-memory microphone: no device capture or upload.
-  await page.evaluate(() => {
-    window.__splitEval.micRequests = 0;
-    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia: async () => { window.__splitEval.micRequests++; if (window.__splitEval.micDenied) throw new DOMException("Synthetic denial", "NotAllowedError"); return { getTracks: () => [{ stop() {} }] }; } } });
-    window.AudioContext = undefined;
-    window.webkitAudioContext = undefined;
-    window.MediaRecorder = class {
-      static isTypeSupported() { return true; }
-      state = "inactive";
-      mimeType = "audio/webm";
-      start() { this.state = "recording"; }
-      stop() { this.state = "inactive"; this.ondataavailable?.({ data: new Blob(["synthetic audio"], { type: this.mimeType }) }); queueMicrotask(() => this.onstop?.()); }
-    };
-    const originalFetch = window.fetch;
-    window.fetch = async (url, options) => String(url).includes("/listen?")
-      ? new Response(JSON.stringify({ results: { channels: [{ alternatives: [{ transcript: "Dictated into the right chat." }] }] } }), { status: 200, headers: { "Content-Type": "application/json" } })
-      : originalFetch(url, options);
-  });
-  await input(right).focus();
-  await input(right).press("Meta+d");
-  await pane(right).getByTestId("composer-dictation-recording").waitFor();
-  assert.equal(await pane(left).getByTestId("composer-dictation-recording").count(), 0);
-  assert.equal(await page.evaluate(() => window.__splitEval.micRequests), 1);
-  await snap("dictation");
-  await pane(right).getByRole("button", { name: "Finish dictation", exact: true }).click();
-  await page.waitForFunction(() => [...document.querySelectorAll('[data-chat-pane-id="browser-chat-3"] textarea')].some(node => node.value.includes("Dictated into the right chat.")));
-  assert.equal(await input(left).inputValue(), "Keep the launch draft here.");
-  await snap("dictated");
-  await page.evaluate(() => { window.__splitEval.micDenied = true; });
-  await pane(right).getByRole("button", { name: /^Dictate message/ }).click();
-  await pane(right).getByRole("alert").waitFor();
-  await snap("dictation-error");
-  await pane(right).getByRole("button", { name: "Dismiss dictation error", exact: true }).click();
-  await page.evaluate(() => { window.__splitEval.micDenied = false; });
   await input(right).fill("Compare the two device changes.");
   await page.evaluate(() => { document.documentElement.classList.remove("light"); document.documentElement.classList.add("dark"); });
   await snap("drafts-dark");
@@ -261,5 +227,5 @@ try {
   assert(Math.abs((await pane(newId).boundingBox()).x - oldNew.x) < 2);
   await snap("different-models");
   assert.deepEqual(errors, []);
-  console.log("PASS: independent drafts, direct send, stable pane positions, concurrent streams, queue/stop isolation, close/reopen, error recovery, empty chat, focused shortcuts, shared toolbar, scoped files/filters/models/dictation, late extraction, light/dark/compact");
+  console.log("PASS: independent drafts, direct send, stable pane positions, concurrent streams, queue/stop isolation, close/reopen, error recovery, empty chat, focused shortcuts, shared toolbar, scoped files/filters/models, late extraction, light/dark/compact");
 } catch (error) { console.error((await page.locator("body").innerText()).slice(-4000)); throw error; } finally { await browser.close(); }

@@ -175,7 +175,6 @@ export type WorkflowsAppProps = {
   navigationBrand?: import("react").ReactNode;
   /** Data-source selection stays in the toolbar when navigation is collapsed. */
   sourceControl?: import("react").ReactNode;
-  composerAccessory?: import("./assistant").WorkflowComposerAccessory;
   /** Open the host sharing review; clicking must not send the workflow. */
   onShareDocument?: (document: import("./document-actions").LibraryShareDocument) => void;
   onShareWorkflow?: (workflow: WorkflowMap) => void;
