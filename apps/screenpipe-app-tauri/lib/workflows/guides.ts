@@ -15,32 +15,7 @@ import { runWorkflowAgent } from "./agent-runner";
 import { assistantProviderConfig, ASSISTANT_TOOLS } from "./assistant";
 import { loadGuideFromDisk, saveGuideToDisk, listGuidesFromDisk } from "./disk-storage";
 import { save } from "@tauri-apps/plugin-dialog";
-import { commands } from "@/lib/utils/tauri";
-import { screenpipeWebUrl, PROD_WEB_BASE } from "@/lib/web-url";
 import { writeTextFile } from "@tauri-apps/plugin-fs";
-
-async function requireSopGenerationAccess(signal: AbortSignal) {
-  signal.throwIfAborted();
-  const token = await commands.getCloudToken();
-  if (!token) throw new Error("Sign in to Screenpipe to create an SOP.");
-  signal.throwIfAborted();
-  const controller = new AbortController();
-  const abort = () => controller.abort(signal.reason);
-  signal.addEventListener("abort", abort, { once: true });
-  const timer = setTimeout(() => controller.abort(), 15000);
-  try {
-    const response = await fetch(screenpipeWebUrl("/api/sops/access", PROD_WEB_BASE), {
-      headers: { Authorization: `Bearer ${token}` }, signal: controller.signal,
-    });
-    const result = await response.json();
-    if (!response.ok || result.allowed !== true)
-      throw new Error(result.error || "Could not check Business access. Try again.");
-    signal.throwIfAborted();
-  } finally {
-    clearTimeout(timer);
-    signal.removeEventListener("abort", abort);
-  }
-}
 
 export const desktopGuides: NonNullable<WorkflowsPlatform["guides"]> = {
   video: { ...desktopGuideVideo, edit: editGuideVideo },
@@ -57,7 +32,6 @@ export const desktopGuides: NonNullable<WorkflowsPlatform["guides"]> = {
     trackWorkflowOutcome("workflow_sop_saved", guide.workflowKey);
   },
   async generate(workflow, signal, progress) {
-    await requireSopGenerationAccess(signal);
     const text = await runWorkflowAgent({
       name: "guide",
       prompt: guidePrompt(workflow),
@@ -105,7 +79,6 @@ export const desktopGuides: NonNullable<WorkflowsPlatform["guides"]> = {
 
 /** Edits run in the same local harness as creation; only the validated draft is saved. */
 desktopGuides.edit = async (guide, workflow, instruction, signal, progress) => {
-  await requireSopGenerationAccess(signal);
   const text = await runWorkflowAgent({
     name: "guide",
     signal,
