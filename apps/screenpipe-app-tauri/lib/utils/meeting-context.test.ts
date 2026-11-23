@@ -155,7 +155,7 @@ describe("mergeMeetingAudioChunks", () => {
   it("collapses the same utterance across sources even when speaker labels differ", () => {
     // After a meeting ends, the live segment is mirrored into
     // audio_transcriptions with speaker_id NULL. The routed endpoint returns
-    // the live copy labeled "speaker 1" (Deepgram diarization); /search
+    // the live copy labeled "speaker 1" (live diarization); /search
     // returns the mirrored copy with an empty speaker name. Both describe the
     // same utterance and must render once.
     const live = chunk({

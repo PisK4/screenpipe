@@ -6,7 +6,6 @@ use screenpipe_audio::audio_manager::builder::{AudioCaptureMode, TranscriptionMo
 use screenpipe_audio::audio_manager::AudioManagerBuilder;
 use screenpipe_audio::core::engine::AudioTranscriptionEngine;
 use screenpipe_audio::meeting_streaming::MeetingStreamingConfig;
-use screenpipe_audio::transcription::deepgram::DeepgramTranscriptionConfig;
 use screenpipe_audio::transcription::VocabularyEntry;
 use screenpipe_audio::vad::VadEngineEnum;
 use screenpipe_config::{ChannelConfig, DbConfig, DomainRule, SemanticContextMode, UrlRule};
@@ -145,9 +144,6 @@ pub struct RecordingConfig {
     pub disable_click_capture: bool,
     pub languages: Vec<Language>,
 
-    // Cloud/auth
-    pub deepgram_api_key: Option<String>,
-    pub deepgram_config: Option<DeepgramTranscriptionConfig>,
     pub user_id: Option<String>,
 
     // OpenAI Compatible transcription
@@ -180,7 +176,7 @@ pub struct RecordingConfig {
     pub vocabulary: Vec<VocabularyEntry>,
 
     /// User-configurable maximum batch duration in seconds for batch transcription.
-    /// When set, overrides the engine-aware default (Deepgram=3600s, Whisper/OpenAI=600s).
+    /// When set, overrides the engine-aware default (OpenAI-compatible 120s, local engines 600s).
     /// None = use engine-aware defaults.
     pub batch_max_duration_secs: Option<u64>,
 
@@ -332,11 +328,6 @@ impl RecordingConfig {
             meeting_streaming: MeetingStreamingConfig::from_settings(
                 settings.meeting_live_transcription_enabled,
                 &settings.meeting_live_transcription_provider,
-                settings.effective_user_id().map(str::to_string),
-                match settings.meeting_live_transcription_provider.as_str() {
-                    "deepgram-live" | "deepgram_live" => Some(settings.deepgram_api_key.clone()),
-                    _ => None,
-                },
                 single_language_code(&settings.languages),
                 settings.effective_user_name().map(str::to_string),
             )
@@ -377,16 +368,6 @@ impl RecordingConfig {
                 .filter(|s| s.as_str() != "default")
                 .filter_map(|s| s.parse().ok())
                 .collect(),
-            deepgram_api_key: settings.effective_deepgram_key().map(|s| s.to_string()),
-            deepgram_config: match engine_str {
-                "screenpipe-cloud" => settings
-                    .effective_user_id()
-                    .map(|s| DeepgramTranscriptionConfig::screenpipe_cloud(s.to_string())),
-                "deepgram" => settings
-                    .effective_deepgram_key()
-                    .map(|s| DeepgramTranscriptionConfig::direct(s.to_string())),
-                _ => None,
-            },
             user_id: settings.effective_user_id().map(|s| s.to_string()),
             openai_compatible_endpoint: settings.openai_compatible_endpoint.clone(),
             openai_compatible_api_key: settings.openai_compatible_api_key.clone(),
@@ -531,7 +512,6 @@ impl RecordingConfig {
             .windows_input_aec_enabled(self.windows_input_aec_enabled)
             .macos_input_vpio_enabled(self.macos_input_vpio_enabled)
             .screenpipe_aec_enabled(self.screenpipe_aec_enabled)
-            .deepgram_config(self.deepgram_config.clone())
             .output_path(output_path)
             .use_pii_removal(self.use_pii_removal)
             .filter_music(self.filter_music)
@@ -581,13 +561,12 @@ impl RecordingConfig {
     }
 }
 
-/// Picks the single language to force on the live meeting transcription
-/// websocket. Deepgram's streaming API either forces one language
-/// (`language=<code>`) or code-switches across many (`language=multi`); unlike
-/// the batch API there is no per-stream allow-list. So we force a language only
-/// when the user selected exactly one, and otherwise return `None` to let the
-/// live path fall back to multilingual auto-detection. Strings are canonicalized
-/// through `Language` so a settings value of either "spanish" or "es" yields "es".
+/// Picks the single language to force on the live meeting transcription.
+/// The live websocket path either forces one language (`language=<code>`) or
+/// code-switches across many; forcing a language only when the user selected
+/// exactly one lets multi-language users keep auto-detection. Strings are
+/// canonicalized through `Language` so a settings value of either "spanish" or
+/// "es" yields "es".
 fn single_language_code(languages: &[String]) -> Option<String> {
     let mut selected = languages
         .iter()
@@ -987,8 +966,8 @@ mod tests {
 
     #[test]
     fn multiple_languages_mean_multilingual() {
-        // Deepgram streaming has no per-stream allow-list, so 2+ picks fall
-        // back to multilingual rather than arbitrarily forcing the first.
+        // 2+ language picks fall back to multilingual rather than
+        // arbitrarily forcing the first.
         assert_eq!(
             single_language_code(&langs(&["spanish", "portuguese"])),
             None

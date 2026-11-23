@@ -9,7 +9,6 @@ type ConsoleLevel = "log" | "debug" | "info" | "warn" | "error";
 const SECRET_KEYS = new Set([
   "apikey",
   "api_key",
-  "deepgramapikey",
   "openaicompatibleapikey",
   "openrouterapikey",
   "anthropicapikey",

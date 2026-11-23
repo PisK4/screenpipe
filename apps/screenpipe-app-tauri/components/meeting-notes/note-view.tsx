@@ -3288,20 +3288,13 @@ function providerLabel(
   switch (provider) {
     case "selected-engine":
       return transcriptionEngineLabel(selectedEngine);
-    case "deepgram-live":
-      return "Deepgram live";
-    case "screenpipe-cloud":
     default:
-      return "Screenpipe cloud";
+      return transcriptionEngineLabel(selectedEngine);
   }
 }
 
 function transcriptionEngineLabel(engine: string) {
   switch (engine) {
-    case "screenpipe-cloud":
-      return "Screenpipe cloud";
-    case "deepgram":
-      return "Deepgram";
     case "whisper-large-v3-turbo":
       return "Whisper turbo";
     case "whisper-large-v3-turbo-quantized":

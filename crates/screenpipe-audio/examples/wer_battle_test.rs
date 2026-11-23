@@ -84,8 +84,8 @@ async fn main() -> anyhow::Result<()> {
     };
     let engine_label = format!("{engine_enum:?}");
 
-    // Optional vocabulary biasing (Whisper initial_prompt / Deepgram keyterms),
-    // e.g. WER_VOCAB="screenpipe,Deepgram,Arvind,Vercel". Lets us A/B test whether
+    // Optional vocabulary biasing (Whisper initial_prompt / Parakeet keyterms),
+    // e.g. WER_VOCAB="screenpipe,Arvind,Vercel". Lets us A/B test whether
     // seeding domain/proper-noun terms (the planned calendar-name seeding) lowers
     // WER on the names/product categories.
     let vocab: Vec<VocabularyEntry> = std::env::var("WER_VOCAB")

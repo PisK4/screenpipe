@@ -955,7 +955,7 @@ export function mergeMeetingAudioChunks(
     // /meetings/:id/transcript returns the raw DB column "input"/"output".
     // Lowercase both so the same chunk pulled from both endpoints collapses.
     // Speaker label is deliberately NOT part of the key: the same utterance
-    // carries different labels across sources (Deepgram's live "speaker N" on
+    // carries different labels across sources (live diarization "speaker N" on
     // the routed segment vs. NULL/global-speaker on the mirrored
     // audio_transcriptions row /search returns), which used to double every
     // line after a meeting ended. sortAudioChunks puts live rows first, so the

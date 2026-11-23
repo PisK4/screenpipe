@@ -124,7 +124,7 @@ import {
   CommandGroup,
   CommandItem,
 } from "@/components/ui/command";
-import { commands, SettingsStore, MonitorDevice, AudioDeviceInfo, HardwareCapability, DEFAULT_SCREENSHOT_FRAME_RATE } from "@/lib/utils/tauri";
+import { commands, SettingsStore, MonitorDevice, AudioDeviceInfo, DEFAULT_SCREENSHOT_FRAME_RATE } from "@/lib/utils/tauri";
 
 import {
   useSettings,
@@ -162,7 +162,6 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { MeetingAppsPicker } from "./meeting-apps-picker";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useSqlAutocomplete } from "@/lib/hooks/use-sql-autocomplete";
-import { useLoginDialog } from "../login-dialog";
 import { BatterySaverSection } from "./battery-saver-section";
 import { ApplyRestartBar } from "./apply-restart-bar";
 // ScheduleSettings moved to privacy-section
@@ -203,8 +202,6 @@ const getAppIconUrl = (appName: string): string => {
   return `http://localhost:11435/app-icon?name=${encodeURIComponent(appName)}`;
 };
 
-const FALLBACK_TRANSCRIPTION_ENGINE = "whisper-large-v3-turbo-quantized";
-
 type OpenAICompatibleDraft = {
   endpoint: string;
   apiKey: string;
@@ -222,8 +219,6 @@ const getOpenAICompatibleDraft = (settings: Settings): OpenAICompatibleDraft => 
 });
 
 const TRANSCRIPTION_ENGINE_LABELS: Record<string, string> = {
-  "screenpipe-cloud": "Screenpipe Cloud",
-  deepgram: "Deepgram",
   "whisper-large-v3-turbo": "Whisper Turbo",
   "whisper-large-v3-turbo-quantized": "Whisper Turbo (fast)",
   "whisper-tiny": "Whisper Tiny",
@@ -235,67 +230,8 @@ const TRANSCRIPTION_ENGINE_LABELS: Record<string, string> = {
   disabled: "Disabled (capture only)",
 };
 
-type AudioEngineFallbackReason =
-  | "notLoggedIn"
-  | "missingDeepgramKey";
-
-type AudioEngineResolution = {
-  requested: string;
-  active: string;
-  fallbackReason: AudioEngineFallbackReason | null;
-};
-
-type AudioEngineResolutionSettings = Pick<
-  Settings,
-  "audioTranscriptionEngine" | "deepgramApiKey" | "user"
->;
-
 const getTranscriptionEngineLabel = (engine: string) =>
   TRANSCRIPTION_ENGINE_LABELS[engine] ?? engine;
-
-const getAudioEngineResolution = (
-  settings: AudioEngineResolutionSettings
-): AudioEngineResolution => {
-  const requested = settings.audioTranscriptionEngine;
-  const fallback = FALLBACK_TRANSCRIPTION_ENGINE;
-  const hasCloudAuth = Boolean(settings.user?.token);
-  const hasDeepgramKey = Boolean(
-    settings.deepgramApiKey && settings.deepgramApiKey !== "default"
-  );
-
-  if (requested === "screenpipe-cloud" && !hasCloudAuth) {
-    return {
-      requested,
-      active: fallback,
-      fallbackReason: "notLoggedIn",
-    };
-  }
-
-  // Signed-in users get cloud transcription on every plan (the free tier
-  // includes an allowance enforced server-side) — never gate on subscription.
-  if (requested === "deepgram" && !hasDeepgramKey) {
-    return {
-      requested,
-      active: fallback,
-      fallbackReason: "missingDeepgramKey",
-    };
-  }
-
-  return {
-    requested,
-    active: requested,
-    fallbackReason: null,
-  };
-};
-
-const getAudioFallbackMessage = (reason: AudioEngineFallbackReason) => {
-  switch (reason) {
-    case "notLoggedIn":
-      return "You are not logged in, so audio is being transcribed locally.";
-    case "missingDeepgramKey":
-      return "Deepgram has no API key configured, so audio is being transcribed locally.";
-  }
-};
 
 const SERVER_RESTART_SETTINGS = new Set<keyof SettingsStore>([
   "port",
@@ -1237,11 +1173,8 @@ const getAudioDeviceIcon = (name: string) => {
 
 // ─── Transcription Dictionary ────────────────────────────────────────────────
 
-const DEEPGRAM_LIMIT = 100;
+const VOCAB_LIMIT = 100;
 const WHISPER_CHAR_LIMIT = 800;
-// Cap stored terms at the strictest real engine limit (Deepgram cloud).
-// Whisper's offline limit is on total chars, not term count, and is surfaced separately below.
-const VOCAB_LIMIT = DEEPGRAM_LIMIT;
 
 function parseTerms(raw: string): string[] {
   // Auto-detect delimiter: if there are newlines, split by newlines; otherwise commas; otherwise semicolons; otherwise tabs
@@ -1361,7 +1294,7 @@ function TranscriptionDictionary({
         {vocabularyWords.length > 0 && (
           <div className="text-[10px] text-muted-foreground/60 font-mono mb-2 px-1 flex gap-3">
             <span>Offline: {Math.min(vocabularyWords.reduce((n, e) => n + (e.replacement || e.word).length + 2, 0), WHISPER_CHAR_LIMIT)}/{WHISPER_CHAR_LIMIT} chars</span>
-            <span>Cloud: {Math.min(vocabularyWords.length, DEEPGRAM_LIMIT)}/{DEEPGRAM_LIMIT} keywords</span>
+            <span>Terms: {Math.min(vocabularyWords.length, VOCAB_LIMIT)}/{VOCAB_LIMIT} keywords</span>
           </div>
         )}
 
@@ -1911,7 +1844,6 @@ export function RecordingSettings({ section }: { section: RecordingSettingsSecti
   const isDisabled = health?.status_code === 500;
   const audioPipeline = health?.audio_pipeline ?? null;
   const [platformReady, setPlatformReady] = useState(false);
-  const [showApiKey, setShowApiKey] = useState(false);
   const [showOpenAIApiKey, setShowOpenAIApiKey] = useState(false);
   const [isOpenAICompatibleSetupOpen, setIsOpenAICompatibleSetupOpen] = useState(false);
   const [openAICompatibleDraft, setOpenAICompatibleDraft] = useState<OpenAICompatibleDraft>(
@@ -1920,9 +1852,7 @@ export function RecordingSettings({ section }: { section: RecordingSettingsSecti
   const [isTestingOpenAICompatible, setIsTestingOpenAICompatible] = useState(false);
   const [openAICompatibleTestError, setOpenAICompatibleTestError] = useState<string | null>(null);
   const [isRefreshingSubscription, setIsRefreshingSubscription] = useState(false);
-  const { checkLogin } = useLoginDialog();
   const overlayData = useOverlayData();
-  const [hwCapability, setHwCapability] = useState<HardwareCapability | null>(null);
 
   // OpenAI Compatible model fetching
   const {
@@ -1965,22 +1895,9 @@ export function RecordingSettings({ section }: { section: RecordingSettingsSecti
   } = useTranscriptionDiagnostics({ settings });
 
   useEffect(() => {
-    commands.getHardwareCapability().then(setHwCapability).catch(() => {});
   }, []);
 
-  const audioEngineResolution = useMemo(
-    () => getAudioEngineResolution(settings),
-    [
-      settings.audioTranscriptionEngine,
-      settings.deepgramApiKey,
-      settings.user?.cloud_subscribed,
-      settings.user?.app_entitled,
-      settings.user?.entitlement,
-      settings.user?.id,
-      settings.user?.token,
-    ]
-  );
-  const languageSupportEngine = audioEngineResolution.active;
+  const languageSupportEngine = settings.audioTranscriptionEngine;
   const languageSupportKey =
     getTranscriptionEngineLanguageSupportKey(languageSupportEngine);
   const languageSelectionsBySupportKeyRef = React.useRef<Record<string, string[]>>(
@@ -2042,12 +1959,6 @@ export function RecordingSettings({ section }: { section: RecordingSettingsSecti
         const dataDirValidation = validateField("dataDir", newSettings.dataDir);
         if (!dataDirValidation.isValid && dataDirValidation.error) {
           errors.dataDir = dataDirValidation.error;
-        }
-      }
-
-      if (newSettings.deepgramApiKey !== undefined && newSettings.deepgramApiKey.trim()) {
-        if (newSettings.deepgramApiKey.length < 10) {
-          errors.deepgramApiKey = "API key seems too short";
         }
       }
 
@@ -2315,22 +2226,6 @@ export function RecordingSettings({ section }: { section: RecordingSettingsSecti
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Enhanced validation for specific fields
-  const validateDeepgramApiKey = useCallback((apiKey: string): FieldValidationResult => {
-    if (!apiKey.trim()) {
-      return { isValid: false, error: "API key is required" };
-    }
-    if (apiKey.length < 10) {
-      return { isValid: false, error: "API key seems too short" };
-    }
-    return { isValid: true };
-  }, []);
-
-  // Enhanced Deepgram API key handler
-  const handleDeepgramApiKeyChange = useCallback((value: string, isValid: boolean) => {
-    handleSettingsChange({ deepgramApiKey: value }, true);
-  }, [handleSettingsChange]);
-
   // Optimized update function with better error handling
   const handleUpdate = async () => {
     // Check for validation errors
@@ -2434,13 +2329,6 @@ export function RecordingSettings({ section }: { section: RecordingSettingsSecti
       return;
     }
 
-    const isLoggedIn = checkLogin(settings.user);
-    // Cloud transcription works on every plan (free tier allowance is
-    // enforced server-side) — the only requirement is being logged in.
-    if (value === "screenpipe-cloud" && !isLoggedIn) {
-      return;
-    }
-
     let newSettings: Partial<Settings>;
     if (realtime) {
       newSettings = { realtimeAudioTranscriptionEngine: value };
@@ -2453,11 +2341,7 @@ export function RecordingSettings({ section }: { section: RecordingSettingsSecti
         languages: [...settings.languages],
       };
 
-      const nextAudioEngineResolution = getAudioEngineResolution({
-        ...settings,
-        audioTranscriptionEngine: value,
-      });
-      const nextLanguageSupportEngine = nextAudioEngineResolution.active;
+      const nextLanguageSupportEngine = value;
       const nextLanguageSupportKey =
         getTranscriptionEngineLanguageSupportKey(nextLanguageSupportEngine);
       const preferredLanguages =
@@ -2784,7 +2668,7 @@ Your screen is a pipe. Everything you see, hear, and type flows through it. Scre
                 <Mic className="h-4 w-4 text-muted-foreground shrink-0" />
                 <h3 className="text-sm font-medium text-foreground flex items-center gap-1.5">
                   Transcription engine
-                  <HelpTooltip text={ui("Cloud engines send audio to a server for fast, accurate transcription. Offline engines run on your device — fully private but use more CPU/RAM.")} />
+                  <HelpTooltip text={ui("Offline engines run on your device — fully private but use more CPU/RAM. OpenAI Compatible sends audio to your own configured endpoint.")} />
                 </h3>
               </div>
               <div className="flex items-center gap-2">
@@ -2799,13 +2683,6 @@ Your screen is a pipe. Everything you see, hear, and type flows through it. Scre
                     <SelectValue placeholder={ui("Select engine")} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectGroup>
-                      <SelectLabel className="text-[10px] text-muted-foreground/70 normal-case tracking-wider">Cloud</SelectLabel>
-                      <SelectItem value="screenpipe-cloud">
-                        Screenpipe Cloud{hwCapability?.recommendedEngine === "screenpipe-cloud" && " ★"}
-                      </SelectItem>
-                      <SelectItem value="deepgram">Deepgram</SelectItem>
-                    </SelectGroup>
                     <SelectGroup>
                       <SelectLabel className="text-[10px] text-muted-foreground/70 normal-case tracking-wider">Offline</SelectLabel>
                       <SelectItem value="whisper-large-v3-turbo">Whisper Turbo</SelectItem>
@@ -2824,81 +2701,6 @@ Your screen is a pipe. Everything you see, hear, and type flows through it. Scre
                 </Select>
               </div>
             </div>
-            {audioEngineResolution.fallbackReason && (
-              <Alert
-                data-testid="audio-engine-fallback-alert"
-                className="mt-2 ml-[26px] border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100"
-              >
-                <AlertCircle className="h-4 w-4" />
-                <AlertTitle className="text-xs font-semibold">
-                  {getTranscriptionEngineLabel(audioEngineResolution.requested)} is not active
-                </AlertTitle>
-                <AlertDescription className="space-y-2 text-xs">
-                  <p>{getAudioFallbackMessage(audioEngineResolution.fallbackReason)}</p>
-                  <div className="grid gap-1">
-                    <div>
-                      Saved choice:{" "}
-                      <span className="font-medium">
-                        {getTranscriptionEngineLabel(audioEngineResolution.requested)}
-                      </span>
-                    </div>
-                    <div>
-                      Active now:{" "}
-                      <span className="font-medium">
-                        {getTranscriptionEngineLabel(audioEngineResolution.active)}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    {audioEngineResolution.fallbackReason === "notLoggedIn" && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="h-7 px-2 text-xs"
-                        data-testid="audio-engine-fallback-login"
-                        onClick={() => checkLogin(settings.user)}
-                      >
-                        Log in
-                      </Button>
-                    )}
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="h-7 px-2 text-xs"
-                      data-testid="audio-engine-fallback-use-whisper"
-                      onClick={() =>
-                        handleSettingsChange(
-                          { audioTranscriptionEngine: FALLBACK_TRANSCRIPTION_ENGINE },
-                          true
-                        )
-                      }
-                    >
-                      Use Whisper setting
-                    </Button>
-                  </div>
-                </AlertDescription>
-              </Alert>
-            )}
-            {settings.audioTranscriptionEngine === "deepgram" && (
-              <div className="mt-2 ml-[26px] relative">
-                <ValidatedInput
-                  id="deepgramApiKey"
-                  label=""
-                  type={showApiKey ? "text" : "password"}
-                  value={settings.deepgramApiKey || ""}
-                  onChange={handleDeepgramApiKeyChange}
-                  validation={validateDeepgramApiKey}
-                  placeholder={ui("Deepgram API key")}
-                  required={true}
-                  className="pr-8 h-7 text-xs"
-                />
-                <Button type="button" variant="ghost" size="icon" className="absolute right-0 top-0 h-7 w-7" onClick={() => setShowApiKey(!showApiKey)}>
-                  {showApiKey ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
-                </Button>
-              </div>
-            )}
             {(settings.audioTranscriptionEngine === "openai-compatible" || isOpenAICompatibleSetupOpen) && (
               <div className="mt-2 ml-[26px] space-y-2">
                 {isOpenAICompatibleSetupOpen && (
@@ -3386,8 +3188,6 @@ Your screen is a pipe. Everything you see, hear, and type flows through it. Scre
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="selected-engine">Current transcription engine</SelectItem>
-                      <SelectItem value="screenpipe-cloud">Screenpipe cloud live</SelectItem>
-                      <SelectItem value="deepgram-live">Direct Deepgram live</SelectItem>
                     </SelectContent>
                   </Select>
                 )}
@@ -3408,17 +3208,10 @@ Your screen is a pipe. Everything you see, hear, and type flows through it. Scre
               </div>
             </div>
             {(settings.meetingLiveTranscriptionEnabled ?? true) &&
-              (settings.meetingLiveTranscriptionProvider ?? "selected-engine") === "screenpipe-cloud" &&
-              !settings.user?.token && (
-              <p className="mt-2 ml-[26px] text-xs text-muted-foreground">
-                Log in to screenpipe cloud to use the cloud live provider.
-              </p>
-            )}
-            {(settings.meetingLiveTranscriptionEnabled ?? true) &&
               (settings.meetingLiveTranscriptionProvider ?? "selected-engine") === "selected-engine" &&
               settings.audioTranscriptionEngine === "disabled" && (
               <p className="mt-2 ml-[26px] text-xs text-muted-foreground">
-                Pick an audio transcription engine above, or choose a cloud/direct live provider.
+                Pick an audio transcription engine above.
               </p>
             )}
             <div className="mt-2 pt-2 border-t border-border/50 flex items-center justify-between">

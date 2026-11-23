@@ -19,7 +19,6 @@ import {
   useThinkingLevel,
 } from "@/components/thinking-level-selector";
 import { ComposerUtilityMenu } from "@/components/chat/standalone/composer-utility-menu";
-import { ComposerDictationControl } from "@/components/chat/standalone/composer-dictation-control";
 import { UsagePopover } from "@/components/usage/usage-popover";
 import { ComposerWorktreeToggle } from "@/components/chat/standalone/composer-worktree-toggle";
 import type {
@@ -38,7 +37,6 @@ interface ComposerControlsRowProps {
   modelControls: ComposerModelControlsProps;
   codingWorkspace: ComposerCodingWorkspaceProps;
   isStreaming: boolean;
-  dictation?: React.ComponentProps<typeof ComposerDictationControl>;
   sendButton: {
     isStopMode: boolean;
     hasPendingDocs: boolean;
@@ -54,7 +52,6 @@ export function ComposerControlsRow({
   modelControls,
   codingWorkspace,
   isStreaming,
-  dictation,
   sendButton,
 }: ComposerControlsRowProps) {
 
@@ -212,14 +209,6 @@ export function ComposerControlsRow({
         />
       )}
       <UsagePopover sessionId={modelControls.currentQueueSessionId} />
-      {dictation && (
-        <div className="contents" data-composer-priority="secondary">
-          <ComposerDictationControl
-            {...dictation}
-            disabled={dictation.disabled || isStreaming}
-          />
-        </div>
-      )}
       <Button
         type={sendButton.isStopMode ? "button" : "submit"}
         size="icon"

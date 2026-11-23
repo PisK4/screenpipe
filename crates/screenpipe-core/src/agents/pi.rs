@@ -21,14 +21,6 @@ use tracing::{debug, error, info, warn};
 static USER_SKILL_SYNC_LOCK: Mutex<()> = Mutex::new(());
 static PI_SETTINGS_LOCK: Mutex<()> = Mutex::new(());
 
-/// Backend runner accounting only; never infer a tenant from prompts or change auth.
-fn cloud_pipe_headers() -> serde_json::Value {
-    json!({
-        "x-screenpipe-latency": "background",
-        "x-screenpipe-workload": "pipe"
-    })
-}
-
 struct PiPromptInput {
     user_prompt: std::fs::File,
     system_prompt: Option<tempfile::NamedTempFile>,
@@ -112,7 +104,6 @@ pub const PI_NAMESPACE_DIR: &str = "@earendil-works";
 const PI_INSTALL_ARGS: [&str; 3] = ["install", "--force", "--ignore-scripts"];
 const CUSTOM_PROVIDER_USER_AGENT: &str = "screenpipe";
 const GEMINI_OPENAI_BASE_URL: &str = "https://generativelanguage.googleapis.com/v1beta/openai";
-const DEFAULT_CLOUD_MAX_OUTPUT_TOKENS: u64 = 32_000;
 
 /// Apply compatibility settings required by OpenAI-compatible custom endpoints.
 ///
@@ -2730,27 +2721,6 @@ fn write_auth_json(auth_path: &Path, auth: &serde_json::Value) -> Result<()> {
     }
 
     Ok(())
-}
-
-fn remove_screenpipe_auth_from_path(auth_path: &Path) -> Result<()> {
-    if !auth_path.exists() {
-        return Ok(());
-    }
-
-    let content = std::fs::read_to_string(auth_path)?;
-    let mut auth: serde_json::Value = serde_json::from_str(&content).unwrap_or_else(|_| json!({}));
-    let removed = auth
-        .as_object_mut()
-        .map(|obj| obj.remove("screenpipe").is_some())
-        .unwrap_or(false);
-    // Signed-out users keep their BYOK credentials — upgrade those too.
-    let upgraded = upgrade_legacy_pi_credentials(&mut auth);
-
-    if !removed && !upgraded {
-        return Ok(());
-    }
-
-    write_auth_json(auth_path, &auth)
 }
 
 fn stock_bun_is_safe(is_windows: bool, has_avx2: bool) -> bool {

@@ -140,19 +140,4 @@ describe("workflow feedback conversation", () => {
     expect(JSON.stringify(context)).not.toContain("private-image");
     expect(platform.saveFeedback).not.toHaveBeenCalled();
   });
-
-  it("inserts dictation into the draft without sending and removes the control when hidden", async () => {
-    const { platform, props, rerender } = setup();
-    const accessory = ({ onValueChange }: any) => <button type="button" onClick={() => onValueChange("Dictated correction")}>Test microphone</button>;
-    rerender(<WorkflowAssistant {...props} composerAccessory={accessory} />);
-    await openFeedback();
-    fireEvent.click(screen.getByRole("button", { name: "Test microphone" }));
-    expect(screen.getByRole("textbox")).toHaveValue("Dictated correction");
-    expect(platform.ask).toHaveBeenCalledTimes(1);
-    expect(platform.saveFeedback).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Minimize chat" }));
-    expect(screen.queryByText("Test microphone")).not.toBeInTheDocument();
-    rerender(<WorkflowAssistant {...props} active={false} composerAccessory={accessory} />);
-    expect(screen.queryByText("Test microphone")).not.toBeInTheDocument();
-  });
 });

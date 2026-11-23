@@ -18,7 +18,6 @@ use uuid::Uuid;
 use crate::{core::engine::AudioTranscriptionEngine, transcription::engine::TranscriptionEngine};
 
 use super::{
-    deepgram_live,
     events::{
         MeetingAudioFrame, MeetingAudioTap, MeetingLifecycleEvent, MeetingStreamingError,
         MeetingStreamingSessionEnded, MeetingStreamingSessionStarted,
@@ -401,7 +400,7 @@ async fn start_streaming_session(
         emit_session_ended(previous);
     }
 
-    let mut session_config = effective_streaming_config(config, transcription_engine).await;
+    let mut session_config = config.clone();
     // Bias live transcription toward this meeting's calendar attendee names, on
     // top of the user's vocabulary. Granola/Notion lean on exactly this — when
     // you know who's in the room, proper-noun accuracy jumps (measured: name WER
@@ -703,26 +702,14 @@ fn route_frame_to_provider(
 
     if !session.device_senders.contains_key(&key) {
         let (tx, rx) = mpsc::channel(128);
-        // A provider may reconnect several times during one meeting. Deepgram's
-        // timestamps and diarization labels restart from zero each time, so the
-        // stream generation is part of both transcript and speaker identity.
+        // A session may reconnect several times during one meeting; the stream
+        // generation is part of both transcript and speaker identity.
         let stream_id = Uuid::new_v4().simple().to_string();
         match config.provider {
             MeetingStreamingProvider::SelectedEngine => {
                 selected_engine::spawn_selected_engine_stream(
                     config.clone(),
                     transcription_engine.clone(),
-                    session.meeting_id,
-                    stream_id,
-                    frame.device_name.clone(),
-                    frame.device_type.clone(),
-                    rx,
-                );
-                session.device_senders.insert(key.clone(), tx);
-            }
-            MeetingStreamingProvider::ScreenpipeCloud | MeetingStreamingProvider::DeepgramLive => {
-                deepgram_live::spawn_deepgram_live_stream(
-                    config.clone(),
                     session.meeting_id,
                     stream_id,
                     frame.device_name.clone(),
@@ -984,53 +971,6 @@ fn auto_end_reason(session: &ActiveMeetingStream, now: Instant) -> Option<AutoEn
     None
 }
 
-async fn effective_streaming_config(
-    config: &MeetingStreamingConfig,
-    transcription_engine: &Arc<RwLock<Option<TranscriptionEngine>>>,
-) -> MeetingStreamingConfig {
-    if config.provider != MeetingStreamingProvider::SelectedEngine {
-        return config.clone();
-    }
-
-    let engine = transcription_engine.read().await;
-    let Some(TranscriptionEngine::Deepgram {
-        config: background, ..
-    }) = engine.as_ref()
-    else {
-        return config.clone();
-    };
-
-    if background.is_screenpipe_cloud() {
-        let mut cloud_config = config
-            .clone()
-            .with_provider(MeetingStreamingProvider::ScreenpipeCloud);
-        cloud_config.auth_token = (!background.auth_token.trim().is_empty())
-            .then(|| background.auth_token.trim().to_string());
-        if cloud_config.live_transcription_ready() {
-            info!(
-                "meeting streaming: selected-engine resolved to screenpipe-cloud live because the selected transcription engine is screenpipe cloud"
-            );
-            return cloud_config;
-        }
-
-        return config.clone();
-    }
-
-    let mut direct_deepgram_config = config
-        .clone()
-        .with_provider(MeetingStreamingProvider::DeepgramLive);
-    direct_deepgram_config.api_key = (!background.auth_token.trim().is_empty())
-        .then(|| background.auth_token.trim().to_string());
-    if direct_deepgram_config.live_transcription_ready() {
-        info!(
-            "meeting streaming: selected-engine resolved to direct Deepgram live because the selected transcription engine is Deepgram"
-        );
-        return direct_deepgram_config;
-    }
-
-    config.clone()
-}
-
 async fn readiness_error(
     config: &MeetingStreamingConfig,
     transcription_engine: &Arc<RwLock<Option<TranscriptionEngine>>>,
@@ -1046,15 +986,6 @@ async fn readiness_error(
             Some(_) => None,
             None => Some("Selected transcription engine is still loading".to_string()),
         },
-        MeetingStreamingProvider::ScreenpipeCloud if config.live_transcription_ready() => None,
-        MeetingStreamingProvider::ScreenpipeCloud => Some(
-            "Log in to ScreenPipe Cloud to enable live meeting transcription".to_string(),
-        ),
-        MeetingStreamingProvider::DeepgramLive if config.live_transcription_ready() => None,
-        MeetingStreamingProvider::DeepgramLive => Some(
-            "Direct Deepgram live transcription needs a Deepgram API key; ScreenPipe Cloud does not"
-                .to_string(),
-        ),
     }
 }
 
@@ -1131,9 +1062,6 @@ mod tests {
             .iter()
             .any(|row| row.id == -info.audio_chunk_id && row.transcript == info.transcription)));
     }
-
-    use crate::transcription::deepgram::DeepgramTranscriptionConfig;
-    use crate::transcription::stt::OpenAICompatibleConfig;
 
     fn test_session(now: Instant, live: bool) -> ActiveMeetingStream {
         ActiveMeetingStream {
@@ -1351,16 +1279,21 @@ mod tests {
     #[tokio::test]
     async fn live_ready_session_keeps_background_recording_until_transcript_arrives() {
         let audio_tap = test_audio_tap();
-        let transcription_engine = Arc::new(RwLock::new(None));
+        let transcription_engine = Arc::new(RwLock::new(Some(
+            TranscriptionEngine::OpenAICompatible {
+                endpoint: "http://localhost:0".into(),
+                api_key: None,
+                model: "test-model".into(),
+                client: Arc::new(reqwest::Client::new()),
+                languages: vec![],
+                vocabulary: vec![],
+                headers: None,
+                raw_audio: false,
+            },
+        )));
         let mut active = None;
-        let config = MeetingStreamingConfig::from_settings(
-            true,
-            "screenpipe-cloud",
-            Some("cloud-token".to_string()),
-            None,
-            None,
-            None,
-        );
+        let config =
+            MeetingStreamingConfig::from_settings(true, "screenpipe-cloud", None, None);
 
         start_streaming_session(
             &config,
@@ -1383,10 +1316,12 @@ mod tests {
     #[tokio::test]
     async fn live_not_ready_session_keeps_background_recording_enabled() {
         let audio_tap = test_audio_tap();
-        let transcription_engine = Arc::new(RwLock::new(None));
+        // 引擎尚未加载，live 就绪检查必须挡住会话，只保留后台录制。
+        let transcription_engine: Arc<RwLock<Option<TranscriptionEngine>>> =
+            Arc::new(RwLock::new(None));
         let mut active = None;
         let config =
-            MeetingStreamingConfig::from_settings(true, "screenpipe-cloud", None, None, None, None);
+            MeetingStreamingConfig::from_settings(true, "screenpipe-cloud", None, None);
 
         start_streaming_session(
             &config,
@@ -1590,104 +1525,4 @@ mod tests {
         assert!(!audio_tap.background_suppressed());
     }
 
-    #[tokio::test]
-    async fn selected_direct_deepgram_ignores_unrelated_cloud_identity() {
-        let engine = TranscriptionEngine::new(
-            Arc::new(AudioTranscriptionEngine::Deepgram),
-            Some(DeepgramTranscriptionConfig::direct(
-                "personal-key".to_string(),
-            )),
-            None,
-            Vec::new(),
-            Vec::new(),
-        )
-        .await
-        .expect("deepgram engine");
-        let engine_ref = Arc::new(RwLock::new(Some(engine)));
-        let config = MeetingStreamingConfig::from_settings(
-            true,
-            "selected-engine",
-            Some("cloud-token".to_string()),
-            None,
-            None,
-            None,
-        );
-
-        let effective = effective_streaming_config(&config, &engine_ref).await;
-
-        assert_eq!(effective.provider, MeetingStreamingProvider::DeepgramLive);
-        assert_eq!(effective.api_key.as_deref(), Some("personal-key"));
-        assert!(effective.live_transcription_ready());
-        assert_eq!(effective.model.as_deref(), Some("nova-3"));
-        assert!(effective.endpoint.starts_with("wss://"));
-    }
-
-    #[tokio::test]
-    async fn selected_screenpipe_cloud_uses_cloud_live() {
-        let engine = TranscriptionEngine::new(
-            Arc::new(AudioTranscriptionEngine::Deepgram),
-            Some(DeepgramTranscriptionConfig::screenpipe_cloud(
-                "cloud-token".to_string(),
-            )),
-            None,
-            Vec::new(),
-            Vec::new(),
-        )
-        .await
-        .expect("deepgram engine");
-        let engine_ref = Arc::new(RwLock::new(Some(engine)));
-        let config = MeetingStreamingConfig::from_settings(
-            true,
-            "selected-engine",
-            Some("cloud-token".to_string()),
-            None,
-            None,
-            None,
-        );
-
-        let effective = effective_streaming_config(&config, &engine_ref).await;
-
-        assert_eq!(
-            effective.provider,
-            MeetingStreamingProvider::ScreenpipeCloud
-        );
-        assert_eq!(effective.auth_token.as_deref(), Some("cloud-token"));
-        assert!(effective.live_transcription_ready());
-    }
-
-    #[tokio::test]
-    async fn selected_openai_compatible_survives_cloud_identity() {
-        let engine = TranscriptionEngine::new(
-            Arc::new(AudioTranscriptionEngine::OpenAICompatible),
-            None,
-            Some(OpenAICompatibleConfig {
-                endpoint: "http://localhost:8080/v1/audio/transcriptions".to_string(),
-                model: "local-whisper".to_string(),
-                ..Default::default()
-            }),
-            Vec::new(),
-            Vec::new(),
-        )
-        .await
-        .expect("OpenAI-compatible engine");
-        let engine_ref = Arc::new(RwLock::new(Some(engine)));
-        let config = MeetingStreamingConfig::from_settings(
-            true,
-            "selected-engine",
-            Some("cloud-token".to_string()),
-            None,
-            None,
-            None,
-        );
-
-        let effective = effective_streaming_config(&config, &engine_ref).await;
-
-        assert_eq!(effective.provider, MeetingStreamingProvider::SelectedEngine);
-        assert_eq!(effective.auth_token.as_deref(), Some("cloud-token"));
-        assert!(effective.endpoint.is_empty());
-        assert_eq!(
-            effective.model.as_deref(),
-            Some("selected transcription engine")
-        );
-    }
 }

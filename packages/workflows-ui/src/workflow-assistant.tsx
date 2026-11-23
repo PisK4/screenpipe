@@ -5,7 +5,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowUp, Check, ChevronDown, Copy, MessageCircle, Minus, PanelRight, PanelRightClose, Plus, Search, Square, SquarePen, RotateCcw, X, Maximize2 } from "lucide-react";
-import { assistantContextSnapshot, emptyAssistantState, newAssistantConversation, isAssistantLink, type AssistantContext, type AssistantMessage, type AssistantState, type WorkflowsAssistantPlatform, type WorkflowComposerAccessory } from "./assistant";
+import { assistantContextSnapshot, emptyAssistantState, newAssistantConversation, isAssistantLink, type AssistantContext, type AssistantMessage, type AssistantState, type WorkflowsAssistantPlatform } from "./assistant";
 import { ChatMarkdown, ComposerTextArea, ChatJumpToLatest } from "./chat-primitives";
 import { matchesSidebarShortcut, useSidebarShortcuts } from "./sidebar-shortcuts";
 import styles from "./workflow-assistant.module.css";
@@ -30,7 +30,7 @@ export type WorkflowAssistantSession = {
   review?: React.ReactNode;
 };
 
-export function WorkflowAssistant({ session, platform, context, onDockChange, onWidthChange, onOpenChange, onModeChange, headerToggle = false, active = true, composerAccessory, promptRequest, onBusyChange }: {
+export function WorkflowAssistant({ session, platform, context, onDockChange, onWidthChange, onOpenChange, onModeChange, headerToggle = false, active = true, promptRequest, onBusyChange }: {
   platform: WorkflowsAssistantPlatform;
   session?: WorkflowAssistantSession;
   promptRequest?: { id: string; text: string };
@@ -42,7 +42,6 @@ export function WorkflowAssistant({ session, platform, context, onDockChange, on
   onModeChange?: (mode: AssistantState["mode"]) => void;
   headerToggle?: boolean;
   active?: boolean;
-  composerAccessory?: WorkflowComposerAccessory;
 }) {
   const ui = useGT();
   const shortcuts = useSidebarShortcuts();
@@ -452,10 +451,6 @@ export function WorkflowAssistant({ session, platform, context, onDockChange, on
             ...current, conversations: current.conversations.map((item) => item.id === current.activeId ? { ...item, draft: event.target.value } : item),
           }))} onSend={() => void send(conversation.draft)} />
         <div className={styles.composerFooter}>
-          {open && active && composerAccessory?.({ inputValue: conversation.draft, inputRef: input,
-            onValueChange: value => session ? session.setDraft(value) : update(current => ({ ...current, conversations: current.conversations.map(item => item.id === current.activeId ? { ...item, draft: value } : item) })),
-            disabled: !loaded || busy, sessionId: conversation.id,
-          })}
           {busy ? <button type="button" className={styles.send} aria-label={ui("Stop answer")} title={ui("Stop answer")} onClick={() => session ? session.stop() : controller.current?.abort()}><Square size={12} fill="currentColor" /></button>
             : <button className={styles.send} type="submit" aria-label={feedbackContext ? ui("Send feedback") : ui("Send message")} title={ui("Send (Enter)")} disabled={!loaded || !conversation.draft.trim()}><ArrowUp size={18} /></button>}
         </div>

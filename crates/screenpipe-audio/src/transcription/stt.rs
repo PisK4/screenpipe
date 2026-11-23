@@ -9,8 +9,6 @@ use crate::speaker::embedding::EmbeddingExtractor;
 use crate::speaker::embedding_manager::EmbeddingManager;
 use crate::speaker::prepare_segments;
 use crate::speaker::segment::SpeechSegment;
-use crate::transcription::deepgram::batch::transcribe_with_deepgram;
-use crate::transcription::deepgram::DeepgramTranscriptionConfig;
 use crate::transcription::engine::TranscriptionSession;
 use crate::transcription::openai_compatible::batch::transcribe_with_openai_compatible;
 use crate::transcription::whisper::batch::process_with_whisper;
@@ -116,7 +114,6 @@ pub async fn stt_sync(
     sample_rate: u32,
     device: &str,
     audio_transcription_engine: Arc<AudioTranscriptionEngine>,
-    deepgram_config: Option<DeepgramTranscriptionConfig>,
     openai_compatible_config: Option<OpenAICompatibleConfig>,
     languages: Vec<Language>,
     whisper_state: &mut WhisperState,
@@ -132,7 +129,6 @@ pub async fn stt_sync(
         sample_rate,
         &device,
         audio_transcription_engine,
-        deepgram_config,
         openai_compatible_config,
         languages,
         whisper_state,
@@ -148,7 +144,6 @@ pub async fn stt(
     sample_rate: u32,
     device: &str,
     audio_transcription_engine: Arc<AudioTranscriptionEngine>,
-    deepgram_config: Option<DeepgramTranscriptionConfig>,
     openai_compatible_config: Option<OpenAICompatibleConfig>,
     languages: Vec<Language>,
     whisper_state: &mut WhisperState,
@@ -159,46 +154,6 @@ pub async fn stt(
         == AudioTranscriptionEngine::Disabled
     {
         Ok(String::new())
-    } else if audio_transcription_engine == AudioTranscriptionEngine::Deepgram.into() {
-        // Deepgram is a paid API — skip if audio is near-silence to avoid burning costs.
-        // Empirical RMS values from real captures (see audio_manager/manager.rs):
-        //   output silence = 0.0, output audio playing = 0.0028, loud output = 0.06
-        //   input silence ≈ 0.0, input speech ≈ 0.05+
-        // 0.002 is above electrical hum but below any real audio content.
-        let rms = (audio.iter().map(|s| s * s).sum::<f32>() / audio.len() as f32).sqrt();
-        if rms < 0.002 {
-            tracing::debug!(
-                "device: {}, skipping deepgram — audio RMS {:.6} below silence threshold",
-                device,
-                rms
-            );
-            Ok(String::new())
-        } else {
-            let config = deepgram_config
-                .filter(DeepgramTranscriptionConfig::is_ready)
-                .ok_or_else(|| anyhow::anyhow!("Deepgram transcription config is missing"))?;
-
-            match transcribe_with_deepgram(
-                &config,
-                audio,
-                device,
-                sample_rate,
-                languages.clone(),
-                vocabulary,
-            )
-            .await
-            {
-                Ok(transcription) => Ok(transcription),
-                Err(e) => {
-                    error!(
-                        "device: {}, deepgram transcription failed, falling back to Whisper: {:?}",
-                        device, e
-                    );
-                    // Fallback to Whisper
-                    process_with_whisper(audio, languages.clone(), whisper_state, vocabulary).await
-                }
-            }
-        }
     } else if *audio_transcription_engine == AudioTranscriptionEngine::Qwen3Asr
         || *audio_transcription_engine == AudioTranscriptionEngine::Parakeet
     {

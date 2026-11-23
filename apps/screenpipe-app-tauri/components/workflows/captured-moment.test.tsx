@@ -8,7 +8,6 @@ import { desktopWorkflowsPlatform } from "@/lib/workflows/desktop-platform";
 import { invoke } from "@tauri-apps/api/core";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
-vi.mock("@/lib/workflows/questionnaire-voice", () => ({ desktopQuestionnaireVoice: {} }));
 vi.mock("@/lib/workflows/model-choice", () => ({ workflowModelPreference: {} }));
 vi.mock("@/lib/workflows/guides", () => ({ desktopGuides: {} }));
 vi.mock("@/lib/workflows/assistant", () => ({ desktopAssistant: {} }));

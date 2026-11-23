@@ -63,9 +63,8 @@ mod tests {
         for i in 0..5 {
             db.insert_meeting_transcript_segment(
                 meeting_id,
-                "screenpipe-cloud",
-                Some("nova-3"),
-                &format!("deepgram:0:{}", i * 1000),
+                "selected-engine",                Some("nova-3"),
+                &format!("selected-engine:0:{}", i * 1000),
                 "AirPods",
                 "input",
                 None,
@@ -90,8 +89,7 @@ mod tests {
             out_chunk,
             "a question from the audience",
             0,
-            "deepgram",
-            &output_device(),
+            "selected-engine",            &output_device(),
             None,
             None,
             None,
@@ -113,8 +111,7 @@ mod tests {
             in_chunk,
             "me talking part 2",
             0,
-            "deepgram",
-            &input_device(),
+            "selected-engine",            &input_device(),
             None,
             None,
             None,
@@ -178,8 +175,7 @@ mod tests {
         .unwrap();
         db.insert_meeting_transcript_segment(
             meeting_id,
-            "screenpipe-cloud",
-            Some("nova-3"),
+            "selected-engine",            Some("nova-3"),
             "live:1",
             live_device,
             "input",

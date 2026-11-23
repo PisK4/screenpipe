@@ -424,8 +424,7 @@ mod speaker_reassignment_tests {
         let segment_id = db
             .insert_meeting_transcript_segment(
                 meeting_id,
-                "deepgram",
-                None,
+                "selected-engine",                None,
                 "item-1",
                 "MacBook Pro Speakers",
                 "output",
@@ -487,8 +486,7 @@ mod speaker_reassignment_tests {
     ) {
         db.insert_meeting_transcript_segment(
             meeting_id,
-            "deepgram",
-            None,
+            "selected-engine",            None,
             &format!("item-{}-{}", chunk_id, text.replace(' ', "-")),
             "MacBook Pro Speakers",
             "output",
@@ -772,8 +770,7 @@ mod speaker_reassignment_tests {
         let segment_id = db
             .insert_meeting_transcript_segment(
                 meeting_id,
-                "deepgram",
-                None,
+                "selected-engine",                None,
                 "item-twin",
                 "MacBook Pro Speakers",
                 "output",
@@ -825,8 +822,7 @@ mod speaker_reassignment_tests {
         let segment_id = db
             .insert_meeting_transcript_segment(
                 meeting_id,
-                "deepgram",
-                None,
+                "selected-engine",                None,
                 "item-undo",
                 "MacBook Pro Speakers",
                 "output",
@@ -921,8 +917,7 @@ mod speaker_reassignment_tests {
         let segment_id = db
             .insert_meeting_transcript_segment(
                 meeting_id,
-                "deepgram",
-                None,
+                "selected-engine",                None,
                 "item-merge",
                 "MacBook Pro Speakers",
                 "output",
@@ -967,8 +962,7 @@ mod speaker_reassignment_tests {
         let segment_id = db
             .insert_meeting_transcript_segment(
                 meeting_id,
-                "deepgram",
-                None,
+                "selected-engine",                None,
                 "item-stranded",
                 "MacBook Pro Speakers",
                 "output",

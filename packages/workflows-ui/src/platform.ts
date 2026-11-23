@@ -38,8 +38,6 @@ export type WorkflowAnalysisJob = {
 };
 
 export type WorkflowsPlatform = {
-  /** Save reviewed answers through the existing revision-checked correction writer. */
-  questionnaireVoice?: import("./questionnaire-voice").QuestionnaireVoice;
   saveWorkflowAnswers?: (workflow: WorkflowMap, correction: string) => Promise<WorkflowMap>;
   saveWorkflowEdits?: (draft: import("./workflow-edits").WorkflowEdit) => Promise<WorkflowMap>;
   modelPreference?: import("./model-choice").WorkflowModelPreference;
@@ -175,7 +173,6 @@ export type WorkflowsAppProps = {
   navigationBrand?: import("react").ReactNode;
   /** Data-source selection stays in the toolbar when navigation is collapsed. */
   sourceControl?: import("react").ReactNode;
-  composerAccessory?: import("./assistant").WorkflowComposerAccessory;
   /** Open the host sharing review; clicking must not send the workflow. */
   onShareDocument?: (document: import("./document-actions").LibraryShareDocument) => void;
   onShareWorkflow?: (workflow: WorkflowMap) => void;

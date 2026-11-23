@@ -704,12 +704,6 @@ fn existing_chat_executor_config(config: &PipeConfig) -> Option<serde_json::Valu
         .map(|destination| serde_json::json!({ "chat_id": destination.chat_id }))
 }
 
-struct CloudAgentRunSettings {
-    model: String,
-    provider: String,
-    executor_config: serde_json::Value,
-}
-
 /// Cross-provider reasoning effort exposed by Pipes.
 ///
 /// Keep this deliberately smaller than Pi's full thinking-level vocabulary:

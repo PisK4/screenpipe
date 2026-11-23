@@ -6,7 +6,6 @@ use std::sync::Arc;
 
 use crate::core::device::AudioDevice;
 
-pub mod deepgram;
 pub mod diarization;
 pub mod engine;
 pub mod openai_compatible;
@@ -28,6 +27,14 @@ pub struct AudioInput {
     /// Epoch seconds when the audio was captured (not when it was processed).
     /// Used to ensure correct timestamps in batch/deferred transcription mode.
     pub capture_timestamp: u64,
+}
+
+/// Host of an endpoint URL for log lines; unparsable input stays identifiable.
+pub fn transcription_endpoint_host_for_log(endpoint: &str) -> String {
+    url::Url::parse(endpoint.trim())
+        .ok()
+        .and_then(|u| u.host_str().map(str::to_string))
+        .unwrap_or_else(|| "unparsed-url".into())
 }
 
 /// A custom vocabulary entry for transcription biasing/correction.

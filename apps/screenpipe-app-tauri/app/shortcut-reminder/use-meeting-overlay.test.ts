@@ -92,14 +92,14 @@ describe("meeting overlay stream reducer", () => {
       type: "status",
       data: { active: true, activeMeetingId: 42 },
     });
-    // Deepgram namespaces `start` per connection, so both devices mint this id.
+    // Capture-time ids namespace `start` per connection, so both devices mint this id.
     const speaker = reduceMeetingOverlayMessage(active, {
       type: "final",
-      data: item("deepgram:0:1500", "the remote participant speaking", true),
+      data: item("selected-engine:0:1500", "the remote participant speaking", true),
     });
     const both = reduceMeetingOverlayMessage(speaker, {
       type: "final",
-      data: micItem("deepgram:0:1500", "and now i answer them directly"),
+      data: micItem("selected-engine:0:1500", "and now i answer them directly"),
     });
 
     expect(both.items.map((entry) => entry.text)).toEqual([

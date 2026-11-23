@@ -508,8 +508,7 @@ mod tests {
 
         db.insert_meeting_transcript_segment(
             meeting_id,
-            "deepgram-live",
-            Some("nova-3"),
+            "selected-engine",            Some("nova-3"),
             "live-search-item-1",
             "test-mic",
             "input",
@@ -599,7 +598,7 @@ mod tests {
         sqlx::query(
             "INSERT INTO meeting_transcript_segments \
              (meeting_id, provider, model, item_id, device_name, device_type, speaker_name, transcript, captured_at) \
-             VALUES (?1, 'deepgram-live', 'nova-3', 'later-local-offset', 'test-mic', 'input', 'me', 'local offset later', ?2)",
+             VALUES (?1, 'selected-engine', 'nova-3', 'later-local-offset', 'test-mic', 'input', 'me', 'local offset later', ?2)",
         )
         .bind(meeting_id)
         .bind("2026-05-14T11:01:00-07:00")
@@ -610,7 +609,7 @@ mod tests {
         sqlx::query(
             "INSERT INTO meeting_transcript_segments \
              (meeting_id, provider, model, item_id, device_name, device_type, speaker_name, transcript, captured_at) \
-             VALUES (?1, 'deepgram-live', 'nova-3', 'earlier-utc', 'test-mic', 'input', 'me', 'utc earlier', ?2)",
+             VALUES (?1, 'selected-engine', 'nova-3', 'earlier-utc', 'test-mic', 'input', 'me', 'utc earlier', ?2)",
         )
         .bind(meeting_id)
         .bind("2026-05-14T18:00:30Z")

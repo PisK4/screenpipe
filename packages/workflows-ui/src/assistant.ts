@@ -81,12 +81,3 @@ export function assistantContextSnapshot(context: AssistantContext): AssistantCo
   return JSON.parse(JSON.stringify(context, (key, value) =>
     ["dataUrl", "filePath", "screenshot", "screenshots"].includes(key) ? undefined : value));
 }
-
-export type WorkflowComposerAccessoryProps = {
-  inputValue: string;
-  inputRef: import("react").RefObject<HTMLTextAreaElement>;
-  onValueChange: (value: string) => void;
-  disabled: boolean;
-  sessionId: string;
-};
-export type WorkflowComposerAccessory = (props: WorkflowComposerAccessoryProps) => import("react").ReactNode;

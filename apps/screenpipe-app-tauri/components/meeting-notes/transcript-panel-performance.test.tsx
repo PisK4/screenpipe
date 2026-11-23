@@ -151,7 +151,7 @@ describe("SpeakerParagraph render isolation", () => {
   it("keeps one moving realtime partial and retires it on finalization", () => {
     const firstDelta = {
       meeting_id: 1,
-      provider: "deepgram",
+      provider: "selected-engine",
       item_id: "partial-1",
       device_name: "System Audio",
       device_type: "output",
@@ -177,7 +177,7 @@ describe("SpeakerParagraph render isolation", () => {
 
     const finalized = applyLiveFinal(moved, {
       meeting_id: 1,
-      provider: "deepgram",
+      provider: "selected-engine",
       item_id: "final-1",
       device_name: "System Audio",
       device_type: "output",
@@ -229,12 +229,12 @@ describe("SpeakerParagraph render isolation", () => {
   it("preserves live provider labels and scopes them to the audio stream", () => {
     const remote = liveBlockToSpeakerBlock(
       {
-        key: "output:deepgram:0",
-        itemId: "deepgram:0",
+        key: "output:selected-engine:0",
+        itemId: "selected-engine:0",
         deviceName: "System Audio",
         deviceType: "output",
         speakerName: "speaker 2",
-        provider: "deepgram",
+        provider: "selected-engine",
         text: "remote participant",
         capturedAt: "2026-07-29T19:00:00.000Z",
         final: true,
@@ -243,12 +243,12 @@ describe("SpeakerParagraph render isolation", () => {
     );
     const nearby = liveBlockToSpeakerBlock(
       {
-        key: "input:deepgram:0",
-        itemId: "deepgram:0",
+        key: "input:selected-engine:0",
+        itemId: "selected-engine:0",
         deviceName: "Built-in Mic",
         deviceType: "input",
         speakerName: "speaker 2",
-        provider: "deepgram",
+        provider: "selected-engine",
         text: "nearby participant",
         capturedAt: "2026-07-29T19:00:01.000Z",
         final: true,
@@ -274,7 +274,7 @@ describe("SpeakerParagraph render isolation", () => {
           deviceType: "output",
           sessionSpeakerId,
           speakerName: "speaker 1",
-          provider: "deepgram",
+          provider: "selected-engine",
           text: "a provider-labelled turn",
           capturedAt,
           final: true,
@@ -315,12 +315,12 @@ describe("SpeakerParagraph render isolation", () => {
       ...overrides,
     });
     const liveFinal = {
-      key: "Built-in Mic:input:deepgram:0",
-      itemId: "deepgram:0",
+      key: "Built-in Mic:input:selected-engine:0",
+      itemId: "selected-engine:0",
       deviceName: "Built-in Mic",
       deviceType: "input",
       speakerName: "speaker 1",
-      provider: "deepgram",
+      provider: "selected-engine",
       text: "authoritative live words",
       capturedAt: "2026-07-29T19:00:00.000Z",
       final: true,
@@ -354,7 +354,7 @@ describe("SpeakerParagraph render isolation", () => {
       deviceName: "System Audio",
       deviceType: "output",
       speakerName: "speaker 1",
-      provider: "deepgram",
+      provider: "selected-engine",
       text,
       capturedAt: "2026-07-29T19:00:00.000Z",
       final: true,
@@ -395,7 +395,7 @@ describe("SpeakerParagraph render isolation", () => {
       deviceName: "Built-in Mic",
       deviceType: "input",
       speakerName: "speaker 3",
-      provider: "deepgram",
+      provider: "selected-engine",
       text: "your mind?",
       capturedAt: "2026-07-29T19:00:13.000Z",
       final: true,

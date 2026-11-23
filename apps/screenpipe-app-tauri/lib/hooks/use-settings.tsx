@@ -342,7 +342,7 @@ export type Settings = SettingsStore & {
 	/** Live notes for manually-started meetings. Separate from background 24/7 transcription. */
 	meetingLiveTranscriptionEnabled?: boolean;
 	/** Provider for manually-started live notes. Defaults to the selected transcription engine. */
-	meetingLiveTranscriptionProvider?: "selected-engine" | "screenpipe-cloud" | "disabled" | "deepgram-live";
+	meetingLiveTranscriptionProvider?: "selected-engine" | "disabled";
 	/** When true, the user's typed text (and edited files) captured during a meeting is auto-appended to the meeting note when the meeting stops. Default true. */
 	appendTypedTextToMeetingNote?: boolean;
 	/** User's name for speaker identification — input device audio will be labeled with this name */
@@ -376,7 +376,7 @@ export type Settings = SettingsStore & {
 	cloudMediaAnalysisEnabled?: boolean;
 	/** Filter music-dominant audio before transcription (reduces Spotify/YouTube music noise) */
 	filterMusic?: boolean;
-	/** Maximum batch transcription duration in seconds (0 = engine default: Deepgram 5000s, OpenAI 3000s, Whisper 600s) */
+	/** Maximum batch transcription duration in seconds (0 = engine default: OpenAI 3000s, Whisper 600s) */
 	batchMaxDurationSecs?: number;
 	/** User's power mode preference — persisted so it survives app restarts */
 	powerMode?: "auto" | "performance" | "battery_saver";
@@ -634,7 +634,6 @@ let DEFAULT_SETTINGS: Settings = {
 			chatDefaultAgentId: "local-ai",
 			aiConnections: [],
 			userGoalCategory: DEFAULT_USER_GOAL_CATEGORY,
-			deepgramApiKey: "",
 			isLoading: false,
 			userId: "",
 			analyticsId: "",

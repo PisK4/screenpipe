@@ -180,7 +180,6 @@ async fn run_model(
     let engine = TranscriptionEngine::new(
         Arc::new(spec.engine.clone()),
         None,
-        None,
         Vec::new(),
         Vec::new(),
     )

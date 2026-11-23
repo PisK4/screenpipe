@@ -6,7 +6,6 @@ use std::fmt;
 
 #[derive(Clone, Debug, PartialEq, Default)]
 pub enum AudioTranscriptionEngine {
-    Deepgram,
     WhisperTiny,
     WhisperTinyQuantized,
     #[default]
@@ -31,7 +30,7 @@ impl AudioTranscriptionEngine {
     pub fn requires_avx2(&self) -> bool {
         match self {
             Self::Qwen3Asr => !cfg!(target_os = "windows"),
-            Self::Deepgram | Self::OpenAICompatible | Self::Disabled => false,
+            Self::OpenAICompatible | Self::Disabled => false,
             Self::Parakeet | Self::ParakeetMlx => false, // ONNX Runtime: runtime CPU dispatch
             _ => true,                                   // all Whisper variants (ggml)
         }
@@ -42,7 +41,8 @@ impl std::str::FromStr for AudioTranscriptionEngine {
     type Err = String;
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         match s {
-            "deepgram" | "screenpipe-cloud" => Ok(Self::Deepgram),
+            // 已退役的云引擎值宽读落本地默认，不让旧配置阻塞录制。
+            "deepgram" | "screenpipe-cloud" => Ok(Self::default()),
             "whisper-tiny" => Ok(Self::WhisperTiny),
             "whisper-tiny-quantized" => Ok(Self::WhisperTinyQuantized),
             "whisper-large" => Ok(Self::WhisperLargeV3),
@@ -62,7 +62,6 @@ impl std::str::FromStr for AudioTranscriptionEngine {
 impl fmt::Display for AudioTranscriptionEngine {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            AudioTranscriptionEngine::Deepgram => write!(f, "Deepgram"),
             AudioTranscriptionEngine::WhisperTiny => write!(f, "WhisperTiny"),
             AudioTranscriptionEngine::WhisperTinyQuantized => write!(f, "WhisperTinyQuantized"),
             AudioTranscriptionEngine::WhisperLargeV3 => write!(f, "WhisperLargeV3"),
@@ -87,16 +86,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn from_str_deepgram() {
+    fn from_str_retired_cloud_values_fall_back_to_default() {
         assert_eq!(
             "deepgram".parse::<AudioTranscriptionEngine>().unwrap(),
-            AudioTranscriptionEngine::Deepgram
+            AudioTranscriptionEngine::default()
         );
         assert_eq!(
             "screenpipe-cloud"
                 .parse::<AudioTranscriptionEngine>()
                 .unwrap(),
-            AudioTranscriptionEngine::Deepgram
+            AudioTranscriptionEngine::default()
         );
     }
 
@@ -181,7 +180,6 @@ mod tests {
         );
         assert!(!AudioTranscriptionEngine::Parakeet.requires_avx2());
         assert!(!AudioTranscriptionEngine::ParakeetMlx.requires_avx2());
-        assert!(!AudioTranscriptionEngine::Deepgram.requires_avx2());
         assert!(!AudioTranscriptionEngine::OpenAICompatible.requires_avx2());
         assert!(!AudioTranscriptionEngine::Disabled.requires_avx2());
     }

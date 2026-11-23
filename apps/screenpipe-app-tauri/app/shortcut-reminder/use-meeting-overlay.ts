@@ -58,7 +58,7 @@ export const EMPTY_MEETING_OVERLAY_STATE: MeetingOverlayState = {
 };
 
 /// Providers namespace `item_id` per connection, not per device, so the mic and
-/// system-audio streams routinely mint the same id (`deepgram:0:1500`). Keying
+/// capture-time streams routinely mint the same id (`selected-engine:0:1500`). Keying
 /// on `itemId` alone lets one stream overwrite the other, so include the device.
 function transcriptItemKey(item: MeetingOverlayTranscriptItem): string {
   return `${item.deviceName}:${item.deviceType}:${item.itemId}`;

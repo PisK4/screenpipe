@@ -126,13 +126,6 @@ pub(crate) struct PendingChunkTranscription {
 /// Audio is encoded as MP3 (64 kbps mono 16 kHz) before upload, so durations
 /// are bounded by the compressed size, not raw WAV.
 ///
-/// - Deepgram via Cloudflare: cap at 480 s (8 min). Bounded by Deepgram's own
-///   10-minute hard ceiling — requests exceeding it return 504 Gateway Timeout
-///   on Nova models (https://github.com/orgs/deepgram/discussions/585). Bigger
-///   batches also blow past our worker's AbortSignal because Deepgram's
-///   documented minimum latency isn't sub-20s. Diarization quality plateaus
-///   above ~3 min audio per Deepgram's docs, so 8 min keeps the quality win
-///   without flirting with the 10-min cliff.
 /// - OpenAI-compatible: user-configurable (unknown engine speed and gateway limits),
 ///   default 120 s (2 min). Upload size alone does not bound processing time.
 /// - Parakeet: ONNX int8 encoder handles up to ~52s but quality degrades past 30s.
@@ -145,7 +138,6 @@ pub fn max_batch_duration_secs(
     user_override: Option<u64>,
 ) -> u64 {
     match engine {
-        AudioTranscriptionEngine::Deepgram => 480,
         AudioTranscriptionEngine::OpenAICompatible => {
             user_override.filter(|&v| v > 0).unwrap_or(120)
         }
@@ -476,8 +468,8 @@ pub async fn reconcile_untranscribed(
         };
 
         // Transcribe the concatenated audio in one shot using session.
-        // Providers like Deepgram can return diarization turns alongside text;
-        // local ASR engines return plain text and use the local diarization path.
+        // Remote providers can return diarization turns alongside text; local
+        // ASR engines return plain text and use the local diarization path.
         let transcription_output = match session
             .transcribe_detailed(&combined_samples, sample_rate, &device_name)
             .await
@@ -593,7 +585,7 @@ pub async fn reconcile_untranscribed(
         }
 
         // Extract local diarization for ASR engines that do not return provider
-        // speaker turns. Deepgram already provides word-level speaker labels.
+        // speaker turns. Remote journals may already carry word-level labels.
         let mut speaker_id = None;
         let mut diarization_segments = transcription_output.diarization_segments;
         if diarization_segments.is_empty() {
@@ -1888,11 +1880,11 @@ mod tests {
     #[test]
     fn account_standing_errors_are_recognized_and_transient_errors_are_not() {
         let denied = anyhow::anyhow!(
-            "Deepgram API error (HTTP 403 Forbidden): {{\"error\":\"{{\\\"error\\\":\\\"account_not_in_good_standing\\\",\\\"message\\\":\\\"This screenpipe account is not in good standing.\\\"}}\"}}"
+            "API error (status 403 Forbidden): {{\"error\":\"{{\\\"error\\\":\\\"account_not_in_good_standing\\\",\\\"message\\\":\\\"This account is not in good standing.\\\"}}\"}}"
         );
         assert!(is_account_standing_error(&denied));
         assert!(!is_account_standing_error(&anyhow::anyhow!(
-            "Deepgram API error (HTTP 429 Too Many Requests): slow down"
+            "API error (status 429 Too Many Requests): slow down"
         )));
         assert!(!is_account_standing_error(&anyhow::anyhow!(
             "connection reset by peer"
@@ -2399,13 +2391,13 @@ mod tests {
         PendingTranscription {
             audio_chunk_id: 1,
             transcription: "hello there yes".to_string(),
-            engine: "deepgram".to_string(),
+            engine: "remote".to_string(),
             device: "Display".to_string(),
             is_input: false,
             timestamp: chrono::Utc::now(),
             duration_secs: 3.0,
             speaker_id: Some(42),
-            diarization_provider: Some("deepgram".to_string()),
+            diarization_provider: Some("remote".to_string()),
             diarization_segments,
             secondary_chunk_ids: Vec::new(),
             file_path: "/tmp/audio.mp4".to_string(),
@@ -2422,7 +2414,6 @@ mod tests {
             .with_max_level(tracing::Level::WARN)
             .with_test_writer()
             .try_init();
-        use crate::transcription::deepgram::DeepgramTranscriptionConfig;
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
         let tmp = tempfile::tempdir().unwrap();
@@ -2498,26 +2489,27 @@ mod tests {
                     }
                 }
                 server_calls.fetch_add(1, Ordering::SeqCst);
-                let body = r#"{"results":{"channels":[{"alternatives":[{"transcript":"synthetic test audio"}]}]}}"#;
+                let body = r#"{"text":"synthetic test audio"}"#;
                 let response = format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}", body.len(), body);
                 stream.write_all(response.as_bytes()).await.unwrap();
             }
         });
-        let engine = TranscriptionEngine::Deepgram {
-            config: DeepgramTranscriptionConfig {
-                endpoint,
-                auth_token: "test".into(),
-                auth_header_prefix: "Token",
-            },
+        let engine = TranscriptionEngine::OpenAICompatible {
+            endpoint,
+            api_key: Some("test".into()),
+            model: "test-model".into(),
+            client: Arc::new(reqwest::Client::new()),
             languages: vec![],
             vocabulary: vec![],
+            headers: None,
+            raw_audio: false,
         };
         let sweep = || {
             reconcile_untranscribed(
                 &db,
                 &engine,
                 None,
-                Arc::new(AudioTranscriptionEngine::Deepgram),
+                Arc::new(AudioTranscriptionEngine::OpenAICompatible),
                 None,
                 Some(tmp.path()),
                 None,
@@ -2656,7 +2648,7 @@ mod tests {
     }
 
     #[test]
-    fn deepgram_background_turns_become_transcript_rows_without_durable_speaker() {
+    fn provider_background_turns_become_transcript_rows_without_durable_speaker() {
         let pending = pending_with_diarization(vec![
             TranscriptionDiarizationSegment {
                 provider_speaker_label: "SPEAKER_00".to_string(),
@@ -2688,7 +2680,7 @@ mod tests {
     }
 
     #[test]
-    fn single_deepgram_background_turn_can_keep_clean_batch_speaker_id() {
+    fn single_provider_background_turn_can_keep_clean_batch_speaker_id() {
         let pending = pending_with_diarization(vec![TranscriptionDiarizationSegment {
             provider_speaker_label: "SPEAKER_00".to_string(),
             speaker_id: None,
@@ -2851,10 +2843,6 @@ mod tests {
             assert!(batches.iter().all(|batch| batch.len() <= expected_chunks));
             assert_eq!(batches.iter().map(Vec::len).sum::<usize>(), chunks.len());
         }
-        assert_eq!(
-            max_batch_duration_secs(&AudioTranscriptionEngine::Deepgram, Some(60)),
-            480
-        );
         assert_eq!(
             max_batch_duration_secs(&AudioTranscriptionEngine::Parakeet, Some(60)),
             45

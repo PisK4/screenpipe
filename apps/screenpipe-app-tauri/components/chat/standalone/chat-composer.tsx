@@ -18,7 +18,6 @@ import { getComposerPrimaryAction } from "@/lib/chat-queue-controls";
 const CHAT_RAIL_CLASS = "max-w-4xl mx-auto w-full";
 
 export function ChatComposer({
-  dictationEnabled = true,
   prefill,
   suggestions,
   attachments,
@@ -100,14 +99,6 @@ export function ChatComposer({
             modelControls={modelControls}
             codingWorkspace={codingWorkspace}
             isStreaming={input.isLoading || input.isStreaming}
-            dictation={{
-              inputValue: input.value,
-              inputRef: input.inputRef,
-              onValueChange: input.onValueChange,
-              disabled: !input.canChat || !dictationEnabled,
-              sessionId: modelControls.currentQueueSessionId,
-              isMac: queue.isMac,
-            }}
             sendButton={{
               isStopMode,
               hasPendingDocs,

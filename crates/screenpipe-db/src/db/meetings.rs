@@ -1294,9 +1294,10 @@ impl DatabaseManager {
                     mts.speaker_id AS speaker_id,
                     mts.session_speaker_id AS session_speaker_id,
                     -- Prefer the resolved global speaker's name, then preserve
-                    -- Deepgram's stream-local label until voice backfill gives it
-                    -- a durable identity. A mic is a capture source, not proof
-                    -- that every voice on it belongs to the local user.
+                    -- the capture-time stream-local label until voice backfill
+                    -- gives it a durable identity. A mic is a capture source,
+                    -- not proof that every voice on it belongs to the local
+                    -- user.
                     COALESCE(NULLIF(s.name, ''), mts.speaker_name) AS speaker_name,
                     mts.transcript,
                     mts.captured_at,

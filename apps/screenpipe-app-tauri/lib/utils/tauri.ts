@@ -3385,7 +3385,7 @@ disableAudio: boolean;
 /**
  * Audio transcription engine identifier.
  * Values: "whisper-large-v3-turbo", "whisper-large-v3-turbo-quantized",
- * "deepgram", "screenpipe-cloud", etc.
+ * "parakeet", "qwen3-asr", "openai-compatible", etc.
  */
 audioTranscriptionEngine: string;
 /**
@@ -3479,12 +3479,6 @@ aecMode?: AecMode;
  * Stored as i32 to match existing store.bin schema (cast to u64 by engine).
  */
 audioChunkDuration: number;
-/**
- * Deepgram API key for cloud transcription.
- * Empty string or "default" means not configured.
- * Kept as String (not Option) to match existing store.bin schema.
- */
-deepgramApiKey: string;
 /**
  * Filter music-dominant audio before transcription using spectral analysis.
  */

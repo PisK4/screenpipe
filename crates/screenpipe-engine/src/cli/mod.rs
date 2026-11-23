@@ -29,7 +29,7 @@ pub mod vision;
 
 use clap::parser::ValueSource;
 use clap::{ArgAction, ArgMatches, ValueEnum};
-use clap::{Args, Parser, Subcommand, ValueHint};
+use clap::{Parser, Subcommand, ValueHint};
 use screenpipe_audio::{
     audio_manager::builder::TranscriptionMode,
     core::engine::AudioTranscriptionEngine as CoreAudioTranscriptionEngine,
@@ -53,8 +53,6 @@ fn parse_domain_rule(value: &str) -> Result<DomainRule, String> {
 
 #[derive(Clone, Debug, ValueEnum, PartialEq)]
 pub enum CliAudioTranscriptionEngine {
-    #[clap(name = "deepgram")]
-    Deepgram,
     #[clap(name = "whisper-tiny")]
     WhisperTiny,
     #[clap(name = "whisper-tiny-quantized")]
@@ -89,7 +87,6 @@ fn default_audio_engine() -> CliAudioTranscriptionEngine {
 
 fn cli_engine_to_str(engine: &CliAudioTranscriptionEngine) -> &'static str {
     match engine {
-        CliAudioTranscriptionEngine::Deepgram => "deepgram",
         CliAudioTranscriptionEngine::WhisperTiny => "whisper-tiny",
         CliAudioTranscriptionEngine::WhisperTinyQuantized => "whisper-tiny-quantized",
         CliAudioTranscriptionEngine::WhisperLargeV3 => "whisper-large",
@@ -108,7 +105,6 @@ fn cli_engine_to_str(engine: &CliAudioTranscriptionEngine) -> &'static str {
 impl From<CliAudioTranscriptionEngine> for CoreAudioTranscriptionEngine {
     fn from(cli_engine: CliAudioTranscriptionEngine) -> Self {
         match cli_engine {
-            CliAudioTranscriptionEngine::Deepgram => CoreAudioTranscriptionEngine::Deepgram,
             CliAudioTranscriptionEngine::WhisperTiny => CoreAudioTranscriptionEngine::WhisperTiny,
             CliAudioTranscriptionEngine::WhisperTinyQuantized => {
                 CoreAudioTranscriptionEngine::WhisperTinyQuantized
@@ -681,10 +677,6 @@ pub struct RecordArgs {
     #[arg(long)]
     pub ignored_meeting_apps: Vec<String>,
 
-    /// Deepgram API Key for audio transcription
-    #[arg(long = "deepgram-api-key")]
-    pub deepgram_api_key: Option<String>,
-
     /// PID to watch for auto-destruction
     #[arg(long, hide = true)]
     pub auto_destruct_pid: Option<u32>,
@@ -914,7 +906,6 @@ pub struct RecordArgSources {
     pub ignore_incognito_windows: bool,
     pub enhanced_incognito_detection: bool,
     pub ignored_meeting_apps: bool,
-    pub deepgram_api_key: bool,
     pub transcription_mode: bool,
     pub video_quality: bool,
     pub recording_detail: bool,
@@ -986,7 +977,6 @@ impl RecordArgSources {
             ignore_incognito_windows: from_command_line(record, "ignore_incognito_windows"),
             enhanced_incognito_detection: from_command_line(record, "enhanced_incognito_detection"),
             ignored_meeting_apps: from_command_line(record, "ignored_meeting_apps"),
-            deepgram_api_key: from_command_line(record, "deepgram_api_key"),
             transcription_mode: from_command_line(record, "transcription_mode"),
             video_quality: from_command_line(record, "video_quality"),
             recording_detail: from_command_line(record, "recording_detail"),
@@ -1044,7 +1034,6 @@ impl RecordArgSources {
             || self.ignore_incognito_windows
             || self.enhanced_incognito_detection
             || self.ignored_meeting_apps
-            || self.deepgram_api_key
             || self.transcription_mode
             || self.video_quality
             || self.recording_detail
@@ -1241,7 +1230,6 @@ impl RecordArgs {
                 .iter()
                 .map(|l| l.as_lang_code().to_string())
                 .collect(),
-            deepgram_api_key: self.deepgram_api_key.clone().unwrap_or_default(),
             video_quality: self.video_quality.clone(),
             recording_detail: match self.recording_detail.as_str() {
                 "low_impact" => screenpipe_config::RecordingDetail::LowImpact,
@@ -1583,9 +1571,6 @@ impl RecordArgs {
         }
         if sources.ignored_meeting_apps {
             settings.ignored_meeting_apps = self.ignored_meeting_apps.clone();
-        }
-        if sources.deepgram_api_key {
-            settings.deepgram_api_key = self.deepgram_api_key.clone().unwrap_or_default();
         }
         if sources.transcription_mode {
             settings.transcription_mode = match self.transcription_mode {
@@ -2593,7 +2578,7 @@ mod tests {
             "--monitor-id",
             "42",
             "--audio-transcription-engine",
-            "deepgram",
+            "whisper-large-v3-turbo",
             "--app-context",
             "off",
         ];
@@ -2603,7 +2588,7 @@ mod tests {
             let mut settings = args.to_recording_settings();
             args.apply_defaults_and_overrides(&mut settings, Some(tier), &sources);
             assert_eq!(settings.video_quality, "max");
-            assert_eq!(settings.audio_transcription_engine, "deepgram");
+            assert_eq!(settings.audio_transcription_engine, "whisper-large-v3-turbo");
             assert!(!settings.use_all_monitors);
             assert_eq!(settings.monitor_ids, ["42"]);
             assert!(!settings.enable_semantic_context);

@@ -31,7 +31,7 @@ num01|Samantha|numbers|the meeting is scheduled for march third at nine forty fi
 num02|Samantha|numbers|revenue grew twenty seven percent to eight point five million dollars this quarter
 name01|Samantha|names|arvind from perplexity and karri from linear joined the call with lee from vercel
 jargon01|Samantha|jargon|we deploy the onnx model through the mcp server using wasapi and core audio on the device
-prod01|Samantha|product|screenpipe transcribes with whisper large v three turbo and deepgram nova three
+prod01|Samantha|product|screenpipe transcribes with whisper large v three turbo and onnx nova three
 disfl01|Alex|disfluency|yeah so basically um i think we should like just ship it today and see what happens
 url01|Samantha|spelled|email me at louis at screenpi dot pe or open an issue on github
 accent_in01|Aman|accent_in|the quarterly report needs final approval before friday afternoon
