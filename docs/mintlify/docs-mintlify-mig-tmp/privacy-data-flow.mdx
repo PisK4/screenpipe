@@ -116,7 +116,7 @@ Secure your setup:
 
 - **Exclude sensitive windows** — add your password manager, banking site, or cloud console to **settings → recording → ignored windows**. Test the rule with harmless content; existing recordings and other data sources need separate review.
 - **Use connection proxies** — instead of pasting API keys into prompts, create a Screenpipe connection so tokens are managed securely.
-- **Trust only official scheduled tasks** — use scheduled tasks from the [official task library](https://screenpi.pe/pipe-store) or audit custom scheduled tasks before installing.
+- **Review scheduled tasks before installing** — audit the prompt and connections of a scheduled task, and prefer ones you wrote yourself or can trace to a source you trust.
 - **Scope tasks narrowly** — a scheduled task searching only "the last meeting" is lower-risk than one searching "all screen text."
 - **Review logs** — use `screenpipe pipe logs <name>` to see what data a scheduled task accessed.
 
