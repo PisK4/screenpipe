@@ -287,7 +287,7 @@ fn render_redacted(text: &str, spans: &[RedactedSpan]) -> String {
 
 // =========================================================================
 // Stub fallback when ONNX features are off — pipeline gets Unavailable
-// and falls through to the next adapter (regex / tinfoil).
+// and falls through to the next adapter (regex / OPF).
 // =========================================================================
 
 #[cfg(not(feature = "onnx-cpu"))]

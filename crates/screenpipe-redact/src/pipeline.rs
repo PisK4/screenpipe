@@ -9,7 +9,7 @@
 //!    blocks, connection strings.
 //! 2. **Cache hit on the (text, regex_version) tuple** ends the call —
 //!    we only do regex pre-pass at most once per unique input.
-//! 3. **AI fallback** (Tinfoil / ONNX) runs on inputs the regex pass
+//! 3. **AI fallback** (local ONNX / OPF) runs on inputs the regex pass
 //!    didn't fully redact AND that are long enough to be worth the
 //!    round-trip. The AI redactor's input is the *post-regex* text,
 //!    so the regex placeholders survive into the final output.
@@ -130,8 +130,8 @@ pub struct Pipeline {
     ai: Option<Arc<dyn Redactor>>,
     cfg: PipelineConfig,
     cache: RedactionCache,
-    /// Only remote Tinfoil traffic needs outage backoff. Local adapters keep
-    /// their existing behavior and never pay this state check.
+    /// Remote adapters need outage backoff; local adapters keep their
+    /// existing behavior and never pay this state check.
     /// When set, redacted spans render as stable per-install pseudonym
     /// tokens instead of static `[LABEL]` placeholders (issue #4206,
     /// opt-in). `None` keeps the historic behavior.
@@ -631,7 +631,7 @@ mod tests {
     #[async_trait]
     impl Redactor for FlakyAi {
         fn name(&self) -> &str {
-            "tinfoil"
+            "flaky-test-ai"
         }
 
         fn version(&self) -> u32 {
@@ -666,7 +666,7 @@ mod tests {
     #[async_trait]
     impl Redactor for UppercaseAi {
         fn name(&self) -> &str {
-            "tinfoil"
+            "uppercase-test-ai"
         }
         fn version(&self) -> u32 {
             42
@@ -823,8 +823,8 @@ mod tests {
 
     #[tokio::test]
     async fn span_less_ai_output_is_trusted() {
-        // A span-less adapter (like the Tinfoil enclave, which returns
-        // redacted text and no spans) must have its output used
+        // A span-less adapter (returns redacted text and no spans) must
+        // have its output used
         // verbatim — it applied the policy server-side. UppercaseAi
         // stands in for it: its `redacted` is the uppercased input with
         // an empty span list. Regression guard for the bug where

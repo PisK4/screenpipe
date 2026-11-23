@@ -198,8 +198,9 @@ pub(crate) struct SearchQuery {
     /// Redact PII from text-bearing fields (ocr `text`, audio `transcription`,
     /// ui `text`, input `text_content`, memory `content`, parsed text/items/actors)
     /// before returning.
-    /// Routed through the attested Tinfoil enclave; adds latency so leave it
-    /// off unless the caller will forward these results to an LLM.
+    /// Runs a local regex pass on-device; callers forwarding results to a
+    /// remote LLM should also enable the async AI redaction workers for
+    /// semantic PII.
     #[serde(default, deserialize_with = "deserialize_flexible_bool")]
     filter_pii: bool,
     /// Restrict results to items carrying ALL of these tags. Comma-separated,

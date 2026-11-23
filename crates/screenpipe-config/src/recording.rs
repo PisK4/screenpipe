@@ -794,8 +794,7 @@ pub struct RecordingSettings {
     /// keyed hash with a random per-install key, no `token -> value`
     /// store. Applies to newly-redacted rows only — rows already redacted
     /// keep their existing tags (the worker redacts each row once).
-    /// Ignored for the Tinfoil backend (the enclave returns no spans to
-    /// tokenize). Off by default. See issue #4206 and `screenpipe-redact`'s
+    /// Off by default. See issue #4206 and `screenpipe-redact`'s
     /// `Pseudonymizer`.
     #[serde(rename = "piiRedactionPseudonyms", default)]
     pub pii_redaction_pseudonyms: bool,
@@ -1130,6 +1129,9 @@ mod tests {
             assert!(!settings.async_image_pii_redaction);
             assert_eq!(settings.pii_backend, "local");
         }
+        // "tinfoil" is a retired value kept here on purpose: it must still
+        // deserialize (wide-read absorption happens at worker start, not
+        // config load).
         for enabled in [true, false] {
             for backend in ["local", "tinfoil"] {
                 let settings: RecordingSettings = serde_json::from_value(serde_json::json!({

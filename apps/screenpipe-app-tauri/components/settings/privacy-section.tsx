@@ -544,14 +544,6 @@ export function PrivacySection() {
 
   const aiPiiRemovalEnabled = piiMode === "smart";
 
-  // Where the AI workers run — one switch covers both modalities.
-  const piiBackend = (settings.piiBackend as "local" | "tinfoil" | undefined) ?? "local";
-  const handlePiiBackendChange = (next: "local" | "tinfoil") => {
-    // Sharing requires the enclave, but keep Cloud selectable so a stale or
-    // partially migrated Local setting can be repaired from this screen.
-    handleSettingsChange({ piiBackend: next } as any, true);
-  };
-
   // Which PII classes the AI workers actually remove. Secret is the
   // always-on baseline (the backend forces it in too — see
   // screenpipe_redact::parse_allow_list); the rest are opt-in. Stored
@@ -1408,37 +1400,9 @@ export function PrivacySection() {
 
             {aiPiiRemovalEnabled && (
               <div id="workflow-cloud-redaction" className="mt-3 ml-6 space-y-2 border-l-2 border-border pl-3">
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-                  <span className="font-medium text-foreground">Where it runs</span>
-                  <label className="flex items-center gap-1.5 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="piiBackend"
-                      checked={piiBackend === "local"}
-                      onChange={() => handlePiiBackendChange("local")}
-                    />
-                    <span className="text-foreground">Local</span>
-                  </label>
-                  <label className="flex items-center gap-1.5 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="piiBackend"
-                      checked={piiBackend === "tinfoil"}
-                      onChange={() => handlePiiBackendChange("tinfoil")}
-                    />
-                    <span className="text-foreground">Cloud (enclave)</span>
-                  </label>
-                </div>
-                <p className="text-[11px] text-muted-foreground">
-                  Local stays on-device — strongest privacy, slower on weak
-                  hardware. Cloud uses screenpipe&apos;s attested
-                  confidential-compute enclave — fast everywhere; your device
-                  verifies the open-source build before sending anything.
-                </p>
-
                 {/* Axis 1 — WHAT to hide (PII categories). The primary knob:
                     content-type, applies wherever it's found. */}
-                <p className="text-xs font-medium text-foreground pt-2">
+                <p className="text-xs font-medium text-foreground">
                   What to hide
                 </p>
                 {PII_FIELD_OPTIONS.map((opt) => {

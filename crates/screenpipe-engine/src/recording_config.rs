@@ -66,10 +66,9 @@ pub struct RecordingConfig {
     /// overwriting the source JPG. Off by default. First-run
     /// downloads ~108 MB from huggingface.co/screenpipe/pii-image-redactor.
     pub async_image_pii_redaction: bool,
-    /// "local" or "tinfoil" — flips both async-PII workers between
-    /// on-device ONNX and the screenpipe-hosted Tinfoil enclave.
-    /// One toggle covers both modalities; the user-facing UI is a
-    /// single radio under the AI PII removal switch.
+    /// Legacy backend selector for the AI PII workers. Only on-device
+    /// execution exists; values naming a retired cloud backend are
+    /// absorbed into the local path with a warning.
     pub pii_backend: String,
     /// Which PII classes the AI redaction workers rewrite. Canonical
     /// snake_case `SpanLabel` names; defaults to `["secret"]`, with
@@ -85,7 +84,7 @@ pub struct RecordingConfig {
     /// (`[PERSON_1a2b3c4d5e6f]`) instead of static `[PERSON]` tags.
     /// Mirrors the `piiRedactionPseudonyms` setting; consumed when
     /// building the text worker pipeline (issue #4206). Newly-redacted
-    /// rows only; ignored for the Tinfoil backend. Off by default.
+    /// rows only. Off by default.
     pub pii_redaction_pseudonyms: bool,
     /// Filter music-dominant audio before transcription using spectral analysis
     pub filter_music: bool,
