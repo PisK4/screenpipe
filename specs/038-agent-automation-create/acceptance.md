@@ -247,3 +247,35 @@ schedule: manual
 | 详情页通知开关 | 通过（单测）：`isNotificationsDenied` / `toggleNotificationInContent` 60 用例通过；未在真实任务上切换。 |
 | `/pipes/install` 仍可用 | 通过：路由未改；engine `pipes_api::` 20 passed，含 bundled pipe 安装用例。 |
 | Workflows 名称不变 | 通过（核对）：本分支无 Workflows 文案改动；界面仍为「工作流 / Workflows」。 |
+
+---
+
+## 验收汇总（T031）
+
+**汇总日期**：2026-11-23
+**切片 ③ 提交**：`c3ab7aa90`（T022）→ `57e778cf9`（T023）→ `8bc6d96ea`（T024）→ `3b685ea58`（T025）→ `8a437aee5`（T027）→ `fdb2a73db`（T029）→ `be017c5bb`（T026）→ `ae88f8b8a`（T028）→ `79ebd2909`（T030）。
+**被测代码 SHA**：前端命令在 `8a437aee5` 执行（之后只有文档与验收提交，无运行时改动）；Rust 命令在主检出 `39c2b830e`（同 feature 基点，切片 ③ 无 Rust diff）。测试时工作区无运行时未提交 diff。
+
+### 证据索引
+
+| 范围 | 位置 |
+|---|---|
+| 切片 ① 术语与翻译 | 同文件「切片 ①」各节（历史记录） |
+| 切片 ② 可视新建 | 同文件「切片 ②」各节 |
+| 切片 ③ AI 路径 | 同文件「切片 ③ AI 路径验收（T026）」 |
+| 切片 ③ Optimize | 同文件「切片 ③ Optimize 验收（T028）」 |
+| 回归 | 同文件「回归（T030）」 |
+| 每条命令的精确文本 | 对应小节表格；退出码均为 0，仅有 blocked/not-run 例外已逐条标注 |
+
+### 未执行项与原因（不得读作通过）
+
+- **21 条内置任务实际运行**：按规格只做静态令牌守卫与人工审阅，本轮不运行用户任务。
+- **真实引擎 `POST /pipes/create`**：本机已装 2.7.151 无该路由，实测 405；未构建/替换用户正在录制的应用。
+- **真实 Agent 的 `raw_content` 写回**：`dev:web:live` 的 Chat 仍为 Tauri mock，没有 Agent 执行通道。
+- **离开 Chat 后保持停用、确认后启用、`load_local_overrides` 核对**：依赖上两项，blocked。
+- **`chatDefaultAgentId` 真实绑定**：T003 记录本机真实值为 `null`；只验证了 mock 合成设置下的 Bob 预选。
+- **远端设备创建**：`createTask` 已按传入 `apiBase` 构造请求，单测覆盖；未对真实远端引擎验证。
+- **新建任务 `Run now` 真实执行**：mock 不产生执行记录；未在真实任务上运行。
+- **详情页通知开关实际切换**：仅 `notification-toggle` 60 个单测覆盖，未在真实任务上切换。
+
+**结论**：切片 ③ 的代码、单测、Mock 预填与 Optimize 上下文均已落地并有可复核证据；真实引擎的创建、Agent 写回与启用链路因本机应用版本与 Web Chat mock 限制记录为 blocked/not-run，未写成通过。
