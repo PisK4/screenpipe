@@ -103,14 +103,14 @@ Screenpipe is a Rust workspace with specialized crates:
 ```mermaid
 graph TD
     APP[screenpipe-app-tauri<br/><i>desktop app</i>]
-    SERVER[screenpipe-server<br/><i>REST API · routes</i>]
+    SERVER[screenpipe-engine<br/><i>REST API · routes</i>]
     DB[screenpipe-db<br/><i>SQLite · types</i>]
-    VISION[screenpipe-vision<br/><i>screen capture · OCR fallback</i>]
+    VISION[screenpipe-screen<br/><i>screen capture · OCR fallback</i>]
     AUDIO[screenpipe-audio<br/><i>audio capture · STT</i>]
     CORE[screenpipe-core<br/><i>scheduled tasks · config</i>]
     EVENTS[screenpipe-events<br/><i>event system</i>]
-    A11Y[screenpipe-accessibility<br/><i>UI events · accessibility tree</i>]
-    INT[screenpipe-integrations<br/><i>MCP · reminders</i>]
+    A11Y[screenpipe-a11y<br/><i>UI events · accessibility tree</i>]
+    INT[screenpipe-connect<br/><i>connections · integrations</i>]
 
     APP --> SERVER
     SERVER --> DB
@@ -142,9 +142,9 @@ Screenpipe listens for meaningful OS events instead of polling at a fixed FPS. W
 
 | What | How | Crate |
 |------|-----|-------|
-| **Screen** | event-triggered screenshot of the active monitor | `screenpipe-vision` |
-| **Text extraction** | Accessibility tree walk (structured text: buttons, labels, fields) | `screenpipe-accessibility` |
-| **OCR fallback** | When accessibility data is empty (remote desktops, games, some Linux apps) | `screenpipe-vision` |
+| **Screen** | event-triggered screenshot of the active monitor | `screenpipe-screen` |
+| **Text extraction** | Accessibility tree walk (structured text: buttons, labels, fields) | `screenpipe-a11y` |
+| **OCR fallback** | When accessibility data is empty (remote desktops, games, some Linux apps) | `screenpipe-screen` |
 | **Audio** | Multiple input/output devices in configurable chunks (default 30s) | `screenpipe-audio` |
 
 ### 2. Processing
@@ -207,7 +207,7 @@ graph LR
         UI[shadcn/ui components]
     end
 
-    subgraph backend["screenpipe-server"]
+    subgraph backend["screenpipe-engine"]
         API[REST API :3030]
     end
 
@@ -252,8 +252,8 @@ Runs 24/7 on a MacBook Pro M3 (32 GB) or a $400 Windows laptop:
 
 | Component | Path |
 |-----------|------|
-| API server | [screenpipe-server/src/](https://github.com/screenpipe/screenpipe/tree/main/crates/screenpipe-server/src) |
-| Screen capture | [screenpipe-vision/src/core.rs](https://github.com/screenpipe/screenpipe/blob/main/crates/screenpipe-vision/src/core.rs) |
+| API server | [screenpipe-engine/src/](https://github.com/screenpipe/screenpipe/tree/main/crates/screenpipe-engine/src) |
+| Screen capture | [screenpipe-screen/src/core.rs](https://github.com/screenpipe/screenpipe/blob/main/crates/screenpipe-screen/src/core.rs) |
 | Audio capture | [screenpipe-audio/src/](https://github.com/screenpipe/screenpipe/tree/main/crates/screenpipe-audio/src) |
 | Database | [screenpipe-db/src/db.rs](https://github.com/screenpipe/screenpipe/blob/main/crates/screenpipe-db/src/db.rs) |
 | Scheduled tasks | [screenpipe-core/src/pipes/](https://github.com/screenpipe/screenpipe/tree/main/crates/screenpipe-core/src/pipes) |

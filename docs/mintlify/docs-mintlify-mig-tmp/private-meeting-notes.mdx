@@ -18,7 +18,7 @@ Screenpipe can transcribe meetings and generate private AI notes on your compute
 | Transcription | Local Whisper, or a verified loopback transcription server | A remote OpenAI-compatible endpoint you have not verified |
 | Summary | A downloaded local Ollama model selected for the chat or task | Hosted models |
 | Storage and output | Local Screenpipe history and a local notes file | External memory sync, remote storage, connected-app exports, or shared links |
-| Optional analysis | Local processing only | Cloud media analysis |
+| Optional analysis | Local processing only | Any remote media-analysis service you add yourself |
 
 A remote endpoint still processes data elsewhere. Check each step even if the app stores recordings locally or records without a bot. See the full [privacy data flow](/privacy-data-flow).
 
@@ -36,7 +36,7 @@ Model downloads need internet access. Summary speed and quality depend on the mo
 
 ### 3. Keep output local
 
-Leave cloud AI, remote transcription, external memory sync, and cloud media analysis disabled for this workflow. Avoid exporting notes to connected apps or generating shared links. Save the reviewed notes locally if you need them outside Screenpipe.
+Leave cloud AI, remote transcription, and external memory sync disabled for this workflow. Avoid exporting notes to connected apps or generating shared links. Save the reviewed notes locally if you need them outside Screenpipe.
 
 Each task can use a different provider. Check the settings described in [local or cloud AI](/local-or-cloud-ai) for every task you plan to run.
 

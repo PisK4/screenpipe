@@ -5,7 +5,7 @@ description: "Choose between local and cloud AI providers for Screenpipe, and un
 icon: "cloud"
 ---
 
-Choose the AI provider separately from your recording and storage settings. Screenpipe does not host or bill AI requests: every chat, summary, and scheduled task uses a provider you configure. Local capture does not mean every AI request stays local. A remote provider, media analysis, external sync, and connected apps each create their own data path.
+Choose the AI provider separately from your recording and storage settings. Screenpipe does not host or bill AI requests: every chat, summary, and scheduled task uses a provider you configure. Local capture does not mean every AI request stays local. A remote provider, external sync, and connected apps each create their own data path.
 
 ## Provider options
 
@@ -23,7 +23,7 @@ For **Day Recap**, first verify that the selected provider can answer one small 
 
 ## Start here
 
-List the inputs needed for one task: text, audio transcript, images, or an external app. Inspect the selected transcription provider and the model used by that task. Review enabled sync and media-analysis settings before testing.
+List the inputs needed for one task: text, audio transcript, images, or an external app. Inspect the selected transcription provider and the model used by that task. Review enabled sync and any remote media workflow before testing.
 
 ## Copy this prompt
 
@@ -32,7 +32,7 @@ Use this in Screenpipe chat or an assistant with the required connections. Repla
 ```text
 Help me compare two configurations for [task]: [configuration A] and
 [configuration B]. Use only settings or documentation I provide.
-For capture, transcription, AI inference, media analysis, sync, and external
+For capture, transcription, AI inference, sync, and external
 writes, list input, destination, purpose, and any unknowns.
 Compare a small reviewed sample for accuracy, latency, and observed usage.
 Do not claim that a local database makes the entire workflow local.

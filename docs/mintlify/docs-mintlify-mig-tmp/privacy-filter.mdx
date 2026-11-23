@@ -29,7 +29,7 @@ Want to see exactly what Screenpipe reads? Hover a capture setting and it highli
 | --- | --- | --- |
 | Local text redaction | Keeping text processing on-device | A deterministic regex pass scrubs secrets for AI searches; an optional on-device model worker redacts selected PII labels in stored text |
 | Local image redaction | Protecting screenshots before image workflows | An on-device image model blacks out detected PII regions when image PII removal is enabled |
-| Cloud media analysis off | Strict local-only media handling | Cloud audio, video, and image analysis calls are blocked; local models still run |
+| No remote media analysis | Media stays local | The cloud media-analysis model is retired; text and image redaction run on-device |
 
 The shield in chat adds `filter_pii=1` to local searches over your screen data. Separately, the PII worker can redact stored columns in the background according to the labels you enable.
 
@@ -90,13 +90,13 @@ After:   "email [EMAIL] about the invoice, call me at [PHONE]"
 
 The synchronous search filter is a deterministic regex pass: it catches secrets, keys, tokens, and structurally patterned PII without a model download. That is fast and predictable, but it does not reliably catch names or other semantic PII in free prose.
 
-For those, enable the asynchronous PII worker. It uses an on-device port of [`openai/privacy-filter`](https://huggingface.co/openai/privacy-filter), a 1.5B-parameter token-classification model fine-tuned for this task. It reads the whole sentence and decides, token by token, what is and isn't personal. The model file is downloaded once to `~/.screenpipe/models/` and runs locally.
+For those, enable the asynchronous PII worker. It uses an on-device token-classification model fine-tuned for this task (`screenpipe/pii-redactor`, about 140 MB including the tokenizer). It reads the whole sentence and decides, token by token, what is and isn't personal. The files are downloaded once to `~/.screenpipe/models/` and run locally.
 
 ## Who sees what
 
 - **You**: you flip the toggle, you see the original data on your own screen.
 - **Local engine and worker**: redact text and images on your computer.
-- **The AI provider you configured (Claude, GPT, Gemini, your local llama, whichever)**: only ever sees the redacted version.
+- **The AI provider you configured (Claude, GPT, Gemini, your local llama, whichever)**: receives the redacted text returned by filtered searches. Content outside the filter's scope, such as audio transcripts or attachments, follows its own path.
 - **Screenpipe cloud**: _not in the path._ there is no hosted redaction service.
 
 ## Where it applies
@@ -109,15 +109,15 @@ For those, enable the asynchronous PII worker. It uses an on-device port of [`op
     Set `privacy_filter: true` in a scheduled task's front-matter (`pipe.md`). The scheduled task agent's screen searches get the flag automatically.
   </Tab>
   <Tab title="API">
-    Append `?filter_pii=1` to any `/search` request against your local screenpipe-server (`http://localhost:3030/search?q=foo&filter_pii=1`).
+    Append `?filter_pii=1` to any `/search` request against your local screenpipe-engine (`http://localhost:3030/search?q=foo&filter_pii=1`).
   </Tab>
 </Tabs>
 
 ## Limits
 
 - **Latency.** the regex pass is fast. The asynchronous model worker adds CPU or GPU time per batch; keep it off for low-power machines or narrow its redaction columns.
-- **Model imperfection.** >99% on common categories in our tests, but not perfect. Don't rely on it as your only line of defense for critical secrets — combine with the "ignored windows" filter and don't record password managers.
-- **Text and images.** the text worker operates on text already extracted from the accessibility tree or OCR fallback. Separately, a local image model can redact screenshots on-device when image PII removal is enabled. Raw image frames aren't sent to a remote service.
+- **Model imperfection.** Accuracy varies by language, layout, and category, and no local model catches every sensitive value. Don't rely on it as your only line of defense for critical secrets — combine with the "ignored windows" filter and don't record password managers.
+- **Text and images.** the text worker operates on text already extracted from the accessibility tree or OCR fallback. Separately, a local image model can redact screenshots on-device when image PII removal is enabled. The redaction step itself does not upload frames; an image workflow you enable may still send images to its configured provider.
 - **Model download.** the text and image models are fetched on first use and checked against bundled checksums. Until a model is available, the worker reports that it is unavailable rather than claiming redaction succeeded.
 - **Labels are opt-in.** the worker detects every class but rewrites only the labels you enable. `secret` is always included.
 

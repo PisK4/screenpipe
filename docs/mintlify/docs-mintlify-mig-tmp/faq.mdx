@@ -88,7 +88,7 @@ This FAQ is organized around the questions people ask most often: what to try fi
 </Expandable>
 
 <Expandable title="Can I use Screenpipe for free?">
-  The source license permits specified non-commercial uses and evaluation; it does not grant unrestricted free commercial use. This local edition requires no Screenpipe account, subscription, or license key. Compare [desktop, CLI, and source-build options](/getting-started) before installing.
+  The source license permits specified non-commercial uses and evaluation; it does not grant unrestricted free commercial use. This local edition requires no runtime Screenpipe account, subscription, or license key; the source license still governs commercial use. Compare [desktop, CLI, and source-build options](/getting-started) before installing.
 </Expandable>
 
 <Expandable title="Does Screenpipe record my iPhone or Android screen?">
@@ -216,7 +216,7 @@ The current desktop source does not bundle a Spanish interface translation. Wher
 ## AI providers and costs
 
 <Expandable title="Does Screenpipe require an account, subscription, or license key?">
-  No. This local edition has no Screenpipe sign-in, license key, trial, or billing. Capture, search, scheduled tasks, and the local API run without an account. AI features use whichever provider or agent you configure, and you pay that provider directly — or use local models.
+  No runtime account, subscription, or license key is required. This local edition has no Screenpipe sign-in, trial, or billing gate. Capture, search, scheduled tasks, and the local API run without an account. AI features use whichever provider or agent you configure, and you pay that provider directly — or use local models. The source license still governs commercial use; removing a runtime gate did not change the license.
 </Expandable>
 
 <Expandable title="Do I need an OpenAI or Anthropic API key to use AI features?">
@@ -234,7 +234,7 @@ The current desktop source does not bundle a Spanish interface translation. Wher
 </Expandable>
 
 <Expandable title="Where do I check AI usage or spending?">
-  In the provider's own console or account page. Screenpipe does not meter tokens, hold a credit balance, or issue invoices for model usage. If you use local models, there is no per-token charge.
+  In the provider's own console or account page. Screenpipe provides no official quota, credit balance, or consolidated invoice for model usage. Any local token or cost estimates cover only tracked sessions and are not authoritative. If you use local models, there is no per-token charge.
 </Expandable>
 
 <Expandable title="Why does my AI provider say rate limited or out of credits?">
@@ -463,7 +463,7 @@ The current desktop source does not bundle a Spanish interface translation. Wher
   2. If it still fails, reinstall the app. On macOS that re-bundles pi-agent into `screenpipe.app/Contents/Resources/`.
   3. On the CLI: `npx -y screenpipe@latest pipe install pi-agent`.
 
-  If a scheduled task errors with `Failed to extract accountId`, it is still pointing at the retired hosted preset. Open the task, choose one of your own AI agents or connections, and re-run it.
+  If a scheduled task errors with `Failed to extract accountId`, pi-agent could not resolve credentials for the selected preset. It may be a saved preset from the retired hosted channel, or an incomplete provider sign-in. Open the task and choose one of your own AI agents or connections; if that agent uses ChatGPT, reconnect the account and re-run.
 </Expandable>
 
 <Expandable title="My scheduled task was working but stopped firing after a Screenpipe update.">
@@ -568,7 +568,7 @@ The current desktop source does not bundle a Spanish interface translation. Wher
   Capture and storage are local by default. Data leaves your machine only when you enable something that sends it out, such as:
 
   - A cloud AI provider
-  - A remote transcription endpoint or cloud media analysis, if you enable one
+  - A remote transcription endpoint, if you configure one
   - External memory sync to a destination you configure
   - A connected-app proxy call
   - A support bundle you choose to send
@@ -612,7 +612,7 @@ The current desktop source does not bundle a Spanish interface translation. Wher
 
   Data only leaves your machine when you explicitly enable one of:
 
-  - A cloud AI provider (Claude, ChatGPT, Gemini, etc.) — only the text you query
+  - A cloud AI provider (Claude, ChatGPT, Gemini, etc.) — the context included in the request, such as query text and any images you attach or enable
   - A transcription endpoint you configure — only audio you record
   - External memory sync — only memories, and only to a destination you configure
   - A connection proxy (Slack, Notion, etc.) — only the API payloads
@@ -791,13 +791,14 @@ The current desktop source does not bundle a Spanish interface translation. Wher
 ## Common errors
 
 <Expandable title='Scheduled task error: "Failed to extract accountId".'>
-  This error came from the retired hosted preset: pi-agent (the scheduled task runtime) is still reading an auth preset that no longer exists.
+  This means pi-agent (the scheduled task runtime) could not resolve credentials for the selected preset. Common causes are a saved preset from the retired hosted channel or an incomplete provider sign-in.
 
   Fix:
 
   1. Open the scheduled task in **Scheduled tasks → My tasks**.
   2. Choose one of your own AI agents or connections.
-  3. Save and re-run the scheduled task.
+  3. If that agent uses ChatGPT, sign out of the account, sign back in, then re-run.
+  4. If it still fails, create a fresh agent in **Settings → AI agents** and assign it to the task.
 
   If the error appears during a provider sign-in rather than in a scheduled task, sign out of that provider, restart the app, and sign back in with the account you intend to use.
 </Expandable>

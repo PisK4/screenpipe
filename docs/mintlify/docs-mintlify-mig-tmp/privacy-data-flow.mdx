@@ -37,7 +37,6 @@ flowchart LR
 | Chat with cloud AI | Yes | Selected context is sent to that AI provider |
 | Scheduled tasks with cloud models | Yes | Scheduled task context is sent to the selected model |
 | Connected app proxy | Yes | Requests go to the connected third-party API |
-| Remote media analysis | Yes, if enabled | Media snippets can be sent to the provider you configured |
 | Memory sync | Yes, if configured | Memories are written to the destination you chose |
 | Feedback/log bundle | Only when you send it | Diagnostic logs you submit for support |
 
@@ -77,7 +76,6 @@ For backups, quit Screenpipe before copying `~/.screenpipe/`, keep the backup en
 | Clipboard capture | Settings -> recording or CLI flag |
 | API auth | Settings -> privacy -> API security |
 | LAN access | Settings -> privacy |
-| Remote media analysis | Settings -> privacy |
 | PII Removal (Basic / Smart) | Settings -> privacy |
 | Memory sync destination | Settings -> connections |
 | Retention mode (media / lean / all) | Settings -> storage or data APIs |
@@ -90,9 +88,9 @@ For backups, quit Screenpipe before copying `~/.screenpipe/`, keep the backup en
 | Text redaction at rest | Detected PII is redacted in stored text columns on-device, not only at AI-query time |
 | PII Removal — Basic | A regex pass redacts secrets, emails, phones, IDs, and cards locally on the hot path |
 | PII Removal — Smart | Adds an on-device text model and local image model for semantic PII and screenshot redaction |
-| Remote media toggle off | Cloud audio, video, and image analysis is blocked |
+| No remote media analysis | The cloud media-analysis model is retired and not in the data path |
 
-The safest setup is local capture, local search, local Ollama, PII Removal on, and remote media analysis off. The most capable setup can include cloud AI, connected apps, and memory sync to a destination you choose.
+The safest setup is local capture, local search, local Ollama, and PII Removal on. The most capable setup can include cloud AI, connected apps, and memory sync to a destination you choose.
 
 ## Browser session inheritance
 
