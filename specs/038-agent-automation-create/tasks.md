@@ -90,7 +90,7 @@
   - **必须同时改 `apps/screenpipe-app-tauri/lib/dev/browser-engine-mock.ts`**：当前 mock 没有 `/pipes/create` 路由，未知 POST 会落到 `if (method !== "GET") return Response.json({ success: true })`，即“假装成功”；而 `/pipes` 恒返回固定的 `mockDailyRecapPipe()`。结果是 Browser Mock 下创建永远看不到新任务，T020 的组件测试与 T021 的 mock 手工验收都会假通过。补：一个可变的 mock pipes 数组、`POST /pipes/create` 写入该数组（重名返回 409）、`/pipes` 返回该数组。这是本任务的一部分，不是可选项。
   - **切片 ② 的过渡态**：本任务删除 `PIPE_CREATION_PROMPT` 与 `startPipeGeneration` 后，共享知识模块（T022）与「交给 AI 完善」（T024）要到切片 ③ 才就绪。切片 ② 合并时，「交给 AI 完善」要么隐藏，要么临时复用 `schedule-prompt-dialog.tsx` 的 `PIPE_CONTEXT` 并在 T023 替换；不得在 `pipes-section.tsx` 再留第二份知识副本，也不得留下点击后无反应的死按钮。
 - [x] T020 [US1] 新增 `apps/screenpipe-app-tauri/components/settings/__tests__/pipe-create-dialog.test.tsx` 覆盖：空列表入口、必填校验、中文名派生、冲突后缀提示、并发同名 409 时不选中他人任务、Agent 预选（合成 `chatDefaultAgentId`）、缺失/ACP 留空、通知勾选与不勾选、直接创建参数；执行 `bun run test:vitest components/settings/__tests__/pipe-create-dialog.test.tsx` 并记录，对应 SC-001、SC-002。
-- [ ] T021 [US1] 执行并记录切片 ② 验收：`cargo test -p screenpipe-core create_pipe`、`cargo test -p screenpipe-engine pipes_api::`、`bun run typecheck`、`bun run dev:web` 手工走 quickstart 第 4 节全部场景；结果与截图/文字写入 `acceptance.md`，对应 SC-001、SC-002、SC-006。
+- [x] T021 [US1] 执行并记录切片 ② 验收：`cargo test -p screenpipe-core create_pipe`、`cargo test -p screenpipe-engine pipes_api::`、`bun run typecheck`、`bun run dev:web` 手工走 quickstart 第 4 节全部场景；结果与截图/文字写入 `acceptance.md`，对应 SC-001、SC-002、SC-006。
 
 **Checkpoint**: 切片 ② 可独立合并；空列表可新建，创建不覆盖，通知与触发语义正确。
 

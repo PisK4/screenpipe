@@ -80,3 +80,71 @@
 | 旧创建面板 | 保留英文；切片 ② T019 将删除该路径 |
 
 **结论**：切片 ① 的代码路径与中文文案在 Browser Mock 下可用；21 条内置任务的静态守卫通过、运行未验证；内置任务的实机中文展示与 7 条模板的列表可见性留待切片 ② 的 UI 完整数据环境（T021）复核。
+
+## 切片 ② 验收（T021，2026-11-23）
+
+- worktree：`feature-agent-automation-create`（分支 `feature/agent-automation-create`）。
+- 最终被测 HEAD：`3f1e79ccf`（13:14 CST）；Browser Mock 手工主流程在 `ff3d92698`（T019）与 `f2adfa318`（T020）上执行，示例标签中文化后在 `3f1e79ccf` 复验。
+- 前端命令工作目录：`apps/screenpipe-app-tauri`；cargo 使用 `~/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin`（cargo 1.94.0）。
+
+### 命令与结果
+
+| 命令 | 结果 | 退出码 |
+|---|---|---|
+| `cargo test -p screenpipe-core create_pipe` | 6 passed; 0 failed; 710 filtered out | 0 |
+| `cargo test -p screenpipe-engine pipes_api::` | 20 passed; 0 failed; 1685 filtered out | 0 |
+| `bun run typecheck` | `bun x tsc --noEmit` 无输出 | 0 |
+| `bun run test:vitest lib/pipes/__tests__/create-task.test.ts` | 20 passed | 0 |
+| `bun run test:vitest lib/dev/browser-runtime.test.ts` | 28 passed（含 3 条新建 mock 用例） | 0 |
+| `bun run test:vitest components/settings/__tests__/pipe-create-dialog.test.tsx` | 11 passed | 0 |
+| `bun run test:vitest components/__tests__/pipes-toolbar.test.tsx components/__tests__/pipes-load-state.test.ts` | 16 passed | 0 |
+| `SCREENPIPE_I18N_MODE=cached SCREENPIPE_LOCAL_EDITION=1 bun run i18n:prepare` | `zh-CN: frontend 5270/5490; native 353/353`；`ja: 0/5490`（ja 无词典，回退英文属预期） | 0 |
+
+### Browser Mock 手工场景（quickstart §4）
+
+环境：`SCREENPIPE_WEB_PORT=1421 SCREENPIPE_WEB_SCENARIO=empty SCREENPIPE_I18N_MODE=cached SCREENPIPE_LOCAL_EDITION=1 bun run dev:web`；浏览器 locale 覆盖 `zh-CN`；页内切换「我的任务」进入任务列表。
+
+| quickstart 步骤 | 结果 |
+|---|---|
+| 1. 空列表仍可见 `NEW` | 通过：空状态显示「目前还没有计划任务」，工具栏仍显示「新建任务」 |
+| 2. 点击 `NEW` 打开模态框而非跳 Chat | 通过：打开「创建计划任务」dialog，URL 不变 |
+| 3. 中文名「每日开发总结」+ 描述、不选触发，直接创建 | 通过：请求 `POST /pipes/create`；派生标识 `task-20261123-1311` |
+| 4. 新任务被选中并展开；中文显示名；ASCII 标识；手动；启用；可 Run now | 通过（Run now 见下方限制）：列表出现「每日开发总结」，详情自动展开；标识为 `task-20261123-1311`；详情显示「手动操作」；启用开关 `aria-checked="true"`；「立即运行」按钮存在 |
+| 5. 同名再创建得到 `-2` 后缀并在提示中显示最终标识 | 通过：高级区固定同一标识后创建，toast 为「任务已创建 / task-20261123-1311-2」 |
+| 6. 中文标题与目录标识搜索均命中 | 通过：搜索「每日」与 `task-20261123-1311` 都保留「每日开发总结」行 |
+| 7. 通知勾选/不勾选的任务正文 | 通过（以请求体为准）：勾选时正文恰好一行「完成后用 POST http://localhost:3030/notify 通知我，正文附结果摘要。」；不勾选无该行；两者均无 `permissions` 字段 |
+
+抓取到的创建请求体（mock 内 `window.fetch` 记录）：
+
+```yaml
+# 勾选通知
+---
+title: 通知测试开启
+description: 验收通知行
+enabled: true
+ai_agent: local-ai
+schedule: manual
+---
+
+验收通知行
+
+完成后用 POST http://localhost:3030/notify 通知我，正文附结果摘要。
+```
+
+未勾选时仅缺少最后的通知行，frontmatter 相同且没有 `permissions`。
+
+### Agent 预选与示例
+
+- Browser Mock 设置中 `chatDefaultAgentId = "local-ai"`（显示名 Bob），表单按 T018 预选 Bob，创建请求写入 `ai_agent: local-ai`。这是 **mock 合成设置** 的验证；T003 记录的本机真实 `chatDefaultAgentId` 仍为 `null`，真实设置绑定仍 **未验证（blocked）**。
+- 空列表三个示例标签已中文化为「每日回顾 / 记录我遇到的人 / 我的时间去哪了」，点击后以中文显示名预填表单（`每日回顾`）；示例描述仍为原始英文任务说明。GT 翻译策略不翻译可执行 prompt，本轮不改写这些说明，用户可在创建前编辑。
+
+### 未验证与限制（不得读作通过）
+
+- 21 条内置任务与 7 条无自动触发模板的实机列表可见性：Browser Mock 不提供内置任务，**未在 UI 验证（not-run）**；沿用 T009 静态守卫与切片 ① 记录。
+- `pipe.md` 落盘内容：Browser Mock 不写磁盘，只能核对 `POST /pipes/create` 的请求体；真实写入、重载与拒绝路径由 `cargo test -p screenpipe-core create_pipe` 的 6 条用例覆盖。
+- `Run now`：按钮可见可点，但 mock 不产生真实执行记录，**运行结果未验证（not-run）**。
+- mock 详情对新建任务显示「下次运行：1 小时后」来自 `mockDailyRecapPipe()` 的固定 `next_run` 字段，不代表手动任务的产品行为。
+- 切片 ② 过渡态：「交给 AI 完善」按 T019 约定隐藏，FR-007 的 UI 路径留待 T024/T026；创建对话框当前只有「取消 / 创建」两个动作。
+- 远端设备：`createTask` 已改为把 POST 与冲突刷新发往传入的 `apiBase`；本机 Browser Mock 与单测覆盖了 URL 构造，**未对真实远端引擎验证（not-run）**。
+
+**结论**：切片 ② 的直接创建路径在 Browser Mock + 单元/HTTP 测试下可用；中文命名、标识派生、冲突后缀、触发器草稿、Agent 预选与通知正文均有可复核证据。真实引擎的磁盘写入与远端创建未运行验证，已逐项标注。
