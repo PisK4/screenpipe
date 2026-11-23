@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildDraftContext,
   buildOptimizeContext,
+  describeTrigger,
   taskAuthoringKnowledge,
   type TaskAuthoringInput,
 } from "../authoring-prompt";
@@ -92,5 +93,32 @@ describe("buildOptimizeContext", () => {
     expect(context).toContain("优化已有任务，不是重新创建");
     expect(context).toContain("用中文");
     expect(context).toContain("机器令牌");
+  });
+
+  it("保留执行记录查询与 Pi session 检查，并声明通知权限", () => {
+    const context = buildOptimizeContext({ ...input, notifyDenied: true });
+    expect(context).toContain(`GET ${apiBase}/pipes/daily-dev/executions?limit=5`);
+    expect(context).toContain("~/.screenpipe/pi-config/sessions/");
+    expect(context).toContain("权限规则禁止（deny: Api(POST /notify)）");
+    expect(buildOptimizeContext({ ...input, notifyDenied: false })).toContain(
+      "权限规则允许",
+    );
+  });
+});
+
+describe("describeTrigger", () => {
+  it("组合计划、会议事件与来源，缺省为手动触发", () => {
+    expect(describeTrigger(undefined)).toBe("手动触发");
+    const description = describeTrigger(
+      {
+        events: ["meeting_started", "meeting_ended"],
+        custom: ["用户说开始复盘"],
+        sources: [{ app: "slack", instance: "work", kind: "message" }],
+      },
+      "每天 17:00",
+    );
+    expect(description).toBe(
+      "每天 17:00；会议开始时；会议结束时；用户说开始复盘；slack(work) · message",
+    );
   });
 });

@@ -30,7 +30,7 @@ import {
   derivePipeName,
 } from "@/lib/pipes/create-task";
 import { useSettings } from "@/lib/hooks/use-settings";
-import { buildDraftContext } from "@/lib/pipes/authoring-prompt";
+import { buildDraftContext, describeTrigger } from "@/lib/pipes/authoring-prompt";
 import { navigateHomeWithChatPrefill } from "@/lib/chat-utils";
 import type { AIAgent as TaskAgent } from "@/lib/utils/tauri";
 
@@ -79,27 +79,6 @@ function createErrorMessage(
     default:
       return ui("Could not create the task");
   }
-}
-
-/** 把草稿里的触发配置描述成 Chat 能读懂的中文句子。 */
-function describeDraftTrigger(
-  scheduleConfig: ScheduleConfig | null,
-  trigger: Trigger | undefined,
-  messages: ReturnType<typeof useMessages>,
-): string {
-  const parts: string[] = [];
-  if (scheduleConfig) parts.push(describeScheduleConfig(scheduleConfig, messages));
-  for (const event of trigger?.events ?? []) {
-    if (event === "meeting_started") parts.push("会议开始时");
-    else if (event === "meeting_ended") parts.push("会议结束时");
-    else parts.push(event);
-  }
-  for (const custom of trigger?.custom ?? []) parts.push(custom);
-  for (const source of trigger?.sources ?? []) {
-    const instance = source.instance ? `(${source.instance})` : "";
-    parts.push(`${source.app}${instance} · ${source.kind ?? "事件"}`);
-  }
-  return parts.length ? parts.join("；") : "手动触发";
 }
 
 export function PipeCreateDialog({
@@ -233,7 +212,10 @@ export function PipeCreateDialog({
           apiBase,
           name: result.name,
           title: displayName.trim(),
-          trigger: describeDraftTrigger(scheduleConfig, trigger, uiMessages),
+          trigger: describeTrigger(
+            trigger,
+            scheduleConfig ? describeScheduleConfig(scheduleConfig, uiMessages) : null,
+          ),
           agentName,
           notify,
           rawContent: result.content,

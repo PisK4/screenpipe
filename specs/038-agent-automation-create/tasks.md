@@ -116,7 +116,7 @@
 **Dependencies**: T022。
 **Evidence**: `acceptance.md` 的「Optimize」条目。
 
-- [ ] T027 [US4] 在 `apps/screenpipe-app-tauri/components/settings/pipes-section.tsx` 重写 `buildOptimizePrompt`：前置当前 `title`、触发时机、Agent、connections、通知权限；保留原有执行记录查询（`/pipes/<name>/executions?limit=5`）与 Pi session 检查；正文中文化；命令、URL、参数名、字段名、路径保持原样；使用当前 `apiBase`；对应 FR-008。
+- [x] T027 [US4] 在 `apps/screenpipe-app-tauri/components/settings/pipes-section.tsx` 重写 `buildOptimizePrompt`：前置当前 `title`、触发时机、Agent、connections、通知权限；保留原有执行记录查询（`/pipes/<name>/executions?limit=5`）与 Pi session 检查；正文中文化；命令、URL、参数名、字段名、路径保持原样；使用当前 `apiBase`；对应 FR-008。
 - [ ] T028 [US4] 执行并记录 Optimize 验收：`bun run dev:web:live` 对一条已有任务点 `Optimize`，确认上下文含当前配置与执行检查；让 Agent 修改一个字段，确认标识不变；结果写入 `acceptance.md`，对应 FR-008、SC-005。
 
 ## Phase 7: Polish、文档与回归

@@ -108,10 +108,42 @@ export interface TaskAuthoringInput {
   agentName?: string | null;
   /** 用户是否勾选完成通知。 */
   notify?: boolean;
+  /** 现有任务的权限规则是否禁止 POST /notify；与 notify 二选一。 */
+  notifyDenied?: boolean | null;
   /** 当前任务声明的连接。 */
   connections?: string[] | null;
   /** 当前完整 pipe.md；创建草案与 Optimize 都携带。 */
   rawContent?: string | null;
+}
+
+/** 触发配置的结构性子集；与 PipeConfig.trigger 同形。 */
+export interface TriggerLike {
+  events?: string[];
+  custom?: string[];
+  sources?: { app: string; kind?: string; instance?: string }[];
+}
+
+/**
+ * 把触发配置描述成中文一句话。
+ * 计划部分由调用方按自己的字段口径（schedule_config 或旧字符串）算好传入。
+ */
+export function describeTrigger(
+  trigger: TriggerLike | undefined,
+  scheduleLabel?: string | null,
+): string {
+  const parts: string[] = [];
+  if (scheduleLabel) parts.push(scheduleLabel);
+  for (const event of trigger?.events ?? []) {
+    if (event === "meeting_started") parts.push("会议开始时");
+    else if (event === "meeting_ended") parts.push("会议结束时");
+    else parts.push(event);
+  }
+  for (const custom of trigger?.custom ?? []) parts.push(custom);
+  for (const source of trigger?.sources ?? []) {
+    const instance = source.instance ? `(${source.instance})` : "";
+    parts.push(`${source.app}${instance} · ${source.kind ?? "事件"}`);
+  }
+  return parts.length ? parts.join("；") : "手动触发";
 }
 
 function describeState(input: TaskAuthoringInput): string {
@@ -125,7 +157,15 @@ function describeState(input: TaskAuthoringInput): string {
 - 显示名：${input.title || input.name}
 - 触发时机：${input.trigger || "手动触发"}
 - Agent：${input.agentName || "任务默认 Agent"}
-- 完成通知：${input.notify ? "用户希望完成后通知" : "用户未勾选通知意愿"}
+- 完成通知：${
+    input.notifyDenied != null
+      ? input.notifyDenied
+        ? "权限规则禁止（deny: Api(POST /notify)）"
+        : "权限规则允许"
+      : input.notify
+        ? "用户希望完成后通知"
+        : "用户未勾选通知意愿"
+  }
 - connections：${connections}`;
 }
 
@@ -162,6 +202,10 @@ export function buildOptimizeContext(input: TaskAuthoringInput): string {
     [
       "这是优化已有任务，不是重新创建；标识与目录名保持不变。",
       "先问我期望这个任务产出什么，再结合下面的检查给出具体修改。",
+      "先读当前 pipe.md（上方已附全文），再看最近执行：GET " +
+        `${input.apiBase}/pipes/${input.name}/executions?limit=5。`,
+      "需要完整对话时，查看 ~/.screenpipe/pi-config/sessions/ 下的会话文件（工具调用、推理、错误）。",
+      "常见问题：content_type 用 ocr 但用户主要是 accessibility；未写明产出路径；提示太模糊；时间范围长期为空仍高频运行；空结果没有错误处理。",
       "面向用户的正文、说明与产出标题用中文；命令、URL、参数名、字段名、路径保持原样，不要改变机器令牌。",
       "保留未涉及的 frontmatter 字段、权限规则与已有执行行为。",
       `写回方式：POST ${input.apiBase}/pipes/${input.name}/config，请求体为 {"raw_content": "完整 pipe.md 文本"}。`,
