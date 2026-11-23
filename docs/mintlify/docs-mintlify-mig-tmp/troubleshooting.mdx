@@ -37,7 +37,7 @@ icon: "wrench"
 
 `npx -y screenpipe@latest record` starts local recording and the API. It does not give you the desktop timeline UI by itself.
 
-If you want the visual timeline, task library, settings, chat, and guided permissions, install the desktop app from [screenpi.pe/onboarding](https://screenpi.pe/onboarding).
+If you want the visual timeline, task library, settings, chat, and guided permissions, follow [the repository's desktop build instructions](/getting-started#desktop-app).
 
 After installing the desktop app:
 
@@ -394,7 +394,7 @@ The safest setup: keep the defaults on, turn on **PII Removal**, ignore your pas
 
 1. Go to **Settings → Privacy**.
 2. Turn on **PII Removal**. **Basic** runs a regex pass over captured text on the hot path — instant, deterministic, and no model download.
-3. For semantic PII and screenshots, choose **Smart** (experimental). Under **Apply to**, select **Text**, **Images**, or both. The first Smart run downloads a ~100 MB model.
+3. For semantic PII and screenshots, choose **Smart** (experimental). Under **Apply to**, select **Text**, **Images**, or both. The first Smart run downloads the text and/or image models you enable.
 4. Under Smart, choose which classes to redact. **Passwords & keys** is always on; ID numbers, names, emails, phones, mailing addresses, links with tokens, dates, and health/financial details are opt-in.
 5. Restart Screenpipe if a setting says a restart is required.
 

@@ -31,9 +31,9 @@ AI costs are separate: connect a provider you already pay for, use your own API 
 
 ## Desktop app (recommended)
 
-Download the [desktop app](https://screenpi.pe/onboarding), or install a build from the release channel your organization uses. Works on macOS, Windows, and Linux.
+Use a desktop build produced from this repository, or build and install it yourself following the repository's developer instructions (`apps/screenpipe-app-tauri/README.md` and `docs/macos-dev-builds.md`). This repository does not publish a prebuilt installer. Works on macOS, Windows, and Linux.
 
-The upstream download page may install a different distribution with separate terms; this documentation describes the local edition in this repository. The app manages recording, settings, search, scheduled tasks, and AI connections — no terminal needed.
+The upstream [screenpi.pe download page](https://screenpi.pe/onboarding) distributes a different build with separate terms; it is not required for this local edition. The app manages recording, settings, search, scheduled tasks, and AI connections — no terminal needed.
 
 ## CLI
 
@@ -102,7 +102,7 @@ npx -y screenpipe@latest record
 
 After starting the CLI, you have three ways to access your screen history:
 
-1. **Desktop app (easiest)** — download the [Screenpipe app](https://screenpi.pe/onboarding) for a visual timeline and built-in search
+1. **Desktop app (easiest)** — build or install a [desktop build from this repository](#desktop-app) for a visual timeline and built-in search
 2. **REST API** — query recorded content directly via curl or code (see below)
 3. **AI assistants** — connect Claude, Cursor, or other tools via MCP
 
@@ -195,4 +195,4 @@ Prefer to wire it up manually? Here's where each tool plugs in:
 - [Troubleshooting](/troubleshooting) — fix common issues
 - [Join our Discord](https://discord.gg/screenpipe) — get help from the community
 
-[Download Screenpipe →](https://screenpi.pe/onboarding)
+[Build or install Screenpipe →](/getting-started#desktop-app)

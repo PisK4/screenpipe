@@ -9,7 +9,7 @@
   },
   "announcement": {
     "title": "Get Screenpipe — AI that knows everything you've seen, said, or heard →",
-    "href": "https://screenpi.pe/onboarding"
+    "href": "/getting-started#desktop-app"
   },
   "favicon": {
     "light": "favicon.ico",
@@ -213,8 +213,8 @@
     ],
     "primary": {
       "type": "button",
-      "label": "Download",
-      "href": "https://screenpi.pe/onboarding"
+      "label": "Install",
+      "href": "/getting-started#desktop-app"
     }
   },
   "footer": {

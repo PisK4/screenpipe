@@ -92,7 +92,7 @@ This FAQ is organized around the questions people ask most often: what to try fi
 </Expandable>
 
 <Expandable title="Does Screenpipe record my iPhone or Android screen?">
-  These installation guides cover the macOS, Windows, and Linux recorder. Installing Screenpipe on a computer does not record another device's screen. Do not assume a mobile browser, companion app, or remote-access connection provides continuous iPhone or Android capture. Check the [current download options](https://screenpi.pe/onboarding) for supported builds.
+  These installation guides cover the macOS, Windows, and Linux recorder. Installing Screenpipe on a computer does not record another device's screen. Do not assume a mobile browser, companion app, or remote-access connection provides continuous iPhone or Android capture. See [installation options](/getting-started#installation-options) for supported builds.
 </Expandable>
 
 
@@ -146,7 +146,7 @@ This FAQ is organized around the questions people ask most often: what to try fi
 </Expandable>
 
 <Expandable title="How do I update Screenpipe?">
-  The desktop app checks for updates automatically and prompts you when one is available. You can also click **settings → updates → check for updates**.
+  When **auto-update** is on, the desktop app checks for updates and prompts you when one is available. You can also click **settings → updates → check for updates** manually, including when auto-update is off.
 
   For the CLI: `npx -y screenpipe@latest record` always pulls the latest published version. Pin a version with `npx -y screenpipe@<version>` if you need a reproducible install.
 </Expandable>
@@ -254,7 +254,7 @@ The current desktop source does not bundle a Spanish interface translation. Wher
 ## Install and timeline
 
 <Expandable title="Screenpipe installed, but I do not see a timeline.">
-  If you installed only the CLI, recording and the API can work without the desktop timeline. For the visual timeline, install the desktop app from [screenpi.pe/onboarding](https://screenpi.pe/onboarding).
+  If you installed only the CLI, recording and the API can work without the desktop timeline. For the visual timeline, build or install a [desktop build from this repository](/getting-started#desktop-app).
 
   If you already have the desktop app:
 
@@ -642,7 +642,7 @@ The current desktop source does not bundle a Spanish interface translation. Wher
 <Expandable title="Is Screenpipe HIPAA, SOC2, or GDPR compliant?">
   Screenpipe's architecture is local-first by default: capture and storage stay on the user's device, which removes most of the data-residency surface area. AI providers and remote transcription endpoints you configure are outside Screenpipe's data path; review their terms separately.
 
-  Screenpipe ships no hosted service, so it cannot sign a BAA or DPA for data it never receives. Fully air-gapped deployments are supported; formal agreements belong to the providers and exporters you choose.
+  This repository does not offer a BAA or DPA. Fully air-gapped deployments are supported; review the terms of the providers and exporters you choose.
 </Expandable>
 
 <Expandable title="Is my microphone always on when Screenpipe is running?">
@@ -678,9 +678,9 @@ The current desktop source does not bundle a Spanish interface translation. Wher
 </Expandable>
 
 <Expandable title="Does Screenpipe phone home or send telemetry?">
-  The desktop app sends anonymous product analytics (page views, feature usage, crash reports) via PostHog by default. It does **not** send screen content, audio, transcripts, or file contents.
+  This local edition ships with product analytics disabled. It does **not** send screen content, audio, transcripts, or file contents.
 
-  You can disable analytics in **settings → privacy → telemetry** on each device. There is no Screenpipe account to tie analytics to.
+  Network requests go to services you configure, such as AI providers, remote transcription endpoints, connected apps, and update checks. There is no Screenpipe account to tie analytics to. See [privacy data flow](/privacy-data-flow).
 </Expandable>
 
 ## Performance and hardware
