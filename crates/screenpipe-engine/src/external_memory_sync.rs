@@ -131,6 +131,8 @@ impl ExternalMemorySyncScheduler {
             return;
         }
 
+        // 收紧默认：未配置任何目的地时不进入扫描循环（基线是无条件启动、
+        // 每 tick 定时空转）。循环内每轮重探，用户后配置目的地即恢复扫描。
         let running = self.running.clone();
         let metrics = self.metrics.clone();
         let db_clone = db.clone();
@@ -138,21 +140,47 @@ impl ExternalMemorySyncScheduler {
         let dir_clone = screenpipe_dir.clone();
 
         let handle = tokio::spawn(async move {
-            info!(
-                "external memory sync: started (scan every {}s)",
-                SCAN_INTERVAL.as_secs()
-            );
-            sleep_cancellable(&running, STARTUP_DELAY).await;
-            while running.load(Ordering::SeqCst) {
-                if screenpipe_core::background_work::is_suspended() {
+            if !any_destination_enabled(ss_clone.as_deref(), &dir_clone).await {
+                info!(
+                    "external memory sync: no enabled destinations — scheduler idle                      (scans start once a destination is enabled)"
+                );
+                info!(
+                    "external memory sync: started (scan every {}s)",
+                    SCAN_INTERVAL.as_secs()
+                );
+                sleep_cancellable(&running, STARTUP_DELAY).await;
+                while running.load(Ordering::SeqCst) {
+                    if screenpipe_core::background_work::is_suspended() {
+                        sleep_cancellable(&running, SCAN_INTERVAL).await;
+                        continue;
+                    }
+                    if !any_destination_enabled(ss_clone.as_deref(), &dir_clone).await {
+                        sleep_cancellable(&running, SCAN_INTERVAL).await;
+                        continue;
+                    }
+                    let outcomes = run_once(&db_clone, ss_clone.as_deref(), &dir_clone).await;
+                    record_outcomes(&metrics, &outcomes);
+                    metrics.last_tick_unix.store(now_unix(), Ordering::Relaxed);
+                    metrics.ticks_completed.fetch_add(1, Ordering::Relaxed);
                     sleep_cancellable(&running, SCAN_INTERVAL).await;
-                    continue;
                 }
-                let outcomes = run_once(&db_clone, ss_clone.as_deref(), &dir_clone).await;
-                record_outcomes(&metrics, &outcomes);
-                metrics.last_tick_unix.store(now_unix(), Ordering::Relaxed);
-                metrics.ticks_completed.fetch_add(1, Ordering::Relaxed);
-                sleep_cancellable(&running, SCAN_INTERVAL).await;
+            } else {
+                info!(
+                    "external memory sync: started (scan every {}s)",
+                    SCAN_INTERVAL.as_secs()
+                );
+                sleep_cancellable(&running, STARTUP_DELAY).await;
+                while running.load(Ordering::SeqCst) {
+                    if screenpipe_core::background_work::is_suspended() {
+                        sleep_cancellable(&running, SCAN_INTERVAL).await;
+                        continue;
+                    }
+                    let outcomes = run_once(&db_clone, ss_clone.as_deref(), &dir_clone).await;
+                    record_outcomes(&metrics, &outcomes);
+                    metrics.last_tick_unix.store(now_unix(), Ordering::Relaxed);
+                    metrics.ticks_completed.fetch_add(1, Ordering::Relaxed);
+                    sleep_cancellable(&running, SCAN_INTERVAL).await;
+                }
             }
             info!("external memory sync: stopped");
         });
@@ -222,6 +250,26 @@ where
 /// Run one sync pass against every supported destination. Public so
 /// the HTTP `/memories/sync-external` handler can fire an immediate
 /// run without waiting for the scheduler tick.
+/// 收紧默认（S09）：没有任何 enabled 目的地时调度器不启动扫描循环。
+/// 目的地配置在 SecretStore（`cred:{id}`）或 legacy 文件，逐个查 enabled。
+async fn any_destination_enabled(
+    secret_store: Option<&SecretStore>,
+    screenpipe_dir: &std::path::Path,
+) -> bool {
+    for dest in [
+        Destination::CLAUDE_CODE,
+        Destination::CODEX,
+        Destination::OBSIDIAN,
+    ] {
+        if let Some(SavedConnection { enabled: true, .. }) =
+            load_connection(secret_store, screenpipe_dir, dest.id).await
+        {
+            return true;
+        }
+    }
+    false
+}
+
 pub async fn run_once(
     db: &DatabaseManager,
     secret_store: Option<&SecretStore>,
@@ -728,6 +776,16 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn no_destination_enabled_reports_idle() {
+        // S09 收紧默认：空 SecretStore/目录下，门控探测必须为 false——
+        // 调度器保持 idle，不进入扫描循环。
+        let dir = tempfile::tempdir().unwrap();
+        assert!(
+            !any_destination_enabled(None, dir.path()).await,
+            "no configured destinations must report idle"
+        );
+    }
+
     async fn sync_destination_skips_when_connection_absent() {
         let dir = tempfile::tempdir().unwrap();
         let resolver = {
