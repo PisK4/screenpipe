@@ -305,8 +305,6 @@ export type Settings = SettingsStore & {
 		credits?: { amount?: number } | null;
 		credits_balance?: number | null;
 	};
-	workflowSharingPromptSeen?: Record<string, string>;
-	workflowSharing?: { accountId: string; epoch: string; enabledAt: number; priorBackend: "local" | "tinfoil" } | null;
 	/** Enable automatic Activities generation. Default false. */
 	activitiesEnabled?: boolean;
 	/** Native Activity generation cadence in minutes. Default 15. */
@@ -1252,9 +1250,6 @@ function createSettingsStore() {
 			// the preceding account token while a sign-out is clearing it.
 			const current = await get(false);
 			if (!isCurrent()) return;
-			if (current.workflowSharing && value.workflowSharing !== null && value.piiBackend !== undefined && value.piiBackend !== "tinfoil") {
-				throw new Error("Turn off Workflows sharing before changing cloud redaction.");
-			}
 			const newSettings = { ...current, ...value } as Settings;
 			await saveWithAgentReassignment(current, newSettings, async (reassigned) => {
 				await setSettingsStripped(store, reassigned);
@@ -1547,10 +1542,6 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
 	const updateSettings = async (updates: Partial<Settings>, isCurrent = () => true) => {
 		if (!isCurrent()) return;
-		if (settingsRef.current.workflowSharing && updates.workflowSharing !== null &&
-			updates.piiBackend !== undefined && updates.piiBackend !== "tinfoil") {
-			throw new Error("Turn off Workflows sharing before changing cloud redaction.");
-		}
 		assertValidAiAgentUpdate(updates);
 		const updateGeneration = ++settingsUpdateGenerationRef.current;
 		const settingsBeforeUpdate = settingsRef.current;
