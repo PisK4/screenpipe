@@ -556,11 +556,6 @@ async fn run(cli: Cli, record_arg_sources: RecordArgSources) -> anyhow::Result<(
     // child spawns so ffmpeg/pipe children inherit the class.
     screenpipe_engine::process_priority::set_background_priority();
 
-    // Non-blocking update check — runs in background, prints banner if outdated
-    tokio::spawn(async {
-        screenpipe_engine::cli_reminder::check_for_updates().await;
-    });
-
     // Periodic terminal nudge to install the desktop app (CLI-only).
     screenpipe_engine::cli_reminder::spawn();
 
