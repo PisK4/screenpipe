@@ -12,7 +12,7 @@ use axum::Json;
 use screenpipe_connect::{connections, mcp_servers};
 use screenpipe_core::pipes::{
     describe_schedule_config, install_bundled_pipe as install_bundled_pipe_asset, next_occurrences,
-    PipeManager, ScheduleConfig,
+    CreatePipeError, PipeManager, ScheduleConfig,
 };
 use screenpipe_secrets::SecretStore;
 use serde::Deserialize;
@@ -80,6 +80,13 @@ pub struct FavoriteRequest {
 #[derive(Deserialize)]
 pub struct InstallRequest {
     pub source: String,
+}
+
+/// `POST /pipes/create` — 标识与完整 pipe.md 一起提交，避免两套真值。
+#[derive(Deserialize)]
+pub struct CreatePipeRequest {
+    pub name: String,
+    pub content: String,
 }
 
 #[derive(Deserialize)]
@@ -579,6 +586,56 @@ pub async fn install_pipe(
     match mgr.install_pipe(&body.source).await {
         Ok(name) => Json(json!({ "success": true, "name": name })),
         Err(e) => Json(json!({ "error": e.to_string() })),
+    }
+}
+
+/// POST /pipes/create — 直接创建一条用户任务。
+pub async fn create_pipe(
+    State(pm): State<SharedPipeManager>,
+    Json(body): Json<CreatePipeRequest>,
+) -> (StatusCode, Json<Value>) {
+    let result = {
+        let mgr = pm.lock().await;
+        mgr.create_pipe(&body.name, &body.content).await
+    };
+    create_pipe_response(result, &body.name)
+}
+
+/// 把核心创建结果映射为合同约定的 HTTP 状态与 `error_code`。
+fn create_pipe_response(
+    result: std::result::Result<(), CreatePipeError>,
+    name: &str,
+) -> (StatusCode, Json<Value>) {
+    match result {
+        Ok(()) => (
+            StatusCode::OK,
+            Json(json!({ "success": true, "name": name })),
+        ),
+        Err(CreatePipeError::AlreadyExists(_)) => (
+            StatusCode::CONFLICT,
+            Json(json!({ "error": "task already exists", "error_code": "already_exists" })),
+        ),
+        Err(CreatePipeError::InvalidName(message)) => (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": message, "error_code": "invalid_name" })),
+        ),
+        Err(CreatePipeError::InvalidContent(message)) => (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": message, "error_code": "invalid_content" })),
+        ),
+        Err(CreatePipeError::ReloadFailed(message)) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": message, "error_code": "reload_failed" })),
+        ),
+        Err(CreatePipeError::Other(error)) => {
+            let payload = pipe_setup_failure("create", &error);
+            // 合同：限额与权限拒绝是 400，其余 I/O 类失败是 500。
+            let status = match payload["error_code"].as_str() {
+                Some("free_pipe_limit_reached" | "permission_denied") => StatusCode::BAD_REQUEST,
+                _ => StatusCode::INTERNAL_SERVER_ERROR,
+            };
+            (status, Json(payload))
+        }
     }
 }
 
@@ -1426,5 +1483,126 @@ mod tests {
 
         executor.allow_pid_publish.notify_waiters();
         executor.wait_for_pid_published().await;
+    }
+
+    const CREATE_HTTP_CONTENT: &str =
+        "---\ntitle: 每日开发总结\nschedule: manual\nenabled: true\n---\n\n总结今天的开发工作。\n";
+
+    fn create_router(pm: SharedPipeManager) -> Router {
+        Router::new()
+            .route("/pipes/create", post(create_pipe))
+            .with_state(pm)
+    }
+
+    async fn create_response(pm: SharedPipeManager, body: Value) -> (StatusCode, Value) {
+        let response = create_router(pm)
+            .oneshot(
+                Request::builder()
+                    .uri("/pipes/create")
+                    .method("POST")
+                    .header("content-type", "application/json")
+                    .body(Body::from(body.to_string()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let status = response.status();
+        let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+        (status, serde_json::from_slice(&body).unwrap())
+    }
+
+    fn create_state(pipes_dir: &Path) -> SharedPipeManager {
+        Arc::new(Mutex::new(PipeManager::new(
+            pipes_dir.to_path_buf(),
+            HashMap::new(),
+            None,
+            3030,
+        )))
+    }
+
+    #[tokio::test]
+    async fn create_pipe_http_succeeds_then_conflicts_and_refreshes_memory() {
+        let dir = TempDir::new().unwrap();
+        let pm = create_state(&dir.path().join("pipes"));
+        let body = json!({"name": "daily-dev-summary", "content": CREATE_HTTP_CONTENT});
+
+        let (status, payload) = create_response(pm.clone(), body.clone()).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(payload["success"], true);
+        assert_eq!(payload["name"], "daily-dev-summary");
+        assert!(
+            pm.lock().await.get_pipe("daily-dev-summary").await.is_some(),
+            "创建成功后内存中应能看到该任务"
+        );
+
+        let (status, payload) = create_response(pm, body).await;
+        assert_eq!(status, StatusCode::CONFLICT);
+        assert_eq!(payload["error_code"], "already_exists");
+    }
+
+    #[tokio::test]
+    async fn create_pipe_http_rejects_invalid_name_and_content() {
+        let dir = TempDir::new().unwrap();
+        let pm = create_state(&dir.path().join("pipes"));
+
+        let (status, payload) = create_response(
+            pm.clone(),
+            json!({"name": "../escape", "content": CREATE_HTTP_CONTENT}),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        assert_eq!(payload["error_code"], "invalid_name");
+
+        let (status, payload) = create_response(
+            pm,
+            json!({"name": "no-frontmatter", "content": "just a prompt"}),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        assert_eq!(payload["error_code"], "invalid_content");
+    }
+
+    #[tokio::test]
+    async fn create_pipe_http_maps_limit_and_reload_failures() {
+        let dir = TempDir::new().unwrap();
+        let mut manager = PipeManager::new(dir.path().join("pipes"), HashMap::new(), None, 3030);
+        manager.set_max_non_template_pipes(Some(0));
+        let pm = Arc::new(Mutex::new(manager));
+
+        let (status, payload) = create_response(
+            pm,
+            json!({"name": "over-limit-task", "content": CREATE_HTTP_CONTENT}),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        assert_eq!(payload["error_code"], "free_pipe_limit_reached");
+
+        let (status, payload) = create_pipe_response(
+            Err(CreatePipeError::ReloadFailed("saved-task".to_string())),
+            "saved-task",
+        );
+        assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+        assert_eq!(payload["error_code"], "reload_failed");
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn create_pipe_http_preserves_permission_denial() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = TempDir::new().unwrap();
+        let pipes_dir = dir.path().join("pipes");
+        std::fs::create_dir_all(&pipes_dir).unwrap();
+        let permissions = std::fs::metadata(&pipes_dir).unwrap().permissions();
+        std::fs::set_permissions(&pipes_dir, std::fs::Permissions::from_mode(0o555)).unwrap();
+        let pm = create_state(&pipes_dir);
+
+        let (status, payload) = create_response(
+            pm,
+            json!({"name": "blocked-task", "content": CREATE_HTTP_CONTENT}),
+        )
+        .await;
+        std::fs::set_permissions(&pipes_dir, permissions).unwrap();
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        assert_eq!(payload["error_code"], "permission_denied");
     }
 }

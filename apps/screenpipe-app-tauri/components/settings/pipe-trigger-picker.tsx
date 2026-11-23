@@ -44,6 +44,8 @@ interface PickerProps {
   fetchPipes: () => void;
   applyOptimistic: (trigger: Trigger | undefined) => void;
   onSaveSchedule: (cfg: ScheduleConfig | null) => void;
+  /** 草稿模式：新建表单传入；触发器只改父级草稿，不写已有任务。 */
+  onTriggerChange?: (trigger: Trigger | undefined) => void;
 }
 
 // ── shared brand-aligned classes (DESIGN.md: compact controls, grayscale only) ───
@@ -183,7 +185,7 @@ function sourceLabel(s: TriggerSource, ui: UiFn): string {
 export function PipeTriggerPicker(props: PickerProps) {
 
   const ui = useGT();
-  const { pipeName, trigger, fetchPipes, applyOptimistic } = props;
+  const { pipeName, trigger, fetchPipes, applyOptimistic, onTriggerChange } = props;
   const [open, setOpen] = useState(false);
 
   const events = trigger?.events ?? [];
@@ -193,6 +195,10 @@ export function PipeTriggerPicker(props: PickerProps) {
   function persistTrigger(next: Trigger) {
     const isEmpty = !(next.events?.length || next.custom?.length || next.sources?.length);
     const cleaned = isEmpty ? undefined : next;
+    if (onTriggerChange) {
+      onTriggerChange(cleaned);
+      return;
+    }
     applyOptimistic(cleaned);
     localFetch(`/pipes/${pipeName}/config`, {
       method: "POST",

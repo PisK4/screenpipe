@@ -395,6 +395,66 @@ describe("browser development runtime", () => {
   });
 });
 
+describe("browser scheduled task creation fixture", () => {
+  function create(name: string, content: string) {
+    return mockLocalApiResponse(
+      new URL("http://localhost:3030/pipes/create"),
+      { method: "POST", body: JSON.stringify({ name, content }) },
+      "ready",
+    );
+  }
+
+  async function list(scenario: "ready" | "empty" = "ready") {
+    const response = mockLocalApiResponse(
+      new URL("http://localhost:3030/pipes"),
+      undefined,
+      scenario,
+    );
+    return (await response.json()).data as Array<{
+      config: { name: string; title?: string | null; enabled?: boolean };
+    }>;
+  }
+
+  it("创建的停用草案进入列表，重名返回 409", async () => {
+    const content =
+      "---\ntitle: 浏览器测试任务\nenabled: false\nschedule: manual\n---\n\n测试正文\n";
+
+    expect((await create("browser-created-task", content)).status).toBe(200);
+    const created = (await list()).find(
+      (pipe) => pipe.config.name === "browser-created-task",
+    );
+    expect(created).toMatchObject({
+      config: { title: "浏览器测试任务", enabled: false },
+    });
+
+    const duplicate = await create("browser-created-task", content);
+    expect(duplicate.status).toBe(409);
+    await expect(duplicate.json()).resolves.toMatchObject({
+      error_code: "already_exists",
+    });
+  });
+
+  it("empty 场景仍列出新建任务，但不显示内置示例", async () => {
+    const names = (await list("empty")).map((pipe) => pipe.config.name);
+    expect(names).toContain("browser-created-task");
+    expect(names).not.toContain("daily-recap");
+  });
+
+  it("非法标识与空内容分别返回 400", async () => {
+    const badName = await create("bad/name", "---\n---\n");
+    expect(badName.status).toBe(400);
+    await expect(badName.json()).resolves.toMatchObject({
+      error_code: "invalid_name",
+    });
+
+    const emptyContent = await create("browser-empty-content", "");
+    expect(emptyContent.status).toBe(400);
+    await expect(emptyContent.json()).resolves.toMatchObject({
+      error_code: "invalid_content",
+    });
+  });
+});
+
 describe("browser connection fixtures", () => {
   async function connections(scenario: "ready" | "empty" = "ready") {
     const response = mockLocalApiResponse(new URL("http://localhost:3030/connections"), undefined, scenario);

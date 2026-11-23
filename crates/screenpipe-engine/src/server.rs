@@ -1083,6 +1083,12 @@ impl SCServer {
                     "/install",
                     axum::routing::post(crate::pipes_api::install_pipe),
                 )
+                // 直接创建任务 — 必须是静态路径，注册在 `/:id` 之前，
+                // 否则会被当作 pipe id 捕获。
+                .route(
+                    "/create",
+                    axum::routing::post(crate::pipes_api::create_pipe),
+                )
                 // Favorites — register before `/:id` so axum doesn't match
                 // it as a pipe id.
                 .route(

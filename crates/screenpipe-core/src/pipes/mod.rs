@@ -51,6 +51,55 @@ const PIPE_EXECUTION_KEEP_PER_PIPE: i32 = 500;
 /// Stable prefix returned when a write or runtime selection exceeds the pipe cap.
 pub const PIPE_LIMIT_ERROR_CODE: &str = "free_pipe_limit_reached";
 
+/// 任务目录名长度上限；超过时直接拒绝，避免 ENAMETOOLONG 被当成 I/O 故障。
+pub const MAX_PIPE_NAME_CHARS: usize = 100;
+
+/// 创建任务的失败原因；HTTP 层按变体映射 400/409/500。
+#[derive(Debug)]
+pub enum CreatePipeError {
+    /// 标识为空、含路径分隔符/绝对路径/盘符，或超过长度上限。
+    InvalidName(String),
+    /// pipe.md 缺少合法 frontmatter 或 YAML 无法解析。
+    InvalidContent(String),
+    /// 目标目录/同名文件/符号链接已存在；绝不覆盖。
+    AlreadyExists(String),
+    /// 文件已完整写入，但重载后内存中没有该任务。
+    ReloadFailed(String),
+    /// 写入准入、限额、I/O 等既有失败；保留 anyhow 链供错误码映射。
+    Other(anyhow::Error),
+}
+
+impl std::fmt::Display for CreatePipeError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::InvalidName(name) => write!(f, "invalid pipe name '{}'", name),
+            Self::InvalidContent(name) => write!(f, "invalid pipe content for '{}'", name),
+            Self::AlreadyExists(name) => write!(f, "task already exists: {}", name),
+            Self::ReloadFailed(name) => write!(
+                f,
+                "pipe '{}' was saved but did not load; refresh or restart to recover",
+                name
+            ),
+            Self::Other(error) => write!(f, "{:#}", error),
+        }
+    }
+}
+
+impl std::error::Error for CreatePipeError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Other(error) => Some(error.as_ref()),
+            _ => None,
+        }
+    }
+}
+
+impl From<anyhow::Error> for CreatePipeError {
+    fn from(error: anyhow::Error) -> Self {
+        Self::Other(error)
+    }
+}
+
 fn validate_pipe_identifier(name: &str) -> Result<()> {
     let path = Path::new(name);
     let mut components = path.components();
@@ -3559,6 +3608,58 @@ impl PipeManager {
                 suppressed.len()
             );
         }
+        Ok(())
+    }
+
+    /// 创建一条用户任务：排他建目录、原子写入、重载并核对内存。
+    ///
+    /// 目标目录、同名文件或符号链接已存在时返回 [`CreatePipeError::AlreadyExists`]，
+    /// 绝不覆盖。失败只清理本次创建的空目录；已写入的文件在重载失败时保留。
+    pub async fn create_pipe(
+        &self,
+        name: &str,
+        content: &str,
+    ) -> std::result::Result<(), CreatePipeError> {
+        if name.chars().count() > MAX_PIPE_NAME_CHARS {
+            return Err(CreatePipeError::InvalidName(format!(
+                "{} ({} chars > {})",
+                name,
+                name.chars().count(),
+                MAX_PIPE_NAME_CHARS
+            )));
+        }
+        validate_pipe_identifier(name)
+            .map_err(|error| CreatePipeError::InvalidName(error.to_string()))?;
+        parse_frontmatter(content).map_err(|error| {
+            CreatePipeError::InvalidContent(format!("{}: {:#}", name, error))
+        })?;
+        // 复用既有写入准入与限额；不把用户内容当成内置豁免。
+        self.ensure_pipe_write_allowed(name, None)?;
+
+        std::fs::create_dir_all(&self.pipes_dir).map_err(|error| CreatePipeError::Other(error.into()))?;
+        let pipe_dir = self.pipes_dir.join(name);
+        match std::fs::create_dir(&pipe_dir) {
+            Ok(()) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
+                return Err(CreatePipeError::AlreadyExists(name.to_string()));
+            }
+            Err(error) => return Err(CreatePipeError::Other(error.into())),
+        }
+
+        let pipe_md = pipe_dir.join("pipe.md");
+        if let Err(error) = atomic_write(&pipe_md, content) {
+            // 只清理本次创建的空目录；atomic_write 的临时文件随 NamedTempFile 释放。
+            let _ = std::fs::remove_dir(&pipe_dir);
+            return Err(CreatePipeError::Other(error));
+        }
+
+        remove_tombstone(&self.pipes_dir, name)?;
+        self.load_pipes().await?;
+        if !self.pipes.lock().await.contains_key(name) {
+            // 文件已完整写入，保留它；刷新/重启后可恢复。
+            return Err(CreatePipeError::ReloadFailed(name.to_string()));
+        }
+        info!("created pipe: {}", name);
         Ok(())
     }
 
@@ -14992,5 +15093,133 @@ Run the scheduled task.
         assert!(config.ai_agent.is_empty(), "旧 preset 不得解析为 ai_agent");
         assert_eq!(config.agent, "pi");
         assert_eq!(body.trim(), "body");
+    }
+
+    const CREATE_PIPE_VALID: &str =
+        "---\ntitle: 每日开发总结\nschedule: manual\nenabled: true\n---\n\n总结今天的开发工作。\n";
+
+    fn create_pipe_manager(pipes_dir: &Path) -> PipeManager {
+        PipeManager::new(pipes_dir.to_path_buf(), HashMap::new(), None, 0)
+    }
+
+    #[tokio::test]
+    async fn create_pipe_rejects_invalid_names_before_touching_disk() {
+        let temp = tempfile::tempdir().unwrap();
+        let pipes_dir = temp.path().join("pipes");
+        let manager = create_pipe_manager(&pipes_dir);
+        let long_name = "a".repeat(MAX_PIPE_NAME_CHARS + 1);
+        let names = ["", "../escape", "a/b", "C:\\evil", long_name.as_str()];
+
+        for name in names {
+            let error = manager.create_pipe(name, CREATE_PIPE_VALID).await.unwrap_err();
+            assert!(
+                matches!(error, CreatePipeError::InvalidName(_)),
+                "应拒绝非法标识 {name:?}，实际 {error:?}"
+            );
+        }
+        assert!(!pipes_dir.exists(), "非法标识不得创建任务目录");
+    }
+
+    #[tokio::test]
+    async fn create_pipe_rejects_unparseable_content_without_writing() {
+        let temp = tempfile::tempdir().unwrap();
+        let pipes_dir = temp.path().join("pipes");
+        let manager = create_pipe_manager(&pipes_dir);
+
+        let error = manager
+            .create_pipe("no-frontmatter", "just a prompt without frontmatter")
+            .await
+            .unwrap_err();
+        assert!(matches!(error, CreatePipeError::InvalidContent(_)));
+        assert!(!pipes_dir.join("no-frontmatter").exists());
+    }
+
+    #[tokio::test]
+    async fn create_pipe_refuses_existing_task_without_overwriting() {
+        let temp = tempfile::tempdir().unwrap();
+        let pipes_dir = temp.path().join("pipes");
+        let existing = pipes_dir.join("daily-dev-summary");
+        std::fs::create_dir_all(&existing).unwrap();
+        std::fs::write(existing.join("pipe.md"), "---\nschedule: manual\n---\n\nowned").unwrap();
+        let manager = create_pipe_manager(&pipes_dir);
+
+        let error = manager
+            .create_pipe("daily-dev-summary", CREATE_PIPE_VALID)
+            .await
+            .unwrap_err();
+        assert!(matches!(error, CreatePipeError::AlreadyExists(_)));
+        assert_eq!(
+            std::fs::read_to_string(existing.join("pipe.md")).unwrap(),
+            "---\nschedule: manual\n---\n\nowned"
+        );
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn create_pipe_refuses_symlinked_target() {
+        use std::os::unix::fs::symlink;
+
+        let temp = tempfile::tempdir().unwrap();
+        let pipes_dir = temp.path().join("pipes");
+        let target = temp.path().join("outside-target");
+        std::fs::create_dir_all(&pipes_dir).unwrap();
+        std::fs::create_dir_all(&target).unwrap();
+        symlink(&target, pipes_dir.join("linked-task")).unwrap();
+        let manager = create_pipe_manager(&pipes_dir);
+
+        let error = manager
+            .create_pipe("linked-task", CREATE_PIPE_VALID)
+            .await
+            .unwrap_err();
+        assert!(matches!(error, CreatePipeError::AlreadyExists(_)));
+        assert!(!target.join("pipe.md").exists(), "不得跟随符号链接写入");
+    }
+
+    #[tokio::test]
+    async fn create_pipe_writes_content_and_loads_it_into_memory() {
+        let temp = tempfile::tempdir().unwrap();
+        let pipes_dir = temp.path().join("pipes");
+        let manager = create_pipe_manager(&pipes_dir);
+
+        manager
+            .create_pipe("daily-dev-summary", CREATE_PIPE_VALID)
+            .await
+            .unwrap();
+        let raw = std::fs::read_to_string(pipes_dir.join("daily-dev-summary/pipe.md")).unwrap();
+        assert_eq!(raw, CREATE_PIPE_VALID);
+
+        let pipes = manager.pipes.lock().await;
+        let (config, body, _) = pipes.get("daily-dev-summary").unwrap();
+        assert_eq!(config.title.as_deref(), Some("每日开发总结"));
+        assert_eq!(body.trim(), "总结今天的开发工作。");
+        drop(pipes);
+
+        // 同一标识再次创建必须冲突，而不是覆盖。
+        let error = manager
+            .create_pipe("daily-dev-summary", CREATE_PIPE_VALID)
+            .await
+            .unwrap_err();
+        assert!(matches!(error, CreatePipeError::AlreadyExists(_)));
+    }
+
+    #[tokio::test]
+    async fn create_pipe_reuses_existing_write_admission() {
+        let temp = tempfile::tempdir().unwrap();
+        let pipes_dir = temp.path().join("pipes");
+        let mut manager = create_pipe_manager(&pipes_dir);
+        manager.set_max_non_template_pipes(Some(0));
+
+        let error = manager
+            .create_pipe("over-limit-task", CREATE_PIPE_VALID)
+            .await
+            .unwrap_err();
+        match error {
+            CreatePipeError::Other(error) => assert!(
+                error.to_string().starts_with(PIPE_LIMIT_ERROR_CODE),
+                "应复用既有限额错误码，实际 {error}"
+            ),
+            other => panic!("应向限额分支返回 Other，实际 {other:?}"),
+        }
+        assert!(!pipes_dir.join("over-limit-task").exists());
     }
 }
