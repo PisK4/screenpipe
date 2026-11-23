@@ -221,7 +221,7 @@ describe("createTask", () => {
 
     expect(result.name).toBe("daily-dev-3");
     expect(result.attempt).toBe(2);
-    const posts = localFetchMock.mock.calls.filter(([path]) => path === "/pipes/create");
+    const posts = localFetchMock.mock.calls.filter(([path]) => path === "http://localhost:3030/pipes/create");
     expect(posts).toHaveLength(2);
     expect(JSON.parse(posts[0][1].body).name).toBe("daily-dev");
     expect(JSON.parse(posts[1][1].body).name).toBe("daily-dev-3");
@@ -229,7 +229,7 @@ describe("createTask", () => {
 
   it("后缀耗尽后抛错，不凭同名存在判定成功", async () => {
     localFetchMock.mockImplementation(async (path: string) => {
-      if (path === "/pipes") return jsonResponse({ data: [] });
+      if (path === "http://localhost:3030/pipes") return jsonResponse({ data: [] });
       return jsonResponse({ error: "task already exists", error_code: "already_exists" }, 409);
     });
 
@@ -238,7 +238,7 @@ describe("createTask", () => {
       code: "already_exists",
       status: 409,
     });
-    const posts = localFetchMock.mock.calls.filter(([path]) => path === "/pipes/create");
+    const posts = localFetchMock.mock.calls.filter(([path]) => path === "http://localhost:3030/pipes/create");
     expect(posts).toHaveLength(MAX_PIPE_NAME_ATTEMPTS);
   });
 

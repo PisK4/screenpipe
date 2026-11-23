@@ -287,15 +287,7 @@ export function PipeCreateDialog({
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-2 border-t px-6 py-4">
-          <button
-            type="button"
-            disabled
-            title={ui("AI draft coming soon")}
-            className="h-9 rounded-md border border-border bg-background px-4 text-[11px] font-medium text-foreground opacity-40"
-          >
-            {ui("Refine with AI")}
-          </button>
+        <div className="flex items-center justify-end gap-2 border-t px-6 py-4">
           <div className="flex items-center gap-2">
             <button
               type="button"

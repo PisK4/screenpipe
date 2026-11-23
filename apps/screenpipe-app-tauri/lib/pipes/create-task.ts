@@ -129,8 +129,8 @@ async function readJson(response: Response): Promise<Record<string, unknown>> {
   }
 }
 
-async function fetchExistingPipeNames(): Promise<ReadonlySet<string>> {
-  const response = await localFetch("/pipes");
+async function fetchExistingPipeNames(apiBase: string): Promise<ReadonlySet<string>> {
+  const response = await localFetch(`${apiBase}/pipes`);
   if (!response.ok) return new Set();
   const payload = await readJson(response);
   const data = Array.isArray(payload.data) ? payload.data : [];
@@ -171,7 +171,7 @@ export async function createTask(
   while (requests < MAX_PIPE_NAME_ATTEMPTS) {
     const name = pipeNameWithSuffix(base, attempt);
     requests += 1;
-    const response = await localFetch("/pipes/create", {
+    const response = await localFetch(`${apiBase}/pipes/create`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name, content }),
@@ -185,7 +185,7 @@ export async function createTask(
     if (response.status === 409) {
       attempt += 1;
       // 刷新列表后跳过其他客户端已经写入的同名任务，绝不选中它们。
-      const existing = await fetchExistingPipeNames();
+      const existing = await fetchExistingPipeNames(apiBase);
       while (
         attempt < MAX_PIPE_NAME_ATTEMPTS &&
         existing.has(pipeNameWithSuffix(base, attempt))

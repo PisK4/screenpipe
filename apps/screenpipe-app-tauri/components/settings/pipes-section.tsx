@@ -25,7 +25,6 @@ import {
   Check,
   MoreHorizontal,
   Plus,
-  ArrowRight,
   GitFork,
   Search,
   Share2,
@@ -53,6 +52,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { PipeTriggerPicker } from "./pipe-trigger-picker";
+import { PipeCreateDialog } from "./pipe-create-dialog";
 import { PipeAgentChain } from "./pipe-agent-chain";
 import { ProviderAutomationsPanel } from "./provider-automations-panel";
 import { PipeDetailViewport } from "./pipe-detail-viewport";
@@ -304,112 +304,6 @@ function pipeExecutionsUrl(apiBase: string, pipeName: string, beforeId?: number)
   return `${apiBase}/pipes/${encodeURIComponent(pipeName)}/executions?${params.toString()}`;
 }
 
-const PIPE_CREATION_PROMPT = `create a screenpipe pipe that does the following.
-
-## what is screenpipe?
-
-screenpipe is a desktop app that continuously captures your screen text (via accessibility APIs, with OCR as fallback for apps that don't support accessibility) and audio (transcription).
-it runs a local API at http://localhost:3030 that lets you query everything you've seen, said, or heard.
-
-## what is a pipe?
-
-a pipe is a scheduled AI agent defined as a single markdown file: ~/.screenpipe/pipes/{name}/pipe.md
-every N minutes, screenpipe runs a coding agent (like pi or claude-code) with the pipe's prompt.
-the agent can query your screen data, write files, call external APIs, send notifications, etc.
-
-## pipe.md format
-
-the file starts with YAML frontmatter, then the prompt body:
-
-\`\`\`
----
-schedule: every 30m
-enabled: true
----
-
-Your prompt instructions here...
-\`\`\`
-
-## connections
-
-if the pipe needs an external app or a user-configured MCP server, declare it in frontmatter:
-
-\`\`\`
----
-schedule: every 30m
-connections:
-  - google-calendar
-  - mcp:my-server-id
----
-\`\`\`
-
-custom MCP servers use \`mcp:<server_id>\`. only declared MCP servers are exposed to that pipe through \`sp_mcp_list_tools\` and \`sp_mcp_call\`.
-
-## context header
-
-before execution, screenpipe prepends a context header to the prompt with:
-- time range (start/end timestamps based on the schedule interval)
-- current date
-- user's timezone
-- screenpipe API base URL
-- output directory
-
-the AI agent uses this context to query the right time range. no template variables needed in the prompt.
-
-## screenpipe search API
-
-the agent queries screen data via the local REST API:
-
-curl "http://localhost:3030/search?limit=20&content_type=all&start_time=<ISO8601>&end_time=<ISO8601>"
-
-### query parameters
-- q: text search query (optional)
-- content_type: "all" | "ocr" | "audio" | "input" | "accessibility" (prefer "all" or "accessibility" for screen text; "ocr" is a legacy fallback)
-- limit: max results (default 20)
-- offset: pagination offset
-- start_time / end_time: ISO 8601 timestamps
-- app_name: filter by app (e.g. "chrome", "cursor")
-- window_name: filter by window title
-- browser_url: filter by URL (e.g. "github.com")
-- min_length / max_length: filter by text length
-- speaker_ids: filter audio by speaker IDs
-
-## after creating the file
-
-IMPORTANT: always use "bun x screenpipe@latest" (not "bun x screenpipe" or "screenpipe") to ensure the latest CLI version:
-
-install: bun x screenpipe@latest pipe install ~/.screenpipe/pipes/my-pipe
-enable:  bun x screenpipe@latest pipe enable my-pipe
-test:    bun x screenpipe@latest pipe run my-pipe
-
-## important formatting rules
-
-the pipe.md file MUST start with --- on the very first line (YAML front-matter). no blank lines or comments before it.
-
-## artifacts
-
-if the pipe creates a user-facing output file (summary, profile, report, etc.), declare it in frontmatter so it appears in the Artifacts library:
-
-\`\`\`
----
-schedule: every 1h
-artifacts:
-  - path: output/result.md
-    title: Result
-    kind: markdown
----
-\`\`\`
-
-rules:
-- write the final output to the exact declared path (e.g. \`./output/result.md\`)
-- always create or update that file — do not write final artifacts anywhere else
-- use \`kind: markdown\` for .md, \`kind: json\` for .json, \`kind: image\` for images, \`kind: text\` otherwise
-- if the pipe only sends notifications, calls APIs, or patches app state without creating a file, omit \`artifacts:\`
-
-## task
-
-create the pipe.md file, install it, and enable it. here is what the user wants:`;
-
 function navigateHomeAndPrefill(data: ChatPrefillData): void {
   // Store prefill data before navigating — the page will reload so
   // any code after location change won't execute.
@@ -417,13 +311,6 @@ function navigateHomeAndPrefill(data: ChatPrefillData): void {
   const url = new URL(window.location.href);
   url.searchParams.set("section", "home");
   window.location.href = url.toString();
-}
-
-function buildCreatePipeDisplayLabel(prompt: string): string {
-  const normalized = prompt.replace(/\s+/g, " ").trim();
-  if (!normalized) return "Create scheduled task";
-  const compact = normalized.length > 60 ? `${normalized.slice(0, 57).trimEnd()}...` : normalized;
-  return `Create scheduled task: ${compact}`;
 }
 
 // Starter prompts shown next to the create-pipe box. A concrete, named example
@@ -1154,9 +1041,6 @@ export function PipesSection() {
   const [pipesApiBase, setPipesApiBase] = useState<string | null>(null);
   const pipesApiBaseRef = useRef<string | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
-  // Creating takes over the detail pane instead of living as a permanent form
-  // under the list — you only see the composer when you ask for it.
-  const [creating, setCreating] = useState(false);
   const expandedRef = useRef<string | null>(null);
   const [logs, setLogs] = useState<PipeRunLog[]>([]);
   const [logsApiBase, setLogsApiBase] = useState<string | null>(null);
@@ -1227,40 +1111,12 @@ export function PipesSection() {
   // Live streaming output for running executions: key = "apiBase|pipeName:executionId"
   const [liveOutput, setLiveOutput] = useState<Record<string, string[]>>({});
   const liveOutputRef = useRef<Record<string, string[]>>({});
-  // Single create-pipe entry point shared by the create box and the example
-  // chips. Marks the generation attempt (so standalone-chat can fire
-  // `pipe_generation_completed` when a new pipe lands), captures the north-star
-  // `pipe_generation_started` event with a `source` for funnel attribution,
-  // then hands the prompt to the chat agent with the pipe-authoring context.
-  const startPipeGeneration = (prompt: string, source: string) => {
-    const value = prompt.trim();
-    if (!value) return;
-
-    const generationId = crypto.randomUUID();
-    // Baseline the installed list so we can detect the new pipe even if the
-    // user already has pipes installed.
-    const baseline = pipes.map((p: any) => p?.config?.name).filter(Boolean);
-    try {
-      sessionStorage.setItem(
-        "pipeGenerationContext",
-        JSON.stringify({
-          generation_id: generationId,
-          started_at: Date.now(),
-          prompt_length: value.length,
-          baseline_pipes: baseline,
-        })
-      );
-    } catch {
-      // sessionStorage unavailable — funnel will miss this attempt, not fatal
-    }
-
-    navigateHomeAndPrefill({
-      context: PIPE_CREATION_PROMPT,
-      prompt: value,
-      displayLabel: buildCreatePipeDisplayLabel(value),
-      autoSend: true,
-    });
-  };
+  // 新建对话框；示例按钮把说明带进同一个表单，不再走 Chat 生成。
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createPreset, setCreatePreset] = useState<{
+    displayName: string;
+    description: string;
+  } | null>(null);
 
   const apiBase = selectedDevice ? `http://${selectedDevice}` : getApiBaseUrl();
   const isRemote = !!selectedDevice;
@@ -2280,9 +2136,25 @@ export function PipesSection() {
   // a detail pane must not blank out when you click the row you are already
   // reading, so re-selecting the current pipe is a no-op.
   const selectPipe = (name: string) => {
-    setCreating(false);
     if (expanded === name) return;
     toggleExpand(name);
+  };
+
+  const openCreate = (preset: { displayName: string; description: string } | null = null) => {
+    setCreatePreset(preset);
+    setCreateOpen(true);
+  };
+
+  // 创建成功后先清掉搜索与收藏过滤，再刷新并展开最终标识（可能带冲突后缀）。
+  const handleTaskCreated = async (name: string) => {
+    setSearchQuery("");
+    pipeFavorites.setShowOnly(false);
+    await fetchPipes();
+    setExpanded(name);
+    expandedRef.current = name;
+    fetchLogs(name);
+    fetchExecutions(name);
+    toast({ title: ui("Task created"), description: name });
   };
 
   // A public deep link may select an installed pipe for review, but never run
@@ -2296,7 +2168,6 @@ export function PipesSection() {
         return;
       }
       clearPendingPipeDeepLink();
-      setCreating(false);
       if (expanded !== pipeName) {
         setExpanded(pipeName);
         expandedRef.current = pipeName;
@@ -2535,20 +2406,16 @@ export function PipesSection() {
               setRefreshing(false);
             }}
           />
-          {/* Creating is an action you take, not a form that sits on the page.
-              Only offered when the two-pane list exists to open it into. */}
-          {filteredPipes.length > 0 && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 shrink-0 gap-1.5 text-xs"
-              onClick={() => setCreating(true)}
-              data-testid="pipe-create-open"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              {ui("NEW")}
-            </Button>
-          )}
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8 shrink-0 gap-1.5 text-xs"
+            onClick={() => openCreate()}
+            data-testid="pipe-create-open"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            {ui("NEW")}
+          </Button>
         </div>
       )}
 
@@ -2647,13 +2514,15 @@ export function PipesSection() {
                 </div>
                 <div className="space-y-2 max-w-md mx-auto text-left">
                   <p className="text-xs text-muted-foreground">
-                    Create one in seconds — pick an example to build it, or describe your own below.
+                    {ui("Create one in seconds — pick an example to build it, or describe your own below.")}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {PIPE_EXAMPLES.map((ex) => (
                       <button
                         key={ex.label}
-                        onClick={() => startPipeGeneration(ex.prompt, "empty_state_example")}
+                        onClick={() =>
+                          openCreate({ displayName: ex.label, description: ex.prompt })
+                        }
                         className="inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-border bg-muted/50 text-xs hover:bg-muted transition-colors"
                       >
                         {ex.label}
@@ -4098,8 +3967,8 @@ export function PipesSection() {
 
             return (
               <PipeDetailViewport
-                detailKey={creating ? "__creating__" : expanded}
-                hasSelection={Boolean(expanded) || creating}
+                detailKey={expanded}
+                hasSelection={Boolean(expanded)}
                 listToolbar={
                   !selectMode ? (
                     <div className="flex min-w-0 items-baseline gap-2">
@@ -4123,84 +3992,16 @@ export function PipesSection() {
                     {rows}
                   </div>
                 }
-                detail={creating ? (
-                    <div className="px-5 pb-6 pt-4" data-testid="pipe-create-pane">
-                      <div className="flex items-start gap-2">
-                        <div className="min-w-0 flex-1">
-                          <h3 className="text-base font-medium">New scheduled task</h3>
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            Describe what you want in plain english — screenpipe builds,
-                            installs, and schedules it for you.
-                          </p>
-                        </div>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 shrink-0"
-                          onClick={() => setCreating(false)}
-                          title={ui("Close")}
-                          aria-label={ui("Close")}
-                        >
-                          <X className="h-3.5 w-3.5" />
-                        </Button>
-                      </div>
-
-                      <form
-                        className="mt-4"
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          const form = e.currentTarget;
-                          const input = form.querySelector("input") as HTMLInputElement;
-                          const value = input?.value?.trim();
-                          if (!value) return;
-                          input.value = "";
-                          setCreating(false);
-                          startPipeGeneration(value, "create_box");
-                        }}
-                      >
-                        <div className="flex items-center gap-2">
-                          <Input
-                            autoFocus
-                            placeholder={ui("E.g. every morning, list the people I still need to reply to")}
-                            className="font-mono text-sm"
-                          />
-                          <button
-                            type="submit"
-                            aria-label={ui("Create scheduled task")}
-                            className="inline-flex h-9 w-9 shrink-0 items-center justify-center border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                          >
-                            <ArrowRight className="h-4 w-4" />
-                          </button>
-                        </div>
-                      </form>
-
-                      <p className="mt-5 text-xs text-muted-foreground">Or start from an example</p>
-                      <div className="mt-2 flex flex-wrap gap-2">
-                        {PIPE_EXAMPLES.map((ex) => (
-                          <button
-                            key={ex.label}
-                            onClick={() => {
-                              setCreating(false);
-                              startPipeGeneration(ex.prompt, "create_box_example");
-                            }}
-                            className="inline-flex items-center gap-1.5 border border-border bg-muted/50 px-2.5 py-1.5 text-xs transition-colors hover:bg-muted"
-                          >
-                            {ex.label}
-                          </button>
-                        ))}
+                detail={
+                  detail ?? (
+                    <div className="flex h-full min-h-[28rem] items-center justify-center px-8 text-center">
+                      <div className="max-w-xs space-y-1">
+                        <p className="text-sm text-foreground">Select a scheduled task</p>
+                        <p className="text-xs text-muted-foreground">
+                          Its schedule, prompt, runs and logs open here.
+                        </p>
                       </div>
                     </div>
-                  ) : (
-                    detail ?? (
-                      <div className="flex h-full min-h-[28rem] items-center justify-center px-8 text-center">
-                        <div className="max-w-xs space-y-1">
-                          <p className="text-sm text-foreground">Select a scheduled task</p>
-                          <p className="text-xs text-muted-foreground">
-                            Its schedule, prompt, runs and logs open here.
-                          </p>
-                        </div>
-                      </div>
-                    )
                   )
                 }
               />
@@ -4208,6 +4009,28 @@ export function PipesSection() {
           })()}
         </div>
       )}
+
+      <PipeCreateDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        apiBase={apiBase}
+        otherPipes={pipes
+          .filter((pipe) => pipe.config.enabled)
+          .map((pipe) => ({ name: pipe.config.name }))}
+        availableConnections={availableConnections}
+        refreshConnections={async () => {
+          const next = await fetchAvailablePipeConnections(
+            apiBase,
+            availableConnections,
+            composioToken,
+          );
+          setAvailableConnections(next);
+          return next;
+        }}
+        onCreated={handleTaskCreated}
+        initialDisplayName={createPreset?.displayName}
+        initialDescription={createPreset?.description}
+      />
 
       {connectionModal && (
         <PostInstallConnectionsModal
