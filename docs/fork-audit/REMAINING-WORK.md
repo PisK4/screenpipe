@@ -80,9 +80,9 @@ T 编号是 grilling 时为了逐件确认起的临时名，审计报告用 F/S 
 
 ### 0.2 026–037 复核新增（2026-11-24）
 
-- **CLI 产品账号出口未随 007 清尽**：`crates/screenpipe-engine/src/cli/login.rs` 仍打开 `screenpi.pe` 登录并保存 token，`cli/mod.rs` 仍暴露 `Login`/`Logout`/`Whoami`；`cli_reminder.rs` 仍提示 “sign in for higher AI quotas + cloud sync”，`bin/screenpipe-engine.rs` 在裸 CLI 启动时仍打印 `https://screenpi.pe/onboarding`。这些不在 026–037 的删除范围，但与 007 FR-012/SC-002 的“无产品登录”及 §3.6 准则②不一致。方向：单独立规格，删除或改为本地/自托管说明；未裁决前不得按“已退役”处理。
+- **CLI 产品账号出口未随 007 清尽**：`crates/screenpipe-engine/src/cli/login.rs` 仍通过 `cli/pipe.rs::api_base_url()` 登录并保存 token，默认 `https://screenpipe.com`（可用 `SCREENPIPE_API_BASE_URL` 覆盖），`cli/mod.rs` 仍暴露 `Login`/`Logout`/`Whoami`；`cli_reminder.rs` 仍提示 “sign in for higher AI quotas + cloud sync”，`bin/screenpipe-engine.rs` 在裸 CLI 启动时仍打印 `https://screenpi.pe/onboarding`。这些不在 026–037 的删除范围，但与 007 FR-012/SC-002 的“无产品登录”及 §3.6 准则②不一致。方向：单独立规格，删除或改为本地/自托管说明；未裁决前不得按“已退役”处理。
 - **CLI 默认安装源仍是官方**：`cli/mod.rs` 的 `Install` 默认值是 `https://screenpipe.com/start.json`，`cli/install.rs` 信任 `screenpi.pe`。与 U06 的“自有源”一并排期，保留显式 URL 导入、主机白名单与完整性校验。
-- **托管 allowance / Tinfoil 前端残留**：`lib/chat/model-allowance-cost.ts` 只剩测试消费者，`components/chat/standalone/private-model-verification.tsx` 仅在 legacy `screenpipe-cloud` Agent 上渲染且不发请求；属清理项，不构成外发路径，不阻塞退役验收。
+- **Tinfoil 前端残留**：`components/chat/standalone/private-model-verification.tsx` 仅在 legacy `screenpipe-cloud` Agent 上渲染，只订阅本地事件、不发请求；属清理项，不构成外发路径，不阻塞退役验收。
 
 > **2026-11-22 更新**：本段点名的“需裁决”项（C02、C07 邀请/分享、S09、A11 服务端包）已在 §0 定案表裁决。审计报告 §8 的 O 组也已在 grilling Q7 中逐件裁决：team-memory 删（T5）、piggyback 删（T4）、`enterprise_managed` 钳制与 `ENTERPRISE_ID_HASH` 删（T3）、memories `sync_uuid` **不动**（T6）、mdns browse 删（T4）、mintlify 目录删（T7）。本节保留为审计基线记录。
 
