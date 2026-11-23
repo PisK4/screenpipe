@@ -653,6 +653,7 @@ describe("controlled provider error identifiers", () => {
     );
     expect(permission).toMatchObject({ kind: "provider", retryable: false });
     expect(permission?.message).toContain("plan or organization policy");
+    expect(permission?.message).not.toContain("Screenpipe Cloud");
     for (const marker of markers) expect(permission?.message).not.toContain(marker);
   });
 });
