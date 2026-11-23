@@ -475,26 +475,10 @@ impl AudioManager {
             self.stop_internal().await?;
         }
 
-        let deepgram_status = match &options.deepgram_config {
-            Some(c) if c.is_ready() => format!(
-                "provider={} host={}",
-                c.provider_slug_for_log(),
-                crate::transcription::deepgram::transcription_endpoint_host_for_log(&c.endpoint)
-            ),
-            Some(_) => "credentials_incomplete".to_string(),
-            None => {
-                if *options.transcription_engine == AudioTranscriptionEngine::Deepgram {
-                    "missing_deepgram_config".to_string()
-                } else {
-                    "n/a".to_string()
-                }
-            }
-        };
         info!(
-            "audio_manager apply_options: background_engine={} transcription_mode={:?} deepgram[{}]",
+            "audio_manager apply_options: background_engine={} transcription_mode={:?}",
             options.transcription_engine,
             options.transcription_mode,
-            deepgram_status
         );
 
         self.device_manager.configure_backend_flags(
@@ -1414,7 +1398,6 @@ impl AudioManager {
     async fn get_or_create_transcription_engine(
         &self,
         audio_transcription_engine: Arc<AudioTranscriptionEngine>,
-        deepgram_config: Option<crate::transcription::deepgram::DeepgramTranscriptionConfig>,
         openai_compatible_config: Option<crate::OpenAICompatibleConfig>,
         languages: Vec<screenpipe_core::Language>,
         vocabulary: Vec<crate::transcription::VocabularyEntry>,
@@ -1429,7 +1412,6 @@ impl AudioManager {
             move || {
                 TranscriptionEngine::new(
                     audio_transcription_engine,
-                    deepgram_config,
                     openai_compatible_config,
                     languages,
                     vocabulary,
@@ -1456,7 +1438,6 @@ impl AudioManager {
         let options = self.options.read().await;
         let output_path = options.output_path.clone();
         let languages = options.languages.clone();
-        let deepgram_config = options.deepgram_config.clone();
         let openai_compatible_config = options.openai_compatible_config.clone();
         let audio_transcription_engine = options.transcription_engine.clone();
         let vocabulary = options.vocabulary.clone();
@@ -1486,7 +1467,6 @@ impl AudioManager {
         let acquisition = self
             .get_or_create_transcription_engine(
                 audio_transcription_engine.clone(),
-                deepgram_config.clone(),
                 openai_compatible_config.clone(),
                 languages.clone(),
                 vocabulary.clone(),
@@ -2185,17 +2165,6 @@ impl AudioManager {
         self.options.read().await.transcription_engine.clone()
     }
 
-    /// Returns the current deepgram API key.
-    pub async fn deepgram_api_key(&self) -> Option<String> {
-        self.options.read().await.deepgram_api_key.clone()
-    }
-
-    pub async fn deepgram_config(
-        &self,
-    ) -> Option<crate::transcription::deepgram::DeepgramTranscriptionConfig> {
-        self.options.read().await.deepgram_config.clone()
-    }
-
     /// Returns the current OpenAI Compatible config.
     pub async fn openai_compatible_config(&self) -> Option<crate::OpenAICompatibleConfig> {
         self.options.read().await.openai_compatible_config.clone()
@@ -2221,7 +2190,6 @@ impl AudioManager {
     pub async fn refresh_model_capabilities(&self) -> bool {
         let options = self.options.read().await;
         let audio_transcription_engine = options.transcription_engine.clone();
-        let deepgram_config = options.deepgram_config.clone();
         let openai_compatible_config = options.openai_compatible_config.clone();
         let languages = options.languages.clone();
         let vocabulary = options.vocabulary.clone();
@@ -2257,7 +2225,6 @@ impl AudioManager {
             match self
                 .get_or_create_transcription_engine(
                     audio_transcription_engine.clone(),
-                    deepgram_config.clone(),
                     openai_compatible_config.clone(),
                     languages.clone(),
                     vocabulary.clone(),
@@ -2293,7 +2260,6 @@ impl AudioManager {
                 match self
                     .get_or_create_transcription_engine(
                         audio_transcription_engine.clone(),
-                        deepgram_config.clone(),
                         openai_compatible_config.clone(),
                         languages.clone(),
                         vocabulary.clone(),
@@ -3172,7 +3138,6 @@ mod tests {
         let _reconciliation = super::super::reconciliation::RECONCILIATION_TEST_LOCK
             .lock()
             .await;
-        use crate::transcription::deepgram::DeepgramTranscriptionConfig;
         use crate::utils::ffmpeg::write_audio_to_file;
         use wiremock::{matchers::method, Mock, MockServer, ResponseTemplate};
 
@@ -3191,18 +3156,20 @@ mod tests {
                 .respond_with(ResponseTemplate::new(403).set_body_string("test account denied"))
                 .mount(&server)
                 .await;
-            let cloud = DeepgramTranscriptionConfig {
-                endpoint: format!("{}/v1/listen", server.uri()),
-                auth_token: "test".into(),
-                auth_header_prefix: "Bearer",
-            };
             let detector = Arc::new(MeetingDetector::new());
             let manager = AudioManager::new(
                 AudioManagerOptions {
                     is_disabled: true, // No physical capture or model download in this test.
                     transcription_mode: mode.clone(),
-                    transcription_engine: Arc::new(AudioTranscriptionEngine::Deepgram),
-                    deepgram_config: Some(cloud.clone()),
+                    transcription_engine: Arc::new(AudioTranscriptionEngine::OpenAICompatible),
+                    openai_compatible_config: Some(crate::OpenAICompatibleConfig {
+                        endpoint: server.uri(),
+                        api_key: Some("test".into()),
+                        model: "test-model".into(),
+                        client: None,
+                        headers: None,
+                        raw_audio: false,
+                    }),
                     output_path: Some(dir.path().to_path_buf()),
                     meeting_detector: Some(detector.clone()),
                     ..Default::default()
@@ -3211,10 +3178,15 @@ mod tests {
             )
             .await
             .unwrap();
-            *manager.engine.write().await = Some(TranscriptionEngine::Deepgram {
-                config: cloud,
+            *manager.engine.write().await = Some(TranscriptionEngine::OpenAICompatible {
+                endpoint: server.uri(),
+                api_key: Some("test".into()),
+                model: "test-model".into(),
+                client: Arc::new(reqwest::Client::new()),
                 languages: vec![],
                 vocabulary: vec![],
+                headers: None,
+                raw_audio: false,
             });
             let path = dir.path().join("Mic (input)_2026-09-23_10-00-00.mp4");
             let samples: Vec<f32> = (0..16000).map(|n| (n as f32 * 0.1).sin() * 0.1).collect();
@@ -3272,7 +3244,7 @@ mod tests {
             server.reset().await;
             Mock::given(method("POST"))
                 .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
-                    "results": {"channels": [{"alternatives": [{"transcript": "recovered durable audio"}]}]}
+                    "text": "recovered durable audio"
                 })).set_delay(Duration::from_secs(1)))
                 .mount(&server).await;
             // Restart the worker against the same durable pending records.

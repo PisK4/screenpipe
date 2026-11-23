@@ -232,8 +232,8 @@ mod tests {
     use super::*;
     use crate::core::device::{AudioDevice, DeviceType};
     use crate::speaker::embedding_manager::EmbeddingManager;
-    use crate::transcription::deepgram::DeepgramTranscriptionConfig;
     use crate::transcription::engine::TranscriptionSession;
+    use reqwest::Client;
     use crate::transcription::stt::process_audio_input;
     use crate::vad::webrtc::WebRtcVad;
     use crate::AudioInput;
@@ -303,7 +303,7 @@ mod tests {
         let mut handler = tokio::spawn(handle_new_transcript(
             db.clone(),
             Arc::new(rx),
-            Arc::new(AudioTranscriptionEngine::Deepgram),
+            Arc::new(AudioTranscriptionEngine::WhisperLargeV3Turbo),
             "live",
             false,
             Arc::new(AudioPipelineMetrics::new()),
@@ -410,14 +410,16 @@ mod tests {
                 let mut session = if *name == "disabled" {
                     TranscriptionSession::Disabled
                 } else {
-                    TranscriptionSession::Deepgram {
-                        config: DeepgramTranscriptionConfig {
-                            endpoint: "http://127.0.0.1:1/unused".into(),
-                            auth_token: "test".into(),
-                            auth_header_prefix: "Bearer",
-                        },
+                    // 不可达端点触发转写失败路径，断言静音判定独立于转写成功与否。
+                    TranscriptionSession::OpenAICompatible {
+                        endpoint: "http://127.0.0.1:1/unused".into(),
+                        api_key: Some("test".into()),
+                        model: "test".into(),
+                        client: Arc::new(Client::new()),
                         languages: vec![],
                         vocabulary: vec![],
+                        headers: None,
+                        raw_audio: false,
                     }
                 };
                 process_audio_input(
@@ -451,7 +453,7 @@ mod tests {
         handle_new_transcript(
             db.clone(),
             Arc::new(rx),
-            Arc::new(AudioTranscriptionEngine::Deepgram),
+            Arc::new(AudioTranscriptionEngine::WhisperLargeV3Turbo),
             "live",
             false,
             metrics.clone(),
