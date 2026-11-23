@@ -220,3 +220,30 @@ schedule: manual
 | `prompt` / `displayLabel` / `autoSend` | 通过：`帮我优化任务「Meeting Summary」。` / `Optimize scheduled task: meeting-summary` / true |
 
 **未验证（not-run）**：让真实 Agent 修改一个字段并用 `raw_content` 写回、确认标识不变。原因：`dev:web:live` 的 Chat/Tauri IPC 仍是 mock，没有真实 Agent 执行通道；本轮也刻意未对用户的真实任务 `meeting-summary` 发 `POST /config`，避免改动本机任务。写回合同本身由 `cargo test -p screenpipe-engine pipes_api::` 的 config 用例覆盖。
+
+---
+
+## 回归（T030）
+
+**日期**：2026-11-23 13:39–13:44
+**Rust 运行位置**：主检出 `/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe`，HEAD `39c2b830e`（本 feature 分支的合并基点）。切片 ③ 无 Rust 改动，故与 feature 分支的 Rust 代码一致。
+**前端运行位置**：feature worktree，HEAD `8a437aee5`（仅验收/文档未提交）。
+
+| 命令 | 结果 | 退出码 |
+|---|---|---|
+| `cargo test -p screenpipe-core pipes::` | lib unittests：363 passed；0 failed；353 filtered out | 0 |
+| `cargo test -p screenpipe-engine pipes_api::` | 20 passed；0 failed；1685 filtered out（含 `installs_a_trusted_bundled_pipe_without_the_remote_store`） | 0 |
+| `bun run test:vitest components/settings/__tests__/pipe-create-dialog.test.tsx components/settings/__tests__/pipe-trigger-picker.test.tsx components/settings/__tests__/pipe-detail-viewport.test.tsx components/__tests__/pipes-load-state.test.ts components/__tests__/pipe-store-error-state.test.tsx components/__tests__/pipes-toolbar.test.tsx components/__tests__/clean-pipe-stdout.test.ts lib/pipes/__tests__/authoring-prompt.test.ts lib/pipes/__tests__/create-task.test.ts lib/dev/browser-runtime.test.ts lib/utils/notification-toggle.test.ts` | 11 files / 186 passed；0 failed | 0 |
+| `bun run test:vitest lib/utils/notification-toggle.test.ts` | 60 passed | 0 |
+| `bun run typecheck` | `bun x tsc --noEmit` 无输出 | 0 |
+
+### 手工/静态确认
+
+| 项 | 结果 |
+|---|---|
+| `enabled` 不阻止手动运行 | 通过（代码核对）：`run_pipe_now` 与 `PipeManager::run_pipe` 均不检查 `enabled`；`enabled` 只被调度器使用。未在真实任务上点 `Run now`（避免真实执行），运行期验证 not-run。 |
+| `ai_agent` 与 `agent` 未合并 | 通过（结构核对）：`PipeConfig` 保留独立字段；core `ai_agent` fallback 相关用例在 363 passed 内。 |
+| 权限模型不变 | 通过：切片 ③ 未触及 `permissions` 解析/写入；`notification-toggle` 60 用例通过。 |
+| 详情页通知开关 | 通过（单测）：`isNotificationsDenied` / `toggleNotificationInContent` 60 用例通过；未在真实任务上切换。 |
+| `/pipes/install` 仍可用 | 通过：路由未改；engine `pipes_api::` 20 passed，含 bundled pipe 安装用例。 |
+| Workflows 名称不变 | 通过（核对）：本分支无 Workflows 文案改动；界面仍为「工作流 / Workflows」。 |

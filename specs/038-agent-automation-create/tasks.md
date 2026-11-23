@@ -122,7 +122,7 @@
 ## Phase 7: Polish、文档与回归
 
 - [x] T029 [P] 更新文档：`docs/features/pipes.md` 把草案段改为实际状态（或保留未完成项并标明）；`docs/features/agent.md` 的任务侧入口与缺口；`docs/features/README.md` 的状态列；`GLOSSARY.md` 如有术语变化同步；`AGENTS.md` 路由行如入口名变化同步；保持「现状」与「目标」分离，对应 FR-017。
-- [ ] T030 [US1] 回归检查并记录：`cargo test -p screenpipe-core pipes::`、`cargo test -p screenpipe-engine pipes_api::`、任务相关 Vitest；手工确认 `enabled` 不阻止手动运行、`ai_agent` 与 `agent` 未合并、权限模型不变、详情页通知开关仍生效、`/pipes/install` 仍可用、Workflows 名称不变；结果写入 `acceptance.md`，对应 FR-017、SC-007。
+- [x] T030 [US1] 回归检查并记录：`cargo test -p screenpipe-core pipes::`、`cargo test -p screenpipe-engine pipes_api::`、任务相关 Vitest；手工确认 `enabled` 不阻止手动运行、`ai_agent` 与 `agent` 未合并、权限模型不变、详情页通知开关仍生效、`/pipes/install` 仍可用、Workflows 名称不变；结果写入 `acceptance.md`，对应 FR-017、SC-007。
 - [ ] T031 汇总 `acceptance.md`：被测 SHA、未提交 diff、每条命令的精确文本/时间/退出码、手工场景结果、未执行项（21 条内置任务运行验证、`chatDefaultAgentId` 实际绑定若未验证）与原因；确认没有把 blocked/not-run 写成通过，对应 SC-004、SC-006、SC-007。
 
 ## Dependencies
