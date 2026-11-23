@@ -256,7 +256,7 @@ export function applyLiveDelta(
     );
   }
 
-  // Deepgram may revise the result start while an utterance is still open.
+  // A live provider may revise the result start while an utterance is still open.
   // One stream has one active partial: retire its stale key before appending
   // the replacement so the realtime bubble cannot linger in the transcript.
   return [

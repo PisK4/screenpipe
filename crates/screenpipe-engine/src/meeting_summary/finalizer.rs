@@ -614,7 +614,7 @@ mod db_tests {
         let meeting_id = ended_meeting(&db).await;
         db.insert_meeting_transcript_segment(
             meeting_id,
-            "deepgram",
+            "selected-engine",
             None,
             "item-1",
             "MacBook Pro Microphone",

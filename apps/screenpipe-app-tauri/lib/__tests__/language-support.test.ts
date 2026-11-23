@@ -35,20 +35,6 @@ describe("transcription engine language support", () => {
     ).toEqual([Language.english, Language.portuguese]);
   });
 
-  it("uses Deepgram Nova-3 support for Deepgram and cloud transcription", () => {
-    const deepgramCodes = getLanguageOptionsForTranscriptionEngine("deepgram").map(
-      (option) => option.code
-    );
-    const cloudCodes = getLanguageOptionsForTranscriptionEngine(
-      "screenpipe-cloud"
-    ).map((option) => option.code);
-
-    expect(deepgramCodes).toEqual(cloudCodes);
-    expect(deepgramCodes).toContain(Language.japanese);
-    expect(deepgramCodes).toContain(Language.vietnamese);
-    expect(deepgramCodes).not.toContain(Language.maltese);
-  });
-
   it("uses the Qwen3-ASR language set for local Qwen transcription", () => {
     const codes = getLanguageOptionsForTranscriptionEngine("qwen3-asr").map(
       (option) => option.code
@@ -78,9 +64,6 @@ describe("transcription engine language support", () => {
   });
 
   it("groups equivalent engines so language choices can be restored by model family", () => {
-    expect(getTranscriptionEngineLanguageSupportKey("deepgram")).toBe(
-      getTranscriptionEngineLanguageSupportKey("screenpipe-cloud")
-    );
     expect(getTranscriptionEngineLanguageSupportKey("parakeet")).toBe(
       getTranscriptionEngineLanguageSupportKey("parakeet-mlx")
     );

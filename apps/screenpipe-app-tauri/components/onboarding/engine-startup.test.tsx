@@ -279,7 +279,7 @@ describe("onboarding engine startup", () => {
     mocks.startCapture
       .mockResolvedValueOnce({
         status: "error",
-        error: "Deepgram requires an API key",
+        error: "The transcription engine failed to start",
       })
       .mockResolvedValue({ status: "ok", data: null });
     mocks.localFetch.mockImplementation(async () =>
@@ -299,12 +299,12 @@ describe("onboarding engine startup", () => {
     expect(mocks.stopCapture).not.toHaveBeenCalled();
     expect(errorSpy).toHaveBeenCalledWith(
       expect.stringContaining(
-        "stage=ensure_capture_session outcome=failed cause=Deepgram requires an API key",
+        "stage=ensure_capture_session outcome=failed cause=The transcription engine failed to start",
       ),
     );
     expect(infoSpy).toHaveBeenCalledWith(
       expect.stringContaining(
-        "stage=ensure_capture_session outcome=recovered originating_cause=Deepgram requires an API key",
+        "stage=ensure_capture_session outcome=recovered originating_cause=The transcription engine failed to start",
       ),
     );
     await waitFor(

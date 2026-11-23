@@ -114,7 +114,7 @@ mod tests {
         // 45 seconds with a transcript segment → kept.
         db.insert_meeting_transcript_segment(
             id,
-            "deepgram",
+            "selected-engine",
             None,
             "item-1",
             "Mic",

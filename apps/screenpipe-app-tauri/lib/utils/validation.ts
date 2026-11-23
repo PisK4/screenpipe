@@ -62,7 +62,6 @@ export const settingsStoreSchema = z.object({
   // AI Settings
   aiAgents: z.array(aiAgentSchema),
   openaiApiKey: z.string(),
-  deepgramApiKey: z.string(),
   aiModel: z.string().min(1, "AI model is required"),
   customPrompt: z.string().min(10, "Custom prompt must be at least 10 characters"),
   aiProviderType: aiProviderTypeSchema,
