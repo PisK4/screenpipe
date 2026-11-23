@@ -26,6 +26,13 @@ import {
   createTask,
   derivePipeName,
 } from "@/lib/pipes/create-task";
+import { useSettings } from "@/lib/hooks/use-settings";
+import type { AIAgent as TaskAgent } from "@/lib/utils/tauri";
+
+/** 任务配置只认内置 Provider；ACP 适配器由 Chat 侧管理，这里不提供。 */
+function isTaskAgent(agent: TaskAgent): boolean {
+  return agent.provider !== "acp";
+}
 
 interface PipeCreateDialogProps {
   open: boolean;
@@ -81,6 +88,15 @@ export function PipeCreateDialog({
   initialDescription,
 }: PipeCreateDialogProps) {
   const ui = useGT();
+  const { settings } = useSettings();
+
+  // 只预选「存在且非 ACP」的显式默认 Agent；缺失、null 或 ACP 一律留空。
+  const defaultAgentId = useMemo(() => {
+    const id = settings?.chatDefaultAgentId;
+    if (!id) return null;
+    const agent = settings?.aiAgents?.find((entry) => entry.id === id);
+    return agent && isTaskAgent(agent) ? id : null;
+  }, [settings?.chatDefaultAgentId, settings?.aiAgents]);
 
   const [displayName, setDisplayName] = useState("");
   const [description, setDescription] = useState("");
@@ -101,7 +117,7 @@ export function PipeCreateDialog({
     setDescription(initialDescription ?? "");
     setTrigger(undefined);
     setScheduleConfig(null);
-    setAgentId(null);
+    setAgentId(defaultAgentId);
     setNotify(false);
     setIdentifier(null);
     setShowAdvanced(false);
@@ -109,7 +125,7 @@ export function PipeCreateDialog({
     setError(null);
     // 时间戳回退标识只在打开时取一次，输入过程中保持稳定。
     setOpenedAt(new Date());
-  }, [open, initialDisplayName, initialDescription]);
+  }, [open, initialDisplayName, initialDescription, defaultAgentId]);
 
   const derivedIdentifier = useMemo(
     () => derivePipeName(displayName, openedAt),
@@ -214,6 +230,8 @@ export function PipeCreateDialog({
             <AgentsSelector
               compact
               allowNone
+              allowAcpAgents={false}
+              agentFilter={isTaskAgent}
               noneLabel={ui("Use task default")}
               controlledAgentId={agentId}
               containerClassName="min-w-0"
