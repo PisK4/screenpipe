@@ -6,7 +6,7 @@ import { stringify } from "yaml";
 import { localFetch } from "@/lib/api";
 import type { Trigger } from "@/components/settings/pipe-trigger-picker";
 import type { ScheduleConfig } from "@/lib/utils/schedule-builder";
-import { isSafePipeName } from "@/lib/team-pipes";
+import { isSafePipeName } from "@/lib/pipes/pipe-name";
 
 /** 与 Rust 侧 validate_pipe_identifier 及服务端目录名约束保持一致。 */
 export const MAX_PIPE_NAME_LENGTH = 100;

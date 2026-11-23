@@ -23,7 +23,7 @@ import {
   type ScheduleConfig,
 } from "@/lib/utils/schedule-builder";
 import type { AvailableConnection } from "@/lib/pipe-connections";
-import { isSafePipeName } from "@/lib/team-pipes";
+import { isSafePipeName } from "@/lib/pipes/pipe-name";
 import {
   CreateTaskError,
   createTask,
