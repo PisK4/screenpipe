@@ -146,7 +146,7 @@ This FAQ is organized around the questions people ask most often: what to try fi
 </Expandable>
 
 <Expandable title="How do I update Screenpipe?">
-  When **auto-update** is on, the desktop app checks for updates and prompts you when one is available. You can also click **settings → updates → check for updates** manually, including when auto-update is off.
+  This local edition does not check for updates automatically. Click **settings → updates → check for updates** to check manually. When a check finds an update, the app downloads it; **auto-update** controls whether it restarts to apply the update automatically. With auto-update off, confirm from the update banner when you are ready.
 
   For the CLI: `npx -y screenpipe@latest record` always pulls the latest published version. Pin a version with `npx -y screenpipe@<version>` if you need a reproducible install.
 </Expandable>
@@ -642,7 +642,7 @@ The current desktop source does not bundle a Spanish interface translation. Wher
 <Expandable title="Is Screenpipe HIPAA, SOC2, or GDPR compliant?">
   Screenpipe's architecture is local-first by default: capture and storage stay on the user's device, which removes most of the data-residency surface area. AI providers and remote transcription endpoints you configure are outside Screenpipe's data path; review their terms separately.
 
-  This repository does not offer a BAA or DPA. Fully air-gapped deployments are supported; review the terms of the providers and exporters you choose.
+  This repository does not provide compliance certifications or contractual commitments such as a BAA or DPA. Review your own requirements and the terms of the providers and exporters you choose. Recording and local search can run offline; model-backed and provider-backed features need their models or endpoints available first.
 </Expandable>
 
 <Expandable title="Is my microphone always on when Screenpipe is running?">
@@ -678,9 +678,9 @@ The current desktop source does not bundle a Spanish interface translation. Wher
 </Expandable>
 
 <Expandable title="Does Screenpipe phone home or send telemetry?">
-  This local edition ships with product analytics disabled. It does **not** send screen content, audio, transcripts, or file contents.
+  This local edition ships with product analytics disabled: it has no analytics path that sends screen content, audio, transcripts, or file contents to Screenpipe.
 
-  Network requests go to services you configure, such as AI providers, remote transcription endpoints, connected apps, and update checks. There is no Screenpipe account to tie analytics to. See [privacy data flow](/privacy-data-flow).
+  Content leaves the device only through services you configure, such as AI providers, remote transcription endpoints, and connected apps. There is no Screenpipe account to tie analytics to. See [privacy data flow](/privacy-data-flow).
 </Expandable>
 
 ## Performance and hardware
