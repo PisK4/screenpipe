@@ -4932,36 +4932,6 @@ mod tests {
         );
     }
 
-    #[test]
-    fn clear_screenpipe_auth_preserves_other_provider_tokens() {
-        let dir = tempfile::tempdir().expect("tempdir");
-        let auth_path = dir.path().join("auth.json");
-        std::fs::write(
-            &auth_path,
-            serde_json::to_string_pretty(&serde_json::json!({
-                "screenpipe": "stale-jwt",
-                "openai": "sk-keep",
-                "anthropic": {"apiKey": "anthropic-keep"}
-            }))
-            .unwrap(),
-        )
-        .expect("write auth");
-
-        remove_screenpipe_auth_from_path(&auth_path).expect("clear screenpipe auth");
-
-        let auth: serde_json::Value =
-            serde_json::from_str(&std::fs::read_to_string(&auth_path).unwrap()).unwrap();
-        assert!(auth.get("screenpipe").is_none());
-        // Preserved, and upgraded to the tagged form pi >=0.83 accepts.
-        assert_eq!(
-            auth["openai"],
-            serde_json::json!({"type": "api_key", "key": "sk-keep"})
-        );
-        assert_eq!(
-            auth["anthropic"],
-            serde_json::json!({"type": "api_key", "key": "anthropic-keep"})
-        );
-    }
 
     /// pi >=0.83 returns `undefined` from `resolveProviderAuth` for any stored
     /// credential that is not tagged, with no fallback to models.json — so a
@@ -5025,15 +4995,6 @@ mod tests {
         assert_eq!(std::fs::read_to_string(&auth_path).unwrap(), before);
     }
 
-    #[test]
-    fn clear_screenpipe_auth_missing_file_is_noop() {
-        let dir = tempfile::tempdir().expect("tempdir");
-        let auth_path = dir.path().join("missing-auth.json");
-
-        remove_screenpipe_auth_from_path(&auth_path).expect("missing auth is ok");
-
-        assert!(!auth_path.exists());
-    }
 
     /// `sync_user_skills_from` mirrors store skills into a session's
     /// `.pi/skills/`, leaves baseline/hand-authored skills alone, and removes

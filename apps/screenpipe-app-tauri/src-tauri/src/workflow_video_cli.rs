@@ -12,8 +12,6 @@ pub async fn run(project: &Path) -> Result<(), String> {
     let lock_path = project.parent().ok_or("Invalid video workspace")?.join(".render.lock");
     let lock = std::fs::OpenOptions::new().create(true).truncate(false).write(true).open(lock_path).map_err(|e| e.to_string())?;
     lock.try_lock_exclusive().map_err(|_| "Another video is being created. Wait for it to finish or stop it first.")?;
-    let token = std::env::var("SCREENPIPE_API_KEY").map_err(|_| "Sign in to Screenpipe to create a video.")?;
-    let gateway = crate::config::screenpipe_ai_gateway_url()?;
     let binary = screenpipe_core::ffmpeg::find_ffmpeg_path().ok_or("Screenpipe's video tools are unavailable.")?;
     let manifest = project.join("render-scenes.json");
     if std::fs::metadata(&manifest).map_err(|e| e.to_string())?.len() > 100_000 { return Err("Video plan is too large".into()); }
@@ -38,7 +36,7 @@ pub async fn run(project: &Path) -> Result<(), String> {
         let _ = tokio::io::stdin().read(&mut [0u8; 1]).await;
         let _ = cancel.send(true);
     });
-    let result = workflow_video::render(&scenes, &output, &binary, &gateway, &token, receiver, |index, total, phase| {
+    let result = workflow_video::render(&scenes, &output, &binary, receiver, |index, total, phase| {
         println!("{}", serde_json::json!({"progress": format!("{phase} {index} of {total}")}));
     }).await;
     watcher.abort();
