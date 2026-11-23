@@ -106,6 +106,10 @@ import {
   toggleNotificationInContent,
 } from "@/lib/utils/notification-toggle";
 import {
+  buildOptimizeContext,
+  describeTrigger,
+} from "@/lib/pipes/authoring-prompt";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -336,39 +340,42 @@ const PIPE_EXAMPLES: { label: string; prompt: string }[] = [
   },
 ];
 
-function buildOptimizePrompt(pipeName: string): string {
-  // Screenpipe's isolated pi agent dir (legacy sessions before the isolation
-  // lived in ~/.pi/agent/sessions/ and were copied over on first run).
-  const sessionDir = `~/.screenpipe/pi-config/sessions/`;
-  return `i need help optimizing my screenpipe pipe "${pipeName}".
+/** Agent 显示名：优先 settings 里的别名，缺省回落到标识。 */
+function pipeAgentLabel(
+  config: PipeConfig,
+  agents?: { id: string; displayName?: string | null }[],
+): string | undefined {
+  const raw = Array.isArray(config.ai_agent) ? config.ai_agent[0] : config.ai_agent;
+  const id = raw || config.agent;
+  if (!id) return undefined;
+  return agents?.find((agent) => agent.id === id)?.displayName || id;
+}
 
-## your task
-
-1. first, ask me: what do i expect this pipe to produce? what's the ideal output?
-2. then read the pipe prompt: ~/.screenpipe/pipes/${pipeName}/pipe.md
-3. check the last few execution logs by querying the screenpipe API: GET http://localhost:3030/pipes/${pipeName}/executions?limit=5
-4. look at the pi agent session files in ${sessionDir} for the full conversation history (tool calls, reasoning, errors)
-5. based on all of this, suggest specific improvements to the pipe.md prompt
-
-## optimization guidelines
-
-follow these prompt engineering best practices (from anthropic's guide):
-- be specific and explicit about expected output format
-- give the agent clear step-by-step instructions
-- include examples of good output
-- add error handling: "if the API returns empty results, try content_type=accessibility instead of ocr"
-- add validation: "before writing the file, verify you have at least 3 activity entries"
-- avoid ambiguity: specify exact file paths, exact API parameters, exact output structure
-
-## common issues to check for
-
-- pipe queries content_type=ocr but user have mostly accessibility (try accessibility instead)
-- pipe doesn't specify output file path explicitly (agent guesses wrong location)
-- pipe prompt is too vague for small/local models (needs more explicit steps)
-- schedule is too frequent (burning credits on empty time ranges)
-- no error handling for empty API responses (agent exits successfully with no output)
-
-after analyzing, show me the improved pipe.md and explain what you changed and why.`;
+/**
+ * Optimize 的隐藏上下文：共享知识 + 当前配置 + 完整 pipe.md + 检查要求。
+ * 执行记录查询与 Pi session 检查都在共享模块的「要求」里。
+ */
+function buildOptimizePrompt(
+  pipe: PipeStatus,
+  apiBase: string,
+  ui: ReturnType<typeof useMessages>,
+  agents?: { id: string; displayName?: string | null }[],
+): string {
+  const config = pipe.config;
+  const scheduleLabel = pipeScheduleLabel(config, ui);
+  return buildOptimizeContext({
+    apiBase,
+    name: config.name,
+    title: config.title,
+    trigger: describeTrigger(
+      config.trigger,
+      scheduleLabel === "manual" ? null : scheduleLabel,
+    ),
+    agentName: pipeAgentLabel(config, agents),
+    connections: config.connections,
+    notifyDenied: isNotificationsDenied(pipe.raw_content),
+    rawContent: pipe.raw_content,
+  });
 }
 
 function buildOptimizeDisplayLabel(pipeName: string): string {
@@ -2940,8 +2947,8 @@ export function PipesSection() {
                           className="h-7 gap-1.5 px-2 shrink-0 text-muted-foreground hover:text-foreground"
                           onClick={() => {
                             navigateHomeAndPrefill({
-                              context: "the user wants to optimize their pipe",
-                              prompt: buildOptimizePrompt(pipe.config.name),
+                              context: buildOptimizePrompt(pipe, apiBase, uiMessages, settings.aiAgents),
+                              prompt: `帮我优化任务「${pipe.config.title || pipe.config.name}」。`,
                               displayLabel: buildOptimizeDisplayLabel(pipe.config.name),
                               autoSend: true,
                             });

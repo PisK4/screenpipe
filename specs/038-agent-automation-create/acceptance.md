@@ -148,3 +148,134 @@ schedule: manual
 - 远端设备：`createTask` 已改为把 POST 与冲突刷新发往传入的 `apiBase`；本机 Browser Mock 与单测覆盖了 URL 构造，**未对真实远端引擎验证（not-run）**。
 
 **结论**：切片 ② 的直接创建路径在 Browser Mock + 单元/HTTP 测试下可用；中文命名、标识派生、冲突后缀、触发器草稿、Agent 预选与通知正文均有可复核证据。真实引擎的磁盘写入与远端创建未运行验证，已逐项标注。
+---
+
+## 切片 ③ AI 路径验收（T026）
+
+**日期**：2026-11-23
+**被测提交**：`8a437aee5`（T022–T025、T027 已提交；本轮只提交验收与文档）
+**环境**：Browser Mock（`SCREENPIPE_WEB_PORT=1420 SCREENPIPE_I18N_MODE=cached SCREENPIPE_LOCAL_EDITION=1 bun run dev:web`，中文 locale）；真实引擎（本机已装 screenpipe 2.7.151，`http://127.0.0.1:3030`，带本机 API key）。
+
+### 命令
+
+| 命令 | 结果 | 退出码 |
+|---|---|---|
+| `bun run test:vitest lib/pipes/__tests__/authoring-prompt.test.ts` | 10 passed（T025 时为 8，T027 补 describeTrigger 与通知权限断言后 10） | 0 |
+| `bun run test:vitest components/settings/__tests__/pipe-create-dialog.test.tsx` | 12 passed（含 AI 路径：落盘停用、context 含草案与 config 写回、prompt/displayLabel/autoSend、不回调 onCreated） | 0 |
+| `bun run typecheck` | `bun x tsc --noEmit` 无输出 | 0 |
+| `bun run i18n:prepare` | 无输出（成功）；词典含 `Refine task: {value1}` → `完善任务：{value1}` | 0 |
+
+### Browser Mock 手工场景（quickstart §5 第 1–3 步）
+
+操作：进入「Agent 自动化」→「新建任务」；显示名 `038 验收通知`、描述「每天下班前总结今天的开发工作，并通知我。」、打开「完成后通知我」；点击「交给 AI 完善」。
+
+| 检查项 | 结果 |
+|---|---|
+| 点击后跳转 `section=home` | 通过 |
+| 任务先以停用状态落盘 | 通过（以草案为准）：`enabled: false` 出现在 `context` 的「当前草案」 |
+| `context` 含标识与文件路径 | 通过：`038`、`~/.screenpipe/pipes/038/pipe.md` |
+| `context` 含显示名/触发/Agent/通知意愿 | 通过：显示名「038 验收通知」；触发「手动触发」；Agent「Bob」（mock 合成 `chatDefaultAgentId=local-ai`）；完成通知「用户希望完成后通知」 |
+| `context` 含「这是编辑已有任务，不要重新创建」 | 通过 |
+| 写回接口指向当前实例 | 通过：`POST http://localhost:3030/pipes/038/config`，请求体 `{"raw_content": ...}` |
+| `prompt` / `displayLabel` / `autoSend` | 通过：prompt 为描述原文；displayLabel「完善任务：038 验收通知」；autoSend=true |
+| 创建请求 | 通过（mock 内 `POST /pipes/create` 成功）；请求体为完整 `pipe.md` |
+
+**限制**：Browser Mock 的任务存在页面内存态；`window.location` 整页重载后 mock 模块重置，新建任务不再出现。因此「离开 Chat 后仍停用、仍可见」**无法在 mock 下验证（blocked）**，需真实引擎。
+
+### 真实引擎路径（`bun run dev:web:live`）—— blocked
+
+- 以 `SCREENPIPE_WEB_PORT=1421 SCREENPIPE_LOCAL_API_KEY=<本机 key> bun run dev:web:live` 启动并打开任务面（真实引擎数据可见：14 条任务列表）。
+- 填表点击「交给 AI 完善」后，对话框显示「Could not create the task」；抓取请求：`POST http://localhost:3030/pipes/create` → **405**。
+- 直接探测本机引擎：
+
+  ```text
+  POST /pipes/create -> 405 Method Not Allowed; allow: GET,HEAD,DELETE
+  GET  /pipes/create -> 200 {"error":"pipe 'create' not found"}
+  ```
+
+  原因：本机已装应用版本 2.7.151 早于切片 ②，引擎没有 `POST /pipes/create`，`create` 被当作 pipe id 捕获。
+
+**未验证（not-run）**：真实磁盘写入、离开 Chat 后保持停用、Agent 用 `raw_content` 写回、标识不变、用户确认后启用、`load_local_overrides` 核对。均需带本 feature 引擎的构建；本轮不替换用户正在录制的已装应用，也未在真实任务上写入。
+
+**方法备注**：mock 与 live 两个 Next dev server 同时从同一 worktree 启动会共用 `.next` 导致 `NEXT_PUBLIC_SCREENPIPE_WEB_DEV` 混用（页内 dataset 曾显示 `live`）；出现后已停掉两个 server、清 `.next`、只启 mock 重跑。上表 mock 证据来自隔离后的运行。
+
+---
+
+## 切片 ③ Optimize 验收（T028）
+
+**日期**：2026-11-23
+**环境**：`SCREENPIPE_WEB_PORT=1421 SCREENPIPE_LOCAL_API_KEY=<本机 key> bun run dev:web:live`（真实引擎 2.7.151）；在「Agent 自动化」展开真实任务 `Meeting Summary`，点击 `Optimize`。
+**抓取方式**：页面内 patch `Storage.prototype.setItem`，把 `pendingChatPrefill` 原样存到 `window.name`；跳转后读取实际发送内容。
+
+| 检查项 | 结果 |
+|---|---|
+| 跳转 Chat | 通过：`section=home` |
+| `context` 长度 | 21309 字符 |
+| 当前配置前置 | 通过：显示名 `Meeting Summary`；触发时机「会议结束时」（来自 `trigger.events`）；Agent「任务默认 Agent」；connections「无」；完成通知「权限规则允许」 |
+| 完整 `pipe.md` | 通过：`## 当前 pipe.md` 含 real `raw_content`（frontmatter 含 `preset`、`trigger.events` 等） |
+| 写回接口使用当前 `apiBase` | 通过：`POST http://127.0.0.1:3030/pipes/meeting-summary/config`，请求体 `{"raw_content": ...}` |
+| 执行记录查询保留 | 通过：`GET http://127.0.0.1:3030/pipes/meeting-summary/executions?limit=5` |
+| Pi session 检查保留 | 通过：`~/.screenpipe/pi-config/sessions/` |
+| 正文中文化、机器令牌原样 | 通过：要求为中文；URL/字段名/路径保持原样 |
+| `prompt` / `displayLabel` / `autoSend` | 通过：`帮我优化任务「Meeting Summary」。` / `Optimize scheduled task: meeting-summary` / true |
+
+**未验证（not-run）**：让真实 Agent 修改一个字段并用 `raw_content` 写回、确认标识不变。原因：`dev:web:live` 的 Chat/Tauri IPC 仍是 mock，没有真实 Agent 执行通道；本轮也刻意未对用户的真实任务 `meeting-summary` 发 `POST /config`，避免改动本机任务。写回合同本身由 `cargo test -p screenpipe-engine pipes_api::` 的 config 用例覆盖。
+
+---
+
+## 回归（T030）
+
+**日期**：2026-11-23 13:39–13:44
+**Rust 运行位置**：主检出 `/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe`，HEAD `39c2b830e`（本 feature 分支的合并基点）。切片 ③ 无 Rust 改动，故与 feature 分支的 Rust 代码一致。
+**前端运行位置**：feature worktree，HEAD `8a437aee5`（仅验收/文档未提交）。
+
+| 命令 | 结果 | 退出码 |
+|---|---|---|
+| `cargo test -p screenpipe-core pipes::` | lib unittests：363 passed；0 failed；353 filtered out | 0 |
+| `cargo test -p screenpipe-engine pipes_api::` | 20 passed；0 failed；1685 filtered out（含 `installs_a_trusted_bundled_pipe_without_the_remote_store`） | 0 |
+| `bun run test:vitest components/settings/__tests__/pipe-create-dialog.test.tsx components/settings/__tests__/pipe-trigger-picker.test.tsx components/settings/__tests__/pipe-detail-viewport.test.tsx components/__tests__/pipes-load-state.test.ts components/__tests__/pipe-store-error-state.test.tsx components/__tests__/pipes-toolbar.test.tsx components/__tests__/clean-pipe-stdout.test.ts lib/pipes/__tests__/authoring-prompt.test.ts lib/pipes/__tests__/create-task.test.ts lib/dev/browser-runtime.test.ts lib/utils/notification-toggle.test.ts` | 11 files / 186 passed；0 failed | 0 |
+| `bun run test:vitest lib/utils/notification-toggle.test.ts` | 60 passed | 0 |
+| `bun run typecheck` | `bun x tsc --noEmit` 无输出 | 0 |
+
+### 手工/静态确认
+
+| 项 | 结果 |
+|---|---|
+| `enabled` 不阻止手动运行 | 通过（代码核对）：`run_pipe_now` 与 `PipeManager::run_pipe` 均不检查 `enabled`；`enabled` 只被调度器使用。未在真实任务上点 `Run now`（避免真实执行），运行期验证 not-run。 |
+| `ai_agent` 与 `agent` 未合并 | 通过（结构核对）：`PipeConfig` 保留独立字段；core `ai_agent` fallback 相关用例在 363 passed 内。 |
+| 权限模型不变 | 通过：切片 ③ 未触及 `permissions` 解析/写入；`notification-toggle` 60 用例通过。 |
+| 详情页通知开关 | 通过（单测）：`isNotificationsDenied` / `toggleNotificationInContent` 60 用例通过；未在真实任务上切换。 |
+| `/pipes/install` 仍可用 | 通过：路由未改；engine `pipes_api::` 20 passed，含 bundled pipe 安装用例。 |
+| Workflows 名称不变 | 通过（核对）：本分支无 Workflows 文案改动；界面仍为「工作流 / Workflows」。 |
+
+---
+
+## 验收汇总（T031）
+
+**汇总日期**：2026-11-23
+**切片 ③ 提交**：`c3ab7aa90`（T022）→ `57e778cf9`（T023）→ `8bc6d96ea`（T024）→ `3b685ea58`（T025）→ `8a437aee5`（T027）→ `fdb2a73db`（T029）→ `be017c5bb`（T026）→ `ae88f8b8a`（T028）→ `79ebd2909`（T030）。
+**被测代码 SHA**：前端命令在 `8a437aee5` 执行（之后只有文档与验收提交，无运行时改动）；Rust 命令在主检出 `39c2b830e`（同 feature 基点，切片 ③ 无 Rust diff）。测试时工作区无运行时未提交 diff。
+
+### 证据索引
+
+| 范围 | 位置 |
+|---|---|
+| 切片 ① 术语与翻译 | 同文件「切片 ①」各节（历史记录） |
+| 切片 ② 可视新建 | 同文件「切片 ②」各节 |
+| 切片 ③ AI 路径 | 同文件「切片 ③ AI 路径验收（T026）」 |
+| 切片 ③ Optimize | 同文件「切片 ③ Optimize 验收（T028）」 |
+| 回归 | 同文件「回归（T030）」 |
+| 每条命令的精确文本 | 对应小节表格；退出码均为 0，仅有 blocked/not-run 例外已逐条标注 |
+
+### 未执行项与原因（不得读作通过）
+
+- **21 条内置任务实际运行**：按规格只做静态令牌守卫与人工审阅，本轮不运行用户任务。
+- **真实引擎 `POST /pipes/create`**：本机已装 2.7.151 无该路由，实测 405；未构建/替换用户正在录制的应用。
+- **真实 Agent 的 `raw_content` 写回**：`dev:web:live` 的 Chat 仍为 Tauri mock，没有 Agent 执行通道。
+- **离开 Chat 后保持停用、确认后启用、`load_local_overrides` 核对**：依赖上两项，blocked。
+- **`chatDefaultAgentId` 真实绑定**：T003 记录本机真实值为 `null`；只验证了 mock 合成设置下的 Bob 预选。
+- **远端设备创建**：`createTask` 已按传入 `apiBase` 构造请求，单测覆盖；未对真实远端引擎验证。
+- **新建任务 `Run now` 真实执行**：mock 不产生执行记录；未在真实任务上运行。
+- **详情页通知开关实际切换**：仅 `notification-toggle` 60 个单测覆盖，未在真实任务上切换。
+
+**结论**：切片 ③ 的代码、单测、Mock 预填与 Optimize 上下文均已落地并有可复核证据；真实引擎的创建、Agent 写回与启用链路因本机应用版本与 Web Chat mock 限制记录为 blocked/not-run，未写成通过。

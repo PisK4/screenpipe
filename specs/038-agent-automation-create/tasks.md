@@ -101,11 +101,11 @@
 **Dependencies**: 切片 ② 已合入；T014、T015、T016、T018。
 **Evidence**: `acceptance.md` 的「AI 路径」条目。
 
-- [ ] T022 [US3] 新增 `apps/screenpipe-app-tauri/lib/pipes/authoring-prompt.ts`：中文的 screenpipe/Pipe 知识、`pipe.md` 格式、connections、context header、search API、artifacts、格式规则；只存知识，不含创建/安装/启用动作；导出创建草案上下文与 Optimize 上下文的组装函数（可接受 `apiBase`、`name`、`title`、触发描述、Agent 显示名、通知意愿、`rawContent`）；对应 FR-016。
-- [ ] T023 [US3] 在 `apps/screenpipe-app-tauri/components/chat/schedule-prompt-dialog.tsx` 改用共享知识模块，删除本地 `PIPE_CONTEXT` 与指向已废弃技能 `screenpipe-pipe-creator` 的注释；保留该弹窗自己的创建/安装/启用动作尾部；对应 FR-016。
-- [ ] T024 [US3] 在 `pipe-create-dialog.tsx` 实现「交给 AI 完善」：先用同一 create API 以 `enabled: false` 落盘，再 `navigateHomeAndPrefill`；`context` 含共享知识、标识与文件路径、显示名、触发时机、Agent、通知意愿、完整草案与「这是编辑已有任务，不要重新创建」要求；`prompt` 为描述原文；`displayLabel` 为摘要；对应 FR-007、SC-005。
-- [ ] T025 [US3] 在 `apps/screenpipe-app-tauri/lib/pipes/__tests__/authoring-prompt.test.ts` 断言：创建上下文包含全部已确认字段与完整草案、使用传入的 `apiBase`、明确“编辑已有任务”；知识模块不含“创建/安装/启用”动作；Optimize 上下文含当前配置；执行并记录，对应 FR-007、FR-016、SC-005。
-- [ ] T026 [US3] 执行并记录 AI 路径验收：`bun run test:vitest lib/pipes/__tests__/authoring-prompt.test.ts`、`bun run dev:web:live` 手工走 quickstart 第 5 节；确认草案 `enabled: false`、离开 Chat 仍停用、`raw_content` 写回后标识不变、确认后启用且本机覆盖未遮住；结果写入 `acceptance.md`，对应 SC-005。
+- [x] T022 [US3] 新增 `apps/screenpipe-app-tauri/lib/pipes/authoring-prompt.ts`：中文的 screenpipe/Pipe 知识、`pipe.md` 格式、connections、context header、search API、artifacts、格式规则；只存知识，不含创建/安装/启用动作；导出创建草案上下文与 Optimize 上下文的组装函数（可接受 `apiBase`、`name`、`title`、触发描述、Agent 显示名、通知意愿、`rawContent`）；对应 FR-016。
+- [x] T023 [US3] 在 `apps/screenpipe-app-tauri/components/chat/schedule-prompt-dialog.tsx` 改用共享知识模块，删除本地 `PIPE_CONTEXT` 与指向已废弃技能 `screenpipe-pipe-creator` 的注释；保留该弹窗自己的创建/安装/启用动作尾部；对应 FR-016。
+- [x] T024 [US3] 在 `pipe-create-dialog.tsx` 实现「交给 AI 完善」：先用同一 create API 以 `enabled: false` 落盘，再 `navigateHomeAndPrefill`；`context` 含共享知识、标识与文件路径、显示名、触发时机、Agent、通知意愿、完整草案与「这是编辑已有任务，不要重新创建」要求；`prompt` 为描述原文；`displayLabel` 为摘要；对应 FR-007、SC-005。
+- [x] T025 [US3] 在 `apps/screenpipe-app-tauri/lib/pipes/__tests__/authoring-prompt.test.ts` 断言：创建上下文包含全部已确认字段与完整草案、使用传入的 `apiBase`、明确“编辑已有任务”；知识模块不含“创建/安装/启用”动作；Optimize 上下文含当前配置；执行并记录，对应 FR-007、FR-016、SC-005。
+- [x] T026 [US3] 执行并记录 AI 路径验收：`bun run test:vitest lib/pipes/__tests__/authoring-prompt.test.ts`、`bun run dev:web:live` 手工走 quickstart 第 5 节；确认草案 `enabled: false`、离开 Chat 仍停用、`raw_content` 写回后标识不变、确认后启用且本机覆盖未遮住；结果写入 `acceptance.md`，对应 SC-005。
 
 **Checkpoint**: 切片 ③ 的创建路径可独立验证；不再有第二份创建知识。
 
@@ -116,14 +116,14 @@
 **Dependencies**: T022。
 **Evidence**: `acceptance.md` 的「Optimize」条目。
 
-- [ ] T027 [US4] 在 `apps/screenpipe-app-tauri/components/settings/pipes-section.tsx` 重写 `buildOptimizePrompt`：前置当前 `title`、触发时机、Agent、connections、通知权限；保留原有执行记录查询（`/pipes/<name>/executions?limit=5`）与 Pi session 检查；正文中文化；命令、URL、参数名、字段名、路径保持原样；使用当前 `apiBase`；对应 FR-008。
-- [ ] T028 [US4] 执行并记录 Optimize 验收：`bun run dev:web:live` 对一条已有任务点 `Optimize`，确认上下文含当前配置与执行检查；让 Agent 修改一个字段，确认标识不变；结果写入 `acceptance.md`，对应 FR-008、SC-005。
+- [x] T027 [US4] 在 `apps/screenpipe-app-tauri/components/settings/pipes-section.tsx` 重写 `buildOptimizePrompt`：前置当前 `title`、触发时机、Agent、connections、通知权限；保留原有执行记录查询（`/pipes/<name>/executions?limit=5`）与 Pi session 检查；正文中文化；命令、URL、参数名、字段名、路径保持原样；使用当前 `apiBase`；对应 FR-008。
+- [x] T028 [US4] 执行并记录 Optimize 验收：`bun run dev:web:live` 对一条已有任务点 `Optimize`，确认上下文含当前配置与执行检查；让 Agent 修改一个字段，确认标识不变；结果写入 `acceptance.md`，对应 FR-008、SC-005。
 
 ## Phase 7: Polish、文档与回归
 
-- [ ] T029 [P] 更新文档：`docs/features/pipes.md` 把草案段改为实际状态（或保留未完成项并标明）；`docs/features/agent.md` 的任务侧入口与缺口；`docs/features/README.md` 的状态列；`GLOSSARY.md` 如有术语变化同步；`AGENTS.md` 路由行如入口名变化同步；保持「现状」与「目标」分离，对应 FR-017。
-- [ ] T030 [US1] 回归检查并记录：`cargo test -p screenpipe-core pipes::`、`cargo test -p screenpipe-engine pipes_api::`、任务相关 Vitest；手工确认 `enabled` 不阻止手动运行、`ai_agent` 与 `agent` 未合并、权限模型不变、详情页通知开关仍生效、`/pipes/install` 仍可用、Workflows 名称不变；结果写入 `acceptance.md`，对应 FR-017、SC-007。
-- [ ] T031 汇总 `acceptance.md`：被测 SHA、未提交 diff、每条命令的精确文本/时间/退出码、手工场景结果、未执行项（21 条内置任务运行验证、`chatDefaultAgentId` 实际绑定若未验证）与原因；确认没有把 blocked/not-run 写成通过，对应 SC-004、SC-006、SC-007。
+- [x] T029 [P] 更新文档：`docs/features/pipes.md` 把草案段改为实际状态（或保留未完成项并标明）；`docs/features/agent.md` 的任务侧入口与缺口；`docs/features/README.md` 的状态列；`GLOSSARY.md` 如有术语变化同步；`AGENTS.md` 路由行如入口名变化同步；保持「现状」与「目标」分离，对应 FR-017。
+- [x] T030 [US1] 回归检查并记录：`cargo test -p screenpipe-core pipes::`、`cargo test -p screenpipe-engine pipes_api::`、任务相关 Vitest；手工确认 `enabled` 不阻止手动运行、`ai_agent` 与 `agent` 未合并、权限模型不变、详情页通知开关仍生效、`/pipes/install` 仍可用、Workflows 名称不变；结果写入 `acceptance.md`，对应 FR-017、SC-007。
+- [x] T031 汇总 `acceptance.md`：被测 SHA、未提交 diff、每条命令的精确文本/时间/退出码、手工场景结果、未执行项（21 条内置任务运行验证、`chatDefaultAgentId` 实际绑定若未验证）与原因；确认没有把 blocked/not-run 写成通过，对应 SC-004、SC-006、SC-007。
 
 ## Dependencies
 

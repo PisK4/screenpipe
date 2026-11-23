@@ -202,6 +202,14 @@ const CHAT_READY_MAX_ATTEMPTS = 3;
 const PENDING_CHAT_PREFILL_KEY = "pendingChatPrefill";
 const RECENT_CHAT_SEARCH_ORIGIN_KEY = "recentChatSearchOrigin";
 
+/** 写入待发送的 Chat 预填，再跳到 Home；页面重载由 Chat 挂载逻辑消费。 */
+export function navigateHomeWithChatPrefill(data: ChatPrefillData): void {
+  sessionStorage.setItem(PENDING_CHAT_PREFILL_KEY, JSON.stringify(data));
+  const url = new URL(window.location.href);
+  url.searchParams.set("section", "home");
+  window.location.href = url.toString();
+}
+
 export function markSearchOpenedFromChatSurface(targetWindow: ChatTargetWindow): void {
   try {
     localStorage.setItem(
