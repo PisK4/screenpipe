@@ -187,6 +187,7 @@ export function buildDraftContext(input: TaskAuthoringInput): string {
       "用户的补充说明是这次要完成的目标；在草案基础上补全或调整正文与 frontmatter。",
       `写回方式：POST ${input.apiBase}/pipes/${input.name}/config，请求体为 {"raw_content": "完整 pipe.md 文本"}。`,
       "先把打算修改的内容说明清楚，用户确认后再写回。",
+      "写回时保持 enabled: false，不要自行启用；启用由用户在确认后通过 App 完成。",
       "标识与目录名保持不变，只改用户要求的部分。",
     ].join("\n"),
   ].join("\n\n");

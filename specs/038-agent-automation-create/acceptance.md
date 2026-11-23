@@ -279,3 +279,15 @@ schedule: manual
 - **详情页通知开关实际切换**：仅 `notification-toggle` 60 个单测覆盖，未在真实任务上切换。
 
 **结论**：切片 ③ 的代码、单测、Mock 预填与 Optimize 上下文均已落地并有可复核证据；真实引擎的创建、Agent 写回与启用链路因本机应用版本与 Web Chat mock 限制记录为 blocked/not-run，未写成通过。
+
+---
+
+## 补遗：写回保持停用的显式要求（2026-11-23）
+
+手动验收前复查 FR-007 发现：`buildDraftContext` 只写了「用户确认后再写回」，没有明确要求写回时保留 `enabled: false`、不要自行启用。已补一行要求：
+
+```text
+写回时保持 enabled: false，不要自行启用；启用由用户在确认后通过 App 完成。
+```
+
+并在 `lib/pipes/__tests__/authoring-prompt.test.ts` 增加对应断言（11 passed）。此改动随修复提交合入后重新构建安装，再进入用户手动验收。
