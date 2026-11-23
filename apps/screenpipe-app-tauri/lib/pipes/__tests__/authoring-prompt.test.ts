@@ -61,6 +61,10 @@ describe("buildDraftContext", () => {
     expect(buildDraftContext(input)).toContain("这是编辑已有任务，不要重新创建");
   });
 
+  it("要求写回保持停用，不自行启用", () => {
+    expect(buildDraftContext(input)).toContain("写回时保持 enabled: false，不要自行启用");
+  });
+
   it("草案内含代码块时用更长的围栏包裹", () => {
     const context = buildDraftContext({
       ...input,
