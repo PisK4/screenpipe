@@ -16,10 +16,10 @@ async function renderer(body: string) {await writeFile(`${path}/renderer`, `#!/u
 async function read() {await tools.read_video_sop.execute("read",{},undefined,undefined,{cwd:path});}
 function render(signal = new AbortController().signal, progress = vi.fn()) {return tools.render_video_sop.execute("render",{},signal,progress,{cwd:path});}
 it("awaits the actual subprocess, streams progress and verifies artifacts",async()=>{
- await renderer(`const fs=require('fs');const root=process.argv[3];console.log(JSON.stringify({progress:'Narrating 1 of 2'}));setTimeout(()=>{fs.mkdirSync(root+'/rendered');fs.writeFileSync(root+'/rendered/video.mp4','fixture');fs.writeFileSync(root+'/rendered/captions.vtt','WEBVTT');console.log(JSON.stringify({complete:true}));},30);`);
+ await renderer(`const fs=require('fs');const root=process.argv[3];console.log(JSON.stringify({progress:'Rendering 1 of 2'}));setTimeout(()=>{fs.mkdirSync(root+'/rendered');fs.writeFileSync(root+'/rendered/video.mp4','fixture');fs.writeFileSync(root+'/rendered/captions.vtt','WEBVTT');console.log(JSON.stringify({complete:true}));},30);`);
  await read();await tools.edit_video_sop.execute("edit",{changes:[{id:"section-0",narration:"Updated narration."}],render:false});
  const progress=vi.fn();const result=await render(undefined,progress);
- expect(progress).toHaveBeenCalledWith({content:[{type:"text",text:"Narrating 1 of 2"}]});
+ expect(progress).toHaveBeenCalledWith({content:[{type:"text",text:"Rendering 1 of 2"}]});
  expect(JSON.parse(result.content[0].text).status).toBe("ready");
  expect(JSON.parse(await readFile(`${path}/render-scenes.json`,"utf8"))[0].narration).toBe("Updated narration.");
  await expect(render()).rejects.toThrow(/already attempted/);
@@ -30,7 +30,7 @@ it("requires a project and screenshots before launching or spending",async()=>{
  await writeFile(`${path}/video-project.json`,JSON.stringify({draft,images:{},requiredImages:["section-0"]}));
  await read();await expect(render()).rejects.toThrow(/screenshot.*unavailable/);
 });
-it("returns renderer errors and prevents automatic repeated speech attempts",async()=>{
+it("returns renderer errors and prevents automatic repeated render attempts",async()=>{
  await renderer(`console.log(JSON.stringify({error:'Speech unavailable'}));process.exit(1);`);
  await read();await expect(render()).rejects.toThrow("Speech unavailable");await expect(render()).rejects.toThrow(/already attempted/);
 });

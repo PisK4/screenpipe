@@ -89,11 +89,11 @@ it("stops from chat and discards a late result without displaying it", async () 
   expect(screen.queryByLabelText("Narrated SOP preview")).toBeNull();
   expect(await screen.findByRole("button", { name: "Create video", exact: true })).toBeEnabled();
 });
-it("reports speech failure in chat and retries without duplicating the user request", async () => {
-  const s = setup(); s.generate.mockRejectedValueOnce(new Error("Speech unavailable"));
+it("reports renderer failure in chat and retries without duplicating the user request", async () => {
+  const s = setup(); s.generate.mockRejectedValueOnce(new Error("Render unavailable"));
   await openVideo();
   const chat = await screen.findByRole("region", { name: "Screenpipe assistant" });
-  await within(chat).findByText("Speech unavailable");
+  await within(chat).findByText("Render unavailable");
   fireEvent.click(within(chat).getByRole("button", { name: "Try again", exact: true }));
   await screen.findByLabelText("Narrated SOP preview");
   expect(within(chat).getAllByLabelText("Your question")).toHaveLength(1);
@@ -122,13 +122,13 @@ it("releases the page button when stopped before the persisted turn can start th
 it("shows real tool progress and displays the agent artifact without a page render", async () => {
  const s=setup();let finish!:()=>void;
  s.edit.mockImplementationOnce(async (draft,_request,_history,_signal,progress:any) => {
-  progress({text:"I’ll create the video from your saved script.",activity:"working",toolCalls:[{id:"read",name:"read_video_sop",status:"complete"},{id:"render",name:"render_video_sop",status:"running",detail:"Narrating 4 of 7"}]});
+  progress({text:"I’ll create the video from your saved script.",activity:"working",toolCalls:[{id:"read",name:"read_video_sop",status:"complete"},{id:"render",name:"render_video_sop",status:"running",detail:"Rendering 4 of 7"}]});
   await new Promise<void>(resolve=>{finish=resolve;});
   progress({text:"",activity:"working",toolCalls:[{id:"read",name:"read_video_sop",status:"complete"},{id:"render",name:"render_video_sop",status:"complete",detail:"Video and captions ready"}]});
   return {draft,changed:false,render:false,result,message:"Your video is ready on the page."};
  });
  await openVideo();const chat=await screen.findByRole("region",{name:"Screenpipe assistant"});
- await within(chat).findByText("Narrating 4 of 7", {selector:"small"});expect(within(chat).getByText("render video sop")).toBeVisible();
+ await within(chat).findByText("Rendering 4 of 7", {selector:"small"});expect(within(chat).getByText("render video sop")).toBeVisible();
  await act(async()=>finish());await screen.findByLabelText("Narrated SOP preview");
  expect(s.generate).not.toHaveBeenCalled();expect(within(chat).getByText("read video sop")).toBeVisible();
 });
