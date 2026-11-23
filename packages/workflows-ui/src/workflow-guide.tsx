@@ -10,7 +10,6 @@ import {
   BookOpen,
   Check,
   Download,
-  ExternalLink,
   ImageOff,
   Loader2,
   List,
@@ -82,9 +81,6 @@ export function WorkflowGuide({
   const [images, setImages] = useState(true);
   const [outlineOpen, setOutlineOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const [openingWeb, setOpeningWeb] = useState(false);
-  const webDialog = useRef<HTMLDialogElement>(null);
-  const [webError, setWebError] = useState("");
   const [exportError, setExportError] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
   const latest = useRef<Guide | null>(null);
@@ -270,7 +266,7 @@ export function WorkflowGuide({
           {draft && (
             <>
               <button type="button" className={styles.actionButton} aria-label={ui("Contents")} title={ui("Contents")} aria-expanded={outlineOpen} onClick={() => setOutlineOpen(!outlineOpen)}><List size={16} aria-hidden="true" /></button>
-              <DocumentActions document={{ kind: "sop", title: draft.title, markdown: guideMarkdown(draft) }} onShare={platform.openWeb ? () => { setWebError(""); webDialog.current?.showModal(); } : onShareDocument} download={downloadDocument} />
+              <DocumentActions document={{ kind: "sop", title: draft.title, markdown: guideMarkdown(draft) }} onShare={onShareDocument} download={downloadDocument} />
               {platform.video && <GuideVideoPanel container={videoContainer} onOpenChange={setVideoOpen} ref={videoHandle} guide={draft} workflow={workflow} platform={platform.video} loadScreenshot={platform.loadScreenshot} loadSourceScreenshot={platform.loadSourceScreenshot} save={persist} onVideoMode={setVideoMode} onLayoutChange={videoLayout => update({ ...latest.current!, videoLayout })} assistantBusy={videoBusy} onCreate={platform.video.edit ? () => {
                 if (videoRequested.current) return;
                 videoRequested.current = true;
@@ -281,19 +277,6 @@ export function WorkflowGuide({
                 const { video: _video, ...next } = draft;
                 await persist(next); latest.current = next; setDraft(next);
               }} />}
-              {platform.openWeb && (
-                <button
-                  className={styles.actionButton}
-                  aria-label={ui("Open web editor")}
-                  title={ui("Open web editor")}
-                  onClick={() => {
-                    webDialog.current?.showModal();
-                    setWebError("");
-                  }}
-                >
-                  <ExternalLink size={16} aria-hidden="true" />
-                </button>
-              )}
               <button
                 className={styles.actionButton}
                 aria-label={ui("Export SOP")}
@@ -340,60 +323,6 @@ export function WorkflowGuide({
           }}
         />
       )}
-      <dialog
-        ref={webDialog}
-        className={styles.exportDialog}
-        aria-labelledby="sop-web-title"
-        onCancel={(event) => {
-          if (openingWeb) event.preventDefault();
-        }}
-      >
-        <div>
-          <h2 id="sop-web-title">Open SOP on the web</h2>
-          <button
-            aria-label="Close web editor confirmation"
-            disabled={openingWeb}
-            onClick={() => webDialog.current?.close()}
-          >
-            <X size={18} />
-          </button>
-        </div>
-        <p>
-          Save this SOP and its included images to your Screenpipe account.
-          Remove any image from the SOP before continuing if you don’t want to share it.
-          Your draft stays private until you publish it on the web. Existing web edits are preserved.
-        </p>
-        {webError && <p role="alert">{webError}</p>}
-        <div className={styles.dialogActions}>
-          <button
-            disabled={openingWeb}
-            onClick={() => webDialog.current?.close()}
-          >
-            Cancel
-          </button>
-          <button
-            className={styles.primary}
-            disabled={openingWeb || !draft}
-            onClick={async () => {
-              if (!draft) return;
-              setOpeningWeb(true);
-              setWebError("");
-              try {
-                await platform.openWeb?.(draft, workflow);
-                webDialog.current?.close();
-              } catch (e) {
-                setWebError(
-                  e instanceof Error ? e.message : "Could not open SOP",
-                );
-              } finally {
-                setOpeningWeb(false);
-              }
-            }}
-          >
-            {openingWeb ? ui("Opening…") : ui("Continue to web editor")}
-          </button>
-        </div>
-      </dialog>
       {!draft ? (
         <SopDocument title={workflow.title} subtitle="Draft for review">
           <p role="status">

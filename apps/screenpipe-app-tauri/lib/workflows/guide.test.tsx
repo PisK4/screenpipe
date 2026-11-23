@@ -453,28 +453,7 @@ describe("guide editor", () => {
   });
 });
 
-describe("SOP assistant and web editor", () => {
-  it("requires review before sending SOP text to the web editor", async () => {
-    const openWeb = vi.fn().mockResolvedValue(undefined);
-    render(
-      <WorkflowGuide
-        workflow={workflow}
-        close={() => {}}
-        platform={{
-          load: async () => guide,
-          generate: vi.fn(),
-          save: vi.fn(),
-          export: vi.fn(),
-          openWeb,
-        }}
-      />,
-    );
-    fireEvent.click(await screen.findByRole("button", { name: "Open web editor", exact: true }));
-    expect(openWeb).not.toHaveBeenCalled();
-    expect(screen.queryByText("Create a short video")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByText("Continue to web editor"));
-    await waitFor(() => expect(openWeb).toHaveBeenCalledWith(guideWithBlockIds(guide), workflow));
-  });
+describe("SOP assistant", () => {
   it("edits with the existing harness adapter and cancels an in-flight edit", async () => {
     let signal: AbortSignal | undefined;
     const edit = vi.fn((_g, _w, _q, s) => {

@@ -1086,7 +1086,6 @@ export function PipesSection() {
   const { settings, updateSettings } = useSettings();
   const { toast } = useToast();
   const [, setSection] = useQueryState("section");
-  const [sharingPublic, setSharingPublic] = useState<string | null>(null);
   const [publishPipeName, setPublishPipeName] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   // Favorites — per-machine preference persisted via /pipes/favorites.
@@ -1177,30 +1176,6 @@ export function PipesSection() {
 
     return "No starred scheduled tasks";
   }, [pipeFavorites.showOnly]);
-
-  const sharePipePublic = async (pipe: PipeStatus) => {
-    setSharingPublic(pipe.config.name);
-    try {
-      const res = await fetch(screenpipeWebUrl("/api/pipes/share", "https://screenpipe.com"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          raw_content: pipe.raw_content,
-          name: pipe.config.name,
-          author_id: settings.user?.id || null,
-          author_email: settings.user?.email || null,
-        }),
-      });
-      const data = await res.json();
-      if (data.error) throw new Error(data.error);
-      await commands.copyTextToClipboard(data.url);
-      toast({ title: ui("Link copied!"), description: data.url });
-    } catch (err: any) {
-      toast({ title: ui("Failed to share scheduled task"), description: err.message, variant: "destructive" });
-    } finally {
-      setSharingPublic(null);
-    }
-  };
 
   const fetchPipes = useCallback(() => {
     if (!shouldFetchPipesForApi(apiBase, currentApiBase.current)) {
@@ -2713,17 +2688,6 @@ export function PipesSection() {
                             {ui("Fork into a new task")}
                           </DropdownMenuItem>
 
-                          <DropdownMenuItem
-                            disabled={sharingPublic === pipe.config.name}
-                            onClick={() => sharePipePublic(pipe)}
-                          >
-                            {sharingPublic === pipe.config.name ? (
-                              <Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />
-                            ) : (
-                              <Link className="h-3.5 w-3.5 mr-2" />
-                            )}
-                            {ui("Copy share link")}
-                          </DropdownMenuItem>
                           {(pipe.source_slug || (pipe.config as any).config?.source_slug) && (
                             <DropdownMenuItem
                               onClick={() => {

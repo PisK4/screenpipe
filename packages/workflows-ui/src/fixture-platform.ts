@@ -441,9 +441,6 @@ export function fixtureGuides(): NonNullable<WorkflowsPlatform["guides"]> {
       release: async () => {},
     },
     list: async () => Object.keys(localStorage).filter(key => key.startsWith("workflow-guide-preview:")).map(key => parseGuide(JSON.parse(localStorage.getItem(key)!))),
-    openWeb: async () => {
-      throw new Error("This fictional preview does not publish. Use the website preview to try editing and sharing.");
-    },
     edit: async (guide, _workflow, _request, signal, progress) => {
       progress("Editing your SOP"); await new Promise(r => setTimeout(r, 1500));
       if (signal.aborted) throw new DOMException("Stopped", "AbortError");
