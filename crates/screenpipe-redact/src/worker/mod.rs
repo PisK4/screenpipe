@@ -890,8 +890,8 @@ impl Worker {
                     writes += 1;
                 }
                 None => {
-                    // Span-less / no-map redactor (the Tinfoil enclave, whose
-                    // detections aren't exposed as spans). We can't build a
+                    // Span-less / no-map redactor (detections not exposed as
+                    // spans). We can't build a
                     // map to propagate, so scrub the JSON / window_name
                     // derived copies by driving the redactor directly —
                     // CRITICAL: before stamping full_text. The fetch filters

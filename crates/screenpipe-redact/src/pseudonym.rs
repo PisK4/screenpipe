@@ -32,10 +32,9 @@
 //! ## Limitations
 //!
 //! Pseudonyms only apply where the redactor returns **spans** (the
-//! deterministic regex pass and the local ONNX / OPF models). The
-//! Tinfoil enclave returns redacted text with no spans, so its output
-//! keeps the server-applied static placeholders — there is nothing to
-//! tokenize client-side without re-running detection.
+//! deterministic regex pass and the local ONNX / OPF models). A
+//! span-less redactor's output keeps its static placeholders — there
+//! is nothing to tokenize client-side without re-running detection.
 
 use std::path::Path;
 

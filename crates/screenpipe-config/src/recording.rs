@@ -747,28 +747,12 @@ pub struct RecordingSettings {
     )]
     pub async_image_pii_redaction: bool,
 
-    /// Where the AI PII redaction actually runs. One switch flips
-    /// BOTH modalities (text + image) because the user-facing
-    /// "AI PII removal" toggle is one knob.
-    ///
-    /// Enterprise builds default to `"tinfoil"`; consumer builds default to `"local"`.
-    ///
-    /// - `"local"`: on-device ONNX models. Privacy by
-    ///   construction — pixels and text never leave the box. Slower,
-    ///   especially on weak hardware (~1-3 s per text row, ~60-180 ms
-    ///   per frame).
-    /// - `"tinfoil"`: send to the screenpipe Tinfoil enclave (H200,
-    ///   confidential compute). Much faster (~30-100 ms per row /
-    ///   frame). Data leaves the device but is end-to-end encrypted
-    ///   into an attested confidential-compute enclave that even
-    ///   Tinfoil ops can't read into. Requires network +
-    ///   `SCREENPIPE_PRIVACY_FILTER_API_KEY` (or the cloud auth key).
-    ///
-    /// Note on attestation: the proper attested-transport client
-    /// (Tinfoil's secure-client SDK) is Go/Python/JS-only at time of
-    /// writing. The Rust adapter currently uses plain HTTPS — which
-    /// gives confidentiality vs. the network but NOT vs. a malicious
-    /// Tinfoil operator. Tracked separately; structured for swap-in.
+    /// Legacy key for where the AI PII redaction runs. Only on-device
+    /// execution exists now; the key is kept so old settings files
+    /// load without error. Retired values (`"tinfoil"` / `"cloud"` /
+    /// `"enclave"`) are absorbed into the local path with a warning
+    /// at worker start; `"local"` (the default) is the only meaningful
+    /// value.
     #[serde(rename = "piiBackend", default = "default_pii_backend")]
     pub pii_backend: String,
 
@@ -810,8 +794,7 @@ pub struct RecordingSettings {
     /// keyed hash with a random per-install key, no `token -> value`
     /// store. Applies to newly-redacted rows only — rows already redacted
     /// keep their existing tags (the worker redacts each row once).
-    /// Ignored for the Tinfoil backend (the enclave returns no spans to
-    /// tokenize). Off by default. See issue #4206 and `screenpipe-redact`'s
+    /// Off by default. See issue #4206 and `screenpipe-redact`'s
     /// `Pseudonymizer`.
     #[serde(rename = "piiRedactionPseudonyms", default)]
     pub pii_redaction_pseudonyms: bool,
@@ -1146,6 +1129,9 @@ mod tests {
             assert!(!settings.async_image_pii_redaction);
             assert_eq!(settings.pii_backend, "local");
         }
+        // "tinfoil" is a retired value kept here on purpose: it must still
+        // deserialize (wide-read absorption happens at worker start, not
+        // config load).
         for enabled in [true, false] {
             for backend in ["local", "tinfoil"] {
                 let settings: RecordingSettings = serde_json::from_value(serde_json::json!({

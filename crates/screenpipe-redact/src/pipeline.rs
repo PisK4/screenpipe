@@ -9,7 +9,7 @@
 //!    blocks, connection strings.
 //! 2. **Cache hit on the (text, regex_version) tuple** ends the call —
 //!    we only do regex pre-pass at most once per unique input.
-//! 3. **AI fallback** (Tinfoil / ONNX) runs on inputs the regex pass
+//! 3. **AI fallback** (local ONNX / OPF) runs on inputs the regex pass
 //!    didn't fully redact AND that are long enough to be worth the
 //!    round-trip. The AI redactor's input is the *post-regex* text,
 //!    so the regex placeholders survive into the final output.
@@ -23,10 +23,10 @@
 //! Substring search is fine here because we already know the AI
 //! produced a replacement — we just need offsets for the audit trail.
 
-use std::{collections::HashMap, sync::Arc, time::Duration};
+use std::{collections::HashMap, sync::Arc};
 
 use async_trait::async_trait;
-use tokio::{sync::Mutex, time::Instant};
+
 
 use crate::{
     adapters::regex::{self as regex_adapter, RegexRedactor},
@@ -60,86 +60,7 @@ impl Default for PipelineConfig {
     }
 }
 
-/// Keep a failed cloud backend off the per-text hot path long enough for
-/// transient DNS / transport failures to settle. A fixed, bounded cooldown
-/// also caps persistent-outage probes (and their warnings) at one per minute.
-const AI_FAILURE_COOLDOWN: Duration = Duration::from_secs(60);
 
-#[derive(Clone, Copy)]
-struct AiAttempt {
-    generation: u64,
-    probe: bool,
-}
-
-#[derive(Default)]
-struct AiCircuitState {
-    generation: u64,
-    retry_at: Option<Instant>,
-    probe_in_flight: bool,
-}
-
-/// Thread-safe failure circuit for the remote AI fallback. The mutex is held
-/// only while updating this tiny state machine, never across an AI request.
-struct AiFailureCircuit {
-    state: Mutex<AiCircuitState>,
-}
-
-impl AiFailureCircuit {
-    fn new() -> Self {
-        Self {
-            state: Mutex::new(AiCircuitState::default()),
-        }
-    }
-
-    /// Return a permit for a normal request, or for the sole recovery probe
-    /// once the cooldown has elapsed. `None` means use regex-only for now.
-    async fn begin_attempt(&self) -> Option<AiAttempt> {
-        let mut state = self.state.lock().await;
-        let probe = match state.retry_at {
-            None => false,
-            Some(retry_at) if Instant::now() < retry_at => return None,
-            Some(_) if state.probe_in_flight => return None,
-            Some(_) => {
-                state.probe_in_flight = true;
-                true
-            }
-        };
-        Some(AiAttempt {
-            generation: state.generation,
-            probe,
-        })
-    }
-
-    /// Open (or re-open after a failed probe) the circuit. Generation checks
-    /// prevent older concurrent requests from extending a newer cooldown or
-    /// producing duplicate warnings.
-    async fn record_failure(&self, attempt: AiAttempt) -> bool {
-        let mut state = self.state.lock().await;
-        if attempt.generation != state.generation {
-            return false;
-        }
-        state.generation = state.generation.wrapping_add(1);
-        state.retry_at = Some(Instant::now() + AI_FAILURE_COOLDOWN);
-        state.probe_in_flight = false;
-        true
-    }
-
-    /// A successful recovery probe closes the circuit. Normal successes while
-    /// the circuit is already closed require no state change.
-    async fn record_success(&self, attempt: AiAttempt) -> bool {
-        if !attempt.probe {
-            return false;
-        }
-        let mut state = self.state.lock().await;
-        if attempt.generation != state.generation {
-            return false;
-        }
-        state.generation = state.generation.wrapping_add(1);
-        state.retry_at = None;
-        state.probe_in_flight = false;
-        true
-    }
-}
 
 /// Drop spans whose label isn't in the policy, then rebuild `redacted`
 /// from `input` using only the surviving spans' replacements. Caller
@@ -209,9 +130,8 @@ pub struct Pipeline {
     ai: Option<Arc<dyn Redactor>>,
     cfg: PipelineConfig,
     cache: RedactionCache,
-    /// Only remote Tinfoil traffic needs outage backoff. Local adapters keep
-    /// their existing behavior and never pay this state check.
-    ai_failure_circuit: Option<AiFailureCircuit>,
+    /// Remote adapters need outage backoff; local adapters keep their
+    /// existing behavior and never pay this state check.
     /// When set, redacted spans render as stable per-install pseudonym
     /// tokens instead of static `[LABEL]` placeholders (issue #4206,
     /// opt-in). `None` keeps the historic behavior.
@@ -240,20 +160,19 @@ impl Pipeline {
                 ..Default::default()
             },
             cache: RedactionCache::with_defaults(),
-            ai_failure_circuit: None,
             pseudonyms: None,
         }
     }
 
-    /// Pipeline with regex + a configured AI fallback.
+    /// Pipeline with regex + a configured AI fallback. All AI adapters are
+    /// local now (remote enclave retired); a persistent local failure is a
+    /// config problem, not an outage to back off from.
     pub fn regex_then_ai(ai: Arc<dyn Redactor>, cfg: PipelineConfig) -> Self {
-        let ai_failure_circuit = (ai.name() == "tinfoil").then(AiFailureCircuit::new);
         Self {
             regex: RegexRedactor::new(),
             ai: Some(ai),
             cfg,
             cache: RedactionCache::with_defaults(),
-            ai_failure_circuit,
             pseudonyms: None,
         }
     }
@@ -262,14 +181,9 @@ impl Pipeline {
     /// (`[PERSON_1a2b3c4d5e6f]`) instead of static `[PERSON]`
     /// placeholders. `None` (the default) keeps the static placeholders.
     ///
-    /// Opt-in; see [`Pseudonymizer`] and issue #4206. **Forced off when
-    /// the AI step is the Tinfoil enclave**: it returns redacted text
-    /// with no spans, so its detections can't be tokenized — rather than
-    /// emit a confusing mix of tokenized regex spans and static enclave
-    /// placeholders, everything renders static for that backend.
+    /// Opt-in; see [`Pseudonymizer`] and issue #4206.
     pub fn with_pseudonyms(mut self, pseudonyms: Option<Arc<Pseudonymizer>>) -> Self {
-        let is_enclave = self.ai.as_ref().map(|a| a.name()) == Some("tinfoil");
-        self.pseudonyms = if is_enclave { None } else { pseudonyms };
+        self.pseudonyms = pseudonyms;
         self
     }
 
@@ -411,7 +325,6 @@ struct RequiredPipeline<P> {
     key: [u8; 32],
     current: Option<RedactionOutput>,
     detector: Option<Box<dyn crate::RequiredRedaction>>,
-    attempt: Option<AiAttempt>,
 }
 
 impl<P: std::borrow::Borrow<Pipeline>> RequiredPipeline<P> {
@@ -428,7 +341,6 @@ impl<P: std::borrow::Borrow<Pipeline>> RequiredPipeline<P> {
             key,
             current: None,
             detector: None,
-            attempt: None,
         }
     }
 }
@@ -452,27 +364,10 @@ impl<P: std::borrow::Borrow<Pipeline> + Send> crate::RequiredRedaction for Requi
                 &p.cfg.policy,
                 p.pseudonyms.as_deref(),
             );
-            self.attempt = match &p.ai_failure_circuit {
-                Some(circuit) => Some(circuit.begin_attempt().await.ok_or_else(|| {
-                    RedactError::Unavailable("required PII model is backing off".into())
-                })?),
-                None => None,
-            };
             self.detector = Some(ai.clone().required_session(current.redacted.clone()));
             self.current = Some(current);
         }
         let result = self.detector.as_mut().unwrap().step().await;
-        if let (Some(circuit), Some(attempt)) = (&p.ai_failure_circuit, self.attempt) {
-            match &result {
-                Ok(Some(_)) => {
-                    circuit.record_success(attempt).await;
-                }
-                Err(_) => {
-                    circuit.record_failure(attempt).await;
-                }
-                Ok(None) => {}
-            }
-        }
         let Some(detected) = result? else {
             return Ok(None);
         };
@@ -543,21 +438,7 @@ impl Redactor for Pipeline {
             current.input.chars().count() >= self.cfg.ai_min_chars
                 && current.spans.len() < self.cfg.ai_skip_if_regex_spans
         }) {
-            let attempt = match &self.ai_failure_circuit {
-                Some(circuit) => Some(circuit.begin_attempt().await.ok_or_else(|| {
-                    RedactError::Unavailable("configured detector is backing off".into())
-                })?),
-                None => None,
-            };
-            let result = ai.redact_complete(&current.redacted).await;
-            if let (Some(circuit), Some(attempt)) = (&self.ai_failure_circuit, attempt) {
-                if result.is_ok() {
-                    circuit.record_success(attempt).await;
-                } else {
-                    circuit.record_failure(attempt).await;
-                }
-            }
-            let detected = result?;
+            let detected = ai.redact_complete(&current.redacted).await?;
             current.redacted = if detected.spans.is_empty() {
                 detected.redacted
             } else {
@@ -574,7 +455,6 @@ impl Redactor for Pipeline {
         // model bump silently downgrades this to `pipeline+ai`.
         match self.ai.as_ref().map(|a| a.name()) {
             None => "pipeline+regex",
-            Some("tinfoil") => "pipeline+tinfoil",
             Some(n) if n.contains("onnx") => "pipeline+onnx",
             Some(_) => "pipeline+ai",
         }
@@ -594,7 +474,7 @@ impl Redactor for Pipeline {
             .as_ref()
             .map(|ai| ai.preferred_batch_size())
             .unwrap_or(1);
-        if preferred_batch_size > 1 && self.ai_failure_circuit.is_none() {
+        if preferred_batch_size > 1 {
             return self.redact_batched(texts, preferred_batch_size).await;
         }
 
@@ -621,45 +501,18 @@ impl Redactor for Pipeline {
                 && current.input.chars().count() >= self.cfg.ai_min_chars
                 && current.spans.len() < self.cfg.ai_skip_if_regex_spans;
 
-            // Regex-only fallbacks caused by a transient AI outage must not be
-            // cached for the normal one-hour TTL. That lets the same input get
-            // the stronger AI pass after the circuit recovers; successful AI
-            // results and intentional regex-only results remain cached.
-            let mut cache_output = true;
-
             if want_ai {
                 let ai = self.ai.as_ref().expect("checked above");
-                let attempt = match &self.ai_failure_circuit {
-                    Some(circuit) => circuit.begin_attempt().await.map(Some),
-                    None => Some(None),
-                };
-
-                let Some(circuit_attempt) = attempt else {
-                    out.push(current);
-                    continue;
-                };
-
                 match ai.redact(&current.redacted).await {
                     Ok(ai_out) => {
-                        if let (Some(circuit), Some(attempt)) =
-                            (&self.ai_failure_circuit, circuit_attempt)
-                        {
-                            if circuit.record_success(attempt).await {
-                                tracing::info!(
-                                    backend = ai.name(),
-                                    "AI redactor recovered; closing failure circuit"
-                                );
-                            }
-                        }
                         let redacted = if ai_out.spans.is_empty() {
-                            // Span-less adapter (the Tinfoil enclave
-                            // returns redacted text only, no spans). It
-                            // already applied the label policy we sent
+                            // Span-less adapter returns redacted text only.
+                            // It already applied the label policy we sent
                             // it server-side, so trust its output
                             // verbatim. Running apply_policy here would
                             // be wrong — it rebuilds `redacted` from
                             // spans, of which there are none, and would
-                            // therefore throw the enclave's redaction
+                            // therefore throw the adapter's redaction
                             // away and hand back the text we sent.
                             ai_out.redacted
                         } else {
@@ -678,54 +531,31 @@ impl Redactor for Pipeline {
                             spans: current.spans,
                         };
                     }
-                    Err(RedactError::Unavailable(_)) => {
-                        // AI not available — keep regex output and avoid
-                        // retrying it for every text in this outage window.
-                        cache_output = self.ai_failure_circuit.is_none();
-                        if let (Some(circuit), Some(attempt)) =
-                            (&self.ai_failure_circuit, circuit_attempt)
-                        {
-                            circuit.record_failure(attempt).await;
-                        }
-                    }
                     Err(e) => {
-                        cache_output = self.ai_failure_circuit.is_none();
-                        let circuit_opened = match (&self.ai_failure_circuit, circuit_attempt) {
-                            (Some(circuit), Some(attempt)) => circuit.record_failure(attempt).await,
-                            _ => true,
-                        };
-                        // Transient failure — log via tracing, keep
-                        // regex output. We do NOT fail the whole
-                        // batch because that would block the
-                        // reconciliation worker. Walk the error
-                        // chain so we surface the underlying cause
-                        // (TLS handshake / DNS / refused / etc.)
-                        // rather than just the catchall wrapper.
-                        // A cloud outage logs once when the circuit opens;
-                        // stale concurrent requests are intentionally quiet.
-                        if circuit_opened {
-                            let mut detail = format!("{}", e);
-                            let mut src: Option<&dyn std::error::Error> =
-                                std::error::Error::source(&e);
-                            while let Some(s) = src {
-                                detail.push_str(" → ");
-                                detail.push_str(&s.to_string());
-                                src = s.source();
-                            }
-                            tracing::warn!(
-                                error = %e,
-                                detail = %detail,
-                                cooldown_seconds = AI_FAILURE_COOLDOWN.as_secs(),
-                                "AI redactor failed; falling back to regex-only output"
-                            );
+                        // AI failed — keep regex output. We do NOT fail
+                        // the whole batch because that would block the
+                        // reconciliation worker. Walk the error chain so
+                        // we surface the underlying cause (model load /
+                        // inference / etc.) rather than just the
+                        // catchall wrapper.
+                        let mut detail = format!("{}", e);
+                        let mut src: Option<&dyn std::error::Error> =
+                            std::error::Error::source(&e);
+                        while let Some(s) = src {
+                            detail.push_str(" → ");
+                            detail.push_str(&s.to_string());
+                            src = s.source();
                         }
+                        tracing::warn!(
+                            error = %e,
+                            detail = %detail,
+                            "AI redactor failed; falling back to regex-only output"
+                        );
                     }
                 }
             }
 
-            if cache_output {
-                self.cache.insert(key, current.clone()).await;
-            }
+            self.cache.insert(key, current.clone()).await;
             out.push(current);
         }
 
@@ -736,14 +566,6 @@ impl Redactor for Pipeline {
         &self,
         text: &str,
     ) -> Result<Option<(RedactionOutput, RedactionMap)>, RedactError> {
-        // The enclave is span-less: its detections aren't in `spans`, so a
-        // map built from this output would carry only the regex hits and
-        // under-redact the derived copies. Signal "can't propagate" so the
-        // caller redacts each copy directly. (Same carve-out as pseudonyms
-        // — see `with_pseudonyms`.)
-        if self.ai.as_ref().map(|a| a.name()) == Some("tinfoil") {
-            return Ok(None);
-        }
         let out = self.redact(text).await?;
         let map = RedactionMap::from_pairs(out.spans.iter().map(|s| {
             (
@@ -809,7 +631,7 @@ mod tests {
     #[async_trait]
     impl Redactor for FlakyAi {
         fn name(&self) -> &str {
-            "tinfoil"
+            "flaky-test-ai"
         }
 
         fn version(&self) -> u32 {
@@ -844,7 +666,7 @@ mod tests {
     #[async_trait]
     impl Redactor for UppercaseAi {
         fn name(&self) -> &str {
-            "tinfoil"
+            "uppercase-test-ai"
         }
         fn version(&self) -> u32 {
             42
@@ -1001,8 +823,8 @@ mod tests {
 
     #[tokio::test]
     async fn span_less_ai_output_is_trusted() {
-        // A span-less adapter (like the Tinfoil enclave, which returns
-        // redacted text and no spans) must have its output used
+        // A span-less adapter (returns redacted text and no spans) must
+        // have its output used
         // verbatim — it applied the policy server-side. UppercaseAi
         // stands in for it: its `redacted` is the uppercased input with
         // an empty span list. Regression guard for the bug where
@@ -1030,18 +852,18 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn cloud_failure_skips_rest_of_batch_during_cooldown() {
+    async fn ai_failure_keeps_regex_output_for_whole_batch() {
         let ai = Arc::new(FlakyAi::new(usize::MAX));
         let p = Pipeline::regex_then_ai(ai.clone(), PipelineConfig::default());
         let texts = vec![
-            "first unique text long enough for cloud redaction".to_string(),
-            "second unique text long enough for cloud redaction".to_string(),
-            "third unique text long enough for cloud redaction".to_string(),
+            "first unique text long enough for ai redaction".to_string(),
+            "second unique text long enough for ai redaction".to_string(),
+            "third unique text long enough for ai redaction".to_string(),
         ];
 
         let outputs = p.redact_batch(&texts).await.unwrap();
 
-        assert_eq!(ai.calls.load(Ordering::SeqCst), 1);
+        assert_eq!(ai.calls.load(Ordering::SeqCst), 3);
         assert_eq!(outputs.len(), texts.len());
         assert!(outputs
             .iter()
@@ -1049,66 +871,6 @@ mod tests {
             .all(|(output, input)| output.redacted == *input));
     }
 
-    #[tokio::test]
-    async fn cloud_circuit_is_shared_across_concurrent_callers() {
-        let ai = Arc::new(FlakyAi::new(usize::MAX));
-        let p = Arc::new(Pipeline::regex_then_ai(
-            ai.clone(),
-            PipelineConfig::default(),
-        ));
-
-        p.redact("initial unique text long enough to open the cloud circuit")
-            .await
-            .unwrap();
-        assert_eq!(ai.calls.load(Ordering::SeqCst), 1);
-
-        let mut tasks = tokio::task::JoinSet::new();
-        for i in 0..32 {
-            let p = Arc::clone(&p);
-            tasks.spawn(async move {
-                p.redact(&format!(
-                    "concurrent unique text number {i} long enough for redaction"
-                ))
-                .await
-            });
-        }
-        while let Some(result) = tasks.join_next().await {
-            result.unwrap().unwrap();
-        }
-
-        assert_eq!(
-            ai.calls.load(Ordering::SeqCst),
-            1,
-            "open circuit must suppress every concurrent cloud request"
-        );
-    }
-
-    #[tokio::test(start_paused = true)]
-    async fn cloud_circuit_recovers_and_only_caches_success() {
-        let ai = Arc::new(FlakyAi::new(1));
-        let p = Pipeline::regex_then_ai(ai.clone(), PipelineConfig::default());
-        let text = "same text remains eligible after a temporary cloud outage";
-
-        let degraded = p.redact(text).await.unwrap();
-        assert_eq!(degraded.redacted, text);
-        assert_eq!(ai.calls.load(Ordering::SeqCst), 1);
-
-        // A degraded regex-only result is deliberately not cached, but the
-        // open circuit still keeps this repeat off the network.
-        let during_cooldown = p.redact(text).await.unwrap();
-        assert_eq!(during_cooldown.redacted, text);
-        assert_eq!(ai.calls.load(Ordering::SeqCst), 1);
-
-        tokio::time::advance(AI_FAILURE_COOLDOWN).await;
-        let recovered = p.redact(text).await.unwrap();
-        assert_eq!(recovered.redacted, text.to_uppercase());
-        assert_eq!(ai.calls.load(Ordering::SeqCst), 2);
-
-        // Successful output retains the existing long-lived cache behavior.
-        let cached = p.redact(text).await.unwrap();
-        assert_eq!(cached, recovered);
-        assert_eq!(ai.calls.load(Ordering::SeqCst), 2);
-    }
 
     #[tokio::test]
     async fn ai_skipped_when_input_short() {
@@ -1190,12 +952,11 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn pseudonyms_forced_off_for_span_less_enclave() {
+    async fn pseudonyms_apply_to_regex_spans_even_with_span_less_ai() {
         use crate::pseudonym::Pseudonymizer;
-        // UppercaseAi reports name "tinfoil" — stands in for the span-less
-        // enclave. Even with a pseudonymizer set, `with_pseudonyms` must
-        // disable it so the regex-detected secret renders static `[SECRET]`,
-        // never a token (avoids a mixed regex-token / enclave-static render).
+        // UppercaseAi stands in for a span-less AI adapter. The regex-detected
+        // secret has a span, so it renders as a stable per-install token; the
+        // span-less AI output passes through untouched above it.
         let pseudo = Arc::new(Pseudonymizer::from_key([3u8; 32]));
         let ai = Arc::new(UppercaseAi::new());
         let p =
@@ -1204,10 +965,7 @@ mod tests {
             .redact("api key sk-proj-ABCDEFGHIJKLMNOPQRST end")
             .await
             .unwrap();
-        // UppercaseAi uppercases its (span-less) output; the regex secret
-        // must still be a static tag, not a token.
-        assert!(out.redacted.contains("[SECRET]"));
-        assert!(!out.redacted.contains("[SECRET_"));
+        assert!(out.redacted.contains("[SECRET_"));
     }
 
     #[tokio::test]

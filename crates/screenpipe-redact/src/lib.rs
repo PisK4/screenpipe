@@ -34,10 +34,6 @@
 //! - [`adapters::regex`] — deterministic, on-device, free.
 //!   Emails / cards / phones / connection strings / common API-key
 //!   shapes / private-key block markers. Always runs first.
-//! - [`adapters::tinfoil`] — HTTP client for the Tinfoil-hosted
-//!   confidential-compute enclave. Used today by the search-time
-//!   filter; moved here so the reconciliation worker and the
-//!   search-time path share one implementation.
 //! - [`adapters::onnx`] (feature-gated) — local ONNX-runtime
 //!   inference of the text PII redactor. CoreML on Mac, DirectML on
 //!   Windows. **No CUDA / Vulkan / GPU-vendor SDKs bundled.**
@@ -275,11 +271,6 @@ pub trait Redactor: Send + Sync {
 /// Adapter model upgrades must bump their existing version constants.
 pub fn release_model_identity() -> String {
     let mut versions = vec![
-        format!("tinfoil:{}", adapters::tinfoil::TINFOIL_REDACTOR_VERSION),
-        format!(
-            "tinfoil-image:{}",
-            adapters::tinfoil_image::TINFOIL_IMAGE_VERSION
-        ),
         format!("rfdetr:{}", adapters::rfdetr::RFDETR_VERSION),
         format!("mlx:{}", adapters::rfdetr_mlx::VERSION),
     ];

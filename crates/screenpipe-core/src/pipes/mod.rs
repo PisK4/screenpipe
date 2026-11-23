@@ -3369,9 +3369,8 @@ impl PipeManager {
     /// Set the local API auth key. Stored on the manager so it can be
     /// plumbed into `render_pipe_system_prompt` (so the prompt's
     /// "auth required" note matches reality), and also mirrored into
-    /// the process env so in-process consumers (the privacy-filter
-    /// tinfoil adapters, which read env on construction) pick it up
-    /// without a second wiring path. The pipe-subprocess env is set
+    /// the process env for in-process consumers that read env on
+    /// construction. The pipe-subprocess env is set
     /// directly on each child cmd in `agents/pi.rs` — it does NOT
     /// rely on inheriting this process-level set_var.
     /// Called once during initialization before any async tasks spawn.
