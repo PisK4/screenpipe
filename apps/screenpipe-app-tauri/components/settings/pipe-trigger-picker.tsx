@@ -151,7 +151,9 @@ function sourceLabel(s: TriggerSource, ui: UiFn): string {
       .filter(Boolean)
       .map((p) => `“${p}”`)
       .join(" 或 ");
-    return ui(s.filter?.device === "all" ? "When audio contains {value1}" : "When you say {value1}", { value1: phrases });
+    return s.filter?.device === "all"
+      ? ui("When audio contains {value1}", { value1: phrases })
+      : ui("When you say {value1}", { value1: phrases });
   }
   const acct = s.instance ? ` (${s.instance})` : "";
   if (s.app === "slack") return `slack${acct} · ${s.filter?.channel_name || s.filter?.channel || ui("a channel")}`;

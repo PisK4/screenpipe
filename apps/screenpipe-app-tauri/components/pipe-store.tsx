@@ -992,7 +992,7 @@ function DiscoverView({ onInstalled }: { onInstalled?: () => void }) {
                   : "bg-muted text-muted-foreground hover:text-foreground"
               )}
             >
-              {c}
+              {c === "All" ? ui("All") : c}
             </button>
           ))}
         </div>
