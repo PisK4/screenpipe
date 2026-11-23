@@ -19,7 +19,6 @@ vi.mock("@/lib/acp-rollout", () => ({
   useSelectableAcpAdapters: () => [],
   filterAcpAgents: (agents: unknown) => agents,
 }));
-vi.mock("@/lib/ai-gateway-url", () => ({ fetchAiGateway: mocks.gateway }));
 vi.mock("@/lib/http/tauri-fetch", () => ({ tauriFetchWithDeadline: mocks.fetch }));
 vi.mock("@/lib/utils/tauri", () => ({ commands: {
   piCheck: vi.fn(async () => ({ status: "ok", data: { available: false } })),

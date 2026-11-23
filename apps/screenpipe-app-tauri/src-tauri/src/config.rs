@@ -102,12 +102,6 @@ pub fn screenpipe_ai_gateway_url() -> Result<String, String> {
 }
 
 /// Frontend access to the same validated URL used by Rust Pi clients.
-#[tauri::command]
-#[specta::specta]
-pub async fn get_screenpipe_ai_gateway_url() -> Result<String, String> {
-    screenpipe_ai_gateway_url()
-}
-
 pub fn get_base_dir<R: tauri::Runtime>(
     _app: &tauri::AppHandle<R>,
     custom_path: Option<String>,

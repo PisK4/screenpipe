@@ -76,7 +76,6 @@ const enabled = process.env.SCREENPIPE_E2E_DESKTOP_LOCAL_AI === "true";
     await waitForAppReady();
     await openHomeWindow();
     await piConversation.assertRunOwnedPaths();
-    expect(await invokeOrThrow<string>("get_screenpipe_ai_gateway_url")).toBe(process.env.SCREENPIPE_E2E_AI_GATEWAY_URL);
     // Point the app agent at the harness's local mock and deliberately leave
     // Pi stopped: the first send owns the cold start this spec is about.
     await piConversation.initialize();

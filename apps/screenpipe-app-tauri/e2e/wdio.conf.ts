@@ -8,7 +8,6 @@ import { createRequire } from 'node:module';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { startApp, stopApp, prepareE2ERun, assertAppPortsAvailable, assertDesktopLocalAiLaunchAllowed, E2E_DATA_DIR, E2E_RUN_ID, WEBDRIVER_PORT } from './helpers/app-launcher.js';
-import { GatewayRequestProxy } from './helpers/gateway-request-proxy.js';
 import { writeGatewayLedger } from './helpers/gateway-request-ledger.js';
 import { startDesktopGatewaySink, validateDesktopLocalAiSelection } from './helpers/desktop-local-ai.js';
 import { getReporters, getMochaTimeout } from './helpers/reporter-utils.js';
@@ -51,152 +50,14 @@ const windowsCiSpecs = [
   'windows-user-journey.spec.ts',
 ].map((spec) => resolve(__dirname, 'specs', spec));
 
-interface LocalGatewayLifecycle {
-  baseUrl: string;
-  /** Every provider request the Worker made, with its body. */
-  outboundRequests: Array<{ url: string; body: unknown }>;
-  assertNoUnexpectedOutboundRequests(): void;
-  dispose(): Promise<void>;
-}
-
-let localGateway: LocalGatewayLifecycle | null = null;
 let appRunPrepared = false;
 let desktopGatewaySink: Awaited<ReturnType<typeof startDesktopGatewaySink>> | null = null;
-let gatewayRequestProxy: GatewayRequestProxy | null = null;
-let gatewayRequestFlush: ReturnType<typeof setInterval> | null = null;
-let gatewayLedgerSeq = 0;
-let gatewayEnvironmentChanged = false;
-const previousGatewayEnvironment: Record<string, string | undefined> = {};
-const gatewayEnvironmentKeys = [
-  'SCREENPIPE_API_KEY',
-  'SCREENPIPE_E2E_AI_GATEWAY_URL',
-  'SCREENPIPE_E2E_LOCAL_AI_GATEWAY_TOKEN',
-  'SCREENPIPE_E2E_GATEWAY_REQUESTS_FILE',
-  'SCREENPIPE_E2E_GATEWAY_INBOUND_REQUESTS_FILE',
-] as const;
-// Specs run in a worker process and cannot reach the harness instance, which
-// lives here in the launcher. Mirroring what actually left toward the provider
-// onto disk is the only way a spec can assert on the forwarded prompt, and
-// that is the difference between "a model wrote it" and "a model wrote it from
-// real observations". Keep both mirrors inside the run-owned data root so two
-// E2E sessions cannot overwrite each other's ledger.
-const GATEWAY_REQUESTS_FILE = resolve(E2E_DATA_DIR, 'gateway-requests.json');
-const GATEWAY_INBOUND_REQUESTS_FILE = resolve(
-  E2E_DATA_DIR,
-  'gateway-inbound-requests.json',
-);
-
-async function startLocalGatewayIfRequested(): Promise<void> {
-  if (process.env.SCREENPIPE_E2E_LOCAL_AI_GATEWAY !== 'true') return;
-  // Keep the optional cross-workspace test helper outside the default E2E
-  // TypeScript graph. It is loaded only for the dedicated local-gateway lane.
-  const gatewayHarnessUrl = pathToFileURL(
-    resolve(
-      __dirname,
-      '../../../packages/ai-gateway/src/test/local-gateway-harness.ts',
-    ),
-  ).href;
-  const gatewayModule = await import(gatewayHarnessUrl);
-  const startedGateway: LocalGatewayLifecycle =
-    await gatewayModule.LocalGatewayHarness.start({
-      // A real Pi Pipe prompt is large enough for its conservative preflight
-      // hold to exceed the generic fixture's 60% background slice while still
-      // fitting the Business per-request allowance. Give this isolated local
-      // lane the full synthetic window so the request reaches fake egress.
-      privateCostControls: {
-        PRIVATE_MAX_BACKGROUND_RESERVED_FRACTION: '1',
-      },
-      // 首启总结仍复用独立网关测试夹具，要求回复不少于 40 个字符。
-      providerReply:
-        'local gateway app e2e ok. You spent the last few minutes in a Meet call with a note open beside it. Ask me about any of it.',
-    });
-  localGateway = startedGateway;
-  gatewayRequestProxy = await GatewayRequestProxy.start(startedGateway.baseUrl);
-  for (const key of gatewayEnvironmentKeys) previousGatewayEnvironment[key] = process.env[key];
-  process.env.SCREENPIPE_E2E_AI_GATEWAY_URL = gatewayRequestProxy.baseUrl;
-  process.env.SCREENPIPE_E2E_LOCAL_AI_GATEWAY_TOKEN =
-    gatewayModule.LOCAL_GATEWAY_SERVICE_TOKEN;
-  process.env.SCREENPIPE_API_KEY = gatewayModule.LOCAL_GATEWAY_SERVICE_TOKEN;
-  gatewayEnvironmentChanged = true;
-  process.env.SCREENPIPE_E2E_GATEWAY_REQUESTS_FILE = GATEWAY_REQUESTS_FILE;
-  process.env.SCREENPIPE_E2E_GATEWAY_INBOUND_REQUESTS_FILE =
-    GATEWAY_INBOUND_REQUESTS_FILE;
-  mkdirSync(E2E_DATA_DIR, { recursive: true });
-  const flushGatewayLedger = () => {
-    gatewayLedgerSeq += 1;
-    const writtenAt = Date.now();
-    writeGatewayLedger(GATEWAY_REQUESTS_FILE, {
-      runId: E2E_RUN_ID,
-      seq: gatewayLedgerSeq,
-      writtenAt,
-      requests: startedGateway.outboundRequests ?? [],
-    });
-    writeGatewayLedger(GATEWAY_INBOUND_REQUESTS_FILE, {
-      runId: E2E_RUN_ID,
-      seq: gatewayLedgerSeq,
-      writtenAt,
-      requests: gatewayRequestProxy?.requests ?? [],
-    });
-  };
-  // One initial snapshot so a reader can distinguish "recorder alive with zero
-  // requests" from "no recorder has ever flushed".
-  flushGatewayLedger();
-  gatewayRequestFlush = setInterval(() => {
-    try {
-      flushGatewayLedger();
-    } catch (error) {
-      // A failed flush leaves the previous snapshot in place; readers treat a
-      // seq that stops advancing as a recorder failure.
-      console.error('local hosted-AI gateway ledger flush failed:', error);
-    }
-  }, 250);
-  console.log('Local hosted-AI gateway ready at %s', gatewayRequestProxy.baseUrl);
-}
-
-async function stopLocalGateway(): Promise<void> {
-  const gateway = localGateway;
-  const requestProxy = gatewayRequestProxy;
-  localGateway = null;
-  gatewayRequestProxy = null;
-  const sink = desktopGatewaySink;
-  desktopGatewaySink = null;
-  if (gatewayRequestFlush) {
-    clearInterval(gatewayRequestFlush);
-    gatewayRequestFlush = null;
-  }
-  rmSync(GATEWAY_REQUESTS_FILE, { force: true });
-  rmSync(GATEWAY_INBOUND_REQUESTS_FILE, { force: true });
-  if (gatewayEnvironmentChanged) {
-    for (const key of gatewayEnvironmentKeys) {
-      const previous = previousGatewayEnvironment[key];
-      if (previous === undefined) delete process.env[key];
-      else process.env[key] = previous;
-      delete previousGatewayEnvironment[key];
-    }
-    gatewayEnvironmentChanged = false;
-  }
-  await requestProxy?.dispose();
-  await sink?.dispose();
-  if (!gateway) return;
-  let assertionError: unknown;
-  try {
-    gateway.assertNoUnexpectedOutboundRequests();
-  } catch (error) {
-    assertionError = error;
-  }
-  await gateway.dispose();
-  if (assertionError) throw assertionError;
-}
 
 async function stopPreparedRun(): Promise<void> {
   if (!appRunPrepared) return;
   appRunPrepared = false;
   console.log('Stopping app...');
-  try {
-    await stopApp();
-  } finally {
-    await stopLocalGateway();
-  }
+  await stopApp();
 }
 
 type TestrunnerConfig = Options.Testrunner & Record<string, unknown> & {
@@ -275,11 +136,7 @@ export const config: TestrunnerConfig = {
       appRunPrepared = true;
       if (desktopEnabled) {
         desktopGatewaySink = await startDesktopGatewaySink();
-        for (const key of gatewayEnvironmentKeys) previousGatewayEnvironment[key] = process.env[key];
-        gatewayEnvironmentChanged = true;
         process.env.SCREENPIPE_E2E_AI_GATEWAY_URL = desktopGatewaySink.baseUrl;
-      } else {
-        await startLocalGatewayIfRequested();
       }
       await startApp(WEBDRIVER_PORT, { preserveData: true });
     } catch (error) {

@@ -4,7 +4,6 @@
 
 import { describe, expect, it, vi } from "vitest";
 
-import { getAiGatewayBaseUrl } from "@/lib/ai-gateway-url";
 import {
   discoverModels,
   MAX_DISCOVERY_BODY_BYTES,
@@ -12,10 +11,6 @@ import {
   ollamaTagsUrl,
   openAiModelsUrl,
 } from "@/lib/ai/discover-models";
-
-vi.mock("@/lib/ai-gateway-url", () => ({
-  getAiGatewayBaseUrl: vi.fn(async () => "https://api.screenpipe.com/v1"),
-}));
 
 function jsonResponse(payload: unknown, init: ResponseInit = {}) {
   return new Response(JSON.stringify(payload), {
@@ -306,65 +301,6 @@ describe("discoverModels", () => {
       code: "invalid_endpoint",
       message: expect.stringContaining("hosted AI gateway"),
     });
-    expect(fetchImpl).not.toHaveBeenCalled();
-  });
-
-  it("拒绝原生解析出的 loopback 网关覆盖", async () => {
-    vi.mocked(getAiGatewayBaseUrl).mockResolvedValueOnce(
-      "http://127.0.0.1:8787/v1",
-    );
-    const fetchImpl = vi.fn();
-    await expect(
-      discoverModels({
-        endpoint: "http://127.0.0.1:8787/v1",
-        protocol: "openai-completions",
-        fetchImpl,
-      }),
-    ).rejects.toMatchObject({ code: "invalid_endpoint" });
-    expect(fetchImpl).not.toHaveBeenCalled();
-  });
-
-  it("网关解析失败时零请求", async () => {
-    vi.mocked(getAiGatewayBaseUrl).mockRejectedValueOnce(
-      new Error("ipc unavailable"),
-    );
-    const fetchImpl = vi.fn();
-    await expect(
-      discoverModels({
-        endpoint: "https://api.example.com/v1",
-        protocol: "openai-completions",
-        fetchImpl,
-      }),
-    ).rejects.toMatchObject({ code: "invalid_endpoint" });
-    expect(fetchImpl).not.toHaveBeenCalled();
-  });
-
-  it("原生返回非法网关地址时零请求", async () => {
-    vi.mocked(getAiGatewayBaseUrl).mockResolvedValueOnce("not a url");
-    const fetchImpl = vi.fn();
-    await expect(
-      discoverModels({
-        endpoint: "https://api.example.com/v1",
-        protocol: "openai-completions",
-        fetchImpl,
-      }),
-    ).rejects.toMatchObject({ code: "invalid_endpoint" });
-    expect(fetchImpl).not.toHaveBeenCalled();
-  });
-
-  it("loopback 覆盖时仍拒绝生产网关 origin", async () => {
-    vi.mocked(getAiGatewayBaseUrl).mockResolvedValueOnce(
-      "http://127.0.0.1:8787/v1",
-    );
-    const fetchImpl = vi.fn();
-    await expect(
-      discoverModels({
-        endpoint: "https://api.screenpipe.com/v1",
-        protocol: "openai-completions",
-        apiKey: "key",
-        fetchImpl,
-      }),
-    ).rejects.toMatchObject({ code: "invalid_endpoint" });
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 

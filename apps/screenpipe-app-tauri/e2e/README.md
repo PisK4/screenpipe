@@ -40,7 +40,6 @@ alert and the persisted `/notifications` entry.
 **Run the local hosted-AI gateway spec**
 
 ```bash
-bun run test:e2e:local-ai-gateway:macos
 ```
 
 This opt-in lane bundles the production AI Worker under Miniflare, applies all
