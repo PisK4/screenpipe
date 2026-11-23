@@ -8,8 +8,8 @@
  * `NEXT_PUBLIC_SCREENPIPE_WEB_URL` bakes the control-plane base into the whole
  * app (previews, local stacks). Every website URL must
  * therefore go through `screenpipeWebUrl()` / `screenpipeWebBase()` — a raw
- * `https://screenpipe.com/...` literal silently escapes the knob. One such
- * straggler (`/api/team` in use-team.ts) 401'd against prod from baked local
+ * `https://screenpipe.com/...` literal silently escapes the knob. A past
+ * straggler (a raw auth-surface literal) 401'd against prod from baked local
  * builds and signed users out seconds after onboarding, because the auth
  * interceptor rightly treats auth-surface 401s as session death.
  *

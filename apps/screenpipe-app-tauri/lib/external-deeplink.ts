@@ -4,7 +4,7 @@
 
 import { emit } from "@tauri-apps/api/event";
 import { showChatWithPrefill } from "@/lib/chat-utils";
-import { isSafePipeName } from "@/lib/team-pipes";
+import { isSafePipeName } from "@/lib/pipes/pipe-name";
 import { commands } from "@/lib/utils/tauri";
 
 export const EXTERNAL_DEEPLINK_VERSION = "1";

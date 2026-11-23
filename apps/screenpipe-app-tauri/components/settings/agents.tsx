@@ -120,7 +120,6 @@ import {
   PROTOCOL_LABELS,
 } from "@/components/settings/ai-connections-panel";
 import { protocolToPiProvider } from "@/lib/ai/resolve-connection";
-import { useTeam } from "@/lib/hooks/use-team";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -2403,9 +2402,7 @@ function SortableAgentCard({
   onDuplicate,
   onSetDefault,
   onDelete,
-  onShareToTeam,
   isLoading,
-  isTeamAdmin,
   chatgptTokenExpired = false,
 }: {
   agent: AIAgent;
@@ -2415,9 +2412,7 @@ function SortableAgentCard({
   onDuplicate: () => void;
   onSetDefault: () => void;
   onDelete?: () => void;
-  onShareToTeam?: () => void;
   isLoading: boolean;
-  isTeamAdmin?: boolean;
   chatgptTokenExpired?: boolean;
 }) {
 
@@ -2529,18 +2524,6 @@ function SortableAgentCard({
           <Button variant="ghost" size="sm" className="text-[11px] h-6 px-2" onClick={(e) => { e.stopPropagation(); onSetDefault(); }} disabled={isLoading || isDefault}>
             <Star className="w-3 h-3 mr-1" />{isDefault ? ui("Default") : ui("Set default")}
           </Button>
-          {isTeamAdmin && onShareToTeam && (
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={(e) => { e.stopPropagation(); onShareToTeam(); }} disabled={isLoading}>
-                    <Share2 className="w-3 h-3" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>Share to team (e2e encrypted)</TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          )}
           <Button
             aria-label={
               onDelete
@@ -2606,25 +2589,6 @@ export const AIAgents = () => {
   const agentNameById = (id: string) =>
     agentDisplayName(aiAgents.find((entry) => entry.id === id) ?? { id });
   const [chatgptTokenValid, setChatgptTokenValid] = useState<boolean | null>(null);
-  const team = useTeam();
-  const isTeamAdmin = !!team.team && team.role === "admin";
-
-  const shareAgentToTeam = async (agent: AIAgent) => {
-    try {
-      // 团队分享只带角色与绑定关系；任何 API key 字节都不得进入 payload。
-      const shared = {
-        id: agent.id,
-        prompt: agent.prompt,
-        defaultAgent: agent.defaultAgent,
-        connectionId: agent.connectionId,
-        model: agent.model,
-      };
-      await team.pushConfig("ai_provider", agent.id, shared);
-      toast({ title: ui("Shared to team"), description: ui("\"{value1}\" is now available to all team members (e2e encrypted)", { value1: agentDisplayName(agent) }) });
-    } catch (err: any) {
-      toast({ title: ui("Failed to share to team"), description: err.message, variant: "destructive" });
-    }
-  };
 
   // Drag-and-drop sensors with activation distance to avoid conflicts with clicks
   const sensors = useSensors(
@@ -2896,9 +2860,7 @@ useEffect(() => {
                     onDuplicate={() => duplicateAgent(agent.id)}
                     onSetDefault={() => setAgentToSetDefault(agent.id)}
                     onDelete={isOnlyAgent ? undefined : () => setAgentToDelete(agent.id)}
-                    onShareToTeam={isTeamAdmin ? () => shareAgentToTeam(agent) : undefined}
                     isLoading={isLoading}
-                    isTeamAdmin={isTeamAdmin}
                   />
                 );
               });

@@ -4,7 +4,7 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { parse as parseYaml } from "yaml";
-import { isSafePipeName } from "@/lib/team-pipes";
+import { isSafePipeName } from "@/lib/pipes/pipe-name";
 import type { ScheduleConfig } from "@/lib/utils/schedule-builder";
 import {
   CreateTaskError,

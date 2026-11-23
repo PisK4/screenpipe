@@ -80,7 +80,6 @@ import {
 } from "@/components/pipe-activity-indicator";
 import { getApiBaseUrl, localFetch } from "@/lib/api";
 import { parsePipeError } from "@/lib/pipe-errors";
-import { useTeam } from "@/lib/hooks/use-team";
 import {
   pipeHasSchedule,
   shouldShowInMyPipes,
@@ -92,15 +91,7 @@ import {
   exists,
 } from "@tauri-apps/plugin-fs";
 import { homeDir, join } from "@tauri-apps/api/path";
-import {
-  parseTeamVersion,
-  stripTeamMarker,
-  setEnabledFlag,
-  planTeamPipeSync,
-  nextShareVersion,
-  isSafePipeName,
-  type TeamPipePayload,
-} from "@/lib/team-pipes";
+import { isSafePipeName } from "@/lib/pipes/pipe-name";
 import {
   isNotificationsDenied,
   toggleNotificationInContent,
@@ -1362,50 +1353,6 @@ export function PipesSection() {
     fetchPipes();
   };
 
-  // ── Team pipe sharing ─────────────────────────────────────────────────
-  // Driven from the desktop app: a team admin shares one of their own pipes
-  // through the team configs channel (PLAINTEXT envelope — no team key
-  // ceremony; pipes are prompts, not credentials; see team-pipes.ts).
-  // Teammates get a local copy marked `# team-shared:vN` — OFF by default
-  // and read-only (fork to edit). Re-sharing bumps the version and
-  // recipients' copies auto-update, preserving their own on/off choice;
-  // unsharing disables (never deletes) the copies. Sharing is admin-only for
-  // now because the backend gates team-scope config writes to admins.
-  const team = useTeam();
-  const myUserId = settings.user?.id ?? null;
-  const canShareToTeam = !!team.team && team.role === "admin";
-  const [sharingPipe, setSharingPipe] = useState<string | null>(null);
-
-  const teamPipeConfigs = React.useMemo(
-    () => team.configs.filter((c) => c.config_type === "pipe"),
-    [team.configs]
-  );
-  // Config keys are plaintext on the server row, so this set stays valid even
-  // when values can't be decrypted — it drives the unshare sweep.
-  const teamPipeKeys = React.useMemo(
-    () => new Set(teamPipeConfigs.map((c) => c.key)),
-    [teamPipeConfigs]
-  );
-  const sharedByMe = React.useMemo(
-    () =>
-      new Map(
-        teamPipeConfigs
-          .filter((c) => c.updated_by === myUserId)
-          .map((c) => [c.key, c])
-      ),
-    [teamPipeConfigs, myUserId]
-  );
-  const receivedConfigs = React.useMemo(
-    () => teamPipeConfigs.filter((c) => c.updated_by !== myUserId && !!c.value),
-    [teamPipeConfigs, myUserId]
-  );
-  // Managed = the local copy carries the team marker. Matching by name alone
-  // would wrongly lock a user's own pipe that happens to collide with a
-  // teammate's share.
-  const isReceivedTeamPipe = (pipe: PipeStatus) =>
-    parseTeamVersion(pipe.raw_content) !== null;
-  const isReadOnlyPipe = (pipe: PipeStatus) => isReceivedTeamPipe(pipe);
-
   const savePipeRunDestination = async (
     pipe: PipeStatus,
     mode: PipeRunDestinationMode,
@@ -1578,192 +1525,6 @@ export function PipesSection() {
       });
     }
   };
-  const isUnsharedLeftover = (pipe: PipeStatus) =>
-    isReceivedTeamPipe(pipe) &&
-    team.configsFetched &&
-    !teamPipeKeys.has(pipe.config.name);
-  const sharerNameForPipe = (name: string): string | null => {
-    const cfg = receivedConfigs.find((c) => c.key === name);
-    if (!cfg) return null;
-    const m = team.members.find((mm) => mm.user_id === cfg.updated_by);
-    return m?.name || m?.email || null;
-  };
-  const sharedContentDiffers = (pipe: PipeStatus) => {
-    const v = sharedByMe.get(pipe.config.name)?.value as
-      | Partial<TeamPipePayload>
-      | undefined;
-    if (!v?.raw_content) return false; // shared copy unreadable — don't offer
-    return v.raw_content !== stripTeamMarker(pipe.raw_content);
-  };
-
-  const sharePipeToTeam = async (pipe: PipeStatus) => {
-    const name = pipe.config.name;
-    setSharingPipe(name);
-    try {
-      const existing = sharedByMe.get(name);
-      const version = nextShareVersion(existing?.value);
-      // raw_content only — the parsed config object is never pushed (it can
-      // hold secrets, and shares are stored plaintext server-side); teammates
-      // bring their own connections and agents.
-      await team.pushConfigPlain("pipe", name, {
-        name,
-        raw_content: stripTeamMarker(pipe.raw_content),
-        version,
-        shared_at: new Date().toISOString(),
-      });
-      toast({
-        title: existing ? ui("Update pushed (v{value1})", { value1: version }) : ui("Shared with team"),
-        description: existing
-          ? ui("Teammates' copies will update automatically")
-          : ui("Teammates can turn it on from their Automations page"),
-      });
-    } catch (err: any) {
-      toast({
-        title: ui("Failed to share"),
-        description: err?.message,
-        variant: "destructive",
-      });
-    } finally {
-      setSharingPipe(null);
-    }
-  };
-
-  const unsharePipeFromTeam = async (name: string) => {
-    const id = sharedByMe.get(name)?.id;
-    if (!id) return;
-    try {
-      await team.deleteConfig(id);
-      toast({
-        title: ui("Unshared from team"),
-        description: ui("Teammates' copies will be disabled"),
-      });
-    } catch (err: any) {
-      toast({
-        title: ui("Failed to unshare"),
-        description: err?.message,
-        variant: "destructive",
-      });
-    }
-  };
-
-  const forkTeamPipe = async (pipe: PipeStatus) => {
-    const base = pipe.config.name.replace(/-fork(-\d+)?$/, "");
-    let forkName = `${base}-fork`;
-    try {
-      const home = await homeDir();
-      const pipesDir = await join(home, ".screenpipe", "pipes");
-      let i = 1;
-      while (await exists(await join(pipesDir, forkName))) {
-        i += 1;
-        forkName = `${base}-fork-${i}`;
-      }
-      const dir = await join(pipesDir, forkName);
-      await mkdir(dir, { recursive: true });
-      // Drop the marker — the fork is the user's own pipe from here on and
-      // stops auto-updating.
-      let content = setEnabledFlag(stripTeamMarker(pipe.raw_content), false);
-      if (/^name:\s*/m.test(content)) {
-        content = content.replace(/^name:\s*.*$/m, `name: ${forkName}`);
-      }
-      await writeTextFile(await join(dir, "pipe.md"), content);
-      toast({
-        title: ui("Forked to \"{value1}\"", { value1: forkName }),
-        description: ui("Your editable copy — off by default"),
-      });
-      fetchPipes();
-    } catch (err: any) {
-      toast({
-        title: ui("Failed to fork"),
-        description: err?.message,
-        variant: "destructive",
-      });
-    }
-  };
-
-  // Recipient sync: install new shares (OFF by default), apply version bumps
-  // (preserving each member's own on/off choice), and disable local copies
-  // whose share disappeared. Local machine only — never against a remote
-  // device. Gated on configsFetched so a failed /configs fetch can never look
-  // like "everything was unshared". No team key needed: pipe shares are
-  // plaintext rows, so members in key-limbo still receive them.
-  const teamSyncRunning = useRef(false);
-  useEffect(() => {
-    if (!team.team || !team.configsFetched || isRemote) return;
-    if (teamSyncRunning.current) return;
-    teamSyncRunning.current = true;
-    (async () => {
-      let changed = false;
-      const updatedPipes: string[] = [];
-      try {
-        const home = await homeDir();
-        const pipesDir = await join(home, ".screenpipe", "pipes");
-        for (const c of receivedConfigs) {
-          const v = c.value as Partial<TeamPipePayload> | undefined;
-          if (!c.key || !isSafePipeName(c.key)) continue;
-          try {
-            const dir = await join(pipesDir, c.key);
-            const md = await join(dir, "pipe.md");
-            const local = (await exists(md)) ? await readTextFile(md) : null;
-            const plan = planTeamPipeSync(
-              { name: c.key, raw_content: v?.raw_content, version: v?.version },
-              local
-            );
-            if (plan.action === "install" || plan.action === "update") {
-              if (local == null) await mkdir(dir, { recursive: true });
-              await writeTextFile(md, plan.content);
-              changed = true;
-              if (plan.action === "update") updatedPipes.push(c.key);
-              console.log(`[team-pipes] ${c.key}: ${plan.action} v${v?.version}`);
-            }
-          } catch (e) {
-            console.warn(`[team-pipes] failed to sync ${c.key}:`, e);
-          }
-        }
-        // Unshare sweep — only marked copies whose share key disappeared.
-        for (const p of pipes) {
-          if (!p.config.enabled) continue;
-          if (parseTeamVersion(p.raw_content) === null) continue;
-          if (teamPipeKeys.has(p.config.name)) continue;
-          try {
-            await localFetch(`/pipes/${p.config.name}/config`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ enabled: false }),
-            });
-            changed = true;
-            console.log(`[team-pipes] ${p.config.name}: disabled (unshared)`);
-          } catch (e) {
-            console.warn(`[team-pipes] failed to disable ${p.config.name}:`, e);
-          }
-        }
-      } finally {
-        teamSyncRunning.current = false;
-      }
-      if (updatedPipes.length > 0) {
-        toast({
-          title: ui("Team scheduled tasks updated"),
-          description: updatedPipes.join(", "),
-        });
-      }
-      if (changed) fetchPipes();
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    team.team?.id,
-    team.missingKey,
-    team.configsFetched,
-    receivedConfigs,
-    pipes,
-    isRemote,
-  ]);
-
-  // Poll team configs so re-shares and unshares propagate while the app is
-  // open (the hook otherwise only fetches on mount).
-  useInterval(
-    () => team.fetchConfigs(),
-    !team.team || isRemote ? null : 5 * 60_000,
-  );
-
   const trackedPipesView = useRef(false);
   const autoUpdateRan = useRef(false);
   useEffect(() => {
@@ -2798,37 +2559,6 @@ export function PipesSection() {
                           · next run {nextRunLabel}
                         </span>
                       )}
-                      {/* Team sharing badges */}
-                      {sharedByMe.has(pipe.config.name) && (
-                        <Badge
-                          variant="outline"
-                          className="text-[10px] h-5 shrink-0 gap-1"
-                          title={ui("Shared with your team (v{value1})", { value1: (sharedByMe.get(pipe.config.name)?.value as Partial<TeamPipePayload>)
-                              ?.version ?? "?" })}
-                        >
-                          <Share2 className="h-2.5 w-2.5" /> Shared
-                        </Badge>
-                      )}
-                      {isReceivedTeamPipe(pipe) && !isUnsharedLeftover(pipe) && (
-                        <Badge
-                          variant="secondary"
-                          className="text-[10px] h-5 shrink-0"
-                          title={ui("Team scheduled task v{value1} — read-only, updates automatically when the author re-shares", { value1: parseTeamVersion(pipe.raw_content) })}
-                        >
-                          {sharerNameForPipe(pipe.config.name)
-                            ? ui("Team v{value1} · {value2}", { value1: parseTeamVersion(pipe.raw_content), value2: sharerNameForPipe(pipe.config.name) })
-                            : ui("Team v{value1}", { value1: parseTeamVersion(pipe.raw_content) })}
-                        </Badge>
-                      )}
-                      {isUnsharedLeftover(pipe) && (
-                        <Badge
-                          variant="outline"
-                          className="text-[10px] h-5 shrink-0 text-muted-foreground"
-                          title={ui("No longer shared with the team — auto-run was disabled; fork to keep it or delete it")}
-                        >
-                          {ui("No longer shared")}
-                        </Badge>
-                      )}
                       {pipe.config.history && (
                         <Badge
                           variant="outline"
@@ -2938,28 +2668,26 @@ export function PipesSection() {
 
                     {/* optimize with ai — opens a chat that reads the pipe's prompt
                         + recent run logs and suggests improvements in plain english */}
-                    {!isReadOnlyPipe(pipe) && (
-                      <>
-                        <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-border" />
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 gap-1.5 px-2 shrink-0 text-muted-foreground hover:text-foreground"
-                          onClick={() => {
-                            navigateHomeAndPrefill({
-                              context: buildOptimizePrompt(pipe, apiBase, uiMessages, settings.aiAgents),
-                              prompt: `帮我优化任务「${pipe.config.title || pipe.config.name}」。`,
-                              displayLabel: buildOptimizeDisplayLabel(pipe.config.name),
-                              autoSend: true,
-                            });
-                          }}
-                          title={ui("Optimize this scheduled task with AI — reads recent runs and improves the prompt")}
-                        >
-                          <Sparkles className="h-3.5 w-3.5" />
-                          {ui("Optimize")}
-                        </Button>
-                      </>
-                    )}
+                    <>
+                      <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-border" />
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 gap-1.5 px-2 shrink-0 text-muted-foreground hover:text-foreground"
+                        onClick={() => {
+                          navigateHomeAndPrefill({
+                            context: buildOptimizePrompt(pipe, apiBase, uiMessages, settings.aiAgents),
+                            prompt: `帮我优化任务「${pipe.config.title || pipe.config.name}」。`,
+                            displayLabel: buildOptimizeDisplayLabel(pipe.config.name),
+                            autoSend: true,
+                          });
+                        }}
+                        title={ui("Optimize this scheduled task with AI — reads recent runs and improves the prompt")}
+                      >
+                        <Sparkles className="h-3.5 w-3.5" />
+                        {ui("Optimize")}
+                      </Button>
+                    </>
 
                     {/* fork lives in the overflow menu: it creates a *different*
                         task, so it isn't part of operating this one. */}
@@ -2971,83 +2699,31 @@ export function PipesSection() {
                         <DropdownMenuContent align="end">
                           {/* "optimize with ai" stays a visible button — it edits
                               THIS task. Fork spawns a new one, so it lives here. */}
-                          {!isReadOnlyPipe(pipe) && (
-                            <DropdownMenuItem
-                              onClick={() => {
-                                navigateHomeAndPrefill({
-                                  context: "the user wants to fork their pipe into a new one",
-                                  prompt: buildForkPrompt(pipe.config.name),
-                                  displayLabel: `Fork scheduled task: ${pipe.config.name}`,
-                                  autoSend: true,
-                                });
-                              }}
-                            >
-                              <GitFork className="h-3.5 w-3.5 mr-2" />
-                              {ui("Fork into a new task")}
-                            </DropdownMenuItem>
-                          )}
+                          <DropdownMenuItem
+                            onClick={() => {
+                              navigateHomeAndPrefill({
+                                context: "the user wants to fork their pipe into a new one",
+                                prompt: buildForkPrompt(pipe.config.name),
+                                displayLabel: `Fork scheduled task: ${pipe.config.name}`,
+                                autoSend: true,
+                              });
+                            }}
+                          >
+                            <GitFork className="h-3.5 w-3.5 mr-2" />
+                            {ui("Fork into a new task")}
+                          </DropdownMenuItem>
 
-                          {/* Team sharing — own pipes can be shared, updated,
-                              unshared; received team pipes are read-only and can
-                              be forked instead. */}
-                          {canShareToTeam && !isReadOnlyPipe(pipe) && (
-                            sharedByMe.has(pipe.config.name) ? (
-                              <>
-                                {sharedContentDiffers(pipe) && (
-                                  <DropdownMenuItem
-                                    disabled={sharingPipe === pipe.config.name}
-                                    onClick={() => sharePipeToTeam(pipe)}
-                                  >
-                                    {sharingPipe === pipe.config.name ? (
-                                      <Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />
-                                    ) : (
-                                      <ArrowUpCircle className="h-3.5 w-3.5 mr-2" />
-                                    )}
-                                    Push update to team (v
-                                    {nextShareVersion(sharedByMe.get(pipe.config.name)?.value)})
-                                  </DropdownMenuItem>
-                                )}
-                                <DropdownMenuItem
-                                  onClick={() => unsharePipeFromTeam(pipe.config.name)}
-                                >
-                                  <Share2 className="h-3.5 w-3.5 mr-2" />
-                                  {ui("Unshare from team")}
-                                </DropdownMenuItem>
-                              </>
+                          <DropdownMenuItem
+                            disabled={sharingPublic === pipe.config.name}
+                            onClick={() => sharePipePublic(pipe)}
+                          >
+                            {sharingPublic === pipe.config.name ? (
+                              <Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />
                             ) : (
-                              <DropdownMenuItem
-                                disabled={sharingPipe === pipe.config.name}
-                                onClick={() => sharePipeToTeam(pipe)}
-                              >
-                                {sharingPipe === pipe.config.name ? (
-                                  <Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />
-                                ) : (
-                                  <Share2 className="h-3.5 w-3.5 mr-2" />
-                                )}
-                                {ui("Share with team")}
-                              </DropdownMenuItem>
-                            )
-                          )}
-                          {isReceivedTeamPipe(pipe) && (
-                            <DropdownMenuItem onClick={() => forkTeamPipe(pipe)}>
-                              <Copy className="h-3.5 w-3.5 mr-2" />
-                              {ui("Fork to edit")}
-                            </DropdownMenuItem>
-                          )}
-
-                          {!isReadOnlyPipe(pipe) && (
-                            <DropdownMenuItem
-                              disabled={sharingPublic === pipe.config.name}
-                              onClick={() => sharePipePublic(pipe)}
-                            >
-                              {sharingPublic === pipe.config.name ? (
-                                <Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />
-                              ) : (
-                                <Link className="h-3.5 w-3.5 mr-2" />
-                              )}
-                              {ui("Copy share link")}
-                            </DropdownMenuItem>
-                          )}
+                              <Link className="h-3.5 w-3.5 mr-2" />
+                            )}
+                            {ui("Copy share link")}
+                          </DropdownMenuItem>
                           {(pipe.source_slug || (pipe.config as any).config?.source_slug) && (
                             <DropdownMenuItem
                               onClick={() => {
@@ -3059,14 +2735,12 @@ export function PipesSection() {
                               {ui("Check for updates")}
                             </DropdownMenuItem>
                           )}
-                          {!isReadOnlyPipe(pipe) && (
-                            <DropdownMenuItem
-                              onClick={() => setPublishPipeName(pipe.config.name)}
-                            >
-                              <Upload className="h-3.5 w-3.5 mr-2" />
-                              {ui("Publish to store")}
-                            </DropdownMenuItem>
-                          )}
+                          <DropdownMenuItem
+                            onClick={() => setPublishPipeName(pipe.config.name)}
+                          >
+                            <Upload className="h-3.5 w-3.5 mr-2" />
+                            {ui("Publish to store")}
+                          </DropdownMenuItem>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
                             onClick={() => {
@@ -3085,17 +2759,13 @@ export function PipesSection() {
                             <CheckSquare className="h-3.5 w-3.5 mr-2" />
                             {selectedPipes.has(pipe.config.name) ? ui("Deselect") : ui("Select")}
                           </DropdownMenuItem>
-                          {/* Delete is hidden while a team share is active (the
-                              sync would reinstall it) but allowed once unshared. */}
-                          {(!isReceivedTeamPipe(pipe) || isUnsharedLeftover(pipe)) && (
-                            <DropdownMenuItem
-                              className="text-destructive"
-                              onClick={() => deletePipe(pipe.config.name)}
-                            >
-                              <Trash2 className="h-3.5 w-3.5 mr-2" />
-                              Delete
-                            </DropdownMenuItem>
-                          )}
+                          <DropdownMenuItem
+                            className="text-destructive"
+                            onClick={() => deletePipe(pipe.config.name)}
+                          >
+                            <Trash2 className="h-3.5 w-3.5 mr-2" />
+                            Delete
+                          </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </div>
@@ -3599,7 +3269,6 @@ export function PipesSection() {
                         const savedMode = pipeRunDestinationMode(pipe.config);
                         const mode = runDestinationDrafts[pipe.config.name] ?? savedMode;
                         const destinationDisabled =
-                          isReadOnlyPipe(pipe) ||
                           isRunning ||
                           historySaveStatus[pipe.config.name] === "saving";
                         return (
@@ -3798,18 +3467,11 @@ export function PipesSection() {
                         )}
                         </div>
                       </div>
-                      {isReadOnlyPipe(pipe) && (
-                        <p className="px-4 pt-3 text-[11px] text-muted-foreground">
-                          {ui("Shared by your team (read-only, updates automatically) — fork it to make an editable copy")}
-                        </p>
-                      )}
                       <Textarea
                         value={promptDrafts[pipe.config.name] ?? pipe.raw_content}
                         onChange={(e) => handlePipeEdit(pipe.config.name, e.target.value)}
-                        readOnly={isReadOnlyPipe(pipe)}
                         className={cn(
                           "h-72 rounded-none border-0 font-mono text-xs focus-visible:ring-0",
-                          isReadOnlyPipe(pipe) && "opacity-70 cursor-not-allowed"
                         )}
                         autoCorrect="off"
                         autoCapitalize="off"
