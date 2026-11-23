@@ -79,7 +79,7 @@ Calendar context is especially strong for 1:1 meetings. When the meeting has exa
 
 1. Open **Settings → Audio & meetings** and enable audio recording. The meeting controls are hidden when audio is disabled.
 2. Turn on **Live meeting notes**.
-3. Choose **Current transcription engine**, **Screenpipe cloud live**, or **Direct Deepgram live**. The current engine must not be disabled; cloud live requires sign-in, and a direct provider needs its own credentials.
+3. Choose **Current transcription engine**. It must not be disabled; live captions use the engine you configured in **Settings → Audio & meetings**.
 4. Start a short call and open the active meeting note. Speak a test sentence and check for new captions. Verify system audio too if you need the other participants.
 
 Live meeting notes handles captions for the active meeting separately from background transcription. It does not restore missing audio from an earlier call or fix a failed AI summary. Cloud/direct live providers send audio to the selected service. See [privacy data flow](/privacy-data-flow).
@@ -198,7 +198,7 @@ Use the meetings API when an automation needs meeting lists, search, current mee
 | Speaker names wrong | Connect calendar, rename the speaker, then merge similar speakers |
 | Duplicated meeting | Use merge from the UI or `/meetings/merge` |
 | Summary missed context | Choose a custom scheduled task that also searches screen text and accessibility context during the meeting window |
-| Audio dropouts | Reduce batch duration, select fewer audio devices, or use a faster/cloud transcription engine |
+| Audio dropouts | Reduce batch duration, select fewer audio devices, or use a faster local engine or a transcription endpoint you control |
 
 ## Related pages
 

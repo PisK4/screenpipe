@@ -129,7 +129,7 @@ Put it on a timer for continuous sync (see the cron example below).
 npx -y screenpipe@latest agent setup openclaw --api-url http://localhost:3030
 ```
 
-Headless `npx -y screenpipe@latest login` writes the cloud token where the engine reads it, so cloud features work on the server without the desktop app.
+The server reads the synced local data; no Screenpipe login or cloud token is required. Configure any AI provider you need directly on the server.
 
 ### Option 1: query Screenpipe's REST API directly
 
@@ -182,7 +182,7 @@ Replace `SCREENPIPE_IP` with the IP of the machine running Screenpipe. If the ma
 
 ### Option 2: push data to the OpenClaw machine over SSH
 
-Use Screenpipe's built-in **remote sync** to push your `~/.screenpipe/` directory to the OpenClaw machine over SFTP. No screenpipe-cloud account needed — just SSH access to your server.
+Use Screenpipe's built-in **remote sync** to push your `~/.screenpipe/` directory to the OpenClaw machine over SFTP. No Screenpipe account needed — just SSH access to your server.
 
 > **⚠️ clipboard sensitivity:** Remote sync includes clipboard events and content by default. If you're syncing to a less-trusted machine (VPS, shared server), disable clipboard capture first with `--disable-clipboard-capture` to avoid syncing passwords, API keys, or other sensitive data that flows through your clipboard.
 
@@ -218,7 +218,7 @@ Or set env vars instead of flags: `SCREENPIPE_REMOTE_HOST`, `SCREENPIPE_REMOTE_U
 
 On the OpenClaw machine, point its skill at the synced directory or run a local Screenpipe pointing to the same data dir — OpenClaw can then query `localhost:3030` as if the data were captured locally.
 
-> The old **Settings → Cloud** sync flow is being phased out in favor of explicit remote sync setups. Use `npx -y screenpipe@latest sync remote` for new setups where you control the destination.
+> The old **Settings → Cloud** sync flow has been removed. Use `npx -y screenpipe@latest sync remote` where you control the destination.
 
 ## Available MCP tools
 

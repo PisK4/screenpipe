@@ -8,15 +8,16 @@ import { loadAssistantFromDisk, saveAssistantToDisk } from "./disk-storage";
 import { runWorkflowAgent } from "./agent-runner";
 import { saveWorkflowFeedback, applyWorkflowFeedback, loadScheduledCatalog } from "./scheduled-discovery";
 import { parseWorkflowRefinement, type WorkflowRefinement } from "../../../../packages/workflows-ui/src/feedback-tool";
-import { WORKFLOW_MODELS } from "@screenpipe/workflows-ui";
 import { ASSISTANT_TOOLS, buildAssistantPrompt } from "./assistant-prompt";
 import { open } from "@tauri-apps/plugin-shell";
 import { isAssistantLink } from "@screenpipe/workflows-ui";
 
 export { ASSISTANT_TOOLS, buildAssistantPrompt } from "./assistant-prompt";
 
+// 运行前占位；每次都由 resolveWorkflowProvider 按用户所选 agent 覆盖，
+// 不携带官方渠道、模型或凭据。
 export const assistantProviderConfig: PiProviderConfig = {
-  provider: "screenpipe-cloud", model: WORKFLOW_MODELS.intelligent.model, url: "", apiKey: null,
+  provider: "unconfigured", model: "", url: "", apiKey: null,
   maxTokens: 4096, systemPrompt: null, allowedTools: ASSISTANT_TOOLS,
 };
 

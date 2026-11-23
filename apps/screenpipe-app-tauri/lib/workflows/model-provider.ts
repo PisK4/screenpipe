@@ -2,10 +2,7 @@
 // https://screenpipe.com
 
 import { isRetiredHostedAgent, RETIRED_ENCLAVE_MESSAGE } from "@/lib/retired-enclave-models";
-import {
-  WORKFLOW_MODELS,
-  type WorkflowModelMode,
-} from "@screenpipe/workflows-ui";
+import { type WorkflowModelMode } from "@screenpipe/workflows-ui";
 import { getStore } from "@/lib/hooks/use-settings";
 import { applyResolvedModelLimits } from "@/lib/model-metadata";
 import { buildPiProviderConfigFromAgent } from "@/lib/ai/resolve-connection";
@@ -35,22 +32,16 @@ export const supportsWorkflowAgent = (agent: AIAgent) => {
 };
 
 export async function resolveWorkflowProvider(
-  mode: WorkflowModelMode,
+  mode: WorkflowModelMode | null,
   config: PiProviderConfig,
 ): Promise<PiProviderConfig> {
-  if (mode === "private") throw new Error(RETIRED_ENCLAVE_MESSAGE);
-  if (mode === "intelligent") {
-    return {
-      ...config,
-      provider: "screenpipe-cloud",
-      model: WORKFLOW_MODELS[mode].model,
-      url: "",
-      apiKey: null,
-      acpAgent: null,
-      backend: null,
-      maxContextChars: null,
-    };
+  // 未选择 agent 时绝不回退官方托管端点。
+  if (mode === null) {
+    throw new Error(
+      "Choose an AI agent for Workflows in Settings. No request was sent to another provider.",
+    );
   }
+  if (mode === "private") throw new Error(RETIRED_ENCLAVE_MESSAGE);
   const settings = await (
     await getStore()
   ).get<{ aiAgents?: AIAgent[]; aiConnections?: AIConnection[] }>("settings");

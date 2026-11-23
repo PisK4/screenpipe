@@ -28,7 +28,7 @@ A meeting has separate capture, transcription, and AI-summary stages. Find the s
 ## Transcript exists but summary fails
 
 1. Preserve the meeting note and transcript. Copy any important manually written notes before retrying a summary that may update the note.
-2. Check the provider selected for that summary. Screenpipe allowance, ChatGPT sign-in, an Anthropic API key, and Ollama are different access paths. See [AI access requirements](/local-or-cloud-ai#screenpipe-plans-and-ai-subscriptions).
+2. Check the provider selected for that summary. ChatGPT sign-in, an Anthropic API key, and Ollama are different access paths. See [provider options](/local-or-cloud-ai#provider-options).
 3. Test one small question against recent recordings. For a custom provider, use its AI preset's **Run diagnostics**. A successful text response still needs a successful recording-tool call.
 4. Follow the error's recovery action: sign in for authentication errors, wait for the specified rate-limit interval, or correct the endpoint/model. Avoid repeatedly launching duplicate runs.
 5. Retry the meeting summary once the failing step works. Confirm the result is saved to the intended meeting and matches its transcript and time range.

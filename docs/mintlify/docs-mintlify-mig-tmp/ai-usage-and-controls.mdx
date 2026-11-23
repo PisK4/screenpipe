@@ -1,7 +1,7 @@
 ---
 title: "Understand AI usage and control scheduled work"
 sidebarTitle: "AI usage and controls"
-description: "Understand hosted allowance, provider usage, background tasks, warnings, and the difference between stopping a run and disabling its schedule."
+description: "Understand provider usage, background tasks, warnings, and the difference between stopping a run and disabling its schedule."
 icon: "gauge"
 ---
 
@@ -14,24 +14,23 @@ Before scheduling a report, check which AI provider will run it and how often it
 | Recording | Collects screen and audio evidence | Recording settings, selected devices, filters, storage, and transcription provider |
 | Chat | Runs AI when you submit a request | Selected model and provider |
 | Scheduled task | Runs a saved instruction manually or on a schedule | Prompt, provider, frequency, recent runs, and output |
-| Data Sync | Transfers configured data for a remote or team workflow | Sync settings and the [data-flow guide](/privacy-data-flow) |
+| External memory sync | Copies memory to a destination you configure | Destination settings and the [data-flow guide](/privacy-data-flow) |
 
-Local capture, cloud transcription, hosted chat, and team sync are separate choices. Turning off a report's schedule does not turn off recording or cloud transcription. A local recording also does not guarantee that an AI analysis stays local: the selected provider determines where its supplied context is processed.
+Local capture, remote transcription, provider chat, and optional external sync are separate choices. Turning off a report's schedule does not turn off recording or the selected transcription engine. A local recording also does not guarantee that an AI analysis stays local: the selected provider determines where its supplied context is processed.
 
-## Which allowance am I using?
+## Which usage am I seeing?
 
 | Selected AI route | Where to inspect usage |
 | --- | --- |
-| Screenpipe Cloud | Screenpipe **Settings → Usage**, including available hosted limits and recent tracked sessions |
 | Your own API key | That provider's usage and billing dashboard, plus available local run statistics |
 | A connected AI subscription | The connected provider's account and limits |
 | A local model | Local model configuration and machine resources; verify the workflow has no separate remote calls |
 
-Screenpipe Cloud chat and background scheduled tasks can share an account allowance. A task running in the background can therefore affect how much hosted chat remains available. External providers have their own policies and limits.
+Screenpipe has no hosted AI allowance or per-account quota. A background task uses the provider configured for that task, so its usage appears in that provider's account; it does not have to match the provider selected for chat. Local token or cost estimates may cover only tracked sessions and need not equal the provider's invoice.
 
-Account allowance and a model's context window measure different things. Context usage describes how much information fits into that conversation; it is not your remaining monthly balance. Local token or cost estimates may cover only tracked sessions and need not equal the provider's invoice.
+A provider's allowance and a model's context window measure different things. Context usage describes how much information fits into that conversation; it is not your remaining monthly balance.
 
-Use the account's current display for its allowance and reset information. This guide does not fix a plan price, token quantity, or reset schedule that may vary by account.
+Use the provider account's current display for its allowance and reset information. This guide does not fix a provider price, token quantity, or reset schedule that may vary by account.
 
 ## Review one task
 
@@ -63,7 +62,7 @@ Stopping does not undo completed writes or already consumed AI usage. Auto-run o
 
 ## Warnings and spending limits
 
-Versions with background allowance warnings can notify you when the service reports that scheduled tasks are consuming most of the hosted allowance. Delivery depends on the service response and notification preferences. These advisories are not a user-defined dollar cap or a guaranteed warning before every run.
+Screenpipe does not enforce a provider spending cap. If the provider reports a rate limit or quota error, the task fails and the run history records it; delivery of that failure depends on notification preferences. These advisories are not a user-defined dollar cap or a guaranteed warning before every run.
 
 If you require a hard spending limit, verify the controls for the provider and account you are actually using. Writing “never spend more than $5” in an AI prompt does not create an enforced billing limit. Keep a workflow manual while its spending controls are unclear.
 
@@ -81,9 +80,9 @@ For example, a task that rereads the previous 24 hours every hour processes over
 
 ## When usage is unavailable
 
-“Usage unavailable” means the app could not display the information. It does not prove that your allowance is exhausted or that usage is free.
+“Usage unavailable” means the app could not display the information. It does not prove that your provider quota is exhausted or that usage is free.
 
-Check the signed-in account, selected provider, and available refresh control. If the display remains unavailable, collect the app version, timestamp and timezone, error text, provider, and whether a manual chat or task works. Share that with [support](https://discord.gg/screenpipe), omitting keys and private recordings. Account entitlement and billing discrepancies require an account check; a prompt cannot repair them.
+Check the selected provider, its credentials, and the provider account directly. If a manual chat or task still fails, collect the app version, timestamp and timezone, error text, and provider. Share that with [support](https://discord.gg/screenpipe), omitting keys and private recordings. Provider billing discrepancies require the provider's account console; a prompt cannot repair them.
 
 ## Related guides
 

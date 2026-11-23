@@ -1,20 +1,16 @@
 // screenpipe — AI that knows everything you've seen, said, or heard
 // https://screenpipe.com
-import { it, expect, vi, beforeEach, afterEach } from "vitest";
+import { it, expect, vi, beforeEach } from "vitest";
 const mocks = vi.hoisted(() => ({
-  token: vi.fn(),
   run: vi.fn(),
   load: vi.fn(),
   save: vi.fn(),
   dialog: vi.fn(),
   write: vi.fn(),
 }));
-vi.mock("@/lib/utils/tauri", () => ({
-  commands: { getCloudToken: mocks.token },
-}));
 vi.mock("./agent-runner", () => ({ runWorkflowAgent: mocks.run }));
 vi.mock("./assistant", () => ({
-  assistantProviderConfig: { provider: "screenpipe-cloud", model: "auto" },
+  assistantProviderConfig: { provider: "custom", model: "test-model" },
   ASSISTANT_TOOLS: ["search-content"],
 }));
 vi.mock("./disk-storage", () => ({
@@ -47,8 +43,7 @@ const guide = {
   completion: [],
   questions: [],
 };
-beforeEach(() => {vi.clearAllMocks(); mocks.token.mockResolvedValue("test-token"); vi.stubGlobal("fetch",vi.fn(async()=>Response.json({allowed:true})));});
-afterEach(()=>vi.unstubAllGlobals());
+beforeEach(() => {vi.clearAllMocks();});
 it("uses the shared agent runner and validates its output", async () => {
   mocks.run.mockResolvedValue(JSON.stringify(guide));
   const signal = new AbortController().signal;
@@ -59,7 +54,7 @@ it("uses the shared agent runner and validates its output", async () => {
     expect.objectContaining({
       name: "guide",
       signal,
-      config: expect.objectContaining({ provider: "screenpipe-cloud" }),
+      config: expect.objectContaining({ provider: "custom" }),
     }),
   );
   mocks.run.mockResolvedValue(
@@ -77,12 +72,6 @@ it("does not write when the native export dialog is cancelled", async () => {
   mocks.dialog.mockResolvedValue("/selected/guide.html");
   expect(await desktopGuides.export("html", "Title")).toBe(true);
   expect(mocks.write).toHaveBeenCalledWith("/selected/guide.html", "html");
-});
-
-it.each([403,429,503])("does not start generation when access fails (%s)",async(status)=>{
- vi.stubGlobal("fetch",vi.fn(async()=>Response.json({error:"Access unavailable"},{status})));
- await expect(desktopGuides.generate(workflow,new AbortController().signal,()=>{})).rejects.toThrow("Access unavailable");
- expect(mocks.run).not.toHaveBeenCalled();
 });
 
 it("preserves separate video edits when the written SOP is edited", async () => {

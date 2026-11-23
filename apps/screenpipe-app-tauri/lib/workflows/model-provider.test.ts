@@ -6,8 +6,8 @@ const store = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock("@/lib/hooks/use-settings", () => ({ getStore: async () => store }));
 import { resolveWorkflowProvider } from "./model-provider";
 const base = {
-  provider: "screenpipe-cloud",
-  model: "auto",
+  provider: "unconfigured",
+  model: "",
   systemPrompt: "Workflow rules",
   allowedTools: ["read"],
   maxTokens: 1000,
@@ -102,14 +102,10 @@ it("accepts a bound agent even when the legacy provider is missing, null or unkn
     });
   }
 });
-it("clears custom credentials when switching back to a built-in choice", async () => {
-  expect(
-    await resolveWorkflowProvider("intelligent", {
-      ...base,
-      apiKey: "old-fixture-key",
-      url: custom.url,
-    }),
-  ).toMatchObject({ provider: "screenpipe-cloud", apiKey: null, url: "" });
+it("requires an explicitly selected agent instead of a hosted default", async () => {
+  await expect(resolveWorkflowProvider(null, base)).rejects.toThrow(
+    "Choose an AI agent",
+  );
 });
 
 it("rejects retired confidential choices while allowing the same model on a custom provider",async()=>{

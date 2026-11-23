@@ -9,7 +9,7 @@
   },
   "announcement": {
     "title": "Get Screenpipe — AI that knows everything you've seen, said, or heard →",
-    "href": "https://screenpi.pe/onboarding"
+    "href": "/getting-started#desktop-app"
   },
   "favicon": {
     "light": "favicon.ico",
@@ -120,7 +120,7 @@
             ]
           },
           {
-            "group": "Enterprise guides",
+            "group": "Pilot guides",
             "pages": [
               "enterprise-pilot",
               "enterprise-device-coverage",
@@ -203,10 +203,6 @@
   "navbar": {
     "links": [
       {
-        "label": "Pricing",
-        "href": "https://screenpi.pe/onboarding"
-      },
-      {
         "label": "Discord",
         "href": "https://discord.gg/screenpipe"
       },
@@ -217,8 +213,8 @@
     ],
     "primary": {
       "type": "button",
-      "label": "Download",
-      "href": "https://screenpi.pe/onboarding"
+      "label": "Install",
+      "href": "/getting-started#desktop-app"
     }
   },
   "footer": {

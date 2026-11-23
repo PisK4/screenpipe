@@ -2,7 +2,6 @@
 // https://screenpipe.com
 "use client";
 import { useEffect, useState } from "react";
-import { Sparkles } from "lucide-react";
 import { AgentsSelector } from "@/components/rewind/agents-selector";
 import { workflowModelPreference } from "@/lib/workflows/model-choice";
 import { supportsWorkflowAgent } from "@/lib/workflows/model-provider";
@@ -73,11 +72,6 @@ export function WorkflowModelSelector({
         selectionLabel={
           busy ? (
             "Saving…"
-          ) : mode === "intelligent" ? (
-            <span className="flex min-w-0 items-center gap-2">
-              <Sparkles className="h-4 w-4 shrink-0 opacity-80" />
-              <span>Intelligent</span>
-            </span>
           ) : mode === "private" ? (
             <span className="flex min-w-0 items-center gap-2">
               <span>Private (retired)</span>
@@ -92,16 +86,6 @@ export function WorkflowModelSelector({
               "This agent is not supported by Workflows. Choose a model agent.",
             );
         }}
-        builtinOptions={[
-          {
-            id: "workflow-intelligent",
-            label: "Intelligent",
-            icon: <Sparkles className="h-4 w-4" />,
-            description: "Automatic model selection",
-            selected: mode === "intelligent",
-            onSelect: () => void choose("intelligent"),
-          },
-        ]}
         popoverFooter={
           <div className="space-y-2 text-xs text-muted-foreground">
             <p>

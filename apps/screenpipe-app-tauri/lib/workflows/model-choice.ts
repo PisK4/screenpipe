@@ -26,6 +26,8 @@ export const workflowModelPreference: WorkflowModelPreference = {
     return parseWorkflowModel(await exists(file) ? await readTextFile(file) : null);
   },
   async save(mode) {
+    // Intelligent 已退役：旧调用方仍可能在运行时传入，显式拒绝而不是静默存盘。
+    if ((mode as string) === "intelligent") throw new Error("Intelligent is no longer available. Choose an AI agent.");
     if (mode === "private") throw new Error("Private AI is no longer available. Choose another AI model.");
     parseWorkflowModel(JSON.stringify({ mode }));
     const file = await path();

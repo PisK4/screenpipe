@@ -14,18 +14,24 @@ vi.mock("@tauri-apps/plugin-fs", () => fs);
 vi.mock("@/lib/utils/tauri", () => ({ commands: { getScreenpipeBaseDir: async () => ({ status: "ok", data: "/test/base" }) } }));
 import { workflowModelPreference } from "./model-choice";
 beforeEach(() => { files.clear(); vi.clearAllMocks(); });
-it("persists Intelligent atomically and refuses a new Private selection", async () => {
-  expect(await workflowModelPreference.load()).toBe("intelligent");
-  await workflowModelPreference.save("intelligent");
-  expect([...files.keys()]).toEqual(["/test/base/workflows-model.json"]);
-  expect(await workflowModelPreference.load()).toBe("intelligent");
+it("requires an explicit agent and refuses built-in or Private selections", async () => {
+  expect(await workflowModelPreference.load()).toBeNull();
+  await expect(workflowModelPreference.save("intelligent" as never)).rejects.toThrow("no longer available");
   await expect(workflowModelPreference.save("private")).rejects.toThrow("no longer available");
+  expect(files.size).toBe(0);
+  await workflowModelPreference.save("agent:Clinic model");
+  expect([...files.keys()]).toEqual(["/test/base/workflows-model.json"]);
+  expect(await workflowModelPreference.load()).toBe("agent:Clinic model");
   expect(fs.rename).toHaveBeenCalled();
+});
+it("reads a legacy Intelligent default as not selected", async () => {
+  files.set("/test/base/workflows-model.json", '{"mode":"intelligent"}');
+  expect(await workflowModelPreference.load()).toBeNull();
 });
 it("keeps the previous Private selection when a replacement fails", async () => {
   files.set("/test/base/workflows-model.json", '{"mode":"private"}');
   fs.rename.mockRejectedValueOnce(Error("disk full"));
-  await expect(workflowModelPreference.save("intelligent")).rejects.toThrow("disk full");
+  await expect(workflowModelPreference.save("agent:Clinic model")).rejects.toThrow("disk full");
   expect(await workflowModelPreference.load()).toBe("private");
   expect(files.size).toBe(1);
 });

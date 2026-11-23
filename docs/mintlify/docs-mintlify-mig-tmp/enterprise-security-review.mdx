@@ -1,11 +1,11 @@
 ---
 title: "Prepare a security review for a Screenpipe workflow"
 sidebarTitle: "Security review"
-description: "Prepare a security review for a Screenpipe deployment by mapping the data flow to AI providers, transcription services, integrations, and team systems."
+description: "Prepare a security review for a local Screenpipe deployment by mapping the data flow to the AI provider, transcription service, integrations, exports, and diagnostics."
 icon: "shield-check"
 ---
 
-Review the actual workflow’s data path and enabled controls. A local database alone does not answer what an AI provider, transcription service, integration, or team system receives. Product documentation is an input to review, not a substitute for your organization’s approval.
+Review the actual workflow's data path and enabled controls. A local database alone does not answer what an AI provider, transcription service, integration, export, or diagnostic tool receives. Product documentation is an input to review, not a substitute for your organization's approval.
 
 ## Start here
 
@@ -20,9 +20,10 @@ Prepare a factual data-flow worksheet for [deployment/workflow] using
 these verified settings and documents: [sources]. For each stage, list data
 categories, processing location, recipient, access, retention/deletion scope,
 and evidence. Mark undocumented items unknown.
-Separate capture, transcription, AI inference, sync, exports, and diagnostics.
-List questions for the vendor and our security owner. Do not claim compliance,
-certification, zero retention, or complete redaction without supporting evidence.
+Separate capture, transcription, AI inference, optional external sync, exports,
+and diagnostics. List questions for the vendor and our security owner. Do not
+claim compliance, certification, zero retention, or complete redaction without
+supporting evidence.
 ```
 
 ## Check the result
@@ -36,8 +37,8 @@ Reconcile the worksheet with settings on an actual pilot device and current vend
 | --- | --- |
 | Capture | Which windows and inputs are included, and how were exclusions tested? |
 | AI | Which provider receives which context, including fallbacks? |
-| Sharing | Who can read the result and its source evidence? |
-| Retention | Which local, remote, exported, and backup copies remain? |
+| Sharing | Who can read an export or backup, or receive data through a connected service? |
+| Retention | Which local, exported, and backup copies remain? |
 | Operations | Who can investigate failures and what diagnostics are shared? |
 
 </Accordion>
@@ -52,4 +53,4 @@ Agent and scheduled task capabilities may include file access or external action
 
 ## Continue
 
-[Privacy data flow](/privacy-data-flow) · [recording controls](/recording-controls) · [enterprise pilot](/enterprise-pilot)
+[Privacy data flow](/privacy-data-flow) · [recording controls](/recording-controls) · [pilot plan](/enterprise-pilot)

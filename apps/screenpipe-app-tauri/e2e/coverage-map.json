@@ -514,26 +514,6 @@
       "notes": "CRUD coverage for artifact registration, validation, unified listing, upsert, and delete."
     },
     {
-      "spec": "audio-fallback.spec.ts",
-      "platforms": [
-        "macos"
-      ],
-      "layers": [
-        "audio-device",
-        "settings",
-        "notifications"
-      ],
-      "features": [
-        "audio-device-health",
-        "settings-recording",
-        "notifications"
-      ],
-      "criticality": "medium",
-      "confidence": "conditional",
-      "ux": "real-user-flow",
-      "notes": "Opt-in macOS cloud audio fallback seed."
-    },
-    {
       "spec": "brain-overview.spec.ts",
       "platforms": [
         "windows",

@@ -15,7 +15,7 @@ The app calls these **Scheduled tasks**. The CLI command `screenpipe pipe`, loca
 
 <Tip>Looking for ready-to-use scheduled tasks? [browse the task library →](/task-library). If a scheduled task fails, use [scheduled task debugging](/task-troubleshooting).</Tip>
 
-For a guided first setup, use [reliable reports](/reliable-reports): define the source window, verify the saved output, and test a rerun before scheduling. See [AI usage and controls](/ai-usage-and-controls) for allowance, warnings, and stop versus auto-run behavior.
+For a guided first setup, use [reliable reports](/reliable-reports): define the source window, verify the saved output, and test a rerun before scheduling. See [AI usage and controls](/ai-usage-and-controls) for provider usage, warnings, and stop versus auto-run behavior.
 
 ## Browse and install community scheduled tasks
 
@@ -394,18 +394,17 @@ Write to ./output/<date>.md
 
 In the Screenpipe app, go to **Settings → AI settings** to configure presets (model + provider combinations). In **Scheduled tasks → My tasks**, you can assign a preset to each scheduled task — this overrides the model/provider in the frontmatter.
 
-Screenpipe auto-creates a default preset using Screenpipe cloud.
+Screenpipe does not create a hosted default preset. Choose an agent or connection in **Settings → AI agents** before running a task; without one, the task stops with a prompt to select an agent.
 
 ## AI providers
 
 Choose and test an AI preset in **Settings → AI settings**, then assign it in **Scheduled tasks → My tasks**. Check the account and allowance for the selected provider before running a task.
 
-- **Screenpipe:** use your signed-in account and its available AI allowance.
 - **ChatGPT:** use the supported sign-in flow in Screenpipe.
 - **Claude API, Gemini, or another API provider:** configure that provider's API key and billing. Claude Pro/Max is not an Anthropic API key.
 - **Ollama:** choose a downloaded, tool-capable model and [verify retrieval](/ollama#3-verify-one-useful-answer) before scheduling it.
 
-Screenpipe manages an isolated Pi runtime configuration. Logging into a separate global `pi` installation or editing `~/.pi/agent/auth.json` is not a reliable way to update an existing Screenpipe task's credentials. Use the app's provider controls. See [plans and AI subscriptions](/local-or-cloud-ai#screenpipe-plans-and-ai-subscriptions).
+Screenpipe manages an isolated Pi runtime configuration. Logging into a separate global `pi` installation or editing `~/.pi/agent/auth.json` is not a reliable way to update an existing Screenpipe task's credentials. Use the app's provider controls. See [provider options](/local-or-cloud-ai#provider-options).
 
 ### Using in a scheduled task
 
@@ -419,7 +418,7 @@ model: claude-haiku-4-5@20251001
 ---
 ```
 
-**Provider resolution:** preset (if set) → frontmatter provider/model → Screenpipe cloud.
+**Provider resolution:** preset (if set) → frontmatter provider/model. There is no hosted fallback; if neither is configured, the task fails without sending a request.
 
 ## Secrets
 
@@ -559,4 +558,4 @@ Screenpipe currently ships four Home shortcuts. These are available without a St
 
 Need help building scheduled tasks? [join our Discord](https://discord.gg/screenpipe) — share your scheduled tasks, get feedback, and see what others are building.
 
-[Download Screenpipe →](https://screenpi.pe/onboarding)
+[Build or install Screenpipe →](/getting-started#desktop-app)

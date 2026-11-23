@@ -348,7 +348,7 @@ export function buildAgentRefusalMessage(
       // Retrying resends the same refused request, and re-authenticating with
       // the same account cannot change the answer.
       retryable: false,
-      message: `${agent} signed in fine, but its own service refused this account: it needs a plan or organization policy you don't have. Signing in again won't change that — it isn't a screenpipe limit and screenpipe can't grant it.\n\nWhat does work: switch this agent's model calls to Screenpipe Cloud in Settings → AI agents, if this agent supports it, or pick a different agent. Ask whoever administers the account to enable it if you need this one specifically.`,
+      message: `${agent} signed in fine, but its own service refused this account: it needs a plan or organization policy you don't have. Signing in again won't change that — it isn't a screenpipe limit and screenpipe can't grant it.\n\nWhat does work: pick a different agent or AI connection in Settings → AI agents, or ask whoever administers the account to enable this one.`,
     };
   }
 
