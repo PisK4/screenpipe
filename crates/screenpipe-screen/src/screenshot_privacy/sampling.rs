@@ -51,10 +51,17 @@ pub(crate) fn decide(
     last_global_attempt: Option<Instant>,
     samples_left: usize,
 ) -> SampleDecision {
-    if samples_left == 0 {
-        return SampleDecision::Skip;
-    }
     let cached = entry.and_then(|entry| entry.captured_at);
+    if samples_left == 0 {
+        // 名额耗尽只应停止新的原生采样，不该连带丢弃已经缓存的图层：缓存
+        // 里的像素本来就来自允许窗口，复用它们不会多花一次原生调用，却能
+        // 让排在后面的真实应用窗口显示出来。
+        return if cached.is_some() {
+            SampleDecision::Reuse
+        } else {
+            SampleDecision::Skip
+        };
+    }
     if let Some(entry) = entry {
         if entry.failed_until.is_some_and(|until| now < until) {
             return if cached.is_some() {
@@ -147,9 +154,11 @@ mod tests {
             captured_at: Some(at(base, 0)),
             failed_until: None,
         };
+        // 名额耗尽只停止新的原生采样；已有缓存仍然复用，否则排在预算之后的
+        // 真实应用窗口会被永久留在黑底之下。
         assert_eq!(
             decide(at(base, 60), Some(entry), None, 0),
-            SampleDecision::Skip
+            SampleDecision::Reuse
         );
     }
 
