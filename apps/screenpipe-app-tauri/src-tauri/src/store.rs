@@ -1875,25 +1875,20 @@ impl Default for User {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub enum AudioEngineFallbackReason {
-    NotLoggedIn,
-    MissingDeepgramKey,
+    RetiredCloudEngine,
 }
 
 impl AudioEngineFallbackReason {
     pub fn notification_title(&self) -> &'static str {
         match self {
-            Self::NotLoggedIn => "Screenpipe Cloud unavailable",
-            Self::MissingDeepgramKey => "Deepgram unavailable",
+            Self::RetiredCloudEngine => "Cloud transcription unavailable",
         }
     }
 
     pub fn notification_body(&self) -> &'static str {
         match self {
-            Self::NotLoggedIn => {
-                "You are not logged in, so audio is being transcribed locally with Whisper Turbo (fast). Log in to use Screenpipe Cloud."
-            }
-            Self::MissingDeepgramKey => {
-                "Deepgram has no API key configured, so audio is being transcribed locally with Whisper Turbo (fast)."
+            Self::RetiredCloudEngine => {
+                "Cloud transcription was removed, so audio is being transcribed locally with Whisper Turbo (fast)."
             }
         }
     }
@@ -2391,11 +2386,9 @@ impl SettingsStore {
 
     fn audio_engine_resolution_with_cloud_auth(
         &self,
-        has_cloud_auth: bool,
+        _has_cloud_auth: bool,
     ) -> AudioEngineResolution {
         let engine = self.recording.audio_transcription_engine.clone();
-        let has_deepgram_key = !self.recording.deepgram_api_key.is_empty()
-            && self.recording.deepgram_api_key != "default";
         let fallback = "whisper-large-v3-turbo-quantized".to_string();
         let mut resolution = AudioEngineResolution {
             requested: engine.clone(),
@@ -2403,19 +2396,16 @@ impl SettingsStore {
             fallback_reason: None,
         };
 
+        // 已退役的云引擎值宽读落本地默认，不让旧配置阻塞录制。
         match engine.as_str() {
-            // Any signed-in account may use cloud transcription — the free tier
-            // includes a cloud transcription allowance enforced server-side.
-            // Never gate on subscription/entitlement here.
-            "screenpipe-cloud" if !has_cloud_auth => {
-                tracing::warn!("screenpipe-cloud selected but user not logged in, falling back to whisper-large-v3-turbo-quantized");
+            "screenpipe-cloud" | "deepgram" => {
+                tracing::warn!(
+                    "retired cloud engine '{}' selected, falling back to {}",
+                    engine,
+                    fallback
+                );
                 resolution.active = fallback;
-                resolution.fallback_reason = Some(AudioEngineFallbackReason::NotLoggedIn);
-            }
-            "deepgram" if !has_deepgram_key => {
-                tracing::warn!("deepgram selected but no API key configured, falling back to whisper-large-v3-turbo-quantized");
-                resolution.active = fallback;
-                resolution.fallback_reason = Some(AudioEngineFallbackReason::MissingDeepgramKey);
+                resolution.fallback_reason = Some(AudioEngineFallbackReason::RetiredCloudEngine);
             }
             _ => {}
         };
@@ -3517,7 +3507,7 @@ mod tests {
     }
 
     #[test]
-    fn screenpipe_cloud_falls_back_when_not_logged_in() {
+    fn retired_screenpipe_cloud_value_falls_back() {
         let mut store = SettingsStore::default();
         store.recording.audio_transcription_engine = "screenpipe-cloud".to_string();
         store.user.id = None;
@@ -3531,7 +3521,7 @@ mod tests {
         assert_eq!(resolution.active, FALLBACK_ENGINE);
         assert_eq!(
             resolution.fallback_reason,
-            Some(AudioEngineFallbackReason::NotLoggedIn)
+            Some(AudioEngineFallbackReason::RetiredCloudEngine)
         );
     }
 
@@ -3550,73 +3540,7 @@ mod tests {
         assert_eq!(resolution.active, FALLBACK_ENGINE);
         assert_eq!(
             resolution.fallback_reason,
-            Some(AudioEngineFallbackReason::NotLoggedIn)
-        );
-    }
-
-    #[test]
-    fn screenpipe_cloud_stays_active_for_signed_in_free_users() {
-        // Free tier includes cloud transcription; the allowance is enforced
-        // server-side, never by a local subscription gate.
-        let mut store = SettingsStore::default();
-        store.recording.audio_transcription_engine = "screenpipe-cloud".to_string();
-        store.user.token = Some("token".to_string());
-        store.user.id = Some("user_free".to_string());
-
-        let resolution = store.audio_engine_resolution();
-
-        assert_eq!(resolution.active, "screenpipe-cloud");
-        assert_eq!(resolution.fallback_reason, None);
-    }
-
-    #[test]
-    fn screenpipe_cloud_stays_active_for_app_entitled_users() {
-        let mut store = SettingsStore::default();
-        store.recording.audio_transcription_engine = "screenpipe-cloud".to_string();
-        store.user.id = Some("user_paid".to_string());
-        store.user.token = Some("token".to_string());
-        store.user.app_entitled = Some(true);
-        store.user.subscription_plan = Some("standard".to_string());
-        store.user.entitlement = Some(json!({
-            "active": true,
-            "plan": "standard",
-            "source": "subscription",
-            "checked_at": chrono::Utc::now().to_rfc3339(),
-            "features": { "app": true, "cloud": false }
-        }));
-
-        let resolution = store.audio_engine_resolution();
-
-        assert_eq!(resolution.active, "screenpipe-cloud");
-        assert_eq!(resolution.fallback_reason, None);
-    }
-
-    #[test]
-    fn screenpipe_cloud_stays_active_for_a_signed_in_token_without_entitlement() {
-        // Even without verified entitlement evidence, a signed-in token is
-        // enough for cloud transcription (free tier allowance, server-enforced).
-        let mut store = SettingsStore::default();
-        store.recording.audio_transcription_engine = "screenpipe-cloud".to_string();
-        store.user.token = Some("token".to_string());
-
-        let resolution = store.audio_engine_resolution();
-
-        assert_eq!(resolution.active, "screenpipe-cloud");
-        assert_eq!(resolution.fallback_reason, None);
-    }
-
-    #[test]
-    fn deepgram_falls_back_without_api_key() {
-        let mut store = SettingsStore::default();
-        store.recording.audio_transcription_engine = "deepgram".to_string();
-        store.recording.deepgram_api_key = String::new();
-
-        let resolution = store.audio_engine_resolution();
-
-        assert_eq!(resolution.active, FALLBACK_ENGINE);
-        assert_eq!(
-            resolution.fallback_reason,
-            Some(AudioEngineFallbackReason::MissingDeepgramKey)
+            Some(AudioEngineFallbackReason::RetiredCloudEngine)
         );
     }
 

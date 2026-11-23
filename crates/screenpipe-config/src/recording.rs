@@ -305,8 +305,8 @@ pub struct RecordingSettings {
     pub disable_audio: bool,
 
     /// Audio transcription engine identifier.
-    /// Values: "whisper-large-v3-turbo", "whisper-large-v3-turbo-quantized",
-    /// "deepgram", "screenpipe-cloud", etc.
+    /// Values: "whisper-large-v3-turbo", "whisper-large-v3-turbo-quantized", etc.
+    /// 旧云引擎值（"deepgram"/"screenpipe-cloud"）宽读落本地默认。
     #[serde(rename = "audioTranscriptionEngine")]
     pub audio_transcription_engine: String,
 
@@ -414,12 +414,6 @@ pub struct RecordingSettings {
     /// Stored as i32 to match existing store.bin schema (cast to u64 by engine).
     #[serde(rename = "audioChunkDuration")]
     pub audio_chunk_duration: i32,
-
-    /// Deepgram API key for cloud transcription.
-    /// Empty string or "default" means not configured.
-    /// Kept as String (not Option) to match existing store.bin schema.
-    #[serde(rename = "deepgramApiKey")]
-    pub deepgram_api_key: String,
 
     /// Filter music-dominant audio before transcription using spectral analysis.
     #[serde(rename = "filterMusic")]
@@ -927,17 +921,6 @@ impl RecordingSettings {
         self.disable_timeline || self.disable_screenshots || self.disable_vision
     }
 
-    /// Returns the Deepgram API key if actually configured.
-    /// Treats empty string and "default" as not configured (matching existing behavior).
-    pub fn effective_deepgram_key(&self) -> Option<&str> {
-        let key = self.deepgram_api_key.as_str();
-        if key.is_empty() || key == "default" {
-            None
-        } else {
-            Some(key)
-        }
-    }
-
     /// Returns the user ID if actually set (non-empty).
     pub fn effective_user_id(&self) -> Option<&str> {
         let id = self.user_id.as_str();
@@ -987,7 +970,6 @@ impl Default for RecordingSettings {
             screenpipe_aec_enabled: false,
             aec_mode: AecMode::Off,
             audio_chunk_duration: 30,
-            deepgram_api_key: String::new(),
             filter_music: false,
             batch_max_duration_secs: None,
             vocabulary: vec![],
@@ -1472,7 +1454,7 @@ mod tests {
             "audioDevices": ["MacBook Pro Microphone"],
             "useSystemDefaultAudio": true,
             "audioChunkDuration": 30,
-            "deepgramApiKey": "",
+            "deepgramApiKey": "retired-key-ignored",
             "vadSensitivity": "high",
             "filterMusic": false,
             "disableVision": false,
@@ -1511,7 +1493,6 @@ mod tests {
             "whisper-large-v3-turbo"
         );
         assert_eq!(settings.audio_devices, vec!["MacBook Pro Microphone"]);
-        assert_eq!(settings.deepgram_api_key, "");
         assert_eq!(settings.user_id, "abc-123");
         assert_eq!(
             settings.ignored_windows,
@@ -1601,19 +1582,11 @@ mod tests {
     }
 
     #[test]
-    fn helper_deepgram_key_sentinel_values() {
-        // Existing store.bin uses "" and "default" as sentinel for "not configured"
-        let json = r#"{"deepgramApiKey": ""}"#;
-        let s: RecordingSettings = serde_json::from_str(json).unwrap();
-        assert_eq!(s.deepgram_api_key, "");
-
-        let json = r#"{"deepgramApiKey": "default"}"#;
-        let s: RecordingSettings = serde_json::from_str(json).unwrap();
-        assert_eq!(s.deepgram_api_key, "default");
-
+    fn retired_deepgram_key_is_wide_read_ignored() {
+        // 旧 store.bin 的 deepgramApiKey 不再是字段；宽读忽略，不迁移。
         let json = r#"{"deepgramApiKey": "real-api-key-123"}"#;
         let s: RecordingSettings = serde_json::from_str(json).unwrap();
-        assert_eq!(s.deepgram_api_key, "real-api-key-123");
+        let _ = s;
     }
 
     #[test]

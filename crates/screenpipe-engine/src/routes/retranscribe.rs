@@ -37,7 +37,7 @@ pub struct RetranscribeRequest {
         deserialize_with = "super::time::deserialize_flexible_datetime_option"
     )]
     pub end: Option<DateTime<Utc>>,
-    /// Optional engine override: "whisper-large-v3", "deepgram", etc.
+    /// Optional engine override: "whisper-large-v3", etc.
     pub engine: Option<String>,
     /// Custom vocabulary for this re-transcription
     pub vocabulary: Option<Vec<VocabularyEntry>>,
@@ -66,7 +66,7 @@ pub struct MeetingRetranscribeVocabularyEntry {
 
 #[derive(Debug, Deserialize, Default, OaSchema)]
 pub struct MeetingRetranscribeRequest {
-    /// Optional engine override: "deepgram", "screenpipe-cloud", "parakeet", etc.
+    /// Optional engine override: "whisper-large-v3", "parakeet", etc.
     pub engine: Option<String>,
     /// Custom vocabulary for this re-transcription.
     pub vocabulary: Option<Vec<MeetingRetranscribeVocabularyEntry>>,
@@ -329,7 +329,6 @@ pub async fn retranscribe_handler(
         audio_manager.transcription_engine().await
     };
 
-    let deepgram_config = audio_manager.deepgram_config().await;
     let openai_compatible_config = audio_manager.openai_compatible_config().await;
     let languages = audio_manager.languages().await;
 
@@ -350,7 +349,6 @@ pub async fn retranscribe_handler(
     // 3. Build unified TranscriptionEngine for this retranscription request
     let transcription_engine = match TranscriptionEngine::new(
         engine.clone(),
-        deepgram_config,
         openai_compatible_config,
         languages,
         effective_vocabulary,
@@ -558,12 +556,10 @@ pub async fn retranscribe_meeting_handler(
         request.prompt,
     );
 
-    let deepgram_config = state.audio_manager.deepgram_config().await;
     let openai_compatible_config = state.audio_manager.openai_compatible_config().await;
     let languages = state.audio_manager.languages().await;
     let transcription_engine = match TranscriptionEngine::new(
         engine.clone(),
-        deepgram_config,
         openai_compatible_config,
         languages,
         vocabulary,
@@ -833,7 +829,6 @@ fn meeting_retranscribe_max_batch_duration_secs(
     user_override: Option<u64>,
 ) -> u64 {
     match engine {
-        AudioTranscriptionEngine::Deepgram => 5000,
         AudioTranscriptionEngine::Parakeet | AudioTranscriptionEngine::ParakeetMlx => 30,
         _ => screenpipe_audio::audio_manager::max_batch_duration_secs(engine, user_override),
     }
@@ -1022,12 +1017,5 @@ mod tests {
             assert!(batches.iter().all(|batch| batch.len() <= expected_chunks));
             assert_eq!(batches.iter().map(Vec::len).sum::<usize>(), chunks.len());
         }
-        assert_eq!(
-            meeting_retranscribe_max_batch_duration_secs(
-                &AudioTranscriptionEngine::Deepgram,
-                Some(60)
-            ),
-            5000
-        );
     }
 }

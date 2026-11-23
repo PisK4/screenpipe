@@ -789,7 +789,7 @@ mod tests {
         let base = |device_name: &str, device_type: &str, transcript: &str| {
             serde_json::json!({
                 "meeting_id": 42,
-                "item_id": "deepgram:0:1500",
+                "item_id": "remote:0:1500",
                 "device_name": device_name,
                 "device_type": device_type,
                 "transcript": transcript,

@@ -376,9 +376,8 @@ impl ServerCore {
         }
 
         // Audio transcription provider config is passed directly into
-        // AudioManagerOptions. Do not use process env here: Deepgram used to
-        // read env via lazy_static, which made capture-level engine changes
-        // impossible after the first read.
+        // AudioManagerOptions instead of process env, so capture-level engine
+        // changes always take effect.
 
         // --- Database ---
         let local_data_dir = config.data_dir.clone();

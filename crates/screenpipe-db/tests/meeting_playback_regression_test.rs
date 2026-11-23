@@ -28,8 +28,7 @@ async fn late_live_turn_links_to_containing_chunk_and_seeks_within_it() {
     .unwrap();
     db.insert_meeting_transcript_segment(
         id,
-        "deepgram",
-        None,
+        "selected-engine",        None,
         "turn",
         "Meeting Tap",
         "output",
@@ -99,8 +98,7 @@ async fn saved_transcript_preserves_repetition_and_contradictions_across_devices
     ] {
         db.insert_meeting_transcript_segment(
             id,
-            "deepgram",
-            None,
+            "selected-engine",            None,
             key,
             device,
             direction,
