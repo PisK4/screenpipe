@@ -65,15 +65,15 @@ jobs:
         working-directory: packages/screenpipe-mcp
         run: cp ../../LICENSE.md .
 
-      # The release path never looked at WHAT it was publishing, which is the
-      # other half of the SCR-352 incident: 0.18.15 went to the registry with no
-      # dist/team-config.js in the tarball at all, so every `team-*` tool 401'd
-      # against a customer gateway. `npm publish` is irreversible (npm will not
-      # let you replace a published version), so the artifact is asserted here,
-      # in the last step before it ships — not only in test-mcp.yml, which does
-      # not gate this workflow and does not run on a tag push. Same script both
-      # places. `npm pack --dry-run` writes nothing and needs no auth.
-      - name: Verify the tarball is a gateway-capable build
+      # The release path asserts WHAT it is publishing: the entry bundles and
+      # their content markers must come from this tree, and package.json must
+      # not reintroduce a runtime install surface. `npm publish` is irreversible
+      # (npm will not let you replace a published version), so the artifact is
+      # asserted here, in the last step before it ships — not only in
+      # test-mcp.yml, which does not gate this workflow and does not run on a
+      # tag push. Same script both places. `npm pack --dry-run` writes nothing
+      # and needs no auth.
+      - name: Verify the tarball is self-contained
         working-directory: packages/screenpipe-mcp
         run: npm run verify:pack
 
@@ -84,22 +84,20 @@ jobs:
           # Preserve the existing download filename for Claude Desktop users.
           cp installers/screenpipe-local.mcpb screenpipe-mcp.mcpb
 
-      # The .mcpb bundle is the Claude Desktop install path, and nobody has ever
-      # looked inside one (SCR-352 shipped with that as an explicitly unverified
-      # claim — the mcpb CLI is not installed on dev machines). dist/index.js
-      # `require`s ./team-config at startup, so a bundle without it is not
-      # merely missing the gateway knob, it is broken. Grep the whole archive
-      # rather than a fixed path so this stays correct if mcpb ever bundles or
-      # minifies. The listing is printed either way, so the release run is the
-      # evidence for "does the bundle carry the fix".
-      - name: Verify the mcpb bundle carries the gateway knob
+      # The .mcpb bundle is the Claude Desktop install path, and the release run
+      # is the evidence for what it contains. Assert the archive carries the
+      # current stdio entry and its workflow-catalog markers; a bundle built
+      # from a stale or reverted tree is not detectable from the file list.
+      # Grep the whole archive rather than a fixed path so this stays correct
+      # if mcpb ever bundles or minifies.
+      - name: Verify the mcpb bundle carries the current build
         working-directory: packages/screenpipe-mcp
         run: |
           unzip -l screenpipe-mcp.mcpb
-          if unzip -p screenpipe-mcp.mcpb | grep -q SCREENPIPE_TEAM_API_URL; then
-            echo "mcpb bundle contains the team API base override"
+          if unzip -p screenpipe-mcp.mcpb | grep -q "list-workflows"; then
+            echo "mcpb bundle contains the current workflow catalog entry"
           else
-            echo "::error::screenpipe-mcp.mcpb does not contain SCREENPIPE_TEAM_API_URL anywhere. The Claude Desktop bundle cannot reach a customer gateway, and dist/index.js requires ./team-config at startup. Check mcpb pack / manifest.json before releasing."
+            echo "::error::screenpipe-mcp.mcpb does not contain the workflow catalog markers. The Claude Desktop bundle is stale or was built from the wrong tree. Check mcpb pack / manifest.json before releasing."
             exit 1
           fi
 
