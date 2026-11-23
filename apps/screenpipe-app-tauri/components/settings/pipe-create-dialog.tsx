@@ -5,7 +5,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Loader2 } from "lucide-react";
-import { useGT } from "gt-react";
+import { useGT, useMessages } from "gt-react";
 import {
   Dialog,
   DialogContent,
@@ -18,7 +18,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { AgentsSelector } from "@/components/rewind/agents-selector";
 import { PipeTriggerPicker, type Trigger } from "./pipe-trigger-picker";
-import type { ScheduleConfig } from "@/lib/utils/schedule-builder";
+import {
+  describeScheduleConfig,
+  type ScheduleConfig,
+} from "@/lib/utils/schedule-builder";
 import type { AvailableConnection } from "@/lib/pipe-connections";
 import { isSafePipeName } from "@/lib/team-pipes";
 import {
@@ -27,6 +30,8 @@ import {
   derivePipeName,
 } from "@/lib/pipes/create-task";
 import { useSettings } from "@/lib/hooks/use-settings";
+import { buildDraftContext } from "@/lib/pipes/authoring-prompt";
+import { navigateHomeWithChatPrefill } from "@/lib/chat-utils";
 import type { AIAgent as TaskAgent } from "@/lib/utils/tauri";
 
 /** 任务配置只认内置 Provider；ACP 适配器由 Chat 侧管理，这里不提供。 */
@@ -76,6 +81,27 @@ function createErrorMessage(
   }
 }
 
+/** 把草稿里的触发配置描述成 Chat 能读懂的中文句子。 */
+function describeDraftTrigger(
+  scheduleConfig: ScheduleConfig | null,
+  trigger: Trigger | undefined,
+  messages: ReturnType<typeof useMessages>,
+): string {
+  const parts: string[] = [];
+  if (scheduleConfig) parts.push(describeScheduleConfig(scheduleConfig, messages));
+  for (const event of trigger?.events ?? []) {
+    if (event === "meeting_started") parts.push("会议开始时");
+    else if (event === "meeting_ended") parts.push("会议结束时");
+    else parts.push(event);
+  }
+  for (const custom of trigger?.custom ?? []) parts.push(custom);
+  for (const source of trigger?.sources ?? []) {
+    const instance = source.instance ? `(${source.instance})` : "";
+    parts.push(`${source.app}${instance} · ${source.kind ?? "事件"}`);
+  }
+  return parts.length ? parts.join("；") : "手动触发";
+}
+
 export function PipeCreateDialog({
   open,
   onOpenChange,
@@ -88,6 +114,7 @@ export function PipeCreateDialog({
   initialDescription,
 }: PipeCreateDialogProps) {
   const ui = useGT();
+  const uiMessages = useMessages();
   const { settings } = useSettings();
 
   // 只预选「存在且非 ACP」的显式默认 Agent；缺失、null 或 ACP 一律留空。
@@ -107,7 +134,7 @@ export function PipeCreateDialog({
   // null 表示标识仍由显示名派生；用户改过高级区后固定下来。
   const [identifier, setIdentifier] = useState<string | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"create" | "refine" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [openedAt, setOpenedAt] = useState(() => new Date());
 
@@ -121,7 +148,7 @@ export function PipeCreateDialog({
     setNotify(false);
     setIdentifier(null);
     setShowAdvanced(false);
-    setBusy(false);
+    setBusy(null);
     setError(null);
     // 时间戳回退标识只在打开时取一次，输入过程中保持稳定。
     setOpenedAt(new Date());
@@ -134,21 +161,26 @@ export function PipeCreateDialog({
   const effectiveIdentifier = identifier ?? derivedIdentifier;
   const identifierValid = isSafePipeName(effectiveIdentifier);
 
+  const agentName = useMemo(() => {
+    const agent = settings?.aiAgents?.find((entry) => entry.id === agentId);
+    return agent?.displayName || agent?.id || agentId;
+  }, [settings?.aiAgents, agentId]);
+
+  function validate(): string | null {
+    if (!displayName.trim()) return ui("Task name is required");
+    if (!description.trim()) return ui("Description is required");
+    if (!identifierValid) return ui("Task identifier is invalid");
+    return null;
+  }
+
   async function handleCreate() {
     if (busy) return;
-    if (!displayName.trim()) {
-      setError(ui("Task name is required"));
+    const validation = validate();
+    if (validation) {
+      setError(validation);
       return;
     }
-    if (!description.trim()) {
-      setError(ui("Description is required"));
-      return;
-    }
-    if (!identifierValid) {
-      setError(ui("Task identifier is invalid"));
-      return;
-    }
-    setBusy(true);
+    setBusy("create");
     setError(null);
     try {
       const result = await createTask(
@@ -168,7 +200,52 @@ export function PipeCreateDialog({
     } catch (createError) {
       setError(createErrorMessage(createError, ui));
     } finally {
-      setBusy(false);
+      setBusy(null);
+    }
+  }
+
+  /** 先以停用状态落盘，再把完整草案交给 Chat；Agent 只编辑这一条任务。 */
+  async function handleRefine() {
+    if (busy) return;
+    const validation = validate();
+    if (validation) {
+      setError(validation);
+      return;
+    }
+    setBusy("refine");
+    setError(null);
+    try {
+      const result = await createTask(
+        {
+          displayName,
+          description,
+          scheduleConfig,
+          trigger,
+          agentId,
+          notify,
+          enabled: false,
+          name: identifier?.trim() || undefined,
+        },
+        apiBase,
+      );
+      navigateHomeWithChatPrefill({
+        context: buildDraftContext({
+          apiBase,
+          name: result.name,
+          title: displayName.trim(),
+          trigger: describeDraftTrigger(scheduleConfig, trigger, uiMessages),
+          agentName,
+          notify,
+          rawContent: result.content,
+        }),
+        prompt: description.trim(),
+        displayLabel: ui("Refine task: {value1}", { value1: displayName.trim() }),
+        autoSend: true,
+      });
+    } catch (createError) {
+      setError(createErrorMessage(createError, ui));
+    } finally {
+      setBusy(null);
     }
   }
 
@@ -287,7 +364,16 @@ export function PipeCreateDialog({
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2 border-t px-6 py-4">
+        <div className="flex items-center justify-between gap-2 border-t px-6 py-4">
+          <button
+            type="button"
+            onClick={handleRefine}
+            disabled={busy !== null}
+            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-background px-4 text-[11px] font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-40"
+          >
+            {busy === "refine" && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            {ui("Refine with AI")}
+          </button>
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -299,11 +385,11 @@ export function PipeCreateDialog({
             <button
               type="button"
               onClick={handleCreate}
-              disabled={busy}
+              disabled={busy !== null}
               className="inline-flex h-9 items-center gap-1.5 rounded-md border border-foreground bg-foreground px-4 text-[11px] font-medium text-background transition-colors hover:bg-background hover:text-foreground disabled:opacity-40"
             >
-              {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              {busy ? ui("Creating…") : ui("Create")}
+              {busy === "create" && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              {busy === "create" ? ui("Creating…") : ui("Create")}
             </button>
           </div>
         </div>

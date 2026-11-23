@@ -18,7 +18,13 @@ const mocks = vi.hoisted(() => ({
     chatDefaultAgentId: null as string | null,
   },
   createTask: vi.fn(),
+  navigateHomeWithChatPrefill: vi.fn(),
 }));
+
+vi.mock("@/lib/chat-utils", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/chat-utils")>();
+  return { ...actual, navigateHomeWithChatPrefill: mocks.navigateHomeWithChatPrefill };
+});
 
 vi.mock("@/lib/hooks/use-settings", () => ({
   useSettings: () => ({ settings: mocks.settings, updateSettings: vi.fn() }),
@@ -129,6 +135,7 @@ function fillRequired() {
 
 beforeEach(() => {
   mocks.createTask.mockReset();
+  mocks.navigateHomeWithChatPrefill.mockReset();
   mocks.settings.aiAgents = [];
   mocks.settings.chatDefaultAgentId = null;
 });
@@ -241,6 +248,29 @@ describe("PipeCreateDialog 表单", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "There are too many tasks with this name. Pick another name.",
     );
+    expect(onCreated).not.toHaveBeenCalled();
+  });
+
+  it("交给 AI 完善先以停用状态落盘，再携带完整草案跳转 Chat", async () => {
+    const content =
+      "---\ntitle: 每日开发总结\nenabled: false\nschedule: manual\n---\n\n总结今天的开发工作\n";
+    mocks.createTask.mockResolvedValue({ name: "daily-dev", attempt: 0, content });
+    const { onCreated } = renderDialog();
+    fillRequired();
+    fireEvent.click(screen.getByRole("button", { name: "Refine with AI" }));
+
+    await waitFor(() => expect(mocks.navigateHomeWithChatPrefill).toHaveBeenCalled());
+    expect(mocks.createTask).toHaveBeenCalledWith(
+      expect.objectContaining({ enabled: false, notify: false }),
+      "http://localhost:3030",
+    );
+    const payload = mocks.navigateHomeWithChatPrefill.mock.calls[0][0];
+    expect(payload.context).toContain("这是编辑已有任务，不要重新创建");
+    expect(payload.context).toContain(content);
+    expect(payload.context).toContain("POST http://localhost:3030/pipes/daily-dev/config");
+    expect(payload.prompt).toBe("总结今天的开发工作");
+    expect(payload.displayLabel).toContain("每日开发总结");
+    expect(payload.autoSend).toBe(true);
     expect(onCreated).not.toHaveBeenCalled();
   });
 

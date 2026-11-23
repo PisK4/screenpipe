@@ -103,7 +103,7 @@
 
 - [x] T022 [US3] 新增 `apps/screenpipe-app-tauri/lib/pipes/authoring-prompt.ts`：中文的 screenpipe/Pipe 知识、`pipe.md` 格式、connections、context header、search API、artifacts、格式规则；只存知识，不含创建/安装/启用动作；导出创建草案上下文与 Optimize 上下文的组装函数（可接受 `apiBase`、`name`、`title`、触发描述、Agent 显示名、通知意愿、`rawContent`）；对应 FR-016。
 - [x] T023 [US3] 在 `apps/screenpipe-app-tauri/components/chat/schedule-prompt-dialog.tsx` 改用共享知识模块，删除本地 `PIPE_CONTEXT` 与指向已废弃技能 `screenpipe-pipe-creator` 的注释；保留该弹窗自己的创建/安装/启用动作尾部；对应 FR-016。
-- [ ] T024 [US3] 在 `pipe-create-dialog.tsx` 实现「交给 AI 完善」：先用同一 create API 以 `enabled: false` 落盘，再 `navigateHomeAndPrefill`；`context` 含共享知识、标识与文件路径、显示名、触发时机、Agent、通知意愿、完整草案与「这是编辑已有任务，不要重新创建」要求；`prompt` 为描述原文；`displayLabel` 为摘要；对应 FR-007、SC-005。
+- [x] T024 [US3] 在 `pipe-create-dialog.tsx` 实现「交给 AI 完善」：先用同一 create API 以 `enabled: false` 落盘，再 `navigateHomeAndPrefill`；`context` 含共享知识、标识与文件路径、显示名、触发时机、Agent、通知意愿、完整草案与「这是编辑已有任务，不要重新创建」要求；`prompt` 为描述原文；`displayLabel` 为摘要；对应 FR-007、SC-005。
 - [ ] T025 [US3] 在 `apps/screenpipe-app-tauri/lib/pipes/__tests__/authoring-prompt.test.ts` 断言：创建上下文包含全部已确认字段与完整草案、使用传入的 `apiBase`、明确“编辑已有任务”；知识模块不含“创建/安装/启用”动作；Optimize 上下文含当前配置；执行并记录，对应 FR-007、FR-016、SC-005。
 - [ ] T026 [US3] 执行并记录 AI 路径验收：`bun run test:vitest lib/pipes/__tests__/authoring-prompt.test.ts`、`bun run dev:web:live` 手工走 quickstart 第 5 节；确认草案 `enabled: false`、离开 Chat 仍停用、`raw_content` 写回后标识不变、确认后启用且本机覆盖未遮住；结果写入 `acceptance.md`，对应 SC-005。
 
