@@ -26,17 +26,6 @@ bun run build:tauri:e2e
 bun run test:e2e
 ```
 
-**Run the macOS audio fallback spec**
-
-```bash
-bun run test:e2e:audio-fallback:macos
-```
-
-This uses `SCREENPIPE_E2E_SEED=onboarding,no-recording,cloud-audio-fallback`
-to keep vision capture off while leaving the audio settings visible with
-Screenpipe Cloud saved and no logged-in user. It asserts the Recording fallback
-alert and the persisted `/notifications` entry.
-
 **Run the local hosted-AI gateway spec**
 
 ```bash
@@ -294,7 +283,6 @@ Saves to `e2e/videos/`.
 | `hd-recording-pipeline.spec.ts` | macOS opt-in. Starts an HD timer session via `/capture/hd/start`; asserts the controller goes active, a non-empty `hd_*.mp4` chunk is written, and OCR keeps indexing during HD (high-fps + indexing decouple, #3699/#3707) |
 | `capture-stall-recovery.spec.ts` | macOS opt-in. Bounds a wedged SCK frame worker and verifies the privacy-gated CoreGraphics escape hatch, reproduces a status-Running capture loop going silent through the real health and failure-pill surfaces, proves one watchdog restart resumes terminal capture progress in-process, and bounds a wedged id-based SCK lookup while preserving a fresh retry. |
 | `settings-sections.spec.ts` | Navigates General → Recording → AI Agents → AI Settings → Speakers; verifies moved controls, enabled/disabled analysis flows, content, and no crash |
-| `audio-fallback.spec.ts` | macOS opt-in spec for the Screenpipe Cloud → local Whisper fallback alert and `/notify` history |
 | `window-lifecycle.spec.ts` | Exercises `show_window` / `close_window` routing for Home, Search, and completed onboarding |
 | `permission-recovery.spec.ts` | macOS recovery window smoke for missing TCC permissions, route wiring, dedupe, and clean close |
 | `owned-browser.spec.ts` | Verifies the embedded agent browser queues navigation and hides safely |

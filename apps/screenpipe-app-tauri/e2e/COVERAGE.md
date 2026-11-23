@@ -10,9 +10,9 @@ and layer declared in the manifest, weighted by confidence and criticality.
 
 - Manifest: `e2e/coverage-map.json`
 - Specs directory: `e2e/specs`
-- Mapped specs: 142
-- Declared test blocks: 418
-- Weighted coverage points: 329.6
+- Mapped specs: 141
+- Declared test blocks: 417
+- Weighted coverage points: 329.4
 
 Confidence weights: strong=1.0, partial=0.7, conditional=0.4, smoke=0.3.
 Criticality weights: high=1.0, medium=0.7, low=0.4.
@@ -24,7 +24,7 @@ can execute more runtime cases than this number shows.
 | Platform | Specs | Declared tests | Weighted points | Layers | Features | Critical score |
 | --- | --- | --- | --- | --- | --- | --- |
 | windows | 111 | 358 | 293.0 | 14 | 117 | 85% |
-| macos | 137 | 379 | 299.0 | 14 | 124 | 88% |
+| macos | 136 | 378 | 298.8 | 14 | 124 | 88% |
 | linux | 98 | 315 | 262.0 | 13 | 114 | 80% |
 
 ## Runtime Results
@@ -37,17 +37,17 @@ pass/fail/skip counts.
 
 | Layer | windows | macos | linux |
 | --- | --- | --- | --- |
-| audio-device | 4 specs / 32 tests / 21.8 pts | 3 specs / 5 tests / 1.9 pts | - |
+| audio-device | 4 specs / 32 tests / 21.8 pts | 2 specs / 4 tests / 1.6 pts | - |
 | capture-ocr | 3 specs / 17 tests / 6.8 pts | 10 specs / 14 tests / 6.2 pts | 1 specs / 3 tests / 1.2 pts |
 | chat-ai | 41 specs / 96 tests / 74.2 pts | 52 specs / 122 tests / 90.7 pts | 39 specs / 95 tests / 73.7 pts |
 | local-api | 32 specs / 126 tests / 104.0 pts | 42 specs / 123 tests / 102.9 pts | 27 specs / 94 tests / 82.2 pts |
-| notifications | 4 specs / 26 tests / 17.3 pts | 3 specs / 5 tests / 3.4 pts | 2 specs / 4 tests / 3.1 pts |
+| notifications | 4 specs / 26 tests / 17.3 pts | 2 specs / 4 tests / 3.1 pts | 2 specs / 4 tests / 3.1 pts |
 | onboarding | 10 specs / 42 tests / 36.0 pts | 12 specs / 46 tests / 39.4 pts | 10 specs / 42 tests / 36.0 pts |
 | os-integration | 8 specs / 37 tests / 31.9 pts | 18 specs / 37 tests / 24.1 pts | 3 specs / 20 tests / 15.8 pts |
 | performance | 3 specs / 45 tests / 45.0 pts | 5 specs / 36 tests / 31.8 pts | 2 specs / 30 tests / 30.0 pts |
 | pipes | 6 specs / 20 tests / 20.0 pts | 7 specs / 25 tests / 25.0 pts | 6 specs / 20 tests / 20.0 pts |
 | real-ui-e2e | 78 specs / 240 tests / 201.2 pts | 94 specs / 257 tests / 214.5 pts | 71 specs / 215 tests / 186.9 pts |
-| settings | 13 specs / 40 tests / 34.8 pts | 13 specs / 32 tests / 26.1 pts | 11 specs / 30 tests / 25.4 pts |
+| settings | 13 specs / 40 tests / 34.8 pts | 12 specs / 31 tests / 25.8 pts | 11 specs / 30 tests / 25.4 pts |
 | storage-privacy | 11 specs / 48 tests / 39.3 pts | 11 specs / 33 tests / 32.1 pts | 8 specs / 26 tests / 25.1 pts |
 | tauri-command | 28 specs / 79 tests / 61.4 pts | 37 specs / 99 tests / 76.7 pts | 27 specs / 80 tests / 62.2 pts |
 | window-lifecycle | 24 specs / 76 tests / 60.9 pts | 26 specs / 61 tests / 42.5 pts | 18 specs / 49 tests / 35.8 pts |
@@ -112,7 +112,6 @@ pass/fail/skip counts.
 | api.spec.ts | windows, macos, linux | local-api | health, audio-device-health, connections, local-api-auth | high | partial | api | 7 | Smoke coverage for local HTTP API shape and auth behavior. |
 | app-lifecycle.spec.ts | windows, macos, linux | real-ui-e2e, window-lifecycle | app-launch, home-navigation, webview-stability, route-churn, browser-storage | high | strong | mixed | 14 | Home webview, routing, reload, focus, resize, and storage stability. |
 | artifacts-api.spec.ts | windows, macos, linux | local-api | local-api-auth, artifacts | medium | strong | api | 7 | CRUD coverage for artifact registration, validation, unified listing, upsert, and delete. |
-| audio-fallback.spec.ts | macos | audio-device, settings, notifications | audio-device-health, settings-recording, notifications | medium | conditional | real-user-flow | 1 | Opt-in macOS cloud audio fallback seed. |
 | brain-overview.spec.ts | windows, macos, linux | real-ui-e2e, local-api, pipes | brain, brain-overview, brain-canvas, artifacts, pipes | high | strong | real-user-flow | 5 | Deletes the last dashboard at 800x600, scrolls to the final starter template, verifies the real local builder keeps its generated dashboard on review through save, requires four AI-proposed Blocks to be visible on an empty Canvas before acceptance, and samples the native Canvas viewport across an AI-added Block focus to prove eased intermediate movement instead of a teleport. Also renders source-backed selectable and fixed-period Live Views, verifies dashboard switching stays available during refresh, omits fixed-period controls from view and Customize, exercises durable Canvas notes, connections, keyboard movement, navigation restore, deletion cleanup, and checks layout bounds from 800x600 through 1920x1080. |
 | brain-section.spec.ts | windows, macos, linux | real-ui-e2e | brain, artifacts, memories, viewer-deeplink | medium | strong | real-user-flow | 10 | Brain coverage for filters, search, delete flows, selection pruning, add memory, and inline artifact markdown preview. |
 | capture-frequency-floor.spec.ts | macos | capture-ocr, settings, real-ui-e2e | capture-ocr, settings-recording, restart-flow | high | conditional | real-user-flow | 1 | macOS fixed screenshot cadence regression: persists the 1s setting before immediate Apply & Restart, then verifies real capture attempts and frame writes. |
