@@ -1809,23 +1809,6 @@ impl UpdatesManager {
         Ok(())
     }
 
-    pub async fn start_periodic_event(&self) {
-        let mut interval = interval(self.interval);
-        // Skip the first tick (fires immediately) — boot check already runs separately
-        interval.tick().await;
-
-        loop {
-            interval.tick().await;
-            // Always re-check. The old `update_available` latch stopped re-polling
-            // the moment any update was pending, pinning the app to the first
-            // version it saw even after a newer one shipped (#5784). `check_for_updates`
-            // now dedupes the same version and promotes to a strictly newer one, so an
-            // unconditional re-poll is safe and required to surface vN+1.
-            if let Err(e) = self.check_for_updates(false, false).await {
-                warn!("Failed to check for updates: {}", e);
-            }
-        }
-    }
 }
 
 /// Save the current version to the store before restarting for an update.
@@ -1978,26 +1961,7 @@ pub fn start_update_check(
     // Check if the app was just upgraded and send a "what's new" notification
     check_whats_new(app);
 
-    // Check for updates at boot
-    tokio::spawn({
-        let updates_manager = updates_manager.clone();
-        async move {
-            if let Err(e) = updates_manager.check_for_updates(false, false).await {
-                // warn, not error — see updater check() note above.
-                warn!("Failed to check for updates: {}", e);
-            }
-            info!("Update check started");
-        }
-    });
-
-    // Start periodic events
-    tokio::spawn({
-        let updates_manager = updates_manager.clone();
-        async move {
-            updates_manager.start_periodic_event().await;
-        }
-    });
-
+    // 更新检查只保留用户主动入口（tray/dock/Settings）；默认不轮询官方 feed。
     Ok(updates_manager)
 }
 
