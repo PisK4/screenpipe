@@ -177,10 +177,29 @@ INFO screenpipe_screen::screenshot_privacy::macos:
 
 ### 5.4 尚未覆盖
 
-- **人工验收**：时间线端到端查看、真机上构造 `Private` / `Incognito` 窗口确认
-  仍被涂黑，两项都还没做，由用户手动完成。
+- **人工验收**：时间线端到端查看已由用户确认「看着还行」（2026-11-23）。
+  真机上构造 `Private` / `Incognito` 窗口确认仍被涂黑，这一项仍未做。
 - 旧版在 23:14 自行恢复的原因未查明，本记录不做因果解释。
 - 见 §2.1：SCK 完全不返回壁纸窗口时仍会退回整屏遮罩，当前机器未触发。
+
+### 5.5 合并与覆盖事故
+
+修复最初只存在于 `fix/macos-desktop-backdrop` 分支。2026-11-23 01:31 有人从主
+checkout（`Master-2`，不含修复）构建并安装了本地 App，覆盖掉 11-22 23:16 装的
+修复版，当天上午黑屏复现。这不是构建问题，是修复未合入主干。
+
+2026-11-23 12:56 以 `--no-ff` 合并进 `Master-2`（`d8ffb5f91`）后重新构建安装，
+主干自此自带修复，同一路径的本地安装不会再退回 bug 状态。
+
+判断当前装的是否修复版：
+
+```
+codesign -d --verbose=4 /Applications/screenpipe.app 2>&1 | grep CDHash
+# 修复版（2026-11-23 12:56 安装）：70e12232...
+```
+
+再对照 `/Applications/.screenpipe-local-install.*/install.json` 的 `source`
+字段确认构建来源。
 
 ## 6. 未做
 
