@@ -3102,7 +3102,7 @@ export type OnboardingStore = { isCompleted: boolean; completedAt: string | null
  * Current step in onboarding flow (login, intro, usecases, status)
  * Used to resume after app restart (e.g., after granting permissions)
  */
-currentStep?: string | null; firstRunSummaryPhase?: string; firstRunSummaryStartedAt?: string | null; firstRunSummaryChatId?: string | null; firstRunSummaryNotificationSentAt?: string | null; firstRunSummaryNotificationId?: string | null; firstRunSummaryError?: string | null; firstRunSummaryTelemetryVersion?: number }
+currentStep?: string | null; firstRunSummaryPhase?: string; firstRunSummaryStartedAt?: string | null; firstRunSummaryChatId?: string | null; firstRunSummaryNotificationSentAt?: string | null; firstRunSummaryNotificationId?: string | null; firstRunSummaryError?: string | null }
 /**
  * Snapshot of a pending update, exposed to the frontend via
  * `get_pending_update`. The banner queries this on mount so it can hydrate
@@ -3361,8 +3361,8 @@ export type SettingsStore =
 disableAudio: boolean;
 /**
  * Audio transcription engine identifier.
- * Values: "whisper-large-v3-turbo", "whisper-large-v3-turbo-quantized",
- * "parakeet", "qwen3-asr", "openai-compatible", etc.
+ * Values: "whisper-large-v3-turbo", "whisper-large-v3-turbo-quantized", etc.
+ * 旧云引擎值（"deepgram"/"screenpipe-cloud"）宽读落本地默认。
  */
 audioTranscriptionEngine: string;
 /**
@@ -3854,11 +3854,6 @@ keepComputerAwake?: boolean;
  */
 useChineseMirror: boolean;
 /**
- * Enable AI workflow event detection (cloud feature, requires subscription).
- * When enabled, classifies desktop activity and triggers event-based pipes.
- */
-enableWorkflowEvents?: boolean;
-/**
  * Detected hardware tier ("high", "mid", "low").
  * Set once on first launch; `None` for existing installs (treated as High).
  */
@@ -3957,8 +3952,11 @@ autoUpdatePipes?: boolean;
 /**
  * Use screenpipe cloud for AI-powered features like suggestions.
  * Better quality but sends activity context to the cloud (zero data retention).
- */
-/**
+ * Default-enabled on-demand remote diagnostic log requests.
+ * Enterprise builds enforce remote log collection separately; this stored
+ * value can be disabled by the user after the one-time default migration.
+ * Account for an explicit enable; None uses the device-wide default.
+ * An explicit account binding must match the current user; None uses the device default.
  * Timeline overlay mode: "fullscreen" (floating panel above everything) or
  * "window" (normal resizable window with title bar).
  */
