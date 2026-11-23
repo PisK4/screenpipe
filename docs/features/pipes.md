@@ -8,10 +8,10 @@
 
 | 项 | 值 |
 |---|---|
-| 状态 | partial；任务定义、调度、权限、通知、手动运行、AI 优化已实现；可视新建表单、顶层显示名、内置任务中文化仍是草案 |
+| 状态 | partial；任务定义、调度、权限、通知、手动运行、可视新建、双路径创建（直接创建 / 交给 AI 完善）、Optimize 与内置任务中文化已实现；中文内置任务尚未实际运行验证，AI 路径的真实引擎验收见 `acceptance.md` 的未执行项 |
 | 最近核对 | 2026-11-23 |
-| 规格 | [specs/038-agent-automation-create](../specs/038-agent-automation-create/spec.md)（plan / tasks 已生成，尚未实现）；实现切片见下文 |
-| 主要入口 | 左栏 → Agent 自动化（当前文案「自动化」）；任务详情 → Optimize；Chat 消息 → 定时操作 |
+| 规格 | [specs/038-agent-automation-create](../specs/038-agent-automation-create/spec.md)（切片 ①②③ 已实现并合入 `Master-2`；验收证据见同目录 `acceptance.md`） |
+| 主要入口 | 左栏 → Agent 自动化；任务列表 `NEW` → 新建模态框；任务详情 → Optimize；Chat 消息 → 定时操作 |
 
 ## 一句话理解
 
@@ -19,7 +19,7 @@
 Agent 自动化 = 触发时机 + 任务提示词 + 可选 Agent 引用 + 权限/通知
 ```
 
-任务本身是一个目录：`~/.screenpipe/pipes/<name>/pipe.md`。目录名 `name` 是稳定标识；frontmatter 保存 `schedule` / `schedule_config`、`enabled`、`ai_agent`、`connections`、`permissions`、`artifacts` 等字段；正文是运行时交给编码 Agent 的任务提示词。草案新增顶层 `title` 作为用户可见的显示名。
+任务本身是一个目录：`~/.screenpipe/pipes/<name>/pipe.md`。目录名 `name` 是稳定标识；frontmatter 保存 `schedule` / `schedule_config`、`enabled`、`ai_agent`、`connections`、`permissions`、`artifacts` 等字段；顶层 `title` 是用户可见的显示名（缺省回退目录名）；正文是运行时交给编码 Agent 的任务提示词。
 
 ## 核心概念（先消歧）
 
@@ -30,37 +30,37 @@ Agent 自动化 = 触发时机 + 任务提示词 + 可选 Agent 引用 + 权限/
 | Agent（`AIAgent`） | 任务可引用的 AI 使用身份 | 用 `ai_agent` 引用；留空表示按运行时默认规则解析 |
 | Agent CLI（`agent:`） | pi / cursor / codex 等执行后端 | **不是** `AIAgent`，不要和 `ai_agent:` 混用 |
 | Workflows（工作流） | 独立的「工作流」工作区 | 不要把 Agent 自动化改叫「工作流」；两者不是同一个产品面 |
-| 内置任务 | 随包安装的 21 条 `pipe.md` | 目录名稳定；`title` 与正文当前是英文，计划直接中文化 |
-| 草案 | 本文中标记为草案的设计 | 未实现，不得写成已实现 |
+| 内置任务 | 随包安装的 21 条 `pipe.md` | 目录名稳定；`title` 与正文已中文化，机器令牌保持原样 |
 
 ## 现状与目标
 
-「现状」是当前代码行为；「草案」是 2026-11-23 讨论确认、尚未实现的方向。
+「现状」是当前代码行为；「目标 / 缺口」是尚未覆盖的验收或后续工作，不得写成已完成。
 
 | 能力 | 现状 | 目标 / 缺口 |
 |---|---|---|
 | 任务定义与运行 | 已实现。`pipe.md` 的 frontmatter + 正文由 core 解析，定时或手动运行 | 无重大缺口 |
-| 触发时机 | 已实现。结构化 `schedule_config`、旧 `schedule` 字符串、事件 `trigger` 都能驱动；`enabled` 只约束自动调度 | 草案：新建表单提供触发时机选择；不选时写 `schedule: manual` |
-| Agent 引用 | 已实现。`ai_agent` 支持单个 ID 或数组 fallback；空值按 `defaultAgent` → `pipes` → 任意非 ACP 解析 | 草案：新建表单提供单个 Agent 下拉，默认预选 `chatDefaultAgentId` 指向的 Agent（当前用户指向 Bob） |
-| 权限与通知 | 已实现。`permissions` 支持预设与 `Api()/App()/Window()/Content()` 规则；关闭通知通过 `Api(POST /notify)` deny 规则表达 | 草案：新建表单的「完成后通知我」复选框；未勾选不写任何规则 |
-| 手动创建 | 只有 Chat 路径。列表非空时 `NEW` 打开详情区创建面板，提交面板里的输入后才跳 Chat；空列表没有 `NEW`。后端只有 `POST /pipes/install`，只接受路径或 URL | 草案：始终可见的 `NEW` 模态框；新增 `POST /pipes/create` |
-| 显示名 | 无顶层 `title` 字段。内置任务的 `title:` 目前落进 flatten 的 `config`；列表渲染目录名 `name`，搜索只匹配 `name` | 草案：新增 `PipeConfig.title`；列表渲染 `title ?? name`，搜索两者 |
-| 内置任务语言 | 英文 `title` 与英文正文；部分任务有中文词典条目，但列表不读 `title` | 草案：21 条内置任务直接中文化，不建立内置任务 i18n 框架 |
-| 任务面翻译 | 中文词典已有条目，但存在错译与未包 `ui()` 的硬编码英文 | 草案：只修任务相关界面与已发现的明显错译，不做全 App 校对 |
-| AI 创建 / 优化 | 已实现 Chat 预填与 Optimize 按钮；创建知识有两份英文活副本，Optimize 是另一份英文正文 | 草案：共享中文 authoring 模块；创建路径先停用落盘，Optimize 前置当前配置 |
+| 触发时机 | 已实现。结构化 `schedule_config`、旧 `schedule` 字符串、事件 `trigger` 都能驱动；`enabled` 只约束自动调度 | 新建表单提供触发时机选择；不选时写 `schedule: manual` |
+| Agent 引用 | 已实现。`ai_agent` 支持单个 ID 或数组 fallback；空值按 `defaultAgent` → `pipes` → 任意非 ACP 解析 | 新建表单提供单个非 ACP Agent 下拉，默认预选 `chatDefaultAgentId` 指向的 Agent；真实设置下的绑定验收仍有限 |
+| 权限与通知 | 已实现。`permissions` 支持预设与 `Api()/App()/Window()/Content()` 规则；关闭通知通过 `Api(POST /notify)` deny 规则表达 | 新建表单的「完成后通知我」复选框只在勾选时追加正文指令；未勾选不写任何规则 |
+| 手动创建 | 已实现。`NEW` 始终可见（空列表也显示），打开模态框；两条路径：直接创建走 `POST /pipes/create`，交给 AI 完善先停用落盘再跳 Chat。`POST /pipes/install` 仍保留给路径/URL 安装 | 无重大缺口 |
+| 显示名 | 已实现。`PipeConfig.title` 为顶层显示名；列表渲染 `title ?? name`，搜索同时匹配两者 | 无重大缺口 |
+| 内置任务语言 | 已实现。21 条内置任务的 `title`、正文自然语言与输出标题中文化；机器令牌由 Vitest 守卫 | 中文提示词对 Agent 的真实效果未做运行验证 |
+| 任务面翻译 | 已实现。任务相关界面的硬编码英文接入词典，已发现的明显错译已修 | 范围只到任务界面，不含全 App 校对 |
+| AI 创建 / 优化 | 已实现。`lib/pipes/authoring-prompt.ts` 是中文 authoring 知识的唯一副本；「交给 AI 完善」先以 `enabled: false` 落盘；Optimize 前置当前配置、执行记录与 session 检查 | 真实引擎 + 真实 Agent 的写回与启用验收受本机环境限制，详见 `acceptance.md` |
 | Agent 反查 | 未实现。Agent 页看不到哪些任务引用它 | 本轮不处理 |
 
 ## 现在能做什么
 
-1. **查看任务**：左栏 → 自动化（草案改名为「Agent 自动化」）。列表显示目录名、触发时机与运行状态；选中后在详情页查看任务定义、配置、运行记录。
+1. **查看任务**：左栏 → Agent 自动化。列表显示显示名（`title ?? name`）、触发时机与运行状态；搜索同时匹配两者；选中后在详情页查看任务定义、配置、运行记录。
 2. **手动运行**：详情页 `Run now`。`enabled` 不阻止手动运行；它只决定调度器是否自动触发。
 3. **调整触发时机**：详情页 Config 页签的 `PipeTriggerPicker`。结构化 `schedule_config` 是权威值，旧的 `schedule` 字符串只作为回退。
 4. **选择 Agent**：详情页的 Agent 链支持最多 4 个 fallback；空链按运行时默认规则解析。
 5. **通知**：详情页的通知开关通过 `permissions.deny: Api(POST /notify)` 关闭通知；打开时移除这条拒绝规则。
-6. **用 AI 修改**：`Optimize` 会打开 Chat，读取任务提示词、最近执行记录与 Pi session，再给优化建议。`Fork into a new task` 会基于现有任务创建新任务。
-7. **通过 Chat 创建**：当前唯一的创建路径。列表非空时 `NEW` 在详情区打开创建面板；提交自然语言输入后，`PIPE_CREATION_PROMPT` 作为 `context` 发给 Chat，由 Agent 创建 `pipe.md`、安装并启用。空列表没有 `NEW`。
+6. **用 AI 修改**：`Optimize` 打开 Chat，`context` 携带共享中文知识、当前配置（显示名、触发时机、Agent、connections、通知权限）、完整 `pipe.md`、执行记录查询与 Pi session 检查；Agent 通过 `raw_content` 写回。`Fork into a new task` 会基于现有任务创建新任务。
+7. **新建任务**：列表顶部 `NEW` 始终可见，空列表也显示。模态框填显示名、描述、触发时机、Agent、通知意愿，底部两个动作：`Create` 直接创建；`Refine with AI` 先以 `enabled: false` 落盘，再把完整草案交给 Chat 完善。创建成功后列表选中并展开新任务，toast 显示最终标识。
+8. **Chat 里的定时操作**：Chat 输入区的定时入口复用同一份中文 authoring 知识，由弹窗自己补安装/启用/运行的动作尾部。
 
-## 草案：可视新建流程（未实现）
+## 可视新建流程
 
 ### 入口与字段
 
@@ -70,23 +70,23 @@ Agent 自动化 = 触发时机 + 任务提示词 + 可选 Agent 引用 + 权限/
 |---|---|---|---|
 | 显示名 | 是 | frontmatter `title` | 任意语言；用户看到的任务名 |
 | 描述 | 是 | `pipe.md` 正文 | 直接创建时原样写入；不替用户预设输出路径或格式 |
-| 触发时机 | 否 | 定时写 `schedule_config`；事件写 `trigger`；都没有写 `schedule: manual` | 复用 `PipeTriggerPicker`；定时与事件可以并存 |
+| 触发时机 | 否 | 定时写 `schedule_config`；事件写 `trigger`；都没有写 `schedule: manual` | 复用 `PipeTriggerPicker` 的草稿模式；定时与事件可以并存 |
 | Agent | 否 | `ai_agent` | 单个非 ACP Agent；留空则省略字段，运行时按默认规则解析 |
 | 完成后通知 | 否 | 正文追加一行指令 | 默认关闭；勾选后才追加，未勾选不写任何权限规则 |
 
-模态框底部两个动作：`直接创建`、`交给 AI 完善`。
+模态框底部两个动作：`Create`（直接创建）、`Refine with AI`（交给 AI 完善）。
 
 ### 命名与目录标识
 
 - 显示名写入 `title`，不参与目录路径。
-- 目录标识 `name` 由显示名派生：提取 ASCII 字母/数字，空格与其它字符转 `-`，折叠重复并截断到 100 字符；结果为空时用 `task-YYYYMMDD-HHmm`。
-- 表单高级区展示最终标识并允许修改；客户端按 `^[a-zA-Z0-9][a-zA-Z0-9_-]*$` 且长度 ≤100 校验。
-- 与现有目录冲突时客户端依次尝试 `-2`、`-3`；服务端仍把“目录已存在”当作错误返回，作为兜底，不覆盖已有任务。
-- 创建成功后 toast 显示最终标识；发生后缀时明确提示，避免用户以为名字没生效。
+- 目录标识 `name` 由显示名派生：NFKD 归一化并去组合音标，非 ASCII 字母/数字折叠为单个 `-`，转小写、去首尾 `-`、截断到 100 字符；结果为空时用 `task-YYYYMMDD-HHmm`。
+- 表单高级区展示最终标识并允许修改；客户端按 `isSafePipeName`（ASCII 字母/数字/`-`/`_`，≤100 字符）校验。
+- 与现有目录冲突时客户端依次尝试 `-2` … `-11`（最多 10 次）；409 时先刷新列表，跳过其他客户端已写入的同名任务；服务端仍把“目录已存在”当作错误返回，作为兜底，不覆盖已有任务。
+- 创建成功后 toast 显示最终标识；列表清空搜索与收藏、重新拉取并展开新任务。
 
 ### 直接创建
 
-1. 组装 `pipe.md`：frontmatter 写 `title`、`enabled: true`、可选的 `ai_agent`，以及触发时机——定时写 `schedule_config`，事件写 `trigger`，都没有写 `schedule: manual`；正文写用户描述。
+1. 组装 `pipe.md`：frontmatter 写 `title`、`enabled: true`、可选的 `ai_agent`，以及触发时机——定时写 `schedule_config`，事件写 `trigger`，都没有写 `schedule: manual`；正文写用户描述。`description` 同时写入 frontmatter 与正文。
 2. 勾选「完成后通知我」时，在正文末尾追加：
 
    ```text
@@ -98,73 +98,80 @@ Agent 自动化 = 触发时机 + 任务提示词 + 可选 Agent 引用 + 权限/
 3. 调 `POST /pipes/create`，body 为 `{ "name": "<标识>", "content": "<完整 pipe.md>" }`。
 4. 成功后在当前页选中新任务并展开详情；不跳页。
 
-后端接口草案：
+后端接口（已实现，完整合同见 [contracts/pipes-create.md](../specs/038-agent-automation-create/contracts/pipes-create.md)）：
 
-- `POST /pipes/create`，请求 `{ name, content }`，返回 `{ success: true, name }`。
+- `POST /pipes/create`，请求 `{ name, content }`，成功返回 `{ success: true, name }`。
 - `name` 复用 `validate_pipe_identifier`；`content` 先经 `parse_frontmatter` 校验。
 - 复用现有写入准入与限额；目录已存在时拒绝，不覆盖。
-- 原子写入后调用 `load_pipes()` 刷新内存。
+- 错误响应沿用 `{ error, error_code }`：`invalid_name` / `invalid_content` / `free_pipe_limit_reached` / `permission_denied` 为 400，`already_exists` 为 409，I/O 与 `reload_failed` 为 500。
+- 原子写入后调用 `load_pipes()` 刷新内存；内存未出现该任务时返回 `reload_failed`，保留完整文件。
 
 ### 交给 AI 完善
 
-1. 先用 `enabled: false` 落盘，再跳 Chat。这样用户中途离开不会留下一个已启用的半成品。
+1. 先用同一 create API 以 `enabled: false` 落盘，再跳 Chat。这样用户中途离开不会留下一个已启用的半成品；放弃后任务保持停用，不自动删除。
 2. `context` 由三部分组成：共享中文 authoring 知识、编辑态包装（已确认字段 + 当前 `pipe.md` 草案）、明确的“这是编辑已有任务，不要重新创建”要求。
-3. `prompt` 是用户填写的描述原文；`displayLabel` 建议为 `完善 Agent 自动化：<显示名>`。
+3. `prompt` 是用户填写的描述原文；`displayLabel` 为 `完善任务：<显示名>`（词典条目 `Refine task: {value1}`）；`autoSend` 直接发送。
 4. Agent 通过 `POST /pipes/<name>/config` 的 `raw_content` 写回；直接编辑文件不是首选路径，因为文件改动后是否重新加载尚未确认。
 5. 用户确认修改完成后才启用。启用要使用 App 同一条路径，并核对 `load_local_overrides` 的本机覆盖值，避免只改了 `pipe.md` 的 `enabled` 却被覆盖层遮住。
 
-创建态提示词的结构：
+编辑态上下文的实际结构（`buildDraftContext`）：
 
 ```text
 （共享中文 authoring 知识）
 
-用户刚在「Agent 自动化」表单里创建了一个任务，并且已经以停用状态落盘。
-你是在编辑一个已经存在的任务，不要重新创建、不要另建目录。
-
-## 已确认字段
-- 标识（目录名）：<name>（文件：~/.screenpipe/pipes/<name>/pipe.md）
+## 当前任务
+- 标识：<name>
+- 文件：~/.screenpipe/pipes/<name>/pipe.md
 - 显示名：<title>
-- 触发时机：<人类可读描述；manual = 仅手动运行>
-- Agent：<Agent 显示名 / 未选择，运行时按默认规则解析>
-- 表单勾选「完成后通知我」：<是 / 否>
+- 触发时机：<人类可读描述；无计划与事件时为「手动触发」>
+- Agent：<Agent 显示名 / 任务默认 Agent>
+- 完成通知：<用户希望完成后通知 / 用户未勾选通知意愿>
+- connections：<原样列出 / 无>
 
-## 当前 pipe.md 草案
-<完整 raw_content>
+## 当前草案
+<完整 raw_content，围栏按内容自适应加长>
 
 ## 要求
-1. 先读取 ~/.screenpipe/pipes/<name>/pipe.md，确认与草案一致。
-2. 按用户描述完善任务定义；有不清楚的先问，不要猜。
-3. 除非用户明确要求，不要更改标识、显示名、触发时机和 Agent。
-4. 写回用 POST http://localhost:3030/pipes/<name>/config，
-   body 为 {"raw_content": "<完整 pipe.md>"}。
-5. 用户确认修改完成后才启用。
-6. 最后告诉用户：任务何时运行、输出到哪里、如何停用。
+- 这是编辑已有任务，不要重新创建、不要新建同名任务。
+- 用户的补充说明是这次要完成的目标；在草案基础上补全或调整正文与 frontmatter。
+- 写回方式：POST <当前实例 API 地址>/pipes/<name>/config，请求体为 {"raw_content": "完整 pipe.md 文本"}。
+- 先把打算修改的内容说明清楚，用户确认后再写回。
+- 标识与目录名保持不变，只改用户要求的部分。
 ```
+
+Chat 界面用 `displayLabel` 显示摘要；完整 `context` 不保证逐字可见，以实际发送内容与任务文件为准。
 
 ### Optimize
 
-保留现有 `Optimize` 按钮与执行日志检查，在前面补当前配置与编辑态要求：
+`Optimize` 仍打开 Chat，但 `context` 改由 `buildOptimizeContext` 组装，前置当前配置；`prompt` 是一句可见中文请求，`displayLabel` 仍是 `Optimize scheduled task: <name>`。
 
 ```text
-用户正在编辑一个已存在的「Agent 自动化」。
+（共享中文 authoring 知识）
 
-## 当前配置
-- 标识（目录名）：<name>
+## 当前任务
+- 标识：<name>
+- 文件：~/.screenpipe/pipes/<name>/pipe.md
 - 显示名：<title>
-- 触发时机：<人类可读描述>
-- Agent：<Agent 显示名 / 默认>
+- 触发时机：<schedule_config / 旧 schedule / 事件，合成一句中文>
+- Agent：<Agent 显示名 / 任务默认 Agent>
+- 完成通知：<权限规则允许 / 权限规则禁止（deny: Api(POST /notify)）>
 - connections：<原样列出 / 无>
-- 通知权限：<允许 / 已由 permissions.deny 关闭>
+
+## 当前 pipe.md
+<完整 raw_content，围栏按内容自适应加长>
 
 ## 要求
-- 只改用户要求的部分；不要更换标识，不要另建任务。
-- 先读取 ~/.screenpipe/pipes/<name>/pipe.md，再给方案。
-- 写回用 POST http://localhost:3030/pipes/<name>/config 的 raw_content。
+- 这是优化已有任务，不是重新创建；标识与目录名保持不变。
+- 先问我期望这个任务产出什么，再结合检查给出具体修改。
+- 先读当前 pipe.md，再看最近执行：GET <当前实例 API 地址>/pipes/<name>/executions?limit=5。
+- 需要完整对话时，查看 ~/.screenpipe/pi-config/sessions/ 下的会话文件。
+- 常见问题：content_type 用 ocr 但用户主要是 accessibility；未写明产出路径；提示太模糊；时间范围长期为空仍高频运行；空结果没有错误处理。
+- 面向用户的正文、说明与产出标题用中文；命令、URL、参数名、字段名、路径保持原样，不要改变机器令牌。
+- 保留未涉及的 frontmatter 字段、权限规则与已有执行行为。
+- 写回方式：POST <当前实例 API 地址>/pipes/<name>/config，请求体为 {"raw_content": "完整 pipe.md 文本"}。
 ```
 
-现有的英文优化指南、执行记录查询与 session 检查保留，但正文翻成中文；命令、URL、API 参数名、文件路径、字段名保持原样。
-
-上面示例里的 `http://localhost:3030` 只是占位；实现时使用当前实例的实际 API 地址，不要硬编码端口。
+上面示例里的地址是占位；实现使用当前实例的实际 `apiBase`，不硬编码端口。
 
 ### Agent 选择
 
@@ -179,7 +186,7 @@ Agent 自动化 = 触发时机 + 任务提示词 + 可选 Agent 引用 + 权限/
 - 未勾选不写任何东西。默认权限白名单仍允许 `POST /notify`，所以 Agent 仍可能主动通知；这是已接受的边界。
 - 详情页的现有通知开关仍可通过 deny 规则真正关闭通知。
 
-## 草案：术语与翻译（未实现）
+## 术语与翻译（已实现）
 
 ### 用户可见名
 
@@ -209,22 +216,23 @@ Agent 自动化 = 触发时机 + 任务提示词 + 可选 Agent 引用 + 权限/
 - 用 Vitest 守卫 + 人工审阅验收。
 - 不做实际运行验证：中文提示词对 Agent 的真实效果仍是未验证风险，后续用少量代表任务补跑。
 
-## 草案：共享 authoring prompt（未实现）
+## 共享 authoring prompt（已实现）
 
-- 新增前端模块（建议 `lib/pipes/authoring-prompt.ts`），保存中文的 Pipe 创建知识：什么是 screenpipe、什么是 Pipe、`pipe.md` 格式、context header、search API、artifacts、通知 API、格式规则。
-- 模块只存“知识”，不存“创建 / 安装 / 启用”动作；各入口自己拼动作尾部。
-- 使用点：新建表单的「交给 AI 完善」、Optimize、Chat 的定时弹窗（`components/chat/schedule-prompt-dialog.tsx`）。
-- 当前状态：`components/settings/pipes-section.tsx` 的 `PIPE_CREATION_PROMPT` 与 `schedule-prompt-dialog.tsx` 的 `PIPE_CONTEXT` 是两份活副本；定时弹窗里还留着一句指向已废弃技能 `screenpipe-pipe-creator` 的注释，收敛时一并删除。没有第三份活副本。
+- `apps/screenpipe-app-tauri/lib/pipes/authoring-prompt.ts` 保存中文的 Pipe 创建知识：什么是 screenpipe、什么是 Pipe、`pipe.md` 格式、context header、search API、connections、artifacts、通知 API、格式规则。
+- 模块只存“知识”，不存“创建 / 安装 / 启用”动作；各入口自己拼动作尾部。`taskAuthoringKnowledge(apiBase)` 不含这三个动作，也不含 CLI 命令。
+- 导出三个组装函数：`buildDraftContext`（交给 AI 完善）、`buildOptimizeContext`（Optimize）、`describeTrigger`（触发配置转中文一句话，两端共用）；围栏按草案内代码块自适应加长。
+- 使用点：新建表单的「交给 AI 完善」、Optimize、Chat 的定时弹窗（`components/chat/schedule-prompt-dialog.tsx`，自己补 install/enable/run 动作尾部）。
+- 旧的 `PIPE_CREATION_PROMPT`（`pipes-section.tsx`）与 `PIPE_CONTEXT`（定时弹窗）已删除；定时弹窗里指向已废弃技能 `screenpipe-pipe-creator` 的注释一并移除。
 
-## 实现切片（未开始）
+## 实现切片（已完成）
 
-一个 feature spec，三个切片，各自独立 worktree；每个 Task 单独 commit，合并进 `Master-2` 用 `--no-ff`。
+一个 feature spec，三个切片，各自独立 worktree；每个 Task 单独 commit，合并进 `Master-2` 用 `--no-ff`。验收证据见 `specs/038-agent-automation-create/acceptance.md`。
 
-| 切片 | 内容 | 主要验收 |
+| 切片 | 内容 | 验收状态 |
 |---|---|---|
-| ① 术语与翻译 | Agent 自动化命名；`PipeConfig.title`；列表 `title ?? name` 与搜索；21 条内置任务中文化；任务面错译与硬编码英文 | 列表显示中文标题；搜索能命中标题与目录名；静态令牌守卫通过；人工审阅记录 |
-| ② 新建表单 | `POST /pipes/create`；始终可见的 `NEW` 模态框；slug 与 `-2/-3` 后缀；显示名/描述/触发时机/Agent/通知五个字段；创建后选中 | 空列表也能新建；中文显示名生成合法 ASCII 标识；冲突自动后缀；直接创建后可立即手动运行 |
-| ③ AI 路径 | 共享中文 authoring 模块；创建路径先停用落盘再跳 Chat；Optimize 前置当前配置并中文化正文 | 跳 Chat 时 `context` 含已确认字段与草案；Agent 用 `raw_content` 写回；用户确认前任务保持停用 |
+| ① 术语与翻译 | Agent 自动化命名；`PipeConfig.title`；列表 `title ?? name` 与搜索；21 条内置任务中文化；任务面错译与硬编码英文 | 已合入；列表/搜索与静态令牌守卫通过；21 条内置任务未实际运行 |
+| ② 新建表单 | `POST /pipes/create`；始终可见的 `NEW` 模态框；slug 与 `-2` 起后缀；显示名/描述/触发时机/Agent/通知五个字段；创建后选中 | 已合入；Browser Mock 与单测通过；真实磁盘写入与 Run now 未验证 |
+| ③ AI 路径 | 共享中文 authoring 模块；创建路径先停用落盘再跳 Chat；Optimize 前置当前配置并中文化正文 | 已合入；单测与 Mock 预填验证通过；真实引擎的 Agent 写回与启用受环境限制，见 `acceptance.md` 未执行项 |
 
 ## 边界与非目标
 
@@ -259,18 +267,16 @@ Agent 自动化 = 触发时机 + 任务提示词 + 可选 Agent 引用 + 权限/
 
 ## 已知缺口
 
-- 当前没有独立的新建表单；`NEW` 只在列表非空时出现，提交详情区创建面板后才跳 Chat，后端没有 `POST /pipes/create`。
-- `PipeConfig` 没有顶层 `title` 字段；内置任务的 `title:` 落进 flatten 的 `config`，列表与搜索都不读它。
-- 内置任务是英文；任务面仍有错译与未包 `ui()` 的硬编码英文。
-- 现有 `builtin_migrations` 的修复文本从当前内置资产切片（英文锚点）；资产翻译后必须改为从旧英文 fixture 取，否则修复链会静默失效。
-- 创建知识有两份活副本，Optimize 是另一份英文正文；定时弹窗的注释指向已废弃技能。
-- 中文内置任务没有实际运行验证；静态守卫只能证明机器令牌未变。
+- 中文内置任务没有实际运行验证；静态守卫只能证明机器令牌未变，中文提示词对 Agent 的真实效果仍是风险。
+- AI 路径的真实引擎验收受限：开发 Web 的 Chat 是 mock，已装应用的引擎版本（2.7.151）没有 `POST /pipes/create`（实测 405）；`raw_content` 写回、离开 Chat 后保持停用、确认后启用与 `load_local_overrides` 核对只完成到单元测试与 Mock 预填层，详见 `acceptance.md`。
+- `chatDefaultAgentId` 的真实绑定只验证到存在性检查与 Mock 预选；未在真实设置下完整走通创建。
+- 新建表单创建的 Browser Mock 任务不跨整页重载持久化（mock 内存态），不代表真实引擎行为。
 - 非可执行 Agent 仍可被选中；不新增创建期拦截，实际执行状态沿用现有运行记录。
 - 未勾选通知不会阻止 Agent 主动通知；这也是有意保留的边界。
 
 ## 验证方式
 
-以下是实现后的目标命令；本轮没有代码改动，尚未执行。
+以下命令已随切片执行，精确输出、时间与未执行原因见 `specs/038-agent-automation-create/acceptance.md`。
 
 ```bash
 cd apps/screenpipe-app-tauri
