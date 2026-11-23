@@ -156,7 +156,8 @@ Screenpipe listens for meaningful OS events instead of polling at a fixed FPS. W
 | Windows native | OCR | Windows | Fallback when accessibility is empty |
 | Tesseract | OCR | Linux | Primary (accessibility support varies) |
 | Whisper | speech-to-text | Local, all platforms | Audio transcription |
-| Deepgram | speech-to-text | Cloud API | Optional cloud audio |
+| Parakeet / Qwen3 ASR | speech-to-text | Local | Alternative local audio transcription |
+| OpenAI-compatible endpoint | speech-to-text | Local or remote, as configured | Optional server you choose and control |
 
 Additional processing: speaker identification, PII redaction, frame deduplication (skips identical frames).
 

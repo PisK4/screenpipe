@@ -120,7 +120,7 @@
             ]
           },
           {
-            "group": "Enterprise guides",
+            "group": "Pilot guides",
             "pages": [
               "enterprise-pilot",
               "enterprise-device-coverage",
@@ -202,10 +202,6 @@
   },
   "navbar": {
     "links": [
-      {
-        "label": "Pricing",
-        "href": "https://screenpi.pe/onboarding"
-      },
       {
         "label": "Discord",
         "href": "https://discord.gg/screenpipe"

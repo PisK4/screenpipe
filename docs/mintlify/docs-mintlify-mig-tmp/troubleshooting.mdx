@@ -13,9 +13,9 @@ icon: "wrench"
 
 | Symptom | First check | Deeper guide |
 | --- | --- | --- |
-| Download asks for payment or a credit card | Compare official app and source-build licensing | [Installation options](/getting-started#free-and-paid-installation-options) |
-| App says free after purchase | Sign out/in with purchase email | [FAQ](/faq) |
-| Cannot find receipt | Account billing area and purchase email | [FAQ](/faq) |
+| App asks for an account, plan, or credit card | No Screenpipe account or subscription is required; connect your own AI provider | [Provider options](/local-or-cloud-ai#provider-options) |
+| AI feature says no provider is configured | Choose an AI agent or connection in Settings | [AI usage and controls](/ai-usage-and-controls) |
+| Cannot find a license or receipt | There is no Screenpipe license or subscription to manage | [FAQ](/faq) |
 | Desktop timeline missing after CLI install | Install desktop app, not only CLI | [Getting started](/getting-started) |
 | App opens but data is empty | `curl http://localhost:3030/health` and wait 1-2 minutes | [API recipes](/api-recipes) |
 | AI tool cannot see Screenpipe | MCP config, Node 18+, app running | [MCP server](/mcp-server) |
@@ -72,17 +72,18 @@ On Wayland, Screenpipe records the screen through the desktop's screen-share por
 - **To choose different screens,** quit Screenpipe, delete `~/.screenpipe/wayland-screencast-restore-token`, and start Screenpipe again. You can also revoke the approval from your desktop's privacy settings.
 - **To check capture,** run `curl http://localhost:3030/health` and confirm `frame_status` is `ok`, or look for `Wayland portal capture started for N monitor(s)` in `~/.screenpipe/screenpipe-app.*.log`.
 
-### Login loop, failed to load user, or wrong account
+### Provider sign-in loop, failed to load account, or wrong account
 
-Try this before reinstalling:
+This applies to accounts you connect for AI access, such as ChatGPT. Screenpipe itself has no account to sign in to. Try this before reinstalling:
 
 1. Quit Screenpipe completely.
-2. Reopen the app and sign out if possible.
-3. Sign back in with the same email used for purchase or trial setup.
-4. Make sure your default browser can open the login callback.
+2. Reopen the app and open the failing provider in Settings.
+3. Sign out of that provider, then sign back in with the account you intend to use.
+4. Make sure your default browser can open the OAuth callback.
 5. Temporarily disable VPN/proxy if the callback never returns.
+6. For API-key providers, verify the key and the provider's billing in that provider's console instead of signing in.
 
-If the app still says free after purchase, include the purchase email and the currently signed-in email when contacting support.
+If the provider still reports the wrong account, remove and re-add the connection. See [provider options](/local-or-cloud-ai#provider-options).
 
 ### Screenpipe is running but not capturing
 
@@ -178,7 +179,7 @@ If you notice gaps in transcription or missing audio segments, the transcription
 1. **Reduce batch size:** settings → recording → audio chunk duration — try lowering from default (30-40s) to 10-15s. Smaller batches process faster and drop less audio
 2. **Switch to faster transcription:** settings → AI models → try `whisper-tiny` or `whisper-base` instead of `whisper-large-v3-turbo` (trades accuracy for speed)
 3. **Disable unused audio devices:** settings → recording → uncheck devices you don't need — recording one device instead of multiple reduces queue pressure
-4. **Use cloud transcription:** switch to **deepgram** or **screenpipe-cloud** for remote processing, which doesn't block your local system
+4. **Use an endpoint you control:** if you have an OpenAI-compatible transcription endpoint, configure it under **Settings → AI models** so processing happens outside the local transcription queue
 5. **Reduce system load:** close heavy apps or run Screenpipe on a machine with better CPU/RAM
 
 If the issue persists, check the app logs for “dropping audio segment” warnings.
@@ -197,7 +198,7 @@ Note: AirPods don't have this issue — Apple uses a proprietary codec.
 - Set your language explicitly in settings (auto-detect is slower and less accurate)
 - Reduce background noise
 - Use a better microphone
-- Try `deepgram` or `screenpipe-cloud` for cloud-based transcription (highest accuracy)
+- If your hardware cannot run the larger local models, use an OpenAI-compatible transcription endpoint you control
 
 ### Record only specific apps (e.g. Teams, Zoom)
 
@@ -231,7 +232,7 @@ If assistant replies vanish when navigating away, **update to the latest version
 
 ### AI model connection fails
 
-1. Identify the selected provider and preset. Check [AI access requirements](/local-or-cloud-ai#screenpipe-plans-and-ai-subscriptions); app licensing, provider subscriptions, and API billing are separate.
+1. Identify the selected provider and preset. Check [provider options](/local-or-cloud-ai#provider-options); each provider has its own subscription, API billing, and rate limits.
 2. For ChatGPT sign-in errors, reconnect that account. For API providers, verify the endpoint, model, key, and provider billing. For Ollama, verify the local server and model.
 3. Run **Run diagnostics** in the AI preset and inspect the failing step. Follow any rate-limit retry interval instead of repeatedly restarting the app.
 4. Once basic chat works, [verify access to a real recording](/mcp-server#verify-a-real-retrieval). For meeting-specific failures, use [meeting recovery](/meeting-recovery).
@@ -271,9 +272,9 @@ Include the log output when asking for help. "the command window flashes" is the
 ### Scheduled task fails with AI errors
 
 - Check your AI provider is configured: settings → AI settings
-- If using Screenpipe cloud: make sure you're signed in
-- If using your own API key: verify it's valid and has credits
-- If using ChatGPT/Claude subscription: try signing out and back in to refresh tokens
+- If using a subscription sign-in such as ChatGPT, make sure that account is still signed in
+- If using your own API key: verify it's valid and the provider account has credit
+- If a subscription token expired, sign out of that provider and back in
 - Check the scheduled task logs for the specific error message
 
 ### Scheduled task can't find screen data
@@ -383,37 +384,38 @@ Screenpipe redacts the values you type into form fields — passwords, card numb
 | Feature | What it does | Where |
 | --- | --- | --- |
 | form-field redaction (default) | Masks passwords, card numbers, and secrets on-device before storing or sending | On by default |
-| Local AI PII removal | Redacts sensitive data before selected AI workflows see it | Settings → privacy → AI PII removal |
-| Privacy filter (enclave mode) | Uses a confidential enclave to redact text for cloud AI | Settings → privacy → privacy filter mode |
+| PII Removal — Basic | Regex pass over captured text; catches emails, phones, SSNs, cards, API keys, private keys, and connection strings | Settings → privacy → PII Removal |
+| PII Removal — Smart (experimental) | Adds an on-device AI worker for names, addresses, and other semantic PII, plus screenshot redaction | Settings → privacy → PII Removal |
 | Ignored windows | Prevents Screenpipe from recording specific apps (password managers, banking) | Settings → recording → ignored windows |
 
-The safest setup: keep the defaults on, enable **AI PII removal**, ignore your password manager window, and use local Ollama or disabled cloud media.
+The safest setup: keep the defaults on, turn on **PII Removal**, ignore your password manager window, and use a local AI provider with cloud media analysis off.
 
 ### Enable local PII redaction
 
 1. Go to **Settings → Privacy**.
-2. Toggle **AI PII removal** on.
-3. Choose a redaction policy: default is `credentials-only` (catches API keys, tokens, SSNs, credit cards). You can also choose `strict` to redact names, emails, and phone numbers.
-4. For image protection: toggle **image PII removal** separately if you want screenshots redacted before image workflows.
-5. Restart Screenpipe if you changed settings.
+2. Turn on **PII Removal**. **Basic** runs a regex pass over captured text on the hot path — instant, deterministic, and no model download.
+3. For semantic PII and screenshots, choose **Smart** (experimental). Under **Apply to**, select **Text**, **Images**, or both. The first Smart run downloads a ~100 MB model.
+4. Under Smart, choose which classes to redact. **Passwords & keys** is always on; ID numbers, names, emails, phones, mailing addresses, links with tokens, dates, and health/financial details are opt-in.
+5. Restart Screenpipe if a setting says a restart is required.
 
-The local model runs on your machine — no data leaves your computer. The first run may be slow as the model loads; subsequent searches are faster.
+Everything runs on your machine — no text or image is sent to a remote redaction service. The first Smart run may be slow while the model loads; later passes are faster.
 
 ### What does PII redaction remove?
 
-- **Credentials-only mode** (default): API keys (OpenAI, Anthropic, Stripe, etc.), SSNs, credit card numbers, tokens, private keys, database connection strings with passwords
-- **Strict mode**: all of above plus names, emails, phone numbers, IP addresses, URLs with credentials
+- **Basic mode:** emails, phone numbers, SSNs, credit cards, JWTs, API keys, private keys, and database connection strings with passwords
+- **Smart mode:** Basic plus the semantic classes you select — names, mailing addresses, ID numbers, and other sensitive context — and PII regions in screenshot frames when **Images** is enabled
 
 It does NOT redact:
 - General text (even if it sounds like it might be sensitive)
 - Partial matches (e.g., an email-like pattern without valid formatting)
 - Structured data in code or config files that isn't in a recognized credential format
+- Audio and meeting transcripts, which are excluded from AI redaction even when synced; Basic pattern filtering remains available for them
 
-### What redaction is automatic vs. Optional
+### What redaction is automatic vs. optional
 
-Form-field values (passwords, card numbers, secrets) are redacted on-device by default, before data is stored or sent, and detected PII is redacted in stored text columns at rest.
+Form-field values (passwords, card numbers, secrets) are redacted on-device by default, before data is stored or sent, and PII is also redacted in stored text columns at rest.
 
-The broader **AI PII removal** and **privacy filter (enclave mode)** options are toggles you enable in settings — turn these on for extra coverage of names, emails, phone numbers, and other categories across AI workflows. Image PII removal for screenshots is also a separate toggle.
+**PII Removal** is the toggle you enable in settings. Basic is a local regex pass; Smart adds the on-device AI worker and image redaction. Turning Smart off returns to Basic rather than removing the regex safety net.
 
 ---
 
