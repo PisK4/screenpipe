@@ -1,0 +1,34 @@
+actual_cwd=/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification
+a1331d045786c303c4f43dbcf0a8fa6515ee6281
+   Compiling screenpipe-sqlite-coordinator v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-sqlite-coordinator)
+   Compiling screenpipe-resource v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-resource)
+   Compiling screenpipe-events v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-events)
+   Compiling screenpipe-vault v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-vault)
+   Compiling screenpipe-core v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-core)
+   Compiling screenpipe-secrets v0.1.0 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-secrets)
+   Compiling screenpipe-connect v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-connect)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 18.41s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running unittests src/lib.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/screenpipe_connect-f75d21385edc53d5)
+
+running 14 tests
+test connections::imap::net_tests::connect_fails_fast_when_server_accepts_but_never_greets ... ok
+test connections::imap::net_tests::mailbox_access_is_read_only ... ok
+test connections::imap::net_tests::mailbox_name_cannot_inject_imap_commands ... ok
+test connections::imap::net_tests::search_query_cannot_inject_imap_commands ... ok
+test connections::imap::net_tests::stalled_fetch_hits_the_deadline_instead_of_hanging ... ok
+test connections::imap::tests::generic_auth_failure_stays_generic ... ok
+test connections::imap::tests::gmail_app_password_error_is_actionable ... ok
+test connections::imap::tests::gmail_auth_failure_mentions_two_step ... ok
+test connections::imap::tests::parses_rfc2047_headers ... ok
+test connections::imap::tests::registered_with_secret_password_and_no_context_leak ... ok
+test connections::imap::tests::search_phrase_drops_line_terminators ... ok
+test connections::imap::tests::search_phrase_escapes_quotes_and_backslashes ... ok
+test connections::imap::tests::search_phrase_is_always_one_balanced_quoted_string ... ok
+test connections::imap::tests::search_phrase_preserves_ordinary_text ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 201 filtered out; finished in 4.13s
+
+
+c113_imap_exit=0
