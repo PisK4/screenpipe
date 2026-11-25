@@ -1,0 +1,44 @@
+{
+  "observed_local": "2026-11-26T03:19:37.964416+08:00",
+  "cwd": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification",
+  "head": "a1331d045786c303c4f43dbcf0a8fa6515ee6281",
+  "read_only": true,
+  "saved_port": "4226",
+  "current_worktree_count": 10,
+  "saved_matches_current": false,
+  "added_since_saved": [
+    "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+refactor-integration",
+    "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification"
+  ],
+  "missing_since_saved": [],
+  "show_stats_exit": 0,
+  "native_test_retried": false,
+  "daemon_start_stop_called": false
+}
+
+command: /opt/homebrew/bin/sccache --show-stats
+Compile requests                      0
+Compile requests executed             0
+Cache hits                            0
+Cache misses                          0
+Cache hits rate                       -
+Cache timeouts                        0
+Cache read errors                     0
+Forced recaches                       0
+Cache write errors                    0
+Cache errors                          0
+Compilations                          0
+Compilation failures                  0
+Non-cacheable compilations            0
+Non-cacheable calls                   0
+Non-compilation calls                 0
+Unsupported compiler calls            0
+Average cache write               0.000 s
+Average compiler                  0.000 s
+Average cache read hit            0.000 s
+Failed distributed compilations       0
+Cache location                  Local disk: "/Users/pis/Library/Caches/Mozilla.sccache"
+Base directories                (none)
+Use direct/preprocessor mode?   yes
+Version (client)                0.19.0
+Max cache size                       10 GiB

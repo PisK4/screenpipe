@@ -5936,17 +5936,21 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "6b3ed4adec27e00cf8b487f5bf51df921af1d2c8",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "35d52dd644e54431e908d3129b9c0f3318cda14f"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "IMAP TLS/LOGIN/只读EXAMINE、搜索注入转义、FETCH/MIME归一与限时清理同owner；凭据持久化和HTTP准入由现有caller拥有",
+        "interface_callers_tests": "主线程全文805行含9unit+5fake-server；Integration注册/test/context、engine三读取路由及C128 watcher生产消费链；044干净a133树14项合成通过",
+        "evidence": [
+          "docs/refactoring/evidence/c113-imap-review.md",
+          "docs/refactoring/evidence/c113-local-checks.log"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "少量读函数隐藏TLS/只读协议/转义/MIME/cleanup复杂度，删除后知识回流route或能力丢失；已有泛型session测试seam，不为805行造转发；保留public session及caller限额代价"
       },
       "slice": {
         "spec": null,
@@ -5955,11 +5959,19 @@
         "dependencies": []
       },
       "implementation": "not-started",
-      "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "behavior_clues": [
+        "C113-B1",
+        "C113-B2",
+        "C113-B3",
+        "C113-B4"
+      ],
+      "invariants": "生产implicit TLS与证书验证、EXAMINE非SELECT、BODY.PEEK/headers不改已读；用户search单quoted string无CRLF新命令；每网络操作deadline与原Result/quiet logout顺序；context不放password；HTTP参数/权限与C128 UID合同不变",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "docs/refactoring/evidence/c113-imap-review.md",
+          "docs/refactoring/evidence/c113-local-checks.log：044干净a133运行9unit+5合成loopback协议=14 passed，exit0；未用真实凭据/provider，不是成功TLS或完整鉴权/PII链验收"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -5967,9 +5979,11 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "搜索结果/完整body/header/MIME/LIST总量与sequence/expunge/UIDVALIDITY边界未全面验证",
+        "每次系统roots/TLS与每操作deadline不等于总请求deadline，真实provider/平台未验收",
+        "public open_session非协议沙箱；Module无PII过滤，完整访问控制/邮件到agent链未验收"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "reviewed+keep，14项窄合成不替代整体验收；保留现有协议owner与行为线索，继续其他pending，不联动关闭C114/R10/C128安全验收"
     },
     {
       "id": "C114",
