@@ -1,6 +1,6 @@
 {
   "format": "一次性建立、持续人工更新的职责账；非行数门禁",
-  "updated": "2026-11-25",
+  "updated": "2026-11-26",
   "research_snapshot": "14b02b63481333ee5e86ba80f3468052b4eec810",
   "implementation_baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
   "scope": {
@@ -11578,7 +11578,9 @@
         "blob": "ed040b067a5071f076905a70786fa50112f7149e",
         "drift": "unchanged",
         "feature_head": "b2711599cfbbdcc69a6e2291426248e0395b7920",
-        "feature_blob": "95b270af24a5365264236345336fe26c8cbbb193"
+        "feature_blob": "95b270af24a5365264236345336fe26c8cbbb193",
+        "integrated_baseline": "09be497d2cb41beea665017f0088b677ca5da096",
+        "integrated_blob": "95b270af24a5365264236345336fe26c8cbbb193"
       },
       "investigation": {
         "status": "reviewed",
@@ -11608,7 +11610,8 @@
         "evidence": [
           "b2711599cfbbdcc69a6e2291426248e0395b7920:specs/041-mcp-client-responsibilities/acceptance.md",
           "b2711599cfbbdcc69a6e2291426248e0395b7920:specs/041-mcp-client-responsibilities/evidence/t003-regression.log",
-          "19文件118条、typecheck/build/verify:pack/原块assert exit0；合成隔离、非真实平台认证"
+          "19文件118条、typecheck/build/verify:pack/原块assert exit0；合成隔离、非真实平台认证",
+          "docs/refactoring/integration-2026-11-26.md：合成集成树0af12dfe实跑通过；Master-2 09be497d2cb41beea665017f0088b677ca5da096 tree一致"
         ]
       },
       "task_commits": [
@@ -11626,14 +11629,20 @@
         }
       ],
       "integration": {
-        "status": "not-integrated",
-        "commit": null
+        "status": "integrated",
+        "commit": "09be497d2cb41beea665017f0088b677ca5da096",
+        "branch": "Master-2",
+        "verified_tree": "d0adf7f9f5c3943da646839293c6db0cb6fe3f74",
+        "evidence": [
+          "docs/refactoring/integration-2026-11-26.md",
+          "Master-2合并后clean；完整tree与隔离实测树一致；不是主checkout依赖/运行验收"
+        ]
       },
       "risks": [
         "真实CLI/keychain/Windows/Linux认证未运行；平台候选仅mock",
-        "B06保留，未push/merge/安装；pack仍依既有规则包含源码，未新增public出口"
+        "B06保留；已本地集成但未push/安装；pack仍依既有规则包含源码"
       ],
-      "next": "本片本地验收完成但未集成；等待另行集成授权，继续其他候选/独立F01，不自动关闭040"
+      "next": "已本地合入Master-2；保留合成验收边界与B06，不重做已通过实现，继续其他候选"
     },
     {
       "id": "R20",
@@ -11849,7 +11858,9 @@
         "blob": "4dbe00802888bba2df35e62360d6b2b6be45a879",
         "drift": "unchanged",
         "feature_head": "5a38e9c2b350b271f7356bcea108903e80b27fb1",
-        "feature_blob": "26eaf25e7918e2f424cd5dddd3f9ccbe158c52be"
+        "feature_blob": "26eaf25e7918e2f424cd5dddd3f9ccbe158c52be",
+        "integrated_baseline": "09be497d2cb41beea665017f0088b677ca5da096",
+        "integrated_blob": "26eaf25e7918e2f424cd5dddd3f9ccbe158c52be"
       },
       "investigation": {
         "status": "reviewed",
@@ -11880,7 +11891,8 @@
         "evidence": [
           "feature/workflow-ui-responsibilities:5a38e9c2b350b271f7356bcea108903e80b27fb1:specs/040-workflow-ui-responsibilities/acceptance.md",
           "T001-T003回归139条、两宿主type/build、Desktop Browser Mock与结构审查通过；042 F01工具对040实际HEAD完成22项editor双基线验收",
-          "R16仍not-integrated；042修复工具在独立分支ff262ad，未把测试工具提交写入040产品"
+          "历史040片内验收时R16/042尚未集成；2026-11-26二者经同一集成树复验后合入Master-2，保留原始片内证据",
+          "docs/refactoring/integration-2026-11-26.md：合成集成树0af12dfe实跑通过；Master-2 09be497d2cb41beea665017f0088b677ca5da096 tree一致"
         ]
       },
       "task_commits": [
@@ -11899,18 +11911,28 @@
         {
           "task": "T004-blocked-checkpoint",
           "commit": "8217f9b0f145b4531078eefe5179f1b5dd48cdc3"
+        },
+        {
+          "task": "T004-passed",
+          "commit": "5a38e9c2b350b271f7356bcea108903e80b27fb1"
         }
       ],
       "integration": {
-        "status": "not-integrated",
-        "commit": null
+        "status": "integrated",
+        "commit": "09be497d2cb41beea665017f0088b677ca5da096",
+        "branch": "Master-2",
+        "verified_tree": "d0adf7f9f5c3943da646839293c6db0cb6fe3f74",
+        "evidence": [
+          "docs/refactoring/integration-2026-11-26.md",
+          "Master-2合并后clean；完整tree与隔离实测树一致；不是主checkout依赖/运行验收"
+        ]
       },
       "risks": [
         "B07未确认，不在结构片修复",
         "042工具未接入CI，未来UI变化需重跑",
-        "本地通过不代表已集成Master-2"
+        "已本地集成不代表用户App已安装更新；主checkout依赖副本需单独刷新后才能运行"
       ],
-      "next": "040本地验收已完成但未集成；保留B07独立线索与042工具未接CI风险，继续其他独立候选"
+      "next": "040与042已本地合入Master-2；保留B07独立线索及工具未接CI风险，继续其他独立候选"
     },
     {
       "id": "C220",
@@ -11971,11 +11993,20 @@
       ],
       "status": "passed",
       "evidence": [
-        "feature/fix-workflow-editor-eval:ff262ad360b8d0c1f98565bf323438f9f79df93d:specs/042-workflow-editor-eval/acceptance.md",
+        "fix/workflow-editor-eval:ff262ad360b8d0c1f98565bf323438f9f79df93d:specs/042-workflow-editor-eval/acceptance.md",
         "最终工具SHA256：eval-workflow-editor.cjs=1432795582a3a8e1bc9f42c46cc912d8ca5077cc80094935f533f2f9ce1d5841；editor-eval-isolation.cjs=d4924e56797805e3f24e974cacfa76c6221ca12b1553b37248ee328c8dd95080",
-        "e720基线1431与040 HEAD 8217f9b0 1432均exit0；22项editor检查、主/legacy/touch异常与网络审计通过；产品/fixture/manifest/lock无差异"
+        "e720基线1431与040 HEAD 8217f9b0 1432均exit0；22项editor检查、主/legacy/touch异常与网络审计通过；产品/fixture/manifest/lock无差异",
+        "docs/refactoring/integration-2026-11-26.md：最终集成树22项editor与隔离2项重跑exit0，Master-2已合入"
       ],
-      "next": "工具修复已完成但未集成；040:T004仍需在040 worktree独立记录其余必需验收，不能把F01通过自动写成R16通过；工具未接入CI，未来UI变化需重跑"
+      "next": "040:T004已独立完成并于2026-11-26随042工具合入Master-2；保留原test:editor caller、更新其同路径工具内容，无需改package.json；工具未接CI，未来UI变化需重跑",
+      "integration": {
+        "status": "integrated",
+        "commit": "09be497d2cb41beea665017f0088b677ca5da096",
+        "branch": "Master-2",
+        "evidence": [
+          "docs/refactoring/integration-2026-11-26.md"
+        ]
+      }
     }
   ]
 }

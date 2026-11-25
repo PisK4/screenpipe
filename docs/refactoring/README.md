@@ -3,14 +3,16 @@
 
 # 全仓职责重构总控
 
-最近核对：2026-11-25。**整轮进行中；240个是候选不是待拆文件。040、041本地验收通过但均未集成；042/F01测试工具切片已通过但未集成。**
+最近核对：2026-11-26。**整轮进行中；240个是候选不是待拆文件。039研究及040、041、042首批切片经隔离集成复验后已本地合入Master-2；043仍blocked，217 pending/6 investigating未关闭。**
+
+首批主分支合并：`09be497d2cb41beea665017f0088b677ca5da096`。完整Git tree与已验收集成提交`d0adf7f9f5c3943da646839293c6db0cb6fe3f74`一致，合并后Master-2 clean。[实际集成验收](./integration-2026-11-26.md)记录139项App、118项MCP、22项editor、两宿主type/build及固定研究复验。运行位置是独立集成worktree，**不是主checkout运行验收**；主checkout的file:依赖副本未刷新，未来运行前需按需刷新，用户App没有因合并而安装更新。
 
 ## 事实与授权
 
 - 不可改写的研究：`14b02b63481333ee5e86ba80f3468052b4eec810:specs/039-large-file-navigation/`。其研究代码基线为 `c8f42f664c8faf112195da96a0ffc2f297475315`，不修改 039，不将研究中的 not-run 当作本轮验证。
-- 本轮初始化代码基线：本地 `Master-2` 的 `e7203685b6f933116be7a5f9f825b653c775f163`。039 文档未集成到该分支；产品代码不依赖取得这些文档。
+- 本轮初始化代码基线：本地 `Master-2` 的 `e7203685b6f933116be7a5f9f825b653c775f163`，保留该历史时点；039文档已于2026-11-26随首批集成进入Master-2，不改变研究基线。
 - 总控分支：`feature/refactor-control`；worktree：`.claude/worktrees/feature+refactor-control`。本目录独立于历史研究，承担持续状态与交接。
-- 已授权普通行为保持的结构重构、调查、合成测试和逐 Task 本地 commit。不 push、不发布、不安装、不集成 `Master-2`、不删除 worktree；这些操作另获明确授权。
+- 已授权普通行为保持的结构重构、调查、合成测试和逐Task本地commit。用户于2026-11-26明确追加完整验收后本地合入主分支的授权，目标为仓库约定的`Master-2`，以`--no-ff`保留切片边界。仍不push、不发布、不安装、不删除worktree。
 - 不读取真实录制或凭据，不启动真实采集，不调用付费模型或外部业务，不更改 OS 授权。SQLite 单 writer；采集、用户暂停/过滤、PII 和完整性保护合同不变。
 - 不按行数或文件数定目标，不造 shallow module、通用统计框架或行数门禁；新增源码注释中文。不搬历史实现覆盖当前修复。
 
@@ -44,19 +46,19 @@
 | G07 | App 前端设置、timeline、chat、其余 UI | 按实际调用群分批；不因首片方便而让全部工作集中在 UI |
 | G08 | Windows overlay、维护脚本及剩余交叉项 | 使用目标平台验证；不能把平台验证缺口写成保持原样 |
 
-每个批次完成后更新逐项结论，先继续可执行独立项；依赖某未集成切片时明确记录依赖，不私自 cherry-pick 或集成。
+每个批次完成后更新逐项结论，先继续可执行独立项；依赖某未集成切片时明确记录依赖，在本地集成授权内按切片验收并保留no-ff边界，不跨片夹带改动。
 
 ## 当前活动切片
 
 | 规格 | 候选 | 分支 / worktree | 调查 | 实施 | 验收 | 集成 |
 |---|---|---|---|---|---|---|
 | 043-atomic-text-writer | C125 | `feature/atomic-text-writer` / `.claude/worktrees/feature+atomic-text-writer` | reviewed；基线caller/合同已清点 | implemented；T001=`ece0d52848a3504a5c8ab44b6459ddc5295ada4f`；T002=`9203184b2cea5666fc70f3e1c344e83ba254d500` blocked检查点；诊断/日志说明=`857b55397cfd755da30bb3e164c79350a02db99f` | **blocked：core 11/11、memory 32/32、engine 4/4+14/14、connect 2/2通过；官方native sccache前置拒绝，App caller未验收** | not-integrated |
-| 040-workflow-ui-responsibilities | R16 | `feature/workflow-ui-responsibilities` / `.claude/worktrees/feature+workflow-ui-responsibilities` | reviewed；当前实现/caller/合同已重核 | implemented，T001–004各自提交 | **passed，本地合成验收；042补齐完整editor** | not-integrated |
-| 041-mcp-client-responsibilities | R15 | `feature/mcp-client-responsibilities` / `.claude/worktrees/feature+mcp-client-responsibilities` | reviewed；当前完整实现与caller重核 | implemented，T001–003逐项提交 | **passed，本地合成验收** | not-integrated |
+| 040-workflow-ui-responsibilities | R16 | `feature/workflow-ui-responsibilities` / `.claude/worktrees/feature+workflow-ui-responsibilities` | reviewed；当前实现/caller/合同已重核 | implemented，T001–004各自提交 | **passed，本地合成验收；集成树139项及22项editor重跑** | integrated：`Master-2@09be497d2` |
+| 041-mcp-client-responsibilities | R15 | `feature/mcp-client-responsibilities` / `.claude/worktrees/feature+mcp-client-responsibilities` | reviewed；当前完整实现与caller重核 | implemented，T001–003逐项提交 | **passed，本地合成验收；集成树118项及pack重跑** | integrated：`Master-2@09be497d2` |
 
 040 从 `e7203685b6f933116be7a5f9f825b653c775f163` 创建；产品HEAD为 `35e4c013ac92f9ae76577b86e18db4264eaf1676`，最终验收提交为 `5a38e9c2b350b271f7356bcea108903e80b27fb1`。shell/detail/profile真实Implementation已移动，旧导出、同一context/导航表、controller/React位置/错误/资源逐字保留；B07不修。T001=`29f29292565f2944a04ab31255cc17ca684fdfec`、T002=`4c654c28949cfb6fdf79031b25498a3e8bfce8b6`、T003=`35e4c013ac92f9ae76577b86e18db4264eaf1676`。
 
-最终15文件139条及两宿主type/build exit0，双宿主专项导航/草稿/窄屏/skill预览实际通过；此前旧Web editor eval首个 `article/Open map` 定位失败，其后完整场景not-run。042/F01已在独立fix worktree更新测试工具：同一工具对e720基线和040实际HEAD各运行22项editor检查，主/legacy/touch context的异常与网络审计均通过。040本地验收因此完成，但仍未集成；040 worktree自身的 `test:editor` 仍指向旧脚本，042工具正式进入040前不得删除或替换旧脚本。B07不修，详见上述feature分支的 acceptance 与042证据。
+最终15文件139条及两宿主type/build exit0，双宿主专项导航/草稿/窄屏/skill预览实际通过；此前旧Web editor eval首个 `article/Open map` 定位失败，其后完整场景not-run。042/F01已在独立fix worktree更新测试工具：同一工具对e720基线和040实际HEAD各运行22项editor检查，主/legacy/touch context的异常与网络审计均通过。2026-11-26又在合成集成树完成139条App、两宿主type/build、22项editor及Browser Mock交互后，与040一起合入Master-2。原040 worktree指针与旧工具文件没有自动改变，主分支已取得042同路径工具内容；原`test:editor` caller无需改动。B07不修，详见片内历史acceptance与本次集成记录。
 
 041基线同为`e7203685b6f933116be7a5f9f825b653c775f163`；feature HEAD=`b2711599cfbbdcc69a6e2291426248e0395b7920`。T001=`fa47ddb35ea55dae39badd077ac3fe1272b238a3`（先证明CJS preload再跑缺key），T002=`6616d5688df39334e6327735c58d4846733ab92c`（完整client owner），T003=`b2711599cfbbdcc69a6e2291426248e0395b7920`（实际built CLI/HTTP/包验收）。19文件118条、typecheck/build/verify:pack和固定基线原块assert exit0；32工具顺序/3resources/错误envelope/并发ID/keyless memo实测通过。只用合成temp HOME/key/loopback，未运行真实CLI认证、引擎、采集、模型或安装。详见该分支`specs/041-mcp-client-responsibilities/acceptance.md`；本地passed不是集成完成。
 
@@ -86,10 +88,10 @@ git diff --name-status -M c8f42f664c8faf112195da96a0ffc2f297475315 Master-2
 
 ### 下一步（压缩后直接从这里恢复）
 
-1. 040、041和042均为本地验收通过但未集成；不执行未经授权的merge/push/install。040仍保留旧 `test:editor` 直到042工具获得正式集成路径；未来UI变化需重跑042工具。
-2. 继续全仓主线：R06 与语义解析六候选 C209–C214 的只读报告均已返回，先完成主线程承重证据复核并落账（R06后接六semantic）；未复核前不改reviewed。之后再从剩余pending项选择不依赖043原生sccache的职责项，核对当前源码、caller、测试、Depth/Locality/deletion test；不能以历史blob或窄测通过替代调查。
+1. 039研究、040、041、042已在`Master-2@09be497d2`本地集成；首批实际检查见集成记录。不push/install/delete worktree。继续未来UI变化时重跑042工具；不要把合并当用户App已更新。
+2. 继续全仓主线：R06与语义解析六候选C209–C214的历史只读报告不是终审，先完成主线程承重证据复核并落账（R06后接六semantic）；未复核前不改reviewed。之后继续不依赖043原生sccache的pending职责项，核对当前源码、caller、测试、Depth/Locality/deletion test；不能以历史blob或窄测通过替代调查。
 3. R01已reviewed+keep，保留运行/恢复深owner；[证据](./evidence/r01-pipes-review.md)说明纯规则seam和未执行项。C125详情见活动表与043 acceptance，保留T002原生验收blocked；不把writer结构移动说成slice passed。
-4. 每个新切片从当时最新本地Master-2独立worktree开始；逐Task立即本地提交；总控状态单独提交，不合Master-2。
+4. 每个新切片从当时最新本地Master-2独立worktree开始；逐Task立即本地提交；总控状态单独提交，在授权内通过有界验收后本地no-ff集成。
 5. 四项DB与补齐证据后的R17/C094仍是reviewed+keep、acceptance not-run；不要把静态结构结论当功能passed。
 
-遗漏与剩余风险：240项大多数仍待职责调查；040、041、042本地通过但未集成；042 editor工具未接CI，未来UI变化需重跑；040 worktree原 `test:editor` 仍未替换。无集成授权，不得以本地提交代替Master-2交付。
+遗漏与剩余风险：240项大多数仍待职责调查，实际217 pending/6 investigating/17 reviewed；候选集成2项、其余238项未标集成（keep不代表运行验收）。043必需native验收仍blocked；042 editor工具未接CI。首批集成不代表整轮完成，用户实际App未安装更新。
