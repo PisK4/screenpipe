@@ -254,3 +254,65 @@ fn identity_alone_never_emits_semantics() {
         );
     }
 }
+
+#[test]
+fn dedicated_reading_surfaces_keep_their_manifest_and_never_enter_families() {
+    use screenpipe_semantic::{
+        AccessibilityAttribute, AppVersionRequirement, ParserManifest, ParserScope, SemanticKind,
+    };
+
+    let registry = builtin_parser_registry().unwrap();
+    let tree = SemanticTreeBuilder::new(TreeBudget::default()).finish();
+    for id in ["github", "gitlab", "hackernews", "wikipedia"] {
+        let profile = builtin_app_profiles().iter().find(|p| p.id == id).unwrap();
+        let parser_id = format!("app.{id}.web_content");
+        let manifest = ParserManifest {
+            id: parser_id.clone(),
+            parser_version: "1".into(),
+            schema_version: 1,
+            scope: ParserScope::App,
+            platforms: vec![Platform::Macos, Platform::Windows, Platform::Linux],
+            app_ids: vec![],
+            executables: vec![],
+            url_patterns: profile.url_patterns.iter().map(|s| (*s).into()).collect(),
+            required_attributes: vec![
+                AccessibilityAttribute::Title,
+                AccessibilityAttribute::Description,
+                AccessibilityAttribute::Value,
+                AccessibilityAttribute::Children,
+                AccessibilityAttribute::DomIdentifier,
+                AccessibilityAttribute::DomClasses,
+            ],
+            app_version: AppVersionRequirement::Any,
+            supported_kinds: vec![
+                SemanticKind::Conversation,
+                SemanticKind::Message,
+                SemanticKind::Document,
+            ],
+            priority: 120,
+        };
+        assert_eq!(registry.parser(&parser_id).unwrap().manifest(), &manifest);
+        for platform in [Platform::Macos, Platform::Windows, Platform::Linux] {
+            let app = AppIdentity { platform, ..identity_for(profile) };
+            let candidates: Vec<_> = registry.matching(&app).map(|p| p.manifest().id.as_str()).collect();
+            assert_eq!(candidates, [parser_id.as_str()]);
+            assert_eq!(registry.capture_plan(&app).unwrap(), manifest.capture_plan());
+            let result = registry.parse(
+                &ParseContext {
+                    frame_id: 1,
+                    captured_at_unix_ms: 2,
+                    utc_offset_minutes: None,
+                    locale_hint: None,
+                    app: &app,
+                    input_content_hash: 3,
+                },
+                &tree,
+                OutputBudget::default(),
+            );
+            assert_eq!(result.attempts, 1);
+            assert!(result.failures.is_empty());
+            assert_eq!(result.selected_parser_id, None);
+            assert_eq!(result.outcome, ValidatedParseOutcome::NotHandled);
+        }
+    }
+}
