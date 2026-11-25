@@ -1,0 +1,14 @@
+✔ 隔离只接受显式本地preview，拒绝真实引擎与外部地址 (1.202875ms)
+PASS two contexts; 6 HTTP + 6 WS blocked; forbidden target requests=0; page exception detected
+✔ 真实浏览器HTTP/WS跨源零请求，全部context受限且异常可检出 (1049.377833ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1240.449083
+$ tsc --noEmit
+1432795582a3a8e1bc9f42c46cc912d8ca5077cc80094935f533f2f9ce1d5841  scripts/eval-workflow-editor.cjs
+d4924e56797805e3f24e974cacfa76c6221ca12b1553b37248ee328c8dd95080  scripts/editor-eval-isolation.cjs
