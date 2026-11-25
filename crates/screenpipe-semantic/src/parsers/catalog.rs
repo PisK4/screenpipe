@@ -9,6 +9,8 @@ use crate::{
 use regex::RegexSet;
 use std::sync::LazyLock;
 
+pub(super) const READING_SURFACE_IDS: &[&str] = &["github", "gitlab", "hackernews", "wikipedia"];
+
 // Use the same anchored patterns as registry routing. URL marker substrings
 // are only a cheap prefilter, never proof of an app's origin or document path.
 static PROFILE_URL_PATTERNS: LazyLock<Vec<RegexSet>> = LazyLock::new(|| {
@@ -737,7 +739,7 @@ pub(crate) fn profiles_for_family(
         // These reading surfaces have dedicated contracts. In particular, a
         // Markdown draft must not fall through to the document/editor family.
         .filter(move |profile| {
-            profile.families.contains(&family) && !super::web_content::IDS.contains(&profile.id)
+            profile.families.contains(&family) && !READING_SURFACE_IDS.contains(&profile.id)
         })
 }
 
@@ -750,7 +752,7 @@ pub(crate) fn profile_for(
         .enumerate()
         .find(|(index, profile)| {
             profile.families.contains(&family)
-                && !super::web_content::IDS.contains(&profile.id)
+                && !READING_SURFACE_IDS.contains(&profile.id)
                 && profile.matches(app, *index)
         })
         .map(|(_, profile)| profile)

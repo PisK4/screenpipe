@@ -23,7 +23,7 @@ use crate::{ParserRegistry, RegistryError};
 use native_macos::native_macos_parsers;
 
 pub fn register_builtin_parsers(registry: &mut ParserRegistry) -> Result<(), RegistryError> {
-    for &app in web_content::IDS {
+    for &app in catalog::READING_SURFACE_IDS {
         registry.register(Box::new(web_content::WebContentParser::new(app)))?;
     }
     registry.register(Box::new(ChatGptParser::new()))?;

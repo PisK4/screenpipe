@@ -1,0 +1,21 @@
+   Compiling screenpipe-events v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-events)
+   Compiling screenpipe-resource v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-resource)
+   Compiling screenpipe-fs v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-fs)
+   Compiling screenpipe-cpu-features v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-cpu-features)
+   Compiling screenpipe-semantic v0.1.0 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-semantic)
+   Compiling screenpipe-core v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.71s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running tests/builtin_catalog.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/builtin_catalog-9f3ef39c032a18a0)
+
+running 6 tests
+test catalog_exactly_matches_all_60_targets ... ok
+test dedicated_reading_surfaces_keep_their_manifest_and_never_enter_families ... ok
+test every_profile_has_identity_family_and_bounded_registry_coverage ... ok
+test identity_alone_never_emits_semantics ... ok
+test web_variants_match_their_url_without_native_identity ... ok
+test windows_desktop_executables_select_a_parser ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+

@@ -10,7 +10,6 @@ use crate::{
 use sha2::{Digest, Sha256};
 use std::collections::HashSet;
 
-pub(super) const IDS: &[&str] = &["github", "gitlab", "hackernews", "wikipedia"];
 const BODY_BUDGET: usize = 32 * 1024;
 const MAX_POSTS: usize = 64;
 
