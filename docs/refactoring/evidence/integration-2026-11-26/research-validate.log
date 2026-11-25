@@ -1,0 +1,30 @@
+{
+  "baseline": "c8f42f664c8faf112195da96a0ffc2f297475315",
+  "execution_base": "e7203685b6f933116be7a5f9f825b653c775f163",
+  "result": "passed",
+  "inventory_sha256": "8bb3a678f4fc1e1184393b9f62c61105ea443dd8126ac3b6919e87bd8ca77fa2",
+  "independent_source_paths_and_line_counts": 3507,
+  "tracked": 6988,
+  "classification_probes": 16,
+  "excluded_shebang_audit": 3481,
+  "excluded_executables": [
+    "apps/screenpipe-app-tauri/src-tauri/.gitignore",
+    "apps/screenpipe-app-tauri/src-tauri/ui_monitor-aarch64-apple-darwin",
+    "apps/screenpipe-app-tauri/src-tauri/ui_monitor-x86_64-apple-darwin"
+  ],
+  "production_candidates": 240,
+  "independent_tests": 1301,
+  "independent_test_lines": 305983,
+  "large_tests": 55,
+  "nul_history_commits": 200,
+  "nul_history_paths": 1162,
+  "deep_entries": 20,
+  "pending_candidates": 220,
+  "source_reference_tokens": 389,
+  "replayed_symbol_queries": 20,
+  "symbols": 59,
+  "symbol_hits": 1222,
+  "relative_links": 40,
+  "markdown_table_rows": 4585,
+  "scope": "仅039规格目录；无产品变更、HTML或用户数据；产品检查未运行"
+}

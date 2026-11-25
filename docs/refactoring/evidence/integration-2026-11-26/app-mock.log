@@ -1,0 +1,158 @@
+$ bun scripts/dev-web.ts mock
+[web dev] mock Tauri + mock engine (ready)
+[web dev] open http://127.0.0.1:1452/home
+   ▲ Next.js 15.5.21
+   - Local:        http://127.0.0.1:1452
+   - Network:      http://127.0.0.1:1452
+
+ ✓ Starting...
+ ✓ Ready in 1907ms
+ ○ Compiling /home ...
+
+warn - The class `duration-[250ms]` is ambiguous and matches multiple utilities.
+warn - If this is content and not a class, replace it with `duration-&lsqb;250ms&rsqb;` to silence this warning.
+ ⚠ ./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+./node_modules/@screenpipe/workflows-ui/src/index.ts
+./components/workflows/integrated-workflows.tsx
+./app/(main)/home/page.tsx
+
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+./node_modules/@screenpipe/workflows-ui/src/index.ts
+./components/workflows/integrated-workflows.tsx
+./app/(main)/home/page.tsx
+
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+./node_modules/@screenpipe/workflows-ui/src/index.ts
+./components/workflows/integrated-workflows.tsx
+./app/(main)/home/page.tsx
+
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+./node_modules/@screenpipe/workflows-ui/src/index.ts
+./components/workflows/integrated-workflows.tsx
+./app/(main)/home/page.tsx
+ GET /home?mode=workflows&mockLocale=en 200 in 14445ms
+ ⚠ ./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+./node_modules/@screenpipe/workflows-ui/src/index.ts
+./components/workflows/integrated-workflows.tsx
+./app/(main)/home/page.tsx
+
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+./node_modules/@screenpipe/workflows-ui/src/index.ts
+./components/workflows/integrated-workflows.tsx
+./app/(main)/home/page.tsx
+
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+./node_modules/@screenpipe/workflows-ui/src/index.ts
+./components/workflows/integrated-workflows.tsx
+./app/(main)/home/page.tsx
+
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+./node_modules/@screenpipe/workflows-ui/src/index.ts
+./components/workflows/integrated-workflows.tsx
+./app/(main)/home/page.tsx
+ ⚠ ./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+./node_modules/@screenpipe/workflows-ui/src/index.ts
+./components/workflows/integrated-workflows.tsx
+./app/(main)/home/page.tsx
+
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+./node_modules/@screenpipe/workflows-ui/src/index.ts
+./components/workflows/integrated-workflows.tsx
+./app/(main)/home/page.tsx
+
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+./node_modules/@screenpipe/workflows-ui/src/index.ts
+./components/workflows/integrated-workflows.tsx
+./app/(main)/home/page.tsx
+
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+./node_modules/@screenpipe/workflows-ui/src/index.ts
+./components/workflows/integrated-workflows.tsx
+./app/(main)/home/page.tsx
+ ⚠ ./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+./node_modules/@screenpipe/workflows-ui/src/index.ts
+./components/workflows/integrated-workflows.tsx
+./app/(main)/home/page.tsx
+
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+./node_modules/@screenpipe/workflows-ui/src/index.ts
+./components/workflows/integrated-workflows.tsx
+./app/(main)/home/page.tsx
+
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+./node_modules/@screenpipe/workflows-ui/src/index.ts
+./components/workflows/integrated-workflows.tsx
+./app/(main)/home/page.tsx
+
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+./node_modules/@screenpipe/workflows-ui/src/index.ts
+./components/workflows/integrated-workflows.tsx
+./app/(main)/home/page.tsx
+ GET /favicon.ico 200 in 2333ms
+
+[killed]
+[?25h

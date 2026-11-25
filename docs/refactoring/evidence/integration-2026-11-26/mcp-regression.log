@@ -1,0 +1,59 @@
+$ vitest run src/client.test.ts src/client-transport.test.ts src/discovery-isolation.test.ts src/stdio-startup.test.ts src/stdio-lifecycle.test.ts src/api-base.test.ts src/request-context.test.ts src/qualified-value.test.ts src/screen-search.test.ts src/workflow-transport.test.ts src/chat-search-transport.test.ts src/http-server.test.ts src/http-origin.test.ts src/search-result.test.ts src/activity-summary-tool.test.ts src/pack-contents.test.ts src/self-contained-pack.test.ts src/bundled-skills-transport.test.ts src/installers.test.ts
+
+[1m[46m RUN [49m[22m [36mv4.0.18 [39m[90m/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+refactor-integration/packages/screenpipe-mcp[39m
+
+[90mstdout[2m | src/stdio-startup.test.ts[2m > [22m[2mstdio startup handshake[2m > [22m[2mcompletes initialize with the API key present (fast env path)
+[22m[39mstartup env-key path=present initialize=46ms discoveries=0
+
+[90mstdout[2m | src/stdio-startup.test.ts[2m > [22m[2mstdio startup handshake[2m > [22m[2mreports this tree's package version over the wire (SCR-352)
+[22m[39mstartup env-key path=present initialize=45ms discoveries=0
+
+[90mstdout[2m | src/stdio-startup.test.ts[2m > [22m[2mstdio startup handshake[2m > [22m[2mcompletes initialize with the API key MISSING (discovery must not block attach)
+[22m[39mstartup missing-key path=present initialize=47ms discoveries=1
+
+[90mstdout[2m | src/stdio-startup.test.ts[2m > [22m[2mstdio startup handshake[2m > [22m[2mcompletes initialize with no PATH (missing Node/npx launcher env)
+[22m[39mstartup missing-key path=absent initialize=44ms discoveries=1
+
+ [32m✓[39m src/stdio-startup.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 416[2mms[22m[39m
+$ bun scripts/build-installers.mjs
+$ bun scripts/build.mjs
+dist/cli.js 733340 bytes
+dist/http-server.js 637203 bytes
+dist/index.js 683250 bytes
+Manifest schema validation passes!
+
+Icon validation warnings:
+
+  - Icon validation passed. Recommended size is 512×512 pixels for best display in Claude Desktop.
+Installers written to /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+refactor-integration/packages/screenpipe-mcp/installers
+ [32m✓[39m src/installers.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 278[2mms[22m[39m
+[90mstdout[2m | src/client-transport.test.ts[2m > [22m[2m缺key完全miss后并发请求无认证头且发现结果只memo一次
+[22m[39mkeyless built transport: one discovery ladder, 8 synthetic execFile attempts, one synthetic PATH fallback
+
+ [32m✓[39m src/client-transport.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 284[2mms[22m[39m
+ [32m✓[39m src/stdio-lifecycle.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 193[2mms[22m[39m
+ [32m✓[39m src/bundled-skills-transport.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 165[2mms[22m[39m
+ [32m✓[39m src/chat-search-transport.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 158[2mms[22m[39m
+$ bun scripts/build.mjs
+dist/cli.js 733340 bytes
+dist/http-server.js 637203 bytes
+dist/index.js 683250 bytes
+ [32m✓[39m src/self-contained-pack.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 152[2mms[22m[39m
+ [32m✓[39m src/workflow-transport.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 123[2mms[22m[39m
+ [32m✓[39m src/screen-search.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 124[2mms[22m[39m
+ [32m✓[39m src/http-server.test.ts [2m([22m[2m31 tests[22m[2m)[22m[32m 76[2mms[22m[39m
+ [32m✓[39m src/discovery-isolation.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 28[2mms[22m[39m
+ [32m✓[39m src/http-origin.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m src/client.test.ts [2m([22m[2m23 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m src/activity-summary-tool.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m src/pack-contents.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 2[2mms[22m[39m
+ [32m✓[39m src/qualified-value.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 1[2mms[22m[39m
+ [32m✓[39m src/request-context.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 2[2mms[22m[39m
+ [32m✓[39m src/search-result.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 1[2mms[22m[39m
+ [32m✓[39m src/api-base.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 1[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m19 passed[39m[22m[90m (19)[39m
+[2m      Tests [22m [1m[32m118 passed[39m[22m[90m (118)[39m
+[2m   Start at [22m 01:28:50
+[2m   Duration [22m 3.71s[2m (transform 117ms, setup 0ms, import 652ms, tests 2.05s, environment 1ms)[22m
+

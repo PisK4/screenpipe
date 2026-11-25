@@ -1,0 +1,35 @@
+$ bun scripts/gen-skill-content.js && bun scripts/pre_build.js
+[gen-skill-content] wrote apps/screenpipe-app-tauri/lib/generated/screenpipe-skills.ts from crates/screenpipe-core/assets/skills/*/SKILL.md
+cwd /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+refactor-integration/apps/screenpipe-app-tauri/src-tauri
+restoring native dependency from cache: ffmpeg-macos-aarch64-osxexperts-7
+restoring native dependency from cache: ffprobe-macos-aarch64-osxexperts-7.1
+restoring native dependency from cache: ffmpeg-macos-x86_64-osxexperts-8.0
+restoring native dependency from cache: ffprobe-macos-x86_64-osxexperts-7.1
+restoring native dependency from cache: mlx-metallib-macos-aarch64-v0.2.0
+mlx.metallib resource and runtime link ready at /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+refactor-integration/apps/screenpipe-app-tauri/.macos-sidecars
+FFMPEG and FFPROBE checks completed
+Moved and renamed ffmpeg binary for externalBin
+verifying macOS sidecars are self-contained...
+  ok: ffmpeg-aarch64-apple-darwin (arm64)
+  ok: ffmpeg-x86_64-apple-darwin (x86_64)
+  ok: ffprobe-aarch64-apple-darwin (arm64)
+  ok: ffprobe-x86_64-apple-darwin (x86_64)
+  ok: mlx.metallib-aarch64-apple-darwin (88 MB metallib)
+  ok: ui_monitor-aarch64-apple-darwin (arm64)
+  ok: ui_monitor-x86_64-apple-darwin (x86_64)
+running aarch64 sidecars in a brew-less sandbox...
+582 | 			console.warn(`  WARN: ${bin} sandbox verify timed out after 30s — skipping (likely a tooling issue, not a sidecar regression)`);
+583 | 			continue;
+584 | 		}
+585 | 		if (exitCode !== 0) {
+586 | 			const stderr = await new Response(proc.stderr).text();
+587 | 			throw new Error(
+                   ^
+error: sidecar ffmpeg-aarch64-apple-darwin fails to launch without /opt/homebrew, /usr/local/Cellar, /opt/local:
+sandbox-exec: sandbox_apply: Operation not permitted
+
+this is the v2.4.243 crash class — see commit 9a68ae9de.
+      at verifyMacosSidecarsRun (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+refactor-integration/apps/screenpipe-app-tauri/scripts/pre_build.js:587:14)
+
+Bun v1.4.4 (macOS arm64)
+error: script "prebuild" exited with code 1

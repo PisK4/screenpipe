@@ -1,0 +1,17 @@
+bun install v1.4.4 (38afee6c8)
+Resolving dependencies
+Resolved, downloaded and extracted [1]
+
++ @screenpipe/workflows-ui@../../packages/workflows-ui
+
+1 package installed [300.00ms]
+bun install v1.4.4 (38afee6c8)
+
++ @screenpipe/workflows-ui@../../packages/workflows-ui
+
+1 package installed [51.00ms]
+bun install v1.4.4 (38afee6c8)
+
+Checked 202 installs across 252 packages (no changes) [25.00ms]
+
+[exited with code 0]
