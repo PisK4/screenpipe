@@ -1,0 +1,21 @@
+✔ 隔离只接受显式本地preview，拒绝真实引擎与外部地址 (0.898125ms)
+PASS two contexts; 6 HTTP + 6 WS blocked; forbidden target requests=0; page exception detected
+✔ 真实浏览器HTTP/WS跨源零请求，全部context受限且异常可检出 (1030.788291ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1249.568875
+$ tsc --noEmit
+cd788e6e6306800279df42ba4a17ff2ead91446bf1a78769f372a74a223cc045  scripts/eval-workflow-editor.cjs
+d4924e56797805e3f24e974cacfa76c6221ca12b1553b37248ee328c8dd95080  scripts/editor-eval-isolation.cjs
+892d302bd852dfa2fe40264bf35e32a00855e4d6
+apps/screenpipe-workflows-web/scripts/eval-workflow-editor.cjs
+specs/042-workflow-editor-eval/contracts/editor-checks.md
+specs/042-workflow-editor-eval/plan.md
+specs/042-workflow-editor-eval/research.md
+specs/042-workflow-editor-eval/spec.md
+specs/042-workflow-editor-eval/tasks.md

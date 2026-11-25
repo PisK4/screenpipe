@@ -1,0 +1,13 @@
+$ vitest run src/client-transport.test.ts
+
+ RUN  v4.0.18 /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+mcp-client-responsibilities/packages/screenpipe-mcp
+
+stdout | src/client-transport.test.ts > 缺key完全miss后并发请求无认证头且发现结果只memo一次
+keyless built transport: one discovery ladder, 8 synthetic execFile attempts, one synthetic PATH fallback
+
+ ✓ src/client-transport.test.ts (3 tests) 280ms
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  19:33:38
+   Duration  360ms (transform 14ms, setup 0ms, import 27ms, tests 280ms, environment 0ms)

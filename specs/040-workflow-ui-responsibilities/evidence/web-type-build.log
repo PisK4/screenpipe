@@ -1,0 +1,66 @@
+$ tsc --noEmit
+$ bun scripts/build.js
+   ▲ Next.js 15.5.21
+
+   Creating an optimized production build ...
+ ⚠ Compiled with warnings in 6.5s
+
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+./node_modules/@screenpipe/workflows-ui/src/index.ts
+./app/workflows-client.tsx
+
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+./node_modules/@screenpipe/workflows-ui/src/index.ts
+./app/workflows-client.tsx
+
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+./node_modules/@screenpipe/workflows-ui/src/index.ts
+./app/workflows-client.tsx
+
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+./node_modules/@screenpipe/workflows-ui/src/index.ts
+./app/workflows-client.tsx
+
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/6) ...
+   Generating static pages (1/6) 
+   Generating static pages (2/6) 
+   Generating static pages (4/6) 
+ ✓ Generating static pages (6/6)
+   Finalizing page optimization ...
+   Collecting build traces ...
+   Exporting (0/2) ...
+ ✓ Exporting (2/2)
+
+Route (app)                                 Size  First Load JS
+┌ ○ /                                    1.28 kB         506 kB
+├ ○ /_not-found                            994 B         104 kB
+├ ○ /enterprise-preview                    528 B         515 kB
+└ ○ /preview                             1.49 kB         516 kB
++ First Load JS shared by all             103 kB
+  ├ chunks/255-35e08553c359d5d6.js       46.4 kB
+  ├ chunks/4bd1b696-c023c6e3521b1417.js  54.2 kB
+  └ other shared chunks (total)          2.05 kB
+
+
+○  (Static)  prerendered as static content
+
+
+[exited with code 0]

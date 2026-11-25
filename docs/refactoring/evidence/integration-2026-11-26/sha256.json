@@ -1,0 +1,82 @@
+[
+  {
+    "file": "app-build-official.log",
+    "sha256": "b06c79c458005bc952adeb3355685b6a661b1304f166649a55145f0921d0a4e8"
+  },
+  {
+    "file": "app-build.log",
+    "sha256": "ecf457a18c525055a361c9af3c36d4e86f84f96c7d36f71286cb513734cb7450"
+  },
+  {
+    "file": "app-context-390.png",
+    "sha256": "e269cb4c6bdf008840b90a21861573931214b115695f85fe6c79402e61700f42"
+  },
+  {
+    "file": "app-mock.log",
+    "sha256": "6bd1edd1460ad0919d3b21ce241ffa99002ed9af0113a89b04c09c7ba464203c"
+  },
+  {
+    "file": "app-typecheck.log",
+    "sha256": "b476889bf992c65567e696d34bb53db0d41da203e4a09cf5187543c1500899da"
+  },
+  {
+    "file": "app-vitest.log",
+    "sha256": "35144b9d72f4c6f5bc7ef96f003a1814e4f43bf13641658f61c8c8c85bf82eec"
+  },
+  {
+    "file": "dependency-refresh.log",
+    "sha256": "e7e52c7f929e0c115b71a03018f648f938af8e2f1e92ca2e5f7d951a44401b9c"
+  },
+  {
+    "file": "editor-eval.log",
+    "sha256": "ef0bab14ee442e1f8772e533303fffc2a75ff59202f71efbfd92aa7fa6432b7a"
+  },
+  {
+    "file": "editor-isolation.log",
+    "sha256": "b530a8facec8bd2679e869277bce0613079cf06052b7e80cc8417271a3306b27"
+  },
+  {
+    "file": "mcp-build.log",
+    "sha256": "180818957cfc87de6b75fd22d6ac4b7883b673730cea51971c85c2a13ae6d735"
+  },
+  {
+    "file": "mcp-pack.log",
+    "sha256": "c22bb7b666a6c0c35a73faeb8ca162ee487da5e8c3202148cdfb2bdafc0ed090"
+  },
+  {
+    "file": "mcp-regression.log",
+    "sha256": "3bf94d03a53229183fd5aa94a7da0f45b4651a662e4452e86ed7c6c55313fd72"
+  },
+  {
+    "file": "mcp-structure.log",
+    "sha256": "ed287b371b382287350186feadfa3bd5c90bc9b052756b7c0a0f1bdd32b27f4a"
+  },
+  {
+    "file": "mcp-typecheck.log",
+    "sha256": "8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92"
+  },
+  {
+    "file": "research-self-test.log",
+    "sha256": "747da2293b6ef4cc7a7c1f351021e7bf8e5956bac0994f5b47f99ee7515dd0a0"
+  },
+  {
+    "file": "research-validate.log",
+    "sha256": "8f9f8cdda44392a325843097369a89cc74d898b116eba499c6ef8d5234cca959"
+  },
+  {
+    "file": "web-build.log",
+    "sha256": "c73b19032ea21d570bc1482a109dfb863216e86618d4790d7123fb32c1da6f34"
+  },
+  {
+    "file": "web-editor-390.png",
+    "sha256": "bf8eeb1606b1b93562bd9436ef2f8d7f4fd13bbfe47303c097f3a0825596050b"
+  },
+  {
+    "file": "web-preview.log",
+    "sha256": "f5fde4aa0b131be7edfff2b99d8b6c987a84c8a116fc8252f36cd202908346dd"
+  },
+  {
+    "file": "web-typecheck.log",
+    "sha256": "8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92"
+  }
+]

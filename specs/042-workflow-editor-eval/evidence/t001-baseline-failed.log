@@ -1,0 +1,9 @@
+$ node scripts/eval-workflow-editor.cjs
+locator.click: Timeout 10000ms exceeded.
+Call log:
+  - waiting for locator('article').filter({ has: getByRole('heading', { name: 'Research synthesis', exact: true }) }).getByRole('button', { name: 'Open map', exact: true })
+
+    at /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+workflow-editor-eval/apps/screenpipe-workflows-web/scripts/eval-workflow-editor.cjs:21:178 {
+  name: 'TimeoutError'
+}
+error: script "test:editor" exited with code 1

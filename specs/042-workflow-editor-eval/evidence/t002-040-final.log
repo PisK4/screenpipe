@@ -1,0 +1,49 @@
+1432795582a3a8e1bc9f42c46cc912d8ca5077cc80094935f533f2f9ce1d5841  scripts/eval-workflow-editor.cjs
+d4924e56797805e3f24e974cacfa76c6221ca12b1553b37248ee328c8dd95080  scripts/editor-eval-isolation.cjs
+RUN workflow is editable immediately, without edit/save controls
+PASS workflow is editable immediately, without edit/save controls
+RUN current question form preserves drafts, saved answers and unanswered questions
+PASS current question form preserves drafts, saved answers and unanswered questions
+RUN details stay visible while editing controls disclose on hover and focus
+PASS details stay visible while editing controls disclose on hover and focus
+RUN inline sources align and remain toggleable at wide and narrow widths
+PASS inline sources align and remain toggleable at wide and narrow widths
+RUN step controls stay reachable and dismiss with Escape or an outside click
+PASS step controls stay reachable and dismiss with Escape or an outside click
+RUN block handle reveals stable click-open actions without hover layout shifts
+PASS block handle reveals stable click-open actions without hover layout shifts
+RUN drag step, auto-save and retain its screenshot
+PASS drag step, auto-save and retain its screenshot
+RUN undo works after automatic save
+PASS undo works after automatic save
+RUN successive saved reorders preserve source identity
+PASS successive saved reorders preserve source identity
+RUN typing auto-saves without losing focus
+PASS typing auto-saves without losing focus
+RUN empty blocks remain drafts until filled
+PASS empty blocks remain drafts until filled
+RUN drag blocks auto-saves their new order
+PASS drag blocks auto-saves their new order
+RUN failed auto-save keeps text, exposes retry, does not loop
+PASS failed auto-save keeps text, exposes retry, does not loop
+RUN leaving before debounce flushes valid changes
+PASS leaving before debounce flushes valid changes
+RUN reload restores saved title, steps and blocks
+PASS reload restores saved title, steps and blocks
+RUN concurrent change rejected with local draft retained
+PASS concurrent change rejected with local draft retained
+RUN incomplete draft survives navigation
+PASS incomplete draft survives navigation
+RUN fields and controls fit at 1050px
+PASS fields and controls fit at 1050px
+RUN fields and controls fit at 720px
+PASS fields and controls fit at 720px
+RUN fields and controls fit at 390px
+PASS fields and controls fit at 390px
+RUN legacy evidence is retained without procedure blocks or screenshots
+PASS legacy evidence is retained without procedure blocks or screenshots
+RUN touch layout exposes step actions without entering text
+PASS touch layout exposes step actions without entering text
+PASS no browser exceptions or unexpected requests in any context
+1432795582a3a8e1bc9f42c46cc912d8ca5077cc80094935f533f2f9ce1d5841  scripts/eval-workflow-editor.cjs
+d4924e56797805e3f24e974cacfa76c6221ca12b1553b37248ee328c8dd95080  scripts/editor-eval-isolation.cjs

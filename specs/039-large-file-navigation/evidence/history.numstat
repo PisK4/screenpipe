@@ -1,0 +1,1871 @@
+@@c8f42f664c8faf112195da96a0ffc2f297475315
+
+8	10	apps/screenpipe-app-tauri/lib/utils/tauri.ts
+@@4a3401ef80658b4291333151a6e46af15c41e885
+
+1	1	docs/fork-audit/REVIEW-2026-11-24.md
+@@28d4284e52896a4d7aa6b9f2e9349c05e30a8fa2
+
+71	0	docs/fork-audit/REVIEW-2026-11-24.md
+@@5e3edad87b79b5ac1081254bcee4f0e2bf290bf9
+
+4	4	docs/mintlify/docs-mintlify-mig-tmp/faq.mdx
+2	2	docs/mintlify/docs-mintlify-mig-tmp/getting-started.mdx
+3	3	docs/mintlify/docs-mintlify-mig-tmp/home.mdx
+5	5	docs/mintlify/docs-mintlify-mig-tmp/quickstart.mdx
+@@0de35115ffc3b0082cd9d5be2ea938b0482437af
+
+2	2	docs/fork-audit/REMAINING-WORK.md
+@@b14ca8354c328733b6d8edb63e4f28ca896f312d
+
+6	0	docs/fork-audit/REMAINING-WORK.md
+@@a7ef062fc65c41e95b9c6aed54bdc2877778e8b1
+
+2	2	docs/mintlify/docs-mintlify-mig-tmp/faq.mdx
+1	1	docs/mintlify/docs-mintlify-mig-tmp/privacy-data-flow.mdx
+1	1	docs/mintlify/docs-mintlify-mig-tmp/vs-fathom.mdx
+1	1	docs/mintlify/docs-mintlify-mig-tmp/vs-limitless.mdx
+1	1	docs/mintlify/docs-mintlify-mig-tmp/vs-otter.mdx
+1	1	docs/mintlify/docs-mintlify-mig-tmp/vs-recall.mdx
+1	1	docs/mintlify/docs-mintlify-mig-tmp/vs-rewind.mdx
+@@ef418aad72d4131b8ec992ed42d43d02a2041e5f
+
+1	1	docs/mintlify/docs-mintlify-mig-tmp/ai-memory.mdx
+3	3	docs/mintlify/docs-mintlify-mig-tmp/docs.json
+6	6	docs/mintlify/docs-mintlify-mig-tmp/faq.mdx
+3	3	docs/mintlify/docs-mintlify-mig-tmp/for-developers.mdx
+4	4	docs/mintlify/docs-mintlify-mig-tmp/getting-started.mdx
+1	1	docs/mintlify/docs-mintlify-mig-tmp/home.mdx
+1	1	docs/mintlify/docs-mintlify-mig-tmp/permissions.mdx
+1	1	docs/mintlify/docs-mintlify-mig-tmp/quickstart.mdx
+1	1	docs/mintlify/docs-mintlify-mig-tmp/scheduled-tasks.mdx
+1	1	docs/mintlify/docs-mintlify-mig-tmp/search-screen-history.mdx
+2	2	docs/mintlify/docs-mintlify-mig-tmp/troubleshooting.mdx
+1	1	docs/mintlify/docs-mintlify-mig-tmp/vs-limitless.mdx
+@@0010f09bd335495502ab7a380bcf46ef16ac366e
+
+1	1	docs/mintlify/docs-mintlify-mig-tmp/ai-usage-and-controls.mdx
+10	10	docs/mintlify/docs-mintlify-mig-tmp/architecture.mdx
+1	1	docs/mintlify/docs-mintlify-mig-tmp/connection-reference.mdx
+2	2	docs/mintlify/docs-mintlify-mig-tmp/docs-maintenance.mdx
+9	8	docs/mintlify/docs-mintlify-mig-tmp/faq.mdx
+3	3	docs/mintlify/docs-mintlify-mig-tmp/getting-started.mdx
+3	3	docs/mintlify/docs-mintlify-mig-tmp/local-or-cloud-ai.mdx
+1	1	docs/mintlify/docs-mintlify-mig-tmp/ollama.mdx
+2	2	docs/mintlify/docs-mintlify-mig-tmp/openclaw.mdx
+2	4	docs/mintlify/docs-mintlify-mig-tmp/privacy-data-flow.mdx
+6	6	docs/mintlify/docs-mintlify-mig-tmp/privacy-filter.mdx
+2	2	docs/mintlify/docs-mintlify-mig-tmp/private-meeting-notes.mdx
+2	2	docs/mintlify/docs-mintlify-mig-tmp/quickstart.mdx
+1	1	docs/mintlify/docs-mintlify-mig-tmp/remote-support-job-reports.mdx
+1	1	docs/mintlify/docs-mintlify-mig-tmp/troubleshooting.mdx
+1	1	docs/mintlify/docs-mintlify-mig-tmp/vs-granola.mdx
+@@4b6cce6a9b65e941019aad0e8e3791cbb084e25d
+
+10	11	docs/mintlify/docs-mintlify-mig-tmp/ai-usage-and-controls.mdx
+2	1	docs/mintlify/docs-mintlify-mig-tmp/architecture.mdx
+1	1	docs/mintlify/docs-mintlify-mig-tmp/changelog.mdx
+1	1	docs/mintlify/docs-mintlify-mig-tmp/docs-maintenance.mdx
+1	5	docs/mintlify/docs-mintlify-mig-tmp/docs.json
+13	13	docs/mintlify/docs-mintlify-mig-tmp/enterprise-device-coverage.mdx
+9	9	docs/mintlify/docs-mintlify-mig-tmp/enterprise-pilot.mdx
+9	8	docs/mintlify/docs-mintlify-mig-tmp/enterprise-security-review.mdx
+97	138	docs/mintlify/docs-mintlify-mig-tmp/faq.mdx
+8	8	docs/mintlify/docs-mintlify-mig-tmp/getting-started.mdx
+1	1	docs/mintlify/docs-mintlify-mig-tmp/home.mdx
+38	157	docs/mintlify/docs-mintlify-mig-tmp/intune-deployment.mdx
+4	5	docs/mintlify/docs-mintlify-mig-tmp/local-or-cloud-ai.mdx
+2	2	docs/mintlify/docs-mintlify-mig-tmp/meeting-intelligence.mdx
+1	1	docs/mintlify/docs-mintlify-mig-tmp/meeting-recovery.mdx
+5	5	docs/mintlify/docs-mintlify-mig-tmp/meeting-transcription.mdx
+1	1	docs/mintlify/docs-mintlify-mig-tmp/openclaw.mdx
+19	21	docs/mintlify/docs-mintlify-mig-tmp/privacy-data-flow.mdx
+25	52	docs/mintlify/docs-mintlify-mig-tmp/privacy-filter.mdx
+8	8	docs/mintlify/docs-mintlify-mig-tmp/private-meeting-notes.mdx
+3	3	docs/mintlify/docs-mintlify-mig-tmp/quickstart.mdx
+5	5	docs/mintlify/docs-mintlify-mig-tmp/remote-support-job-reports.mdx
+4	5	docs/mintlify/docs-mintlify-mig-tmp/scheduled-tasks.mdx
+1	1	docs/mintlify/docs-mintlify-mig-tmp/search-screen-history.mdx
+1	1	docs/mintlify/docs-mintlify-mig-tmp/share-team-knowledge.mdx
+2	2	docs/mintlify/docs-mintlify-mig-tmp/task-library.mdx
+1	1	docs/mintlify/docs-mintlify-mig-tmp/team-sop-capture.mdx
+23	150	docs/mintlify/docs-mintlify-mig-tmp/teams.mdx
+30	28	docs/mintlify/docs-mintlify-mig-tmp/troubleshooting.mdx
+2	2	docs/mintlify/docs-mintlify-mig-tmp/use-cases.mdx
+2	2	docs/mintlify/docs-mintlify-mig-tmp/vs-fathom.mdx
+2	2	docs/mintlify/docs-mintlify-mig-tmp/vs-littlebird.mdx
+2	2	docs/mintlify/docs-mintlify-mig-tmp/vs-otter.mdx
+1	1	docs/mintlify/docs-mintlify-mig-tmp/vs-pieces.mdx
+1	1	docs/mintlify/docs-mintlify-mig-tmp/vs-rewind.mdx
+@@5f2accac38c662df83a484e1d62d3481a3b16e68
+
+7	8	apps/screenpipe-app-tauri/e2e/COVERAGE.md
+0	12	apps/screenpipe-app-tauri/e2e/README.md
+0	20	apps/screenpipe-app-tauri/e2e/coverage-map.json
+2	4	apps/screenpipe-app-tauri/e2e/helpers/app-launcher.ts
+0	90	apps/screenpipe-app-tauri/e2e/specs/audio-fallback.spec.ts
+1	1	apps/screenpipe-app-tauri/e2e/specs/hd-recording-pipeline.spec.ts
+0	2	apps/screenpipe-app-tauri/package.json
+1	14	apps/screenpipe-app-tauri/src-tauri/src/e2e/seeds.rs
+4	4	docs/COVERAGE.md
+@@17a8a596524e8678b2c3f4f6aa44a43e2d67b427
+
+25	22	apps/screenpipe-app-tauri/e2e/COVERAGE.md
+125	1	apps/screenpipe-app-tauri/e2e/coverage-map.json
+6	6	docs/COVERAGE.md
+@@0dbe128f9de08f4ec9bb2e56106bf40e115e6303
+
+1	0	apps/screenpipe-app-tauri/lib/chat/__tests__/provider-errors.test.ts
+1	1	apps/screenpipe-app-tauri/lib/chat/provider-errors.ts
+@@a60f8935a6c8a30931336bc0c3770cecb5056ffb
+
+7	8	apps/screenpipe-app-tauri/components/rewind/agents-selector.test.tsx
+5	3	apps/screenpipe-app-tauri/components/workflows/workflow-model-selector.test.tsx
+0	16	apps/screenpipe-app-tauri/components/workflows/workflow-model-selector.tsx
+34	14	apps/screenpipe-app-tauri/lib/workflows/assistant.test.ts
+3	2	apps/screenpipe-app-tauri/lib/workflows/assistant.ts
+1	1	apps/screenpipe-app-tauri/lib/workflows/guide-video-edit.test.ts
+2	2	apps/screenpipe-app-tauri/lib/workflows/guides-adapter.test.ts
+27	26	apps/screenpipe-app-tauri/lib/workflows/model-choice.test.tsx
+2	0	apps/screenpipe-app-tauri/lib/workflows/model-choice.ts
+12	6	apps/screenpipe-app-tauri/lib/workflows/model-preference.test.ts
+6	10	apps/screenpipe-app-tauri/lib/workflows/model-provider.test.ts
+8	17	apps/screenpipe-app-tauri/lib/workflows/model-provider.ts
+1	0	apps/screenpipe-app-tauri/scripts/i18n/catalogs/zh-CN.json
+1	1	packages/workflows-ui/src/fixture-platform.ts
+16	34	packages/workflows-ui/src/model-choice.tsx
+@@76f2edff84de8ca0709b9dd0a622d5a3fa0926d3
+
+2	13	apps/screenpipe-app-tauri/lib/workflows/guides-adapter.test.ts
+0	27	apps/screenpipe-app-tauri/lib/workflows/guides.ts
+@@25948617c8655db6ee453a292b603af4c729c3b6
+
+18	39	crates/screenpipe-engine/src/external_memory_sync.rs
+@@b461066629ad1581a9c9771a887ef0803ece9334
+
+3	1	docs/fork-audit/README.md
+30	15	docs/fork-audit/REMAINING-WORK.md
+@@981652e1f45218a9fc5cf5b7724ef3cdf1a49ff7
+
+19	21	.github/workflows/release-mcp.yml
+4	5	.github/workflows/test-mcp.yml
+@@0af00cadf96a9208cb199cf8f4ac08f79728cc2f
+
+0	1	.github/dependabot.yml
+@@f84ed1d7cd2a1cee74a60d4039da4392710ccad4
+
+25	22	apps/screenpipe-app-tauri/e2e/COVERAGE.md
+125	1	apps/screenpipe-app-tauri/e2e/coverage-map.json
+13	13	docs/COVERAGE.md
+@@6b8a66ae4e9d61c26a0c1aea95a82be0932ec48f
+
+61	77	docs/coverage/CORE.md
+34	28	docs/coverage/core-engine-map.json
+@@2d97bd4c1b577c2a0eed52a1aefa10f324d574be
+
+55	0	specs/037-server-packages-removal/acceptance.md
+@@57fc73a1b54f816b993980c7b2ebc7169875dc40
+
+0	215	.github/workflows/deploy-ai-gateway.yml
+0	67	.github/workflows/gateway-e2e.yml
+0	137	.github/workflows/release-gateway-container.yml
+0	51	.github/workflows/test-ai-gateway.yml
+4	228	Cargo.lock
+0	9	apps/screenpipe-app-tauri/components/rewind/current-frame-timeline.tsx
+0	325	apps/screenpipe-app-tauri/components/rewind/region-ocr-overlay.tsx
+0	1	apps/screenpipe-app-tauri/components/settings/__tests__/agents-configure-models-cta.test.tsx
+0	1	apps/screenpipe-app-tauri/components/settings/__tests__/agents-connection-binding.test.tsx
+0	1	apps/screenpipe-app-tauri/components/settings/__tests__/agents-delete-last.test.tsx
+0	1	apps/screenpipe-app-tauri/components/settings/__tests__/agents-identity.test.tsx
+0	1	apps/screenpipe-app-tauri/components/settings/__tests__/agents-legacy-cloud.test.tsx
+0	1	apps/screenpipe-app-tauri/components/settings/agents.test.tsx
+0	2	apps/screenpipe-app-tauri/e2e/COVERAGE.md
+0	1	apps/screenpipe-app-tauri/e2e/README.md
+1	39	apps/screenpipe-app-tauri/e2e/coverage-map.json
+0	50	apps/screenpipe-app-tauri/e2e/helpers/app-launcher.test.ts
+1	3	apps/screenpipe-app-tauri/e2e/helpers/desktop-local-ai.test.ts
+0	2	apps/screenpipe-app-tauri/e2e/helpers/desktop-local-ai.ts
+0	130	apps/screenpipe-app-tauri/e2e/helpers/gateway-request-proxy.ts
+0	63	apps/screenpipe-app-tauri/e2e/specs/chat-local-ai-gateway.spec.ts
+0	1	apps/screenpipe-app-tauri/e2e/specs/chat-new-chat-first-message-ux.spec.ts
+0	1378	apps/screenpipe-app-tauri/e2e/specs/local-ai-agent-lifecycle.spec.ts
+0	374	apps/screenpipe-app-tauri/e2e/specs/pipe-local-ai-gateway.spec.ts
+1	144	apps/screenpipe-app-tauri/e2e/wdio.conf.ts
+0	94	apps/screenpipe-app-tauri/lib/ai-gateway-url.test.ts
+0	55	apps/screenpipe-app-tauri/lib/ai-gateway-url.ts
+0	64	apps/screenpipe-app-tauri/lib/ai/discover-models.test.ts
+4	21	apps/screenpipe-app-tauri/lib/ai/hosted-gateway.ts
+0	5	apps/screenpipe-app-tauri/lib/hooks/__tests__/use-pi-models.test.tsx
+0	118	apps/screenpipe-app-tauri/lib/utils/ai-agent-connection.test.ts
+0	5	apps/screenpipe-app-tauri/lib/utils/gemini-agent.test.ts
+0	11	apps/screenpipe-app-tauri/lib/utils/tauri.ts
+0	1	apps/screenpipe-app-tauri/package.json
+0	6	apps/screenpipe-app-tauri/src-tauri/src/config.rs
+0	79	crates/screenpipe-gateway/Cargo.toml
+0	80	crates/screenpipe-gateway/Dockerfile
+0	459	crates/screenpipe-gateway/README.md
+0	1	crates/screenpipe-gateway/e2e/conformance/POLICY_PUBKEY_B64
+0	23	crates/screenpipe-gateway/e2e/conformance/VENDORED_FROM
+0	294	crates/screenpipe-gateway/e2e/conformance/auth.test.ts
+0	210	crates/screenpipe-gateway/e2e/conformance/bun.lock
+0	619	crates/screenpipe-gateway/e2e/conformance/cases.ts
+0	1509	crates/screenpipe-gateway/e2e/conformance/enterprise-v1.yaml
+0	7	crates/screenpipe-gateway/e2e/conformance/fixtures/batch-dev-alice.jsonl
+0	6	crates/screenpipe-gateway/e2e/conformance/fixtures/batch-dev-bob.jsonl
+0	40	crates/screenpipe-gateway/e2e/conformance/fixtures/devices.json
+-	-	crates/screenpipe-gateway/e2e/conformance/fixtures/frame-dev-alice-1.jpg
+0	149	crates/screenpipe-gateway/e2e/conformance/fixtures/index.ts
+0	1	crates/screenpipe-gateway/e2e/conformance/fixtures/rollup-org-2026-07-22.json
+0	73	crates/screenpipe-gateway/e2e/conformance/fixtures/tokens.json
+0	30	crates/screenpipe-gateway/e2e/conformance/package.json
+0	44	crates/screenpipe-gateway/e2e/conformance/revendor.sh
+0	407	crates/screenpipe-gateway/e2e/conformance/run.test.ts
+0	279	crates/screenpipe-gateway/e2e/conformance/spec.ts
+0	531	crates/screenpipe-gateway/e2e/conformance/strictness.test.ts
+0	69	crates/screenpipe-gateway/e2e/conformance/targets/http.ts
+0	18	crates/screenpipe-gateway/e2e/conformance/vitest.config.ts
+0	73	crates/screenpipe-gateway/e2e/docker-compose.auth.yml
+0	77	crates/screenpipe-gateway/e2e/docker-compose.yml
+0	127	crates/screenpipe-gateway/e2e/mcp_team_search.mjs
+0	225	crates/screenpipe-gateway/e2e/run.sh
+0	519	crates/screenpipe-gateway/src/access_log.rs
+0	3536	crates/screenpipe-gateway/src/api.rs
+0	895	crates/screenpipe-gateway/src/auth.rs
+0	266	crates/screenpipe-gateway/src/bin/policy_fixture.rs
+0	312	crates/screenpipe-gateway/src/bin/seed.rs
+0	384	crates/screenpipe-gateway/src/config.rs
+0	3083	crates/screenpipe-gateway/src/control_plane.rs
+0	363	crates/screenpipe-gateway/src/error.rs
+0	308	crates/screenpipe-gateway/src/identity_tests.rs
+0	1729	crates/screenpipe-gateway/src/ingest.rs
+0	82	crates/screenpipe-gateway/src/lib.rs
+0	260	crates/screenpipe-gateway/src/main.rs
+0	492	crates/screenpipe-gateway/src/policy.rs
+0	232	crates/screenpipe-gateway/src/source.rs
+0	226	crates/screenpipe-gateway/tests/binary_talks_to_the_control_plane.rs
+0	42	crates/screenpipe-sync/Cargo.toml
+0	37	crates/screenpipe-sync/README.md
+0	138	crates/screenpipe-sync/src/cursor.rs
+0	422	crates/screenpipe-sync/src/destination/http_put.rs
+0	139	crates/screenpipe-sync/src/destination/local_fs.rs
+0	63	crates/screenpipe-sync/src/destination/mod.rs
+0	440	crates/screenpipe-sync/src/encrypt.rs
+0	70	crates/screenpipe-sync/src/error.rs
+0	37	crates/screenpipe-sync/src/hash.rs
+0	144	crates/screenpipe-sync/src/jsonl.rs
+0	64	crates/screenpipe-sync/src/lib.rs
+0	809	crates/screenpipe-sync/src/pipeline.rs
+0	375	crates/screenpipe-sync/src/source/local_fs.rs
+0	116	crates/screenpipe-sync/src/source/mod.rs
+0	26	crates/screenpipe-telemetry-wire/Cargo.toml
+0	67	crates/screenpipe-telemetry-wire/src/identity.rs
+0	182	crates/screenpipe-telemetry-wire/src/keys.rs
+0	43	crates/screenpipe-telemetry-wire/src/lib.rs
+0	205	crates/screenpipe-telemetry-wire/src/manifest.rs
+0	792	crates/screenpipe-telemetry-wire/src/records.rs
+0	45	evals/coding-agent/calibrate-account-standing.test.js
+0	27	evals/coding-agent/calibrate-admission-proof.test.js
+0	59	evals/coding-agent/calibrate-anthropic-json-usage.test.js
+0	64	evals/coding-agent/calibrate-auth-log-privacy.test.js
+0	42	evals/coding-agent/calibrate-background-request.test.js
+0	44	evals/coding-agent/calibrate-billing-capacity.test.js
+0	69	evals/coding-agent/calibrate-cost-lifetime.test.js
+0	28	evals/coding-agent/calibrate-enterprise-allowance.test.js
+0	27	evals/coding-agent/calibrate-fable-tool-continuation.test.js
+0	70	evals/coding-agent/calibrate-gateway-identity.test.js
+0	31	evals/coding-agent/calibrate-glm-tool-calls.test.js
+0	32	evals/coding-agent/calibrate-glm-tool-history.test.js
+0	32	evals/coding-agent/calibrate-image-cache.test.js
+0	35	evals/coding-agent/calibrate-ip-quota-retention.test.js
+0	38	evals/coding-agent/calibrate-model-catalog.test.js
+0	54	evals/coding-agent/calibrate-null-model-accounting.test.js
+0	47	evals/coding-agent/calibrate-openai-tool-choice.test.js
+0	57	evals/coding-agent/calibrate-openrouter-stream.test.js
+0	57	evals/coding-agent/calibrate-outbound-chat.test.js
+0	39	evals/coding-agent/calibrate-paid-tts.test.js
+0	43	evals/coding-agent/calibrate-provider-cap-guidance.test.js
+0	26	evals/coding-agent/calibrate-public-allowance.test.js
+0	39	evals/coding-agent/calibrate-settlement-replay.test.js
+0	35	evals/coding-agent/calibrate-stream-initial-error.test.js
+0	61	evals/coding-agent/calibrate-telemetry-ax.test.js
+0	44	evals/coding-agent/calibrate-transcription-language.test.js
+0	43	evals/coding-agent/calibrate-trusted-runner.test.js
+0	25	evals/coding-agent/calibrate-tts-wav.test.js
+0	54	evals/coding-agent/calibrate-vertex-stream-fallback.test.js
+0	54	evals/coding-agent/calibrate-vertex-tool-content.test.js
+0	55	evals/coding-agent/calibrate-vertex-upstream-json.test.js
+0	64	evals/coding-agent/calibrate-voice-transcription-budget.test.js
+0	42	evals/coding-agent/calibrate-wif-token-retry.test.js
+0	57	evals/coding-agent/calibrate-workflow-voice-response.test.js
+0	44	evals/coding-agent/calibrate-zero-weight-quota.test.js
+84	1586	evals/coding-agent/cases.json
+0	106	evals/coding-agent/graders/account-standing.fixture.ts.txt
+0	212	evals/coding-agent/graders/acp-billing-recovery.fixture.tsx.txt
+0	101	evals/coding-agent/graders/acp-declined-warmup.fixture.ts.txt
+0	9	evals/coding-agent/graders/acp-warmup.config.mjs.txt
+0	5	evals/coding-agent/graders/active-storage-volume.config.mjs
+0	79	evals/coding-agent/graders/active-storage-volume.fixture.tsx.txt
+0	35	evals/coding-agent/graders/admission-proof.fixture.ts.txt
+0	84	evals/coding-agent/graders/ai-gateway-glm-tool-history.test.js
+0	93	evals/coding-agent/graders/ai-gateway-input-limits.test.ts
+0	116	evals/coding-agent/graders/ai-gateway-nested-json-schema.test.ts
+0	74	evals/coding-agent/graders/anthropic-json-usage.fixture.ts.txt
+0	133	evals/coding-agent/graders/app-chat-recents-pool-eviction.test.ts
+0	126	evals/coding-agent/graders/app-entitlement-plan-consistency.test.ts
+0	63	evals/coding-agent/graders/app-external-chat-scan.test.js
+0	193	evals/coding-agent/graders/app-log-share-redaction.test.tsx
+0	211	evals/coding-agent/graders/app-mcp-config-symlinks.test.ts
+0	231	evals/coding-agent/graders/app-privacy-ownership.test.js
+0	56	evals/coding-agent/graders/app-provider-outage-vs-limit.test.ts
+0	82	evals/coding-agent/graders/app-sqlite-process-ownership.rs
+0	139	evals/coding-agent/graders/app-terminal-quota.test.ts
+0	3	evals/coding-agent/graders/attachment-owner-locale.ts.txt
+0	5	evals/coding-agent/graders/attachment-owner.config.mjs
+0	216	evals/coding-agent/graders/attachment-owner.fixture.tsx.txt
+0	46	evals/coding-agent/graders/audio-drop.fixture.rs
+0	4	evals/coding-agent/graders/audio-drop.mjs
+0	189	evals/coding-agent/graders/audio-inventory.fixture.rs
+0	4	evals/coding-agent/graders/audio-inventory.mjs
+0	53	evals/coding-agent/graders/audio-policy-banner.fixture.tsx.txt
+0	176	evals/coding-agent/graders/audio-policy-onboarding.fixture.tsx.txt
+0	190	evals/coding-agent/graders/audio-policy-recovery.fixture.tsx.txt
+0	101	evals/coding-agent/graders/audio-segment-search.rs
+0	124	evals/coding-agent/graders/auth-host.fixture.tsx.txt
+0	3	evals/coding-agent/graders/auth-logout-translation.fixture.ts.txt
+0	3	evals/coding-agent/graders/auth-logout.config.mjs
+0	36	evals/coding-agent/graders/auth-logout.fixture.tsx.txt
+0	64	evals/coding-agent/graders/auth-schedule.fixture.tsx.txt
+0	25	evals/coding-agent/graders/background-request.fixture.ts.txt
+0	337	evals/coding-agent/graders/bounded-preview.fixture.ts.txt
+0	19	evals/coding-agent/graders/browser-consent.bootstrap.mjs.txt
+0	201	evals/coding-agent/graders/browser-consent.fixture.tsx.txt
+0	8	evals/coding-agent/graders/calendar-unavailable.config.mjs
+0	75	evals/coding-agent/graders/calendar-unavailable.fixture.ts.txt
+0	12	evals/coding-agent/graders/canvas-outcome.config.mjs
+0	363	evals/coding-agent/graders/canvas-outcome.fixture.tsx.txt
+0	12	evals/coding-agent/graders/capacity-plan-picker.config.mjs
+0	179	evals/coding-agent/graders/capacity-plan-picker.fixture.tsx.txt
+0	67	evals/coding-agent/graders/capture-cadence.test.js
+0	176	evals/coding-agent/graders/capture-recovery.fixture.tsx.txt
+0	143	evals/coding-agent/graders/card-login-hydration.fixture.tsx.txt
+0	34	evals/coding-agent/graders/certificate-error.test.ts
+0	8	evals/coding-agent/graders/chat-html-outcomes.config.mjs
+0	161	evals/coding-agent/graders/chat-html-outcomes.fixture.tsx.txt
+0	679	evals/coding-agent/graders/chat-overlapping-load.fixture.tsx
+0	34	evals/coding-agent/graders/chat-repeat-identity.fixture.ts.txt
+0	261	evals/coding-agent/graders/chat-save-outcomes.fixture.ts
+0	28	evals/coding-agent/graders/chat-timeline-offset.fixture.tsx.txt
+0	19	evals/coding-agent/graders/cloud-terminal-routes.test.ts
+0	3	evals/coding-agent/graders/codex-images.config.mjs
+0	29	evals/coding-agent/graders/codex-images.fixture.ts.txt
+0	349	evals/coding-agent/graders/compressed-sqlx-upgrade.rs
+0	11	evals/coding-agent/graders/connection-probe.config.mjs
+0	84	evals/coding-agent/graders/connection-probe.fixture.ts
+0	137	evals/coding-agent/graders/cost-lifetime.fixture.ts.txt
+0	99	evals/coding-agent/graders/daily-summary-errors.test.js
+0	88	evals/coding-agent/graders/device-settings-identity.test.js
+0	66	evals/coding-agent/graders/enterprise-allowance.test.js
+0	271	evals/coding-agent/graders/enterprise-policy-waits.fixture.tsx.txt
+0	21	evals/coding-agent/graders/fable-tool-continuation.test.ts.txt
+0	47	evals/coding-agent/graders/foreground-save-ownership.fixture.tsx.txt
+0	48	evals/coding-agent/graders/free-evidence.test.ts
+0	97	evals/coding-agent/graders/gateway-auth-log-privacy.test.js
+0	90	evals/coding-agent/graders/gateway-billing-capacity.test.js
+0	80	evals/coding-agent/graders/gateway-stream-initial-error.test.js
+0	130	evals/coding-agent/graders/gateway-verified-identity.test.js
+0	53	evals/coding-agent/graders/glm-tool-call-boundary.test.js
+0	87	evals/coding-agent/graders/grok-installer-consent.test.js
+0	90	evals/coding-agent/graders/html-viewer.fixture.ts.txt
+0	3	evals/coding-agent/graders/imported-agent-settings.config.mjs
+0	25	evals/coding-agent/graders/imported-agent-settings.fixture.ts.txt
+0	83	evals/coding-agent/graders/ip-quota-retention.fixture.ts.txt
+0	3	evals/coding-agent/graders/keyboard-translation.ts
+0	5	evals/coding-agent/graders/keyboard.config.ts
+0	31	evals/coding-agent/graders/keyboard.fixture.tsx.txt
+0	61	evals/coding-agent/graders/learning-save-readback.test.ts
+0	84	evals/coding-agent/graders/local-api-authority.fixture.ts.txt
+0	78	evals/coding-agent/graders/local-preset-preservation.test.js
+0	46	evals/coding-agent/graders/localization-recovery.fixture.js
+0	5	evals/coding-agent/graders/manual-grant.config.mjs
+0	87	evals/coding-agent/graders/manual-grant.fixture.ts.txt
+0	13	evals/coding-agent/graders/manual-sync.config.mjs
+0	146	evals/coding-agent/graders/manual-sync.fixture.tsx.txt
+0	8	evals/coding-agent/graders/markdown-remote-image-outcomes.config.mjs
+0	321	evals/coding-agent/graders/markdown-remote-image-outcomes.fixture.tsx.txt
+0	100	evals/coding-agent/graders/mcp-browser-boundary.fixture.ts.txt
+0	50	evals/coding-agent/graders/mcp-db-boundary.fixture.ts
+0	37	evals/coding-agent/graders/mcp-db-boundary.preload.cjs
+0	5	evals/coding-agent/graders/mcp-home-scope.config.mjs
+0	286	evals/coding-agent/graders/mcp-home-scope.fixture.ts
+0	102	evals/coding-agent/graders/mcp-package-dispatch.fixture.js.txt
+0	28	evals/coding-agent/graders/mcp-search-evidence.fixture.ts.txt
+0	19	evals/coding-agent/graders/mcp-session-lifecycle.fixture.ts.txt
+0	188	evals/coding-agent/graders/mcp-team-reload.fixture.ts
+0	42	evals/coding-agent/graders/mcp-workflow-ids.test.js
+0	3	evals/coding-agent/graders/media-file-url-translation.fixture.ts.txt
+0	5	evals/coding-agent/graders/media-file-url.config.mjs
+0	42	evals/coding-agent/graders/media-file-url.fixture.tsx.txt
+0	101	evals/coding-agent/graders/meeting-audio-fallback.mjs
+0	25	evals/coding-agent/graders/meeting-background.fixture.ts.txt
+0	6	evals/coding-agent/graders/meeting-handoff.config.ts
+0	148	evals/coding-agent/graders/meeting-handoff.eval.test.tsx
+0	23	evals/coding-agent/graders/meeting-speaker-source.fixture.ts.txt
+0	6	evals/coding-agent/graders/meeting-stop.config.ts
+0	40	evals/coding-agent/graders/meeting-stop.fixture.tsx.txt
+0	64	evals/coding-agent/graders/memory-tag-filter.rs
+0	182	evals/coding-agent/graders/migration-startup-retry.fixture.tsx
+0	102	evals/coding-agent/graders/migration-unicode.rs
+0	21	evals/coding-agent/graders/mixed-note-paste.fixture.tsx.txt
+0	5	evals/coding-agent/graders/model-catalog.config.mjs
+0	28	evals/coding-agent/graders/model-catalog.fixture.tsx.txt
+0	3	evals/coding-agent/graders/notification-localization.fixture.ts.txt
+0	3	evals/coding-agent/graders/notification-transport.config.mjs
+0	67	evals/coding-agent/graders/notification-transport.fixture.ts.txt
+0	48	evals/coding-agent/graders/null-model-accounting.fixture.ts.txt
+0	154	evals/coding-agent/graders/ocr-derived-copy.rs
+0	131	evals/coding-agent/graders/onboarding-sdk-outcomes.mjs
+0	49	evals/coding-agent/graders/openai-media-cache.test.js
+0	59	evals/coding-agent/graders/openai-tool-choice.test.js
+0	77	evals/coding-agent/graders/openrouter-stream.fixture.ts.txt
+0	29	evals/coding-agent/graders/orphan-guard-stdin.test.ts.txt
+0	20	evals/coding-agent/graders/outbound-chat.fixture.ts.txt
+0	49	evals/coding-agent/graders/paid-tts-dispatch.test.js
+0	34	evals/coding-agent/graders/pipe-directory.test.ts
+0	95	evals/coding-agent/graders/pipe-prompt.fixture.rs
+0	10	evals/coding-agent/graders/pipe-prompt.mjs
+0	11	evals/coding-agent/graders/pipe-run-outputs.config.mjs
+0	24	evals/coding-agent/graders/pipe-run-outputs.fixture.ts
+0	25	evals/coding-agent/graders/pipe-run-terminal.fixture.ts.txt
+0	132	evals/coding-agent/graders/pipe-store-error.fixture.tsx.txt
+0	3	evals/coding-agent/graders/pipe-watch-switch-config.mjs.txt
+0	30	evals/coding-agent/graders/pipe-watch-switch.fixture.tsx.txt
+0	51	evals/coding-agent/graders/pipe-write-hook.fixture.ts
+0	96	evals/coding-agent/graders/preset-save-recovery.test.js
+0	40	evals/coding-agent/graders/private-reasoning-budget.test.ts
+0	23	evals/coding-agent/graders/provider-cap-guidance.fixture.ts.txt
+0	50	evals/coding-agent/graders/public-allowance.fixture.ts.txt
+0	5	evals/coding-agent/graders/recency.config.ts
+0	35	evals/coding-agent/graders/recency.fixture.ts.txt
+0	6	evals/coding-agent/graders/recording-resume-config.mjs.txt
+0	3	evals/coding-agent/graders/recording-resume-translation.ts.txt
+0	88	evals/coding-agent/graders/recording-resume.fixture.tsx.txt
+0	118	evals/coding-agent/graders/recording-status-authority.fixture.tsx.txt
+0	172	evals/coding-agent/graders/redaction-schema-progress.rs
+0	3	evals/coding-agent/graders/replay-images-i18n.fixture.ts.txt
+0	5	evals/coding-agent/graders/replay-images.config.ts
+0	27	evals/coding-agent/graders/replay-images.fixture.tsx.txt
+0	312	evals/coding-agent/graders/restricted-onboarding.fixture.tsx
+0	41	evals/coding-agent/graders/retention-capture-durable.mjs
+0	121	evals/coding-agent/graders/retention-capture-durable.rs.txt
+0	5	evals/coding-agent/graders/running-pipes-lifecycle.config.mjs
+0	25	evals/coding-agent/graders/running-pipes-lifecycle.fixture.tsx.txt
+0	79	evals/coding-agent/graders/search-focus-lifecycle.fixture.tsx.txt
+0	3	evals/coding-agent/graders/settings-falsy.config.mjs
+0	22	evals/coding-agent/graders/settings-falsy.fixture.tsx.txt
+0	96	evals/coding-agent/graders/settings-restart-persistence.test.js
+0	149	evals/coding-agent/graders/settlement-replay.fixture.ts.txt
+0	96	evals/coding-agent/graders/sharing-entry.fixture.tsx.txt
+0	193	evals/coding-agent/graders/sqlite-operational-fault.rs
+0	13	evals/coding-agent/graders/stale-policy.mjs
+0	95	evals/coding-agent/graders/stale-policy.test.js
+0	16	evals/coding-agent/graders/telemetry-ax.Cargo.toml.txt
+0	54	evals/coding-agent/graders/telemetry-ax.fixture.rs
+0	4	evals/coding-agent/graders/telemetry-ax.lib.rs
+0	35	evals/coding-agent/graders/telemetry-identity.fixture.tsx.txt
+0	54	evals/coding-agent/graders/transcription-custom-headers.test.js.txt
+0	30	evals/coding-agent/graders/transcription-language.fixture.ts.txt
+0	306	evals/coding-agent/graders/trial-upgrade.fixture.tsx.txt
+0	35	evals/coding-agent/graders/trusted-runner-admission.fixture.ts.txt
+0	33	evals/coding-agent/graders/tts-wav.test.js
+0	90	evals/coding-agent/graders/vault-cli.fixture.js
+0	53	evals/coding-agent/graders/vertex-stream-fallback.fixture.ts.txt
+0	75	evals/coding-agent/graders/vertex-tool-content.fixture.ts.txt
+0	52	evals/coding-agent/graders/vertex-upstream-json.fixture.ts.txt
+0	86	evals/coding-agent/graders/voice-transcription-budget.test.js
+0	181	evals/coding-agent/graders/wal-read-cleanup.rs
+0	76	evals/coding-agent/graders/wif-token-retry.fixture.ts.txt
+0	128	evals/coding-agent/graders/workflow-receipt.fixture.ts
+0	69	evals/coding-agent/graders/workflow-voice-response.fixture.ts.txt
+0	12	evals/coding-agent/graders/zero-channel-downmix.Cargo.toml.txt
+0	51	evals/coding-agent/graders/zero-channel-downmix.fixture.rs
+0	6	evals/coding-agent/graders/zero-channel-downmix.lib.rs
+0	48	evals/coding-agent/graders/zero-weight-quota.test.js.txt
+0	134	packages/ai-gateway-tail/src/index.test.ts
+0	256	packages/ai-gateway-tail/src/index.ts
+0	16	packages/ai-gateway-tail/wrangler.toml
+0	50	packages/ai-gateway/.dev.vars.example
+0	12	packages/ai-gateway/.editorconfig
+0	172	packages/ai-gateway/.gitignore
+0	6	packages/ai-gateway/.prettierrc
+0	116	packages/ai-gateway/VERTEX_PROXY_README.md
+0	564	packages/ai-gateway/bun.lock
+0	45	packages/ai-gateway/docs/enterprise-ai-accounting.md
+0	22	packages/ai-gateway/docs/tts.md
+0	21	packages/ai-gateway/migrations/0001_create_usage_table.sql
+0	21	packages/ai-gateway/migrations/0002_create_cost_log_table.sql
+0	25	packages/ai-gateway/migrations/0003_transcription_ab_test.sql
+0	9	packages/ai-gateway/migrations/0004_add_cache_token_columns.sql
+0	19	packages/ai-gateway/migrations/0005_cost_log_device_ts_index.sql
+0	19	packages/ai-gateway/migrations/0006_usage_daily_cost.sql
+0	59	packages/ai-gateway/migrations/0007_bounded_operational_state.sql
+0	29	packages/ai-gateway/migrations/0008_hosted_ai_settlement_ledger.sql
+0	21	packages/ai-gateway/migrations/0009_hosted_context_pricing.sql
+0	187	packages/ai-gateway/modal/screenpipe_qwen35.py
+0	38	packages/ai-gateway/package.json
+0	100	packages/ai-gateway/router-eval/benchmark.ts
+0	86	packages/ai-gateway/router-eval/dataset.ts
+0	93	packages/ai-gateway/router-eval/language-stress.ts
+0	36	packages/ai-gateway/router-eval/regressions.ts
+0	67	packages/ai-gateway/router-eval/stress-worker.ts
+0	227	packages/ai-gateway/router-eval/stress.ts
+0	265	packages/ai-gateway/scripts/EXPERIENTIAL_ACCEPTANCE.md
+0	114	packages/ai-gateway/scripts/EXPERIENTIAL_MIGRATION.md
+0	38	packages/ai-gateway/scripts/apply-required-migrations.sh
+0	54	packages/ai-gateway/scripts/check-required-bindings.ts
+0	113	packages/ai-gateway/scripts/deploy.sh
+0	247	packages/ai-gateway/scripts/experiential-acceptance.ts
+0	17	packages/ai-gateway/scripts/experiential-preflight.ts
+0	21	packages/ai-gateway/scripts/experiential-smoke.ts
+0	47	packages/ai-gateway/scripts/export-migration-inventory.ts
+0	62	packages/ai-gateway/scripts/inspect-hosted-accounting.py
+0	68	packages/ai-gateway/scripts/inspect-studio-voice.py
+0	167	packages/ai-gateway/scripts/lib/experiential-adapter.ts
+0	282	packages/ai-gateway/scripts/lib/experiential-migration.ts
+0	95	packages/ai-gateway/scripts/probe-hosted-chat.py
+0	81	packages/ai-gateway/scripts/probe-studio-voice.py
+0	46	packages/ai-gateway/scripts/required-bindings.test.ts
+0	78	packages/ai-gateway/scripts/required-bindings.ts
+0	83	packages/ai-gateway/scripts/required-schema.test.ts
+0	27	packages/ai-gateway/scripts/required-schema.ts
+0	1153	packages/ai-gateway/src/handlers/chat.ts
+0	31	packages/ai-gateway/src/handlers/content-decisions.test.ts
+0	52	packages/ai-gateway/src/handlers/content-decisions.ts
+0	228	packages/ai-gateway/src/handlers/difficulty-router.ts
+0	39	packages/ai-gateway/src/handlers/ensureScreenpipeHint.test.ts
+0	61	packages/ai-gateway/src/handlers/glm-encrypted-proxy.ts
+0	451	packages/ai-gateway/src/handlers/models.ts
+0	476	packages/ai-gateway/src/handlers/realtime-transcription.ts
+0	51	packages/ai-gateway/src/handlers/studio-voice.test.ts
+0	73	packages/ai-gateway/src/handlers/studio-voice.ts
+0	183	packages/ai-gateway/src/handlers/tinfoil-proxy.ts
+0	112	packages/ai-gateway/src/handlers/transcription-languages.test.ts
+0	365	packages/ai-gateway/src/handlers/transcription.ts
+0	134	packages/ai-gateway/src/handlers/tts.ts
+0	70	packages/ai-gateway/src/handlers/vertex-proxy.ts
+0	1	packages/ai-gateway/src/handlers/voice-ws.ts
+0	244	packages/ai-gateway/src/handlers/voice.ts
+0	60	packages/ai-gateway/src/handlers/web-search.ts
+0	51	packages/ai-gateway/src/handlers/workflow-voice.test.ts
+0	84	packages/ai-gateway/src/handlers/workflow-voice.ts
+0	1522	packages/ai-gateway/src/index.ts
+0	11	packages/ai-gateway/src/migrations/0007_cost_log_router_metrics.sql
+0	347	packages/ai-gateway/src/providers/anthropic-proxy.ts
+0	672	packages/ai-gateway/src/providers/anthropic.ts
+0	230	packages/ai-gateway/src/providers/astra.ts
+0	13	packages/ai-gateway/src/providers/base.ts
+0	42	packages/ai-gateway/src/providers/createProvider.test.ts
+0	30	packages/ai-gateway/src/providers/experiential-argon.ts
+0	38	packages/ai-gateway/src/providers/experiential-fable.ts
+0	54	packages/ai-gateway/src/providers/gemini-argon.ts
+0	793	packages/ai-gateway/src/providers/gemini.ts
+0	235	packages/ai-gateway/src/providers/index.ts
+0	64	packages/ai-gateway/src/providers/openai-pro.ts
+0	803	packages/ai-gateway/src/providers/openai.ts
+0	209	packages/ai-gateway/src/providers/openrouter.ts
+0	37	packages/ai-gateway/src/providers/screenpipe-enclave.ts
+0	67	packages/ai-gateway/src/providers/screenpipe-glm.ts
+0	21	packages/ai-gateway/src/providers/tinfoil.ts
+0	528	packages/ai-gateway/src/providers/vertex-maas.ts
+0	1113	packages/ai-gateway/src/providers/vertex.ts
+0	48	packages/ai-gateway/src/services/api-audit.ts
+0	114	packages/ai-gateway/src/services/auto-route.ts
+0	167	packages/ai-gateway/src/services/background-limit-fallback.ts
+0	143	packages/ai-gateway/src/services/background-pipe-advisory.ts
+0	553	packages/ai-gateway/src/services/cloudflare-ai-gateway-usage.ts
+0	337	packages/ai-gateway/src/services/cloudflare-ai-gateway.ts
+0	786	packages/ai-gateway/src/services/cost-cap.ts
+0	1038	packages/ai-gateway/src/services/cost-tracker.ts
+0	11	packages/ai-gateway/src/services/deepgram.ts
+0	53	packages/ai-gateway/src/services/experiential-metadata.ts
+0	12	packages/ai-gateway/src/services/experiential-routing-policy.ts
+0	1559	packages/ai-gateway/src/services/free-chat-limit.integration.test.ts
+0	881	packages/ai-gateway/src/services/free-chat-limit.test.ts
+0	826	packages/ai-gateway/src/services/free-chat-limit.ts
+0	319	packages/ai-gateway/src/services/hosted-ai-cost-controls.ts
+0	120	packages/ai-gateway/src/services/hosted-ai-cost-settlement.ts
+0	98	packages/ai-gateway/src/services/hosted-ai-errors.ts
+0	93	packages/ai-gateway/src/services/hosted-ai-policy.test.ts
+0	151	packages/ai-gateway/src/services/hosted-ai-policy.ts
+0	90	packages/ai-gateway/src/services/hosted-ai-reservation-controls.ts
+0	291	packages/ai-gateway/src/services/hosted-ai-settlement-ledger.ts
+0	194	packages/ai-gateway/src/services/hosted-chat-connection.ts
+0	54	packages/ai-gateway/src/services/hosted-chat-training.ts
+0	248	packages/ai-gateway/src/services/hosted-context-pricing.ts
+0	79	packages/ai-gateway/src/services/model-health.ts
+0	65	packages/ai-gateway/src/services/runtime-state-maintenance.ts
+0	541	packages/ai-gateway/src/services/transcription-ab.ts
+0	129	packages/ai-gateway/src/services/transcription-budget.ts
+0	610	packages/ai-gateway/src/services/usage-tracker.test.ts
+0	652	packages/ai-gateway/src/services/usage-tracker.ts
+0	81	packages/ai-gateway/src/test/allowance-rescue-route.unit.test.ts
+0	571	packages/ai-gateway/src/test/anthropic-caching.unit.test.ts
+0	232	packages/ai-gateway/src/test/anthropic-proxy-caching.unit.test.ts
+0	1052	packages/ai-gateway/src/test/anthropic-proxy.unit.test.ts
+0	134	packages/ai-gateway/src/test/anthropic-route-auth.unit.test.ts
+0	40	packages/ai-gateway/src/test/anthropic-tool-choice.unit.test.ts
+0	56	packages/ai-gateway/src/test/api-audit.unit.test.ts
+0	209	packages/ai-gateway/src/test/astra.unit.test.ts
+0	102	packages/ai-gateway/src/test/auth-cancellation.integration.test.ts
+0	84	packages/ai-gateway/src/test/auto-cost-attribution.unit.test.ts
+0	196	packages/ai-gateway/src/test/auto-route.unit.test.ts
+0	299	packages/ai-gateway/src/test/background-limit-fallback.unit.test.ts
+0	114	packages/ai-gateway/src/test/background-pipe-advisory.unit.test.ts
+0	349	packages/ai-gateway/src/test/chat-fallback.unit.test.ts
+0	39	packages/ai-gateway/src/test/chat-system-hint.unit.test.ts
+0	295	packages/ai-gateway/src/test/clerk-standing.unit.test.ts
+0	537	packages/ai-gateway/src/test/cloudflare-ai-gateway-usage.unit.test.ts
+0	217	packages/ai-gateway/src/test/cloudflare-ai-gateway.unit.test.ts
+0	240	packages/ai-gateway/src/test/cloudflare-chat-routing.unit.test.ts
+0	167	packages/ai-gateway/src/test/cost-cap.unit.test.ts
+0	394	packages/ai-gateway/src/test/cost-tracker.unit.test.ts
+0	147	packages/ai-gateway/src/test/daily-cost.unit.test.ts
+0	165	packages/ai-gateway/src/test/difficulty-router.unit.test.ts
+0	98	packages/ai-gateway/src/test/experiential-adapter.integration.test.ts
+0	280	packages/ai-gateway/src/test/experiential-adapter.unit.test.ts
+0	123	packages/ai-gateway/src/test/experiential-argon.integration.test.ts
+0	55	packages/ai-gateway/src/test/experiential-canary.integration.test.ts
+0	71	packages/ai-gateway/src/test/experiential-fable.unit.test.ts
+0	188	packages/ai-gateway/src/test/experiential-hybrid.integration.test.ts
+0	64	packages/ai-gateway/src/test/experiential-hybrid.unit.test.ts
+0	75	packages/ai-gateway/src/test/experiential-metadata-wire.unit.test.ts
+0	30	packages/ai-gateway/src/test/experiential-metadata-worker.integration.test.ts
+0	44	packages/ai-gateway/src/test/experiential-metadata.unit.test.ts
+0	266	packages/ai-gateway/src/test/experiential-migration.unit.test.ts
+0	57	packages/ai-gateway/src/test/experiential-rescue.integration.test.ts
+0	244	packages/ai-gateway/src/test/experiential-sdk-parity.unit.test.ts
+0	21	packages/ai-gateway/src/test/fixtures/cloudflare-spend-limit-429.json
+-	-	packages/ai-gateway/src/test/fixtures/experiential-digits.png
+0	12	packages/ai-gateway/src/test/fixtures/experiential-policy.ts
+0	44	packages/ai-gateway/src/test/fixtures/private-cost-controls.ts
+0	130	packages/ai-gateway/src/test/flex-tier.unit.test.ts
+0	1122	packages/ai-gateway/src/test/free-chat-route.unit.test.ts
+0	62	packages/ai-gateway/src/test/friendly-error.unit.test.ts
+0	108	packages/ai-gateway/src/test/gemini-argon.unit.test.ts
+0	87	packages/ai-gateway/src/test/gemini-streaming-tool-calls.unit.test.ts
+0	271	packages/ai-gateway/src/test/gemini-web-search.unit.test.ts
+0	354	packages/ai-gateway/src/test/gemini.unit.test.ts
+0	67	packages/ai-gateway/src/test/glm-encrypted-proxy.unit.test.ts
+0	40	packages/ai-gateway/src/test/haiku55.unit.test.ts
+0	148	packages/ai-gateway/src/test/hosted-ai-cost-controls.unit.test.ts
+0	54	packages/ai-gateway/src/test/hosted-ai-errors.unit.test.ts
+0	59	packages/ai-gateway/src/test/hosted-ai-reservation-controls.unit.test.ts
+0	365	packages/ai-gateway/src/test/hosted-ai-settlement-ledger.integration.test.ts
+0	182	packages/ai-gateway/src/test/hosted-chat-connection.unit.test.ts
+0	58	packages/ai-gateway/src/test/hosted-chat-training.integration.test.ts
+0	74	packages/ai-gateway/src/test/hosted-context-pricing.integration.test.ts
+0	155	packages/ai-gateway/src/test/hosted-gateway-auth.unit.test.ts
+0	46	packages/ai-gateway/src/test/latency.unit.test.ts
+0	276	packages/ai-gateway/src/test/local-gateway-harness.integration.test.ts
+0	472	packages/ai-gateway/src/test/local-gateway-harness.ts
+0	85	packages/ai-gateway/src/test/luna6.unit.test.ts
+0	100	packages/ai-gateway/src/test/maas-nameless-toolcall.unit.test.ts
+0	87	packages/ai-gateway/src/test/model-alias.unit.test.ts
+0	71	packages/ai-gateway/src/test/model-health-bounded.unit.test.ts
+0	972	packages/ai-gateway/src/test/openai-models.unit.test.ts
+0	187	packages/ai-gateway/src/test/openai-param-retry.unit.test.ts
+0	73	packages/ai-gateway/src/test/openai-pro.unit.test.ts
+0	289	packages/ai-gateway/src/test/openai-streaming-tool-calls.unit.test.ts
+0	288	packages/ai-gateway/src/test/provider-usage.unit.test.ts
+0	779	packages/ai-gateway/src/test/rate-limiter.unit.test.ts
+0	181	packages/ai-gateway/src/test/realtime-transcription-meter.unit.test.ts
+0	57	packages/ai-gateway/src/test/response-finalizer.unit.test.ts
+0	114	packages/ai-gateway/src/test/runtime-state-maintenance.integration.test.ts
+0	55	packages/ai-gateway/src/test/runtime-state-maintenance.unit.test.ts
+0	33	packages/ai-gateway/src/test/sol61.unit.test.ts
+0	93	packages/ai-gateway/src/test/spend-summary.unit.test.ts
+0	240	packages/ai-gateway/src/test/stream-usage-tracker.unit.test.ts
+0	56	packages/ai-gateway/src/test/tinfoil-proxy.unit.test.ts
+0	58	packages/ai-gateway/src/test/tool-call-id-sanitize.unit.test.ts
+0	504	packages/ai-gateway/src/test/transcription-ab.unit.test.ts
+0	220	packages/ai-gateway/src/test/transcription-budget.unit.test.ts
+0	88	packages/ai-gateway/src/test/transcription-cost.unit.test.ts
+0	84	packages/ai-gateway/src/test/tts.test.ts
+0	415	packages/ai-gateway/src/test/vertex-maas.unit.test.ts
+0	165	packages/ai-gateway/src/test/vertex-proxy.test.ts
+0	1387	packages/ai-gateway/src/test/vertex.unit.test.ts
+0	43	packages/ai-gateway/src/test/wif-config.unit.test.ts
+0	67	packages/ai-gateway/src/test/wif-retry.unit.test.ts
+0	563	packages/ai-gateway/src/types.ts
+0	834	packages/ai-gateway/src/utils/auth.test.ts
+0	407	packages/ai-gateway/src/utils/auth.ts
+0	216	packages/ai-gateway/src/utils/clerk-standing.ts
+0	102	packages/ai-gateway/src/utils/cors.ts
+0	84	packages/ai-gateway/src/utils/latency.ts
+0	8	packages/ai-gateway/src/utils/message-content.ts
+0	121	packages/ai-gateway/src/utils/message-sanitize.test.ts
+0	154	packages/ai-gateway/src/utils/message-sanitize.ts
+0	10	packages/ai-gateway/src/utils/model-policy.ts
+0	444	packages/ai-gateway/src/utils/rate-limiter.ts
+0	78	packages/ai-gateway/src/utils/response-finalizer.ts
+0	214	packages/ai-gateway/src/utils/stream-usage-tracker.ts
+0	22	packages/ai-gateway/src/utils/subscription.ts
+0	122	packages/ai-gateway/src/utils/ttl-cache.test.ts
+0	87	packages/ai-gateway/src/utils/ttl-cache.ts
+0	235	packages/ai-gateway/src/utils/voice-utils.ts
+0	52	packages/ai-gateway/test-vertex-local.sh
+0	104	packages/ai-gateway/tsconfig.json
+0	14	packages/ai-gateway/worker-configuration.d.ts
+0	208	packages/ai-gateway/wrangler.toml
+0	106	scripts/build-gateway-container.sh
+@@00f3aac443db4b0083ea6e930cf7289ca003333e
+
+30	0	specs/037-server-packages-removal/plan.md
+@@a2b88988b0fd051b6651bdee38660b12fe1590c3
+
+42	0	specs/036-memory-sync-default-tightening/acceptance.md
+@@d87cc7592032c623e07ac31c118dba84aa2ad25f
+
+71	13	crates/screenpipe-engine/src/external_memory_sync.rs
+@@55a4a0b6a85311807823068280d360ec97c39c28
+
+32	0	specs/036-memory-sync-default-tightening/plan.md
+@@4a099a7c0ba38827af506f95c947685f57995389
+
+43	0	specs/035-update-source-plan/acceptance.md
+@@9f56a9b43dec9aefef513b937e7c00f6af0f9aaa
+
+3	534	apps/screenpipe-app-tauri/src-tauri/Cargo.lock
+1	37	apps/screenpipe-app-tauri/src-tauri/src/updates.rs
+0	5	crates/screenpipe-engine/src/bin/screenpipe-engine.rs
+1	56	crates/screenpipe-engine/src/cli_reminder.rs
+48	0	docs/self-hosted-update-channel.md
+@@e8748fbb496bc4b505c04f34aca893262da2a974
+
+32	0	specs/035-update-source-plan/plan.md
+@@921ecfe227fed9d8e8933301ee5786f749d8b610
+
+44	0	specs/034-oauth-direct-connection/acceptance.md
+@@380bf3d48623a88c7df225d7657cb33083082e5f
+
+36	0	specs/034-oauth-direct-connection/plan.md
+@@10643287e3e7440d1f874d6049fa502080c41a7f
+
+49	0	specs/033-pipe-sop-cloud-share-removal/acceptance.md
+@@a2536b3ec2214974ca95250327fa7172dbcfe3c1
+
+0	36	apps/screenpipe-app-tauri/components/settings/pipes-section.tsx
+0	69	apps/screenpipe-app-tauri/lib/workflows/guide-web-images.ts
+1	22	apps/screenpipe-app-tauri/lib/workflows/guide.test.tsx
+0	68	apps/screenpipe-app-tauri/lib/workflows/guides-adapter.test.ts
+0	31	apps/screenpipe-app-tauri/lib/workflows/guides.ts
+0	3	packages/workflows-ui/src/fixture-platform.ts
+0	1	packages/workflows-ui/src/platform.ts
+1	72	packages/workflows-ui/src/workflow-guide.tsx
+@@ecad34dd4850120d09d6498167a54e80bd179286
+
+30	0	specs/033-pipe-sop-cloud-share-removal/plan.md
+@@1bddc4773d4adb3b036eee30ed3f545d806b7608
+
+46	0	specs/032-team-sharing-removal/acceptance.md
+@@901837232ac187479b6a7ca4b73e7666aeda51b6
+
+0	1	apps/screenpipe-app-tauri/components/settings/__tests__/agents-configure-models-cta.test.tsx
+0	1	apps/screenpipe-app-tauri/components/settings/__tests__/agents-connection-binding.test.tsx
+0	1	apps/screenpipe-app-tauri/components/settings/__tests__/agents-delete-last.test.tsx
+0	1	apps/screenpipe-app-tauri/components/settings/__tests__/agents-identity.test.tsx
+0	1	apps/screenpipe-app-tauri/components/settings/__tests__/agents-legacy-cloud.test.tsx
+0	117	apps/screenpipe-app-tauri/components/settings/__tests__/agents-team-share.test.tsx
+0	1	apps/screenpipe-app-tauri/components/settings/agents.test.tsx
+0	38	apps/screenpipe-app-tauri/components/settings/agents.tsx
+1	1	apps/screenpipe-app-tauri/components/settings/pipe-create-dialog.tsx
+57	395	apps/screenpipe-app-tauri/components/settings/pipes-section.tsx
+0	278	apps/screenpipe-app-tauri/lib/__tests__/team-api-contract.test.ts
+0	238	apps/screenpipe-app-tauri/lib/__tests__/team-pipes.test.ts
+1	1	apps/screenpipe-app-tauri/lib/chat/rich-results.ts
+1	1	apps/screenpipe-app-tauri/lib/external-deeplink.ts
+0	638	apps/screenpipe-app-tauri/lib/hooks/use-team.ts
+1	1	apps/screenpipe-app-tauri/lib/pipes/__tests__/create-task.test.ts
+1	1	apps/screenpipe-app-tauri/lib/pipes/create-task.ts
+9	0	apps/screenpipe-app-tauri/lib/pipes/pipe-name.ts
+0	184	apps/screenpipe-app-tauri/lib/team-pipes.ts
+2	2	apps/screenpipe-app-tauri/lib/web-url.guard.test.ts
+@@d19caf2ce36e745fabecbd681424bde69e91d1d5
+
+38	0	specs/032-team-sharing-removal/plan.md
+@@bf2192c3e45cf17d22da1d2ea8ebf11ef9436972
+
+55	0	specs/031-remote-pii-redaction-removal/acceptance.md
+@@e42d250d02c10bb21c96f1b8cbd79c0bf47268d8
+
+0	3	Cargo.toml
+@@74d94d10fc4f2120c77b92f884df57c04f454374
+
+1	37	apps/screenpipe-app-tauri/components/settings/privacy-section.tsx
+7	24	apps/screenpipe-app-tauri/lib/utils/tauri.ts
+4	2	crates/screenpipe-config/src/recording.rs
+2	3	crates/screenpipe-core/src/pipes/mod.rs
+5	8	crates/screenpipe-engine/src/cli/mod.rs
+4	5	crates/screenpipe-engine/src/recording_config.rs
+3	2	crates/screenpipe-engine/src/routes/search.rs
+0	52	crates/screenpipe-redact/examples/tinfoil_probe.rs
+1	1	crates/screenpipe-redact/src/adapters/onnx.rs
+7	7	crates/screenpipe-redact/src/pipeline.rs
+3	4	crates/screenpipe-redact/src/pseudonym.rs
+2	2	crates/screenpipe-redact/src/worker/mod.rs
+@@b65b8d09ab268256c3174f67c9e12b02ee18f997
+
+2	441	Cargo.lock
+4	2	Cargo.toml
+29	99	apps/screenpipe-app-tauri/src-tauri/src/server_core.rs
+6	22	crates/screenpipe-config/src/recording.rs
+0	7	crates/screenpipe-engine/Cargo.toml
+11	39	crates/screenpipe-engine/src/bin/screenpipe-engine.rs
+56	225	crates/screenpipe-engine/src/privacy_filter.rs
+4	12	crates/screenpipe-engine/src/routes/search.rs
+@@6636c128ff2416097ebaee980a9bb0dbe70ceb96
+
+0	6	crates/screenpipe-redact/Cargo.toml
+3	13	crates/screenpipe-redact/src/adapters/mod.rs
+0	539	crates/screenpipe-redact/src/adapters/tinfoil.rs
+0	426	crates/screenpipe-redact/src/adapters/tinfoil_image.rs
+1	1	crates/screenpipe-redact/src/cache.rs
+0	9	crates/screenpipe-redact/src/lib.rs
+41	283	crates/screenpipe-redact/src/pipeline.rs
+@@99ab1ecf605c9572b773bb037a0b3916c83756f4
+
+39	0	specs/031-remote-pii-redaction-removal/plan.md
+@@290faff3b0a908ccf194abefd6996ec8b1900848
+
+2	2	apps/screenpipe-app-tauri/src-tauri/src/pi.rs
+18	517	apps/screenpipe-app-tauri/src-tauri/src/workflow_video.rs
+1	3	apps/screenpipe-app-tauri/src-tauri/src/workflow_video_cli.rs
+0	39	crates/screenpipe-core/src/agents/pi.rs
+74	235	crates/screenpipe-core/src/workflow_video.rs
+2	2	packages/workflows-ui/skills/video-sop/SKILL.md
+2	2	packages/workflows-ui/src/video-tool.ts
+@@ec4ba96c39c140daf2b54071b1570bd37cd1d581
+
+41	0	specs/030-gateway-tts-removal/acceptance.md
+1	1	specs/030-gateway-tts-removal/tasks.md
+@@83589eb92ab69cd7b28665ffc34b572941604f9b
+
+8	0	specs/030-gateway-tts-removal/tasks.md
+@@2a8c82f1fbb4b25550d4756634358753d7a7be3e
+
+5	5	apps/screenpipe-app-tauri/lib/workflows/video-generation-chat.test.tsx
+3	3	apps/screenpipe-app-tauri/lib/workflows/video-render-tool.test.ts
+@@ca0c2b298f04d0ecaba361156ec44f80f8dbf27e
+
+34	0	specs/030-gateway-tts-removal/plan.md
+@@e90a7f132d2a107a454de3a78e4687d6ec739a0a
+
+44	0	specs/029-trajectory-contribution-removal/acceptance.md
+1	1	specs/029-trajectory-contribution-removal/tasks.md
+@@fbe152a914df5cbed532bc925c3878fd05ef8723
+
+9	0	specs/029-trajectory-contribution-removal/tasks.md
+@@407efda0b6669a7ee861c8036b18956e71bfd3d1
+
+0	12	apps/screenpipe-app-tauri/lib/utils/tauri.ts
+7	250	apps/screenpipe-app-tauri/src-tauri/src/feedback_redact.rs
+@@b3a5e2deb0f07eacb9c57511c56b4a0444b04e97
+
+2	12	apps/screenpipe-app-tauri/components/settings/privacy-section.tsx
+0	137	apps/screenpipe-app-tauri/components/workflows/workflow-sharing-controls.test.tsx
+0	122	apps/screenpipe-app-tauri/components/workflows/workflow-sharing-controls.tsx
+6	78	apps/screenpipe-app-tauri/components/workflows/workflow-tasks-prompt.test.tsx
+6	32	apps/screenpipe-app-tauri/components/workflows/workflow-tasks-prompt.tsx
+0	9	apps/screenpipe-app-tauri/lib/hooks/use-settings.tsx
+0	86	apps/screenpipe-app-tauri/lib/trajectories/collector.test.ts
+0	125	apps/screenpipe-app-tauri/lib/trajectories/collector.ts
+0	239	apps/screenpipe-app-tauri/lib/trajectories/full-trajectory.test.ts
+0	260	apps/screenpipe-app-tauri/lib/trajectories/full-trajectory.ts
+0	28	apps/screenpipe-app-tauri/lib/trajectories/metadata-errors.test.ts
+0	19	apps/screenpipe-app-tauri/lib/trajectories/metadata-errors.ts
+0	11	apps/screenpipe-app-tauri/lib/trajectories/redaction-contract.json
+0	27	apps/screenpipe-app-tauri/lib/workflows/assistant.test.ts
+2	10	apps/screenpipe-app-tauri/lib/workflows/assistant.ts
+@@1bf53251a48902d4c41d02bfc97627feb2b72859
+
+34	0	specs/029-trajectory-contribution-removal/plan.md
+@@9d0520ea6c56a794292392c677d554870f9ecdad
+
+47	0	specs/028-cloud-transcription-removal/acceptance.md
+5	5	specs/028-cloud-transcription-removal/tasks.md
+@@a79f9dab4328489b30ad2e7582b999b786eabda5
+
+3	3	apps/screenpipe-app-tauri/app/shortcut-reminder/use-meeting-overlay.test.ts
+1	1	apps/screenpipe-app-tauri/app/shortcut-reminder/use-meeting-overlay.ts
+1	8	apps/screenpipe-app-tauri/components/meeting-notes/note-view.tsx
+14	14	apps/screenpipe-app-tauri/components/meeting-notes/transcript-panel-performance.test.tsx
+1	1	apps/screenpipe-app-tauri/components/meeting-notes/transcript-panel.tsx
+3	3	apps/screenpipe-app-tauri/components/onboarding/engine-startup.test.tsx
+7	214	apps/screenpipe-app-tauri/components/settings/recording-settings.tsx
+0	17	apps/screenpipe-app-tauri/lib/__tests__/language-support.test.ts
+1	1	apps/screenpipe-app-tauri/lib/generated/screenpipe-skills.ts
+2	3	apps/screenpipe-app-tauri/lib/hooks/use-settings.tsx
+0	54	apps/screenpipe-app-tauri/lib/language.ts
+0	1	apps/screenpipe-app-tauri/lib/logging/browser-log.ts
+1	1	apps/screenpipe-app-tauri/lib/utils/meeting-context.test.ts
+1	1	apps/screenpipe-app-tauri/lib/utils/meeting-context.ts
+1	7	apps/screenpipe-app-tauri/lib/utils/tauri.ts
+0	1	apps/screenpipe-app-tauri/lib/utils/validation.ts
+1	1	crates/screenpipe-engine/src/meeting_summary/finalizer.rs
+1	1	crates/screenpipe-engine/src/meeting_watcher/shared/events.rs
+1	1	packages/screenpipe-mcp/src/generated/bundled-skills.ts
+@@d460b0f993cf8845fd6636e20b635864b2872b39
+
+0	1	apps/screenpipe-app-tauri/components/workflows/captured-moment.test.tsx
+0	51	apps/screenpipe-app-tauri/components/workflows/questionnaire-voice-session.test.ts
+3	68	apps/screenpipe-app-tauri/components/workflows/workflow-questions.test.tsx
+1	2	apps/screenpipe-app-tauri/lib/workflows/desktop-platform.ts
+0	40	apps/screenpipe-app-tauri/lib/workflows/questionnaire-voice.test.ts
+0	33	apps/screenpipe-app-tauri/lib/workflows/questionnaire-voice.ts
+0	167	apps/screenpipe-workflows-web/scripts/eval-workflow-questions.cjs
+0	15	packages/workflows-ui/src/fixture-platform.ts
+0	2	packages/workflows-ui/src/index.ts
+0	52	packages/workflows-ui/src/live-voice-fill.ts
+0	2	packages/workflows-ui/src/platform.ts
+0	109	packages/workflows-ui/src/questionnaire-voice.ts
+0	11	packages/workflows-ui/src/workflow-question.module.css
+6	92	packages/workflows-ui/src/workflow-questions.tsx
+1	1	packages/workflows-ui/src/workflows-app.tsx
+@@00bcec98c6b33859c2185d61bf19d7f40aa40168
+
+4	0	apps/screenpipe-app-tauri/lib/pipes/__tests__/authoring-prompt.test.ts
+1	0	apps/screenpipe-app-tauri/lib/pipes/authoring-prompt.ts
+12	0	specs/038-agent-automation-create/acceptance.md
+@@a86879e920325ee7c66652fdb1ff87fcb703204c
+
+0	9	apps/screenpipe-app-tauri/components/chat/standalone/chat-composer.tsx
+0	11	apps/screenpipe-app-tauri/components/chat/standalone/composer-controls-row.tsx
+0	127	apps/screenpipe-app-tauri/components/chat/standalone/composer-dictation-control.test.tsx
+0	246	apps/screenpipe-app-tauri/components/chat/standalone/composer-dictation-control.tsx
+0	1	apps/screenpipe-app-tauri/components/chat/standalone/composer-types.ts
+0	188	apps/screenpipe-app-tauri/components/chat/standalone/hooks/use-composer-dictation.test.tsx
+0	487	apps/screenpipe-app-tauri/components/chat/standalone/hooks/use-composer-dictation.ts
+0	9	apps/screenpipe-app-tauri/components/chat/standalone/split-chat-composer.tsx
+0	1	apps/screenpipe-app-tauri/components/standalone-chat.tsx
+2	10	apps/screenpipe-app-tauri/components/workflows/integrated-workflows.tsx
+0	15	apps/screenpipe-app-tauri/components/workflows/workflow-feedback.test.tsx
+0	108	apps/screenpipe-app-tauri/lib/chat/composer-dictation.test.ts
+0	156	apps/screenpipe-app-tauri/lib/chat/composer-dictation.ts
+1	35	apps/screenpipe-app-tauri/scripts/eval-split-chat-composers.mjs
+0	9	packages/workflows-ui/src/assistant.ts
+0	1	packages/workflows-ui/src/platform.ts
+2	7	packages/workflows-ui/src/workflow-assistant.tsx
+5	7	packages/workflows-ui/src/workflows-app.tsx
+@@f3a60322aeb8d35df7f1bf29a54b5b0d10d6461b
+
+1	30	apps/screenpipe-app-tauri/src-tauri/src/capture_session.rs
+0	1	apps/screenpipe-app-tauri/src-tauri/src/main.rs
+2	3	apps/screenpipe-app-tauri/src-tauri/src/server_core.rs
+16	92	apps/screenpipe-app-tauri/src-tauri/src/store.rs
+0	21	crates/screenpipe-audio-eval/evals/README.md
+0	1	crates/screenpipe-audio-eval/src/bin/eval_transcription.rs
+3	189	crates/screenpipe-audio-eval/src/bin/pipeline_replay.rs
+56	337	crates/screenpipe-audio/src/meeting_streaming/config.rs
+21	186	crates/screenpipe-audio/src/meeting_streaming/controller.rs
+0	2	crates/screenpipe-audio/src/meeting_streaming/mod.rs
+0	1	crates/screenpipe-audio/src/meeting_streaming/selected_engine.rs
+6	33	crates/screenpipe-config/src/recording.rs
+1	1	crates/screenpipe-core/assets/skills/screenpipe-api/SKILL.md
+4	3	crates/screenpipe-db/src/db/meetings.rs
+1	1	crates/screenpipe-db/tests/live_coverage_marker_test.rs
+2	4	crates/screenpipe-db/tests/meeting_playback_regression_test.rs
+5	9	crates/screenpipe-db/tests/meeting_transcript_dedup_test.rs
+6	12	crates/screenpipe-db/tests/speaker_reassignment_test.rs
+11	11	crates/screenpipe-db/tests/timeline_live_meeting_test.rs
+3	4	crates/screenpipe-db/tests/untranscribed_chunks_test.rs
+5	23	crates/screenpipe-engine/src/bin/screenpipe-engine.rs
+3	18	crates/screenpipe-engine/src/cli/mod.rs
+9	30	crates/screenpipe-engine/src/recording_config.rs
+2	14	crates/screenpipe-engine/src/routes/retranscribe.rs
+2	4	crates/screenpipe-engine/src/routes/transcribe.rs
+1	1	crates/screenpipe-engine/src/routes/websocket.rs
+@@b282eebd12a0b32962a0b12b45c6a9fe4e674995
+
+1	1	crates/screenpipe-audio/Cargo.toml
+0	3	crates/screenpipe-audio/examples/screenpipe-audio.rs
+2	2	crates/screenpipe-audio/examples/wer_battle_test.rs
+1	1	crates/screenpipe-audio/scripts/gen_wer_corpus.sh
+2	39	crates/screenpipe-audio/src/audio_manager/builder.rs
+18	46	crates/screenpipe-audio/src/audio_manager/manager.rs
+18	30	crates/screenpipe-audio/src/audio_manager/reconciliation.rs
+1	1	crates/screenpipe-audio/src/core/e2e_ghost_word_silent_room.rs
+6	8	crates/screenpipe-audio/src/core/engine.rs
+0	77	crates/screenpipe-audio/src/meeting_streaming/net.rs
+21	145	crates/screenpipe-audio/src/transcription/engine.rs
+11	9	crates/screenpipe-audio/src/transcription/handle_new_transcript.rs
+8	1	crates/screenpipe-audio/src/transcription/mod.rs
+0	45	crates/screenpipe-audio/src/transcription/stt.rs
+1	1	crates/screenpipe-audio/tests/accuracy_test.rs
+1	1	crates/screenpipe-audio/tests/audio_pipeline_benchmark/pipeline_benchmark.rs
+4	4	crates/screenpipe-audio/tests/audio_pipeline_benchmark/quality_regression.rs
+2	2	crates/screenpipe-audio/tests/core_tests.rs
+@@0a10121a3a40c871b804b72d22c22cd3c661ab51
+
+32	0	specs/038-agent-automation-create/acceptance.md
+1	1	specs/038-agent-automation-create/tasks.md
+@@79ebd2909bb35caabd2094d90cb601ed3fb96a37
+
+27	0	specs/038-agent-automation-create/acceptance.md
+1	1	specs/038-agent-automation-create/tasks.md
+@@ae88f8b8adb120d93c0b6f6edb19225829e030a3
+
+22	0	specs/038-agent-automation-create/acceptance.md
+1	1	specs/038-agent-automation-create/tasks.md
+@@be017c5bb88b0d55405c028e55083fd5097a1ac1
+
+51	1	specs/038-agent-automation-create/acceptance.md
+1	1	specs/038-agent-automation-create/tasks.md
+@@fdb2a73dbc1f76b457705bc6abbe95752aa74c2e
+
+2	2	docs/features/agent.md
+87	81	docs/features/pipes.md
+1	1	specs/038-agent-automation-create/tasks.md
+@@8a437aee58474f1b714d5b80a1092fccec5025e2
+
+5	23	apps/screenpipe-app-tauri/components/settings/pipe-create-dialog.tsx
+41	34	apps/screenpipe-app-tauri/components/settings/pipes-section.tsx
+28	0	apps/screenpipe-app-tauri/lib/pipes/__tests__/authoring-prompt.test.ts
+45	1	apps/screenpipe-app-tauri/lib/pipes/authoring-prompt.ts
+1	1	specs/038-agent-automation-create/tasks.md
+@@3b685ea5807672f8b1daf070fd5d536fe6675c6e
+
+96	0	apps/screenpipe-app-tauri/lib/pipes/__tests__/authoring-prompt.test.ts
+1	1	specs/038-agent-automation-create/tasks.md
+@@8bc6d96eae6fd05c2cc0cc52987752d19129a9f9
+
+30	0	apps/screenpipe-app-tauri/components/settings/__tests__/pipe-create-dialog.test.tsx
+105	19	apps/screenpipe-app-tauri/components/settings/pipe-create-dialog.tsx
+8	0	apps/screenpipe-app-tauri/lib/chat-utils.ts
+2	1	apps/screenpipe-app-tauri/scripts/i18n/catalogs/zh-CN.json
+1	1	specs/038-agent-automation-create/tasks.md
+@@57e778cf937775428c911ab93284d797404b5c8a
+
+14	83	apps/screenpipe-app-tauri/components/chat/schedule-prompt-dialog.tsx
+1	1	specs/038-agent-automation-create/tasks.md
+@@c3ab7aa9092aab38b6c7e6eb1e0abd2e181c388e
+
+170	0	apps/screenpipe-app-tauri/lib/pipes/authoring-prompt.ts
+1	1	specs/038-agent-automation-create/tasks.md
+@@c55efb0c62ad2ba77f9592d078a720115c666e00
+
+69	1	specs/038-agent-automation-create/acceptance.md
+1	1	specs/038-agent-automation-create/tasks.md
+@@3f1e79ccfd2f2761a289f0c2ea6002d5ea0ab8d4
+
+6	5	apps/screenpipe-app-tauri/components/settings/pipes-section.tsx
+4	1	apps/screenpipe-app-tauri/scripts/i18n/catalogs/zh-CN.json
+@@c3627aadbf43537d5c80945352513354b5d2ee69
+
+21	2	docs/macos-desktop-backdrop-verification.md
+@@f2adfa3182eaaa11dc6033005a42a76a11a37b5b
+
+289	0	apps/screenpipe-app-tauri/components/settings/__tests__/pipe-create-dialog.test.tsx
+1	1	specs/038-agent-automation-create/tasks.md
+@@ff3d92698460183fdd4726acec04821c9197abda
+
+1	9	apps/screenpipe-app-tauri/components/settings/pipe-create-dialog.tsx
+70	247	apps/screenpipe-app-tauri/components/settings/pipes-section.tsx
+65	8	apps/screenpipe-app-tauri/lib/dev/browser-engine-mock.ts
+60	0	apps/screenpipe-app-tauri/lib/dev/browser-runtime.test.ts
+3	3	apps/screenpipe-app-tauri/lib/pipes/__tests__/create-task.test.ts
+4	4	apps/screenpipe-app-tauri/lib/pipes/create-task.ts
+2	2	apps/screenpipe-app-tauri/scripts/i18n/catalogs/zh-CN.json
+1	1	specs/038-agent-automation-create/tasks.md
+@@d3695b57e55698746d75f171ef8fb64f86a0e50b
+
+20	2	apps/screenpipe-app-tauri/components/settings/pipe-create-dialog.tsx
+1	1	specs/038-agent-automation-create/tasks.md
+@@01eca38f605bf8f88e418f302638a50981f727a3
+
+303	0	apps/screenpipe-app-tauri/components/settings/pipe-create-dialog.tsx
+23	1	apps/screenpipe-app-tauri/scripts/i18n/catalogs/zh-CN.json
+1	1	specs/038-agent-automation-create/tasks.md
+@@9624b8c80f6bc7e9fca806f8faa110eae2fa2ca8
+
+7	1	apps/screenpipe-app-tauri/components/settings/pipe-trigger-picker.tsx
+1	1	specs/038-agent-automation-create/tasks.md
+@@924430d40c08b6b81cbb412482b0cc836bded386
+
+192	1	apps/screenpipe-app-tauri/lib/pipes/__tests__/create-task.test.ts
+146	0	apps/screenpipe-app-tauri/lib/pipes/create-task.ts
+1	1	specs/038-agent-automation-create/tasks.md
+@@45a37ba66dbf184ed8137e3c7966f781a43bcc53
+
+179	1	crates/screenpipe-engine/src/pipes_api.rs
+6	0	crates/screenpipe-engine/src/server.rs
+1	1	specs/038-agent-automation-create/tasks.md
+@@0996bda8b329b855d1522e8dee548bd7dbfc3bcc
+
+229	0	crates/screenpipe-core/src/pipes/mod.rs
+1	1	specs/038-agent-automation-create/tasks.md
+@@7c1fc3f32a8b72989969448de4a10b62f2c5b461
+
+73	0	apps/screenpipe-app-tauri/lib/pipes/__tests__/create-task.test.ts
+64	0	apps/screenpipe-app-tauri/lib/pipes/create-task.ts
+1	1	specs/038-agent-automation-create/tasks.md
+@@77ba9345f8fd0c4e55b374a2524fc5a66649b604
+
+52	4	specs/038-agent-automation-create/acceptance.md
+11	11	specs/038-agent-automation-create/tasks.md
+@@fac8fa6b6b95db8bf3399740408bf18e53a481d5
+
+1	1	apps/screenpipe-app-tauri/components/pipe-store.tsx
+3	1	apps/screenpipe-app-tauri/components/settings/pipe-trigger-picker.tsx
+8	6	apps/screenpipe-app-tauri/scripts/i18n/catalogs/zh-CN.json
+@@87b762d40780c60bce1ec7dfc4a38ebaa46de02a
+
+1	1	apps/screenpipe-app-tauri/app/(main)/home/page.tsx
+1	1	apps/screenpipe-app-tauri/components/chat-sidebar.tsx
+65	49	apps/screenpipe-app-tauri/components/settings/pipe-trigger-picker.tsx
+33	31	apps/screenpipe-app-tauri/components/settings/pipes-section.tsx
+47	8	apps/screenpipe-app-tauri/scripts/i18n/catalogs/zh-CN.json
+@@e3ab0ed88ab0b6e0879e5f15c0b0894011fa2b1a
+
+19	17	apps/screenpipe-app-tauri/lib/automation-pipe-evals.test.ts
+13	2	crates/screenpipe-core/src/pipes/builtin_migrations.rs
+56	45	crates/screenpipe-core/src/pipes/mod.rs
+@@1e0beb5cd546b86b72b49a514bb36da3d9c66bce
+
+181	0	apps/screenpipe-app-tauri/scripts/i18n/__tests__/builtin-pipe-tokens.test.ts
+@@4d4e0139c02328d6c5a4222db3e03e3a509149d2
+
+21	21	crates/screenpipe-core/assets/pipes/accounting-follow-through/pipe.md
+22	22	crates/screenpipe-core/assets/pipes/ai-habits/pipe.md
+67	67	crates/screenpipe-core/assets/pipes/automate-my-work/pipe.md
+25	25	crates/screenpipe-core/assets/pipes/commitments/pipe.md
+23	23	crates/screenpipe-core/assets/pipes/day-recap/pipe.md
+42	42	crates/screenpipe-core/assets/pipes/meeting-summary/pipe.md
+20	20	crates/screenpipe-core/assets/pipes/missed-todos/pipe.md
+46	56	crates/screenpipe-core/assets/pipes/skill-learning/pipe.md
+205	260	crates/screenpipe-core/assets/pipes/speaker-reconciliation/pipe.md
+21	21	crates/screenpipe-core/assets/pipes/standup-update/pipe.md
+21	21	crates/screenpipe-core/assets/pipes/time-breakdown/pipe.md
+14	14	crates/screenpipe-core/assets/pipes/video-export/pipe.md
+50	62	crates/screenpipe-core/assets/pipes/workflow-activity/pipe.md
+11	11	crates/screenpipe-core/assets/pipes/workflow-deepen/pipe.md
+11	11	crates/screenpipe-core/assets/pipes/workflow-discover/pipe.md
+55	71	crates/screenpipe-core/assets/pipes/workflow-discovery/pipe.md
+15	15	crates/screenpipe-core/assets/pipes/workflow-maintain/pipe.md
+34	29	crates/screenpipe-core/assets/pipes/workflow-patterns/pipe.md
+38	39	crates/screenpipe-core/assets/pipes/workflow-procedures/pipe.md
+15	15	crates/screenpipe-core/assets/pipes/workflow-review/pipe.md
+36	43	crates/screenpipe-core/assets/pipes/workflow-timing/pipe.md
+@@42325988e1831f39818c9660a553f910d51f3d7e
+
+0	1090	crates/screenpipe-audio/src/meeting_streaming/deepgram_live.rs
+0	1038	crates/screenpipe-audio/src/transcription/deepgram/batch.rs
+0	99	crates/screenpipe-audio/src/transcription/deepgram/mod.rs
+0	30	crates/screenpipe-core/src/agents/pi.rs
+0	6	crates/screenpipe-core/src/pipes/mod.rs
+@@65773b93eb396ceb1f98634b91ad4728d3851903
+
+36	0	specs/028-cloud-transcription-removal/plan.md
+11	0	specs/028-cloud-transcription-removal/tasks.md
+@@67ca604393aa66db522eb87ab51b0eecf7f1c067
+
+12	3	crates/screenpipe-core/src/pipes/builtin_migrations.rs
+345	8	crates/screenpipe-core/src/pipes/mod.rs
+@@3b1dba5862021a19400b6357a78489cf7c1973d8
+
+49	0	specs/027-official-ai-channel-removal/acceptance.md
+4	4	specs/027-official-ai-channel-removal/tasks.md
+@@90c751b0679fa055967719fd11357ef972359e02
+
+0	4	apps/screenpipe-app-tauri/components/activity-ledger.test.tsx
+5	5	apps/screenpipe-app-tauri/components/rewind/timeline/daily-summary.test.tsx
+1	5	apps/screenpipe-app-tauri/components/rewind/timeline/daily-summary.tsx
+1	1	apps/screenpipe-app-tauri/components/settings/ai-settings.test.tsx
+1	1	apps/screenpipe-app-tauri/e2e/local-ai-restart.e2e.ts
+0	2	apps/screenpipe-app-tauri/e2e/specs/daily-summary-local-provider.spec.ts
+1	1	apps/screenpipe-app-tauri/lib/__tests__/pi-extension-catalog.test.ts
+0	56	apps/screenpipe-app-tauri/lib/__tests__/source-citations.test.ts
+2	3	apps/screenpipe-app-tauri/lib/hooks/use-settings.tsx
+0	6	apps/screenpipe-app-tauri/lib/pi-extension-catalog.ts
+0	53	apps/screenpipe-app-tauri/lib/source-citations.ts
+2	2	apps/screenpipe-app-tauri/lib/workflows/context.test.ts
+1	1	apps/screenpipe-app-tauri/lib/workflows/context.ts
+0	1	apps/screenpipe-app-tauri/src-tauri/assets/mcp/__tests__/screenpipe-tools.test.ts
+2	2	apps/screenpipe-app-tauri/src-tauri/src/recording.rs
+0	5	apps/screenpipe-app-tauri/src-tauri/src/suggestions.rs
+1	35	crates/screenpipe-core/assets/acp/screenpipe-tools.mjs
+4	4	crates/screenpipe-core/src/agents/acp/runtime.rs
+1	1	evals/coding-agent/graders/acp-billing-recovery.fixture.tsx.txt
+1	1	evals/coding-agent/graders/app-terminal-quota.test.ts
+1	1	packages/workflows-ui/src/context-tool.ts
+@@b0f14a7ff66728e7354a1950c5ee0b9264c38ad4
+
+14	26	apps/screenpipe-app-tauri/src-tauri/src/server_core.rs
+1	1	crates/screenpipe-engine/src/auth_key.rs
+3	10	crates/screenpipe-engine/src/bin/screenpipe-engine.rs
+3	2	crates/screenpipe-engine/src/cli/pipe.rs
+0	120	crates/screenpipe-engine/src/routes/cloud_agents.rs
+0	67	crates/screenpipe-engine/src/routes/cloud_proxy.rs
+0	3	crates/screenpipe-engine/src/routes/mod.rs
+0	94	crates/screenpipe-engine/src/routes/web_search.rs
+3	42	crates/screenpipe-engine/src/server.rs
+@@bdf26e727b8ccfd87b74dbdbb4dcd5d5b6f8289f
+
+0	76	apps/screenpipe-app-tauri/src-tauri/assets/extensions/web-search-local.ts
+0	77	apps/screenpipe-app-tauri/src-tauri/assets/extensions/web-search.ts
+6	6	apps/screenpipe-app-tauri/src-tauri/src/config.rs
+27	105	apps/screenpipe-app-tauri/src-tauri/src/pi.rs
+0	86	crates/screenpipe-core/assets/extensions/web-search.ts
+0	1185	crates/screenpipe-core/src/agents/cloud.rs
+0	311	crates/screenpipe-core/src/agents/cloud_context.rs
+0	19	crates/screenpipe-core/src/agents/mod.rs
+61	762	crates/screenpipe-core/src/agents/pi.rs
+1	139	crates/screenpipe-core/src/pipes/mod.rs
+0	3	crates/screenpipe-core/src/pipes/permissions.rs
+3	15	crates/screenpipe-core/src/workflows/model_choice.rs
+@@eca2141c542101c45db02fdc152a90a1b40739e1
+
+1	1	apps/screenpipe-app-tauri/components/settings/notification-pipe-controls.tsx
+10	3	apps/screenpipe-app-tauri/components/settings/pipes-section.tsx
+1	4	apps/screenpipe-app-tauri/components/standalone-chat.tsx
+2	1	apps/screenpipe-app-tauri/lib/hooks/use-pipes.ts
+1	1	apps/screenpipe-app-tauri/lib/hooks/use-running-pipes.ts
+@@baae6099c8bcb827613a3e4946761c43022f58df
+
+106	0	crates/screenpipe-core/src/pipes/mod.rs
+3	0	crates/screenpipe-core/src/pipes/permissions.rs
+@@9e2fa3d1152290016781f04404789772e9348452
+
+6	1	specs/038-agent-automation-create/acceptance.md
+@@48d818f7b2e222f195198fb7900ebd8a96bd1b3b
+
+29	0	specs/038-agent-automation-create/acceptance.md
+@@2d4c0f7a3f470573a732144573a32a695da656c6
+
+40	0	crates/screenpipe-core/assets/pipes-legacy/accounting-follow-through/pipe.md
+40	0	crates/screenpipe-core/assets/pipes-legacy/ai-habits/pipe.md
+130	0	crates/screenpipe-core/assets/pipes-legacy/automate-my-work/pipe.md
+45	0	crates/screenpipe-core/assets/pipes-legacy/commitments/pipe.md
+41	0	crates/screenpipe-core/assets/pipes-legacy/day-recap/pipe.md
+157	0	crates/screenpipe-core/assets/pipes-legacy/meeting-summary/pipe.md
+37	0	crates/screenpipe-core/assets/pipes-legacy/missed-todos/pipe.md
+77	0	crates/screenpipe-core/assets/pipes-legacy/skill-learning/pipe.md
+337	0	crates/screenpipe-core/assets/pipes-legacy/speaker-reconciliation/pipe.md
+38	0	crates/screenpipe-core/assets/pipes-legacy/standup-update/pipe.md
+38	0	crates/screenpipe-core/assets/pipes-legacy/time-breakdown/pipe.md
+28	0	crates/screenpipe-core/assets/pipes-legacy/video-export/pipe.md
+86	0	crates/screenpipe-core/assets/pipes-legacy/workflow-activity/pipe.md
+42	0	crates/screenpipe-core/assets/pipes-legacy/workflow-deepen/pipe.md
+42	0	crates/screenpipe-core/assets/pipes-legacy/workflow-discover/pipe.md
+100	0	crates/screenpipe-core/assets/pipes-legacy/workflow-discovery/pipe.md
+50	0	crates/screenpipe-core/assets/pipes-legacy/workflow-maintain/pipe.md
+56	0	crates/screenpipe-core/assets/pipes-legacy/workflow-patterns/pipe.md
+66	0	crates/screenpipe-core/assets/pipes-legacy/workflow-procedures/pipe.md
+50	0	crates/screenpipe-core/assets/pipes-legacy/workflow-review/pipe.md
+73	0	crates/screenpipe-core/assets/pipes-legacy/workflow-timing/pipe.md
+@@d82484b58f589d5f033d083f365591fb2cb017ef
+
+1	0	AGENTS.md
+20	0	GLOSSARY.md
+1	0	docs/features/README.md
+7	5	docs/features/agent.md
+302	0	docs/features/pipes.md
+37	0	specs/038-agent-automation-create/checklists/requirements.md
+199	0	specs/038-agent-automation-create/contracts/pipes-create.md
+190	0	specs/038-agent-automation-create/data-model.md
+178	0	specs/038-agent-automation-create/plan.md
+144	0	specs/038-agent-automation-create/quickstart.md
+223	0	specs/038-agent-automation-create/research.md
+201	0	specs/038-agent-automation-create/spec.md
+180	0	specs/038-agent-automation-create/tasks.md
+@@7c46f61230f4d6c7c53386991d68e1d29a3ae879
+
+1	0	.gitattributes
+@@d1e1a0caf68abe171cbf1a91d228d579fe0b65a3
+
+3	22	Cargo.lock
+3	0	Cargo.toml
+3	22	apps/screenpipe-app-tauri/src-tauri/Cargo.lock
+5	2	crates/screenpipe-audio/Cargo.toml
+29	0	vendor/README.md
+6	0	vendor/cpal/.gitignore
+198	0	vendor/cpal/CHANGELOG.md
+99	0	vendor/cpal/Cargo.toml
+7	0	vendor/cpal/Cross.toml
+10	0	vendor/cpal/Dockerfile
+201	0	vendor/cpal/LICENSE
+142	0	vendor/cpal/README.md
+99	0	vendor/cpal/VPIO-VALIDATION.md
+2	0	vendor/cpal/asio-sys/.gitignore
+20	0	vendor/cpal/asio-sys/Cargo.toml
+29	0	vendor/cpal/asio-sys/asio-link/helpers.cpp
+16	0	vendor/cpal/asio-sys/asio-link/helpers.hpp
+596	0	vendor/cpal/asio-sys/build.rs
+60	0	vendor/cpal/asio-sys/examples/enumerate.rs
+17	0	vendor/cpal/asio-sys/examples/test.rs
+7	0	vendor/cpal/asio-sys/src/bindings/asio_import.rs
+113	0	vendor/cpal/asio-sys/src/bindings/errors.rs
+1078	0	vendor/cpal/asio-sys/src/bindings/mod.rs
+12	0	vendor/cpal/asio-sys/src/lib.rs
+14	0	vendor/cpal/build.rs
+82	0	vendor/cpal/examples/android.rs
+138	0	vendor/cpal/examples/beep.rs
+74	0	vendor/cpal/examples/enumerate.rs
+181	0	vendor/cpal/examples/feedback.rs
+17	0	vendor/cpal/examples/ios-feedback/Cargo.toml
+25	0	vendor/cpal/examples/ios-feedback/README.md
+19	0	vendor/cpal/examples/ios-feedback/build_rust_deps.sh
+430	0	vendor/cpal/examples/ios-feedback/cpal-ios-example.xcodeproj/project.pbxproj
+7	0	vendor/cpal/examples/ios-feedback/cpal-ios-example.xcodeproj/project.xcworkspace/contents.xcworkspacedata
+8	0	vendor/cpal/examples/ios-feedback/cpal-ios-example.xcodeproj/project.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist
+15	0	vendor/cpal/examples/ios-feedback/ios-src/AppDelegate.h
+49	0	vendor/cpal/examples/ios-feedback/ios-src/AppDelegate.m
+25	0	vendor/cpal/examples/ios-feedback/ios-src/Base.lproj/LaunchScreen.storyboard
+24	0	vendor/cpal/examples/ios-feedback/ios-src/Base.lproj/Main.storyboard
+49	0	vendor/cpal/examples/ios-feedback/ios-src/Info.plist
+14	0	vendor/cpal/examples/ios-feedback/ios-src/ViewController.h
+22	0	vendor/cpal/examples/ios-feedback/ios-src/ViewController.m
+18	0	vendor/cpal/examples/ios-feedback/ios-src/main.m
+108	0	vendor/cpal/examples/ios-feedback/src/feedback.rs
+6	0	vendor/cpal/examples/ios-feedback/src/lib.rs
+197	0	vendor/cpal/examples/record_wav.rs
+177	0	vendor/cpal/examples/record_wav_aec.rs
+191	0	vendor/cpal/examples/synth_tones.rs
+119	0	vendor/cpal/examples/vpio_probe.rs
+3	0	vendor/cpal/examples/wasm-beep/.gitignore
+40	0	vendor/cpal/examples/wasm-beep/Cargo.toml
+28	0	vendor/cpal/examples/wasm-beep/README.md
+11	0	vendor/cpal/examples/wasm-beep/index.html
+112	0	vendor/cpal/examples/wasm-beep/src/lib.rs
+292	0	vendor/cpal/src/error.rs
+109	0	vendor/cpal/src/host/alsa/enumerate.rs
+1168	0	vendor/cpal/src/host/alsa/mod.rs
+232	0	vendor/cpal/src/host/asio/device.rs
+138	0	vendor/cpal/src/host/asio/mod.rs
+719	0	vendor/cpal/src/host/asio/stream.rs
+43	0	vendor/cpal/src/host/coreaudio/ios/enumerate.rs
+434	0	vendor/cpal/src/host/coreaudio/ios/mod.rs
+152	0	vendor/cpal/src/host/coreaudio/macos/enumerate.rs
+1554	0	vendor/cpal/src/host/coreaudio/macos/mod.rs
+90	0	vendor/cpal/src/host/coreaudio/macos/property_listener.rs
+266	0	vendor/cpal/src/host/coreaudio/macos/vpio.rs
+121	0	vendor/cpal/src/host/coreaudio/mod.rs
+422	0	vendor/cpal/src/host/emscripten/mod.rs
+268	0	vendor/cpal/src/host/jack/device.rs
+177	0	vendor/cpal/src/host/jack/mod.rs
+464	0	vendor/cpal/src/host/jack/stream.rs
+32	0	vendor/cpal/src/host/mod.rs
+160	0	vendor/cpal/src/host/null/mod.rs
+62	0	vendor/cpal/src/host/oboe/android_media.rs
+82	0	vendor/cpal/src/host/oboe/convert.rs
+90	0	vendor/cpal/src/host/oboe/input_callback.rs
+499	0	vendor/cpal/src/host/oboe/mod.rs
+90	0	vendor/cpal/src/host/oboe/output_callback.rs
+119	0	vendor/cpal/src/host/screencapturekit/enumerate.rs
+484	0	vendor/cpal/src/host/screencapturekit/mod.rs
+57	0	vendor/cpal/src/host/wasapi/com.rs
+1079	0	vendor/cpal/src/host/wasapi/device.rs
+104	0	vendor/cpal/src/host/wasapi/mod.rs
+560	0	vendor/cpal/src/host/wasapi/stream.rs
+528	0	vendor/cpal/src/host/webaudio/mod.rs
+940	0	vendor/cpal/src/lib.rs
+796	0	vendor/cpal/src/platform/mod.rs
+181	0	vendor/cpal/src/samples_formats.rs
+229	0	vendor/cpal/src/traits.rs
+@@168cf6f18cc0ee2f6078c00ce8c5d89776e52ddd
+
+0	7	apps/screenpipe-app-tauri/components/rewind/timeline/daily-summary.test.tsx
+2	3	apps/screenpipe-app-tauri/components/settings/ai-settings.test.tsx
+1	34	apps/screenpipe-app-tauri/components/settings/ai-settings.tsx
+0	12	apps/screenpipe-app-tauri/lib/utils/tauri.ts
+0	26	apps/screenpipe-app-tauri/src-tauri/src/main.rs
+0	3	apps/screenpipe-app-tauri/src-tauri/src/store.rs
+8	516	apps/screenpipe-app-tauri/src-tauri/src/suggestions.rs
+40	0	specs/027-official-ai-channel-removal/plan.md
+10	0	specs/027-official-ai-channel-removal/tasks.md
+@@25c55d6c8ac33c68e2f1540c1f6e411a0b63c5e1
+
+3	3	Cargo.lock
+3	3	apps/screenpipe-app-tauri/src-tauri/Cargo.lock
+1	1	crates/screenpipe-audio/Cargo.toml
+1	1	crates/screenpipe-engine/Cargo.toml
+1	1	crates/screenpipe-screen/Cargo.toml
+16	0	crates/screenpipe-screen/src/screenshot_privacy.rs
+2	14	packages/sdk/Cargo.lock
+@@cb39a261de3fc8333a9c6254b614910c8fcc1a10
+
+31	0	specs/026-workflow-auto-recognition-removal/acceptance.md
+4	4	specs/026-workflow-auto-recognition-removal/tasks.md
+@@796db5b187174d30c54b894842be5c12edb5bad9
+
+1	7	apps/screenpipe-app-tauri/src-tauri/src/workflows_runtime.rs
+4	11	crates/screenpipe-core/src/workflows/model_choice.rs
+@@ccda7ec20d9063cfec493de1d7c958a4cf68db58
+
+0	14	crates/screenpipe-core/src/agents/pi.rs
+3	175	crates/screenpipe-core/src/workflows/pipeline.rs
+@@27021345a077bd67441a33027eaac1c9752ae2f3
+
+0	5	crates/screenpipe-config/src/recording.rs
+0	21	crates/screenpipe-engine/src/bin/screenpipe-engine.rs
+0	1	crates/screenpipe-engine/src/lib.rs
+0	4	crates/screenpipe-engine/src/recording_config.rs
+0	392	crates/screenpipe-engine/src/workflow_classifier.rs
+43	0	specs/026-workflow-auto-recognition-removal/plan.md
+12	0	specs/026-workflow-auto-recognition-removal/tasks.md
+@@16eb547adee7a3c47e78a4d7e7821ca7b5e3f378
+
+2	0	docs/fork-audit/REMAINING-WORK.md
+@@e5d064fdf2ba6c6a6e7798ddb38d352ef789a82b
+
+33	0	specs/026-workflow-auto-recognition-removal/checklists/requirements.md
+96	0	specs/026-workflow-auto-recognition-removal/spec.md
+33	0	specs/027-official-ai-channel-removal/checklists/requirements.md
+95	0	specs/027-official-ai-channel-removal/spec.md
+33	0	specs/028-cloud-transcription-removal/checklists/requirements.md
+94	0	specs/028-cloud-transcription-removal/spec.md
+33	0	specs/029-trajectory-contribution-removal/checklists/requirements.md
+92	0	specs/029-trajectory-contribution-removal/spec.md
+33	0	specs/030-gateway-tts-removal/checklists/requirements.md
+77	0	specs/030-gateway-tts-removal/spec.md
+33	0	specs/031-remote-pii-redaction-removal/checklists/requirements.md
+93	0	specs/031-remote-pii-redaction-removal/spec.md
+33	0	specs/032-team-sharing-removal/checklists/requirements.md
+92	0	specs/032-team-sharing-removal/spec.md
+33	0	specs/033-pipe-sop-cloud-share-removal/checklists/requirements.md
+89	0	specs/033-pipe-sop-cloud-share-removal/spec.md
+33	0	specs/034-oauth-direct-connection/checklists/requirements.md
+98	0	specs/034-oauth-direct-connection/spec.md
+33	0	specs/035-update-source-plan/checklists/requirements.md
+90	0	specs/035-update-source-plan/spec.md
+33	0	specs/036-memory-sync-default-tightening/checklists/requirements.md
+92	0	specs/036-memory-sync-default-tightening/spec.md
+33	0	specs/037-server-packages-removal/checklists/requirements.md
+98	0	specs/037-server-packages-removal/spec.md
+@@397c5569565d4553881c5ca6b1b65920d49d13b9
+
+1	0	docs/fork-audit/REMAINING-WORK.md
+@@41ce545be95cc228567afd2b9794883b91c8c38d
+
+0	3	apps/screenpipe-app-tauri/components/__tests__/chat-sidebar-archive-all.test.tsx
+0	21	apps/screenpipe-app-tauri/scripts/i18n/catalogs/zh-CN.json
+@@bdb9d266cdb05ecbc86aeca695b1f31105009216
+
+0	57	.github/workflows/test-frontend.yml
+4	51	apps/screenpipe-app-tauri/README.md
+0	161	apps/screenpipe-workflows-web/scripts/eval-cloud-workflows.mjs
+0	63	apps/screenpipe-workflows-web/scripts/eval-enterprise-workflows-entry.mjs
+3	21	docs/TESTING.md
+1	1	docs/VISION.md
+0	55	docs/enterprise-ai-tool-policy.md
+0	41	docs/workflows-usage-telemetry.md
+0	3	packages/screenpipe-mcp/README.md
+@@4cd63d4ba071e1947f216b0bef744ae12c554547
+
+0	3	apps/screenpipe-app-tauri/components/settings/__tests__/agents-configure-models-cta.test.tsx
+0	3	apps/screenpipe-app-tauri/components/settings/__tests__/agents-delete-last.test.tsx
+0	3	apps/screenpipe-app-tauri/components/settings/__tests__/agents-identity.test.tsx
+0	3	apps/screenpipe-app-tauri/components/settings/agents.test.tsx
+0	4	apps/screenpipe-app-tauri/e2e/COVERAGE.md
+0	84	apps/screenpipe-app-tauri/e2e/coverage-map.json
+1	1	apps/screenpipe-app-tauri/e2e/specs/renderer-recovery.spec.ts
+0	351	apps/screenpipe-app-tauri/e2e/specs/zz-account-basic-upgrade-billing.spec.ts
+0	270	apps/screenpipe-app-tauri/e2e/specs/zz-account-stale-subscription.spec.ts
+0	202	apps/screenpipe-app-tauri/e2e/specs/zz-audio-fallback-reverify.spec.ts
+0	397	apps/screenpipe-app-tauri/e2e/specs/zz-logout-resurrect.spec.ts
+1	1	apps/screenpipe-app-tauri/lib/hooks/use-settings.tsx
+@@bf2c6b477d1b527a78d3e407b6f33fa8b18b80f1
+
+14	0	apps/screenpipe-app-tauri/lib/__tests__/fixtures/onboarding-support-events.json
+1	1	apps/screenpipe-app-tauri/src-tauri/src/commands.rs
+3	1	apps/screenpipe-app-tauri/src-tauri/src/store.rs
+@@e5e1f2c65be1bfdcb9d140631b75798a4c3a5cdf
+
+0	27	apps/screenpipe-app-tauri/components/onboarding/final-setup-step.test.tsx
+1	2	apps/screenpipe-app-tauri/components/onboarding/final-setup-step.tsx
+0	14	apps/screenpipe-app-tauri/lib/__tests__/fixtures/onboarding-support-events.json
+0	34	apps/screenpipe-app-tauri/lib/hooks/use-settings.tsx
+1	1	apps/screenpipe-app-tauri/lib/onboarding-setup-request.ts
+@@d0dbed388ec4e3246ef80dca40e5e367c4936dcb
+
+3	0	docs/retirement-handoff-2026-11-22.md
+@@5ab2ce8ca181efe7a3d1e2ab01d624e6ad627309
+
+2	3	apps/screenpipe-app-tauri/lib/acp-rollout.ts
+2	3	apps/screenpipe-app-tauri/lib/workflows/rollout.ts
+@@8117a4895bb6caed5949a4b1227119c22debeecd
+
+1	1	crates/screenpipe-engine/src/routes/artifacts.rs
+@@a06cc56ba5f2253bd9d6f90e44afbe48a04f1bf4
+
+5	7	crates/screenpipe-audio/src/audio_manager/meeting_piggyback.rs
+1	2	crates/screenpipe-engine/src/process_priority.rs
+@@dfd0de453eda85cf723dd3145605d209e7e9e05b
+
+8	8	docs/fork-audit/REMAINING-WORK.md
+@@8c5b2f149fb536898fab3ce54b3b2fe34d077552
+
+0	13	crates/screenpipe-engine/src/analytics.rs
+0	1	crates/screenpipe-engine/src/lib.rs
+10	2	crates/screenpipe-engine/src/process_priority.rs
+@@c02399564a8133ee2cbca0eb23f66c007e1a8f6b
+
+0	2	apps/screenpipe-app-tauri/app/(main)/home/page.tsx
+0	14	apps/screenpipe-app-tauri/lib/hooks/__tests__/default-settings-remote-logs.test.ts
+0	2	apps/screenpipe-app-tauri/lib/hooks/use-settings.tsx
+0	11	apps/screenpipe-app-tauri/lib/utils/tauri.ts
+0	108	apps/screenpipe-app-tauri/scripts/exe-to-intunewin.ps1
+0	1	apps/screenpipe-app-tauri/src-tauri/src/first_run_summary.rs
+0	80	apps/screenpipe-app-tauri/src-tauri/src/store.rs
+0	91	apps/screenpipe-app-tauri/src-tauri/windows/hooks.nsh
+@@fa79adedaf7bffa87067c80b7d5286c1023f1285
+
+16	12	docs/macos-desktop-backdrop-verification.md
+@@23495abb1244ae4e428125e2736da27a04f16839
+
+60	18	docs/macos-desktop-backdrop-verification.md
+@@38b9e16be33c2f505abd48c22dc4ddfa6f1ab9d4
+
+4	0	apps/screenpipe-app-tauri/lib/acp-rollout.ts
+7	1	apps/screenpipe-app-tauri/lib/workflows/rollout.ts
+104	0	crates/screenpipe-engine/src/diagnostic_shutdown.rs
+1	1	crates/screenpipe-engine/src/lib.rs
+1	1	crates/screenpipe-engine/src/resource_monitor.rs
+1	1	crates/screenpipe-engine/src/server.rs
+0	104	crates/screenpipe-engine/src/telemetry_reporting.rs
+1	1	docs/coverage/CORE.md
+1	1	evals/coding-agent/cases.json
+0	41	packages/screenpipe-mcp/src/call-observation.test.ts
+0	27	packages/screenpipe-mcp/src/call-observation.ts
+1	1	packages/screenpipe-mcp/src/http-server.ts
+1	1	packages/screenpipe-mcp/src/index.ts
+41	0	packages/screenpipe-mcp/src/request-context.test.ts
+27	0	packages/screenpipe-mcp/src/request-context.ts
+@@16dbff06ef2e1006c210cfa364b48d93969f0565
+
+3	3	docs/fork-audit/REMAINING-WORK.md
+@@0849311dbbdc304d9b83792b9f20d57ef1870ad1
+
+0	9	Cargo.lock
+2	2	apps/screenpipe-app-tauri/components/settings/saf-sop-view.tsx
+1	2	crates/screenpipe-engine/src/routes/artifacts.rs
+0	20	crates/screenpipe-team-memory/Cargo.toml
+0	619	crates/screenpipe-team-memory/src/lib.rs
+0	183	docs/ORG_DATA_UNIFICATION_SPEC.md
+@@3bda59e9d7752249a2ab45fd89c1e64c8efd64e4
+
+0	2	apps/screenpipe-app-tauri/app/layout.tsx
+0	26	apps/screenpipe-app-tauri/components/settings/brain-section.tsx
+0	31	apps/screenpipe-app-tauri/components/shortcut-reminder.tsx
+0	9	apps/screenpipe-app-tauri/lib/hooks/use-device-monitor.ts
+@@9271e5ad55296ef38297d83af00987b0db8a4156
+
+0	793	apps/screenpipe-app-tauri/public/animations/cloud-sync.json
+1	71	crates/screenpipe-connect/src/mdns.rs
+@@686486c4d85ca1069a13fa85cfe62186d66b6771
+
+15	311	crates/screenpipe-audio/src/audio_manager/meeting_piggyback.rs
+@@f8bfb0a4978ddd5698498006be3ad9fdd4a90936
+
+4	31	crates/screenpipe-core/src/agents/pi.rs
+23	164	crates/screenpipe-core/src/pipes/mod.rs
+@@f669ba39db3aa00a9dcdb39d6b65925758067348
+
+1	1	docs/features/agent.md
+@@b6a44e70891cab53799c1da73a9b06e204caaebb
+
+0	1	.github/scripts/linux/test-verify-pipewire-runtime-packages.sh
+@@378eb60bfb26785d2c9560984c9007adc371ce65
+
+0	6	.github/workflows/test-release-workflows.yml
+@@ffb54f15b6e09c264c828f31eb25280444c95e22
+
+36	157	.github/scripts/release-workflows.test.ts
+@@54cbe382787b4b7c0d16dd53446241207b4e4a1d
+
+40	66	.github/scripts/release-performance.test.ts
+0	41	.github/scripts/release-symbols.cjs
+1	30	.github/workflows/release-app.yml
+1	28	.github/workflows/release-cli.yml
+0	280	.github/workflows/sentry-cleanup.yml
+@@a68e1245e6b9232aec3925f0a7f374c13a3cb9a4
+
+1	2	.github/workflows/linux-appimage-smoke.yml
+@@744067a499ac908a2d4f3c46f0ec421323da5999
+
+2	9	docs/features/README.md
+30	16	docs/features/agent.md
+@@5ce2dc0afc981eac09037f44e44dab5235c7d436
+
+6	0	AGENTS.md
+42	0	docs/features/README.md
+174	0	docs/features/agent.md
+@@d8db346ba9fc3af9f18a6c80c6d5daa174b2e8ea
+
+14	10	crates/screenpipe-screen/src/screenshot_privacy/macos.rs
+17	11	docs/macos-desktop-backdrop-verification.md
+@@0ec40a3ee0c39bffc2eb2ae494932b02686cb77b
+
+1	2	docs/macos-desktop-backdrop-verification.md
+@@4944aa06554b2aaa6b0d184990a01a3a85b5f56d
+
+107	119	crates/screenpipe-screen/src/screenshot_privacy/macos.rs
+@@c2d38342e76456e37c56e67b3b1e9c60d9686411
+
+0	49	.github/scripts/enterprise-release.cjs
+0	35	.github/workflows/release-app.yml
+@@8a651f1eafc8916ffd3c683122941612fb5438df
+
+107	36	crates/screenpipe-screen/src/screenshot_privacy/macos.rs
+138	0	docs/macos-desktop-backdrop-verification.md
+@@b3d2b9aa886b90337eb82a7ef9e190d7642970e1
+
+9	5	crates/screenpipe-screen/src/screenshot_privacy/macos.rs
+@@c9de72ac191ec670ba2573f535e26356d78fd543
+
+320	167	crates/screenpipe-screen/src/screenshot_privacy/macos.rs
+@@d416f580647fc2df2152e452f0fb39936f755a58
+
+97	0	docs/retirement-handoff-2026-11-22.md
+@@9b2a4ce64a3dafac1e88d9ed2dbec5a5943c64cb
+
+19	0	crates/screenpipe-screen/src/screenshot_privacy/macos.rs
+@@7367460509328553ace4e91d5e31b771059430a9
+
+243	48	crates/screenpipe-screen/src/screenshot_privacy/macos.rs
+12	3	crates/screenpipe-screen/src/screenshot_privacy/sampling.rs
+@@ccbe56e9da09f631ef118caa53545c7b78927e25
+
+1	1	apps/screenpipe-app-tauri/src-tauri/gen/schemas/capabilities.json
+@@792e39fa308c6fe6c450b57ee344f7f69384b0fb
+
+362	0	docs/retirement-implementation-plan-2026-11-22.md
+@@5f255e240f737f043c4ebf6134ebbe89315f6385
+
+10	3	specs/024-agent-terminology/acceptance.md
+1	1	specs/024-agent-terminology/tasks.md
+14	0	specs/025-agent-execution-visibility/acceptance.md
+@@93c0e52fa7f51447718cd5652bbe6ef1c9ce3297
+
+40	17	specs/024-agent-terminology/acceptance.md
+5	5	specs/024-agent-terminology/tasks.md
+@@f3eda2bc11de7fab4cb6ed13e26027d134d53f45
+
+19	3	docs/fork-audit/REMAINING-WORK.md
+5	3	docs/retirement-audit-2026-11-22.md
+@@e03a5d49c081daeb29b0c066a75562d596b8796f
+
+17	1	docs/fork-audit/README.md
+28	0	docs/fork-audit/REMAINING-WORK.md
+173	0	docs/retirement-audit-2026-11-22.md
+@@afc3e1b05726ec4fcb68ed1ddddc0efe7b0f1241
+
+1	1	specs/025-agent-execution-visibility/tasks.md
+@@baca1426d894486020fdf95540a1ba2a06465b69
+
+1	1	specs/023-agent-role-identity/acceptance.md
+2	1	specs/023-agent-role-identity/tasks.md
+@@d6a0a6e5e88a87ed7b748d4ea0463c322076382b
+
+1	3	specs/025-agent-execution-visibility/acceptance.md
+@@93294e4393dff544cba4c1b84c921744e314ff93
+
+7	0	specs/023-agent-role-identity/acceptance.md
+@@d0e1768467a96ef77ea0e714449f0ef5900814b4
+
+2	5	apps/screenpipe-app-tauri/e2e/specs/agent-store-upgrade.spec.ts
+7	0	apps/screenpipe-app-tauri/e2e/specs/chat-window-title-stop-recovery.spec.ts
+@@d04afe79547a563e7782109f6a9a2c2ed811efa0
+
+66	5	apps/screenpipe-app-tauri/e2e/specs/chat-window-title-run-state.spec.ts
+3	2	specs/025-agent-execution-visibility/acceptance.md
+@@02ae11190055c903cff26e959c66a1978d2f9f6d
+
+66	0	apps/screenpipe-app-tauri/e2e/helpers/app-launcher.ts
+103	0	apps/screenpipe-app-tauri/e2e/specs/agent-store-upgrade.spec.ts
+24	2	specs/024-agent-terminology/acceptance.md
+1	0	specs/024-agent-terminology/tasks.md
+@@d4230789518be9d47003b6814dd2b7169b21ca01
+
+3	2	apps/screenpipe-app-tauri/components/standalone-chat.tsx
+101	4	apps/screenpipe-app-tauri/e2e/specs/chat-window-title-run-state.spec.ts
+130	0	apps/screenpipe-app-tauri/e2e/specs/chat-window-title-stop-recovery.spec.ts
+1	0	apps/screenpipe-app-tauri/scripts/i18n/catalogs/zh-CN.json
+31	11	specs/025-agent-execution-visibility/acceptance.md
+2	0	specs/025-agent-execution-visibility/tasks.md
+@@7020d05b254a0a2682940a96da40328d64df030a
+
+15	8	specs/025-agent-execution-visibility/acceptance.md
+@@aea89bc6d0fa996124338c1c12b1ea906781b584
+
+11	0	specs/025-agent-execution-visibility/acceptance.md
+@@da9d29c9179e9b3fd565f272266077413e7ff29e
+
+17	0	apps/screenpipe-app-tauri/components/chat/standalone/acp-permission-selector.test.tsx
+8	2	apps/screenpipe-app-tauri/components/chat/standalone/acp-permission-selector.tsx
+15	10	apps/screenpipe-app-tauri/e2e/helpers/test-utils.ts
+39	0	apps/screenpipe-app-tauri/e2e/specs/chat-window-title-run-state.spec.ts
+17	14	specs/025-agent-execution-visibility/acceptance.md
+-	-	specs/025-agent-execution-visibility/evidence/u4-window-title-restored.png
+-	-	specs/025-agent-execution-visibility/evidence/u4-window-title-running.png
+-	-	specs/025-agent-execution-visibility/evidence/u4-window-title-zh-running.png
+@@81367c567351acdf153c9074e4cfc278446aa9a7
+
+13	0	specs/025-agent-execution-visibility/acceptance.md
+@@29693ef21c61f93f59b7f582b4d2e637321ce1dc
+
+203	0	apps/screenpipe-app-tauri/e2e/specs/chat-window-title-run-state.spec.ts
+24	8	specs/025-agent-execution-visibility/acceptance.md
+-	-	specs/025-agent-execution-visibility/evidence/u4-window-title-restored.png
+-	-	specs/025-agent-execution-visibility/evidence/u4-window-title-running.png
+1	1	specs/025-agent-execution-visibility/tasks.md
+@@48122b524cee1c5c0cbaad8fb2769bd816bf1daa
+
+15	0	apps/screenpipe-app-tauri/app/globals.css
+9	0	apps/screenpipe-app-tauri/components/chat/standalone/acp-permission-selector.test.tsx
+3	0	apps/screenpipe-app-tauri/components/chat/standalone/acp-permission-selector.tsx
+66	2	apps/screenpipe-app-tauri/components/chat/standalone/composer-controls-row.test.tsx
+23	12	apps/screenpipe-app-tauri/components/chat/standalone/composer-controls-row.tsx
+6	2	apps/screenpipe-app-tauri/components/chat/standalone/composer-worktree-toggle.tsx
+18	1	specs/025-agent-execution-visibility/acceptance.md
+-	-	specs/025-agent-execution-visibility/evidence/u3-composer-compact-450.png
+2	0	specs/025-agent-execution-visibility/tasks.md
+@@834d377b339c8ac92988c942b5725316c764e83f
+
+3	3	specs/025-agent-execution-visibility/tasks.md
+@@1473ab304c605d5b1a3f8da01987b6275c651c99
+
+11	3	specs/024-agent-terminology/acceptance.md
+14	0	specs/025-agent-execution-visibility/acceptance.md
+@@5320fc5ecf8a97624caf229f2b4cf9e5f8533336
+
+4	0	specs/025-agent-execution-visibility/acceptance.md
+@@3d0b2a22b05b8ef372e0b1e6e38237524eaa8471
+
+18	0	specs/025-agent-execution-visibility/acceptance.md
+1	1	specs/025-agent-execution-visibility/tasks.md
+@@59a6d24c18a9ac31356629cd9e000cdfaf32f07f
+
+42	0	specs/025-agent-execution-visibility/acceptance.md
+3	3	specs/025-agent-execution-visibility/tasks.md
+@@503ce9c9c518f6f1bd691c909726d9ee4f3ea804
+
+10	0	apps/screenpipe-app-tauri/scripts/i18n/catalogs/zh-CN.json
+41	0	specs/025-agent-execution-visibility/acceptance.md
+-	-	specs/025-agent-execution-visibility/evidence/u5-agent-flow-en.png
+-	-	specs/025-agent-execution-visibility/evidence/u5-agent-flow-zh-CN-expanded.png
+-	-	specs/025-agent-execution-visibility/evidence/u5-agent-flow-zh-CN.png
+-	-	specs/025-agent-execution-visibility/evidence/u5-long-trace-en.png
+-	-	specs/025-agent-execution-visibility/evidence/u5-long-trace-zh-CN.png
+1	1	specs/025-agent-execution-visibility/tasks.md
+@@c59f51203216d985a4be804ba0283a58354d940a
+
+13	6	apps/screenpipe-app-tauri/lib/chat/agent-flow.ts
+43	0	specs/025-agent-execution-visibility/acceptance.md
+-	-	specs/025-agent-execution-visibility/evidence/u3-composer-1024.png
+-	-	specs/025-agent-execution-visibility/evidence/u3-composer-1440.png
+1	1	specs/025-agent-execution-visibility/tasks.md
+@@0a370d365f90ecd84ff6d627352e75c9e25cee89
+
+31	0	apps/screenpipe-app-tauri/components/standalone-chat.tsx
+37	0	apps/screenpipe-app-tauri/lib/chat/__tests__/run-state-title.test.ts
+19	0	apps/screenpipe-app-tauri/lib/chat/run-state-title.ts
+1	0	apps/screenpipe-app-tauri/src-tauri/capabilities/main.json
+1	1	specs/025-agent-execution-visibility/tasks.md
+@@801f6f41a17227d8ba080330c55c0f94dd3091a4
+
+50	0	apps/screenpipe-app-tauri/components/chat/standalone/composer-controls-row.test.tsx
+12	4	apps/screenpipe-app-tauri/components/chat/standalone/composer-controls-row.tsx
+1	1	specs/025-agent-execution-visibility/tasks.md
+@@fc70aa42f969a12a2c05da42d994cea079a36265
+
+2	1	apps/screenpipe-app-tauri/components/usage/context-usage-panel.tsx
+17	1	apps/screenpipe-app-tauri/components/usage/usage-popover.test.tsx
+1	1	specs/025-agent-execution-visibility/tasks.md
+@@d49ff1656448697aad0cb27b8cf1049bba4a5400
+
+173	0	apps/screenpipe-app-tauri/components/chat/agent-flow/__tests__/agent-flow.test.tsx
+40	1	apps/screenpipe-app-tauri/lib/dev/browser-tauri-mock.ts
+26	0	specs/025-agent-execution-visibility/acceptance.md
+-	-	specs/025-agent-execution-visibility/evidence/u2-collapsed.png
+-	-	specs/025-agent-execution-visibility/evidence/u2-expanded-list.png
+-	-	specs/025-agent-execution-visibility/evidence/u2-expanded-timeline.png
+-	-	specs/025-agent-execution-visibility/evidence/u2-long-trace-page1.png
+-	-	specs/025-agent-execution-visibility/evidence/u2-plain-text-no-block.png
+1	1	specs/025-agent-execution-visibility/tasks.md
+@@205d99a2f021252b7a847ecbd03874a0ceda005a
+
+2	0	apps/screenpipe-app-tauri/components/chat/standalone/message-content.tsx
+1	1	specs/025-agent-execution-visibility/tasks.md
+@@3a6f97757e5a64205664b50e684a0780e5c7b09b
+
+231	0	apps/screenpipe-app-tauri/components/chat/agent-flow/agent-flow.tsx
+65	0	apps/screenpipe-app-tauri/components/chat/agent-flow/phase-chips.tsx
+1	1	specs/025-agent-execution-visibility/tasks.md
+@@71e402c9852ad980343b2c0d7ce2fbd6a9296395
+
+32	0	apps/screenpipe-app-tauri/components/chat/agent-flow/follow-bottom.tsx
+1	1	specs/025-agent-execution-visibility/tasks.md
+@@744290e23aa5265f63ea75441f681705b77ce1eb
+
+90	0	apps/screenpipe-app-tauri/components/chat/agent-flow/trace-list.tsx
+45	0	apps/screenpipe-app-tauri/components/chat/agent-flow/trace-timeline.tsx
+1	1	specs/025-agent-execution-visibility/tasks.md
+@@ddbf2b9bf902d41b3ab190995cdb6aa7095fb0a4
+
+157	0	apps/screenpipe-app-tauri/lib/chat/__tests__/agent-flow.test.ts
+@@c318cf9f69ccf44031baf790888e19c5ae69f5c0
+
+161	0	apps/screenpipe-app-tauri/lib/chat/agent-flow.ts
+@@a16781ee8d248bfb74808b782b553b1994b1d092
+
+17	0	specs/025-agent-execution-visibility/data-model.md
+1	1	specs/025-agent-execution-visibility/tasks.md
+@@f7be2c2704981942b6b640fb550674ad1270d2ef
+
+23	0	specs/025-agent-execution-visibility/acceptance.md
+1	1	specs/025-agent-execution-visibility/tasks.md
+@@5781aaef26f1e02dea4f78263f2b2e8433a7902c
+
+24	0	specs/023-agent-role-identity/acceptance.md
+1	1	specs/023-agent-role-identity/tasks.md
+@@58cc057d277965f6472bfef4fb6a405288902e9a
+
+27	0	specs/023-agent-role-identity/acceptance.md
+1	1	specs/023-agent-role-identity/tasks.md
+@@98eb898889be47c8db6c1e31ba70e82302f9ea07
+
+43	0	specs/023-agent-role-identity/acceptance.md
+1	1	specs/023-agent-role-identity/tasks.md
+@@8f4fff7cce7c6fdf3ad1993334ece0b010e34fb8
+
+26	9	apps/screenpipe-app-tauri/e2e/specs/settings-sections.spec.ts
+2	1	apps/screenpipe-app-tauri/e2e/tests/settings-navigation.js
+68	0	specs/023-agent-role-identity/acceptance.md
+-	-	specs/023-agent-role-identity/evidence/u9-agents-empty-models-cta.png
+-	-	specs/023-agent-role-identity/evidence/u9-e2e-agents.png
+-	-	specs/023-agent-role-identity/evidence/u9-e2e-models-and-keys.png
+-	-	specs/023-agent-role-identity/evidence/u9-models-keys.png
+1	1	specs/023-agent-role-identity/tasks.md
+@@1f080ea23ef909549b4e487f45e31dc979f6c62c
+
+18	0	apps/screenpipe-app-tauri/src-tauri/src/agent_avatars.rs
+@@c7dee776d98cf1654bca7f2df56a393da57ace38
+
+8	1	apps/screenpipe-app-tauri/components/settings/__tests__/agents-configure-models-cta.test.tsx
+21	0	apps/screenpipe-app-tauri/components/settings/agents.tsx
+@@e3fb60c6f4dee676d8808adadd3616de2d1409e9
+
+3	0	apps/screenpipe-app-tauri/lib/hooks/__tests__/settings-collection-normalization.test.ts
+@@56ce329261e6b410f862a3370903381b87651584
+
+24	0	apps/screenpipe-app-tauri/components/agent-roles/agent-roles-section.test.tsx
+19	3	apps/screenpipe-app-tauri/components/agent-roles/agent-roles-section.tsx
+@@de4051bd7df9a37b870b91547b162d76b7ffe1a6
+
+10	4	apps/screenpipe-app-tauri/app/(main)/settings/page.tsx
+132	0	apps/screenpipe-app-tauri/components/settings/__tests__/agents-configure-models-cta.test.tsx
+145	0	apps/screenpipe-app-tauri/components/settings/__tests__/settings-navigation.test.tsx
+29	6	apps/screenpipe-app-tauri/components/settings/agents.tsx
+13	1	apps/screenpipe-app-tauri/components/settings/ai-connections-panel.tsx
+8	0	apps/screenpipe-app-tauri/lib/settings-sections.test.ts
+2	1	apps/screenpipe-app-tauri/lib/settings-sections.ts
+2	2	specs/023-agent-role-identity/tasks.md

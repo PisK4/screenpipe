@@ -1,0 +1,46 @@
+$ next dev -p 1431 --hostname "127.0.0.1" --port "1451"
+   ▲ Next.js 15.5.21
+   - Local:        http://127.0.0.1:1451
+   - Network:      http://127.0.0.1:1451
+
+ ✓ Starting...
+ ✓ Ready in 1222ms
+ ○ Compiling /preview ...
+ ⚠ ./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+./node_modules/@screenpipe/workflows-ui/src/index.ts
+./app/preview/page.tsx
+
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+./node_modules/@screenpipe/workflows-ui/src/index.ts
+./app/preview/page.tsx
+
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+./node_modules/@screenpipe/workflows-ui/src/index.ts
+./app/preview/page.tsx
+
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+./node_modules/@screenpipe/workflows-ui/src/index.ts
+./app/preview/page.tsx
+ GET /preview?catalog=editor-eval 200 in 4059ms
+ GET /preview?catalog=editor-eval&view=workflow 200 in 30ms
+ GET /preview?catalog=editor-eval 200 in 18ms
+ GET /preview?catalog=editor-eval 200 in 18ms
+
+[killed]
+[?25h

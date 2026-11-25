@@ -1,0 +1,3 @@
+$ node scripts/assert-pack-contents.js
+npm warn gitignore-fallback No .npmignore file found, using .gitignore for file exclusion. Consider creating a .npmignore file to explicitly control published files.
+pack contents OK — screenpipe-mcp@0.20.4, 65 files, 5 required paths present, 6 content markers verified, zero runtime dependencies, no direct SQLite access.

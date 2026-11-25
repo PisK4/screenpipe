@@ -61,93 +61,121 @@ function ensureBuilt(): void {
  * @param stripPath when true, drop PATH so `npx`/node lookups can't resolve —
  *        simulates the "missing Node / restricted PATH" launcher environment.
  */
+const PRELOAD = path.join(__dirname, "test-fixtures", "discovery-isolation.cjs");
+
 function initializeHandshake(
   env: Record<string, string>,
   stripPath = false,
 ): Promise<{ ms: number; response: any }> {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "mcp-startup-"));
+  const audit = path.join(home, "discovery.jsonl");
+  const missingKey = !(env.SCREENPIPE_LOCAL_API_KEY || env.SCREENPIPE_API_KEY);
   return new Promise((resolve, reject) => {
-    const baseEnv: Record<string, string> = {
-      // Keep HOME so os.homedir() works; drop the key so discovery is exercised.
-      HOME: process.env.HOME || os.homedir(),
-      // Point at a port with no backend so no real screenpipe is required; the
-      // handshake must not depend on the backend being up.
-      SCREENPIPE_API_URL: "http://127.0.0.1:59999",
-      ...env,
-    };
-    if (!stripPath) baseEnv.PATH = process.env.PATH || "";
-
     const child = spawn(process.execPath, [CLI], {
-      env: baseEnv,
+      env: {
+        HOME: home,
+        ...(stripPath ? {} : { PATH: process.env.PATH || "" }),
+        SCREENPIPE_API_URL: "http://127.0.0.1:59999",
+        ...env,
+        NODE_OPTIONS: `--require=${JSON.stringify(PRELOAD)}`,
+        SCREENPIPE_TEST_DISCOVERY_AUDIT: audit,
+        SCREENPIPE_TEST_DISCOVERY_MODE: "hang",
+      },
       stdio: ["pipe", "pipe", "pipe"],
     });
-
     const start = Date.now();
     let buf = "";
-    let settled = false;
-
-    const timer = setTimeout(() => {
-      if (settled) return;
-      settled = true;
+    let stderr = "";
+    let response: any;
+    let ms = 0;
+    let stopping = false;
+    let failure: Error | undefined;
+    const stop = (error?: Error) => {
+      if (error) failure = error;
+      if (stopping) return;
+      stopping = true;
+      clearTimeout(timer);
       child.kill("SIGKILL");
-      reject(new Error(`initialize did not complete within ${INIT_DEADLINE_MS}ms`));
-    }, INIT_DEADLINE_MS);
-
-    child.stdout.on("data", (chunk) => {
+    };
+    const timer = setTimeout(() => stop(new Error(`initialize did not complete within ${INIT_DEADLINE_MS}ms`)), INIT_DEADLINE_MS);
+    const maybeDone = () => {
+      // 必须看到真实bundle进入被拦截的发现路径，不能只握手即杀进程。
+      if (response && (!missingKey || stderr.includes("[test-discovery] execFile"))) stop();
+    };
+    child.stderr.on("data", chunk => {
+      stderr += chunk.toString();
+      maybeDone();
+    });
+    child.stdout.on("data", chunk => {
       buf += chunk.toString();
       let nl: number;
       while ((nl = buf.indexOf("\n")) >= 0) {
         const line = buf.slice(0, nl).trim();
         buf = buf.slice(nl + 1);
         if (!line) continue;
-        let msg: any;
         try {
-          msg = JSON.parse(line);
+          const msg = JSON.parse(line);
+          if (msg.id === 1 && (msg.result || msg.error)) {
+            response = msg;
+            ms = Date.now() - start;
+          }
         } catch {
-          continue; // not a JSON-RPC frame
-        }
-        if (msg.id === 1 && (msg.result || msg.error)) {
-          if (settled) return;
-          settled = true;
-          clearTimeout(timer);
-          child.kill("SIGKILL");
-          resolve({ ms: Date.now() - start, response: msg });
+          stop(new Error("non-JSON stdout from MCP"));
         }
       }
+      maybeDone();
     });
-
-    child.on("error", (err) => {
-      if (settled) return;
-      settled = true;
+    child.on("error", error => stop(error));
+    child.on("close", () => {
       clearTimeout(timer);
-      reject(err);
+      try {
+        if (failure) throw failure;
+        if (!response) throw new Error(`MCP exited before initialize; stderr=${stderr}`);
+        const events = fs.readFileSync(audit, "utf8").trim().split("\n").map(line => JSON.parse(line));
+        expect(events[0]).toEqual({ kind: "loaded" });
+        expect(events.some(event => event.kind === "forbidden")).toBe(false);
+        const executions = events.filter(event => event.kind === "execFile" || event.kind === "exec");
+        expect(executions).toHaveLength(missingKey ? 1 : 0);
+        if (missingKey) {
+          expect(events.some(event => event.kind === "candidate")).toBe(true);
+          expect(executions[0].mode).toBe("hang");
+        }
+        for (const key of [env.SCREENPIPE_LOCAL_API_KEY, env.SCREENPIPE_API_KEY].filter(Boolean)) expect(stderr).not.toContain(key);
+        if (buf.trim()) JSON.parse(buf);
+        console.info(`startup ${missingKey ? "missing-key" : "env-key"} path=${stripPath ? "absent" : "present"} initialize=${ms}ms discoveries=${executions.length}`);
+        resolve({ ms, response });
+      } catch (error) {
+        reject(error);
+      } finally {
+        fs.rmSync(home, { recursive: true, force: true });
+      }
     });
-
-    const initialize = {
-      jsonrpc: "2.0",
-      id: 1,
-      method: "initialize",
-      params: {
-        protocolVersion: "2024-11-05",
-        capabilities: {},
-        clientInfo: { name: "smoke-test", version: "0.0.0" },
-      },
-    };
-    child.stdin.write(JSON.stringify(initialize) + "\n");
+    child.stdin.write(JSON.stringify({
+      jsonrpc: "2.0", id: 1, method: "initialize",
+      params: { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "smoke-test", version: "0.0.0" } },
+    }) + "\n");
   });
 }
 
 function listToolsHandshake(env: Record<string, string> = {}): Promise<any[]> {
-  return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [CLI], {
-      env: {
-        HOME: process.env.HOME || os.homedir(),
-        PATH: process.env.PATH || "",
-        SCREENPIPE_LOCAL_API_KEY: "sp-smoke-test-key",
-        SCREENPIPE_API_URL: "http://127.0.0.1:59999",
-        ...env,
-      },
-      stdio: ["pipe", "pipe", "pipe"],
-    });
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "mcp-tools-"));
+  const child = spawn(process.execPath, [CLI], {
+    env: {
+      HOME: home,
+      PATH: process.env.PATH || "",
+      SCREENPIPE_LOCAL_API_KEY: "sp-smoke-test-key",
+      SCREENPIPE_API_URL: "http://127.0.0.1:59999",
+      ...env,
+      NODE_OPTIONS: `--require=${JSON.stringify(PRELOAD)}`,
+      SCREENPIPE_TEST_DISCOVERY_AUDIT: path.join(home, "discovery.jsonl"),
+      SCREENPIPE_TEST_DISCOVERY_MODE: "miss",
+    },
+    stdio: ["pipe", "pipe", "pipe"],
+  });
+  const closed = new Promise<void>(resolve => child.once("close", () => resolve()));
+  return new Promise<any[]>((resolve, reject) => {
+    let stderr = "";
+    child.stderr.on("data", chunk => { stderr += chunk.toString(); });
     let buf = "";
     let settled = false;
     const timer = setTimeout(() => {
@@ -168,7 +196,11 @@ function listToolsHandshake(env: Record<string, string> = {}): Promise<any[]> {
         try {
           msg = JSON.parse(line);
         } catch {
-          continue;
+          settled = true;
+          clearTimeout(timer);
+          child.kill("SIGKILL");
+          reject(new Error("non-JSON stdout from MCP"));
+          return;
         }
         if (msg.id === 1 && msg.result) {
           child.stdin.write(
@@ -205,6 +237,17 @@ function listToolsHandshake(env: Record<string, string> = {}): Promise<any[]> {
         },
       }) + "\n",
     );
+    child.on("close", () => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        reject(new Error(`MCP closed before tools/list; stderr=${stderr}`));
+      }
+    });
+  }).finally(async () => {
+    child.kill("SIGKILL");
+    await closed;
+    fs.rmSync(home, { recursive: true, force: true });
   });
 }
 
@@ -268,6 +311,8 @@ async function searchContentThroughMcp(): Promise<{
   fs.mkdirSync(path.join(testHome, ".screenpipe"));
   fs.writeFileSync(path.join(testHome, ".screenpipe", "db.sqlite"), "must-not-be-opened");
 
+  let spawnedChild: ReturnType<typeof spawn> | undefined;
+  let closed: Promise<void> | undefined;
   try {
     const toolResponse = await new Promise<any>((resolve, reject) => {
       const child = spawn(process.execPath, [CLI], {
@@ -276,9 +321,15 @@ async function searchContentThroughMcp(): Promise<{
           PATH: "",
           SCREENPIPE_LOCAL_API_KEY: "sp-boundary-e2e-key",
           SCREENPIPE_API_URL: `http://127.0.0.1:${address.port}`,
+          NODE_OPTIONS: `--require=${JSON.stringify(PRELOAD)}`,
+          SCREENPIPE_TEST_DISCOVERY_AUDIT: path.join(testHome, "discovery.jsonl"),
+          SCREENPIPE_TEST_DISCOVERY_MODE: "miss",
+          SCREENPIPE_TEST_API_ORIGIN: `http://127.0.0.1:${address.port}`,
         },
         stdio: ["pipe", "pipe", "pipe"],
       });
+      spawnedChild = child;
+      closed = new Promise<void>(resolve => child.once("close", () => resolve()));
       let stdout = "";
       let stderr = "";
       let settled = false;
@@ -310,7 +361,8 @@ async function searchContentThroughMcp(): Promise<{
           try {
             message = JSON.parse(line);
           } catch {
-            continue;
+            finish(new Error("non-JSON stdout from MCP"));
+            return;
           }
           if (message.id === 1 && message.result) {
             child.stdin.write(
@@ -352,6 +404,9 @@ async function searchContentThroughMcp(): Promise<{
 
     return { requests, toolResponse };
   } finally {
+    spawnedChild?.kill("SIGKILL");
+    await closed;
+    api.closeAllConnections();
     await new Promise<void>((resolve) => api.close(() => resolve()));
     fs.rmSync(testHome, { recursive: true, force: true });
   }
