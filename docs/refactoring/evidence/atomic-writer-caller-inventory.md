@@ -26,7 +26,10 @@
 - `apps/screenpipe-app-tauri/src-tauri/src/notifications/workflow.rs:163`：写通知工作流状态。
 - `apps/screenpipe-app-tauri/src-tauri/src/workflows_runtime.rs:945–947`：写工作流运行时的 skill/状态文件。
 - `crates/screenpipe-engine/src/agent_skills.rs:241–244,460–465`：写 skill 内容与 provenance manifest。
-- `crates/screenpipe-connect/src/connections/mod.rs:770` 及其测试 `:1295–1297`：连接断开时清理/写入 agent 外部同步文件。
+
+另有 memory 领域的间接与直接消费，不属于上述非 memory 直接 caller：
+
+- `crates/screenpipe-connect/src/connections/mod.rs:770` 生产代码调用 `remove_agent_injection` 清理 agent 外部同步文件，间接使用 writer；`:1295–1297` 仅测试直接调用 full/marker writer，不能写成生产直接调用。
 - memory scheduler 自身在 `crates/screenpipe-engine/src/external_memory_sync.rs:395,415,422` 使用 full/marker 两条语义；这些调用仍需保留 memory renderer、destination、disconnect cleanup 和结果分类。
 
 这些 caller 的错误处理、并发锁、内容格式和生命周期仍分别属于各自 domain；跨域复用只证明 writer seam 存在，不授权把 domain 行为合并。

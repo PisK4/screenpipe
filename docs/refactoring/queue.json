@@ -6739,14 +6739,16 @@
         "drift": "unchanged"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "PipeManager拥有注册表、运行/PID、调度generation、持久化、权限与回调协调；schema、schedule与process-result为内部规则族",
+        "interface_callers_tests": "重核engine HTTP/CLI/routes、App宿主、SQLite adapter与core/eval消费者；内嵌测试直接读私有状态。主线程抽查恢复顺序、后台首agent/阻塞fallback差异和scheduler私有测试",
+        "evidence": [
+          "docs/refactoring/evidence/r01-pipes-review.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "保留运行/恢复深owner，删除会让复杂度回流多个caller；三条执行路径语义已分叉，合并不是纯移动。纯规则抽取可重新评估，不靠搬测试或当前无运行验证凑keep"
       },
       "slice": {
         "spec": null,
@@ -6756,10 +6758,12 @@
       },
       "implementation": "not-started",
       "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "invariants": "公共路径、初始化和恢复顺序、PID=0 sentinel、store best-effort/传播差异、fallback/事件只读权限、generation/shutdown/abort与回调资源合同保持原样",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "docs/refactoring/evidence/r01-pipes-review.md（仅静态结构结论）"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -6767,9 +6771,11 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "保留15218行及较宽public surface，纯规则与状态代码仍共享编译单元；不把keep当永久免审",
+        "后台/阻塞/scheduler的fallback与完成时序不同，不统一执行路径或删除零调用公共方法",
+        "Cargo、真实调度/模型/进程及平台验收均not-run"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "保持现有运行owner；未来修改schema/schedule/process-result时重新评估有界规则整理，全仓主线继续C125独立writer切片"
     },
     {
       "id": "C129",

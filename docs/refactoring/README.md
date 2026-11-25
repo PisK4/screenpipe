@@ -50,7 +50,7 @@
 
 | 规格 | 候选 | 分支 / worktree | 调查 | 实施 | 验收 | 集成 |
 |---|---|---|---|---|---|---|
-| 040-workflow-ui-responsibilities | R16 | `feature/workflow-ui-responsibilities` / `.claude/worktrees/feature+workflow-ui-responsibilities` | reviewed；当前实现/caller/合同已重核 | implemented，T001–003各自提交 | **blocked，T004未完成** | not-integrated |
+| 040-workflow-ui-responsibilities | R16 | `feature/workflow-ui-responsibilities` / `.claude/worktrees/feature+workflow-ui-responsibilities` | reviewed；当前实现/caller/合同已重核 | implemented，T001–004各自提交 | **passed，本地合成验收；042补齐完整editor** | not-integrated |
 | 041-mcp-client-responsibilities | R15 | `feature/mcp-client-responsibilities` / `.claude/worktrees/feature+mcp-client-responsibilities` | reviewed；当前完整实现与caller重核 | implemented，T001–003逐项提交 | **passed，本地合成验收** | not-integrated |
 
 040 从 `e7203685b6f933116be7a5f9f825b653c775f163` 创建；产品HEAD为 `35e4c013ac92f9ae76577b86e18db4264eaf1676`，最终验收提交为 `5a38e9c2b350b271f7356bcea108903e80b27fb1`。shell/detail/profile真实Implementation已移动，旧导出、同一context/导航表、controller/React位置/错误/资源逐字保留；B07不修。T001=`29f29292565f2944a04ab31255cc17ca684fdfec`、T002=`4c654c28949cfb6fdf79031b25498a3e8bfce8b6`、T003=`35e4c013ac92f9ae76577b86e18db4264eaf1676`。
@@ -86,7 +86,7 @@ git diff --name-status -M c8f42f664c8faf112195da96a0ffc2f297475315 Master-2
 
 1. 040、041和042均为本地验收通过但未集成；不执行未经授权的merge/push/install。040仍保留旧 `test:editor` 直到042工具获得正式集成路径；未来UI变化需重跑042工具。
 2. 继续全仓主线：从R01–R20及C候选中挑选尚未reviewed的职责项，按职责群只读核对当前源码、caller、测试、Depth/Locality/deletion test；不能以历史blob或本地通过替代调查。
-3. C125 atomic UTF-8 writer先做只读owner/caller边界调查，再决定是否开独立有界SDD；不把行为线索夹进结构片。
+3. R01已reviewed+keep，保留运行/恢复深owner；[证据](./evidence/r01-pipes-review.md)说明纯规则seam和未执行项。C125已补齐[writer caller合同](./evidence/atomic-writer-caller-inventory.md)，下一片独立SDD只抽writer到core，保持旧导入和现行sync语义，不夹带行为修复。
 4. 每个新切片从当时最新本地Master-2独立worktree开始；逐Task立即本地提交；总控状态单独提交，不合Master-2。
 5. 四项DB与补齐证据后的R17/C094仍是reviewed+keep、acceptance not-run；不要把静态结构结论当功能passed。
 
