@@ -1,0 +1,65 @@
+actual_cwd=/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification
+a1331d045786c303c4f43dbcf0a8fa6515ee6281
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.23s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running unittests src/lib.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/screenpipe_core-91a4571935643861)
+
+running 39 tests
+test workflows::evidence::tests::deduplicates_citations_and_excludes_out_of_period_sources ... ok
+test workflows::evidence::tests::recorder_verification_uses_auth_exact_bounds_and_original_text ... ok
+test workflows::evidence::tests::resolves_only_exact_original_sources_not_nearby_or_generated_claims ... ok
+test workflows::evidence::tests::resolves_timing_boundaries_even_when_not_stage_citations ... ok
+test workflows::evidence::tests::source_read_budget_fails_explicitly_instead_of_silently_truncating ... ok
+test workflows::evidence::tests::unavailable_recorder_is_retryable_but_access_denial_is_not ... ok
+test workflows::model_choice::tests::preserves_private_selection_and_rejects_corrupt_preferences ... ok
+test workflows::model_choice::tests::resolves_exact_current_agent_and_never_falls_back_to_cloud ... ok
+test workflows::pipeline::tests::completion_requires_consuming_the_input_not_an_unrelated_catalog_edit ... ok
+test workflows::pipeline::tests::requested_review_does_not_skip_the_agent ... ok
+test workflows::pipeline::tests::rollout_defaults_to_enabled_in_local_edition ... ok
+test workflows::pipeline::tests::unchanged_input_is_left_to_the_agent ... ok
+test workflows::quote_tests::missing_source_references_are_not_reported_as_missing_recurrence ... ok
+test workflows::quote_tests::multiple_screenshots_keep_order_legacy_compatibility_and_stage_coverage ... ok
+test workflows::quote_tests::one_document_can_support_distinct_steps_without_consuming_its_frame ... ok
+test workflows::quote_tests::procedure_accepts_layout_whitespace_but_keeps_source_identity ... ok
+test workflows::quote_tests::procedure_keeps_cited_sources_beyond_the_supplemental_display_limit ... ok
+test workflows::quote_tests::research_notes_get_field_errors_not_a_recurrence_rejection ... ok
+test workflows::timing::tests::average_uses_distinct_runs_not_days_or_model_numbers ... ok
+test workflows::timing::tests::catalog_normalization_retains_timing_and_rejects_invalid_updates ... ok
+test workflows::timing::tests::rejects_duplicate_reversed_and_unsupported_boundaries ... ok
+test workflows::timing::tests::sparse_evidence_without_explicit_runs_is_not_a_duration ... ok
+test workflows::timing::tests::wrapped_boundary_quotes_keep_the_same_measured_runs ... ok
+test workflows::workspace::tests::checkpoint_respects_stop_and_rejects_oversized_or_ambiguous_saves ... ok
+test workflows::workspace::tests::checkpoint_survives_restart_without_completing_coverage ... ok
+test workflows::workspace::tests::completed_cycles_allow_hourly_discovery_without_completion_loops ... ok
+test workflows::workspace::tests::completed_research_survives_cycles_restart_and_pause ... ok
+test workflows::workspace::tests::completion_requires_all_work_and_keeps_fixed_requested_end ... ok
+test workflows::workspace::tests::independent_drafts_can_be_sent_back_without_blocking_publication ... ok
+test workflows::workspace::tests::missing_targets_are_distinct_from_ownership_and_never_mutate ... ok
+test workflows::workspace::tests::publication_cannot_silently_drop_reviewed_steps ... ok
+test workflows::workspace::tests::publish_uses_reviewed_payload_and_retry_cannot_hide_a_different_edit ... ok
+test workflows::workspace::tests::retained_research_is_bounded_without_invalid_unicode ... ok
+test workflows::workspace::tests::retry_guard_survives_restart_handoff_and_stop_then_clears_after_validation ... ok
+test workflows::workspace::tests::self_handoff_requires_a_real_edit_but_research_handoffs_preserve_payload ... ok
+test workflows::workspace::tests::stale_revisions_and_unowned_edits_are_rejected ... ok
+test workflows::workspace::tests::stop_preserves_drafts_blocks_late_writes_and_resumes_the_same_cycle ... ok
+test workflows::workspace::tests::successful_publication_clears_retry_guard_without_losing_the_draft ... ok
+test workflows::workspace::tests::temporary_publication_failure_cannot_be_rejected_or_finish_the_cycle ... ok
+
+test result: ok. 39 passed; 0 failed; 0 ignored; 0 measured; 675 filtered out; finished in 0.03s
+
+
+c130_core_exit=0
+   Compiling screenpipe-core v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.51s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running tests/workflow_media_storage.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/workflow_media_storage-5cb3b88b8052c450)
+
+running 1 test
+test legacy_catalogs_keep_capture_identity_without_pixels_in_retained_drafts ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+
+c130_media_exit=0
