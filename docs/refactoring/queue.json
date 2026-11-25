@@ -6551,7 +6551,7 @@
       },
       "implementation": "implemented",
       "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；基线合同见 atomic-writer-caller-inventory.md，实施与本地验收证据见043 acceptance；App原生caller仍blocked",
       "acceptance": {
         "status": "blocked",
         "evidence": [
@@ -6786,7 +6786,7 @@
         "后台/阻塞/scheduler的fallback与完成时序不同，不统一执行路径或删除零调用公共方法",
         "Cargo、真实调度/模型/进程及平台验收均not-run"
       ],
-      "next": "保持现有运行owner；未来修改schema/schedule/process-result时重新评估有界规则整理，全仓主线继续C125独立writer切片"
+      "next": "保持现有运行owner；未来修改schema/schedule/process-result时重新评估有界规则整理；043/C125因官方原生sccache前置失败仍blocked，继续其他独立职责候选"
     },
     {
       "id": "C129",

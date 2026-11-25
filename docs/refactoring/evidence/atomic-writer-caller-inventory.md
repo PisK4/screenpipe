@@ -4,7 +4,7 @@
 
 - 当前实施基线：`e7203685b6f933116be7a5f9f825b653c775f163`。
 - 调查范围：`crates/screenpipe-core/src/memories/external_sync.rs` 的通用文件写入出口、全部已定位 caller，以及相似但不能机械合并的原子替换实现。
-- 本记录是只读职责调查，不修改产品、不运行真实数据/采集/模型，不把静态结论写成 acceptance passed。C125 的 acceptance 仍为 `not-run`。
+- 本记录是只读职责调查，不修改产品、不运行真实数据/采集/模型，不把静态结论写成 acceptance passed。职责调查期间 acceptance 为 `not-run`；043 实施后状态改为 `blocked`，具体本地结果见 `feature/atomic-text-writer:specs/043-atomic-text-writer/acceptance.md`。
 
 ## C125候选的真实通用出口
 

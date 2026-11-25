@@ -86,7 +86,7 @@ git diff --name-status -M c8f42f664c8faf112195da96a0ffc2f297475315 Master-2
 ### 下一步（压缩后直接从这里恢复）
 
 1. 040、041和042均为本地验收通过但未集成；不执行未经授权的merge/push/install。040仍保留旧 `test:editor` 直到042工具获得正式集成路径；未来UI变化需重跑042工具。
-2. 继续全仓主线：优先处理语义解析六候选 C209–C214 的只读职责核对（已并行调查）；之后从剩余pending项选择不依赖043原生sccache的职责项，按职责群核对当前源码、caller、测试、Depth/Locality/deletion test；不能以历史blob或本地通过替代调查。
+2. 继续全仓主线：优先处理语义解析六候选 C209–C214 的只读职责核对（已并行派发，等待报告与主线程证据复核）；之后从剩余pending项选择不依赖043原生sccache的职责项，按职责群核对当前源码、caller、测试、Depth/Locality/deletion test；不能以历史blob或本地通过替代调查。
 3. R01已reviewed+keep，保留运行/恢复深owner；[证据](./evidence/r01-pipes-review.md)说明纯规则seam和未执行项。C125详情见活动表与043 acceptance，保留T002原生验收blocked；不把writer结构移动说成slice passed。
 4. 每个新切片从当时最新本地Master-2独立worktree开始；逐Task立即本地提交；总控状态单独提交，不合Master-2。
 5. 四项DB与补齐证据后的R17/C094仍是reviewed+keep、acceptance not-run；不要把静态结构结论当功能passed。
