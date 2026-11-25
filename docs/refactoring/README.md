@@ -3,7 +3,7 @@
 
 # 全仓职责重构总控
 
-最近核对：2026-11-25。**整轮进行中；不是 240 个待拆文件，也没有任何已验收的源码切片。**
+最近核对：2026-11-25。**整轮进行中；240个是候选不是待拆文件。041本地验收通过但未集成；040仍blocked。**
 
 ## 事实与授权
 
@@ -51,16 +51,19 @@
 | 规格 | 候选 | 分支 / worktree | 调查 | 实施 | 验收 | 集成 |
 |---|---|---|---|---|---|---|
 | 040-workflow-ui-responsibilities | R16 | `feature/workflow-ui-responsibilities` / `.claude/worktrees/feature+workflow-ui-responsibilities` | reviewed；当前实现/caller/合同已重核 | implemented，T001–003各自提交 | **blocked，T004未完成** | not-integrated |
+| 041-mcp-client-responsibilities | R15 | `feature/mcp-client-responsibilities` / `.claude/worktrees/feature+mcp-client-responsibilities` | reviewed；当前完整实现与caller重核 | implemented，T001–003逐项提交 | **passed，本地合成验收** | not-integrated |
 
 040 从 `e7203685b6f933116be7a5f9f825b653c775f163` 创建；产品HEAD为 `35e4c013ac92f9ae76577b86e18db4264eaf1676`，验收阻塞检查点为 `8217f9b0f145b4531078eefe5179f1b5dd48cdc3`。shell/detail/profile真实Implementation已移动，旧导出、同一context/导航表、controller/React位置/错误/资源逐字保留；B07不修。T001=`29f29292565f2944a04ab31255cc17ca684fdfec`、T002=`4c654c28949cfb6fdf79031b25498a3e8bfce8b6`、T003=`35e4c013ac92f9ae76577b86e18db4264eaf1676`。
 
 最终15文件139条及两宿主type/build exit0，双宿主专项导航/草稿/窄屏/skill预览实际通过；但旧Web editor eval首个 `article/Open map` 定位失败，其后完整场景not-run，**不能用专项交互替代必需项**。T004未勾，整片不能称passed。详见上述feature分支的 `specs/040-workflow-ui-responsibilities/acceptance.md` 与evidence。独立后续 **F01** 登记在queue：更新或退役陈旧eval，恢复完整离线验收，再重跑040届时HEAD。不在040里修改产品迎合脚本，也不因阻塞停止其他独立项。
 
+041基线同为`e7203685b6f933116be7a5f9f825b653c775f163`；feature HEAD=`b2711599cfbbdcc69a6e2291426248e0395b7920`。T001=`fa47ddb35ea55dae39badd077ac3fe1272b238a3`（先证明CJS preload再跑缺key），T002=`6616d5688df39334e6327735c58d4846733ab92c`（完整client owner），T003=`b2711599cfbbdcc69a6e2291426248e0395b7920`（实际built CLI/HTTP/包验收）。19文件118条、typecheck/build/verify:pack和固定基线原块assert exit0；32工具顺序/3resources/错误envelope/并发ID/keyless memo实测通过。只用合成temp HOME/key/loopback，未运行真实CLI认证、引擎、采集、模型或安装。详见该分支`specs/041-mcp-client-responsibilities/acceptance.md`；本地passed不是集成完成。
+
 已采纳的静态报告：
 
-- [MCP切片调查](./evidence/mcp-slice-investigation.md)：R15建议只抽单实例client（发现/memo/headers/errors）。HTTP/catalog不合并，B06不修；缺key startup用例可能触发真实auth CLI，**先做完整CJS子进程发现隔离，之前不能运行这些用例**。下一独立非UI SDD，尚未实施。
-- [保持项与core调查](./evidence/keep-and-core-review.md)：R18/R19、C126/C124/C131/C091保留深owner；这是静态结构判断，不是功能运行passed。R17缺251–449与1088–1676函数体复核、C094递归说明缺证据，继续investigating而非关闭；C125建议独立整理跨领域atomic UTF-8 writer，owner归属与所有caller仍需下一片明确。真实Windows/模型/keychain等全部not-run。
-- G03四项只读调查已启动（R04/C215/C216/C112），产物预计 `evidence/db-writer-coordinator-review.md`；结果未到，不预填结论。
+- [MCP切片调查](./evidence/mcp-slice-investigation.md)：R15已由041完成单实例client（发现/memo/headers/errors）；HTTP/catalog不合并、B06不修。缺key startup已先做可证明CJS执行/候选探测隔离，真实认证未运行。
+- [保持项与core调查](./evidence/keep-and-core-review.md)：R18/R19、C126/C124/C131/C091保留深owner；这是静态结构判断，不是功能运行passed。[补充报告](./evidence/semantic-electron-gap-supplement.md)已补齐R17两段函数体与C094解析递归上限，二者现为reviewed+keep：R17保持识别/身份/顺序/预算同owner；C094依赖当前serde_json默认128层解析限制，深fixture/文件大小资源风险仍未运行确认。C125建议独立整理跨领域atomic UTF-8 writer，owner归属与所有caller仍需下一片明确。真实Windows/模型/keychain等全部not-run。
+- [DB writer/coordinator/config调查](./evidence/db-writer-coordinator-review.md)：R04/C215/C216/C112已reviewed+keep；事务/故障同owner、协调协议、两个相反resolve与85字段物理schema均不为行数拆分。源码blob仍与本轮基线相同；主线程复核关键持锁关系。所有cargo/failpoint/故障/真实录制验证not-run，未读verification/storage主体/App迁移等详见报告，不把keep当功能通过。B-G03-1..13均未确认。
 
 ## 当前基线漂移证据
 
@@ -82,8 +85,8 @@ git diff --name-status -M c8f42f664c8faf112195da96a0ffc2f297475315 Master-2
 ### 下一步（压缩后直接从这里恢复）
 
 1. 保留040的T004 blocked与F01完整eval修复，不能勾完成或称整片passed；不为此阻断独立切片。
-2. 从届时最新本地Master-2建立MCP独立worktree；核对编号占用、当前源码blob，按完整SDD只抽client，先处理缺key测试的离线进程隔离。
+2. 041已完成并记录三Task SHA/本地验收，保持not-integrated。下一主线处理F01：从最新Master-2独立fix worktree研究完整editor eval与现行fixture/Interface，按有界SDD修复测试工具，不改产品迎合脚本；之后才对040重验。
 3. 每Task立即本地提交，验收记录精确SHA/命令/退出；总控更新单独提交，不合Master-2。
-4. 接收并审阅DB/coordinator四项调查；R17/C094缺口与其余G03–G08继续覆盖，不能把静态保持或未读内容写为运行通过。
+4. 四项DB与补齐证据后的R17/C094均为reviewed+keep，但运行验收仍not-run；不把静态结构结论当功能passed。继续其余G03–G08，未读内容如实留缺口。
 
-遗漏与剩余风险：240项大多数仍待职责调查；040实现已提交但必需完整eval失败，尚无源码切片整体passed；MCP尚未实施。无集成授权，不得以本地提交代替Master-2交付。
+遗漏与剩余风险：240项大多数仍待职责调查；040实现已提交但必需完整eval失败；041本地passed但未集成。无集成授权，不得以本地提交代替Master-2交付。

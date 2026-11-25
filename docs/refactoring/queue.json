@@ -4889,16 +4889,17 @@
         "drift": "unchanged"
       },
       "investigation": {
-        "status": "investigating",
+        "status": "reviewed",
         "responsibilities": "editor-state路径fallback、私有格式分组与TTL cache",
-        "interface_callers_tests": "全文含tests；三OS fallback caller/Cargo已核对",
+        "interface_callers_tests": "全文含tests与三OS caller已核对；补核serde_json 1.0.149默认128层解析限制/当前入口/深fixture缺口",
         "evidence": [
-          "docs/refactoring/evidence/keep-and-core-review.md"
+          "docs/refactoring/evidence/keep-and-core-review.md",
+          "docs/refactoring/evidence/semantic-electron-gap-supplement.md"
         ]
       },
       "decision": {
-        "status": "keep-provisional",
-        "reason": "已通过窄Option Interface隔离各editor格式，另建转发Adapter不增加Depth；递归说明证据待补"
+        "status": "keep",
+        "reason": "窄Option Interface隔离editor格式与cache；解析默认上限使当前VSCode递归有界，无结构拆分收益；静态判断不替代深fixture与运行验证"
       },
       "slice": {
         "spec": null,
@@ -4912,7 +4913,8 @@
       "acceptance": {
         "status": "not-run",
         "evidence": [
-          "docs/refactoring/evidence/keep-and-core-review.md（只有静态职责调查，无产品执行）"
+          "docs/refactoring/evidence/keep-and-core-review.md（只有静态职责调查，无产品执行）",
+          "docs/refactoring/evidence/semantic-electron-gap-supplement.md（静态库源码/入口前提；深fixture未运行）"
         ]
       },
       "task_commits": [],
@@ -4921,10 +4923,10 @@
         "commit": null
       },
       "risks": [
-        "VSCode递归无同Obsidian显式guard，需serde解析上限/深fixture证据，不是确认bug",
-        "真实编辑器/平台fixture未运行"
+        "VSCode递归依赖当前serde_json默认解析上限；无64/128/超限深fixture，文件字节大小未设上限，不是已确认缺陷",
+        "所有测试/真实编辑器/平台验收not-run；自定义Deserializer关闭recursion limit会使静态结论失效"
       ],
-      "next": "补递归防御/资源说明证据；不在结构调查改行为"
+      "next": "结构保持；保留默认解析器前提，深fixture与大文件资源线索独立处理，不在结构调查改行为"
     },
     {
       "id": "C095",
@@ -5878,14 +5880,16 @@
         "drift": "unchanged"
       },
       "investigation": {
-        "status": "investigating",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "85字段扁平RecordingSettings、legacy反序列化、默认与派生策略",
+        "interface_callers_tests": "SettingsStore flatten/CLI persistence/engine转换/TS绑定与29内嵌测试已核对；App迁移和默认合并主体未读",
+        "evidence": [
+          "docs/refactoring/evidence/db-writer-coordinator-review.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "store.bin/TOML/TS物理schema不拆；legacy/default可选片无具体收益不实施"
       },
       "slice": {
         "spec": null,
@@ -5894,11 +5898,18 @@
         "dependencies": []
       },
       "implementation": "not-started",
-      "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "behavior_clues": [
+        "B-G03-9",
+        "B-G03-10",
+        "B-G03-11",
+        "B-G03-12"
+      ],
+      "invariants": "字段/serde/TS和兼容宽读/隐私sentinel/fps校验/硬件相关默认保持",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "docs/refactoring/evidence/db-writer-coordinator-review.md（仅静态结构判断，无cargo/failpoint/真实录制验收）"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -5906,9 +5917,10 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "静态保持不等于功能正确；详细未读/未运行范围见报告§9",
+        "行为线索未确认，不在结构片夹带修复"
       ],
-      "next": "独立只读DB writer/coordinator/config调查进行中；结果未到，不预填结论"
+      "next": "本次结构调查结论为保持；如后续选择可选整理，另走有界SDD与合成验证；继续G03其余候选，不据此声称writer运行通过"
     },
     {
       "id": "C113",
@@ -7759,14 +7771,16 @@
         "drift": "unchanged"
       },
       "investigation": {
-        "status": "investigating",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "submit→batch→事务→四态升级→health同一状态机；25 WriteOp与SQL共同维护",
+        "interface_callers_tests": "lib再导出/DatabaseManager callers/架构与writer恢复测试均已静态核对；报告§2，测试未运行",
+        "evidence": [
+          "docs/refactoring/evidence/db-writer-coordinator-review.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "BatchOutcome产生与消费同owner；types/health拆分提高协调成本，架构测试读取原文件"
       },
       "slice": {
         "spec": null,
@@ -7775,11 +7789,18 @@
         "dependencies": []
       },
       "implementation": "not-started",
-      "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "behavior_clues": [
+        "B-G03-1",
+        "B-G03-2",
+        "B-G03-3",
+        "B-G03-4"
+      ],
+      "invariants": "同一semaphore、事务/尾批/hard-fault/commit-detach与错误分类保持；capture池源码级断言不移动",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "docs/refactoring/evidence/db-writer-coordinator-review.md（仅静态结构判断，无cargo/failpoint/真实录制验收）"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -7787,9 +7808,10 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "静态保持不等于功能正确；详细未读/未运行范围见报告§9",
+        "行为线索未确认，不在结构片夹带修复"
       ],
-      "next": "独立只读DB writer/coordinator/config调查进行中；结果未到，不预填结论"
+      "next": "本次结构调查结论为保持；如后续选择可选整理，另走有界SDD与合成验证；继续G03其余候选，不据此声称writer运行通过"
     },
     {
       "id": "C149",
@@ -11253,16 +11275,17 @@
         "drift": "unchanged"
       },
       "investigation": {
-        "status": "investigating",
+        "status": "reviewed",
         "responsibilities": "有序family parser与平台格式、fallback/候选预算同一owner",
-        "interface_callers_tests": "registry/mod与semantic_worker真实caller已读，family/messaging fixture定位；缺251–449及1088–1676函数体",
+        "interface_callers_tests": "全文2207行覆盖；补读251–449/1088–1676；registry/mod/semantic_worker caller及family/persisted fixture已静态核对",
         "evidence": [
-          "docs/refactoring/evidence/keep-and-core-review.md"
+          "docs/refactoring/evidence/keep-and-core-review.md",
+          "docs/refactoring/evidence/semantic-electron-gap-supplement.md"
         ]
       },
       "decision": {
-        "status": "keep-provisional",
-        "reason": "registry窄Interface隐藏识别/fallback知识，按helper公开会分散Locality；静态建议保持，未完成全量当前复核"
+        "status": "keep",
+        "reason": "缺失函数体已补齐；SemanticParser窄Interface把识别/身份/顺序/预算与平台启发式留同owner，继续拆helper会分散Locality，无结构收益"
       },
       "slice": {
         "spec": null,
@@ -11274,11 +11297,12 @@
       "behavior_clues": [
         "B08"
       ],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "invariants": "保持SemanticParser Interface、原分派顺序/NotHandled fallback、身份/去重规则及256候选/1024 buffer/48KiB预算；不把平台启发式公开给caller",
       "acceptance": {
         "status": "not-run",
         "evidence": [
-          "docs/refactoring/evidence/keep-and-core-review.md（只有静态职责调查，无产品执行）"
+          "docs/refactoring/evidence/keep-and-core-review.md（只有静态职责调查，无产品执行）",
+          "docs/refactoring/evidence/semantic-electron-gap-supplement.md（全文结构证据已补齐；测试仍not-run）"
         ]
       },
       "task_commits": [],
@@ -11287,10 +11311,10 @@
         "commit": null
       },
       "risks": [
-        "未读平台变体函数体必须补齐；非功能运行认证",
-        "B08期望未确认，未跑256候选边界fixture"
+        "全部运行测试/真实捕获验收not-run；结构keep不是功能passed",
+        "B08期望未确认；256候选/1024 buffer及age/tail边界未实跑或缺独立fixture"
       ],
-      "next": "补齐当前源码未读范围，独立处理B08证据，不改变cap或顺序"
+      "next": "结构保持；B08和预算/字符串边界测试独立跟踪，不改变cap或分派顺序"
     },
     {
       "id": "C213",
@@ -11407,14 +11431,16 @@
         "drift": "unchanged"
       },
       "investigation": {
-        "status": "investigating",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "五张进程表、manager lease、writer permit、故障代际和验证准入协议",
+        "interface_callers_tests": "DB/secrets/redact/SDK callers与14内嵌测试已核对；verification主体未完整审阅",
+        "evidence": [
+          "docs/refactoring/evidence/db-writer-coordinator-review.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "quarantine/verification已独立；剩余进程协议保持集中，runtime小片收益低"
       },
       "slice": {
         "spec": null,
@@ -11423,11 +11449,17 @@
         "dependencies": []
       },
       "implementation": "not-started",
-      "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "behavior_clues": [
+        "B-G03-5",
+        "B-G03-6",
+        "B-G03-13"
+      ],
+      "invariants": "TRANSITIONS外层串行；latch释放faults再取locks、admit持locks再取faults的实际持锁关系须复核；旧semaphore不重开",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "docs/refactoring/evidence/db-writer-coordinator-review.md（仅静态结构判断，无cargo/failpoint/真实录制验收）"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -11435,9 +11467,10 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "静态保持不等于功能正确；详细未读/未运行范围见报告§9",
+        "行为线索未确认，不在结构片夹带修复"
       ],
-      "next": "独立只读DB writer/coordinator/config调查进行中；结果未到，不预填结论"
+      "next": "本次结构调查结论为保持；如后续选择可选整理，另走有界SDD与合成验证；继续G03其余候选，不据此声称writer运行通过"
     },
     {
       "id": "C216",
@@ -11456,14 +11489,16 @@
         "drift": "unchanged"
       },
       "investigation": {
-        "status": "investigating",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "标记命名/身份/原子写/fsync/reserve/归档与两个故意相反resolve合同",
+        "interface_callers_tests": "coordinator/DB recovery/CLI repair/App测试引用与12内嵌测试已核对；报告§4",
+        "evidence": [
+          "docs/refactoring/evidence/db-writer-coordinator-review.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "已是深持久化Module；再拆identity/legacy/resolve降低Locality"
       },
       "slice": {
         "spec": null,
@@ -11472,11 +11507,16 @@
         "dependencies": []
       },
       "implementation": "not-started",
-      "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "behavior_clues": [
+        "B-G03-7",
+        "B-G03-8"
+      ],
+      "invariants": "新代归档与同代self-heal相反规则、identity/fail-closed/fsync/回滚不合并",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "docs/refactoring/evidence/db-writer-coordinator-review.md（仅静态结构判断，无cargo/failpoint/真实录制验收）"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -11484,9 +11524,10 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "静态保持不等于功能正确；详细未读/未运行范围见报告§9",
+        "行为线索未确认，不在结构片夹带修复"
       ],
-      "next": "独立只读DB writer/coordinator/config调查进行中；结果未到，不预填结论"
+      "next": "本次结构调查结论为保持；如后续选择可选整理，另走有界SDD与合成验证；继续G03其余候选，不据此声称writer运行通过"
     },
     {
       "id": "R15",
@@ -11502,7 +11543,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "ed040b067a5071f076905a70786fa50112f7149e",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "feature_head": "b2711599cfbbdcc69a6e2291426248e0395b7920",
+        "feature_blob": "95b270af24a5365264236345336fe26c8cbbb193"
       },
       "investigation": {
         "status": "reviewed",
@@ -11517,32 +11560,47 @@
         "reason": "单实例client封装真实发现/预算/memo/错误策略，非catalog转发层；不把不同行为的HTTP实现合并"
       },
       "slice": {
-        "spec": null,
-        "branch": null,
-        "worktree": null,
+        "spec": "specs/041-mcp-client-responsibilities",
+        "branch": "feature/mcp-client-responsibilities",
+        "worktree": ".claude/worktrees/feature+mcp-client-responsibilities",
         "dependencies": []
       },
-      "implementation": "planned",
+      "implementation": "implemented",
       "behavior_clues": [
         "B06"
       ],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "invariants": "同实例发现/memo/30s60s、非await预热/惰性client name、Response identity/errors/headers顺序；catalog/resources/dispatcher/notification/EOF、HTTP与三bundle合同不变",
       "acceptance": {
-        "status": "not-run",
+        "status": "passed",
         "evidence": [
-          "docs/refactoring/evidence/mcp-slice-investigation.md（静态调查，非运行）"
+          "b2711599cfbbdcc69a6e2291426248e0395b7920:specs/041-mcp-client-responsibilities/acceptance.md",
+          "b2711599cfbbdcc69a6e2291426248e0395b7920:specs/041-mcp-client-responsibilities/evidence/t003-regression.log",
+          "19文件118条、typecheck/build/verify:pack/原块assert exit0；合成隔离、非真实平台认证"
         ]
       },
-      "task_commits": [],
+      "task_commits": [
+        {
+          "task": "041:T001",
+          "sha": "fa47ddb35ea55dae39badd077ac3fe1272b238a3"
+        },
+        {
+          "task": "041:T002",
+          "sha": "6616d5688df39334e6327735c58d4846733ab92c"
+        },
+        {
+          "task": "041:T003",
+          "sha": "b2711599cfbbdcc69a6e2291426248e0395b7920"
+        }
+      ],
       "integration": {
         "status": "not-integrated",
         "commit": null
       },
       "risks": [
-        "缺key startup测试可触发真实本机auth CLI，隔离前不能运行",
-        "B06不修；HTTP、资源/目录与public打包合同不变"
+        "真实CLI/keychain/Windows/Linux认证未运行；平台候选仅mock",
+        "B06保留，未push/merge/安装；pack仍依既有规则包含源码，未新增public出口"
       ],
-      "next": "分配独立非UI SDD，最新Master-2建worktree；先补进程发现隔离，再搬client"
+      "next": "本片本地验收完成但未集成；等待另行集成授权，继续其他候选/独立F01，不自动关闭040"
     },
     {
       "id": "R20",
