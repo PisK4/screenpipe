@@ -43,7 +43,7 @@
 **Independent Test**: built CLI→initialize→目录/resources→并发tool calls，与loopback返回值/头、严格协议stdout一并检查；完整相关回归/pack。
 **Dependencies**: T002 passed并已commit。
 
-- [ ] T003 在 `packages/screenpipe-mcp/src/client-transport.test.ts` 完成实际built CLI合成交互，运行 `quickstart.md` T003全部命令，复核HTTP/EOF/自包含/allowlist/本地installer archive与原非客户端块，对应全部SC；保存 `acceptance.md`/`evidence/`，咨询advisor并处理实际问题，必需项全部通过才勾选、立即commit。
+- [x] T003 在 `packages/screenpipe-mcp/src/client-transport.test.ts` 完成实际built CLI合成交互，运行 `quickstart.md` T003全部命令，复核HTTP/EOF/自包含/allowlist/本地installer archive与原非客户端块，对应全部SC；保存 `acceptance.md`/`evidence/`，咨询advisor并处理实际问题，必需项全部通过才勾选、立即commit。
 
 执行步骤：
 1. built CLI/env假key/temp HOME/preload与随机loopback，覆盖成功和400/401/403/404/500/不可达；通用isError与export无isError原envelope。
@@ -70,4 +70,4 @@ T001是最小安全验证交付，不是产品完成；完整片交付必须三�
 
 ## Blocked & Remaining Work
 
-T001 passed：隔离自检1条、基线5文件30条。T002 passed：10文件83条、typecheck/原块/diff检查exit0；详见acceptance。T003 not-run。040:T004与F01仍在独立总控，不是本片验收通过的推论。所有分支未集成。
+T001 passed：隔离自检1条、基线5文件30条。T002 passed：10文件83条、typecheck/原块/diff检查exit0；详见acceptance。T003 passed：19文件118条、type/build/verify:pack与结构检查exit0，收尾advisor无新阻塞。本片本地验收passed，仍not-integrated。040:T004与F01仍在独立总控，不是本片验收通过的推论。所有分支未集成。
