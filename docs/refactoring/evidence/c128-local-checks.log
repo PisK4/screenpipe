@@ -1,0 +1,10 @@
+actual_cwd=/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification
+a1331d045786c303c4f43dbcf0a8fa6515ee6281
+sandbox-exec: host must be * or localhost in network address
+
+Backtrace: 
+<input string>:1:78:
+	(remote ip "127.0.0.1:*")
+
+
+c128_module_exit=65

@@ -6716,17 +6716,22 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "81a42c6827fb5839f44023fb2b55420011c4509d",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "8a73cb6ab4cb95838ac194ce9520ca9d6fec27c9"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "10种source检测/归一、source级fetch去重、每订阅committed/pending/ack/retry协议同一watcher owner；scheduler执行与权限保持外部",
+        "interface_callers_tests": "主线程全文本体30+voice12测试、poll/state/key/public helper及scheduler context/delivery接线；45项纯函数/temp/合成loopback和mock调度检查实际通过",
+        "evidence": [
+          "docs/refactoring/evidence/c128-connection-triggers-review.md",
+          "docs/refactoring/evidence/c128-local-checks.log",
+          "docs/refactoring/evidence/c128-local-checks-loopback.log"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "窄watcher Interface隐藏来源协议、游标和确认状态，删除复杂度回流scheduler；已有voice内部seam；按source私有文件化可行但当前无caller泄漏/状态重复证据，不为2531行增转发层"
       },
       "slice": {
         "spec": null,
@@ -6735,11 +6740,21 @@
         "dependencies": []
       },
       "implementation": "not-started",
-      "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "behavior_clues": [
+        "C128-B1",
+        "C128-B2",
+        "C128-B3",
+        "C128-B4",
+        "C128-B5"
+      ],
+      "invariants": "Init-to-now不回放；每fire50/各source页限5；committed落盘/pending内存；同pipe+delivery_id才ack，retry复用immutable context；5次后退休commit；非匹配audio推进扫描水位；enabled/当前订阅与scheduler权限/暂停合同保持",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "docs/refactoring/evidence/c128-connection-triggers-review.md",
+          "docs/refactoring/evidence/c128-local-checks-loopback.log：044干净a133树，42+2+1=45 passed；仅mock source/temp vault与loopback，非真实连接/完整恢复隐私验收",
+          "首次sandbox解析exit65未进入Cargo，失败日志保留，不算产品测试失败"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -6747,9 +6762,11 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "retry上限/游标损坏或disable初始化可跳过backlog；不保证exactly-once/无限at-least-once",
+        "source窗口/同刻token/key/scan和payload资源预算保留风险；真实大vault/代理/账户未验收",
+        "public helper内部生产确消费但未找到外部caller；不顺手缩可见性；权限/PII链未完整验证"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "reviewed+keep，窄45项不替代候选整体验收；保留source/state/scheduler现有归属，继续C132等pending，043原生blocked独立推进"
     },
     {
       "id": "R01",

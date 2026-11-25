@@ -1,0 +1,80 @@
+actual_cwd=/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification
+a1331d045786c303c4f43dbcf0a8fa6515ee6281
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running unittests src/lib.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/screenpipe_core-91a4571935643861)
+
+running 42 tests
+test pipes::connection_triggers::tests::apply_completion_commits_on_success ... ok
+test pipes::connection_triggers::tests::apply_completion_retries_then_gives_up ... ok
+test pipes::connection_triggers::tests::calendar_fetch_uses_account_and_only_returns_timed_events ... ok
+test pipes::connection_triggers::tests::decide_emits_new_and_caps_to_max ... ok
+test pipes::connection_triggers::tests::decide_inits_without_replaying_backlog ... ok
+test pipes::connection_triggers::tests::decide_retries_a_failed_fire_and_carries_attempts ... ok
+test pipes::connection_triggers::tests::decide_skips_while_a_fire_is_in_flight ... ok
+test pipes::connection_triggers::tests::github_fetch_validates_repository_and_filters_kind ... ok
+test pipes::connection_triggers::tests::github_repository_rejects_proxy_path_injection ... ok
+test pipes::connection_triggers::tests::imap_fetch_uses_the_selected_mailbox_and_local_auth ... ok
+test pipes::connection_triggers::tests::linear_cursor_supports_microseconds_and_legacy_milliseconds ... ok
+test pipes::connection_triggers::tests::linear_fetch_scopes_status_history_to_the_selected_team ... ok
+test pipes::connection_triggers::tests::linear_graphql_errors_do_not_advance_the_trigger ... ok
+test pipes::connection_triggers::tests::notion_title_falls_back_to_url ... ok
+test pipes::connection_triggers::tests::outlook_fetch_selects_sent_or_inbox_endpoint_by_kind ... ok
+test pipes::connection_triggers::tests::parse_calendar_excludes_all_day_and_invalid_events ... ok
+test pipes::connection_triggers::tests::parse_github_separates_issues_from_pull_requests ... ok
+test pipes::connection_triggers::tests::parse_imap_uses_uid_order_not_sender_date ... ok
+test pipes::connection_triggers::tests::parse_linear_assignment_only_fires_for_a_real_assignment_to_viewer ... ok
+test pipes::connection_triggers::tests::parse_linear_created_issues_uses_stable_composite_cursors ... ok
+test pipes::connection_triggers::tests::parse_linear_status_only_fires_for_explicit_state_transitions ... ok
+test pipes::connection_triggers::tests::parse_notion_extracts_title_and_sorts ... ok
+test pipes::connection_triggers::tests::parse_outlook_uses_the_requested_mailbox_timestamp ... ok
+test pipes::connection_triggers::tests::parse_slack_sorts_and_normalises ... ok
+test pipes::connection_triggers::tests::parse_todoist_accepts_string_and_numeric_ids ... ok
+test pipes::connection_triggers::tests::scan_finds_only_new_markdown ... ok
+test pipes::connection_triggers::tests::subscription_key_distinct_per_channel_same_source_shared ... ok
+test pipes::connection_triggers::tests::timeouts_respect_run_budget_and_eventually_retire_unacknowledged_delivery ... ok
+test pipes::connection_triggers::tests::todoist_fetch_parses_the_unified_v1_shape ... ok
+test pipes::connection_triggers::tests::token_cmp_numeric_and_chronological ... ok
+test pipes::connection_triggers::voice::tests::voice_baselines_without_replay_and_commits_nonmatches ... ok
+test pipes::connection_triggers::voice::tests::voice_batch_budget_leaves_excess_rows_for_next_poll ... ok
+test pipes::connection_triggers::voice::tests::voice_empty_or_punctuation_only_phrases_never_match ... ok
+test pipes::connection_triggers::voice::tests::voice_fetch_is_authenticated_bounded_and_microphone_only ... ok
+test pipes::connection_triggers::voice::tests::voice_invalid_disabled_and_timed_out_sources_do_not_advance ... ok
+test pipes::connection_triggers::voice::tests::voice_matches_case_punctuation_and_job_details_once ... ok
+test pipes::connection_triggers::voice::tests::voice_new_subscription_baselines_and_read_failure_preserves_cursor ... ok
+test pipes::connection_triggers::voice::tests::voice_poll_shares_reads_and_retries_an_immutable_snapshot ... ok
+test pipes::connection_triggers::voice::tests::voice_rejects_invalid_or_unbounded_configuration ... ok
+test pipes::connection_triggers::voice::tests::voice_subscriber_skips_idle_audio_retries_and_survives_restart ... ok
+test pipes::connection_triggers::voice::tests::voice_truncation_cannot_create_a_false_word_match ... ok
+test pipes::connection_triggers::voice::tests::voice_unicode_and_literal_metacharacters ... ok
+
+test result: ok. 42 passed; 0 failed; 0 ignored; 0 measured; 672 filtered out; finished in 2.03s
+
+
+c128_module_exit=0
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.21s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running unittests src/lib.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/screenpipe_core-91a4571935643861)
+
+running 2 tests
+test pipes::tests::source_events_serialize_context_and_acknowledge_their_own_delivery ... ok
+test pipes::tests::source_events_validate_subscription_and_fail_closed_without_context ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 712 filtered out; finished in 0.01s
+
+
+c128_delivery_exit=0
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.20s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running unittests src/lib.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/screenpipe_core-91a4571935643861)
+
+running 1 test
+test pipes::tests::scheduled_event_cannot_replace_a_manual_start_or_its_context ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 713 filtered out; finished in 0.01s
+
+
+c128_manual_admission_exit=0
