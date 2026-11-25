@@ -1,0 +1,4 @@
+$ bun scripts/build.mjs
+dist/cli.js 733340 bytes
+dist/http-server.js 637203 bytes
+dist/index.js 683250 bytes

@@ -1,0 +1,88 @@
+$ vitest run src/client.test.ts src/discovery-isolation.test.ts src/stdio-startup.test.ts src/stdio-lifecycle.test.ts src/api-base.test.ts src/request-context.test.ts src/qualified-value.test.ts src/activity-summary-tool.test.ts src/chat-search.test.ts src/workflow-tools.test.ts
+
+ RUN  v4.0.18 /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+mcp-client-responsibilities/packages/screenpipe-mcp
+
+$ bun scripts/build.mjs
+dist/cli.js 733340 bytes
+dist/http-server.js 637203 bytes
+dist/index.js 683250 bytes
+stdout | src/stdio-startup.test.ts > stdio startup handshake > completes initialize with the API key present (fast env path)
+startup env-key path=present initialize=46ms discoveries=0
+
+stdout | src/stdio-startup.test.ts > stdio startup handshake > reports this tree's package version over the wire (SCR-352)
+startup env-key path=present initialize=46ms discoveries=0
+
+stdout | src/stdio-startup.test.ts > stdio startup handshake > completes initialize with the API key MISSING (discovery must not block attach)
+startup missing-key path=present initialize=43ms discoveries=1
+
+stdout | src/stdio-startup.test.ts > stdio startup handshake > completes initialize with no PATH (missing Node/npx launcher env)
+startup missing-key path=absent initialize=45ms discoveries=1
+
+ ✓ src/stdio-startup.test.ts (8 tests) 440ms
+ ❯ src/client.test.ts (23 tests | 1 failed) 16ms
+     ✓ 构造无发现/getter副作用，local优先generic且环境key不要求sp前缀 7ms
+     ✓ 空local回退generic，构造后首次发现仍重新读env 0ms
+     ✓ darwin候选顺序/参数/CLI前缀完整保留 1ms
+     ✓ win32候选顺序/参数/CLI前缀完整保留 0ms
+     ✓ linux候选顺序/参数/CLI前缀完整保留 1ms
+     ✓ override/runner保序去重并trim合法CLI token后停止 0ms
+     ✓ 重复候选只执行一次，缺失候选不执行，npx仍可成功 0ms
+     ✓ 30s单候选与60s总预算夹紧且耗尽不再执行 0ms
+     × 显式override优先runner，相邻与PATH fallback仍按原顺序 2ms
+     ✓ 总预算恰好60s时只执行两个30s候选 0ms
+     ✓ 空结果与意外发现异常均memo，不重试，实例互不共享 0ms
+     ✓ 传播RequestInit与signal，成功Response同identity且未读，getter按请求读取 0ms
+     ✓ caller headers最后覆盖，保留HeadersInit对象展开而不归一化 0ms
+     ✓ 并发关联ID读取各自上下文并与结果meta对应 0ms
+     ✓ HTTP 400保留错误字段/hint与完整body，显示只trim后300字符 0ms
+     ✓ HTTP 401保留错误字段/hint与完整body，显示只trim后300字符 0ms
+     ✓ HTTP 403保留错误字段/hint与完整body，显示只trim后300字符 0ms
+     ✓ HTTP 404保留错误字段/hint与完整body，显示只trim后300字符 0ms
+     ✓ HTTP 500保留错误字段/hint与完整body，显示只trim后300字符 0ms
+     ✓ HTTP 429保留错误字段/hint与完整body，显示只trim后300字符 0ms
+     ✓ 错误body不可读用空串，不能变成backend-down 0ms
+     ✓ fetch拒绝/取消保留cause且不重试 0ms
+     ✓ fetch拒绝/取消保留cause且不重试 0ms
+ ✓ src/activity-summary-tool.test.ts (4 tests) 10ms
+ ✓ src/workflow-tools.test.ts (9 tests) 12ms
+ ✓ src/stdio-lifecycle.test.ts (1 test) 194ms
+ ✓ src/discovery-isolation.test.ts (1 test) 27ms
+ ✓ src/request-context.test.ts (2 tests) 1ms
+ ✓ src/qualified-value.test.ts (16 tests) 2ms
+ ✓ src/chat-search.test.ts (16 tests) 11ms
+ ✓ src/api-base.test.ts (3 tests) 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/client.test.ts > stdio client authentication > 显式override优先runner，相邻与PATH fallback仍按原顺序
+AssertionError: expected [ '/fixture/override/bun', …(5) ] to deeply equal [ '/fixture/override/bun', …(2) ]
+
+- Expected
++ Received
+
+  [
+    "/fixture/override/bun",
+    "/fixture/bin/bun",
++   "/fixture/home/Applications/screenpipe.app/Contents/MacOS/bun",
++   "/fixture/home/Applications/screenpipe beta.app/Contents/MacOS/bun",
++   "/fixture/home/Applications/screenpipe enterprise.app/Contents/MacOS/bun",
+    "npx screenpipe@latest auth token",
+  ]
+
+ ❯ src/client.test.ts:166:48
+    164|     execute = async command => command.startsWith("npx ") ? "  sp-path…
+    165|     expect(await client().ensureApiKey()).toBe("sp-path-fixture");
+    166|     expect(attempts.map(item => item.command)).toEqual(["/fixture/over…
+       |                                                ^
+    167|     expect(warning).not.toHaveBeenCalled();
+    168|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 9 passed (10)
+      Tests  1 failed | 82 passed (83)
+   Start at  19:27:50
+   Duration  1.35s (transform 66ms, setup 0ms, import 126ms, tests 714ms, environment 0ms)
+
+error: script "test" exited with code 1
