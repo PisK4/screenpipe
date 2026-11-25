@@ -1,0 +1,96 @@
+actual_cwd=/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification
+a1331d045786c303c4f43dbcf0a8fa6515ee6281
+   Compiling screenpipe-semantic v0.1.0 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-semantic)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.35s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running unittests src/lib.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/screenpipe_semantic-945706c34eef9e01)
+
+running 6 tests
+test messaging::tests::approximate_identity_includes_actor_and_duplicate_ordinal ... ok
+test messaging::tests::locale_controls_ambiguous_numeric_dates ... ok
+test messaging::tests::parses_relative_and_local_clock_labels_without_clock_io ... ok
+test messaging::tests::person_resolution_requires_strong_exact_identifiers ... ok
+test messaging::tests::short_repeated_messages_stay_parse_run_scoped_without_strong_evidence ... ok
+test messaging::tests::time_label_gate_does_not_strip_prose_containing_dates_or_times ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 38 filtered out; finished in 0.01s
+
+
+messaging_exit=0
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.19s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running unittests src/lib.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/screenpipe_semantic-945706c34eef9e01)
+
+running 4 tests
+test parsers::chatgpt::tests::abstains_without_explicit_actor_headings ... ok
+test parsers::chatgpt::tests::extracts_actor_delimited_turns_and_drops_control_chrome ... ok
+test parsers::chatgpt::tests::flattened_capture_does_not_use_message_text_as_conversation_title ... ok
+test parsers::chatgpt::tests::linux_document_scope_drops_browser_chrome_after_last_turn ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 40 filtered out; finished in 0.00s
+
+
+chatgpt_exit=0
+   Compiling screenpipe-semantic v0.1.0 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-semantic)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.67s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running tests/claude_obsidian_parsers.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/claude_obsidian_parsers-27a676af4728b33e)
+
+running 13 tests
+test claude_abstains_on_an_assistant_only_accessible_heading ... ok
+test claude_abstains_on_typography_outside_a_message_pair ... ok
+test claude_code_extracts_new_task_draft_and_execution_context ... ok
+test claude_code_loading_turn_stops_before_unattributed_assistant_stream ... ok
+test claude_conversation_uses_page_title_and_stops_at_composer ... ok
+test claude_design_extracts_a_meaningful_draft ... ok
+test claude_extracts_actor_turns_from_exact_message_dom ... ok
+test claude_extracts_macos_turns_from_accessible_headings ... ok
+test claude_keeps_response_text_reparented_under_a_tool_button ... ok
+test obsidian_extracts_linux_codemirror_lines ... ok
+test obsidian_extracts_the_active_codemirror_note ... ok
+test obsidian_extracts_the_rendered_preview ... ok
+test obsidian_uses_largest_text_area_for_older_captures ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/native_macos_parsers.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/native_macos_parsers-ee1ce777ff211fef)
+
+running 11 tests
+test calendar_requires_active_view_and_structured_description ... ok
+test discord_accepts_document_group_role_variant ... ok
+test discord_requires_content_list_with_document_articles ... ok
+test gemini_requires_table_rows_and_response_actions ... ok
+test mail_extracts_message_view_fields_and_body ... ok
+test messages_handles_flattened_historical_capture_without_transcript_container ... ok
+test messages_uses_transcript_and_balloon_identifiers ... ok
+test microsoft_todo_and_omnifocus_use_stable_task_structure ... ok
+test native_document_parsers_require_their_body_contracts ... ok
+test notes_requires_exact_body_identifier ... ok
+test slack_and_whatsapp_use_native_conversation_anchors ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/persisted_tree_regressions.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/persisted_tree_regressions-30f1ed6a9545eade)
+
+running 13 tests
+test chatgpt_drifted_open_conversation_does_not_masquerade_as_empty ... ok
+test chatgpt_macos_codex_composer_retains_execution_context_and_draft ... ok
+test chatgpt_macos_codex_open_task_keeps_title_without_sidebar_noise ... ok
+test chatgpt_macos_depth_gaps_keep_explicit_actor_turns ... ok
+test chatgpt_macos_landing_is_a_valid_empty_surface ... ok
+test discord_web_uses_persisted_accessible_actions_without_dom_classes ... ok
+test editor_uses_selected_tab_and_buffer_from_persisted_tree ... ok
+test gmail_inbox_uses_persisted_flattened_links_without_dom_classes ... ok
+test gmail_thread_uses_persisted_accessible_actions_without_dom_classes ... ok
+test mail_empty_compose_is_a_valid_empty_surface ... ok
+test mail_partial_compose_is_a_valid_empty_surface ... ok
+test mail_recovers_a_flattened_persisted_draft_body ... ok
+test zed_is_registered_as_an_editor_candidate ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+
+specialized_fixture_exit=0

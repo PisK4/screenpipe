@@ -11118,17 +11118,20 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "8c1f61b2830a7a3c45079802d4e840023d1e9a48",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "66e3ad351aded157f4e97241fcfe5f9654cb54fe"
       },
       "investigation": {
-        "status": "investigating",
-        "responsibilities": "只读审查已派发；待主线程复核证据后落账",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "显式capture上下文下的消息时间归一、三档identity与保守person exact匹配，同一跨App规则owner",
+        "interface_callers_tests": "families/native的apply_time/identity；DB semantic.rs实际消费normalize_email/e164；PersonResolver仅现有public再导出/自身测试",
+        "evidence": [
+          "docs/refactoring/evidence/semantic-six-review.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "跨family/native/DB共享规则，删除后知识回流；不为868行拆转发文件，保留public面与多语种审阅代价"
       },
       "slice": {
         "spec": null,
@@ -11138,10 +11141,13 @@
       },
       "implementation": "not-started",
       "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "invariants": "SemanticParser无I/O；App/版本/priority/id排序最多4候选，Err/NotHandled继续、Handled/Empty停止；预算/source/parent验证后才store；原始捕获/generic/PII/单writer合同与各parser顺序/身份保持",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "docs/refactoring/evidence/semantic-six-review.md",
+          "semantic-local-checks.log历史33项与044实际树补充47项仅为窄合成证据；候选整体未运行验收"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -11149,9 +11155,10 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "结构结论与窄合成不是完整功能/安全/真实平台验收",
+        "行为线索只登记，不在结构片修复；详细保留代价及未覆盖分支见semantic-six-review"
       ],
-      "next": "等待本轮只读调查证据；不得将Agent报告直接等同reviewed，主线程需抽查关键合同与caller"
+      "next": "reviewed+keep；保留public Interface/fallback与未确认行为线索，不把窄测或静态结论当完整验收；继续其它pending"
     },
     {
       "id": "C210",
@@ -11167,40 +11174,69 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "63ef175c790aa08f38e1202c7cc67e67a1895301",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "66e3ad351aded157f4e97241fcfe5f9654cb54fe",
+        "feature_head": "a1331d045786c303c4f43dbcf0a8fa6515ee6281",
+        "feature_blob": "c294286fa48bc55b748a690552aaf98abd82bec3",
+        "integrated_baseline": "66e3ad351aded157f4e97241fcfe5f9654cb54fe",
+        "integrated_blob": "c294286fa48bc55b748a690552aaf98abd82bec3"
       },
       "investigation": {
-        "status": "investigating",
-        "responsibilities": "只读审查已派发；待主线程复核证据后落账",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "60目标profile、identity/URL匹配与family manifest同owner；四专用reading分类由044收归catalog",
+        "interface_callers_tests": "parsers/mod注册与公开profile导出；FamilyParser/EditorFamilyParser的profile_for/manifest；WebContentParser::new取URL规则",
+        "evidence": [
+          "docs/refactoring/evidence/semantic-six-review.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "refactor",
+        "reason": "catalog原反向依赖具体parser的分类知识已由044最小修正；表/index/identity匹配保留，不拆元数据表"
       },
       "slice": {
-        "spec": null,
-        "branch": null,
-        "worktree": null,
+        "spec": "specs/044-semantic-reading-classification",
+        "branch": "feature/semantic-reading-classification",
+        "worktree": ".claude/worktrees/feature+semantic-reading-classification",
         "dependencies": []
       },
-      "implementation": "not-started",
-      "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "implementation": "implemented",
+      "behavior_clues": [
+        "SEM-05"
+      ],
+      "invariants": "SemanticParser无I/O；App/版本/priority/id排序最多4候选，Err/NotHandled继续、Handled/Empty停止；预算/source/parent验证后才store；原始捕获/generic/PII/单writer合同与各parser顺序/身份保持",
       "acceptance": {
-        "status": "not-run",
-        "evidence": []
+        "status": "passed",
+        "evidence": [
+          "a1331d045786c303c4f43dbcf0a8fa6515ee6281:specs/044-semantic-reading-classification/acceptance.md",
+          "docs/refactoring/evidence/semantic-six-review.md",
+          "仅044变更面本地合成：T001 catalog6；T002六组69与固定三文件原文assert exit0；无完整真实平台隐私安全结论"
+        ]
       },
-      "task_commits": [],
+      "task_commits": [
+        {
+          "task": "044:T001",
+          "sha": "1f99a6e1ced6b56c10166270581265445930197c"
+        },
+        {
+          "task": "044:T002",
+          "sha": "a1331d045786c303c4f43dbcf0a8fa6515ee6281"
+        }
+      ],
       "integration": {
-        "status": "not-integrated",
-        "commit": null
+        "status": "integrated",
+        "commit": "66e3ad351aded157f4e97241fcfe5f9654cb54fe",
+        "branch": "Master-2",
+        "verified_tree": "3aca427eb674f80977525af4fd2bce9ffcd223aa",
+        "evidence": [
+          "docs/refactoring/evidence/semantic-six-review.md",
+          "合并后clean，完整tree等于实际被测044；非主checkout运行验收"
+        ]
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "结构结论与窄合成不是完整功能/安全/真实平台验收",
+        "行为线索只登记，不在结构片修复；详细保留代价及未覆盖分支见semantic-six-review"
       ],
-      "next": "等待本轮只读调查证据；不得将Agent报告直接等同reviewed，主线程需抽查关键合同与caller"
+      "next": "044分类seam已本地合入Master-2；保留解析owner及行为线索，继续其它pending；一个切片承接两候选，不新增候选"
     },
     {
       "id": "C211",
@@ -11216,17 +11252,20 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "54eeb78d88566702d2534513d5a01aaf3ca73dd4",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "66e3ad351aded157f4e97241fcfe5f9654cb54fe"
       },
       "investigation": {
-        "status": "investigating",
-        "responsibilities": "只读审查已派发；待主线程复核证据后落账",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "ChatGPT显式actor turn、Windows/landing/标题与身份fallback为同一deep Module",
+        "interface_callers_tests": "mod注册/public ChatGptParser及registry/worker；unit4、family与persisted fixture；manifest属性线索另记",
+        "evidence": [
+          "docs/refactoring/evidence/semantic-six-review.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "窄parse隐藏平台actor/草稿/控制文本与顺序；删除复杂度回流family，保留平台启发式代价"
       },
       "slice": {
         "spec": null,
@@ -11235,11 +11274,16 @@
         "dependencies": []
       },
       "implementation": "not-started",
-      "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "behavior_clues": [
+        "SEM-01"
+      ],
+      "invariants": "SemanticParser无I/O；App/版本/priority/id排序最多4候选，Err/NotHandled继续、Handled/Empty停止；预算/source/parent验证后才store；原始捕获/generic/PII/单writer合同与各parser顺序/身份保持",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "docs/refactoring/evidence/semantic-six-review.md",
+          "semantic-local-checks.log历史33项与044实际树补充47项仅为窄合成证据；候选整体未运行验收"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -11247,9 +11291,10 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "结构结论与窄合成不是完整功能/安全/真实平台验收",
+        "行为线索只登记，不在结构片修复；详细保留代价及未覆盖分支见semantic-six-review"
       ],
-      "next": "等待本轮只读调查证据；不得将Agent报告直接等同reviewed，主线程需抽查关键合同与caller"
+      "next": "reviewed+keep；保留public Interface/fallback与未确认行为线索，不把窄测或静态结论当完整验收；继续其它pending"
     },
     {
       "id": "C212",
@@ -11265,17 +11310,20 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "384f6defabd04233aef45ea386bf090f1fff3634",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "66e3ad351aded157f4e97241fcfe5f9654cb54fe"
       },
       "investigation": {
-        "status": "investigating",
-        "responsibilities": "只读审查已派发；待主线程复核证据后落账",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "Claude DOM/heading/公告、Code/Design与shell Empty按同一fallback链组合",
+        "interface_callers_tests": "mod注册/public ClaudeParser、registry/worker；Claude/Obsidian fixture13整体通过，不等同公告fixture被消费",
+        "evidence": [
+          "docs/refactoring/evidence/semantic-six-review.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "共享标题/identity与单actor放宽条件必须同链；拆分将扩大Interface；保留多surface/Empty阅读代价"
       },
       "slice": {
         "spec": null,
@@ -11284,11 +11332,17 @@
         "dependencies": []
       },
       "implementation": "not-started",
-      "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "behavior_clues": [
+        "SEM-02",
+        "SEM-03"
+      ],
+      "invariants": "SemanticParser无I/O；App/版本/priority/id排序最多4候选，Err/NotHandled继续、Handled/Empty停止；预算/source/parent验证后才store；原始捕获/generic/PII/单writer合同与各parser顺序/身份保持",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "docs/refactoring/evidence/semantic-six-review.md",
+          "semantic-local-checks.log历史33项与044实际树补充47项仅为窄合成证据；候选整体未运行验收"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -11296,9 +11350,10 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "结构结论与窄合成不是完整功能/安全/真实平台验收",
+        "行为线索只登记，不在结构片修复；详细保留代价及未覆盖分支见semantic-six-review"
       ],
-      "next": "等待本轮只读调查证据；不得将Agent报告直接等同reviewed，主线程需抽查关键合同与caller"
+      "next": "reviewed+keep；保留public Interface/fallback与未确认行为线索，不把窄测或静态结论当完整验收；继续其它pending"
     },
     {
       "id": "R17",
@@ -11372,17 +11427,20 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "542d33369e8edbb3534aaa8d00f8a336287deb3a",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "66e3ad351aded157f4e97241fcfe5f9654cb54fe"
       },
       "investigation": {
-        "status": "investigating",
-        "responsibilities": "只读审查已派发；待主线程复核证据后落账",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "13种macOS App格式经单工厂/parse分派，共享MessageData、time/identity/方向/几何规则",
+        "interface_callers_tests": "仅mod工厂循环注册，无外部类型导出；native11、persisted13与messaging漂移合成覆盖",
+        "evidence": [
+          "docs/refactoring/evidence/semantic-six-review.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "App格式虽可私有文件化，但无当前caller减负或知识外泄证据，不为1399行拆；共享helper代价保留"
       },
       "slice": {
         "spec": null,
@@ -11391,11 +11449,16 @@
         "dependencies": []
       },
       "implementation": "not-started",
-      "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "behavior_clues": [
+        "SEM-04"
+      ],
+      "invariants": "SemanticParser无I/O；App/版本/priority/id排序最多4候选，Err/NotHandled继续、Handled/Empty停止；预算/source/parent验证后才store；原始捕获/generic/PII/单writer合同与各parser顺序/身份保持",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "docs/refactoring/evidence/semantic-six-review.md",
+          "semantic-local-checks.log历史33项与044实际树补充47项仅为窄合成证据；候选整体未运行验收"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -11403,9 +11466,10 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "结构结论与窄合成不是完整功能/安全/真实平台验收",
+        "行为线索只登记，不在结构片修复；详细保留代价及未覆盖分支见semantic-six-review"
       ],
-      "next": "等待本轮只读调查证据；不得将Agent报告直接等同reviewed，主线程需抽查关键合同与caller"
+      "next": "reviewed+keep；保留public Interface/fallback与未确认行为线索，不把窄测或静态结论当完整验收；继续其它pending"
     },
     {
       "id": "C214",
@@ -11421,40 +11485,70 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "2123f85310ecfdaad59ddddcd7bf19c76d95361e",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "66e3ad351aded157f4e97241fcfe5f9654cb54fe",
+        "feature_head": "a1331d045786c303c4f43dbcf0a8fa6515ee6281",
+        "feature_blob": "f9a683a7763ff449881fc3511fd2bc0a37004a81",
+        "integrated_baseline": "66e3ad351aded157f4e97241fcfe5f9654cb54fe",
+        "integrated_blob": "f9a683a7763ff449881fc3511fd2bc0a37004a81"
       },
       "investigation": {
-        "status": "investigating",
-        "responsibilities": "只读审查已派发；待主线程复核证据后落账",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "专用reading DOM/草稿拒绝/actor归属/canonical身份与预算同owner；原分类常量由044移出",
+        "interface_callers_tests": "mod专用注册、catalog family排除、registry/validation/worker；web_content21及044候选/manifest保护",
+        "evidence": [
+          "docs/refactoring/evidence/semantic-six-review.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "refactor",
+        "reason": "解析保持deep Module；仅将跨caller分类知识归catalog，消除反向依赖，不造classifier或拆正文helper"
       },
       "slice": {
-        "spec": null,
-        "branch": null,
-        "worktree": null,
+        "spec": "specs/044-semantic-reading-classification",
+        "branch": "feature/semantic-reading-classification",
+        "worktree": ".claude/worktrees/feature+semantic-reading-classification",
         "dependencies": []
       },
-      "implementation": "not-started",
-      "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "implementation": "implemented",
+      "behavior_clues": [
+        "SEM-05",
+        "SEM-06"
+      ],
+      "invariants": "SemanticParser无I/O；App/版本/priority/id排序最多4候选，Err/NotHandled继续、Handled/Empty停止；预算/source/parent验证后才store；原始捕获/generic/PII/单writer合同与各parser顺序/身份保持",
       "acceptance": {
-        "status": "not-run",
-        "evidence": []
+        "status": "passed",
+        "evidence": [
+          "a1331d045786c303c4f43dbcf0a8fa6515ee6281:specs/044-semantic-reading-classification/acceptance.md",
+          "docs/refactoring/evidence/semantic-six-review.md",
+          "仅044变更面本地合成：T001 catalog6；T002六组69与固定三文件原文assert exit0；无完整真实平台隐私安全结论"
+        ]
       },
-      "task_commits": [],
+      "task_commits": [
+        {
+          "task": "044:T001",
+          "sha": "1f99a6e1ced6b56c10166270581265445930197c"
+        },
+        {
+          "task": "044:T002",
+          "sha": "a1331d045786c303c4f43dbcf0a8fa6515ee6281"
+        }
+      ],
       "integration": {
-        "status": "not-integrated",
-        "commit": null
+        "status": "integrated",
+        "commit": "66e3ad351aded157f4e97241fcfe5f9654cb54fe",
+        "branch": "Master-2",
+        "verified_tree": "3aca427eb674f80977525af4fd2bce9ffcd223aa",
+        "evidence": [
+          "docs/refactoring/evidence/semantic-six-review.md",
+          "合并后clean，完整tree等于实际被测044；非主checkout运行验收"
+        ]
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "结构结论与窄合成不是完整功能/安全/真实平台验收",
+        "行为线索只登记，不在结构片修复；详细保留代价及未覆盖分支见semantic-six-review"
       ],
-      "next": "等待本轮只读调查证据；不得将Agent报告直接等同reviewed，主线程需抽查关键合同与caller"
+      "next": "044分类seam已本地合入Master-2；保留解析owner及行为线索，继续其它pending；一个切片承接两候选，不新增候选"
     },
     {
       "id": "C215",
