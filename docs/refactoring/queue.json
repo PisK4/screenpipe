@@ -6544,31 +6544,42 @@
         "reason": "通用atomic UTF-8 writer通过memory路径服务多个非memory领域，形成真实跨域复用；只抽writer seam，renderer/destination/marker与各caller生命周期保持原owner"
       },
       "slice": {
-        "spec": null,
-        "branch": null,
-        "worktree": null,
+        "spec": "specs/043-atomic-text-writer",
+        "branch": "feature/atomic-text-writer",
+        "worktree": ".claude/worktrees/feature+atomic-text-writer",
         "dependencies": []
       },
-      "implementation": "not-started",
+      "implementation": "implemented",
       "behavior_clues": [],
       "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
       "acceptance": {
-        "status": "not-run",
+        "status": "blocked",
         "evidence": [
-          "docs/refactoring/evidence/atomic-writer-caller-inventory.md（只读职责调查，无产品执行）"
+          "feature/atomic-text-writer:9203184b2cea5666fc70f3e1c344e83ba254d500:specs/043-atomic-text-writer/acceptance.md",
+          "T001旧入口合同10/10、core memories 32/32；T002 core canonical合同11/11/memories 32/32、engine skills 4/4、memory-sync 14/14、connect断开2/2均本地通过；ORT复试使用既有匹配缓存",
+          "官方bun run test:tauri机器队列拒绝本地编译：sccache未带齐worktree bases；未进入prebuild/Cargo，App caller必需验收未完成。T002保持未勾，不称slice passed"
         ]
       },
-      "task_commits": [],
+      "task_commits": [
+        {
+          "task": "T001",
+          "commit": "ece0d52848a3504a5c8ab44b6459ddc5295ada4f"
+        },
+        {
+          "task": "T002-blocked-checkpoint",
+          "commit": "9203184b2cea5666fc70f3e1c344e83ba254d500"
+        }
+      ],
       "integration": {
         "status": "not-integrated",
         "commit": null
       },
       "risks": [
-        "抽片必须保留symlink跟随、permissions、UTF-8错误不覆盖、no-op、父目录创建、临时文件清理及io::Result<bool>旧导入合同",
-        "不得顺手启用screenpipe_fs::sync_all fallback、父目录sync、Windows重试或合并engine atomic_file/starter/avatar不同合同",
-        "新owner归属core或screenpipe-fs、跨平台故障与Tauri验收仍待独立SDD；未集成"
+        "App原生caller编译与通知持久化故障测试仍blocked；不得将core/engine/connect通过外推为整片passed",
+        "三个App文件整文件rustfmt对基线也失败，本次调用行无新格式差异；Windows/Linux、网络盘、真实I/O故障与掉电未运行",
+        "未集成到Master-2；不push/安装/删除worktree"
       ],
-      "next": "从当前caller清单开独立SDD决定core新owner或screenpipe-fs归属；先设计兼容重导出和跨平台/权限/UTF-8故障验收，不在本调查直接改代码"
+      "next": "T002原生App编译/指定通知故障测试仍必需；官方机器级sccache按完整worktree bases可用后只通过bun run test:tauri重试，阻塞期间继续独立职责候选"
     },
     {
       "id": "C126",
@@ -11087,8 +11098,8 @@
         "drift": "unchanged"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
+        "status": "investigating",
+        "responsibilities": "只读审查已派发；待主线程复核证据后落账",
         "interface_callers_tests": "待调查；blob 相同不替代职责复核",
         "evidence": []
       },
@@ -11117,7 +11128,7 @@
       "risks": [
         "尚无本轮完整职责调查或必需验证"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "等待本轮只读调查证据；不得将Agent报告直接等同reviewed，主线程需抽查关键合同与caller"
     },
     {
       "id": "C210",
@@ -11136,8 +11147,8 @@
         "drift": "unchanged"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
+        "status": "investigating",
+        "responsibilities": "只读审查已派发；待主线程复核证据后落账",
         "interface_callers_tests": "待调查；blob 相同不替代职责复核",
         "evidence": []
       },
@@ -11166,7 +11177,7 @@
       "risks": [
         "尚无本轮完整职责调查或必需验证"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "等待本轮只读调查证据；不得将Agent报告直接等同reviewed，主线程需抽查关键合同与caller"
     },
     {
       "id": "C211",
@@ -11185,8 +11196,8 @@
         "drift": "unchanged"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
+        "status": "investigating",
+        "responsibilities": "只读审查已派发；待主线程复核证据后落账",
         "interface_callers_tests": "待调查；blob 相同不替代职责复核",
         "evidence": []
       },
@@ -11215,7 +11226,7 @@
       "risks": [
         "尚无本轮完整职责调查或必需验证"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "等待本轮只读调查证据；不得将Agent报告直接等同reviewed，主线程需抽查关键合同与caller"
     },
     {
       "id": "C212",
@@ -11234,8 +11245,8 @@
         "drift": "unchanged"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
+        "status": "investigating",
+        "responsibilities": "只读审查已派发；待主线程复核证据后落账",
         "interface_callers_tests": "待调查；blob 相同不替代职责复核",
         "evidence": []
       },
@@ -11264,7 +11275,7 @@
       "risks": [
         "尚无本轮完整职责调查或必需验证"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "等待本轮只读调查证据；不得将Agent报告直接等同reviewed，主线程需抽查关键合同与caller"
     },
     {
       "id": "R17",
@@ -11341,8 +11352,8 @@
         "drift": "unchanged"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
+        "status": "investigating",
+        "responsibilities": "只读审查已派发；待主线程复核证据后落账",
         "interface_callers_tests": "待调查；blob 相同不替代职责复核",
         "evidence": []
       },
@@ -11371,7 +11382,7 @@
       "risks": [
         "尚无本轮完整职责调查或必需验证"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "等待本轮只读调查证据；不得将Agent报告直接等同reviewed，主线程需抽查关键合同与caller"
     },
     {
       "id": "C214",
@@ -11390,8 +11401,8 @@
         "drift": "unchanged"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
+        "status": "investigating",
+        "responsibilities": "只读审查已派发；待主线程复核证据后落账",
         "interface_callers_tests": "待调查；blob 相同不替代职责复核",
         "evidence": []
       },
@@ -11420,7 +11431,7 @@
       "risks": [
         "尚无本轮完整职责调查或必需验证"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "等待本轮只读调查证据；不得将Agent报告直接等同reviewed，主线程需抽查关键合同与caller"
     },
     {
       "id": "C215",

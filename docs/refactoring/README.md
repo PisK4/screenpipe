@@ -50,6 +50,7 @@
 
 | 规格 | 候选 | 分支 / worktree | 调查 | 实施 | 验收 | 集成 |
 |---|---|---|---|---|---|---|
+| 043-atomic-text-writer | C125 | `feature/atomic-text-writer` / `.claude/worktrees/feature+atomic-text-writer` | reviewed；基线caller/合同已清点 | implemented；T001=`ece0d52848a3504a5c8ab44b6459ddc5295ada4f`；T002=`9203184b2cea5666fc70f3e1c344e83ba254d500` blocked检查点 | **blocked：core 11/11、memory 32/32、engine 4/4+14/14、connect 2/2通过；官方native sccache前置拒绝，App caller未验收** | not-integrated |
 | 040-workflow-ui-responsibilities | R16 | `feature/workflow-ui-responsibilities` / `.claude/worktrees/feature+workflow-ui-responsibilities` | reviewed；当前实现/caller/合同已重核 | implemented，T001–004各自提交 | **passed，本地合成验收；042补齐完整editor** | not-integrated |
 | 041-mcp-client-responsibilities | R15 | `feature/mcp-client-responsibilities` / `.claude/worktrees/feature+mcp-client-responsibilities` | reviewed；当前完整实现与caller重核 | implemented，T001–003逐项提交 | **passed，本地合成验收** | not-integrated |
 
@@ -62,7 +63,7 @@
 已采纳的静态报告：
 
 - [MCP切片调查](./evidence/mcp-slice-investigation.md)：R15已由041完成单实例client（发现/memo/headers/errors）；HTTP/catalog不合并、B06不修。缺key startup已先做可证明CJS执行/候选探测隔离，真实认证未运行。
-- [保持项与core调查](./evidence/keep-and-core-review.md)：R18/R19、C126/C124/C131/C091保留深owner；这是静态结构判断，不是功能运行passed。[补充报告](./evidence/semantic-electron-gap-supplement.md)已补齐R17两段函数体与C094解析递归上限，二者现为reviewed+keep：R17保持识别/身份/顺序/预算同owner；C094依赖当前serde_json默认128层解析限制，深fixture/文件大小资源风险仍未运行确认。C125建议独立整理跨领域atomic UTF-8 writer，owner归属与所有caller仍需下一片明确。真实Windows/模型/keychain等全部not-run。
+- [保持项与core调查](./evidence/keep-and-core-review.md)：R18/R19、C126/C124/C131/C091保留深owner；这是静态结构判断，不是功能运行passed。[补充报告](./evidence/semantic-electron-gap-supplement.md)已补齐R17两段函数体与C094解析递归上限，二者现为reviewed+keep：R17保持识别/身份/顺序/预算同owner；C094依赖当前serde_json默认128层解析限制，深fixture/文件大小资源风险仍未运行确认。C125已切至043，writer已抽至core `atomic_text`，memory owner与旧入口保留；core/engine/connect合成验收通过，原生sccache前置blocked，未集成。真实Windows/模型/keychain等全部not-run。
 - [DB writer/coordinator/config调查](./evidence/db-writer-coordinator-review.md)：R04/C215/C216/C112已reviewed+keep；事务/故障同owner、协调协议、两个相反resolve与85字段物理schema均不为行数拆分。源码blob仍与本轮基线相同；主线程复核关键持锁关系。所有cargo/failpoint/故障/真实录制验证not-run，未读verification/storage主体/App迁移等详见报告，不把keep当功能通过。B-G03-1..13均未确认。
 
 ## 当前基线漂移证据
@@ -85,8 +86,8 @@ git diff --name-status -M c8f42f664c8faf112195da96a0ffc2f297475315 Master-2
 ### 下一步（压缩后直接从这里恢复）
 
 1. 040、041和042均为本地验收通过但未集成；不执行未经授权的merge/push/install。040仍保留旧 `test:editor` 直到042工具获得正式集成路径；未来UI变化需重跑042工具。
-2. 继续全仓主线：从R01–R20及C候选中挑选尚未reviewed的职责项，按职责群只读核对当前源码、caller、测试、Depth/Locality/deletion test；不能以历史blob或本地通过替代调查。
-3. R01已reviewed+keep，保留运行/恢复深owner；[证据](./evidence/r01-pipes-review.md)说明纯规则seam和未执行项。C125已补齐[writer caller合同](./evidence/atomic-writer-caller-inventory.md)，下一片独立SDD只抽writer到core，保持旧导入和现行sync语义，不夹带行为修复。
+2. 继续全仓主线：优先处理语义解析六候选 C209–C214 的只读职责核对（已并行调查）；之后从剩余pending项选择不依赖043原生sccache的职责项，按职责群核对当前源码、caller、测试、Depth/Locality/deletion test；不能以历史blob或本地通过替代调查。
+3. R01已reviewed+keep，保留运行/恢复深owner；[证据](./evidence/r01-pipes-review.md)说明纯规则seam和未执行项。C125详情见活动表与043 acceptance，保留T002原生验收blocked；不把writer结构移动说成slice passed。
 4. 每个新切片从当时最新本地Master-2独立worktree开始；逐Task立即本地提交；总控状态单独提交，不合Master-2。
 5. 四项DB与补齐证据后的R17/C094仍是reviewed+keep、acceptance not-run；不要把静态结构结论当功能passed。
 
