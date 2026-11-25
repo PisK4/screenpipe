@@ -6568,6 +6568,10 @@
         {
           "task": "T002-blocked-checkpoint",
           "commit": "9203184b2cea5666fc70f3e1c344e83ba254d500"
+        },
+        {
+          "task": "T002-blocked-evidence-supplement",
+          "commit": "857b55397cfd755da30bb3e164c79350a02db99f"
         }
       ],
       "integration": {

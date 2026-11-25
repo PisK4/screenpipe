@@ -30,7 +30,7 @@
 另有 memory 领域的间接与直接消费，不属于上述非 memory 直接 caller：
 
 - `crates/screenpipe-connect/src/connections/mod.rs:770` 生产代码调用 `remove_agent_injection` 清理 agent 外部同步文件，间接使用 writer；`:1295–1297` 仅测试直接调用 full/marker writer，不能写成生产直接调用。
-- memory scheduler 自身在 `crates/screenpipe-engine/src/external_memory_sync.rs:395,415,422` 使用 full/marker 两条语义；这些调用仍需保留 memory renderer、destination、disconnect cleanup 和结果分类。
+- memory scheduler 自身在 `crates/screenpipe-engine/src/external_memory_sync.rs:395,415,422` 使用 full/marker 两条语义；`:329` 在同步后发现连接已消失时调用 `remove_agent_injection`，间接消费 writer，由 `sync_removes_copy_if_connection_disappears_during_write`（`:890–931`）覆盖。这些调用仍需保留 memory renderer、destination、disconnect cleanup 和结果分类；不计入七个非 memory 文件的九处直接调用。
 
 这些 caller 的错误处理、并发锁、内容格式和生命周期仍分别属于各自 domain；跨域复用只证明 writer seam 存在，不授权把 domain 行为合并。
 
@@ -56,17 +56,17 @@
 
 ### `screenpipe-fs`
 
-`crates/screenpipe-fs/src/lib.rs:24–47` 目前只提供 `sync_all(&File)` 及 macOS filesystem-specific fallback；它不是现有 atomic UTF-8 writer。将 C125 owner 放到 core 新 module 或扩展 screenpipe-fs 都需要独立 SDD 决定，不能在本次调查预设公共 API、依赖和 fallback 语义。
+`crates/screenpipe-fs/src/lib.rs:24–47` 提供 `sync_all(&File)` 及 macOS filesystem-specific fallback；`:9–22` 另导出 macOS `is_network_volume`，用于 SQLite 锁选择。它不是现有 atomic UTF-8 writer，网络卷判断也不属于本片 writer 合同。043 已选定 core 的 `atomic_text` 为唯一 owner，不扩展 screenpipe-fs，不改其现有职责或 fallback 语义。
 
 ## Depth / Locality / deletion test
 
 当前结构的主要问题不是 memory renderer 本身过长，而是通用 writer 通过 `memories::external_sync` 路径被多个非 memory caller 依赖，导致文件完整性知识的归属不准确。删除 writer 后，通知、日历、skills、workflow 和 memory scheduler 会各自复制 symlink、permissions、UTF-8、no-op、temp cleanup 和错误传播规则，复杂度会回流多个 caller；因此存在一个真实的深模块 seam。
 
-建议结论：**C125 保持 `decision=refactor`，但只抽通用 writer；保留 `write_atomic` marker splice 与 memory renderer 在 memory domain，保留旧 `external_sync::write_atomic_full` 导入路径作为兼容入口。** 新 owner 归属（core 新 module 或 screenpipe-fs）及是否复用 `screenpipe_fs::sync_all`，留给独立 SDD 与跨平台故障验收决定。
+结论：**C125 保持 `decision=refactor`，但只抽通用 writer；保留 `write_atomic` marker splice 与 memory renderer 在 memory domain，保留旧 `external_sync::write_atomic_full` 导入路径作为兼容入口。** 043 已将唯一 owner 归入 `screenpipe_core::atomic_text`，旧路径直接 `pub use`；未复用 `screenpipe_fs::sync_all`，避免引入 macOS ENOTSUP fallback 行为变化。源码已实施不等于必需原生验收完成，整片仍 blocked、未集成。
 
 ## 未执行与风险
 
-- 未运行 Cargo、Tauri/native、跨平台 Windows、真实文件系统故障或磁盘掉电测试；acceptance 仍 `not-run`。
-- 抽取必须保持：symlink跟随、既有 permissions、UTF-8读取错误不覆盖、内容不变 no-op、自动创建父目录、同目录临时文件、`io::Result<bool>` 与旧导入路径。
+- 本次职责补证未重跑测试；043 已有的 core/engine/connect 通过、官方 native blocked 及未运行范围以该切片 acceptance 为准，不将本静态记录当作额外运行证据。Windows/Linux runtime、真实文件系统故障或磁盘掉电未验证。
+- 抽取必须保持：symlink跟随、既有 permissions、UTF-8读取错误不覆盖、内容不变 no-op、自动创建父目录、同目录临时文件及历史前缀 `.screenpipe-memory-`、`io::Result<bool>` 与旧导入路径。
 - 不得顺手启用 `screenpipe_fs::sync_all` 的 macOS fallback、Unix父目录 sync 或 Windows 2秒重试；这些是行为选择，不是机械搬移。
 - 不得合并 marker malformed 处理、disconnect 重试/cleanup、starter skill marker 顺序、engine lock 或二进制 avatar 写入。
