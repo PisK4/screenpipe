@@ -1,0 +1,64 @@
+actual_cwd=/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification
+a1331d045786c303c4f43dbcf0a8fa6515ee6281
+   Compiling screenpipe-resource v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-resource)
+   Compiling screenpipe-events v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-events)
+   Compiling screenpipe-core v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.96s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running unittests src/lib.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/screenpipe_core-91a4571935643861)
+
+running 30 tests
+test pipes::builtin_migrations::tests::all_staged_workflow_prompts_upgrade_without_changing_user_configuration ... ok
+test pipes::builtin_migrations::tests::before_saving_ending_near_match_is_preserved_as_user_customization ... ok
+test pipes::builtin_migrations::tests::before_saving_official_pipe_is_migrated_and_loaded_at_zero_user_capacity ... ok
+test pipes::builtin_migrations::tests::bundled_meeting_summary_batches_its_fetches ... ok
+test pipes::builtin_migrations::tests::bundled_meeting_summary_has_complete_speaker_label_contract ... ok
+test pipes::builtin_migrations::tests::bundled_meeting_summary_needs_no_migration ... ok
+test pipes::builtin_migrations::tests::current_automate_my_work_builtin_does_not_migrate_again ... ok
+test pipes::builtin_migrations::tests::default_discovery_cadence_upgrades_without_enabling_or_changing_custom_schedules ... ok
+test pipes::builtin_migrations::tests::explicit_bundled_install_repairs_before_saving_meeting_summary ... ok
+test pipes::builtin_migrations::tests::meeting_summary_fast_path_is_sliced_from_the_bundled_prompt ... ok
+test pipes::builtin_migrations::tests::migrate_builtin_pipe_appends_configured_agents_to_meeting_summary ... ok
+test pipes::builtin_migrations::tests::migrate_builtin_pipe_batches_and_bounds_memory_read ... ok
+test pipes::builtin_migrations::tests::migrate_builtin_pipe_fixes_stale_patch_verb ... ok
+test pipes::builtin_migrations::tests::migrate_builtin_pipe_fixes_unnamed_speakers_offset ... ok
+test pipes::builtin_migrations::tests::migrate_builtin_pipe_gives_meeting_summary_a_tool_call_budget ... ok
+test pipes::builtin_migrations::tests::migrate_builtin_pipe_labels_two_person_speakers ... ok
+test pipes::builtin_migrations::tests::migrate_builtin_pipe_moves_save_step_to_summary_endpoint ... ok
+test pipes::builtin_migrations::tests::migrate_builtin_pipe_points_meeting_summary_at_trigger_context ... ok
+test pipes::builtin_migrations::tests::migrate_builtin_pipe_prefers_accessibility_and_parsed_before_ocr ... ok
+test pipes::builtin_migrations::tests::migrate_builtin_pipe_removes_source_search_instruction ... ok
+test pipes::builtin_migrations::tests::migrate_builtin_pipe_removes_unbundled_jq_dependency ... ok
+test pipes::builtin_migrations::tests::migrate_builtin_pipe_replaces_only_a_known_prompt_body ... ok
+test pipes::builtin_migrations::tests::migrate_builtin_pipe_stops_post_summary_actions_from_rerunning_summary ... ok
+test pipes::builtin_migrations::tests::migrate_builtin_pipe_upgrades_before_saving_meeting_summary_ending ... ok
+test pipes::builtin_migrations::tests::migrate_builtin_pipe_upgrades_save_only_meeting_summary_ending ... ok
+test pipes::builtin_migrations::tests::migrates_meeting_title_instructions_without_changing_user_settings ... ok
+test pipes::builtin_migrations::tests::retires_gemma_media_in_existing_builtin_without_changing_frontmatter ... ok
+test pipes::builtin_migrations::tests::section_between_returns_none_when_an_anchor_moves ... ok
+test pipes::builtin_migrations::tests::workflow_migration_preserves_consent_and_customization ... ok
+test pipes::builtin_migrations::tests::workflow_notification_upgrade_preserves_settings_and_custom_prompts ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 684 filtered out; finished in 0.20s
+
+
+c127_module_exit=0
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.18s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running unittests src/lib.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/screenpipe_core-91a4571935643861)
+
+running 7 tests
+test pipes::tests::legacy_builtin_is_recognized_as_bundled ... ok
+test pipes::tests::legacy_builtin_keeps_user_edited_copy ... ok
+test pipes::tests::legacy_builtin_repairs_then_translates_stale_english_copy ... ok
+test pipes::tests::legacy_builtin_respects_tombstone ... ok
+test pipes::tests::legacy_builtin_translates_untouched_english_copy ... ok
+test pipes::tests::legacy_builtin_unrepairable_copy_stays_english ... ok
+test pipes::tests::legacy_builtin_write_failure_keeps_old_file ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 707 filtered out; finished in 0.63s
+
+
+c127_translation_exit=0

@@ -6653,17 +6653,21 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "b993798b2492528a06dfcf55517a72ee24409d1b",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "ccf5f5c794c74ee8d76074423a463c3c7324d987"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "内置Pipe历史文本/锚点/hash识别、按顺序保守修复与幂等同一文本Module；翻译/安装/写入/状态仍由caller拥有",
+        "interface_callers_tests": "唯一生产函数migrate_builtin_pipe_text；mod翻译/显式与startup安装/内置识别、App与engine上层；主线程全文及30+7纯文本/temp合同实跑",
+        "evidence": [
+          "docs/refactoring/evidence/c127-builtin-migrations-review.md",
+          "docs/refactoring/evidence/c127-local-checks.log"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "窄Interface隐藏历史片段/顺序/来源/定制保护；删除后知识回流安装路径，无需为1869行拆转发；保留锚点静默失配与历史文本阅读代价"
       },
       "slice": {
         "spec": null,
@@ -6672,11 +6676,19 @@
         "dependencies": []
       },
       "implementation": "not-started",
-      "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "behavior_clues": [
+        "C127-B1",
+        "C127-B2",
+        "C127-B3",
+        "C127-B4"
+      ],
+      "invariants": "当前中文→旧英文→修复收敛再翻译顺序；未知/用户正文不强换；显式与startup tombstone语义不同；hash/片段仅识别旧版本；既有allow/trigger迁移不扩大；写失败保旧文件且不许放松录制/单writer/PII合同",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "docs/refactoring/evidence/c127-builtin-migrations-review.md",
+          "docs/refactoring/evidence/c127-local-checks.log：044干净a1331d045运行，30模块+7翻译/写失败temp测试exit0；非主checkout/App/真实目录完整验收"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -6684,9 +6696,11 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "锚点缺失None不等同已迁移；FNV仅变化识别而非认证",
+        "原子写不等于fsync/metadata保持；startup错误上层.ok()保留，未做全面故障/并发验证",
+        "既有workflow-discovery追加allow/trigger，真实权限组合未验收；未运行真实Pipe/模型/安装"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "reviewed+keep，候选整体验收not-run；保持已执行迁移与legacy资产，不因行数删除历史，继续C128等独立pending"
     },
     {
       "id": "C128",
