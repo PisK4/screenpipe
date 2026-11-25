@@ -2937,49 +2937,13 @@ fn anthropic_model_requires_adaptive_thinking(model: &str) -> bool {
 /// Returns a map of provider entries to merge into the existing models.json.
 /// We merge instead of rebuilding from scratch to avoid a race condition where
 /// concurrent pipes overwrite each other's providers.
-#[cfg(test)]
 async fn build_models_json(
-    user_token: Option<&str>,
+    _user_token: Option<&str>,
     provider_config: Option<&PiProviderConfig>,
-) -> serde_json::Value {
-    // Test-only wrapper: MUST NOT hit the real gateway. Point at a local
-    // wiremock server that returns a minimal catalog. Shared via OnceCell so
-    // the ~25 existing call sites don't need to change; the zero-request test
-    // uses its own independent MockServer instead (see test module).
-    let url = test_gateway_url().await;
-    build_models_json_with_api_url(user_token, provider_config, &url).await
-}
-
-#[cfg(test)]
-async fn test_gateway_url() -> String {
-    use wiremock::{matchers::any, Mock, MockServer, ResponseTemplate};
-    static SERVER: tokio::sync::OnceCell<MockServer> = tokio::sync::OnceCell::const_new();
-    let server = SERVER
-        .get_or_init(|| async {
-            let server = MockServer::start().await;
-            Mock::given(any())
-                .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
-                    "data": [{"id": "test-model", "name": "Test Model"}]
-                })))
-                .mount(&server)
-                .await;
-            server
-        })
-        .await;
-    server.uri()
-}
-
-async fn build_models_json_with_api_url(
-    user_token: Option<&str>,
-    provider_config: Option<&PiProviderConfig>,
-    api_url: &str,
 ) -> serde_json::Value {
     let mut providers_map = serde_json::Map::new();
 
-    // No Cloud provider is registered from the desktop interactive Pi path.
-    // `user_token` and `api_url` are retained for signature compatibility and
-    // callers; neither may produce a provider entry here.
-    let _ = (user_token, api_url);
+    // 官方通道已退役，旧 token 不参与 Provider 配置。
 
     // Add the user's selected provider (if not screenpipe-cloud)
     if let Some(config) = provider_config {
@@ -3147,9 +3111,7 @@ async fn ensure_pi_config(
     std::fs::create_dir_all(&config_dir)
         .map_err(|e| format!("Failed to create pi config dir: {}", e))?;
 
-    let api_url = crate::config::screenpipe_ai_gateway_url()?;
-    let new_providers =
-        build_models_json_with_api_url(user_token, provider_config, &api_url).await;
+    let new_providers = build_models_json(user_token, provider_config).await;
 
     // Merge into existing models.json to avoid race conditions with concurrent pipes
     let models_path = config_dir.join("models.json");
@@ -9421,7 +9383,7 @@ error: InstallFailed extracting tarball"#;
     // -- build_models_json tests --
 
     use super::{
-        build_models_json, build_models_json_with_api_url, pi_legacy_registry_provider, pi_registry_provider, resolve_pi_model,
+        build_models_json, pi_legacy_registry_provider, pi_registry_provider, resolve_pi_model,
         PiProviderConfig, ACP_AGENT_WITHOUT_BACKEND, CUSTOM_AGENT_WITHOUT_URL,
         HOSTED_AGENT_WITHOUT_CONNECTION,
     };
@@ -9674,7 +9636,7 @@ error: InstallFailed extracting tarball"#;
                 config.url = url.into();
                 super::validate_desktop_pi_provider(Some(&config), &origins,
                     super::PiStartScope::UserAgent).unwrap();
-                let models = build_models_json_with_api_url(None, Some(&config), &local_gateway.uri()).await;
+                let models = build_models_json(None, Some(&config)).await;
                 let route = pi_registry_provider(&config).unwrap();
                 assert_eq!(models["providers"][route]["baseUrl"], endpoint);
             }
@@ -9830,6 +9792,117 @@ error: InstallFailed extracting tarball"#;
     }
 
     #[tokio::test]
+    async fn ensure_pi_config_byok_succeeds_without_official_gateway() {
+        // 子进程隔离环境和迁移源，避免并行测试访问真实 Pi 配置或凭据。
+        const CHILD: &str = "SCREENPIPE_TEST_BYOK_PI_CONFIG";
+        let Some(root) = std::env::var_os(CHILD).map(std::path::PathBuf::from) else {
+            let root = tempfile::tempdir().unwrap();
+            let result = std::process::Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "pi::tests::ensure_pi_config_byok_succeeds_without_official_gateway",
+                    "--nocapture",
+                ])
+                .env("HOME", root.path())
+                .env("USERPROFILE", root.path())
+                .env("SCREENPIPE_DATA_DIR", root.path().join("data"))
+                .env("SCREENPIPE_PI_AGENT_DIR", root.path().join("pi-config"))
+                .env_remove("SCREENPIPE_E2E_AI_GATEWAY_URL")
+                .env(CHILD, root.path())
+                .output()
+                .unwrap();
+            assert!(
+                result.status.success(),
+                "isolated BYOK Pi config regression failed:\n{}\n{}",
+                String::from_utf8_lossy(&result.stdout),
+                String::from_utf8_lossy(&result.stderr),
+            );
+            return;
+        };
+
+        #[cfg(unix)]
+        assert_eq!(dirs::home_dir().unwrap(), root);
+        assert_eq!(
+            crate::config::screenpipe_ai_gateway_url().unwrap_err(),
+            "official cloud AI channel removed"
+        );
+        // Windows 的 home 解析不保证使用环境变量，迁移标记额外阻止读取全局配置。
+        let config_dir = root.join("pi-config");
+        std::fs::create_dir_all(&config_dir).unwrap();
+        std::fs::write(config_dir.join(".migrated-from-global"), "isolated test\n").unwrap();
+        assert_eq!(super::get_pi_config_dir().unwrap(), config_dir);
+        let models_path = config_dir.join("models.json");
+        let auth_path = config_dir.join("auth.json");
+        let mut config = make_provider_config("custom", "synthetic-model");
+        config.url = "http://127.0.0.1:18080/v1".into();
+        config.connection_id = Some("conn:retirement-regression".into());
+        config.protocol = Some("openai-completions".into());
+        config.api_key = Some("synthetic-byok-must-not-be-written".into());
+        let route = pi_registry_provider(&config).unwrap();
+
+        super::ensure_pi_config(None, Some(&config), true).await.unwrap();
+        assert!(!auth_path.exists(), "fresh raw Pi must not create Cloud credentials");
+
+        let existing_provider = serde_json::json!({
+            "baseUrl": "http://127.0.0.1:18081/v1",
+            "api": "openai-completions",
+            "apiKey": "$EXISTING_API_KEY",
+            "models": [{"id": "existing-model"}],
+        });
+        let existing_auth = serde_json::json!({
+            "existing-user-provider": {
+                "type": "api_key",
+                "key": "synthetic-existing-key",
+            },
+        });
+        let expected_auth = serde_json::to_string_pretty(&existing_auth).unwrap();
+        let legacy_auth = r#"{"existing-user-provider":{"apiKey":"synthetic-existing-key"}}"#;
+        for (index, preserve_screenpipe_auth) in [true, false].into_iter().enumerate() {
+            std::fs::write(&models_path, serde_json::json!({
+                "providers": {"existing-user-provider": existing_provider.clone()},
+            }).to_string()).unwrap();
+            if index == 0 {
+                std::fs::write(&auth_path, &expected_auth).unwrap();
+            } else {
+                std::fs::write(&auth_path, legacy_auth).unwrap();
+            }
+
+            super::ensure_pi_config(None, Some(&config), preserve_screenpipe_auth)
+                .await.unwrap();
+
+            let serialized = std::fs::read_to_string(&models_path).unwrap();
+            let models: serde_json::Value = serde_json::from_str(&serialized).unwrap();
+            let providers = models["providers"].as_object().unwrap();
+            assert_eq!(providers.len(), 2);
+            assert_eq!(providers["existing-user-provider"], existing_provider);
+            assert_eq!(providers[&route]["baseUrl"], config.url);
+            assert_eq!(providers[&route]["models"][0]["id"], config.model);
+            assert_eq!(
+                providers[&route]["apiKey"],
+                format!(
+                    "${}_API_KEY",
+                    super::pi_connection_env_prefix("conn:retirement-regression")
+                )
+            );
+            assert!(!providers.contains_key("screenpipe"));
+            assert!(!serialized.contains(config.api_key.as_deref().unwrap()));
+            assert_eq!(std::fs::read_to_string(&auth_path).unwrap(), expected_auth);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                assert_eq!(
+                    std::fs::metadata(&models_path)
+                        .unwrap()
+                        .permissions()
+                        .mode()
+                        & 0o777,
+                    0o600
+                );
+            }
+        }
+    }
+
+    #[tokio::test]
     async fn test_build_models_json_has_no_screenpipe_provider() {
         // With no user config, no Cloud provider may be registered — not even
         // a fallback. Providers map must be empty.
@@ -9837,42 +9910,6 @@ error: InstallFailed extracting tarball"#;
         let providers = config["providers"].as_object().unwrap();
         assert!(!providers.contains_key("screenpipe"));
         assert!(providers.is_empty());
-    }
-
-    #[tokio::test]
-    async fn test_build_models_json_with_gateway_url_has_no_screenpipe_provider() {
-        // Must not call screenpipe_cloud_models even when a gateway URL is given.
-        let config =
-            build_models_json_with_api_url(None, None, "http://127.0.0.1:8787/v1").await;
-        assert!(!config["providers"].as_object().unwrap().contains_key("screenpipe"));
-    }
-
-    #[tokio::test]
-    async fn test_build_models_json_never_fetches_gateway_models() {
-        // build_models_json* is NOT a pure function today: it calls
-        // screenpipe_cloud_models, which does a real HTTP GET /models. Use the
-        // repo's wiremock (dev-dependencies, Cargo.toml:342) — no hand-rolled
-        // TCP server (sync socket + Tokio async I/O would not compile, and a
-        // blocking accept() would hang the single-threaded test runtime).
-        use wiremock::{matchers::any, Mock, MockServer, ResponseTemplate};
-
-        let server = MockServer::start().await;
-        // A catch-all mock records any request; with no /models request the
-        // received_requests() list stays empty.
-        Mock::given(any())
-            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
-                "data": [{"id": "probe-model", "name": "probe"}]
-            })))
-            .expect(0) // wiremock fails the test if any request matches
-            .mount(&server)
-            .await;
-
-        let api_url = format!("{}/v1", server.uri());
-        let _ = build_models_json_with_api_url(None, None, &api_url).await;
-
-        // Explicit count assertion is the proof; expect(0) above is the guard.
-        assert!(server.received_requests().await.unwrap().is_empty(),
-            "desktop Pi config generation must not fetch the Cloud model catalog");
     }
 
     #[test]
@@ -9924,15 +9961,6 @@ error: InstallFailed extracting tarball"#;
         let config = build_models_json(None, None).await;
         let providers = config["providers"].as_object().unwrap();
         assert!(providers.is_empty());
-    }
-
-    #[tokio::test]
-    async fn test_build_models_json_with_gateway_url_ignores_url() {
-        // A gateway URL is accepted for signature compatibility but no Cloud
-        // provider is registered.
-        let config =
-            build_models_json_with_api_url(None, None, "http://127.0.0.1:8787/v1").await;
-        assert!(config["providers"].as_object().unwrap().is_empty());
     }
 
     /// An `acp` agent that lost its backend must never be answered with the

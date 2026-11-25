@@ -8,3 +8,4 @@
 - [x] T2 web_search + 官方默认 URL + hosted provider 写入删除（pi.rs fail-closed）
 - [x] T3 cloud_agents/cloud_proxy 路由删除
 - [x] T4 全量验证 + acceptance.md
+- [x] T5 退役复核修复：解除 BYOK Pi 配置对官方网关的依赖，补隔离初始化回归与验收证据

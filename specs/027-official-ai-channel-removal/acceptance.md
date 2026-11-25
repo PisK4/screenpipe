@@ -22,7 +22,7 @@
 | ACP 特性面回归 | `cargo test -p screenpipe-core --features acp --lib first_turn_context_always` | **passed** | 1 passed（工具契约文本改动后锚点更新） |
 | SC-001 运行时出网为 0 | 本地实例出网观测 | **not-run（blocked）** | 本环境无 app 构建产物与录制授权。代码层证明：`{gateway}/chat/completions` 请求构造点、`/v1/web-search` 引擎代理路由、sp_web_search 工具实现均已删除（rg 0 命中）；剩余请求面只有用户 Provider 与本地 loopback |
 | US1 enhancedAI 旧键宽读忽略 | store.rs 旧键宽读 + daily-summary 行为 | **passed** | Rust `enhanced_ai` 字段已删；daily-summary 免确认快路径随字段失效一并删除，每次生成走显式确认对话框（自动从严） |
-| US2 断网 chat 报错可操作 | ensure_pi_config fail-closed 文案 | **passed** | screenpipe/screenpipe-cloud/pi 一律 "official cloud AI channel removed: configure your own provider…"，不发请求 |
+| US2 断网 chat 报错可操作 | hosted Provider 准入拒绝文案 | **passed（仅拒绝路径）** | screenpipe/screenpipe-cloud/pi 一律 "official cloud AI channel removed: configure your own provider…"，不发请求；原验收未覆盖 BYOK 的 `ensure_pi_config` 成功路径，复核修复见下 |
 
 ## SC-002 残留清单分类（rg "api\.screenpipe\.com"，29 文件）
 
@@ -40,6 +40,27 @@
 - ACP 中间件不再提供 sp_web_search 工具；workflows Context 页的 website 参数仅作背景提示，不再联网取证。
 - daily-summary 不再读取 `enhancedAI` 键；每代生成弹显式确认（该键的 Rust 字段已删，快路径成为死分支）。
 - skills.rs 写进用户 MCP 配置的 `SCREENPIPE_API_URL`（localhost 值）保留原样（spec 明示不在范围）。
+
+## 2026-11-25 退役复核修复（T5）
+
+- **复核基线**：`Master-2@c8f42f664`；分支 `fix/retirement-review-bugs`。
+- **根因**：官方 AI resolver 按退役约定拒绝默认构建，但 `ensure_pi_config` 在写入 BYOK 配置前仍无条件解析该 URL 并用 `?` 返回错误；解析结果不参与 Provider 生成。先前原生测试只验证拒绝路径和纯配置构造，没有执行完整初始化。
+- **修复**：删除这次无用解析及构造函数的 URL 参数；生产与测试共用 `build_models_json`，删除仅为旧参数服务的 mock gateway、两个 URL 兼容测试及一个失去观测对象的零请求测试。Provider 构造不再接收官方网关 URL；保留 token 不生成 Cloud Provider、hosted 准入拒绝等负向检查，未恢复官方通道。
+- **新增回归**：`ensure_pi_config_byok_succeeds_without_official_gateway` 在独立子进程中隔离 `HOME` / `USERPROFILE`、数据目录和 Pi 配置目录，清除 E2E 网关 override 并阻止全局迁移。官方 resolver 仍返回 `official cloud AI channel removed` 时，验证 fresh raw Pi 初始化及 raw Pi / pi-acp 两种合并模式：写入所选 BYOK route、保留已有 Provider；tagged auth 内容原样保留，legacy auth 升级为 tagged 形状且 key 值不变；不创建 fresh Cloud auth、models.json 中密钥只引用独立环境变量并保持 0600。
+
+命令均从仓库根目录执行，经项目的原生队列与 sccache，不启动 App：
+
+```bash
+PATH="/opt/homebrew/opt/rustup/bin:$PATH" bun run --cwd apps/screenpipe-app-tauri \
+  test:tauri ensure_pi_config_byok_succeeds_without_official_gateway -- --nocapture
+```
+
+- **修复前（红灯）**：0 passed / 1 failed，exit 101；子进程执行 `ensure_pi_config` 时报告 `called Result::unwrap() on an Err value: "official cloud AI channel removed"`。
+- **修复后**：`PATH="/opt/homebrew/opt/rustup/bin:$PATH" bun run --cwd apps/screenpipe-app-tauri test:tauri ensure_pi_config_byok_succeeds_without_official_gateway -- --nocapture` → 1 passed / 0 failed，exit 0；回归测试子进程完整执行 `ensure_pi_config`、BYOK models.json 写入和 auth 保留断言。
+- `PATH="/opt/homebrew/opt/rustup/bin:$PATH" bun run --cwd apps/screenpipe-app-tauri test:tauri test_build_models_json -- --nocapture` → 28 passed / 0。
+- `PATH="/opt/homebrew/opt/rustup/bin:$PATH" bun run --cwd apps/screenpipe-app-tauri test:tauri local_ai_fresh_pi_acp_config_preserves_auth_route -- --nocapture` → 1 passed / 0。
+- **修复前提**：`PATH="/opt/homebrew/opt/rustup/bin:$PATH" bun run --cwd /tmp/screenpipe-retirement-baseline-c8f42f664/apps/screenpipe-app-tauri test:tauri local_ai_t006_endpoint_defaults_and_origins_match_dispatch -- --nocapture` 在原始 `c8f42f664` 基线失败：0 passed / 1 failed，exit 101；修复工作树同样失败于未修改的官方域名 fixture case（期待 `HOSTED_AGENT_WITHOUT_CONNECTION`，实际 `Ok(())`）。默认构建不再提供官方 origin，因此该既有测试前提已失效；本次未改产品拒绝逻辑，endpoint fixture/断言的处理留待独立复核。
+- **限制**：本次只在 macOS arm64 验证初始化与相关保护边界，不等价于真实 Provider 请求、桌面会话或 pi-acp 握手验收；Windows HOME 隔离分支未在实机验证；SC-001 的运行时出网观测仍为 not-run（blocked）。
 
 ## 环境与限制
 

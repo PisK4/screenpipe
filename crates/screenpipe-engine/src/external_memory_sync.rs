@@ -765,6 +765,7 @@ mod tests {
         );
     }
 
+    #[tokio::test]
     async fn sync_destination_skips_when_connection_absent() {
         let dir = tempfile::tempdir().unwrap();
         let resolver = {
