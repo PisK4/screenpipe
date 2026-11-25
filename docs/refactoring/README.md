@@ -3,7 +3,7 @@
 
 # 全仓职责重构总控
 
-最近核对：2026-11-26。**整轮进行中；240个是候选不是待拆文件。039研究及040、041、042已本地集成；044分类seam已验收合入，承接C210/C214两候选；043仍blocked。当前211 pending/0 investigating/29 reviewed。**
+最近核对：2026-11-26。**整轮进行中；240个是候选不是待拆文件。039研究及040、041、042已本地集成；044分类seam已验收合入，承接C210/C214两候选；043仍blocked。当前210 pending/0 investigating/30 reviewed。**
 
 首批主分支合并：`09be497d2cb41beea665017f0088b677ca5da096`。完整Git tree与已验收集成提交`d0adf7f9f5c3943da646839293c6db0cb6fe3f74`一致，合并后Master-2 clean。[实际集成验收](./integration-2026-11-26.md)记录139项App、118项MCP、22项editor、两宿主type/build及固定研究复验。运行位置是独立集成worktree，**不是主checkout运行验收**；主checkout的file:依赖副本未刷新，未来运行前需按需刷新，用户App没有因合并而安装更新。
 
@@ -68,6 +68,7 @@
 - [MCP切片调查](./evidence/mcp-slice-investigation.md)：R15已由041完成单实例client（发现/memo/headers/errors）；HTTP/catalog不合并、B06不修。缺key startup已先做可证明CJS执行/候选探测隔离，真实认证未运行。
 - [保持项与core调查](./evidence/keep-and-core-review.md)：R18/R19、C126/C124/C131/C091保留深owner；这是静态结构判断，不是功能运行passed。[补充报告](./evidence/semantic-electron-gap-supplement.md)已补齐R17两段函数体与C094解析递归上限，二者现为reviewed+keep：R17保持识别/身份/顺序/预算同owner；C094依赖当前serde_json默认128层解析限制，深fixture/文件大小资源风险仍未运行确认。C125已切至043，writer已抽至core `atomic_text`，memory owner与旧入口保留；core/engine/connect合成验收通过，原生sccache前置blocked，未集成。真实Windows/模型/keychain等全部not-run。
 - [DB writer/coordinator/config调查](./evidence/db-writer-coordinator-review.md)：R04/C215/C216/C112已reviewed+keep；事务/故障同owner、协调协议、两个相反resolve与85字段物理schema均不为行数拆分。源码blob仍与本轮基线相同；主线程复核关键持锁关系。所有cargo/failpoint/故障/真实录制验证not-run，未读verification/storage主体/App迁移等详见报告，不把keep当功能通过。B-G03-1..13均未确认。
+- [C117 ACP工具宿主](./evidence/c117-acp-tools-review.md)：reviewed+keep；实际include_str/单路径staging/spawn约束，catalog/富化/parity/transport内部seam虽存在但拆分须连部署承接。integration干净d0ad树Node/Vitest5项进程测试通过；测试输入与主线逐字相同，不冒称044/主checkout/Bun或完整副作用/权限PII链验收；相邻ACP runtime与Pi扩展不随本项关闭。
 - [C130 Workflows core](./evidence/c130-workflows-core-review.md)：reviewed+keep；已有evidence/timing/pipeline/workspace/model_choice内部owner；App/engine共用归一规则，measured-time仅App消费的自然seam及宽Interface代价明确保留。044干净树39lib实际执行（复用产物）+1媒体（重新编译）通过；App原生与真实Pi/发布链未跑，候选acceptance not-run，不把长度/quote gate当完整隐私或语义证明。
 - [C113 IMAP只读协议](./evidence/c113-imap-review.md)：reviewed+keep；TLS/LOGIN/EXAMINE/搜索转义/FETCH/MIME与deadline同owner，engine负责凭据/limit/HTTP包装，C128确有生产消费链。044干净树14项unit/fake-server通过；未用真实邮箱/凭据，真实TLS/provider/完整鉴权PII与资源上限仍not-run，不把局部协议安全检查外推为候选passed。
 - [C132活动账本持久化](./evidence/c132-activity-ledger-review.md)：reviewed+keep；engine解释、DB单writer事务/查询、privacy释放与route投影已有seam。044干净树5DB+1隐私编辑/撤销/重启+11生成/route=17项通过，build warning保留；大窗口持锁、完整录制/隐私/故障验收未运行，候选acceptance not-run，不改历史migration。
@@ -93,9 +94,9 @@
 ### 下一步（压缩后直接从这里恢复）
 
 1. 039研究、040、041、042已在`Master-2@09be497d2`本地集成；首批实际检查见集成记录。不push/install/delete worktree。继续未来UI变化时重跑042工具；不要把合并当用户App已更新。
-2. R06、semantic六项、C127/C128/C132/C113/C130已落账；keep保留窄合成与整体not-run界限，C210/C214分类seam由044完成。接续211 pending，按队列选择独立职责，按完整Interface/caller/测试、Depth/Locality/deletion test取证；不以blob相同或文件行数决定拆分，不再等待已完成的旧调查Agent。
+2. R06、semantic六项、C127/C128/C132/C113/C130/C117已落账；keep保留窄合成与整体not-run界限，C210/C214分类seam由044完成。接续210 pending，按队列选择独立职责，按完整Interface/caller/测试、Depth/Locality/deletion test取证；不以blob相同或文件行数决定拆分，不再等待已完成的旧调查Agent。
 3. R01已reviewed+keep，保留运行/恢复深owner；[证据](./evidence/r01-pipes-review.md)说明纯规则seam和未执行项。C125详情见活动表与043 acceptance，保留T002原生验收blocked；不把writer结构移动说成slice passed。2026-11-26只读复核默认及官方4226端口均仍`Base directories (none)`（[首次统计/集合](./evidence/sccache-readonly-2026-11-26.log)、[显式官方端口](./evidence/sccache-official-port-2026-11-26.log)）。saved集合缺两个新增worktree是wrapper未来需处理的配置漂移，不等于cache健康已恢复；本轮未触发原生重试、daemon启停或配置改写，043仍blocked。
 4. 每个新切片从当时最新本地Master-2独立worktree开始；逐Task立即本地提交；总控状态单独提交，在授权内通过有界验收后本地no-ff集成。
 5. 四项DB与补齐证据后的R17/C094仍是reviewed+keep、acceptance not-run；不要把静态结构结论当功能passed。
 
-遗漏与剩余风险：240项中实际211 pending/0 investigating/29 reviewed；candidate维度4项通过并已集成（R15/R16/C210/C214），不是4个生产重构切片——C210/C214共用044；其余236项未标集成，keep不代表运行验收。043必需native仍blocked；042 editor工具未接CI。044合并后完整tree与被测提交一致，主checkout未另行运行/安装；本轮远未完成。
+遗漏与剩余风险：240项中实际210 pending/0 investigating/30 reviewed；candidate维度4项通过并已集成（R15/R16/C210/C214），不是4个生产重构切片——C210/C214共用044；其余236项未标集成，keep不代表运行验收。043必需native仍blocked；042 editor工具未接CI。044合并后完整tree与被测提交一致，主checkout未另行运行/安装；本轮远未完成。

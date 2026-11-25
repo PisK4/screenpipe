@@ -1,0 +1,35 @@
+{
+  "observed_local": "2026-11-26T03:44:17.859612+08:00",
+  "actual_cwd": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+refactor-integration/apps/screenpipe-app-tauri",
+  "head": "d0adf7f9f5c3943da646839293c6db0cb6fe3f74",
+  "node": "v24.19.0",
+  "vitest": "1.6.1",
+  "parent_TZ": "UTC",
+  "date_fixture_TZ": "America/Los_Angeles",
+  "environment": "minimal allowlist; synthetic temporary HOME/key; explicit Node process.execPath",
+  "command": [
+    "/usr/bin/sandbox-exec",
+    "-p",
+    "(version 1) (allow default) (deny network-outbound) (allow network-outbound (remote ip \"localhost:*\"))",
+    "/Users/pis/.nvm/versions/node/v24.19.0/bin/node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "vitest.config.ts",
+    "src-tauri/assets/mcp/__tests__/screenpipe-tools.test.ts"
+  ]
+}
+
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+ RUN  v1.6.1 /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+refactor-integration/apps/screenpipe-app-tauri
+
+ ✓ src-tauri/assets/mcp/__tests__/screenpipe-tools.test.ts  (5 tests) 192ms
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  19:44:18
+   Duration  770ms (transform 27ms, setup 108ms, collect 10ms, tests 192ms, environment 219ms, prepare 41ms)
+
+
+c117_tools_exit=0

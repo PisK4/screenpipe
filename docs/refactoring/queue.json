@@ -6146,17 +6146,21 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "6916ac8be029f4224258a1c6781f4d751dfd6aee",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "3ce6e0e4847296881680dbcc5ab8e5a5491ddb37"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "嵌入式单文件ACP工具宿主：共享JSON-RPC dispatcher、stdio/loopback HTTP、工具catalog、本地REST/broker与Pi富化移植；Rust拥有staging/进程生命周期",
+        "interface_callers_tests": "主线程全文与5项Vitest进程测试；runtime include_str/单路径staging/两transport/unattended接线，Pi parity差异；实际integration干净d0ad树Node24下5项通过",
+        "evidence": [
+          "docs/refactoring/evidence/c117-acp-tools-review.md",
+          "docs/refactoring/evidence/c117-tools-checks.log"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "单文件stage/spawn是实际部署合同，内部catalog/enrichment/parity/transport确有seam但拆分须连staging/cwd/旧副本承接；当前窄宿主Interface赚取depth，不为1394行只拆JS，保留多工具与跨运行时同步代价"
       },
       "slice": {
         "spec": null,
@@ -6165,11 +6169,21 @@
         "dependencies": []
       },
       "implementation": "not-started",
-      "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "behavior_clues": [
+        "C117-B1",
+        "C117-B2",
+        "C117-B3",
+        "C117-B4",
+        "C117-B5"
+      ],
+      "invariants": "单文件无npm依赖、两transport共dispatcher；普通11工具/http专用parity与unattended移send顺序；JSON-RPC工具错误content/isError原形状；broker20s与确认要求、MCP session头、engine/secret权限owner、4百万字符限制保持",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "docs/refactoring/evidence/c117-acp-tools-review.md",
+          "docs/refactoring/evidence/c117-tools-checks.log：integration干净d0ad，Node24/Vitest1.6.1，合成HOME/key/broker/engine与loopback5项exit0；非044/主checkout/Bun生产实跑",
+          "MCP-OAuth/Composio富化、bridge call、artifact/live_view副作用、Origin/大小和实际harness/权限PII链均未验收"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -6177,9 +6191,11 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "部署产物文件化需同步Rust staging/启动合同；写失败仅跳过注册，不等于完整恢复",
+        "apiBase/env信任、无timeout fetch、HTTP prefix/Origin/大小/EOF/并发边界未全面验证",
+        "Pi parity存在allowlist/AbortSignal等差异；5项不外推完整工具安全/真实凭据/跨Chat授权验证"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "reviewed+keep，候选整体not-run；保留实际单文件部署与内部seam/行为线索，继续其他pending；不要因5项进程测试直接关闭C119及Pi扩展候选"
     },
     {
       "id": "C118",
