@@ -1,0 +1,97 @@
+<!-- screenpipe — AI that knows everything you've seen, said, or heard -->
+<!-- https://screenpipe.com -->
+
+# 全仓职责重构总控
+
+最近核对：2026-11-26。**整轮进行中；240个是候选不是待拆文件。039研究及040、041、042首批切片经隔离集成复验后已本地合入Master-2；043仍blocked，217 pending/6 investigating未关闭。**
+
+首批主分支合并：`09be497d2cb41beea665017f0088b677ca5da096`。完整Git tree与已验收集成提交`d0adf7f9f5c3943da646839293c6db0cb6fe3f74`一致，合并后Master-2 clean。[实际集成验收](./integration-2026-11-26.md)记录139项App、118项MCP、22项editor、两宿主type/build及固定研究复验。运行位置是独立集成worktree，**不是主checkout运行验收**；主checkout的file:依赖副本未刷新，未来运行前需按需刷新，用户App没有因合并而安装更新。
+
+## 事实与授权
+
+- 不可改写的研究：`14b02b63481333ee5e86ba80f3468052b4eec810:specs/039-large-file-navigation/`。其研究代码基线为 `c8f42f664c8faf112195da96a0ffc2f297475315`，不修改 039，不将研究中的 not-run 当作本轮验证。
+- 本轮初始化代码基线：本地 `Master-2` 的 `e7203685b6f933116be7a5f9f825b653c775f163`，保留该历史时点；039文档已于2026-11-26随首批集成进入Master-2，不改变研究基线。
+- 总控分支：`feature/refactor-control`；worktree：`.claude/worktrees/feature+refactor-control`。本目录独立于历史研究，承担持续状态与交接。
+- 已授权普通行为保持的结构重构、调查、合成测试和逐Task本地commit。用户于2026-11-26明确追加完整验收后本地合入主分支的授权，目标为仓库约定的`Master-2`，以`--no-ff`保留切片边界。仍不push、不发布、不安装、不删除worktree。
+- 不读取真实录制或凭据，不启动真实采集，不调用付费模型或外部业务，不更改 OS 授权。SQLite 单 writer；采集、用户暂停/过滤、PII 和完整性保护合同不变。
+- 不按行数或文件数定目标，不造 shallow module、通用统计框架或行数门禁；新增源码注释中文。不搬历史实现覆盖当前修复。
+
+## 唯一逐项账
+
+[`queue.json`](./queue.json) 收录固定快照的全部 **240** 个生产候选；R01–R20 保留历史编号，其余按路径排序分配 C001–C220。编号不因后续行数或路径变化重排。历史信息只是来源，不等于当前职责调查。
+
+每项分别记录：来源、当前代码基线/blob、职责调查、结构结论、切片、interface/callers、行为线索、不变合同、验收状态与证据、Task commits、集成状态、风险、下一步。未知字段明确待调查，不用 blob 相同填充职责结论。
+
+四类事实不能互相替代：
+
+1. **调查**：pending / investigating / reviewed；有当前源码、caller、测试和 Depth/Locality/deletion test 的证据才 reviewed。
+2. **实施**：not-started / planned / implementing / implemented；实施不能替代验收。
+3. **验收**：not-run / passed / failed / blocked；缺必需验证不能完成。
+4. **集成**：not-integrated / integrated；只以实际分支/HEAD/文件核验为据，不能由 feature 提交推定已合入。
+
+结论可为结构整理、保持原样、后续代码已解决或阻塞；每一种都需要证据与代价说明。最终整轮关闭要求 240 项均有可追溯结论，所有应实施切片实际验收，阻塞与未集成事项明确列出，不能把未调查变成永久搁置。
+
+## 职责群推进顺序
+
+职责群是调查批次，不是切片数量；不能把同群大包移动。每批先确定可观察 interface，再决定是否实施。
+
+| 批次 | 范围 | 本轮安排 |
+|---|---|---|
+| G01 | 共享 Workflows UI、MCP、SDK | 首片 R16；并行只读调查 R15，之后选非 UI 独立切片 |
+| G02 | semantic、redact、secrets、core、retained AX | 先复核 R17–R19 的保持建议及六个未深入候选；不以大文件为拆分理由 |
+| G03 | DB、SQLite coordinator、config、存储 | 核对 writer/事务/队列/恢复 seam，先合成故障与并发证据 |
+| G04 | screen、capture、a11y、audio | 按状态 owner 与生命周期调查；硬件必需项独立 blocked，不阻其他群 |
+| G05 | engine routes、connections、connect | 按路由域、权限与投影调查；不混入行为线索修复 |
+| G06 | App 原生 bridge、设置、健康 | 从最新基线重读 Pi BYOK 等后续修复，原生验证只走封装队列 |
+| G07 | App 前端设置、timeline、chat、其余 UI | 按实际调用群分批；不因首片方便而让全部工作集中在 UI |
+| G08 | Windows overlay、维护脚本及剩余交叉项 | 使用目标平台验证；不能把平台验证缺口写成保持原样 |
+
+每个批次完成后更新逐项结论，先继续可执行独立项；依赖某未集成切片时明确记录依赖，在本地集成授权内按切片验收并保留no-ff边界，不跨片夹带改动。
+
+## 当前活动切片
+
+| 规格 | 候选 | 分支 / worktree | 调查 | 实施 | 验收 | 集成 |
+|---|---|---|---|---|---|---|
+| 043-atomic-text-writer | C125 | `feature/atomic-text-writer` / `.claude/worktrees/feature+atomic-text-writer` | reviewed；基线caller/合同已清点 | implemented；T001=`ece0d52848a3504a5c8ab44b6459ddc5295ada4f`；T002=`9203184b2cea5666fc70f3e1c344e83ba254d500` blocked检查点；诊断/日志说明=`857b55397cfd755da30bb3e164c79350a02db99f` | **blocked：core 11/11、memory 32/32、engine 4/4+14/14、connect 2/2通过；官方native sccache前置拒绝，App caller未验收** | not-integrated |
+| 040-workflow-ui-responsibilities | R16 | `feature/workflow-ui-responsibilities` / `.claude/worktrees/feature+workflow-ui-responsibilities` | reviewed；当前实现/caller/合同已重核 | implemented，T001–004各自提交 | **passed，本地合成验收；集成树139项及22项editor重跑** | integrated：`Master-2@09be497d2` |
+| 041-mcp-client-responsibilities | R15 | `feature/mcp-client-responsibilities` / `.claude/worktrees/feature+mcp-client-responsibilities` | reviewed；当前完整实现与caller重核 | implemented，T001–003逐项提交 | **passed，本地合成验收；集成树118项及pack重跑** | integrated：`Master-2@09be497d2` |
+
+040 从 `e7203685b6f933116be7a5f9f825b653c775f163` 创建；产品HEAD为 `35e4c013ac92f9ae76577b86e18db4264eaf1676`，最终验收提交为 `5a38e9c2b350b271f7356bcea108903e80b27fb1`。shell/detail/profile真实Implementation已移动，旧导出、同一context/导航表、controller/React位置/错误/资源逐字保留；B07不修。T001=`29f29292565f2944a04ab31255cc17ca684fdfec`、T002=`4c654c28949cfb6fdf79031b25498a3e8bfce8b6`、T003=`35e4c013ac92f9ae76577b86e18db4264eaf1676`。
+
+最终15文件139条及两宿主type/build exit0，双宿主专项导航/草稿/窄屏/skill预览实际通过；此前旧Web editor eval首个 `article/Open map` 定位失败，其后完整场景not-run。042/F01已在独立fix worktree更新测试工具：同一工具对e720基线和040实际HEAD各运行22项editor检查，主/legacy/touch context的异常与网络审计均通过。2026-11-26又在合成集成树完成139条App、两宿主type/build、22项editor及Browser Mock交互后，与040一起合入Master-2。原040 worktree指针与旧工具文件没有自动改变，主分支已取得042同路径工具内容；原`test:editor` caller无需改动。B07不修，详见片内历史acceptance与本次集成记录。
+
+041基线同为`e7203685b6f933116be7a5f9f825b653c775f163`；feature HEAD=`b2711599cfbbdcc69a6e2291426248e0395b7920`。T001=`fa47ddb35ea55dae39badd077ac3fe1272b238a3`（先证明CJS preload再跑缺key），T002=`6616d5688df39334e6327735c58d4846733ab92c`（完整client owner），T003=`b2711599cfbbdcc69a6e2291426248e0395b7920`（实际built CLI/HTTP/包验收）。19文件118条、typecheck/build/verify:pack和固定基线原块assert exit0；32工具顺序/3resources/错误envelope/并发ID/keyless memo实测通过。只用合成temp HOME/key/loopback，未运行真实CLI认证、引擎、采集、模型或安装。详见该分支`specs/041-mcp-client-responsibilities/acceptance.md`；本地passed不是集成完成。
+
+已采纳的静态报告：
+
+- [MCP切片调查](./evidence/mcp-slice-investigation.md)：R15已由041完成单实例client（发现/memo/headers/errors）；HTTP/catalog不合并、B06不修。缺key startup已先做可证明CJS执行/候选探测隔离，真实认证未运行。
+- [保持项与core调查](./evidence/keep-and-core-review.md)：R18/R19、C126/C124/C131/C091保留深owner；这是静态结构判断，不是功能运行passed。[补充报告](./evidence/semantic-electron-gap-supplement.md)已补齐R17两段函数体与C094解析递归上限，二者现为reviewed+keep：R17保持识别/身份/顺序/预算同owner；C094依赖当前serde_json默认128层解析限制，深fixture/文件大小资源风险仍未运行确认。C125已切至043，writer已抽至core `atomic_text`，memory owner与旧入口保留；core/engine/connect合成验收通过，原生sccache前置blocked，未集成。真实Windows/模型/keychain等全部not-run。
+- [DB writer/coordinator/config调查](./evidence/db-writer-coordinator-review.md)：R04/C215/C216/C112已reviewed+keep；事务/故障同owner、协调协议、两个相反resolve与85字段物理schema均不为行数拆分。源码blob仍与本轮基线相同；主线程复核关键持锁关系。所有cargo/failpoint/故障/真实录制验证not-run，未读verification/storage主体/App迁移等详见报告，不把keep当功能通过。B-G03-1..13均未确认。
+- [C129 Pipe权限调查](./evidence/c129-pipe-permissions-review.md)：reviewed+keep，保留Rust解析/求值深module，token生命周期与请求投影不外移。现有core 25、engine背压6、search helper 2、TS扩展30项窄测通过；运行于043干净HEAD，权限相关12文件与总控/固定基线逐文件一致。候选整体验收仍not-run；Rust/TS默认allowlist为19/14条，差异、匹配与鉴权通路风险明确保留，不推导完整权限链安全。
+
+## 当前基线漂移证据
+
+执行并观察：
+
+```sh
+git diff --name-status -M c8f42f664c8faf112195da96a0ffc2f297475315 Master-2
+```
+
+退出 0；共七条修改路径：`pi.rs`、`external_memory_sync.rs`、`docs/features/README.md`、`docs/features/agent.md`、027 的 acceptance/tasks、036 的 acceptance。240 个候选只有前两项 blob 漂移，其余 238 相同。此事实只证明内容漂移，不证明重新完成职责调查。Pi 的 BYOK 准入修复与 memory-sync 的 S09 恢复必须保留。
+
+## Task 提交与恢复
+
+- **C00：建立总控账**——一次性从固定 039 inventory/selection 提取 240 项并核对当前 Git tree；不重扫仓库、不修改历史。以本地 `docs(refactor): 初始化240项职责重构总队列` 提交为证；提交 SHA 从 Git log 查取，避免在自身提交内伪造自身 SHA。
+- 040 及后续切片：`specify → 必要 clarify → plan → tasks → analyze → implement → 实际 acceptance`。每完成一个 Task 立即单独 commit；任务状态、验收和相关文档同批提交，不能攒批。
+- 每次验收记录完整代码基线、被测提交/工作区 diff、精确命令、退出状态、实际结果、fixture、限制；passed/failed/blocked/not-run 严格区分。
+- 结构评审检查：旧 interface 是否增负担、删除 module 后复杂度是否回流 callers、修改知识是否更局部、错误/清理/预算是否原样保存，不以净行数判定。
+
+### 下一步（压缩后直接从这里恢复）
+
+1. 039研究、040、041、042已在`Master-2@09be497d2`本地集成；首批实际检查见集成记录。不push/install/delete worktree。继续未来UI变化时重跑042工具；不要把合并当用户App已更新。
+2. 继续全仓主线：R06与语义解析六候选C209–C214的历史只读报告不是终审，先完成主线程承重证据复核并落账（R06后接六semantic）；未复核前不改reviewed。之后继续不依赖043原生sccache的pending职责项，核对当前源码、caller、测试、Depth/Locality/deletion test；不能以历史blob或窄测通过替代调查。
+3. R01已reviewed+keep，保留运行/恢复深owner；[证据](./evidence/r01-pipes-review.md)说明纯规则seam和未执行项。C125详情见活动表与043 acceptance，保留T002原生验收blocked；不把writer结构移动说成slice passed。
+4. 每个新切片从当时最新本地Master-2独立worktree开始；逐Task立即本地提交；总控状态单独提交，在授权内通过有界验收后本地no-ff集成。
+5. 四项DB与补齐证据后的R17/C094仍是reviewed+keep、acceptance not-run；不要把静态结构结论当功能passed。
+
+遗漏与剩余风险：240项大多数仍待职责调查，实际217 pending/6 investigating/17 reviewed；候选集成2项、其余238项未标集成（keep不代表运行验收）。043必需native验收仍blocked；042 editor工具未接CI。首批集成不代表整轮完成，用户实际App未安装更新。
