@@ -1,0 +1,22 @@
+[
+  {"id":"R01","path":"crates/screenpipe-core/src/pipes/mod.rs","tier":"A","group":"自动化运行","reason":"PipeManager 聚合创建/持久化、调度/触发、权限/执行、运行历史；59/2491/9379 行分别可见错误合同、进程分类、会话清理，8次触碰，需检查规则是否在多个入口外泄"},
+  {"id":"R02","path":"apps/screenpipe-app-tauri/src-tauri/src/pi.rs","tier":"A","group":"桌面Agent桥接","reason":"同文件有 InternalAgentEvent 广播、prompt/token 归一、MCP预热/安装及会话命令，2次触碰；核对App与core的职责接缝，不预设Agent首批"},
+  {"id":"R03","path":"crates/screenpipe-engine/src/event_driven_capture.rs","tier":"A","group":"采集编排","reason":"触发归并、focus/视觉等待、图像遮罩/损坏检测及采集主循环共置；58/467/2511/4497行显示不同知识，0次触碰仍是核心入口"},
+  {"id":"R04","path":"crates/screenpipe-db/src/write_queue.rs","tier":"A","group":"持久化","reason":"写暂停、FatalRunEscalation、UI写入、SyncTable与数据库可打开检查共置；单writer合同牵涉多个caller，0次触碰不等于低风险"},
+  {"id":"R05","path":"crates/screenpipe-audio/src/audio_manager/manager.rs","tier":"B","group":"音频生命周期","reason":"EngineBuildCoordinator与AudioManager Drop/状态/设备管理共置，1次触碰；需区分合理编排与可拆实现，非按4050行直接判缺陷"},
+  {"id":"R06","path":"crates/screenpipe-screen/src/screenshot_privacy/macos.rs","tier":"A","group":"隐私图像","reason":"像素预算、shell surface筛选、prepare/rgba同文件，7次触碰；直接影响隐私与恢复预算，优先核对规则归属与保留例外"},
+  {"id":"R07","path":"apps/screenpipe-app-tauri/src-tauri/src/store.rs","tier":"A","group":"设置持久化","reason":"Windows错误重试、SettingsStore、反序列化与脚本转义共置，4次触碰；与前端设置入口共同调查重复知识"},
+  {"id":"R08","path":"apps/screenpipe-app-tauri/lib/hooks/use-settings.tsx","tier":"A","group":"设置前端","reason":"设置类型、effective filters、provider与hook共置，6次触碰；可与R07对照但独占名额"},
+  {"id":"R09","path":"apps/screenpipe-app-tauri/components/settings/connections-section.tsx","tier":"A","group":"连接配置UI","reason":"图标目录、OAuthPanel、IntegrationField、MCP OAuth与ConnectionsSection在同文件，0次触碰仍有直接多职责线索"},
+  {"id":"R10","path":"crates/screenpipe-engine/src/connections_api.rs","tier":"A","group":"连接HTTP","reason":"ConnectionsState、browser pairing、Google Calendar解析、Bee配对与router共置，0次触碰；跨Provider规则与公开入口关系需要调查"},
+  {"id":"R11","path":"crates/screenpipe-engine/src/routes/search.rs","tier":"B","group":"查询合同","reason":"OptionalPipePerms、结果转换、字符串数组解析、storage snapshot middleware同文件，2次触碰；需要判定是合理查询深度还是职责扩散"},
+  {"id":"R12","path":"crates/screenpipe-a11y/src/tree/macos.rs","tier":"B","group":"无障碍树","reason":"app排除/browser识别、terminal文本修整与AX属性填充共置，0次触碰；关联采集但单独核查平台规则locality"},
+  {"id":"R13","path":"apps/screenpipe-app-tauri/src-tauri/src/commands.rs","tier":"A","group":"桌面IPC入口","reason":"native timeline bridge、keychain、chat目录、autostart与截图fps命令共置，1次触碰；入口定位问题可直接从导出面观察"},
+  {"id":"R14","path":"apps/screenpipe-app-tauri/src-tauri/src/health.rs","tier":"B","group":"桌面健康","reason":"BootPhaseSnapshot、CPU兼容、音频状态、OCR通知与check_health共置，0次触碰；需分清诊断策略与恢复副作用"},
+  {"id":"R15","path":"packages/screenpipe-mcp/src/index.ts","tier":"B","group":"外部Agent协议","reason":"2068行外部协议入口且近期1次触碰；代表packages消费侧，需核对工具注册、HTTP与凭据/错误合同"},
+  {"id":"R16","path":"packages/workflows-ui/src/workflows-app.tsx","tier":"A","group":"共享工作流UI","reason":"CommandPalette、AppShell、WorkflowsView、WorkflowDetail、WorkflowsApp多导出层级共置，2次触碰；调查共享包而非只看App UI"},
+  {"id":"R17","path":"crates/screenpipe-semantic/src/parsers/families.rs","tier":"C","group":"语义提取","reason":"FamilyParser和多个应用家族解析helper共置，0次触碰；作为大而可能内聚的反例，不能规模即拆"},
+  {"id":"R18","path":"crates/screenpipe-redact/src/pipeline.rs","tier":"C","group":"脱敏策略","reason":"PipelineConfig、policy、RequiredPipeline/Redactor共一实现，2次触碰，989行中测试约410；检验小interface深module保留价值"},
+  {"id":"R19","path":"crates/screenpipe-secrets/src/store.rs","tier":"C","group":"凭据存储","reason":"shared_secret_pool、database error hook、写permit在同文件，0次触碰；检查单writer与秘密信息约束下是否宜保持内聚"},
+  {"id":"R20","path":"packages/sdk/recorder-core/src/platform/recorder.rs","tier":"B","group":"SDK采集入口","reason":"Recorder Drop、FilterState、UI config、capture_loop/trigger与permissions共置，0次触碰；覆盖独立SDK调用方，不假定等同App引擎"}
+]
