@@ -22,6 +22,11 @@
 ## 验证命令与结果
 
 - `cargo test -p screenpipe-engine --lib external_memory_sync` → 13 passed / 0（新增 `no_destination_enabled_reports_idle`）
+
+## 2026-11-25 复核修复
+
+- 漏标的 `sync_destination_skips_when_connection_absent` 已恢复 `#[tokio::test]`，现在由测试运行器执行。
+- `PATH="/opt/homebrew/opt/rustup/bin:$PATH" cargo test -p screenpipe-engine --lib external_memory_sync` → 14 passed / 0；`sync_destination_skips_when_connection_absent is never used` 警告消失。保留的 `screenpipe-redact::model_labels` 与 `pipes_api` 的既有 unused_mut 警告不属于本改动。
 - `cargo test -p screenpipe-core --lib memories` → 32 passed / 0
 - `cargo check -p screenpipe-engine --lib` → 过（`env_value_truthy` dead_code warning 为基线既有 Windows-only cfg，与本切片无关）
 
