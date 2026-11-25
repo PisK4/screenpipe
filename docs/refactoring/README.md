@@ -50,11 +50,17 @@
 
 | 规格 | 候选 | 分支 / worktree | 调查 | 实施 | 验收 | 集成 |
 |---|---|---|---|---|---|---|
-| 040-workflow-ui-responsibilities | R16 | `feature/workflow-ui-responsibilities` / `.claude/worktrees/feature+workflow-ui-responsibilities` | 当前源码与 caller/回归核对中 | not-started；规格编写中 | not-run | not-integrated |
+| 040-workflow-ui-responsibilities | R16 | `feature/workflow-ui-responsibilities` / `.claude/worktrees/feature+workflow-ui-responsibilities` | reviewed；当前实现/caller/合同已重核 | implemented，T001–003各自提交 | **blocked，T004未完成** | not-integrated |
 
-040 从 `e7203685b6f933116be7a5f9f825b653c775f163` 创建。目标为共享 workflow UI 的 shell/detail/profile 职责内聚，保持旧导出、两个宿主、cloud editor、草稿/409、loading/cancel、scope capability 及 UI 交互；B07 不修。不得把首片交付当作整轮完成。
+040 从 `e7203685b6f933116be7a5f9f825b653c775f163` 创建；产品HEAD为 `35e4c013ac92f9ae76577b86e18db4264eaf1676`，验收阻塞检查点为 `8217f9b0f145b4531078eefe5179f1b5dd48cdc3`。shell/detail/profile真实Implementation已移动，旧导出、同一context/导航表、controller/React位置/错误/资源逐字保留；B07不修。T001=`29f29292565f2944a04ab31255cc17ca684fdfec`、T002=`4c654c28949cfb6fdf79031b25498a3e8bfce8b6`、T003=`35e4c013ac92f9ae76577b86e18db4264eaf1676`。
 
-后台只读证据将落入 `evidence/keep-and-core-review.md` 与 `evidence/mcp-slice-investigation.md`；证据到达并经主线程采纳前，不录入已确认结论。后台任务不实施产品、不运行真实数据或外部连接、不自行提交。
+最终15文件139条及两宿主type/build exit0，双宿主专项导航/草稿/窄屏/skill预览实际通过；但旧Web editor eval首个 `article/Open map` 定位失败，其后完整场景not-run，**不能用专项交互替代必需项**。T004未勾，整片不能称passed。详见上述feature分支的 `specs/040-workflow-ui-responsibilities/acceptance.md` 与evidence。独立后续 **F01** 登记在queue：更新或退役陈旧eval，恢复完整离线验收，再重跑040届时HEAD。不在040里修改产品迎合脚本，也不因阻塞停止其他独立项。
+
+已采纳的静态报告：
+
+- [MCP切片调查](./evidence/mcp-slice-investigation.md)：R15建议只抽单实例client（发现/memo/headers/errors）。HTTP/catalog不合并，B06不修；缺key startup用例可能触发真实auth CLI，**先做完整CJS子进程发现隔离，之前不能运行这些用例**。下一独立非UI SDD，尚未实施。
+- [保持项与core调查](./evidence/keep-and-core-review.md)：R18/R19、C126/C124/C131/C091保留深owner；这是静态结构判断，不是功能运行passed。R17缺251–449与1088–1676函数体复核、C094递归说明缺证据，继续investigating而非关闭；C125建议独立整理跨领域atomic UTF-8 writer，owner归属与所有caller仍需下一片明确。真实Windows/模型/keychain等全部not-run。
+- G03四项只读调查已启动（R04/C215/C216/C112），产物预计 `evidence/db-writer-coordinator-review.md`；结果未到，不预填结论。
 
 ## 当前基线漂移证据
 
@@ -75,9 +81,9 @@ git diff --name-status -M c8f42f664c8faf112195da96a0ffc2f297475315 Master-2
 
 ### 下一步（压缩后直接从这里恢复）
 
-1. 在 040 worktree 完成规格、计划、任务和一致性分析，直接实施，不等待普通结构步骤批准。
-2. 准备隔离依赖，确认 file: 共享包实际解析到本轮源码；精确运行旧导出/双宿主、draft/409、shell/keyboard、scope/cancel 回归。未执行不得填 passed。
-3. 每 Task 本地提交并更新此账；首片验收后继续 MCP 等独立非 UI 切片。
-4. 采纳两个调查报告后更新 G02/R15，不重复代理已承接的调查。按 G03–G08 继续覆盖剩余候选；新代码基线变化要补漂移记录。
+1. 保留040的T004 blocked与F01完整eval修复，不能勾完成或称整片passed；不为此阻断独立切片。
+2. 从届时最新本地Master-2建立MCP独立worktree；核对编号占用、当前源码blob，按完整SDD只抽client，先处理缺key测试的离线进程隔离。
+3. 每Task立即本地提交，验收记录精确SHA/命令/退出；总控更新单独提交，不合Master-2。
+4. 接收并审阅DB/coordinator四项调查；R17/C094缺口与其余G03–G08继续覆盖，不能把静态保持或未读内容写为运行通过。
 
-遗漏与剩余风险：初始 240 项账只有来源和 blob 核对，大多数职责调查尚未开展；没有产品测试或源码切片验收。当前无集成授权，不得以本地完成代替 Master-2 已交付。
+遗漏与剩余风险：240项大多数仍待职责调查；040实现已提交但必需完整eval失败，尚无源码切片整体passed；MCP尚未实施。无集成授权，不得以本地提交代替Master-2交付。

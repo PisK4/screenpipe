@@ -6,7 +6,8 @@
   "scope": {
     "candidates": 240,
     "historical_deep_reviews": 20,
-    "remaining_to_investigate": 220
+    "remaining_to_investigate": 220,
+    "remaining_to_investigate_note": "220为039历史未深入集合，不是动态剩余；以每项investigation/decision为准"
   },
   "candidates": [
     {
@@ -4736,14 +4737,16 @@
         "drift": "unchanged"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "provider-independent retained identity/path/continuation/revision状态机",
+        "interface_callers_tests": "全文含tests；真实Windows Provider及budget/partial projection接线已读",
+        "evidence": [
+          "docs/refactoring/evidence/keep-and-core-review.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "已有深纯状态机，Adapter只供Provider和预算；继续拆状态会使caller协调不变量"
       },
       "slice": {
         "spec": null,
@@ -4756,7 +4759,9 @@
       "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "docs/refactoring/evidence/keep-and-core-review.md（只有静态职责调查，无产品执行）"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -4764,9 +4769,10 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "Windows COM/延迟/apartment/privacy宿主not-run",
+        "cooperative预算不等于native call硬截止"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "保持状态机结构；真实Windows验证缺口单独保留，不伪称宿主通过"
     },
     {
       "id": "C092",
@@ -4883,14 +4889,16 @@
         "drift": "unchanged"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "investigating",
+        "responsibilities": "editor-state路径fallback、私有格式分组与TTL cache",
+        "interface_callers_tests": "全文含tests；三OS fallback caller/Cargo已核对",
+        "evidence": [
+          "docs/refactoring/evidence/keep-and-core-review.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep-provisional",
+        "reason": "已通过窄Option Interface隔离各editor格式，另建转发Adapter不增加Depth；递归说明证据待补"
       },
       "slice": {
         "spec": null,
@@ -4903,7 +4911,9 @@
       "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "docs/refactoring/evidence/keep-and-core-review.md（只有静态职责调查，无产品执行）"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -4911,9 +4921,10 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "VSCode递归无同Obsidian显式guard，需serde解析上限/深fixture证据，不是确认bug",
+        "真实编辑器/平台fixture未运行"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "补递归防御/资源说明证据；不在结构调查改行为"
     },
     {
       "id": "C095",
@@ -5867,7 +5878,7 @@
         "drift": "unchanged"
       },
       "investigation": {
-        "status": "pending",
+        "status": "investigating",
         "responsibilities": "待当前源码与状态 owner 核对",
         "interface_callers_tests": "待调查；blob 相同不替代职责复核",
         "evidence": []
@@ -5897,7 +5908,7 @@
       "risks": [
         "尚无本轮完整职责调查或必需验证"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "独立只读DB writer/coordinator/config调查进行中；结果未到，不预填结论"
     },
     {
       "id": "C113",
@@ -6455,14 +6466,16 @@
         "drift": "unchanged"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "依赖/runtime诊断观察、generation、故障窗口和启动checkpoint",
+        "interface_callers_tests": "全文含测试；health route/audio guard/model generation/App begin，其他媒体与CLI定位",
+        "evidence": [
+          "docs/refactoring/evidence/keep-and-core-review.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "观察与归因统一owner，删除后health及媒体/宿主各自重建generation/窗口知识"
       },
       "slice": {
         "spec": null,
@@ -6475,7 +6488,9 @@
       "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "docs/refactoring/evidence/keep-and-core-review.md（只有静态职责调查，无产品执行）"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -6483,9 +6498,9 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "未跑startup/媒体或产品测试；非依赖发现/修复能力"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "保持原样，不引入第二套依赖探测"
     },
     {
       "id": "C125",
@@ -6504,14 +6519,16 @@
         "drift": "unchanged"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "memory destination/render/marker与跨领域atomic UTF-8 writer",
+        "interface_callers_tests": "全文含tests；当前engine同步caller310–455/connect断开已读；通知/日历/skills/workflows writer定位",
+        "evidence": [
+          "docs/refactoring/evidence/keep-and-core-review.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "refactor",
+        "reason": "通用writer被多个非memory领域真实复用，适合完整封装read/compare/symlink/permissions/temp/persist；memory格式仍保持"
       },
       "slice": {
         "spec": null,
@@ -6524,7 +6541,9 @@
       "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "docs/refactoring/evidence/keep-and-core-review.md（只有静态职责调查，无产品执行）"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -6532,9 +6551,10 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "新owner归属core或fs待独立SDD；不得顺手启用fs::sync_all不同fallback",
+        "非memory caller需进一步读全；未运行跨平台I/O故障测试"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "MCP之后候选独立SDD；保留旧导入，先定writer归属与离线故障合同"
     },
     {
       "id": "C126",
@@ -6553,14 +6573,16 @@
         "drift": "unchanged"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "采集时可选pattern filter与OCR JSON投影",
+        "interface_callers_tests": "完整生产实现及部分tests；capture/audio使用顺序已读，三OS调用定位",
+        "evidence": [
+          "docs/refactoring/evidence/keep-and-core-review.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "四个纯函数统一pattern顺序和delimiter；大部分长度来自同subject测试，不拆测试"
       },
       "slice": {
         "spec": null,
@@ -6573,7 +6595,9 @@
       "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "docs/refactoring/evidence/keep-and-core-review.md（只有静态职责调查，无产品执行）"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -6581,9 +6605,10 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "regex recall/false positive/真实录制性能not-run",
+        "可选filter不能替代required release gate"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "保持原样；不扩大开关/过滤/模型范围"
     },
     {
       "id": "C127",
@@ -6847,14 +6872,16 @@
         "drift": "unchanged"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "有界durable workspace草稿/ownership/revision/publish/retry状态机",
+        "interface_callers_tests": "全文含tests；workspace HTTP1–260/catalog publish435–544与合同测试定位",
+        "evidence": [
+          "docs/refactoring/evidence/keep-and-core-review.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "不足400行生产状态机统一guard，删除后HTTP/catalog/scheduler重建相同规则"
       },
       "slice": {
         "spec": null,
@@ -6867,7 +6894,9 @@
       "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "docs/refactoring/evidence/keep-and-core-review.md（只有静态职责调查，无产品执行）"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -6875,9 +6904,10 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "Err可修改传入clone，不承诺自动rollback；caller当前clone后成功才persist",
+        "真实Agent/并发/取消/磁盘故障not-run"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "保持原样，保留clone→apply→persist→notify及原预算"
     },
     {
       "id": "C132",
@@ -7729,7 +7759,7 @@
         "drift": "unchanged"
       },
       "investigation": {
-        "status": "pending",
+        "status": "investigating",
         "responsibilities": "待当前源码与状态 owner 核对",
         "interface_callers_tests": "待调查；blob 相同不替代职责复核",
         "evidence": []
@@ -7759,7 +7789,7 @@
       "risks": [
         "尚无本轮完整职责调查或必需验证"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "独立只读DB writer/coordinator/config调查进行中；结果未到，不预填结论"
     },
     {
       "id": "C149",
@@ -10426,14 +10456,16 @@
         "drift": "unchanged"
       },
       "investigation": {
-        "status": "investigating",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "policy、可选降级、required能力、batch/cache有序处理",
+        "interface_callers_tests": "完整生产实现；Redactor/RequiredRedaction、hybrid/release与privacy_release fixture，工厂仅定位",
+        "evidence": [
+          "docs/refactoring/evidence/keep-and-core-review.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "三种错误/能力合同共同由深Module拥有，按技术层拆会分散安全判定"
       },
       "slice": {
         "spec": null,
@@ -10446,7 +10478,9 @@
       "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "docs/refactoring/evidence/keep-and-core-review.md（只有静态职责调查，无产品执行）"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -10454,9 +10488,9 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "未运行模型/后端或产品测试；部分测试体仅定位"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "保留现有Module；有行为需求再独立SDD，不把普通fallback当required认证"
     },
     {
       "id": "C200",
@@ -10967,14 +11001,16 @@
         "drift": "unchanged"
       },
       "investigation": {
-        "status": "investigating",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "SecretStore物理路径/pool generation/单writer/nonce/refresh lease与恢复",
+        "interface_callers_tests": "完整生产实现；connect CRUD、OAuth lease、commands转换、DB lifecycle；部分shutdown仅定位",
+        "evidence": [
+          "docs/refactoring/evidence/keep-and-core-review.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "单凭据owner隐藏pool/key/lease知识，拆成多个writer owner会破坏完整性与Locality"
       },
       "slice": {
         "spec": null,
@@ -10989,7 +11025,9 @@
       "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "docs/refactoring/evidence/keep-and-core-review.md（只有静态职责调查，无产品执行）"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -10997,9 +11035,10 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "B09未故障注入，混合转换期望未确认",
+        "未运行keychain/DB/原生恢复，部分caller未全审"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "保留深Module，B09独立行为线索不修"
     },
     {
       "id": "C209",
@@ -11215,13 +11254,15 @@
       },
       "investigation": {
         "status": "investigating",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "responsibilities": "有序family parser与平台格式、fallback/候选预算同一owner",
+        "interface_callers_tests": "registry/mod与semantic_worker真实caller已读，family/messaging fixture定位；缺251–449及1088–1676函数体",
+        "evidence": [
+          "docs/refactoring/evidence/keep-and-core-review.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep-provisional",
+        "reason": "registry窄Interface隐藏识别/fallback知识，按helper公开会分散Locality；静态建议保持，未完成全量当前复核"
       },
       "slice": {
         "spec": null,
@@ -11236,7 +11277,9 @@
       "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "docs/refactoring/evidence/keep-and-core-review.md（只有静态职责调查，无产品执行）"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -11244,9 +11287,10 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "未读平台变体函数体必须补齐；非功能运行认证",
+        "B08期望未确认，未跑256候选边界fixture"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "补齐当前源码未读范围，独立处理B08证据，不改变cap或顺序"
     },
     {
       "id": "C213",
@@ -11363,7 +11407,7 @@
         "drift": "unchanged"
       },
       "investigation": {
-        "status": "pending",
+        "status": "investigating",
         "responsibilities": "待当前源码与状态 owner 核对",
         "interface_callers_tests": "待调查；blob 相同不替代职责复核",
         "evidence": []
@@ -11393,7 +11437,7 @@
       "risks": [
         "尚无本轮完整职责调查或必需验证"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "独立只读DB writer/coordinator/config调查进行中；结果未到，不预填结论"
     },
     {
       "id": "C216",
@@ -11409,55 +11453,6 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "e48411aaff3b4e6ae06e07713b992a570f766460",
-        "drift": "unchanged"
-      },
-      "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
-      },
-      "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
-      },
-      "slice": {
-        "spec": null,
-        "branch": null,
-        "worktree": null,
-        "dependencies": []
-      },
-      "implementation": "not-started",
-      "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
-      "acceptance": {
-        "status": "not-run",
-        "evidence": []
-      },
-      "task_commits": [],
-      "integration": {
-        "status": "not-integrated",
-        "commit": null
-      },
-      "risks": [
-        "尚无本轮完整职责调查或必需验证"
-      ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
-    },
-    {
-      "id": "R15",
-      "path": "packages/screenpipe-mcp/src/index.ts",
-      "group": "G01",
-      "origin": {
-        "snapshot": "14b02b63481333ee5e86ba80f3468052b4eec810",
-        "baseline": "c8f42f664c8faf112195da96a0ffc2f297475315",
-        "blob": "ed040b067a5071f076905a70786fa50112f7149e",
-        "physical_lines": 2068,
-        "historical_deep_review": true
-      },
-      "current": {
-        "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
-        "blob": "ed040b067a5071f076905a70786fa50112f7149e",
         "drift": "unchanged"
       },
       "investigation": {
@@ -11477,9 +11472,7 @@
         "dependencies": []
       },
       "implementation": "not-started",
-      "behavior_clues": [
-        "B06"
-      ],
+      "behavior_clues": [],
       "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
       "acceptance": {
         "status": "not-run",
@@ -11493,7 +11486,63 @@
       "risks": [
         "尚无本轮完整职责调查或必需验证"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "独立只读DB writer/coordinator/config调查进行中；结果未到，不预填结论"
+    },
+    {
+      "id": "R15",
+      "path": "packages/screenpipe-mcp/src/index.ts",
+      "group": "G01",
+      "origin": {
+        "snapshot": "14b02b63481333ee5e86ba80f3468052b4eec810",
+        "baseline": "c8f42f664c8faf112195da96a0ffc2f297475315",
+        "blob": "ed040b067a5071f076905a70786fa50112f7149e",
+        "physical_lines": 2068,
+        "historical_deep_review": true
+      },
+      "current": {
+        "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
+        "blob": "ed040b067a5071f076905a70786fa50112f7149e",
+        "drift": "unchanged"
+      },
+      "investigation": {
+        "status": "reviewed",
+        "responsibilities": "stdio后端认证发现、memo、headers、Response/errors为单client owner；catalog/HTTP/lifecycle仍原处",
+        "interface_callers_tests": "31处直接callAPI、3处领域注入、cli/manifest/build/pack；缺key startup用例需先隔离所有CJS exec与候选探测",
+        "evidence": [
+          "docs/refactoring/evidence/mcp-slice-investigation.md"
+        ]
+      },
+      "decision": {
+        "status": "refactor",
+        "reason": "单实例client封装真实发现/预算/memo/错误策略，非catalog转发层；不把不同行为的HTTP实现合并"
+      },
+      "slice": {
+        "spec": null,
+        "branch": null,
+        "worktree": null,
+        "dependencies": []
+      },
+      "implementation": "planned",
+      "behavior_clues": [
+        "B06"
+      ],
+      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "acceptance": {
+        "status": "not-run",
+        "evidence": [
+          "docs/refactoring/evidence/mcp-slice-investigation.md（静态调查，非运行）"
+        ]
+      },
+      "task_commits": [],
+      "integration": {
+        "status": "not-integrated",
+        "commit": null
+      },
+      "risks": [
+        "缺key startup测试可触发真实本机auth CLI，隔离前不能运行",
+        "B06不修；HTTP、资源/目录与public打包合同不变"
+      ],
+      "next": "分配独立非UI SDD，最新Master-2建worktree；先补进程发现隔离，再搬client"
     },
     {
       "id": "R20",
@@ -11707,17 +11756,22 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "4dbe00802888bba2df35e62360d6b2b6be45a879",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "feature_head": "8217f9b0f145b4531078eefe5179f1b5dd48cdc3",
+        "feature_blob": "26eaf25e7918e2f424cd5dddd3f9ccbe158c52be"
       },
       "investigation": {
-        "status": "investigating",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "shell、detail/skill/correction、Context视图Implementation职责局部化；controller保持",
+        "interface_callers_tests": "原六导出与包别名、Desktop/Web/CloudEditor caller；139条回归、两宿主type/build、专项合成浏览器、逐块对照",
+        "evidence": [
+          "feature/workflow-ui-responsibilities:specs/040-workflow-ui-responsibilities/research.md",
+          "feature/workflow-ui-responsibilities:specs/040-workflow-ui-responsibilities/acceptance.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "refactor",
+        "reason": "移动真实Implementation改善Locality，无透传wrapper，旧Interface/React挂载/错误/预算逐字保留"
       },
       "slice": {
         "spec": "040-workflow-ui-responsibilities",
@@ -11725,24 +11779,46 @@
         "worktree": ".claude/worktrees/feature+workflow-ui-responsibilities",
         "dependencies": []
       },
-      "implementation": "not-started",
+      "implementation": "implemented",
       "behavior_clues": [
         "B07"
       ],
       "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
       "acceptance": {
-        "status": "not-run",
-        "evidence": []
+        "status": "blocked",
+        "evidence": [
+          "8217f9b0f145b4531078eefe5179f1b5dd48cdc3:specs/040-workflow-ui-responsibilities/acceptance.md",
+          "最终15文件139条、两宿主type/build exit0；完整Web editor eval首陈旧定位器exit1，后续not-run；专项交互不替代"
+        ]
       },
-      "task_commits": [],
+      "task_commits": [
+        {
+          "task": "T001",
+          "commit": "29f29292565f2944a04ab31255cc17ca684fdfec"
+        },
+        {
+          "task": "T002",
+          "commit": "4c654c28949cfb6fdf79031b25498a3e8bfce8b6"
+        },
+        {
+          "task": "T003",
+          "commit": "35e4c013ac92f9ae76577b86e18db4264eaf1676"
+        },
+        {
+          "task": "T004-blocked-checkpoint",
+          "commit": "8217f9b0f145b4531078eefe5179f1b5dd48cdc3"
+        }
+      ],
       "integration": {
         "status": "not-integrated",
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "T004未完成，不能称slice passed",
+        "旧editor eval与当前卡片不匹配，需独立修复后重跑必需项",
+        "Ego CDP空事件不等于可靠零pageerror认证；扩展html class hydration警告留存"
       ],
-      "next": "完成040规格、计划与当前caller/回归核对后实施"
+      "next": "保持040 blocked/未集成；登记F01完整eval更新，继续独立非UI切片"
     },
     {
       "id": "C220",
@@ -11792,6 +11868,20 @@
         "尚无本轮完整职责调查或必需验证"
       ],
       "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+    }
+  ],
+  "followups": [
+    {
+      "id": "F01",
+      "subject": "更新或退役陈旧Web editor eval并恢复完整离线验收",
+      "blocks": [
+        "040:T004"
+      ],
+      "status": "pending",
+      "evidence": [
+        "8217f9b0f145b4531078eefe5179f1b5dd48cdc3:specs/040-workflow-ui-responsibilities/evidence/web-editor-failed.log"
+      ],
+      "next": "独立测试工具切片，不夹带产品行为修改；修复后对040届时HEAD重新运行完整必需项，不降低验收门槛"
     }
   ]
 }
