@@ -1,0 +1,15 @@
+$ bun scripts/build.mjs
+dist/cli.js 732835 bytes
+dist/http-server.js 637203 bytes
+dist/index.js 682745 bytes
+14816:  const { execFile, exec } = require("child_process");
+$ vitest run src/discovery-isolation.test.ts
+
+ RUN  v4.0.18 /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+mcp-client-responsibilities/packages/screenpipe-mcp
+
+ ✓ src/discovery-isolation.test.ts (1 test) 30ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  19:22:02
+   Duration  106ms (transform 11ms, setup 0ms, import 15ms, tests 30ms, environment 0ms)
