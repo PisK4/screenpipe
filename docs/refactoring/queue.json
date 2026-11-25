@@ -11872,11 +11872,11 @@
         "commit": null
       },
       "risks": [
-        "T004未完成，不能称slice passed",
-        "旧editor eval与当前卡片不匹配，需独立修复后重跑必需项",
+        "040自身T004尚未完成；042只提供完整editor项，不自动替代App/Web回归、双宿主build、专项Browser Mock和结构审查",
+        "042修复工具仍需随未来UI变化重新运行；当前未接入CI",
         "Ego CDP空事件不等于可靠零pageerror认证；扩展html class hydration警告留存"
       ],
-      "next": "保持040 blocked/未集成；登记F01完整eval更新，继续独立非UI切片"
+      "next": "保留040 blocked/未集成；042 F01工具已通过双基线，继续040自身T004收尾和其他独立候选"
     },
     {
       "id": "C220",
@@ -11935,11 +11935,13 @@
       "blocks": [
         "040:T004"
       ],
-      "status": "pending",
+      "status": "passed",
       "evidence": [
-        "8217f9b0f145b4531078eefe5179f1b5dd48cdc3:specs/040-workflow-ui-responsibilities/evidence/web-editor-failed.log"
+        "feature/fix-workflow-editor-eval:ff262ad360b8d0c1f98565bf323438f9f79df93d:specs/042-workflow-editor-eval/acceptance.md",
+        "最终工具SHA256：eval-workflow-editor.cjs=1432795582a3a8e1bc9f42c46cc912d8ca5077cc80094935f533f2f9ce1d5841；editor-eval-isolation.cjs=d4924e56797805e3f24e974cacfa76c6221ca12b1553b37248ee328c8dd95080",
+        "e720基线1431与040 HEAD 8217f9b0 1432均exit0；22项editor检查、主/legacy/touch异常与网络审计通过；产品/fixture/manifest/lock无差异"
       ],
-      "next": "独立测试工具切片，不夹带产品行为修改；修复后对040届时HEAD重新运行完整必需项，不降低验收门槛"
+      "next": "工具修复已完成但未集成；040:T004仍需在040 worktree独立记录其余必需验收，不能把F01通过自动写成R16通过；工具未接入CI，未来UI变化需重跑"
     }
   ]
 }
