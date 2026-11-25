@@ -31,7 +31,7 @@
 
 ## Phase 4: 收尾与交付
 
-- [ ] T004 在 `specs/040-workflow-ui-responsibilities/acceptance.md` 完整记录两宿主 file:源码一致性、全部本片回归、两宿主type/build、Web合成editor eval与Desktop Browser Mock交互、结构/接口/资源/循环依赖评审和advisor复核；精确SHA/命令/退出/结果/限制齐全且必需项通过后更新本目录状态并立即独立提交，随后独立更新 `feature/refactor-control:docs/refactoring/queue.json`；全部FR/SC。缺必需项保持blocked，不用历史通过替代。
+- [x] T004 在 `specs/040-workflow-ui-responsibilities/acceptance.md` 完整记录两宿主 file:源码一致性、全部本片回归、两宿主type/build、Web合成editor eval与Desktop Browser Mock交互、结构/接口/资源/循环依赖评审和advisor复核；精确SHA/命令/退出/结果/限制齐全且必需项通过后更新本目录状态并立即独立提交，随后独立更新 `feature/refactor-control:docs/refactoring/queue.json`；全部FR/SC。缺必需项保持blocked，不用历史通过替代。
 
 ## Dependencies & Execution Order
 

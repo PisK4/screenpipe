@@ -1,6 +1,6 @@
 # 040 实际验收记录
 
-日期：2026-11-25。**T001–T003完成；T004 blocked：既有 Web editor eval 在首个陈旧定位器失败，完整 editor 场景未执行。双宿主专项交互通过不替代该必需项，不得称 slice passed。**
+日期：2026-11-25。**T001–T004完成；042 F01 修复工具已对本 worktree 的实际 HEAD 完整通过。040本地验收通过但仍未集成 Master-2。**
 
 ## 基线、环境与范围
 
@@ -161,9 +161,19 @@ NEXT_TELEMETRY_DISABLED=1 bun run build
 
 **passed exit0**，含 `/preview` 的6个静态页面。两个构建都有未改的 video-tool 动态依赖表达式警告；App 另有 Tailwind `duration-[250ms]` 歧义警告。未因警告改无关实现。
 
-### Web 既有完整 editor eval：failed，后续场景 not-run
+### Web editor完整验收：042 F01修复工具对本worktree HEAD通过
 
-先启动本 worktree Web：
+040原有陈旧脚本失败和未运行范围仍按历史事实保留在下方；042不覆盖或改写该历史日志。F01在独立`fix/workflow-editor-eval` worktree完成测试工具修复后，以同一工具路径对本worktree实际HEAD重新运行：
+
+- 被测040 HEAD：`8217f9b0f145b4531078eefe5179f1b5dd48cdc3`；其相对T003 `35e4c013ac92f9ae76577b86e18db4264eaf1676`仅有验收文档/证据变更，产品源码无差异。
+- 040 Web服务：`NEXT_TELEMETRY_DISABLED=1 bun run dev --hostname 127.0.0.1 --port 1432`；本片工具由042 worktree以`WORKFLOWS_PREVIEW_URL=http://127.0.0.1:1432/preview WORKFLOW_EDITOR_ARTIFACTS="$(mktemp -d /private/tmp/sdd042-final-ui040.XXXXXX)" node scripts/eval-workflow-editor.cjs`运行。
+- 最终工具SHA256：`eval-workflow-editor.cjs=1432795582a3a8e1bc9f42c46cc912d8ca5077cc80094935f533f2f9ce1d5841`；`editor-eval-isolation.cjs=d4924e56797805e3f24e974cacfa76c6221ca12b1553b37248ee328c8dd95080`。040源码与Web file:包副本`diff -qr`退出0。
+- **passed exit0**：22项editor检查全部通过，主/legacy/touch context均通过全context异常/网络审计；完整日志在042的[ t002-040-final.log](../../fix+workflow-editor-eval/specs/042-workflow-editor-eval/evidence/t002-040-final.log)。这证明040产品在F01完整editor项上的行为保持，不等于040整片自动完成。
+
+
+### 040原eval历史结果：修复前检查点
+
+040原eval在T004初次运行的实际结果保留如下；此失败发生于042工具修复前，不能作为最终editor验收结果。
 
 ```sh
 NEXT_TELEMETRY_DISABLED=1 bun run dev --hostname 127.0.0.1 --port 1431
@@ -226,11 +236,11 @@ Ready，输出明确 `mock Tauri + mock engine (ready)`。访问 `/home?mode=wor
 - 解析相对imports的可达性检查：shell/detail/profile均无路径回导workflows-app，无新增循环；detail只消费唯一shell context。无新的public包出口、依赖、配置或caller迁移。
 - Deletion test：删除新Module而保留能力，shell交互/布局、详情skill/恢复、Context字段知识必须回流原组合根，不能消失；这里搬的是真实Implementation，不是给旧文件加透传wrapper。原props没有变小，不冒称interface简化；收益是修改知识的Locality。
 
-最终 `git diff --check` passed；无产品生成噪声。`.specify/extensions.yml` 不存在，无after_implement hook需执行。advisor在陈旧eval出现后建议如实留失败、避免改产品迎合脚本；其替代路径建议不等价覆盖完整editor eval，用户要求缺必需验证不能完成优先，因此保留T004 blocked。证据落盘后的第二次advisor复核同意blocked，要求同步plan实际限制、扫描证据与提交检查点、总控登记eval修复后再推进MCP；本次采纳。未预写T004完成或整片passed。
+最终 `git diff --check` passed；无产品生成噪声。`.specify/extensions.yml` 不存在，无after_implement hook需执行。advisor在陈旧eval出现后建议如实留失败、避免改产品迎合脚本；当时尚无完整editor运行证据，故记录阻塞。042最终工具完成后，本记录补记双基线editor通过结果；当前T004整体验收据此通过，但不应把历史失败日志删除或抹写。T004整体通过依据还包括本记录前文独立记录的139条回归、双宿主type/build、Desktop Browser Mock交互、结构/interface/资源审查与限制。
 
 ## 未执行与剩余
 
-- **T004 blocked**：既有完整Web editor eval失败，其后场景not-run；不得把通过139条/双build或专项交互写为整片passed。后续独立修复/更新eval后，需要基于届时产品HEAD重新运行完整必需项，不能只改文档降门槛。
+- 040必需的本地合成验证均有记录并通过；此前T004 editor阻塞由042同一工具双基线实跑解除。042工具仍在独立fix分支，未集成；**040 worktree内原package.json `test:editor`仍指向旧脚本，042修复正式进入040前不可删除或替换040的旧脚本**。未来UI变化仍需重跑该工具；当前未接入CI。
 - B07仅登记，不改未消费props。
 - JS拖动合同检查不证明真实OS窗口拖动；本片无原生产品改动，不做native运行。
-- 无集成授权，所有本地Task均不代表Master-2交付。保存040阻塞检查点后继续MCP等独立非UI切片，整轮240项仍在推进。
+- 无集成授权，所有本地Task均不代表Master-2交付。040本地验收通过但未集成，整轮240项仍在推进。
