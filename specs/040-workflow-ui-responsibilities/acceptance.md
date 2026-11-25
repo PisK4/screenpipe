@@ -1,6 +1,6 @@
 # 040 实际验收记录
 
-日期：2026-11-25。**整片进行中，T001–T003完成；T004未完成，不得称slice passed。**
+日期：2026-11-25。**T001–T003完成；T004 blocked：既有 Web editor eval 在首个陈旧定位器失败，完整 editor 场景未执行。双宿主专项交互通过不替代该必需项，不得称 slice passed。**
 
 ## 基线、环境与范围
 
@@ -109,9 +109,128 @@ bun run typecheck
 
 18:19:02，**passed** exit0，5文件50条，3.00s；App typecheck exit0。隐藏/返回draft与fill、换scope/卸载取消、late fields、loading/usage/旧导出均保持。既有React act警告与预期合成错误日志不变。
 
+## T004 检查点：实现已提交，验收 blocked
+
+### 被测代码与依赖真实性
+
+最终被测产品 HEAD：`35e4c013ac92f9ae76577b86e18db4264eaf1676`；产品无未提交差异。三个源码 Task：
+
+- T001 `29f29292565f2944a04ab31255cc17ca684fdfec`
+- T002 `4c654c28949cfb6fdf79031b25498a3e8bfce8b6`
+- T003 `35e4c013ac92f9ae76577b86e18db4264eaf1676`
+
+最终四个产品 blob 为 workflows-app `26eaf25e7918e2f424cd5dddd3f9ccbe158c52be`、app-shell `a6a5e6de2023499f32e8e13d98ebbf9c321edc4e`、workflow-detail-view `cf393255a2e1ceb02ce7e171cc465c3cb2e3cfc3`、profile-view `737399eb0f92e7aef0b61e6a21bb05775cad3e56`。
+
+仓库根执行以下比较，各 **passed exit0**：
+
+```sh
+diff -qr packages/workflows-ui/src apps/screenpipe-app-tauri/node_modules/@screenpipe/workflows-ui/src
+diff -qr packages/workflows-ui/src apps/screenpipe-workflows-web/node_modules/@screenpipe/workflows-ui/src
+```
+
+尝试再次 `cp -R packages/workflows-ui/src/. apps/screenpipe-workflows-web/node_modules/@screenpipe/workflows-ui/src/` 曾 **failed exit1**，报告部分文件 identical (not copied)，不是产品失败。后续只读 `Path.resolve`/`os.path.samefile` 与字节比较确认：两个宿主 src 目录不同，App 四个文件均不同 inode、相同字节；Web workflows-app 与源码为同 inode，其余三个新文件不同 inode、相同字节。既不是整个目录 symlink，也不能一概称全为独立文件。完整 `diff -qr` 通过才作为本轮源码证据；不删除或盲目重写依赖目录。
+
+### 最终回归与类型
+
+App 目录：
+
+```sh
+bun run test:vitest components/workflows/workflow-shell-contract.test.tsx components/workflows/workflow-detail-contract.test.tsx components/workflows/workflow-loading.test.tsx components/workflows/context-navigation.test.tsx components/workflows/workspace-width.test.tsx components/workflows/workflow-feedback.test.tsx components/workflows/workflow-questions.test.tsx components/workflows/workflow-chat-launcher.test.tsx components/workflows/integrated-workflows.test.tsx components/workflows/workflow-usage.test.tsx components/workflows/captured-moment.test.tsx lib/workflows/library.test.tsx lib/workflows/local-editor-parity.test.tsx lib/workflows/guide.test.tsx lib/workflows/context.test.ts
+bun run typecheck
+```
+
+**passed**：18:24:42 开始，15 文件 **139 条**，4.91s，exit0；最终 HEAD App typecheck exit0。保留既有 act/Vite 与合成错误日志，原始输出见 [final-vitest.log](./evidence/final-vitest.log)。
+
+Web 目录：`bun run typecheck` **passed exit0**；与其后 build 的原始输出见 [web-type-build.log](./evidence/web-type-build.log)。
+
+### 双宿主构建
+
+App 目录：
+
+```sh
+SCREENPIPE_I18N_MODE=off SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_FRONTEND_CACHE_DIR=off SCREENPIPE_FORCE_FRONTEND_BUILD=1 NEXT_TELEMETRY_DISABLED=1 bun run build
+```
+
+**passed exit0**，19 静态页面；见 [app-build.log](./evidence/app-build.log)。该命令实际包含 prebuild：生成内置 skill 内容、从已有 cache 恢复本 worktree 的 sidecars/bun，并运行 ffmpeg/ffprobe 的自检；没有编译 Tauri/Rust、启动引擎/采集或安装。不是“完全不运行任何原生二进制”。末尾 artifact cache disabled。构建后 `git status --short` 无产品、绑定、schema 或 skill 生成文件差异；仅本片文档和证据。
+
+Web 目录：
+
+```sh
+NEXT_TELEMETRY_DISABLED=1 bun run build
+```
+
+**passed exit0**，含 `/preview` 的6个静态页面。两个构建都有未改的 video-tool 动态依赖表达式警告；App 另有 Tailwind `duration-[250ms]` 歧义警告。未因警告改无关实现。
+
+### Web 既有完整 editor eval：failed，后续场景 not-run
+
+先启动本 worktree Web：
+
+```sh
+NEXT_TELEMETRY_DISABLED=1 bun run dev --hostname 127.0.0.1 --port 1431
+```
+
+实际 next 参数 `next dev -p 1431 --hostname 127.0.0.1 --port 1431`，Ready。另执行：
+
+```sh
+NODE_OPTIONS='--require=/private/tmp/sdd040-eval-isolation.cjs' WORKFLOW_EDITOR_ARTIFACTS=/private/tmp/sdd040-web-editor WORKFLOWS_PREVIEW_URL=http://127.0.0.1:1431/preview bun run test:editor
+```
+
+**failed exit1**：第21行等待 `article` 内 `Research synthesis` 的 `Open map` 按钮10秒超时，未进入任何 editor 检查。见 [web-editor-failed.log](./evidence/web-editor-failed.log)。临时 preload 只给测试的浏览器 Page/context 加 loopback1431 网络护栏，未修改产品或原 eval；留存 [eval-isolation.cjs](./evidence/eval-isolation.cjs)。
+
+基线核实命令：
+
+```sh
+git show e7203685b6f933116be7a5f9f825b653c775f163:apps/screenpipe-workflows-web/scripts/eval-workflow-editor.cjs | shasum -a 256
+shasum -a 256 apps/screenpipe-workflows-web/scripts/eval-workflow-editor.cjs
+git grep -n 'Open map' e7203685b6f933116be7a5f9f825b653c775f163 -- packages apps/screenpipe-workflows-web
+```
+
+两个 SHA256 均 `dfaa40690bed75ec67541da7ecbcc5396be0b893bfa9191f75fb7a36c9be1b12`；`Open map` 只命中旧 eval，没有生产 packages 实现。当前卡片是 `WorkflowCard` button/Review now；当前 WorkflowsView 和 workflow-collection 与实施基线原文相同。因此定位失配已在基线存在，不是本次移动引入；**没有实际重新运行基线完整浏览器 eval，不伪称基线运行失败已复现**。本片不修改旧 eval 或产品迎合它。拖动、失败autosave、并发、legacy/touch等其后完整浏览器场景仍 **not-run**。
+
+### 双宿主专项实际交互：passed，但不是完整 editor eval 替代品
+
+Desktop 启动：
+
+```sh
+SCREENPIPE_WEB_PORT=1440 SCREENPIPE_I18N_MODE=off NEXT_TELEMETRY_DISABLED=1 bun run dev:web
+```
+
+Ready，输出明确 `mock Tauri + mock engine (ready)`。访问 `/home?mode=workflows&mockLocale=en`；先在 mock 历史升级提示选择 Do later，未执行迁移。平台接线仅 mock 编译分支使用 `createFixtureWorkflowsPlatform`；实际 DOM `dataset.screenpipeWebDev === "mock"`。
+
+通过 `ego-browser nodejs` 在本次新建 TaskSpace3 的 p1(Web)、p2(Desktop) 操作，没有检查或选择用户 profile，也未读取真实浏览历史/录制。每页导航前设置 CDP Network blocked URLs（真实3030与https）和仅放行127.0.0.1:1431/1440的 fetch/XHR/WebSocket 护栏。未访问外部业务、真实引擎或付费模型；未触 OS 权限。
+
+实际通过：
+
+- 两个宿主点合成 Research synthesis 卡片→详情；更改标题为 `SDD040 synthetic research draft` / `SDD040 Desktop synthetic draft`。
+- 点 Search workflows→命令面板，填 Context 并 Enter→Context；改 Role and responsibilities→Home→Context。断言旧 DOM 引用 === 当前 textarea（两宿主均 true），值保留 `SDD040 synthetic hidden Context 2` / `SDD040 Desktop hidden Context`。
+- 通过命令面板 Home→重开已改名卡片；两宿主标题值保持；每页 Workflow breadcrumb 数量严格1。
+- 两宿主详情动作菜单可打开/Escape关闭。Web Create skill 使用 fixture生成草稿→Preview installation→Preview complete，实际显示 **No files were installed**，Escape关闭；没有模型或安装文件操作。
+- 通过 `Emulation.setDeviceMetricsOverride` 实查390×900，再截图，导航折叠，标题/正文/按钮可读；Desktop宽屏也实际截图并查看。Ego 切页会重设viewport，早先名为 web-detail-390 的截图实际宽屏，**不把文件名当尺寸证据**；改用 [web-detail-390-verified.png](./evidence/web-detail-390-verified.png)。
+
+截图已用 Read 实际查看：[desktop-detail.png](./evidence/desktop-detail.png)、[desktop-detail-390.png](./evidence/desktop-detail-390.png)、[web-detail-390-verified.png](./evidence/web-detail-390-verified.png)、[web-context-390.png](./evidence/web-context-390.png)、[web-skill-preview.png](./evidence/web-skill-preview.png)。
+
+工具失败同样保留：初次误等 `About your work`（实际 Role and responsibilities）超时，之后误用 Home exact accessible name（实际包含5徽标）匹配0；均先snapshot再按真实DOM修正，没有改产品。后续往返重写了不同草稿并断言同一DOM，未借先前残留值假通过。
+
+`page.events()` 在两次读取均空数组，保存 [p1-events.json](./evidence/p1-events.json)/[p2-events.json](./evidence/p2-events.json)；这只证明该CDP事件缓冲没有记录，**不等于可靠的全程pageerror/console监控**。Web出现1条开发Console Error，已实际展开：`html` 的 `className="trancy-zh-CN"` 与服务器HTML不匹配，见 [web-dev-issue.txt](./evidence/web-dev-issue.txt)。该属性不是仓库布局输出；不擅自关闭用户扩展，也不隐去hydration警告。专项路径没有被它阻断，不声称浏览器零console error。
+
+完成后 `task.finish({keep:[]})` 关闭本次空间；TaskStop只结束本次1431/1440任务。随后 `lsof -nP -iTCP:1431 -iTCP:1440 -sTCP:LISTEN` 无输出，未结束别会话服务。
+
+### 结构、interface与资源复核
+
+仓库根 Python assert 逐完整块与 `git show e720...:packages/workflows-ui/src/workflows-app.tsx` 比较，**passed exit0**：
+
+- primaryNavigation/PaletteCommand仅内部export；handleWindowDrag、BrandMark/Pill、CommandPalette、AppShell逐字不变；context仅加export且全包定义一次，导航表也定义一次。
+- 完整detail/skill/correction逐字不变；完整ProfileView与helper仅声明加内部export。
+- 从 `export function WorkflowsApp` 至EOF逐字相同；保留scope-keyed隐藏div/React位置、所有state owner、错误/恢复、cancel/cleanup、budget。isEditableTarget/completedJobResult、location、目录/empty/loading也原样保留。
+- index/platform/CSS/card实现与基线逐字相同；旧六导出及包别名identity由139条中的contract测试保护。两个宿主类型/构建覆盖Desktop、Web和包内CloudWorkflowEditor caller；没有真实云调用证据。
+- 解析相对imports的可达性检查：shell/detail/profile均无路径回导workflows-app，无新增循环；detail只消费唯一shell context。无新的public包出口、依赖、配置或caller迁移。
+- Deletion test：删除新Module而保留能力，shell交互/布局、详情skill/恢复、Context字段知识必须回流原组合根，不能消失；这里搬的是真实Implementation，不是给旧文件加透传wrapper。原props没有变小，不冒称interface简化；收益是修改知识的Locality。
+
+最终 `git diff --check` passed；无产品生成噪声。`.specify/extensions.yml` 不存在，无after_implement hook需执行。advisor在陈旧eval出现后建议如实留失败、避免改产品迎合脚本；其替代路径建议不等价覆盖完整editor eval，用户要求缺必需验证不能完成优先，因此保留T004 blocked。证据落盘后的第二次advisor复核同意blocked，要求同步plan实际限制、扫描证据与提交检查点、总控登记eval修复后再推进MCP；本次采纳。未预写T004完成或整片passed。
+
 ## 未执行与剩余
 
-- T004双宿主最终type/build/浏览器/完整结构评审：**not-run**。
+- **T004 blocked**：既有完整Web editor eval失败，其后场景not-run；不得把通过139条/双build或专项交互写为整片passed。后续独立修复/更新eval后，需要基于届时产品HEAD重新运行完整必需项，不能只改文档降门槛。
 - B07仅登记，不改未消费props。
-- 当前JS拖动合同检查不证明真实OS窗口拖动；本片无原生改动，不做native运行。
-- 尚无集成授权，所有本地Task均不代表Master-2交付。整轮240项目标仍在推进。
+- JS拖动合同检查不证明真实OS窗口拖动；本片无原生产品改动，不做native运行。
+- 无集成授权，所有本地Task均不代表Master-2交付。保存040阻塞检查点后继续MCP等独立非UI切片，整轮240项仍在推进。

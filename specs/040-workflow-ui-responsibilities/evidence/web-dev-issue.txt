@@ -1,0 +1,338 @@
+[p1 "Screenpipe Workflows" | space "SDD040 两宿主合成验收"(3): 2 managed, 0 untracked — p1* "Screenpipe Workflows", p2 "127.0.0.1:1440/home?mode=workflows&mockLocale=en&view=workflow"]
+root
+  container
+    container [ref=24]
+      container
+        button "Open left sidebar" [ref=6, loc=css:button[aria-label="Open left sidebar"]]
+          svg_root
+        container "Workflow breadcrumb"
+          ordered_list
+            list_item
+              text "This device"
+              text "/"
+            list_item
+              button [ref=88]
+                text "Workflows"
+            list_item
+              text "/"
+              text "SDD040 synthetic research draft"
+        button "Search workflows" [ref=89, loc=css:button[aria-label="Search workflows"]]
+          svg_root
+        container
+          container "Workflow settings" [ref=90]
+            svg_root
+          button "Workflows AI" [ref=127, loc=css:button[aria-label="Workflows AI"]]
+            svg_root
+            text "Preview agent"
+            svg_root
+        text "Using Screenpipe"
+      container
+        container "Workflow document"
+          container
+            button "Review workflow" [ref=91, loc=css:button[aria-label="Review workflow"]]
+              svg_root
+              text "Unreviewed"
+            button "Export workflow" [ref=92, loc=css:button[aria-label="Export workflow"]]
+              svg_root
+            button "More workflow actions" [ref=93, loc=css:button[aria-label="More workflow actions"]]
+              svg_root
+          group [ref=94]
+            container
+              textbox "Workflow title" [ref=95, loc=css:textarea[placeholder="Workflow title"]]
+                text "SDD040 synthetic research draft"
+              container
+                container
+                  text "3"
+                  text "steps"
+                button "Workflow timing" [ref=96, loc=css:button[aria-label="Workflow timing"]]
+                  svg_root
+                  text "24m"
+                button [ref=97]
+                  svg_root
+                  text "Workflow details"
+                button [ref=98]
+                  svg_root
+                  text "Screenshots on"
+            container
+              text "Workflow"
+              container
+                group "Workflow view"
+                  button "Walkthrough" [ref=99, loc=css:button[aria-label="Walkthrough"]]
+                    svg_root
+                    text "Walkthrough"
+                  button "Map" [ref=100, loc=css:button[aria-label="Map"]]
+                    svg_root
+                  button "Steps" [ref=101, loc=css:button[aria-label="Steps"]]
+                    svg_root
+                button "Variables" [ref=102, loc=css:button[aria-label="Variables"]]
+                  svg_root
+            container "Step 1" [ref=103]
+              container
+                container
+                  status
+                    text "Step"
+                    text "1"
+                    text "of"
+                    text "3"
+                  container
+                    button "Step 1 actions" [ref=104, loc=css:button[aria-label="Step 1 actions"]]
+                      svg_root
+                    textbox "Step 1 title" [ref=105, loc=css:textarea[placeholder="Step 1 title"]]
+                      text "Collect sources"
+                    button "Timing for step 1" [ref=106, loc=css:button[aria-label="Timing for step 1"]]
+                      svg_root
+                      text "5m"
+                  container
+                    image
+                    text "Chrome"
+                  textfield "Step 1 description" [ref=107]
+                    paragraph
+                      text "Build a source list around the question you need to answer."
+                  container
+                    container
+                      button "Move block 1 in step 1" [ref=108, loc=css:button[aria-label="Move block 1 in step 1"]]
+                        svg_root
+                      container
+                        combobox "Block 1 type in step 1" [ref=128, loc=css:select[aria-label="Block 1 type in step 1"]]
+                          text "action"
+                        svg_root
+                      textfield "Block 1 in step 1" [ref=109]
+                        paragraph
+                          text "Write the research question and intended audience at the top of the document."
+                    container
+                      button "Move block 2 in step 1" [ref=110, loc=css:button[aria-label="Move block 2 in step 1"]]
+                        svg_root
+                      container
+                        combobox "Block 2 type in step 1" [ref=129, loc=css:select[aria-label="Block 2 type in step 1"]]
+                          text "action"
+                        svg_root
+                      textfield "Block 2 in step 1" [ref=111]
+                        paragraph
+                          text "For each useful source, save its link, author, date, and the passage that supports the question."
+                    container
+                      button "Move block 3 in step 1" [ref=112, loc=css:button[aria-label="Move block 3 in step 1"]]
+                        svg_root
+                      container
+                        combobox "Block 3 type in step 1" [ref=130, loc=css:select[aria-label="Block 3 type in step 1"]]
+                          text "check"
+                        svg_root
+                      text "Expected result"
+                      textfield "Block 3 in step 1" [ref=113]
+                        paragraph
+                          text "Open each saved link and confirm that the cited passage is still available."
+                  button "Step behavior" [ref=114]
+                    svg_root
+                    text "Step behavior"
+                container "References for Collect sources"
+                  container
+                    button "Select screenshot for Collect sources" [ref=115, loc=css:button[aria-label="Select screenshot for Collect sources"]]
+                      image
+                    button "Enlarge screenshot for Collect sources" [ref=116, loc=css:button[aria-label="Enlarge screenshot for Collect sources"]]
+                      svg_root
+                  text "Chrome"
+                  text "·"
+                  text "9月6日 0:15"
+                  button "View recording for Collect sources" [ref=131, loc=css:button[aria-label="View recording for Collect sources"]]
+                    svg_root
+              container "Walkthrough navigation"
+                button [ref=132]
+                  svg_root
+                  text "Previous"
+                text "1"
+                text "/"
+                text "3"
+                button [ref=133]
+                  text "Next"
+                  svg_root
+        container "Questions and feedback"
+          heading
+            text "Help make this workflow accurate"
+          paragraph
+            text "Answer what you know. Skip anything you’re unsure about."
+          status
+            text "0"
+            text "of"
+            text "2"
+            text "answered · All optional"
+          form
+            container
+              text "01"
+              text "Who reviews the synthesis before it is shared?"
+            textbox "Who reviews the synthesis before it is shared?" [ref=134, loc=css:textarea[aria-label="Who reviews the synthesis before it is shared?"]]
+              text "Your answer…"
+            container
+              checkbox [ref=135]
+              text "Not sure"
+            container
+              text "02"
+              text "What makes a source reliable enough to include?"
+            textbox "What makes a source reliable enough to include?" [ref=136, loc=css:textarea[aria-label="What makes a source reliable enough to include?"]]
+              text "Your answer…"
+            container
+              checkbox [ref=137]
+              text "Not sure"
+            text "Anything else we should know?"
+            paragraph
+              text "Add a missing step, an exception, or other feedback."
+            textbox "Anything else we should know?" [ref=138, loc=css:textarea[placeholder="Add any other feedback…"]]
+              text "Add any other feedback…"
+            text "Saved answers refine future workflow updates."
+            button [ref=139]
+              text "Save answers"
+    button "Open chat" [ref=20, loc=css:button[aria-label="Open chat"]]
+      svg_root
+      text "Open chat"
+      text "⌥ ⌘ B"
+  container
+    container
+      container
+        container
+          container
+            button [ref=147]
+              svg_root "previous"
+            container
+              container
+                text "1"
+                text "/"
+              text "1"
+            button [ref=148]
+              svg_root "next"
+          svg_root
+        container
+          anchor [ref=149, loc=href:https://nextjs.org/docs/messages/version-staleness, url=https://nextjs.org/docs/messages/version-staleness]
+            svg_root
+            text "Next.js 15.5.21 (outdated)"
+            text "Webpack"
+          svg_root
+      container
+        dialog "Console Error" [ref=150, loc=role:dialog[name="Console Error"]]
+          container
+            container
+              container
+                text "Console Error"
+                container
+                  button "Copy Error Info" [ref=151, loc=css:button[aria-label="Copy Error Info"]]
+                    svg_root
+                  anchor "Go to related documentation" [ref=152, loc=css:a[aria-label="Go to related documentation"], url=https://nextjs.org/docs/messages/react-hydration-error]
+                    svg_root
+                  anchor "Learn more about enabling Node.js inspector for server code with Chrome DevTools" [ref=153, loc=css:a[aria-label="Learn more about enabling Node.js inspector for server code with Chrome DevTools"], url=https://nextjs.org/docs/app/building-your-application/configuring/debugging#server-side-code]
+                    svg_root
+              paragraph
+                text "A"
+                text "tree"
+                text "hydrated"
+                text "but"
+                text "some"
+                text "attributes"
+                text "of"
+                text "the"
+                text "server"
+                text "rendered"
+                text "HTML"
+                text "didn't"
+                text "match"
+                text "the"
+                text "client"
+                text "properties."
+                text "This"
+                text "won't"
+                text "be"
+                text "patched"
+                text "up."
+                text "This"
+                text "can"
+                text "happen"
+                text "if"
+                text "a"
+                text "SSR-ed"
+                text "Client"
+                text "Component"
+                text "used:"
+            container
+              container
+                paragraph
+                  text "- A server/client branch `if (typeof window !== 'undefined')`. - Variable input such as `Date.now()` or `Math.random()` which changes each time it's called. - Date formatting in a user's locale which ..."
+                paragraph
+                  text "See"
+                  text "more"
+                  text "info"
+                  text "here:"
+                  anchor [ref=154, url=https://nextjs.org/docs/messages/react-hydration-error]
+                    text "https://nextjs.org/docs/messages/react-hydration-error"
+              container
+                button "complete Component Stack" [ref=155, loc=css:button[aria-label="complete Component Stack"]]
+                  svg_root
+                container
+                  text "..."
+                  text "<HotReload assetPrefix="" globalError={[...]}>"
+                  text "<AppDevOverlayErrorBoundary globalError={[...]}>"
+                  text "<ReplaySsrOnlyErrors>"
+                  text "<DevRootHTTPAccessFallbackBoundary>"
+                  text "<HTTPAccessFallbackBoundary notFound={<NotAllowedRootHTTPFallbackError>}>"
+                  text "<HTTPAccessFallbackErrorBoundary pathname="/preview" notFound={<NotAllowedRootHTTPFallbackError>} ...>"
+                  text "<RedirectBoundary>"
+                  text "<RedirectErrorBoundary router={{...}}>"
+                  text "<Head>"
+                  text "<__next_root_layout_boundary__>"
+                  text "<SegmentViewNode type="layout" pagePath="layout.tsx">"
+                  text "<SegmentTrieNode>"
+                  text "<link>"
+                  text "<RootLayout>"
+                  text "<html"
+                  text "lang="en""
+                  container
+                    text "-"
+                    text "className="trancy-zh-CN""
+                  text ">"
+                  text "..."
+              container
+                paragraph
+                  svg_root
+                  container
+                    text "app/layout.tsx (15:10)"
+                    text "@"
+                    text "RootLayout"
+                  button "Open in editor" [ref=156, loc=css:button[aria-label="Open in editor"]]
+                    svg_root
+                container
+                  text "13 |"
+                  text "14 | export default function RootLayout({ children }: { children: ReactNode }) {"
+                  text "> 15 | return <html lang="en"><body><LocalizationProvider>{children}</LocalizationProvider></body></html>;"
+                  text "| ^"
+                  text "16 | }"
+                  text "17 |"
+              paragraph
+                text "Call Stack"
+                text "18"
+              button [ref=157]
+                text "Show 16 ignore-listed frame(s)"
+                svg_root
+              text "html"
+              text "<anonymous>"
+              text "RootLayout"
+              button "Open RootLayout in editor" [ref=158, loc=css:button[aria-label="Open RootLayout in editor"]]
+                svg_root
+              text "app/layout.tsx (15:10)"
+          container
+            text "1"
+            text "2"
+        region "Error feedback"
+          paragraph
+            anchor [ref=159, loc=href:https://nextjs.org/telemetry#error-feedback, url=https://nextjs.org/telemetry#error-feedback]
+              text "Was this helpful?"
+          button "Mark as helpful" [ref=160, loc=css:button[aria-label="Mark as helpful"]]
+            svg_root
+          button "Mark as not helpful" [ref=161, loc=css:button[aria-label="Mark as not helpful"]]
+            svg_root
+    container
+      button "Open Next.js Dev Tools" [ref=21, loc=css:button[aria-label="Open Next.js Dev Tools"]]
+        svg_root
+      container
+        button "Open issues overlay" [ref=22, loc=css:button[aria-label="Open issues overlay"]]
+          container
+            text "0"
+            text "1"
+          text "Issue"
+        button "Collapse issues badge" [ref=23, loc=css:button[aria-label="Collapse issues badge"]]
+          svg_root
+  alert

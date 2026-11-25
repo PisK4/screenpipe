@@ -1,0 +1,215 @@
+$ bun x vitest run --config vitest.config.ts components/workflows/workflow-shell-contract.test.tsx components/workflows/workflow-detail-contract.test.tsx components/workflows/workflow-loading.test.tsx components/workflows/context-navigation.test.tsx components/workflows/workspace-width.test.tsx components/workflows/workflow-feedback.test.tsx components/workflows/workflow-questions.test.tsx components/workflows/workflow-chat-launcher.test.tsx components/workflows/integrated-workflows.test.tsx components/workflows/workflow-usage.test.tsx components/workflows/captured-moment.test.tsx lib/workflows/library.test.tsx lib/workflows/local-editor-parity.test.tsx lib/workflows/guide.test.tsx lib/workflows/context.test.ts
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+ RUN  v1.6.1 /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri
+
+ ✓ components/workflows/workspace-width.test.tsx  (3 tests) 68ms
+ ✓ components/workflows/captured-moment.test.tsx  (11 tests) 123ms
+ ✓ components/workflows/workflow-questions.test.tsx  (8 tests) 500ms
+ ✓ lib/workflows/context.test.ts  (4 tests) 7ms
+ ✓ components/workflows/workflow-shell-contract.test.tsx  (6 tests) 260ms
+ ✓ components/workflows/workflow-chat-launcher.test.tsx  (3 tests) 297ms
+stderr | lib/workflows/library.test.tsx > keeps Library accessible when the workflow backend cannot load
+[workflows] Loading unavailable { phase: 'runtime', transient: false, status: undefined }
+
+ ✓ lib/workflows/local-editor-parity.test.tsx  (11 tests) 678ms
+ ✓ components/workflows/workflow-usage.test.tsx  (2 tests) 505ms
+ ✓ components/workflows/workflow-detail-contract.test.tsx  (5 tests) 726ms
+stderr | components/workflows/workflow-loading.test.tsx > workflow catalog loading > offers retry instead of a temporary read-only document after a cached detail fails to load
+[workflows] Loading unavailable { phase: 'catalog', transient: false, status: 403 }
+
+stderr | components/workflows/workflow-loading.test.tsx > workflow catalog loading > recovers from a temporary backend restart without showing an error
+[workflows] Loading unavailable { phase: 'catalog', transient: true, status: undefined }
+
+stderr | components/workflows/workflow-loading.test.tsx > workflow catalog loading > offers read-only retry after failure and shows onboarding only after confirmed empty success
+[workflows] Loading unavailable { phase: 'catalog', transient: false, status: 503 }
+
+stderr | components/workflows/workflow-loading.test.tsx > workflow catalog loading > keeps previously loaded cards visible after a failed refresh
+[workflows] Loading unavailable { phase: 'catalog', transient: false, status: 403 }
+
+stderr | components/workflows/workflow-loading.test.tsx > workflow catalog loading > allows retry when runtime preparation itself fails
+[workflows] Loading unavailable { phase: 'runtime', transient: false, status: undefined }
+
+stderr | components/workflows/workflow-loading.test.tsx > workflow catalog loading > does not show onboarding from an old empty cache while the current read fails
+[workflows] Loading unavailable { phase: 'catalog', transient: false, status: 403 }
+
+stderr | components/workflows/context-navigation.test.tsx > does not cancel when the Workflows surface is hidden or the browser loses focus
+Warning: An update to WorkflowsApp inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at WorkflowsApp (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/node_modules/@screenpipe/workflows-ui/src/workflows-app.tsx:628:25)
+    at a (file:///Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/node_modules/@generaltranslation/react-core/dist/context/InternalGTProvider.mjs:1:166)
+    at BrowserGTProvider (file:///Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/node_modules/gt-react/dist/index.client.mjs:508:9)
+    at wrapper (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/vitest.setup.ts:7:38)
+Warning: An update to WorkflowsApp inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at WorkflowsApp (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/node_modules/@screenpipe/workflows-ui/src/workflows-app.tsx:628:25)
+    at a (file:///Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/node_modules/@generaltranslation/react-core/dist/context/InternalGTProvider.mjs:1:166)
+    at BrowserGTProvider (file:///Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/node_modules/gt-react/dist/index.client.mjs:508:9)
+    at wrapper (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/vitest.setup.ts:7:38)
+Warning: An update to WorkflowsApp inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at WorkflowsApp (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/node_modules/@screenpipe/workflows-ui/src/workflows-app.tsx:628:25)
+    at a (file:///Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/node_modules/@generaltranslation/react-core/dist/context/InternalGTProvider.mjs:1:166)
+    at BrowserGTProvider (file:///Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/node_modules/gt-react/dist/index.client.mjs:508:9)
+    at wrapper (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/vitest.setup.ts:7:38)
+Warning: An update to WorkflowsApp inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at WorkflowsApp (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/node_modules/@screenpipe/workflows-ui/src/workflows-app.tsx:628:25)
+    at a (file:///Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/node_modules/@generaltranslation/react-core/dist/context/InternalGTProvider.mjs:1:166)
+    at BrowserGTProvider (file:///Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/node_modules/gt-react/dist/index.client.mjs:508:9)
+    at wrapper (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/vitest.setup.ts:7:38)
+Warning: An update to WorkflowsApp inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at WorkflowsApp (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/node_modules/@screenpipe/workflows-ui/src/workflows-app.tsx:628:25)
+    at a (file:///Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/node_modules/@generaltranslation/react-core/dist/context/InternalGTProvider.mjs:1:166)
+    at BrowserGTProvider (file:///Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/node_modules/gt-react/dist/index.client.mjs:508:9)
+    at wrapper (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/vitest.setup.ts:7:38)
+Warning: An update to WorkflowsApp inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at WorkflowsApp (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/node_modules/@screenpipe/workflows-ui/src/workflows-app.tsx:628:25)
+    at a (file:///Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/node_modules/@generaltranslation/react-core/dist/context/InternalGTProvider.mjs:1:166)
+    at BrowserGTProvider (file:///Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/node_modules/gt-react/dist/index.client.mjs:508:9)
+    at wrapper (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/vitest.setup.ts:7:38)
+
+stderr | components/workflows/workflow-loading.test.tsx > workflow catalog loading > cancels scheduled retries when the view unmounts
+[workflows] Loading unavailable { phase: 'catalog', transient: true, status: undefined }
+
+stderr | components/workflows/workflow-loading.test.tsx > workflow catalog loading > survives a cold startup beyond the old retry window
+[workflows] Loading unavailable { phase: 'catalog', transient: true, status: undefined }
+
+stderr | components/workflows/workflow-loading.test.tsx > workflow catalog loading > retries runtime connection failures too
+[workflows] Loading unavailable { phase: 'runtime', transient: true, status: undefined }
+
+stderr | components/workflows/workflow-feedback.test.tsx > workflow feedback conversation > starts only once when feedback is opened before saved chats finish loading
+Warning: An update to WorkflowAssistant inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at WorkflowAssistant (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/node_modules/@screenpipe/workflows-ui/src/workflow-assistant.tsx:19:30)
+    at a (file:///Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/node_modules/@generaltranslation/react-core/dist/context/InternalGTProvider.mjs:1:166)
+    at BrowserGTProvider (file:///Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/node_modules/gt-react/dist/index.client.mjs:508:9)
+    at wrapper (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/vitest.setup.ts:7:38)
+
+stderr | components/workflows/workflow-loading.test.tsx > workflow catalog loading > keeps cached cards through reconnect and cancels backoff on manual retry
+[workflows] Loading unavailable { phase: 'catalog', transient: true, status: undefined }
+
+ ✓ components/workflows/workflow-feedback.test.tsx  (8 tests) 1286ms
+stderr | components/workflows/workflow-loading.test.tsx > workflow catalog loading > pauses retries while inactive and resumes when Workflows opens
+[workflows] Loading unavailable { phase: 'catalog', transient: true, status: undefined }
+
+ ✓ components/workflows/context-navigation.test.tsx  (6 tests) 1449ms
+stderr | lib/workflows/guide.test.tsx > SOP assistant > applies a chat edit to the SOP and saves it
+Warning: An update to WorkflowAssistant inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at WorkflowAssistant (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/node_modules/@screenpipe/workflows-ui/src/workflow-assistant.tsx:19:30)
+    at GuideChat (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/lib/workflows/guide.test.tsx:25:22)
+    at a (file:///Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/node_modules/@generaltranslation/react-core/dist/context/InternalGTProvider.mjs:1:166)
+    at BrowserGTProvider (file:///Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/node_modules/gt-react/dist/index.client.mjs:508:9)
+    at wrapper (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/vitest.setup.ts:7:38)
+
+ ✓ lib/workflows/guide.test.tsx  (21 tests) 1573ms
+stderr | components/workflows/workflow-loading.test.tsx > routes obsolete overview links to Home
+[workflows] Loading unavailable { phase: 'catalog', transient: false, status: undefined }
+
+stderr | components/workflows/workflow-loading.test.tsx > routes obsolete time links to Home
+[workflows] Loading unavailable { phase: 'catalog', transient: false, status: undefined }
+
+stderr | components/workflows/workflow-loading.test.tsx > routes obsolete bottlenecks links to Home
+[workflows] Loading unavailable { phase: 'catalog', transient: false, status: undefined }
+
+stderr | components/workflows/workflow-loading.test.tsx > routes obsolete evidence links to Home
+[workflows] Loading unavailable { phase: 'catalog', transient: false, status: undefined }
+
+stderr | components/workflows/workflow-loading.test.tsx > routes obsolete privacy links to Home
+[workflows] Loading unavailable { phase: 'catalog', transient: false, status: undefined }
+
+stderr | lib/workflows/library.test.tsx > shares saved recipe edits rather than its source workflow
+Warning: An update to WorkflowGuide inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at WorkflowGuide (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/packages/workflows-ui/src/workflow-guide.tsx:37:3)
+    at WorkflowLibrary (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/packages/workflows-ui/src/workflow-library.tsx:61:28)
+    at a (file:///Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/node_modules/@generaltranslation/react-core/dist/context/InternalGTProvider.mjs:1:166)
+    at BrowserGTProvider (file:///Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/node_modules/gt-react/dist/index.client.mjs:508:9)
+    at wrapper (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/vitest.setup.ts:7:38)
+
+ ✓ lib/workflows/library.test.tsx  (12 tests) 2265ms
+ ✓ components/workflows/integrated-workflows.test.tsx  (7 tests) 1748ms
+ ✓ components/workflows/workflow-loading.test.tsx  (32 tests) 2508ms
+
+ Test Files  15 passed (15)
+      Tests  139 passed (139)
+   Start at  18:24:42
+   Duration  4.91s (transform 3.03s, setup 2.21s, collect 17.28s, tests 13.99s, environment 7.26s, prepare 1.35s)
+
+
+[exited with code 0]
