@@ -3,7 +3,7 @@
 
 # 全仓职责重构总控
 
-最近核对：2026-11-25。**整轮进行中；240个是候选不是待拆文件。041本地验收通过但未集成；040仍blocked。**
+最近核对：2026-11-25。**整轮进行中；240个是候选不是待拆文件。040、041本地验收通过但均未集成；042/F01测试工具切片已通过但未集成。**
 
 ## 事实与授权
 
@@ -53,9 +53,9 @@
 | 040-workflow-ui-responsibilities | R16 | `feature/workflow-ui-responsibilities` / `.claude/worktrees/feature+workflow-ui-responsibilities` | reviewed；当前实现/caller/合同已重核 | implemented，T001–003各自提交 | **blocked，T004未完成** | not-integrated |
 | 041-mcp-client-responsibilities | R15 | `feature/mcp-client-responsibilities` / `.claude/worktrees/feature+mcp-client-responsibilities` | reviewed；当前完整实现与caller重核 | implemented，T001–003逐项提交 | **passed，本地合成验收** | not-integrated |
 
-040 从 `e7203685b6f933116be7a5f9f825b653c775f163` 创建；产品HEAD为 `35e4c013ac92f9ae76577b86e18db4264eaf1676`，验收阻塞检查点为 `8217f9b0f145b4531078eefe5179f1b5dd48cdc3`。shell/detail/profile真实Implementation已移动，旧导出、同一context/导航表、controller/React位置/错误/资源逐字保留；B07不修。T001=`29f29292565f2944a04ab31255cc17ca684fdfec`、T002=`4c654c28949cfb6fdf79031b25498a3e8bfce8b6`、T003=`35e4c013ac92f9ae76577b86e18db4264eaf1676`。
+040 从 `e7203685b6f933116be7a5f9f825b653c775f163` 创建；产品HEAD为 `35e4c013ac92f9ae76577b86e18db4264eaf1676`，最终验收提交为 `5a38e9c2b350b271f7356bcea108903e80b27fb1`。shell/detail/profile真实Implementation已移动，旧导出、同一context/导航表、controller/React位置/错误/资源逐字保留；B07不修。T001=`29f29292565f2944a04ab31255cc17ca684fdfec`、T002=`4c654c28949cfb6fdf79031b25498a3e8bfce8b6`、T003=`35e4c013ac92f9ae76577b86e18db4264eaf1676`。
 
-最终15文件139条及两宿主type/build exit0，双宿主专项导航/草稿/窄屏/skill预览实际通过；但旧Web editor eval首个 `article/Open map` 定位失败，其后完整场景not-run，**不能用专项交互替代必需项**。T004未勾，整片不能称passed。详见上述feature分支的 `specs/040-workflow-ui-responsibilities/acceptance.md` 与evidence。独立后续 **F01** 登记在queue：更新或退役陈旧eval，恢复完整离线验收，再重跑040届时HEAD。不在040里修改产品迎合脚本，也不因阻塞停止其他独立项。
+最终15文件139条及两宿主type/build exit0，双宿主专项导航/草稿/窄屏/skill预览实际通过；此前旧Web editor eval首个 `article/Open map` 定位失败，其后完整场景not-run。042/F01已在独立fix worktree更新测试工具：同一工具对e720基线和040实际HEAD各运行22项editor检查，主/legacy/touch context的异常与网络审计均通过。040本地验收因此完成，但仍未集成；040 worktree自身的 `test:editor` 仍指向旧脚本，042工具正式进入040前不得删除或替换旧脚本。B07不修，详见上述feature分支的 acceptance 与042证据。
 
 041基线同为`e7203685b6f933116be7a5f9f825b653c775f163`；feature HEAD=`b2711599cfbbdcc69a6e2291426248e0395b7920`。T001=`fa47ddb35ea55dae39badd077ac3fe1272b238a3`（先证明CJS preload再跑缺key），T002=`6616d5688df39334e6327735c58d4846733ab92c`（完整client owner），T003=`b2711599cfbbdcc69a6e2291426248e0395b7920`（实际built CLI/HTTP/包验收）。19文件118条、typecheck/build/verify:pack和固定基线原块assert exit0；32工具顺序/3resources/错误envelope/并发ID/keyless memo实测通过。只用合成temp HOME/key/loopback，未运行真实CLI认证、引擎、采集、模型或安装。详见该分支`specs/041-mcp-client-responsibilities/acceptance.md`；本地passed不是集成完成。
 
@@ -84,9 +84,10 @@ git diff --name-status -M c8f42f664c8faf112195da96a0ffc2f297475315 Master-2
 
 ### 下一步（压缩后直接从这里恢复）
 
-1. 保留040的T004 blocked与F01完整eval修复，不能勾完成或称整片passed；不为此阻断独立切片。
-2. 041已完成并记录三Task SHA/本地验收，保持not-integrated。下一主线处理F01：从最新Master-2独立fix worktree研究完整editor eval与现行fixture/Interface，按有界SDD修复测试工具，不改产品迎合脚本；之后才对040重验。
-3. 每Task立即本地提交，验收记录精确SHA/命令/退出；总控更新单独提交，不合Master-2。
-4. 四项DB与补齐证据后的R17/C094均为reviewed+keep，但运行验收仍not-run；不把静态结构结论当功能passed。继续其余G03–G08，未读内容如实留缺口。
+1. 040、041和042均为本地验收通过但未集成；不执行未经授权的merge/push/install。040仍保留旧 `test:editor` 直到042工具获得正式集成路径；未来UI变化需重跑042工具。
+2. 继续全仓主线：从R01–R20及C候选中挑选尚未reviewed的职责项，按职责群只读核对当前源码、caller、测试、Depth/Locality/deletion test；不能以历史blob或本地通过替代调查。
+3. C125 atomic UTF-8 writer先做只读owner/caller边界调查，再决定是否开独立有界SDD；不把行为线索夹进结构片。
+4. 每个新切片从当时最新本地Master-2独立worktree开始；逐Task立即本地提交；总控状态单独提交，不合Master-2。
+5. 四项DB与补齐证据后的R17/C094仍是reviewed+keep、acceptance not-run；不要把静态结构结论当功能passed。
 
-遗漏与剩余风险：240项大多数仍待职责调查；040实现已提交但必需完整eval失败；041本地passed但未集成。无集成授权，不得以本地提交代替Master-2交付。
+遗漏与剩余风险：240项大多数仍待职责调查；040、041、042本地通过但未集成；042 editor工具未接CI，未来UI变化需重跑；040 worktree原 `test:editor` 仍未替换。无集成授权，不得以本地提交代替Master-2交付。
