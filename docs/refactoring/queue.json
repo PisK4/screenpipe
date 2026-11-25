@@ -6532,15 +6532,16 @@
       },
       "investigation": {
         "status": "reviewed",
-        "responsibilities": "memory destination/render/marker与跨领域atomic UTF-8 writer",
-        "interface_callers_tests": "全文含tests；当前engine同步caller310–455/connect断开已读；通知/日历/skills/workflows writer定位",
+        "responsibilities": "memory renderer/destination/marker与跨领域atomic UTF-8 writer的职责分离；通用writer实际被App calendar/reminders、notifications、first-run、disk-pressure、workflow runtime、engine agent skills、connect cleanup及memory scheduler复用",
+        "interface_callers_tests": "external_sync.rs:489–563的write_atomic/write_atomic_full/read_text_if_present；完整writer测试889–1068含UTF-8错误、symlink+permissions、no-op、父目录、temp cleanup；非memory callers见atomic-writer-caller-inventory.md；engine atomic_file、starter_skills、avatar writer为不同合同",
         "evidence": [
-          "docs/refactoring/evidence/keep-and-core-review.md"
+          "docs/refactoring/evidence/keep-and-core-review.md（初始静态调查）",
+          "docs/refactoring/evidence/atomic-writer-caller-inventory.md（当前基线caller与合同补证）"
         ]
       },
       "decision": {
         "status": "refactor",
-        "reason": "通用writer被多个非memory领域真实复用，适合完整封装read/compare/symlink/permissions/temp/persist；memory格式仍保持"
+        "reason": "通用atomic UTF-8 writer通过memory路径服务多个非memory领域，形成真实跨域复用；只抽writer seam，renderer/destination/marker与各caller生命周期保持原owner"
       },
       "slice": {
         "spec": null,
@@ -6554,7 +6555,7 @@
       "acceptance": {
         "status": "not-run",
         "evidence": [
-          "docs/refactoring/evidence/keep-and-core-review.md（只有静态职责调查，无产品执行）"
+          "docs/refactoring/evidence/atomic-writer-caller-inventory.md（只读职责调查，无产品执行）"
         ]
       },
       "task_commits": [],
@@ -6563,10 +6564,11 @@
         "commit": null
       },
       "risks": [
-        "新owner归属core或fs待独立SDD；不得顺手启用fs::sync_all不同fallback",
-        "非memory caller需进一步读全；未运行跨平台I/O故障测试"
+        "抽片必须保留symlink跟随、permissions、UTF-8错误不覆盖、no-op、父目录创建、临时文件清理及io::Result<bool>旧导入合同",
+        "不得顺手启用screenpipe_fs::sync_all fallback、父目录sync、Windows重试或合并engine atomic_file/starter/avatar不同合同",
+        "新owner归属core或screenpipe-fs、跨平台故障与Tauri验收仍待独立SDD；未集成"
       ],
-      "next": "MCP之后候选独立SDD；保留旧导入，先定writer归属与离线故障合同"
+      "next": "从当前caller清单开独立SDD决定core新owner或screenpipe-fs归属；先设计兼容重导出和跨平台/权限/UTF-8故障验收，不在本调查直接改代码"
     },
     {
       "id": "C126",
