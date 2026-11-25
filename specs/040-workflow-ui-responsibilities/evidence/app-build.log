@@ -1,0 +1,116 @@
+$ bun scripts/gen-skill-content.js && bun scripts/pre_build.js
+[gen-skill-content] wrote apps/screenpipe-app-tauri/lib/generated/screenpipe-skills.ts from crates/screenpipe-core/assets/skills/*/SKILL.md
+cwd /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/src-tauri
+restoring native dependency from cache: ffmpeg-macos-aarch64-osxexperts-7
+restoring native dependency from cache: ffprobe-macos-aarch64-osxexperts-7.1
+restoring native dependency from cache: ffmpeg-macos-x86_64-osxexperts-8.0
+restoring native dependency from cache: ffprobe-macos-x86_64-osxexperts-7.1
+restoring native dependency from cache: mlx-metallib-macos-aarch64-v0.2.0
+mlx.metallib resource and runtime link ready at /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/.macos-sidecars
+FFMPEG and FFPROBE checks completed
+Moved and renamed ffmpeg binary for externalBin
+verifying macOS sidecars are self-contained...
+  ok: ffmpeg-aarch64-apple-darwin (arm64)
+  ok: ffmpeg-x86_64-apple-darwin (x86_64)
+  ok: ffprobe-aarch64-apple-darwin (arm64)
+  ok: ffprobe-x86_64-apple-darwin (x86_64)
+  ok: mlx.metallib-aarch64-apple-darwin (88 MB metallib)
+  ok: ui_monitor-aarch64-apple-darwin (arm64)
+  ok: ui_monitor-x86_64-apple-darwin (x86_64)
+running aarch64 sidecars in a brew-less sandbox...
+  ok: ffmpeg-aarch64-apple-darwin
+  ok: ffprobe-aarch64-apple-darwin
+Stripping extended attributes from binaries...
+Extended attributes stripped successfully
+
+Commands to build 🔨:
+bun install
+bun tauri build
+checking bun binary for tauri...
+restoring native dependency from cache: bun-macos-aarch64-apple-darwin-v1.3.10
+bun aarch64 binary ready at /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/src-tauri/bun-aarch64-apple-darwin
+restoring native dependency from cache: bun-macos-x86_64-apple-darwin-v1.3.10
+bun x64 binary ready at /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities/apps/screenpipe-app-tauri/src-tauri/bun-x86_64-apple-darwin
+$ bun scripts/build-frontend.js
+[build-frontend] SCREENPIPE_FORCE_FRONTEND_BUILD set — building unconditionally
+   ▲ Next.js 15.5.21
+
+   Creating an optimized production build ...
+
+warn - The class `duration-[250ms]` is ambiguous and matches multiple utilities.
+warn - If this is content and not a class, replace it with `duration-&lsqb;250ms&rsqb;` to silence this warning.
+ ⚠ Compiled with warnings in 26.4s
+
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+./node_modules/@screenpipe/workflows-ui/src/index.ts
+./app/dev/workflows-ux/page.tsx
+
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+./node_modules/@screenpipe/workflows-ui/src/index.ts
+./app/dev/workflows-ux/page.tsx
+
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+./node_modules/@screenpipe/workflows-ui/src/index.ts
+./app/dev/workflows-ux/page.tsx
+
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+./node_modules/@screenpipe/workflows-ui/src/index.ts
+./app/dev/workflows-ux/page.tsx
+
+   Skipping linting
+   Checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/19) ...
+   Generating static pages (4/19) 
+   Generating static pages (9/19) 
+   Generating static pages (14/19) 
+ ✓ Generating static pages (19/19)
+   Finalizing page optimization ...
+   Collecting build traces ...
+   Exporting (0/2) ...
+ ✓ Exporting (2/2)
+
+Route (app)                                 Size  First Load JS
+┌ ○ /                                      132 B         109 kB
+├ ○ /_not-found                            132 B         109 kB
+├ ○ /chat                                2.69 kB        1.37 MB
+├ ○ /dev/ui-controls                     9.62 kB         207 kB
+├ ○ /dev/workflows-ux                      27 kB         574 kB
+├ ○ /home                                 343 kB        1.85 MB
+├ ○ /notification-inbox                  5.39 kB         300 kB
+├ ○ /notification-panel                  10.5 kB         266 kB
+├ ○ /onboarding                          35.1 kB         711 kB
+├ ○ /overlay                             41.1 kB         544 kB
+├ ○ /permission-recovery                 5.45 kB         214 kB
+├ ○ /search                              4.19 kB         259 kB
+├ ○ /settings                             152 kB         503 kB
+├ ○ /shortcut-reminder                   13.7 kB         223 kB
+├ ○ /starred-sessions                    8.17 kB         172 kB
+└ ○ /viewer                                12 kB         292 kB
++ First Load JS shared by all             109 kB
+  ├ chunks/1255-1391eb09022ed6c0.js        46 kB
+  ├ chunks/4bd1b696-182b6b13bdad92e3.js  54.2 kB
+  └ other shared chunks (total)          8.75 kB
+
+
+○  (Static)  prerendered as static content
+
+[build-frontend] built (artifact cache disabled)
+
+[exited with code 0]
