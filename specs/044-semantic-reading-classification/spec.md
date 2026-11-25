@@ -2,7 +2,7 @@
 
 **Feature Branch**: `feature/semantic-reading-classification`
 **Created**: 2026-11-26
-**Status**: 规格质量通过，待计划与实际验收
+**Status**: T001/T002本地合成验收通过；待提交与实际集成回执
 **Input**: 接续039整轮行为保持重构；修正semantic catalog与专用阅读解析之间的分类知识反向依赖。
 
 ## Baseline & Scope

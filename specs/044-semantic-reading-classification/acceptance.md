@@ -6,7 +6,7 @@
 - 实际cwd：`screenpipe/.claude/worktrees/feature+semantic-reading-classification`；Git分支`feature/semantic-reading-classification`。未在原checkout实施。
 - 本机macOS arm64，stable rustc/cargo 1.98.0；不改1.94 pin，不联网补依赖。
 - 只用内存树/仓库合成fixture；无真实录制/凭据、采集/模型/外部业务或OS授权变更。
-- 当前：**T001 passed；T002未实施；整片未完成、未集成**。039整轮仍进行中，043原生blocked不变。
+- 当前：**T001/T002均passed；本片本地合成验收通过，待单独提交及实际集成回执**。039整轮仍进行中，043原生blocked不变。
 
 ## 前置规格与门禁
 
@@ -36,9 +36,43 @@ cargo test --offline --locked -p screenpipe-semantic --test builtin_catalog -- -
 
 产品blob核对：catalog=`63ef175c790aa08f38e1202c7cc67e67a1895301`，mod=`fcad27041d8990c7dc54fc9c256df1a16309007c`，web_content=`2123f85310ecfdaad59ddddcd7bf19c76d95361e`。`git status`只含新测试与本规格目录。限定Rust/Markdown/JSON staged diff check exit0；完整staged diff check exit2，仅raw日志第21行末尾空行，保留原始输出，不声称完整check通过。T001完成即单独提交，实际提交SHA由后续Task记录，不虚构自身SHA。
 
-## T002 — 分类归属与改后验收
+## T002 — 分类归属与改后验收（passed）
 
-未执行；不得用T001或此前043树33条通过代替改后验证。
+被测HEAD=`1f99a6e1ced6b56c10166270581265445930197c`（T001）；未提交产品diff精确为catalog常量新增及两引用、web_content原常量删除、mod一引用。T001测试内容不变，无其它产品文件变更；另新增本规格专项脚本和日志。
+
+2026-11-26本地02:35–02:37，从**本044 worktree根**实际执行：
+
+```sh
+python3 -I specs/044-semantic-reading-classification/evidence/verify-move.py
+PATH="$HOME/.rustup/toolchains/stable-aarch64-apple-darwin/bin:$PATH" \
+CARGO_NET_OFFLINE=true \
+CARGO_TARGET_DIR="$HOME/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target" \
+/usr/bin/sandbox-exec -p '(version 1) (allow default) (deny network-outbound)' \
+cargo test --offline --locked -p screenpipe-semantic \
+  --test builtin_catalog --test messaging_contract --test web_content \
+  --test parser_robustness --test family_parsers --test editor_family \
+  -- --test-threads=1
+```
+
+全部**exit0**：builtin_catalog **6**、editor_family **5**、family_parsers **30**、messaging_contract **4**、parser_robustness **3**、web_content **21**，合计**69 passed / 0 failed**。编译2.73s，robustness5.59s；其余耗时见raw日志。输出明确本044路径screenpipe-semantic重编译，target目录仅复用缓存；不能写作043改后验收。warning `block v0.1.6`保持，未因warning修改依赖。
+
+证据：
+
+- [t002-regression.log](evidence/t002-regression.log)，SHA256=`e9d9b6dea1e9e438f652fdf49e2a90e985bc3a4b3055c8d4cad644b4cbc73689`。
+- [t002-structure.log](evidence/t002-structure.log)，SHA256=`e8036e5372c5906eeec0ef8a3b7bcc64206442789e9ce5e73a1203a146932ac5`。
+- [verify-move.py](evidence/verify-move.py)：固定完整基线逐字比较三文件，只允许已声明的四值/顺序不变移动及三引用替换；catalog无web_content反向引用，源目录只有三个文件不同。通过精确`git add -f specs/044-semantic-reading-classification/evidence/verify-move.py`纳入，不改共享ignore。用标准库compile检查语法，不生成bytecode。
+
+### Connected-code复核与FR/SC结论
+
+- FR001/SC002：catalog现唯一拥有`READING_SURFACE_IDS`；mod注册及catalog两排除直接消费；web_content继续从catalog取profile，依赖方向单向。未新增Module/Interface/wrapper。
+- FR002/SC001：四目标值和顺序原样，新增测试完整manifest/三平台唯一candidate/capture-plan通过；已有60目标/27parser合同通过；注册其余原文逐字保持，不只看registry排序后结果。
+- FR003/场景1–2：原草稿/marker缺失/恶意origin/路径与family/editor回归通过，未增加family fallback。registry错误继续/Empty停止、validation预算、worker/DB/PII原文均未改。
+- FR004/场景3：web_content构造、parse、helper、catalog profiles/URL pattern及其它parser逐字保持；原有identity/time/多字节预算/robustness69项覆盖中的相关项通过。没有把两个actor/标题/源节点行为疑点夹带修复。
+- FR005/SC003：两Task串行，T001先提交；本Task全部门禁通过后立即提交；实际集成SHA须由Git后续核验，不能自造。
+
+主线程审阅diff及真实caller：catalog的FamilyParser/EditorFamilyParser消费、WebContentParser::new和parsers注册、registry/validation/后台worker均已沿connected-code核对；未发现本次三文件变更引入合同回归。保留既有四ID需与parser能力一致的维护代价，不宣称消除未来分类错误。
+
+Rust/Markdown/JSON/Python限定staged diff check exit0；完整staged diff check exit2，仅t002-regression.log第109行末尾空行，保留raw日志不清理。无产品格式化、manifest/lock/依赖/配置、公开导出或生成文件变化；无hooks需执行。
 
 ## 保留边界
 

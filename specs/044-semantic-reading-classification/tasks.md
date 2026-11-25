@@ -26,7 +26,7 @@ description: "044 专用阅读分类归属的两个有界Task"
 **Independent Test**: 六组窄回归全部实际通过；固定原文assert仅允许常量/三引用移动；范围无旁支产品变化。
 **Dependencies**: T001已提交。
 
-- [ ] T002 [US1] 将`crates/screenpipe-semantic/src/parsers/web_content.rs`原四ID常量移为`catalog.rs`的`pub(super) READING_SURFACE_IDS`，catalog两处family排除及`mod.rs`注册各改直接引用；值/顺序不变，构造/parse/manifest等其余原文保留。新增本规格`evidence/verify-move.py`固定SHA专项assert并运行；在044实际树跑plan六组合成回归及diff/状态检查，做connected-code review，更新`acceptance.md`、spec/plan/tasks阶段状态并保留raw日志/失败/warning/限制；通过后立即单独commit，不把总控账或其它行为修复混入。（FR001–005，SC001–003）
+- [X] T002 [US1] 将`crates/screenpipe-semantic/src/parsers/web_content.rs`原四ID常量移为`catalog.rs`的`pub(super) READING_SURFACE_IDS`，catalog两处family排除及`mod.rs`注册各改直接引用；值/顺序不变，构造/parse/manifest等其余原文保留。新增本规格`evidence/verify-move.py`固定SHA专项assert并运行；在044实际树跑plan六组合成回归及diff/状态检查，做connected-code review，更新`acceptance.md`、spec/plan/tasks阶段状态并保留raw日志/失败/warning/限制；通过后立即单独commit，不把总控账或其它行为修复混入。（FR001–005，SC001–003）
 
 ## Dependencies & Execution Order
 
@@ -44,4 +44,4 @@ T001 → 单独commit → T002 → 单独commit。共享规格、测试和产品
 
 ## Blocked & Remaining Work
 
-T001实际6/6通过；T002未实施，整片未完成。真实平台/capture/DB/PII链不在本片改动面，不因本片通过宣称它们通过。043原生blocked与其余候选不受本片影响。
+T001与T002全部必需本地合成门禁通过：基线catalog6项，改后六组69项与固定原文assert通过；T001已单独提交，T002随本记录提交。真实平台/capture/DB/PII链不在本片改动面，不因本片通过宣称它们通过。当前尚无集成回执；043原生blocked与其它候选不受本片影响。

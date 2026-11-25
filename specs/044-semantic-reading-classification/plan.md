@@ -8,6 +8,8 @@
 
 只移动既有四ID常量到catalog，改三个直接引用，不增加Module、wrapper、类型或配置。保持web_content构造函数通过catalog取URL profile；去掉catalog对具体parser的反向知识。先用现有公开Interface补characterization，再迁移真实知识，逐Task提交。
 
+**执行状态**：T001已独立提交；T002原文assert及六组69项合成测试实际通过，详见acceptance.md。以下为执行方法，不以计划替代通过证据。
+
 ## Technical Context
 
 - **模块与路径**：screenpipe-semantic，parsers/catalog.rs、web_content.rs、mod.rs；测试tests/builtin_catalog.rs。
