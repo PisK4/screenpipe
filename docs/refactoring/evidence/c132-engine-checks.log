@@ -1,0 +1,71 @@
+actual_cwd=/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification
+a1331d045786c303c4f43dbcf0a8fa6515ee6281
+   Compiling screenpipe-fs v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-fs)
+   Compiling screenpipe-resource v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-resource)
+   Compiling screenpipe-config v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-config)
+   Compiling screenpipe-vault v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-vault)
+   Compiling screenpipe-events v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-events)
+   Compiling screenpipe-semantic v0.1.0 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-semantic)
+   Compiling screenpipe-screen v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-screen)
+   Compiling cpal v0.15.3 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/vendor/cpal)
+   Compiling screenpipe-audio v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-audio)
+   Compiling screenpipe-sqlite-recovery v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-sqlite-recovery)
+   Compiling screenpipe-sqlite-coordinator v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-sqlite-coordinator)
+   Compiling screenpipe-engine v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-engine)
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[36525]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <AC0D75A8-23BF-301F-B7CE-3E5CC0C1BC06> /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/libLLVM.dylib' (no such file), '/Users/pis/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+          
+
+warning: `cpal` (build script) generated 1 warning
+   Compiling screenpipe-secrets v0.1.0 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-secrets)
+   Compiling screenpipe-core v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-core)
+   Compiling screenpipe-db v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-db)
+   Compiling screenpipe-connect v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-connect)
+   Compiling screenpipe-a11y v0.1.0 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-a11y)
+   Compiling screenpipe-redact v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-redact)
+warning: function `model_labels` is never used
+  --> crates/screenpipe-redact/src/adapters/mod.rs:47:4
+   |
+47 | fn model_labels(mut labels: Vec<String>) -> Vec<String> {
+   |    ^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `screenpipe-redact` (lib) generated 1 warning
+   Compiling screenpipe-capture v0.1.0 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-capture)
+warning: variable does not need to be mutable
+   --> crates/screenpipe-engine/src/pipes_api.rs:845:13
+    |
+845 |         let mut manager = PipeManager::new(pipes_dir.clone(), HashMap::new(), None, 3030);
+    |             ----^^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `screenpipe-engine` (lib test) generated 1 warning (run `cargo fix --lib -p screenpipe-engine --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 07s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running unittests src/lib.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/screenpipe_engine-912e16bfb0a84425)
+
+running 11 tests
+test activity_ledger::tests::audio_supports_recent_visual_task_without_copying_transcript ... ok
+test activity_ledger::tests::captured_labels_do_not_persist_url_credentials ... ok
+test activity_ledger::tests::long_evidence_gap_is_explicitly_unobserved ... ok
+test activity_ledger::tests::pointer_down_is_literal_and_ax_enrichment_is_not_an_action ... ok
+test activity_ledger::tests::reliable_window_title_beats_page_content_projection ... ok
+test activity_ledger::tests::resumed_work_reuses_task_across_multiple_intervals ... ok
+test routes::activity_ledger::tests::artifact_mode_returns_one_exact_anchor_per_app_or_site ... ok
+test routes::activity_ledger::tests::category_depth_collapses_adjacent_child_tasks ... ok
+test routes::activity_ledger::tests::restricted_activity_ledger_clamps_partial_ranges_and_empties_old_ranges ... ok
+test routes::activity_ledger::tests::restricted_projection_drops_evidence_before_the_accessible_range ... ok
+test routes::activity_ledger::tests::unrestricted_activity_ledger_preserves_paid_ranges ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 1695 filtered out; finished in 0.01s
+
+
+c132_engine_exit=0
