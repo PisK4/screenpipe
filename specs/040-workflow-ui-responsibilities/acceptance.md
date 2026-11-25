@@ -168,7 +168,7 @@ NEXT_TELEMETRY_DISABLED=1 bun run build
 - 被测040 HEAD：`8217f9b0f145b4531078eefe5179f1b5dd48cdc3`；其相对T003 `35e4c013ac92f9ae76577b86e18db4264eaf1676`仅有验收文档/证据变更，产品源码无差异。
 - 040 Web服务：`NEXT_TELEMETRY_DISABLED=1 bun run dev --hostname 127.0.0.1 --port 1432`；本片工具由042 worktree以`WORKFLOWS_PREVIEW_URL=http://127.0.0.1:1432/preview WORKFLOW_EDITOR_ARTIFACTS="$(mktemp -d /private/tmp/sdd042-final-ui040.XXXXXX)" node scripts/eval-workflow-editor.cjs`运行。
 - 最终工具SHA256：`eval-workflow-editor.cjs=1432795582a3a8e1bc9f42c46cc912d8ca5077cc80094935f533f2f9ce1d5841`；`editor-eval-isolation.cjs=d4924e56797805e3f24e974cacfa76c6221ca12b1553b37248ee328c8dd95080`。040源码与Web file:包副本`diff -qr`退出0。
-- **passed exit0**：22项editor检查全部通过，主/legacy/touch context均通过全context异常/网络审计；完整日志在042的[ t002-040-final.log](../../fix+workflow-editor-eval/specs/042-workflow-editor-eval/evidence/t002-040-final.log)。这证明040产品在F01完整editor项上的行为保持，不等于040整片自动完成。
+- **passed exit0**：22项editor检查全部通过，主/legacy/touch context均通过全context异常/网络审计；完整日志见042分支`ff262ad360b8d0c1f98565bf323438f9f79df93d`的`specs/042-workflow-editor-eval/evidence/t002-040-final.log`。这证明040产品在F01完整editor项上的行为保持，不等于040整片自动完成。
 
 
 ### 040原eval历史结果：修复前检查点
