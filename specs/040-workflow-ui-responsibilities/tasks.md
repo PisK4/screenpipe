@@ -50,4 +50,4 @@
 
 ## Blocked & Remaining Work
 
-T001–T003已完成；最终15文件139条、两宿主typecheck/build均exit0，双宿主专项合成交互已执行。T004 **blocked**：既有Web editor eval在首个基线已有的陈旧 `article/Open map` 定位器失败；后续完整editor场景not-run，不能用专项导航/草稿/窄屏/skill预览替代。构建警告、浏览器扩展导致的hydration提示及工具定位失败均见acceptance。未勾T004，不声称slice passed；保存阻塞检查点后继续独立非UI切片。B07不修；原生OS、真实数据/模型范围外且not-run，无集成授权。
+T001–T004已完成；最终15文件139条、两宿主typecheck/build均exit0，双宿主专项合成交互已执行。此前旧Web editor eval在陈旧 `article/Open map` 定位器失败的历史保留在acceptance；042/F01已用同一版修复工具对e720基线和040实际产品各完整运行22项editor检查，全部通过，解除T004的必需验收缺口。本片本地合成验收passed，仍未集成。040自身 `test:editor` 仍指向旧脚本，042正式集成前不改动；未来UI变化需重跑042工具。B07不修；原生OS、真实数据/模型范围外且not-run，无集成授权。
