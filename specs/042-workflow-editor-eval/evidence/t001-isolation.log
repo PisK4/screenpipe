@@ -1,0 +1,11 @@
+✔ 隔离只接受显式本地preview，拒绝真实引擎与外部地址 (0.805292ms)
+PASS two contexts; 6 HTTP + 6 WS blocked; forbidden target requests=0; page exception detected
+✔ 真实浏览器HTTP/WS跨源零请求，全部context受限且异常可检出 (1086.385667ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1285.5345
