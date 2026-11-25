@@ -6999,17 +6999,22 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "5766b3b5d149d2e16546012a3ada1e1f3c1b35f9",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "edeb2c01a961c247af9e27dcec6f53bf15d31ad8"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "DB观察元数据读取、单writer协调事务内尾段替换/upsert/watermark与查询；解释在engine、释放在privacy、投影在route，现有归属保持",
+        "interface_callers_tests": "主线程读完整本体/5测试、engine生成/路由、privacy release/view/schema和ImmediateTx；044干净a133树5DB+1撤销重启+11engine/route=17项合成通过",
+        "evidence": [
+          "docs/refactoring/evidence/c132-activity-ledger-review.md",
+          "docs/refactoring/evidence/c132-local-checks.log",
+          "docs/refactoring/evidence/c132-engine-checks.log"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "已有engine draft到DB事务的真实Interface，SQL/FK/撤销代际与读join局部归属；删除复杂度回流caller，未发现为1137行再拆的职责收益；保留宽draft与长SQL/大窗口预算代价"
       },
       "slice": {
         "spec": null,
@@ -7018,11 +7023,21 @@
         "dependencies": []
       },
       "implementation": "not-started",
-      "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "behavior_clues": [
+        "C132-B1",
+        "C132-B2",
+        "C132-B3",
+        "C132-B4",
+        "C132-B5"
+      ],
+      "invariants": "生产checked入口在写事务删除前比对revocation；共享writer permit/storage gate贯穿commit或rollback；保留prefix、user_locked、source deletion cascade与稳定key；metadata不复制AX/typed/transcript正文；受保护reader/PII合同不放松",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "docs/refactoring/evidence/c132-activity-ledger-review.md",
+          "c132-local-checks.log：5项DB与1项隐私编辑/撤销/重启temp合同exit0；c132-engine-checks.log：6生成+5route纯测试exit0，运行于044干净a133非主checkout",
+          "小数据17项不替代持续录制单writer优先/大窗口持锁/完整隐私链/崩溃断电目标平台验收"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -7030,9 +7045,11 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "public unchecked入口/全局unique key及父任务顺序是caller条件，当前生产走checked，不顺手改接口",
+        "大窗口fetch_all与逐条upsert/持锁未压测，未证明后台reconcile不影响已授权录制",
+        "privacy结构占位、source join及事务外ready/内revocation有明确边界；故障/混合存储/真实PII全链未验收"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "reviewed+keep；17项窄合成保留为证据，候选整体not-run；不改既有migration，继续其他pending与独立043阻塞"
     },
     {
       "id": "C133",

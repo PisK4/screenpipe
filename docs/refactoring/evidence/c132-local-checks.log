@@ -1,0 +1,138 @@
+actual_cwd=/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification
+a1331d045786c303c4f43dbcf0a8fa6515ee6281
+   Compiling crypto-common v0.1.7
+   Compiling hyper v1.9.0
+   Compiling rustls v0.23.40
+   Compiling tokio-stream v0.1.18
+   Compiling tower v0.5.3
+   Compiling concurrent-queue v2.5.0
+   Compiling inout v0.1.4
+   Compiling rav1e v0.8.1
+   Compiling ahash v0.8.12
+   Compiling screenpipe-resource v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-resource)
+   Compiling is-terminal v0.4.17
+   Compiling screenpipe-config v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-config)
+   Compiling criterion v0.5.1
+   Compiling digest v0.10.7
+   Compiling universal-hash v0.5.1
+   Compiling aead v0.5.2
+   Compiling cipher v0.4.4
+   Compiling parquet v59.3.0
+   Compiling event-listener v5.4.1
+   Compiling poly1305 v0.8.0
+   Compiling sha2 v0.10.9
+   Compiling chacha20 v0.9.1
+   Compiling screenpipe-events v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-events)
+   Compiling chacha20poly1305 v0.10.1
+   Compiling tower-http v0.6.10
+   Compiling sqlx-core v0.9.0
+   Compiling screenpipe-semantic v0.1.0 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-semantic)
+   Compiling hyper-util v0.1.20
+   Compiling axum v0.7.9
+   Compiling sqlx-sqlite v0.9.0
+   Compiling tokio-rustls v0.26.4
+   Compiling rustls-platform-verifier v0.7.0
+   Compiling ureq v3.3.0
+   Compiling hyper-rustls v0.27.9
+   Compiling sqlx v0.9.0
+   Compiling reqwest v0.13.3
+   Compiling screenpipe-sqlite-coordinator v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-sqlite-coordinator)
+   Compiling ffmpeg-sidecar v2.5.0 (https://github.com/nathanbabcock/ffmpeg-sidecar?rev=b0f48a514235d1278d860f4a0af66aa9d6e1618d#b0f48a51)
+   Compiling ravif v0.13.0
+   Compiling screenpipe-secrets v0.1.0 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-secrets)
+   Compiling oasgen-core v0.22.0
+   Compiling screenpipe-core v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-core)
+   Compiling oasgen v0.22.0
+   Compiling image v0.25.10
+   Compiling screenpipe-db v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-db)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 22.67s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running unittests src/lib.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/screenpipe_db-f1c35208cfc03b37)
+
+running 5 tests
+test db::activity_ledger::tests::activity_ledger_hot_ranges_seek_timestamp_indexes ... ok
+test db::activity_ledger::tests::deleting_the_last_source_removes_unsupported_interval ... ok
+test db::activity_ledger::tests::observation_query_combines_sampled_frames_ui_events_and_audio_metadata ... ok
+test db::activity_ledger::tests::reconcile_only_replaces_the_requested_trailing_range ... ok
+test db::activity_ledger::tests::reconcile_round_trips_hierarchy_actions_and_evidence ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 204 filtered out; finished in 0.41s
+
+
+c132_db_exit=0
+   Compiling futures-util v0.3.32
+   Compiling digest v0.10.7
+   Compiling hyper v1.9.0
+   Compiling regex-automata v0.4.18
+   Compiling tokio-stream v0.1.18
+   Compiling rustls v0.23.40
+   Compiling rustls-webpki v0.103.13
+   Compiling av-scenechange v0.14.1
+   Compiling cipher v0.4.4
+   Compiling flate2 v1.1.9
+   Compiling clap_builder v4.6.0
+   Compiling sysinfo v0.29.11
+   Compiling exr v1.74.0
+   Compiling event-listener-strategy v0.5.4
+   Compiling tokio-util v0.7.18
+   Compiling keccak v0.1.6
+   Compiling sha2 v0.10.9
+   Compiling hmac v0.12.1
+   Compiling async-lock v3.4.2
+   Compiling sha3 v0.10.9
+   Compiling chacha20 v0.9.1
+   Compiling png v0.18.1
+   Compiling tiff v0.11.3
+   Compiling chacha20poly1305 v0.10.1
+   Compiling screenpipe-config v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-config)
+   Compiling screenpipe-resource v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-resource)
+   Compiling rav1e v0.8.1
+   Compiling clap v4.6.1
+   Compiling futures-executor v0.3.32
+   Compiling tower v0.5.3
+   Compiling hyper-util v0.1.20
+   Compiling sqlx-core v0.9.0
+   Compiling axum-core v0.4.5
+   Compiling moka v0.12.15
+   Compiling futures v0.3.32
+   Compiling tower-http v0.6.10
+   Compiling regex v1.13.1
+   Compiling matchers v0.2.0
+   Compiling tracing-subscriber v0.3.23
+   Compiling screenpipe-semantic v0.1.0 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-semantic)
+   Compiling criterion v0.5.1
+   Compiling axum v0.7.9
+   Compiling tokio-rustls v0.26.4
+   Compiling rustls-platform-verifier v0.7.0
+   Compiling sqlx-sqlite v0.9.0
+   Compiling hyper-rustls v0.27.9
+   Compiling ravif v0.13.0
+   Compiling reqwest v0.13.3
+   Compiling image v0.25.10
+   Compiling sqlx v0.9.0
+   Compiling screenpipe-sqlite-coordinator v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-sqlite-coordinator)
+   Compiling oasgen-core v0.22.0
+   Compiling oasgen v0.22.0
+   Compiling screenpipe-secrets v0.1.0 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-secrets)
+   Compiling screenpipe-db v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-db)
+   Compiling screenpipe-redact v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification/crates/screenpipe-redact)
+warning: function `model_labels` is never used
+  --> crates/screenpipe-redact/src/adapters/mod.rs:47:4
+   |
+47 | fn model_labels(mut labels: Vec<String>) -> Vec<String> {
+   |    ^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `screenpipe-redact` (lib) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 19.41s
+     Running tests/privacy_release.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/privacy_release-95c08e332f22925e)
+
+running 1 test
+test activity_labels_keep_structure_and_revoke_on_edit_policy_and_restart ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 41 filtered out; finished in 0.16s
+
+
+c132_privacy_exit=0
