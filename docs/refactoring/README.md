@@ -3,7 +3,7 @@
 
 # 全仓职责重构总控
 
-最近核对：2026-11-26。**整轮进行中；240个是候选不是待拆文件。039研究及040、041、042已本地集成；044分类seam已验收合入，承接C210/C214两候选；043仍blocked。当前216 pending/0 investigating/24 reviewed。**
+最近核对：2026-11-26。**整轮进行中；240个是候选不是待拆文件。039研究及040、041、042已本地集成；044分类seam已验收合入，承接C210/C214两候选；043仍blocked。当前215 pending/0 investigating/25 reviewed。**
 
 首批主分支合并：`09be497d2cb41beea665017f0088b677ca5da096`。完整Git tree与已验收集成提交`d0adf7f9f5c3943da646839293c6db0cb6fe3f74`一致，合并后Master-2 clean。[实际集成验收](./integration-2026-11-26.md)记录139项App、118项MCP、22项editor、两宿主type/build及固定研究复验。运行位置是独立集成worktree，**不是主checkout运行验收**；主checkout的file:依赖副本未刷新，未来运行前需按需刷新，用户App没有因合并而安装更新。
 
@@ -68,6 +68,7 @@
 - [MCP切片调查](./evidence/mcp-slice-investigation.md)：R15已由041完成单实例client（发现/memo/headers/errors）；HTTP/catalog不合并、B06不修。缺key startup已先做可证明CJS执行/候选探测隔离，真实认证未运行。
 - [保持项与core调查](./evidence/keep-and-core-review.md)：R18/R19、C126/C124/C131/C091保留深owner；这是静态结构判断，不是功能运行passed。[补充报告](./evidence/semantic-electron-gap-supplement.md)已补齐R17两段函数体与C094解析递归上限，二者现为reviewed+keep：R17保持识别/身份/顺序/预算同owner；C094依赖当前serde_json默认128层解析限制，深fixture/文件大小资源风险仍未运行确认。C125已切至043，writer已抽至core `atomic_text`，memory owner与旧入口保留；core/engine/connect合成验收通过，原生sccache前置blocked，未集成。真实Windows/模型/keychain等全部not-run。
 - [DB writer/coordinator/config调查](./evidence/db-writer-coordinator-review.md)：R04/C215/C216/C112已reviewed+keep；事务/故障同owner、协调协议、两个相反resolve与85字段物理schema均不为行数拆分。源码blob仍与本轮基线相同；主线程复核关键持锁关系。所有cargo/failpoint/故障/真实录制验证not-run，未读verification/storage主体/App迁移等详见报告，不把keep当功能通过。B-G03-1..13均未确认。
+- [C127内置Pipe迁移](./evidence/c127-builtin-migrations-review.md)：reviewed+keep；唯一文本Interface隐藏历史锚点/hash/顺序，安装/翻译/tombstone/原子写由caller拥有。044干净a133树30+7合成/temp测试通过；既有workflow-discovery确追加allow/trigger，原子写非fsync，startup上层丢弃安装Result等线索保留，候选整体验收not-run。
 - [semantic六项复核与044](./evidence/semantic-six-review.md)：C209/C211/C212/C213保留深owner，候选整体acceptance仍not-run；C210/C214仅分类seam由044实施并本地合入`66e3ad351`。四ID/顺序及parser主体保持，原产品6项、改后六组69项、补充专用/messaging47项窄合成通过，运行位置/版本不同严格分开。DB确消费normalize_email/e164；person resolver未找到生产caller；manifest属性、公告fixture、native身份与source预算线索仅登记不修。
 - [R06 macOS截图隐私调查](./evidence/r06-screenshot-privacy-review.md)：主线程完整生产/34测试与caller复核后reviewed+keep；保留policy/scene/Draw/worker/cache深owner。043干净HEAD实跑34/34合成测试通过（[原始日志](./evidence/r06-local-checks.log)），screen crate及根manifest/lock/config共72文件与总控相同；候选整体验收仍not-run，真实CG/SCK/AX/consent/采集/PII/持久化未验收，C207不随本项关闭。
 - [C129 Pipe权限调查](./evidence/c129-pipe-permissions-review.md)：reviewed+keep，保留Rust解析/求值深module，token生命周期与请求投影不外移。现有core 25、engine背压6、search helper 2、TS扩展30项窄测通过；运行于043干净HEAD，权限相关12文件与总控/固定基线逐文件一致。候选整体验收仍not-run；Rust/TS默认allowlist为19/14条，差异、匹配与鉴权通路风险明确保留，不推导完整权限链安全。
@@ -88,9 +89,9 @@
 ### 下一步（压缩后直接从这里恢复）
 
 1. 039研究、040、041、042已在`Master-2@09be497d2`本地集成；首批实际检查见集成记录。不push/install/delete worktree。继续未来UI变化时重跑042工具；不要把合并当用户App已更新。
-2. R06及semantic六项已落账；四keep保留合成与整体not-run界限，C210/C214分类seam由044完成。接续216 pending，优先C127等非UI、非043原生阻塞独立职责，按完整Interface/caller/测试、Depth/Locality/deletion test取证；不以blob相同或文件行数决定拆分，不再等待已完成的旧调查Agent。
+2. R06、semantic六项和C127已落账；C127/四semantic keep保留合成与整体not-run界限，C210/C214分类seam由044完成。接续215 pending，优先C128 connection_triggers等非UI、非043原生阻塞独立职责，按完整Interface/caller/测试、Depth/Locality/deletion test取证；不以blob相同或文件行数决定拆分，不再等待已完成的旧调查Agent。
 3. R01已reviewed+keep，保留运行/恢复深owner；[证据](./evidence/r01-pipes-review.md)说明纯规则seam和未执行项。C125详情见活动表与043 acceptance，保留T002原生验收blocked；不把writer结构移动说成slice passed。
 4. 每个新切片从当时最新本地Master-2独立worktree开始；逐Task立即本地提交；总控状态单独提交，在授权内通过有界验收后本地no-ff集成。
 5. 四项DB与补齐证据后的R17/C094仍是reviewed+keep、acceptance not-run；不要把静态结构结论当功能passed。
 
-遗漏与剩余风险：240项中实际216 pending/0 investigating/24 reviewed；candidate维度4项通过并已集成（R15/R16/C210/C214），不是4个生产重构切片——C210/C214共用044；其余236项未标集成，keep不代表运行验收。043必需native仍blocked；042 editor工具未接CI。044合并后完整tree与被测提交一致，主checkout未另行运行/安装；本轮远未完成。
+遗漏与剩余风险：240项中实际215 pending/0 investigating/25 reviewed；candidate维度4项通过并已集成（R15/R16/C210/C214），不是4个生产重构切片——C210/C214共用044；其余236项未标集成，keep不代表运行验收。043必需native仍blocked；042 editor工具未接CI。044合并后完整tree与被测提交一致，主checkout未另行运行/安装；本轮远未完成。
