@@ -6910,17 +6910,21 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "036f2866869267043f02171454b89bbd3ce1e07b",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "84441254e2b86b8c1893fc911b2cf0f66d70d8e2"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "共享EvidenceCatalog/analysis归一、截图压实/quality/profile及App专用measured-time纯函数；evidence/timing/pipeline/workspace/model_choice已有内部owner",
+        "interface_callers_tests": "主线程完整根及五子文件/测试；App runtime与engine catalog消费不同，measured-time仅App；044干净a133树39lib+1媒体实际通过，App native/真实发布链未运行",
+        "evidence": [
+          "docs/refactoring/evidence/c130-workflows-core-review.md",
+          "docs/refactoring/evidence/c130-local-checks.log"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "共享来源归一规则不回流两宿主，已有真实内部seam；measured-time有单消费自然文件化seam但未见重复/状态外泄，先保留根宽Interface和导航代价，不以1814行强拆或把单caller当禁拆理由"
       },
       "slice": {
         "spec": null,
@@ -6929,11 +6933,21 @@
         "dependencies": []
       },
       "implementation": "not-started",
-      "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "behavior_clues": [
+        "C130-B1",
+        "C130-B2",
+        "C130-B3",
+        "C130-B4",
+        "C130-B5"
+      ],
+      "invariants": "MAX_WORKFLOWS30/sourceReads240/并发2/search limit100及超100拒绝；精确time/app/quote、原报错与evidenceVersion2→3、strong/good/limited保持；elapsed非active、截图只保capture身份；精确agent无托管fallback，pipeline仅loopback/pipe_token；状态归route持久owner",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "docs/refactoring/evidence/c130-workflows-core-review.md",
+          "docs/refactoring/evidence/c130-local-checks.log：044干净a133，39lib实际执行（复用产物）+1媒体（重新编译）exit0；仅合成/temp/loopback",
+          "未运行App analysis_quality/measured_time原生、engine catalog integration、真实Pi/录制/发布链，不由40项外推候选passed"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -6941,9 +6955,11 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "根public/JSON Interface宽且helper多；App-only measured-time自然seam保留，不判无拆分空间",
+        "measured舍入/截240/巨JSON递归/profile字段PII与预算未全面验收；quote验证非语义证明",
+        "App与engine caller策略不同，持久writer/真实Provider/授权/恢复链未验收，043blocked不变"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "reviewed+keep，40项窄合成与整体not-run分开；后续若实施measured-time私有文件化应独立SDD与本地纯core characterization，不以原生未跑项填passed；继续其余pending"
     },
     {
       "id": "C131",
