@@ -1,0 +1,146 @@
+C129 existing synthetic tests; no product startup.
+Date: 2026-11-25T15:59:52.942096+00:00
+cwd: /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer
+HEAD: 857b55397cfd755da30bb3e164c79350a02db99f
+Product differences from e720 remain the recorded 043 writer extraction; C129 and TS extension blobs are checked separately.
+PATH prefix: /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/bin
+CARGO_NET_OFFLINE=true
+ORT_LIB_PATH=/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4
+
+$ /usr/bin/sandbox-exec -p '(version 1) (allow default) (deny network-outbound)' cargo test --offline --locked -p screenpipe-core --lib pipes::permissions::
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.67s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running unittests src/lib.rs (target/debug/deps/screenpipe_core-91a4571935643861)
+
+running 25 tests
+test pipes::permissions::tests::app_deny_wins ... ok
+test pipes::permissions::tests::content_deny_wins ... ok
+test pipes::permissions::tests::no_permissions_allows_everything ... ok
+test pipes::permissions::tests::app_deny_only_allows_others ... ok
+test pipes::permissions::tests::app_allow_restricts ... ok
+test pipes::permissions::tests::content_allow_restricts ... ok
+test pipes::permissions::tests::from_config_no_permissions ... ok
+test pipes::permissions::tests::from_config_reader_preset ... ok
+test pipes::permissions::tests::parse_app_rule_single ... ok
+test pipes::permissions::tests::parse_content_rule_multi ... ok
+test pipes::permissions::tests::parse_app_rule_multi ... ok
+test pipes::permissions::tests::parse_window_rule ... ok
+test pipes::permissions::tests::time_range_midnight_wrap ... ok
+test pipes::permissions::tests::time_range_normal ... ok
+test pipes::permissions::tests::reader_preset_allows_reads_blocks_mutations ... ok
+test pipes::permissions::tests::window_allow_restricts ... ok
+test pipes::permissions::tests::parse_bare_api_pattern ... ok
+test pipes::permissions::tests::bound_output_endpoints_survive_custom_allowlists_but_not_denies ... ok
+test pipes::permissions::tests::parse_invalid_returns_empty ... ok
+test pipes::permissions::tests::data_restriction_detection_excludes_api_only_rules ... ok
+test pipes::permissions::tests::parse_api_rule ... ok
+test pipes::permissions::tests::deny_wins_over_allow_endpoints ... ok
+test pipes::permissions::tests::window_deny_glob ... ok
+test pipes::permissions::tests::day_check ... ok
+test pipes::permissions::tests::from_config_with_unified_rules ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 689 filtered out; finished in 0.00s
+
+
+EXIT_CODE=0
+
+$ /usr/bin/sandbox-exec -p '(version 1) (allow default) (deny network-outbound)' cargo test --offline --locked -p screenpipe-engine --lib pipe_permissions_middleware::
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[72991]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <AC0D75A8-23BF-301F-B7CE-3E5CC0C1BC06> /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/libLLVM.dylib' (no such file), '/Users/pis/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+          
+
+warning: `cpal` (build script) generated 1 warning
+warning: function `model_labels` is never used
+  --> crates/screenpipe-redact/src/adapters/mod.rs:47:4
+   |
+47 | fn model_labels(mut labels: Vec<String>) -> Vec<String> {
+   |    ^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `screenpipe-redact` (lib) generated 1 warning
+warning: variable does not need to be mutable
+   --> crates/screenpipe-engine/src/pipes_api.rs:845:13
+    |
+845 |         let mut manager = PipeManager::new(pipes_dir.clone(), HashMap::new(), None, 3030);
+    |             ----^^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `screenpipe-engine` (lib test) generated 1 warning (run `cargo fix --lib -p screenpipe-engine --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.73s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running unittests src/lib.rs (target/debug/deps/screenpipe_engine-912e16bfb0a84425)
+
+running 6 tests
+test pipe_permissions_middleware::tests::publication_can_verify_several_sources_without_holding_a_query_permit ... ok
+test pipe_permissions_middleware::tests::owner_requests_still_bypass_pipe_query_backpressure ... ok
+test pipe_permissions_middleware::tests::ordinary_queries_keep_their_deadline_and_release_the_permit ... ok
+test pipe_permissions_middleware::tests::publication_has_a_bounded_deadline_without_reserving_database_capacity ... ok
+test pipe_permissions_middleware::tests::only_exact_workflow_mutation_routes_receive_the_publication_budget ... ok
+test pipe_permissions_middleware::tests::nested_source_reads_still_fail_fast_when_query_slots_are_busy ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 1700 filtered out; finished in 0.03s
+
+
+EXIT_CODE=0
+
+$ /usr/bin/sandbox-exec -p '(version 1) (allow default) (deny network-outbound)' cargo test --offline --locked -p screenpipe-engine --lib routes::search::tests::pipe_search_
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[72991]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <AC0D75A8-23BF-301F-B7CE-3E5CC0C1BC06> /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/libLLVM.dylib' (no such file), '/Users/pis/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+          
+
+warning: `cpal` (build script) generated 1 warning
+warning: function `model_labels` is never used
+  --> crates/screenpipe-redact/src/adapters/mod.rs:47:4
+   |
+47 | fn model_labels(mut labels: Vec<String>) -> Vec<String> {
+   |    ^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `screenpipe-redact` (lib) generated 1 warning
+warning: variable does not need to be mutable
+   --> crates/screenpipe-engine/src/pipes_api.rs:845:13
+    |
+845 |         let mut manager = PipeManager::new(pipes_dir.clone(), HashMap::new(), None, 3030);
+    |             ----^^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `screenpipe-engine` (lib test) generated 1 warning (run `cargo fix --lib -p screenpipe-engine --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.38s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running unittests src/lib.rs (target/debug/deps/screenpipe_engine-912e16bfb0a84425)
+
+running 2 tests
+test routes::search::tests::pipe_search_rejects_broad_and_denied_content_types ... ok
+test routes::search::tests::pipe_search_rejects_denied_app_filters_and_rows ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1704 filtered out; finished in 0.01s
+
+
+EXIT_CODE=0
+
+$ /usr/bin/sandbox-exec -p '(version 1) (allow default) (deny network-outbound)' bun test crates/screenpipe-core/assets/extensions/screenpipe-permissions.test.ts
+bun test v1.4.4 (38afee6c8)
+
+ 30 pass
+ 0 fail
+ 98 expect() calls
+Ran 30 tests across 1 file. [54.00ms]
+
+EXIT_CODE=0

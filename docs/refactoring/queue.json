@@ -6809,14 +6809,16 @@
         "drift": "unchanged"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "Rust权限规则解析、跨语言序列化模型与纯求值集中；token生命周期属于Pipe runtime，registry存储属于engine adapter，HTTP元数据/时区/响应过滤与Pi工具拦截分别留在caller",
+        "interface_callers_tests": "主线程全文permissions.rs生产/25测试，追踪pipes setup三条路径与cleanup、Pi、engine auth/middleware/search/workflow/starred/summary/output/feedback、App notify、TS模型/guard/hook与semantic eval；具体行号与未读范围见证据",
+        "evidence": [
+          "docs/refactoring/evidence/c129-pipe-permissions-review.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "同族解析/求值/serde合同为深module，registry trait保留core与engine seam；删除会把Rust规则知识散给多个caller，拆成公开matcher小文件不能消除TS影子副本漂移，保留并披露该代价"
       },
       "slice": {
         "spec": null,
@@ -6825,11 +6827,18 @@
         "dependencies": []
       },
       "implementation": "not-started",
-      "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "behavior_clues": [
+        "Rust/TS默认allowlist为19/14条且BOUND_OUTPUT例外不同；glob大小写/字节语义不同，不推导全链安全结论",
+        "Mon-Fri文档与逗号parse_days不一致；invalid time/unknown preset、缺app/window、privacy_filter/pipe_dir限制探测均为既有行为，未夹带修复",
+        "未知token、鉴权开关/豁免、聚合权限与extension安装时机仍需端到端复核，非已确认影响范围"
+      ],
+      "invariants": "保留serde字段/旧public路径、deny优先及bound-output例外、匹配/时间/缺元数据语义；token先注册后执行、各路径清理、背压permit/timeout和采集优先、privacy_filter强制均不变",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "docs/refactoring/evidence/c129-pipe-permissions-review.md（结构keep；非权限整体验收）",
+          "docs/refactoring/evidence/c129-local-checks.log（043干净HEAD 857b55397，权限相关12文件与总控/固定基线hash相等；禁网离线core规则25/25、engine背压6/6、search helper 2/2、TS扩展30/30均exit0；不替代端到端）"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -6837,9 +6846,10 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "Rust与TS模型/allowlist/matcher重复且已漂移；未证明全部请求形态的权限链安全",
+        "真实Pi/curl、token生命周期、HTTP鉴权/403、App caller原生、Windows/Linux和真实录制均not-run；窄测不关闭这些缺口"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "保持Rust规则owner；若处理既有两端差异/行为线索，单开有界切片并先补真实通路合同，不在职责调查中改变权限；继续核验已返回的R06与C209–C214报告"
     },
     {
       "id": "C130",
