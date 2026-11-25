@@ -1,0 +1,35 @@
+$ vitest run src/client.test.ts src/discovery-isolation.test.ts src/stdio-startup.test.ts src/stdio-lifecycle.test.ts src/api-base.test.ts src/request-context.test.ts src/qualified-value.test.ts src/activity-summary-tool.test.ts src/chat-search.test.ts src/workflow-tools.test.ts
+
+ RUN  v4.0.18 /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+mcp-client-responsibilities/packages/screenpipe-mcp
+
+ ✓ src/client.test.ts (23 tests) 14ms
+$ bun scripts/build.mjs
+dist/cli.js 733340 bytes
+dist/http-server.js 637203 bytes
+dist/index.js 683250 bytes
+stdout | src/stdio-startup.test.ts > stdio startup handshake > completes initialize with the API key present (fast env path)
+startup env-key path=present initialize=47ms discoveries=0
+
+stdout | src/stdio-startup.test.ts > stdio startup handshake > reports this tree's package version over the wire (SCR-352)
+startup env-key path=present initialize=44ms discoveries=0
+
+stdout | src/stdio-startup.test.ts > stdio startup handshake > completes initialize with the API key MISSING (discovery must not block attach)
+startup missing-key path=present initialize=44ms discoveries=1
+
+stdout | src/stdio-startup.test.ts > stdio startup handshake > completes initialize with no PATH (missing Node/npx launcher env)
+startup missing-key path=absent initialize=43ms discoveries=1
+
+ ✓ src/stdio-startup.test.ts (8 tests) 433ms
+ ✓ src/stdio-lifecycle.test.ts (1 test) 191ms
+ ✓ src/discovery-isolation.test.ts (1 test) 28ms
+ ✓ src/workflow-tools.test.ts (9 tests) 11ms
+ ✓ src/chat-search.test.ts (16 tests) 13ms
+ ✓ src/activity-summary-tool.test.ts (4 tests) 11ms
+ ✓ src/qualified-value.test.ts (16 tests) 2ms
+ ✓ src/request-context.test.ts (2 tests) 1ms
+ ✓ src/api-base.test.ts (3 tests) 1ms
+
+ Test Files  10 passed (10)
+      Tests  83 passed (83)
+   Start at  19:29:01
+   Duration  1.35s (transform 65ms, setup 0ms, import 127ms, tests 705ms, environment 0ms)

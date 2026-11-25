@@ -28,7 +28,7 @@
 **Independent Test**: factory合同+startup/caller回归+typecheck；原非客户端块逐字对照。
 **Dependencies**: T001 passed并已commit。
 
-- [ ] T002 [US2] 在 `packages/screenpipe-mcp/src/client.test.ts` 先写并运行factory合同红测，再由当前 `src/index.ts` 把完整发现/memo/errors/fetch/callAPI移至 `src/client.ts` 并直接接线，对应FR001–005、SC001/002/004；实跑quickstart T002组、typecheck和结构断言，将证据写 `acceptance.md` 后立即commit。
+- [x] T002 [US2] 在 `packages/screenpipe-mcp/src/client.test.ts` 先写并运行factory合同红测，再由当前 `src/index.ts` 把完整发现/memo/errors/fetch/callAPI移至 `src/client.ts` 并直接接线，对应FR001–005、SC001/002/004；实跑quickstart T002组、typecheck和结构断言，将证据写 `acceptance.md` 后立即commit。
 
 执行步骤：
 1. 新测试跨同factory Interface；同一createRequire builtin对象spy必须在调用前装好，完整恢复process.env/platform/execPath/fs/os/clock/fetch，测试中不运行真实CLI。
@@ -70,4 +70,4 @@ T001是最小安全验证交付，不是产品完成；完整片交付必须三�
 
 ## Blocked & Remaining Work
 
-T001 passed：隔离自检1条、基线5文件30条、typecheck/diff检查exit0；详见acceptance。T002/T003 not-run。040:T004与F01仍在独立总控，不是本片验收通过的推论。所有分支未集成。
+T001 passed：隔离自检1条、基线5文件30条。T002 passed：10文件83条、typecheck/原块/diff检查exit0；详见acceptance。T003 not-run。040:T004与F01仍在独立总控，不是本片验收通过的推论。所有分支未集成。
