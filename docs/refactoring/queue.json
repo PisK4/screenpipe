@@ -10904,17 +10904,21 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "95c22e46434647016f2709ce1dc954a4bc94c468",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "b4441966f207b19f77b257aa4ac741efa242bbae"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "macOS策略代际、持续prepared-frame选择、scene revalidation、遮黑/coverage/恢复、单flight worker与policy-scoped缓存同一深Module",
+        "interface_callers_tests": "主线程完整读取生产/34测试；screen core、engine event withholding、visual probe、stream Slot/SourceOwner、diagnostics/backoff；仅34项合成窄测通过",
+        "evidence": [
+          "docs/refactoring/evidence/r06-screenshot-privacy-review.md",
+          "docs/refactoring/evidence/r06-local-checks.log"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "Frame/preview小Interface隐藏policy/scene/时间/Draw/worker资源合同；已有sampling纯决策与CG adapter，抽通用cache或worker将扩大协议；deletion test复杂度回流多个caller，长prepare与全局状态阅读代价显式保留"
       },
       "slice": {
         "spec": null,
@@ -10926,10 +10930,13 @@
       "behavior_clues": [
         "B01"
       ],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "invariants": "错误withhold而非原图fallback；已授权display stream不被scene失败阻断；Arc policy身份/Slot失效、native时间、交错Draw且Restore限redacted、permit驻blocking worker、generation取消、monitor缓存驱逐与采样预算原样保留",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "docs/refactoring/evidence/r06-screenshot-privacy-review.md：结构keep不是隐私完整验收",
+          "docs/refactoring/evidence/r06-local-checks.log：043干净HEAD 857b55397cfd755da30bb3e164c79350a02db99f，34/34合成测试exit0；screen crate+根manifest/lock/config 72文件相同，不外推完整依赖/实机"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -10937,9 +10944,11 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "真实CG/SCK/AX/consent/多monitor/采集/PII与持久化未验收",
+        "_fresh与B01仅行为线索，未确认缺陷或改变合同",
+        "3154行含约1410行测试；长prepare与全局状态阅读代价保留，C207独立pending"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "结构reviewed+keep，不为行数拆分；继续C209–C214及其余pending，真实隐私链验证需独立授权/范围；不以窄合成通过关闭候选整体验收"
     },
     {
       "id": "C207",

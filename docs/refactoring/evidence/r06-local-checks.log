@@ -1,0 +1,181 @@
+   Compiling getrandom v0.2.17
+   Compiling tokio v1.53.1
+   Compiling futures-util v0.3.32
+   Compiling serde_json v1.0.149
+   Compiling half v2.7.1
+   Compiling num-integer v0.1.46
+   Compiling dispatch2 v0.3.1
+   Compiling regex-automata v0.4.18
+   Compiling sqlx-core v0.9.0
+   Compiling rustix v1.1.4
+   Compiling zstd-sys v2.1.0+zstd.1.5.7
+   Compiling sysinfo v0.29.11
+   Compiling ureq-proto v0.6.0
+   Compiling ahash v0.8.12
+   Compiling objc2-core-audio-types v0.3.2
+   Compiling cidre v0.16.1 (https://github.com/yury/cidre.git?rev=9c20f5ee5abaad4598843a33e13d6e48822d1f30#9c20f5ee)
+   Compiling cidre v0.16.1 (https://github.com/yury/cidre.git?rev=8d0f7307d201d75328ed82ea0d4ca7bb0a649716#8d0f7307)
+   Compiling sqlite-vec v0.1.9
+   Compiling rand_core v0.6.4
+   Compiling num-bigint v0.4.6
+   Compiling objc2-core-foundation v0.3.2
+   Compiling crypto-common v0.1.7
+   Compiling ring v0.17.14
+   Compiling digest v0.10.7
+   Compiling cipher v0.4.4
+   Compiling tiff v0.11.3
+   Compiling sha2 v0.10.9
+   Compiling exr v1.74.0
+   Compiling universal-hash v0.5.1
+   Compiling poly1305 v0.8.0
+   Compiling aead v0.5.2
+   Compiling tempfile v3.27.0
+   Compiling chacha20 v0.9.1
+   Compiling which v7.0.3
+   Compiling num-rational v0.4.2
+   Compiling chacha20poly1305 v0.10.1
+   Compiling salsa20 v0.10.2
+   Compiling av1-grain v0.2.5
+   Compiling av-scenechange v0.14.1
+   Compiling rustls-webpki v0.103.13
+   Compiling objc2-foundation v0.3.2
+   Compiling objc2-core-text v0.3.2
+   Compiling futures-executor v0.3.32
+   Compiling rustls v0.23.40
+   Compiling rav1e v0.8.1
+   Compiling futures v0.3.32
+   Compiling sqlx-sqlite v0.9.0
+   Compiling axum-core v0.4.5
+   Compiling blake2 v0.10.6
+   Compiling ciborium-ll v0.2.2
+   Compiling regex v1.13.1
+   Compiling password-hash v0.5.0
+   Compiling openapiv3-extended v6.0.1
+   Compiling rusqlite v0.39.0
+   Compiling tokio-util v0.7.18
+   Compiling hyper v1.9.0
+   Compiling tower v0.5.3
+   Compiling tokio-stream v0.1.18
+   Compiling sqlx-macros-core v0.9.0
+   Compiling screenpipe-resource v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/crates/screenpipe-resource)
+   Compiling tower-http v0.6.10
+   Compiling hyper-util v0.1.20
+   Compiling screenpipe-events v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/crates/screenpipe-events)
+   Compiling argon2 v0.5.3
+   Compiling tinytemplate v1.2.1
+   Compiling screenpipe-config v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/crates/screenpipe-config)
+   Compiling tokio-rustls v0.26.4
+   Compiling ravif v0.13.0
+   Compiling hyper-rustls v0.27.9
+   Compiling ureq v3.3.0
+   Compiling rustls-platform-verifier v0.7.0
+   Compiling reqwest v0.13.3
+   Compiling axum v0.7.9
+   Compiling image v0.25.10
+   Compiling ffmpeg-sidecar v2.5.0 (https://github.com/nathanbabcock/ffmpeg-sidecar?rev=b0f48a514235d1278d860f4a0af66aa9d6e1618d#b0f48a51)
+   Compiling ciborium v0.2.2
+   Compiling matchers v0.2.0
+   Compiling objc2-core-audio v0.3.2
+   Compiling screenpipe-core v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/crates/screenpipe-core)
+   Compiling objc2-media-toolbox v0.3.2
+   Compiling objc2-image-io v0.3.2
+   Compiling crypto_secretbox v0.1.1
+   Compiling oasgen-core v0.22.0
+   Compiling num-bigint v0.5.1
+   Compiling byteorder v1.5.0
+   Compiling lettre v0.11.23
+   Compiling zerocopy v0.7.35
+   Compiling oasgen v0.22.0
+   Compiling async-imap v0.11.3
+   Compiling objc2-metal v0.3.2
+   Compiling objc2-core-graphics v0.3.2
+   Compiling objc2-quartz-core v0.3.2
+   Compiling objc2-core-image v0.3.2
+   Compiling objc2-cloud-kit v0.3.2
+   Compiling objc2-core-data v0.3.2
+   Compiling objc2-map-kit v0.3.2
+   Compiling objc2-core-video v0.3.2
+   Compiling objc2-core-location v0.3.2
+   Compiling objc2-avf-audio v0.3.2
+   Compiling criterion v0.5.1
+   Compiling tracing-subscriber v0.3.23
+   Compiling objc2-app-kit v0.3.2
+   Compiling objc2-av-foundation v0.3.2
+   Compiling objc2-core-media v0.3.2
+   Compiling crypto_box v0.9.1
+   Compiling screenpipe-vault v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/crates/screenpipe-vault)
+   Compiling screenpipe-semantic v0.1.0 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/crates/screenpipe-semantic)
+   Compiling rusty-tesseract v1.1.10 (https://github.com/screenpipe/rusty-tesseract.git?rev=08346c1de08d122c7121425abc79081c30dbf778#08346c1d)
+   Compiling image-compare v0.4.2
+   Compiling sqlx-macros v0.9.0
+   Compiling zstd-safe v7.3.0
+   Compiling memory-stats v1.2.0
+   Compiling strsim v0.10.0
+   Compiling zstd v0.13.3
+   Compiling parquet v59.3.0
+   Compiling sck-rs v0.1.0 (https://github.com/screenpipe/sck-rs?rev=62d79abed212015eb9beaa03138002807f61f59a#62d79abe)
+   Compiling sqlx v0.9.0
+   Compiling screenpipe-sqlite-coordinator v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/crates/screenpipe-sqlite-coordinator)
+   Compiling screenpipe-secrets v0.1.0 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/crates/screenpipe-secrets)
+   Compiling screenpipe-db v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/crates/screenpipe-db)
+   Compiling objc2-event-kit v0.3.2
+   Compiling arboard v3.6.1
+   Compiling xcap v0.9.4
+   Compiling eventkit-rs v0.5.6 (https://github.com/screenpipe/eventkit-rs?rev=9dd52787c8435d734ed443e2d5641f45b0177cae#9dd52787)
+   Compiling screenpipe-a11y v0.1.0 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/crates/screenpipe-a11y)
+   Compiling screenpipe-connect v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/crates/screenpipe-connect)
+   Compiling screenpipe-screen v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/crates/screenpipe-screen)
+warning: variable does not need to be mutable
+    --> crates/screenpipe-screen/src/screenshot_privacy/macos.rs:1957:13
+     |
+1957 |         let mut scene = vec![wallpaper, private, incognito];
+     |             ----^^^^^
+     |             |
+     |             help: remove this `mut`
+     |
+     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `screenpipe-screen` (lib test) generated 1 warning (run `cargo fix --lib -p screenpipe-screen --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 47.42s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running unittests src/lib.rs (target/debug/deps/screenpipe_screen-f0434ccaa947c378)
+
+running 34 tests
+test screenshot_privacy::macos::tests::aborting_capture_cancels_native_work_during_reselection ... ok
+test screenshot_privacy::macos::tests::allowed_window_changes_do_not_withhold_screenshots ... ok
+test screenshot_privacy::macos::tests::backdrop_appearance_is_removed_before_composition_is_compared ... ok
+test screenshot_privacy::macos::tests::backdrop_removal_keeps_remaining_surfaces_in_their_original_order ... ok
+test screenshot_privacy::macos::tests::cached_frame_keeps_its_scene_and_timestamp_after_the_live_scene_changes ... ok
+test screenshot_privacy::macos::tests::completing_old_request_does_not_cancel_next_capture ... ok
+test screenshot_privacy::macos::tests::continuous_scene_changes_respect_existing_deadline_and_recover ... ok
+test screenshot_privacy::macos::tests::desktop_scene_never_blackens_the_whole_display ... ok
+test screenshot_privacy::macos::tests::dock_coverage_rejects_alpha_changes ... ok
+test screenshot_privacy::macos::tests::dock_title_changes_preserve_masks_but_coverage_and_verification_changes_reject ... ok
+test screenshot_privacy::macos::tests::empty_cache_waits_for_the_stream_and_event_cancellation_keeps_the_source ... ok
+test screenshot_privacy::macos::tests::eviction_is_scoped_to_the_monitor_whose_policy_changed ... ok
+test screenshot_privacy::macos::tests::excluded_window_changes_still_withhold_screenshots ... ok
+test screenshot_privacy::macos::tests::full_display_pixels_are_redacted_before_returning_an_excluded_background ... ok
+test screenshot_privacy::macos::tests::fullscreen_excluded_user_windows_survive_filtering_and_stay_black ... ok
+test screenshot_privacy::macos::tests::invisible_shell_chrome_is_dropped_before_sampling ... ok
+test screenshot_privacy::macos::tests::layer_cache_is_bounded_per_monitor ... ok
+test screenshot_privacy::macos::tests::new_surface_without_native_counterpart_is_treated_as_excluded ... ok
+test screenshot_privacy::macos::tests::ordinary_apps_cannot_impersonate_shell_surfaces ... ok
+test screenshot_privacy::macos::tests::policy_updates_retire_prepared_frames_and_reject_in_flight_old_policy ... ok
+test screenshot_privacy::macos::tests::privacy_failure_is_returned_and_does_not_poison_next_capture ... ok
+test screenshot_privacy::macos::tests::render_counters_account_for_composition_allocations ... ok
+test screenshot_privacy::macos::tests::repeated_scene_changes_stop_at_total_request_budget_and_recover ... ok
+test screenshot_privacy::macos::tests::retained_foreground_and_dock_alpha_render_over_the_owned_blackout_plan ... ok
+test screenshot_privacy::macos::tests::scene_change_reselects_until_a_privacy_valid_image_is_available ... ok
+test screenshot_privacy::macos::tests::scene_reselection_preserves_native_errors ... ok
+test screenshot_privacy::macos::tests::stable_capture_gets_a_turn_before_another_capture_retries ... ok
+test screenshot_privacy::macos::tests::stalled_completion_releases_slot_for_next_capture ... ok
+test screenshot_privacy::macos::tests::synchronous_native_stall_does_not_spawn_replacement_workers ... ok
+test screenshot_privacy::macos::tests::tiny_or_absent_overlaps_skip_native_restoration ... ok
+test screenshot_privacy::macos::tests::title_changes_preserve_screenshots_when_selection_is_unchanged ... ok
+test screenshot_privacy::macos::tests::title_policy_transitions_are_withheld_and_next_safe_scene_recovers ... ok
+test screenshot_privacy::macos::tests::title_revalidation_uses_original_verdict_and_current_incognito_state ... ok
+test screenshot_privacy::macos::tests::window_server_backdrops_are_not_privacy_exclusions ... ok
+
+test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 253 filtered out; finished in 6.58s
+
