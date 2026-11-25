@@ -1,6 +1,6 @@
 # 040 实际验收记录
 
-日期：2026-11-25。**整片进行中，T001/T002完成；T003–T004未完成，不得称slice passed。**
+日期：2026-11-25。**整片进行中，T001–T003完成；T004未完成，不得称slice passed。**
 
 ## 基线、环境与范围
 
@@ -93,9 +93,25 @@ bun run typecheck
 
 18:16:02，**passed** exit0，9文件114条，3.31s；typecheck exit0。覆盖skill保存禁关/失败draft/legacy receipt、preview不冒称安装、409刷新/次错误合同、correction trim/失败重试，及已有guide/反馈/草稿/loading/媒体/旧导出。既有React act警告保留。
 
+## T003：Context视图Implementation
+
+前置T002提交=`4c654c28949cfb6fdf79031b25498a3e8bfce8b6`。被测该SHA加本Task差异：新增profile-view.tsx、组合根仅移动及import；无其他产品变更。
+
+- workflows-app被测blob=`26eaf25e7918e2f424cd5dddd3f9ccbe158c52be`。
+- profile-view被测blob=`737399eb0f92e7aef0b61e6a21bb05775cad3e56`。
+- Python assert：formatCurrency/profile函数体与基线逐字相同（仅ProfileView声明增加内部export）；从WorkflowsApp起controller逐字相同，包括scope-keyed隐藏div与React位置。
+- 仓库根同T001的`cp -R`、`diff -qr`、`git diff --check`各exit0。
+
+```sh
+bun run test:vitest components/workflows/workflow-loading.test.tsx components/workflows/context-navigation.test.tsx components/workflows/workflow-usage.test.tsx lib/workflows/context.test.ts components/workflows/workflow-shell-contract.test.tsx
+bun run typecheck
+```
+
+18:19:02，**passed** exit0，5文件50条，3.00s；App typecheck exit0。隐藏/返回draft与fill、换scope/卸载取消、late fields、loading/usage/旧导出均保持。既有React act警告与预期合成错误日志不变。
+
 ## 未执行与剩余
 
-- T003 Context移动、T004双宿主最终type/build/浏览器/完整结构评审：**not-run**。
+- T004双宿主最终type/build/浏览器/完整结构评审：**not-run**。
 - B07仅登记，不改未消费props。
 - 当前JS拖动合同检查不证明真实OS窗口拖动；本片无原生改动，不做native运行。
 - 尚无集成授权，所有本地Task均不代表Master-2交付。整轮240项目标仍在推进。
