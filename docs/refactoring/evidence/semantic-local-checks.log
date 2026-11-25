@@ -1,0 +1,82 @@
+   Compiling regex-automata v0.4.18
+   Compiling tokio v1.53.1
+   Compiling futures-util v0.3.32
+   Compiling futures-executor v0.3.32
+   Compiling futures v0.3.32
+   Compiling regex v1.13.1
+   Compiling fancy-regex v0.17.0
+   Compiling bstr v1.12.1
+   Compiling screenpipe-semantic v0.1.0 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/crates/screenpipe-semantic)
+   Compiling tiktoken-rs v0.11.0
+   Compiling tokio-util v0.7.18
+   Compiling hyper v1.9.0
+   Compiling tower v0.5.3
+   Compiling tokio-rustls v0.26.4
+   Compiling screenpipe-resource v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/crates/screenpipe-resource)
+   Compiling tokio-stream v0.1.18
+   Compiling tower-http v0.6.10
+   Compiling screenpipe-events v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/crates/screenpipe-events)
+   Compiling hyper-util v0.1.20
+   Compiling hyper-rustls v0.27.9
+   Compiling reqwest v0.13.3
+   Compiling screenpipe-core v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/crates/screenpipe-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.47s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running tests/builtin_catalog.rs (target/debug/deps/builtin_catalog-9f3ef39c032a18a0)
+
+running 5 tests
+test catalog_exactly_matches_all_60_targets ... ok
+test every_profile_has_identity_family_and_bounded_registry_coverage ... ok
+test identity_alone_never_emits_semantics ... ok
+test web_variants_match_their_url_without_native_identity ... ok
+test windows_desktop_executables_select_a_parser ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/messaging_contract.rs (target/debug/deps/messaging_contract-949a09c8568514b5)
+
+running 4 tests
+test locale_time_fixture_matrix_is_deterministic ... ok
+test messaging_parser_versions_invalidate_stale_parse_runs ... ok
+test native_and_family_drift_fixtures_preserve_actor_time_and_body ... ok
+test time_status_names_are_stable_for_storage_metadata ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/parser_robustness.rs (target/debug/deps/parser_robustness-9bca59d8c219aeca)
+
+running 3 tests
+test degenerate_tree_shapes_stay_bounded ... ok
+test random_trees_never_panic_and_parse_deterministically ... ok
+test terminal_scrollback_truncates_instead_of_abstaining ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.56s
+
+     Running tests/web_content.rs (target/debug/deps/web_content-7c5939ed73914c77)
+
+running 21 tests
+test authored_content_reparented_under_controls_is_preserved ... ok
+test large_multibyte_discussions_respect_shared_budget_and_mark_truncation ... ok
+test missing_contracts_and_draft_only_pages_abstain_without_family_fallback ... ok
+test native_post_identity_survives_position_and_query_changes_but_not_different_threads ... ok
+test native_role_labels_and_section_edit_controls_are_not_authored_text ... ok
+test native_table_axes_do_not_duplicate_rows_or_erase_authored_repetition ... ok
+test preserves_fields_attribution_and_context_without_page_chrome_on_all_platforms ... ok
+test repeated_native_post_wrappers_do_not_repeat_messages ... ok
+test scrolled_threads_keep_visible_posts_without_inventing_titles_or_authors ... ok
+test synthetic_windows_github_partial_parent_preserves_child_link_and_budget ... ok
+test synthetic_windows_github_prefers_unclassified_body_and_structural_aggregate ... ok
+test synthetic_windows_hn_preserves_local_multifragment_body_only ... ok
+test synthetic_windows_hn_rejects_missing_local_identity_evidence ... ok
+test unsupported_origins_and_surfaces_never_route ... ok
+test webkit_flattened_comments_keep_local_authors_and_stable_ids ... ok
+test webkit_github_comment_requires_matching_end_and_excludes_timeline ... ok
+test webkit_gitlab_description_is_bounded_before_attributes_and_activity ... ok
+test webkit_wikipedia_body_excludes_sidebar_and_offwindow_content ... ok
+test windows_chromium_github_body_stays_inside_verified_post ... ok
+test windows_chromium_gitlab_creator_requires_by_label ... ok
+test windows_chromium_hn_requires_local_author_and_numeric_toggle ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
