@@ -20,7 +20,7 @@
 
 | 功能 | 文档 | 状态 | 何时读 |
 |---|---|---|---|
-| 智能体（Agent） | [agent.md](./agent.md) | partial | 涉及 system prompt、模型、命名、会话绑定、后台任务引用 |
+| 智能体（Agent） | [agent.md](./agent.md) | partial | 涉及 system prompt、模型、命名、会话绑定、后台任务引用、用户 Provider 初始化 |
 | Agent 自动化（Pipe） | [pipes.md](./pipes.md) | partial | 涉及定时/事件任务、触发时机、通知、新建任务、内置任务翻译 |
 
 ## 待补文档

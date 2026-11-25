@@ -9,7 +9,7 @@
 | 项 | 值 |
 |---|---|
 | 状态 | partial；Agent 身份、prompt、模型与对话绑定已实现，后台任务可通过 Pipe 引用 Agent；Agent 级的任务管理与调度尚未实现 |
-| 最近核对 | 2026-11-23 |
+| 最近核对 | 2026-11-25 |
 | 规格 | [023-agent-role-identity](../../specs/023-agent-role-identity/spec.md)、[024-agent-terminology](../../specs/024-agent-terminology/spec.md)、[025-agent-execution-visibility](../../specs/025-agent-execution-visibility/spec.md) |
 | 主要入口 | 设置 → 智能体（Agents）；左栏 → 智能体；Chat 的智能体选择器；任务侧 → Agent 自动化 |
 
@@ -123,6 +123,7 @@ artifacts:
 - **不做多 Agent 编排**：没有 Agent 之间互相派活、投票或汇总的编排层。
 - **没有 per-Agent 工具权限**：工具与权限由执行面决定——Chat 使用 Pi 默认工具面，Pipe 使用 `permissions` 规则，Workflow 使用代码白名单；ACP 后端可由适配器配置 `modeId` / `approvalMode`，但不是通用工具选择。
 - **凭据主要由 Connection 管理**：多个 Agent 可以共享同一个连接和模型；`AIAgent` 上仍保留部分 provider/apiKey 兼容字段。
+- **用户 Provider 不依赖官方 AI 通道**：桌面 Pi 与 pi-acp 初始化只生成用户 Provider 配置，不要求官方账号或官方网关；官方 hosted Provider 仍被拒绝。
 - **不是团队共享/市场**：没有 Agent 导入导出、团队共享或市场。
 - **升级说明**：024 的一次性升级会把旧聊天移出活动目录（`chats.pre-agent/`），并生成 `store.pre-agent.bin` 恢复点；这是升级行为，不是 Agent 的日常逻辑。
 
@@ -157,6 +158,7 @@ TZ=UTC bun run test:vitest components/settings/__tests__/agents-identity.test.ts
   components/rewind/agents-selector.test.tsx
 
 PATH="/opt/homebrew/opt/rustup/bin:$PATH" bun run test:tauri agent_avatars:: -- --nocapture
+PATH="/opt/homebrew/opt/rustup/bin:$PATH" bun run test:tauri ensure_pi_config_byok_succeeds_without_official_gateway -- --nocapture
 ```
 
 E2E 需要先构建 `--features e2e` 二进制；构建完成后立即跑 spec，避免被其他构建覆盖：
