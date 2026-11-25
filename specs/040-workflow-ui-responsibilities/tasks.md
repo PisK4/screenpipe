@@ -26,7 +26,7 @@
 **Independent Test**: 详情skill/409、guide/反馈、loading DOM身份；Context隐藏/返回草稿、scope卸载取消/late fields隔离。
 **Dependencies**: T002依赖T001的唯一shell context；T003依赖T002，三项均修改组合根，不并行。
 
-- [ ] T002 [US2] 在 `packages/workflows-ui/src/workflow-detail-view.tsx` 原样移入 readableSkillInstructions/WorkflowSkillDialog/WorkflowCorrection/WorkflowDetail，更新 `packages/workflows-ui/src/workflows-app.tsx` import/旧路径直接重导出；在 `apps/screenpipe-app-tauri/components/workflows/workflow-detail-contract.test.tsx` 补保存中禁止关闭、失败保留draft/legacy receipt及409回答合同；执行plan detail组与loading、旧导出/类型检查，记录 `specs/040-workflow-ui-responsibilities/acceptance.md` 后立即提交；FR-001/002/004/005、SC-001/002/004。
+- [x] T002 [US2] 在 `packages/workflows-ui/src/workflow-detail-view.tsx` 原样移入 readableSkillInstructions/WorkflowSkillDialog/WorkflowCorrection/WorkflowDetail，更新 `packages/workflows-ui/src/workflows-app.tsx` import/旧路径直接重导出；在 `apps/screenpipe-app-tauri/components/workflows/workflow-detail-contract.test.tsx` 补保存中禁止关闭、失败保留draft/legacy receipt及409回答合同；执行plan detail组与loading、旧导出/类型检查，记录 `specs/040-workflow-ui-responsibilities/acceptance.md` 后立即提交；FR-001/002/004/005、SC-001/002/004。
 - [ ] T003 [US2] 在 `packages/workflows-ui/src/profile-view.tsx` 原样移入 formatCurrency/EMPTY_PROFILE_KPI/ProfileView，仅内部export；`packages/workflows-ui/src/workflows-app.tsx` 原scope-keyed隐藏div和JSX位置不变；执行plan Context/controller组与类型检查，记录 `specs/040-workflow-ui-responsibilities/acceptance.md` 后立即提交；FR-002/004/005、SC-002/004。
 
 ## Phase 4: 收尾与交付
@@ -50,4 +50,4 @@
 
 ## Blocked & Remaining Work
 
-T001已完成，5文件51条改动后回归及App类型检查通过，证据见acceptance。T002–T004尚未完成；详情/Context移动、最终双宿主构建/浏览器仍not-run。无须用户决定的行为阻塞；工具/依赖异常如出现如实追加。B07独立登记，本片不修。原生OS、真实数据/模型不在本片验证范围，不宣称通过。
+T001/T002已完成；T001五文件51条、T002九文件114条改动后回归及App类型检查通过，证据见acceptance。T003–T004尚未完成；Context移动、最终双宿主构建/浏览器仍not-run。无须用户决定的行为阻塞；工具/依赖异常如出现如实追加。B07独立登记，本片不修。原生OS、真实数据/模型不在本片验证范围，不宣称通过。

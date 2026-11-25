@@ -1,6 +1,6 @@
 # 040 实际验收记录
 
-日期：2026-11-25。**整片进行中，T001完成；T002–T004未完成，不得称slice passed。**
+日期：2026-11-25。**整片进行中，T001/T002完成；T003–T004未完成，不得称slice passed。**
 
 ## 基线、环境与范围
 
@@ -72,9 +72,30 @@ bun run typecheck
 
 T001的提交即包含本记录的本地Task提交；SHA由`git log --grep='refactor(workflows): 内聚共享工作区shell实现'`查取，后续Task记录完整SHA。不在提交中伪写自身SHA。
 
+## T002：详情、skill与修正Implementation
+
+前置T001提交=`29f29292565f2944a04ab31255cc17ca684fdfec`。被测为该SHA加本Task差异：新增workflow-detail-view与detail-contract测试、组合根移除相应实现并直接重导出；无其他产品变化。
+
+| 路径 | 被测blob |
+|---|---|
+| packages/workflows-ui/src/workflows-app.tsx | `9fb91bc32b524dd4c7bdbb4ecd11658dd9322436` |
+| packages/workflows-ui/src/workflow-detail-view.tsx | `cf393255a2e1ceb02ce7e171cc465c3cb2e3cfc3` |
+| components/workflows/workflow-detail-contract.test.tsx | `087c0323a97bac5d3f70086e838cb1b6d20cab2e` |
+
+抽取前命令 `bun run test:vitest components/workflows/workflow-detail-contract.test.tsx`：初次failed exit1（4/5通过，fixture默认preview却断言local按钮）；显式fixture local模式后failed exit1（4/5通过，pre/隐藏textarea相同文本导致多匹配）；限定pre后18:15:30 passed exit0，5/5。均为新测试设置/selector修正，未改产品迎合测试。
+
+移动后仓库根执行同T001的`cp -R`、`diff -qr`、`git diff --check`，各exit0。Python assert核对：完整detail/skill/correction块与实施基线逐字相同，controller从WorkflowsApp起逐字相同。旧路径直接重导出；detail只从app-shell取context，不回导组合根。
+
+```sh
+bun run test:vitest components/workflows/workflow-detail-contract.test.tsx components/workflows/workflow-shell-contract.test.tsx components/workflows/captured-moment.test.tsx components/workflows/workflow-questions.test.tsx components/workflows/workflow-feedback.test.tsx components/workflows/workflow-loading.test.tsx lib/workflows/guide.test.tsx lib/workflows/library.test.tsx lib/workflows/local-editor-parity.test.tsx
+bun run typecheck
+```
+
+18:16:02，**passed** exit0，9文件114条，3.31s；typecheck exit0。覆盖skill保存禁关/失败draft/legacy receipt、preview不冒称安装、409刷新/次错误合同、correction trim/失败重试，及已有guide/反馈/草稿/loading/媒体/旧导出。既有React act警告保留。
+
 ## 未执行与剩余
 
-- T002详情移动、T003 Context移动、T004双宿主最终type/build/浏览器/完整结构评审：**not-run**。
+- T003 Context移动、T004双宿主最终type/build/浏览器/完整结构评审：**not-run**。
 - B07仅登记，不改未消费props。
 - 当前JS拖动合同检查不证明真实OS窗口拖动；本片无原生改动，不做native运行。
 - 尚无集成授权，所有本地Task均不代表Master-2交付。整轮240项目标仍在推进。
