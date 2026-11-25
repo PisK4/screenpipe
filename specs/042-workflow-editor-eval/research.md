@@ -17,6 +17,14 @@
 - 删除原场景或改宽松存在检查：不满足040验收，禁止。
 - 若发现真实产品失败：保存failed/blocked，单独登记，不在结构/工具片修产品。
 
-## 限制
+## T002 当前实际探针与历史替换
 
-本研究只有当前基线静态代码依据，尚无042浏览器实际结果。自检/应用命令只在implement阶段执行；所有真实数据/模型/native/安装/集成范围外。已有离线安装通过不等于浏览器可用，须实际启动证明。
+真实浏览器已确认card/Steps/字段角色/稳定id/改名目录/问题表单保存/截图modal/录制等合同。旧脚本的问题聊天、stage问题入口和来源折叠在`000ed3f6e`、`ac2930cd8`等历史提交已被替换；具体完整SHA和映射见contracts，不是040引入的回归。SC001/FR002已同步为逐项执行仍有效意图或凭具体提交登记替换并验证现行等价，不复活退役UI。
+
+探针失败保留解释：旧All workflows不存在，改用实测breadcrumb；未hover透明handle会拦截点击，hover后成功；legacy init脚本在about:blank无条件读localStorage会引发页面异常，交付脚本只在指定origin注入。以上是测试工具假设，不修改产品。探针修改仅新context合成数据，关闭browser即丢弃，不持久覆盖fixture。
+
+## 实施后实际结果与限制
+
+042浏览器验证已完成：最终工具在本片基线1431和040工作树1432分别完整运行，两个宿主的22项editor检查、主/legacy/touch context异常收集与网络审计均通过。最终工具指纹为`eval-workflow-editor.cjs`=`1432795582a3a8e1bc9f42c46cc912d8ca5077cc80094935f533f2f9ce1d5841`、`editor-eval-isolation.cjs`=`d4924e56797805e3f24e974cacfa76c6221ca12b1553b37248ee328c8dd95080`；两侧使用同一工具内容。attempt1–4发现的测试定位、宽屏自然尺寸、拖拽视口和触屏opacity过渡失配均在工具侧以证据修正，未改产品。
+
+验证仍限于新的合成浏览器context、系统Chrome、本地`/preview`和loopback级页面护栏；不证明OS全局网络隔离、真实录制、模型、native、安装或集成。截图仅作为运行产物，视觉抽查范围和完整命令见`acceptance.md`。

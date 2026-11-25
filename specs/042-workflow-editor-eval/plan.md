@@ -6,7 +6,7 @@
 
 ## Summary
 
-复用现有Playwright脚本与合成preview；先增加仅测试的网络/新context/异常护栏并实际复现原脚本失败，再按现行Interface更新oracle。保留全部原场景意图，用同一脚本路径依次对本片1431和040的1432宿主验证，不集成产品。
+复用现有Playwright脚本与合成preview；先增加仅测试的网络/新context/异常护栏并实际复现原脚本失败，再按现行Interface更新oracle。保留全部仍有效原场景意图；历史已替换交互引用具体提交并测现行等价行为（contracts已列），不把缺少selector当退役证据。用同一脚本路径依次对本片1431和040的1432宿主验证，不集成产品。
 
 ## Technical Context
 
@@ -25,7 +25,7 @@
 | 复用与兼容 | 保留test:editor；全部旧意图逐项映射，不修改生产/fixture |
 | 录制/单writer/隐私 | 不触生产写入；网络只放行指定preview origin，拒绝3030 |
 | 实际eval/平台 | 自检先于应用；双基线完整浏览器，typecheck及Git检查；无native变更 |
-| 状态与证据 | 精确HEAD/diff/工具hash/命令/退出，失败与后续not-run不变passed |
+| 状态与证据 | 精确HEAD/diff/工具hash/命令/退出，失败与后续not-run不变passed；T002最终双基线完整通过，040仍需在自身T004记录整片验收状态 |
 
 ## Project Structure
 

@@ -1,0 +1,21 @@
+$ node scripts/eval-workflow-editor.cjs
+RUN workflow is editable immediately, without edit/save controls
+PASS workflow is editable immediately, without edit/save controls
+RUN current question form preserves drafts, saved answers and unanswered questions
+PASS current question form preserves drafts, saved answers and unanswered questions
+RUN details stay visible while editing controls disclose on hover and focus
+AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+  assert((await viewer.getByRole("img", { name: "Captured reference for Collect sources", exact: true }).boundingBox()).width > smallWidth)
+
+    at /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+workflow-editor-eval/apps/screenpipe-workflows-web/scripts/eval-workflow-editor.cjs:106:7
+    at async check (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+workflow-editor-eval/apps/screenpipe-workflows-web/scripts/eval-workflow-editor.cjs:41:66)
+    at async /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+workflow-editor-eval/apps/screenpipe-workflows-web/scripts/eval-workflow-editor.cjs:80:5 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+error: script "test:editor" exited with code 1

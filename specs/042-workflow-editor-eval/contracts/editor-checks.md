@@ -1,13 +1,19 @@
 # 042 完整editor检查映射
 
-此表定义行为意图，不将静态源码当运行结果。旧脚本是e720的344行。全部检查必须在同一修复工具的双基线运行中实际执行；若现行能力确实不同须保存证据并同步规格，不可删除。
+此表定义行为意图，不将静态源码当运行结果。旧脚本是e720的344行。全部仍有效意图必须在同工具双基线中执行；已替换交互必须引用具体提交并测现行等价行为，不能以定位失败作为退役证据。当前三个替换均早于040，不是040回归：
+
+- `000ed3f6e4ab63f77a6a4662be7c7d726a114e50`用WorkflowQuestions替换Open questions→WorkflowQuestion聊天，删除stage的Unresolved details；`d460b0f993cf8845fd6636e20b635864b2872b39`进一步只保留纯问卷表单。现测同问题可编辑/焦点离开后草稿保留/答案保存与未答问题保留；stage问题只断言原数据保留，不声称仍有该UI入口。
+- `ac2930cd8d32b99d120ddf6ee74442b0a7006bff`删除1 source与Sources for折叠面板，改内联截图/recording；现测figure与reference对齐、截图开关、app/time metadata、原始detail不暴露且存储不丢。
+- `5dc79cdca0c4ed3b88c7ee092afae9ceef84cc48`取消Reduce式缩放，`4f3d3d39ae897c5ae091b91155f86ba94d5a91e5`添加截图modal；现测720窄屏下modal图像实际放大、关闭恢复内联，再测recording开关；宽屏modal原图自然尺寸封顶（CSS17），不要求比已上采样的1081px内联图更宽，实测modal1280px/原图960px。
+
+2026-11-25本片真实探针确认：Steps切换后3个article，块为contenteditable；breadcrumb Workflows返回；改名目录heading同步，稳定id未变；问题保存userCorrection含原question/answer且openQuestions不变；截图modal和recording真实可用。探针直接click未hover的透明handle曾超时，按现行hover合同后菜单通过；不是产品缺陷。legacy新context的无条件init脚本曾在about:blank产生localStorage拒绝，交付脚本必须只在指定origin注入；不忽略异常。
 
 | 原检查 | 现行合同/需保留断言 |
 |---|---|
 | 入口、立即可编辑（20–28） | 唯一目标heading所在card button；显式Steps；无Edit workflow/Edit steps/Save，步骤handle draggable |
-| 问题反馈（29–58） | focused chat、未提交草稿再开、只一次问题、发送/保存、工作流与步骤未答问题保留 |
-| hover/focus/来源（59–92） | 初始3块均有文本；空闲/hover/focus opacity；来源toggle、无Captured text、截图扩/缩、录制预览开关 |
-| 来源对齐（93–115） | 1440/720/390实际宽度、来源x/右边界、非嵌套details、sidebar行为、关闭后隐藏 |
+| 问题反馈（29–58） | 历史聊天入口已替换；现测问卷字段focus、输入草稿离焦再聚焦仍保留、保存答案、其余未答字段空且原问题列表/步骤问题数据不丢 |
+| hover/focus/来源（59–92） | 初始3块均有文本；空闲/hover/focus opacity；内联figure无Captured text，modal放大/关闭、录制预览开关 |
+| 来源对齐（93–115） | 1440/720/390实际宽度、内联figure x/右边界、无旧嵌套details、sidebar行为、Screenshots on/off关闭隐藏再恢复 |
 | 步骤菜单（116–131） | 可达、Esc隐藏且焦点回trigger、外点关闭 |
 | 块菜单（132–161） | 类型selector、无layoutshift、点击后持续、Esc焦点/外点/键盘、删除后保存和Undo恢复全文 |
 | 拖步骤（162–170） | 真实drag，顺序改变、保存，原来源截图不丢 |
@@ -22,8 +28,8 @@
 | 并发冲突（258–273） | 仅合成localStorage外部revision/title增加，本地编辑被拒、draft保留、持久最新不覆盖、discard读最新 |
 | incomplete draft（274–281） | 新空step导航保留，重开填名后保存 |
 | 窄屏（282–298） | 1050/720/390真实宽度、所有可见字段/按钮无溢出、块菜单在viewport内、截图 |
-| legacy（299–325） | 独立新context只注入合成catalog；无procedure/screenshot仍metadata，不暴露大detail，存储detail逐字保留；390对齐 |
-| touch（326–340） | 新touch context显式Steps，handle可见无需先编辑，menu可达、输入后仍可见 |
+| legacy（299–325） | 独立context只在指定origin注入合成catalog；无procedure/screenshot时现有recording fallback仍显示app/time metadata，不暴露大detail，存储detail逐字保留；390对齐 |
+| touch（326–340） | 新touch context显式Steps，handle可见无需先编辑，menu可达、输入后仍可见；CSS虽在`@media (hover: none)`中设为1，仍有120ms opacity过渡，工具等待过渡结束后再断言`opacity=1`与`pointer-events=auto`，不使用force click |
 | exceptions（341–344） | 所有主/legacy/touch页面零未处理异常；成功失败均清理browser/context |
 
 ## 隔离Module Interface（测试内部）

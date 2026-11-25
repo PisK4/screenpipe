@@ -27,12 +27,12 @@
 **Independent Test**: 两端口分别完整运行同一脚本/隔离内容hash，全部contracts旧意图覆盖、零异常；typecheck/self-check/diff检查。
 **Dependencies**: T001 passed并已commit。
 
-- [ ] T002 [US2] 在 `apps/screenpipe-workflows-web/scripts/eval-workflow-editor.cjs` 按现行card/稳定id/Steps/catalog恢复合同修复完整oracle，保留 `contracts/editor-checks.md` 全部旧意图并应用隔离与失败清理；实跑 `quickstart.md` T002对本片及040实际HEAD的完整验收，保存FR001–006/SC001–004证据，全部必需通过后才勾选并立即commit。
+- [x] T002 [US2] 在 `apps/screenpipe-workflows-web/scripts/eval-workflow-editor.cjs` 按现行card/稳定id/Steps/catalog恢复合同修复完整oracle，保留 `contracts/editor-checks.md` 全部旧意图并应用隔离与失败清理；实跑 `quickstart.md` T002对本片及040实际HEAD的完整验收，保存FR001–006/SC001–004证据，全部必需通过后才勾选并立即commit。
 
 执行步骤：
 1. 先取实际DOM/合成存储，card按唯一heading/button定位；明确Steps用户操作、目录ready、稳定id与改名后title。不能把旧预期写进存储模拟reload。
 2. 使用相同隔离Module，三个context全pageerror和网络审计。更新每处陈旧假设时记录对应证据；不改生产/fixture/依赖/锁、不放宽来源身份/文本/版本/布局/失败断言。
-3. 保留问题反馈、来源/截图/录制、1440/720/390对齐、step/block菜单与focus、真实drag/键盘重排、undo、autosave/focus、空块draft、失败一次/retry、离开flush、reload、409、本地draft、窄屏1050/720/390、legacy与touch全部检查。
+3. 保留问题反馈、来源/截图/录制、1440/720/390对齐、step/block菜单与focus、真实drag/键盘重排、undo、autosave/focus、空块draft、失败一次/retry、离开flush、reload、409、本地draft、窄屏1050/720/390、legacy与touch全部检查。历史已替换的问题聊天/来源折叠/Reduce交互按contracts具体提交登记，测现行表单、内联figure/modal等价保护意图，不把缺selector当退役。
 4. self-check/typecheck/syntax通过；同路径脚本先跑本片1431，再0401432（实核040HEAD和file:副本），前后hash一致。若真实产品失败则停放宽oracle，记录failed/后续not-run，本Task保持未勾、040仍blocked。
 5. 检查两worktree产品diff，停本会话两个dev task，保存完整HEAD/diff/hash/精确命令/实际结果/截图查看范围。完成前advisor，处理实证问题。全部通过立即commit；040其他必需项在其独立Task更新，不以本片自动代替。
 
@@ -52,4 +52,4 @@ T001 → T002。无[P]：共享同包测试Module、browser证据和服务；两
 
 ## Blocked & Remaining Work
 
-T001 passed：真实隔离自检2条与typecheck等exit0，原脚本实际Open map超时exit1，后续not-run如实保留；详见acceptance。T002尚未执行，040:T004仍blocked。真实录制/模型/native/Windows/安装/集成均范围外。真实产品失败时保留证据，不能将需求修改为接受现状。
+T001和T002均通过：T001真实隔离自检与e720未改脚本失败复现；T002最终工具在本片1431和040实际HEAD的1432分别完成完整22项editor检查，主/legacy/touch context均无未处理异常或意外请求，且最终工具指纹一致。详见acceptance及`evidence/t002-*`。040的其他T004检查（App/Web回归、双宿主build、专项Browser Mock、结构审查）仍由040独立记录，不能因042通过自动更新；真实录制/模型/native/Windows/安装/集成均范围外。
