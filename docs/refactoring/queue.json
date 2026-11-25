@@ -11815,7 +11815,7 @@
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "4dbe00802888bba2df35e62360d6b2b6be45a879",
         "drift": "unchanged",
-        "feature_head": "8217f9b0f145b4531078eefe5179f1b5dd48cdc3",
+        "feature_head": "5a38e9c2b350b271f7356bcea108903e80b27fb1",
         "feature_blob": "26eaf25e7918e2f424cd5dddd3f9ccbe158c52be"
       },
       "investigation": {
@@ -11843,10 +11843,11 @@
       ],
       "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
       "acceptance": {
-        "status": "blocked",
+        "status": "passed",
         "evidence": [
-          "8217f9b0f145b4531078eefe5179f1b5dd48cdc3:specs/040-workflow-ui-responsibilities/acceptance.md",
-          "最终15文件139条、两宿主type/build exit0；完整Web editor eval首陈旧定位器exit1，后续not-run；专项交互不替代"
+          "feature/workflow-ui-responsibilities:5a38e9c2b350b271f7356bcea108903e80b27fb1:specs/040-workflow-ui-responsibilities/acceptance.md",
+          "T001-T003回归139条、两宿主type/build、Desktop Browser Mock与结构审查通过；042 F01工具对040实际HEAD完成22项editor双基线验收",
+          "R16仍not-integrated；042修复工具在独立分支ff262ad，未把测试工具提交写入040产品"
         ]
       },
       "task_commits": [
@@ -11872,11 +11873,11 @@
         "commit": null
       },
       "risks": [
-        "040自身T004尚未完成；042只提供完整editor项，不自动替代App/Web回归、双宿主build、专项Browser Mock和结构审查",
-        "042修复工具仍需随未来UI变化重新运行；当前未接入CI",
-        "Ego CDP空事件不等于可靠零pageerror认证；扩展html class hydration警告留存"
+        "B07未确认，不在结构片修复",
+        "042工具未接入CI，未来UI变化需重跑",
+        "本地通过不代表已集成Master-2"
       ],
-      "next": "保留040 blocked/未集成；042 F01工具已通过双基线，继续040自身T004收尾和其他独立候选"
+      "next": "040本地验收已完成但未集成；保留B07独立线索与042工具未接CI风险，继续其他独立候选"
     },
     {
       "id": "C220",
