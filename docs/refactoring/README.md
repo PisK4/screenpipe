@@ -3,6 +3,8 @@
 
 # 全仓职责重构总控
 
+**交接入口（2026-11-26）**：[重构与既有 SDD 实施交接](HANDOFF.md)。用户要求停止继续堆规格，交由下一 Agent 逐一实施；本次交接覆盖039整轮、040–047及001–038全部43个早期目录的已知代码证据和验收缺口。047只有设计与T001迁移前基线，T002产品迁移未做，runner另有五行未提交的错误尝试；不要据文档或基线通过宣称产品交付。下一 Agent 直接按交接中的既有任务闭环，不重写同义规格。
+
 最近核对：2026-11-26。**整轮进行中；240个是候选不是待拆文件。039研究及040、041、042已本地集成；044分类seam已验收合入，承接C210/C214两候选；045事件转换切片已复验23/23并no-ff合入Master-2；046 catalog宿主切片已implemented、局部passed（前后同组80/80），no-ff集成于Master-2@fb7a26968。C119完整职责已reviewed，候选整体验收仍not-run；043仍blocked。当前206 pending/0 investigating/34 reviewed。C122 reviewed+refactor，局部66/66禁网合成；候选验收not-run、未集成，配置owner迁移另立SDD。**
 
 首批主分支合并：`09be497d2cb41beea665017f0088b677ca5da096`。完整Git tree与已验收集成提交`d0adf7f9f5c3943da646839293c6db0cb6fe3f74`一致，合并后Master-2 clean。[实际集成验收](./integration-2026-11-26.md)记录139项App、118项MCP、22项editor、两宿主type/build及固定研究复验。运行位置是独立集成worktree，**不是主checkout运行验收**；主checkout的file:依赖副本未刷新，未来运行前需按需刷新，用户App没有因合并而安装更新。
@@ -106,7 +108,7 @@
 ### 下一步（压缩后直接从这里恢复）
 
 1. 039研究、040、041、042已在`Master-2@09be497d2`本地集成；首批实际检查见集成记录。不push/install/delete worktree。继续未来UI变化时重跑042工具；不要把合并当用户App已更新。
-2. R06、semantic六项、C127/C128/C132/C113/C130/C117已落账；keep保留窄合成与整体not-run界限，C210/C214分类seam由044完成。045于`d253008a0`、046于`fb7a26968`分别no-ff合入Master-2，见各自集成记录。C119完整职责已reviewed；两片局部passed不替代完整候选验收。046登记已于`6510be062`、C120 docs已于`75133e3e3` no-ff集成，均核对主线clean/文件/tree/源feature；C120 candidate整体状态不提升。其后C121已reviewed+keep及19/19禁网替身窄测落账，并于`Master-2@c6760e8a3`no-ff集成；C122已reviewed+refactor、66/66禁网合成落账，candidate acceptance仍not-run。先完成C122调查文档/证据的独立提交与no-ff集成，再从届时最新Master-2建立`feature/pi-config-owner`独立worktree，承接`specs/047-pi-config-owner/`的specify→plan→tasks→analyze及逐Task实施验收；创建前核对编号未被占用。该有界切片之后再从206 pending中选下一可执行独立候选，先调查再定是否需要SDD；不以blob相同或行数决定拆分。
+2. R06、semantic六项、C127/C128/C132/C113/C130/C117已落账；keep保留窄合成与整体not-run界限，C210/C214分类seam由044完成。045于`d253008a0`、046于`fb7a26968`分别no-ff合入Master-2，见各自集成记录。C119完整职责已reviewed；两片局部passed不替代完整候选验收。046登记已于`6510be062`、C120 docs已于`75133e3e3` no-ff集成，均核对主线clean/文件/tree/源feature；C120 candidate整体状态不提升。其后C121已reviewed+keep及19/19禁网替身窄测落账，并于`Master-2@c6760e8a3`no-ff集成；C122已reviewed+refactor、66/66禁网合成落账，candidate acceptance仍not-run。C122调查已以`23d68e9e4`提交并由`5c1f06e25`no-ff集成；`feature/pi-config-owner`已建立，047设计`e14f895d7`与T001基线`7b9b5d0fe`已提交，66/66与example编译通过，但没有产品迁移、after或verify。用户要求当前Agent停止产品推进并全局交接；下一Agent按[HANDOFF](HANDOFF.md)先核对五行dirty runner，直接完成既有047 T002，不重复创建worktree/spec或覆盖冻结manifest。之后逐项推进206 pending，先调查再决定最小实现；不以blob相同或行数决定拆分。
 3. R01已reviewed+keep，保留运行/恢复深owner；[证据](./evidence/r01-pipes-review.md)说明纯规则seam和未执行项。C125详情见活动表与043 acceptance，保留T002原生验收blocked；不把writer结构移动说成slice passed。2026-11-26只读复核默认及官方4226端口均仍`Base directories (none)`（[首次统计/集合](./evidence/sccache-readonly-2026-11-26.log)、[显式官方端口](./evidence/sccache-official-port-2026-11-26.log)）。saved集合缺两个新增worktree是wrapper未来需处理的配置漂移，不等于cache健康已恢复；本轮未触发原生重试、daemon启停或配置改写，043仍blocked。
 4. 每个新切片从当时最新本地Master-2独立worktree开始；逐Task立即本地提交；总控状态单独提交，在授权内通过有界验收后本地no-ff集成。
 5. 四项DB与补齐证据后的R17/C094仍是reviewed+keep、acceptance not-run；不要把静态结构结论当功能passed。
