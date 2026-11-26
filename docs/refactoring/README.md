@@ -95,6 +95,8 @@
 - [C121 CLI启动器职责调查](./evidence/c121-cli-runtime-review.md)：reviewed+keep；统一平台映射、receipt/版本目录、原子发布与后台刷新，Pi/ACP共享协议但App状态和技能fallback留在caller，不因828行拆Module。独立75133基线实跑19/19禁网temp测试；xattr仅由临时失败替身记录六次，真实Gatekeeper/registry/bun/CLI未验收。C121-B1..5登记parser、并发持久性、刷新取消、完整性/外部副作用与env fallback线索，不宣称候选passed。主线实际no-ff集成于`Master-2@c6760e8a369a40cfb43cfa711353d2085715077a`。
 - [C122 Pi runtime职责调查](./evidence/c122-pi-runtime-review.md)：reviewed+refactor；配置根/seed/auth/settings/provider compat 是跨 App、Pipe、ACP、engine 与 CLI example 的有界职责组，建议另立私有配置Module SDD；不缩公共Interface、不改App/core行为。稳定1.98、禁网、临时HOME与显式env白名单，75声明/9平台或ignore排除/66实跑通过；完整not-run边界、C122-B1..5和App定点caller覆盖范围见报告。C122候选acceptance仍not-run、integration仍not-integrated；配置迁移未实施。
 
+- [C123 Agent worktree职责复核](evidence/c123-agent-worktree-review.md)：reviewed+keep；保留Git/owner/恢复深Module，否掉仅为文件移动的发现组拆分；22/22禁网temp Git fixture通过，候选整体验收仍not-run。当前205 pending/35 reviewed，28 keep；047局部集成不提升C122整体。
+
 ## 当前基线漂移证据
 
 ### 初始化时点：研究基线到e720

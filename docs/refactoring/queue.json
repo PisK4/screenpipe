@@ -6633,17 +6633,23 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "a235e3d07983be86adf5f75edca250b2fe54c5d6",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "4183b8fef74792be23fb386cb1f8a27eb9d37025",
+        "reviewed_blob": "a235e3d07983be86adf5f75edca250b2fe54c5d6"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "完整1241行生产/测试，Git执行/路径规范化、仓库发现、owner记录/marker、创建与崩溃恢复",
+        "interface_callers_tests": "核对Tauri coding_workspace适配器与Pi portable_path调用；全部22项临时Git fixture测试精确隔离通过",
+        "evidence": [
+          "docs/refactoring/evidence/c123-agent-worktree-review.md",
+          "docs/refactoring/evidence/c123-agent-worktree-checks.py",
+          "docs/refactoring/evidence/c123-agent-worktree-checks.log"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "现有Module隐藏Git执行、所有权、恢复与确定性路径复杂度。发现策略虽可内部分组且只依赖resolve_repository，但没有第二种策略/独立演进证据；当前连续分组已集中知识，新增文件收益不足，不为1241行拆分。重新打开条件见报告。"
       },
       "slice": {
         "spec": null,
@@ -6656,7 +6662,9 @@
       "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "22/22 exact temp Git fixture passed；完整候选验收仍not-run，见c123-agent-worktree-checks.log"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -6664,9 +6672,9 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "真实仓库/App native/Windows/Linux、跨进程竞态与磁盘故障未验收；keep不是完整功能passed。"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "保持当前结构；搜索根/平台策略独立演化、第二种策略或消费者出现时重新定seam；不新建重复拆分规格。"
     },
     {
       "id": "C124",
