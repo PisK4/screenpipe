@@ -3,6 +3,7 @@
 本目录保留 runner 调整过程中的原始日志，失败和旧尝试不得覆盖或计作新的独立验收轮次。
 
 - 权威迁移前证据：`before-authoritative.log`，对应 `scripts/checks.py` SHA256 `93bf0fc0d5ca9f794c44869fe381a2946238d53b1a080e51d062c455aa802813`、`manifest.json` SHA256 `c7a8f97fd0d4f3875b0e3e5db9708b4dfef7e50d4a9cef6bee69e101b781191b`。13 项精确测试通过；恰有一次 `VERIFIED: before` 和一次 `RESULT`，无 traceback。
+- 权威迁移后证据：`after-authoritative.log`，对应同一冻结 runner/manifest；日志 SHA256 `c5c750d3af2ff74221128bf915ea220ae0c139ebf2e5d0160a0e47ebf135b20f`。13 项精确测试通过，恰有一次 `VERIFIED: after`、一次 `RESULT`，无 traceback；仅 3 项 unit 的 Module 路径变化。
 - `before.log` 是早期单项循环的成功输出，不由最终 runner 生成；不作最终冻结验收证据。
 - `before-exact.log` 混有一次 runner 哈希不匹配的 traceback 与后来追加的 13 项成功输出、两次结果汇总，不是一次干净的独占运行。
 - `before-final-13.log`、`before-final-v2.log`、`before-final-frozen.log`、`before-frozen-runner.log` 各记录 13 项成功及两次结果汇总，属于旧 runner，不计为额外独立验收轮次。

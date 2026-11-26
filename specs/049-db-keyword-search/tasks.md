@@ -17,7 +17,7 @@
 **Dependencies**: T002 依赖 T001 建立冻结合同并通过 before 基线。
 
 - [X] T001 [US1] 在 `specs/049-db-keyword-search/scripts/checks.py` 与 `evidence/manifest.json` 冻结 `elements.rs`、`db/mod.rs`、`routes/search.rs`、两个关键词搜索集成测试文件及 `Cargo.toml`/`Cargo.lock` 基线；实现独占日志、隔离环境、精确测试名和成功集合断言，并在当前 Implementation 中运行 3 项 `episode_selection_*` 单元测试及两个指定 integration binaries 中的全部 10 项测试（按完整 `tests::` 名称逐项 `--exact`），记录 before 证据至 `evidence/before-authoritative.log`（13 项全通过），通过后单独提交。初始提交漏提被忽略的 runner，原字节入库由独立修正提交补齐。
-- [ ] T002 [US1] 从冻结 manifest 的 `expected_parent`、`expected_child`、`expected_modules` 直接写出 `crates/screenpipe-db/src/db/elements.rs`、新建的 `crates/screenpipe-db/src/db/keyword_search.rs` 及 `crates/screenpipe-db/src/db/mod.rs`：两个帧搜索方法、两项常量、全部专用 helper、`light_row` 和三项 episode 测试机械归位，元素查询原文保留，mod.rs 仅增加私有声明。使用冻结 runner（不修改 runner 或 manifest）验证父子全文、caller/依赖及锁文件不变；以同组 13 项精确测试运行 after，写入独占 `evidence/after-authoritative.log` 和 `acceptance.md`；检查 `git diff --check` 后单独提交。
+- [X] T002 [US1] 从冻结 manifest 的 `expected_parent`、`expected_child`、`expected_modules` 直接写出 `crates/screenpipe-db/src/db/elements.rs`、新建的 `crates/screenpipe-db/src/db/keyword_search.rs` 及 `crates/screenpipe-db/src/db/mod.rs`：两个帧搜索方法、两项常量、全部专用 helper、`light_row` 和三项 episode 测试机械归位，元素查询原文保留，mod.rs 仅增加私有声明。使用冻结 runner（不修改 runner 或 manifest）验证父子全文、caller/依赖及锁文件不变；以同组 13 项精确测试运行 after，写入独占 `evidence/after-authoritative.log` 和 `acceptance.md`；检查 `git diff --check` 后单独提交。
 
 ## Dependencies & Execution Order
 
