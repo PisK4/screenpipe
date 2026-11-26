@@ -22,7 +22,7 @@
 **Independent Test**: 同一 23 项改后测试通过；16 函数原文仅可见性改变；除 mod/use 与新增测试外 runtime 剩余原文等于固定基线；指针与依赖不变。
 **Dependencies**: T001 实际通过且已单独 commit。
 
-- [ ] T002 [US2] 将 plan 指定的 16 个函数及其已有注释逐字移入 `crates/screenpipe-core/src/agents/acp/runtime/event_projection.rs`，13 个父消费项 `pub(super)`、`tool_content_item_text`/`meta_tool_name`/`tool_args_if_present` 私有；父 `runtime.rs` 仅增加私有 mod 和显式 use，调用点不变。运行 `evidence/run-checks.py after` 和 `verify`、同一 23 测试、固定基线原文/既有测试/其他 worktree 指针对照及差异检查，在 `acceptance.md` 与 `evidence/review.md` 记录 FR-001—007、SC-001—004 的实际结果、命令、版本和未执行项；不迁移能力注册、finish_tool 或任何状态/资源/权限职责，不变依赖或 C119 总体状态。完成 connected-code review、更新本 Task，立即单独 commit。
+- [X] T002 [US2] 将 plan 指定的 16 个函数及其已有注释逐字移入 `crates/screenpipe-core/src/agents/acp/runtime/event_projection.rs`，13 个父消费项 `pub(super)`、`tool_content_item_text`/`meta_tool_name`/`tool_args_if_present` 私有；父 `runtime.rs` 仅增加私有 mod 和显式 use，调用点不变。运行 `evidence/run-checks.py after` 和 `verify`、同一 23 测试、固定基线原文/既有测试/其他 worktree 指针对照及差异检查，在 `acceptance.md` 与 `evidence/review.md` 记录 FR-001—007、SC-001—004 的实际结果、命令、版本和未执行项；不迁移能力注册、finish_tool 或任何状态/资源/权限职责，不变依赖或 C119 总体状态。完成 connected-code review、更新本 Task，立即单独 commit。
 
 ## Phase 3: User Story 3 - 安全可复现的局部验收 (Priority: P1)
 
@@ -43,6 +43,6 @@ US3 是两个交付任务共同的约束，不增建重复测试或独立空 Tas
 
 ## Blocked & Remaining Work
 
-2026-11-26：T001 最终在本 worktree 实际通过 23/23，Cargo/runner 均退出 0（`evidence/baseline-03.log`）。首次隔离 workspace 失败、元数据最小修正诊断以及新增断言键序失败记录全部保留于 acceptance。产品区、既有测试、依赖与其他 worktree 指针不变。T001 完成后立即单独提交；T002 在该提交后开始，尚未执行。
+2026-11-26：T001 在本 worktree 基线实际通过 23/23 后独立提交 `dce14f272cf9ff0ae477ad6a58204fb741a560ba`。T002 此后逐字迁移 16 函数，同一 23 项实际通过，Cargo/runner 均 0（`evidence/after.log`）；固定原文、既有与新增测试、依赖及 11 个 worktree 指针验证通过（`evidence/verify.log`），主线程 connected-code review 通过（`evidence/review.md`）。两项 Task 已完成；T002 随本记录独立提交，不合并。首次隔离、键序断言与原始补丁空白检查失败历史保留于 acceptance。`.specify/extensions.yml` 实际不存在，无 after_implement hook 需要执行。
 
 App 实机、真实 ACP/模型、终端生命周期、pin 工具链及 C119 整体不在本切片验收范围，不以本次合成检查替代。runner 被既有 `*.py` 规则忽略，T001 提交仅显式纳入该文件，不修改 ignore。无合并、push、install 或 worktree 删除。
