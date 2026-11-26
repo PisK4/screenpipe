@@ -17,7 +17,7 @@
 **Dependencies**: T002 依赖 T001 的冻结材料、12 项 before 和独立提交。
 
 - [X] T001 [US1] 在 `crates/screenpipe-db/tests/frame_media_contract_test.rs` 新增 plan 中列明的 8 项真实内存 SQLite 合同测试；在 `specs/050-db-frame-media/scripts/checks.py` 建立独占日志、单次独占 freeze、显式隔离环境和 exact 成功集合核验；冻结 `search.rs`/`db/mod.rs` 的源及期望父子文本、直接 caller、lib、所有测试和依赖至 `evidence/manifest.json`；旧实现保持基线，在同 runner 中运行全部 12 项 before 并写入独占 `evidence/before.log` 和 `acceptance.md`，通过后显式检查 runner/manifest/log 全部入 Git 并立即独立提交（FR-001/003/004/005，SC-001/002/003）。
-- [ ] T002 [US1] 严格从冻结 manifest 写出 `crates/screenpipe-db/src/db/search.rs`、新私有 `crates/screenpipe-db/src/db/frame_media.rs` 和 `crates/screenpipe-db/src/db/mod.rs`；只迁 8 方法及新增声明，保留全部其他字节，不放宽可见性、不手工格式化；使用未改写的冻结 runner 验证父子全文和固定文件，再同 12 项 after 实跑至独占 `evidence/after.log`，更新 `acceptance.md` 与 task 状态，`git diff --check` 通过即立即独立提交（FR-001–005，SC-001–003）。
+- [X] T002 [US1] 严格从冻结 manifest 写出 `crates/screenpipe-db/src/db/search.rs`、新私有 `crates/screenpipe-db/src/db/frame_media.rs` 和 `crates/screenpipe-db/src/db/mod.rs`；只迁 8 方法及新增声明，保留全部其他字节，不放宽可见性、不手工格式化；使用未改写的冻结 runner 验证父子全文和固定文件，再同 12 项 after 实跑至独占 `evidence/after.log`，更新 `acceptance.md` 与 task 状态，`git diff --check` 通过即立即独立提交（FR-001–005，SC-001–003）。
 
 ## Dependencies & Execution Order
 
@@ -33,4 +33,4 @@
 
 ## Blocked & Remaining Work
 
-T001 已在旧实现上完成 12 项 exact before 与冻结核验；T002 尚未开始。完整 C140 搜索/计数与其他职责调查、Hybrid/真实数据库、真实媒体、App/native、多平台、故障/负载和 039 整轮验收均未覆盖。本 slice passed/integrated 不提升候选整体状态；043 native blocked 不由本片处理。
+T001 已提交；T002 的机械迁移、同组 12 项 exact after 与冻结核验通过，随本 Task 独立提交。局部 implemented/passed，尚未集成。完整 C140 搜索/计数与其他职责调查、Hybrid/真实数据库、真实媒体、App/native、多平台、故障/负载和 039 整轮验收均未覆盖。本 slice passed/integrated 不提升候选整体状态；043 native blocked 不由本片处理。

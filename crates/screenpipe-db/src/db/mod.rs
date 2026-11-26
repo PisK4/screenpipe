@@ -462,6 +462,7 @@ mod audio;
 mod display_layout;
 mod elements;
 mod feedback;
+mod frame_media;
 mod frames;
 mod keyword_search;
 mod maintenance;
