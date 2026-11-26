@@ -1,0 +1,697 @@
+{
+  "base": "5b0c29823f7d8e217300bba6a21420cfeb293287",
+  "branch": "feature/acp-catalog-host",
+  "source_blob": "5a32fd064dc0c4287aa438d86faa585fea3f7158",
+  "baseline_hashes": {
+    ".cargo/config.toml": "b5e27a891533a12dfe37c9b89e34f38d299da4c26e141c9caaf04f00ac203a59",
+    "Cargo.lock": "83a750557e1404638d3cb5506895e6e4cec36ad4292642bcd5a54a322c69eece",
+    "Cargo.toml": "1f4b093095866052706d29fcaacd9cf570499029fa0efd37c06df63f7af706cb",
+    "apps/screenpipe-app-tauri/src-tauri/src/main.rs": "708fe007123d390c4740a06d0678f12e526861a41965ce8dca041507b4a02ba3",
+    "apps/screenpipe-app-tauri/src-tauri/src/pi.rs": "8a95ccfd4d9f2650b4e938ba56164ea278f30405111283bd7fbecb87548f02d4",
+    "apps/screenpipe-app-tauri/src-tauri/src/provider_automations.rs": "3c8a497a877c8c44a41d53c6ea41cfd421841a65fc10f32c2f878317b5cd7b40",
+    "crates/screenpipe-core/Cargo.toml": "10092481baf4f8f18aa050e315c1861b3c74de88ffee551de8a23c08dc69aabf",
+    "crates/screenpipe-core/assets/acp/agents.json": "06847c8d8d2f5afe66d44ced76a62203d3a0940d15069484847143f0c0b40e0e",
+    "crates/screenpipe-core/assets/acp/screenpipe-tools.mjs": "9968fc16542e21386439833032095fedcc5427fbbe9c26b6875915d63d7a9e15",
+    "crates/screenpipe-core/src/agents/acp/executor.rs": "f35a5280634e44e29e3be305ac06b030bf10d7541719893e032b5b7d38b8390d",
+    "crates/screenpipe-core/src/agents/acp/extensions.rs": "c9d4bf8d1a0ed4205d511d4fd7cc05e38f1bef01be270b87e1f9b2448dbcca69",
+    "crates/screenpipe-core/src/agents/acp/mod.rs": "cf6cbfb172f2f305ff78b8e5a8782d06591ce91114c9ff59579b1a8e2963d209",
+    "crates/screenpipe-core/src/agents/acp/runtime.rs": "a17973839997ef425e436f1387d9934146f7c3f30a288a117ab1a58cd2faf717",
+    "crates/screenpipe-core/src/agents/acp/runtime/event_projection.rs": "261b9499346e080850e3298486a1827794961703ce19c15aa20dbb40d6872ede",
+    "crates/screenpipe-core/src/agents/acp/schedule_extension.rs": "6a7f935bc6df527ecdf0a09c7e392c88e3d62da4b7d17747c9759010ec0de28b",
+    "crates/screenpipe-core/src/agents/acp/steering_extension.rs": "9ae054a2b806c515ec358fc6a3f53177c1f291e1534286341ef1f7af875bbb8f",
+    "crates/screenpipe-engine/src/bin/screenpipe-engine.rs": "e6fe559d319a7043a97393f89792c8a84a55640d61e62bb358babd49048a54a6",
+    "crates/screenpipe-engine/src/cli/pipe.rs": "739f0f8646b2fb3d603e387000ff581a6d5dc7ccb709d2bf2d8284997050d2b6",
+    "rust-toolchain.toml": "f6113a2fdb85a7130a7bb9265ef48e981bc463f9f4258391c1627c4a8484b5c9"
+  },
+  "expected_parent_sha256": "d9b2e3111082b277132b3389c356ff2717964bdf2cae1b526c33ee2ae8a9fe10",
+  "expected_catalog_sha256": "b191b546ddeb6cb55196af85575de0d2502489d7f49d182c8ca795ddc469b6f8",
+  "product_blocks": [
+    {
+      "start": "/// How to launch a catalog agent",
+      "end": "/// Translate bun's package-manager stderr",
+      "sha256": "3af5debfbbbb4e1d4d52310d39f71fa838e743298b4dd180193d9c1e609ed2be"
+    },
+    {
+      "start": "/// Best-effort check that",
+      "end": "fn supervised_command(",
+      "sha256": "758df31723135ce8dc440d2c839e6c9a6ae49711c16775c1874fab261099cdc1"
+    },
+    {
+      "start": "/// Harnesses that ignore client-provided STDIO",
+      "end": "/// (name, url)",
+      "sha256": "653ac642b0edd0789207617b5a6e56e267b78f5837c915f126abdc64d25a367e"
+    },
+    {
+      "start": "fn external_auth_command(",
+      "end": "/// Login args a method declares",
+      "sha256": "9994e8140e43a807b4599a01d71c400128ba3b83f900b2dd5435c87dc100279c"
+    }
+  ],
+  "test_blocks": [
+    {
+      "start": "    #[test]\n    fn claude_auth_overrides_shared_profile_and_secure_storage()",
+      "end": "    #[test]\n    fn terminal_auth_meta_drives_a_cli_login()",
+      "sha256": "a21a04ada434ee819b425a9a0620eb8ebfaec6875fdba47bafa8dc74c6c38638"
+    },
+    {
+      "start": "    #[test]\n    fn agents_resolve_from_the_catalog()",
+      "end": "    #[test]\n    fn cloud_token_is_forbidden_from_acp_processes()",
+      "sha256": "aa4662fd74919ba78ad4e52b548bc1bc74eee0325a66e876243891420583953c"
+    },
+    {
+      "start": "    #[test]\n    fn external_auth_agents_use_their_cli_login()",
+      "end": "    #[tokio::test]\n    async fn workspace_path_blocks_symlink_escape()",
+      "sha256": "ecd483c6e783b438333d5adc1012be2254f9191c294f032eecef4506246aa82d"
+    },
+    {
+      "start": "    /// Anthropic's guidance is that an embedding product",
+      "end": "    #[test]\n    fn claude_subscription_auth_methods_are_never_offered()",
+      "sha256": "9fb44e3466d0b18a09e141eba8fed1ed4119a287fb1acde916088ffe4b1c2df7"
+    },
+    {
+      "start": "    #[test]\n    fn http_mcp_fallback_covers_the_stdio_hostile_agents()",
+      "end": "    #[test]\n    fn screenpipe_read_tools_auto_approve_prefer_always()",
+      "sha256": "5282cdd591787efae70f8eada3b9f91a7de23328b1d12d5f4f7c4c594da92a05"
+    }
+  ],
+  "allowed": {
+    "parent_imports": "mod catalog;\npub use catalog::{\n    agent_cloud_routing, agent_download_pending, agent_install_status, cloud_provider_base_url,\n    cloud_routing_env, install_agent, is_known_agent, run_external_auth_login, CloudRouting,\n};\nuse catalog::{\n    agent_display_name, agent_needs_http_mcp, builtin_agent, external_auth_command,\n    isolate_claude_auth, run_terminal_login,\n};\n\n",
+    "catalog_imports": "use super::RUNTIME_ONLY_ENV;\nuse std::path::{Path, PathBuf};\nuse std::process::Stdio;\nuse tokio::io::AsyncWriteExt;\n\n",
+    "pub_super": [
+      "agent_display_name",
+      "builtin_agent",
+      "isolate_claude_auth",
+      "run_terminal_login",
+      "agent_needs_http_mcp",
+      "external_auth_command"
+    ],
+    "public": [
+      "agent_cloud_routing",
+      "cloud_provider_base_url",
+      "cloud_routing_env",
+      "run_external_auth_login",
+      "agent_install_status",
+      "install_agent",
+      "agent_download_pending",
+      "is_known_agent"
+    ],
+    "include_before": "../../../assets/acp/agents.json",
+    "include_after": "../../../../assets/acp/agents.json"
+  },
+  "moved_tests": [
+    "claude_auth_overrides_shared_profile_and_secure_storage",
+    "claude_auth_isolation_leaves_other_agents_unchanged",
+    "claude_auth_login_and_restart_preserve_external_credentials",
+    "agents_resolve_from_the_catalog",
+    "install_status_only_gates_binary_agents",
+    "automatic_installer_only_trusts_the_exact_cursor_endpoint",
+    "external_auth_agents_use_their_cli_login",
+    "cloud_base_url_strips_the_gateway_v1_and_adds_the_dialect",
+    "cloud_routing_env_is_all_or_nothing",
+    "only_agents_that_honour_a_base_url_declare_cloud_routing",
+    "claude_adapter_launches_with_subscription_auth_hidden",
+    "http_mcp_fallback_covers_the_stdio_hostile_agents"
+  ],
+  "compile_only": "install_status_only_gates_binary_agents",
+  "whitelist": [
+    {
+      "before": "agents::acp::runtime::tests::claude_auth_overrides_shared_profile_and_secure_storage",
+      "after": "agents::acp::runtime::catalog::tests::claude_auth_overrides_shared_profile_and_secure_storage",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime/catalog.rs",
+      "test_sha256": "8db985454a72ebcd7cd37f181db6c89e57de25fd25897c5f5d466283a29987e6"
+    },
+    {
+      "before": "agents::acp::runtime::tests::claude_auth_isolation_leaves_other_agents_unchanged",
+      "after": "agents::acp::runtime::catalog::tests::claude_auth_isolation_leaves_other_agents_unchanged",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime/catalog.rs",
+      "test_sha256": "c8ba97b87b28e544f63431307f78174e3b32927de09d3061e2c7c24c93518902"
+    },
+    {
+      "before": "agents::acp::runtime::tests::claude_auth_login_and_restart_preserve_external_credentials",
+      "after": "agents::acp::runtime::catalog::tests::claude_auth_login_and_restart_preserve_external_credentials",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime/catalog.rs",
+      "test_sha256": "a13ebe360c3ab84481bc5c62a695a7a2e6bec107f0060e80e9d00e9f33a90791"
+    },
+    {
+      "before": "agents::acp::runtime::tests::terminal_auth_meta_drives_a_cli_login",
+      "after": "agents::acp::runtime::tests::terminal_auth_meta_drives_a_cli_login",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "725fe48083b906cee24bf9504d550558d85974648d73316ef40a9c721c0bb145"
+    },
+    {
+      "before": "agents::acp::runtime::tests::tool_names_normalize_across_every_wire_shape",
+      "after": "agents::acp::runtime::tests::tool_names_normalize_across_every_wire_shape",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "75e851ae5260484c6ec5a6079ed5167ca94486cf30cdd0ba447645fe7b077b5a"
+    },
+    {
+      "before": "agents::acp::runtime::tests::a_scoped_session_allows_only_its_own_read_tools",
+      "after": "agents::acp::runtime::tests::a_scoped_session_allows_only_its_own_read_tools",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "30674d29a554565a54f29401013e60f6dff29eb171ff552913d4bbeec2d4ab3a"
+    },
+    {
+      "before": "agents::acp::runtime::tests::screenpipe_mcp_uses_latest_published_package",
+      "after": "agents::acp::runtime::tests::screenpipe_mcp_uses_latest_published_package",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "f29e0a9a61a092e9355a9ed2ef148f981eac1e6945edd68769f0198effbdf214"
+    },
+    {
+      "before": "agents::acp::runtime::tests::agents_resolve_from_the_catalog",
+      "after": "agents::acp::runtime::catalog::tests::agents_resolve_from_the_catalog",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime/catalog.rs",
+      "test_sha256": "3cb47ee76a42cd41a5b3d3747a2cd1ea370ce000fa22cf9e9ec56f09e848482b"
+    },
+    {
+      "before": "agents::acp::runtime::tests::automatic_installer_only_trusts_the_exact_cursor_endpoint",
+      "after": "agents::acp::runtime::catalog::tests::automatic_installer_only_trusts_the_exact_cursor_endpoint",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime/catalog.rs",
+      "test_sha256": "39a17bb695c037d09d996f8ae6f6ebcd9a4ef44131620a119785994102926925"
+    },
+    {
+      "before": "agents::acp::runtime::tests::cloud_token_is_forbidden_from_acp_processes",
+      "after": "agents::acp::runtime::tests::cloud_token_is_forbidden_from_acp_processes",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "1839b937b7172b687df3dff48faf4514b0b2de4429d5037709990549a2da4e1b"
+    },
+    {
+      "before": "agents::acp::runtime::tests::portable_extensions_receive_only_local_screenpipe_access",
+      "after": "agents::acp::runtime::tests::portable_extensions_receive_only_local_screenpipe_access",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "2113bc38349c007f60de526a89b30bd5134a7bf92f91faa79673326bf1667864"
+    },
+    {
+      "before": "agents::acp::runtime::tests::runtime_only_env_scrubs_every_secret_blob",
+      "after": "agents::acp::runtime::tests::runtime_only_env_scrubs_every_secret_blob",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "513c8899d6f877441068aa2a912afcbeea9a157bdc9404b00f5d4c4fe83fcf4c"
+    },
+    {
+      "before": "agents::acp::runtime::tests::external_auth_agents_use_their_cli_login",
+      "after": "agents::acp::runtime::catalog::tests::external_auth_agents_use_their_cli_login",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime/catalog.rs",
+      "test_sha256": "19ec25eeafc68b840dd09a3de0e3a917d9f8b0a66eeeb327ef9e410975abbf8e"
+    },
+    {
+      "before": "agents::acp::runtime::tests::workspace_path_blocks_symlink_escape",
+      "after": "agents::acp::runtime::tests::workspace_path_blocks_symlink_escape",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "4cbc680bced381cc59f5e26bda60895df944a44ddbcf7f73679cc36c3d20a448"
+    },
+    {
+      "before": "agents::acp::runtime::tests::read_capped_line_reads_normal_lines",
+      "after": "agents::acp::runtime::tests::read_capped_line_reads_normal_lines",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "364808efc6452ec8def94c2a0e85deaabc3407784e246a32ee1331a11a41bcc9"
+    },
+    {
+      "before": "agents::acp::runtime::tests::read_capped_line_returns_trailing_line_without_newline",
+      "after": "agents::acp::runtime::tests::read_capped_line_returns_trailing_line_without_newline",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "b83c1fe342b87ae0767b5a2263d4c10302e92d32e2515f4154329374fa9823ce"
+    },
+    {
+      "before": "agents::acp::runtime::tests::read_capped_line_bounds_and_truncates_oversized_line",
+      "after": "agents::acp::runtime::tests::read_capped_line_bounds_and_truncates_oversized_line",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "750008e47534beefa6c57e76cc3bf7b0f543bb0f5f5c95f89f2b4a913e25d041"
+    },
+    {
+      "before": "agents::acp::runtime::tests::bun_stderr_advances_install_to_start_without_fake_percentages",
+      "after": "agents::acp::runtime::tests::bun_stderr_advances_install_to_start_without_fake_percentages",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "33bb86a3c282728c42312c0e4ed42c94fd1789549241b06117b910c92c21f19d"
+    },
+    {
+      "before": "agents::acp::runtime::tests::agent_defaults_match_the_advertised_option_kind",
+      "after": "agents::acp::runtime::tests::agent_defaults_match_the_advertised_option_kind",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "4060ca57943499bfe22d2fa78904be8eb14dad20d906dce2155cbf034098feff"
+    },
+    {
+      "before": "agents::acp::runtime::tests::cloud_base_url_strips_the_gateway_v1_and_adds_the_dialect",
+      "after": "agents::acp::runtime::catalog::tests::cloud_base_url_strips_the_gateway_v1_and_adds_the_dialect",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime/catalog.rs",
+      "test_sha256": "8d1f3d91e65ad3904fe32eca12361b0c0c4af144c135086727008c7bf0643c60"
+    },
+    {
+      "before": "agents::acp::runtime::tests::cloud_routing_env_is_all_or_nothing",
+      "after": "agents::acp::runtime::catalog::tests::cloud_routing_env_is_all_or_nothing",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime/catalog.rs",
+      "test_sha256": "22770df3518843a4ea121d54102a76e5a5678ccff9443aa08d4b0e7fc9ffc4a1"
+    },
+    {
+      "before": "agents::acp::runtime::tests::only_agents_that_honour_a_base_url_declare_cloud_routing",
+      "after": "agents::acp::runtime::catalog::tests::only_agents_that_honour_a_base_url_declare_cloud_routing",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime/catalog.rs",
+      "test_sha256": "b2e0fbafe1b41441bfe963cc68fc4b20e4332016db75417c2f585cfd30cae0e6"
+    },
+    {
+      "before": "agents::acp::runtime::tests::claude_adapter_launches_with_subscription_auth_hidden",
+      "after": "agents::acp::runtime::catalog::tests::claude_adapter_launches_with_subscription_auth_hidden",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime/catalog.rs",
+      "test_sha256": "5f432f7047c5337a788939f0e1cdb76dc8629ab2894cd440b3b4d0f8a5ec9e37"
+    },
+    {
+      "before": "agents::acp::runtime::tests::claude_subscription_auth_methods_are_never_offered",
+      "after": "agents::acp::runtime::tests::claude_subscription_auth_methods_are_never_offered",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "bc3b0da06ca94897b41ab69ce40acc4c4156e8cd1019343d1b9d4a0865ca4dcd"
+    },
+    {
+      "before": "agents::acp::runtime::tests::bundled_tools_mcp_server_is_registered_alongside_screenpipe",
+      "after": "agents::acp::runtime::tests::bundled_tools_mcp_server_is_registered_alongside_screenpipe",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "9c5e4167e414e6ad1a457b22c67781ede42ebe2cfe71ec5a562ecfaf6f8db469"
+    },
+    {
+      "before": "agents::acp::runtime::tests::portable_package_middleware_mounts_everywhere_except_native_pi",
+      "after": "agents::acp::runtime::tests::portable_package_middleware_mounts_everywhere_except_native_pi",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "88ab3573f7f39c526a7d470e9e4af5e6e447e947fb8e1529d415a73e41061a62"
+    },
+    {
+      "before": "agents::acp::runtime::tests::first_turn_context_always_includes_the_tools_hint",
+      "after": "agents::acp::runtime::tests::first_turn_context_always_includes_the_tools_hint",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "c5708569eee2dd826d796790830b46852fd98a6679570b7c350d5fa84b0e1f4a"
+    },
+    {
+      "before": "agents::acp::runtime::tests::tools_hint_keeps_the_live_database_behind_screenpipe",
+      "after": "agents::acp::runtime::tests::tools_hint_keeps_the_live_database_behind_screenpipe",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "2fbb95c76de83772dbd92a90b13cbc612447c36697527d88da1c754d9f85f8fe"
+    },
+    {
+      "before": "agents::acp::runtime::tests::self_improvement_context_uses_the_shared_engine_contract",
+      "after": "agents::acp::runtime::tests::self_improvement_context_uses_the_shared_engine_contract",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "c69d05f1f3abe3694151bbb56055de5de8d3151a04964bf0fe33712d25e44e5a"
+    },
+    {
+      "before": "agents::acp::runtime::tests::bundled_acp_tools_expose_self_improvement_contract",
+      "after": "agents::acp::runtime::tests::bundled_acp_tools_expose_self_improvement_contract",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "f091b5c871ed71b91fcd5afda6afaa5bc08ff39f42305adb9273e344df67344b"
+    },
+    {
+      "before": "agents::acp::runtime::tests::screenpipe_agents_file_is_loaded_with_override_precedence",
+      "after": "agents::acp::runtime::tests::screenpipe_agents_file_is_loaded_with_override_precedence",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "1beaa7d55364c65f3d3219337a08843623c84ab0e93587116a6a685caf733ff3"
+    },
+    {
+      "before": "agents::acp::runtime::tests::screenpipe_agents_file_is_optional_and_bounded",
+      "after": "agents::acp::runtime::tests::screenpipe_agents_file_is_optional_and_bounded",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "3c311296a4a2da9fa3e0b2f1f0a3329cf8b42decc91a3f22edc78bdc8d3367b4"
+    },
+    {
+      "before": "agents::acp::runtime::tests::verified_result_survives_late_retriable_http2_cancel",
+      "after": "agents::acp::runtime::tests::verified_result_survives_late_retriable_http2_cancel",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "a3e0716b1c8b7bc01df52a286abbf3ae9d3c1d62e616c064f4e4410b9df67116"
+    },
+    {
+      "before": "agents::acp::runtime::tests::terminal_result_directive_requires_a_valid_kind_state_title_and_target",
+      "after": "agents::acp::runtime::tests::terminal_result_directive_requires_a_valid_kind_state_title_and_target",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "4a074af71aa726eb479e5c17db9f60dea4d15521057991cce23f730a913280df"
+    },
+    {
+      "before": "agents::acp::runtime::tests::protocol_preserves_prompt_error_before_terminal_cleanup",
+      "after": "agents::acp::runtime::tests::protocol_preserves_prompt_error_before_terminal_cleanup",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "6e155cba6af546d0919bb78c85206745a7cd369d045d53a093c45f9cd1f8faaa"
+    },
+    {
+      "before": "agents::acp::runtime::tests::protocol_keeps_verified_result_when_prompt_ends_with_late_http2_cancel",
+      "after": "agents::acp::runtime::tests::protocol_keeps_verified_result_when_prompt_ends_with_late_http2_cancel",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "f53c11caa6f3024e55990e555286a3334cb8de6f07b89166e0b8fa446023cd22"
+    },
+    {
+      "before": "agents::acp::runtime::tests::protocol_keeps_late_http2_cancel_as_error_without_verified_result",
+      "after": "agents::acp::runtime::tests::protocol_keeps_late_http2_cancel_as_error_without_verified_result",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "e3f83d219a3ce06e870bdbe07f490da71f640876c1d8b355228f1c269dad51b3"
+    },
+    {
+      "before": "agents::acp::runtime::tests::protocol_rejects_pending_result_when_prompt_ends_with_late_http2_cancel",
+      "after": "agents::acp::runtime::tests::protocol_rejects_pending_result_when_prompt_ends_with_late_http2_cancel",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "859f5bd872e998fccba665d327fc7d044f2962fa1ad25f4dd409450ef9b2e07b"
+    },
+    {
+      "before": "agents::acp::runtime::tests::protocol_never_recovers_a_late_cancel_after_local_abort",
+      "after": "agents::acp::runtime::tests::protocol_never_recovers_a_late_cancel_after_local_abort",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "2f2ee900b47e25f6148f17e5a084e64cf854ce66fba299cb5801310fd2b83879"
+    },
+    {
+      "before": "agents::acp::runtime::tests::incomplete_or_unrelated_failures_remain_errors",
+      "after": "agents::acp::runtime::tests::incomplete_or_unrelated_failures_remain_errors",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "8d722fc6491047c9c26305c2f3812b2a5f7a35c9c3c82a8391f1fe863573608a"
+    },
+    {
+      "before": "agents::acp::runtime::tests::skills_budget_warning_is_kept_out_of_the_assistant_message",
+      "after": "agents::acp::runtime::tests::skills_budget_warning_is_kept_out_of_the_assistant_message",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "e12e47c6a2210e76d9439cfb4a3f8a580b7fbf8fa07c0c130136a50cfe7bc6c2"
+    },
+    {
+      "before": "agents::acp::runtime::tests::skills_budget_warning_alone_in_the_first_delta_is_dropped_entirely",
+      "after": "agents::acp::runtime::tests::skills_budget_warning_alone_in_the_first_delta_is_dropped_entirely",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "6e1a1f7d418f793f5350b1cc9878659a2482ee4b5f35a3096863213af201b7d2"
+    },
+    {
+      "before": "agents::acp::runtime::tests::strip_skills_budget_warning_handles_every_codex_variant",
+      "after": "agents::acp::runtime::tests::strip_skills_budget_warning_handles_every_codex_variant",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "a99f98be90fb767411e5784ba15537f13ee3558ac30c328214886979ba390ccb"
+    },
+    {
+      "before": "agents::acp::runtime::tests::http_mcp_fallback_covers_the_stdio_hostile_agents",
+      "after": "agents::acp::runtime::catalog::tests::http_mcp_fallback_covers_the_stdio_hostile_agents",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime/catalog.rs",
+      "test_sha256": "695a69ffa3285f03f31c8e4effab3df1da3bce7dcb94b8eba024eecb27f6d874"
+    },
+    {
+      "before": "agents::acp::runtime::tests::screenpipe_read_tools_auto_approve_prefer_always",
+      "after": "agents::acp::runtime::tests::screenpipe_read_tools_auto_approve_prefer_always",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "6d4a0e8d8d0ff84e92a1f9620cab0f1cabb55a16845fbf22c0a307997b2f468d"
+    },
+    {
+      "before": "agents::acp::runtime::tests::approval_mode_defaults_safe_and_accepts_only_known_values",
+      "after": "agents::acp::runtime::tests::approval_mode_defaults_safe_and_accepts_only_known_values",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "9c1d516d6e094d747ef8aa59a0fa00f953aa057e604b9965eb07faf7ef09d0fa"
+    },
+    {
+      "before": "agents::acp::runtime::tests::model_plan_denials_get_agent_specific_recovery_without_rewriting_discussion",
+      "after": "agents::acp::runtime::tests::model_plan_denials_get_agent_specific_recovery_without_rewriting_discussion",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "56ccd65edc62d38f475f7b96ff3be68ee98b24791b8151dfab0a558f4f28acc6"
+    },
+    {
+      "before": "agents::acp::runtime::tests::terminal_leader_exit_cleans_up_background_descendants",
+      "after": "agents::acp::runtime::tests::terminal_leader_exit_cleans_up_background_descendants",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "232572c503aafa7db9bd57e2af4c23e64503f16e5d1253122815e4e01974a1d5"
+    },
+    {
+      "before": "agents::acp::executor::tests::agent_end_keeps_the_assembled_acp_answer",
+      "after": "agents::acp::executor::tests::agent_end_keeps_the_assembled_acp_answer",
+      "source_before": "crates/screenpipe-core/src/agents/acp/executor.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/executor.rs",
+      "test_sha256": "8a03193546365e6758f918f8a61694cc9c54d36186607b393b6b91822d4b8ff9"
+    },
+    {
+      "before": "agents::acp::executor::tests::scheduled_task_runtime_uses_the_scoped_token_and_remembers_provider_sessions",
+      "after": "agents::acp::executor::tests::scheduled_task_runtime_uses_the_scoped_token_and_remembers_provider_sessions",
+      "source_before": "crates/screenpipe-core/src/agents/acp/executor.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/executor.rs",
+      "test_sha256": "be80391f598aac03282a3600c88635246b5e2378095f9c4e5b299ba21420b8a5"
+    },
+    {
+      "before": "agents::acp::schedule_extension::tests::capability_is_versioned_and_explicit_per_operation",
+      "after": "agents::acp::schedule_extension::tests::capability_is_versioned_and_explicit_per_operation",
+      "source_before": "crates/screenpipe-core/src/agents/acp/schedule_extension.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/schedule_extension.rs",
+      "test_sha256": "e63c0a0f4d03d9608b85724a5e201a03e5a855c1f0f6510e296afda194ebbd20"
+    },
+    {
+      "before": "agents::acp::schedule_extension::tests::unknown_versions_fail_closed",
+      "after": "agents::acp::schedule_extension::tests::unknown_versions_fail_closed",
+      "source_before": "crates/screenpipe-core/src/agents/acp/schedule_extension.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/schedule_extension.rs",
+      "test_sha256": "bcc2c45813751d4c20a78e6777a8e1b63708fc90365f26423deaaf491f384148"
+    },
+    {
+      "before": "agents::acp::schedule_extension::tests::mutation_uses_an_acp_custom_method",
+      "after": "agents::acp::schedule_extension::tests::mutation_uses_an_acp_custom_method",
+      "source_before": "crates/screenpipe-core/src/agents/acp/schedule_extension.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/schedule_extension.rs",
+      "test_sha256": "bc8409f7e0c84a47ed8893142824531a005d96419811cffaac57360311f4574d"
+    },
+    {
+      "before": "agents::acp::schedule_extension::tests::client_capability_preserves_other_meta",
+      "after": "agents::acp::schedule_extension::tests::client_capability_preserves_other_meta",
+      "source_before": "crates/screenpipe-core/src/agents/acp/schedule_extension.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/schedule_extension.rs",
+      "test_sha256": "08b44efa7bfb60b0b053f81d784a0c6cf544cff773216ace011d8547d5bf0b7b"
+    },
+    {
+      "before": "agents::acp::steering_extension::tests::steering_requires_an_explicit_top_level_advertisement",
+      "after": "agents::acp::steering_extension::tests::steering_requires_an_explicit_top_level_advertisement",
+      "source_before": "crates/screenpipe-core/src/agents/acp/steering_extension.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/steering_extension.rs",
+      "test_sha256": "ce4fdbbdab90efcd4f6214ab50cb4148f4dee08a64613ec42a0de1c0c8ddc4d3"
+    },
+    {
+      "before": "agents::acp::steering_extension::tests::request_matches_the_shared_codex_and_claude_wire_contract",
+      "after": "agents::acp::steering_extension::tests::request_matches_the_shared_codex_and_claude_wire_contract",
+      "source_before": "crates/screenpipe-core/src/agents/acp/steering_extension.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/steering_extension.rs",
+      "test_sha256": "6834431a67d10be78f8d6f157ee4dd5531f3b45def099bb8ee40a4cac4c11ef8"
+    },
+    {
+      "before": "agents::acp::steering_extension::tests::response_accepts_every_advertised_adapter_outcome",
+      "after": "agents::acp::steering_extension::tests::response_accepts_every_advertised_adapter_outcome",
+      "source_before": "crates/screenpipe-core/src/agents/acp/steering_extension.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/steering_extension.rs",
+      "test_sha256": "a78edc104835cbc7a68c02f5572353ffb8f846aa95d2b181d010a5a6ec642487"
+    },
+    {
+      "before": "agents::acp::runtime::tests::update_mapping_extracts_text",
+      "after": "agents::acp::runtime::tests::update_mapping_extracts_text",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "0aee40ab118a8a98668a284ebee54297053755e6a9ff9cbd1da603ddd7cf281a"
+    },
+    {
+      "before": "agents::acp::runtime::tests::subagent_meta_maps_to_parent_linkage_and_progress",
+      "after": "agents::acp::runtime::tests::subagent_meta_maps_to_parent_linkage_and_progress",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "448c84eefa69d2ac9532a36567c7c460203463a29f0c55608236503ceee4a903"
+    },
+    {
+      "before": "agents::acp::runtime::tests::turn_end_leaves_background_tools_running_not_failed",
+      "after": "agents::acp::runtime::tests::turn_end_leaves_background_tools_running_not_failed",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "ece0d9265f24e4f87b16de1bff99edff9072f2f419968088165e79e69fb5a36f"
+    },
+    {
+      "before": "agents::acp::runtime::tests::subagent_update_without_a_start_synthesizes_a_linked_row",
+      "after": "agents::acp::runtime::tests::subagent_update_without_a_start_synthesizes_a_linked_row",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "713f478157d335ddc85396acff8fd230b6842b3cd761efb28d0fcb3d2dee05e6"
+    },
+    {
+      "before": "agents::acp::runtime::tests::non_subagent_first_seen_update_does_not_synthesize_a_row",
+      "after": "agents::acp::runtime::tests::non_subagent_first_seen_update_does_not_synthesize_a_row",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "1441c10789d710d6b1423f8e4af4d5b5630400fe0dd803e5e92df818beb406f6"
+    },
+    {
+      "before": "agents::acp::runtime::tests::terminal_tool_update_keeps_metadata_and_error_payload",
+      "after": "agents::acp::runtime::tests::terminal_tool_update_keeps_metadata_and_error_payload",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "cbd7f5bcff037d76b0843a8961912db065e836d5731fa8f0e031fafd321f7ceb"
+    },
+    {
+      "before": "agents::acp::runtime::tests::advertises_and_detects_the_subagent_transcript_capability",
+      "after": "agents::acp::runtime::tests::advertises_and_detects_the_subagent_transcript_capability",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "7c3b9c0343f2ae2b0753750917da4c6dbe077f66ab89fff3553cf7a52e03e9d8"
+    },
+    {
+      "before": "agents::acp::runtime::tests::subagent_text_nests_under_its_task_not_the_main_message",
+      "after": "agents::acp::runtime::tests::subagent_text_nests_under_its_task_not_the_main_message",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "9e496c582aaed60bf5e1e104e6a6ce68121a3c6a993a91da0b39d2fd97dba126"
+    },
+    {
+      "before": "agents::acp::runtime::tests::completed_turn_keeps_streamed_text_in_terminal_events",
+      "after": "agents::acp::runtime::tests::completed_turn_keeps_streamed_text_in_terminal_events",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "287e5cb06397990ee5c68549de59a08769afb4dd70eb95e08bfcf32e088a6616"
+    },
+    {
+      "before": "agents::acp::runtime::tests::subagent_task_call_is_marked_as_a_container",
+      "after": "agents::acp::runtime::tests::subagent_task_call_is_marked_as_a_container",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "2d83d837e3c58903e10e3431c7d5af1957a1269cefe78d3cc67a8ccb96b8a48f"
+    },
+    {
+      "before": "agents::acp::runtime::tests::tool_name_prefers_human_title_over_kind_category",
+      "after": "agents::acp::runtime::tests::tool_name_prefers_human_title_over_kind_category",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "3074b4de91cee247d5aefb1557ccd6d83c11fdad05c8e0d6b78b818be1c71311"
+    },
+    {
+      "before": "agents::acp::runtime::tests::tool_call_id_strips_embedded_control_chars",
+      "after": "agents::acp::runtime::tests::tool_call_id_strips_embedded_control_chars",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "22f3f30a74fb81c81028e6f251ef121fe0f8a325e76d0ef7f7499ebd8c65cb4b"
+    },
+    {
+      "before": "agents::acp::runtime::tests::plan_entries_are_forwarded_structurally_not_flattened_to_text",
+      "after": "agents::acp::runtime::tests::plan_entries_are_forwarded_structurally_not_flattened_to_text",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "25ac296fb65d4c8d180539374383b7bb04ef4aa669f8c303361a7da457151b9b"
+    },
+    {
+      "before": "agents::acp::runtime::tests::plan_entries_default_unknown_status_to_pending_and_drop_empty_content",
+      "after": "agents::acp::runtime::tests::plan_entries_default_unknown_status_to_pending_and_drop_empty_content",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "8df7816f6b504543a34c65d00b8b701a3180bab2310b9a2f3ed535eec4415503"
+    },
+    {
+      "before": "agents::acp::runtime::tests::plan_entries_are_empty_when_the_update_carries_none",
+      "after": "agents::acp::runtime::tests::plan_entries_are_empty_when_the_update_carries_none",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "0f8d5426d2c41757f1d30aa03c936b3838f2afe48af1185f6b66f192561a86ff"
+    },
+    {
+      "before": "agents::acp::runtime::tests::tool_kind_forwards_the_acp_category_or_none",
+      "after": "agents::acp::runtime::tests::tool_kind_forwards_the_acp_category_or_none",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "c7647ef7ba3e44946b20ba5827e726141ca44a4bbe881a52c80286d5fed9e7c8"
+    },
+    {
+      "before": "agents::acp::runtime::tests::tool_args_falls_back_past_missing_raw_input",
+      "after": "agents::acp::runtime::tests::tool_args_falls_back_past_missing_raw_input",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "0bba7dbf98e4c012dacdf2cf56008953d88d56c9d8f871fc57d23f91a6c60f18"
+    },
+    {
+      "before": "agents::acp::runtime::tests::event_projection_characterization_merge_and_text",
+      "after": "agents::acp::runtime::tests::event_projection_characterization_merge_and_text",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "76fdc1d93565fc7f9e48b28e3d35b2d02d57c91b595b000428655c440e26d40f"
+    },
+    {
+      "before": "agents::acp::runtime::tests::event_projection_characterization_ids",
+      "after": "agents::acp::runtime::tests::event_projection_characterization_ids",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "5eb86390461ed9177eee51cbeb0b71672a69c3e729a38e75749d58877f01210f"
+    },
+    {
+      "before": "agents::acp::runtime::tests::event_projection_characterization_names_and_args",
+      "after": "agents::acp::runtime::tests::event_projection_characterization_names_and_args",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "2d33d6fef5ba0cd10f8ceb0b48c7144c99b8199e51fa5f5fe804a61a3ae52d9e"
+    },
+    {
+      "before": "agents::acp::runtime::tests::event_projection_characterization_progress_and_plan",
+      "after": "agents::acp::runtime::tests::event_projection_characterization_progress_and_plan",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "d0ed82ea601505fafb8dcbc6d93dca0885b946005569cd69689f90d7dbf7af14"
+    },
+    {
+      "before": "agents::acp::runtime::tests::event_projection_characterization_results",
+      "after": "agents::acp::runtime::tests::event_projection_characterization_results",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "f851fd98430cb6980fb9cca829c9c06734a5d600f2c0acbcd49c7a9b840cfa3d"
+    },
+    {
+      "before": "agents::acp::runtime::tests::event_projection_characterization_event_sequence",
+      "after": "agents::acp::runtime::tests::event_projection_characterization_event_sequence",
+      "source_before": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "source_after": "crates/screenpipe-core/src/agents/acp/runtime.rs",
+      "test_sha256": "c127366ec00f42d899e3e9bea43e780af58534461d1616a8336cef5afabbd279"
+    }
+  ],
+  "pointers": {
+    "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe": null,
+    "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe-worktrees/fix-cidre-status-transmute": null,
+    "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-catalog-host": "4b7318eadabed0b750fcc8a17655a8142d9770b5aa3b09609b86b60dcb1278b5",
+    "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-event-projection": "f08678849a68bd41c553c57ff5131726476eec0af85ea0d451133fa575d98a13",
+    "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer": null,
+    "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+large-file-navigation": "1d61514b60e5c0390f98898297138921e62eb9a4b9372524420cbf01a4061814",
+    "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+mcp-client-responsibilities": null,
+    "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+refactor-c119-closure": null,
+    "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+refactor-control": null,
+    "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+refactor-integration": null,
+    "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification": null,
+    "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities": null,
+    "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+workflow-editor-eval": null
+  },
+  "protected_logs": {
+    "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+refactor-control/docs/refactoring/evidence/c119-acp-preflight.log": "2ab25eadc7c54f9fcf8f25fb4efb80850ae38928a070fd552898c49be36fbb06",
+    "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+refactor-control/docs/refactoring/evidence/c119-terminal-check.log": "bb81f4e178e3eef829ffa36cf693a5ddfe74f9515d11f632b84a59117db7e41c"
+  }
+}

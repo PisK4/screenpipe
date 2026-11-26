@@ -1,0 +1,111 @@
+LOG: /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-catalog-host/specs/046-acp-catalog-host/evidence/baseline.log
+SELF_CHECK: passed; 80互异完整名称/11唯一路径映射/compile-only排除/secret唯一来源/资产路径
+SOURCE_VERIFY: passed; 原文/cfg/tests/资产/依赖/caller/已有pointer/保护日志无非目标变化
+METADATA: {"observed": "2026-11-26T13:53:46.743705+08:00", "mode": "baseline", "cwd": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-catalog-host", "head": "b072822e714ba16047e120064b15f4c23b83fad4", "base": "5b0c29823f7d8e217300bba6a21420cfeb293287", "manifest_sha256": "35d43264dfe158c73b928287e646c167e61229e13ea7c5c28cab6424fb6a0440", "runner_sha256": "1eed7485ea52e6692de34f28904222af0a7f37fe05c4d9fb65ca56408ec80854", "diff_stat": "", "status": "?? specs/046-acp-catalog-host/evidence/\n", "pointers": {"/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe": null, "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe-worktrees/fix-cidre-status-transmute": null, "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-catalog-host": "4b7318eadabed0b750fcc8a17655a8142d9770b5aa3b09609b86b60dcb1278b5", "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-event-projection": "f08678849a68bd41c553c57ff5131726476eec0af85ea0d451133fa575d98a13", "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer": null, "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+large-file-navigation": "1d61514b60e5c0390f98898297138921e62eb9a4b9372524420cbf01a4061814", "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+mcp-client-responsibilities": null, "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+refactor-c119-closure": null, "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+refactor-control": null, "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+refactor-integration": null, "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+semantic-reading-classification": null, "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+workflow-ui-responsibilities": null, "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+workflow-editor-eval": null}, "source_sha256": "a17973839997ef425e436f1387d9934146f7c3f30a288a117ab1a58cd2faf717", "catalog_sha256": null}
+VERSION: rustc 1.98.0 (88d9e12ae 2026-08-18)
+VERSION: cargo 1.98.0 (797e8a9bc 2026-08-05)
+ENVIRONMENT: {"HOME": "/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/screenpipe-046-onurbgrj", "TMPDIR": "/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/screenpipe-046-onurbgrj", "PATH": "/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/bin:/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin", "CARGO_HOME": "/Users/pis/.cargo", "RUSTUP_HOME": "/Users/pis/.rustup", "RUSTUP_TOOLCHAIN": "stable", "CARGO_TARGET_DIR": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target", "CARGO_NET_OFFLINE": "true", "CARGO_TERM_COLOR": "never", "LANG": "en_US.UTF-8", "LC_ALL": "en_US.UTF-8"}
+COMMAND: /usr/bin/sandbox-exec -p '(version 1)
+(allow default)
+(deny network*)
+(deny file-read* (require-all (subpath "/Users/pis") (require-not (subpath "/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin")) (require-not (subpath "/Users/pis/.cargo/registry")) (require-not (subpath "/Users/pis/.cargo/git")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-catalog-host")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target")) (require-not (literal "/Users/pis/.cargo/.global-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache-mutate")) (require-not (literal "/Users/pis")) (require-not (literal "/Users/pis/.cargo")) (require-not (literal "/Users/pis/.rustup")) (require-not (literal "/Users/pis/.rustup/toolchains")) (require-not (literal "/Users/pis/workspace_intelligence")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer"))))
+(deny file-read-data (literal "/Users/pis") (literal "/Users/pis/.cargo") (literal "/Users/pis/.rustup") (literal "/Users/pis/.rustup/toolchains") (literal "/Users/pis/workspace_intelligence") (literal "/Users/pis/workspace_intelligence/creator-intelligence") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer"))
+(deny file-read* (subpath "/Library/Keychains"))' /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo test --offline --locked -p screenpipe-core --features acp --lib -- --exact --test-threads=1 agents::acp::runtime::tests::claude_auth_overrides_shared_profile_and_secure_storage agents::acp::runtime::tests::claude_auth_isolation_leaves_other_agents_unchanged agents::acp::runtime::tests::claude_auth_login_and_restart_preserve_external_credentials agents::acp::runtime::tests::terminal_auth_meta_drives_a_cli_login agents::acp::runtime::tests::tool_names_normalize_across_every_wire_shape agents::acp::runtime::tests::a_scoped_session_allows_only_its_own_read_tools agents::acp::runtime::tests::screenpipe_mcp_uses_latest_published_package agents::acp::runtime::tests::agents_resolve_from_the_catalog agents::acp::runtime::tests::automatic_installer_only_trusts_the_exact_cursor_endpoint agents::acp::runtime::tests::cloud_token_is_forbidden_from_acp_processes agents::acp::runtime::tests::portable_extensions_receive_only_local_screenpipe_access agents::acp::runtime::tests::runtime_only_env_scrubs_every_secret_blob agents::acp::runtime::tests::external_auth_agents_use_their_cli_login agents::acp::runtime::tests::workspace_path_blocks_symlink_escape agents::acp::runtime::tests::read_capped_line_reads_normal_lines agents::acp::runtime::tests::read_capped_line_returns_trailing_line_without_newline agents::acp::runtime::tests::read_capped_line_bounds_and_truncates_oversized_line agents::acp::runtime::tests::bun_stderr_advances_install_to_start_without_fake_percentages agents::acp::runtime::tests::agent_defaults_match_the_advertised_option_kind agents::acp::runtime::tests::cloud_base_url_strips_the_gateway_v1_and_adds_the_dialect agents::acp::runtime::tests::cloud_routing_env_is_all_or_nothing agents::acp::runtime::tests::only_agents_that_honour_a_base_url_declare_cloud_routing agents::acp::runtime::tests::claude_adapter_launches_with_subscription_auth_hidden agents::acp::runtime::tests::claude_subscription_auth_methods_are_never_offered agents::acp::runtime::tests::bundled_tools_mcp_server_is_registered_alongside_screenpipe agents::acp::runtime::tests::portable_package_middleware_mounts_everywhere_except_native_pi agents::acp::runtime::tests::first_turn_context_always_includes_the_tools_hint agents::acp::runtime::tests::tools_hint_keeps_the_live_database_behind_screenpipe agents::acp::runtime::tests::self_improvement_context_uses_the_shared_engine_contract agents::acp::runtime::tests::bundled_acp_tools_expose_self_improvement_contract agents::acp::runtime::tests::screenpipe_agents_file_is_loaded_with_override_precedence agents::acp::runtime::tests::screenpipe_agents_file_is_optional_and_bounded agents::acp::runtime::tests::verified_result_survives_late_retriable_http2_cancel agents::acp::runtime::tests::terminal_result_directive_requires_a_valid_kind_state_title_and_target agents::acp::runtime::tests::protocol_preserves_prompt_error_before_terminal_cleanup agents::acp::runtime::tests::protocol_keeps_verified_result_when_prompt_ends_with_late_http2_cancel agents::acp::runtime::tests::protocol_keeps_late_http2_cancel_as_error_without_verified_result agents::acp::runtime::tests::protocol_rejects_pending_result_when_prompt_ends_with_late_http2_cancel agents::acp::runtime::tests::protocol_never_recovers_a_late_cancel_after_local_abort agents::acp::runtime::tests::incomplete_or_unrelated_failures_remain_errors agents::acp::runtime::tests::skills_budget_warning_is_kept_out_of_the_assistant_message agents::acp::runtime::tests::skills_budget_warning_alone_in_the_first_delta_is_dropped_entirely agents::acp::runtime::tests::strip_skills_budget_warning_handles_every_codex_variant agents::acp::runtime::tests::http_mcp_fallback_covers_the_stdio_hostile_agents agents::acp::runtime::tests::screenpipe_read_tools_auto_approve_prefer_always agents::acp::runtime::tests::approval_mode_defaults_safe_and_accepts_only_known_values agents::acp::runtime::tests::model_plan_denials_get_agent_specific_recovery_without_rewriting_discussion agents::acp::runtime::tests::terminal_leader_exit_cleans_up_background_descendants agents::acp::executor::tests::agent_end_keeps_the_assembled_acp_answer agents::acp::executor::tests::scheduled_task_runtime_uses_the_scoped_token_and_remembers_provider_sessions agents::acp::schedule_extension::tests::capability_is_versioned_and_explicit_per_operation agents::acp::schedule_extension::tests::unknown_versions_fail_closed agents::acp::schedule_extension::tests::mutation_uses_an_acp_custom_method agents::acp::schedule_extension::tests::client_capability_preserves_other_meta agents::acp::steering_extension::tests::steering_requires_an_explicit_top_level_advertisement agents::acp::steering_extension::tests::request_matches_the_shared_codex_and_claude_wire_contract agents::acp::steering_extension::tests::response_accepts_every_advertised_adapter_outcome agents::acp::runtime::tests::update_mapping_extracts_text agents::acp::runtime::tests::subagent_meta_maps_to_parent_linkage_and_progress agents::acp::runtime::tests::turn_end_leaves_background_tools_running_not_failed agents::acp::runtime::tests::subagent_update_without_a_start_synthesizes_a_linked_row agents::acp::runtime::tests::non_subagent_first_seen_update_does_not_synthesize_a_row agents::acp::runtime::tests::terminal_tool_update_keeps_metadata_and_error_payload agents::acp::runtime::tests::advertises_and_detects_the_subagent_transcript_capability agents::acp::runtime::tests::subagent_text_nests_under_its_task_not_the_main_message agents::acp::runtime::tests::completed_turn_keeps_streamed_text_in_terminal_events agents::acp::runtime::tests::subagent_task_call_is_marked_as_a_container agents::acp::runtime::tests::tool_name_prefers_human_title_over_kind_category agents::acp::runtime::tests::tool_call_id_strips_embedded_control_chars agents::acp::runtime::tests::plan_entries_are_forwarded_structurally_not_flattened_to_text agents::acp::runtime::tests::plan_entries_default_unknown_status_to_pending_and_drop_empty_content agents::acp::runtime::tests::plan_entries_are_empty_when_the_update_carries_none agents::acp::runtime::tests::tool_kind_forwards_the_acp_category_or_none agents::acp::runtime::tests::tool_args_falls_back_past_missing_raw_input agents::acp::runtime::tests::event_projection_characterization_merge_and_text agents::acp::runtime::tests::event_projection_characterization_ids agents::acp::runtime::tests::event_projection_characterization_names_and_args agents::acp::runtime::tests::event_projection_characterization_progress_and_plan agents::acp::runtime::tests::event_projection_characterization_results agents::acp::runtime::tests::event_projection_characterization_event_sequence
+   Compiling screenpipe-resource v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-catalog-host/crates/screenpipe-resource)
+   Compiling screenpipe-events v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-catalog-host/crates/screenpipe-events)
+   Compiling screenpipe-fs v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-catalog-host/crates/screenpipe-fs)
+   Compiling screenpipe-cpu-features v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-catalog-host/crates/screenpipe-cpu-features)
+   Compiling screenpipe-core v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-catalog-host/crates/screenpipe-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 14.40s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running unittests src/lib.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/screenpipe_core-ecfcb920ea20547c)
+
+running 80 tests
+test agents::acp::executor::tests::agent_end_keeps_the_assembled_acp_answer ... ok
+test agents::acp::executor::tests::scheduled_task_runtime_uses_the_scoped_token_and_remembers_provider_sessions ... ok
+test agents::acp::runtime::tests::a_scoped_session_allows_only_its_own_read_tools ... ok
+test agents::acp::runtime::tests::advertises_and_detects_the_subagent_transcript_capability ... ok
+test agents::acp::runtime::tests::agent_defaults_match_the_advertised_option_kind ... ok
+test agents::acp::runtime::tests::agents_resolve_from_the_catalog ... ok
+test agents::acp::runtime::tests::approval_mode_defaults_safe_and_accepts_only_known_values ... ok
+test agents::acp::runtime::tests::automatic_installer_only_trusts_the_exact_cursor_endpoint ... ok
+test agents::acp::runtime::tests::bun_stderr_advances_install_to_start_without_fake_percentages ... ok
+test agents::acp::runtime::tests::bundled_acp_tools_expose_self_improvement_contract ... ok
+test agents::acp::runtime::tests::bundled_tools_mcp_server_is_registered_alongside_screenpipe ... ok
+test agents::acp::runtime::tests::claude_adapter_launches_with_subscription_auth_hidden ... ok
+test agents::acp::runtime::tests::claude_auth_isolation_leaves_other_agents_unchanged ... ok
+test agents::acp::runtime::tests::claude_auth_login_and_restart_preserve_external_credentials ... ok
+test agents::acp::runtime::tests::claude_auth_overrides_shared_profile_and_secure_storage ... ok
+test agents::acp::runtime::tests::claude_subscription_auth_methods_are_never_offered ... ok
+test agents::acp::runtime::tests::cloud_base_url_strips_the_gateway_v1_and_adds_the_dialect ... ok
+test agents::acp::runtime::tests::cloud_routing_env_is_all_or_nothing ... ok
+test agents::acp::runtime::tests::cloud_token_is_forbidden_from_acp_processes ... ok
+test agents::acp::runtime::tests::completed_turn_keeps_streamed_text_in_terminal_events ... ok
+test agents::acp::runtime::tests::event_projection_characterization_event_sequence ... ok
+test agents::acp::runtime::tests::event_projection_characterization_ids ... ok
+test agents::acp::runtime::tests::event_projection_characterization_merge_and_text ... ok
+test agents::acp::runtime::tests::event_projection_characterization_names_and_args ... ok
+test agents::acp::runtime::tests::event_projection_characterization_progress_and_plan ... ok
+test agents::acp::runtime::tests::event_projection_characterization_results ... ok
+test agents::acp::runtime::tests::external_auth_agents_use_their_cli_login ... ok
+test agents::acp::runtime::tests::first_turn_context_always_includes_the_tools_hint ... ok
+test agents::acp::runtime::tests::http_mcp_fallback_covers_the_stdio_hostile_agents ... ok
+test agents::acp::runtime::tests::incomplete_or_unrelated_failures_remain_errors ... ok
+test agents::acp::runtime::tests::model_plan_denials_get_agent_specific_recovery_without_rewriting_discussion ... ok
+test agents::acp::runtime::tests::non_subagent_first_seen_update_does_not_synthesize_a_row ... ok
+test agents::acp::runtime::tests::only_agents_that_honour_a_base_url_declare_cloud_routing ... ok
+test agents::acp::runtime::tests::plan_entries_are_empty_when_the_update_carries_none ... ok
+test agents::acp::runtime::tests::plan_entries_are_forwarded_structurally_not_flattened_to_text ... ok
+test agents::acp::runtime::tests::plan_entries_default_unknown_status_to_pending_and_drop_empty_content ... ok
+test agents::acp::runtime::tests::portable_extensions_receive_only_local_screenpipe_access ... ok
+test agents::acp::runtime::tests::portable_package_middleware_mounts_everywhere_except_native_pi ... ok
+test agents::acp::runtime::tests::protocol_keeps_late_http2_cancel_as_error_without_verified_result ... ok
+test agents::acp::runtime::tests::protocol_keeps_verified_result_when_prompt_ends_with_late_http2_cancel ... ok
+test agents::acp::runtime::tests::protocol_never_recovers_a_late_cancel_after_local_abort ... ok
+test agents::acp::runtime::tests::protocol_preserves_prompt_error_before_terminal_cleanup ... ok
+test agents::acp::runtime::tests::protocol_rejects_pending_result_when_prompt_ends_with_late_http2_cancel ... ok
+test agents::acp::runtime::tests::read_capped_line_bounds_and_truncates_oversized_line ... ok
+test agents::acp::runtime::tests::read_capped_line_reads_normal_lines ... ok
+test agents::acp::runtime::tests::read_capped_line_returns_trailing_line_without_newline ... ok
+test agents::acp::runtime::tests::runtime_only_env_scrubs_every_secret_blob ... ok
+test agents::acp::runtime::tests::screenpipe_agents_file_is_loaded_with_override_precedence ... ok
+test agents::acp::runtime::tests::screenpipe_agents_file_is_optional_and_bounded ... ok
+test agents::acp::runtime::tests::screenpipe_mcp_uses_latest_published_package ... ok
+test agents::acp::runtime::tests::screenpipe_read_tools_auto_approve_prefer_always ... ok
+test agents::acp::runtime::tests::self_improvement_context_uses_the_shared_engine_contract ... ok
+test agents::acp::runtime::tests::skills_budget_warning_alone_in_the_first_delta_is_dropped_entirely ... ok
+test agents::acp::runtime::tests::skills_budget_warning_is_kept_out_of_the_assistant_message ... ok
+test agents::acp::runtime::tests::strip_skills_budget_warning_handles_every_codex_variant ... ok
+test agents::acp::runtime::tests::subagent_meta_maps_to_parent_linkage_and_progress ... ok
+test agents::acp::runtime::tests::subagent_task_call_is_marked_as_a_container ... ok
+test agents::acp::runtime::tests::subagent_text_nests_under_its_task_not_the_main_message ... ok
+test agents::acp::runtime::tests::subagent_update_without_a_start_synthesizes_a_linked_row ... ok
+test agents::acp::runtime::tests::terminal_auth_meta_drives_a_cli_login ... ok
+test agents::acp::runtime::tests::terminal_leader_exit_cleans_up_background_descendants ... ok
+test agents::acp::runtime::tests::terminal_result_directive_requires_a_valid_kind_state_title_and_target ... ok
+test agents::acp::runtime::tests::terminal_tool_update_keeps_metadata_and_error_payload ... ok
+test agents::acp::runtime::tests::tool_args_falls_back_past_missing_raw_input ... ok
+test agents::acp::runtime::tests::tool_call_id_strips_embedded_control_chars ... ok
+test agents::acp::runtime::tests::tool_kind_forwards_the_acp_category_or_none ... ok
+test agents::acp::runtime::tests::tool_name_prefers_human_title_over_kind_category ... ok
+test agents::acp::runtime::tests::tool_names_normalize_across_every_wire_shape ... ok
+test agents::acp::runtime::tests::tools_hint_keeps_the_live_database_behind_screenpipe ... ok
+test agents::acp::runtime::tests::turn_end_leaves_background_tools_running_not_failed ... ok
+test agents::acp::runtime::tests::update_mapping_extracts_text ... ok
+test agents::acp::runtime::tests::verified_result_survives_late_retriable_http2_cancel ... ok
+test agents::acp::runtime::tests::workspace_path_blocks_symlink_escape ... ok
+test agents::acp::schedule_extension::tests::capability_is_versioned_and_explicit_per_operation ... ok
+test agents::acp::schedule_extension::tests::client_capability_preserves_other_meta ... ok
+test agents::acp::schedule_extension::tests::mutation_uses_an_acp_custom_method ... ok
+test agents::acp::schedule_extension::tests::unknown_versions_fail_closed ... ok
+test agents::acp::steering_extension::tests::request_matches_the_shared_codex_and_claude_wire_contract ... ok
+test agents::acp::steering_extension::tests::response_accepts_every_advertised_adapter_outcome ... ok
+test agents::acp::steering_extension::tests::steering_requires_an_explicit_top_level_advertisement ... ok
+
+test result: ok. 80 passed; 0 failed; 0 ignored; 0 measured; 723 filtered out; finished in 0.23s
+
+
+CARGO_EXIT: 0
+SOURCE_VERIFY: passed; 原文/cfg/tests/资产/依赖/caller/已有pointer/保护日志无非目标变化
+RESULT: passed: 80/80; 0 failed; 0 ignored
