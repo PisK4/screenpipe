@@ -7409,7 +7409,7 @@
             "specs/049-db-keyword-search/evidence/after-authoritative.log",
             "specs/049-db-keyword-search/evidence/manifest.json"
           ],
-          "historical_attempts": "T001 初始提交受仓库 *.py ignore 漏提 runner，a11a8358289cf75837b04ed3a80859dcfccc5a15 原字节补入；早期日志的失败、追加输出与重复汇总均保留且不计为额外验收轮次。"
+          "historical_attempts": "T001 初始提交未包含 runner；经 .gitignore 的 *.py 规则忽略得到核实，a11a835828fb4aa62cc2625e4a164dae3f1793bc 以原字节补入；早期日志的失败、追加输出与重复汇总均保留且不计为额外验收轮次。"
         },
         "task_commits": [
           "8b08edd8289cf75837b04ed3a80859dcfccc5a15",
