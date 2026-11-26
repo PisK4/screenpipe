@@ -1,0 +1,11 @@
+{
+  "observed": "2026-11-26T06:38:34.873330+08:00",
+  "mode": "baseline",
+  "cwd": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-event-projection",
+  "head": "56442b1e57ca2fbcf46c7b8a371d0eac4cf14a63",
+  "source_sha256": "18e7a5b2818f7a308cbd212626e89ac0d719279c972712940737d27abb5b2f33",
+  "new_tests_sha256": "246fa2a548e8ed6811e56120f6ad16ca8ae70f160384f6adaa3f9f40177c852c",
+  "diff_stat": " crates/screenpipe-core/src/agents/acp/runtime.rs | 166 +++++++++++++++++++++++\n 1 file changed, 166 insertions(+)\n",
+  "fixture": "in-memory synthetic JSON only",
+  "result": "passed: 23/23"
+}

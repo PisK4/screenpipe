@@ -1,0 +1,71 @@
+Observed: 2026-11-26T06:33:31.121309+08:00
+Original sandbox profile, no changes. Read-only diagnostics; no tests run.
+Path lexical: /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-event-projection
+Path resolved: /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-event-projection
+
+COMMAND: /usr/bin/sandbox-exec -p '(version 1)
+(allow default)
+(deny network*)
+(deny file-read* (require-all (subpath "/Users/pis") (require-not (subpath "/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin")) (require-not (subpath "/Users/pis/.cargo/registry")) (require-not (subpath "/Users/pis/.cargo/git")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-event-projection")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target")) (require-not (literal "/Users/pis/.cargo/.global-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache-mutate"))))
+(deny file-read* (subpath "/Library/Keychains"))' /bin/ls -ld /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-event-projection /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-event-projection/crates /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-event-projection/crates/screenpipe-core
+drwxr-xr-x@ 36 pis  staff  1152 Nov 26 04:50 /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-event-projection
+drwxr-xr-x@ 25 pis  staff   800 Nov 26 04:50 /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-event-projection/crates
+drwxr-xr-x@  8 pis  staff   256 Nov 26 04:50 /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-event-projection/crates/screenpipe-core
+
+EXIT: 0
+
+COMMAND: /usr/bin/sandbox-exec -p '(version 1)
+(allow default)
+(deny network*)
+(deny file-read* (require-all (subpath "/Users/pis") (require-not (subpath "/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin")) (require-not (subpath "/Users/pis/.cargo/registry")) (require-not (subpath "/Users/pis/.cargo/git")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-event-projection")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target")) (require-not (literal "/Users/pis/.cargo/.global-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache-mutate"))))
+(deny file-read* (subpath "/Library/Keychains"))' /bin/ls /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-event-projection/crates
+screenpipe-a11y
+screenpipe-audio
+screenpipe-audio-eval
+screenpipe-capture
+screenpipe-config
+screenpipe-connect
+screenpipe-core
+screenpipe-cpu-features
+screenpipe-db
+screenpipe-engine
+screenpipe-events
+screenpipe-fs
+screenpipe-meeting-eval
+screenpipe-overlay-win
+screenpipe-redact
+screenpipe-resource
+screenpipe-rfdetr-mlx
+screenpipe-screen
+screenpipe-secrets
+screenpipe-semantic
+screenpipe-sqlite-coordinator
+screenpipe-sqlite-recovery
+screenpipe-vault
+
+EXIT: 0
+
+COMMAND: /usr/bin/sandbox-exec -p '(version 1)
+(allow default)
+(deny network*)
+(deny file-read* (require-all (subpath "/Users/pis") (require-not (subpath "/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin")) (require-not (subpath "/Users/pis/.cargo/registry")) (require-not (subpath "/Users/pis/.cargo/git")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-event-projection")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target")) (require-not (literal "/Users/pis/.cargo/.global-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache-mutate"))))
+(deny file-read* (subpath "/Library/Keychains"))' /bin/ls -d /Users/pis/workspace_intelligence
+ls: /Users/pis/workspace_intelligence: Operation not permitted
+
+EXIT: 1
+
+COMMAND: /usr/bin/sandbox-exec -p '(version 1)
+(allow default)
+(deny network*)
+(deny file-read* (require-all (subpath "/Users/pis") (require-not (subpath "/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin")) (require-not (subpath "/Users/pis/.cargo/registry")) (require-not (subpath "/Users/pis/.cargo/git")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-event-projection")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target")) (require-not (literal "/Users/pis/.cargo/.global-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache-mutate"))))
+(deny file-read* (subpath "/Library/Keychains"))' /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo metadata --offline --no-deps --format-version 1
+error: failed to load manifest for workspace member `/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-event-projection/crates/*`
+referenced by workspace at `/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-event-projection/Cargo.toml`
+
+Caused by:
+  failed to read `/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-event-projection/crates/*/Cargo.toml`
+
+Caused by:
+  No such file or directory (os error 2)
+
+EXIT: 101

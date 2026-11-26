@@ -1,0 +1,177 @@
+diff --git a/crates/screenpipe-core/src/agents/acp/runtime.rs b/crates/screenpipe-core/src/agents/acp/runtime.rs
+index cb6b0e89a..0f4eaa609 100644
+--- a/crates/screenpipe-core/src/agents/acp/runtime.rs
++++ b/crates/screenpipe-core/src/agents/acp/runtime.rs
+@@ -5391,6 +5391,172 @@ mod tests {
+     use agent_client_protocol::schema::v1::{AgentCapabilities, ContentChunk, SessionUpdate};
+     use agent_client_protocol::Channel;
+ 
++    #[test]
++    fn event_projection_characterization_merge_and_text() {
++        let prior = json!({"keep": 1, "nested": {"old": true}, "clear": "kept"});
++        let update = json!({"nested": {"new": 2}, "clear": null, "empty": ""});
++        assert_eq!(merge_json(Some(&prior), &update), json!({
++            "keep": 1, "nested": {"new": 2}, "clear": "kept", "empty": ""
++        }));
++        assert_eq!(merge_json(Some(&json!(false)), &json!([1])), json!({}));
++        assert_eq!(merge_json(None, &json!({"null": null, "value": 0})), json!({"value": 0}));
++        for (input, expected) in [
++            (None, None),
++            (Some(json!(null)), Some("null")),
++            (Some(json!([])), Some("")),
++            (Some(json!("  raw\n")), Some("  raw\n")),
++            (Some(json!({"type": "text", "text": 7})), Some("{\"text\":7,\"type\":\"text\"}")),
++            (Some(json!([
++                {"type": "text", "text": 7},
++                {"type": "content", "content": {"type": "text", "text": "nested"}},
++                {"type": "diff", "newText": "new"},
++                {"type": "diff", "path": "a", "oldText": "old", "newText": "new"},
++                {"type": "terminal"},
++                {"unknown": true}
++            ])), Some("nested\nWrote file\nnew\nEdited a\n--- before\nold\n+++ after\nnew\n[output in terminal terminal]\n{\"unknown\":true}")),
++        ] {
++            assert_eq!(content_text(input.as_ref()).as_deref(), expected);
++        }
++    }
++
++    #[test]
++    fn event_projection_characterization_ids() {
++        for (raw, expected) in [
++            (json!("a\n\t\u{0000}b"), Some("ab")),
++            (json!("  "), Some("  ")),
++            (json!("\n\t"), None),
++            (json!(null), None),
++            (json!(42), None),
++        ] {
++            assert_eq!(tool_call_id(&json!({"toolCallId": raw})).as_deref(), expected);
++        }
++        assert_eq!(tool_call_id(&json!({})), None);
++        for (raw, expected) in [(json!("p\n "), Some("p\n ")), (json!(""), None), (json!(7), None)] {
++            let update = json!({"_meta": {"claudeCode": {"parentToolUseId": raw}}});
++            assert_eq!(parent_tool_call_id(&update), expected);
++        }
++        assert_eq!(parent_tool_call_id(&json!({"_meta": null})), None);
++    }
++
++    #[test]
++    fn event_projection_characterization_names_and_args() {
++        for (update, expected) in [
++            (json!({"title": " Title ", "kind": "read", "_meta": {"claudeCode": {"toolName": "Agent"}}}), " Title "),
++            (json!({"title": " \n", "kind": "read", "_meta": {"claudeCode": {"toolName": " Meta "}}}), " Meta "),
++            (json!({"kind": "", "_meta": {"claudeCode": {"toolName": " "}}}), ""),
++            (json!({"kind": 3}), "tool"),
++        ] {
++            assert_eq!(tool_name(&update), expected);
++        }
++        for (update, expected) in [
++            (json!({"_meta": {"claudeCode": {"toolName": "aGeNt"}}}), true),
++            (json!({"_meta": {"claudeCode": {"toolName": " Task "}}}), false),
++            (json!({"title": "Agent"}), false),
++            (json!({"_meta": {"claudeCode": {"toolName": "Read", "subagent": true}}}), true),
++        ] {
++            assert_eq!(is_subagent_call(&update), expected);
++        }
++        for (update, expected) in [
++            (json!({"rawInput": {}, "input": {"b": 2}, "arguments": {"c": 3}}), json!({})),
++            (json!({"rawInput": null, "input": {"b": 2}, "arguments": {"c": 3}}), json!({"b": 2})),
++            (json!({"rawInput": [], "input": false, "arguments": {"c": 3}}), json!({"c": 3})),
++            (json!({"arguments": "no"}), json!({})),
++        ] {
++            assert_eq!(tool_args(&update), expected);
++        }
++        assert_eq!(tool_kind(&json!({"kind": " read "})), Some(" read ".to_owned()));
++        assert_eq!(tool_kind(&json!({"kind": " \n"})), None);
++    }
++
++    #[test]
++    fn event_projection_characterization_progress_and_plan() {
++        assert_eq!(tool_progress(&json!({
++            "title": " Title ", "kind": " read ", "rawInput": {}, "input": {"ignored": 1},
++            "_meta": {
++                "claudeCode": {"toolResponse": {"elapsedTimeSeconds": 1.5, "subagentType": "", "subagentRetry": false}},
++                "terminal_output_delta": {"data": "terminal"}, "mcp_output_delta": {"data": "mcp"}
++            }
++        })), Some(json!({
++            "elapsedSeconds": 1.5, "subagentType": "", "retry": false,
++            "outputDelta": "terminalmcp", "title": " Title ", "kind": " read ", "args": {}
++        })));
++        assert_eq!(tool_progress(&json!({
++            "title": " ", "kind": 1, "rawInput": [], "_meta": {
++                "claudeCode": {"toolResponse": {"elapsedTimeSeconds": "1", "subagentRetry": null}},
++                "terminal_output_delta": {"data": ""}
++            }
++        })), None);
++        assert_eq!(plan_entries(&json!({"entries": [
++            {"content": " first ", "status": "in_progress", "priority": ""},
++            {"content": "second", "status": "unknown", "priority": 1},
++            {"content": "third", "status": "completed"},
++            {"content": " "}, {"content": 1}, null
++        ]})), vec![
++            json!({"content": "first", "status": "in_progress", "priority": ""}),
++            json!({"content": "second", "status": "pending"}),
++            json!({"content": "third", "status": "completed"})
++        ]);
++    }
++
++    #[test]
++    fn event_projection_characterization_results() {
++        for (status, expected) in [(json!("completed"), true), (json!("failed"), true), (json!("Completed"), false), (json!(null), false)] {
++            assert_eq!(update_status_finished(&json!({"status": status})), expected);
++        }
++        for (update, expected) in [
++            (json!({"content": [{"type": "text", "text": "content"}], "rawOutput": "raw"}), "content"),
++            (json!({"content": [], "rawOutput": "raw"}), "raw"),
++            (json!({"content": "ignored", "rawOutput": null}), "null"),
++            (json!({"content": [{"type": "text", "text": 1}], "rawOutput": "raw"}), ""),
++            (json!({}), ""),
++        ] {
++            assert_eq!(tool_result_text(&update), expected);
++        }
++        for (update, expected) in [
++            (json!({"status": "failed", "rawOutput": {"success": true}}), true),
++            (json!({"rawOutput": {"success": true, "error": "diagnostic"}}), false),
++            (json!({"rawOutput": {"error": null}}), false),
++            (json!({"rawOutput": {"error": false}}), false),
++            (json!({"rawOutput": {"error": " \n"}}), false),
++            (json!({"rawOutput": {"error": 0}}), true),
++            (json!({"rawOutput": {"error": []}}), true),
++            (json!({"rawOutput": " {\"error\":\"bad\"} "}), true),
++            (json!({"rawOutput": "not json"}), false),
++            (json!({"rawOutput": {"success": true}, "content": [{"type": "text", "text": "{\"error\":\"bad\"}"}]}), true),
++            (json!({"rawOutput": {"error": "bad"}, "content": [{"type": "text", "text": "{\"success\":true}"}]}), true),
++        ] {
++            assert_eq!(tool_result_is_error(&update), expected, "{update}");
++        }
++    }
++
++    #[test]
++    fn event_projection_characterization_event_sequence() {
++        let output = ParentOutput::buffer();
++        let state = test_state(&output);
++        state.handle_update(json!({
++            "sessionUpdate": "tool_call", "toolCallId": "child\n1", "title": "Read",
++            "kind": "read", "rawInput": {"path": "fixture"}, "status": "in_progress",
++            "_meta": {"claudeCode": {"parentToolUseId": "parent\n1"}}
++        }));
++        let events = output.drain();
++        assert_eq!(events, vec![
++            json!({"type": "agent_start"}),
++            json!({"type": "message_start", "message": {"role": "assistant", "content": []}}),
++            json!({"type": "tool_execution_start", "toolCallId": "child1", "agentId": "test-agent",
++                "toolName": "Read", "kind": "read", "args": {"path": "fixture"}, "parentToolCallId": "parent\n1"})
++        ]);
++        state.handle_update(json!({
++            "sessionUpdate": "tool_call_update", "toolCallId": "child\n1", "title": null,
++            "rawInput": null, "status": "completed", "rawOutput": {"error": "bad"}
++        }));
++        assert_eq!(output.drain(), vec![json!({
++            "type": "tool_execution_end", "toolCallId": "child1", "agentId": "test-agent",
++            "toolName": "Read", "kind": "read", "args": {"path": "fixture"},
++            "result": {"content": [{"type": "text", "text": "{\"error\":\"bad\"}"}]}, "isError": true
++        })]);
++        assert!(state.turn.lock().unwrap().active_tools.is_empty());
++    }
++
+     #[test]
+     fn claude_auth_overrides_shared_profile_and_secure_storage() {
+         let root = tempfile::tempdir().unwrap();

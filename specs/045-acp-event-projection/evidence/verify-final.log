@@ -1,0 +1,12 @@
+SOURCE_VERIFY: passed; existing tests, callers and out-of-scope implementation unchanged
+{
+  "observed": "2026-11-26T11:20:33.236318+08:00",
+  "mode": "verify",
+  "cwd": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-event-projection",
+  "head": "dce14f272cf9ff0ae477ad6a58204fb741a560ba",
+  "source_sha256": "a17973839997ef425e436f1387d9934146f7c3f30a288a117ab1a58cd2faf717",
+  "new_tests_sha256": "246fa2a548e8ed6811e56120f6ad16ca8ae70f160384f6adaa3f9f40177c852c",
+  "diff_stat": " crates/screenpipe-core/src/agents/acp/runtime.rs   | 313 +--------------------\n .../src/agents/acp/runtime/event_projection.rs     | 311 ++++++++++++++++++++\n specs/045-acp-event-projection/acceptance.md       |  38 ++-\n specs/045-acp-event-projection/tasks.md            |   4 +-\n 4 files changed, 348 insertions(+), 318 deletions(-)\n",
+  "fixture": "in-memory synthetic JSON only"
+}
+POINTERS_AND_DIFF_VERIFY: passed
