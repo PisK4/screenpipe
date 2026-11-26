@@ -6542,17 +6542,23 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "f406860e2b38c1f2a8860e6d10ec40647c1a9810",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "c6760e8a369a40cfb43cfa711353d2085715077a",
+        "reviewed_blob": "f406860e2b38c1f2a8860e6d10ec40647c1a9810"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "完整阅读 Pi runtime 生产区与测试区；核对配置根/seed/auth/settings、执行与进程生命周期、技能/扩展、安装/发现/平台 helper、Pipe 协议职责及 Interface/状态 owner",
+        "interface_callers_tests": "核对 AgentExecutor、Pipe 执行/取消、ACP executor/extensions、engine CLI/redaction worker、App 配置/auth/settings/启动准备与诊断测试定点正文；App 聊天池/会话状态/Windows PATH 整链未逐行核完。固定75项声明、9项平台/ignore排除与66项macOS白名单；白名单内配置职责直接测试机械枚举19项，ignored父子执行器E2E虽调用配置helper，仍留父Module且不运行。",
+        "evidence": [
+          "docs/refactoring/evidence/c122-pi-runtime-review.md",
+          "docs/refactoring/evidence/c122-local-checks.log",
+          "docs/refactoring/evidence/c122-run-checks.py"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "refactor",
+        "reason": "Pi配置根/迁移marker与锁/settings/provider/auth格式及对应测试构成可枚举的内部职责单元，跨 App、Pipe、ACP extensions、engine 和 CLI example 共享。后续以独立有界SDD迁入私有配置Module，父级旧导出与caller字节不变；收益是配置协议与 PI_SETTINGS_LOCK 的Locality，不缩公共Interface、不提升Depth。当前仅登记，不在调查分支实施；实施前重新核对完整搬移闭包及example compile check。"
       },
       "slice": {
         "spec": null,
@@ -6561,11 +6567,20 @@
         "dependencies": []
       },
       "implementation": "not-started",
-      "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "behavior_clues": [
+        "C122-B1：core models.json read-merge-temp-rename 不提供跨进程 read-merge 原子性；未做并发/故障实验。",
+        "C122-B2：global seed 的外层 DONE 是进程级非按目标路径；部分copy/settings/session失败仍可能写迁移marker；未做故障恢复实验。",
+        "C122-B3：streaming最终stdout有界，但read_until单行缓冲、unbounded mpsc队列及stderr read_to_end未形成同一内存界限；未做负载实验。",
+        "C122-B4：model-not-found与rate-limit retry respawn传None shared_pid；取消交错语义未复现。",
+        "C122-B5：App和core有各自ensure_pi_config/build_models_json/auth merge语义；未统一或修改。"
+      ],
+      "invariants": "调查及后续配置owner切片保持全部既有Pi/App/core/ACP调用、错误/恢复/资源/权限/隐私语义；8个free public函数与PiExecutor::ensure_pi_config方法、旧导入和caller字节不变。配置迁移边界仅限配置根/seed/settings/provider/auth及枚举的19项配置测试；Bun发现、apply_pi_isolation_env、Pi spawn/reap/kill、skills/extensions、Pipe/App状态均不迁移。",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "docs/refactoring/evidence/c122-local-checks.log：独立C122基线c6760e8a369a40cfb43cfa711353d2085715077a，75声明/9排除/66白名单，66 passed/0 failed/0 ignored；禁网、临时HOME/TMPDIR、显式env、stable1.98；仅合成窄测，不代表Pi runtime候选验收。",
+          "docs/refactoring/evidence/c122-pi-runtime-review.md：reviewed+refactor是结构调查，不提升candidate acceptance；App native、Windows/Linux、真实Pi/Bun/Provider/registry及配置迁移after均not-run。"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -6573,9 +6588,12 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "C122-B1..B5为源码可读线索，均未修复、未做副作用/并发/负载实验；报告详列具体边界。",
+        "App connected-code仅定点核对配置/auth/设置/启动准备与诊断测试；聊天池、会话状态、Windows PATH注入整链未逐行复核，App native未编译/运行。",
+        "66项只在macOS禁网合成测试；spawn_pi、spawn_pi_streaming、ensure_installed、find_pi_executable which/where fallback、install_status测试未执行；core example pi-settings-migrate未由--lib编译。",
+        "真实Pi/Bun/registry/loopback/Provider、Windows/Linux、完整权限/PII与真实录制/凭据/OS授权not-run；043 native仍blocked。"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "本轮证据与账本独立提交并no-ff集成后，从最新Master-2建立feature/pi-config-owner独立worktree；以specs/047-pi-config-owner执行specify→plan→tasks→analyze→T001前置/测试白名单→T002配置owner迁移/after/verify。显式覆盖19项配置测试、8个free public函数及PiExecutor::ensure_pi_config旧路径、App/core/ACP/Pipe/engine callers、pi-settings-migrate example compile check；新baseline及open('x')日志不得复用C122。"
     },
     {
       "id": "C123",
