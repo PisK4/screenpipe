@@ -6476,17 +6476,23 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "144bca2fc4a4cecc214a86323a402dbe4cfb3243",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "75133e3e37ff6157fbe3511f182074cbb4b600d3",
+        "reviewed_blob": "144bca2fc4a4cecc214a86323a402dbe4cfb3243"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "全文核对平台映射、version/receipt、可执行性与不可变发布、刷新预算/清理/后台单飞；Pi与ACP共享磁盘协议，App及技能env配置仍归各caller",
+        "interface_callers_tests": "生产及19项测试全文；Pi普通/streaming隔离、ACP配置/spawn、App chat/package caller、canonical技能/生成入口与CLI包/layout/postinstall已读；独立75133基线19/19禁网temp合成，六次xattr由替身承接",
+        "evidence": [
+          "docs/refactoring/evidence/c121-cli-runtime-review.md",
+          "docs/refactoring/evidence/c121-local-checks.log",
+          "docs/refactoring/evidence/c121-run-checks.py"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "统一Module隐藏两生产caller共用的平台包、receipt/版本目录、发布顺序与刷新预算；删除会把复杂度散回Pi/ACP和技能fallback。现无第二种可替换解析器或独立部署需求，单拆parser/路径/线程仅暴露更多内部合同；pub helper较宽与外部隐式依赖代价明确保留"
       },
       "slice": {
         "spec": null,
@@ -6495,11 +6501,20 @@
         "dependencies": []
       },
       "implementation": "not-started",
-      "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "behavior_clues": [
+        "C121-B1",
+        "C121-B2",
+        "C121-B3",
+        "C121-B4",
+        "C121-B5"
+      ],
+      "invariants": "保持原pub/导入、四平台/不支持None与exe、数字点版本guard、receipt格式/旧版本路径、先binary后receipt及原错误/清理、24h/180s预算、进程内单飞与非阻塞fallback；不移动Pi/ACP/App状态，不夹带解析/env/安装/权限修复",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "docs/refactoring/evidence/c121-cli-runtime-review.md：结构keep，不是完整刷新/功能或权限安全验收",
+          "docs/refactoring/evidence/c121-local-checks.log：stable1.98、禁网/临时HOME，19/19零failed/ignored；24文件/16pointer/保护日志不变；xattr替身六次、真实解隔离未验收"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -6507,9 +6522,11 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "C121-B1..3：手写首键/数字前缀parser及公开write前置、跨进程publish/temp sweep/receipt竞争与非fsync、刷新取消/清理/退出状态/重试预算；只登记，不做并发/故障或真实bun实验",
+        "C121-B4..5：非空/mode不是完整性证明、同版本内容与版本GC、npm生命周期及xattr外部副作用、无managed路径时旧env和带空格shell路径fallback；真实授权/平台链未复现",
+        "19项含xattr环境替身而非真实OS验证；真实registry/install/CLI/模型/录制/凭据/OS授权、App native、Windows/Linux/pin1.94及完整隐私权限/性能验收not-run，043仍blocked"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "reviewed+keep及19项窄合成独立docs提交后no-ff集成，再继续下一候选；implementation not-started/acceptance not-run/integration not-integrated保持。C121-B1..5另立范围，不因长度开拆文件SDD"
     },
     {
       "id": "C122",
