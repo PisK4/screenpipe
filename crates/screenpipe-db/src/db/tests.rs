@@ -755,3 +755,5 @@ async fn frame_preview_candidates_are_bucketed_indexed_and_reuse_existing_media(
         .iter()
         .any(|(_, _, _, detail)| detail.contains("idx_frames_app_name_timestamp")));
 }
+
+mod element_write_contract;
