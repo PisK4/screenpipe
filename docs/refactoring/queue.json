@@ -6411,17 +6411,23 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "8480bc06c014cc7057ec097222b93a8ae3efd661",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "6510be062fd6eac705cd7d16ff2e1b5048a99dba",
+        "reviewed_blob": "8480bc06c014cc7057ec097222b93a8ae3efd661"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "完整调查五来源格式/搜索预算/排序、精确目标与origin保护、外部CLI投递、ScreenpipeChatHost及私有capability broker；App保留Pi池/设置/receipt/cancel及worktree路由状态",
+        "interface_callers_tests": "全文core生产/15测试、App chat_control生产/测试；engine两入口与HTTP层、Pi扩展及3测试、ACP工具/env/auto-approve、worktree授权caller已读。禁网temp/内存14项实跑通过；broker第15项及跨宿主/真实行为not-run",
+        "evidence": [
+          "docs/refactoring/evidence/c120-chat-control-review.md",
+          "docs/refactoring/evidence/c120-local-checks.log",
+          "docs/refactoring/evidence/c120-run-checks.py"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "统一source+id Interface隐藏五种文件/CLI知识，删除Module会使复杂度回流engine/App/Pi/ACP callers；ScreenpipeChatHost是真实Seam，Desktop/Test两Adapter。搜索/精确投递共享解析和保护，暂拆parser或broker只增加内部类型/泛型耦合与部署成本；保持代价和C120-B1..4见报告，不因长度制造shallow Module"
       },
       "slice": {
         "spec": null,
@@ -6430,11 +6436,19 @@
         "dependencies": []
       },
       "implementation": "not-started",
-      "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "behavior_clues": [
+        "C120-B1",
+        "C120-B2",
+        "C120-B3",
+        "C120-B4"
+      ],
+      "invariants": "保持五来源/旧pub/JSON/errors、默认limit及排序/scan语义；confirmed精确source+id与origin防自发、Gemini只读、外部steer拒绝；broker capability/单行上限/loopback、App state/receipt/cancel/worktree授权各owner不动，不夹带修复既有线索",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "docs/refactoring/evidence/c120-chat-control-review.md：结构keep，不是完整功能/安全验收",
+          "docs/refactoring/evidence/c120-local-checks.log：stable1.98、禁网/临时HOME，14/14零failed/ignored；15pointer及源码/依赖/保护日志不变；broker第15项需loopback而not-run"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -6442,9 +6456,11 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "broker、learning与公开chat-search的history/权限投影不同，源码差异确认但真实受限会话/完整授权链未运行，不宣称已复现绕过；C120-B1另立policy范围",
+        "C120-B2..4：newline/byte预算、整行/JSON与枚举资源、CLI timeout/后台进程/连接预算、Gemini提示/双SDK客户端差异；不在结构keep里修复",
+        "broker第15项、Bun扩展/MCP进程、engine与App native测试本轮not-run；真实聊天扫描/CLI/投递/模型/凭据/OS授权、Windows/Linux/pin1.94/压力/完整PII均未验收，043仍blocked"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "结构调查reviewed+keep及14项窄合成落账；独立docs提交后no-ff集成，再选下一可执行候选。整体acceptance not-run/integration not-integrated保持；行为线索另立范围，不重复创建拆文件SDD"
     },
     {
       "id": "C121",
