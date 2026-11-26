@@ -25,9 +25,20 @@
 - `install_status`可能启动真实login shell，默认不执行；未运行真实登录/安装/HTTP/MCP/模型/录制/用户凭据或OS授权。没有下载或降低隔离。
 - 保留既有 `block v0.1.6` future-incompat warning，不借本片升级依赖。
 
-## T002：not-run
+## T002：passed，有界结构验收
 
-尚未迁移产品，after/verify/connected-code review未执行；FR与SC的迁移后验收不因baseline通过而标passed。
+2026-11-26，HEAD `0a7dd9d7085657b9d5e5419a659207203bafcb50`（T001），被测diff只有父runtime删除/导入和新增catalog；完整diff/新文件在 `evidence/after-diff.patch`、`verify-diff.patch`。父源码SHA-256 `d9b2e3111082b277132b3389c356ff2717964bdf2cae1b526c33ee2ae8a9fe10`，子Module `b191b546ddeb6cb55196af85575de0d2502489d7f49d182c8ca795ddc469b6f8`；manifest与修复后runner摘要均与T001相同。
+
+| 需求/成功标准 | 精确命令或检查 | 结果与证据 |
+|---|---|---|
+| FR-001–006、SC-001–003 | `python3 -I specs/046-acp-catalog-host/evidence/run-checks.py after` | 外层exit0、Cargo exit0；**80 passed、0 failed/ignored**，逐项完整名称ok；14.77s编译、0.23s测试。`evidence/after.log`、`after.json` |
+| FR-001–005、007、SC-002–003 | `python3 -I specs/046-acp-catalog-host/evidence/run-checks.py verify` | exit0；四生产块、12项测试含cfg/doc原文、父其余文本完整一致；资产/依赖/caller/13pointer与保护日志相等。`evidence/verify.log`、`verify.json` |
+| FR-007 | `git diff --check -- '*.rs' '*.md' '*.json' '*.py'`；提交前另跑`git diff --cached --check` | exit0；只检查本片源码/文档，不重写历史045 patch空白 |
+| FR-001、003–005、SC-001–003 | 主线程connected-code review | passed（有界）；已读新Module全文、父调用/清理、mod/executor/App/engine链。`evidence/review.md`列明阅读及未查范围 |
+
+公共类型与8函数在子中保持pub，父同名re-export；仅6内部操作pub(super)。RUNTIME_ONLY_ENV唯一留父；include唯一改路径，资产内容不变；无wrapper、依赖或caller改码。12项测试原样归owner，11项只映射Module路径；install_status已编译未运行。core executor随lib test编译并两项窄回归通过，不把它说成App native验收。
+
+新增一条保留旧公共面的`cloud_provider_base_url` unused-import warning，实际编译不阻断；没有删入口、改行为或抑制warnings，详见review。不能称warning-free或`-D warnings`通过。既有block future-incompat warning未变。
 
 ## 限制与集成
 

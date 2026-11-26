@@ -27,7 +27,7 @@ T001固定项：
 **Independent Test**: 同一80逻辑测试迁移后逐项通过；原文/资产/依赖/caller/pointer核验与主线程connected review全部通过，not-run如实记录。
 **Dependencies**: T001实际通过并已单独提交。
 
-- [ ] T002 将plan固定四个生产块与12项测试原文迁至 `crates/screenpipe-core/src/agents/acp/runtime/catalog.rs`，父 `runtime.rs` 仅删除对应块并添加私有mod、六个内部导入及原public同名re-export；include路径唯一改为 `../../../../assets/acp/agents.json`，保留所有cfg/doc与唯一login/profile实现；执行同组after80项和verify，主线程阅读真实connected代码，结果写 `evidence/review.md`、`evidence/after.*`、`evidence/verify.*` 与 `acceptance.md`；核对需求、平台限制及所有非目标零变化后立即独立commit。（FR-001–007、SC-001–003）
+- [x] T002 将plan固定四个生产块与12项测试原文迁至 `crates/screenpipe-core/src/agents/acp/runtime/catalog.rs`，父 `runtime.rs` 仅删除对应块并添加私有mod、六个内部导入及原public同名re-export；include路径唯一改为 `../../../../assets/acp/agents.json`，保留所有cfg/doc与唯一login/profile实现；执行同组after80项和verify，主线程阅读真实connected代码，结果写 `evidence/review.md`、`evidence/after.*`、`evidence/verify.*` 与 `acceptance.md`；核对需求、平台限制及所有非目标零变化后立即独立commit。（FR-001–007、SC-001–003）
 
 T002显式检查：
 
@@ -65,4 +65,4 @@ T002显式检查：
 
 ## Blocked & Remaining Work
 
-T001已实际baseline80/80并记录证据，T002尚未实施。真实Agent/Provider、登录/安装/MCP/业务HTTP/模型/录制/凭据/OS授权/App native、Windows/Linux、pin1.94、性能/压力/完整隐私链均not-run，不能外推。043官方native前置blocked不变。整体039总账并未因046局部通过而交付。
+T001 baseline与T002 after均实际80/80，verify及主线程review通过，见acceptance；总控登记和集成随后执行。真实Agent/Provider、登录/安装/MCP/业务HTTP/模型/录制/凭据/OS授权/App native、Windows/Linux、pin1.94、性能/压力/完整隐私链均not-run，不能外推。043官方native前置blocked不变。整体039总账并未因046局部通过而交付。
