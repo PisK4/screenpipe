@@ -7789,14 +7789,18 @@
         "drift": "unchanged"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "完整复核当前私有db::semantic职责：semantic run/item的validated projection事务性存取、frame批量关联、context搜索/计数/读取、actor identity持久化与更正、孤儿清理；不等同parser/worker owner。",
+        "interface_callers_tests": "13个DatabaseManager inherent方法及私有helper全文核对；caller为engine semantic_worker、routes/search、activity_summary、routes/semantic六个actor端点、privacy_exports及maintenance四处事务清理。semantic_storage_test 13项与parsed-sync index 1项在临时/内存SQLite、禁网隔离中通过；见c141-semantic-storage-review.md及原始日志。",
+        "evidence": [
+          "docs/refactoring/evidence/c141-semantic-storage-review.md",
+          "docs/refactoring/evidence/c141-storage-checks.log",
+          "docs/refactoring/evidence/c141-storage-checks-02.log"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "私有semantic Module把跨engine callers共享的SQL、事务、actor assignment与清理留在数据库owner；删除会把存储知识散回worker、search/activity/actor路由、privacy export及maintenance callers。actor CRUD与projection存取虽可区分，但没有caller减负或复杂度局部化的拆分收益证据，不为约1400行或表面job分组造Module。窄测试不代表C141候选passed。已登记C141-B1跨crate重复SemanticKind到字符串映射（routes/search.rs:731、semantic.rs:1282与semantic/context.rs:158）和C141-B2 actor search/get/hydration直接使用self.pool、不经过同一pool上的search/snapshot/cancellable读连接保护、现有timeout测试未覆盖，均不在本复核修改。"
       },
       "slice": {
         "spec": null,
@@ -7805,11 +7809,17 @@
         "dependencies": []
       },
       "implementation": "not-started",
-      "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "behavior_clues": [
+        "C141-B1：crates/screenpipe-engine/src/routes/search.rs:731-740、crates/screenpipe-db/src/db/semantic.rs:1282-1291及crates/screenpipe-semantic/src/context.rs:158-167有相同SemanticKind标签映射，分别服务HTTP投影、DB编码与紧凑文本渲染；现有输出一致，仅登记，不直接共用DB编码。",
+        "C141-B2：search_semantic_actors/get_semantic_actor/hydrate_semantic_actors使用self.pool，context搜索读取使用acquire_search_read；现有四个timeout测试不覆盖actor读取；仅登记，不更改。"
+      ],
+      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；详细Interface/caller及窄合成证据见C141复核报告。",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "13项semantic_storage_test与1项parsed-sync index unit仅为禁网临时/内存SQLite职责复核证据，不是C141候选完整acceptance。",
+          "真实数据库/Hybrid、App/native、多平台、性能/负载及完整隐私/权限链均not-run。"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -7817,9 +7827,10 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "B1重复Kind映射可能漂移；B2 actor读取未走相同的search/snapshot/cancellable读连接保护；本轮只留机制线索，未证实故障、未修改行为或补测试。",
+        "actor CRUD与projection存取共处的单Module导航代价保留；真实数据库/Hybrid与完整录制、隐私、权限和平台验收未执行。"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "C141维持reviewed+keep；若后续处理B1/B2，应单独建立行为规格与验收，不能从窄复核推断候选passed。"
     },
     {
       "id": "C142",

@@ -1,0 +1,20 @@
+ROOT: /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+refactor-c141-review
+HEAD: 8db8d529253cdc9fa59271f8185020e75e33afb1
+BRANCH: feature/refactor-c141-review
+SEMANTIC_BLOB: 91528824db5234ac67a8d18706a4135c123a581c
+MASTER_DRIFT: 
+RUST: rustc 1.98.0 (88d9e12ae 2026-08-18)
+CARGO: cargo 1.98.0 (797e8a9bc 2026-08-05)
+CARGO_HOME: /Users/pis/.cargo
+RUSTUP_HOME: /Users/pis/.rustup
+CARGO_TARGET_DIR: /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target
+ENV: temporary HOME/TMPDIR/SCREENPIPE_DATA_DIR; offline/locked; explicit environment allowlist
+ISOLATION: Seatbelt deny network*; real HOME read/write protected except worktree, existing target/cache/toolchain and cargo locks; Keychains denied
+
+COMMAND 1: cargo test --offline --locked -p screenpipe-db --test semantic_storage_test -- --test-threads=1
+sandbox-exec: syntax error: expecting ')'
+
+Backtrace: 
+<input string>:1:30:
+	(deny network*)
+
