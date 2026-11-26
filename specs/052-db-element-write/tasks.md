@@ -16,7 +16,7 @@
 
 - [X] T001 [US1] 在`crates/screenpipe-db/src/db/tests.rs`仅追加`mod element_write_contract;`，创建`crates/screenpipe-db/src/db/tests/element_write_contract.rs`实现plan固定六项：OCR混排/数字降级、AX字段/三态/栈、坏负载不丢主帧、RAISE(ABORT)后成功前缀与主帧进展、调用方rollback、temp库close/reopen；创建`specs/052-db-element-write/scripts/checks.py`，以四个唯一marker和可逆还原生成三文件全文目标，固定全部DB/迁移/测试/依赖/caller及049/050/051材料、测试接线和精确16名单；先self-check与禁网preflight，成功后一次freeze及正式before/audit。T001不得改frames/mod或caller。记录真实命令/状态/hash/限制到`specs/052-db-element-write/acceptance.md`，只在全部通过后勾本Task并立即独立本地commit（FR-001..008、SC-001..004）。
 
-- [ ] T002 [US1] 只按冻结manifest的完整expected目标写`crates/screenpipe-db/src/db/frames.rs`、`crates/screenpipe-db/src/db/mod.rs`、新`crates/screenpipe-db/src/db/element_write.rs`：原两入口及注释和原四个专用实现项归位，mod只删除原块并加私有声明；不格式化、不新增抽象、不扩大可见性。以同一runner执行verify、同名16exact after、before/after审计，固定文件/旧证据不变；记录T001真实SHA及本Task实际运行与未验边界到`specs/052-db-element-write/acceptance.md`，核spec/plan/tasks一致。全部成功后勾本Task并立即独立本地commit；失败则保留日志和未完成标记，不靠更改冻结物通过（FR-001..008、SC-001..004）。
+- [X] T002 [US1] 只按冻结manifest的完整expected目标写`crates/screenpipe-db/src/db/frames.rs`、`crates/screenpipe-db/src/db/mod.rs`、新`crates/screenpipe-db/src/db/element_write.rs`：原两入口及注释和原四个专用实现项归位，mod只删除原块并加私有声明；不格式化、不新增抽象、不扩大可见性。以同一runner执行verify、同名16exact after、before/after审计，固定文件/旧证据不变；记录T001真实SHA及本Task实际运行与未验边界到`specs/052-db-element-write/acceptance.md`，核spec/plan/tasks一致。全部成功后勾本Task并立即独立本地commit；失败则保留日志和未完成标记，不靠更改冻结物通过（FR-001..008、SC-001..004）。
 
 ## Dependencies & Execution Order
 

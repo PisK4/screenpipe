@@ -2,7 +2,7 @@
 
 **Feature Branch**: `feature/refactor-052-db-element-write`
 **Created**: 2026-11-27
-**Status**: Draft
+**Status**: Implemented (局部)
 **Input**: 承接039全仓职责重构，集中目前散在帧写入与数据库根Module的OCR/AX元素写入实现；保持调用方、写入顺序、失败降级与数据合同。
 
 ## Baseline & Scope
