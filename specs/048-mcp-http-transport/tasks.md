@@ -18,7 +18,7 @@ T001断言：session/通知/顺序和参数均从wiremock实际收到的请求�
 **Independent Test**: after + verify；完整父子期望相等，31项同组exact，14新路径/17原路径。
 **Dependencies**: T001提交后。
 
-- [ ] T002 [US1] 从冻结全文机械迁移HTTP协议与14项专属测试到 `crates/screenpipe-connect/src/mcp_servers/http.rs`；父 `mcp_servers.rs` 仅增加私有mod与两入口use、移除原HTTP块/专属测试，truncate留父且仅一份。只两入口pub(super)，NotContains迁子，CodeVerifierWithinSpec及17项测试留父。运行after/verify、`git diff --check`并逐项填写 `specs/048-mcp-http-transport/acceptance.md`，通过后立即独立commit。对应FR001–006、SC001–004；随后总控局部登记与真实no-ff集成另记提交，不在代码提交中伪填merge SHA。
+- [x] T002 [US1] 从冻结全文机械迁移HTTP协议与14项专属测试到 `crates/screenpipe-connect/src/mcp_servers/http.rs`；父 `mcp_servers.rs` 仅增加私有mod与两入口use、移除原HTTP块/专属测试，truncate留父且仅一份。只两入口pub(super)，NotContains迁子，CodeVerifierWithinSpec及17项测试留父。运行after/verify、`git diff --check`并逐项填写 `specs/048-mcp-http-transport/acceptance.md`，通过后立即独立commit。对应FR001–006、SC001–004；随后总控局部登记与真实no-ff集成另记提交，不在代码提交中伪填merge SHA。
 
 ## Dependencies & Execution Order
 
@@ -35,4 +35,4 @@ T001 → T002 → 总控登记/本地集成。两Task触及同文件和冻结基
 
 ## Blocked & Remaining Work
 
-实施尚未开始；31项前后回归未运行。真实MCP/认证/命令、App native、Windows/Linux与负载不在本局部范围，不能宣称通过。C115剩余职责仍未闭环；039整轮未完成。
+本地HTTP传输切片已完成机械迁移，31项前后隔离回归通过；这些结果不代表候选整体验收。C115的stdio/Windows实现、配置存储、OAuth/SecretStore及per-server调用锁仍留在原owner，未作为本片范围实施或验收；真实MCP/OAuth端点、跨平台、App native与负载也未运行。C115整体和039整轮均未关闭。

@@ -12,7 +12,7 @@
 - **覆盖模块**：`screenpipe-connect` 中 MCP HTTP 探测、调用与协议处理，以及相应合成测试。
 - **来源与前序规格**：039 历史研究 `14b02b63481333ee5e86ba80f3468052b4eec810`、总控 C115；041 处理的是另一处 TypeScript MCP 客户端，不能当成本片实现。
 - **已确认决定**：保持行为的重构、隔离合成测试、逐 Task 本地提交与验收后本地 no-ff 集成已有整轮授权。HTTP 的两个实际消费者是配置探测/工具调用及 OAuth 完成后的探测。
-- **待定事项**：无行为决策；技术归属和精确检查入口由 plan 确定。
+- **待定事项**：无行为决策；技术归属和精确检查入口由 plan 确定。正式迁移前日志为 `evidence/before.log`；`evidence/before-final.log` 是逐字节副本，不表示第二轮独立测试；`attempt1-*`/`attempt2-*`均为弃用尝试，不计最终验收通过。
 - **非目标**：不迁移 stdio/Windows 子进程、存储、配置校验、OAuth/SecretStore、调用锁与上下文渲染；不统一两种传输、不修历史容错行为、不增加依赖、外部能力或用户配置；不关闭 C115 整候选、043 或 039 整轮。不执行真实服务、认证、命令、录制、App native；不 push、安装、发布或删除 worktree。
 
 ## User Scenarios & Testing *(mandatory)*
