@@ -1,0 +1,49 @@
+HEAD: 4183b8fef74792be23fb386cb1f8a27eb9d37025
+SOURCE_SHA256: 4c07f8569b76542f29f6c9522ee8c7ea177d2021167c98e22f51de55ff89bf8e
+ENV: {"HOME": "/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/screenpipe-c123-9jh8zspf", "TMPDIR": "/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/screenpipe-c123-9jh8zspf", "SCREENPIPE_DATA_DIR": "/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/screenpipe-c123-9jh8zspf/data", "PATH": "/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/bin:/usr/bin:/bin:/usr/sbin:/sbin", "CARGO_HOME": "/Users/pis/.cargo", "RUSTUP_HOME": "/Users/pis/.rustup", "RUSTUP_TOOLCHAIN": "stable", "CARGO_TARGET_DIR": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target", "CARGO_NET_OFFLINE": "true", "CARGO_TERM_COLOR": "never", "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null", "LANG": "en_US.UTF-8", "LC_ALL": "en_US.UTF-8"}
+COMMAND: /usr/bin/sandbox-exec -p '(version 1) (allow default) (deny network*) (deny file-read* (require-all (subpath "/Users/pis") (require-not (subpath "/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin")) (require-not (subpath "/Users/pis/.cargo/registry")) (require-not (subpath "/Users/pis/.cargo/git")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+refactor-pi-runtime-review")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target")) (require-not (literal "/Users/pis/.cargo/.global-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache-mutate")) (require-not (literal "/Users/pis")) (require-not (literal "/Users/pis/.cargo")) (require-not (literal "/Users/pis/.rustup")) (require-not (literal "/Users/pis/.rustup/toolchains")) (require-not (literal "/Users/pis/workspace_intelligence")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer")))) (deny file-read-data (literal "/Users/pis") (literal "/Users/pis/.cargo") (literal "/Users/pis/.rustup") (literal "/Users/pis/.rustup/toolchains") (literal "/Users/pis/workspace_intelligence") (literal "/Users/pis/workspace_intelligence/creator-intelligence") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer")) (deny file-read* (subpath "/Library/Keychains"))' /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo test --offline --locked -p screenpipe-core --features acp --lib -- --exact --test-threads=1 agents::worktree::tests::discovers_repositories_without_interpreting_prompt_text agents::worktree::tests::discovers_the_repository_containing_a_nested_starting_path agents::worktree::tests::deduplicates_a_repository_reached_through_a_symlink agents::worktree::tests::ignores_pruned_and_non_repository_directories agents::worktree::tests::strips_windows_verbatim_prefixes_from_persisted_and_git_paths agents::worktree::tests::cleans_only_an_unchanged_unattached_branch_after_failed_creation agents::worktree::tests::creates_from_head_without_touching_dirty_source agents::worktree::tests::resumes_the_same_conversation_owned_worktree agents::worktree::tests::preserves_agent_commits_across_resume_without_moving_source_head agents::worktree::tests::recovers_original_metadata_after_index_loss_and_source_head_advance agents::worktree::tests::refuses_to_claim_an_existing_worktree_with_a_missing_owner_marker agents::worktree::tests::isolates_two_conversations_from_each_other_and_the_source agents::worktree::tests::serializes_concurrent_creation_for_the_same_owner agents::worktree::tests::rejects_non_git_folders_and_cross_repo_reassignment agents::worktree::tests::refuses_to_claim_a_preexisting_matching_branch agents::worktree::tests::refuses_to_put_managed_worktrees_inside_the_source_repository agents::worktree::tests::worktree_creation_does_not_execute_repository_hooks agents::worktree::tests::detects_branch_or_metadata_tampering_before_launch agents::worktree::tests::detects_owner_marker_tampering_before_launch agents::worktree::tests::rejects_joint_record_and_marker_redirect_outside_the_managed_root agents::worktree::tests::normalizes_relative_storage_roots_before_creating_worktrees agents::worktree::tests::never_overwrites_a_different_ownership_record
+RUST: rustc 1.98.0 (88d9e12ae 2026-08-18)
+   Compiling screenpipe-core v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+refactor-pi-runtime-review/crates/screenpipe-core)
+warning: unused import: `cloud_provider_base_url`
+  --> crates/screenpipe-core/src/agents/acp/runtime.rs:14:72
+   |
+14 |     agent_cloud_routing, agent_download_pending, agent_install_status, cloud_provider_base_url,
+   |                                                                        ^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `screenpipe-core` (lib test) generated 1 warning (run `cargo fix --lib -p screenpipe-core --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 14.52s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running unittests src/lib.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/screenpipe_core-ecfcb920ea20547c)
+
+running 22 tests
+test agents::worktree::tests::cleans_only_an_unchanged_unattached_branch_after_failed_creation ... ok
+test agents::worktree::tests::creates_from_head_without_touching_dirty_source ... ok
+test agents::worktree::tests::deduplicates_a_repository_reached_through_a_symlink ... ok
+test agents::worktree::tests::detects_branch_or_metadata_tampering_before_launch ... ok
+test agents::worktree::tests::detects_owner_marker_tampering_before_launch ... ok
+test agents::worktree::tests::discovers_repositories_without_interpreting_prompt_text ... ok
+test agents::worktree::tests::discovers_the_repository_containing_a_nested_starting_path ... ok
+test agents::worktree::tests::ignores_pruned_and_non_repository_directories ... ok
+test agents::worktree::tests::isolates_two_conversations_from_each_other_and_the_source ... ok
+test agents::worktree::tests::never_overwrites_a_different_ownership_record ... ok
+test agents::worktree::tests::normalizes_relative_storage_roots_before_creating_worktrees ... ok
+test agents::worktree::tests::preserves_agent_commits_across_resume_without_moving_source_head ... ok
+test agents::worktree::tests::recovers_original_metadata_after_index_loss_and_source_head_advance ... ok
+test agents::worktree::tests::refuses_to_claim_a_preexisting_matching_branch ... ok
+test agents::worktree::tests::refuses_to_claim_an_existing_worktree_with_a_missing_owner_marker ... ok
+test agents::worktree::tests::refuses_to_put_managed_worktrees_inside_the_source_repository ... ok
+test agents::worktree::tests::rejects_joint_record_and_marker_redirect_outside_the_managed_root ... ok
+test agents::worktree::tests::rejects_non_git_folders_and_cross_repo_reassignment ... ok
+test agents::worktree::tests::resumes_the_same_conversation_owned_worktree ... ok
+test agents::worktree::tests::serializes_concurrent_creation_for_the_same_owner ... ok
+test agents::worktree::tests::strips_windows_verbatim_prefixes_from_persisted_and_git_paths ... ok
+test agents::worktree::tests::worktree_creation_does_not_execute_repository_hooks ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 781 filtered out; finished in 5.50s
+
+
+EXIT: 0
+RESULT: 22/22 exact isolated fixture tests passed; production source unchanged; no native App or real repository operation
