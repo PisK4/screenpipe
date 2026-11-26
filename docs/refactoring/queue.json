@@ -1,6 +1,6 @@
 {
   "format": "一次性建立、持续人工更新的职责账；非行数门禁",
-  "updated": "2026-11-26",
+  "updated": "2026-11-27",
   "research_snapshot": "14b02b63481333ee5e86ba80f3468052b4eec810",
   "implementation_baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
   "scope": {
@@ -7381,26 +7381,58 @@
       },
       "investigation": {
         "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "responsibilities": "本地局部复核确认帧级关键词搜索与元素表查询是两个独立 job；C134 整文件职责、其余 storage/Hybrid 关系仍未完成调查。",
+        "interface_callers_tests": "已定点核对 DatabaseManager 两个帧搜索方法、engine search caller、两个关键词搜索 integration binaries 与元素查询保留测试；冻结 runner 固定父/子原文及 caller/依赖，13 项搜索测试迁移前后精确通过；完整候选仍未核完。",
+        "evidence": [
+          "specs/049-db-keyword-search/spec.md",
+          "specs/049-db-keyword-search/plan.md",
+          "specs/049-db-keyword-search/acceptance.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "refactor",
+        "reason": "帧级关键词搜索方法、专用 helper/常量与 episode tests 组成可独立同组验证的局部 owner；私有 Module 提升 Locality，不缩公共 Interface、不宣称 Depth 提升。元素查询、SQLite/Hybrid storage 与其他 C134 职责留在原 Module，不能由本 slice 关闭。"
       },
       "slice": {
-        "spec": null,
-        "branch": null,
-        "worktree": null,
-        "dependencies": []
+        "spec": "specs/049-db-keyword-search",
+        "branch": "feature/refactor-049-db-keyword-search",
+        "worktree": ".claude/worktrees/feature+db-keyword-search",
+        "dependencies": [],
+        "scope": "仅 C134 帧级关键词搜索实现、专用 helper/常量与 3 项 episode tests 迁入私有 db/keyword_search.rs；elements.rs 保留 search_elements、get_frame_elements、fixture 与 2 项元素测试；不改变 public DatabaseManager 方法、caller、SQL、排序、hydration、SQLite/Hybrid、存储与隐私合同。",
+        "implementation": "implemented",
+        "acceptance": {
+          "status": "passed",
+          "scope": "仅 C134 帧搜索职责局部：同组 13 项 exact before/after 全部通过；不提升 C134 候选整体 acceptance。",
+          "evidence": [
+            "specs/049-db-keyword-search/acceptance.md",
+            "specs/049-db-keyword-search/evidence/before-authoritative.log",
+            "specs/049-db-keyword-search/evidence/after-authoritative.log",
+            "specs/049-db-keyword-search/evidence/manifest.json"
+          ],
+          "historical_attempts": "T001 初始提交受仓库 *.py ignore 漏提 runner，a11a8358289cf75837b04ed3a80859dcfccc5a15 原字节补入；早期日志的失败、追加输出与重复汇总均保留且不计为额外验收轮次。"
+        },
+        "task_commits": [
+          "8b08edd8289cf75837b04ed3a80859dcfccc5a15",
+          "a11a835828fb4aa62cc2625e4a164dae3f1793bc",
+          "b11f3de76421a3b65d0735009a9f9533f5035f0e"
+        ],
+        "integration": {
+          "status": "integrated",
+          "commit": "364ba6db5b2d4d60bf6006287cab08645429720c",
+          "source_head": "b11f3de76421a3b65d0735009a9f9533f5035f0e",
+          "tree": "f4df8d8a33cd4cdb3238329c41c7150c0bf35362",
+          "evidence": "docs/refactoring/049-integration-2026-11-27.md"
+        }
       },
       "implementation": "not-started",
       "behavior_clues": [],
       "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "C134 整候选验收未运行；049 仅记录帧搜索局部 13 项 before/after 证据。",
+          "真实数据库、Hybrid、保留元素测试、broader storage、App/native、性能/负载及 C134 其余职责均 not-run。"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -7408,9 +7440,10 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "元素查询与 storage/Hybrid 路径未随帧搜索 slice 验收；保留的两项元素 unit、broader storage tests 与真实数据库/Hybrid 未运行。",
+        "C134 整文件职责、性能/负载、App/native、完整隐私/持久化链及 039 整轮仍未验收；局部 passed/integrated 不代表候选整体交付。"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "继续 C134 剩余职责的完整调查与独立验收；保持顶层 implementation not-started、acceptance not-run、integration not-integrated，不重复实施已集成的049帧搜索 slice。"
     },
     {
       "id": "C135",
