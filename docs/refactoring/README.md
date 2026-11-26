@@ -3,13 +3,13 @@
 
 # 全仓职责重构总控
 
-**最新实施（2026-11-26）**：C115 的 MCP HTTP 传输局部已迁入 `mcp_servers/http.rs`，T001/T002分别为 `676c22804` / `4b5324cb0`，迁移前后同组31项隔离测试通过，以 `e81e5e300` no-ff合入Master-2；集成tree与feature及 `merge-tree` 一致。[集成验收](048-integration-2026-11-26.md)记录最终fail-closed runner与两次弃用尝试。C115顶层仍not-started/not-run/not-integrated；stdio/Windows、存储、OAuth/SecretStore、per-server锁和真实端点仍未验收，039整轮未完成。
+**最新实施（2026-11-27）**：C134 的帧级关键词搜索局部已迁入私有 `db/keyword_search.rs`，T001=`8b08edd82`、runner补入/文档勘误=`a11a83582`、T002=`b11f3de76`，迁移前后同组13项隔离测试通过，以 `364ba6db5` no-ff 合入Master-2；集成 tree 与 feature 及固定 runner 一致。[集成验收](049-integration-2026-11-27.md)记录20条路径、after verify 与未运行边界。C134 顶层仍not-started/not-run/not-integrated；元素查询、SQLite/Hybrid、broader storage、真实数据库、性能与039整轮仍未验收。
 
-**较早实施（2026-11-26）**：047 配置职责已真实迁入 `pi/config.rs`，T002=`2055621f5`，经接手独立同组66/66与example编译复验，以 `d1e79e9c4` no-ff合入Master-2；8+1旧入口、caller与依赖不变。[集成记录](047-integration-2026-11-26.md)及[独占原始日志](047-post-drift-review.log)。接手时冻结worktree集合19→18，原verify因此失败且未改manifest；当前验收依据为逐文件核对及相同runner的隔离复跑，不冒称冻结verify再次通过。C122只登记局部切片，整候选仍not-run/not-integrated，039整轮未完成。
+**较早实施（2026-11-26）**：C115 的 MCP HTTP 传输局部已迁入 `mcp_servers/http.rs`，T001/T002分别为 `676c22804` / `4b5324cb0`，迁移前后同组31项隔离测试通过，以 `e81e5e300` no-ff合入Master-2；集成tree与feature及 `merge-tree` 一致。[集成验收](048-integration-2026-11-26.md)记录最终fail-closed runner与两次弃用尝试。C115顶层仍not-started/not-run/not-integrated；stdio/Windows、存储、OAuth/SecretStore、per-server锁和真实端点仍未验收，039整轮未完成。
 
 **历史交接入口（2026-11-26）**：[重构与既有 SDD 实施交接](HANDOFF.md)。以下“047未实施”是交接时点快照，已由上方实际实施/集成事实推进；不要重复迁移或改历史证据。
 
-最近核对：2026-11-26，048 产品集成 `Master-2@e81e5e300`。**整轮进行中；240个是候选，不是待拆文件。当前205 pending / 0 investigating / 35 reviewed；204 undecided / 28 keep / 8 refactor（C115只确定HTTP局部，完整调查仍pending）。整候选passed且integrated仍为R15、R16、C210、C214四项。045/046、047、048分别是C119、C122、C115的局部交付，不提升对应候选顶层状态；043必需native验收仍blocked。**
+最近核对：2026-11-27，049 产品集成 `364ba6db5b2d4d60bf6006287cab08645429720c`。**整轮进行中；240个是候选，不是待拆文件。当前205 pending / 0 investigating / 35 reviewed；203 undecided / 28 keep / 9 refactor（C134仅确定帧搜索局部，完整调查仍pending）。整候选passed且integrated仍为R15、R16、C210、C214四项。045/046、047、048、049分别是C119、C122、C115、C134的局部交付，不提升对应候选顶层状态；043必需native验收仍blocked。**
 
 首批主分支合并：`09be497d2cb41beea665017f0088b677ca5da096`。完整Git tree与已验收集成提交`d0adf7f9f5c3943da646839293c6db0cb6fe3f74`一致，合并后Master-2 clean。[实际集成验收](./integration-2026-11-26.md)记录139项App、118项MCP、22项editor、两宿主type/build及固定研究复验。运行位置是独立集成worktree，**不是主checkout运行验收**；主checkout的file:依赖副本未刷新，未来运行前需按需刷新，用户App没有因合并而安装更新。
 
@@ -61,7 +61,7 @@
 
 | 规格 | 候选 | 分支 / worktree | 调查 | 实施 | 验收 | 集成 |
 |---|---|---|---|---|---|---|
-| 048-mcp-http-transport | C115局部 | `feature/mcp-http-transport` / `.claude/worktrees/feature+mcp-http-transport` | 仅HTTP职责切片 | implemented；T001=`676c22804`、T002=`4b5324cb0` | **passed（局部）**：同组31项exact before/after，最终fail-closed精确loopback端口测试 | integrated：`Master-2@e81e5e300`，双父/tree与merge-tree一致；其余C115职责及顶层状态未关闭 |
+| 049-db-keyword-search | C134局部 | `feature/refactor-049-db-keyword-search` / `.claude/worktrees/feature+db-keyword-search` | 局部复核：帧关键词搜索与元素查询为两个独立 job；C134整体仍pending | implemented；T001=`8b08edd82`、runner/文档修正=`a11a83582`、T002=`b11f3de76` | **passed（局部）**：同组13项exact before/after，3项episode unit仅Module路径变更；真实数据库/Hybrid/元素保留测试未运行 | integrated：`364ba6db5b2d4d60bf6006287cab08645429720c`，20条路径及合并后`verify`见[049记录](049-integration-2026-11-27.md)；C134顶层仍not-started/not-run/not-integrated |
 | 047-pi-config-owner | C122局部 | `feature/pi-config-owner` / `.claude/worktrees/feature+pi-config-owner` | 复用完整C122调查 | implemented；T001=`7b9b5d0fe`、T002=`2055621f5` | **passed（局部）**：原before/after同66项，接手当前环境再复验66/66与example；冻结verify因19→18集合漂移失败另列，原文/caller/保护证据核对通过 | integrated：`Master-2@d1e79e9c4`，实际合并tree与保护文件已核 |
 | [046-acp-catalog-host](./046-integration-2026-11-26.md) | C119局部 | `feature/acp-catalog-host` / `.claude/worktrees/feature+acp-catalog-host` | 承接完整职责调查；静态catalog/启动/安装/登录归私有Module | implemented；T001=`0a7dd9d70`、T002=`ccab7a15b`，各自提交 | **passed（局部）：前后同组80/80、12项测试原文/11项路径映射、依赖/资产/caller/13既有指针核验及主线程review；首轮外层exit120保留** | integrated：`Master-2@fb7a26968`；完整tree与已验收feature相同 |
 | 045-acp-event-projection | C119局部 | `feature/acp-event-projection` / `.claude/worktrees/feature+acp-event-projection` | 045仅16个转换函数；完整候选review及后续046另行记录 | implemented（仅切片）；T001=`dce14f272cf9ff0ae477ad6a58204fb741a560ba`，T002=`d19b37aae5b2bc7b41a630f6cc5bfcb3a3fbf563` | **passed（局部）：前后同组23/23、固定原文/依赖/11个指针验证及主线程review；候选整体验收not-run** | integrated：`Master-2@d253008a0`；本次原feature复验23/23及tree一致核验 |
@@ -98,9 +98,11 @@
 - [C121 CLI启动器职责调查](./evidence/c121-cli-runtime-review.md)：reviewed+keep；统一平台映射、receipt/版本目录、原子发布与后台刷新，Pi/ACP共享协议但App状态和技能fallback留在caller，不因828行拆Module。独立75133基线实跑19/19禁网temp测试；xattr仅由临时失败替身记录六次，真实Gatekeeper/registry/bun/CLI未验收。C121-B1..5登记parser、并发持久性、刷新取消、完整性/外部副作用与env fallback线索，不宣称候选passed。主线实际no-ff集成于`Master-2@c6760e8a369a40cfb43cfa711353d2085715077a`。
 - [C122 Pi runtime职责调查](./evidence/c122-pi-runtime-review.md)：reviewed+refactor；配置根/seed/auth/settings/provider compat 是跨 App、Pipe、ACP、engine 与 CLI example 的有界职责组，建议另立私有配置Module SDD；不缩公共Interface、不改App/core行为。稳定1.98、禁网、临时HOME与显式env白名单，75声明/9平台或ignore排除/66实跑通过；完整not-run边界、C122-B1..5和App定点caller覆盖范围见报告。C122候选acceptance仍not-run、integration仍not-integrated；后续047配置迁移已验收并集成，见活动表及[047记录](047-integration-2026-11-26.md)，不重复实施。
 
-- [C123 Agent worktree职责复核](evidence/c123-agent-worktree-review.md)：reviewed+keep；保留Git/owner/恢复深Module，否掉仅为文件移动的发现组拆分；22/22禁网temp Git fixture通过，候选整体验收仍not-run。当前205 pending/35 reviewed，28 keep；047局部集成不提升C122整体。
+- [C123 Agent worktree职责复核](evidence/c123-agent-worktree-review.md)：reviewed+keep；保留Git/owner/恢复深Module，否掉仅为文件移动的发现组拆分；22/22禁网temp Git fixture通过，候选整体验收仍not-run。047局部集成不提升C122整体。
 
 ## 当前基线漂移证据
+
+- [049 C134帧搜索局部](./049-integration-2026-11-27.md)：`db/keyword_search.rs` 已以 T002 机械迁移，before/after 同组 13 项 exact 通过并由 `364ba6db5b2d4d60bf6006287cab08645429720c` no-ff 集成；仅覆盖帧搜索局部，元素查询、Hybrid/storage、真实数据库与 C134 整候选保持未运行。
 
 ### 初始化时点：研究基线到e720
 
@@ -116,9 +118,9 @@
 ### 下一步（压缩后直接从这里恢复）
 
 1. 039研究、040、041、042已在`Master-2@09be497d2`本地集成；首批实际检查见集成记录。不push/install/delete worktree。继续未来UI变化时重跑042工具；不要把合并当用户App已更新。
-2. 045/046、047、048产品均已本地no-ff集成，见活动表；不重建这些规格、不重复迁移。C123已reviewed+keep并核对22项窄测。继续按当前queue调查205个pending候选；C115仅HTTP局部已交付，完整调查仍pending。C119/C122已reviewed，但局部passed不代替候选整体验收；真实行为线索另片承接，不夹带修复。历史[HANDOFF](HANDOFF.md)按其日期/SHA理解，不能用旧的“047未实施”覆盖现在事实。
+2. 045/046、047、048、049产品均已本地no-ff集成，见活动表；不重建这些规格、不重复迁移。C123已reviewed+keep并核对22项窄测。继续按当前queue调查205个pending候选；C115仅HTTP局部已交付，C134仅帧搜索局部已交付，两个完整调查仍pending。C119/C122已reviewed，但局部passed不代替候选整体验收；真实行为线索另片承接，不夹带修复。历史[HANDOFF](HANDOFF.md)按其日期/SHA理解，不能用旧的“047未实施”覆盖现在事实。
 3. R01已reviewed+keep，保留运行/恢复深owner；[证据](./evidence/r01-pipes-review.md)说明纯规则seam和未执行项。C125详情见活动表与043 acceptance，保留T002原生验收blocked；不把writer结构移动说成slice passed。2026-11-26只读复核默认及官方4226端口均仍`Base directories (none)`（[首次统计/集合](./evidence/sccache-readonly-2026-11-26.log)、[显式官方端口](./evidence/sccache-official-port-2026-11-26.log)）。saved集合缺两个新增worktree是wrapper未来需处理的配置漂移，不等于cache健康已恢复；本轮未触发原生重试、daemon启停或配置改写，043仍blocked。
 4. 每个新切片从当时最新本地Master-2独立worktree开始；逐Task立即本地提交；总控状态单独提交，在授权内通过有界验收后本地no-ff集成。
 5. 四项DB与补齐证据后的R17/C094仍是reviewed+keep、acceptance not-run；不要把静态结构结论当功能passed。
 
-遗漏与剩余风险：240项中实际205 pending/0 investigating/35 reviewed；204 undecided/28 keep/8 refactor。candidate维度4项通过并已集成（R15/R16/C210/C214），不是4个生产重构切片——C210/C214共用044；其余236项未标整候选集成，keep不代表运行验收。C122已reviewed+refactor，047配置owner已实施、局部验收并集成，66项只属窄合成，不提升candidate acceptance，整候选仍not-run/not-integrated。045与046均局部passed并集成，C119完整调查另有57项窄测；046前后同组80/80不新增candidate级passed，候选整体仍not-run。048的31项前后回归只验收C115 HTTP局部，其余职责与顶层状态不关闭。新增保留旧公共面的unused-import warning如实记录，未做warning-free验收。043必需native仍blocked；042 editor工具未接CI。产品合并不等于在主checkout重新运行或安装；039整轮仍未完成。
+遗漏与剩余风险：240项中实际205 pending/0 investigating/35 reviewed；203 undecided/28 keep/9 refactor。candidate维度4项通过且已集成（R15/R16/C210/C214），不是4个生产重构切片——C210/C214共用044；其余236项未标整候选集成，keep不代表运行验收。C122已reviewed+refactor，047配置owner已实施、局部验收并集成，66项只属窄合成，不提升candidate acceptance，整候选仍not-run/not-integrated。045与046均局部passed并集成，C119完整调查另有57项窄测；046前后同组80/80不新增candidate级passed，候选整体仍not-run。048的31项前后回归只验收C115 HTTP局部，049的13项前后回归只验收C134帧搜索局部，其余职责与顶层状态不关闭。新增保留旧公共面的unused-import warning如实记录，未做warning-free验收。043必需native仍blocked；042 editor工具未接CI。产品合并不等于在主checkout重新运行或安装；039整轮仍未完成。
