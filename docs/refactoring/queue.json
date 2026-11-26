@@ -6561,10 +6561,34 @@
         "reason": "Pi配置根/迁移marker与锁/settings/provider/auth格式及对应测试构成可枚举的内部职责单元，跨 App、Pipe、ACP extensions、engine 和 CLI example 共享。后续以独立有界SDD迁入私有配置Module，父级旧导出与caller字节不变；收益是配置协议与 PI_SETTINGS_LOCK 的Locality，不缩公共Interface、不提升Depth。当前仅登记，不在调查分支实施；实施前重新核对完整搬移闭包及example compile check。"
       },
       "slice": {
-        "spec": null,
-        "branch": null,
-        "worktree": null,
-        "dependencies": []
+        "spec": "047-pi-config-owner",
+        "branch": "feature/pi-config-owner",
+        "worktree": ".claude/worktrees/feature+pi-config-owner",
+        "dependencies": [],
+        "implementation": "implemented",
+        "acceptance": {
+          "status": "passed",
+          "scope": "仅配置职责局部：19项配置测试迁入私有config，47项留父；不代表C122整体运行验收",
+          "evidence": [
+            "specs/047-pi-config-owner/acceptance.md",
+            "specs/047-pi-config-owner/evidence/after.log",
+            "specs/047-pi-config-owner/evidence/verify.log",
+            "docs/refactoring/047-integration-2026-11-26.md",
+            "docs/refactoring/047-post-drift-review.log"
+          ],
+          "historical_verify": "T002原verify通过；接手时冻结worktree集合19→18，原verify现失败，未改manifest；逐文件核对与同66项/example当前复验通过"
+        },
+        "task_commits": [
+          "7b9b5d0fec24b05e4a183bd95ba7449cea907ea0",
+          "2055621f56511b5bc36eebda21e3fcbe677b6cd1"
+        ],
+        "integration": {
+          "status": "integrated",
+          "commit": "d1e79e9c4da38e1c3bfec93bf17eb21c8b1ae07d",
+          "source_head": "2055621f56511b5bc36eebda21e3fcbe677b6cd1",
+          "tree": "7d3e4fe5d0abde2e7759a4368f8a715808a6cfae",
+          "evidence": "docs/refactoring/047-integration-2026-11-26.md"
+        }
       },
       "implementation": "not-started",
       "behavior_clues": [
@@ -6593,7 +6617,7 @@
         "66项只在macOS禁网合成测试；spawn_pi、spawn_pi_streaming、ensure_installed、find_pi_executable which/where fallback、install_status测试未执行；core example pi-settings-migrate未由--lib编译。",
         "真实Pi/Bun/registry/loopback/Provider、Windows/Linux、完整权限/PII与真实录制/凭据/OS授权not-run；043 native仍blocked。"
       ],
-      "next": "本轮证据与账本独立提交并no-ff集成后，从最新Master-2建立feature/pi-config-owner独立worktree；以specs/047-pi-config-owner执行specify→plan→tasks→analyze→T001前置/测试白名单→T002配置owner迁移/after/verify。显式覆盖19项配置测试、8个free public函数及PiExecutor::ensure_pi_config旧路径、App/core/ACP/Pipe/engine callers、pi-settings-migrate example compile check；新baseline及open('x')日志不得复用C122。"
+      "next": "047配置owner已实际迁移、同66项与example隔离复验并no-ff集成，见slice和047集成记录；不重做047。继续按C122职责报告核对剩余结构保持理由与必需验收，B1..B5另行承接且不夹带行为修复；整候选acceptance仍not-run、integration仍not-integrated。"
     },
     {
       "id": "C123",
