@@ -6260,40 +6260,77 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "cb6b0e89aa0c984c4a1a4f4d3d6c5235afb54700",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "feature_base": "56442b1e57ca2fbcf46c7b8a371d0eac4cf14a63",
+        "feature_head": "d19b37aae5b2bc7b41a630f6cc5bfcb3a3fbf563",
+        "feature_blob": "5a32fd064dc0c4287aa438d86faa585fea3f7158",
+        "feature_additions": {
+          "crates/screenpipe-core/src/agents/acp/runtime/event_projection.rs": "18d5b0b1a0c2edd870d30699e7f46a8a5f7c9006"
+        }
       },
       "investigation": {
         "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "responsibilities": "候选完整职责仍待调查；045仅复核并迁移16个无状态JSON转换，状态、资源、权限等其余职责未据此关闭",
+        "interface_callers_tests": "045已核对父runtime调用、内部helper、内存事件sink与同组23测试；完整候选Interface与状态owner仍待调查",
+        "evidence": [
+          "d19b37aae5b2bc7b41a630f6cc5bfcb3a3fbf563:specs/045-acp-event-projection/evidence/review.md"
+        ]
       },
       "decision": {
         "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "reason": "045仅确定事件转换私有Module的Locality收益，无wrapper或公共Interface；完整候选的Depth、deletion test与其余职责代价尚未完成调查，不外推为整体refactor或keep"
       },
       "slice": {
-        "spec": null,
-        "branch": null,
-        "worktree": null,
-        "dependencies": []
+        "spec": "specs/045-acp-event-projection",
+        "branch": "feature/acp-event-projection",
+        "worktree": ".claude/worktrees/feature+acp-event-projection",
+        "dependencies": [],
+        "scope": "仅16个无状态JSON转换及其合成证据；13个pub(super)、3个内部私有。候选顶层状态不由局部切片推定",
+        "implementation": "implemented",
+        "acceptance": {
+          "status": "passed",
+          "evidence": [
+            "dce14f272cf9ff0ae477ad6a58204fb741a560ba:specs/045-acp-event-projection/evidence/baseline-03.log",
+            "d19b37aae5b2bc7b41a630f6cc5bfcb3a3fbf563:specs/045-acp-event-projection/acceptance.md",
+            "d19b37aae5b2bc7b41a630f6cc5bfcb3a3fbf563:specs/045-acp-event-projection/evidence/after.log",
+            "d19b37aae5b2bc7b41a630f6cc5bfcb3a3fbf563:specs/045-acp-event-projection/evidence/verify-final.log",
+            "d19b37aae5b2bc7b41a630f6cc5bfcb3a3fbf563:specs/045-acp-event-projection/evidence/review.md"
+          ]
+        },
+        "integration": {
+          "status": "not-integrated",
+          "commit": null
+        }
       },
       "implementation": "not-started",
       "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "invariants": "045固定原文、调用点、既有测试与新增测试摘要；能力注册、发送和所有状态不迁移，依赖及11个worktree指针不变。完整候选的资源/权限/隐私合同仍待独立调查",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "仅slice.acceptance为045局部passed：基线/改后同一23项各23/23、原文/依赖/指针核验通过；本候选整体未验收"
+        ]
       },
-      "task_commits": [],
+      "task_commits": [
+        {
+          "task": "045:T001",
+          "sha": "dce14f272cf9ff0ae477ad6a58204fb741a560ba"
+        },
+        {
+          "task": "045:T002",
+          "sha": "d19b37aae5b2bc7b41a630f6cc5bfcb3a3fbf563"
+        }
+      ],
       "integration": {
         "status": "not-integrated",
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "045局部完成不等于C119完整调查/实施/验收；候选顶层pending/not-started/not-run保留",
+        "真实ACP/模型、终端生命周期、鉴权凭据、OS权限、App实机、pin1.94和性能基准均未执行；实际stable1.98结果不替代这些验证",
+        "045尚未合入Master-2；历史current.baseline/blob不改写，feature_*单独记录未集成代码；不push/install/delete worktree"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "045已独立提交且局部验收通过，保持未集成；后续先完整调查C119其余Interface/caller/测试与状态owner，再决定新的有界切片。不重跑已闭合的045；集成需遵守该切片当前不合并的限制"
     },
     {
       "id": "C120",
