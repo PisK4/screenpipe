@@ -18,7 +18,7 @@
 **Independent Test**: after同66逻辑测试（19新前缀+47旧前缀）和example compile；verify与主线程connected-code review。
 **Dependencies**: T001成功且已独立commit。
 
-- [ ] T002 [US1] 严格按T001 manifest把配置闭包迁入 `crates/screenpipe-core/src/agents/pi/config.rs`，父 `pi.rs` 仅增加私有module、显式8项re-export并删除迁移原文；保留inherent method原路径且无wrapper，PI_SETTINGS_LOCK/两个compat常量/marker与19项测试随owner，唯一doc链接目标限定例外按plan，其他cfg/doc/ignore/错误/顺序/函数文本保持；ignored父子执行器E2E及其余生产/测试留父。执行 `python3 -I <047>/specs/047-pi-config-owner/scripts/checks.py after`（66项+example compile）与 `.../checks.py verify`，分别独占 `evidence/after.log`、`evidence/verify.log`；完成8+1旧Interface、App/Pipe/ACP/engine/example callers、原文/资产/依赖/全部pointer/历史证据的主线程connected review，写 `acceptance.md` 逐FR结果与warning/not-run，`git diff --check`通过、勾选后立即独立commit。对应FR-001..007、SC-001..004；不顺带修C122-B1..B5/warning/043，不改变App/core语义或其他owner。
+- [x] T002 [US1] 严格按T001 manifest把配置闭包迁入 `crates/screenpipe-core/src/agents/pi/config.rs`，父 `pi.rs` 仅增加私有module、显式8项re-export并删除迁移原文；保留inherent method原路径且无wrapper，PI_SETTINGS_LOCK/两个compat常量/marker与19项测试随owner，唯一doc链接目标限定例外按plan，其他cfg/doc/ignore/错误/顺序/函数文本保持；ignored父子执行器E2E及其余生产/测试留父。执行 `python3 -I <047>/specs/047-pi-config-owner/scripts/checks.py after`（66项+example compile）与 `.../checks.py verify`，分别独占 `evidence/after.log`、`evidence/verify.log`；完成8+1旧Interface、App/Pipe/ACP/engine/example callers、原文/资产/依赖/全部pointer/历史证据的主线程connected review，写 `acceptance.md` 逐FR结果与warning/not-run，`git diff --check`通过、勾选后立即独立commit。对应FR-001..007、SC-001..004；不顺带修C122-B1..B5/warning/043，不改变App/core语义或其他owner。
 
 ## Phase 3: 收尾与总控交付
 
@@ -41,4 +41,4 @@ specify → plan → tasks → analyze → T001 baseline → T001 commit → T00
 
 ## Blocked & Remaining Work
 
-当前T001/T002均not-started，尚未产品baseline、迁移或after。隔离/cache前置失败即blocked，不下载或放宽。真实Pi/Bun/Provider/App native、Windows/Linux、负载/并发/完整权限PII链not-run；043native仍blocked，C122整体与039整轮不由本片关闭。
+T001 与 T002 均已完成并分别提交；T002 的产品迁移、after、verify、connected-code review 与 acceptance 已记录。真实 Pi/Bun/Provider/App native、Windows/Linux、负载/并发/完整权限PII链 not-run；043native 仍 blocked，C122整体与039整轮不由本片关闭。

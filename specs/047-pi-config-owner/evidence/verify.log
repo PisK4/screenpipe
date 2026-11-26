@@ -1,0 +1,4 @@
+METADATA: {"mode": "verify", "base": "5c1f06e25c071491dcb9612809f85432446445cf", "head": "7b9b5d0fec24b05e4a183bd95ba7449cea907ea0", "cwd": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+pi-config-owner", "observed": "2026-11-26T20:48:29.736016+08:00", "manifest_sha256": "3f358d820a2b8f390ff008a4f9acafb9b5c2b5846ddfffb45f85f569774f1a89", "fixed_files": 156, "worktree_pointers": 19, "protected_evidence": 56}
+STATIC: 5 production segments, 8+1 public surface, 75 declarations, 19 moved/47 retained runnable names; callers/assets/dependencies/pointers/evidence unchanged
+STATIC: 5 production segments, 8+1 public surface, 75 declarations, 19 moved/47 retained runnable names; callers/assets/dependencies/pointers/evidence unchanged
+RESULT: passed; fixed original text, test mapping and protected snapshot unchanged
