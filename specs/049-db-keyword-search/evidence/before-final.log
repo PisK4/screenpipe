@@ -1,0 +1,12 @@
+VERIFIED: before
+Traceback (most recent call last):
+  File "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+db-keyword-search/specs/049-db-keyword-search/scripts/checks.py", line 239, in main
+    run_tests(manifest, mode == 'after', sys.argv[2])
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+db-keyword-search/specs/049-db-keyword-search/scripts/checks.py", line 216, in run_tests
+    with Path(log_path).open('x') as log:
+         ~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py", line 771, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileExistsError: [Errno 17] File exists: '/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+db-keyword-search/specs/049-db-keyword-search/evidence/before-final.log'

@@ -1,0 +1,161 @@
+BASE: 8b303bf5f29833ea83ccabded2f23e56f2344635
+RUST: rustc 1.98.0 (88d9e12ae 2026-08-18)
+NETWORK: denied by Seatbelt; HOME/TMPDIR/SCREENPIPE_DATA_DIR: temporary; CARGO_NET_OFFLINE=true; --offline --locked; test-threads=1
+
+=== lib :: episode_selection_deduplicates_metadata_churn_on_one_device ===
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.33s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running unittests src/lib.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/screenpipe_db-5213326eebe89eef)
+
+running 1 test
+test db::elements::tests::episode_selection_deduplicates_metadata_churn_on_one_device ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 208 filtered out; finished in 0.00s
+
+
+=== lib :: episode_selection_paginates_distinct_episodes ===
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running unittests src/lib.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/screenpipe_db-5213326eebe89eef)
+
+running 1 test
+test db::elements::tests::episode_selection_paginates_distinct_episodes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 208 filtered out; finished in 0.00s
+
+
+=== lib :: episode_selection_keeps_devices_independent ===
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running unittests src/lib.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/screenpipe_db-5213326eebe89eef)
+
+running 1 test
+test db::elements::tests::episode_selection_keeps_devices_independent ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 208 filtered out; finished in 0.00s
+
+
+=== keyword_search_order_test :: test_keyword_search_sorted_by_timestamp_descending ===
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running tests/keyword_search_order_test.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/keyword_search_order_test-2132b43cae9964d8)
+
+running 1 test
+test tests::test_keyword_search_sorted_by_timestamp_descending ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.05s
+
+
+=== keyword_search_order_test :: test_keyword_search_sorted_by_timestamp_ascending ===
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running tests/keyword_search_order_test.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/keyword_search_order_test-2132b43cae9964d8)
+
+running 1 test
+test tests::test_keyword_search_sorted_by_timestamp_ascending ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.05s
+
+
+=== keyword_search_order_test :: test_keyword_search_same_timestamp_uses_relevance_tiebreak ===
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.35s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running tests/keyword_search_order_test.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/keyword_search_order_test-2132b43cae9964d8)
+
+running 1 test
+test tests::test_keyword_search_same_timestamp_uses_relevance_tiebreak ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.05s
+
+
+=== keyword_search_accessibility_test :: test_keyword_search_finds_accessibility_text ===
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running tests/keyword_search_accessibility_test.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/keyword_search_accessibility_test-2148c31f230f44ac)
+
+running 1 test
+test tests::test_keyword_search_finds_accessibility_text ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.06s
+
+
+=== keyword_search_accessibility_test :: test_keyword_search_finds_ocr_text ===
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.33s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running tests/keyword_search_accessibility_test.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/keyword_search_accessibility_test-2148c31f230f44ac)
+
+running 1 test
+test tests::test_keyword_search_finds_ocr_text ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.05s
+
+
+=== keyword_search_accessibility_test :: test_keyword_search_finds_both_ocr_and_accessibility ===
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running tests/keyword_search_accessibility_test.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/keyword_search_accessibility_test-2148c31f230f44ac)
+
+running 1 test
+test tests::test_keyword_search_finds_both_ocr_and_accessibility ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.05s
+
+
+=== keyword_search_accessibility_test :: test_keyword_search_finds_app_name_in_frames_fts ===
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running tests/keyword_search_accessibility_test.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/keyword_search_accessibility_test-2148c31f230f44ac)
+
+running 1 test
+test tests::test_keyword_search_finds_app_name_in_frames_fts ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.05s
+
+
+=== keyword_search_accessibility_test :: test_keyword_search_grouping_finds_accessibility_text ===
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running tests/keyword_search_accessibility_test.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/keyword_search_accessibility_test-2148c31f230f44ac)
+
+running 1 test
+test tests::test_keyword_search_grouping_finds_accessibility_text ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.05s
+
+
+=== keyword_search_accessibility_test :: test_keyword_search_requires_on_screen_ax_match ===
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running tests/keyword_search_accessibility_test.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/keyword_search_accessibility_test-2148c31f230f44ac)
+
+running 1 test
+test tests::test_keyword_search_requires_on_screen_ax_match ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.05s
+
+
+=== keyword_search_accessibility_test :: test_metadata_match_keeps_frame_with_offscreen_ax_text ===
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.33s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running tests/keyword_search_accessibility_test.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/keyword_search_accessibility_test-2148c31f230f44ac)
+
+running 1 test
+test tests::test_metadata_match_keeps_frame_with_offscreen_ax_text ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.05s
+
+
+RESULT: 13 exact tests passed; 0 failed; 0 ignored.

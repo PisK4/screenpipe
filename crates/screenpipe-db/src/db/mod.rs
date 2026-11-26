@@ -463,6 +463,7 @@ mod display_layout;
 mod elements;
 mod feedback;
 mod frames;
+mod keyword_search;
 mod maintenance;
 mod meetings;
 mod memories;
