@@ -3,7 +3,9 @@
 
 # 全仓职责重构总控
 
-**交接入口（2026-11-26）**：[重构与既有 SDD 实施交接](HANDOFF.md)。用户要求停止继续堆规格，交由下一 Agent 逐一实施；本次交接覆盖039整轮、040–047及001–038全部43个早期目录的已知代码证据和验收缺口。047只有设计与T001迁移前基线，T002产品迁移未做，runner另有五行未提交的错误尝试；不要据文档或基线通过宣称产品交付。下一 Agent 直接按交接中的既有任务闭环，不重写同义规格。
+**最新实施（2026-11-26）**：047 配置职责已真实迁入 `pi/config.rs`，T002=`2055621f5`，经接手独立同组66/66与example编译复验，以 `d1e79e9c4` no-ff合入Master-2；8+1旧入口、caller与依赖不变。[集成记录](047-integration-2026-11-26.md)及[独占原始日志](047-post-drift-review.log)。接手时冻结worktree集合19→18，原verify因此失败且未改manifest；当前验收依据为逐文件核对及相同runner的隔离复跑，不冒称冻结verify再次通过。C122只登记局部切片，整候选仍not-run/not-integrated，039整轮未完成。
+
+**历史交接入口（2026-11-26）**：[重构与既有 SDD 实施交接](HANDOFF.md)。以下“047未实施”是交接时点快照，已由上方实际实施/集成事实推进；不要重复迁移或改历史证据。
 
 最近核对：2026-11-26。**整轮进行中；240个是候选不是待拆文件。039研究及040、041、042已本地集成；044分类seam已验收合入，承接C210/C214两候选；045事件转换切片已复验23/23并no-ff合入Master-2；046 catalog宿主切片已implemented、局部passed（前后同组80/80），no-ff集成于Master-2@fb7a26968。C119完整职责已reviewed，候选整体验收仍not-run；043仍blocked。当前206 pending/0 investigating/34 reviewed。C122 reviewed+refactor，局部66/66禁网合成；候选验收not-run、未集成，配置owner迁移另立SDD。**
 
@@ -57,6 +59,7 @@
 
 | 规格 | 候选 | 分支 / worktree | 调查 | 实施 | 验收 | 集成 |
 |---|---|---|---|---|---|---|
+| 047-pi-config-owner | C122局部 | `feature/pi-config-owner` / `.claude/worktrees/feature+pi-config-owner` | 复用完整C122调查 | implemented；T001=`7b9b5d0fe`、T002=`2055621f5` | **passed（局部）**：原before/after同66项，接手当前环境再复验66/66与example；冻结verify因19→18集合漂移失败另列，原文/caller/保护证据核对通过 | integrated：`Master-2@d1e79e9c4`，实际合并tree与保护文件已核 |
 | [046-acp-catalog-host](./046-integration-2026-11-26.md) | C119局部 | `feature/acp-catalog-host` / `.claude/worktrees/feature+acp-catalog-host` | 承接完整职责调查；静态catalog/启动/安装/登录归私有Module | implemented；T001=`0a7dd9d70`、T002=`ccab7a15b`，各自提交 | **passed（局部）：前后同组80/80、12项测试原文/11项路径映射、依赖/资产/caller/13既有指针核验及主线程review；首轮外层exit120保留** | integrated：`Master-2@fb7a26968`；完整tree与已验收feature相同 |
 | 045-acp-event-projection | C119局部 | `feature/acp-event-projection` / `.claude/worktrees/feature+acp-event-projection` | 045仅16个转换函数；完整候选review及后续046另行记录 | implemented（仅切片）；T001=`dce14f272cf9ff0ae477ad6a58204fb741a560ba`，T002=`d19b37aae5b2bc7b41a630f6cc5bfcb3a3fbf563` | **passed（局部）：前后同组23/23、固定原文/依赖/11个指针验证及主线程review；候选整体验收not-run** | integrated：`Master-2@d253008a0`；本次原feature复验23/23及tree一致核验 |
 | 043-atomic-text-writer | C125 | `feature/atomic-text-writer` / `.claude/worktrees/feature+atomic-text-writer` | reviewed；基线caller/合同已清点 | implemented；T001=`ece0d52848a3504a5c8ab44b6459ddc5295ada4f`；T002=`9203184b2cea5666fc70f3e1c344e83ba254d500` blocked检查点；诊断/日志说明=`857b55397cfd755da30bb3e164c79350a02db99f` | **blocked：core 11/11、memory 32/32、engine 4/4+14/14、connect 2/2通过；官方native sccache前置拒绝，App caller未验收** | not-integrated |
