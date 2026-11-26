@@ -9,7 +9,7 @@
 
 ## Phase 1: 范围与前置条件
 
-- [ ] T001 在 `specs/046-acp-catalog-host/evidence/run-checks.py` 与 `evidence/manifest.json` 固定准确产品/测试原文块、单一资产、依赖、caller、已注册 worktree 的 feature pointer 存在状态/摘要、全部80个互异完整名称及11项before/after路径映射；逐项审查副作用后执行隔离离线baseline80项，记录原始日志、工具版本/cwd/HEAD/diff/完整argv/环境/退出及摘要于 `evidence/baseline.*` 和 `acceptance.md`；验证产品完全未变并立即独立commit。（FR-001–007、SC-001–003的基线）
+- [x] T001 在 `specs/046-acp-catalog-host/evidence/run-checks.py` 与 `evidence/manifest.json` 固定准确产品/测试原文块、单一资产、依赖、caller、已注册 worktree 的 feature pointer 存在状态/摘要、全部80个互异完整名称及11项before/after路径映射；逐项审查副作用后执行隔离离线baseline80项，记录原始日志、工具版本/cwd/HEAD/diff/完整argv/环境/退出及摘要于 `evidence/baseline.*` 和 `acceptance.md`；验证产品完全未变并立即独立commit。（FR-001–007、SC-001–003的基线）
 
 T001固定项：
 
@@ -65,4 +65,4 @@ T002显式检查：
 
 ## Blocked & Remaining Work
 
-尚未实施T001/T002，当前没有046实际测试结果。真实Agent/Provider、登录/安装/MCP/业务HTTP/模型/录制/凭据/OS授权/App native、Windows/Linux、pin1.94、性能/压力/完整隐私链均not-run，不能外推。043官方native前置blocked不变。整体039总账并未因046设计完成而交付。
+T001已实际baseline80/80并记录证据，T002尚未实施。真实Agent/Provider、登录/安装/MCP/业务HTTP/模型/录制/凭据/OS授权/App native、Windows/Linux、pin1.94、性能/压力/完整隐私链均not-run，不能外推。043官方native前置blocked不变。整体039总账并未因046局部通过而交付。
