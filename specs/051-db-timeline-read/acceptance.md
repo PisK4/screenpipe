@@ -19,18 +19,20 @@
 
 T001新增合同：范围/时间与offset排序/空请求；limit 0/1/10,001/`usize::MAX`与默认10,000；辅助live预算独立于最终总条数；媒体优先级、cloud过滤、空/null文字及Unicode 200字符；音频±15秒吸附；live/background ±15秒去重。保留既有frameless音频6项、live timeline 3项、live index 2项及临时Parquet预览1项，正式每轮合计18项。Rust警告只记录既有 `block v0.1.6` future-incompatibility，不做warning-free宣称。
 
-T001产品源码未改。runner `checks.py` SHA256=`9bf2ffd7f7f7cc7a0eea8f746d35117a82f96daf7bfc51677344df59a935a7ea`；050 profile生成源SHA256=`a86baa5b776378e2e33dfcbc1e0d4dc53cc17e5bbc1fe3b7057128a1e24e4ce3`。runner因仓库 `*.py` 忽略规则精确强制加入版本控制；全量暂存diff check exit 0。**T001 commit SHA：提交后由Git读取并填写。**
+T001产品源码未改。runner `checks.py` SHA256=`9bf2ffd7f7f7cc7a0eea8f746d35117a82f96daf7bfc51677344df59a935a7ea`；050 profile生成源SHA256=`a86baa5b776378e2e33dfcbc1e0d4dc53cc17e5bbc1fe3b7057128a1e24e4ce3`。runner因仓库 `*.py` 忽略规则精确强制加入版本控制；全量暂存diff check exit 0。T001 commit=`63647c24d4caa02abfa51487f18d7217b6716040`。
 
-## T002 — 私有Module原文归位（未完成）
+## T002 — 私有Module原文归位（已完成）
 
-目标只能由manifest写出 `expected_parent`、`expected_child`、`expected_modules` 三份全文。尚未实施/运行；候选验证命令为：
+| 检查 | 精确命令 | 结果 | 证据 |
+|---|---|---|---|
+| 完整全文/固定集合 | `python3 -I -B specs/051-db-timeline-read/scripts/checks.py verify` | exit 0；父、子、mod三全文逐字等于manifest；353固定文件和runner/profile/preflight hash一致 | 冻结manifest与命令stdout |
+| 正式after | `python3 -I -B specs/051-db-timeline-read/scripts/checks.py after specs/051-db-timeline-read/evidence/after.log` | exit 0；与正式before相同18项，18/18通过，单轮 | `evidence/after.log`；80,821 bytes；SHA256=`594d2a8d91a859c853203914f7b4732aa6b9b0576a54f451d9ddec1e91f0faf5` |
+| before日志复审 | `python3 -I -B specs/051-db-timeline-read/scripts/checks.py audit-log specs/051-db-timeline-read/evidence/before.log` | exit 0；18 exact/18条exit0/单RESULT | `evidence/before.log`，未重跑 |
+| after日志审计 | `python3 -I -B specs/051-db-timeline-read/scripts/checks.py audit-log specs/051-db-timeline-read/evidence/after.log` | exit 0；18 exact/18条exit0/单RESULT/无Traceback或FAILED | `evidence/after.log` |
 
-- `python3 -I -B specs/051-db-timeline-read/scripts/checks.py verify`
-- `python3 -I -B specs/051-db-timeline-read/scripts/checks.py after specs/051-db-timeline-read/evidence/after.log`
-- `python3 -I -B specs/051-db-timeline-read/scripts/checks.py audit-log specs/051-db-timeline-read/evidence/before.log`
-- `python3 -I -B specs/051-db-timeline-read/scripts/checks.py audit-log specs/051-db-timeline-read/evidence/after.log`
+T001正式before日志为79,912 bytes，SHA256=`f03220a081fecec1c47051f78fc7dd403e8e4dbbf1db68e5a1a365f1d1af13b6`。preflight、before、after是独立单轮结果；不得合并计作54/54或宣称多轮稳定。每条Cargo调用均出现既有 `block v0.1.6` future-incompatibility警告；不做warning-free宣称。T001完整SHA=`63647c24d4caa02abfa51487f18d7217b6716040`；T002提交SHA在提交后由Git读取。
 
-未通过这些检查前不得标T002完成或提交。预期after须与正式before同名同数18/18；不重跑/改写before、preflight、manifest或runner。
+产品源码只有 `frames.rs`原文移出、私有 `timeline.rs`原文及 `mod.rs`单行声明；调用方、写侧、依赖、schema与migration均未改。T002产品slice的实现与局部验收可记录为implemented/passed；C135完整调查pending，候选顶层implementation/acceptance/integration不提升。
 
 ## 明确未运行
 

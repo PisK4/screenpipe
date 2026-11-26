@@ -15,7 +15,7 @@
 **Dependencies**: T002依赖T001已成功提交；无并行任务。
 
 - [X] T001 [US1] 在 `crates/screenpipe-db/tests/timeline_read_contract_test.rs` 新增plan所列六项合成合同；在 `specs/051-db-timeline-read/scripts/checks.py` 实现基线/原文可逆迁移/精确输出拒绝自检、已核050隔离profile、固定文件清单和独占日志；运行self-check、同18项preflight，一次freeze写 `evidence/manifest.json`，正式同18项before与audit成功，更新本目录 `acceptance.md`、spec/tasks后立即单独commit（FR-001–007、SC-001–003）。
-- [ ] T002 [US1] 只按manifest期望全文修改 `crates/screenpipe-db/src/db/frames.rs`、新建私有 `crates/screenpipe-db/src/db/timeline.rs` 并在 `crates/screenpipe-db/src/db/mod.rs` 增加声明；冻结runner verify全部文本与固定hash，同18项after及before/after audit成功，核写侧/caller/依赖/旧证据未变，更新本目录 `acceptance.md`、spec/tasks后立即单独commit（FR-001–007、SC-001–003）。
+- [X] T002 [US1] 只按manifest期望全文修改 `crates/screenpipe-db/src/db/frames.rs`、新建私有 `crates/screenpipe-db/src/db/timeline.rs` 并在 `crates/screenpipe-db/src/db/mod.rs` 增加声明；冻结runner verify全部文本与固定hash，同18项after及before/after audit成功，核写侧/caller/依赖/旧证据未变，更新本目录 `acceptance.md`、spec/tasks后立即单独commit（FR-001–007、SC-001–003）。
 
 ### T001执行要点
 
@@ -53,4 +53,4 @@
 
 ## Blocked & Remaining Work
 
-T001已完成并单独提交，完整SHA见 `git log`；T002进行中。preflight与正式before分别18/18单轮通过，不合并计数。C135完整调查仍pending，候选顶层not-started/not-run/not-integrated；051只在slice维度记录。App/native、真实用户库/录制、媒体/外部服务、多平台、实际性能/RSS/故障和完整隐私/权限链not-run。039整轮仍未完成；043原生blocked不由本片处理。
+T001=`63647c24d4caa02abfa51487f18d7217b6716040`、T002局部实现与同组验收已完成；随后本地no-ff集成和独立总账登记仍需按实际SHA单独记录。preflight、before、after分别18/18单轮通过，不合并计数。C135完整调查仍pending，候选顶层状态不提升；App/native、真实用户库/录制、媒体/外部服务、多平台、实际性能/RSS/故障和完整隐私/权限链not-run。039整轮未完成；043原生blocked不由本片处理。

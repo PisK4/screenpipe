@@ -2,7 +2,7 @@
 
 **Feature Branch**: `feature/refactor-051-db-timeline-read`
 **Created**: 2026-11-27
-**Status**: Draft
+**Status**: Implemented (局部；C135完整候选仍未关闭)
 **Input**: 继续039实际产品重构；C135只交付时间线读查询局部，行为保持，逐Task提交、实际窄验收后本地no-ff集成。
 
 ## Baseline & Scope

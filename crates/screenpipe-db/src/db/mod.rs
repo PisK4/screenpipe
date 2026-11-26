@@ -483,6 +483,7 @@ mod source_identity;
 mod speakers;
 mod tags;
 mod text_positions;
+mod timeline;
 mod write_ops;
 
 pub use self::activity_ledger::{
