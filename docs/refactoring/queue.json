@@ -6298,13 +6298,14 @@
           ]
         },
         "integration": {
-          "status": "not-integrated",
-          "commit": null
+          "status": "integrated",
+          "commit": "d253008a0fd9a1093f73189294b41c08653c64ac",
+          "evidence": "docs/refactoring/045-integration-2026-11-26.md"
         }
       },
       "implementation": "not-started",
       "behavior_clues": [],
-      "invariants": "045固定原文、调用点、既有测试与新增测试摘要；能力注册、发送和所有状态不迁移，依赖及11个worktree指针不变。完整候选的资源/权限/隐私合同仍待独立调查",
+      "invariants": "045固定原文、调用点、既有测试与新增测试摘要；能力注册、发送和所有状态不迁移，依赖及复验时11个既有worktree指针不变。完整候选的资源/权限/隐私合同仍待独立调查",
       "acceptance": {
         "status": "not-run",
         "evidence": [
@@ -6328,9 +6329,9 @@
       "risks": [
         "045局部完成不等于C119完整调查/实施/验收；候选顶层pending/not-started/not-run保留",
         "真实ACP/模型、终端生命周期、鉴权凭据、OS权限、App实机、pin1.94和性能基准均未执行；实际stable1.98结果不替代这些验证",
-        "045尚未合入Master-2；历史current.baseline/blob不改写，feature_*单独记录未集成代码；不push/install/delete worktree"
+        "045已于d253008a0fd9a1093f73189294b41c08653c64ac合入Master-2；历史current.baseline/blob及feature_*来源保留，当前集成事实由slice.integration承接；不push/install/delete worktree"
       ],
-      "next": "045已独立提交且局部验收通过，保持未集成；后续先完整调查C119其余Interface/caller/测试与状态owner，再决定新的有界切片。不重跑已闭合的045；集成需遵守该切片当前不合并的限制"
+      "next": "045接手复验23/23及原文/依赖/指针通过，已no-ff集成；先完整调查C119其余Interface/caller/测试与状态owner，再决定新的有界切片，不将局部集成外推为完整候选完成。集成证据见docs/refactoring/045-integration-2026-11-26.md"
     },
     {
       "id": "C120",

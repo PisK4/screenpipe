@@ -3,7 +3,7 @@
 
 # 全仓职责重构总控
 
-最近核对：2026-11-26。**整轮进行中；240个是候选不是待拆文件。039研究及040、041、042已本地集成；044分类seam已验收合入，承接C210/C214两候选；045事件转换切片已提交、局部验收passed、未集成，C119整体仍pending；043仍blocked。当前210 pending/0 investigating/30 reviewed。**
+最近核对：2026-11-26。**整轮进行中；240个是候选不是待拆文件。039研究及040、041、042已本地集成；044分类seam已验收合入，承接C210/C214两候选；045事件转换切片已复验23/23并no-ff合入Master-2，C119整体仍pending；043仍blocked。当前210 pending/0 investigating/30 reviewed。**
 
 首批主分支合并：`09be497d2cb41beea665017f0088b677ca5da096`。完整Git tree与已验收集成提交`d0adf7f9f5c3943da646839293c6db0cb6fe3f74`一致，合并后Master-2 clean。[实际集成验收](./integration-2026-11-26.md)记录139项App、118项MCP、22项editor、两宿主type/build及固定研究复验。运行位置是独立集成worktree，**不是主checkout运行验收**；主checkout的file:依赖副本未刷新，未来运行前需按需刷新，用户App没有因合并而安装更新。
 
@@ -13,7 +13,7 @@
 - 本轮初始化代码基线：本地 `Master-2` 的 `e7203685b6f933116be7a5f9f825b653c775f163`，保留该历史时点；039文档已于2026-11-26随首批集成进入Master-2，不改变研究基线。
 - 总控分支：`feature/refactor-control`；worktree：`.claude/worktrees/feature+refactor-control`。本目录独立于历史研究，承担持续状态与交接。
 - 已授权普通行为保持的结构重构、调查、合成测试和逐Task本地commit。用户于2026-11-26明确追加完整验收后本地合入主分支的授权，目标为仓库约定的`Master-2`，以`--no-ff`保留切片边界。仍不push、不发布、不安装、不删除worktree。
-- 045实施阶段明确限制不合并/push/install/delete worktree，本次只登记已提交的局部结果，保持未集成；不得以历史集成授权代替该切片的当前限制。
+- 045实施阶段曾限制不合并；本次用户直接要求完整验收后合入主分支，覆盖当时的不合并限制。045已复验并本地no-ff集成，见[新集成记录](./045-integration-2026-11-26.md)。不push/install/delete worktree的限制保留。
 - 不读取真实录制或凭据，不启动真实采集，不调用付费模型或外部业务，不更改 OS 授权。SQLite 单 writer；采集、用户暂停/过滤、PII 和完整性保护合同不变。
 - 不按行数或文件数定目标，不造 shallow module、通用统计框架或行数门禁；新增源码注释中文。不搬历史实现覆盖当前修复。
 
@@ -30,7 +30,7 @@
 3. **验收**：not-run / passed / failed / blocked；缺必需验证不能完成。
 4. **集成**：not-integrated / integrated；只以实际分支/HEAD/文件核验为据，不能由 feature 提交推定已合入。
 
-以上顶层状态按完整候选记录。一个局部切片不能代替完整候选结论；C119的045在`slice.implementation`、`slice.acceptance`、`slice.integration`单独记录，候选顶层仍为pending/not-started/not-run/not-integrated。`current.baseline/blob`保留历史比较时点，未集成代码用`feature_base/head/blob/additions`记录；Git blob与日志中的SHA-256不混用。045证据尚不在总控worktree，引用使用完整`提交SHA:路径`，不假造本地相对链接。
+以上顶层状态按完整候选记录。一个局部切片不能代替完整候选结论；C119的045在`slice.implementation`、`slice.acceptance`、`slice.integration`单独记录，候选顶层仍为pending/not-started/not-run/not-integrated。`current.baseline/blob`保留历史比较时点，`feature_base/head/blob/additions`保留局部切片的代码来源，实际集成由`slice.integration`承接；Git blob与日志中的SHA-256不混用。045规格已进入Master-2，历史证据仍可用完整`提交SHA:路径`读取；新复验/集成证据见[045集成记录](./045-integration-2026-11-26.md)。
 
 结论可为结构整理、保持原样、后续代码已解决或阻塞；每一种都需要证据与代价说明。最终整轮关闭要求 240 项均有可追溯结论，所有应实施切片实际验收，阻塞与未集成事项明确列出，不能把未调查变成永久搁置。
 
@@ -55,7 +55,7 @@
 
 | 规格 | 候选 | 分支 / worktree | 调查 | 实施 | 验收 | 集成 |
 |---|---|---|---|---|---|---|
-| 045-acp-event-projection | C119局部 | `feature/acp-event-projection` / `.claude/worktrees/feature+acp-event-projection` | 仅16个转换函数及调用链已review；候选整体pending | implemented（仅切片）；T001=`dce14f272cf9ff0ae477ad6a58204fb741a560ba`，T002=`d19b37aae5b2bc7b41a630f6cc5bfcb3a3fbf563` | **passed（局部）：前后同组23/23、固定原文/依赖/11个指针验证及主线程review；候选整体验收not-run** | not-integrated；本轮不合并 |
+| 045-acp-event-projection | C119局部 | `feature/acp-event-projection` / `.claude/worktrees/feature+acp-event-projection` | 仅16个转换函数及调用链已review；候选整体pending | implemented（仅切片）；T001=`dce14f272cf9ff0ae477ad6a58204fb741a560ba`，T002=`d19b37aae5b2bc7b41a630f6cc5bfcb3a3fbf563` | **passed（局部）：前后同组23/23、固定原文/依赖/11个指针验证及主线程review；候选整体验收not-run** | integrated：`Master-2@d253008a0`；本次原feature复验23/23及tree一致核验 |
 | 043-atomic-text-writer | C125 | `feature/atomic-text-writer` / `.claude/worktrees/feature+atomic-text-writer` | reviewed；基线caller/合同已清点 | implemented；T001=`ece0d52848a3504a5c8ab44b6459ddc5295ada4f`；T002=`9203184b2cea5666fc70f3e1c344e83ba254d500` blocked检查点；诊断/日志说明=`857b55397cfd755da30bb3e164c79350a02db99f` | **blocked：core 11/11、memory 32/32、engine 4/4+14/14、connect 2/2通过；官方native sccache前置拒绝，App caller未验收** | not-integrated |
 | 044-semantic-reading-classification | C210、C214 | `feature/semantic-reading-classification` / `.claude/worktrees/feature+semantic-reading-classification` | reviewed；分类知识反向依赖已核实 | implemented；T001=`1f99a6e1c`，T002=`a1331d045`，各自提交 | **passed：原产品catalog6项，改后六组69项及三文件原文assert** | integrated：`Master-2@66e3ad351` |
 | 040-workflow-ui-responsibilities | R16 | `feature/workflow-ui-responsibilities` / `.claude/worktrees/feature+workflow-ui-responsibilities` | reviewed；当前实现/caller/合同已重核 | implemented，T001–004各自提交 | **passed，本地合成验收；集成树139项及22项editor重跑** | integrated：`Master-2@09be497d2` |
@@ -98,9 +98,9 @@
 ### 下一步（压缩后直接从这里恢复）
 
 1. 039研究、040、041、042已在`Master-2@09be497d2`本地集成；首批实际检查见集成记录。不push/install/delete worktree。继续未来UI变化时重跑042工具；不要把合并当用户App已更新。
-2. R06、semantic六项、C127/C128/C132/C113/C130/C117已落账；keep保留窄合成与整体not-run界限，C210/C214分类seam由044完成。045已在独立feature提交并完成局部验收，证据为`d19b37aae5b2bc7b41a630f6cc5bfcb3a3fbf563:specs/045-acp-event-projection/acceptance.md`及同提交`evidence/review.md`，未集成；C119其余职责仍待完整调查。接续210 pending，按队列选择独立职责，按完整Interface/caller/测试、Depth/Locality/deletion test取证；不以blob相同或文件行数决定拆分，不再等待已完成的旧调查Agent。
+2. R06、semantic六项、C127/C128/C132/C113/C130/C117已落账；keep保留窄合成与整体not-run界限，C210/C214分类seam由044完成。045已在独立feature提交并完成局部验收，本次重新复验后no-ff合入`Master-2@d253008a0`，证据见[集成记录](./045-integration-2026-11-26.md)；C119其余职责仍待完整调查。接续210 pending，按队列选择独立职责，按完整Interface/caller/测试、Depth/Locality/deletion test取证；不以blob相同或文件行数决定拆分，不再等待已完成的旧调查Agent。
 3. R01已reviewed+keep，保留运行/恢复深owner；[证据](./evidence/r01-pipes-review.md)说明纯规则seam和未执行项。C125详情见活动表与043 acceptance，保留T002原生验收blocked；不把writer结构移动说成slice passed。2026-11-26只读复核默认及官方4226端口均仍`Base directories (none)`（[首次统计/集合](./evidence/sccache-readonly-2026-11-26.log)、[显式官方端口](./evidence/sccache-official-port-2026-11-26.log)）。saved集合缺两个新增worktree是wrapper未来需处理的配置漂移，不等于cache健康已恢复；本轮未触发原生重试、daemon启停或配置改写，043仍blocked。
 4. 每个新切片从当时最新本地Master-2独立worktree开始；逐Task立即本地提交；总控状态单独提交，在授权内通过有界验收后本地no-ff集成。
 5. 四项DB与补齐证据后的R17/C094仍是reviewed+keep、acceptance not-run；不要把静态结构结论当功能passed。
 
-遗漏与剩余风险：240项中实际210 pending/0 investigating/30 reviewed；candidate维度4项通过并已集成（R15/R16/C210/C214），不是4个生产重构切片——C210/C214共用044；其余236项未标集成，keep不代表运行验收。045局部切片已提交未集成，未增加candidate级passed/reviewed数量，C119其余职责和完整验收仍待调查。043必需native仍blocked；042 editor工具未接CI。044合并后完整tree与被测提交一致，主checkout未另行运行/安装；本轮远未完成。
+遗漏与剩余风险：240项中实际210 pending/0 investigating/30 reviewed；candidate维度4项通过并已集成（R15/R16/C210/C214），不是4个生产重构切片——C210/C214共用044；其余236项未标集成，keep不代表运行验收。045局部切片已复验并集成，未增加candidate级passed/reviewed数量，C119其余职责和完整验收仍待调查。043必需native仍blocked；042 editor工具未接CI。044合并后完整tree与被测提交一致，主checkout未另行运行/安装；本轮远未完成。
