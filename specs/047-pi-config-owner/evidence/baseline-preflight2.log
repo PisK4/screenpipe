@@ -1,0 +1,353 @@
+METADATA: {"mode": "baseline", "base": "5c1f06e25c071491dcb9612809f85432446445cf", "head": "e14f895d7f10d4dbb9ddca3435c52e9113aa23d4", "cwd": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+pi-config-owner", "observed": "2026-11-26T19:48:45.571690+08:00", "manifest_sha256": "3f358d820a2b8f390ff008a4f9acafb9b5c2b5846ddfffb45f85f569774f1a89", "fixed_files": 156, "worktree_pointers": 19, "protected_evidence": 56}
+STATIC: 5 production segments, 8+1 public surface, 75 declarations, 19 moved/47 retained runnable names; callers/assets/dependencies/pointers/evidence unchanged
+ENVIRONMENT: {"env": {"HOME": "/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/screenpipe-047-ur06ppon", "TMPDIR": "/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/screenpipe-047-ur06ppon", "SCREENPIPE_DATA_DIR": "/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/screenpipe-047-ur06ppon/screenpipe-data", "PATH": "/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/bin:/usr/bin:/bin:/usr/sbin:/sbin", "CARGO_HOME": "/Users/pis/.cargo", "RUSTUP_HOME": "/Users/pis/.rustup", "RUSTUP_TOOLCHAIN": "stable", "CARGO_TARGET_DIR": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target", "CARGO_NET_OFFLINE": "true", "CARGO_TERM_COLOR": "never", "LANG": "en_US.UTF-8", "LC_ALL": "en_US.UTF-8"}, "rust": {"rustc": "rustc 1.98.0 (88d9e12ae 2026-08-18)", "cargo": "cargo 1.98.0 (797e8a9bc 2026-08-05)"}, "bun_probe_paths": ["/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/screenpipe-047-ur06ppon/.bun/bin/bun", "/opt/homebrew/bin/bun", "/usr/local/bin/bun", "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/bun"]}
+COMMAND: /usr/bin/sandbox-exec -p '(version 1)
+(allow default)
+(deny network*)
+(deny file-read* (require-all (subpath "/Users/pis") (require-not (subpath "/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin")) (require-not (subpath "/Users/pis/.cargo/registry")) (require-not (subpath "/Users/pis/.cargo/git")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+pi-config-owner")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target")) (require-not (literal "/Users/pis/.cargo/.global-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache-mutate")) (require-not (literal "/Users/pis")) (require-not (literal "/Users/pis/.cargo")) (require-not (literal "/Users/pis/.rustup")) (require-not (literal "/Users/pis/.rustup/toolchains")) (require-not (literal "/Users/pis/workspace_intelligence")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer"))))
+(deny file-read-data (literal "/Users/pis") (literal "/Users/pis/.cargo") (literal "/Users/pis/.rustup") (literal "/Users/pis/.rustup/toolchains") (literal "/Users/pis/workspace_intelligence") (literal "/Users/pis/workspace_intelligence/creator-intelligence") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer"))
+(deny file-read* (subpath "/Library/Keychains"))' /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo test --offline --locked -p screenpipe-core --features acp --lib -- --exact --test-threads=1 agents::pi::tests::already_tagged_credentials_are_left_alone agents::pi::tests::bundled_read_skills_keep_the_live_database_behind_screenpipe agents::pi::tests::capacity_retry_budget_leaves_room_under_the_run_timeout agents::pi::tests::chat_control_extension_installs_guarded_search_and_send_tools agents::pi::tests::custom_provider_compat_disables_store_for_gemini_openai_endpoint agents::pi::tests::custom_provider_compat_preserves_generic_urls_and_explicit_user_agents agents::pi::tests::custom_provider_compat_repairs_ai_genesis_and_overrides_sdk_user_agent agents::pi::tests::describe_exit_status_code_plain_codes_unchanged agents::pi::tests::elided_tail_starts_on_a_line_boundary agents::pi::tests::install_failure_message_is_never_empty agents::pi::tests::legacy_credentials_upgrade_to_tagged_api_key agents::pi::tests::long_output_is_bounded_and_keeps_both_ends agents::pi::tests::managed_pi_install_disables_dependency_lifecycle_scripts agents::pi::tests::managed_pi_install_rematerializes_declared_dependencies agents::pi::tests::output_tail_truncates_to_last_bytes agents::pi::tests::pi_child_path_prefers_screenpipe_local_pi agents::pi::tests::pi_compaction_default_does_not_replace_explicit_or_invalid_config agents::pi::tests::pi_compaction_default_initializes_fresh_config agents::pi::tests::pi_compaction_default_preserves_user_settings agents::pi::tests::pi_package_detection_handles_versions_and_filtered_objects agents::pi::tests::pi_package_manager_initializes_fresh_config_and_persists_restart agents::pi::tests::pi_package_manager_preserves_custom_and_argument_commands agents::pi::tests::pi_package_manager_repairs_only_missing_managed_bun agents::pi::tests::pi_prompt_input_omits_system_file_when_not_requested agents::pi::tests::pi_prompt_input_preserves_long_user_and_system_roles agents::pi::tests::pi_prompt_inputs_are_isolated_between_overlapping_runs agents::pi::tests::pi_subagents_pin_migrates_existing_settings_before_scheduled_runs agents::pi::tests::pi_subagents_pin_registers_fresh_desktop_profiles agents::pi::tests::retired_enclave_extension_cleanup_preserves_other_extensions agents::pi::tests::screenpipe_api_skill_keeps_safe_current_retrieval_contracts agents::pi::tests::screenpipe_api_skill_targets_the_launching_app_for_history_reads agents::pi::tests::seed_from_global_backs_off_on_active_lock agents::pi::tests::seed_from_global_copies_config_and_screenpipe_sessions agents::pi::tests::seed_from_global_handles_missing_global_and_self_target agents::pi::tests::seed_pi_package_json_pins_managed_runtime_dependencies agents::pi::tests::seed_pi_package_json_recovers_from_nul_byte_corruption agents::pi::tests::self_improvement_extension_installs_profile_and_skill_tools agents::pi::tests::set_user_token_updates_subsequent_reads agents::pi::tests::shared_arc_propagates_token_writes_across_executors agents::pi::tests::short_output_is_unchanged agents::pi::tests::stock_bun_is_never_selected_on_windows_without_avx2 agents::pi::tests::structured_output_extension_keeps_screen_text_out_of_system_state agents::pi::tests::sync_user_skills_mirrors_and_self_cleans agents::pi::tests::test_ensure_pi_config_adds_ollama_provider agents::pi::tests::test_is_capacity_reserved_error agents::pi::tests::test_is_rate_limit_error agents::pi::tests::test_lossy_utf8_handles_invalid_bytes agents::pi::tests::test_next_rate_limit_retry_budgets_are_independent_across_error_classes agents::pi::tests::test_next_rate_limit_retry_capacity_reserved_outlasts_fixed_retry_cap agents::pi::tests::test_next_rate_limit_retry_capacity_reserved_stops_at_reservation_ttl agents::pi::tests::test_next_rate_limit_retry_daily_cap_is_terminal agents::pi::tests::test_next_rate_limit_retry_generic_rate_limit_still_capped_at_three agents::pi::tests::test_parse_rate_limit_reset_secs agents::pi::tests::test_retry_rate_limited_output_capacity_reserved_stops_at_reservation_ttl_live agents::pi::tests::test_retry_rate_limited_output_capacity_reserved_succeeds_after_more_than_three_retries agents::pi::tests::test_retry_rate_limited_output_daily_cap_never_retries agents::pi::tests::test_retry_rate_limited_output_generic_rate_limit_gives_up_after_max_retries agents::pi::tests::tool_use_without_an_executable_call_is_a_protocol_error agents::pi::tests::upgrade_at_path_rewrites_legacy_file_and_skips_clean_one agents::pi::tests::windows_bash_candidate_rejects_wsl_only_output agents::pi::tests::windows_bash_candidate_skips_unusable_native_candidates agents::pi::tests::windows_bash_candidate_skips_wsl_and_uses_native_shell agents::pi::tests::windows_bash_launcher_detection_rejects_wsl_shims agents::pi::tests::workflow_cleanup_preserves_shared_tools agents::pi::tests::workflow_maintenance_skill_installs_in_chat_and_restricted_pipes agents::pi::tests::workflow_normal_tools_use_scoped_auth_and_the_configured_recorder_port
+   Compiling screenpipe-events v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+pi-config-owner/crates/screenpipe-events)
+   Compiling screenpipe-resource v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+pi-config-owner/crates/screenpipe-resource)
+   Compiling screenpipe-fs v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+pi-config-owner/crates/screenpipe-fs)
+   Compiling screenpipe-cpu-features v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+pi-config-owner/crates/screenpipe-cpu-features)
+   Compiling screenpipe-core v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+pi-config-owner/crates/screenpipe-core)
+warning: unused import: `cloud_provider_base_url`
+  --> crates/screenpipe-core/src/agents/acp/runtime.rs:14:72
+   |
+14 |     agent_cloud_routing, agent_download_pending, agent_install_status, cloud_provider_base_url,
+   |                                                                        ^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `screenpipe-core` (lib test) generated 1 warning (run `cargo fix --lib -p screenpipe-core --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 14.93s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running unittests src/lib.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/screenpipe_core-ecfcb920ea20547c)
+
+running 66 tests
+test agents::pi::tests::already_tagged_credentials_are_left_alone ... ok
+test agents::pi::tests::bundled_read_skills_keep_the_live_database_behind_screenpipe ... ok
+test agents::pi::tests::capacity_retry_budget_leaves_room_under_the_run_timeout ... ok
+test agents::pi::tests::chat_control_extension_installs_guarded_search_and_send_tools ... ok
+test agents::pi::tests::custom_provider_compat_disables_store_for_gemini_openai_endpoint ... ok
+test agents::pi::tests::custom_provider_compat_preserves_generic_urls_and_explicit_user_agents ... ok
+test agents::pi::tests::custom_provider_compat_repairs_ai_genesis_and_overrides_sdk_user_agent ... ok
+test agents::pi::tests::describe_exit_status_code_plain_codes_unchanged ... ok
+test agents::pi::tests::elided_tail_starts_on_a_line_boundary ... ok
+test agents::pi::tests::install_failure_message_is_never_empty ... ok
+test agents::pi::tests::legacy_credentials_upgrade_to_tagged_api_key ... ok
+test agents::pi::tests::long_output_is_bounded_and_keeps_both_ends ... ok
+test agents::pi::tests::managed_pi_install_disables_dependency_lifecycle_scripts ... ok
+test agents::pi::tests::managed_pi_install_rematerializes_declared_dependencies ... ok
+test agents::pi::tests::output_tail_truncates_to_last_bytes ... ok
+test agents::pi::tests::pi_child_path_prefers_screenpipe_local_pi ... ok
+test agents::pi::tests::pi_compaction_default_does_not_replace_explicit_or_invalid_config ... ok
+test agents::pi::tests::pi_compaction_default_initializes_fresh_config ... ok
+test agents::pi::tests::pi_compaction_default_preserves_user_settings ... ok
+test agents::pi::tests::pi_package_detection_handles_versions_and_filtered_objects ... ok
+test agents::pi::tests::pi_package_manager_initializes_fresh_config_and_persists_restart ... ok
+test agents::pi::tests::pi_package_manager_preserves_custom_and_argument_commands ... ok
+test agents::pi::tests::pi_package_manager_repairs_only_missing_managed_bun ... ok
+test agents::pi::tests::pi_prompt_input_omits_system_file_when_not_requested ... ok
+test agents::pi::tests::pi_prompt_input_preserves_long_user_and_system_roles ... ok
+test agents::pi::tests::pi_prompt_inputs_are_isolated_between_overlapping_runs ... ok
+test agents::pi::tests::pi_subagents_pin_migrates_existing_settings_before_scheduled_runs ... ok
+test agents::pi::tests::pi_subagents_pin_registers_fresh_desktop_profiles ... ok
+test agents::pi::tests::retired_enclave_extension_cleanup_preserves_other_extensions ... ok
+test agents::pi::tests::screenpipe_api_skill_keeps_safe_current_retrieval_contracts ... ok
+test agents::pi::tests::screenpipe_api_skill_targets_the_launching_app_for_history_reads ... ok
+test agents::pi::tests::seed_from_global_backs_off_on_active_lock ... ok
+test agents::pi::tests::seed_from_global_copies_config_and_screenpipe_sessions ... ok
+test agents::pi::tests::seed_from_global_handles_missing_global_and_self_target ... ok
+test agents::pi::tests::seed_pi_package_json_pins_managed_runtime_dependencies ... ok
+test agents::pi::tests::seed_pi_package_json_recovers_from_nul_byte_corruption ... ok
+test agents::pi::tests::self_improvement_extension_installs_profile_and_skill_tools ... ok
+test agents::pi::tests::set_user_token_updates_subsequent_reads ... ok
+test agents::pi::tests::shared_arc_propagates_token_writes_across_executors ... ok
+test agents::pi::tests::short_output_is_unchanged ... ok
+test agents::pi::tests::stock_bun_is_never_selected_on_windows_without_avx2 ... ok
+test agents::pi::tests::structured_output_extension_keeps_screen_text_out_of_system_state ... ok
+test agents::pi::tests::sync_user_skills_mirrors_and_self_cleans ... ok
+test agents::pi::tests::test_ensure_pi_config_adds_ollama_provider ... ok
+test agents::pi::tests::test_is_capacity_reserved_error ... ok
+test agents::pi::tests::test_is_rate_limit_error ... ok
+test agents::pi::tests::test_lossy_utf8_handles_invalid_bytes ... ok
+test agents::pi::tests::test_next_rate_limit_retry_budgets_are_independent_across_error_classes ... ok
+test agents::pi::tests::test_next_rate_limit_retry_capacity_reserved_outlasts_fixed_retry_cap ... ok
+test agents::pi::tests::test_next_rate_limit_retry_capacity_reserved_stops_at_reservation_ttl ... ok
+test agents::pi::tests::test_next_rate_limit_retry_daily_cap_is_terminal ... ok
+test agents::pi::tests::test_next_rate_limit_retry_generic_rate_limit_still_capped_at_three ... ok
+test agents::pi::tests::test_parse_rate_limit_reset_secs ... ok
+test agents::pi::tests::test_retry_rate_limited_output_capacity_reserved_stops_at_reservation_ttl_live ... ok
+test agents::pi::tests::test_retry_rate_limited_output_capacity_reserved_succeeds_after_more_than_three_retries ... ok
+test agents::pi::tests::test_retry_rate_limited_output_daily_cap_never_retries ... ok
+test agents::pi::tests::test_retry_rate_limited_output_generic_rate_limit_gives_up_after_max_retries ... ok
+test agents::pi::tests::tool_use_without_an_executable_call_is_a_protocol_error ... ok
+test agents::pi::tests::upgrade_at_path_rewrites_legacy_file_and_skips_clean_one ... ok
+test agents::pi::tests::windows_bash_candidate_rejects_wsl_only_output ... ok
+test agents::pi::tests::windows_bash_candidate_skips_unusable_native_candidates ... ok
+test agents::pi::tests::windows_bash_candidate_skips_wsl_and_uses_native_shell ... ok
+test agents::pi::tests::windows_bash_launcher_detection_rejects_wsl_shims ... ok
+test agents::pi::tests::workflow_cleanup_preserves_shared_tools ... ok
+test agents::pi::tests::workflow_maintenance_skill_installs_in_chat_and_restricted_pipes ... ok
+test agents::pi::tests::workflow_normal_tools_use_scoped_auth_and_the_configured_recorder_port ... ok
+
+test result: ok. 66 passed; 0 failed; 0 ignored; 0 measured; 737 filtered out; finished in 0.28s
+
+
+CARGO_EXIT: 0
+COMMAND: /usr/bin/sandbox-exec -p '(version 1)
+(allow default)
+(deny network*)
+(deny file-read* (require-all (subpath "/Users/pis") (require-not (subpath "/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin")) (require-not (subpath "/Users/pis/.cargo/registry")) (require-not (subpath "/Users/pis/.cargo/git")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+pi-config-owner")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target")) (require-not (literal "/Users/pis/.cargo/.global-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache-mutate")) (require-not (literal "/Users/pis")) (require-not (literal "/Users/pis/.cargo")) (require-not (literal "/Users/pis/.rustup")) (require-not (literal "/Users/pis/.rustup/toolchains")) (require-not (literal "/Users/pis/workspace_intelligence")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer"))))
+(deny file-read-data (literal "/Users/pis") (literal "/Users/pis/.cargo") (literal "/Users/pis/.rustup") (literal "/Users/pis/.rustup/toolchains") (literal "/Users/pis/workspace_intelligence") (literal "/Users/pis/workspace_intelligence/creator-intelligence") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer"))
+(deny file-read* (subpath "/Library/Keychains"))' /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo check --offline --locked -p screenpipe-core --features acp --example pi-settings-migrate
+    Checking cfg-if v1.0.4
+    Checking pin-project-lite v0.2.17
+    Checking futures-core v0.3.32
+    Checking memchr v2.8.0
+    Checking smallvec v1.15.1
+    Checking itoa v1.0.18
+    Checking bytes v1.12.1
+    Checking core-foundation-sys v0.8.7
+    Checking once_cell v1.21.4
+    Checking futures-io v0.3.32
+    Checking bitflags v2.11.1
+    Checking scopeguard v1.2.0
+    Checking libc v0.2.186
+    Checking serde_core v1.0.228
+    Checking equivalent v1.0.2
+    Checking hashbrown v0.17.0
+    Checking zerofrom v0.1.7
+    Checking crossbeam-utils v0.8.21
+    Checking futures-sink v0.3.32
+    Checking stable_deref_trait v1.2.1
+    Checking slab v0.4.12
+    Checking lock_api v0.4.14
+    Checking zeroize v1.9.0
+    Checking log v0.4.29
+    Checking futures-task v0.3.32
+    Checking parking v2.2.1
+    Checking futures-channel v0.3.32
+    Checking tracing-core v0.1.36
+    Checking litemap v0.8.2
+    Checking percent-encoding v2.3.2
+    Checking yoke v0.8.2
+    Checking writeable v0.6.3
+    Checking zmij v1.0.21
+    Checking aws-lc-sys v0.40.0
+    Checking rustls-pki-types v1.14.1
+    Checking untrusted v0.9.0
+    Checking fastrand v2.5.0
+    Checking utf8_iter v1.0.4
+    Checking atomic-waker v1.1.2
+    Checking zerovec v0.11.6
+    Checking zerotrie v0.2.4
+    Checking httparse v1.10.1
+    Checking futures-util v0.3.32
+    Checking icu_properties_data v2.2.0
+    Checking icu_normalizer_data v2.2.0
+    Checking concurrent-queue v2.5.0
+    Checking subtle v2.6.1
+    Checking http v1.4.0
+    Checking base64 v0.22.1
+    Checking errno v0.3.14
+    Checking parking_lot_core v0.9.12
+    Checking socket2 v0.6.3
+    Checking mio v1.2.0
+    Checking tracing v0.1.44
+    Checking indexmap v2.14.0
+    Checking getrandom v0.2.17
+    Checking signal-hook-registry v1.4.8
+    Checking core-foundation v0.10.1
+    Checking rustix v1.1.4
+    Checking event-listener v5.4.1
+    Checking malloc_buf v0.0.6
+    Checking futures-lite v2.6.1
+    Checking parking_lot v0.12.5
+    Checking simd-adler32 v0.3.9
+    Checking ring v0.17.14
+    Checking fnv v1.0.7
+    Checking aws-lc-rs v1.16.3
+    Checking try-lock v0.2.5
+    Checking tower-service v0.3.3
+    Checking objc v0.2.7
+    Checking tinystr v0.8.3
+    Checking potential_utf v0.1.5
+    Checking want v0.3.1
+    Checking crc32fast v1.5.0
+    Checking crossbeam-epoch v0.9.18
+    Checking event-listener-strategy v0.5.4
+    Checking form_urlencoded v1.2.2
+    Checking typenum v1.20.0
+    Checking icu_collections v2.2.0
+    Checking httpdate v1.0.3
+    Checking icu_locale_core v2.2.0
+    Checking tokio v1.53.1
+    Checking adler2 v2.0.1
+    Checking ref-cast v1.0.27
+    Checking core-graphics-types v0.2.0
+    Checking num-traits v0.2.19
+    Checking crossbeam-deque v0.8.6
+    Checking anyhow v1.0.102
+    Checking miniz_oxide v0.8.9
+    Checking iana-time-zone v0.1.65
+    Checking http-body v1.0.1
+    Checking either v1.15.0
+    Checking block v0.1.6
+    Checking foreign-types-shared v0.3.1
+    Checking ipnet v2.12.0
+    Checking zlib-rs v0.6.3
+    Checking utf8parse v0.2.2
+    Checking dyn-clone v1.0.20
+    Checking rayon-core v1.13.0
+    Checking foreign-types v0.5.0
+    Checking zerocopy v0.8.48
+    Checking getrandom v0.3.4
+    Checking anstyle-parse v1.0.0
+    Checking getrandom v0.4.2
+    Checking security-framework-sys v2.17.0
+    Checking aho-corasick v1.1.4
+    Checking sync_wrapper v1.0.2
+    Checking anstyle-query v1.1.5
+    Checking colorchoice v1.0.5
+    Checking generic-array v0.14.7
+    Checking regex-syntax v0.8.11
+    Checking tower-layer v0.3.3
+    Checking siphasher v1.0.3
+    Checking bumpalo v3.20.2
+    Checking is_terminal_polyfill v1.70.2
+    Checking serde v1.0.228
+    Checking serde_json v1.0.149
+    Checking ryu v1.0.23
+    Checking anstyle v1.0.14
+    Checking rayon v1.12.0
+    Checking security-framework v3.7.0
+    Checking phf_shared v0.12.1
+    Checking pin-project v1.1.12
+    Checking zopfli v0.8.3
+    Checking rand_core v0.9.5
+    Checking strum v0.28.0
+    Checking anstream v1.0.0
+    Checking icu_provider v2.2.0
+    Checking crypto-common v0.1.7
+    Checking block-buffer v0.10.4
+    Checking core-graphics v0.24.0
+    Checking chrono v0.4.44
+    Checking derive_more v2.1.1
+    Checking rustls-webpki v0.103.13
+    Checking http-body-util v0.1.3
+    Checking icu_properties v2.2.0
+    Checking icu_normalizer v2.2.0
+    Checking cocoa-foundation v0.2.1
+    Checking ureq-proto v0.6.0
+    Checking async-lock v3.4.2
+    Checking polling v3.11.0
+    Checking schemars v1.2.2
+    Checking async-channel v2.5.0
+    Checking flate2 v1.1.9
+    Checking webpki-roots v1.0.7
+    Checking async-io v2.6.0
+    Checking futures-executor v0.3.32
+    Checking piper v0.2.5
+    Checking utf8-zero v0.8.1
+    Checking clap_lex v1.1.0
+    Checking mime v0.3.17
+    Checking futures v0.3.32
+    Checking unicase v2.9.0
+    Checking minimal-lexical v0.2.1
+    Checking rustls v0.23.40
+    Checking fixedbitset v0.5.7
+    Checking async-task v4.7.1
+    Checking strsim v0.11.1
+    Checking option-ext v0.2.0
+    Checking lazy_static v1.5.0
+    Checking async-signal v0.2.14
+    Checking zip v4.6.1
+    Checking mime_guess v2.0.5
+    Checking cocoa v0.26.1
+    Checking dirs-sys v0.5.0
+    Checking thiserror v1.0.69
+    Checking futures-concurrency v7.7.1
+    Checking nom v7.1.3
+    Checking blocking v1.6.2
+    Checking clap_builder v4.6.0
+    Checking digest v0.10.7
+    Checking async-process v2.5.0
+    Checking serde_urlencoded v0.7.1
+    Checking phf v0.12.1
+    Checking uuid v1.24.0
+    Checking objc_id v0.1.1
+    Checking cpufeatures v0.2.17
+    Checking num_cpus v1.17.0
+    Checking regex-automata v0.4.18
+    Checking accessibility-sys v0.2.0 (https://github.com/eiz/accessibility.git?rev=173e898d4a52ee0afe0224ecb458d324057856e7#173e898d)
+    Checking serde_with v3.22.0
+    Checking idna_adapter v1.2.2
+    Checking shell-words v1.1.1
+    Checking unsafe-libyaml v0.2.11
+    Checking nu-ansi-term v0.50.3
+    Checking deadpool-runtime v0.1.4
+    Checking rustc-hash v2.1.2
+    Checking idna v1.1.0
+    Checking sysinfo v0.29.11
+    Checking env_home v0.1.0
+    Checking sha2 v0.10.9
+    Checking objc-foundation v0.1.1
+    Checking chrono-tz v0.10.4
+    Checking which v7.0.3
+    Checking diffy v0.4.2
+    Checking arc-swap v1.9.1
+    Checking dirs v6.0.0
+    Checking assert-json-diff v2.0.2
+    Checking url v2.5.8
+    Checking tempfile v3.27.0
+    Checking screenpipe-fs v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+pi-config-owner/crates/screenpipe-fs)
+    Checking screenpipe-cpu-features v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+pi-config-owner/crates/screenpipe-cpu-features)
+    Checking serde_yaml v0.9.34+deprecated
+    Checking cron v0.13.0
+    Checking clap v4.6.1
+    Checking ppv-lite86 v0.2.21
+    Checking accessibility v0.3.0 (https://github.com/eiz/accessibility.git?rev=173e898d4a52ee0afe0224ecb458d324057856e7#173e898d)
+    Checking rand_chacha v0.9.0
+    Checking agent-client-protocol-schema v1.4.0
+    Checking rand v0.9.4
+    Checking regex v1.13.1
+    Checking tokio-util v0.7.18
+    Checking tower v0.5.3
+    Checking screenpipe-resource v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+pi-config-owner/crates/screenpipe-resource)
+    Checking deadpool v0.12.3
+    Checking tower-http v0.6.10
+    Checking h2 v0.4.14
+    Checking tokio-stream v0.1.18
+    Checking screenpipe-events v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+pi-config-owner/crates/screenpipe-events)
+    Checking tokio-rustls v0.26.4
+    Checking rustls-platform-verifier v0.7.0
+    Checking ureq v3.3.0
+    Checking ffmpeg-sidecar v2.5.0 (https://github.com/nathanbabcock/ffmpeg-sidecar?rev=b0f48a514235d1278d860f4a0af66aa9d6e1618d#b0f48a51)
+    Checking hyper v1.9.0
+    Checking hyper-util v0.1.20
+    Checking hyper-rustls v0.27.9
+    Checking wiremock v0.6.5
+    Checking agent-client-protocol v1.2.0
+    Checking reqwest v0.13.3
+    Checking screenpipe-core v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+pi-config-owner/crates/screenpipe-core)
+warning: unused import: `cloud_provider_base_url`
+  --> crates/screenpipe-core/src/agents/acp/runtime.rs:14:72
+   |
+14 |     agent_cloud_routing, agent_download_pending, agent_install_status, cloud_provider_base_url,
+   |                                                                        ^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `screenpipe-core` (lib) generated 1 warning (run `cargo fix --lib -p screenpipe-core` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 9.42s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+
+CARGO_EXIT: 0
+CARGO: 66/66 exact tests + isolated example compile passed; no example execution
+STATIC: 5 production segments, 8+1 public surface, 75 declarations, 19 moved/47 retained runnable names; callers/assets/dependencies/pointers/evidence unchanged
+RESULT: passed; fixed original text, test mapping and protected snapshot unchanged

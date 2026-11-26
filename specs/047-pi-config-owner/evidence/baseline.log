@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+pi-config-owner/specs/047-pi-config-owner/scripts/checks.py", line 362, in <module>
+    main(sys.argv[1])
+    ~~~~^^^^^^^^^^^^^
+  File "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+pi-config-owner/specs/047-pi-config-owner/scripts/checks.py", line 340, in main
+    manifest = make_manifest()
+  File "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+pi-config-owner/specs/047-pi-config-owner/scripts/checks.py", line 243, in make_manifest
+    'pointers': pointer_snapshot(), 'protected': protected_snapshot(),
+                                                 ~~~~~~~~~~~~~~~~~~^^
+  File "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+pi-config-owner/specs/047-pi-config-owner/scripts/checks.py", line 209, in protected_snapshot
+    assert all(p.is_file() for p in paths), '指定历史证据缺失，不跳过保护'
+           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 指定历史证据缺失，不跳过保护

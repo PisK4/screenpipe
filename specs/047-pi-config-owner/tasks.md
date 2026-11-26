@@ -10,7 +10,7 @@
 
 ## Phase 1: 固定范围、原文与隔离基线
 
-- [ ] T001 在 `specs/047-pi-config-owner/scripts/checks.py` 和 `evidence/manifest.json` 固定基线 Pi blob、plan 五组生产原文与 doc/cfg、8+1 公共签名、75 测试声明/属性、66 逻辑名及 19 条 before→after 路径映射、全部 caller/依赖/资产、全部注册 worktree `.specify/feature.json` hash/不存在状态及 C119–C122 历史证据；先自检 parser/期望父子内容和隔离前置，再用 stable1.98/既有target/cache/临时HOME与数据根/显式env/Seatbelt禁网和用户目录读取保护执行 `python3 -I <047>/specs/047-pi-config-owner/scripts/checks.py baseline`，精确66项和独立 `pi-settings-migrate` example compile 均exit0、保护快照不变；写独占 `evidence/baseline.log` 和 `acceptance.md`、勾选本Task后立即独立commit。对应FR-001..007、SC-001..004；此Task不改产品、不导入执行历史runner、不持久化feature pointer。
+- [x] T001 在 `specs/047-pi-config-owner/scripts/checks.py` 和 `evidence/manifest.json` 固定基线 Pi blob、plan 五组生产原文与 doc/cfg、8+1 公共签名、75 测试声明/属性、66 逻辑名及 19 条 before→after 路径映射、全部 caller/依赖/资产、全部注册 worktree `.specify/feature.json` hash/不存在状态及 C119–C122 历史证据；先自检 parser/期望父子内容和隔离前置，再用 stable1.98/既有target/cache/临时HOME与数据根/显式env/Seatbelt禁网和用户目录读取保护执行 `python3 -I <047>/specs/047-pi-config-owner/scripts/checks.py baseline`，精确66项和独立 `pi-settings-migrate` example compile 均exit0、保护快照不变；写独占 `evidence/baseline.log` 和 `acceptance.md`、勾选本Task后立即独立commit。对应FR-001..007、SC-001..004；此Task不改产品、不导入执行历史runner、不持久化feature pointer。
 
 ## Phase 2: User Story 1 - 调用兼容的配置职责归位 (Priority: P1)
 
