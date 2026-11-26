@@ -6052,26 +6052,57 @@
       },
       "investigation": {
         "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "responsibilities": "039原候选整文件职责尚未完成复核；本地局部调查聚焦既有HTTP streamable transport，与store/OAuth/stdio职责明确分开",
+        "interface_callers_tests": "HTTP两个私有父入口及四个生产调用点已定点核对；本片31项精确wiremock/fixture测试迁移前后通过；完整候选其它职责与验收仍未核完",
+        "evidence": [
+          "specs/048-mcp-http-transport/research.md",
+          "specs/048-mcp-http-transport/acceptance.md",
+          "docs/refactoring/048-integration-2026-11-26.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "refactor",
+        "reason": "HTTP session/JSON-RPC/SSE/分页/错误协议及专属测试组成可独立同组验证的局部owner；内部Locality收益，不改变公共Interface或宣称Depth提升。store/OAuth/SecretStore/per-server锁/stdio继续由原Module负责，未在本slice拆分。"
       },
       "slice": {
-        "spec": null,
-        "branch": null,
-        "worktree": null,
-        "dependencies": []
+        "spec": "specs/048-mcp-http-transport",
+        "branch": "feature/mcp-http-transport",
+        "worktree": ".claude/worktrees/feature+mcp-http-transport",
+        "dependencies": [],
+        "scope": "仅HTTP streamable transport实现及14项专属测试迁入私有http Module；保留父公开路径、两项pub(super)入口、共享truncate与其余17项测试；不迁移或修改OAuth、store、stdio/Windows、per-server锁",
+        "implementation": "implemented",
+        "acceptance": {
+          "status": "passed",
+          "scope": "仅048 HTTP职责局部：同组31项迁移前后exact通过；非C115整候选验收",
+          "evidence": [
+            "specs/048-mcp-http-transport/acceptance.md",
+            "specs/048-mcp-http-transport/evidence/manifest.json",
+            "specs/048-mcp-http-transport/evidence/before.log",
+            "specs/048-mcp-http-transport/evidence/after.log"
+          ],
+          "historical_attempts": "attempt1 Seatbelt语法失败，0测试；attempt2 31项通过但测试helper仍可退回任意端口，故不计最终基线；最终fail-closed runner见checks.py与正式before.log"
+        },
+        "task_commits": [
+          "676c2280442ef941f43f997e92507ecad9acb1c5",
+          "4b5324cb08a040149ace8d1f69d9c88d9d835269"
+        ],
+        "integration": {
+          "status": "integrated",
+          "commit": "e81e5e300fe199330291f88c2db465ee721c5a39",
+          "source_head": "4b5324cb08a040149ace8d1f69d9c88d9d835269",
+          "tree": "d19d449d121917f6fa65e4e1d7bd21f9ccad9cdc",
+          "evidence": "docs/refactoring/048-integration-2026-11-26.md"
+        }
       },
       "implementation": "not-started",
       "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "invariants": "本切片按字节搬移既有HTTP协议行为，保持JSON-RPC、SSE容错、session header、initialize失败继续、十页上限、超时与错误摘要；旧公开Interface/callers不变。存储、凭据、OAuth、stdio、进程生命周期、资源/权限/隐私合同不得由本片推断为完整验收。",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "C115整体候选验收未运行；048局部31项前后通过见slice.acceptance及docs/refactoring/048-integration-2026-11-26.md",
+          "真实MCP/OAuth端点、stdio子进程、Windows/Linux、App native、负载、真实凭据与完整权限/隐私链not-run"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -6079,9 +6110,10 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "stdio/Windows平台实现、存储与损坏恢复、OAuth/SecretStore/per-server锁仍未做本轮职责review和验收；局部HTTP切片不可代替整候选结论",
+        "真实端点、其他平台、native、并发负载及完整安全/隐私链未运行"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "048 HTTP局部已验收并集成；继续对C115剩余store/OAuth/SecretStore/stdio职责调查和独立验证，保持顶层implementation not-started、acceptance not-run、integration not-integrated；不得以局部关闭C115或039整轮"
     },
     {
       "id": "C116",
