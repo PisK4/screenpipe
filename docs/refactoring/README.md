@@ -7,6 +7,8 @@
 
 **较早实施（2026-11-26）**：C115 的 MCP HTTP 传输局部已迁入 `mcp_servers/http.rs`，T001/T002分别为 `676c22804` / `4b5324cb0`，迁移前后同组31项隔离测试通过，以 `e81e5e300` no-ff合入Master-2；集成tree与feature及 `merge-tree` 一致。[集成验收](048-integration-2026-11-26.md)记录最终fail-closed runner与两次弃用尝试。C115顶层仍not-started/not-run/not-integrated；stdio/Windows、存储、OAuth/SecretStore、per-server锁和真实端点仍未验收，039整轮未完成。
 
+**较早实施（2026-11-26）**：047 配置职责已真实迁入 `pi/config.rs`，T002=`2055621f5`，经接手独立同组66/66与example编译复验，以 `d1e79e9c4` no-ff合入Master-2；8+1旧入口、caller与依赖不变。[集成记录](047-integration-2026-11-26.md)及[独占原始日志](047-post-drift-review.log)。接手时冻结worktree集合19→18，原verify因此失败且未改manifest；当前验收依据为逐文件核对及相同runner的隔离复跑，不冒称冻结verify再次通过。C122只登记局部切片，整候选仍not-run/not-integrated，039整轮未完成。
+
 **历史交接入口（2026-11-26）**：[重构与既有 SDD 实施交接](HANDOFF.md)。以下“047未实施”是交接时点快照，已由上方实际实施/集成事实推进；不要重复迁移或改历史证据。
 
 最近核对：2026-11-27，049 产品集成 `364ba6db5b2d4d60bf6006287cab08645429720c`。**整轮进行中；240个是候选，不是待拆文件。当前205 pending / 0 investigating / 35 reviewed；203 undecided / 28 keep / 9 refactor（C134仅确定帧搜索局部，完整调查仍pending）。整候选passed且integrated仍为R15、R16、C210、C214四项。045/046、047、048、049分别是C119、C122、C115、C134的局部交付，不提升对应候选顶层状态；043必需native验收仍blocked。**
@@ -62,6 +64,7 @@
 | 规格 | 候选 | 分支 / worktree | 调查 | 实施 | 验收 | 集成 |
 |---|---|---|---|---|---|---|
 | 049-db-keyword-search | C134局部 | `feature/refactor-049-db-keyword-search` / `.claude/worktrees/feature+db-keyword-search` | 局部复核：帧关键词搜索与元素查询为两个独立 job；C134整体仍pending | implemented；T001=`8b08edd82`、runner/文档修正=`a11a83582`、T002=`b11f3de76` | **passed（局部）**：同组13项exact before/after，3项episode unit仅Module路径变更；真实数据库/Hybrid/元素保留测试未运行 | integrated：`364ba6db5b2d4d60bf6006287cab08645429720c`，20条路径及合并后`verify`见[049记录](049-integration-2026-11-27.md)；C134顶层仍not-started/not-run/not-integrated |
+| 048-mcp-http-transport | C115局部 | `feature/mcp-http-transport` / `.claude/worktrees/feature+mcp-http-transport` | 仅HTTP职责切片 | implemented；T001=`676c22804`、T002=`4b5324cb0` | **passed（局部）**：同组31项exact before/after，最终fail-closed精确loopback端口测试 | integrated：`Master-2@e81e5e300`，双父/tree与merge-tree一致；其余C115职责及顶层状态未关闭 |
 | 047-pi-config-owner | C122局部 | `feature/pi-config-owner` / `.claude/worktrees/feature+pi-config-owner` | 复用完整C122调查 | implemented；T001=`7b9b5d0fe`、T002=`2055621f5` | **passed（局部）**：原before/after同66项，接手当前环境再复验66/66与example；冻结verify因19→18集合漂移失败另列，原文/caller/保护证据核对通过 | integrated：`Master-2@d1e79e9c4`，实际合并tree与保护文件已核 |
 | [046-acp-catalog-host](./046-integration-2026-11-26.md) | C119局部 | `feature/acp-catalog-host` / `.claude/worktrees/feature+acp-catalog-host` | 承接完整职责调查；静态catalog/启动/安装/登录归私有Module | implemented；T001=`0a7dd9d70`、T002=`ccab7a15b`，各自提交 | **passed（局部）：前后同组80/80、12项测试原文/11项路径映射、依赖/资产/caller/13既有指针核验及主线程review；首轮外层exit120保留** | integrated：`Master-2@fb7a26968`；完整tree与已验收feature相同 |
 | 045-acp-event-projection | C119局部 | `feature/acp-event-projection` / `.claude/worktrees/feature+acp-event-projection` | 045仅16个转换函数；完整候选review及后续046另行记录 | implemented（仅切片）；T001=`dce14f272cf9ff0ae477ad6a58204fb741a560ba`，T002=`d19b37aae5b2bc7b41a630f6cc5bfcb3a3fbf563` | **passed（局部）：前后同组23/23、固定原文/依赖/11个指针验证及主线程review；候选整体验收not-run** | integrated：`Master-2@d253008a0`；本次原feature复验23/23及tree一致核验 |
