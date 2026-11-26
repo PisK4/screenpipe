@@ -39,7 +39,7 @@
 
 ## Implementation & Dependencies
 
-T001：生产零改动，增加6项合同测试和测试专用假服务器构造。原25项断言不改，11处左右的 `MockServer::start` 换同一个 fixture helper。helper 从 `SCREENPIPE_MCP_TEST_PORTS` 取按次分配的端口并绑定127.0.0.1，常规无env时保留wiremock默认；本轮runner总是提供端口。runner预留足够随机端口、沙箱精确允许这些端口，释放后启动测试；若被抢占则bind失败，不访问占用者或扩大白名单。全部测试串行运行。
+T001：生产零改动，增加6项合同测试和测试专用假服务器构造。原25项断言不改，11处左右的 `MockServer::start` 换同一个 fixture helper。helper 从 `SCREENPIPE_MCP_TEST_PORTS` 取按次分配的端口并绑定127.0.0.1；缺少环境变量、端口数量不足或端口无效时直接 panic/fail-closed，不回退任意 Wiremock 端口；本轮runner总是提供端口。runner预留足够随机端口、沙箱精确允许这些端口，释放后启动测试；若被抢占则bind失败，不访问占用者或扩大白名单。全部测试串行运行。本段为事后文字勘误，不改冻结runner、manifest、before/after日志或既有验收证据。
 
 新增六项HTTP合同：探测session/顺序、调用session/参数、initialize失败后继续、SSE/响应边界、十页上限、UTF-8错误摘要。它们在旧实现先通过。测试fixture helper留父tests，子tests显式引用；只测试模块可见，不增加生产Interface。
 
