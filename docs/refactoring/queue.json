@@ -7463,26 +7463,64 @@
       },
       "investigation": {
         "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "responsibilities": "C135完整职责仍待当前源码与状态owner核对；051只完成时间线读侧有界局部，不推定帧写入/OCR/AX已调查。",
+        "interface_callers_tests": "051范围内固定353个DB源码/测试/caller/依赖/049与050材料；新增6项合同和12项既有测试同名18项before/after通过。剩余帧写入、OCR/AX、批量、rename及完整caller图仍待调查。",
+        "evidence": [
+          "specs/051-db-timeline-read/spec.md",
+          "specs/051-db-timeline-read/plan.md",
+          "specs/051-db-timeline-read/tasks.md",
+          "specs/051-db-timeline-read/acceptance.md",
+          "docs/refactoring/051-integration-2026-11-27.md"
+        ]
       },
       "decision": {
         "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "reason": "完整C135 Interface/Depth/Locality/deletion test仍未完成判断；051只在局部证实时间线读职责适合原文归入私有Module，不代表完整候选结论。"
       },
       "slice": {
-        "spec": null,
-        "branch": null,
-        "worktree": null,
-        "dependencies": []
+        "spec": "specs/051-db-timeline-read",
+        "branch": "feature/refactor-051-db-timeline-read",
+        "worktree": ".claude/worktrees/feature+db-timeline-read",
+        "dependencies": [],
+        "scope": "仅将frames.rs顶部timeline_audio_range及连续时间线读块原文迁入私有db/timeline.rs：find_video_chunks/find_video_chunks_limited、DEFAULT_TIMELINE_CHUNK_LIMIT、TIMELINE_PREVIEW_CHARS、bounded_timeline_limit；mod.rs只增加mod timeline声明。帧写入、OCR/AX插入、批量与rename留父；caller、查询Interface/SQL/排序/预算、storage/read guard、media/preview/audio/live行为及存储合同不变。",
+        "implementation": "implemented",
+        "acceptance": {
+          "status": "passed",
+          "scope": "仅051时间线读取局部：6项新增内存SQLite合同与既有frameless 6项、live timeline 3项、live index 2项、临时Parquet preview 1项共18项同名exact before/after全部通过；353固定文件、完整父/子/mod全文和runner/profile hash通过核验。不是C135整体验收、性能或完整Hybrid验收。",
+          "evidence": [
+            "specs/051-db-timeline-read/acceptance.md",
+            "specs/051-db-timeline-read/evidence/preflight-01.log",
+            "specs/051-db-timeline-read/evidence/before.log",
+            "specs/051-db-timeline-read/evidence/after.log",
+            "specs/051-db-timeline-read/evidence/manifest.json"
+          ],
+          "before_sha256": "f03220a081fecec1c47051f78fc7dd403e8e4dbbf1db68e5a1a365f1d1af13b6",
+          "after_sha256": "594d2a8d91a859c853203914f7b4732aa6b9b0576a54f451d9ddec1e91f0faf5",
+          "runner_sha256": "9bf2ffd7f7f7cc7a0eea8f746d35117a82f96daf7bfc51677344df59a935a7ea",
+          "fixed_files": 353,
+          "historical_attempts": "preflight、正式before、正式after各为独立18项单轮，不相加声称多轮稳定。曾有两组辅助核验因默认shell cwd位于另一worktree、相对runner路径不存在而exit2，均未启动脚本或Cargo；首次尚无after.log，后一次发生在成功after.log已存在之后且未覆盖该日志，不是测试失败。冻结runner、manifest和日志后未改写。"
+        },
+        "task_commits": [
+          "63647c24d4caa02abfa51487f18d7217b6716040",
+          "4d9926feb6ed91910f51e7738810960fcb76f4b5"
+        ],
+        "integration": {
+          "status": "integrated",
+          "commit": "5c69bcf5472c6efb2ac8c9a1e370e5644d67e223",
+          "source_head": "4d9926feb6ed91910f51e7738810960fcb76f4b5",
+          "tree": "0770542fa806bc136b46e2ede4e3e79a14f88f99",
+          "evidence": "docs/refactoring/051-integration-2026-11-27.md"
+        }
       },
       "implementation": "not-started",
       "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；051只将已验收的时间线读职责归位，C135其余帧写入/OCR/AX职责尚未完整调查。",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "C135整候选验收未运行；051只覆盖时间线读取职责的18项局部before/after。",
+          "timeline_performance_test、memory_pressure_test、真实Hybrid/用户数据库、App/native、多平台、完整录制/隐私/权限链均not-run。"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -7490,9 +7528,10 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "C135剩余帧写入、OCR/AX、批量与rename职责未在本片完整调查或验收；局部slice已集成不代表候选整体验收。",
+        "051只用隔离合成SQLite及一项临时Parquet preview回归；性能/负载、真实Hybrid、App/native、多平台和完整持久化/隐私链均not-run。"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "继续C135剩余帧写入/OCR/AX职责的独立调查与有界产品验收；保留顶层implementation not-started、acceptance not-run、integration not-integrated，不重复实施已集成的051时间线读取slice。"
     },
     {
       "id": "C136",
