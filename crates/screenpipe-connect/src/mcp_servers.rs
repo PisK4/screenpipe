@@ -2380,9 +2380,315 @@ mod tests {
     use wiremock::matchers::{method, path};
     use wiremock::{Mock, MockServer, ResponseTemplate};
 
+    pub(super) async fn mock_server() -> MockServer {
+        let ports = match std::env::var("SCREENPIPE_MCP_TEST_PORTS") {
+            Ok(ports) => ports,
+            Err(error) => panic!("测试端口环境缺失或无效，禁止退回任意端口: {error}"),
+        };
+        static NEXT_PORT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let index = NEXT_PORT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        let port: u16 = ports
+            .split(',')
+            .nth(index)
+            .expect("测试端口不足，禁止退回任意端口")
+            .parse()
+            .expect("测试端口必须是数字");
+        assert_ne!(port, 0, "必须使用预留端口");
+        let listener = std::net::TcpListener::bind(("127.0.0.1", port))
+            .expect("预留端口绑定失败，禁止连接占用者");
+        MockServer::builder().listener(listener).start().await
+    }
+
+    #[tokio::test]
+    async fn http_probe_preserves_session_and_order() {
+        let server = mock_server().await;
+        Mock::given(method("POST"))
+            .respond_with(|request: &wiremock::Request| {
+                let body: Value = serde_json::from_slice(&request.body).unwrap();
+                match body["method"].as_str().unwrap() {
+                    "initialize" => ResponseTemplate::new(200)
+                        .insert_header("Mcp-Session-Id", "probe-session")
+                        .set_body_json(json!({"jsonrpc": "2.0", "id": body["id"], "result": {}})),
+                    "notifications/initialized" => ResponseTemplate::new(202),
+                    "tools/list" => ResponseTemplate::new(200).set_body_json(json!({
+                        "jsonrpc": "2.0", "id": body["id"],
+                        "result": {"tools": [{"name": "session_tool"}]}
+                    })),
+                    other => panic!("意外方法: {other}"),
+                }
+            })
+            .mount(&server)
+            .await;
+        let headers = [McpHeader {
+            name: "Authorization".into(),
+            value: "Bearer fixture".into(),
+        }];
+        let tools = probe_mcp_server(&reqwest::Client::new(), &server.uri(), &headers)
+            .await
+            .unwrap();
+        assert_eq!(tools[0].name, "session_tool");
+        let requests = server.received_requests().await.unwrap();
+        let bodies: Vec<Value> = requests
+            .iter()
+            .map(|r| serde_json::from_slice(&r.body).unwrap())
+            .collect();
+        assert_eq!(
+            bodies
+                .iter()
+                .map(|v| v["method"].as_str().unwrap())
+                .collect::<Vec<_>>(),
+            ["initialize", "notifications/initialized", "tools/list"]
+        );
+        assert!(bodies[0]["id"].is_string());
+        assert!(bodies[1].get("id").is_none());
+        assert_eq!(bodies[2]["params"], json!({}));
+        for request in &requests {
+            assert_eq!(
+                request
+                    .headers
+                    .get("authorization")
+                    .unwrap()
+                    .to_str()
+                    .unwrap(),
+                "Bearer fixture"
+            );
+        }
+        assert!(requests[0].headers.get("mcp-session-id").is_none());
+        for request in &requests[1..] {
+            assert_eq!(
+                request
+                    .headers
+                    .get("mcp-session-id")
+                    .unwrap()
+                    .to_str()
+                    .unwrap(),
+                "probe-session"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn http_call_preserves_session_and_arguments() {
+        let server = mock_server().await;
+        Mock::given(method("POST"))
+            .respond_with(|request: &wiremock::Request| {
+                let body: Value = serde_json::from_slice(&request.body).unwrap();
+                match body["method"].as_str().unwrap() {
+                    "initialize" => ResponseTemplate::new(200)
+                        .insert_header("Mcp-Session-Id", "call-session")
+                        .set_body_json(json!({"id": body["id"], "result": {}})),
+                    "notifications/initialized" => ResponseTemplate::new(202),
+                    "tools/call" => ResponseTemplate::new(200).set_body_json(json!({
+                        "id": body["id"], "result": {"content": [{"type": "text", "text": "合成结果"}]}
+                    })),
+                    other => panic!("意外方法: {other}"),
+                }
+            })
+            .mount(&server)
+            .await;
+        let headers = [McpHeader {
+            name: "X-Fixture".into(),
+            value: "preserved".into(),
+        }];
+        let args = json!({"query": "中文", "nested": {"empty": null}, "items": [1, true]});
+        let result = call_mcp_tool(
+            &reqwest::Client::new(),
+            &server.uri(),
+            &headers,
+            "fixture_tool",
+            args.clone(),
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            result,
+            json!({"content": [{"type": "text", "text": "合成结果"}]})
+        );
+        let requests = server.received_requests().await.unwrap();
+        let bodies: Vec<Value> = requests
+            .iter()
+            .map(|r| serde_json::from_slice(&r.body).unwrap())
+            .collect();
+        assert_eq!(
+            bodies
+                .iter()
+                .map(|v| v["method"].as_str().unwrap())
+                .collect::<Vec<_>>(),
+            ["initialize", "notifications/initialized", "tools/call"]
+        );
+        assert!(bodies[1].get("id").is_none());
+        assert_eq!(
+            bodies[2]["params"],
+            json!({"name": "fixture_tool", "arguments": args})
+        );
+        for request in &requests {
+            assert_eq!(
+                request.headers.get("x-fixture").unwrap().to_str().unwrap(),
+                "preserved"
+            );
+        }
+        for request in &requests[1..] {
+            assert_eq!(
+                request
+                    .headers
+                    .get("mcp-session-id")
+                    .unwrap()
+                    .to_str()
+                    .unwrap(),
+                "call-session"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn http_initialize_failure_continues() {
+        let server = mock_server().await;
+        Mock::given(method("POST"))
+            .respond_with(|request: &wiremock::Request| {
+                let body: Value = serde_json::from_slice(&request.body).unwrap();
+                match body["method"].as_str().unwrap() {
+                    "initialize" => {
+                        ResponseTemplate::new(500).set_body_string("fixture init failure")
+                    }
+                    "notifications/initialized" => ResponseTemplate::new(202),
+                    "tools/list" => ResponseTemplate::new(200)
+                        .set_body_json(json!({"id": body["id"], "result": {"tools": []}})),
+                    "tools/call" => ResponseTemplate::new(200)
+                        .set_body_json(json!({"id": body["id"], "result": {"ok": true}})),
+                    other => panic!("意外方法: {other}"),
+                }
+            })
+            .mount(&server)
+            .await;
+        let client = reqwest::Client::new();
+        assert!(probe_mcp_server(&client, &server.uri(), &[])
+            .await
+            .unwrap()
+            .is_empty());
+        assert_eq!(
+            call_mcp_tool(&client, &server.uri(), &[], "fixture", json!({}))
+                .await
+                .unwrap(),
+            json!({"ok": true})
+        );
+        let requests = server.received_requests().await.unwrap();
+        let methods: Vec<String> = requests
+            .iter()
+            .map(|r| {
+                serde_json::from_slice::<Value>(&r.body).unwrap()["method"]
+                    .as_str()
+                    .unwrap()
+                    .to_owned()
+            })
+            .collect();
+        assert_eq!(
+            methods,
+            [
+                "initialize",
+                "notifications/initialized",
+                "tools/list",
+                "initialize",
+                "notifications/initialized",
+                "tools/call"
+            ]
+        );
+        assert!(requests
+            .iter()
+            .all(|r| r.headers.get("mcp-session-id").is_none()));
+    }
+
+    #[tokio::test]
+    async fn http_sse_response_edges() {
+        let server = mock_server().await;
+        let cases = [
+            ("/sniff", "\nevent: message\ndata: invalid\ndata: {\"method\":\"notice\"}\ndata: {\"id\":\"different\",\"result\":{\"ok\":true}}\n", None),
+            ("/empty", "data: invalid\ndata: {\"method\":\"notice\"}\n", Some("MCP SSE response had no data lines")),
+            ("/missing", "{\"id\":\"different\"}", Some("MCP response missing `result` field")),
+            ("/invalid", "not json", Some("MCP server returned non-JSON body")),
+        ];
+        for (endpoint, body, expected) in cases {
+            Mock::given(method("POST"))
+                .and(path(endpoint))
+                .respond_with(ResponseTemplate::new(200).set_body_string(body))
+                .mount(&server)
+                .await;
+            let result = send_jsonrpc(
+                &reqwest::Client::new(),
+                &format!("{}{endpoint}", server.uri()),
+                &[],
+                "fixture",
+                json!({}),
+                None,
+            )
+            .await;
+            if let Some(expected) = expected {
+                assert!(result.unwrap_err().to_string().contains(expected));
+            } else {
+                assert_eq!(result.unwrap().0, json!({"ok": true}));
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn http_probe_stops_after_ten_pages() {
+        let server = mock_server().await;
+        Mock::given(method("POST"))
+            .respond_with(|request: &wiremock::Request| {
+                let body: Value = serde_json::from_slice(&request.body).unwrap();
+                match body["method"].as_str().unwrap() {
+                    "initialize" => ResponseTemplate::new(200).set_body_json(json!({"id": body["id"], "result": {}})),
+                    "notifications/initialized" => ResponseTemplate::new(202),
+                    "tools/list" => ResponseTemplate::new(200).set_body_json(json!({
+                        "id": body["id"], "result": {"tools": [{"name": "page_tool"}], "nextCursor": "again"}
+                    })),
+                    other => panic!("意外方法: {other}"),
+                }
+            })
+            .mount(&server).await;
+        let tools = probe_mcp_server(&reqwest::Client::new(), &server.uri(), &[])
+            .await
+            .unwrap();
+        assert_eq!(tools.len(), 10);
+        let requests = server.received_requests().await.unwrap();
+        let pages: Vec<Value> = requests
+            .iter()
+            .map(|r| serde_json::from_slice::<Value>(&r.body).unwrap())
+            .filter(|v| v["method"] == "tools/list")
+            .collect();
+        assert_eq!(pages.len(), 10);
+        assert_eq!(pages[0]["params"], json!({}));
+        assert!(pages[1..]
+            .iter()
+            .all(|v| v["params"] == json!({"cursor": "again"})));
+    }
+
+    #[tokio::test]
+    async fn http_error_preserves_utf8_summary() {
+        let server = mock_server().await;
+        let body = "界".repeat(150);
+        Mock::given(method("POST"))
+            .respond_with(ResponseTemplate::new(400).set_body_string(body))
+            .mount(&server)
+            .await;
+        let error = send_jsonrpc(
+            &reqwest::Client::new(),
+            &server.uri(),
+            &[],
+            "fixture",
+            json!({}),
+            None,
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            format!("MCP server returned 400 Bad Request: {}…", "界".repeat(134))
+        );
+    }
+
     #[tokio::test]
     async fn probe_against_mock_returns_tools() {
-        let server = MockServer::start().await;
+        let server = mock_server().await;
         // Generic responder — wiremock can't introspect the JSON-RPC
         // method, so we return `tools/list` shape every time. The
         // `initialize` call swallows the response anyway.
@@ -2417,7 +2723,7 @@ mod tests {
     async fn probe_follows_pagination_cursor() {
         // First call returns 2 tools + nextCursor; second call
         // returns 1 tool + no cursor. Final list should be 3.
-        let server = MockServer::start().await;
+        let server = mock_server().await;
         Mock::given(method("POST"))
             .and(path("/"))
             .and(wiremock::matchers::body_string_contains("\"cursor\":"))
@@ -2509,7 +2815,7 @@ mod tests {
 
     #[tokio::test]
     async fn probe_handles_sse_content_type() {
-        let server = MockServer::start().await;
+        let server = mock_server().await;
         let sse_body = "event: message\ndata: {\"jsonrpc\":\"2.0\",\"id\":\"1\",\"result\":{\"tools\":[{\"name\":\"sse_tool\"}]}}\n\n";
         Mock::given(method("POST"))
             .and(path("/"))
@@ -2529,7 +2835,7 @@ mod tests {
 
     #[tokio::test]
     async fn probe_surfaces_jsonrpc_error() {
-        let server = MockServer::start().await;
+        let server = mock_server().await;
         Mock::given(method("POST"))
             .and(path("/"))
             .respond_with(ResponseTemplate::new(200).set_body_json(json!({
@@ -2549,7 +2855,7 @@ mod tests {
 
     #[tokio::test]
     async fn probe_surfaces_http_error() {
-        let server = MockServer::start().await;
+        let server = mock_server().await;
         Mock::given(method("POST"))
             .and(path("/"))
             .respond_with(ResponseTemplate::new(401).set_body_string("missing auth"))
@@ -2567,7 +2873,7 @@ mod tests {
 
     #[tokio::test]
     async fn call_tool_forwards_arguments() {
-        let server = MockServer::start().await;
+        let server = mock_server().await;
         Mock::given(method("POST"))
             .and(path("/"))
             .respond_with(ResponseTemplate::new(200).set_body_json(json!({
@@ -2639,7 +2945,7 @@ mod tests {
         // wiremock with a deliberate delay — if both calls overlap we
         // see <2 * delay total time; if they serialise we see >=2 *
         // delay. We also count in-flight peak via the mock's hits.
-        let server = MockServer::start().await;
+        let server = mock_server().await;
         let delay_ms = 200u64;
         Mock::given(method("POST"))
             .and(path("/"))
@@ -2694,8 +3000,8 @@ mod tests {
 
     #[tokio::test]
     async fn concurrent_calls_to_different_servers_do_not_block_each_other() {
-        let server_a = MockServer::start().await;
-        let server_b = MockServer::start().await;
+        let server_a = mock_server().await;
+        let server_b = mock_server().await;
         let delay = Duration::from_millis(300);
         for server in [&server_a, &server_b] {
             Mock::given(method("POST"))
@@ -2751,7 +3057,7 @@ mod tests {
         // bearer token: register a server with an `Authorization`
         // header, probe it, and assert the wiremock side observed the
         // header on the wire.
-        let server = MockServer::start().await;
+        let server = mock_server().await;
         Mock::given(method("POST"))
             .and(path("/"))
             .and(wiremock::matchers::header(
@@ -2793,7 +3099,7 @@ mod tests {
         use base64::Engine as _;
         use sqlx::SqlitePool;
 
-        let server = MockServer::start().await;
+        let server = mock_server().await;
         let base = server.uri();
 
         // Protected-resource metadata → this server is its own AS.
