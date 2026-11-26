@@ -6308,6 +6308,47 @@
           "evidence": "docs/refactoring/045-integration-2026-11-26.md"
         }
       },
+      "additional_slices": [
+        {
+          "spec": "specs/046-acp-catalog-host",
+          "branch": "feature/acp-catalog-host",
+          "worktree": ".claude/worktrees/feature+acp-catalog-host",
+          "dependencies": [
+            "045-acp-event-projection：旧导出及event_projection原文保持"
+          ],
+          "baseline": "5b0c29823f7d8e217300bba6a21420cfeb293287",
+          "design_commit": "b072822e714ba16047e120064b15f4c23b83fad4",
+          "feature_head": "ccab7a15b9d51e90598293607ecc127c2b876457",
+          "product_blobs": {
+            "crates/screenpipe-core/src/agents/acp/runtime.rs": "727b8dd0bb2d36ffae478fe112130736e844c603",
+            "crates/screenpipe-core/src/agents/acp/runtime/catalog.rs": "024257df3a7bd75b307aff250833ebd42606dc4e"
+          },
+          "scope": "既有catalog schema/启动/显示/HTTP MCP选择/cloud routing/安装/PATH/cache/外部与terminal登录/profile唯一迁入私有catalog Module；旧pub与父re-export保持，仅六项内部操作pub(super)，12项测试原样归owner。其余runtime状态及清理顺序不动，不修C119-B1..6",
+          "implementation": "implemented",
+          "acceptance": {
+            "status": "passed",
+            "scope": "仅046行为保持结构验收；不是C119整体或039交付。baseline-02和after各80/80、零failed/ignored，11项仅Module路径变化；verify及主线程connected review通过。首轮Cargo通过但外层exit120，保留失败且不算Task通过；install_status只编译未运行",
+            "evidence": [
+              "specs/046-acp-catalog-host/acceptance.md",
+              "specs/046-acp-catalog-host/evidence/manifest.json",
+              "specs/046-acp-catalog-host/evidence/baseline.log",
+              "specs/046-acp-catalog-host/evidence/baseline-02.log",
+              "specs/046-acp-catalog-host/evidence/baseline-02.json",
+              "specs/046-acp-catalog-host/evidence/after.log",
+              "specs/046-acp-catalog-host/evidence/after.json",
+              "specs/046-acp-catalog-host/evidence/verify.log",
+              "specs/046-acp-catalog-host/evidence/review.md"
+            ],
+            "not_run": "App native、Windows/Linux、pin1.94、真实Provider/安装/登录/HTTP/MCP/模型/录制/凭据/Keychain/OS授权、性能/压力及完整隐私链；043官方native前置仍blocked"
+          },
+          "integration": {
+            "status": "integrated",
+            "commit": "fb7a26968965b02418866329c01608cdba88f2ed",
+            "tree": "fb50a9a2e5266e41264e152c8579a31fa38513f2",
+            "evidence": "docs/refactoring/046-integration-2026-11-26.md"
+          }
+        }
+      ],
       "implementation": "not-started",
       "behavior_clues": [
         "C119-B1",
@@ -6334,6 +6375,14 @@
         {
           "task": "045:T002",
           "sha": "d19b37aae5b2bc7b41a630f6cc5bfcb3a3fbf563"
+        },
+        {
+          "task": "046:T001",
+          "sha": "0a7dd9d7085657b9d5e5419a659207203bafcb50"
+        },
+        {
+          "task": "046:T002",
+          "sha": "ccab7a15b9d51e90598293607ecc127c2b876457"
         }
       ],
       "integration": {
@@ -6341,11 +6390,12 @@
         "commit": null
       },
       "risks": [
-        "C119已完整reviewed，但catalog宿主seam尚未实施；045局部集成和57项窄测不替代完整候选实施/验收，顶层not-started/not-run保留",
-        "真实ACP/模型/凭据/Keychain、完整terminal/故障/资源/PII链、OS权限、App native、Windows/Linux、pin1.94与负载性能未执行；PATH查询可启动login shell，未运行该副作用测试",
-        "045已于d253008a0fd9a1093f73189294b41c08653c64ac合入Master-2；历史current.baseline/blob及feature_*来源保留，reviewed_against/blob明确本次现行源码；不push/install/delete worktree"
+        "C119完整职责reviewed；045事件转换和046 catalog均局部passed并集成，但不能替代完整候选验收，顶层not-started/not-run/not-integrated保守保留",
+        "真实ACP/模型/凭据/Keychain、完整terminal/故障/资源/PII链、OS权限、App native、Windows/Linux、pin1.94与负载性能未执行；PATH查询可启动login shell，install_status只编译未运行；043 native前置仍blocked",
+        "046新增cloud_provider_base_url unused-import warning来自按合同保留的父public re-export，未删入口或抑制warning，不宣称warning-free或-D warnings通过；既有block future-incompat warning保留",
+        "045于d253008a0fd9a1093f73189294b41c08653c64ac、046于fb7a26968965b02418866329c01608cdba88f2ed分别合入Master-2；045来源与完整调查版本不覆盖，046产品blob另记additional_slices；13既有pointer保持，登记worktree新增后集合14。不push/install/delete worktree"
       ],
-      "next": "045复验已集成、完整职责调查及57/57合成已落账；先集成独立docs登记，再从最新Master-2建立catalog启动/安装/登录私有Module的有界SDD，保留其他生命周期owner与C119-B1..6；新编号创建时重核，候选整体仍未验收"
+      "next": "046已完成两Task独立提交、同组80→80与verify/review，并no-ff集成；本次仅补独立docs总控登记，之后从最新总账选择下一可执行独立候选调查。保留其他生命周期owner与C119-B1..6；整体候选not-run及043 blocked不变，不再创建重复catalog SDD"
     },
     {
       "id": "C120",
