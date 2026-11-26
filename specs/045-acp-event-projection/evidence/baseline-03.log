@@ -1,0 +1,56 @@
+SOURCE_VERIFY: passed; existing tests, callers and out-of-scope implementation unchanged
+{
+  "observed": "2026-11-26T06:38:34.873330+08:00",
+  "mode": "baseline",
+  "cwd": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-event-projection",
+  "head": "56442b1e57ca2fbcf46c7b8a371d0eac4cf14a63",
+  "source_sha256": "18e7a5b2818f7a308cbd212626e89ac0d719279c972712940737d27abb5b2f33",
+  "new_tests_sha256": "246fa2a548e8ed6811e56120f6ad16ca8ae70f160384f6adaa3f9f40177c852c",
+  "diff_stat": " crates/screenpipe-core/src/agents/acp/runtime.rs | 166 +++++++++++++++++++++++\n 1 file changed, 166 insertions(+)\n",
+  "fixture": "in-memory synthetic JSON only"
+}
+rustc 1.98.0 (88d9e12ae 2026-08-18)
+cargo 1.98.0 (797e8a9bc 2026-08-05)
+ENVIRONMENT: {"HOME": "/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/sdd045-kaw1tcur", "TMPDIR": "/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/sdd045-kaw1tcur", "PATH": "/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/bin:/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin", "CARGO_HOME": "/Users/pis/.cargo", "RUSTUP_HOME": "/Users/pis/.rustup", "RUSTUP_TOOLCHAIN": "stable", "CARGO_TARGET_DIR": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target", "CARGO_NET_OFFLINE": "true", "CARGO_TERM_COLOR": "never", "LANG": "en_US.UTF-8", "LC_ALL": "en_US.UTF-8"}
+COMMAND: /usr/bin/sandbox-exec -p '(version 1)
+(allow default)
+(deny network*)
+(deny file-read* (require-all (subpath "/Users/pis") (require-not (subpath "/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin")) (require-not (subpath "/Users/pis/.cargo/registry")) (require-not (subpath "/Users/pis/.cargo/git")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-event-projection")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target")) (require-not (literal "/Users/pis/.cargo/.global-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache-mutate")) (require-not (literal "/Users/pis")) (require-not (literal "/Users/pis/.cargo")) (require-not (literal "/Users/pis/.rustup")) (require-not (literal "/Users/pis/.rustup/toolchains")) (require-not (literal "/Users/pis/workspace_intelligence")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer"))))
+(deny file-read-data (literal "/Users/pis") (literal "/Users/pis/.cargo") (literal "/Users/pis/.rustup") (literal "/Users/pis/.rustup/toolchains") (literal "/Users/pis/workspace_intelligence") (literal "/Users/pis/workspace_intelligence/creator-intelligence") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer"))
+(deny file-read* (subpath "/Library/Keychains"))' /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo test --offline --locked -p screenpipe-core --features acp --lib -- --exact --test-threads=1 agents::acp::runtime::tests::event_projection_characterization_merge_and_text agents::acp::runtime::tests::event_projection_characterization_ids agents::acp::runtime::tests::event_projection_characterization_names_and_args agents::acp::runtime::tests::event_projection_characterization_progress_and_plan agents::acp::runtime::tests::event_projection_characterization_results agents::acp::runtime::tests::event_projection_characterization_event_sequence agents::acp::runtime::tests::update_mapping_extracts_text agents::acp::runtime::tests::subagent_meta_maps_to_parent_linkage_and_progress agents::acp::runtime::tests::turn_end_leaves_background_tools_running_not_failed agents::acp::runtime::tests::subagent_update_without_a_start_synthesizes_a_linked_row agents::acp::runtime::tests::non_subagent_first_seen_update_does_not_synthesize_a_row agents::acp::runtime::tests::terminal_tool_update_keeps_metadata_and_error_payload agents::acp::runtime::tests::advertises_and_detects_the_subagent_transcript_capability agents::acp::runtime::tests::subagent_text_nests_under_its_task_not_the_main_message agents::acp::runtime::tests::completed_turn_keeps_streamed_text_in_terminal_events agents::acp::runtime::tests::subagent_task_call_is_marked_as_a_container agents::acp::runtime::tests::tool_name_prefers_human_title_over_kind_category agents::acp::runtime::tests::tool_call_id_strips_embedded_control_chars agents::acp::runtime::tests::plan_entries_are_forwarded_structurally_not_flattened_to_text agents::acp::runtime::tests::plan_entries_default_unknown_status_to_pending_and_drop_empty_content agents::acp::runtime::tests::plan_entries_are_empty_when_the_update_carries_none agents::acp::runtime::tests::tool_kind_forwards_the_acp_category_or_none agents::acp::runtime::tests::tool_args_falls_back_past_missing_raw_input
+   Compiling screenpipe-core v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-event-projection/crates/screenpipe-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.49s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running unittests src/lib.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/screenpipe_core-ecfcb920ea20547c)
+
+running 23 tests
+test agents::acp::runtime::tests::advertises_and_detects_the_subagent_transcript_capability ... ok
+test agents::acp::runtime::tests::completed_turn_keeps_streamed_text_in_terminal_events ... ok
+test agents::acp::runtime::tests::event_projection_characterization_event_sequence ... ok
+test agents::acp::runtime::tests::event_projection_characterization_ids ... ok
+test agents::acp::runtime::tests::event_projection_characterization_merge_and_text ... ok
+test agents::acp::runtime::tests::event_projection_characterization_names_and_args ... ok
+test agents::acp::runtime::tests::event_projection_characterization_progress_and_plan ... ok
+test agents::acp::runtime::tests::event_projection_characterization_results ... ok
+test agents::acp::runtime::tests::non_subagent_first_seen_update_does_not_synthesize_a_row ... ok
+test agents::acp::runtime::tests::plan_entries_are_empty_when_the_update_carries_none ... ok
+test agents::acp::runtime::tests::plan_entries_are_forwarded_structurally_not_flattened_to_text ... ok
+test agents::acp::runtime::tests::plan_entries_default_unknown_status_to_pending_and_drop_empty_content ... ok
+test agents::acp::runtime::tests::subagent_meta_maps_to_parent_linkage_and_progress ... ok
+test agents::acp::runtime::tests::subagent_task_call_is_marked_as_a_container ... ok
+test agents::acp::runtime::tests::subagent_text_nests_under_its_task_not_the_main_message ... ok
+test agents::acp::runtime::tests::subagent_update_without_a_start_synthesizes_a_linked_row ... ok
+test agents::acp::runtime::tests::terminal_tool_update_keeps_metadata_and_error_payload ... ok
+test agents::acp::runtime::tests::tool_args_falls_back_past_missing_raw_input ... ok
+test agents::acp::runtime::tests::tool_call_id_strips_embedded_control_chars ... ok
+test agents::acp::runtime::tests::tool_kind_forwards_the_acp_category_or_none ... ok
+test agents::acp::runtime::tests::tool_name_prefers_human_title_over_kind_category ... ok
+test agents::acp::runtime::tests::turn_end_leaves_background_tools_running_not_failed ... ok
+test agents::acp::runtime::tests::update_mapping_extracts_text ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 780 filtered out; finished in 0.01s
+
+
+EXIT: 0
+RESULT: passed 23/23; worktree pointers unchanged

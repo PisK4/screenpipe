@@ -1,0 +1,37 @@
+SOURCE_VERIFY: passed; existing tests, callers and out-of-scope implementation unchanged
+{
+  "observed": "2026-11-26T06:27:42.134941+08:00",
+  "mode": "baseline",
+  "cwd": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-event-projection",
+  "head": "56442b1e57ca2fbcf46c7b8a371d0eac4cf14a63",
+  "source_sha256": "5f23409c92627ea859baa3966c91d659c3d00771194874078122879b22cf858a",
+  "new_tests_sha256": "ff9b8c6088af5d02444907f55c8ca27097219f8f471dd87a70b6306139a252cb",
+  "diff_stat": " crates/screenpipe-core/src/agents/acp/runtime.rs | 166 +++++++++++++++++++++++\n 1 file changed, 166 insertions(+)\n",
+  "fixture": "in-memory synthetic JSON only"
+}
+rustc 1.98.0 (88d9e12ae 2026-08-18)
+cargo 1.98.0 (797e8a9bc 2026-08-05)
+ENVIRONMENT: {"HOME": "/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/sdd045-azi7id44", "TMPDIR": "/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/sdd045-azi7id44", "PATH": "/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/bin:/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin", "CARGO_HOME": "/Users/pis/.cargo", "RUSTUP_HOME": "/Users/pis/.rustup", "RUSTUP_TOOLCHAIN": "stable", "CARGO_TARGET_DIR": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target", "CARGO_NET_OFFLINE": "true", "CARGO_TERM_COLOR": "never", "LANG": "en_US.UTF-8", "LC_ALL": "en_US.UTF-8"}
+COMMAND: /usr/bin/sandbox-exec -p '(version 1)
+(allow default)
+(deny network*)
+(deny file-read* (require-all (subpath "/Users/pis") (require-not (subpath "/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin")) (require-not (subpath "/Users/pis/.cargo/registry")) (require-not (subpath "/Users/pis/.cargo/git")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-event-projection")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target")) (require-not (literal "/Users/pis/.cargo/.global-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache-mutate"))))
+(deny file-read* (subpath "/Library/Keychains"))' /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo test --offline --locked -p screenpipe-core --features acp --lib -- --exact --test-threads=1 agents::acp::runtime::tests::event_projection_characterization_merge_and_text agents::acp::runtime::tests::event_projection_characterization_ids agents::acp::runtime::tests::event_projection_characterization_names_and_args agents::acp::runtime::tests::event_projection_characterization_progress_and_plan agents::acp::runtime::tests::event_projection_characterization_results agents::acp::runtime::tests::event_projection_characterization_event_sequence agents::acp::runtime::tests::update_mapping_extracts_text agents::acp::runtime::tests::subagent_meta_maps_to_parent_linkage_and_progress agents::acp::runtime::tests::turn_end_leaves_background_tools_running_not_failed agents::acp::runtime::tests::subagent_update_without_a_start_synthesizes_a_linked_row agents::acp::runtime::tests::non_subagent_first_seen_update_does_not_synthesize_a_row agents::acp::runtime::tests::terminal_tool_update_keeps_metadata_and_error_payload agents::acp::runtime::tests::advertises_and_detects_the_subagent_transcript_capability agents::acp::runtime::tests::subagent_text_nests_under_its_task_not_the_main_message agents::acp::runtime::tests::completed_turn_keeps_streamed_text_in_terminal_events agents::acp::runtime::tests::subagent_task_call_is_marked_as_a_container agents::acp::runtime::tests::tool_name_prefers_human_title_over_kind_category agents::acp::runtime::tests::tool_call_id_strips_embedded_control_chars agents::acp::runtime::tests::plan_entries_are_forwarded_structurally_not_flattened_to_text agents::acp::runtime::tests::plan_entries_default_unknown_status_to_pending_and_drop_empty_content agents::acp::runtime::tests::plan_entries_are_empty_when_the_update_carries_none agents::acp::runtime::tests::tool_kind_forwards_the_acp_category_or_none agents::acp::runtime::tests::tool_args_falls_back_past_missing_raw_input
+error: failed to load manifest for workspace member `/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-event-projection/crates/*`
+referenced by workspace at `/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-event-projection/Cargo.toml`
+
+Caused by:
+  failed to read `/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-event-projection/crates/*/Cargo.toml`
+
+Caused by:
+  No such file or directory (os error 2)
+
+EXIT: 101
+Traceback (most recent call last):
+  File "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-event-projection/specs/045-acp-event-projection/evidence/run-checks.py", line 193, in <module>
+    run(sys.argv[1])
+    ~~~^^^^^^^^^^^^^
+  File "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+acp-event-projection/specs/045-acp-event-projection/evidence/run-checks.py", line 180, in run
+    assert completed.returncode == 0, '编译或测试失败，保留输出，不降低保护重试'
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 编译或测试失败，保留输出，不降低保护重试
