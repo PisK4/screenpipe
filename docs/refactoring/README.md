@@ -5,9 +5,9 @@
 
 **最新复核（2026-11-27）**：C141 `semantic.rs` 完整职责复核为 reviewed + keep；其13个 `DatabaseManager` 方法与私有 helper 继续留在数据库 owner。`semantic_storage_test` 13项和 parsed-sync index 1项禁网临时/内存SQLite测试通过，仅为窄合成复核，不是候选 acceptance passed。[报告](./evidence/c141-semantic-storage-review.md)登记B1重复Kind映射、B2 actor查询读连接保护差异，未修复。C141顶层仍not-started/not-run/not-integrated。
 
-**最新实施（2026-11-27）**：C135时间线读侧局部已原文归位到私有 `db/timeline.rs`；T001=`63647c24d`、T002=`4d9926feb`，同名18项隔离exact before/after通过，以 `5c69bcf54` no-ff合入Master-2。冻结全文、353固定文件及合并tree/15路径核对见[051集成记录](./051-integration-2026-11-27.md)。C135完整调查仍pending，帧写入/OCR/AX余项未验收，候选顶层状态不提升。
+**最新实施（2026-11-27）**：C135 OCR/AX 元素写入局部已原文归位到私有 `db/element_write.rs`；T001=`54721e558`、T002=`945d30378`，同名16项隔离exact before/after通过，以 `67ecf5b8d` no-ff合入Master-2。冻结全文、368固定文件及合并tree/16路径核对见[052集成记录](./052-integration-2026-11-27.md)。C135完整调查仍pending，候选顶层状态不提升。
 
-**较早实施（2026-11-27）**：C140 的8个帧/媒体位置与时间查询方法已原文归位到私有 `db/frame_media.rs`；T001=`e420fcfed`、T002=`451d5230e`，同组12项隔离exact before/after通过，以 `fa5799a3a` no-ff合入Master-2。双父、14条路径、完整tree与feature/merge-tree一致，合并后冻结verify及两份日志审计通过，其他会话9份WIP字节/status不变。[集成记录](050-integration-2026-11-27.md)。只改善Locality；C140完整调查仍pending，顶层仍not-started/not-run/not-integrated，039整轮未完成。
+**较早实施（2026-11-27）**：C135时间线读侧局部已原文归位到私有 `db/timeline.rs`；T001=`63647c24d`、T002=`4d9926feb`，同名18项隔离exact before/after通过，以 `5c69bcf54` no-ff合入Master-2。冻结全文、353固定文件及合并tree/15路径核对见[051集成记录](./051-integration-2026-11-27.md)。C135完整调查仍pending，帧写入/OCR/AX余项未验收，候选顶层状态不提升。
 
 **较早实施（2026-11-27）**：C134 的帧级关键词搜索局部已迁入私有 `db/keyword_search.rs`，T001=`8b08edd82`、runner补入/文档勘误=`a11a83582`、T002=`b11f3de76`，迁移前后同组13项隔离测试通过，以 `364ba6db5` no-ff 合入Master-2；集成 tree 与 feature 及固定 runner 一致。[集成验收](049-integration-2026-11-27.md)记录20条路径、after verify 与未运行边界。C134 顶层仍not-started/not-run/not-integrated；元素查询、SQLite/Hybrid、broader storage、真实数据库、性能与039整轮仍未验收。
 
@@ -17,7 +17,7 @@
 
 **历史交接入口（2026-11-26）**：[重构与既有 SDD 实施交接](HANDOFF.md)。以下“047未实施”是交接时点快照，已由上方实际实施/集成事实推进；不要重复迁移或改历史证据。
 
-最近核对：2026-11-27，051 产品集成 `5c69bcf5472c6efb2ac8c9a1e370e5644d67e223`；C135完整调查仍pending、decision仍undecided。**整轮进行中；240个是候选，不是待拆文件。当前204 pending / 0 investigating / 36 reviewed；201 undecided / 29 keep / 10 refactor。C135的051只交付时间线读取局部，不提升候选顶层状态。整候选passed且integrated仍为R15、R16、C210、C214四项。045/046、047、048、049、050、051均是局部交付，不提升对应完整候选状态；043必需native验收仍blocked。**
+最近核对：2026-11-27，052 产品集成 `67ecf5b8d0d8775f3a03086c96b904dc9bf85c2c`；C135完整调查仍pending、decision仍undecided。**整轮进行中；240个是候选，不是待拆文件。当前204 pending / 0 investigating / 36 reviewed；201 undecided / 29 keep / 10 refactor。C135的051时间线读侧与052 OCR/AX元素写入均只交付局部，不提升候选顶层状态。整候选passed且integrated仍为R15、R16、C210、C214四项。045/046、047、048、049、050、051、052均是局部交付，不提升对应完整候选状态；043必需native验收仍blocked。**
 
 首批主分支合并：`09be497d2cb41beea665017f0088b677ca5da096`。完整Git tree与已验收集成提交`d0adf7f9f5c3943da646839293c6db0cb6fe3f74`一致，合并后Master-2 clean。[实际集成验收](./integration-2026-11-26.md)记录139项App、118项MCP、22项editor、两宿主type/build及固定研究复验。运行位置是独立集成worktree，**不是主checkout运行验收**；主checkout的file:依赖副本未刷新，未来运行前需按需刷新，用户App没有因合并而安装更新。
 
@@ -69,7 +69,8 @@
 
 | 规格 | 候选 | 分支 / worktree | 调查 | 实施 | 验收 | 集成 |
 |---|---|---|---|---|---|---|
-| 051-db-timeline-read | C135局部 | `feature/refactor-051-db-timeline-read` / `.claude/worktrees/feature+db-timeline-read` | 仅时间线读侧局部；完整C135仍pending | implemented；T001=`63647c24d`、T002=`4d9926feb`，逐Task提交 | **passed（局部）**：6新增+12既有，同名18项exact before/after；353固定文件及三份全文匹配 | integrated：`5c69bcf5472c6efb2ac8c9a1e370e5644d67e223`；双父/tree/15路径见[051记录](051-integration-2026-11-27.md)，C135顶层不提升 |
+| 052-db-element-write | C135局部 | `feature/refactor-052-db-element-write` / `.claude/worktrees/feature+db-element-write` | 仅OCR/AX元素写入局部；完整C135仍pending | implemented；T001=`54721e558`、T002=`945d30378`，逐Task提交 | **passed（局部）**：6新增+10既有，同名16项exact before/after；368固定文件及三份全文匹配 | integrated：`67ecf5b8d0d8775f3a03086c96b904dc9bf85c2c`；双父/tree/16路径见[052记录](052-integration-2026-11-27.md)，C135顶层不提升 |
+ | 051-db-timeline-read | C135局部 | `feature/refactor-051-db-timeline-read` / `.claude/worktrees/feature+db-timeline-read` | 仅时间线读侧局部；完整C135仍pending | implemented；T001=`63647c24d`、T002=`4d9926feb`，逐Task提交 | **passed（局部）**：6新增+12既有，同名18项exact before/after；353固定文件及三份全文匹配 | integrated：`5c69bcf5472c6efb2ac8c9a1e370e5644d67e223`；双父/tree/15路径见[051记录](051-integration-2026-11-27.md)，C135顶层不提升 |
 | 050-db-frame-media | C140局部 | `feature/refactor-050-db-frame-media` / `.claude/worktrees/feature+db-frame-media` | 局部复核：8个帧媒体定位/时间查询与搜索/计数为两个job；完整调查仍pending | implemented；T001=`e420fcfed`、T002=`451d5230e`，逐Task提交 | **passed（局部）**：8新增+1既有preview+3既有export，同名12项exact before/after；344固定文件及全文匹配 | integrated：`fa5799a3a6fe8bc90fcc9db076f6645ccbc7eb18`；双父/tree/14路径与合并后verify见[050记录](050-integration-2026-11-27.md)，C140顶层不关闭 |
 | 049-db-keyword-search | C134局部 | `feature/refactor-049-db-keyword-search` / `.claude/worktrees/feature+db-keyword-search` | 局部复核：帧关键词搜索与元素查询为两个独立 job；C134整体仍pending | implemented；T001=`8b08edd82`、runner/文档修正=`a11a83582`、T002=`b11f3de76` | **passed（局部）**：同组13项exact before/after，3项episode unit仅Module路径变更；真实数据库/Hybrid/元素保留测试未运行 | integrated：`364ba6db5b2d4d60bf6006287cab08645429720c`，20条路径及合并后`verify`见[049记录](049-integration-2026-11-27.md)；C134顶层仍not-started/not-run/not-integrated |
 | 048-mcp-http-transport | C115局部 | `feature/mcp-http-transport` / `.claude/worktrees/feature+mcp-http-transport` | 仅HTTP职责切片 | implemented；T001=`676c22804`、T002=`4b5324cb0` | **passed（局部）**：同组31项exact before/after，最终fail-closed精确loopback端口测试 | integrated：`Master-2@e81e5e300`，双父/tree与merge-tree一致；其余C115职责及顶层状态未关闭 |
@@ -115,9 +116,9 @@
 
 ## 当前基线漂移证据
 
-- [051 C135时间线读取局部](./051-integration-2026-11-27.md)：两个读入口、时间线helper及专用limit/preview常量原文归位到私有 `db/timeline.rs`；同组18项exact before/after通过，`5c69bcf5472c6efb2ac8c9a1e370e5644d67e223` no-ff集成。完整C135帧写入/OCR/AX调查与性能、真实Hybrid/native仍未验收。
+- [052 C135 OCR/AX元素写入局部](./052-integration-2026-11-27.md)：两个元素写入入口及四个专用批量实现原文归位到私有 `db/element_write.rs`；同组16项exact before/after通过，`67ecf5b8d0d8775f3a03086c96b904dc9bf85c2c` no-ff集成。完整C135剩余帧写入/批量/rename职责、真实Hybrid/native、性能与完整隐私链仍未验收。
 
-- [050 C140帧媒体定位局部](./050-integration-2026-11-27.md)：8方法原文迁入私有 `db/frame_media.rs`，搜索/计数与OCR/AX payload三方法仍在原处。before/after同名12项exact通过，`fa5799a3a6fe8bc90fcc9db076f6645ccbc7eb18` no-ff集成；保留读池和每入口空snapshot/cloud规则，完整C140及真实数据库/Hybrid/native仍未验收。
+- [051 C135时间线读取局部](./051-integration-2026-11-27.md)：两个读入口、时间线helper及专用limit/preview常量原文归位到私有 `db/timeline.rs`；同组18项exact before/after通过，`5c69bcf5472c6efb2ac8c9a1e370e5644d67e223` no-ff集成。完整C135剩余帧写入/OCR/AX调查与性能、真实Hybrid/native仍未验收。- [050 C140帧媒体定位局部](./050-integration-2026-11-27.md)：8方法原文迁入私有 `db/frame_media.rs`，搜索/计数与OCR/AX payload三方法仍在原处。before/after同名12项exact通过，`fa5799a3a6fe8bc90fcc9db076f6645ccbc7eb18` no-ff集成；保留读池和每入口空snapshot/cloud规则，完整C140及真实数据库/Hybrid/native仍未验收。
 
 - [049 C134帧搜索局部](./049-integration-2026-11-27.md)：`db/keyword_search.rs` 已以 T002 机械迁移，before/after 同组 13 项 exact 通过并由 `364ba6db5b2d4d60bf6006287cab08645429720c` no-ff 集成；仅覆盖帧搜索局部，元素查询、Hybrid/storage、真实数据库与 C134 整候选保持未运行。
 
@@ -135,9 +136,9 @@
 ### 下一步（压缩后直接从这里恢复）
 
 1. 039研究、040、041、042已在`Master-2@09be497d2`本地集成；首批实际检查见集成记录。不push/install/delete worktree。继续未来UI变化时重跑042工具；不要把合并当用户App已更新。
-2. 045/046、047、048、049、050、051产品局部均已本地no-ff集成，见活动表；不重建已完成规格、不重复迁移。C123已reviewed+keep并核对22项窄测。继续按当前queue调查204个pending候选；C115仅HTTP局部、C134仅帧搜索局部、C140仅8个帧媒体定位方法局部、C135仅时间线读侧局部交付，完整候选仍未关闭。下一片优先从C135剩余帧写入/OCR/AX职责做独立调查并找出可验收的真实产品重构，不连续只交keep；不照抄peer计划。C119/C122已reviewed，但局部passed不代替候选整体验收；真实行为线索另片承接，不夹带修复。历史[HANDOFF](HANDOFF.md)按其日期/SHA理解，不能用旧的“047未实施”覆盖现在事实。
+2. 045/046、047、048、049、050、051、052产品局部均已本地no-ff集成，见活动表；不重建已完成规格、不重复迁移。C123已reviewed+keep并核对22项窄测。继续按当前queue调查204个pending候选；C115仅HTTP局部、C134仅帧搜索局部、C140仅8个帧媒体定位方法局部、C135已交付时间线读侧与OCR/AX元素写入两个局部，完整候选仍未关闭。下一片优先从C135剩余帧写入/批量/rename职责做独立调查并找出可验收的真实产品重构，不连续只交keep；不照抄peer计划。C119/C122已reviewed，但局部passed不代替候选整体验收；真实行为线索另片承接，不夹带修复。历史[HANDOFF](HANDOFF.md)按其日期/SHA理解，不能用旧的“047未实施”覆盖现在事实。
 3. R01已reviewed+keep，保留运行/恢复深owner；[证据](./evidence/r01-pipes-review.md)说明纯规则seam和未执行项。C125详情见活动表与043 acceptance，保留T002原生验收blocked；不把writer结构移动说成slice passed。2026-11-26只读复核默认及官方4226端口均仍`Base directories (none)`（[首次统计/集合](./evidence/sccache-readonly-2026-11-26.log)、[显式官方端口](./evidence/sccache-official-port-2026-11-26.log)）。saved集合缺两个新增worktree是wrapper未来需处理的配置漂移，不等于cache健康已恢复；本轮未触发原生重试、daemon启停或配置改写，043仍blocked。
 4. 每个新切片从当时最新本地Master-2独立worktree开始；逐Task立即本地提交；总控状态单独提交，在授权内通过有界验收后本地no-ff集成。
 5. 四项DB与补齐证据后的R17/C094仍是reviewed+keep、acceptance not-run；不要把静态结构结论当功能passed。
 
-遗漏与剩余风险：240项中实际204 pending/0 investigating/36 reviewed；201 undecided/29 keep/10 refactor。candidate维度4项通过且已集成（R15/R16/C210/C214），不是4个生产重构切片——C210/C214共用044；其余236项未标整候选集成，keep不代表运行验收。C122已reviewed+refactor，047配置owner已实施、局部验收并集成，66项只属窄合成，不提升candidate acceptance，整候选仍not-run/not-integrated。045与046均局部passed并集成，C119完整调查另有57项窄测；046前后同组80/80不新增candidate级passed，候选整体仍not-run。048的31项前后回归只验收C115 HTTP局部，049的13项只验收C134帧搜索局部，050的12项只验收C140帧媒体定位局部，051的18项只验收C135时间线读侧局部；其余职责与顶层状态不关闭。051的timeline挂钟性能与memory/RSS压力测试、真实Hybrid/用户库、App/native、多平台与完整录制/隐私/权限均not-run。新增保留旧公共面的unused-import warning如实记录，未做warning-free验收；050/051另有既有block依赖future-incompat警告。043必需native仍blocked；042 editor工具未接CI。产品合并不等于在主checkout重跑Cargo或安装；039整轮仍未完成。
+遗漏与剩余风险：240项中实际204 pending/0 investigating/36 reviewed；201 undecided/29 keep/10 refactor。candidate维度4项通过且已集成（R15/R16/C210/C214），不是4个生产重构切片——C210/C214共用044；其余236项未标整候选集成，keep不代表运行验收。C122已reviewed+refactor，047配置owner已实施、局部验收并集成，66项只属窄合成，不提升candidate acceptance，整候选仍not-run/not-integrated。045与046均局部passed并集成，C119完整调查另有57项窄测；046前后同组80/80不新增candidate级passed，候选整体仍not-run。048的31项前后回归只验收C115 HTTP局部，049的13项只验收C134帧搜索局部，050的12项只验收C140帧媒体定位局部，051的18项只验收C135时间线读侧局部，052的16项只验收C135 OCR/AX元素写入局部；其余职责与顶层状态不关闭。051的timeline挂钟性能与memory/RSS压力测试、052的第五项on_screen查询去重、真实Hybrid/用户库、App/native、多平台与完整录制/隐私/权限均not-run。新增保留旧公共面的unused-import warning如实记录，未做warning-free验收；050/051/052另有既有block依赖future-incompat警告。043必需native仍blocked；042 editor工具未接CI。产品合并不等于在主checkout重跑Cargo或安装；039整轮仍未完成。

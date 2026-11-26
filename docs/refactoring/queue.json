@@ -7512,6 +7512,51 @@
           "evidence": "docs/refactoring/051-integration-2026-11-27.md"
         }
       },
+      "additional_slices": [
+        {
+          "spec": "specs/052-db-element-write",
+          "branch": "feature/refactor-052-db-element-write",
+          "worktree": ".claude/worktrees/feature+db-element-write",
+          "dependencies": ["051-db-timeline-read：同一C135数据库owner的时间线读取局部已先集成；本片仅处理元素写入，不重复迁移"],
+          "baseline": "ee38bf9b9c276eed0a284810be0cef4d41bcaa30",
+          "design_commit": "54721e5580b8b1442d3b72c27b750adb8ff0c95e",
+          "feature_head": "945d30378bc0c2ab9dcdfd128c136515569f5d50",
+          "product_blobs": {
+            "crates/screenpipe-db/src/db/frames.rs": "006cdf3f5a6c88dd3773835111329b5d6ffeffb7",
+            "crates/screenpipe-db/src/db/mod.rs": "d61e6eee1235992ccd59941d7052a62487065b0b",
+            "crates/screenpipe-db/src/db/element_write.rs": "40f6db974e6cb006d9a7ea49f7dcc878f9a882d9"
+          },
+          "scope": "仅将frames.rs的insert_ocr_elements/insert_accessibility_elements及db/mod.rs的Level0Row/flush_level0_bulk/AxRow/flush_ax_bulk原文归位到私有db/element_write.rs；保留pub(crate)关联函数路径、SQL/bind、OCR80/AX70分块、层级/父子/nullable/properties/on_screen、错误吞并与已写前缀、调用方事务及单writer。帧提交、延后generation、storage/validation、元素查询和所有caller不变；mod.rs只增加mod element_write声明。",
+          "implementation": "implemented",
+          "acceptance": {
+            "status": "passed",
+            "scope": "仅052元素写入局部：6项新增私有lib合同与既有OCR4、AX跨chunk1、on_screen4、deferred generation1共16项同名exact before/after全部通过；368固定文件、完整frames/element_write/mod全文、runner/profile hash及前后日志审计通过。不是C135整体验收、完整Hybrid、性能或权限链验收。",
+            "evidence": [
+              "specs/052-db-element-write/acceptance.md",
+              "specs/052-db-element-write/evidence/preflight-01.log",
+              "specs/052-db-element-write/evidence/before.log",
+              "specs/052-db-element-write/evidence/after.log",
+              "specs/052-db-element-write/evidence/manifest.json"
+            ],
+            "before_sha256": "a89ad8776fd9f3bbdf902c21c8542cdc2fd815964ba831677574a21a512a3967",
+            "after_sha256": "bd39c786cbee3e287debc3c2389c8ff2ee89673077d352996c15afc3f8f4fa0d",
+            "runner_sha256": "036e7d149d78544c1bce54e4a8f2fdfd010e23fede635259984a5fc718b39306",
+            "fixed_files": 368,
+            "not_run": "真实Hybrid/用户库、App/native、Windows/Linux、性能/RSS/积压、真实媒体/录制/服务/凭据、物理低盘/断电和完整PII/OS权限链均未运行；on_screen第五项查询去重测试未列入本片16项。保留block v0.1.6 future-incompatibility warning。"
+          },
+          "task_commits": [
+            "54721e5580b8b1442d3b72c27b750adb8ff0c95e",
+            "945d30378bc0c2ab9dcdfd128c136515569f5d50"
+          ],
+          "integration": {
+            "status": "integrated",
+            "commit": "67ecf5b8d0d8775f3a03086c96b904dc9bf85c2c",
+            "source_head": "945d30378bc0c2ab9dcdfd128c136515569f5d50",
+            "tree": "d763c624d0bcec763628ece016f443123a9d1afb",
+            "evidence": "docs/refactoring/052-integration-2026-11-27.md"
+          }
+        }
+      ],
       "implementation": "not-started",
       "behavior_clues": [],
       "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；051只将已验收的时间线读职责归位，C135其余帧写入/OCR/AX职责尚未完整调查。",
