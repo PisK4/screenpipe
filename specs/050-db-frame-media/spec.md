@@ -2,7 +2,7 @@
 
 **Feature Branch**: `feature/refactor-050-db-frame-media`
 **Created**: 2026-11-27
-**Status**: Implemented（局部验收 passed；尚未集成；C140/039 未关闭）
+**Status**: Implemented / Integrated（仅局部验收 passed；Master-2@fa5799a3a；C140/039 未关闭）
 **Input**: 在 039 整轮内继续实际交付 C140 的有界帧/媒体定位查询职责重构；保持调用者可观察行为，先用隔离合同测试验证旧实现，再迁移和验收。
 
 ## Baseline & Scope

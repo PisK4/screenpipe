@@ -7708,26 +7708,58 @@
       },
       "investigation": {
         "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "responsibilities": "本地局部复核确认帧/媒体位置与时间查询和文本搜索/计数是两个 job；本片只处理前者8方法，C140其余搜索、计数、payload与Hybrid职责尚未完整调查。",
+        "interface_callers_tests": "定点核对8个DatabaseManager方法、engine帧/元素路由及meeting_export、redact/capture等直接Rust caller；344个固定文件涵盖DB源码/测试、caller、依赖和049历史材料；8项新增内存SQLite合同加1项preview和3项export，before/after同名12项逐项exact通过，不代表完整候选验收。",
+        "evidence": [
+          "specs/050-db-frame-media/spec.md",
+          "specs/050-db-frame-media/plan.md",
+          "specs/050-db-frame-media/acceptance.md",
+          "docs/refactoring/050-integration-2026-11-27.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "refactor",
+        "reason": "帧媒体定位/时间的8个inherent方法组成有界职责组，原文归位私有db/frame_media.rs以改善Locality；公共Interface、SQL/read-pool及caller不变，不宣称Depth或性能提升。搜索/计数、三个OCR/AX payload方法和共享helper保留原处，局部决定不关闭完整调查。"
       },
       "slice": {
-        "spec": null,
-        "branch": null,
-        "worktree": null,
-        "dependencies": []
+        "spec": "specs/050-db-frame-media",
+        "branch": "feature/refactor-050-db-frame-media",
+        "worktree": ".claude/worktrees/feature+db-frame-media",
+        "dependencies": [],
+        "scope": "仅get_frame/get_frame_timestamp/get_frame_ids_in_range/get_frame_preview_candidates/get_video_chunk_path/get_video_chunk_time_range/get_frames_in_range_for_export/get_frames_near原文迁私有frame_media.rs；search.rs仅移出连续290行，mod.rs仅加声明。保留每入口的空snapshot/cloud过滤差异、预览搜索读池和其他普通读池、公开调用路径、schema/writer/存储与隐私合同。",
+        "implementation": "implemented",
+        "acceptance": {
+          "status": "passed",
+          "scope": "仅050帧媒体定位局部：8项新增真实内存SQLite合同、1项既有preview unit、3项既有export integration共12项同名exact before/after全部通过；生成器和344文件核验不代替真实数据库、Hybrid、App/native或C140整体验收。",
+          "evidence": [
+            "specs/050-db-frame-media/acceptance.md",
+            "specs/050-db-frame-media/evidence/before.log",
+            "specs/050-db-frame-media/evidence/after.log",
+            "specs/050-db-frame-media/evidence/manifest.json"
+          ],
+          "historical_attempts": "冻结前先完成12项独占preflight；生成器自检曾将test_db误认作测试而失败，提交文件计数曾包含本机pycache而失败，均记录于acceptance。manifest仅open(x)创建一次，runner/manifest/全部原日志冻结后未改写。"
+        },
+        "task_commits": [
+          "e420fcfedc3dedcfc2ac02c16256750503b29749",
+          "451d5230e577b18018d46fda67dc4fd366af375e"
+        ],
+        "integration": {
+          "status": "integrated",
+          "commit": "fa5799a3a6fe8bc90fcc9db076f6645ccbc7eb18",
+          "source_head": "451d5230e577b18018d46fda67dc4fd366af375e",
+          "tree": "140bdce2d852893221711ded858696c6c35f11da",
+          "evidence": "docs/refactoring/050-integration-2026-11-27.md"
+        }
       },
       "implementation": "not-started",
       "behavior_clues": [],
       "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "C140整候选验收未运行；050只覆盖8个帧媒体定位/时间方法的12项局部before/after。",
+          "完整搜索/计数、真实数据库/Hybrid、真实媒体、HTTP精确domain校验、App/native、多平台、故障/负载与完整隐私链均not-run。"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -7735,9 +7767,10 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "搜索/计数、OCR/AX payload与Hybrid/storage的完整职责调查和真实行为仍未验收；局部原文不变不是完整运行证据。",
+        "050仅以合成内存SQLite验证查询合同，不覆盖真实媒体、App/native、多平台、性能/负载或完整录制/隐私/持久化链；039整轮未完成。"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "继续C140剩余职责完整调查与独立验收；顶层implementation not-started、acceptance not-run、integration not-integrated保留，不重复实施已集成的050帧媒体定位slice。"
     },
     {
       "id": "C141",
