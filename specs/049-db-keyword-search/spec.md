@@ -2,7 +2,7 @@
 
 **Feature Branch**: `feature/refactor-049-db-keyword-search`
 **Created**: 2026-11-27
-**Status**: Draft
+**Status**: In progress（T001 迁移前基线通过；T002 待实施）
 **Input**: User description: "在 039 整轮中落地 C134 的有界局部职责重构：把帧级关键词搜索实现与 episode 测试移至私有 `db/keyword_search.rs`，保留 `elements.rs` 中元素查询；不改变公开方法、调用方或查询行为，先证明隔离 SQLite 同组测试可运行，再逐 Task 验收和提交。"
 
 ## Baseline & Scope
@@ -31,8 +31,9 @@
 
 ### Edge Cases
 
-- 零 limit、相同设备短时间内 metadata 变化及不同设备交错的 episode 测试断言保持不变。
-- FTS 无结果、OCR/accessibility 两类命中及搜索结果排序由原有集成测试断言；本轮不重写这些行为。
+- 相同设备短时间内 metadata 变化、episode 分页及不同设备交错由三项 episode 单元测试覆盖，断言保持不变。
+- OCR/accessibility 命中、metadata 命中、on-screen 约束与时间/相关性排序由十项既有集成测试覆盖。
+- 零 limit、FTS 无结果等未列入上述精确测试集合的输入，仅通过实现原文不变保护，不声称已运行其专门验收。
 - 元素查询的两个测试、helper 与实现留在原模块且逐字节不变。
 
 ## Requirements *(mandatory)*
@@ -65,17 +66,17 @@
 
 ### Measurable Outcomes
 
-- **SC-001**: 迁移前后相同的 3 项 episode 单元测试与 2 项关键词搜索集成测试按精确名称全部运行且通过，测试断言不变。
+- **SC-001**: 迁移前后相同的 3 项 episode 单元测试与两个关键词搜索集成测试文件中的全部 10 项测试，共 13 项按精确名称全部运行且通过，测试断言不变。
 - **SC-002**: 父模块中的两项元素查询方法、两项测试及其 fixture 保持基线字节；两个搜索方法的签名与可见性保持基线，所有固定 caller/依赖文件哈希无变化。
 - **SC-003**: 测试执行日志显示 offline/locked、临时数据根与网络禁用；未运行的 broader tests 清楚标为 not-run，不外推为完整候选验收。
 
 ## Acceptance Evidence
 
 - **证据记录**：本目录 `acceptance.md`。
-- **对应关系**：FR-001/002 → 父子移动合同与五项精确测试；FR-003/004 → 冻结 runner 与 caller/文件完整性断言；FR-005 → 隔离环境日志。
+- **对应关系**：FR-001/002 → 父子移动合同与 13 项精确测试；FR-003/004 → 冻结 runner 与 caller/文件完整性断言；FR-005 → 隔离环境日志。
 - **环境要求**：stable Rust 1.98、`--offline --locked`、既有 target/cache、临时 HOME/TMPDIR/`SCREENPIPE_DATA_DIR`、Seatbelt 禁网；仅证明合成 SQLite fixture。
 - **完成条件**：适用 before/after 检查通过并记录版本、命令和结果；失败、blocked、not-run 保留，不提升 C134 整体状态。
 
 ## Assumptions
 
-本地已确认元素查询与帧关键词搜索 helper 没有交叉引用；需要在冻结 runner 中复核。`DatabaseManager::new("sqlite::memory:", ...)` 的本地基线三个 episode 测试已通过，但它们不等价于生产数据库、Hybrid 后端或全套集成行为证明。
+本地已确认元素查询与帧关键词搜索 helper 没有交叉引用，冻结 runner 验证移动及保留的原文。三项 episode 单元测试只使用内存中的行数据；十项集成测试通过 `DatabaseManager::new("sqlite::memory:", ...)` 使用真实内存 SQLite 及现有 schema/migrations。上述结果不等价于生产数据库、Hybrid 后端或全套集成行为证明。
