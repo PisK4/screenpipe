@@ -6266,19 +6266,24 @@
         "feature_blob": "5a32fd064dc0c4287aa438d86faa585fea3f7158",
         "feature_additions": {
           "crates/screenpipe-core/src/agents/acp/runtime/event_projection.rs": "18d5b0b1a0c2edd870d30699e7f46a8a5f7c9006"
-        }
+        },
+        "reviewed_against": "e4570281f9de94abe515f36d7b48475a157d6cc4",
+        "reviewed_blob": "5a32fd064dc0c4287aa438d86faa585fea3f7158"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "候选完整职责仍待调查；045仅复核并迁移16个无状态JSON转换，状态、资源、权限等其余职责未据此关闭",
-        "interface_callers_tests": "045已核对父runtime调用、内部helper、内存事件sink与同组23测试；完整候选Interface与状态owner仍待调查",
+        "status": "reviewed",
+        "responsibilities": "完整调查配置/环境、catalog宿主CLI、进程树、terminal、MCP、鉴权权限、session/turn、observer、typed协议及退出恢复；045事件转换已集成；其余生命周期保持同owner，catalog启动/安装/登录seam另走新SDD",
+        "interface_callers_tests": "完整runtime生产/测试与mod/executor；App pi启动和四commands、main observer、provider投影、engine/CLI实际入口；extensions生产及schedule/steering合同；48 runtime+2 executor+4 schedule+3 steering=57项固定合成实跑通过，045另有23项",
         "evidence": [
-          "d19b37aae5b2bc7b41a630f6cc5bfcb3a3fbf563:specs/045-acp-event-projection/evidence/review.md"
+          "d19b37aae5b2bc7b41a630f6cc5bfcb3a3fbf563:specs/045-acp-event-projection/evidence/review.md",
+          "docs/refactoring/evidence/c119-acp-runtime-review.md",
+          "docs/refactoring/evidence/c119-local-checks.log",
+          "docs/refactoring/evidence/c119-run-checks.py"
         ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "045仅确定事件转换私有Module的Locality收益，无wrapper或公共Interface；完整候选的Depth、deletion test与其余职责代价尚未完成调查，不外推为整体refactor或keep"
+        "status": "refactor",
+        "reason": "045解决纯转换Locality；另有真实跨runtime/executor/App的catalog启动、安装和登录seam，拟以私有深Module隐藏schema与账户/PATH/installer知识并保留旧导出，不建wrapper。进程/terminal/权限/session/turn与退出共享状态及清理顺序，保持同owner；Depth/deletion test和保持代价见完整报告"
       },
       "slice": {
         "spec": "specs/045-acp-event-projection",
@@ -6298,17 +6303,27 @@
           ]
         },
         "integration": {
-          "status": "not-integrated",
-          "commit": null
+          "status": "integrated",
+          "commit": "d253008a0fd9a1093f73189294b41c08653c64ac",
+          "evidence": "docs/refactoring/045-integration-2026-11-26.md"
         }
       },
       "implementation": "not-started",
-      "behavior_clues": [],
-      "invariants": "045固定原文、调用点、既有测试与新增测试摘要；能力注册、发送和所有状态不迁移，依赖及11个worktree指针不变。完整候选的资源/权限/隐私合同仍待独立调查",
+      "behavior_clues": [
+        "C119-B1",
+        "C119-B2",
+        "C119-B3",
+        "C119-B4",
+        "C119-B5",
+        "C119-B6"
+      ],
+      "invariants": "公共导出/hidden argv/env/JSON/错误不变；单RuntimeState拥有回合、权限waiter、terminal/context/provider session。进程树与HTTP children清理顺序、scoped优先、unattended、profile隔离、secret scrub、installer限制逐字保持。045原文/调用/测试/依赖保真；新seam另走SDD，不夹带行为修复",
       "acceptance": {
         "status": "not-run",
         "evidence": [
-          "仅slice.acceptance为045局部passed：基线/改后同一23项各23/23、原文/依赖/指针核验通过；本候选整体未验收"
+          "仅slice.acceptance为045局部passed：基线/改后同一23项各23/23、原文/依赖/指针核验通过；本候选整体未验收",
+          "docs/refactoring/evidence/c119-acp-runtime-review.md：完整职责调查与57项离线合成通过；不是候选整体passed",
+          "docs/refactoring/evidence/c119-local-checks.log：stable1.98、临时HOME/Seatbelt禁网，57/57 exit0，源码/依赖/12个指针与两保护日志不变"
         ]
       },
       "task_commits": [
@@ -6326,11 +6341,11 @@
         "commit": null
       },
       "risks": [
-        "045局部完成不等于C119完整调查/实施/验收；候选顶层pending/not-started/not-run保留",
-        "真实ACP/模型、终端生命周期、鉴权凭据、OS权限、App实机、pin1.94和性能基准均未执行；实际stable1.98结果不替代这些验证",
-        "045尚未合入Master-2；历史current.baseline/blob不改写，feature_*单独记录未集成代码；不push/install/delete worktree"
+        "C119已完整reviewed，但catalog宿主seam尚未实施；045局部集成和57项窄测不替代完整候选实施/验收，顶层not-started/not-run保留",
+        "真实ACP/模型/凭据/Keychain、完整terminal/故障/资源/PII链、OS权限、App native、Windows/Linux、pin1.94与负载性能未执行；PATH查询可启动login shell，未运行该副作用测试",
+        "045已于d253008a0fd9a1093f73189294b41c08653c64ac合入Master-2；历史current.baseline/blob及feature_*来源保留，reviewed_against/blob明确本次现行源码；不push/install/delete worktree"
       ],
-      "next": "045已独立提交且局部验收通过，保持未集成；后续先完整调查C119其余Interface/caller/测试与状态owner，再决定新的有界切片。不重跑已闭合的045；集成需遵守该切片当前不合并的限制"
+      "next": "045复验已集成、完整职责调查及57/57合成已落账；先集成独立docs登记，再从最新Master-2建立catalog启动/安装/登录私有Module的有界SDD，保留其他生命周期owner与C119-B1..6；新编号创建时重核，候选整体仍未验收"
     },
     {
       "id": "C120",
