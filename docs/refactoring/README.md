@@ -3,6 +3,8 @@
 
 # 全仓职责重构总控
 
+**最新复核（2026-11-27）**：C141 `semantic.rs` 完整职责复核为 reviewed + keep；其13个 `DatabaseManager` 方法与私有 helper 继续留在数据库 owner。`semantic_storage_test` 13项和 parsed-sync index 1项禁网临时/内存SQLite测试通过，仅为窄合成复核，不是候选 acceptance passed。[报告](./evidence/c141-semantic-storage-review.md)登记B1重复Kind映射、B2 actor查询读连接保护差异，未修复。C141顶层仍not-started/not-run/not-integrated。
+
 **最新实施（2026-11-27）**：C140 的8个帧/媒体位置与时间查询方法已原文归位到私有 `db/frame_media.rs`；T001=`e420fcfed`、T002=`451d5230e`，同组12项隔离exact before/after通过，以 `fa5799a3a` no-ff合入Master-2。双父、14条路径、完整tree与feature/merge-tree一致，合并后冻结verify及两份日志审计通过，其他会话9份WIP字节/status不变。[集成记录](050-integration-2026-11-27.md)。只改善Locality；C140完整调查仍pending，顶层仍not-started/not-run/not-integrated，039整轮未完成。
 
 **较早实施（2026-11-27）**：C134 的帧级关键词搜索局部已迁入私有 `db/keyword_search.rs`，T001=`8b08edd82`、runner补入/文档勘误=`a11a83582`、T002=`b11f3de76`，迁移前后同组13项隔离测试通过，以 `364ba6db5` no-ff 合入Master-2；集成 tree 与 feature 及固定 runner 一致。[集成验收](049-integration-2026-11-27.md)记录20条路径、after verify 与未运行边界。C134 顶层仍not-started/not-run/not-integrated；元素查询、SQLite/Hybrid、broader storage、真实数据库、性能与039整轮仍未验收。
@@ -13,7 +15,7 @@
 
 **历史交接入口（2026-11-26）**：[重构与既有 SDD 实施交接](HANDOFF.md)。以下“047未实施”是交接时点快照，已由上方实际实施/集成事实推进；不要重复迁移或改历史证据。
 
-最近核对：2026-11-27，050 产品集成 `fa5799a3a6fe8bc90fcc9db076f6645ccbc7eb18`。**整轮进行中；240个是候选，不是待拆文件。当前205 pending / 0 investigating / 35 reviewed；202 undecided / 28 keep / 10 refactor（C134、C140仅确定已交付局部，完整调查仍pending）。整候选passed且integrated仍为R15、R16、C210、C214四项。045/046、047、048、049、050分别是C119、C122、C115、C134、C140的局部交付，不提升对应候选顶层状态；043必需native验收仍blocked。**
+最近核对：2026-11-27，050 产品集成 `fa5799a3a6fe8bc90fcc9db076f6645ccbc7eb18`，C141已reviewed+keep。**整轮进行中；240个是候选，不是待拆文件。当前204 pending / 0 investigating / 36 reviewed；201 undecided / 29 keep / 10 refactor（C134、C140仅确定已交付局部，C141为完整职责复核keep）。整候选passed且integrated仍为R15、R16、C210、C214四项。045/046、047、048、049、050分别是C119、C122、C115、C134、C140的局部交付，不提升对应候选顶层状态；043必需native验收仍blocked。**
 
 首批主分支合并：`09be497d2cb41beea665017f0088b677ca5da096`。完整Git tree与已验收集成提交`d0adf7f9f5c3943da646839293c6db0cb6fe3f74`一致，合并后Master-2 clean。[实际集成验收](./integration-2026-11-26.md)记录139项App、118项MCP、22项editor、两宿主type/build及固定研究复验。运行位置是独立集成worktree，**不是主checkout运行验收**；主checkout的file:依赖副本未刷新，未来运行前需按需刷新，用户App没有因合并而安装更新。
 
@@ -106,6 +108,8 @@
 
 - [C123 Agent worktree职责复核](evidence/c123-agent-worktree-review.md)：reviewed+keep；保留Git/owner/恢复深Module，否掉仅为文件移动的发现组拆分；22/22禁网temp Git fixture通过，候选整体验收仍not-run。047局部集成不提升C122整体。
 
+- [C141 semantic 存储职责复核](./evidence/c141-semantic-storage-review.md)：reviewed+keep；13个DatabaseManager方法与跨engine caller共享数据库持久化、actor更正及清理owner，deletion test不支持拆Module。13项semantic_storage及1项parsed-sync index窄合成测试禁网通过，但候选acceptance仍not-run。B1 Kind映射重复、B2 actor读连接保护/timeout覆盖差异只登记未修；真实DB/Hybrid/native/多平台/性能/完整隐私链未验收。
+
 ## 当前基线漂移证据
 
 - [050 C140帧媒体定位局部](./050-integration-2026-11-27.md)：8方法原文迁入私有 `db/frame_media.rs`，搜索/计数与OCR/AX payload三方法仍在原处。before/after同名12项exact通过，`fa5799a3a6fe8bc90fcc9db076f6645ccbc7eb18` no-ff集成；保留读池和每入口空snapshot/cloud规则，完整C140及真实数据库/Hybrid/native仍未验收。
@@ -126,9 +130,9 @@
 ### 下一步（压缩后直接从这里恢复）
 
 1. 039研究、040、041、042已在`Master-2@09be497d2`本地集成；首批实际检查见集成记录。不push/install/delete worktree。继续未来UI变化时重跑042工具；不要把合并当用户App已更新。
-2. 045/046、047、048、049、050产品均已本地no-ff集成，见活动表；不重建这些规格、不重复迁移。C123已reviewed+keep并核对22项窄测。继续按当前queue调查205个pending候选；C115仅HTTP局部、C134仅帧搜索局部、C140仅8个帧媒体定位方法已交付，三个完整调查仍pending。C119/C122已reviewed，但局部passed不代替候选整体验收；真实行为线索另片承接，不夹带修复。历史[HANDOFF](HANDOFF.md)按其日期/SHA理解，不能用旧的“047未实施”覆盖现在事实。
+2. 045/046、047、048、049、050产品均已本地no-ff集成，见活动表；不重建这些规格、不重复迁移。C123已reviewed+keep并核对22项窄测。继续按当前queue调查204个pending候选；C115仅HTTP局部、C134仅帧搜索局部、C140仅8个帧媒体定位方法已交付，三个完整调查仍pending。C119/C122已reviewed，但局部passed不代替候选整体验收；真实行为线索另片承接，不夹带修复。历史[HANDOFF](HANDOFF.md)按其日期/SHA理解，不能用旧的“047未实施”覆盖现在事实。
 3. R01已reviewed+keep，保留运行/恢复深owner；[证据](./evidence/r01-pipes-review.md)说明纯规则seam和未执行项。C125详情见活动表与043 acceptance，保留T002原生验收blocked；不把writer结构移动说成slice passed。2026-11-26只读复核默认及官方4226端口均仍`Base directories (none)`（[首次统计/集合](./evidence/sccache-readonly-2026-11-26.log)、[显式官方端口](./evidence/sccache-official-port-2026-11-26.log)）。saved集合缺两个新增worktree是wrapper未来需处理的配置漂移，不等于cache健康已恢复；本轮未触发原生重试、daemon启停或配置改写，043仍blocked。
 4. 每个新切片从当时最新本地Master-2独立worktree开始；逐Task立即本地提交；总控状态单独提交，在授权内通过有界验收后本地no-ff集成。
 5. 四项DB与补齐证据后的R17/C094仍是reviewed+keep、acceptance not-run；不要把静态结构结论当功能passed。
 
-遗漏与剩余风险：240项中实际205 pending/0 investigating/35 reviewed；202 undecided/28 keep/10 refactor。candidate维度4项通过且已集成（R15/R16/C210/C214），不是4个生产重构切片——C210/C214共用044；其余236项未标整候选集成，keep不代表运行验收。C122已reviewed+refactor，047配置owner已实施、局部验收并集成，66项只属窄合成，不提升candidate acceptance，整候选仍not-run/not-integrated。045与046均局部passed并集成，C119完整调查另有57项窄测；046前后同组80/80不新增candidate级passed，候选整体仍not-run。048的31项前后回归只验收C115 HTTP局部，049的13项只验收C134帧搜索局部，050的12项只验收C140帧媒体定位局部；其余职责与顶层状态不关闭。新增保留旧公共面的unused-import warning如实记录，未做warning-free验收；050另有既有block依赖future-incompat警告。043必需native仍blocked；042 editor工具未接CI。产品合并不等于在主checkout重跑Cargo或安装；050合并后只做冻结verify与日志审计，039整轮仍未完成。
+遗漏与剩余风险：240项中实际204 pending/0 investigating/36 reviewed；201 undecided/29 keep/10 refactor。candidate维度4项通过且已集成（R15/R16/C210/C214），不是4个生产重构切片——C210/C214共用044；其余236项未标整候选集成，keep不代表运行验收。C122已reviewed+refactor，047配置owner已实施、局部验收并集成，66项只属窄合成，不提升candidate acceptance，整候选仍not-run/not-integrated。045与046均局部passed并集成，C119完整调查另有57项窄测；046前后同组80/80不新增candidate级passed，候选整体仍not-run。048的31项前后回归只验收C115 HTTP局部，049的13项只验收C134帧搜索局部，050的12项只验收C140帧媒体定位局部；其余职责与顶层状态不关闭。新增保留旧公共面的unused-import warning如实记录，未做warning-free验收；050另有既有block依赖future-incompat警告。043必需native仍blocked；042 editor工具未接CI。产品合并不等于在主checkout重跑Cargo或安装；050合并后只做冻结verify与日志审计，039整轮仍未完成。
