@@ -10444,27 +10444,86 @@
         "drift": "unchanged"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "待当前源码与状态 owner 核对 114 已定位 Multi-instance 路由块（623–746，124 行，list_instances/connect_instance/disconnect_instance_route）为单一职责并迁入私有 connections_api/instances.rs；父 5880→5759 行，子 129 行。R10 其余通用连接 CRUD、代理、浏览器、日历、OAuth callback、WhatsApp 与 tests 仍待完整调查。",
+        "interface_callers_tests": "待调查；blob 相同不替代职责复核 114 定点核对三个 handler 在父 router 的两条注册（/:id/instances 与 /:id/instances/:instance）以及 ConnectionsState/ConnectRequest/oauth_store 经 use super::* 的可见性，冻结 1555 固定/1583 保护文件；迁移前后 connections_api:: 四个测试模块 99 项全名不变且全部通过。完整候选仍未核完。",
+        "evidence": [
+          "specs/114-connections-instances/spec.md",
+          "specs/114-connections-instances/plan.md",
+          "specs/114-connections-instances/tasks.md",
+          "specs/114-connections-instances/quickstart.md",
+          "specs/114-connections-instances/checklists/requirements.md",
+          "specs/114-connections-instances/evidence/investigation.md",
+          "specs/114-connections-instances/evidence/acceptance.md",
+          "docs/refactoring/114-integration-2026-11-27.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "refactor",
+        "reason": "Multi-instance 路由是单一职责：把 OAuth 实例与 ConnectionManager 实例合并成安全响应，并转发命名实例 CRUD；迁入私有 instances Module 提升 Locality，不新增抽象、不缩公共 Interface、不宣称 Depth 提升，父 router 与其余分区留在原 Module。114 已交付该局部；R10 其余通用连接 CRUD、代理、浏览器、日历、OAuth callback、WhatsApp 与 tests 仍未调查，不能由本 slice 关闭。"
       },
       "slice": {
-        "spec": null,
-        "branch": null,
-        "worktree": null,
-        "dependencies": []
+        "spec": "specs/114-connections-instances",
+        "branch": "feature/refactor-114-connections-instances",
+        "worktree": ".claude/worktrees/feature+connections-instances（集成后已移除，分支保留）",
+        "dependencies": [
+          "R10 首个局部切片：Multi-instance 路由与通用连接 CRUD 相邻，本片只迁命名实例列举/保存/断开，不触碰其余分区"
+        ],
+        "baseline": "08a20825f62a814552900f9b5b45226ca8bf95cf",
+        "design_commit": "f8b39bcc3b29b46acd6c050ad62eda3645f27f3a",
+        "feature_head": "d90cef56c3331d07a93df2dc9c67b51b921cbc4d",
+        "product_blobs": {
+          "crates/screenpipe-engine/src/connections_api.rs": "afc6edad51fa9518fad3f102c0934b1672291864",
+          "crates/screenpipe-engine/src/connections_api/instances.rs": "02f1237fc024db01862d3c283ffd97d12aa61a25"
+        },
+        "scope": "仅将 connections_api.rs 的 Multi-instance 路由——分区注释（623–625）、list_instances（626–707）、connect_instance（709–724）、disconnect_instance_route（727–745）与尾空行（746）共 124 行原文迁入新建私有 connections_api/instances.rs；父文件删块，仅加 mod instances; 与 use instances::{connect_instance, disconnect_instance_route, list_instances}; 共 3 行，5880→5759 行；三个 handler 改 pub(super) async fn，零路径改写；子 129 行；router 注册顺序、OAuth/普通实例合并顺序、响应 JSON 与错误文案不变；通用连接 CRUD、代理、浏览器、日历、OAuth callback、WhatsApp 与 tests 留在父级。",
+        "implementation": "implemented",
+        "acceptance": {
+          "status": "passed",
+          "scope": "仅114 连接命名实例路由局部：preflight-01/before/after 同 lib 二进制 99 项声明（全部常规、0 ignored），三轮均 99 passed / 0 failed / 0 ignored，全名不变；verify 断言父/子全文与 manifest 逐字节相等、1555 个固定文件与 1583 个保护文件无漂移；父路径 git diff --check BASE exit 0，未跟踪子文件 --no-index --check 无输出，status -uall 仅父/子与 after.log。connection_reads_deduplicate_hybrid_named_instances 经 router 直接覆盖本块 OAuth/普通实例合并与命名实例读；不是 R10 整体验收，未覆盖真实 connections 实例 HTTP、OAuth/连接管理器/SecretStore 或其余分区。",
+          "evidence": [
+            "specs/114-connections-instances/evidence/acceptance.md",
+            "specs/114-connections-instances/evidence/preflight-01.log",
+            "specs/114-connections-instances/evidence/before.log",
+            "specs/114-connections-instances/evidence/after.log",
+            "specs/114-connections-instances/evidence/manifest.json",
+            "docs/refactoring/114-integration-2026-11-27.md"
+          ],
+          "runner_sha256": "71cbeed9e59f3268a6f3fa6b329145da6f64cbc3718b0b134b7e5c88fa080050",
+          "before_sha256": "a6ec561f3b3725c7e81ed7a3810e70cbb9632994c99bca6fbf471a83f2be7f92",
+          "after_sha256": "a4621bc51309d92ebb2e102d0b1523a04cf176f12f621f9cd06606b6703fffb1",
+          "preflight_sha256": "8efa9717fb0939bb8bd0d199c36dbeaed6d759f1255de399906a557b7afc52f4",
+          "manifest_sha256": "581353c25de946a833b5957e34945b1aa8ef755a4c0fbc6c50e3279d665cbbcb",
+          "fixed_files": 1555,
+          "protected_files": 1583,
+          "historical_attempts": "selfcheck 首轮因 // Multi-instance routes 子串同时匹配分区注释与 router 注释而失败，改为带换行精确匹配后通过；rehearse 首次 filter 误用 connections_api::tests 只跑 86 项，改为 connections_api:: 覆盖四个测试模块共 99 项；随后 8 项 loopback mock 在 Seatbelt 下 bind 被拒，放行本地 bind/inbound 与 localhost:* outbound 后通过。均在 freeze 之前；冻结后无勘误。",
+          "not_run": "真实 GET/PUT/DELETE /connections/:id/instances HTTP、真实 OAuth/连接管理器/SecretStore、App/native、Windows/Linux 与打包安装未运行。"
+        },
+        "task_commits": [
+          "f8b39bcc3b29b46acd6c050ad62eda3645f27f3a",
+          "d90cef56c3331d07a93df2dc9c67b51b921cbc4d"
+        ],
+        "integration": {
+          "status": "integrated",
+          "commit": "61124eb0512192c4c653cafdbdf1be1611f1185a",
+          "source_head": "d90cef56c3331d07a93df2dc9c67b51b921cbc4d",
+          "tree": "77e5bbb07e99a91b58251be12cde77979a6dcc7c",
+          "evidence": "docs/refactoring/114-integration-2026-11-27.md"
+        }
       },
       "implementation": "not-started",
-      "behavior_clues": [],
+      "behavior_clues": [
+        "R10-B1：list_instances 先把 OAuth 已连接实例列出，再按实例名与 ConnectionManager 实例合并 connected/enabled/credentials；顺序与合并键是响应合同，父子逐字节与 connection_reads_deduplicate_hybrid_named_instances 覆盖。",
+        "R10-B2：多实例路由必须在 /:id 之前注册以免路径冲突；register 顺序与 ConnectRequest 的 path 参数是外部合同，迁移后 router 注册行逐字节不变。",
+        "R10-B3：connections_api 的测试分布在四个 #[cfg(test)] mod（tests 86、calendar_error_response_tests 6、gcal_merge_tests 4、mcp_oauth_connector_tests 3）；测试 filter 必须用 connections_api:: 才覆盖全部 99 项，只写 connections_api::tests 会漏 13 项。",
+        "R10-B4：99 项中 8 项使用 wiremock/本地 ICS feed 的 loopback mock；隔离环境需放行本地 bind/inbound 与 localhost:* outbound，外网仍应拒绝，测试为合成内容。"
+      ],
       "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "114 仅记录命名实例路由局部 99 项 before/after 证据；R10 整候选仍未验收。"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -10472,9 +10531,10 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "R10 已 reviewed+refactor 但只交付 114 命名实例路由局部；其余约 5600 行（通用连接 CRUD、代理、浏览器、日历、OAuth callback、WhatsApp 与 tests）未调查，顶层验收与集成仍 not-run/not-integrated。",
+        "114 的 8 项 loopback mock 测试为合成内容；真实 /connections 实例 HTTP、OAuth/连接管理器/SecretStore、App/native 与多平台未运行，局部 passed 不代表候选整体交付。"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "R10 维持 reviewed+refactor 并已交付第一个局部 slice（114 命名实例路由）；connections_api.rs 余下约 5600 行通用连接 CRUD、代理、浏览器、日历、OAuth callback、WhatsApp 与 tests 仍待完整调查。顶层 implementation/acceptance/integration 不提升，不关闭 R10 或 039。"
     },
     {
       "id": "C156",
