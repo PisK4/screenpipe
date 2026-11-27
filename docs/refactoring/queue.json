@@ -11152,7 +11152,7 @@
         "dependencies": [],
         "scope": "implemented：仅把 crates/screenpipe-engine/src/routes/health.rs 的 vision_persistence_stalled + 3 项 persistence_startup_regression（100-153 行）与 VisionStallCause/VisionReason 分类簇（171-445 行）及 22 项测试（3+7+12）原文迁入新建私有 routes/health/vision.rs；父文件删除生产块与两个测试模块，新增 mod vision; 与私有 use，import 去掉 AtomicU8；两处静态槽写入改为 set_vision_stall_cause(None/Some(cause))。接口仅 3 个 pub(super)（vision_persistence_stalled、current_vision_stall_cause、新增 set_vision_stall_cause），既有 5 个 pub(crate) 不变，零新增顶层 pub；watchdog、routes/vision.rs、音频/缓存/响应/handler、依赖/caller/TS 绑定未改。",
         "baseline": "e697cd4b2c82504ccc96da8140691dae69318646",
-        "design_commit": "2c54dd22ccc2f1ee8890171513f0faf34eec5d32",
+        "design_commit": "eddb0b2774be434a598d7138f64918df9d0e763b",
         "feature_head": "067ae13270b510a933e206e467642e02718d0ac0",
         "product_blobs": {
           "crates/screenpipe-engine/src/routes/health.rs": "bc3fb260931be23a9c8d5d8ba079217cb302bd7e",
@@ -11211,7 +11211,8 @@
       "risks": [
         "真实 engine/App、真实 /health HTTP、真实采集/权限/显示/休眠/数据库与 Windows/Linux 未运行；22 项迁移测试是纯参数化/静态槽测试。",
         "冻结后曾发现三处 runner 缺陷并保留旧冻结物/失败日志；重冻名单未变，日志链须按 074 记录读取。",
-        "C175 顶层未提升；health.rs 剩余缓存、音频分类、响应结构与 handler 仍未验收。"
+        "C175 顶层未提升；health.rs 剩余缓存、音频分类、响应结构与 handler 仍未验收。",
+        "set_vision_stall_cause 与共享槽及 22 项测试当前同处 routes/health/vision.rs；若后续再迁测试，需重新评估同模块访问假设，不能静默拆分。"
       ],
       "next": "074 局部已由 2fa1cb1cf51a5f660cd8fb5704b132c5830e6795 集成，worktree 已移除、分支保留。C175 顶层仍 not-started/not-run/not-integrated；剩余缓存/single-flight、音频分类、响应结构与 handler 需另行决定取材，真实 /health HTTP 与 App/native 未覆盖，本局部不关闭完整候选。"
     },
