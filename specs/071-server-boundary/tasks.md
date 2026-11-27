@@ -9,7 +9,7 @@
 
 ## Phase 2: 原文归位
 
-- [ ] T002 [US1] 按 `evidence/manifest.json` 的 `expected_parent`/`expected_child` 机械写出 `apps/screenpipe-app-tauri/src-tauri/src/server.rs` 与新增 `apps/screenpipe-app-tauri/src-tauri/src/server/boundary.rs`；仅 `with_control_server_boundary` 为 `pub(super)`，零新增 `pub`。执行 `verify`、`after`（`server::tests` 8 + `server::boundary::tests` 11，0 failed/0 ignored）、`audit-log`、`bun run bindings:check`、`git diff --check` 与 `git status --porcelain`；全部成功后勾选本 Task 并立即独立本地 commit。
+- [X] T002 [US1] 按 `evidence/manifest.json` 的 `expected_parent`/`expected_child` 机械写出 `apps/screenpipe-app-tauri/src-tauri/src/server.rs` 与新增 `apps/screenpipe-app-tauri/src-tauri/src/server/boundary.rs`；仅 `with_control_server_boundary` 为 `pub(super)`，零新增 `pub`。执行 `verify`、`after`（`server::tests` 8 + `server::boundary::tests` 11，0 failed/0 ignored）、`audit-log`、`bun run bindings:check`、`git diff --check` 与 `git status --porcelain`；全部成功后勾选本 Task 并立即独立本地 commit。
 
 ## 依赖与停止条件
 
