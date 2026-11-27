@@ -8127,13 +8127,16 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "f362eaf137268f56f24fcf64e91e4e3109a46f5a",
-        "drift": "unchanged"
+        "drift": "modified",
+        "reviewed_blob": "006cdf3f5a6c88dd3773835111329b5d6ffeffb7",
+        "reviewed_against": "d817a1a13fac5407206182446ad7fbaac73afc3d"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "051时间线读侧与052 OCR/AX元素写入两个有界局部已实施、局部验收并集成；C135剩余帧写入、批量与rename等完整职责及状态owner仍待独立核对，不由两个局部推定完整调查完成。",
-        "interface_callers_tests": "051固定353个文件、6新增合同与12既有测试同名18项before/after通过；052固定368个文件、6新增合同与10既有测试同名16项before/after通过。两组仅证明各自局部，不累加为完整C135覆盖；剩余帧写入、批量、rename及完整caller图仍待调查。",
+        "status": "reviewed",
+        "responsibilities": "051时间线读侧与052 OCR/AX元素写入两个有界局部已实施、局部验收并集成；剩余14个方法经完整复核分为四组：video chunk 登记（insert_video_chunk/with_fps）、单帧写入（insert_frame/insert_hd_index_frame/insert_snapshot_frame/with_ocr）、批量写入（insert_frames_with_ocr_batch/insert_multi_frames_with_ocr_batch）、迟到OCR与改名（insert_ocr_text/update_frame_text_source/get_next_frame_offset/create_video_with_frames/update_frame_name/update_video_chunk_frames_names）。真正持有INSERT SQL与批量顺序的是crate/write_queue.rs，frames.rs只承担hybrid full_text合成与延后元素generation两项实现知识。",
+        "interface_callers_tests": "14个方法、703行全文核对。生产caller按方法计：insert_video_chunk 4（routes/content:554、routes/frames:2472、routes/streaming:1394、nas fixture:21）、insert_video_chunk_with_fps 3（storage/read_schema:323、hd_recorder:505、snapshot_compaction:737）、insert_frame 3（routes/content:428、routes/frames:2479、nas fixture:25）、insert_hd_index_frame 1（hd_recorder:667）、insert_snapshot_frame 9（routes/frames 2、retention 3、db/maintenance 1、semantic_worker 2）、insert_snapshot_frame_with_ocr 9（paired_capture:750、db/accessibility:590、src-tauri e2e/seeds 7）、insert_ocr_text 2（routes/content:441、routes/frames:1982）、insert_multi_frames_with_ocr_batch 1（routes/streaming:1413）。get_next_frame_offset仅frame_offset_sync_test使用；insert_frames_with_ocr_batch无生产调用但有12项测试；update_frame_text_source、create_video_with_frames、update_frame_name、update_video_chunk_frames_names全仓零引用。测试侧合计约150处调用、19个文件。静态计数，未运行Cargo。",
         "evidence": [
+          "docs/refactoring/evidence/c135-remaining-frames-write-review.md",
           "specs/051-db-timeline-read/spec.md",
           "specs/051-db-timeline-read/plan.md",
           "specs/051-db-timeline-read/tasks.md",
@@ -8148,8 +8151,8 @@
         ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "完整C135 Interface/Depth/Locality/deletion test仍未完成判断；051时间线读取与052元素写入分别证实局部Implementation适合原文归入私有Module，只改善Locality，不代表完整候选结论。"
+        "status": "refactor",
+        "reason": "完整C135 Interface/Depth/Locality/deletion test已复核完毕。051时间线读取与052元素写入两个局部已原文归位私有Module并集成。剩余14个方法之间不存在共享私有helper，唯一交叉调用是insert_video_chunk→with_fps、insert_snapshot_frame→with_ocr两个纯转调及insert_multi_frames_with_ocr_batch→Self::insert_ocr_elements（后者已在052迁出）；再切一层文件只会得到装WriteOp转调与单条SQL事务的浅Module，Interface≈Implementation，导航成本上升而Locality不增，因为写入知识（SQL、批量顺序、generation）在write_queue.rs。deletion test支持保留方法本身（删除会让5个crate的caller各自重写最新chunk查找、offset计算、hybrid full_text合成、延后generation与迟到OCR重试），但不支持再拆文件。故剩余部分判keep；不删除4个零引用方法与仅测试使用的get_next_frame_offset，删公共方法属Interface变更需独立决策。"
       },
       "slice": {
         "spec": "specs/051-db-timeline-read",
@@ -8232,13 +8235,19 @@
         }
       ],
       "implementation": "not-started",
-      "behavior_clues": [],
-      "invariants": "保持现有公共 Interface、旧导入、错误/恢复/资源/权限/隐私合同；051时间线读取与052 OCR/AX元素写入仅归位局部Implementation，帧提交、writer/事务、延后generation及caller合同不变；剩余帧写入、批量与rename等完整职责仍待独立调查。",
+      "behavior_clues": [
+        "C135-B12：insert_frame 在 offset_index=None 时于事务外读该设备最新 video_chunk 与 MAX(offset_index)+1，doc 明确要求同一采集周期的多个窗口共享 offset_index；caller 各自调用会得到递增 offset，属设计而非缺陷。",
+        "C135-B13：frames.rs:144-145 连续两个 #[allow(clippy::too_many_arguments)]，:183-192 在属性两侧各有一段 doc comment；无功能影响，未在本次修改以免与052已核全文冲突。",
+        "C135-B14：insert_snapshot_frame_with_ocr 的 expected_generation 为 self.storage.as_ref().map(|_| 1)，用是否存在 storage 判断而非读取真实 generation；deferred 元素写入依赖该值，改为真实 generation 属行为变更需单独验证。",
+        "C135-B15：insert_frames_with_ocr_batch 已无生产调用（streaming 路由走 insert_multi_frames_with_ocr_batch），仍有12项测试作为批量写合同保留；update_frame_text_source 零引用但会 bump storage_metadata.revision，将来启用需验证 revision 语义。",
+        "C135-B16：insert_multi_frames_with_ocr_batch 在 windows 为空时仍插入裸帧（时间线可见性），且在同一事务内调用052迁出的 Self::insert_ocr_elements；搬动任一方都会破坏该事务边界，是keep的又一依据。"
+      ],
+      "invariants": "保持现有公共 Interface、旧导入、错误/恢复/资源/权限/隐私合同；051时间线读取与052 OCR/AX元素写入仅归位局部Implementation，帧提交、writer/事务、延后generation及caller合同不变；剩余帧写入、批量与rename职责经复核判keep，不再拆分文件，也不删除零引用方法。",
       "acceptance": {
         "status": "not-run",
         "evidence": [
           "C135整候选验收未运行；051只覆盖时间线读取职责的18项局部before/after，052只覆盖OCR/AX元素写入的16项局部before/after，不累加为整候选覆盖。",
-          "timeline_performance_test、memory_pressure_test、052未选的第五项on_screen查询去重、真实Hybrid/用户数据库、App/native、多平台、完整录制/隐私/权限链均not-run。"
+          "剩余帧写入职责的复核为静态源码/caller/测试阅读，未运行任何Cargo或测试；timeline_performance_test、memory_pressure_test、052未选的第五项on_screen查询去重、真实Hybrid/用户数据库、App/native、多平台、完整录制/隐私/权限链均not-run。"
         ]
       },
       "task_commits": [],
@@ -8247,10 +8256,11 @@
         "commit": null
       },
       "risks": [
-        "C135剩余帧写入、批量与rename等完整职责仍待调查及验收；051与052局部slice已集成不代表候选整体验收。",
-        "051只用隔离合成SQLite及一项临时Parquet preview，052只用隔离合成SQLite及一个临时generation fixture；性能/负载、真实Hybrid、App/native、多平台和完整持久化/隐私链均not-run。"
+        "C135剩余帧写入、批量与rename职责已复核并判keep，但仍无运行验收；051与052局部slice已集成不代表候选整体验收。",
+        "051只用隔离合成SQLite及一项临时Parquet preview，052只用隔离合成SQLite及一个临时generation fixture；性能/负载、真实Hybrid、App/native、多平台和完整持久化/隐私链均not-run。",
+        "四个零引用方法（update_frame_text_source、create_video_with_frames、update_frame_name、update_video_chunk_frames_names）与仅测试使用的get_next_frame_offset保留未删；若后续确认死代码，删除公共方法需独立决策与验收。"
       ],
-      "next": "继续C135剩余帧写入、批量与rename职责的独立调查与有界产品验收；保留顶层implementation not-started、acceptance not-run、integration not-integrated，不重复实施已集成的051时间线读取和052 OCR/AX元素写入slice。"
+      "next": "C135维持reviewed+refactor并判剩余职责keep，不再新建切片；若后续处理B12-B16或删除零引用方法，应单独建立行为规格与验收，不能从静态复核推断候选passed。"
     },
     {
       "id": "C136",
