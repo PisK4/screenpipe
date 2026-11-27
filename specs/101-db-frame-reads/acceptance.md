@@ -13,4 +13,8 @@
 
 ## T002（机械迁移后）
 
-- 待 T002 填写：父/子 blob 与 SHA、after/verify 结果、未覆盖范围。
+- 父 `crates/screenpipe-db/src/db/search.rs`：230 行，blob `30156a5697392f0aa4ab940316b85406a19fb747`，SHA256 `f9899c7e25e92e736a6fc043d9996df01f303ed70f2e6b4479ba57cce0e69951`；新增 `mod frame_reads;`，删除四个读方法；父文件只剩四个公开检索入口与子模块声明。
+- 子 `crates/screenpipe-db/src/db/search/frame_reads.rs`：105 行，blob `02f9de25203285cac33e2225d652d37f87875d94`，SHA256 `4913fa3007300d14963246e5a30416d47bb4d47f49cae173eeed812bf4225605`；`use super::*` + `impl DatabaseManager` 包裹，四个方法保持 `pub`。
+- `after`：`evidence/after.log` SHA256 `7637028c5c6677938f3c22e79795df2ac56459d03d936375d070b1b88f8f077a`，42 passed / 0 failed / 0 ignored，与 before 名单一致。
+- `verify`：父子全文逐字节等于 manifest、runner 与 1543 fixed/1412 protected 哈希未变、42 项名单与声明一致、`git diff --check` 与未跟踪子文件 `--no-index --check` 无空白错误；除两产品路径外无产品改动。
+- 未覆盖范围：`db.rs` 42 项不直接调用这四个方法；未运行 engine frames 路由 lib 单测、`memory_pressure_test` ignored 压力测试、全量 `screenpipe-db` 测试、App/engine、真实录制或凭据。本片以编译、父子逐字节与同文件回归证明不破坏，不宣称行为级覆盖；C140 顶层四维状态不因本片提升。
