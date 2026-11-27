@@ -80,6 +80,9 @@ use browser_pairing::{browser_pair_approve, browser_pair_pending, browser_pair_s
 #[cfg(test)]
 use browser_pairing::browser_pair_client_allowed;
 
+mod browser_bridge;
+use browser_bridge::{browser_cookies, browser_eval, browser_status, browser_ws};
+
 pub type SharedConnectionManager = Arc<Mutex<ConnectionManager>>;
 pub type SharedWhatsAppGateway = Arc<Mutex<WhatsAppGateway>>;
 
@@ -671,39 +674,6 @@ async fn test_connection(
             Json(json!({ "error": e.to_string() })),
         ),
     }
-}
-
-// ---------------------------------------------------------------------------
-// Browser extension bridge wrappers — re-extract the bridge from ConnectionsState
-// so the underlying handlers in routes::browser remain state-agnostic.
-// ---------------------------------------------------------------------------
-
-async fn browser_ws(
-    ws: axum::extract::ws::WebSocketUpgrade,
-    State(state): State<ConnectionsState>,
-    lifecycle: Option<Extension<WebSocketLifecycle>>,
-) -> axum::response::Response {
-    crate::routes::browser::browser_ws_handler(ws, State(state.browser_bridge), lifecycle).await
-}
-
-async fn browser_eval(
-    State(state): State<ConnectionsState>,
-    body: Json<crate::routes::browser::EvalRequestBody>,
-) -> impl axum::response::IntoResponse {
-    crate::routes::browser::browser_eval_handler(State(state.browser_bridge), body).await
-}
-
-async fn browser_cookies(
-    State(state): State<ConnectionsState>,
-    body: Json<crate::routes::browser::CookieRequestBody>,
-) -> impl axum::response::IntoResponse {
-    crate::routes::browser::browser_cookies_handler(State(state.browser_bridge), body).await
-}
-
-async fn browser_status(
-    State(state): State<ConnectionsState>,
-) -> impl axum::response::IntoResponse {
-    crate::routes::browser::browser_status_handler(State(state.browser_bridge)).await
 }
 
 // ---------------------------------------------------------------------------
