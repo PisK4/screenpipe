@@ -10,10 +10,10 @@
 > 本文写作后已发生以下事实，凡与下文冲突以本块和 [README](README.md)、[queue.json](queue.json) 为准：
 >
 > - **047 已落地并集成**：配置职责迁入 `pi/config.rs`，T002=`2055621f5`，以 `d1e79e9c4` no-ff 合入 Master-2。下文 §3 第 1 条“先接 047 T002”、§4 的 dirty runner 处置均已不再是待办。
-> - **048–057、071、073、074、075 十四个局部切片已验收并集成**：C115 HTTP 传输（`e81e5e300`）、C134 帧级关键词搜索（`364ba6db5`）、C140 帧媒体定位 8 方法（`fa5799a3a`）、C135 时间线读取（`5c69bcf54`）、C135 OCR/AX 元素写入（`67ecf5b8d`）、C145 SQLite copy/compact（`2a89faf35`）、C041 chat 提及子系统（`d7fe5f446`）、C137 会议转录段/live 桥（`951dea9e3`）、C136 内容生命周期删除/保留组（`735b2657c`）、C191 视觉停摆 watchdog 策略（`04cad1bb2`）、C073 AI 工具自动连接（`12e710cec`）、C071 控制服务器 Origin/Host 边界（`92e15998f`）、C175 vision 健康分类（`2fa1cb1c`）、C174 帧预览/缩略图/媒体簇（`de02608d6`）。均只交付局部，不提升对应完整候选顶层状态。
+> - **048–057、071、073、074、075、076 十五个局部切片已验收并集成**：C115 HTTP 传输（`e81e5e300`）、C134 帧级关键词搜索（`364ba6db5`）、C140 帧媒体定位 8 方法（`fa5799a3a`）、C135 时间线读取（`5c69bcf54`）、C135 OCR/AX 元素写入（`67ecf5b8d`）、C145 SQLite copy/compact（`2a89faf35`）、C041 chat 提及子系统（`d7fe5f446`）、C137 会议转录段/live 桥（`951dea9e3`）、C136 内容生命周期删除/保留组（`735b2657c`）、C191 视觉停摆 watchdog 策略（`04cad1bb2`）、C073 AI 工具自动连接（`12e710cec`）、C071 控制服务器 Origin/Host 边界（`92e15998f`）、C175 vision 健康分类（`2fa1cb1c`）、C174 帧预览/缩略图/媒体簇（`de02608d6`）、C187 滚动 burst 节流/投递簇（`7ebba70b4`）。均只交付局部，不提升对应完整候选顶层状态。
 > - **已吸收 handoff 批次静态复核**：43 份报告与 95 个候选登记以 `cd0e0d50f` 合入。批次中写 C135/C140「未实施」的条目是复核时点快照，其后由 049–052 交付局部，不能据报告回退状态。
 > - **C135 剩余帧写入已复核判 keep**（2026-11-27）：`frames.rs` 余下 14 个方法不拆新 slice，理由与 B12–B16 线索见 [报告](evidence/c135-remaining-frames-write-review.md)。C135 因此为 reviewed + refactor，顶层仍 not-started/not-run/not-integrated。
-> - **候选顶层计数变为**：investigation 108 pending / 132 reviewed；decision 103 undecided / 117 keep / 20 refactor；implementation 235 not-started / 5 implemented；acceptance 235 not-run / 4 passed / 1 blocked；integration 236 not-integrated / 4 integrated。reviewed 计数不变；refactor 的上升来自 C175 与 C174 局部切片决定，不代表完整候选调查或运行验收；132 个 reviewed 项的 `reviewed_against/reviewed_blob` 已全部可复算。
+> - **候选顶层计数变为**：investigation 108 pending / 132 reviewed；decision 102 undecided / 117 keep / 21 refactor；implementation 235 not-started / 5 implemented；acceptance 235 not-run / 4 passed / 1 blocked；integration 236 not-integrated / 4 integrated。reviewed 计数不变；refactor 的上升来自 C175、C174 与 C187 局部切片决定，不代表完整候选调查或运行验收；132 个 reviewed 项的 `reviewed_against/reviewed_blob` 已全部可复算。
 > - **仍未完成**：039 整轮、043 必需 native 验收（blocked）；已登记的 planned slice 已全部落地。
 >
 > 下文保留原文以说明交接时点的判断依据与未承接事项；其 206 pending / 27 keep 等数字是 2026-11-26 快照。

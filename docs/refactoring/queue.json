@@ -11980,27 +11980,73 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "619ae987dfcc42aaa64b51d0d1411c7501140ed2",
-        "drift": "unchanged"
+        "drift": "modified",
+        "drift_note": "blob 按 README 口径保留比较时点 e720 值；076 集成后 ui_recorder.rs 实际为 d13b73a0309eb5c12f3ea8e5dce15ae8e99e50cd（滚动 burst 节流/投递簇与 13 项测试已迁出，父文件现 2404 行），新增私有 ui_recorder/scroll_burst.rs（b4230becdea81c0158331b7c7eb2950ab03ce032），故相对该时点标 modified。本片只复核该簇，完整候选其余职责仍 pending。"
       },
       "investigation": {
         "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "responsibilities": "文件混合 EventBatch/点击上下文合并与批量写入、触发判定、滚动 burst 节流/投递、录制循环与状态/worker、树遍历累计器及四个测试模块。本片只深查 1326-1503 行滚动 burst 簇与 28 行最大等待常量：其内部固定 1 Hz 中间帧采样、200 毫秒静默期、1 秒最大等待、512 个 correlation id 上限与满载先投递、焦点时间戳过滤与 recv_timeout 下界，与 EventBatch/触发判定/录制循环其余职责不共享私有状态；其余职责的完整 caller/测试/结构收益尚未调查。",
+        "interface_callers_tests": "本片接口为 9 个 pub(super)：ScrollBurstTracker 与 new/record/poll_burst_end/accepts_scroll、dispatch_scroll_capture、cancel_scroll_on_focus_change、next_ui_event_recv_timeout、next_ui_event_recv_timeout_at；父生产使用点 890/898/903/932/962/963/1074/1075，父测试使用 new 与 next_ui_event_recv_timeout_at。字段与 record_at/poll_burst_end_at/take_pending/remaining_at/time_until_burst_end_at/observe_focus_change/min_positive_timeout 保持私有。ui_recorder:: 过滤集合 65 项声明 = 父 52（event_batch_tests 15 + capture_trigger_kind_tests 20 + tests 17）+ 子 13（scroll_burst_tests 12 + 从 event_batch_tests 移入 1 项）。外部引用只有 screenpipe-config/src/recording.rs 与 event_driven_capture.rs 的注释，无代码依赖。",
+        "evidence": [
+          "specs/076-ui-recorder-scroll-burst/evidence/investigation.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "refactor",
+        "reason": "本片只对滚动 burst 节流/投递簇作出局部 refactor 决定：178 行连续生产代码、10 个状态机方法、4 个跨模块 helper 与 13 项测试构成深 Module；迁入私有 ui_recorder/scroll_burst.rs 是 Locality 收益。只做原文移动与必要可见性（9 个 pub(super)）、常量迁移和父导入收窄，父 EventBatch/触发判定/录制循环/状态/worker 不动，不新增顶层 pub、依赖或 caller；局部决定不关闭 C187 完整候选。"
       },
       "slice": {
-        "spec": null,
-        "branch": null,
-        "worktree": null,
-        "dependencies": []
+        "spec": "specs/076-ui-recorder-scroll-burst",
+        "branch": "feature/refactor-076-ui-recorder-scroll-burst",
+        "worktree": ".claude/worktrees/feature+ui-recorder-scroll-burst（集成后已移除，分支保留）",
+        "dependencies": [],
+        "scope": "implemented：仅把 crates/screenpipe-engine/src/ui_recorder.rs 的滚动 burst 生产簇（1326-1503 行，178 行）、SCROLL_CAPTURE_MAX_WAIT（28 行）、scroll_burst_tests 12 项与 event_batch_tests 的 recv_timeout_tracks_scroll_burst_deadline 原文迁入新建私有 ui_recorder/scroll_burst.rs；父文件加 mod scroll_burst; 与 1 条 use（含 next_ui_event_recv_timeout_at），删除迁走后不再使用的 VecDeque 导入，保留 52 项父测试与其余生产。9 个 pub(super)，字段私有；子测试补祖父私有导入并改 evt 路径；行为、公共路径、依赖、caller 与录制循环调用顺序不变。",
+        "baseline": "0dd243dc67a9151651997874afb87bfb064ea37b",
+        "design_commit": "6a37f24df",
+        "feature_head": "cd1c9ef66fcfbe03c252330bfd2b772a43dada72",
+        "product_blobs": {
+          "crates/screenpipe-engine/src/ui_recorder.rs": "d13b73a0309eb5c12f3ea8e5dce15ae8e99e50cd",
+          "crates/screenpipe-engine/src/ui_recorder/scroll_burst.rs": "b4230becdea81c0158331b7c7eb2950ab03ce032"
+        },
+        "implementation": "implemented",
+        "acceptance": {
+          "status": "passed",
+          "scope": "仅076滚动 burst 局部：正式 before 与 after 各一轮 ui_recorder::，65 项声明（父 event_batch_tests 15 + capture_trigger_kind_tests 20 + tests 17，子 scroll_burst_tests 13），两轮均 65 passed / 0 ignored / 0 failed；13 项迁移测试只改变模块路径。verify 断言父/子全文与 manifest 逐字节相等、460 个固定文件无漂移；git diff --check 两产品路径 exit 0，status -uall 仅两路径。不是 C187 整体验收，未覆盖真实滚动/焦点事件、真实录制写入、App/native 或性能。",
+          "evidence": [
+            "specs/076-ui-recorder-scroll-burst/acceptance.md",
+            "specs/076-ui-recorder-scroll-burst/evidence/manifest.json",
+            "specs/076-ui-recorder-scroll-burst/evidence/names.json",
+            "specs/076-ui-recorder-scroll-burst/evidence/preflight-01.log",
+            "specs/076-ui-recorder-scroll-burst/evidence/before.log",
+            "specs/076-ui-recorder-scroll-burst/evidence/after.log",
+            "specs/076-ui-recorder-scroll-burst/evidence/superseded-01/",
+            "docs/refactoring/076-integration-2026-11-27.md"
+          ],
+          "runner_sha256": "981a259b8d647b3a6c856f6dd0b44c911add49fa1c7dabf7c866d7d80faf84f0",
+          "before_sha256": "d9b6056527a5edc664f4a098b0cb3c2da3fa45d046176c75dce819c8342b7755",
+          "after_sha256": "b3114002392f80de31685df4e1c34066059369d74044b5f4b99b017e37b5659d",
+          "manifest_sha256": "d0406270e5db7a061efc677f35d3850be8ec5834506a28d8e43832580c6a0072",
+          "names_sha256": "087db420aff6846376241caf8ff6cf209c15877a099512abcd04ea5066328fda",
+          "fixed_files": 460,
+          "historical_attempts": "冻结后首次 T002 after 编译失败：E0425 找不到 next_ui_event_recv_timeout_at ×3（父 event_batch_tests），并警告父 VecDeque 导入未使用。根因是冻结父目标漏掉 use scroll_burst 的 _at 变体，以及 VecDeque 随簇迁出后应从父 import 删除。失败 after.log 与勘误前 manifest/names/preflight/before 原样保留在 evidence/superseded-01/；修正 runner、spec/plan/investigation 后从基线重新 self-check/preflight/freeze/before，再执行 T002。合同名单未变（65/52/13、0 ignored）。",
+          "not_run": "真实 engine/App、真实滚动/焦点事件、真实滚动采样与帧关联、真实数据库写入、Windows/Linux、性能/RSS、打包安装与完整隐私链未运行。"
+        },
+        "task_commits": [
+          "aea1e8cfe",
+          "6a37f24df",
+          "cd1c9ef66"
+        ]
       },
       "implementation": "not-started",
-      "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "behavior_clues": [
+        "C187-B1：ui_recorder.rs 混合 EventBatch/点击上下文合并、触发判定、滚动 burst 节流/投递、录制循环与状态/worker、树遍历累计器及四个测试模块；本片只迁 1326-1503 行滚动 burst 簇与 28 行 SCROLL_CAPTURE_MAX_WAIT。",
+        "C187-B2：生产簇 178 行、scroll_burst_tests 12 项；ui_recorder:: 过滤集合 65 项声明 = 父 15+20+17 + 子 12+1，libtest 按全名排序，0 ignored。",
+        "C187-B3：recv_timeout_tracks_scroll_burst_deadline 在父 event_batch_tests 直接字面量构造 ScrollBurstTracker 全部 5 个字段；随簇迁入子测试模块，避免为父测试开字段 pub(super)。",
+        "C187-B4：父生产使用 new/record/poll_burst_end/accepts_scroll、dispatch_scroll_capture、cancel_scroll_on_focus_change、next_ui_event_recv_timeout；父 3 项测试使用 new 与 next_ui_event_recv_timeout_at，故父 use 必须包含 4 个函数/类型共 5 个名。",
+        "C187-B5：SCROLL_CAPTURE_MAX_WAIT 只在迁移簇 remaining_at 使用，随簇迁入；SCROLL_CAPTURE_SETTLE_DELAY 仍被父 890 与子测试共用，留父并由子测试显式导入；UI_RECORDER_IDLE/MIN_RECV_TIMEOUT 留父并由子生产导入。",
+        "C187-B6：子测试 use super::* 从 ui_recorder 变为 scroll_burst；需显式导入祖父 capture_trigger_kind/flush_batch/TriggerGates/SCROLL_CAPTURE_SETTLE_DELAY，evt 路径改为 super::super::event_batch_tests::evt()，后者在父测试模块已是 pub(super)。"
+      ],
+      "invariants": "1 Hz 中间帧采样、200 毫秒静默期、1 秒最大等待、512 个 correlation id 上限与满载先投递、first/last scroll 与 latest_focus_timestamp 语义、焦点变化取消旧页面关联但保留输入行、TriggerDropped 降级、recv_timeout 的 idle/batch/scroll 下界与最小正超时不变；EventBatch/触发判定/录制循环/状态/worker 与其余测试不变；本片零新增顶层 pub、依赖、feature 或 TS 绑定。",
       "acceptance": {
         "status": "not-run",
         "evidence": []
@@ -12011,9 +12057,12 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "真实 engine/App、真实滚动/焦点事件、真实滚动采样与帧关联、真实数据库写入与 Windows/Linux 未运行。",
+        "冻结后曾因父 use 漏掉 next_ui_event_recv_timeout_at 与未使用 VecDeque 导入勘误一次；失败日志保留在 superseded-01，日志链须按 076 记录读取。",
+        "C187 顶层未提升；ui_recorder 剩余 EventBatch/触发判定/录制循环/状态/worker 与 tree walker 累计器职责仍未调查。",
+        "父文件仍 2404 行且 event_batch_tests 与生产同文件；若后续再迁测试或录制循环职责，需重新评估父子模块访问假设。"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "076 局部已由 7ebba70b4f6edecff305e202debce617df9e75bf 集成，worktree 已移除、分支保留。C187 顶层仍 not-started/not-run/not-integrated；剩余 EventBatch/触发判定/录制循环/状态/worker/tree walker 职责需另行决定取材，真实滚动/焦点、App/native 与性能未覆盖，本局部不关闭完整候选。"
     },
     {
       "id": "C188",
