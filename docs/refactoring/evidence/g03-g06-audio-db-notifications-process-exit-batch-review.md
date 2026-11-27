@@ -7,7 +7,7 @@
 
 ## 范围与证据级别
 
-- 完整阅读：`crates/screenpipe-db/src/db/audio.rs` 1054 行（0 项文件内测试）、`apps/screenpipe-app-tauri/src-tauri/src/notifications/routes.rs` 1090 行（27 项文件内 `#[test]`）、`apps/screenpipe-app-tauri/src-tauri/src/process_exit.rs` 1061 行（6 项文件内 `#[test]`，其中 2 项 macOS-only、1 项依赖子进程环境变量）。
+- 完整阅读：`crates/screenpipe-db/src/db/audio.rs` 1054 行（0 项文件内测试）、`apps/screenpipe-app-tauri/src-tauri/src/notifications/routes.rs` 1090 行（27 项文件内 `#[test]`）、`apps/screenpipe-app-tauri/src-tauri/src/process_exit.rs` 1060 行（6 项文件内 `#[test]`，其中 2 项 macOS-only、1 项依赖子进程环境变量）。
 - C133 另核对 `screenpipe-audio` 的 live/reconciliation 调用、engine `routes/retranscribe.rs`/`health.rs`/`speakers.rs` 与 `meeting_export.rs`，以及外部测试文件；C061 另核对 `server.rs:345-359` 注册、`notifications/workflow.rs` 对 `NotifyPayload` 与 `prepare` 的使用、`store.rs` 与 `gate` 的分工；C068 另核对 `main.rs`、`tray.rs`、`updates.rs`、`search_only.rs`、`permissions.rs`、`db_recovery_notifications.rs`、`recording/db_wedge.rs`、`commands.rs`、`manual_handoff/macos.rs` 的调用。
 - caller 用根目录 `rg` 核对 Rust crate、App 与测试；测试数量只证明覆盖意图，不证明当前通过。
 - 没有修改产品代码、依赖、配置或测试；没有启动 App、Tauri、Axum、SQLite、音频、macOS 原生对话框或子进程。

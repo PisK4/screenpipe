@@ -95,7 +95,7 @@
 
 **Interface 与调用方**
 
-- 公共面：`ChatGptOAuthStatus`（`:48`）、`get_valid_token`（`:401`）、`start_background_refresh`（`:455`）、5 个 Tauri 命令 `chatgpt_oauth_login`（`:579`）、`chatgpt_oauth_status`（`:705`）、`chatgpt_oauth_get_token`（`:738`）、`chatgpt_oauth_models`（`:744`）、`chatgpt_oauth_logout`（`:810`）、`chatgpt_oauth_check_token`（`:818`）。
+- 公共面：`ChatGptOAuthStatus`（`:48`）、`get_valid_token`（`:401`）、`start_background_refresh`（`:455`）、6 个 Tauri 命令 `chatgpt_oauth_login`（`:579`）、`chatgpt_oauth_status`（`:705`）、`chatgpt_oauth_get_token`（`:738`）、`chatgpt_oauth_models`（`:744`）、`chatgpt_oauth_logout`（`:810`）、`chatgpt_oauth_check_token`（`:818`）。
 - 内部：`OAuthTokens`（`:39`）、`open_secret_store`（`:58`）、`read_tokens_from_store`（`:70`）、`write_tokens_to_store`（`:111`）、`delete_tokens_from_store`（`:140`）、`is_token_expired`（`:148`）、`extract_chatgpt_account_id`（`:186`）、`generate_pkce`（`:203`）、`RefreshError`（`:220`）、`refresh_error`（`:233`）、`save_reauth_required`（`:247`）、`do_refresh_token`（`:260`）、`do_refresh_token_as_owner`（`:289`）、`wait_for_callback`（`:527`）、`chatgpt_models_request`（`:771`）、`parse_chatgpt_models`（`:786`）。
 - 生产 caller：`pi.rs:4733/4755` 调用 `get_valid_token` 供 Codex provider；`main.rs:59` 声明模块、`:347` 注册 `ChatGptOAuthStatus` 类型、`:1939` 启动后台刷新；命令由 Tauri 前端调用。
 - 文件内 13 项测试（`:825-975`，静态计数）：models 请求构造/可见 slug 去重/空目录拒绝、JWT account-id 提取与 5 类无效 token、`refresh_token_reused`/`invalid_grant` 归为 reauth、服务端失败归为 transient、旧 token 默认不需要 reauth。
