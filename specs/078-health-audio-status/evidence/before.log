@@ -1,0 +1,129 @@
+VERIFIED: before
+ROOT: /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+health-audio-status
+HEAD: 018edec7513176191140c98b07baa8796ed5e71e
+BRANCH: feature/refactor-078-health-audio-status
+RUST: rustc 1.98.0 (88d9e12ae 2026-08-18)
+CARGO: cargo 1.98.0 (797e8a9bc 2026-08-05)
+PROFILE: (version 1) (allow default) (deny network*) (allow network-outbound (remote tcp "localhost:4229")) (deny file-read* (require-all (subpath "/Users/pis") (require-not (subpath "/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin")) (require-not (subpath "/Users/pis/.cargo/registry")) (require-not (subpath "/Users/pis/.cargo/git")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+health-audio-status")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target")) (require-not (subpath "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4")) (require-not (literal "/Users/pis/.cargo/.global-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache-mutate")) (require-not (literal "/Users/pis")) (require-not (literal "/Users/pis/.cargo")) (require-not (literal "/Users/pis/.rustup")) (require-not (literal "/Users/pis/.rustup/toolchains")) (require-not (literal "/Users/pis/Library")) (require-not (literal "/Users/pis/Library/Caches")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin")) (require-not (literal "/Users/pis/workspace_intelligence")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer")))) (deny file-read-data (literal "/Users/pis") (literal "/Users/pis/.cargo") (literal "/Users/pis/.rustup") (literal "/Users/pis/.rustup/toolchains") (literal "/Users/pis/Library") (literal "/Users/pis/Library/Caches") (literal "/Users/pis/Library/Caches/ort.pyke.io") (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin") (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin") (literal "/Users/pis/workspace_intelligence") (literal "/Users/pis/workspace_intelligence/creator-intelligence") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer")) (deny file-write* (require-all (subpath "/Users/pis") (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+health-audio-status")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target")) (require-not (literal "/Users/pis/.cargo/.global-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache-mutate")))) (deny file-read* file-write* (subpath "/Library/Keychains"))
+ENV: {"CARGO_HOME": "/Users/pis/.cargo", "CARGO_NET_OFFLINE": "true", "CARGO_TARGET_DIR": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target", "CARGO_TERM_COLOR": "never", "HOME": "/tmp/screenpipe-078-sandbox", "LANG": "en_US.UTF-8", "LC_ALL": "en_US.UTF-8", "ORT_LIB_PATH": "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4", "PATH": "/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin", "RUSTUP_HOME": "/Users/pis/.rustup", "RUSTUP_TOOLCHAIN": "stable", "SCCACHE_SERVER_PORT": "4229", "SCREENPIPE_DATA_DIR": "/tmp/screenpipe-078-sandbox/data", "TMPDIR": "/tmp/screenpipe-078-sandbox"}
+ISOLATION: Seatbelt denies all network except localhost sccache port 4229; real HOME/Keychains protected; fixed temp HOME/TMPDIR/data; existing target/cache; no native/App/real service/recording.
+SCCACHE: 0 sccache: Starting the server...
+sccache: Listening on address 127.0.0.1:4229 
+
+COMMAND: /usr/bin/sandbox-exec -p '(version 1) (allow default) (deny network*) (allow network-outbound (remote tcp "localhost:4229")) (deny file-read* (require-all (subpath "/Users/pis") (require-not (subpath "/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin")) (require-not (subpath "/Users/pis/.cargo/registry")) (require-not (subpath "/Users/pis/.cargo/git")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+health-audio-status")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target")) (require-not (subpath "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4")) (require-not (literal "/Users/pis/.cargo/.global-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache-mutate")) (require-not (literal "/Users/pis")) (require-not (literal "/Users/pis/.cargo")) (require-not (literal "/Users/pis/.rustup")) (require-not (literal "/Users/pis/.rustup/toolchains")) (require-not (literal "/Users/pis/Library")) (require-not (literal "/Users/pis/Library/Caches")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin")) (require-not (literal "/Users/pis/workspace_intelligence")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer")))) (deny file-read-data (literal "/Users/pis") (literal "/Users/pis/.cargo") (literal "/Users/pis/.rustup") (literal "/Users/pis/.rustup/toolchains") (literal "/Users/pis/Library") (literal "/Users/pis/Library/Caches") (literal "/Users/pis/Library/Caches/ort.pyke.io") (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin") (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin") (literal "/Users/pis/workspace_intelligence") (literal "/Users/pis/workspace_intelligence/creator-intelligence") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer")) (deny file-write* (require-all (subpath "/Users/pis") (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+health-audio-status")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target")) (require-not (literal "/Users/pis/.cargo/.global-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache-mutate")))) (deny file-read* file-write* (subpath "/Library/Keychains"))' /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo test --offline --locked -p screenpipe-engine --lib routes::health:: -- --test-threads=1
+warning: unused import: `cloud_provider_base_url`
+  --> crates/screenpipe-core/src/agents/acp/runtime.rs:14:72
+   |
+14 |     agent_cloud_routing, agent_download_pending, agent_install_status, cloud_provider_base_url,
+   |                                                                        ^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `screenpipe-core` (lib) generated 1 warning (run `cargo fix --lib -p screenpipe-core` to apply 1 suggestion)
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[450]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <AC0D75A8-23BF-301F-B7CE-3E5CC0C1BC06> /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/libLLVM.dylib' (no such file), '/tmp/screenpipe-078-sandbox/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+          
+
+warning: `cpal` (build script) generated 1 warning
+warning: function `model_labels` is never used
+  --> crates/screenpipe-redact/src/adapters/mod.rs:47:4
+   |
+47 | fn model_labels(mut labels: Vec<String>) -> Vec<String> {
+   |    ^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `screenpipe-redact` (lib) generated 1 warning
+warning: unused imports: `BoundsResponse` and `ElementState`
+  --> crates/screenpipe-engine/src/routes/elements.rs:32:38
+   |
+32 |     wants_automation, wants_outline, BoundsResponse, ElementResponse, ElementState,
+   |                                      ^^^^^^^^^^^^^^                   ^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> crates/screenpipe-engine/src/pipes_api.rs:845:13
+    |
+845 |         let mut manager = PipeManager::new(pipes_dir.clone(), HashMap::new(), None, 3030);
+    |             ----^^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `screenpipe-engine` (lib test) generated 2 warnings (run `cargo fix --lib -p screenpipe-engine --tests` to apply 2 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.83s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running unittests src/lib.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/screenpipe_engine-04c617ba2084d106)
+
+running 59 tests
+test routes::health::tests::a_repeated_timeout_refreshes_the_incident_window ... ok
+test routes::health::tests::audio_backlog_stall_gate ... ok
+test routes::health::tests::audio_status_active_no_data_only_while_timeout_is_recent ... ok
+test routes::health::tests::audio_status_non_timeout_branches_unchanged ... ok
+test routes::health::tests::audio_status_recency_window_boundary ... ok
+test routes::health::tests::audio_status_recovers_to_ok_after_timeout_goes_stale ... ok
+test routes::health::tests::audio_status_silent_room_is_ok_not_active_no_data ... ok
+test routes::health::tests::capture_status_does_not_let_other_fresh_audio_mask_active_no_data ... ok
+test routes::health::tests::capture_status_recovers_after_raw_status_clears ... ok
+test routes::health::tests::capture_status_reports_intentional_meetings_only_idle ... ok
+test routes::health::tests::capture_status_reports_intentional_screen_lock_pause ... ok
+test routes::health::tests::capture_status_reports_missing_meeting_detector ... ok
+test routes::health::tests::capture_status_still_warns_for_active_no_data_without_fresh_audio ... ok
+test routes::health::tests::clamshell_ignores_only_the_builtin_laptop_microphone ... ok
+test routes::health::tests::concurrent_cold_timeout_is_published_to_all_waiters ... ok
+test routes::health::tests::concurrent_refresh_serves_an_existing_stale_snapshot ... ok
+test routes::health::tests::concurrent_stale_health_requests_share_one_refresh ... ok
+test routes::health::tests::disabled_transcription_engine_suppresses_backlog_health_query ... ok
+test routes::health::tests::effective_audio_capture_mode_reports_the_mode_the_recorder_can_run ... ok
+test routes::health::tests::failed_mic_with_live_output_is_not_healthy ... ok
+test routes::health::tests::health_cache_fresh_then_stale ... ok
+test routes::health::tests::health_diagnostics_intentional_idle_states_remain_healthy ... ok
+test routes::health::tests::health_diagnostics_legacy_responses_deserialize ... ok
+test routes::health::tests::health_diagnostics_observed_dependency_fault_changes_status_only ... ok
+test routes::health::tests::health_diagnostics_preserve_legacy_messages_and_explain_faults ... ok
+test routes::health::tests::health_diagnostics_timeout_and_unknown_degradation_have_reasons ... ok
+test routes::health::tests::health_response_is_cloneable ... ok
+test routes::health::tests::meetings_only_idle_health_distinguishes_absence_from_probe_timeout ... ok
+test routes::health::tests::no_microphone_reports_no_input_device_and_stays_healthy ... ok
+test routes::health::tests::ocr_cache_rate_uses_measured_hits_and_misses ... ok
+test routes::health::tests::one_unrecovered_device_wins_over_other_recovered_devices ... ok
+test routes::health::tests::timeout_correlation_exhaustively_ignores_other_device_activity ... ok
+test routes::health::tests::timeout_recovery_boundaries_fail_closed_without_sticking_forever ... ok
+test routes::health::tests::timeout_recovery_is_correlated_to_the_same_current_device ... ok
+test routes::health::tests::transcription_mode_falls_back_to_activity_when_contended ... ok
+test routes::health::tests::transcription_mode_reports_configuration_not_activity ... ok
+test routes::health::tests::unresolved_focus_degrades_health_even_with_fresh_frames ... ok
+test routes::health::vision::persistence_startup_regression::active_capture_with_no_success_after_warmup_is_stalled ... ok
+test routes::health::vision::persistence_startup_regression::recent_progress_and_idle_capture_are_not_write_stalls ... ok
+test routes::health::vision::persistence_startup_regression::startup_and_freshness_boundaries_and_recovery ... ok
+test routes::health::vision::vision_reason_tests::a_denied_permission_is_the_only_state_that_mentions_permission ... ok
+test routes::health::vision::vision_reason_tests::a_genuine_capture_stall_is_reported_as_a_stall ... ok
+test routes::health::vision::vision_reason_tests::a_healthy_or_disabled_frame_status_reports_ok ... ok
+test routes::health::vision::vision_reason_tests::available_ocr_and_intentional_pauses_keep_existing_reasons ... ok
+test routes::health::vision::vision_reason_tests::config_disabled_screenshots_is_not_a_permission_problem ... ok
+test routes::health::vision::vision_reason_tests::config_outranks_the_power_profile_when_both_disable_pixels ... ok
+test routes::health::vision::vision_reason_tests::fresh_linux_frames_with_missing_ocr_are_degraded ... ok
+test routes::health::vision::vision_reason_tests::intentional_off_states_outrank_any_frame_status ... ok
+test routes::health::vision::vision_reason_tests::power_profile_disabled_screenshots_is_not_a_permission_problem ... ok
+test routes::health::vision::vision_reason_tests::reason_names_are_distinct_and_snake_case ... ok
+test routes::health::vision::vision_reason_tests::screen_lock_is_non_faulting_before_and_after_the_display_watcher_settles ... ok
+test routes::health::vision::vision_reason_tests::verbose_instructions_name_the_cause_instead_of_permission ... ok
+test routes::health::vision::vision_stall_classification_tests::a_failover_does_not_change_the_other_stall_causes ... ok
+test routes::health::vision::vision_stall_classification_tests::a_recent_backend_failover_is_named_as_the_stall_cause ... ok
+test routes::health::vision::vision_stall_classification_tests::a_stale_backend_failover_is_not_blamed_for_a_later_stall ... ok
+test routes::health::vision::vision_stall_classification_tests::attempts_climbing_with_an_idle_writer_is_silent_loss_not_a_db_stall ... ok
+test routes::health::vision::vision_stall_classification_tests::cause_slot_round_trips_and_clears ... ok
+test routes::health::vision::vision_stall_classification_tests::drops_or_a_slow_or_saturated_writer_still_implicate_the_database ... ok
+test routes::health::vision::vision_stall_classification_tests::no_capture_attempts_means_the_backend_stopped_not_the_writer ... ok
+
+test result: ok. 59 passed; 0 failed; 0 ignored; 0 measured; 1647 filtered out; finished in 0.11s
+
+
+EXIT: 0
+RESULT: 59 declared routes::health tests: 59 passed; 0 ignored; 0 failed.
