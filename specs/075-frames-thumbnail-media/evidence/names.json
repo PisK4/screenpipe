@@ -1,0 +1,97 @@
+{
+ "moved": [
+  {
+   "module": "thumbnail_tests",
+   "before": "routes::frames::thumbnail_tests::preview_sample_query_is_bounded_and_normalizes_domains",
+   "after": "routes::frames::frame_media::thumbnail_tests::preview_sample_query_is_bounded_and_normalizes_domains"
+  },
+  {
+   "module": "thumbnail_tests",
+   "before": "routes::frames::thumbnail_tests::preview_domain_matching_is_exact",
+   "after": "routes::frames::frame_media::thumbnail_tests::preview_domain_matching_is_exact"
+  },
+  {
+   "module": "thumbnail_tests",
+   "before": "routes::frames::thumbnail_tests::preview_sampling_preserves_first_and_last_frames",
+   "after": "routes::frames::frame_media::thumbnail_tests::preview_sampling_preserves_first_and_last_frames"
+  },
+  {
+   "module": "thumbnail_tests",
+   "before": "routes::frames::thumbnail_tests::preview_candidates_keep_only_one_frame_per_ten_seconds",
+   "after": "routes::frames::frame_media::thumbnail_tests::preview_candidates_keep_only_one_frame_per_ten_seconds"
+  },
+  {
+   "module": "thumbnail_tests",
+   "before": "routes::frames::thumbnail_tests::preview_media_range_parser_is_bounded",
+   "after": "routes::frames::frame_media::thumbnail_tests::preview_media_range_parser_is_bounded"
+  },
+  {
+   "module": "thumbnail_tests",
+   "before": "routes::frames::thumbnail_tests::thumbnail_cache_is_byte_bounded_and_lru",
+   "after": "routes::frames::frame_media::thumbnail_tests::thumbnail_cache_is_byte_bounded_and_lru"
+  },
+  {
+   "module": "thumbnail_tests",
+   "before": "routes::frames::thumbnail_tests::thumbnail_cache_evicts_entries_after_ttl",
+   "after": "routes::frames::frame_media::thumbnail_tests::thumbnail_cache_evicts_entries_after_ttl"
+  },
+  {
+   "module": "thumbnail_tests",
+   "before": "routes::frames::thumbnail_tests::thumbnail_generation_locks_are_bounded",
+   "after": "routes::frames::frame_media::thumbnail_tests::thumbnail_generation_locks_are_bounded"
+  },
+  {
+   "module": "thumbnail_tests",
+   "before": "routes::frames::thumbnail_tests::thumbnail_dimensions_are_bounded_and_preserve_aspect_ratio",
+   "after": "routes::frames::frame_media::thumbnail_tests::thumbnail_dimensions_are_bounded_and_preserve_aspect_ratio"
+  },
+  {
+   "module": "thumbnail_tests",
+   "before": "routes::frames::thumbnail_tests::thumbnail_generation_never_upscales",
+   "after": "routes::frames::frame_media::thumbnail_tests::thumbnail_generation_never_upscales"
+  },
+  {
+   "module": "thumbnail_tests",
+   "before": "routes::frames::thumbnail_tests::benchmark_real_frame_thumbnail_workload",
+   "after": "routes::frames::frame_media::thumbnail_tests::benchmark_real_frame_thumbnail_workload"
+  }
+ ],
+ "parent": [
+  "routes::frames::ocr_tests::read_only_ocr_preserves_canonical_text_and_search_index",
+  "routes::frames::ocr_tests::persisting_ocr_writes_when_the_caller_opts_in"
+ ],
+ "ignored": [
+  "routes::frames::thumbnail_tests::benchmark_real_frame_thumbnail_workload",
+  "routes::frames::frame_media::thumbnail_tests::benchmark_real_frame_thumbnail_workload"
+ ],
+ "before": [
+  "routes::frames::ocr_tests::persisting_ocr_writes_when_the_caller_opts_in",
+  "routes::frames::ocr_tests::read_only_ocr_preserves_canonical_text_and_search_index",
+  "routes::frames::thumbnail_tests::benchmark_real_frame_thumbnail_workload",
+  "routes::frames::thumbnail_tests::preview_candidates_keep_only_one_frame_per_ten_seconds",
+  "routes::frames::thumbnail_tests::preview_domain_matching_is_exact",
+  "routes::frames::thumbnail_tests::preview_media_range_parser_is_bounded",
+  "routes::frames::thumbnail_tests::preview_sample_query_is_bounded_and_normalizes_domains",
+  "routes::frames::thumbnail_tests::preview_sampling_preserves_first_and_last_frames",
+  "routes::frames::thumbnail_tests::thumbnail_cache_evicts_entries_after_ttl",
+  "routes::frames::thumbnail_tests::thumbnail_cache_is_byte_bounded_and_lru",
+  "routes::frames::thumbnail_tests::thumbnail_dimensions_are_bounded_and_preserve_aspect_ratio",
+  "routes::frames::thumbnail_tests::thumbnail_generation_locks_are_bounded",
+  "routes::frames::thumbnail_tests::thumbnail_generation_never_upscales"
+ ],
+ "after": [
+  "routes::frames::frame_media::thumbnail_tests::benchmark_real_frame_thumbnail_workload",
+  "routes::frames::frame_media::thumbnail_tests::preview_candidates_keep_only_one_frame_per_ten_seconds",
+  "routes::frames::frame_media::thumbnail_tests::preview_domain_matching_is_exact",
+  "routes::frames::frame_media::thumbnail_tests::preview_media_range_parser_is_bounded",
+  "routes::frames::frame_media::thumbnail_tests::preview_sample_query_is_bounded_and_normalizes_domains",
+  "routes::frames::frame_media::thumbnail_tests::preview_sampling_preserves_first_and_last_frames",
+  "routes::frames::frame_media::thumbnail_tests::thumbnail_cache_evicts_entries_after_ttl",
+  "routes::frames::frame_media::thumbnail_tests::thumbnail_cache_is_byte_bounded_and_lru",
+  "routes::frames::frame_media::thumbnail_tests::thumbnail_dimensions_are_bounded_and_preserve_aspect_ratio",
+  "routes::frames::frame_media::thumbnail_tests::thumbnail_generation_locks_are_bounded",
+  "routes::frames::frame_media::thumbnail_tests::thumbnail_generation_never_upscales",
+  "routes::frames::ocr_tests::persisting_ocr_writes_when_the_caller_opts_in",
+  "routes::frames::ocr_tests::read_only_ocr_preserves_canonical_text_and_search_index"
+ ]
+}
