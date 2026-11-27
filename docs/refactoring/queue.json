@@ -6806,30 +6806,80 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "f0266289a589bf955aeea2952fa25974b14ae7a1",
-        "drift": "unchanged"
+        "drift": "modified",
+        "drift_note": "blob按README口径保留比较时点e720值；129集成后connections/mod.rs实际为83f5207aaa61211f20369fa5de930d3aef2028be（1590行），新增私有connections/client.rs为a31a5280b79f2e2644d12a89d289e5a6fddab0f8（96行）。仅客户端五函数归位，原imports/provider/trait/类型/注册/存储/manager/渲染/helper/tests不动；完整候选其余职责仍pending。"
       },
       "investigation": {
         "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "responsibilities": "已读基线1676行父源码并完成129客户端五函数局部调查；CA/timeout/同源重定向/构建回落归入私有client Module，其他定义/注册/存储/manager/render_context/helper/tests不动。完整C114职责与状态owner尚未完成复核，不因已读文件或局部交付提升reviewed。",
+        "interface_callers_tests": "129核对两个原pub入口、Bee/scheduler/engine等关键caller与三项父客户端测试，原测试路径及全部caller不动；同119项（父18+Bee两离线CA+engine99）before/after全名/顺序/结果通过。其余Interface、测试与真实运行覆盖仍待完整候选调查；CA可构造不等于真实TLS，engine99覆盖不均匀。",
+        "evidence": [
+          "specs/129-connections-client/evidence/investigation.md",
+          "specs/129-connections-client/evidence/acceptance.md",
+          "docs/refactoring/129-integration-2026-11-28.md"
+        ]
       },
       "decision": {
         "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "reason": "129只确认客户端五函数局部的维护Locality与可逆结构收益，已单独实施；不声称公共Interface缩小或Depth增长。完整C114其余职责仍待Interface、Depth、Locality、deletion test及代价证据，不以局部决定替代整候选裁决。"
       },
       "slice": {
-        "spec": null,
-        "branch": null,
-        "worktree": null,
-        "dependencies": []
+        "spec": "specs/129-connections-client",
+        "branch": "feature/refactor-129-connections-client",
+        "worktree": ".claude/worktrees/feature+connections-client（集成后已移除，分支保留）",
+        "dependencies": [],
+        "scope": "仅原298–388连续91行的五个客户端构造/策略函数迁入新私有connections/client.rs；父新增5行接线、子唯一helper pub(super)，父1676→1590/子96。两pub旧路径由父pub use保持，全部原imports/provider/trait/类型/注册/存储/manager/渲染/helper/tests/caller不动；credential_proxy内联成功CA分支只登记、不归并。",
+        "baseline": "de6958848370740a57cc8be8cda6c17811aed6c9",
+        "design_commit": "18bc989089c9a3525ac2f31caaaee2d830a07f2f",
+        "evidence_note_commit": "85f9f28edea1cd1cd6db3833d9d676446c1ee10c",
+        "feature_head": "c1e0722f927839b6f144839ff0fe490eded094c8",
+        "product_blobs": {
+          "crates/screenpipe-connect/src/connections/mod.rs": "83f5207aaa61211f20369fa5de930d3aef2028be",
+          "crates/screenpipe-connect/src/connections/client.rs": "a31a5280b79f2e2644d12a89d289e5a6fddab0f8"
+        },
+        "implementation": "implemented",
+        "acceptance": {
+          "status": "passed",
+          "scope": "仅129客户端局部：rehearsal-02/before/after同119全名逐项通过，0 failed/0 ignored；真实binary名单与所选ignored交集核对、91/5/1/1590/96全文可逆、实际bytes重建60039字节基线、1570固定/1782保护集合及哈希通过。产品及非日志文本空白通过，原始日志全量空白失败如实单列；不是完整C114验收。",
+          "evidence": [
+            "specs/129-connections-client/evidence/acceptance.md",
+            "specs/129-connections-client/evidence/manifest.json",
+            "specs/129-connections-client/evidence/rehearsal-01.log",
+            "specs/129-connections-client/evidence/rehearsal-02.log",
+            "specs/129-connections-client/evidence/before.log",
+            "specs/129-connections-client/evidence/after.log",
+            "docs/refactoring/129-integration-2026-11-28.md"
+          ],
+          "runner_sha256": "347136f25bd8327af96912a629bd87ae2ba7ea0762bfdf71bbe1ab3a0a7cd87a",
+          "manifest_sha256": "c59dd676d08414c149573939e4aa4f61e29236aada9138ca353fa1a18b60e7f7",
+          "before_sha256": "aa411e0f3bb0b9da3890736f09b5202bb052397997ea5742bac125826be2e62b",
+          "after_sha256": "ccb3a14f9658cb7fc9ab6978b4d5993b9d7515015a6079ac78ea54707d41fa28",
+          "fixed_files": 1570,
+          "protected_files": 1782,
+          "historical_attempts": "rehearsal-01因长临时路径触发sccache SUN_LEN而停止，未进入Cargo、零测试，finally恢复产品；仅改短/tmp临时路径后rehearsal-02和正式before/after通过。T001全量staged空白exit2后因外层串接错误仍提交，以85f9f28ed独立留痕；T002仅原始after.log同类行尾空格，全量exit2、产品与非日志文本exit0。日志/runner/manifest未事后清理或覆盖、提交未amend。",
+          "not_run": "真实TLS/CA失败warning/全部redirect跳数与无previous/builder失败分支、真实provider/凭据/Keychain/活动/录制、App/native、多平台与性能均not-run；043必需native仍blocked不重试。"
+        },
+        "task_commits": [
+          "18bc989089c9a3525ac2f31caaaee2d830a07f2f",
+          "c1e0722f927839b6f144839ff0fe490eded094c8"
+        ],
+        "integration": {
+          "status": "integrated",
+          "commit": "72a385e397bbe9001892be2696bd6a728c913d45",
+          "source_head": "c1e0722f927839b6f144839ff0fe490eded094c8",
+          "tree": "435fc9799b02d427989ff5ef04aad3f882c330de",
+          "changed_paths": 16,
+          "evidence": "docs/refactoring/129-integration-2026-11-28.md"
+        }
       },
       "implementation": "not-started",
       "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；129客户端局部原文与字节可逆已核，其余详细证据待完整调查",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "129同119项局部通过见slice.acceptance及docs/refactoring/129-integration-2026-11-28.md，不代表C114完整候选运行验收"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -6837,9 +6887,10 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "完整候选其余职责与必需验证仍待调查，不以局部通过关闭C114或039",
+        "credential_proxy成功CA分支另行builder的现存差异只登记，不能称全部外发路径已共享本片策略"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "129客户端局部已由72a385e39 no-ff集成，源worktree已移除、分支保留。继续调查C114剩余定义/注册/存储/manager/render_context/helper/tests职责，不按1590行强拆；完整候选顶层pending/undecided/not-started/not-run/not-integrated保持，不关闭039、不重试043 native。"
     },
     {
       "id": "C115",
