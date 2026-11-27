@@ -14,4 +14,8 @@
 
 ## T002（机械迁移后）
 
-- 待 T002 完成后补记。
+- 父 `crates/screenpipe-engine/src/routes/search.rs`：2234 行，blob `8f7af2cb18cd8b4d64fbf492ffa87fb1d4e9d672`，SHA256 `cb6507a4c9c04892f7cbd762093e7765736b5809b810eda088f73b335d4223e1`；diff +6 / −49（三块与接缝空行；新增 `mod admission;`、五名字分组 `use` 与一个空行）。
+- 子 `crates/screenpipe-engine/src/routes/search/admission.rs`：54 行，blob `9c1b5c540f436c0d027029aaa92f77101240c58c`，SHA256 `6127fea9729a1f2bbe44bd4e4a9a53a42764d0798a721e2fa40da70b30bf9372`；三块（5 处 `pub(super)`，`use super::*` 取得响应/信号量/错误类型绑定）。
+- `after`：`evidence/after.log` SHA256 `fb83cdf5eae035a16661fe92060d8a36b65fddd532486cdb1739c3aa627efa58`，29 passed / 0 failed / 0 ignored，与 before 名单一致；子模块未产生新告警。
+- `verify`：父子全文逐字节等于 manifest、runner 与 1549 fixed/1491 protected 哈希未变、29 项名单与声明一致、`git diff --check` 与未跟踪子文件 `--no-index --check` 无空白错误；除两产品路径与 after.log 外无产品改动。
+- 未覆盖范围：未运行真实 `/search` HTTP、engine 运行时信号量耗尽、真实 SQLite interrupt/PoolTimedOut 注入、App/native、多平台、性能/负载或真实录制/凭据。2 项 admission/错误分类测试直接覆盖迁移符号，但不构成 HTTP 端到端验收；R11 顶层四维状态不因本片提升。
