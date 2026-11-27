@@ -14,4 +14,9 @@
 
 ## T002（机械迁移后）
 
-待 T002 完成后补记。
+- 父 `crates/screenpipe-engine/src/routes/search.rs`：2414 行，blob `61de237bb92c84d4a6164f97264aa9e07a9955a0`，SHA256 `662919ac3f9c63a4b86916ea24371aa55ba3ec24d2f4e93f48dce2f38f82fe43`；删除两块共 135 行（131 行迁移块 + 4 个接缝/import 行），新增 7 行（`mod permissions;`、两个函数私有 `use`、`pub(crate) use OptionalPipePerms;`、axum 两行收缩、`#[cfg(test)]` 门控）。
+- 子 `crates/screenpipe-engine/src/routes/search/permissions.rs`：142 行，blob `9c43ac8813b96d2510bdad92ae29293c35fce488`，SHA256 `71157114db4a316d06fe0d1b70e20be3e27ec6ca75e2d8c8de25592474778f3f`；`use super::*` + 三个直接 import + 原两块（2 处可见性调整）。
+- `after`：`evidence/after.log` SHA256 `f6345af751e919bd91d03e678658199897c397e2f36a2a867535e1e423a788bd`，29 passed / 0 failed / 0 ignored，与 before 名单一致。
+- `verify`：父子全文逐字节等于 manifest、runner 与 1545 fixed/1439 protected 哈希未变、29 项名单与声明一致、`git diff --check` 与未跟踪子文件 `--no-index --check` 无空白错误；除两产品路径与 after.log 外无产品改动。
+- 未覆盖范围：未运行真实 `/search` HTTP、engine 运行时、兄弟路由模块行为、App/native、多平台、性能/负载或真实录制/凭据。29 项 unit tests 中两个权限拒绝测试直接覆盖迁移函数，但不构成 HTTP 端到端验收；R11 顶层四维状态不因本片提升。
+
