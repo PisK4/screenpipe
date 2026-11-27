@@ -5,7 +5,7 @@
 - 日期：2026-11-27。
 - 分支：`feature/refactor-053-sqlite-copy`；worktree：`.claude/worktrees/feature+sqlite-copy`。
 - 代码基线：`579ac9a1dcdc21740ab28a1a08996cde10ded1ca`，开始时 clean。
-- T001 已完成并本地提交；T002 尚未执行（产品四文件未动）。
+- T001 已完成并本地提交 `f06223cc3`；T002 已执行并待提交（产品四文件已按 manifest 写入）。
 - 只读 analyze：8 项 FR、4 项 SC 均映射两个串行 Task，无阻断。规格质量 16/16，不表示代码验收。
 - T001 只增加 runner、质量清单、quickstart、acceptance 与冻结证据；四个产品路径、caller、依赖和 049/050/051/052 旧材料均未改。
 
@@ -18,6 +18,10 @@
 | preflight | runner `preflight <绝对preflight-03.log>`；之后 `audit-log <同路径>` | 两命令 exit 0；11 exact 成功，0 failed/ignored；日志审计通过 |
 | freeze | runner `freeze` | exit 0：manifest 单次创建，拒绝重冻；固定 375 项；runner SHA 与 manifest 一致 |
 | 正式 before | runner `before <绝对before.log>`；随后 `audit-log <同路径>` | 均 exit 0；11/11 通过，`CHECK: screenpipe-db compiled`，`RESULT: 11 exact tests passed; 0 failed; 0 ignored.` |
+| T002 verify | runner `verify`（按 manifest 写入四文件后） | exit 0：`VERIFIED: after`；四目标与冻结完整目标逐字相等，375 个固定文件无漂移，preflight 日志与 runner SHA 不变 |
+| T002 正式 after | runner `after <绝对after.log>`；随后对 before/after 各一次 `audit-log` | 均 exit 0；11/11 通过，`CHECK: screenpipe-db compiled`，唯一 `RESULT`，0 failed/ignored |
+| T002 产品范围 | `git diff --name-only BASE -- crates apps packages vendor` 与 `git status --porcelain` | 仅 `storage/{lifecycle,mod,maintenance}.rs` 修改 + `storage/sqlite_copy.rs` 新增；其它产品路径零改动 |
+| T002 原文搬运 | 从基线 blob 按 marker 切块，与 child 内容做字节包含比对 | 块 A 66 行、块 B 76 行在 `sqlite_copy.rs` 中逐字节存在且顺序不变；parent `pub(super)` 由 10 降至 7；`use sqlx::Connection;` 仍在 parent 行 1621 |
 | 运行环境 | 日志记录 rustc/Cargo、sandbox profile 与白名单 env | stable 1.98.0、offline/locked、既有 target/cache、临时 HOME/TMPDIR/data、Seatbelt 禁网及真实 HOME/Keychains 保护；保留既有 `block v0.1.6` future-incompatibility warning |
 | 精确 scope | 全仓 `git grep` 三函数引用、caller 检查、可逆目标与 inventory | 三函数只在 `lifecycle.rs` 定义、只在 `maintenance.rs` 调用；`compact_candidate` 内部自调 `live_index_bytes`；manifest 固定 375 项 |
 | 忽略与流程 | 既有 .gitignore / 受管 SDD 入口 / 质量门 | 本片 runner 被 `*.py` 忽略，提交时只对该路径精确 `add -f`，不改忽略规则；无 extensions.yml，无持久化 feature pointer |
@@ -31,11 +35,12 @@
 
 ## 运行证据
 
-禁网/临时 HOME,TMPDIR,data/显式 env/stable 1.98/offline/locked/既有 target 的 preflight、一次 freeze 和正式 before 已完成；preflight 与 before 各为独立 11 项单轮，不相加声称 22 项覆盖或稳定性。
+禁网/临时 HOME,TMPDIR,data/显式 env/stable 1.98/offline/locked/既有 target 的 preflight、一次 freeze、正式 before 与正式 after 均已完成；preflight、before、after 各为独立 11 项单轮，不相加声称 33 项覆盖或稳定性。before 与 after 两份日志各经一次独立 `audit-log` 通过。
 
 - manifest SHA256 = `52538ab04dc27a26557412fbc94172cf16070fb27b7814f52f6ef09fa461bb71`
 - 正式 preflight-03 日志 SHA256 = `76015cd915b34dc3410463f994e87fb13fa54e203bdfcd3f9b64bbae8d5bc042`
 - 正式 before 日志 SHA256 = `44f612cd8cc9444e3b0cc76e3da867a41f05b8c8d3027935dcfbe7ba6ebfd867`
+- 正式 after 日志 SHA256 = `4ba51e3442b2d51f53771304271fca02e08a2f71463b1f14658ca0158bc80468`
 - runner SHA256 = `bf80e5446ab98ad64e3920579a51509cefa8a2526dc325aa668cd7fc28d8347a`
 - 050 profile 生成器 SHA256 = `a86baa5b776378e2e33dfcbc1e0d4dc53cc17e5bbc1fe3b7057128a1e24e4ce3`
 

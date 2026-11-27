@@ -16,7 +16,7 @@
 
 - [x] T001 [US1] 创建`specs/053-db-sqlite-copy/scripts/checks.py`：以四个唯一marker（lifecycle块A起点/块B起点、`pub(crate) mod sql;`、maintenance import整行）和按位置切片实现可逆还原，生成lifecycle/mod/maintenance完整目标与`sqlite_copy.rs`完整目标；固定全部`crates/screenpipe-db`已跟踪源码/tests/migrations、workspace manifest/build.rs/根Cargo.lock/.cargo/toolchain、相关caller及049/050/051/052材料，固定11项精确名单。先self-check与禁网preflight，成功后一次freeze及正式before/audit。T001不得改四个产品路径或caller。记录真实命令/状态/hash/限制到`specs/053-db-sqlite-copy/acceptance.md`，只在全部通过后勾本Task并立即独立本地commit（FR-001..008、SC-001..004）。
 
-- [ ] T002 [US1] 只按冻结manifest的完整expected目标写`crates/screenpipe-db/src/storage/lifecycle.rs`、`crates/screenpipe-db/src/storage/mod.rs`、`crates/screenpipe-db/src/storage/maintenance.rs`与新`crates/screenpipe-db/src/storage/sqlite_copy.rs`：三函数及doc原文归位，mod只加一行私有声明，maintenance只改import与三处前缀；不格式化、不新增抽象、不扩大可见性、不删`use sqlx::Connection;`。以同一runner执行verify、同名11项exact after、before/after审计，并运行`cargo check -p screenpipe-db`；固定文件/旧证据不变。记录T001真实SHA及本Task实际运行与未验边界到`specs/053-db-sqlite-copy/acceptance.md`，核spec/plan/tasks一致。全部成功后勾本Task并立即独立本地commit；失败则保留日志和未完成标记，不靠更改冻结物通过（FR-001..008、SC-001..004）。
+- [x] T002 [US1] 只按冻结manifest的完整expected目标写`crates/screenpipe-db/src/storage/lifecycle.rs`、`crates/screenpipe-db/src/storage/mod.rs`、`crates/screenpipe-db/src/storage/maintenance.rs`与新`crates/screenpipe-db/src/storage/sqlite_copy.rs`：三函数及doc原文归位，mod只加一行私有声明，maintenance只改import与三处前缀；不格式化、不新增抽象、不扩大可见性、不删`use sqlx::Connection;`。以同一runner执行verify、同名11项exact after、before/after审计，并运行`cargo check -p screenpipe-db`；固定文件/旧证据不变。记录T001真实SHA及本Task实际运行与未验边界到`specs/053-db-sqlite-copy/acceptance.md`，核spec/plan/tasks一致。全部成功后勾本Task并立即独立本地commit；失败则保留日志和未完成标记，不靠更改冻结物通过（FR-001..008、SC-001..004）。
 
 ## Dependencies & Execution Order
 
