@@ -14,4 +14,9 @@
 
 ## T002（机械迁移后）
 
-- 待 T002 完成后补记。
+- 父 `crates/screenpipe-engine/src/routes/search.rs`：2066 行，blob `9d9cd3dfb2bc94e4d40e9d683c72f856a4363e4b`，SHA256 `3261f92facafb76d14274a10ff3d65966b51167965e4a38f82062ca8fbc61109`；diff +3 / −71（单块与尾空行；新增 `mod keyword;`、`pub(crate) use` 与一个空行）。
+- 子 `crates/screenpipe-engine/src/routes/search/keyword.rs`：76 行，blob `2ef285c7f4fd321dd57638bf4914b86a7d87708d`，SHA256 `0a6f9b696051447fef12b8e2d0c2a81745a2367f75f483c34709acce15610d7f`；单块（`#[oasgen]` + `pub(crate) async fn`，`use super::*` 取得请求/响应/历史访问/过滤绑定）。
+- `after`：`evidence/after.log` SHA256 `ef910f3c387131b122b7b01edc67f382e60d2394781c70cf0a4e50eaed26a6cd`，29 passed / 0 failed / 0 ignored，与 before 名单一致；子模块未产生新告警。
+- `verify`：父子全文逐字节等于 manifest、runner 与 1552 fixed/1530 protected 哈希未变、29 项名单与声明一致、`git diff --check` 与未跟踪子文件 `--no-index --check` 无空白错误；除两产品路径与 after.log 外无产品改动。
+- `server.rs` 的导入（64）与 `GET /search/keyword` 注册（817）由固定文件哈希证明零改动，父级 `pub(crate) use` 保持 `crate::routes::search::keyword_search_handler` 路径。
+- 未覆盖范围：未运行真实 `GET /search/keyword` HTTP、分组/平铺真实数据库查询、App/native、多平台、性能/负载或真实录制/凭据。handler 无专属单测；`flexible_bool_accepts_common_truthy_falsy_values` 只覆盖请求类型的布尔反序列化辅助，不构成 HTTP 端到端验收；R11 顶层四维状态不因本片提升。
