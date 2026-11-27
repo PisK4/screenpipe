@@ -529,7 +529,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "f78f794412febf271a42ea3ba00045c2d987db45",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "2043e3efe4ac23d15ccc3ce1a4f1e15fb884593e",
+        "reviewed_blob": "f78f794412febf271a42ea3ba00045c2d987db45"
       },
       "investigation": {
         "status": "reviewed",
@@ -743,7 +745,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "e3bf2a18499ca6a8dd5565accf9955361edf01b6",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "66db7e6780dc6ac382dbea4403dc12a6239969cf",
+        "reviewed_blob": "e3bf2a18499ca6a8dd5565accf9955361edf01b6"
       },
       "investigation": {
         "status": "reviewed",
@@ -1374,7 +1378,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "86c6329719e5e496fb892fe8dd788a2d4214f837",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "66db7e6780dc6ac382dbea4403dc12a6239969cf",
+        "reviewed_blob": "86c6329719e5e496fb892fe8dd788a2d4214f837"
       },
       "investigation": {
         "status": "reviewed",
@@ -1684,7 +1690,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "2cdb615dbb441f76827f700476a75d327b81d0d5",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "2043e3efe4ac23d15ccc3ce1a4f1e15fb884593e",
+        "reviewed_blob": "2cdb615dbb441f76827f700476a75d327b81d0d5"
       },
       "investigation": {
         "status": "reviewed",
@@ -2058,7 +2066,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "881a8ebc1dbd8495aa2f3d67c59bdeef232b1244",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "1d0dcddc8f4d7546abf5c0c4930740e3d8b92a1f",
+        "reviewed_blob": "881a8ebc1dbd8495aa2f3d67c59bdeef232b1244"
       },
       "investigation": {
         "status": "reviewed",
@@ -2189,7 +2199,7 @@
         "blob": "0c35cfb37d2ddfbee1e1a922678d334d3c35009b",
         "drift": "unchanged",
         "reviewed_blob": "0c35cfb37d2ddfbee1e1a922678d334d3c35009b",
-        "reviewed_against": "109400b2436869550c17b366d62f512bfdc27d1f"
+        "reviewed_against": "f17ff46fb8d52560a237da901e0fe648f969b39d"
       },
       "investigation": {
         "status": "reviewed",
@@ -2248,7 +2258,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "0bb6f35a9103603ccedf181e724a2916e5c4584d",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "1d0dcddc8f4d7546abf5c0c4930740e3d8b92a1f",
+        "reviewed_blob": "0bb6f35a9103603ccedf181e724a2916e5c4584d"
       },
       "investigation": {
         "status": "reviewed",
@@ -2493,7 +2505,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "441106d45cde95da567769d49d5549e018b45ce3",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "38d90b77603e278b32be1551ae375856523933c2",
+        "reviewed_blob": "441106d45cde95da567769d49d5549e018b45ce3"
       },
       "investigation": {
         "status": "reviewed",
@@ -2559,7 +2573,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "a0707506f766aec04b71d058434e53d694ff91af",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "38d90b77603e278b32be1551ae375856523933c2",
+        "reviewed_blob": "a0707506f766aec04b71d058434e53d694ff91af"
       },
       "investigation": {
         "status": "reviewed",
@@ -2625,7 +2641,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "664af1688c455359d9e406a6def1817cd8adfdf9",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "7b7cb62aa8ac853b668d416c66d5dedc1cfa278f",
+        "reviewed_blob": "664af1688c455359d9e406a6def1817cd8adfdf9"
       },
       "investigation": {
         "status": "reviewed",
@@ -2691,7 +2709,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "18ee5ad691be443530c55ff11fa0d31fca261972",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "f38c451fe6137a160df3fdb2b0108864c8f10011",
+        "reviewed_blob": "18ee5ad691be443530c55ff11fa0d31fca261972"
       },
       "investigation": {
         "status": "reviewed",
@@ -2941,7 +2961,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "6ad928b4bd823be1a1ea02e58417c274105e945f",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "96c836918716b32969ec96fbfcd402bdc6a59f80",
+        "reviewed_blob": "6ad928b4bd823be1a1ea02e58417c274105e945f"
       },
       "investigation": {
         "status": "reviewed",
@@ -3014,7 +3036,7 @@
       "investigation": {
         "status": "reviewed",
         "responsibilities": "ChatGPT（OpenAI Codex）订阅登录的单一 OAuth Adapter：PKCE 登录/本地回调/token exchange、secret store 读写、refresh lease 协调、account-id 校验、后台主动刷新、models 发现与 Tauri 命令。",
-        "interface_callers_tests": "公共面含 ChatGptOAuthStatus、get_valid_token、start_background_refresh 与 5 个 Tauri 命令；pi.rs:4733/4755 调用 get_valid_token，main.rs:59/347/1939 声明、注册类型并启动后台刷新；文件内 13 项测试，静态计数未运行。",
+        "interface_callers_tests": "公共面含 ChatGptOAuthStatus、get_valid_token、start_background_refresh 与 6 个 Tauri 命令；pi.rs:4733/4755 调用 get_valid_token，main.rs:59/347/1939 声明、注册类型并启动后台刷新；文件内 13 项测试，静态计数未运行。",
         "evidence": [
           "docs/refactoring/evidence/g01-g03-g06-workflows-css-db-schema-chatgpt-oauth-batch-review.md"
         ]
@@ -3327,7 +3349,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "f762f4a63190954852a3361227fb575980dbad2d",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "96c836918716b32969ec96fbfcd402bdc6a59f80",
+        "reviewed_blob": "f762f4a63190954852a3361227fb575980dbad2d"
       },
       "investigation": {
         "status": "reviewed",
@@ -3630,7 +3654,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "15c37657adc92073c75e9ec16640d988b172e3b3",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "f8dacda514a3c9b98b744c4e98013acabea19ed0",
+        "reviewed_blob": "15c37657adc92073c75e9ec16640d988b172e3b3"
       },
       "investigation": {
         "status": "reviewed",
@@ -4192,7 +4218,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "fab8b901dbb7369c1a8d9f35615dd59f2afdd36c",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "79d00cc57e687fa8f488674383df85132b1ea262",
+        "reviewed_blob": "fab8b901dbb7369c1a8d9f35615dd59f2afdd36c"
       },
       "investigation": {
         "status": "reviewed",
@@ -4308,7 +4336,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "fa518a9534d3fcf86b51afe838c9d7328fbf7a0a",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "2c7597cdcc3024b960622f5594930e293a3c4bc0",
+        "reviewed_blob": "fa518a9534d3fcf86b51afe838c9d7328fbf7a0a"
       },
       "investigation": {
         "status": "reviewed",
@@ -4375,7 +4405,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "811d20f8054923d51a61d7654c3715815bc862f8",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "f8dacda514a3c9b98b744c4e98013acabea19ed0",
+        "reviewed_blob": "811d20f8054923d51a61d7654c3715815bc862f8"
       },
       "investigation": {
         "status": "reviewed",
@@ -5096,7 +5128,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "647a4d7edc70546bc005ced31bcc47bda8790ab0",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "f38c451fe6137a160df3fdb2b0108864c8f10011",
+        "reviewed_blob": "647a4d7edc70546bc005ced31bcc47bda8790ab0"
       },
       "investigation": {
         "status": "reviewed",
@@ -5161,7 +5195,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "b2a4c3e3f0a4d66ff1b002dee811dc3799812ba6",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "7b7cb62aa8ac853b668d416c66d5dedc1cfa278f",
+        "reviewed_blob": "b2a4c3e3f0a4d66ff1b002dee811dc3799812ba6"
       },
       "investigation": {
         "status": "reviewed",
@@ -5325,7 +5361,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "b2fdfff918b92235375f25e88e448a47f04f66a2",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "e7203685b6f933116be7a5f9f825b653c775f163",
+        "reviewed_blob": "b2fdfff918b92235375f25e88e448a47f04f66a2"
       },
       "investigation": {
         "status": "reviewed",
@@ -5477,7 +5515,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "9b3b43f940cd193d5af030774b74343c88d484e2",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "e7203685b6f933116be7a5f9f825b653c775f163",
+        "reviewed_blob": "9b3b43f940cd193d5af030774b74343c88d484e2"
       },
       "investigation": {
         "status": "reviewed",
@@ -5929,7 +5969,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "7930bc9fb74238041e581182406e490ed541312b",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "9d2ddc6c67d0362c6ad1a4a167d6ae1b9b112c24",
+        "reviewed_blob": "7930bc9fb74238041e581182406e490ed541312b"
       },
       "investigation": {
         "status": "reviewed",
@@ -6190,7 +6232,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "dc86971f0cf634f2e0cf181356ab91b9d51e91ed",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "e0bf61bfadb913f86c091df04eb0b0a401680d6d",
+        "reviewed_blob": "dc86971f0cf634f2e0cf181356ab91b9d51e91ed"
       },
       "investigation": {
         "status": "reviewed",
@@ -6257,7 +6301,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "3ddeb86fbca84a0f48a8a9ec25734396d5701fed",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "9d2ddc6c67d0362c6ad1a4a167d6ae1b9b112c24",
+        "reviewed_blob": "3ddeb86fbca84a0f48a8a9ec25734396d5701fed"
       },
       "investigation": {
         "status": "reviewed",
@@ -6518,7 +6564,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "cb78267f58922527cd7d47c00cd647b29a3b67fc",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "e7203685b6f933116be7a5f9f825b653c775f163",
+        "reviewed_blob": "cb78267f58922527cd7d47c00cd647b29a3b67fc"
       },
       "investigation": {
         "status": "reviewed",
@@ -6578,7 +6626,8 @@
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "6b3ed4adec27e00cf8b487f5bf51df921af1d2c8",
         "drift": "unchanged",
-        "reviewed_against": "35d52dd644e54431e908d3129b9c0f3318cda14f"
+        "reviewed_against": "35d52dd644e54431e908d3129b9c0f3318cda14f",
+        "reviewed_blob": "6b3ed4adec27e00cf8b487f5bf51df921af1d2c8"
       },
       "investigation": {
         "status": "reviewed",
@@ -6820,7 +6869,8 @@
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "6916ac8be029f4224258a1c6781f4d751dfd6aee",
         "drift": "unchanged",
-        "reviewed_against": "3ce6e0e4847296881680dbcc5ab8e5a5491ddb37"
+        "reviewed_against": "3ce6e0e4847296881680dbcc5ab8e5a5491ddb37",
+        "reviewed_blob": "6916ac8be029f4224258a1c6781f4d751dfd6aee"
       },
       "investigation": {
         "status": "reviewed",
@@ -7375,7 +7425,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "6ffedd765cddc92fc046b9c8557eedeb937b9f28",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "e7203685b6f933116be7a5f9f825b653c775f163",
+        "reviewed_blob": "6ffedd765cddc92fc046b9c8557eedeb937b9f28"
       },
       "investigation": {
         "status": "reviewed",
@@ -7428,7 +7480,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "f32ab4d1e8a402ebbc3e5fc8600728dbfc9b9be5",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "e7203685b6f933116be7a5f9f825b653c775f163",
+        "reviewed_blob": "f32ab4d1e8a402ebbc3e5fc8600728dbfc9b9be5"
       },
       "investigation": {
         "status": "reviewed",
@@ -7499,7 +7553,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "3fffac22bd48784d84360b2d43f7a121526f7f7a",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "e7203685b6f933116be7a5f9f825b653c775f163",
+        "reviewed_blob": "3fffac22bd48784d84360b2d43f7a121526f7f7a"
       },
       "investigation": {
         "status": "reviewed",
@@ -7554,7 +7610,8 @@
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "b993798b2492528a06dfcf55517a72ee24409d1b",
         "drift": "unchanged",
-        "reviewed_against": "ccf5f5c794c74ee8d76074423a463c3c7324d987"
+        "reviewed_against": "ccf5f5c794c74ee8d76074423a463c3c7324d987",
+        "reviewed_blob": "b993798b2492528a06dfcf55517a72ee24409d1b"
       },
       "investigation": {
         "status": "reviewed",
@@ -7617,7 +7674,8 @@
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "81a42c6827fb5839f44023fb2b55420011c4509d",
         "drift": "unchanged",
-        "reviewed_against": "8a73cb6ab4cb95838ac194ce9520ca9d6fec27c9"
+        "reviewed_against": "8a73cb6ab4cb95838ac194ce9520ca9d6fec27c9",
+        "reviewed_blob": "81a42c6827fb5839f44023fb2b55420011c4509d"
       },
       "investigation": {
         "status": "reviewed",
@@ -7682,7 +7740,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "47fecb3133eec10491b38ec957c5720d0635aa1e",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "e7203685b6f933116be7a5f9f825b653c775f163",
+        "reviewed_blob": "47fecb3133eec10491b38ec957c5720d0635aa1e"
       },
       "investigation": {
         "status": "reviewed",
@@ -7737,7 +7797,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "e474d6edb2b94384f3635634f90864e74a41742d",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "e7203685b6f933116be7a5f9f825b653c775f163",
+        "reviewed_blob": "e474d6edb2b94384f3635634f90864e74a41742d"
       },
       "investigation": {
         "status": "reviewed",
@@ -7797,7 +7859,8 @@
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "036f2866869267043f02171454b89bbd3ce1e07b",
         "drift": "unchanged",
-        "reviewed_against": "84441254e2b86b8c1893fc911b2cf0f66d70d8e2"
+        "reviewed_against": "84441254e2b86b8c1893fc911b2cf0f66d70d8e2",
+        "reviewed_blob": "036f2866869267043f02171454b89bbd3ce1e07b"
       },
       "investigation": {
         "status": "reviewed",
@@ -7861,7 +7924,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "269db04676320057a3ea68bfd804fb6fc49c2e58",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "e7203685b6f933116be7a5f9f825b653c775f163",
+        "reviewed_blob": "269db04676320057a3ea68bfd804fb6fc49c2e58"
       },
       "investigation": {
         "status": "reviewed",
@@ -7916,7 +7981,8 @@
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "5766b3b5d149d2e16546012a3ada1e1f3c1b35f9",
         "drift": "unchanged",
-        "reviewed_against": "edeb2c01a961c247af9e27dcec6f53bf15d31ad8"
+        "reviewed_against": "edeb2c01a961c247af9e27dcec6f53bf15d31ad8",
+        "reviewed_blob": "5766b3b5d149d2e16546012a3ada1e1f3c1b35f9"
       },
       "investigation": {
         "status": "reviewed",
@@ -8631,7 +8697,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "91528824db5234ac67a8d18706a4135c123a581c",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "8db8d529253cdc9fa59271f8185020e75e33afb1",
+        "reviewed_blob": "91528824db5234ac67a8d18706a4135c123a581c"
       },
       "investigation": {
         "status": "reviewed",
@@ -8831,7 +8899,7 @@
         "blob": "e2a20254065ed9d44967465b7bc22f99618c9209",
         "drift": "unchanged",
         "reviewed_blob": "e2a20254065ed9d44967465b7bc22f99618c9209",
-        "reviewed_against": "109400b2436869550c17b366d62f512bfdc27d1f"
+        "reviewed_against": "f17ff46fb8d52560a237da901e0fe648f969b39d"
       },
       "investigation": {
         "status": "reviewed",
@@ -9150,7 +9218,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "3e60346365b4a0ded7ba6b7b88883343c71df797",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "e7203685b6f933116be7a5f9f825b653c775f163",
+        "reviewed_blob": "3e60346365b4a0ded7ba6b7b88883343c71df797"
       },
       "investigation": {
         "status": "reviewed",
@@ -9641,7 +9711,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "c323e2dd53f98edb6bc0a63848658535a87f7e78",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "d38936213ebc188410e9321316c5322b7db272b7",
+        "reviewed_blob": "c323e2dd53f98edb6bc0a63848658535a87f7e78"
       },
       "investigation": {
         "status": "reviewed",
@@ -10184,7 +10256,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "806020e47c983b163a1107f65e2a4528a0caf115",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "ab98b2c4eea63a025977e28895d92beee5dca354",
+        "reviewed_blob": "806020e47c983b163a1107f65e2a4528a0caf115"
       },
       "investigation": {
         "status": "reviewed",
@@ -10473,7 +10547,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "3f15c9a161d16a5abdb11e275ad14a0068de4d60",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "e0bf61bfadb913f86c091df04eb0b0a401680d6d",
+        "reviewed_blob": "3f15c9a161d16a5abdb11e275ad14a0068de4d60"
       },
       "investigation": {
         "status": "reviewed",
@@ -11434,7 +11510,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "d63e663fa589bc9854fc796fb5b61d690a31297b",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "d38936213ebc188410e9321316c5322b7db272b7",
+        "reviewed_blob": "d63e663fa589bc9854fc796fb5b61d690a31297b"
       },
       "investigation": {
         "status": "reviewed",
@@ -11597,7 +11675,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "6b224fa1507cd29265cf7ef8ef6e720c110f84de",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "ab98b2c4eea63a025977e28895d92beee5dca354",
+        "reviewed_blob": "6b224fa1507cd29265cf7ef8ef6e720c110f84de"
       },
       "investigation": {
         "status": "reviewed",
@@ -11739,7 +11819,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "b53772a295773ad0a9c480f4ee06b436fe61105d",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "0c42c351330bc333eacbeb18bcdea72f87c31b7f",
+        "reviewed_blob": "b53772a295773ad0a9c480f4ee06b436fe61105d"
       },
       "investigation": {
         "status": "reviewed",
@@ -11807,7 +11889,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "70d167a4b4c566f07a60d4b5784caab59a6dc5f1",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "0c42c351330bc333eacbeb18bcdea72f87c31b7f",
+        "reviewed_blob": "70d167a4b4c566f07a60d4b5784caab59a6dc5f1"
       },
       "investigation": {
         "status": "reviewed",
@@ -12191,7 +12275,7 @@
         "blob": "8ba008e1742f4bd073af426667ee684699303611",
         "drift": "unchanged",
         "reviewed_blob": "8ba008e1742f4bd073af426667ee684699303611",
-        "reviewed_against": "109400b2436869550c17b366d62f512bfdc27d1f"
+        "reviewed_against": "f17ff46fb8d52560a237da901e0fe648f969b39d"
       },
       "investigation": {
         "status": "reviewed",
@@ -12372,7 +12456,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "53a42b0aa84abca855046c88289eca3b7e4b5cf7",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "e7203685b6f933116be7a5f9f825b653c775f163",
+        "reviewed_blob": "53a42b0aa84abca855046c88289eca3b7e4b5cf7"
       },
       "investigation": {
         "status": "reviewed",
@@ -12425,7 +12511,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "d8faccf93a765cc45d732b18dc9c49b257b114ff",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "f946579e6991670d880f1754c8ddf18dfb857a09",
+        "reviewed_blob": "d8faccf93a765cc45d732b18dc9c49b257b114ff"
       },
       "investigation": {
         "status": "reviewed",
@@ -12491,7 +12579,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "30c6e72bf0fda35c988741ee5807ae4327324a5f",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "f946579e6991670d880f1754c8ddf18dfb857a09",
+        "reviewed_blob": "30c6e72bf0fda35c988741ee5807ae4327324a5f"
       },
       "investigation": {
         "status": "reviewed",
@@ -12829,7 +12919,8 @@
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "95c22e46434647016f2709ce1dc954a4bc94c468",
         "drift": "unchanged",
-        "reviewed_against": "b4441966f207b19f77b257aa4ac741efa242bbae"
+        "reviewed_against": "b4441966f207b19f77b257aa4ac741efa242bbae",
+        "reviewed_blob": "95c22e46434647016f2709ce1dc954a4bc94c468"
       },
       "investigation": {
         "status": "reviewed",
@@ -13000,7 +13091,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "c061f5fecfeba2068df7d35c16189667e7011523",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "e7203685b6f933116be7a5f9f825b653c775f163",
+        "reviewed_blob": "c061f5fecfeba2068df7d35c16189667e7011523"
       },
       "investigation": {
         "status": "reviewed",
@@ -13057,7 +13150,8 @@
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "8c1f61b2830a7a3c45079802d4e840023d1e9a48",
         "drift": "unchanged",
-        "reviewed_against": "66e3ad351aded157f4e97241fcfe5f9654cb54fe"
+        "reviewed_against": "66e3ad351aded157f4e97241fcfe5f9654cb54fe",
+        "reviewed_blob": "8c1f61b2830a7a3c45079802d4e840023d1e9a48"
       },
       "investigation": {
         "status": "reviewed",
@@ -13117,7 +13211,8 @@
         "feature_head": "a1331d045786c303c4f43dbcf0a8fa6515ee6281",
         "feature_blob": "c294286fa48bc55b748a690552aaf98abd82bec3",
         "integrated_baseline": "66e3ad351aded157f4e97241fcfe5f9654cb54fe",
-        "integrated_blob": "c294286fa48bc55b748a690552aaf98abd82bec3"
+        "integrated_blob": "c294286fa48bc55b748a690552aaf98abd82bec3",
+        "reviewed_blob": "c294286fa48bc55b748a690552aaf98abd82bec3"
       },
       "investigation": {
         "status": "reviewed",
@@ -13191,7 +13286,8 @@
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "54eeb78d88566702d2534513d5a01aaf3ca73dd4",
         "drift": "unchanged",
-        "reviewed_against": "66e3ad351aded157f4e97241fcfe5f9654cb54fe"
+        "reviewed_against": "66e3ad351aded157f4e97241fcfe5f9654cb54fe",
+        "reviewed_blob": "54eeb78d88566702d2534513d5a01aaf3ca73dd4"
       },
       "investigation": {
         "status": "reviewed",
@@ -13249,7 +13345,8 @@
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "384f6defabd04233aef45ea386bf090f1fff3634",
         "drift": "unchanged",
-        "reviewed_against": "66e3ad351aded157f4e97241fcfe5f9654cb54fe"
+        "reviewed_against": "66e3ad351aded157f4e97241fcfe5f9654cb54fe",
+        "reviewed_blob": "384f6defabd04233aef45ea386bf090f1fff3634"
       },
       "investigation": {
         "status": "reviewed",
@@ -13307,7 +13404,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "9abb35e4c00a9bf90c199789b162ec0fad694ee8",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "e7203685b6f933116be7a5f9f825b653c775f163",
+        "reviewed_blob": "9abb35e4c00a9bf90c199789b162ec0fad694ee8"
       },
       "investigation": {
         "status": "reviewed",
@@ -13366,7 +13465,8 @@
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "542d33369e8edbb3534aaa8d00f8a336287deb3a",
         "drift": "unchanged",
-        "reviewed_against": "66e3ad351aded157f4e97241fcfe5f9654cb54fe"
+        "reviewed_against": "66e3ad351aded157f4e97241fcfe5f9654cb54fe",
+        "reviewed_blob": "542d33369e8edbb3534aaa8d00f8a336287deb3a"
       },
       "investigation": {
         "status": "reviewed",
@@ -13428,7 +13528,8 @@
         "feature_head": "a1331d045786c303c4f43dbcf0a8fa6515ee6281",
         "feature_blob": "f9a683a7763ff449881fc3511fd2bc0a37004a81",
         "integrated_baseline": "66e3ad351aded157f4e97241fcfe5f9654cb54fe",
-        "integrated_blob": "f9a683a7763ff449881fc3511fd2bc0a37004a81"
+        "integrated_blob": "f9a683a7763ff449881fc3511fd2bc0a37004a81",
+        "reviewed_blob": "f9a683a7763ff449881fc3511fd2bc0a37004a81"
       },
       "investigation": {
         "status": "reviewed",
@@ -13502,7 +13603,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "53803f7d02cb1d7ff133ea6f7837926a8b3a908a",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "e7203685b6f933116be7a5f9f825b653c775f163",
+        "reviewed_blob": "53803f7d02cb1d7ff133ea6f7837926a8b3a908a"
       },
       "investigation": {
         "status": "reviewed",
@@ -13560,7 +13663,9 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "e48411aaff3b4e6ae06e07713b992a570f766460",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "e7203685b6f933116be7a5f9f825b653c775f163",
+        "reviewed_blob": "e48411aaff3b4e6ae06e07713b992a570f766460"
       },
       "investigation": {
         "status": "reviewed",
@@ -13621,7 +13726,9 @@
         "feature_head": "b2711599cfbbdcc69a6e2291426248e0395b7920",
         "feature_blob": "95b270af24a5365264236345336fe26c8cbbb193",
         "integrated_baseline": "09be497d2cb41beea665017f0088b677ca5da096",
-        "integrated_blob": "95b270af24a5365264236345336fe26c8cbbb193"
+        "integrated_blob": "95b270af24a5365264236345336fe26c8cbbb193",
+        "reviewed_against": "e7203685b6f933116be7a5f9f825b653c775f163",
+        "reviewed_blob": "ed040b067a5071f076905a70786fa50112f7149e"
       },
       "investigation": {
         "status": "reviewed",
@@ -13936,7 +14043,9 @@
         "feature_head": "5a38e9c2b350b271f7356bcea108903e80b27fb1",
         "feature_blob": "26eaf25e7918e2f424cd5dddd3f9ccbe158c52be",
         "integrated_baseline": "09be497d2cb41beea665017f0088b677ca5da096",
-        "integrated_blob": "26eaf25e7918e2f424cd5dddd3f9ccbe158c52be"
+        "integrated_blob": "26eaf25e7918e2f424cd5dddd3f9ccbe158c52be",
+        "reviewed_against": "e7203685b6f933116be7a5f9f825b653c775f163",
+        "reviewed_blob": "4dbe00802888bba2df35e62360d6b2b6be45a879"
       },
       "investigation": {
         "status": "reviewed",
