@@ -6855,21 +6855,24 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "ea3429bfac11ab132777843991afe7606ddd6e8f",
-        "drift": "unchanged"
+        "drift": "modified",
+        "drift_note": "048 已迁出 HTTP 块与14项测试；087 再迁出 stdio 块后，mcp_servers.rs 实际为 e3d016c75cf26ffab60ceacd5768f91fda18c039（2006行），新增 mcp_servers/http.rs f9e8252f16f34c76416d7cca847e56b6e1b27eef 与 mcp_servers/stdio.rs dc7b0d056292b0ffd61b8c46f5102737a7a0f8eb；blob 按 README 口径保留比较时点 e720 值。完整候选其余职责仍 pending。"
       },
       "investigation": {
         "status": "pending",
-        "responsibilities": "039原候选整文件职责尚未完成复核；本地局部调查聚焦既有HTTP streamable transport，与store/OAuth/stdio职责明确分开",
-        "interface_callers_tests": "HTTP两个私有父入口及四个生产调用点已定点核对；本片31项精确wiremock/fixture测试迁移前后通过；完整候选其它职责与验收仍未核完",
+        "responsibilities": "039原候选整文件职责尚未完成复核；048 聚焦既有HTTP streamable transport，087 再把stdio子进程传输簇迁入私有stdio Module；store/OAuth/SecretStore/per-server锁职责仍未复核。",
+        "interface_callers_tests": "HTTP两个私有父入口及四个生产调用点、stdio两个pub(super)入口与1044/1074/1101三个调用点已定点核对；048/087局部31项精确wiremock/fixture测试迁移前后通过；完整候选其它职责与验收仍未核完",
         "evidence": [
           "specs/048-mcp-http-transport/research.md",
           "specs/048-mcp-http-transport/acceptance.md",
-          "docs/refactoring/048-integration-2026-11-26.md"
+          "docs/refactoring/048-integration-2026-11-26.md",
+          "specs/087-mcp-stdio/acceptance.md",
+          "docs/refactoring/087-integration-2026-11-27.md"
         ]
       },
       "decision": {
         "status": "refactor",
-        "reason": "HTTP session/JSON-RPC/SSE/分页/错误协议及专属测试组成可独立同组验证的局部owner；内部Locality收益，不改变公共Interface或宣称Depth提升。store/OAuth/SecretStore/per-server锁/stdio继续由原Module负责，未在本slice拆分。"
+        "reason": "HTTP session/JSON-RPC/SSE/分页/错误协议及专属测试组成可独立同组验证的局部owner；087 再把 stdio 子进程传输实现迁入私有 stdio Module（两个 pub(super) 入口、共享 truncate 留父）。两片均为内部Locality收益，不改变公共Interface或宣称Depth提升。store/OAuth/SecretStore/per-server锁继续由原Module负责，未在本地切片拆分。"
       },
       "slice": {
         "spec": "specs/048-mcp-http-transport",
@@ -6917,10 +6920,60 @@
         "commit": null
       },
       "risks": [
-        "stdio/Windows平台实现、存储与损坏恢复、OAuth/SecretStore/per-server锁仍未做本轮职责review和验收；局部HTTP切片不可代替整候选结论",
+        "stdio 子进程传输已机械迁移（087），但真实子进程、Windows/Linux 分支、存储与损坏恢复、OAuth/SecretStore/per-server锁仍未做本轮职责review和验收；局部HTTP/stdio切片不可代替整候选结论",
         "真实端点、其他平台、native、并发负载及完整安全/隐私链未运行"
       ],
-      "next": "048 HTTP局部已验收并集成；继续对C115剩余store/OAuth/SecretStore/stdio职责调查和独立验证，保持顶层implementation not-started、acceptance not-run、integration not-integrated；不得以局部关闭C115或039整轮"
+      "next": "048 HTTP 与 087 stdio 局部均已验收并集成；继续对C115剩余store/OAuth/SecretStore/per-server锁职责调查和独立验证，保持顶层implementation not-started、acceptance not-run、integration not-integrated；不得以局部关闭C115或039整轮",
+      "additional_slices": [
+        {
+          "spec": "specs/087-mcp-stdio",
+          "branch": "feature/refactor-087-mcp-stdio",
+          "worktree": ".claude/worktrees/feature+mcp-stdio（集成后已移除，分支保留）",
+          "dependencies": [
+            "048-mcp-http-transport：同一 mcp_servers.rs 的 HTTP 传输局部已先集成；本片不触碰 http.rs、14项 HTTP 测试与共享 truncate"
+          ],
+          "baseline": "3b3a5eb43b5f97994201a25591a6fe59a5739ee2",
+          "design_commit": "552f3386a39d1c2bd79074b195c77e60b8b827cb",
+          "feature_head": "8f1f0bba63398d0fee867f2d7f872cf912a6ac65",
+          "product_blobs": {
+            "crates/screenpipe-connect/src/mcp_servers.rs": "e3d016c75cf26ffab60ceacd5768f91fda18c039",
+            "crates/screenpipe-connect/src/mcp_servers/stdio.rs": "dc7b0d056292b0ffd61b8c46f5102737a7a0f8eb"
+          },
+          "scope": "仅将 mcp_servers.rs 1324-1688 行的 stdio 子进程传输块（段落注释、registry_path、StdioSession、impl spawn/send/notify、Windows/Unix 两个 Drop、probe_stdio_server、call_stdio_tool，365行含尾空行）原文迁入新建私有 mcp_servers/stdio.rs；父文件删367行、加 mod stdio 与两入口 use（3行），收窄 ProcessStdio 与 tokio io 两条 import；probe/call 提为 pub(super)，其余保持私有；truncate、McpToolDescriptor、17项父测试、14项http测试、store/OAuth/context 与 caller 未改。",
+          "implementation": "implemented",
+          "acceptance": {
+            "status": "passed",
+            "scope": "仅087 stdio局部：正式 before 与 after 各一轮 31 项声明（父17 + http14），两轮均31 passed / 0 failed / 0 ignored，全名与迁移前完全相同；verify 断言父/子全文与manifest逐字节相等、15个固定文件与1230个保护文件无漂移；git diff --check 两产品路径 exit 0。不是C115整体验收，未覆盖真实stdio子进程、Windows/Linux或App/native。",
+            "evidence": [
+              "specs/087-mcp-stdio/acceptance.md",
+              "specs/087-mcp-stdio/evidence/manifest.json",
+              "specs/087-mcp-stdio/evidence/preflight-01.log",
+              "specs/087-mcp-stdio/evidence/before.log",
+              "specs/087-mcp-stdio/evidence/after.log",
+              "docs/refactoring/087-integration-2026-11-27.md"
+            ],
+            "runner_sha256": "7da1cbaaecd8c46c6895d04697bee184bb4f5734a87fa5e62d15b16e5fe47327",
+            "before_sha256": "b739adca6d7247d592029fef6e01151aaae3c325c6b216456c92659a7361f049",
+            "after_sha256": "4823679d642c658e4057457764f7370688d4aa04a41f55aabc553fc9bdb6a33b",
+            "manifest_sha256": "a60ed7d0354864f337fe2fa742334261f9db307f327f4e188e8e816b65c2f6be",
+            "fixed_files": 15,
+            "protected_files": 1230,
+            "historical_attempts": "冻结前 selfcheck 发现 git show 比较被 strip 尾换行，修正 selfcheck/rehearse/freeze/verify 共三处比较后通过；rehearsal 写入父子并跑同 after 合同通过，随后按基线恢复、未留证据；冻结后无勘误。",
+            "not_run": "真实 stdio MCP 子进程、真实命令/认证/网络、Windows cmd/注册表PATH/taskkill、Unix 进程组清理、真实凭据、App native、负载/RSS、跨平台打包与完整隐私链未运行；31项均为既有合成测试。"
+          },
+          "task_commits": [
+            "552f3386a39d1c2bd79074b195c77e60b8b827cb",
+            "8f1f0bba63398d0fee867f2d7f872cf912a6ac65"
+          ],
+          "integration": {
+            "status": "integrated",
+            "commit": "53f657541d3c1c09dbe4ef1aee1e737f14e37b35",
+            "source_head": "8f1f0bba63398d0fee867f2d7f872cf912a6ac65",
+            "tree": "dea359f8b6219f8374a750269cd80ac42fce809b",
+            "evidence": "docs/refactoring/087-integration-2026-11-27.md"
+          }
+        }
+      ]
     },
     {
       "id": "C116",
