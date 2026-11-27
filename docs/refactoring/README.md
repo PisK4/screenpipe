@@ -7,7 +7,9 @@
 
 **最新实施（2026-11-27）**：C135 OCR/AX 元素写入局部已原文归位到私有 `db/element_write.rs`；T001=`54721e558`、T002=`945d30378`，同名16项隔离exact before/after通过，以 `67ecf5b8d` no-ff合入Master-2。冻结全文、368固定文件及合并tree/16路径核对见[052集成记录](./052-integration-2026-11-27.md)。C135完整调查仍pending，候选顶层状态不提升。
 
-**较早实施（2026-11-27）**：C135时间线读侧局部已原文归位到私有 `db/timeline.rs`；T001=`63647c24d`、T002=`4d9926feb`，同名18项隔离exact before/after通过，以 `5c69bcf54` no-ff合入Master-2。冻结全文、353固定文件及合并tree/15路径核对见[051集成记录](./051-integration-2026-11-27.md)。C135完整调查仍pending，帧写入/OCR/AX余项未验收，候选顶层状态不提升。
+**较早实施（2026-11-27）**：C135时间线读侧局部已原文归位到私有 `db/timeline.rs`；T001=`63647c24d`、T002=`4d9926feb`，同名18项隔离exact before/after通过，以 `5c69bcf54` no-ff合入Master-2。冻结全文、353固定文件及合并tree/15路径核对见[051集成记录](./051-integration-2026-11-27.md)。C135完整调查仍pending；当时保留的OCR/AX元素写入现由052局部交付，剩余帧写入/批量/rename职责未验收，候选顶层状态不提升。
+
+**较早实施（2026-11-27）**：C140 的8个帧/媒体位置与时间查询方法已原文归位到私有 `db/frame_media.rs`；T001=`e420fcfed`、T002=`451d5230e`，同组12项隔离exact before/after通过，以 `fa5799a3a` no-ff合入Master-2。双父、14条路径、完整tree与feature/merge-tree一致，合并后冻结verify及两份日志审计通过，其他会话9份WIP字节/status不变。[集成记录](050-integration-2026-11-27.md)。只改善Locality；C140完整调查仍pending，顶层仍not-started/not-run/not-integrated，039整轮未完成。
 
 **较早实施（2026-11-27）**：C134 的帧级关键词搜索局部已迁入私有 `db/keyword_search.rs`，T001=`8b08edd82`、runner补入/文档勘误=`a11a83582`、T002=`b11f3de76`，迁移前后同组13项隔离测试通过，以 `364ba6db5` no-ff 合入Master-2；集成 tree 与 feature 及固定 runner 一致。[集成验收](049-integration-2026-11-27.md)记录20条路径、after verify 与未运行边界。C134 顶层仍not-started/not-run/not-integrated；元素查询、SQLite/Hybrid、broader storage、真实数据库、性能与039整轮仍未验收。
 
@@ -70,7 +72,7 @@
 | 规格 | 候选 | 分支 / worktree | 调查 | 实施 | 验收 | 集成 |
 |---|---|---|---|---|---|---|
 | 052-db-element-write | C135局部 | `feature/refactor-052-db-element-write` / `.claude/worktrees/feature+db-element-write` | 仅OCR/AX元素写入局部；完整C135仍pending | implemented；T001=`54721e558`、T002=`945d30378`，逐Task提交 | **passed（局部）**：6新增+10既有，同名16项exact before/after；368固定文件及三份全文匹配 | integrated：`67ecf5b8d0d8775f3a03086c96b904dc9bf85c2c`；双父/tree/16路径见[052记录](052-integration-2026-11-27.md)，C135顶层不提升 |
- | 051-db-timeline-read | C135局部 | `feature/refactor-051-db-timeline-read` / `.claude/worktrees/feature+db-timeline-read` | 仅时间线读侧局部；完整C135仍pending | implemented；T001=`63647c24d`、T002=`4d9926feb`，逐Task提交 | **passed（局部）**：6新增+12既有，同名18项exact before/after；353固定文件及三份全文匹配 | integrated：`5c69bcf5472c6efb2ac8c9a1e370e5644d67e223`；双父/tree/15路径见[051记录](051-integration-2026-11-27.md)，C135顶层不提升 |
+| 051-db-timeline-read | C135局部 | `feature/refactor-051-db-timeline-read` / `.claude/worktrees/feature+db-timeline-read` | 仅时间线读侧局部；完整C135仍pending | implemented；T001=`63647c24d`、T002=`4d9926feb`，逐Task提交 | **passed（局部）**：6新增+12既有，同名18项exact before/after；353固定文件及三份全文匹配 | integrated：`5c69bcf5472c6efb2ac8c9a1e370e5644d67e223`；双父/tree/15路径见[051记录](051-integration-2026-11-27.md)，C135顶层不提升 |
 | 050-db-frame-media | C140局部 | `feature/refactor-050-db-frame-media` / `.claude/worktrees/feature+db-frame-media` | 局部复核：8个帧媒体定位/时间查询与搜索/计数为两个job；完整调查仍pending | implemented；T001=`e420fcfed`、T002=`451d5230e`，逐Task提交 | **passed（局部）**：8新增+1既有preview+3既有export，同名12项exact before/after；344固定文件及全文匹配 | integrated：`fa5799a3a6fe8bc90fcc9db076f6645ccbc7eb18`；双父/tree/14路径与合并后verify见[050记录](050-integration-2026-11-27.md)，C140顶层不关闭 |
 | 049-db-keyword-search | C134局部 | `feature/refactor-049-db-keyword-search` / `.claude/worktrees/feature+db-keyword-search` | 局部复核：帧关键词搜索与元素查询为两个独立 job；C134整体仍pending | implemented；T001=`8b08edd82`、runner/文档修正=`a11a83582`、T002=`b11f3de76` | **passed（局部）**：同组13项exact before/after，3项episode unit仅Module路径变更；真实数据库/Hybrid/元素保留测试未运行 | integrated：`364ba6db5b2d4d60bf6006287cab08645429720c`，20条路径及合并后`verify`见[049记录](049-integration-2026-11-27.md)；C134顶层仍not-started/not-run/not-integrated |
 | 048-mcp-http-transport | C115局部 | `feature/mcp-http-transport` / `.claude/worktrees/feature+mcp-http-transport` | 仅HTTP职责切片 | implemented；T001=`676c22804`、T002=`4b5324cb0` | **passed（局部）**：同组31项exact before/after，最终fail-closed精确loopback端口测试 | integrated：`Master-2@e81e5e300`，双父/tree与merge-tree一致；其余C115职责及顶层状态未关闭 |
@@ -118,7 +120,9 @@
 
 - [052 C135 OCR/AX元素写入局部](./052-integration-2026-11-27.md)：两个元素写入入口及四个专用批量实现原文归位到私有 `db/element_write.rs`；同组16项exact before/after通过，`67ecf5b8d0d8775f3a03086c96b904dc9bf85c2c` no-ff集成。完整C135剩余帧写入/批量/rename职责、真实Hybrid/native、性能与完整隐私链仍未验收。
 
-- [051 C135时间线读取局部](./051-integration-2026-11-27.md)：两个读入口、时间线helper及专用limit/preview常量原文归位到私有 `db/timeline.rs`；同组18项exact before/after通过，`5c69bcf5472c6efb2ac8c9a1e370e5644d67e223` no-ff集成。完整C135剩余帧写入/OCR/AX调查与性能、真实Hybrid/native仍未验收。- [050 C140帧媒体定位局部](./050-integration-2026-11-27.md)：8方法原文迁入私有 `db/frame_media.rs`，搜索/计数与OCR/AX payload三方法仍在原处。before/after同名12项exact通过，`fa5799a3a6fe8bc90fcc9db076f6645ccbc7eb18` no-ff集成；保留读池和每入口空snapshot/cloud规则，完整C140及真实数据库/Hybrid/native仍未验收。
+- [051 C135时间线读取局部](./051-integration-2026-11-27.md)：两个读入口、时间线helper及专用limit/preview常量原文归位到私有 `db/timeline.rs`；同组18项exact before/after通过，`5c69bcf5472c6efb2ac8c9a1e370e5644d67e223` no-ff集成。完整C135剩余帧写入/批量/rename职责与性能、真实Hybrid/native仍未验收；OCR/AX元素写入已由052局部交付。
+
+- [050 C140帧媒体定位局部](./050-integration-2026-11-27.md)：8方法原文迁入私有 `db/frame_media.rs`，搜索/计数与OCR/AX payload三方法仍在原处。before/after同名12项exact通过，`fa5799a3a6fe8bc90fcc9db076f6645ccbc7eb18` no-ff集成；保留读池和每入口空snapshot/cloud规则，完整C140及真实数据库/Hybrid/native仍未验收。
 
 - [049 C134帧搜索局部](./049-integration-2026-11-27.md)：`db/keyword_search.rs` 已以 T002 机械迁移，before/after 同组 13 项 exact 通过并由 `364ba6db5b2d4d60bf6006287cab08645429720c` no-ff 集成；仅覆盖帧搜索局部，元素查询、Hybrid/storage、真实数据库与 C134 整候选保持未运行。
 

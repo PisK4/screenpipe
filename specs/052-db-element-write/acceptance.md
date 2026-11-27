@@ -4,7 +4,7 @@
 
 - 日期：2026-11-27。
 - 分支：`feature/refactor-052-db-element-write`；worktree：`.claude/worktrees/feature+db-element-write`。
-- 代码基线：`ee38bf9b9c276eed0a284810be0cef4d41bcaa30`；T001本地提交`54721e5580b8b1442d3b72c27b750adb8ff0c95e`完成；T002产品迁移与16项after已完成，尚待本Task提交。
+- 代码基线：`ee38bf9b9c276eed0a284810be0cef4d41bcaa30`；T001本地提交`54721e5580b8b1442d3b72c27b750adb8ff0c95e`、T002本地提交`945d30378bc0c2ab9dcdfd128c136515569f5d50`均完成；产品已以`67ecf5b8d0d8775f3a03086c96b904dc9bf85c2c`本地no-ff集成。2026-11-27登记勘误补录已存在的提交，替换T002提交前的待提交文字；未改测试证据或新增运行轮次。
 - 只读analyze：8项FR、4项SC均映射两个串行Task，无阻断。规格质量16/16，不表示代码验收。
 - T001仅增加六项私有lib合同、`db/tests.rs`末尾子mod接线、runner和冻结证据；frames/mod/caller/依赖/旧证据未改。
 
