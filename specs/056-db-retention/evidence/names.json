@@ -1,0 +1,92 @@
+{
+  "sandbox": {
+    "orphan_chunk_null_poisoning_test": [
+      "cleanup_orphaned_chunks_deletes_despite_unrelated_null_chunk_frame",
+      "delete_by_machine_id_removes_orphaned_chunk_despite_unrelated_null_chunk_frame",
+      "delete_time_range_batch_archive_mode_collects_cloud_files_despite_null_chunk_frame",
+      "delete_time_range_batch_collects_files_despite_out_of_range_null_chunk_frame",
+      "delete_time_range_cleans_up_orphaned_chunk_despite_unrelated_null_chunk_frame",
+      "delete_time_range_local_cleans_up_orphaned_chunk_despite_unrelated_null_chunk_frame",
+      "estimate_evictable_bytes_counts_files_despite_out_of_range_null_chunk_frame"
+    ],
+    "evict_media_null_chunk_test": [
+      "evict_marks_chunk_evicted_despite_out_of_range_null_chunk_frame",
+      "straddling_chunk_is_still_skipped"
+    ],
+    "semantic_storage_test": [
+      "batched_attach_points_frames_at_an_existing_run",
+      "batched_attach_skips_runs_deleted_since_they_were_observed",
+      "batched_attach_without_work_takes_no_write_transaction",
+      "directional_actor_labels_are_scoped_to_the_conversation",
+      "missing_frame_rolls_back_new_semantic_rows",
+      "normalized_storage_growth_tracks_unique_semantics_not_raw_frame_count",
+      "projections_deduplicate_runs_and_canonical_items",
+      "replacing_a_frame_projection_collects_the_superseded_run",
+      "semantic_actors_are_heuristic_correctable_and_durable",
+      "timed_out_semantic_count_releases_connection",
+      "timed_out_semantic_frame_releases_connection",
+      "timed_out_semantic_items_releases_connection",
+      "timed_out_semantic_selection_releases_connection"
+    ],
+    "storage_snapshots": [
+      "background_deletion_and_upload_reads_progress_without_blocking_capture",
+      "cancelled_history_read_releases_background_deletion",
+      "existing_hybrid_index_builds_lookup_and_maintains_mutations",
+      "snapshot_preserves_rows_across_writes_and_rejects_revocation",
+      "snapshots_are_scoped_to_their_manager_and_interrupt_abandoned_sql"
+    ],
+    "hybrid_storage": [
+      "lean_retention_replaces_archived_details_and_preserves_search"
+    ],
+    "sqlite_architecture_invariants_test": [
+      "sqlite_lifecycle_has_one_owner_per_physical_database"
+    ]
+  },
+  "baseline_red": [
+    {
+      "name": "credential_readers_resolve_the_existing_os_vault_key",
+      "binary": "sqlite_architecture_invariants_test",
+      "reason": "基线既有失败：543c4d475 删除 apps/screenpipe-app-tauri/src-tauri/src/main.rs 的 store::read_startup_store( 调用后未同步该测试的读者清单；main.rs 与基线 blob 一致，宿主直跑同样红。检查的是凭据读取路径而非 retention，不纳入本片合同，也不在本片修复。"
+    }
+  ],
+  "lib_moved": [
+    {
+      "name": "retention_cursor_uses_all_streams_and_preserves_time_spelling",
+      "before": "db::maintenance::wal_maintenance_tests::retention_cursor_uses_all_streams_and_preserves_time_spelling",
+      "after": "db::retention::retention_tests::retention_cursor_uses_all_streams_and_preserves_time_spelling"
+    },
+    {
+      "name": "retention_oversized_anchor_keeps_identity_and_capture_durable",
+      "before": "db::maintenance::wal_maintenance_tests::retention_oversized_anchor_keeps_identity_and_capture_durable",
+      "after": "db::retention::retention_tests::retention_oversized_anchor_keeps_identity_and_capture_durable"
+    },
+    {
+      "name": "retention_oversized_archived_group_keeps_capture_durable",
+      "before": "db::maintenance::wal_maintenance_tests::retention_oversized_archived_group_keeps_capture_durable",
+      "after": "db::retention::retention_tests::retention_oversized_archived_group_keeps_capture_durable"
+    },
+    {
+      "name": "retention_preserves_external_parent_references_on_failure",
+      "before": "db::maintenance::wal_maintenance_tests::retention_preserves_external_parent_references_on_failure",
+      "after": "db::retention::retention_tests::retention_preserves_external_parent_references_on_failure"
+    }
+  ],
+  "engine_lean": [
+    "compact_returns_free_pages_to_the_os_after_deletion",
+    "database_auto_vacuum_is_none_so_file_does_not_self_shrink",
+    "strip_heavy_text_keeps_recent_and_text_drops_old_blobs",
+    "strip_heavy_text_preserves_elements_of_kept_frame_referencing_old_anchor"
+  ],
+  "engine_lib": [
+    "retention::tests::all_retention_bulk_failure_rolls_back_reports_and_recovers_after_restart",
+    "retention::tests::all_retention_failure_is_reported_and_retried_after_reopening",
+    "retention::tests::all_retention_resumes_pending_range_after_suspension",
+    "retention::tests::all_retention_yields_archived_history_to_durable_capture",
+    "retention::tests::do_local_cleanup_failed_batch_does_not_advance_watermark_past_it",
+    "retention::tests::do_local_cleanup_resume_from_watermark_skips_reprocessed_range",
+    "retention::tests::enabled_policy_change_restarts_cleanup_before_new_settings_apply",
+    "retention::tests::retention_cutoff_normal_values",
+    "retention::tests::retention_cutoff_out_of_range_is_none_not_panic",
+    "retention::tests::simulated_retention_cycles_old_vs_new_calling_convention"
+  ]
+}
