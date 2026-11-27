@@ -1,6 +1,6 @@
 # 084 Acceptance：UI 录制配置职责归位
 
-状态：T001 完成，T002 待执行。本文件只记录本局部切片的真实命令、结果与边界，不替代 039/C187 整体验收。
+状态：T001/T002 完成，待集成。本文件只记录本局部切片的真实命令、结果与边界，不替代 039/C187 整体验收。
 
 ## 环境与基线
 
@@ -29,7 +29,14 @@
 
 ## T002：归位与 after
 
-待执行。
+- [x] write：`python3 -I -B specs/084-ui-config/scripts/checks.py write` → `VERIFIED: before`、`WROTE: parent and child from manifest`；只从冻结 manifest 写出父/子全文。
+- [x] verify：`python3 -I -B specs/084-ui-config/scripts/checks.py verify` → `VERIFIED: after`；父/子 SHA-256 分别为 `c73467e797987d881e2cbb72aed6349bc4af43c3c5ae0f3d062d860f69ce0bb5`、`f5fa74828168e413bc911055ad9bf5ac90eeeb538bd4bf2df158bfeaf21c80a7`，与 manifest 的 `expected_parent`/`expected_child` 逐字节一致；578 个固定文件无漂移；父文件 1574 行，子文件 220 行。
+- [x] after：`python3 -I -B specs/084-ui-config/scripts/checks.py after specs/084-ui-config/evidence/after.log` → exit 0；`running 65 tests`；`65 passed; 0 failed; 0 ignored`；父 45 + `ui_recorder::config::tests` 4 + tree_walker 3 + scroll 13；4 项配置测试全名多 `config::` 前缀，其余 61 项同名；日志 SHA-256 `0098c517c04923d63b2c6bbd6930e40d0d22ca1acabd0ff0c0f8253c8e691da3`。
+- [x] audit-log after：`audit-log after after.log` → `AUDITED: 65 declared tests, after, 0 ignored`；复审计 before 仍通过。
+- [x] git diff --check / status 范围：`git diff --check -- crates/screenpipe-engine/src/ui_recorder.rs crates/screenpipe-engine/src/ui_recorder/config.rs` → exit 0；`git status --porcelain -uall` 恰为 ` M crates/screenpipe-engine/src/ui_recorder.rs`、`?? crates/screenpipe-engine/src/ui_recorder/config.rs` 与 `?? specs/084-ui-config/evidence/after.log`（后者随本 Task 提交）。
+- [x] 独立 commit：本 Task 唯一提交，含产品两路径、成功 after 证据与 acceptance/tasks 更新；T002 哈希由集成记录补记。
+
+after 成功轮次编译仅含既有警告（与本片无关）；无 error。65 项测试中父 `tests` 10 项、`config::tests` 4 项、`tree_walker::tests` 3 项、`event_batch_tests` 15 项、`capture_trigger_kind_tests` 20 项、scroll 13 项。父产品 diff 为 4 insertions / 208 deletions（配置区 153 行 + 4 项测试 54 行 + import 收缩），新子文件 220 行。
 
 ## 未运行
 
