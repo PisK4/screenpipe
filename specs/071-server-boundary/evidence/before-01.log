@@ -1,0 +1,612 @@
+COMMAND: bun run test:tauri server::tests
+$ bun scripts/native-build-queue.ts test server::tests
+[native-build-queue] acquired system build slot: queued native app tests
+[native-build-queue] running: bun scripts/pre_build.js
+cwd /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+server-boundary/apps/screenpipe-app-tauri/src-tauri
+native dependency ready: ffmpeg-macos-aarch64-osxexperts-7
+native dependency ready: ffprobe-macos-aarch64-osxexperts-7.1
+native dependency ready: ffmpeg-macos-x86_64-osxexperts-8.0
+native dependency ready: ffprobe-macos-x86_64-osxexperts-7.1
+native dependency ready: mlx-metallib-macos-aarch64-v0.2.0
+mlx.metallib resource and runtime link ready at /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+server-boundary/apps/screenpipe-app-tauri/.macos-sidecars
+FFMPEG and FFPROBE checks completed
+Moved and renamed ffmpeg binary for externalBin
+verifying macOS sidecars are self-contained...
+  ok: bun-aarch64-apple-darwin (arm64)
+  ok: bun-x86_64-apple-darwin (x86_64)
+  ok: ffmpeg-aarch64-apple-darwin (arm64)
+  ok: ffmpeg-x86_64-apple-darwin (x86_64)
+  ok: ffprobe-aarch64-apple-darwin (arm64)
+  ok: ffprobe-x86_64-apple-darwin (x86_64)
+  ok: mlx.metallib-aarch64-apple-darwin (88 MB metallib)
+  ok: ui_monitor-aarch64-apple-darwin (arm64)
+  ok: ui_monitor-x86_64-apple-darwin (x86_64)
+running aarch64 sidecars in a brew-less sandbox...
+  ok: ffmpeg-aarch64-apple-darwin
+  ok: ffprobe-aarch64-apple-darwin
+Stripping extended attributes from binaries...
+Note: xattr command not available or failed (non-fatal)
+
+Commands to build 🔨:
+bun install
+bun tauri build
+checking bun binary for tauri...
+native dependency ready: bun-macos-aarch64-apple-darwin-v1.3.10
+bun aarch64 binary ready at /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+server-boundary/apps/screenpipe-app-tauri/src-tauri/bun-aarch64-apple-darwin
+native dependency ready: bun-macos-x86_64-apple-darwin-v1.3.10
+bun x64 binary ready at /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+server-boundary/apps/screenpipe-app-tauri/src-tauri/bun-x86_64-apple-darwin
+[native-build-queue] running: cargo test -p screenpipe-app --manifest-path src-tauri/Cargo.toml --profile debug-dev server::tests
+warning: unused import: `cloud_provider_base_url`
+  --> /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+server-boundary/crates/screenpipe-core/src/agents/acp/runtime.rs:14:72
+   |
+14 |     agent_cloud_routing, agent_download_pending, agent_install_status, cloud_provider_base_url,
+   |                                                                        ^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `screenpipe-core` (lib) generated 1 warning (run `cargo fix --lib -p screenpipe-core` to apply 1 suggestion)
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[89591]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <AC0D75A8-23BF-301F-B7CE-3E5CC0C1BC06> /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+server-boundary/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/deps/libLLVM.dylib' (no such file), '/Users/pis/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+          
+
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[89586]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <AC0D75A8-23BF-301F-B7CE-3E5CC0C1BC06> /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+server-boundary/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/deps/libLLVM.dylib' (no such file), '/Users/pis/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+          
+
+warning: `cpal` (build script) generated 1 warning
+warning: `screenpipe-screen` (build script) generated 1 warning
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[90239]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <AC0D75A8-23BF-301F-B7CE-3E5CC0C1BC06> /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+server-boundary/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/deps/libLLVM.dylib' (no such file), '/Users/pis/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+          
+
+warning: `screenpipe-audio` (build script) generated 1 warning
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[91585]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <AC0D75A8-23BF-301F-B7CE-3E5CC0C1BC06> /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+server-boundary/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/deps/libLLVM.dylib' (no such file), '/Users/pis/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+          
+
+warning: `screenpipe-sqlite-recovery` (build script) generated 1 warning
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[96236]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <AC0D75A8-23BF-301F-B7CE-3E5CC0C1BC06> /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+server-boundary/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/deps/libLLVM.dylib' (no such file), '/Users/pis/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+          
+
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[96282]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <AC0D75A8-23BF-301F-B7CE-3E5CC0C1BC06> /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+server-boundary/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/deps/libLLVM.dylib' (no such file), '/Users/pis/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+          
+
+warning: `screenpipe-engine` (build script) generated 1 warning
+warning: `screenpipe-app` (build script) generated 1 warning
+warning: function `model_labels` is never used
+  --> /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+server-boundary/crates/screenpipe-redact/src/adapters/mod.rs:47:4
+   |
+47 | fn model_labels(mut labels: Vec<String>) -> Vec<String> {
+   |    ^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `screenpipe-redact` (lib) generated 1 warning
+warning: function `env_value_truthy` is never used
+   --> /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+server-boundary/crates/screenpipe-engine/src/process_priority.rs:127:4
+    |
+127 | fn env_value_truthy(value: &str) -> bool {
+    |    ^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `screenpipe-engine` (lib) generated 1 warning
+   Compiling screenpipe-app v2.7.151 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+server-boundary/apps/screenpipe-app-tauri/src-tauri)
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[97878]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <AC0D75A8-23BF-301F-B7CE-3E5CC0C1BC06> /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+server-boundary/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/deps/libLLVM.dylib' (no such file), '/Users/pis/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+          
+
+warning: `screenpipe-app` (test "shutdown_tasks") generated 1 warning
+warning: unused variable: `app`
+   --> src/commands.rs:540:5
+    |
+540 |     app: tauri::AppHandle,
+    |     ^^^ help: if this is intentional, prefix it with an underscore: `_app`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `app`
+    --> src/owned_browser.rs:2235:5
+     |
+2235 |     app: &AppHandle,
+     |     ^^^ help: if this is intentional, prefix it with an underscore: `_app`
+
+warning: unused variable: `state`
+    --> src/owned_browser.rs:2237:5
+     |
+2237 |     state: &Arc<OwnedBrowserState>,
+     |     ^^^^^ help: if this is intentional, prefix it with an underscore: `_state`
+
+warning: unused variable: `store_path`
+   --> src/store.rs:910:5
+    |
+910 |     store_path: &Path,
+    |     ^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_store_path`
+
+warning: value assigned to `changed` is never read
+    --> src/store.rs:2630:17
+     |
+2630 |                 changed = true;
+     |                 ^^^^^^^^^^^^^^ this value is reassigned later and never used
+...
+2635 |             changed = true;
+     |             -------------- `changed` is overwritten here before the previous value is read
+     |
+     = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `entries_ending_after` is never used
+   --> src/activity_history.rs:371:15
+    |
+371 | pub(crate) fn entries_ending_after(
+    |               ^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `token_subject` is never used
+  --> src/auth_token.rs:63:15
+   |
+63 | pub(crate) fn token_subject(token: &str) -> Option<String> {
+   |               ^^^^^^^^^^^^^
+
+warning: constant `MAX_FILES` is never used
+  --> src/diagnostic_logs.rs:28:7
+   |
+28 | const MAX_FILES: usize = 5;
+   |       ^^^^^^^^^
+
+warning: constant `MAX_FILE_BYTES` is never used
+  --> src/diagnostic_logs.rs:29:7
+   |
+29 | const MAX_FILE_BYTES: usize = 100 * 1024;
+   |       ^^^^^^^^^^^^^^
+
+warning: constant `MAX_BUNDLE_BYTES` is never used
+  --> src/diagnostic_logs.rs:30:7
+   |
+30 | const MAX_BUNDLE_BYTES: usize = 256 * 1024;
+   |       ^^^^^^^^^^^^^^^^
+
+warning: constant `MAX_REDACTED_BUNDLE_BYTES` is never used
+  --> src/diagnostic_logs.rs:31:7
+   |
+31 | const MAX_REDACTED_BUNDLE_BYTES: usize = 512 * 1024;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `REDACTION_TIMEOUT` is never used
+  --> src/diagnostic_logs.rs:32:7
+   |
+32 | const REDACTION_TIMEOUT: Duration = Duration::from_secs(75);
+   |       ^^^^^^^^^^^^^^^^^
+
+warning: struct `DiagnosticDeviceMetadata` is never constructed
+  --> src/diagnostic_logs.rs:35:19
+   |
+35 | pub(crate) struct DiagnosticDeviceMetadata {
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `device_metadata` is never used
+  --> src/diagnostic_logs.rs:41:15
+   |
+41 | pub(crate) fn device_metadata() -> DiagnosticDeviceMetadata {
+   |               ^^^^^^^^^^^^^^^
+
+warning: function `collect_redacted_from_dirs` is never used
+  --> src/diagnostic_logs.rs:50:14
+   |
+50 | pub async fn collect_redacted_from_dirs(dirs: &[std::path::PathBuf]) -> Result<String, String> {
+   |              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `collect_redacted_from_dirs_at_root` is never used
+  --> src/diagnostic_logs.rs:54:21
+   |
+54 | pub(crate) async fn collect_redacted_from_dirs_at_root(
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `owned_log_files` is never used
+  --> src/diagnostic_logs.rs:62:4
+   |
+62 | fn owned_log_files(files: Vec<LogFile>) -> Vec<LogFile> {
+   |    ^^^^^^^^^^^^^^^
+
+warning: function `is_screenpipe_owned_log_name` is never used
+  --> src/diagnostic_logs.rs:69:4
+   |
+69 | fn is_screenpipe_owned_log_name(name: &str) -> bool {
+   |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `is_dated_rolling_log` is never used
+  --> src/diagnostic_logs.rs:85:4
+   |
+85 | fn is_dated_rolling_log(name: &str, prefix: &str) -> bool {
+   |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `redact_files_with_migration` is never used
+   --> src/diagnostic_logs.rs:118:10
+    |
+118 | async fn redact_files_with_migration(
+    |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `collect_migration_diagnostics_from_root` is never used
+   --> src/diagnostic_logs.rs:163:21
+    |
+163 | pub(crate) async fn collect_migration_diagnostics_from_root(root: std::path::PathBuf) -> String {
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `bound_redacted_bundle` is never used
+   --> src/diagnostic_logs.rs:217:4
+    |
+217 | fn bound_redacted_bundle(mut text: String) -> String {
+    |    ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `read_tail` is never used
+   --> src/diagnostic_logs.rs:229:10
+    |
+229 | async fn read_tail(path: &Path, limit: usize) -> Result<Vec<u8>, std::io::Error> {
+    |          ^^^^^^^^^
+
+warning: function `build_bundle` is never used
+   --> src/diagnostic_logs.rs:265:10
+    |
+265 | async fn build_bundle(files: &[LogFile]) -> String {
+    |          ^^^^^^^^^^^^
+
+warning: struct `Category` is never constructed
+  --> src/diagnostic_logs/storage.rs:15:8
+   |
+15 | struct Category {
+   |        ^^^^^^^^
+
+warning: struct `Failure` is never constructed
+  --> src/diagnostic_logs/storage.rs:24:8
+   |
+24 | struct Failure {
+   |        ^^^^^^^
+
+warning: struct `Report` is never constructed
+  --> src/diagnostic_logs/storage.rs:32:19
+   |
+32 | pub(super) struct Report {
+   |                   ^^^^^^
+
+warning: methods `failure` and `account` are never used
+  --> src/diagnostic_logs/storage.rs:50:8
+   |
+49 | impl Report {
+   | ----------- methods in this implementation
+50 |     fn failure(&mut self, operation: &'static str, error: io::Error) {
+   |        ^^^^^^^
+...
+69 |     fn account(&mut self, category: &'static str, metadata: &Metadata) {
+   |        ^^^^^^^
+
+warning: function `is_link` is never used
+   --> src/diagnostic_logs/storage.rs:100:4
+    |
+100 | fn is_link(metadata: &Metadata) -> bool {
+    |    ^^^^^^^
+
+warning: function `category` is never used
+   --> src/diagnostic_logs/storage.rs:114:4
+    |
+114 | fn category(path: &Path) -> &'static str {
+    |    ^^^^^^^^
+
+warning: function `collect` is never used
+   --> src/diagnostic_logs/storage.rs:146:15
+    |
+146 | pub(super) fn collect(root: &Path, retention_days: Option<u64>) -> Report {
+    |               ^^^^^^^
+
+warning: static `REGEX` is never used
+  --> src/feedback_redact.rs:18:8
+   |
+18 | static REGEX: OnceCell<Arc<Pipeline>> = OnceCell::const_new();
+   |        ^^^^^
+
+warning: function `feedback_policy` is never used
+  --> src/feedback_redact.rs:23:4
+   |
+23 | fn feedback_policy() -> TextRedactionPolicy {
+   |    ^^^^^^^^^^^^^^^
+
+warning: function `regex_pipeline` is never used
+  --> src/feedback_redact.rs:40:4
+   |
+40 | fn regex_pipeline() -> Arc<Pipeline> {
+   |    ^^^^^^^^^^^^^^
+
+warning: function `redact_one` is never used
+  --> src/feedback_redact.rs:44:10
+   |
+44 | async fn redact_one(primary: &Pipeline, fallback: &Pipeline, chunk: &str) -> String {
+   |          ^^^^^^^^^^
+
+warning: function `redact_diagnostics_locally` is never used
+  --> src/feedback_redact.rs:67:21
+   |
+67 | pub(crate) async fn redact_diagnostics_locally(text: String) -> Result<String, String> {
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `spawn_queue_with_prompt_start_timeout` is never used
+   --> src/pi_command_queue.rs:893:15
+    |
+893 | pub(crate) fn spawn_queue_with_prompt_start_timeout(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `try_recovery_relaunch` is never used
+   --> src/process_exit.rs:457:15
+    |
+457 | pub(crate) fn try_recovery_relaunch(app: AppHandle) -> Result<(), String> {
+    |               ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `recording_lifecycle` is never used
+   --> src/search_only.rs:147:8
+    |
+147 | pub fn recording_lifecycle() -> Option<serde_json::Value> {
+    |        ^^^^^^^^^^^^^^^^^^^
+
+warning: function `lifecycle_changed` is never used
+   --> src/search_only.rs:160:14
+    |
+160 | pub async fn lifecycle_changed() {
+    |              ^^^^^^^^^^^^^^^^^
+
+warning: function `read_startup_store` is never used
+   --> src/store.rs:141:15
+    |
+141 | pub(crate) fn read_startup_store(path: &Path) -> Result<Value, String> {
+    |               ^^^^^^^^^^^^^^^^^^
+
+warning: function `save_store_at_with_permission_repair` is never used
+   --> src/store.rs:909:15
+    |
+909 | pub(crate) fn save_store_at_with_permission_repair<R: tauri::Runtime>(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `support_recording_settings` is never used
+    --> src/store.rs:1006:15
+     |
+1006 | pub(crate) fn support_recording_settings() -> Value {
+     |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: methods `has_cloud_authentication` and `replace_startup_user` are never used
+    --> src/store.rs:2305:19
+     |
+2111 | impl SettingsStore {
+     | ------------------ methods in this implementation
+...
+2305 |     pub(crate) fn has_cloud_authentication(&self) -> bool {
+     |                   ^^^^^^^^^^^^^^^^^^^^^^^^
+...
+2430 |     pub(crate) fn replace_startup_user(
+     |                   ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `diagnostics` is never used
+   --> src/localization.rs:190:8
+    |
+190 | pub fn diagnostics() -> String {
+    |        ^^^^^^^^^^^
+
+warning: function `diagnostics_for` is never used
+   --> src/localization.rs:195:4
+    |
+195 | fn diagnostics_for(snapshot: &Value, state: &LocaleState) -> String {
+    |    ^^^^^^^^^^^^^^^
+
+warning: struct `AccessibilitySnippet` is never constructed
+    --> src/suggestions.rs:1157:8
+     |
+1157 | struct AccessibilitySnippet {
+     |        ^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `AudioSnippet` is never constructed
+    --> src/suggestions.rs:1165:8
+     |
+1165 | struct AudioSnippet {
+     |        ^^^^^^^^^^^^
+
+warning: function `recent_frame_text` is never used
+    --> src/suggestions.rs:1174:10
+     |
+1174 | async fn recent_frame_text(
+     |          ^^^^^^^^^^^^^^^^^
+
+warning: function `fetch_accessibility_snippets` is never used
+    --> src/suggestions.rs:1200:10
+     |
+1200 | async fn fetch_accessibility_snippets(api: &LocalApiContext) -> Vec<AccessibilitySnippet> {
+     |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `fetch_audio_snippets` is never used
+    --> src/suggestions.rs:1222:10
+     |
+1222 | async fn fetch_audio_snippets(api: &LocalApiContext) -> Vec<AudioSnippet> {
+     |          ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `fetch_ocr_snippets` is never used
+    --> src/suggestions.rs:1239:10
+     |
+1239 | async fn fetch_ocr_snippets(api: &LocalApiContext) -> Vec<String> {
+     |          ^^^^^^^^^^^^^^^^^^
+
+warning: function `count_accessibility_rows` is never used
+    --> src/suggestions.rs:1255:10
+     |
+1255 | async fn count_accessibility_rows(api: &LocalApiContext) -> i64 {
+     |          ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `start_recording_native` is never used
+   --> src/tray.rs:434:8
+    |
+434 | pub fn start_recording_native(app: &AppHandle) {
+    |        ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `stop_recording_native` is never used
+   --> src/tray.rs:445:8
+    |
+445 | pub fn stop_recording_native(app: &AppHandle) {
+    |        ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `remove_tray` is never used
+   --> src/tray.rs:998:8
+    |
+998 | pub fn remove_tray(app: &AppHandle) {
+    |        ^^^^^^^^^^^
+
+warning: function `enforce_tray_visibility` is never used
+    --> src/tray.rs:1036:8
+     |
+1036 | pub fn enforce_tray_visibility(app: &AppHandle) {
+     |        ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: field `interval` is never read
+    --> src/updates.rs:1012:5
+     |
+1011 | pub struct UpdatesManager {
+     |            -------------- field in this struct
+1012 |     interval: Duration,
+     |     ^^^^^^^^
+
+warning: function `using_external_recorder` is never used
+   --> src/workflows_runtime.rs:157:8
+    |
+157 | pub fn using_external_recorder() -> bool {
+    |        ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `account_free_local_recording` is never used
+   --> src/workflows_runtime.rs:163:14
+    |
+163 | pub const fn account_free_local_recording() -> bool {
+    |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: field `status` is never read
+   --> src/health.rs:540:5
+    |
+539 | struct NativeAudioCaptureStatus {
+    |        ------------------------ field in this struct
+540 |     status: String,
+    |     ^^^^^^
+    |
+    = note: `NativeAudioCaptureStatus` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+
+warning: method `bundle_header` is never used
+  --> src/log_files.rs:25:19
+   |
+24 | impl LogFile {
+   | ------------ method in this implementation
+25 |     pub(crate) fn bundle_header(&self) -> String {
+   |                   ^^^^^^^^^^^^^
+
+warning: function `search_state` is never used
+   --> src/native_timeline.rs:427:8
+    |
+427 | pub fn search_state(window_label: &str) -> Option<serde_json::Value> {
+    |        ^^^^^^^^^^^^
+
+warning: function `search_state` is never used
+  --> src/native_timeline.rs:79:12
+   |
+79 |     pub fn search_state(window_label: &str) -> Option<serde_json::Value> {
+   |            ^^^^^^^^^^^^
+
+warning: function `timeline_search_state` is never used
+  --> src/native_timeline.rs:28:16
+   |
+28 |         pub fn timeline_search_state(label: *const c_char) -> *mut c_char;
+   |                ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `timeline_free_string` is never used
+  --> src/native_timeline.rs:32:16
+   |
+32 |         pub fn timeline_free_string(value: *mut c_char);
+   |                ^^^^^^^^^^^^^^^^^^^^
+
+warning: method `is_high_priority` is never used
+  --> src/notifications/store.rs:96:12
+   |
+85 | impl NotificationHistoryEntry {
+   | ----------------------------- method in this implementation
+...
+96 |     pub fn is_high_priority(&self) -> bool {
+   |            ^^^^^^^^^^^^^^^^
+
+warning: linker stderr: ld: __eh_frame section too large (max 16MB) to encode dwarf unwind offsets in compact unwind table, performance of exception handling might be affected
+  |
+  = note: `#[warn(linker_messages)]` on by default
+
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[339]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <AC0D75A8-23BF-301F-B7CE-3E5CC0C1BC06> /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+server-boundary/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/deps/libLLVM.dylib' (no such file), '/Users/pis/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+          
+
+warning: `screenpipe-app` (bin "screenpipe-app") generated 69 warnings (run `cargo fix --bin "screenpipe-app" -p screenpipe-app` to apply 4 suggestions)
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[431]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <AC0D75A8-23BF-301F-B7CE-3E5CC0C1BC06> /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+server-boundary/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/deps/libLLVM.dylib' (no such file), '/Users/pis/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+          
+
+warning: `screenpipe-app` (bin "screenpipe-app" test) generated 6 warnings (5 duplicates)
+    Finished `debug-dev` profile [unoptimized] target(s) in 54.27s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running unittests src/main.rs (src-tauri/target/debug-dev/deps/screenpipe_app-c34a1fb9edbe94be)
+
+running 19 tests
+test server::tests::install_state_refuses_ambiguous_capture_states ... ok
+test server::tests::rejects_rebinding_hosts ... ok
+test server::tests::rejects_foreign_origins ... ok
+test server::tests::app_icon_rejects_paths_and_oversized_names ... ok
+test server::tests::app_icon_accepts_real_app_names ... ok
+test server::tests::accepts_local_origins ... ok
+test server::tests::accepts_local_hosts ... ok
+test server::tests::accepts_only_browser_extension_schemes_as_extension_origins ... ok
+test server::tests::focus_handoff_accepts_same_executable_or_legacy_payload ... ok
+test server::tests::focus_handoff_rejects_other_install_channels ... ok
+test server::tests::install_state_reports_only_identity_and_capture_booleans ... ok
+test server::tests::app_icon_miss_cache_stays_bounded_and_keeps_the_newest_name ... ok
+test server::tests::accepts_local_and_headerless_clients_on_non_notify_route ... ok
+test server::tests::rejects_rebinding_host_on_non_notify_route ... ok
+test server::tests::rejects_foreign_cors_preflight_before_it_reaches_cors ... ok
+test server::tests::rejects_web_origin_on_focus_route ... ok
+test server::tests::rejects_foreign_origin_on_non_notify_route ... ok
+test server::tests::allows_browser_extension_origin_only_on_focus_route ... ok
+test server::tests::app_icon_route_ignores_path_and_rejects_bad_names ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 1137 filtered out; finished in 0.07s
+
+     Running tests/shutdown_tasks.rs (src-tauri/target/debug-dev/deps/shutdown_tasks-1eeb5278b250b614)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+[native-build-queue] released system build slot after 58s
+
+EXIT: 0
