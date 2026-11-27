@@ -30,7 +30,14 @@
 
 ## T002：归位与 after
 
-待执行。
+- [x] write：`python3 -I -B specs/077-elements-text-views/scripts/checks.py write` → `VERIFIED: before`、`WROTE: parent and child from manifest`；只从冻结 manifest 写出父/子全文。
+- [x] verify：`python3 -I -B specs/077-elements-text-views/scripts/checks.py verify` → `VERIFIED: after`；父/子 SHA-256 分别为 `11f5ff023fa97c8ab59e24b58b95202996feeb16ff846fb63dd4984be5e4953c`、`c8806baf10d8b5c908cc1317ac8ae09054c8b82462f630de9b72bbd30b989eaa`，与 manifest 的 `expected_parent`/`expected_child` 逐字节一致；478 个固定文件无漂移；父文件 255 行，子文件 1391 行。
+- [x] after：`python3 -I -B specs/077-elements-text-views/scripts/checks.py after specs/077-elements-text-views/evidence/after.log` → exit 0；`running 26 tests`；`25 passed; 0 failed; 1 ignored`；26 项全名均多 `element_views::` 前缀，ignored 恰为 `routes::elements::element_views::tests::dump_token_samples`；日志 SHA-256 `1fd9b87f9fe68f5cfab4bcbfbfdaaf43f53fdab9c6e464a65fa2db4c42440fe2`。
+- [x] audit-log after/before：`audit-log after after.log` → `AUDITED: 26 declared tests, 1 ignored (after)`；复审计 `before.log` → `AUDITED: 26 declared tests, 1 ignored (before)`。
+- [x] git diff --check / status 范围：`git diff --check c2e52663a7d5cc0ee03b39333909329c3ded3ed6 -- crates/screenpipe-engine/src/routes/elements.rs crates/screenpipe-engine/src/routes/elements/element_views.rs` → exit 0；`git status --porcelain -uall -- crates apps packages vendor` 恰为 ` M crates/screenpipe-engine/src/routes/elements.rs` 与 `?? crates/screenpipe-engine/src/routes/elements/element_views.rs`。
+- [x] 独立 commit：本 Task 唯一提交，含产品两路径、成功 after 证据与 acceptance/tasks 更新；T002 哈希由集成记录补记。
+
+成功轮次编译仅含既有警告（与本片无关）；无 error。after 的 26 项测试全部位于 `routes::elements::element_views::tests`，父文件不再保留测试模块。
 
 ## 未运行
 
