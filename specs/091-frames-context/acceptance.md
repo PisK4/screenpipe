@@ -17,7 +17,12 @@
 
 ## T002：机械迁移与迁移后回归
 
-- 待 T002 完成后补记。
+- 迁移方式：`python3 -I specs/091-frames-context/scripts/checks.py write`，只读取冻结 manifest 写入父/子目标，未重新计算或手改源码。
+- 父文件：858 → 629 行；diffstat 6 insertions / 235 deletions；blob `fe10fe9dde974c0c51e48f39eaeda13b59385630`，SHA256=`88c333ba46334ae7a68f6633ac2f41fffc9636d87eab0be1d9a7ddb4afddd1d6`。在 `pub use ocr::...` 后新增私有 `mod context;` 与五名字 `pub use`；权限 helper、帧数据、try-extract/nearest、next-valid、metadata、`FrameTextResponse`/`FrameTextQuery`、`serve_file` 与两条 re-export 留原位。
+- 子文件：新建 `crates/screenpipe-engine/src/routes/frames/context.rs` 253 行；blob `1c886e036a9d513a6de435b73a52ab0f99565132`，SHA256=`5c6c6cbb5ed522a8a6639597a5387f40b669d79f10e04ab250fe2e20adfe3e34`。四个类型与 handler 保持 `pub`，两个 URL 辅助保持私有；`use super::require_frame_history_access;` 使用父级权限 helper；零测试块。
+- After：`python3 -I specs/091-frames-context/scripts/checks.py after specs/091-frames-context/evidence/after.log`，在 T001 提交 `7f7792661` 之上运行，exit 0；13 项 12 passed / 0 failed / 1 ignored；`VERIFIED: after`。日志 SHA256=`965c0080985a4355a76e9fe2d62e832831c412bb8e2e7005eb85b88b841f2a6d`。
+- 独立 `verify` 再次 exit 0：父子全文与 manifest 逐字节相等，13 项全名集合等于冻结名单，1533 个固定 caller/依赖与 1282 个历史规格/总账文件摘要未变，`ocr.rs`/`frame_media.rs` 仍等于基线。
+- `git diff --check` 对父/子两个产品路径 exit 0；`git status --porcelain -uall` 恰为父文件修改、子文件新增与 `after.log` 未跟踪，另有本 Task 的 acceptance/tasks 文档更新，无其他产品或证据漂移。
 
 ## 未运行与剩余风险
 
