@@ -1,6 +1,6 @@
 # 086 Acceptance：UI 录制 worker 职责归位
 
-状态：T001 完成，T002 待执行。本文件只记录本局部切片的真实命令、结果与边界，不替代 039/C187 整体验收。
+状态：T001/T002 完成，待集成。本文件只记录本局部切片的真实命令、结果与边界，不替代 039/C187 整体验收。
 
 ## 环境与基线
 
@@ -31,7 +31,14 @@
 
 ## T002：归位与 after
 
-待执行。
+- [x] write：`python3 -I -B specs/086-ui-worker/scripts/checks.py write` → `VERIFIED: before`、`WROTE: parent and child from manifest`；只从冻结 manifest 写出父/子全文。
+- [x] verify：`python3 -I -B specs/086-ui-worker/scripts/checks.py verify` → `VERIFIED: after`；父/子 SHA-256 分别为 `7eef55888ee379c2468652bed8f742a1c68bb0f08f44da780ddd56f88c1c0649`、`37aa68e79d1ad6b4d5113db6188cd8aa473989256a5a641fd8ecdb249081f537`，与 manifest 的 `expected_parent`/`expected_child` 逐字节一致；605 个固定文件无漂移；父文件 1155 行，子文件 247 行。
+- [x] after：`python3 -I -B specs/086-ui-worker/scripts/checks.py after specs/086-ui-worker/evidence/after.log` → exit 0；`running 65 tests`；`65 passed; 0 failed; 0 ignored`；父 35 + `ui_recorder::worker::tests` 9 + config 4 + status 1 + tree walker 3 + scroll 13；9 项 worker 测试全名多 `worker::` 前缀，其余 56 项同名；日志 SHA-256 `8e114446ffa199b89cb105901bfe88ecd302c8b03a9f4930126241ac70e81c45`。
+- [x] audit-log after：`audit-log after after.log` → `AUDITED: 65 declared tests, after, 0 ignored`；复审计 before 仍通过。
+- [x] git diff --check / status 范围：`git diff --check` → exit 0；`git status --porcelain -uall` 恰为 ` M crates/screenpipe-engine/src/ui_recorder.rs`、`?? crates/screenpipe-engine/src/ui_recorder/worker.rs` 与 `?? specs/086-ui-worker/evidence/after.log`（后者随本 Task 提交）。
+- [x] 独立 commit：本 Task 唯一提交，含产品两路径、成功 after 证据与 acceptance/tasks 更新；T002 哈希由集成记录补记。
+
+after 成功轮次编译仅含既有警告（与本片无关）；无 error。65 项测试中父 `event_batch_tests` 15 项、`capture_trigger_kind_tests` 20 项、`worker::tests` 9 项、`config::tests` 4 项、`status::tests` 1 项、`tree_walker::tests` 3 项、scroll 13 项。父产品 diff 为 4 insertions / 237 deletions（句柄 7 行 + impl/spawn 65 行 + tests 165 行），新子文件 247 行。
 
 ## 未运行
 
