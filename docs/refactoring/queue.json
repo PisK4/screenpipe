@@ -12397,12 +12397,12 @@
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "d5c9218c6ce7c207da5e8e3f7338b3ca54c7e44d",
         "drift": "modified",
-        "drift_note": "blob 按 README 口径保留比较时点 e720 值；102 集成后 search.rs 实际为 e621b149734160094a9a5b173c073f37c2ea2396（2542 行），新增私有 routes/search/content.rs 0b747285a5e979fe658d4f7f4847c39a9a663d1c（332 行）；R11 其余 handler/缓存/权限/关键词/middleware 职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。 103 权限边界迁出后，search.rs 实际为 61de237bb92c84d4a6164f97264aa9e07a9955a0（2414 行），新增私有 routes/search/permissions.rs 9c43ac8813b96d2510bdad92ae29293c35fce488（142 行）；R11 其余 handler/缓存/关键词/middleware 职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。 104 缓存编码与键迁出后，search.rs 实际为 7792619a16644c12c672f706f1c153f60007461d（2347 行），新增私有 routes/search/cache.rs cfea47c805c9f01418ec2c54bf3f8c31f918d8bf（78 行）；R11 其余 handler/关键词/相关标签/middleware 职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。 105 相关标签迁出后，search.rs 实际为 a3bdc9881fd8031ca27bff44bbe6902a13778525（2307 行），新增私有 routes/search/related_tags.rs a0d4507e2741c1b0353b4225e11607a15bef5482（49 行）；R11 其余 handler/关键词/middleware 职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。 106 历史访问策略迁出后，search.rs 实际为 c5e8ae802d648f4b5184d22dceed21f02d794f9e（2277 行），新增私有 routes/search/history.rs dd71824fd728d301a463e7a8ff1ddb516ee425fd（38 行）；R11 其余 handler/关键词/middleware 职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。 107 admission 与降级响应迁出后，search.rs 实际为 8f7af2cb18cd8b4d64fbf492ffa87fb1d4e9d672（2234 行），新增私有 routes/search/admission.rs 9c1b5c540f436c0d027029aaa92f77101240c58c（54 行）；R11 其余 handler/关键词/渲染簇/middleware 职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。 108 读快照 middleware 迁出后，search.rs 实际为 abea9f0adf84994e667a65fae704bb81087f6b18（2208 行），新增私有 routes/search/middleware.rs 4977e09d3e979bfb77cfeb7eab34e2a24f77c525（34 行）；R11 其余 handler/关键词/渲染簇职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。"
+        "drift_note": "blob 按 README 口径保留比较时点 e720 值；102 集成后 search.rs 实际为 e621b149734160094a9a5b173c073f37c2ea2396（2542 行），新增私有 routes/search/content.rs 0b747285a5e979fe658d4f7f4847c39a9a663d1c（332 行）；R11 其余 handler/缓存/权限/关键词/middleware 职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。 103 权限边界迁出后，search.rs 实际为 61de237bb92c84d4a6164f97264aa9e07a9955a0（2414 行），新增私有 routes/search/permissions.rs 9c43ac8813b96d2510bdad92ae29293c35fce488（142 行）；R11 其余 handler/缓存/关键词/middleware 职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。 104 缓存编码与键迁出后，search.rs 实际为 7792619a16644c12c672f706f1c153f60007461d（2347 行），新增私有 routes/search/cache.rs cfea47c805c9f01418ec2c54bf3f8c31f918d8bf（78 行）；R11 其余 handler/关键词/相关标签/middleware 职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。 105 相关标签迁出后，search.rs 实际为 a3bdc9881fd8031ca27bff44bbe6902a13778525（2307 行），新增私有 routes/search/related_tags.rs a0d4507e2741c1b0353b4225e11607a15bef5482（49 行）；R11 其余 handler/关键词/middleware 职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。 106 历史访问策略迁出后，search.rs 实际为 c5e8ae802d648f4b5184d22dceed21f02d794f9e（2277 行），新增私有 routes/search/history.rs dd71824fd728d301a463e7a8ff1ddb516ee425fd（38 行）；R11 其余 handler/关键词/middleware 职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。 107 admission 与降级响应迁出后，search.rs 实际为 8f7af2cb18cd8b4d64fbf492ffa87fb1d4e9d672（2234 行），新增私有 routes/search/admission.rs 9c1b5c540f436c0d027029aaa92f77101240c58c（54 行）；R11 其余 handler/关键词/渲染簇/middleware 职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。 108 读快照 middleware 迁出后，search.rs 实际为 abea9f0adf84994e667a65fae704bb81087f6b18（2208 行），新增私有 routes/search/middleware.rs 4977e09d3e979bfb77cfeb7eab34e2a24f77c525（34 行）；R11 其余 handler/关键词/渲染簇职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。 109 搜索响应渲染簇迁出后，search.rs 实际为 0245766643f32ef222f7e1b9db116ad9b8299b52（2134 行），新增私有 routes/search/render.rs 2a8e013a35fccddf11146bd8a4389d5843d06ec4（84 行）；R11 其余 handler/关键词职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。"
       },
       "investigation": {
         "status": "pending",
-        "responsibilities": "已确认搜索内容投影组（帧提取、截断、SearchResult→ContentItem 转换、语义投影与 OCR/UI 去重）可独立成私有 Module 并已迁入 routes/search/content.rs；Pipe 权限边界已迁入 routes/search/permissions.rs；搜索缓存编码与缓存键（SearchCacheEntry、200 条/2 MiB 上限、weight/build 与 compute_search_cache_key）已迁入 routes/search/cache.rs；相关标签命名空间映射与分桶已迁入 routes/search/related_tags.rs；账户历史策略到搜索范围/查询的适配（clamp、整段不可见判定与 restricted 时 related 抑制）已迁入 routes/search/history.rs；admission 重试常量、降级响应、数据库错误分类与许可尝试已迁入 routes/search/admission.rs；读快照 middleware 已迁入 routes/search/middleware.rs；R11 其余 handler、关键词端点与渲染簇职责仍待完整调查。",
-        "interface_callers_tests": "已定点核对 7 个符号的可见性与调用点（CLI search.rs:26/93、routes/search.rs:1475/1481/1499/1624 与 29 项 routes::search::tests），冻结父子原文与 1544 固定/1426 保护文件；迁移前后同名单 29 项通过。完整候选仍未核完。 104 定点核对 SearchCacheEntry/weight/privacy_epoch/json_body/build_search_cache_entry/compute_search_cache_key 与两个上限常量在 server.rs、父 handler 与 tests 的可见性与调用点，冻结 1546 固定/1452 保护文件；迁移前后同名单 29 项通过。完整候选仍未核完。 105 定点核对 RELATED_TAGS_LIMIT/RELATED_TAGS_TIMEOUT_SECS/related_namespace_key/group_related_tags 在 handler 与 tests 的调用点，冻结 1547 固定/1465 保护文件；迁移前后同名单 29 项通过。完整候选仍未核完。 106 定点核对 apply_search_history_access/apply_search_query_history_access 在父 handler（586、1161）与 tests（六处）的调用点，冻结 1548 固定/1478 保护文件；迁移前后同名单 29 项通过。完整候选仍未核完。 107 定点核对 SEARCH_RETRY_AFTER_SECS/search_overloaded_response/search_timeout_response/classified_search_database_response/try_acquire_search_permit 在父 handler（632/636/812/825）与 tests 的调用点，冻结 1549 固定/1491 保护文件；迁移前后同名单 29 项通过。完整候选仍未核完。 108 定点核对 storage_snapshot_middleware 在 server.rs:1335 的注册点与父级复导出路径，冻结 1550 固定/1504 保护文件；迁移前后同名单 29 项通过。完整候选仍未核完。",
+        "responsibilities": "已确认搜索内容投影组（帧提取、截断、SearchResult→ContentItem 转换、语义投影与 OCR/UI 去重）可独立成私有 Module 并已迁入 routes/search/content.rs；Pipe 权限边界已迁入 routes/search/permissions.rs；搜索缓存编码与缓存键（SearchCacheEntry、200 条/2 MiB 上限、weight/build 与 compute_search_cache_key）已迁入 routes/search/cache.rs；相关标签命名空间映射与分桶已迁入 routes/search/related_tags.rs；账户历史策略到搜索范围/查询的适配（clamp、整段不可见判定与 restricted 时 related 抑制）已迁入 routes/search/history.rs；admission 重试常量、降级响应、数据库错误分类与许可尝试已迁入 routes/search/admission.rs；读快照 middleware 已迁入 routes/search/middleware.rs；搜索响应渲染簇（命中时间戳、隐私摘要、本应用过滤、响应渲染、缓存响应与空结果响应）已迁入 routes/search/render.rs；R11 其余 handler 与关键词端点职责仍待完整调查。",
+        "interface_callers_tests": "已定点核对 7 个符号的可见性与调用点（CLI search.rs:26/93、routes/search.rs:1475/1481/1499/1624 与 29 项 routes::search::tests），冻结父子原文与 1544 固定/1426 保护文件；迁移前后同名单 29 项通过。完整候选仍未核完。 104 定点核对 SearchCacheEntry/weight/privacy_epoch/json_body/build_search_cache_entry/compute_search_cache_key 与两个上限常量在 server.rs、父 handler 与 tests 的可见性与调用点，冻结 1546 固定/1452 保护文件；迁移前后同名单 29 项通过。完整候选仍未核完。 105 定点核对 RELATED_TAGS_LIMIT/RELATED_TAGS_TIMEOUT_SECS/related_namespace_key/group_related_tags 在 handler 与 tests 的调用点，冻结 1547 固定/1465 保护文件；迁移前后同名单 29 项通过。完整候选仍未核完。 106 定点核对 apply_search_history_access/apply_search_query_history_access 在父 handler（586、1161）与 tests（六处）的调用点，冻结 1548 固定/1478 保护文件；迁移前后同名单 29 项通过。完整候选仍未核完。 107 定点核对 SEARCH_RETRY_AFTER_SECS/search_overloaded_response/search_timeout_response/classified_search_database_response/try_acquire_search_permit 在父 handler（632/636/812/825）与 tests 的调用点，冻结 1549 固定/1491 保护文件；迁移前后同名单 29 项通过。完整候选仍未核完。 108 定点核对 storage_snapshot_middleware 在 server.rs:1335 的注册点与父级复导出路径，冻结 1550 固定/1504 保护文件；迁移前后同名单 29 项通过。完整候选仍未核完。 109 定点核对 captured_at/search_privacy/is_screenpipe_app/render_search/render_cached_search/empty_search_response 在父 handler/tests 与 activity_summary/activity_ledger/hot_frame_cache/cli search/streaming 的调用点，冻结 1551 固定/1517 保护文件；迁移前后同名单 29 项通过。完整候选仍未核完。",
         "evidence": [
           "specs/102-search-content-projection/spec.md",
           "specs/102-search-content-projection/plan.md",
@@ -12510,7 +12510,10 @@
         "R11-B14：admission 子模块经 `use super::*` 取得响应/信号量/错误类型绑定；`SEARCH_RETRY_AFTER_SECS` 在子模块内被两个响应构造器使用，父 tests 经 `use super::*` 与父级 use 可见。若把响应渲染也迁出，需要重新划分 `Retry-After` 常量的归属。",
         "R11-B15：`classified_search_database_response` 只把 `PoolTimedOut` 与 SQLite interrupt 映射为可重试响应，其它 `sqlx::Error` 返回 `None`；这是“瞬时压力 vs 内部失败”的边界。`database_failures_map_to_retryable_http_semantics` 直接覆盖三分支，但不触发真实池超时。",
         "R11-B16：`storage_snapshot_middleware` 的读路径集合是 inline `matches!`/`ends_with` 检查，没有共享常量；新增读端点必须同步该集合，否则不会获得共享 DB 读快照。迁移后集合仍在子模块内，server.rs 注册路径由父级 `pub(crate) use` 保持。",
-        "R11-B17：文件末尾块切片需连同前导空行一起删除，否则父文件以空行结束会触发 `git diff --check` 的 EOF 空白告警；runner 已把该接缝写入可逆性断言。"
+        "R11-B17：文件末尾块切片需连同前导空行一起删除，否则父文件以空行结束会触发 `git diff --check` 的 EOF 空白告警；runner 已把该接缝写入可逆性断言。",
+        "R11-B18：渲染簇的可见性分界是 `captured_at`/`render_search`/`render_cached_search`/`empty_search_response` 只给父级用（`pub(super)`），`search_privacy` 必须保持 `pub(crate)` 且由父级 `pub(crate) use` 复导出，`is_screenpipe_app` 必须保持 `pub` 且由父级 `pub use` 复导出；收紧任一复导出会破坏 activity_summary/activity_ledger、hot_frame_cache/cli search/streaming 的路径。",
+        "R11-B19：`captured_at` 在子模块内必须把 `super::starred::stamp` 改为 `super::super::starred::stamp`，而 handler 内另有两处 `super::starred::stamp` 留在父级；判断改写不能用 `super::starred::stamp` 的子串否定断言，要用 count 或 lookbehind。",
+        "R11-B20：`SearchResponse`/`SearchPrivacy` 是 `OaSchema` 公开序列化类型，不随渲染簇迁出；`empty_search_response` 读取 `SearchQuery.pagination` 私有字段，依赖子模块对父级私有字段的后代可见性。若未来把渲染簇移出 `routes/search`（而非子模块），`SearchQuery` 字段与 `search_privacy` 的复导出需重新评估。"
       ],
       "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
       "acceptance": {
@@ -12532,10 +12535,10 @@
         "commit": null
       },
       "risks": [
-        "R11 其余 handler、关键词端点与 middleware 职责未随 102–108 slice 验收；真实 /search HTTP、engine 运行时、超时/DB 错误降级与真实数据库未运行。",
+        "R11 其余 handler 与关键词端点职责未随 102–109 slice 验收；真实 /search HTTP、engine 运行时、超时/DB 错误降级与真实数据库未运行。",
         "R11 整文件职责、性能/负载、App/native、多平台、完整隐私/缓存链及 039 整轮仍未验收；局部 passed/integrated 不代表候选整体交付。"
       ],
-      "next": "继续 R11 剩余 handler、关键词端点与 middleware 的完整调查；保持顶层 implementation not-started、acceptance not-run、integration not-integrated，不重复实施已集成的 102 内容投影、103 权限边界、104 缓存编码/键、105 相关标签、106 历史访问策略应用、107 admission 与降级响应与 108 读快照 middleware slice。",
+      "next": "继续 R11 剩余 handler 与关键词端点的完整调查；保持顶层 implementation not-started、acceptance not-run、integration not-integrated，不重复实施已集成的 102 内容投影、103 权限边界、104 缓存编码/键、105 相关标签、106 历史访问策略应用、107 admission 与降级响应、108 读快照 middleware 与 109 搜索响应渲染簇 slice。",
       "additional_slices": [
         {
           "spec": "specs/103-search-pipe-permissions",
@@ -12837,6 +12840,57 @@
             "source_head": "f3f916150e7c570a616fab76c4d93161c2d83587",
             "tree": "4aebc89fdc5c083b63b166c754a9e0c07013313c",
             "evidence": "docs/refactoring/108-integration-2026-11-27.md"
+          }
+        },
+        {
+          "spec": "specs/109-search-render",
+          "branch": "feature/refactor-109-search-render",
+          "worktree": ".claude/worktrees/feature+search-render（集成后已移除，分支保留）",
+          "dependencies": [
+            "108-search-middleware：读快照 middleware 已先迁出；本片不触碰 middleware.rs",
+            "107-search-admission：admission 与降级响应已先迁出；本片不触碰 admission.rs",
+            "102-search-content-projection：内容投影已先迁出；本片不触碰 content.rs"
+          ],
+          "baseline": "0f85297ef95a7a263c9e438ac595556faa7bf4a5",
+          "design_commit": "5bd651f4fbbaea333d4d2d6940b59e2a15bebcb8",
+          "feature_head": "2b1fe6309bf177f1807775db6f22cc2411ea53b7",
+          "product_blobs": {
+            "crates/screenpipe-engine/src/routes/search.rs": "0245766643f32ef222f7e1b9db116ad9b8299b52",
+            "crates/screenpipe-engine/src/routes/search/render.rs": "2a8e013a35fccddf11146bd8a4389d5843d06ec4"
+          },
+          "scope": "仅将 search.rs 的搜索响应渲染簇五块——captured_at（308–319，12 行）、search_privacy（342–348，7 行）、is_screenpipe_app 及 doc（349–358，10 行）、render_search 及 doc 与 render_cached_search（359–386，28 行）、empty_search_response（387–408，22 行）——共 79 行（含接缝空行）原文迁入新建私有 routes/search/render.rs；父文件 diff +5/−79，2208→2134 行；4 处可见性改为 pub(super)，search_privacy 保持 pub(crate)、is_screenpipe_app 保持 pub 并经父级复导出保持 crate 内路径；captured_at 内 super::starred::stamp 改为 super::super::starred::stamp；SearchResponse/SearchPrivacy、两个 handler、缓存、权限、历史访问、admission、middleware 与 tests 留在父级；依赖与 schema 未改。",
+          "implementation": "implemented",
+          "acceptance": {
+            "status": "passed",
+            "scope": "仅109 搜索响应渲染簇局部：preflight-01/before/after 同 lib 二进制 29 项声明（全部常规、0 ignored），三轮均 29 passed / 0 failed / 0 ignored，全名不变；verify 断言父/子全文与 manifest 逐字节相等、1551 个固定文件与 1517 个保护文件无漂移（含 activity_summary/activity_ledger/hot_frame_cache/cli search/streaming）；父路径 git diff --check exit 0，未跟踪子文件 --no-index --check 无输出，status -uall 仅父/子与 after.log。渲染函数无专属单测，test_is_screenpipe_app_case_insensitive 直接覆盖迁移的过滤函数；不是 R11 整体验收，未覆盖真实 HTTP、CSV/TSV 或缓存命中运行时路径。",
+            "evidence": [
+              "specs/109-search-render/acceptance.md",
+              "specs/109-search-render/evidence/preflight-01.log",
+              "specs/109-search-render/evidence/before.log",
+              "specs/109-search-render/evidence/after.log",
+              "specs/109-search-render/evidence/manifest.json",
+              "docs/refactoring/109-integration-2026-11-27.md"
+            ],
+            "runner_sha256": "5f7ecc5f14b8fdbe29a1f56b909ff083c60ca1f3bdd9d3bb7b384758472ef92d",
+            "before_sha256": "8477cc49d518afe39e8004d0f5690686cb45b74b074f8cb7c3df7f2c56a1dec3",
+            "after_sha256": "f3459918194882f472827d4c30ca99fd75c7391f03e9e4b5980d2cb9318320c1",
+            "preflight_sha256": "e8e712e770fc0f8e4b26d69330922ae0b4e0499eac1dfed5c7ffa835df097dee",
+            "manifest_sha256": "a7252bbf87f68a8c44223546dc6aac86aabe307c81619fef2e7930a7a3415c3b",
+            "fixed_files": 1551,
+            "protected_files": 1517,
+            "historical_attempts": "selfcheck 即通过（父 2134 / 子 84）；首轮 rehearse 即通过（29 passed / 0 ignored、VERIFIED: after），冻结前无勘误；冻结后无勘误。",
+            "not_run": "真实 HTTP /search 的 JSON/CSV/TSV 渲染与缓存命中路径、运行时渲染、App/native、Windows/Linux 与打包安装未运行。"
+          },
+          "task_commits": [
+            "5bd651f4fbbaea333d4d2d6940b59e2a15bebcb8",
+            "2b1fe6309bf177f1807775db6f22cc2411ea53b7"
+          ],
+          "integration": {
+            "status": "integrated",
+            "commit": "5ff5dceaaad2e505a66ae4dbe6b651fc39bc54a2",
+            "source_head": "2b1fe6309bf177f1807775db6f22cc2411ea53b7",
+            "tree": "5bd608bb2de9c57d53a3312720e016ad35b23182",
+            "evidence": "docs/refactoring/109-integration-2026-11-27.md"
           }
         }
       ]
