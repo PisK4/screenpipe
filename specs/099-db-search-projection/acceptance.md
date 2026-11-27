@@ -12,4 +12,10 @@
 - `before` 两次：`evidence/preflight-01.log` SHA256 `533db1387eeb7a329373867e522e997f7f12d69712e9eb032523aa6879e7cef6`、`evidence/before.log` SHA256 `52da4bf6d6edbd4d524a1e80994ffef05e69996b1a296c12b5089ea7ed55b099`，均 46 passed / 0 failed / 0 ignored。
 - 隔离：stable Rust 1.98.0、`--offline --locked`、临时 HOME/TMPDIR/SCREENPIPE_DATA_DIR、既有共享 target、本机 ORT 缓存；真实 HOME 只读白名单、Keychains 拒绝；Seatbelt 禁全部网络，仅放行本轮 `localhost:4238` sccache；不启动 App/engine。
 
-- 待 T002 填写：父/子 blob 与 SHA、after/verify 结果、未覆盖范围。
+## T002（机械迁移后）
+
+- 父 `crates/screenpipe-db/src/db/search.rs`：425 行，blob `9b0b0014e94a734b5d9c4d7821f04c079d4eaad1`，SHA256 `f8ef2c1aff1ab61ee51780829a2d37c9486d66e119c1a4958c7465f0064cdeaa`；新增 `mod projection;`，删除投影方法及其属性。
+- 子 `crates/screenpipe-db/src/db/search/projection.rs`：383 行，blob `15969d24380e2ff5dfaff7d556a8f7a30868c0bb`，SHA256 `b9de8c26db0da102e1da11aff584eb551b991e267c9cf8bfd0b3a343a99788a2`；`use super::*` + `impl DatabaseManager` 包裹，投影方法含原 `#[allow]` 属性并改为 `pub(super)`。
+- `after`：`evidence/after.log` SHA256 `0b928250559ba7fa9b6e9cc58aed301e91c45183ef24928234142cc657342c74`，46 passed / 0 failed / 0 ignored，与 before 名单一致。
+- `verify`：父子全文逐字节等于 manifest、runner 与 1541 fixed/1386 protected 哈希未变、`--test` 名单与 46 项声明一致、`git diff --check` 与未跟踪子文件 `--no-index --check` 无空白错误；除两产品路径外无产品改动。
+- 未覆盖范围：未运行全量 `screenpipe-db` 测试、clippy、App/engine、真实录制或凭据；C140 顶层四维状态不因本片提升。
