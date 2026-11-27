@@ -25,6 +25,7 @@ pub(crate) mod schema;
 mod sealing;
 pub(crate) mod snapshot;
 pub(crate) mod sql;
+mod sqlite_copy;
 mod validation;
 
 pub use backup::restore;
