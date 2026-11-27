@@ -34,4 +34,4 @@
 
 ## Blocked & Remaining Work
 
-T001已完成：selfcheck、短路径rehearsal-02及正式before同119全名通过，1570固定/1782保护不变，产品仍基线；首次演练sccache启动失败保留日志，未进入Cargo或测试。T001完成即独立提交，T002尚未开始。真实TLS/CA失败warning与全部redirect分支、provider/Keychain/活动/录制、App/native、多平台和性能不在本片运行范围。代理内联CA差异只登记；完整C114与039不关闭；043 native保持blocked不重试；不push/PR/发布/安装，不改主checkout原9条WIP。
+T001已完成：selfcheck、短路径rehearsal-02及正式before同119全名通过，1570固定/1782保护不变，产品仍基线；首次演练sccache启动失败保留日志，未进入Cargo或测试。T001已即时独立提交 `18bc98908`；全量staged空白检查因三处原始日志空白exit2，但外层串接错误仍执行提交，已在acceptance独立留痕，日志与提交不改写；非日志十路径空白检查exit0。T002尚未开始。真实TLS/CA失败warning与全部redirect分支、provider/Keychain/活动/录制、App/native、多平台和性能不在本片运行范围。代理内联CA差异只登记；完整C114与039不关闭；043 native保持blocked不重试；不push/PR/发布/安装，不改主checkout原9条WIP。
