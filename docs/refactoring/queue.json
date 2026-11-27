@@ -12397,7 +12397,7 @@
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "d5c9218c6ce7c207da5e8e3f7338b3ca54c7e44d",
         "drift": "modified",
-        "drift_note": "blob 按 README 口径保留比较时点 e720 值；102 集成后 search.rs 实际为 e621b149734160094a9a5b173c073f37c2ea2396（2542 行），新增私有 routes/search/content.rs 0b747285a5e979fe658d4f7f4847c39a9a663d1c（332 行）；R11 其余 handler/缓存/权限/关键词/middleware 职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。"
+        "drift_note": "blob 按 README 口径保留比较时点 e720 值；102 集成后 search.rs 实际为 e621b149734160094a9a5b173c073f37c2ea2396（2542 行），新增私有 routes/search/content.rs 0b747285a5e979fe658d4f7f4847c39a9a663d1c（332 行）；R11 其余 handler/缓存/权限/关键词/middleware 职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。 103 权限边界迁出后，search.rs 实际为 61de237bb92c84d4a6164f97264aa9e07a9955a0（2414 行），新增私有 routes/search/permissions.rs 9c43ac8813b96d2510bdad92ae29293c35fce488（142 行）；R11 其余 handler/缓存/关键词/middleware 职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。"
       },
       "investigation": {
         "status": "pending",
@@ -12408,12 +12408,16 @@
           "specs/102-search-content-projection/plan.md",
           "specs/102-search-content-projection/acceptance.md",
           "specs/102-search-content-projection/evidence/investigation.md",
-          "docs/refactoring/102-integration-2026-11-27.md"
+          "docs/refactoring/102-integration-2026-11-27.md",
+          "specs/103-search-pipe-permissions/spec.md",
+          "specs/103-search-pipe-permissions/acceptance.md",
+          "specs/103-search-pipe-permissions/evidence/investigation.md",
+          "docs/refactoring/103-integration-2026-11-27.md"
         ]
       },
       "decision": {
         "status": "refactor",
-        "reason": "内容投影是同一职责：把数据库 SearchResult 投影成 HTTP/CLI 共用的 ContentItem，并统一文本截断、语义投影与 OCR/UI 去重；三块虽不连续，只共享 SearchResult/ContentItem 类型与 truncate_middle，迁入私有 Module 提升 Locality，不缩公共 Interface、不宣称 Depth 提升。父级 handler、缓存、权限、关键词端点与 middleware 留在原 Module，不能由本 slice 关闭。"
+        "reason": "内容投影是同一职责：把数据库 SearchResult 投影成 HTTP/CLI 共用的 ContentItem，并统一文本截断、语义投影与 OCR/UI 去重；三块虽不连续，只共享 SearchResult/ContentItem 类型与 truncate_middle，迁入私有 Module 提升 Locality，不缩公共 Interface、不宣称 Depth 提升。父级 handler、缓存、权限、关键词端点与 middleware 留在原 Module，不能由本 slice 关闭。 103 已把权限边界（OptionalPipePerms 与两个权限函数）迁入私有 permissions Module；查询类型、缓存、handler 与 middleware 仍在父级。"
       },
       "slice": {
         "spec": "specs/102-search-content-projection",
@@ -12467,14 +12471,18 @@
         "B03",
         "R11-B01：`search_result_to_content_item` 与 `truncate_middle` 是 crate 内外可见入口（CLI search.rs 直接调用），迁移后必须继续 `pub`；其余五符号只需 `pub(super)`，未来收紧需独立决策。",
         "R11-B02：`#[cfg(test)] use content::{FRAME_EXTRACT_CONCURRENCY, MAX_INLINE_FRAMES_PER_SEARCH};` 是测试专用接线；若改为普通 `use` 会在非测试构建产生 unused import。",
-        "R11-B03：`attach_frames_to_ocr_items` 用 `buffered` 保序并跳过失败帧；三帧提取测试直接依赖该顺序与内联上限，任何并发策略调整必须先改这些测试。"
+        "R11-B03：`attach_frames_to_ocr_items` 用 `buffered` 保序并跳过失败帧；三帧提取测试直接依赖该顺序与内联上限，任何并发策略调整必须先改这些测试。",
+        "R11-B04：`OptionalPipePerms` 是 `pub(crate)` 且由父级 `pub(crate) use` 复导出；子模块为私有，改成 `pub use` 会触发 E0364。未来再移动该类型时必须保留 `pub(crate) use`，除非有意扩大公共 API。",
+        "R11-B05：父级对 `PipePermissions` 的导入已改为 `#[cfg(test)]`（仅测试 helper 使用），子模块直接导入；若测试 helper 再迁出，父级导入需同步删除。",
+        "R11-B06：两个权限函数作为 `routes::search` 的后代读取 `SearchQuery` 的私有字段并调用 `SearchContentType::permission_name`，依赖 Rust 后代可见性；若未来把查询类型移出 `routes::search`，这些字段与方法需要 `pub(super)`。"
       ],
       "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
       "acceptance": {
         "status": "not-run",
         "evidence": [
           "R11 整候选验收未运行；102 仅记录内容投影局部 29 项 before/after 证据。",
-          "真实 /search HTTP、engine 运行时、权限/middleware 行为、App/native、多平台、性能/负载与真实录制/凭据均 not-run。"
+          "真实 /search HTTP、engine 运行时、权限/middleware 行为、App/native、多平台、性能/负载与真实录制/凭据均 not-run。",
+          "103 仅记录权限边界局部 29 项 before/after 证据；R11 整候选仍未验收。"
         ]
       },
       "task_commits": [],
@@ -12483,10 +12491,61 @@
         "commit": null
       },
       "risks": [
-        "R11 其余 handler、搜索缓存、权限校验、关键词端点、相关标签与 middleware 职责未随内容投影 slice 验收；真实 /search HTTP、engine 运行时与真实数据库未运行。",
+        "R11 其余 handler、搜索缓存、关键词端点、相关标签与 middleware 职责未随 102/103 slice 验收；真实 /search HTTP、engine 运行时、兄弟路由模块路由测试与真实数据库未运行。",
         "R11 整文件职责、性能/负载、App/native、多平台、完整隐私/缓存链及 039 整轮仍未验收；局部 passed/integrated 不代表候选整体交付。"
       ],
-      "next": "继续 R11 剩余 handler、搜索缓存、权限校验、关键词端点、相关标签与 middleware 的完整调查；保持顶层 implementation not-started、acceptance not-run、integration not-integrated，不重复实施已集成的102内容投影 slice。"
+      "next": "继续 R11 剩余 handler、搜索缓存、关键词端点、相关标签与 middleware 的完整调查；保持顶层 implementation not-started、acceptance not-run、integration not-integrated，不重复实施已集成的 102 内容投影与 103 权限边界 slice。",
+      "additional_slices": [
+        {
+          "spec": "specs/103-search-pipe-permissions",
+          "branch": "feature/refactor-103-search-pipe-permissions",
+          "worktree": ".claude/worktrees/feature+search-pipe-permissions（集成后已移除，分支保留）",
+          "dependencies": [
+            "102-search-content-projection：同一 search.rs 的内容投影已先迁出；本片只处理 Pipe 权限边界，不触碰 content.rs 与其 29 项测试"
+          ],
+          "baseline": "409bbe74e1c8686a380950057e9a0648a066299b",
+          "design_commit": "7e3531772f3fd02f25f94e67c49666f4c1a3b5ba",
+          "feature_head": "229a9843d07fe4c38481405a26ff8bdccbb7a086",
+          "product_blobs": {
+            "crates/screenpipe-engine/src/routes/search.rs": "61de237bb92c84d4a6164f97264aa9e07a9955a0",
+            "crates/screenpipe-engine/src/routes/search/permissions.rs": "9c43ac8813b96d2510bdad92ae29293c35fce488"
+          },
+          "scope": "仅将 search.rs 的 Pipe 权限边界——OptionalPipePerms 提取器块（18–46，29 行）与 validate_pipe_search_permissions/pipe_can_access_content_item（254–355，102 行）共 131 行原文迁入新建私有 routes/search/permissions.rs；父文件删两块与 4 个接缝/import 行、加 7 行接线，2542→2414 行；两个权限函数改 pub(super)，OptionalPipePerms 保持 pub(crate) 并经父级 pub(crate) use 保持 crate 内路径；axum import 收缩、PipePermissions 改 #[cfg(test)]；查询类型、缓存、相关标签、渲染、两个 handler、middleware 与 tests 留在父级；兄弟路由模块、依赖与 schema 未改。",
+          "implementation": "implemented",
+          "acceptance": {
+            "status": "passed",
+            "scope": "仅103 搜索路由 Pipe 权限边界局部：preflight-01/before/after 同 lib 二进制 29 项声明（全部常规、0 ignored），三轮均 29 passed / 0 failed / 0 ignored，全名不变；verify 断言父/子全文与 manifest 逐字节相等、1545 个固定文件与 1439 个保护文件无漂移；父路径 git diff --check exit 0，未跟踪子文件 --no-index --check 无输出，status -uall 仅父/子与 after.log。两个权限拒绝测试直接覆盖迁移函数；不是 R11 整体验收，未覆盖真实 /search HTTP、engine 运行时、兄弟路由模块或其余 handler/缓存/关键词职责。",
+            "evidence": [
+              "specs/103-search-pipe-permissions/acceptance.md",
+              "specs/103-search-pipe-permissions/evidence/preflight-01.log",
+              "specs/103-search-pipe-permissions/evidence/before.log",
+              "specs/103-search-pipe-permissions/evidence/after.log",
+              "specs/103-search-pipe-permissions/evidence/manifest.json",
+              "docs/refactoring/103-integration-2026-11-27.md"
+            ],
+            "runner_sha256": "8fbc15197636d3ada4ad702e0b43332ea121840570fb4c4327dc59c086bef37a",
+            "before_sha256": "924a172cc2d441aeaed0011e330e0f00b71b36920faf94802dd9144acb7ff625",
+            "after_sha256": "f6345af751e919bd91d03e678658199897c397e2f36a2a867535e1e423a788bd",
+            "preflight_sha256": "6f92b9dc8173f4e128cf1d79214e08f77e2fdbcafe7c4a6d6ed35b7d9e674b57",
+            "manifest_sha256": "027745b42a474d5d18000422851c24dde5ecfaf3c03f378f8f3ee694f8c5dc1d",
+            "fixed_files": 1545,
+            "protected_files": 1439,
+            "historical_attempts": "首轮 rehearse 即通过（29 passed / 0 ignored、VERIFIED: after），未留证据；更早一次试写用 pub use 复导出 pub(crate) 的 OptionalPipePerms，Rust 报 E0364，改为 pub(crate) use 后通过，发生在 freeze 之前；冻结后无勘误。",
+            "not_run": "真实 /search HTTP、engine 运行时、兄弟路由模块（starred/workflows/workflow_*/agent_chats）路由测试、App/native、多平台、性能/负载与打包安装未运行。"
+          },
+          "task_commits": [
+            "7e3531772f3fd02f25f94e67c49666f4c1a3b5ba",
+            "229a9843d07fe4c38481405a26ff8bdccbb7a086"
+          ],
+          "integration": {
+            "status": "integrated",
+            "commit": "6e2697eb5c5cc38cf0eb648d5186c129e764db15",
+            "source_head": "229a9843d07fe4c38481405a26ff8bdccbb7a086",
+            "tree": "a4a76568a9027b671cc04527f3459df844f2f596",
+            "evidence": "docs/refactoring/103-integration-2026-11-27.md"
+          }
+        }
+      ]
     },
     {
       "id": "C178",
