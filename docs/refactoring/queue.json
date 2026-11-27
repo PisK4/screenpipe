@@ -6856,12 +6856,12 @@
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "ea3429bfac11ab132777843991afe7606ddd6e8f",
         "drift": "modified",
-        "drift_note": "048 已迁出 HTTP 块与14项测试；087 再迁出 stdio 块后，mcp_servers.rs 实际为 e3d016c75cf26ffab60ceacd5768f91fda18c039（2006行），新增 mcp_servers/http.rs f9e8252f16f34c76416d7cca847e56b6e1b27eef 与 mcp_servers/stdio.rs dc7b0d056292b0ffd61b8c46f5102737a7a0f8eb；blob 按 README 口径保留比较时点 e720 值。完整候选其余职责仍 pending。 089 再迁出文件存储层后，mcp_servers.rs 实际为 a078d3a69acfeb45ba80c3dbe4dd86d3a871a96a（1918 行），新增 mcp_servers/store.rs 029662994f2cc5081c9d3632a549edd3930f139f（104 行）；完整候选其余职责仍 pending。"
+        "drift_note": "048 已迁出 HTTP 块与14项测试；087 再迁出 stdio 块后，mcp_servers.rs 实际为 e3d016c75cf26ffab60ceacd5768f91fda18c039（2006行），新增 mcp_servers/http.rs f9e8252f16f34c76416d7cca847e56b6e1b27eef 与 mcp_servers/stdio.rs dc7b0d056292b0ffd61b8c46f5102737a7a0f8eb；blob 按 README 口径保留比较时点 e720 值。完整候选其余职责仍 pending。 089 再迁出文件存储层后，mcp_servers.rs 实际为 a078d3a69acfeb45ba80c3dbe4dd86d3a871a96a（1918 行），新增 mcp_servers/store.rs 029662994f2cc5081c9d3632a549edd3930f139f（104 行）；完整候选其余职责仍 pending。 090 再迁出 OAuth 纯辅助后，mcp_servers.rs 实际为 c7c086408a059440bbeaf1b18b882db6cb6ab414（1758 行），新增 mcp_servers/oauth.rs 20bf0d4976930fedf486c23d49995a4d5e9aa3af（174 行）；完整候选其余职责仍 pending。"
       },
       "investigation": {
         "status": "pending",
-        "responsibilities": "039原候选整文件职责尚未完成复核；048 聚焦既有HTTP streamable transport，087 再把stdio子进程传输簇迁入私有stdio Module，089 再把 mcp_servers.json 文件层（schema/路径/读取隔离/连接集合/原子写）迁入私有store Module；store方法/OAuth/SecretStore/per-server锁职责仍未复核。",
-        "interface_callers_tests": "HTTP两个私有父入口及四个生产调用点、stdio两个pub(super)入口与1044/1074/1101三个调用点已定点核对；048/087局部31项精确wiremock/fixture测试迁移前后通过；完整候选其它职责与验收仍未核完 089 文件层两个 pub 入口（lib.rs:53/65）与 8 处 McpServerStore 调用点已定点核对，save_file/McpServersFile 由父 tests 直接使用；048/087/089 局部 31 项精确测试迁移前后通过。",
+        "responsibilities": "039原候选整文件职责尚未完成复核；048 聚焦既有HTTP streamable transport，087 再把stdio子进程传输簇迁入私有stdio Module，089 再把 mcp_servers.json 文件层迁入私有store Module，090 再把 OAuth 键名/PKCE/URL/token/header 纯辅助迁入私有oauth Module；OAuth类型/McpServerStore流程方法/SecretStore/per-server锁职责仍未复核。",
+        "interface_callers_tests": "HTTP两个私有父入口及四个生产调用点、stdio两个pub(super)入口与1044/1074/1101三个调用点已定点核对；048/087局部31项精确wiremock/fixture测试迁移前后通过；完整候选其它职责与验收仍未核完 089 文件层两个 pub 入口（lib.rs:53/65）与 8 处 McpServerStore 调用点已定点核对，save_file/McpServersFile 由父 tests 直接使用；048/087/089 局部 31 项精确测试迁移前后通过。 090 的 11 个 pub(super) 辅助入口与父 impl/tests 调用点已定点核对；048/087/089/090 局部 31 项精确测试迁移前后通过。",
         "evidence": [
           "specs/048-mcp-http-transport/research.md",
           "specs/048-mcp-http-transport/acceptance.md",
@@ -6870,12 +6870,15 @@
           "docs/refactoring/087-integration-2026-11-27.md",
           "specs/089-mcp-store/evidence/investigation.md",
           "specs/089-mcp-store/acceptance.md",
-          "docs/refactoring/089-integration-2026-11-27.md"
+          "docs/refactoring/089-integration-2026-11-27.md",
+          "specs/090-mcp-oauth/evidence/investigation.md",
+          "specs/090-mcp-oauth/acceptance.md",
+          "docs/refactoring/090-integration-2026-11-27.md"
         ]
       },
       "decision": {
         "status": "refactor",
-        "reason": "HTTP session/JSON-RPC/SSE/分页/错误协议及专属测试组成可独立同组验证的局部owner；087 再把 stdio 子进程传输实现迁入私有 stdio Module（两个 pub(super) 入口、共享 truncate 留父）。两片均为内部Locality收益，不改变公共Interface或宣称Depth提升。store/OAuth/SecretStore/per-server锁继续由原Module负责，未在本地切片拆分。 089 再把文件存储层迁入私有 store Module（两个公开入口 pub use 保持、三名字私有 use），同为内部 Locality 收益，不改变公共 Interface 或宣称 Depth 提升。"
+        "reason": "HTTP session/JSON-RPC/SSE/分页/错误协议及专属测试组成可独立同组验证的局部owner；087 再把 stdio 子进程传输实现迁入私有 stdio Module（两个 pub(super) 入口、共享 truncate 留父）。两片均为内部Locality收益，不改变公共Interface或宣称Depth提升。store/OAuth/SecretStore/per-server锁继续由原Module负责，未在本地切片拆分。 089 再把文件存储层迁入私有 store Module（两个公开入口 pub use 保持、三名字私有 use），同为内部 Locality 收益，不改变公共 Interface 或宣称 Depth 提升。 090 再把 OAuth 纯协议辅助迁入私有 oauth Module（11 个 pub(super) 入口、类型与流程方法留父），同为内部 Locality 收益，不改变公共 Interface 或宣称 Depth 提升。"
       },
       "slice": {
         "spec": "specs/048-mcp-http-transport",
@@ -6923,10 +6926,10 @@
         "commit": null
       },
       "risks": [
-        "stdio 子进程传输（087）与文件存储层（089）已机械迁移，但真实子进程、损坏/只读/磁盘满恢复、Windows/Linux 分支、OAuth/SecretStore/per-server 锁仍未做本轮职责 review 和验收；局部 HTTP/stdio/store 切片不可代替整候选结论",
+        "stdio 子进程传输（087）、文件存储层（089）与 OAuth 纯辅助（090）已机械迁移，但真实子进程、损坏/只读/磁盘满恢复、OAuth 端点/SecretStore、Windows/Linux 分支与 per-server 锁仍未做本轮职责 review 和验收；局部 HTTP/stdio/store/oauth 切片不可代替整候选结论",
         "真实端点、其他平台、native、并发负载及完整安全/隐私链未运行"
       ],
-      "next": "048 HTTP、087 stdio 与 089 store 局部均已验收并集成；继续对 C115 剩余 OAuth/SecretStore/per-server 锁与 McpServerStore 方法职责调查和独立验证，保持顶层 implementation not-started、acceptance not-run、integration not-integrated；不得以局部关闭 C115 或 039 整轮",
+      "next": "048 HTTP、087 stdio、089 store 与 090 OAuth 辅助局部均已验收并集成；继续对 C115 剩余 OAuth 类型/流程方法、SecretStore/per-server 锁与 McpServerStore 职责调查和独立验证，保持顶层 implementation not-started、acceptance not-run、integration not-integrated；不得以局部关闭 C115 或 039 整轮",
       "additional_slices": [
         {
           "spec": "specs/087-mcp-stdio",
@@ -7022,6 +7025,54 @@
             "source_head": "068c0167afaa76d7acde42c657160727c5f88deb",
             "tree": "dcdc8c402e05de07a060dc61fab91bf0ab6d8b57",
             "evidence": "docs/refactoring/089-integration-2026-11-27.md"
+          }
+        },
+        {
+          "spec": "specs/090-mcp-oauth",
+          "branch": "feature/refactor-090-mcp-oauth",
+          "worktree": ".claude/worktrees/feature+mcp-oauth（集成后已移除，分支保留）",
+          "dependencies": [
+            "048-mcp-http-transport、087-mcp-stdio、089-mcp-store：同一 mcp_servers.rs 的前序局部已集成；本片不触碰 http.rs/stdio.rs/store.rs、OAuth 类型、store 流程方法与 31 项测试"
+          ],
+          "baseline": "0919b3819df7f7e3754ba04bac1b415dfea7ea0a",
+          "design_commit": "39464f3c3df11aa73a1ca78989684659c771d81f",
+          "feature_head": "7d3b78df872ee77f39d5e3d3faab9ff5164976f2",
+          "product_blobs": {
+            "crates/screenpipe-connect/src/mcp_servers.rs": "c7c086408a059440bbeaf1b18b882db6cb6ab414",
+            "crates/screenpipe-connect/src/mcp_servers/oauth.rs": "20bf0d4976930fedf486c23d49995a4d5e9aa3af"
+          },
+          "scope": "仅将 mcp_servers.rs 1027-1191 行的 OAuth 纯辅助（secret/oauth token/pending 键名、random_url_token、PKCE verifier/challenge、protected resource 与 authorization server metadata URL、default scopes、token 响应归一、Authorization 头构造，165 行含尾空行）原文迁入新建私有 mcp_servers/oauth.rs；父文件删 167 行、加 mod oauth 与 11 名字私有 use（7 行），删除 base64/sha2 两条 import；OAuth 类型、McpServerStore 流程方法、SecretStore/校验/Pi-context 与 31 项测试未改。",
+          "implementation": "implemented",
+          "acceptance": {
+            "status": "passed",
+            "scope": "仅090 OAuth 辅助局部：正式 before 与 after 各一轮 31 项声明（父 mcp_servers::tests 17 + http 14），两轮均 31 passed / 0 failed / 0 ignored，全名与迁移前完全相同；verify 断言父/子全文与 manifest 逐字节相等、19 个固定文件与 1269 个保护文件无漂移；git diff --check 两产品路径 exit 0。不是 C115 整体验收，未覆盖真实 OAuth 端点/token 交换/SecretStore、真实 HTTP/stdio MCP、Windows/Linux 或 App/native。",
+            "evidence": [
+              "specs/090-mcp-oauth/acceptance.md",
+              "specs/090-mcp-oauth/evidence/manifest.json",
+              "specs/090-mcp-oauth/evidence/preflight-01.log",
+              "specs/090-mcp-oauth/evidence/before.log",
+              "specs/090-mcp-oauth/evidence/after.log",
+              "docs/refactoring/090-integration-2026-11-27.md"
+            ],
+            "runner_sha256": "fe80358ff459ed5c430dce67b2779eaaa3584ae0d226930f3592879c101f49c7",
+            "before_sha256": "70c802deab80ffd1408fc0c39510ec80b9a66c8f4f7c789da4ff8ab5f7e0c2c0",
+            "after_sha256": "352dec2ba5ccecc8da251bddfcd19dd08999f1b42f4c26e62dc34eb4f40a39a6",
+            "manifest_sha256": "580b6ebb73e48cbfc8cab7e38dcc67087ad8d5dfbe3c5d9da03247021d6a0933",
+            "fixed_files": 19,
+            "protected_files": 1269,
+            "historical_attempts": "冻结前 rehearsal 一次通过，未留证据日志；冻结后无勘误。",
+            "not_run": "真实 OAuth 授权服务器/token 交换/刷新/SecretStore、真实 HTTP/stdio MCP 服务器、真实命令/认证/网络、Windows/Linux、真实凭据、App native、负载/RSS、跨平台打包与完整隐私链未运行；31 项均为既有合成测试。"
+          },
+          "task_commits": [
+            "39464f3c3df11aa73a1ca78989684659c771d81f",
+            "7d3b78df872ee77f39d5e3d3faab9ff5164976f2"
+          ],
+          "integration": {
+            "status": "integrated",
+            "commit": "b9ceb4b46b8e04fb40e903fc25e8825ea234677a",
+            "source_head": "7d3b78df872ee77f39d5e3d3faab9ff5164976f2",
+            "tree": "94a9c3b697c11aa6be6000a44c8a7cfad0e010ff",
+            "evidence": "docs/refactoring/090-integration-2026-11-27.md"
           }
         }
       ]
