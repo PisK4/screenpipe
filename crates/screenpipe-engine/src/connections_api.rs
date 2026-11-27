@@ -47,6 +47,9 @@ use oauth_callback::oauth_callback;
 #[cfg(test)]
 use oauth_callback::OAuthCallbackQuery;
 
+mod whatsapp;
+use whatsapp::{whatsapp_disconnect, whatsapp_pair, whatsapp_status};
+
 pub type SharedConnectionManager = Arc<Mutex<ConnectionManager>>;
 pub type SharedWhatsAppGateway = Arc<Mutex<WhatsAppGateway>>;
 
@@ -638,39 +641,6 @@ async fn test_connection(
             Json(json!({ "error": e.to_string() })),
         ),
     }
-}
-
-// ---------------------------------------------------------------------------
-// WhatsApp-specific routes
-// ---------------------------------------------------------------------------
-
-/// POST /connections/whatsapp/pair — start QR pairing.
-async fn whatsapp_pair(
-    State(state): State<ConnectionsState>,
-    Json(body): Json<WhatsAppPairRequest>,
-) -> (StatusCode, Json<Value>) {
-    let wa = state.wa.lock().await;
-    match wa.start_pairing(&body.bun_path).await {
-        Ok(()) => (StatusCode::OK, Json(json!({ "success": true }))),
-        Err(e) => (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "error": e.to_string() })),
-        ),
-    }
-}
-
-/// GET /connections/whatsapp/status — get current pairing/connection status.
-async fn whatsapp_status(State(state): State<ConnectionsState>) -> Json<Value> {
-    let wa = state.wa.lock().await;
-    let status = wa.status().await;
-    Json(json!({ "status": status }))
-}
-
-/// POST /connections/whatsapp/disconnect — stop gateway and wipe session.
-async fn whatsapp_disconnect(State(state): State<ConnectionsState>) -> Json<Value> {
-    let wa = state.wa.lock().await;
-    wa.logout().await;
-    Json(json!({ "success": true }))
 }
 
 // ---------------------------------------------------------------------------
