@@ -1,0 +1,136 @@
+VERIFIED: after
+ROOT: /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+ui-flush
+HEAD: 60a86a080d95b739f78847eaa12ab381d3b82953
+BRANCH: feature/refactor-082-ui-flush
+RUST: rustc 1.98.0 (88d9e12ae 2026-08-18)
+CARGO: cargo 1.98.0 (797e8a9bc 2026-08-05)
+PROFILE: (version 1) (allow default) (deny network*) (allow network-outbound (remote tcp "localhost:4229")) (deny file-read* (require-all (subpath "/Users/pis") (require-not (subpath "/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin")) (require-not (subpath "/Users/pis/.cargo/registry")) (require-not (subpath "/Users/pis/.cargo/git")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+ui-flush")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target")) (require-not (subpath "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4")) (require-not (literal "/Users/pis/.cargo/.global-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache-mutate")) (require-not (literal "/Users/pis")) (require-not (literal "/Users/pis/.cargo")) (require-not (literal "/Users/pis/.rustup")) (require-not (literal "/Users/pis/.rustup/toolchains")) (require-not (literal "/Users/pis/Library")) (require-not (literal "/Users/pis/Library/Caches")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin")) (require-not (literal "/Users/pis/workspace_intelligence")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer")))) (deny file-read-data (literal "/Users/pis") (literal "/Users/pis/.cargo") (literal "/Users/pis/.rustup") (literal "/Users/pis/.rustup/toolchains") (literal "/Users/pis/Library") (literal "/Users/pis/Library/Caches") (literal "/Users/pis/Library/Caches/ort.pyke.io") (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin") (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin") (literal "/Users/pis/workspace_intelligence") (literal "/Users/pis/workspace_intelligence/creator-intelligence") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer")) (deny file-write* (require-all (subpath "/Users/pis") (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+ui-flush")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target")) (require-not (literal "/Users/pis/.cargo/.global-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache-mutate")))) (deny file-read* file-write* (subpath "/Library/Keychains"))
+ENV: {"CARGO_HOME": "/Users/pis/.cargo", "CARGO_NET_OFFLINE": "true", "CARGO_TARGET_DIR": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target", "CARGO_TERM_COLOR": "never", "HOME": "/tmp/screenpipe-082-sandbox", "LANG": "en_US.UTF-8", "LC_ALL": "en_US.UTF-8", "ORT_LIB_PATH": "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4", "PATH": "/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin", "RUSTUP_HOME": "/Users/pis/.rustup", "RUSTUP_TOOLCHAIN": "stable", "SCCACHE_SERVER_PORT": "4229", "SCREENPIPE_DATA_DIR": "/tmp/screenpipe-082-sandbox/data", "TMPDIR": "/tmp/screenpipe-082-sandbox"}
+ISOLATION: Seatbelt denies all network except localhost sccache port 4229; real HOME/Keychains protected; fixed temp HOME/TMPDIR/data; existing target/cache; no native/App/real service/recording.
+SCCACHE: 0 sccache: Starting the server...
+sccache: Listening on address 127.0.0.1:4229 
+
+COMMAND: /usr/bin/sandbox-exec -p '(version 1) (allow default) (deny network*) (allow network-outbound (remote tcp "localhost:4229")) (deny file-read* (require-all (subpath "/Users/pis") (require-not (subpath "/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin")) (require-not (subpath "/Users/pis/.cargo/registry")) (require-not (subpath "/Users/pis/.cargo/git")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+ui-flush")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target")) (require-not (subpath "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4")) (require-not (literal "/Users/pis/.cargo/.global-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache-mutate")) (require-not (literal "/Users/pis")) (require-not (literal "/Users/pis/.cargo")) (require-not (literal "/Users/pis/.rustup")) (require-not (literal "/Users/pis/.rustup/toolchains")) (require-not (literal "/Users/pis/Library")) (require-not (literal "/Users/pis/Library/Caches")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin")) (require-not (literal "/Users/pis/workspace_intelligence")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer")))) (deny file-read-data (literal "/Users/pis") (literal "/Users/pis/.cargo") (literal "/Users/pis/.rustup") (literal "/Users/pis/.rustup/toolchains") (literal "/Users/pis/Library") (literal "/Users/pis/Library/Caches") (literal "/Users/pis/Library/Caches/ort.pyke.io") (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin") (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin") (literal "/Users/pis/workspace_intelligence") (literal "/Users/pis/workspace_intelligence/creator-intelligence") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer")) (deny file-write* (require-all (subpath "/Users/pis") (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+ui-flush")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target")) (require-not (literal "/Users/pis/.cargo/.global-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache-mutate")))) (deny file-read* file-write* (subpath "/Library/Keychains"))' /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo test --offline --locked -p screenpipe-engine --lib ui_recorder:: -- --test-threads=1
+warning: unused import: `cloud_provider_base_url`
+  --> crates/screenpipe-core/src/agents/acp/runtime.rs:14:72
+   |
+14 |     agent_cloud_routing, agent_download_pending, agent_install_status, cloud_provider_base_url,
+   |                                                                        ^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `screenpipe-core` (lib) generated 1 warning (run `cargo fix --lib -p screenpipe-core` to apply 1 suggestion)
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[61578]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <AC0D75A8-23BF-301F-B7CE-3E5CC0C1BC06> /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/libLLVM.dylib' (no such file), '/tmp/screenpipe-082-sandbox/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+          
+
+warning: `cpal` (build script) generated 1 warning
+   Compiling screenpipe-engine v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+ui-flush/crates/screenpipe-engine)
+warning: function `model_labels` is never used
+  --> crates/screenpipe-redact/src/adapters/mod.rs:47:4
+   |
+47 | fn model_labels(mut labels: Vec<String>) -> Vec<String> {
+   |    ^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `screenpipe-redact` (lib) generated 1 warning
+warning: unused imports: `BoundsResponse` and `ElementState`
+  --> crates/screenpipe-engine/src/routes/elements.rs:32:38
+   |
+32 |     wants_automation, wants_outline, BoundsResponse, ElementResponse, ElementState,
+   |                                      ^^^^^^^^^^^^^^                   ^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> crates/screenpipe-engine/src/pipes_api.rs:845:13
+    |
+845 |         let mut manager = PipeManager::new(pipes_dir.clone(), HashMap::new(), None, 3030);
+    |             ----^^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `screenpipe-engine` (lib test) generated 2 warnings (run `cargo fix --lib -p screenpipe-engine --tests` to apply 2 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 48.75s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running unittests src/lib.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/screenpipe_engine-04c617ba2084d106)
+
+running 65 tests
+test ui_recorder::capture_trigger_kind_tests::click_event_can_trigger_without_being_stored ... ok
+test ui_recorder::capture_trigger_kind_tests::click_event_carries_target_coordinates ... ok
+test ui_recorder::capture_trigger_kind_tests::click_event_without_coordinates_still_captures ... ok
+test ui_recorder::capture_trigger_kind_tests::clipboard_event_can_trigger_without_being_stored ... ok
+test ui_recorder::capture_trigger_kind_tests::clipboard_event_fires_when_clipboard_gate_on ... ok
+test ui_recorder::capture_trigger_kind_tests::clipboard_event_triggers_even_when_legacy_gate_off ... ok
+test ui_recorder::capture_trigger_kind_tests::key_event_can_trigger_without_being_stored ... ok
+test ui_recorder::capture_trigger_kind_tests::key_event_fires_when_keystroke_gate_on ... ok
+test ui_recorder::capture_trigger_kind_tests::key_event_triggers_even_when_legacy_gate_off ... ok
+test ui_recorder::capture_trigger_kind_tests::legacy_pattern_blocks_app_switch_trigger ... ok
+test ui_recorder::capture_trigger_kind_tests::move_and_idle_never_trigger ... ok
+test ui_recorder::capture_trigger_kind_tests::scoped_pattern_allows_unscoped_window_in_same_app ... ok
+test ui_recorder::capture_trigger_kind_tests::scoped_pattern_blocks_window_focus_with_full_context ... ok
+test ui_recorder::capture_trigger_kind_tests::scoped_pattern_does_not_block_app_switch_when_title_missing ... ok
+test ui_recorder::capture_trigger_kind_tests::scroll_event_returns_none_regardless_of_gates ... ok
+test ui_recorder::capture_trigger_kind_tests::scroll_rides_the_click_gate ... ok
+test ui_recorder::capture_trigger_kind_tests::sensitive_rows_follow_recording_gates ... ok
+test ui_recorder::capture_trigger_kind_tests::text_event_unaffected_by_gates ... ok
+test ui_recorder::capture_trigger_kind_tests::url_allowlist_filters_ui_event_rows_and_triggers ... ok
+test ui_recorder::capture_trigger_kind_tests::url_blocklist_rejects_title_only_browser_events_but_keeps_native_events ... ok
+test ui_recorder::event_batch_tests::cap_retained_batch_drops_oldest_beyond_cap ... ok
+test ui_recorder::event_batch_tests::cap_retained_batch_is_noop_within_cap ... ok
+test ui_recorder::event_batch_tests::clear_resets_both_vecs ... ok
+test ui_recorder::event_batch_tests::drain_oldest_preserves_alignment ... ok
+test ui_recorder::event_batch_tests::enriched_click_does_not_merge_unrelated_raw_click ... ok
+test ui_recorder::event_batch_tests::enriched_click_merges_into_pending_raw_click_and_keeps_corr_id ... ok
+test ui_recorder::event_batch_tests::enriched_click_replaces_approximate_context_without_losing_linkage ... ok
+test ui_recorder::event_batch_tests::enriched_click_with_missing_context_keeps_raw_app_window ... ok
+test ui_recorder::event_batch_tests::flush_batch_clears_events_on_success ... ok
+test ui_recorder::event_batch_tests::flush_batch_retains_events_when_insert_fails ... ok
+test ui_recorder::event_batch_tests::idle_recv_timeout_uses_long_backoff_without_pending_work ... ok
+test ui_recorder::event_batch_tests::push_keeps_parallel_vecs_aligned ... ok
+test ui_recorder::event_batch_tests::recv_timeout_never_returns_zero_for_due_work ... ok
+test ui_recorder::event_batch_tests::recv_timeout_tracks_batch_flush_deadline ... ok
+test ui_recorder::event_batch_tests::write_path_contention_is_classified_as_a_retryable_stall ... ok
+test ui_recorder::scroll_burst::scroll_burst_tests::caps_retained_correlation_ids_without_orphaning_oldest ... ok
+test ui_recorder::scroll_burst::scroll_burst_tests::coalesced_scroll_rows_capture_intermediate_positions_at_one_hz ... ok
+test ui_recorder::scroll_burst::scroll_burst_tests::delayed_focus_event_does_not_cancel_a_newer_page_scroll ... ok
+test ui_recorder::scroll_burst::scroll_burst_tests::dense_scroll_stream_cannot_reset_the_capture_deadline_forever ... ok
+test ui_recorder::scroll_burst::scroll_burst_tests::excluded_focus_also_cancels_pending_scroll_capture ... ok
+test ui_recorder::scroll_burst::scroll_burst_tests::fires_after_delay ... ok
+test ui_recorder::scroll_burst::scroll_burst_tests::focus_cancelled_scroll_rows_still_persist_through_the_writer ... ok
+test ui_recorder::scroll_burst::scroll_burst_tests::focus_change_preserves_rows_but_cancels_previous_page_linkage ... ok
+test ui_recorder::scroll_burst::scroll_burst_tests::no_record_no_fire ... ok
+test ui_recorder::scroll_burst::scroll_burst_tests::other_inputs_do_not_cancel_pending_scroll_capture ... ok
+test ui_recorder::scroll_burst::scroll_burst_tests::preserves_all_correlation_ids_within_burst ... ok
+test ui_recorder::scroll_burst::scroll_burst_tests::receive_deadline_wakes_for_sampling_even_with_recent_scroll_events ... ok
+test ui_recorder::scroll_burst::scroll_burst_tests::recv_timeout_tracks_scroll_burst_deadline ... ok
+test ui_recorder::tests::cancelling_recorder_before_first_poll_stops_worker ... ok
+test ui_recorder::tests::cancelling_recorder_owner_stops_idle_worker ... ok
+test ui_recorder::tests::clipboard_trigger_detection_does_not_require_clipboard_storage ... ok
+test ui_recorder::tests::recorder_idle_wait_does_not_starve_frame_linker ... ok
+test ui_recorder::tests::test_handle_is_send ... ok
+test ui_recorder::tests::test_spawn_channel_pattern_clean_shutdown ... ok
+test ui_recorder::tests::test_spawn_channel_pattern_success ... ok
+test ui_recorder::tests::test_spawn_channel_runtime_shutdown_no_panic ... ok
+test ui_recorder::tests::test_stop_flag_propagates_to_shared_clone ... ok
+test ui_recorder::tests::test_stop_flag_sets_on_stop ... ok
+test ui_recorder::tests::to_ui_config_refreshes_filter_caches ... ok
+test ui_recorder::tests::tree_walker_accumulator_derives_averages_and_rates ... ok
+test ui_recorder::tests::tree_walker_accumulator_distinguishes_worker_failures ... ok
+test ui_recorder::tests::tree_walker_accumulator_empty_is_all_zero ... ok
+test ui_recorder::tests::tree_walks_disabled_by_default_through_to_ui_config ... ok
+test ui_recorder::tests::ui_recorder_status_reflects_state_and_flush ... ok
+test ui_recorder::tests::window_focus_capture_is_always_enabled ... ok
+
+test result: ok. 65 passed; 0 failed; 0 ignored; 0 measured; 1641 filtered out; finished in 0.33s
+
+
+EXIT: 0
+RESULT: 65 declared ui_recorder tests: 65 passed; 0 ignored; 0 failed.
