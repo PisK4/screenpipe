@@ -1,6 +1,6 @@
 # 081 Acceptance：UI 事件批容器职责归位
 
-状态：T001 完成，T002 待执行。本文件只记录本局部切片的真实命令、结果与边界，不替代 039/C187 整体验收。
+状态：T001/T002 完成，待集成与登记。本文件只记录本局部切片的真实命令、结果与边界，不替代 039/C187 整体验收。
 
 ## 环境与基线
 
@@ -30,7 +30,12 @@
 
 ## T002：归位与 after
 
-- [ ] write / verify / after / audit / commit：待执行。
+- [x] write：`python3 -I -B specs/081-ui-event-batch/scripts/checks.py write` → `VERIFIED: before`、`WROTE: parent and child from manifest`；只从冻结 manifest 写出父/子全文。
+- [x] verify：`python3 -I -B specs/081-ui-event-batch/scripts/checks.py verify` → `VERIFIED: after`；父/子 SHA-256 分别为 `f8b51dcb50ea5868e59f43bcf15950db7f5e54c3e15d4084197b19b4ff6cfcda`、`c2627cbd962b01beb1c9b2b16f9002b735a786f002fd4366bcf8651095aecdd2`，blob 为 `fa9359df2cee796f2bf31d37d2cecabb802f68e0`、`2016cb2090a5b65d9dd92898e1257e72d00d3232`，与 manifest 的 `expected_parent`/`expected_child` 逐字节一致；534 个固定文件无漂移；父文件 2201 行，子文件 147 行。
+- [x] after：`python3 -I -B specs/081-ui-event-batch/scripts/checks.py after specs/081-ui-event-batch/evidence/after.log` → exit 0；`running 65 tests`；`65 passed; 0 failed; 0 ignored; 1641 filtered out`；65 项全名与 before 完全相同；日志 SHA-256 `b7d647d1675ad4f0d5656b38949a31d8b42339b0a5c3d459d470e40d07a83d64`。
+- [x] audit-log after/before：`audit-log after.log` → `AUDITED: 65 declared tests, 0 ignored`；复审计 `before.log` → `AUDITED: 65 declared tests, 0 ignored`。
+- [x] git diff --check / status 范围：`git diff --check` → exit 0；`git status --porcelain -uall -- crates apps packages vendor` 恰为 ` M crates/screenpipe-engine/src/ui_recorder.rs` 与 `?? crates/screenpipe-engine/src/ui_recorder/event_batch.rs`；父 diffstat `4 insertions(+), 140 deletions(-)`（删两段 139 行、改 import 1 行；增接线 3 行、新 import 1 行）。
+- [x] 独立 commit：本 Task 唯一提交，含产品两路径、成功 after 证据与 acceptance/tasks 更新；T002 哈希由集成记录补记。
 
 ## 未运行
 
