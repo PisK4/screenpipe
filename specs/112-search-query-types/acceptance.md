@@ -11,3 +11,12 @@
 - `before` 两次：`evidence/preflight-01.log` SHA256 `c97d55364a1391cada783e5fdbef794373f575dff01416ad3791d06c794eed0f`、`evidence/before.log` SHA256 `007d710b6c06bcee89ab299a2533a9cc716f8b6a98e179898991443fc07d5851`，均 29 passed / 0 failed / 0 ignored。
 - 隔离：stable Rust 1.98.0（`88d9e12ae 2026-08-18`）、`--offline --locked`、临时 HOME/TMPDIR/SCREENPIPE_DATA_DIR、既有共享 target、本机 ORT 缓存；真实 HOME 只读白名单、Keychains 拒绝；Seatbelt 禁全部网络，仅放行本轮 `localhost:4251` sccache；不启动 App/engine。
 - 已知构建告警（非本片引入）：`screenpipe-core` 的 `cloud_provider_base_url` unused import、`screenpipe-connect` 的 `McpServersFile`、`screenpipe-redact` 的 `model_labels`、engine 的 `elements.rs`/`ui_recorder.rs` unused import 与 `pipes_api.rs` unused mut；`cpal` build script 的 `rust-objcopy`/`libLLVM.dylib` 告警。均未失败。
+
+## T002（机械迁移后）
+
+- 父 `crates/screenpipe-engine/src/routes/search.rs`：1098 行，blob `fdf62ea1ecf3baee420c8bc87ce5925da9395ff7`，SHA256 `7a41287cfdec6af518ea90f12ea24509ce0cd937f79a84da4b104b42f59ca409`；三段 302 行迁出，接线 3 行换 11 行。
+- 子 `crates/screenpipe-engine/src/routes/search/query.rs`：307 行，blob `13a4e4bda55c0464ac938c41e9b6bcddd94fa662`，SHA256 `950e96fef21e79f7474f28ed4c8996111e82d5947323d7b0959346029e4d972c`；三段拼接（`use super::*`），46 处 `pub(super)`、4 处 `super::super::time::deserialize_flexible_datetime_option`。
+- `after`：`evidence/after.log` SHA256 `88478a6e76f4d1af817d15bb14f139ad5205266fccc68a01b027c5153e0ce81a`，29 passed / 0 failed / 0 ignored，与 before 名单一致；子模块未产生新告警。
+- `verify`：父子全文逐字节等于 manifest、runner 与 1554 fixed/1556 protected 哈希未变、29 项名单与声明一致、`git diff --check` 与未跟踪子文件 `--no-index --check` 无空白错误；除两产品路径与 after.log 外无产品改动。
+- `speakers.rs:15` 的 `default_speaker_ids`/`from_comma_separated_array` 路径由父级 `pub(crate) use` 与固定文件哈希证明零改动；`keyword.rs` 的 `KeywordSearchRequest` 字段读取由 `pub(super)` 编译期证明。
+- 未覆盖范围：未运行真实 `GET /search`/`GET /search/keyword` HTTP、参数组合矩阵、App/native、多平台、性能/负载或真实录制/凭据。`parse_flexible_bool` 由 1 项单测直接覆盖，其余测试作为同二进制回归基线；不构成 HTTP 端到端验收；R11 顶层四维状态不因本片提升。
