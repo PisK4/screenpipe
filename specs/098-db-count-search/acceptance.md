@@ -15,4 +15,7 @@
 
 ## T002：机械迁移与 after 验收
 
-- 待补：父/子 blob 与 SHA、after/verify 结果、未覆盖范围。
+- `write` 只从 manifest 写入：`db/search.rs` 800 行、SHA256=`eca56cf2e08de538680593ee0fe3e21525e701959a05aa7ad8cbabcaca0aafc9`、blob `f2d605a760ab015ecf6946aae14f793b73577100`；新建 `db/search/count.rs` 532 行、SHA256=`7f9ceac424edb90089c64e808e8d30336dbe12c89ce43d382e2f1331ccbcd815`、blob `26f508aea90528190072585ae3a804472b92482c`，EOF 为单 `}\n`。
+- `after.log`：`VERIFIED: after`、3 个二进制 46 项声明、`RESULT: 46 passed / 0 ignored; fixed files unchanged`、`EXIT: 0`，SHA256=`0bffbe43c352a8038f09eb8c66c75b1806cb0583a48cc69fd5357be26ce0000d`。
+- 独立 `verify` 返回 `VERIFIED: after`：父子全文与 manifest 逐字节相等；46 项名单不变；`db/mod.rs`、`cancellable_query.rs`、`storage/reader.rs`、`db/accessibility.rs`、`search/audio.rs`、engine caller、依赖与历史证据摘要未变（1540 固定 / 1373 保护文件）；父路径 `git diff --check` 与未跟踪子文件 `git diff --no-index --check` 均无空白输出；除 `search.rs` 与新子文件外无产品变更。
+- 未覆盖：真实 `/search` HTTP、engine 运行时查询、真实屏幕/数据库、真实采集/权限、Windows/Linux 与 App/native；本片只证明机械迁移与同组集成测试不变。C140 顶层状态不因本局部切片提升。
