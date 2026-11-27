@@ -8455,9 +8455,10 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "325d5dafdc2c3a4b2c43be72d32b25d6068b785a",
-        "drift": "unchanged",
+        "drift": "modified",
         "reviewed_blob": "325d5dafdc2c3a4b2c43be72d32b25d6068b785a",
-        "reviewed_against": "9deb4c810517129547d2f0c5670a464dceacb4b2"
+        "reviewed_against": "9deb4c810517129547d2f0c5670a464dceacb4b2",
+        "drift_note": "blob 按 README 口径保留比较时点 e720 值；055 集成后 meetings.rs 实际为 c7c675ea9751d8aa383cad98bd02790c6c34a642（转录段已迁出），故相对该时点标 modified。reviewed_blob/reviewed_against 仍为完整调查版本，可用 git rev-parse 9deb4c81:… 复算。"
       },
       "investigation": {
         "status": "reviewed",
@@ -8472,11 +8473,52 @@
         "reason": "文件把会议行生命周期/结束上下文与转录段/live 桥放在一起；转录块（:727-1375）不调用生命周期方法或会议常量，生命周期方法也不调用转录方法，caller 分属 engine meeting_watcher/summary/App 与 audio streaming/reconciliation/websocket/retranscribe。把转录块迁入私有 db/meeting_transcripts.rs 是 Locality 收益；33 个方法的公开路径、SQL、事务与 caller 不变，不新增抽象、不缩小 Interface。"
       },
       "slice": {
-        "spec": null,
-        "branch": null,
-        "worktree": null,
+        "spec": "specs/055-db-meeting-transcripts",
+        "branch": "feature/refactor-055-meeting-transcripts",
+        "worktree": ".claude/worktrees/feature+meeting-transcripts",
         "dependencies": [],
-        "scope": "planned：新建 crates/screenpipe-db/src/db/meeting_transcripts.rs（保留 header），db/mod.rs 增加 mod meeting_transcripts;。迁入 meetings.rs:727-1375 的 9 个公开方法与私有 resolve_live_segment_chunk_links：insert_meeting_transcript_segment、insert_meeting_transcript_segment_with_identity、delete_meeting_transcript_segments、replace_meeting_transcript_segments、mark_chunks_covered_by_live、mirror_live_meeting_to_audio_transcriptions、backfill_meeting_segment_speakers、count_meeting_transcript_segments、list_meeting_transcript_segments 与 resolve_live_segment_chunk_links，以及只服务它们的 import。9 个方法保持 pub，私有 helper 留在新文件；NewMeetingTranscriptSegment 是 db/mod.rs:92 的 pub struct，MeetingTranscriptSegment 由 db/mod.rs 导入，use super::*; 即可取得，不需要放宽可见性。meetings.rs 保留全部插入/日历绑定/end/reopen/close/active/list/get/delete/update/merge/split/find_recent 方法，以及 get_meeting_typed_text/get_meeting_edited_files/end_meeting_with_typed_text；end_meeting_with_typed_text 继续调用后两者。非目标：不改 live/background 去重、±15 秒窗口、设备方向匹配、mirror 同一设备回退、speaker backfill exact timestamp/text 语义；不改 SQL/事务/错误；不把结束上下文迁出；不合并或删除方法；不新增 trait/抽象/配置；不改 schema/migration/依赖。验收前置：cargo check -p screenpipe-db；cargo test -p screenpipe-db --test meeting_end_reason_test；--test live_coverage_marker_test；--test timeline_live_meeting_test；--test untranscribed_chunks_test；cargo test -p screenpipe-engine --lib meeting_watcher::audio_process::tests::；cargo test -p screenpipe-audio meeting_streaming::controller::tests::persisted_live_finals_notify_timeline_with_distinct_turn_ids；git diff --check；git status --porcelain 只应有 db/meetings.rs（修改）、db/meeting_transcripts.rs（新增）、db/mod.rs。停止条件：需要放宽任何可见性；meetings.rs 剩余代码仍引用被移 helper/方法；公开方法路径或 caller 必须改动；测试筛选无法稳定命中；出现非纯搬运行为 diff。"
+        "scope": "implemented：仅把 meetings.rs:727-1375（649 行）的转录段与 live/background 桥原文迁入新建私有 crates/screenpipe-db/src/db/meeting_transcripts.rs（10 个函数，含私有 resolve_live_segment_chunk_links），db/mod.rs 只加一行 mod meeting_transcripts;。9 个方法保持 pub、DatabaseManager 路径不变、零新增 pub；块内 0 条 use、chrono/HashMap 全限定、外部符号经 use super::*; 可得。父文件保留会议行生命周期/日历身份、结束上下文与 get_meeting_typed_text/get_meeting_edited_files/end_meeting_with_typed_text。不改 SQL/事务/去重窗口/±15 秒窗口/设备匹配/mirror 回退/backfill 语义、不改 caller、不格式化、不新增抽象或依赖。原 planned 验收前置（4 个 db 集成测试 + engine/audio 精确名 + cargo check + git diff --check）已全部实际执行。",
+        "baseline": "f2be1a6cb3041d52e962b9c4e8e237a2b0b7ed48",
+        "design_commit": "68f9ec788bf15786997ce1987f9d191bf61e5cf4",
+        "feature_head": "7515d5c594c61baaf39d73cab2e9f0c2d4ca3577",
+        "product_blobs": {
+          "crates/screenpipe-db/src/db/meetings.rs": "c7c675ea9751d8aa383cad98bd02790c6c34a642",
+          "crates/screenpipe-db/src/db/meeting_transcripts.rs": "fde59cfb91ff8cf3a4ad37f7e5192ca0f22369e5",
+          "crates/screenpipe-db/src/db/mod.rs": "4acf50ae722a24b1b7341ed3b285a9f712eeb8d7"
+        },
+        "implementation": "implemented",
+        "acceptance": {
+          "status": "passed",
+          "scope": "仅055转录段/live 桥局部：同一 runner 的 preflight 与正式 before/after 各为独立单轮，同名 160 项全部通过（db 4 个集成二进制 44 + engine lib 115 + audio 1），0 failed/0 ignored，两轮 cargo check -p screenpipe-db exit 0；verify 断言三路径全文与冻结 manifest 逐字相等、399 个固定文件无漂移、产品 diff 仅三路径。不是 C137 整体验收，也未覆盖会议行生命周期/日历身份与结束上下文。",
+          "evidence": [
+            "specs/055-db-meeting-transcripts/acceptance.md",
+            "specs/055-db-meeting-transcripts/evidence/manifest.json",
+            "specs/055-db-meeting-transcripts/evidence/names.json",
+            "specs/055-db-meeting-transcripts/evidence/preflight-01.log",
+            "specs/055-db-meeting-transcripts/evidence/before.log",
+            "specs/055-db-meeting-transcripts/evidence/after.log",
+            "docs/refactoring/055-integration-2026-11-27.md"
+          ],
+          "preflight_sha256": "74f13fb98a6956578e988a959dc872361055ca295c7f2481f556726f158191c4",
+          "before_sha256": "9c9956833508a17d4795064a664f275fa40e7208251bd3053c37b3c259480c7f",
+          "after_sha256": "ff18030bd52b9c9c975673b7a9723f8df2e93cc9e657a3da00d26b129010d432",
+          "manifest_sha256": "3982e7170d7b1db514a6b6c006f18567ae9ad80757ac4965198eaa00a37c39b3",
+          "runner_sha256": "465b49a6104b9f7e3dbd78cc3efd79835f9ea1dc718f9df04ae14e6c26bbfeb1",
+          "fixed_files": 399,
+          "historical_attempts": "冻结前两处 runner 缺陷均由本片造成且都在 freeze 之前：①expected() 曾用 child.count(\"use \")==1，与块内注释中的 \"use \" 字样冲突；②audit_log() 曾要求 160 条 EXIT:，与 engine/audio 按组执行（44 EXIT: + 2 GROUP-EXIT:）不符。冻结后未改 runner/manifest/测试/固定文件。",
+          "not_run": "App/native、E2E、真实用户库与真实 Hybrid、真实录制恢复、Windows/Linux、性能/RSS/积压/物理低盘/断电、真实 capture 与凭据/PII/OS 权限链均未运行；engine/audio 两组是宿主离线构建 + 沙箱内执行，不是沙箱内构建；未测量编译时间、RSS 或查询性能。"
+        },
+        "task_commits": [
+          "68f9ec788bf15786997ce1987f9d191bf61e5cf4",
+          "7515d5c594c61baaf39d73cab2e9f0c2d4ca3577"
+        ],
+        "integration": {
+          "status": "integrated",
+          "commit": "951dea9e3ea39a708539a9bb91b61f35223c287d",
+          "source_head": "7515d5c594c61baaf39d73cab2e9f0c2d4ca3577",
+          "tree": "2abedb21ac1f5f4f9e30a0f9937f36053558355c",
+          "evidence": "docs/refactoring/055-integration-2026-11-27.md"
+        }
       },
       "implementation": "not-started",
       "behavior_clues": [
