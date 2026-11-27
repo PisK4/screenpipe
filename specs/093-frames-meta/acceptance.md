@@ -23,7 +23,7 @@
 - 子文件：新建 `crates/screenpipe-engine/src/routes/frames/meta.rs` 163 行；blob `edeba65c65acd4ef46d5506434c150fd257c0b46`，SHA256=`3e783f3552944063d0d40d072414923bcf54d2e4821bad06ae27dd23e96e19e2`。`get_next_valid_frame`/`get_frame_metadata` 与三个响应类型保持 `pub`，`FrameTextQuery` 与两个默认值辅助保持原可见性；`use super::require_frame_history_access;` 使用父级保留项；零 `pub(crate)`、零 `pub(super)`、零测试块。
 - After：`python3 -I specs/093-frames-meta/scripts/checks.py after specs/093-frames-meta/evidence/after.log`，在 T001 提交 `d8cf9880e` 之上运行，exit 0；13 项 12 passed / 0 failed / 1 ignored；`VERIFIED: after`。日志 SHA256=`d477f35d73f74a974ca9f1dfdab73593d318ba7f7f79c8bc5e2c13ed4e14d3e6`。
 - 独立 `verify` 再次 exit 0：父子全文与 manifest 逐字节相等，13 项全名集合等于冻结名单，1535 个固定 caller/依赖与 1296 个历史规格/总账文件摘要未变，`ocr.rs`/`frame_media.rs`/`context.rs`/`data.rs` 仍等于基线。
-- `git diff --check` 对父/子两个产品路径 exit 0；`git status --porcelain -uall` 恰为父文件修改、子文件新增与 `after.log` 未跟踪，另有本 Task 的 acceptance/tasks 文档更新，无其他产品或证据漂移。
+- 空白检查：worktree 内 `git diff --check BASE -- frames.rs meta.rs` 返回 0，但子文件当时未跟踪、实际只覆盖父文件；合并后在提交树复查，父路径 exit 0，新建 `meta.rs` 第 163 行报 `new blank line at EOF`（原块尾分隔空行，与 091 `context.rs`、092 `data.rs` 同构，详见[集成记录](../../docs/refactoring/093-integration-2026-11-27.md)）。`git status --porcelain -uall` 恰为父文件修改、子文件新增与 `after.log` 未跟踪，另有本 Task 的 acceptance/tasks 文档更新，无其他产品或证据漂移。
 - 调用方保持零改动：`server.rs` 的路由导入/注册、`routes/workflows.rs:256` 的 `super::frames::get_frame_metadata` 与 `ocr.rs:20` 的 `super::{FrameTextResponse, FrameTextQuery}` 均由父级七名字 `pub use` 解析。
 
 ## 未运行与剩余风险
