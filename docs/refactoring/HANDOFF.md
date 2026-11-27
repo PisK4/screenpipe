@@ -12,8 +12,9 @@
 > - **047 已落地并集成**：配置职责迁入 `pi/config.rs`，T002=`2055621f5`，以 `d1e79e9c4` no-ff 合入 Master-2。下文 §3 第 1 条“先接 047 T002”、§4 的 dirty runner 处置均已不再是待办。
 > - **048–052 五个局部切片已验收并集成**：C115 HTTP 传输（`e81e5e300`）、C134 帧级关键词搜索（`364ba6db5`）、C140 帧媒体定位 8 方法（`fa5799a3a`）、C135 时间线读取（`5c69bcf54`）、C135 OCR/AX 元素写入（`67ecf5b8d`）。均只交付局部，不提升对应完整候选顶层状态。
 > - **已吸收 handoff 批次静态复核**：43 份报告与 95 个候选登记以 `cd0e0d50f` 合入。批次中写 C135/C140「未实施」的条目是复核时点快照，其后由 049–052 交付局部，不能据报告回退状态。
-> - **候选顶层计数变为**：investigation 109 pending / 131 reviewed；decision 106 undecided / 117 keep / 17 refactor；implementation 235 not-started / 5 implemented；acceptance 235 not-run / 4 passed / 1 blocked；integration 236 not-integrated / 4 integrated。reviewed 与 keep 的上升来自静态复核，不代表运行验收。
-> - **仍未完成**：039 整轮、043 必需 native 验收（blocked）、C135 剩余帧写入/批量/rename 职责、7 个已登记的 planned slice（C041/C071/C073/C136/C137/C145/C191）。
+> - **C135 剩余帧写入已复核判 keep**（2026-11-27）：`frames.rs` 余下 14 个方法不拆新 slice，理由与 B12–B16 线索见 [报告](evidence/c135-remaining-frames-write-review.md)。C135 因此为 reviewed + refactor，顶层仍 not-started/not-run/not-integrated。
+> - **候选顶层计数变为**：investigation 108 pending / 132 reviewed；decision 105 undecided / 117 keep / 18 refactor；implementation 235 not-started / 5 implemented；acceptance 235 not-run / 4 passed / 1 blocked；integration 236 not-integrated / 4 integrated。reviewed 与 keep 的上升来自静态复核，不代表运行验收；132 个 reviewed 项的 `reviewed_against/reviewed_blob` 已全部可复算。
+> - **仍未完成**：039 整轮、043 必需 native 验收（blocked）、7 个已登记的 planned slice（C041/C071/C073/C136/C137/C145/C191）。
 >
 > 下文保留原文以说明交接时点的判断依据与未承接事项；其 206 pending / 27 keep 等数字是 2026-11-26 快照。
 
