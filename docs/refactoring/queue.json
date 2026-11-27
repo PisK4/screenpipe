@@ -12396,32 +12396,86 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "d5c9218c6ce7c207da5e8e3f7338b3ca54c7e44d",
-        "drift": "unchanged"
+        "drift": "modified",
+        "drift_note": "blob 按 README 口径保留比较时点 e720 值；102 集成后 search.rs 实际为 e621b149734160094a9a5b173c073f37c2ea2396（2542 行），新增私有 routes/search/content.rs 0b747285a5e979fe658d4f7f4847c39a9a663d1c（332 行）；R11 其余 handler/缓存/权限/关键词/middleware 职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。"
       },
       "investigation": {
         "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "responsibilities": "已确认搜索内容投影组（帧提取、截断、SearchResult→ContentItem 转换、语义投影与 OCR/UI 去重）可独立成私有 Module 并已迁入 routes/search/content.rs；R11 其余 handler、搜索缓存、权限校验、关键词端点、相关标签与 middleware 职责仍待完整调查。",
+        "interface_callers_tests": "已定点核对 7 个符号的可见性与调用点（CLI search.rs:26/93、routes/search.rs:1475/1481/1499/1624 与 29 项 routes::search::tests），冻结父子原文与 1544 固定/1426 保护文件；迁移前后同名单 29 项通过。完整候选仍未核完。",
+        "evidence": [
+          "specs/102-search-content-projection/spec.md",
+          "specs/102-search-content-projection/plan.md",
+          "specs/102-search-content-projection/acceptance.md",
+          "specs/102-search-content-projection/evidence/investigation.md",
+          "docs/refactoring/102-integration-2026-11-27.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "refactor",
+        "reason": "内容投影是同一职责：把数据库 SearchResult 投影成 HTTP/CLI 共用的 ContentItem，并统一文本截断、语义投影与 OCR/UI 去重；三块虽不连续，只共享 SearchResult/ContentItem 类型与 truncate_middle，迁入私有 Module 提升 Locality，不缩公共 Interface、不宣称 Depth 提升。父级 handler、缓存、权限、关键词端点与 middleware 留在原 Module，不能由本 slice 关闭。"
       },
       "slice": {
-        "spec": null,
-        "branch": null,
-        "worktree": null,
-        "dependencies": []
+        "spec": "specs/102-search-content-projection",
+        "branch": "feature/refactor-102-search-content-projection",
+        "worktree": ".claude/worktrees/feature+search-content-projection（集成后已移除，分支保留）",
+        "dependencies": [],
+        "baseline": "46107838f98d56970c6a326b9457bf2696c31f62",
+        "design_commit": "891b9206662a6a7838619c9eba765f3fbb66bd30",
+        "feature_head": "a09942369b7ad408332211b918c6155954d677a6",
+        "product_blobs": {
+          "crates/screenpipe-engine/src/routes/search.rs": "e621b149734160094a9a5b173c073f37c2ea2396",
+          "crates/screenpipe-engine/src/routes/search/content.rs": "0b747285a5e979fe658d4f7f4847c39a9a663d1c"
+        },
+        "scope": "仅将 search.rs 三段不连续的搜索内容投影职责——帧提取 461–520（FRAME_EXTRACT_CONCURRENCY/MAX_INLINE_FRAMES_PER_SEARCH/attach_frames_to_ocr_items，60 行）、截断 588–610（truncate_middle，23 行）、内容投影 622–862（search_result_to_content_item/semantic_kind_name/identity_quality_name/semantic_context_to_parsed_content/deduplicate_ocr_and_ui，241 行）共 324 行原文迁入新建私有 routes/search/content.rs；父文件删三块与 4 个接缝空行、加 8 行接线，2862→2542 行；5 处可见性调整为 pub(super)，search_result_to_content_item/truncate_middle 保持 pub；父级保留相关标签、缓存、is_screenpipe_app、渲染、/search 与关键词 handler、权限/middleware；server.rs、CLI caller、其他 routes、依赖与 schema 未改。",
+        "implementation": "implemented",
+        "acceptance": {
+          "status": "passed",
+          "scope": "仅 R11 搜索内容投影局部：preflight-01/before/after 同 lib 二进制 29 项声明（全部常规、0 ignored），三轮均 29 passed / 0 failed / 0 ignored，全名不变；verify 断言父/子全文与 manifest 逐字节相等、1544 个固定文件与 1426 个保护文件无漂移；父路径 git diff --check exit 0，未跟踪子文件 --no-index --check 无输出，status -uall 仅父/子与 after.log。已知非本片构建告警（cpal rust-objcopy/libLLVM 等）未失败。不是 R11 整体验收，未覆盖真实 /search HTTP、engine 运行时、App/native 或其余 handler/缓存/权限/关键词职责。",
+          "evidence": [
+            "specs/102-search-content-projection/acceptance.md",
+            "specs/102-search-content-projection/evidence/preflight-01.log",
+            "specs/102-search-content-projection/evidence/before.log",
+            "specs/102-search-content-projection/evidence/after.log",
+            "specs/102-search-content-projection/evidence/manifest.json",
+            "docs/refactoring/102-integration-2026-11-27.md"
+          ],
+          "runner_sha256": "26f806f89f1f8cc9cd0ac888ba48bd956888e948c8844614c745d2f60ad6b689",
+          "before_sha256": "425dd11767a11dff611587e5adee6714839ef2c6a561635e9dad79a376268446",
+          "after_sha256": "c2eb39766c4e2fc1931217678a1b292a277a6e6f7eaa08ac925126414c273e9b",
+          "preflight_sha256": "6319bcca01eeac558c829d925c316a4446c0952e2c6b519a25f9eb2b7f3b7606",
+          "manifest_sha256": "b038dfd6e57438e5c3a6580f8d75f8a7d8edb079c9bea92f9a3ebd3889800a42",
+          "fixed_files": 1544,
+          "protected_files": 1426,
+          "historical_attempts": "冻结前原型脚本因 routes/search/ 目录不存在写子文件失败，源文件已被改成 parent，用 git show HEAD:path 恢复并补 mkdir 后复跑通过；runner 的 BASE 初版误填臆造长 SHA、PARENT_LINES 初版 2540（三行接线后父实为 2542）均由 selfcheck 在 freeze 前纠正；首轮正式 rehearsal 即通过（29 passed / 0 ignored、VERIFIED: after），未留证据；冻结后无勘误。",
+          "not_run": "真实 /search HTTP、engine 运行时查询、真实屏幕/数据库、CLI 实际调用、Windows/Linux、性能/负载与打包安装未运行。"
+        },
+        "task_commits": [
+          "891b9206662a6a7838619c9eba765f3fbb66bd30",
+          "a09942369b7ad408332211b918c6155954d677a6"
+        ],
+        "integration": {
+          "status": "integrated",
+          "commit": "37fea56bad40d31e631450264d19cc91d128f969",
+          "source_head": "a09942369b7ad408332211b918c6155954d677a6",
+          "tree": "54ac67873be929651d7a6447dc9b58be3cb13d36",
+          "evidence": "docs/refactoring/102-integration-2026-11-27.md"
+        }
       },
       "implementation": "not-started",
       "behavior_clues": [
-        "B03"
+        "B03",
+        "R11-B01：`search_result_to_content_item` 与 `truncate_middle` 是 crate 内外可见入口（CLI search.rs 直接调用），迁移后必须继续 `pub`；其余五符号只需 `pub(super)`，未来收紧需独立决策。",
+        "R11-B02：`#[cfg(test)] use content::{FRAME_EXTRACT_CONCURRENCY, MAX_INLINE_FRAMES_PER_SEARCH};` 是测试专用接线；若改为普通 `use` 会在非测试构建产生 unused import。",
+        "R11-B03：`attach_frames_to_ocr_items` 用 `buffered` 保序并跳过失败帧；三帧提取测试直接依赖该顺序与内联上限，任何并发策略调整必须先改这些测试。"
       ],
       "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "R11 整候选验收未运行；102 仅记录内容投影局部 29 项 before/after 证据。",
+          "真实 /search HTTP、engine 运行时、权限/middleware 行为、App/native、多平台、性能/负载与真实录制/凭据均 not-run。"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -12429,9 +12483,10 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "R11 其余 handler、搜索缓存、权限校验、关键词端点、相关标签与 middleware 职责未随内容投影 slice 验收；真实 /search HTTP、engine 运行时与真实数据库未运行。",
+        "R11 整文件职责、性能/负载、App/native、多平台、完整隐私/缓存链及 039 整轮仍未验收；局部 passed/integrated 不代表候选整体交付。"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "继续 R11 剩余 handler、搜索缓存、权限校验、关键词端点、相关标签与 middleware 的完整调查；保持顶层 implementation not-started、acceptance not-run、integration not-integrated，不重复实施已集成的102内容投影 slice。"
     },
     {
       "id": "C178",
