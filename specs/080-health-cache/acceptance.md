@@ -1,6 +1,6 @@
 # 080 Acceptance：健康缓存与降级快照职责归位
 
-状态：T001 完成，T002 待执行。本文件只记录本局部切片的真实命令、结果与边界，不替代 039/C175 整体验收。
+状态：T001/T002 完成，待集成与登记。本文件只记录本局部切片的真实命令、结果与边界，不替代 039/C175 整体验收。
 
 ## 环境与基线
 
@@ -30,7 +30,12 @@
 
 ## T002：归位与 after
 
-待执行。
+- [x] write：`python3 -I -B specs/080-health-cache/scripts/checks.py write` → `VERIFIED: before`、`WROTE: parent and child from manifest`；只从冻结 manifest 写出父/子全文。
+- [x] verify：`python3 -I -B specs/080-health-cache/scripts/checks.py verify` → `VERIFIED: after`；父/子 SHA-256 分别为 `9d3afd2b745245f1f740dd740b93d988acaebc1038960c2a1432df3ab4d38dcc`、`ab8acc341ea9337b052e0df1236d59883cf210dda6f5f57f3588da88680c591b`，blob 为 `6111036464ce84b9c0bce7588f5d8e4f96c63b94`、`66296e8b651b26ab2f86839a768009eb15d0e27e`，与 manifest 的 `expected_parent`/`expected_child` 逐字节一致；520 个固定文件无漂移；父文件 2515 行，子文件 139 行。
+- [x] after：`python3 -I -B specs/080-health-cache/scripts/checks.py after specs/080-health-cache/evidence/after.log` → exit 0；`running 59 tests`；`59 passed; 0 failed; 0 ignored; 1647 filtered out`；59 项全名与 before 完全相同；日志 SHA-256 `aff39557e0994417285303e7091f82547d4f1406da67906e31a2a9c656c6f846`。
+- [x] audit-log after/before：`audit-log after.log` → `AUDITED: 59 declared tests, 0 ignored`；复审计 `before.log` → `AUDITED: 59 declared tests, 0 ignored`。
+- [x] git diff --check / status 范围：`git diff --check` → exit 0；`git status --porcelain -uall -- crates apps packages vendor` 恰为 ` M crates/screenpipe-engine/src/routes/health.rs` 与 `?? crates/screenpipe-engine/src/routes/health/cache.rs`；父 diffstat `2 insertions(+), 130 deletions(-)`。
+- [x] 独立 commit：本 Task 唯一提交，含产品两路径、成功 after 证据与 acceptance/tasks 更新；T002 哈希由集成记录补记。
 
 ## 未运行
 
