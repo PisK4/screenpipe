@@ -7,7 +7,7 @@
 ## Phase 1: User Story 1 - 既有元素查询接口兼容
 
 - [x] T001 [US1] 在 `specs/095-elements-query/scripts/checks.py` 完成 runner：从基线读取 `crates/screenpipe-engine/src/routes/elements.rs` 与 `routes/elements/element_views.rs`，解析 26 项测试全名（25 常规 + 1 ignored `dump_token_samples`）；`expected()` 切分 36 行至 EOF 块（220 行）、整块 import 收缩与 `mod query; pub(crate) use query::{get_frame_elements, search_elements};` wiring，生成父 16 行（EOF 单换行）/子 249 行全文并做可逆性断言（撤销后补回块前分隔空行即逐字节等于基线前缀）；先 `selfcheck`，再不留证据 `rehearse`（同 after 合同跑 26 项并恢复基线），通过后 `freeze` 一次；随后 `before` 写 `evidence/preflight-01.log` 与 `evidence/before.log`（各 25 passed / 0 failed / 1 ignored），全部通过后立即单独 commit。生产源码在 T001 保持零改动。
-- [ ] T002 [US1] 只用 `python3 -I specs/095-elements-query/scripts/checks.py write` 从冻结 manifest 机械写入父文件与新建 `crates/screenpipe-engine/src/routes/elements/query.rs`；再以 `after` 写 `evidence/after.log`（26 项、25 passed / 0 failed / 1 ignored）并运行 `verify`，断言父子全文逐字节等于 manifest、26 项名单不变、`element_views.rs`/caller/依赖/历史证据摘要无漂移、父路径 `git diff --check` 与未跟踪子文件 `git diff --no-index --check` 均无空白错误；通过后立即单独 commit。
+- [x] T002 [US1] 只用 `python3 -I specs/095-elements-query/scripts/checks.py write` 从冻结 manifest 机械写入父文件与新建 `crates/screenpipe-engine/src/routes/elements/query.rs`；再以 `after` 写 `evidence/after.log`（26 项、25 passed / 0 failed / 1 ignored）并运行 `verify`，断言父子全文逐字节等于 manifest、26 项名单不变、`element_views.rs`/caller/依赖/历史证据摘要无漂移、父路径 `git diff --check` 与未跟踪子文件 `git diff --no-index --check` 均无空白错误；通过后立即单独 commit。
 
 ## 依赖与并行
 

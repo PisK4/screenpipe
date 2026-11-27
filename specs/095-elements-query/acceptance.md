@@ -11,3 +11,10 @@
 - 未留证据 rehearsal 通过（写入父子 → 26 项同 after 合同 → 按基线恢复），随后一次 `freeze`：`FROZEN: 26 declared / 25 runnable / 1 ignored; parent 16 / child 249 lines; 1537 fixed; 1322 protected`。manifest SHA256=`56721ad93ae7b0308afbc119c1ac0b451093e2a668695c89a2741b971dea9f70`；runner SHA256=`17d919f4cc13457673dbdd15381299ef93ee97d3b65985482e7592aaeb2bacef`。
 - `preflight-01.log`：`VERIFIED: before`、`RESULT: 25 passed / 1 ignored; fixed files unchanged`、`EXIT: 0`，SHA256=`7c98afde848dfed6271470bcc09ee41ddcd791330118b195a5e2f67a64e79169`。
 - `before.log`：同上 26 项结果，SHA256=`32aa035fc8dd0a9c12c62007500837579732277cdc2c92a5b51212a0fb70e251`。两项日志均独占创建，失败未覆盖。
+
+## T002：机械迁移与 after 验收
+
+- `write` 只从 manifest 写入：`routes/elements.rs` 16 行、SHA256=`3ad1f9cecb9f7430449821a1e48be98b64f49e032215c818832ce90ed59d3c89`、blob `6aaebb01648baba2571b3354adc290ee8f1fd0bf`；新建 `routes/elements/query.rs` 249 行、SHA256=`8eef8dedc2e9da097fcdab57e338161e28ce22e112fad600ca5de47c1fdb644b`、blob `f6600f88d2004de46e408d1aff25741568fa8851`，EOF 为单 `}\n`。
+- `after.log`：`VERIFIED: after`、`running 26 tests`、`test result: ok. 25 passed; 0 failed; 1 ignored`、`RESULT: 25 passed / 1 ignored; fixed files unchanged`、`EXIT: 0`，SHA256=`d50af9243cf5505bc9696b8c7dc96604cd59d08c3d4be5db5b8db96cea4ce9b2`。
+- 独立 `verify` 返回 `VERIFIED: after`：父子全文与 manifest 逐字节相等；26 项名单不变；`element_views.rs`、`server.rs`、依赖与历史证据摘要未变；父路径 `git diff --check` 与未跟踪子文件 `git diff --no-index --check` 均无空白输出；除 `elements.rs` 与新子文件外无产品变更。
+- 未覆盖：真实 `/elements` 与 `/frames/:id/elements` HTTP、router/OpenAPI 生成、跨平台行为；本片只证明机械迁移与同组测试不变。C173 顶层状态不因本局部切片提升。
