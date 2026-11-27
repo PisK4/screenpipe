@@ -354,6 +354,7 @@ mod maintenance;
 mod meetings;
 mod meeting_transcripts;
 mod memories;
+mod retention;
 #[cfg(test)]
 mod planner_stats_tests;
 pub mod privacy_exports;

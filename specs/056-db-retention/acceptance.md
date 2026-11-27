@@ -68,6 +68,27 @@ manifest 内记录 `preflight_sha256`、`names_sha256`、`runner_sha256`，三�
 
 修正：只接受 `reason == "compiler-artifact"`、`profile.test is True` 且有 `executable` 的产物，并断言恰好 1 个。修正后 `runner_sha256` 改变，原冻结物作废，按「单次 freeze」重新冻结一次，依据改为 `preflight-03.log`；`preflight-01/02`、`before-01`、`manifest-01` 全部原样保留为历史记录。
 
+## T002 机械迁移与 after
+
+T001 提交 `413e818c0`。迁移前先断言工作区仍等于冻结的 `before` / `before_modules` 且 `retention.rs` 不存在，再把 `expected_parent` / `expected_modules` / `expected_child` 原样写出，未格式化、未改注释、未加可见性。目标 blob 与尺寸：
+
+| 目标 | 行 | 字节 | blob |
+|---|---|---|---|
+| `crates/screenpipe-db/src/db/maintenance.rs` | 989 | 41765 | `105fb3dc7bd8bf2078965949fb6e6712513516ad` |
+| `crates/screenpipe-db/src/db/mod.rs` | 396 | 17280 | `acdaaa24ee806bc2ad4aa89c809133ccc468f0e2` |
+| `crates/screenpipe-db/src/db/retention.rs`（新增） | 1515 | 64855 | `d21711170814d714a6dd57f8afcfb9c6d657c249` |
+
+| 检查 | 命令 | 结果 |
+|---|---|---|
+| verify | `checks.py verify` | `VERIFIED: after`，exit 0；三目标全文与冻结目标逐字节相等 |
+| after | `checks.py after …/evidence/after.log` | **47 项全通过**，`GROUP: engine_lean 4 passed`、`GROUP: engine_lib 10 passed`，`RESULT: 47 exact tests passed; 0 failed; 0 ignored.`，exit 0 |
+| before 审计 | `checks.py audit-log …/evidence/before.log` | `AUDITED: 47 exact successful tests; single result; no traceback` |
+| after 审计 | `checks.py audit-log …/evidence/after.log` | 同左 |
+| 编译 | 离线 locked `cargo check -p screenpipe-db`（复用既有 target） | `Finished dev profile`，exit 0 |
+| 空白 | `git diff --check` | exit 0 |
+
+`after.log` SHA256 `14acb1effeb72e8842f091fd61c64d63f818550ce626604c6a9e3f8ad8d93226`。`lib_moved` 4 项在 after 以 `db::retention::retention_tests::*` 全名命中，其余 43 项在前后同名同二进制命中；before/after 各 47 项，不把两轮相加称 94 项覆盖。
+
 ## 未运行与限制
 
 - 未运行真实用户数据库、真实 Hybrid 索引、真实录制/媒体/服务/凭据；只跑合成临时 SQLite 与临时 Hybrid 根。
