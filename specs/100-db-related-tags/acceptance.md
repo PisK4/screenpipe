@@ -14,4 +14,8 @@
 
 ## T002（机械迁移后）
 
-- 待 T002 填写：父/子 blob 与 SHA、after/verify 结果、未覆盖范围。
+- 父 `crates/screenpipe-db/src/db/search.rs`：327 行，blob `9763ec5a4e5453066514719a2a1a0bed3f6e0d41`，SHA256 `19077ee24c3b05ba07c95663634f772f7a00a54866bfd0ea5a4985510962c3f4`；新增 `mod related_tags;`，删除方法 doc 与函数体。
+- 子 `crates/screenpipe-db/src/db/search/related_tags.rs`：107 行，blob `b35895010922f5ded80994641ad7b94442316ff7`，SHA256 `94f3254c3989f4a454f8ca71fd04783049ec7e2a006dcacb85bfcbb5bc6decd4`；`use super::*` + `impl DatabaseManager` 包裹，方法保持 `pub`。
+- `after`：`evidence/after.log` SHA256 `48feafd669b544676d2ca795e28bd15f6082fc4a5ef6db8b54beae12e64a7dcd`，42 passed / 0 failed / 0 ignored，与 before 名单一致。
+- `verify`：父子全文逐字节等于 manifest、runner 与 1542 fixed/1399 protected 哈希未变、42 项名单与声明一致、`git diff --check` 与未跟踪子文件 `--no-index --check` 无空白错误；除两产品路径外无产品改动。
+- 未覆盖范围：未运行全量 `screenpipe-db` 测试、`tag_filter_bench` ignored 基准、engine route 测试、App/engine、真实录制或凭据；C140 顶层四维状态不因本片提升。
