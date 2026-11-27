@@ -1,0 +1,84 @@
+VERIFIED: before
+ROOT: /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+db-count-search
+HEAD: ef3e13d9956922dcb1a43fd7103f117bae73169d
+BRANCH: feature/refactor-098-db-count-search
+RUST: rustc 1.98.0 (88d9e12ae 2026-08-18)
+PROFILE: (version 1) (allow default) (deny network*) (allow network-outbound (remote tcp "localhost:4237")) (deny file-read* (require-all (subpath "/Users/pis") (require-not (subpath "/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin")) (require-not (subpath "/Users/pis/.cargo/registry")) (require-not (subpath "/Users/pis/.cargo/git")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+db-count-search")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target")) (require-not (subpath "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4")) (require-not (literal "/Users/pis/.cargo/.global-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache-mutate")) (require-not (literal "/Users/pis")) (require-not (literal "/Users/pis/.cargo")) (require-not (literal "/Users/pis/.rustup")) (require-not (literal "/Users/pis/.rustup/toolchains")) (require-not (literal "/Users/pis/Library")) (require-not (literal "/Users/pis/Library/Caches")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin")) (require-not (literal "/Users/pis/workspace_intelligence")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer")))) (deny file-read-data (literal "/Users/pis") (literal "/Users/pis/.cargo") (literal "/Users/pis/.rustup") (literal "/Users/pis/.rustup/toolchains") (literal "/Users/pis/Library") (literal "/Users/pis/Library/Caches") (literal "/Users/pis/Library/Caches/ort.pyke.io") (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin") (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin") (literal "/Users/pis/workspace_intelligence") (literal "/Users/pis/workspace_intelligence/creator-intelligence") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer")) (deny file-write* (require-all (subpath "/Users/pis") (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+db-count-search")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target")) (require-not (literal "/Users/pis/.cargo/.global-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache-mutate")))) (deny file-read* file-write* (subpath "/Library/Keychains"))
+ENV: {"CARGO_HOME": "/Users/pis/.cargo", "CARGO_NET_OFFLINE": "true", "CARGO_TARGET_DIR": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target", "CARGO_TERM_COLOR": "never", "HOME": "/tmp/screenpipe-098-sandbox", "LANG": "en_US.UTF-8", "LC_ALL": "en_US.UTF-8", "ORT_LIB_PATH": "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4", "PATH": "/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin", "RUSTUP_HOME": "/Users/pis/.rustup", "RUSTUP_TOOLCHAIN": "stable", "SCCACHE_SERVER_PORT": "4237", "SCREENPIPE_DATA_DIR": "/tmp/screenpipe-098-sandbox/data", "TMPDIR": "/tmp/screenpipe-098-sandbox"}
+ISOLATION: Seatbelt denies all network except localhost sccache; real HOME/Keychains protected; fixed temp HOME/TMPDIR/data; existing target/cache; no App/real service/recording.
+SCCACHE: 0 sccache: Starting the server...
+sccache: Listening on address 127.0.0.1:4237 
+
+COMMAND: /usr/bin/sandbox-exec -p '(version 1) (allow default) (deny network*) (allow network-outbound (remote tcp "localhost:4237")) (deny file-read* (require-all (subpath "/Users/pis") (require-not (subpath "/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin")) (require-not (subpath "/Users/pis/.cargo/registry")) (require-not (subpath "/Users/pis/.cargo/git")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+db-count-search")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target")) (require-not (subpath "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4")) (require-not (literal "/Users/pis/.cargo/.global-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache-mutate")) (require-not (literal "/Users/pis")) (require-not (literal "/Users/pis/.cargo")) (require-not (literal "/Users/pis/.rustup")) (require-not (literal "/Users/pis/.rustup/toolchains")) (require-not (literal "/Users/pis/Library")) (require-not (literal "/Users/pis/Library/Caches")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin")) (require-not (literal "/Users/pis/workspace_intelligence")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer")))) (deny file-read-data (literal "/Users/pis") (literal "/Users/pis/.cargo") (literal "/Users/pis/.rustup") (literal "/Users/pis/.rustup/toolchains") (literal "/Users/pis/Library") (literal "/Users/pis/Library/Caches") (literal "/Users/pis/Library/Caches/ort.pyke.io") (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin") (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin") (literal "/Users/pis/workspace_intelligence") (literal "/Users/pis/workspace_intelligence/creator-intelligence") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer")) (deny file-write* (require-all (subpath "/Users/pis") (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+db-count-search")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target")) (require-not (literal "/Users/pis/.cargo/.global-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache-mutate")))) (deny file-read* file-write* (subpath "/Library/Keychains"))' /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo test --offline --locked -p screenpipe-db --test fts_dots_test --test untranscribed_chunks_test --test query_plan_test -- --test-threads=1
+   Compiling screenpipe-db v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+db-count-search/crates/screenpipe-db)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.20s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running tests/fts_dots_test.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/fts_dots_test-78f0d663b8483594)
+
+running 13 tests
+test tests::test_count_search_results_all_content_types_dotted_app ... ok
+test tests::test_count_search_results_app_name_with_dots ... ok
+test tests::test_sanitize_fts5_query_dots ... ok
+test tests::test_sanitize_fts5_query_special_chars ... ok
+test tests::test_search_accessibility_app_name_with_dots ... ok
+test tests::test_search_accessibility_window_name_with_dots ... ok
+test tests::test_search_all_types_dotted_app_name ... ok
+test tests::test_search_ocr_app_name_with_dots ... ok
+test tests::test_search_ocr_app_name_with_special_chars ... ok
+test tests::test_search_ocr_browser_url_with_dots ... ok
+test tests::test_search_ocr_window_name_with_dots ... ok
+test tests::test_search_text_query_with_dots ... ok
+test tests::test_value_to_fts5_column_query ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+
+     Running tests/query_plan_test.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/query_plan_test-8a638b51961cac7c)
+
+running 19 tests
+test query_plan_tests::enterprise_ocr_backlog_query_uses_bounded_timestamp_seek ... [2m2026-11-27T13:30:31.299737Z[0m [32m INFO[0m [2mscreenpipe_sqlite_coordinator[0m[2m:[0m SQLite runtime identity [3msqlite_version[0m[2m=[0m3.51.3 [3msqlite_version_number[0m[2m=[0m3051003 [3msqlite_source_id[0m[2m=[0m2026-03-13 10:38:09 737ae4a34738ffa0c3ff7f9bb18df914dd1cad163f28fd6b6e114a344fe6d618
+ok
+test query_plan_tests::ocr_fts_plan_materializes_ids_before_heavy_rows_and_tags ... ok
+test query_plan_tests::ocr_late_materialization_preserves_results_and_public_text_json ... ok
+test query_plan_tests::test_audio_dedup_query_uses_index ... ok
+test query_plan_tests::test_batch_insert_write_lock_minimized ... ok
+test query_plan_tests::test_concurrent_reads_dont_block_writes ... ok
+test query_plan_tests::test_count_audio_with_time_range_uses_index ... ok
+test query_plan_tests::test_count_ocr_with_time_range_uses_index ... ok
+test query_plan_tests::test_frame_offset_lookup_uses_index ... ok
+test query_plan_tests::test_is_null_or_defeats_timestamp_index ... ok
+test query_plan_tests::test_search_accessibility_with_time_range_uses_index ... ok
+test query_plan_tests::test_search_audio_with_time_range_uses_index ... ok
+test query_plan_tests::test_search_ocr_with_time_range_uses_index ... ok
+test query_plan_tests::test_snapshot_compaction_query_uses_partial_index ... ok
+test query_plan_tests::test_timeline_audio_query_uses_index ... ok
+test query_plan_tests::test_timeline_frames_query_uses_index ... ok
+test query_plan_tests::test_ui_events_stats_query_uses_index ... ok
+test query_plan_tests::test_ui_events_timestamp_query_uses_index ... ok
+test query_plan_tests::test_video_chunk_lookup_uses_index ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.56s
+
+     Running tests/untranscribed_chunks_test.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/untranscribed_chunks_test-e08c21e969f49fb7)
+
+running 14 tests
+test tests::test_live_meeting_transcript_does_not_block_background_reconciliation ... ok
+test tests::test_live_transcripts_order_by_actual_time_not_timestamp_text ... ok
+test tests::test_meeting_transcript_query_merges_live_and_background_paths ... ok
+test tests::test_ongoing_live_meeting_transcript_does_not_block_background_reconciliation ... ok
+test tests::test_ordered_by_timestamp_descending ... ok
+test tests::test_reconciliation_candidates_are_oldest_first_and_age_gated ... ok
+test tests::test_respects_limit ... ok
+test tests::test_respects_since_filter ... ok
+test tests::test_returns_chunks_without_transcriptions ... ok
+test tests::test_returns_empty_on_empty_db ... ok
+test tests::test_returns_empty_when_all_transcribed ... ok
+test tests::test_returns_transcriptions_without_speaker ... ok
+test tests::test_search_audio_finds_live_meeting_transcripts ... ok
+test tests::test_stale_ongoing_live_meeting_does_not_block_background_forever ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+
+
+EXIT: 0
+RESULT: 46 passed / 0 ignored; fixed files unchanged
