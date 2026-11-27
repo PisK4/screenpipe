@@ -1,6 +1,6 @@
 # 074 Acceptance：vision 健康分类职责归位
 
-状态：T001 完成（含一次 runner 勘误与重冻），T002 待执行。本文件只记录本局部切片的真实命令、结果与边界，不替代 039/C175 整体验收。
+状态：T001/T002 完成（T001 含一次 runner 勘误与重冻）。本文件只记录本局部切片的真实命令、结果与边界，不替代 039/C175 整体验收。
 
 ## 环境与基线
 
@@ -29,12 +29,14 @@
 
 ## T002：归位与 after
 
-- [ ] write（manifest 全文）
-- [ ] verify（父/子逐字节、固定文件、产品 diff）
-- [ ] after（59 项）
-- [ ] audit-log after（并按 tasks.md 复审计 before）
-- [ ] git diff --check / status 范围
-- [ ] 独立 commit
+- [x] write：`python3 -I -B specs/074-health-vision-classification/scripts/checks.py write` → `VERIFIED: before`、`WROTE: parent and child from manifest`；只从冻结 manifest 写出父/子全文。
+- [x] verify：`python3 -I -B specs/074-health-vision-classification/scripts/checks.py verify` → `VERIFIED: after`；父/子 SHA-256 分别为 `f66f9d43a990a66aab08c8d778335877c2576c178ebbdb5afbe566fbc9cd07bc`、`0a78508e91830d1fb99602b4dfed24f73f42e69bbef5a0153001a17a03790ca9`，与 manifest 的 `expected_parent`/`expected_child` 逐字节一致；424 个固定文件无漂移；父文件 2941 行、子文件 705 行。
+- [x] after：`python3 -I -B specs/074-health-vision-classification/scripts/checks.py after specs/074-health-vision-classification/evidence/after.log` → exit 0；`running 59 tests`；`test result: ok. 59 passed; 0 failed; 0 ignored; 0 measured; 1647 filtered out`；日志 SHA-256 `a5ca17ae02a5977d9c21af108ffa08f718093f6e61068a383543b67eca8621f8`。
+- [x] audit-log after/before：`audit-log after after.log` → `AUDITED: 59 exact tests (after)`；复审计 `before.log` → `AUDITED: 59 exact tests (before)`。
+- [x] git diff --check / status 范围：`git diff --check e697cd4b2c82504ccc96da8140691dae69318646 -- crates/screenpipe-engine/src/routes/health.rs crates/screenpipe-engine/src/routes/health/vision.rs` → exit 0；`git status --porcelain -uall -- crates apps packages vendor` 恰为 ` M crates/screenpipe-engine/src/routes/health.rs` 与 `?? crates/screenpipe-engine/src/routes/health/vision.rs`。
+- [x] 独立 commit：`refactor(074): vision 健康分类归位`（本 Task 唯一提交，含产品两路径、成功 after 证据与 acceptance/tasks 更新）。
+
+T002 首次尝试的失败与 runner 勘误见上节；成功轮次的 `after.log` 位于标准路径，失败轮次保留在 `evidence/superseded-01/after.log`，未覆盖或改写。
 
 ## 未运行
 
