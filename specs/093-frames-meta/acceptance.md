@@ -15,3 +15,20 @@
 - Before：`python3 -I specs/093-frames-meta/scripts/checks.py before specs/093-frames-meta/evidence/before.log`，exit 0；13 项 12 passed / 0 failed / 1 ignored；`VERIFIED: before`。日志 SHA256=`97fbfa53da4f9de7ae72b019f542245ab74a8dc3a1817e3714005fa8d940cbc0`。
 - 13 项名单与基线逐字相同：`ocr.rs` 的 `ocr_tests::*` 2 项、`frame_media.rs` 的 `thumbnail_tests::*` 11 项；本片不移动测试，且非图片端点没有专属测试。
 - T001 产品源码零改动：`git diff --name-only BASE -- crates apps packages vendor` 为空；runner 的根守卫断言 `git rev-parse --show-toplevel` 等于本 worktree 根，本次写入与运行只发生在 093 worktree。
+
+## T002：机械迁移与迁移后回归
+
+- 迁移方式：`python3 -I specs/093-frames-meta/scripts/checks.py write`，只读取冻结 manifest 写入父/子目标，未重新计算或手改源码。
+- 父文件：292 → 149 行；diffstat 7 insertions / 150 deletions；blob `eb7e5ea31e7fcb863d1e668e27ac47012e118fbc`，SHA256=`92afb88442d0975d2a3da479834f3b5e5427be2f7eb46fd2546a0d5b0d96e5e6`。在 `pub use data::get_frame_data;` 后新增 `mod meta;` 与七名字 `pub use`；收缩 axum extract、oasgen、chrono `DateTime`、`TextPosition` 与 serde 五处 import；权限 helper、`serve_file`、四个既有子模块与两条 re-export 留原位；`chrono::Utc`、`serde_json::{json, Value}`、`Arc`、`File`、`ReaderStream`、`Body`、`Response` 保留。
+- 子文件：新建 `crates/screenpipe-engine/src/routes/frames/meta.rs` 163 行；blob `edeba65c65acd4ef46d5506434c150fd257c0b46`，SHA256=`3e783f3552944063d0d40d072414923bcf54d2e4821bad06ae27dd23e96e19e2`。`get_next_valid_frame`/`get_frame_metadata` 与三个响应类型保持 `pub`，`FrameTextQuery` 与两个默认值辅助保持原可见性；`use super::require_frame_history_access;` 使用父级保留项；零 `pub(crate)`、零 `pub(super)`、零测试块。
+- After：`python3 -I specs/093-frames-meta/scripts/checks.py after specs/093-frames-meta/evidence/after.log`，在 T001 提交 `d8cf9880e` 之上运行，exit 0；13 项 12 passed / 0 failed / 1 ignored；`VERIFIED: after`。日志 SHA256=`d477f35d73f74a974ca9f1dfdab73593d318ba7f7f79c8bc5e2c13ed4e14d3e6`。
+- 独立 `verify` 再次 exit 0：父子全文与 manifest 逐字节相等，13 项全名集合等于冻结名单，1535 个固定 caller/依赖与 1296 个历史规格/总账文件摘要未变，`ocr.rs`/`frame_media.rs`/`context.rs`/`data.rs` 仍等于基线。
+- `git diff --check` 对父/子两个产品路径 exit 0；`git status --porcelain -uall` 恰为父文件修改、子文件新增与 `after.log` 未跟踪，另有本 Task 的 acceptance/tasks 文档更新，无其他产品或证据漂移。
+- 调用方保持零改动：`server.rs` 的路由导入/注册、`routes/workflows.rs:256` 的 `super::frames::get_frame_metadata` 与 `ocr.rs:20` 的 `super::{FrameTextResponse, FrameTextQuery}` 均由父级七名字 `pub use` 解析。
+
+## 未运行与剩余风险
+
+- 非图片帧端点没有专属测试；本片只以编译期类型检查、父子全文逐字节与三个调用点 re-export 解析作为行为证据。
+- 未执行真实 `/frames/next-valid`、`/frames/:id/metadata` 或 `/frames/:id/text` 请求，未触碰真实数据库、历史窗口策略、文件系统或 App native。
+- 未覆盖真实 engine/App、真实凭据、负载、打包安装与权限/隐私链；Windows/Linux 分支未验证。
+- 本片只证明同名同结果、父子逐字节等于冻结目标与调用方边界；不关闭 C174、075/088/091/092 或 039。
