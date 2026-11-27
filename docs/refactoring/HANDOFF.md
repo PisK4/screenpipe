@@ -5,6 +5,18 @@
 
 日期：2026-11-26。接收者：下一位负责实际实施、验收与本地集成的 Agent。
 
+> **2026-11-27 状态更新（本文其余部分保持 2026-11-26 交接时点快照，不回填）**
+>
+> 本文写作后已发生以下事实，凡与下文冲突以本块和 [README](README.md)、[queue.json](queue.json) 为准：
+>
+> - **047 已落地并集成**：配置职责迁入 `pi/config.rs`，T002=`2055621f5`，以 `d1e79e9c4` no-ff 合入 Master-2。下文 §3 第 1 条“先接 047 T002”、§4 的 dirty runner 处置均已不再是待办。
+> - **048–052 五个局部切片已验收并集成**：C115 HTTP 传输（`e81e5e300`）、C134 帧级关键词搜索（`364ba6db5`）、C140 帧媒体定位 8 方法（`fa5799a3a`）、C135 时间线读取（`5c69bcf54`）、C135 OCR/AX 元素写入（`67ecf5b8d`）。均只交付局部，不提升对应完整候选顶层状态。
+> - **已吸收 handoff 批次静态复核**：43 份报告与 95 个候选登记以 `cd0e0d50f` 合入。批次中写 C135/C140「未实施」的条目是复核时点快照，其后由 049–052 交付局部，不能据报告回退状态。
+> - **候选顶层计数变为**：investigation 109 pending / 131 reviewed；decision 106 undecided / 117 keep / 17 refactor；implementation 235 not-started / 5 implemented；acceptance 235 not-run / 4 passed / 1 blocked；integration 236 not-integrated / 4 integrated。reviewed 与 keep 的上升来自静态复核，不代表运行验收。
+> - **仍未完成**：039 整轮、043 必需 native 验收（blocked）、C135 剩余帧写入/批量/rename 职责、7 个已登记的 planned slice（C041/C071/C073/C136/C137/C145/C191）。
+>
+> 下文保留原文以说明交接时点的判断依据与未承接事项；其 206 pending / 27 keep 等数字是 2026-11-26 快照。
+
 **当前没有完成“完整落地 039、完成仓库重构、完整验收并合入主分支”。本轮停止产品推进，交接全部已知未交付事项，不只交接 047。不要再以写完规格、调查报告、基线测试或文档合并代替产品落地。**
 
 ## 1. 先读结论与事实源
