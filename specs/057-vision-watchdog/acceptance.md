@@ -1,6 +1,6 @@
 # 057 局部验收记录：视觉停摆 watchdog 策略职责归位
 
-状态：T001 已完成；T002 未开始。本文件只记录本片实际执行过的命令与结果，不提升 C191、`monitor_watcher.rs` 完整候选或 039 的顶层状态。
+状态：T001 与 T002 均已完成。本文件只记录本片实际执行过的命令与结果，不提升 C191、`monitor_watcher.rs` 完整候选或 039 的顶层状态。
 
 ## 基线与范围
 
@@ -52,10 +52,36 @@ preflight 与 before 的 engine lib 组均为宿主离线 `cargo test -p screenp
 
 manifest 固定 376 个文件（`crates/screenpipe-engine` 已跟踪源码、workspace manifest/build.rs/根 `Cargo.lock`/`.cargo`/toolchain、049–056 材料），并保存完整原 `monitor_watcher.rs`/`mod.rs`、完整 expected 三目标与 27 项精确名单（23 项 `lib_moved` 双全名、4 项 `parent` 同名）。
 
-T001 未改三个产品路径、caller 或旧证据；T001 提交 SHA 由提交本身记录，不在本文件伪填。
+T001 未改三个产品路径、caller 或旧证据；T001 实际提交为 `7596beb1ef7e53643ac261cefe243967ab61b9aa`（`test(057): 冻结 watchdog 策略 27 项合同与 before`）。
+
+## T002：机械迁移与 after
+
+三个目标由脚本按 `evidence/manifest.json` 的 `expected_parent` / `expected_child` / `expected_modules` 原样写出，无格式化、无新增抽象。
+
+| 目标 | 结果 | 行 / 字节 | git blob |
+|---|---|---|---|
+| `monitor_watcher.rs` | 删除三段生产块与 23 项测试块，插入 4 行 `use super::watchdog::{…};` | 1034 / 49794 | — |
+| `watchdog.rs` | 新增：原 header、两行 `use`、三段原文、`#[cfg(test)] mod tests` 与原 `NOW` 常量装 23 项测试 | 812 / 31241 | `cd82e5f30ac1f876c919db245f7cd1903e73250c` |
+| `mod.rs` | 仅在 `mod monitor_watcher;` 后加 `mod watchdog;` | 13 / 450 | — |
+
+子文件含 23 个 `#[test]`、17 个 `pub(super)`、0 个顶层 `pub`。父文件保留 4 项原测试；公开 `start/stop_monitor_watcher` 与 caller 零改动。
+
+### 已执行的检查
+
+| 检查 | 命令 | 结果 |
+|---|---|---|
+| 全文核验 | `python3 -I -B specs/057-vision-watchdog/scripts/checks.py verify` | exit 0，`VERIFIED: after`（三目标与 manifest expected 逐字节相等，固定文件无漂移） |
+| 正式 after | `python3 -I -B specs/057-vision-watchdog/scripts/checks.py after specs/057-vision-watchdog/evidence/after.log` | exit 0，27/27 通过、0 失败、0 忽略；`CHECK-EXIT: 0`，`CHECK: screenpipe-engine compiled` |
+| before 审计 | 同 runner `audit-log specs/057-vision-watchdog/evidence/before.log` | exit 0，27 项、单一结果、无 traceback |
+| after 审计 | 同 runner `audit-log specs/057-vision-watchdog/evidence/after.log` | exit 0，27 项、单一结果、无 traceback |
+| diff 卫生 | `git diff --check` | exit 0 |
+| 变更面 | `git diff --numstat` + `git status` | 仅 `monitor_watcher.rs`（+4/−800）、`mod.rs`（+1/−0）与新增 `watchdog.rs` |
+
+after 日志 SHA256 `81b87d212d1a85af0fc41726e0428137223ed9db493bbd90035f09aaa201476c`。before/after 的 `cargo check` 日志均出现宿主侧 `rust-objcopy` SIGABRT 警告与 `screenpipe-core` 一条既有 unused-import 警告，两者在迁移前的 before 已存在，`CHECK-EXIT` 均为 0，不归因于本片。
+
+T002 实际提交 SHA 由提交本身记录，不在本文件伪填。
 
 ## 未运行与限制
 
-- 未运行 T002 的 verify/after/审计与 `cargo check -p screenpipe-engine`。
 - 未做 App/native、真实 SCK/CG、真实用户库、真实录制恢复、Windows/Linux、性能/RSS/断电、完整隐私与 OS 权限链验收；043 native 仍 blocked。
-- 本片只证明 clock-free 停摆判定与 27 项同名测试在迁移前后一致；不关闭 C191 或 039。
+- 本片只证明 clock-free 停摆判定与 27 项同名测试在迁移前后一致；不覆盖 `monitor_watcher.rs` 其余 I/O 编排职责，不关闭 C191 或 039。
