@@ -17,7 +17,12 @@
 
 ## T002：机械迁移与迁移后回归
 
-（待 T002 填写。）
+- 迁移方式：`python3 -I specs/090-mcp-oauth/scripts/checks.py write`，只读取冻结 manifest 写入父/子目标，未重新计算或手改源码。
+- 父文件：1918 → 1758 行；diffstat 7 insertions / 167 deletions；blob `c7c086408a059440bbeaf1b18b882db6cb6ab414`，SHA256=`dc1adf993f0bb2d64629423f315e48a87f2e14c949056c966c97bb5473a947ec`。新增私有 `mod oauth;` 与 11 名字私有 `use`；删除 11 个辅助函数块与 `base64`/`sha2` 两条 import；OAuth 类型、`McpServerStore` 流程方法、SecretStore、校验、Pi-context 与 31 项测试留原位。
+- 子文件：新建 `crates/screenpipe-connect/src/mcp_servers/oauth.rs` 174 行；blob `20bf0d4976930fedf486c23d49995a4d5e9aa3af`，SHA256=`d2a5de1a78a1d928e0ec811f76106da19b6eb742c5d789bf906a94d87ab56927`。11 个函数均为 `pub(super) fn`，零顶层 `pub`；`use super::{McpHeader, McpOAuthToken, OAuthTokenResponse};` 使用父类型；零测试块。
+- After：`python3 -I specs/090-mcp-oauth/scripts/checks.py after specs/090-mcp-oauth/evidence/after.log`，在 T001 提交 `39464f3c3` 之上运行，exit 0；31 passed / 0 failed / 0 ignored；`VERIFIED: after`。日志 SHA256=`352dec2ba5ccecc8da251bddfcd19dd08999f1b42f4c26e62dc34eb4f40a39a6`。
+- 独立 `verify` 再次 exit 0：父子全文与 manifest 逐字节相等，31 项全名集合等于冻结名单（`pkce_verifier_is_rfc7636_compliant` 仍经父级私有 `use` 解析），19 个固定 caller/依赖与 1269 个历史规格/总账文件摘要未变，`http.rs`/`stdio.rs`/`store.rs` 仍等于基线。
+- `git diff --check` 对父/子两个产品路径 exit 0；`git status --porcelain -uall` 恰为父文件修改、子文件新增与 `after.log` 未跟踪，无其他产品或证据漂移。
 
 ## 未运行与剩余风险
 
