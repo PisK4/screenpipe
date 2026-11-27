@@ -14,4 +14,9 @@
 
 ## T002（机械迁移后）
 
-- 待 T002 完成后补记。
+- 父 `crates/screenpipe-engine/src/routes/search.rs`：2134 行，blob `0245766643f32ef222f7e1b9db116ad9b8299b52`，SHA256 `e771ef4f44b481b973e73c24aedd1714b2c7443c41baf8c5a3a27dd424bb3192`；diff +5 / −79（五块与接缝空行；新增 `mod render;`、私有 `use`、`pub(crate) use`、`pub use` 与一个空行）。
+- 子 `crates/screenpipe-engine/src/routes/search/render.rs`：84 行，blob `2a8e013a35fccddf11146bd8a4389d5843d06ec4`，SHA256 `1f894bf09307af67e4228103e9f3ecacc242951dfca4f01a33baa1b9cae3d59b`；五块（4 处 `pub(super)`、`captured_at` 内 `super::super::starred::stamp`、`use super::*` 取得响应/格式/渲染绑定）。
+- `after`：`evidence/after.log` SHA256 `f3459918194882f472827d4c30ca99fd75c7391f03e9e4b5980d2cb9318320c1`，29 passed / 0 failed / 0 ignored，与 before 名单一致；父/子文件未产生新告警。
+- `verify`：父子全文逐字节等于 manifest、runner 与 1551 fixed/1517 protected 哈希未变、29 项名单与声明一致、`git diff --check` 与未跟踪子文件 `--no-index --check` 无空白错误；除两产品路径与 after.log 外无产品改动。
+- 外部调用方路径未变：`routes/activity_summary.rs:461`、`routes/activity_ledger.rs:186`（`search_privacy`）与 `hot_frame_cache.rs:17`、`cli/search.rs:26`、`routes/streaming.rs:25`（`is_screenpipe_app`）由固定文件哈希证明零改动。
+- 未覆盖范围：未运行真实 `/search` HTTP、App/native、多平台、性能/负载或真实录制/凭据。渲染函数无专属单测；`test_is_screenpipe_app_case_insensitive` 直接覆盖迁移的过滤函数，但不构成 HTTP 端到端验收；R11 顶层四维状态不因本片提升。
