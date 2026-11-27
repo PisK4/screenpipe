@@ -7,7 +7,7 @@
 ## Phase 1: User Story 1 - 既有 OCR 搜索接口兼容
 
 - [x] T001 [US1] 在 `specs/097-db-ocr-search/scripts/checks.py` 完成 runner：从基线读取 `crates/screenpipe-db/src/db/search.rs`，切出连续的 OCR 搜索块（331 行，`search_ocr_browse_page`、`into_ocr_results`、`search_ocr`），生成父 1324 行/子 338 行全文并做可逆性断言；唯一正文调整为 `search_ocr` 改 `pub(super)`。解析 5 个集成测试二进制的 46 项声明（`search_ocr_snapshot_test` 4、`fts_dots_test` 13、`keyword_search_order_test` 3、`keyword_search_accessibility_test` 7、`query_plan_test` 19）；先 `selfcheck`，再不留证据 `rehearse`（同 after 合同跑 46 项并恢复基线），通过后 `freeze` 一次；随后 `before` 写 `evidence/preflight-01.log` 与 `evidence/before.log`（各 46 passed / 0 failed / 0 ignored），全部通过后立即单独 commit。生产源码在 T001 保持零改动。
-- [ ] T002 [US1] 只用 `python3 -I specs/097-db-ocr-search/scripts/checks.py write` 从冻结 manifest 机械写入父文件与新建 `crates/screenpipe-db/src/db/search/ocr.rs`；再以 `after` 写 `evidence/after.log`（46 passed / 0 failed / 0 ignored）并运行 `verify`，断言父子全文逐字节等于 manifest、46 项名单不变、`db/mod.rs`/engine caller/依赖/历史证据摘要无漂移、父路径 `git diff --check` 与未跟踪子文件 `git diff --no-index --check` 均无空白错误；通过后立即单独 commit。
+- [x] T002 [US1] 只用 `python3 -I specs/097-db-ocr-search/scripts/checks.py write` 从冻结 manifest 机械写入父文件与新建 `crates/screenpipe-db/src/db/search/ocr.rs`；再以 `after` 写 `evidence/after.log`（46 passed / 0 failed / 0 ignored）并运行 `verify`，断言父子全文逐字节等于 manifest、46 项名单不变、`db/mod.rs`/engine caller/依赖/历史证据摘要无漂移、父路径 `git diff --check` 与未跟踪子文件 `git diff --no-index --check` 均无空白错误；通过后立即单独 commit。
 
 ## 依赖与并行
 
