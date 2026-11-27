@@ -15,3 +15,20 @@
 - Before：`python3 -I specs/094-frames-access/scripts/checks.py before specs/094-frames-access/evidence/before.log`，exit 0；13 项 12 passed / 0 failed / 1 ignored；`VERIFIED: before`。日志 SHA256=`aa36ab23b6a2f1235cd7a8331b9bd3824c4c1c7bbbe1a83969159b103a225ffd`。
 - 13 项名单与基线逐字相同：`ocr.rs` 的 `ocr_tests::*` 2 项、`frame_media.rs` 的 `thumbnail_tests::*` 11 项；本片不移动测试，且守卫/文件服务没有专属测试。
 - T001 产品源码零改动：`git diff --name-only BASE -- crates apps packages vendor` 为空；runner 的根守卫断言 `git rev-parse --show-toplevel` 等于本 worktree 根，本次写入与运行只发生在 094 worktree。
+
+## T002：机械迁移与迁移后回归
+
+- 迁移方式：`python3 -I specs/094-frames-access/scripts/checks.py write`，只读取冻结 manifest 写入父/子目标，未重新计算或手改源码。
+- 父文件：149 → 37 行；diffstat 3 insertions / 115 deletions；blob `84cd301c2cef09bc07c3bd48daef0bb8d9760c08`，SHA256=`d2a4284c5b3d00614e7a66a942a09b4a10440dcc47ccf07cd0ad1621eaaf1c02`。整块删除原 import，在 `pub use data::get_frame_data;` 后新增 `mod access;` 与四名字私有 `use`；五个 `mod`、全部 `pub use` 与两条 re-export 原位；父文件只剩装配层。
+- 子文件：新建 `crates/screenpipe-engine/src/routes/frames/access.rs` 119 行；blob `4e219a661166dad3c63296b588e4eb69b4b3192d`，SHA256=`bd28a2de90d453256452c41ff92f8d65438a832aa76e85aba1fb16c4b0dfb487`。三个守卫标 `pub(super)` 供父级导入，`serve_file` 保持 `pub(crate)`；零其他可见性、零 `pub use`、零测试块；子模块引用五个既有文件的 `super::` 路径均未改。
+- After：`python3 -I specs/094-frames-access/scripts/checks.py after specs/094-frames-access/evidence/after.log`，在 T001 提交 `f9600f469` 之上运行，exit 0；13 项 12 passed / 0 failed / 1 ignored；`VERIFIED: after`。日志 SHA256=`aa9a86a4ffe7ed58895fafefe056122a9df4b060e9e5a1f479ff0e3e8ad5822e`。
+- 独立 `verify` 再次 exit 0：父子全文与 manifest 逐字节相等，13 项全名集合等于冻结名单，1536 个固定 caller/依赖与 1309 个历史规格/总账文件摘要未变，`ocr.rs`/`frame_media.rs`/`context.rs`/`data.rs`/`meta.rs` 仍等于基线。
+- 空白检查：worktree 内 `git diff --check BASE -- frames.rs access.rs` 返回 0，但新建子文件当时未跟踪、实际只覆盖父文件；父路径 exit 0。新建 `access.rs` 同样保留原块尾空行，合并树复查结果记录在[集成记录](../../docs/refactoring/094-integration-2026-11-27.md)。`git status --porcelain -uall` 恰为父文件修改、子文件新增与 `after.log` 未跟踪，另有本 Task 的 acceptance/tasks 文档更新，无其他产品或证据漂移。
+- 调用方保持零改动：五个子模块的 `super::{...}` 引用、`server.rs`/`workflows.rs` 的 handler 导入与 `FrameContent`/`extract_hq_frame` 两条 re-export 均由父级原路径解析。
+
+## 未运行与剩余风险
+
+- 守卫与文件服务没有专属测试；本片只以编译期类型检查、父子全文逐字节与五个子模块 `super::` 解析作为行为证据。
+- 未执行真实帧请求、历史窗口策略、隐私释放、图片文件服务、数据库或 App native。
+- 未覆盖真实 engine/App、真实凭据、负载、打包安装与权限/隐私链；Windows/Linux 分支未验证。
+- 本片只证明同名同结果、父子逐字节等于冻结目标与调用方边界；不关闭 C174、075/088/091/092/093 或 039。
