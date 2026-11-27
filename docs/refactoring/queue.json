@@ -8974,23 +8974,27 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "aad0c5c1837b41927e73ce920dc11057434fe6e2",
-        "drift": "unchanged"
+        "drift": "modified",
+        "drift_note": "blob 按 README 口径保留比较时点 e720 值；050 已把帧媒体定位 8 方法迁出 search.rs（实际字节未回填）。096 再迁出 BackgroundAudioSearchRow 与音频搜索 5 方法后实际为 b49196cd0814db53296da54b30eebfe1d5f47dfb（1654 行），新增 db/search/audio.rs 2a27bad76920a3d457fc87750d62acf774d713fc（583 行）；C140 其余检索/计数/OCR/AX payload 与 Hybrid 职责仍 pending。"
       },
       "investigation": {
         "status": "pending",
-        "responsibilities": "本地局部复核确认帧/媒体位置与时间查询和文本搜索/计数是两个 job；本片只处理前者8方法，C140其余搜索、计数、payload与Hybrid职责尚未完整调查。",
-        "interface_callers_tests": "定点核对8个DatabaseManager方法、engine帧/元素路由及meeting_export、redact/capture等直接Rust caller；344个固定文件涵盖DB源码/测试、caller、依赖和049历史材料；8项新增内存SQLite合同加1项preview和3项export，before/after同名12项逐项exact通过，不代表完整候选验收。",
+        "responsibilities": "本地局部复核确认帧/媒体位置与时间查询和文本搜索/计数是两个 job；本片只处理前者8方法，C140其余搜索、计数、payload与Hybrid职责尚未完整调查。 096 深查音频搜索簇：search_audio 的时间/长度/说话人/设备/标签参数与 FTS 转发；search_audio_ordered 的语义检索与基础检索分支、标签过滤、分页；search_background_audio 的 BackgroundAudioSearchRow 展平与 hydration；search_live_meeting_transcripts 的实时会议与后台音频合并；count_live_meeting_transcript_results 的计数与父级 count_search_results_with_tags_filtered 调用。",
+        "interface_callers_tests": "定点核对8个DatabaseManager方法、engine帧/元素路由及meeting_export、redact/capture等直接Rust caller；344个固定文件涵盖DB源码/测试、caller、依赖和049历史材料；8项新增内存SQLite合同加1项preview和3项export，before/after同名12项逐项exact通过，不代表完整候选验收。 096 接口：5 个方法仍在 impl DatabaseManager，engine 公开调用路径与签名不变；count_live_meeting_transcript_results 改 pub(super) 供父模块调用，其余辅助保持私有；BackgroundAudioSearchRow 私有。零交叉，仅 search.rs 与新建 audio.rs 变化；5 个既有集成测试二进制 47 项声明前后同名同结果。",
         "evidence": [
           "specs/050-db-frame-media/spec.md",
           "specs/050-db-frame-media/plan.md",
           "specs/050-db-frame-media/acceptance.md",
           "docs/refactoring/050-integration-2026-11-27.md",
-          "docs/refactoring/evidence/g03-search-lifecycle-batch-review.md"
+          "docs/refactoring/evidence/g03-search-lifecycle-batch-review.md",
+          "specs/096-db-audio-search/evidence/investigation.md",
+          "specs/096-db-audio-search/acceptance.md",
+          "docs/refactoring/096-integration-2026-11-27.md"
         ]
       },
       "decision": {
         "status": "refactor",
-        "reason": "帧媒体定位/时间的8个inherent方法组成有界职责组，原文归位私有db/frame_media.rs以改善Locality；公共Interface、SQL/read-pool及caller不变，不宣称Depth或性能提升。搜索/计数、三个OCR/AX payload方法和共享helper保留原处，局部决定不关闭完整调查。"
+        "reason": "帧媒体定位/时间的8个inherent方法组成有界职责组，原文归位私有db/frame_media.rs以改善Locality；公共Interface、SQL/read-pool及caller不变，不宣称Depth或性能提升。搜索/计数、三个OCR/AX payload方法和共享helper保留原处，局部决定不关闭完整调查。 096 再把音频搜索 5 方法与私有行类型迁入私有 db/search/audio.rs（方法仍在 DatabaseManager，count_live_meeting_transcript_results 改 pub(super)），同为内部 Locality 收益，不改变公共 Interface 或宣称 Depth 提升。"
       },
       "slice": {
         "spec": "specs/050-db-frame-media",
@@ -9022,8 +9026,62 @@
           "evidence": "docs/refactoring/050-integration-2026-11-27.md"
         }
       },
+      "additional_slices": [
+        {
+          "spec": "specs/096-db-audio-search",
+          "branch": "feature/refactor-096-db-audio-search",
+          "worktree": ".claude/worktrees/feature+db-audio-search（集成后已移除，分支保留）",
+          "dependencies": [
+            "050-db-frame-media：同一 search.rs 的帧媒体定位 8 方法已先迁出；本片只处理音频搜索簇，不触碰 frame_media.rs 与其 12 项测试"
+          ],
+          "baseline": "4d84f0635918b2e44e0c25a5b26827a46ea87d63",
+          "design_commit": "88a6a6a321d12c5e793ab37be793c2bf78c0b30b",
+          "feature_head": "71fa5e208ccf7c6c30de9478eedb67f581c36569",
+          "product_blobs": {
+            "crates/screenpipe-db/src/db/search.rs": "b49196cd0814db53296da54b30eebfe1d5f47dfb",
+            "crates/screenpipe-db/src/db/search/audio.rs": "2a27bad76920a3d457fc87750d62acf774d713fc"
+          },
+          "scope": "仅将 search.rs 头部的 BackgroundAudioSearchRow 与 impl DatabaseManager 内连续的 search_audio、search_audio_ordered、search_background_audio、search_live_meeting_transcripts、count_live_meeting_transcript_results（约 568 行）原文迁入新建私有 db/search/audio.rs；父文件删 576 行、加 mod audio;（2 行），2228→1654 行；子文件以 use super::* 取父 glob 名字并新增独立 impl 块，唯一正文调整是 count_live_meeting_transcript_results 改 pub(super)；SQL/FTS/语义分支、标签过滤、hydration、排序、分页、实时会议合并与计数逐字保留；db/mod.rs、engine caller、依赖与 schema 未改。",
+          "implementation": "implemented",
+          "acceptance": {
+            "status": "passed",
+            "scope": "仅096 数据库音频搜索局部：before 与 after 各一轮 5 个集成测试二进制，47 项声明（44 常规 + 3 ignored），两轮均 44 passed / 0 failed / 3 ignored；verify 断言父/子全文与 manifest 逐字节相等、1538 个固定文件与 1347 个保护文件无漂移；父路径 git diff --check exit 0，未跟踪子文件 --no-index --check 无输出，status -uall 仅父/子与 after.log。不是 C140 整体验收，未覆盖真实 /search HTTP、engine 运行时查询、真实音频/数据库、Hybrid/storage 或 App/native。",
+            "evidence": [
+              "specs/096-db-audio-search/acceptance.md",
+              "specs/096-db-audio-search/evidence/manifest.json",
+              "specs/096-db-audio-search/evidence/preflight-01.log",
+              "specs/096-db-audio-search/evidence/before.log",
+              "specs/096-db-audio-search/evidence/after.log",
+              "docs/refactoring/096-integration-2026-11-27.md"
+            ],
+            "runner_sha256": "0ac594209b6c2bd63735d62f5df116f5e0e00907afd0538c7d2d6a6b796bc41d",
+            "before_sha256": "1fb89865401b7e050781c04d8f715da3fe56d66cf3c99f0083d7eaeec19459ae",
+            "after_sha256": "65e69510ba68da6ffb6c3d507e0ae6d36b8e9abd1a2c3eef3a84819d47c1e003",
+            "manifest_sha256": "bc67fbedd73c689175f1d6af465b80b67b2f77abf9c289d26fc21bd46426c914",
+            "fixed_files": 1538,
+            "protected_files": 1347,
+            "historical_attempts": "首轮 rehearsal 产品迁移与 47 项测试已通过，但 runner 的 ... ok 行正则被 sqlite coordinator INFO 日志打断；改为按 test <name> ... 前缀（非贪婪）解析后第二轮通过。两轮均未留证据；冻结后无勘误。",
+            "not_run": "真实 /search HTTP、engine 运行时查询、真实音频/数据库、Hybrid/storage 生命周期、3 项 ignored 手工探针、Windows/Linux、性能/RSS、打包安装与完整隐私链未运行。"
+          },
+          "task_commits": [
+            "88a6a6a321d12c5e793ab37be793c2bf78c0b30b",
+            "71fa5e208ccf7c6c30de9478eedb67f581c36569"
+          ],
+          "integration": {
+            "status": "integrated",
+            "commit": "e469091c46a726d74a0eda7bedc9ae5e6b525b76",
+            "source_head": "71fa5e208ccf7c6c30de9478eedb67f581c36569",
+            "tree": "b6a68281c10d512ae1139d359e21b063607122ea",
+            "evidence": "docs/refactoring/096-integration-2026-11-27.md"
+          }
+        }
+      ],
       "implementation": "not-started",
-      "behavior_clues": [],
+      "behavior_clues": [
+        "C140-B1：096 迁移 search.rs 头部 BackgroundAudioSearchRow 与 impl 内连续音频搜索 5 方法（约 568 行）到私有 db/search/audio.rs；父 2228→1654 行，只加 mod audio; 并保留 use super::* 与其余方法。",
+        "C140-B2：子模块以 use super::* 取得父 glob 带入的 DateTime/Utc、sqlx、AudioResultRaw、DatabaseManager；唯一正文调整是 count_live_meeting_transcript_results 改 pub(super)，供父级 count_search_results_with_tags_filtered 调用。",
+        "C140-B3：5 个集成测试二进制 47 项声明（44 常规 + 3 ignored 手工探针）前后同名同结果；音频搜索方法无 crate 内其他直接调用者。"
+      ],
       "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
       "acceptance": {
         "status": "not-run",
@@ -9039,9 +9097,12 @@
       },
       "risks": [
         "搜索/计数、OCR/AX payload与Hybrid/storage的完整职责调查和真实行为仍未验收；局部原文不变不是完整运行证据。",
-        "050仅以合成内存SQLite验证查询合同，不覆盖真实媒体、App/native、多平台、性能/负载或完整录制/隐私/持久化链；039整轮未完成。"
+        "050仅以合成内存SQLite验证查询合同，不覆盖真实媒体、App/native、多平台、性能/负载或完整录制/隐私/持久化链；039整轮未完成。",
+        "096 首轮 rehearsal 的 47 项测试已通过，但 runner 的 ... ok 行正则被 sqlite coordinator INFO 日志打断；改为按 test <name> ... 前缀解析后重跑通过，两轮均未留证据。",
+        "096 仅以 5 个既有集成测试二进制与编译验证同名同结果；真实 /search HTTP、engine 运行时查询、真实音频/数据库、Hybrid/storage 未运行。",
+        "合并树整体 git diff --check 仅在 096 evidence 日志的 sccache 行报行尾空白；原始日志不改写，不属产品缺陷。"
       ],
-      "next": "继续C140剩余职责完整调查与独立验收；顶层implementation not-started、acceptance not-run、integration not-integrated保留，不重复实施已集成的050帧媒体定位slice。"
+      "next": "050 帧媒体定位与 096 音频搜索局部均已集成，worktree 已移除、分支保留。C140 顶层仍 not-started/not-run/not-integrated；剩余检索/计数/OCR/AX payload 与 Hybrid/storage 职责需继续完整调查与独立验收，本局部不关闭完整候选。"
     },
     {
       "id": "C141",
