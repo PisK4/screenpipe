@@ -38,6 +38,6 @@ Task后依既有整轮授权做本地no-ff产品集成，核双父/tree/merge-tr
 
 ## Blocked & Remaining Work
 
-当前尚未实施或运行本片测试，analyze待执行。无已知本片前置阻塞；缓存/隔离不可用就停下报告，不fallback。
+2026-11-27登记时文档勘误：原段误留“尚未实施、analyze待执行”的计划时点文字；实际只读analyze已通过，T001=`54721e5580b8b1442d3b72c27b750adb8ff0c95e`、T002=`945d30378bc0c2ab9dcdfd128c136515569f5d50`均已逐Task提交；同名16项before/after及完整目标核验通过，产品已以`67ecf5b8d0d8775f3a03086c96b904dc9bf85c2c`本地no-ff集成。详见[acceptance](acceptance.md)与[集成记录](../../docs/refactoring/052-integration-2026-11-27.md)。此处只更正文档状态，不改Task提交、runner、manifest、测试或日志，不新增Cargo轮次。
 
 不运行真实Hybrid/用户库、App/native、Windows/Linux、墙钟/RSS、真实采集/媒体/服务/凭据、物理低盘/断电或完整PII/OS权限链。临时generation仅单fixture。043必需native继续blocked；局部通过不代表完整候选或039完成。
