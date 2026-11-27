@@ -1,6 +1,6 @@
 # 075 Acceptance：帧预览与缩略图职责归位
 
-状态：T001 完成，T002 待执行。本文件只记录本局部切片的真实命令、结果与边界，不替代 039/C174 整体验收。
+状态：T001/T002 完成。本文件只记录本局部切片的真实命令、结果与边界，不替代 039/C174 整体验收。
 
 ## 环境与基线
 
@@ -18,7 +18,7 @@
 - [x] freeze：`python3 -I -B specs/075-frames-thumbnail-media/scripts/checks.py freeze` → `FROZEN: frame media cluster, 11 moved tests + 2 parent = 13 declared (1 ignored)`；一次创建 `manifest.json`（SHA-256 `72ecc076ab27ed8bfbe239be4d6e8f2df91edbf5fa11aea48892455de106b10a`）与 `names.json`（SHA-256 `a21c0af0d5d446bb72f45de4d356da859f2287cf177a6846364d6156f44b6c0c`）；固定文件 444 个；`moved=11`、`parent=2`、`declared=13`、`runnable=12`、`ignored=1`；预期父 1335 行 / 子 1265 行。
 - [x] before：`python3 -I -B specs/075-frames-thumbnail-media/scripts/checks.py before specs/075-frames-thumbnail-media/evidence/before.log` → exit 0；同 13 项声明、12 passed / 1 ignored benchmark / 0 failed；日志 SHA-256 `3902dd5a3032746fb99b8cb25bf6d6219b2c74306273a6e33afdaf29449cf4be`。
 - [x] audit-log preflight/before：两次 `audit-log before` 分别审计 `preflight-01.log` 与 `before.log` → `AUDITED: 13 declared tests, 1 ignored (before)`；冻结日志不被覆盖。
-- [x] 独立 commit：待记录（T001 提交仅含本 spec、runner、证据、acceptance 与 tasks 勾选）。
+- [x] 独立 commit：`6abe8d2b3caa4800a07e235d6d096f67a85bbf6f`（`test(075): 冻结帧预览缩略图 13 项合同与 before`，仅含 spec、runner、证据、acceptance 与 tasks 勾选；产品源保持基线）。
 
 ### 冻结前 runner 校准
 
@@ -28,8 +28,14 @@
 
 ## T002：归位与 after
 
-- [ ] write、verify、after、audit-log；记录父/子 SHA-256、行数、固定文件无漂移、diff/status 范围。
-- [ ] 独立 commit（同时补记 T001/T002 提交哈希）。
+- [x] write：`python3 -I -B specs/075-frames-thumbnail-media/scripts/checks.py write` → `VERIFIED: before`、`WROTE: parent and child from manifest`；只从冻结 manifest 写出父/子全文。
+- [x] verify：`python3 -I -B specs/075-frames-thumbnail-media/scripts/checks.py verify` → `VERIFIED: after`；父/子 SHA-256 分别为 `6802cafe88c703e22be96e505ef67b70445f3476cccce53d688b47ed473c487a`、`efc3d696b388ef40dbc7ae85662959fc14dd05e42c71d72a9d422ffff58eb8e2`，与 manifest 的 `expected_parent`/`expected_child` 逐字节一致；444 个固定文件无漂移；父文件 1335 行 / 52431 字节，子文件 1265 行 / 44024 字节。
+- [x] after：`python3 -I -B specs/075-frames-thumbnail-media/scripts/checks.py after specs/075-frames-thumbnail-media/evidence/after.log` → exit 0；`running 13 tests`；`12 passed; 0 failed; 1 ignored`；ignored 行名称为 `routes::frames::frame_media::thumbnail_tests::benchmark_real_frame_thumbnail_workload`；日志 SHA-256 `264ba7c5948c31151ad58b50a7d45918f0d2596e7a8d2677a49193c303b84d5f`。
+- [x] audit-log after/before：`audit-log after after.log` → `AUDITED: 13 declared tests, 1 ignored (after)`；复审计 `before.log` → `AUDITED: 13 declared tests, 1 ignored (before)`。
+- [x] git diff --check / status 范围：`git diff --check d33fe4278123d175f1ae80d818ede6adc3cf2725 -- crates/screenpipe-engine/src/routes/frames.rs crates/screenpipe-engine/src/routes/frames/frame_media.rs` → exit 0；`git status --porcelain -uall -- crates apps packages vendor` 恰为 ` M crates/screenpipe-engine/src/routes/frames.rs` 与 `?? crates/screenpipe-engine/src/routes/frames/frame_media.rs`。
+- [x] 独立 commit：`refactor(075): 帧预览与缩略图职责归位`（本 Task 唯一提交，含产品两路径、成功 after 证据与 acceptance/tasks 更新；T002 哈希由集成记录补记）。
+
+成功轮次编译含两条既有警告（`screenpipe-redact` dead_code、`pipes_api.rs:845` unused_mut），与本片无关；无 error。after 的 11 项缩略图/预览测试全名只多 `frame_media::` 前缀，2 项 `ocr_tests` 保持父路径。
 
 ## 未运行
 

@@ -9,7 +9,7 @@
 
 ## Phase 2: 原文归位与 after
 
-- [ ] T002 [US1] 执行 `checks.py write`，只从冻结 manifest 机械写出 `crates/screenpipe-engine/src/routes/frames.rs` 与新增私有 `crates/screenpipe-engine/src/routes/frames/frame_media.rs`；执行 `verify`（父/子全文逐字节、固定文件无漂移、产品 diff 仅两路径）、`after`（同 13 声明、12 passed / 1 ignored benchmark / 0 failed）、`audit-log before/after`、`git diff --check` 与 `git status -uall` 范围；全部成功后记录 acceptance、勾选本 Task 并立即独立本地 commit。
+- [x] T002 [US1] 执行 `checks.py write`，只从冻结 manifest 机械写出 `crates/screenpipe-engine/src/routes/frames.rs` 与新增私有 `crates/screenpipe-engine/src/routes/frames/frame_media.rs`；执行 `verify`（父/子全文逐字节、固定文件无漂移、产品 diff 仅两路径）、`after`（同 13 声明、12 passed / 1 ignored benchmark / 0 failed）、`audit-log before/after`、`git diff --check` 与 `git status -uall` 范围；全部成功后记录 acceptance、勾选本 Task 并立即独立本地 commit。
 
 ## Dependencies & Execution Order
 
