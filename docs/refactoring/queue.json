@@ -4377,9 +4377,10 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "fa518a9534d3fcf86b51afe838c9d7328fbf7a0a",
-        "drift": "unchanged",
+        "drift": "modified",
         "reviewed_against": "2c7597cdcc3024b960622f5594930e293a3c4bc0",
-        "reviewed_blob": "fa518a9534d3fcf86b51afe838c9d7328fbf7a0a"
+        "reviewed_blob": "fa518a9534d3fcf86b51afe838c9d7328fbf7a0a",
+        "drift_note": "blob 按 README 口径保留比较时点 e720 值；073 集成后 skills.rs 实际为 ab7f4a15909b85c1d1edf7b38223abfb567e7282（自动连接生产块与 5 项测试已迁出，父文件现 963 行），故相对该时点标 modified。reviewed_blob/reviewed_against 仍为完整调查版本。"
       },
       "investigation": {
         "status": "reviewed",
@@ -4394,11 +4395,48 @@
         "reason": "一个文件混有两个不相关 job：自动连接只依赖引擎 reconciler 与 pi/store/dev_isolation/grokbot，skills 簇只用 skill_key/frontmatter/store/注册表 helper，二者无反向依赖，模块文档只描述后者。把自动连接实现搬入 skills/auto_connect.rs、父模块保留显式 re-export，是 Locality 收益；命令名/签名、main.rs 与 grokbot.rs 调用方、TS 绑定都不变，不新增抽象，也不按行数再拆 skills store 与 registry。"
       },
       "slice": {
-        "spec": null,
-        "branch": null,
-        "worktree": null,
+        "spec": "specs/073-skills-auto-connect",
+        "branch": "feature/refactor-073-skills-auto-connect",
+        "worktree": ".claude/worktrees/feature+skills-auto-connect（集成后已移除，分支保留）",
         "dependencies": [],
-        "scope": "planned：新建 apps/screenpipe-app-tauri/src-tauri/src/skills/auto_connect.rs，移动 skills.rs:27-271 的 AI 工具自动连接簇（AI_TOOL_CHECK_INTERVAL、AI_TOOL_AUTO_CONNECT_TARGETS、AI_TOOL_AUTO_CONNECT_LOCK、ai_tool_auto_connect_opt_out_dir/ai_tool_auto_connect_opt_outs_in、set_ai_tool_auto_connect_opt_out_in/_serialized_in、set_ai_tool_auto_connect_opt_out 命令、background_ai_tools_home/background_bun_path/wait_for_background_api_key、connect_detected_ai_tools_in_background/connect_detected_ai_tools_in）与 :1026-1208 的 5 项测试及独占 import（BTreeSet、once_cell::sync::Lazy）；skills.rs 增加 pub(crate) mod auto_connect; 并显式 re-export connect_detected_ai_tools_in_background、ai_tool_auto_connect_opt_out_dir、set_ai_tool_auto_connect_opt_out_in，使 main.rs:1357 与 grokbot.rs:82/121/267/270 不变；skills.rs 保留 RESERVED_SKILL_NAMES 起的 store/registry 与 9 项测试。非目标：不改命令名/签名/TS 绑定/skills-registry.json/skill_key/frontmatter/保留名/注册表限额/GitHub URL/外部 agent skills 三命令/引擎 cli::agent/grokbot 行为；不把 store 与 registry 再拆；不保留额外兼容转发。验收前置：bun run test:tauri skills::auto_connect::tests（5 项）；bun run test:tauri skills::tests（9 项）；bun run bindings:check；rg -o 'TAURI_INVOKE\\(\"[a-z_]+\"' lib/utils/tauri.ts | sort 前后一致；rg 旧符号审计；git diff --check；git status --porcelain 只应有 skills.rs 与 skills/auto_connect.rs；原生测试可能改写 src-tauri/gen/schemas/，只还原该生成噪声。停止条件：需要改命令名/签名或绑定、需要暴露新 pub helper、命令集合或测试筛选变化、或出现非纯搬运行为 diff。"
+        "scope": "implemented：仅把 apps/screenpipe-app-tauri/src-tauri/src/skills.rs 的 AI 工具自动连接生产块（27-271 行，AI_TOOL_CHECK_INTERVAL、AI_TOOL_AUTO_CONNECT_TARGETS、AI_TOOL_AUTO_CONNECT_LOCK、opt-out 目录/读写、set_ai_tool_auto_connect_opt_out 命令、background home/bun/api-key 等待、connect_detected_ai_tools_in(_background)）与 5 项对应测试原文迁入新建私有 skills/auto_connect.rs；父模块新增 pub(crate) mod auto_connect;、pub use connect_detected_ai_tools_in_background 与 pub(crate) use {ai_tool_auto_connect_opt_out_dir, set_ai_tool_auto_connect_opt_out_in}，并去掉 BTreeSet/Lazy import。父文件保留 RESERVED_SKILL_NAMES 起的 store/registry、全部命令与 9 项测试；子文件 5 个原 pub 行、零新增顶层 pub。main.rs:1357、grokbot.rs:82/121/267/270、命令集合与 TS 绑定不变。未改阈值/白名单/锁/重试/e2e 与 dev 隔离分支、未新增 trait/抽象/配置。原 planned 验收前置（skills::tests 14→9、skills::auto_connect::tests 5、bindings:check、invoke 集合、git diff --check、git status 范围）已全部实际执行。",
+        "baseline": "8eff42d59ea516ece3050c13b1508f34141fa453",
+        "design_commit": "23049ea9bbe8aa026ec8214c6ad1a1458b6c55dc",
+        "feature_head": "b4f812fb48e0e767baed44aa324b0ccca39ebdaa",
+        "product_blobs": {
+          "apps/screenpipe-app-tauri/src-tauri/src/skills.rs": "ab7f4a15909b85c1d1edf7b38223abfb567e7282",
+          "apps/screenpipe-app-tauri/src-tauri/src/skills/auto_connect.rs": "4c351e83b921cf8e53fa3fa1b883fe50fe0c97ce"
+        },
+        "implementation": "implemented",
+        "acceptance": {
+          "status": "passed",
+          "scope": "仅073 AI 工具自动连接局部：正式 before 一轮 skills::tests 14 项；after 分两轮 skills::tests 9 项 + skills::auto_connect::tests 5 项，均 0 failed/0 ignored，名称与冻结 names 一一对应；verify 断言父/子全文与 manifest 逐字节相等、147 个固定文件无漂移；bindings:check exit 0，before/after 272 项 invoke 集合逐字节相同，git diff --check exit 0。不是 C073 整体验收，也未覆盖 skills store/registry 真实下载/导入删除、真实 agent 配置写入或 App/native。",
+          "evidence": [
+            "specs/073-skills-auto-connect/acceptance.md",
+            "specs/073-skills-auto-connect/evidence/manifest.json",
+            "specs/073-skills-auto-connect/evidence/names.json",
+            "specs/073-skills-auto-connect/evidence/before.log",
+            "specs/073-skills-auto-connect/evidence/after.log",
+            "specs/073-skills-auto-connect/evidence/bindings.log",
+            "specs/073-skills-auto-connect/evidence/tauri-invoke-before.txt",
+            "specs/073-skills-auto-connect/evidence/tauri-invoke-after.txt",
+            "docs/refactoring/073-integration-2026-11-27.md"
+          ],
+          "runner_sha256": "54ee8d7930e849f5b54a3631fea200d32cff143be92e1e122caa2a375de6fa6a",
+          "before_sha256": "912b09953950810bc502a62b1b6248d67cffc088c2a453f6fd63c100d5ce5fb0",
+          "after_sha256": "fee51b637d41a55fd1d685799cd1f61be583ef00ff9175d96366fd01a03e9f46",
+          "manifest_sha256": "e940bbce7047ce77cadf3845af9a78019f633ebfe6e08686ed25cdbe02a618c7",
+          "names_sha256": "b49eeca2814e85220b5b160acb5134823fb41394687fda3a7e0a45e1066eca0b",
+          "bindings_sha256": "53166bb8b274e40b7aaa7a03cd43447369a777541241eb3040f6dec49d4ca89f",
+          "invoke_sha256": "950a3297c27198a75274e564cf776beda0edfc802d404a7569de494e9e213d3a",
+          "fixed_files": 147,
+          "historical_attempts": "T002 首次 after 的测试 9+5、日志与审计均通过，但 runner 末行从已迁移源重推导名单导致 exit 1；修正仅改末行统计读取 names.json，以 649c97fb 独立提交，旧冻结物保留为 manifest-01/before-01/after-01，随后还原源重跑 before、重新 freeze、重写产品并重跑 after；合同名单哈希未变。",
+          "not_run": "真实 App/Tauri 运行期、真实 agent 配置写入、skills 注册表 GitHub 下载/导入删除、网络失败、Windows/Linux、性能/RSS、打包安装与完整隐私链均未运行；原生测试为 debug-dev profile，既有 rust-objcopy SIGABRT 与 warning 非本片引入。"
+        },
+        "task_commits": [
+          "23049ea9bbe8aa026ec8214c6ad1a1458b6c55dc",
+          "b4f812fb48e0e767baed44aa324b0ccca39ebdaa"
+        ]
       },
       "implementation": "not-started",
       "behavior_clues": [
@@ -4426,11 +4464,11 @@
         "commit": null
       },
       "risks": [
-        "未运行 Cargo/Tauri/绑定生成/真实 agent 配置写入；命令收集机制只通过 tauri-helper 依赖源码与既有嵌套模块先例核对，bindings:check 与两簇测试筛选必须由实施者实跑；14 项测试为静态计数，acceptance 仍 not-run。",
-        "搬移可能漏 import、改变测试模块路径或触碰 src-tauri/gen/schemas/ 生成噪声；skills::tests 与 skills::auto_connect::tests 必须分别计数。",
-        "本批未建 spec/branch/worktree，implementation 仍 not-started；切片尚未实施，不能宣称已拆或已验收。"
+        "skills store/registry 的真实 GitHub 下载、真实注册表、导入/删除与真实 agent 配置写入未运行；14 项测试只覆盖自动连接纯函数与临时目录/fake home。",
+        "runner 在 T002 首轮 after 出现过末行统计崩溃，已修正并保留旧冻结物；合同名单未变，日志链须按 acceptance 的勘误说明读取。",
+        "C073 顶层未提升；App/native、Windows/Linux、性能/RSS、打包安装与完整隐私链仍 not-run。"
       ],
-      "next": "接手 Agent 从最新 Master-2 建独立 worktree，按 slice.scope 实施并写 spec/验收；若出现非纯搬运 diff、需要改公开面或命令集合变化，退回 keep。"
+      "next": "073 局部已由 12e710cecf0686b018c46f16eedd20bbee9ddb71 集成，worktree 已移除、分支保留。C073 顶层仍 not-started/not-run/not-integrated；decision 明确不再拆 skills store/registry，剩余完整候选验收需另行决定取材与运行范围，本局部不覆盖真实 agent 配置写入或 App/native。"
     },
     {
       "id": "C074",
