@@ -11081,27 +11081,72 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "1269fe3c3171a694bffcbddd7f681fc7c5e57b92",
-        "drift": "unchanged"
+        "drift": "modified",
+        "drift_note": "blob 按 README 口径保留比较时点 e720 值；075 集成后 frames.rs 实际为 1bc46a2473bc5b436f76596f92f1b7ee98b31382（预览/缩略图/媒体簇与 11 项测试已迁出，父文件现 1335 行 / 52431 字节），故相对该时点标 modified。本片只复核该簇，完整候选其余 handler/OCR 职责仍 pending。"
       },
       "investigation": {
         "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "responsibilities": "文件混合访问控制 helper、预览采样/媒体 Range、缩略图 LRU 缓存与生成、get_frame_data/其他帧 handler、extract_hq_frame 再导出与 ocr_tests。本片只深查 106-921 行预览/缩略图/媒体簇：其内部固定缓存上限/TTL/LRU/统计、采样去重、Range 解析、尺寸/质量/不放大、ETag/响应头，与其余 handler 不共享私有 helper；get_frame_data/其他 handler 与 OCR 的完整 caller/测试/结构收益尚未调查。",
+        "interface_callers_tests": "本片接口：get_frame_preview_samples/get_frame_preview_media/get_frame_thumbnail（pub，server.rs 注册 3 条路由）、FrameThumbnailCache（pub，server.rs/AppState）、FrameThumbnailQuery/FrameDataQuery/FramePreviewSamplesQuery/FramePreviewSample/FramePreviewSamplesResponse/FramePreviewSource（pub）。FrameDataQuery 与 default_frame_fallback 随簇迁入子模块，父 get_frame_data 继续使用；父 helper history_forbidden/require_frame_history_access/require_image_release 反向供子模块使用。routes::frames 过滤集合 13 项声明 = 迁移 thumbnail_tests 11（含 1 ignored benchmark）+ 父 ocr_tests 2。",
+        "evidence": [
+          "specs/075-frames-thumbnail-media/evidence/investigation.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "refactor",
+        "reason": "本片只对预览/缩略图/媒体簇作出局部 refactor 决定：连续 816 行生产代码、3 个 handler、1 个缓存类型与 11 项测试构成深 Module；迁入私有 routes/frames/frame_media.rs 是 Locality 收益。只做原文移动（唯一内联调整是两处 serde 祖父路径），父 handler/OCR/权限 helper 不动，公共路径由父模块 pub use 保持，不新增顶层 pub、依赖或 caller；局部决定不关闭 C174 完整候选。"
       },
       "slice": {
-        "spec": null,
-        "branch": null,
-        "worktree": null,
-        "dependencies": []
+        "spec": "specs/075-frames-thumbnail-media",
+        "branch": "feature/refactor-075-frames-thumbnail-media",
+        "worktree": ".claude/worktrees/feature+frames-thumbnail-media（集成后已移除，分支保留）",
+        "dependencies": [],
+        "scope": "implemented：仅把 crates/screenpipe-engine/src/routes/frames.rs 的预览/缩略图/媒体簇（106-921 行，816 行）与 thumbnail_tests 11 项（10 普通 + 1 ignored benchmark）原文迁入新建私有 routes/frames/frame_media.rs；父文件新增 mod frame_media; 与 10 项 pub use，import 收窄，保留 get_frame_data/权限 helper/其他 handler/extract_hq_frame/ocr_tests。唯一内联调整是 FramePreviewSamplesQuery 两处 serde 路径改为 super::super::time；公共路径与行为不变，依赖/caller/TS 绑定未改。",
+        "baseline": "d33fe4278123d175f1ae80d818ede6adc3cf2725",
+        "design_commit": "6abe8d2b3caa4800a07e235d6d096f67a85bbf6f",
+        "feature_head": "2fc9ce2129b1b8902da26ccae685297d153e78db",
+        "product_blobs": {
+          "crates/screenpipe-engine/src/routes/frames.rs": "1bc46a2473bc5b436f76596f92f1b7ee98b31382",
+          "crates/screenpipe-engine/src/routes/frames/frame_media.rs": "610907a113b8520c52beb023f3b906ef80baf6a9"
+        },
+        "implementation": "implemented",
+        "acceptance": {
+          "status": "passed",
+          "scope": "仅075帧预览/缩略图/媒体局部：正式 before 与 after 各一轮 routes::frames，13 项声明（父 ocr_tests 2 + 迁移 thumbnail_tests 11），两轮均 12 passed / 1 ignored / 0 failed；ignored 仅 benchmark_real_frame_thumbnail_workload；verify 断言父/子全文与 manifest 逐字节相等、444 个固定文件无漂移；git diff --check 两产品路径 exit 0，status -uall 仅两路径。不是 C174 整体验收，未覆盖真实 /frames/* HTTP、/openapi.json router 构造、真实采集/权限/数据库/benchmark 或 App/native。",
+          "evidence": [
+            "specs/075-frames-thumbnail-media/acceptance.md",
+            "specs/075-frames-thumbnail-media/evidence/manifest.json",
+            "specs/075-frames-thumbnail-media/evidence/names.json",
+            "specs/075-frames-thumbnail-media/evidence/preflight-01.log",
+            "specs/075-frames-thumbnail-media/evidence/before.log",
+            "specs/075-frames-thumbnail-media/evidence/after.log",
+            "specs/075-frames-thumbnail-media/evidence/superseded-01/",
+            "docs/refactoring/075-integration-2026-11-27.md"
+          ],
+          "runner_sha256": "d50a0f92e290905075413eb9db7cb28cb1a2e69514f85fb8a79cfbcae0028afd",
+          "before_sha256": "3902dd5a3032746fb99b8cb25bf6d6219b2c74306273a6e33afdaf29449cf4be",
+          "after_sha256": "264ba7c5948c31151ad58b50a7d45918f0d2596e7a8d2677a49193c303b84d5f",
+          "manifest_sha256": "72ecc076ab27ed8bfbe239be4d6e8f2df91edbf5fa11aea48892455de106b10a",
+          "names_sha256": "a21c0af0d5d446bb72f45de4d356da859f2287cf177a6846364d6156f44b6c0c",
+          "fixed_files": 444,
+          "historical_attempts": "冻结前首轮 preflight 的 ignored 行格式断言写成 `... ignored`，实际 libtest 输出为 `... ignored, manual real-data benchmark`；测试已 12 passed / 1 ignored / 0 failed，但 runner check_output 失败，未冻结合同物。修正 runner 的 ignored 原因格式并同步 self-check 伪输出后，self-check/preflight 通过；失败首轮日志保留在 evidence/superseded-01/preflight-01.log，冻结使用成功轮次 evidence/preflight-01.log，合同名单未变。",
+          "not_run": "真实 engine/App、真实 /frames/* HTTP、/openapi.json router 构造、真实采集/权限/显示/数据库、真实 thumbnail benchmark、Windows/Linux、性能/RSS、打包安装与完整隐私链未运行；ignored benchmark 只迁移定义未执行。"
+        },
+        "task_commits": [
+          "6abe8d2b3caa4800a07e235d6d096f67a85bbf6f",
+          "2fc9ce2129b1b8902da26ccae685297d153e78db"
+        ]
       },
       "implementation": "not-started",
-      "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "behavior_clues": [
+        "C174-B1：frames.rs 混合访问控制 helper、预览采样/媒体 Range、缩略图 LRU 缓存与生成、get_frame_data/其他帧 handler、extract_hq_frame 再导出与 ocr_tests；本片只迁 106-921 行预览/缩略图/媒体簇。",
+        "C174-B2：生产簇 816 行、测试 thumbnail_tests 409 行；routes::frames 过滤集合 13 项声明 = 11 项迁移（含 1 ignored benchmark）+ 父 ocr_tests 2，libtest 按全名排序。",
+        "C174-B3：FrameDataQuery 位于簇内但被父 get_frame_data 使用，且与 FrameThumbnailQuery 共用 default_frame_fallback；随簇迁入子模块并由父模块 pub use，避免重复默认函数。",
+        "C174-B4：FramePreviewSamplesQuery 两处 serde 路径原为 super::time，子模块中必须改为 super::super::time（routes::time 为祖父模块）；这是唯一正文内联调整。",
+        "C174-B5：thumbnail_tests 的 use super::* 迁入子模块后只解析簇内私有 helper/类型；父 ocr_tests 2 项留在原文件；全仓外部引用只有 server.rs 的 3 个 handler 与 FrameThumbnailCache。",
+        "C174-B6：libtest ignored 行实际格式为 `... ignored, <reason>`；runner 必须允许恰 1 项且名称为 benchmark_real_frame_thumbnail_workload，不能把 ignored 当 ok 或忽略。"
+      ],
+      "invariants": "缩略图缓存上限/字节/TTL/LRU/统计与 single-flight 锁语义不变；预览采样顺序/去重/域名归一化与上限不变；Range 解析与 206/416、ETag、Content-Type/Length/Range/Cache-Control 响应头不变；缩略图尺寸/质量/不放大/编码不变；serde 字段、默认值与公共路径不变；父 get_frame_data/权限 helper/其他 handler/OCR 与 caller 不变；本片零新增顶层 pub、依赖、feature 或 TS 绑定。",
       "acceptance": {
         "status": "not-run",
         "evidence": []
@@ -11112,9 +11157,12 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "真实 engine/App、真实 /frames/* HTTP、/openapi.json router 构造、真实采集/权限/显示/数据库与 Windows/Linux 未运行；ignored benchmark 只迁移定义未执行。",
+        "冻结前曾因 libtest ignored 行含原因而校准 runner；失败首轮日志保留在 superseded-01，日志链须按 075 记录读取。",
+        "C174 顶层未提升；frames.rs 剩余 get_frame_data/其他 handler 与 OCR 职责仍未调查。",
+        "缩略图缓存与测试当前同处 frame_media.rs；若后续迁测试或缓存实现，需重新评估父子模块访问假设。"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "075 局部已由 de02608d6577d8fe3037408f1d4bf54dee2a7c90 集成，worktree 已移除、分支保留。C174 顶层仍 not-started/not-run/not-integrated；剩余 get_frame_data/其他帧 handler 与 OCR 职责需另行决定取材，真实 /frames HTTP、router/OpenAPI 与 App/native 未覆盖，本局部不关闭完整候选。"
     },
     {
       "id": "C175",
