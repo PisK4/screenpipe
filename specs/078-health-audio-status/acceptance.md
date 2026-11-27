@@ -29,7 +29,14 @@
 
 ## T002：归位与 after
 
-待执行。
+- [x] write：`python3 -I -B specs/078-health-audio-status/scripts/checks.py write` → `VERIFIED: before`、`WROTE: parent and child from manifest`；只从冻结 manifest 写出父/子全文。
+- [x] verify：`python3 -I -B specs/078-health-audio-status/scripts/checks.py verify` → `VERIFIED: after`；父/子 SHA-256 分别为 `73ec3a0c0b6c8f0cd32248d451e8d464494d0c61dff23ee7f7f165d51f7e2e50`、`525ebb4ad8cb314b92ea2f4896ba1a6b47cf65435ef5580250231ed8e8af125a`，blob 为 `de162d11a8a8ac84d32e897d9f2a2af8e25a65c0`、`20079046965e0b07729dffbabb414422bdab4c93`，与 manifest 的 `expected_parent`/`expected_child` 逐字节一致；492 个固定文件无漂移；父文件 2643 行，子文件 319 行。
+- [x] after：`python3 -I -B specs/078-health-audio-status/scripts/checks.py after specs/078-health-audio-status/evidence/after.log` → exit 0；cargo 重新编译 `screenpipe-engine`（51.94s）；`running 59 tests`；`59 passed; 0 failed; 0 ignored`；59 项全名与 before 完全相同；日志 SHA-256 `6a538c88061ab6908e041e42993f6f04a704c40301b55f3f69e3e7270b290533`。
+- [x] audit-log after/before：`audit-log after.log` → `AUDITED: 59 declared tests, 0 ignored`；复审计 `before.log` → `AUDITED: 59 declared tests, 0 ignored`。
+- [x] git diff --check / status 范围：`git diff --check 018edec75… -- crates/screenpipe-engine/src/routes/health.rs crates/screenpipe-engine/src/routes/health/audio_status.rs` → exit 0；`git status --porcelain -uall -- crates apps packages vendor` 恰为 ` M crates/screenpipe-engine/src/routes/health.rs` 与 `?? crates/screenpipe-engine/src/routes/health/audio_status.rs`。
+- [x] 独立 commit：本 Task 唯一提交，含产品两路径、成功 after 证据与 acceptance/tasks 更新；T002 哈希由集成记录补记。
+
+成功轮次编译警告与 preflight 相同（`model_labels` 未用、`BoundsResponse`/`ElementState` 未用、一个可变绑定等既有项），无新增警告、无 error。after 的 59 项测试仍全部属于 `routes::health::tests` 与 `routes::health::vision::*`，父文件保留测试模块。
 
 ## 未运行
 
