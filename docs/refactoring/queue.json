@@ -2197,9 +2197,10 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "0c35cfb37d2ddfbee1e1a922678d334d3c35009b",
-        "drift": "unchanged",
+        "drift": "modified",
         "reviewed_blob": "0c35cfb37d2ddfbee1e1a922678d334d3c35009b",
-        "reviewed_against": "f17ff46fb8d52560a237da901e0fe648f969b39d"
+        "reviewed_against": "f17ff46fb8d52560a237da901e0fe648f969b39d",
+        "drift_note": "blob 按 README 口径保留比较时点 e720 值；054 集成后 chat-utils.ts 实际为 50d9f8ec45dec6683b6b694138fd0ff1db6f63e6（提及段已迁出），故相对该时点标 modified。reviewed_blob/reviewed_against 仍为完整调查版本，可用 git rev-parse f17ff46f:… 复算。"
       },
       "investigation": {
         "status": "reviewed",
@@ -2211,14 +2212,53 @@
       },
       "decision": {
         "status": "refactor",
-        "reason": "一个文件混有四个不相关 job；提及子系统自包含、有明确外部 Interface 与 55 项测试声明。按 job 迁到 lib/chat/mentions.ts，chat-utils.ts 显式 re-export 全部旧公开名，caller 字节不变；收益是 Locality，不是新增抽象或缩小 Interface。"
+        "reason": "一个文件混有四个不相关 job；提及子系统自包含、有明确外部 Interface 与 55 项测试声明。按 job 迁到 lib/chat/mentions.ts，chat-utils.ts 显式 re-export 全部旧公开名，caller 字节不变；收益是 Locality，不是新增抽象或缩小 Interface。该切片的提及子系统部分已于054实际交付（`d7fe5f446`），局部事实见 slice。"
       },
       "slice": {
-        "spec": null,
-        "branch": null,
-        "worktree": null,
+        "spec": "specs/054-chat-mentions",
+        "branch": "feature/refactor-054-chat-mentions",
+        "worktree": ".claude/worktrees/feature+chat-mentions",
         "dependencies": [],
-        "scope": "planned：仅移动 chat-utils.ts:400-1256 的提及子系统及其专属 import（msg、englishUiMessage、UiMessage、BUILTIN_COMPOSER_COMMANDS、ComposerCommandId）到 apps/screenpipe-app-tauri/lib/chat/mentions.ts；chat-utils.ts 保留 prefill/注入过滤/shortcut，并以显式 export/export type 固定全部旧提及导出，不用 export *。非目标：不改行为/token/顺序/i18n/调用方/测试位置，不新增抽象或配置，不动 Rust/Tauri/依赖。验收前置：bun run typecheck；bun x vitest run --config vitest.config.ts lib/chat-utils.test.ts lib/__tests__/chat-utils.test.ts lib/__tests__/chat-utils-title-filter.test.ts components/__tests__/global-chat-mentions.test.ts；rg 旧导出/caller 审计；git diff --check；gt.config.json 已覆盖 lib/** 且无受跟踪 localization 产物。"
+        "baseline": "d6fde452d23f91460fd79c8cc72d38beabcc1ec1",
+        "design_commit": "2500cbdaa02dcf5f28e08ad881a7dd940e7889b4",
+        "feature_head": "f610f70571f6648776cdc9c3aa89b4dbf5072884",
+        "product_blobs": {
+          "apps/screenpipe-app-tauri/lib/chat-utils.ts": "50d9f8ec45dec6683b6b694138fd0ff1db6f63e6",
+          "apps/screenpipe-app-tauri/lib/chat/mentions.ts": "c49d2b8d7361c84faa4a9b24fd27910721199052"
+        },
+        "scope": "仅把 chat-utils.ts:400-1256 的 @MENTION SYSTEM 段（858 行）原文迁入新建 apps/screenpipe-app-tauri/lib/chat/mentions.ts；父文件保留注入过滤、prefill 投递与 formatShortcutDisplay，并以逐名显式 export（16 值）/export type（9 类型）重导出全部 25 项旧提及导出，不用 export *；msg/englishUiMessage/UiMessage/BUILTIN_COMPOSER_COMMANDS/ComposerCommandId 随迁，emit/listen/getCurrentWindow/commands/useChatStore 留父文件。43 个 caller、4 个测试文件、解析/排序/文案/i18n 与既有 export type { ComposerCommandId } 行不变；不新增 pub/trait/wrapper/依赖。",
+        "implementation": "implemented",
+        "acceptance": {
+          "status": "passed",
+          "scope": "仅054提及子系统局部：同一 runner 的 baseline 与正式 before/after 各为独立单轮，4 个既有测试文件同名 80 项全名与顺序一致且全部通过（21/6/13/40），0 failed/0 pending，两轮 tsc --noEmit exit 0；verify 断言父/子全文与冻结 manifest 逐字相等、25 项导出面相等、无 export *、1311 个固定文件无漂移、产品 diff 仅两路径。不是 C041 整体验收，也未覆盖 chat-utils.ts 其余三组职责。调查中的 55 项为 it/test 静态声明计数，实际展开为 80 项断言，以 vitest 报告为准。",
+          "evidence": [
+            "specs/054-chat-mentions/acceptance.md",
+            "specs/054-chat-mentions/evidence/manifest.json",
+            "specs/054-chat-mentions/evidence/baseline.log",
+            "specs/054-chat-mentions/evidence/before.log",
+            "specs/054-chat-mentions/evidence/after.log",
+            "docs/refactoring/054-integration-2026-11-27.md"
+          ],
+          "baseline_sha256": "d3cc984873bd27bce3453f9fee3b916c9794eab8fb9c3c1e066d22f40e76ff10",
+          "before_sha256": "a22e3bb600e51a2994f0613294439f71aabbdc3436b245c97277a6cc108b9cf4",
+          "after_sha256": "a80cceca7d507dd52f075b7ce5afc71af816ad84db4c4260811defa53367390a",
+          "manifest_sha256": "33536a99bfb6db41991fbda3e6d8db4854ea20eeb5606710b966b3b7231ace15",
+          "runner_sha256": "b7b47a70b73ba612d683878e05bf18b18bf4cf373e331cfbe327432f00f2b581",
+          "fixed_files": 1311,
+          "historical_attempts": "冻结前两次 runner 缺陷均由本片造成且都在 freeze 之前：①首版 strip_head_imports 只删两行 import、遗留一个空行；②首版日志只写每文件计数、没有 80 项全名，审计无法发现用例改名。修正后重跑 baseline，首版日志当时未提交、已删除；冻结后未改 runner/manifest/测试/固定文件。",
+          "not_run": "App/native、E2E、真实聊天会话与真实模型调用、Windows/Linux、真实用户数据/凭据/PII 链与性能均未运行；tsc 的 exclude 含 **/__tests__/** 与 *.test.*，测试文件类型正确性由 vitest esbuild 转译承担；i18n:prepare 与本地化产物未运行；未测量重导出的打包/启动开销。"
+        },
+        "task_commits": [
+          "2500cbdaa02dcf5f28e08ad881a7dd940e7889b4",
+          "f610f70571f6648776cdc9c3aa89b4dbf5072884"
+        ],
+        "integration": {
+          "status": "integrated",
+          "commit": "d7fe5f446a0039d4f93d9ff74437f3a77fdbe86a",
+          "source_head": "f610f70571f6648776cdc9c3aa89b4dbf5072884",
+          "tree": "61c6cf483aeaab16193ea86ac9ad8c8091a9f37e",
+          "evidence": "docs/refactoring/054-integration-2026-11-27.md"
+        }
       },
       "implementation": "not-started",
       "behavior_clues": [
@@ -2238,11 +2278,12 @@
         "commit": null
       },
       "risks": [
-        "机械搬移可能漏私有 helper 或类型导出；typecheck 与 55 项 Vitest 本轮未运行。",
-        "i18n 源文件元数据会变化；已静态核对 gt.config.json 覆盖 lib/**，但未运行 i18n:prepare。",
-        "本批未建 spec/branch/worktree，implementation 仍 not-started，不能宣称切片已实施。"
+        "机械搬移已由冻结全文比对与 typecheck 覆盖，但 i18n 源文件元数据随迁移变化，i18n:prepare 未运行。",
+        "tsc 不检查 4 个测试文件（exclude 含 __tests__ 与 *.test.*）；测试文件的类型正确性依赖 vitest 转译。",
+        "父文件改为重导出后多一层模块间接；未测量打包体积或启动路径开销，收益是 Locality 而非 Interface 缩小。",
+        "054 只交付 C041 提及子系统；chat-utils.ts 其余三组职责、完整候选与 039 整轮均未关闭。"
       ],
-      "next": "接手 Agent 从最新 Master-2 建独立 worktree，按 slice.scope 实施并写 spec/验收；若出现反向依赖、循环或 i18n 硬编码旧路径则退回 keep。"
+      "next": "054 提及子系统局部已验收并集成（`d7fe5f446`），见 slice 与 054 集成记录；不重做该片。继续按 queue 推进其余 planned slice（C071 server boundary、C073 skills auto_connect、C136 retention、C137 meeting_transcripts、C191 watchdog）或调查 pending；C041 完整候选保持顶层 not-started/not-run/not-integrated。"
     },
     {
       "id": "C042",
@@ -8260,7 +8301,9 @@
           "spec": "specs/052-db-element-write",
           "branch": "feature/refactor-052-db-element-write",
           "worktree": ".claude/worktrees/feature+db-element-write",
-          "dependencies": ["051-db-timeline-read：同一C135数据库owner的时间线读取局部已先集成；本片仅处理元素写入，不重复迁移"],
+          "dependencies": [
+            "051-db-timeline-read：同一C135数据库owner的时间线读取局部已先集成；本片仅处理元素写入，不重复迁移"
+          ],
           "baseline": "ee38bf9b9c276eed0a284810be0cef4d41bcaa30",
           "design_commit": "54721e5580b8b1442d3b72c27b750adb8ff0c95e",
           "feature_head": "945d30378bc0c2ab9dcdfd128c136515569f5d50",
