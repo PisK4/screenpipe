@@ -36,7 +36,14 @@
 
 ## T002：归位与 after
 
-- [ ] write / verify / after / audit / diff / status / 独立 commit：待执行。
+- [x] write：`python3 -I -B specs/076-ui-recorder-scroll-burst/scripts/checks.py write` → `VERIFIED: before`、`WROTE: parent and child from manifest`；只从冻结 manifest 写出父/子全文。
+- [x] verify：`python3 -I -B specs/076-ui-recorder-scroll-burst/scripts/checks.py verify` → `VERIFIED: after`；父/子 SHA-256 分别为 `1d78b8b3f9e3ab0f924fb0ed20f65175fcae0ea5204569e344aea3fe4c3af08b`、`8f19eade4ed29cb6e8444751f9bfdf111a0aa8bf2cf1f42eea175da03d133586`，与 manifest 的 `expected_parent`/`expected_child` 逐字节一致；460 个固定文件无漂移；父文件 2404 行，子文件 496 行。
+- [x] after：`python3 -I -B specs/076-ui-recorder-scroll-burst/scripts/checks.py after specs/076-ui-recorder-scroll-burst/evidence/after.log` → exit 0；`running 65 tests`；`65 passed; 0 failed; 0 ignored`；13 项迁移测试全名多 `scroll_burst::` 前缀；日志 SHA-256 `b3114002392f80de31685df4e1c34066059369d74044b5f4b99b017e37b5659d`。
+- [x] audit-log after/before：`audit-log after after.log` → `AUDITED: 65 declared tests, 0 ignored (after)`；复审计 `before.log` → `AUDITED: 65 declared tests, 0 ignored (before)`。
+- [x] git diff --check / status 范围：`git diff --check 0dd243dc67a9151651997874afb87bfb064ea37b -- crates/screenpipe-engine/src/ui_recorder.rs crates/screenpipe-engine/src/ui_recorder/scroll_burst.rs` → exit 0；`git status --porcelain -uall -- crates apps packages vendor` 恰为 ` M crates/screenpipe-engine/src/ui_recorder.rs` 与 `?? crates/screenpipe-engine/src/ui_recorder/scroll_burst.rs`。
+- [x] 独立 commit：本 Task 唯一提交，含产品两路径、成功 after 证据与 acceptance/tasks 更新；T002 哈希由集成记录补记。
+
+成功轮次编译仅含既有警告（`screenpipe-core` 未使用导入、`cpal` build script、`screenpipe-redact` dead_code、`pipes_api.rs:845` unused_mut、`block` future-compat），与本片无关；无 error，无新的 `VecDeque` 未使用警告。after 的 13 项迁移测试全名多 `scroll_burst::`，其余 52 项父测试保持原路径。
 
 ## 未运行
 
