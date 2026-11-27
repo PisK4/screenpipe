@@ -10442,14 +10442,14 @@
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "e3418cce3b5a6a42c8fc0f814b272103c083de5f",
         "drift": "modified",
-        "drift_note": "R10 原 blob 按 README 口径保留比较时点 e720 值；114 集成后 connections_api.rs 实际为 afc6edad51fa9518fad3f102c0934b1672291864（5759 行），新增私有 connections_api/instances.rs 02f1237fc024db01862d3c283ffd97d12aa61a25（129 行）；115 集成后父为 950531f878386d3640385b3b20b918f3ea17fa0a（5679 行），新增私有 connections_api/ics_calendar.rs 59c940a0adddb4aecea8c8e4f520d5cf7de8b355（90 行）。R10 其余 generic connection CRUD、WhatsApp、native/Google Calendar、IMAP、OAuth callback、credential proxy、browser 系列、Bee pairing 与 tests 仍 pending，真实 connections HTTP 与 engine 运行时未运行。",
-        "reviewed_blob": "950531f878386d3640385b3b20b918f3ea17fa0a",
-        "reviewed_against": "f5c0ddec9d421c4dc010560fb5bfa17eb48aeaaa"
+        "drift_note": "R10 原 blob 按 README 口径保留比较时点 e720 值；114 集成后 connections_api.rs 实际为 afc6edad51fa9518fad3f102c0934b1672291864（5759 行），新增私有 connections_api/instances.rs 02f1237fc024db01862d3c283ffd97d12aa61a25（129 行）；115 集成后父为 950531f878386d3640385b3b20b918f3ea17fa0a（5679 行），新增私有 connections_api/ics_calendar.rs 59c940a0adddb4aecea8c8e4f520d5cf7de8b355（90 行）。R10 其余 generic connection CRUD、WhatsApp、native/Google Calendar、IMAP、OAuth callback、credential proxy、browser 系列、Bee pairing 与 tests 仍 pending，真实 connections HTTP 与 engine 运行时未运行。 116 集成后父为 bd3fcdf94abc8de7f408fb2c82c0555009b87757（5579 行），新增私有 connections_api/imap.rs 7ef1face0a2d9dabfe925c6964231f35abf185a2（110 行）；OAuth callback、credential proxy、browser 系列、Bee pairing 与 tests 仍 pending。",
+        "reviewed_blob": "bd3fcdf94abc8de7f408fb2c82c0555009b87757",
+        "reviewed_against": "36a9fc410e1de614fdfeab2f68e1e4e9d0d9608e"
       },
       "investigation": {
         "status": "reviewed",
-        "responsibilities": "待当前源码与状态 owner 核对 114 已定位 Multi-instance 路由块（623–746，124 行，list_instances/connect_instance/disconnect_instance_route）为单一职责并迁入私有 connections_api/instances.rs；父 5880→5759 行，子 129 行。R10 其余通用连接 CRUD、代理、浏览器、日历、OAuth callback、WhatsApp 与 tests 仍待完整调查。 115 已把 ICS 日历路由（订阅设置读取、feed 摘要投影与按时间窗抓取事件，859–943，85 行）迁入私有 connections_api/ics_calendar.rs；父 5759→5679 行，子 90 行。",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核 114 定点核对三个 handler 在父 router 的两条注册（/:id/instances 与 /:id/instances/:instance）以及 ConnectionsState/ConnectRequest/oauth_store 经 use super::* 的可见性，冻结 1555 固定/1583 保护文件；迁移前后 connections_api:: 四个测试模块 99 项全名不变且全部通过。完整候选仍未核完。 115 定点核对两个 handler 在父 router 的 /ics-calendar/status 与 /ics-calendar/events 注册、ics_feed_summaries 的 tests-only 调用，以及 CalendarEventsQuery/ConnectionsState/build_default_client 经 use super::* 的可见性，冻结 1556 固定/1596 保护文件；迁移前后 connections_api:: 99 项全名不变且全部通过。完整候选仍未核完。",
+        "responsibilities": "待当前源码与状态 owner 核对 114 已定位 Multi-instance 路由块（623–746，124 行，list_instances/connect_instance/disconnect_instance_route）为单一职责并迁入私有 connections_api/instances.rs；父 5880→5759 行，子 129 行。R10 其余通用连接 CRUD、代理、浏览器、日历、OAuth callback、WhatsApp 与 tests 仍待完整调查。 115 已把 ICS 日历路由（订阅设置读取、feed 摘要投影与按时间窗抓取事件，859–943，85 行）迁入私有 connections_api/ics_calendar.rs；父 5759→5679 行，子 90 行。 116 已把 IMAP 收件箱路由（凭据读取/未连接错误、消息列表、单封取件与邮箱夹列表，1438–1542，105 行）迁入私有 connections_api/imap.rs；父 5679→5579 行，子 110 行。",
+        "interface_callers_tests": "待调查；blob 相同不替代职责复核 114 定点核对三个 handler 在父 router 的两条注册（/:id/instances 与 /:id/instances/:instance）以及 ConnectionsState/ConnectRequest/oauth_store 经 use super::* 的可见性，冻结 1555 固定/1583 保护文件；迁移前后 connections_api:: 四个测试模块 99 项全名不变且全部通过。完整候选仍未核完。 115 定点核对两个 handler 在父 router 的 /ics-calendar/status 与 /ics-calendar/events 注册、ics_feed_summaries 的 tests-only 调用，以及 CalendarEventsQuery/ConnectionsState/build_default_client 经 use super::* 的可见性，冻结 1556 固定/1596 保护文件；迁移前后 connections_api:: 99 项全名不变且全部通过。完整候选仍未核完。 116 定点核对三个 handler 在父 router 的 /imap/* 三条注册、tests 对 ImapMessagesQuery 类型与 query 字段的直接引用，以及 ConnectionsState/Map/Path 经 use super::* 的可见性，冻结 1557 固定/1609 保护文件；迁移前后 connections_api:: 99 项全名不变且全部通过。完整候选仍未核完。",
         "evidence": [
           "specs/114-connections-instances/spec.md",
           "specs/114-connections-instances/plan.md",
@@ -10463,7 +10463,12 @@
           "specs/115-ics-calendar/plan.md",
           "specs/115-ics-calendar/evidence/acceptance.md",
           "specs/115-ics-calendar/evidence/investigation.md",
-          "docs/refactoring/115-integration-2026-11-27.md"
+          "docs/refactoring/115-integration-2026-11-27.md",
+          "specs/116-imap-inbox/spec.md",
+          "specs/116-imap-inbox/plan.md",
+          "specs/116-imap-inbox/evidence/acceptance.md",
+          "specs/116-imap-inbox/evidence/investigation.md",
+          "docs/refactoring/116-integration-2026-11-28.md"
         ]
       },
       "decision": {
@@ -10526,14 +10531,17 @@
         "R10-B3：connections_api 的测试分布在四个 #[cfg(test)] mod（tests 86、calendar_error_response_tests 6、gcal_merge_tests 4、mcp_oauth_connector_tests 3）；测试 filter 必须用 connections_api:: 才覆盖全部 99 项，只写 connections_api::tests 会漏 13 项。",
         "R10-B4：99 项中 8 项使用 wiremock/本地 ICS feed 的 loopback mock；隔离环境需放行本地 bind/inbound 与 localhost:* outbound，外网仍应拒绝，测试为合成内容。",
         "R10-B5：ics_calendar_status 只把订阅投影为 feed 的 name/enabled，绝不返回 URL；ics_calendar_events 默认 hours_back=0、hours_ahead=8，只有显式 query 才放大时间窗，两者都是响应合同。",
-        "R10-B6：ics_feed_summaries 只被 status 与 tests 使用；迁出后父级用 #[cfg(test)] use 保持测试可见，避免生产构建出现 unused import，随后续拆分之门。"
+        "R10-B6：ics_feed_summaries 只被 status 与 tests 使用；迁出后父级用 #[cfg(test)] use 保持测试可见，避免生产构建出现 unused import，随后续拆分之门。",
+        "R10-B7：IMAP 端点必须在服务端完成协议工作，应用密码不得离开进程；未连接统一返回 401 + reason=auth_required + connected=false，列表 limit 默认 20 并 clamp 到 1–100，错误前缀为 {e:#}。",
+        "R10-B8：tests 直接引用 ImapMessagesQuery 类型并读取其 query 字段；迁移后结构体与字段必须是 pub(super)，并为 tests 在父级补 #[cfg(test)] use，否则 E0425/E0616；pub(super) handler 签名也不得保留私有查询类型。"
       ],
       "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
       "acceptance": {
         "status": "not-run",
         "evidence": [
           "114 仅记录命名实例路由局部 99 项 before/after 证据；R10 整候选仍未验收。",
-          "115 仅记录 ICS 日历路由局部 99 项 before/after 证据；R10 整候选仍未验收。"
+          "115 仅记录 ICS 日历路由局部 99 项 before/after 证据；R10 整候选仍未验收。",
+          "116 仅记录 IMAP 收件箱路由局部 99 项 before/after 证据；R10 整候选仍未验收。"
         ]
       },
       "task_commits": [],
@@ -10542,10 +10550,10 @@
         "commit": null
       },
       "risks": [
-        "R10 已 reviewed+refactor 但只交付 114 与 115 两个局部；其余约 5590 行（generic connection CRUD、WhatsApp、native/Google Calendar、IMAP、OAuth callback、credential proxy、browser 系列、Bee pairing 与 tests）未调查，顶层验收与集成仍 not-run/not-integrated。",
-        "114/115 的 loopback mock 测试为合成内容；真实 /connections（含 ICS）HTTP、OAuth/连接管理器/SecretStore、App/native 与多平台未运行，局部 passed 不代表候选整体交付。"
+        "R10 已 reviewed+refactor 但只交付 114、115、116 三个局部；其余约 5470 行（generic connection CRUD、WhatsApp、native/Google Calendar、OAuth callback、credential proxy、browser 系列、Bee pairing 与 tests）未调查，顶层验收与集成仍 not-run/not-integrated。",
+        "114–116 的 loopback mock 测试为合成内容；真实 /connections（含 ICS 与 IMAP）HTTP、OAuth/连接管理器/SecretStore、App/native 与多平台未运行，局部 passed 不代表候选整体交付。"
       ],
-      "next": "R10 维持 reviewed+refactor，已交付 114 命名实例路由与 115 ICS 日历路由两个局部；connections_api.rs 余下约 5590 行 generic connection CRUD、WhatsApp、native/Google Calendar、IMAP、OAuth callback、credential proxy、browser 系列、Bee pairing 与 tests 待调查。顶层 implementation/acceptance/integration 不提升，不关闭 R10 或 039。",
+      "next": "R10 维持 reviewed+refactor，已交付 114 命名实例、115 ICS 日历与 116 IMAP 收件箱三个局部；connections_api.rs 余下约 5470 行 generic connection CRUD、WhatsApp、native/Google Calendar、OAuth callback、credential proxy、browser 系列、Bee pairing 与 tests 待调查。顶层 implementation/acceptance/integration 不提升，不关闭 R10 或 039。",
       "additional_slices": [
         {
           "spec": "specs/115-ics-calendar",
@@ -10594,6 +10602,55 @@
             "source_head": "95b128945d287a9239990bc2b38e8d0c3326493c",
             "tree": "4e09dfdf6f168ebdb8e8811735cee7d77dce6cf3",
             "evidence": "docs/refactoring/115-integration-2026-11-27.md"
+          }
+        },
+        {
+          "spec": "specs/116-imap-inbox",
+          "branch": "feature/refactor-116-imap-inbox",
+          "worktree": ".claude/worktrees/feature+imap-inbox（集成后已移除，分支保留）",
+          "dependencies": [
+            "115-ics-calendar：connections_api 私有子模块目录已建立；本片并列新增 imap.rs，不改 instances.rs 或 ics_calendar.rs"
+          ],
+          "baseline": "dd2a0365030919edb736807938ce7df4ae98f562",
+          "design_commit": "98923cdc2842282d57975c3d8b455fc6023716d2",
+          "feature_head": "d7bb424590631ee6c439e97cdb5752c0e4b7c05b",
+          "product_blobs": {
+            "crates/screenpipe-engine/src/connections_api.rs": "bd3fcdf94abc8de7f408fb2c82c0555009b87757",
+            "crates/screenpipe-engine/src/connections_api/imap.rs": "7ef1face0a2d9dabfe925c6964231f35abf185a2"
+          },
+          "scope": "仅将 connections_api.rs 的 IMAP 收件箱路由——分区注释（1438–1442）、ImapMessagesQuery、ImapMailboxQuery、imap_creds、imap_messages、imap_message、imap_mailboxes 与尾空行（1542）共 105 行原文迁入新建私有 connections_api/imap.rs；父文件删块，加 mod imap;、三个 handler 的 use 与 #[cfg(test)] use ImapMessagesQuery 共 5 行，5679→5579 行；六处可见性：两个查询类型与三个 handler 改 pub(super)，query 字段改 pub(super)，imap_creds 保持私有；子 110 行；路由注册、limit clamp（1–100、默认 20）、未连接 401 字段与错误前缀不变；OAuth callback、credential proxy 等分区与 tests 留在父级。",
+          "implementation": "implemented",
+          "acceptance": {
+            "status": "passed",
+            "scope": "仅116 IMAP 收件箱路由局部：preflight-01/before/after 同 lib 二进制 99 项声明（全部常规、0 ignored），三轮均 99 passed / 0 failed / 0 ignored，全名不变；verify 断言父/子全文与 manifest 逐字节相等、1557 个固定文件与 1609 个保护文件无漂移；父路径 git diff --check BASE exit 0，未跟踪子文件 --no-index --check 无输出，status -uall 仅父/子与 after.log。imap_search_query_reaches_the_connector_with_control_bytes_intact 直接覆盖查询解析与控制字节透传；不是 R10 整体验收，未覆盖真实 IMAP/凭据或其余分区。",
+            "evidence": [
+              "specs/116-imap-inbox/evidence/acceptance.md",
+              "specs/116-imap-inbox/evidence/preflight-01.log",
+              "specs/116-imap-inbox/evidence/before.log",
+              "specs/116-imap-inbox/evidence/after.log",
+              "specs/116-imap-inbox/evidence/manifest.json",
+              "docs/refactoring/116-integration-2026-11-28.md"
+            ],
+            "runner_sha256": "3f0e5701d4e234f862161beea4655eb925e14464cd842984d510fdd24e6e671d",
+            "before_sha256": "5dce84024083abe7c8f5cca26da9232e2169805abf7535a2b85ad7d200aecc56",
+            "after_sha256": "42e7848e1781c4d094971f6ece69e663a1a0aaf076cd6a8bb474d8a7efbecf21",
+            "preflight_sha256": "f27dfd7a961db05acce370ec2aeae0f5b2e931df4800f33eec08238dcc4859a9",
+            "manifest_sha256": "ba417db950d249ef9636bcddd2a1209c2945833aa40eb26805a57862f393a944",
+            "fixed_files": 1557,
+            "protected_files": 1609,
+            "historical_attempts": "rehearse 连续暴露三处可见性问题并在 freeze 前修正：tests 直接引用 ImapMessagesQuery（E0425）→ pub(super) struct + #[cfg(test)] use；tests 读取 parsed.query（E0616）→ 字段 pub(super)；pub(super) handler 签名引用私有 ImapMailboxQuery（private type）→ pub(super) struct。修正后 rehearse 通过；冻结后无勘误。",
+            "not_run": "真实 IMAP 连接/凭据、GET /connections/imap/* HTTP、App/native、Windows/Linux 与打包安装未运行。"
+          },
+          "task_commits": [
+            "98923cdc2842282d57975c3d8b455fc6023716d2",
+            "d7bb424590631ee6c439e97cdb5752c0e4b7c05b"
+          ],
+          "integration": {
+            "status": "integrated",
+            "commit": "36a9fc410e1de614fdfeab2f68e1e4e9d0d9608e",
+            "source_head": "d7bb424590631ee6c439e97cdb5752c0e4b7c05b",
+            "tree": "ea0972e04d7e79179e3b570e7df308bd4ca3ab71",
+            "evidence": "docs/refactoring/116-integration-2026-11-28.md"
           }
         }
       ]
