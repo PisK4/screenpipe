@@ -2,7 +2,7 @@
 
 **Feature Branch**: `feature/refactor-130-connections-context`
 **Created**: 2026-11-28
-**Status**: 需求质量已核对；产品尚未实施或验收
+**Status**: T001/T002 产品实施与本片验收已通过；尚未集成，完整 C114/039 未关闭
 **Input**: 承接用户要求实际落地 SDD 039 的持续任务，只处理 C114 的第二个局部，保持现有连接上下文行为。
 
 ## Baseline & Scope

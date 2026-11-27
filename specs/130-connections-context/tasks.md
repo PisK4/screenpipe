@@ -35,4 +35,4 @@ T001 → selfcheck/rehearse/freeze/before实际通过 → 即时commit → T002 
 
 ## Blocked & Remaining Work
 
-T001的selfcheck/rehearse/freeze/before实际exit0，21+99逐项通过，父完整恢复且正式before产品仍基线；1571固定/1797保护、冻结身份和主九WIP文件哈希保持，完成后立即单独提交。T002尚未执行，无已发生运行阻塞。真实服务/TLS/凭据/Keychain/活动/录制、App/native、多平台/性能不在本片运行范围；043必需native保持blocked、不重试。120项非全部编码、ICS、空配置/加载失败等分支的直接验收；engine99非所有路由/provider覆盖。完整C114其余职责与039整轮不关闭。不push/PR/发布安装。
+T001与T002的selfcheck/rehearse/freeze/before/after/verify实际exit0，21+99逐项通过，父完整逆转基线且after产品通过；1571固定/1797保护、冻结身份、范围和主九WIP文件哈希保持，T001 `eb9c5b268` 与T002 `dd2bd5aa5` 均已立即单独提交。随后才做本地集成、清理与独立登记。真实服务/TLS/凭据/Keychain/活动/录制、App/native、多平台/性能不在本片运行范围；043必需native保持blocked、不重试。120项非全部编码、ICS、空配置/加载失败等分支的直接验收；engine99非所有路由/provider覆盖。完整C114其余职责与039整轮不关闭。不push/PR/发布安装。
