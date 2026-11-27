@@ -14,4 +14,8 @@
 
 ## T002（机械迁移后）
 
-- 待 T002 补记。
+- 父 `crates/screenpipe-engine/src/routes/search.rs`：2542 行，blob `e621b149734160094a9a5b173c073f37c2ea2396`，SHA256 `c709da57cd5ecd6af5c0c0515c8af1e951e16322d7eea3f81bbc99d7377c57f6`；删除三块共 328 行（324 行迁移块 + 4 个接缝空行），新增 8 行接线（`mod content;`、三个私有 `use`、`#[cfg(test)] use` 两个常量与两个 `pub use`）。
+- 子 `crates/screenpipe-engine/src/routes/search/content.rs`：332 行，blob `0b747285a5e979fe658d4f7f4847c39a9a663d1c`，SHA256 `d2da359f66faa940d2ea72bf6ed1296727c31f0946ba348d18e945e3d61c7582`；`use super::*` + 原三块（5 处可见性调整），`search_result_to_content_item`/`truncate_middle` 保持 `pub`。
+- `after`：`evidence/after.log` SHA256 `c2eb39766c4e2fc1931217678a1b292a277a6e6f7eaa08ac925126414c273e9b`，29 passed / 0 failed / 0 ignored，与 before 名单一致。
+- `verify`：父子全文逐字节等于 manifest、runner 与 1544 fixed/1426 protected 哈希未变、29 项名单与声明一致、`git diff --check` 与未跟踪子文件 `--no-index --check` 无空白错误；除两产品路径与 after.log 外无产品改动。
+- 未覆盖范围：未运行真实 `/search` HTTP、engine 运行时、App/native、多平台、性能/负载或真实录制/凭据。29 项 unit tests 直接覆盖内容转换、截断、去重与帧提取，但不构成 HTTP 端到端验收；R11 顶层四维状态不因本片提升。
