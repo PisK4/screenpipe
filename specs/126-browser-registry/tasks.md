@@ -15,7 +15,7 @@
 **Dependencies**: T001 已单独提交，runner/manifest 冻结。
 **Independent Test**: after 同 99 项与 verify 完整目标、哈希、可逆性、路径/空白审计通过。
 
-- [ ] T002 [US1] 只运行 `python3 -I specs/126-browser-registry/scripts/checks.py write` 从 manifest 机械生成 `crates/screenpipe-engine/src/connections_api.rs` 与新建 `crates/screenpipe-engine/src/connections_api/browser_registry.rs`；运行 `after specs/126-browser-registry/evidence/after.log`、`verify` 与路径/空白审计，把实际命令、版本、diff、哈希、结果及未运行项写入 `specs/126-browser-registry/evidence/acceptance.md`；确认父/子全文、394 行迁移与 12 可见性/2 路径/导入/接线可逆、脚本和父测试不动；勾选后立即单独 commit（FR-001–006、SC-001–004）。
+- [X] T002 [US1] 只运行 `python3 -I specs/126-browser-registry/scripts/checks.py write` 从 manifest 机械生成 `crates/screenpipe-engine/src/connections_api.rs` 与新建 `crates/screenpipe-engine/src/connections_api/browser_registry.rs`；运行 `after specs/126-browser-registry/evidence/after.log`、`verify` 与路径/空白审计，把实际命令、版本、diff、哈希、结果及未运行项写入 `specs/126-browser-registry/evidence/acceptance.md`；确认父/子全文、394 行迁移与 12 可见性/2 路径/导入/接线可逆、脚本和父测试不动；勾选后立即单独 commit（FR-001–006、SC-001–004）。
 
 ## Dependencies & Execution Order
 
@@ -32,4 +32,4 @@ T001 → T002 严格串行，无 `[P]`。不可并发演练与基线检查；T00
 
 ## Blocked & Remaining Work
 
-本片尚未执行运行验收；结果以后续实际日志为准。真实浏览器、JS DOM/lint、完整 registry HTTP 行为、App/native、多平台与性能不在本片验收范围。局部通过不关闭 R10 或 SDD 039；合并后按已有授权清理 worktree、保留分支并独立登记总账。
+本片 T001/T002 本地验收已通过，具体命令、版本与限制见 `evidence/acceptance.md`；T001 后另追加证据行尾格式修正提交，不改冻结合同。真实浏览器、JS DOM/lint、完整 registry HTTP 行为、App/native、多平台与性能未运行，不在本片已验证范围。局部通过不关闭 R10 或 SDD 039；合并后按已有授权清理 worktree、保留分支并独立登记总账。
