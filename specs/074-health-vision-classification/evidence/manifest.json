@@ -572,6 +572,6 @@
   "vendor/cpal/examples/ios-feedback/Cargo.toml": "5336f081c8e2e5555a5b517ecaf3f3172091b2336ab5ed0a7ba0843c84c48399",
   "vendor/cpal/examples/wasm-beep/Cargo.toml": "8dec35df91ced92c366de13f13608d8b3ba04833e24bde57c17b7122c63bd23f"
  },
- "preflight_sha256": "20bf497c02444469c7dcb6f661a0317f6202b8e27902fcc31df30089a159293c",
- "runner_sha256": "71a05db958af42f72dfb472366e474e65a2370622b42c2eac6cd29d3ba6bcc58"
+ "preflight_sha256": "7fb5277a4cf883c42df2342ccd34ce9c13148c10b01302cda9671c70345a070a",
+ "runner_sha256": "cb704ac94ee6e726fcc27f9a79b0881ce024d9b0a83833c60466b617e96a80f3"
 }

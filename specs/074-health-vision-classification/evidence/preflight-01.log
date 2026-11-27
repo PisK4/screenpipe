@@ -1,6 +1,6 @@
 PREFLIGHT: unchanged baseline; no manifest yet
 ROOT: /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+health-vision-classification
-HEAD: e697cd4b2c82504ccc96da8140691dae69318646
+HEAD: dfff10a71d24a00c03f1f21b46cc18e39854c925
 BRANCH: feature/refactor-074-health-vision-classification
 RUST: rustc 1.98.0 (88d9e12ae 2026-08-18)
 CARGO: cargo 1.98.0 (797e8a9bc 2026-08-05)
@@ -28,7 +28,6 @@ warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
           
 
 warning: `cpal` (build script) generated 1 warning
-   Compiling screenpipe-engine v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+health-vision-classification/crates/screenpipe-engine)
 warning: function `model_labels` is never used
   --> crates/screenpipe-redact/src/adapters/mod.rs:47:4
    |
@@ -38,6 +37,7 @@ warning: function `model_labels` is never used
    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
 warning: `screenpipe-redact` (lib) generated 1 warning
+   Compiling screenpipe-engine v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+health-vision-classification/crates/screenpipe-engine)
 warning: variable does not need to be mutable
    --> crates/screenpipe-engine/src/pipes_api.rs:845:13
     |
@@ -49,7 +49,7 @@ warning: variable does not need to be mutable
     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
 
 warning: `screenpipe-engine` (lib test) generated 1 warning (run `cargo fix --lib -p screenpipe-engine --tests` to apply 1 suggestion)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 59.57s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 01s
 warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
 note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
      Running unittests src/lib.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/screenpipe_engine-04c617ba2084d106)

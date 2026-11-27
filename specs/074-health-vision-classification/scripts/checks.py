@@ -347,9 +347,11 @@ def check_output(output, after):
     assert not re.search(r"(?m)^error(\[|:)", output)
 
 
-def self_check():
-    source = (ROOT / SOURCE).read_text()
-    assert source == baseline(SOURCE)
+def self_check(source=None):
+    # after 模式传入冻结的迁移前全文，避免把已迁移父文件误当基线。
+    if source is None:
+        source = (ROOT / SOURCE).read_text()
+        assert source == baseline(SOURCE)
     # 名单以基线源推导；after 只多 vision:: 前缀，仍为同一 59 个短名。
     before = expected_names(source, False)
     after = expected_names(source, True)
@@ -385,7 +387,8 @@ def self_check():
 
 def verify_baseline():
     assert git("rev-parse", "--show-toplevel") == str(ROOT)
-    assert git("branch", "--show-current") == BRANCH and git("rev-parse", "HEAD") == BASE
+    # 勘误后允许 HEAD 位于基线的证据提交之上；产品源仍须逐字节等于基线。
+    assert git("branch", "--show-current") == BRANCH and git("merge-base", BASE, "HEAD") == BASE
     assert git("hash-object", SOURCE) == SOURCE_BLOB
     assert (ROOT / SOURCE).read_text() == baseline(SOURCE)
     assert not (ROOT / CHILD).exists()
@@ -489,10 +492,10 @@ def verify_manifest(manifest, after):
             stderr=subprocess.STDOUT,
         )
         assert check.returncode == 0, check.stdout
-    status = git("status", "--porcelain", "--", "crates", "apps", "packages", "vendor")
+    status = git("status", "--porcelain", "-uall", "--", "crates", "apps", "packages", "vendor")
     paths = {line[3:] for line in status.splitlines()} if status else set()
     assert paths <= ({SOURCE, CHILD} if after else set()), paths
-    self_check()
+    self_check(manifest["before"])
     print("VERIFIED:", "after" if after else "before")
 
 

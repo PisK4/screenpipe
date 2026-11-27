@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+health-vision-classification/specs/074-health-vision-classification/scripts/checks.py", line 647, in main
+    verify_manifest(json.loads(MANIFEST.read_text()), mode == "after")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+health-vision-classification/specs/074-health-vision-classification/scripts/checks.py", line 494, in verify_manifest
+    assert paths <= ({SOURCE, CHILD} if after else set()), paths
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'crates/screenpipe-engine/src/routes/health.rs', 'crates/screenpipe-engine/src/routes/health/'}
