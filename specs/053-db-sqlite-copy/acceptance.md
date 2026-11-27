@@ -5,7 +5,7 @@
 - 日期：2026-11-27。
 - 分支：`feature/refactor-053-sqlite-copy`；worktree：`.claude/worktrees/feature+sqlite-copy`。
 - 代码基线：`579ac9a1dcdc21740ab28a1a08996cde10ded1ca`，开始时 clean。
-- T001 已完成并本地提交 `f06223cc3`；T002 已执行并待提交（产品四文件已按 manifest 写入）。
+- T001 已完成并本地提交 `f06223cc3`；T002 已完成并本地提交 `291c961f`，产品以 `2a89faf35` no-ff 合入 Master-2（见 [053 集成记录](../../docs/refactoring/053-integration-2026-11-27.md)）。
 - 只读 analyze：8 项 FR、4 项 SC 均映射两个串行 Task，无阻断。规格质量 16/16，不表示代码验收。
 - T001 只增加 runner、质量清单、quickstart、acceptance 与冻结证据；四个产品路径、caller、依赖和 049/050/051/052 旧材料均未改。
 
