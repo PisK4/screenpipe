@@ -17,7 +17,12 @@
 
 ## T002：机械迁移与迁移后回归
 
-- 待 T002 完成后补记。
+- 迁移方式：`python3 -I specs/092-frames-data/scripts/checks.py write`，只读取冻结 manifest 写入父/子目标，未重新计算或手改源码。
+- 父文件：629 → 292 行；diffstat 6 insertions / 343 deletions；blob `385eb5b9ab692387b7402dbcb89c314978421cef`，SHA256=`7afc7f6582d9fe7c27cac5f029f0679aae9b6eaac5ab70a237fa1b6039a464aa`。在 context re-export 后新增 `mod data;` 与 `pub use data::get_frame_data;`；收缩 std 时间、`tokio::time::timeout`、tracing `debug` 与 `video_utils::extract_frame_from_video` 四处 import；权限 helper、`serve_file`、next-valid、metadata、`FrameTextResponse`/`FrameTextQuery` 与两条 re-export 留原位。
+- 子文件：新建 `crates/screenpipe-engine/src/routes/frames/data.rs` 357 行；blob `eba9deaaacb4da91367ebb138a439bca5590d413`，SHA256=`b075677e9b2806dc346718737c0a9329bfdf88190f733bfcff20b63cd11fa679`。`get_frame_data` 保持 `pub`，`try_extract_and_serve_frame`/`try_nearest_frame` 私有；`use super::{require_frame_history_access, require_image_release, serve_file, FrameDataQuery};` 使用父级保留项；零测试块。
+- After：`python3 -I specs/092-frames-data/scripts/checks.py after specs/092-frames-data/evidence/after.log`，在 T001 提交 `ca9fdf0bb` 之上运行，exit 0；13 项 12 passed / 0 failed / 1 ignored；`VERIFIED: after`。日志 SHA256=`f14a00a82ed669e85944a3b395ee2c75b25978c8d4cf7741dbb3745af1562c13`。
+- 独立 `verify` 再次 exit 0：父子全文与 manifest 逐字节相等，13 项全名集合等于冻结名单，1534 个固定 caller/依赖与 1283 个历史规格/总账文件摘要未变，`ocr.rs`/`frame_media.rs`/`context.rs` 仍等于基线。
+- `git diff --check` 对父/子两个产品路径 exit 0；`git status --porcelain -uall` 恰为父文件修改、子文件新增与 `after.log` 未跟踪，另有本 Task 的 acceptance/tasks 文档更新，无其他产品或证据漂移。
 
 ## 未运行与剩余风险
 
