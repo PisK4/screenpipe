@@ -154,7 +154,7 @@ def expected():
     parent[mac] = MAC_NEW_CALL
     del parent[pure_start:app_icon - 1]
     del parent[origin_start:origin_start + 4]
-    parent[991:997] = PARENT_TEST_IMPORTS_NEW
+    parent[991:1006] = PARENT_TEST_IMPORTS_NEW
     del parent[prod_start:run_start]
     parent = parent[:23] + [
         "\n",
@@ -227,7 +227,7 @@ def self_check():
     assert git("hash-object", str(SOURCE)) == SOURCE_BLOB
     assert git("rev-parse", "--abbrev-ref", "HEAD") == BRANCH
     assert len(text.splitlines()) == 1379
-    assert len(parent.splitlines()) == 1058, len(parent.splitlines())
+    assert len(parent.splitlines()) == 1049, len(parent.splitlines())
     assert len(child.splitlines()) == 358, len(child.splitlines())
     assert parent.count("mod boundary;") == 1
     assert "with_control_server_boundary" in parent
