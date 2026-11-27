@@ -82,3 +82,35 @@ pub(super) fn empty_search_response(
         },
     )
 }
+
+#[derive(OaSchema, Serialize, Deserialize, Clone)]
+pub struct StarredSearchHit {
+    #[serde(flatten)]
+    pub item: ContentItem,
+    /// User marked this capture's timestamp as important. Not an accuracy score.
+    /// Omitted when optional star metadata is unavailable, never guessed false.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub starred: Option<bool>,
+}
+
+#[derive(OaSchema, Serialize, Deserialize, Clone)]
+pub struct SearchResponse {
+    /// Filtering can omit pending captures. An empty result is not proof of
+    /// complete history. Range-exact completeness is deliberately not guessed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub privacy: Option<SearchPrivacy>,
+    pub data: Vec<StarredSearchHit>,
+    pub pagination: PaginationInfo,
+    /// Tags that co-occur with the requested `tags`, grouped by namespace
+    /// (`people`, `projects`, `workflows`, …) and ordered most-frequent
+    /// first. Present only when `include_related=true` and a `tags` filter
+    /// yielded co-occurring tags; omitted otherwise.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub related: Option<std::collections::HashMap<String, Vec<String>>>,
+}
+
+#[derive(Debug, OaSchema, Serialize, Deserialize, Clone)]
+pub struct SearchPrivacy {
+    pub completeness: String,
+    pub status_url: String,
+}
