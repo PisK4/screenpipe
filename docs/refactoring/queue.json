@@ -8385,9 +8385,10 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "f7b34556690efcd6aa81ff072eb4581ba0cc92ba",
-        "drift": "unchanged",
+        "drift": "modified",
         "reviewed_blob": "f7b34556690efcd6aa81ff072eb4581ba0cc92ba",
-        "reviewed_against": "526d9923f9eea7ce47c5871f8d207501aa0f2f8b"
+        "reviewed_against": "526d9923f9eea7ce47c5871f8d207501aa0f2f8b",
+        "drift_note": "blob 按 README 口径保留比较时点 e720 值；056 集成后 maintenance.rs 实际为 105fb3dc7bd8bf2078965949fb6e6712513516ad（删除/保留组与 4 项 retention 测试已迁出），故相对该时点标 modified。reviewed_blob/reviewed_against 仍为完整调查版本。"
       },
       "investigation": {
         "status": "reviewed",
@@ -8402,11 +8403,54 @@
         "reason": "文件同时承担 raw SQL、内容生命周期删除/保留、云归档上传跟踪与数据库健康维护四个不共享 helper 的 job。删除/保留组（13 个方法，约 1250 行）拥有封闭的 anchor 迁移/NULL 防御/display_layout/bulk retention/orphan 清理知识，caller 是 retention 调度与 data 路由，与 raw SQL/健康组的 caller 不重叠。把删除/保留组迁入私有 db/retention.rs 是 Locality 收益；公共方法路径、SQL、事务与 caller 不变，不新增抽象、不缩小 Interface。"
       },
       "slice": {
-        "spec": null,
-        "branch": null,
-        "worktree": null,
+        "spec": "specs/056-db-retention",
+        "branch": "feature/refactor-056-db-retention",
+        "worktree": ".claude/worktrees/feature+db-retention（集成后已移除，分支保留）",
         "dependencies": [],
-        "scope": "planned：新建 crates/screenpipe-db/src/db/retention.rs（保留 header），db/mod.rs 增加 mod retention;。迁入 maintenance.rs:160-364 delete_time_range、:370-572 delete_time_range_local、:583-712 evict_media_in_range、:736-865 strip_heavy_text_in_range、:871-935 estimate_evictable_bytes、:944-952 delete_time_range_batch、:956-964 delete_retention_time_slice、:966-1194 私有 delete_time_range_batch_inner、:1200-1235 cleanup_orphaned_chunks、:1240-1279 next_retention_timestamp、:1283-1299 get_oldest_timestamp、:1304-1381 delete_by_machine_id、:1384-1407 count_by_machine_id，以及只服务它们的 import；同时迁入 LARGE_RETENTION_FIXTURE、retention_oversized_archived_group_keeps_capture_durable、retention_oversized_anchor_keeps_identity_and_capture_durable、check_retention_large_tree、retention_preserves_external_parent_references_on_failure、retention_cursor_uses_all_streams_and_preserves_time_spelling 到新文件内 #[cfg(test)] mod retention_tests。13 个方法保持原有 pub/私有；retention 作为 db 子模块可直接访问 DatabaseManager 私有字段与 storage.history 等公开字段，begin_immediate_with_retry、storage::bulk::mutate_retention_elements、strip_archived_frame_details 均为 pub/pub(crate)，不需要放宽可见性。maintenance.rs 保留 raw SQL 三件套与 raw_sql_on_pool/raw_sql_rows、4 个零 caller 云上传方法、repair_database（架构不变量测试要求该文件仍含 “online SQLite repair is disabled”）、planner 统计、WAL/启动完整性/checkpoint 与三个 free helper、backup_to、compact。非目标：不改删除/驱逐/剥离 SQL、事务顺序、NULL-in-NOT-IN 防御、anchor 迁移、display_layout 保留最新一条、bulk retention 路径、history 等待、retention 游标与错误；不移动 raw SQL/云上传/健康维护；不删除死方法；不新增 trait/抽象/配置；不改 schema/migration/依赖。验收前置：cargo check -p screenpipe-db；cargo test -p screenpipe-db --test orphan_chunk_null_poisoning_test；--test evict_media_null_chunk_test；--test semantic_storage_test；--test storage_snapshots；--test hybrid_storage lean_retention_replaces_archived_details_and_preserves_search；cargo test -p screenpipe-db --lib db::retention；cargo test -p screenpipe-engine --test retention_lean_test；cargo test -p screenpipe-engine --lib retention::；cargo test -p screenpipe-db --test sqlite_architecture_invariants_test；git diff --check；git status --porcelain 只应有 db/maintenance.rs（修改）、db/retention.rs（新增）、db/mod.rs。停止条件：需要放宽任何可见性；maintenance.rs 剩余代码仍引用被移项；公开方法路径或 caller 必须改动；sqlite_architecture_invariants_test 因路径断言失败（不得把 repair_database 或 wal_checkpoint(RESTART) 字样带进/带出 maintenance.rs）；测试筛选无法稳定命中；出现非纯搬运行为 diff。"
+        "scope": "implemented：仅把 maintenance.rs:160-1407（1248 行）的 13 个删除/保留方法与 :1801-2053（253 行）的 4 个 retention 测试、私有 check_retention_large_tree 与 LARGE_RETENTION_FIXTURE 原文迁入新建私有 crates/screenpipe-db/src/db/retention.rs（测试放进 #[cfg(test)] mod retention_tests），db/mod.rs 只加一行 mod retention;。12 个方法保持 pub、1 个私有方法保持私有、DatabaseManager 路径不变、零新增 pub；块内 0 条 use、chrono/HashMap 全限定、DateTime<Utc> 经 use super::*; 可得；未放宽 begin_immediate_with_retry/mutate_retention_elements/strip_archived_frame_details 可见性。父文件保留 raw SQL 三件套、4 个云上传死面方法、repair_database（仍含 online SQLite repair is disabled）、planner/WAL/启动完整性/checkpoint/backup/compact。不改 SQL/事务/NULL 防御/anchor 迁移/display_layout/bulk retention/history 等待/retention 游标或错误，不改 caller、不格式化、不新增抽象/依赖。原 planned 验收前置（db 6 个集成二进制 + db lib + engine 两组 + cargo check + git diff --check）已全部实际执行。",
+        "baseline": "12c8dc7c5108e9a755c75c5209502aa905a7af73",
+        "design_commit": "413e818c01461d3ef04c8ff9ecba564abb05ba30",
+        "feature_head": "a92f4742a976c1269d24eca2c2884ea9d6ef627a",
+        "product_blobs": {
+          "crates/screenpipe-db/src/db/maintenance.rs": "105fb3dc7bd8bf2078965949fb6e6712513516ad",
+          "crates/screenpipe-db/src/db/retention.rs": "d21711170814d714a6dd57f8afcfb9c6d657c249",
+          "crates/screenpipe-db/src/db/mod.rs": "acdaaa24ee806bc2ad4aa89c809133ccc468f0e2"
+        },
+        "implementation": "implemented",
+        "acceptance": {
+          "status": "passed",
+          "scope": "仅056删除/保留组局部：同一 runner 的 preflight-03 与正式 before/after 各为独立单轮，同名 47 项全部通过（db 集成 29 + db lib 被移 4 + engine retention_lean_test 4 + engine retention::tests 10），0 failed/0 ignored，两轮 cargo check -p screenpipe-db exit 0；verify 断言三路径全文与冻结 manifest 逐字相等、412 个固定文件无漂移、产品 diff 仅三路径。不是 C136 整体验收，也未覆盖 raw SQL 隐私门控、云上传死面与健康维护。",
+          "evidence": [
+            "specs/056-db-retention/acceptance.md",
+            "specs/056-db-retention/evidence/manifest.json",
+            "specs/056-db-retention/evidence/names.json",
+            "specs/056-db-retention/evidence/preflight-03.log",
+            "specs/056-db-retention/evidence/before.log",
+            "specs/056-db-retention/evidence/after.log",
+            "docs/refactoring/056-integration-2026-11-27.md"
+          ],
+          "preflight_sha256": "55f66a1cdc017b2539b7ca786bd5080e22c3bd4c96d9fb921de3105dbffbe4d0",
+          "before_sha256": "2aa7e4615cef08ce7face92b2cb728ede25cb0fb28c9ca393e41786175299350",
+          "after_sha256": "14acb1effeb72e8842f091fd61c64d63f818550ce626604c6a9e3f8ad8d93226",
+          "manifest_sha256": "71bc1f595a32c52ea7aee69d2e65287e09f7c3fb7344a4dba80965c103509527",
+          "names_sha256": "eb59290aad2640ea6fed853a170f2fe8c173b1ba90a718046a63452b94afff88",
+          "runner_sha256": "6888c8636a32c24d81bd1333b523ee196ba0c43cfaa768bec73bf61032dddbe2",
+          "fixed_files": 412,
+          "historical_attempts": "冻结前两处事实均由本片处理且都在 freeze 之前：①基线既有红 credential_readers_resolve_the_existing_os_vault_key 由 543c4d475 引入（main.rs 删调用未同步测试读者清单），不属本片边界，从 47 项合同剔除并记入 names.json 的 baseline_red，preflight-01 原样保留；②build_host() 曾用 executables[-1] 误取 CLI，改为只接受 profile.test is True 的产物并断言恰好 1 个，runner_sha256 改变后重新冻结一次，preflight-02/manifest-01/before-01 原样保留。冻结后未改 runner/manifest/测试/固定文件。",
+          "not_run": "App/native、E2E、真实用户库与真实 Hybrid、真实录制恢复、Windows/Linux、性能/RSS/积压/物理低盘/断电、真实 capture 与凭据/PII/OS 权限链均未运行；engine 两组是宿主离线构建 + 沙箱内执行，不是沙箱内构建；基线既有红 credential_readers 未修；hybrid_storage 20 项中只取 1 项；未测量编译时间、RSS 或查询性能。"
+        },
+        "task_commits": [
+          "413e818c01461d3ef04c8ff9ecba564abb05ba30",
+          "a92f4742a976c1269d24eca2c2884ea9d6ef627a"
+        ],
+        "integration": {
+          "status": "integrated",
+          "commit": "735b2657c767ed2bc47302e330a347cbc3323748",
+          "source_head": "a92f4742a976c1269d24eca2c2884ea9d6ef627a",
+          "tree": "7c6d68583604e2957e49fbe7388d59c6fe72694d",
+          "worktree_removed": true,
+          "evidence": "docs/refactoring/056-integration-2026-11-27.md"
+        }
       },
       "implementation": "not-started",
       "behavior_clues": [
