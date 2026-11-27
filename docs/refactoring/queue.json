@@ -12068,9 +12068,10 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "70d167a4b4c566f07a60d4b5784caab59a6dc5f1",
-        "drift": "unchanged",
+        "drift": "modified",
         "reviewed_against": "0c42c351330bc333eacbeb18bcdea72f87c31b7f",
-        "reviewed_blob": "70d167a4b4c566f07a60d4b5784caab59a6dc5f1"
+        "reviewed_blob": "70d167a4b4c566f07a60d4b5784caab59a6dc5f1",
+        "drift_note": "blob 按 README 口径保留比较时点 e720 值；057 集成后 monitor_watcher.rs 实际为 debe7e9ecbf43bd6daae31be1c496c4e1fc72ea6（watchdog 策略与 23 项测试已迁出），故相对该时点标 modified。reviewed_blob/reviewed_against 仍为完整调查版本。"
       },
       "investigation": {
         "status": "reviewed",
@@ -12085,11 +12086,46 @@
         "reason": "一个文件混有两类不同 job：I/O 编排（DRM/日程/锁屏/权限/拓扑/布局/退避）与 clock-free 停摆策略（注入 config + 手工时间戳、27 项测试中约 24 项只测它、历史上反复调参）。把后者迁到 vision_manager/watchdog.rs 是 Locality 收益；start/stop 与 mod.rs 公开面零变化，不新增抽象，不并入权限分类或布局快照。"
       },
       "slice": {
-        "spec": null,
-        "branch": null,
-        "worktree": null,
+        "spec": "specs/057-vision-watchdog",
+        "branch": "feature/refactor-057-vision-watchdog",
+        "worktree": ".claude/worktrees/feature+vision-watchdog（集成后已移除，分支保留）",
         "dependencies": [],
-        "scope": "planned：新建 crates/screenpipe-engine/src/vision_manager/watchdog.rs，并在 mod.rs 增加私有 mod watchdog;（不改公开 re-export）。迁入 monitor_watcher.rs:46-161 的 WEDGE_*/SILENT_* 阈值常量、ATTENDED_INPUT_FRESH_SECS、VisionWatchdogConfig/PRODUCTION_VISION_WATCHDOG/vision_watchdog_config（保留 monitor_backstop 的 cfg_attr 与 debug E2E 加速档）、:170-186/:205-235 的 #[cfg(test)] 包装、:237-412 的 secs_since_last_user_input/silent_stale_window/vision_capture_silent_with/VisionStallKind/DetectedVisionStall/classify_vision_stall/first_monitor_stall/watchdog_capture_expected/restart_cooldown_elapsed，以及 :1344-1757 对应测试。monitor_watcher.rs 保留循环、now_epoch_secs、wait_for_monitor_retry、classify_empty_enumeration/next_anomalous_empty_count/NO_MONITORS_PERMISSION_THRESHOLD、canonical_display_layout_json/persist_display_layout、start/stop 与 :1296-1342/:1759-1829 测试；从 super::manager 导入 MonitorLivenessSnapshot，保留 e2e_capture_loop_silent_fault_* 与 ui_recorder_status_snapshot 路径。非目标：不改阈值/判定语义/日志字段/事件名/重试节奏/DRM/日程/权限/布局；不改 VisionManager 或公开导出；不改 watcher 单例与 start/stop；不新增 trait/抽象/配置；不移动权限分类、布局与 wait_for_monitor_retry。验收前置：cargo check -p screenpipe-engine；cargo test -p screenpipe-engine vision_manager；git diff --check；git status --porcelain 只应有 vision_manager/mod.rs、monitor_watcher.rs、watchdog.rs；平台/DB 前置不可用时记 blocked 而非通过。停止条件：需改公开可见性、剩余代码仍引用被移 helper、测试筛选无法稳定命中、出现非纯搬运行为 diff，或 debug 出现 dead_code/unused import。"
+        "scope": "implemented：仅把 monitor_watcher.rs 的三段 clock-free 停摆策略原文（段注释+WEDGE_*/SILENT_*/ATTENDED_INPUT_FRESH_SECS 阈值与 VisionWatchdogConfig/PRODUCTION_VISION_WATCHDOG/vision_watchdog_config；#[cfg(test)] 包装与 vision_capture_wedged/vision_capture_silent/vision_capture_wedged_with；secs_since_last_user_input 至 restart_cooldown_elapsed）与 23 项对应测试原文迁入新建私有 crates/screenpipe-engine/src/vision_manager/watchdog.rs，视觉配置/停摆符号以 pub(super) 暴露，watchdog.rs 共 17 个 pub(super)、零新增 pub；monitor_watcher.rs 只删三段生产块与 23 项测试块并插入 4 行 use super::watchdog::{…}，vision_manager/mod.rs 只加一行 mod watchdog;。父文件保留循环、now_epoch_secs、wait_for_monitor_retry、classify_empty_enumeration、布局 helper、start/stop 与 4 项测试；公开 start/stop_monitor_watcher 与两个 caller 零改动，未改阈值/判定/日志/事件/重试节奏/DRM/日程/权限/布局，未新增 trait/抽象/配置。原 planned 验收前置（cargo check -p screenpipe-engine、同名 27 项隔离 before/after、verify、git diff --check）已全部实际执行。",
+        "baseline": "084a5dc758422d2408174a302193562673b14fc2",
+        "design_commit": "7596beb1ef7e53643ac261cefe243967ab61b9aa",
+        "feature_head": "bbb7e349a6a6f7be08f2eaa8383fffe8d81b9739",
+        "product_blobs": {
+          "crates/screenpipe-engine/src/vision_manager/monitor_watcher.rs": "debe7e9ecbf43bd6daae31be1c496c4e1fc72ea6",
+          "crates/screenpipe-engine/src/vision_manager/watchdog.rs": "cd82e5f30ac1f876c919db245f7cd1903e73250c",
+          "crates/screenpipe-engine/src/vision_manager/mod.rs": "73f1b178321e0fc2f42cb3c6705f9cdfeccf06a7"
+        },
+        "implementation": "implemented",
+        "acceptance": {
+          "status": "passed",
+          "scope": "仅057 watchdog 策略局部：同一 runner 的 preflight-01 与正式 before/after 各为独立单轮，同名 27 项全部通过（迁移的 23 项 watchdog 测试 + 父文件 4 项），0 failed/0 ignored，before/after 两轮 cargo check -p screenpipe-engine exit 0；verify 断言三路径全文与冻结 manifest 逐字相等、376 个固定文件无漂移、产品 diff 仅三路径。不是 C191 整体验收，也未覆盖循环、权限分类、布局快照与拓扑恢复。",
+          "evidence": [
+            "specs/057-vision-watchdog/acceptance.md",
+            "specs/057-vision-watchdog/evidence/manifest.json",
+            "specs/057-vision-watchdog/evidence/names.json",
+            "specs/057-vision-watchdog/evidence/preflight-01.log",
+            "specs/057-vision-watchdog/evidence/before.log",
+            "specs/057-vision-watchdog/evidence/after.log",
+            "docs/refactoring/057-integration-2026-11-27.md"
+          ],
+          "preflight_sha256": "9658ef0da3a6b380938c68d604ff456e2b5a3a4fa8725b447b5158b99d5a3ebf",
+          "before_sha256": "59c35947bf6905a162c536e79bada10401540a16af42ee12380343144c1b7aa8",
+          "after_sha256": "81b87d212d1a85af0fc41726e0428137223ed9db493bbd90035f09aaa201476c",
+          "manifest_sha256": "437bd359dc7b231ac1de15db8ba58cc2519762952572bf8fb3f9b92dccc6524d",
+          "names_sha256": "157802dd157ee4742df14753ec8ae13f427b8cc3c8b7e9d3f0b910ed79ba1f7c",
+          "runner_sha256": "b6b0cb8fcb630b0efd37951bfbe30d5d57eb2c69fc92ba9a7faa2f1d1ba8b981",
+          "fixed_files": 376,
+          "historical_attempts": "无冻结后重跑：self-check 的 marker/cfg(test)/测试块边界问题均在 freeze 之前修复，preflight-01、freeze、before 各一次；冻结后未改 runner/manifest/测试/固定文件。",
+          "not_run": "App/native、真实 SCK/CG、真实用户库、真实录制恢复、Windows/Linux、性能/RSS/断电、完整隐私与 OS 权限链均未运行；engine 组是宿主离线构建 + 沙箱内执行，不是沙箱内构建；未覆盖 monitor_watcher 其余 I/O 编排职责。"
+        },
+        "task_commits": [
+          "7596beb1ef7e53643ac261cefe243967ab61b9aa",
+          "bbb7e349a6a6f7be08f2eaa8383fffe8d81b9739"
+        ]
       },
       "implementation": "not-started",
       "behavior_clues": [
