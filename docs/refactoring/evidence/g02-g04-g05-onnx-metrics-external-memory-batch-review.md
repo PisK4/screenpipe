@@ -7,7 +7,7 @@
 
 ## 范围与证据级别
 
-- 完整阅读：`crates/screenpipe-redact/src/adapters/onnx.rs` 1190 行（6 项文件内测试，其中 4 项在 `onnx-cpu` runtime 内、2 项跨特性）、`crates/screenpipe-screen/src/metrics.rs` 1209 行（17 项文件内测试）、`crates/screenpipe-engine/src/external_memory_sync.rs` 931 行（14 项文件内测试）。
+- 完整阅读：`crates/screenpipe-redact/src/adapters/onnx.rs` 1190 行（6 项文件内测试，其中 4 项在 `onnx-cpu` runtime 内、2 项跨特性）、`crates/screenpipe-screen/src/metrics.rs` 1209 行（17 项文件内测试）、`crates/screenpipe-engine/src/external_memory_sync.rs` 932 行（14 项文件内测试）。
 - C196 另核对 `screenpipe-redact/src/lib.rs:278` 的版本拼接、engine `bin/screenpipe-engine.rs:1861`、App `server_core.rs:1285`、examples 与 privacy 集成测试；C204 另核对 `screenpipe-screen/src/lib.rs:50` 的 re-export、engine `server.rs`/`event_driven_capture.rs`/`recording_coverage.rs`/`routes/websocket.rs` 与 App `server_core.rs`；C157 另核对 engine `routes/memories.rs:387`、App `server_core.rs:72/769/1465` 与 `screenpipe-core` 的渲染/写入层。
 - caller 用根目录 `rg` 核对 Rust crate、App、engine、examples 与测试；测试数量只证明覆盖意图，不证明当前通过。
 - 没有修改产品代码、依赖、配置、模型或测试；没有启动 App、Tauri、ONNX、模型下载、真实图像/文本、SQLite、记忆同步或磁盘写入。
