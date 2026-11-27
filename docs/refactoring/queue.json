@@ -11032,26 +11032,70 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "9bba5bb8f523e69318116a908536507fa5a6061a",
-        "drift": "unchanged"
+        "drift": "modified",
+        "drift_note": "blob 按 README 口径保留比较时点 e720 值；077 集成后 elements.rs 实际为 9120ae91a9d8e1cdf512e151f38547091fe8fa02（响应结构、From<Element>、outline/automation 文本视图与 26 项测试已迁出，父文件现 255 行），新增私有 routes/elements/element_views.rs（f96d8190b7c12088503074a4becc794755f14a8b），故相对该时点标 modified。本片只复核该簇，完整候选其余职责仍 pending。"
       },
       "investigation": {
         "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "responsibilities": "文件混合元素查询参数、响应结构、From<Element> 行转换、outline/automation 文本视图、两个 HTTP handler、FrameElementsQuery 与 26 项单元测试。本片只深查 80-773 行响应/文本视图簇（ElementResponse/BoundsResponse/ElementState、parse_element_state、PaginationResponse/ElementsListResponse、From<Element>、OUTLINE_*/AUTOMATION_* 常量与全部渲染 helper）及 926-1613 行完整测试模块；其为连续、自包含的渲染深 Module，与两个 handler 的查询/权限/数据库调用不共享私有状态。ElementsQuery/default_limit/两个 handler/FrameElementsQuery 的完整caller、错误路径与结构收益尚未调查。",
+        "interface_callers_tests": "子模块私有；5 个既有 pub(crate) 类型（ElementResponse、BoundsResponse、ElementState、ElementsListResponse、PaginationResponse）与 2 个既有 pub(crate) 判定函数（wants_outline、wants_automation）经父模块 pub(crate) use 保持原路径；4 个跨层 helper（wants_preferred、prefers_automation、elements_outline_response、automation_context_response）提升为 pub(super)。父 handler 各调用判定/渲染 2 次。routes::elements:: 过滤集合 26 项声明 = 25 常规 + ignored dump_token_samples；迁移后全部位于 element_views::tests。全仓元素视图符号（除 vendor/cpal 同名无关 property_value）在 elements.rs 之外无引用；server.rs 只引用两个 handler。",
+        "evidence": [
+          "specs/077-elements-text-views/evidence/investigation.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "refactor",
+        "reason": "077 局部把连续响应/文本视图簇与全部对应测试归入私有深 Module，获得可发现性、修改局部性与同名同结果测试证据；完整候选其余查询/handler 职责与真实 HTTP/OAS 尚未验收，不据此判定整体结构。"
       },
       "slice": {
-        "spec": null,
-        "branch": null,
-        "worktree": null,
-        "dependencies": []
+        "spec": "specs/077-elements-text-views",
+        "branch": "feature/refactor-077-elements-text-views",
+        "worktree": ".claude/worktrees/feature+elements-text-views（集成后已移除，分支保留）",
+        "dependencies": [],
+        "scope": "implemented：仅把 crates/screenpipe-engine/src/routes/elements.rs 的响应结构与文本视图簇（80-773 行，694 行）及完整 tests 模块（926-1613 行，26 项）原文迁入新建私有 routes/elements/element_views.rs；父文件加 mod element_views; 、两组 use/pub(crate) use，收窄 sha2/Element/Serialize 导入，保留 ElementsQuery/default_limit/两个 handler/FrameElementsQuery。4 个 pub(super) helper，5 个 pub(crate) 类型与 2 个 pub(crate) 判定函数经父模块重导出保持 crate 内路径；子测试补 screenpipe_db::{Element, ElementSource} 导入。行为、HTTP 接口、OAS 注册、依赖、caller 与渲染正文不变。",
+        "baseline": "c2e52663a7d5cc0ee03b39333909329c3ded3ed6",
+        "design_commit": "d2ac85298460d75c9793d7f4959a18b714322126",
+        "feature_head": "88b4ff772ed3ba9bb3110b55efac3759e582bf59",
+        "product_blobs": {
+          "crates/screenpipe-engine/src/routes/elements.rs": "9120ae91a9d8e1cdf512e151f38547091fe8fa02",
+          "crates/screenpipe-engine/src/routes/elements/element_views.rs": "f96d8190b7c12088503074a4becc794755f14a8b"
+        },
+        "implementation": "implemented",
+        "acceptance": {
+          "status": "passed",
+          "scope": "仅077元素视图局部：正式 before 与 after 各一轮 routes::elements::，26 项声明（25 常规 + ignored dump_token_samples），两轮均 25 passed / 1 ignored / 0 failed；26 项全名只改变模块路径为 element_views::tests。verify 断言父/子全文与 manifest 逐字节相等、478 个固定文件无漂移；git diff --check 两产品路径 exit 0，status -uall 仅两路径。不是 C173 整体验收，未覆盖真实 /elements HTTP、运行时 /openapi.json、真实采集/数据库/权限、ignored token harness 或 App/native。",
+          "evidence": [
+            "specs/077-elements-text-views/acceptance.md",
+            "specs/077-elements-text-views/evidence/manifest.json",
+            "specs/077-elements-text-views/evidence/names.json",
+            "specs/077-elements-text-views/evidence/preflight-01.log",
+            "specs/077-elements-text-views/evidence/before.log",
+            "specs/077-elements-text-views/evidence/after.log",
+            "docs/refactoring/077-integration-2026-11-27.md"
+          ],
+          "runner_sha256": "e039171a6b4c9812d2588e3f28db3d574fd98a566d2439b3dbdaf37c1df99382",
+          "before_sha256": "68cf8649471e6c8ac0d75d4a5f1d064058d5226d5bd5abe4641b8f37924d47b4",
+          "after_sha256": "1fd9b87f9fe68f5cfab4bcbfbfdaaf43f53fdab9c6e464a65fa2db4c42440fe2",
+          "manifest_sha256": "4a1d9289367bd1ce5acbd102cf8bb6bc6df3c08f8148e87072f07101c3dc6056",
+          "names_sha256": "1ee73b1f374fabaabcd2817ba49e0db9861b6917c8fa2cedee6b05e7becaf90a",
+          "fixed_files": 478,
+          "historical_attempts": "冻结前在 worktree 做一次未留证据的 expected 产品演练（写产品、跑同 after 合同、逐字节恢复基线）；通过后删除演练模式，从干净基线重新 self-check/preflight/freeze/before。最终合同与证据不受演练影响，产品源恢复后 blob 仍为 9bba5bb8…；演练日志只留在 /tmp，不进入证据。",
+          "not_run": "真实 engine/App、真实 /elements HTTP、运行时 /openapi.json、真实采集/权限/数据库、ignored token harness、Windows/Linux、性能/RSS、打包安装与完整隐私链未运行。"
+        },
+        "task_commits": [
+          "d2ac85298460d75c9793d7f4959a18b714322126",
+          "88b4ff772ed3ba9bb3110b55efac3759e582bf59"
+        ]
       },
       "implementation": "not-started",
-      "behavior_clues": [],
+      "behavior_clues": [
+        "C173-B1：elements.rs 混合元素查询参数、响应结构、From<Element>、outline/automation 文本视图、两个 HTTP handler、FrameElementsQuery 与 26 项测试；本片只迁 80-773 行响应/文本视图簇与 926-1613 行完整测试模块。",
+        "C173-B2：生产簇 694 行、测试模块 688 行；routes::elements:: 过滤集合 26 项声明 = 25 常规 + 1 ignored dump_token_samples，libtest 按全名排序。",
+        "C173-B3：测试模块位于父文件中段，其后仍有 FrameElementsQuery；整模块迁移后父文件保留该结构，handler 引用顺序不变。",
+        "C173-B4：5 个 pub(crate) 类型与 impl From<Element>、parse_element_state 随簇迁入；父模块以 pub(crate) use 重导出 5 类型 + 2 个 pub(crate) 判定函数，4 个跨层 helper 提升 pub(super)，无新增公共名。",
+        "C173-B5：父 import 收窄删除 sha2 与 Element、把 Serialize 收窄为 Deserialize；子模块需 axum Body/StatusCode/IntoResponse/Response、AppState、Element/ElementSource、Value 与 Sha256/Digest。",
+        "C173-B6：dump_token_samples 为裸 #[ignore]，libtest 输出 `... ignored`（无原因）；本片只迁移定义，不在 before/after 运行，也不写真实数据。"
+      ],
       "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
       "acceptance": {
         "status": "not-run",
@@ -11063,9 +11107,12 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "真实 engine/App、真实 /elements HTTP、运行时 /openapi.json、真实采集/权限/数据库与 Windows/Linux 未运行；ignored token harness 只迁移定义未执行。",
+        "ElementResponse 等 OaSchema 类型的 Rust 路径移动不影响按 struct 标识符生成的 schema 名，但本片只靠编译与既有单测，未做运行时 OpenAPI 断言。",
+        "C173 顶层未提升；elements.rs 余下 255 行仍保留查询类型、两个 handler 与 FrameElementsQuery，其余职责未调查。",
+        "响应视图与 26 项测试现同处 element_views.rs；若后续再迁 handler/查询职责，需重新评估父子模块访问假设。"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "077 局部已由 d28369afbb4cf50fcbd36d0eda87d2995b2f079d 集成，worktree 已移除、分支保留。C173 顶层仍 not-started/not-run/not-integrated；剩余 ElementsQuery/default_limit/两个 handler/FrameElementsQuery 与真实 /elements HTTP、运行时 /openapi.json、ignored token harness 未覆盖，本局部不关闭完整候选。"
     },
     {
       "id": "C174",
