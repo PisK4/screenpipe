@@ -58,6 +58,12 @@ mod permissions;
 use permissions::{pipe_can_access_content_item, validate_pipe_search_permissions};
 pub(crate) use permissions::OptionalPipePerms;
 
+mod cache;
+use cache::{build_search_cache_entry, compute_search_cache_key};
+#[cfg(test)]
+use cache::{SEARCH_CACHE_MAX_ITEMS, SEARCH_CACHE_MAX_RESPONSE_BYTES};
+pub use cache::SearchCacheEntry;
+
 #[derive(OaSchema, Debug, Deserialize, PartialEq, Default, Clone)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum SearchContentType {
@@ -372,37 +378,6 @@ fn group_related_tags(rows: Vec<(String, i64)>) -> std::collections::HashMap<Str
     grouped
 }
 
-pub struct SearchCacheEntry {
-    privacy_epoch: i64,
-    json_body: Bytes,
-}
-
-const SEARCH_CACHE_MAX_ITEMS: usize = 200;
-const SEARCH_CACHE_MAX_RESPONSE_BYTES: usize = 2 * 1024 * 1024;
-
-impl SearchCacheEntry {
-    pub fn weight(&self) -> u32 {
-        self.json_body.len().min(u32::MAX as usize) as u32
-    }
-}
-
-fn build_search_cache_entry(response: &SearchResponse) -> Option<SearchCacheEntry> {
-    if response.data.len() > SEARCH_CACHE_MAX_ITEMS {
-        return None;
-    }
-    let json_body = match serde_json::to_vec(response) {
-        Ok(bytes) => bytes,
-        Err(_) => return None,
-    };
-    if json_body.len() > SEARCH_CACHE_MAX_RESPONSE_BYTES {
-        return None;
-    }
-    Some(SearchCacheEntry {
-        privacy_epoch: 0,
-        json_body: Bytes::from(json_body),
-    })
-}
-
 /// Case-insensitive check for whether an app row should be filtered out
 /// because it belongs to screenpipe itself.
 pub fn is_screenpipe_app(app_name: &str) -> bool {
@@ -411,48 +386,6 @@ pub fn is_screenpipe_app(app_name: &str) -> bool {
         .as_bytes()
         .windows(SCREENPIPE_APP_NEEDLE.len())
         .any(|window| window.eq_ignore_ascii_case(SCREENPIPE_APP_NEEDLE))
-}
-
-/// Compute a cache key for a search query by hashing its parameters
-pub(crate) fn compute_search_cache_key(query: &SearchQuery) -> u64 {
-    let mut hasher = DefaultHasher::new();
-    query.q.hash(&mut hasher);
-    query.starred_session_id.hash(&mut hasher);
-    query.starred_only.hash(&mut hasher);
-    query.pagination.limit.hash(&mut hasher);
-    query.pagination.offset.hash(&mut hasher);
-    format!("{:?}", query.content_type).hash(&mut hasher);
-    format!("{:?}", query.order).hash(&mut hasher);
-    query.input_context_only.hash(&mut hasher);
-    query.start_time.map(|t| t.timestamp()).hash(&mut hasher);
-    query.end_time.map(|t| t.timestamp()).hash(&mut hasher);
-    query.app_name.hash(&mut hasher);
-    query.window_name.hash(&mut hasher);
-    query.frame_id.hash(&mut hasher);
-    query.actor_id.hash(&mut hasher);
-    query.frame_name.hash(&mut hasher);
-    query.min_length.hash(&mut hasher);
-    query.max_length.hash(&mut hasher);
-    query.speaker_ids.hash(&mut hasher);
-    query.focused.hash(&mut hasher);
-    // on_screen changes the result set materially — must be in the
-    // cache key so a cached "no filter" response can't be returned for
-    // an "on_screen=true" query (and vice-versa). Issue #2436.
-    query.on_screen.hash(&mut hasher);
-    query.browser_url.hash(&mut hasher);
-    query.speaker_name.hash(&mut hasher);
-    query.max_content_length.hash(&mut hasher);
-    query.device_name.hash(&mut hasher);
-    query.machine_id.hash(&mut hasher);
-    query.filter_pii.hash(&mut hasher);
-    // Tags change the result set materially — must be in the cache key so a
-    // cached untagged response can't be served for a tag-filtered query.
-    query.tags.hash(&mut hasher);
-    // `include_related` adds the `related` block to the cached body, so a
-    // request without it must not be served a related-bearing cache entry
-    // (and vice-versa).
-    query.include_related.hash(&mut hasher);
-    hasher.finish()
 }
 
 /// Render a `SearchResponse` in the caller's requested format. The default
