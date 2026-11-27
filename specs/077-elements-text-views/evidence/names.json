@@ -1,0 +1,195 @@
+{
+ "moved": [
+  {
+   "module": "tests",
+   "before": "routes::elements::tests::parse_element_state_extracts_flags_and_inverts_enabled",
+   "after": "routes::elements::element_views::tests::parse_element_state_extracts_flags_and_inverts_enabled"
+  },
+  {
+   "module": "tests",
+   "before": "routes::elements::tests::outline_inlines_interaction_state",
+   "after": "routes::elements::element_views::tests::outline_inlines_interaction_state"
+  },
+  {
+   "module": "tests",
+   "before": "routes::elements::tests::outline_escapes_quotes_in_text",
+   "after": "routes::elements::element_views::tests::outline_escapes_quotes_in_text"
+  },
+  {
+   "module": "tests",
+   "before": "routes::elements::tests::wants_outline_matches_outline_and_tree_only",
+   "after": "routes::elements::element_views::tests::wants_outline_matches_outline_and_tree_only"
+  },
+  {
+   "module": "tests",
+   "before": "routes::elements::tests::wants_automation_accepts_explicit_computer_use_aliases",
+   "after": "routes::elements::element_views::tests::wants_automation_accepts_explicit_computer_use_aliases"
+  },
+  {
+   "module": "tests",
+   "before": "routes::elements::tests::automation_view_uses_response_local_refs_and_action_metadata",
+   "after": "routes::elements::element_views::tests::automation_view_uses_response_local_refs_and_action_metadata"
+  },
+  {
+   "module": "tests",
+   "before": "routes::elements::tests::strong_stable_key_survives_sibling_insertion_and_database_id_changes",
+   "after": "routes::elements::element_views::tests::strong_stable_key_survives_sibling_insertion_and_database_id_changes"
+  },
+  {
+   "module": "tests",
+   "before": "routes::elements::tests::duplicate_weak_keys_are_marked_ambiguous",
+   "after": "routes::elements::element_views::tests::duplicate_weak_keys_are_marked_ambiguous"
+  },
+  {
+   "module": "tests",
+   "before": "routes::elements::tests::automation_view_redacts_password_text_and_value",
+   "after": "routes::elements::element_views::tests::automation_view_redacts_password_text_and_value"
+  },
+  {
+   "module": "tests",
+   "before": "routes::elements::tests::automation_actions_cover_native_windows_and_linux_control_roles",
+   "after": "routes::elements::element_views::tests::automation_actions_cover_native_windows_and_linux_control_roles"
+  },
+  {
+   "module": "tests",
+   "before": "routes::elements::tests::automation_view_is_bounded_and_smaller_than_raw_rows",
+   "after": "routes::elements::element_views::tests::automation_view_is_bounded_and_smaller_than_raw_rows"
+  },
+  {
+   "module": "tests",
+   "before": "routes::elements::tests::automation_view_exact_token_eval_preserves_actions_with_major_savings",
+   "after": "routes::elements::element_views::tests::automation_view_exact_token_eval_preserves_actions_with_major_savings"
+  },
+  {
+   "module": "tests",
+   "before": "routes::elements::tests::outline_drops_empty_text_structural_nodes",
+   "after": "routes::elements::element_views::tests::outline_drops_empty_text_structural_nodes"
+  },
+  {
+   "module": "tests",
+   "before": "routes::elements::tests::outline_collapses_identical_runs_into_count",
+   "after": "routes::elements::element_views::tests::outline_collapses_identical_runs_into_count"
+  },
+  {
+   "module": "tests",
+   "before": "routes::elements::tests::outline_flags_off_screen_and_drops_bounds",
+   "after": "routes::elements::element_views::tests::outline_flags_off_screen_and_drops_bounds"
+  },
+  {
+   "module": "tests",
+   "before": "routes::elements::tests::outline_groups_by_frame_with_headers_in_first_seen_order",
+   "after": "routes::elements::element_views::tests::outline_groups_by_frame_with_headers_in_first_seen_order"
+  },
+  {
+   "module": "tests",
+   "before": "routes::elements::tests::outline_caps_body_and_notes_truncation",
+   "after": "routes::elements::element_views::tests::outline_caps_body_and_notes_truncation"
+  },
+  {
+   "module": "tests",
+   "before": "routes::elements::tests::outline_collapses_whitespace_and_clips_long_text",
+   "after": "routes::elements::element_views::tests::outline_collapses_whitespace_and_clips_long_text"
+  },
+  {
+   "module": "tests",
+   "before": "routes::elements::tests::outline_is_far_cheaper_than_json",
+   "after": "routes::elements::element_views::tests::outline_is_far_cheaper_than_json"
+  },
+  {
+   "module": "tests",
+   "before": "routes::elements::tests::outline_handles_no_text_bearing_input",
+   "after": "routes::elements::element_views::tests::outline_handles_no_text_bearing_input"
+  },
+  {
+   "module": "tests",
+   "before": "routes::elements::tests::outline_is_char_safe_with_unicode_and_clips_by_char",
+   "after": "routes::elements::element_views::tests::outline_is_char_safe_with_unicode_and_clips_by_char"
+  },
+  {
+   "module": "tests",
+   "before": "routes::elements::tests::outline_caps_indent_for_deeply_nested",
+   "after": "routes::elements::element_views::tests::outline_caps_indent_for_deeply_nested"
+  },
+  {
+   "module": "tests",
+   "before": "routes::elements::tests::outline_dedup_is_adjacent_only_preserving_structure",
+   "after": "routes::elements::element_views::tests::outline_dedup_is_adjacent_only_preserving_structure"
+  },
+  {
+   "module": "tests",
+   "before": "routes::elements::tests::outline_buckets_interleaved_frames",
+   "after": "routes::elements::element_views::tests::outline_buckets_interleaved_frames"
+  },
+  {
+   "module": "tests",
+   "before": "routes::elements::tests::outline_keeps_one_line_per_element_through_quotes_and_newlines",
+   "after": "routes::elements::element_views::tests::outline_keeps_one_line_per_element_through_quotes_and_newlines"
+  },
+  {
+   "module": "tests",
+   "before": "routes::elements::tests::dump_token_samples",
+   "after": "routes::elements::element_views::tests::dump_token_samples"
+  }
+ ],
+ "parent": [],
+ "ignored": [
+  "routes::elements::tests::dump_token_samples",
+  "routes::elements::element_views::tests::dump_token_samples"
+ ],
+ "before": [
+  "routes::elements::tests::automation_actions_cover_native_windows_and_linux_control_roles",
+  "routes::elements::tests::automation_view_exact_token_eval_preserves_actions_with_major_savings",
+  "routes::elements::tests::automation_view_is_bounded_and_smaller_than_raw_rows",
+  "routes::elements::tests::automation_view_redacts_password_text_and_value",
+  "routes::elements::tests::automation_view_uses_response_local_refs_and_action_metadata",
+  "routes::elements::tests::dump_token_samples",
+  "routes::elements::tests::duplicate_weak_keys_are_marked_ambiguous",
+  "routes::elements::tests::outline_buckets_interleaved_frames",
+  "routes::elements::tests::outline_caps_body_and_notes_truncation",
+  "routes::elements::tests::outline_caps_indent_for_deeply_nested",
+  "routes::elements::tests::outline_collapses_identical_runs_into_count",
+  "routes::elements::tests::outline_collapses_whitespace_and_clips_long_text",
+  "routes::elements::tests::outline_dedup_is_adjacent_only_preserving_structure",
+  "routes::elements::tests::outline_drops_empty_text_structural_nodes",
+  "routes::elements::tests::outline_escapes_quotes_in_text",
+  "routes::elements::tests::outline_flags_off_screen_and_drops_bounds",
+  "routes::elements::tests::outline_groups_by_frame_with_headers_in_first_seen_order",
+  "routes::elements::tests::outline_handles_no_text_bearing_input",
+  "routes::elements::tests::outline_inlines_interaction_state",
+  "routes::elements::tests::outline_is_char_safe_with_unicode_and_clips_by_char",
+  "routes::elements::tests::outline_is_far_cheaper_than_json",
+  "routes::elements::tests::outline_keeps_one_line_per_element_through_quotes_and_newlines",
+  "routes::elements::tests::parse_element_state_extracts_flags_and_inverts_enabled",
+  "routes::elements::tests::strong_stable_key_survives_sibling_insertion_and_database_id_changes",
+  "routes::elements::tests::wants_automation_accepts_explicit_computer_use_aliases",
+  "routes::elements::tests::wants_outline_matches_outline_and_tree_only"
+ ],
+ "after": [
+  "routes::elements::element_views::tests::automation_actions_cover_native_windows_and_linux_control_roles",
+  "routes::elements::element_views::tests::automation_view_exact_token_eval_preserves_actions_with_major_savings",
+  "routes::elements::element_views::tests::automation_view_is_bounded_and_smaller_than_raw_rows",
+  "routes::elements::element_views::tests::automation_view_redacts_password_text_and_value",
+  "routes::elements::element_views::tests::automation_view_uses_response_local_refs_and_action_metadata",
+  "routes::elements::element_views::tests::dump_token_samples",
+  "routes::elements::element_views::tests::duplicate_weak_keys_are_marked_ambiguous",
+  "routes::elements::element_views::tests::outline_buckets_interleaved_frames",
+  "routes::elements::element_views::tests::outline_caps_body_and_notes_truncation",
+  "routes::elements::element_views::tests::outline_caps_indent_for_deeply_nested",
+  "routes::elements::element_views::tests::outline_collapses_identical_runs_into_count",
+  "routes::elements::element_views::tests::outline_collapses_whitespace_and_clips_long_text",
+  "routes::elements::element_views::tests::outline_dedup_is_adjacent_only_preserving_structure",
+  "routes::elements::element_views::tests::outline_drops_empty_text_structural_nodes",
+  "routes::elements::element_views::tests::outline_escapes_quotes_in_text",
+  "routes::elements::element_views::tests::outline_flags_off_screen_and_drops_bounds",
+  "routes::elements::element_views::tests::outline_groups_by_frame_with_headers_in_first_seen_order",
+  "routes::elements::element_views::tests::outline_handles_no_text_bearing_input",
+  "routes::elements::element_views::tests::outline_inlines_interaction_state",
+  "routes::elements::element_views::tests::outline_is_char_safe_with_unicode_and_clips_by_char",
+  "routes::elements::element_views::tests::outline_is_far_cheaper_than_json",
+  "routes::elements::element_views::tests::outline_keeps_one_line_per_element_through_quotes_and_newlines",
+  "routes::elements::element_views::tests::parse_element_state_extracts_flags_and_inverts_enabled",
+  "routes::elements::element_views::tests::strong_stable_key_survives_sibling_insertion_and_database_id_changes",
+  "routes::elements::element_views::tests::wants_automation_accepts_explicit_computer_use_aliases",
+  "routes::elements::element_views::tests::wants_outline_matches_outline_and_tree_only"
+ ]
+}
