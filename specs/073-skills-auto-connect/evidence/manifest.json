@@ -194,5 +194,5 @@
   "apps/screenpipe-app-tauri/src-tauri/Cargo.lock": "83a87da8cbe8dd1613cb8f6ffab5367d0b8a313dfaaf144a9e0ea55f76879059",
   "Cargo.lock": "83a750557e1404638d3cb5506895e6e4cec36ad4292642bcd5a54a322c69eece"
  },
- "runner_sha256": "4385236922a068d0c86646cb36f6a6c8e7427878b2ef7081afd9caa51bbb9fe2"
+ "runner_sha256": "54ee8d7930e849f5b54a3631fea200d32cff143be92e1e122caa2a375de6fa6a"
 }

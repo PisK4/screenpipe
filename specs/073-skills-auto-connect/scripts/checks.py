@@ -254,7 +254,9 @@ def run_tests(log, after):
     for _, res in logs:
         assert res.returncode == 0, "原生测试失败"
     audit_text(Path(log).read_text(), after)
-    print(f"RESULT: {len(names()['lib_moved']) + len(names()['parent'])} exact tests passed across {len(logs)} run(s); 0 failed; 0 ignored.")
+    recorded = json.loads(read(NAMES))
+    total = len(recorded["lib_moved"]) + len(recorded["parent"])
+    print(f"RESULT: {total} exact tests passed across {len(logs)} run(s); 0 failed; 0 ignored.")
 
 
 def audit_text(text, after):

@@ -59,8 +59,6 @@ warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
             Reason: tried: '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+skills-auto-connect/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/deps/libLLVM.dylib' (no such file), '/Users/pis/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
           
 
-warning: `cpal` (build script) generated 1 warning
-warning: `screenpipe-screen` (build script) generated 1 warning
 warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
   |
   = note: dyld[33125]: Library not loaded: @rpath/libLLVM.dylib
@@ -68,6 +66,8 @@ warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
             Reason: tried: '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+skills-auto-connect/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/deps/libLLVM.dylib' (no such file), '/Users/pis/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
           
 
+warning: `cpal` (build script) generated 1 warning
+warning: `screenpipe-screen` (build script) generated 1 warning
 warning: `screenpipe-audio` (build script) generated 1 warning
 warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
   |
@@ -110,7 +110,16 @@ warning: function `env_value_truthy` is never used
     |
     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
+   Compiling screenpipe-app v2.7.151 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+skills-auto-connect/apps/screenpipe-app-tauri/src-tauri)
 warning: `screenpipe-engine` (lib) generated 1 warning
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[50862]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <AC0D75A8-23BF-301F-B7CE-3E5CC0C1BC06> /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+skills-auto-connect/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/deps/libLLVM.dylib' (no such file), '/Users/pis/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+          
+
+warning: `screenpipe-app` (test "shutdown_tasks") generated 1 warning
 warning: unused variable: `app`
    --> src/commands.rs:540:5
     |
@@ -550,7 +559,7 @@ warning: linker stderr: ld: __eh_frame section too large (max 16MB) to encode dw
 
 warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
   |
-  = note: dyld[46713]: Library not loaded: @rpath/libLLVM.dylib
+  = note: dyld[51449]: Library not loaded: @rpath/libLLVM.dylib
             Referenced from: <AC0D75A8-23BF-301F-B7CE-3E5CC0C1BC06> /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
             Reason: tried: '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+skills-auto-connect/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/deps/libLLVM.dylib' (no such file), '/Users/pis/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
           
@@ -558,38 +567,30 @@ warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
 warning: `screenpipe-app` (bin "screenpipe-app") generated 69 warnings (run `cargo fix --bin "screenpipe-app" -p screenpipe-app` to apply 4 suggestions)
 warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
   |
-  = note: dyld[45653]: Library not loaded: @rpath/libLLVM.dylib
+  = note: dyld[51504]: Library not loaded: @rpath/libLLVM.dylib
             Referenced from: <AC0D75A8-23BF-301F-B7CE-3E5CC0C1BC06> /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
             Reason: tried: '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+skills-auto-connect/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/deps/libLLVM.dylib' (no such file), '/Users/pis/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
           
 
-warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
-  |
-  = note: dyld[46862]: Library not loaded: @rpath/libLLVM.dylib
-            Referenced from: <AC0D75A8-23BF-301F-B7CE-3E5CC0C1BC06> /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
-            Reason: tried: '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+skills-auto-connect/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/deps/libLLVM.dylib' (no such file), '/Users/pis/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
-          
-
-warning: `screenpipe-app` (test "shutdown_tasks") generated 1 warning
 warning: `screenpipe-app` (bin "screenpipe-app" test) generated 6 warnings (5 duplicates)
-    Finished `debug-dev` profile [unoptimized] target(s) in 1.11s
+    Finished `debug-dev` profile [unoptimized] target(s) in 1m 06s
 warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
 note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
      Running unittests src/main.rs (src-tauri/target/debug-dev/deps/screenpipe_app-71a0c41c92ddfe75)
 
 running 14 tests
 test skills::tests::safe_join_rejects_escapes ... ok
-test skills::tests::validate_ref_and_subpath_block_traversal ... ok
 test skills::tests::skill_key_normalizes ... ok
 test skills::tests::validate_repo_rejects_junk ... ok
+test skills::tests::validate_ref_and_subpath_block_traversal ... ok
 test skills::tests::local_skill_import_keeps_reserved_builtin_names_protected ... ok
 test skills::tests::frontmatter_parses_name_and_description ... ok
 test skills::tests::parse_registry_tolerates_bad_entries ... ok
 test skills::tests::bundled_registry_is_valid_and_installable ... ok
 test skills::tests::legacy_team_skill_metadata_does_not_limit_local_operations ... ok
-test skills::tests::ai_tool_auto_connect_opt_out_is_per_target_and_reversible ... ok
 test skills::tests::explicit_opt_out_waits_for_in_flight_reconciliation ... ok
 test skills::tests::grokbot_network_work_does_not_block_other_ai_tool_choices ... ok
+test skills::tests::ai_tool_auto_connect_opt_out_is_per_target_and_reversible ... ok
 test skills::tests::ai_tool_poll_connects_later_installs_and_honors_disconnect ... ok
 test skills::tests::ai_tool_setup_waits_for_effective_lan_auth_key ... ok
 
@@ -601,6 +602,6 @@ running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
 
-[native-build-queue] released system build slot after 5s
+[native-build-queue] released system build slot after 1m 11s
 
 EXIT: 0
