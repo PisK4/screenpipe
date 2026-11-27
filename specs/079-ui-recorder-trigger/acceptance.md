@@ -1,6 +1,6 @@
 # 079 Acceptance：UI 事件即时触发判定职责归位
 
-状态：T001 完成，T002 待执行。本文件只记录本局部切片的真实命令、结果与边界，不替代 039/C187 整体验收。
+状态：T001/T002 完成，待集成与登记。本文件只记录本局部切片的真实命令、结果与边界，不替代 039/C187 整体验收。
 
 ## 环境与基线
 
@@ -31,7 +31,12 @@
 
 ## T002：归位与 after
 
-待执行。
+- [x] write：`python3 -I -B specs/079-ui-recorder-trigger/scripts/checks.py write` → `VERIFIED: before`、`WROTE: parent and child from manifest`；只从冻结 manifest 写出父/子全文。
+- [x] verify：`python3 -I -B specs/079-ui-recorder-trigger/scripts/checks.py verify` → `VERIFIED: after`；父/子 SHA-256 分别为 `7c724e0090d0e73aaa8a1b5c5d7448ca2be9441db288ea28eac2957eab0bd77a`、`1a1b4fd0898569e8381d91190001c552a2f6c77add877bfa33a328aaa3bd9ee9`，blob 为 `682bf92274d1ab7b1ff1b5f1bf6715146935a7e7`、`372298c5ce63c2a24d95881fad0dcc2cedc90a70`，与 manifest 的 `expected_parent`/`expected_child` 逐字节一致；506 个固定文件无漂移；父文件 2337 行，子文件 76 行。
+- [x] after：`python3 -I -B specs/079-ui-recorder-trigger/scripts/checks.py after specs/079-ui-recorder-trigger/evidence/after.log` → exit 0；`running 65 tests`；`65 passed; 0 failed; 0 ignored; 1641 filtered out`；65 项全名与 before 完全相同；日志 SHA-256 `063618c3fab792792bcee84f3bdb0e7c1d57ab88792d80f23cd136f53668a3de`。
+- [x] audit-log after/before：`audit-log after.log` → `AUDITED: 65 declared tests, 0 ignored`；复审计 `before.log` → `AUDITED: 65 declared tests, 0 ignored`。
+- [x] git diff --check / status 范围：`git diff --check` → exit 0；`git status --porcelain -uall -- crates apps packages vendor` 恰为 ` M crates/screenpipe-engine/src/ui_recorder.rs` 与 `?? crates/screenpipe-engine/src/ui_recorder/trigger.rs`；父 diffstat `3 insertions(+), 70 deletions(-)`。
+- [x] 独立 commit：本 Task 唯一提交，含产品两路径、成功 after 证据与 acceptance/tasks 更新；T002 哈希由集成记录补记。
 
 ## 未运行
 
