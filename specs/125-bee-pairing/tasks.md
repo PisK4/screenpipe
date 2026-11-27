@@ -6,7 +6,7 @@
 
 ## Phase 2: 机械迁移与局部验收（T002）
 
-- [ ] T002 [US1] 仅运行 `python3 -I specs/125-bee-pairing/scripts/checks.py write` 从 manifest 机械生成 `crates/screenpipe-engine/src/connections_api.rs` 与新建 `crates/screenpipe-engine/src/connections_api/bee_pairing.rs`，随后运行 `after specs/125-bee-pairing/evidence/after.log`、`verify` 并记录验收；父/子全文、固定/保护文件哈希、可逆性、空白与唯一产品路径合同均须通过；勾选本 Task 并立即单独提交。
+- [X] T002 [US1] 仅运行 `python3 -I specs/125-bee-pairing/scripts/checks.py write` 从 manifest 机械生成 `crates/screenpipe-engine/src/connections_api.rs` 与新建 `crates/screenpipe-engine/src/connections_api/bee_pairing.rs`，随后运行 `after specs/125-bee-pairing/evidence/after.log`、`verify` 并记录验收；父/子全文、固定/保护文件哈希、可逆性、空白与唯一产品路径合同均须通过；勾选本 Task 并立即单独提交。
 
 ## Dependencies
 
