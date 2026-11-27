@@ -1,0 +1,119 @@
+VERIFIED: before
+ROOT: /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+db-related-tags
+HEAD: eaebb25fb69e5523e4d14f1d9627be866d0884c0
+BRANCH: feature/refactor-100-db-related-tags
+RUST: rustc 1.98.0 (88d9e12ae 2026-08-18)
+PROFILE: (version 1) (allow default) (deny network*) (allow network-outbound (remote tcp "localhost:4239")) (deny file-read* (require-all (subpath "/Users/pis") (require-not (subpath "/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin")) (require-not (subpath "/Users/pis/.cargo/registry")) (require-not (subpath "/Users/pis/.cargo/git")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+db-related-tags")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target")) (require-not (subpath "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4")) (require-not (literal "/Users/pis/.cargo/.global-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache-mutate")) (require-not (literal "/Users/pis")) (require-not (literal "/Users/pis/.cargo")) (require-not (literal "/Users/pis/.rustup")) (require-not (literal "/Users/pis/.rustup/toolchains")) (require-not (literal "/Users/pis/Library")) (require-not (literal "/Users/pis/Library/Caches")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin")) (require-not (literal "/Users/pis/workspace_intelligence")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer")))) (deny file-read-data (literal "/Users/pis") (literal "/Users/pis/.cargo") (literal "/Users/pis/.rustup") (literal "/Users/pis/.rustup/toolchains") (literal "/Users/pis/Library") (literal "/Users/pis/Library/Caches") (literal "/Users/pis/Library/Caches/ort.pyke.io") (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin") (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin") (literal "/Users/pis/workspace_intelligence") (literal "/Users/pis/workspace_intelligence/creator-intelligence") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer")) (deny file-write* (require-all (subpath "/Users/pis") (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+db-related-tags")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target")) (require-not (literal "/Users/pis/.cargo/.global-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache-mutate")))) (deny file-read* file-write* (subpath "/Library/Keychains"))
+ENV: {"CARGO_HOME": "/Users/pis/.cargo", "CARGO_NET_OFFLINE": "true", "CARGO_TARGET_DIR": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target", "CARGO_TERM_COLOR": "never", "HOME": "/tmp/screenpipe-100-sandbox", "LANG": "en_US.UTF-8", "LC_ALL": "en_US.UTF-8", "ORT_LIB_PATH": "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4", "PATH": "/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin", "RUSTUP_HOME": "/Users/pis/.rustup", "RUSTUP_TOOLCHAIN": "stable", "SCCACHE_SERVER_PORT": "4239", "SCREENPIPE_DATA_DIR": "/tmp/screenpipe-100-sandbox/data", "TMPDIR": "/tmp/screenpipe-100-sandbox"}
+ISOLATION: Seatbelt denies all network except localhost sccache; real HOME/Keychains protected; fixed temp HOME/TMPDIR/data; existing target/cache; no App/real service/recording.
+SCCACHE: 0 sccache: Starting the server...
+sccache: Listening on address 127.0.0.1:4239 
+
+COMMAND: /usr/bin/sandbox-exec -p '(version 1) (allow default) (deny network*) (allow network-outbound (remote tcp "localhost:4239")) (deny file-read* (require-all (subpath "/Users/pis") (require-not (subpath "/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin")) (require-not (subpath "/Users/pis/.cargo/registry")) (require-not (subpath "/Users/pis/.cargo/git")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+db-related-tags")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target")) (require-not (subpath "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4")) (require-not (literal "/Users/pis/.cargo/.global-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache-mutate")) (require-not (literal "/Users/pis")) (require-not (literal "/Users/pis/.cargo")) (require-not (literal "/Users/pis/.rustup")) (require-not (literal "/Users/pis/.rustup/toolchains")) (require-not (literal "/Users/pis/Library")) (require-not (literal "/Users/pis/Library/Caches")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin")) (require-not (literal "/Users/pis/workspace_intelligence")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer")))) (deny file-read-data (literal "/Users/pis") (literal "/Users/pis/.cargo") (literal "/Users/pis/.rustup") (literal "/Users/pis/.rustup/toolchains") (literal "/Users/pis/Library") (literal "/Users/pis/Library/Caches") (literal "/Users/pis/Library/Caches/ort.pyke.io") (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin") (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin") (literal "/Users/pis/workspace_intelligence") (literal "/Users/pis/workspace_intelligence/creator-intelligence") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer")) (deny file-write* (require-all (subpath "/Users/pis") (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+db-related-tags")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target")) (require-not (literal "/Users/pis/.cargo/.global-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache-mutate")))) (deny file-read* file-write* (subpath "/Library/Keychains"))' /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo test --offline --locked -p screenpipe-db --test db -- --test-threads=1
+   Compiling screenpipe-db v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+db-related-tags/crates/screenpipe-db)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.59s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running tests/db.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/db-afd77df4a22e36f0)
+
+running 42 tests
+test tests::test_ascending_search_drains_oldest_page_before_newest ... [2m2026-11-27T13:41:50.272859Z[0m [32m INFO[0m [2mscreenpipe_sqlite_coordinator[0m[2m:[0m SQLite runtime identity [3msqlite_version[0m[2m=[0m3.51.3 [3msqlite_version_number[0m[2m=[0m3051003 [3msqlite_source_id[0m[2m=[0m2026-03-13 10:38:09 737ae4a34738ffa0c3ff7f9bb18df914dd1cad163f28fd6b6e114a344fe6d618
+ok
+test tests::test_content_type_all_includes_accessibility ... ok
+test tests::test_content_type_ui_routes_to_accessibility ... ok
+test tests::test_content_type_vision_includes_accessibility ... ok
+test tests::test_count_accessibility ... ok
+test tests::test_count_search_results_all_content_types ... ok
+test tests::test_count_search_results_with_time_range ... ok
+test tests::test_delete_speaker ... [2m2026-11-27T13:41:50.746493Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=1 (no existing match within threshold)
+ok
+test tests::test_delete_speaker_shared_chunk_preserved ... [2m2026-11-27T13:41:50.792007Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=1 (no existing match within threshold)
+[2m2026-11-27T13:41:50.792091Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=2 (no existing match within threshold)
+ok
+test tests::test_dropped_tx_rolls_back_and_returns_connection ... [2m2026-11-27T13:41:50.837757Z[0m [33m WARN[0m [2mscreenpipe_db::db[0m[2m:[0m ImmediateTx dropped without commit — rolling back
+ok
+test tests::test_get_similar_speakers ... [2m2026-11-27T13:41:50.882636Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=1 (no existing match within threshold)
+[2m2026-11-27T13:41:50.883024Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=2 (no existing match within threshold)
+ok
+test tests::test_get_speaker_by_id ... [2m2026-11-27T13:41:50.928633Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=1 (no existing match within threshold)
+ok
+test tests::test_get_unnamed_speakers ... [2m2026-11-27T13:41:50.973615Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=1 (no existing match within threshold)
+[2m2026-11-27T13:41:50.973998Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=2 (no existing match within threshold)
+[2m2026-11-27T13:41:50.974515Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=3 (no existing match within threshold)
+[2m2026-11-27T13:41:50.975076Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=4 (no existing match within threshold)
+ok
+test tests::test_get_unnamed_speakers_with_speaker_ids ... [2m2026-11-27T13:41:51.019973Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=1 (no existing match within threshold)
+[2m2026-11-27T13:41:51.020327Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=2 (no existing match within threshold)
+[2m2026-11-27T13:41:51.020850Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=3 (no existing match within threshold)
+[2m2026-11-27T13:41:51.021404Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=4 (no existing match within threshold)
+ok
+test tests::test_insert_and_search_accessibility ... ok
+test tests::test_insert_and_search_audio ... ok
+test tests::test_insert_and_search_ocr ... ok
+test tests::test_insert_and_search_speaker ... [2m2026-11-27T13:41:51.201497Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=1 (no existing match within threshold)
+[2m2026-11-27T13:41:51.201585Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=2 (no existing match within threshold)
+[2m2026-11-27T13:41:51.201646Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=3 (no existing match within threshold)
+[2m2026-11-27T13:41:51.201711Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=4 (no existing match within threshold)
+[2m2026-11-27T13:41:51.201778Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=5 (no existing match within threshold)
+ok
+test tests::test_mark_speaker_as_hallucination ... [2m2026-11-27T13:41:51.246549Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=1 (no existing match within threshold)
+ok
+test tests::test_memory_filter_by_tags ... ok
+test tests::test_merge_speakers ... [2m2026-11-27T13:41:51.338143Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=1 (no existing match within threshold)
+[2m2026-11-27T13:41:51.338276Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=2 (no existing match within threshold)
+ok
+test tests::test_recent_output_audio_detects_deferred_output_chunk ... ok
+test tests::test_recent_output_audio_ignores_input_chunk ... ok
+test tests::test_related_tags_co_occurrence ... ok
+test tests::test_related_tags_edge_cases ... ok
+test tests::test_search_accessibility_app_filter ... ok
+test tests::test_search_accessibility_empty_query ... ok
+test tests::test_search_accessibility_fts ... ok
+test tests::test_search_accessibility_no_matches ... ok
+test tests::test_search_accessibility_time_range ... ok
+test tests::test_search_accessibility_window_filter ... ok
+test tests::test_search_all ... ok
+test tests::test_search_filter_by_tags ... ok
+test tests::test_search_speakers ... [2m2026-11-27T13:41:56.383371Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=1 (no existing match within threshold)
+ok
+test tests::test_search_speakers_limited_returns_more_than_legacy_picker_cap ... [2m2026-11-27T13:41:56.428178Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=1 (no existing match within threshold)
+[2m2026-11-27T13:41:56.428301Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=2 (no existing match within threshold)
+[2m2026-11-27T13:41:56.428410Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=3 (no existing match within threshold)
+[2m2026-11-27T13:41:56.428516Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=4 (no existing match within threshold)
+[2m2026-11-27T13:41:56.428631Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=5 (no existing match within threshold)
+[2m2026-11-27T13:41:56.428733Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=6 (no existing match within threshold)
+[2m2026-11-27T13:41:56.428841Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=7 (no existing match within threshold)
+[2m2026-11-27T13:41:56.428941Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=8 (no existing match within threshold)
+[2m2026-11-27T13:41:56.429043Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=9 (no existing match within threshold)
+[2m2026-11-27T13:41:56.429137Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=10 (no existing match within threshold)
+[2m2026-11-27T13:41:56.429238Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=11 (no existing match within threshold)
+[2m2026-11-27T13:41:56.429335Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=12 (no existing match within threshold)
+[2m2026-11-27T13:41:56.429428Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=13 (no existing match within threshold)
+[2m2026-11-27T13:41:56.429520Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=14 (no existing match within threshold)
+[2m2026-11-27T13:41:56.429612Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=15 (no existing match within threshold)
+[2m2026-11-27T13:41:56.429704Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=16 (no existing match within threshold)
+[2m2026-11-27T13:41:56.429798Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=17 (no existing match within threshold)
+[2m2026-11-27T13:41:56.429889Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=18 (no existing match within threshold)
+[2m2026-11-27T13:41:56.429996Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=19 (no existing match within threshold)
+[2m2026-11-27T13:41:56.430091Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=20 (no existing match within threshold)
+[2m2026-11-27T13:41:56.430181Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=21 (no existing match within threshold)
+[2m2026-11-27T13:41:56.430278Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=22 (no existing match within threshold)
+[2m2026-11-27T13:41:56.430370Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=23 (no existing match within threshold)
+[2m2026-11-27T13:41:56.430473Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=24 (no existing match within threshold)
+[2m2026-11-27T13:41:56.430573Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=25 (no existing match within threshold)
+ok
+test tests::test_search_with_frame_name ... ok
+test tests::test_search_with_time_range ... ok
+test tests::test_tag_filter_audio_and_cross_modal ... ok
+test tests::test_ui_context_filter_applies_before_page_limit ... ok
+test tests::test_update_and_search_audio ... ok
+test tests::test_update_speaker_metadata ... [2m2026-11-27T13:41:57.767457Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=1 (no existing match within threshold)
+ok
+test tests::test_update_speaker_name ... [2m2026-11-27T13:41:57.813473Z[0m [32m INFO[0m [2mscreenpipe_db::db::speakers[0m[2m:[0m created new speaker id=1 (no existing match within threshold)
+ok
+
+test result: ok. 42 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.54s
+
+
+EXIT: 0
+RESULT: 42 passed / 0 ignored; fixed files unchanged
