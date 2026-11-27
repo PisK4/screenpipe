@@ -18,7 +18,7 @@ T001 断言：产品源码与基线逐字节相同；父 1335 → 858 行，子 
 **Independent Test**: `write` + after + verify；完整父子期望相等，13 项同组，2 项只增加 `ocr::` 前缀。
 **Dependencies**: T001 提交后。
 
-- [ ] T002 [US1] 运行 `python3 -I specs/088-frames-ocr/scripts/checks.py write`，只从冻结 manifest 机械写入父/子目标；运行 `after.log` 与 `verify`，`git diff --check` 对两个产品路径 exit 0，逐项填写 `acceptance.md`，通过后立即独立 commit。对应 FR001–006、SC001–004；随后总控局部登记与真实 no-ff 集成另记提交，不在代码提交中伪填 merge SHA。
+- [x] T002 [US1] 运行 `python3 -I specs/088-frames-ocr/scripts/checks.py write`，只从冻结 manifest 机械写入父/子目标；运行 `after.log` 与 `verify`，`git diff --check` 对两个产品路径 exit 0，逐项填写 `acceptance.md`，通过后立即独立 commit。对应 FR001–006、SC001–004；随后总控局部登记与真实 no-ff 集成另记提交，不在代码提交中伪填 merge SHA。
 
 T002 断言：父仅移除 OCR 生产/测试块并收缩两条 import，新增 `mod ocr;` 与三名字 `pub use`；子文件全文等于 manifest；父级无 `FrameOcrQuery`/两个 handler/`ocr_tests`/`OcrTextBlock`/原子类型残片；`FrameTextResponse`/`FrameTextQuery`/`serve_file`/frame_media 原位。
 

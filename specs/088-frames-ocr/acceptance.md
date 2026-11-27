@@ -17,7 +17,12 @@
 
 ## T002：机械迁移与迁移后回归
 
-（待 T002 填写。）
+- 迁移方式：`python3 -I specs/088-frames-ocr/scripts/checks.py write`，只读取冻结 manifest 写入父/子目标，未重新计算或手改源码。
+- 父文件：1335 → 858 行；diffstat 5 insertions / 482 deletions；blob `897810d5f43e9cfadbc18e7a1f384f561ac08474`，SHA256=`5731f8fa6cbcd1f3a7db428ac9906a175c61a1512bebb7e973a6f6c94dfecc08`。新增私有 `mod ocr;` 与三名字 `pub use`；删除 OCR 生产块、`ocr_tests`、`OcrTextBlock` 与原子计数 import；`FrameTextResponse`、`FrameTextQuery`、`serve_file`、`frame_media` 及权限 helper 留原位。
+- 子文件：新建 `crates/screenpipe-engine/src/routes/frames/ocr.rs` 498 行；blob `dbcced8b375ad8e9f635e984719e5451a1427485`，SHA256=`80450b103fb42ce40e975044518e85a11b985241bb78a0b0be2b33dc26ea6ea9`。`FrameOcrQuery`、`get_frame_text_data`、`run_frame_ocr` 是仅有的三个 `pub`；`OcrInflightGuard`、静态计数与 `persist_on_demand_ocr` 保持私有；`ocr_tests` 仅 2 项随迁。
+- After：`python3 -I specs/088-frames-ocr/scripts/checks.py after specs/088-frames-ocr/evidence/after.log`，在 T001 提交 `ab8068f64` 之上运行，exit 0；12 passed / 0 failed / 1 ignored；`VERIFIED: after`。日志 SHA256=`57dd0406df5312a78b40f4dc469764c445398104ea96a35d2e147343d7a0b94f`。
+- 独立 `verify` 再次 exit 0：父子全文与 manifest 逐字节相等，13 项全名集合等于冻结名单（2 项 OCR 测试仅增加 `ocr::` 前缀），1530 个固定 caller/依赖/迁移文件与 1243 个历史规格/总账文件摘要未变，`frame_media.rs` 仍等于基线。
+- `git diff --check` 对父/子两个产品路径 exit 0；`git status --porcelain -uall` 恰为父文件修改、子文件新增与 `after.log` 未跟踪，无其他产品或证据漂移。
 
 ## 未运行与剩余风险
 
