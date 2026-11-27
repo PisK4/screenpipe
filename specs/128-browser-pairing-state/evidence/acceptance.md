@@ -3,7 +3,9 @@
 - **日期**：2026-11-28。
 - **代码基线 / T001 被测 HEAD**：`49a5b621da3c209a898d53cb866d0c5e83feb863`。
 - **Worktree / 分支**：`.claude/worktrees/feature+browser-pairing-state` / `feature/refactor-128-browser-pairing-state`。
-- **当前阶段**：T001 实测通过；T002 尚未执行。仅 R10 第十五个局部，不代表 R10/039 完成。
+- **当前阶段**：T001/T002本地检查均通过；仅R10第十五个局部，不代表R10/039完成。
+- **T001提交**：`678ece5db9167da007d31e984f43c23f87a907e2`。
+- **T002被测状态**：after时HEAD为T001，未提交状态只有父/子机械产品与新after.log；acceptance/tasks在测试后才更新并随T002立即提交。
 - **T001 被测未提交状态**：preflight/before 时产品无 diff，只有本片新建 SDD/runner/evidence；父2640行、子不存在。演练临时写入两产品目标，finally已复原。
 
 ## T001：冻结与迁移前验证
@@ -50,9 +52,30 @@ T001父仍为blob `6f2e9ad50ba38fb227b0fb96f38dfcc0a9ccc429`、SHA-256 `5a3ec994
 - 冻结前已规范新runner的Cargo/sccache行尾；自检与两正式日志空白审计通过，不修改历史日志。
 - 主checkout原9WIP已按完整porcelain、逐文件SHA-256、binary diff摘要留本地快照，未修改或暂存；两Task前后持续核对。
 
-## T002：待实施
+## T002：机械迁移与局部验收
 
-尚未运行正式write/after/verify或实际产品独立bytes审计；不得把T001演练写作正式T002。完成后补实际HEAD/diff、命令、结果、产品blob/哈希和需求结果。
+| 检查 | 精确命令 | 实测结果 |
+|---|---|---|
+| write | `python3 -I specs/128-browser-pairing-state/scripts/checks.py write` | exit0；仅从冻结manifest写出完整父/子，未手写产品正文 |
+| after | `python3 -I specs/128-browser-pairing-state/scripts/checks.py after specs/128-browser-pairing-state/evidence/after.log` | exit0；同99全名，99passed/0failed/0ignored，前后verify通过 |
+| verify | `python3 -I specs/128-browser-pairing-state/scripts/checks.py verify` | exit0；全文/可逆/1569固定与1767保护文件及集合/范围通过 |
+| independent bytes | 会话内`python3 -I`读取实际父/子及`git show 49a5b621da3c209a898d53cb866d0c5e83feb863:crates/screenpipe-engine/src/connections_api.rs` | exit0；实际子移除header/use、撤销16可见性/补尾空行，父撤销6接线，188行块及完整基线逐字节还原；router与四tests各自完整后缀不变 |
+| whitespace/scope | `git diff --check`、提交前`git diff --cached --check`与精确暂存路径审计 | exit0；父diff +6/−188，净减182；冻结runner/manifest/两before日志与T001逐字节相同 |
+
+正式after编译52.00s、测试0.06s，不作性能结论；无新增warning类别。已有browser_pairing.rs零改动即可编译。父保留HashMap/Duration/Instant/Serialize，原imports/路径零调整。公开State仍pub且由父pub use保留旧路径，不新增公开方法；16处pub(super)只供父及其子模块，不改输入字段、属性、状态流程或响应。
+
+| 产品路径 | 行数 | blob | SHA-256 |
+|---|---|---|---|
+| `crates/screenpipe-engine/src/connections_api.rs` | 2640→2458 | `14525b416e5b22c8c2e23752dd0b13b9af436c07` | `6028abb1a52f4f7854ecf6ab9af9d244e39afc6d4c4c0e77cc96dbf2acf134ab` |
+| `crates/screenpipe-engine/src/connections_api/browser_pairing_state.rs` | 新建193 | `be2a49ccb0e098b76e3445f44273a24b6eda8465` | `93165e875912db5637bc8cdf658868b4393a234ec76b4dc1ed75b0983722e6e0` |
+
+`evidence/after.log` SHA-256：`b4fe8383004571feb0a48ab828950528006b47334c67c34c710a69880057c84b`。实施后hooks配置仍不存在，无after_implement hook；feature.json不存在，受管脚本、共享忽略配置未改。
+
+### 需求结果
+
+FR-001/002/003、SC-001/003：公开路径、正文/可逆/后缀/范围与固定保护检查passed。FR-004、SC-002：演练/preflight/before/after四轮同99精确全名，全部passed且五负例拒绝。FR-005：隔离环境、离线缓存、临时合成数据、真实HOME-Keychains保护按日志执行。FR-006、SC-004：本记录保存实际版本/命令/结果和边界；T001已独立提交，T002随实际证据立即独立提交。
+
+局部通过后按已有授权本地no-ff；另核对双父/tree/路径/产品/原9WIP，移除干净已合并worktree保留branch，独立登记。上述动作不冒充重复运行测试，不提高R10/039状态；剩余职责复核另做，不预判结果。
 
 ## 未运行与覆盖限制
 
