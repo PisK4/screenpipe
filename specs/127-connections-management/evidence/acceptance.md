@@ -3,8 +3,10 @@
 - **日期**：2026-11-28。
 - **代码基线/被测 HEAD**：`f1e5b81c052977d53b0252209e8bb44f26bb3eb7`。
 - **Worktree/分支**：`.claude/worktrees/feature+connections-management` / `feature/refactor-127-connections-management`。
-- **当前阶段**：T001 冻结与迁移前验证通过，随本记录立即独立提交；T002 尚未执行，不把基线测试当作产品交付。
-- **被测未提交状态**：正式 preflight/before 时产品无 diff，只有本片未跟踪的 SDD/runner/evidence；父文件 2952 行、子文件不存在。演练曾临时写入两路径目标，结束后已复原。
+- **当前阶段**：T001 与 T002 本地检查均通过；仅局部结构迁移验收，不代表 R10 或 SDD 039 完成。
+- **T001 提交**：`2c02859aa3d3c46ae9f73ff6bea65f91071c387a`。
+- **T001 被测未提交状态**：正式 preflight/before 时产品无 diff，只有本片未跟踪的 SDD/runner/evidence；父文件 2952 行、子文件不存在。演练曾临时写入两路径目标，结束后已复原。
+- **T002 被测状态**：after 的 HEAD 为 T001，未提交产品仅父/子机械 diff 和新 after.log；当时没有改 acceptance/tasks。after/verify 均 exit 0；完整产品身份见下表。本记录与任务标记在测试后同步更新，随 T002 立即独立提交。
 
 ## T001：冻结与迁移前验证
 
@@ -46,9 +48,30 @@
 - 新 runner 冻结前已规范 Cargo 输出和 sccache 状态每行的行尾，输出校验仍基于原始 stdout；正式日志行尾审计通过，不重复旧 126 的格式事故。freeze 与日志均用独占创建，未覆盖旧产物；冻结后 runner/manifest 不改。
 - 主 checkout 9 条 docs/features WIP 的完整 porcelain、逐文件 SHA-256、binary diff 摘要在实施前临时快照，运行期间复核相同，暂存区为空；本片不修改或暂存它们。
 
-## T002：尚未执行
+## T002：机械迁移与局部验收
 
-产品 `management.rs` 尚不存在。后续只能由 manifest `write` 机械生成父/子，执行同 99 项 after、verify、独立全文/可逆/router-tests/范围与空白审计，再勾选并立即独立提交。
+| 检查 | 精确命令 | 实测结果 |
+|---|---|---|
+| write | `python3 -I specs/127-connections-management/scripts/checks.py write` | exit 0；仅从冻结 manifest 写出完整父/子，无手写产品正文 |
+| after | `python3 -I specs/127-connections-management/scripts/checks.py after specs/127-connections-management/evidence/after.log` | exit 0；同 99 项全名，99 passed / 0 failed / 0 ignored；前后 verify 通过 |
+| verify | `python3 -I specs/127-connections-management/scripts/checks.py verify` | exit 0；完整目标、可逆、1568 固定/1753 保护文件及集合、仅两产品路径与空白检查通过 |
+| whitespace | `git diff --check`，提交前 `git diff --cached --check` | exit 0；新日志无需事后修改，冻结 runner/manifest 与 T001 字节相同 |
+| independent audit | 会话内 `python3 -I` 字节比较实际父/子与 `git show f1e5b81c052977d53b0252209e8bb44f26bb3eb7:crates/screenpipe-engine/src/connections_api.rs` | exit 0；撤销实际六可见性、七接线并补尾空行，319 行原块及完整父文件逐字节还原；router 起至 EOF 和四模块各自完整后缀逐字节不变 |
+
+父 diff +7/−319，净减少 312 行。子文件 324 行，除标准 header、`use super::*;`、六处必要 `pub(super)` 与单尾换行外原文保持；没有路径或原 import 调整。五 handler 与 connector helper 父级导入均通过编译，三个块内辅助仍私有。所有共享类型、旧子模块、依赖与原公共路径未改。
+
+| 产品路径 | 行数 | blob | SHA-256 |
+|---|---|---|---|
+| `crates/screenpipe-engine/src/connections_api.rs` | 2952 → 2640 | `6f2e9ad50ba38fb227b0fb96f38dfcc0a9ccc429` | `5a3ec994ebbca35b8a6eb6aba37ce59fac5e308b392edaba0aaf76381bebcb96` |
+| `crates/screenpipe-engine/src/connections_api/management.rs` | 新建 324 | `80a0a91ecf85aed013baae1ab5e3784c25b96663` | `25e362c1c2b85f9a680d21e3ab9f76ec4f278f2d26f4b4d8b951113d4f5bd9f8` |
+
+`evidence/after.log` SHA-256：`389627106adb324476f08f8bf0a0183f9680b66f6b0527fbe8775395da0c033a`。after 编译 55.41s，测试 0.07s；无新增 warning 类别，不作性能主张。实施后复核 `.specify/extensions.yml` 仍不存在，无 after_implement hook。
+
+### 需求结果
+
+FR-001/002/003/005、SC-001/003：全文、六可见性/七接线逆向、router/tests、固定/保护文件与范围审计 passed。FR-004、SC-002：演练/preflight/before/after 同 99 项全名且全部 passed。FR-006：离线隔离、临时合成数据和真实 HOME/Keychains 保护按日志执行。SC-004：本记录保存实际命令、版本、HEAD/diff、产品/证据身份与未运行项；T001 已独立提交，T002 随证据立即独立提交。
+
+局部验收通过后，仅按既有授权本地 no-ff 合入 Master-2；另行核对集成 tree/产品/路径与主 checkout WIP，移除干净源 worktree、保留分支，独立登记总账。集成事实不回填为本节测试结果，不提高 R10/039 顶层状态。
 
 ## 未运行与覆盖限制
 

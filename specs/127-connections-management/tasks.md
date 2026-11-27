@@ -15,7 +15,7 @@
 **Dependencies**: T001 已单独提交，runner/manifest 冻结。
 **Independent Test**: after 同 99 项、verify 全文/可逆/固定保护/范围与空白通过。
 
-- [ ] T002 [US1] 仅用 `python3 -I specs/127-connections-management/scripts/checks.py write` 从 manifest 机械生成 `crates/screenpipe-engine/src/connections_api.rs` 与新 `crates/screenpipe-engine/src/connections_api/management.rs`；运行 after 到 `evidence/after.log`、verify、范围/空白/产品身份与独立 router 起至 EOF/四测试模块逐字节审计，确认 319 行、6 可见性、7 接线可逆且共享类型/旧子模块/依赖不动；将实际命令、环境/HEAD/diff、结果/blob/哈希及未运行项写入 `evidence/acceptance.md`，勾选后立即独立 commit（FR-001–006、SC-001–004）。
+- [X] T002 [US1] 仅用 `python3 -I specs/127-connections-management/scripts/checks.py write` 从 manifest 机械生成 `crates/screenpipe-engine/src/connections_api.rs` 与新 `crates/screenpipe-engine/src/connections_api/management.rs`；运行 after 到 `evidence/after.log`、verify、范围/空白/产品身份与独立 router 起至 EOF/四测试模块逐字节审计，确认 319 行、6 可见性、7 接线可逆且共享类型/旧子模块/依赖不动；将实际命令、环境/HEAD/diff、结果/blob/哈希及未运行项写入 `evidence/acceptance.md`，勾选后立即独立 commit（FR-001–006、SC-001–004）。
 
 ## Dependencies & Execution Order
 
@@ -33,4 +33,4 @@ T001 → T002 严格串行，无 `[P]`；不得并发演练与自检。T002 产�
 
 ## Blocked & Remaining Work
 
-T001 已通过：演练/preflight-01/before 同 99 项均通过，1568 固定/1753 保护文件不漂移，父基线已恢复、子文件不存在，随证据立即独立提交。T002 尚未执行。真实 MCP-OAuth/凭据 CRUD/上游 Test、五 handler 全面 HTTP 合同、App/native、多平台、性能与真实数据未运行，非本片已验证范围；043 仍 blocked 不重试。局部通过后按已有授权本地 no-ff、核对集成、移除本片干净 worktree 保留分支并独立总账登记，不关闭 R10 或 SDD 039。
+T001 已通过并单独提交 `2c02859aa3d3c46ae9f73ff6bea65f91071c387a`。T002 已通过：仅 manifest 写产品，after 同 99 项 passed，完整可逆/独立字节/范围空白审计通过，1568 固定/1753 保护文件不漂移，随证据立即独立提交。真实 MCP-OAuth/凭据 CRUD/上游 Test、五 handler 全面 HTTP 合同、App/native、多平台、性能与真实数据未运行，非本片已验证范围；043 仍 blocked 不重试。局部通过后按已有授权本地 no-ff、核对集成、移除本片干净 worktree 保留分支并独立总账登记，不关闭 R10 或 SDD 039。
