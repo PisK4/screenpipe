@@ -1,6 +1,6 @@
 {
   "format": "一次性建立、持续人工更新的职责账；非行数门禁",
-  "updated": "2026-11-27",
+  "updated": "2026-11-28",
   "research_snapshot": "14b02b63481333ee5e86ba80f3468052b4eec810",
   "implementation_baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
   "scope": {
@@ -10442,14 +10442,14 @@
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "e3418cce3b5a6a42c8fc0f814b272103c083de5f",
         "drift": "modified",
-        "drift_note": "R10 原 blob 按 README 口径保留比较时点 e720 值；114 集成后 connections_api.rs 实际为 afc6edad51fa9518fad3f102c0934b1672291864（5759 行），新增私有 connections_api/instances.rs 02f1237fc024db01862d3c283ffd97d12aa61a25（129 行）；115 集成后父为 950531f878386d3640385b3b20b918f3ea17fa0a（5679 行），新增私有 connections_api/ics_calendar.rs 59c940a0adddb4aecea8c8e4f520d5cf7de8b355（90 行）。R10 其余 generic connection CRUD、WhatsApp、native/Google Calendar、IMAP、OAuth callback、credential proxy、browser 系列、Bee pairing 与 tests 仍 pending，真实 connections HTTP 与 engine 运行时未运行。 116 集成后父为 bd3fcdf94abc8de7f408fb2c82c0555009b87757（5579 行），新增私有 connections_api/imap.rs 7ef1face0a2d9dabfe925c6964231f35abf185a2（110 行）；OAuth callback、credential proxy、browser 系列、Bee pairing 与 tests 仍 pending。 117 集成后父为 001c5ff513d0971407aa7a6060c8acd21c88eeba（5434 行），新增私有 connections_api/oauth_callback.rs 82b5bc6004448df55fcefeab1bf6e50815477852（158 行）；credential proxy、browser 系列、Bee pairing 与 tests 仍 pending。 118 集成后父为 c58a34c9ef6036c631756609c1876b558c5d0fd8（5404 行），新增私有 connections_api/whatsapp.rs 40e99be4688e2571671231158a135d4edd4f3bfa（38 行）；native/Google Calendar、credential proxy、browser 系列、Bee pairing 与 tests 仍 pending。 119 集成后父为 5ad3dd666050015adf479885a50dc128817712a7（5210 行），新增私有 connections_api/native_calendar.rs ff549ebc22dd884433d9b8b4df324580cb649276（205 行）；Google Calendar、credential proxy、browser 系列、Bee pairing 与 tests 仍 pending。 120 集成后父为 97d7f2244b5762db22b05f0e8de5e55053ac9d97（4647 行），新增私有 connections_api/google_calendar.rs 7f8e356ecabfe89b51d18adc12739939ed8cb07c（579 行）；credential proxy、browser 系列、Bee pairing 与 tests 仍 pending。 121 集成后父为 53bea928b6934bd5d9e53d0225fd74500e2713ec（3980 行），新增私有 connections_api/credential_proxy.rs fb0a344fcddc7ce8bea0505d8c6beeec3ae9a533（677 行）；Slack/Telegram 路由、browser 系列、Bee pairing 与 tests 仍 pending。 122 集成后父为 dd4088c837cee980f98e19b6e479912a046274c1（3614 行），新增私有 connections_api/slack_telegram.rs 790cca17014ca44bb2bfe48a75b1d014e7a6619b（374 行）；browser 系列、Bee pairing 与 tests 仍 pending。 123 集成后父为 df078b7c0a767a90ac9c53b42f21b0df71fd4406（3511 行），新增私有 connections_api/browser_pairing.rs 2d646815fbcc595efef927687291dc32a4d151ef（113 行）；Browser bridge wrappers、browser registry、Bee pairing 与 tests 仍 pending。 124 集成后父为 438797c3cbfdd8062f6b519755580f7039b20101（3481 行），新增私有 connections_api/browser_bridge.rs 6c1d4e0fac38301f215db6bc64b3d5cec8e217c5（38 行）；browser registry、Bee pairing 与 tests 仍 pending。",
-        "reviewed_blob": "438797c3cbfdd8062f6b519755580f7039b20101",
-        "reviewed_against": "1c0ffd99b69bb8a1f8d0b2f957278d872a1d9a37"
+        "drift_note": "R10 原 blob 按 README 口径保留比较时点 e720 值；114 集成后 connections_api.rs 实际为 afc6edad51fa9518fad3f102c0934b1672291864（5759 行），新增私有 connections_api/instances.rs 02f1237fc024db01862d3c283ffd97d12aa61a25（129 行）；115 集成后父为 950531f878386d3640385b3b20b918f3ea17fa0a（5679 行），新增私有 connections_api/ics_calendar.rs 59c940a0adddb4aecea8c8e4f520d5cf7de8b355（90 行）。R10 其余 generic connection CRUD、WhatsApp、native/Google Calendar、IMAP、OAuth callback、credential proxy、browser 系列、Bee pairing 与 tests 仍 pending，真实 connections HTTP 与 engine 运行时未运行。 116 集成后父为 bd3fcdf94abc8de7f408fb2c82c0555009b87757（5579 行），新增私有 connections_api/imap.rs 7ef1face0a2d9dabfe925c6964231f35abf185a2（110 行）；OAuth callback、credential proxy、browser 系列、Bee pairing 与 tests 仍 pending。 117 集成后父为 001c5ff513d0971407aa7a6060c8acd21c88eeba（5434 行），新增私有 connections_api/oauth_callback.rs 82b5bc6004448df55fcefeab1bf6e50815477852（158 行）；credential proxy、browser 系列、Bee pairing 与 tests 仍 pending。 118 集成后父为 c58a34c9ef6036c631756609c1876b558c5d0fd8（5404 行），新增私有 connections_api/whatsapp.rs 40e99be4688e2571671231158a135d4edd4f3bfa（38 行）；native/Google Calendar、credential proxy、browser 系列、Bee pairing 与 tests 仍 pending。 119 集成后父为 5ad3dd666050015adf479885a50dc128817712a7（5210 行），新增私有 connections_api/native_calendar.rs ff549ebc22dd884433d9b8b4df324580cb649276（205 行）；Google Calendar、credential proxy、browser 系列、Bee pairing 与 tests 仍 pending。 120 集成后父为 97d7f2244b5762db22b05f0e8de5e55053ac9d97（4647 行），新增私有 connections_api/google_calendar.rs 7f8e356ecabfe89b51d18adc12739939ed8cb07c（579 行）；credential proxy、browser 系列、Bee pairing 与 tests 仍 pending。 121 集成后父为 53bea928b6934bd5d9e53d0225fd74500e2713ec（3980 行），新增私有 connections_api/credential_proxy.rs fb0a344fcddc7ce8bea0505d8c6beeec3ae9a533（677 行）；Slack/Telegram 路由、browser 系列、Bee pairing 与 tests 仍 pending。 122 集成后父为 dd4088c837cee980f98e19b6e479912a046274c1（3614 行），新增私有 connections_api/slack_telegram.rs 790cca17014ca44bb2bfe48a75b1d014e7a6619b（374 行）；browser 系列、Bee pairing 与 tests 仍 pending。 123 集成后父为 df078b7c0a767a90ac9c53b42f21b0df71fd4406（3511 行），新增私有 connections_api/browser_pairing.rs 2d646815fbcc595efef927687291dc32a4d151ef（113 行）；Browser bridge wrappers、browser registry、Bee pairing 与 tests 仍 pending。 124 集成后父为 438797c3cbfdd8062f6b519755580f7039b20101（3481 行），新增私有 connections_api/browser_bridge.rs 6c1d4e0fac38301f215db6bc64b3d5cec8e217c5（38 行）；browser registry、Bee pairing 与 tests 仍 pending。 125 集成后父为 fc2da9d16ca90d2bec6b6c49602c9e14bff8ca8a（3338 行），新增私有 connections_api/bee_pairing.rs 6e2ad859ec6d2262a876e43f31fc79fb20a096cf（151 行）；此前 115–124 记录中的“Bee pairing 与 tests 仍 pending”均为各自集成时点快照；当前 Bee pairing handlers 已迁出，browser registry 与 tests 仍待调查。",
+        "reviewed_blob": "fc2da9d16ca90d2bec6b6c49602c9e14bff8ca8a",
+        "reviewed_against": "d2ce550a362c3282931941f49718343131367658"
       },
       "investigation": {
         "status": "reviewed",
-        "responsibilities": "待当前源码与状态 owner 核对 114 已定位 Multi-instance 路由块（623–746，124 行，list_instances/connect_instance/disconnect_instance_route）为单一职责并迁入私有 connections_api/instances.rs；父 5880→5759 行，子 129 行。R10 其余通用连接 CRUD、代理、浏览器、日历、OAuth callback、WhatsApp 与 tests 仍待完整调查。 115 已把 ICS 日历路由（订阅设置读取、feed 摘要投影与按时间窗抓取事件，859–943，85 行）迁入私有 connections_api/ics_calendar.rs；父 5759→5679 行，子 90 行。 116 已把 IMAP 收件箱路由（凭据读取/未连接错误、消息列表、单封取件与邮箱夹列表，1438–1542，105 行）迁入私有 connections_api/imap.rs；父 5679→5579 行，子 110 行。 117 已把 OAuth callback 路由（provider 回调解析、PENDING_OAUTH 投递与成功/错误/过期 HTML 页，1443–1594，152 行）迁入私有 connections_api/oauth_callback.rs；父 5579→5434 行，子 158 行。 118 已把 WhatsApp 路由（启动 QR 配对、查询配对状态、登出并清除会话，643–675，33 行）迁入私有 connections_api/whatsapp.rs；父 5434→5404 行，子 38 行。 119 已把 native Calendar 路由（查询类型、错误枚举与映射、两个 handler、三平台 get_native_calendar_events 与 is_native_calendar_available，646–845，200 行）迁入私有 connections_api/native_calendar.rs；父 5404→5210 行，子 205 行。 120 已把 Google Calendar 路由（查询类型、GcalAuthError、错误映射、token/status/events/disconnect、账户快照、分页拉取与事件投影/合并辅助，652–1225，574 行）迁入私有 connections_api/google_calendar.rs；父 5210→4647 行，子 579 行。 121 已把 Credential proxy 核心（ResolvedAuth、OAUTH_URL_SKIP_FIELDS、resolve_base_url、resolve_auth、split_instance_query、webhook_proxy、connection_proxy、connection_config，663–1334，672 行）迁入私有 connections_api/credential_proxy.rs；父 4647→3980 行，子 677 行。 122 已把 Slack/Telegram 路由（slack_send、telegram_send、slack_user_token、slack_api_json、slack_search、slack_conversations、slack_history，668–1036，369 行）迁入私有 connections_api/slack_telegram.rs；父 3980→3614 行，子 374 行。 123 已把 Browser extension pairing 路由（Origin/loopback guard、start/status/pending/approve，671–778，108 行）迁入私有 connections_api/browser_pairing.rs；父 3614→3511 行，子 113 行。 124 已把 Browser extension bridge wrappers（browser_ws/eval/cookies/status，676–708，33 行）迁入私有 connections_api/browser_bridge.rs；父 3511→3481 行，子 38 行。",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核 114 定点核对三个 handler 在父 router 的两条注册（/:id/instances 与 /:id/instances/:instance）以及 ConnectionsState/ConnectRequest/oauth_store 经 use super::* 的可见性，冻结 1555 固定/1583 保护文件；迁移前后 connections_api:: 四个测试模块 99 项全名不变且全部通过。完整候选仍未核完。 115 定点核对两个 handler 在父 router 的 /ics-calendar/status 与 /ics-calendar/events 注册、ics_feed_summaries 的 tests-only 调用，以及 CalendarEventsQuery/ConnectionsState/build_default_client 经 use super::* 的可见性，冻结 1556 固定/1596 保护文件；迁移前后 connections_api:: 99 项全名不变且全部通过。完整候选仍未核完。 116 定点核对三个 handler 在父 router 的 /imap/* 三条注册、tests 对 ImapMessagesQuery 类型与 query 字段的直接引用，以及 ConnectionsState/Map/Path 经 use super::* 的可见性，冻结 1557 固定/1609 保护文件；迁移前后 connections_api:: 99 项全名不变且全部通过。完整候选仍未核完。 117 定点核对 /oauth/callback 在 /:id 之前的注册、tests 按名构造 OAuthCallbackQuery 与直接使用 PENDING_OAUTH/OAuthCallbackResult，以及 Html/Query/StatusCode/json! 经 use super::* 的可见性，冻结 1558 固定/1622 保护文件；迁移前后 connections_api:: 99 项全名不变且全部通过。完整候选仍未核完。 118 定点核对三条 /whatsapp/* 在 /:id 之前的注册、WhatsAppPairRequest 留在父级共享类型区，以及 ConnectionsState/Json/StatusCode/json! 经 use super::* 的可见性，冻结 1559 固定/1635 保护文件；迁移前后 connections_api:: 99 项全名不变且全部通过（本块无直接测试）。完整候选仍未核完。 119 定点核对 /calendar/events 与 /calendar/status 注册、父级 list_connections 对 is_native_calendar_available 的调用、calendar_error_response_tests 对错误映射与枚举的直接使用、ics_calendar 子模块对 CalendarEventsQuery 的复用，冻结 1560 固定/1648 保护文件；迁移前后 connections_api:: 99 项全名不变且全部通过。完整候选仍未核完。 120 定点核对 /google-calendar/events、/status 与 /disconnect 注册，gcal_merge_tests 4 项与 calendar_error_response_tests 2 项、tests 中 google_calendar_*/reminder_google_*/finish_gcal_snapshot/gcal_fetch_pages/gcal_account_snapshots/gcal_fetch_all_calendars 的直接引用，冻结 1561 固定/1661 保护文件；迁移前后 connections_api:: 99 项全名不变且全部通过。完整候选仍未核完。 121 定点核对 /:id/proxy、/:id/proxy/*path 与 /:id/config 注册，tests 中 test_resolve_base_url_*（11）、test_resolve_auth_*（11）、leexi（3）、mochi（1）、trello（3）、test_all_proxy_configs_have_valid_base_urls（1）、split_instance_query_*（2）与 webhook_proxy_*（3）的直接引用，冻结 1562 固定/1674 保护文件；迁移前后 connections_api:: 99 项全名不变且全部通过。完整候选仍未核完。 122 定点核对 /slack/send、/slack/search、/slack/conversations、/slack/history 与 /telegram/send 五条注册，tests::telegram_send_route_requires_a_server_side_connection 的直接覆盖，冻结 1563 固定/1687 保护文件；迁移前后 connections_api:: 99 项全名不变且全部通过。Slack 五个路由及 user token/error helper 无直接单测，完整候选仍未核完。 123 定点核对 /browser/pair/start、/status、/pending、/approve 四条注册，父级共享 BrowserPairingState/请求类型/TTL 与 tests 直接构造，browser_pairing_* 五项直接覆盖，冻结 1564 固定/1700 保护文件；迁移前后 connections_api:: 99 项全名不变且全部通过。完整候选仍未核完。 124 定点核对 /browser/ws、/browser/eval、/browser/cookies、/browser/status 四条注册，browser_eval_forwards_session_owner_header 为关联既有测试；冻结 1565 固定/1713 保护文件，迁移前后 connections_api:: 99 项全名不变且全部通过。无独立 HTTP/真实 WebSocket wrapper 测试，仅由编译期检查与同一 lib 回归证明结构保持；完整候选仍未核完。",
+        "responsibilities": "待当前源码与状态 owner 核对 114 已定位 Multi-instance 路由块（623–746，124 行，list_instances/connect_instance/disconnect_instance_route）为单一职责并迁入私有 connections_api/instances.rs；父 5880→5759 行，子 129 行。R10 其余通用连接 CRUD、代理、浏览器、日历、OAuth callback、WhatsApp 与 tests 仍待完整调查。 115 已把 ICS 日历路由（订阅设置读取、feed 摘要投影与按时间窗抓取事件，859–943，85 行）迁入私有 connections_api/ics_calendar.rs；父 5759→5679 行，子 90 行。 116 已把 IMAP 收件箱路由（凭据读取/未连接错误、消息列表、单封取件与邮箱夹列表，1438–1542，105 行）迁入私有 connections_api/imap.rs；父 5679→5579 行，子 110 行。 117 已把 OAuth callback 路由（provider 回调解析、PENDING_OAUTH 投递与成功/错误/过期 HTML 页，1443–1594，152 行）迁入私有 connections_api/oauth_callback.rs；父 5579→5434 行，子 158 行。 118 已把 WhatsApp 路由（启动 QR 配对、查询配对状态、登出并清除会话，643–675，33 行）迁入私有 connections_api/whatsapp.rs；父 5434→5404 行，子 38 行。 119 已把 native Calendar 路由（查询类型、错误枚举与映射、两个 handler、三平台 get_native_calendar_events 与 is_native_calendar_available，646–845，200 行）迁入私有 connections_api/native_calendar.rs；父 5404→5210 行，子 205 行。 120 已把 Google Calendar 路由（查询类型、GcalAuthError、错误映射、token/status/events/disconnect、账户快照、分页拉取与事件投影/合并辅助，652–1225，574 行）迁入私有 connections_api/google_calendar.rs；父 5210→4647 行，子 579 行。 121 已把 Credential proxy 核心（ResolvedAuth、OAUTH_URL_SKIP_FIELDS、resolve_base_url、resolve_auth、split_instance_query、webhook_proxy、connection_proxy、connection_config，663–1334，672 行）迁入私有 connections_api/credential_proxy.rs；父 4647→3980 行，子 677 行。 122 已把 Slack/Telegram 路由（slack_send、telegram_send、slack_user_token、slack_api_json、slack_search、slack_conversations、slack_history，668–1036，369 行）迁入私有 connections_api/slack_telegram.rs；父 3980→3614 行，子 374 行。 123 已把 Browser extension pairing 路由（Origin/loopback guard、start/status/pending/approve，671–778，108 行）迁入私有 connections_api/browser_pairing.rs；父 3614→3511 行，子 113 行。 124 已把 Browser extension bridge wrappers（browser_ws/eval/cookies/status，676–708，33 行）迁入私有 connections_api/browser_bridge.rs；父 3511→3481 行，子 38 行。 125 已把 Bee pairing session state、TTL、poll 请求体与 start/poll handlers（1073–1218，146 行）迁入私有 connections_api/bee_pairing.rs；父 3481→3338 行，子 151 行；ephemeral pairing secret 字段保持源码原样，browser registry 与 tests 仍待调查。",
+        "interface_callers_tests": "待调查；blob 相同不替代职责复核 114 定点核对三个 handler 在父 router 的两条注册（/:id/instances 与 /:id/instances/:instance）以及 ConnectionsState/ConnectRequest/oauth_store 经 use super::* 的可见性，冻结 1555 固定/1583 保护文件；迁移前后 connections_api:: 四个测试模块 99 项全名不变且全部通过。完整候选仍未核完。 115 定点核对两个 handler 在父 router 的 /ics-calendar/status 与 /ics-calendar/events 注册、ics_feed_summaries 的 tests-only 调用，以及 CalendarEventsQuery/ConnectionsState/build_default_client 经 use super::* 的可见性，冻结 1556 固定/1596 保护文件；迁移前后 connections_api:: 99 项全名不变且全部通过。完整候选仍未核完。 116 定点核对三个 handler 在父 router 的 /imap/* 三条注册、tests 对 ImapMessagesQuery 类型与 query 字段的直接引用，以及 ConnectionsState/Map/Path 经 use super::* 的可见性，冻结 1557 固定/1609 保护文件；迁移前后 connections_api:: 99 项全名不变且全部通过。完整候选仍未核完。 117 定点核对 /oauth/callback 在 /:id 之前的注册、tests 按名构造 OAuthCallbackQuery 与直接使用 PENDING_OAUTH/OAuthCallbackResult，以及 Html/Query/StatusCode/json! 经 use super::* 的可见性，冻结 1558 固定/1622 保护文件；迁移前后 connections_api:: 99 项全名不变且全部通过。完整候选仍未核完。 118 定点核对三条 /whatsapp/* 在 /:id 之前的注册、WhatsAppPairRequest 留在父级共享类型区，以及 ConnectionsState/Json/StatusCode/json! 经 use super::* 的可见性，冻结 1559 固定/1635 保护文件；迁移前后 connections_api:: 99 项全名不变且全部通过（本块无直接测试）。完整候选仍未核完。 119 定点核对 /calendar/events 与 /calendar/status 注册、父级 list_connections 对 is_native_calendar_available 的调用、calendar_error_response_tests 对错误映射与枚举的直接使用、ics_calendar 子模块对 CalendarEventsQuery 的复用，冻结 1560 固定/1648 保护文件；迁移前后 connections_api:: 99 项全名不变且全部通过。完整候选仍未核完。 120 定点核对 /google-calendar/events、/status 与 /disconnect 注册，gcal_merge_tests 4 项与 calendar_error_response_tests 2 项、tests 中 google_calendar_*/reminder_google_*/finish_gcal_snapshot/gcal_fetch_pages/gcal_account_snapshots/gcal_fetch_all_calendars 的直接引用，冻结 1561 固定/1661 保护文件；迁移前后 connections_api:: 99 项全名不变且全部通过。完整候选仍未核完。 121 定点核对 /:id/proxy、/:id/proxy/*path 与 /:id/config 注册，tests 中 test_resolve_base_url_*（11）、test_resolve_auth_*（11）、leexi（3）、mochi（1）、trello（3）、test_all_proxy_configs_have_valid_base_urls（1）、split_instance_query_*（2）与 webhook_proxy_*（3）的直接引用，冻结 1562 固定/1674 保护文件；迁移前后 connections_api:: 99 项全名不变且全部通过。完整候选仍未核完。 122 定点核对 /slack/send、/slack/search、/slack/conversations、/slack/history 与 /telegram/send 五条注册，tests::telegram_send_route_requires_a_server_side_connection 的直接覆盖，冻结 1563 固定/1687 保护文件；迁移前后 connections_api:: 99 项全名不变且全部通过。Slack 五个路由及 user token/error helper 无直接单测，完整候选仍未核完。 123 定点核对 /browser/pair/start、/status、/pending、/approve 四条注册，父级共享 BrowserPairingState/请求类型/TTL 与 tests 直接构造，browser_pairing_* 五项直接覆盖，冻结 1564 固定/1700 保护文件；迁移前后 connections_api:: 99 项全名不变且全部通过。完整候选仍未核完。 124 定点核对 /browser/ws、/browser/eval、/browser/cookies、/browser/status 四条注册，browser_eval_forwards_session_owner_header 为关联既有测试；冻结 1565 固定/1713 保护文件，迁移前后 connections_api:: 99 项全名不变且全部通过。无独立 HTTP/真实 WebSocket wrapper 测试，仅由编译期检查与同一 lib 回归证明结构保持；完整候选仍未核完。 125 定点核对 /bee/pair/start 与 /bee/pair/poll 两条 router 注册保持原样、父 router 是两个 handler 与 poll 请求体的唯一块外引用、session state/map helper/TTL 无块外引用；冻结 1566 固定/1726 保护文件，迁移前后 connections_api:: 99 项全名不变且全部通过。本片无 Bee pairing 直接测试，仅由编译期检查与同一 lib 回归证明结构保持；真实配对行为未验收，完整候选仍未核完。",
         "evidence": [
           "specs/114-connections-instances/spec.md",
           "specs/114-connections-instances/plan.md",
@@ -10516,12 +10516,20 @@
           "specs/124-browser-bridge/tasks.md",
           "specs/124-browser-bridge/evidence/investigation.md",
           "specs/124-browser-bridge/evidence/acceptance.md",
-          "docs/refactoring/124-integration-2026-11-28.md"
+          "docs/refactoring/124-integration-2026-11-28.md",
+          "specs/125-bee-pairing/spec.md",
+          "specs/125-bee-pairing/plan.md",
+          "specs/125-bee-pairing/tasks.md",
+          "specs/125-bee-pairing/quickstart.md",
+          "specs/125-bee-pairing/checklists/requirements.md",
+          "specs/125-bee-pairing/evidence/investigation.md",
+          "specs/125-bee-pairing/evidence/acceptance.md",
+          "docs/refactoring/125-integration-2026-11-28.md"
         ]
       },
       "decision": {
         "status": "refactor",
-        "reason": "Multi-instance 路由是单一职责：把 OAuth 实例与 ConnectionManager 实例合并成安全响应，并转发命名实例 CRUD；迁入私有 instances Module 提升 Locality，不新增抽象、不缩公共 Interface、不宣称 Depth 提升，父 router 与其余分区留在原 Module。114 已交付该局部；R10 其余通用连接 CRUD、代理、浏览器、日历、OAuth callback、WhatsApp 与 tests 仍未调查，不能由本 slice 关闭。 117 已交付 OAuth callback 局部：回调解析与 HTML 页是单一职责，迁入私有 Module；R10 其余职责仍未调查，不能由本 slice 关闭。 118 已交付 WhatsApp 局部：三个 handler 是配对状态机的 HTTP 调用面，单一职责；R10 其余职责仍未调查，不能由本 slice 关闭。 119 已交付 native Calendar 局部：平台差异与权限状态归一为 HTTP 响应是单一职责；R10 其余职责仍未调查，不能由本 slice 关闭。 120 已交付 Google Calendar 局部：OAuth token、账户快照、分页与事件合并是单一职责域，迁入私有 Module；R10 其余职责仍未调查，不能由本 slice 关闭。 121 已交付 Credential proxy 核心局部：凭据解析、URL 模板替换、实例查询拆分与通用代理是单一职责域，迁入私有 Module；R10 其余职责仍未调查，不能由本 slice 关闭。 122 已交付 Slack/Telegram 发送与 Slack 查询局部：user token、webhook 回退、查询透传与错误映射是单一职责域，迁入私有 Module；R10 其余职责仍未调查，不能由本 slice 关闭。 123 已交付 Browser extension pairing guard 与四个路由局部：Origin/loopback 安全校验与配对状态处理是单一职责域，迁入私有 Module；R10 其余职责仍未调查，不能由本 slice 关闭。 124 已交付 Browser bridge state extraction wrappers 局部：从 ConnectionsState 提取 bridge 并转发到底层 routes 是单一职责域，迁入私有 Module；R10 其余职责仍未调查，不能由本 slice 关闭。"
+        "reason": "Multi-instance 路由是单一职责：把 OAuth 实例与 ConnectionManager 实例合并成安全响应，并转发命名实例 CRUD；迁入私有 instances Module 提升 Locality，不新增抽象、不缩公共 Interface、不宣称 Depth 提升，父 router 与其余分区留在原 Module。114 已交付该局部；R10 其余通用连接 CRUD、代理、浏览器、日历、OAuth callback、WhatsApp 与 tests 仍未调查，不能由本 slice 关闭。 117 已交付 OAuth callback 局部：回调解析与 HTML 页是单一职责，迁入私有 Module；R10 其余职责仍未调查，不能由本 slice 关闭。 118 已交付 WhatsApp 局部：三个 handler 是配对状态机的 HTTP 调用面，单一职责；R10 其余职责仍未调查，不能由本 slice 关闭。 119 已交付 native Calendar 局部：平台差异与权限状态归一为 HTTP 响应是单一职责；R10 其余职责仍未调查，不能由本 slice 关闭。 120 已交付 Google Calendar 局部：OAuth token、账户快照、分页与事件合并是单一职责域，迁入私有 Module；R10 其余职责仍未调查，不能由本 slice 关闭。 121 已交付 Credential proxy 核心局部：凭据解析、URL 模板替换、实例查询拆分与通用代理是单一职责域，迁入私有 Module；R10 其余职责仍未调查，不能由本 slice 关闭。 122 已交付 Slack/Telegram 发送与 Slack 查询局部：user token、webhook 回退、查询透传与错误映射是单一职责域，迁入私有 Module；R10 其余职责仍未调查，不能由本 slice 关闭。 123 已交付 Browser extension pairing guard 与四个路由局部：Origin/loopback 安全校验与配对状态处理是单一职责域，迁入私有 Module；R10 其余职责仍未调查，不能由本 slice 关闭。 124 已交付 Browser bridge state extraction wrappers 局部：从 ConnectionsState 提取 bridge 并转发到底层 routes 是单一职责域，迁入私有 Module；R10 其余职责仍未调查，不能由本 slice 关闭。 125 已交付 Bee pairing 局部：session state 与 start/poll handlers 是配对状态机的 HTTP 调用面，迁入私有 Module；真实配对行为未验收，browser registry、tests 与 R10 其他职责仍待调查，不能由本 slice 关闭。"
       },
       "slice": {
         "spec": "specs/114-connections-instances",
@@ -10612,7 +10620,8 @@
           "121 仅记录 Credential proxy 核心局部 99 项 before/after 证据；R10 整候选仍未验收。",
           "122 仅记录 Slack/Telegram 路由局部 99 项 before/after 证据；R10 整候选仍未验收。",
           "123 仅记录 Browser pairing 路由局部 99 项 before/after 证据；R10 整候选仍未验收。",
-          "124 仅记录 Browser bridge wrappers 局部 99 项 before/after 证据；R10 整候选仍未验收。"
+          "124 仅记录 Browser bridge wrappers 局部 99 项 before/after 证据；R10 整候选仍未验收。",
+          "125 仅记录 Bee pairing 局部 99 项 before/after 证据；R10 整候选仍未验收。"
         ]
       },
       "task_commits": [],
@@ -10621,10 +10630,10 @@
         "commit": null
       },
       "risks": [
-        "R10 已 reviewed+refactor 但只交付 114–124 十一个局部；其余约 3481 行（含 tests）browser registry、Bee pairing 与 tests 未调查，顶层验收与集成仍 not-run/not-integrated。",
-        "114–124 的 loopback mock 测试为合成内容；真实 /connections（含 ICS、IMAP、OAuth callback、WhatsApp、calendar、google-calendar、代理、Slack/Telegram、browser pairing/bridge）HTTP、OAuth/连接管理器/SecretStore、App/native 与多平台未运行；局部 passed 不代表候选整体交付。"
+        "R10 已 reviewed+refactor，但只交付 114–125 十二个局部；connections_api.rs 余下约 3338 行（含 tests）及 browser registry 等职责仍待调查，顶层验收与集成仍 not-run/not-integrated。",
+        "114–124 的 loopback mock 测试为合成内容；真实 /connections（含 ICS、IMAP、OAuth callback、WhatsApp、calendar、google-calendar、代理、Slack/Telegram、browser pairing/bridge）HTTP、OAuth/连接管理器/SecretStore、App/native 与多平台未运行；局部 passed 不代表候选整体交付。 125 未运行真实 Bee pairing/API、真实凭据或配对流程；99 项回归只证明结构迁移与既有测试未退化。"
       ],
-      "next": "R10 维持 reviewed+refactor，已交付 114 命名实例、115 ICS 日历、116 IMAP 收件箱、117 OAuth callback、118 WhatsApp、119 native Calendar、120 Google Calendar、121 Credential proxy、122 Slack/Telegram、123 Browser pairing 与 124 Browser bridge wrappers 十一个局部；connections_api.rs 余下约 3481 行（含 tests）browser registry、Bee pairing 与 tests 待调查。顶层 implementation/acceptance/integration 不提升，不关闭 R10 或 039。",
+      "next": "R10 维持 reviewed+refactor，已交付 114 命名实例、115 ICS 日历、116 IMAP 收件箱、117 OAuth callback、118 WhatsApp、119 native Calendar、120 Google Calendar、121 Credential proxy、122 Slack/Telegram、123 Browser pairing、124 Browser bridge wrappers 与 125 Bee pairing 十二个局部；connections_api.rs 余下约 3338 行（含 tests）及 browser registry 等职责待调查。顶层 implementation/acceptance/integration 不提升，不关闭 R10 或 039。",
       "additional_slices": [
         {
           "spec": "specs/115-ics-calendar",
@@ -11114,6 +11123,55 @@
             "source_head": "3ea20a146399de768a49fc8d675c9d701d869c95",
             "tree": "0afc00367845dca8f45a6a1991f1effefe9572ba",
             "evidence": "docs/refactoring/124-integration-2026-11-28.md"
+          }
+        },
+        {
+          "spec": "specs/125-bee-pairing",
+          "branch": "feature/refactor-125-bee-pairing",
+          "worktree": ".claude/worktrees/feature+bee-pairing（集成后已移除，分支保留）",
+          "dependencies": [
+            "124-browser-bridge：connections_api 私有子模块目录与 browser_bridge 接线已建立；本片并列新增 bee_pairing.rs，不改 browser_bridge.rs 或其他子模块"
+          ],
+          "baseline": "7d2cfef11220abdbb7deaad2baa19fb54ffee29f",
+          "design_commit": "6455ed23ff9dd8fc6a2fb17403a09c11608e49f5",
+          "feature_head": "b7af09b33112ba26b4ba628ed155d1cd98266fbc",
+          "product_blobs": {
+            "crates/screenpipe-engine/src/connections_api.rs": "fc2da9d16ca90d2bec6b6c49602c9e14bff8ca8a",
+            "crates/screenpipe-engine/src/connections_api/bee_pairing.rs": "6e2ad859ec6d2262a876e43f31fc79fb20a096cf"
+          },
+          "scope": "仅将 connections_api.rs 的 Bee pairing session state、TTL、poll 请求体与 start/poll handlers（1073–1218，146 行，含分区注释与尾空行）原文迁入新建私有 connections_api/bee_pairing.rs；父文件删块并增加 mod 与两个 handler 导入，3481→3338 行，接线净增 3 行；两个 handler 与 BeePairPollBody 改 pub(super)，session state/map helper/TTL 保持私有；子 151 行；router 注册与顺序、请求/响应、配对协议调用、解密与连接凭据写入流程不变；browser registry、tests 与其他分区留在父级。",
+          "implementation": "implemented",
+          "acceptance": {
+            "status": "passed",
+            "scope": "仅125 Bee pairing 局部：preflight-01/before/after 同 lib 二进制 99 项声明（全部常规、0 ignored），三轮均 99 passed / 0 failed / 0 ignored，全名不变；verify 断言父/子全文与 manifest 逐字节相等、1566 个固定文件与 1726 个保护文件无漂移；可逆性及仅两个产品源码路径变化通过。没有 Bee pairing 直接测试，仅以编译期类型检查与同一 lib 回归证明结构保持；不是 R10 整体验收，不声称真实配对协议、路由行为或凭据写入已验证。",
+            "evidence": [
+              "specs/125-bee-pairing/evidence/acceptance.md",
+              "specs/125-bee-pairing/evidence/preflight-01.log",
+              "specs/125-bee-pairing/evidence/before.log",
+              "specs/125-bee-pairing/evidence/after.log",
+              "specs/125-bee-pairing/evidence/manifest.json",
+              "docs/refactoring/125-integration-2026-11-28.md"
+            ],
+            "runner_sha256": "8bf08a5c99372ad0518606d14daa9c0be592b6e24355475a89d69a4d5f952d62",
+            "before_sha256": "69e52117e1fd2011a9f7f6158928792c9e04826b0744ad004522e7434e32b06c",
+            "after_sha256": "a7d16ebe987761832532432abb275c682eecae30225c0b5c3603d8ea0655cf3a",
+            "preflight_sha256": "85698e693ca1dd6641063125f90aabe02f528cf7cfc6b2b26d25469c6bde9d06",
+            "manifest_sha256": "873902dd348d137087cb19512730bf49ce95c9b53745f0f6e90ad188ec9df45b",
+            "fixed_files": 1566,
+            "protected_files": 1726,
+            "historical_attempts": "首次 rehearse 编译发现 post(bee_pair_poll) 要求 BeePairPollBody 在父级可见，增加 pub(super) 并同步规格/runner 后通过；rehearse 临时替换源码期间并发 selfcheck 曾报告基线不同，自动复原后串行检查通过；父子行数依完整 source header 与 use super::* 校准；freeze 后只规范化测试日志行尾空白并重算哈希，verify 通过。",
+            "not_run": "真实 Bee 配对/API、真实凭据、App/native、多平台、性能、真实录制或负载测试未运行。"
+          },
+          "task_commits": [
+            "6455ed23ff9dd8fc6a2fb17403a09c11608e49f5",
+            "b7af09b33112ba26b4ba628ed155d1cd98266fbc"
+          ],
+          "integration": {
+            "status": "integrated",
+            "commit": "d2ce550a362c3282931941f49718343131367658",
+            "source_head": "b7af09b33112ba26b4ba628ed155d1cd98266fbc",
+            "tree": "f743e6a5f2774332d4eb7c0161b1d92681bd415a",
+            "evidence": "docs/refactoring/125-integration-2026-11-28.md"
           }
         }
       ]
