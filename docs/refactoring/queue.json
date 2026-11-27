@@ -11284,12 +11284,12 @@
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "1269fe3c3171a694bffcbddd7f681fc7c5e57b92",
         "drift": "modified",
-        "drift_note": "blob 按 README 口径保留比较时点 e720 值；075 集成后 frames.rs 实际为 1bc46a2473bc5b436f76596f92f1b7ee98b31382（预览/缩略图/媒体簇与 11 项测试已迁出，父文件 1335 行 / 52431 字节）；088 再迁出按需 OCR 生产块与 ocr_tests 后实际为 897810d5f43e9cfadbc18e7a1f384f561ac08474（858 行），新增 routes/frames/ocr.rs dbcced8b375ad8e9f635e984719e5451a1427485（498 行），故相对该时点标 modified。075/088 只复核各自簇，完整候选其余 handler/helper 职责仍 pending。 091 再迁出帧上下文档后实际为 fe10fe9dde974c0c51e48f39eaeda13b59385630（629 行），新增 routes/frames/context.rs 1c886e036a9d513a6de435b73a52ab0f99565132（253 行）；091 只复核该簇，完整候选其余 handler/helper 职责仍 pending。"
+        "drift_note": "blob 按 README 口径保留比较时点 e720 值；075 集成后 frames.rs 实际为 1bc46a2473bc5b436f76596f92f1b7ee98b31382（预览/缩略图/媒体簇与 11 项测试已迁出，父文件 1335 行 / 52431 字节）；088 再迁出按需 OCR 生产块与 ocr_tests 后实际为 897810d5f43e9cfadbc18e7a1f384f561ac08474（858 行），新增 routes/frames/ocr.rs dbcced8b375ad8e9f635e984719e5451a1427485（498 行），故相对该时点标 modified。075/088 只复核各自簇，完整候选其余 handler/helper 职责仍 pending。 091 再迁出帧上下文档后实际为 fe10fe9dde974c0c51e48f39eaeda13b59385630（629 行），新增 routes/frames/context.rs 1c886e036a9d513a6de435b73a52ab0f99565132（253 行）；091 只复核该簇，完整候选其余 handler/helper 职责仍 pending。 092 再迁出帧图片读取簇后实际为 385eb5b9ab692387b7402dbcb89c314978421cef（292 行），新增 routes/frames/data.rs eba9deaaacb4da91367ebb138a439bca5590d413（357 行）；092 只复核该簇，完整候选其余 helper/handler 职责仍 pending。"
       },
       "investigation": {
         "status": "pending",
-        "responsibilities": "文件混合访问控制 helper、帧 handler（get_frame_data）、serve_file 再导出与媒体/OCR 子模块。075 已深查并迁出预览/缩略图/媒体簇；088 深查按需 OCR 簇：get_frame_text_data 的位置排序/链接节点合并/a11y 过滤回退、run_frame_ocr 的缓存检查/信号量/inflight/快照与视频帧分支、persist_on_demand_ocr 的 canonical 文本与搜索索引，以及两项 persist=false/true 测试。get_frame_data/权限 helper/serve_file 与真实 /frames HTTP 的完整 caller/测试/结构收益仍未调查。 091 深查帧上下文簇：四个类型（AccessibilityNodeBounds/AccessibilityNode/FrameContextResponse/FrameContextQuery）、get_frame_context 的 accessibility 优先/OCR 回退、include_empty 节点过滤、properties 白名单、bounds 全字段解析、URL 词汇裁剪/去重与 require_frame_history_access 前置检查，以及两个私有 URL 辅助；与 ocr/frame_media 零交叉。",
-        "interface_callers_tests": "075 接口：get_frame_preview_samples/get_frame_preview_media/get_frame_thumbnail（pub，server.rs 注册 3 条路由）、FrameThumbnailCache（pub，server.rs/AppState）、FrameThumbnailQuery/FrameDataQuery/FramePreviewSamplesQuery/FramePreviewSample/FramePreviewSamplesResponse/FramePreviewSource（pub）。FrameDataQuery 与 default_frame_fallback 随簇迁入子模块，父 get_frame_data 继续使用；父 helper history_forbidden/require_frame_history_access/require_image_release 反向供子模块使用。routes::frames 过滤集合 13 项声明 = 迁移 thumbnail_tests 11（含 1 ignored benchmark）+ 父 ocr_tests 2。 088 接口：get_frame_text_data、run_frame_ocr（父级 pub use，server.rs 导入与路由注册不变）与 FrameOcrQuery（只服务 run_frame_ocr，随 handler 迁子并 re-export）；FrameTextResponse/FrameTextQuery/权限 helper/serve_file 留父供子 use super 引用；routes::frames 过滤集合仍 13 项 = 迁移 ocr_tests 2（仅增加 ocr:: 前缀）+ frame_media::thumbnail_tests 11（含 1 ignored benchmark）。 091 接口：get_frame_context、FrameContextQuery、FrameContextResponse、AccessibilityNode、AccessibilityNodeBounds（父级五个 pub use）；server.rs 导入与 1 条路由注册、workflows.rs 两处直接调用不变；routes::frames 过滤集合仍 13 项声明，帧上下文无专属测试。",
+        "responsibilities": "文件混合访问控制 helper、帧 handler（get_frame_data）、serve_file 再导出与媒体/OCR 子模块。075 已深查并迁出预览/缩略图/媒体簇；088 深查按需 OCR 簇：get_frame_text_data 的位置排序/链接节点合并/a11y 过滤回退、run_frame_ocr 的缓存检查/信号量/inflight/快照与视频帧分支、persist_on_demand_ocr 的 canonical 文本与搜索索引，以及两项 persist=false/true 测试。get_frame_data/权限 helper/serve_file 与真实 /frames HTTP 的完整 caller/测试/结构收益仍未调查。 091 深查帧上下文簇：四个类型（AccessibilityNodeBounds/AccessibilityNode/FrameContextResponse/FrameContextQuery）、get_frame_context 的 accessibility 优先/OCR 回退、include_empty 节点过滤、properties 白名单、bounds 全字段解析、URL 词汇裁剪/去重与 require_frame_history_access 前置检查，以及两个私有 URL 辅助；与 ocr/frame_media 零交叉。 092 深查帧图片读取簇：get_frame_data 的缓存命中/stale 清除/5 秒超时/隐私与历史检查，try_extract_and_serve_frame 的 semaphore/jpeg 质量/ffmpeg 抽帧/缓存写回，try_nearest_frame 的 backward→forward 3 候选/snapshot 与 legacy 文件预检；两个 try 辅助仅被 get_frame_data 调用；serve_file 与权限 helper 留父。",
+        "interface_callers_tests": "075 接口：get_frame_preview_samples/get_frame_preview_media/get_frame_thumbnail（pub，server.rs 注册 3 条路由）、FrameThumbnailCache（pub，server.rs/AppState）、FrameThumbnailQuery/FrameDataQuery/FramePreviewSamplesQuery/FramePreviewSample/FramePreviewSamplesResponse/FramePreviewSource（pub）。FrameDataQuery 与 default_frame_fallback 随簇迁入子模块，父 get_frame_data 继续使用；父 helper history_forbidden/require_frame_history_access/require_image_release 反向供子模块使用。routes::frames 过滤集合 13 项声明 = 迁移 thumbnail_tests 11（含 1 ignored benchmark）+ 父 ocr_tests 2。 088 接口：get_frame_text_data、run_frame_ocr（父级 pub use，server.rs 导入与路由注册不变）与 FrameOcrQuery（只服务 run_frame_ocr，随 handler 迁子并 re-export）；FrameTextResponse/FrameTextQuery/权限 helper/serve_file 留父供子 use super 引用；routes::frames 过滤集合仍 13 项 = 迁移 ocr_tests 2（仅增加 ocr:: 前缀）+ frame_media::thumbnail_tests 11（含 1 ignored benchmark）。 091 接口：get_frame_context、FrameContextQuery、FrameContextResponse、AccessibilityNode、AccessibilityNodeBounds（父级五个 pub use）；server.rs 导入与 1 条路由注册、workflows.rs 两处直接调用不变；routes::frames 过滤集合仍 13 项声明，帧上下文无专属测试。 092 接口：get_frame_data（server.rs 导入与 /frames/:frame_id 路由注册不变，父级 pub use）；try_extract_and_serve_frame/try_nearest_frame 私有；子模块经 super 使用 require_frame_history_access/require_image_release/serve_file/FrameDataQuery；routes::frames 过滤集合仍 13 项，数据簇无专属测试。",
         "evidence": [
           "specs/075-frames-thumbnail-media/evidence/investigation.md",
           "specs/088-frames-ocr/evidence/investigation.md",
@@ -11297,12 +11297,15 @@
           "docs/refactoring/088-integration-2026-11-27.md",
           "specs/091-frames-context/evidence/investigation.md",
           "specs/091-frames-context/acceptance.md",
-          "docs/refactoring/091-integration-2026-11-27.md"
+          "docs/refactoring/091-integration-2026-11-27.md",
+          "specs/092-frames-data/evidence/investigation.md",
+          "specs/092-frames-data/acceptance.md",
+          "docs/refactoring/092-integration-2026-11-27.md"
         ]
       },
       "decision": {
         "status": "refactor",
-        "reason": "本片只对预览/缩略图/媒体簇作出局部 refactor 决定：连续 816 行生产代码、3 个 handler、1 个缓存类型与 11 项测试构成深 Module；迁入私有 routes/frames/frame_media.rs 是 Locality 收益。只做原文移动（唯一内联调整是两处 serde 祖父路径），父 handler/OCR/权限 helper 不动，公共路径由父模块 pub use 保持，不新增顶层 pub、依赖或 caller；局部决定不关闭 C174 完整候选。 088 再把按需 OCR 生产实现与两项测试迁入私有 ocr Module（父级 re-export 三个名字、共享响应类型与权限 helper 留父），同为内部 Locality 收益，不改变公共 Interface 或宣称 Depth 提升。 091 再把帧上下文类型/handler 与两个 URL 辅助迁入私有 routes/frames/context.rs（五名字 pub use，权限 helper 留父），同为内部 Locality 收益，不改变公共 Interface 或宣称 Depth 提升。"
+        "reason": "本片只对预览/缩略图/媒体簇作出局部 refactor 决定：连续 816 行生产代码、3 个 handler、1 个缓存类型与 11 项测试构成深 Module；迁入私有 routes/frames/frame_media.rs 是 Locality 收益。只做原文移动（唯一内联调整是两处 serde 祖父路径），父 handler/OCR/权限 helper 不动，公共路径由父模块 pub use 保持，不新增顶层 pub、依赖或 caller；局部决定不关闭 C174 完整候选。 088 再把按需 OCR 生产实现与两项测试迁入私有 ocr Module（父级 re-export 三个名字、共享响应类型与权限 helper 留父），同为内部 Locality 收益，不改变公共 Interface 或宣称 Depth 提升。 091 再把帧上下文类型/handler 与两个 URL 辅助迁入私有 routes/frames/context.rs（五名字 pub use，权限 helper 留父），同为内部 Locality 收益，不改变公共 Interface 或宣称 Depth 提升。 092 再把帧图片读取 handler 与两个提取辅助迁入私有 routes/frames/data.rs（父级 pub use get_frame_data，权限 helper/serve_file 留父），同为内部 Locality 收益，不改变公共 Interface 或宣称 Depth 提升。"
       },
       "slice": {
         "spec": "specs/075-frames-thumbnail-media",
@@ -11353,7 +11356,8 @@
         "C174-B4：FramePreviewSamplesQuery 两处 serde 路径原为 super::time，子模块中必须改为 super::super::time（routes::time 为祖父模块）；这是唯一正文内联调整。",
         "C174-B5：thumbnail_tests 的 use super::* 迁入子模块后只解析簇内私有 helper/类型；父 ocr_tests 2 项留在原文件；全仓外部引用只有 server.rs 的 3 个 handler 与 FrameThumbnailCache。",
         "C174-B6：libtest ignored 行实际格式为 `... ignored, <reason>`；runner 必须允许恰 1 项且名称为 benchmark_real_frame_thumbnail_workload，不能把 ignored 当 ok 或忽略。",
-        "C174-B7：帧上下文档 568–802 行（235 行）与 ocr/frame_media 零交叉；四个类型与 handler 需父级五名字 pub use 供 server.rs/workflows.rs；两个 URL 辅助私有；无专属测试。"
+        "C174-B7：帧上下文档 568–802 行（235 行）与 ocr/frame_media 零交叉；四个类型与 handler 需父级五名字 pub use 供 server.rs/workflows.rs；两个 URL 辅助私有；无专属测试。",
+        "C174-B8：帧图片读取簇 111–445 行（335 行）含 get_frame_data 与两个仅内部使用的 try 辅助；父级收缩 std 时间/tokio timeout/tracing debug/video_utils 四处 import，serve_file 与权限 helper 留父；无专属测试。"
       ],
       "invariants": "缩略图缓存上限/字节/TTL/LRU/统计与 single-flight 锁语义不变；预览采样顺序/去重/域名归一化与上限不变；Range 解析与 206/416、ETag、Content-Type/Length/Range/Cache-Control 响应头不变；缩略图尺寸/质量/不放大/编码不变；serde 字段、默认值与公共路径不变；父 get_frame_data/权限 helper/其他 handler/OCR 与 caller 不变；本片零新增顶层 pub、依赖、feature 或 TS 绑定。",
       "acceptance": {
@@ -11370,9 +11374,10 @@
         "冻结前曾因 libtest ignored 行含原因而校准 runner；失败首轮日志保留在 superseded-01，日志链须按 075 记录读取。088 冻结前又修正 runner 对 status 首行前导空格的解析（strip → rstrip），无失败日志。",
         "C174 顶层未提升；frames.rs 余下 get_frame_data/权限 helper/其他 handler 与 serve_file 仍未随本片迁移，完整调查仍 pending。",
         "缩略图缓存与测试当前同处 frame_media.rs；OCR 生产与 ocr_tests 现同处 ocr.rs；若后续迁测试或 handler/共享响应类型，需重新评估父子模块访问假设。",
-        "091 帧上下文无专属测试，行为仅由编译期类型检查、父子原文逐字节与 server.rs/workflows.rs re-export 解析证明；真实 /frames/:id/context 未运行。"
+        "091 帧上下文无专属测试，行为仅由编译期类型检查、父子原文逐字节与 server.rs/workflows.rs re-export 解析证明；真实 /frames/:id/context 未运行。",
+        "092 帧数据簇无专属测试，行为仅由编译期类型检查、父子原文逐字节与 server.rs 路由导入解析证明；真实 /frames/:frame_id、缓存/数据库/ffmpeg 未运行。"
       ],
-      "next": "075/088/091 局部均已集成，worktree 已移除、分支保留。C174 顶层仍 not-started/not-run/not-integrated；剩余 get_frame_data/权限 helper/其他帧 handler/serve_file 与真实 /frames HTTP、router/OpenAPI、App/native 未覆盖，本局部不关闭完整候选。",
+      "next": "075/088/091/092 局部均已集成，worktree 已移除、分支保留。C174 顶层仍 not-started/not-run/not-integrated；剩余权限 helper/serve_file/next-valid/metadata/文本响应与真实 /frames HTTP、router/OpenAPI、App/native 未覆盖，本局部不关闭完整候选。",
       "additional_slices": [
         {
           "spec": "specs/088-frames-ocr",
@@ -11468,6 +11473,54 @@
             "source_head": "4f2700eaba1f29ee62ea3a782d6cc94910091211",
             "tree": "22c5c4622cb8fd8205fd62d38b7a58a28efd708a",
             "evidence": "docs/refactoring/091-integration-2026-11-27.md"
+          }
+        },
+        {
+          "spec": "specs/092-frames-data",
+          "branch": "feature/refactor-092-frames-data",
+          "worktree": ".claude/worktrees/feature+frames-data（集成后已移除，分支保留）",
+          "dependencies": [
+            "091-frames-context：同一 frames.rs 的帧上下文局部已先集成；本片沿用私有子模块布局，不触碰 context.rs 与 13 项测试"
+          ],
+          "baseline": "29328ef0fa4aad19166f7cf3177e7445f9e124f7",
+          "design_commit": "ca9fdf0bb",
+          "feature_head": "4346f0f6a1ac682e2bc69fb6e9632e8367a4b91d",
+          "product_blobs": {
+            "crates/screenpipe-engine/src/routes/frames.rs": "385eb5b9ab692387b7402dbcb89c314978421cef",
+            "crates/screenpipe-engine/src/routes/frames/data.rs": "eba9deaaacb4da91367ebb138a439bca5590d413"
+          },
+          "scope": "仅将 frames.rs 111–445 行（335 行，含尾空行：get_frame_data、try_extract_and_serve_frame、try_nearest_frame）原文迁入新建私有 routes/frames/data.rs；父文件删 343 行、加 6 行（mod data 与 pub use get_frame_data），收缩 std 时间/tokio timeout/tracing debug/video_utils 四处 import；权限 helper、serve_file、next-valid、metadata、FrameTextResponse/FrameTextQuery、re-export 与既有三个子模块未改。",
+          "implementation": "implemented",
+          "acceptance": {
+            "status": "passed",
+            "scope": "仅092 帧数据读取局部：正式 before 与 after 各一轮 routes::frames::，13 项声明（ocr::ocr_tests 2 + frame_media::thumbnail_tests 11），两轮均 12 passed / 1 ignored / 0 failed；ignored 仅 benchmark_real_frame_thumbnail_workload；verify 断言父/子全文与 manifest 逐字节相等、1534 个固定文件与 1283 个保护文件无漂移；git diff --check 两产品路径 exit 0，status -uall 仅两产品路径与 after.log。帧数据簇无专属测试；不是 C174 整体验收，未覆盖真实 /frames/:frame_id、缓存/数据库/ffmpeg、App/native。",
+            "evidence": [
+              "specs/092-frames-data/acceptance.md",
+              "specs/092-frames-data/evidence/manifest.json",
+              "specs/092-frames-data/evidence/preflight-01.log",
+              "specs/092-frames-data/evidence/before.log",
+              "specs/092-frames-data/evidence/after.log",
+              "docs/refactoring/092-integration-2026-11-27.md"
+            ],
+            "runner_sha256": "dbe35ab3004c867bf393046f9dfe6e57948950386ebf3b4770b8ad013047c4e4",
+            "before_sha256": "5d16a1ee9485de7cbc308b3b5a096a9cf2e6664a3eb18d9aa8f35ad04d67a039",
+            "after_sha256": "f14a00a82ed669e85944a3b395ee2c75b25978c8d4cf7741dbb3745af1562c13",
+            "manifest_sha256": "af96e6a67baf878e1cbf4ac85201aae46dcad6693a8b019ec7e9c57300116b5d",
+            "fixed_files": 1534,
+            "protected_files": 1283,
+            "historical_attempts": "冻结前首轮 rehearsal 的 CHILD_IMPORTS 缺 serde_json::json，且多导入未使用的 OaSchema 与 video::video_quality_to_jpeg_q，编译失败；修正 import 后重跑通过，未写证据日志、合同名单未变。",
+            "not_run": "真实 /frames/:frame_id HTTP、真实缓存/数据库/ffmpeg 抽帧、权限/隐私释放、真实 engine/App、Windows/Linux、性能/RSS、打包安装与完整隐私链未运行；ignored benchmark 只保留定义未执行。"
+          },
+          "task_commits": [
+            "ca9fdf0bb",
+            "4346f0f6a1ac682e2bc69fb6e9632e8367a4b91d"
+          ],
+          "integration": {
+            "status": "integrated",
+            "commit": "709a27ea78942b780f10b35da948539bd422aa9c",
+            "source_head": "4346f0f6a1ac682e2bc69fb6e9632e8367a4b91d",
+            "tree": "94a0c3937c4b7a238602b9525338f62582ad42ed",
+            "evidence": "docs/refactoring/092-integration-2026-11-27.md"
           }
         }
       ]
