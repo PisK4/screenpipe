@@ -1,6 +1,6 @@
 # 083 Acceptance：UI tree walker 指标职责归位
 
-状态：T001 完成，T002 待执行。本文件只记录本局部切片的真实命令、结果与边界，不替代 039/C187 整体验收。
+状态：T001/T002 完成，待集成。本文件只记录本局部切片的真实命令、结果与边界，不替代 039/C187 整体验收。
 
 ## 环境与基线
 
@@ -29,7 +29,14 @@
 
 ## T002：归位与 after
 
-- [ ] write/verify/after/audit + 独立 commit（待执行）。
+- [x] write：`python3 -I -B specs/083-ui-tree-walker/scripts/checks.py write` → `VERIFIED: before`、`WROTE: parent and child from manifest`；只从冻结 manifest 写出父/子全文。
+- [x] verify：`python3 -I -B specs/083-ui-tree-walker/scripts/checks.py verify` → `VERIFIED: after`；父/子 SHA-256 分别为 `83171d55c5be40d0d4f8c5b42afa1ba62696864a0810e47ebc8a14d7f6811e11`、`111a709effee6903b2fb572d9c25b3f4f4f715ff07f820dc2d5618d114a184b8`，与 manifest 的 `expected_parent`/`expected_child` 逐字节一致；562 个固定文件无漂移；父文件 1778 行，子文件 350 行。
+- [x] after：`python3 -I -B specs/083-ui-tree-walker/scripts/checks.py after specs/083-ui-tree-walker/evidence/after.log` → exit 0；`running 65 tests`；`65 passed; 0 failed; 0 ignored`；父 49 + `ui_recorder::tree_walker::tests` 3 + scroll 13；3 项 tree walker 测试全名多 `tree_walker::` 前缀，其余 62 项同名；日志 SHA-256 `c6b3515e4f8686dd63ae1e80d28ff59720a0a94ef7bb4db8bdc022a72f0902c9`。
+- [x] audit-log after：`audit-log after after.log` → `AUDITED: 65 declared tests, after, 0 ignored`；复审计 before 仍通过。
+- [x] git diff --check / status 范围：`git diff --check -- crates/screenpipe-engine/src/ui_recorder.rs crates/screenpipe-engine/src/ui_recorder/tree_walker.rs` → exit 0；`git status --porcelain -uall` 恰为 ` M crates/screenpipe-engine/src/ui_recorder.rs`、`?? crates/screenpipe-engine/src/ui_recorder/tree_walker.rs` 与 `?? specs/083-ui-tree-walker/evidence/after.log`（后者随本 Task 提交）。
+- [x] 独立 commit：本 Task 唯一提交，含产品两路径、成功 after 证据与 acceptance/tasks 更新；T002 哈希由集成记录补记。
+
+after 成功轮次编译仅含既有警告（与本片无关）；无 error。65 项测试中父 `tests` 14 项、`tree_walker::tests` 3 项、`event_batch_tests` 15 项、`capture_trigger_kind_tests` 20 项、scroll 13 项。
 
 ## 未运行
 
