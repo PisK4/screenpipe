@@ -1,0 +1,125 @@
+{
+  "lib_moved": [
+    {
+      "name": "accelerated_profile_preserves_stall_shape_ordering",
+      "before": "vision_manager::monitor_watcher::tests::accelerated_profile_preserves_stall_shape_ordering",
+      "after": "vision_manager::watchdog::tests::accelerated_profile_preserves_stall_shape_ordering"
+    },
+    {
+      "name": "attended_gone_silent_recovers_before_the_desktop_alert",
+      "before": "vision_manager::monitor_watcher::tests::attended_gone_silent_recovers_before_the_desktop_alert",
+      "after": "vision_manager::watchdog::tests::attended_gone_silent_recovers_before_the_desktop_alert"
+    },
+    {
+      "name": "attended_presence_does_not_flag_a_live_loop",
+      "before": "vision_manager::monitor_watcher::tests::attended_presence_does_not_flag_a_live_loop",
+      "after": "vision_manager::watchdog::tests::attended_presence_does_not_flag_a_live_loop"
+    },
+    {
+      "name": "attended_presence_never_shortens_the_never_produced_window",
+      "before": "vision_manager::monitor_watcher::tests::attended_presence_never_shortens_the_never_produced_window",
+      "after": "vision_manager::watchdog::tests::attended_presence_never_shortens_the_never_produced_window"
+    },
+    {
+      "name": "attended_window_stays_below_the_idle_window",
+      "before": "vision_manager::monitor_watcher::tests::attended_window_stays_below_the_idle_window",
+      "after": "vision_manager::watchdog::tests::attended_window_stays_below_the_idle_window"
+    },
+    {
+      "name": "detected_stall_reports_the_stage_the_loop_froze_in",
+      "before": "vision_manager::monitor_watcher::tests::detected_stall_reports_the_stage_the_loop_froze_in",
+      "after": "vision_manager::watchdog::tests::detected_stall_reports_the_stage_the_loop_froze_in"
+    },
+    {
+      "name": "focus_parked_loop_is_not_silent",
+      "before": "vision_manager::monitor_watcher::tests::focus_parked_loop_is_not_silent",
+      "after": "vision_manager::watchdog::tests::focus_parked_loop_is_not_silent"
+    },
+    {
+      "name": "gone_silent_loop_is_detected",
+      "before": "vision_manager::monitor_watcher::tests::gone_silent_loop_is_detected",
+      "after": "vision_manager::watchdog::tests::gone_silent_loop_is_detected"
+    },
+    {
+      "name": "gone_silent_or_idle_is_not_restartable_here",
+      "before": "vision_manager::monitor_watcher::tests::gone_silent_or_idle_is_not_restartable_here",
+      "after": "vision_manager::watchdog::tests::gone_silent_or_idle_is_not_restartable_here"
+    },
+    {
+      "name": "healthy_or_static_screen_is_not_silent",
+      "before": "vision_manager::monitor_watcher::tests::healthy_or_static_screen_is_not_silent",
+      "after": "vision_manager::watchdog::tests::healthy_or_static_screen_is_not_silent"
+    },
+    {
+      "name": "healthy_recent_write_is_not_wedged",
+      "before": "vision_manager::monitor_watcher::tests::healthy_recent_write_is_not_wedged",
+      "after": "vision_manager::watchdog::tests::healthy_recent_write_is_not_wedged"
+    },
+    {
+      "name": "intentional_pause_states_never_classify_as_stalls",
+      "before": "vision_manager::monitor_watcher::tests::intentional_pause_states_never_classify_as_stalls",
+      "after": "vision_manager::watchdog::tests::intentional_pause_states_never_classify_as_stalls"
+    },
+    {
+      "name": "never_produced_loop_is_detected",
+      "before": "vision_manager::monitor_watcher::tests::never_produced_loop_is_detected",
+      "after": "vision_manager::watchdog::tests::never_produced_loop_is_detected"
+    },
+    {
+      "name": "one_healthy_monitor_cannot_mask_a_silent_sibling",
+      "before": "vision_manager::monitor_watcher::tests::one_healthy_monitor_cannot_mask_a_silent_sibling",
+      "after": "vision_manager::watchdog::tests::one_healthy_monitor_cannot_mask_a_silent_sibling"
+    },
+    {
+      "name": "restart_cooldown_prevents_recovery_storms",
+      "before": "vision_manager::monitor_watcher::tests::restart_cooldown_prevents_recovery_storms",
+      "after": "vision_manager::watchdog::tests::restart_cooldown_prevents_recovery_storms"
+    },
+    {
+      "name": "silent_requires_the_loop_to_have_attempted",
+      "before": "vision_manager::monitor_watcher::tests::silent_requires_the_loop_to_have_attempted",
+      "after": "vision_manager::watchdog::tests::silent_requires_the_loop_to_have_attempted"
+    },
+    {
+      "name": "silent_respects_warmup_and_thresholds",
+      "before": "vision_manager::monitor_watcher::tests::silent_respects_warmup_and_thresholds",
+      "after": "vision_manager::watchdog::tests::silent_respects_warmup_and_thresholds"
+    },
+    {
+      "name": "static_screen_is_not_wedged",
+      "before": "vision_manager::monitor_watcher::tests::static_screen_is_not_wedged",
+      "after": "vision_manager::watchdog::tests::static_screen_is_not_wedged"
+    },
+    {
+      "name": "still_attempting_wedge_is_detected",
+      "before": "vision_manager::monitor_watcher::tests::still_attempting_wedge_is_detected",
+      "after": "vision_manager::watchdog::tests::still_attempting_wedge_is_detected"
+    },
+    {
+      "name": "still_attempting_wedge_is_not_silent",
+      "before": "vision_manager::monitor_watcher::tests::still_attempting_wedge_is_not_silent",
+      "after": "vision_manager::watchdog::tests::still_attempting_wedge_is_not_silent"
+    },
+    {
+      "name": "thresholds_are_respected",
+      "before": "vision_manager::monitor_watcher::tests::thresholds_are_respected",
+      "after": "vision_manager::watchdog::tests::thresholds_are_respected"
+    },
+    {
+      "name": "warming_up_is_not_wedged",
+      "before": "vision_manager::monitor_watcher::tests::warming_up_is_not_wedged",
+      "after": "vision_manager::watchdog::tests::warming_up_is_not_wedged"
+    },
+    {
+      "name": "watchdog_requires_an_unpaused_capture_ready_monitor",
+      "before": "vision_manager::monitor_watcher::tests::watchdog_requires_an_unpaused_capture_ready_monitor",
+      "after": "vision_manager::watchdog::tests::watchdog_requires_an_unpaused_capture_ready_monitor"
+    }
+  ],
+  "parent": [
+    "vision_manager::monitor_watcher::tests::anomalous_empty_counter_only_advances_with_awake_unlocked_displays",
+    "vision_manager::monitor_watcher::tests::layout_change_detection_sees_rearrangement_with_same_ids",
+    "vision_manager::monitor_watcher::tests::layout_json_is_canonical_and_sorted_by_id",
+    "vision_manager::monitor_watcher::tests::locked_monitor_retry_waits_for_the_unlock_event"
+  ]
+}

@@ -5,6 +5,7 @@
 
 mod manager;
 mod monitor_watcher;
+mod watchdog;
 
 pub use manager::{
     VisionManager, VisionManagerConfig, VisionManagerStatus, ZERO_DISPLAYS_ENUMERATED,
