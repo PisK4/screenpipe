@@ -28,8 +28,9 @@
 > - **已吸收 handoff 批次静态复核**：43 份报告与 95 个候选登记以 `cd0e0d50f` 合入。批次中写 C135/C140「未实施」的条目是复核时点快照，其后由 049–052 交付局部，不能据报告回退状态。
 > - **C135 剩余帧写入已复核判 keep**（2026-11-27）：`frames.rs` 余下 14 个方法不拆新 slice，理由与 B12–B16 线索见 [报告](evidence/c135-remaining-frames-write-review.md)。C135 因此为 reviewed + refactor，顶层仍 not-started/not-run/not-integrated。
 > - **C187 剩余 UI 录制职责已复核判 keep**（2026-11-27）：`ui_recorder.rs` 在 076–086 之后的 1155 行（热循环、过滤 helper、输入门、test-only 包装与两个具名测试模块）不拆新 slice，理由与 B17–B20 线索见 [报告](evidence/c187-remaining-ui-recorder-review.md)。C187 因此为 reviewed + refactor，顶层仍 not-started/not-run/not-integrated。
+> - **C140 剩余搜索职责已复核判 keep**（2026-11-27）：`search.rs` 余下四个公开检索入口、六个私有 `mod` 与子模块内的 Hybrid 选列分支不拆新 slice，理由与 B19–B22 线索见 [报告](evidence/c140-remaining-search-review.md)。C140 因此为 reviewed + refactor，顶层仍 not-started/not-run/not-integrated。
 > - **C115 stdio 局部已落地并集成**（2026-11-27）：`mcp_servers.rs` 1324–1688 行的 stdio 子进程传输块迁入私有 `mcp_servers/stdio.rs`；T001=`552f3386a`、T002=`8f1f0bba6`，before/after 同 31 项（父 17 + http 14）exact 通过，`53f657541` no-ff 合入 Master-2；worktree 已移除、分支保留。C115 顶层仍 not-started/not-run/not-integrated，store/OAuth/SecretStore/per-server 锁未复核。
-> - **候选顶层计数变为**：investigation 107 pending / 133 reviewed；decision 101 undecided / 117 keep / 22 refactor；implementation 235 not-started / 5 implemented；acceptance 235 not-run / 4 passed / 1 blocked；integration 236 not-integrated / 4 integrated。reviewed 计数因 C187 剩余职责复核由 132 增至 133；refactor 的上升来自 C175、C174、C187 与 C173 局部切片决定，不代表完整候选调查或运行验收；133 个 reviewed 项的 `reviewed_against/reviewed_blob` 已全部可复算。
+> - **候选顶层计数变为**：investigation 106 pending / 134 reviewed；decision 101 undecided / 117 keep / 22 refactor；implementation 235 not-started / 5 implemented；acceptance 235 not-run / 4 passed / 1 blocked；integration 236 not-integrated / 4 integrated。reviewed 计数因 C187 剩余职责复核由 132 增至 133、再因 C140 剩余搜索复核由 133 增至 134；refactor 的上升来自 C175、C174、C187 与 C173 局部切片决定，不代表完整候选调查或运行验收；133 个 reviewed 项的 `reviewed_against/reviewed_blob` 已全部可复算。
 > - **仍未完成**：039 整轮、043 必需 native 验收（blocked）；已登记的 planned slice 已全部落地。
 >
 > 下文保留原文以说明交接时点的判断依据与未承接事项；其 206 pending / 27 keep 等数字是 2026-11-26 快照。
