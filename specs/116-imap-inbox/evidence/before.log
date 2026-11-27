@@ -1,0 +1,191 @@
+VERIFIED: before
+ROOT: /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+imap-inbox
+HEAD: dd2a0365030919edb736807938ce7df4ae98f562
+BRANCH: feature/refactor-116-imap-inbox
+RUST: rustc 1.98.0 (88d9e12ae 2026-08-18)
+PROFILE: (version 1) (allow default) (deny network*) (allow network-bind (local tcp)) (allow network-inbound (local tcp)) (allow network-outbound (remote tcp "localhost:*")) (deny file-read* (require-all (subpath "/Users/pis") (require-not (subpath "/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin")) (require-not (subpath "/Users/pis/.cargo/registry")) (require-not (subpath "/Users/pis/.cargo/git")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+imap-inbox")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target")) (require-not (subpath "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4")) (require-not (literal "/Users/pis/.cargo/.global-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache-mutate")) (require-not (literal "/Users/pis")) (require-not (literal "/Users/pis/.cargo")) (require-not (literal "/Users/pis/.rustup")) (require-not (literal "/Users/pis/.rustup/toolchains")) (require-not (literal "/Users/pis/Library")) (require-not (literal "/Users/pis/Library/Caches")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin")) (require-not (literal "/Users/pis/workspace_intelligence")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer")))) (deny file-read-data (literal "/Users/pis") (literal "/Users/pis/.cargo") (literal "/Users/pis/.rustup") (literal "/Users/pis/.rustup/toolchains") (literal "/Users/pis/Library") (literal "/Users/pis/Library/Caches") (literal "/Users/pis/Library/Caches/ort.pyke.io") (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin") (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin") (literal "/Users/pis/workspace_intelligence") (literal "/Users/pis/workspace_intelligence/creator-intelligence") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer")) (deny file-write* (require-all (subpath "/Users/pis") (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+imap-inbox")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target")) (require-not (literal "/Users/pis/.cargo/.global-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache-mutate")))) (deny file-read* file-write* (subpath "/Library/Keychains"))
+ENV: {"CARGO_HOME": "/Users/pis/.cargo", "CARGO_NET_OFFLINE": "true", "CARGO_TARGET_DIR": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target", "CARGO_TERM_COLOR": "never", "HOME": "/tmp/screenpipe-116-sandbox", "LANG": "en_US.UTF-8", "LC_ALL": "en_US.UTF-8", "ORT_LIB_PATH": "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4", "PATH": "/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin", "RUSTUP_HOME": "/Users/pis/.rustup", "RUSTUP_TOOLCHAIN": "stable", "SCCACHE_SERVER_PORT": "4255", "SCREENPIPE_DATA_DIR": "/tmp/screenpipe-116-sandbox/data", "TMPDIR": "/tmp/screenpipe-116-sandbox"}
+ISOLATION: Seatbelt denies all network except localhost sccache; real HOME/Keychains protected; fixed temp HOME/TMPDIR/data; existing target/cache; no App/real service/recording.
+SCCACHE: 0 sccache: Starting the server...
+sccache: Listening on address 127.0.0.1:4255 
+
+COMMAND: /usr/bin/sandbox-exec -p '(version 1) (allow default) (deny network*) (allow network-bind (local tcp)) (allow network-inbound (local tcp)) (allow network-outbound (remote tcp "localhost:*")) (deny file-read* (require-all (subpath "/Users/pis") (require-not (subpath "/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin")) (require-not (subpath "/Users/pis/.cargo/registry")) (require-not (subpath "/Users/pis/.cargo/git")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+imap-inbox")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target")) (require-not (subpath "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4")) (require-not (literal "/Users/pis/.cargo/.global-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache-mutate")) (require-not (literal "/Users/pis")) (require-not (literal "/Users/pis/.cargo")) (require-not (literal "/Users/pis/.rustup")) (require-not (literal "/Users/pis/.rustup/toolchains")) (require-not (literal "/Users/pis/Library")) (require-not (literal "/Users/pis/Library/Caches")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin")) (require-not (literal "/Users/pis/workspace_intelligence")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer")))) (deny file-read-data (literal "/Users/pis") (literal "/Users/pis/.cargo") (literal "/Users/pis/.rustup") (literal "/Users/pis/.rustup/toolchains") (literal "/Users/pis/Library") (literal "/Users/pis/Library/Caches") (literal "/Users/pis/Library/Caches/ort.pyke.io") (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin") (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin") (literal "/Users/pis/workspace_intelligence") (literal "/Users/pis/workspace_intelligence/creator-intelligence") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer")) (deny file-write* (require-all (subpath "/Users/pis") (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+imap-inbox")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target")) (require-not (literal "/Users/pis/.cargo/.global-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache-mutate")))) (deny file-read* file-write* (subpath "/Library/Keychains"))' /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo test --offline --locked -p screenpipe-engine --lib connections_api:: -- --test-threads=1
+warning: unused import: `cloud_provider_base_url`
+  --> crates/screenpipe-core/src/agents/acp/runtime.rs:14:72
+   |
+14 |     agent_cloud_routing, agent_download_pending, agent_install_status, cloud_provider_base_url,
+   |                                                                        ^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `screenpipe-core` (lib) generated 1 warning (run `cargo fix --lib -p screenpipe-core` to apply 1 suggestion)
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[59994]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <AC0D75A8-23BF-301F-B7CE-3E5CC0C1BC06> /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/libLLVM.dylib' (no such file), '/tmp/screenpipe-116-sandbox/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+          
+
+warning: `cpal` (build script) generated 1 warning
+warning: unused import: `McpServersFile`
+  --> crates/screenpipe-connect/src/mcp_servers.rs:32:35
+   |
+32 | use store::{load_file, save_file, McpServersFile};
+   |                                   ^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `screenpipe-connect` (lib) generated 1 warning (run `cargo fix --lib -p screenpipe-connect` to apply 1 suggestion)
+warning: function `model_labels` is never used
+  --> crates/screenpipe-redact/src/adapters/mod.rs:47:4
+   |
+47 | fn model_labels(mut labels: Vec<String>) -> Vec<String> {
+   |    ^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `screenpipe-redact` (lib) generated 1 warning
+warning: unused imports: `BoundsResponse` and `ElementState`
+  --> crates/screenpipe-engine/src/routes/elements.rs:11:38
+   |
+11 |     wants_automation, wants_outline, BoundsResponse, ElementResponse, ElementState,
+   |                                      ^^^^^^^^^^^^^^                   ^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused imports: `default_limit`, `from_comma_separated_string_array`, and `from_comma_separated_string`
+   --> crates/screenpipe-engine/src/routes/search.rs:99:5
+    |
+ 99 |     default_limit, default_speaker_ids, from_comma_separated_array, from_comma_separated_string,
+    |     ^^^^^^^^^^^^^                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+100 |     from_comma_separated_string_array, KeywordSearchRequest, PaginationQuery, SearchContentType,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `clear_running_flags`
+  --> crates/screenpipe-engine/src/ui_recorder.rs:27:14
+   |
+27 | use status::{clear_running_flags, record_ui_event_flush, set_ui_recorder_state};
+   |              ^^^^^^^^^^^^^^^^^^^
+
+warning: variable does not need to be mutable
+   --> crates/screenpipe-engine/src/pipes_api.rs:845:13
+    |
+845 |         let mut manager = PipeManager::new(pipes_dir.clone(), HashMap::new(), None, 3030);
+    |             ----^^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `screenpipe-engine` (lib test) generated 4 warnings (run `cargo fix --lib -p screenpipe-engine --tests` to apply 4 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.91s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running unittests src/lib.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/screenpipe_engine-04c617ba2084d106)
+
+running 99 tests
+test connections_api::calendar_error_response_tests::gcal_auth_failure_maps_to_structured_401 ... ok
+test connections_api::calendar_error_response_tests::gcal_non_auth_failure_stays_500 ... ok
+test connections_api::calendar_error_response_tests::native_auth_required_is_401_with_reason ... ok
+test connections_api::calendar_error_response_tests::native_internal_error_stays_500 ... ok
+test connections_api::calendar_error_response_tests::native_store_unavailable_is_200_not_connected ... ok
+test connections_api::calendar_error_response_tests::native_unsupported_platform_is_200_not_connected ... ok
+test connections_api::gcal_merge_tests::dedupes_shared_invites_by_id_first_account_wins ... ok
+test connections_api::gcal_merge_tests::keeps_events_without_ids_and_sorts_all_day_by_date ... ok
+test connections_api::gcal_merge_tests::sorts_as_instants_across_mixed_utc_offsets ... ok
+test connections_api::gcal_merge_tests::unparseable_start_sorts_last ... ok
+test connections_api::mcp_oauth_connector_tests::enriches_only_matching_connector_entries ... ok
+test connections_api::mcp_oauth_connector_tests::resolves_known_providers_trailing_slash_insensitive ... ok
+test connections_api::mcp_oauth_connector_tests::unknown_url_resolves_to_none ... ok
+test connections_api::tests::act_script_fill_uses_native_setter_and_events ... ok
+test connections_api::tests::act_script_json_encodes_value_no_breakout ... ok
+test connections_api::tests::act_script_resolves_by_ref_attribute ... ok
+test connections_api::tests::browser_description_advertises_act_by_ref ... ok
+test connections_api::tests::browser_description_calls_eval_an_escape_hatch ... ok
+test connections_api::tests::browser_description_includes_natural_prefix ... ok
+test connections_api::tests::browser_description_leads_with_navigate ... ok
+test connections_api::tests::browser_eval_forwards_session_owner_header ... ok
+test connections_api::tests::browser_pairing_approval_returns_token ... ok
+test connections_api::tests::browser_pairing_denial_never_returns_token ... ok
+test connections_api::tests::browser_pairing_replaces_stale_pending_request_for_same_extension ... ok
+test connections_api::tests::browser_pairing_requires_loopback_and_extension_origin ... ok
+test connections_api::tests::browser_pairing_unknown_request_reads_as_expired ... ok
+test connections_api::tests::connection_reads_deduplicate_hybrid_named_instances ... ok
+test connections_api::tests::connections_lists_ics_calendar_when_feed_enabled ... ok
+test connections_api::tests::google_calendar_account_auth_failure_keeps_healthy_account_events ... ok
+test connections_api::tests::google_calendar_event_preserves_literal_no_title_summary ... ok
+test connections_api::tests::google_calendar_event_without_summary_has_empty_title ... ok
+test connections_api::tests::google_calendar_excludes_shared_hidden_and_deleted_calendars_before_fetching_events ... ok
+test connections_api::tests::google_calendar_fetches_paginated_calendar_list_and_secondary_events ... ok
+test connections_api::tests::google_calendar_meeting_url_prefers_conference_video ... ok
+test connections_api::tests::google_calendar_merge_keeps_calendar_ids_and_recurring_occurrences_distinct ... ok
+test connections_api::tests::google_calendar_reference_reminder_keeps_reference_but_excludes_automatic_meetings ... ok
+test connections_api::tests::google_calendar_reference_reminder_policy_preserves_real_meeting_links ... ok
+test connections_api::tests::ics_calendar_events_honors_hours_ahead_query ... ok
+test connections_api::tests::ics_feed_summaries_never_include_urls ... ok
+test connections_api::tests::imap_search_query_reaches_the_connector_with_control_bytes_intact ... ok
+test connections_api::tests::leexi_proxy_does_not_reinterpret_legacy_api_key ... ok
+test connections_api::tests::leexi_proxy_rejects_partial_or_empty_credentials ... ok
+test connections_api::tests::leexi_proxy_resolves_complete_credentials_as_basic ... ok
+test connections_api::tests::mochi_proxy_resolves_api_key_with_empty_password ... ok
+test connections_api::tests::navigate_accepts_normal_https_url ... ok
+test connections_api::tests::navigate_rejects_malformed_url ... ok
+test connections_api::tests::oauth_callback_after_timeout_reports_sign_in_expired ... ok
+test connections_api::tests::oauth_callback_error_with_missing_state_leaves_pending_untouched ... ok
+test connections_api::tests::oauth_callback_error_with_unknown_state_returns_error_page ... ok
+test connections_api::tests::oauth_callback_missing_code_and_state_is_invalid ... ok
+test connections_api::tests::oauth_callback_provider_error_wakes_pending_flow ... ok
+test connections_api::tests::oauth_callback_success_carries_realm_id ... ok
+test connections_api::tests::oauth_callback_success_delivers_code_and_removes_entry ... ok
+test connections_api::tests::oauth_callback_success_with_stale_state_reports_link_already_used ... ok
+test connections_api::tests::reminder_google_calendar_excludes_cancelled_and_self_declined_events ... ok
+test connections_api::tests::reminder_google_snapshot_fetches_every_page_and_rejects_a_failed_page ... ok
+test connections_api::tests::reminder_google_snapshot_rejects_partial_results_without_clearing_calendars ... ok
+test connections_api::tests::snapshot_script_caps_output_size ... ok
+test connections_api::tests::snapshot_script_detects_spa_clickables ... ok
+test connections_api::tests::snapshot_script_filters_unrendered_nodes ... ok
+test connections_api::tests::snapshot_script_guards_occlusion_and_pointer_events ... ok
+test connections_api::tests::snapshot_script_returns_structured_payload ... ok
+test connections_api::tests::snapshot_script_skips_aria_hidden ... ok
+test connections_api::tests::snapshot_script_skips_javascript_hrefs ... ok
+test connections_api::tests::snapshot_script_stamps_actionable_refs ... ok
+test connections_api::tests::snapshot_script_strips_password_inputs ... ok
+test connections_api::tests::snapshot_script_waits_for_dom_ready ... ok
+test connections_api::tests::split_instance_query_preserves_non_instance_queries ... ok
+test connections_api::tests::split_instance_query_removes_instance_before_proxying ... ok
+test connections_api::tests::telegram_send_route_requires_a_server_side_connection ... ok
+test connections_api::tests::test_all_proxy_configs_have_valid_base_urls ... ok
+test connections_api::tests::test_resolve_auth_basic ... ok
+test connections_api::tests::test_resolve_auth_basic_empty_creds_returns_none ... ok
+test connections_api::tests::test_resolve_auth_basic_oauth_only_no_creds ... ok
+test connections_api::tests::test_resolve_auth_basic_oauth_token_takes_precedence ... ok
+test connections_api::tests::test_resolve_auth_basic_requires_both_credentials ... ok
+test connections_api::tests::test_resolve_auth_bearer_from_creds ... ok
+test connections_api::tests::test_resolve_auth_bearer_no_creds_returns_none ... ok
+test connections_api::tests::test_resolve_auth_bearer_oauth_takes_precedence ... ok
+test connections_api::tests::test_resolve_auth_custom_header ... ok
+test connections_api::tests::test_resolve_auth_none ... ok
+test connections_api::tests::test_resolve_auth_token_from_creds ... ok
+test connections_api::tests::test_resolve_base_url_creds_win_over_oauth_extras ... ok
+test connections_api::tests::test_resolve_base_url_default_overridden_by_value ... ok
+test connections_api::tests::test_resolve_base_url_default_used_when_field_empty ... ok
+test connections_api::tests::test_resolve_base_url_default_used_when_field_missing ... ok
+test connections_api::tests::test_resolve_base_url_from_oauth_extras ... ok
+test connections_api::tests::test_resolve_base_url_multiple_placeholders ... ok
+test connections_api::tests::test_resolve_base_url_no_creds_with_placeholder_fails ... ok
+test connections_api::tests::test_resolve_base_url_rejects_token_fields_from_oauth ... ok
+test connections_api::tests::test_resolve_base_url_static ... ok
+test connections_api::tests::test_resolve_base_url_unresolved_placeholder_fails ... ok
+test connections_api::tests::test_resolve_base_url_with_placeholder ... ok
+test connections_api::tests::test_trello_proxy_auth_encodes_header_values ... ok
+test connections_api::tests::test_trello_proxy_auth_rejects_missing_empty_or_invalid_credentials ... ok
+test connections_api::tests::test_trello_proxy_auth_uses_both_credentials_in_header ... ok
+test connections_api::tests::webhook_proxy_forwards_json_without_returning_target ... ok
+test connections_api::tests::webhook_proxy_never_returns_error_body_or_retries ... ok
+test connections_api::tests::webhook_proxy_supports_named_instances_and_teams_manual_mode ... ok
+
+test result: ok. 99 passed; 0 failed; 0 ignored; 0 measured; 1607 filtered out; finished in 0.06s
+
+
+EXIT: 0
+RESULT: 99 passed / 0 ignored; fixed files unchanged
