@@ -11130,27 +11130,75 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "fd9bf29432bcd24708daa51216c29031b6c1abf8",
-        "drift": "unchanged"
+        "drift": "modified",
+        "drift_note": "blob 按 README 口径保留比较时点 e720 值；074 集成后 health.rs 实际为 bc3fb260931be23a9c8d5d8ba079217cb302bd7e（vision 分类与 22 项测试已迁出，父文件现 2941 行 / 119110 字节），故相对该时点标 modified。本片只复核 vision 簇，完整候选其余职责仍 pending。"
       },
       "investigation": {
         "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "responsibilities": "文件混合健康缓存/single-flight、音频积压与设备分类、响应结构/`/health` handler、vision 健康分类簇及音频对账/展示 helper。本片只深查 vision 簇：其内部固定停摆归因、reason 判定顺序、阈值、10 个 wire 名与权限例外，与其余职责不共享 helper；缓存、音频、响应与 handler 的完整 caller/测试/结构收益尚未调查。",
+        "interface_callers_tests": "本片接口：vision_persistence_stalled（父 handler 与 3 项 regression 测试）、classify_vision_stall（pub(crate)，父 handler 与 7 项测试）、VisionStallCause::{detail,variants}（pub(crate)）、current_vision_stall_cause（父 handler 与测试）、VISION_STALL_CAUSE/NO_VISION_STALL（共享槽）、classify_vision_reason_with_ocr（pub(crate)，父 handler 与 12 项测试）、VisionReason::{as_str,is_fault,instruction}（pub(crate)，get_verbose_instructions/handler/测试）。get_verbose_instructions 留在父文件；全仓仅 vision_manager/watchdog.rs 另有同名独立 classify_vision_stall，不共享类型。health 过滤集合 59 项 = 迁移 22 + 父 37。",
+        "evidence": [
+          "specs/074-health-vision-classification/evidence/investigation.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "refactor",
+        "reason": "本片只对 vision 分类簇作出局部 refactor 决定：它是一个深 Module，对外窄接口承载停摆归因、10 个 reason/文案与 22 项测试；迁入私有 routes/health/vision.rs 是 Locality 收益。只做原文移动，父 handler/响应/音频/缓存与 get_verbose_instructions 不动，不新增顶层 pub、依赖或 caller；局部决定不关闭 C175 完整候选。"
       },
       "slice": {
-        "spec": null,
-        "branch": null,
-        "worktree": null,
-        "dependencies": []
+        "spec": "specs/074-health-vision-classification",
+        "branch": "feature/refactor-074-health-vision-classification",
+        "worktree": ".claude/worktrees/feature+health-vision-classification（集成后已移除，分支保留）",
+        "dependencies": [],
+        "scope": "implemented：仅把 crates/screenpipe-engine/src/routes/health.rs 的 vision_persistence_stalled + 3 项 persistence_startup_regression（100-153 行）与 VisionStallCause/VisionReason 分类簇（171-445 行）及 22 项测试（3+7+12）原文迁入新建私有 routes/health/vision.rs；父文件删除生产块与两个测试模块，新增 mod vision; 与私有 use，import 去掉 AtomicU8；两处静态槽写入改为 set_vision_stall_cause(None/Some(cause))。接口仅 3 个 pub(super)（vision_persistence_stalled、current_vision_stall_cause、新增 set_vision_stall_cause），既有 5 个 pub(crate) 不变，零新增顶层 pub；watchdog、routes/vision.rs、音频/缓存/响应/handler、依赖/caller/TS 绑定未改。",
+        "baseline": "e697cd4b2c82504ccc96da8140691dae69318646",
+        "design_commit": "2c54dd22ccc2f1ee8890171513f0faf34eec5d32",
+        "feature_head": "067ae13270b510a933e206e467642e02718d0ac0",
+        "product_blobs": {
+          "crates/screenpipe-engine/src/routes/health.rs": "bc3fb260931be23a9c8d5d8ba079217cb302bd7e",
+          "crates/screenpipe-engine/src/routes/health/vision.rs": "ae00e4d6da8b023babc19547f9cfdbbdcaf0014f"
+        },
+        "implementation": "implemented",
+        "acceptance": {
+          "status": "passed",
+          "scope": "仅074 vision 健康分类局部：正式 before 一轮 routes::health 59 项（父 37 + 迁移 22：3 persistence + 7 stall + 12 reason）；after 一轮同 59 项，均 0 failed/0 ignored，名称与冻结 names 一一对应；verify 断言父/子全文与 manifest 逐字节相等、424 个固定文件无漂移；git diff --check 对两个产品路径 exit 0，status -uall 仅两路径。不是 C175 整体验收，也未覆盖真实 /health HTTP、真实采集/权限/显示/数据库或 App/native。",
+          "evidence": [
+            "specs/074-health-vision-classification/acceptance.md",
+            "specs/074-health-vision-classification/evidence/manifest.json",
+            "specs/074-health-vision-classification/evidence/names.json",
+            "specs/074-health-vision-classification/evidence/preflight-01.log",
+            "specs/074-health-vision-classification/evidence/before.log",
+            "specs/074-health-vision-classification/evidence/after.log",
+            "specs/074-health-vision-classification/evidence/superseded-01/",
+            "specs/074-health-vision-classification/evidence/superseded-02/",
+            "docs/refactoring/074-integration-2026-11-27.md"
+          ],
+          "runner_sha256": "cb704ac94ee6e726fcc27f9a79b0881ce024d9b0a83833c60466b617e96a80f3",
+          "before_sha256": "d5af4eb94b565b54ff85f47241952552b7b5403c766df7fd82159a840c7a166f",
+          "after_sha256": "a5ca17ae02a5977d9c21af108ffa08f718093f6e61068a383543b67eca8621f8",
+          "manifest_sha256": "efc26925b63cd90f7f1b0fbd815addbd555cc1ab1df6140c4e70a3e10a41bbcf",
+          "names_sha256": "35be2f6463928c70d27e79cd4a9d88725ba1fc62f37c000be76a442c603082b7",
+          "fixed_files": 424,
+          "historical_attempts": "首轮 T002 write 成功后 verify 因 git status 未带 -uall 将未跟踪子文件折叠为目录而失败，after/audit 亦失败；runner 另需允许基线之上的证据提交后重冻，并让 after verify 使用冻结的迁移前全文。三处修正独立提交为 2c54dd22c；首版冻结物与失败日志保留在 evidence/superseded-01/，中断 preflight 保留在 evidence/superseded-02/；合同名单哈希未变，随后重跑 self-check/preflight/freeze/before 与 after 全部通过。",
+          "not_run": "真实 engine/App、真实 /health HTTP、真实采集/权限/显示/休眠/数据库、Windows/Linux、性能/RSS、打包安装与完整隐私链未运行；22 项迁移测试为纯参数化/静态槽测试。"
+        },
+        "task_commits": [
+          "eddb0b2774be434a598d7138f64918df9d0e763b",
+          "dfff10a71",
+          "2c54dd22ccc2f1ee8890171513f0faf34eec5d32",
+          "067ae13270b510a933e206e467642e02718d0ac0"
+        ]
       },
       "implementation": "not-started",
-      "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "behavior_clues": [
+        "C175-B1：health.rs 混合健康缓存/single-flight、音频积压与设备分类、响应结构/`/health` handler、vision 健康分类簇及音频对账/展示 helper；本片只迁 vision 簇。",
+        "C175-B2：health 过滤集合 59 项 = 22 项迁移（persistence_startup_regression 3 + vision_stall_classification_tests 7 + vision_reason_tests 12）+ 父文件 37 项；libtest 按全名排序，一次过滤覆盖父子。",
+        "C175-B3：VISION_STALL_CAUSE 是跨请求共享的 AtomicU8，语义 Relaxed，哨兵 u8::MAX；测试直接读写同一槽，setter 封装编码但不能改变共享性。",
+        "C175-B4：get_verbose_instructions 留在父文件；vision_reason_tests 通过 super::super::get_verbose_instructions 验证文案，不复制文案逻辑。",
+        "C175-B5：vision_manager/watchdog.rs 的同名 classify_vision_stall 是独立 watchdog 判定，不共享类型；不得与本簇合并或改写。",
+        "C175-B6：classify_vision_reason_with_ocr 的检查顺序为 disabled_by_setting → screen_locked → no_displays_expected → config → power_profile → permission → not_started → capture_stalled；OCR 只影响 ok/disabled 分支，10 个 wire 名与 fault 集合逐字不变。"
+      ],
+      "invariants": "vision 停摆判定的顺序与 VISION_DB_SLOW_MS/CAPTURE_BACKEND_FALLBACK_RECENT_SECS 阈值不变；VISION_STALL_CAUSE 仍为 Relaxed 的 atomic u8 与 u8::MAX 哨兵；VisionReason 的 10 个 wire 名、fault 集合与文案逐字不变；get_verbose_instructions 仍只在 unhealthy vision 时追加 vision 文案；父 handler 的响应字段、音频/缓存职责与 caller 不变；本片零新增顶层 pub、依赖、feature 或 TS 绑定。",
       "acceptance": {
         "status": "not-run",
         "evidence": []
@@ -11161,9 +11209,11 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "真实 engine/App、真实 /health HTTP、真实采集/权限/显示/休眠/数据库与 Windows/Linux 未运行；22 项迁移测试是纯参数化/静态槽测试。",
+        "冻结后曾发现三处 runner 缺陷并保留旧冻结物/失败日志；重冻名单未变，日志链须按 074 记录读取。",
+        "C175 顶层未提升；health.rs 剩余缓存、音频分类、响应结构与 handler 仍未验收。"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "074 局部已由 2fa1cb1cf51a5f660cd8fb5704b132c5830e6795 集成，worktree 已移除、分支保留。C175 顶层仍 not-started/not-run/not-integrated；剩余缓存/single-flight、音频分类、响应结构与 handler 需另行决定取材，真实 /health HTTP 与 App/native 未覆盖，本局部不关闭完整候选。"
     },
     {
       "id": "C176",
