@@ -352,6 +352,7 @@ mod frames;
 mod keyword_search;
 mod maintenance;
 mod meetings;
+mod meeting_transcripts;
 mod memories;
 #[cfg(test)]
 mod planner_stats_tests;

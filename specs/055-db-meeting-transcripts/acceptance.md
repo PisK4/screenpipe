@@ -50,4 +50,22 @@
 
 ## T002 记录
 
-（待 T002 执行后填写。）
+T001 提交：`68f9ec788bf15786997ce1987f9d191bf61e5cf4`（本 Task 的起点 HEAD）。
+
+| 检查 | 命令 | 结果 |
+|---|---|---|
+| 机械写入 | 只按冻结 manifest 的完整 expected 目标写三路径 | 未格式化、未新增抽象、未改可见性、未删导入；`db/mod.rs` 唯一改动是 `mod meetings;` 后加 `mod meeting_transcripts;` |
+| 完整目标核验 | 同 runner `verify` | exit 0：`VERIFIED: after`；三路径全文与 manifest 逐字相等，399 个固定文件无漂移，产品 diff 仅三路径 |
+| 正式 after | 同 runner `after specs/055-db-meeting-transcripts/evidence/after.log` | exit 0：与 before 同名 160 项通过（44 `EXACT:` + engine 115 + audio 1）；`cargo check -p screenpipe-db` exit 0（`CHECK-EXIT: 0`） |
+| 日志审计 | 同 runner `audit-log`（before 与 after 各一次） | 两次 exit 0：160 条 `test ... ok` 集合一致、44 条 `EXACT:` + 2 条 `GROUP:`/`GROUP-EXIT:`、唯一 RESULT、无 Traceback/FAILED |
+| diff 卫生 | `git diff --check` | exit 0 |
+
+产品结果（工作区实测）：
+
+- `crates/screenpipe-db/src/db/meetings.rs`：41724 字节 / 1065 行，blob `c7c675ea9751d8aa383cad98bd02790c6c34a642`，diff `0 insertions / 650 deletions`。
+- `crates/screenpipe-db/src/db/meeting_transcripts.rs`（新增）：28611 字节 / 657 行，blob `fde59cfb91ff8cf3a4ad37f7e5192ca0f22369e5`；三行 header + `use super::*;` + `impl DatabaseManager {`，9 个 `pub async fn`，私有 `resolve_live_segment_chunk_links` 随块归位。
+- `crates/screenpipe-db/src/db/mod.rs`：17265 字节 / 395 行，blob `4acf50ae722a24b1b7341ed3b285a9f712eeb8d7`，diff `1 insertion / 0 deletions`。
+
+- after 日志 SHA256 = `ff18030bd52b9c9c975673b7a9723f8df2e93cc9e657a3da00d26b129010d432`
+
+未验边界与 T001 相同：App/native、真实用户库与真实 Hybrid、Windows/Linux、性能/RSS/积压、真实采集/媒体/凭据/PII/OS 权限链均 not-run；engine/audio 组仍是「宿主离线构建 + 沙箱内执行」，不是沙箱内构建。本 Task 局部通过不关闭 C137 完整候选、`meetings.rs` 其余职责或 039。
