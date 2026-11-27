@@ -12397,12 +12397,12 @@
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "d5c9218c6ce7c207da5e8e3f7338b3ca54c7e44d",
         "drift": "modified",
-        "drift_note": "blob 按 README 口径保留比较时点 e720 值；102 集成后 search.rs 实际为 e621b149734160094a9a5b173c073f37c2ea2396（2542 行），新增私有 routes/search/content.rs 0b747285a5e979fe658d4f7f4847c39a9a663d1c（332 行）；R11 其余 handler/缓存/权限/关键词/middleware 职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。 103 权限边界迁出后，search.rs 实际为 61de237bb92c84d4a6164f97264aa9e07a9955a0（2414 行），新增私有 routes/search/permissions.rs 9c43ac8813b96d2510bdad92ae29293c35fce488（142 行）；R11 其余 handler/缓存/关键词/middleware 职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。 104 缓存编码与键迁出后，search.rs 实际为 7792619a16644c12c672f706f1c153f60007461d（2347 行），新增私有 routes/search/cache.rs cfea47c805c9f01418ec2c54bf3f8c31f918d8bf（78 行）；R11 其余 handler/关键词/相关标签/middleware 职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。 105 相关标签迁出后，search.rs 实际为 a3bdc9881fd8031ca27bff44bbe6902a13778525（2307 行），新增私有 routes/search/related_tags.rs a0d4507e2741c1b0353b4225e11607a15bef5482（49 行）；R11 其余 handler/关键词/middleware 职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。 106 历史访问策略迁出后，search.rs 实际为 c5e8ae802d648f4b5184d22dceed21f02d794f9e（2277 行），新增私有 routes/search/history.rs dd71824fd728d301a463e7a8ff1ddb516ee425fd（38 行）；R11 其余 handler/关键词/middleware 职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。 107 admission 与降级响应迁出后，search.rs 实际为 8f7af2cb18cd8b4d64fbf492ffa87fb1d4e9d672（2234 行），新增私有 routes/search/admission.rs 9c1b5c540f436c0d027029aaa92f77101240c58c（54 行）；R11 其余 handler/关键词/渲染簇/middleware 职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。 108 读快照 middleware 迁出后，search.rs 实际为 abea9f0adf84994e667a65fae704bb81087f6b18（2208 行），新增私有 routes/search/middleware.rs 4977e09d3e979bfb77cfeb7eab34e2a24f77c525（34 行）；R11 其余 handler/关键词/渲染簇职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。 109 搜索响应渲染簇迁出后，search.rs 实际为 0245766643f32ef222f7e1b9db116ad9b8299b52（2134 行），新增私有 routes/search/render.rs 2a8e013a35fccddf11146bd8a4389d5843d06ec4（84 行）；R11 其余 handler/关键词职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。 110 关键词端点 handler 迁出后，search.rs 实际为 9d9cd3dfb2bc94e4d40e9d683c72f856a4363e4b（2066 行），新增私有 routes/search/keyword.rs 2ef285c7f4fd321dd57638bf4914b86a7d87708d（76 行）；R11 其余 search handler 与查询参数类型簇职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。 111 搜索主 handler 迁出后，search.rs 实际为 e3b92fe4c24b1c219fa7fb5a71a72efa51a48add（1392 行），新增私有 routes/search/handler.rs 48b1e74b7170a3feb8b473380e1b19eaeb5fa9f7（682 行）；R11 查询参数类型簇职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。"
+        "drift_note": "blob 按 README 口径保留比较时点 e720 值；102 集成后 search.rs 实际为 e621b149734160094a9a5b173c073f37c2ea2396（2542 行），新增私有 routes/search/content.rs 0b747285a5e979fe658d4f7f4847c39a9a663d1c（332 行）；R11 其余 handler/缓存/权限/关键词/middleware 职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。 103 权限边界迁出后，search.rs 实际为 61de237bb92c84d4a6164f97264aa9e07a9955a0（2414 行），新增私有 routes/search/permissions.rs 9c43ac8813b96d2510bdad92ae29293c35fce488（142 行）；R11 其余 handler/缓存/关键词/middleware 职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。 104 缓存编码与键迁出后，search.rs 实际为 7792619a16644c12c672f706f1c153f60007461d（2347 行），新增私有 routes/search/cache.rs cfea47c805c9f01418ec2c54bf3f8c31f918d8bf（78 行）；R11 其余 handler/关键词/相关标签/middleware 职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。 105 相关标签迁出后，search.rs 实际为 a3bdc9881fd8031ca27bff44bbe6902a13778525（2307 行），新增私有 routes/search/related_tags.rs a0d4507e2741c1b0353b4225e11607a15bef5482（49 行）；R11 其余 handler/关键词/middleware 职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。 106 历史访问策略迁出后，search.rs 实际为 c5e8ae802d648f4b5184d22dceed21f02d794f9e（2277 行），新增私有 routes/search/history.rs dd71824fd728d301a463e7a8ff1ddb516ee425fd（38 行）；R11 其余 handler/关键词/middleware 职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。 107 admission 与降级响应迁出后，search.rs 实际为 8f7af2cb18cd8b4d64fbf492ffa87fb1d4e9d672（2234 行），新增私有 routes/search/admission.rs 9c1b5c540f436c0d027029aaa92f77101240c58c（54 行）；R11 其余 handler/关键词/渲染簇/middleware 职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。 108 读快照 middleware 迁出后，search.rs 实际为 abea9f0adf84994e667a65fae704bb81087f6b18（2208 行），新增私有 routes/search/middleware.rs 4977e09d3e979bfb77cfeb7eab34e2a24f77c525（34 行）；R11 其余 handler/关键词/渲染簇职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。 109 搜索响应渲染簇迁出后，search.rs 实际为 0245766643f32ef222f7e1b9db116ad9b8299b52（2134 行），新增私有 routes/search/render.rs 2a8e013a35fccddf11146bd8a4389d5843d06ec4（84 行）；R11 其余 handler/关键词职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。 110 关键词端点 handler 迁出后，search.rs 实际为 9d9cd3dfb2bc94e4d40e9d683c72f856a4363e4b（2066 行），新增私有 routes/search/keyword.rs 2ef285c7f4fd321dd57638bf4914b86a7d87708d（76 行）；R11 其余 search handler 与查询参数类型簇职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。 111 搜索主 handler 迁出后，search.rs 实际为 e3b92fe4c24b1c219fa7fb5a71a72efa51a48add（1392 行），新增私有 routes/search/handler.rs 48b1e74b7170a3feb8b473380e1b19eaeb5fa9f7（682 行）；R11 查询参数类型簇职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。 112 查询参数类型簇迁出后，search.rs 实际为 fdf62ea1ecf3baee420c8bc87ce5925da9395ff7（1098 行），新增私有 routes/search/query.rs 13a4e4bda55c0464ac938c41e9b6bcddd94fa662（307 行）；R11 其余职责仍 pending，真实 /search HTTP 与 engine 运行时未运行。"
       },
       "investigation": {
         "status": "pending",
-        "responsibilities": "已确认搜索内容投影组（帧提取、截断、SearchResult→ContentItem 转换、语义投影与 OCR/UI 去重）可独立成私有 Module 并已迁入 routes/search/content.rs；Pipe 权限边界已迁入 routes/search/permissions.rs；搜索缓存编码与缓存键（SearchCacheEntry、200 条/2 MiB 上限、weight/build 与 compute_search_cache_key）已迁入 routes/search/cache.rs；相关标签命名空间映射与分桶已迁入 routes/search/related_tags.rs；账户历史策略到搜索范围/查询的适配（clamp、整段不可见判定与 restricted 时 related 抑制）已迁入 routes/search/history.rs；admission 重试常量、降级响应、数据库错误分类与许可尝试已迁入 routes/search/admission.rs；读快照 middleware 已迁入 routes/search/middleware.rs；搜索响应渲染簇（命中时间戳、隐私摘要、本应用过滤、响应渲染、缓存响应与空结果响应）已迁入 routes/search/render.rs；关键词端点 handler 已迁入 routes/search/keyword.rs；搜索主 handler 已迁入 routes/search/handler.rs；R11 查询参数类型簇职责仍待完整调查。",
-        "interface_callers_tests": "已定点核对 7 个符号的可见性与调用点（CLI search.rs:26/93、routes/search.rs:1475/1481/1499/1624 与 29 项 routes::search::tests），冻结父子原文与 1544 固定/1426 保护文件；迁移前后同名单 29 项通过。完整候选仍未核完。 104 定点核对 SearchCacheEntry/weight/privacy_epoch/json_body/build_search_cache_entry/compute_search_cache_key 与两个上限常量在 server.rs、父 handler 与 tests 的可见性与调用点，冻结 1546 固定/1452 保护文件；迁移前后同名单 29 项通过。完整候选仍未核完。 105 定点核对 RELATED_TAGS_LIMIT/RELATED_TAGS_TIMEOUT_SECS/related_namespace_key/group_related_tags 在 handler 与 tests 的调用点，冻结 1547 固定/1465 保护文件；迁移前后同名单 29 项通过。完整候选仍未核完。 106 定点核对 apply_search_history_access/apply_search_query_history_access 在父 handler（586、1161）与 tests（六处）的调用点，冻结 1548 固定/1478 保护文件；迁移前后同名单 29 项通过。完整候选仍未核完。 107 定点核对 SEARCH_RETRY_AFTER_SECS/search_overloaded_response/search_timeout_response/classified_search_database_response/try_acquire_search_permit 在父 handler（632/636/812/825）与 tests 的调用点，冻结 1549 固定/1491 保护文件；迁移前后同名单 29 项通过。完整候选仍未核完。 108 定点核对 storage_snapshot_middleware 在 server.rs:1335 的注册点与父级复导出路径，冻结 1550 固定/1504 保护文件；迁移前后同名单 29 项通过。完整候选仍未核完。 109 定点核对 captured_at/search_privacy/is_screenpipe_app/render_search/render_cached_search/empty_search_response 在父 handler/tests 与 activity_summary/activity_ledger/hot_frame_cache/cli search/streaming 的调用点，冻结 1551 固定/1517 保护文件；迁移前后同名单 29 项通过。完整候选仍未核完。 110 定点核对 keyword_search_handler 在 server.rs:64/817 的导入与注册，冻结 1552 固定/1530 保护文件；迁移前后同名单 29 项通过。完整候选仍未核完。 111 定点核对 search handler 在 server.rs 的导入与 GET /search 注册，冻结 1553 固定/1543 保护文件；迁移前后同名单 29 项通过。完整候选仍未核完。",
+        "responsibilities": "已确认搜索内容投影组（帧提取、截断、SearchResult→ContentItem 转换、语义投影与 OCR/UI 去重）可独立成私有 Module 并已迁入 routes/search/content.rs；Pipe 权限边界已迁入 routes/search/permissions.rs；搜索缓存编码与缓存键（SearchCacheEntry、200 条/2 MiB 上限、weight/build 与 compute_search_cache_key）已迁入 routes/search/cache.rs；相关标签命名空间映射与分桶已迁入 routes/search/related_tags.rs；账户历史策略到搜索范围/查询的适配（clamp、整段不可见判定与 restricted 时 related 抑制）已迁入 routes/search/history.rs；admission 重试常量、降级响应、数据库错误分类与许可尝试已迁入 routes/search/admission.rs；读快照 middleware 已迁入 routes/search/middleware.rs；搜索响应渲染簇（命中时间戳、隐私摘要、本应用过滤、响应渲染、缓存响应与空结果响应）已迁入 routes/search/render.rs；关键词端点 handler 已迁入 routes/search/keyword.rs；搜索主 handler 已迁入 routes/search/handler.rs；查询参数类型簇（SearchContentType/SearchQuery/PaginationQuery/KeywordSearchRequest 与反序列化辅助）已迁入 routes/search/query.rs；R11 其余职责仍待完整调查。",
+        "interface_callers_tests": "已定点核对 7 个符号的可见性与调用点（CLI search.rs:26/93、routes/search.rs:1475/1481/1499/1624 与 29 项 routes::search::tests），冻结父子原文与 1544 固定/1426 保护文件；迁移前后同名单 29 项通过。完整候选仍未核完。 104 定点核对 SearchCacheEntry/weight/privacy_epoch/json_body/build_search_cache_entry/compute_search_cache_key 与两个上限常量在 server.rs、父 handler 与 tests 的可见性与调用点，冻结 1546 固定/1452 保护文件；迁移前后同名单 29 项通过。完整候选仍未核完。 105 定点核对 RELATED_TAGS_LIMIT/RELATED_TAGS_TIMEOUT_SECS/related_namespace_key/group_related_tags 在 handler 与 tests 的调用点，冻结 1547 固定/1465 保护文件；迁移前后同名单 29 项通过。完整候选仍未核完。 106 定点核对 apply_search_history_access/apply_search_query_history_access 在父 handler（586、1161）与 tests（六处）的调用点，冻结 1548 固定/1478 保护文件；迁移前后同名单 29 项通过。完整候选仍未核完。 107 定点核对 SEARCH_RETRY_AFTER_SECS/search_overloaded_response/search_timeout_response/classified_search_database_response/try_acquire_search_permit 在父 handler（632/636/812/825）与 tests 的调用点，冻结 1549 固定/1491 保护文件；迁移前后同名单 29 项通过。完整候选仍未核完。 108 定点核对 storage_snapshot_middleware 在 server.rs:1335 的注册点与父级复导出路径，冻结 1550 固定/1504 保护文件；迁移前后同名单 29 项通过。完整候选仍未核完。 109 定点核对 captured_at/search_privacy/is_screenpipe_app/render_search/render_cached_search/empty_search_response 在父 handler/tests 与 activity_summary/activity_ledger/hot_frame_cache/cli search/streaming 的调用点，冻结 1551 固定/1517 保护文件；迁移前后同名单 29 项通过。完整候选仍未核完。 110 定点核对 keyword_search_handler 在 server.rs:64/817 的导入与注册，冻结 1552 固定/1530 保护文件；迁移前后同名单 29 项通过。完整候选仍未核完。 111 定点核对 search handler 在 server.rs 的导入与 GET /search 注册，冻结 1553 固定/1543 保护文件；迁移前后同名单 29 项通过。完整候选仍未核完。 112 定点核对 SearchContentType/SearchQuery/PaginationQuery/KeywordSearchRequest 在兄弟子模块、父 tests 与 speakers.rs:15 的调用点，冻结 1554 固定/1556 保护文件；迁移前后同名单 29 项通过。完整候选仍未核完。",
         "evidence": [
           "specs/102-search-content-projection/spec.md",
           "specs/102-search-content-projection/plan.md",
@@ -12517,7 +12517,9 @@
         "R11-B21：`keyword_search_handler` 通过父级 `pub(crate) use` 保持 `crate::routes::search::keyword_search_handler` 路径；handler 读取 `KeywordSearchRequest` 私有字段依赖子模块对父级私有字段的后代可见性。若未来把请求类型移出 `routes::search`，字段需改 `pub(super)` 且 handler 内 serde/`super::` 路径要重新评估。",
         "R11-B22：`#[oasgen]` 属性随 handler 迁入私有子模块，父级复导出不影响 `server.rs` 注册；`KeywordSearchRequest` 的反序列化辅助同时服务 `SearchQuery`，在查询参数类型簇整体迁移前不能拆走。",
         "R11-B23：search 主 handler 是 677 行单块，内部顺序（权限→历史访问→缓存命中→admission→数据库/错误分类→相关标签→投影/过滤/去重→附加帧→隐私→缓存写→渲染）就是语义；任何后续拆分不得改变该顺序。局部 `enum SearchPage`/`enum Field` 随块迁移并保持私有，不提升可见性。",
-        "R11-B24：块内两处 `&super::starred::stamp(` 必须改为 `&super::super::starred::stamp(`；判断不能只用 `super::starred::stamp` 的子串否定断言，要用长路径 count 与子串 count 双断言（每处长路径恰好含一次子串）。`crate::privacy_filter::global()` 是绝对路径，不得改写。"
+        "R11-B24：块内两处 `&super::starred::stamp(` 必须改为 `&super::super::starred::stamp(`；判断不能只用 `super::starred::stamp` 的子串否定断言，要用长路径 count 与子串 count 双断言（每处长路径恰好含一次子串）。`crate::privacy_filter::global()` 是绝对路径，不得改写。",
+        "R11-B25：查询参数类型簇迁入私有 query 模块后，SearchQuery 30 字段、PaginationQuery 2 字段、KeywordSearchRequest 9 字段与 SearchContentType 两个映射方法必须为 pub(super)，否则兄弟子模块（handler/history/permissions/render/keyword）与父 tests 无法读取；类型本身保持 pub(crate) 并由父级复导出。`deserialize_flexible_bool`/`_option`/`parse_flexible_bool` 需 pub(super) 供父 tests 经 `use super::*` 调用。",
+        "R11-B26：`from_comma_separated_string`/`from_comma_separated_array`/`from_comma_separated_string_array`/`default_limit`/`default_speaker_ids` 保持 pub(crate) 且必须由父级 `pub(crate) use` 复导出，因为 `speakers.rs:15` 按 `crate::routes::search::` 路径导入其中两个，且 KeywordSearchRequest/父 tests 依赖这些名字。SearchQuery/KeywordSearchRequest 的 serde 属性内 4 处 `\"super::time::...\"` 随迁入子模块改为 `\"super::super::time::...\"`。"
       ],
       "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
       "acceptance": {
@@ -12539,10 +12541,10 @@
         "commit": null
       },
       "risks": [
-        "R11 查询参数类型簇（SearchQuery/PaginationQuery/SearchContentType 与反序列化辅助）职责未随 102–111 slice 验收；真实 /search HTTP、engine 运行时、超时/DB 错误降级与真实数据库未运行。",
+        "R11 查询参数类型簇已随 112 迁出，但响应类型（StarredSearchHit/SearchResponse/SearchPrivacy）、缓存/权限/历史访问/admission/middleware/render 与完整候选级行为未随 102–112 slice 验收；真实 /search HTTP、engine 运行时、超时/DB 错误降级与真实数据库未运行。",
         "R11 整文件职责、性能/负载、App/native、多平台、完整隐私/缓存链及 039 整轮仍未验收；局部 passed/integrated 不代表候选整体交付。"
       ],
-      "next": "继续 R11 查询参数类型簇的完整调查；保持顶层 implementation not-started、acceptance not-run、integration not-integrated，不重复实施已集成的 102 内容投影、103 权限边界、104 缓存编码/键、105 相关标签、106 历史访问策略应用、107 admission 与降级响应、108 读快照 middleware、109 搜索响应渲染簇、110 关键词端点 handler 与 111 搜索主 handler slice。",
+      "next": "继续 R11 剩余响应类型与完整候选职责调查；保持顶层 implementation not-started、acceptance not-run、integration not-integrated，不重复实施已集成的 102 内容投影、103 权限边界、104 缓存编码/键、105 相关标签、106 历史访问策略应用、107 admission 与降级响应、108 读快照 middleware、109 搜索响应渲染簇、110 关键词端点 handler、111 搜索主 handler 与 112 查询参数类型簇 slice。",
       "additional_slices": [
         {
           "spec": "specs/103-search-pipe-permissions",
@@ -12997,6 +12999,56 @@
             "source_head": "a76e4121da9cd110b42ced5eafc8471dd392be47",
             "tree": "70fceb9eac912253fdb9c53b345abc989ea80b73",
             "evidence": "docs/refactoring/111-integration-2026-11-27.md"
+          }
+        },
+        {
+          "spec": "specs/112-search-query-types",
+          "branch": "feature/refactor-112-search-query-types",
+          "worktree": ".claude/worktrees/feature+search-query-types（集成后已移除，分支保留）",
+          "dependencies": [
+            "111-search-handler：搜索主 handler 已先迁出，本片不触碰 handler.rs",
+            "110-search-keyword-handler：关键词端点 handler 已先迁出；KeywordSearchRequest 在本片一并收拢，keyword.rs 不触碰"
+          ],
+          "baseline": "6c181c37a7a28d5a605d886f36d1af0ccbd97381",
+          "design_commit": "81ff081f35e54c127ce754d78d49bb9b86bf6551",
+          "feature_head": "d9cf55c9a7b3af12d43ce683d471634c9dc02b11",
+          "product_blobs": {
+            "crates/screenpipe-engine/src/routes/search.rs": "fdf62ea1ecf3baee420c8bc87ce5925da9395ff7",
+            "crates/screenpipe-engine/src/routes/search/query.rs": "13a4e4bda55c0464ac938c41e9b6bcddd94fa662"
+          },
+          "scope": "仅将 search.rs 的查询参数类型簇三段——A 95–136（SearchContentType 与 impl，42 行）、B 137–308（SearchQuery/PaginationQuery 与布尔/数字反序列化，172 行）、C 341–428（from_comma_separated_* / KeywordSearchRequest / default_limit / default_speaker_ids，88 行）——共 302 行原文迁入新建私有 routes/search/query.rs；父文件接线 3 行换 11 行，1392→1098 行；41 个字段与 5 个函数改 pub(super)，类型本身与逗号分隔/默认值辅助保持 pub(crate)/pub 并经父级 pub(crate) use 复导出；4 处 super::time 改为 super::super::time；响应类型、两个 handler、缓存/权限/历史访问/admission/middleware/render 与 tests 留在父级；speakers.rs 路径与依赖/schema 未改。",
+          "implementation": "implemented",
+          "acceptance": {
+            "status": "passed",
+            "scope": "仅112 查询参数类型簇局部：preflight-01/before/after 同 lib 二进制 29 项声明（全部常规、0 ignored），三轮均 29 passed / 0 failed / 0 ignored，全名不变；verify 断言父/子全文与 manifest 逐字节相等、1554 个固定文件与 1556 个保护文件无漂移（含 speakers.rs）；父路径 git diff --check exit 0，未跟踪子文件 --no-index --check 无输出，status -uall 仅父/子与 after.log。parse_flexible_bool 由 1 项单测直接覆盖，其余测试作为同二进制回归基线；不是 R11 整体验收，未覆盖真实 HTTP 或参数组合矩阵。",
+            "evidence": [
+              "specs/112-search-query-types/acceptance.md",
+              "specs/112-search-query-types/evidence/preflight-01.log",
+              "specs/112-search-query-types/evidence/before.log",
+              "specs/112-search-query-types/evidence/after.log",
+              "specs/112-search-query-types/evidence/manifest.json",
+              "docs/refactoring/112-integration-2026-11-27.md"
+            ],
+            "runner_sha256": "9ff1ed1abb1e15d61b5ad34a79e2c0e70d31e0a3d68fb6d66409dfa24f2712d5",
+            "before_sha256": "007d710b6c06bcee89ab299a2533a9cc716f8b6a98e179898991443fc07d5851",
+            "after_sha256": "88478a6e76f4d1af817d15bb14f139ad5205266fccc68a01b027c5153e0ce81a",
+            "preflight_sha256": "c97d55364a1391cada783e5fdbef794373f575dff01416ad3791d06c794eed0f",
+            "manifest_sha256": "5ec4d8d9c2adbb0155ad9d95346f2b558639ab704249e266c761cf387bd5b66d",
+            "fixed_files": 1554,
+            "protected_files": 1556,
+            "historical_attempts": "selfcheck 首轮因 parse_flexible_bool 无泛型、KeywordSearchRequest 可见性与 WIRING_NEW 插入位置三处断言失败，逐项修正后通过（父 1098 / 子 307）；首轮 rehearse 即通过（29 passed / 0 ignored、VERIFIED: after），冻结后无勘误。",
+            "not_run": "真实 GET /search 与 GET /search/keyword HTTP、参数组合矩阵、App/native、Windows/Linux 与打包安装未运行。"
+          },
+          "task_commits": [
+            "81ff081f35e54c127ce754d78d49bb9b86bf6551",
+            "d9cf55c9a7b3af12d43ce683d471634c9dc02b11"
+          ],
+          "integration": {
+            "status": "integrated",
+            "commit": "f6bea1a8fe0c68bce9afdca27fd384bd8ebcc7af",
+            "source_head": "d9cf55c9a7b3af12d43ce683d471634c9dc02b11",
+            "tree": "836ee4f43bc35d2cc8fafe5c04105c675fe1dd65",
+            "evidence": "docs/refactoring/112-integration-2026-11-27.md"
           }
         }
       ]
