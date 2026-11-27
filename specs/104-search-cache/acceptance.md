@@ -14,4 +14,8 @@
 
 ## T002（机械迁移后）
 
-- 待 T002 完成后补记。
+- 父 `crates/screenpipe-engine/src/routes/search.rs`：2347 行，blob `7792619a16644c12c672f706f1c153f60007461d`，SHA256 `270df81178c1591a3635954a22b53dbe027a3dd3d31d657820e4eab2e9f23960`；diff +6 / −73（71 行迁移块 + 2 个块尾空行；新增 `mod cache;`、函数私有 `use`、`#[cfg(test)]` 常量 `use`、`pub use cache::SearchCacheEntry;` 与一个空行）。
+- 子 `crates/screenpipe-engine/src/routes/search/cache.rs`：78 行，blob `cfea47c805c9f01418ec2c54bf3f8c31f918d8bf`，SHA256 `8674bdef313aff1b7293676d642c48f9c8c21145fad29861605dde98f048568c`；`use super::*` + 原两块（5 处可见性调整）。
+- `after`：`evidence/after.log` SHA256 `8169b56840272d79bc0f2a191fbfc51f977e6d72f7eb63d36720807f935a8d2f`，29 passed / 0 failed / 0 ignored，与 before 名单一致。
+- `verify`：父子全文逐字节等于 manifest、runner 与 1546 fixed/1452 protected 哈希未变、29 项名单与声明一致、`git diff --check` 与未跟踪子文件 `--no-index --check` 无空白错误；除两产品路径与 after.log 外无产品改动。
+- 未覆盖范围：未运行真实 `/search` HTTP、engine 运行时、moka 缓存命中统计、App/native、多平台、性能/负载或真实录制/凭据。29 项 unit tests 中 4 项缓存键测试与 1 项上限测试直接覆盖迁移符号，但不构成 HTTP 端到端验收；R11 顶层四维状态不因本片提升。
