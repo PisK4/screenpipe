@@ -14,4 +14,8 @@
 
 ## T002（机械迁移后）
 
-- 待 T002 完成后补记。
+- 父 `crates/screenpipe-engine/src/routes/search.rs`：2307 行，blob `a3bdc9881fd8031ca27bff44bbe6902a13778525`，SHA256 `87bfaa7b7b0eeb51ed2a0892aa274ff06fc4c46a1319fd3cfcbce17dd457c9e5`；diff +5 / −45（44 行迁移块 + B 块尾空行；新增 `mod related_tags;`、四名字分组 `use` 与一个空行）。
+- 子 `crates/screenpipe-engine/src/routes/search/related_tags.rs`：49 行，blob `a0d4507e2741c1b0353b4225e11607a15bef5482`，SHA256 `50841530f87ffa608b4e690321985c12c7f36f4e6d932cefdd86c1ccf333d579`；原两块（4 处可见性调整，无额外 import）。
+- `after`：`evidence/after.log` SHA256 `decd8879b628aaa19a669e58c68c025436f78dc34eb977d008e48e6955cfa6e9`，29 passed / 0 failed / 0 ignored，与 before 名单一致；子模块未产生新告警。
+- `verify`：父子全文逐字节等于 manifest、runner 与 1547 fixed/1465 protected 哈希未变、29 项名单与声明一致、`git diff --check` 与未跟踪子文件 `--no-index --check` 无空白错误；除两产品路径与 after.log 外无产品改动。
+- 未覆盖范围：未运行真实 `/search` HTTP、engine 运行时 `related` 块、超时/DB 错误降级、App/native、多平台、性能/负载或真实录制/凭据。3 项命名空间/分桶测试直接覆盖迁移函数，`unrestricted_search_preserves_range_and_related_tags` 覆盖 handler 正常路径，但不构成 HTTP 端到端验收；R11 顶层四维状态不因本片提升。

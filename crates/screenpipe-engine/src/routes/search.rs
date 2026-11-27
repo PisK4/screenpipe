@@ -64,6 +64,11 @@ use cache::{build_search_cache_entry, compute_search_cache_key};
 use cache::{SEARCH_CACHE_MAX_ITEMS, SEARCH_CACHE_MAX_RESPONSE_BYTES};
 pub use cache::SearchCacheEntry;
 
+mod related_tags;
+use related_tags::{
+    group_related_tags, related_namespace_key, RELATED_TAGS_LIMIT, RELATED_TAGS_TIMEOUT_SECS,
+};
+
 #[derive(OaSchema, Debug, Deserialize, PartialEq, Default, Clone)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum SearchContentType {
@@ -329,54 +334,9 @@ pub(crate) fn search_privacy(protected: bool) -> Option<SearchPrivacy> {
     })
 }
 
-/// How many co-occurring tags to pull for the `related` block. Spread across
-/// a few namespaces this is plenty of context while staying token-cheap.
-const RELATED_TAGS_LIMIT: u32 = 30;
-
-/// Upper bound on the (auxiliary, opt-in) related-tags query. The memories leg
-/// full-scans (no tag index) and a hot tag fans out to items×tags rows, so on a
-/// pathological store this could run long; past this we drop the `related`
-/// block rather than dragging out the whole search response. Measured cost on a
-/// 200k-frame / 50k-memory DB is ~20ms (cold tag) to ~150ms (hot tag), so 5s is
-/// a generous safety net, not a normal-path limit.
-const RELATED_TAGS_TIMEOUT_SECS: u64 = 5;
 /// Standards-compliant delay advertised when the route-wide search admission
 /// gate is full. The JSON body also carries milliseconds for existing clients.
 const SEARCH_RETRY_AFTER_SECS: u64 = 1;
-
-/// Pluralize a tag namespace into the `related` map key. Mirrors the shape
-/// callers expect (`person:` → `people`, `project:` → `projects`,
-/// `workflow:` → `workflows`); unknown namespaces just get a trailing `s`.
-fn related_namespace_key(ns: &str) -> String {
-    match ns {
-        "person" => "people".to_string(),
-        "company" => "companies".to_string(),
-        other => format!("{other}s"),
-    }
-}
-
-/// Group flat co-occurring `(tag, count)` rows (already count-desc) into a
-/// `namespace → values` map for the `related` block. `person:louis` lands as
-/// `{"people": ["louis"]}`; a namespace-less tag lands under `"tags"` with its
-/// full value. Values keep the most-frequent-first order from the query and
-/// are de-duplicated within each bucket.
-fn group_related_tags(rows: Vec<(String, i64)>) -> std::collections::HashMap<String, Vec<String>> {
-    let mut grouped: std::collections::HashMap<String, Vec<String>> =
-        std::collections::HashMap::new();
-    for (name, _count) in rows {
-        let (key, value) = match name.split_once(':') {
-            Some((ns, val)) if !ns.is_empty() && !val.is_empty() => {
-                (related_namespace_key(ns), val.to_string())
-            }
-            _ => ("tags".to_string(), name),
-        };
-        let bucket = grouped.entry(key).or_default();
-        if !bucket.contains(&value) {
-            bucket.push(value);
-        }
-    }
-    grouped
-}
 
 /// Case-insensitive check for whether an app row should be filtered out
 /// because it belongs to screenpipe itself.
