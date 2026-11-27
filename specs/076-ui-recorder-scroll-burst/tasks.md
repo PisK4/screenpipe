@@ -5,7 +5,7 @@
 
 ## Phase 1: 冻结合同与 before
 
-- [x] T001 [US1] 在 `specs/076-ui-recorder-scroll-burst/` 完成 runner 与证据冻结：`checks.py self-check` 通过（生产簇/测试簇/收尾测试/常量移动可逆、9 个 `pub(super)`、52 父 + 13 子 = 65 声明、0 ignored、伪造输出拒绝）；`preflight` 在基线上跑 `cargo test --offline --locked -p screenpipe-engine --lib ui_recorder:: -- --test-threads=1` 恰 65 项声明（65 passed / 0 ignored / 0 failed）；`freeze` 只创建一次 `manifest.json`/`names.json`，保存完整父/子目标、前后排序名单与固定文件哈希；正式 `before` 再跑同合同并 `audit-log before`、`audit-log` preflight 通过。全部成功后记录 acceptance、勾选本 Task 并立即独立本地 commit。
+- [x] T001 [US1] 在 `specs/076-ui-recorder-scroll-burst/` 完成 runner 与证据冻结：`checks.py self-check` 通过（生产簇/测试簇/收尾测试/常量移动可逆、父 4 项 use 含 `next_ui_event_recv_timeout_at`、父删除 `VecDeque`、9 个 `pub(super)`、52 父 + 13 子 = 65 声明、0 ignored、伪造输出拒绝）；`preflight` 在基线上跑 `cargo test --offline --locked -p screenpipe-engine --lib ui_recorder:: -- --test-threads=1` 恰 65 项声明（65 passed / 0 ignored / 0 failed）；`freeze` 只创建一次 `manifest.json`/`names.json`，保存完整父/子目标、前后排序名单与固定文件哈希；正式 `before` 再跑同合同并 `audit-log before`、`audit-log` preflight 通过。全部成功后记录 acceptance、勾选本 Task 并立即独立本地 commit。
 
 ## Phase 2: 原文归位与 after
 

@@ -28,7 +28,7 @@
 
 | 路径 | 变化 |
 |---|---|
-| `crates/screenpipe-engine/src/ui_recorder.rs` | 删除滚动 burst 生产簇与 `scroll_burst_tests`，移出 1 项收尾测试与 `SCROLL_CAPTURE_MAX_WAIT`；新增 `mod scroll_burst;` 与 1 条 `use`；保留其余生产/测试与 import |
+| `crates/screenpipe-engine/src/ui_recorder.rs` | 删除滚动 burst 生产簇与 `scroll_burst_tests`，移出 1 项收尾测试与 `SCROLL_CAPTURE_MAX_WAIT`，删除 `VecDeque` 导入；新增 `mod scroll_burst;` 与 1 条 `use`；保留其余生产/测试与 import |
 | `crates/screenpipe-engine/src/ui_recorder/scroll_burst.rs` | 新增私有子模块；原文迁入生产簇、`SCROLL_CAPTURE_MAX_WAIT`、`scroll_burst_tests` 12 项与移入的 1 项，补本文件 header/import 与 9 个 `pub(super)` |
 
 ### Seam and interface
@@ -51,14 +51,14 @@
 
 ### Import changes
 
-父 import 不删任何现有项：`InsertUiEvent`、`VecDeque`、`Duration`/`Instant`、`CorrelationId`、`LinkerMessage`/`LinkerSender` 仍被父生产、父测试或其他生产函数使用。父新增：
+父 import 只删除迁走后不再使用的 `std::collections::VecDeque`：`InsertUiEvent`、`Duration`/`Instant`、`CorrelationId`、`LinkerMessage`/`LinkerSender` 仍被父生产、父测试或其他生产函数使用。父新增：
 
 ```text
 mod scroll_burst;
 
 use scroll_burst::{
     cancel_scroll_on_focus_change, dispatch_scroll_capture, next_ui_event_recv_timeout,
-    ScrollBurstTracker,
+    next_ui_event_recv_timeout_at, ScrollBurstTracker,
 };
 ```
 
@@ -92,9 +92,10 @@ use std::sync::Arc;
 迁移正文的逐项调整只有：
 
 1. `SCROLL_CAPTURE_MAX_WAIT` 从父模块 28 行移入子模块顶部。
-2. 9 个跨模块项加 `pub(super)`：`ScrollBurstTracker`、`new`、`record`、`poll_burst_end`、`accepts_scroll`、`dispatch_scroll_capture`、`cancel_scroll_on_focus_change`、`next_ui_event_recv_timeout`、`next_ui_event_recv_timeout_at`。
-3. 子测试路径：`super::event_batch_tests::evt()` → `super::super::event_batch_tests::evt()`。
-4. 子测试模块补上述祖父导入。
+2. 父模块删除迁走后不再使用的 `use std::collections::VecDeque;`。
+3. 9 个跨模块项加 `pub(super)`：`ScrollBurstTracker`、`new`、`record`、`poll_burst_end`、`accepts_scroll`、`dispatch_scroll_capture`、`cancel_scroll_on_focus_change`、`next_ui_event_recv_timeout`、`next_ui_event_recv_timeout_at`。
+4. 子测试路径：`super::event_batch_tests::evt()` → `super::super::event_batch_tests::evt()`。
+5. 子测试模块补上述祖父导入。
 
 其余生产与测试正文不格式化、不重写，保持逐字节移动。父文件 `capture_trigger_kind_with_ignored` 的 `[ScrollBurstTracker]` 文档链接因父模块 `use` 引入同名项而继续解析，不修改。
 

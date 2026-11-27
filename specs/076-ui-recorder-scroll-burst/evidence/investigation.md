@@ -38,7 +38,7 @@
 ## 迁移切法与接口
 
 - 新私有 `ui_recorder/scroll_burst.rs` 接收生产簇、`SCROLL_CAPTURE_MAX_WAIT`、12 项测试与 1 项移入测试。
-- 父文件新增 `mod scroll_burst;` 与 `use scroll_burst::{cancel_scroll_on_focus_change, dispatch_scroll_capture, next_ui_event_recv_timeout, ScrollBurstTracker};`。
+- 父文件新增 `mod scroll_burst;` 与 `use scroll_burst::{cancel_scroll_on_focus_change, dispatch_scroll_capture, next_ui_event_recv_timeout, next_ui_event_recv_timeout_at, ScrollBurstTracker};`，并删除迁走后不再使用的 `use std::collections::VecDeque;`。
 - 子生产导入 `InsertUiEvent`、`VecDeque`、`Duration`/`Instant`、`CorrelationId`、`LinkerMessage`/`LinkerSender`、`super::{EventBatch, UI_RECORDER_IDLE_RECV_TIMEOUT, UI_RECORDER_MIN_RECV_TIMEOUT}`。
 - 子测试额外导入祖父 `capture_trigger_kind`/`flush_batch`/`TriggerGates`/`SCROLL_CAPTURE_SETTLE_DELAY`，以及 `WindowPattern`/`DatabaseManager`/`Arc`；`evt()` 路径改为 `super::super::event_batch_tests::evt()`（其在父测试模块中已是 `pub(super)`）。
 - 父文件 `[ScrollBurstTracker]` 文档链接经父模块 `use` 继续解析，不修改正文。

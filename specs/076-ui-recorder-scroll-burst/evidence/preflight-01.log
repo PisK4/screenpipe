@@ -1,6 +1,6 @@
 PREFLIGHT: unchanged baseline; no manifest yet
 ROOT: /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+ui-recorder-scroll-burst
-HEAD: 0dd243dc67a9151651997874afb87bfb064ea37b
+HEAD: aea1e8cfefcc1c41f420d96d0a4080c0bdb2d790
 BRANCH: feature/refactor-076-ui-recorder-scroll-burst
 RUST: rustc 1.98.0 (88d9e12ae 2026-08-18)
 CARGO: cargo 1.98.0 (797e8a9bc 2026-08-05)
@@ -11,30 +11,6 @@ SCCACHE: 0 sccache: Starting the server...
 sccache: Listening on address 127.0.0.1:4229 
 
 COMMAND: /usr/bin/sandbox-exec -p '(version 1) (allow default) (deny network*) (allow network-outbound (remote tcp "localhost:4229")) (deny file-read* (require-all (subpath "/Users/pis") (require-not (subpath "/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin")) (require-not (subpath "/Users/pis/.cargo/registry")) (require-not (subpath "/Users/pis/.cargo/git")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+ui-recorder-scroll-burst")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target")) (require-not (subpath "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4")) (require-not (literal "/Users/pis/.cargo/.global-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache-mutate")) (require-not (literal "/Users/pis")) (require-not (literal "/Users/pis/.cargo")) (require-not (literal "/Users/pis/.rustup")) (require-not (literal "/Users/pis/.rustup/toolchains")) (require-not (literal "/Users/pis/Library")) (require-not (literal "/Users/pis/Library/Caches")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin")) (require-not (literal "/Users/pis/workspace_intelligence")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer")))) (deny file-read-data (literal "/Users/pis") (literal "/Users/pis/.cargo") (literal "/Users/pis/.rustup") (literal "/Users/pis/.rustup/toolchains") (literal "/Users/pis/Library") (literal "/Users/pis/Library/Caches") (literal "/Users/pis/Library/Caches/ort.pyke.io") (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin") (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin") (literal "/Users/pis/workspace_intelligence") (literal "/Users/pis/workspace_intelligence/creator-intelligence") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer")) (deny file-write* (require-all (subpath "/Users/pis") (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+ui-recorder-scroll-burst")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target")) (require-not (literal "/Users/pis/.cargo/.global-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache-mutate")))) (deny file-read* file-write* (subpath "/Library/Keychains"))' /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo test --offline --locked -p screenpipe-engine --lib ui_recorder:: -- --test-threads=1
-   Compiling screenpipe-fs v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+ui-recorder-scroll-burst/crates/screenpipe-fs)
-   Compiling screenpipe-cpu-features v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+ui-recorder-scroll-burst/crates/screenpipe-cpu-features)
-   Compiling screenpipe-resource v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+ui-recorder-scroll-burst/crates/screenpipe-resource)
-   Compiling screenpipe-vault v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+ui-recorder-scroll-burst/crates/screenpipe-vault)
-   Compiling screenpipe-events v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+ui-recorder-scroll-burst/crates/screenpipe-events)
-   Compiling screenpipe-semantic v0.1.0 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+ui-recorder-scroll-burst/crates/screenpipe-semantic)
-   Compiling cpal v0.15.3 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+ui-recorder-scroll-burst/vendor/cpal)
-   Compiling screenpipe-screen v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+ui-recorder-scroll-burst/crates/screenpipe-screen)
-   Compiling screenpipe-audio v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+ui-recorder-scroll-burst/crates/screenpipe-audio)
-   Compiling screenpipe-sqlite-recovery v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+ui-recorder-scroll-burst/crates/screenpipe-sqlite-recovery)
-   Compiling screenpipe-engine v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+ui-recorder-scroll-burst/crates/screenpipe-engine)
-   Compiling screenpipe-config v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+ui-recorder-scroll-burst/crates/screenpipe-config)
-   Compiling screenpipe-sqlite-coordinator v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+ui-recorder-scroll-burst/crates/screenpipe-sqlite-coordinator)
-warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
-  |
-  = note: dyld[44578]: Library not loaded: @rpath/libLLVM.dylib
-            Referenced from: <AC0D75A8-23BF-301F-B7CE-3E5CC0C1BC06> /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
-            Reason: tried: '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/libLLVM.dylib' (no such file), '/tmp/screenpipe-076-sandbox/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
-          
-
-warning: `cpal` (build script) generated 1 warning
-   Compiling screenpipe-secrets v0.1.0 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+ui-recorder-scroll-burst/crates/screenpipe-secrets)
-   Compiling screenpipe-core v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+ui-recorder-scroll-burst/crates/screenpipe-core)
-   Compiling screenpipe-db v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+ui-recorder-scroll-burst/crates/screenpipe-db)
 warning: unused import: `cloud_provider_base_url`
   --> crates/screenpipe-core/src/agents/acp/runtime.rs:14:72
    |
@@ -43,10 +19,15 @@ warning: unused import: `cloud_provider_base_url`
    |
    = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
 
-   Compiling screenpipe-connect v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+ui-recorder-scroll-burst/crates/screenpipe-connect)
-   Compiling screenpipe-a11y v0.1.0 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+ui-recorder-scroll-burst/crates/screenpipe-a11y)
-   Compiling screenpipe-redact v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+ui-recorder-scroll-burst/crates/screenpipe-redact)
 warning: `screenpipe-core` (lib) generated 1 warning (run `cargo fix --lib -p screenpipe-core` to apply 1 suggestion)
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[44578]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <AC0D75A8-23BF-301F-B7CE-3E5CC0C1BC06> /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/libLLVM.dylib' (no such file), '/tmp/screenpipe-076-sandbox/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+          
+
+warning: `cpal` (build script) generated 1 warning
 warning: function `model_labels` is never used
   --> crates/screenpipe-redact/src/adapters/mod.rs:47:4
    |
@@ -55,8 +36,8 @@ warning: function `model_labels` is never used
    |
    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
+   Compiling screenpipe-engine v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+ui-recorder-scroll-burst/crates/screenpipe-engine)
 warning: `screenpipe-redact` (lib) generated 1 warning
-   Compiling screenpipe-capture v0.1.0 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+ui-recorder-scroll-burst/crates/screenpipe-capture)
 warning: variable does not need to be mutable
    --> crates/screenpipe-engine/src/pipes_api.rs:845:13
     |
@@ -68,7 +49,7 @@ warning: variable does not need to be mutable
     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
 
 warning: `screenpipe-engine` (lib test) generated 1 warning (run `cargo fix --lib -p screenpipe-engine --tests` to apply 1 suggestion)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 18s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 49.68s
 warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
 note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
      Running unittests src/lib.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/screenpipe_engine-04c617ba2084d106)
@@ -140,7 +121,7 @@ test ui_recorder::tests::tree_walks_disabled_by_default_through_to_ui_config ...
 test ui_recorder::tests::ui_recorder_status_reflects_state_and_flush ... ok
 test ui_recorder::tests::window_focus_capture_is_always_enabled ... ok
 
-test result: ok. 65 passed; 0 failed; 0 ignored; 0 measured; 1641 filtered out; finished in 0.31s
+test result: ok. 65 passed; 0 failed; 0 ignored; 0 measured; 1641 filtered out; finished in 0.32s
 
 
 EXIT: 0

@@ -44,11 +44,13 @@ M_END = "    #[test]\n    fn recv_timeout_never_returns_zero_for_due_work() {"
 T_START = "#[cfg(test)]\nmod scroll_burst_tests {"
 T_END = "#[cfg(test)]\nmod tests {"
 WIRING_ANCHOR = "use crate::frame_linker_actor::{next_correlation_id, LinkerMessage, LinkerSender};\n"
+PARENT_DROP = "use std::collections::VecDeque;\n"
+PARENT_DROP_ANCHOR = "use screenpipe_db::{DatabaseManager, InsertUiEvent};\n"
 WIRING = """mod scroll_burst;
 
 use scroll_burst::{
     cancel_scroll_on_focus_change, dispatch_scroll_capture, next_ui_event_recv_timeout,
-    ScrollBurstTracker,
+    next_ui_event_recv_timeout_at, ScrollBurstTracker,
 };
 """
 PARENT_MODULES = ["event_batch_tests", "capture_trigger_kind_tests", "tests"]
@@ -234,11 +236,16 @@ def expected(src):
     m0, m1 = s.index(M_START), s.index(M_END)
     t0, t1 = s.index(T_START), s.index(T_END)
     assert p0 < p1 < m0 < m1 < t0 < t1
+    assert s.count(PARENT_DROP_ANCHOR) == 1
     parent_core = s[:p0] + s[p1:m0] + s[m1:t0] + s[t1:]
+    assert parent_core.count(PARENT_DROP) == 1
+    parent_core = parent_core.replace(PARENT_DROP, "", 1)
     parent = parent_core.replace(WIRING_ANCHOR, WIRING_ANCHOR + "\n" + WIRING, 1)
 
     assert parent.count("mod scroll_burst;") == 1
     assert parent.count("use scroll_burst::") == 1
+    assert "next_ui_event_recv_timeout_at" in parent
+    assert PARENT_DROP not in parent
     assert parent.count("mod event_batch_tests {") == 1
     assert parent.count("mod capture_trigger_kind_tests {") == 1
     assert parent.count("mod tests {") == 1
@@ -287,6 +294,7 @@ def expected(src):
     assert child.count("super::super::event_batch_tests::evt()") == 1
     assert child.count("mod event_batch_tests") == 0
     assert child.count(C_LINE) == 1
+    assert child.count(PARENT_DROP) == 1
     vis = re.findall(
         r"(?m)^\s*pub\(super\) (?:struct|fn) (\w+)", child_prod
     )
@@ -307,8 +315,10 @@ def expected(src):
     rebuilt_parent = parent.replace(WIRING_ANCHOR + "\n" + WIRING, WIRING_ANCHOR, 1)
     assert rebuilt_parent == parent_core, "wiring 不可逆"
 
-    # 可逆性二：把四个删除块按原位装回，应逐字节回到基线全文。
-    rebuilt = parent_core.replace(C_ANCHOR, C_ANCHOR + C_LINE, 1)
+    # 可逆性二：把删掉的 VecDeque 导入与四个删除块按原位装回，应逐字节回到基线全文。
+    assert parent_core.count(PARENT_DROP_ANCHOR) == 1
+    rebuilt = parent_core.replace(PARENT_DROP_ANCHOR, PARENT_DROP_ANCHOR + PARENT_DROP, 1)
+    rebuilt = rebuilt.replace(C_ANCHOR, C_ANCHOR + C_LINE, 1)
     assert rebuilt.count(P_END) == 1
     rebuilt = rebuilt.replace(P_END, prod_raw + P_END, 1)
     assert rebuilt.count(M_END) == 1

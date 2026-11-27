@@ -40,7 +40,7 @@
 ### Functional Requirements
 
 - **FR-001**: 将 `ui_recorder.rs` 中连续的滚动 burst 生产簇（1326-1503 行）原文迁入新建私有 `crates/screenpipe-engine/src/ui_recorder/scroll_burst.rs`：`SCROLL_BURST_MAX_CORR_IDS`、`dispatch_scroll_capture`、`ScrollBurstTracker` 及其全部方法、`cancel_scroll_on_focus_change`、`min_positive_timeout`、`next_ui_event_recv_timeout`、`next_ui_event_recv_timeout_at`；`SCROLL_CAPTURE_MAX_WAIT` 随簇迁入。
-- **FR-002**: 父文件只新增 `mod scroll_burst;` 和 `use scroll_burst::{cancel_scroll_on_focus_change, dispatch_scroll_capture, next_ui_event_recv_timeout, ScrollBurstTracker};`；其余生产正文、`EventBatch`、`capture_trigger_kind`、`flush_batch`、录制循环与 import 保持原位。
+- **FR-002**: 父文件只新增 `mod scroll_burst;` 和 `use scroll_burst::{cancel_scroll_on_focus_change, dispatch_scroll_capture, next_ui_event_recv_timeout, next_ui_event_recv_timeout_at, ScrollBurstTracker};`，并删除迁走后不再使用的 `std::collections::VecDeque` 导入；其余生产正文、`EventBatch`、`capture_trigger_kind`、`flush_batch`、录制循环与 import 保持原位。
 - **FR-003**: 保持行为与语义：1 Hz 中间帧采样、200 毫秒静默期、1 秒最大等待、512 个 correlation id 上限与满载先投递、焦点时间戳过滤、`TriggerDropped` 降级、父批次 correlation 置空与 `recv_timeout` 下界均不变；除可见性关键字、`SCROLL_CAPTURE_MAX_WAIT` 位置与测试路径/导入外不修改正文。
 - **FR-004**: 12 项 `scroll_burst_tests` 与 1 项 `recv_timeout_tracks_scroll_burst_deadline` 迁入子模块并保持同名断言与结果（0 ignored）；父 `event_batch_tests` 保留 15 项，`capture_trigger_kind_tests` 20 项与 `tests` 17 项保持原位。迁移前后 `ui_recorder::` 过滤集合均为 65 项声明，运行结果均为 65 passed / 0 ignored / 0 failed，无重复名。
 - **FR-005**: 不修改 `event_driven_capture.rs`、`screenpipe-config/src/recording.rs`、录制循环调用顺序、Cargo 依赖/feature、TS 绑定或任何 caller；外部对滚动语义的注释引用不变。
