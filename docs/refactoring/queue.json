@@ -12132,20 +12132,21 @@
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "619ae987dfcc42aaa64b51d0d1411c7501140ed2",
         "drift": "modified",
-        "drift_note": "blob 按 README 口径保留比较时点 e720 值；076 集成后 ui_recorder.rs 实际为 d13b73a0309eb5c12f3ea8e5dce15ae8e99e50cd（滚动 burst 节流/投递簇与 13 项测试已迁出，父文件现 2404 行），新增私有 ui_recorder/scroll_burst.rs（b4230becdea81c0158331b7c7eb2950ab03ce032），故相对该时点标 modified。本片只复核该簇，完整候选其余职责仍 pending。 079 集成后实际为 682bf92274d1ab7b1ff1b5f1bf6715146935a7e7（即时触发判定簇已迁出，父文件现 2337 行），新增私有 ui_recorder/trigger.rs（372298c5ce63c2a24d95881fad0dcc2cedc90a70）；076 只复核滚动 burst 簇、079 只复核即时触发判定簇，完整候选其余职责仍 pending。"
+        "drift_note": "blob 按 README 口径保留比较时点 e720 值；076 集成后 ui_recorder.rs 实际为 d13b73a0309eb5c12f3ea8e5dce15ae8e99e50cd（滚动 burst 节流/投递簇与 13 项测试已迁出，父文件现 2404 行），新增私有 ui_recorder/scroll_burst.rs（b4230becdea81c0158331b7c7eb2950ab03ce032），故相对该时点标 modified。本片只复核该簇，完整候选其余职责仍 pending。 079 集成后实际为 682bf92274d1ab7b1ff1b5f1bf6715146935a7e7（即时触发判定簇已迁出，父文件现 2337 行），新增私有 ui_recorder/trigger.rs（372298c5ce63c2a24d95881fad0dcc2cedc90a70）；076 只复核滚动 burst 簇、079 只复核即时触发判定簇，完整候选其余职责仍 pending。 081 集成后实际为 fa9359df2cee796f2bf31d37d2cecabb802f68e0（事件批容器与保留上限已迁出，父文件现 2201 行），新增私有 ui_recorder/event_batch.rs（2016cb2090a5b65d9dd92898e1257e72d00d3232）；076/079 分别复核滚动 burst/即时触发判定、081 复核批容器，完整候选其余职责仍 pending。"
       },
       "investigation": {
         "status": "pending",
-        "responsibilities": "文件混合 EventBatch/点击上下文合并与批量写入、触发判定、滚动 burst 节流/投递、录制循环与状态/worker、树遍历累计器及四个测试模块。本片只深查 1326-1503 行滚动 burst 簇与 28 行最大等待常量：其内部固定 1 Hz 中间帧采样、200 毫秒静默期、1 秒最大等待、512 个 correlation id 上限与满载先投递、焦点时间戳过滤与 recv_timeout 下界，与 EventBatch/触发判定/录制循环其余职责不共享私有状态；其余职责的完整 caller/测试/结构收益尚未调查。 079 只深查即时触发判定簇：EventBatch/WindowFocus/Click/Clipboard/Text/Scroll/Key 到 CaptureTrigger 的映射、忽略窗口的 legacy gate 与前缀检查、坐标缺失时降级为 Manual、拖拽与滚动边界；EventBatch、flush、录制热循环、状态/worker 与 tree walker 的完整调查仍未完成。",
-        "interface_callers_tests": "本片接口为 9 个 pub(super)：ScrollBurstTracker 与 new/record/poll_burst_end/accepts_scroll、dispatch_scroll_capture、cancel_scroll_on_focus_change、next_ui_event_recv_timeout、next_ui_event_recv_timeout_at；父生产使用点 890/898/903/932/962/963/1074/1075，父测试使用 new 与 next_ui_event_recv_timeout_at。字段与 record_at/poll_burst_end_at/take_pending/remaining_at/time_until_burst_end_at/observe_focus_change/min_positive_timeout 保持私有。ui_recorder:: 过滤集合 65 项声明 = 父 52（event_batch_tests 15 + capture_trigger_kind_tests 20 + tests 17）+ 子 13（scroll_burst_tests 12 + 从 event_batch_tests 移入 1 项）。外部引用只有 screenpipe-config/src/recording.rs 与 event_driven_capture.rs 的注释，无代码依赖。 079 接口：TriggerGates（pub(super)）与 capture_trigger_kind_with_ignored（pub(super)）供父热循环 845/940 与父测试包装使用，event_target_point 保持子私有；窗口模式匹配与测试包装留父。ui_recorder:: 过滤集合仍 65 项 = 父 52（event_batch_tests 15 + capture_trigger_kind_tests 20 + tests 17）+ scroll_burst_tests 13，0 ignored。",
+        "responsibilities": "文件混合 EventBatch/点击上下文合并与批量写入、触发判定、滚动 burst 节流/投递、录制循环与状态/worker、树遍历累计器及四个测试模块。本片只深查 1326-1503 行滚动 burst 簇与 28 行最大等待常量：其内部固定 1 Hz 中间帧采样、200 毫秒静默期、1 秒最大等待、512 个 correlation id 上限与满载先投递、焦点时间戳过滤与 recv_timeout 下界，与 EventBatch/触发判定/录制循环其余职责不共享私有状态；其余职责的完整 caller/测试/结构收益尚未调查。 079 只深查即时触发判定簇：EventBatch/WindowFocus/Click/Clipboard/Text/Scroll/Key 到 CaptureTrigger 的映射、忽略窗口的 legacy gate 与前缀检查、坐标缺失时降级为 Manual、拖拽与滚动边界；EventBatch、flush、录制热循环、状态/worker 与 tree walker 的完整调查仍未完成。 081 只深查 EventBatch 批容器与保留上限簇：两列同步与 debug_assert、点击补充事件的字段顺序与 100ms 窗口、5 个合并 helper、失败重试期间的保留上限与最旧丢弃；flush_batch、录制热循环、状态/worker 与 tree walker 的完整调查仍未完成。",
+        "interface_callers_tests": "本片接口为 9 个 pub(super)：ScrollBurstTracker 与 new/record/poll_burst_end/accepts_scroll、dispatch_scroll_capture、cancel_scroll_on_focus_change、next_ui_event_recv_timeout、next_ui_event_recv_timeout_at；父生产使用点 890/898/903/932/962/963/1074/1075，父测试使用 new 与 next_ui_event_recv_timeout_at。字段与 record_at/poll_burst_end_at/take_pending/remaining_at/time_until_burst_end_at/observe_focus_change/min_positive_timeout 保持私有。ui_recorder:: 过滤集合 65 项声明 = 父 52（event_batch_tests 15 + capture_trigger_kind_tests 20 + tests 17）+ 子 13（scroll_burst_tests 12 + 从 event_batch_tests 移入 1 项）。外部引用只有 screenpipe-config/src/recording.rs 与 event_driven_capture.rs 的注释，无代码依赖。 079 接口：TriggerGates（pub(super)）与 capture_trigger_kind_with_ignored（pub(super)）供父热循环 845/940 与父测试包装使用，event_target_point 保持子私有；窗口模式匹配与测试包装留父。ui_recorder:: 过滤集合仍 65 项 = 父 52（event_batch_tests 15 + capture_trigger_kind_tests 20 + tests 17）+ scroll_burst_tests 13，0 ignored。 081 接口：EventBatch、events/correlation_ids 两字段、7 个方法与 cap_retained_batch 共 11 个 pub(super)；5 个合并 helper 私有。父生产使用 with_capacity/try_merge_click_context/len/cap_retained_batch 并直接读两列，flush 借出 events slice 并 zip correlation_ids；父 15 项 event_batch_tests 直接构造、合并与断言两列，2 项覆盖保留上限。ui_recorder:: 过滤集合仍 65 项 = 父 52 + scroll 13，0 ignored；迁移前后全名不变。全仓无 ui_recorder.rs 之外的 EventBatch/helper 代码引用。",
         "evidence": [
           "specs/076-ui-recorder-scroll-burst/evidence/investigation.md",
-          "specs/079-ui-recorder-trigger/evidence/investigation.md"
+          "specs/079-ui-recorder-trigger/evidence/investigation.md",
+          "specs/081-ui-event-batch/evidence/investigation.md"
         ]
       },
       "decision": {
         "status": "refactor",
-        "reason": "本片只对滚动 burst 节流/投递簇作出局部 refactor 决定：178 行连续生产代码、10 个状态机方法、4 个跨模块 helper 与 13 项测试构成深 Module；迁入私有 ui_recorder/scroll_burst.rs 是 Locality 收益。只做原文移动与必要可见性（9 个 pub(super)）、常量迁移和父导入收窄，父 EventBatch/触发判定/录制循环/状态/worker 不动，不新增顶层 pub、依赖或 caller；局部决定不关闭 C187 完整候选。 079 只对即时触发判定簇作出局部 refactor 决定：TriggerGates、event_target_point 与 capture_trigger_kind_with_ignored 是零共享私有 helper 的纯判定，父热循环只经窄接口调用，迁入私有 ui_recorder/trigger.rs 是 Locality 收益；只做原文移动、2 处 pub(super) 与 1 处文档链接路径调整，父 EventBatch/flush/热循环/状态/worker 与 65 项测试不动，不新增顶层 pub、依赖或 caller；局部决定不关闭 C187 完整候选。"
+        "reason": "本片只对滚动 burst 节流/投递簇作出局部 refactor 决定：178 行连续生产代码、10 个状态机方法、4 个跨模块 helper 与 13 项测试构成深 Module；迁入私有 ui_recorder/scroll_burst.rs 是 Locality 收益。只做原文移动与必要可见性（9 个 pub(super)）、常量迁移和父导入收窄，父 EventBatch/触发判定/录制循环/状态/worker 不动，不新增顶层 pub、依赖或 caller；局部决定不关闭 C187 完整候选。 079 只对即时触发判定簇作出局部 refactor 决定：TriggerGates、event_target_point 与 capture_trigger_kind_with_ignored 是零共享私有 helper 的纯判定，父热循环只经窄接口调用，迁入私有 ui_recorder/trigger.rs 是 Locality 收益；只做原文移动、2 处 pub(super) 与 1 处文档链接路径调整，父 EventBatch/flush/热循环/状态/worker 与 65 项测试不动，不新增顶层 pub、依赖或 caller；局部决定不关闭 C187 完整候选。 081 只对 EventBatch 批容器与保留上限簇作出局部 refactor 决定：两列同步、点击补充合并与失败保留上限是零共享私有 helper 的深 Module，父热循环只经窄接口调用、flush 只借出两列，迁入私有 ui_recorder/event_batch.rs 是 Locality 收益；只做原文移动、11 处 pub(super) 与父 import 收缩，父 flush/热循环/滚动/触发/状态/worker 与 65 项测试不动，不新增顶层 pub、依赖或 caller；局部决定不关闭 C187 完整候选。"
       },
       "slice": {
         "spec": "specs/076-ui-recorder-scroll-burst",
@@ -12212,11 +12213,12 @@
         "真实 engine/App、真实滚动/焦点事件、真实滚动采样与帧关联、真实数据库写入与 Windows/Linux 未运行。",
         "冻结后曾因父 use 漏掉 next_ui_event_recv_timeout_at 与未使用 VecDeque 导入勘误一次；失败日志保留在 superseded-01，日志链须按 076 记录读取。",
         "C187 顶层未提升；ui_recorder 剩余 EventBatch/触发判定/录制循环/状态/worker 与 tree walker 累计器职责仍未调查。",
-        "父文件现 2337 行（076 后曾 2404 行）且 event_batch_tests 与生产同文件；若后续再迁测试或录制循环职责，需重新评估父子模块访问假设。",
+        "父文件现 2201 行（076 后 2404、079 后 2337）且 event_batch_tests 与生产同文件；若后续再迁测试或录制循环职责，需重新评估父子模块访问假设。",
         "079 的 20 项 capture_trigger_kind_tests 经父 #[cfg(test)] 包装调用 pub(super) 函数；若后续再迁测试包装或测试模块，需重新评估同模块访问假设。",
-        "079 冻结前演练曾发现 ui_recorder:: 过滤集合包含 076 的 13 项 scroll 测试，合同由 52 修正为 65；日志链须按 079 记录读取。"
+        "079 冻结前演练曾发现 ui_recorder:: 过滤集合包含 076 的 13 项 scroll 测试，合同由 52 修正为 65；日志链须按 079 记录读取。",
+        "081 的 EventBatch 字段必须 pub(super)，父 flush 与测试直接读写两列；若后续迁 flush 或测试模块，需重新评估字段访问假设。"
       ],
-      "next": "076 滚动 burst 局部已由 7ebba70b4f6edecff305e202debce617df9e75bf 集成，079 即时触发判定局部已由 ba78b88aad9f4b154b8d5466b7b5d37b1d1ce6e4 集成；两片 worktree 均已移除、分支保留。C187 顶层仍 not-started/not-run/not-integrated；剩余 EventBatch/flush、录制热循环、状态/worker 与 tree walker 职责需另行决定取材，真实滚动/焦点/按键/剪贴板事件、App/native 与性能未覆盖，本局部不关闭完整候选。",
+      "next": "076 滚动 burst 局部已由 7ebba70b4f6edecff305e202debce617df9e75bf 集成，079 即时触发判定局部已由 ba78b88aad9f4b154b8d5466b7b5d37b1d1ce6e4 集成，081 事件批容器局部已由 15696b5e15f2e3cc2d1f20c921b320f35b5a613e 集成；三片 worktree 均已移除、分支保留。C187 顶层仍 not-started/not-run/not-integrated；剩余 flush_batch、录制热循环、状态/worker 与 tree walker 职责需另行决定取材，真实滚动/焦点/按键/剪贴板事件、App/native 与性能未覆盖，本局部不关闭完整候选。",
       "additional_slices": [
         {
           "spec": "specs/079-ui-recorder-trigger",
@@ -12265,6 +12267,56 @@
             "source_head": "29f7e233fe64f3c89418d38107dc099d74c60219",
             "tree": "e26f3654e732a25f65d23e76c8bc04edbe21195d",
             "evidence": "docs/refactoring/079-integration-2026-11-27.md"
+          }
+        },
+        {
+          "spec": "specs/081-ui-event-batch",
+          "branch": "feature/refactor-081-ui-event-batch",
+          "worktree": ".claude/worktrees/feature+ui-event-batch（集成后已移除，分支保留）",
+          "dependencies": [
+            "076-ui-recorder-scroll-burst：同一 ui_recorder.rs 的滚动 burst 局部已先集成；本片只处理 EventBatch 批容器，不重复迁移",
+            "079-ui-recorder-trigger：同一 ui_recorder.rs 的即时触发判定局部已先集成；本片不触碰触发判定"
+          ],
+          "baseline": "33e944e08cb1c9c7ae0d53403736501d6a3e69a0",
+          "design_commit": "70a834645c8b5e1fc1169b086b70da45ff58dad5",
+          "feature_head": "ba27d25ad63dc666e0663ef860e343d4b90a56da",
+          "product_blobs": {
+            "crates/screenpipe-engine/src/ui_recorder.rs": "fa9359df2cee796f2bf31d37d2cecabb802f68e0",
+            "crates/screenpipe-engine/src/ui_recorder/event_batch.rs": "2016cb2090a5b65d9dd92898e1257e72d00d3232"
+          },
+          "scope": "仅将 ui_recorder.rs 的 EventBatch 文档/struct/impl（7 方法）与 5 个点击上下文合并 helper（38-162 行）、cap_retained_batch 文档与函数（1138-1151 行）原文迁入新建私有 ui_recorder/event_batch.rs；父文件加 mod event_batch 与 1 条私有 use（3 行），删除 139 行两段生产区，并把迁移后不再使用的 CorrelationId 从 frame_linker import 收缩为仅 EventPersisted。EventBatch、两字段、7 方法与 cap_retained_batch 提升为 pub(super)（11 处），5 个 helper 私有；父 flush/热循环/滚动 burst/触发判定/状态/worker/tree walker 与全部 65 项测试、依赖/caller 与 TS 绑定未改。",
+          "implementation": "implemented",
+          "acceptance": {
+            "status": "passed",
+            "scope": "仅081事件批容器局部：正式 before 与 after 各一轮 ui_recorder::，65 项声明（父 52：15 event_batch + 20 trigger + 17 other；scroll_burst 13，0 ignored），两轮均 65 passed / 0 failed / 0 ignored；65 项全名与迁移前完全相同。verify 断言父/子全文与 manifest 逐字节相等、534 个固定文件无漂移；git diff --check 两产品路径 exit 0，status -uall 仅两路径。不是 C187 整体验收，未覆盖真实 UI 事件/截图/录制写入、App/native 或性能。",
+            "evidence": [
+              "specs/081-ui-event-batch/acceptance.md",
+              "specs/081-ui-event-batch/evidence/manifest.json",
+              "specs/081-ui-event-batch/evidence/names.json",
+              "specs/081-ui-event-batch/evidence/preflight-01.log",
+              "specs/081-ui-event-batch/evidence/before.log",
+              "specs/081-ui-event-batch/evidence/after.log",
+              "docs/refactoring/081-integration-2026-11-27.md"
+            ],
+            "runner_sha256": "7952adcc67325794b05470d1dc5bd677260c22ab0287f52d4c5bece93ac3ec5b",
+            "before_sha256": "50e1aaf905e20cda4c206e561b8b77f9fef7af935d5250a1526a832b7c69c0e0",
+            "after_sha256": "b7d647d1675ad4f0d5656b38949a31d8b42339b0a5c3d459d470e40d07a83d64",
+            "manifest_sha256": "37e0a0ee33c958c55812f1c91457c8a49f82fd71a9047d2f07443f777073a94a",
+            "names_sha256": "287bf1f8103b46787f2294a3961e097a91a72b958a02c584827a25dbae470dc9",
+            "fixed_files": 534,
+            "historical_attempts": "无冻结后勘误：冻结前首轮 self-check 只修正 runner 的 EventBatch 符号计数（实际 4 次）与方法缩进正则（7 个缩进方法 + 1 个顶层函数）；随后从未留证据的产品演练（写父/子、跑同 after 合同、git checkout 恢复源文件并删子文件）一次通过。",
+            "not_run": "真实 engine/App、真实 UI 事件/点击补充/截图、真实数据库/录制/凭据、Windows/Linux、性能/RSS、打包安装与完整隐私链未运行；65 项均为既有测试。"
+          },
+          "task_commits": [
+            "70a834645c8b5e1fc1169b086b70da45ff58dad5",
+            "ba27d25ad63dc666e0663ef860e343d4b90a56da"
+          ],
+          "integration": {
+            "status": "integrated",
+            "commit": "15696b5e15f2e3cc2d1f20c921b320f35b5a613e",
+            "source_head": "ba27d25ad63dc666e0663ef860e343d4b90a56da",
+            "tree": "32227a64ff2e42c352f24ca41e68b91387bbf90a",
+            "evidence": "docs/refactoring/081-integration-2026-11-27.md"
           }
         }
       ]
