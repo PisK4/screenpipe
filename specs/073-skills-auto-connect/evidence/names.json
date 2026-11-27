@@ -1,0 +1,40 @@
+{
+ "lib_moved": [
+  {
+   "name": "ai_tool_poll_connects_later_installs_and_honors_disconnect",
+   "before": "skills::tests::ai_tool_poll_connects_later_installs_and_honors_disconnect",
+   "after": "skills::auto_connect::tests::ai_tool_poll_connects_later_installs_and_honors_disconnect"
+  },
+  {
+   "name": "ai_tool_setup_waits_for_effective_lan_auth_key",
+   "before": "skills::tests::ai_tool_setup_waits_for_effective_lan_auth_key",
+   "after": "skills::auto_connect::tests::ai_tool_setup_waits_for_effective_lan_auth_key"
+  },
+  {
+   "name": "grokbot_network_work_does_not_block_other_ai_tool_choices",
+   "before": "skills::tests::grokbot_network_work_does_not_block_other_ai_tool_choices",
+   "after": "skills::auto_connect::tests::grokbot_network_work_does_not_block_other_ai_tool_choices"
+  },
+  {
+   "name": "ai_tool_auto_connect_opt_out_is_per_target_and_reversible",
+   "before": "skills::tests::ai_tool_auto_connect_opt_out_is_per_target_and_reversible",
+   "after": "skills::auto_connect::tests::ai_tool_auto_connect_opt_out_is_per_target_and_reversible"
+  },
+  {
+   "name": "explicit_opt_out_waits_for_in_flight_reconciliation",
+   "before": "skills::tests::explicit_opt_out_waits_for_in_flight_reconciliation",
+   "after": "skills::auto_connect::tests::explicit_opt_out_waits_for_in_flight_reconciliation"
+  }
+ ],
+ "parent": [
+  "skills::tests::skill_key_normalizes",
+  "skills::tests::frontmatter_parses_name_and_description",
+  "skills::tests::bundled_registry_is_valid_and_installable",
+  "skills::tests::parse_registry_tolerates_bad_entries",
+  "skills::tests::validate_repo_rejects_junk",
+  "skills::tests::validate_ref_and_subpath_block_traversal",
+  "skills::tests::safe_join_rejects_escapes",
+  "skills::tests::legacy_team_skill_metadata_does_not_limit_local_operations",
+  "skills::tests::local_skill_import_keeps_reserved_builtin_names_protected"
+ ]
+}
