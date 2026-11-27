@@ -8956,7 +8956,8 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "3bab6e72c0e4ebfd2e1fba111fc64900b790f08b",
-        "drift": "unchanged",
+        "drift": "modified",
+        "drift_note": "blob 按 README 口径保留比较时点 e720 值；053 集成后 lifecycle.rs 实际为 215e6f330fa1c68309eec1036d12ba185a1bb8c2（三段 copy/compact 已迁出），故相对该时点标 modified。reviewed_blob/reviewed_against 仍为完整调查版本，可用 git rev-parse 0bc6799e:… 复算。",
         "reviewed_blob": "3bab6e72c0e4ebfd2e1fba111fc64900b790f08b",
         "reviewed_against": "0bc6799e5d172709edd6fb5cbcf623a3e4ce8afb"
       },
@@ -8965,19 +8966,64 @@
         "responsibilities": "五个职责面：迁移 journal/阶段与 migrate/recover/cancel 编排；logical parity/receipt 流式校验；SQLite 文件级 copy/compact helper；DatabaseManager 的 storage descriptor、迁移源保留/删除、verify_storage、new_hybrid；文件内 legacy receipt oracle 测试。",
         "interface_callers_tests": "storage/mod.rs:33-38 re-export 8 个公开 free fn 与 3 个公开类型；5 个 pub struct（TableParity/RetainedSourceIdentity 仅经 MigrationReport 字段间接使用）；9 个 pub(super) free fn + 1 个 pub(super) assoc（MigrationProgress::phase）；10 个私有 free fn；2 个 impl DatabaseManager 块共 5 个 pub 方法；1 个私有 enum + 1 个私有 Journal struct + 1 个 const；文件内 4 项测试（3 active + 1 ignored）。caller：migrate_with_progress 由 App storage_migration.rs:847 使用；recover_interrupted_migration 由 App server_core.rs:398 与 db 测试使用；recover_..._with_progress 由 App storage_migration.rs:322 使用；migration_report 由 App diagnostic_logs.rs:175 与 storage_migration.rs:6/345/558 使用；migration_requires_resume 由 storage/mod.rs:290/469 与 App storage_migration.rs:264/565 使用；cancel_migration 由 storage/command.rs:27、App storage_migration.rs:992 使用；migrate/pause_interrupted_migration 主要由测试与 App 测试使用；migration_is_paused/migration_recording_ready 只由 storage/mod.rs:291/305/470 使用；verify_integrity 由 storage/backup.rs:216 使用；table_receipts 由 storage/validation.rs:305-306、storage/maintenance.rs:315/317 使用；compact_candidate/live_index_bytes/copy_sqlite 只由 storage/maintenance.rs:329/286/397 使用；TableParity 由 storage/parity.rs:8 与 diagnostics.rs:170 使用；storage_descriptor/retained_migration_source_bytes/delete_migration_source 由 App storage_migration.rs:402/590/699/593/1033 与测试使用；verify_storage/new_hybrid 被 App/engine/db/redact 广泛作 fixture。测试：直接调用迁移 API 的声明 43 项（ignored 4），直接调用 new_hybrid/verify_storage/storage_descriptor 的声明 101 项（ignored 9），直接调用 compact/export_sqlite 的声明 8 项（ignored 2），三组有重叠；文件内 4 项（1 ignored）；静态计数未运行。",
         "evidence": [
-          "docs/refactoring/evidence/g03-search-lifecycle-batch-review.md"
+          "docs/refactoring/evidence/g03-search-lifecycle-batch-review.md",
+          "specs/053-db-sqlite-copy/spec.md",
+          "specs/053-db-sqlite-copy/plan.md",
+          "specs/053-db-sqlite-copy/tasks.md",
+          "specs/053-db-sqlite-copy/acceptance.md",
+          "docs/refactoring/053-integration-2026-11-27.md"
         ]
       },
       "decision": {
         "status": "refactor",
-        "reason": "文件含多个 job，但只有 SQLite 物理 copy/compact 组（compact_candidate、live_index_bytes、copy_sqlite，约 140 行）具备零交叉边界：三者只被 storage/maintenance.rs 的 compact/export 使用，与 journal/migration/parity/manager 方法无互相调用，且已是 pub(super)，迁入私有 storage/sqlite_copy.rs 不需要改 storage/mod.rs re-export 或放宽可见性。migration 与 parity 相互依赖（migrate/recover 使用 table_receipts/verify_integrity/source_identity），把 parity 拆出需把 source_identity/verification_frame_batch 等私有 helper 放宽到 pub(super)并改多个 sibling import，收益不足以承担接口扰动，保留原文件。"
+        "reason": "文件含多个 job，但只有 SQLite 物理 copy/compact 组（compact_candidate、live_index_bytes、copy_sqlite，约 140 行）具备零交叉边界：三者只被 storage/maintenance.rs 的 compact/export 使用，与 journal/migration/parity/manager 方法无互相调用，且已是 pub(super)，迁入私有 storage/sqlite_copy.rs 不需要改 storage/mod.rs re-export 或放宽可见性。migration 与 parity 相互依赖（migrate/recover 使用 table_receipts/verify_integrity/source_identity），把 parity 拆出需把 source_identity/verification_frame_batch 等私有 helper 放宽到 pub(super)并改多个 sibling import，收益不足以承担接口扰动，保留原文件。该切片已于053实际交付（`2a89faf35`），局部事实见 slice。"
       },
       "slice": {
-        "spec": null,
-        "branch": null,
-        "worktree": null,
+        "spec": "specs/053-db-sqlite-copy",
+        "branch": "feature/refactor-053-sqlite-copy",
+        "worktree": ".claude/worktrees/feature+sqlite-copy",
         "dependencies": [],
-        "scope": "planned：新建 crates/screenpipe-db/src/storage/sqlite_copy.rs（保留 header），storage/mod.rs 增加 mod sqlite_copy;（放在 mod sql; 后即可）；迁入 lifecycle.rs:1395-1449 的 compact_candidate（含 doc）、:1451-1459 的 live_index_bytes（含 doc）、:1687-1761 的 copy_sqlite（含 doc），逐字保留签名、SQL、256 页 backup 步进、deadline、VACUUM INTO、disk reserve、锁/同步/日志；新文件导入 storage_error、sync_directory、HybridStorage、sqlx::{Connection, SqlitePool}、std::path::PathBuf，保留 super::bulk/super::faults/super::sync_file 路径。storage/maintenance.rs 的 use super::{... lifecycle ...} 增加 sqlite_copy，并把 :286/:329/:397 三处 lifecycle:: 改为 sqlite_copy::；lifecycle::table_receipts 两处不变。lifecycle.rs 其余 migration/journal/parity/manager 与 4 项内联测试留原文件；其中部的 use sqlx::Connection; 仍被 reconcile_migration_source/migrate_observed/重试路径/new_hybrid 的 SqliteConnection::close 使用，保留不删。非目标：不移动/拆分 migration 或 parity；不改 storage/mod.rs 的 8 fn + 3 type re-export；不放宽任何函数可见性；不改 SQL、事务、阶段顺序、journal/descriptor 写入、锁、sync、错误、日志；不删除任何方法；不新增抽象/配置/依赖。验收前置：cargo check -p screenpipe-db；cargo test -p screenpipe-db --lib storage::lifecycle；--test storage_compaction；--test hybrid_storage；--test bulk_storage；--test in_place_migration；cargo test -p screenpipe-engine --test storage_compaction_api；cargo test -p screenpipe-engine --test retention_lean_test compact_returns_free_pages_to_the_os_after_deletion；git diff --check；git status --porcelain 只应有 storage/lifecycle.rs（修改）、storage/sqlite_copy.rs（新增）、storage/mod.rs、storage/maintenance.rs。停止条件：需要改 storage/mod.rs re-export 或任何可见性；lifecycle.rs 剩余代码仍引用被移项；maintenance 改动超出 import 与三处调用；测试筛选无法稳定命中；出现非纯搬运行为 diff。"
+        "baseline": "579ac9a1dcdc21740ab28a1a08996cde10ded1ca",
+        "design_commit": "f06223cc31fbe1551b1447c0928431b9c1141037",
+        "feature_head": "291c961faa57cb6a5e66243324461c8844720fe3",
+        "product_blobs": {
+          "crates/screenpipe-db/src/storage/lifecycle.rs": "215e6f330fa1c68309eec1036d12ba185a1bb8c2",
+          "crates/screenpipe-db/src/storage/sqlite_copy.rs": "b53eb1388884891036b25882ce03cfcd379e978e",
+          "crates/screenpipe-db/src/storage/mod.rs": "673cdbe827575e04f7d3090e7f3aefb2cd1d3891",
+          "crates/screenpipe-db/src/storage/maintenance.rs": "59337c75eeeaf2e13a198d887902bcea5d003b93"
+        },
+        "scope": "仅把 lifecycle.rs 的 compact_candidate/live_index_bytes（块 A，66 行）与 copy_sqlite（块 B，76 行）含 doc 原文迁入新建私有 storage/sqlite_copy.rs；storage/mod.rs 只加一行 mod sqlite_copy;，storage/maintenance.rs 只改 import 与三处 lifecycle:: 前缀。保留 pub(super)、SQL、256 页 backup 步进、deadline、VACUUM INTO、磁盘预留、锁/同步/日志与错误文案；lifecycle.rs 中部 use sqlx::Connection; 保留；migration/journal/parity/DatabaseManager 方法与内联测试、re-export、caller 与单 writer 均不变；不新增 pub、trait、wrapper、依赖。",
+        "implementation": "implemented",
+        "acceptance": {
+          "status": "passed",
+          "scope": "仅053 SQLite copy/compact 局部：3项既有 --lib 与8项既有集成（storage_compaction 3、hybrid_storage 2、bulk_storage 2、in_place_migration 1）共11项同名 exact before/after 全部通过，另跑 cargo check -p screenpipe-db；375固定文件、四目标完整 expected 文本、runner/profile hash 及前后日志审计通过。不是C145整体验收、真实数据库/Hybrid、性能或故障验收。",
+          "evidence": [
+            "specs/053-db-sqlite-copy/acceptance.md",
+            "specs/053-db-sqlite-copy/evidence/preflight-03.log",
+            "specs/053-db-sqlite-copy/evidence/before.log",
+            "specs/053-db-sqlite-copy/evidence/after.log",
+            "specs/053-db-sqlite-copy/evidence/manifest.json"
+          ],
+          "before_sha256": "44f612cd8cc9444e3b0cc76e3da867a41f05b8c8d3027935dcfbe7ba6ebfd867",
+          "after_sha256": "4ba51e3442b2d51f53771304271fca02e08a2f71463b1f14658ca0158bc80468",
+          "preflight_sha256": "76015cd915b34dc3410463f994e87fb13fa54e203bdfcd3f9b64bbae8d5bc042",
+          "manifest_sha256": "52538ab04dc27a26557412fbc94172cf16070fb27b7814f52f6ef09fa461bb71",
+          "runner_sha256": "bf80e5446ab98ad64e3920579a51509cefa8a2526dc325aa668cd7fc28d8347a",
+          "fixed_files": 375,
+          "historical_attempts": "冻结前三轮失败均由本片 runner 缺陷造成，且都在 Cargo 启动前或日志标签层：①四个集成测试误写 tests:: 前缀，--exact 命中 0 个，check_output 拒绝空跑，去掉前缀后通过；②cargo check 也用 EXIT: 标签，审计把 12 条退出行当 11 条测试退出，改 CHECK-EXIT: 后重跑 preflight 并重新冻结；③freeze() 曾硬编码读失败的 preflight-01.log，改读成功的 preflight-03.log。preflight-01/02 与首份 before 原样保留未改写；manifest 只在尚未提交时重建过一次，冻结后未改 runner/manifest/日志。",
+          "not_run": "screenpipe-engine --test storage_compaction_api 唯一测试带 #[ignore] 无法 --exact 命中；retention_lean_test::compact_returns_free_pages_to_the_os_after_deletion 走 DatabaseManager::compact（VACUUM）不经被移代码。真实Hybrid/用户库、App/native、Windows/Linux、性能/RSS/积压、真实媒体/录制/服务/凭据、物理低盘/断电与完整PII/OS权限链均未运行。"
+        },
+        "task_commits": [
+          "f06223cc31fbe1551b1447c0928431b9c1141037",
+          "291c961faa57cb6a5e66243324461c8844720fe3"
+        ],
+        "integration": {
+          "status": "integrated",
+          "commit": "2a89faf3576e9800935f8bd0e9e30eaa792a9b78",
+          "source_head": "291c961faa57cb6a5e66243324461c8844720fe3",
+          "tree": "ccbce9c57138e23c427eefb8944a77b1ab1c9ae2",
+          "evidence": "docs/refactoring/053-integration-2026-11-27.md"
+        }
       },
       "implementation": "not-started",
       "behavior_clues": [
@@ -8998,7 +9044,10 @@
       "invariants": "保持 re-export 的 8 fn + 3 type、5 个 pub struct、9 个 pub(super) free helper + 1 个 pub(super) assoc、5 个 DatabaseManager 方法、journal 阶段/格式与 durable 写入顺序、源身份/lease/rename/recovery/verify/activation、parity 哈希与流式批次、copy/compact 的锁/步进/deadline/空间检查/sync、零 caller/死代码与错误路径；不改 schema/migration/依赖；不删除方法。",
       "acceptance": {
         "status": "not-run",
-        "evidence": []
+        "evidence": [
+          "C145整候选验收未运行；053只覆盖SQLite copy/compact职责的11项局部before/after，不累加为整候选覆盖。",
+          "真实SQLite迁移/恢复/compaction/lease/ENOSPC、平台文件系统与崩溃恢复，以及migration/journal/parity/manager剩余职责、App/native、完整隐私/权限链均not-run。"
+        ]
       },
       "task_commits": [],
       "integration": {
@@ -9006,12 +9055,13 @@
         "commit": null
       },
       "risks": [
-        "真实 SQLite 迁移、恢复、compaction、lease、ENOSPC、平台文件系统与崩溃恢复未运行；所有测试数字是静态声明计数，acceptance 仍 not-run。",
-        "lifecycle.rs 仍约 1767 行，migration 与 parity 仍耦合在同一文件；本切片只移出 copy/compact 组。",
+        "真实 SQLite 迁移、恢复、compaction、lease、ENOSPC、平台文件系统与崩溃恢复未运行；migration/journal/parity/manager 剩余职责的 acceptance 仍 not-run。",
+        "lifecycle.rs 仍 1765 行，migration 与 parity 仍耦合在同一文件；本切片只移出 copy/compact 组（150 行私有 sqlite_copy.rs）。",
         "内联 parity_throughput 是 ignored 百万行 benchmark，未运行；不能据此宣称性能或恢复通过。",
-        "本批未建 spec/branch/worktree，implementation/acceptance/integration 未提升。"
+        "copy_sqlite 的 spawn_blocking + libsqlite3_sys unsafe 块是逐字搬运，未做语义改造，也没有针对它的新增测试；行为证据来自既有 8 项集成测试。",
+        "053 只交付 C145 局部；顶层 implementation/acceptance/integration 保持 not-started/not-run/not-integrated。"
       ],
-      "next": "按 slice.scope 从最新 Master-2 建 feature worktree 实施；先跑验收前置，不接受非纯搬运 diff；完成后登记 implementation/acceptance/integration。"
+      "next": "053 copy/compact 局部已验收并集成（`2a89faf35`），见 slice 与 053 集成记录；不重做该片。继续对 C145 剩余 migration/journal/parity/DatabaseManager 职责做完整调查与独立验收，保持顶层状态不提升；不为凑数再拆文件。"
     },
     {
       "id": "C146",
