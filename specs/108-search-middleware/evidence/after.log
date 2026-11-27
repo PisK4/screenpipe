@@ -1,0 +1,114 @@
+VERIFIED: after
+ROOT: /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+search-middleware
+HEAD: 8e8c14cc121500b371d4dcbca0b4910d0b153ca4
+BRANCH: feature/refactor-108-search-middleware
+RUST: rustc 1.98.0 (88d9e12ae 2026-08-18)
+PROFILE: (version 1) (allow default) (deny network*) (allow network-outbound (remote tcp "localhost:4247")) (deny file-read* (require-all (subpath "/Users/pis") (require-not (subpath "/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin")) (require-not (subpath "/Users/pis/.cargo/registry")) (require-not (subpath "/Users/pis/.cargo/git")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+search-middleware")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target")) (require-not (subpath "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4")) (require-not (literal "/Users/pis/.cargo/.global-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache-mutate")) (require-not (literal "/Users/pis")) (require-not (literal "/Users/pis/.cargo")) (require-not (literal "/Users/pis/.rustup")) (require-not (literal "/Users/pis/.rustup/toolchains")) (require-not (literal "/Users/pis/Library")) (require-not (literal "/Users/pis/Library/Caches")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin")) (require-not (literal "/Users/pis/workspace_intelligence")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer")))) (deny file-read-data (literal "/Users/pis") (literal "/Users/pis/.cargo") (literal "/Users/pis/.rustup") (literal "/Users/pis/.rustup/toolchains") (literal "/Users/pis/Library") (literal "/Users/pis/Library/Caches") (literal "/Users/pis/Library/Caches/ort.pyke.io") (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin") (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin") (literal "/Users/pis/workspace_intelligence") (literal "/Users/pis/workspace_intelligence/creator-intelligence") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer")) (deny file-write* (require-all (subpath "/Users/pis") (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+search-middleware")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target")) (require-not (literal "/Users/pis/.cargo/.global-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache-mutate")))) (deny file-read* file-write* (subpath "/Library/Keychains"))
+ENV: {"CARGO_HOME": "/Users/pis/.cargo", "CARGO_NET_OFFLINE": "true", "CARGO_TARGET_DIR": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target", "CARGO_TERM_COLOR": "never", "HOME": "/tmp/screenpipe-108-sandbox", "LANG": "en_US.UTF-8", "LC_ALL": "en_US.UTF-8", "ORT_LIB_PATH": "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4", "PATH": "/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin", "RUSTUP_HOME": "/Users/pis/.rustup", "RUSTUP_TOOLCHAIN": "stable", "SCCACHE_SERVER_PORT": "4247", "SCREENPIPE_DATA_DIR": "/tmp/screenpipe-108-sandbox/data", "TMPDIR": "/tmp/screenpipe-108-sandbox"}
+ISOLATION: Seatbelt denies all network except localhost sccache; real HOME/Keychains protected; fixed temp HOME/TMPDIR/data; existing target/cache; no App/real service/recording.
+SCCACHE: 0 sccache: Starting the server...
+sccache: Listening on address 127.0.0.1:4247 
+
+COMMAND: /usr/bin/sandbox-exec -p '(version 1) (allow default) (deny network*) (allow network-outbound (remote tcp "localhost:4247")) (deny file-read* (require-all (subpath "/Users/pis") (require-not (subpath "/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin")) (require-not (subpath "/Users/pis/.cargo/registry")) (require-not (subpath "/Users/pis/.cargo/git")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+search-middleware")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target")) (require-not (subpath "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4")) (require-not (literal "/Users/pis/.cargo/.global-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache-mutate")) (require-not (literal "/Users/pis")) (require-not (literal "/Users/pis/.cargo")) (require-not (literal "/Users/pis/.rustup")) (require-not (literal "/Users/pis/.rustup/toolchains")) (require-not (literal "/Users/pis/Library")) (require-not (literal "/Users/pis/Library/Caches")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin")) (require-not (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin")) (require-not (literal "/Users/pis/workspace_intelligence")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees")) (require-not (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer")))) (deny file-read-data (literal "/Users/pis") (literal "/Users/pis/.cargo") (literal "/Users/pis/.rustup") (literal "/Users/pis/.rustup/toolchains") (literal "/Users/pis/Library") (literal "/Users/pis/Library/Caches") (literal "/Users/pis/Library/Caches/ort.pyke.io") (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin") (literal "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin") (literal "/Users/pis/workspace_intelligence") (literal "/Users/pis/workspace_intelligence/creator-intelligence") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees") (literal "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer")) (deny file-write* (require-all (subpath "/Users/pis") (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+search-middleware")) (require-not (subpath "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target")) (require-not (literal "/Users/pis/.cargo/.global-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache")) (require-not (literal "/Users/pis/.cargo/.package-cache-mutate")))) (deny file-read* file-write* (subpath "/Library/Keychains"))' /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo test --offline --locked -p screenpipe-engine --lib routes::search::tests -- --test-threads=1
+warning: unused import: `cloud_provider_base_url`
+  --> crates/screenpipe-core/src/agents/acp/runtime.rs:14:72
+   |
+14 |     agent_cloud_routing, agent_download_pending, agent_install_status, cloud_provider_base_url,
+   |                                                                        ^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `screenpipe-core` (lib) generated 1 warning (run `cargo fix --lib -p screenpipe-core` to apply 1 suggestion)
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[78031]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <AC0D75A8-23BF-301F-B7CE-3E5CC0C1BC06> /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/libLLVM.dylib' (no such file), '/tmp/screenpipe-108-sandbox/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+          
+
+warning: `cpal` (build script) generated 1 warning
+warning: unused import: `McpServersFile`
+  --> crates/screenpipe-connect/src/mcp_servers.rs:32:35
+   |
+32 | use store::{load_file, save_file, McpServersFile};
+   |                                   ^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `screenpipe-connect` (lib) generated 1 warning (run `cargo fix --lib -p screenpipe-connect` to apply 1 suggestion)
+warning: function `model_labels` is never used
+  --> crates/screenpipe-redact/src/adapters/mod.rs:47:4
+   |
+47 | fn model_labels(mut labels: Vec<String>) -> Vec<String> {
+   |    ^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+   Compiling screenpipe-engine v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+search-middleware/crates/screenpipe-engine)
+warning: `screenpipe-redact` (lib) generated 1 warning
+warning: unused imports: `BoundsResponse` and `ElementState`
+  --> crates/screenpipe-engine/src/routes/elements.rs:11:38
+   |
+11 |     wants_automation, wants_outline, BoundsResponse, ElementResponse, ElementState,
+   |                                      ^^^^^^^^^^^^^^                   ^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `clear_running_flags`
+  --> crates/screenpipe-engine/src/ui_recorder.rs:27:14
+   |
+27 | use status::{clear_running_flags, record_ui_event_flush, set_ui_recorder_state};
+   |              ^^^^^^^^^^^^^^^^^^^
+
+warning: variable does not need to be mutable
+   --> crates/screenpipe-engine/src/pipes_api.rs:845:13
+    |
+845 |         let mut manager = PipeManager::new(pipes_dir.clone(), HashMap::new(), None, 3030);
+    |             ----^^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `screenpipe-engine` (lib test) generated 3 warnings (run `cargo fix --lib -p screenpipe-engine --tests` to apply 3 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 56.49s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running unittests src/lib.rs (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+atomic-text-writer/target/debug/deps/screenpipe_engine-04c617ba2084d106)
+
+running 29 tests
+test routes::search::tests::accessibility_event_source_is_observable_in_search_response ... ok
+test routes::search::tests::accessibility_item_without_an_ocr_page_match_remains_observable ... ok
+test routes::search::tests::database_failures_map_to_retryable_http_semantics ... ok
+test routes::search::tests::flexible_bool_accepts_common_truthy_falsy_values ... ok
+test routes::search::tests::include_frames_bounds_concurrent_extractions ... ok
+test routes::search::tests::include_frames_caps_inline_payload_count ... ok
+test routes::search::tests::include_frames_skips_failed_ocr_without_misaligning_interleaved_items ... ok
+test routes::search::tests::matching_accessibility_item_can_upgrade_ocr_content ... ok
+test routes::search::tests::ocr_text_json_is_not_observable_in_search_response ... ok
+test routes::search::tests::pipe_search_rejects_broad_and_denied_content_types ... ok
+test routes::search::tests::pipe_search_rejects_denied_app_filters_and_rows ... ok
+test routes::search::tests::restricted_search_clamps_missing_and_old_starts ... ok
+test routes::search::tests::restricted_search_preserves_recent_start_and_marks_wholly_old_ranges_empty ... ok
+test routes::search::tests::restricted_search_suppresses_all_time_related_tag_expansion ... ok
+test routes::search::tests::search_admission_fails_fast_with_retry_after ... ok
+test routes::search::tests::test_group_related_tags_buckets_by_namespace ... ok
+test routes::search::tests::test_group_related_tags_dedupes_within_bucket ... ok
+test routes::search::tests::test_is_screenpipe_app_case_insensitive ... ok
+test routes::search::tests::test_related_namespace_key_pluralizes ... ok
+test routes::search::tests::test_search_cache_key_deterministic ... ok
+test routes::search::tests::test_search_cache_key_differs_for_different_queries ... ok
+test routes::search::tests::test_search_cache_key_distinguishes_include_related ... ok
+test routes::search::tests::test_search_cache_key_distinguishes_on_screen ... ok
+test routes::search::tests::test_search_response_cache_guard_rejects_large_payloads ... ok
+test routes::search::tests::test_truncate_middle_long_text ... ok
+test routes::search::tests::test_truncate_middle_short_text ... ok
+test routes::search::tests::test_truncate_middle_unicode ... ok
+test routes::search::tests::test_truncate_middle_zero_means_full_text ... ok
+test routes::search::tests::unrestricted_search_preserves_range_and_related_tags ... ok
+
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 1677 filtered out; finished in 0.08s
+
+
+EXIT: 0
+RESULT: 29 passed / 0 ignored; fixed files unchanged

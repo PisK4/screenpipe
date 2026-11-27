@@ -14,4 +14,8 @@
 
 ## T002（机械迁移后）
 
-- 待 T002 完成后补记。
+- 父 `crates/screenpipe-engine/src/routes/search.rs`：2208 行，blob `abea9f0adf84994e667a65fae704bb81087f6b18`，SHA256 `a91ca5fbaee30e379c159673decbf5fa5e94b6c6ec56e3f64f94bef0b9ce6fa0`；diff +3 / −29（末尾块与前导空行；新增 `mod middleware;` 与 `pub(crate) use` 及一个空行）。
+- 子 `crates/screenpipe-engine/src/routes/search/middleware.rs`：34 行，blob `4977e09d3e979bfb77cfeb7eab34e2a24f77c525`，SHA256 `75c676cdba15ea81653fcd63b07b409c349cec3285f6199188fa042e20bb31cc`；原块保持 `pub(crate) async fn`，`use super::*` 取得 `AppState`/`Arc`/`StatusCode`。
+- `after`：`evidence/after.log` SHA256 `ff43462eb883cc42789273dc8b247d44b46cbb97c49f8fc10067546076cebd33`，29 passed / 0 failed / 0 ignored，与 before 名单一致；子模块未产生新告警。
+- `verify`：父子全文逐字节等于 manifest、runner 与 1550 fixed/1504 protected 哈希未变（含 `server.rs`）、29 项名单与声明一致、`git diff --check` 与未跟踪子文件 `--no-index --check` 无空白错误；除两产品路径与 after.log 外无产品改动。
+- 未覆盖范围：未运行真实 HTTP `/search`、`/elements`、帧子路径或 `/raw_sql`，未验证运行时共享快照；middleware 无专属单测，注册路径仅由 `server.rs` 固定哈希与编译保证；R11 顶层四维状态不因本片提升。
