@@ -4259,9 +4259,10 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "fab8b901dbb7369c1a8d9f35615dd59f2afdd36c",
-        "drift": "unchanged",
+        "drift": "modified",
         "reviewed_against": "79d00cc57e687fa8f488674383df85132b1ea262",
-        "reviewed_blob": "fab8b901dbb7369c1a8d9f35615dd59f2afdd36c"
+        "reviewed_blob": "fab8b901dbb7369c1a8d9f35615dd59f2afdd36c",
+        "drift_note": "blob 按 README 口径保留比较时点 e720 值；071 集成后 server.rs 实际为 5ad7f94ff46b21a2b968eb529e079e923d69f70b（控制边界与 11 项测试已迁出，父文件现 1049 行），故相对该时点标 modified。reviewed_blob/reviewed_against 仍为完整调查版本。"
       },
       "investigation": {
         "status": "reviewed",
@@ -4276,11 +4277,48 @@
         "reason": "控制边界是一个深 Module：对外只有 with_control_server_boundary，内部承载 Origin/Host 策略、CORS 层序与 /focus 扩展源例外及 11 项测试。把它移入 server/boundary.rs 是 Locality 收益，便于安全评审；路由表、handler、ServerState/ApiResponse 与 caller 均不变，不新增抽象或 pub 面，也不搬 /focus、app-icon、install-state、E2E 或旧桥接端点。"
       },
       "slice": {
-        "spec": null,
-        "branch": null,
-        "worktree": null,
+        "spec": "specs/071-server-boundary",
+        "branch": "feature/refactor-071-server-boundary",
+        "worktree": ".claude/worktrees/feature+server-boundary（集成后已移除，分支保留）",
         "dependencies": [],
-        "scope": "planned：新建 apps/screenpipe-app-tauri/src-tauri/src/server/boundary.rs，移动 server.rs:215-335 的 is_local_hostname、is_allowed_local_origin、is_allowed_browser_extension_origin、is_allowed_control_origin、is_allowed_local_host、control_server_origin_guard、with_control_server_boundary，以及其独占 import（HeaderValue、HOST、ORIGIN、Method、Router、StatusCode、IntoResponse、CorsLayer、Any）；移动边界簇 11 项测试及 origin/guarded_router/guarded_request helper（accepts_local_origins、rejects_foreign_origins、accepts_only_browser_extension_schemes_as_extension_origins、accepts_local_hosts、rejects_rebinding_hosts、rejects_foreign_origin_on_non_notify_route、rejects_rebinding_host_on_non_notify_route、accepts_local_and_headerless_clients_on_non_notify_route、allows_browser_extension_origin_only_on_focus_route、rejects_web_origin_on_focus_route、rejects_foreign_cors_preflight_before_it_reaches_cors）；server.rs 增加 mod boundary; 与 use boundary::with_control_server_boundary;，run_server 路由注册与 handler 签名不变；剩余 9 项测试留在父模块，macOS app_icon_route_... 测试改用 super::boundary::with_control_server_boundary 并保留自己的 HOST import。非目标：不改路由/handler/ServerState/ApiResponse/错误码/CORS 策略//focus 字符串/能力 token/通知路由/app-icon/installed-apps/install-state/E2E；不把边界做成可配置或按路由注入；不新增 pub 面。验收前置：bun run test:tauri server::boundary::tests（11 项）；bun run test:tauri server::tests（按平台计数）；bun run bindings:check（无 Tauri 命令，预期零变化）；rg 旧符号/旧路径审计；git diff --check；git status --porcelain 只应有 server.rs 与 server/boundary.rs。停止条件：需要改 run_server 路由注册或 handler 签名、需要暴露新 pub 面、测试筛选/平台计数对不上、或出现非纯搬运 diff。"
+        "scope": "implemented：仅把 apps/screenpipe-app-tauri/src-tauri/src/server.rs:215-335 的 Origin/Host 策略与 CORS 层序（is_local_hostname、is_allowed_local_origin、is_allowed_browser_extension_origin、is_allowed_control_origin、is_allowed_local_host、control_server_origin_guard、with_control_server_boundary）与 11 项测试及 origin/guarded_router/guarded_request helper 原文迁入新建私有 server/boundary.rs；with_control_server_boundary 仅改为 pub(super)，父模块新增 mod boundary; 与私有 use boundary::with_control_server_boundary;，其余零新增 pub。父文件保留路由表、handler、ServerState/ApiResponse、9 项测试声明（macOS 8 可运行 + Windows-only 1 项）、install-state/app-icon/focus/E2E 行为；macOS app-icon 测试改走 super::boundary::…。未改路由注册、handler 签名、Origin/Host 策略、CORS 层序、/focus 字符串、命令集合或 TS 绑定。原 planned 验收前置（server::tests 19→8、server::boundary::tests 11、bindings:check、invoke 集合、git diff --check、git status 范围）已全部实际执行。",
+        "baseline": "9d42e0dc2966cb5279a2bebea8ccf02c85a47606",
+        "design_commit": "bcd36272b667cb0960201cc39b29614ad6f9bbc5",
+        "feature_head": "2b0ea9f7c9744fb035e6966807bf0f8ef675cb18",
+        "product_blobs": {
+          "apps/screenpipe-app-tauri/src-tauri/src/server.rs": "5ad7f94ff46b21a2b968eb529e079e923d69f70b",
+          "apps/screenpipe-app-tauri/src-tauri/src/server/boundary.rs": "81076b6d9a7b2939a0e076735447f77cb68da893"
+        },
+        "implementation": "implemented",
+        "acceptance": {
+          "status": "passed",
+          "scope": "仅071控制边界局部：正式 before 一轮 macOS server::tests 19 项（11 迁移 + 8 父可运行，Windows-only 不计）；after 两轮 server::tests 8 项 + server::boundary::tests 11 项，均 0 failed/0 ignored，名称与冻结 names 一一对应；verify 断言父/子全文与 manifest 逐字节相等、148 个固定文件无漂移；bindings:check exit 0，before/after 272 项 invoke 集合逐字节相同，git diff --check 对两个产品路径 exit 0。不是 C071 整体验收，也未覆盖真实控制端口/HTTP、Windows-only 测试、App/native 或端口冲突路径。",
+          "evidence": [
+            "specs/071-server-boundary/acceptance.md",
+            "specs/071-server-boundary/evidence/manifest.json",
+            "specs/071-server-boundary/evidence/names.json",
+            "specs/071-server-boundary/evidence/before.log",
+            "specs/071-server-boundary/evidence/after.log",
+            "specs/071-server-boundary/evidence/bindings.log",
+            "specs/071-server-boundary/evidence/tauri-invoke-before.txt",
+            "specs/071-server-boundary/evidence/tauri-invoke-after.txt",
+            "docs/refactoring/071-integration-2026-11-27.md"
+          ],
+          "runner_sha256": "6399cd8ca846cd0d5db073b70ad9e15a70a94c26238aebd12ae9c966c459c75d",
+          "before_sha256": "b194cfcf7011ed55d2c6113e22e7ab0cd1c6142a8ddabda85d4675c1836b28b6",
+          "after_sha256": "2640e4fa7b985ad2d1ba1a5dc6f7c812a0b533d8fdac1e12101d18be77a61e27",
+          "manifest_sha256": "8e28cc5fd8f906d8eac0002867441070780982a7f11d193c806010bd5c1a44ce",
+          "names_sha256": "3c3481ed8f07c6eb3a8214238f9c8ba493d702f8c6a47b429b29e559ac60768f",
+          "bindings_sha256": "79ed340e2bbd0917dcb57f1179bb6fc4e495ff8796db9df20fd65a7197566b70",
+          "invoke_sha256": "950a3297c27198a75274e564cf776beda0edfc802d404a7569de494e9e213d3a",
+          "fixed_files": 148,
+          "historical_attempts": "T001 首版 expected 只替换父测试 use super 6 行，遗留旧 axum/http import，T002 首次 after 因 E0252 重复导入编译失败；修正为替换完整 15 行 import 段，未改切片/生产块/测试体/名单，以 9b532738 独立提交；首版冻结物保留为 manifest-01/before-01/after-01，随后还原源重跑 before、重新 freeze、重写产品并重跑 after；合同名单哈希未变。",
+          "not_run": "真实 App/Tauri 运行期、真实控制端口/HTTP、Windows-only 测试、Windows/Linux、端口冲突/绑定失败、网络失败、性能/RSS、打包安装与完整隐私链均未运行；macOS app-icon 测试真实查 Safari 图标属既有行为；原生测试为 debug-dev profile，既有 warning/rust-objcopy SIGABRT 非本片引入。"
+        },
+        "task_commits": [
+          "bcd36272b667cb0960201cc39b29614ad6f9bbc5",
+          "2b0ea9f7c9744fb035e6966807bf0f8ef675cb18"
+        ]
       },
       "implementation": "not-started",
       "behavior_clues": [
@@ -4308,11 +4346,11 @@
         "commit": null
       },
       "risks": [
-        "未运行 Cargo/Tauri/Axum/真实 HTTP/图标查询/端口冲突；20 项测试为静态计数，边界 11 项与父模块 9 项的筛选必须在实施时分别计数，acceptance 仍 not-run。",
-        "搬移会共享 origin/guarded_router/guarded_request helper，并影响 macOS app-icon 路由测试的 with_control_server_boundary import；若出现非纯搬运 diff、需要新 pub 面或路由注册变化，退回 keep。",
-        "本批未建 spec/branch/worktree，implementation 仍 not-started；不能宣称边界已拆或已验收。"
+        "控制边界的真实 HTTP/端口/Origin 行为未运行；19 项是 macOS 运行集合，Windows-only 1 项未跑。",
+        "首版冻结物因父测试导入切片错误曾编译失败，已保留 -01 证据并修正；日志链须按 acceptance 的勘误说明读取。",
+        "C071 顶层未提升；App/native、Windows/Linux、性能/RSS、打包安装与完整隐私链仍 not-run。"
       ],
-      "next": "接手 Agent 从最新 Master-2 建独立 worktree，按 slice.scope 实施并写 spec/验收；若出现非纯搬运 diff、需要改公开面或路由注册变化，退回 keep。"
+      "next": "071 局部已由 92e15998fabf99b0d1d2ae1f82e81f9b3645cdb3 集成，worktree 已移除、分支保留。C071 顶层仍 not-started/not-run/not-integrated；控制服务器剩余公开端点、E2E、真实 HTTP/端口与 App/native 验收需另行决定取材，本局部不覆盖。"
     },
     {
       "id": "C072",
