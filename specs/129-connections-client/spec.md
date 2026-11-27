@@ -2,7 +2,7 @@
 
 **Feature Branch**: `feature/refactor-129-connections-client`
 **Created**: 2026-11-28
-**Status**: 需求已核对，待实施与实际验收
+**Status**: 本局部T001/T002实测通过；即时提交后本地集成另行记录，完整C114/039未关闭
 **Input**: 承接用户要求实际落地039的代码职责重构；本轮仅集中连接客户端构造策略，保持原调用路径和行为。
 
 ## Baseline & Scope

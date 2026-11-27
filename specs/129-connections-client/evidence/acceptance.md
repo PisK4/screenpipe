@@ -7,7 +7,7 @@
 
 ## 当前状态
 
-T001实测完成并已独立提交 `18bc989089c9a3525ac2f31caaaee2d830a07f2f`；原始日志的全量空白检查失败单独保留，见下节。T002未开始。实际运行以本记录及独占日志为准，不由规格质量或analyze推导passed。
+T001已独立提交 `18bc989089c9a3525ac2f31caaaee2d830a07f2f`，全量日志空白检查失败以 `85f9f28edea1cd1cd6db3833d9d676446c1ee10c` 单独留痕，冻结证据未改。T002机械迁移、同119项after与独立结构核对已通过，立即独立提交；本地集成、清理及总账登记另行记录。实际运行以本记录及独占日志为准，不由规格质量或analyze推导passed。
 
 ## 固定合同与隔离
 
@@ -28,7 +28,7 @@ T001实测完成并已独立提交 `18bc989089c9a3525ac2f31caaaee2d830a07f2f`；
 
 首次演练使用系统默认的长临时路径。仅将TemporaryDirectory改成`prefix='sp129-', dir='/tmp'`缩短本片HOME/TMPDIR；保持profile AST、环境键白名单、sccache4266及既有target/cache，不更换构建入口或放宽隔离。旧失败日志不删除、不覆盖。修正后selfcheck、第二次演练及冻结前selfcheck均exit0；从第二次演练到freeze没有再改runner。
 
-实际环境：macOS 27.0.1 / Darwin 27.0.0 / arm64、Python 3.14.7、rustc 1.98.0 (88d9e12ae 2026-08-18)、cargo 1.98.0 (797e8a9bc 2026-08-05)、sccache 0.19.0。编译保留现存unused/dead-code warning、`rust-objcopy` stripping失败warning与block 0.1.6 future-incompat提示，不夹带修复；是否有新增warning类别待正式before/after对比，不由演练推断。
+实际环境：macOS 27.0.1 / Darwin 27.0.0 / arm64、Python 3.14.7、rustc 1.98.0 (88d9e12ae 2026-08-18)、cargo 1.98.0 (797e8a9bc 2026-08-05)、sccache 0.19.0。before/after的九类编译warning相同：现存unused/dead-code及`rust-objcopy` stripping失败；两轮均有block 0.1.6 future-incompat提示，不夹带修复，不据单轮时长作性能结论。
 
 ## 冻结证据身份
 
@@ -39,6 +39,7 @@ T001实测完成并已独立提交 `18bc989089c9a3525ac2f31caaaee2d830a07f2f`；
 | `evidence/rehearsal-01.log` | `7e73613313e83718e15632ae58eb2244f98dd405379498216f67b4bbf8f8731d` |
 | `evidence/rehearsal-02.log` | `e8324b02b7c9a057a2c4d1c7c71cf87270259712ff80386d894541af1b84bdb8` |
 | `evidence/before.log` | `aa411e0f3bb0b9da3890736f09b5202bb052397997ea5742bac125826be2e62b` |
+| `evidence/after.log` | `ccb3a14f9658cb7fc9ab6978b4d5993b9d7515015a6079ac78ea54707d41fa28` |
 
 ## 正式before / T001
 
@@ -60,7 +61,22 @@ T001提交前 `git diff --cached --check` exit2：before.log和rehearsal-02.log�
 
 ## 正式after / T002
 
-未开始。T001实测通过并已即时提交，上述检查失败另行留痕后才允许manifest机械write和同组after。
+T001提交及检查失败说明提交后，`python3 -I specs/129-connections-client/scripts/checks.py write` exit0，仅由冻结manifest机械写出两产品，没有手写child或修改runner/manifest。接着运行：
+
+`python3 -I specs/129-connections-client/scripts/checks.py after specs/129-connections-client/evidence/after.log`，exit0。
+
+被测HEAD为 `85f9f28edea1cd1cd6db3833d9d676446c1ee10c`，未提交状态恰父mod.rs、新child及新after.log；验收与任务文档只在实际结果核对后更新。两真实binary执行方式与before相同，父18/engine99实际列表、20/99精确白名单及零ignored交集核对通过；20+99逐项ok、0 failed/0 ignored，独立解析before/after确认同119全名/顺序/结果，前后verify均通过。
+
+| 产品路径 | 行数 | blob | SHA-256 |
+|---|---|---|---|
+| `crates/screenpipe-connect/src/connections/mod.rs` | 1676→1590（+5/−91） | `83f5207aaa61211f20369fa5de930d3aef2028be` | `ce82b395c1e9c91b89aca987e16858b4022848d8105cf216122824296235bc2c` |
+| `crates/screenpipe-connect/src/connections/client.rs` | 新96 | `a31a5280b79f2e2644d12a89d289e5a6fddab0f8` | `ddebcd94432e635b234becc38820313eeaff7abca54584c20decbd03b99f3fd1` |
+
+- `python3 -I specs/129-connections-client/scripts/checks.py verify` exit0：两产品完整原文、91/5/1/1590/96可逆合同、1570固定/1782历史保护集合与哈希、范围通过。
+- 独立Python -I读取实际父/子bytes，不调用expected、不用manifest的目标正文作逆转依据：去child六行前缀、撤销唯一helper pub(super)、补原块尾空行并移除父五行接线，完整重建原60039字节父文件。Registry起至EOF与全部18父测试完整后缀相同，原imports、68公开子模块、66注册及全部caller不动。
+- 产品空白由runner逐路径检查及 `git diff --check -- crates/screenpipe-connect/src/connections` exit0证明；四条受管产品/文本diff和新child无空白错误。`git diff --no-index --check /dev/null specs/129-connections-client/evidence/after.log`实际exit3，唯一命中原始sccache第10行尾空格。首次辅助核对错误预期no-index也返回2而在assert停止，按实际3修正辅助断言后非日志五路径检查exit0；没有编辑日志或重跑测试。T001全量空白失败仍保留，不宣称全量日志空白通过；提交前继续核对非日志staged集合。
+- before、两个rehearsal、runner及manifest的SHA-256保持上表身份。主checkout原9条WIP的状态与逐文件SHA-256未变。extensions.yml仍不存在，无前后hooks可执行，未修改受管脚本或共享忽略规则。
+- 本Task完成立即单独提交，T001与失败说明提交不改写。后续仅按已测tree/双父/路径/字节核对本地no-ff集成，确认干净且已合并再移除源worktree、保留分支，独立总账记录不回填本spec。
 
 ## 未运行与保留风险
 
