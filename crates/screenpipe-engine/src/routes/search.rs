@@ -69,6 +69,9 @@ use related_tags::{
     group_related_tags, related_namespace_key, RELATED_TAGS_LIMIT, RELATED_TAGS_TIMEOUT_SECS,
 };
 
+mod history;
+use history::{apply_search_history_access, apply_search_query_history_access};
+
 #[derive(OaSchema, Debug, Deserialize, PartialEq, Default, Clone)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum SearchContentType {
@@ -419,39 +422,6 @@ fn classified_search_database_response(error: &sqlx::Error) -> Option<Response<B
 
 fn try_acquire_search_permit(semaphore: Arc<Semaphore>) -> Option<OwnedSemaphorePermit> {
     semaphore.try_acquire_owned().ok()
-}
-
-/// Apply the live account history policy to a search range.
-///
-/// Returns `true` when the requested range ends wholly before the accessible
-/// boundary. Callers can then return an empty result without touching the DB.
-fn apply_search_history_access(
-    policy: &HistoryAccessPolicy,
-    start_time: &mut Option<DateTime<Utc>>,
-    end_time: Option<DateTime<Utc>>,
-    now: DateTime<Utc>,
-) -> bool {
-    let Some(cutoff) = policy.cutoff(now) else {
-        return false;
-    };
-
-    *start_time = Some(start_time.map_or(cutoff, |start| start.max(cutoff)));
-    end_time.is_some_and(|end| end < cutoff)
-}
-
-fn apply_search_query_history_access(
-    policy: &HistoryAccessPolicy,
-    query: &mut SearchQuery,
-    now: DateTime<Utc>,
-) -> bool {
-    let wholly_before_cutoff =
-        apply_search_history_access(policy, &mut query.start_time, query.end_time, now);
-    if policy.is_restricted() {
-        // `related_tags` currently aggregates across all retained data and has
-        // no time-bound form. Omit it rather than leak older tag associations.
-        query.include_related = false;
-    }
-    wholly_before_cutoff
 }
 
 fn empty_search_response(

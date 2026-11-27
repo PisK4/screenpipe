@@ -14,4 +14,8 @@
 
 ## T002（机械迁移后）
 
-- 待 T002 完成后补记。
+- 父 `crates/screenpipe-engine/src/routes/search.rs`：2277 行，blob `c5e8ae802d648f4b5184d22dceed21f02d794f9e`，SHA256 `c2f6209c57407f8b77fd126f8d1ec6e5fd16fb5d9aeef02246e5d39a8e1859da`；diff +3 / −33（32 行迁移块 + 块尾空行；新增 `mod history;` 与两名字 `use` 及一个空行）。
+- 子 `crates/screenpipe-engine/src/routes/search/history.rs`：38 行，blob `dd71824fd728d301a463e7a8ff1ddb516ee425fd`，SHA256 `a0148aa055e107c330ffd938a551bc6f639c009794577ca40942e82ba6cde707`；原块（2 处 `pub(super)`，`use super::*` 取得 `HistoryAccessPolicy`/`SearchQuery`/`DateTime`/`Utc`）。
+- `after`：`evidence/after.log` SHA256 `6bef8f5bd64e29f9726007d8f259b3a4194702c1b95571c5f9f61cf6e86b43a8`，29 passed / 0 failed / 0 ignored，与 before 名单一致；子模块未产生新告警。
+- `verify`：父子全文逐字节等于 manifest、runner 与 1548 fixed/1478 protected 哈希未变、29 项名单与声明一致、`git diff --check` 与未跟踪子文件 `--no-index --check` 无空白错误；除两产品路径与 after.log 外无产品改动。
+- 未覆盖范围：未运行真实 `/search` HTTP、engine 运行时范围裁剪、DB 错误/超时分支、App/native、多平台、性能/负载或真实录制/凭据。3 项 `restricted_search_*` 直接覆盖两个迁移函数，`unrestricted_search_preserves_range_and_related_tags` 覆盖 unrestricted 路径，但不构成 HTTP 端到端验收；R11 顶层四维状态不因本片提升。
