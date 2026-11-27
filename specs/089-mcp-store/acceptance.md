@@ -17,7 +17,12 @@
 
 ## T002：机械迁移与迁移后回归
 
-（待 T002 填写。）
+- 迁移方式：`python3 -I specs/089-mcp-store/scripts/checks.py write`，只读取冻结 manifest 写入父/子目标，未重新计算或手改源码。
+- 父文件：2006 → 1918 行；diffstat 5 insertions / 93 deletions；blob `a078d3a69acfeb45ba80c3dbe4dd86d3a871a96a`，SHA256=`67d7534c81d28261cb4cd6d023cb64118a8cc599e2ebc4d7f52ee293fabb7f01`。新增私有 `mod store;`、两个入口 `pub use` 与三名字私有 `use`；删除文件层块、`tokio::fs as tfs`，收缩 `HashSet`；`McpServerStore`、OAuth/SecretStore、配置校验、Pi-context 与 31 项测试留原位。
+- 子文件：新建 `crates/screenpipe-connect/src/mcp_servers/store.rs` 104 行；blob `029662994f2cc5081c9d3632a549edd3930f139f`，SHA256=`6ced96a839a17ed4594bfba98438c9cbf4e2105d45114be015260beae18357fb`。`pub(super)` 四处（`McpServersFile`、`servers` 字段、`load_file`、`save_file`）；`is_mcp_connection_configured`/`configured_mcp_connection_ids` 保持 `pub` 供父 re-export；`store_path` 私有；零测试块。
+- After：`python3 -I specs/089-mcp-store/scripts/checks.py after specs/089-mcp-store/evidence/after.log`，在 T001 提交 `78d9e6f49` 之上运行，exit 0；31 passed / 0 failed / 0 ignored；`VERIFIED: after`。日志 SHA256=`dcb2afe8b33ca051da7d0aff19c3cf4e36a1b60c4e6973801682c13ddd2153ad`。
+- 独立 `verify` 再次 exit 0：父子全文与 manifest 逐字节相等，31 项全名集合等于冻结名单，17 个固定 caller/依赖与 1256 个历史规格/总账文件摘要未变，`http.rs`/`stdio.rs` 仍等于基线。
+- `git diff --check` 对父/子两个产品路径 exit 0；`git status --porcelain -uall` 恰为父文件修改、子文件新增与 `after.log` 未跟踪，无其他产品或证据漂移。
 
 ## 未运行与剩余风险
 

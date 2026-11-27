@@ -18,7 +18,7 @@ T001 断言：产品源码与基线逐字节相同；父 2006 → 1918 行，子
 **Independent Test**: `write` + after + verify；完整父子期望相等，31 项同组且全名不变。
 **Dependencies**: T001 提交后。
 
-- [ ] T002 [US1] 运行 `python3 -I specs/089-mcp-store/scripts/checks.py write`，只从冻结 manifest 机械写入父/子目标；运行 `after.log` 与 `verify`，`git diff --check` 对两个产品路径 exit 0，逐项填写 `acceptance.md`，通过后立即独立 commit。对应 FR001–006、SC001–004；随后总控局部登记与真实 no-ff 集成另记提交，不在代码提交中伪填 merge SHA。
+- [x] T002 [US1] 运行 `python3 -I specs/089-mcp-store/scripts/checks.py write`，只从冻结 manifest 机械写入父/子目标；运行 `after.log` 与 `verify`，`git diff --check` 对两个产品路径 exit 0，逐项填写 `acceptance.md`，通过后立即独立 commit。对应 FR001–006、SC001–004；随后总控局部登记与真实 no-ff 集成另记提交，不在代码提交中伪填 merge SHA。
 
 T002 断言：父仅移除文件层块并收缩两条 import，新增 `mod store;`、两个入口 `pub use` 与三个私有名字 `use`；子文件全文等于 manifest；父级无 `McpServersFile`/`store_path`/`load_file`/`save_file` 定义残片与 `tfs`/`HashSet` 旧 import；`McpServerStore`、OAuth/SecretStore、配置校验、Pi-context 与 31 项测试原位。
 
