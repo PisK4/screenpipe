@@ -1,0 +1,101 @@
+HEAD: d6fde452d23f91460fd79c8cc72d38beabcc1ec1
+BRANCH: feature/refactor-054-chat-mentions
+NODE: v24.19.0
+VITEST: 1.6.1
+ENV: {"CI": "1", "LANG": "en_US.UTF-8", "LC_ALL": "en_US.UTF-8", "NO_COLOR": "1", "PATH": "/Users/pis/.nvm/versions/node/v24.19.0/bin:/usr/bin:/bin:/usr/sbin:/sbin", "TMPDIR": "/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/screenpipe-054-oosu06v4"}
+ISOLATION: Seatbelt 禁止全部网络与 Keychains；不重写 HOME（node 自身安装位于其下）；只读取本 worktree 源码与既有共享 node_modules；vitest --no-cache 不写共享缓存
+
+COMMAND: /usr/bin/sandbox-exec -p '(version 1) (allow default) (deny network*) (deny file-read* file-write* (subpath "/Library/Keychains"))' /Users/pis/.nvm/versions/node/v24.19.0/bin/node /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+chat-mentions/apps/screenpipe-app-tauri/node_modules/vitest/vitest.mjs run --no-cache --config vitest.config.ts --reporter=json --outputFile=/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/screenpipe-054-oosu06v4/report.json lib/chat-utils.test.ts lib/__tests__/chat-utils.test.ts lib/__tests__/chat-utils-title-filter.test.ts components/__tests__/global-chat-mentions.test.ts
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+JSON report written to /var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/screenpipe-054-oosu06v4/report.json
+
+CHECK-EXIT: 0
+EXACT: lib/chat-utils.test.ts (21)
+EXACT: lib/__tests__/chat-utils.test.ts (6)
+EXACT: lib/__tests__/chat-utils-title-filter.test.ts (13)
+EXACT: components/__tests__/global-chat-mentions.test.ts (40)
+CASE: lib/chat-utils.test.ts ::  chat-utils opens an existing conversation in the already-mounted Chat window only
+CASE: lib/chat-utils.test.ts ::  chat-utils opens an existing conversation in the already-mounted Home chat surface
+CASE: lib/chat-utils.test.ts ::  chat-utils keeps untargeted chat-load-conversation payloads on Home only
+CASE: lib/chat-utils.test.ts ::  chat-utils activates Home for untargeted and Home-targeted loads only
+CASE: lib/chat-utils.test.ts ::  chat-utils tracks the current chat-origin search handoff target
+CASE: lib/chat-utils.test.ts ::  chat-utils clears the chat-origin search handoff target
+CASE: lib/chat-utils.test.ts ::  shouldHandleChatPrefillForWindow routes a targeted prefill to only its target window
+CASE: lib/chat-utils.test.ts ::  shouldHandleChatPrefillForWindow pins an UNtargeted autoSend prefill to the home window only (the dup fix)
+CASE: lib/chat-utils.test.ts ::  shouldHandleChatPrefillForWindow leaves untargeted NON-autoSend prefills permissive (input fill is harmless)
+CASE: lib/chat-utils.test.ts ::  shouldHandleChatPrefillForWindow returns false for a missing payload
+CASE: lib/chat-utils.test.ts ::  normalizeComposerMentionsForModel leaves a plain message untouched
+CASE: lib/chat-utils.test.ts ::  normalizeComposerMentionsForModel resolves content type, app and tags into one context block
+CASE: lib/chat-utils.test.ts ::  normalizeComposerMentionsForModel strips the resolved tokens from the sentence the model reads
+CASE: lib/chat-utils.test.ts ::  normalizeComposerMentionsForModel emits exact ISO boundaries for a time range
+CASE: lib/chat-utils.test.ts ::  normalizeComposerMentionsForModel resolves a quoted speaker mention
+CASE: lib/chat-utils.test.ts ::  normalizeComposerMentionsForModel turns a known skill token into a loadable path
+CASE: lib/chat-utils.test.ts ::  normalizeComposerMentionsForModel keeps an unknown skill token in the sentence instead of dropping it
+CASE: lib/chat-utils.test.ts ::  Home chat handoff delivers the unsent report from /home?section=brain without reloading Home
+CASE: lib/chat-utils.test.ts ::  Home chat handoff delivers the unsent report from /home?section=pipes without reloading Home
+CASE: lib/chat-utils.test.ts ::  Home chat handoff delivers the unsent report from /home?section=home&mode=workflows without reloading Home
+CASE: lib/chat-utils.test.ts ::  Home chat handoff delivers the unsent report from /home?section=home without reloading Home
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions builds app suggestions from most-used apps
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions dedupes app tags when normalized names collide
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions parses dynamic app mentions using autocomplete tags
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions parses tag mentions using # syntax
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions builds tag suggestions from tag counts
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions builds tag suggestions from memory and audio counts
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions keeps tag suggestions behind the # composer trigger
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions shows recent chats first for @ and filters them by title
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions builds $ suggestions from installed skill folder keys
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions also discovers installed skills through the slash palette
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions turns a slash-discovered skill into its normal composer token
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions parses '~7days' as an explicit time range
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions parses '~lastweek' as an explicit time range
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions parses '~lastmonth' as an explicit time range
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions parses '~april' as an explicit time range
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions parses '~april2025' as an explicit time range
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions parses '~(03/04/2025)' as an explicit time range
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions parses '~(03/04/2025 - 06/07/2025)' as an explicit time range
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions sends exact ISO boundaries instead of an ambiguous date token
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions sends the filter chips as resolved values, not raw tokens
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions keeps a keyboard-selected filter pinned when recent chats arrive
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions filters ~ suggestions by range syntax
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions detects the @ composer command
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions detects the find $pdf composer command
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions detects the review ~lastmonth composer command
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions detects the review ~(03/04/2025 - 06/07/2025) composer command
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions detects the search #project:atlas composer command
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions opens the command palette for /
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions opens the command palette for /n
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions opens the command palette for /new
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions opens the command palette for /clear-filters
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions opens the command palette for /pdf.tools
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions does not open the command palette for 03/04/2025
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions does not open the command palette for look at src/lib/chat-utils.ts
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions does not open the command palette for tell me /new
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions does not open the command palette for /new and then
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions filters commands by tag and description
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions gives every command an action id so picking one never inserts text
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions shows speaker suggestions from the @ composer trigger
+CASE: components/__tests__/global-chat-mentions.test.ts ::  global chat mentions handles @mention trigger with hyphens
+CASE: lib/__tests__/chat-utils-title-filter.test.ts ::  isInjectedTitleSourcePrompt should filter out injected metadata filters <conversation_history> sync prompts
+CASE: lib/__tests__/chat-utils-title-filter.test.ts ::  isInjectedTitleSourcePrompt should filter out injected metadata filters bare <role> tags with no content
+CASE: lib/__tests__/chat-utils-title-filter.test.ts ::  isInjectedTitleSourcePrompt should filter out injected metadata filters bare <role> + <system> tags with no content
+CASE: lib/__tests__/chat-utils-title-filter.test.ts ::  isInjectedTitleSourcePrompt should filter out injected metadata handles null and undefined
+CASE: lib/__tests__/chat-utils-title-filter.test.ts ::  isInjectedTitleSourcePrompt should NOT filter real user content allows normal user messages
+CASE: lib/__tests__/chat-utils-title-filter.test.ts ::  isInjectedTitleSourcePrompt should NOT filter real user content allows messages with <role> tags but WITH user content
+CASE: lib/__tests__/chat-utils-title-filter.test.ts ::  isInjectedTitleSourcePrompt should NOT filter real user content allows messages that contain role-like words
+CASE: lib/__tests__/chat-utils-title-filter.test.ts ::  isInjectedTitleSourcePrompt should NOT filter real user content allows messages with partial tags
+CASE: lib/__tests__/chat-utils-title-filter.test.ts ::  isInjectedTitleSourcePrompt edge cases handles malformed tags
+CASE: lib/__tests__/chat-utils-title-filter.test.ts ::  isInjectedTitleSourcePrompt edge cases handles whitespace variations
+CASE: lib/__tests__/chat-utils-title-filter.test.ts ::  isInjectedTitleSourcePrompt edge cases case sensitive - role tags are lowercase
+CASE: lib/__tests__/chat-utils-title-filter.test.ts ::  isInjectedTitle recognizes Screenpipe ACP context saved by older importers
+CASE: lib/__tests__/chat-utils-title-filter.test.ts ::  isInjectedTitle does not hide a real user title
+CASE: lib/__tests__/chat-utils.test.ts ::  chat utils conversation-history helpers detects injected conversation-history prompts
+CASE: lib/__tests__/chat-utils.test.ts ::  chat utils conversation-history helpers extracts the user-visible message from injected prompts
+CASE: lib/__tests__/chat-utils.test.ts ::  chat utils conversation-history helpers returns null for normal messages and empty text for malformed wrappers
+CASE: lib/__tests__/chat-utils.test.ts ::  chat utils connections-context helpers detects the connections-context wrapper Pi echoes back
+CASE: lib/__tests__/chat-utils.test.ts ::  chat utils connections-context helpers recovers the original user text from the wrapper
+CASE: lib/__tests__/chat-utils.test.ts ::  chat utils connections-context helpers peels connections-context then conversation-history from a doubly-wrapped echo
+
+COMMAND: /usr/bin/sandbox-exec -p '(version 1) (allow default) (deny network*) (deny file-read* file-write* (subpath "/Library/Keychains"))' /Users/pis/.nvm/versions/node/v24.19.0/bin/node /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/feature+chat-mentions/apps/screenpipe-app-tauri/node_modules/typescript/bin/tsc --noEmit --tsBuildInfoFile /var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/screenpipe-054-oosu06v4/tb.json
+
+TSC-EXIT: 0
+RESULT: 80 tests passed; 0 failed; 0 pending; typecheck 0 errors.
