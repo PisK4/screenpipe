@@ -43,7 +43,7 @@
 - 时区与本地日界：`startOfLocalDay`/`endOfLocalDay` 原文不动。
 - 大小写与别名匹配（`normalizeAppTag`、`APP_MAPPINGS`）：原文不动。
 - `/` 命令项携带 `commandId`，属动作而非文本插入：`COMPOSER_COMMAND_SUGGESTIONS` 与 `MentionSuggestion.commandId` 类型保持原样。
-- 已存在的未使用 import `listen`（父文件第 12 行）：保持原样，不因迁移顺带删除或新增 lint 处理。
+- 头段已有的 `listen` import（父文件第 12 行，第 259 行有实际使用）：保持原样，不因迁移顺带删除或新增 lint 处理。
 
 ## Requirements *(mandatory)*
 

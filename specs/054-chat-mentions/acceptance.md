@@ -53,4 +53,20 @@
 
 ## T002 记录
 
-待执行。
+T001 实际提交 SHA：`2500cbdaa02dcf5f28e08ad881a7dd940e7889b4`（提交信息 `test(054): 冻结chat-utils提及子系统80项合同与before`）。
+
+| 检查 | 命令 | 结果 |
+|---|---|---|
+| 机械写入 | 按 `evidence/manifest.json` 的 `expected_parent` / `expected_child` 原样写出，未手改解析、排序、文案或格式化 | 父文件 16055 字节、子文件 27701 字节 |
+| 全文核验 | `python3 -I -B specs/054-chat-mentions/scripts/checks.py verify` | exit 0：`VERIFIED: parent/child 与冻结全文一致；25 项导出面相等；固定文件无漂移；产品仅两路径` |
+| 归位后测试 | 同 runner `after specs/054-chat-mentions/evidence/after.log` | exit 0：80 passed / 0 failed / 0 pending；`tsc --noEmit` exit 0 |
+| 日志审计 | 同 runner `audit-log`（before 与 after 各一次） | 两次 exit 0：名单/顺序/唯一 RESULT/无失败标记 |
+| 空白与冲突 | `git diff --check` | exit 0，无输出 |
+
+- after 日志 SHA256 = `a80cceca7d507dd52f075b7ce5afc71af816ad84db4c4260811defa53367390a`
+- 父文件 SHA256 = `8f14945628d638403a4e9f7489cad589d2f4ec6cc3fd1432a5ca05a84f572978`（`git diff --stat`：32 insertions / 860 deletions）
+- 子文件 SHA256 = `d087d2eb9342997c0cbe0e8dd4a3d516b862efb9185b24557869efa8689bd255`
+- 父文件 import 区：删除 `msg`、`englishUiMessage`/`UiMessage`、`BUILTIN_COMPOSER_COMMANDS`/`ComposerCommandId` 两个 import 语句；`emit, listen`、`getCurrentWindow`、`commands`、`useChatStore` 与既有 `export type { ComposerCommandId }` 行保留原位。
+- 冻结后 runner、manifest、测试与固定文件均未改动（`verify` 的 runner SHA 与固定文件 hash 比对通过）。
+
+未验边界同 T001：App/native、E2E、真实聊天会话与模型调用、多平台、真实用户数据/凭据/PII、性能均 not-run。本片只完成 C041 提及子系统局部；`chat-utils.ts` 其余三组职责、C041 完整候选与 039 整轮仍未关闭。

@@ -16,7 +16,7 @@
 
 - [X] T001 [US1] 创建 `specs/054-chat-mentions/scripts/checks.py`：以四个唯一 marker 与按行位置切片实现可逆还原，生成父/子文件完整目标；提取并固定 25 项导出名单（9 type + 16 值）与 4 文件 80 项测试全名；固定 `lib/**` 源码、4 个测试、tsconfig/vitest/package.json/bun.lock/gt.config.json、components caller 与 049–053 材料。先 `self-check`，再 `baseline`（断言 branch/HEAD/blob、typecheck 0 错误、80 项通过），成功后一次 `freeze` 及正式 `before`/`audit-log`。T001 不得改两个产品路径或任何 caller。记录真实命令/状态/hash/限制到 `specs/054-chat-mentions/acceptance.md`，只在全部通过后勾本 Task 并立即独立本地 commit（FR-001..009、SC-001..005）。
 
-- [ ] T002 [US1] 只按冻结 manifest 的完整 expected 写 `apps/screenpipe-app-tauri/lib/chat-utils.ts` 与新 `apps/screenpipe-app-tauri/lib/chat/mentions.ts`：提及段 400–1256 原文归位，父文件删尾段、删 5 项专属 import、加逐名显式重导出（禁 `export *`），保留既有 `export type { ComposerCommandId }` 行与 `listen` 未用 import。以同一 runner 执行 `verify`、同名 80 项 `after`、`audit-log`，并跑一次 `tsc --noEmit` 与 `git diff --check`；固定文件/旧材料不变。记录 T001 真实 SHA 及本 Task 实际运行与未验边界到 `specs/054-chat-mentions/acceptance.md`，核 spec/plan/tasks 一致。全部成功后勾本 Task 并立即独立本地 commit；失败则保留日志和未完成标记，不靠更改冻结物通过（FR-001..009、SC-001..005）。
+- [X] T002 [US1] 只按冻结 manifest 的完整 expected 写 `apps/screenpipe-app-tauri/lib/chat-utils.ts` 与新 `apps/screenpipe-app-tauri/lib/chat/mentions.ts`：提及段 400–1256 原文归位，父文件删尾段、删 5 项专属 import、加逐名显式重导出（禁 `export *`），保留既有 `export type { ComposerCommandId }` 行与 `listen` import。以同一 runner 执行 `verify`、同名 80 项 `after`、`audit-log`，并跑一次 `tsc --noEmit` 与 `git diff --check`；固定文件/旧材料不变。记录 T001 真实 SHA 及本 Task 实际运行与未验边界到 `specs/054-chat-mentions/acceptance.md`，核 spec/plan/tasks 一致。全部成功后勾本 Task 并立即独立本地 commit；失败则保留日志和未完成标记，不靠更改冻结物通过（FR-001..009、SC-001..005）。
 
 ## Dependencies & Execution Order
 
