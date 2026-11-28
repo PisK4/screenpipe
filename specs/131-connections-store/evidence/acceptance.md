@@ -19,7 +19,7 @@
 | FR-004/FR-005/SC-003 | `python3 -I .../checks.py after specs/131-connections-store/evidence/after.log` | passed；connect21 + engine99 逐名/顺序/逐项通过，0 failed/0 ignored；两次 `VERIFIED: after`，日志无尾空白 | `evidence/after.log`；1385行，1057054字节，SHA-256 `7310f3ee22775ada4231ae21bf99edfd9d78a3c2f87f6fba0e7895ef53359105` |
 | FR-001/003 / SC-002 | quickstart 独立 Python 实际 `read_bytes()` 逆变换 | passed；不读 manifest/runner，恢复 1415行/49813字节，SHA-256 `74e6f07b3b2c1050f166e77e75700c599b0ae63dc337bbf05c83bb8889bec13e`；base 无 store.rs | 终端 stdout |
 | FR-001–006 / SC-001–004 | `python3 -I .../checks.py verify` | passed；产品与 manifest、fixed/protected、范围一致 | runner stdout |
-| FR-006/SC-004 | Git staging/commit 门槛 | pending；待核 WIP、精确路径、全量空白后提交 T002 | 本 commit |
+| FR-006/SC-004 | Git staging/commit 门槛 | passed；T002 精确暂存 5 路径、全量 `git diff --cached --check` 通过，以 `d31c48665` 独立提交；提交后仅剩后续集成工作树状态 | `d31c48665` |
 
 ## 产品身份
 

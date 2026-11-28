@@ -2,7 +2,7 @@
 
 **Feature Branch**: `feature/refactor-131-connections-store`
 **Created**: 2026-11-28
-**Status**: Draft
+**Status**: Implemented locally; pending Master-2 integration and independent ledger registration
 **Input**: 接续 SDD 039 的实际代码重构；仅集中连接存储与实例 key 规则，保持调用方、持久化、恢复与隐私合同。
 
 ## Baseline & Scope
