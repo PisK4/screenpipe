@@ -8887,7 +8887,7 @@
         "sqlite_architecture_invariants_test.rs:75-97 按文件路径断言 maintenance.rs/setup.rs 文本；边界必须避开它（repair 拒绝语留在 maintenance，RESTART 只在 setup 一次），否则测试会红。",
         "本批未建 spec/branch/worktree，implementation 仍 not-started；切分后可用性未证明。"
       ],
-      "next": "接手 Agent 从最新 Master-2 建独立 worktree，按 slice.scope 实施删除/保留组搬移并写 spec/验收；若需任何可见性放宽、公开面/caller 改动、剩余 helper 引用、架构不变量测试失败或非纯搬运 diff，退回 keep。B1..B12 不在本项修，云上传死面不删除。"
+      "next": "056删除/保留组已局部交付，不重做或重跑历史runner。后续从最新Master-2独立评估剩余raw SQL、云上传死面与健康维护职责；B1..B12不在结构片修复，云上传死面不擅删，顶层状态不提升。"
     },
     {
       "id": "C137",
@@ -8906,7 +8906,7 @@
         "drift": "modified",
         "reviewed_blob": "325d5dafdc2c3a4b2c43be72d32b25d6068b785a",
         "reviewed_against": "9deb4c810517129547d2f0c5670a464dceacb4b2",
-        "drift_note": "blob 按 README 口径保留比较时点 e720 值；055 集成后 meetings.rs 实际为 c7c675ea9751d8aa383cad98bd02790c6c34a642（转录段已迁出），故相对该时点标 modified。reviewed_blob/reviewed_against 仍为完整调查版本，可用 git rev-parse 9deb4c81:… 复算。"
+        "drift_note": "blob 按 README 口径保留比较时点 e720 值；055 集成后 meetings.rs 实际为 c7c675ea9751d8aa383cad98bd02790c6c34a642（转录段已迁出），故相对该时点标 modified。reviewed_blob/reviewed_against 仍为完整调查版本，可用 git rev-parse 9deb4c81:… 复算。 132于ec2adfab3基线独立完成结束上下文三个方法原文归位，以7bc176228 no-ff集成；当前父876行/blob 8294e10554041ecb78c0aeae51c63d68e806aa19，新meeting_context.rs 196行。历史比较及完整调查身份字段不回写，详见132集成记录。"
       },
       "investigation": {
         "status": "reviewed",
@@ -8997,9 +8997,68 @@
       "risks": [
         "真实 SQLite、FK 级联、live/background 并发写入、speaker identity 与 audio controller 未验证；89 项直接测试为静态计数，acceptance 仍 not-run。",
         "切分可能漏 import 或改变遗留 note 顺序；切片要求纯搬移，公开面与 caller 零变化。",
-        "本批未建 spec/branch/worktree，implementation 仍 not-started；切分后可用性未证明。"
+        "055与132已各自局部验收/集成，不能累加为C137完整验收；历史调查中的直接测试数为静态计数，完整候选仍not-run/not-integrated，剩余生命周期/日历身份待独立复核。"
       ],
-      "next": "接手 Agent 从最新 Master-2 建独立 worktree，按 slice.scope 实施转录桥搬移并写 spec/验收；若需任何可见性放宽、公开面/caller 改动、剩余 helper 引用或非纯搬运 diff，退回 keep。"
+      "next": "055转录桥与132结束上下文均已局部交付，不重做或重跑历史runner。后续从最新Master-2独立复核剩余876行会议行生命周期/日历身份的caller、helper、测试与结构收益；大而内聚可keep，不为行数拆分，不因两个局部提升C137顶层验收/集成状态。",
+      "additional_slices": [
+        {
+          "spec": "specs/132-meeting-end-context",
+          "branch": "feature/refactor-132-meeting-end-context",
+          "worktree": ".claude/worktrees/feature+meeting-end-context（集成后已非force移除，分支保留）",
+          "dependencies": [
+            "055-db-meeting-transcripts：转录段/live桥已交付；本片独立核定结束上下文，不改旧计划/证据或meeting_transcripts.rs"
+          ],
+          "baseline": "ec2adfab3663ceb4d9425590ff19b791bb591167",
+          "design_commit": "2a74c41049e7360c47218879a955797bcd7055ea",
+          "feature_head": "318eb764e72563468fb2a3f9fa6dfc9736fb34b1",
+          "product_blobs": {
+            "crates/screenpipe-db/src/db/meetings.rs": "8294e10554041ecb78c0aeae51c63d68e806aa19",
+            "crates/screenpipe-db/src/db/meeting_context.rs": "7eb17aa6664b901abf5715acea484b802e344196",
+            "crates/screenpipe-db/src/db/mod.rs": "5efa348328d883ab191263ab7bc6c3b4f9e2e6ed"
+          },
+          "scope": "原meetings.rs:265–453连续189行/7087字节的三个pub async结束上下文方法原文归入私有db/meeting_context.rs；父1065→876行、子196行、mod只增一行。旧DatabaseManager路径、七处engine组合入口caller、全部旧tests/schema和生命周期/日历身份保持，零可见性扩大；结束先提交、笔记另事务等行为不变。",
+          "implementation": "implemented",
+          "acceptance": {
+            "status": "passed",
+            "scope": "仅132结束上下文局部：rehearsal/before/after同129全名逐项同序成功（DB14+engine115），0 failed/0 ignored；所有本片Cargo/binary均Seatbelt内offline/locked；新直接追加合成用例迁前后不变。verify、1573 fixed/1829 protected与独立实际bytes完整恢复两个Git基线通过；不是C137整体验收。",
+            "evidence": [
+              "specs/132-meeting-end-context/spec.md",
+              "specs/132-meeting-end-context/plan.md",
+              "specs/132-meeting-end-context/tasks.md",
+              "specs/132-meeting-end-context/acceptance.md",
+              "specs/132-meeting-end-context/scripts/checks.py",
+              "specs/132-meeting-end-context/evidence/analysis.md",
+              "specs/132-meeting-end-context/evidence/manifest.json",
+              "specs/132-meeting-end-context/evidence/rehearsal.log",
+              "specs/132-meeting-end-context/evidence/before.log",
+              "specs/132-meeting-end-context/evidence/after.log",
+              "docs/refactoring/132-integration-2026-11-28.md"
+            ],
+            "runner_sha256": "8e64dfc79077853d83f0e3842cfb2e0d6671183d6a131a51dfa4dffb2162ec5f",
+            "manifest_sha256": "a8062cf4f08863354a499732c23751d86fef3b78606d1a65f7dd620782734e74",
+            "rehearsal_sha256": "555c008ef102041f354ae6c4038f038b9401b133ccddaae55d5c200b4dcb3a3f",
+            "before_sha256": "542eb53202a13e8b336c56e53a2b831e2b05a546fb5a610072837b71ba510a64",
+            "after_sha256": "fbbdc672999253b6d65c500e92cd8ffd171937da951a4ec5ba5dbf300480623f",
+            "new_test_sha256": "ba9422f86e7ec2b892196135eb848353041077cd098f6a4396317c59f9f917bc",
+            "fixed_files": 1573,
+            "protected_files": 1829,
+            "historical_attempts": "多次工具JSON解析拒绝写入，核状态后分段完成；辅助推演前缀误取在写产品前已纠正。首次精确add因*.py忽略部分成功，核index后仅runner强制纳入；根tasks误指Edit失败未改文件。均不是运行通过或产品测试失败；不改冻结日志/manifest/runner和历史提交。",
+            "not_run": "完整SQL故障/长度/并发矩阵、真实用户库/活动/录制/会议/服务/Provider/凭据/Keychain、App/native、其他平台、性能/压力/物理低盘/断电均not-run；043/C125保持blocked、不重试。"
+          },
+          "task_commits": [
+            "2a74c41049e7360c47218879a955797bcd7055ea",
+            "318eb764e72563468fb2a3f9fa6dfc9736fb34b1"
+          ],
+          "integration": {
+            "status": "integrated",
+            "commit": "7bc176228ad0a102df0202b22ded259ee39dabcd",
+            "source_head": "318eb764e72563468fb2a3f9fa6dfc9736fb34b1",
+            "tree": "51affff6aa6846cb4bdaf011ec0adbd5b6d372f9",
+            "changed_paths": 16,
+            "evidence": "docs/refactoring/132-integration-2026-11-28.md"
+          }
+        }
+      ]
     },
     {
       "id": "C138",
@@ -15553,7 +15612,7 @@
         "验收 cargo test -p screenpipe-engine vision_manager 可能受平台采集/DB 前置影响；若不可用记 blocked，不得写成通过。",
         "本批未建 spec/branch/worktree；切片由接手 Agent 从最新 Master-2 建独立 worktree 实施，公开接口零变化。"
       ],
-      "next": "接手 Agent 从最新 Master-2 建独立 worktree，按 slice.scope 实施 watchdog 纯策略模块搬迁并写 spec/验收；若需改公开可见性、出现非纯搬运 diff 或测试筛选无法稳定命中，退回 keep。"
+      "next": "057 clock-free watchdog纯策略已局部交付，不重做或重跑历史runner；剩余I/O编排须独立复核，不按行数拆分。043/C125必需native保持blocked、不重试，不以局部通过提升完整候选状态。"
     },
     {
       "id": "C192",
