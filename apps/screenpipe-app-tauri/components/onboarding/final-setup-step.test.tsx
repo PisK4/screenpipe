@@ -6,14 +6,12 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import FinalSetupStep from "./final-setup-step";
 import { writeBrowserLogNow } from "@/lib/logging/browser-log";
-import { ComposioRequestError } from "@/lib/composio";
-const mocks = vi.hoisted(() => ({ fetch: vi.fn(), spawn: vi.fn(), receipt: vi.fn(), gmailStatus: vi.fn(), authorize: vi.fn(), register: vi.fn(), open: vi.fn(), calendarStatus: vi.fn(), calendarConnect: vi.fn(), agents: [{ id: "local", model: "local-test", provider: "native-ollama", defaultAgent: true }] }));
+const mocks = vi.hoisted(() => ({ fetch: vi.fn(), spawn: vi.fn(), receipt: vi.fn(), open: vi.fn(), calendarStatus: vi.fn(), calendarConnect: vi.fn(), agents: [{ id: "local", model: "local-test", provider: "native-ollama", defaultAgent: true }] }));
 vi.mock("@/lib/api", () => ({ localFetch: mocks.fetch }));
 vi.mock("@/lib/hooks/use-settings", () => ({ useSettings: () => ({ settings: { aiAgents: mocks.agents } }) }));
 vi.mock("@/lib/utils/tauri", () => ({ commands: { spawnScreenpipe: mocks.spawn, oauthStatus: mocks.calendarStatus, oauthConnect: mocks.calendarConnect } }));
 vi.mock("@/lib/pipe-install-receipt", () => ({ publishPipeInstalledReceipt: mocks.receipt }));
 vi.mock("@/lib/logging/browser-log", () => ({ writeBrowserLogNow: vi.fn() }));
-vi.mock("@/lib/composio", async () => ({ ...await vi.importActual("@/lib/composio"), fetchComposioStatus: mocks.gmailStatus, authorizeComposioToolkit: mocks.authorize, registerComposioMcpServer: mocks.register }));
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: mocks.open }));
 vi.mock("@/lib/connections-events", () => ({ notifyConnectionsUpdated: vi.fn() }));
 vi.mock("@/lib/connections/foreground-oauth", () => ({ foregroundAfterOAuth: vi.fn() }));
@@ -21,16 +19,14 @@ let tasks: Map<string, { enabled: boolean }>;
 let normalFetch: (path: string, init?: RequestInit) => Promise<Response>;
 beforeEach(() => {
   vi.resetAllMocks(); tasks = new Map();
-  mocks.gmailStatus.mockResolvedValue({ gmail: { connected: false } });
   mocks.calendarStatus.mockResolvedValue({ status: "ok", data: { connected: false } });
   mocks.calendarConnect.mockResolvedValue({ status: "ok", data: { connected: true } });
-  mocks.authorize.mockResolvedValue("https://example.com/oauth");
-  mocks.register.mockResolvedValue(undefined);
   mocks.open.mockResolvedValue(undefined);
   mocks.agents = [{ id: "local", model: "local-test", provider: "native-ollama", defaultAgent: true }];
   mocks.spawn.mockResolvedValue({ status: "ok" });
   normalFetch = async (path, init) => {
     if (path === "/health") return Response.json({ status: "ok" });
+    if (path === "/mcp-servers") return Response.json({ data: [] });
     const body = init?.body ? JSON.parse(String(init.body)) : undefined;
     if (path === "/pipes/store/install" || path.includes("/bundled/")) {
       const slug = body.slug ?? path.split("/")[3]; tasks.set(slug, { enabled: false }); return Response.json({ name: slug });
@@ -51,11 +47,12 @@ describe("default onboarding setup", () => {
     render(<FinalSetupStep handleNextSlide={vi.fn()} />);
     expect(screen.getByText("Remember my work")).toBeVisible();
     expect(screen.getByText("Recognize meeting speakers")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Connect Gmail" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Set up Gmail" })).toBeVisible();
+    expect(screen.getByText("Daily recap is skipped here. Authorize Gmail in Composio, then add or enable it in Scheduled tasks. Existing tasks are unchanged.")).toBeVisible();
     expect(screen.getByRole("button", { name: "Connect Calendar" })).toBeVisible();
     expect(screen.getAllByRole("switch")).toHaveLength(4);
     screen.getAllByRole("switch").forEach(control => expect(control).toBeChecked());
-    expect(mocks.authorize).not.toHaveBeenCalled(); expect(mocks.calendarConnect).not.toHaveBeenCalled(); expect(mocks.fetch).not.toHaveBeenCalled();
+    expect(mocks.calendarConnect).not.toHaveBeenCalled(); expect(mocks.fetch).not.toHaveBeenCalled();
   });
   it("installs, pins the disclosed model, enables and verifies defaults before advancing", async () => {
     const next = vi.fn(); render(<FinalSetupStep handleNextSlide={next} />); start();
@@ -130,11 +127,26 @@ describe("default onboarding setup", () => {
     expect(configs).toHaveLength(3);
     for (const [, init] of configs) expect(JSON.parse(init.body).ai_agent).toEqual([expected]);
   });
-  it("discloses cloud processing before consent", () => {
+  it("requires a usable model instead of a retired hosted agent", () => {
     mocks.agents = [{ id: "cloud", model: "auto", provider: "screenpipe-cloud", defaultAgent: true }];
     render(<FinalSetupStep handleNextSlide={vi.fn()} />);
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
-    expect(screen.getByText(/Work context goes to screenpipe-cloud \(auto\)/)).toBeVisible(); expect(writes()).toEqual([]);
+    expect(screen.getByText(/No compatible AI model available/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Start Screenpipe" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Finish setup later" })).toBeEnabled();
+    expect(writes()).toEqual([]);
+  });
+  it("prefers a usable self-provided agent over a migrated hosted default", async () => {
+    mocks.agents = [
+      { id: "pipes", model: "auto", provider: "screenpipe-cloud", defaultAgent: true },
+      { id: "own", model: "customer-pro", provider: "custom", defaultAgent: false },
+    ];
+    const next = vi.fn(); render(<FinalSetupStep handleNextSlide={next} />);
+    expect(screen.getByText(/Work context goes to custom \(customer-pro\)/)).toBeVisible();
+    start(); await waitFor(() => expect(next).toHaveBeenCalledTimes(1));
+    const configs = writes().filter(([path]) => path.endsWith("/config"));
+    expect(configs).toHaveLength(3);
+    for (const [, init] of configs) expect(JSON.parse(init.body).ai_agent).toEqual(["own"]);
   });
   it("bounds an unavailable engine and leaves a way to finish later", async () => {
     vi.useFakeTimers(); mocks.fetch.mockRejectedValue(new Error("offline"));
@@ -174,32 +186,37 @@ describe("default onboarding setup", () => {
     expect(writes()).toHaveLength(4);
     expect(writes().every(([path, init]) => path.endsWith("/enable") && JSON.parse(init.body).enabled === false)).toBe(true);
   });
-  it("connects Gmail only on click and then includes the selected daily recap", async () => {
-    const next = vi.fn(); render(<FinalSetupStep userToken="synthetic-token" handleNextSlide={next} />);
-    await waitFor(() => expect(mocks.gmailStatus).toHaveBeenCalledTimes(1));
-    mocks.gmailStatus.mockResolvedValue({ gmail: { connected: true } });
-    fireEvent.click(screen.getByRole("button", { name: "Connect Gmail" }));
-    await screen.findByRole("button", { name: "Gmail connected" });
-    expect(mocks.authorize).toHaveBeenCalledTimes(1); expect(mocks.open).toHaveBeenCalledTimes(1);
-    expect(writes()).toEqual([]); start();
-    await waitFor(() => expect(next).toHaveBeenCalled());
-    expect(tasks.get("daily-email-summary")?.enabled).toBe(true);
+  it("opens Gmail setup in place and never enables the recap without local verification", async () => {
+    const next = vi.fn(); render(<FinalSetupStep handleNextSlide={next} />);
+    fireEvent.click(screen.getByRole("button", { name: "Set up Gmail" }));
+    expect(await screen.findByLabelText("Composio consumer key")).toBeVisible();
+    expect(screen.getByText(/No Screenpipe account is required/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Hide Gmail setup" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Gmail connected/ })).toBeNull();
+    expect(writes()).toEqual([]);
+    start(); await waitFor(() => expect(next).toHaveBeenCalledTimes(1));
+    expect(tasks.has("daily-email-summary")).toBe(false);
     expect(mocks.calendarConnect).not.toHaveBeenCalled();
   });
-  it("keeps recap off when opted out even with Gmail already connected", async () => {
-    mocks.gmailStatus.mockResolvedValue({ gmail: { connected: true } });
-    const next = vi.fn(); render(<FinalSetupStep userToken="synthetic-token" handleNextSlide={next} />);
-    await screen.findByRole("button", { name: "Gmail connected" });
+  it("keeps recap off when opted out and does not open Gmail setup", async () => {
+    const next = vi.fn(); render(<FinalSetupStep handleNextSlide={next} />);
     fireEvent.click(screen.getByRole("switch", { name: /Email my daily recap/ })); start();
     await waitFor(() => expect(next).toHaveBeenCalled()); expect(tasks.has("daily-email-summary")).toBe(false);
-    expect(mocks.authorize).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText("Composio consumer key")).toBeNull();
+  });
+  it("shows the local Composio setup entry instead of an account login", async () => {
+    render(<FinalSetupStep handleNextSlide={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Set up Gmail" }));
+    expect(await screen.findByText(/Use your own Composio connection for Gmail/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Manage apps in Composio" })).toBeVisible();
+    expect(screen.queryByText(/Log in to your screenpipe account/i)).toBeNull();
   });
   it("connects Calendar explicitly, without enabling tasks or Gmail", async () => {
     render(<FinalSetupStep handleNextSlide={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Connect Calendar" }));
     await screen.findByRole("button", { name: "Calendar connected" });
     expect(mocks.calendarConnect).toHaveBeenCalledWith("google-calendar", null, null);
-    expect(mocks.authorize).not.toHaveBeenCalled(); expect(writes()).toEqual([]);
+    expect(screen.queryByLabelText("Composio consumer key")).toBeNull(); expect(writes()).toEqual([]);
   });
   it("shows connection failure and allows retry without blocking Start", async () => {
     mocks.calendarConnect.mockResolvedValueOnce({ status: "error", error: "unavailable" });
@@ -219,13 +236,28 @@ describe("default onboarding setup", () => {
     fireEvent.click(screen.getByRole("button", { name: "Connect Calendar" }));
     await screen.findByRole("button", { name: "Calendar connected" });
   });
-  it("distinguishes Gmail authorization and status failures from unfinished consent", async () => {
-    mocks.authorize.mockRejectedValueOnce(new ComposioRequestError("http_error", 401));
-    render(<FinalSetupStep userToken="synthetic-token" handleNextSlide={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Connect Gmail" }));
-    await screen.findByRole("alert");
-    mocks.gmailStatus.mockRejectedValueOnce(new ComposioRequestError("network"));
-    fireEvent.click(screen.getByRole("button", { name: "Connect Gmail" }));
+  it("does not write connections when unmounted with Gmail setup open", async () => {
+    const view = render(<FinalSetupStep handleNextSlide={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Set up Gmail" }));
+    await screen.findByLabelText("Composio consumer key");
+    view.unmount();
+    expect(writes()).toEqual([]);
+  });
+
+  it("waits for the local connection status before starting and keeps recap off", async () => {
+    let release!: (value: unknown) => void;
+    mocks.calendarStatus.mockImplementation(() => new Promise(resolve => { release = resolve; }));
+    const next = vi.fn(); render(<FinalSetupStep userToken="synthetic-token" handleNextSlide={next} />);
+    expect(screen.getByRole("button", { name: "Start Screenpipe" })).toBeDisabled();
+    await act(async () => release({ status: "ok", data: { connected: false } }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Start Screenpipe" })).toBeEnabled());
+    start(); await waitFor(() => expect(next).toHaveBeenCalled()); expect(tasks.has("daily-email-summary")).toBe(false);
+  });
+  it("unblocks setup when the local connection status read fails", async () => {
+    mocks.calendarStatus.mockRejectedValue(new Error("unavailable"));
+    const next = vi.fn(); render(<FinalSetupStep userToken="synthetic-token" handleNextSlide={next} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Start Screenpipe" })).toBeEnabled());
+    start(); await waitFor(() => expect(next).toHaveBeenCalled());
   });
   it("classifies the bounded Calendar wait as a timeout and restores retry controls", async () => {
     vi.useFakeTimers(); mocks.calendarConnect.mockImplementation(() => new Promise(() => {}));
@@ -234,34 +266,6 @@ describe("default onboarding setup", () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(120_000); });
     expect(screen.getByRole("button", { name: "Connect Calendar" })).toBeEnabled();
   });
-  it("does not register Gmail or update connections after unmount", async () => {
-    let release!: (value: string) => void;
-    mocks.authorize.mockImplementation(() => new Promise(resolve => { release = resolve; }));
-    const view = render(<FinalSetupStep userToken="synthetic-token" handleNextSlide={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Connect Gmail" })); view.unmount();
-    await act(async () => release("https://example.com/oauth"));
-    expect(mocks.open).not.toHaveBeenCalled(); expect(mocks.register).not.toHaveBeenCalled();
-  });
-
-  it("waits for known Gmail status before applying a selected recap", async () => {
-    let release!: (value: unknown) => void;
-    mocks.gmailStatus.mockImplementation(() => new Promise(resolve => { release = resolve; }));
-    const next = vi.fn(); render(<FinalSetupStep userToken="synthetic-token" handleNextSlide={next} />);
-    expect(screen.getByRole("button", { name: "Start Screenpipe" })).toBeDisabled();
-    // Calendar authorization must not discard the pending Gmail status read.
-    fireEvent.click(screen.getByRole("button", { name: "Connect Calendar" }));
-    await screen.findByRole("button", { name: "Calendar connected" });
-    await act(async () => release({ gmail: { connected: true } })); start();
-    await waitFor(() => expect(next).toHaveBeenCalled()); expect(tasks.get("daily-email-summary")?.enabled).toBe(true);
-  });
-  it("unblocks setup after Gmail authorization fails during the initial status read", async () => {
-    mocks.gmailStatus.mockImplementation(() => new Promise(() => {}));
-    mocks.authorize.mockRejectedValue(new Error("cancelled"));
-    render(<FinalSetupStep userToken="synthetic-token" handleNextSlide={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Connect Gmail" }));
-    await screen.findByRole("alert"); expect(screen.getByRole("button", { name: "Start Screenpipe" })).toBeEnabled();
-  });
-
   it("tolerates unavailable Calendar status and malformed completion without crashing", async () => {
     mocks.calendarStatus.mockResolvedValue({ status: "ok", data: null });
     mocks.calendarConnect.mockResolvedValue({ status: "ok", data: null });

@@ -42,7 +42,6 @@ import { Command } from "@tauri-apps/plugin-shell";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { message, open as openDialog } from "@tauri-apps/plugin-dialog";
 import { localFetch } from "@/lib/api";
-import { screenpipeWebUrl } from "@/lib/web-url";
 import { exists, writeFile, readTextFile, mkdir } from "@tauri-apps/plugin-fs";
 import { tauriFetchWithDeadline } from "@/lib/http/tauri-fetch";
 import { platform } from "@tauri-apps/plugin-os";
@@ -3868,30 +3867,10 @@ export function ConnectionsSection({
   const [mcpProviderConnected, setMcpProviderConnected] = useState<Record<string, boolean>>({});
   const [excalidrawConnected, setExcalidrawConnected] = useState(false);
   const [importedSkillsCount, setImportedSkillsCount] = useState(0);
-  // Composio-backed connections (managed auth through screenpipe.com; see
-  // composio-card.tsx): gmail, zoom, google drive/docs/sheets.
-  const { settings: composioSettings } = useSettings();
+  // consumer MCP 不提供已验证的逐应用授权状态；由卡片和通用 MCP 管理实际配置。
   const [composioConnected, setComposioConnected] = useState<ComposioStatusMap>(
-    () =>
-      Object.fromEntries(COMPOSIO_TOOLKITS.map((t) => [t, false])) as ComposioStatusMap
+    () => Object.fromEntries(COMPOSIO_TOOLKITS.map(t => [t, false])) as ComposioStatusMap
   );
-  const composioToken = composioSettings.user?.token;
-  useEffect(() => {
-    if (!composioToken) return;
-    fetch(screenpipeWebUrl("/api/composio/status", "https://screenpipe.com"), {
-      headers: { Authorization: `Bearer ${composioToken}` },
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((s) => {
-        if (!s) return;
-        setComposioConnected(
-          Object.fromEntries(
-            COMPOSIO_TOOLKITS.map((t) => [t, !!s[t]?.connected])
-          ) as ComposioStatusMap
-        );
-      })
-      .catch(() => {});
-  }, [composioToken]);
 
   const loadSkillsCount = useCallback(() => {
     commands

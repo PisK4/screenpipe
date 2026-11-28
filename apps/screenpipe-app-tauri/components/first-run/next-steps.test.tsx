@@ -11,30 +11,24 @@ import { FirstRunNextSteps } from "./next-steps";
 
 const mocks = vi.hoisted(() => ({
   localFetch: vi.fn(),
-  fetchComposioStatus: vi.fn(),
-  authorizeComposioToolkit: vi.fn(),
-  registerComposioMcpServer: vi.fn(),
+  fetchComposioServer: vi.fn(),
   oauthStatus: vi.fn(),
   oauthConnect: vi.fn(),
-  openUrl: vi.fn(),
-  foregroundAfterOAuth: vi.fn(),
-  notifyConnectionsUpdated: vi.fn(),
 }));
 
 vi.mock("@/lib/api", () => ({ localFetch: mocks.localFetch }));
 vi.mock("@/lib/composio", () => ({
-  fetchComposioStatus: mocks.fetchComposioStatus,
-  authorizeComposioToolkit: mocks.authorizeComposioToolkit,
-  registerComposioMcpServer: mocks.registerComposioMcpServer,
+  fetchComposioServer: mocks.fetchComposioServer,
 }));
 vi.mock("@/lib/connections-events", () => ({
   CONNECTIONS_UPDATED_EVENT: "connections-updated",
-  notifyConnectionsUpdated: mocks.notifyConnectionsUpdated,
+  notifyConnectionsUpdated: vi.fn(),
 }));
-vi.mock("@/lib/connections/foreground-oauth", () => ({
-  foregroundAfterOAuth: mocks.foregroundAfterOAuth,
+vi.mock("@/components/settings/composio-card", () => ({
+  ComposioCard: ({ toolkit }: { toolkit: string }) => (
+    <div>composio card for {toolkit}</div>
+  ),
 }));
-vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: mocks.openUrl }));
 vi.mock("@/lib/utils/tauri", () => ({
   commands: {
     oauthStatus: mocks.oauthStatus,
@@ -50,9 +44,14 @@ function response(body: unknown, ok = true): Response {
 }
 
 let pipeStates: Record<string, boolean>;
-let gmailConnected: boolean;
+let composioConfigured: boolean;
 let calendarConnected: boolean;
 let installFailure: string | null;
+// 真实后端 install_pipe_from_store 会原样保留 source config.enabled；
+// 用 enabled:true 的源模拟"装上就会启动"，确保测试能抓到竞态。
+const storeSourceEnabled: Record<string, boolean> = {
+  "daily-email-summary": true,
+};
 
 function installLocalApiMock() {
   mocks.localFetch.mockImplementation(
@@ -60,7 +59,7 @@ function installLocalApiMock() {
       if (url === "/pipes/store/install" && init?.method === "POST") {
         if (installFailure) return response({ error: installFailure }, false);
         const slug = JSON.parse(String(init.body)).slug as string;
-        pipeStates[slug] = false;
+        pipeStates[slug] = storeSourceEnabled[slug] ?? false;
         return response({ name: slug, connections: [] });
       }
       if (
@@ -91,26 +90,42 @@ function setPipeStates(states: Record<string, boolean>) {
   installLocalApiMock();
 }
 
+function dailyEmailWrites() {
+  return mocks.localFetch.mock.calls.filter(([url, init]) => {
+    const method = (init as RequestInit | undefined)?.method;
+    if (!method) return false;
+    if (String(url).includes("daily-email-summary")) return true;
+    if (url === "/pipes/store/install") {
+      try {
+        return JSON.parse(String((init as RequestInit).body)).slug ===
+          "daily-email-summary";
+      } catch {
+        return false;
+      }
+    }
+    return false;
+  });
+}
+
+function storeInstalls() {
+  return mocks.localFetch.mock.calls.filter(
+    ([url]) =>
+      url === "/pipes/store/install" ||
+      String(url).startsWith("/pipes/bundled/"),
+  );
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
-  gmailConnected = false;
+  composioConfigured = false;
   calendarConnected = false;
   installFailure = null;
   setPipeStates({});
-  mocks.fetchComposioStatus.mockImplementation(async () => ({
-    gmail: {
-      connected: gmailConnected,
-      status: gmailConnected ? "ACTIVE" : null,
-    },
-  }));
-  mocks.authorizeComposioToolkit.mockResolvedValue(
-    "https://auth.example.test/gmail",
+  mocks.fetchComposioServer.mockImplementation(async () =>
+    composioConfigured
+      ? { id: "own-composio", url: "https://connect.composio.dev/mcp", enabled: true }
+      : null,
   );
-  mocks.openUrl.mockImplementation(async () => {
-    gmailConnected = true;
-  });
-  mocks.registerComposioMcpServer.mockResolvedValue(undefined);
-  mocks.foregroundAfterOAuth.mockResolvedValue(undefined);
   mocks.oauthStatus.mockImplementation(async () => ({
     status: "ok",
     data: { connected: calendarConnected },
@@ -123,7 +138,7 @@ beforeEach(() => {
 
 describe("first-run next steps", () => {
   it("shows one simple action, the real Google icons, and a clear review boundary", async () => {
-    render(<FirstRunNextSteps userToken="user-token" />);
+    render(<FirstRunNextSteps />);
 
     const action = await screen.findByTestId("first-run-next-step-setup-all");
     await waitFor(() => expect(action).toHaveTextContent("Set up all"));
@@ -143,92 +158,89 @@ describe("first-run next steps", () => {
     expect(screen.queryByText(/shadow mode/i)).not.toBeInTheDocument();
   });
 
-  it("installs the full bundle and walks through Gmail then Calendar from one app click", async () => {
-    render(<FirstRunNextSteps userToken="user-token" />);
+  it("sets up local tasks and Calendar without a Screenpipe account or Gmail approval", async () => {
+    render(<FirstRunNextSteps />);
 
     const action = await screen.findByTestId("first-run-next-step-setup-all");
     await waitFor(() => expect(action).toHaveTextContent("Set up all"));
     fireEvent.click(action);
 
-    expect(
-      await screen.findByTestId("first-run-next-steps-complete"),
-    ).toHaveTextContent("All set");
-    expect(mocks.localFetch).toHaveBeenCalledWith(
-      "/pipes/store/install",
-      expect.objectContaining({
-        method: "POST",
-        body: JSON.stringify({ slug: "daily-email-summary" }),
-      }),
-    );
-    expect(mocks.localFetch).toHaveBeenCalledWith(
-      "/pipes/store/install",
-      expect.objectContaining({
-        method: "POST",
-        body: JSON.stringify({ slug: "digital-clone" }),
-      }),
-    );
-    expect(mocks.localFetch).toHaveBeenCalledWith(
-      "/pipes/bundled/speaker-reconciliation/install",
-      { method: "POST" },
-    );
-    for (const slug of [
-      "daily-email-summary",
-      "digital-clone",
-      "speaker-reconciliation",
-    ]) {
-      expect(mocks.localFetch).toHaveBeenCalledWith(
-        `/pipes/${slug}/enable`,
-        expect.objectContaining({ method: "POST" }),
-      );
-    }
-    expect(mocks.authorizeComposioToolkit).toHaveBeenCalledWith(
-      "user-token",
-      "gmail",
-    );
-    expect(mocks.openUrl).toHaveBeenCalledWith(
-      "https://auth.example.test/gmail",
-    );
-    expect(mocks.registerComposioMcpServer).toHaveBeenCalledWith("user-token");
+    await waitFor(() => expect(mocks.oauthConnect).toHaveBeenCalledTimes(1));
     expect(mocks.oauthConnect).toHaveBeenCalledWith(
       "google-calendar",
       null,
       null,
     );
-    expect(
-      mocks.authorizeComposioToolkit.mock.invocationCallOrder[0],
-    ).toBeLessThan(mocks.oauthConnect.mock.invocationCallOrder[0]);
+    for (const slug of ["digital-clone", "speaker-reconciliation"]) {
+      expect(mocks.localFetch).toHaveBeenCalledWith(
+        `/pipes/${slug}/enable`,
+        expect.objectContaining({ method: "POST" }),
+      );
+    }
+    // Gmail 未知/未配置时既不装邮件任务，也不打开任何授权窗口。
+    expect(dailyEmailWrites()).toHaveLength(0);
+    expect(screen.queryByText(/composio card/i)).not.toBeInTheDocument();
   });
 
-  it("does not reinstall tasks or reopen approvals that are already connected", async () => {
-    gmailConnected = true;
-    calendarConnected = true;
-    setPipeStates({
-      "daily-email-summary": false,
-      "digital-clone": false,
-      "speaker-reconciliation": false,
+  it("offers the real Composio card for Gmail without claiming it is authorized", async () => {
+    render(<FirstRunNextSteps />);
+
+    const toggle = await screen.findByRole("button", {
+      name: "Set up Gmail in Composio",
     });
-    render(<FirstRunNextSteps userToken="user-token" />);
+    fireEvent.click(toggle);
+
+    expect(await screen.findByText("composio card for gmail")).toBeInTheDocument();
+    expect(screen.queryByText(/gmail connected/i)).not.toBeInTheDocument();
+  });
+
+  it("never installs or enables the daily recap while Gmail is unverified, even with Composio configured", async () => {
+    composioConfigured = true;
+    render(<FirstRunNextSteps />);
+
+    const action = await screen.findByTestId("first-run-next-step-setup-all");
+    await waitFor(() => expect(action).toHaveTextContent("Set up all"));
+    fireEvent.click(action);
+
+    await waitFor(() => expect(mocks.oauthConnect).toHaveBeenCalledTimes(1));
+    // store install 会保留 source config.enabled，装完再关会竞态；未验证 Gmail
+    // 时一律不安装、不启用邮件任务，留给用户在 Scheduled tasks 手动配置。
+    expect(dailyEmailWrites()).toHaveLength(0);
+    expect(pipeStates["daily-email-summary"]).toBeUndefined();
+  });
+
+  it("retries unknown status instead of installing or guessing", async () => {
+    mocks.fetchComposioServer.mockRejectedValue(new Error("offline"));
+    render(<FirstRunNextSteps />);
+
+    const action = await screen.findByTestId("first-run-next-step-setup-all");
+    await waitFor(() => expect(action).toHaveTextContent("Check again"));
+    fireEvent.click(action);
+
+    await waitFor(() =>
+      expect(mocks.fetchComposioServer.mock.calls.length).toBeGreaterThan(1),
+    );
+    expect(storeInstalls()).toHaveLength(0);
+    expect(mocks.oauthConnect).not.toHaveBeenCalled();
+  });
+
+  it("reports an install failure without opening Calendar approval", async () => {
+    installFailure = "engine busy";
+    render(<FirstRunNextSteps />);
 
     const action = await screen.findByTestId("first-run-next-step-setup-all");
     await waitFor(() => expect(action).toHaveTextContent("Set up all"));
     fireEvent.click(action);
 
     expect(
-      await screen.findByTestId("first-run-next-steps-complete"),
+      await screen.findByText("Screenpipe couldn't finish setup. try again."),
     ).toBeInTheDocument();
-    expect(
-      mocks.localFetch.mock.calls.filter(
-        ([url]) =>
-          url === "/pipes/store/install" ||
-          String(url).startsWith("/pipes/bundled/"),
-      ),
-    ).toHaveLength(0);
-    expect(mocks.authorizeComposioToolkit).not.toHaveBeenCalled();
+    await waitFor(() => expect(action).toHaveTextContent("Keep going"));
     expect(mocks.oauthConnect).not.toHaveBeenCalled();
   });
 
   it("locks the bundle so repeated clicks cannot install twice", async () => {
-    gmailConnected = true;
+    composioConfigured = true;
     calendarConnected = true;
     let finishFirstInstall: (() => void) | null = null;
     let delayed = false;
@@ -267,7 +279,7 @@ describe("first-run next steps", () => {
           : response({ error: "not found" });
       },
     );
-    render(<FirstRunNextSteps userToken="user-token" />);
+    render(<FirstRunNextSteps />);
 
     const action = await screen.findByTestId("first-run-next-step-setup-all");
     await waitFor(() => expect(action).toHaveTextContent("Set up all"));
@@ -275,7 +287,7 @@ describe("first-run next steps", () => {
     fireEvent.click(action);
 
     await waitFor(() =>
-      expect(action).toHaveTextContent("setting up daily recap"),
+      expect(action).toHaveTextContent("setting up work history"),
     );
     expect(action).toBeDisabled();
     expect(
@@ -285,12 +297,11 @@ describe("first-run next steps", () => {
     ).toHaveLength(1);
 
     finishFirstInstall?.();
-    expect(
-      await screen.findByTestId("first-run-next-steps-complete"),
-    ).toBeInTheDocument();
+    await waitFor(() => expect(action).not.toBeDisabled());
   });
 
-  it("resumes at Calendar after a partial Google setup failure", async () => {
+  it("resumes at Calendar after a partial Calendar failure", async () => {
+    composioConfigured = true;
     let calendarAttempts = 0;
     mocks.oauthConnect.mockImplementation(async () => {
       calendarAttempts += 1;
@@ -300,7 +311,7 @@ describe("first-run next steps", () => {
       calendarConnected = true;
       return { status: "ok", data: { connected: true } };
     });
-    render(<FirstRunNextSteps userToken="user-token" />);
+    render(<FirstRunNextSteps />);
 
     const action = await screen.findByTestId("first-run-next-step-setup-all");
     await waitFor(() => expect(action).toHaveTextContent("Set up all"));
@@ -312,65 +323,20 @@ describe("first-run next steps", () => {
     await waitFor(() => expect(action).toHaveTextContent("Keep going"));
     fireEvent.click(action);
 
-    expect(
-      await screen.findByTestId("first-run-next-steps-complete"),
-    ).toBeInTheDocument();
-    expect(mocks.authorizeComposioToolkit).toHaveBeenCalledTimes(1);
-    expect(mocks.oauthConnect).toHaveBeenCalledTimes(2);
-    expect(
-      mocks.localFetch.mock.calls.filter(
-        ([url]) => url === "/pipes/store/install",
-      ),
-    ).toHaveLength(2);
-  });
-
-  it("reports an install failure without opening either Google approval", async () => {
-    installFailure = "engine busy";
-    render(<FirstRunNextSteps userToken="user-token" />);
-
-    const action = await screen.findByTestId("first-run-next-step-setup-all");
-    await waitFor(() => expect(action).toHaveTextContent("Set up all"));
-    fireEvent.click(action);
-
-    expect(
-      await screen.findByText("Screenpipe couldn't finish setup. try again."),
-    ).toBeInTheDocument();
-    await waitFor(() => expect(action).toHaveTextContent("Keep going"));
-    expect(mocks.authorizeComposioToolkit).not.toHaveBeenCalled();
-    expect(mocks.oauthConnect).not.toHaveBeenCalled();
-  });
-
-  it("retries unknown status instead of installing or guessing", async () => {
-    mocks.fetchComposioStatus.mockResolvedValue(null);
-    render(<FirstRunNextSteps userToken="user-token" />);
-
-    const action = await screen.findByTestId("first-run-next-step-setup-all");
-    await waitFor(() => expect(action).toHaveTextContent("Check again"));
-    fireEvent.click(action);
-
-    await waitFor(() =>
-      expect(mocks.fetchComposioStatus.mock.calls.length).toBeGreaterThan(1),
-    );
-    expect(
-      mocks.localFetch.mock.calls.filter(
-        ([url]) =>
-          url === "/pipes/store/install" ||
-          String(url).startsWith("/pipes/bundled/"),
-      ),
-    ).toHaveLength(0);
-    expect(mocks.authorizeComposioToolkit).not.toHaveBeenCalled();
-    expect(mocks.oauthConnect).not.toHaveBeenCalled();
+    await waitFor(() => expect(mocks.oauthConnect).toHaveBeenCalledTimes(2));
+    // 邮件任务从未自动安装，重试也不会碰它。
+    expect(dailyEmailWrites()).toHaveLength(0);
   });
 
   it("collapses a completed bundle into one quiet summary", async () => {
-    gmailConnected = true;
+    composioConfigured = true;
     calendarConnected = true;
     setPipeStates({
       "daily-email-summary": true,
       "digital-clone": true,
       "speaker-reconciliation": true,
     });
-    render(<FirstRunNextSteps userToken="user-token" />);
+    render(<FirstRunNextSteps />);
 
     expect(
       await screen.findByTestId("first-run-next-steps-complete"),

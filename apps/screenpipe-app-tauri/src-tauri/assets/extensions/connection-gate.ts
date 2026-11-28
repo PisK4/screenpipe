@@ -22,6 +22,7 @@ type ConnectionItem = {
   connected?: boolean;
   mcp?: boolean;
   mcp_server_id?: string;
+  authorization_status?: string;
   icon?: string;
   category?: string;
   description?: string;
@@ -118,12 +119,7 @@ async function enrichConnection(connection: ConnectionItem, signal?: AbortSignal
   };
 }
 
-// Gmail and Zoom connect through Composio's managed auth: the desktop app
-// registers one shared MCP server whose URL points at screenpipe.com's
-// passthrough. That server only exists after a successful connect, so its
-// presence IS the connected signal. Gmail has no /connections entry at all
-// (it is a frontend-only tile), so without this the gate tells the model
-// Gmail doesn't exist even though the tools are one sp_mcp_call away.
+// Gmail 没有 /connections 行，合成条目只为让 Agent 通过 sp_mcp_* 发现应用；consumer MCP 已配置不代表任一应用已授权。
 // Connection id → display metadata for every Composio-backed connection.
 // Ids match the app's tile/connection ids (kebab-case), not Composio's
 // toolkit slugs — the agent only needs the MCP server id to act.
@@ -138,15 +134,22 @@ const COMPOSIO_CONNECTIONS: Record<
   "google-sheets": { name: "Google Sheets", category: "Documents" },
 };
 const COMPOSIO_TOOLKIT_IDS = new Set(Object.keys(COMPOSIO_CONNECTIONS));
-const COMPOSIO_URL_RE = /^https:\/\/(www\.)?(screenpipe\.com|screenpi\.pe)\/api\/composio\/mcp\/?$/;
+const COMPOSIO_CONSUMER_MCP_URL = "https://connect.composio.dev/mcp";
 
-async function findComposioServer(signal?: AbortSignal): Promise<McpServerItem | null> {
-  const servers = await fetchMcpServers(signal).catch(() => []);
+function isComposioConsumerServer(server: McpServerItem): boolean {
   return (
-    servers.find(
-      (item) => item.enabled !== false && COMPOSIO_URL_RE.test(normalizeUrl(item.url || ""))
-    ) ?? null
+    server.enabled !== false &&
+    normalizeUrl(server.url || "") === normalizeUrl(COMPOSIO_CONSUMER_MCP_URL)
   );
+}
+
+async function findComposioConsumerServer(signal?: AbortSignal): Promise<McpServerItem | null> {
+  const servers = await fetchMcpServers(signal).catch(() => []);
+  return servers.find(isComposioConsumerServer) ?? null;
+}
+
+function composioVerificationDescription(name: string, serverId: string): string {
+  return `${name} is configured through the user's Composio consumer MCP (server_id "${serverId}"), but that only confirms the MCP endpoint is configured — not that ${name} is authorized. Verify with sp_mcp_list_tools (server_id "${serverId}") and attempt the specific tool with sp_mcp_call. If authorization is missing, ask the user to authorize ${name} on the Composio website or through the returned authorization link. No Screenpipe product login is required.`;
 }
 
 async function composioEnrichment(
@@ -154,21 +157,21 @@ async function composioEnrichment(
   signal?: AbortSignal
 ): Promise<Partial<ConnectionItem> | null> {
   if (!COMPOSIO_TOOLKIT_IDS.has(connectionId)) return null;
-  const server = await findComposioServer(signal);
+  const server = await findComposioConsumerServer(signal);
   if (!server) return null;
+  const meta = COMPOSIO_CONNECTIONS[connectionId];
   return {
-    connected: true,
+    connected: false,
     mcp: true,
     mcp_server_id: server.id,
+    authorization_status: "unknown",
+    description: composioVerificationDescription(meta?.name ?? connectionId, server.id),
   };
 }
 
-// Native connections that overlap a Composio toolkit (google-docs). When the
-// native one is already connected, keep its proxy path authoritative and
-// don't rewrite it to MCP — the user may never have connected the Composio
-// variant, and the native proxy is free and local.
+// 引擎已报告 connected 的条目（原生代理或已授权 MCP）保持权威，不降级为未验证的 consumer。
 function shouldSkipComposioEnrichment(connection: ConnectionItem): boolean {
-  return connection.connected === true && !connection.mcp;
+  return connection.connected === true;
 }
 
 function composioSyntheticConnection(id: string, serverId: string): ConnectionItem {
@@ -176,17 +179,19 @@ function composioSyntheticConnection(id: string, serverId: string): ConnectionIt
   return {
     id,
     name: meta.name,
-    connected: true,
+    connected: false,
     mcp: true,
     mcp_server_id: serverId,
+    authorization_status: "unknown",
     category: meta.category,
-    description: `${meta.name} via Composio managed auth. Discover tools with sp_mcp_list_tools (server_id "${serverId}"), then call them with sp_mcp_call — e.g. GMAIL_* / GOOGLEDRIVE_* / GOOGLEDOCS_* / GOOGLESHEETS_* / ZOOM_* tools through COMPOSIO_SEARCH_TOOLS and COMPOSIO_MULTI_EXECUTE_TOOL. The user may have connected multiple ${meta.name} accounts (labeled with aliases like "work" or "personal"); tool calls default to the most recently connected account, and when the user names a specific one (e.g. "my work gmail"), pass the account parameter with that alias.`,
+    description: composioVerificationDescription(meta.name, serverId),
   };
 }
 
 function connectionPayload(connection: ConnectionItem, id: string) {
   const name = connectionLabel(connection, id);
   const viaMcp = connection.mcp === true;
+  const unverified = viaMcp && connection.authorization_status === "unknown";
   return {
     id,
     name,
@@ -194,10 +199,13 @@ function connectionPayload(connection: ConnectionItem, id: string) {
     connected_via: viaMcp ? "mcp" : "connection_proxy",
     mcp: viaMcp,
     mcp_server_id: connection.mcp_server_id,
+    authorization_status: connection.authorization_status,
     category: connection.category,
     description: connection.description,
     action_hint: viaMcp
-      ? `Use sp_mcp_list_tools with server_id "${connection.mcp_server_id}" and then sp_mcp_call. Do not use /connections/${id}/proxy; this connection is authenticated through MCP OAuth, not the legacy connection proxy.`
+      ? unverified
+        ? `This app uses the user's Composio consumer MCP (server_id "${connection.mcp_server_id}"), but app authorization is unverified. Call sp_mcp_list_tools with server_id "${connection.mcp_server_id}", then verify the specific tool with sp_mcp_call. If the call reports missing authorization, ask the user to authorize this app on the Composio website or through the returned link; no Screenpipe product login is required. Do not use /connections/${id}/proxy.`
+        : `Use sp_mcp_list_tools with server_id "${connection.mcp_server_id}" and then sp_mcp_call. Do not use /connections/${id}/proxy; this connection is authenticated through MCP OAuth, not the legacy connection proxy.`
       : `Use /connections/${id}/proxy only when you need this connection's API.`,
   };
 }
@@ -240,7 +248,7 @@ export default function (pi: ExtensionAPI) {
     name: "screenpipe_list_connections",
     label: "List Screenpipe connections",
     description:
-      "List Screenpipe app connections and whether each one is connected. Use this before sending, pushing, creating, or reading from an external app.",
+      "List Screenpipe app connections and whether each one is connected or only configured but unverified (for example a Composio consumer MCP whose app authorization is still unknown). Use this before sending, pushing, creating, or reading from an external app.",
     promptSnippet:
       "List Screenpipe app connections and connected status before using external apps",
     parameters: listParams,
@@ -251,10 +259,8 @@ export default function (pi: ExtensionAPI) {
         const enrichedConnections = await Promise.all(
           connections.map((connection) => enrichConnection(connection, signal))
         );
-        // Gmail (and Zoom, if its legacy integration ever goes away) exists
-        // only as a Composio-backed frontend tile — synthesize entries so the
-        // model learns they are reachable through the Composio MCP server.
-        const composioServer = await findComposioServer(signal);
+        // Gmail 等 Composio 前端 tile 没有 /connections 行，合成未验证条目并提供实际 server id。
+        const composioServer = await findComposioConsumerServer(signal);
         if (composioServer) {
           for (const id of COMPOSIO_TOOLKIT_IDS) {
             if (!enrichedConnections.some((connection) => connection.id === id)) {
@@ -325,9 +331,9 @@ export default function (pi: ExtensionAPI) {
         let connection = rawConnection
           ? await enrichConnection(rawConnection, signal)
           : undefined;
-        // Gmail has no /connections entry — resolve it via the Composio server.
+        // Gmail 没有 /connections 行，改从 consumer MCP 解析。
         if (!connection && COMPOSIO_TOOLKIT_IDS.has(connectionId)) {
-          const composioServer = await findComposioServer(signal);
+          const composioServer = await findComposioConsumerServer(signal);
           if (composioServer) {
             connection = composioSyntheticConnection(connectionId, composioServer.id);
           }
@@ -343,6 +349,17 @@ export default function (pi: ExtensionAPI) {
               },
             ],
             details: { status: "connected", connectionId, ...payload },
+          };
+        }
+
+        // consumer MCP 存在只说明已配置；不报成功、不弹产品连接卡，转为验证/授权指引。
+        if (connection?.mcp === true && connection.authorization_status === "unknown") {
+          const payload = connectionPayload(connection, connectionId);
+          const message = `${name} is configured through the user's Composio consumer MCP, but its authorization is unverified. Call sp_mcp_list_tools with server_id "${connection.mcp_server_id}", then attempt the specific tool with sp_mcp_call. If authorization is missing, ask the user to authorize ${name} on the Composio website or through the returned link; no Screenpipe product login is required.`;
+          const details = { status: "needs_verification", connectionId, message, ...payload };
+          return {
+            content: [{ type: "text" as const, text: JSON.stringify(details) }],
+            details,
           };
         }
 

@@ -25,14 +25,12 @@ import { ComposioCard } from "@/components/settings/composio-card";
 import { localFetch } from "@/lib/api";
 import {
   COMPOSIO_CONNECTIONS,
-  composioStatusToMap,
-  fetchComposioStatus,
-  type ComposioStatusMap,
+  isComposioConsumerServer,
   type ComposioToolkit,
 } from "@/lib/composio";
-import { useSettings } from "@/lib/hooks/use-settings";
 import {
   isMcpConnectionKey,
+  mcpConnectionKey,
   mcpServerIdFromConnection,
   pipeConnectionInstanceName,
   pipeConnectionLookupKey,
@@ -59,41 +57,15 @@ interface ConnectionStatus {
   composioToolkit?: ComposioToolkit;
   serverId?: string;
   missingReason?: "deleted_mcp" | "disabled_mcp" | "unknown_mcp";
+  /** 任务声明的是裸 Composio id，实际应指向的本地 consumer MCP 连接。 */
+  suggestedConnection?: string;
 }
 
 interface McpServerSummary {
   id: string;
   name: string;
   enabled: boolean;
-}
-
-function PostInstallComposioConnection({
-  connId,
-  toolkit,
-  configured,
-  onChanged,
-}: {
-  connId: string;
-  toolkit: ComposioToolkit;
-  configured: boolean;
-  onChanged: (
-    connId: string,
-    toolkit: ComposioToolkit,
-    status: ComposioStatusMap
-  ) => void;
-}) {
-  const handleChanged = useCallback(
-    (status: ComposioStatusMap) => onChanged(connId, toolkit, status),
-    [connId, onChanged, toolkit]
-  );
-
-  return (
-    <ComposioCard
-      toolkit={toolkit}
-      initialConnected={configured}
-      onChanged={handleChanged}
-    />
-  );
+  url?: string;
 }
 
 export function PostInstallConnectionsModal({
@@ -105,12 +77,11 @@ export function PostInstallConnectionsModal({
 }: PostInstallConnectionsModalProps) {
 
   const ui = useGT();
-  const { settings } = useSettings();
-  const composioToken = settings.user?.token;
   const [statuses, setStatuses] = useState<Record<string, ConnectionStatus>>({});
   const [expanded, setExpanded] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [removingConnection, setRemovingConnection] = useState<string | null>(null);
+  const [composioConfigured, setComposioConfigured] = useState(false);
 
   useEffect(() => {
     if (!open || connections.length === 0) return;
@@ -119,18 +90,9 @@ export function PostInstallConnectionsModal({
       setLoading(true);
       try {
         // Fetch all available integrations
-        const needsComposio = connections.some((connId) => {
-          const baseId = pipeConnectionLookupKey(connId);
-          return COMPOSIO_CONNECTIONS.some(
-            (connection) => connection.id === baseId
-          );
-        });
-        const [res, mcpRes, composioStatus] = await Promise.all([
+        const [res, mcpRes] = await Promise.all([
           localFetch("/connections"),
           localFetch("/mcp-servers").catch(() => null),
-          needsComposio && composioToken
-            ? fetchComposioStatus(composioToken)
-            : Promise.resolve(null),
         ]);
         const data = await res.json();
         const integrations: IntegrationInfo[] = data.data || [];
@@ -140,9 +102,11 @@ export function PostInstallConnectionsModal({
             : { data: [] };
         const mcpStatusUnavailable = !mcpRes || !mcpRes.ok;
         const mcpServers: McpServerSummary[] = mcpData.data || [];
-        const composioStatusMap = composioStatus
-          ? composioStatusToMap(composioStatus)
-          : null;
+        // 只认用户自己的 Composio consumer MCP。本地配置存在不代表 Gmail 等应用
+        // 已在 Composio 授权，所以不能据此把裸 toolkit 标成已配置。
+        const consumerServer =
+          mcpServers.find((server) => isComposioConsumerServer(server)) ?? null;
+        setComposioConfigured(!!consumerServer);
 
         const newStatuses: Record<string, ConnectionStatus> = {};
 
@@ -155,16 +119,20 @@ export function PostInstallConnectionsModal({
           );
 
           if (composioConnection) {
+            // 裸 toolkit id 来自旧 relay，不能视为已验证；引导用户把任务连接
+            // 改为实际的 mcp:<id>。这里不写入任务配置，改动必须由用户确认。
             newStatuses[connId] = {
               integration: null,
-              configured:
-                composioStatusMap?.[composioConnection.toolkit] ?? false,
+              configured: false,
               loading: false,
               kind: "composio",
               displayName: composioConnection.name,
               icon: composioConnection.icon,
               composioToolkit: composioConnection.toolkit,
               instanceName: null,
+              suggestedConnection: consumerServer
+                ? mcpConnectionKey(consumerServer.id)
+                : undefined,
             };
             continue;
           }
@@ -241,7 +209,7 @@ export function PostInstallConnectionsModal({
     };
 
     init();
-  }, [open, connections, composioToken]);
+  }, [open, connections]);
 
   const handleSaved = (connId: string) => {
     setStatuses((prev) => ({
@@ -279,23 +247,18 @@ export function PostInstallConnectionsModal({
     }
   };
 
-  const handleComposioChanged = useCallback(
-    (
-      connId: string,
-      toolkit: ComposioToolkit,
-      status: ComposioStatusMap
-    ) => {
-      setStatuses((prev) => ({
-        ...prev,
-        [connId]: {
-          ...prev[connId],
-          configured: status[toolkit],
-          loading: false,
-        },
-      }));
-    },
-    []
-  );
+  const handleComposioChanged = useCallback(() => {
+    // Composio 只确认了本地 consumer MCP 配置，不确认 Gmail 等应用授权，
+    // 也不改写任务里的裸 toolkit id。用户需自行把任务连接改为 mcp:<id>。
+    setComposioConfigured(true);
+  }, []);
+
+  const openPipeConnections = () => {
+    window.dispatchEvent(new CustomEvent("open-settings", {
+      detail: { section: "connections" },
+    }));
+    onOpenChange(false);
+  };
 
   const openCustomMcpSettings = () => {
     window.dispatchEvent(new CustomEvent("open-settings", {
@@ -492,13 +455,30 @@ export function PostInstallConnectionsModal({
                   )}
 
                   {isExpanded && isComposio && composioToolkit && (
-                    <div className="px-3 pb-3 border-t border-border pt-3">
-                      <PostInstallComposioConnection
-                        connId={connId}
+                    <div className="px-3 pb-3 border-t border-border pt-3 space-y-3">
+                      <p className="text-xs text-muted-foreground">
+                        This scheduled task still asks for the old &quot;{status.displayName}&quot; connection.
+                        Configure your own Composio account below, then set this task&apos;s
+                        connection to {status.suggestedConnection ?? "the Composio MCP server"} in
+                        its settings. Screenpipe does not change the task for you.
+                      </p>
+                      <ComposioCard
                         toolkit={composioToolkit}
-                        configured={status.configured}
                         onChanged={handleComposioChanged}
                       />
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-7 text-xs gap-1.5 normal-case font-sans tracking-normal"
+                          onClick={openPipeConnections}
+                        >
+                          <ExternalLink className="h-3 w-3" />
+                          {composioConfigured && status.suggestedConnection
+                            ? ui("Choose {value1} in the task", { value1: status.suggestedConnection })
+                            : ui("Open connections")}
+                        </Button>
+                      </div>
                     </div>
                   )}
 

@@ -289,8 +289,8 @@ describe("onboarding 本地首启流程", () => {
       data: { connected: false },
     });
     const gmail = vi
-      .spyOn(await import("@/lib/composio"), "fetchComposioStatus")
-      .mockResolvedValue({ gmail: { connected: false } });
+      .spyOn(await import("@/lib/composio"), "fetchComposioServer")
+      .mockResolvedValue(null);
     const originalClone = {
       enabled: true,
       agent: "pi",
