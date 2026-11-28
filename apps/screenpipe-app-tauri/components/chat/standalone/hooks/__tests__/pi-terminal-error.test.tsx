@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Message } from "@/lib/chat/types";
 import type { AIAgent } from "@/lib/utils/tauri";
 import { buildCloudConnectionMessage, buildContextOverflowMessage, PROVIDER_AUTH_FAILED_MESSAGE } from "@/lib/chat/provider-errors";
+import { buildInvalidatedAuthTokenMessage } from "@/lib/chat/auth-errors";
 import { MessageContent } from "../../message-content";
 import { usePiChatState } from "../use-pi-chat-state";
 import { usePiForegroundEvents } from "../use-pi-foreground-events";
@@ -124,7 +125,7 @@ describe("Pi terminal provider errors", () => {
 
       if ((runningProvider ?? provider) === "screenpipe-cloud") {
         expect(result.current.handleInvalidatedAuthToken).toHaveBeenCalled();
-        expect(result.current.messages[0].content).toContain("Your screenpipe session expired");
+        expect(result.current.messages[0].content).toContain(buildInvalidatedAuthTokenMessage());
       } else {
         expect(result.current.handleInvalidatedAuthToken).not.toHaveBeenCalled();
         // raw 认证错误不再原样回显：ACP 保留凭证过期语义，其余落受控认证文案。

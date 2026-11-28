@@ -16,6 +16,7 @@ const state = vi.hoisted(() => ({
   local: false,
   interceptorToken: undefined as undefined | (() => string | undefined),
 }));
+// 产品代码已不再用此开关控制账户刷新；两种取值仍用于防止构建门回归。
 vi.mock("@/lib/local-edition", () => ({
   get LOCAL_EDITION() { return state.local; },
 }));
@@ -58,11 +59,6 @@ vi.mock("@/lib/utils/tauri", () => ({ commands: {
   reencryptStore: async () => {}, setBrowserCookieAccessState: async () => {},
 } }));
 
-function deferred() {
-  let resolve!: () => void;
-  const promise = new Promise<void>(done => { resolve = done; });
-  return { promise, resolve };
-}
 async function mount() {
   const hook = renderHook(() => useSettings(), { wrapper: SettingsProvider });
   await waitFor(() => expect(hook.result.current.isSettingsLoaded).toBe(true));
@@ -80,7 +76,7 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
-describe("本地版账户后台请求", () => {
+describe("产品账户已退役", () => {
   it("个人模式不刷新残留账户", async () => {
     state.local = true;
     state.token = "stored-session";
@@ -91,48 +87,81 @@ describe("本地版账户后台请求", () => {
     expect(state.token).toBe("stored-session");
   });
 
-  it("显式登录仍可保存账户", async () => {
-    state.local = true;
-    const hook = await mount();
-    await act(async () => { await hook.result.current.loadUser("deliberate-login"); });
-    expect(fetch).toHaveBeenCalled();
-    expect(state.token).toBe("deliberate-login");
-    expect(hook.result.current.settings.user?.id).toBe("test-user");
+  it("非 local 构建也不刷新残留账户", async () => {
+    state.local = false;
+    state.token = "stored-session";
+    state.settings.user = { id: "stored-user", token: state.token };
+    await mount();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(state.interceptorToken?.()).toBeUndefined();
+    expect(state.token).toBe("stored-session");
   });
+
+  it("keeps reading a legacy token from the secret store without refreshing", async () => {
+    state.local = false;
+    state.token = "stored-session";
+    state.settings.user = { id: "stored-user" };
+    const hook = await mount();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(state.token).toBe("stored-session");
+    expect(hook.result.current.settings.user?.token).toBe("stored-session");
+  });
+
+  it("does not delete an existing credential when loadUser rejects", async () => {
+    state.token = "stored-session";
+    state.settings.user = { id: "stored-user", token: "stored-session" };
+    const hook = await mount();
+    await act(async () => {
+      await expect(
+        hook.result.current.loadUser("deliberate-login"),
+      ).rejects.toThrow(/no longer available/i);
+    });
+    expect(fetch).not.toHaveBeenCalled();
+    expect(state.token).toBe("stored-session");
+    expect(hook.result.current.settings.user?.token).toBe("stored-session");
+  });
+
+  it.each([false, true])(
+    "loadUser 显式拒绝且不写产品凭证（LOCAL_EDITION=%s）",
+    async (local) => {
+      state.local = local;
+      const hook = await mount();
+      await act(async () => {
+        await expect(
+          hook.result.current.loadUser("deliberate-login"),
+        ).rejects.toThrow(/no longer available/i);
+      });
+      expect(fetch).not.toHaveBeenCalled();
+      expect(state.token).toBeNull();
+      expect(hook.result.current.settings.user?.id).toBeFalsy();
+      expect(hook.result.current.settings.user?.token).toBeFalsy();
+    },
+  );
 });
 
-describe("logout during account persistence", () => {
-  it.each([false, true])("does not restore the native session after signout (unknown plan=%s)", async unknownPlan => {
-    if (unknownPlan) vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({
-      user: { id: "test-user", email: "logout@example.test" },
-    }), { status: 200 })));
-    const hook = await mount();
-    const saving = deferred(); const releaseSave = deferred();
-    state.pauseSave = async () => { saving.resolve(); await releaseSave.promise; };
-    let login!: Promise<void>;
-    act(() => { login = hook.result.current.loadUser("synthetic-session-token").catch(() => {}); });
-    await act(async () => { await saving.promise; });
-    state.signedOut = true;
-    let logout!: Promise<void>;
-    act(() => { logout = hook.result.current.updateSettings({ user: null as any }); });
-    await act(async () => { releaseSave.resolve(); await logout; });
-    expect(state.settings.user).toBeNull();
-    // Let an incorrectly issued native write finish after logout has completed.
-    await act(async () => {
-      for (const release of state.deferredWrites) release();
-      await login;
-    });
-    expect(state.token).toBeNull();
-    expect(state.lateWrites).toEqual([]);
-    expect(state.settings.user).toBeNull();
-    await act(async () => { await hook.result.current.reloadStore(); });
-    expect(hook.result.current.settings.user).toBeNull();
-  });
+describe("logout after product account retirement", () => {
+  it.each([false, true])(
+    "never turns a retired login into a native session (LOCAL_EDITION=%s)",
+    async (local) => {
+      state.local = local;
+      const hook = await mount();
+      await act(async () => {
+        await expect(
+          hook.result.current.loadUser("synthetic-session-token"),
+        ).rejects.toThrow(/no longer available/i);
+      });
+      expect(state.token).toBeNull();
+      expect(state.lateWrites).toEqual([]);
+      expect(state.settings.user?.id).toBeFalsy();
+      await act(async () => { await hook.result.current.reloadStore(); });
+      expect(hook.result.current.settings.user?.id).toBeFalsy();
+    },
+  );
 
-  it("still persists a deliberate login and clears it on ordinary logout", async () => {
+  it("ordinary logout still clears a stored legacy session", async () => {
+    state.settings.user = { id: "stored-user", token: "stored-session" };
+    state.token = "stored-session";
     const hook = await mount();
-    await act(async () => { await hook.result.current.loadUser("synthetic-session-token"); });
-    expect(state.token).toBe("synthetic-session-token");
     await act(async () => { await hook.result.current.updateSettings({ user: null as any }); });
     expect(state.token).toBeNull(); expect(state.settings.user).toBeNull();
   });

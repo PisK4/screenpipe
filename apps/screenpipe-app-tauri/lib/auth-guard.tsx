@@ -7,7 +7,6 @@
 import { T, useGT } from "gt-react";
 import React, { useEffect, useRef, useCallback } from "react";
 import { useSettings } from "@/lib/hooks/use-settings";
-import { LOCAL_EDITION } from "@/lib/local-edition";
 import { toast } from "@/components/ui/use-toast";
 import { ToastAction } from "@/components/ui/toast";
 import { commands } from "@/lib/utils/tauri";
@@ -168,7 +167,8 @@ export function isScreenpipeAuthApi(
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const { settings, updateSettings, loadUser } = useSettings();
-  const cloudAccountEnabled = !LOCAL_EDITION;
+  // 产品账户已退役：无论 LOCAL_EDITION 取值，都不启动账户会话监控与后台校验。
+  const cloudAccountEnabled = false;
   const tokenRef = useRef(settings.user?.token);
   tokenRef.current = cloudAccountEnabled ? settings.user?.token : null;
 

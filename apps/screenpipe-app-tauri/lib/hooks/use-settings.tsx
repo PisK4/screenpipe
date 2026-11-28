@@ -23,7 +23,6 @@ import React, { createContext, useContext, useEffect, useRef, useState } from "r
 import { User } from "../utils/tauri";
 import { SettingsStore } from "../utils/tauri";
 import { installAuthInterceptor } from "../auth-guard";
-import { screenpipeWebUrl } from "@/lib/web-url";
 import { LOCAL_EDITION } from "@/lib/local-edition";
 import type { SourceCitation } from "@/lib/source-citations";
 import { type FontSize, applyFontSize } from "@/lib/utils/font-size";
@@ -40,6 +39,13 @@ import {
 	type SidebarNavLayout,
 } from "@/lib/utils/sidebar-nav-layout";
 export type VadSensitivity = "low" | "medium" | "high";
+
+/**
+ * 产品账户已退役：所有构建统一使用此提示。
+ * 旧调用保留签名，但绝不访问 /api/user，也不写入产品凭证。
+ */
+export const SCREENPIPE_ACCOUNT_RETIRED_MESSAGE =
+	"Screenpipe account sign-in is no longer available.";
 
 export type AIProviderType =
 	| "native-ollama"
@@ -1359,7 +1365,8 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 	const [settings, setSettings] = useState<Settings>(createDefaultSettingsObject());
 	const [isSettingsLoaded, setIsSettingsLoaded] = useState(false);
 	const [loadingError, setLoadingError] = useState<string | null>(null);
-	const cloudAccountEnabled = !LOCAL_EDITION;
+	// 产品账户已退役：与 LOCAL_EDITION 无关，后台账户刷新与会话监听一律关闭。
+	const cloudAccountEnabled = false;
 	const cloudAccountEnabledRef = useRef(cloudAccountEnabled);
 	cloudAccountEnabledRef.current = cloudAccountEnabled;
 
@@ -1416,6 +1423,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 	const authGenerationRef = useRef(0);
 
 	useEffect(() => {
+		if (!cloudAccountEnabled) return;
 		installAuthInterceptor(
 			() => {
 				if (!cloudAccountEnabledRef.current) return undefined;
@@ -1621,120 +1629,10 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 		return `${homeDirPath}/.screenpipe`;
 	};
 
-	const loadUser = async (token: string, verify = false) => {
-		// Every background verifier funnels through loadUser. E2E account fixtures
-		// already contain their scenario's exact server response, and their tokens
-		// must never be sent to the production account API. Check this webview's
-		// optimistic React state first: updateSettings publishes it before the
-		// queued durable write, so consulting only the store leaves a brief window
-		// where the auto-refresh effect can race the fixture persistence.
-		// Keep the environment check outside the await: production loadUser must
-		// snapshot authGeneration synchronously so a same-tick logout cannot race it.
-		if (
-			process.env.NEXT_PUBLIC_SCREENPIPE_E2E === "true" &&
-			((settingsRef.current.user as User & {
-				__e2eSkipAccountRefresh?: boolean;
-			})?.__e2eSkipAccountRefresh === true ||
-				(await hasPersistedE2EAccountFixture()))
-		) {
-			return;
-		}
-		// Snapshot the auth generation at the start of the request. If the user
-		// signs out while this fetch is in flight, the generation changes and we
-		// abort the write below instead of resurrecting the cleared session.
-		const generation = authGenerationRef.current;
-		const requestStillCurrent = () => {
-			const currentToken = settingsRef.current.user?.token;
-			return (
-				authGenerationRef.current === generation &&
-				(!currentToken || currentToken === token)
-			);
-		};
-		const clearRejectedSession = async () => {
-			if (!requestStillCurrent()) return;
-			await updateSettings({ user: null as any });
-			try {
-				await commands.setCloudToken(null);
-			} catch (e) {
-				console.warn("failed to clear rejected cloud token:", e);
-			}
-		};
-		try {
-			const response = await fetch(
-				screenpipeWebUrl("/api/user", "https://screenpipe.com"),
-				{
-					method: "POST",
-					headers: {
-						"Content-Type": "application/json",
-					},
-					// verify=true asks the server to consult Stripe directly (used by the
-					// entitlement gate right after purchase); normal polls omit it to keep
-					// the hot path off Stripe.
-					body: JSON.stringify({ token, ...(verify ? { verify: true } : {}) }),
-				},
-			);
-
-			if (!response.ok) {
-				const body = await response.text().catch(() => "<no body>");
-				if (response.status === 401 || response.status === 403) {
-					// A peer webview can finish a request for the preceding CI seed
-					// after the shared store has installed a new E2E account. Its
-					// React ref may still name the old token, so recheck the durable
-					// fixture before clearing or surfacing a stale auth failure.
-					if (
-						process.env.NEXT_PUBLIC_SCREENPIPE_E2E === "true" &&
-						(await hasPersistedE2EAccountFixture())
-					) {
-						return;
-					}
-					await clearRejectedSession();
-				}
-				throw new Error(
-					`failed to verify token: ${response.status} ${response.statusText} - ${body}`,
-				);
-			}
-
-			const data = await response.json();
-
-			// The user signed out or switched accounts while this request was in
-			// flight. Ignore the stale response rather than resurrecting it.
-			if (!requestStillCurrent()) {
-				console.log("loadUser: auth changed during fetch — ignoring stale response");
-				return;
-			}
-
-			if (data?.success === false || !data?.user) {
-				// The auth surface answered successfully but explicitly rejected the
-				// session (or omitted its user). This is definitive, not a network
-				// hydration failure, so clear the complete account and bearer.
-				await clearRejectedSession();
-				throw new Error("account session was rejected by the server");
-			}
-
-			const userData = { ...data.user, token } as User;
-
-			await updateSettings({ user: userData }, requestStillCurrent);
-			// Persistence can yield while logout invalidates this refresh. Never
-			// re-send its token to native storage after the sign-out deletion.
-			if (!requestStillCurrent()) return;
-
-			// Push the fresh token into the running sidecar so the
-			// `Server.cloud_token` (used by /v1/chat/completions proxy) and
-			// the `PiExecutor.user_token` (used by pi-agent's models.json
-			// apiKey) both pick up the new value on the next pipe run.
-			// Without this, sign-in only updates the webview's settings —
-			// the engine keeps whatever token it captured at boot (often
-			// `null`), and every Sonnet/Opus pipe 403s on tier=anonymous.
-			try {
-				await commands.setCloudToken(token);
-			} catch (e) {
-				console.warn("failed to push cloud token to sidecar:", e);
-			}
-
-		} catch (err) {
-			console.error("failed to load user:", err instanceof Error ? err.message : err);
-			throw err;
-		}
+	const loadUser = async (_token: string, _verify = false): Promise<void> => {
+		// 产品账户已退役：保留旧调用签名，但显式拒绝且不产生任何副作用——
+		// 不请求 /api/user，不写 settings.user，也不向 SecretStore 推送 token。
+		throw new Error(SCREENPIPE_ACCOUNT_RETIRED_MESSAGE);
 	};
 
 	const value: SettingsContextType = {

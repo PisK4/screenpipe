@@ -56,10 +56,6 @@ vi.mock("@/components/settings/ai-settings", () => ({
   AISettings: () => <div data-testid="section-settings-ai-settings" />,
   searchIndex: [],
 }));
-vi.mock("@/components/settings/account-section", () => ({
-  AccountSection: () => null,
-  searchIndex: [],
-}));
 vi.mock("@/components/settings/shortcut-section", () => ({
   default: () => null,
   searchIndex: [],
@@ -141,5 +137,20 @@ describe("settings navigation", () => {
     expect(
       screen.queryByTestId("section-settings-agents"),
     ).not.toBeInTheDocument();
+  });
+
+  it("任何构建都不提供账户导航", () => {
+    render(<SettingsPage />);
+
+    expect(screen.queryByTestId("settings-nav-account")).not.toBeInTheDocument();
+  });
+
+  it("旧账户深链回落到可见分区", () => {
+    mocks.section = "account";
+    render(<SettingsPage />);
+
+    expect(screen.queryByTestId("settings-nav-account")).not.toBeInTheDocument();
+    expect(mocks.setSection).toHaveBeenCalled();
+    expect(mocks.setSection.mock.calls[0][0]).not.toBe("account");
   });
 });

@@ -1210,195 +1210,20 @@ fn reset_existing_login_window<R: tauri::Runtime>(
     Ok(())
 }
 
-/// Open the screenpipe.com login page.
-/// Normal login opens the user's default browser and returns through the
-/// versioned app-specific deep-link callback.
-///
-/// `fresh_session` is used by "use different account": macOS uses an ephemeral
-/// ASWebAuthenticationSession and Windows/Linux use a throwaway webview profile.
+const RETIRED_LOGIN_ERROR: &str = "Screenpipe accounts have been retired. Sign in is no longer available; configure your own AI connection in Settings → agents.";
+
+/// 官方 Screenpipe 账户登录已退役。保留该命令以维持既有绑定与调用方的
+/// 签名兼容，但一律 fail closed：不打开系统浏览器或原生 auth session，
+/// 也不向 WebView 回传 token。
 #[tauri::command]
 #[specta::specta]
-/// Returns the device code when this call started the browser device-code flow,
-/// and an empty string for every path that needs no out-of-band confirmation
-/// (macOS auth session, embedded WebView fallback).
-///
-/// The code is returned as well as broadcast on `login-browser-pending` so a
-/// caller never has to depend on a global event to render it. #5936 changed
-/// this shared command to require the user read a code out of the app, but only
-/// taught onboarding to show one; every other login surface silently opened a
-/// browser asking for a code nothing displayed.
 pub async fn open_login_window(
     app_handle: tauri::AppHandle,
     fresh_session: Option<bool>,
     auth_mode: Option<LoginMode>,
 ) -> Result<String, String> {
-    let fresh_session = fresh_session.unwrap_or(false);
-    #[cfg(target_os = "macos")]
-    {
-        let callback_scheme = deep_link_scheme();
-        let login_url = login_url_with_intent(auth_mode, Some(callback_scheme))?;
-
-        // Normal sign-in belongs in the user's preferred browser. It already
-        // has their password manager, passkeys and Google/GitHub sessions, and
-        // it is also where a prior screenpipe.com acquisition cookie is most
-        // likely to live. The website returns the token through the versioned,
-        // build-specific scheme handled by the existing cold/warm deep-link
-        // paths.
-        //
-        // "Use different account" deliberately stays in an ephemeral Apple
-        // auth session so it cannot silently reuse the browser's current user.
-        if !fresh_session {
-            match app_handle
-                .opener()
-                .open_url(login_url.as_str(), None::<&str>)
-            {
-                Ok(()) => {
-                    info!("opened system browser for login");
-                    return Ok(String::new());
-                }
-                Err(e) => {
-                    // Keep the previous, reliable native auth path when macOS
-                    // cannot launch a default browser.
-                    warn!("could not open system browser, falling back to auth session: {e}");
-                }
-            }
-        }
-
-        // ASWebAuthenticationSession intercepts the redirect itself (no OS
-        // scheme routing). It remains the isolated-account path and the
-        // launch-failure fallback.
-        let callback_url = match crate::auth_session::start_session(
-            login_url,
-            callback_scheme.to_string(),
-            fresh_session,
-        )
-        .await
-        {
-            Ok(url) => url,
-            Err(e) if e == "user_cancelled" => {
-                info!("login auth session cancelled");
-                return Ok(String::new());
-            }
-            Err(e) => return Err(e),
-        };
-
-        info!("login auth session completed, forwarding callback");
-        app_handle
-            .emit("deep-link-received", callback_url)
-            .map_err(|e| e.to_string())?;
-
-        return Ok(String::new());
-    }
-
-    #[cfg(not(target_os = "macos"))]
-    {
-        use tauri::{WebviewUrl, WebviewWindowBuilder};
-
-        // Prefer the user's real browser. The embedded WebView below is a cold
-        // browser — no cookies, no password manager, no live SSO session — so
-        // every Windows/Linux user re-typed credentials that their default
-        // browser already holds. macOS never had this problem because
-        // ASWebAuthenticationSession runs inside Safari's own session.
-        //
-        // `fresh_session` ("use different account") deliberately stays on the
-        // WebView: it needs an isolated profile directory, which we cannot
-        // force in the user's default browser.
-        if !fresh_session {
-            // Open the user's real browser at the ordinary login URL and let the
-            // website deep-link `screenpipe://auth?api_key=…` straight back.
-            //
-            // #5936 correctly wanted the real browser here — the embedded
-            // WebView is a cold browser with no cookies, SSO or password
-            // manager — but reached for the CLI's device-code flow to get it,
-            // which made the user read an 8-character code out of the app and
-            // type it into a page telling them to look in a terminal. The
-            // redirect the WebView path already relies on works just as well
-            // from the default browser, so none of that is necessary: the
-            // deep-link handler (mounted outside the entitlement gate) receives
-            // the token exactly as it does today.
-            let login_url = login_url_with_intent(auth_mode, Some(deep_link_scheme()))?;
-            match app_handle
-                .opener()
-                .open_url(login_url.as_str(), None::<&str>)
-            {
-                Ok(()) => {
-                    info!("opened system browser for login");
-                    return Ok(String::new());
-                }
-                Err(e) => {
-                    // No usable default browser — fall through to the WebView
-                    // rather than stranding the user with no way to sign in.
-                    warn!("could not open system browser, falling back to webview: {e}");
-                }
-            }
-        }
-
-        let label = if fresh_session {
-            let id = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|d| d.as_millis())
-                .unwrap_or(0);
-            format!("login-browser-fresh-{id}")
-        } else {
-            "login-browser".to_string()
-        };
-
-        let login_url = login_url_with_intent(auth_mode, Some(deep_link_scheme()))?;
-        let parsed_login_url = login_url
-            .parse()
-            .map_err(|e| format!("invalid login URL: {e}"))?;
-
-        if fresh_session {
-            if let Some(w) = app_handle.get_webview_window("login-browser") {
-                let _ = w.close();
-            }
-        } else if let Some(w) = app_handle.get_webview_window(&label) {
-            info!("resetting existing login window");
-            reset_existing_login_window(&w, parsed_login_url)?;
-            return Ok(String::new());
-        }
-
-        let app_for_nav = app_handle.clone();
-        let label_for_nav = label.clone();
-
-        let mut builder = WebviewWindowBuilder::new(
-            &app_handle,
-            label.clone(),
-            WebviewUrl::External(parsed_login_url),
-        )
-        .title(crate::localization::ui_text("sign in to screenpipe"))
-        .inner_size(460.0, 700.0)
-        .focused_gated(true);
-
-        if fresh_session {
-            let profile_dir = std::env::temp_dir().join(&label);
-            builder = builder.data_directory(profile_dir);
-        }
-
-        builder = builder.on_navigation(move |url| {
-            if is_login_callback_scheme(url.scheme()) {
-                info!("login window intercepted deep link callback");
-                let _ = app_for_nav.emit("deep-link-received", url.to_string());
-                if let Some(w) = app_for_nav.get_webview_window(&label_for_nav) {
-                    let _ = w.close();
-                }
-                false // block navigation to custom scheme
-            } else {
-                true // allow all https navigations (Clerk, OAuth providers, etc.)
-            }
-        });
-        builder
-            .build()
-            .map(crate::window::finalize_webview_window)
-            .map_err(|e| {
-                log_webview_build_failure(&label, &login_url, &e);
-                e.to_string()
-            })?;
-
-        // The embedded WebView completes the whole flow in-window, so there is
-        // no code for the user to read back.
-        Ok(String::new())
-    }
+    let _ = (app_handle, fresh_session, auth_mode);
+    Err(RETIRED_LOGIN_ERROR.to_string())
 }
 
 #[cfg(all(test, not(target_os = "macos")))]
@@ -1423,6 +1248,20 @@ mod login_window_tests {
         reset_existing_login_window(&window, login_url.clone()).unwrap();
 
         assert_eq!(window.url().unwrap(), login_url);
+    }
+}
+
+#[cfg(test)]
+mod retired_login_window_tests {
+    #[test]
+    fn retired_account_login_error_is_explicit_and_points_at_local_setup() {
+        let error = super::RETIRED_LOGIN_ERROR;
+
+        assert!(error.contains("retired"), "unexpected error: {error}");
+        assert!(
+            error.contains("Settings"),
+            "error should point at local setup: {error}"
+        );
     }
 }
 

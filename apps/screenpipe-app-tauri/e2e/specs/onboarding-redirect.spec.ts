@@ -18,9 +18,7 @@
 //
 // What we assert:
 // 1. On boot, the URL is `/onboarding` — the gate fires.
-// 2. The login slide actually rendered (text contains "screenpipe" + the
-//    tagline) — defensive against the page mounting but a child component
-//    throwing silently.
+// 2. 首启外壳实际渲染 screenpipe 与标语，避免只挂载页面却因子组件异常留下空白。
 // 3. The home window handle is NOT what we land on first — catches a
 //    regression where the gate redirects but then the home window opens
 //    too, leaving the user with two windows and no clear next step.
@@ -130,7 +128,7 @@ const signupFree = () => startupAuthenticationStatus === "not_required";
       expect(url.pathname).toBe("/onboarding");
     });
 
-    it("renders the login slide content, not a loading spinner or blank shell", async function () {
+    it("renders the onboarding shell content, not a loading spinner or blank shell", async function () {
       // signup-free 构建没有登录页可渲染。
       if (signupFree()) this.skip();
       // The page has a top-level isLoading branch that shows only a
@@ -145,18 +143,12 @@ const signupFree = () => startupAuthenticationStatus === "not_required";
       expect(bodyText).toContain("ai finally knows what you");
     });
 
-    // ─── system-browser login handoff ────────────────────────────────────
+    // ─── 退役产品登录 ────────────────────────────────────────────────────
     //
-    // Normal desktop login does not use a cold embedded WebView.
-    // `open_login_window` opens the user's real browser at the ordinary login
-    // URL and the website deep-links `screenpipe://auth?api_key=…` back, so
-    // the user never reads or types anything.
-    //
-    // What can only be proven in the real app is that clicking sign in moves
-    // the UI into an explicit waiting state and never asks for a code. A
-    // regression here leaves the user staring at an unchanged "sign in"
-    // button while their browser waits, which is indistinguishable from a
-    // hang — or reintroduces the code prompt this flow exists to remove.
+    // 产品账户登录在所有构建中均已退役。Onboarding 不再调用
+    // `open_login_window`，旧的 `screenpipe://auth?api_key=…` 回跳会被前端
+    // 显式拒绝，不会写入产品 token。这里保留唯一仍可验证的约定：onboarding
+    // 不得出现登录码提示。
 
     const waitForBodyText = async (needle: string, present: boolean) => {
       await browser.waitUntil(
@@ -173,9 +165,9 @@ const signupFree = () => startupAuthenticationStatus === "not_required";
       );
     };
 
-    it("never asks the user to type a login code", async () => {
-      // The whole point of the flow: the browser carries the session and the
-      // deep link carries the token. Onboarding must not show a code prompt.
+    it("never asks the user to type a product login code", async () => {
+      // 产品登录已退役，旧的 api_key 深链也不再被接受；这里继续守住
+      // onboarding 不出现登录码提示的行为。
       const bodyText = ((await browser.execute(
         () => document.body?.innerText || "",
       )) as string).toLowerCase();
