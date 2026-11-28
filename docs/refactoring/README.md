@@ -3,7 +3,9 @@
 
 # 全仓职责重构总控
 
-**最新复核（2026-11-28，C111 专用树遍历 worker）**：`tree_walker_worker.rs` 1235行/46859字节已完整静态复核；生产区间1–588、测试区间590–1235，专用线程、generation、两slot隔离、排队清理和后台续读共同承担同一生命周期，已有私有runner seam，当前判 **keep**，不为行数拆分或搬测试。唯一仓内生产consumer为engine采集循环，实际7处Suspend；9项测试声明含8项fake合成与1项Windows ignored原生，均未运行。C111由pending/undecided变为reviewed/keep，计数由103/137变为 **102 pending /138 reviewed**，decision由99/117/24变为 **98 undecided /118 keep /24 refactor**；顶层实施/验收/集成不提升，其余239候选不变。报告登记C111-B1–B5：[C111复核](./evidence/c111-worker-review.md)。本次仅静态证据，不代表真实COM、原生、多平台、性能或完整并发/故障验收；043/C125仍blocked，039继续。
+**最新复核（2026-11-28，C096 跨平台树遍历 Interface）**：`tree/mod.rs` 1518行/60567字节已完整静态复核；非测试920行、两个测试岛598行，共享词汇/配置/几何/预算/工厂与过滤适配当前判 **keep**，不为行数拆文件或搬测试。caller区分直接Rust引用、semantic同名类型与DB/redact JSON镜像；39项内联声明和另11项macOS E2E全部未运行（其中8项真实App测试默认未ignore）。C096推进reviewed/keep，计数由102/138变为 **101 pending /139 reviewed**，decision由98/118/24变为 **97 undecided /119 keep /24 refactor**；其他239候选及顶层实施/验收/集成不变。URL wrapper热配置与平台walk/轻量过滤分阶段差异只登记线索，不修复或外推验收：[C096报告](./evidence/c096-tree-interface-review.md)登记C096-B1–B6。无Cargo/App/native/真实数据/网络，043/C125保持blocked，039继续。
+
+**较早复核（2026-11-28，C111 专用树遍历 worker）**：`tree_walker_worker.rs` 1235行/46859字节已完整静态复核；生产区间1–588、测试区间590–1235，专用线程、generation、两slot隔离、排队清理和后台续读共同承担同一生命周期，已有私有runner seam，当前判 **keep**，不为行数拆分或搬测试。唯一仓内生产consumer为engine采集循环，实际7处Suspend；9项测试声明含8项fake合成与1项Windows ignored原生，均未运行。C111由pending/undecided变为reviewed/keep，计数由103/137变为 **102 pending /138 reviewed**，decision由99/117/24变为 **98 undecided /118 keep /24 refactor**；顶层实施/验收/集成不提升，其余239候选不变。报告登记C111-B1–B5：[C111复核](./evidence/c111-worker-review.md)。本次仅静态证据，不代表真实COM、原生、多平台、性能或完整并发/故障验收；043/C125仍blocked，039继续。
 
 **较早复核（2026-11-28，C134 剩余元素读取）**：049后 `db/elements.rs` 306行/12208字节已完整静态复核；两个公开读取方法、过滤/绑定/分页/计数及单次引用帧解析保留原位，SQLite/Hybrid逻辑schema与snapshot已有storage owner，剩余判 **keep**，不再开产品slice。父及已迁keyword_search.rs的blob与049集成相同；18项直接调用测试只是源码定位，本次未跑Cargo/测试，不扩大可见性或搬测试。C134推进reviewed+refactor（049已交付、剩余keep），顶层实施/验收/集成仍not-started/not-run/not-integrated；计数103 pending /137 reviewed，G03无pending但不等于G03验收完成。报告登记B9–B13：[C134复核](./evidence/c134-remaining-elements-review.md)。049与132冻结证据不改，043/C125保持blocked，039继续。
 
