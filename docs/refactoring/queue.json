@@ -13362,21 +13362,24 @@
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "fd9bf29432bcd24708daa51216c29031b6c1abf8",
         "drift": "modified",
-        "drift_note": "blob 按 README 口径保留比较时点 e720 值；074 集成后 health.rs 实际为 bc3fb260931be23a9c8d5d8ba079217cb302bd7e（vision 分类与 22 项测试已迁出）；078 集成后实际为 de162d11a8a8ac84d32e897d9f2a2af8e25a65c0（音频状态分类簇已迁出，父文件现 2643 行），故相对该时点标 modified。074 只复核 vision 簇、078 只复核音频分类簇、080 只复核缓存/降级快照簇，完整候选其余职责仍 pending。 080 集成后 health.rs 实际为 6111036464ce84b9c0bce7588f5d8e4f96c63b94（缓存策略与降级快照已迁出，父文件现 2515 行），新增私有 routes/health/cache.rs（66296e8b651b26ab2f86839a768009eb15d0e27e）。"
+        "drift_note": "blob 按 README 口径保留比较时点 e720 值；074 集成后 health.rs 实际为 bc3fb260931be23a9c8d5d8ba079217cb302bd7e（vision 分类与 22 项测试已迁出）；078 集成后实际为 de162d11a8a8ac84d32e897d9f2a2af8e25a65c0（音频状态分类簇已迁出，父文件现 2643 行），故相对该时点标 modified。074 只复核 vision 簇、078 只复核音频分类簇、080 只复核缓存/降级快照簇，在三片交付时完整候选其余职责仍 pending；2026-11-28 已完成余部完整静态复核，investigation 为 reviewed，详见 c175-remaining-health-review.md；运行维度不提升。 080 集成后 health.rs 实际为 6111036464ce84b9c0bce7588f5d8e4f96c63b94（缓存策略与降级快照已迁出，父文件现 2515 行），新增私有 routes/health/cache.rs（66296e8b651b26ab2f86839a768009eb15d0e27e）。",
+        "reviewed_against": "558f0da0e05b66ebec16256b498aa4fe85aa0ca2",
+        "reviewed_blob": "6111036464ce84b9c0bce7588f5d8e4f96c63b94"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "文件混合健康缓存/single-flight、音频积压与设备分类、响应结构/`/health` handler、vision 健康分类簇及音频对账/展示 helper。074 只深查 vision 簇：其内部固定停摆归因、reason 判定顺序、阈值、10 个 wire 名与权限例外，与其余职责不共享 helper。078 只深查音频状态分类簇：积压深度/时效/无进展阈值、60 秒流超时同设备关联、clamshell 内置麦克风可用性、meetings-only 等待/检测器缺失、`classify_audio_status` 分支优先级与 `capture_status` 映射；缓存、响应结构与 handler 的完整 caller/测试/结构收益仍未调查。 080 只深查缓存与降级快照簇：1 秒 TTL 的新鲜度判断、`try_lock` 单飞刷新与 stale-while-refresh 优先、冷缓存等待刷新门、超时结果也发布到缓存形成短退避、冷启动 503 `degraded_response` 的字段与 reason code；响应结构与 `/health` handler 的完整 caller/测试/结构收益仍未调查。",
-        "interface_callers_tests": "本片接口：vision_persistence_stalled（父 handler 与 3 项 regression 测试）、classify_vision_stall（pub(crate)，父 handler 与 7 项测试）、VisionStallCause::{detail,variants}（pub(crate)）、current_vision_stall_cause（父 handler 与测试）、VISION_STALL_CAUSE/NO_VISION_STALL（共享槽）、classify_vision_reason_with_ocr（pub(crate)，父 handler 与 12 项测试）、VisionReason::{as_str,is_fault,instruction}（pub(crate)，get_verbose_instructions/handler/测试）。get_verbose_instructions 留在父文件；全仓仅 vision_manager/watchdog.rs 另有同名独立 classify_vision_stall，不共享类型。health 过滤集合 59 项 = 迁移 22 + 父 37。 078 接口：audio_backlog_is_stalled、suspected_stall_cause、has_unrecovered_recent_stream_timeout、effective_audio_capture_mode、meetings_only_audio_idle_state、input_device_is_available、classify_audio_status、capture_status 共 8 个函数 + MeetingsOnlyAudioIdleState（含 2 个字段）+ STREAM_TIMEOUT_RECENCY_SECS 由父 handler 与父 37 项测试使用；health 过滤集合仍 59 项 = 父 37 + vision 22，0 ignored。 080 接口：cached_health_or_refresh（pub(super)，父 health_check 1 处与 4 项缓存并发/时钟测试）与 degraded_response（pub(super)，缓存冷启动分支与 1 项降级测试）使用；unix_now_secs 保持子私有；HEALTH_CACHE/HEALTH_REFRESH/HEALTH_CACHE_TTL_SECS/HEALTH_RESPONSE_BUDGET 与 health_check handler 留父。routes::health:: 过滤集合仍 59 项 = 父 37 + vision 22，0 ignored。",
+        "status": "reviewed",
+        "responsibilities": "文件混合健康缓存/single-flight、音频积压与设备分类、响应结构/`/health` handler、vision 健康分类簇及音频对账/展示 helper。074 只深查 vision 簇：其内部固定停摆归因、reason 判定顺序、阈值、10 个 wire 名与权限例外，与其余职责不共享 helper。078 只深查音频状态分类簇：积压深度/时效/无进展阈值、60 秒流超时同设备关联、clamshell 内置麦克风可用性、meetings-only 等待/检测器缺失、`classify_audio_status` 分支优先级与 `capture_status` 映射；缓存、响应结构与 handler 的完整 caller/测试/结构收益仍未调查。 080 只深查缓存与降级快照簇：1 秒 TTL 的新鲜度判断、`try_lock` 单飞刷新与 stale-while-refresh 优先、冷缓存等待刷新门、超时结果也发布到缓存形成短退避、冷启动 503 `degraded_response` 的字段与 reason code；响应结构与 `/health` handler 的完整 caller/测试/结构收益仍未调查。 2026-11-28 完整静态复核补齐：父 2515 行、audio_status 319、cache 139、vision 705，合计 3678 行全部阅读；六个响应类型的 serde/OAS 合同、health 缓存实例/单飞接线、独立 backlog 查询缓存、设备/配置/会议/指标采样与降级编排、typed reasons 追加及最后状态归一、显示器与 metrics 端点均已核。上述“仍未调查”为三片交付时点，本次剩余结构判 keep，不新增产品 slice；DB/音频配置/metrics/设备管理各保留既有 owner。",
+        "interface_callers_tests": "本片接口：vision_persistence_stalled（父 handler 与 3 项 regression 测试）、classify_vision_stall（pub(crate)，父 handler 与 7 项测试）、VisionStallCause::{detail,variants}（pub(crate)）、current_vision_stall_cause（父 handler 与测试）、VISION_STALL_CAUSE/NO_VISION_STALL（共享槽）、classify_vision_reason_with_ocr（pub(crate)，父 handler 与 12 项测试）、VisionReason::{as_str,is_fault,instruction}（pub(crate)，get_verbose_instructions/handler/测试）。get_verbose_instructions 留在父文件；全仓仅 vision_manager/watchdog.rs 另有同名独立 classify_vision_stall，不共享类型。health 过滤集合 59 项 = 迁移 22 + 父 37。 078 接口：audio_backlog_is_stalled、suspected_stall_cause、has_unrecovered_recent_stream_timeout、effective_audio_capture_mode、meetings_only_audio_idle_state、input_device_is_available、classify_audio_status、capture_status 共 8 个函数 + MeetingsOnlyAudioIdleState（含 2 个字段）+ STREAM_TIMEOUT_RECENCY_SECS 由父 handler 与父 37 项测试使用；health 过滤集合仍 59 项 = 父 37 + vision 22，0 ignored。 080 接口：cached_health_or_refresh（pub(super)，父 health_check 1 处与 4 项缓存并发/时钟测试）与 degraded_response（pub(super)，缓存冷启动分支与 1 项降级测试）使用；unix_now_secs 保持子私有；HEALTH_CACHE/HEALTH_REFRESH/HEALTH_CACHE_TTL_SECS/HEALTH_RESPONSE_BUDGET 与 health_check handler 留父。routes::health:: 过滤集合仍 59 项 = 父 37 + vision 22，0 ignored。 2026-11-28 完整复核：server 五个 HTTP 入口与兼容导出、WS 每 5 秒同 health_check、前端共享 store 有限字段比较、native decode/watchdog、CLI HTTP 与 MCP health-check/list-monitors 已追踪；DB backlog COUNT/MIN 与 configured_* try_read/meeting_detector async read 归各自 owner。health_check 的 503 为 JSON 字段，不是该 JsonResponse 返回路径的 HTTP 状态设置。/health 有 auth/Vault/history-only 例外，不能扩大到 WS 或全部中间件。59 项仅静态清单：父 33 sync+4 async、vision 22 sync，0 ignored，audio_status/cache 本地 0；父保留音频与缓存生产接口测试，dummy_response 共享 fixture、mic-less 镜像断言及 recency 注释差异如报告。簇外 health_debounce_test 21 sync 为本地镜像，MCP transport 也非真实 AppState 验收；本轮全部未运行。",
         "evidence": [
           "specs/074-health-vision-classification/evidence/investigation.md",
           "specs/078-health-audio-status/evidence/investigation.md",
-          "specs/080-health-cache/evidence/investigation.md"
+          "specs/080-health-cache/evidence/investigation.md",
+          "docs/refactoring/evidence/c175-remaining-health-review.md"
         ]
       },
       "decision": {
         "status": "refactor",
-        "reason": "本片只对 vision 分类簇作出局部 refactor 决定：它是一个深 Module，对外窄接口承载停摆归因、10 个 reason/文案与 22 项测试；迁入私有 routes/health/vision.rs 是 Locality 收益。只做原文移动，父 handler/响应/音频/缓存与 get_verbose_instructions 不动，不新增顶层 pub、依赖或 caller；局部决定不关闭 C175 完整候选。 078 只对音频状态分类簇作出局部 refactor 决定：8 个纯判定、1 个 idle-state struct、2 个阈值被父 handler 与 37 项测试共同使用，迁入私有 routes/health/audio_status.rs 是 Locality 收益；只做原文移动，父缓存/查询/快照/响应/handler/vision 不动，不新增顶层 pub、依赖或 caller；局部决定不关闭 C175 完整候选。 080 只对缓存/降级快照簇作出局部 refactor 决定：TTL 判断、单飞刷新、stale-while-refresh 与冷启动降级是一个共享同一缓存状态的深策略，handler 只经窄接口调用；迁入私有 routes/health/cache.rs 是 Locality 收益。只做原文移动、2 处 pub(super) 与接线，父 handler/缓存实例/响应结构与 59 项测试不动，不新增顶层 pub、依赖或 caller；局部决定不关闭 C175 完整候选。"
+        "reason": "本片只对 vision 分类簇作出局部 refactor 决定：它是一个深 Module，对外窄接口承载停摆归因、10 个 reason/文案与 22 项测试；迁入私有 routes/health/vision.rs 是 Locality 收益。只做原文移动，父 handler/响应/音频/缓存与 get_verbose_instructions 不动，不新增顶层 pub、依赖或 caller；局部决定不关闭 C175 完整候选。 078 只对音频状态分类簇作出局部 refactor 决定：8 个纯判定、1 个 idle-state struct、2 个阈值被父 handler 与 37 项测试共同使用，迁入私有 routes/health/audio_status.rs 是 Locality 收益；只做原文移动，父缓存/查询/快照/响应/handler/vision 不动，不新增顶层 pub、依赖或 caller；局部决定不关闭 C175 完整候选。 080 只对缓存/降级快照簇作出局部 refactor 决定：TTL 判断、单飞刷新、stale-while-refresh 与冷启动降级是一个共享同一缓存状态的深策略，handler 只经窄接口调用；迁入私有 routes/health/cache.rs 是 Locality 收益。只做原文移动、2 处 pub(super) 与接线，父 handler/缓存实例/响应结构与 59 项测试不动，不新增顶层 pub、依赖或 caller；局部决定不关闭 C175 完整候选。 2026-11-28 完整复核之后的剩余结构判 keep：HTTP 与 WS 已共用深编排，native/前端/CLI/MCP 是消费者而非编排 owner；add_health_reasons 函数本身已集中规则，再迁 Module 仍需完整响应、既有 reason 与降级顺序合同，未消除新的分散知识。单 caller、约 110 行或父 2515 行都不是立片依据；响应类型只迁文件不减约束，音频/缓存测试迁移可行但要调整共享 fixture/接线，不为搬测试复制 fixture 或扩大生产可见性；两个缓存策略不同，不造通用缓存 Interface。decision 保持 refactor 只保留 074/078/080 的历史事实，不提升顶层实施/验收/集成。"
       },
       "slice": {
         "spec": "specs/074-health-vision-classification",
@@ -13429,7 +13432,17 @@
         "C175-B3：VISION_STALL_CAUSE 是跨请求共享的 AtomicU8，语义 Relaxed，哨兵 u8::MAX；测试直接读写同一槽，setter 封装编码但不能改变共享性。",
         "C175-B4：get_verbose_instructions 留在父文件；vision_reason_tests 通过 super::super::get_verbose_instructions 验证文案，不复制文案逻辑。",
         "C175-B5：vision_manager/watchdog.rs 的同名 classify_vision_stall 是独立 watchdog 判定，不共享类型；不得与本簇合并或改写。",
-        "C175-B6：classify_vision_reason_with_ocr 的检查顺序为 disabled_by_setting → screen_locked → no_displays_expected → config → power_profile → permission → not_started → capture_stalled；OCR 只影响 ok/disabled 分支，10 个 wire 名与 fault 集合逐字不变。"
+        "C175-B6：classify_vision_reason_with_ocr 的检查顺序为 disabled_by_setting → screen_locked → no_displays_expected → config → power_profile → permission → not_started → capture_stalled；OCR 只影响 ok/disabled 分支，10 个 wire 名与 fault 集合逐字不变。",
+        "C175-B7：health_check 返回 JsonResponse，degraded 的 503 是 JSON 字段；不能据此声称 HTTP 503；显示器列表空结果另有真实 HTTP 404。",
+        "C175-B8：HTTP/WS 共用全局 1 秒 health 缓存与单飞锁，inner 预算 2 秒、stale 优先、冷启动等待并短暂发布失败；backlog 另用 30 秒缓存、7 天/10 分钟窗口与 750ms 预算，None 不等于确认没有积压。",
+        "C175-B9：configured_* try_read 失败是未知，转写模式才回退活动计数；meeting_detector 500ms 超时不伪造缺失；锁屏/meetings-only 暂停展示还需设备实际释放。",
+        "C175-B10：frame_status 按 liveness 最大时钟判新鲜，last_frame_timestamp 只取 DB write；该年龄普通减法与其它 saturating_sub 不统一，本次不改算术语义。",
+        "C175-B11：add_health_reasons 保留既有 reasons 与 legacy message，按 vision/audio/focus/write/stall/metrics/UI 追加；metrics 依赖已有 degraded、uptime >120，阈值 drop >0.5/DB >10000ms/channel_full >0；非空 reasons 最后设 degraded/503，顺序不能随意重排。",
+        "C175-B12：前端 isHealthChanged 不比较 reasons/dependencies/runtime/startup；这些字段独变不触发该比较器的 emit，服务端采样与消费者发布不是同一环节。",
+        "C175-B13：父 37 项与 vision 22 项共 59；audio_status/cache 本地 0，音频与 4 async 缓存测试留父经生产 Interface；dummy_response 共享、mic-less 简化镜像不能单独证明真实 producer，不宣称测试都已同模块。",
+        "C175-B14：recency 测试 90 秒注释与 STREAM_TIMEOUT_RECENCY_SECS=60 不一致，仅登记不修改断言/产品/历史证据。",
+        "C175-B15：/health 同时有 auth、Vault 锁与 history-only 例外；/ws/health 不能从 auth 豁免推导相同 Vault 例外，不能扩大控制合同。",
+        "C175-B16：高丢帧/高 DB 延迟及 channel_full 使用既有统计，audio channel_full >0 是累计观察；积压本身不是降级，须 backlog 无进展与 intentional-deferral 门；诊断追加可在 legacy message 生成后改变 status。"
       ],
       "invariants": "vision 停摆判定的顺序与 VISION_DB_SLOW_MS/CAPTURE_BACKEND_FALLBACK_RECENT_SECS 阈值不变；VISION_STALL_CAUSE 仍为 Relaxed 的 atomic u8 与 u8::MAX 哨兵；VisionReason 的 10 个 wire 名、fault 集合与文案逐字不变；get_verbose_instructions 仍只在 unhealthy vision 时追加 vision 文案；父 handler 的响应字段、音频/缓存职责与 caller 不变；本片零新增顶层 pub、依赖、feature 或 TS 绑定。",
       "acceptance": {
@@ -13447,9 +13460,12 @@
         "C175 顶层未提升；health.rs 剩余缓存/single-flight、响应结构与 /health handler 仍未验收。",
         "set_vision_stall_cause 与共享槽及 22 项测试当前同处 routes/health/vision.rs；若后续再迁测试，需重新评估同模块访问假设，不能静默拆分。",
         "078 的 8 个函数由父测试经 use super::* 取得父模块私有 use 绑定；若后续再迁父 mod tests 或改接线，需重新评估同模块访问假设。",
-        "080 的 4 项缓存并发/时钟测试与降级响应测试仍在父 tests，经 use super::* 取得父模块私有 use 绑定；若后续再迁 tests 或改接线，需重新评估同模块访问假设。"
+        "080 的 4 项缓存并发/时钟测试与降级响应测试仍在父 tests，经 use super::* 取得父模块私有 use 绑定；若后续再迁 tests 或改接线，需重新评估同模块访问假设。",
+        "2026-11-28 本轮仅完整静态复核：59 项簇内声明、21 项 debounce 镜像、MCP 测试均未执行；真实 HTTP/WS/router/OpenAPI、AppState 锁竞争/超时、DB/设备/权限/隐私、多平台/性能均 not-run，三片历史 passed 不等于 C175 验收。",
+        "父保留音频/缓存测试；共享 dummy_response、mic-less 镜像与 recency 注释差异限制可证明范围，不以测试数量冒充真实编排覆盖。",
+        "JSON status_code 与真实 HTTP 状态、WS 与 /health 控制豁免、服务端诊断变化与前端有限比较发布须分别理解，结构 keep 不是这些行为已验证或已修复。"
       ],
-      "next": "074 vision 局部已由 2fa1cb1cf51a5f660cd8fb5704b132c5830e6795 集成，078 音频状态分类局部已由 51dd9630d35e1f94b8a6f7f0d98e4127ca6a5574 集成，080 缓存/降级快照局部已由 fc03bd41de4ee45537e10a8b23c4fabf137dff6d 集成；三片 worktree 均已移除、分支保留。C175 顶层仍 not-started/not-run/not-integrated；剩余响应结构与 /health handler 需另行决定取材，真实 /health HTTP/超时/并发、App/native 与性能未覆盖，本局部不关闭完整候选。",
+      "next": "074/078/080 局部历史交付与证据原样保留。2026-11-28 已完成 health 四文件及入口/消费者/owner/测试的完整静态复核，剩余 keep，不新增产品 slice；C175 investigation reviewed、decision refactor 仅保留三片历史，顶层仍 not-started/not-run/not-integrated、task_commits 原样。继续 039 独立 pending 候选；若未来出现真实共享 producer/响应 adapter 或需独立演进的 reason 合同，再重估 Seam。真实 HTTP/WS/超时/并发、App/native/DB/权限/隐私/多平台/性能未验收；133 blocked 与 043/C125 不重试边界不变。",
       "additional_slices": [
         {
           "spec": "specs/078-health-audio-status",
