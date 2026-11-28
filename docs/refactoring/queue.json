@@ -6807,11 +6807,11 @@
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "f0266289a589bf955aeea2952fa25974b14ae7a1",
         "drift": "modified",
-        "drift_note": "blob按README口径保留比较时点e720值；129集成后connections/mod.rs实际为83f5207aaa61211f20369fa5de930d3aef2028be（1590行），新增私有connections/client.rs为a31a5280b79f2e2644d12a89d289e5a6fddab0f8（96行）。129仅归位客户端五函数。130再归位上下文渲染的151+27两块后，父实际为bf11d5efcebffe4c49a963f279ccbb9cbfffb930（1415行），新私有connections/context.rs为0747c52f530d710c8aeb4bc5553c32f01086d132（183行）；三行接线、零可见性变化，原imports/provider/trait/类型/注册/存储/manager/其余helper/tests/caller与129 client不动。2026-11-28在b5f5c7fcd基线完成全1415行静态职责复核，报告docs/refactoring/evidence/c114-remaining-review.md；存储/SecretStore组合是唯一建议再评估的独立职责簇，131尚未创建。顶层状态仍pending/undecided/not-started/not-run/not-integrated，不按行数强拆。"
+        "drift_note": "blob按README口径保留比较时点e720值；129集成后connections/mod.rs实际为83f5207aaa61211f20369fa5de930d3aef2028be（1590行），新增私有connections/client.rs为a31a5280b79f2e2644d12a89d289e5a6fddab0f8（96行）。129仅归位客户端五函数。130再归位上下文渲染的151+27两块后，父实际为bf11d5efcebffe4c49a963f279ccbb9cbfffb930（1415行），新私有connections/context.rs为0747c52f530d710c8aeb4bc5553c32f01086d132（183行）；三行接线、零可见性变化，原imports/provider/trait/类型/注册/存储/manager/其余helper/tests/caller与129 client不动。2026-11-28在b5f5c7fcd基线完成全1415行静态职责复核，报告docs/refactoring/evidence/c114-remaining-review.md；存储/SecretStore组合是唯一建议再评估的独立职责簇。131已在4492fda0e基线完成存储/实例规则局部迁移，Master-2集成为eb0c7917a63655e13cb28e7d08821fd306de2d2b，当前父1231行、私有store.rs 195行；顶层状态仍pending/undecided/not-started/not-run/not-integrated，不按行数强拆。"
       },
       "investigation": {
         "status": "pending",
-        "responsibilities": "已基于b5f5c7fcd对当前父1415行/928行生产和486行测试正文完成全文件静态职责复核；129客户端与130上下文两个局部已分别归位。存储/SecretStore与实例key组合是唯一仍有独立规则、适合另行评估的职责簇；registry、trait、manager、共享helpers与全部测试判keep。此静态复核是否提升候选investigation状态属独立决定，本次保持pending。",
+        "responsibilities": "已基于b5f5c7fcd对当时父1415行/928行生产和486行测试正文完成全文件静态职责复核；129客户端与130上下文两个局部已分别归位，131又完成存储/SecretStore与实例key职责归位。registry、trait、manager、共享helpers与全部测试判keep；此静态复核与局部切片验收不改变C114完整候选状态。",
         "interface_callers_tests": "ConnectionManager由engine server.rs:1219、CLI connection.rs:34、connections_api与父tests消费；load_connection/SavedConnection由external_memory_sync.rs:33导入并在:244/:315/:323调用，is_connection_configured由connect lib.rs:56/:88调用。require_str被多个provider共享；oauth1_token_header由Trello:68及engine credential_proxy.rs:142使用。load_store/save_store/parse_connection_key/ConnectionInfo本次未找到仓内显式外部caller但均保持pub路径、不按搜索收窄。父18项按client3、store/manager4、registry2、helper1、context8分布；没有直接断言双存储优先级矩阵、损坏文件恢复或remove双删语义；均为静态分类，不是当前运行验收。",
         "evidence": [
           "specs/129-connections-client/evidence/investigation.md",
@@ -6825,7 +6825,7 @@
       },
       "decision": {
         "status": "undecided",
-        "reason": "129只确认客户端五函数局部的维护Locality与可逆结构收益，已单独实施；不声称公共Interface缩小或Depth增长。完整C114其余职责仍待Interface、Depth、Locality、deletion test及代价证据，不以局部决定替代整候选裁决。"
+        "reason": "129客户端、130上下文与131存储/实例规则均作为独立局部完成并保留旧Interface；收益是维护Locality，不声称公共Interface缩小或Depth增长。b5f5c7fcd基线的全文件静态复核已记录Interface、caller、tests与deletion test，registry、trait、manager、共享helpers和测试判keep；本次仅登记131局部交付，不代替完整候选的独立裁决，保持undecided。双存储优先级、损坏文件恢复和双删完整矩阵仍not-run，不把未运行说成已验收。"
       },
       "slice": {
         "spec": "specs/129-connections-client",
@@ -6882,15 +6882,17 @@
         "C114-B2: load_store/save_store/parse_connection_key/ConnectionInfo仓内未见外部caller但保持pub路径；SavedConnection/load_connection被engine external_memory_sync导入，不因搜索收窄兼容路径",
         "C114-B3: require_str为多个provider子模块共享；oauth1_token_header由Trello与engine credential_proxy共用，不属于存储切片",
         "C114-B4: context.rs:24通过父use super::*使用load_all_instances；若迁store，父绑定和兄弟Module解析必须由新切片实际编译证明",
-        "C114-B5: ConnectionManager协调tombstone、agent memory清理失败恢复与OAuth/手工混合连接状态，保留其生命周期owner"
+        "C114-B5: ConnectionManager协调tombstone、agent memory清理失败恢复与OAuth/手工混合连接状态，保留其生命周期owner",
+        "C114-B6: 131将存储/SecretStore与实例key规则原文归入私有store.rs，旧五个公开路径和既有错误/恢复语义保持；同120项结构回归通过，但双存储优先级、损坏文件恢复与双删矩阵仍未直接运行。"
       ],
-      "invariants": "保持现有公共interface与旧导入、SecretStore/legacy文件回退与删除、实例key、错误/恢复/资源/权限/隐私合同；129和130局部行为与来源已独立登记，本次全文件复核不等于完整运行验收",
+      "invariants": "保持现有公共interface与旧导入、SecretStore/legacy文件回退与删除、实例key、错误/恢复/资源/权限/隐私合同；129、130、131局部行为与来源已独立登记，静态职责复核及局部回归不等于完整运行验收",
       "acceptance": {
         "status": "not-run",
         "evidence": [
           "129同119项局部通过见slice.acceptance及docs/refactoring/129-integration-2026-11-28.md，不代表C114完整候选运行验收",
           "130同120项局部通过及合并后实际bytes补核见additional_slices和docs/refactoring/130-integration-2026-11-28.md；T002前独立检查门槛遗漏已留痕，不提升完整候选状态",
-          "C114剩余职责静态复核见docs/refactoring/evidence/c114-remaining-review.md；未运行产品测试，候选五顶层状态及计数保持"
+          "C114剩余职责静态复核见docs/refactoring/evidence/c114-remaining-review.md；该次未运行产品测试，候选五顶层状态及计数保持",
+          "131同120项局部回归、提交前独立实际bytes逆转及集成后身份核对见additional_slices和docs/refactoring/131-integration-2026-11-28.md；交付门槛偏离与补交时点留痕，不提升完整候选状态"
         ]
       },
       "task_commits": [],
@@ -6902,7 +6904,7 @@
         "完整候选其余职责与必需验证仍待调查，不以局部通过关闭C114或039",
         "credential_proxy成功CA分支另行builder的现存差异只登记，不能称全部外发路径已共享本片策略"
       ],
-      "next": "129客户端局部由72a385e39、130上下文渲染局部由933f37358 no-ff集成，源worktree均已移除、分支保留。C114其余职责已于b5f5c7fcd基线完成全文件静态复核；存储/SecretStore组合是唯一建议进一步评估的职责簇，registry/trait/manager/helpers/tests判keep。是否提升investigation/decision属独立决定，本次保持pending/undecided；131尚未创建或dispatch。若后续单独立项，仅评估私有store Module并保留公开路径，必须实编译核context.rs父glob，不按行数强拆；完整候选五状态与计数不变，不关闭039、不重试043 native。",
+      "next": "129客户端由72a385e39、130上下文渲染由933f37358、131存储与实例规则由eb0c7917a no-ff集成，源worktree均已移除、分支保留。C114顶层仍pending/undecided/not-started/not-run/not-integrated；剩余registry/trait/manager/helpers/tests与完整双存储行为不因局部通过而关闭候选。后续若继续，先独立评估未覆盖的双存储优先级、损坏connections.json恢复和双删语义；不关闭039、不重试043 native。",
       "additional_slices": [
         {
           "spec": "specs/130-connections-context",
@@ -6953,6 +6955,61 @@
             "tree": "b39861e10c373e14d1f676aa5aeffb691bc80bd5",
             "changed_paths": 15,
             "evidence": "docs/refactoring/130-integration-2026-11-28.md"
+          }
+        },
+        {
+          "spec": "specs/131-connections-store",
+          "branch": "feature/refactor-131-connections-store",
+          "worktree": ".claude/worktrees/feature+connections-store（集成后已移除，分支保留）",
+          "dependencies": [
+            "129-connections-client、130-connections-context：同一父Module的客户端与上下文局部已先集成；本片不改client.rs/context.rs或其历史证据"
+          ],
+          "baseline": "4492fda0e5843d35d3439d11a218af69a917d572",
+          "design_commit": "2533363bcdb116d0dc86265658f2d235ba32c9d0",
+          "evidence_note_commit": "0dd143c497f6a120c1e124b2be9e452377f8a499",
+          "feature_head": "67dc3706383ae7aab10d34d1350489394946e6cc",
+          "product_blobs": {
+            "crates/screenpipe-connect/src/connections/mod.rs": "9fd0f74b951391c59f7bc398285e26b81db22fff",
+            "crates/screenpipe-connect/src/connections/store.rs": "27522e046543736750fa467093876c85117a28d0"
+          },
+          "scope": "仅原381–456共76行、488–529共42行、830–901共72行的SavedConnection、凭据归一、legacy/SecretStore读写删除与多实例key规则，按原顺序迁入新私有connections/store.rs；父加六行接线，五个父级调用函数最小pub(super)，父1415→1231/子195。旧五个公开路径、is_connection_configured、ConnectionManager、tombstone、registry、trait、helpers、全部tests/caller、client.rs与context.rs不动。",
+          "implementation": "implemented",
+          "acceptance": {
+            "status": "passed",
+            "scope": "仅131存储局部：rehearse/before/after同120全名逐项通过（21 connect+99 engine），0 failed/0 ignored；76+42+72原文、6接线、5 pub(super)、1231/195、1572 fixed/1812 protected与verify通过；独立实际bytes从迁移后父/子read_bytes恢复1415行/49813字节基线。不是完整C114验收。",
+            "evidence": [
+              "specs/131-connections-store/spec.md",
+              "specs/131-connections-store/plan.md",
+              "specs/131-connections-store/tasks.md",
+              "specs/131-connections-store/scripts/checks.py",
+              "specs/131-connections-store/evidence/manifest.json",
+              "specs/131-connections-store/evidence/rehearsal.log",
+              "specs/131-connections-store/evidence/before.log",
+              "specs/131-connections-store/evidence/after.log",
+              "specs/131-connections-store/evidence/acceptance.md",
+              "docs/refactoring/131-integration-2026-11-28.md"
+            ],
+            "runner_sha256": "d06c0f04bd0dcffc8d8df3a97e2f6bcbda42e16d4331e9ce590e5c507bb50e9e",
+            "manifest_sha256": "01111d985f04b06d93a05760769f12e93bb72f8d5881fe495265ab9cf5895089",
+            "rehearsal_sha256": "039696d77a9eb201b4d33257521336751e36f40f9823ce1d01147b8461047e3c",
+            "before_sha256": "61d8635c070363a658398aa23aeafc3c4fc8620ec2447f506f04572f2e1bbe5c",
+            "after_sha256": "7310f3ee22775ada4231ae21bf99edfd9d78a3c2f87f6fba0e7895ef53359105",
+            "fixed_files": 1572,
+            "protected_files": 1812,
+            "historical_attempts": "T001断言失败后外层未短路仍暂存七路径，核清后精确unstage；首提交又漏四规格文件，由0dd143c49补齐。d31c48665误带重复未勾T002及旧spec状态，67dc37063文档修正；不称严格两Task两提交。T002辅助核对误比基线SHA、另含恒真摘要断言，均不计有效证据；以实际SHA/manifest全文/verify与独立read_bytes逆转为准。两次before状态误用after-only verify失败不计成功核验。主九WIP完整快照于合并后、本登记前补核，不冒称T002前执行。未改runner/manifest/log或既有提交。",
+            "not_run": "双存储优先级/损坏connections.json恢复/remove双删完整矩阵、真实provider/凭据/Keychain/活动/录制、App/native、多平台与性能均not-run；043必需native仍blocked不重试。"
+          },
+          "task_commits": [
+            "2533363bcdb116d0dc86265658f2d235ba32c9d0",
+            "d31c486658674d86083021bea7589f2774c7242e"
+          ],
+          "integration": {
+            "status": "integrated",
+            "commit": "eb0c7917a63655e13cb28e7d08821fd306de2d2b",
+            "source_head": "67dc3706383ae7aab10d34d1350489394946e6cc",
+            "tree": "6181f3f7376d9d1771ea88b54ea1324887ed4013",
+            "changed_paths": 15,
+            "evidence": "docs/refactoring/131-integration-2026-11-28.md"
           }
         }
       ]
