@@ -14479,17 +14479,21 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "f2466fc2368e9ebd9d547382ad8778be88269cda",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "7d657930d62fc1738f76e5f3cb2703e0b1bbe1cf",
+        "reviewed_blob": "f2466fc2368e9ebd9d547382ad8778be88269cda"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "streaming.rs 全部 1573 行完整静态复核：请求/完成协议、history clamp、display/DB/cache 预算、下采样、DTO/音频去重投影、WS 准入、cache/DB/live 编排、字节分片与 deadline；DB 音频归并、缓存覆盖/warm/广播、共享 history 与 WebSocket lifecycle 已有相邻 owner。",
+        "interface_callers_tests": "server 唯一 GET /stream/frames、React 与 Swift 两类已确认生产消费者及范围/Complete/重连/大小合同已定向核对；其他 MCP/CLI/SDK 未定位不作全仓无调用证明。父 23 项声明为 19 sync+4 async、0 ignored，全部未运行；两项合成真实 SCServer router/WS、簇外两项常规及五项 ignored、fake WebSocket/headless Swift/App 探针的验证面分列。auth/Vault/Pipe、protected_reads 直接 503、search-only 409 与 DB snapshot/lifecycle 合同分别登记，不把 HTTP upgrade 处理等同整连接持锁或完整权限验收。",
+        "evidence": [
+          "docs/refactoring/evidence/c178-streaming-review.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "请求/消息 Interface 隐藏 cache/DB/live 的必要顺序，预算、投影、编码与 deadline 已有具名私有函数，DB/cache/history/lifecycle 已有 owner；删除这些规则仍须由替代服务器 owner 重建。批处理封装状态可隐藏 buffer/deadline 配对，但单纯迁文件仍透传 buffer/deadline/sender，Complete/容量/audio/keepalive 次序仍属发送编排；当前未见状态 reset 分叉或足抵接线/可见性/测试变更的净 Depth/Locality。create_time_series_frame 虽 pub(crate)，仅定位同文件两处生产调用，不冒称跨模块共享。不按行数、单 caller 或未运行判 keep；行为线索不代表正确或已通过验收。"
       },
       "slice": {
         "spec": null,
@@ -14498,7 +14502,22 @@
         "dependencies": []
       },
       "implementation": "not-started",
-      "behavior_clues": [],
+      "behavior_clues": [
+        "C178-B1：请求期 history clamp 以 end<cutoff 判全旧，完成对象保留原始范围；发送期 frame/audio 再按当前 now 检查 inclusive 截止，不冻结于连接创建。",
+        "C178-B2：display 默认/上限 10000，非零 DB fetch 最多 10000，SQL LIMIT 早于下采样；保两端针对已选集合，不保证任意密度全天完整覆盖。",
+        "C178-B3：today 结合缓存 UTC 日与 end>=now；warm 等待最多 30 秒但 bool 未检查，partial coverage 按时间跨度留 DB 预算，无 coverage 时 cache 预算为零。",
+        "C178-B4：新请求清连接共享 sent IDs 并更新 live 标记，无 request generation 或旧回填取消；旧 detached 任务可与同 socket 新范围/相邻日预取交错。",
+        "C178-B5：today backfill 没有 past 分支的 120 秒 timeout；detached 任务受全局 shutdown 跟踪但不自动随 socket close 取消，不承诺关闭连接立即停止 DB 工作。",
+        "C178-B6：live 按 live/history/sent ID 而非请求 start/end 筛选，自身 App ID 先登记再过滤；广播 lag 只 log，不在此补发。",
+        "C178-B7：100 条容量、首条 arm 100ms 且不顺延，JSON UTF-8 字节以 8 MiB 为目标；单行超限仍整行发送，Swift 64 MiB 上限与极端单行相容性未验证。",
+        "C178-B8：编码先 mem::take 清 buffer，中途序列化/发送失败不保留剩余项，恢复粒度为客户端重发请求，不是逐片确认或可靠投递。",
+        "C178-B9：Complete 在同一初始 channel 排在该任务帧之后并先 flush，但多任务/live/audio 可交错；无效 JSON 仅 log，keepalive 为裸 JSON 字符串，audio_update 独立直发不经 frame 拆包。",
+        "C178-B10：snake_case wire、text/ocr_text 双份，音频只挂首 device，audio-only 可占位；媒体路径不是像素或完整元素/输入事件导出。",
+        "C178-B11：upgrade 无 health 的 auth/Vault 例外；protected_reads 整面 503 retryable:false，suspended search-only 为 409，连接数另有真实 503；HTTP middleware 生命周期不等于 detached socket 生命周期，不推断整连接持锁。",
+        "C178-B12：React Complete 只匹配当前本地日，下一日预取无相同主请求 timer；Swift 重连单 pendingRequest/64 MiB，未证明多范围并发或全部重连正确。",
+        "C178-B13：DB inclusive/200 字符预览、音频 offset/±15 秒归并与负 ID 合成归 DB，coverage/warm/日切归 cache，不复制规则或改变源数据。",
+        "C178-B14：SSE 示例与当前 WS 路由不同；文档概括的 503/retry-after 不替代直接拒绝分支，只登记不修改示例、主 WIP 或历史证据。"
+      ],
       "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
       "acceptance": {
         "status": "not-run",
@@ -14510,9 +14529,13 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "本次仅静态复核，父 23 项和簇外测试均未运行；真实 WS/HTTP/权限/隐私热变更、DB/cache 并发、取消/超时/失败恢复、极端消息内存、App/native/多平台/性能均 not-run。",
+        "合成真实 router/WS、fake WebSocket、headless Swift 和 App 探针验证面不同；大小测试 fixture 不证明单行硬上限、可靠投递或完整端到端。",
+        "共享 sent IDs 与无请求代际、detached 回填寿命、live 范围、单行超限与中断恢复均只登记，不据 keep 声称已修复或正确。",
+        "外层 HTTP upgrade 门控不证明已连接 socket 的热变更效果，也不证明整个连接持 MUTATIONS 锁；其他消费者未定位不等于不存在。",
+        "文档本地集成不提升 C178 顶层实施/验收/集成；039 未完成，133 blocked 与 043/C125 的停止条件保持。"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "继续其他独立 pending 候选；C178 不新增产品 slice。B4/B5/B6/B7/B8/B11/B12 等行为后续独立界定和验证，不据 reviewed/keep 冒称已修复或运行通过；保留 not-started/not-run/not-integrated，不重跑旧 runner，不重试 133 服务或 043/C125。"
     },
     {
       "id": "C179",
