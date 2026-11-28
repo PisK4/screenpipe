@@ -158,8 +158,8 @@ pub fn using_external_recorder() -> bool {
     USING_EXTERNAL_RECORDER.load(Ordering::Relaxed)
 }
 
-/// The copied app remains useful without a second account bootstrap. Cloud AI
-/// still requires an existing Screenpipe session, but local capture does not.
+/// 复制出的 Workflows 应用不依赖第二个产品账户初始化；本地采集始终可用。
+/// 账号 token 只用于 UI 的登录状态，不是处理能力的门禁。
 pub const fn account_free_local_recording() -> bool {
     true
 }
@@ -175,14 +175,11 @@ async fn cloud_token() -> Option<String> {
 /// The helper searches the same recorder as workflow analysis. In companion
 /// mode that is the existing Screenpipe process, including its API key; the
 /// copied app's own API key would fail or point at an empty second database.
+/// 只返回本地 recorder 上下文：BYOK 助手不需要产品账户，也不覆盖调用方 token。
 pub(crate) async fn assistant_agent_context(
     app: &AppHandle,
-) -> Result<(LocalApiContext, String), String> {
-    let api = workflow_recorder_context(app).await?;
-    let token = cloud_token()
-        .await
-        .ok_or("Sign in to Screenpipe to ask a question.")?;
-    Ok((api, token))
+) -> Result<LocalApiContext, String> {
+    workflow_recorder_context(app).await
 }
 
 pub(crate) async fn workflow_recorder_context(app: &AppHandle) -> Result<LocalApiContext, String> {
@@ -221,7 +218,7 @@ fn runtime_payload(recorder: Option<&RecorderEndpoint>, has_cloud_token: bool) -
         "apiBaseUrl": recorder.map(|endpoint| endpoint.base_url.as_str()),
         "authenticatedLocalApi": authenticated_local_api,
         "cloudAuthAvailable": has_cloud_token,
-        "processingAvailable": history_available && has_cloud_token && authenticated_local_api,
+        "processingAvailable": history_available && authenticated_local_api,
         "captureLocation": "device",
         "processingLocation": "cloud",
         "syncState": "local-only",
@@ -252,8 +249,6 @@ fn runtime_payload(recorder: Option<&RecorderEndpoint>, has_cloud_token: bool) -
             "No fresh recorder is available yet."
         } else if !authenticated_local_api {
             "Your work history is available, but its local credential is unavailable."
-        } else if !has_cloud_token {
-            "Your work history is ready. Sign in to Screenpipe once to build a work map."
         } else if !recording {
             "Your captured history is ready. Live capture is paused."
         } else {
@@ -1799,6 +1794,36 @@ mod tests {
         let runtime = runtime_payload(Some(&recorder), true);
 
         assert_eq!(runtime["recording"], false);
+        assert_eq!(runtime["processingAvailable"], true);
+        assert_eq!(
+            runtime["reason"],
+            "Your captured history is ready. Live capture is paused."
+        );
+    }
+
+    #[test]
+    fn assistant_context_returns_only_the_local_recorder() {
+        // 类型契约：helper 的返回值必须能直接当作本地 API 使用；旧实现
+        // 返回 (LocalApiContext, token) 时这里无法编译。
+        async fn recorder_only(app: &AppHandle) -> Result<LocalApiContext, String> {
+            assistant_agent_context(app).await
+        }
+
+        let _ = recorder_only;
+    }
+
+    #[test]
+    fn processing_stays_available_with_byok_without_a_cloud_account() {
+        let recorder = RecorderEndpoint {
+            source: "screenpipe",
+            base_url: EXTERNAL_API_BASE.to_string(),
+            api_key: Some("local-key".to_string()),
+            health: json!({"last_frame_timestamp": "2025-01-01T00:00:00Z"}),
+        };
+
+        let runtime = runtime_payload(Some(&recorder), false);
+
+        assert_eq!(runtime["cloudAuthAvailable"], false);
         assert_eq!(runtime["processingAvailable"], true);
         assert_eq!(
             runtime["reason"],
