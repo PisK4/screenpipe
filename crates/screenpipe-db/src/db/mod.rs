@@ -351,6 +351,7 @@ mod frame_media;
 mod frames;
 mod keyword_search;
 mod maintenance;
+mod meeting_context;
 mod meetings;
 mod meeting_transcripts;
 mod memories;
