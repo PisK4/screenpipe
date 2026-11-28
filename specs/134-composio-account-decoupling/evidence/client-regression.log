@@ -1,0 +1,93 @@
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+ RUN  v1.6.1 /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe-worktrees/fix-cloud-account-retirement-audit/apps/screenpipe-app-tauri
+
+ ✓ src-tauri/assets/extensions/__tests__/connection-gate.test.ts  (12 tests) 7ms
+stderr | lib/auth-guard.test.tsx > installAuthInterceptor sign-out scoping > DOES sign out on a 401 from the website auth surface
+auth-interceptor: 401 from https://screenpipe.com/api/user
+
+ ✓ lib/auth-guard.test.tsx  (25 tests) 23ms
+ ✓ components/settings/__tests__/settings-navigation.test.tsx  (7 tests) 88ms
+ ✓ components/first-run/next-steps.test.tsx  (9 tests) 216ms
+ ✓ components/settings/__tests__/composio-card.test.tsx  (11 tests) 170ms
+ ✓ src-tauri/assets/mcp/__tests__/screenpipe-tools.test.ts  (9 tests) 514ms
+ ✓ lib/hooks/__tests__/settings-input-capture.test.tsx  (5 tests) 296ms
+ ✓ lib/workflows/model-provider.test.ts  (7 tests) 3ms
+ ✓ components/__tests__/pipe-store-install-agent.test.tsx  (2 tests) 125ms
+ ✓ components/settings/starter-skills-card.test.tsx  (17 tests) 447ms
+ ✓ components/__tests__/pipe-store-error-state.test.tsx  (2 tests) 136ms
+stdout | components/deeplink-handler.test.tsx > DeeplinkHandler product account retirement > rejects a legacy api_key login link without calling loadUser
+received deep link urls: [ 'screenpipe://auth' ]
+
+ ✓ components/deeplink-handler.test.tsx  (1 test) 19ms
+ ✓ lib/hooks/__tests__/settings-logout-persistence.test.tsx  (9 tests) 525ms
+ ✓ lib/composio.test.ts  (11 tests) 6ms
+ ✓ lib/utils/pick-pipe-agent.test.ts  (9 tests) 2ms
+ ✓ lib/chat/__tests__/auth-errors.test.ts  (14 tests) 2ms
+ ✓ components/onboarding/final-setup-step.test.tsx  (29 tests) 681ms
+ ✓ components/settings/__tests__/pipe-create-dialog.test.tsx  (13 tests) 429ms
+ ✓ components/chat/standalone/hooks/__tests__/pi-log-listener.test.ts  (2 tests) 3ms
+ ✓ lib/utils/gemini-agent.test.ts  (3 tests) 8ms
+ ✓ lib/pipe-connections.test.ts  (3 tests) 4ms
+ ✓ components/post-install-connections-modal.test.tsx  (4 tests) 112ms
+ ✓ lib/workflows/assistant.test.ts  (14 tests) 109ms
+stderr | components/workflows/workflow-loading.test.tsx > workflow catalog loading > offers retry instead of a temporary read-only document after a cached detail fails to load
+[workflows] Loading unavailable { phase: 'catalog', transient: false, status: 403 }
+
+stderr | components/workflows/workflow-loading.test.tsx > workflow catalog loading > recovers from a temporary backend restart without showing an error
+[workflows] Loading unavailable { phase: 'catalog', transient: true, status: undefined }
+
+stderr | components/workflows/workflow-loading.test.tsx > workflow catalog loading > offers read-only retry after failure and shows onboarding only after confirmed empty success
+[workflows] Loading unavailable { phase: 'catalog', transient: false, status: 503 }
+
+stderr | components/workflows/workflow-loading.test.tsx > workflow catalog loading > keeps previously loaded cards visible after a failed refresh
+[workflows] Loading unavailable { phase: 'catalog', transient: false, status: 403 }
+
+stderr | components/workflows/workflow-loading.test.tsx > workflow catalog loading > allows retry when runtime preparation itself fails
+[workflows] Loading unavailable { phase: 'runtime', transient: false, status: undefined }
+
+stderr | components/workflows/workflow-loading.test.tsx > workflow catalog loading > does not show onboarding from an old empty cache while the current read fails
+[workflows] Loading unavailable { phase: 'catalog', transient: false, status: 403 }
+
+stderr | components/workflows/workflow-loading.test.tsx > workflow catalog loading > cancels scheduled retries when the view unmounts
+[workflows] Loading unavailable { phase: 'catalog', transient: true, status: undefined }
+
+stderr | components/workflows/workflow-loading.test.tsx > workflow catalog loading > survives a cold startup beyond the old retry window
+[workflows] Loading unavailable { phase: 'catalog', transient: true, status: undefined }
+
+stderr | components/workflows/workflow-loading.test.tsx > workflow catalog loading > retries runtime connection failures too
+[workflows] Loading unavailable { phase: 'runtime', transient: true, status: undefined }
+
+stderr | components/workflows/workflow-loading.test.tsx > workflow catalog loading > keeps cached cards through reconnect and cancels backoff on manual retry
+[workflows] Loading unavailable { phase: 'catalog', transient: true, status: undefined }
+
+ ✓ components/chat/standalone/hooks/__tests__/pi-terminal-error.test.tsx  (29 tests) 138ms
+stderr | components/chat/standalone/hooks/__tests__/pi-terminal-error.test.tsx > Pi terminal provider errors > retains an error after tool progress (earlier error events: true)
+[Pi] LLM error via message_start : This provider accepts 32,768 context tokens, but the request used 33,252. Set Settings → AI → Advanced → model context tokens to 32,768, then start a new chat and retry.
+[Pi] LLM error via message_end : This provider accepts 32,768 context tokens, but the request used 33,252. Set Settings → AI → Advanced → model context tokens to 32,768, then start a new chat and retry.
+
+stderr | components/workflows/workflow-loading.test.tsx > workflow catalog loading > pauses retries while inactive and resumes when Workflows opens
+[workflows] Loading unavailable { phase: 'catalog', transient: true, status: undefined }
+
+stderr | components/workflows/workflow-loading.test.tsx > routes obsolete overview links to Home
+[workflows] Loading unavailable { phase: 'catalog', transient: false, status: undefined }
+
+stderr | components/workflows/workflow-loading.test.tsx > routes obsolete time links to Home
+[workflows] Loading unavailable { phase: 'catalog', transient: false, status: undefined }
+
+stderr | components/workflows/workflow-loading.test.tsx > routes obsolete bottlenecks links to Home
+[workflows] Loading unavailable { phase: 'catalog', transient: false, status: undefined }
+
+stderr | components/workflows/workflow-loading.test.tsx > routes obsolete evidence links to Home
+[workflows] Loading unavailable { phase: 'catalog', transient: false, status: undefined }
+
+stderr | components/workflows/workflow-loading.test.tsx > routes obsolete privacy links to Home
+[workflows] Loading unavailable { phase: 'catalog', transient: false, status: undefined }
+
+ ✓ components/workflows/workflow-loading.test.tsx  (33 tests) 1342ms
+ ✓ app/onboarding/page.test.tsx  (10 tests) 1933ms
+
+ Test Files  26 passed (26)
+      Tests  290 passed (290)
+   Start at  04:36:36
+   Duration  3.12s (transform 3.06s, setup 2.35s, collect 9.61s, tests 7.34s, environment 5.72s, prepare 1.26s)

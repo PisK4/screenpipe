@@ -78,6 +78,17 @@ T 编号是 grilling 时为了逐件确认起的临时名，审计报告用 F/S 
 
 按当前 HEAD 静态复核：A06、A07、A08、A09、A10、C01、C05、C06、U03、U06、U07、U08 的调用或模块仍存在，尚未被 007 处理；C03、C04、C08 的文件仍在，但写回、远端 base 与自动加载未逐项复核；S09 的本地文件同步仍在。A11 的客户端没有直接依赖，只有 A09/A10 等调用点仍指向托管服务。U09 的本地权重保留已是现状，U10 的 cached 构建与 009 中文补全已验证运行链无翻译服务请求，二者不再作为删除待办。C02、C07 的邀请/分享部分、S09 与 A11 的服务端包去留需要重新裁决；007 明确把这些项列为范围外，旧报告的“移除”不是最终决定。C07 的托管摘要另有明确移除记录，见下表。
 
+### 0.3 账户清退复核（2026-11-29，修复工作区未合并）
+
+[完整审计](cloud-account-retirement-2026-11-29.md) 保留 `ee4c766b3` 基线问题与逐项修复记录；[134 验收](../../specs/134-composio-account-decoupling/acceptance.md) 区分本地合同通过、真实运行 blocked。
+
+- **C02 Composio**：客户端已改用户 consumer MCP，保留第三方授权与旧 relay/secret；准确 endpoint/header、先探测后保存，未知不谎报逐应用 connected。新 Pipe 用实际 `mcp:<id>`；旧任务不批改。真实 OAuth、重启、只读调用、撤权仍 blocked。034 表的“暂留 relay”保留为历史，不是新实现说明。
+- **保留功能遗漏**：工作流助手已去产品 token 硬门，保留 recorder/本地 key 校验；Pipe 安装/首启/新建/starter skills 去旧套餐模型改写并排除退役 hosted/空模型。用户已有任务不批量改。
+- **产品登录面**：桌面全构建账户导航、`api_key` 摄取、loadUser 与后台验证关闭；可达 Chat 恢复转自有 Provider；原生登录命令明确拒绝。CLI login/whoami 删除，logout 仅供明确的本地旧凭据清理；不生成 hosted 默认 Agent。兼容 get/set cloud token、死组件与已有 hosted 记录仍保留，不等于全面清理。
+- **U03 仍未关闭**：后台更新检查已停，但 official-build 手动更新/下载仍可附旧 Bearer 并把 401/403 映为登录要求；本轮未改更新源或签名管道，不能说全部账户门禁清尽。
+- **U06/U07/U08 保持独立**：CLI 官方默认 install/start.json、Pipe Store 发布/状态的旧账户依赖、自有源、skills registry 与运行时下载不在本轮重写；不能通过隐藏入口冒称服务已本地化。
+- **兼容残余**：CLI 显式 set-default 可继续引用已有 retired agent；已有任务运行按现有 fail-closed，未自动修用户选择。engine cloud token 死状态与未挂云函数仍为技术清理，不误当活跃云功能。
+
 ### 0.2 026–037 复核新增（2026-11-24）
 
 - **CLI 产品账号出口未随 007 清尽**：`crates/screenpipe-engine/src/cli/login.rs` 仍通过 `cli/pipe.rs::api_base_url()` 登录并保存 token，默认 `https://screenpipe.com`（可用 `SCREENPIPE_API_BASE_URL` 覆盖），`cli/mod.rs` 仍暴露 `Login`/`Logout`/`Whoami`；`cli_reminder.rs` 仍提示 “sign in for higher AI quotas + cloud sync”，`bin/screenpipe-engine.rs` 在裸 CLI 启动时仍打印 `https://screenpi.pe/onboarding`。这些不在 026–037 的删除范围，但与 007 FR-012/SC-002 的“无产品登录”及 §3.6 准则②不一致。方向：单独立规格，删除或改为本地/自托管说明；未裁决前不得按“已退役”处理。
