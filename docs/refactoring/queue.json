@@ -6595,17 +6595,21 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "b7cec48b2e88f31b09ede06c088e310ab58da5f0",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "e62b3f51c871979dbc996f1cb85725fbfc742877",
+        "reviewed_blob": "b7cec48b2e88f31b09ede06c088e310ab58da5f0"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "engine/SDK共用的已授权捕获持久化编排：焦点/像素一致性、截图写入、AX/OCR触发与crop/cache、来源投影/PII、单writer提交及成功后gate确认。2561行中非测试1–1137、测试1138–2561共1424行；主流程277–818，两个分类区间合192行。gate状态、平台OCR/AX、JPEG和DB已有owner。",
+        "interface_callers_tests": "保留paired_capture/deferred、CaptureContext/Result、bounds/detach、共享ocr_semaphore与walk旧路径。生产consumer为engine采集和SDK recorder；按需frames/ocr共享许可，C111调用crate内runner。audio benchmark是本地同名helper，不是跨crate caller。34项内联声明=14 async+20 sync，仅源码定位；9项可进入真实平台OCR，non_focused项不可误计，临时SQLite/文件不等于fake。",
+        "evidence": [
+          "docs/refactoring/evidence/c110-paired-capture-review.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "共享编排封装crop/cache/来源与持久化提交顺序，删除会迫使engine与SDK重写。192行分类簇技术上可迁，但pattern/thin规则已集中，迁移不减少caller必须组合的focus/disabled/deferred/meeting/gate合同；gate状态已有独立Module。未发现更小Interface能封装主流程而不暴露大量中间态，不以行数或搬测试开slice。"
       },
       "slice": {
         "spec": null,
@@ -6614,8 +6618,17 @@
         "dependencies": []
       },
       "implementation": "not-started",
-      "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "behavior_clues": [
+        "C110-B1：焦点屏与像素一致性为输入合同；debug_assert依赖caller事先detach，raw AX与pixel全文分开，不把调度active当焦点证明（:289–315,679–709）。",
+        "C110-B2：JPEG先写、DB成功且引擎未失败后才indexed；合法空OCR会提交，不声称JPEG/SQLite跨文件atomic、不改补偿（:317–336,748–790）。",
+        "C110-B3：capture和frames/ocr共享许可；capture在async作用域持permit等待blocking task，handler将permit移入closure，取消/abandoned生命周期差异待另核，不声称全链已bounded（:68–77,565–592）。",
+        "C110-B4：Windows旧walk入口thread_local缓存并update_config，其他平台该入口新建；错误转NotFound。C111直接用共用runner，不把缓存/owner-thread当普通helper搬（:824–879）。",
+        "C110-B5：meeting表在in_meeting已成立时限定补OCR，engine profile判断通话、audio benchmark为本地同名函数；不是跨crate caller，不因名单交叠归并（:906–975）。",
+        "C110-B6：thin启发式用node.text.len字节数，<100或content ratio<0.3，canvas title/URL提前true；meeting本身不是thin（:1093–1114）。",
+        "C110-B7：34项=14 async/20 sync仅声明，9项可进平台OCR，non_focused项不可误计；后续runner显式选名，人工图/临时DB不是fake引擎。",
+        "C110-B8：gutter只改flat text，PII文字/框、raw tree、返回accessibility_text和DB full_text释放面不同，异常OCR JSON原样回退，不能推断完整安全（:602–609,711–727,1128–1135）。"
+      ],
+      "invariants": "保持全部旧公开路径/context/result、焦点与像素一致性/deferred隔离、截图禁用和PII合同、window clamp/remap、OCR触发与gate/cache、平台walk线程策略/共享许可、来源投影/错误降级、JPEG先写/DB单writer/落库后gate确认；不新增原子性承诺或后台阻塞，源码零变更。",
       "acceptance": {
         "status": "not-run",
         "evidence": []
@@ -6626,9 +6639,10 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "34项仅静态声明，14 async使用临时SQLite/文件，其中9项可进真实平台OCR；禁止将整模块当纯fake范围运行。",
+        "未验收真实像素/AX/OCR、取消与并发、全量gate/PII/故障、低盘/断电、多屏/多平台/性能；keep只为结构裁决，不提升acceptance。"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "保持当前编排与已集中分类规则，不按行数开slice；继续039其他pending。未来改动须按名选择合成/平台测试、分别核caller与DB/PII/gate提交合同；不重跑历史runner、不重试043/C125。"
     },
     {
       "id": "C111",
