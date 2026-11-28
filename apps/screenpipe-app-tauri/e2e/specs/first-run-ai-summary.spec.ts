@@ -237,18 +237,15 @@ function clearSeededSummaries(): void {
 }
 
 /**
- * Point the summary's agent at the local Worker.
+ * 把摘要任务的 Agent 指向本地 Worker。
  *
- * Deliberately a `custom` agent rather than `screenpipe-cloud`. The cloud
- * branch requires `settings.user.token`, and the app's auth interceptor clears
- * `settings.user` the moment the real account surface rejects a credential —
- * which a local harness token always is. That signs the account out mid-run and
- * the summary declines with `cloud_agent_without_token`, testing the harness
- * instead of the product. A custom agent carries its own key, so Pi still
- * posts through the real Worker and the same fake upstream, with nothing
- * depending on a real account session.
+ * 这里刻意使用 `custom` Agent 而不是 `screenpipe-cloud`。退役 hosted 分支需要
+ * `settings.user.token`，而真实账户面拒绝本地夹具凭据时，认证拦截器会清空
+ * `settings.user`，导致运行中途退出登录，摘要以 `cloud_agent_without_token`
+ * 失败，实际只测到夹具而不是产品。custom Agent 自带 key，Pi 仍经真实 Worker
+ * 和同一个假上游请求，不依赖真实账户会话。
  *
- * `pickPipeAgent` selects the `pipes` entry, and skips any `acp` agent.
+ * `pickPipeAgent` 先选 `pipes` 条目，并跳过 ACP 与已退役 hosted Agent。
  */
 async function seedHostedAgent(
   gatewayUrl: string,

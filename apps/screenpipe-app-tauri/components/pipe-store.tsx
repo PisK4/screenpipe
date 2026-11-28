@@ -730,10 +730,8 @@ function DiscoverView({ onInstalled }: { onInstalled?: () => void }) {
       const data = await res.json();
       if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
 
-      // Override the pipe's agent so it works out of the box (published
-      // pipes may reference agents the user doesn't have). Prefer the
-      // dedicated "pipes" agent (auto, tier-safe) over the Opus chat
-      // default — see pickPipeAgent() for the full rationale.
+      // 商店任务可能引用本机没有的 Agent；仅选非退役候选，且保留用户的模型。
+      // `agent` 是执行器字段，必须保持 pi；AIAgent 引用写入 `ai_agent`。
       const pipeName = data.name || slug;
       const pipeAgent = pickPipeAgent(settings.aiAgents);
       if (pipeAgent?.id) {
@@ -741,7 +739,7 @@ function DiscoverView({ onInstalled }: { onInstalled?: () => void }) {
           await localFetch(`/pipes/${pipeName}/config`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ agent: pipeAgent.id }),
+            body: JSON.stringify({ agent: "pi", ai_agent: [pipeAgent.id], cloud_agent: null }),
           });
         } catch {}
       }
