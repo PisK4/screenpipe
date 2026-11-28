@@ -6560,17 +6560,21 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "3d27f00fc44589a7d56ecbdb21c5141c04e18da0",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "a30e40ba38d3b7a30bbb5274d8a0ad85c5c4f9d5",
+        "reviewed_blob": "3d27f00fc44589a7d56ecbdb21c5141c04e18da0"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "所选转写backend工厂与诊断、缓存/后台下载/降级、共享模型与Whisper恢复、session创建、推理分发/分块、语言/词项及替换。1482行含非测试1304、四个测试岛178；Whisper算法/模型、HTTP传输及Windows provider已有owner。",
+        "interface_callers_tests": "三个公开enum及字段、工厂/session/转写方法保留；5个生产文件中4处new、5处create_session、1处create_session_with_keyterms，共10处创建调用表达式。兼容context/stt路径与测试/eval另列。7项声明=3 async+4 sync、1 ignored，全部未运行；损坏模型项真实native加载，ignored项真实CPU context/state但静音绕过推理。锁定whisper-rs明确Send/Sync，不沿用!Send注释。",
+        "evidence": [
+          "docs/refactoring/evidence/c109-transcription-engine-review.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "所选backend生命周期、恢复和分发已集中，删除会把规则散回manager/live/reconciliation/route。评估工厂、Whisper两阶段恢复、MLX双入口初始化、backend外移与词项seam；私有抽取可行，MLX去重有有限双改收益，但未证明足以实施的净Depth/Locality。不是因!Send误注释、缺native验收或行数而保留，不加trait/状态包或搬测试。"
       },
       "slice": {
         "spec": null,
@@ -6579,8 +6583,19 @@
         "dependencies": []
       },
       "implementation": "not-started",
-      "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "behavior_clues": [
+        "C109-B1：:666–668及:880–881的!Send注释与锁定whisper-rs b649c3f的unsafe impl Send/Sync不符；manager/live确将session移入Tokio task，不外推native线程安全或编译验收。",
+        "C109-B2：创建state与推理失败的恢复分别产出新session/重试同音频，共享Ready/Recovering/Unavailable；单session释放不保证其他Arc/GPU已释放，并发取消/内存待验（:700–804,1155–1257）。",
+        "C109-B3：merge_keyterms仅对base查重，trim extra但集合不更新，不保证extra内部重复/大小写/Unicode规范化；Parakeet另有replacement优先及100项上限。",
+        "C109-B4：set_language仅改Whisper/HTTP，Qwen/Parakeet no-op；live调用不扩张强制语言覆盖（:927–933）。",
+        "C109-B5：transcribe_detailed统一包装plain；reconciliation:470–472的remote diarization注释不代表当前Interface返回远端结构化分段（:936–945）。",
+        "C109-B6：MLX尾块补零/逐chunk清cache与catch_unwind，空文本也算成功，任一chunk成功返回可能部分文本、全失败才Err；未运行模型（:1032–1100）。",
+        "C109-B7：词表替换为有序/大小写敏感/无词边界子串replace；:1194复用其他session CPU恢复的成功早返绕过末尾后处理，不顺手统一。",
+        "C109-B8：缓存缺失可spawn后台下载并Disabled，feature/平台错误不一；Disabled空文本不是耐久chunk转写完成，stt已保留回填，不运行new探测。",
+        "C109-B9：公开whisper_context包装和stt/stt_sync仓内无外部生产调用；旧stt HTTP失败回退Whisper而当前engine返回错误，保留路径不归并。",
+        "C109-B10：7项声明=3 async+4 sync、1 ignored；损坏模型真实native加载，ignored真实context/state但静音跳推理，相邻MLX/eval可能加载下载；全部未运行。"
+      ],
+      "invariants": "保持三个公开enum/字段与旧路径、工厂诊断generation/下载/Disabled/Err区别、feature/platform选择、共享模型与恢复状态/锁存/Arc释放顺序、分块/MLX缓存与部分成功、语言/词项/替换差异、原始录音优先与既有DB单writer/权限/PII合同；不新增线程亲和或全局单实例承诺，产品源码零变更。",
       "acceptance": {
         "status": "not-run",
         "evidence": []
@@ -6591,9 +6606,10 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "7项均未运行；损坏模型/ignored及相邻MLX测试不是纯fake，未验收真实模型、GPU恢复、feature/platform编译或Provider。",
+        "完整并发取消/多session资源、后处理/错误/PII矩阵、设备质量/低盘断电/内存性能未运行；keep仅当前静态结构结论。"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "保留现有backend工厂/session owner，不为行数搬分支/测试；继续039其他pending候选。恢复/后处理/注释等行为线索不顺手修，未来必要变化另立有界任务和合成验证；不加载模型/下载依赖、不重跑历史runner或043/C125。"
     },
     {
       "id": "C110",
