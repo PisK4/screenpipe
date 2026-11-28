@@ -90,7 +90,7 @@ Pipe middleware 只从 Authorization Bearer 取 `sp_pipe_*`。命中注册表后
 | 生成内容 | outputs／FTS 与文件副本；workflow／Live View 另有文件 | 不是所有正文都进入 `/search`，跨文件不自动有事务 |
 | 连接与浏览器响应 | 已查通用路径按请求返回 | 授权成功和读取成功不证明内容已归档 |
 
-分别见[屏幕存储](screen-context.md)、[会话](conversations.md)、[日历](calendar-context.md)、[记忆](memories.md)、[生成内容](generated-context.md)、[外部服务](external-context.md)与[浏览器](browser-context.md)。这些位置不能被一个“数据目录”或“备份”标签概括为完全相同的可移植集合。
+分别见[屏幕存储](screen-context.md)、[会话](conversations.md)、[日历](calendar-context.md)、[记忆](memories.md)、[生成内容](generated-context.md)、[Data Connector](../data-connector.md)与[浏览器](browser-context.md)。这些位置不能被一个“数据目录”或“备份”标签概括为完全相同的可移植集合。
 
 ## 保留与删除对象矩阵
 
@@ -110,7 +110,7 @@ Pipe middleware 只从 Authorization Bearer 取 `sp_pipe_*`。命中注册表后
 | calendar | Google／ICS 按账户或 feed 断开／停用；快照层收到空值只清对应源，事件本体无历史业务表 | 原生断开标记到发布器未闭合；已绑定会议、提醒账本、源服务事件不由断开统一删除；见[日历](calendar-context.md) |
 | artifact | 删除 outputs／FTS 并尽力删除登记副本 | 源工作目录文件、已分享副本、反馈行不构成同一事务；见[生成内容](generated-context.md) |
 | feedback／workflow／Live View | 各有更新、归档或模板删除合同 | 无通用全量删除；feedback 可悬空，模板删除保留 artifact／feedback；见[生成内容](generated-context.md) |
-| 外部响应／显式 add | 通用代理本身不归档；`/add` 写入既有帧／转写表 | 由调用方后续保存的文件和专用来源未全审；见[外部服务](external-context.md) |
+| 外部响应／显式 add | 通用代理本身不归档；`/add` 写入既有帧／转写表 | 由调用方后续保存的文件和专用来源未全审；见[Data Connector](../data-connector.md) |
 | export／backup | 写成独立文件或存储 bundle | 已读原对象删除链没有通用副本撤回机制；备份也不是脱敏导出的同义词 |
 
 时间线与 Storage 手动删除还存在 `local_only` 参数差异。已读时间线只传 start/end；Storage 显式传 true。DB 删除之后媒体收集条件、共用 chunk 与删除失败日志会影响最终字节，不能把 UI 成功提示解释成全目录擦除。完整实现证据沿用[第二批生命周期](evidence/2026-11-26-batch-02/sources.md#d10)。

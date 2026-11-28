@@ -14,7 +14,7 @@
 | 平台 | 仅 macOS 及其共享实现；不评价其他平台 |
 | 范围 | 静态阅读源码、扩展清单与已有测试；不运行产品，不联网，不执行 eval，不读 cookie 或真实录制 |
 | 相关规格 | 本轮没有新增实施规格；不据此改造浏览器、权限或隐私行为 |
-| 相邻能力 | [授权外部服务读入](external-context.md)、[屏幕工作上下文](screen-context.md)、[能力地图](README.md) |
+| 相邻能力 | [授权外部服务读入](../data-connector.md)、[屏幕工作上下文](screen-context.md)、[能力地图](README.md) |
 | 固定版本证据 | [第三批证据](evidence/2026-11-26-batch-03/external-browser.md) |
 
 ## 1. 这块能力负责什么，不负责什么

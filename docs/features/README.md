@@ -23,6 +23,8 @@
 | 智能体（Agent） | [agent.md](./agent.md) | partial | 涉及 system prompt、模型、命名、会话绑定、后台任务引用、用户 Provider 初始化 |
 | Agent 自动化（Pipe） | [pipes.md](./pipes.md) | partial | 涉及定时/事件任务、触发时机、通知、新建任务、内置任务翻译 |
 | 用户上下文 | [user-context/README.md](./user-context/README.md) | partial | 涉及 macOS 上下文采集、接入、整理、存储、展示、配置管理与 Agent 读取；从能力剖面、共享控制及静态证据范围读起 |
+| Data Connector（外部服务连接） | [data-connector.md](./data-connector.md) | partial | 涉及连接授权、凭据、通用代理、连接触发、外部记忆同步与 `/add`；需要区分“按需读入”和“持续同步”时读 |
+| Composio 托管连接 | [composio.md](./composio.md) | partial | 涉及 Gmail／Zoom／Drive／Docs／Sheets 托管 OAuth、官方 relay、共享 MCP server、多账号与 Agent `sp_mcp_*` 工具 |
 
 ## 待补文档
 
