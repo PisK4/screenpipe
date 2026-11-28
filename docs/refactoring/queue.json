@@ -13581,17 +13581,21 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "f4ebb448752cd72e0bd99137e32f54da506c40b6",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "0431d3af779314565e7072a1bd62ba429b5aceb4",
+        "reviewed_blob": "f4ebb448752cd72e0bd99137e32f54da506c40b6"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "meetings.rs 全部 1584 行完整静态复核：请求/StopBody/时间解析、日历 claim、历史读取门、共享状态 resolver/emitter、列表详情与 transcript、summary-status 配置/执行/claim 观察、CRUD/summary 保存、start/stop/room-change 编排与 export HTTP Adapter；DB 事务、纯总结状态、notes 保存、watcher 生命周期与导出策略已有相邻 owner。",
+        "interface_callers_tests": "server 会议注册及两个 WS、watcher 的真实共享调用，前端/native/MCP/ACP/summary pipe 与 CLI 直调导出 owner 已定向核对；wire 的裸数组/snake_case/camelCase 与 MCP 空 body、客户端截断分别登记。父七项声明为 6 sync+1 async 临时 DB claim、0 ignored，全部未运行；StopBody 测试只测 serde/Default，簇外真实 HTTP、mock/镜像及混合 E2E 的验证面分列。auth/Vault/Pipe/search-only/revocation 不代替逐会议历史时间门，完整权限/隐私链未验收。",
+        "evidence": [
+          "docs/refactoring/evidence/c176-meetings-review.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "共享状态 Interface 已给 HTTP/WS/watcher 真实 Leverage；start/stop 保留请求验证、DB/calendar/manual 运行态与事件次序的编排，summary-status 在一个 Seam 聚合配置/execution/claim/note，纯规则与保存已有 owner。finalizer 恢复查询用途不同，不因同表认定重复实现。删除这些编排会把必要顺序或观察拼装交给替代 owner/caller；新增完整 AppState 包装或单纯迁文件不减少 Interface 必知约束，反增可见性/接线/验证面，未见足以立片的净 Depth/Locality。不按 1584 行、单 caller 或未运行判 keep；行为差异仅登记，不代表正确或通过验收。"
       },
       "slice": {
         "spec": null,
@@ -13600,7 +13604,22 @@
         "dependencies": []
       },
       "implementation": "not-started",
-      "behavior_clues": [],
+      "behavior_clues": [
+        "C176-B1：状态 resolver 优先有效 manual ID，失效时有条件清槽，再取最近 active；status/transcript 为 camelCase、record 与 summary-status 为 snake_case，列表裸数组，不能为一致样式改 wire。",
+        "C176-B2：MCP stop 无 body，依赖 StopBody 宽容 extractor；父测试仅 serde/Default，不是 HTTP extractor 验收，不能随意替换普通必填 Json。",
+        "C176-B3：update/start 共享日历 claim；update claim 失败时不传 title/attendees，其他字段仍可继续更新，不是整个请求原子失败。",
+        "C176-B4：summary-status execution 只匹配裸 meeting ID，claim 接受 ID 或 ID@% 并按时间筛选，均最多检查十条且查询错误降为空/false；finalizer/retry 接受代际 key，恢复用途不同，不在本次归一。",
+        "C176-B5：纯总结状态 live 优先 Idle，execution 事实先于 auto 开关；completed 无有效 summary 有 30 秒 grace，claim 可长期 Pending，无 claim 为 90 秒 dispatch 窗口，不与 finalizer 恢复窗口混同。",
+        "C176-B6：list/detail/transcript/summary-status/meeting export 有 clamp 或 history guard；delete/update/save-summary/bulk-delete/merge/split 无相同本地 guard，已核外层不补逐会议时间窗；只登记不对称，不称无需认证可写或擅改权限。",
+        "C176-B7：start 先拒 capture_stopped，含恢复/收养分支；stop 有指定 ID/已结束幂等、DB 等待、运行态清理、typed-text 与事件副作用；单 open/日历/首次结束保护归 DB，搬迁不得重排。",
+        "C176-B8：room-change 验证 active 后发送事件，accepted:true 仅表示入队接受，不证明 watcher 已完成切换或持久化。",
+        "C176-B9：export 的 Some(meeting_id) 分支优先，忽略同时给出的 start/end，并非严格 XOR；无 ID 且只有 end 返回缺 start 的 400；include_audio 默认 true，protected_reads 外层禁用整个 /export。",
+        "C176-B10：已读 merge/split SQL 未见转写重归属；删除会议不等于擦除媒体/导出/Pipe 历史，merge 以输入最小 ID 为目标，异常边界未修复。",
+        "C176-B11：POST summary 经 shared notes owner 拒空/失败内容，替换最后 Summary heading 至 EOF 并保留之前内容；通用 PUT note 不自动套此合并，finalizer 直调 owner 不经过 HTTP 权限链。",
+        "C176-B12：summary pipe/legacy prompt 与迁移 preamble 的 fallback 使用 data[0]，producer 实际返回裸数组；仅登记消费者错配，不修改历史或受管产物。",
+        "C176-B13：MCP get 的 200 段/40000 字符限制在客户端，producer 返回完整 transcript；ACP 无相同截断，MCP schema 不暴露所有 route 字段，不称能力完全等同。",
+        "C176-B14：默认 Pipe 允许表以 GET /meetings* 为主，summary pipe 未见显式 permissions 块；POST summary 最终权限来源未完整追溯，prompt 中有调用不等于实际放行或验收。"
+      ],
       "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
       "acceptance": {
         "status": "not-run",
@@ -13612,9 +13631,13 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "本次仅静态复核；父七项与相邻测试全部未运行，真实 HTTP/WS/router/OpenAPI、DB/并发/日历/权限/隐私整链、ffmpeg、App/native、多平台与性能均 not-run。",
+        "StopBody 测试只测 serde/Default；MCP mock/transport 与前端混合 E2E 不可冒称真实引擎端到端覆盖。",
+        "总结 execution/claim/finalizer 的代际 key 筛选、写入历史门不对称及列表 fallback 响应错配只登记，keep 不代表这些行为正确或已修复。",
+        "summary pipe POST 的最终权限来源仍未完整追溯；定向范围未定位 split/bulk-delete 消费者不构成删除公共 Interface 的依据。",
+        "静态文档本地集成不提升 C176 顶层实施/验收/集成；039 未完成，133 blocked 与 043/C125 的停止条件保持。"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "继续其他独立 pending 候选；C176 不新增产品 slice。B4/B6/B12/B14 等行为线索后续须独立界定和验证，不据 reviewed/keep 冒称已修复或运行通过；保留 not-started/not-run/not-integrated，不重跑旧 runner，不重试 133 服务或 043/C125。"
     },
     {
       "id": "C177",

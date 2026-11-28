@@ -5,9 +5,11 @@
 
 日期：2026-11-26。接收者：下一位负责实际实施、验收与本地集成的 Agent。
 
-> **2026-11-28 状态更新（本文其余部分保持 2026-11-26 交接时点快照，不回填）**
+> **2026-11-29 状态更新（本文其余部分保持 2026-11-26 交接时点快照，不回填）**
 >
 > 本文写作后已发生以下事实，凡与下文冲突以本块和 [README](README.md)、[queue.json](queue.json) 为准：
+>
+> - **C176 会议路由已完整静态复核**（2026-11-29）：meetings.rs 全部 1584 行完整阅读；请求/StopBody/日历 claim/history、共享状态、CRUD/transcript/summary-status、start/stop/room-change 与 export HTTP Adapter 及相邻 DB/notes/纯状态机/finalizer/导出 owner、真实 HTTP/WS/watcher/前端/native/MCP/ACP/pipe 消费面已核。判 **reviewed + keep**，本候选无历史 slice；既有共享 Interface 有 Leverage，编排与观察拼装有必要职责，再迁文件或新增完整 AppState 包装未见净 Depth/Locality，不按行数/单 caller/缺运行判定。父 7 项=6 sync+1 async 临时 DB claim、0 ignored，与相邻测试全部未运行；StopBody 仅 serde/Default，MCP mock/transport 与混合 E2E 不算真实引擎端到端。C176-B1–B14 包括 execution/claim/finalizer 代际差异、写入历史时间门不对称、空 body、导出 ID 优先、列表 fallback 错配及 Pipe POST 权限未决，只登记不修；外层 auth/Vault/Pipe/search-only/revocation 不代替逐会议历史门。计数 **92 pending /148 reviewed**；decision **91 undecided /124 keep /25 refactor**，其他 239 候选、origin/slice/全部运行维度/task_commits 原样。产品与历史证据零修改，无 Cargo/测试/服务/App/真实库/设备/模型；顶层仍 not-started/not-run/not-integrated，真实 HTTP/WS/OpenAPI、DB/并发/日历/权限/隐私、媒体/native/多平台/性能 not-run。继续独立 pending；133 blocked、043/C125 不重试，039 未完成。[报告](evidence/c176-meetings-review.md)。
 >
 > - **C175 健康路由剩余职责已完整静态复核**（2026-11-28）：074/078/080 后父 2515 行、audio_status 319、cache 139、vision 705（合计 3678 行）完整阅读；响应类型、health/backlog 两种缓存与接线、设备/会议/指标编排、typed reasons、显示器/metrics 端点及 server 五个 HTTP 入口、WS 五秒同 handler、前端/native/CLI/MCP 消费链、DB/音频配置 owner 已核。剩余结构 **keep**，不为行数/单 caller 再迁 reasons/类型或搬测试；保留 074/078/080 历史 refactor。59 项声明=父 33 sync+4 async 与 vision 22 sync、0 ignored，全部未运行；audio_status/cache 本地 0，父测试跨已迁生产 Interface、共享 dummy_response，mic-less 镜像与 recency 注释差异仅登记。JSON status_code=503 不等于实际 HTTP 503，/health 与 WS 的控制例外不能互推；C175-B7–B16 详见[报告](evidence/c175-remaining-health-review.md)。C175 推进 reviewed，计数 **93 pending /147 reviewed**；decision 92 undecided /123 keep /25 refactor 与其他 239 候选不变，历史 slice/运行维度/task_commits 原样。产品与旧证据零修改，无 Cargo/测试/HTTP/App/真实库/模型；顶层仍 not-started/not-run/not-integrated，真实 HTTP/WS/OpenAPI、超时/并发、DB/设备/权限/隐私、native/多平台/性能均 not-run。继续独立 pending；133 blocked、043/C125 不重试，039 未完成。
 >
