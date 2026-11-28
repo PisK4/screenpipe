@@ -402,16 +402,8 @@ async fn run(cli: Cli, record_arg_sources: RecordArgSources) -> anyhow::Result<(
             screenpipe_engine::cli::install::handle_install(url, allow_untrusted).await?;
             return Ok(());
         }
-        Command::Login => {
-            screenpipe_engine::cli::login::handle_login_command().await?;
-            return Ok(());
-        }
         Command::Logout => {
             screenpipe_engine::cli::login::handle_logout_command().await?;
-            return Ok(());
-        }
-        Command::Whoami => {
-            screenpipe_engine::cli::login::handle_whoami_command().await?;
             return Ok(());
         }
         Command::Survey => {
@@ -556,7 +548,7 @@ async fn run(cli: Cli, record_arg_sources: RecordArgSources) -> anyhow::Result<(
     // child spawns so ffmpeg/pipe children inherit the class.
     screenpipe_engine::process_priority::set_background_priority();
 
-    // Periodic terminal nudge to install the desktop app (CLI-only).
+    // 仅 CLI 轮播桌面应用、MCP 配置与问卷提示，不再宣传云账户或额度。
     screenpipe_engine::cli_reminder::spawn();
 
     // Crash diagnostics. Integrators embed this binary as a child process

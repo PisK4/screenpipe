@@ -11,7 +11,7 @@
 //!
 //! Concurrency: writes are atomic (tempfile in same dir + rename). If the
 //! desktop app is running and saves at the same instant, the last writer wins
-//! at the file level — same trade-off as `screenpipe login`.
+//! 文件级仍是最后写入者覆盖，与 `screenpipe logout` 相同。
 
 use anyhow::{anyhow, bail, Context, Result};
 use once_cell::sync::Lazy;
@@ -48,7 +48,8 @@ impl Provider {
             "screenpipe-cloud" | "pi" => Ok(Provider::ScreenpipeCloud),
             "openai-chatgpt" => Ok(Provider::OpenAiChatGpt),
             other => bail!(
-                "unknown provider '{}'. Valid: openai, anthropic, native-ollama, custom, screenpipe-cloud",
+                "unknown provider '{}'. Valid: openai, anthropic, native-ollama, custom \
+                 (screenpipe-cloud is retired)",
                 other
             ),
         }
@@ -224,6 +225,15 @@ fn validate_provider_combo(
     url: Option<&str>,
     api_key: Option<&str>,
 ) -> Result<()> {
+    // 官方产品账号与云 AI 通道已退役。CLI 不再写入注定无法运行的
+    // screenpipe-cloud agent，避免“创建成功、运行时必失败”的伪成功。
+    if provider == Provider::ScreenpipeCloud {
+        bail!(
+            "official screenpipe cloud accounts are retired; screenpipe-cloud agents are no longer available. \
+             Configure your own provider (openai, anthropic, native-ollama, or custom)."
+        );
+    }
+
     if provider == Provider::OpenAiChatGpt {
         bail!(
             "provider 'openai-chatgpt' uses OAuth and cannot be configured via CLI — \
@@ -258,7 +268,7 @@ fn validate_provider_combo(
     if provider.forbids_api_key() && api_key.map(|s| !s.is_empty()).unwrap_or(false) {
         let reason = match provider {
             Provider::NativeOllama => "local ollama doesn't authenticate",
-            Provider::ScreenpipeCloud => "cloud uses your login token (run `screenpipe login`)",
+            Provider::ScreenpipeCloud => "official screenpipe cloud accounts are retired",
             _ => "this provider does not accept --api-key",
         };
         bail!(
@@ -681,14 +691,12 @@ mod tests {
         assert!(validate_provider_combo(Provider::Anthropic, None, Some("sk-ant-x")).is_ok());
         assert!(validate_provider_combo(Provider::Anthropic, None, Some("sk-x")).is_err());
 
-        assert!(validate_provider_combo(Provider::ScreenpipeCloud, None, None).is_ok());
-        assert!(
-            validate_provider_combo(Provider::ScreenpipeCloud, Some("http://x"), None).is_err()
-        );
-        assert!(validate_provider_combo(Provider::ScreenpipeCloud, None, Some("k")).is_err());
-
         assert!(validate_provider_combo(Provider::Custom, Some("http://x"), Some("k")).is_ok());
         assert!(validate_provider_combo(Provider::Custom, None, Some("k")).is_err());
+
+        // 官方云账号退役后，screenpipe-cloud 必须明确失败而不是伪成功。
+        let cloud_err = validate_provider_combo(Provider::ScreenpipeCloud, None, None).unwrap_err();
+        assert!(cloud_err.to_string().contains("retired"));
 
         assert!(validate_provider_combo(Provider::OpenAiChatGpt, None, None).is_err());
     }
