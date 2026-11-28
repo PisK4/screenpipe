@@ -12,10 +12,10 @@
 | 最近核对 | 2026-11-26 |
 | 代码基线 | `75133e3e37ff6157fbe3511f182074cbb4b600d3` |
 | 平台 | 仅 macOS，包括该平台使用的共享实现、原生界面与 React fallback；不评价其他平台 |
-| 文档阶段 | 全景与 13 项能力的主要链路剖面已形成，音频合入会议篇；另有共享控制／生命周期核对。仍保留逐项未闭合与未运行边界，不等于全量审计或运行验收完成 |
+| 文档阶段 | 全景与 13 项能力的主要链路剖面已形成，音频合入会议篇；另有共享控制／生命周期核对。Composio 托管连接作为补充能力单列（UC-14，补充核对基线 `e81e5e300`）。仍保留逐项未闭合与未运行边界，不等于全量审计或运行验收完成 |
 | 研究方式 | 只读源码、配置、数据结构及已有测试；不运行产品或测试，不读取真实录制，不改变设置 |
 | 相关规格 | 本轮没有新增实施规格；既有规格只作局部背景，不构造整个系统的历史规格 |
-| 源码证据与检查 | [第一批证据](evidence/2026-11-26-batch-01/sources.md)、[第二批证据](evidence/2026-11-26-batch-02/sources.md)、[第三批检查与证据目录](evidence/2026-11-26-batch-03/checks.md)；正文保留稳定模块入口，行号与版本放入证据 |
+| 源码证据与检查 | [第一批证据](evidence/2026-11-26-batch-01/sources.md)、[第二批证据](evidence/2026-11-26-batch-02/sources.md)、[第三批检查与证据目录](evidence/2026-11-26-batch-03/checks.md)、[第四批补充证据](evidence/2026-11-26-batch-04/connections-composio.md)；正文保留稳定模块入口，行号与版本放入证据 |
 
 ## 已落盘的深读文档
 
@@ -27,12 +27,13 @@
 | UC-05 星标与标签 | [annotations.md](annotations.md) | 时间区间、修订 CAS、HD 请求、标签关系、搜索、UI／Agent 和删除；星标 DELETE 与独立标签管理未找到 |
 | UC-06 会话与本地历史 | [conversations.md](conversations.md) | 内置聊天、日志导入、原始日志按需检索、侧栏与聊天搜索、恢复／归档／删除；不同数据面和后端合同分别记录 |
 | UC-07 日历上下文 | [calendar-context.md](calendar-context.md) | 原生／Google／ICS 授权、发布／快照、Coming up 聚合、会议绑定和断开；事件不作长期归档，原生断开标记到发布器未闭合 |
-| UC-08 外部服务与显式输入 | [external-context.md](external-context.md) | 凭据、授权 broker、代表性代理、连接触发、出站同步与 `/add`；不逐 provider 穷举，不由注册表推断统一入库 |
+| UC-08 外部服务与显式输入 | [data-connector.md](../data-connector.md)（深读：[external-context.md](external-context.md)） | 凭据、授权 broker、代表性代理、连接触发、出站同步与 `/add`；不逐 provider 穷举，不由注册表推断统一入库 |
 | UC-09 浏览器现场读取 | [browser-context.md](browser-context.md) | 扩展配对、owned webview、cookie 同意、现场请求、结果与撤销；owner 标签不构成权限隔离，响应不自动归档 |
 | UC-10 显式记忆 | [memories.md](memories.md) | CRUD／FTS、Library、Agent、protected reader、来源与出站目的地；删除不撤回模型上下文，受保护写路径仍未全审 |
 | UC-11 应用语义整理 | [semantic-context.md](semantic-context.md) | parser／worker、结构校验、runs／items／actors、parsed 与隐私释放；没有已定位的 parsed 浏览或 actor 管理 UI，未穷举应用格式 |
 | UC-12 活动归因与摘要 | [activity-context.md](activity-context.md) | 请求型 summary、持久 ledger、AI activityHistory 的来源、时间规则、证据、展示和读取差异；生成历史的删除传播未闭合 |
 | UC-13 生成内容与用户反馈 | [generated-context.md](generated-context.md) | artifact、feedback、workflow 编辑／纠正、Live View 的产生、索引、展示、再消费和清理；不审计执行引擎，不假定统一回流记忆 |
+| UC-14 Composio 托管连接 | [composio.md](../composio.md) | Gmail／Zoom／Drive／Docs／Sheets 的托管 OAuth、官方 relay、共享 MCP server、多账号与 `sp_mcp_*`；补充核对基线 `e81e5e300`，真实 OAuth 未运行 |
 | S-01—07 共享控制与生命周期 | [controls-lifecycle.md](controls-lifecycle.md) | 认证、Pipe、Vault、历史年龄／search-only、release、存储迁移／备份和对象删除矩阵；逐能力的权限／身份／查询细节仍放在各篇 |
 
 这里的“链路剖面”是把已有实现和接缝写清，不表示所有环节本来就连通，也不是这次修改代码把它们连通。每篇区分亲读、定位、静态推论和未闭合；约定 macOS 静态范围下的主要链路已落盘，运行完整率、所有失败组合与安全等价性没有验收。
@@ -86,8 +87,9 @@ User Context Provider 是本 APP 面向 Agent 承担的职责：在用户授权�
 | UC-11 应用语义整理 | 规则解析；从已捕获且一致的 AX 得到消息、文档、任务等 | worker、parser、校验、runs／items／actors；parsed 查询、actor 修正；文本 release 可清洗原列 | 不是独立传感器；只取可见树，不代表完整外部数据；没有已定位的 parsed／actor UI |
 | UC-12 活动归因与摘要 | 聚合／派生；summary、规则 ledger、AI activityHistory | 三套结果有不同时间规则与存储；Activity 主列表实际读 Tauri store | frame_count 非编辑次数或精确时长；账本身份非统一资源注册表；生成文字无已定位外部读取面 |
 | UC-13 生成内容与用户反馈 | 制品、评价、工作流编辑／纠正、Live View | outputs 专用 FTS、feedback、目录／模板／target 文件；各自展示与再消费 | 不假定统一回流记忆／搜索；非 Pipe 不等于 GUI 人类身份；不审计执行引擎 |
+| UC-14 Composio 托管连接 | 授权后请求型补充；Composio 托管 OAuth | 官方 relay、共享 MCP server；本地只存 MCP 配置与 cloud token | 内容经 Composio 云；注册表与状态徽标不证明同步；真实 OAuth 未运行 |
 
-UC-03／04 合篇，UC-05 分别解释星标与标签，UC-06 保留聊天文件／导入／按需检索三条链，UC-08／09 分开解释外部请求与浏览器控制。UC-13 仅追结果和修正的邻接边界。这些取舍是文档组织，不据此合并代码或决定未来架构。
+UC-03／04 合篇，UC-05 分别解释星标与标签，UC-06 保留聊天文件／导入／按需检索三条链，UC-08／09 分开解释外部请求与浏览器控制，UC-14 单列 Composio 托管连接。UC-13 仅追结果和修正的邻接边界。这些取舍是文档组织，不据此合并代码或决定未来架构。
 
 ## 当前关系图
 
@@ -124,7 +126,7 @@ flowchart TD
 | S-04 身份、时间与来源 | [屏幕](screen-context.md)资源线索、[交互](interaction-events.md)关联、[会议](meetings.md)／[日历](calendar-context.md)绑定、[语义](semantic-context.md) actor、[活动](activity-context.md)归因各有合同 | speaker 修正的全部写回分支、跨应用统一身份与误归因率未验；时间重叠不证明因果 |
 | S-05 查询与上下文适配 | 各篇比较 UI／HTTP／CLI／MCP 的投影、裁剪、分页、失败及回链；[生成内容](generated-context.md)区分专用搜索与通用 `/search` | 专用路由未穷尽，MCP 有工具不等于 HTTP 全参数覆盖；不是统一读取或分页合同 |
 | S-06 保留、删除与可移植性 | [共享对象矩阵](controls-lifecycle.md)汇总时间段／媒体／对象删除、迁移／备份；各篇保留精确清理路径 | 原对象、派生物、源文件、导出、备份和模型上下文不存在本轮已证明的统一撤回；不承诺彻底遗忘 |
-| S-07 外部提交与外部同步 | [外部服务](external-context.md)区分通用代理、触发 Pipe、`/add`；[浏览器](browser-context.md)区分现场响应；[记忆](memories.md)逐目的地写出与清理 | 不逐 provider 穷举；`/add` 与原生采集的身份／过滤／错误合同不同；未运行外部同步 |
+| S-07 外部提交与外部同步 | [Data Connector](../data-connector.md)区分通用代理、触发 Pipe、`/add`；[Composio](../composio.md)区分托管 OAuth 与共享 MCP server；[浏览器](browser-context.md)区分现场响应；[记忆](memories.md)逐目的地写出与清理 | 不逐 provider 穷举；`/add` 与原生采集的身份／过滤／错误合同不同；未运行外部同步 |
 
 共享职责是研究归属，不是拟议的新服务划分。固定入口地图保留在[第一批 E14／E15](evidence/2026-11-26-batch-01/sources.md#e14)，第三批对承重接缝的补核见[共享治理证据](evidence/2026-11-26-batch-03/controls-lifecycle.md)。
 
