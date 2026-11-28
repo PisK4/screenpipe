@@ -14805,17 +14805,21 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "46ddb1a97388cdade7d61119fe5a6ecadcffe70d",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "8170d6a0a8d718a9a9dceed0540913c5d2b3932b",
+        "reviewed_blob": "46ddb1a97388cdade7d61119fe5a6ecadcffe70d"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "server.rs 全部 1796 行完整静态复核：平台 bind、AppState/SCServer 配置与共享依赖、mDNS/CORS/auth/查询准入小策略、oasgen/raw Axum/可选 Pipe/MCP/connect/WS/browser 注册、middleware 层序、非纯 router 构造、panic 转换与 HTTP/WS 生命周期；DB/cache/history/privacy/Pipe 具体规则及副作用 owner 分列。",
+        "interface_callers_tests": "native 与 CLI 真实构造/serve/关闭调用、公共 re-export、完整 router fixture、相邻 sampler/finalizer/backfill/hot cache/Pipe callback/WhatsApp owner 已定向核对；父 13 项=10 sync+3 async、0 ignored，全部未运行，其中仅两项自建 Router 真实 TCP/WS，另一项纯 panic future。router_contract 唯一 async 为完整 router oneshot、无 listener，不等于全部 schema/权限/启动关闭验收；auth 函数测试不覆盖闭包 token 承载/优先级全链。",
+        "evidence": [
+          "docs/refactoring/evidence/c183-server-review.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "无历史 slice。集中装配隐藏 route/state/Extension/可选依赖与层序，listener/graceful 入口被 native/CLI/测试复用；删除后替代服务器 owner 仍须重建必要机制，不假称现有客户端已复制。oasgen/raw 路由/auth 豁免分别是 schema、运行接线与身份政策，不因同含路径判重复。私有 auth Module 技术可行，但具名策略已集中，移动闭包未证明足抵 state/可见性/测试接线的净 Depth/Locality；幂等构造/rollback 会改变所有权及失败行为，须另行界定。不按行数、单 caller 或未运行判 keep，不为已登记行为正确性背书。"
       },
       "slice": {
         "spec": null,
@@ -14824,7 +14828,22 @@
         "dependencies": []
       },
       "implementation": "not-started",
-      "behavior_clues": [],
+      "behavior_clues": [
+        "C183-B1：Windows socket2 与其他平台 bind 不同，mDNS 仅非 loopback；start 与现成 listener/手工 serve 的发布责任不同，多平台/网络未运行。",
+        "C183-B2：查询并发按 read pool 饱和减法后除 4、夹到 1..2；search/thumbnail 内存预算与 TTL 独立，不代表全进程资源上限。",
+        "C183-B3：router 构造非纯，coverage sampler/artifact backfill 每次 spawn，finalizer once 绑定首 DB；panic 转 io::Error 不回滚已启动副作用。",
+        "C183-B4：Pipe output callback take-then-chain，同 manager 重复 build 组合 consumer；未通过运行证明泄漏或消息次数。",
+        "C183-B5：WhatsApp session 存在且未 suspended 时构造可 reconnect，含依赖安装/子进程/watchdog；本次未调用、不读 session、不安装。",
+        "C183-B6：auth 开启也校验 localhost，与 non-localhost 注释有差异；header/cookie/raw query 优先级不回退坏的高优先值，query 不 URL decode。",
+        "C183-B7：server 接受 API key/active Pipe token 不等于完整 Pipe 权限；Pipe middleware 只从 Bearer header 解析并插入 Extension，承载差异未由真实 HTTP 验证，不冒称已复现绕过。",
+        "C183-B8：schema/raw route/auth 豁免目的不同；纯名单测试不证明实际回调与前缀永不漂移。失败真实 HTTP 403，WS 只降低日志等级。",
+        "C183-B9：入站 Trace/CORS/auth/timezone/Vault/Pipe/backpressure/snapshot/privacy/history 层序承载语义；HTTP upgrade 不等于 callback 全寿命，不推断整连接锁或热变更效果。",
+        "C183-B10：native 先 bind 后 build，CLI/start 先 build 后 bind；构造失败后未见已启动 owner 工作的统一 rollback。",
+        "C183-B11：graceful 入口显式 cancel、终止并等待连接、等待 WS tracker；native 3 秒超时 abort 后未 await，不证明超时路径完全 drain 后再关池。",
+        "C183-B12：CLI pending shutdown wrapper 与主 select/teardown 信号分离，未显式等待 server drain 后关 DB；本次未运行，不据名称推断 graceful。",
+        "C183-B13：oasgen 与 raw Axum schema 覆盖不同；250 MiB body limit 局部，exposed header 常量测试不证明浏览器 CORS 或完整 OpenAPI 正确。",
+        "C183-B14：13 项中仅两项真实 TCP/WS，一个纯 panic future；完整 router oneshot 会经过构造副作用，全部未运行，不用声明数替代产品启动/关闭验收。"
+      ],
       "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
       "acceptance": {
         "status": "not-run",
@@ -14836,9 +14855,13 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "仅静态复核，父 13 项与簇外测试全部未运行；真实 router/HTTP/WS、认证/Vault/Pipe/history/privacy 全链及热变更、OpenAPI、构造副作用/rollback、drain/超时、App/native/多平台/性能均 not-run。",
+        "纯策略、合成真实 TCP/WS、panic future 与完整 router oneshot 的验证面不同，auth 闭包承载优先级/层序及 route/exemption 漂移不由现有 13 项直接覆盖。",
+        "重复 sampler/backfill/callback、once 首 DB、WhatsApp 安装/进程、native abort 未 await 与 CLI pending shutdown 仅登记，不据 keep 声称正确、已修复或已复现故障。",
+        "HTTP upgrade 门控不等于 detached callback 生命周期；cookie/query 与 Pipe Bearer 差异未做真实权限验证，不冒称漏洞复现。",
+        "文档本地集成不提升 C183 顶层实施/验收/集成；039 未完成，133 blocked、043/C125 停止条件保持。"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "继续其他独立 pending 候选；C183 不新增产品 slice。构造幂等/rollback、认证承载及路径漂移、native/CLI 关闭时序后续独立界定与验证，不据 reviewed/keep 冒称已修复或运行通过。保持 not-started/not-run/not-integrated，不运行构造副作用，不重跑旧 runner，不重试 133 服务或 043/C125。"
     },
     {
       "id": "C184",
