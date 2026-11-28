@@ -5790,17 +5790,21 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "f4196d1a7b33aa36842d04fd27a35a0a342bc95d",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "481d25710053cbb99475d16144ddfbeb1169e029",
+        "reviewed_blob": "f4196d1a7b33aa36842d04fd27a35a0a342bc95d"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "跨平台树Interface与共享词汇：节点/快照/配置、几何/行预算/指纹、trait与工厂、轻量过滤及URL decorator。1518行中非测试1–703和736–952共920行，测试704–735和953–1518共598行；平台遍历/行提取、缓存、URL policy、worker、最终录制和持久化均已有owner。",
+        "interface_callers_tests": "lib.rs保留pub mod tree及cache/enhanced_mode_cache与macOS crate内re-export路径。三平台实现trait并消费词汇，capture paired_capture/worker、engine采集/配置/CLI/semantic及SDK recorder直接调用；semantic NodeBounds同名但独立，DB AxNode、text_positions和redact为JSON镜像/说明，不计直接类型caller。内联39项=deferred1+tests38，仅源码定位；另macOS E2E8项未ignore、Obsidian3项ignore，真实App测试全部未运行。",
+        "evidence": [
+          "docs/refactoring/evidence/c096-tree-interface-review.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "跨平台共享词汇/几何/预算/配置和过滤适配已集中；删除会使平台及capture/SDK重复这些合同和选择逻辑。trait已有三平台与fake Adapter，真实seam已存在；URL policy/缓存/worker各有owner。私有子模块迁移技术上可行，但再切decorator/过滤或搬测试尚无额外Depth/Locality收益，不以行数开slice。"
       },
       "slice": {
         "spec": null,
@@ -5809,8 +5813,15 @@
         "dependencies": []
       },
       "implementation": "not-started",
-      "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "behavior_clues": [
+        "C096-B1：节点/快照的坐标、Unicode char、serde Option/skip与瞬态字段为数据合同；semantic同名NodeBounds及DB/redact镜像不等于直接Rust类型引用（:46–240,348–426）。",
+        "C096-B2：构造时规则非空才包URL decorator；只有已存在wrapper的update_config才重建policy，初始无wrapper路径不能假定等价热更新；仅登记待核生命周期，不修复（:859–884,927–938）。",
+        "C096-B3：lightweight Allowed/Skipped/NotFound不等于完整准入；deferred还要求ignored_windows/ignored_urls/included_urls全空，保持拒绝顺序与engine/SDK后续门（:696–700,816–855）。",
+        "C096-B4：apply_focused_window_filters只由平台轻量入口共用；完整walk另有分阶段incognito/ignored/includes判断，归tree平台C095/R12/C097，不误归platform候选、不机械合并（linux:1278–1299,macos:830–843/913–948,windows:404–429）。",
+        "C096-B5：39项内联测试只是声明；另macOS真实App E2E8项默认未ignore、Obsidian3项ignore，后续runner须显式选择合成范围，不能整包误触桌面。",
+        "C096-B6：头部macOS/定时/存表注释不是实际三平台工厂或外部writer证据；Send不等于Sync，config cache/line budget/hash与owner-thread合同分别维护。"
+      ],
+      "invariants": "保持tree全部旧公开路径、平台cfg、三个平台trait与owner-thread合同、节点serde/瞬态字段、坐标/char单位、几何/预算/指纹、配置默认/缓存/override、Found/Skipped/NotFound及UrlPending、轻量过滤顺序/deferred门、URL wrapper构造与转发及既有UrlPolicy、外部writer和隐私门；本次源码零变更。",
       "acceptance": {
         "status": "not-run",
         "evidence": []
@@ -5821,9 +5832,10 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "39项内联及11项独立macOS E2E均未运行；grep命中已与直接Rust引用/同名/JSON镜像区分，不将数量当验收证据。",
+        "真实AX/UIA/AT-SPI、URL热更新和完整过滤矩阵、首启授权、多屏/COM/性能/故障未验收；keep仅结构判断，不提升acceptance。"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "保持当前共享Interface，不按行数切decorator/配置/测试；继续039其他pending候选。未来行为变更按直接类型与JSON合同消费者分别核验，先选合成范围，真实App/native须具备授权；不重试043/C125。"
     },
     {
       "id": "C097",
