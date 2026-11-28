@@ -6312,17 +6312,21 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "3d7e41eb372e0803393db6d643ae14b8f4fdb778",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "bef498e8076ff2583c4587dc7aa527bee46d7f0c",
+        "reviewed_blob": "3d7e41eb372e0803393db6d643ae14b8f4fdb778"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "单设备录音会话AEC/raw编排、mic/speaker接收与超时、mono实时tap、分段/拆尾、队列flush及错误终结。1613行含非测试846、测试767；DSP/SourceBuffer/重采样/SCK拓扑/设备重建已有owner，本文件不转写或写盘。",
+        "interface_callers_tests": "实现位于私有Module，core两个pub包装仍对外公开、StreamDeath另复导出；唯一仓内生产启动链为manager→带tap包装→实现，无tap包装/stream直接调用为测试另列。16项声明=13 async+3 sync、0 ignored；Windows两项、env两项有一项重叠，无变量早退不等于断言执行。人工广播不启设备但AEC用真实DSP，邻接macOS ignored真实麦克风另列；全部未运行。",
+        "evidence": [
+          "docs/refactoring/evidence/c105-record-loop-review.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "录音会话收集/接收错误/分段tap与flush协议集中，删除会散回manager/monitor；DSP、缺口补偿、重采样、拓扑与设备重建各有owner。评估两路循环、锁屏门、收尾、接收策略及小helper，私有抽取技术上可行，但既有seam已具名，迁移或统一仍保留两路状态/时序合同，未见足以实施的净Depth/Locality；不因行数、单caller或缺音频验收保留。"
       },
       "slice": {
         "spec": null,
@@ -6331,8 +6335,19 @@
         "dependencies": []
       },
       "implementation": "not-started",
-      "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "behavior_clues": [
+        "C105-B1：flush成功仅flume入队非耐久，30秒超时丢段仍Ok、记chunks_channel_full；manager落盘/DB在后，stop的5秒队列空不证明在途写盘完成（:809–841）。",
+        "C105-B2：len<=overlap时整段clone保留且原段发送，可能重复的条件分支不改；常规满段通常不触发、final overlap=0，不无条件宣称录音重复（:794–799）。",
+        "C105-B3：AEC初始deadline18秒、仅非空mic续8秒；raw每次recv重建8秒且elapsed<18时容忍。空帧不更新交付健康，speaker/tick不续mic，完整时序未跑。",
+        "C105-B4：两路只在外循环观察锁屏，暂停continue不flush、解锁直接Err不走final；缓冲与授权门观察延迟未验，不借结构整理改行为（:166–185,421–439）。",
+        "C105-B5：部分错误final尝试后发布断连，SCK/其他平台输出及stream.stop可先置位；manager嵌套spawn/abort不等于join内层，不承诺所有退出先保存尾音频。",
+        "C105-B6：speaker仅None时订阅，错误不显式清receiver；结束仅flush collected_audio，未排空resampler/DSP内部尾部，默认设备切换/尾部完整性未验。",
+        "C105-B7：duration按整秒+2秒收集、callback可越界，默认30秒非强制；segment秒级墙钟与两路live毫秒基准不同，expect仅epoch前失败，非任意回拨panic。",
+        "C105-B8：StreamDeath按cause chain类型供VPIO识别，Display字节测试只固定日志兼容，不依赖字符串分类（:70–88；manager:32–38,1375–1381）。",
+        "C105-B9：tap仅看active，后台抑制不停止录音入队；input零样本有效但空帧不同，Lagged只记指标，SourceBuffer有限补静音不恢复原内容，mono系统混音未验。",
+        "C105-B10：16项=13 async+3 sync、0 ignored；Windows两/env两重叠一项，无变量早退不算断言执行；人工stream不启设备但AEC真实DSP/Windows writer可写文件，邻接native测试另列，均未跑。"
+      ],
+      "invariants": "保持core两个公开包装与StreamDeath旧路径/类型/Display、stream/running/disconnected所有权、AEC/raw各自时钟/接收/静音/平台错误、配置段长/拆尾/mono tap、flush超时及断开差异、原始录音优先/既有SQLite单writer/授权暂停过滤与PII合同；不新增全路径flush或耐久/取消完成保证，产品源码零变更。",
       "acceptance": {
         "status": "not-run",
         "evidence": []
@@ -6343,9 +6358,10 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "16项全部未运行；平台/env门控可跳过主体，人工广播不等于全部fake，AEC真实DSP与Windows production writer须按行为隔离。",
+        "真实设备/多平台/锁屏权限、并发取消/stop、全部采样率/内部尾部/队列/磁盘故障、PII与性能未验收；keep仅当前静态结构结论。"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "保留录音会话编排与既有DSP/缓冲/watchdog owner，不为行数迁循环或测试；继续039其他pending候选。队列超时/锁屏收尾/内部尾部等必要行为变化另立有界任务，不启动真实录音/模型、不重跑历史runner或043/C125。"
     },
     {
       "id": "C106",
