@@ -6632,17 +6632,21 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "94da9ad027840411cf5f292dd7d6741dfa6e90e5",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "ccbc4d00a500fc2492eb755d1092676e050a58d5",
+        "reviewed_blob": "94da9ad027840411cf5f292dd7d6741dfa6e90e5"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "单一专用树遍历worker生命周期：线程内创建平台runner、跨clone串行、generation、两slot超时隔离/恢复、owner-thread Suspend清理、后台续读及ready通知。1235行中1–588为生产区间、590–1235为646行测试；平台walker和最终录制/隐私/持久化已有owner。",
+        "interface_callers_tests": "五公开方法spawn/walk_with_timeout/stats/take_background_ready/suspend_with_timeout与三个公开类型由lib.rs保持旧路径。唯一仓内生产consumer为engine event_driven_capture.rs：spawn:1173、walk:3646、ready:1893和7处Suspend（1384/1479/3487/3672/3770/3787/3805）；stats仅见测试caller但属公开诊断合同。私有TreeWalkRunner/RunnerFactory已有真实平台和多个fake Adapter；9项具名声明含8项fake合成、1项cfg(windows)+ignore原生，全部只静态定位未运行。",
+        "evidence": [
+          "docs/refactoring/evidence/c111-worker-review.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "线程亲和、generation、隔离/清理和后台续读已集中于同一深Module；删除会将复杂度推回engine热循环。私有runner seam已可替换测试；再分状态/线程循环或搬测试可行但无额外Depth/Locality收益，不以行数拆分，不创建产品slice。"
       },
       "slice": {
         "spec": null,
@@ -6651,8 +6655,14 @@
         "dependencies": []
       },
       "implementation": "not-started",
-      "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "behavior_clues": [
+        "C111-B1：先取得request_serial再等response，timeout不是整体挂钟SLA或强制取消；Suspend false不代表全部retired清理完成（:195,238,277,326–335）。",
+        "C111-B2：retired在排Suspend成功后跟踪清理completion而非仅Walk完成；两slot逻辑记账及stats不等于OS线程实测（:245–260,395–419）。",
+        "C111-B3：ready是可合并通知而非snapshot；后台terminal Found直接置ready，Pending依赖needs_background_continuation先续读，engine须再走普通采集门（:496–518,563–580）。",
+        "C111-B4：factory/walk/suspend保留同线程，COM与retained清理归平台；paired_capture把provider Err转NotFound，不同于通道Err的单次重启（:103–119,457–481）。",
+        "C111-B5：stats虽无仓内生产caller仍是lib公开诊断合同；metrics和ready原子用途不同，不为统一风格改ordering或把ready解释成计数（:78–84,209–232）。"
+      ],
+      "invariants": "保持五公开方法/三个类型和lib旧路径、专用owner thread、clone串行、generation校验、两slot quarantine门、Walk/Suspend排队及completion/abandoned顺序、Err单次重试与TimedOut/Saturated outcome区分、后台分类/退让/ready语义、平台过滤/配置/suspend、engine最终隐私门与既有单writer；本次源码零变更。",
       "acceptance": {
         "status": "not-run",
         "evidence": []
@@ -6663,9 +6673,10 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "9项为源码声明并未执行；8项fake不能替代Windows ignored原生测试或真实COM/UIA退订、线程退出、前台响应和多屏验收。",
+        "timeout不覆盖串行锁等待且不可取消平台调用；全部clone并发/取消/panic/故障/性能矩阵与真实录制未验收，结构keep不提升acceptance。"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "保持当前worker Module和私有runner seam，不按行数开slice；继续039其他pending候选。未来变更按owner-thread/隐私/两slot清理合同选择合成及授权原生验证；本次不运行native、不重试043/C125。"
     },
     {
       "id": "C112",
