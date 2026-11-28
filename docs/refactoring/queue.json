@@ -12816,22 +12816,25 @@
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "9bba5bb8f523e69318116a908536507fa5a6061a",
         "drift": "modified",
-        "drift_note": "blob 按 README 口径保留比较时点 e720 值；077 集成后 elements.rs 实际为 9120ae91a9d8e1cdf512e151f38547091fe8fa02（响应结构、From<Element>、outline/automation 文本视图与 26 项测试已迁出，父文件现 255 行），新增私有 routes/elements/element_views.rs（f96d8190b7c12088503074a4becc794755f14a8b），故相对该时点标 modified。本片只复核该簇，完整候选其余职责仍 pending。 095 再把元素查询端点（ElementsQuery/default_limit/search_elements/get_frame_elements/FrameElementsQuery，36 行至 EOF 220 行）迁入私有 routes/elements/query.rs 后实际为 6aaebb01648baba2571b3354adc290ee8f1fd0bf（16 行，纯装配层），新增 routes/elements/query.rs f6600f88d2004de46e408d1aff25741568fa8851（249 行）；C173 父文件生产代码已全部归位，真实 /elements HTTP/router/OpenAPI 与平台验收仍 pending。"
+        "drift_note": "blob 按 README 口径保留比较时点 e720 值；077 集成后 elements.rs 实际为 9120ae91a9d8e1cdf512e151f38547091fe8fa02（响应结构、From<Element>、outline/automation 文本视图与 26 项测试已迁出，父文件当时 255 行），新增私有 routes/elements/element_views.rs（f96d8190b7c12088503074a4becc794755f14a8b）。095 再把查询端点迁入私有 routes/elements/query.rs 后，父为 6aaebb01648baba2571b3354adc290ee8f1fd0bf（16 行），query 为 f6600f88d2004de46e408d1aff25741568fa8851（249 行）。2026-11-28 按 fb55dca678fb69190af1f8c26398cc86840cb11a 完整静态复核三文件与相邻 caller/读取合同，剩余结构 keep；077/095 时点的未调查描述不再代表当前状态，真实 HTTP/router/OpenAPI 与平台验收仍 not-run。",
+        "reviewed_against": "fb55dca678fb69190af1f8c26398cc86840cb11a",
+        "reviewed_blob": "6aaebb01648baba2571b3354adc290ee8f1fd0bf"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "文件混合元素查询参数、响应结构、From<Element> 行转换、outline/automation 文本视图、两个 HTTP handler、FrameElementsQuery 与 26 项单元测试。本片只深查 80-773 行响应/文本视图簇（ElementResponse/BoundsResponse/ElementState、parse_element_state、PaginationResponse/ElementsListResponse、From<Element>、OUTLINE_*/AUTOMATION_* 常量与全部渲染 helper）及 926-1613 行完整测试模块；其为连续、自包含的渲染深 Module，与两个 handler 的查询/权限/数据库调用不共享私有状态。ElementsQuery/default_limit/两个 handler/FrameElementsQuery 的完整caller、错误路径与结构收益尚未调查。 095 深查元素查询端点簇：ElementsQuery 的 FTS/时间/应用/on_screen/分页/格式/字段参数与 default_limit 50；search_elements 的格式协商（outline/automation/preferred）、history_access.clamp_start、db.search_elements、500 错误与渲染分支；get_frame_elements 的历史窗口守卫与同一套渲染；FrameElementsQuery 的 source/format/fields。两 handler 与查询类型仅依赖 element_views 公开视图与 response_format，与视图层零交叉。",
-        "interface_callers_tests": "子模块私有；5 个既有 pub(crate) 类型（ElementResponse、BoundsResponse、ElementState、ElementsListResponse、PaginationResponse）与 2 个既有 pub(crate) 判定函数（wants_outline、wants_automation）经父模块 pub(crate) use 保持原路径；4 个跨层 helper（wants_preferred、prefers_automation、elements_outline_response、automation_context_response）提升为 pub(super)。父 handler 各调用判定/渲染 2 次。routes::elements:: 过滤集合 26 项声明 = 25 常规 + ignored dump_token_samples；迁移后全部位于 element_views::tests。全仓元素视图符号（除 vendor/cpal 同名无关 property_value）在 elements.rs 之外无引用；server.rs 只引用两个 handler。 095 接口：get_frame_elements/search_elements 经父级 pub(crate) use query::{...} 保持 server.rs 导入与两条路由注册；父级保留私有 use element_views::{4 个跨层 helper}。routes::elements:: 过滤集合仍 26 项，元素查询端点无专属测试。",
+        "status": "reviewed",
+        "responsibilities": "077/095 后三文件完整静态复核：elements.rs 16 行纯装配；query.rs 249 行含两个查询类型、limit 默认值、格式协商、历史窗口、两个 DB 调用、错误与输出编排；element_views.rs 1391 行含响应类型/行转换、outline 与 automation 投影及 712–1391 行完整测试模块（680 行）。SQL/SQLite/Hybrid、快照、protected_reads、历史策略与通用输出已有各自 owner；当前剩余结构 keep，不再切片。",
+        "interface_callers_tests": "两个 handler 经父 pub(crate) use 保持 server.rs:40,833–834 的导入与两条 GET 注册；五响应类型与两个判定函数为 pub(crate)，四视图 helper 为 pub(super)，两个子 Module 私有。全仓源码检索该簇外无响应类型 consumer；两 renderer 仅由 query.rs:133/144/212/223 调用。MCP search-elements/get-frame-elements 通过 HTTP 读文本，frame-context 走独立 frames/context 与 MCP 节点投影，不是隐藏 renderer caller。26 项同步声明（25 常规 + 1 ignored dump_token_samples）、0 async，本轮全部未运行；query 无专属测试，077/095 历史 25 passed/1 ignored 不作本轮验收。",
         "evidence": [
           "specs/077-elements-text-views/evidence/investigation.md",
           "specs/095-elements-query/evidence/investigation.md",
           "specs/095-elements-query/acceptance.md",
-          "docs/refactoring/095-integration-2026-11-27.md"
+          "docs/refactoring/095-integration-2026-11-27.md",
+          "docs/refactoring/evidence/c173-remaining-elements-review.md"
         ]
       },
       "decision": {
         "status": "refactor",
-        "reason": "077 局部把连续响应/文本视图簇与全部对应测试归入私有深 Module，获得可发现性、修改局部性与同名同结果测试证据；完整候选其余查询/handler 职责与真实 HTTP/OAS 尚未验收，不据此判定整体结构。 095 再把元素查询端点与查询类型迁入私有 routes/elements/query.rs（两 handler pub(crate) use，父文件成为 16 行装配层；唯一内联调整是两处 serde 祖父路径），同为内部 Locality 收益，不改变公共 Interface 或宣称 Depth 提升。"
+        "reason": "077 集中响应/文本视图与对应测试，095 再把查询端点与查询类型归入私有 query Module，两片历史 Locality 收益保留。2026-11-28 完整复核父 16 行、query 249 行和视图 1391 行，剩余判 keep：父仅装配，视图规则已集中并共享裁剪 helper；拆投影技术可行但要重布共享访问与测试，未收拢新分散知识；两个 handler 的相似输出尾部已局限在 query owner，额外参数/转换约定未见足够净 Leverage。DB/历史/隐私/快照已有 owner，不新增转调层或为行数搬测试；decision 保持 refactor，不用剩余 keep 回退两片事实，也不提升顶层运行状态。"
       },
       "slice": {
         "spec": "specs/077-elements-text-views",
@@ -12933,9 +12936,17 @@
         "C173-B6：dump_token_samples 为裸 #[ignore]，libtest 输出 `... ignored`（无原因）；本片只迁移定义，不在 before/after 运行，也不写真实数据。",
         "C173-B7：095 迁移 elements.rs 36 行至 EOF（220 行）：ElementsQuery/default_limit/search_elements/get_frame_elements/FrameElementsQuery；父级只加 mod query 与两 handler pub(crate) use、整块删除原 import，父 255→16 行。",
         "C173-B8：两 handler 仅依赖 element_views 的 9 个名字与 routes::response_format；唯一正文内联调整是 ElementsQuery 两处 serde 时间反序列化路径上移两层（super::super::time），与 075 同先例。",
-        "C173-B9：元素查询端点无专属测试；同组 26 项视图测试全名不变（25 常规 + 1 ignored），before/after 均 25 passed / 1 ignored / 0 failed。"
+        "C173-B9：元素查询端点无专属测试；同组 26 项视图测试全名不变（25 常规 + 1 ignored），before/after 均 25 passed / 1 ignored / 0 failed。",
+        "C173-B10：preferred 依配置选择，fields 不应用于两种文本提前返回分支；非法 source 退 None，limit 默认 50、无额外上限。本轮只登记，不改输入/格式合同。",
+        "C173-B11：历史门查请求帧，timestamp None 继续；DB 仅解析一次引用帧，返回 frame_id 可为 anchor。不是同一帧的两次检查，不据静态路径认定安全或越权。",
+        "C173-B12：AppState 使用 protected_reads adapter；elements TEMP VIEW 按释放凭据过滤整行，不是把 text/properties 换占位串；release_revocation 与 snapshot 另有 owner，不证明完整 Pipe 结果投影或隐私验收。",
+        "C173-B13：outline 按 first-seen 帧分组，相邻 role 与裁剪后 text 相等即可折叠，不逐项比较 parent/depth/state；首项 id/state 保留，total>emitted 提示也可由过滤/去重触发。",
+        "C173-B14：eN 为响应内 ref；key 仅哈希规范化自身材料和最多八层祖先标识符，不含 app/frame/source/bounds；strong 不是全局唯一性证明，revision 也不是完整快照。",
+        "C173-B15：automation 仅保留 Accessibility 且 on_screen!=Some(false) 的候选，None 仍保留；动作是 role/properties 启发式，密码命名依显式 is_password，不是 OS 能力、实时目标或行动授权。",
+        "C173-B16：outline 200 emitted 行/裁剪 120、automation 250 项/名称裁剪 100 是输出约束，不限制已读行的全部扫描、候选/重复检测或 DB/CPU/RSS 成本。",
+        "C173-B17：当前 26 sync/0 async/1 ignored 是声明，dump_token_samples 有临时文件 I/O；077/095 的历史局部结果不替代本轮 HTTP/OAS、权限、快照或多平台运行验收。"
       ],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "invariants": "保持父级 pub(crate) 导入与两条 GET/OAS 注册、格式协商与 source 降级、历史检查/锚帧关系、DB/快照/protected_reads/外层准入合同、错误映射与两投影内容/headers；本轮只改文档账本，三个产品文件及 077/095 冻结证据零修改。",
       "acceptance": {
         "status": "not-run",
         "evidence": []
@@ -12946,15 +12957,14 @@
         "commit": null
       },
       "risks": [
-        "真实 engine/App、真实 /elements HTTP、运行时 /openapi.json、真实采集/权限/数据库与 Windows/Linux 未运行；ignored token harness 只迁移定义未执行。",
-        "ElementResponse 等 OaSchema 类型的 Rust 路径移动不影响按 struct 标识符生成的 schema 名，但本片只靠编译与既有单测，未做运行时 OpenAPI 断言。",
-        "C173 顶层未提升；elements.rs 余下 255 行仍保留查询类型、两个 handler 与 FrameElementsQuery，其余职责未调查。",
-        "响应视图与 26 项测试现同处 element_views.rs；若后续再迁 handler/查询职责，需重新评估父子模块访问假设。",
-        "095 首轮 rehearsal 因 serde 路径 super::time 失效报 E0433，第二轮因父文件 EOF 尾随空行被 diff --check 拒绝；均在冻结前修正，第三轮通过，未留证据。",
-        "095 元素查询端点无专属测试，行为仅由编译期类型检查、父子原文逐字节、server.rs 导入解析与 26 项视图测试回归证明；真实 /elements、/frames/:id/elements、router/OpenAPI、数据库/权限未运行。",
-        "合并树整体 git diff --check 仅在 095 evidence 日志的 sccache 行与一处日志空行报行尾空白；原始日志不改写，不属产品缺陷。"
+        "本轮完整调查是静态证据；26 项视图测试均未运行，ignored dump_token_samples 有临时文件 I/O 不执行，077/095 历史局部结果不替代 C173 整体验收。",
+        "真实 /elements 与 /frames/:id/elements HTTP、运行时 OpenAPI、SQLite/Hybrid、历史/释放/Pipe/Vault/认证完整链、App/native、采集与 Windows/Linux、性能/RSS/负载和故障矩阵均 not-run。",
+        "095 后父 16 行纯装配、query 249 行与视图 1391 行已完整静态复核，旧风险中的余 255 行未调查不再是当前事实；剩余 keep 只属结构判断，顶层三维运行状态不提升。",
+        "query 无本簇专属测试；fields 文本分支忽略、source 解析降级、请求帧/anchor 差异、outline 信息折叠和 automation 身份/动作范围仅登记 B10–B17，不在文档复核中修复。",
+        "077/095 迁移的 schema/OAS 路径只保留其历史编译/局部测试证据，本轮没有运行时 OpenAPI 断言，不作对外契约已验收保证。",
+        "095 两次冻结前 rehearsal 的 E0433/EOF 空白以及原始 evidence 日志空白记录保留在历史 slice/报告；本轮不重写历史或重跑 runner。"
       ],
-      "next": "077/095 局部均已集成，worktree 已移除、分支保留。C173 父文件生产代码已全部归位（077 视图层 + 095 查询端点）；顶层仍 not-started/not-run/not-integrated，真实 /elements HTTP、router/OpenAPI、数据库/权限与 App/native 未覆盖，本局部不关闭完整候选。"
+      "next": "077/095 两局部已交付，当前父/查询/视图经完整静态复核剩余 keep，不再为行数开 slice 或重跑旧 runner；C173 investigation=reviewed、decision 保持 refactor，顶层 not-started/not-run/not-integrated。继续039其他 pending 候选；真实 HTTP/OpenAPI、数据库/权限/隐私与平台完整运行验收仍未做。133 保持 blocked 不重试服务，043/C125 不重试。"
     },
     {
       "id": "C174",
