@@ -12703,17 +12703,21 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "c9cc459bfd0b6e79d2430126adca794a5db2bdc7",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "ee4c766b3b37615989be8ef42a0ecc715906716a",
+        "reviewed_blob": "c9cc459bfd0b6e79d2430126adca794a5db2bdc7"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "artifacts.rs 全部 2179 行完整静态复核：路径与预览/内容比较、SAF 校验与检测、HTTP 注册/删除、统一列表聚合、auto 注册与跨 run 跳过、搜索索引与 backfill；DB owner、两条注册路径的共享协议及不同失败策略分列。",
+        "interface_callers_tests": "server 三个 HTTP 入口与 backfill 接线、structured_outputs 直接调用注册 handler、native 锁外 auto 与公开 fallback cap、前端列表消费、DB 记录/FTS owner 已核；父 37 项=25 sync+12 async、0 ignored，全部未运行，其中 11 async 走真实 auto Interface 与临时 DB/文件，末项为列表镜像。App/HTTP E2E 七项、整 suite skip、前端 mock 与 TS 镜像分别登记，不冒充全链覆盖。",
+        "evidence": [
+          "docs/refactoring/evidence/c171-artifacts-review.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "refactor",
+        "reason": "HTTP 608–693 与 auto 1254–1355 重复 SAF 三元身份优先、路径回落、update/insert 与 repoint 协议；容错差异是调用策略，不否认共享知识。拟以私有 registration Module 集中顺序约束，两个入口保留公开 Interface、入口校验、复制、跨 run 跳过、读回/索引和日志策略。简单统一 Result<OutputRecord, sqlx::Error> 会改变 auto 查询回落及读回行为，须在最小有界 SDD 中冻结阶段化失败表达与合成验证。净收益是身份规则只维护一处，不按行数、单 caller 或缺运行决定；本次尚未建 slice 或实施。"
       },
       "slice": {
         "spec": null,
@@ -12722,7 +12726,21 @@
         "dependencies": []
       },
       "implementation": "not-started",
-      "behavior_clues": [],
+      "behavior_clues": [
+        "C171-B1：HTTP 的 100 MiB/source/title 严格入口与 auto 文件检查/逐项尽力策略不同，共享注册协议不能消除它们。",
+        "C171-B2：两入口重复 SAF 三元身份优先、路径回落、update/insert/repoint；auto 的 SAF 查询错 warn 后回落路径，HTTP 同阶段立即 500，须保留。",
+        "C171-B3：两条路径均先复制文件后写 DB，无跨文件系统/DB 回滚，中途失败不代表副本撤销。",
+        "C171-B4：repoint 失败只 warn；HTTP 随后读回记录，auto 不读回，不能因抽取新增共同读回。",
+        "C171-B5：索引/processed 失败只 warn，注册成功不保证搜索文档已生成，不应提升为整体失败。",
+        "C171-B6：backfill 每次 router 构造 spawn，无 once guard 或返回取消/等待句柄；对应 C183 构造副作用，本片不修。",
+        "C171-B7：backfill 缺索引批次100、逐项 warn、暂停250ms，查询错或空退出；LEFT JOIN 缺索引按 updated_at DESC LIMIT 选择，失败项可能反复占前100。",
+        "C171-B8：正文限5MiB、前8192字节查NUL、UTF-8 lossy；hash 为 title+NUL+原始正文 bytes，不可替换为 lossy 字符串。",
+        "C171-B9：无可索引正文也写空文档标记 processed；DB upsert 按 hash 改变重写，source/type/kind 参数不直接参与该实现。",
+        "C171-B10：auto 跨 run 跳过依赖 latest-by-original-path、不同 source、title/kind 与内容比较；同 run refresh 保留，不是全局去重。",
+        "C171-B11：列表聚合注册项与派生文件，派生项不经同一 SAF 检测；路径去重、sources 收集、DB/派生过滤分工及 ID 绕其余过滤均须保留。",
+        "C171-B12：25同步、11真实auto临时DB/文件、1列表镜像的验证面不同；App E2E、suite skip、前端mock与TS镜像不等于全链覆盖。",
+        "C171-B13：structured_outputs 直接 Rust、路由 HTTP 与 native auto 不经过相同 middleware，本片不改变授权/隐私责任。"
+      ],
       "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
       "acceptance": {
         "status": "not-run",
@@ -12734,9 +12752,12 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "完整静态调查不等于运行验收；HTTP/SAF/文件/DB/索引/权限/隐私、错误/并发、native/多平台/性能均未运行。",
+        "共享注册协议必须保留阶段化失败：auto 的 SAF 查询错仍回落、路径查询错跳项、repoint 只 warn、HTTP 独有读回；简单统一返回值会改行为。",
+        "私有 Module 的参数借用、SAF/metadata 与测试可见性需在 SDD 中界定；既有11项auto真实回归不替代严格入口和关键错误阶段验证。",
+        "backfill 重复 spawn/失败重选、FS/DB 无回滚与列表派生差异只登记，不夹带到注册协议片；不构造 router 或读取真实 artifact 目录。"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "为共享注册协议建立最小有界 SDD：私有 registration Module 与两处 caller，冻结顺序/错误/日志/读回差异及原37项声明，复用11项真实auto回归并增加严格入口与关键错误阶段合成验证；先核隔离/离线条件，不可用即blocked。研究规划实施仍由当前Agent单线负责；133 blocked、043/C125不重试，不push/PR/安装/发布，039未完成。"
     },
     {
       "id": "C172",
