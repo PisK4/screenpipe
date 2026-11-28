@@ -12,6 +12,8 @@
 | FR-004/FR-005/SC-003 | `python3 -I .../checks.py before specs/131-connections-store/evidence/before.log` | passed；connect21 + engine99 逐名/顺序/逐项通过，0 failed/0 ignored；产品零diff | `evidence/before.log`；1385行，1057056字节，SHA-256 `61d8635c070363a658398aa23aeafc3c4fc8620ec2447f506f04572f2e1bbe5c` |
 | FR-006/SC-004 | Git 门槛 | pending；本记录与 runner/manifest/log 将在 T001 commit 中精确 stage，提交后再核 | 本 commit |
 
+T001 的实现证据先由 `2533363bc` 提交 runner、调查/分析/验收和冻结回归材料；规格、计划、quickstart 与需求清单在随后补提交中补齐，两个提交共同构成 T001 的文档交付，不改写前一提交。
+
 ## 环境与边界
 
 macOS arm64；stable rustc/Cargo 1.98；offline/locked；既有绝对 target、ORT 与 sccache4266；`/tmp/sp131-*` 临时 HOME/TMPDIR/data；显式 env 白名单；Seatbelt profile AST 与130一致，禁外网，仅 localhost 合成 mock/sccache，真实 HOME/Keychains 保护。不可用即停止，不下载、不换编译入口回退；未读真实活动、录制、凭据或服务，未运行 App/native。
