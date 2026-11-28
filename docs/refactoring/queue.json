@@ -6497,17 +6497,21 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "20a0ddd7d18fa7b7c4436bffadbb6d88b858d84a",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "c47133089a80325bd83b66d2b8672d09ed7b9bfd",
+        "reviewed_blob": "20a0ddd7d18fa7b7c4436bffadbb6d88b858d84a"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "会议流式会话协调：active生命周期、独立reattach、tap与后台抑制、每设备非阻塞路由/退避、live final持久化重试/callback、覆盖/镜像、语音活动/stall/grace与自动结束请求。1528行含非测试1009、测试519；provider实现、事件/配置、DB规则与原始录音已有owner。",
+        "interface_callers_tests": "唯一公开启动函数与reattach topic经meeting_streaming/mod.rs复导出；AudioManager是直接生产启动caller，App恢复发reattach，engine watcher处理auto-end，App/WS消费status/stall等事件。18项内联声明=13 sync+5 async，全部未运行；1项临时SQLite，事件lazy初始化需要tokio runtime，localhost:0 engine枚举仅作就绪检查未请求Provider；相邻Windows tap测试不计入。",
+        "evidence": [
+          "docs/refactoring/evidence/c108-streaming-controller-review.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "会话状态、策略函数与测试已集中，provider/DB/录音各有owner；删除会把事件/tap/路由/收尾知识散回manager或provider。策略与持久化簇技术上可迁为私有Module，但未收拢新分散规则或减少时序合同；仅换文件不封装晚到final与收尾竞态，不为行数搬测试或新增转调层。"
       },
       "slice": {
         "spec": null,
@@ -6516,8 +6520,17 @@
         "dependencies": []
       },
       "implementation": "not-started",
-      "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "behavior_clues": [
+        "C108-B1：先订阅后查活动DB、同ID不重复启动；reattach独立topic避免重触发Pipe，不简化为一次启动探测（:129–179,183–245）。",
+        "C108-B2：tap active与background_suppressed分开；delta/final信号即抑制而非落库后，错误/Closed解除。manager原始chunk先落盘再跳后台STT，不阻原始录音。",
+        "C108-B3：final另起task且不要求仍属当前active；结束分支await覆盖/镜像时循环不poll新事件，晚到final/积压竞态待验，不推断原始录音被阻塞（:261–292,372–373）。",
+        "C108-B4：manager stop直接abort coordinator，audio-rx Closed直接return，位置未显式清tap/join provider或final；启动会话重置标志，完整停止恢复待核，不修（manager:745–748；controller:322–324）。",
+        "C108-B5：provider Closed/error清live_seen，结束以当时值决定mark/mirror；Full丢live帧、Lagged仅debug，耐久chunk回填全链未验，不改为累积标志（:742–746,783–785）。",
+        "C108-B6：RMS output>0.001/input>0.01才刷新活动；grace始终消费watermark且最多4次、不延2h，stall为开始60s/最近45s语音等独立条件，不是最近无帧检测。",
+        "C108-B7：final最多18次/5s间隔非整体硬超时；legacy stream/id=0去重/新段负ID落库后callback不变，once当前无Ok(false)但外层分支保留（:563–652）。",
+        "C108-B8：18项=13 sync+5 async仅声明；SQLite/全局事件runtime与人工engine配置不等于纯fake或Provider/native通过，相邻Windows测试不计入。"
+      ],
+      "invariants": "保持启动函数/reattach旧路径、生命周期与事件形状、active单owner、tap两标志、原始录音优先/DB既有单writer、每设备key/128队列/5s退避、18次持久化重试/身份/callback、覆盖与镜像顺序、RMS/stall/grace/watermark/2h优先级、provider readiness与暂停/PII合同；不新增清理/等待/原子性承诺，源码零变更。",
       "acceptance": {
         "status": "not-run",
         "evidence": []
@@ -6528,9 +6541,10 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "18项均未运行；临时SQLite与全局事件需按runtime隔离，纯源码声明不代表设备、模型、Provider或OS通知验收。",
+        "未验收完整select/乱序/late final/覆盖镜像竞态、队列Full/Closed/重连、多设备/停止取消、PII/故障/性能与多平台；keep仅结构判断。"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "保留当前协调owner及已集中策略，不为行数迁函数/测试；继续039其他pending候选。未来时序/收尾行为变更另立有界任务与合成验证，真实音频/模型/native须具备授权；不重跑历史runner、不重试043/C125。"
     },
     {
       "id": "C109",
