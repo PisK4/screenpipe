@@ -50,4 +50,30 @@ selfcheck覆盖可逆、129名单、profile AST、输出/list/artifact负例及�
 
 辅助推演曾误取第一个impl之前的全部内容，核正为原前三行header后目标符合合同，未写产品。三次acceptance写入被工具JSON解析拒绝，确认无文件后分段写入；未影响测试和冻结材料。
 
-T001提交只完成基线，不代表产品交付。T002正式迁移、after与集成尚未执行。真实数据/活动/录制/服务/Provider、凭据/Keychain、App/native、其他平台、性能/压力/物理低盘/断电/完整故障矩阵均not-run。043/C125保持blocked、不重试；不关闭C137或039。
+T001提交只完成基线；T002验收见下节，集成结论由独立总账承载。真实数据/活动/录制/服务/Provider、凭据/Keychain、App/native、其他平台、性能/压力/物理低盘/断电/完整故障矩阵均not-run。043/C125保持blocked、不重试；不关闭C137或039。
+
+## T002：passed
+
+被测HEAD `2a74c41049e7360c47218879a955797bcd7055ea` 加manifest目标三产品未提交diff；正式after与before逐名同序129 passed、0 failed、0 ignored。没有修改旧caller/tests/schema或可见性。
+
+本worktree根以下均exit0：
+
+```bash
+python3 -I specs/132-meeting-end-context/scripts/checks.py write
+python3 -I specs/132-meeting-end-context/scripts/checks.py after specs/132-meeting-end-context/evidence/after.log
+python3 -I specs/132-meeting-end-context/scripts/checks.py verify
+```
+
+另原样执行quickstart的独立Python代码：实际读取三产品，不读manifest/runner，完整恢复两个Git基线并确认基线无子，exit0。fixed/protected/主九WIP保持；全量空白与精确stage检查通过。文档状态在Cargo之后更新，最终产品blob与实际被测内容相同，不宣称更新文档后又跑Cargo。
+
+| 产品 | 行/字节 | Git blob | SHA-256 |
+|---|---|---|---|
+| crates/screenpipe-db/src/db/meetings.rs | 876/34637 | `8294e10554041ecb78c0aeae51c63d68e806aa19` | `78188553a17577546ead22773872cf21413eb488623344645eca2815be7e7b9e` |
+| crates/screenpipe-db/src/db/meeting_context.rs | 196/7347 | `7eb17aa6664b901abf5715acea484b802e344196` | `2e4d50d3858a209589b1eb1e2b7bb857cd69cb302d57cf864a5ed5ffc39fc09f` |
+| crates/screenpipe-db/src/db/mod.rs | 397/17301 | `5efa348328d883ab191263ab7bc6c3b4f9e2e6ed` | `c6fb0163e8826b614fe8c7d821f83e9fc68568a2b804019b1e82849372a96731` |
+
+after.log SHA-256：`fbbdc672999253b6d65c500e92cd8ffd171937da951a4ec5ba5dbf300480623f`。
+
+两个已跟踪父产品binary diff SHA-256：`1a7983c528d4cccf4b6db665781feeb794026ff68decb0e17eba0ea92ff9c6cb`；新子完整身份见表与manifest。
+
+辅助stage首次因仓库既有*.py通配忽略而部分成功，检查暂存状态后只对本runner git add -f；未改忽略规则。规格/证据写入曾有工具参数解析失败，未影响测试材料；无构建/测试失败、无环境回退。本片只改善Locality，父仍876行，不关闭C137/039；所有前述未运行边界不变。

@@ -22,7 +22,7 @@
 **Independent Test**: after同129；独立实际字节恢复完整两个基线。
 **Dependencies**: T001 已提交且所有证据真实通过。
 
-- [ ] T002 [US1] 仅运行冻结 runner 的 `write` 由 manifest 机械生成 `crates/screenpipe-db/src/db/{meetings.rs,meeting_context.rs,mod.rs}`：原189行块归位，父876行34637字节/子196行7347字节/mod397行17301字节，只有一条私有mod接线、零可见性/caller变更。执行正式 `after evidence/after.log` 同129全名/顺序/结果、`verify`、`quickstart.md` 独立实际read_bytes逆转两个完整基线及基线无子检查；核fixed/protected、新测试不变、主九WIP、精确范围和全量空白。把结果/被测HEAD与未提交产品diff/局部限制记入 `specs/132-meeting-end-context/acceptance.md`，同步spec状态并勾本任务后立即独立commit三产品与本片状态证据；提交后只读再核。后续按既有授权no-ff集成并核双父/tree/路径/产品/WIP，非force移除干净已合并worktree保留branch，独立总账只记局部。对应FR-001..006、SC-001..004。
+- [X] T002 [US1] 仅运行冻结 runner 的 `write` 由 manifest 机械生成 `crates/screenpipe-db/src/db/{meetings.rs,meeting_context.rs,mod.rs}`：原189行块归位，父876行34637字节/子196行7347字节/mod397行17301字节，只有一条私有mod接线、零可见性/caller变更。执行正式 `after evidence/after.log` 同129全名/顺序/结果、`verify`、`quickstart.md` 独立实际read_bytes逆转两个完整基线及基线无子检查；核fixed/protected、新测试不变、主九WIP、精确范围和全量空白。把结果/被测HEAD与未提交产品diff/局部限制记入 `specs/132-meeting-end-context/acceptance.md`，同步spec状态并勾本任务后立即独立commit三产品与本片状态证据；提交后只读再核。后续按既有授权no-ff集成并核双父/tree/路径/产品/WIP，非force移除干净已合并worktree保留branch，独立总账只记局部。对应FR-001..006、SC-001..004。
 
 ## Dependencies & Execution Order
 
@@ -41,4 +41,4 @@ T001 → T001 commit → T002 → T002 commit → 本地集成/清理 → 独立
 
 ## Blocked & Remaining Work
 
-T001的selfcheck、rehearsal和before均已通过（两轮各129）；T002正式迁移及after尚未执行。无已确认blocked。若target/ORT/sccache/Seatbelt/编译不可用，停止并如实记录，不切宿主、不下载、不缩名单。真实数据/OS检测/录制/App/native、其他平台、性能/低盘/断电与完整故障矩阵not-run，043持续blocked不重试。局部完成不提升C137五状态、不关闭039。
+T001、T002均已实测通过：rehearsal/before/after各129，正式verify及独立实际字节逆转通过；本地集成与独立总账随后进行。无本片已确认blocked。若target/ORT/sccache/Seatbelt/编译不可用，停止并如实记录，不切宿主、不下载、不缩名单。真实数据/OS检测/录制/App/native、其他平台、性能/低盘/断电与完整故障矩阵not-run，043持续blocked不重试。局部完成不提升C137五状态、不关闭039。
