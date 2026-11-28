@@ -6807,16 +6807,19 @@
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "f0266289a589bf955aeea2952fa25974b14ae7a1",
         "drift": "modified",
-        "drift_note": "blob按README口径保留比较时点e720值；129集成后connections/mod.rs实际为83f5207aaa61211f20369fa5de930d3aef2028be（1590行），新增私有connections/client.rs为a31a5280b79f2e2644d12a89d289e5a6fddab0f8（96行）。仅客户端五函数归位，原imports/provider/trait/类型/注册/存储/manager/渲染/helper/tests不动；完整候选其余职责仍pending。"
+        "drift_note": "blob按README口径保留比较时点e720值；129集成后connections/mod.rs实际为83f5207aaa61211f20369fa5de930d3aef2028be（1590行），新增私有connections/client.rs为a31a5280b79f2e2644d12a89d289e5a6fddab0f8（96行）。129仅归位客户端五函数。130再归位上下文渲染的151+27两块后，父实际为bf11d5efcebffe4c49a963f279ccbb9cbfffb930（1415行），新私有connections/context.rs为0747c52f530d710c8aeb4bc5553c32f01086d132（183行）；三行接线、零可见性变化，原imports/provider/trait/类型/注册/存储/manager/其余helper/tests/caller与129 client不动。完整候选其余职责仍pending，不按行数强拆。"
       },
       "investigation": {
         "status": "pending",
-        "responsibilities": "已读基线1676行父源码并完成129客户端五函数局部调查；CA/timeout/同源重定向/构建回落归入私有client Module，其他定义/注册/存储/manager/render_context/helper/tests不动。完整C114职责与状态owner尚未完成复核，不因已读文件或局部交付提升reviewed。",
-        "interface_callers_tests": "129核对两个原pub入口、Bee/scheduler/engine等关键caller与三项父客户端测试，原测试路径及全部caller不动；同119项（父18+Bee两离线CA+engine99）before/after全名/顺序/结果通过。其余Interface、测试与真实运行覆盖仍待完整候选调查；CA可构造不等于真实TLS，engine99覆盖不均匀。",
+        "responsibilities": "已读父源码并完成129客户端五函数及130上下文渲染局部调查；客户端策略归入私有client Module，上下文入口/独占类型/三个格式化helper归入私有context Module，子直接使用父私有加载、不要求先迁store。其余定义/注册/存储/manager/helper/tests职责与状态owner尚未完成完整复核，不因已读文件或两个局部交付提升reviewed。",
+        "interface_callers_tests": "129核对两个原pub入口、Bee/scheduler/engine等关键caller与三项父客户端测试，同119项before/after通过。130核对原render_context公开路径、Pipe/App/Trello调用及独占helper，原测试路径和caller不动；同120项（父18+Bee两离线CA+Trello渲染1+engine99）before/after全名/顺序/结果通过，父八项与Trello一项直接渲染测试仍不覆盖全部分支。CA可构造不等于真实TLS，engine99覆盖不均匀；其余Interface与完整候选运行覆盖仍待调查。",
         "evidence": [
           "specs/129-connections-client/evidence/investigation.md",
           "specs/129-connections-client/evidence/acceptance.md",
-          "docs/refactoring/129-integration-2026-11-28.md"
+          "docs/refactoring/129-integration-2026-11-28.md",
+          "specs/130-connections-context/evidence/investigation.md",
+          "specs/130-connections-context/evidence/acceptance.md",
+          "docs/refactoring/130-integration-2026-11-28.md"
         ]
       },
       "decision": {
@@ -6878,7 +6881,8 @@
       "acceptance": {
         "status": "not-run",
         "evidence": [
-          "129同119项局部通过见slice.acceptance及docs/refactoring/129-integration-2026-11-28.md，不代表C114完整候选运行验收"
+          "129同119项局部通过见slice.acceptance及docs/refactoring/129-integration-2026-11-28.md，不代表C114完整候选运行验收",
+          "130同120项局部通过及合并后实际bytes补核见additional_slices和docs/refactoring/130-integration-2026-11-28.md；T002前独立检查门槛遗漏已留痕，不提升完整候选状态"
         ]
       },
       "task_commits": [],
@@ -6890,7 +6894,60 @@
         "完整候选其余职责与必需验证仍待调查，不以局部通过关闭C114或039",
         "credential_proxy成功CA分支另行builder的现存差异只登记，不能称全部外发路径已共享本片策略"
       ],
-      "next": "129客户端局部已由72a385e39 no-ff集成，源worktree已移除、分支保留。继续调查C114剩余定义/注册/存储/manager/render_context/helper/tests职责，不按1590行强拆；完整候选顶层pending/undecided/not-started/not-run/not-integrated保持，不关闭039、不重试043 native。"
+      "next": "129客户端局部由72a385e39、130上下文渲染局部由933f37358 no-ff集成，源worktree均已移除、分支保留；130实际bytes独立检查在合并后补核，不追溯为T002前已执行。继续调查C114剩余定义/注册/存储/manager/helper/tests职责与owner，不按1415行强拆；完整候选顶层pending/undecided/not-started/not-run/not-integrated保持，不关闭039、不重试043 native。",
+      "additional_slices": [
+        {
+          "spec": "specs/130-connections-context",
+          "branch": "feature/refactor-130-connections-context",
+          "worktree": ".claude/worktrees/feature+connections-context（集成后已移除，分支保留）",
+          "dependencies": [
+            "129-connections-client：同一父Module的客户端局部已先集成；本片不改client.rs或129历史证据，不要求存储层先行迁移"
+          ],
+          "baseline": "2df1bb9ba1131cdc98b0ff78fdff99139cb0d2a5",
+          "design_commit": "eb9c5b268c97555f966a0ab5a7360d5227c4e385",
+          "evidence_note_commit": "c2d1dacfc438edc22d6c1a8b5ebe73d6c236b671",
+          "feature_head": "c2d1dacfc438edc22d6c1a8b5ebe73d6c236b671",
+          "product_blobs": {
+            "crates/screenpipe-connect/src/connections/mod.rs": "bf11d5efcebffe4c49a963f279ccbb9cbfffb930",
+            "crates/screenpipe-connect/src/connections/context.rs": "0747c52f530d710c8aeb4bc5553c32f01086d132"
+          },
+          "scope": "仅原827–977共151行的CredentialConnection/render_context块及1050–1076共27行的三个独占格式化helper，按序原文迁入新私有connections/context.rs；父加三行接线、零可见性变化，1590→1415/子183，父pub use保持旧路径，子use super::*直接用父私有加载。两块之间Multi-instance helpers、其余imports/provider/trait/类型/注册/存储/manager/helper、全部原tests/caller及129 client不动。",
+          "implementation": "implemented",
+          "acceptance": {
+            "status": "passed",
+            "scope": "仅130渲染局部：rehearsal/before/after同120全名逐项通过（21 connect+99 engine），0 failed/0 ignored；实际binary名单和所选ignored交集核对、178两块/3接线/零可见性/1415/183全文及1571固定/1797保护集合哈希、全量staged空白通过。独立实际bytes检查在合并后、本登记前补做，完整重建56713字节Git基线；不是T002提交前已执行，不是完整C114验收。",
+            "evidence": [
+              "specs/130-connections-context/evidence/acceptance.md",
+              "specs/130-connections-context/evidence/manifest.json",
+              "specs/130-connections-context/evidence/rehearsal.log",
+              "specs/130-connections-context/evidence/before.log",
+              "specs/130-connections-context/evidence/after.log",
+              "docs/refactoring/130-integration-2026-11-28.md"
+            ],
+            "runner_sha256": "d4dd416bb228f345b281693695e14d264be5e6a78c9d50c0d3ece50be07525eb",
+            "manifest_sha256": "c83252a8c92b801117c86b4ff253389f312c2fc7bc8cc3aee637310f5afd2295",
+            "rehearsal_sha256": "a564ca307b3d32b2b51cdefdf1a1cf5e5d5ff58905c11190bcda8461af01a42a",
+            "before_sha256": "5b9ac67717bb0f35e0372e7cd2ef03ac203a572decfbe7cad59ae12052022a64",
+            "after_sha256": "ad5caf9213c6a499ddcbb41909b25050e6897e8a62f7cdeddc82bbfe86489747",
+            "fixed_files": 1571,
+            "protected_files": 1797,
+            "historical_attempts": "T002前标称独立实际bytes逆转的辅助脚本实际读取manifest目标全文，规定的独立检查门槛遗漏；合并后才用实际父子read_bytes独立补核通过，acceptance/T002正文超范围措辞在独立集成记录纠正，不改历史。after未完成时提前解析、manifest全文误当摘要及无效恒真断言不计有效证据；完成后日志/全文/Git blob/SHA重新核实。T002 staged路径顺序断言失败后确实停止，改集合检查并重跑门槛才提交。acceptance顶部仍T001旧状态，c2d与merge attribution含字面换行，原文保留留痕；新日志捕获时去尾空白，无事后清理。",
+            "not_run": "父八项与Trello一项渲染测试不覆盖全部空配置/读取失败/编码/ICS/排序/文案分支，engine99覆盖不均；真实TLS/provider/凭据/Keychain/活动/录制、App/native、多平台和性能均not-run，043必需native仍blocked不重试。"
+          },
+          "task_commits": [
+            "eb9c5b268c97555f966a0ab5a7360d5227c4e385",
+            "dd2bd5aa5fe9b0efc75c533818ffa429efcc07ad"
+          ],
+          "integration": {
+            "status": "integrated",
+            "commit": "933f37358e95cbb6e232c69d6f2cbda4239832c6",
+            "source_head": "c2d1dacfc438edc22d6c1a8b5ebe73d6c236b671",
+            "tree": "b39861e10c373e14d1f676aa5aeffb691bc80bd5",
+            "changed_paths": 15,
+            "evidence": "docs/refactoring/130-integration-2026-11-28.md"
+          }
+        }
+      ]
     },
     {
       "id": "C115",
