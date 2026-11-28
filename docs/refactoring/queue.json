@@ -8555,22 +8555,26 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "d4cd411b0760c0c5a044a5b1958ce922d155b679",
-        "drift": "unchanged"
+        "drift": "modified",
+        "reviewed_against": "20a862bccfc376c69350730088523ac9f1568e89",
+        "reviewed_blob": "f8c1b0599bdec47c86317255fcd3de544b4bb7d6",
+        "drift_note": "current.blob按README保留e720比较时点；049已迁走帧关键词搜索，当前elements.rs为306行/12208字节、blob f8c1b0599bdec47c86317255fcd3de544b4bb7d6，与049 merge 364ba6db5相同。2026-11-28按20a862bcc完整复核当前剩余元素查询、caller及SQLite/Hybrid owner，reviewed身份可由Git复算，原origin/current基线字段不回写。"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "本地局部复核确认帧级关键词搜索与元素表查询是两个独立 job；C134 整文件职责、其余 storage/Hybrid 关系仍未完成调查。",
-        "interface_callers_tests": "已定点核对 DatabaseManager 两个帧搜索方法、engine search caller、两个关键词搜索 integration binaries 与元素查询保留测试；冻结 runner 固定父/子原文及 caller/依赖，13 项搜索测试迁移前后精确通过；完整候选仍未核完。",
+        "status": "reviewed",
+        "responsibilities": "049后剩余306行：一个DatabaseManager impl（7–215）内只有search_elements（过滤/分页/计数及SQLite/Hybrid逻辑读取）和get_frame_elements（单帧引用解析与完整元素树读取），内联2测试（218–306）。无生产私有helper，物理schema/Parquet/一致性快照已有storage owner；两方法不互调，当前为单一元素读取职责，剩余keep。",
+        "interface_callers_tests": "两个pub async方法与Element结果保持；engine routes/elements/query.rs:111/200是两个生产DB调用点，storage/validation.rs:60/65/124/125用于SQLite/Hybrid对拍。paired_capture.rs:2130/2184都在cfg(test)，不记为生产caller。6处文件直接调用具名测试静态共18项（内联2、bulk_storage4、storage_snapshots2、on_screen_filter4、element_write_contract5、capture1），未执行。全仓Rust检索无App/CLI直接DB调用，字符串工具名不算caller。",
         "evidence": [
           "specs/049-db-keyword-search/spec.md",
           "specs/049-db-keyword-search/plan.md",
           "specs/049-db-keyword-search/acceptance.md",
-          "docs/refactoring/evidence/g03-g07-g08-elements-onboarding-renderer-batch-review.md"
+          "docs/refactoring/evidence/g03-g07-g08-elements-onboarding-renderer-batch-review.md",
+          "docs/refactoring/evidence/c134-remaining-elements-review.md"
         ]
       },
       "decision": {
         "status": "refactor",
-        "reason": "帧级关键词搜索方法、专用 helper/常量与 episode tests 组成可独立同组验证的局部 owner；私有 Module 提升 Locality，不缩公共 Interface、不宣称 Depth 提升。元素查询、SQLite/Hybrid storage 与其他 C134 职责留在原 Module，不能由本 slice 关闭。"
+        "reason": "帧级关键词搜索方法、专用 helper/常量与 episode tests 组成可独立同组验证的局部 owner；私有 Module 提升 Locality，不缩公共 Interface、不宣称 Depth 提升。元素查询、SQLite/Hybrid storage 与其他 C134 职责留在原 Module，不能由本 slice 关闭。 2026-11-28于20a862bcc完整复核049后剩余306行，元素查询本身的过滤/绑定/分页/计数与单帧锚点规则已集中；底层schema、snapshot及转换均已有owner，继续拆文件不能增加Locality或Depth，剩余判keep、不再切片。整体decision仍refactor，不能因剩余keep回退049事实。"
       },
       "slice": {
         "spec": "specs/049-db-keyword-search",
@@ -8604,8 +8608,14 @@
         }
       },
       "implementation": "not-started",
-      "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "behavior_clues": [
+        "C134-B9：search_elements的data/count共用where条件与绑定顺序，limit/offset只作用data；改过滤必须成对维护（elements.rs:35–76,124–172）。",
+        "C134-B10：has_bulk而非storage.is_some决定bulk；非空query开启FTS。bulk FTS从lookup选页后回逻辑elements取字段，bulk浏览从groups/counts求SUM；SQLite用COUNT（:78–122）。",
+        "C134-B11：consistent_read与acquire_read归storage reader/snapshot；Hybrid task-local快照串行借同一连接，try_join不等于两个独立快照或无storage的一致性承诺（:34,169–176）。",
+        "C134-B12：get_frame_elements只COALESCE解析一次引用帧，缺请求行回退原id，不递归；返回frame_id可为anchor（:191–205）。",
+        "C134-B13：on_screen Some(bool)均排除NULL，None不筛；properties/on_screen仍输出，bounds/source降级转换归types.rs（:59–64,158–165,199–211）。"
+      ],
+      "invariants": "保持两个DatabaseManager公开方法/参数/返回值/错误、FTS归一化、where与data/count绑定顺序、has_bulk三路查询、MATERIALIZED分页/稳定排序、on_screen三态、properties/ElementRow转换、单次anchor解析与consistent_read/acquire_read及既有单writer；049和当前源码不变。",
       "acceptance": {
         "status": "not-run",
         "evidence": [
@@ -8619,10 +8629,10 @@
         "commit": null
       },
       "risks": [
-        "元素查询与 storage/Hybrid 路径未随帧搜索 slice 验收；保留的两项元素 unit、broader storage tests 与真实数据库/Hybrid 未运行。",
-        "C134 整文件职责、性能/负载、App/native、完整隐私/持久化链及 039 整轮仍未验收；局部 passed/integrated 不代表候选整体交付。"
+        "本次完整调查为静态证据，不代表18项直接调用测试、SQLite/Hybrid、FTS/分页、快照恢复或真实库运行通过；049仅有其局部13项历史证据。",
+        "049已交付、剩余判keep不等于C134整体验收；完整隐私/持久化链、真实录制/App/native/多平台/性能/故障矩阵仍not-run，顶层实施/验收/集成状态不提升。"
       ],
-      "next": "继续 C134 剩余职责的完整调查与独立验收；保持顶层 implementation not-started、acceptance not-run、integration not-integrated，不重复实施已集成的049帧搜索 slice。"
+      "next": "049帧搜索已交付，当前剩余元素读取经完整静态复核判keep，不再按行数开slice、不重跑049。继续039其他pending候选；C134完整运行验收仍not-run、顶层实施/集成不提升。"
     },
     {
       "id": "C135",
