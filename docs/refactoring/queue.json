@@ -5900,27 +5900,60 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "2dc2edb7b24e37d7e4a0cae7a95e268c3f2daabe",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "17476b82f8fe1c5732af0a37e42c5a1e13bf4764",
+        "reviewed_blob": "2dc2edb7b24e37d7e4a0cae7a95e268c3f2daabe"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "设备监控串行编排：初始/运行中默认切换、锁屏/会议gate、健康/模型/断连恢复、中央预算、pinned/会议/BT/Windows sweeps及事件等待。3551行含test-only预算36行和tests模块1060行；必要相邻owner/caller已核对，其他候选不随之关闭。",
+        "interface_callers_tests": "audio_manager公开复导出start/stop/DEVICE_MONITOR；manager直接调用为启动564、停止703、shutdown1895、Drop2638，monitor启动前另stop。44项同步声明、0 async/ignored全部未跑；其中四项仅测RestartCooldown替身，生产有到期恢复；默认输入重现流程和fallback纯决策不证明effect。",
+        "evidence": [
+          "docs/refactoring/evidence/c098-device-monitor-review.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "refactor",
+        "reason": "四个生产记账点重复Vec/严格300秒/三次规则，旧test-only替身缺生产到期恢复；私有预算Module可集中真实规则并让测试共用，删除将使规则散回四处及恢复段，具实际Depth/Locality。133限此局部、尚未实施；默认切换/gate/fallback/唤醒已有helper或owner，进一步迁移未见净收益，不为行数搬编排或测试。"
       },
       "slice": {
-        "spec": null,
-        "branch": null,
-        "worktree": null,
-        "dependencies": []
+        "spec": "specs/133-central-restart-budget",
+        "branch": "feature/refactor-c098-device-monitor-review",
+        "worktree": ".claude/worktrees/feature+c098-device-monitor-review",
+        "dependencies": [],
+        "baseline": "17476b82f8fe1c5732af0a37e42c5a1e13bf4764",
+        "scope": "仅device_monitor.rs中央预算及一个私有子Module；四记账点与既有恢复检查点，保持await/触发/日志/pending/this_cycle。规格已建，T001预检blocked，T002未开始；文档检查点不算产品Task完成。",
+        "implementation": "planned",
+        "acceptance": {
+          "status": "blocked",
+          "scope": "只有隔离共享缓存预检：sccache启动exit2 Operation not permitted、整体exit1，未进入bases验证。无Cargo、44项before、manifest、after或产品写入；不等于机器级队列整体不可用。",
+          "evidence": [
+            "specs/133-central-restart-budget/acceptance.md",
+            "specs/133-central-restart-budget/evidence/preflight.log",
+            "docs/refactoring/evidence/c098-device-monitor-review.md"
+          ]
+        },
+        "task_commits": [],
+        "integration": {
+          "status": "not-integrated",
+          "commit": null
+        }
       },
       "implementation": "not-started",
-      "behavior_clues": [],
-      "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
+      "behavior_clues": [
+        "C098-B1：running/handle/stream未断连/交付/信号不同，current_devices来自recording_handles，不当作真实健康流。",
+        "C098-B2：锁屏/会议gate连续enforce，manager启动前后另门控；monitor单次检查不证明in-flight操作全部取消。",
+        "C098-B3：初始输入stop-first、普通运行切换start-first并部分失败回滚；禁用/BT/communications分支不同，不统一无中断承诺。",
+        "C098-B4：slot锁不等于整个start/stop原子；abort非join，已准入per-device独立操作仍有owner，不证明native资源全释放。",
+        "C098-B5：断连/默认切换/类型级backoff与stale Arc身份有各自范围；回归可绕过断连backoff，空枚举不停止整轮所有恢复。",
+        "C098-B6：三次/严格300秒与既有检查点恢复在生产，旧替身耗尽后永久早返；四调用点各异的日志/pending/this_cycle保留。",
+        "C098-B7：同轮能力更新可再次重启并分别计数，一次两个handler仍记一次；阈值时pending处理不同，不据注释合并。",
+        "C098-B8：500ms floor仅普通尾部DeviceEvent，会议wake另行处理；Notify单permit及串行await不保证固定响应上限。",
+        "C098-B9：pinned→meeting→BT→Windows sweep顺序与piggyback短路保留，不归并相邻候选。",
+        "C098-B10：44 sync/0 ignored均未运行，四项是测试替身，默认输入重现和fallback名称不证明生产effect覆盖。",
+        "C098-B11：133编译前预检sccache exit2 EPERM、整体exit1；无manifest/before/after，不诊断/重试或绕过隔离，不推断缓存损坏。"
+      ],
+      "invariants": "保持公开监控路径、manager/device操作所有权、enabled/session/用户禁用与OS/锁屏/会议/BT门、各默认切换与恢复顺序、严格300秒/三次/同轮二次记账/既有检查点恢复、原日志与pending/this_cycle、fallback及sweep/wake差异；录制/PII/SQLite单writer合同不变。产品零变更，不新增join/无缝/耐久或实际健康保证。",
       "acceptance": {
         "status": "not-run",
         "evidence": []
@@ -5931,9 +5964,10 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "133 T001预检blocked、T002未开始；analyze的research旧下一步及待办回归证据对应仍待获准修订，脚本须精确纳入版本控制。",
+        "44项测试/Cargo/真实音频/native/多平台、完整取消并发/故障/权限PII/资源性能均not-run；静态调查与文档集成不等于行为或候选验收。"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "保留133原失败日志与未完成T001/T002；当前不启动/诊断sccache、不换端口、不放宽隔离或宿主回退，产品修改须等T001实际完成。analyze文字问题未经批准不自动修订；可继续039独立静态候选。043/C125不重试，不关闭C098或039。"
     },
     {
       "id": "R05",
