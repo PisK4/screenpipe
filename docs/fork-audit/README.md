@@ -52,14 +52,14 @@ git show cd836c8b0946110c33bde6b16510d2bbd3d4af17:docs/fork-audit/TELEMETRY-EGRE
 - 账号内容、凭据、记忆与 Pipe 跨设备同步；云搜索与 Cloud MCP；旧云归档上传；SSH/SFTP 远端同步。
 - 官方云转写与远程音频、云端 AI 建议/搜索/代理、托管 TTS、Tinfoil 远程脱敏、团队分享、Pipe/SOP 云分享、官方自动更新检查，以及服务端 5 包（026–037）。
 
-这些是已实施的删除方向（007）；仍需按该规格的未关闭验收项复核。2026-11-29 [账户清退复核](cloud-account-retirement-2026-11-29.md) 确认 Composio、工作流助手、Pipe 及桌面/CLI 仍有遗漏；[134 与关联修复](../../specs/134-composio-account-decoupling/related-fixes.md) 已在隔离工作区实施，未合并/发布，官方手动更新和商店等剩余项仍不能称清退完成。记忆与 Pipe 的跨设备云同步已移除；本地记忆文件导出/召回及其外部目录同步另见 REMAINING-WORK 的 S09。
+这些是已实施的删除方向（007）；仍需按该规格的未关闭验收项复核。2026-11-29 [账户清退复核](cloud-account-retirement-2026-11-29.md) 确认 Composio、工作流助手、Pipe 及桌面/CLI 仍有遗漏；[134 与关联修复](../../specs/134-composio-account-decoupling/related-fixes.md) 已通过 `e3f8e9876` 合并到 Master-2，未发布；[135](../../specs/135-update-account-decoupling/spec.md) 另在隔离分支修复手动更新的产品 Bearer/登录恢复残余，尚未合并。官方更新源独立化、商店等剩余项仍不能称清退完成。记忆与 Pipe 的跨设备云同步已移除；本地记忆文件导出/召回及其外部目录同步另见 REMAINING-WORK 的 S09。
 
 ### 3.2 保留
 
 - 本地采集、持久存储、时间线、搜索、来源回跳、备份与导出。
 - 内置 Chat、摘要、日报/周报、会议总结、建议与本地自动化，使用用户自选 Provider。
 - HTTP/CLI/MCP、公共 skills、SDK、浏览器扩展本地桥。
-- Data Connector 只读读入、Composio 集成与第三方授权保留；17 家 integration OAuth 暂留官方 broker（[034 历史验收](../../specs/034-oauth-direct-connection/acceptance.md)）。Composio 的旧产品账户依赖在 [134](../../specs/134-composio-account-decoupling/spec.md) 工作区改为用户 consumer MCP；尚未合并，真实 OAuth/MCP 验收 blocked，不再把旧 relay 结论当成当前完整可用证据。
+- Data Connector 只读读入、Composio 集成与第三方授权保留；17 家 integration OAuth 暂留官方 broker（[034 历史验收](../../specs/034-oauth-direct-connection/acceptance.md)）。Composio 的旧产品账户依赖在 [134](../../specs/134-composio-account-decoupling/spec.md) 改为用户 consumer MCP，已合并于 `e3f8e9876`；真实 OAuth/MCP 验收仍 blocked，不再把旧 relay 结论当成当前完整可用证据。
 - 本地 health、诊断、脱敏与导出；SecretStore 与本地 API key。
 
 ### 3.3 不可破坏

@@ -25,6 +25,7 @@
 | 用户上下文 | [user-context/README.md](./user-context/README.md) | partial | 涉及 macOS 上下文采集、接入、整理、存储、展示、配置管理与 Agent 读取；从能力剖面、共享控制及静态证据范围读起 |
 | Data Connector（外部服务连接） | [data-connector.md](./data-connector.md) | partial | 涉及连接授权、凭据、通用代理、连接触发、外部记忆同步与 `/add`；需要区分“按需读入”“持续同步”和 Composio consumer MCP 时读 |
 | Composio 连接（用户 consumer MCP） | [composio.md](./composio.md) | partial | 涉及 Gmail／Zoom／Drive／Docs／Sheets、`connect.composio.dev/mcp`、`ck_` consumer key、旧 relay 保留、Pi／ACP `unknown`／`needs_verification`、Pipe `mcp:<id>`；需要区分“MCP 已配置”和“应用已授权”时读 |
+| 桌面更新 | [updates.md](./updates.md) | partial | 涉及用户主动检查、版本回退、下载失败与重试、去产品账户 header、签名与重启边界时读 |
 
 ## 待补文档
 

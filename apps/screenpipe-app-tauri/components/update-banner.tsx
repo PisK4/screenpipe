@@ -21,16 +21,11 @@ interface UpdateInfo {
   body: string;
 }
 
-interface AuthRequiredInfo {
-  version: string;
-  message: string;
-}
-
 interface UpdateBannerState {
   isVisible: boolean;
   updateInfo: UpdateInfo | null;
   isInstalling: boolean;
-  authRequired: AuthRequiredInfo | null;
+  failedVersion: string | null;
   // Version the user dismissed in this session. Periodic re-checks and
   // providers-remount hydration would otherwise re-show the same banner
   // immediately after the user clicked X.
@@ -38,7 +33,7 @@ interface UpdateBannerState {
   setIsVisible: (visible: boolean) => void;
   setUpdateInfo: (info: UpdateInfo | null) => void;
   setIsInstalling: (installing: boolean) => void;
-  setAuthRequired: (info: AuthRequiredInfo | null) => void;
+  setFailedVersion: (version: string | null) => void;
   dismiss: (version: string) => void;
   resetDismissed: () => void;
 }
@@ -47,13 +42,13 @@ export const useUpdateBanner = create<UpdateBannerState>((set) => ({
   isVisible: false,
   updateInfo: null,
   isInstalling: false,
-  authRequired: null,
+  failedVersion: null,
   dismissedVersion: null,
   setIsVisible: (visible) => set({ isVisible: visible }),
   setUpdateInfo: (info) => set({ updateInfo: info }),
   setIsInstalling: (installing) => set({ isInstalling: installing }),
-  setAuthRequired: (info) => set({ authRequired: info }),
-  dismiss: (version) => set({ isVisible: false, authRequired: null, dismissedVersion: version }),
+  setFailedVersion: (version) => set({ failedVersion: version }),
+  dismiss: (version) => set({ isVisible: false, failedVersion: null, dismissedVersion: version }),
   resetDismissed: () => set({ dismissedVersion: null }),
 }));
 
@@ -67,8 +62,26 @@ interface UpdateBannerProps {
 export function UpdateBanner({ className, compact = false, variant = "default" }: UpdateBannerProps) {
 
   const ui = useGT();
-  const { isVisible, updateInfo, isInstalling, setIsInstalling, authRequired, dismiss } = useUpdateBanner();
+  const { isVisible, updateInfo, isInstalling, setIsInstalling, failedVersion, setFailedVersion, dismiss } = useUpdateBanner();
   const { toast } = useToast();
+
+  const handleRetry = async () => {
+    if (useUpdateBanner.getState().isInstalling) return;
+    setIsInstalling(true);
+    try {
+      const result = await commands.triggerUpdateCheck();
+      if (result.status === "error") throw new Error("update check failed");
+      setFailedVersion(null);
+    } catch {
+      toast({
+        title: ui("Update failed"),
+        description: ui("Could not download the update. Try again later or use a trusted installer."),
+        variant: "destructive",
+      });
+    } finally {
+      setIsInstalling(false);
+    }
+  };
 
   const handleUpdate = async () => {
     setIsInstalling(true);
@@ -124,50 +137,21 @@ export function UpdateBanner({ className, compact = false, variant = "default" }
     }
   };
 
-  // Show auth-required state — user needs to sign in to download updates
-  if (authRequired) {
-    if (compact) {
-      return (
-        <div className={cn("flex items-center gap-2 text-xs text-muted-foreground", className)}>
-          <Sparkles className="h-3 w-3 text-primary" />
-          <span>V{authRequired.version} available</span>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-5 px-2 text-xs"
-            onClick={() => window.location.href = "/home"}
-          >
-            Sign in to update
-          </Button>
-        </div>
-      );
-    }
+  if (failedVersion) {
     return (
-      <div className={cn(
-        "flex items-center justify-between gap-3 px-3 py-2 bg-muted/50 border-b text-sm",
-        className
+      <div role="status" className={cn(
+        "flex gap-2 text-xs text-muted-foreground",
+        variant === "sidebar" ? "flex-col rounded-lg border border-border bg-card p-2.5" : "flex-wrap items-center",
+        className,
       )}>
-        <div className="flex items-center gap-2 flex-1">
-          <Sparkles className="h-4 w-4 text-primary" />
-          <span>
-            Screenpipe <span className="font-medium">V{authRequired.version}</span> is available — sign in to download
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="default"
-            size="sm"
-            className="h-7 px-3 text-xs"
-            onClick={() => window.location.href = "/home"}
-          >
-            Sign in
+        <span>{compact || variant === "sidebar"
+          ? ui("Update download failed")
+          : ui("Could not download the update. Try again later or use a trusted installer.")}</span>
+        <div className="flex shrink-0 items-center gap-1">
+          <Button variant="ghost" size="sm" onClick={handleRetry} disabled={isInstalling}>
+            {isInstalling ? ui("Checking...") : ui("Retry update")}
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-7 w-7 p-0"
-            onClick={() => dismiss(authRequired.version)}
-          >
+          <Button variant="ghost" size="sm" aria-label={ui("Dismiss update notice")} onClick={() => dismiss(failedVersion)}>
             <X className="h-4 w-4" />
           </Button>
         </div>
@@ -255,80 +239,59 @@ export function UpdateBanner({ className, compact = false, variant = "default" }
   );
 }
 
-interface PendingUpdateSnapshot {
-  version: string;
-  body: string;
-  downloaded: boolean;
-  auth_required: boolean;
-}
-
-// Hook to listen for update events from Rust.
-// Mounted globally in app/providers.tsx so it survives route changes and
-// catches the `update-available` event regardless of which page is open
-// when the download finishes. On mount, it also pulls the current pending
-// state from Rust so it can recover if the event fired before this hook
-// registered (boot-time webview race).
+// 监听原生下载结果，并在挂载时恢复已经下载就绪的更新。
 export function useUpdateListener() {
-
-  const { setIsVisible, setUpdateInfo, setAuthRequired } = useUpdateBanner();
+  const { setIsVisible, setUpdateInfo, setFailedVersion } = useUpdateBanner();
 
   useEffect(() => {
-    let unlistenAvailable: (() => void) | undefined;
-    let unlistenAuth: (() => void) | undefined;
-
-    // Rust re-emits update-available on every periodic check, and providers
-    // hydration runs on every remount — both would otherwise resurrect a
-    // banner the user just dismissed. Read dismissedVersion fresh inside the
-    // callback so a newer version still shows even if an older one is dismissed.
-    const showIfNotDismissed = (info: UpdateInfo) => {
-      setUpdateInfo(info);
-      if (useUpdateBanner.getState().dismissedVersion !== info.version) {
-        setIsVisible(true);
-      }
+    let disposed = false;
+    let revision = 0;
+    const unlisteners: (() => void)[] = [];
+    const remember = (unlisten: () => void) => {
+      if (disposed) unlisten();
+      else unlisteners.push(unlisten);
     };
-    const showAuthIfNotDismissed = (info: AuthRequiredInfo) => {
-      if (useUpdateBanner.getState().dismissedVersion !== info.version) {
-        setAuthRequired(info);
-      }
+    const showReady = (info: UpdateInfo) => {
+      setFailedVersion(null);
+      setUpdateInfo(info);
+      setIsVisible(useUpdateBanner.getState().dismissedVersion !== info.version);
     };
 
     const setupListeners = async () => {
-      // Download happens silently in the background. Banner only appears
-      // when the download is complete and the app is ready to restart.
-      unlistenAvailable = await listen<UpdateInfo>("update-available", (event) => {
-        showIfNotDismissed(event.payload);
-      });
-
-      // Listen for auth-required (user needs to sign in to download update)
-      unlistenAuth = await listen<AuthRequiredInfo>("update-auth-required", (event) => {
-        showAuthIfNotDismissed(event.payload);
-      });
-
-      // Hydrate from Rust in case the event fired before we mounted.
-      try {
-        const resPending = await commands.getPendingUpdate();
-  const pending = resPending.status === "ok" ? resPending.data : null;
-        if (pending) {
-          if (pending.auth_required) {
-            showAuthIfNotDismissed({ version: pending.version, message: "sign in to get the latest update" });
-          } else if (pending.downloaded) {
-            showIfNotDismissed({
-              version: pending.version,
-              body: pending.body,
-            });
-          }
+      remember(await listen<UpdateInfo>("update-available", (event) => {
+        if (disposed) return;
+        revision++;
+        showReady(event.payload);
+      }));
+      if (disposed) return;
+      remember(await listen<{ version: string }>("update-failed", (event) => {
+        if (disposed) return;
+        revision++;
+        setIsVisible(false);
+        setUpdateInfo(null);
+        if (useUpdateBanner.getState().dismissedVersion !== event.payload.version) {
+          setFailedVersion(event.payload.version);
         }
-      } catch (e) {
-        // Command not registered yet (older Rust side) or app not ready.
-        // Fall back to event-driven path silently.
+      }));
+      if (disposed) return;
+
+      // 读取快照期间若已收到新事件，不用旧快照覆盖结果。
+      const beforeHydration = revision;
+      try {
+        const result = await commands.getPendingUpdate();
+        const pending = result.status === "ok" ? result.data : null;
+        if (!disposed && revision === beforeHydration && pending?.downloaded) {
+          showReady({ version: pending.version, body: pending.body });
+        }
+      } catch {
+        // 旧原生版本可能尚未注册快照命令，继续等待结果事件。
       }
     };
 
-    setupListeners();
-
+    void setupListeners().catch(() => {});
     return () => {
-      unlistenAvailable?.();
-      unlistenAuth?.();
+      disposed = true;
+      unlisteners.forEach((unlisten) => unlisten());
     };
-  }, [setIsVisible, setUpdateInfo, setAuthRequired]);
+  }, [setIsVisible, setUpdateInfo, setFailedVersion]);
 }

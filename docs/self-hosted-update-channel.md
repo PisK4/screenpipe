@@ -7,6 +7,8 @@
 **状态**：方案文档——经用户确认后才立实施规格（035 定案：方案先行避免签名/版本规则返工）。
 **背景**：桌面 updater 的周期/启动自动检查已停（specs/035）；tray/dock/Settings 的用户主动"检查更新"仍指向官方 feed（`screenpipe.com/api/app-update/{channel}/{target}-{arch}/{current_version}`）。本方案定义自建管道落地后该 feed 的替代形态。
 
+**135 补充边界**：手动更新和指定版本回退不再附带产品账户 Bearer；更新包仍必须通过内置公钥签名校验。插件显式配置的 header 保留，远端拒绝显示普通失败，不恢复产品登录。官方 feed 替换与签名管道实施仍待本方案评审，不由本次账户清退代为决定。
+
 ## 1. 签名链
 
 现状：Tauri updater 内建 minisign 风格签名校验——更新清单带 `signature`，公钥 baked 在应用包（`tauri.conf.json` 的 `pubkey`），私钥在 CI。**签名链与 feed 无关，自建管道可原样沿用。**
