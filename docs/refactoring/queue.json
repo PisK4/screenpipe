@@ -12654,17 +12654,21 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "ad608e66cf3b94dc2862c2d489a532122f6327d1",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "85224f0ebd429284152b91098c5143d18b080948",
+        "reviewed_blob": "ad608e66cf3b94dc2862c2d489a532122f6327d1"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "全部 3197 行及两个外置测试文件已完整静态复核：请求/响应、history 裁剪、frame/UI 归因与时长聚合、文字和音频预算、录制状态/memories/snippets 并行观察、starred/ready、状态与 guidance、SQL/采样 helper；DB 一致读取和释放 owner 与路由编排分列。",
+        "interface_callers_tests": "server oasgen 注册、MCP、React 与 native 真实 HTTP 消费面、DB consistent_read/TEMP VIEW、ready 与 snapshot 范围已核；MCP 的额外 /search 是独立观察。77 项声明=父 72(42 sync+30 async)+hybrid 2 async+key_text 3 async，合 42 sync/35 async，含 2 ignored，全部未运行；纯规则、临时 DB/SQL/Parquet、oracle、EXPLAIN/性能、serde 和簇外 mock 分列。",
+        "evidence": [
+          "docs/refactoring/evidence/c170-activity-summary-review.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "聚合 Interface 向 MCP/React/native 隐藏归因、时长、预算和多源装配，有 Leverage；删除整个聚合 Interface 会把这些约束交还多个消费者。guidance helper 删除后规则回落 handler/guidance 装配，并非多个 caller；SQL/采样规则已本地集中，迁文件未证明减少 Interface 必知约束或集中新的重复知识。私有 Seam 可有价值，但本次未证净收益足抵可见性、接线和验证代价；不按行数、单 caller 或未运行判定，不新增 slice。"
       },
       "slice": {
         "spec": null,
@@ -12673,7 +12677,22 @@
         "dependencies": []
       },
       "implementation": "not-started",
-      "behavior_clues": [],
+      "behavior_clues": [
+        "C170-B1：请求先校验 `start >= end` 再 history 裁剪；全旧早返条件是 `end < cutoff`。`end == cutoff` 不早返，裁剪后未再次校验非空，需独立边界验收。",
+        "C170-B2：时间格式化为 `%Y-%m-%dT%H:%M:%SZ`，亚秒被截去；范围边缘与 DB 中不同 RFC3339 精度的关系不能由静态格式推断为无差异。",
+        "C170-B3：全旧范围无 DB 空响应使用 `privacy=None`，recording/starred 也为 None；与正常查询经释放状态装配的响应不同，不应概括成所有路径均含相同 privacy 信息。",
+        "C170-B4：core 完成后并行读取四项 sidecar；sidecar 错误日志后降 None。缺失字段不能一概解释为数据不存在，部分是降级观察。",
+        "C170-B5：snapshot middleware 不包含 `/activity-summary`；`consistent_read` 是 DB 操作合同，不证明 core、sidecar、starred 与 ready 观察处在同一响应级快照。",
+        "C170-B6：`activity_sources_ready` 只检查 frames/ui_events receipts，不含 audio 和其余 sidecar。错误是 HTTP 503 `privacy_pending`/retryable:true；false 则为 `privacy_processing` 且仍装配已有字段，两者不能混同。",
+        "C170-B7：frame 原生 capture metadata 优先；缺 app 时先用直接 frame_id 关联，再用严格 idle 窗口内最新 named UI event。修改 CTE 会同时影响筛选、时长和 key-text 归因。",
+        "C170-B8：未解决归因的 frames 仍计入 totals，不凭空变成 app；重叠可见 frame 与严格 gap 上限的时长合同须与消费者解释一起保留。",
+        "C170-B9：key-text SQL 有范围/筛选与预算，文字和 snippets 都禁用时可跳过文字查询；音频/屏幕采样跨区间平衡与容量回填不是简单取最新 N 条。",
+        "C170-B10：include apps/windows/key_texts 控制字段省略，不等于关闭 edited files、audio 或 totals，也不代表所有取数都随之取消；序列化测试不能代替查询次数验收。",
+        "C170-B11：starred 仅在 include、无 app 筛选、无 Pipe 数据限制时读取，11 项探测后最多返回 10 项并带 has_more；history 检查发生于其独立观察时点。",
+        "C170-B12：trim 后空 q 不算 memory query，max_memories clamp 1..20；query_status 依据 memories/snippets，而不是所有 core 字段的泛化全文命中。",
+        "C170-B13：MCP 摘要与额外 `/search` 是分开的请求；不能把返回的组合上下文描述为同快照或同一完整性声明。",
+        "C170-B14：性能/大表/EXPLAIN 与两个 ignored benchmark 只提供源码中的验收意图；未运行，不能据此宣传延迟、内存、选区工作量或混合存储性能已达标。"
+      ],
       "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
       "acceptance": {
         "status": "not-run",
@@ -12685,9 +12704,12 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "全部 77 项声明及簇外测试未运行；真实 HTTP/router/OpenAPI、DB/SQLite/Parquet 并发、权限/history/隐私热变更、性能与 native/多平台均 not-run。",
+        "DB 单次 consistent_read 与受保护 TEMP VIEW 不证明整响应同快照；ready 仅 frames/ui_events，sidecar 降级与 privacy_processing 不可混同完整性通过。",
+        "两个外置测试文件及父内 72 项的分布不证明生产迁移未完成；无依据宣称必须复制 fixture 或扩大可见性，不为行数搬测试。",
+        "全旧早返、history 等号边界、时间精度、include 查询成本与性能阈值仅登记，不能夹带行为修复；134 保持 blocked，043/C125、133 不重试。"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "保持现有聚合 Module；继续单线调查独立 pending 候选。若出现第二个真实入口重复归因/预算政策，或状态封装能明确减少 Interface 约束，再界定有界 slice；本项无新 SDD，顶层运行维度不提升。"
     },
     {
       "id": "C171",
