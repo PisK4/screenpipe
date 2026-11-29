@@ -7,7 +7,7 @@ version = { workspace = true }
 authors = { workspace = true }
 description = { workspace = true }
 repository = { workspace = true }
-license-file = { workspace = true }
+license.workspace = true
 edition = { workspace = true }
 
 # libsqlite3-sys is pulled in for the `bundled` feature so workspace crates

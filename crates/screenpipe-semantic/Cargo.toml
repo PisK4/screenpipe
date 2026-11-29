@@ -3,7 +3,7 @@ name = "screenpipe-semantic"
 version = "0.1.0"
 edition = { workspace = true }
 description = "Deterministic app-semantic parser contracts for screenpipe"
-license-file = { workspace = true }
+license.workspace = true
 
 [dependencies]
 chrono = { workspace = true }

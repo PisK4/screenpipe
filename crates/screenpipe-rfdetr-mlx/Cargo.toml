@@ -3,7 +3,7 @@ name = "screenpipe-rfdetr-mlx"
 description = "RF-DETR-Nano image-PII detector in MLX via mlx-rs (Apple-Silicon-only)"
 version = "0.4.25"
 edition = "2021"
-license-file = "../../LICENSE.md"
+license = "MIT"
 authors = ["louis030195 <hi@louis030195.com>"]
 publish = false
 

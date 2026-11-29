@@ -6,6 +6,7 @@ name = "screenpipe-wer-dump-helper"
 version = "0.1.0"
 description = "WER runtime exception helper DLL: writes a local minidump for fail-fast crashes"
 edition = "2021"
+license = "MIT"
 publish = false
 
 [lib]

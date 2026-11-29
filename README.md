@@ -122,7 +122,7 @@ claude mcp add screenpipe -- npx -y screenpipe-mcp@latest
 <details>
 <summary>📖 LLM reference</summary>
 
-screenpipe is a source-available local context layer: it captures screen text
+screenpipe is an MIT-licensed local context layer: it captures screen text
 (accessibility tree with OCR fallback) and audio, stores them locally, and
 serves typed queries over HTTP, CLI, and MCP. This fork is the `Master-2` local
 edition: local functionality is intended to work without a product account,

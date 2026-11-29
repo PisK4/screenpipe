@@ -4,7 +4,7 @@ version.workspace = true
 authors.workspace = true
 description = "Self-contained SQLite page-level recovery for Screenpipe"
 repository.workspace = true
-license-file.workspace = true
+license.workspace = true
 edition.workspace = true
 
 [dependencies]

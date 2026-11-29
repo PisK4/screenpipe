@@ -11,7 +11,7 @@ version.workspace = true
 authors.workspace = true
 description = "Runtime CPU feature detection (AVX2 gating) for screenpipe"
 repository.workspace = true
-license-file.workspace = true
+license.workspace = true
 edition.workspace = true
 
 [dependencies]
