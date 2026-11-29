@@ -12,6 +12,8 @@
 | 最近核对 | 2026-11-25 |
 | 规格 | [023-agent-role-identity](../../specs/023-agent-role-identity/spec.md)、[024-agent-terminology](../../specs/024-agent-terminology/spec.md)、[025-agent-execution-visibility](../../specs/025-agent-execution-visibility/spec.md) |
 | 主要入口 | 设置 → 智能体（Agents）；左栏 → 智能体；Chat 的智能体选择器；任务侧 → Agent 自动化 |
+| 上下文补核 | 2026-11-29；基线 `ee4c766b3b37615989be8ef42a0ecc715906716a`；补核用户画像、技能学习、外部工具接入及聊天结果留存；未重跑原身份／绑定验收 |
+| 补核证据 | [第五批画像与会话证据](user-context/evidence/2026-11-29-batch-05/personalization-conversations.md) |
 
 ## 一句话理解
 
@@ -24,6 +26,26 @@ Agent = 自定义 prompt + 模型（通过连接绑定） + 展示身份（名�
 模型凭据推荐放在 Connection 上；`AIAgent` 类型仍保留 `provider` / `apiKey` / `url` 等兼容字段，编辑器的连接模式优先，旧 provider 模式仍然存在，不能假设所有路径都已完全分离。`specialty`（专长）只是列表里的展示文案，不参与自动路由或模型选择。
 
 **Prompt 的层次**：内置 system prompt（工具说明、证据规则、输出格式、时间上下文等）始终生效；Agent 的 Custom Prompt 追加在它后面，用来增加角色、语气和任务规则。Pipe、工作流、会议总结等场景还可能追加自己的任务 system prompt。Custom Prompt 不是替换内置规则的开关。
+
+## 用户上下文、画像与可复用技能
+
+Agent 的身份配置与“关于用户的知识”是不同对象。Custom Prompt 描述这个 Agent 的角色；用户画像描述稳定偏好、反复纠正、角色与习惯；技能文件描述以后怎样完成某类工作。后两者不写进 `AIAgent`，也不是每个 Agent 各有一份独立知识库。
+
+| 数据／入口 | 当前行为 | 边界 |
+|---|---|---|
+| 普通记忆 | 用户或 Agent 用 memory API／工具保存并检索 | 保存不等于会自动注入每个会话 |
+| 用户画像 `user_profile` | 专用接口管理带 `user-profile` 标签的 memory；引擎渲染有界快照 | 最多取 20 条，事实总计 4,000 字符、单条 500 字符；从新会话生效 |
+| 技能 `skill_manage` | canonical `skills` 目录保存做法；来源清单和哈希标记 Agent 自建条目 | 创建要求确认参数；修改只限 Agent 自建且当前哈希匹配；导入／手写／保留技能不能借此改写 |
+| 改进我的技能 Pipe | 默认关闭，启用后按调度从活动和对话预览学习，每次最多保存一个本地技能 | 启用是该任务的写入授权；有界样本与合成检查不证明技能已有效 |
+| 外部工具接入 | 桌面检测本机工具，写 MCP 配置、本地 API key 和随附技能，尊重持久 opt-out | 是本机访问入口，不是云账户，不是复制全部记忆或导出全部用户技能 |
+
+Pi 的自我改进扩展缓存会话快照；普通 ACP 后端在构造新会话时取得同一引擎上下文，`pi-acp` 使用原生扩展避免重复。带专用工具 allowlist 的 scoped ACP 会话不追加通用共享上下文。读取失败不阻塞聊天。因此不能写成“所有 Agent／所有会话均已加载全部记忆”。[画像与技能细节](user-context/memories.md#64-用户画像普通记忆行新会话提示快照)及[补核证据 P01–P04](user-context/evidence/2026-11-29-batch-05/personalization-conversations.md#p01)记录准确的配置和生命周期。
+
+### 实际工具链与结果留存
+
+独立 MCP、ACP companion 和 Pi 原生扩展不是同一份适配：独立 MCP 的 `search-chats` 请求 HTTP `/chats/search`；ACP companion 的 `search_chats` 走会话控制 broker，`query_recordings` 请求 `/raw_sql`。各自的参数、准入和失败条件不能互推。具体边界见[会话检索](user-context/conversations.md#73-独立-mcp-与-acp-companion-是不同适配)与[屏幕读取](user-context/screen-context.md)。
+
+内置持久聊天在回复结束和流式输出的 1,500 毫秒防抖路径自动保存消息、图片、附件元数据和工具块；当前聊天 hook 用 `slice(0, 4000)` 保存每个工具结果的前 4,000 个 UTF-16 代码单元，不是所有保存器的统一上限。外部服务或浏览器 handler 不入录制库，不代表结果不会进入聊天 JSON。Pi 超大输入另写文本文件；画像、技能、memory、artifact 和聊天副本各有清理合同。详见[消息持久化](user-context/conversations.md#44-消息正文图片附件与工具结果)。
 
 ## 核心概念（先消歧）
 

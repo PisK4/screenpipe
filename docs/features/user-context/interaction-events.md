@@ -15,6 +15,7 @@
 | 相关规格 | 本轮没有新增实施规格；不进行键盘采集、隐私或界面行为改造 |
 | 相邻能力 | [屏幕工作上下文](screen-context.md)、[能力地图](README.md)；星标、会议和活动归因另作完整深读 |
 | 固定版本证据与检查 | [第二批证据](evidence/2026-11-26-batch-02/sources.md) |
+| 2026-11-29 补核 | 基线 `ee4c766b3b37615989be8ef42a0ecc715906716a`；补齐显示器布局与 ACP 读取边界，见[音频与环境补核](evidence/2026-11-29-batch-05/audio-environment.md)；原剖面仍对应原基线，本次没有全篇重新验收 |
 
 ## 1. 这块能力到底记录什么
 
@@ -104,6 +105,12 @@
 
 URL 尤其不能外推：点击路径可取得 clicked window URL；已读 Key、Clipboard、AppSwitch／WindowFocus 构造常没有 URL。整帧已取得 URL 不代表输入行也自动补齐。[D11](evidence/2026-11-26-batch-02/sources.md#d11)
 
+### 3.3 显示器布局是独立环境记录
+
+点击的全桌面坐标不自带完整显示器排列。monitor watcher 另写 `display_layout`：每条有时间、`startup/change` 原因，以及全部显示器的运行 ID、稳定 ID、名称、原点、宽高、主屏标记。启动与几何变化都会参与写入判断，位置或分辨率变化不要求显示器 ID 改变。
+
+按事件时间解释坐标时，需要结合当时布局与元素树的每屏归一化，不能只把 `x/y` 与任意帧节点相比较。布局不是 `ui_events` 行的一组新增字段，也不在本篇已列的 input 搜索投影中；本次确认了记录生产与存储，没有验收所有消费者已完成历史点击归因。完整来源和坐标单位见[屏幕多屏说明](screen-context.md#42-多屏与焦点身份)。[A06](evidence/2026-11-29-batch-05/audio-environment.md#a06)
+
 ## 4. 过滤、触发和持久化各在哪一层
 
 ### 4.1 三层主要判断
@@ -189,9 +196,10 @@ input 返回投影包含事件 ID、timestamp、event_type、APP／窗口／URL�
 
 `/stream/frames` 和 frame-context 都不返回 ui_events。`/elements` 查的是 AX／OCR 元素，也不是输入行。搜索元素命中某按钮，不能证明用户点击过它。
 
-### 8.2 MCP、CLI 与保护边界
+### 8.2 独立 MCP、ACP companion、CLI 与保护边界
 
-- MCP search-content 透传 HTTP，`content_type=input` 可查询输入；默认客户端文字截断 1000 字符，声明的 limit 默认／上限与 handler 实际装配不同。不要仅凭工具 schema 估计数据量。
+- 独立 MCP search-content 透传 HTTP，`content_type=input` 可查询输入；默认客户端文字截断 1000 字符，声明的 limit 默认／上限与 handler 实际装配不同。不要仅凭工具 schema 估计数据量。
+- 内置 Agent 的 ACP companion `query_recordings` 直接请求 `/raw_sql`；protected reads 开启时得到整面 503 `privacy_surface_unavailable`，不会因已经有事件行而变成可读。companion `keyword_search` 请求 `/search/keyword`，不是 input 搜索，也不是独立 MCP search-content；其字段映射和裁剪不能混用。静态映射见 [A08](evidence/2026-11-29-batch-05/audio-environment.md#a08)。
 - CLI search 直开数据库并使用共享查询／结果映射，不经过 HTTP 的 protected reader 装配和 regex `filter_pii`。不能把“结果格式相同”理解为“权限和隐私保证相同”。
 - HTTP 的 history、Pipe 权限、release 视图、regex 文本过滤是不同层；输入 APP、窗口、文本、元素上下文也可能是敏感内容。不是只有 text_content 才涉及隐私。
 - **第三批补核：**最终文本／图像 release policy 由 `require_pii_completion && async_*_redaction` 决定。protected reads 开启时，`/stream/frames`、`/raw_sql`、HTTP export、artifacts、chats search、backup 及按需 frame OCR／text 等 surface 全局 503；`/search` 不在这份整面拒绝名单，但仍有 revocation epoch 和具体读适配。不能把“没有事件投影”与“该策略下根本不准入”混写。条件与完整名单见[共享控制](controls-lifecycle.md)及 [G05](evidence/2026-11-26-batch-03/controls-lifecycle.md#g05)。
@@ -204,12 +212,12 @@ input 返回投影包含事件 ID、timestamp、event_type、APP／窗口／URL�
 | 不保存键盘／剪贴板／点击内容 | 由类型持久化门控制，部分检测仍为屏幕触发服务 | 不是停止截图，也不是删除过去行 |
 | 停止 capture session | stop UI recorder，广播停止屏幕／会议等，等待任务关闭 | 不是关闭 HTTP 或清空历史 |
 | 截图局部暂停 | 锁屏／电源／DRM／schedule 等门作用于屏幕 loop；不同原因可能另有全局动作 | 不能一概推断输入 observer 同时关闭 |
-| 时间段删除 | 同窗 ui_events 与屏幕、转写等一起删除 | 不是“只删这个事件类型”；可能影响同窗其他记录 |
+| 时间段删除 | 同窗 ui_events 与屏幕、转写等一起删除；范围内 display_layout 保留时间最新的一条作为后续布局基准 | 不是“只删这个事件类型”；也不是把该时间窗的显示器环境信息全部抹除 |
 | retention media | 只驱逐媒体，ui_events 留存 | 不是事件保留期限 |
 | retention lean | 媒体驱逐后删除 ui_events 和重节点／AX 负载，保留全文等 | 可继续搜到屏幕文字，不代表事件行还在 |
 | retention all | 有界切片删同窗事件与其他记录 | 独立笔记、派生、导出／备份的传播另验 |
 
-时间线选区删除与 Storage 手动删除还存在 `local_only` 参数差异，详见[屏幕生命周期](screen-context.md#9-暂停保留删除与导出)。对于已经被会议 note、模型结果或导出复制的键入文字，本轮没有证明删除原事件会同步撤回副本。[D10](evidence/2026-11-26-batch-02/sources.md#d10)
+时间线选区删除与 Storage 手动删除还存在 `local_only` 参数差异，详见[屏幕生命周期](screen-context.md#9-暂停保留删除与导出)。对于已经被会议 note、模型结果或导出复制的键入文字，本轮没有证明删除原事件会同步撤回副本。[D10](evidence/2026-11-26-batch-02/sources.md#d10) 显示器布局的保留行规则来自同一范围删除事务，见 [A07](evidence/2026-11-29-batch-05/audio-environment.md#a07)。
 
 ## 10. 代码归属与已有测试
 
@@ -220,6 +228,8 @@ input 返回投影包含事件 ID、timestamp、event_type、APP／窗口／URL�
 | macOS 生产／平台筛选 | `crates/screenpipe-a11y/src/platform/macos.rs`、`platform/macos/input_focus.rs`、`config.rs`、`url_filter.rs` |
 | 合并、过滤、触发与批写 | `crates/screenpipe-engine/src/ui_recorder.rs` |
 | 关联 | engine 的 `frame_linker.rs`、`frame_linker_actor.rs`；db 的 `write_queue.rs` |
+| 显示器布局 | engine 的 `vision_manager/monitor_watcher.rs`；db 的 `db/display_layout.rs`、`db/retention.rs` |
+| ACP companion | `crates/screenpipe-core/assets/acp/screenpipe-tools.mjs`；engine 的 `routes/privacy_release.rs` |
 | 存储与读取模型 | `crates/screenpipe-db/src/types.rs`、`db/accessibility.rs`、`db/search.rs`；engine 的 `routes/content.rs`、`routes/search.rs` |
 | 用户消费 | App 的 `components/rewind/timeline/timeline.tsx`、`app-context-popover.tsx`、`components/rewind/search-modal.tsx`、`lib/hooks/use-keyword-search-store.tsx` |
 | 生命周期 | engine 的 `retention.rs`、`routes/data.rs`；db 的 `db/maintenance.rs` |

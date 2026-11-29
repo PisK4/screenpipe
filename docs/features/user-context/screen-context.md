@@ -15,6 +15,7 @@
 | 相关规格 | 本轮没有新增实施规格；不是重构实施或缺陷修复授权 |
 | 相邻能力 | [交互事件](interaction-events.md)、[能力地图](README.md)；会议、语义整理和活动归因另作深读 |
 | 固定版本证据与检查 | [第二批证据](evidence/2026-11-26-batch-02/sources.md) |
+| 2026-11-29 补核 | 基线 `ee4c766b3b37615989be8ef42a0ecc715906716a`；补齐显示器布局和 ACP companion 读取，见[音频与环境补核](evidence/2026-11-29-batch-05/audio-environment.md)；原剖面仍对应原基线，本次没有全篇重新验收 |
 
 ## 1. 先看结论与证据边界
 
@@ -99,6 +100,10 @@ Home 中的 Timeline 区和 overlay 都可挂载时间线；`disableTimeline` �
 
 这里必须区分字段值和来源可信度：主路径构造的 `focused` 标记不能替代 `monitor_hosts_focus` 和配对一致性检查，更不能据此宣称每屏都记录了全局焦点文档。
 
+**显示器布局是另一份历史元数据。**monitor watcher 将全部显示器的运行 ID、稳定 ID、名称、全桌面原点 `x/y`、宽高和主屏标记整理成规范 JSON，写入 `display_layout`，同时保存时间和 `startup/change` 原因。比较使用完整几何；显示器数量没变、只调整位置或分辨率，也会形成新快照。启动时读取最新布局，布局未变就不重复写；写入有 5 秒超时，失败下次重试，不把失败标成已保存。[A06](evidence/2026-11-29-batch-05/audio-environment.md#a06)
+
+布局把交互事件的全桌面坐标与每屏元素坐标连接起来，但两种坐标不能直接比较：原点为桌面点，宽高来自采集后端，需结合元素树归一化解释。该数据面的持久化已经接通；本次没有确认主要 HTTP／搜索投影会返回布局，也没有验收所有消费者已完成点击归因。显示器名字和排列属于保存的环境信息，不是只有一个 `monitor_id`。
+
 ### 4.3 过滤在持久化前仍有多道门
 
 1. 截图源解析窗口排除或正向选择；无法确认排除状态时可保留文字路径，但不落未经确认的像素。
@@ -135,6 +140,7 @@ paired capture 主要选择规则：
 | OCR 文字与框 | full_text 的来源之一、text_json／元素 | 图像坐标与识别结果，不是文件页码或源码行号 |
 | 统一文字和来源 | full_text、text_source | 历史 API 的 OCR 命名可能实际上返回 AX 来源 |
 | 去重与元素关系 | content_hash、simhash、elements_ref_frame_id | 内容复用／关联线索，不是用户行为次数 |
+| 显示器布局历史 | `display_layout` 的时间、原因和全显示器 JSON | 保存名字、排列和尺寸；独立于帧投影，不是点击归因已完成的证明 |
 
 **两个路径绝不能混：**`snapshot_path`／帧 `name` 或 `video_chunks.file_path` 是软件媒体文件；`document_path` 才是用户正在接触的文档线索。浏览器被排除出 document_path 提取，而 browser_url 只保留 HTTP(S)，因此浏览器打开 `file://` PDF 可以同时缺少这两个结构字段。[D04](evidence/2026-11-26-batch-02/sources.md#d04) [D05](evidence/2026-11-26-batch-02/sources.md#d05)
 
@@ -221,9 +227,13 @@ AI prefill 只是上下文入口；后续模型调用使用什么 Provider、是
 | POST frame text／OCR | 按需识别；persist 默认 true | 是可能改写存储的操作，不是普通只读 GET；只验证时须明确 persist=false |
 | activity-summary／会议 note | 本次已查到的 document_path 消费路径 | 接口名 edited_files 不证明编辑；不是时间线能直接重开文件 |
 | `screenpipe search` | 直开活动数据库，复用结果形状和部分查询参数 | 不经 HTTP，未装配同样的 release 读适配与 handler 过滤，见下节 |
-| MCP search-content／frame-context／elements | 适配 HTTP 入口，提供文字和可选图像 | screen→ocr 是 MCP alias，REST 不接受 screen／vision；有客户端截断／节点展示限制 |
+| 独立 MCP search-content／frame-context／elements | 适配 HTTP 入口，提供文字和可选图像 | screen→ocr 是 MCP alias，REST 不接受 screen／vision；有客户端截断／节点展示限制 |
+| ACP companion `query_recordings` | 将调用方 SQL 原样交给 `POST /raw_sql`，返回响应文本 | protected reads 开启时该 surface 整面 503；不能把工具存在当作实际可读 |
+| ACP companion `keyword_search` | 请求 `/search/keyword`；将 `q` 转 `query`、`app_name` 转 `app_names`，归一化时间 | 与独立 MCP 是不同适配器；不能套用独立 MCP 的 1000 字符裁剪或 schema 默认值 |
 
-MCP search-content 默认把每项文字中间截断到 1000 字符，传 0 才关闭该截断。schema 声明的 limit 默认 10／max 20，在已读 handler 中没有注入或 clamp，省略时落到服务端默认 20。frame-context 的 read 模式只展示前 50 节点，automation 才有相应分页。应按实现理解覆盖，不能只依工具描述判断完整性。[D08](evidence/2026-11-26-batch-02/sources.md#d08)
+独立 MCP search-content 默认把每项文字中间截断到 1000 字符，传 0 才关闭该截断。schema 声明的 limit 默认 10／max 20，在已读 handler 中没有注入或 clamp，省略时落到服务端默认 20。frame-context 的 read 模式只展示前 50 节点，automation 才有相应分页。应按实现理解覆盖，不能只依工具描述判断完整性。[D08](evidence/2026-11-26-batch-02/sources.md#d08)
+
+ACP companion 是内置 Agent 的另一条工具面，不是上述独立 MCP server 的别名。`query_recordings` 的错误输出保留 HTTP 状态和最多 1000 字符错误细节；这不是成功结果的逐项文字裁剪。`keyword_search` 不在 release middleware 的整面拒绝名单中，仍受该路径的全局及 handler 检查。本次只核对静态工具到后端映射，没有运行会话回退或端到端查询。[A08](evidence/2026-11-29-batch-05/audio-environment.md#a08)
 
 ### 8.2 读取保护不是一把总开关
 
@@ -249,6 +259,7 @@ MCP search-content 默认把每项文字中间截断到 1000 字符，传 0 才�
 | 操作 | 已读行为 | 未闭合／不能承诺 |
 |---|---|---|
 | 时间段删除 | 同窗删除 frames、elements、ui_events、转写及孤儿 chunk；处理元素锚引用，显式范围路径清理孤儿 semantic；提交后删媒体、清热帧缓存 | 不是只删选中的几张屏幕图；会议／笔记／记忆／账本／独立导出等是否同步撤销未全审 |
+| 时间段删除中的显示器布局 | 删除范围内的 `display_layout`，但保留该范围时间最新的一条 | 为后续保留时段提供布局基准；因此该范围内的显示器名字与几何并非全部消失，见 [A07](evidence/2026-11-29-batch-05/audio-environment.md#a07) |
 | `local_only=false` 的删除 | DB 行仍删除；媒体路径收集保留历史的 archive-aware 条件，快照要求 cloud_blob_id 等 | 不保证所有本地媒体随 DB 行删除 |
 | `local_only=true` 的删除 | 收集该范围内本地快照及完全孤立的媒体路径，不要求已上传；Storage 的手动删除明确传 true | 跨区间共用 chunk 为避免破坏保留内容可不删；删除失败仅日志，不能声称字节全清 |
 | retention media | 驱逐媒体，保留记录供搜索 | 文字证据不随之消失，历史图片可能不可播放 |
@@ -272,7 +283,8 @@ MCP search-content 默认把每项文字中间截断到 1000 字符，传 0 才�
 | AX、资源线索、OCR | a11y 的 `tree/macos.rs`、`tree/electron_docs.rs`；capture 的 `paired_capture.rs` |
 | 持久化与派生接缝 | db 的 `db/frames.rs`、`write_queue.rs`、`storage/`；engine 的 `semantic_worker.rs` |
 | 原生与 React 回看 | App 的 `components/rewind/native-timeline.tsx`、`timeline.tsx`、`current-frame-timeline.tsx`、`timeline/`；`src-tauri/swift/timeline/`、`src-tauri/src/commands/native_actions.rs` |
-| 查询与 Agent | engine 的 `routes/search.rs`、`frames.rs`、`elements.rs`、`streaming.rs`、`cli/search.rs`；`packages/screenpipe-mcp/src/` |
+| 查询与 Agent | engine 的 `routes/search.rs`、`frames.rs`、`elements.rs`、`streaming.rs`、`cli/search.rs`；`packages/screenpipe-mcp/src/`；ACP 的 `crates/screenpipe-core/assets/acp/screenpipe-tools.mjs` |
+| 显示器布局 | engine 的 `vision_manager/monitor_watcher.rs`；db 的 `db/display_layout.rs`、`db/retention.rs` |
 | 生命周期 | engine 的 `routes/data.rs`、`retention.rs`；db 的 `db/maintenance.rs`、`db/privacy_release.rs` |
 
 已有测试覆盖触发／去重／身份、截图文件名冲突、按需 OCR 是否持久化、原生 attach／导航／预填、标签／删除和部分渲染动作；也有时间线 E2E 夹具。**本轮只读，全部未运行。**事件发出测试不替代端到端效果；既有通过记录不移作本轮证据。精确文件位置见 [D12](evidence/2026-11-26-batch-02/sources.md#d12)，本轮只执行[文档检查](evidence/2026-11-26-batch-02/sources.md#checks)。

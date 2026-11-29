@@ -9,13 +9,13 @@
 | 项 | 值 |
 |---|---|
 | 状态 | partial；consumer helper／卡片／首启入口／Pi／ACP／Pipe 已接线，单元与 mock 测试覆盖配置和状态语义；真实 OAuth、真实工具调用、重启与撤权未运行验收 |
-| 最近核对 | 2026-11-29 |
-| 代码基线 | `f1a49507c` 的未提交工作树；本文按当前工作树静态阅读，不把未提交改动当作已发布版本 |
+| 最近核对 | 2026-11-29；集成时保留 consumer MCP 合同，补入下游聊天保存边界 |
+| 代码基线 | consumer MCP 沿用 `5a8f3076a`；聊天保存补核固定在 `ee4c766b3b37615989be8ef42a0ecc715906716a`，不表示本次重新运行 consumer 验收 |
 | 平台 | 仅 macOS 及其共享实现；不评价其他平台 |
 | 范围 | 只读当前源码、配置和已有测试；不运行产品，不联网，不读取真实账号、凭据或内容 |
 | 相关规格 | [134 Composio 账户解耦](../../specs/134-composio-account-decoupling/spec.md)；[034 直连评估](../../specs/034-oauth-direct-connection/plan.md) 只作历史背景 |
 | 相邻能力 | [Data Connector](data-connector.md)、[用户上下文能力地图](user-context/README.md)、[外部服务读入深读附录](user-context/external-context.md) |
-| 历史证据 | [2026-11-26 batch-04](user-context/evidence/2026-11-26-batch-04/connections-composio.md) 描述旧的 Screenpipe relay／cloud token 合同，只用于历史对照，不代表现行行为 |
+| 历史证据 | [2026-11-26 batch-04](user-context/evidence/2026-11-26-batch-04/connections-composio.md) 与 [batch-05 C01](user-context/evidence/2026-11-29-batch-05/connections-controls.md#c01) 描述旧 relay／cloud token 合同，只用于历史对照，不代表现行行为；下游聊天保存边界见 [C02](user-context/evidence/2026-11-29-batch-05/connections-controls.md#c02) |
 
 ## 1. 边界
 
@@ -30,7 +30,7 @@
 - **不是 Data Connector 的代理**。不要对这些应用调用 `/connections/:id/proxy`；Composio 也不属于 Data Connector 的四种授权 broker 之一。
 - **不是产品账户或 relay**。配置路径不读取 `settings.user.token`，不请求 `/api/composio/status|authorize|mcp`，不把旧 relay 条目当成已连接。
 - **不是逐应用状态**。客户端无法从 consumer MCP 配置判断某个 toolkit 是否已授权；卡片、首启、Pi 和 ACP 都不得据此声称五个应用已连接。
-- **不是本地采集或后台同步**。没有“连上就持续拉取邮件／录制／文件”的调度；工具结果只在调用响应里，调用方另存才落本地。
+- **不是本地采集或后台同步**。没有“连上就持续拉取邮件／录制／文件”的调度；Composio／MCP 模块按请求返回工具结果，不写录制库。进入内置持久聊天的工具消息由聊天模块自动保存；显式写记忆或制品另算。
 - **不是本地 OAuth**。登录和每个应用的授权、多账号、改名、撤权都由 Composio 网页管理；旧客户端的 rename／disconnect 调用已删除。
 - **不自动迁移或删除旧配置**。旧 relay 条目和 secret 保留原样，新 consumer 使用自己的条目；删除本地 MCP 条目也不等于撤销 Composio 侧的应用授权。
 
@@ -58,7 +58,7 @@ Agent / Pipe ──> 本地引擎 /mcp-servers/:id/tools|call ──> connect.co
 
 - 本地 MCP 客户端直接连接 Composio consumer endpoint，不经过 Screenpipe relay；卡片隐私说明也写明工具请求不经 Screenpipe relay。
 - 内容仍会经过 Composio 云，不能因为“配置在本地”就当作本地-only。
-- 工具结果默认不写入 `frames`、`memories` 或统一搜索；Agent／Pipe 主动保存是另一条路径。
+- 工具结果默认不写入 `frames`、`memories` 或统一搜索；进入持久聊天的工具消息会自动保存，Agent／Pipe 显式另存又是另一条路径。
 
 ## 4. 本地保存什么
 
@@ -132,8 +132,10 @@ Composio consumer MCP 不是 Data Connector 的一个 provider，也不复用它
 | consumer key | SecretStore `mcp:<server-id>` | 删除对应 MCP server 时 best-effort 清理；轮换通过卡片 Update 覆盖 |
 | 旧 relay 配置／secret | 原 MCP 条目与原 secret | 保持原样；需用户在 Custom MCP Server 明确移除 |
 | Composio 账号、alias、应用授权 | Composio 云／网页 | 在 Composio 网页管理；本地 disconnect 已删除 |
-| 工具结果 | 不自动保存 | Agent／Pipe 另存到记忆、制品或聊天时才落本地 |
+| 工具结果 | Composio 模块按请求返回；内置持久聊天自动保存工具消息副本 | 连接断开不清聊天；记忆、制品和聊天按各自操作清理 |
 | 卡片 configured 状态 | React 状态＋本地 `/mcp-servers` | 刷新后从本地配置重建 |
+
+工具结果进入内置持久聊天的 `contentBlocks` 后，会在回复结束时自动保存，流式输出期间另有 1,500 毫秒防抖保存。该前端 hook 对每个工具结果执行 `slice(0, 4000)`，保留前 4,000 个 UTF-16 代码单元，并保留消息图片和附件元数据；不是完整上游响应或所有保存器的统一上限。临时 side-chat 和纯实时 Pipe 展示有独立跳过规则；Pi 超大输入另写文件，清理边界见[会话保存](user-context/conversations.md#44-消息正文图片附件与工具结果)。
 
 ## 9. 已知限制与待确认
 
@@ -142,7 +144,7 @@ Composio consumer MCP 不是 Data Connector 的一个 provider，也不复用它
 3. **`needs_verification` 不是完成状态**。它只阻止 Agent 假称 connected，不替代用户授权，也不证明工具可调用。
 4. **旧 relay 仍是普通 MCP**。它不再产生 Composio 连接成功，但可能继续出现在通用 MCP 工具列表；其旧 secret 是否仍可用取决于旧 relay 与用户配置，未验证。
 5. **旧 Pipe 不自动修复**。裸 Composio id 不会被批量改写；只选裸 id 时的 allowlist／权限行为仍是旧路径，未运行验证。
-6. **内容经过第三方**。Composio 云处理工具请求与结果；本地只有配置和 consumer key。
+6. **内容经过第三方**。Composio 云处理工具请求与结果；本地保存 MCP 配置与 consumer key，进入持久聊天的工具结果另存为聊天副本。
 7. **工具面不完全一致**。Pi bridge 与 ACP bundled server 的 `sp_mcp_read`／只读过滤不同。
 8. **卡片 configured 依赖本地 MCP 列表**。`/mcp-servers` 读取失败显示错误，不代表应用未授权，也不代表 MCP 不存在。
 9. 本页为静态阅读与窄测试核对，不把旧 batch-04 evidence 当作现行合同。
