@@ -1,0 +1,572 @@
+{
+  "schema_version": 1,
+  "revision": "ee4c766b3b37615989be8ef42a0ecc715906716a",
+  "scope": "固定提交的受控 blob；只统计文本内容，含历史证据和 vendor；不含 .git、未跟踪文件或用户数据。",
+  "binary_detection": "前 8192 字节含 NUL；不是内容类型鉴定。",
+  "edition_dictionary": "local[ _-]edition（不区分大小写）或本地个人版；不是全部同义词。",
+  "tracked_blob_files": 8401,
+  "paths_containing_brand": 3695,
+  "totals": {
+    "raw": {
+      "brand": {
+        "files": 5353,
+        "occurrences": 205122
+      },
+      "legacy_domains": {
+        "files": 3943,
+        "occurrences": 4881
+      },
+      "edition": {
+        "files": 162,
+        "occurrences": 513
+      },
+      "header_directive": {
+        "files": 2861,
+        "occurrences": 3072
+      }
+    },
+    "without_promotion_header": {
+      "brand": {
+        "files": 3966,
+        "occurrences": 190507
+      },
+      "legacy_domains": {
+        "files": 404,
+        "occurrences": 948
+      },
+      "edition": {
+        "files": 162,
+        "occurrences": 513
+      },
+      "header_directive": {
+        "files": 89,
+        "occurrences": 95
+      }
+    }
+  },
+  "by_area": {
+    "raw": {
+      "(root)": {
+        "brand": {
+          "files": 14,
+          "occurrences": 274
+        },
+        "legacy_domains": {
+          "files": 8,
+          "occurrences": 10
+        },
+        "header_directive": {
+          "files": 5,
+          "occurrences": 5
+        },
+        "edition": {
+          "files": 3,
+          "occurrences": 11
+        }
+      },
+      ".archify": {
+        "brand": {
+          "files": 3,
+          "occurrences": 19
+        },
+        "legacy_domains": {
+          "files": 1,
+          "occurrences": 2
+        },
+        "edition": {
+          "files": 2,
+          "occurrences": 2
+        }
+      },
+      ".claude": {
+        "brand": {
+          "files": 8,
+          "occurrences": 218
+        },
+        "legacy_domains": {
+          "files": 4,
+          "occurrences": 7
+        },
+        "header_directive": {
+          "files": 2,
+          "occurrences": 2
+        }
+      },
+      ".devcontainer": {
+        "brand": {
+          "files": 4,
+          "occurrences": 11
+        }
+      },
+      ".github": {
+        "brand": {
+          "files": 94,
+          "occurrences": 1291
+        },
+        "legacy_domains": {
+          "files": 63,
+          "occurrences": 74
+        },
+        "header_directive": {
+          "files": 46,
+          "occurrences": 49
+        }
+      },
+      ".specify": {
+        "brand": {
+          "files": 1,
+          "occurrences": 1
+        }
+      },
+      "apps": {
+        "brand": {
+          "files": 29,
+          "occurrences": 100
+        },
+        "legacy_domains": {
+          "files": 26,
+          "occurrences": 26
+        },
+        "header_directive": {
+          "files": 4,
+          "occurrences": 4
+        }
+      },
+      "apps/desktop-native": {
+        "brand": {
+          "files": 212,
+          "occurrences": 3092
+        },
+        "legacy_domains": {
+          "files": 206,
+          "occurrences": 286
+        },
+        "header_directive": {
+          "files": 174,
+          "occurrences": 175
+        },
+        "edition": {
+          "files": 5,
+          "occurrences": 17
+        }
+      },
+      "apps/desktop-ui": {
+        "brand": {
+          "files": 1593,
+          "occurrences": 10133
+        },
+        "legacy_domains": {
+          "files": 1576,
+          "occurrences": 1825
+        },
+        "edition": {
+          "files": 25,
+          "occurrences": 68
+        },
+        "header_directive": {
+          "files": 1263,
+          "occurrences": 1266
+        }
+      },
+      "crates": {
+        "brand": {
+          "files": 1209,
+          "occurrences": 9388
+        },
+        "legacy_domains": {
+          "files": 1037,
+          "occurrences": 1151
+        },
+        "header_directive": {
+          "files": 880,
+          "occurrences": 883
+        },
+        "edition": {
+          "files": 1,
+          "occurrences": 1
+        }
+      },
+      "docs": {
+        "brand": {
+          "files": 588,
+          "occurrences": 10382
+        },
+        "legacy_domains": {
+          "files": 271,
+          "occurrences": 422
+        },
+        "header_directive": {
+          "files": 85,
+          "occurrences": 86
+        },
+        "edition": {
+          "files": 21,
+          "occurrences": 87
+        }
+      },
+      "evals": {
+        "brand": {
+          "files": 118,
+          "occurrences": 1440
+        },
+        "legacy_domains": {
+          "files": 113,
+          "occurrences": 121
+        },
+        "header_directive": {
+          "files": 4,
+          "occurrences": 4
+        }
+      },
+      "infra": {
+        "brand": {
+          "files": 33,
+          "occurrences": 398
+        },
+        "legacy_domains": {
+          "files": 31,
+          "occurrences": 40
+        },
+        "header_directive": {
+          "files": 31,
+          "occurrences": 40
+        }
+      },
+      "packages": {
+        "brand": {
+          "files": 309,
+          "occurrences": 2969
+        },
+        "legacy_domains": {
+          "files": 256,
+          "occurrences": 266
+        },
+        "header_directive": {
+          "files": 148,
+          "occurrences": 148
+        },
+        "edition": {
+          "files": 1,
+          "occurrences": 1
+        }
+      },
+      "scripts": {
+        "brand": {
+          "files": 53,
+          "occurrences": 453
+        },
+        "legacy_domains": {
+          "files": 48,
+          "occurrences": 52
+        },
+        "header_directive": {
+          "files": 25,
+          "occurrences": 26
+        }
+      },
+      "specs": {
+        "brand": {
+          "files": 1076,
+          "occurrences": 164927
+        },
+        "edition": {
+          "files": 104,
+          "occurrences": 326
+        },
+        "legacy_domains": {
+          "files": 296,
+          "occurrences": 592
+        },
+        "header_directive": {
+          "files": 190,
+          "occurrences": 380
+        }
+      },
+      "vendor": {
+        "brand": {
+          "files": 9,
+          "occurrences": 26
+        },
+        "legacy_domains": {
+          "files": 7,
+          "occurrences": 7
+        },
+        "header_directive": {
+          "files": 4,
+          "occurrences": 4
+        }
+      }
+    },
+    "without_promotion_header": {
+      "(root)": {
+        "brand": {
+          "files": 14,
+          "occurrences": 262
+        },
+        "edition": {
+          "files": 3,
+          "occurrences": 11
+        },
+        "legacy_domains": {
+          "files": 3,
+          "occurrences": 5
+        }
+      },
+      ".archify": {
+        "brand": {
+          "files": 3,
+          "occurrences": 17
+        },
+        "legacy_domains": {
+          "files": 1,
+          "occurrences": 1
+        },
+        "edition": {
+          "files": 2,
+          "occurrences": 2
+        }
+      },
+      ".claude": {
+        "brand": {
+          "files": 8,
+          "occurrences": 212
+        },
+        "legacy_domains": {
+          "files": 2,
+          "occurrences": 5
+        }
+      },
+      ".devcontainer": {
+        "brand": {
+          "files": 4,
+          "occurrences": 11
+        }
+      },
+      ".github": {
+        "brand": {
+          "files": 75,
+          "occurrences": 1151
+        },
+        "legacy_domains": {
+          "files": 7,
+          "occurrences": 12
+        },
+        "header_directive": {
+          "files": 3,
+          "occurrences": 3
+        }
+      },
+      ".specify": {
+        "brand": {
+          "files": 1,
+          "occurrences": 1
+        }
+      },
+      "apps": {
+        "brand": {
+          "files": 17,
+          "occurrences": 46
+        },
+        "legacy_domains": {
+          "files": 1,
+          "occurrences": 1
+        }
+      },
+      "apps/desktop-native": {
+        "brand": {
+          "files": 153,
+          "occurrences": 2607
+        },
+        "legacy_domains": {
+          "files": 25,
+          "occurrences": 86
+        },
+        "edition": {
+          "files": 5,
+          "occurrences": 17
+        },
+        "header_directive": {
+          "files": 1,
+          "occurrences": 1
+        }
+      },
+      "apps/desktop-ui": {
+        "brand": {
+          "files": 754,
+          "occurrences": 6371
+        },
+        "legacy_domains": {
+          "files": 69,
+          "occurrences": 256
+        },
+        "edition": {
+          "files": 25,
+          "occurrences": 68
+        },
+        "header_directive": {
+          "files": 3,
+          "occurrences": 3
+        }
+      },
+      "crates": {
+        "brand": {
+          "files": 927,
+          "occurrences": 7305
+        },
+        "legacy_domains": {
+          "files": 77,
+          "occurrences": 161
+        },
+        "header_directive": {
+          "files": 4,
+          "occurrences": 5
+        },
+        "edition": {
+          "files": 1,
+          "occurrences": 1
+        }
+      },
+      "docs": {
+        "brand": {
+          "files": 551,
+          "occurrences": 9896
+        },
+        "legacy_domains": {
+          "files": 88,
+          "occurrences": 222
+        },
+        "header_directive": {
+          "files": 4,
+          "occurrences": 4
+        },
+        "edition": {
+          "files": 21,
+          "occurrences": 87
+        }
+      },
+      "evals": {
+        "brand": {
+          "files": 106,
+          "occurrences": 1215
+        },
+        "legacy_domains": {
+          "files": 4,
+          "occurrences": 9
+        }
+      },
+      "infra": {
+        "brand": {
+          "files": 32,
+          "occurrences": 305
+        },
+        "legacy_domains": {
+          "files": 5,
+          "occurrences": 9
+        },
+        "header_directive": {
+          "files": 5,
+          "occurrences": 9
+        }
+      },
+      "packages": {
+        "brand": {
+          "files": 219,
+          "occurrences": 2526
+        },
+        "legacy_domains": {
+          "files": 28,
+          "occurrences": 36
+        },
+        "edition": {
+          "files": 1,
+          "occurrences": 1
+        }
+      },
+      "scripts": {
+        "brand": {
+          "files": 41,
+          "occurrences": 359
+        },
+        "legacy_domains": {
+          "files": 6,
+          "occurrences": 6
+        },
+        "header_directive": {
+          "files": 1,
+          "occurrences": 1
+        }
+      },
+      "specs": {
+        "brand": {
+          "files": 1055,
+          "occurrences": 158210
+        },
+        "edition": {
+          "files": 104,
+          "occurrences": 326
+        },
+        "legacy_domains": {
+          "files": 88,
+          "occurrences": 139
+        },
+        "header_directive": {
+          "files": 68,
+          "occurrences": 69
+        }
+      },
+      "vendor": {
+        "brand": {
+          "files": 6,
+          "occurrences": 13
+        }
+      }
+    }
+  },
+  "binary_image_files": {
+    ".github": 351,
+    "apps/desktop-native": 84,
+    "apps/desktop-ui": 143,
+    "crates": 5,
+    "docs": 897,
+    "packages": 7,
+    "specs": 302
+  },
+  "distinct_SCREENPIPE_names_in_nonhistorical_structured_files": 308,
+  "edition_files_outside_docs_specs": [
+    "AGENTS.md",
+    "GLOSSARY.md",
+    "README.md",
+    "apps/screenpipe-app-tauri/README.md",
+    "apps/screenpipe-app-tauri/app/(main)/settings/page.tsx",
+    "apps/screenpipe-app-tauri/components/activity-ledger.test.tsx",
+    "apps/screenpipe-app-tauri/e2e/COVERAGE.md",
+    "apps/screenpipe-app-tauri/e2e/coverage-map.json",
+    "apps/screenpipe-app-tauri/e2e/fixtures/f9-focus.test.ts",
+    "apps/screenpipe-app-tauri/e2e/fixtures/f9-focus.ts",
+    "apps/screenpipe-app-tauri/e2e/helpers/pi-conversation-harness.ts",
+    "apps/screenpipe-app-tauri/e2e/helpers/test-utils.ts",
+    "apps/screenpipe-app-tauri/e2e/local-edition.e2e.ts",
+    "apps/screenpipe-app-tauri/e2e/specs/brain-overview.spec.ts",
+    "apps/screenpipe-app-tauri/e2e/specs/first-run-local-edition.spec.ts",
+    "apps/screenpipe-app-tauri/e2e/specs/onboarding-redirect.spec.ts",
+    "apps/screenpipe-app-tauri/lib/auth-guard.test.tsx",
+    "apps/screenpipe-app-tauri/lib/auth-guard.tsx",
+    "apps/screenpipe-app-tauri/lib/hooks/__tests__/settings-logout-persistence.test.tsx",
+    "apps/screenpipe-app-tauri/lib/hooks/use-settings.tsx",
+    "apps/screenpipe-app-tauri/lib/i18n/provider.tsx",
+    "apps/screenpipe-app-tauri/lib/local-edition.ts",
+    "apps/screenpipe-app-tauri/next.config.mjs",
+    "apps/screenpipe-app-tauri/scripts/build-frontend.js",
+    "apps/screenpipe-app-tauri/scripts/build-frontend.test.js",
+    "apps/screenpipe-app-tauri/scripts/dev-web.test.ts",
+    "apps/screenpipe-app-tauri/scripts/install-local-macos.test.ts",
+    "apps/screenpipe-app-tauri/scripts/install-local-macos.ts",
+    "apps/screenpipe-app-tauri/src-tauri/build.rs",
+    "apps/screenpipe-app-tauri/src-tauri/src/local_edition.rs",
+    "apps/screenpipe-app-tauri/src-tauri/src/localization.rs",
+    "apps/screenpipe-app-tauri/src-tauri/src/main.rs",
+    "apps/screenpipe-app-tauri/src-tauri/src/store.rs",
+    "crates/screenpipe-core/src/workflows/pipeline.rs",
+    "packages/screenpipe-mcp/RELEASE.md"
+  ]
+}

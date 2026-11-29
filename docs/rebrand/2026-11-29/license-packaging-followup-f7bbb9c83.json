@@ -1,0 +1,433 @@
+{
+  "broken_revision": "648c0902e4322c5e11f77920ebcf334a8938fcb2",
+  "followup_revision": "f7bbb9c83c4c140a30358d6372b64a715138e61b",
+  "fixture_root": "<temporary-fixture>",
+  "cargo": [
+    {
+      "command": [
+        "cargo",
+        "+1.94.0",
+        "package",
+        "-p",
+        "screenpipe-cpu-features",
+        "--offline",
+        "--no-verify",
+        "--allow-dirty"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "   Packaging screenpipe-cpu-features v0.4.58 (/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/screenpipe-license-followup-0z7v7zj9/1.94.0/crates_screenpipe-cpu-features/broken-648c0902e/crates/screenpipe-cpu-features)\n    Packaged 4 files, 4.2KiB (2.0KiB compressed)\n",
+      "label": "broken-648c0902e",
+      "revision": "648c0902e4322c5e11f77920ebcf334a8938fcb2",
+      "toolchain": "1.94.0",
+      "crate": "crates/screenpipe-cpu-features",
+      "cargo_version": {
+        "command": [
+          "cargo",
+          "+1.94.0",
+          "--version"
+        ],
+        "exit_code": 0,
+        "stdout": "cargo 1.94.0 (85eff7c80 2026-01-15)\n",
+        "stderr": ""
+      },
+      "manifest_sha256": "e583ef23faf4884e50c308145bfca552c385955e88cdf61852c94e70050d3065",
+      "expected_license_present": false,
+      "archive_members": [
+        "screenpipe-cpu-features-0.4.58/Cargo.lock",
+        "screenpipe-cpu-features-0.4.58/Cargo.toml",
+        "screenpipe-cpu-features-0.4.58/Cargo.toml.orig",
+        "screenpipe-cpu-features-0.4.58/src/lib.rs"
+      ],
+      "license_paths": [],
+      "root_license_bytes_match": false,
+      "packaged_license_file": null,
+      "pass": true,
+      "comparison": {
+        "followup_only_members": [
+          "screenpipe-cpu-features-0.4.58/LICENSE.md"
+        ],
+        "broken_only_members": [],
+        "expected_followup_only_members": [
+          "screenpipe-cpu-features-0.4.58/LICENSE.md"
+        ],
+        "only_expected_license_added": true
+      }
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.94.0",
+        "package",
+        "-p",
+        "screenpipe-cpu-features",
+        "--offline",
+        "--no-verify",
+        "--allow-dirty"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "   Packaging screenpipe-cpu-features v0.4.58 (/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/screenpipe-license-followup-0z7v7zj9/1.94.0/crates_screenpipe-cpu-features/followup-f7bbb9c83/crates/screenpipe-cpu-features)\n    Packaged 5 files, 5.4KiB (2.6KiB compressed)\n",
+      "label": "followup-f7bbb9c83",
+      "revision": "f7bbb9c83c4c140a30358d6372b64a715138e61b",
+      "toolchain": "1.94.0",
+      "crate": "crates/screenpipe-cpu-features",
+      "cargo_version": {
+        "command": [
+          "cargo",
+          "+1.94.0",
+          "--version"
+        ],
+        "exit_code": 0,
+        "stdout": "cargo 1.94.0 (85eff7c80 2026-01-15)\n",
+        "stderr": ""
+      },
+      "manifest_sha256": "1dacafda39bf89910ed12e7bb060926085522db4570ce739507132857e77ed05",
+      "expected_license_present": true,
+      "archive_members": [
+        "screenpipe-cpu-features-0.4.58/Cargo.lock",
+        "screenpipe-cpu-features-0.4.58/Cargo.toml",
+        "screenpipe-cpu-features-0.4.58/Cargo.toml.orig",
+        "screenpipe-cpu-features-0.4.58/LICENSE.md",
+        "screenpipe-cpu-features-0.4.58/src/lib.rs"
+      ],
+      "license_paths": [
+        "screenpipe-cpu-features-0.4.58/LICENSE.md"
+      ],
+      "root_license_bytes_match": true,
+      "packaged_license_file": "LICENSE.md",
+      "pass": true,
+      "comparison": {
+        "followup_only_members": [
+          "screenpipe-cpu-features-0.4.58/LICENSE.md"
+        ],
+        "broken_only_members": [],
+        "expected_followup_only_members": [
+          "screenpipe-cpu-features-0.4.58/LICENSE.md"
+        ],
+        "only_expected_license_added": true
+      }
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.94.0",
+        "package",
+        "-p",
+        "screenpipe-fs",
+        "--offline",
+        "--no-verify",
+        "--allow-dirty"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "warning: manifest has no documentation, homepage or repository\n  |\n  = note: see https://doc.rust-lang.org/cargo/reference/manifest.html#package-metadata for more info\n   Packaging screenpipe-fs v0.4.58 (/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/screenpipe-license-followup-0z7v7zj9/1.94.0/crates_screenpipe-fs/broken-648c0902e/crates/screenpipe-fs)\n    Packaged 4 files, 16.3KiB (5.4KiB compressed)\n",
+      "label": "broken-648c0902e",
+      "revision": "648c0902e4322c5e11f77920ebcf334a8938fcb2",
+      "toolchain": "1.94.0",
+      "crate": "crates/screenpipe-fs",
+      "cargo_version": {
+        "command": [
+          "cargo",
+          "+1.94.0",
+          "--version"
+        ],
+        "exit_code": 0,
+        "stdout": "cargo 1.94.0 (85eff7c80 2026-01-15)\n",
+        "stderr": ""
+      },
+      "manifest_sha256": "404f6f1ebb9be437309007a12d67e76f82881c4d7f2ebbc7166ac14a08bd312f",
+      "expected_license_present": false,
+      "archive_members": [
+        "screenpipe-fs-0.4.58/Cargo.lock",
+        "screenpipe-fs-0.4.58/Cargo.toml",
+        "screenpipe-fs-0.4.58/Cargo.toml.orig",
+        "screenpipe-fs-0.4.58/src/lib.rs"
+      ],
+      "license_paths": [],
+      "root_license_bytes_match": false,
+      "packaged_license_file": null,
+      "pass": true,
+      "comparison": {
+        "followup_only_members": [
+          "screenpipe-fs-0.4.58/LICENSE.md"
+        ],
+        "broken_only_members": [],
+        "expected_followup_only_members": [
+          "screenpipe-fs-0.4.58/LICENSE.md"
+        ],
+        "only_expected_license_added": true
+      }
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.94.0",
+        "package",
+        "-p",
+        "screenpipe-fs",
+        "--offline",
+        "--no-verify",
+        "--allow-dirty"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "warning: manifest has no documentation, homepage or repository\n  |\n  = note: see https://doc.rust-lang.org/cargo/reference/manifest.html#package-metadata for more info\n   Packaging screenpipe-fs v0.4.58 (/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/screenpipe-license-followup-0z7v7zj9/1.94.0/crates_screenpipe-fs/followup-f7bbb9c83/crates/screenpipe-fs)\n    Packaged 5 files, 17.4KiB (6.1KiB compressed)\n",
+      "label": "followup-f7bbb9c83",
+      "revision": "f7bbb9c83c4c140a30358d6372b64a715138e61b",
+      "toolchain": "1.94.0",
+      "crate": "crates/screenpipe-fs",
+      "cargo_version": {
+        "command": [
+          "cargo",
+          "+1.94.0",
+          "--version"
+        ],
+        "exit_code": 0,
+        "stdout": "cargo 1.94.0 (85eff7c80 2026-01-15)\n",
+        "stderr": ""
+      },
+      "manifest_sha256": "6e44a4b3c16a9c434a42c7a5bde0e4b3de27b565b0fef8b67e77f6a3cfaff9f9",
+      "expected_license_present": true,
+      "archive_members": [
+        "screenpipe-fs-0.4.58/Cargo.lock",
+        "screenpipe-fs-0.4.58/Cargo.toml",
+        "screenpipe-fs-0.4.58/Cargo.toml.orig",
+        "screenpipe-fs-0.4.58/LICENSE.md",
+        "screenpipe-fs-0.4.58/src/lib.rs"
+      ],
+      "license_paths": [
+        "screenpipe-fs-0.4.58/LICENSE.md"
+      ],
+      "root_license_bytes_match": true,
+      "packaged_license_file": "LICENSE.md",
+      "pass": true,
+      "comparison": {
+        "followup_only_members": [
+          "screenpipe-fs-0.4.58/LICENSE.md"
+        ],
+        "broken_only_members": [],
+        "expected_followup_only_members": [
+          "screenpipe-fs-0.4.58/LICENSE.md"
+        ],
+        "only_expected_license_added": true
+      }
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.98.0",
+        "package",
+        "-p",
+        "screenpipe-cpu-features",
+        "--offline",
+        "--no-verify",
+        "--allow-dirty"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "   Packaging screenpipe-cpu-features v0.4.58 (/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/screenpipe-license-followup-0z7v7zj9/1.98.0/crates_screenpipe-cpu-features/broken-648c0902e/crates/screenpipe-cpu-features)\n    Packaged 4 files, 4.2KiB (2.0KiB compressed)\n",
+      "label": "broken-648c0902e",
+      "revision": "648c0902e4322c5e11f77920ebcf334a8938fcb2",
+      "toolchain": "1.98.0",
+      "crate": "crates/screenpipe-cpu-features",
+      "cargo_version": {
+        "command": [
+          "cargo",
+          "+1.98.0",
+          "--version"
+        ],
+        "exit_code": 0,
+        "stdout": "cargo 1.98.0 (797e8a9bc 2026-08-05)\n",
+        "stderr": ""
+      },
+      "manifest_sha256": "e583ef23faf4884e50c308145bfca552c385955e88cdf61852c94e70050d3065",
+      "expected_license_present": false,
+      "archive_members": [
+        "screenpipe-cpu-features-0.4.58/Cargo.lock",
+        "screenpipe-cpu-features-0.4.58/Cargo.toml",
+        "screenpipe-cpu-features-0.4.58/Cargo.toml.orig",
+        "screenpipe-cpu-features-0.4.58/src/lib.rs"
+      ],
+      "license_paths": [],
+      "root_license_bytes_match": false,
+      "packaged_license_file": null,
+      "pass": true,
+      "comparison": {
+        "followup_only_members": [
+          "screenpipe-cpu-features-0.4.58/LICENSE.md"
+        ],
+        "broken_only_members": [],
+        "expected_followup_only_members": [
+          "screenpipe-cpu-features-0.4.58/LICENSE.md"
+        ],
+        "only_expected_license_added": true
+      }
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.98.0",
+        "package",
+        "-p",
+        "screenpipe-cpu-features",
+        "--offline",
+        "--no-verify",
+        "--allow-dirty"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "   Packaging screenpipe-cpu-features v0.4.58 (/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/screenpipe-license-followup-0z7v7zj9/1.98.0/crates_screenpipe-cpu-features/followup-f7bbb9c83/crates/screenpipe-cpu-features)\n    Packaged 5 files, 5.4KiB (2.6KiB compressed)\n",
+      "label": "followup-f7bbb9c83",
+      "revision": "f7bbb9c83c4c140a30358d6372b64a715138e61b",
+      "toolchain": "1.98.0",
+      "crate": "crates/screenpipe-cpu-features",
+      "cargo_version": {
+        "command": [
+          "cargo",
+          "+1.98.0",
+          "--version"
+        ],
+        "exit_code": 0,
+        "stdout": "cargo 1.98.0 (797e8a9bc 2026-08-05)\n",
+        "stderr": ""
+      },
+      "manifest_sha256": "1dacafda39bf89910ed12e7bb060926085522db4570ce739507132857e77ed05",
+      "expected_license_present": true,
+      "archive_members": [
+        "screenpipe-cpu-features-0.4.58/Cargo.lock",
+        "screenpipe-cpu-features-0.4.58/Cargo.toml",
+        "screenpipe-cpu-features-0.4.58/Cargo.toml.orig",
+        "screenpipe-cpu-features-0.4.58/LICENSE.md",
+        "screenpipe-cpu-features-0.4.58/src/lib.rs"
+      ],
+      "license_paths": [
+        "screenpipe-cpu-features-0.4.58/LICENSE.md"
+      ],
+      "root_license_bytes_match": true,
+      "packaged_license_file": "LICENSE.md",
+      "pass": true,
+      "comparison": {
+        "followup_only_members": [
+          "screenpipe-cpu-features-0.4.58/LICENSE.md"
+        ],
+        "broken_only_members": [],
+        "expected_followup_only_members": [
+          "screenpipe-cpu-features-0.4.58/LICENSE.md"
+        ],
+        "only_expected_license_added": true
+      }
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.98.0",
+        "package",
+        "-p",
+        "screenpipe-fs",
+        "--offline",
+        "--no-verify",
+        "--allow-dirty"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "warning: manifest has no documentation, homepage or repository\n  |\n  = note: see https://doc.rust-lang.org/cargo/reference/manifest.html#package-metadata for more info\n   Packaging screenpipe-fs v0.4.58 (/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/screenpipe-license-followup-0z7v7zj9/1.98.0/crates_screenpipe-fs/broken-648c0902e/crates/screenpipe-fs)\n    Packaged 4 files, 16.3KiB (5.4KiB compressed)\n",
+      "label": "broken-648c0902e",
+      "revision": "648c0902e4322c5e11f77920ebcf334a8938fcb2",
+      "toolchain": "1.98.0",
+      "crate": "crates/screenpipe-fs",
+      "cargo_version": {
+        "command": [
+          "cargo",
+          "+1.98.0",
+          "--version"
+        ],
+        "exit_code": 0,
+        "stdout": "cargo 1.98.0 (797e8a9bc 2026-08-05)\n",
+        "stderr": ""
+      },
+      "manifest_sha256": "404f6f1ebb9be437309007a12d67e76f82881c4d7f2ebbc7166ac14a08bd312f",
+      "expected_license_present": false,
+      "archive_members": [
+        "screenpipe-fs-0.4.58/Cargo.lock",
+        "screenpipe-fs-0.4.58/Cargo.toml",
+        "screenpipe-fs-0.4.58/Cargo.toml.orig",
+        "screenpipe-fs-0.4.58/src/lib.rs"
+      ],
+      "license_paths": [],
+      "root_license_bytes_match": false,
+      "packaged_license_file": null,
+      "pass": true,
+      "comparison": {
+        "followup_only_members": [
+          "screenpipe-fs-0.4.58/LICENSE.md"
+        ],
+        "broken_only_members": [],
+        "expected_followup_only_members": [
+          "screenpipe-fs-0.4.58/LICENSE.md"
+        ],
+        "only_expected_license_added": true
+      }
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.98.0",
+        "package",
+        "-p",
+        "screenpipe-fs",
+        "--offline",
+        "--no-verify",
+        "--allow-dirty"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "warning: manifest has no documentation, homepage or repository\n  |\n  = note: see https://doc.rust-lang.org/cargo/reference/manifest.html#package-metadata for more info\n   Packaging screenpipe-fs v0.4.58 (/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/screenpipe-license-followup-0z7v7zj9/1.98.0/crates_screenpipe-fs/followup-f7bbb9c83/crates/screenpipe-fs)\n    Packaged 5 files, 17.4KiB (6.1KiB compressed)\n",
+      "label": "followup-f7bbb9c83",
+      "revision": "f7bbb9c83c4c140a30358d6372b64a715138e61b",
+      "toolchain": "1.98.0",
+      "crate": "crates/screenpipe-fs",
+      "cargo_version": {
+        "command": [
+          "cargo",
+          "+1.98.0",
+          "--version"
+        ],
+        "exit_code": 0,
+        "stdout": "cargo 1.98.0 (797e8a9bc 2026-08-05)\n",
+        "stderr": ""
+      },
+      "manifest_sha256": "6e44a4b3c16a9c434a42c7a5bde0e4b3de27b565b0fef8b67e77f6a3cfaff9f9",
+      "expected_license_present": true,
+      "archive_members": [
+        "screenpipe-fs-0.4.58/Cargo.lock",
+        "screenpipe-fs-0.4.58/Cargo.toml",
+        "screenpipe-fs-0.4.58/Cargo.toml.orig",
+        "screenpipe-fs-0.4.58/LICENSE.md",
+        "screenpipe-fs-0.4.58/src/lib.rs"
+      ],
+      "license_paths": [
+        "screenpipe-fs-0.4.58/LICENSE.md"
+      ],
+      "root_license_bytes_match": true,
+      "packaged_license_file": "LICENSE.md",
+      "pass": true,
+      "comparison": {
+        "followup_only_members": [
+          "screenpipe-fs-0.4.58/LICENSE.md"
+        ],
+        "broken_only_members": [],
+        "expected_followup_only_members": [
+          "screenpipe-fs-0.4.58/LICENSE.md"
+        ],
+        "only_expected_license_added": true
+      }
+    }
+  ],
+  "limits": [
+    "Cargo workspace 缩为目标 crate 和它直接引用的 workspace 依赖；源码来自固定 Git blob",
+    "cargo package 使用 --offline --no-verify，不编译、不运行、不发布",
+    "cargo publish --dry-run 未执行；发布前仍需按正式包配置验证"
+  ],
+  "pass": true
+}

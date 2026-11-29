@@ -1,0 +1,47 @@
+# 本轮评估检查记录
+
+日期：2026-11-29。固定产品基线：`ee4c766b3b37615989be8ef42a0ecc715906716a`。
+
+## 已执行
+
+| 检查 | 命令／方法 | 结果与边界 |
+|---|---|---|
+| 主 checkout 状态 | `git status --short; git branch --show-current; git rev-parse HEAD` | License follow-up 合入后 `Master-2@508af576c455d382affefe14ec6619980f86e45b` 干净；follow-up 产品 worktree 亦干净；评估产物由本目录记录的独立 docs commit 纳入主线 |
+| 独立报告位置 | `git worktree add ../screenpipe-worktrees/feature-rebrand-assessment -b feature/rebrand-assessment ee4c766b3b37615989be8ef42a0ecc715906716a` | 成功；评估文档先在该 worktree 形成，再通过独立 docs commit 纳入 `Master-2`；未推送 |
+| 许可历史 | `git log --follow --date=short -- LICENSE.md`；`git log --all --date=short -S 'Commercial License' -- LICENSE.md LICENSE` | 找到 2026-06-10 的 `81e412ff5`；不是从记忆推断 |
+| MIT 父版本文本 | `git show 81e412ff5^:LICENSE.md; git rev-parse 81e412ff5^` | 父为 `892199f742e46d0c5d9e8c06687b35ca7c2b6547`；当时 MIT 文本带 `ee/` 例外 |
+| 祖先关系 | `git merge-base --is-ancestor 81e412ff5 HEAD` | 退出码 0 |
+| 历史差异规模 | `git diff --shortstat 81e412ff5^ HEAD -- apps crates packages; git rev-list --count 81e412ff5..HEAD` | 3,494 文件，849,785 additions，149,386 deletions；5,166 commits；不是权利分类结果 |
+| 品牌静态统计 | `python3 -I docs/rebrand/2026-11-29/inventory.py --revision ee4c766b3b37615989be8ef42a0ecc715906716a` | 退出码 0；JSON 见 `inventory.json`，固定 Git blob，不含未跟踪产物／用户数据 |
+| 统计纯函数自检 | `python3 -I docs/rebrand/2026-11-29/inventory.py --self-test` | 退出码 0；覆盖目录分组、大小写、edition 词典、宣传头过滤与前 12 行范围 |
+| 数字交叉核对 | Python 标准库独立校验统计总数、区域加总、W0–W10／S1 与 C1／C2 算术 | 8,401 受控文件；5,353／205,122 品牌命中；162／513 edition 命中；49–82 核心、68–116 完整；修正一次“其他区域域名文件数”为 159；S1 供给脱钩单列增加 3–6 人日 |
+| migration 数量 | 固定路径 `git ls-files` 结果按扩展名分类 | 120 个受控文件 = 119 SQL + README；纠正专项粗计的“120 SQL” |
+| 调用链核查 | 两项独立只读专项 + 主评估者查源码／配置 | 产品账户／OAuth／Composio／身份／数据／安装／公共包／自过滤／文档／发布；无真实联网或授权 |
+| 争议证据纠正 | 实看 `keychain.rs:19–20,229–280` 和 `engine/src/server.rs:1200–1210` | bundle id 不等于 keychain service；cloud proxy 旧注释不证明现存路由；Composio 按保留改接；未相加专项重叠估算 |
+| 关键引用范围 | 对十个关键路径及最大行号做文件存在与行数校验 | 通过；这不是所有行内容的自动语义验证，正文仍基于实际阅读 |
+| 格式检查 | 报告 worktree `git diff --check`，并对未跟踪评估产物显式检查行尾空白与 merge 冲突标记 | 两项均通过；显式扫描覆盖尚未跟踪文件，不把空 diff 检查冒充新增文件已检查 |
+| 一般许可背景 | 仅以不含项目／用户私人信息的通用词查询 Copyright Office Circular 14 与 OSI MIT 正文 | 已取得官方来源用于一般背景；项目本身仍以本地 LICENSE／Git 来源取证为限，不对授权范围与法律效力作裁决 |
+| License follow-up Cargo 归档 | `python3 -I docs/rebrand/2026-11-29/check_license_followup.py --repo . --cargo /opt/homebrew/opt/rustup/bin/cargo --toolchains 1.94.0 1.98.0 --output docs/rebrand/2026-11-29/license-packaging-followup-f7bbb9c83.json` | 退出 0，8/8 case；`screenpipe-cpu-features` 与 `screenpipe-fs` 的基线／follow-up `.crate` 对比只新增与根文件一致的 `LICENSE.md`；使用现有 `~/.cargo` 缓存且 Cargo offline，不编译／发布；完整归档成员、警告、manifest 与字节比对见结果 JSON |
+| License follow-up 静态检查 | 固定提交 `git grep` 搜索旧许可字段；`cargo metadata --no-deps --offline --format-version 1` 检查独立 Tauri manifest | 无残留 `SEE LICENSE IN LICENSE.md`；OCR fixture 唯一命中是样本文本；Tauri `screenpipe-app` 为 MIT、无 `license_file`、`publish=null`；未做 Cargo archive；MCP schema／测试未运行 |
+| 合入后真实 Cargo 归档 | 主 checkout 以 `CARGO_TARGET_DIR` 指向临时目录，执行 `/opt/homebrew/opt/rustup/bin/cargo +1.98.0 package -p screenpipe-cpu-features --offline --no-verify` | 退出 0，6 个成员；许可证与根文件逐字节一致，SHA-256 为 `fe1c65fe3787b1b3ac9f110afc2be3374d9925c81b3b49965b166b0fdc05ccc1`；生成 manifest 含 `license-file = "LICENSE.md"`；比隔离夹具多出的文件仅为 `.cargo_vcs_info.json` |
+| 主 checkout 复跑 follow-up | `python3 -I docs/rebrand/2026-11-29/check_license_followup.py --repo . --cargo /opt/homebrew/opt/rustup/bin/cargo --toolchains 1.98.0 --output /tmp/license-followup-master2.json` | 退出 0，4/4 case；固定提交结果与原双工具链证据一致 |
+| 主 checkout 复跑初次许可检查 | `python3 -I docs/rebrand/2026-11-29/check_license_packaging.py --repo . --cargo /opt/homebrew/opt/rustup/bin/cargo --toolchains 1.98.0 --output /tmp/license-packaging-master2.json` | 退出 0，3 个 Cargo 对照和 2 个 npm 文本收录检查符合预期；这不是 MCP schema 或运行测试 |
+| 主 checkout 复跑盘点 | `python3 -I docs/rebrand/2026-11-29/inventory.py --self-test`；`python3 -I docs/rebrand/2026-11-29/inventory.py --revision ee4c766b3b37615989be8ef42a0ecc715906716a > /tmp/rebrand-inventory-master2.json` | 均退出 0；解析 JSON 后与受控证据 `inventory.json` 逐项一致 |
+| 文档提交检查 | 相对链接检查、JSON 解析、行尾空白／冲突标记／个人绝对路径扫描、`git diff --cached --check` | 检查本目录全部 14 个文件；`.gitignore` 只为本目录 Python 证据脚本新增例外，不改产品代码 |
+
+复跑说明：上述命令从仓库根目录执行。此机器的 `cargo` 不在 PATH；直接传 `--cargo cargo` 曾因 `FileNotFoundError` 在启动前失败，改用已存在的显式入口后通过，不属于产品回归。其他机器应将 `--cargo` 替换为其 rustup Cargo 入口，并预先安装工具链及缓存所需依赖。证据中的临时目录和命令入口已做路径归一化，测试结果、归档成员与摘要值未改；日志仅移除本机 checkout 绝对路径和末尾多余空行。
+
+## 未执行／不宣称
+
+- 未编译、未跑产品单测或 e2e、未安装或重启录制；本轮是工作量评估，不是产品验收。
+- 未做真实 OAuth／Composio 授权、provider 后台注册、token 迁移或网络抓包。
+- 未访问实际 SecretStore／keychain／录制库，未验证真实大库复制和 OS 权限迁移。
+- 未登录发布账号、检查远端 secrets／证书所有权、触发 workflow 或发布 npm／Registry／商店；仅按用户要求本地合入 License 切片并单独提交评估文档，未 push。
+- 未为新名做商标／域名查重；没有新名也不虚构一个。
+- 未逐行完审全部 8,401 文件；品牌盘点为全量静态词典扫描，行为结论限于核查调用链。
+- memmy-memory 指定安装路径不存在；尝试读取失败后，仅参考用户提供的记忆索引及已有 `infra-keeps-built-in-ai.md`，并以现行源码／文档核实，不宣称加载了该缺失技能。
+- 本请求环境未提供 Trace Canvas 工具；工具发现也未找到 trace_tasks／trace_log，未伪造任务记录。
+
+## 复验范围
+
+`inventory.py` 是新写的标准库只读脚本；执行时用 `python3 -I`，不导入或执行仓库模块。其输出固定在产品基线，报告文件自身不计入。新报告修改不会改变该基线 JSON。

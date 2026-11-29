@@ -1,0 +1,328 @@
+{
+  "revision": "648c0902e4322c5e11f77920ebcf334a8938fcb2",
+  "fixture_root": "<temporary-fixture>",
+  "cargo": [
+    {
+      "command": [
+        "cargo",
+        "+1.94.0",
+        "package",
+        "-p",
+        "screenpipe-cpu-features",
+        "--offline",
+        "--no-verify",
+        "--allow-dirty"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "   Packaging screenpipe-cpu-features v0.4.58 (/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/screenpipe-license-packaging-bu7zvy9e/1.94.0/before/crates/screenpipe-cpu-features)\n    Packaged 5 files, 8.1KiB (3.7KiB compressed)\n",
+      "label": "before",
+      "revision": "648c0902e4322c5e11f77920ebcf334a8938fcb2^1",
+      "toolchain": "1.94.0",
+      "cargo_version": {
+        "command": [
+          "cargo",
+          "+1.94.0",
+          "--version"
+        ],
+        "exit_code": 0,
+        "stdout": "cargo 1.94.0 (85eff7c80 2026-01-15)\n",
+        "stderr": ""
+      },
+      "manifest_sha256": "88be8e1f24852c5d1cf3fc62cc82b0543729469a421d0d9a4081f7a3e61ba342",
+      "archive_members": [
+        "screenpipe-cpu-features-0.4.58/Cargo.lock",
+        "screenpipe-cpu-features-0.4.58/Cargo.toml",
+        "screenpipe-cpu-features-0.4.58/Cargo.toml.orig",
+        "screenpipe-cpu-features-0.4.58/LICENSE.md",
+        "screenpipe-cpu-features-0.4.58/src/lib.rs"
+      ],
+      "license_paths": [
+        "screenpipe-cpu-features-0.4.58/LICENSE.md"
+      ],
+      "root_license_bytes_match": true,
+      "expected_license_present": true,
+      "pass": true
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.94.0",
+        "package",
+        "-p",
+        "screenpipe-cpu-features",
+        "--offline",
+        "--no-verify",
+        "--allow-dirty"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "   Packaging screenpipe-cpu-features v0.4.58 (/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/screenpipe-license-packaging-bu7zvy9e/1.94.0/after/crates/screenpipe-cpu-features)\n    Packaged 4 files, 4.2KiB (2.0KiB compressed)\n",
+      "label": "after",
+      "revision": "648c0902e4322c5e11f77920ebcf334a8938fcb2",
+      "toolchain": "1.94.0",
+      "cargo_version": {
+        "command": [
+          "cargo",
+          "+1.94.0",
+          "--version"
+        ],
+        "exit_code": 0,
+        "stdout": "cargo 1.94.0 (85eff7c80 2026-01-15)\n",
+        "stderr": ""
+      },
+      "manifest_sha256": "e583ef23faf4884e50c308145bfca552c385955e88cdf61852c94e70050d3065",
+      "archive_members": [
+        "screenpipe-cpu-features-0.4.58/Cargo.lock",
+        "screenpipe-cpu-features-0.4.58/Cargo.toml",
+        "screenpipe-cpu-features-0.4.58/Cargo.toml.orig",
+        "screenpipe-cpu-features-0.4.58/src/lib.rs"
+      ],
+      "license_paths": [],
+      "root_license_bytes_match": false,
+      "expected_license_present": false,
+      "pass": true
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.94.0",
+        "package",
+        "-p",
+        "screenpipe-cpu-features",
+        "--offline",
+        "--no-verify",
+        "--allow-dirty"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "   Packaging screenpipe-cpu-features v0.4.58 (/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/screenpipe-license-packaging-bu7zvy9e/1.94.0/minimal-fix-fixture/crates/screenpipe-cpu-features)\n    Packaged 5 files, 5.4KiB (2.6KiB compressed)\n",
+      "label": "minimal-fix-fixture",
+      "revision": "648c0902e4322c5e11f77920ebcf334a8938fcb2",
+      "toolchain": "1.94.0",
+      "cargo_version": {
+        "command": [
+          "cargo",
+          "+1.94.0",
+          "--version"
+        ],
+        "exit_code": 0,
+        "stdout": "cargo 1.94.0 (85eff7c80 2026-01-15)\n",
+        "stderr": ""
+      },
+      "manifest_sha256": "1dacafda39bf89910ed12e7bb060926085522db4570ce739507132857e77ed05",
+      "archive_members": [
+        "screenpipe-cpu-features-0.4.58/Cargo.lock",
+        "screenpipe-cpu-features-0.4.58/Cargo.toml",
+        "screenpipe-cpu-features-0.4.58/Cargo.toml.orig",
+        "screenpipe-cpu-features-0.4.58/LICENSE.md",
+        "screenpipe-cpu-features-0.4.58/src/lib.rs"
+      ],
+      "license_paths": [
+        "screenpipe-cpu-features-0.4.58/LICENSE.md"
+      ],
+      "root_license_bytes_match": true,
+      "expected_license_present": true,
+      "pass": true
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.98.0",
+        "package",
+        "-p",
+        "screenpipe-cpu-features",
+        "--offline",
+        "--no-verify",
+        "--allow-dirty"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "   Packaging screenpipe-cpu-features v0.4.58 (/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/screenpipe-license-packaging-bu7zvy9e/1.98.0/before/crates/screenpipe-cpu-features)\n    Packaged 5 files, 8.1KiB (3.7KiB compressed)\n",
+      "label": "before",
+      "revision": "648c0902e4322c5e11f77920ebcf334a8938fcb2^1",
+      "toolchain": "1.98.0",
+      "cargo_version": {
+        "command": [
+          "cargo",
+          "+1.98.0",
+          "--version"
+        ],
+        "exit_code": 0,
+        "stdout": "cargo 1.98.0 (797e8a9bc 2026-08-05)\n",
+        "stderr": ""
+      },
+      "manifest_sha256": "88be8e1f24852c5d1cf3fc62cc82b0543729469a421d0d9a4081f7a3e61ba342",
+      "archive_members": [
+        "screenpipe-cpu-features-0.4.58/Cargo.lock",
+        "screenpipe-cpu-features-0.4.58/Cargo.toml",
+        "screenpipe-cpu-features-0.4.58/Cargo.toml.orig",
+        "screenpipe-cpu-features-0.4.58/LICENSE.md",
+        "screenpipe-cpu-features-0.4.58/src/lib.rs"
+      ],
+      "license_paths": [
+        "screenpipe-cpu-features-0.4.58/LICENSE.md"
+      ],
+      "root_license_bytes_match": true,
+      "expected_license_present": true,
+      "pass": true
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.98.0",
+        "package",
+        "-p",
+        "screenpipe-cpu-features",
+        "--offline",
+        "--no-verify",
+        "--allow-dirty"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "   Packaging screenpipe-cpu-features v0.4.58 (/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/screenpipe-license-packaging-bu7zvy9e/1.98.0/after/crates/screenpipe-cpu-features)\n    Packaged 4 files, 4.2KiB (2.0KiB compressed)\n",
+      "label": "after",
+      "revision": "648c0902e4322c5e11f77920ebcf334a8938fcb2",
+      "toolchain": "1.98.0",
+      "cargo_version": {
+        "command": [
+          "cargo",
+          "+1.98.0",
+          "--version"
+        ],
+        "exit_code": 0,
+        "stdout": "cargo 1.98.0 (797e8a9bc 2026-08-05)\n",
+        "stderr": ""
+      },
+      "manifest_sha256": "e583ef23faf4884e50c308145bfca552c385955e88cdf61852c94e70050d3065",
+      "archive_members": [
+        "screenpipe-cpu-features-0.4.58/Cargo.lock",
+        "screenpipe-cpu-features-0.4.58/Cargo.toml",
+        "screenpipe-cpu-features-0.4.58/Cargo.toml.orig",
+        "screenpipe-cpu-features-0.4.58/src/lib.rs"
+      ],
+      "license_paths": [],
+      "root_license_bytes_match": false,
+      "expected_license_present": false,
+      "pass": true
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.98.0",
+        "package",
+        "-p",
+        "screenpipe-cpu-features",
+        "--offline",
+        "--no-verify",
+        "--allow-dirty"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "   Packaging screenpipe-cpu-features v0.4.58 (/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/screenpipe-license-packaging-bu7zvy9e/1.98.0/minimal-fix-fixture/crates/screenpipe-cpu-features)\n    Packaged 5 files, 5.4KiB (2.6KiB compressed)\n",
+      "label": "minimal-fix-fixture",
+      "revision": "648c0902e4322c5e11f77920ebcf334a8938fcb2",
+      "toolchain": "1.98.0",
+      "cargo_version": {
+        "command": [
+          "cargo",
+          "+1.98.0",
+          "--version"
+        ],
+        "exit_code": 0,
+        "stdout": "cargo 1.98.0 (797e8a9bc 2026-08-05)\n",
+        "stderr": ""
+      },
+      "manifest_sha256": "1dacafda39bf89910ed12e7bb060926085522db4570ce739507132857e77ed05",
+      "archive_members": [
+        "screenpipe-cpu-features-0.4.58/Cargo.lock",
+        "screenpipe-cpu-features-0.4.58/Cargo.toml",
+        "screenpipe-cpu-features-0.4.58/Cargo.toml.orig",
+        "screenpipe-cpu-features-0.4.58/LICENSE.md",
+        "screenpipe-cpu-features-0.4.58/src/lib.rs"
+      ],
+      "license_paths": [
+        "screenpipe-cpu-features-0.4.58/LICENSE.md"
+      ],
+      "root_license_bytes_match": true,
+      "expected_license_present": true,
+      "pass": true
+    }
+  ],
+  "npm": [
+    {
+      "command": [
+        "npm",
+        "pack",
+        "--dry-run",
+        "--json",
+        "--ignore-scripts",
+        "--offline",
+        "--audit=false",
+        "--fund=false",
+        "--userconfig=<temporary-directory>/screenpipe-license-packaging-bu7zvy9e/user.npmrc",
+        "--globalconfig=<temporary-directory>/screenpipe-license-packaging-bu7zvy9e/global.npmrc",
+        "--cache=<temporary-directory>/screenpipe-license-packaging-bu7zvy9e/npm-cache"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "package": "sdk",
+      "copied_root_license": true,
+      "license_paths": [
+        "LICENSE.md"
+      ],
+      "package_id": "@screenpipe/sdk@0.4.3",
+      "file_count": 53,
+      "pass": true
+    },
+    {
+      "command": [
+        "npm",
+        "pack",
+        "--dry-run",
+        "--json",
+        "--ignore-scripts",
+        "--offline",
+        "--audit=false",
+        "--fund=false",
+        "--userconfig=<temporary-directory>/screenpipe-license-packaging-bu7zvy9e/user.npmrc",
+        "--globalconfig=<temporary-directory>/screenpipe-license-packaging-bu7zvy9e/global.npmrc",
+        "--cache=<temporary-directory>/screenpipe-license-packaging-bu7zvy9e/npm-cache"
+      ],
+      "exit_code": 0,
+      "stderr": "npm warn gitignore-fallback No .npmignore file found, using .gitignore for file exclusion. Consider creating a .npmignore file to explicitly control published files.\n",
+      "package": "screenpipe-mcp",
+      "copied_root_license": true,
+      "license_paths": [
+        "LICENSE.md"
+      ],
+      "package_id": "screenpipe-mcp@0.20.4",
+      "file_count": 63,
+      "pass": true
+    }
+  ],
+  "limits": [
+    "缩小 workspace 只保留无依赖叶子 crate，源码及包清单取自固定 Git blob",
+    "npm 只验证 LICENSE 收录；未构建 dist、原生绑定或平台 npm 包",
+    "Cargo 使用 --no-verify，不编译、不上传；npm 禁脚本且离线"
+  ],
+  "node_version": {
+    "command": [
+      "node",
+      "--version"
+    ],
+    "exit_code": 0,
+    "stdout": "v24.19.0\n",
+    "stderr": ""
+  },
+  "npm_version": {
+    "command": [
+      "npm",
+      "--version"
+    ],
+    "exit_code": 0,
+    "stdout": "11.17.0\n",
+    "stderr": ""
+  },
+  "pass": true
+}

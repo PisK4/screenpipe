@@ -1,0 +1,11 @@
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+ RUN  v1.6.1 apps/screenpipe-app-tauri
+
+ ✓ components/settings/__tests__/general-settings-update.test.tsx  (3 tests) 116ms
+ ✓ components/update-banner.test.tsx  (10 tests) 625ms
+
+ Test Files  2 passed (2)
+      Tests  13 passed (13)
+   Start at  15:02:11
+   Duration  1.57s (transform 108ms, setup 238ms, collect 465ms, tests 741ms, environment 551ms, prepare 115ms)
