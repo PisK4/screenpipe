@@ -9,6 +9,7 @@ authors.workspace = true
 description = "Shared process resource monitoring and cooperative background-work governance for screenpipe"
 repository.workspace = true
 license.workspace = true
+license-file.workspace = true
 edition.workspace = true
 
 [dependencies]

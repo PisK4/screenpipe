@@ -9,6 +9,7 @@ authors = { workspace = true }
 description = "Diarization eval harness for screenpipe-audio (RTTM, DER, multi-metric scoring, workday composer)"
 repository = { workspace = true }
 license.workspace = true
+license-file.workspace = true
 edition = { workspace = true }
 
 [dependencies]
