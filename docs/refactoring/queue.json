@@ -15054,17 +15054,21 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "b3541ec7b383c35bca9b69e6ddc6eb64b93105cc",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "242c94a60ef241a55e56854287dc06d0ca3107e6",
+        "reviewed_blob": "b3541ec7b383c35bca9b69e6ddc6eb64b93105cc"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "完整阅读目标类型与容量、JSON store/锁/原子替换、consumer 兼容替换与绑定发现、反馈/动作摘要及历史压实、prepare/commit 两阶段校验、自定义 schema 子集；核对 HTTP Adapter 与 atomic_file owner，区分单文件原子性和跨存储事务。",
+        "interface_callers_tests": "live_views 生产替换/发现/hydrate、ai_feedback 聚合、HTTP Adapter 生产 prepare/commit，以及 brain_views 跨 crate 公开类型转换均有真实 caller；native 不是第二存储 Adapter。主体 8 项同步 tempfile 生产 Interface 测试，HTTP Adapter 1 项只测 hash，atomic_file 4 项同步；另列权限测试、TS 镜像和真实 App/IPC+本地 HTTP E2E，全部未运行。MCP/CLI 无命中结论仅限 packages/screenpipe-mcp 与 engine/src/bin 两棵子树。",
+        "evidence": [
+          "docs/refactoring/evidence/c186-structured-outputs-review.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "现有 Module 已集中存储、binding/revision/输出版本与反馈动作历史，删除后这些知识会回落 live_views、HTTP Adapter 与统一反馈消费者；brain_views 只需类型转换而不应承担存储。再抽 schema/action/store Module 未减少必知约束，反增状态/可见性与接线；跨存储事务改造属行为任务。依据 Depth、Locality、deletion test 与代价判 keep，不依据行数、单 caller 或 not-run。"
       },
       "slice": {
         "spec": null,
@@ -15073,7 +15077,22 @@
         "dependencies": []
       },
       "implementation": "not-started",
-      "behavior_clues": [],
+      "behavior_clues": [
+        "C186-B1：consumer 替换按 binding/schema/name/instruction 判断兼容，标题只作 metadata；兼容性影响 revision/latest/feedback/actions 保留。",
+        "C186-B2：bound_pipe 兼容比较用原 input，持久化用 trim 后值；规范化与兼容判断的次序差异仅登记，未复现为缺陷。",
+        "C186-B3：with_store 用全局 Mutex、独立文件锁及 changed 才 replace，单次文件访问不覆盖外部存储事务。",
+        "C186-B4：prepare 分配 next artifact_version 后释放 store 临界区，commit 再查 revision/binding/版本；公开 PreparedOutputSubmission 字段不代表所有外部构造路径已验证。",
+        "C186-B5：HTTP per-target 锁覆盖 prepare、SAF 替换、artifact 注册与 commit，无统一回滚，atomic 不等于跨存储共同事务。",
+        "C186-B6：feedback 先写目标 JSON 再写统一反馈 DB，后一步失败不回滚前一步。",
+        "C186-B7：item action 仅持久化在目标 JSON，不写统一反馈 DB，与 feedback 的投影路径不同。",
+        "C186-B8：action summary 按 item id 折叠，不自动按当前 item membership 或 snooze 时钟过滤，不是定时调度器。",
+        "C186-B9：历史长度大于 200 才 compact，仅为当前 items 的 id 保留最新 Correct 与最新非 Correct，不永久保留全部旧 item。",
+        "C186-B10：菜单接受 resolve/snooze/correct/dismiss/handoff，动作枚举含 Reopen；Correct 要求非空且长度有限，Snooze 要求未来 RFC3339，Reopen 要求非 Active。",
+        "C186-B11：schema 是自定义子集，未知 keyword 不代表完整执行或拒绝，nested-list 测试不等于完整 JSON Schema 合规验收。",
+        "C186-B12：Pipe 可发现/提交绑定目标但不能写 feedback/action；非 Pipe 不证明是人类，allowlist 和 handler 归属校验不可省。",
+        "C186-B13：Live View 同步先清 legacy consumer 再替换新 consumer，两次独立 store 操作不具迁移整体原子性。",
+        "C186-B14：HTTP Adapter 调 register_artifact_handler，与 C171/SDD134 有调用面耦合；134 若改签名或合同须复核 caller，现有方向保留签名，不构成本项实施前置。"
+      ],
       "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
       "acceptance": {
         "status": "not-run",
@@ -15085,9 +15104,11 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "静态 reviewed 不等于运行验收；主体、HTTP Adapter、atomic_file、权限、TS 与 App E2E 均未运行，真实认证/隐私、跨存储失败恢复、文件锁并发与多平台仍 not-run。",
+        "抽取或合并跨 JSON/SAF/artifact DB/统一反馈 DB 的写入会改变一致性与恢复行为，不是单纯结构迁移；现有单文件 atomic 不提供共同事务。",
+        "routes/structured_outputs.rs:209 调 register_artifact_handler，134 若改公开签名或注册合同须同步复核该 caller；当前134方向保留签名，不构成本候选等待前置。"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "继续单线调查独立 pending 候选；只有出现第二种 schema Adapter、跨存储提交合同或可替换动作策略时，才据真实变化界定有界 slice；本项不修 C186-B1–B14。"
     },
     {
       "id": "C187",
