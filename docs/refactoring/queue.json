@@ -12480,17 +12480,21 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "0668c1e97957563cf8f93d5aa55e942b07ce2c1b",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "64e256c3db5f4120ece7eddc2f3c5249468dbcaa",
+        "reviewed_blob": "0668c1e97957563cf8f93d5aa55e942b07ce2c1b"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "1608行模块集中 pipe HTTP handlers、参数校验、运行/停止状态门、执行与 session history、config/schedule、install/create/delete、favorites/setup 及错误到 HTTP 状态的映射；不是薄 adapter。SDD 038 已交付列表/搜索与 POST /pipes/create 行为，本候选不重做；C166 pipe_store 的存储与并发写入不在本候选范围。",
+        "interface_callers_tests": "caller 包括 server 路由装配、桌面 settings/store/onboarding、native run action、MCP list/run/log；MCP create-pipe 写 pipe.md 后走 install/enable/run，不调用 /pipes/create；CLI 直调 core 未证实为此 HTTP Interface caller。format_run_context 由 engine/native scheduler 复用，pipe_setup_failure 由 C166 route/pipe_store 两处复用。20项测试声明（6 sync +14 async，0 ignored）全部 not-run；局部 Router/oneshot/tempdir 不等同生产 HTTP/auth/router 验收。",
+        "evidence": [
+          "docs/refactoring/evidence/c167-pipes-api-review.md"
+        ]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "pipe_setup_failure 与 format_run_context 已由跨调用路径复用，已有规则 owner 明确，再迁移只是 relocation。删除 pipes_api.rs 不会消除其 create 409/400/500、config 400、stop Stopping/StopPending、execution/session 404/500、execution-store 启动门、run_context/notification_context/meeting-summary 优先级及 favorites 释放锁顺序，而会使这些 HTTP 合同散回 server/handler 和真实消费者，降低 Locality。未识别满足净收益门槛的内部 slice；keep、无 slice 即为完整结论。判断不依据行数、caller 数或未运行测试。"
       },
       "slice": {
         "spec": null,
@@ -12499,7 +12503,15 @@
         "dependencies": []
       },
       "implementation": "not-started",
-      "behavior_clues": [],
+      "behavior_clues": [
+        "C167-B1: /pipes/store* 属 API-auth exemption，其余 /pipes/* 需 API authentication；pipe permission 按无 rules 放行、显式 deny、BOUND_OUTPUT_ENDPOINTS、显式 allow、default allowlist 求值；默认仅含 GET /pipes/info，但 admin method=*、path=/* 可开放更多。",
+        "C167-B2: search_only 历史读请求不含 /pipes；quit-history/suspended 模式相关请求持 MUTATIONS.read() 并返回 409 search_only。",
+        "C167-B3: 未注册 sp_pipe_ token 在 pipe_permissions_middleware 按普通用户请求分支处理；本轮只记录，不改变身份策略。",
+        "C167-B4: run_trigger_type 仅接受 onboarding 为非 manual trigger；无 execution store 时拒绝启动；meeting_summary 输入校验及 canonical run_context、legacy notification_context、meeting-summary 覆盖顺序保持现状。",
+        "C167-B5: execution 列表默认100并限制1..500；execution/session 缺失或不匹配返回404、读取错误返回500；stop 对 Stopping 与 StopPending 维持成功语义。",
+        "C167-B6: favorites 在磁盘拷贝前释放 manager 锁；后续改动不得让锁跨磁盘 I/O。",
+        "C167-B7: docs/features/pipes.md:201–202 语言状态说明矛盾，仅登记，不在本候选修复。"
+      ],
       "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
       "acceptance": {
         "status": "not-run",
@@ -12511,9 +12523,11 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "静态复核不验证生产 HTTP/router/auth、search-only 与 pipe permission 实际运行行为；20项测试声明全部 not-run，acceptance 保持 not-run。",
+        "若未来改变状态映射、execution-store 门、run context 优先级或 favorites 锁释放时序，可能破坏跨桌面/MCP/native 调用者依赖的 Interface 合同；本轮不实施、不修复。",
+        "C166 pipe_store 存储与并发写入、本候选外行为及 docs/features/pipes.md:201–202 语言矛盾不纳入 C167 修复范围。"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "C167 判 keep 且无 slice；继续调查其他独立 pending 候选。SDD039 整体仍未完成；本结论不提升 implementation、acceptance 或 integration 状态。"
     },
     {
       "id": "C168",
