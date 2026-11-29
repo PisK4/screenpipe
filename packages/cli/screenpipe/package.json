@@ -22,7 +22,7 @@
     "type": "git",
     "url": "git+https://github.com/screenpipe/screenpipe.git"
   },
-  "license": "SEE LICENSE IN LICENSE.md",
+  "license": "MIT",
   "keywords": [
     "screenpipe",
     "screen-recording",

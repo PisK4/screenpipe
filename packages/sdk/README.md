@@ -35,7 +35,7 @@ npm install @screenpipe/sdk
 bun add @screenpipe/sdk
 ```
 
-This package is MIT licensed, the same license as the root repository. See [LICENSE.md](../LICENSE.md) at the repository root (bundled into the npm package at publish time).
+This package is MIT licensed, the same license as the root repository. See `LICENSE.md` at the repository root (copied next to this README into the npm package at publish time).
 
 ## Node Quick Start
 
