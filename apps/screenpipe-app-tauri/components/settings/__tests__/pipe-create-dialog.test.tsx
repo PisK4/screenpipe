@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
     aiAgents: [] as Array<{
       id: string;
       provider: string;
+      model?: string;
       displayName?: string;
     }>,
     chatDefaultAgentId: null as string | null,
@@ -40,7 +41,7 @@ vi.mock("@/components/rewind/agents-selector", () => ({
   AgentsSelector: (props: {
     controlledAgentId?: string | null;
     allowAcpAgents?: boolean;
-    agentFilter?: (agent: { provider: string }) => boolean;
+    agentFilter?: (agent: { provider: string; model?: string }) => boolean;
     onControlledSelect: (agent: { id: string } | null) => void;
   }) => (
     <div>
@@ -49,7 +50,10 @@ vi.mock("@/components/rewind/agents-selector", () => ({
         {String(props.agentFilter?.({ provider: "acp" }))}
       </span>
       <span data-testid="agent-filter-native">
-        {String(props.agentFilter?.({ provider: "native-ollama" }))}
+        {String(props.agentFilter?.({ provider: "native-ollama", model: "local" }))}
+      </span>
+      <span data-testid="agent-filter-hosted">
+        {String(props.agentFilter?.({ provider: "screenpipe-cloud", model: "auto" }))}
       </span>
       <span data-testid="allow-acp">{String(props.allowAcpAgents)}</span>
       <button
@@ -292,7 +296,7 @@ describe("PipeCreateDialog 表单", () => {
 describe("PipeCreateDialog Agent 预选", () => {
   it("仅当 chatDefaultAgentId 解析到存在的非 ACP Agent 时预选", () => {
     mocks.settings.aiAgents = [
-      { id: "fast", provider: "openai" },
+      { id: "fast", provider: "openai", model: "test-model" },
       { id: "adapter", provider: "acp" },
     ];
     mocks.settings.chatDefaultAgentId = "fast";
@@ -307,13 +311,24 @@ describe("PipeCreateDialog Agent 预选", () => {
     expect(screen.getByTestId("agent-value")).toHaveTextContent("");
   });
 
-  it("默认 Agent 是 ACP 时留空，并排除 ACP 与允许 ACP 入口", () => {
+  it("默认 Agent 是 ACP 时留空，并排除 ACP、hosted 与允许 ACP 入口", () => {
     mocks.settings.aiAgents = [{ id: "adapter", provider: "acp" }];
     mocks.settings.chatDefaultAgentId = "adapter";
     renderDialog();
     expect(screen.getByTestId("agent-value")).toHaveTextContent("");
     expect(screen.getByTestId("agent-filter-acp")).toHaveTextContent("false");
     expect(screen.getByTestId("agent-filter-native")).toHaveTextContent("true");
+    expect(screen.getByTestId("agent-filter-hosted")).toHaveTextContent("false");
     expect(screen.getByTestId("allow-acp")).toHaveTextContent("false");
+  });
+
+  it("默认 Agent 是退役 hosted 时留空", () => {
+    mocks.settings.aiAgents = [
+      { id: "cloud", provider: "screenpipe-cloud", model: "auto" },
+    ];
+    mocks.settings.chatDefaultAgentId = "cloud";
+    renderDialog();
+    expect(screen.getByTestId("agent-value")).toHaveTextContent("");
+    expect(screen.getByTestId("agent-filter-hosted")).toHaveTextContent("false");
   });
 });

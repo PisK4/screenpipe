@@ -2143,44 +2143,10 @@ fn resolve_agent_inner(pipes_dir: &Path, agent_id: &str, exact: bool) -> Option<
     let store_path = pipes_dir.parent()?.join("store.bin");
 
     if !store_path.exists() {
-        if exact {
-            return None;
-        }
-        // Bootstrap for CLI users who don't have the app.
-        // Default to screenpipe cloud — user needs SCREENPIPE_API_KEY env var.
-        // Mirrors the app's first-install seed (use-settings.tsx makeDefaultAgents):
-        // non-pro Sonnet for chat, Haiku for pipes. Users can swap to Opus 4.7 later.
-        let default_store = serde_json::json!({
-            "settings": {
-                "aiAgents": [
-                    {
-                        "id": "chat",
-                        "model": "claude-sonnet-4-5",
-                        "provider": "screenpipe-cloud",
-                        "defaultAgent": true,
-                        "maxContextChars": 200000
-                    },
-                    {
-                        "id": "pipes",
-                        "model": "claude-haiku-4-5",
-                        "provider": "screenpipe-cloud",
-                        "defaultAgent": false,
-                        "maxContextChars": 200000
-                    }
-                ]
-            }
-        });
-        if let Ok(json) = serde_json::to_string_pretty(&default_store) {
-            let _ = std::fs::write(&store_path, &json);
-            // Restrict permissions — file contains API keys and credentials
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                let _ =
-                    std::fs::set_permissions(&store_path, std::fs::Permissions::from_mode(0o600));
-            }
-            info!("created store.bin with default agents (chat: sonnet, pipes: haiku)");
-        }
+        // 新装 CLI 不再隐式写入 screenpipe-cloud 默认 agent。返回 None 让调用方
+        // 回落到 pipe 自己的 provider；若也没配置，Pi 执行器会给出明确的
+        // “未配置 provider”错误，而不是生成一个运行时必然失败的 hosted agent。
+        return None;
     }
 
     let store = read_store_bin(&store_path)?;
@@ -11892,6 +11858,22 @@ mod tests {
             next.hour(),
             7,
             "human schedule must encode the local hour, not a UTC-shifted hour"
+        );
+    }
+
+    #[test]
+    fn missing_store_does_not_bootstrap_a_hosted_default_agent() {
+        let temp = tempfile::tempdir().unwrap();
+        let pipes_dir = temp.path().join("pipes");
+        std::fs::create_dir_all(&pipes_dir).unwrap();
+
+        assert!(
+            resolve_agent(&pipes_dir, "default").is_none(),
+            "missing store must report no configured agent"
+        );
+        assert!(
+            !temp.path().join("store.bin").exists(),
+            "resolve must not create store.bin or hosted default agents"
         );
     }
 

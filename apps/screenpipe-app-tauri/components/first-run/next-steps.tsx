@@ -5,7 +5,6 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import {
   AudioLines,
   BrainCircuit,
@@ -15,17 +14,10 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { ComposioCard } from "@/components/settings/composio-card";
 import { localFetch } from "@/lib/api";
-import {
-  authorizeComposioToolkit,
-  fetchComposioStatus,
-  registerComposioMcpServer,
-} from "@/lib/composio";
-import {
-  CONNECTIONS_UPDATED_EVENT,
-  notifyConnectionsUpdated,
-} from "@/lib/connections-events";
-import { foregroundAfterOAuth } from "@/lib/connections/foreground-oauth";
+import { fetchComposioServer } from "@/lib/composio";
+import { CONNECTIONS_UPDATED_EVENT } from "@/lib/connections-events";
 import { publishPipeInstalledReceipt } from "@/lib/pipe-install-receipt";
 import { commands } from "@/lib/utils/tauri";
 import { useGT } from "gt-react";
@@ -34,8 +26,6 @@ import { useGT } from "gt-react";
 const DAILY_EMAIL_PIPE = "daily-email-summary";
 const DIGITAL_CLONE_PIPE = "digital-clone";
 const SPEAKER_RECONCILIATION_PIPE = "speaker-reconciliation";
-const GMAIL_POLL_INTERVAL_MS = 2_000;
-const GMAIL_POLL_ATTEMPTS = 60;
 
 type SetupCheck = boolean | null;
 type PipeSetupState = "missing" | "disabled" | "enabled" | null;
@@ -45,7 +35,8 @@ export type FirstRunNextStepsSnapshot = {
   dailyEmailState: PipeSetupState;
   digitalCloneState: PipeSetupState;
   speakerReconciliationState: PipeSetupState;
-  gmailConnected: SetupCheck;
+  /** 本地是否已配置用户的 Composio consumer MCP；这不代表 Gmail 已在 Composio 授权。 */
+  gmailConfigured: SetupCheck;
   googleCalendarConnected: SetupCheck;
 };
 
@@ -54,7 +45,7 @@ const INITIAL_SNAPSHOT: FirstRunNextStepsSnapshot = {
   dailyEmailState: null,
   digitalCloneState: null,
   speakerReconciliationState: null,
-  gmailConnected: null,
+  gmailConfigured: null,
   googleCalendarConnected: null,
 };
 
@@ -146,37 +137,6 @@ function settledValue<T>(result: PromiseSettledResult<T>): T | null {
   return result.status === "fulfilled" ? result.value : null;
 }
 
-function wait(ms: number, signal: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (signal.aborted) {
-      reject(new DOMException("cancelled", "AbortError"));
-      return;
-    }
-    const timer = window.setTimeout(resolve, ms);
-    signal.addEventListener(
-      "abort",
-      () => {
-        window.clearTimeout(timer);
-        reject(new DOMException("cancelled", "AbortError"));
-      },
-      { once: true },
-    );
-  });
-}
-
-async function waitForGmailConnection(
-  token: string,
-  signal: AbortSignal,
-): Promise<boolean> {
-  for (let attempt = 0; attempt < GMAIL_POLL_ATTEMPTS; attempt += 1) {
-    if (signal.aborted) return false;
-    const status = await fetchComposioStatus(token);
-    if (status?.gmail?.connected === true) return true;
-    await wait(GMAIL_POLL_INTERVAL_MS, signal);
-  }
-  return false;
-}
-
 function StatusLabel({
   children,
   ready = false,
@@ -247,13 +207,17 @@ export function FirstRunNextStepsPanel({
   onRetry: () => void;
 }) {
   const ui = useGT();
+  const [showComposio, setShowComposio] = useState(false);
   const checking = !snapshot.checked || refreshing;
+  // Gmail 是否真的已授权只能由用户在 Composio 里确认；这里只认本地 consumer 配置，
+  // 并且只有用户在别处明确开启过邮件任务时才算完成。
+  const gmailConfigured = snapshot.gmailConfigured === true;
   const dailyReady =
-    snapshot.dailyEmailState === "enabled" && snapshot.gmailConnected === true;
-  const gmailUnknown = snapshot.checked && snapshot.gmailConnected === null;
+    snapshot.dailyEmailState === "enabled" && gmailConfigured;
+  const gmailUnknown = snapshot.checked && snapshot.gmailConfigured === null;
   const dailyUnknown =
     snapshot.checked &&
-    (snapshot.dailyEmailState === null || snapshot.gmailConnected === null);
+    (snapshot.dailyEmailState === null || snapshot.gmailConfigured === null);
   const cloneReady = snapshot.digitalCloneState === "enabled";
   const cloneDisabled = snapshot.digitalCloneState === "disabled";
   const cloneUnknown = snapshot.checked && snapshot.digitalCloneState === null;
@@ -306,7 +270,7 @@ export function FirstRunNextStepsPanel({
           </h2>
         </div>
         <p className="max-w-sm text-[10px] leading-relaxed text-muted-foreground sm:text-right">
-          Turn everything on here. Connect Gmail and Google Calendar only if
+          Turn everything on here. Connect Gmail and Google {"Calendar"} only if
           needed.
         </p>
       </div>
@@ -337,8 +301,8 @@ export function FirstRunNextStepsPanel({
                 One click sets up all of this
               </p>
               <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">
-                Screenpipe will turn these on, then help you connect Gmail and
-                Google Calendar.
+                Screenpipe will turn these on, then help you connect Google
+                {"Calendar"} and Gmail. Gmail stays in your own Composio account.
               </p>
             </div>
             <Button
@@ -415,7 +379,7 @@ export function FirstRunNextStepsPanel({
               />
             }
             title={ui("Send my daily recap")}
-            description={ui("Email me a short recap of my day each evening.")}
+            description={ui("Email me a short recap of my day each evening. Authorize Gmail in your own Composio account, then add and turn it on in Scheduled tasks.")}
             status={
               checking
                 ? "checking"
@@ -423,9 +387,13 @@ export function FirstRunNextStepsPanel({
                   ? "on"
                   : dailyUnknown
                     ? "couldn't check"
-                    : snapshot.gmailConnected === true
-                      ? "gmail connected"
-                      : "connect gmail"
+                    : !gmailConfigured
+                      ? "connect gmail"
+                      : snapshot.dailyEmailState === "enabled"
+                        ? "confirm gmail in composio"
+                        : snapshot.dailyEmailState === "missing"
+                          ? "add it in scheduled tasks"
+                          : "turn on in scheduled tasks"
             }
             complete={dailyReady}
           />
@@ -440,7 +408,7 @@ export function FirstRunNextStepsPanel({
               />
             }
             title={ui("Understand my meetings")}
-            description={ui("Use Google Calendar to understand what my meetings are about. Screenpipe never changes my calendar.")}
+            description={ui("Use Google {value1} to understand what my meetings are about. Screenpipe never changes my calendar.", { value1: "Calendar" })}
             status={
               checking
                 ? "checking"
@@ -452,6 +420,26 @@ export function FirstRunNextStepsPanel({
             }
             complete={calendarReady}
           />
+        </div>
+      )}
+
+      {!checking && !allReady && (
+        <div className="mx-4 mb-4">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-7 text-[10px]"
+            aria-expanded={showComposio}
+            onClick={() => setShowComposio(previous => !previous)}
+          >
+            {showComposio ? ui("Hide Gmail setup") : ui("Set up Gmail in Composio")}
+          </Button>
+          {showComposio && (
+            <div className="mt-3 border border-border p-3">
+              <ComposioCard toolkit="gmail" />
+            </div>
+          )}
         </div>
       )}
 
@@ -480,11 +468,7 @@ export function FirstRunNextStepsPanel({
   );
 }
 
-export function FirstRunNextSteps({
-  userToken,
-}: {
-  userToken?: string | null;
-}) {
+export function FirstRunNextSteps() {
 
   const [snapshot, setSnapshot] =
     useState<FirstRunNextStepsSnapshot>(INITIAL_SNAPSHOT);
@@ -493,7 +477,6 @@ export function FirstRunNextSteps({
   const [setupBusyLabel, setSetupBusyLabel] = useState<string | null>(null);
   const refreshIdRef = useRef(0);
   const setupBusyRef = useRef(false);
-  const gmailConnectAbortRef = useRef<AbortController | null>(null);
 
   const refresh = useCallback(async () => {
     const refreshId = ++refreshIdRef.current;
@@ -509,12 +492,7 @@ export function FirstRunNextSteps({
       checkPipeState(DAILY_EMAIL_PIPE),
       checkPipeState(DIGITAL_CLONE_PIPE),
       checkPipeState(SPEAKER_RECONCILIATION_PIPE),
-      userToken
-        ? fetchComposioStatus(userToken).then((status) => {
-            if (!status) throw new Error("gmail status unavailable");
-            return status.gmail?.connected === true;
-          })
-        : Promise.resolve(null),
+      fetchComposioServer().then(server => server !== null),
       checkGoogleCalendarConnected(),
     ]);
 
@@ -524,11 +502,11 @@ export function FirstRunNextSteps({
       dailyEmailState: settledValue(dailyEmail),
       digitalCloneState: settledValue(digitalClone),
       speakerReconciliationState: settledValue(speakerReconciliation),
-      gmailConnected: settledValue(gmail),
+      gmailConfigured: settledValue(gmail),
       googleCalendarConnected: settledValue(googleCalendar),
     });
     setRefreshing(false);
-  }, [userToken]);
+  }, []);
 
   useEffect(() => {
     void refresh();
@@ -546,30 +524,8 @@ export function FirstRunNextSteps({
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refreshWhenVisible);
       window.removeEventListener(CONNECTIONS_UPDATED_EVENT, refresh);
-      gmailConnectAbortRef.current?.abort();
     };
   }, [refresh]);
-
-  const connectGmail = useCallback(async () => {
-    if (!userToken) {
-      throw new Error("sign in to connect gmail, then try again.");
-    }
-    gmailConnectAbortRef.current?.abort();
-    const controller = new AbortController();
-    gmailConnectAbortRef.current = controller;
-    const redirectUrl = await authorizeComposioToolkit(userToken, "gmail");
-    await openUrl(redirectUrl);
-    const connected = await waitForGmailConnection(
-      userToken,
-      controller.signal,
-    );
-    if (!connected) {
-      throw new Error("gmail connection was not completed. try again.");
-    }
-    await registerComposioMcpServer(userToken);
-    await foregroundAfterOAuth();
-    notifyConnectionsUpdated();
-  }, [userToken]);
 
   const connectGoogleCalendar = useCallback(async () => {
     const result = await commands.oauthConnect("google-calendar", null, null);
@@ -577,7 +533,6 @@ export function FirstRunNextSteps({
     if (!result.data.connected) {
       throw new Error("google calendar connection was not completed.");
     }
-    notifyConnectionsUpdated();
   }, []);
 
   const setupEverything = useCallback(async () => {
@@ -587,11 +542,7 @@ export function FirstRunNextSteps({
     setActionError(null);
 
     try {
-      if (snapshot.dailyEmailState === "missing") {
-        setSetupBusyLabel("setting up daily recap");
-        await installStorePipe(DAILY_EMAIL_PIPE);
-      }
-
+      // 本地任务与日历不依赖 Gmail，也不看旧的产品 token。
       if (snapshot.digitalCloneState === "missing") {
         setSetupBusyLabel("setting up work history");
         await installStorePipe(DIGITAL_CLONE_PIPE);
@@ -610,14 +561,9 @@ export function FirstRunNextSteps({
         await enablePipe(SPEAKER_RECONCILIATION_PIPE);
       }
 
-      if (snapshot.gmailConnected !== true) {
-        setSetupBusyLabel("connect gmail");
-        await connectGmail();
-      }
-      if (snapshot.dailyEmailState !== "enabled") {
-        setSetupBusyLabel("turning on daily recap");
-        await enablePipe(DAILY_EMAIL_PIPE);
-      }
+      // 邮件任务完全不自动安装或启用：store install 会保留 source config.enabled，
+      // 装完再关会产生启动竞态；Gmail 是否已授权只能由用户在 Composio 确认。
+      // 用户需要时在 Scheduled tasks 里手动添加并开启。
 
       if (snapshot.googleCalendarConnected !== true) {
         setSetupBusyLabel("connect calendar");
@@ -626,16 +572,14 @@ export function FirstRunNextSteps({
 
       setSetupBusyLabel("almost done");
       await refresh();
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === "AbortError")) {
-        await refresh();
-        setActionError("Screenpipe couldn't finish setup. try again.");
-      }
+    } catch {
+      await refresh();
+      setActionError("Screenpipe couldn't finish setup. try again.");
     } finally {
       setupBusyRef.current = false;
       setSetupBusyLabel(null);
     }
-  }, [connectGmail, connectGoogleCalendar, refresh, snapshot]);
+  }, [connectGoogleCalendar, refresh, snapshot]);
 
   const retry = useCallback(() => {
     setActionError(null);

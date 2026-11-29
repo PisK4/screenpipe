@@ -1225,21 +1225,9 @@ async openGoogleCalendarAuthWindow(authUrl: string) : Promise<Result<null, strin
 }
 },
 /**
- * Open the screenpipe.com login page.
- * Normal login opens the user's default browser and returns through the
- * versioned app-specific deep-link callback.
- *
- * `fresh_session` is used by "use different account": macOS uses an ephemeral
- * ASWebAuthenticationSession and Windows/Linux use a throwaway webview profile.
- * Returns the device code when this call started the browser device-code flow,
- * and an empty string for every path that needs no out-of-band confirmation
- * (macOS auth session, embedded WebView fallback).
- *
- * The code is returned as well as broadcast on `login-browser-pending` so a
- * caller never has to depend on a global event to render it. #5936 changed
- * this shared command to require the user read a code out of the app, but only
- * taught onboarding to show one; every other login surface silently opened a
- * browser asking for a code nothing displayed.
+ * 官方 Screenpipe 账户登录已退役。保留该命令以维持既有绑定与调用方的
+ * 签名兼容，但一律 fail closed：不打开系统浏览器或原生 auth session，
+ * 也不向 WebView 回传 token。
  */
 async openLoginWindow(freshSession: boolean | null, authMode: LoginMode | null) : Promise<Result<string, string>> {
     try {

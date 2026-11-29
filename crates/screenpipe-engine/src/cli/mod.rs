@@ -316,14 +316,8 @@ pub enum Command {
         allow_untrusted: bool,
     },
 
-    /// Authenticate with screenpipe cloud
-    Login,
-
-    /// Sign out of screenpipe cloud
+    /// 清理本机旧 Screenpipe 云凭据；产品账户已退役，不再提供登录命令。
     Logout,
-
-    /// Show current auth status
-    Whoami,
 
     /// Open the screenpipe survey in your browser
     Survey,
@@ -1867,7 +1861,7 @@ pub enum AgentCommand {
     Create {
         /// Agent id (letters, digits, '-', '_'; max 64 chars)
         id: String,
-        /// Provider: openai | anthropic | native-ollama | custom | screenpipe-cloud
+        /// 可用 Provider：openai | anthropic | native-ollama | custom
         #[arg(long)]
         provider: String,
         /// Model name (e.g. claude-sonnet-4-5, gpt-4o, llama3.2)
@@ -2912,6 +2906,25 @@ mod tests {
             }
             _ => panic!("expected Record command"),
         }
+    }
+
+    #[test]
+    fn retired_product_login_commands_are_unreachable() {
+        for subcommand in ["login", "whoami"] {
+            let err = match Cli::try_parse_from(["screenpipe", subcommand]) {
+                Ok(_) => panic!("retired product account command `{subcommand}` still parses"),
+                Err(err) => err,
+            };
+            assert_eq!(
+                err.kind(),
+                clap::error::ErrorKind::InvalidSubcommand,
+                "`{subcommand}` must be rejected as an unknown subcommand"
+            );
+        }
+
+        let logout = Cli::try_parse_from(["screenpipe", "logout"])
+            .expect("legacy local credential cleanup must stay reachable");
+        assert!(matches!(logout.command, Command::Logout));
     }
 
     #[test]

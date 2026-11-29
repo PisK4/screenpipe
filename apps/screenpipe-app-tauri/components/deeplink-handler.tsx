@@ -76,7 +76,7 @@ export function DeeplinkHandler() {
   const { toast } = useToast();
   const { setShowChangelogDialog } = useChangelogDialog();
   const { open: openStatusDialog } = useStatusDialog();
-  const { loadUser, reloadStore } = useSettings();
+  const { reloadStore } = useSettings();
   const setPendingNavigation = useTimelineStore((s) => s.setPendingNavigation);
 
   useEffect(() => {
@@ -176,34 +176,14 @@ export function DeeplinkHandler() {
         return;
       }
 
-      // Handle API key auth
-      if (url.includes("api_key=")) {
-        const apiKey = parsedUrl.searchParams.get("api_key");
-        if (apiKey) {
-          try {
-            await loadUser(apiKey);
-            toast({
-              title: ui("Logged in!"),
-              description: ui("You have been logged in"),
-            });
-            // Notify the chat UI to restart Pi with the new token so it
-            // picks up the new account immediately. The chat component knows
-            // the active session ID; we just pass the key.
-            try {
-              await emit("pi-reauth", { apiKey });
-              console.log("[deeplink] emitted pi-reauth with new auth token");
-            } catch (e) {
-              console.log("[deeplink] pi-reauth emit skipped:", e);
-            }
-          } catch (error) {
-            const msg = error instanceof Error ? error.message : String(error);
-            console.error("failed to load user:", msg);
-            toast({
-              title: ui("Failed to load user"),
-              description: msg || ui("Unknown error"),
-            });
-          }
-        }
+      // 产品账户已退役：旧登录深链仍可能由网页回跳。显式拒绝，
+      // 不把 api_key 发给 /api/user，不写产品凭证，也不重启 Pi。
+      if (parsedUrl.searchParams.has("api_key") || url.includes("api_key=")) {
+        toast({
+          title: ui("Screenpipe account sign-in is no longer available."),
+          description: ui("Legacy account login links are ignored."),
+        });
+        return;
       }
 
       // Handle Google Calendar OAuth callback
@@ -598,7 +578,6 @@ export function DeeplinkHandler() {
     toast,
     setShowChangelogDialog,
     openStatusDialog,
-    loadUser,
     reloadStore,
     setPendingNavigation,
   ]);

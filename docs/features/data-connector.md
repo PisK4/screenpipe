@@ -9,14 +9,14 @@
 | 项 | 值 |
 |---|---|
 | 状态 | partial；通用凭据代理、四种授权入口、两条后台流与 `/add` 已有实现；逐 provider 未穷举，写回边界仍待逐项裁决 |
-| 最近核对 | 2026-11-26 |
-| 代码基线 | `e81e5e300fe199330291f88c2db465ee721c5a39` |
+| 最近核对 | 2026-11-29（仅 Composio 相邻段；其余仍为 2026-11-26 基线） |
+| 代码基线 | `e81e5e300fe199330291f88c2db465ee721c5a39`；Composio 段按 2026-11-29 未提交工作树 |
 | 平台 | 仅 macOS 及其共享实现；不评价其他平台 |
 | 范围 | 静态阅读源码、配置与已有测试；不运行产品，不联网，不读真实凭据或录制 |
-| 相关规格 | [034 直连评估](../../specs/034-oauth-direct-connection/plan.md)；写回（C03）仍待复核，见 [REMAINING-WORK](../fork-audit/REMAINING-WORK.md) |
-| 相邻能力 | [Composio 托管连接](composio.md)、[用户上下文能力地图](user-context/README.md)、[日历上下文](user-context/calendar-context.md)、[浏览器现场读取](user-context/browser-context.md) |
+| 相关规格 | [034 直连评估](../../specs/034-oauth-direct-connection/plan.md)；[134 Composio 账户解耦](../../specs/134-composio-account-decoupling/spec.md)；写回（C03）仍待复核，见 [REMAINING-WORK](../fork-audit/REMAINING-WORK.md) |
+| 相邻能力 | [Composio 连接](composio.md)、[用户上下文能力地图](user-context/README.md)、[日历上下文](user-context/calendar-context.md)、[浏览器现场读取](user-context/browser-context.md) |
 | 深读附录 | [external-context.md](user-context/external-context.md)；固定在 `75133e3e` 基线，保留逐项证据与未闭合边界 |
-| 固定版本证据 | [2026-11-26 batch-04](user-context/evidence/2026-11-26-batch-04/connections-composio.md) |
+| 固定版本证据 | [2026-11-26 batch-04](user-context/evidence/2026-11-26-batch-04/connections-composio.md)（历史，描述旧 relay 合同，不代表现行 Composio 路径） |
 
 代码和界面沿用的名字是 `connections`／Connections；本文用 Data Connector 指这组“授权后按需读入外部服务”的能力。它不是统一服务，也不预设把所有外部来源改成一个接口。
 
@@ -37,7 +37,7 @@
 - **不是只读安全边界**。当前通用代理只明确拒绝 `DELETE`，`POST`／`PUT`／`PATCH` 会继续转发；产品方向是把 Data Connector 收窄为“只读读入”，但写回要按 C03 逐项裁决，不能把方向写成已实现。
 - **不是文件读写审计**。读到 Notion 页面，不代表知道用户是否编辑、保存或分享了它。
 - **不是日历**。日历读取、会议绑定是相邻能力，见[日历上下文](user-context/calendar-context.md)。
-- **不是 Composio**。Composio 走官方中转和共享 MCP server，不是 `/connections/:id/proxy` 这条代理链，见[Composio 托管连接](composio.md)。
+- **不是 Composio**。Composio 使用用户自己的 consumer MCP（`https://connect.composio.dev/mcp`，header `x-consumer-api-key`），不是 `/connections/:id/proxy` 这条代理链，也不使用本页的四种授权 broker；见[Composio 连接](composio.md)。
 
 在“用户上下文”的广义定义里，Data Connector 属于外部输入；在“采集并长期保存”的窄定义里，它不是采集器。它只在调用方请求时读，结果默认不落库。`/add` 是另一个显式入库接缝，本页单独说明。
 
@@ -58,7 +58,7 @@
 | MCP OAuth | MCP server store 自己的 OAuth 流程 | 用户在 provider 页面同意 |
 | 手工凭据 | 保存字段后任何持权调用方直接使用 | 连接时即授权，没有逐次确认 |
 
-MCP OAuth 不走连接器代理，令牌键是 `mcp-oauth:{server}`；它和 Data Connector 共享 SecretStore，但执行合同不同。
+MCP OAuth 不走连接器代理，令牌键是 `mcp-oauth:{server}`；它和 Data Connector 共享 SecretStore，但执行合同不同。Composio consumer MCP 是另一条通用 MCP 配置路径：授权在 Composio 网页完成，本地只保存 consumer key（`x-consumer-api-key`），不属于上面四种 broker 入口。
 
 “已连接”只说明本地读到了凭据或令牌，不是在线探测。服务端不可达时，界面仍可能显示已连接，直到 Test 失败。
 
@@ -113,7 +113,7 @@ curl "http://localhost:3030/connections/notion/proxy/v1/users/me"
 
 凭据不会进入模型上下文：向 Agent 与 Pipe 渲染的是代理 URL 和非密配置，`safe_connection_config` 默认拒绝未知字段。
 
-17 家 integration OAuth 的 `client_secret` 由官方侧持有，换取令牌仍走官方中转；直连需要逐 provider 注册公开 client 并修改 redirect URI，排期见 [034 plan](../../specs/034-oauth-direct-connection/plan.md)。MCP OAuth 和 Composio 是另外两条路径。
+17 家 integration OAuth 的 `client_secret` 由官方侧持有，换取令牌仍走官方中转；直连需要逐 provider 注册公开 client 并修改 redirect URI，排期见 [034 plan](../../specs/034-oauth-direct-connection/plan.md)。MCP OAuth 和 Composio consumer MCP 是另外两条路径；前者仍用 `mcp-oauth:{server}`，后者保存本地 consumer key，不走产品账户或旧 relay。
 
 ## 5. 两条后台流，别误读成“同步”
 
@@ -154,7 +154,7 @@ curl "http://localhost:3030/connections/notion/proxy/v1/users/me"
 - “已连接”来自 SecretStore／旧文件／MCP store 的读取结果，不是在线探测；服务端不可达时仍可能显示已连接，直到 Test 失败。
 - OAuth 回调有明确的过期、重复使用、provider 拒绝页面；连接卡有 Allow／Deny，超时回退到工具结果卡片。
 - 断开失败会显示错误并保留令牌以便重试，不会假装成功。
-- Composio 的五个托管应用也出现在 Connections，但它们由独立的状态接口和共享 MCP server 驱动；不要把它们的“已连接”当作本页代理的状态，详见[Composio 托管连接](composio.md)。
+- Composio 的五个托管应用也出现在 Connections，但现行路径是用户自己的 consumer MCP：卡片只显示 MCP 是否已配置，不读取逐应用状态，也不请求 `/api/composio/status`；不要把“configured”当作本页代理的“已连接”。详见[Composio 连接](composio.md)。
 
 ## 9. 存到哪、删得掉吗
 
@@ -222,7 +222,7 @@ cargo test -p screenpipe-core connection_triggers
 
 ## 13. 相关文档
 
-- [Composio 托管连接](composio.md)：Gmail、Zoom、Drive/Docs/Sheets 的第三方 OAuth 与共享 MCP server。
+- [Composio 连接](composio.md)：Gmail、Zoom、Drive/Docs/Sheets 的用户 consumer MCP、`ck_` 配置与通用 MCP 工具。
 - [用户上下文能力地图](user-context/README.md)：UC-08 的定位与相邻能力。
 - [外部服务读入深读附录](user-context/external-context.md)：`75133e3e` 基线的逐项证据与未闭合边界。
 - [浏览器现场读取](user-context/browser-context.md)：另一条请求型外部读取路径。

@@ -9,6 +9,7 @@ import { useSettings } from "@/lib/hooks/use-settings";
 import { localFetch } from "@/lib/api";
 import { SCREENPIPE_STARTER_SKILLS } from "@/lib/generated/screenpipe-skills";
 import { useGT } from "gt-react";
+import { isPipeAgentSelectable } from "@/lib/utils/pick-pipe-agent";
 
 
 const SLUG = "skill-learning";
@@ -29,8 +30,8 @@ export function StarterSkillsCard() {
 
   const ui = useGT();
   const { settings } = useSettings();
-  // ACP/cloud-agent executors do not load the restricted Pi extension.
-  const agents = (settings.aiAgents ?? []).filter(p => p.provider !== "acp" && !!p.model);
+  // ACP 与已退役 hosted Agent 都不能执行 Pipe，只保留有模型的用户 Agent。
+  const agents = (settings.aiAgents ?? []).filter(isPipeAgentSelectable);
   const [agent, setAgent] = useState("");
   const [state, setState] = useState<State>("checking");
   const [busy, setBusy] = useState(false);

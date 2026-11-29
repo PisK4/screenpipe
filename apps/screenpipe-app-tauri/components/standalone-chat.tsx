@@ -711,16 +711,14 @@ export function StandaloneChat({
     }
 
     toast({
-      title: ui("Sign in required"),
+      title: ui("AI connection needs attention"),
       description: buildInvalidatedAuthTokenMessage(),
       variant: "destructive",
     });
 
-    try {
-      await commands.openLoginWindow(null, null);
-    } catch (e) {
-      console.warn("failed to open login after Pi auth error:", e);
-    }
+    // 产品账户登录已退役：引导用户配置自有 Provider 或重连第三方连接，
+    // 不再打开产品登录窗口。
+    void openAiSettings().catch(() => {});
   }, [updateSettings, uiLanguage]);
 
   const lastUserMessageRef = useRef<string>("");

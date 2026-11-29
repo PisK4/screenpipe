@@ -9,7 +9,7 @@
 | 项 | 值 |
 |---|---|
 | 状态 | partial；任务定义、调度、权限、通知、手动运行、可视新建、双路径创建（直接创建 / 交给 AI 完善）、Optimize 与内置任务中文化已实现；中文内置任务尚未实际运行验证，AI 路径的真实引擎验收见 `acceptance.md` 的未执行项 |
-| 最近核对 | 2026-11-23 |
+| 最近核对 | 2026-11-29（账户清退修复；原有功能验收边界保留） |
 | 规格 | [specs/038-agent-automation-create](../specs/038-agent-automation-create/spec.md)（切片 ①②③ 已实现并合入 `Master-2`；验收证据见同目录 `acceptance.md`） |
 | 主要入口 | 左栏 → Agent 自动化；任务列表 `NEW` → 新建模态框；任务详情 → Optimize；Chat 消息 → 定时操作 |
 
@@ -40,7 +40,7 @@ Agent 自动化 = 触发时机 + 任务提示词 + 可选 Agent 引用 + 权限/
 |---|---|---|
 | 任务定义与运行 | 已实现。`pipe.md` 的 frontmatter + 正文由 core 解析，定时或手动运行 | 无重大缺口 |
 | 触发时机 | 已实现。结构化 `schedule_config`、旧 `schedule` 字符串、事件 `trigger` 都能驱动；`enabled` 只约束自动调度 | 新建表单提供触发时机选择；不选时写 `schedule: manual` |
-| Agent 引用 | 已实现。`ai_agent` 支持单个 ID 或数组 fallback；空值按 `defaultAgent` → `pipes` → 任意非 ACP 解析 | 新建表单提供单个非 ACP Agent 下拉，默认预选 `chatDefaultAgentId` 指向的 Agent；真实设置下的绑定验收仍有限 |
+| Agent 引用 | 已实现。`ai_agent` 支持单个 ID 或数组 fallback；空值仍按运行时默认规则解析，不等于新建候选规则 | 新建表单仅列非 ACP、非退役 hosted 且模型非空的 Agent；`chatDefaultAgentId` 指向有效候选才预选；真实设置绑定验收仍有限 |
 | 权限与通知 | 已实现。`permissions` 支持预设与 `Api()/App()/Window()/Content()` 规则；关闭通知通过 `Api(POST /notify)` deny 规则表达 | 新建表单的「完成后通知我」复选框只在勾选时追加正文指令；未勾选不写任何规则 |
 | 手动创建 | 已实现。`NEW` 始终可见（空列表也显示），打开模态框；两条路径：直接创建走 `POST /pipes/create`，交给 AI 完善先停用落盘再跳 Chat。`POST /pipes/install` 仍保留给路径/URL 安装 | 无重大缺口 |
 | 显示名 | 已实现。`PipeConfig.title` 为顶层显示名；列表渲染 `title ?? name`，搜索同时匹配两者 | 无重大缺口 |
@@ -71,7 +71,7 @@ Agent 自动化 = 触发时机 + 任务提示词 + 可选 Agent 引用 + 权限/
 | 显示名 | 是 | frontmatter `title` | 任意语言；用户看到的任务名 |
 | 描述 | 是 | `pipe.md` 正文 | 直接创建时原样写入；不替用户预设输出路径或格式 |
 | 触发时机 | 否 | 定时写 `schedule_config`；事件写 `trigger`；都没有写 `schedule: manual` | 复用 `PipeTriggerPicker` 的草稿模式；定时与事件可以并存 |
-| Agent | 否 | `ai_agent` | 单个非 ACP Agent；留空则省略字段，运行时按默认规则解析 |
+| Agent | 否 | `ai_agent` | 单个非 ACP、非退役 hosted 且模型非空的 Agent；留空省略字段，由运行时解析 |
 | 完成后通知 | 否 | 正文追加一行指令 | 默认关闭；勾选后才追加，未勾选不写任何权限规则 |
 
 模态框底部两个动作：`Create`（直接创建）、`Refine with AI`（交给 AI 完善）。
@@ -175,10 +175,12 @@ Chat 界面用 `displayLabel` 显示摘要；完整 `context` 不保证逐字可
 
 ### Agent 选择
 
-- 只列非 ACP Agent；ACP Agent 不进入这个单选。
-- 默认预选设置中的显式默认对话 Agent `chatDefaultAgentId` 指向的对象（当前用户把它指向 Bob），按稳定 ID 记录，不按显示名匹配，也不硬编码具体 ID；不假定它一定带 `defaultAgent` 标记。只有该 ID 缺失、为 `null`、不存在或属于 ACP 时才留空；配置状态不影响预选。
-- 继续使用现有 `AgentStatusDot`：它表达的是**配置状态**（未配置 / 待修复 / 可执行），不是启用开关。配置状态非「可执行」的 Agent 仍然可选；不新增置灰、创建拦截或额外弹窗，实际执行状态沿用现有运行记录。
-- 留空不写 `ai_agent`。运行时按 `defaultAgent` → `pipes` → 任意非 ACP 的顺序解析。
+- 新建表单、安装/首启和 starter skills 共用 `isPipeAgentSelectable`：排除 ACP、退役的 `screenpipe-cloud` / `pi`，并要求模型非空。连接模式的 Agent 不因兼容 `url` 为空而误排除。
+- 新建表单仅在 `chatDefaultAgentId` 指向上述候选时预选，按稳定 ID 而不是名字；否则留空。不硬编码某个用户或 Agent。
+- `AgentStatusDot` 仍表达配置状态，不是启用开关；其余 Provider 凭据/连接问题仍由实际执行报告，候选过滤不等于可运行保证。
+- 安装选型优先有效 `id=pipes`，再选有效 `defaultAgent`；首启保留原有 default/首个候选顺序。保留用户模型原值，不按旧套餐把 Opus、`*-pro` 等改为 `auto`。商店安装写 `agent: "pi"`（执行器）与 `ai_agent: [id]`（用户 Agent），不把 ID 写进执行器字段。无有效候选不创建 hosted 默认值。
+- 留空不写 `ai_agent`。运行时的旧默认解析与显式已有任务保持兼容；本轮不批量改用户任务或清理旧 Agent。新装 CLI 缺少 store 时不再自动生成 `screenpipe-cloud` Agent。
+- Composio 在连接选择器中使用实际 `mcp:<server-id>`；仅配置不证明 Gmail 等逐应用已授权。未连接应用不再提供裸 id，新旧权限边界见 [Composio](composio.md)。
 
 ### 通知语义
 
@@ -241,7 +243,7 @@ Chat 界面用 `displayLabel` 显示摘要；完整 `context` 不保证逐字可
 - **没有 per-Agent 工具权限**：工具与权限由执行面决定——Chat 用 Pi 默认工具面，任务用 `permissions` 规则，Workflow 用代码白名单。
 - **不改名 Workflows**：用户可见的「工作流」是独立工作区；Agent 自动化不占用这个词。
 - **不预设输出格式**：直接创建只写用户描述；不替用户决定 `artifacts` 路径、报告结构或通知内容（通知仅在勾选时追加一行）。
-- **不拦截非可执行 Agent**：配置状态非「可执行」的 Agent 仍可选；不新增置灰、创建拦截或额外弹窗，实际执行状态沿用现有运行记录。
+- **不增加统一运行前验证**：新候选只排除 ACP、退役 hosted 和空模型；不新增凭据探测或创建期弹窗，其余配置状态沿用实际运行记录。
 - **未勾选通知不等于拒绝通知**：不写 deny 规则，Agent 仍可能主动调用 `POST /notify`。
 - **AI 路径不自动启用**：草案以 `enabled: false` 落盘，用户确认后才启用。
 - **不做全 App 翻译校对**：本轮只覆盖任务相关界面。
@@ -271,7 +273,7 @@ Chat 界面用 `displayLabel` 显示摘要；完整 `context` 不保证逐字可
 - AI 路径的真实引擎验收受限：开发 Web 的 Chat 是 mock，已装应用的引擎版本（2.7.151）没有 `POST /pipes/create`（实测 405）；`raw_content` 写回、离开 Chat 后保持停用、确认后启用与 `load_local_overrides` 核对只完成到单元测试与 Mock 预填层，详见 `acceptance.md`。
 - `chatDefaultAgentId` 的真实绑定只验证到存在性检查与 Mock 预选；未在真实设置下完整走通创建。
 - 新建表单创建的 Browser Mock 任务不跨整页重载持久化（mock 内存态），不代表真实引擎行为。
-- 非可执行 Agent 仍可被选中；不新增创建期拦截，实际执行状态沿用现有运行记录。
+- 候选过滤不是完整配置校验；除退役 hosted/ACP/空模型外，凭据无效等问题仍可能到执行时才报告。既有任务引用和 CLI 显式旧默认不批量迁移。
 - 未勾选通知不会阻止 Agent 主动通知；这也是有意保留的边界。
 
 ## 验证方式

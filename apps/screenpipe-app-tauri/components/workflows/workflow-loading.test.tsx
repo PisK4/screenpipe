@@ -344,6 +344,17 @@ describe("starting a managed workflow update", () => {
     expect(screen.getByRole("button", { name: /Waiting to start. Show agent activity/ })).toBeVisible();
   });
 
+  it("shows the local runtime reason instead of an account prompt when processing is unavailable", async () => {
+    const p = platform();
+    const runtime = await p.ensureRuntime();
+    const reason = "Your work history is available, but its local credential is unavailable.";
+    p.ensureRuntime = vi.fn().mockResolvedValue({ ...runtime, processingAvailable: false, cloudAuthAvailable: false, reason });
+    await mount(p);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: /Build my workflow catalog/ })));
+    expect(screen.getByText(reason)).toBeVisible();
+    expect(screen.queryByText("Connect your account before building a work map.")).not.toBeInTheDocument();
+  });
+
   it("finishes the accepted run and then discovers later automatic updates", async () => {
     const p = platform();
     await mount(p);

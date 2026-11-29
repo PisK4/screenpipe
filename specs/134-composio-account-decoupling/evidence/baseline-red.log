@@ -1,0 +1,93 @@
+
+ RUN  v1.6.1 /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe-worktrees/fix-cloud-account-retirement-audit/apps/screenpipe-app-tauri
+
+ ❯ ../../specs/134-composio-account-decoupling/evidence/composio-no-account.red.test.tsx  (5 tests | 5 failed) 23ms
+   ❯ ../../specs/134-composio-account-decoupling/evidence/composio-no-account.red.test.tsx > local edition 新装 Composio 不应依赖已退役产品账户 > gmail 不应要求登录 Screenpipe 账户
+     → expected <p …(1)></p> to be null
+   ❯ ../../specs/134-composio-account-decoupling/evidence/composio-no-account.red.test.tsx > local edition 新装 Composio 不应依赖已退役产品账户 > zoom 不应要求登录 Screenpipe 账户
+     → expected <p …(1)></p> to be null
+   ❯ ../../specs/134-composio-account-decoupling/evidence/composio-no-account.red.test.tsx > local edition 新装 Composio 不应依赖已退役产品账户 > googledrive 不应要求登录 Screenpipe 账户
+     → expected <p …(1)></p> to be null
+   ❯ ../../specs/134-composio-account-decoupling/evidence/composio-no-account.red.test.tsx > local edition 新装 Composio 不应依赖已退役产品账户 > googledocs 不应要求登录 Screenpipe 账户
+     → expected <p …(1)></p> to be null
+   ❯ ../../specs/134-composio-account-decoupling/evidence/composio-no-account.red.test.tsx > local edition 新装 Composio 不应依赖已退役产品账户 > googlesheets 不应要求登录 Screenpipe 账户
+     → expected <p …(1)></p> to be null
+ ❯ ../../specs/134-composio-account-decoupling/evidence/pipe-account-retirement.red.test.ts  (2 tests | 2 failed) 2ms
+   ❯ ../../specs/134-composio-account-decoupling/evidence/pipe-account-retirement.red.test.ts > Pipe 安装不得继承退役套餐策略 > 保留用户自带 Provider 的明确模型选择
+     → expected { id: 'pipes', …(3) } to deeply equal { id: 'pipes', …(3) }
+   ❯ ../../specs/134-composio-account-decoupling/evidence/pipe-account-retirement.red.test.ts > Pipe 安装不得继承退役套餐策略 > 跳过迁移保留的 hosted agent，选择有效自带 Provider
+     → expected { id: 'pipes', …(3) } to deeply equal { id: 'own', provider: 'custom', …(2) }
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../../specs/134-composio-account-decoupling/evidence/composio-no-account.red.test.tsx > local edition 新装 Composio 不应依赖已退役产品账户 > gmail 不应要求登录 Screenpipe 账户
+ FAIL  ../../specs/134-composio-account-decoupling/evidence/composio-no-account.red.test.tsx > local edition 新装 Composio 不应依赖已退役产品账户 > zoom 不应要求登录 Screenpipe 账户
+ FAIL  ../../specs/134-composio-account-decoupling/evidence/composio-no-account.red.test.tsx > local edition 新装 Composio 不应依赖已退役产品账户 > googledrive 不应要求登录 Screenpipe 账户
+ FAIL  ../../specs/134-composio-account-decoupling/evidence/composio-no-account.red.test.tsx > local edition 新装 Composio 不应依赖已退役产品账户 > googledocs 不应要求登录 Screenpipe 账户
+ FAIL  ../../specs/134-composio-account-decoupling/evidence/composio-no-account.red.test.tsx > local edition 新装 Composio 不应依赖已退役产品账户 > googlesheets 不应要求登录 Screenpipe 账户
+AssertionError: expected <p …(1)></p> to be null
+ ❯ ../../specs/134-composio-account-decoupling/evidence/composio-no-account.red.test.tsx:22:72
+     20|       vi.stubGlobal("fetch", state.fetch);
+     21|       render(React.createElement(ComposioCard, { toolkit, initialConne…
+     22|       expect(screen.queryByText(/Log in to your screenpipe account/i))…
+       |                                                                        ^
+     23|     });
+     24|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/7]⎯
+
+ FAIL  ../../specs/134-composio-account-decoupling/evidence/pipe-account-retirement.red.test.ts > Pipe 安装不得继承退役套餐策略 > 保留用户自带 Provider 的明确模型选择
+AssertionError: expected { id: 'pipes', …(3) } to deeply equal { id: 'pipes', …(3) }
+
+- Expected
++ Received
+
+  Object {
+    "defaultAgent": true,
+    "id": "pipes",
+-   "model": "customer-pro",
++   "model": "auto",
+    "provider": "custom",
+  }
+
+ ❯ ../../specs/134-composio-account-decoupling/evidence/pipe-account-retirement.red.test.ts:9:36
+      7|   it("保留用户自带 Provider 的明确模型选择", () => {
+      8|     const agent = { id: "pipes", provider: "custom", model: "customer-…
+      9|     expect(pickPipeAgent([agent])).toEqual(agent);
+       |                                    ^
+     10|   });
+     11|   it("跳过迁移保留的 hosted agent，选择有效自带 Provider", () => {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/7]⎯
+
+ FAIL  ../../specs/134-composio-account-decoupling/evidence/pipe-account-retirement.red.test.ts > Pipe 安装不得继承退役套餐策略 > 跳过迁移保留的 hosted agent，选择有效自带 Provider
+AssertionError: expected { id: 'pipes', …(3) } to deeply equal { id: 'own', provider: 'custom', …(2) }
+
+- Expected
++ Received
+
+  Object {
+-   "defaultAgent": true,
+-   "id": "own",
+-   "model": "customer-model",
+-   "provider": "custom",
++   "defaultAgent": false,
++   "id": "pipes",
++   "model": "auto",
++   "provider": "screenpipe-cloud",
+  }
+
+ ❯ ../../specs/134-composio-account-decoupling/evidence/pipe-account-retirement.red.test.ts:14:45
+     12|     const retired = { id: "pipes", provider: "screenpipe-cloud", model…
+     13|     const agent = { id: "own", provider: "custom", model: "customer-mo…
+     14|     expect(pickPipeAgent([retired, agent])).toEqual(agent);
+       |                                             ^
+     15|   });
+     16| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/7]⎯
+
+ Test Files  2 failed (2)
+      Tests  7 failed (7)
+   Start at  03:35:58
+   Duration  463ms (transform 66ms, setup 54ms, collect 143ms, tests 25ms, environment 119ms, prepare 26ms)

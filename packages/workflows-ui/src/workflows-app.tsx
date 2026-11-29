@@ -472,7 +472,8 @@ export function WorkflowsApp({ onUsageEvent, modelControl, readyWorkflowIds, rev
       const nextRuntime = await platform.ensureRuntime();
       setRuntime(nextRuntime);
       if (!nextRuntime.processingAvailable) {
-        throw new Error(nextRuntime.cloudAuthAvailable ? "Work history is not ready yet. Check the setup above, then try again." : "Connect your account before building a work map.");
+        const reason = nextRuntime.reason?.trim();
+        throw new Error(reason && reason !== "ready" ? reason : "Work history is not ready yet. Check the local setup above, then try again.");
       }
       const requestedScope = activeScope ?? undefined;
       if (platform.managesAnalysis && platform.startAnalysisJob) {

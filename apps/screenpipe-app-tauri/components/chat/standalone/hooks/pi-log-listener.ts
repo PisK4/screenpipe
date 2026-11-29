@@ -41,7 +41,7 @@ export function registerPiLogListener({
       patchActiveMessage(
         setMessages,
         piMessageIdRef.current,
-        "This model requires an upgrade — try a different model in your AI agent.",
+        "The AI provider denied access to this model. Check the provider's model permissions in Settings.",
       );
     } else if (line.includes("429") || line.includes("rate") || line.includes("daily_limit")) {
       cancelStreamingMessageRender();

@@ -32,11 +32,12 @@ import {
 import { useSettings } from "@/lib/hooks/use-settings";
 import { buildDraftContext, describeTrigger } from "@/lib/pipes/authoring-prompt";
 import { navigateHomeWithChatPrefill } from "@/lib/chat-utils";
+import { isPipeAgentSelectable } from "@/lib/utils/pick-pipe-agent";
 import type { AIAgent as TaskAgent } from "@/lib/utils/tauri";
 
-/** 任务配置只认内置 Provider；ACP 适配器由 Chat 侧管理，这里不提供。 */
+/** 任务只使用可执行的非 ACP Agent；退役 hosted 与空模型一并不提供。 */
 function isTaskAgent(agent: TaskAgent): boolean {
-  return agent.provider !== "acp";
+  return isPipeAgentSelectable(agent);
 }
 
 interface PipeCreateDialogProps {

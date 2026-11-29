@@ -36,40 +36,60 @@ describe("starter skills and learning setup", () => {
   });
   for (const isEnabled of [true, false]) it(`saves a model change while learning is ${isEnabled ? "enabled" : "paused"} and preserves that state`, async () => {
     enabled = isEnabled; configuredAgent = ["local"];
-    mocks.agents.push({ id: "cloud", model: "test-cloud-model", provider: "screenpipe-cloud", defaultAgent: false });
+    mocks.agents.push({ id: "own", model: "test-own-model", provider: "custom", defaultAgent: false });
     const view = render(<StarterSkillsCard />);
     await screen.findByRole("button", { name: isEnabled ? "Pause learning" : "Turn on learning" });
     const select = screen.getByRole("combobox", { name: "Skill learning model" });
     await waitFor(() => expect(select).toBeEnabled());
-    fireEvent.change(select, { target: { value: "cloud" } });
-    await waitFor(() => expect(configuredAgent).toEqual(["cloud"]));
-    await waitFor(() => expect(select).toHaveValue("cloud"));
+    fireEvent.change(select, { target: { value: "own" } });
+    await waitFor(() => expect(configuredAgent).toEqual(["own"]));
+    await waitFor(() => expect(select).toHaveValue("own"));
     expect(enabled).toBe(isEnabled);
     expect(mocks.fetch.mock.calls.filter(([, init]) => init.method === "POST").map(([path]) => path)).toEqual(["/pipes/skill-learning/config"]);
-    expect(JSON.parse(mocks.fetch.mock.calls.find(([path]) => path.endsWith("/config"))![1].body)).toEqual( { agent: "pi", ai_agent: ["cloud"], cloud_agent: null });
+    expect(JSON.parse(mocks.fetch.mock.calls.find(([path]) => path.endsWith("/config"))![1].body)).toEqual( { agent: "pi", ai_agent: ["own"], cloud_agent: null });
     view.unmount(); render(<StarterSkillsCard />);
-    await waitFor(() => expect(screen.getByRole("combobox")).toHaveValue("cloud"));
+    await waitFor(() => expect(screen.getByRole("combobox")).toHaveValue("own"));
   });
   for (const failsWrite of [true, false]) it(`keeps the last confirmed selection when ${failsWrite ? "the save fails" : "read-back disagrees"}`, async () => {
     enabled = true;
-    mocks.agents.push({ id: "cloud", model: "test-cloud-model", provider: "screenpipe-cloud", defaultAgent: false });
+    mocks.agents.push({ id: "own", model: "test-own-model", provider: "custom", defaultAgent: false });
     mocks.fetch.mockImplementation(async (path: string) => path.endsWith("/config")
       ? failsWrite ? Response.json({ error: "failed" }, { status: 500 }) : Response.json({ success: true })
       : Response.json({ data: { config: { enabled: true, ai_agent: ["local"] } } }));
     render(<StarterSkillsCard />); await screen.findByRole("button", { name: "Pause learning" });
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "cloud" } });
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "own" } });
     await screen.findByRole("alert");
     expect(screen.getByRole("combobox")).toHaveValue("local");
     expect(screen.getByRole("combobox")).toBeEnabled();
     expect(mocks.fetch.mock.calls.some(([path]) => path.endsWith("/enable"))).toBe(false);
   });
   it("keeps selection local until a missing learning task is enabled", async () => {
-    mocks.agents.push({ id: "cloud", model: "test-cloud-model", provider: "screenpipe-cloud", defaultAgent: false });
+    mocks.agents.push({ id: "own", model: "test-own-model", provider: "custom", defaultAgent: false });
     mocks.fetch.mockImplementation(async () => Response.json({ error: "pipe not found" }, { status: 404 }));
     render(<StarterSkillsCard />); await screen.findByRole("button", { name: "Turn on learning" });
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "cloud" } });
-    await waitFor(() => expect(screen.getByRole("combobox")).toHaveValue("cloud"));
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "own" } });
+    await waitFor(() => expect(screen.getByRole("combobox")).toHaveValue("own"));
     expect(mocks.fetch.mock.calls.every(([, init]) => !init.method)).toBe(true);
+  });
+  it("skips retired hosted defaults and never offers them as a model", async () => {
+    mocks.agents = [
+      { id: "pipes", model: "auto", provider: "screenpipe-cloud", defaultAgent: true },
+      { id: "own", model: "customer-pro", provider: "custom", defaultAgent: false },
+    ];
+    render(<StarterSkillsCard />);
+    const select = await screen.findByRole("combobox", { name: "Skill learning model" });
+    expect(select).toHaveValue("own");
+    expect(select).not.toHaveTextContent("screenpipe-cloud");
+    fireEvent.click(await screen.findByRole("button", { name: "Turn on learning" }));
+    await screen.findByRole("button", { name: "Pause learning" });
+    const writes = mocks.fetch.mock.calls.filter(([, init]) => init.method === "POST");
+    expect(JSON.parse(writes[0][1].body)).toEqual({ agent: "pi", ai_agent: ["own"], cloud_agent: null });
+  });
+  it("disables learning when only retired hosted agents exist", async () => {
+    mocks.agents = [{ id: "cloud", model: "auto", provider: "screenpipe-cloud", defaultAgent: true }];
+    render(<StarterSkillsCard />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Turn on learning" })).toBeDisabled());
+    expect(screen.getByRole("combobox")).not.toHaveTextContent("screenpipe-cloud");
   });
   it("installs the disabled bundled task before configuring a missing task", async () => {
     let exists = false;

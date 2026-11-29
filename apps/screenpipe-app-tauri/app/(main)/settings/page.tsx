@@ -9,7 +9,6 @@ import {
   Brain,
   Video,
   Keyboard,
-  User,
   Settings as SettingsIcon,
   HardDrive,
   Shield,
@@ -34,7 +33,6 @@ import {
   rememberSettingsSection,
   type SettingsSection,
 } from "@/lib/settings-sections";
-import { AccountSection, searchIndex as accountSearchIndex } from "@/components/settings/account-section";
 import ShortcutSection, { searchIndex as shortcutsSearchIndex } from "@/components/settings/shortcut-section";
 import { AIAgents, searchIndex as agentsSearchIndex } from "@/components/settings/agents";
 import { AIConnectionsPanel, searchIndex as aiSearchIndex } from "@/components/settings/ai-connections-panel";
@@ -82,12 +80,10 @@ const ALL_SETTINGS_FIELDS: IndexedSettingsField[] = [
   ...permissionsSearchIndex.map((f) => ({ ...f, section: "permissions" })),
   ...storageSearchIndex.map((f) => ({ ...f, section: "storage" })),
   ...speakersSearchIndex.map((f) => ({ ...f, section: "speakers" })),
-  ...accountSearchIndex.map((f) => ({ ...f, section: "account" })),
 ];
 import { usePlatform } from "@/lib/hooks/use-platform";
 import { msg, useMessages } from "gt-react";
 import { localizeDefinitions } from "@/lib/i18n/definitions";
-import { LOCAL_EDITION } from "@/lib/local-edition";
 
 
 /**
@@ -107,7 +103,6 @@ function SettingsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const fromSection = searchParams.get("from");
-  const cloudAccountVisible = !LOCAL_EDITION;
   const { isTranslucent } = useSidebarContext();
   const { isMac, isLoading: isPlatformLoading } = usePlatform();
   // macOS TCC recovery only. Non-mac must not see the nav item, search hits,
@@ -117,9 +112,11 @@ function SettingsContent() {
   const isSettingsSectionHidden = useCallback(
     (sectionId: SettingsSection) => {
       if (sectionId === "permissions" && !showPermissions) return true;
-      return !cloudAccountVisible && sectionId === "account";
+      // 产品账户已退役：所有构建都不再提供账户分区，旧 ?section=account 也回落到可用页。
+      if (sectionId === "account") return true;
+      return false;
     },
-    [cloudAccountVisible, showPermissions],
+    [showPermissions],
   );
 
   // Static default, not the remembered section: callers pass an explicit
@@ -155,18 +152,14 @@ function SettingsContent() {
   // section views minus the forced landing that opens the panel. Two changes
   // carry almost all of the benefit:
   //
-  //   * Account was 15th of 16 while ranking 5th on demand, and it is the only
-  //     surface where a subscription starts. Its group now sits above App.
+  // 产品账户已在所有构建中退役，不再占用导航分组。
   //   * "AI Agents" / "AI Settings" read as synonyms and drove ~3.8k round
   //     trips a month between the two pages. The AI group is now three
   //     destinations: "Models & keys" (providers), "Agents" (roles) and
   //     "AI features" (app-wide preferences). Same for Storage/Usage,
   //     where "Usage" was widely read as disk usage rather than AI credits.
   //
-  // Group headers cost attention, so six groups collapse to four while keeping
-  // every section reachable. Section ids are deliberately unchanged: deep
-  // links and `settings-nav-*` E2E selectors all key
-  // off the id, not the label.
+  // 账户组移除后保留三组；本地 section id 不变，兼容深链和 E2E 选择器。
   const navGroups = [
     {
       label: gt("Capture & data"),
@@ -190,12 +183,6 @@ function SettingsContent() {
         { id: "ai-settings" as const, label: gt("AI features"), icon: <SlidersHorizontal className="h-4 w-4" /> },
         { id: "ai" as const, label: gt("Models & keys"), icon: <Brain className="h-4 w-4" /> },
         { id: "agents" as const, label: gt("Agents"), icon: <Bot className="h-4 w-4" /> },
-      ].filter((s) => !isSettingsSectionHidden(s.id)),
-    },
-    {
-      label: gt("Account"),
-      items: [
-        { id: "account" as const, label: gt("Account"), icon: <User className="h-4 w-4" /> },
       ].filter((s) => !isSettingsSectionHidden(s.id)),
     },
     {
@@ -309,7 +296,6 @@ function SettingsContent() {
       case "agents":        return <AIAgents />;
       case "ai-settings":   return <AISettings />;
       case "activities":    return <ActivitiesSettings />;
-      case "account":       return <AccountSection />;
       case "recording":     return <RecordingSettings section="screen" />;
       case "audio":         return <RecordingSettings section="audio" />;
       case "shortcuts":     return <ShortcutSection />;

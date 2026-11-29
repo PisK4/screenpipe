@@ -23,7 +23,7 @@ export function isInvalidatedAuthTokenError(
 }
 
 export function buildInvalidatedAuthTokenMessage() {
-  return "Your screenpipe session expired. Sign in again to continue using AI.";
+  return "Your AI connection could not be authenticated. Choose your own provider in Settings → Models & keys, or reconnect a third-party connection.";
 }
 
 export function isAcpAuthenticationCancelledError(message: unknown): boolean {

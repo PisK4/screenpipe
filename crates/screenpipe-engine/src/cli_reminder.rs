@@ -7,6 +7,8 @@
 //! the desktop app, which embeds the engine as a library.
 //!
 //! Opt out with `SCREENPIPE_NO_REMINDERS=1` (silences all tips).
+//! 官方产品账号已退役；这里不再提示登录、更高额度、云同步或官方商店安装。
+//! 商店来源的独立清退仍待后续切片，不由此处提示承担。
 
 use colored::Colorize;
 use std::env;
@@ -15,6 +17,7 @@ use std::time::Duration;
 const REMINDER_INTERVAL: Duration = Duration::from_secs(5 * 60);
 const DESKTOP_APP_URL: &str = "https://screenpipe.com";
 const SURVEY_URL: &str = "https://screenpipe.com/survey/cli";
+const TIP_COUNT: usize = 3;
 
 /// Spawn the background reminder loop. Safe to call once at CLI startup.
 pub fn spawn() {
@@ -36,71 +39,66 @@ pub fn spawn() {
 }
 
 async fn run_tip(idx: usize) {
-    match idx % 5 {
-        0 => print_desktop_app_tip(),
-        1 => print_mcp_tip(),
-        2 => print_install_bundle_tip(),
-        3 => print_login_tip(),
-        4 => print_survey_tip(),
+    eprintln!();
+    for line in tip_lines(idx) {
+        eprintln!("{line}");
+    }
+    eprintln!();
+}
+
+/// 返回第 `idx` 个提示的文本行。只保留桌面 App、MCP 接入和用户调研。
+fn tip_lines(idx: usize) -> Vec<String> {
+    match idx % TIP_COUNT {
+        0 => vec![
+            format!(
+                "  {} get the screenpipe desktop app for the full experience",
+                "tip:".cyan().bold(),
+            ),
+            format!("       {}", DESKTOP_APP_URL.green().underline()),
+        ],
+        1 => vec![
+            format!(
+                "  {} connect screenpipe to every AI tool detected on this computer:",
+                "tip:".cyan().bold(),
+            ),
+            format!("       {}", "npx screenpipe@latest setup".green().bold()),
+            "       adds MCP + supported skills to Claude, Codex, Cursor, OpenClaw, Hermes, and Windsurf/Devin".to_string(),
+        ],
+        2 => vec![
+            format!(
+                "  {} help shape the screenpipe CLI. what do you use it for? (60s)",
+                "survey:".cyan().bold(),
+            ),
+            format!("       {}", "npx screenpipe survey".green().bold()),
+            format!("       {}", SURVEY_URL.green().underline()),
+        ],
         _ => unreachable!(),
     }
 }
 
-fn print_desktop_app_tip() {
-    eprintln!();
-    eprintln!(
-        "  {} get the screenpipe desktop app for the full experience",
-        "tip:".cyan().bold(),
-    );
-    eprintln!("       {}", DESKTOP_APP_URL.green().underline());
-    eprintln!();
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-fn print_mcp_tip() {
-    eprintln!();
-    eprintln!(
-        "  {} connect screenpipe to every AI tool detected on this computer:",
-        "tip:".cyan().bold(),
-    );
-    eprintln!("       {}", "npx screenpipe@latest setup".green().bold());
-    eprintln!(
-        "       adds MCP + supported skills to Claude, Codex, Cursor, OpenClaw, Hermes, and Windsurf/Devin",
-    );
-    eprintln!();
-}
-
-fn print_install_bundle_tip() {
-    eprintln!();
-    eprintln!(
-        "  {} install a starter bundle of pipes:",
-        "tip:".cyan().bold(),
-    );
-    eprintln!(
-        "       {}",
-        "npx screenpipe install https://screenpipe.com/start.json"
-            .green()
-            .bold(),
-    );
-    eprintln!();
-}
-
-fn print_login_tip() {
-    eprintln!();
-    eprintln!(
-        "  {} sign in for higher AI quotas + cloud sync:",
-        "tip:".cyan().bold(),
-    );
-    eprintln!("       {}", "npx screenpipe login".green().bold());
-    eprintln!();
-}
-
-fn print_survey_tip() {
-    eprintln!();
-    eprintln!(
-        "  {} help shape the screenpipe CLI. what do you use it for? (60s)",
-        "survey:".cyan().bold(),
-    );
-    eprintln!("       {}", "npx screenpipe survey".green().bold());
-    eprintln!("       {}", SURVEY_URL.green().underline());
-    eprintln!();
+    #[test]
+    fn reminders_do_not_advertise_retired_accounts_or_store() {
+        let retired = [
+            "login",
+            "sign in",
+            "sign-in",
+            "higher ai quotas",
+            "cloud sync",
+            "start.json",
+            "install https://screenpipe.com",
+        ];
+        for idx in 0..TIP_COUNT * 2 {
+            let text = tip_lines(idx).join("\n").to_lowercase();
+            for phrase in retired {
+                assert!(
+                    !text.contains(phrase),
+                    "reminder {idx} still advertises '{phrase}': {text}"
+                );
+            }
+        }
+    }
 }

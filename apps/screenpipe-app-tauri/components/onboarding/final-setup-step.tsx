@@ -15,6 +15,7 @@ import { commands } from "@/lib/utils/tauri";
 import { useGT } from "gt-react";
 import { msg, useMessages } from "gt-react";
 import { localizeDefinitions } from "@/lib/i18n/definitions";
+import { isPipeAgentSelectable } from "@/lib/utils/pick-pipe-agent";
 
 
 const DEFAULTS = [
@@ -80,7 +81,7 @@ export default function FinalSetupStep({ userToken, handleNextSlide }: {
   const ui = useGT();
   const completionFailureMessage = ui("Screenpipe couldn't finish setup. Completed tasks are saved. Try again.");
   const { settings } = useSettings();
-  const agents = (settings.aiAgents ?? []).filter(p => p.provider !== "acp" && !!p.model);
+  const agents = (settings.aiAgents ?? []).filter(isPipeAgentSelectable);
   const agent = agents.find(p => p.defaultAgent) ?? agents[0];
   const [selected, setSelected] = useState<Record<string, boolean>>(() => Object.fromEntries(localizeDefinitions(DEFAULTS, uiMessages).map(task => [task.slug, true])));
   const [gmailConnected, setGmailConnected] = useState<boolean | null>(userToken ? null : false);
@@ -160,13 +161,14 @@ export default function FinalSetupStep({ userToken, handleNextSlide }: {
   return (
     <div className="mx-auto w-full max-w-sm" data-testid="onboarding-final-setup">
       <h2 className="font-mono text-xl font-semibold">Ready to remember</h2>
-      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">On by default. Change anytime.</p>
+      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{ui("Selected tasks are set up below. Change anytime.")}</p>
       <div className="mt-3 divide-y divide-border">
         {localizeDefinitions(DEFAULTS, uiMessages).map(task => <div key={task.slug} className="flex items-center justify-between gap-3 py-3">
           <label htmlFor={`setup-${task.slug}`} className="cursor-pointer"><span className="block text-xs font-medium">{task.label}</span>{task.description && <span className="mt-0.5 block text-[11px] leading-relaxed text-muted-foreground">{task.slug === "daily-email-summary" && !gmailConnected ? (gmailConnected === null ? ui("Checking Gmail…") : ui("Needs Gmail.")) : task.description}</span>}</label>
           <Switch id={`setup-${task.slug}`} checked={selected[task.slug]} disabled={busy || connectionBusy} onCheckedChange={enabled => setSelected(previous => ({ ...previous, [task.slug]: enabled }))} />
         </div>)}
       </div>
+      {selected["daily-email-summary"] && !gmailConnected && <p className="mt-2 text-xs text-muted-foreground">{ui("Daily recap is skipped here. Authorize Gmail in Composio, then add or enable it in Scheduled tasks. Existing tasks are unchanged.")}</p>}
       <SetupConnections userToken={userToken} disabled={busy} onGmailChange={setGmailConnected} onBusyChange={setConnectionBusy} />
       <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
         {agent ? (agent.provider === "native-ollama" ? ui("Uses your local model ({value1}).", { value1: agent.model }) : ui("Work context goes to {value1} ({value2}).", { value1: agent.provider, value2: agent.model })) : ui("No compatible AI model available.")}

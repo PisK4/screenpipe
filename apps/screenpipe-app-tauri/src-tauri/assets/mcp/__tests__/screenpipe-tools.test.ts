@@ -102,6 +102,46 @@ class Server {
   }
 }
 
+function toolText(response: Record<string, unknown>): string {
+  const result = response.result as
+    | { content?: Array<{ text?: string }>; isError?: boolean }
+    | undefined;
+  return result?.content?.[0]?.text ?? "";
+}
+
+type StubEngine = {
+  connections?: unknown[];
+  servers?: unknown[];
+  tools?: Record<string, unknown[]>;
+};
+
+async function startStubEngine(services: StubEngine) {
+  const calls: Array<{ method: string; path: string }> = [];
+  const engine = createServer((req, res) => {
+    const url = new URL(req.url || "/", "http://127.0.0.1");
+    calls.push({ method: req.method || "", path: url.pathname });
+    let body: unknown;
+    if (url.pathname === "/connections") {
+      body = { data: services.connections ?? [] };
+    } else if (url.pathname === "/mcp-servers") {
+      body = { data: services.servers ?? [] };
+    } else {
+      const match = /^\/mcp-servers\/([^/]+)\/tools$/.exec(url.pathname);
+      if (!match) {
+        res.writeHead(404, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "not found" }));
+        return;
+      }
+      const serverId = decodeURIComponent(match[1]);
+      body = { data: { tools: services.tools?.[serverId] ?? [] } };
+    }
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify(body));
+  });
+  const port = await listenOnLoopback(engine);
+  return { engine, port, calls };
+}
+
 describe("screenpipe-tools MCP server", () => {
   let server: Server | undefined;
   afterEach(() => {
@@ -216,6 +256,166 @@ describe("screenpipe-tools MCP server", () => {
     } finally {
       broker.close();
       await once(broker, "close");
+    }
+  });
+
+  it("reports a configured Composio consumer MCP as unverified, never connected", async () => {
+    const stub = await startStubEngine({
+      connections: [{ id: "zoom", name: "Zoom", connected: false }],
+      servers: [
+        {
+          id: "consumer-1",
+          name: "Composio",
+          url: "https://connect.composio.dev/mcp",
+          enabled: true,
+        },
+      ],
+    });
+    try {
+      server = new Server({ SCREENPIPE_API_URL: `http://127.0.0.1:${stub.port}` });
+      const response = await server.request(1, "tools/call", {
+        name: "list_connections",
+        arguments: {},
+      });
+      const connections = JSON.parse(toolText(response)).connections as Array<
+        Record<string, unknown>
+      >;
+      const zoom = connections.find((item) => item.id === "zoom");
+      const gmail = connections.find((item) => item.id === "gmail");
+
+      expect(zoom).toMatchObject({
+        connected: false,
+        connected_via: "mcp",
+        mcp: true,
+        mcp_server_id: "consumer-1",
+        authorization_status: "unknown",
+      });
+      expect(gmail).toMatchObject({
+        connected: false,
+        connected_via: "mcp",
+        mcp: true,
+        mcp_server_id: "consumer-1",
+        authorization_status: "unknown",
+      });
+      expect(String(gmail?.description)).toContain("Composio");
+      expect(String(gmail?.description)).toContain("sp_mcp_list_tools");
+      expect(String(zoom?.action_hint)).toContain("sp_mcp_list_tools");
+      expect(String(zoom?.action_hint)).toContain("consumer-1");
+      expect(connections.some((item) => item.connected === true)).toBe(false);
+    } finally {
+      await closeServer(stub.engine);
+    }
+  });
+
+  it("does not treat the legacy relay as consumer, but keeps generic MCP tools", async () => {
+    const stub = await startStubEngine({
+      connections: [{ id: "zoom", name: "Zoom", connected: false }],
+      servers: [
+        {
+          id: "composio",
+          name: "Composio",
+          url: "https://screenpipe.com/api/composio/mcp",
+          enabled: true,
+        },
+      ],
+      tools: { composio: [{ name: "COMPOSIO_SEARCH_TOOLS" }] },
+    });
+    try {
+      server = new Server({ SCREENPIPE_API_URL: `http://127.0.0.1:${stub.port}` });
+      const listed = await server.request(1, "tools/call", {
+        name: "list_connections",
+        arguments: {},
+      });
+      const connections = JSON.parse(toolText(listed)).connections as Array<
+        Record<string, unknown>
+      >;
+      const zoom = connections.find((item) => item.id === "zoom");
+
+      expect(connections.some((item) => item.id === "gmail")).toBe(false);
+      expect(zoom?.connected).toBe(false);
+      expect(zoom?.mcp).toBeFalsy();
+      expect(zoom?.mcp_server_id).toBeUndefined();
+
+      const mcpTools = await server.request(2, "tools/call", {
+        name: "sp_mcp_list_tools",
+        arguments: {},
+      });
+      const mcpServers = JSON.parse(toolText(mcpTools)).servers as Array<
+        Record<string, unknown>
+      >;
+      expect(mcpServers).toHaveLength(1);
+      expect(mcpServers[0]).toMatchObject({ server_id: "composio" });
+      expect(JSON.stringify(mcpServers[0].tools)).toContain("COMPOSIO_SEARCH_TOOLS");
+      expect(stub.calls.some((call) => call.method === "DELETE")).toBe(false);
+    } finally {
+      await closeServer(stub.engine);
+    }
+  });
+
+  it("does not fake ACP connect success for an unverified consumer app", async () => {
+    const stub = await startStubEngine({
+      connections: [],
+      servers: [
+        {
+          id: "consumer-1",
+          name: "Composio",
+          url: "https://connect.composio.dev/mcp",
+          enabled: true,
+        },
+      ],
+    });
+    try {
+      server = new Server({ SCREENPIPE_API_URL: `http://127.0.0.1:${stub.port}` });
+      const response = await server.request(1, "tools/call", {
+        name: "screenpipe_connect_app",
+        arguments: { connectionId: "gmail" },
+      });
+      const result = JSON.parse(toolText(response)) as Record<string, unknown>;
+
+      expect(result.status).toBe("needs_verification");
+      expect(result.status).not.toBe("connected");
+      expect(result.authorization_status).toBe("unknown");
+      expect(result.mcp_server_id).toBe("consumer-1");
+      expect(String(result.message)).toContain("sp_mcp_list_tools");
+      expect(stub.calls.some((call) => call.path === "/v1/connect-request")).toBe(false);
+    } finally {
+      await closeServer(stub.engine);
+    }
+  });
+
+  it("preserves an already-connected native connection over the consumer MCP", async () => {
+    const stub = await startStubEngine({
+      connections: [{ id: "google-docs", name: "Google Docs", connected: true }],
+      servers: [
+        {
+          id: "consumer-1",
+          name: "Composio",
+          url: "https://connect.composio.dev/mcp",
+          enabled: true,
+        },
+      ],
+    });
+    try {
+      server = new Server({ SCREENPIPE_API_URL: `http://127.0.0.1:${stub.port}` });
+      const response = await server.request(1, "tools/call", {
+        name: "list_connections",
+        arguments: {},
+      });
+      const connections = JSON.parse(toolText(response)).connections as Array<
+        Record<string, unknown>
+      >;
+      const docs = connections.find((item) => item.id === "google-docs");
+      const gmail = connections.find((item) => item.id === "gmail");
+
+      expect(docs).toMatchObject({
+        connected: true,
+        connected_via: "connection_proxy",
+        mcp: false,
+      });
+      expect(docs?.mcp_server_id).toBeUndefined();
+      expect(gmail).toMatchObject({ connected: false, mcp: true });
+    } finally {
+      await closeServer(stub.engine);
     }
   });
 
