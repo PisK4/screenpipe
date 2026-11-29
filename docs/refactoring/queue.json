@@ -12061,17 +12061,19 @@
       "current": {
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "68c4413735222d114ca629ddf167c6da848a06c7",
-        "drift": "unchanged"
+        "drift": "unchanged",
+        "reviewed_against": "a3b2fe3652d628e9699df79df8e9f4457485b971",
+        "reviewed_blob": "68c4413735222d114ca629ddf167c6da848a06c7"
       },
       "investigation": {
-        "status": "pending",
-        "responsibilities": "待当前源码与状态 owner 核对",
-        "interface_callers_tests": "待调查；blob 相同不替代职责复核",
-        "evidence": []
+        "status": "reviewed",
+        "responsibilities": "1761行模块聚合 live-view 模板合同、v1→v2迁移、绑定校验、target编译、with_store锁内持久化后sync_targets顺序及hydrate合并；scheduled_live_view_run_context_for_dir提供pipe调度上下文。",
+        "interface_callers_tests": "六类真实消费者：HTTP routes/live_views.rs、直调模块的CLI cli/view.rs、native brain_views.rs五命令、扩展live-views.ts、engine与native两个调度注入点；core pipes无调度helper caller。25项同步声明（核心17、HTTP helper 1、CLI 2、native 5），0 handler tokio、0 ignored，全部not-run。",
+        "evidence": ["docs/refactoring/evidence/c160-live-views-review.md"]
       },
       "decision": {
-        "status": "undecided",
-        "reason": "待完整 interface、Depth、Locality、deletion test 及代价证据"
+        "status": "keep",
+        "reason": "删除该Module会使模板版本合同、v1→v2迁移、绑定校验、target编译、锁内持久化与sync_targets顺序及hydrate合并散回HTTP、直调CLI、五个native命令、扩展和两个调度注入点；canvas block id校验依赖list_live_view_templates，未形成可独立承载该合同的Module。结论依据职责复现位置与Interface leverage，不依据行数、caller数量或未运行测试。"
       },
       "slice": {
         "spec": null,
@@ -12080,7 +12082,12 @@
         "dependencies": []
       },
       "implementation": "not-started",
-      "behavior_clues": [],
+      "behavior_clues": [
+        "C160-B1: templates、targets与canvas没有共同事务；native删除先处理模板/targets，再处理canvas，两个持久化步骤不具原子性。",
+        "C160-B2: hydrate失败不会回滚此前已经持久化的模板。",
+        "C160-B3: /live-views*不在API auth exemption；quit-history模式中该路径不匹配历史读白名单，源码路径会持读锁并返回409。",
+        "C160-B4: pipe权限中间件与route helper存在重叠拒绝；helper对只读端点也拒绝pipe token，但文案仅提编辑模板。"
+      ],
       "invariants": "保持现有公共 interface、旧导入、错误/恢复/资源/权限/隐私合同；逐项详细证据待调查",
       "acceptance": {
         "status": "not-run",
@@ -12092,9 +12099,11 @@
         "commit": null
       },
       "risks": [
-        "尚无本轮完整职责调查或必需验证"
+        "本轮为静态reviewed，25项测试、E2E、认证/quit-history/pipe权限链均未运行；acceptance仍not-run。",
+        "templates、targets、canvas跨存储写入与hydrate失败恢复行为本轮不改变；任何抽取都可能改变既有持久化顺序。",
+        "本候选不在register_artifact_handler调用面；与blocked的SDD134无直接耦合。"
       ],
-      "next": "按职责群完成当前源码、caller、测试及结构收益调查，不预设必须拆分"
+      "next": "继续单线调查独立pending候选；若出现第二种模板策略、第二个真实Adapter或可替换动作策略，再以具体变化界定有界slice；本项不修C160-B1至C160-B4。"
     },
     {
       "id": "C161",
