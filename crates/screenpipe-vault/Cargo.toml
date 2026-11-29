@@ -5,6 +5,7 @@ authors.workspace = true
 description = "Vault encryption for screenpipe data at rest"
 repository.workspace = true
 license.workspace = true
+license-file.workspace = true
 edition.workspace = true
 
 [dependencies]

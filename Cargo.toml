@@ -22,7 +22,9 @@ version = "0.4.58"
 authors = ["louis030195 <hi@louis030195.com>"]
 description = ""
 repository = "https://github.com/screenpipe/screenpipe"
+# SPDX 标识与随包全文并存：成员通过 workspace 继承，把根许可文本带入独立源码包。
 license = "MIT"
+license-file = "LICENSE.md"
 edition = "2021"
 
 [workspace.dependencies]

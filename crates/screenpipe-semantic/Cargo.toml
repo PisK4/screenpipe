@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = { workspace = true }
 description = "Deterministic app-semantic parser contracts for screenpipe"
 license.workspace = true
+license-file.workspace = true
 
 [dependencies]
 chrono = { workspace = true }
