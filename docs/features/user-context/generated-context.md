@@ -14,6 +14,8 @@
 | 平台与研究方式 | 仅 macOS 及其共享实现；只读源码、迁移和已有测试，不运行 App／构建／网络，不读取真实录制 |
 | 相邻能力 | [应用语义整理](semantic-context.md)、[活动归因与摘要](activity-context.md)、[屏幕工作上下文](screen-context.md) |
 | 证据 | [第三批证据](evidence/2026-11-26-batch-03/derived-context.md) |
+| 补充核对 | 2026-11-29；基线 `ee4c766b3b37615989be8ef42a0ecc715906716a`；补核 Live View 画布的便签、箭头、笔画、布局、原生保存与删除。其余章节沿用原基线，未作全篇运行验收 |
+| 补充证据 | [第五批 P08](evidence/2026-11-29-batch-05/personalization-conversations.md#p08) |
 
 ## 1. 先给结论
 
@@ -24,7 +26,7 @@
 | Artifact | Pipe 声明／自动发现、结构化输出提交、手动 register | `~/.screenpipe/outputs/` 文件 + `outputs` 行 + `output_search_fts` | Library／Brain 的 Artifacts 列表 | 「打开查看器」「聊天引用」；不进入 `/search` 全库 |
 | Feedback | 通知悬停、聊天回复、结构化输出卡片 | `feedback` 表；结构化输出还写 `targets.json` | 通知面板／聊天／Live View 卡片状态 | Pipe 启动提示要求 `GET /feedback`；`targets_for_pipe` 返回 feedback summary |
 | Workflow context | 工作流目录的生成、owner 编辑、用户纠正 | `catalog.json` + `catalog.backup.json` | Workflows UI 的详情／编辑器 | 工作流列表、workflow-maintain 读取 `userCorrection`；不进入通用搜索 |
-| Live View | Pipe 对 block target 的结构化提交 | `live-views/templates.json` + `structured-outputs/targets.json` | Brain Overview 的仪表盘 | 定时 Pipe 运行时拿到 target_ids + 权威 time_range；下一次按 feedback 调整 |
+| Live View | Pipe 对 block target 的结构化提交；用户的画布编辑 | `live-views/templates.json` + `structured-outputs/targets.json`；另有 `live-views/canvas/<view_id>.json` | Brain Overview 仪表盘与画布 | Pipe 消费 target／feedback；便签、箭头和笔画只走画布保存，不自动成为 memory |
 
 关键判断：
 
@@ -144,7 +146,7 @@ Pipe 的自动路径有两条：
 - 再消费：`read_catalog` 的结果用于工作流列表、详情和 workflow-maintain context。Agent 可通过默认 allowlist 的 `GET /workflows` 读取目录；没有证据表明 workflow 文本进入 `/search` 或 memory。
 - 删除：没有删除 API；`archived=true` 是归档字段，仍保留在 catalog。`correction=null` 可清除纠正，但历史版本里仍可能保留旧快照。[E26](evidence/2026-11-26-batch-03/derived-context.md#e26) [E30](evidence/2026-11-26-batch-03/derived-context.md#e30)
 
-## 5. Live View：模板、值、反馈与删除
+## 5. Live View：模板、值、画布、反馈与删除
 
 ### 5.1 结果来源与落盘
 
@@ -159,14 +161,28 @@ Pipe 的自动路径有两条：
 - block kind 受枚举约束（metric／list／bar-chart／line-chart／table／timeline／markdown），schema `additionalProperties=false`，不渲染任意 HTML。
 - 所有 Live View template handler 都拒绝带 Pipe 权限上下文的请求：Pipe 可以 fill assigned block，但不能编辑模板；已读代码没有进一步区分桌面 GUI 与持 API key 的非 Pipe 调用。[E27](evidence/2026-11-26-batch-03/derived-context.md#e27)
 
-### 5.3 反馈与再消费
+### 5.3 画布：便签、箭头与手写笔画
+
+Brain Overview 的 Canvas 模式保存的是用户创作内容，不是模板的一个显示开关。每个视图另有 `<data_dir>/live-views/canvas/<view_id>.json`，字段包括 schema、viewId、revision、mode、viewport、blocks、notes、arrows、strokes 和 updatedAt。blocks 存卡片位置与尺寸；notes 存文字和矩形；arrows 存端点和标签；strokes 存手写坐标点。[P08](evidence/2026-11-29-batch-05/personalization-conversations.md#p08)
+
+| 环节 | 已实现合同 |
+|---|---|
+| 读取与保存 | 前端调用 Tauri `load_brain_view_canvas`／`save_brain_view_canvas`；失败显示错误，保存后回填服务端 revision |
+| 身份与引用 | view id 通过字符集与长度校验，模板必须存在；block 引用须属于该模板，箭头端点须命中已有 block／note，不接受悬空或自连接 |
+| 预算 | 每视图最多 64 条便签、128 条箭头、64 条笔画；单便签最多 4,000 字符，箭头标签最多 200 字符；每条笔画 2–1,024 个点，数值范围与有限性另行校验 |
+| 并发保存 | 进程锁内核对 `expectedRevision`；新建不接受已有 revision，更新必须精确匹配；成功后 revision 递增并使用 `durable_write` 替换文件 |
+| 索引与再消费 | 该保存链只写独立 JSON，不登记 outputs、FTS 或 memories，也不进入通用 `/search`；不是给 Pipe 的 target 值 |
+
+画布与模板、targets、SAF 制品是四份不同对象。原生 `delete_brain_view` 先删模板及其 targets，再移除 canvas 文件，文件清理失败会返回错误；这不是跨文件事务：模板删除成功后，若 canvas 文件清理报错，函数返回错误且已删模板不回滚。HTTP `DELETE /live-views/:id` 的模板删除不能被描述成执行了这条原生 canvas 清理链。原始录制时间段删除和普通 artifact 删除也不负责清画布。[P08](evidence/2026-11-29-batch-05/personalization-conversations.md#p08)
+
+### 5.4 反馈与再消费
 
 - 卡片上的 up／down／correction 调 `POST /outputs/targets/:id/feedback`；handler 拒绝 Pipe 权限上下文，没有额外的 GUI 来源身份校验。
 - feedback 既写 `targets.json` 的 target 数组，也写 `feedback` 表；`targets_for_pipe` 在下一次运行返回 feedback summary。
 - `scheduled_live_view_run_context` 给定时运行的 Pipe 提供每个 dashboard 的 `target_ids` 和权威 `time_range`，要求先读 targets 再逐 block 提交。
 - 再消费不是 memory：是 Pipe 的运行时目标，不存在把 Live View 值写进通用记忆的路径。[E28](evidence/2026-11-26-batch-03/derived-context.md#e28)
 
-### 5.4 删除
+### 5.5 删除
 
 - `DELETE /live-views/:id` 删除模板，`with_store` 随后 `sync_targets`，把该视图的 targets 从 `targets.json` 移除。
 - 已登记的 SAF artifact 副本和 `feedback` 表记录不随模板删除；原 Pipe 输出文件也不删。
@@ -182,6 +198,7 @@ Pipe 的自动路径有两条：
 | Workflow correction | 详情页／AI 助手提交 | 不在默认 allowlist；可显式授权，仍受 handler 限制 | 无专用工具 | 写 `userCorrection`，不写 `feedback` |
 | Live View | `GET /live-views` 等 | 模板接口拒绝；只能 targets＋submit | 无专用工具 | 模板 handler 拒绝 Pipe 上下文 |
 | Live View 值 | 通过 `GET /live-views` 或 artifacts | 仅绑定该 pipe 的 target | 无专用工具 | 默认隐藏内部 SAF JSON |
+| Live View 画布 | Tauri load／save canvas 命令与 Brain Overview | 没有本次已定位的默认 Pipe／HTTP 画布入口 | 无专用工具 | 独立 JSON；便签／笔画不自动进 memory 或 FTS |
 | 结构化输出 target | `GET /outputs/targets?pipe=` | 只返回绑定到本 pipe 的 target | 无专用工具 | 允许 `POST .../submit` |
 | Semantic parsed（相邻） | `/search?content_type=parsed` | 默认 `GET /search` 允许 | `search-content` | 详见 semantic-context |
 | Activity summary（相邻） | `GET /activity-summary` | 默认允许 | `activity-summary` | 详见 activity-context |
@@ -197,7 +214,8 @@ Pipe 的自动路径有两条：
 | 重新评价 feedback | 同 target/version/actor/device 覆盖；created_at 保留 | 无删除 UI；target 删除后记录悬空 |
 | `POST /workflows/edits` archived | 仅归档，catalog 仍保留；版本最多 10 | 无真正删除；执行结果不在此 |
 | `POST /workflows/corrections` null | 清空 `userCorrection`，revision 递增 | 历史快照可能仍含旧纠正；无独立删除审计 |
-| `DELETE /live-views/:id` | 模板删除、targets 移除；artifact／feedback 保留 | 历史 SAF 文件与 Library 条目不会自动回收 |
+| `DELETE /live-views/:id` | 模板删除、targets 移除；artifact／feedback 保留 | 不执行原生 `delete_brain_view` 的 canvas 文件移除 |
+| Tauri `delete_brain_view` | 模板／targets 删除后移除 canvas 文件；清理失败返回错误 | 非跨文件事务；历史 SAF 文件、Library 条目和 feedback 不随之回收 |
 | privacy release 保护 | `/artifacts` 前缀 503 | 其他生成面（feedback、workflow、live view）是否受同一保护，未逐条核对 |
 | retention／delete-range | 没有统一处理这些独立文件与表 | 生成内容、feedback、workflow catalog、Live View 的保留策略未全审 |
 
@@ -217,6 +235,7 @@ Pipe 的自动路径有两条：
 | Feedback | `crates/screenpipe-engine/src/routes/ai_feedback.rs`、`routes/structured_outputs.rs`、`crates/screenpipe-db/src/db/feedback.rs` |
 | Workflow edits | `crates/screenpipe-engine/src/routes/workflow_edits.rs`、`routes/workflows.rs`、`routes/workflow_catalog.rs` |
 | Live View | `crates/screenpipe-engine/src/live_views.rs`、`routes/live_views.rs`、`structured_outputs.rs` |
+| Live View 画布 | `apps/screenpipe-app-tauri/src-tauri/src/brain_views.rs`、`components/settings/brain-overview.tsx` |
 | App UI | `apps/screenpipe-app-tauri/components/settings/brain-section.tsx`、`brain-overview.tsx`、`notification-feedback.tsx`、`lib/ai-feedback.ts`、`lib/hooks/use-unified-artifacts.ts` |
 | 权限 | `crates/screenpipe-core/src/pipes/permissions.rs`；`crates/screenpipe-engine/src/routes/privacy_release.rs` |
 
@@ -224,4 +243,4 @@ Pipe 的自动路径有两条：
 
 ## 9. 本篇边界
 
-本篇只追四类生成物的来源、落盘／索引、显示、用户编辑／反馈、再消费和删除；不审计 Agent 推理、Pipe 调度、Workflow 执行或 Live View 渲染器的性能与安全，也不声称任何一条路径已经接入通用记忆。
+本篇只追四组对象及其画布子对象的来源、落盘／索引、显示、用户编辑／反馈、再消费和删除；不审计 Agent 推理、Pipe 调度、Workflow 执行或 Live View 渲染器的性能与安全，也不声称任何一条路径已经接入通用记忆。画布补核定位了 round-trip／revision、悬空引用与原生删除清理测试，未阅读测试正文、未运行；证据见 [P10](evidence/2026-11-29-batch-05/personalization-conversations.md#p10)。

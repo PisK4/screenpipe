@@ -3,6 +3,8 @@
 > 状态：partial · 最近核对：2026-11-26 · 基线：`75133e3e37ff6157fbe3511f182074cbb4b600d3`
 > 本文记录现行形态：用户如何开始/结束会议、音频如何进入实时与后台转写、日历如何参与绑定、Agent 能读到什么，以及暂停和删除的边界。目标与现状分开写；未实现或未验证的内容放在文末。
 > 证据与逐行锚点：`docs/features/user-context/evidence/2026-11-26-batch-03/meetings-calendar.md`。正文只给稳定模块路径，行号只在证据文件维护。研究为静态只读：没有运行 App、引擎、构建、产品测试或网络。
+>
+> 2026-11-29 补核：声音训练、说话人身份数据、转写词表和按应用排除系统音频。补核基线为 `ee4c766b3b37615989be8ef42a0ecc715906716a`，证据见[音频与环境补核](evidence/2026-11-29-batch-05/audio-environment.md)。原会议剖面和第三批证据仍对应原基线；本次没有全篇重新验收。
 
 ## 结论速览
 
@@ -25,6 +27,7 @@
 - 会议中查看实时转写、编辑标题/参会人/笔记；结束后查看保存转写、重跑转写、导出 MP4、恢复或删除。
 - 查看 Coming up，并从日历事件直接开始会议；活动会议存在时按钮不可用。
 - 选择“始终采集/仅会议期间/关闭音频”与实时或批量转写；会议结束时自动写总结，也可手动运行总结 Pipe。
+- 在录音设置中提供自己的名字并启动声音训练，维护转写词表；使用 macOS CoreAudio 全局 Process Tap 时，还可按应用排除系统音频。
 
 **非目标与不承诺：**
 - 不承诺仅凭日历就能判断用户真在开会；日历不是启动源。
@@ -139,6 +142,30 @@ UI scan 以屏幕/AX 为主，音频或日历只用于续命；检测到会议�
 
 证据：[M07](evidence/2026-11-26-batch-03/meetings-calendar.md#m07)、[M16](evidence/2026-11-26-batch-03/meetings-calendar.md#m16)、[M25](evidence/2026-11-26-batch-03/meetings-calendar.md#m25)。
 
+### 用户声音训练与说话人身份
+
+声音训练是用户显式提供身份的入口，不是新建一个独立录音器。用户在录音设置填写名字，点击 Train 后看到 30 秒倒计时；完成时，前端把“当前时间前 2 分钟至当前时间”交给原生命令，以覆盖早于对话框开始的音频 chunk。实际样本来自已有输入音轨转写，因此仍受音频采集模式、权限与是否已有输入录音限制。
+
+原生命令拒绝空名字、禁用音频和并发训练。后台每 15 秒查询一次这段时间的音频搜索，最多 40 次；单次请求 `limit=50`，只提取 `device_type=Input` 的去重 chunk ID。首次找到 chunk 后，逐个调用 `/speakers/reassign`，带用户名字、`propagate_similar=true` 和 `scope=chunk`。它先校正选中 chunk 的归属，再按声音相似度规则传播，不是直接重命名整个原身份。
+
+原生命令返回 `training started` 只确认任务已启动；完成、超时和逐 chunk 失败记录在后台日志。UI 的 “Voice training started” 更不能单独证明接受成功：前端没有检查 `commands.trainVoice` 返回的 `status`，封装返回 `{status:"error"}` 时仍会显示该成功提示；只有抛出的异常才进入失败提示。[A01](evidence/2026-11-29-batch-05/audio-environment.md#a01)
+
+说话人上下文不只有名字：数据库还保存声音特征样本 `speaker_embeddings`、`speakers.centroid` 与 `embedding_count`，以及区分说话段落的 `diarization_segments` 和身份依据 `speaker_identity_evidence`。这些是用于匹配与修正的本地身份数据，不是用户身份真实无误的证明。重分配的相似传播会移动转写、会议段、特征样本、分段和身份依据的关联；不能把它理解为只改一行显示文字。[A02](evidence/2026-11-29-batch-05/audio-environment.md#a02)
+
+### 自定义转写词表
+
+录音设置的 Transcription Dictionary 支持添加、导入、删除词条，并提供替换词输入。后端录制配置将它保存为 `vocabularyWords`，每条后端结构为 `word` 与可选 `replace_with`；旧的字符串数组按只有 `word` 的词条兼容读取。
+
+词表有两种不同作用：运行时把非空 `word` 加入实时会议的 keyterms；`TranscriptionSession` 在成功取得文字后，再按后端词条的 replacement 执行字符串替换。后者是识别结果后处理，不是模型确认的原话，也不是对历史转写的批量修订。[A03](evidence/2026-11-29-batch-05/audio-environment.md#a03)
+
+**当前 UI 和后端的替换字段不一致。**前端保存的是 `replacement`，后端反序列化读取 `replace_with`，这条设置链没有字段转换。由 UI 新增的替换值不进入后端 replacement；普通 `word` 仍进入词表。后端使用 `replace_with` 的配置支持替换，但不能把该能力写成当前 UI 替换输入已完整接通。[A03](evidence/2026-11-29-batch-05/audio-environment.md#a03)
+
+### 按应用排除系统音频
+
+macOS 的应用音频排除以 bundle ID 为键，独立保存在 `~/.screenpipe/audio-exclusions.json`；`SCREENPIPE_AUDIO_EXCLUSIONS_PATH` 可覆盖路径。文件包含 `excluded_apps`，每项保存 `bundle_id` 和可选名称、图标。设置页在音频开启且 Process Tap 可用时展示此项；Apply 先写排除文件，再执行原有采集／服务重启流程。[A04](evidence/2026-11-29-batch-05/audio-environment.md#a04)
+
+CoreAudio **全局 Process Tap** 读取列表，将 bundle ID 解析为运行中进程的 AudioObjectID，并在建立 tap 时排除。运行循环每 500 毫秒检查列表及解析集合，重建受 60 秒冷却限制；因此文件更新不等于所有后端立即生效。引擎遇到文件缺失、不可读、JSON 错误或形状错误时使用空排除列表；设置页读取错误则会显示错误。这不是屏幕应用过滤，不改变已有转写，也不等于从会议自动检测候选中排除该应用。输入麦克风及其他音频后端不由这条全局 tap 排除合同覆盖。[A04](evidence/2026-11-29-batch-05/audio-environment.md#a04)
+
 ## 存储与 API 投影
 
 会议行 `MeetingRecord` 的 API 投影只有 `id`、`meeting_start`、`meeting_end`、`meeting_app`、`title`、`attendees`、`note`、`detection_source`、`created_at`。`calendar_event_id` 和 `end_reason` 在数据库/路由内部使用，不在这层对象里；列表查询也不选这两个字段。
@@ -228,6 +255,19 @@ Finalizer 扫描“运行完成但 note 没有总结”的情况；已有总结�
 
 证据：[M04](evidence/2026-11-26-batch-03/meetings-calendar.md#m04)、[M18](evidence/2026-11-26-batch-03/meetings-calendar.md#m18)、[M22](evidence/2026-11-26-batch-03/meetings-calendar.md#m22)。
 
+### 声音身份、词表与音频排除的清理边界
+
+这些对象与会议行分开管理：
+
+| 对象／操作 | 已确认范围 | 清理边界 |
+|---|---|---|
+| 删除会议 | 删除会议及会议转写 | 不调用声音身份删除，也不清转写词表和应用音频排除文件 |
+| `/speakers/delete` | 事务内删除该 speaker 的普通转写、声音特征样本与身份行，再清普通转写不再引用的候选 chunk | handler 在事务成功后尽力删符合条件的音频文件；失败仅记日志；这不是仅“忘记声音特征”的操作 |
+| 身份外键 | `speaker_identity_evidence` 随 speaker 删除级联；`diarization_segments.speaker_id` 删除后设为空 | 分段与身份依据还受音频 chunk 的级联约束；不能承诺一次删除覆盖全部文本副本和媒体 |
+| 删除词条／排除应用 | 改后续运行配置或全局 tap 排除集合 | 不重新识别、改写或删除既有转写；不会撤回已经进入笔记、总结和模型上下文的文字 |
+
+声音训练没有独立的“撤销本次训练”记录；它调用现有 chunk 重分配和相似传播。本文确认上述代码与外键，不把它升级为完整声纹遗忘保证。声音身份删除、共用音频文件及所有引用表的组合效果没有运行验收。[A02](evidence/2026-11-29-batch-05/audio-environment.md#a02)、[A05](evidence/2026-11-29-batch-05/audio-environment.md#a05)
+
 ## 代码归属与测试
 
 | 职责 | 模块 |
@@ -239,6 +279,9 @@ Finalizer 扫描“运行完成但 note 没有总结”的情况；已有总结�
 | 总结合并/恢复 | `crates/screenpipe-engine/src/meeting_summary/` |
 | 实时会议流 | `crates/screenpipe-audio/src/meeting_streaming/` |
 | 录音/转写调度 | `crates/screenpipe-audio/src/core/`、`crates/screenpipe-audio/src/audio_manager/` |
+| 声音训练与身份 | App 的 `components/settings/hooks/use-voice-training.ts`、`src-tauri/src/voice_training.rs`；engine 的 `routes/speakers.rs`；db 的 `db/speakers.rs` |
+| 转写词表 | `crates/screenpipe-config/src/recording.rs`、engine 的 `recording_config.rs`；audio 的 `transcription/engine.rs` |
+| 应用音频排除 | App 的 `src-tauri/src/audio_exclusions.rs`；audio 的 `core/process_tap/macos.rs` |
 | 会议 UI | `apps/screenpipe-app-tauri/components/meeting-notes/`、`app/(main)/home/page.tsx` |
 | 设置与默认值 | `apps/screenpipe-app-tauri/lib/hooks/use-settings.tsx`、`components/settings/recording-settings.tsx` |
 | 总结 Prompt | `crates/screenpipe-core/assets/pipes/meeting-summary/pipe.md` |
@@ -255,5 +298,7 @@ Finalizer 扫描“运行完成但 note 没有总结”的情况；已有总结�
 - MCP 主要会议工具已核对，但没有覆盖 HTTP 的全部参数；CLI 仅补核媒体导出，未完成所有会议 CRUD 映射。
 - 日历绑定在“多个候选、房间同名、URL 变体”上的最终行为只确认主窗口和“无法唯一确定则不绑定”的方向，完整组合未穷举。
 - 原生/Google/ICS 的完整错误码与 UI 文案矩阵未穷举；系统权限、TCC、真实音频设备和云端 Provider 行为未运行验证。
+- 声音训练成功率、误归属传播、声音身份删除与媒体清理没有运行验收；30 秒 UI 倒计时和 `training started` 都不是成功证明。
+- 词表 UI 的 `replacement` 与后端 `replace_with` 未对齐；本文登记现状，不修改产品代码。应用音频排除只确认 macOS 全局 Process Tap 路径，不外推其他后端。
 
 这些边界不影响当前主链的可解释性，但会影响“能否承诺完全不丢数据、覆盖所有会议应用”的说法。后续若要提升状态，需要逐项补运行证据。

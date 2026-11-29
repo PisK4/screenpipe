@@ -15,6 +15,8 @@
 | 相关规格 | 本轮没有新增实施规格；不是重构、清理或缺陷修复授权 |
 | 相邻能力 | [能力地图](README.md)、[星标与标签](annotations.md)、[显式记忆](memories.md)；Agent 运行时与 ACP 执行不在本文范围 |
 | 固定版本证据 | [第三批证据](evidence/2026-11-26-batch-03/conversations-explicit.md)（锚点 C01–C07） |
+| 补充核对 | 2026-11-29；基线 `ee4c766b3b37615989be8ef42a0ecc715906716a`；补核消息正文、图片／附件、工具结果自动保存、Pi 超大输入外置与 ACP companion 检索。其余章节沿用原基线，未作全篇运行验收 |
+| 补充证据 | [第五批 P05–P07](evidence/2026-11-29-batch-05/personalization-conversations.md#p05) |
 
 ## 1. 先看结论与证据边界
 
@@ -24,7 +26,7 @@
 2. **外部聊天导入**：只支持 Claude Code 与 Codex 的本地 JSONL，解析后写入同一聊天目录；有手动导入对话框，也有应用运行期间的增量监听与周期性对账。
 3. **原始日志检索**：engine 的 `POST /chats/search` 按请求读取本机日志，覆盖 Screenpipe、Codex、Claude、Cursor、Gemini 五源，返回有界预览，不写入聊天目录。
 
-因此，“聊天搜索”在不同入口指向不同实现：应用内的历史视图和搜索窗口读聊天 JSON 文件；Agent 的 `search-chats` 调 engine 原始日志检索。两者源覆盖、时间范围、分页字段和删除语义都不能互推。[C01](evidence/2026-11-26-batch-03/conversations-explicit.md#c01) [C03](evidence/2026-11-26-batch-03/conversations-explicit.md#c03)
+因此，“聊天搜索”在不同入口指向不同实现：应用内的历史视图和搜索窗口读聊天 JSON；独立 MCP 的 `search-chats` 调 engine 原始日志 HTTP 检索；ACP companion 的 `search_chats` 则请求会话控制 broker。三者的源覆盖、范围、字段和准入不能互推。[C01](evidence/2026-11-26-batch-03/conversations-explicit.md#c01) [C03](evidence/2026-11-26-batch-03/conversations-explicit.md#c03) [P07](evidence/2026-11-29-batch-05/personalization-conversations.md#p07)
 
 | 环节 | 本轮追到哪里 | 证据强度／不能据此证明什么 |
 |---|---|---|
@@ -97,6 +99,25 @@
 
 会话元数据包括标题来源（user／ai／fallback）、消息数、固定、隐藏、最近用户消息、最近内容、最近查看、kind（chat／pipe-run／pipe-watch）、pipe 上下文、侧栏分组、分支来源、最后 Agent id、首条消息固定绑定和导入来源。侧栏据此分桶与排序；`titleSource=user` 还用于保护重命名结果。这只是文件字段合同，不代表每个字段都在所有窗口一致投影。[C01](evidence/2026-11-26-batch-03/conversations-explicit.md#c01)
 
+### 4.4 消息正文、图片、附件与工具结果
+
+会话 JSON 不只是问答纯文本。内置聊天的 `saveConversation` 保留消息正文、图片数组、附件元数据和 `contentBlocks`；工具调用、结果与思考块都能随会话重载。具体合同如下：[P05](evidence/2026-11-29-batch-05/personalization-conversations.md#p05)
+
+| 内容 | 已核对的保存形态 |
+|---|---|
+| 文本 | 保存完整消息列表，不再只取最后 100 条；工具专用消息没有文本时不伪造占位正文 |
+| 工具调用与结果 | 作为 `contentBlocks` 保存；这条 hook 保存路径把 `isRunning` 归为 false，并对每个结果执行 `slice(0, 4000)`，即保留前 4,000 个 UTF-16 代码单元；不是所有 harness、后台保存器和完整上游响应的统一大小上限 |
+| 思考块 | 保存块，恢复时不再标为正在思考 |
+| 图片 | 保存 `images`；图像辅助代码支持内嵌 base64 data URL，不能把聊天 JSON 当作只有图片路径 |
+| 文档附件 | `attachments` 保存文件名、扩展名、字符数和截断标记；普通发送把提取文字折入正文，超大输入改存本地文本文件并在正文放引用；两者都不等于原始文档文件已归档 |
+| 待处理权限／登录动作卡 | 过滤掉，不把依赖活跃 waiter 的临时动作恢复成可继续批准的卡片 |
+
+Pi 发送准备路径还单独保存超大上下文：合并输入超过 160,000 个 UTF-16 代码单元时，将完整输入写入 Screenpipe base dir 下 `pi-chat/large-context/<session>/<timestamp-task>/full.txt`，另按每 24,000 个 UTF-16 代码单元生成 `chunks/*.txt`；消息正文改为本地文件引用、头尾预览和用户任务，附件增加 `large-context.txt` 元数据。它是聊天 JSON 之外的文本副本，不是原始文档格式的存档；已读的会话文件删除函数不清理这个目录。本次未审完其独立保留策略，不把删除聊天说成删除这些外置文件。[P05](evidence/2026-11-29-batch-05/personalization-conversations.md#p05)
+
+正常持久会话在回复结束时自动保存；流式输出期间另有 1.5 秒防抖保存，不需要用户再点“保存到聊天”。纯 live Pipe watch 消息跳过这两条自动保存；用户在执行会话中追加消息后按持久会话保存。临时 side chat 仍由第 3.3 节的保留命名空间在文件层拒绝落盘。[P06](evidence/2026-11-29-batch-05/personalization-conversations.md#p06)
+
+因此，**Data Connector、Composio 或浏览器模块不把结果写入录制库，不等于整个产品不保存结果**：结果一旦进入上述持久聊天的工具块，就随会话自动保存其投影；Agent 再写 memory／artifact 又会产生另一份对象。删除源服务连接、浏览器登录态或录制行，都不删除这些聊天副本。模型是否接收了某份内容、服务方保留了什么，以及其他保存器的截断规则，不由这条文件保存合同证明。
+
 ## 5. 应用内搜索、历史视图与失败状态
 
 - 历史视图有 chats／pipes／archived／all 标签页，输入查询时走聊天文件搜索；分页保留当前查询和 kind 过滤。
@@ -117,6 +138,8 @@
 | 源 JSONL | 导入和解绑都不修改源文件 | 源文件可能继续增长 |
 | 导入会话删除后再同步 | 磁盘文件已删，但源仍在 7 天窗口内；下次 watcher／对账会把它当作新会话重新导入 | 未运行验证；静态推断“删除可能被自动同步撤销” |
 | 删除会话与导出 | 无关联清理 | 导出或外部副本不会撤回 |
+| 图片／附件／工具结果 | 会话内保存的投影随对应 JSON 保存和删除，不是录制库媒体保留对象 | 不删除原始附件文件、外部服务内容、memory、artifact 或模型已读上下文 |
+| 超大上下文外置文本 | Pi 发送准备另写 `full.txt` 与分块，正文只保留文件引用和预览 | 已读会话删除函数不清理这些文件；独立保留策略未审完，不能承诺随聊天删除 |
 
 `deleteConversationFile` 自身吞掉异常并始终清理浏览器状态缓存；调用方也只记录 `chat-deleted`。因此“删除成功”的界面语义与文件是否真正移除没有独立确认。[C06](evidence/2026-11-26-batch-03/conversations-explicit.md#c06)
 
@@ -140,9 +163,17 @@
 - 当 privacy release 受保护读取开启时，该路径被明确列为“没有隐私释放适配”的 surface，返回 503，而不是借帧文本授权放行。
 - API key 与 Pipe token 是不同上下文；这里只记录已读的 handler 门，不能推断所有部署形态等价。
 
-### 7.3 MCP 适配
+### 7.3 独立 MCP 与 ACP companion 是不同适配
 
-MCP `search-chats` 校验参数后调用 `/chats/search`，并明确把“HTTP 失败或旧引擎”与“空历史”区分。工具描述声明只读、不发送、不恢复、不操纵聊天；这与当前 engine 只挂载 search、未挂载 send 一致。MCP 的其他聊天/通知能力不在本文审计。[C04](evidence/2026-11-26-batch-03/conversations-explicit.md#c04)
+独立 MCP `search-chats` 校验参数后调用 `/chats/search`，并明确把“HTTP 失败或旧引擎”与“空历史”区分。工具描述声明只读、不发送、不恢复、不操纵聊天；这与当前 engine HTTP 只挂载 search、未挂载 send 一致。这个 HTTP 结论不概括 ACP 会话控制 broker。[C04](evidence/2026-11-26-batch-03/conversations-explicit.md#c04)
+
+| 消费者 | 实际读取链 | 不得互推的边界 |
+|---|---|---|
+| 独立 MCP `search-chats` | `packages/screenpipe-mcp` → HTTP `POST /chats/search` | 使用第 7.1／7.2 节 HTTP 参数、投影与拒绝合同 |
+| ACP companion `search_chats` | `screenpipe-tools.mjs` → `chatControlRequest("search")` → 会话控制 broker | 工具 schema 列 screenpipe／codex／claude／cursor，limit 1–50；description 默认 20；不调用上述 HTTP handler |
+| 技能学习候选 | `POST /agent/learning/chats` → 共用日志发现 → 最近 24 小时过滤 | 只返回最多 5 个搜索候选中的合格预览；不是完整聊天导入或 broker 发送入口 |
+
+companion 的 broker 请求使用该会话环境中的地址和专用 token，缺失时报告 unavailable，传输等待预算 20 秒。它还注册独立的 `send_to_chat`，要求明确目标、消息与 `confirmed=true`；这不改变 search 工具的只读性质，也不能把它说成 HTTP 的公开 send 路由。HTTP 的 history／Pipe／release 拒绝名单不能直接当作 broker 已有的同等保护；本次未完成 broker 全套准入审计。[P07](evidence/2026-11-29-batch-05/personalization-conversations.md#p07) [P09](evidence/2026-11-29-batch-05/personalization-conversations.md#p09)
 
 ## 8. 代码归属与已有验证
 
@@ -152,15 +183,16 @@ MCP `search-chats` 校验参数后调用 `/chats/search`，并明确把“HTTP �
 | 外部导入 | App 的 `lib/chat/external-chat-import.ts`、`lib/chat/external-chat-sync.ts`、`lib/chat/external-chat-parser.ts` |
 | 侧栏与历史 | App 的 `components/chat-sidebar.tsx`、`components/chat/chat-history-view.tsx`、`components/chat/import-chats-dialog.tsx`、`components/hooks/use-chat-conversations.ts`、`components/rewind/search-modal.tsx` |
 | 临时会话与 ACP | App 的 `lib/chat/ephemeral-side-conversation.ts`、`lib/stores/acp-session-config` |
-| 原始日志检索 | core 的 `agents/chat_control.rs`；engine 的 `agent_chats.rs`、`server.rs`；MCP 的 `chat-search.ts` |
+| 原始日志检索 | core 的 `agents/chat_control.rs`、`assets/acp/screenpipe-tools.mjs`；engine 的 `agent_chats.rs`、`agent_skills.rs`；独立 MCP 的 `chat-search.ts` |
+| 消息内容与重载 | App 的 `lib/chat/types.ts`、`image-content.ts`、`cross-window-transcript-sync.ts`；`components/hooks/use-chat-conversations.ts` |
 | 读取边界 | engine 的 `routes/privacy_release.rs`、`pipe_permissions_middleware.rs`、`history_access.rs` |
 
-已有测试覆盖聊天文件搜索、并发保存、保存竞态、外部解析／导入／同步、导入后 Agent 绑定、侧栏分组与导航、导入对话框、MCP 聊天检索参数和 engine 搜索权限。**本轮只读，全部未运行**；既有通过记录不转作本轮证据。精确位置见 [C07](evidence/2026-11-26-batch-03/conversations-explicit.md#c07)，本轮只执行[文档检查](evidence/2026-11-26-batch-03/conversations-explicit.md#checks)。
+已有测试覆盖聊天文件搜索、并发保存、保存竞态、外部解析／导入／同步、导入后 Agent 绑定、侧栏分组与导航、导入对话框、MCP 聊天检索参数和 engine 搜索权限。**本轮只读，全部未运行**；既有通过记录不转作本轮证据。精确位置见 [C07](evidence/2026-11-26-batch-03/conversations-explicit.md#c07)。原批次[文档检查](evidence/2026-11-26-batch-03/conversations-explicit.md#checks)与本次[第五批检查](evidence/2026-11-29-batch-05/checks.md)分别保留，不把历史通过记录移作本次结果。
 
 ## 9. 已知限制与待确认
 
 1. **删除与再导入冲突**：静态阅读未发现已删除导入会话的持久 tombstone；源文件仍在窗口内时，同步可能重建。需运行验证并明确产品语义。
-2. **“聊天搜索”多实现**：应用内文件搜索与 Agent 原始日志检索的源、范围、失败语义不同；不能用一个入口的结果解释另一个。
+2. **“聊天搜索”多实现**：应用内文件搜索、独立 MCP／HTTP 原始日志检索与 ACP broker 的源、范围、失败语义不同；不能用一个入口的结果解释另一个。
 3. **导入源覆盖**：只支持 Claude Code／Codex。Cursor、Gemini 仅出现在原始日志检索，不能称为可导入会话。
 4. **删除确认链**：文件删除失败被吞掉，界面无独立核验；删除与导出副本、外部日志、ACP 会话存储的关系未闭合。
 5. **临时 side chat 生命周期**：已确认不落盘和 ACP 过滤，但整段创建、切换、关闭、后台任务的完整行为未审。

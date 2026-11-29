@@ -20,11 +20,11 @@
 
 | 功能 | 文档 | 状态 | 何时读 |
 |---|---|---|---|
-| 智能体（Agent） | [agent.md](./agent.md) | partial | 涉及 system prompt、模型、命名、会话绑定、后台任务引用、用户 Provider 初始化 |
+| 智能体（Agent） | [agent.md](./agent.md) | partial | 涉及角色 prompt／模型／会话、画像注入、过程技能、默认关闭的学习任务、用户 Provider 与结果留存 |
 | Agent 自动化（Pipe） | [pipes.md](./pipes.md) | partial | 涉及定时/事件任务、触发时机、通知、新建任务、内置任务翻译 |
-| 用户上下文 | [user-context/README.md](./user-context/README.md) | partial | 涉及 macOS 上下文采集、接入、整理、存储、展示、配置管理与 Agent 读取；从能力剖面、共享控制及静态证据范围读起 |
-| Data Connector（外部服务连接） | [data-connector.md](./data-connector.md) | partial | 涉及连接授权、凭据、通用代理、连接触发、外部记忆同步与 `/add`；需要区分“按需读入”和“持续同步”时读 |
-| Composio 托管连接 | [composio.md](./composio.md) | partial | 涉及 Gmail／Zoom／Drive／Docs／Sheets 托管 OAuth、官方 relay、共享 MCP server、多账号与 Agent `sp_mcp_*` 工具 |
+| 用户上下文 | [user-context/README.md](./user-context/README.md) | partial | 涉及 macOS 采集、个性化、独立文件、实际 Agent 读取、配置授权与清理；从跨能力场景、能力剖面及固定证据读起 |
+| Data Connector（外部服务连接） | [data-connector.md](./data-connector.md) | partial | 涉及第三方授权、凭据代理、连接触发、出站文件与 `/add`；区分模块不入库、聊天自动保存和持续同步 |
+| Composio 托管连接 | [composio.md](./composio.md) | partial | 涉及保留的第三方集成、云账户移除后的旧 token 阻断、官方 relay／共享 MCP、多账号与工具结果副本 |
 
 ## 待补文档
 
