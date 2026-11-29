@@ -80,7 +80,7 @@ T 编号是 grilling 时为了逐件确认起的临时名，审计报告用 F/S 
 
 ### 0.3 账户清退复核（2026-11-29，134 / 135 已合并，运行验收仍有未关闭项）
 
-[完整审计](cloud-account-retirement-2026-11-29.md) 保留 `ee4c766b3` 基线问题与逐项修复记录；[134 验收](../../specs/134-composio-account-decoupling/acceptance.md) 区分本地合同通过、真实运行 blocked。
+[完整审计](cloud-account-retirement-2026-11-29.md) 保留 `ee4c766b3` 基线问题与逐项修复记录；[134 验收](../../specs/134-composio-account-decoupling/acceptance.md) 区分本地合同通过、真实运行 blocked。2026-11-30 分项状态见[产品账户清退状态台账](account-retirement-status-ledger-2026-11-30.md)；该台账以 `Master-2@d40a77e1f` 为基线，136 仅记录在独立分支上的代码，不代表已合入。
 
 - **C02 Composio**：客户端已改用户 consumer MCP，保留第三方授权与旧 relay/secret；准确 endpoint/header、先探测后保存，未知不谎报逐应用 connected。新 Pipe 用实际 `mcp:<id>`；旧任务不批改。真实 OAuth、重启、只读调用、撤权仍 blocked。034 表的“暂留 relay”保留为历史，不是新实现说明。
 - **保留功能遗漏**：工作流助手已去产品 token 硬门，保留 recorder/本地 key 校验；Pipe 安装/首启/新建/starter skills 去旧套餐模型改写并排除退役 hosted/空模型。用户已有任务不批量改。
@@ -94,6 +94,8 @@ T 编号是 grilling 时为了逐件确认起的临时名，审计报告用 F/S 
 - **CLI 产品账号出口未随 007 清尽**：`crates/screenpipe-engine/src/cli/login.rs` 仍通过 `cli/pipe.rs::api_base_url()` 登录并保存 token，默认 `https://screenpipe.com`（可用 `SCREENPIPE_API_BASE_URL` 覆盖），`cli/mod.rs` 仍暴露 `Login`/`Logout`/`Whoami`；`cli_reminder.rs` 仍提示 “sign in for higher AI quotas + cloud sync”，`bin/screenpipe-engine.rs` 在裸 CLI 启动时仍打印 `https://screenpi.pe/onboarding`。这些不在 026–037 的删除范围，但与 007 FR-012/SC-002 的“无产品登录”及 §3.6 准则②不一致。方向：单独立规格，删除或改为本地/自托管说明；未裁决前不得按“已退役”处理。
 - **CLI 默认安装源仍是官方**：`cli/mod.rs` 的 `Install` 默认值是 `https://screenpipe.com/start.json`，`cli/install.rs` 信任 `screenpi.pe`。与 U06 的“自有源”一并排期，保留显式 URL 导入、主机白名单与完整性校验。
 - **Tinfoil 前端残留**：`components/chat/standalone/private-model-verification.tsx` 仅在 legacy `screenpipe-cloud` Agent 上渲染，只订阅本地事件、不发请求；属清理项，不构成外发路径，不阻塞退役验收。
+
+> **2026-11-30 注记**：本节第一条是 2026-11-24 历史快照；其中 `login`/`whoami` 与登录/额度提醒已由 134 的 `b90bf4bc2` 后续退役，`logout` 仍保留为用户主动清理本机旧凭据的命令。当前待办是裸 CLI onboarding 链接、官方默认安装源及 `set-default` 对已有 retired Agent 的显式兼容。参见[产品账户清退状态台账](account-retirement-status-ledger-2026-11-30.md)。
 
 > **2026-11-22 更新**：本段点名的“需裁决”项（C02、C07 邀请/分享、S09、A11 服务端包）已在 §0 定案表裁决。审计报告 §8 的 O 组也已在 grilling Q7 中逐件裁决：team-memory 删（T5）、piggyback 删（T4）、`enterprise_managed` 钳制与 `ENTERPRISE_ID_HASH` 删（T3）、memories `sync_uuid` **不动**（T6）、mdns browse 删（T4）、mintlify 目录删（T7）。本节保留为审计基线记录。
 
