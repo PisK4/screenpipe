@@ -52,7 +52,7 @@ git show cd836c8b0946110c33bde6b16510d2bbd3d4af17:docs/fork-audit/TELEMETRY-EGRE
 - 账号内容、凭据、记忆与 Pipe 跨设备同步；云搜索与 Cloud MCP；旧云归档上传；SSH/SFTP 远端同步。
 - 官方云转写与远程音频、云端 AI 建议/搜索/代理、托管 TTS、Tinfoil 远程脱敏、团队分享、Pipe/SOP 云分享、官方自动更新检查，以及服务端 5 包（026–037）。
 
-这些是已实施的删除方向（007）；仍需按该规格的未关闭验收项复核。2026-11-29 [账户清退复核](cloud-account-retirement-2026-11-29.md) 确认 Composio、工作流助手、Pipe 及桌面/CLI 仍有遗漏；[134 与关联修复](../../specs/134-composio-account-decoupling/related-fixes.md) 已通过 `e3f8e9876` 合并到 Master-2，未发布；[135](../../specs/135-update-account-decoupling/spec.md) 另在隔离分支修复手动更新的产品 Bearer/登录恢复残余，尚未合并。官方更新源独立化、商店等剩余项仍不能称清退完成。记忆与 Pipe 的跨设备云同步已移除；本地记忆文件导出/召回及其外部目录同步另见 REMAINING-WORK 的 S09。
+这些是已实施的删除方向（007）；仍需按该规格的未关闭验收项复核。2026-11-29 [账户清退复核](cloud-account-retirement-2026-11-29.md) 确认 Composio、工作流助手、Pipe 及桌面/CLI 仍有遗漏；[134 与关联修复](../../specs/134-composio-account-decoupling/related-fixes.md) 已通过 `e3f8e9876` 合并到 Master-2，未发布；[135](../../specs/135-update-account-decoupling/spec.md) 修复手动更新的产品 Bearer/登录恢复残余，已通过 `9cbecd8f8` 合并到 Master-2，未发布。官方更新源独立化、商店等剩余项仍不能称清退完成。记忆与 Pipe 的跨设备云同步已移除；本地记忆文件导出/召回及其外部目录同步另见 REMAINING-WORK 的 S09。
 
 ### 3.2 保留
 
