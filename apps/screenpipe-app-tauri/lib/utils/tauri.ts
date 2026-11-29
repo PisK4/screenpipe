@@ -3100,11 +3100,7 @@ export type PendingUpdateSnapshot = { version: string; body: string;
 /**
  * True once the bundle is downloaded and the app is ready to restart.
  */
-downloaded: boolean;
-/**
- * True when download failed with 401/403 — user must sign in.
- */
-auth_required: boolean }
+downloaded: boolean }
 export type PersistedActivityHistory = { entries: ActivityHistoryEntry[]; coverage: ActivityHistoryCoverage[] }
 export type PiBackend = "acp"
 export type PiCheckResult = { available: boolean; path: string | null }

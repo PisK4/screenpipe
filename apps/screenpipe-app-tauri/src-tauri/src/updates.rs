@@ -50,17 +50,6 @@ fn configured_updater(app: &tauri::AppHandle) -> Result<tauri_plugin_updater::Up
         let channel = consumer_update_channel(settings.as_ref());
         builder = builder.endpoints(vec![consumer_update_endpoint(channel).parse()?])?;
     }
-    if let Some(settings) = settings {
-        if let Some(token) = settings
-            .user
-            .token
-            .clone()
-            .filter(|t| !t.is_empty())
-            .or_else(crate::auth_token::cached_cloud_token)
-        {
-            builder = builder.header("Authorization", format!("Bearer {token}"))?;
-        }
-    }
     Ok(builder.build()?)
 }
 
@@ -164,27 +153,12 @@ pub async fn install_specific_version(app: &tauri::AppHandle, version: &str) -> 
     info!("rollback: installing v{} from {}", version, rollback_url);
 
     // Build updater pointed at our rollback endpoint
-    let mut builder = app
+    let builder = app
         .updater_builder()
         .endpoints(vec![rollback_url
             .parse()
             .map_err(|e| format!("invalid url: {}", e))?])
         .map_err(|e| format!("failed to build updater: {}", e))?;
-
-    // Add auth header so R2 download works for paid users
-    if let Ok(Some(settings)) = SettingsStore::get(app) {
-        if let Some(token) = settings
-            .user
-            .token
-            .clone()
-            .filter(|t| !t.is_empty())
-            .or_else(crate::auth_token::cached_cloud_token)
-        {
-            builder = builder
-                .header("Authorization", format!("Bearer {}", token))
-                .map_err(|e| format!("failed to set auth header: {}", e))?;
-        }
-    }
 
     let update = builder
         .build()
@@ -253,8 +227,6 @@ pub struct PendingUpdateSnapshot {
     pub body: String,
     /// True once the bundle is downloaded and the app is ready to restart.
     pub downloaded: bool,
-    /// True when download failed with 401/403 — user must sign in.
-    pub auth_required: bool,
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1022,9 +994,7 @@ pub struct UpdatesManager {
     pending_update: Arc<Mutex<Option<PendingUpdateSnapshot>>>,
     /// Prevents concurrent check_for_updates calls (boot check + periodic race)
     is_checking: AtomicBool,
-    /// (version, when-it-failed, cooldown) for the last update whose download/install
-    /// failed for a non-auth reason. Gates the periodic loop from re-downloading
-    /// the same broken version every 5 min — see `UPDATE_FAILURE_COOLDOWN`.
+    /// 最近下载/安装失败的版本、时间与冷却；拒绝响应也走此路径，不恢复产品登录。
     last_failed_update: Arc<Mutex<Option<(String, std::time::Instant, Duration)>>>,
 }
 
@@ -1233,7 +1203,7 @@ impl UpdatesManager {
                 warn!("updater check() error: {}", e);
             }
         }
-        if let Ok(Some(update)) = check_result {
+        if let Some(update) = check_result? {
             // Promote/skip decision for the periodic re-poll (#5784). Without this
             // the app pinned to the first version it saw and never promoted when a
             // newer one shipped (offered v165 forever once v166 was out).
@@ -1298,7 +1268,6 @@ impl UpdatesManager {
                 version: update.version.clone(),
                 body: update.body.clone().unwrap_or_default(),
                 downloaded: false,
-                auth_required: false,
             });
 
             let auto_update = load_auto_update_enabled(&self.app);
@@ -1511,8 +1480,7 @@ impl UpdatesManager {
                         Ok(_) => break result,
                         Err(e) => {
                             let err_str = e.to_string();
-                            // Auth errors won't recover from a retry — bail out and let
-                            // the error arm below emit the sign-in banner.
+                            // 下载被拒不自动重试；统一清理失败状态，由用户决定是否重试。
                             let is_auth = err_str.contains("401")
                                 || err_str.contains("403")
                                 || err_str.contains("Unauthorized")
@@ -1563,38 +1531,6 @@ impl UpdatesManager {
                 }
                 Err(e) => {
                     let err_str = e.to_string();
-                    if err_str.contains("401")
-                        || err_str.contains("403")
-                        || err_str.contains("Unauthorized")
-                        || err_str.contains("Forbidden")
-                    {
-                        warn!("update download requires authentication: {}", err_str);
-                        if let Some(snap) = self.pending_update.lock().await.as_mut() {
-                            snap.auth_required = true;
-                        }
-                        let _ = self.app.emit(
-                            "update-auth-required",
-                            serde_json::json!({
-                                "version": update.version,
-                                "message": "sign in to get the latest update",
-                            }),
-                        );
-                        let app_notif = self.app.clone();
-                        let version_str = update.version.clone();
-                        std::thread::spawn(move || {
-                            let _ = app_notif
-                                .notification()
-                                .builder()
-                                .title(crate::localization::ui_text("screenpipe update available"))
-                                .body(crate::localization::ui_format("v{value1} is ready — sign in to download", &[("value1", (version_str).to_string())]))
-                                .show();
-                        });
-                        if let Some(ref item) = self.update_menu_item {
-                            item.set_enabled(true)?;
-                            crate::localization::ui_menu("Sign in to update", &[], item)?;
-                        }
-                        return Ok(false);
-                    }
                     // Generic failure (network/disk/server/signature). Clear
                     // latched state so the periodic loop and tray can retry
                     // without an app restart, and tell the user what happened.

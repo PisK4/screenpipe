@@ -103,14 +103,6 @@ export default function GeneralSettings() {
       const pendingRes = await commands.getPendingUpdate();
       if (pendingRes.status === "ok" && pendingRes.data) {
         const pending = pendingRes.data;
-        if (pending.auth_required) {
-          toast({
-            title: gt("Update available"),
-            description: gt("v{version} is available — sign in to download it", { version: pending.version }),
-          });
-          return;
-        }
-
         if (pending.downloaded) {
           toast({
             title: gt("Update ready"),
@@ -135,10 +127,10 @@ export default function GeneralSettings() {
           ? gt("Downloading in the background — banner will appear when ready")
           : currentVersion ? gt("Running latest version (v{version})", { version: currentVersion }) : gt("Running latest version"),
       });
-    } catch (e: any) {
+    } catch {
       toast({
         title: gt("Update check failed"),
-        description: e?.toString() || gt("Please try again later"),
+        description: gt("Could not download the update. Try again later or use a trusted installer."),
         variant: "destructive",
       });
     } finally {
