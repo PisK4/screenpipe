@@ -4,7 +4,7 @@ version = { workspace = true }
 authors = { workspace = true }
 description = "native win32 overlay pill for screenpipe — pure windows-rs, direct2d/directwrite"
 repository = { workspace = true }
-license-file = { workspace = true }
+license.workspace = true
 edition = { workspace = true }
 
 [dependencies]

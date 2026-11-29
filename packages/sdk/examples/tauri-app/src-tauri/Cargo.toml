@@ -2,6 +2,7 @@
 name = "screenpipe-tauri-example"
 version = "0.1.0"
 edition = "2021"
+license = "MIT"
 publish = false
 
 # Independent of the SDK workspace at `packages/sdk/Cargo.toml`. The example

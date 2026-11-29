@@ -32,7 +32,7 @@
     "audio-transcription"
   ],
   "author": "Screenpipe",
-  "license": "SEE LICENSE IN LICENSE.md",
+  "license": "MIT",
   "devDependencies": {
     "@anthropic-ai/mcpb": "2.1.2",
     "@modelcontextprotocol/sdk": "^1.27.1",

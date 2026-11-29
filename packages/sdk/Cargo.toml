@@ -3,7 +3,7 @@ name = "screenpipe-sdk"
 version = "0.4.3"
 edition = "2021"
 description = "Screenpipe SDK — napi-rs bindings around the screenpipe-recorder crate"
-license = "LicenseRef-Screenpipe-Enterprise"
+license = "MIT"
 publish = false
 
 # The SDK is intentionally not part of the parent screenpipe workspace

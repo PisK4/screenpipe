@@ -20,7 +20,7 @@
   "when": "Use when an assistant needs context from previously captured desktop activity or conversations.",
   "why": "Ground answers and summaries in searchable work history instead of asking users to reconstruct it manually.",
   "with": "A running Screenpipe recorder and an MCP client. Desktop Settings > Connections configures the bundled runtime and local API key. Manual setup uses Node.js 18 or later, npx -y screenpipe-mcp@latest and SCREENPIPE_LOCAL_API_KEY.",
-  "watch": "Source-available under the Screenpipe Commercial License, not an OSI open-source license. Local credentials grant access to captured history and supported write/control tools. Configured cloud AI, transcription, sync, integrations and the connected client can transmit context off-device. Review permissions and configuration before connecting.",
+  "watch": "MIT licensed (OSI open source). Local credentials grant access to captured history and supported write/control tools. Configured cloud AI, transcription, sync, integrations and the connected client can transmit context off-device. Review permissions and configuration before connecting.",
   "github_url": "https://github.com/screenpipe/screenpipe",
   "docs_url": "https://github.com/screenpipe/screenpipe/blob/main/packages/screenpipe-mcp/README.md"
 }

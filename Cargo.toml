@@ -22,7 +22,7 @@ version = "0.4.58"
 authors = ["louis030195 <hi@louis030195.com>"]
 description = ""
 repository = "https://github.com/screenpipe/screenpipe"
-license-file = "LICENSE.md"
+license = "MIT"
 edition = "2021"
 
 [workspace.dependencies]

@@ -89,7 +89,7 @@ Customer install:
 ```
 
 If the mirror repo is still private, make it public only after confirming the
-enterprise SDK license and README are correct.
+license and README are correct.
 
 ## Cargo
 
@@ -100,8 +100,8 @@ Current blockers:
 - `packages/sdk/Cargo.toml` has `publish = false`.
 - The native SDK depends on local monorepo crates through `path` dependencies.
 - crates.io packages cannot depend only on unpublished local path dependencies.
-- The SDK is enterprise-licensed, so any future Cargo package needs a
-  registry-safe `license-file` setup and a final legal/product decision.
+- The SDK is MIT licensed; a future Cargo package still needs a final
+  product decision before publishing.
 
 If a Rust package becomes necessary, prefer one of these narrower options:
 

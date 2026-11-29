@@ -4,7 +4,7 @@ version.workspace = true
 authors.workspace = true
 description = "Process-wide SQLite write/checkpoint coordination and runtime safety gate"
 repository.workspace = true
-license-file.workspace = true
+license.workspace = true
 edition.workspace = true
 
 [dependencies]
