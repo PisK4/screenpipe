@@ -1,0 +1,36 @@
+# C009/137 验收记录
+
+## 当前状态
+
+T001 已完成；T002–T006 待执行，产品检查均 not-run。分析和依赖准备不是行为验收。
+
+## baseline / scope（T001，2026-12-01）
+
+- worktree：`/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe-worktrees/feature/chat-history-row-lift`；分支 `feature/chat-history-row-lift`。
+- 源码基线：`15687042cac103807721a52546581aa06b491ec3`；环境核验时 HEAD：`093b50bebfebc25ad499b903705b173092940a39`（仅有规格和计划提交）。
+- `git hash-object apps/screenpipe-app-tauri/components/chat/chat-history-view.tsx`：`c1d6584b90922711d3a6eb7b388c18189cab6be1`，退出 0，与规格一致；产品 diff 为空。
+- `git grep -n ChatHistoryView -- apps ':(exclude)*.test.*'`：唯一外部产品 caller 仍为 `app/(main)/home/page.tsx:70,1093`，另有视图自身导出。
+- 产品白名单：该视图与新增同目录 `chat-history-view.test.tsx`；其余只允许本规格目录文档。未修改 caller、公共账本、锁文件、全局配置或主 checkout 并行改动。
+- 前提检查：`SPECIFY_FEATURE_DIRECTORY=specs/137-chat-history-row-lift SPECIFY_FEATURE_NO_PERSIST=1 SPECIFY_INIT_DIR=<worktree> bash .specify/scripts/bash/check-prerequisites.sh --json --require-spec --require-tasks --include-tasks`，worktree 根，退出 0；路径正确。`analysis.md` 记录 9 项需求覆盖、6 个任务、无 CRITICAL/HIGH。
+
+## environment（T001）
+
+- Bun `1.4.5`；实际本地依赖 React/React DOM `18.3.1`、TypeScript `5.9.3`、Vitest `1.6.1`、Testing Library React `14.3.1`、jsdom `24.1.3`、gt-react `11.4.0`。
+- 工作目录：`<worktree>/apps/screenpipe-app-tauri`。
+- 命令：`/Users/pis/.bun/bin/bun install --frozen-lockfile --ignore-scripts`。
+- **结果 passed，退出 0**：`1638 packages installed [3.33s]`。禁用 lifecycle scripts；未新增依赖、未改锁文件。安装后 `git status --short` 只有本规格目录新增的 analysis/tasks 文档；node_modules 不纳入提交。
+- 安装原始日志：`/private/tmp/claude-501/-Users-pis-workspace-intelligence-creator-intelligence-repos-external-screenpipe/6d22820a-0e7f-4930-bed2-1556c033a08d/tasks/bjv4xoo3t.output`（临时日志可能清理，关键结果已保存在本文件）。
+- 将来测试使用已安装的本地 Vitest，经既有 `bun run test:vitest` 入口；不依赖 `bun x` 临时下载。fixture 为纯合成数据，外部 I/O mock，不启动 App/引擎/原生流程。
+
+## 需求结果
+
+| 项目 | 当前结果 |
+|---|---|
+| FR-001–004、SC-001/002 | not-run |
+| FR-005/006、SC-003 | 范围与环境核验完成；产品测试 not-run |
+| V-02 身份红灯 / V-03 绿灯 | not-run |
+| V-04/05 展示及行操作 | not-run |
+| V-06 父级回归 | not-run |
+| V-07 既有相关回归 / V-08 最终差异 | not-run |
+
+后续每个任务在本文件追加精确命令、被测 SHA/相关未提交 diff、退出码和有效断言。未捕获的既有 metadata rejection 不通过抑制全局错误测试；真实磁盘、原生及生产行为不属于本切片证明范围。
