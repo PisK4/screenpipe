@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-T001–T003 已完成；同一四项身份测试由原结构有效红灯转为提升后绿灯。T004–T006 待执行，最终合同及相关回归尚未验收。
+T001–T004 已完成；同一四项身份测试由原结构有效红灯转为提升后绿灯，展示及行操作合同通过。T005/T006 待执行，父级加载及相关回归尚未最终验收。
 
 ## baseline / scope（T001，2026-12-01）
 
@@ -26,10 +26,10 @@ T001–T003 已完成；同一四项身份测试由原结构有效红灯转为�
 
 | 项目 | 当前结果 |
 |---|---|
-| FR-001–004、SC-001/002 | not-run |
-| FR-005/006、SC-003 | 范围与环境核验完成；产品测试 not-run |
-| V-02 身份红灯 / V-03 绿灯 | not-run |
-| V-04/05 展示及行操作 | not-run |
+| FR-001–004、SC-001/002 | 身份、显式依赖静态检查及展示/行操作合同 passed；最终范围复核待 T006 |
+| FR-005/006、SC-003 | 范围与环境核验完成；父级回归和最终差异待执行 |
+| V-02 身份红灯 / V-03 绿灯 | 原结构 4 项有效红灯；提升后同测 4 passed |
+| V-04/05 展示及行操作 | passed，完整直接测试 26 passed |
 | V-06 父级回归 | not-run |
 | V-07 既有相关回归 / V-08 最终差异 | not-run |
 
@@ -47,5 +47,14 @@ T001–T003 已完成；同一四项身份测试由原结构有效红灯转为�
 - cwd 同 before；同命令 `bun run test:vitest components/chat/chat-history-view.test.tsx -t "row identity"`，**退出 0，4 passed**。四类更新后两条行 DOM/token 不变，mount/cleanup 增量均 0；选择状态和受控菜单仍更新。日志 `/tmp/sdd137-t003-green.log`。
 - 去掉过滤器执行 `bun run test:vitest components/chat/chat-history-view.test.tsx`，**退出 0，4 passed**。
 - 静态对比 `git show 7557786c1:<视图>` 与工作区：Row 正文去空白完全一致；父级移除原 Row 定义、将调用归一回 `<Row key={c.id} conv={c} />` 后逐字符相同。只增加私有 RowProps、模块级 Row 与 16 项显式输入；useGT 仍在 Row，fmt 的 useMemo 创建点、父级状态/handlers/加载/删除确认块均不变。
+
+## after-contracts（T004，2026-12-01）
+
+- 被测 HEAD `a315673a9` + 仅直接测试扩充；产品源码未再修改。cwd：`<worktree>/apps/screenpipe-app-tauri`。
+- 命令：`PATH=/Users/pis/.bun/bin:$PATH bun run test:vitest components/chat/chat-history-view.test.tsx`；**退出 0，1 file / 26 passed**（含原四项身份测试）。临时日志 `/tmp/sdd137-t004-green.log`。
+- 新增 22 项：标题/注入标题兜底、日期/图标/隐藏样式、点击/键盘/最新回调与冒泡、pipe 无手动分组、Pin/Unpin、pending 写入失败后重试、store best-effort、归档与 wasPinned 撤销、取消归档、已有/移除/新建分组及校验、移组写入/store/通知失败、删除确认/取消及文件/store/通知失败。
+- 轨迹明确断言 metadata → store → notification（需要时）→ load；文件删除失败保留确认框并可重试，store/通知失败不阻断既有删除后续。外部 I/O 为 mock，真实 Radix Checkbox/Menu/Dialog 保留。
+- 首次运行 23 passed / 3 failed，退出 1：测试误以为隐藏行有 Archived 徽标、undo helper 接收 count/title；核源码后分别改为弱化样式与仅 `{ onUndo }` 的现有合同，未改产品迁就断言。原始日志 `/tmp/sdd137-t004.log`。
+- 未捕获的既有归档/取消归档 metadata rejection 不在此处伪装为成功：未安装全局 unhandled 抑制器，未改变错误处理；已覆盖捕获的 Pin/移组/删除及通知/store 失败路径。剩余加载/旧 token/offset 与相关回归在 T005/T006 完成。
 
 后续每个任务在本文件追加精确命令、被测 SHA/相关未提交 diff、退出码和有效断言。未捕获的既有 metadata rejection 不通过抑制全局错误测试；真实磁盘、原生及生产行为不属于本切片证明范围。

@@ -79,7 +79,7 @@ beforeEach(() => {
   probe.next = probe.mounts = probe.cleanups = 0;
   probe.active.clear();
   mocks.migrate.mockResolvedValue(undefined);
-  mocks.list.mockImplementation(async () => [...metas]);
+  mocks.list.mockImplementation(async () => { mocks.trace.push("load"); return [...metas]; });
   mocks.search.mockImplementation(async (query: string) => metas.filter(m => m.title.includes(query)));
   mocks.update.mockImplementation(async () => { mocks.trace.push("update"); });
   mocks.remove.mockImplementation(async () => { mocks.trace.push("file"); });
@@ -102,10 +102,11 @@ function row(title = "alpha") {
 function checkbox(title = "alpha") {
   return within(row(title)).getByRole("checkbox", { hidden: true });
 }
-async function ready() {
-  render(<ChatHistoryView onBack={vi.fn()} onNewChat={vi.fn()} onSelectConversation={onSelect} />);
-  await screen.findByTitle(metas[0].title || "Untitled");
+async function ready(title = metas[0].title || "Untitled") {
+  const view = render(<ChatHistoryView onBack={vi.fn()} onNewChat={vi.fn()} onSelectConversation={onSelect} />);
+  await screen.findByTitle(title);
   await act(async () => {});
+  return view;
 }
 async function openMenu(title = "alpha") {
   fireEvent.pointerDown(within(row(title)).getByRole("button", { name: "Conversation actions" }),
@@ -117,7 +118,234 @@ async function closeMenu() {
   await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
 }
 
- describe("ChatHistoryView row identity", () => {
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason: Error) => void;
+  const promise = new Promise<T>((yes, no) => { resolve = yes; reject = no; });
+  return { promise, resolve, reject };
+}
+async function choose(name: string, title = "alpha") {
+  await openMenu(title);
+  fireEvent.click(screen.getByRole("menuitem", { name, exact: true }));
+  await act(async () => {});
+}
+async function groupMenu() {
+  await openMenu();
+  fireEvent.keyDown(screen.getByRole("menuitem", { name: "Move to group" }), { key: "ArrowRight" });
+  await screen.findByRole("menuitem", { name: "New group..." });
+}
+async function confirmDelete() {
+  await choose("Delete");
+  const dialog = await screen.findByRole("dialog");
+  expect(mocks.remove).not.toHaveBeenCalled();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Delete", exact: true }));
+  await act(async () => {});
+}
+
+describe("ChatHistoryView display and interaction", () => {
+  it("keeps title fallbacks, date formatting, icons and archived styling", async () => {
+    metas = [meta("alpha", { pinned: true }), meta("blank", { title: "", updatedAt: 0 }),
+      meta("injected", { title: "<conversation_history>synthetic</conversation_history>" }),
+      meta("run", { kind: "pipe-run", hidden: true }), meta("watch", { kind: "pipe-watch" })];
+    await ready();
+    expect(screen.getAllByTitle("Untitled")).toHaveLength(2);
+    expect(screen.queryByTitle(metas[2].title)).not.toBeInTheDocument();
+    expect(row().querySelector("svg.lucide-pin")).toBeInTheDocument();
+    expect(row("run").querySelector("svg.lucide-timer")).toBeInTheDocument();
+    expect(row("watch").querySelector("svg.lucide-timer")).toBeInTheDocument();
+    expect(screen.getByTitle("run")).toHaveClass("text-muted-foreground");
+    const date = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(new Date(metas[0].updatedAt));
+    expect(within(row()).getByText(date)).toBeInTheDocument();
+    expect(row("alpha")).toHaveAttribute("tabindex", "0");
+  });
+
+  it("uses the latest callback for row click and keyboard without checkbox/menu bubbling", async () => {
+    const view = await ready();
+    fireEvent.click(row());
+    fireEvent.keyDown(row("beta"), { key: "Enter" });
+    fireEvent.keyDown(row(), { key: " " });
+    expect(onSelect.mock.calls).toEqual([["alpha"], ["beta"], ["alpha"]]);
+    onSelect.mockClear();
+    fireEvent.click(checkbox());
+    expect(checkbox()).toHaveAttribute("aria-label", "Deselect chat");
+    await choose("Deselect");
+    expect(checkbox()).toHaveAttribute("aria-checked", "false");
+    expect(onSelect).not.toHaveBeenCalled();
+    const latest = vi.fn();
+    view.rerender(<ChatHistoryView onBack={vi.fn()} onNewChat={vi.fn()} onSelectConversation={latest} />);
+    fireEvent.click(row("beta"));
+    expect(latest).toHaveBeenCalledWith("beta");
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it.each(["pipe-run", "pipe-watch"] as const)("omits manual grouping for %s", async kind => {
+    metas[0] = meta("alpha", { kind });
+    await ready();
+    await openMenu();
+    expect(screen.queryByRole("menuitem", { name: "Move to group" })).not.toBeInTheDocument();
+  });
+});
+
+describe("ChatHistoryView operation contracts", () => {
+  it.each([false, true])("pins with hidden=%s, preserving update → store → notification → load order", async hidden => {
+    metas[0] = meta("alpha", { hidden });
+    if (hidden) mocks.emit.mockImplementationOnce(async () => { mocks.trace.push("emit"); throw new Error("synthetic notification failure"); });
+    await ready();
+    mocks.trace.length = 0;
+    await choose("Pin");
+    await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(2));
+    const patch = hidden ? { pinned: true, hidden: false } : { pinned: true };
+    expect(mocks.update).toHaveBeenCalledWith("alpha", patch);
+    expect(mocks.upsert).toHaveBeenCalledWith(expect.objectContaining({ id: "alpha", title: "alpha" }));
+    expect(mocks.patch).toHaveBeenCalledWith("alpha", patch);
+    expect(mocks.trace).toEqual(hidden ? ["update", "upsert", "patch", "emit", "load"] : ["update", "upsert", "patch", "load"]);
+    if (hidden) expect(mocks.emit).toHaveBeenCalledWith("chat-visibility-changed", { id: "alpha", hidden: false });
+    expect(mocks.toast).not.toHaveBeenCalled();
+  });
+
+  it("unpins the latest pinned row without creating a missing session", async () => {
+    metas[0] = meta("alpha", { pinned: true });
+    mocks.sessions.alpha = { id: "alpha" };
+    await ready();
+    await choose("Unpin");
+    expect(mocks.update).toHaveBeenCalledWith("alpha", { pinned: false });
+    expect(mocks.upsert).not.toHaveBeenCalled();
+  });
+
+  it("disables a pending pin, catches write failure, and clears pending for retry", async () => {
+    const pending = deferred<void>();
+    mocks.update.mockReturnValueOnce(pending.promise);
+    await ready();
+    await choose("Pin");
+    expect(within(row()).getByRole("button", { name: "Conversation actions" })).toBeDisabled();
+    expect(mocks.patch).not.toHaveBeenCalled();
+    await act(async () => pending.reject(new Error("synthetic write failure")));
+    await waitFor(() => expect(within(row()).getByRole("button", { name: "Conversation actions" })).toBeEnabled());
+    expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Update failed" }));
+    expect(mocks.list).toHaveBeenCalledTimes(1);
+    expect(mocks.patch).not.toHaveBeenCalled();
+    await choose("Pin");
+    expect(mocks.update).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps pin reload best-effort when the store throws", async () => {
+    mocks.upsert.mockImplementationOnce(() => { throw new Error("synthetic store failure"); });
+    await ready();
+    await choose("Pin");
+    expect(mocks.list).toHaveBeenCalledTimes(2);
+    expect(mocks.toast).not.toHaveBeenCalled();
+  });
+
+  it.each([false, true])("archives and undo restores wasPinned=%s even when notifications fail", async pinned => {
+    metas[0] = meta("alpha", { pinned });
+    mocks.emit.mockImplementation(async () => { mocks.trace.push("emit"); throw new Error("synthetic notification failure"); });
+    await ready();
+    mocks.trace.length = 0;
+    await choose("Archive");
+    await waitFor(() => expect(mocks.undo).toHaveBeenCalledTimes(1));
+    expect(mocks.update).toHaveBeenCalledWith("alpha", { hidden: true, pinned: false });
+    expect(mocks.trace).toEqual(["update", "upsert", "patch", "emit", "load"]);
+    expect(mocks.undo).toHaveBeenCalledWith({ onUndo: expect.any(Function) });
+    const undo = mocks.undo.mock.calls[0][0].onUndo;
+    mocks.trace.length = 0;
+    await act(async () => { await undo(); });
+    expect(mocks.update).toHaveBeenLastCalledWith("alpha", { hidden: false, pinned });
+    expect(mocks.patch).toHaveBeenLastCalledWith("alpha", { hidden: false, pinned });
+    expect(mocks.trace).toEqual(["update", "patch", "emit", "load"]);
+  });
+
+  it("unarchives without adding a pinned write and reloads after notification failure", async () => {
+    metas[0] = meta("alpha", { hidden: true, pinned: true });
+    mocks.emit.mockRejectedValueOnce(new Error("synthetic notification failure"));
+    await ready();
+    await choose("Unarchive");
+    expect(mocks.update).toHaveBeenCalledWith("alpha", { hidden: false });
+    expect(mocks.patch).toHaveBeenCalledWith("alpha", { hidden: false });
+    expect(mocks.list).toHaveBeenCalledTimes(2);
+    expect(mocks.undo).not.toHaveBeenCalled();
+  });
+
+  it("excludes the current group, moves to existing canonical labels and removes groups", async () => {
+    metas[0] = meta("alpha", { sidebarGroup: "Work" });
+    metas[1] = meta("beta", { sidebarGroup: "Research" });
+    await ready();
+    await groupMenu();
+    expect(screen.queryByRole("menuitem", { name: "Work", exact: true })).not.toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Research", exact: true })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Research", exact: true }));
+    await waitFor(() => expect(mocks.emit).toHaveBeenCalledWith("chat-sidebar-group-changed", { id: "alpha", sidebarGroup: "Research" }));
+    expect(mocks.update).toHaveBeenCalledWith("alpha", { sidebarGroup: "Research" });
+    expect(mocks.patch).toHaveBeenCalledWith("alpha", { sidebarGroup: "Research" });
+    await screen.findByTitle("alpha");
+    await groupMenu();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Remove from group" }));
+    await waitFor(() => expect(mocks.update).toHaveBeenLastCalledWith("alpha", { sidebarGroup: undefined }));
+  });
+
+  it("validates a new group without writing, then normalizes the valid name", async () => {
+    await ready();
+    await groupMenu();
+    fireEvent.click(screen.getByRole("menuitem", { name: "New group..." }));
+    const dialog = await screen.findByRole("dialog");
+    const input = within(dialog).getByRole("textbox", { name: "Group name" });
+    fireEvent.change(input, { target: { value: "archived" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Create" }));
+    expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Invalid group name" }));
+    expect(mocks.update).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    fireEvent.change(input, { target: { value: "  Fresh  " } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledWith("alpha", { sidebarGroup: "fresh" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it.each(["update", "store", "notification"])("reloads after swallowed move %s failure", async stage => {
+    metas[1] = meta("beta", { sidebarGroup: "Research" });
+    if (stage === "update") mocks.update.mockRejectedValueOnce(new Error("synthetic failure"));
+    if (stage === "store") mocks.patch.mockImplementationOnce(() => { throw new Error("synthetic failure"); });
+    if (stage === "notification") mocks.emit.mockRejectedValueOnce(new Error("synthetic failure"));
+    await ready();
+    await groupMenu();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Research", exact: true }));
+    await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(2));
+    if (stage === "update") expect(mocks.patch).not.toHaveBeenCalled();
+    if (stage !== "notification") expect(mocks.emit).not.toHaveBeenCalled();
+  });
+
+  it.each(["success", "file", "store", "notification"])("confirms deletion and preserves %s semantics", async stage => {
+    if (stage === "file") mocks.remove.mockImplementationOnce(async () => { mocks.trace.push("file"); throw new Error("synthetic file failure"); });
+    if (stage === "store") mocks.drop.mockImplementationOnce(() => { mocks.trace.push("drop"); throw new Error("synthetic store failure"); });
+    if (stage === "notification") mocks.emit.mockImplementationOnce(async () => { mocks.trace.push("emit"); throw new Error("synthetic notification failure"); });
+    await ready();
+    mocks.trace.length = 0;
+    await confirmDelete();
+    expect(mocks.remove).toHaveBeenCalledWith("alpha");
+    if (stage === "file") {
+      expect(mocks.trace).toEqual(["file"]);
+      expect(mocks.drop).not.toHaveBeenCalled();
+      expect(mocks.emit).not.toHaveBeenCalled();
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+      expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Some chats could not be deleted" }));
+      fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete", exact: true }));
+    }
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(mocks.trace.slice(-4)).toEqual(["file", "drop", "emit", "load"]);
+    expect(mocks.drop).toHaveBeenCalledWith("alpha");
+    expect(mocks.emit).toHaveBeenCalledWith("chat-deleted", expect.objectContaining({ id: "alpha" }));
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it("does not delete when confirmation is cancelled", async () => {
+    await ready();
+    await choose("Delete");
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Cancel" }));
+    expect(mocks.remove).not.toHaveBeenCalled();
+    expect(mocks.drop).not.toHaveBeenCalled();
+    expect(mocks.emit).not.toHaveBeenCalled();
+  });
+});
+
+describe("ChatHistoryView row identity", () => {
   it.each(["select", "deselect", "open menu", "close menu"])("keeps both rows mounted across %s", async (action) => {
     await ready();
     if (action === "deselect") fireEvent.click(checkbox());
