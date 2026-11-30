@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-T001、T002 已完成；T002 得到有效预期红灯，产品尚未提升，T003–T006 待执行。分析和依赖准备不是行为验收。
+T001–T003 已完成；同一四项身份测试由原结构有效红灯转为提升后绿灯。T004–T006 待执行，最终合同及相关回归尚未验收。
 
 ## baseline / scope（T001，2026-12-01）
 
@@ -40,5 +40,12 @@ T001、T002 已完成；T002 得到有效预期红灯，产品尚未提升，T00
 - **退出 1，4 tests / 4 failed：有效预期红灯，不是产品通过。** 选择的 mount/cleanup 增量均为 4；取消选择、打开菜单、关闭菜单各为 2；四项均替换两条行 DOM 和探针 token。断言原文：`row identity: unexpected cleanup: expected 4 to be +0`（选择）；其余为 `expected 2 to be +0`。无测试环境错误或 unhandled rejection。
 - 初次校准发现真实 Radix 模态菜单会给背景设置 aria-hidden，因此行 Checkbox 定位改为 `getByRole("checkbox", { hidden: true })`；这不替换行为、不解禁产品背景，只读取持续存在的 DOM。修正后重新执行以上命令，四项全部因身份断言失败。临时原始日志：`/tmp/sdd137-t002-red.log`。
 - 探针为一次 mock 工厂内稳定 forwardRef，通过 importActual 透传真实 Checkbox 的 props/ref；每行恒定 Checkbox 的 effect 计数，初始稳定后记录 DOM/token/mount/cleanup。菜单关闭真实发送 Escape；不通过卸载实现关闭。当前无产品修改。
+
+## after-identity（T003，2026-12-01）
+
+- 被测 HEAD `7557786c1` + 仅 `chat-history-view.tsx` 的 Row 提升工作区 diff；测试文件相对红灯提交未改。
+- cwd 同 before；同命令 `bun run test:vitest components/chat/chat-history-view.test.tsx -t "row identity"`，**退出 0，4 passed**。四类更新后两条行 DOM/token 不变，mount/cleanup 增量均 0；选择状态和受控菜单仍更新。日志 `/tmp/sdd137-t003-green.log`。
+- 去掉过滤器执行 `bun run test:vitest components/chat/chat-history-view.test.tsx`，**退出 0，4 passed**。
+- 静态对比 `git show 7557786c1:<视图>` 与工作区：Row 正文去空白完全一致；父级移除原 Row 定义、将调用归一回 `<Row key={c.id} conv={c} />` 后逐字符相同。只增加私有 RowProps、模块级 Row 与 16 项显式输入；useGT 仍在 Row，fmt 的 useMemo 创建点、父级状态/handlers/加载/删除确认块均不变。
 
 后续每个任务在本文件追加精确命令、被测 SHA/相关未提交 diff、退出码和有效断言。未捕获的既有 metadata rejection 不通过抑制全局错误测试；真实磁盘、原生及生产行为不属于本切片证明范围。
