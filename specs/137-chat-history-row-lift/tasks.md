@@ -21,7 +21,7 @@
 - [x] T002 [US1] 在 `apps/screenpipe-app-tauri/components/chat/chat-history-view.test.tsx` 创建合成 fixture、外部 I/O mock 和稳定的真实 Checkbox 包装探针；测试名包含 `row identity`，用四类父级更新验证 FR-001/002/006、SC-001，在未改产品时运行计划 V-02 并将有效身份失败的命令、退出码、断言记入 `specs/137-chat-history-row-lift/acceptance.md`；此任务提交明确为预期红灯。
 - [x] T003 [US1] 在 `apps/screenpipe-app-tauri/components/chat/chat-history-view.tsx` 同文件提升私有 Row，按 plan 传递 16 项输入，保持行 useGT、父级 formatter、key、state 和操作块不变；运行同一身份测试得到绿灯并记入本目录 `acceptance.md`，对应 FR-001/002/003、SC-001。
 - [x] T004 [US1] 扩充 `apps/screenpipe-app-tauri/components/chat/chat-history-view.test.tsx` 的展示、选择/键盘/冒泡、pending、分组及置顶/归档撤销/取消归档/移组/删除确认正常与相关失败合同；使用可控 Promise、调用轨迹并保留真实控件，执行计划 V-04/05，证据记入本目录 `acceptance.md`，对应 FR-002/003/004/006、SC-002。
-- [ ] T005 [US1] 在 `apps/screenpipe-app-tauri/components/chat/chat-history-view.test.tsx` 补加载/空态/reset 失败、旧 token 丢弃与 append offset 检查，执行计划 V-06 及直接视图全量测试；不重写父级加载、搜索、批量或删除流程，证据记入本目录 `acceptance.md`，对应 FR-005/006、SC-003。
+- [x] T005 [US1] 在 `apps/screenpipe-app-tauri/components/chat/chat-history-view.test.tsx` 补加载/空态/reset 失败、旧 token 丢弃与 append offset 检查，执行计划 V-06 及直接视图全量测试；不重写父级加载、搜索、批量或删除流程，证据记入本目录 `acceptance.md`，对应 FR-005/006、SC-003。
 
 ## Phase 3: 收尾与交付
 

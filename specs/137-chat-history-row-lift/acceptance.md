@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-T001–T004 已完成；同一四项身份测试由原结构有效红灯转为提升后绿灯，展示及行操作合同通过。T005/T006 待执行，父级加载及相关回归尚未最终验收。
+T001–T005 已完成；同一四项身份测试由原结构有效红灯转为提升后绿灯，展示、行操作和父级加载合同共 34 项直接测试通过。T006 待执行，既有相关回归及最终范围检查尚未完成。
 
 ## baseline / scope（T001，2026-12-01）
 
@@ -27,10 +27,10 @@ T001–T004 已完成；同一四项身份测试由原结构有效红灯转为�
 | 项目 | 当前结果 |
 |---|---|
 | FR-001–004、SC-001/002 | 身份、显式依赖静态检查及展示/行操作合同 passed；最终范围复核待 T006 |
-| FR-005/006、SC-003 | 范围与环境核验完成；父级回归和最终差异待执行 |
+| FR-005/006、SC-003 | 范围与环境、父级加载回归 passed；最终差异待 T006 |
 | V-02 身份红灯 / V-03 绿灯 | 原结构 4 项有效红灯；提升后同测 4 passed |
 | V-04/05 展示及行操作 | passed，完整直接测试 26 passed |
-| V-06 父级回归 | not-run |
+| V-06 父级回归 | passed，完整直接测试 34 passed |
 | V-07 既有相关回归 / V-08 最终差异 | not-run |
 
 ## before（T002，2026-12-01）
@@ -56,5 +56,13 @@ T001–T004 已完成；同一四项身份测试由原结构有效红灯转为�
 - 轨迹明确断言 metadata → store → notification（需要时）→ load；文件删除失败保留确认框并可重试，store/通知失败不阻断既有删除后续。外部 I/O 为 mock，真实 Radix Checkbox/Menu/Dialog 保留。
 - 首次运行 23 passed / 3 failed，退出 1：测试误以为隐藏行有 Archived 徽标、undo helper 接收 count/title；核源码后分别改为弱化样式与仅 `{ onUndo }` 的现有合同，未改产品迁就断言。原始日志 `/tmp/sdd137-t004.log`。
 - 未捕获的既有归档/取消归档 metadata rejection 不在此处伪装为成功：未安装全局 unhandled 抑制器，未改变错误处理；已覆盖捕获的 Pin/移组/删除及通知/store 失败路径。剩余加载/旧 token/offset 与相关回归在 T005/T006 完成。
+
+## after-loading（T005，2026-12-01）
+
+- 被测 HEAD `47f01cf5e` + 仅直接测试扩充；父级加载/搜索/批量/删除逻辑未改。cwd：`<worktree>/apps/screenpipe-app-tauri`。
+- 命令：`PATH=/Users/pis/.bun/bin:$PATH bun run test:vitest components/chat/chat-history-view.test.tsx`；**退出 0，1 file / 34 passed**。临时日志 `/tmp/sdd137-t005-green.log`。
+- 新增 8 项：迁移失败仍加载并呈现空态；reset 失败清空并在后续查询恢复；过期请求成功/失败均不提前结束新请求 loading；新结果已完成后旧成功不覆盖；自动化分页按原始 30 条推进 offset（过滤后仅 1 条）、append 保留已有行且阻止并发加载、tab 改变 offset 归零；append 失败保留行并停止分页；四种外部事件重载与卸载清监听。
+- 分页仅在此测试文件局部 stub IntersectionObserver 触发真实 observer 回调，afterEach 恢复 globals；列表、搜索、事件均为合成 mock，无生产 I/O。
+- 首轮 33 passed / 1 failed，退出 1，原因是测试将实际 Automations 标签写成 Scheduled；依据源码修正选择器，未改产品文案或业务。日志 `/tmp/sdd137-t005.log`。复跑中身份、展示、操作、加载全部通过，无 unhandled rejection。
 
 后续每个任务在本文件追加精确命令、被测 SHA/相关未提交 diff、退出码和有效断言。未捕获的既有 metadata rejection 不通过抑制全局错误测试；真实磁盘、原生及生产行为不属于本切片证明范围。

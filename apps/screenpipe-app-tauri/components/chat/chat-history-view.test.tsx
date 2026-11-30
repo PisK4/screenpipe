@@ -94,7 +94,7 @@ beforeEach(() => {
   mocks.patch.mockImplementation(() => { mocks.trace.push("patch"); });
   mocks.drop.mockImplementation(() => { mocks.trace.push("drop"); });
 });
-afterEach(() => { cleanup(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 function row(title = "alpha") {
   return screen.getByTitle(title).closest<HTMLElement>('[role="button"]')!;
@@ -342,6 +342,138 @@ describe("ChatHistoryView operation contracts", () => {
     expect(mocks.remove).not.toHaveBeenCalled();
     expect(mocks.drop).not.toHaveBeenCalled();
     expect(mocks.emit).not.toHaveBeenCalled();
+  });
+});
+
+function observePagination() {
+  const observers: { callback: IntersectionObserverCallback; target?: Element; connected: boolean }[] = [];
+  vi.stubGlobal("IntersectionObserver", class {
+    entry: (typeof observers)[number];
+    constructor(callback: IntersectionObserverCallback) {
+      this.entry = { callback, connected: true };
+      observers.push(this.entry);
+    }
+    observe(target: Element) { this.entry.target = target; }
+    disconnect() { this.entry.connected = false; }
+  });
+  return async () => {
+    const entry = [...observers].reverse().find(observer => observer.connected && observer.target);
+    expect(entry, "pagination observer is active").toBeDefined();
+    await act(async () => entry!.callback(
+      [{ isIntersecting: true, target: entry!.target! } as IntersectionObserverEntry],
+      {} as IntersectionObserver,
+    ));
+  };
+}
+
+describe("ChatHistoryView loading contracts", () => {
+  it("shows loading, then the empty state despite best-effort migration failure", async () => {
+    const initial = deferred<ConversationMeta[]>();
+    mocks.migrate.mockRejectedValueOnce(new Error("synthetic migration failure"));
+    mocks.list.mockReturnValueOnce(initial.promise);
+    render(<ChatHistoryView onBack={vi.fn()} onNewChat={vi.fn()} onSelectConversation={onSelect} />);
+    expect(screen.getByText("Loading chats…")).toBeInTheDocument();
+    await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(1));
+    expect(mocks.list).toHaveBeenCalledWith({ includeHidden: false, hiddenOnly: false, kind: "chat", limit: 30, offset: 0 });
+    await act(async () => initial.resolve([]));
+    expect(await screen.findByText("No chats yet.")).toBeInTheDocument();
+    expect(screen.queryByText("Loading chats…")).not.toBeInTheDocument();
+    expect(mocks.migrate).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears rows on reset failure and recovers on the next change", async () => {
+    await ready();
+    mocks.search.mockRejectedValueOnce(new Error("synthetic reset failure"));
+    fireEvent.change(screen.getByPlaceholderText("Search chats"), { target: { value: "missing" } });
+    expect(await screen.findByText("No matching chats.")).toBeInTheDocument();
+    expect(screen.queryByTitle("alpha")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    await screen.findByTitle("alpha");
+    expect(mocks.migrate).toHaveBeenCalledTimes(1);
+    expect(mocks.list).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 0 }));
+    expect(mocks.toast).not.toHaveBeenCalled();
+  });
+
+  it.each(["resolve", "reject"])("discards a superseded search %s without hiding the current load", async outcome => {
+    await ready();
+    const stale = deferred<ConversationMeta[]>();
+    const current = deferred<ConversationMeta[]>();
+    mocks.search.mockReturnValueOnce(stale.promise).mockReturnValueOnce(current.promise);
+    fireEvent.change(screen.getByPlaceholderText("Search chats"), { target: { value: " stale " } });
+    await waitFor(() => expect(mocks.search).toHaveBeenCalledTimes(1));
+    fireEvent.change(screen.getByPlaceholderText("Search chats"), { target: { value: "current" } });
+    await waitFor(() => expect(mocks.search).toHaveBeenCalledTimes(2));
+    await act(async () => {
+      if (outcome === "resolve") stale.resolve([meta("stale")]);
+      else stale.reject(new Error("synthetic superseded failure"));
+    });
+    expect(screen.getByText("Loading chats…")).toBeInTheDocument();
+    expect(screen.queryByTitle("stale")).not.toBeInTheDocument();
+    await act(async () => current.resolve([meta("current")]));
+    await screen.findByTitle("current");
+    expect(mocks.search).toHaveBeenNthCalledWith(1, "stale", expect.objectContaining({ offset: 0, kind: "chat" }));
+    expect(mocks.search).toHaveBeenNthCalledWith(2, "current", expect.objectContaining({ offset: 0 }));
+  });
+
+  it("discards late success after a newer query has already completed", async () => {
+    await ready();
+    const stale = deferred<ConversationMeta[]>();
+    mocks.search.mockReturnValueOnce(stale.promise).mockResolvedValueOnce([meta("current")]);
+    fireEvent.change(screen.getByPlaceholderText("Search chats"), { target: { value: "stale" } });
+    fireEvent.change(screen.getByPlaceholderText("Search chats"), { target: { value: "current" } });
+    await screen.findByTitle("current");
+    await act(async () => stale.resolve([meta("stale")]));
+    expect(screen.getByTitle("current")).toBeInTheDocument();
+    expect(screen.queryByTitle("stale")).not.toBeInTheDocument();
+  });
+
+  it("advances pipe pagination by raw rows, appends without losing rows, and resets offset on tab change", async () => {
+    const intersect = observePagination();
+    await ready();
+    const first = Array.from({ length: 30 }, (_, i) => meta(`raw-${i}`, { kind: i === 0 ? "pipe-run" : "chat" }));
+    const page = deferred<ConversationMeta[]>();
+    mocks.list.mockResolvedValueOnce(first).mockReturnValueOnce(page.promise);
+    fireEvent.click(screen.getByRole("tab", { name: "Automations" }));
+    await screen.findByTitle("raw-0");
+    expect(screen.queryByTitle("raw-1")).not.toBeInTheDocument();
+    expect(mocks.list).toHaveBeenNthCalledWith(2, { includeHidden: false, hiddenOnly: false, kind: "all", limit: 30, offset: 0 });
+    await intersect();
+    expect(mocks.list).toHaveBeenNthCalledWith(3, expect.objectContaining({ offset: 30, kind: "all" }));
+    expect(screen.getByText("Loading more…")).toBeInTheDocument();
+    await intersect();
+    expect(mocks.list).toHaveBeenCalledTimes(3);
+    await act(async () => page.resolve([meta("next", { kind: "pipe-watch" }), meta("filtered")]));
+    expect(screen.getByTitle("raw-0")).toBeInTheDocument();
+    expect(screen.getByTitle("next")).toBeInTheDocument();
+    expect(screen.queryByTitle("filtered")).not.toBeInTheDocument();
+    expect(screen.queryByText("Loading more…")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Archived" }));
+    await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(4));
+    expect(mocks.list).toHaveBeenLastCalledWith({ includeHidden: true, hiddenOnly: true, kind: "all", limit: 30, offset: 0 });
+  });
+
+  it("preserves existing rows when append fails and stops pagination", async () => {
+    const intersect = observePagination();
+    metas = Array.from({ length: 30 }, (_, i) => meta(`chat-${i}`));
+    await ready();
+    mocks.list.mockRejectedValueOnce(new Error("synthetic append failure"));
+    await intersect();
+    expect(mocks.list).toHaveBeenNthCalledWith(2, expect.objectContaining({ offset: 30 }));
+    expect(screen.getByTitle("chat-0")).toBeInTheDocument();
+    expect(screen.getByTitle("chat-29")).toBeInTheDocument();
+    expect(screen.getByText("End of list")).toBeInTheDocument();
+    expect(screen.queryByText("Loading more…")).not.toBeInTheDocument();
+  });
+
+  it("reloads on all four external events and removes listeners on unmount", async () => {
+    const view = await ready();
+    const events = ["chat-deleted", "chat-visibility-changed", "chat-conversation-saved", "chat-renamed"];
+    await waitFor(() => expect(mocks.listeners.size).toBe(4));
+    for (const event of events) await act(async () => { mocks.listeners.get(event)!(); });
+    expect(mocks.list).toHaveBeenCalledTimes(5);
+    expect(mocks.migrate).toHaveBeenCalledTimes(1);
+    view.unmount();
+    expect(mocks.listeners.size).toBe(0);
   });
 });
 
