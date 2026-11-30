@@ -5,12 +5,12 @@
 
 ## Phase 1: 基线复核
 
-- [ ] T001 复核源码 blob `f7b84445daef9bd2771f06b270ba395ac3f5d136` 与七符号搜索，确认封闭链无新 caller
+- [x] T001 复核源码 blob `f7b84445daef9bd2771f06b270ba395ac3f5d136` 与七符号搜索，确认封闭链无新 caller
 
 ## Phase 2: 产品清理
 
-- [ ] T002 删除 `AccessibilitySnippet`、`AudioSnippet`、五个私有 helper 及其专属注释
-- [ ] T003 确认产品差异仅限 `suggestions.rs`，公共入口与活路径零改动
+- [x] T002 删除 `AccessibilitySnippet`、`AudioSnippet`、五个私有 helper 及其专属注释
+- [x] T003 确认产品差异仅限 `suggestions.rs`，公共入口与活路径零改动
 
 ## Phase 3: 验收
 
