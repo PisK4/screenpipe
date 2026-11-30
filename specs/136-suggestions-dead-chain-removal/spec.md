@@ -2,7 +2,7 @@
 
 **Feature Branch**: `feature/suggestions-dead-chain-spec`（规格分支；实施分支另建）
 **Created**: 2026-11-30
-**Status**: Draft — 待用户审阅，不启动产品实施
+**Status**: Implemented — 已按本规格完成并合入 Master-2（merge 863522945）；验收记录见 acceptance.md
 **Input**: 为 C075 准备可交给实现 Agent 的有界切片；只清理已核实的私有死链，保留建议生成的全部活路径。
 
 ## Baseline & Scope
@@ -77,7 +77,7 @@
 - **证据记录**：由实施者创建本目录 `acceptance.md`；当前不创建运行结果，不预填 passed。
 - **对应关系**：FR-001 / SC-001 → 基线身份、精确符号搜索及删除范围审阅；FR-002 / SC-001、SC-002 → 全部产品差异和调用方兼容审阅；FR-003 / SC-002 → 五个现有原生测试的真实输出；FR-004 / SC-003 → 版本、任务提交与验收记录。精确命令在 `plan.md` 中确定。
 - **环境要求**：源码核查与隔离原生测试；不启动 App、HTTP 服务、真实数据查询、设备或模型。队列或缓存不可用记 blocked，不接受裸 Cargo/Tauri 或私设构建回退。
-- **当前状态**：本规格阶段未实施产品改动，未集成任何分支；不创建或预填运行验收结果。
+- **当前状态**：本规格已完成实施并合入 Master-2（merge `863522945e8fabfd16b822699b1b618647215b18`）；运行验收由实施会话记录在 acceptance.md，A 侧未复跑；本条不改变其他候选的实施授权。
 - **完成条件**：先获得用户审阅批准，再按任务实施；适用检查有实际通过证据并记录版本、命令与结果。failed、blocked、not-run 必须保留，不能由任务勾选、质量清单或 Converged 替代。
 
 ## Assumptions
