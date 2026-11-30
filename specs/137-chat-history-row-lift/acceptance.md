@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-T001 已完成；T002–T006 待执行，产品检查均 not-run。分析和依赖准备不是行为验收。
+T001、T002 已完成；T002 得到有效预期红灯，产品尚未提升，T003–T006 待执行。分析和依赖准备不是行为验收。
 
 ## baseline / scope（T001，2026-12-01）
 
@@ -32,5 +32,13 @@ T001 已完成；T002–T006 待执行，产品检查均 not-run。分析和依�
 | V-04/05 展示及行操作 | not-run |
 | V-06 父级回归 | not-run |
 | V-07 既有相关回归 / V-08 最终差异 | not-run |
+
+## before（T002，2026-12-01）
+
+- 被测 HEAD `15efaad8b`，产品 blob 仍为 `c1d6584b90922711d3a6eb7b388c18189cab6be1`；仅新增直接测试，没有产品 diff。
+- cwd：`<worktree>/apps/screenpipe-app-tauri`；命令：`PATH="/Users/pis/.bun/bin:$PATH" bun run test:vitest components/chat/chat-history-view.test.tsx -t "row identity"`。
+- **退出 1，4 tests / 4 failed：有效预期红灯，不是产品通过。** 选择的 mount/cleanup 增量均为 4；取消选择、打开菜单、关闭菜单各为 2；四项均替换两条行 DOM 和探针 token。断言原文：`row identity: unexpected cleanup: expected 4 to be +0`（选择）；其余为 `expected 2 to be +0`。无测试环境错误或 unhandled rejection。
+- 初次校准发现真实 Radix 模态菜单会给背景设置 aria-hidden，因此行 Checkbox 定位改为 `getByRole("checkbox", { hidden: true })`；这不替换行为、不解禁产品背景，只读取持续存在的 DOM。修正后重新执行以上命令，四项全部因身份断言失败。临时原始日志：`/tmp/sdd137-t002-red.log`。
+- 探针为一次 mock 工厂内稳定 forwardRef，通过 importActual 透传真实 Checkbox 的 props/ref；每行恒定 Checkbox 的 effect 计数，初始稳定后记录 DOM/token/mount/cleanup。菜单关闭真实发送 Escape；不通过卸载实现关闭。当前无产品修改。
 
 后续每个任务在本文件追加精确命令、被测 SHA/相关未提交 diff、退出码和有效断言。未捕获的既有 metadata rejection 不通过抑制全局错误测试；真实磁盘、原生及生产行为不属于本切片证明范围。
