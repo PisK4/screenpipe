@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-T001–T005 已完成；同一四项身份测试由原结构有效红灯转为提升后绿灯，展示、行操作和父级加载合同共 34 项直接测试通过。T006 待执行，既有相关回归及最终范围检查尚未完成。
+T001–T006 已完成。原结构四项有效身份红灯在 Row 提升后全部转绿；展示、行操作和父级加载合同共 34 项直接测试通过，三个既有相关回归文件共 65 项通过，最终范围与等价性检查通过。全部任务按授权独立本地提交，未推送、未合并；本结论仅覆盖 C009/137，不表示 SDD039 全部完成。
 
 ## baseline / scope（T001，2026-12-01）
 
@@ -26,12 +26,13 @@ T001–T005 已完成；同一四项身份测试由原结构有效红灯转为�
 
 | 项目 | 当前结果 |
 |---|---|
-| FR-001–004、SC-001/002 | 身份、显式依赖静态检查及展示/行操作合同 passed；最终范围复核待 T006 |
-| FR-005/006、SC-003 | 范围与环境、父级加载回归 passed；最终差异待 T006 |
+| FR-001–004、SC-001/002 | 身份、显式依赖静态检查及展示/行操作合同 passed；既有未覆盖错误路径保留于下文 |
+| FR-005/006、SC-003 | 父级加载回归、相关回归与最终差异 passed；范围外检查不作通过声明 |
 | V-02 身份红灯 / V-03 绿灯 | 原结构 4 项有效红灯；提升后同测 4 passed |
 | V-04/05 展示及行操作 | passed，完整直接测试 26 passed |
 | V-06 父级回归 | passed，完整直接测试 34 passed |
-| V-07 既有相关回归 / V-08 最终差异 | not-run |
+| V-07 既有相关回归 | passed，3 files / 65 passed，退出 0 |
+| V-08 最终差异 | passed，仅两个产品/测试路径及本规格目录；等价性、caller 与空白检查通过 |
 
 ## before（T002，2026-12-01）
 
@@ -65,4 +66,16 @@ T001–T005 已完成；同一四项身份测试由原结构有效红灯转为�
 - 分页仅在此测试文件局部 stub IntersectionObserver 触发真实 observer 回调，afterEach 恢复 globals；列表、搜索、事件均为合成 mock，无生产 I/O。
 - 首轮 33 passed / 1 failed，退出 1，原因是测试将实际 Automations 标签写成 Scheduled；依据源码修正选择器，未改产品文案或业务。日志 `/tmp/sdd137-t005.log`。复跑中身份、展示、操作、加载全部通过，无 unhandled rejection。
 
-后续每个任务在本文件追加精确命令、被测 SHA/相关未提交 diff、退出码和有效断言。未捕获的既有 metadata rejection 不通过抑制全局错误测试；真实磁盘、原生及生产行为不属于本切片证明范围。
+## finalize（T006，2026-12-01）
+
+- 被测 HEAD：`7e8f14d7b4a82d609674ad9a8fa7217d917737e6`；最终产品及测试内容与该提交相同，T006 仅更新本规格目录的状态、证据和两处 Markdown 行尾空白。
+- V-07 cwd：`<worktree>/apps/screenpipe-app-tauri`；命令：`PATH=/Users/pis/.bun/bin:$PATH bun run test:vitest components/__tests__/chat-sidebar-archive-all.test.tsx components/__tests__/chat-sidebar-grouping.test.ts components/chat/archive-undo-toast.test.tsx`；**退出 0，3 files / 65 passed**。分组 58 项、撤销提示 4 项、批量归档 3 项；临时日志 `/tmp/sdd137-t006-regressions.log`。与 T005 的 34 项直接测试合计 99 项通过，分两次命令执行，不声称全仓测试通过或时序稳定性。
+- V-08 在 worktree 根执行 `git diff --name-only 15687042cac103807721a52546581aa06b491ec3`，路径仅为 `apps/screenpipe-app-tauri/components/chat/chat-history-view.tsx`、同目录 `chat-history-view.test.tsx` 和 `specs/137-chat-history-row-lift/` 内文档；未修改 caller、公共账本、依赖清单/锁文件、全局测试配置或主 checkout 的并行改动。
+- `git diff --check 15687042cac103807721a52546581aa06b491ec3` **退出 0**。首次检查发现 research.md 两处 Markdown 行尾双空格，已去除；不改变研究决策或需求。
+- 只读 `python3 -I` 静态比较 **退出 0**：Row 正文去空白后一致；父级移除原 Row 定义、将新调用归一为原 `<Row key={c.id} conv={c} />` 后逐字符一致；模块前缀仅搬移边界空行不同。逐项验证 16 个显式输入，`conv={c}`、其余为原同名依赖；父级 formatter、加载、批量、删除确认及 handler 内容保持原样。
+- `git grep -n ChatHistoryView -- apps ':(exclude)*.test.*'` **退出 0**，唯一外部产品 caller 仍为 `app/(main)/home/page.tsx:70,1093`。对照 `git rev-parse 15687042cac103807721a52546581aa06b491ec3:apps/screenpipe-app-tauri/app/(main)/home/page.tsx` 与该路径的 `git hash-object`，caller blob 均为 `3b80a4771a7ec31a2eaec9c26e2ff67a7368820a`；提升后视图 blob 为 `14ef674c8ea01f1384da9903388b89ab88b08a3c`，属于预期改动。
+- T006 提交前只有本规格目录五份收尾文档变更；不推送、不合并、不扩展其他候选。任务本地提交完成后以空的 `git status --short` 确认交付工作树干净。
+
+## 验证限制
+
+外部存储、store、Tauri event 等 I/O 使用合成 mock；保留真实 React/Radix 控件和离线 GTProvider。未跑全仓测试、完整类型检查、构建、浏览器/App、原生流程或真实用户数据/磁盘 I/O。既有归档/取消归档 metadata rejection 的未捕获路径未覆盖、未修复，也未通过全局错误抑制器制造通过。身份用例使用过滤器执行红绿判别，其余直接测试与相关回归均按完整文件执行；临时日志可能清理，关键命令、退出码和断言已保存在本文。本切片不承诺零重渲染、量化性能提升或 SDD039 整体完成。

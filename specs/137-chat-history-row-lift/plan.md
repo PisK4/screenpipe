@@ -2,7 +2,7 @@
 
 **Branch**: `feature/chat-history-row-lift` | **Date**: 2026-11-30 | **Spec**: [spec.md](spec.md)
 **Input**: `specs/137-chat-history-row-lift/spec.md`
-**状态**：Draft — 用户已批准规格进入 plan；本计划待审阅，尚未批准 tasks/analyze、产品实施、产品验证或 Git 提交。
+**状态**：已完成 — 2026-12-01 已按用户后续完整落地授权完成 tasks/analyze、实施、本地测试和逐任务提交；未推送、未合并。下文设计与环境说明保留规划时记录，实际执行结果见 [acceptance.md](acceptance.md)。
 **代码基线**：`15687042cac103807721a52546581aa06b491ec3`。规划时 feature HEAD 与 `Master-2` 均为该提交；目标源码 blob 为 `c1d6584b90922711d3a6eb7b388c18189cab6be1`，相对规格基线无相关差异。
 
 ## Summary
@@ -147,8 +147,8 @@ specs/137-chat-history-row-lift/
 
 未来 `acceptance.md` 必须记录被测 SHA、当时相关未提交 diff、日期/环境、依赖可用性、命令与工作目录、退出码、红灯失败原因、各 FR/SC 结果及日志位置。failed、blocked、not-run 和既有未覆盖路径分别保留，不把静态规划校验、相关回归或 mock 成功写成原生/生产验收。
 
-## 当前交付与待审阅事项
+## 当前交付状态（2026-12-01）
 
-- 已产出：本计划草案与 `research.md`；设计问题已有有界选择，没有通过扩大范围掩盖未决项。
-- 未执行：依赖安装、产品测试/构建、浏览器/App、真实数据或原生检查；未生成 tasks/acceptance，未提交、推送或合并。
-- 下一道门：请用户审阅本计划。批准后才进入 tasks/analyze；实施及 Git 操作按明确授权执行，不由 Goal hook 或本计划自行开启。
+- 已完成：本计划与 `research.md`、tasks/analyze、锁定依赖准备、Row 提升、34 项直接测试与 3 文件 65 项相关回归；任务及验收证据见 `tasks.md`、`acceptance.md`。
+- 未执行：全仓测试、构建、浏览器/App、真实数据或原生检查；未推送、未合并。外部 I/O 使用 mock，不宣称生产验收。
+- 授权与交付：用户后续已授权完整落地及逐任务本地提交；本切片实施结束，不自动扩展其他候选或执行合并。

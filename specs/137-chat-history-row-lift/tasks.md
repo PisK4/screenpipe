@@ -25,7 +25,7 @@
 
 ## Phase 3: 收尾与交付
 
-- [ ] T006 执行 `specs/137-chat-history-row-lift/plan.md` 的 V-07 三个既有回归和 V-08 差异/兼容检查；在本目录 `acceptance.md` 记录精确版本、相关 diff、命令/退出码、FR/SC 结果与真实限制，更新 spec/plan/tasks 的最终状态；核实白名单、依赖/锁文件不变、工作树干净并完成本地提交，不推送不合并，对应 FR-002–006、SC-003。
+- [x] T006 执行 `specs/137-chat-history-row-lift/plan.md` 的 V-07 三个既有回归和 V-08 差异/兼容检查；在本目录 `acceptance.md` 记录精确版本、相关 diff、命令/退出码、FR/SC 结果与真实限制，更新 spec/plan/tasks 的最终状态；核实白名单、依赖/锁文件不变、工作树干净并完成本地提交，不推送不合并，对应 FR-002–006、SC-003。
 
 ## Dependencies & Execution Order
 
