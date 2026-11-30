@@ -39,7 +39,7 @@
 ## 验证记录
 
 - `git diff --check`：退出码 0，无输出。
-- 本地 Markdown 链接检查（`README.md`、`REMAINING-WORK.md`、`cloud-account-retirement-2026-11-29.md`、本台账）：4 份文档、51 个本地链接、0 个缺失目标。
+- 本地 Markdown 链接检查（`README.md`、`REMAINING-WORK.md`、`cloud-account-retirement-2026-11-29.md`、本台账）：4 份文档、50 个本地链接、0 个缺失目标。
 - `bun scripts/check-doc-freshness.ts --check`：退出码 1。仓库顶层 `docs/` 共 33 份文档，输出为 6 ok、3 drifting、5 stale、15 process；4 个声明检查失败由 2 个 `no-decl`（`docs/macos-desktop-backdrop-verification.md`、`docs/self-hosted-update-channel.md`）和 2 个 `no-base`（`docs/STARRED_SESSIONS.md`、`docs/pii-release-gate.md`，记录的基线提交对象不存在）组成。它们是本次改动前已存在的仓库级状态；本次没有修改这些顶层文档。脚本只枚举 `docs/` 顶层 Markdown，不递归扫描 `docs/fork-audit/`，所以本台账不在该检查输出内。
 
 ## 回看入口
@@ -50,4 +50,8 @@
 - [007 验收](../../specs/007-telemetry-gates-retirement/acceptance.md)
 - [134 验收](../../specs/134-composio-account-decoupling/acceptance.md)
 - [135 验收](../../specs/135-update-account-decoupling/acceptance.md)
-- [136/N1 分支验收](../../../fix-pipe-mcp-legacy-permissions/specs/136-pipe-mcp-legacy-permissions/acceptance.md)（本地 worktree 路径；对应独立分支，不在本文 Master-2 基线内，移除 worktree 后链接将失效）
+- 136/N1 分支验收不在本文 Master-2 基线内；在本地仓库按固定提交取回，不依赖 worktree 路径：
+
+  ```sh
+  git show 7364a9704db1fb34a04a070f133500202146f16d:specs/136-pipe-mcp-legacy-permissions/acceptance.md
+  ```
