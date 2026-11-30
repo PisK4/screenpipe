@@ -14,5 +14,5 @@
 
 ## Phase 3: 验收
 
-- [ ] T004 执行 `bun run test:tauri suggestions::tests`，五个用例实际运行且零失败
-- [ ] T005 在 `acceptance.md` 记录基线、diff、命令、退出码与原始输出
+- [x] T004 执行 `bun run test:tauri suggestions::tests`，五个用例实际运行且零失败
+- [x] T005 在 `acceptance.md` 记录基线、diff、命令、退出码与原始输出
