@@ -36,7 +36,26 @@
 - deep link 的既有安装事件可带 `source`；单独 `registry:slug` 不隐式出网，提示用户补充 URL；普通 URL／文件／bundled 路径和成功／取消 receipt 保留。不更改 scheme 身份。
 - `/pipes/store` 基线为 API auth 豁免，注释理由是冷启动 IPC key 未就绪，不能称为本地已鉴权。新保留写入边界不再整前缀豁免；认证开启时无凭据拒绝、合法本地调用成功。前端复用 `lib/api.ts` 的 `ensureApiReady`／现有 IPC 有界等待，在写入前准备认证，未就绪给可重试错误而非发出未认证写入；不用产品 token 或无限重试。保持 `/health` 等无关既有豁免及 CORS／token／权限策略。T008 定义服务端测试，T009 补 key 延迟／失败／就绪后的端到端调用时序测试。
 
-实施 T001 把上述字段映射到准确 Rust／TS 类型和错误 HTTP 状态，并冻结 fixture；若既有共享协议无法表达 source，只对该输入失败提示，不引入隐藏官方 fallback。适用任务必须覆盖 UI、deep link、server、CLI、测试和文档。
+### T001 冻结的类型与失败合同
+
+- Rust `StoreInstallRequest`：`source: Option<String>`（为缺失输入返回专属错误，不交给 extractor 吞掉）、`slug: String`、`version: Option<i64>`；TS 调用体 `{ source: string; slug: string; version?: number }`，version 为正安全整数，缺省 1。slug 先走已有 `validate_pipe_identifier`；不能用于拼接下载 URL。返回成功沿用 `{ success: true, name, slug, connections }`。
+- source 只接受显式 HTTPS 内容 URL，无用户名／密码；拒绝 loopback、私网、link-local、未指定地址和 DNS 解析到危险地址。关闭隐式重定向；不得把本地 API Authorization／Cookie 转发到源。受控 HTTP 仅由测试内部注入的 client／下载器使用，不加入产品 flag 或 loopback 豁免。请求超时与响应大小有界；网络期间不持 PipeManager 锁。
+- 预览从显式 source 读取原始 markdown，不访问详情代理；为核对确认内容，可带 `expected_sha256?: string`（Rust `Option<String>`）。有摘要时源内容变化必须拒绝，不发成功 receipt；这是来源确认字段，不是新目录能力。
+- 同名已有任务返回冲突，不能以新的导入覆盖用户内容。创建前复用 frontmatter／标识／权限校验、原子写与 tombstone 清理。原来 core 内部的显式迁移／替换行为继续保留；HTTP 导入的冲突检查不反向削弱 core 的既有安全合同。
+
+| 条件 | HTTP 状态 | error_code／行为 |
+|---|---|---|
+| source 缺失／空白 | 400 | `explicit_source_required`；零请求、零写入 |
+| source 格式／协议／凭据／危险目的地、slug／version 无效 | 400 | `invalid_source`／`invalid_name`／`invalid_version`；危险源零请求 |
+| 前端本地 key 未就绪 | 不发 HTTP 写入 | 有界 `ensureApiReady` 后可重试失败，不用产品 token |
+| 本地认证启用且无／错误 key | 401 | 既有本地认证拒绝，零下载／写入 |
+| 上游拒绝／网络／超时 | 502／504 | `source_http_error`／`source_network`／`source_timeout`；不回显带凭据 URL |
+| 内容无效／过大 | 400／413 | `invalid_content`／`source_too_large` |
+| 预览摘要不匹配／同名任务已存在 | 409 | `source_changed`／`already_exists`；原文件不变 |
+| 本地写入失败 | 500（权限拒绝为 403） | 复用 `pipe_setup_failure` 的安全 code；不报成功 |
+| 成功 | 200 | 原 receipt 合同保留；无计数、后续官方请求或自动更新 |
+
+合成 fixture：缺源／空源／旧 `registry:slug`、公开 URL 解析策略、受控 markdown 源／错误响应／延迟／请求记录、已有同名任务／tombstone、缺／迟到／正确本地 key；不使用真实录制、Provider 密钥或 keychain。适用任务必须覆盖 UI、deep link、server、CLI、测试和文档。
 
 ## 配置、语言与构建
 

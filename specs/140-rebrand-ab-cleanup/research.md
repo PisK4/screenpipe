@@ -57,6 +57,126 @@
 - **Alternatives considered**：不全量恢复缺失的 grader 树；T019 仅逐例保留历史证据、退役不适用现行门禁或补当前回归，不改写历史 oracle 伪造当前验证。缺历史对象／fixture 记 blocked。
 - **消费者补充**：Store UI 与安装风险预览先拆后删；冷启动本地认证复用 `lib/api.ts` 的既有准备流程；CI 覆盖 Windows cache action 与 release-workflows 测试；CLI survey 随运营入口退出。详情与 owner 在 tasks，避免平行清单漂移。
 
+## T001：实施影响清单与回归入口（2026-12-01）
+
+实施 worktree 为 `feature/rebrand-ab-cleanup`，产品基线仍为 `8e988da80b6bcf3d2dbb2ef1ad334a26c32d57a6`；规划提交为 `a85d8e3fd0b58ee04d15f50836c4b1bc387e3fbe`。用户已要求接手实施并最终合并到 `Master-2`；这不授权 push、发布或操作真实用户数据。
+
+下表中的桌面路径相对 `apps/screenpipe-app-tauri/`，其余路径相对仓库根。owner 为当前实施者；共享文件只允许一个 writer。后续发现的直接消费者随所属 Task 同步，不以原任务列举不全为由遗留。
+
+| 面与任务 | 处置和准确入口／直接消费者 | 保留行为与最窄回归 | owner／证据 |
+|---|---|---|---|
+| 账户 UI／T003 | 删除 `lib/auth-guard.tsx`、`components/login-dialog.tsx`、`components/settings/account-section.tsx` 的账户职责；同步 `app/providers.tsx`、`app/overlay/page.tsx`、设置面板／搜索索引引用，不留空成功壳 | 子页面无登录挂载；本地诊断、配置入口保留；`components/__tests__/account-entry-retirement.test.tsx` | 当前实施者；E1 |
+| workflow／T003、T015 | 拆分 `lib/workflows/agent-runner.ts`、`desktop-platform.ts`、`src-tauri/src/workflows_runtime.rs`；同步 `packages/workflows-ui/src/{model,platform,web-platform,fixture-platform,app-shell,workflows-app}.tsx?` 的实际 `.ts`／`.tsx` 文件及 `apps/screenpipe-workflows-web/app/` 宿主 | 删 `cloudAuthAvailable`／`openAccount`；保留 runtime、scope、手动执行、未知 scope 原文及 fixture `storageKey={null}`；`lib/workflows/assistant.test.ts`、editor／loading 测试 | 当前实施者；E1/E6 |
+| 错误／T004 | 拆分 `lib/chat/{quota-errors,provider-errors}.ts`、六个任务消费者及所有 provider-errors 导入者：agents、live-view composer、send transport、session lifecycle、meeting chat、agent-role、acp-fallback、pick-pipe-agent、ai-agent-connection；同步 `src-tauri/src/pi.rs`、onboarding trial、`lib/web-url.ts`、`crates/screenpipe-core/src/pipes/agent_fallback.rs` | 认证／额度／限流／网络／模型／上下文及原始 Provider 来源保留；不以 HTTP 状态生成产品套餐；quota/provider-errors 和 breaker 测试 | 当前实施者；E2 |
+| 设置／T005 | 删除 `lib/hooks/use-settings.tsx` 的 hydrate／mirror／loadUser／logout；同步 `components/{standalone-chat,settings/agents,rewind/agents-selector,settings/brain-overview,meeting-notes/note-view}.tsx`、`app/onboarding/page.tsx`、chat send／foreground、`components/hooks/use-chat-conversations.ts`、`lib/hooks/use-device-monitor.ts` | 旧 `user`／token 字段惰性往返，不读取生效；Provider／本地 API key、未知键、档案保留；坏 store 不覆盖；`settings-account-retirement.test.tsx`、defaults、i18n、collection 测试 | 当前实施者；E1 |
+| 原生 token／T006 | 删除 `src-tauri/src/auth_token.rs` 及 commands／main／recording／server_core／config／server／store 接线；补 `src-tauri/build.rs` 注册、`src-tauri/src/pi.rs::clear_screenpipe_auth_token_files`；同步 browser mock、E2E seeds、生成绑定；删 engine `auth_key.rs` cloud 函数组、CLI login 模块和 Logout dispatch | `find_api_auth_key`、`find_api_auth_key_for_data_dir`、CLI auth／connection、用户 Provider key／OAuth 保留；保留本地 auth 正负例，login／whoami／logout 均不可解析；不枚举 keychain | 当前实施者；E1/E5 |
+| 显式安装／T008–009 | 拆分 `crates/screenpipe-engine/src/routes/pipe_store.rs`，同步 `server.rs`、CLI pipe／mod、`components/{pipe-install-dialog,deeplink-handler}.tsx`；先抽 `getPipeInstallRisk`／`InstallRiskSummary` 再删 `pipe-store.tsx`／home 消费者；删 `lib/{pipe-publisher,pipe-store-submission}.ts` 和提交组件／测试 | create／文件／URL／bundled／共享 adoption、来源／权限预览、receipt、标识校验／原子写／tombstone 保留；认证启用后 install 不豁免；网络期间不锁 PipeManager；E3 用受控端点统计请求尝试 | 当前实施者；E3 |
+| 默认任务／T009 | final-setup、next-steps、onboarding-live-view／goals 去 digital-clone／daily-email-summary 的默认和 slug-only 安装；同步 setup-request／API 准备及其测试 | 已存内容不卸载；speaker-reconciliation／skill-learning bundled 保留；已有任务优先，无任务提示显式导入／本地创建 | 当前实施者；E3 |
+| hosted／T010 | bundled pipe frontmatter、core pipes、CLI agents、audio engine、agents-selector 和验证组件／依赖逐项清死链 | 不改 `PRESET_CHAIN_ANCHOR`／已执行 migration；保留 `ensure_tinfoil_extension` 仅删除自有旧扩展；旧引用要求用户配置，不静默改绑 | 当前实施者；E4 |
+| 运营／T011 | 删 changelog／feedback／hook、CLI survey；补 overlay、deeplink-handler、`components/workflows/workflows-help-dialog.tsx` 的直接引用 | 保留本地诊断、手动更新、用户 PostHog／Sentry 和 C01／C08／S09；CLI survey 不可解析 | 当前实施者；E3/E8 |
+| 自动更新／T012 | settings／store 停新写官方字段；同步 `components/settings/{pipes-section,general-settings}.tsx`、`src-tauri/src/{main,updates}.rs` | Pipe 自动更新实际是 mount-once `autoUpdateRan`，无后台周期；App `start_update_check` 已不轮询，`UpdatesManager.interval` 无读取。验证 mount／focus／时钟推进后无官方请求、无相关 timer 注册；不凭不存在的周期造证据。保留 Pipe 调度和手动更新 | 当前实施者；E3/E4 |
+| 单版本 CI／T014 | Linux／Windows cache action、release-app producer、artifact 和 upload 脚本同批去 flavor；现有 signing 测试只有标题含 consumer，需新增生产／下载／上传闭环断言 | 保留平台／架构／CPU 矩阵和 Windows trust 刷新；只静态测试和脚本语法检查，不触发发布 | 当前实施者；E8 |
+| 文案／T013、T015–017 | README／GLOSSARY、fixture 预览、ACP／语言说明、E2E 名称／映射 | 保留 `uiLocale=system`、已有 locale、离线 loader、`off|cached|generate`；ACP catalog 只有 disabled／flag，没有 platform 键。`recording/recovery_log.rs`、`deep_link.rs` 无相关行为，T016 核对为 no-op，不制造无关改动 | 当前实施者；E6/E8 |
+| 历史／T018–021 | 残留分类、eval refs／fixture、隔离原生与恢复证据 | C–I、历史 specs／证据和迁移锚点延期；真实 Provider／OS／其他平台未测记 blocked／not-run | 当前实施者；E5/E7/E8 |
+
+### 固定新增／变更回归名
+
+- Vitest 新文件：`lib/hooks/__tests__/settings-account-retirement.test.tsx`、`components/__tests__/account-entry-retirement.test.tsx`、`components/pipe-install-risk.test.tsx`；逐文件运行并记非零测试数。
+- Tauri：`pi::tests::provider_error_retirement_preserves_provider_failures`、`server_core::tests::account_retirement_preserves_local_api_auth`；只走 `bun run test:tauri`。
+- CLI：现有 `cli::tests::retired_product_login_commands_are_unreachable` 在 T006 扩为三命令均拒绝；survey 改为 `cli::tests::survey_command_is_unknown`。
+- engine 内部合同：`routes::pipe_store::tests::explicit_source_required_without_requests`、`explicit_install_rejects_unsafe_source_before_io`、`explicit_install_preserves_confirmed_content`、`explicit_install_rejects_conflict_without_overwrite`、`explicit_install_does_not_hold_manager_during_download`。公开路由／认证新断言在 T009 启用。
+- 现有 core：`pipes::tests::explicit_install_migrates_existing_meeting_speaker_rules_end_to_end`、`explicit_install_preserves_custom_pipe_and_clears_tombstone`、`store_install_limit_allows_delete_then_replacement`；现有本地 auth：`auth_key::local_api_auth_tests`。完整模块前缀以实际 `-- --list` 为准，不搬测试迎合过滤器。
+
+### R1 实际收集与基线
+
+2026-12-01，macOS arm64，worktree 根，`PATH=/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin:$PATH`，cargo／rustc 1.98.0。两条命令均退出 0；以下为实际非零匹配列表，**只收集不代表执行通过**。原始日志为会话任务 `b3bjv2wy0`，精确命令和其他基线见 acceptance。
+
+`cargo test -p screenpipe-core agent_fallback -- --list`：18 项，全部位于 `pipes::agent_fallback::tests::`：
+
+```text
+test_breaker_exponential_backoff
+test_breaker_success_resets_backoff
+test_breaker_trip_and_recovery
+test_daily_limit_output_does_not_trip_breaker
+test_hosted_quota_output_trips_breaker
+test_non_retryable_errors
+test_parse_agent_list_array
+test_parse_agent_list_empty
+test_parse_agent_list_empty_string
+test_parse_agent_list_string
+test_parse_agent_list_trims_whitespace
+test_persist_reports_error_when_unwritable
+test_pick_agent_with_floor_advances_without_breaker
+test_pick_agent_with_floor_clamps_past_end
+test_pick_agent_with_floor_empty
+test_pick_agent_with_floor_skips_open_breaker
+test_retryable_errors
+test_state_persists_across_reload
+```
+
+`cargo test -p screenpipe-engine cli::tests -- --list`：56 项，全部位于 `cli::tests::`：
+
+```text
+absent_window_filter_flags_and_desktop_conversion_preserve_saved_policy
+explicit_capture_max_width_overrides_saved_value
+explicit_url_rule_flags_replace_persisted_policy
+explicit_window_filter_only_removes_equivalent_saved_patterns
+explicit_window_filter_preserves_both_lists_when_both_are_supplied
+explicit_window_filter_replaces_saved_opposite_and_survives_restart
+focused_window_screenshots_explicit_on_off_and_saved_choice
+recording_detail_cli_preserves_saved_mode_unless_explicitly_overridden
+retired_product_login_commands_are_unreachable
+test_absent_app_context_arguments_preserve_persisted_settings
+test_app_context_argument_takes_precedence_over_legacy_enable_flag
+test_app_context_automation_overrides_persisted_disabled_mode
+test_app_context_modes_flow_to_recording_settings
+test_app_context_off_overrides_persisted_enabled_mode
+test_audio_device_flag_enables_audio_over_persisted_disable
+test_cli_trigger_sources_survive_sensitive_storage_opt_out
+test_default_true_bools_accept_space_separated_value
+test_default_true_bools_bare_flag_still_sets_true
+test_default_true_bools_can_be_disabled_with_eq_false
+test_default_true_bools_default_to_true_without_flag
+test_enable_semantic_context_flag_flows_to_recording_settings
+test_enhanced_incognito_detection_is_explicit
+test_eq_false_registers_as_cli_source_and_overrides_persisted_settings
+test_explicit_capture_choices_win_after_fresh_hardware_defaults
+test_explicit_cli_overrides_preserve_app_settings_for_absent_defaults
+test_explicit_disable_audio_wins_over_audio_device
+test_explicit_disable_vision_wins_over_monitor_id
+test_fresh_cli_defaults_enable_memory_without_sensitive_input_storage
+test_fresh_hardware_defaults_survive_absent_cli_flags
+test_incognito_filter_can_be_disabled
+test_incognito_flags_default_to_basic_filtering
+test_keep_computer_awake_default_false
+test_keep_computer_awake_flag_flows_to_recording_settings
+test_monitor_id_disables_use_all_monitors_default
+test_monitor_id_flag_enables_vision_over_persisted_disable
+test_new_default_flags_accept_explicit_false_and_bare_true
+test_new_defaults_preserve_saved_choices
+test_no_audio_flags_preserve_persisted_disable_audio
+test_no_monitor_id_keeps_use_all_monitors_true
+test_no_vision_flags_preserve_persisted_disable_vision
+test_pause_on_drm_content_absent_flows_false
+test_pause_on_drm_content_default_false
+test_pause_on_drm_content_flag_sets_true
+test_pause_on_drm_content_flows_to_recording_settings
+test_profile_command_parses_port_and_json
+test_profile_command_parses_with_defaults
+test_record_arg_sources_only_mark_explicit_cli_args
+test_schedule_disabled_by_default
+test_schedule_rule_rejects_bad_input
+test_schedule_rules_parse_and_auto_enable
+test_semantic_context_environment_precedence
+test_setup_command_accepts_remote_api_url
+test_setup_command_parses_with_default_api_url
+test_survey_command_parses
+url_rule_flags_make_exact_and_subdomain_behavior_explicit
+url_rule_flags_reject_bare_labels
+```
+
+目标映射：breaker 触发／恢复／指数退避由前四项与 hosted quota 项承接 T004；本地录制参数的保留由 CLI 参数组承接；login／whoami／logout 和 survey 的断言必须先改变，旧用例通过不算新目标通过。
+
 ## 已解决与剩余
 
 设计没有阻塞性 NEEDS CLARIFICATION。实施任务 T001 固定新增测试名称、显式源合同和扫描处置清单；这是接口设计细化，不授权新产品能力。任何需要不可逆迁移或违反本地安全边界的发现须停下修订规格。现有 N3 57 失败、137 FR-010／SC-005／代码回退未验收及 C–I 均不由本轮静态研究关闭。

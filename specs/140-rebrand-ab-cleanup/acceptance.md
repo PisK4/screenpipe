@@ -4,7 +4,7 @@
 
 - 日期：2026-12-01。
 - 工作分支：`feature/rebrand-ab-cleanup`；代码基线／当前产品 HEAD：`8e988da80b6bcf3d2dbb2ef1ad334a26c32d57a6`。
-- 范围：仅 SDD 规划；本轮 diff 仅本目录未跟踪规划文档，未实施产品代码、未提交、未推送、未合并、未运行发布。
+- 范围：进入实施；规划已由 `a85d8e3fd0b58ee04d15f50836c4b1bc387e3fbe` 固定。本节与下方 P1–P4 的规划期记录分开；当前没有产品改动、push、合并或发布。
 - **产品结论：not-run，不满足任何 SC 的运行验收。** 规划结构检查与产品检查分开记录。
 - extensions：本 worktree `.specify/extensions.yml` 不存在，因此没有配置可供检查／执行的 before/after hooks；未运行扩展 hook。
 
@@ -32,6 +32,16 @@
 | E7 | FR-004、009、011；SC-003、005–006 | plan E7、T019：逐例 eval 处置与本地确定性 grader | not-run | 无；需要真实模型／额度的 eval 未获本轮运行授权 |
 | E8 | FR-001、007、011；SC-005–006 | T001／T013–014／T018／T021：影响清单、单版本 CI、残留分类、一致性和 diff | not-run | 无；盘点器 exit 0 不等于零残留；不得触发发布 |
 
+## 实施记录
+
+### T001：影响清单与基线（2026-12-01，macOS arm64）
+
+- 产品基线 `8e988da80b6bcf3d2dbb2ef1ad334a26c32d57a6`；执行时 worktree HEAD 为规划提交 `a85d8e3fd0b58ee04d15f50836c4b1bc387e3fbe`，无产品 diff。本 Task 只改 research、contract、tasks、acceptance。
+- 根目录 cwd 为 `screenpipe-worktrees/feature-rebrand-ab-cleanup`。先设置 `export PATH=/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin:$PATH`；cargo／rustc 均 1.98.0。实际执行 `cargo test -p screenpipe-core agent_fallback -- --list`、`cargo test -p screenpipe-engine cli::tests -- --list`，两条各退出 0，分别收集 **18／56** 个测试（其他二进制显示 0 不冒充目标数）；完整名称见 research T001。原始输出为会话任务 `b3bjv2wy0.output`。这是收集检查，不是 Rust 测试执行通过。
+- 23:30:52，在 `apps/screenpipe-app-tauri` 执行 `bun x vitest run --config vitest.config.ts lib/hooks/__tests__/use-settings-defaults.test.ts lib/workflows/assistant.test.ts lib/chat/__tests__/quota-errors.test.ts lib/chat/__tests__/provider-errors.test.ts`，退出 **0**：四文件分别 **4／14／48／78** 项，共 **144 passed**，无 skip，耗时 2.24s。原始输出为会话任务 `bkaz5jnpu.output`。使用既有合成／mock fixture，未读真实录制或 keychain，未运行 Provider 请求；不证明产品 token 已退出。
+- 静态消费者盘点及 source 类型／HTTP 合同已固定；认定 Pipe 更新是 mount-once、并无后台周期，T016 两个无关文件为核对 no-op。保留本地 API auth、Provider／OAuth、scope、迁移锚点、扩展防复活和本地安装；详细 owner／测试对应见 research。E8 前置检查 passed；E1–E7 清退后验收仍待执行。
+- 未覆盖：真实 OS／Provider、原生 App、Linux／Windows、网络抓包和长跑。
+
 ## 实施时每次记录的必填项
 
 1. 时间与执行人／环境；被测完整 SHA、相关未提交 diff／文件列表。
@@ -43,7 +53,7 @@
 
 ## 未关闭边界
 
-- T001–021 均未实施；没有产品测试、build、E2E、安装、网络抓包、真实 OAuth／Composio、24h 长跑或三平台发布证据。
+- T001 已完成；T002–021 待实施。目前仅有现行前端基线和 Rust 收集证据，没有清退后产品验收、build、E2E、安装、网络抓包、真实 OAuth／Composio、24h 长跑或三平台发布证据。
 - 现有 N3 57 项失败、137 的 FR-010／SC-005／代码回退未验收，保持原状态；本轮没有复跑或关闭。
 - C01 过渡、C08、S09 与下载来源等依赖仍受既有定案约束；A／B 规划完成不是整体 Rebrand 完成，更不表示所有旧官方依赖已消失。
 - 无身份／数据根／keychain／scheme／包名迁移；无用户数据修改。最终名称与发布归属不在本轮决定。
