@@ -6,7 +6,7 @@
 use serde_json::Value;
 use std::path::Path;
 
-// 本地版恒开：无远端 flag 门禁，默认即允许 Workflows。
+// 默认允许 Workflows：无远端 flag 门禁。
 // 保留 setter 供桌面后台发现流程显式确认，便于测试与灰度切换。
 static ROLLOUT_ENABLED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 pub fn set_rollout_enabled(enabled: bool) {
@@ -127,7 +127,7 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn rollout_defaults_to_enabled_in_local_edition() {
+    fn rollout_defaults_to_enabled() {
         assert!(super::rollout_enabled());
         super::set_rollout_enabled(false);
         assert!(!super::rollout_enabled());
