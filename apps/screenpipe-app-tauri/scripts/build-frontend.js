@@ -62,7 +62,7 @@ const SKIP_FILES = new Set(['.DS_Store', 'tsconfig.tsbuildinfo'])
 
 // Env vars that change the emitted bundle (see next.config.mjs). Fold them into
 // the hash so toggling one invalidates the cache.
-const INPUT_ENV = ['SHIP_SOURCE_MAPS', 'NODE_ENV', 'SCREENPIPE_I18N_MODE', 'SCREENPIPE_LOCAL_EDITION']
+const INPUT_ENV = ['SHIP_SOURCE_MAPS', 'NODE_ENV', 'SCREENPIPE_I18N_MODE']
 
 // Next inlines EVERY `NEXT_PUBLIC_*` var into the emitted chunks at build
 // time, so each one is a bundle input — enumerated dynamically because a
@@ -72,7 +72,8 @@ const INPUT_ENV = ['SHIP_SOURCE_MAPS', 'NODE_ENV', 'SCREENPIPE_I18N_MODE', 'SCRE
 // was a cache hit, and the "new" app shipped a control plane URL pointing at
 // a dead IP.
 function bundleInputEnvKeys() {
-	const dynamic = Object.keys(process.env).filter((k) => k.startsWith('NEXT_PUBLIC_'))
+	const dynamic = Object.keys(process.env).filter((k) =>
+		k.startsWith('NEXT_PUBLIC_') && k !== 'NEXT_PUBLIC_SCREENPIPE_LOCAL_EDITION')
 	return [...new Set([...INPUT_ENV, ...dynamic])].sort()
 }
 
