@@ -1,8 +1,8 @@
 // screenpipe — AI that knows everything you've seen, said, or heard
 // https://screenpipe.com
 
-// T063 本地版首启 E2E：全新安装 → 权限引导 → 录制 → 时间线/搜索 → BYOK Provider → 本地 Chat。
-// 仅在本地版、无 onboarding/no-recording seed 时运行；整包默认 seed 下自动跳过。
+// T063 首启 E2E：全新安装 → 权限引导 → 录制 → 时间线/搜索 → BYOK Provider → 本地 Chat。
+// 仅在无 onboarding/no-recording seed 时运行；整包默认 seed 下自动跳过。
 import { existsSync } from "node:fs";
 import { E2E_SEED_FLAGS, E2E_DATA_DIR } from "../helpers/app-launcher.js";
 import { authHeaders, fetchJson, getLocalApiConfig } from "../helpers/api-utils.js";
@@ -107,7 +107,7 @@ const waitForSlideVisible = async (testId: string) => {
   await browser.pause(t(1000));
 };
 
-(canRun ? describe : describe.skip)("Local edition first run", function () {
+(canRun ? describe : describe.skip)("First run guide", function () {
   this.timeout(180_000);
   const harness = new PiConversationHarness("t063-local-chat");
 

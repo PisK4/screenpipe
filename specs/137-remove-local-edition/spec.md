@@ -80,7 +80,7 @@
 
 ### Edge Cases
 
-- **旧 store 缺字段**：`SettingsStore` 使用 serde 默认值填充缺失字段；缺 `ui_localization_enabled` 的老用户会从「关闭」变为「启用」。这是单一产品形态的预期后果，必须在变更说明中明确，不能静默发生。
+- **旧 store 缺字段**：Rust 反序列化通过 serde 默认值补齐，前端读取裸 store 与处理设置变更通知时也必须对缺失的 `uiLocale` / `uiLocalizationEnabled` 分别补为 `system` / `true`，不能只修改初始 state。只补缺失值，不覆盖显式语言与 `false`，不改变其他设置的缺省语义。缺本地化开关的老用户会从「关闭」变为「启用」，这是已声明的预期变化，必须在变更说明中明确。
 - **旧环境变量残留**：用户 shell、旧安装脚本或 CI 中仍存在 `SCREENPIPE_LOCAL_EDITION` / `NEXT_PUBLIC_SCREENPIPE_LOCAL_EDITION` 时，应用与构建应忽略它们，而不是报错或回到旧分支。
 - **旧 store 遥测键**：`analyticsEnabled` / `analyticsId` 已退役；Rust 宽读把未知顶层键留在 `extra`，回写不丢数据；前端不再读取、不再展示、不再校验。不得因残留键启用上传或恢复空选项。
 - **翻译模式显式设为 `off`**：开发者仍可为纯英文开发构建选择 `off`；但本机构建安装与 E2E 构建不得在未声明的情况下落入空快照。
@@ -92,7 +92,7 @@
 
 ### Functional Requirements
 
-- **FR-001**: 构建与运行路径不得再读取 edition 环境变量、编译 cfg 或 edition 模块来决定产品形态；所有产品行为只保留一条执行分支。禁止用「所有地方固定传 1」或等价常量替代删除。
+- **FR-001**: 构建与运行路径不得再读取 edition 环境变量、编译 cfg 或 edition 模块来决定产品形态；所有产品行为只保留一条执行分支。禁止用「所有地方固定传 1」或等价常量替代删除。允许仅为清除或排除退役输入、以及负向回归断言保留旧变量名，但不得据其取值分叉；静态扫描允许项按 `plan.md` 的逐项清单核对。
 - **FR-002**: 全新安装的默认设置必须统一为：界面语言 `system`、本地化启用；不得依赖 edition 才能得到该组合。
 - **FR-003**: 已有设置 store 中的显式值必须优先于新默认；升级不得重置语言、本地化开关、Provider、隐私、暂停/过滤等任何仍存在的已保存字段。
 - **FR-004**: 首次启动的语言解析必须沿用现有系统语言解析与随包语言资源，离线可用；不得引入在线翻译运行时依赖或新的语言解析算法。
@@ -104,8 +104,8 @@
 - **FR-010**: 本地 API 认证、OS 权限、PII 保护、SQLite 单 writer、磁盘完整性保护必须保持不变；不得因删除 edition 重新引入账号、付费、hosted 默认入口或遥测上传。
 - **FR-011**: 原先按 edition 参数化或条件编译的测试必须收敛为单一产品路径的断言；原先被 edition 条件包住但行为已无条件生效的测试应保留并去掉条件，不得删除测试覆盖。
 - **FR-012**: E2E 资产的内部叙述与覆盖说明必须与单一产品形态一致；本切片不改文件名，文件名清理留给后续全局重命名包。
-- **FR-013**: 前端构建缓存键不得再包含 edition 输入；翻译模式仍必须影响缓存键与产物，避免不同翻译快照共用错误缓存。
-- **FR-014**: 设置默认值的唯一来源必须保持一致：前端初始 state、前端缺省填充、Rust 设置默认值与旧 store 反序列化回落不得互相矛盾（仅语言与本地化两项）。
+- **FR-013**: 前端构建缓存键不得再包含 `SCREENPIPE_LOCAL_EDITION` 或 `NEXT_PUBLIC_SCREENPIPE_LOCAL_EDITION` 输入，包括动态收集的 `NEXT_PUBLIC_*` 键；翻译模式仍必须影响缓存键与产物，其他有效 public 输入仍参与缓存，避免不同翻译快照或配置共用错误缓存。
+- **FR-014**: 设置默认值必须保持一致：前端初始 state、旧 store 加载后的缺省填充、设置变更通知、Rust 设置默认值与旧 store 反序列化回落不得互相矛盾（仅语言与本地化两项）。缺失时补 `system` / `true`，显式语言与 `false` 必须保留；不得借此合并全部默认值而改变其他字段语义。
 - **FR-015**: 已退役遥测的设置项必须从代码中移除：`analyticsEnabled` / `analyticsId` 不再出现在前端设置类型、默认值、校验 schema 或任何 UI 中；Rust 宽读保留旧键作为未知数据即可，不新增类型字段，不引入替代选项。
 - **FR-016**: 旧 store 含 `analyticsEnabled` / `analyticsId` 时必须正常加载，不得报错、不得清空其他设置、不得因残留值改变任何行为。
 
@@ -113,7 +113,7 @@
 
 | 合同面 | 基线行为与证据 | 本轮目标 | 兼容要求 |
 |---|---|---|---|
-| 产品形态开关 | 前端 `lib/local-edition.ts` 从 `NEXT_PUBLIC_SCREENPIPE_LOCAL_EDITION` 派生；Next 配置从 `SCREENPIPE_LOCAL_EDITION` 注入；Rust `local_edition::ENABLED` 由 `cfg(screenpipe_local_edition)` 决定 | 全部删除；产品代码不再有 edition 常量、模块、cfg 或环境变量读取 | 旧环境变量残留被忽略；无替代常量 |
+| 产品形态开关 | 前端 `lib/local-edition.ts` 从 `NEXT_PUBLIC_SCREENPIPE_LOCAL_EDITION` 派生；Next 配置从 `SCREENPIPE_LOCAL_EDITION` 注入；Rust `local_edition::ENABLED` 由 `cfg(screenpipe_local_edition)` 决定 | 删除常量、模块、cfg、注入与按旧输入取值分叉的行为 | 旧环境变量残留不改变行为；仅允许清理/排除输入与负向测试保留变量名，无替代常量 |
 | 新装默认设置 | 前端默认值随 edition 在 `zh-CN`/`system` 与本地化开/关之间分叉；Rust `SettingsStore::default()` 同样分叉 | 统一为 `system` / 本地化启用 | 与 FR-002、FR-014 一致 |
 | 遥测设置项 | 前端设置默认值与校验 schema 仍含 `analyticsEnabled` / `analyticsId`，但已无遥测消费者，也无 UI 开关 | 从设置类型、默认值、校验与相关逻辑中移除 | 旧 store 键由 Rust 宽读保留为未知数据；不新增替代选项 |
 | 已有设置兼容 | `SettingsStore` 使用 serde 默认值填充缺失字段，未知顶层键保留在 `extra` | 显式保存值原样保留；缺字段按新默认；旧遥测键不阻断加载 | 不重置 store；预期变化显式记录 |
@@ -127,8 +127,8 @@
 
 ### Migration & Recovery Boundaries
 
-- **保留与迁移**：不迁移用户数据，不改变数据格式与目录。旧设置 store 通过现有 serde 默认值补齐缺失字段；显式保存的语言、本地化、Provider、隐私、暂停/过滤值全部保留。无数据库 schema 变更。已退役的 `analyticsEnabled` / `analyticsId` 不再是产品设置项，但作为未知键由 Rust 宽读原样保留，回写不丢数据。
-- **恢复要求**：本切片不执行不可逆 migration。回滚只需回退代码；用户数据未被改写。唯一需要说明的语义变化是「缺 `ui_localization_enabled` 的老 store 从关闭变为启用」，回滚后该字段仍按缺失处理，不构成数据丢失。
+- **保留与迁移**：不执行数据 migration，不改变数据格式与目录。Rust 读取使用 serde 默认值，前端读取与变更通知只为缺失的两项本地化字段补默认；显式保存的语言、本地化、Provider、隐私、暂停/过滤值全部保留。无数据库 schema 变更。已退役的 `analyticsEnabled` / `analyticsId` 不再是产品设置项，但作为未知键由 Rust 宽读原样保留，回写不丢数据。
+- **恢复要求**：本切片不执行不可逆 migration，但正常保存设置可能将原本缺失的本地化字段物化为 `system` / `true`。代码回退不自动改写设置，也不保证恢复缺字段状态；若这些字段已落盘，旧代码会按显式值读取。验收须分别记录“仅读取、未落盘”和“正常保存后”的回退结果。若需恢复升级前的精确设置状态，只能在用户另行授权后使用升级前 store 副本，并说明这会覆盖副本之后的设置修改；本切片不自动执行恢复。
 - **数据保护**：不得删除或改写已执行 migration 来模拟回退，不得未经授权移动或清空用户数据；升级不得生成空 DB 或空 store。
 - **安全边界**：本地 API 认证、OS 权限、PII 保护、SQLite 单 writer、磁盘完整性保护保持不变；不新增账号、付费、hosted、遥测上传或在线服务依赖。
 
@@ -163,7 +163,7 @@
 - 审阅已确认新装默认值为 `uiLocale=system`、本地化启用；原拟议的「遥测默认关闭」被审阅改为「整体移除已退役遥测设置项」。
 - `analyticsEnabled` / `analyticsId` 当前没有遥测消费者，移除设置项不启用任何上传；旧 store 中的同名键由 Rust 宽读保留为未知数据，不回写类型字段。
 - 本地化 provider 使用本地 loader、`runtimeUrl: null`，语言资源随包提供；本切片不新增在线翻译依赖。
-- `SettingsStore` 的 serde 默认值会在旧 store 缺字段时生效，因此无需数据 migration；缺字段老用户从关闭变为启用是已声明的预期变化。
+- `SettingsStore` 的 serde 默认值仅保证 Rust 读取回落；前端裸 store 的加载与变更通知仍须补齐缺失的两项本地化字段，无需数据 migration。缺字段老用户从关闭变为启用是已声明的预期变化，正常保存可能将新默认写入 store。
 - 发布工作流已固定 `cached` 且不设 edition，本切片不改发布逻辑；本机构建安装脚本继续强制 `cached`。
 - E2E 文件名改名会牵连覆盖矩阵与历史引用，收益低于风险，因此留给后续全局重命名包；本切片只修正文件内叙述。
 - 历史文档与既有规格是证据而非现状说明，不在本切片重写；现行文档必须与代码一致。

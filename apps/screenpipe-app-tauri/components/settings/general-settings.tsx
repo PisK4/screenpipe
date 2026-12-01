@@ -212,7 +212,13 @@ export default function GeneralSettings() {
       </div>
 
       <div className="space-y-2">
-        {localizationEnabled && <Card><CardContent className="px-3 py-2.5"><LanguageSelector /></CardContent></Card>}
+        {localizationEnabled && (
+          <Card className="border-border bg-card">
+            <CardContent className="px-3 py-2.5">
+              <LanguageSelector />
+            </CardContent>
+          </Card>
+        )}
         <Card className="border-border bg-card">
           <CardContent className="px-3 py-2.5">
             <div className="flex items-center justify-between">

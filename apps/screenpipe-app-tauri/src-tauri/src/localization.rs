@@ -51,7 +51,6 @@ static SNAPSHOT: Lazy<Value> = Lazy::new(|| {
 struct LocaleState {
     configured: String,
     resolved: String,
-    rollout_enabled: bool,
     fallbacks: BTreeMap<String, &'static str>,
 }
 static STATE: Lazy<RwLock<LocaleState>> = Lazy::new(|| RwLock::new(LocaleState::default()));
@@ -81,17 +80,16 @@ pub fn resolve_locale(configured: &str, system: &[String], available: &[String],
 }
 
 impl LocaleState {
-    fn update(&mut self, configured: &str, rollout_enabled: bool, system: &[String], available: &[String], default: &str) -> bool {
-        let resolved = if rollout_enabled { resolve_locale(configured, system, available, default) } else { default.to_string() };
+    fn update(&mut self, configured: &str, system: &[String], available: &[String], default: &str) -> bool {
+        let resolved = resolve_locale(configured, system, available, default);
         let changed = self.resolved != resolved;
         self.configured = configured.to_string();
         self.resolved = resolved;
-        self.rollout_enabled = rollout_enabled;
         changed
     }
 }
 
-fn refresh(configured: &str, rollout_enabled: bool) -> bool {
+fn refresh(configured: &str) -> bool {
     let default = SNAPSHOT["defaultLocale"].as_str().unwrap_or("en");
     let mut available = vec![default.to_string()];
     if let Some(locales) = SNAPSHOT["locales"].as_array() {
@@ -99,7 +97,7 @@ fn refresh(configured: &str, rollout_enabled: bool) -> bool {
     }
     let system: Vec<String> = sys_locale::get_locales().collect();
     let mut state = STATE.write().unwrap_or_else(|e| e.into_inner());
-    state.update(configured, crate::local_edition::ENABLED || rollout_enabled, &system, &available, default)
+    state.update(configured, &system, &available, default)
 }
 
 fn refresh_surfaces(app: &AppHandle) {
@@ -124,8 +122,8 @@ fn refresh_surfaces(app: &AppHandle) {
     }) { tracing::warn!("localization: native locale dispatch failed: {error}"); }
 }
 
-pub fn initialize(app: &AppHandle, configured: &str, rollout_enabled: bool) {
-    refresh(configured, rollout_enabled);
+pub fn initialize(app: &AppHandle, configured: &str) {
+    refresh(configured);
     refresh_surfaces(app);
     let app = app.clone();
     let handle = app.clone();
@@ -137,7 +135,7 @@ pub fn initialize(app: &AppHandle, configured: &str, rollout_enabled: bool) {
         let app = handle.clone();
         tauri::async_runtime::spawn_blocking(move || {
             if let Ok(Some(settings)) = crate::store::SettingsStore::get(&app) {
-                if refresh(&settings.ui_locale, settings.ui_localization_enabled) { refresh_surfaces(&app); }
+                if refresh(&settings.ui_locale) { refresh_surfaces(&app); }
             }
         });
     });
@@ -196,7 +194,6 @@ fn diagnostics_for(snapshot: &Value, state: &LocaleState) -> String {
     json!({
         "configured": state.configured,
         "resolved": state.resolved,
-        "rolloutEnabled": state.rollout_enabled,
         "revision": snapshot["revision"],
         "mode": snapshot["mode"],
         "coverage": snapshot["coverage"],
@@ -245,59 +242,58 @@ mod tests {
     fn language_round_trips_in_settings_without_changing_recording_preferences() {
         let mut settings = crate::store::SettingsStore::default();
         let before = serde_json::to_value(&settings).unwrap();
-        assert_eq!(settings.ui_locale, if crate::local_edition::ENABLED { "zh-CN" } else { "system" });
-        assert_eq!(settings.ui_localization_enabled, crate::local_edition::ENABLED);
+        assert_eq!(settings.ui_locale, "system");
         settings.ui_locale = "fr".into();
-        settings.ui_localization_enabled = true;
         let saved = serde_json::to_vec(&settings).unwrap();
         let restored: crate::store::SettingsStore = serde_json::from_slice(&saved).unwrap();
         assert_eq!(restored.ui_locale, "fr");
-        assert!(restored.ui_localization_enabled);
         let mut after = serde_json::to_value(&restored).unwrap();
         after["uiLocale"] = before["uiLocale"].clone();
-        after["uiLocalizationEnabled"] = before["uiLocalizationEnabled"].clone();
         assert_eq!(before, after);
     }
 
     #[test]
-    fn localization_rollout_controls_native_locale_without_erasing_preference() {
+    fn configured_locale_survives_settings_load() {
+        let settings: crate::store::SettingsStore = serde_json::from_value(json!({
+            "uiLocale": "en"
+        }))
+        .unwrap();
+        assert_eq!(settings.ui_locale, "en");
+    }
+
+    #[test]
+    fn missing_locale_falls_back_to_system() {
+        let settings: crate::store::SettingsStore = serde_json::from_value(json!({})).unwrap();
+        assert_eq!(settings.ui_locale, "system");
+    }
+
+    #[test]
+    fn locale_state_resolves_configured_language() {
         let available = vec!["en".into(), "ja".into()];
         let system = vec!["ja-JP".into()];
-        for configured in ["system", "ja"] {
+        for (configured, expected) in [("system", "ja"), ("ja", "ja"), ("en", "en")] {
             let mut state = LocaleState::default();
-            assert!(state.update(configured, false, &system, &available, "en"));
-            assert_eq!(state.resolved, "en");
-            assert!(state.update(configured, true, &system, &available, "en"));
-            assert_eq!(state.resolved, "ja");
-            assert!(state.update(configured, false, &system, &available, "en"));
-            assert_eq!(state.resolved, "en");
+            assert!(state.update(configured, &system, &available, "en"));
+            assert_eq!(state.resolved, expected);
             assert_eq!(state.configured, configured);
         }
-        let mut legacy = serde_json::to_value(crate::store::SettingsStore::default()).unwrap();
-        legacy["uiLocale"] = json!("ja");
-        legacy.as_object_mut().unwrap().remove("uiLocalizationEnabled");
-        let settings: crate::store::SettingsStore = serde_json::from_value(legacy).unwrap();
-        assert_eq!(settings.ui_localization_enabled, crate::local_edition::ENABLED);
-        assert_eq!(settings.ui_locale, "ja");
     }
 
     #[tokio::test]
-    async fn localization_rollout_decision_reaches_redacted_support_after_restart() {
-        let mut settings = crate::store::SettingsStore::default();
-        settings.ui_locale = "ja".into();
-        for enabled in [false, true, false] {
-            settings.ui_localization_enabled = enabled;
+    async fn localization_decision_reaches_redacted_support_after_restart() {
+        for configured in ["ja", "en"] {
+            let mut settings = crate::store::SettingsStore::default();
+            settings.ui_locale = configured.into();
             let saved = serde_json::to_vec(&settings).unwrap();
             let restarted: crate::store::SettingsStore = serde_json::from_slice(&saved).unwrap();
             let mut state = LocaleState::default();
-            state.update(&restarted.ui_locale, restarted.ui_localization_enabled, &[], &["en".into(), "ja".into()], "en");
+            state.update(&restarted.ui_locale, &[], &["en".into(), "ja".into()], "en");
             let collected = append_localization_diagnostics(
                 "[no log files found]".into(), &diagnostics_for(&json!({"revision": "rollout-test"}), &state),
             );
             let report = crate::feedback_redact::redact_diagnostics_locally(collected).await.unwrap();
-            assert!(report.contains(&format!("\"rolloutEnabled\":{enabled}")));
-            assert!(report.contains("\"configured\":\"ja\""));
-            assert!(report.contains(if enabled { "\"resolved\":\"ja\"" } else { "\"resolved\":\"en\"" }));
+            assert!(report.contains(&format!("\"configured\":\"{configured}\"")));
+            assert!(report.contains(&format!("\"resolved\":\"{configured}\"")));
         }
     }
 
@@ -311,7 +307,7 @@ mod tests {
         });
         // A fresh process has no in-memory fallback history and no old log file.
         for _restart in 0..2 {
-            let state = LocaleState { configured: "system".into(), resolved: "fr".into(), rollout_enabled: true, ..Default::default() };
+            let state = LocaleState { configured: "system".into(), resolved: "fr".into(), ..Default::default() };
             let collected = append_localization_diagnostics(
                 "[no log files found]".into(), &diagnostics_for(&snapshot, &state),
             );

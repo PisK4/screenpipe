@@ -34,17 +34,49 @@ test('localization mode and finalized snapshot invalidate the frontend cache; ra
 	}
 })
 
-test('本地个人版开关改变前端缓存，不能复用另一模式的产物', async () => {
+test('退役的本地个人版开关不影响前端缓存', async () => {
 	const root = await fs.mkdtemp(path.join(os.tmpdir(), 'screenpipe-edition-hash-'))
-	const prior = process.env.SCREENPIPE_LOCAL_EDITION
+	const legacyKey = 'SCREENPIPE_LOCAL_EDITION'
+	const publicKey = 'NEXT_PUBLIC_SCREENPIPE_LOCAL_EDITION'
+	const priorLegacy = process.env[legacyKey]
+	const priorPublic = process.env[publicKey]
+	const restore = (key, value) => {
+		if (value === undefined) delete process.env[key]
+		else process.env[key] = value
+	}
 	try {
-		delete process.env.SCREENPIPE_LOCAL_EDITION
-		const ordinary = await computeInputHash(root)
-		process.env.SCREENPIPE_LOCAL_EDITION = '1'
-		expect(await computeInputHash(root)).not.toBe(ordinary)
+		delete process.env[legacyKey]
+		delete process.env[publicKey]
+		const baseline = await computeInputHash(root)
+		for (const value of ['0', '1', 'true', 'false']) {
+			process.env[legacyKey] = value
+			expect(await computeInputHash(root)).toBe(baseline)
+			process.env[publicKey] = value
+			expect(await computeInputHash(root)).toBe(baseline)
+			process.env[legacyKey] = value === '1' ? 'true' : '1'
+			expect(await computeInputHash(root)).toBe(baseline)
+			delete process.env[legacyKey]
+			delete process.env[publicKey]
+		}
 	} finally {
-		if (prior === undefined) delete process.env.SCREENPIPE_LOCAL_EDITION
-		else process.env.SCREENPIPE_LOCAL_EDITION = prior
+		restore(legacyKey, priorLegacy)
+		restore(publicKey, priorPublic)
+		await fs.rm(root, { recursive: true, force: true })
+	}
+})
+
+test('其他 NEXT_PUBLIC 输入仍改变前端缓存', async () => {
+	const root = await fs.mkdtemp(path.join(os.tmpdir(), 'screenpipe-public-env-hash-'))
+	const key = 'NEXT_PUBLIC_SCREENPIPE_WEB_URL'
+	const prior = process.env[key]
+	try {
+		delete process.env[key]
+		const baseline = await computeInputHash(root)
+		process.env[key] = 'http://127.0.0.1:3030'
+		expect(await computeInputHash(root)).not.toBe(baseline)
+	} finally {
+		if (prior === undefined) delete process.env[key]
+		else process.env[key] = prior
 		await fs.rm(root, { recursive: true, force: true })
 	}
 })

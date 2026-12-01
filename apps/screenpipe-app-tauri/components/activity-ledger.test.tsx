@@ -20,7 +20,6 @@ Element.prototype.scrollIntoView ||= () => {};
 
 const mocks = vi.hoisted(() => ({
   emit: vi.fn(),
-  local: false,
   eventListeners: new Map<string, (event: unknown) => void>(),
   generateActivityHistory: vi.fn(),
   getAppServerBaseUrl: vi.fn(),
@@ -125,11 +124,6 @@ vi.mock("@/lib/hooks/use-settings", () => ({
     settings: mocks.settings,
     updateSettings: mocks.updateSettings,
   }),
-}));
-vi.mock("@/lib/local-edition", () => ({
-  get LOCAL_EDITION() {
-    return mocks.local;
-  },
 }));
 vi.mock("@/lib/hooks/use-timeline-store", () => ({
   useTimelineStore: (selector: (state: unknown) => unknown) =>
@@ -341,7 +335,6 @@ beforeEach(() => {
   mocks.getAppServerBaseUrl.mockResolvedValue("http://localhost:11535");
   mocks.refreshApiConfig.mockResolvedValue(undefined);
   mocks.eventListeners.clear();
-  mocks.local = false;
   mocks.settings.activitiesEnabled = true;
   delete (mocks.settings as { activitiesAiAgentId?: string })
     .activitiesAiAgentId;
@@ -466,7 +459,6 @@ it.each([
   ["empty_but_recording", "Recording is active, but this range does not have enough activity yet. Keep working for a moment, then try again.", "正在录制，但此时间范围内的活动还不够。请继续工作片刻后重试。"],
   ["unknown", "There is not enough recorded activity in this range to generate a history yet.", "此时间范围内已记录的活动还不足以生成历史记录。"],
 ])("本地活动无数据错误使用当前语言：%s", async (status, english, chinese) => {
-  mocks.local = true;
   mocks.generateActivityHistory.mockResolvedValue({
     status: "error", error: `activity_no_data:${status}`,
   });
@@ -1658,10 +1650,9 @@ describe("ActivityLedger", () => {
     }
   });
 
-  it("keeps a persisted 7-day range in local personal edition without an account", async () => {
+  it("keeps a persisted 7-day range without an account", async () => {
     const originalUser = mocks.settings.user;
     (mocks.settings as any).user = null;
-    mocks.local = true;
     window.localStorage.setItem("screenpipe:activity-history:range", "7d");
 
     try {

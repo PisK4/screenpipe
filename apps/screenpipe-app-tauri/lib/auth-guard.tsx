@@ -167,7 +167,6 @@ export function isScreenpipeAuthApi(
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const { settings, updateSettings, loadUser } = useSettings();
-  // 产品账户已退役：无论 LOCAL_EDITION 取值，都不启动账户会话监控与后台校验。
   const cloudAccountEnabled = false;
   const tokenRef = useRef(settings.user?.token);
   tokenRef.current = cloudAccountEnabled ? settings.user?.token : null;

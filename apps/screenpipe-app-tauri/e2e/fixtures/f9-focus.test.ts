@@ -9,10 +9,9 @@ import { createF9FocusRun, F9_SPEC } from "./f9-focus.js";
 const appRoot = resolve(import.meta.dir, "../..");
 
 describe("F9 原生焦点专用启动配置", () => {
-  test("精确固定无采集 seeds 和本地版，不在导入或配置阶段启动 App", () => {
+  test("精确固定无采集 seeds，不在导入或配置阶段启动 App", () => {
     const run = createF9FocusRun(appRoot, {});
     expect(run.env.SCREENPIPE_E2E_SEED).toBe("onboarding,no-recording,no-capture");
-    expect(run.env.SCREENPIPE_LOCAL_EDITION).toBe("1");
     expect(run.env.SCREENPIPE_I18N_MODE).toBe("cached");
     expect(run.env.SCREENPIPE_E2E_F9_FOCUS).toBe("1");
     expect(run.env.SCREENPIPE_E2E_ALLOW_ACTIVATION).toBe("1");

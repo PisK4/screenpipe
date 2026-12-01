@@ -329,6 +329,8 @@ async function perform(mode: BuildMode, args: string[]): Promise<number> {
       return run(["bun", "tauri", "build", "--no-bundle", "--", "--profile", "debug-dev"], env);
     case "e2e":
       env.NEXT_PUBLIC_SCREENPIPE_E2E = "true";
+      // E2E 断言英文文案，未显式覆盖时固定使用翻译快照。
+      env.SCREENPIPE_I18N_MODE ??= "cached";
       return run([
         "bun", "tauri", "build", "--verbose", "--no-bundle", ...args, "--",
         "--profile", "debug-dev", "--features", "e2e",

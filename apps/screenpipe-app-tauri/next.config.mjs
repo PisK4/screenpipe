@@ -9,9 +9,6 @@ import { desktopCompiler } from "./scripts/i18n/compiler.mjs";
 /** @type {import('next').NextConfig} */
 const nextConfig = {
     transpilePackages: ['@screenpipe/workflows-ui'],
-    env: {
-        NEXT_PUBLIC_SCREENPIPE_LOCAL_EDITION: process.env.SCREENPIPE_LOCAL_EDITION === '1' ? 'true' : 'false',
-    },
   webpack: (config) => {
     const mode = localizationMode();
     const snapshot = fileURLToPath(new URL("./lib/i18n/generated.json", import.meta.url));

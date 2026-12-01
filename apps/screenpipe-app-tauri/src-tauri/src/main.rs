@@ -42,7 +42,6 @@ mod activity_history;
 mod agent_avatars;
 mod app_panic;
 mod first_run_summary;
-mod local_edition;
 mod auth_session;
 mod focus_handoff;
 #[allow(deprecated)]
@@ -1164,7 +1163,7 @@ async fn main() {
             e2e::seeds::apply_settings(app.handle(), &mut store);
 
             app.manage(store.clone());
-            localization::initialize(app.handle(), &store.ui_locale, store.ui_localization_enabled);
+            localization::initialize(app.handle(), &store.ui_locale);
 
             // Set Chinese HuggingFace mirror early — before any model downloads
             if store.recording.use_chinese_mirror {

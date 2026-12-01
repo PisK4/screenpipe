@@ -36,16 +36,16 @@ cd apps/screenpipe-app-tauri
 bun install --frozen-lockfile
 
 # 浏览器 mock（仅前端布局和 React，最快）
-SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run dev:web
+SCREENPIPE_I18N_MODE=cached bun run dev:web
 
 # 原生桌面开发循环（需要本机原生构建队列与 sccache）
-SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run dev:tauri
+SCREENPIPE_I18N_MODE=cached bun run dev:tauri
 
 # 一次性构建原生测试二进制，不生成或安装 .app bundle
-SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run build:tauri:dev
+SCREENPIPE_I18N_MODE=cached bun run build:tauri:dev
 ```
 
-这些命令均在 `apps/screenpipe-app-tauri` 执行。受管组织模式仍使用原有授权流程，详见 [App README](apps/screenpipe-app-tauri/README.md#中文本地个人版)。macOS 替换已安装 App 是独立操作，会重新构建、签名并主动交接当前录制；获得本机替换授权后，按 [macOS 构建说明](docs/macos-dev-builds.md#本地个人版构建并替换已安装-app)先预检再安装。
+这些命令均在 `apps/screenpipe-app-tauri` 执行。受管组织模式仍使用原有授权流程，详见 [App README](apps/screenpipe-app-tauri/README.md#中文界面)。macOS 替换已安装 App 是独立操作，会重新构建、签名并主动交接当前录制；获得本机替换授权后，按 [macOS 构建说明](docs/macos-dev-builds.md#本地构建并替换已安装-app)先预检再安装。
 
 以下 CLI 命令使用 npm registry 的上游发行包，不会运行当前 checkout 中的修改：
 

@@ -3251,7 +3251,7 @@
       "criticality": "high",
       "confidence": "conditional",
       "ux": "real-user-flow",
-      "notes": "Local-edition first run without onboarding seeds: permissions, recording, timeline/search, BYOK provider, and local chat, with an assertion that commercial entries are absent."
+      "notes": "First run without onboarding seeds: permissions, recording, timeline/search, BYOK provider, and local chat, with an assertion that commercial entries are absent."
     },
     {
       "spec": "zzz-sdd008-f9-browser-focus.spec.ts",

@@ -1,0 +1,1 @@
+{"uiLocale":"en","uiLocalizationEnabled":false,"port":3031,"disableAudio":true,"filterMusic":true,"ignoredWindows":["Secret App"],"ignoreIncognitoWindows":true,"aiConnections":[{"id":"conn-fixture","protocol":"openai-completions","endpoint":"http://127.0.0.1:9/v1"}],"userId":"user-fixture","analyticsId":"posthog-uuid","analyticsEnabled":true}

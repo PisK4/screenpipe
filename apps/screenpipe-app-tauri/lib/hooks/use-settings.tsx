@@ -23,7 +23,6 @@ import React, { createContext, useContext, useEffect, useRef, useState } from "r
 import { User } from "../utils/tauri";
 import { SettingsStore } from "../utils/tauri";
 import { installAuthInterceptor } from "../auth-guard";
-import { LOCAL_EDITION } from "@/lib/local-edition";
 import type { SourceCitation } from "@/lib/source-citations";
 import { type FontSize, applyFontSize } from "@/lib/utils/font-size";
 import {
@@ -628,10 +627,7 @@ export function makeDefaultAgents(): AIAgent[] {
 const DEFAULT_AUDIO_ENGINE = "whisper-large-v3-turbo-quantized";
 
 let DEFAULT_SETTINGS: Settings = {
-            uiLocale: LOCAL_EDITION ? "zh-CN" : "system",
-            uiLocalizationEnabled: LOCAL_EDITION || (process.env.NEXT_PUBLIC_SCREENPIPE_WEB_DEV === "mock"
-              && typeof window !== "undefined"
-              && new URLSearchParams(window.location.search).get("mockLocalization") === "true"),
+            uiLocale: "system",
 			activitiesEnabled: false,
 			activitiesIntervalMinutes: 15,
 			aiAgents: makeDefaultAgents() as any,
@@ -640,7 +636,6 @@ let DEFAULT_SETTINGS: Settings = {
 			userGoalCategory: DEFAULT_USER_GOAL_CATEGORY,
 			isLoading: false,
 			userId: "",
-			analyticsId: "",
 			devMode: false,
 			audioTranscriptionEngine: "whisper-large-v3-turbo-quantized",
 			meetingLiveTranscriptionEnabled: true,
@@ -669,7 +664,6 @@ let DEFAULT_SETTINGS: Settings = {
 			ignoredMeetingApps: [],
 			teamFilters: { ignoredWindows: [], includedWindows: [], ignoredUrls: [] },
 
-			analyticsEnabled: !LOCAL_EDITION,
 			audioChunkDuration: 30,
 			useChineseMirror: false,
 			languages: [],
@@ -993,6 +987,15 @@ async function hydrateCloudToken(settings: Settings): Promise<Settings> {
 	return settings;
 }
 
+/**
+ * 旧 store 可能缺少界面语言；加载与跨窗口通知共用这一局部填充。
+ * 只补 undefined，保留显式语言与其他字段；这里不写盘，
+ * 正常保存时才随设置一起物化。
+ */
+function applyLocalizationDefaults(settings: Settings) {
+	if (settings.uiLocale === undefined) settings.uiLocale = "system";
+}
+
 // Store utilities similar to Cap's implementation
 function createSettingsStore() {
 	const get = async (persistMigrations = true): Promise<Settings> => {
@@ -1005,6 +1008,8 @@ function createSettingsStore() {
 			migrateAiConnections(defaults);
 			return defaults;
 		}
+
+		applyLocalizationDefaults(settings);
 
 		// #3943: re-hydrate the cloud token that no longer persists in store.bin.
 		await hydrateCloudToken(settings);
@@ -1292,6 +1297,7 @@ function createSettingsStore() {
 			return store.onKeyChange("settings", async (newValue: Settings | null | undefined) => {
 				const mySeq = ++seq;
 				const next = await hydrateCloudToken(newValue || createDefaultSettingsObject());
+				applyLocalizationDefaults(next);
 				normalizeSettingsArrays(next);
 				// 广播值可能来自另一个窗口或重置路径；保持 UI 拿到的
 				// agent 永远带可解析的连接引用。
@@ -1365,7 +1371,6 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 	const [settings, setSettings] = useState<Settings>(createDefaultSettingsObject());
 	const [isSettingsLoaded, setIsSettingsLoaded] = useState(false);
 	const [loadingError, setLoadingError] = useState<string | null>(null);
-	// 产品账户已退役：与 LOCAL_EDITION 无关，后台账户刷新与会话监听一律关闭。
 	const cloudAccountEnabled = false;
 	const cloudAccountEnabledRef = useRef(cloudAccountEnabled);
 	cloudAccountEnabledRef.current = cloudAccountEnabled;

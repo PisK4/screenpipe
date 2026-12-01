@@ -34,9 +34,9 @@ screenpipe 采集屏幕（无障碍树优先，OCR 兜底）与音频/对话，�
 | 前端测试 | `bun run test` | Vitest + bun test |
 | 日常原生开发 | `bun run dev:tauri` | 实时前后端循环 |
 | 一次性原生二进制 | `bun run build:tauri:dev` | 不打安装包 |
-| E2E 构建 | `SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run build:tauri:e2e` | 断言英文文案的 spec 要在夹具固定 locale |
+| E2E 构建 | `SCREENPIPE_I18N_MODE=cached bun run build:tauri:e2e` | 断言英文文案的 spec 要在夹具固定 locale |
 | 原生测试 | `bun run test:tauri <cargo-test-args>` | 例：`bun run test:tauri activity_history::tests` |
-| 安装到本地 | `bun run app:install:local --check`，再 `bun run app:install:local` | 构建签名本地版并替换 `/Applications/screenpipe.app` |
+| 安装到本地 | `bun run app:install:local --check`，再 `bun run app:install:local` | 构建签名 App 并替换 `/Applications/screenpipe.app` |
 | 普通 Rust crate 测试 | `cargo test -p <crate>` | 工作区约 49 万行，不收窄不跑全量 |
 
 `src-tauri` 不在 workspace 内。绝不对它直接跑裸 Tauri/Cargo 命令，一律走上面的封装脚本；脚本共用机器级构建队列/sccache，不可用时停下报告，不做本地编译回退。原生测试可能重写 `src-tauri/gen/schemas/`，只还原这部分生成噪声。
