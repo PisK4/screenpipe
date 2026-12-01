@@ -1,5 +1,301 @@
 # 完整品牌重塑与旧商业产品脱钩：工作量评估
 
+> 阅读顺序：先读本页的 **2026-11-30 更新**。其后第 1–11 节是原始固定基线快照，保留用于追溯；其中的“当前”、未完成项和旧人日均指当时，不代表最新状态。若与本次更新冲突，以本次更新为准。
+
+## 2026-11-30 更新：唯一开源版本与项目整体重命名
+
+### 目标与证据时点
+
+**项目后续确定要重命名，新名称尚未确定。** 这不是可选的 Logo／标题调整，也不是继续以“Screenpipe Local Edition／本地个人版”发布。最终目标是使用新项目身份、只有一个开源社区版本，移除不再需要的旧商业逻辑和旧官方运营依赖，同时保留本地采集、录制、保存、搜索、时间线、内置 AI、用户自选 Provider 以及必要的 HTTP／CLI／SDK／MCP／Pipe 能力。
+
+- 本次完整调查的代码证据基线：`d40a77e1f050fafc700dafbad5d17beea175a80f`。
+- 更新本文前核对的 `Master-2` HEAD：`6fb76d260f207a0cff3733fdf33f00515f20a177`。两者之间只变更了 `docs/fork-audit/` 下 4 份文档，没有改动本报告引用的产品代码；源码结论和行号仍按 `d40a77e1f` 标注，不冒称重新做了一次全仓调查。
+- 新增的[账户清退分态台账](../../fork-audit/account-retirement-status-ledger-2026-11-30.md)同样以 `d40a77e1f` 为证据基线，可交叉查看“已合入／仅分支／仅登记／blocked／not-run”。
+- 本次只更新调研与规划文档，不修改产品代码，不执行实际改名、数据迁移、安装、合并、提交、推送或发布。
+
+### 已完成，不重复计入剩余工程量
+
+| 范围 | 已完成 | 仍需明确的边界 |
+|---|---|---|
+| 134／`e3f8e9876` | 产品账户主入口、CLI `login`／`whoami`、旧 hosted Agent 默认入口退役；Pipe 保留用户模型；Composio 改用用户自有 consumer MCP | Pipe Store／CLI publish 等仍有真实旧 token 消费者；`logout` 保留为显式本地旧凭据清理。Composio SC-005 的真实连接、重启、只读工具调用和撤权仍 blocked |
+| 135／`9cbecd8f8` | 手动更新及指定版本回退不再注入产品 Bearer，不再通过 401／403 恢复产品登录 | feed、签名公钥及 rollback 来源仍未自主化；真实签名安装、跨平台及长跑 not-run |
+| `648c0902e`／`508af576c` | MIT 切换、Cargo 包 LICENSE 携带及 CLI／MCP SPDX 修复完成 | **不是本轮待改项，不重复估时** |
+
+更早已承接的 007、026–037 退役也不重新计价；代码合入不等于其中 blocked／not-run 的产品验收已通过。内置 AI／BYOK 保留，不意味着恢复旧账户额度、代付或强制托管云。C167 等静态复核提交是审计记录，也不能算作 Rebrand 产品功能完成。
+
+**已完成项的复核依据：**
+
+- 134 的产品提交 `fe5a389f4`、`5a8f3076a`、`33f000ae7`、`fb2a2ec1e`、`b90bf4bc2` 均为调查基线的祖先；是否合入按 Git 判断，不沿用验收文档写作当时的“尚未合入”措辞。
+- [`apps/screenpipe-app-tauri/lib/auth-guard.tsx`](../../../apps/screenpipe-app-tauri/lib/auth-guard.tsx):171、231：`cloudAccountEnabled = false`，账户路径早退。
+- [`apps/screenpipe-app-tauri/lib/hooks/use-settings.tsx`](../../../apps/screenpipe-app-tauri/lib/hooks/use-settings.tsx):1635：`loadUser` 返回账户退休错误。该结论不代表旧 token 的所有下游消费者都已删除，见 B 包。
+- [`apps/screenpipe-app-tauri/lib/composio.ts`](../../../apps/screenpipe-app-tauri/lib/composio.ts):7、62–87：直接使用 consumer MCP endpoint，校验用户自有 key、探测成功后保存。
+- [`specs/134-composio-account-decoupling/acceptance.md`](../../../specs/134-composio-account-decoupling/acceptance.md):136–142：明确区分 local／mock passed 与 live blocked；实际 consumer、重启、只读工具调用和撤权不能由 mock 结果代替。
+- [`apps/screenpipe-app-tauri/src-tauri/src/updates.rs`](../../../apps/screenpipe-app-tauri/src-tauri/src/updates.rs):1484–1486、1548–1557：401／403 的冷却及失败／重试事件不是恢复产品登录；来源和真实发布验收仍另见 H 包。
+
+以下证据路径均相对仓库根目录，链接可从本文打开；行号按上方固定代码基线读取，不表示对未来 HEAD 持续有效。它们是本次调研的代表性调用链证据，不是已经生成的实施任务清单或全量改名文件表。
+
+### 重命名决策清单：必须改的是项目身份，不是所有历史字面量
+
+已确定的是“项目会整体改名”；以下具体目标值仍未提供。规划使用“新产品名／新命名空间”等描述，不替用户选名，不先发布一个过渡品牌，也不把旧名假装成新名。
+
+| 决策面 | 当前决策状态 | 涉及范围及前置关系 |
+|---|---|---|
+| 产品显示名、品牌 slug、图标与界面术语 | 改名已定；新值／资产未定 | 桌面、托盘、通知、安装资源、现行用户文档；E 包 |
+| 仓库／组织、网站／文档域名及支持渠道 | 目标未定；控制权未验证 | 默认来源、反馈／changelog、发布 workflow、registry 归属；D／E／H 包 |
+| bundle identifier、dev／beta 身份、可执行文件和系统安装／自启动名称 | 目标未定 | 单实例、OS 授权、签名、安装／卸载、handoff；E／F／H 包，不能只改 `productName` |
+| CLI bin、npm scope／包名、第一方公开 Cargo 包与 SDK import 名 | 目标未定；可用性未验证 | 公开命令、依赖解析、平台包、构建与发布；E 包 |
+| URL scheme、MCP serverInfo／配置 key／resource URI、SDK 事件通道 | 目标未定 | 深链、外部 Agent、通用 MCP OAuth 回调；C／E／F 包，正式注册使用最终身份 |
+| 对外环境变量前缀、配置键及扩展 storage key | 目标未定；迁移规则待设计 | E／F 包；可破坏旧接口，但用户已保存的设置和配对凭据不能直接丢弃 |
+| 默认数据根、Tauri 应用目录、keychain service／account 等持久化身份 | 目标未定；安全迁移是必需项 | F／H 包；旧值只作为受控迁移输入，不能用空 DB／空 store／新 key 掩盖迁移失败 |
+| 更新通道、feed、制品位置、签名主体与证书／密钥归属 | 目标未定；权限未验证 | D／E／H 包；必须由新项目控制，不默认继承旧方密钥或回退旧 feed |
+| 私有 crate／模块、纯内部源码目录 | 不默认要求全部机械改名；具体范围待后续冻结 | 与公开 Cargo／包身份区分；按运行用途分类，不为字符串清零搬动全仓 |
+
+公开命令、包名、协议和旧 API 合同允许破坏式更改，**不要求永久保留旧命令、双 scheme 或旧公开包名**。旧配置和旧存储标识可以作为有界、可审计的一次性迁移输入。自录屏过滤、搜索排除自身、会议音频自识别需要在迁移窗口识别新旧身份并设退役点，这是正确性要求，不是永久公开兼容承诺。
+
+品牌本身不要求更换没有命名冲突的 HTTP 路由、端口或业务数据格式；是否改动应由实际身份耦合决定。版权、来源说明、第三方名字、历史 SQL migrations、固定 specs／验收证据不因项目改名被重写。
+
+### 名称未定时能做什么，哪些必须等最终身份
+
+| 可以先做，不被取名阻塞 | 最终值确定后再接入／执行 |
+|---|---|
+| `LOCAL_EDITION` 分流清理方案；统一语言／隐私默认；现有用户设置保护 | 新产品名、identifier、可执行文件、包名与 scheme 的实际替换及发布 |
+| 旧商业入口和真实 token 消费者清理；保留本地 Pipe／显式导入；N1／N2／N3 收口 | OAuth 应用／回调 URI、深链注册和用户重新授权切换 |
+| 各 OAuth provider 可行路径、测试夹具、默认供给自主化及控制权盘点 | 最终 feed／制品地址、签名身份、自启动和安装身份切换 |
+| 数据清单、备份／恢复合同、迁移器逻辑与测试数据验证 | 真实用户数据根／凭据命名空间迁移，以及最终签名产物的解密／升级验收 |
+
+**先冻结最终身份，再执行真实迁移与正式授权注册。** 迁移合同和实现准备可以先做，但不先搬一次用户库、之后改名再搬一次；不使用过渡 scheme 注册后又让用户重复授权。优先复用已有身份配置入口，确有重复时才收口，不为以后可能再次改名新建品牌框架。
+
+### 详细调查：剩余工作与源码证据
+
+#### A. 去掉双版本机制，而不是把 flag 永久设为 1
+
+**现状与调用链。** `SCREENPIPE_LOCAL_EDITION` 已不是产品账户门禁，但仍是有效的构建与默认值分流：环境变量 → Next 公开常量／Rust cfg → 语言、本地化及 analytics 首次默认。只改界面中的“本地版”，或在所有构建中永远传 `1`，都没有删除双版本机制。
+
+**证据入口：**
+
+- [`apps/screenpipe-app-tauri/next.config.mjs`](../../../apps/screenpipe-app-tauri/next.config.mjs):13 与 [`apps/screenpipe-app-tauri/lib/local-edition.ts`](../../../apps/screenpipe-app-tauri/lib/local-edition.ts):5：构建变量进入前端 `LOCAL_EDITION`。
+- [`apps/screenpipe-app-tauri/lib/hooks/use-settings.tsx`](../../../apps/screenpipe-app-tauri/lib/hooks/use-settings.tsx):631–634、672：首次语言为 `zh-CN` 或 `system`、本地化默认与 `analyticsEnabled: !LOCAL_EDITION`。这是新用户默认，不是抹掉旧用户设置的理由。
+- [`apps/screenpipe-app-tauri/src-tauri/build.rs`](../../../apps/screenpipe-app-tauri/src-tauri/build.rs):602–607 与 [`apps/screenpipe-app-tauri/src-tauri/src/local_edition.rs`](../../../apps/screenpipe-app-tauri/src-tauri/src/local_edition.rs):6：flag 对离线翻译缓存有构建约束，并注入 `cfg(screenpipe_local_edition)`。
+- [`apps/screenpipe-app-tauri/src-tauri/src/store.rs`](../../../apps/screenpipe-app-tauri/src-tauri/src/store.rs):2025–2026 与 [`apps/screenpipe-app-tauri/src-tauri/src/localization.rs`](../../../apps/screenpipe-app-tauri/src-tauri/src/localization.rs):102：Rust 设置默认和本地化启用也要同步，不能只改前端。
+- [`apps/screenpipe-app-tauri/lib/i18n/provider.tsx`](../../../apps/screenpipe-app-tauri/lib/i18n/provider.tsx):25、48–55：现行运行时为 `runtimeUrl: null`，使用本地 loader；启用状态仍受到 `LOCAL_EDITION` 和用户设置共同影响。**不能误报成 App 运行时仍在线请求翻译服务。**
+- [`apps/screenpipe-app-tauri/scripts/build-frontend.js`](../../../apps/screenpipe-app-tauri/scripts/build-frontend.js):65 与 [`apps/screenpipe-app-tauri/scripts/install-local-macos.ts`](../../../apps/screenpipe-app-tauri/scripts/install-local-macos.ts):79：flag 仍进入前端 bundle 缓存和本地安装构建参数；调用脚本、夹具、测试及现行说明需随策略同步。
+- [`apps/screenpipe-app-tauri/scripts/i18n/config.mjs`](../../../apps/screenpipe-app-tauri/scripts/i18n/config.mjs):10–24 与 [`apps/screenpipe-app-tauri/scripts/i18n/prepare.mjs`](../../../apps/screenpipe-app-tauri/scripts/i18n/prepare.mjs):135–176、184–204：区分 `off`／`cached`／`generate`，cached 会核对 source／config，generate 才要求翻译凭据。品牌文本变化后需重新生成并校验离线快照，不能绕开 hash 检查。
+
+**建议处理与完成门禁。** 统一为一个产品策略：建议首次语言跟随系统并允许选择、支持语言随包离线提供、新安装默认不启用遥测；这些是待实施时冻结的策略建议，不冒称已获确认。删除版本开关及其构建／缓存／测试分支，同时保留已保存的语言、遥测、暂停／过滤和隐私选择。唯一版本不等于仅保留中文，也不需要因此新建在线翻译运行服务。
+
+#### B. 清掉旧商业／运营消费者，保留本地 Pipe 与本地认证
+
+**现状与调用链。** 产品账户主入口已退役，但旧凭据回填、商店路由、CLI 和挂载中的自动更新仍有消费者。不能把这些全部称为死代码，也不能以“没有登录按钮”证明旧商业服务已退出。
+
+**证据入口：**
+
+- [`crates/screenpipe-engine/src/routes/pipe_store.rs`](../../../crates/screenpipe-engine/src/routes/pipe_store.rs):30–32、220–236、306–308：旧 `api_base`、安装时拉取旧目录／代理、安装统计；同文件的 publish／review 仍消费产品 Bearer。该路由是实际后端入口，不只是历史 SDK 名字。
+- [`crates/screenpipe-engine/src/cli/mod.rs`](../../../crates/screenpipe-engine/src/cli/mod.rs):312：默认安装仍指向旧 `start.json`。
+- [`crates/screenpipe-engine/src/cli/pipe.rs`](../../../crates/screenpipe-engine/src/cli/pipe.rs):217–219、434–436：publish／status 路径仍提示运行已退役的 `screenpipe login`，说明调用合同与账户清退未完全收口。
+- [`apps/screenpipe-app-tauri/components/settings/pipes-section.tsx`](../../../apps/screenpipe-app-tauri/components/settings/pipes-section.tsx):1508–1512 与 [`apps/screenpipe-app-tauri/lib/hooks/use-settings.tsx`](../../../apps/screenpipe-app-tauri/lib/hooks/use-settings.tsx):683：自动更新逻辑仍挂载，默认设置为启用；不能只删商店页面就假定后台行为退出。
+- [`apps/screenpipe-app-tauri/lib/hooks/use-settings.tsx`](../../../apps/screenpipe-app-tauri/lib/hooks/use-settings.tsx):984–996：`hydrateCloudToken` 仍有回填逻辑；`get/set_cloud_token`、旧登录组件等兼容残余需按消费者顺序清理，而不是在真实消费者仍在时直接删存储。
+
+**当前运营 UI 也有真实入口：**
+
+- [`apps/screenpipe-app-tauri/components/changelog-dialog.tsx`](../../../apps/screenpipe-app-tauri/components/changelog-dialog.tsx):27–31、97：旧 changelog API 及打开弹窗后的拉取。
+- [`apps/screenpipe-app-tauri/components/settings/feedback-section.tsx`](../../../apps/screenpipe-app-tauri/components/settings/feedback-section.tsx):92、111、149、207：问卷、文档、ideas、changelog 等旧入口。
+- [`apps/screenpipe-app-tauri/app/(main)/home/page.tsx`](../../../apps/screenpipe-app-tauri/app/(main)/home/page.tsx):1090 与 [`apps/screenpipe-app-tauri/app/overlay/page.tsx`](../../../apps/screenpipe-app-tauri/app/overlay/page.tsx):254：分别挂载反馈区和 changelog 弹窗；不能凭文件中的旧注释认定不可达。
+
+**建议处理与完成门禁。** 删除旧官方运营代理、安装计数、publish／review／status 商业路径及隐式官方更新；保留本地创建、运行、显式文件／URL 导入，不重建一个商业商城。反馈和更新记录改为新项目受控入口，或明确移除。N2 安装／配置错误处理归入本包，在保留的共享导入路径修复，详见 G 的缺口证据，不能重复计价。
+
+本地 `api_auth`、Provider key、用户第三方 OAuth 凭据、系统权限、暂停／过滤／PII 保护均不是产品账号，不得一并删除。旧产品 token 只有在消费者退役和存储归属确认后才按明确策略清理；用户保存的其他凭据和配置继续保护。
+
+#### C. 普通 OAuth、MCP 回调与 Composio 分开收口
+
+**普通连接器仍依赖旧 broker。** 调查基线中 17／17 普通 OAuth provider 的 code exchange／refresh 仍走旧服务；其中 Calendly、QuickBooks、Slack、Zendesk、Zoom 五家还硬编码旧 HTTPS callback。其余采用 localhost callback 的连接器也不能因此认定已独立，因为交换和刷新仍使用 broker。
+
+- [`crates/screenpipe-connect/src/oauth.rs`](../../../crates/screenpipe-connect/src/oauth.rs):1233：`EXCHANGE_PROXY_URL` 常量。
+- [`crates/screenpipe-connect/src/oauth.rs`](../../../crates/screenpipe-connect/src/oauth.rs):2454–2475、1025–1066：普通授权交换与刷新实际请求路径。
+
+**MCP OAuth 不同。** token exchange／refresh 本身直连 provider 的 `token_endpoint`；带 scheme 的回调分支才依赖旧 relay，无 scheme 分支使用 localhost。应修相应回调／身份路径，不能把所有 MCP token 误报成经过普通 OAuth broker。
+
+- [`crates/screenpipe-engine/src/mcp_servers_api.rs`](../../../crates/screenpipe-engine/src/mcp_servers_api.rs):715–725：带 scheme 与 localhost 回调分支。
+- [`crates/screenpipe-engine/src/mcp_servers_api.rs`](../../../crates/screenpipe-engine/src/mcp_servers_api.rs):924–932：仍接受旧 `screenpipe`／`screenpipe-enterprise` scheme；新正式注册必须使用最终项目身份。
+
+**Composio consumer 已解耦，但 live 验收没有自动完成。** 用户自有 consumer MCP 属于可保留的自选第三方连接，不是本项目账号。旧 custom relay 配置和用户密钥不得静默覆写或删除；SC-005 的真实 consumer 正向、重启、只读工具调用和撤权仍需测试账户，不能由 mock 覆盖。
+
+- [`apps/screenpipe-app-tauri/lib/composio.ts`](../../../apps/screenpipe-app-tauri/lib/composio.ts):7、62–87 与 [`specs/134-composio-account-decoupling/acceptance.md`](../../../specs/134-composio-account-decoupling/acceptance.md):136–142：consumer 实现及验收边界。
+
+**建议处理与完成门禁。** 对每个 provider 明确记录可行路径：直连／本地回调、用户自备 OAuth app、用户 token 或 Custom MCP，并覆盖交换、刷新、重启和撤权。某家无法脱离旧服务时，须明确提出退出或替代路径，不伪装已经支持。本轮没有查询供应商当前政策、没有真实授权，不能承诺全部可改为 PKCE。基础估时不包含新建多租户托管 OAuth 平台；若保留连接器范围改变，再调整 C 包。
+
+#### D. 默认运行与构建供给自主化
+
+**现状。** 旧依赖不仅是域名字符串，还包括启动时消费的 registry／npm 包、模型分发和构建所需的补丁仓库。固定某个 rev 能提高可重现性，不等于新项目已经控制该来源或有可恢复的镜像。
+
+**运行供给的证据入口：**
+
+- [`apps/screenpipe-app-tauri/src-tauri/src/skills.rs`](../../../apps/screenpipe-app-tauri/src-tauri/src/skills.rs):174、480、501–507：skills registry 来自旧方 GitHub `main`，实际拉取失败时有 bundled fallback。启动和 auto-connect 还会将相关配置接入外部工具，不能只改显示名或删一个 URL。
+- [`apps/screenpipe-app-tauri/src-tauri/src/main.rs`](../../../apps/screenpipe-app-tauri/src-tauri/src/main.rs):1245 与 [`apps/screenpipe-app-tauri/src-tauri/src/pi.rs`](../../../apps/screenpipe-app-tauri/src-tauri/src/pi.rs):7168–7221：启动会调用 `ensure_pi_installed_background`；已有 Bun 时执行 MCP 预热，超时／失败按当前逻辑处理，未发现供用户跳过这一步的开关。不能把“检测 bundled／system Bun”误说成所有启动都会下载 Bun。
+- [`crates/screenpipe-core/src/agents/acp/runtime.rs`](../../../crates/screenpipe-core/src/agents/acp/runtime.rs):70、2263、2450：MCP 常量仍为 `screenpipe-mcp@latest`，既被预热使用，也用于会话 spawn。Pi 本身固定为第三方 `@earendil-works/pi-coding-agent@0.84.1`，不能与旧品牌 MCP 的 `latest` 混为一项。
+- [`crates/screenpipe-audio/src/speaker/models.rs`](../../../crates/screenpipe-audio/src/speaker/models.rs):128、134 与 [`apps/screenpipe-app-tauri/src-tauri/src/main.rs`](../../../apps/screenpipe-app-tauri/src-tauri/src/main.rs):1300–1348：存在旧方模型分发地址及启动预热消费者。还需处理旧组织的 redact／MLX／metallib 分发；Whisper／Silero 等必要第三方模型应保留，不因退出旧品牌就删除采集所需能力。
+
+**八个旧方补丁 Git 仓库仍是实际 manifest／lock 依赖：**
+
+| 仓库 | 代表 manifest 证据 | 迁移注意事项 |
+|---|---|---|
+| `eventkit-rs` | [`crates/screenpipe-connect/Cargo.toml`](../../../crates/screenpipe-connect/Cargo.toml):73；[`apps/screenpipe-app-tauri/src-tauri/Cargo.toml`](../../../apps/screenpipe-app-tauri/src-tauri/Cargo.toml):159 | macOS 日历相关补丁及两个消费者需一起处理 |
+| `vad-rs-1` | [`crates/screenpipe-audio/Cargo.toml`](../../../crates/screenpipe-audio/Cargo.toml):50 | 保留现有 VAD 所需实现，不以换 URL 为由改坏音频路径 |
+| `rusty-tesseract` | [`crates/screenpipe-screen/Cargo.toml`](../../../crates/screenpipe-screen/Cargo.toml):37 | OCR 依赖与 lock 同步 |
+| `sck-rs` | [`crates/screenpipe-screen/Cargo.toml`](../../../crates/screenpipe-screen/Cargo.toml):90 | macOS 采集依赖，替换后需验证实际补丁 |
+| `opf-rs` | [`crates/screenpipe-redact/Cargo.toml`](../../../crates/screenpipe-redact/Cargo.toml):175、185 | 通用／macOS target 两处，保留特性选择 |
+| `tauri-helper` | [`apps/screenpipe-app-tauri/src-tauri/Cargo.toml`](../../../apps/screenpipe-app-tauri/src-tauri/Cargo.toml):23、34 | build-dependencies 与 dependencies 两处 |
+| `muda` | [`apps/screenpipe-app-tauri/src-tauri/Cargo.toml`](../../../apps/screenpipe-app-tauri/src-tauri/Cargo.toml):342 | 现有 macOS 菜单补丁不可在改源时丢失 |
+| `cpal` | [`packages/sdk/recorder-core/Cargo.toml`](../../../packages/sdk/recorder-core/Cargo.toml):24 | SDK recorder 的音频依赖也在范围内 |
+
+**建议处理与完成门禁。** 新项目应控制默认 skills registry、第一方 MCP 包及其固定版本、必要补丁仓库和旧方模型／二进制分发来源；保留必要第三方上游和用户自选 Provider。逐项确认版本、内容校验、来源归属及失败行为，没有受控来源前不得隐式回退旧发行方。外部 auto-connect 的撤销 opt-out 只阻止后续对账，显式 disconnect 才按合同清理本项目未被用户修改的条目，不能删除其他工具配置。更新 feed／签名／rollback 单独归 H 包，避免与本包重复计价。
+
+#### E. 完整新身份与公开合同
+
+**现状。** 桌面显示名、安装身份、公开命令／包名、协议和持久化键共同构成项目身份。只改 `productName`、长期沿用旧 bundle id／旧公开 npm 名／旧默认根，只能算过渡，不能达到本次确定的完整重命名目标。具体目标值尚未确定，上方决策表仍是前置条件。
+
+**公开身份的证据入口：**
+
+- [`apps/screenpipe-app-tauri/src-tauri/tauri.conf.json`](../../../apps/screenpipe-app-tauri/src-tauri/tauri.conf.json):3–4：`productName` 和 `identifier`；还需同步 dev／beta、安装器、二进制、自启动与发布配置，不能只改这两行。
+- [`apps/screenpipe-app-tauri/src-tauri/Cargo.toml`](../../../apps/screenpipe-app-tauri/src-tauri/Cargo.toml):9、11 与 [`apps/screenpipe-app-tauri/src-tauri/src/deep_link.rs`](../../../apps/screenpipe-app-tauri/src-tauri/src/deep_link.rs):5：桌面包／可执行身份及旧 scheme。
+- [`packages/cli/screenpipe/package.json`](../../../packages/cli/screenpipe/package.json):2、9–10：npm 主包、CLI bin 和平台包命名相互关联；第一方公开 Cargo 包也要按最终命名空间处理，不能与纯私有目录机械改名混为一谈。
+- [`packages/sdk/package.json`](../../../packages/sdk/package.json):2 与 [`packages/screenpipe-mcp/package.json`](../../../packages/screenpipe-mcp/package.json):2、4、8–9：SDK scope、MCP 包／bin／`mcpName`；消费者、导入示例、生成绑定、构建缓存和发布 workflows 需成套同步。
+- [`packages/browser-extension/src/config.ts`](../../../packages/browser-extension/src/config.ts):7、13–14：扩展配置含持久化 storage key，直接替换会让已保存配置失联；名称更改必须带上迁移读取和验证。
+- [`crates/screenpipe-engine/src/cli/agent.rs`](../../../crates/screenpipe-engine/src/cli/agent.rs):353–361、1149–1160：外部 Agent／MCP 配置也使用项目身份，迁移只处理本项目条目，不覆盖用户其他 server。
+
+**名称还是采集正确性条件，不只是文案：**
+
+- [`crates/screenpipe-screen/src/capture_screenshot_by_window.rs`](../../../crates/screenpipe-screen/src/capture_screenshot_by_window.rs):83–139、677：按旧应用身份排除自身窗口。
+- [`crates/screenpipe-engine/src/routes/search/render.rs`](../../../crates/screenpipe-engine/src/routes/search/render.rs):28–34：搜索渲染中的自身识别。
+- [`crates/screenpipe-audio/src/meeting_processes.rs`](../../../crates/screenpipe-audio/src/meeting_processes.rs):45–70：会议音频中的 bundle／process 自识别。漏改可能改变采集和过滤行为，不是遗漏一个标题。
+
+**建议处理与完成门禁。** 公开命令、包、scheme、MCP serverInfo／resource URI、事件通道、环境变量与配置键使用最终身份；允许破坏旧公开接口，不承诺永久旧名别名。迁移期间的自识别可以同时识别新旧进程，但应设明确退役点。E 负责名称／配置／调用方同步；数据、凭据和外部配置迁移由 F 负责；真实签名安装和升级由 H 负责。纯内部模块／目录、历史证据和来源署名按用途分类，不为了 grep 清零搬动全仓。
+
+#### F. 数据、设置与凭据迁移是发布门禁
+
+**现状。** 默认 `~/.screenpipe`、用户自定义录制 `dataDir`、Tauri identifier 对应的应用目录是不同的存储面；后者还可能保存 workflow videos／用户产物。切换 identifier 不会替项目完成这些目录的迁移。媒体文件复制成功，也不意味着 DB 中的旧绝对路径能继续读取。设置与凭据必须与录制一起保护，不能把生成空 store 当作“新身份启动成功”。
+
+**建议的迁移合同与验收顺序：**
+
+1. **停写、备份、空间和互斥。** 停止旧写入者，取得 SQLite 一致备份并处理 WAL／检查点，检查复制所需磁盘空间。新旧程序使用数据目录级互斥，不能只靠端口或随 identifier 变化而分离的单实例锁；不默认承诺新旧版可并行写同一份 DB。
+2. **列全要保护的内容。** 包括 DB、媒体、截图、settings、`secrets.sqlite`、加密 `store.bin`、用户 Pipe／Agent／MCP 配置、`machine_id`，以及独立应用目录中的 workflow／用户产物。只有确认可重建的缓存才可不迁；不能以“预览”命名为由丢弃用户保存成果。
+3. **迁移 DB 中的媒体路径。** `video_chunks.file_path`、`audio_chunks.file_path`、`frames.snapshot_path` 及 `outputs` 可能保存原始路径。只对确在已迁移根下的路径做边界安全、事务化、幂等的前缀改写；跳过 `cloud://`、空值和根外目录，不做全库字符串替换，不修改历史 SQL migrations。中断后必须可继续或恢复。
+4. **保留用户自定义根。** 自定义绝对 `dataDir` 默认原样保留。若确需随旧根搬迁，须明确确认，不能静默改变用户目录选择。它与 identifier 对应的 app data 目录迁移应分别核对，不能以一个新路径覆盖所有场景。
+5. **以实际解密而非“找到 key”作为门禁。** keychain service 独立于 bundle id；改 identifier 不必然丢 key，但新签名／ACL 可能拒读。新身份必须实际解密旧 `secrets.sqlite` 和加密 `store.bin`。若更换 service，应先验证旧 key 可读及受控迁移；失败保留密文并提示恢复，禁止静默造新 key、清空设置或降级明文。
+6. **验证读取与恢复。** 检查 DB 可开、设置可解析、凭据可解、历史视频／截图／音频可读，并演练迁移失败和中断恢复，保留旧备份。外部 MCP 只迁移本项目且未被用户改写的条目，不覆盖其他 server 或用户定制配置。
+7. **避开旧卸载器删除范围。** Windows 旧卸载器在特定卸载条件下会递归删除旧 `~/.screenpipe`；新根和恢复备份必须在其删除范围外。长期共享旧根或 symlink 不是完成迁移，也不能默认删除旧数据来“验证成功”。
+8. **分别验收权限与生命周期。** 按最终身份处理 OS 重新授权、旧自启动清理、同／跨身份 handoff、新旧进程检测、安装升级与回退。不得为方便迁移永久放宽 uid／identifier／签名校验。真实用户切换必须在最终身份冻结后执行，避免二次搬库。
+
+**证据入口：**
+
+- [`crates/screenpipe-core/src/paths.rs`](../../../crates/screenpipe-core/src/paths.rs):12–22：默认根与 `SCREENPIPE_DATA_DIR` 覆盖。
+- [`apps/screenpipe-app-tauri/src-tauri/src/config.rs`](../../../apps/screenpipe-app-tauri/src-tauri/src/config.rs):9–16、131–148：自定义 `app_data_dir`／录制根相关逻辑，与 Tauri identifier 目录不能混为一谈。
+- [`crates/screenpipe-db/src/write_queue.rs`](../../../crates/screenpipe-db/src/write_queue.rs):1747–1782、1875–1880 与 [`crates/screenpipe-engine/src/routes/frames/frame_media.rs`](../../../crates/screenpipe-engine/src/routes/frames/frame_media.rs):435–453：媒体／截图路径的存储和读取路径，是不能只搬文件的依据。
+- [`crates/screenpipe-secrets/src/keychain.rs`](../../../crates/screenpipe-secrets/src/keychain.rs):19–20：`SERVICE = com.screenpipe.app`、`KEY_NAME = store-encryption-key`，并非由 bundle id 自动派生。
+- [`apps/screenpipe-app-tauri/src-tauri/windows/hooks.nsh`](../../../apps/screenpipe-app-tauri/src-tauri/windows/hooks.nsh):916–932：旧 Windows 卸载逻辑及数据删除条件。
+- [`apps/screenpipe-app-tauri/scripts/install-local-macos.ts`](../../../apps/screenpipe-app-tauri/scripts/install-local-macos.ts):79–111 与 [`apps/screenpipe-app-tauri/src-tauri/src/manual_handoff.rs`](../../../apps/screenpipe-app-tauri/src-tauri/src/manual_handoff.rs):22–26：当前安装交接按旧身份校验；跨身份迁移需专门设计，不能直接取消校验。
+
+以上是必须实现和验证的合同，不是本轮已执行的迁移；本轮没有读取或搬动用户 DB、录制、设置和真实密钥。
+
+#### G. 既有缺口：主线、分支进度与验收不能混为一谈
+
+**N1／136：权限合同仍未交付到调查基线。** 调查时 HEAD 不含 `specs/136`；分支固定提交 `7364a9704` 及其 9 个相关提交不是 HEAD 祖先。分支已有部分实现，但 T6 未完成并阻塞 T3，且既有 Chat 的 `run_in` 执行范围仍需收口，不能把分支存在当作主线已修复。此处只描述当时核实的固定提交，不冒称重新检查了分支最新进展。
+
+- [`crates/screenpipe-core/src/pipes/mod.rs`](../../../crates/screenpipe-core/src/pipes/mod.rs):570：主线为 `connections: Vec<String>`，缺键和显式 `[]` 无法表达不同含义。
+- [`crates/screenpipe-core/src/pipes/mod.rs`](../../../crates/screenpipe-core/src/pipes/mod.rs):8046、11455–11456：空 allowlist 映射为 `None`，测试还锁定旧合同；不能声称“显式空列表即禁止全部 MCP”已经成立。
+- 处理门禁：评审并完成缺键／空列表／指定列表、旧任务兼容、Chat 与 Pipe 实际执行范围，再决定合入或重做必要部分；本轮不直接合并 136。估时归 G 包。
+
+**N2：共享安装／导入仍可能假成功。**
+
+- [`apps/screenpipe-app-tauri/components/pipe-store.tsx`](../../../apps/screenpipe-app-tauri/components/pipe-store.tsx):735–750：配置 POST 未检查响应，异常被吞掉，随后仍给出 installed toast。
+- [`crates/screenpipe-engine/src/pipes_api.rs`](../../../crates/screenpipe-engine/src/pipes_api.rs):523–535：配置接口存在返回错误的实际路径，不能假设请求发出就代表配置成功。
+- 处理门禁：在保留的共享导入／安装路径检查响应并准确报告失败；不另为将删除的商城重建大事务。工作量已计入 B，不在 G 重复增加。
+
+**N3：固定历史证据被拿到当前 checkout 校验。**
+
+- [`docs/features/user-context/evidence/2026-11-26-batch-03/check_docs.py`](../../features/user-context/evidence/2026-11-26-batch-03/check_docs.py):49–62：checker 直接读当前工作树文件的行数，没有按证据声明的 revision 取源文件。
+- 调查基线下实际复跑退出 `1`：`files=34 links=708 source_refs=915 fence_pairs=57 trailing_whitespace=0`；共 **56 项：54 个 source range 越界、2 个坏相对链接**。旧记录里的 51 或 49 不是这次结果；本次扩写不冒充重新运行了该 checker。
+- 两个坏相对链接位于 [`docs/features/pipes.md`](../../features/pipes.md)，其中指向仓库根 `specs` 的 `../specs` 应为 `../../specs`。它们是现行文档链接问题，不应与固定历史源码行号漂移混为一谈。
+- 处理门禁：修复 checker 的版本语义并单独修正现行坏链接，不改写历史证据来迎合当前行数。估时归 G；本轮只记录，未修改 checker 或其他文档。
+
+#### H. 更新、签名、安装与回退必须形成新项目自己的闭环
+
+**现状。** 135 已去除产品 Bearer，但没有迁走发行基础设施。运行时代码会覆盖生产 updater endpoint，rollback 也仍指向旧来源；生产／beta 配置中的公钥和发布 workflow 的上传凭据不能仅凭存在就认定由新项目控制。只改 JSON 或只改一个 feed 地址都不足以完成。
+
+- [`apps/screenpipe-app-tauri/src-tauri/src/updates.rs`](../../../apps/screenpipe-app-tauri/src-tauri/src/updates.rs):30–54、146–160：运行时 feed 和 rollback 来源。
+- [`apps/screenpipe-app-tauri/src-tauri/tauri.conf.json`](../../../apps/screenpipe-app-tauri/src-tauri/tauri.conf.json) 与 [`.github/workflows/release-app.yml`](../../../.github/workflows/release-app.yml)：安装／更新配置及发布链入口；本轮只做静态核查，未验证 secrets、证书／私钥、制品仓库的实际控制权。
+- F 所列安装脚本、handoff、Windows 卸载器和 keychain 证据共同构成跨身份升级的限制，不能把改名当作原 identifier 内的普通版本升级。
+
+**建议处理与完成门禁。** 使用最终项目身份接入自有 feed、制品、签名／公证和回退目标；建立新装、旧→新、重启／中断恢复、旧版卸载、二次更新、回退的三平台真实产物矩阵。迁移和解密失败必须阻断切换；自有源失败不得回退旧官方源，回退也不能跨越数据兼容边界而无恢复方案。同步覆盖采集、搜索、时间线、内置 AI／BYOK、CLI／MCP／Pipe 的最小回归。
+
+本包计入真实发布接入与跨平台矩阵；E 的静态名称／配置同步、F 的迁移实现和组件验证不在 H 重复计价。真实 feed／header 抓包、签名安装、Windows／Linux 及 24 小时长跑仍为 not-run，不因代码合入或本文扩写改变。
+
+### 现行内容与历史记录的界线
+
+**当前入口需要改，历史事实不能洗掉。** 以下均描述固定调查基线，不保证未来 HEAD 仍保持相同文本：
+
+- [`README.md`](../../../README.md):1、39–45、48、50–61：仍以“Master-2 本地个人版”介绍项目，包含 edition 构建指令和受管模式说明；同时明确 npm／npx 使用上游包而非当前 fork。重命名后要给出新项目真实可用的安装／包来源，不能只替换标题，让用户继续装到上游。
+- [`GLOSSARY.md`](../../../GLOSSARY.md):13–23：仍将 local edition 与 managed 对举。唯一版本需要更新现行术语，不只是 README；用户可选第三方 Provider 不应因此被误写成另一个产品版本。
+- [`README.md`](../../../README.md):104–118：上游来源和九种上游译本已有说明。出处应保留，不能把旧译本中的上游能力当作本项目当前承诺。
+- [`docs/mintlify/docs-mintlify-mig-tmp/connections.mdx`](../../mintlify/docs-mintlify-mig-tmp/connections.mdx):200、219 与 [`docs/mintlify/docs-mintlify-mig-tmp/docs.json`](../../mintlify/docs-mintlify-mig-tmp/docs.json):125–127、235–239：镜像内容仍有 Pro／enterprise 及旧集成叙述。需先确认站点发布入口，再分为现行页面、上游镜像或历史归档；不能只凭 `mig-tmp` 目录名判定不再使用，也不把其中旧政策当作供应商现行事实。
+- 旧 specs、固定验收证据、历史 SQL migrations、版权／来源说明、vendor 与第三方名字不为“去旧名”重写。运行／公开用途逐项处理，不要求字符串搜索零命中。
+
+固定 `d40a77e1f` 词典扫描：8,445 个 tracked blobs；edition 命中 173 文件／577 次，其中 docs／specs 占 137 文件。它们是搜索分布，不是 173 个待改功能，不能用于机械计算工作量。原第 3 节的 8,401／162 等数字仍仅属于 `ee4c766b3` 历史基线。
+
+本次调查的原始辅助产物仍位于本机临时目录：
+
+- `/tmp/screenpipe-rebrand-2026-11-30.9Rkdkb/assessment-d40a77e1f.md`：本次详细调查草稿；本文已吸收其证据与迁移细节，并以用户后来确定的整体改名要求更新规划。
+- `/tmp/screenpipe-rebrand-2026-11-30.9Rkdkb/inventory-d40a77e1f.json`：固定基线词典扫描。
+- `/tmp/screenpipe-rebrand-2026-11-30.9Rkdkb/docs-check-d40a77e1f.log`：上述失败 checker 的原始日志。
+
+这些 `/tmp` 文件不属于版本控制，可能被系统清理；**本页应能独立阅读和复核，不以读者仍持有临时文件为前提**。统计方法及原有可复跑检查入口见 [checks.md](checks.md)，执行时仍须区分其历史基线与本次基线。
+
+### 重新估算的剩余工作包
+
+以下是独立重新估算，不从原 68–116 人日扣减，也不叠加专项子估算。各包含对应测试和现行文档；E 负责名称／配置，F 负责迁移实现及组件验证，H 负责真实发布和跨平台升级矩阵，不重复计价。
+
+| 包 | 剩余范围 | 人日 | 主要前置／不确定性 |
+|---|---|---:|---|
+| A | 唯一版本、默认策略、离线翻译、现行说明／脚本 | 3–5 | 不重置已保存设置 |
+| B | 旧商业／token 消费者与 Pipe Store 退出、显式导入、N2 | 4–7 | 共享安装路径；不重建商城 |
+| C | 17 家 OAuth 脱 broker、MCP 回调及 consumer 真实验收 | 10–18 | provider 能力、应用注册、测试账户；回调使用最终身份 |
+| D | skills／MCP／模型／补丁 Git 的默认供给自主化 | 6–10 | 受控来源、补丁保留、校验 |
+| E | **必需的完整公开身份改名**：桌面／安装、CLI／公开 Cargo／npm／SDK／MCP／扩展／协议、构建发布 | 8–13 | 新名称、命名空间、identifier、scheme 及可用资产确定 |
+| F | DB／媒体路径、设置／凭据、独立目录迁移、互斥和恢复 | 9–15 | 最终身份冻结；自定义根、磁盘、加密／ACL |
+| G | N1 权限合同、N3 按版本检查证据 | 3–5 | 136 须评审收口，不直接当已完成 |
+| H | 自有 feed／签名／回退接入及三平台真实升级安装验收 | 7–12 | 控制权、签名／公证、测试机、旧卸载器与跨身份升级 |
+| **基础合计** | **完整目标剩余工程量** | **50–85** | 工程判断，不是日历承诺 |
+
+建议预算约 **60–105 人日**，用于覆盖约 15%–25% 不确定性。公开身份重命名本就在 E／F／H 中，**本次确认改名不再额外加一次“改名费”**。下方历史评估中“内部 crate／目录另加 6–12 人日”不是本次追加报价；纯内部机械改名是否纳入应单独冻结范围并重新估算，不自动加到本合计。
+
+置信度：调用链和主线合入状态高；普通实施包中；provider 授权能力、真实签名／ACL 与跨平台安装回退低至中。等待新名称／命名空间确认、OAuth 注册、签名权限及商店审核不计入有效工程人日。新 Logo 创意、全量九语种人工翻译、另建托管 OAuth／商城和长期运维不在本范围；若保留连接器范围改变，应据实重估。
+
+### 实施次序与完成标准
+
+1. 先冻结重命名范围，建立新名／命名空间／持久化身份／发布归属决策表；不替用户取名。名称未定时可先做 A／B／G、C 的可行性验证和 D 的来源盘点。
+2. 定稿 E 的最终公开身份、scheme、存储和签名策略，再正式注册 OAuth 回调、发布包／feed；不建立将被第二次替换的过渡身份。
+3. C／D 与 E 可以部分并行；迁移合同和测试准备提前做，F 的真实用户切换在最终身份确定后进行。所有原有设置、录制和凭据校验是阻断门禁。
+4. H 验证新装、旧→新、重启／恢复、卸载、二次更新和回退；覆盖采集、搜索、时间线、内置 AI／BYOK、CLI／MCP／Pipe 最小回归。自有源失败不能回退旧官方服务。
+5. 只有同时满足“唯一开源版本、最终新身份统一、保留核心能力、默认运行／安装／更新不依赖旧官方运营服务、迁移无数据与凭据丢失、权限和发布验收有证据”，才能称完成。历史和来源说明保留旧名不妨碍完成。
+
+### 会改变方案的四类风险与发布门禁
+
+| 风险 | 为什么会影响方案 | 发布前必须取得的证据 |
+|---|---|---|
+| 旧服务／供给仍在真实路径 | 账户入口退休后，普通 OAuth、Pipe Store、feed、skills 和 npm 预热仍可能请求旧方；静态改名不能证明运行独立 | 逐消费者的受控来源清单，以及实际启动、安装／下载、授权和更新目标验证；旧方不可用时不得隐式回退 |
+| 身份迁移损坏本地数据／凭据 | 绝对媒体路径、独立应用目录、签名／ACL 和旧卸载器会让“复制成功”仍然不可读，甚至在卸载旧版时被删除 | SQLite 一致备份、幂等迁移、历史媒体可读、设置保留、凭据实际解密和中断恢复演练；新根／备份避开旧卸载器 |
+| 跨平台安装／更新／回退 | identifier、可执行名与签名变化会影响 handoff、自启动、单实例、OS 权限和回退数据兼容性 | 最终身份下三平台真实签名产物的新装、旧→新、重启恢复、旧版卸载、二次更新和回退矩阵；不能永久弱化身份校验 |
+| 第三方授权能力与测试条件 | provider 的应用注册、回调和授权能力，以及 consumer 测试账户，不能由本地代码或 mock 凭空保证 | 逐家明确的支持／替代／退出路径及真实交换、刷新、重启、撤权结果；未验证处保持 blocked／not-run，不宣称全部 PKCE 可行 |
+
+确认整体改名后，身份和迁移是必经依赖，不是发布后的装饰性收尾。上述门禁用于约束未来实施，本次文档扩写没有执行这些产品验证。
+
+验证边界：此前已做只读源码、Git 祖先／分支、固定提交统计和文档 checker；本次补核 `d40a77e1f..6fb76d260` 的提交及变更范围、阅读新增账户台账。未运行产品 build／test、App、安装、真实 OAuth／Composio、出网抓包、24h 长跑、真实 keychain／TCC／签名 ACL 或三平台产物验收；未读取用户录制和真实密钥。本文更新不改变这些 not-run／blocked 状态。
+
+---
+
+## 原始固定评估：2026-11-29 历史快照
+
+以下原始元数据和第 1–11 节保留为 `ee4c766b3` 的取证及估算记录；其中关于可选改名、旧兼容方式、产品账户／Composio／更新门禁和旧总人日的描述，不覆盖上方 2026-11-30 更新。
+
 - 评估日期：2026-11-29。
 - 固定代码基线：`Master-2@ee4c766b3b37615989be8ef42a0ecc715906716a`。
 - 后续增量：见 [e3f8e9876 合并后复核与补充任务](delta-e3f8e9876.md)、[648c0902e MIT 许可专项复核](license-review-648c0902e.md) 与 [License 后续切片复核](license-followup-f7bbb9c83.md)。本文许可与人日属于原固定快照，不是当前 HEAD 或合并后的剩余报价；许可声明切换已完成，Cargo 随包全文修复已由 `508af576c455d382affefe14ec6619980f86e45b` 合入 `Master-2` 并经主线归档复验；来源授权未独立核实，桌面／CLI 归档和第三方 notice 仍未关闭。
