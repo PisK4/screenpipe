@@ -56,3 +56,10 @@
 - 数据目录：`store.bin` 7162 B、`store.bin.last-good` 7162 B、`storage/<uuid>/index.sqlite` 1,146,880 B，未新增空 DB/空 store；首次启动追加的 `onboarding` 与本地 Agent 种子属既有首启行为，不影响目标字段。
 - 状态：`passed`。
 
+## T015 缺字段回落与保存边界
+
+- 缺字段夹具：`/tmp/t015-missing/store.before.json`（只读 `-r--------`，80 B，仅 `aiAgents`/`port:3032`/`disableAudio`/`filterMusic`）；隔离启动后 `store.bin` 中 `uiLocale:"system"`、`uiLocalizationEnabled:true`，说明缺字段按声明默认回落，并在正常启动保存时物化为显式值。
+- 显式值对照：T014 夹具的 `uiLocalizationEnabled:false` 与 `uiLocale:"en"` 在启动保存后仍为 `false`/`en`，未被默认值覆盖。
+- 只读基线：`store.before.json` 启动后仍为 80 B、权限 `-r--------`，内容未变。
+- 代码回退：未保留旧版本构建，无法实测旧版本读取已物化 `system/true` 的结果，记 `not-run`；未自动恢复真实 store，未清空目录或删除迁移记录。
+- 状态：`passed`（代码回退子项 `not-run`）。

@@ -46,7 +46,7 @@ description: "137 去掉 LOCAL_EDITION 分流：任务与验收"
 - [x] T012 [US2] 在 `apps/screenpipe-app-tauri/src-tauri/src/localization.rs` 新增测试：旧 store JSON 显式 `uiLocalizationEnabled:false` 且 `uiLocale:"en"` 时，加载后仍为 `false`/`en`；无法通过公开 API 构造时改用 `SettingsStore` 反序列化入口；运行 `bun run test:tauri localization::tests`，对应 FR-003、SC-002。
 - [x] T013 [US2] 复核 `apps/screenpipe-app-tauri/src-tauri/src/store.rs` 的 `retired_telemetry_and_plan_keys_still_load_from_an_old_store`，必要时补齐两旧键与加载/回写保留断言；在 App 目录运行 `bun run test:tauri store::tests`；另在仓库根运行 `cargo test -p screenpipe-config deserializes_real_store_bin_shape`，实际执行 `crates/screenpipe-config/src/recording.rs` 的旧键夹具。分别记录目标测试名、非零执行数和结果；确认旧遥测键不报错、其他设置保留，Rust store 两键留在 extra、回写不丢，对应 FR-016、SC-002。
 - [x] T014 [US2] 用旧 store 夹具（显式语言、本地化 `false`、Provider/隐私/暂停字段、旧遥测键）在隔离 `SCREENPIPE_DATA_DIR` 启动受管二进制，比对升级前后设置与数据目录，确认无空 DB/空 store；结果写入 `acceptance.md`；无二进制则记 `not-run`/`blocked`，对应 FR-003、FR-009、SC-002。
-- [ ] T015 [US2] 在 `specs/137-remove-local-edition/acceptance.md` 记录缺字段旧用户回落启用的预期变化；用升级前只读 store 副本和独立可写副本，分别验证未物化与正常保存后本地化字段的差异及代码回退结果，记录新旧版本/构建输入、精确操作、差异与状态。不得承诺保存后回退仍按缺字段处理；无旧版本或受管二进制时记 not-run/blocked。恢复精确旧状态须另获用户授权后使用升级前副本，并提示会覆盖副本之后的设置修改，本任务不自动操作真实 store，对应 FR-003、FR-009、SC-002。
+- [x] T015 [US2] 在 `specs/137-remove-local-edition/acceptance.md` 记录缺字段旧用户回落启用的预期变化；用升级前只读 store 副本和独立可写副本，分别验证未物化与正常保存后本地化字段的差异及代码回退结果，记录新旧版本/构建输入、精确操作、差异与状态。不得承诺保存后回退仍按缺字段处理；无旧版本或受管二进制时记 not-run/blocked。恢复精确旧状态须另获用户授权后使用升级前副本，并提示会覆盖副本之后的设置修改，本任务不自动操作真实 store，对应 FR-003、FR-009、SC-002。
 
 ## Phase 4: User Story 3 - 构建与验收入口不再按 edition 分叉 (Priority: P2)
 
