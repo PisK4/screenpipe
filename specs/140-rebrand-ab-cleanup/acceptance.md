@@ -110,6 +110,16 @@
 - 保护项核对：`git diff --check` 退出 **0**；`builtin_migrations.rs`／`assets/pipes-legacy`／`package.json`／`bun.lock`／`src-tauri/gen/schemas` 均无 diff。`PRESET_CHAIN_ANCHOR`、`ensure_tinfoil_extension`、CLI hosted 拒绝、audio 旧值宽读、第三方凭据与子进程 secret-env 清理保留。旧用户副本与迁移历史不改写；可能仍含 hosted 引用，由运行期拒绝并提示配置。
 - 构建边界：`node_modules/@screenpipe/workflows-ui` 是安装时副本，仍需在后续构建前用 `bun install` 刷新；本 Task 未改锁文件，未声称构建通过。T006 记录的 **5 项 local_ai_ 基线失败本 Task 未复跑／未关闭**。本节覆盖 E4 与 FR-005／009–010 局部实现；未启动真实 App、未做 OS 授权持续写入或两次重启（T007／T020），Linux／Windows 未运行，未访问真实用户数据或 Provider。
 
+### T008：内部显式来源安装与安全 adoption（2026-12-02 04:50，macOS arm64）
+
+- 被测 HEAD `0d3df7cfa170ed27ccdfb62236c1fd22b0868255` 加四个实现／测试文件的未提交差异：`crates/screenpipe-engine/src/routes/{explicit_install.rs,mod.rs}`、`crates/screenpipe-engine/src/server.rs`、`crates/screenpipe-core/src/pipes/mod.rs`。为避免 T009 删除代理时混杂下载逻辑，将内部实现从计划的 `pipe_store.rs` 分离到相邻 `explicit_install.rs`，plan／tasks 同步该落点；**公开 handler、原请求类型及 `/pipes/store` 整前缀认证豁免未切换，官方 Store 尚未退出**。
+- 输入在 DNS／下载前校验：缺／空白 source → 400 `explicit_source_required`；拒绝非 HTTPS、userinfo、危险字面地址／本地域名、非法 slug、非正安全整数 version、错误摘要；version 缺省 1。生产下载逐一检查全部 DNS 地址（任一危险即拒），固定解析结果，禁止重定向；DNS／连接／读取共用 15 秒预算、流式上限 1 MiB。只接受原始 UTF-8 frontmatter 内容，预览 SHA-256 对下载原始字节校验，变化 → 409 `source_changed`，无成功 receipt 或写入。错误不回显上游 body／URL，不接受转发 Authorization／Cookie 的接口。
+- **下载策略取舍**：仅此显式下载使用 `no_proxy()`，避免代理重新解析绕过已校验地址；其他客户端不变。强制代理且不能直连的网络暂不支持此安装，失败返回可重试错误；升级路径是受控出口或带目的地验证的代理支持，不用恢复隐式代理绕过安全校验。生产 HTTPS／目的地策略与传输映射分开测试：本地 HTTP 只由测试注入 client／fetcher 使用，无产品 flag／loopback 豁免，未声称真实公网 TLS 下载已验收。
+- core 新 `adopt_pipe_from_store` 复用 `create_pipe` 的准入、排他建目录、原子写、tombstone 与 reload；保留来源 slug／version、正文 hash、权限和 connections，不改旧 `install_pipe_from_store` 的签名或迁移。下载期间不拿 PipeManager 锁；落盘前检查任何同名目录／文件／符号链接，最终排他创建防覆盖。显式重新采用已删除名称按既有 create 规则清 tombstone，不自动恢复旧任务。
+- 红测：`cargo test -q -p screenpipe-engine explicit_install_ -- --list` 后执行 `-- --nocapture`，**1 passed／1 failed，退出 101**（缺源被占位实现返回 `invalid_source`），日志 `/private/tmp/sdd140-t008-red.log`。实现后最终验证见 `/private/tmp/sdd140-t008-final.log`：以下命令均在仓库根、PATH 使用 T001 的 Rust 1.98 工具链，每项先加 `-- --list` 核对非零全名再以 `-- --nocapture` 执行，全部退出 **0**：`cargo test -q -p screenpipe-engine routes::explicit_install` **10 collected／10 passed**；`api_auth_exemptions_stay_narrow` **1／1**；`explicit_install_auth_requires_ready_local_key` **1／1**；`routes::pipe_store` **4／4**；`cargo test -q -p screenpipe-core store_install_` **6／6**；`explicit_install_` **2／2**。core 子代理另测 `store_install_explicit_adoption_` **5 passed**，`create_pipe_` **6 passed**，`portable_pipe_identifier_is_exactly_one_safe_component` **1 passed**（未提交工作区，非父侧重跑）。
+- 十条 engine 合同覆盖缺源零请求／零写入，危险 URL 与混合 DNS 结果，name／version／digest 零 I/O，非 2xx／不跟重定向／无凭据 header，超时与断连区别，有／无 Content-Length 的超大响应，摘要变化／坏内容，无网络持锁与成功 provenance，冲突原文件不变／本地写失败不报成功。超时测试为 20ms client 对 200ms 延迟，本轮通过；机器负载抖动时应放大两个预算，不删断言。
+- `server.rs` 新用例只证明**认证原语合同**：无 key／错 key 拒绝，key 就绪才通过。公开路由认证及 IPC key 延迟／失败／就绪时序留 T009，不以原语通过冒充完成。内部入口在生产构建暂未接线，模块上临时 dead-code 容忍在 T009 接线时删除；测试已调用真实内部入口验证缺源提前拒绝。`git diff --check` 通过，未改原生 schemas；未启动 App／接触真实用户目录／访问真实 Provider。E3 仅本 Task 内部准备部分通过。
+
 ## 实施时每次记录的必填项
 
 1. 时间与执行人／环境；被测完整 SHA、相关未提交 diff／文件列表。
@@ -121,7 +131,7 @@
 
 ## 未关闭边界
 
-- T001–T006、T010、T013、T014 已完成局部实现与回归（T010 随本次提交记录）；T007–T009、T011–T012、T015–T021 尚未完成。无完整产品验收、E2E、安装、网络抓包、真实 OAuth／Composio、24h 长跑或三平台发布证据。
+- T001–T006、T008、T010、T013、T014 已完成局部实现与回归（T008 随本次提交记录）；T007、T009、T011–T012、T015–T021 尚未完成。无完整产品验收、E2E、安装、网络抓包、真实 OAuth／Composio、24h 长跑或三平台发布证据。
 - 现有 N3 57 项失败、137 的 FR-010／SC-005／代码回退未验收，保持原状态；本轮没有复跑或关闭。
 - C01 过渡、C08、S09 与下载来源等依赖仍受既有定案约束；A／B 规划完成不是整体 Rebrand 完成，更不表示所有旧官方依赖已消失。
 - 无身份／数据根／keychain／scheme／包名迁移；无用户数据修改。最终名称与发布归属不在本轮决定。

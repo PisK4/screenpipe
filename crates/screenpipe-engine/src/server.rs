@@ -1740,6 +1740,22 @@ mod tests {
     }
 
     #[test]
+    fn explicit_install_auth_requires_ready_local_key() {
+        // T008 只固定认证原语合同；T009 才删除 Store 的旧路径豁免并验证路由。
+        let tokens: DashMap<String, Arc<PipePermissions>> = DashMap::new();
+        for key in [None, Some("synthetic-local-key")] {
+            assert!(!is_api_auth_token_authorized(key, &tokens, None));
+            assert!(!is_api_auth_token_authorized(key, &tokens, Some("wrong-key")));
+        }
+        assert!(!is_api_auth_token_authorized(
+            None, &tokens, Some("synthetic-local-key")
+        ));
+        assert!(is_api_auth_token_authorized(
+            Some("synthetic-local-key"), &tokens, Some("synthetic-local-key")
+        ));
+    }
+
+    #[test]
     fn api_auth_accepts_only_active_pipe_tokens() {
         let tokens: DashMap<String, Arc<PipePermissions>> = DashMap::new();
         let permissions = PipePermissions {

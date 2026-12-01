@@ -100,7 +100,7 @@ impl From<anyhow::Error> for CreatePipeError {
     }
 }
 
-fn validate_pipe_identifier(name: &str) -> Result<()> {
+pub fn validate_pipe_identifier(name: &str) -> Result<()> {
     let path = Path::new(name);
     let mut components = path.components();
     let is_single_normal_component = matches!(
@@ -5974,6 +5974,29 @@ impl PipeManager {
             "unrecognized pipe source: '{}' (expected local path or URL)",
             source
         ))
+    }
+
+    /// 显式采用商店条目：写入来源信息后，复用 [`Self::create_pipe`] 的排他创建。
+    ///
+    /// 与 `install_pipe_from_store` 不同，这里绝不覆盖已有目录、同名文件或符号链接；
+    /// 成功返回 slug，失败返回与 `create_pipe` 相同的错误。
+    pub async fn adopt_pipe_from_store(
+        &self,
+        source_md: &str,
+        slug: &str,
+        version: i64,
+    ) -> std::result::Result<String, CreatePipeError> {
+        let (mut config, body) = parse_frontmatter(source_md)
+            .map_err(|error| CreatePipeError::InvalidContent(format!("{}: {:#}", slug, error)))?;
+        config.source_slug = Some(slug.to_string());
+        config.installed_version = Some(version);
+        // 只对正文做哈希，配置变化不应被视为本地改写。
+        config.source_hash = Some(simple_hash(&body));
+        let content = serialize_pipe(&config, &body)
+            .map_err(|error| CreatePipeError::InvalidContent(format!("{}: {:#}", slug, error)))?;
+        self.create_pipe(slug, &content).await?;
+        info!("adopted pipe '{}' from store (v{})", slug, version);
+        Ok(slug.to_string())
     }
 
     /// Install a pipe from the store registry, tracking its origin for updates.
@@ -15210,5 +15233,165 @@ Run the scheduled task.
             other => panic!("应向限额分支返回 Other，实际 {other:?}"),
         }
         assert!(!pipes_dir.join("over-limit-task").exists());
+    }
+
+    #[tokio::test]
+    async fn store_install_explicit_adoption_sets_provenance_permissions_and_connections() {
+        let temp = tempfile::tempdir().unwrap();
+        let pipes_dir = temp.path().join("pipes");
+        let manager = create_pipe_manager(&pipes_dir);
+        let source = "---\nschedule: manual\nenabled: true\nconnections:\n  - slack\n  - google-calendar\npermissions: reader\n---\n\n采用后的正文\n";
+
+        let slug = manager
+            .adopt_pipe_from_store(source, "adopted-task", 7)
+            .await
+            .unwrap();
+        assert_eq!(slug, "adopted-task");
+
+        let status = manager.get_pipe("adopted-task").await.unwrap();
+        assert_eq!(status.config.source_slug.as_deref(), Some("adopted-task"));
+        assert_eq!(status.config.installed_version, Some(7));
+        assert_eq!(
+            status.config.source_hash.as_deref(),
+            Some(simple_hash(&status.prompt_body).as_str())
+        );
+        assert_eq!(
+            status.config.connections,
+            vec!["slack".to_string(), "google-calendar".to_string()]
+        );
+        assert_eq!(
+            status.config.permissions,
+            PipePermissionsConfig::Preset("reader".to_string())
+        );
+        assert!(status.raw_content.contains("source_slug: adopted-task"));
+        assert!(status.raw_content.contains("installed_version: 7"));
+        assert!(status.prompt_body.contains("采用后的正文"));
+    }
+
+    #[tokio::test]
+    async fn store_install_explicit_adoption_refuses_existing_file_or_directory() {
+        let file_root = tempfile::tempdir().unwrap();
+        let file_pipes_dir = file_root.path().join("pipes");
+        std::fs::create_dir_all(&file_pipes_dir).unwrap();
+        let occupied_file = file_pipes_dir.join("occupied");
+        std::fs::write(&occupied_file, "file sentinel").unwrap();
+        let file_manager = create_pipe_manager(&file_pipes_dir);
+
+        let error = file_manager
+            .adopt_pipe_from_store(&pipe_source(false, "adopted"), "occupied", 1)
+            .await
+            .unwrap_err();
+        assert!(
+            matches!(error, CreatePipeError::AlreadyExists(_)),
+            "同名文件必须按已存在拒绝，实际 {error:?}"
+        );
+        assert_eq!(
+            std::fs::read_to_string(&occupied_file).unwrap(),
+            "file sentinel"
+        );
+
+        let dir_root = tempfile::tempdir().unwrap();
+        let dir_pipes_dir = dir_root.path().join("pipes");
+        let occupied_dir = dir_pipes_dir.join("occupied");
+        std::fs::create_dir_all(&occupied_dir).unwrap();
+        std::fs::write(occupied_dir.join("pipe.md"), "directory sentinel").unwrap();
+        let dir_manager = create_pipe_manager(&dir_pipes_dir);
+
+        let error = dir_manager
+            .adopt_pipe_from_store(&pipe_source(false, "adopted"), "occupied", 1)
+            .await
+            .unwrap_err();
+        assert!(
+            matches!(error, CreatePipeError::AlreadyExists(_)),
+            "同名目录必须按已存在拒绝，实际 {error:?}"
+        );
+        assert_eq!(
+            std::fs::read_to_string(occupied_dir.join("pipe.md")).unwrap(),
+            "directory sentinel"
+        );
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn store_install_explicit_adoption_refuses_symlink_without_touching_target() {
+        use std::os::unix::fs::symlink;
+
+        let temp = tempfile::tempdir().unwrap();
+        let pipes_dir = temp.path().join("pipes");
+        let outside = temp.path().join("outside");
+        std::fs::create_dir_all(&pipes_dir).unwrap();
+        std::fs::create_dir_all(&outside).unwrap();
+        std::fs::write(outside.join("pipe.md"), "symlink sentinel").unwrap();
+        symlink(&outside, pipes_dir.join("occupied")).unwrap();
+        let manager = create_pipe_manager(&pipes_dir);
+
+        let error = manager
+            .adopt_pipe_from_store(&pipe_source(false, "adopted"), "occupied", 1)
+            .await
+            .unwrap_err();
+        assert!(
+            matches!(error, CreatePipeError::AlreadyExists(_)),
+            "符号链接必须按已存在拒绝，实际 {error:?}"
+        );
+        assert_eq!(
+            std::fs::read_to_string(outside.join("pipe.md")).unwrap(),
+            "symlink sentinel"
+        );
+        assert!(!outside.join("pipe.md.bak").exists());
+    }
+
+    #[tokio::test]
+    async fn store_install_explicit_adoption_rejects_bad_content_and_slug_without_io() {
+        let temp = tempfile::tempdir().unwrap();
+        let pipes_dir = temp.path().join("pipes");
+        let manager = create_pipe_manager(&pipes_dir);
+
+        let error = manager
+            .adopt_pipe_from_store("not frontmatter", "valid-slug", 1)
+            .await
+            .unwrap_err();
+        assert!(matches!(error, CreatePipeError::InvalidContent(_)));
+        assert!(!pipes_dir.exists(), "坏内容不得创建任务目录");
+
+        let error = manager
+            .adopt_pipe_from_store(&pipe_source(false, "adopted"), "../escape", 1)
+            .await
+            .unwrap_err();
+        assert!(matches!(error, CreatePipeError::InvalidName(_)));
+        assert!(!pipes_dir.exists(), "坏 slug 不得创建任务目录");
+        assert!(!temp.path().join("escape").exists());
+
+        let long_slug = "a".repeat(MAX_PIPE_NAME_CHARS + 1);
+        let error = manager
+            .adopt_pipe_from_store(&pipe_source(false, "adopted"), &long_slug, 1)
+            .await
+            .unwrap_err();
+        assert!(matches!(error, CreatePipeError::InvalidName(_)));
+        assert!(!pipes_dir.exists(), "超长 slug 不得创建任务目录");
+    }
+
+    #[tokio::test]
+    async fn store_install_explicit_adoption_keeps_write_admission() {
+        let temp = tempfile::tempdir().unwrap();
+        let pipes_dir = temp.path().join("pipes");
+        let mut manager = create_pipe_manager(&pipes_dir);
+        manager.set_max_non_template_pipes(Some(0));
+
+        let error = manager
+            .adopt_pipe_from_store(
+                &pipe_source(true, "adopted template"),
+                "adopted-template",
+                1,
+            )
+            .await
+            .unwrap_err();
+        match error {
+            CreatePipeError::Other(error) => assert!(
+                error.to_string().starts_with(PIPE_LIMIT_ERROR_CODE),
+                "采用必须复用既有限额错误码，实际 {error}"
+            ),
+            other => panic!("应向限额分支返回 Other，实际 {other:?}"),
+        }
+        assert!(!pipes_dir.join("adopted-template").exists());
     }
 }
