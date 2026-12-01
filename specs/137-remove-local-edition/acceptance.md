@@ -63,3 +63,15 @@
 - 只读基线：`store.before.json` 启动后仍为 80 B、权限 `-r--------`，内容未变。
 - 代码回退：未保留旧版本构建，无法实测旧版本读取已物化 `system/true` 的结果，记 `not-run`；未自动恢复真实 store，未清空目录或删除迁移记录。
 - 状态：`passed`（代码回退子项 `not-run`）。
+
+## T022 静态扫描与绑定检查
+
+- 扫描命令：`rg -n -e "SCREENPIPE_LOCAL_EDITION" -e "NEXT_PUBLIC_SCREENPIPE_LOCAL_EDITION" -e "screenpipe_local_edition" -e "local_edition" apps/screenpipe-app-tauri/src-tauri apps/screenpipe-app-tauri/lib apps/screenpipe-app-tauri/next.config.mjs apps/screenpipe-app-tauri/scripts crates/screenpipe-core/src`，退出 `0`（有命中，日志 `/tmp/t022-rg.log`）。
+- 命中逐项核对（均在 `plan.md` 允许清单内，无按取值分叉）：
+  - `scripts/build-frontend.js:76`：动态收集 `NEXT_PUBLIC_*` 时排除退役键，仅用于缓存键去噪。
+  - `scripts/build-frontend.test.js:39-40`：退役键未设置/0/1/true/false 组合的负向哈希断言夹具。
+  - `scripts/install-local-macos.ts:72-73`：安装环境清理列表，删除继承的 edition 变量。
+  - `scripts/install-local-macos.test.ts:20,23`：上述清理行为的测试夹具与断言。
+- 绑定检查：`PATH="$HOME/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin:$PATH" bun run bindings:check`，退出 `0`（日志 `/tmp/t022-bindings.log`）；`tauri_bindings_are_current ... ok`，`1 passed; 0 failed; 1160 filtered out`，`released system build slot after 1m 31s`。
+- 结论：扫描无清单外命中，绑定生成物一致；旧变量名仅用于清理、排除与负向回归，不参与产品行为。
+- 状态：`passed`。
