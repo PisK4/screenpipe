@@ -99,7 +99,7 @@ fn refresh(configured: &str, rollout_enabled: bool) -> bool {
     }
     let system: Vec<String> = sys_locale::get_locales().collect();
     let mut state = STATE.write().unwrap_or_else(|e| e.into_inner());
-    state.update(configured, crate::local_edition::ENABLED || rollout_enabled, &system, &available, default)
+    state.update(configured, rollout_enabled, &system, &available, default)
 }
 
 fn refresh_surfaces(app: &AppHandle) {
@@ -245,8 +245,8 @@ mod tests {
     fn language_round_trips_in_settings_without_changing_recording_preferences() {
         let mut settings = crate::store::SettingsStore::default();
         let before = serde_json::to_value(&settings).unwrap();
-        assert_eq!(settings.ui_locale, if crate::local_edition::ENABLED { "zh-CN" } else { "system" });
-        assert_eq!(settings.ui_localization_enabled, crate::local_edition::ENABLED);
+        assert_eq!(settings.ui_locale, "system");
+        assert!(settings.ui_localization_enabled);
         settings.ui_locale = "fr".into();
         settings.ui_localization_enabled = true;
         let saved = serde_json::to_vec(&settings).unwrap();
@@ -277,7 +277,7 @@ mod tests {
         legacy["uiLocale"] = json!("ja");
         legacy.as_object_mut().unwrap().remove("uiLocalizationEnabled");
         let settings: crate::store::SettingsStore = serde_json::from_value(legacy).unwrap();
-        assert_eq!(settings.ui_localization_enabled, crate::local_edition::ENABLED);
+        assert!(settings.ui_localization_enabled);
         assert_eq!(settings.ui_locale, "ja");
     }
 
