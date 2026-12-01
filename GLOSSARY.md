@@ -10,17 +10,9 @@
 本 fork 的长期方向：本地采集与索引的数据通过 HTTP、CLI、MCP 供外部 Agent 使用，同时保留自选 Provider 的内置 AI。
 _Avoid_: Context layer, 本地 AI Infra, 基础设施
 
-**local edition（本地个人版）**：
-不依赖产品账号与商业门禁，即可录制、查询并使用内置 AI 的桌面构建形态。
-_Avoid_: 本地版, 社区版, 免费版
-
-**本地全开放版**：
-specs/001 所属的产品阶段：解除桌面 AI 的托管默认值与隐式回退，覆盖所有桌面构建（all-build local AI）。
-_Avoid_: 本地个人版（指阶段时）, 本地 AI Infra
-
-**managed 构建**：
-由组织策略管理的桌面构建形态，与 local edition 相对。
-_Avoid_: 企业版, 托管模式
+**社区开源版本**：
+本项目唯一的产品形态；录制、查询和自动化不按产品账户或购买状态分档，内置 AI 使用用户配置的模型连接。
+_Avoid_: 本地个人版, local edition, 本地全开放版, managed 构建, 企业版
 
 ## AI 配置
 
@@ -67,24 +59,12 @@ _Avoid_: 前台 AI, 内置 AI
 _Avoid_: 桌面 Pi, 内置 AI
 
 **PiExecutor**：
-core 层的独立 Pi 执行器，服务桌面 Pipes 与 standalone CLI；不受桌面 raw Pi 的托管拒绝约束。
+服务桌面 **Agent 自动化** 与 standalone CLI 的独立 Pi 执行器。
 _Avoid_: 后台 Pi, 独立 Agent
 
 **ACP**：
 Agent Client Protocol 的接入层。ACP agent 的模型调用归该 Agent 自己，不经过 AI connection。
 _Avoid_: Agent Provider, 编码 Agent 配置
-
-**Screenpipe Cloud（托管推理）**：
-由 Screenpipe 运营方提供的模型推理与模型目录服务。本 fork 的桌面执行链不再使用它。与音频转写引擎的同名值不是同一概念。
-_Avoid_: screenpipe-cloud, hosted, gateway, Cloud, hosted inference, 托管模型
-
-**hosted alias（旧托管别名）**：
-旧设置中以编码 Agent 名称（`pi`、`opencode`、`claude-code`）表示的 provider 值，语义是 Screenpipe Cloud，不是独立 Provider。
-_Avoid_: 旧 Cloud, legacy alias
-
-**已知网关 origin**：
-配置的 endpoint 经规范化后与 Screenpipe Cloud 同源。这是 endpoint 层面的拒绝条件，与 provider 字段无关。
-_Avoid_: gateway, 托管 URL, hosted endpoint
 
 **Agent 自动化（Pipe）**：
 用户可见名是「Agent 自动化」；代码与持久化标识是 Pipe。由本地任务定义文件描述的定时或事件触发后台任务。任务可以引用一个或多个 AI agent，但调度属于任务本身，不属于 agent。
@@ -117,9 +97,6 @@ _Avoid_: 提醒, 推送, 消息通知
 | raw Pi | `pi.rs` 的 `build_models_json*` / `pi_start_inner` 路径 |
 | PiExecutor | `crates/screenpipe-core/src/agents/pi.rs` |
 | ACP | `crates/screenpipe-core/src/agents/acp/` |
-| Screenpipe Cloud | `screenpipe-cloud`（持久化枚举值）、`screenpipe`（Pi 配置内部键）、`use_screenpipe_cloud`（ACP 开关） |
-| hosted alias | `pi` / `opencode` / `claude-code`（旧 provider 值） |
-| 已知网关 origin | `validate_desktop_pi_provider` 的 forbidden origin 参数（计划中） |
 | Agent 自动化 | `PipeConfig`、`~/.screenpipe/pipes/<name>/pipe.md` |
 | 触发时机 | `schedule_config`、`schedule`、`trigger` |
 | 启用 / 停用 | `PipeConfig.enabled`、`load_local_overrides()` |

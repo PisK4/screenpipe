@@ -57,6 +57,12 @@
 - cwd `apps/screenpipe-workflows-web`：首次 `bun install --frozen-lockfile && bun run typecheck && bun run test:editor` 在 typecheck 退出 **2**，共享 UI 源目录缺已声明依赖，editor 未执行；随后在 `packages/workflows-ui` 执行 `bun install --no-save`，再在 web 宿主执行 `bun run typecheck`，退出 **0**（`bw4duxcc3.output`），未改依赖 manifest／锁文件。editor 须先运行预览服务，留 T015 执行，不以类型检查代替。
 - T003 局部 E1／E6 passed；未覆盖真实 Provider、原生 App 启动／录制、其他平台、浏览器 editor 与发布。`git diff --check` 退出 **0**；本 Task 不读取真实记录或 keychain。
 
+### T013：唯一社区开源版本说明（2026-12-02 00:20，macOS arm64）
+
+- 被测 HEAD `a59b7e868cea8aaef27e4f2de8d5cd7e43c848b8` 加 `README.md`／`GLOSSARY.md` diff；移除当前版本对举与产品套餐词条，保留用户 Provider、第三方授权、本地保护、上游归属与许可引用，不重写历史证据或宣称其余切片完成。
+- cwd 仓库根：`python3 -I -` 内联本地链接与术语断言（输入仅上述两个文件，检查本地 Markdown 链接存在、唯一社区开源语义、无旧产品主词条）后 `git diff --check`。首次静态断言失败：检查器只接受“唯一”字面而 README 写“只有一个”，未改产品口径迎合检查；修正等价语义断言后 **STATIC_EXIT=0／DIFF_EXIT=0**，README **34** 个本地链接有效，GLOSSARY 无本地链接。精确检查脚本见本 Task 提交前会话 Bash 记录，未调用网络。
+- T013 局部 E8 passed；只核对两份当前说明，其他文档、实现链与 C–I 不因本 Task 完成而关闭。
+
 ## 实施时每次记录的必填项
 
 1. 时间与执行人／环境；被测完整 SHA、相关未提交 diff／文件列表。
