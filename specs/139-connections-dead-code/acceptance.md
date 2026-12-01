@@ -1,7 +1,7 @@
 # 验收记录：R09/139
 
 **日期**：2026-12-01
-**当前状态**：T001–T003 全部完成，本地验收通过；2026-12-01 已获合入 Master-2 授权，待集成复验。
+**当前状态**：T001–T003 全部完成，本地验收通过；2026-12-01 已按追加授权合入 Master-2 并完成集成复验，未推送。
 **分支**：`feature/connections-dead-code`
 **基线 SHA**：`15687042cac103807721a52546581aa06b491ec3`
 
@@ -48,6 +48,20 @@
 - 无 `-t` 过滤，不修改已有 20 项测试；数组顺序与纯函数测试不等同于真实分组 UI 验收。
 - 对基线审查五个源码/测试文件及本规格目录白名单，锁文件、配置、其他调用方、feature pointer 和公共账本无差异；`git diff --check 15687042cac103807721a52546581aa06b491ec3` 通过。
 - 用户于 2026-12-01 追加授权合入 Master-2；本段只记录 feature 本地结果，集成后的复验另记，不预写成功。
+
+## Master-2 集成复验（2026-12-01）
+
+- T003 提交及 feature HEAD：`4b750fce9b57d59c5178d19e34a001d7dbb373ab`；独立 `--no-ff` 合并提交：`8034391627c83bb977c47b9712c6e5465139de69`。预演 exit 0，双亲与 tree 核对通过。
+- 被测集成 HEAD：`1e2c96baf072cd4b8019c7ad4bff141569f7d0c7`，已包含 C009、C035、R09。五个源码/测试文件相对 feature 无差异。cwd 为主 checkout 的 `apps/screenpipe-app-tauri`，使用本地依赖，PATH 加入 `/Users/pis/.bun/bin`。
+
+| 精确命令 | 集成结果 | 日志 |
+|---|---|---|
+| `bun run test:vitest components/settings/__tests__/composio-card.test.tsx components/settings/__tests__/connection-descriptions.test.tsx components/settings/__tests__/integration-icon-keys.test.ts components/settings/__tests__/connection-credential-forms.test.tsx` | exit 0，4 files / 37 passed | `/tmp/sdd039-integrated-r09-tests.log` |
+| `bun run test:vitest lib/constants/__tests__/connections-suggestions.test.ts` | exit 0，1 file / 27 passed | `/tmp/sdd039-integrated-categories.log` |
+| `bun run typecheck` | exit 0，脚本 `bun x tsc --noEmit`；为三切片共用的一次集成检查 | `/tmp/sdd039-integrated-types.log` |
+
+- 未使用测试名过滤；initialConnected 跟踪应用源码零残留，公共账本、锁文件、配置和原有并行改动未改。集成记录提交仅更新三个切片的 spec/plan/acceptance，产品及测试保持被测版本。
+- feature 本地测试与集成测试分开记录；mock、静态等价及 not-run 限制不变。不推送，保留三个 feature 分支及 worktree。
 
 ## 需求对应结果
 

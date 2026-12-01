@@ -3,7 +3,7 @@
 **Branch**: `feature/recording-settings-dead-code` | **Date**: 2026-12-01 | **Spec**: [spec.md](spec.md)
 **Input**: `specs/138-recording-settings-dead-code/spec.md`
 **代码基线**: `15687042cac103807721a52546581aa06b491ec3`，产品 blob `893184135ac44656983112bee14ed814d2703a8a`。
-**状态**: 已实施并本地验收，三个任务各自本地提交；未推送、未合并。
+**状态**: 已实施并本地验收，三个任务各自本地提交；2026-12-01 按追加授权合入 Master-2，集成复验通过；未推送。
 
 ## Summary
 

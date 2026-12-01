@@ -2,7 +2,7 @@
 
 **Feature Branch**: `feature/chat-history-row-lift`
 **Created**: 2026-11-30
-**Status**: Implemented — 2026-12-01 已按后续授权完成本地实施与切片验证，未推送、未合并；下文阶段决定保留规格创建时记录，最终证据见 [acceptance.md](acceptance.md)。
+**Status**: Implemented — 2026-12-01 已完成逐任务实施、本地验收，并按追加授权合入 Master-2、完成集成复验；未推送。下文阶段决定保留规格创建时记录，最终证据见 [acceptance.md](acceptance.md)。
 **Input**: 承接 SDD039 重构规划交接与“落地实现 SDD039 slice 中已确认部分”的目标；先将推荐候选 C009 收敛为可审阅的有界规格，不跳过分阶段审阅。
 
 ## Baseline & Scope

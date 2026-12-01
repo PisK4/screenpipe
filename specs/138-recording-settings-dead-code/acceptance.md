@@ -1,7 +1,7 @@
 # 验收记录：C035/138
 
 **日期**：2026-12-01
-**当前状态**：T001–T003 完成，已实施并完成本地范围内验收；未推送、未合并。
+**当前状态**：T001–T003 完成，已实施并完成本地范围内验收；2026-12-01 已按追加授权合入 Master-2 并完成集成复验，未推送。
 **分支**：`feature/recording-settings-dead-code`
 **基线 SHA**：`15687042cac103807721a52546581aa06b491ec3`
 **基线产品 blob**：`893184135ac44656983112bee14ed814d2703a8a`
@@ -41,6 +41,18 @@
 - `git diff --check 15687042cac103807721a52546581aa06b491ec3` exit 0；复验后、收尾文档编辑前工作区 clean，无 `.specify/feature.json`。
 - 精确全文变换已经证明活动源码保留；导航与队列测试仍只有各自隔离边界内的含义，不升级为组件实机证明。
 
+## Master-2 集成复验（2026-12-01）
+
+- feature HEAD：`94ad356743376358f53f2091c9433beb477bb0b4`；独立 `--no-ff` 合并提交：`772f5bbdfcf928b51001f082b58d06cd089f725a`。合并前预演 exit 0，双亲与 tree 核对通过。
+- 被测集成 HEAD：`1e2c96baf072cd4b8019c7ad4bff141569f7d0c7`，包含三个本轮切片；RecordingSettings 相对 feature 全文无差异。cwd 为主 checkout 的 `apps/screenpipe-app-tauri`，PATH 加入 `/Users/pis/.bun/bin`。
+
+| 精确命令 | 集成结果 | 日志 |
+|---|---|---|
+| `bun run test:vitest components/settings/__tests__/settings-navigation.test.tsx lib/settings-sections.test.ts components/settings/settings-write-queue.test.ts` | exit 0，3 files / 27 passed | `/tmp/sdd039-integrated-c035-tests.log` |
+| `bun run typecheck` | exit 0，脚本 `bun x tsc --noEmit`；为三切片共用的一次集成检查 | `/tmp/sdd039-integrated-types.log` |
+
+- 未使用测试名过滤；mock 和 not-run 限制不变，不以导航或队列测试冒充真实录制组件写入证明。集成记录提交仅更新三个切片的 spec/plan/acceptance，无产品、测试或配置变化。
+
 ## 需求对应结果
 
 | 需求/验收项 | 证据 | 状态 |
@@ -53,4 +65,4 @@
 - 本轮不是故障修复，不强造红→绿；基线回归本来通过。
 - settings-navigation 测试 mock RecordingSettings，只验证导航；settings-write-queue 测试仅证明队列模块的串行耐久、失败/恢复合同，不能当作组件真实写入链证明。
 - App/浏览器交互、原生构建/测试、真实设备、引擎 HTTP、真实录制/磁盘及全仓测试 not-run。typecheck 是全应用静态检查，不等于这些运行验证。
-- 不修改公共账本，不 push、不 merge，不碰主 checkout 的并行改动。临时日志可被清理，关键结果保存在本文件。
+- 不修改公共账本，不 push；合并遵循 2026-12-01 追加授权。主 checkout 的并行改动内容指纹未变，未 stash；worktree 和分支保留。临时日志可被清理，关键结果保存在本文件。

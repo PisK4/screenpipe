@@ -2,7 +2,7 @@
 
 **Branch**: `feature/chat-history-row-lift` | **Date**: 2026-11-30 | **Spec**: [spec.md](spec.md)
 **Input**: `specs/137-chat-history-row-lift/spec.md`
-**状态**：已完成 — 2026-12-01 已按用户后续完整落地授权完成 tasks/analyze、实施、本地测试和逐任务提交；未推送、未合并。下文设计与环境说明保留规划时记录，实际执行结果见 [acceptance.md](acceptance.md)。
+**状态**：已完成 — 2026-12-01 已完成 tasks/analyze、实施、本地测试和逐任务提交，按追加授权合入 Master-2 并完成集成复验；未推送。下文设计与环境说明保留规划时记录，实际执行结果见 [acceptance.md](acceptance.md)。
 **代码基线**：`15687042cac103807721a52546581aa06b491ec3`。规划时 feature HEAD 与 `Master-2` 均为该提交；目标源码 blob 为 `c1d6584b90922711d3a6eb7b388c18189cab6be1`，相对规格基线无相关差异。
 
 ## Summary
