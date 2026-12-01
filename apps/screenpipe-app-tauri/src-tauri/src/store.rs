@@ -1457,10 +1457,6 @@ pub struct SettingsStore {
     #[serde(rename = "uiLocale")]
     pub ui_locale: String,
 
-    /// 界面本地化是否启用。
-    #[serde(rename = "uiLocalizationEnabled")]
-    pub ui_localization_enabled: bool,
-
     #[serde(rename = "devMode")]
     pub dev_mode: bool,
     #[serde(rename = "ocrEngine")]
@@ -2023,7 +2019,6 @@ impl Default for SettingsStore {
             ai_connections: Vec::new(),
             is_loading: false,
             ui_locale: "system".to_string(),
-            ui_localization_enabled: true,
             dev_mode: false,
             #[cfg(target_os = "macos")]
             ocr_engine: "apple-native".to_string(),
@@ -3724,6 +3719,7 @@ mod tests {
         assert_eq!(upgraded["aiConnections"][0]["id"], "conn-openai");
         assert_eq!(upgraded["aiConnections"][1]["id"], "conn-anthropic");
         assert_eq!(upgraded["uiLocale"], "zh-CN");
+        // 退役字段不再有结构体成员，经 `extra` 原样保留，不擦用户数据。
         assert_eq!(upgraded["uiLocalizationEnabled"], false);
         assert_eq!(upgraded["keepSearchAvailableAfterQuit"], true);
         assert_eq!(upgraded["disableAudio"], true);

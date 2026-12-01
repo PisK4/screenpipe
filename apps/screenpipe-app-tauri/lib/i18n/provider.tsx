@@ -44,21 +44,19 @@ export function LocalizationProvider({ children }: { children: ReactNode }) {
     return () => { active = false; window.removeEventListener("languagechange", update); };
   }, []);
   const configured = typeof settings.uiLocale === "string" ? settings.uiLocale : "system";
-  const rolloutEnabled = settings.uiLocalizationEnabled === true;
-  const enabled = rolloutEnabled && locales.length > 0;
+  const enabled = locales.length > 0;
   const locale = enabled ? resolveLocale(configured, system, bundledLocales, defaultLocale) : defaultLocale;
   useEffect(() => {
     document.documentElement.lang = locale;
     try {
-      localStorage.setItem("screenpipe-ui-localization-enabled", String(enabled));
       localStorage.setItem("screenpipe-ui-locale", locale);
     } catch { /* Optional crash-screen cache. */ }
     const info = new Intl.Locale(locale) as Intl.Locale & { textInfo?: { direction: string }; getTextInfo?: () => { direction: string } };
     document.documentElement.dir = info.getTextInfo?.().direction ?? info.textInfo?.direction ?? "ltr";
     // This is an allow-listed diagnostic summary: no message text or interpolation
     // values. The bridge includes it in the normal collected support report.
-    console.info("[localization]", JSON.stringify({ configured, resolved: locale, rolloutEnabled, revision: localizationSnapshot.revision, coverage: localizationSnapshot.coverage[locale], causes: localizationSnapshot.causes, fallbackCount: Object.keys(localizationSnapshot.fallbacks[locale] ?? {}).length }));
-  }, [configured, locale, rolloutEnabled, enabled]);
+    console.info("[localization]", JSON.stringify({ configured, resolved: locale, revision: localizationSnapshot.revision, coverage: localizationSnapshot.coverage[locale], causes: localizationSnapshot.causes, fallbackCount: Object.keys(localizationSnapshot.fallbacks[locale] ?? {}).length }));
+  }, [configured, locale, enabled]);
   return <LocalizationEnabledContext.Provider value={enabled}><LocaleContext.Provider value={locale}><OfflineGTProvider locale={locale} translations={translations}>{children}</OfflineGTProvider></LocaleContext.Provider></LocalizationEnabledContext.Provider>;
 }
 
@@ -84,7 +82,6 @@ export function EmergencyLocalizationProvider({children}: {children: ReactNode})
     if (typeof window === "undefined") return defaultLocale;
     let stored: string | null = null;
     try {
-      if (localStorage.getItem("screenpipe-ui-localization-enabled") !== "true") return defaultLocale;
       stored = localStorage.getItem("screenpipe-ui-locale");
     } catch { return defaultLocale; }
     return resolveLocale(stored ?? "system", navigator.languages, bundledLocales, defaultLocale);

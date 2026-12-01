@@ -628,7 +628,6 @@ const DEFAULT_AUDIO_ENGINE = "whisper-large-v3-turbo-quantized";
 
 let DEFAULT_SETTINGS: Settings = {
             uiLocale: "system",
-            uiLocalizationEnabled: true,
 			activitiesEnabled: false,
 			activitiesIntervalMinutes: 15,
 			aiAgents: makeDefaultAgents() as any,
@@ -989,13 +988,12 @@ async function hydrateCloudToken(settings: Settings): Promise<Settings> {
 }
 
 /**
- * 旧 store 可能缺少本地化两项；加载与跨窗口通知共用这一局部填充。
- * 只补 undefined，保留显式语言、显式 false 与其他字段；这里不写盘，
+ * 旧 store 可能缺少界面语言；加载与跨窗口通知共用这一局部填充。
+ * 只补 undefined，保留显式语言与其他字段；这里不写盘，
  * 正常保存时才随设置一起物化。
  */
 function applyLocalizationDefaults(settings: Settings) {
 	if (settings.uiLocale === undefined) settings.uiLocale = "system";
-	if (settings.uiLocalizationEnabled === undefined) settings.uiLocalizationEnabled = true;
 }
 
 // Store utilities similar to Cap's implementation
