@@ -162,9 +162,10 @@ shows an explicit unknown-scenario notice and injects nothing.
 
 ## localization integration
 
-`gt.config.json` owns the source language and bundled languages. The local edition
-enables localization by default; `uiLocalizationEnabled` in the settings store is
-the shared switch every window and native surface reads, including after restart.
+`gt.config.json` owns the source language and bundled languages. The interface
+translates whenever translations are bundled: there is no on/off switch, and
+`uiLocale` in the settings store is the single preference every window and
+native surface reads, including after restart.
 Changing `uiLocale` never affects capture. English stays
 in JSX and `useGT()` calls; shared definitions use `msg()` and `useMessages()`.
 Explicit native labels use `ui_text("English")`.

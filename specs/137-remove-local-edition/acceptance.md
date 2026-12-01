@@ -117,3 +117,17 @@
 - 生成物：T005 的 `apps/screenpipe-app-tauri/lib/utils/tauri.ts` 由 `4d1270cd0 chore(bindings): 137 重新生成 Tauri 绑定注释` 提交，位于本分支。
 - 任务边界：`tasks.md` T001–T025 全部勾选；变更文件与 `spec.md`/`plan.md` 范围一致。
 - 状态：`passed`。
+
+## 后续变更：移除本地化开关（2026-12-01）
+
+用户在评审中确认：界面语言不该有独立开关，字段也不该保留（m01623）。本节记录在 137 合入前追加的收尾改动，T012/T014 的历史证据与结论保持原样，不回写。
+
+- 决定：`uiLocalizationEnabled` / `ui_localization_enabled` 整体从产品代码删除，而不是只隐藏开关。界面只要有翻译资源就翻译，语言由 `uiLocale` 唯一决定，默认 `system`。
+- 前端：`lib/i18n/provider.tsx` 去掉 `rolloutEnabled`，`enabled = locales.length > 0`；`lib/hooks/use-settings.tsx` 默认对象与 `applyLocalizationDefaults` 只保留 `uiLocale`；`components/settings/general-settings.tsx` 删除开关，语言下拉在有翻译资源时常驻；`components/language-selector.tsx` 与 `app/onboarding/page.tsx` 的 `useLocalizationEnabled()` 语义收窄为「有翻译资源」。
+- Rust：`src-tauri/src/store.rs` 删除 `ui_localization_enabled` 字段与默认值；`src-tauri/src/localization.rs` 删除 `LocaleState.rollout_enabled`、`update`/`refresh`/`initialize` 的参数与诊断里的 `rolloutEnabled`；`src-tauri/src/main.rs` 调用改为 `localization::initialize(app.handle(), &store.ui_locale)`。
+- 旧数据：`SettingsStore.extra`（`#[serde(flatten)]`）会原样保留旧 store 里残留的 `uiLocalizationEnabled`，`legacy_agent_upgrade_drops_keys_and_keeps_other_settings` 的断言改为「经 `extra` 保留，不擦用户数据」；不再有任何代码读取它，因此旧的显式 `false` 不再关闭翻译——这是本节声明的行为变化，取代 T012 的「显式 false 保留」结论。
+- 绑定：`bun run bindings:generate` 重新生成 `lib/utils/tauri.ts`（`uiLocalizationEnabled` 从 `Settings` 类型消失），`bun run bindings:check` → `tauri_bindings_are_current ... ok`，`1 passed; 1161 filtered`。
+- 测试：`bun run test:tauri localization::tests` → `9 passed; 0 failed; 1153 filtered`；`bun run test:tauri store::tests` → `96 passed; 0 failed; 1066 filtered`；`bun run test:vitest lib/i18n/provider.test.tsx lib/hooks/__tests__/use-settings-defaults.test.ts components/settings/__tests__/general-settings-language.test.tsx components/settings/__tests__/general-settings-update.test.tsx` → `11 passed`；`bun run typecheck` exit 0。
+- 文档：`apps/screenpipe-app-tauri/README.md` 的 localization 段落改为「无开关，`uiLocale` 是唯一偏好」。
+- E2E 夹具：`e2e/helpers/app-launcher.ts` 的旧 store 夹具删除该键，其余字段不变。
+- 状态：`passed`（代码、绑定、测试与文档同步）。

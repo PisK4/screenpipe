@@ -124,29 +124,15 @@ afterEach(() => {
 });
 
 describe("LocalizationProvider", () => {
-	it("启用时保留显式语言", async () => {
-		state.settings = bare({
-			uiLocale: "ja",
-			uiLocalizationEnabled: true,
-		});
+	it("保留显式语言", async () => {
+		state.settings = bare({ uiLocale: "ja" });
 		const hook = await mount();
 
 		await waitFor(() => expect(hook.result.current.enabled).toBe(true));
 		expect(hook.result.current.locale).toBe("ja");
 	});
 
-	it("显式 false 关闭本地化并回落到默认语言", async () => {
-		state.settings = bare({
-			uiLocale: "ja",
-			uiLocalizationEnabled: false,
-		});
-		const hook = await mount();
-
-		expect(hook.result.current.enabled).toBe(false);
-		expect(hook.result.current.locale).toBe("en");
-	});
-
-	it("缺字段回落为启用，system 跟随系统语言", async () => {
+	it("缺字段时 system 跟随系统语言", async () => {
 		state.settings = bare({});
 		const hook = await mount();
 
@@ -158,19 +144,15 @@ describe("LocalizationProvider", () => {
 		});
 	});
 
-	it("变更通知后重新计算启用状态与语言", async () => {
-		state.settings = bare({
-			uiLocale: "ja",
-			uiLocalizationEnabled: false,
-		});
+	it("变更通知后重新计算语言", async () => {
+		state.settings = bare({ uiLocale: "en" });
 		const hook = await mount();
-		expect(hook.result.current.enabled).toBe(false);
+		await waitFor(() => expect(hook.result.current.locale).toBe("en"));
 
 		await act(async () => {
 			state.broadcast?.(bare({ uiLocale: "ja" }));
 		});
-		await waitFor(() => expect(hook.result.current.enabled).toBe(true));
-		expect(hook.result.current.locale).toBe("ja");
+		await waitFor(() => expect(hook.result.current.locale).toBe("ja"));
 		expect(hook.result.current.settings.customSetting).toBe("keep");
 	});
 });

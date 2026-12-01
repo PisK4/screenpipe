@@ -234,7 +234,6 @@ function seedLegacyAgentStoreIfRequested(root: string): void {
       },
     ],
     uiLocale: 'zh-CN',
-    uiLocalizationEnabled: false,
     keepSearchAvailableAfterQuit: true,
     disableAudio: true,
     videoQuality: 'max',

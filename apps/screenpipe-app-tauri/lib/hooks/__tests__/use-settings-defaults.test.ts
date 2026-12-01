@@ -86,56 +86,26 @@ afterEach(() => {
 });
 
 describe("本地化默认值", () => {
-	it("默认对象固定为 system/true 且不含遥测键", () => {
+	it("默认对象固定为 system 且不含遥测键", () => {
 		const defaults = createDefaultSettingsObject() as any;
 		expect(defaults.uiLocale).toBe("system");
-		expect(defaults.uiLocalizationEnabled).toBe(true);
 		expect("analyticsEnabled" in defaults).toBe(false);
 		expect("analyticsId" in defaults).toBe(false);
 	});
 
 	it.each([
-		{
-			name: "两字段均缺失",
-			stored: {},
-			locale: "system",
-			enabled: true,
-		},
-		{
-			name: "仅缺语言",
-			stored: { uiLocalizationEnabled: false },
-			locale: "system",
-			enabled: false,
-		},
-		{
-			name: "仅缺启用开关",
-			stored: { uiLocale: "en" },
-			locale: "en",
-			enabled: true,
-		},
-		{
-			name: "显式 en/false",
-			stored: { uiLocale: "en", uiLocalizationEnabled: false },
-			locale: "en",
-			enabled: false,
-		},
-	])(
-		"加载时补齐$name，保留其他设置与未知键",
-		async ({ stored, locale, enabled }) => {
-			state.settings = bare(stored);
-			const hook = await mount();
+		{ name: "缺语言", stored: {}, locale: "system" },
+		{ name: "显式 en", stored: { uiLocale: "en" }, locale: "en" },
+	])("加载时补齐$name，保留其他设置与未知键", async ({ stored, locale }) => {
+		state.settings = bare(stored);
+		const hook = await mount();
 
-			expect(hook.result.current.settings.uiLocale).toBe(locale);
-			expect(hook.result.current.settings.uiLocalizationEnabled).toBe(enabled);
-			expectOtherFieldsPreserved(hook.result.current.settings);
-		},
-	);
+		expect(hook.result.current.settings.uiLocale).toBe(locale);
+		expectOtherFieldsPreserved(hook.result.current.settings);
+	});
 
 	it("变更通知同样补齐缺失字段，并保留显式值", async () => {
-		state.settings = bare({
-			uiLocale: "en",
-			uiLocalizationEnabled: false,
-		});
+		state.settings = bare({ uiLocale: "en" });
 		const hook = await mount();
 
 		await act(async () => {
@@ -144,18 +114,14 @@ describe("本地化默认值", () => {
 		await waitFor(() =>
 			expect(hook.result.current.settings.uiLocale).toBe("system"),
 		);
-		expect(hook.result.current.settings.uiLocalizationEnabled).toBe(true);
 		expectOtherFieldsPreserved(hook.result.current.settings);
 
 		await act(async () => {
-			state.broadcast?.(
-				bare({ uiLocale: "ja", uiLocalizationEnabled: false }),
-			);
+			state.broadcast?.(bare({ uiLocale: "ja" }));
 		});
 		await waitFor(() =>
 			expect(hook.result.current.settings.uiLocale).toBe("ja"),
 		);
-		expect(hook.result.current.settings.uiLocalizationEnabled).toBe(false);
 		expectOtherFieldsPreserved(hook.result.current.settings);
 	});
 });
