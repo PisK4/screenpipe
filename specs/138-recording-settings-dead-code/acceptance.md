@@ -1,7 +1,7 @@
 # 验收记录：C035/138
 
 **日期**：2026-12-01
-**当前状态**：T001/T002 完成；T003 复验待执行，尚未完成本切片产品验收。
+**当前状态**：T001–T003 完成，已实施并完成本地范围内验收；未推送、未合并。
 **分支**：`feature/recording-settings-dead-code`
 **基线 SHA**：`15687042cac103807721a52546581aa06b491ec3`
 **基线产品 blob**：`893184135ac44656983112bee14ed814d2703a8a`
@@ -28,12 +28,25 @@
 - 删除符号在该文件零残留；两个 `useSqlAutocomplete("window"/"url")` 各保留一次；其余源码逐字符一致，因此 Apply、flush、音频排除、重启及导出未改。
 - `git diff --numstat`：产品 1 增 78 删（解构行替换计 1 增），净删 77 行；`git diff --check` exit 0。
 
+## T003：改动后复验与范围审查
+
+被测提交 `c3873545a7fd2345d1fd6c0c838e5d1ae62a77dc`，产品 blob `ddf2457da0cb349c1160787cd802f5142e615a5a`。以下命令与基线完全相同，cwd 仍为本 worktree 的应用目录。
+
+| 检查 | 精确命令 | 基线 → 改动后 | 改动后日志 |
+|---|---|---|---|
+| 相关回归 | `bun run test:vitest components/settings/__tests__/settings-navigation.test.tsx lib/settings-sections.test.ts components/settings/settings-write-queue.test.ts` | exit 0，3 files / 27 passed → exit 0，3 files / 27 passed | `/tmp/sdd138-after-tests.log` |
+| 应用类型检查 | `bun run typecheck` | exit 0 → exit 0 | `/tmp/sdd138-after-types.log` |
+
+- `git diff --name-only 15687042cac103807721a52546581aa06b491ec3` 仅包含产品白名单文件与本规格目录，共 7 个路径；依赖锁、package、全局测试配置、公共账本和调用方均未改。
+- `git diff --check 15687042cac103807721a52546581aa06b491ec3` exit 0；复验后、收尾文档编辑前工作区 clean，无 `.specify/feature.json`。
+- 精确全文变换已经证明活动源码保留；导航与队列测试仍只有各自隔离边界内的含义，不升级为组件实机证明。
+
 ## 需求对应结果
 
 | 需求/验收项 | 证据 | 状态 |
 |---|---|---|
-| FR-001/002、SC-001 | 引用核对已完成，精确删除与全文比对待 T002 | 待执行 |
-| FR-003/004、SC-002 | 基线回归/类型通过，改动后检查待 T003 | 待执行 |
+| FR-001/002、SC-001 | T001 引用核对、T002 精确删除全文相等和符号零残留 | 完成 |
+| FR-003/004、SC-002 | T002 活动源码不变量、T003 同口径回归与类型检查前后 exit 0、范围审查通过 | 完成 |
 
 ## 限制与 not-run
 

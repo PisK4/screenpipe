@@ -16,7 +16,7 @@
 
 ## Phase 3: 收尾与交付
 
-- [ ] T003 按 plan.md 在 `apps/screenpipe-app-tauri` 执行相同 3 文件回归与 `bun run typecheck`，核对差异白名单和 `git diff --check`，更新本目录 spec.md、plan.md、tasks.md、acceptance.md 最终状态。对应 FR-003/004、SC-002。
+- [x] T003 按 plan.md 在 `apps/screenpipe-app-tauri` 执行相同 3 文件回归与 `bun run typecheck`，核对差异白名单和 `git diff --check`，更新本目录 spec.md、plan.md、tasks.md、acceptance.md 最终状态。对应 FR-003/004、SC-002。
 
 ## Dependencies & Execution Order
 
@@ -35,4 +35,4 @@ T001 → T002 → T003，全部顺序执行；无 [P]，每任务独立本地提
 
 ## Blocked & Remaining Work
 
-无已知阻塞；T003 尚待执行。真实 App、设备、磁盘及全仓测试不在本轮验证范围，不算通过。
+无已知阻塞；本切片任务完成，未推送、未合并。真实 App、设备、磁盘及全仓测试不在本轮验证范围，不算通过。

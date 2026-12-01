@@ -2,7 +2,7 @@
 
 **Feature Branch**: `feature/recording-settings-dead-code`
 **Created**: 2026-12-01
-**Status**: 已授权实施
+**Status**: 已实施并本地验收；未推送、未合并
 **Input**: 用户要求继续完整落地 C035 与 R09；本规格仅承接 C035，逐任务本地提交，不推送、不合并。
 
 ## Baseline & Scope
