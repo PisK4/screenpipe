@@ -63,7 +63,7 @@ async function waitFor(predicate: () => Promise<boolean>, timeout = 30_000) {
 }
 async function install(index: number) {
   const source = join(root, `local-acceptance-${index}.md`);
-  writeFileSync(source, `---\nschedule: every 1h\nenabled: false\n---\n本地版数量限制验收，不执行 Agent。\n`);
+  writeFileSync(source, `---\nschedule: every 1h\nenabled: false\n---\nPipe 数量限制验收，不执行 Agent。\n`);
   const result = await json(api, "/pipes/install", { source });
   assert(result.success, `Pipe ${index} 安装失败`);
 }
