@@ -70,14 +70,14 @@ export function localInstallEnvironment(source: NodeJS.ProcessEnv, identity: str
     if (name.startsWith("SCREENPIPE_E2E_") || name.startsWith("TAURI_WEBDRIVER_")
       || name.startsWith("CARGO_PROFILE_") || [
         "NEXT_PUBLIC_SCREENPIPE_E2E", "NEXT_PUBLIC_SCREENPIPE_LOCAL_EDITION",
+        "SCREENPIPE_LOCAL_EDITION",
         "SCREENPIPE_DATA_DIR", "SCREENPIPE_PORT", "SCREENPIPE_FOCUS_PORT",
         "SCREENPIPE_API_KEY", "SCREENPIPE_LOCAL_API_KEY", "SCREENPIPE_LOCAL_API_URL",
         "SCREENPIPE_API_URL", "SCREENPIPE_MANUAL_HANDOFF_BUILD", "SCREENPIPE_AI_TOOLS_HOME",
         "TAURI_CONFIG", "CARGO_TARGET_DIR", "CARGO_BUILD_TARGET",
       ].includes(name)) delete env[name];
   }
-  return { ...env, SCREENPIPE_LOCAL_EDITION: "1", SCREENPIPE_I18N_MODE: "cached",
-    APPLE_SIGNING_IDENTITY: identity };
+  return { ...env, SCREENPIPE_I18N_MODE: "cached", APPLE_SIGNING_IDENTITY: identity };
 }
 
 export function parseSignature(text: string): Omit<Bundle, "version"> {
@@ -100,7 +100,7 @@ function inspectBundle(path: string): Bundle {
   const info = JSON.parse(command(["/usr/bin/plutil", "-convert", "json", "-o", "-", join(path, "Contents/Info.plist")]));
   requireCondition(info.CFBundleIdentifier === "screenpi.pe" && info.CFBundleExecutable === "screenpipe-app"
     && String(info.LSEnvironment?.SCREENPIPE_DEV_USE_PROD_DATA) === "1",
-  "仅支持使用原 ~/.screenpipe 的标准 screenpipe.app；开发隔离包或其他 edition 不可安装");
+  "仅支持使用原 ~/.screenpipe 的标准 screenpipe.app；开发隔离包不可安装");
   return { ...parseSignature(new TextDecoder().decode(signature.stderr) + "\n" + new TextDecoder().decode(signature.stdout)),
     version: info.CFBundleShortVersionString };
 }

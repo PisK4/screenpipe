@@ -15,19 +15,19 @@ const signature = {
   requirement: 'identifier "screenpi.pe" and certificate leaf = H"1234"',
 };
 
-test("隔离测试环境不会污染安装包，固定本地版和离线翻译", () => {
+test("隔离测试环境不会污染安装包，固定离线翻译与签名", () => {
   const source = { PATH: "/usr/bin", SCREENPIPE_E2E_SEED: "no-audio", SCREENPIPE_E2E_OTHER: "1",
     NEXT_PUBLIC_SCREENPIPE_E2E: "true", NEXT_PUBLIC_SCREENPIPE_LOCAL_EDITION: "false",
     SCREENPIPE_DATA_DIR: "/isolated", SCREENPIPE_API_KEY: "secret", SCREENPIPE_PORT: "3171",
     SCREENPIPE_FOCUS_PORT: "11771", TAURI_WEBDRIVER_PORT: "4471", CARGO_TARGET_DIR: "/another",
     CARGO_PROFILE_DEV_DEBUG: "2", TAURI_CONFIG: "e2e", SCREENPIPE_LOCAL_EDITION: "0" };
   const env = localInstallEnvironment(source, "Local Certificate");
-  expect(env).toEqual({ PATH: "/usr/bin", SCREENPIPE_LOCAL_EDITION: "1", SCREENPIPE_I18N_MODE: "cached",
+  expect(env).toEqual({ PATH: "/usr/bin", SCREENPIPE_I18N_MODE: "cached",
     APPLE_SIGNING_IDENTITY: "Local Certificate" });
   expect(source.SCREENPIPE_DATA_DIR).toBe("/isolated");
 });
 
-test("签名检查拒绝其他 edition 和 ad-hoc 包", () => {
+test("签名检查拒绝其他 bundle 标识和 ad-hoc 包", () => {
   const output = 'Identifier=screenpi.pe\nCDHash=abcdef12\nAuthority=Local Certificate\ndesignated => identifier "screenpi.pe" and certificate leaf = H"1234"\n';
   expect(parseSignature(output).authority).toBe("Local Certificate");
   expect(() => parseSignature(output.replace("Identifier=screenpi.pe", "Identifier=screenpi.pe.dev"))).toThrow();
