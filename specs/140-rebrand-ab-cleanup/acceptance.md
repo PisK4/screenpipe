@@ -42,6 +42,13 @@
 - 静态消费者盘点及 source 类型／HTTP 合同已固定；认定 Pipe 更新是 mount-once、并无后台周期，T016 两个无关文件为核对 no-op。保留本地 API auth、Provider／OAuth、scope、迁移锚点、扩展防复活和本地安装；详细 owner／测试对应见 research。E8 前置检查 passed；E1–E7 清退后验收仍待执行。
 - 未覆盖：真实 OS／Provider、原生 App、Linux／Windows、网络抓包和长跑。
 
+### T002：合成隔离夹具（2026-12-01 23:55，macOS arm64）
+
+- 被测 HEAD `8ab82bbb4`；产品实现未改，只新增 `settings-account-retirement.test.tsx` 和 `account-entry-retirement.test.tsx`。合成设置涵盖新装／空 user／旧字段、第三方凭据引用、已存任务和未知键；模拟 store 错误入口已备。未读真实录制或 keychain。
+- cwd `apps/screenpipe-app-tauri`，逐文件执行 `bun x vitest run --config vitest.config.ts lib/hooks/__tests__/settings-account-retirement.test.tsx`、`bun x vitest run --config vitest.config.ts components/__tests__/account-entry-retirement.test.tsx`，分别退出 **0**：**4 passed + 2 todo**、**4 passed + 1 todo**。两文件被 Vitest 实际收集；todo 不计通过，T003／T005 补成实际断言。新装及普通字段往返 fetch 尝试 0，页面直接可用且不注册账户周期检查。
+- cwd 仓库根、PATH 同 T001，执行 `cargo test -p screenpipe-engine routes::pipe_store -- --list` 后 `cargo test -p screenpipe-engine routes::pipe_store -- --nocapture`，均退出 **0**，收集／执行 **4** 项：`install_preserves_safe_registry_failure_without_installing`、`rejected_store_adoption_returns_failure_status_and_safe_cause`、`search_preserves_registry_error_status`、`slow_install_accounting_does_not_delay_local_success_or_hold_manager`。既有 wiremock 源和请求记录可复用，全部 4 passed、0 ignored；原始输出 `bjl00kvta.output`。这是官方代理仍在时的基线，不是显式源清退验收。
+- T002 前置准备 passed；E1／E3 目标行为仍待 T003–012。真实网络／原生／其他平台未测。
+
 ## 实施时每次记录的必填项
 
 1. 时间与执行人／环境；被测完整 SHA、相关未提交 diff／文件列表。

@@ -20,7 +20,7 @@
 
 ## Phase 2: Foundational — 隔离夹具与失败基线
 
-- [ ] T002 在 `apps/screenpipe-app-tauri/lib/hooks/__tests__/settings-account-retirement.test.tsx`、`apps/screenpipe-app-tauri/components/__tests__/account-entry-retirement.test.tsx` 准备合成新装／旧 token／坏 store／第三方凭据引用／已存任务档案，复用 `crates/screenpipe-engine/src/routes/pipe_store.rs` 测试中的受控 HTTP 端点与请求记录；按 `specs/140-rebrand-ab-cleanup/plan.md` 的现有测试入口记录改动前结果，新增断言允许先标待实现但不提交未隔离的全套失败测试。保存合成输入和原始结果于 `specs/140-rebrand-ab-cleanup/acceptance.md` 对应项，不读取真实录制或 keychain。R2：上述两个新增文件须命中 Vitest include（`**/__tests__/**/*.test.{ts,tsx}` 或 `**/*.test.{ts,tsx}`）且未被 exclude，使用 Vitest API、不引入 `bun:test`，避免被项目分流到 Bun runner。创建后按 plan E1 的 Vitest 入口逐文件单独执行，记录文件名、非零实际执行数及结果；待实现断言不计通过，整组或全量命令成功不能替代逐文件证据。依赖 T001。（FR-003、006、010–011；SC-001–006；E1/E3/E8）
+- [X] T002 在 `apps/screenpipe-app-tauri/lib/hooks/__tests__/settings-account-retirement.test.tsx`、`apps/screenpipe-app-tauri/components/__tests__/account-entry-retirement.test.tsx` 准备合成新装／旧 token／坏 store／第三方凭据引用／已存任务档案，复用 `crates/screenpipe-engine/src/routes/pipe_store.rs` 测试中的受控 HTTP 端点与请求记录；按 `specs/140-rebrand-ab-cleanup/plan.md` 的现有测试入口记录改动前结果，新增断言允许先标待实现但不提交未隔离的全套失败测试。保存合成输入和原始结果于 `specs/140-rebrand-ab-cleanup/acceptance.md` 对应项，不读取真实录制或 keychain。R2：上述两个新增文件须命中 Vitest include（`**/__tests__/**/*.test.{ts,tsx}` 或 `**/*.test.{ts,tsx}`）且未被 exclude，使用 Vitest API、不引入 `bun:test`，避免被项目分流到 Bun runner。创建后按 plan E1 的 Vitest 入口逐文件单独执行，记录文件名、非零实际执行数及结果；待实现断言不计通过，整组或全量命令成功不能替代逐文件证据。依赖 T001。（FR-003、006、010–011；SC-001–006；E1/E3/E8）
 
 ## Phase 3: User Story 1 — 无产品登录，保留用户配置与模型 (Priority: P1)
 
