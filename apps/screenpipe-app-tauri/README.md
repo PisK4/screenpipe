@@ -113,7 +113,7 @@ not replace evidence from a lower one.
 | React logic and hook contracts | `bun run test:watch <files>` or a targeted `bun x vitest run --config vitest.config.ts <files>` | Component/function contracts. Record the actual matched test count; an empty run is not a pass. |
 | Pages that need the real engine HTTP/WS | `SCREENPIPE_LOCAL_API_KEY=… bun run dev:web:live` (set `SCREENPIPE_WEB_API_PORT` when the engine is not on 3030) | Tauri IPC and the settings store stay mocked; only the engine HTTP/WS is real. |
 | Rust commands, IPC bindings, native contracts | `bun run test:tauri <args>`; day-to-day loop `bun run dev:tauri` | Uses the machine-wide native build queue. Tests may rewrite generated `src-tauri/gen/schemas/`; restore only that generated noise afterwards. |
-| Pi / Chat E2E | `SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run build:tauri:e2e` | Build once, then reuse the same binary. Specs that assert English copy must pin the locale in their fixture. |
+| Pi / Chat E2E | `SCREENPIPE_I18N_MODE=cached bun run build:tauri:e2e` | Build once, then reuse the same binary. Specs that assert English copy must pin the locale in their fixture. |
 | TCC, window capture, real recording | Signed `.app` path in [`docs/macos-dev-builds.md`](../../docs/macos-dev-builds.md) | Browser and no-recording runs do not replace this evidence and must not disturb the production recorder. |
 
 Reuse the E2E binary only while its source, frontend artifacts, and build
@@ -226,31 +226,31 @@ resets on a full reload; native restart persistence requires a disposable app te
 Current snapshot coverage and fallback causes are in `.localization/coverage.json`.
 Counts describe extracted messages; verify rendered surfaces before delivery.
 
-## 中文本地个人版
+## 中文界面
 
-本地个人版使用同一个构建输入 `SCREENPIPE_LOCAL_EDITION=1` 派生 Next 的公开常量和 Rust 的编译配置，必须同时设置 `SCREENPIPE_I18N_MODE=cached`。不要单独设置 `NEXT_PUBLIC_SCREENPIPE_LOCAL_EDITION`。
+中文界面使用 `SCREENPIPE_I18N_MODE=cached` 读取已准备的翻译快照，语言由用户设置决定。
 
 从当前目录执行：
 
 ```bash
 bun install --frozen-lockfile
 bun scripts/pre_build.js
-SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run i18n:prepare
-SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run build
+SCREENPIPE_I18N_MODE=cached bun run i18n:prepare
+SCREENPIPE_I18N_MODE=cached bun run build
 ```
 
 `bun run build` 仅验证前端并生成静态产物。原生测试与一次性开发二进制必须使用官方队列：
 
 ```bash
-SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run test:tauri local_edition::tests
-SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run build:tauri:dev
+SCREENPIPE_I18N_MODE=cached bun run test:tauri localization::tests
+SCREENPIPE_I18N_MODE=cached bun run build:tauri:dev
 ```
 
 这两个原生命令需要机器级 sccache；队列或缓存不可用时必须停止，不能改用裸 Cargo/Tauri。`build:tauri:dev` 生成开发二进制，不安装或覆盖当前 App。用户已授权替换当前 macOS 本地 App 时，执行 `bun run app:install:local --check` 预检，再用 `bun run app:install:local` 构建、签名、保留备份并主动交接安装。前提条件、失败处理和验证范围见 [macOS 构建说明](../../docs/macos-dev-builds.md)。
 
 个人模式保留权限引导、必要录制设置和引擎启动，无需云账号或付费方案即可录制和查询已保存历史。账户自动刷新、认证定时检查、云额度轮询、账户／推荐／升级入口在个人模式关闭；组织模式仍保留原有流程。个人模式的历史 API 和时间线不使用商业 24 小时限制，用户设置的保留期限、隐私保护和本地 API 认证仍有效。默认不初始化 PostHog，原生强制使用既有遥测关闭保护。主动使用云功能或检查更新仍可能访问网络。
 
-中文词表位于 `scripts/i18n/catalogs/zh-CN.json`，键是英文源文，ID 和结构来自真实 GT collector。词表随快照的 `sourceIdentity` 校验；改译文后必须重新 prepare，旧快照会被拒绝。新安装默认简体中文，可显式切回 English；已保存的语言选择保持有效。中文启用不等待在线灰度。macOS 权限说明生成在 `zh-Hans.lproj/InfoPlist.strings`，系统弹窗的语言仍由 macOS 决定。
+中文词表位于 `scripts/i18n/catalogs/zh-CN.json`，键是英文源文，ID 和结构来自真实 GT collector。词表随快照的 `sourceIdentity` 校验；改译文后必须重新 prepare，旧快照会被拒绝。新安装默认跟随系统语言；系统语言无对应资源时回退英文，用户可显式选择语言，已保存的选择保持有效。中文启用不等待在线灰度。macOS 权限说明生成在 `zh-Hans.lproj/InfoPlist.strings`，系统弹窗的语言仍由 macOS 决定。
 
 2026-11-17 本地验证：Bun 相关测试 46 项通过；前端综合回归 17 文件 368 项通过（含 Activity 历史边界）。`SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run build` 退出 0，完成 TypeScript 检查、18 个静态页面生成和导出；仍有 Tailwind 类名歧义及 Workflows 动态依赖警告，构建脚本跳过 lint。当前快照中文覆盖前端 952／5,789 条、原生 356／358 条；其余回退英文，不能视为全 App 汉化。快照结构摘要校验通过，技术失败原因 `causes` 为空。浏览器 mock 已验证通用、外观、权限、主导航及账户深链；截图和测试日志在忽略的 `.localization/` 目录。
 

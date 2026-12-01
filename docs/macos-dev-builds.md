@@ -78,7 +78,7 @@ development identity. Set
 development builds should not copy its packaging/signing steps; otherwise use
 the development commands above.
 
-## 本地个人版构建并替换已安装 App
+## 本地构建并替换已安装 App
 
 用户已明确授权本地安装替换时，在 `apps/screenpipe-app-tauri` 使用：
 
@@ -86,14 +86,13 @@ the development commands above.
 # 只预检，不构建、不替换、不重启 App。
 bun run app:install:local --check
 
-# 构建签名本地版、保留旧包并替换、等待采集恢复。
+# 构建签名 App、保留旧包并替换、等待采集恢复。
 bun run app:install:local
 ```
 
 实现为 `scripts/install-local-macos.ts`。它调用已有 `bun run tauri:build`，
 继续由 machine-wide native build queue 和 sccache 控制编译；没有新增 Makefile
-构建链。脚本固定 `SCREENPIPE_LOCAL_EDITION=1`、`SCREENPIPE_I18N_MODE=cached`
-和遥测关闭，并从子进程环境清除隔离 E2E 的 seed、端口、数据目录、API key
+构建链。脚本固定 `SCREENPIPE_I18N_MODE=cached` 和遥测关闭，并从子进程环境清除隔离 E2E 的 seed、端口、数据目录、API key
 和 Cargo profile/target 覆盖。源码改动不会自动提交，构建生成的 schema 差异
 需要 Agent 查看后单独处理，脚本不执行 git restore/reset。
 

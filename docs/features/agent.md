@@ -187,7 +187,7 @@ E2E 需要先构建 `--features e2e` 二进制；构建完成后立即跑 spec�
 
 ```bash
 cd apps/screenpipe-app-tauri
-PATH="/opt/homebrew/opt/rustup/bin:$PATH" SCREENPIPE_LOCAL_EDITION=1 \
+PATH="/opt/homebrew/opt/rustup/bin:$PATH" \
   SCREENPIPE_I18N_MODE=cached bun run build:tauri:e2e
 ```
 
