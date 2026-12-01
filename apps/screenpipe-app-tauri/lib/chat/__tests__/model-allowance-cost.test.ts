@@ -92,11 +92,11 @@ describe("agentUsesHostedAllowance", () => {
     } as AIAgent)).toBe(false);
   });
 
-  it("does not claim cloud usage for an ACP adapter that cannot route there", () => {
+  it("keeps every legacy cloud selection identifiable until explicitly repaired", () => {
     expect(agentUsesHostedAllowance({
       provider: "acp",
       acpAgent: { id: "codex-acp", useScreenpipeCloud: true },
-    } as AIAgent)).toBe(false);
+    } as AIAgent)).toBe(true);
   });
 });
 
@@ -150,12 +150,11 @@ describe("agentAllowanceExemption", () => {
   });
 
   it("names the agent that is billed instead", () => {
-    // Cursor has no cloud routing in the catalog at all, so the opt-in is
-    // irrelevant: its own service is always the one charging.
+    // 只有明确选择自己的账户后，才说明由第三方账户计费。
     expect(
       agentAllowanceExemption({
         provider: "acp",
-        acpAgent: { id: "cursor", useScreenpipeCloud: true },
+        acpAgent: { id: "cursor", useScreenpipeCloud: false },
       } as AIAgent),
     ).toMatch(/bills to your Cursor account/);
     // Routeable, but explicitly pointed at its own account.

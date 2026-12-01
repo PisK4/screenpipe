@@ -66,21 +66,14 @@ export function usesHostedAllowance(
   return String(provider ?? "").trim().toLowerCase() === HOSTED_PROVIDER;
 }
 
-/**
- * Whether this agent's next chat request is configured to use Screenpipe's
- * hosted allowance. ACP is a hybrid: the agent still runs locally, but an
- * adapter that advertises cloud routing can send its model calls through
- * Screenpipe Cloud when the agent explicitly opts in.
- */
+/** 识别旧托管选择；旧 ACP true 仍需修复，不能解释成使用第三方账户。 */
 export function agentUsesHostedAllowance(
   agent: Pick<AIAgent, "provider" | "acpAgent"> | null | undefined,
 ): boolean {
   if (usesHostedAllowance(agent?.provider)) return true;
   if (agent?.provider !== "acp") return false;
 
-  const acpAgent = agent.acpAgent;
-  return acpAgent?.useScreenpipeCloud === true
-    && acpAdapterInfo(acpAgent.id).supportsCloudRouting === true;
+  return agent.acpAgent?.useScreenpipeCloud === true;
 }
 
 /** Display names for the providers an agent can pay through itself. */

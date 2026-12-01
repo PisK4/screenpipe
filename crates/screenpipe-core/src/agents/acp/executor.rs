@@ -140,6 +140,13 @@ impl AcpExecutor {
         executor_config: Option<&Value>,
     ) -> Result<AgentOutput> {
         let config = executor_config.ok_or_else(|| anyhow!("ACP agent is missing acpAgent"))?;
+        // 旧 store 可能仍带 useScreenpipeCloud=true；该字段已随托管路由退役，
+        // 不能静默忽略后按用户第三方账号运行。必须在反序列化和定位进程前拒绝。
+        if config.get("useScreenpipeCloud").and_then(Value::as_bool) == Some(true) {
+            return Err(anyhow!(
+                "Screenpipe Cloud has been retired. Open Settings → Agents and explicitly select your own account for this agent."
+            ));
+        }
         let agent: AcpAgentConfig = serde_json::from_value(config.clone())
             .context("ACP agent has an invalid acpAgent configuration")?;
         if agent.id.trim().is_empty() {
@@ -479,5 +486,54 @@ mod tests {
             AcpExecutor::previous_session(dir.path(), "codex-acp").as_deref(),
             Some("session-1")
         );
+    }
+
+    #[tokio::test]
+    async fn retired_cloud_routing_flag_is_rejected_before_agent_resolution() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let (line_tx, _line_rx) = tokio::sync::mpsc::unbounded_channel();
+        let executor = AcpExecutor::new(3030, None);
+
+        let error = executor
+            .execute(
+                "prompt",
+                dir.path(),
+                None,
+                line_tx.clone(),
+                None,
+                None,
+                None,
+                false,
+                Some(&json!({ "useScreenpipeCloud": true })),
+            )
+            .await
+            .expect_err("retired cloud routing must not run");
+        let message = error.to_string();
+        assert!(
+            message.contains("Screenpipe Cloud has been retired"),
+            "{message}"
+        );
+        assert!(message.contains("Settings → Agents"), "{message}");
+
+        for config in [json!({ "useScreenpipeCloud": false }), json!({})] {
+            let error = executor
+                .execute(
+                    "prompt",
+                    dir.path(),
+                    None,
+                    line_tx.clone(),
+                    None,
+                    None,
+                    None,
+                    false,
+                    Some(&config),
+                )
+                .await
+                .expect_err("missing id must still fail");
+            assert!(
+                error.to_string().contains("invalid acpAgent configuration"),
+                "false or missing flag must keep the existing path: {error}"
+            );
+        }
     }
 }

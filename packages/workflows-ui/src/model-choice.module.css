@@ -13,5 +13,4 @@
 .control button:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
 .control button:disabled { opacity: .5; cursor: wait; }
 .menu > p { margin: 8px 10px 4px; font-size: 11px; opacity: .65; }
-.verification { border-top: 1px solid var(--line, #dedfd8); padding: 8px 4px 0; }
 .error { display: block; position: absolute; right: 0; top: calc(100% + 8px); width: 280px; padding: 8px; background: var(--paper, #fafaf7); border: 1px solid var(--line, #dedfd8); border-radius: 6px; z-index: 51; }

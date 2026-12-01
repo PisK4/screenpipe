@@ -98,6 +98,18 @@
 - 最终复核（03:34，日志 task `bymcms0kx.output`）：仓库根分别运行 `cargo test -p screenpipe-engine auth_key::local_api_auth_tests -- --list` 与同过滤器执行命令，**3 collected／3 passed**；`cargo test -p screenpipe-engine retired_product_login_commands_are_unreachable -- --list` 与同过滤器执行命令，**1 collected／1 passed**，断言 `login`／`whoami`／`logout` 均为 `InvalidSubcommand`。随后在 App cwd 执行 `bun run bindings:check && bun run typecheck`，绑定 **1 passed**、类型检查退出 **0**；整个命令退出 **0**。`git diff --check` 退出 **0**，`src-tauri/gen/schemas` 无变更。
 - 本节是 E1 局部实现证据及 E5 编译／单测证据，**未启动 App、未演练 OS 授权持续写入或两次重启**（T007／T020）；无真实用户目录／keychain 读取、未调用真实 Provider。前端合成旧字段回归中产品凭据接口／fetch 尝试为 0；没有全进程抓包证据，不外推为所有路径零请求。Linux／Windows 原生未运行。
 
+### T010：托管默认与失效验证界面退出（2026-12-02 04:21，macOS arm64）
+
+- 被测 HEAD `dd253615c74e7b4f221b84c5c2c8ef070d15c213` 加本 Task 未提交工作区：**36 个实现／测试／功能文档文件，373 insertions／688 deletions**，另加本节与 tasks 记录。core 与 selector／验证组件由独占文件子代理实施，父侧完成桌面准入、设置 UI 与集成验证；下列最终回归由父侧在合并后的未提交工作区执行，不以子代理自报代替。
+- 消费者分类：本 Task 清单中唯一仍生效的 hosted 默认为两个 bundled pipe 的 `ai_agent` frontmatter，现只保留 `"*"`，不新增官方来源或自动改绑。ACP `cloud_routing_env` 已无生产调用，`use_screenpipe_cloud` 原仅透传而不执行，但 UI 仍展示 Cloud 计费开关，因此同批删除 catalog／Rust 云路由定义与 UI 入口。旧 `useScreenpipeCloud=true` 保留读回，显示显式修复提示；用户确认自己的适配器账户前禁止保存、探测和启动／继续投递。core executor 在解析配置或定位进程前也拒绝该旧值，满足 FR-005 的“不静默改绑”。新 ACP 选择写显式 false，重选同一旧项保留 true 等待确认。
+- 删除无活消费者的固定 hosted 模型私有验证组件、hook／导出／类型与仅验证该死链的测试；用 selector 和 composer 的退役 UI 回归替代，不把“文件已删除”当测试通过。保留旧模型值的拒绝与修复提示，不伪造 attestation。`tinfoil@1.2.1`、扩展资产及 eval 仍有实际消费者，未删除。
+- 原生桌面（cwd `apps/screenpipe-app-tauri`，PATH 同 T006）：`bun run bindings:generate && bun run bindings:check` 退出 **0**，`tauri_bindings_are_current` **1 passed**。`bun run test:tauri retired_acp_cloud_choice -- --list` 收集 **2**，再同过滤器 `-- --nocapture` 执行 **2 passed**、退出 **0**；先行红测曾为 **1 passed／1 failed**，守卫实现后转绿。日志 `/private/tmp/sdd140-t010-native.log`。`bun run test:tauri acp_cloud_billing_route_survives_agent_persistence -- --list` 收集 **1**，再 `-- --nocapture` **1 passed**、退出 **0**，证明旧字段无损往返；日志 `/private/tmp/sdd140-t010-persistence.log`。
+- E4（cwd 仓库根）：下列过滤器均先 `-- --list` 核对非零完整名，再 `-- --nocapture` 执行，全部退出 **0**：`cargo test -q -p screenpipe-core pipes::builtin_migrations` **30 passed**；`retired_enclave_extension_cleanup_preserves_other_extensions` **1**；`bundled_pipes_do_not_default_to_a_retired_hosted_agent` **1**；`cargo test -q -p screenpipe-core --features acp agents::acp::executor::tests` **3**；同 features 的 `agents::acp::runtime::catalog::tests` **9**、`model_plan_denials_get_agent_specific_recovery_without_rewriting_discussion` **1**；`cargo test -q -p screenpipe-audio core::engine` **10**。日志 `/private/tmp/sdd140-t010-e4.log`。其中 executor 新回归实现前 **1 failed**，实现后通过。
+- 前端（cwd App）：`bun run typecheck` 退出 **0**；`bun x vitest run --config vitest.config.ts components/settings/ai-provider-choices.test.tsx components/settings/acp-cloud-routing.test.tsx components/settings/agents.test.tsx components/settings/__tests__/agents-legacy-cloud.test.tsx components/rewind/agents-selector.test.tsx lib/chat/__tests__/model-allowance-cost.test.ts lib/chat/__tests__/provider-errors.test.ts lib/chat/__tests__/acp-spawn-signature.test.ts lib/chat/imported-chat-agent.test.ts components/chat/standalone/composer-controls-row.test.tsx components/chat/standalone/composer-controls-row.effort.test.tsx components/chat/standalone/hooks/__tests__/pi-provider-selection.test.tsx components/chat/standalone/hooks/__tests__/pi-terminal-error.test.tsx lib/workflows/model-choice.test.tsx lib/workflows/model-preference.test.ts` 最终 **15 文件／240 passed**、退出 **0**。前轮为 **239 passed／1 failed**：Cursor 的旧 true 被误当 own-account fixture；现 false 覆盖 own-account，同时将 true 加进“不提供第三方计费指引”的回归。日志 `/private/tmp/sdd140-t010-frontend{,-final}.log`。
+- 目录补扫 `bun x vitest run --config vitest.config.ts components/settings lib/chat` **112 文件／1052 passed**、退出 **0**，日志 `/private/tmp/sdd140-t010-settings-chat.log`。同步两处前序任务遗留断言，不算本 Task 新功能：T004 的 `brain-overview.test.tsx` 旧 `AI usage limit` 文案（补跑时 **60 passed／1 failed**，改为已定案的 Provider 通用文案）；T006 的 `pi-provider-selection.test.tsx` 四参 spy 索引从 3 改为 2。
+- 保护项核对：`git diff --check` 退出 **0**；`builtin_migrations.rs`／`assets/pipes-legacy`／`package.json`／`bun.lock`／`src-tauri/gen/schemas` 均无 diff。`PRESET_CHAIN_ANCHOR`、`ensure_tinfoil_extension`、CLI hosted 拒绝、audio 旧值宽读、第三方凭据与子进程 secret-env 清理保留。旧用户副本与迁移历史不改写；可能仍含 hosted 引用，由运行期拒绝并提示配置。
+- 构建边界：`node_modules/@screenpipe/workflows-ui` 是安装时副本，仍需在后续构建前用 `bun install` 刷新；本 Task 未改锁文件，未声称构建通过。T006 记录的 **5 项 local_ai_ 基线失败本 Task 未复跑／未关闭**。本节覆盖 E4 与 FR-005／009–010 局部实现；未启动真实 App、未做 OS 授权持续写入或两次重启（T007／T020），Linux／Windows 未运行，未访问真实用户数据或 Provider。
+
 ## 实施时每次记录的必填项
 
 1. 时间与执行人／环境；被测完整 SHA、相关未提交 diff／文件列表。
@@ -109,7 +121,7 @@
 
 ## 未关闭边界
 
-- T001–003 已完成局部实现及回归；T004–021 尚待整合。无完整产品验收、E2E、安装、网络抓包、真实 OAuth／Composio、24h 长跑或三平台发布证据。
+- T001–T006、T010、T013、T014 已完成局部实现与回归（T010 随本次提交记录）；T007–T009、T011–T012、T015–T021 尚未完成。无完整产品验收、E2E、安装、网络抓包、真实 OAuth／Composio、24h 长跑或三平台发布证据。
 - 现有 N3 57 项失败、137 的 FR-010／SC-005／代码回退未验收，保持原状态；本轮没有复跑或关闭。
 - C01 过渡、C08、S09 与下载来源等依赖仍受既有定案约束；A／B 规划完成不是整体 Rebrand 完成，更不表示所有旧官方依赖已消失。
 - 无身份／数据根／keychain／scheme／包名迁移；无用户数据修改。最终名称与发布归属不在本轮决定。

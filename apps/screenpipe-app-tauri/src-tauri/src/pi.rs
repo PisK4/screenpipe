@@ -2577,11 +2577,8 @@ pub struct AcpAgentConfig {
     /// adapter request; omitted or `ask` keeps the normal approval cards.
     #[serde(default)]
     pub approval_mode: Option<String>,
-    /// Send the agent's model calls through Screenpipe Cloud instead of the
-    /// user's own provider account. Only honoured for agents whose catalog
-    /// entry declares `cloudRouting`; a closed agent (Cursor, Copilot) talks to
-    /// its own service and ignores this. `None` means the agent predates the
-    /// choice, which keeps the agent on its own account.
+    /// 只为旧配置读回保留；true 必须由用户显式改为自己的账户后才能执行。
+    /// 不再提供托管路由，false 或缺失沿用适配器自己的账户。
     #[serde(default)]
     pub use_screenpipe_cloud: Option<bool>,
 }
@@ -2653,6 +2650,14 @@ fn uses_acp_backend(config: Option<&PiProviderConfig>) -> bool {
         config.and_then(|value| value.backend.as_ref()),
         Some(PiBackend::Acp)
     )
+}
+
+/// 旧托管选择必须先由用户确认账户，不能静默按第三方账户计费。
+fn validate_acp_account_choice(agent: Option<&AcpAgentConfig>) -> Result<(), String> {
+    if agent.and_then(|agent| agent.use_screenpipe_cloud) == Some(true) {
+        return Err("Screenpipe Cloud has been retired. Open Settings → Agents and explicitly select your own account for this agent.".into());
+    }
+    Ok(())
 }
 
 fn default_max_tokens() -> i32 {
@@ -3346,6 +3351,7 @@ fn resolve_pi_selection(
 ) -> Result<(String, String), String> {
     let config = config.ok_or(NO_AGENT_CONFIGURED)?;
     if uses_acp_backend(Some(config)) {
+        validate_acp_account_choice(config.acp_agent.as_ref())?;
         return Ok(("acp".to_string(), config.model.clone()));
     }
     validate_desktop_pi_provider(Some(config), &desktop_pi_gateway_origins()?, scope)?;
@@ -3361,6 +3367,7 @@ pub(crate) fn pi_config_for_agent(
     settings: &crate::store::SettingsStore,
 ) -> Result<PiProviderConfig, String> {
     if uses_acp_backend(Some(&config)) {
+        validate_acp_account_choice(config.acp_agent.as_ref())?;
         return Ok(config);
     }
     let Some(connection_id) = agent.connection_id.as_deref().map(str::trim)
@@ -3400,7 +3407,7 @@ fn validate_pi_connection_snapshot(
     settings: &crate::store::SettingsStore,
 ) -> Result<(), String> {
     if uses_acp_backend(Some(config)) {
-        return Ok(());
+        return validate_acp_account_choice(config.acp_agent.as_ref());
     }
     let Some(connection_id) = pi_config_connection_id(config) else {
         return Ok(());
@@ -3450,6 +3457,7 @@ fn validate_pi_start_snapshot(
 ) -> Result<(String, String), String> {
     let config = config.ok_or(NO_AGENT_CONFIGURED)?;
     if uses_acp_backend(Some(config)) {
+        validate_acp_account_choice(config.acp_agent.as_ref())?;
         return Ok(("acp".into(), config.model.clone()));
     }
     validate_desktop_pi_provider(Some(config), origins, scope)?;
@@ -3521,7 +3529,7 @@ pub(crate) fn validate_desktop_pi_provider(
 ) -> Result<(), String> {
     let config = config.ok_or(NO_AGENT_CONFIGURED)?;
     if uses_acp_backend(Some(config)) {
-        return Ok(());
+        return validate_acp_account_choice(config.acp_agent.as_ref());
     }
     pi_registry_provider(config)?;
     if config.model.trim().is_empty() {
@@ -3576,7 +3584,9 @@ fn validate_running_session_admission(
     incoming_scope: Option<PiStartScope>,
 ) -> Result<(), String> {
     if manager.is_acp || uses_acp_backend(manager.provider_snapshot.as_ref()) {
-        return Ok(());
+        return validate_acp_account_choice(
+            manager.provider_snapshot.as_ref().and_then(|config| config.acp_agent.as_ref()),
+        );
     }
     running_session_scope_check(manager.start_scope, manager.is_acp, incoming_scope)?;
     let settings = crate::store::SettingsStore::for_ai_admission()?;
@@ -6002,6 +6012,7 @@ fn is_acp_agent_setup_progress(event: &Value) -> bool {
 #[tauri::command]
 #[specta::specta]
 pub async fn pi_acp_probe_agent(app: AppHandle, agent: AcpAgentConfig) -> Result<String, String> {
+    validate_acp_account_choice(Some(&agent))?;
     let bun_path = find_bun_executable().ok_or("bun executable not found")?;
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let project_dir = dirs::home_dir().unwrap_or_else(std::env::temp_dir);
@@ -9477,6 +9488,46 @@ error: InstallFailed extracting tarball"#;
         config.backend = Some(super::PiBackend::Acp);
         config.acp_agent = Some(serde_json::from_value(serde_json::json!({"id": "codex-acp"})).unwrap());
         assert_eq!(super::resolve_pi_selection(Some(&config), super::PiStartScope::UserAgent).unwrap(), ("acp".into(), "".into()));
+    }
+
+    #[test]
+    fn retired_acp_cloud_choice_requires_explicit_account_selection() {
+        let settings = serde_json::from_value(serde_json::json!({})).unwrap();
+        let mut config = make_provider_config("acp", "");
+        config.backend = Some(super::PiBackend::Acp);
+        config.acp_agent = Some(serde_json::from_value(serde_json::json!({
+            "id": "claude-acp", "useScreenpipeCloud": true
+        })).unwrap());
+        for scope in [super::PiStartScope::UserAgent, super::PiStartScope::LegacyBackground] {
+            for error in [
+                super::resolve_pi_selection(Some(&config), scope).unwrap_err(),
+                super::validate_pi_start_snapshot(Some(&config), &settings, &[], scope).unwrap_err(),
+                super::validate_desktop_pi_provider(Some(&config), &[], scope).unwrap_err(),
+            ] {
+                assert!(error.contains("retired"));
+                assert!(error.contains("Settings"));
+                assert!(error.contains("own account"));
+            }
+        }
+        let mut manager = super::PiManager::new();
+        manager.is_acp = true;
+        manager.provider_snapshot = Some(config);
+        assert!(super::validate_running_session_admission(&manager, None).unwrap_err().contains("retired"));
+    }
+
+    #[test]
+    fn retired_acp_cloud_choice_preserves_explicit_and_legacy_own_accounts() {
+        let settings = serde_json::from_value(serde_json::json!({})).unwrap();
+        for choice in [serde_json::json!({"id": "claude-acp"}), serde_json::json!({
+            "id": "claude-acp", "useScreenpipeCloud": false
+        })] {
+            let mut config = make_provider_config("acp", "");
+            config.backend = Some(super::PiBackend::Acp);
+            config.acp_agent = Some(serde_json::from_value(choice).unwrap());
+            assert!(super::resolve_pi_selection(Some(&config), super::PiStartScope::UserAgent).is_ok());
+            assert!(super::validate_background_ai_start(&config, &settings).is_ok());
+            assert!(super::validate_desktop_pi_provider(Some(&config), &[], super::PiStartScope::UserAgent).is_ok());
+        }
     }
 
     #[cfg(unix)]

@@ -23,7 +23,6 @@ export interface AIProviderCardProps {
     | "anthropic"
     | "custom"
     | "embedded"
-    | "screenpipe-cloud"
     | "acp";
   title: string;
   description: string;
@@ -94,8 +93,6 @@ interface AIProviderChoicesProps {
   selectedProvider?: AIAgent["provider"];
   selectedUrl?: string;
   selectedAcpAgentId?: string | null;
-  showScreenpipeCloud: boolean;
-  screenpipeDisabled: boolean;
   acpEnabled: boolean;
   acpOnly?: boolean;
   primaryAcpAdapters: readonly AcpAdapterInfo[];
@@ -108,8 +105,6 @@ export function AIProviderChoices({
   selectedProvider,
   selectedUrl,
   selectedAcpAgentId,
-  showScreenpipeCloud,
-  screenpipeDisabled,
   acpEnabled,
   acpOnly = false,
   primaryAcpAdapters,
@@ -135,19 +130,6 @@ export function AIProviderChoices({
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        {!acpOnly && showScreenpipeCloud && (
-          <AIProviderCard
-            type="screenpipe-cloud"
-            title={ui("Screenpipe")}
-            description={ui("Use screenpipe's AI. Included with your plan.")}
-            imageSrc="/images/screenpipe.png"
-            selected={selectedProvider === "screenpipe-cloud"}
-            onClick={() => onSelectProvider("screenpipe-cloud")}
-            disabled={screenpipeDisabled}
-            warningText={screenpipeDisabled ? "Login required" : undefined}
-          />
-        )}
-
         {acpEnabled &&
           primaryAcpAdapters.map((adapter) => (
             <AIProviderCard

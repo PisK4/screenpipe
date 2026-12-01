@@ -403,6 +403,7 @@ describe("provider error copy", () => {
     for (const agent of [
       { provider: "screenpipe-cloud" },
       { provider: "acp", acpAgent: { id: "claude-acp", useScreenpipeCloud: true } },
+      { provider: "acp", acpAgent: { id: "cursor", useScreenpipeCloud: true } },
       { provider: "anthropic" },
     ]) {
       const presentation = buildProviderErrorPresentation("Credit balance is too low", agent);
@@ -412,8 +413,8 @@ describe("provider error copy", () => {
     }
   });
 
-  it("keeps closed agents on their own billing and leaves transient errors retryable", () => {
-    const agent = { provider: "acp", acpAgent: { id: "cursor", useScreenpipeCloud: true } };
+  it("keeps explicit own-account agents on their billing and leaves transient errors retryable", () => {
+    const agent = { provider: "acp", acpAgent: { id: "cursor", useScreenpipeCloud: false } };
     expect(buildProviderErrorPresentation("spend_limit_reached", agent)?.message).toContain("your Cursor account's billing settings");
     expect(buildProviderErrorPresentation("Connection error.", agent)?.retryable).toBe(true);
     expect(buildProviderErrorPresentation("429 Too many requests", agent)?.kind).not.toBe("agent_billing");

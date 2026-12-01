@@ -147,7 +147,8 @@ artifacts:
 - **不做多 Agent 编排**：没有 Agent 之间互相派活、投票或汇总的编排层。
 - **没有 per-Agent 工具权限**：工具与权限由执行面决定——Chat 使用 Pi 默认工具面，Pipe 使用 `permissions` 规则，Workflow 使用代码白名单；ACP 后端可由适配器配置 `modeId` / `approvalMode`，但不是通用工具选择。
 - **凭据主要由 Connection 管理**：多个 Agent 可以共享同一个连接和模型；`AIAgent` 上仍保留部分 provider/apiKey 兼容字段。
-- **用户 Provider 不依赖官方 AI 通道**：桌面 Pi 与 pi-acp 初始化只生成用户 Provider 配置，不要求官方账号或官方网关；官方 hosted Provider 仍被拒绝。
+- **用户 Provider 不依赖官方 AI 通道**：桌面 Pi 与 pi-acp 初始化只生成用户 Provider 配置，不要求官方账号或官方网关；官方 hosted Provider 仍被拒绝。选择器不再展示托管模型或私有验证入口；两个随附总结任务只引用用户已配置的 Agent，不预选托管 Agent。
+- **旧托管选择须显式修复**：旧 hosted Provider 或 ACP 的 `useScreenpipeCloud=true` 不会被静默改绑。编辑器提示用户明确选择自己的连接／适配器账户；确认前阻止保存、探测和执行。旧字段继续读回，缺失或 false 保持适配器自己的账户；第三方授权、本地 API 认证、旧迁移锚点与退休扩展清理保留。
 - **不是团队共享/市场**：没有 Agent 导入导出、团队共享或市场。
 - **升级说明**：024 的一次性升级会把旧聊天移出活动目录（`chats.pre-agent/`），并生成 `store.pre-agent.bin` 恢复点；这是升级行为，不是 Agent 的日常逻辑。
 

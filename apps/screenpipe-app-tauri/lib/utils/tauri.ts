@@ -2821,11 +2821,8 @@ modeId?: string | null;
  */
 approvalMode?: string | null;
 /**
- * Send the agent's model calls through Screenpipe Cloud instead of the
- * user's own provider account. Only honoured for agents whose catalog
- * entry declares `cloudRouting`; a closed agent (Cursor, Copilot) talks to
- * its own service and ignores this. `None` means the agent predates the
- * choice, which keeps the agent on its own account.
+ * 只为旧配置读回保留；true 必须由用户显式改为自己的账户后才能执行。
+ * 不再提供托管路由，false 或缺失沿用适配器自己的账户。
  */
 useScreenpipeCloud?: boolean | null }
 /**

@@ -10559,6 +10559,23 @@ mod tests {
     }
 
     #[test]
+    fn bundled_pipes_do_not_default_to_a_retired_hosted_agent() {
+        // 内置模板只能依赖用户显式配置的 agent；旧托管 agent 一旦成为默认绑定，
+        // 新装环境会静默指向已下线的官方云。
+        const RETIRED_HOSTED_AGENTS: &[&str] = &["screenpipe-cloud", "pi-agent"];
+        for (name, source) in BUNDLED_BUILTIN_PIPES {
+            let (config, _) = parse_frontmatter(source)
+                .unwrap_or_else(|error| panic!("{name} frontmatter should parse: {error}"));
+            for agent in &config.ai_agent {
+                assert!(
+                    !RETIRED_HOSTED_AGENTS.contains(&agent.as_str()),
+                    "{name} defaults to retired hosted agent {agent}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn explicit_install_migrates_existing_meeting_speaker_rules_end_to_end() {
         // 旧英文副本（带已知缺陷）经英文修复链收敛到旧英文 fixture 后，
         // 安装流程一次性写入当前中文资产；memory.md 等用户文件不动，
@@ -10650,10 +10667,7 @@ mod tests {
             config.config.get("template"),
             Some(&serde_json::json!(true))
         );
-        assert_eq!(
-            config.ai_agent,
-            vec!["screenpipe-cloud".to_string(), "*".to_string()]
-        );
+        assert_eq!(config.ai_agent, vec!["*".to_string()]);
         assert!(event_runs_are_read_only(&config));
         assert!(config
             .trigger

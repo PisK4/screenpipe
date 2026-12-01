@@ -59,8 +59,6 @@ describe("AIProviderChoices", () => {
   it("matches the quick chooser order and keeps technical choices advanced", () => {
     render(
       <AIProviderChoices
-        showScreenpipeCloud
-        screenpipeDisabled={false}
         acpEnabled
         primaryAcpAdapters={adapters}
         customAcpAdapter={customAdapter}
@@ -83,13 +81,13 @@ describe("AIProviderChoices", () => {
         .map((button) => button.getAttribute("aria-label") || "")
         .filter((label) => primaryLabels.has(label)),
     ).toEqual([
-      "Screenpipe",
       "Codex",
       "Claude Code",
       "Cursor",
       "GitHub Copilot",
       "Pi",
     ]);
+    expect(screen.queryByRole("button", { name: "Screenpipe" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Coding agent" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Custom" })).toBeNull();
     expect(screen.queryByRole("button", { name: /ChatGPT/ })).toBeNull();
@@ -120,8 +118,6 @@ describe("AIProviderChoices", () => {
       <AIProviderChoices
         selectedProvider="acp"
         selectedAcpAgentId="claude-acp"
-        showScreenpipeCloud
-        screenpipeDisabled={false}
         acpEnabled
         primaryAcpAdapters={adapters}
         customAcpAdapter={customAdapter}
@@ -141,8 +137,6 @@ describe("AIProviderChoices", () => {
   it("limits connection mode to ACP agents, including a custom command", () => {
     render(
       <AIProviderChoices
-        showScreenpipeCloud
-        screenpipeDisabled={false}
         acpEnabled
         acpOnly
         primaryAcpAdapters={adapters}
@@ -163,8 +157,6 @@ describe("AIProviderChoices", () => {
     const onSelectAcpAgent = vi.fn();
     render(
       <AIProviderChoices
-        showScreenpipeCloud={false}
-        screenpipeDisabled
         acpEnabled
         acpOnly
         primaryAcpAdapters={adapters}
@@ -188,8 +180,6 @@ describe("AIProviderChoices", () => {
     render(
       <AIProviderChoices
         selectedProvider="openai-chatgpt"
-        showScreenpipeCloud
-        screenpipeDisabled={false}
         acpEnabled
         primaryAcpAdapters={adapters}
         customAcpAdapter={customAdapter}
@@ -213,8 +203,6 @@ it("selects Gemini and restores its card from a saved custom endpoint", () => {
     <AIProviderChoices
       selectedProvider="custom"
       selectedUrl="https://generativelanguage.googleapis.com/v1beta/openai/"
-      showScreenpipeCloud
-      screenpipeDisabled={false}
       acpEnabled={false}
       primaryAcpAdapters={[]}
       onSelectProvider={onSelectProvider}

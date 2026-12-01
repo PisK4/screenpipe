@@ -23,8 +23,6 @@ export * from "./guide-video";
 
 export { guideMarkdown } from "./guide";
 
-export * from "./confidential-verification";
-
 export * from "./workflow-edits";
 
 export { serializeWorkflowData } from "./screenshots";

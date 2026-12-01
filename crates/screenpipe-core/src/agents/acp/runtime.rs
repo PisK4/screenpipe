@@ -10,13 +10,13 @@
 //! handwritten protocol implementation is shipped.
 
 mod catalog;
-pub use catalog::{
-    agent_cloud_routing, agent_download_pending, agent_install_status, cloud_routing_env,
-    install_agent, is_known_agent, run_external_auth_login, CloudRouting,
-};
 use catalog::{
     agent_display_name, agent_needs_http_mcp, builtin_agent, external_auth_command,
     isolate_claude_auth, run_terminal_login,
+};
+pub use catalog::{
+    agent_download_pending, agent_install_status, install_agent, is_known_agent,
+    run_external_auth_login,
 };
 
 mod event_projection;
@@ -2627,14 +2627,8 @@ fn model_access_guidance(text: &str, agent_id: &str) -> Option<String> {
     }
 
     let agent_name = agent_display_name(agent_id);
-    if agent_cloud_routing(agent_id).is_some() {
-        return Some(format!(
-            "The selected model is not included in this {agent_name} account. Choose a different model, sign in with an account that includes it, or turn on Screenpipe Cloud for this agent."
-        ));
-    }
-
     Some(format!(
-        "The selected model is not included in this {agent_name} account. Choose a different {agent_name} model or update the account's plan. Screenpipe Cloud cannot provide models to {agent_name} because this agent manages its own model access."
+        "The selected model is not included in this {agent_name} account. Choose a different {agent_name} model or update the account's plan. {agent_name} manages its own model access; configure the model in {agent_name} itself."
     ))
 }
 
@@ -6256,11 +6250,12 @@ mod tests {
         let cursor = model_access_guidance("Upgrade your plan to continue", "cursor")
             .expect("cursor access guidance");
         assert!(cursor.contains("different Cursor model"));
-        assert!(cursor.contains("Screenpipe Cloud cannot provide models to Cursor"));
+        assert!(cursor.contains("Cursor manages its own model access"));
 
         let claude = model_access_guidance("You don't have access to this model.", "claude-acp")
             .expect("claude access guidance");
-        assert!(claude.contains("turn on Screenpipe Cloud"));
+        assert!(claude.contains("Claude Code manages its own model access"));
+        assert!(!claude.contains("Screenpipe Cloud"));
 
         let ordinary_answer = "Here is a detailed comparison of plans and why a user might say \"upgrade your plan to continue\" in product copy. This is normal assistant content, not a provider denial.";
         assert_eq!(model_access_guidance(ordinary_answer, "cursor"), None);

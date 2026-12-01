@@ -497,7 +497,6 @@ const AISection = ({
   const acpAdapters = useSelectableAcpAdapters(settingsAgent?.acpAgent?.id);
   const primaryAcpAdapters = primaryAcpAdapterChoices(acpAdapters);
   const customAcpAdapter = acpAdapters.find((adapter) => adapter.id === "custom");
-  const showScreenpipeCloud = false;
 
   // An agent created while the flag was on must not keep the editor pinned to
   // a provider the user can no longer see once it is turned off.
@@ -641,7 +640,7 @@ const AISection = ({
         Boolean(settingsAgent.acpAgent?.id) &&
         (settingsAgent.acpAgent?.id !== "custom" ||
           Boolean(settingsAgent.acpAgent?.command?.trim()));
-      return hasAgent && !acpInstallBlocked;
+      return hasAgent && settingsAgent.acpAgent?.useScreenpipeCloud !== true && !acpInstallBlocked;
     }
     // hosted alias 必须显式修复，不能带着旧标识保存成仍不可执行的配置。
     if (connectionMode && isHostedScreenpipeProvider(settingsAgent.provider)) {
@@ -1550,8 +1549,6 @@ const AISection = ({
             <AIProviderChoices
               selectedProvider={settingsAgent?.provider}
               selectedAcpAgentId={settingsAgent?.acpAgent?.id}
-              showScreenpipeCloud={false}
-              screenpipeDisabled
               acpEnabled
               acpOnly
               primaryAcpAdapters={primaryAcpAdapters}
@@ -1749,8 +1746,6 @@ const AISection = ({
             selectedProvider={settingsAgent?.provider}
             selectedUrl={settingsAgent?.url}
             selectedAcpAgentId={settingsAgent?.acpAgent?.id}
-            showScreenpipeCloud={showScreenpipeCloud}
-            screenpipeDisabled={!settings.user?.token}
             acpEnabled={acpEnabled}
             acpOnly={connectionMode}
             primaryAcpAdapters={primaryAcpAdapters}
