@@ -63,6 +63,15 @@
 - cwd 仓库根：`python3 -I -` 内联本地链接与术语断言（输入仅上述两个文件，检查本地 Markdown 链接存在、唯一社区开源语义、无旧产品主词条）后 `git diff --check`。首次静态断言失败：检查器只接受“唯一”字面而 README 写“只有一个”，未改产品口径迎合检查；修正等价语义断言后 **STATIC_EXIT=0／DIFF_EXIT=0**，README **34** 个本地链接有效，GLOSSARY 无本地链接。精确检查脚本见本 Task 提交前会话 Bash 记录，未调用网络。
 - T013 局部 E8 passed；只核对两份当前说明，其他文档、实现链与 C–I 不因本 Task 完成而关闭。
 
+### T014：单版本发布 CI 清理（2026-12-02 00:10，macOS arm64）
+
+- 被测 HEAD `5a39ed508cb31fb7922916d354047a5992a6a902`（任务基线）；分支 `feature/rebrand-ab-ci`，本 Task 只改 CI 与静态测试，产品代码（Rust／前端）未改。worktree diff 共 7 个文件、+167／−41。
+- 变更文件：`.github/actions/setup-persistent-linux-cache/action.yml`、`.github/actions/setup-persistent-windows-cache/action.yml`、`.github/workflows/release-app.yml`、`.github/scripts/upload-release-artifacts.sh`、`.github/scripts/release-workflows.test.ts`、`.github/scripts/release-performance.test.ts`、`.github/workflows/test-release-workflows.yml`。移除 cache action 的 `flavor` 输入、`SCREENPIPE_RELEASE_FLAVOR` 环境变量、consumer｜enterprise 校验与缓存分区；dry-run artifact 改为 `screenpipe-{linux,macos,windows}-<target>`；上传脚本参数改为 `<version> <target> <file/glob>...` 并在本地校验版本号，旧四参数调用在发出请求前失败；测试 workflow 补 Windows cache action 的 PR／push 路径过滤。
+- 测试先行：实现前运行 `bun test ./.github/scripts/release-workflows.test.ts`，输出 **11 pass／4 fail**，失败项正是新增的缓存分区、workflow 单版本、上传参数和路径过滤断言；实现后同命令退出 **0**：**15 passed／0 failed／117 expect()**。
+- 直接调用方：`bun test ./.github/scripts/release-performance.test.ts` 退出 **0**：**16 passed／0 failed／70 expect()**；契约组合 `bun test ./.github/scripts/release-workflows.test.ts ./.github/scripts/release-performance.test.ts ./.github/actions/install-windows-frontend-dependencies/prune-dependencies.test.ts` 退出 **0**：**35 passed／0 failed／202 expect()**。
+- 静态检查：`bash -n .github/scripts/upload-release-artifacts.sh` 退出 **0**；`git diff --check` 退出 **0**；grep 范围内仅剩脚本固定 `upload_scope="consumer"` 与测试中的退役断言，无 `SCREENPIPE_RELEASE_FLAVOR`、`flavor:`、`consumer-*` artifact 名或旧调用形状。平台／架构／CPU matrix 五个 target、Windows 签名前刷新 trust 的顺序与 `workflow_sha` 检出断言保留并通过；`release-app.yml` 的 DirectML／证书注释未动。
+- 未运行／限制：未触发 workflow／dispatch，未上传、未签名、未发布、未改 feed；未在 Linux／Windows 真机执行 cache action（仅静态断言），pwsh 分支的 action 未实际运行；持久缓存路径改变后首次构建为冷缓存，旧 flavor 目录保留不迁移；`infra/release-artifact-uploader` 仍只接受 `consumer|enterprise` 路径段，故脚本保留固定 `consumer` wire 段，属后续独立切片。
+
 ## 实施时每次记录的必填项
 
 1. 时间与执行人／环境；被测完整 SHA、相关未提交 diff／文件列表。

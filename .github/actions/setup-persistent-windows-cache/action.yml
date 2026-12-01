@@ -9,9 +9,6 @@ inputs:
   target:
     description: Rust compilation target for this job.
     required: true
-  flavor:
-    description: Release flavor whose feature-specific compiler state must stay isolated.
-    required: true
 
 runs:
   using: composite
@@ -20,16 +17,12 @@ runs:
       shell: pwsh
       env:
         SCREENPIPE_RELEASE_TARGET: ${{ inputs.target }}
-        SCREENPIPE_RELEASE_FLAVOR: ${{ inputs.flavor }}
       run: |
         $ErrorActionPreference = 'Stop'
 
-        if ($env:SCREENPIPE_RELEASE_FLAVOR -notin @('consumer', 'enterprise')) {
-          throw "Unsupported release flavor: $env:SCREENPIPE_RELEASE_FLAVOR"
-        }
-
         $cacheRoot = 'S:\screenpipe-cache'
-        $persistentTarget = "$cacheRoot\targets-v3\$env:SCREENPIPE_RELEASE_FLAVOR\$env:SCREENPIPE_RELEASE_TARGET"
+        # 单版本发布：缓存不再按产品 flavor 分区，旧的 flavor 目录保留但不再使用。
+        $persistentTarget = "$cacheRoot\targets-v3\$env:SCREENPIPE_RELEASE_TARGET"
         $workspaceTarget = "$env:GITHUB_WORKSPACE\apps\screenpipe-app-tauri\src-tauri\target"
         $workspaceTauri = "$env:GITHUB_WORKSPACE\apps\screenpipe-app-tauri\.tauri"
         $shortTarget = 'C:\t'
@@ -41,7 +34,7 @@ runs:
           "$cacheRoot\bun",
           "$cacheRoot\native-deps",
           $persistentTarget,
-          "$cacheRoot\tauri-v2\$env:SCREENPIPE_RELEASE_FLAVOR\$env:SCREENPIPE_RELEASE_TARGET"
+          "$cacheRoot\tauri-v2\$env:SCREENPIPE_RELEASE_TARGET"
         ) | ForEach-Object { New-Item -ItemType Directory -Force -Path $_ | Out-Null }
 
         # Bundle output is release-specific. Compiler outputs and downloads stay warm.
@@ -62,7 +55,7 @@ runs:
         if ($LASTEXITCODE -ne 0) { throw 'failed to create persistent short target junction' }
         cmd /c mklink /J $workspaceTarget $shortTarget
         if ($LASTEXITCODE -ne 0) { throw 'failed to attach workspace target junction' }
-        cmd /c mklink /J $workspaceTauri "$cacheRoot\tauri-v2\$env:SCREENPIPE_RELEASE_FLAVOR\$env:SCREENPIPE_RELEASE_TARGET"
+        cmd /c mklink /J $workspaceTauri "$cacheRoot\tauri-v2\$env:SCREENPIPE_RELEASE_TARGET"
         if ($LASTEXITCODE -ne 0) { throw 'failed to attach persistent Tauri cache' }
 
         @(
