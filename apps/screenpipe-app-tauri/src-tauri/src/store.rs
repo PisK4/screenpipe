@@ -3167,8 +3167,14 @@ mod tests {
             settings.extra.get("analyticsId").and_then(|v| v.as_str()),
             Some("posthog-uuid")
         );
+        assert_eq!(
+            settings.extra.get("analyticsEnabled").and_then(|v| v.as_bool()),
+            Some(true)
+        );
         // user 内的已退役商业键不再进类型，也不会被回写。
         let roundtrip = serde_json::to_value(&settings).unwrap();
+        assert_eq!(roundtrip["analyticsId"], "posthog-uuid");
+        assert_eq!(roundtrip["analyticsEnabled"], true);
         assert!(roundtrip["user"].get("credits").is_none());
     }
 

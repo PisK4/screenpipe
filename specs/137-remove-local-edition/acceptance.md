@@ -19,3 +19,12 @@
 - 执行数：`8 passed; 0 failed; 1153 filtered out`，含新增 `localization::tests::explicit_localization_opt_out_survives_settings_load ... ok`。
 - 覆盖：显式 `uiLocalizationEnabled:false` 与 `uiLocale:"en"` 反序列化后原样保留，不被缺省填充改写。
 - 状态：`passed`。
+
+## T013 旧 store 遥测键
+
+- 命令 1：`PATH="$HOME/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin:$PATH" bun run test:tauri store::tests`
+- 命令 2：`PATH="$HOME/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" cargo test -p screenpipe-config deserializes_real_store_bin_shape`
+- 退出状态：两条均 `0`（日志 `/tmp/t013-store.log`、`/tmp/t013-config.log`）。
+- 执行数：App `96 passed; 0 failed; 1065 filtered out`，含 `store::tests::retired_telemetry_and_plan_keys_still_load_from_an_old_store ... ok`；config crate `1 passed; 0 failed; 49 filtered out`，含 `recording::tests::deserializes_real_store_bin_shape ... ok`。
+- 断言补齐：旧 store 的 `analyticsId`/`analyticsEnabled` 均留在 `settings.extra`，序列化回写后两个顶层键仍在，`user.credits` 等已退役商业键不回写；其余设置与凭据保留。
+- 状态：`passed`。
