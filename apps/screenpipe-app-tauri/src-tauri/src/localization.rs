@@ -260,6 +260,18 @@ mod tests {
     }
 
     #[test]
+    fn explicit_localization_opt_out_survives_settings_load() {
+        // 显式关闭本地化必须原样保留，不能被缺省填充改写。
+        let settings: crate::store::SettingsStore = serde_json::from_value(json!({
+            "uiLocale": "en",
+            "uiLocalizationEnabled": false
+        }))
+        .unwrap();
+        assert!(!settings.ui_localization_enabled);
+        assert_eq!(settings.ui_locale, "en");
+    }
+
+    #[test]
     fn localization_rollout_controls_native_locale_without_erasing_preference() {
         let available = vec!["en".into(), "ja".into()];
         let system = vec!["ja-JP".into()];
