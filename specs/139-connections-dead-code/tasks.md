@@ -2,7 +2,7 @@
 
 **Input**: 本目录 spec.md、plan.md 与当前源码。
 **代码基线**: `15687042cac103807721a52546581aa06b491ec3`
-**执行边界**: 用户已授权完整落地与逐任务本地提交；不推送、不合并，不改公共账本或其他 worktree。
+**执行边界**: 用户已授权完整落地与逐任务本地提交；2026-12-01 追加授权合入 Master-2，不推送，不改公共账本或无关改动。
 
 ## Phase 1: 范围与前置条件
 
@@ -12,7 +12,7 @@
 
 - [x] T002 [US1] 在 `apps/screenpipe-app-tauri/components/settings/connections-section.tsx` 删除 connected 无消费计算/失效注释及五处 initialConnected 父参，在 `components/settings/composio-card.tsx` 删除类型，在 `components/settings/__tests__/composio-card.test.tsx` 同步删除一处参数；精确全文变换证明其余代码不变，执行同口径四文件回归与 typecheck，把版本、命令、退出码记入 acceptance.md，更新本任务并立即独立提交，对应 FR-001/002/004、SC-001/002。
 
-- [ ] T003 [US1] 把原 18 项 CATEGORY_ORDER 原样搬到 `apps/screenpipe-app-tauri/lib/constants/connections.ts`，修改 `connections-section.tsx` 的 import 并删除原定义/同步注释，更新 constants 的过期同步说明；只扩充既有 `lib/constants/__tests__/connections-suggestions.test.ts` 的顺序与规范化合同测试。证明数组、比较器/normalize/BY_ID 及其他源码等价；运行完整四文件回归、常量测试、typecheck，审查五文件白名单和 diff、同步 spec/plan/tasks/acceptance 最终状态并独立提交，对应 FR-003/004、SC-001/002。
+- [x] T003 [US1] 把原 18 项 CATEGORY_ORDER 原样搬到 `apps/screenpipe-app-tauri/lib/constants/connections.ts`，修改 `connections-section.tsx` 的 import 并删除原定义/同步注释，更新 constants 的过期同步说明；只扩充既有 `lib/constants/__tests__/connections-suggestions.test.ts` 的顺序与规范化合同测试。证明数组、比较器/normalize/BY_ID 及其他源码等价；运行完整四文件回归、常量测试、typecheck，审查五文件白名单和 diff、同步 spec/plan/tasks/acceptance 最终状态并独立提交，对应 FR-003/004、SC-001/002。
 
 ## Dependencies & Execution Order
 
@@ -31,4 +31,4 @@ T001 → T002 → T003。共三个任务，无并行标记；同一容器及文�
 
 ## Blocked & Remaining Work
 
-无已知阻塞；T002 完成，T003 待执行。App、原生、真实 HTTP/OAuth/凭据、设备/磁盘及全仓运行验证不在本轮范围，不记为通过。
+T001–T003 全部完成，无已知实施阻塞；本地验收见 acceptance.md。已获合入 Master-2 授权，集成复验另记，不推送。App、原生、真实 HTTP/OAuth/凭据、设备/磁盘及全仓运行验证不在本轮范围，不记为通过。

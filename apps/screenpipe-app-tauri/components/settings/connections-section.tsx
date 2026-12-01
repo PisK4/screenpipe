@@ -30,6 +30,7 @@ import {
 } from "@/lib/utils/connection-credentials";
 import { searchInputBehaviorProps } from "@/lib/search-input-behavior";
 import {
+  CATEGORY_ORDER,
   CONNECTION_CATEGORY_BY_ID,
   CONNECTION_HARDCODED_DESCRIPTIONS,
   compareConnectionTiles,
@@ -4156,11 +4157,6 @@ export function ConnectionsSection({
     }
     return [...tiles].sort(compareConnectionTiles);
   }, [allTiles, categoryFilter, search]);
-
-  // Category order for grouped view. Keep in sync with the labels in
-  // CONNECTION_CATEGORY_BY_ID (lib/constants/connections.ts). Unknown
-  // categories sort after these, alphabetically.
-  const CATEGORY_ORDER = ["Desktop", "AI", "Agent", "Automation", "Meetings", "Calendar", "Communication", "Notes", "Documents", "Project Management", "CRM", "Support", "Finance", "Developer", "Wearables", "Notifications", "System", "Other"];
 
   // Grouped tiles by category for the collapsed catalog. Connected, suggested,
   // and advanced AI setup each have a clearer home above or below this list.

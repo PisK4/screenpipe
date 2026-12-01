@@ -2,8 +2,8 @@
 
 **Feature Branch**: `feature/connections-dead-code`
 **Created**: 2026-12-01
-**Status**: 已授权实施
-**Input**: 用户要求继续完整落地 C035 与 R09，沿用有界实施、逐 Task 本地提交、不推送、不合并的授权。
+**Status**: 已实施并完成本地验收；已获合入 Master-2 授权，待集成复验
+**Input**: 用户要求继续完整落地 C035 与 R09，逐 Task 本地提交；2026-12-01 追加授权合入 Master-2，不推送。
 
 ## Baseline & Scope
 

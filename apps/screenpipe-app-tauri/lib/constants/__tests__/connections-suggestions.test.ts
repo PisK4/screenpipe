@@ -4,6 +4,8 @@
 
 import { describe, it, expect } from "vitest";
 import {
+  CATEGORY_ORDER,
+  normalizeConnectionCategory,
   getSuggestedConnectionsForDevice,
   isSuggestedForThisDevice,
   compareConnectionTiles,
@@ -114,6 +116,30 @@ describe("connection search", () => {
       expect(connectionMatchesSearch(tile("claude", { name: "Claude" }), query)).toBe(true);
     },
   );
+});
+
+describe("connection categories", () => {
+  it("保持原有十八项类别顺序与 Other 位置", () => {
+    expect(CATEGORY_ORDER).toEqual([
+      "Desktop", "AI", "Agent", "Automation", "Meetings", "Calendar",
+      "Communication", "Notes", "Documents", "Project Management", "CRM",
+      "Support", "Finance", "Developer", "Wearables", "Notifications",
+      "System", "Other",
+    ]);
+  });
+
+  it.each([null, undefined, "", "   "])("缺失或空白类别 %s 保留 Other 回退", (category) => {
+    expect(normalizeConnectionCategory(category)).toBe("Other");
+  });
+
+  it("未知非空类别保留规范化值而非强制归入 Other", () => {
+    expect(normalizeConnectionCategory("  my-custom_tool  ")).toBe("My Custom Tool");
+  });
+
+  it("保留全大写缩写及既有普通词大小写规则", () => {
+    expect(normalizeConnectionCategory("AI_CRM api-v2")).toBe("AI CRM Api V2");
+    expect(normalizeConnectionCategory("crm")).toBe("Crm");
+  });
 });
 
 describe("connection copy", () => {
