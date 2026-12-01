@@ -12,7 +12,7 @@ import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { Rocket, Moon, Sun, Monitor, ExternalLink, Layers, RefreshCw, Search } from "lucide-react";
+import { Rocket, Moon, Sun, Monitor, ExternalLink, Layers, RefreshCw, Search, Languages } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import { Button } from "@/components/ui/button";
 import {
@@ -212,7 +212,28 @@ export default function GeneralSettings() {
       </div>
 
       <div className="space-y-2">
-        {localizationEnabled && <Card><CardContent className="px-3 py-2.5"><LanguageSelector /></CardContent></Card>}
+        <Card className="border-border bg-card">
+          <CardContent className="px-3 py-2.5 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-2.5">
+                <Languages className="h-4 w-4 text-muted-foreground shrink-0" />
+                <div>
+                  <h3 className="text-sm font-medium text-foreground">Interface language</h3>
+                  <p className="text-xs text-muted-foreground">Translate the interface; follows your system language by default</p>
+                </div>
+              </div>
+              <Switch
+                id="localization-toggle"
+                checked={settings?.uiLocalizationEnabled ?? true}
+                onCheckedChange={(checked) =>
+                  handleSettingsChange({ uiLocalizationEnabled: checked })
+                }
+                className="ml-4"
+              />
+            </div>
+            {localizationEnabled && <LanguageSelector />}
+          </CardContent>
+        </Card>
         <Card className="border-border bg-card">
           <CardContent className="px-3 py-2.5">
             <div className="flex items-center justify-between">
