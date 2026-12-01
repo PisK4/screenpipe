@@ -1457,7 +1457,7 @@ pub struct SettingsStore {
     #[serde(rename = "uiLocale")]
     pub ui_locale: String,
 
-    /// 界面本地化是否启用；本地版默认开启，所有原生界面共享该值。
+    /// 界面本地化是否启用。
     #[serde(rename = "uiLocalizationEnabled")]
     pub ui_localization_enabled: bool,
 
@@ -2022,8 +2022,8 @@ impl Default for SettingsStore {
             chat_default_agent_id: Some("local-ai".to_string()),
             ai_connections: Vec::new(),
             is_loading: false,
-            ui_locale: if crate::local_edition::ENABLED { "zh-CN" } else { "system" }.to_string(),
-            ui_localization_enabled: crate::local_edition::ENABLED,
+            ui_locale: "system".to_string(),
+            ui_localization_enabled: true,
             dev_mode: false,
             #[cfg(target_os = "macos")]
             ocr_engine: "apple-native".to_string(),
@@ -3471,8 +3471,7 @@ mod tests {
     }
 
     #[tokio::test]
-    #[cfg(screenpipe_local_edition)]
-    async fn local_personal_pipes_survive_refresh_and_restart_without_a_limit() {
+    async fn pipes_survive_refresh_and_restart_without_a_limit() {
         use screenpipe_core::pipes::PipeManager;
         use std::collections::HashMap;
 
