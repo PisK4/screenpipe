@@ -26,7 +26,6 @@ export type { ComposioStatusMap } from "@/lib/composio";
 
 export function ComposioCard({ toolkit, onChanged }: {
   toolkit: ComposioToolkit;
-  initialConnected?: boolean;
   onChanged?: (status: ComposioStatusMap) => void;
 }) {
   const ui = useGT();

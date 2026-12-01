@@ -22,7 +22,7 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 describe("Composio consumer 配置卡", () => {
   it.each(["gmail", "zoom", "googledrive", "googledocs", "googlesheets"] as const)("%s 空产品账户有可完成的配置入口", async toolkit => {
-    render(<ComposioCard toolkit={toolkit} initialConnected />);
+    render(<ComposioCard toolkit={toolkit} />);
     expect(await screen.findByLabelText("Composio consumer key")).toBeTruthy();
     expect(screen.queryByText(/Log in to your screenpipe account/i)).toBeNull();
     expect(screen.getByRole("button", { name: "Connect Composio" })).toBeTruthy();
