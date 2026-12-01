@@ -127,3 +127,9 @@ specs/137-remove-local-edition/
 ## Complexity Tracking
 
 无原则偏离。删除分支减少条件复杂度；唯一新增测试是默认值回归与缓存负向断言，用于防止分叉重新长回。
+
+## 实施前核对（T001）
+
+- worktree 分支 `feature/remove-local-edition`，规格提交前起点为 `15687042cac103807721a52546581aa06b491ec3`；`git diff 15687042c..HEAD -- apps crates AGENTS.md README.md docs/macos-dev-builds.md docs/features/agent.md` 为空，规格提交未夹带产品代码。
+- `docs/rebrand/2026-11-29/assessment.md` 在 worktree 中是基线已跟踪文件，工作树干净；主 checkout 的未提交版本不属于本切片，本切片不修改该文件。
+- 影响面限于 plan.md「Project Structure」列出的设置默认值、本地化启用条件、构建/安装/E2E 入口、测试夹具与现行文档；采集、SQLite、认证、权限、PII 与数据目录无调用点变更。
