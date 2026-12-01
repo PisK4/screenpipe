@@ -62,9 +62,9 @@ export function ComposioCard({ toolkit, onChanged }: {
       onChanged?.(Object.fromEntries(COMPOSIO_TOOLKITS.map(id => [id, false])) as ComposioStatusMap);
       notifyConnectionsUpdated();
     } catch (cause) {
-      if (mounted.current) setError(ui(cause instanceof ComposioRequestError
+      if (mounted.current) setError(cause instanceof ComposioRequestError
         ? cause.message
-        : "Could not connect Composio. Check your consumer key and try again."));
+        : ui("Could not connect Composio. Check your consumer key and try again."));
     } finally {
       pending.current = false;
       if (mounted.current) setBusy(false);
