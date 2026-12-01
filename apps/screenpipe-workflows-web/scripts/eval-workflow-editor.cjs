@@ -378,6 +378,24 @@ require("node:fs").mkdirSync(out, { recursive: true });
         assert.equal(await grip.evaluate(e => getComputedStyle(e).opacity), "1");
       } finally { await context.close(); }
     });
+    await check("multi-scope preview keeps each scope label and starts on the organization scope", async () => {
+      // 回归：多 scope 夹具预览必须保留原始 label，不按 kind 重写，也不丢失组织以外的本地 scope。
+      const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      try {
+        context.setDefaultTimeout(10000);
+        const scopes = await context.newPage();
+        await scopes.goto(new URL("/scopes-preview", preview).href);
+        const selector = scopes.getByRole("combobox", { name: "Workflows scope", exact: true });
+        await selector.waitFor();
+        assert.deepEqual(await selector.locator("option").allTextContents(), ["Organization", "Product team", "Northstar launch", "My work"]);
+        assert.equal(await selector.inputValue(), "organization");
+        await scopes.getByRole("heading", { name: "Research synthesis", exact: true }).waitFor();
+        await selector.selectOption("team:product");
+        await scopes.getByRole("heading", { name: "Research synthesis", exact: true }).waitFor();
+        assert.equal(await selector.inputValue(), "team:product");
+        await scopes.screenshot({ path: out + "/multi-scope-preview.png" });
+      } finally { await context.close(); }
+    });
     assertBrowserClean(browser);
     console.log("PASS no browser exceptions or unexpected requests in any context");
   } finally { await browser.close(); }

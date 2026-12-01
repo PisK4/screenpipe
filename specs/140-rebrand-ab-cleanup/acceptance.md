@@ -120,6 +120,15 @@
 - 十条 engine 合同覆盖缺源零请求／零写入，危险 URL 与混合 DNS 结果，name／version／digest 零 I/O，非 2xx／不跟重定向／无凭据 header，超时与断连区别，有／无 Content-Length 的超大响应，摘要变化／坏内容，无网络持锁与成功 provenance，冲突原文件不变／本地写失败不报成功。超时测试为 20ms client 对 200ms 延迟，本轮通过；机器负载抖动时应放大两个预算，不删断言。
 - `server.rs` 新用例只证明**认证原语合同**：无 key／错 key 拒绝，key 就绪才通过。公开路由认证及 IPC key 延迟／失败／就绪时序留 T009，不以原语通过冒充完成。内部入口在生产构建暂未接线，模块上临时 dead-code 容忍在 T009 接线时删除；测试已调用真实内部入口验证缺源提前拒绝。`git diff --check` 通过，未改原生 schemas；未启动 App／接触真实用户目录／访问真实 Provider。E3 仅本 Task 内部准备部分通过。
 
+### T015：中性的多 scope 合成预览（2026-12-02 04:56，macOS arm64）
+
+- 被测 HEAD `9f5442b09` 加七个源文件／文档路径的未提交差异；选择器／fixture 由独占文件子代理实施，父侧审查差异并复跑集成测试。`/enterprise-preview` 改为 `/scopes-preview`，同步 README、fixture 导出与 editor eval；移除两处 `confidential-cloud` 类型值，合成预览不代表实时托管后端。保留 personal／team／organization／project、fixture `storageKey={null}`；账户 affordance 已在 T003 清理，本任务复核 `app-shell.tsx`／`platform.ts` 无需再改，不为清单字面制造改动。
+- 新增未知 scope 回归保留原始 id／kind／label／detail、workflow／stage ID 与用户值；读取不调用 `saveWorkProfile`，`sanitizeWorkflowAnalysis` 不改写这些值。未知 kind 用 `as unknown as WorkflowScope` 构造合成输入，不放宽生产类型，保持既有只读行为。子代理先红 **1 failed／33 passed**（随后纠正测试自身 stage 字段与只读控件假设），最终 **34 passed**；不把测试自身错误当产品回归。父侧将 catalog 导入改为已有包公开导出，`TZ=UTC bun x vitest run --config vitest.config.ts components/workflows/workflow-loading.test.tsx` **1 文件／34 passed**，退出 **0**（React act 警告如实保留）。
+- 父侧（cwd `apps/screenpipe-app-tauri`）`TZ=UTC bun x vitest run --config vitest.config.ts components/workflows lib/workflows` → **56 文件 passed／1 skipped，478 tests passed／1 skipped**；随后 `bun run typecheck` 与 `(cd ../screenpipe-workflows-web && bun run typecheck)` 均退出 **0**，整个后台任务 `b100hamnw` 退出 **0**，日志 `/private/tmp/sdd140-t015-parent.log`。跳过项不计通过。
+- 子代理在 workflows-web 自起 1431 dev server 后执行 `bun run test:editor` → **24 个 PASS**（23 项检查及末尾浏览器无异常／意外请求检查），退出 **0**；`/preview`、`/scopes-preview` 为 200，旧 `/enterprise-preview` 为 404，结束后关闭服务。两侧 `bun install --no-save` 刷新本地 workflows-ui 副本，锁文件无 diff；先前 stale 副本导致的 5 条类型错误刷新后消失。此 editor／路由证据由子代理执行，不称为父侧重复验收。
+- 残留扫描同时覆盖 App 宿主、workflows-ui/src、workflows-web（排除安装／构建产物）：`confidential-cloud|createFixtureEnterprise|fixtureEnterprise|enterprise-preview` **0 命中**；`git diff --check` 通过。未改用户档案、scope 历史或第三方身份。
+- 限制：web 静态 `bun run build` 未执行；既有 `workflow-run-progress.test.tsx:67` 在本地时区下期望 Sep 16、实际 Sep 17，UTC 重跑通过，未改该测试。E6 仅本切片的类型／editor／scope 回归通过，cached i18n、覆盖映射、原生编译和完整产品验收由 T017／T019／T020 负责。
+
 ## 实施时每次记录的必填项
 
 1. 时间与执行人／环境；被测完整 SHA、相关未提交 diff／文件列表。
@@ -131,7 +140,7 @@
 
 ## 未关闭边界
 
-- T001–T006、T008、T010、T013、T014 已完成局部实现与回归（T008 随本次提交记录）；T007、T009、T011–T012、T015–T021 尚未完成。无完整产品验收、E2E、安装、网络抓包、真实 OAuth／Composio、24h 长跑或三平台发布证据。
+- T001–T006、T008、T010、T013–T015 已完成局部实现与回归（T015 随本次提交记录）；T007、T009、T011–T012、T016–T021 尚未完成。无完整产品验收、E2E、安装、网络抓包、真实 OAuth／Composio、24h 长跑或三平台发布证据。
 - 现有 N3 57 项失败、137 的 FR-010／SC-005／代码回退未验收，保持原状态；本轮没有复跑或关闭。
 - C01 过渡、C08、S09 与下载来源等依赖仍受既有定案约束；A／B 规划完成不是整体 Rebrand 完成，更不表示所有旧官方依赖已消失。
 - 无身份／数据根／keychain／scheme／包名迁移；无用户数据修改。最终名称与发布归属不在本轮决定。

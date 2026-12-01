@@ -54,7 +54,7 @@
 
 - [X] T013 [P] [US3] 在 `README.md`、`GLOSSARY.md` 清理当前本地／个人／企业版本对举、受管／套餐与遥测误导，表达唯一社区开源版本；不发明品牌或把 C–I 说成已完成，不重写历史规格／证据／第三方名称。按 T001 影响清单核对链接与术语，记录 E8；可与 T003／T004／T014 并行，不改其他 Task 的功能文档。（FR-001、011；SC-005；E8）
 - [X] T014 [P] [US3] 在 `.github/actions/setup-persistent-linux-cache/action.yml`、`.github/actions/setup-persistent-windows-cache/action.yml`、`.github/workflows/release-app.yml`、`.github/scripts/upload-release-artifacts.sh` 及 T001 定位的直接调用方去 consumer／enterprise flavor 输入、校验、环境变量、缓存分区、artifact 名称和收集调用。同步 `.github/scripts/release-workflows.test.ts` 中 consumer signing 等断言为单版本，但保留 Windows 签名前刷新 trust 等实质安全要求；从仓库根运行 `bun test ./.github/scripts/release-workflows.test.ts` 与 `bash -n .github/scripts/upload-release-artifacts.sh`，核对 YAML、生产／下载／上传引用闭环及平台／架构／CPU 矩阵。测试仅本地静态／受控脚本检查；缺 pwsh 等依赖记 blocked，不触发发布／上传／签名或改 feed，结果 E8；T002 后可与独立 UI／文档任务并行。（FR-001、009、011；SC-005–006；E8）
-- [ ] T015 [US3] 依赖 T003、T010，在 `packages/workflows-ui/src/model.ts`、`packages/workflows-ui/src/fixture-platform.ts`、`packages/workflows-ui/src/app-shell.tsx`、`packages/workflows-ui/src/platform.ts` 与 `apps/screenpipe-workflows-web/README.md`、`apps/screenpipe-workflows-web/app/enterprise-preview/page.tsx` 和宿主入口去账户 affordance 和企业产品说明，预览路由如改名同步全部引用。保留 `personal／team／organization／project`，严格执行“未知 scope 保留原始内容，不静默重写”，保留 ID／步骤／用户值／历史与 fixture 的 `storageKey={null}`；不把预览说成实时托管后端。扩展 scope／选择器回归并运行 workflows-web typecheck／test:editor。（FR-001、009；SC-002、005；E6）
+- [X] T015 [US3] 依赖 T003、T010，在 `packages/workflows-ui/src/model.ts`、`packages/workflows-ui/src/fixture-platform.ts`、`packages/workflows-ui/src/app-shell.tsx`、`packages/workflows-ui/src/platform.ts` 与 `apps/screenpipe-workflows-web/README.md`、`apps/screenpipe-workflows-web/app/enterprise-preview/page.tsx` 和宿主入口去账户 affordance 和企业产品说明，预览路由如改名同步全部引用。保留 `personal／team／organization／project`，严格执行“未知 scope 保留原始内容，不静默重写”，保留 ID／步骤／用户值／历史与 fixture 的 `storageKey={null}`；不把预览说成实时托管后端。扩展 scope／选择器回归并运行 workflows-web typecheck／test:editor。（FR-001、009；SC-002、005；E6）
 - [ ] T016 [US3] 依赖 T012、T015，在 `apps/screenpipe-app-tauri/lib/acp-rollout.ts`、`apps/screenpipe-app-tauri/lib/utils/agent-appearance.ts`、`apps/screenpipe-app-tauri/lib/hooks/use-settings.tsx`、`apps/screenpipe-app-tauri/src-tauri/src/store.rs`、`crates/screenpipe-config/src/recording.rs`、`apps/screenpipe-app-tauri/src-tauri/src/recording/recovery_log.rs`、`apps/screenpipe-app-tauri/src-tauri/src/deep_link.rs` 收尾旧灰度／遥测／版本注释与死数据。保持 uiLocale=system、已有语言优先、本地 loader、off|cached|generate 资源模式，不重建 137 设置；ACP 用单一规则但保留 catalog disabled／平台限制／当前有效选择，第三方连接器不当产品遥测删。补默认与选择器测试、运行相关 TS／Rust 最窄检查并记 E6/E8。（FR-001、008–010；SC-005–006；E6/E8）
 
 ## Phase 6: 收尾与交付（跨故事）
@@ -121,7 +121,7 @@ T018 + T019 + T020 → T021
 
 ## Blocked & Remaining Work
 
-- T001–T006、T008、T010、T013、T014 已完成局部实现与回归；T007、T009、T011–T012、T015–T021 待完成。现行产品回归基线不代表清退后的产品验收。直接消费者补全与无行为文件的 no-op 裁决见 research T001；不得漏改或为任务字面改无关行为。
+- T001–T006、T008、T010、T013–T015 已完成局部实现与回归；T007、T009、T011–T012、T016–T021 待完成。现行产品回归基线不代表清退后的产品验收。直接消费者补全与无行为文件的 no-op 裁决见 research T001；不得漏改或为任务字面改无关行为。
 - 2026-12-01 用户已裁决删除 logout、移出两个非 bundled 默认项，见 research R8；无阻塞规划的 NEEDS CLARIFICATION。真实 Provider／OS 授权／三平台环境／共享队列及 eval fixture／历史对象在实施时核验，未核验不预称可用。
 - 固定历史 N3 57 失败；137 FR-010、SC-005 与代码回退未验收；C–I 包、真实 OAuth／Composio、全仓词典门禁与最终发布／许可未关闭，不转嫁为本轮已通过。
 - `converge` 只能在本文件追加实际缺口任务，不改写 spec 迁就代码。不可逆迁移或保留边界变化必须停下重新授权。

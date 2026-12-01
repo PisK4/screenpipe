@@ -292,11 +292,11 @@ export const fixtureWorkflowRuntime: WorkflowRuntime = {
   },
 };
 
-export const fixtureEnterpriseRuntime: WorkflowRuntime = {
+export const fixtureScopedRuntime: WorkflowRuntime = {
   ...fixtureWorkflowRuntime,
-  processingLocation: "confidential-cloud",
+  processingLocation: "cloud",
   syncState: "synced",
-  reason: "Fictional enterprise workspace preview",
+  reason: "Synthetic multi-scope preview",
   workspace: { id: "northstar", name: "Northstar Studios", role: "admin" },
   dataBoundary: {
     owner: "employee",
@@ -314,6 +314,8 @@ export const fixtureEnterpriseRuntime: WorkflowRuntime = {
   availableScopes: [
     { id: "organization", kind: "organization", label: "Organization", detail: "All approved workspace data" },
     { id: "team:product", kind: "team", label: "Product team" },
+    { id: "project:northstar-launch", kind: "project", label: "Northstar launch" },
+    { id: "personal", kind: "personal", label: "My work", detail: "Only on this device" },
   ],
 };
 
@@ -334,7 +336,7 @@ export const fixturePersonalWorkProfile: WorkProfile = {
   visibility: "device-only",
 };
 
-export const fixtureEnterpriseWorkProfile: WorkProfile = {
+export const fixtureScopedWorkProfile: WorkProfile = {
   ...fixturePersonalWorkProfile,
   scope: "workspace",
   summary: "Northstar Studios helps operations teams understand and improve how work gets done.",
@@ -561,8 +563,8 @@ export function createFixtureWorkflowsPlatform(analysis: WorkflowAnalysis = fixt
   };
 }
 
-export function createFixtureEnterpriseWorkflowsPlatform(analysis: WorkflowAnalysis = fixtureWorkflowAnalysis): WorkflowsPlatform {
-  let profile = fixtureEnterpriseWorkProfile;
+export function createFixtureScopedWorkflowsPlatform(analysis: WorkflowAnalysis = fixtureWorkflowAnalysis): WorkflowsPlatform {
+  let profile = fixtureScopedWorkProfile;
   const approvedDimension = (source: TimeProfileDimension): TimeProfileDimension => ({
     ...source,
     items: source.items.map((item) => ({ ...item, evidence: [] })),
@@ -600,21 +602,21 @@ export function createFixtureEnterpriseWorkflowsPlatform(analysis: WorkflowAnaly
       warnings: ["Raw observations and screenshots remain on employee devices."],
     },
   };
-  const scopedAnalysis = (scope = fixtureEnterpriseRuntime.availableScopes?.[0]) => ({
+  const scopedAnalysis = (scope = fixtureScopedRuntime.availableScopes?.[0]) => ({
     ...approvedAnalysis,
     scope,
-    processing: { location: "confidential-cloud" as const, label: "Confidential cloud" },
+    processing: { location: "cloud" as const, label: "Cloud" },
   });
   return {
-    ensureRuntime: async () => fixtureEnterpriseRuntime,
+    ensureRuntime: async () => fixtureScopedRuntime,
     loadCapturedWork: async (_days, options) => scopedAnalysis(options?.scope),
     analyzeCapturedWork: async (_days, options) => scopedAnalysis(options?.scope),
     startAnalysisJob: async (_days, options) => ({
-      id: "fixture-enterprise-job",
+      id: "fixture-scoped-job",
       status: "complete",
       result: scopedAnalysis(options?.scope),
     }),
-    getAnalysisJob: async () => ({ id: "fixture-enterprise-job", status: "complete", result: scopedAnalysis() }),
+    getAnalysisJob: async () => ({ id: "fixture-scoped-job", status: "complete", result: scopedAnalysis() }),
     loadWorkProfile: async () => profile,
     saveWorkProfile: async (nextProfile) => (profile = nextProfile),
     generateWorkflowSkill: async (workflow, _profile, onProgress) => fixtureSkillDraftWithProgress(workflow, onProgress),
