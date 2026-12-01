@@ -144,6 +144,7 @@ App 队列或 sccache 不可用时，App 原生与 E2E 构建行记录 blocked�
 
 ## 实施前核对（T001）
 
-- 实施前核对提交 `46d5cd58dcd2c5158ca98028ab59d6fdf94620ba` 记录的 `git diff 15687042c..46d5cd58d -- apps crates AGENTS.md README.md docs/macos-dev-builds.md docs/features/agent.md` 为空，证明规格提交未夹带产品代码；当前 HEAD 的产品差异以本计划顶部固定的实施提交为准，不把历史空 diff 当作当前状态。
+- 实施前核对提交 `46d5cd58dcd2c5158ca98028ab59d6fdf94620ba` 记录的 `git diff 15687042c..46d5cd58d -- apps crates AGENTS.md README.md docs/macos-dev-builds.md docs/features/agent.md` 为空，证明规格提交未夹带产品代码；历史空 diff 不作为当前状态。
+- 2026-12-01 复核当前 HEAD `0da9c4336`：`git diff --stat 15687042c..HEAD -- apps crates AGENTS.md README.md docs/macos-dev-builds.md docs/features/agent.md` 只有 `apps/screenpipe-app-tauri/src-tauri/src/store.rs`（9 行）与 `crates/screenpipe-core/src/workflows/pipeline.rs`（4 行），全部来自实施提交 `ed742efef`，内容为 T002 的两字段默认值、字段注释与两个测试改名，未出现采集、SQLite、认证、权限、PII、数据目录或其他规格外改动。T002 代码已存在但任务证据（两条测试命令）尚待执行，不提前勾选。
 - worktree 分支 `feature/remove-local-edition` 起点为 `15687042cac103807721a52546581aa06b491ec3`；实施前核对时工作树干净。`docs/rebrand/2026-11-29/assessment.md` 是 worktree 中的基线已跟踪文件，主 checkout 的未提交版本不属于本切片，本切片不修改该文件。
 - 影响面限于 plan.md「Project Structure」列出的设置默认值、本地化启用条件、构建/安装/E2E 入口、测试夹具与现行文档；采集、SQLite、认证、权限、PII 与数据目录无调用点变更。

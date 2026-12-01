@@ -18,7 +18,7 @@ description: "137 去掉 LOCAL_EDITION 分流：任务与验收"
 
 ## Phase 1: 范围与前置条件
 
-- [ ] T001 核对 worktree、分支与基线：确认 `feature/remove-local-edition` 起点为 `15687042cac103807721a52546581aa06b491ec3`；以实施前核对提交 `46d5cd58dcd2c5158ca98028ab59d6fdf94620ba` 的基线 diff 作为历史证据，并将当前 HEAD 相对基线的产品改动逐项与规格范围核对，不能沿用“当前无产品差异”的结论；`docs/rebrand/2026-11-29/assessment.md` 可作为基线已跟踪文件存在，但不得修改或夹带主 checkout 的未提交版本；将影响面与核对结果补入 `specs/137-remove-local-edition/plan.md`，对应 FR-001、FR-010。
+- [x] T001 核对 worktree、分支与基线：确认 `feature/remove-local-edition` 起点为 `15687042cac103807721a52546581aa06b491ec3`；以实施前核对提交 `46d5cd58dcd2c5158ca98028ab59d6fdf94620ba` 的基线 diff 作为历史证据，并将当前 HEAD 相对基线的产品改动逐项与规格范围核对，不能沿用“当前无产品差异”的结论；`docs/rebrand/2026-11-29/assessment.md` 可作为基线已跟踪文件存在，但不得修改或夹带主 checkout 的未提交版本；将影响面与核对结果补入 `specs/137-remove-local-edition/plan.md`，对应 FR-001、FR-010。
 
 ## Phase 2: User Story 1 - 新装用户拿到单一产品形态 (Priority: P1)
 
