@@ -52,7 +52,6 @@ vi.mock("@/lib/utils/tauri", () => ({
 		setBrowserCookieAccessState: async () => {},
 	},
 }));
-vi.mock("@/lib/auth-guard", () => ({ installAuthInterceptor: () => {} }));
 
 /** 旧 store 的裸对象：只带业务字段与未知键，不带本地化两项。 */
 function bare(overrides: Record<string, unknown> = {}) {

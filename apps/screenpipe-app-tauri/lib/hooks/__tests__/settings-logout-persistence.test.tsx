@@ -15,11 +15,6 @@ const state = vi.hoisted(() => ({
   events: new Map<string, Set<() => void>>(),
   interceptorToken: undefined as undefined | (() => string | undefined),
 }));
-vi.mock("@/lib/auth-guard", () => ({
-  installAuthInterceptor: (getToken: () => string | undefined) => {
-    state.interceptorToken = getToken;
-  },
-}));
 vi.mock("@tauri-apps/plugin-store", () => ({ Store: { load: async () => ({
   get: async () => structuredClone(state.settings),
   set: async (_: string, value: unknown) => { state.settings = structuredClone(value); },

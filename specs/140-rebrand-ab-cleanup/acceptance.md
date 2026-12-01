@@ -4,8 +4,8 @@
 
 - 日期：2026-12-01。
 - 工作分支：`feature/rebrand-ab-cleanup`；代码基线／当前产品 HEAD：`8e988da80b6bcf3d2dbb2ef1ad334a26c32d57a6`。
-- 范围：进入实施；规划已由 `a85d8e3fd0b58ee04d15f50836c4b1bc387e3fbe` 固定。本节与下方 P1–P4 的规划期记录分开；当前没有产品改动、push、合并或发布。
-- **产品结论：not-run，不满足任何 SC 的运行验收。** 规划结构检查与产品检查分开记录。
+- 范围：实施进行中；规划已由 `a85d8e3fd0b58ee04d15f50836c4b1bc387e3fbe` 固定。逐 Task 产品改动及检查见实施记录；未 push、合并或发布。
+- **产品结论：部分局部回归 passed，整体 FR／SC 尚未验收。** 规划结构检查、mock 回归与原生运行证明分开记录。
 - extensions：本 worktree `.specify/extensions.yml` 不存在，因此没有配置可供检查／执行的 before/after hooks；未运行扩展 hook。
 
 ## 规划检查记录
@@ -49,6 +49,14 @@
 - cwd 仓库根、PATH 同 T001，执行 `cargo test -p screenpipe-engine routes::pipe_store -- --list` 后 `cargo test -p screenpipe-engine routes::pipe_store -- --nocapture`，均退出 **0**，收集／执行 **4** 项：`install_preserves_safe_registry_failure_without_installing`、`rejected_store_adoption_returns_failure_status_and_safe_cause`、`search_preserves_registry_error_status`、`slow_install_accounting_does_not_delay_local_success_or_hold_manager`。既有 wiremock 源和请求记录可复用，全部 4 passed、0 ignored；原始输出 `bjl00kvta.output`。这是官方代理仍在时的基线，不是显式源清退验收。
 - T002 前置准备 passed；E1／E3 目标行为仍待 T003–012。真实网络／原生／其他平台未测。
 
+### T003：账户入口与工作流接线（2026-12-02 00:10–00:18，macOS arm64）
+
+- 被测 HEAD `5a39ed508cb31fb7922916d354047a5992a6a902` 加本 Task diff：删除账户分区、登录对话框、AuthGuard 及专属测试；同步 providers／overlay／设置导航、工作流模型／平台／宿主与原生 runtime、直接引用测试和功能文档。设置的持久化产品 token 接线留 T005，原生命令留 T006；不把本 Task 当作全链已退出。
+- cwd `apps/screenpipe-app-tauri`：`bun install --frozen-lockfile && bun x vitest run --config vitest.config.ts components/__tests__/account-entry-retirement.test.tsx lib/hooks/__tests__/settings-account-retirement.test.tsx lib/workflows/assistant.test.ts components/workflows/workflow-loading.test.tsx components/settings/__tests__/settings-navigation.test.tsx app/providers.test.tsx lib/hooks/__tests__/use-settings-defaults.test.ts lib/i18n/provider.test.tsx lib/hooks/__tests__/settings-logout-persistence.test.tsx`，退出 **0**，9 文件 **74 passed／2 todo**。todo 属 T005，不计通过。原始输出 `bmecc2jb7.output`。合成挂载、focus、visibilitychange 与推进 20 分钟后账户请求尝试 **0**、账户 interval 注册 **0**；手动 Agent 执行、取消、持久化与 loading 合同保留。
+- 同 cwd、PATH 同 T001：`bun run typecheck && bun run test:tauri workflows_runtime::tests -- --list && bun run test:tauri workflows_runtime::tests -- --nocapture`，退出 **0**；经项目原生队列／sccache 收集并执行 **26 passed，0 ignored**。新增 `processing_requires_the_local_api_credential` 确认缺本地 API key 时 processing 不可用；本地 recorder 凭据、scope、暂停后历史查询未削弱。原始输出 `bhxgqenqx.output`，未生成 tracked schemas 噪声。
+- cwd `apps/screenpipe-workflows-web`：首次 `bun install --frozen-lockfile && bun run typecheck && bun run test:editor` 在 typecheck 退出 **2**，共享 UI 源目录缺已声明依赖，editor 未执行；随后在 `packages/workflows-ui` 执行 `bun install --no-save`，再在 web 宿主执行 `bun run typecheck`，退出 **0**（`bw4duxcc3.output`），未改依赖 manifest／锁文件。editor 须先运行预览服务，留 T015 执行，不以类型检查代替。
+- T003 局部 E1／E6 passed；未覆盖真实 Provider、原生 App 启动／录制、其他平台、浏览器 editor 与发布。`git diff --check` 退出 **0**；本 Task 不读取真实记录或 keychain。
+
 ## 实施时每次记录的必填项
 
 1. 时间与执行人／环境；被测完整 SHA、相关未提交 diff／文件列表。
@@ -60,7 +68,7 @@
 
 ## 未关闭边界
 
-- T001 已完成；T002–021 待实施。目前仅有现行前端基线和 Rust 收集证据，没有清退后产品验收、build、E2E、安装、网络抓包、真实 OAuth／Composio、24h 长跑或三平台发布证据。
+- T001–003 已完成局部实现及回归；T004–021 尚待整合。无完整产品验收、E2E、安装、网络抓包、真实 OAuth／Composio、24h 长跑或三平台发布证据。
 - 现有 N3 57 项失败、137 的 FR-010／SC-005／代码回退未验收，保持原状态；本轮没有复跑或关闭。
 - C01 过渡、C08、S09 与下载来源等依赖仍受既有定案约束；A／B 规划完成不是整体 Rebrand 完成，更不表示所有旧官方依赖已消失。
 - 无身份／数据根／keychain／scheme／包名迁移；无用户数据修改。最终名称与发布归属不在本轮决定。

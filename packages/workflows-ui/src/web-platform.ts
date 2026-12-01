@@ -10,7 +10,6 @@ export type WebWorkflowsPlatformOptions = {
   cachedAnalysisEndpoint?: string;
   analysisJobsEndpoint?: string;
   workProfileEndpoint?: string;
-  accountUrl?: string;
   headers?: HeadersInit | (() => HeadersInit | Promise<HeadersInit>);
 };
 
@@ -51,9 +50,6 @@ export function createWebWorkflowsPlatform(options: WebWorkflowsPlatformOptions 
       method: "POST",
       body: JSON.stringify(requestOptions(days, analysisOptions)),
     }, options.headers),
-    openAccount: async () => {
-      if (typeof window !== "undefined") window.location.assign(options.accountUrl ?? "/login?next=/workflows");
-    },
   };
   if (options.cachedAnalysisEndpoint) {
     platform.loadCapturedWork = (days, analysisOptions) => {

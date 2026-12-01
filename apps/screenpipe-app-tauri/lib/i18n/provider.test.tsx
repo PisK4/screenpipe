@@ -76,7 +76,6 @@ vi.mock("@/lib/utils/tauri", () => ({
 		setBrowserCookieAccessState: async () => {},
 	},
 }));
-vi.mock("@/lib/auth-guard", () => ({ installAuthInterceptor: () => {} }));
 
 function bare(overrides: Record<string, unknown> = {}) {
 	return {

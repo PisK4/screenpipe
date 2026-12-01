@@ -348,7 +348,7 @@ describe("starting a managed workflow update", () => {
     const p = platform();
     const runtime = await p.ensureRuntime();
     const reason = "Your work history is available, but its local credential is unavailable.";
-    p.ensureRuntime = vi.fn().mockResolvedValue({ ...runtime, processingAvailable: false, cloudAuthAvailable: false, reason });
+    p.ensureRuntime = vi.fn().mockResolvedValue({ ...runtime, processingAvailable: false, reason });
     await mount(p);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: /Build my workflow catalog/ })));
     expect(screen.getByText(reason)).toBeVisible();

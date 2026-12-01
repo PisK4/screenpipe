@@ -29,7 +29,6 @@ vi.mock("@tauri-apps/plugin-store", () => ({ Store: { load: async () => ({
 vi.mock("@tauri-apps/api/path", () => ({ homeDir: async () => "/tmp/sdd140-synthetic" }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: async () => () => {}, emit: async () => {} }));
 vi.mock("@tauri-apps/plugin-os", () => ({ platform: () => "macos" }));
-vi.mock("@/lib/auth-guard", () => ({ installAuthInterceptor: vi.fn() }));
 vi.mock("@/lib/api", () => ({ configureApi: vi.fn(), refreshApiConfig: async () => {}, onUnauthorized: () => () => {} }));
 vi.mock("@/lib/utils/tauri", () => ({ commands: {
   getScreenpipeBaseDir: async () => ({ status: "ok", data: "/tmp/sdd140-synthetic" }),

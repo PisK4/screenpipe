@@ -6,7 +6,6 @@ export type WorkflowRuntime = {
   recording: boolean;
   apiBaseUrl?: string | null;
   authenticatedLocalApi: boolean;
-  cloudAuthAvailable: boolean;
   processingAvailable: boolean;
   reason: string;
   captureLocation?: "device";

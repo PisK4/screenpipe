@@ -272,7 +272,6 @@ export const fixtureWorkflowRuntime: WorkflowRuntime = {
   recording: true,
   apiBaseUrl: null,
   authenticatedLocalApi: true,
-  cloudAuthAvailable: true,
   processingAvailable: true,
   reason: "Fictional website preview",
   captureLocation: "device",

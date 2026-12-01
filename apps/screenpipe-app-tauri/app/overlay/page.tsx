@@ -16,7 +16,6 @@ import { useHealthCheck } from "@/lib/hooks/use-health-check";
 
 import { commands } from "@/lib/utils/tauri";
 import localforage from "localforage";
-import { LoginDialog } from "@/components/login-dialog";
 import { UpdateBanner } from "@/components/update-banner";
 import { ModelDownloadTracker } from "@/components/model-download-tracker";
 import Timeline from "@/components/rewind/timeline";
@@ -93,7 +92,7 @@ class TimelineErrorBoundary extends React.Component<
 export default function OverlayPage() {
 
   const ui = useGT();
-  const { settings, updateSettings, loadUser, reloadStore, isSettingsLoaded, loadingError } = useSettings();
+  const { settings, updateSettings, reloadStore, isSettingsLoaded, loadingError } = useSettings();
   const { toast } = useToast();
   const { onboardingData } = useOnboarding();
   const { isServerDown, isLoading: isHealthLoading } = useHealthCheck();
@@ -253,7 +252,6 @@ export default function OverlayPage() {
         <>
           <ChangelogDialog />
 
-          <LoginDialog />
           <ModelDownloadTracker />
           <UpdateBanner />
 

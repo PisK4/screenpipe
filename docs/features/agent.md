@@ -9,7 +9,7 @@
 | 项 | 值 |
 |---|---|
 | 状态 | partial；Agent 身份、prompt、模型与对话绑定已实现，后台任务可通过 Pipe 引用 Agent；Agent 级的任务管理与调度尚未实现 |
-| 最近核对 | 2026-11-25 |
+| 最近核对 | 2026-12-02；本次补核桌面／工作流入口与本地 API 认证，不重跑原身份／绑定验收 |
 | 规格 | [023-agent-role-identity](../../specs/023-agent-role-identity/spec.md)、[024-agent-terminology](../../specs/024-agent-terminology/spec.md)、[025-agent-execution-visibility](../../specs/025-agent-execution-visibility/spec.md) |
 | 主要入口 | 设置 → 智能体（Agents）；左栏 → 智能体；Chat 的智能体选择器；任务侧 → Agent 自动化 |
 | 上下文补核 | 2026-11-29；基线 `ee4c766b3b37615989be8ef42a0ecc715906716a`；补核用户画像、技能学习、外部工具接入及聊天结果留存；未重跑原身份／绑定验收 |
@@ -75,6 +75,8 @@ Pi 的自我改进扩展缓存会话快照；普通 ACP 后端在构造新会话
 | 多 Agent 自动路由 / 编排 | 未实现。`specialty` 不会参与选择 | 当前未规划 |
 
 ## 现在能做什么
+
+桌面和工作流直接使用用户配置的模型连接，不需要产品账户。设置导航没有登录或账户分区；工作流运行时只提供本地 recorder 的可用性与认证状态，处理能力取决于本地 API 凭据及选定的 Agent。用户 Provider 密钥和第三方授权仍按各自连接管理。
 
 1. **先配置模型**：设置 → 模型与密钥（LLM providers），添加连接、保存凭据、勾选启用的模型。
 2. **创建 Agent**：设置 → 智能体 → 新建。填写显示名、头像、专长、Custom Prompt，选择模型；可以设为默认对话 Agent。

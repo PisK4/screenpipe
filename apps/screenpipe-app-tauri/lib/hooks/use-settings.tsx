@@ -22,7 +22,6 @@ import {
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { User } from "../utils/tauri";
 import { SettingsStore } from "../utils/tauri";
-import { installAuthInterceptor } from "../auth-guard";
 import type { SourceCitation } from "@/lib/source-citations";
 import { type FontSize, applyFontSize } from "@/lib/utils/font-size";
 import {
@@ -1317,41 +1316,6 @@ function createSettingsStore() {
 }
 
 const settingsStore = createSettingsStore();
-const E2E_ACCOUNT_FIXTURE_ACTIVE_KEY =
-	"screenpipe_e2e_account_fixture_active";
-
-const hasActiveE2EAccountFixture = (): boolean => {
-	if (process.env.NEXT_PUBLIC_SCREENPIPE_E2E !== "true") return false;
-	try {
-		return (
-			typeof window !== "undefined" &&
-			window.localStorage?.getItem(E2E_ACCOUNT_FIXTURE_ACTIVE_KEY) === "1"
-		);
-	} catch {
-		return false;
-	}
-};
-
-/**
- * E2E account fixtures carry complete user and plan truth in the shared store.
- * Read that authoritative state instead of a particular webview's React copy:
- * Home and Onboarding can mount at different times, while either may initiate
- * a background account verification.
- */
-const hasPersistedE2EAccountFixture = async (): Promise<boolean> => {
-	if (process.env.NEXT_PUBLIC_SCREENPIPE_E2E !== "true") return false;
-	// The fixture owner writes this sentinel before its asynchronous store
-	// update. localStorage is shared by the app's same-origin webviews, so stale
-	// Home/Onboarding copies can reject an old 401 without waiting for a store
-	// broadcast or racing the queued write.
-	if (hasActiveE2EAccountFixture()) return true;
-	const persisted = await settingsStore.get();
-	return (
-		(persisted.user as User & { __e2eSkipAccountRefresh?: boolean })
-			?.__e2eSkipAccountRefresh === true
-	);
-};
-
 // Context for React
 interface SettingsContextType {
 	settings: Settings;
@@ -1372,8 +1336,6 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 	const [isSettingsLoaded, setIsSettingsLoaded] = useState(false);
 	const [loadingError, setLoadingError] = useState<string | null>(null);
 	const cloudAccountEnabled = false;
-	const cloudAccountEnabledRef = useRef(cloudAccountEnabled);
-	cloudAccountEnabledRef.current = cloudAccountEnabled;
 
 	// Load settings on mount
 	useEffect(() => {
@@ -1414,7 +1376,6 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 		};
 	}, []);
 
-	// Install global fetch interceptor to catch 401s from screenpipe.com
 	const settingsRef = useRef(settings);
 	settingsRef.current = settings;
 	const settingsUpdateGenerationRef = useRef(0);
@@ -1426,48 +1387,6 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 	// "logout" resurrects the just-cleared session — the user had to click
 	// logout twice.
 	const authGenerationRef = useRef(0);
-
-	useEffect(() => {
-		if (!cloudAccountEnabled) return;
-		installAuthInterceptor(
-			() => {
-				if (!cloudAccountEnabledRef.current) return undefined;
-				const user = settingsRef.current.user as
-					| (User & { __e2eSkipAccountRefresh?: boolean })
-					| null
-					| undefined;
-				// Synthetic E2E sessions intentionally use tokens the production web
-				// service cannot verify. A background cloud request may still return
-				// 401 while the native onboarding flow is under test; do not let that
-				// unrelated response erase the fixture from every app window.
-				if (
-					process.env.NEXT_PUBLIC_SCREENPIPE_E2E === "true" &&
-					(hasActiveE2EAccountFixture() ||
-						user?.__e2eSkipAccountRefresh === true)
-				) {
-					return undefined;
-				}
-				return user?.token ?? undefined;
-			},
-			async () => {
-				// Any webview can observe a 401 from an unrelated cloud request. An
-				// E2E fixture is intentionally synthetic, so consult the shared store
-				// before allowing that response to erase the account across windows.
-				if (await hasPersistedE2EAccountFixture()) return;
-				// A response from the website auth surface definitively rejected the
-				// credential. Clear the account so it cannot be confused with a
-				// transient secret-store hydration miss.
-				await updateSettings({ user: null as any });
-				// Mirror the sign-out into the sidecar so the pi-agent stops
-				// sending the now-revoked token on the next pipe run.
-				try {
-					await commands.setCloudToken(null);
-				} catch (e) {
-					console.warn("failed to clear cloud token in sidecar:", e);
-				}
-			}
-		);
-	}, []); // eslint-disable-line react-hooks/exhaustive-deps
 
 	// Cross-window sign-out: when any window broadcasts a sign-out (logout
 	// button or 401 interceptor), bump THIS window's auth generation so an

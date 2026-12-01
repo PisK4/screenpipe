@@ -145,12 +145,4 @@ describe("settings navigation", () => {
     expect(screen.queryByTestId("settings-nav-account")).not.toBeInTheDocument();
   });
 
-  it("旧账户深链回落到可见分区", () => {
-    mocks.section = "account";
-    render(<SettingsPage />);
-
-    expect(screen.queryByTestId("settings-nav-account")).not.toBeInTheDocument();
-    expect(mocks.setSection).toHaveBeenCalled();
-    expect(mocks.setSection.mock.calls[0][0]).not.toBe("account");
-  });
 });
