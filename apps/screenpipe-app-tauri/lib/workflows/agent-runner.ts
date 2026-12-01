@@ -72,7 +72,7 @@ export async function runWorkflowAgent({ name, prompt, config, signal, onProgres
       }));
       unregister.push(onTerminated((event) => { if (event.sessionId === sessionId) fail(new Error("The conversation was interrupted. Try again.")); }));
       unregister.push(onEvicted((event) => { if (event.sessionId === sessionId) fail(new Error("The conversation was interrupted. Try again.")); }));
-      const started = await commands.piStart(sessionId, projectPath ?? `${base.data}/pi-workflows-${name}`, null, config);
+      const started = await commands.piStart(sessionId, projectPath ?? `${base.data}/pi-workflows-${name}`, config);
       assertActive();
       if (started.status === "error" || !started.data.running) throw new Error(started.status === "error" ? started.error : "Couldn’t start the assistant.");
       const prompted = await commands.piPrompt(sessionId, prompt, null, null);

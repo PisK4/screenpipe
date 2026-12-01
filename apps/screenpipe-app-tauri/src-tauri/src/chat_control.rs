@@ -34,7 +34,7 @@ struct DesktopChatHost {
 fn provider_config_for_chat(
     _app: &tauri::AppHandle,
     conversation: &Value,
-) -> Result<(PiProviderConfig, Option<String>), String> {
+) -> Result<PiProviderConfig, String> {
     let settings = SettingsStore::for_ai_admission()?;
     provider_config_for_chat_settings(&settings, conversation)
 }
@@ -73,7 +73,7 @@ fn select_chat_agent<'a>(
 fn provider_config_for_chat_settings(
     settings: &SettingsStore,
     conversation: &Value,
-) -> Result<(PiProviderConfig, Option<String>), String> {
+) -> Result<PiProviderConfig, String> {
     let agent_id = conversation.get("agentId").and_then(Value::as_str);
     let agent: &AIAgent = select_chat_agent(&settings.ai_agents, agent_id)?;
     let is_acp = agent.provider.as_deref() == Some("acp");
@@ -100,14 +100,7 @@ fn provider_config_for_chat_settings(
     } else {
         None
     };
-    let token = settings
-        .user
-        .token
-        .clone()
-        .filter(|token| !token.is_empty())
-        .or_else(crate::auth_token::cached_cloud_token);
-    Ok((
-        pi::pi_config_for_agent(PiProviderConfig {
+    pi::pi_config_for_agent(PiProviderConfig {
             backend: is_acp.then_some(PiBackend::Acp),
             acp_agent,
             provider: agent.provider.clone().unwrap_or_default(),
@@ -136,9 +129,7 @@ fn provider_config_for_chat_settings(
             // Chat is the attended surface: its approval cards are visible, so
             // the runtime must keep asking rather than deciding for the user.
             unattended: false,
-        }, agent, &settings)?,
-        token,
-    ))
+        }, agent, &settings)
 }
 
 #[async_trait]
@@ -210,7 +201,7 @@ impl ScreenpipeChatHost for DesktopChatHost {
             return Err("cannot steer a dormant screenpipe chat; use queue mode".to_string());
         }
 
-        let (provider_config, token) = provider_config_for_chat(&self.app, &chat.conversation)?;
+        let provider_config = provider_config_for_chat(&self.app, &chat.conversation)?;
         let project_dir = screenpipe_core::paths::default_screenpipe_data_dir()
             .join("pi-chat")
             .to_string_lossy()
@@ -221,7 +212,6 @@ impl ScreenpipeChatHost for DesktopChatHost {
             state.inner(),
             &request.id,
             project_dir,
-            token,
             Some(provider_config),
             coding_workspace,
             pi::PiStartScope::UserAgent,
@@ -324,7 +314,7 @@ pub(crate) async fn run_pipe_in_existing_chat(
         request.message
     } else {
         let settings = SettingsStore::for_ai_admission()?;
-        let (provider_config, token) = scheduled_chat_ai_config(&settings, &chat.conversation)?;
+        let provider_config = scheduled_chat_ai_config(&settings, &chat.conversation)?;
         let project_dir = screenpipe_core::paths::default_screenpipe_data_dir()
             .join("pi-chat")
             .to_string_lossy()
@@ -335,7 +325,6 @@ pub(crate) async fn run_pipe_in_existing_chat(
             state.inner(),
             &request.chat_id,
             project_dir,
-            token,
             Some(provider_config),
             coding_workspace,
             pi::PiStartScope::LegacyBackground,
@@ -386,11 +375,10 @@ pub(crate) async fn run_pipe_in_existing_chat(
 fn scheduled_chat_ai_config(
     settings: &SettingsStore,
     conversation: &Value,
-) -> Result<(PiProviderConfig, Option<String>), String> {
-    let (config, token) = provider_config_for_chat_settings(settings, conversation)?;
+) -> Result<PiProviderConfig, String> {
+    let config = provider_config_for_chat_settings(settings, conversation)?;
     pi::validate_background_ai_start(&config, settings)?;
-    let token = if config.backend.is_some() { token } else { None };
-    Ok((config, token))
+    Ok(config)
 }
 
 pub async fn ensure_broker(app: &tauri::AppHandle) -> Result<ChatControlEndpoint, String> {
@@ -417,7 +405,7 @@ mod tests {
                     "maxTokens": 2048, "maxContextChars": 16384}]}],
         })).unwrap();
         let conversation = serde_json::json!({"agentId": "synthetic-chat"});
-        let (config, _) = super::provider_config_for_chat_settings(&settings, &conversation).unwrap();
+        let config = super::provider_config_for_chat_settings(&settings, &conversation).unwrap();
         assert_eq!(config.url, "http://127.0.0.1:18080/v1");
         assert!(config.api_key.is_none());
         assert_eq!(config.max_tokens, 2048);
@@ -476,7 +464,7 @@ mod tests {
             ]),
             bound_connection(),
         );
-        let (chosen, _) = super::provider_config_for_chat_settings(
+        let chosen = super::provider_config_for_chat_settings(
             &settings,
             &serde_json::json!({"agentId": "chosen"}),
         )
@@ -522,7 +510,7 @@ mod tests {
             ]),
             bound_connection(),
         );
-        let (config, _) =
+        let config =
             super::provider_config_for_chat_settings(&one, &serde_json::json!({})).unwrap();
         assert_eq!(config.model, "model-b");
     }
@@ -544,7 +532,7 @@ mod tests {
                 entry["provider"] = provider;
             }
             let settings = settings_from(serde_json::json!([entry]), bound_connection());
-            let (config, _) =
+            let config =
                 super::provider_config_for_chat_settings(&settings, &serde_json::json!({}))
                     .unwrap();
             assert_eq!(config.url, "http://127.0.0.1:18080/v1");
@@ -563,7 +551,7 @@ mod tests {
             }]),
             serde_json::json!([]),
         );
-        let (config, _) =
+        let config =
             super::provider_config_for_chat_settings(&unknown, &serde_json::json!({})).unwrap();
         let error = admission(&config).unwrap_err();
         assert!(error.contains("unsupported_provider"), "{error}");
@@ -576,7 +564,7 @@ mod tests {
             }]),
             serde_json::json!([]),
         );
-        let (config, _) =
+        let config =
             super::provider_config_for_chat_settings(&cloud, &serde_json::json!({})).unwrap();
         let error = admission(&config).unwrap_err();
         assert!(error.contains("Screenpipe Cloud"), "{error}");
@@ -585,7 +573,7 @@ mod tests {
             serde_json::json!([bound_agent("bound", "model-a", true)]),
             bound_connection(),
         );
-        let (mut config, _) =
+        let mut config =
             super::provider_config_for_chat_settings(&bound, &serde_json::json!({})).unwrap();
         config.protocol = Some("synthetic-protocol".to_string());
         let error = admission(&config).unwrap_err();
@@ -604,7 +592,7 @@ mod tests {
             }]),
             serde_json::json!([]),
         );
-        let (config, _) =
+        let config =
             super::provider_config_for_chat_settings(&settings, &serde_json::json!({})).unwrap();
         assert!(matches!(
             config.backend.as_ref(),
@@ -621,12 +609,11 @@ mod tests {
                 agent["provider"] = provider;
             }
             let settings = settings_from(serde_json::json!([agent]), bound_connection());
-            let (config, token) = super::scheduled_chat_ai_config(&settings, &serde_json::json!({}))
+            let config = super::scheduled_chat_ai_config(&settings, &serde_json::json!({}))
                 .expect("valid scheduled binding should pass");
             assert_eq!(config.url, "http://127.0.0.1:18080/v1");
             assert_eq!(config.model, "model-a");
             assert!(config.api_key.is_none());
-            assert!(token.is_none());
         }
 
         let cases = [
@@ -666,8 +653,7 @@ mod tests {
             bound_connection(),
         );
         let mut config = super::provider_config_for_chat_settings(&bad_protocol, &serde_json::json!({}))
-            .unwrap()
-            .0;
+            .unwrap();
         config.protocol = Some("unsupported-protocol".into());
         assert!(super::pi::validate_background_ai_start(&config, &bad_protocol).is_err());
         bad_protocol.ai_connections.clear();

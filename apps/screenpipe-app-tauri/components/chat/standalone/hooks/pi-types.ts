@@ -51,7 +51,6 @@ type PiRunningConfig = {
   maxTokens: number;
   maxContextChars: number | null;
   systemPrompt: string | null;
-  token: string | null;
 };
 
 type PiProviderConfigBuilder = (
@@ -217,7 +216,6 @@ export type PiSendTransportOptions = {
     prompt: string,
     router?: {
       providerConfig: ResolvedPiProviderConfig;
-      userToken: string | null;
     },
   ) => Promise<{ ok: boolean; created: boolean }>;
   /**

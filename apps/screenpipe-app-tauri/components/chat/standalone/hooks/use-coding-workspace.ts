@@ -17,7 +17,6 @@ import { useUiLocale as useLocale } from "@/lib/i18n/provider";
 
 export type WorktreeRouterContext = {
   providerConfig: PiProviderConfig;
-  userToken: string | null;
 };
 
 function publishWorkspaceIdentity(
@@ -256,7 +255,6 @@ export function useCodingWorkspace({
             candidates: result.data.candidates,
             startingPath: effectiveStartingPath,
             providerConfig: router.providerConfig,
-            userToken: router.userToken,
           });
           created = true;
         }

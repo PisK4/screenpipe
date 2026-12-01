@@ -415,7 +415,7 @@ pub(crate) fn provider_config(
     settings: &SettingsStore,
     selected_agent_key: Option<&str>,
     task_system_prompt: &str,
-) -> Result<(PiProviderConfig, Option<String>), String> {
+) -> Result<PiProviderConfig, String> {
     let selected_id = selected_agent_key
         .and_then(|key| settings.extra.get(key))
         .and_then(Value::as_str);
@@ -432,12 +432,7 @@ pub(crate) fn provider_config(
         .or_else(|| settings.ai_agents.first())
         .ok_or_else(|| "No compatible AI agent is configured".to_string())?;
     let config = background_config_for_agent(settings, agent, task_system_prompt)?;
-    let token = if config.backend.is_some() {
-        settings.user.token.clone().filter(|token| !token.is_empty()).or_else(crate::auth_token::cached_cloud_token)
-    } else {
-        None
-    };
-    Ok((config, token))
+    Ok(config)
 }
 
 pub(crate) fn background_config_for_agent(
@@ -952,7 +947,7 @@ pub(crate) async fn run_background_pi(
     task_system_prompt: &str,
 ) -> Result<String, String> {
     let settings = SettingsStore::for_ai_admission()?;
-    let (config, token) = prepare_background_pi(&settings, selected_agent_key, task_system_prompt)?;
+    let config = prepare_background_pi(&settings, selected_agent_key, task_system_prompt)?;
     run_background_pi_with_config(
         app,
         session_prefix,
@@ -960,7 +955,6 @@ pub(crate) async fn run_background_pi(
         prompt,
         timeout,
         config,
-        token,
     )
     .await
 }
@@ -969,10 +963,10 @@ pub(crate) fn prepare_background_pi(
     settings: &SettingsStore,
     selected_agent_key: Option<&str>,
     task_system_prompt: &str,
-) -> Result<(PiProviderConfig, Option<String>), String> {
-    let (config, token) = provider_config(settings, selected_agent_key, task_system_prompt)?;
+) -> Result<PiProviderConfig, String> {
+    let config = provider_config(settings, selected_agent_key, task_system_prompt)?;
     pi::validate_background_ai_start(&config, settings)?;
-    Ok((config, token))
+    Ok(config)
 }
 
 /// Run a private, headless turn through the same Pi/ACP harness, command queue,
@@ -985,7 +979,6 @@ pub(crate) async fn run_background_pi_with_config(
     prompt: String,
     timeout: Option<std::time::Duration>,
     config: PiProviderConfig,
-    token: Option<String>,
 ) -> Result<String, String> {
     let is_agent = config.backend.is_some();
     let session_id = format!("__title:{session_prefix}-{}", uuid::Uuid::new_v4());
@@ -1000,7 +993,6 @@ pub(crate) async fn run_background_pi_with_config(
         state.inner(),
         &session_id,
         project_dir,
-        token,
         Some(config),
         None,
         pi::PiStartScope::LegacyBackground,
@@ -2069,7 +2061,7 @@ mod tests {
     fn a_coding_agent_agent_generates_activities_through_its_adapter() {
         let settings = settings_with_agents("cursor", vec![agent_agent("cursor", "cursor", "")]);
 
-        let (config, _) = provider_config(&settings, Some("activitiesAiAgentId"), SYSTEM_PROMPT)
+        let config = provider_config(&settings, Some("activitiesAiAgentId"), SYSTEM_PROMPT)
             .expect("agent is usable");
 
         assert!(matches!(config.backend, Some(PiBackend::Acp)));
@@ -2096,13 +2088,13 @@ mod tests {
             "models": [{"id": "synthetic-model", "enabled": true,
                 "maxTokens": 9000, "maxContextChars": 16384}]
         }])).unwrap();
-        let (config, _) = provider_config(&settings, Some("activitiesAiAgentId"), SYSTEM_PROMPT).unwrap();
+        let config = provider_config(&settings, Some("activitiesAiAgentId"), SYSTEM_PROMPT).unwrap();
         assert!(config.api_key.is_none());
         assert_eq!(config.url, "http://127.0.0.1:18080/v1");
         assert_eq!(config.max_tokens, 9000);
         assert_eq!(config.max_context_chars, Some(16384));
         settings.ai_connections[0].models[0].max_tokens = None;
-        let (config, _) = provider_config(&settings, Some("activitiesAiAgentId"), SYSTEM_PROMPT).unwrap();
+        let config = provider_config(&settings, Some("activitiesAiAgentId"), SYSTEM_PROMPT).unwrap();
         assert_eq!(config.max_tokens, 1024);
         settings.ai_connections[0].models[0].enabled = false;
         assert!(provider_config(&settings, Some("activitiesAiAgentId"), SYSTEM_PROMPT).is_err());
@@ -2121,7 +2113,7 @@ mod tests {
                 ..Default::default()
             }]);
             settings.user.token = Some("synthetic-token".to_string());
-            let (config, _) = provider_config(&settings, Some("activitiesAiAgentId"), SYSTEM_PROMPT).unwrap();
+            let config = provider_config(&settings, Some("activitiesAiAgentId"), SYSTEM_PROMPT).unwrap();
             assert_eq!(config.provider, provider.unwrap_or_default());
             assert!(config.backend.is_none());
         }
@@ -2166,7 +2158,7 @@ mod tests {
         for provider in [None, Some("synthetic-unknown-vendor".to_string())] {
             bound.ai_agents[0].provider = provider;
             bound.user.token = Some("product-token-must-not-route-local".into());
-            let (config, token) = prepare_background_pi(
+            let config = prepare_background_pi(
                 &bound,
                 Some("activitiesAiAgentId"),
                 SYSTEM_PROMPT,
@@ -2177,7 +2169,6 @@ mod tests {
             assert_eq!(config.model, "local-model");
             assert_eq!(config.max_tokens, 7000);
             assert_eq!(config.max_context_chars, Some(16000));
-            assert!(token.is_none(), "local background runs must not receive a product token");
         }
 
         bound.ai_agents[0].connection_id = Some("conn:missing".into());
@@ -2196,7 +2187,7 @@ mod tests {
             }],
         );
 
-        let (config, _) = provider_config(&settings, Some("activitiesAiAgentId"), SYSTEM_PROMPT)
+        let config = provider_config(&settings, Some("activitiesAiAgentId"), SYSTEM_PROMPT)
             .expect("model agent is usable");
 
         assert!(config.backend.is_none());
@@ -2233,7 +2224,7 @@ mod tests {
             ],
         );
 
-        let (config, _) = provider_config(&settings, Some("activitiesAiAgentId"), SYSTEM_PROMPT)
+        let config = provider_config(&settings, Some("activitiesAiAgentId"), SYSTEM_PROMPT)
             .expect("agent is usable");
 
         assert!(matches!(config.backend, Some(PiBackend::Acp)));

@@ -143,8 +143,6 @@ pub struct RecordingConfig {
     pub disable_click_capture: bool,
     pub languages: Vec<Language>,
 
-    pub user_id: Option<String>,
-
     // OpenAI Compatible transcription
     pub openai_compatible_endpoint: Option<String>,
     pub openai_compatible_api_key: Option<String>,
@@ -367,7 +365,6 @@ impl RecordingConfig {
                 .filter(|s| s.as_str() != "default")
                 .filter_map(|s| s.parse().ok())
                 .collect(),
-            user_id: settings.effective_user_id().map(|s| s.to_string()),
             openai_compatible_endpoint: settings.openai_compatible_endpoint.clone(),
             openai_compatible_api_key: settings.openai_compatible_api_key.clone(),
             openai_compatible_model: settings.openai_compatible_model.clone(),

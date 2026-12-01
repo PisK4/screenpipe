@@ -292,7 +292,6 @@ describe("createOnboardingLiveView", () => {
         prompt: "",
       },
       connections: [],
-      userToken: "user-token",
       onProgress: progress,
     });
 
@@ -377,7 +376,6 @@ describe("createOnboardingLiveView", () => {
       goalCategory: "meeting_follow_through",
       agent: meetingAgent as any,
       connections: [],
-      userToken: "user-token",
       onProgress: progress,
     });
 
@@ -421,7 +419,6 @@ describe("createOnboardingLiveView", () => {
       goalCategory: "meeting_follow_through",
       agent: meetingAgent as any,
       connections: [],
-      userToken: "user-token",
     });
 
     expect(result.planSource).toBe("fallback");
@@ -446,7 +443,6 @@ describe("createOnboardingLiveView", () => {
         goalCategory: "meeting_follow_through",
         agent: meetingAgent as any,
         connections: [],
-        userToken: "user-token",
       }),
     ).rejects.toThrow();
 
@@ -486,7 +482,6 @@ describe("createOnboardingLiveView", () => {
         prompt: "",
       },
       connections: [],
-      userToken: "user-token",
     });
 
     expect(mocks.saveBrainView).toHaveBeenCalledWith(
@@ -562,7 +557,6 @@ describe("createOnboardingLiveView", () => {
         prompt: "",
       },
       connections: [],
-      userToken: "user-token",
     });
 
     expect(mocks.generateLiveViewWithPi).toHaveBeenCalledWith(
@@ -611,7 +605,6 @@ describe("createOnboardingLiveView", () => {
           prompt: "",
         },
         connections: [],
-        userToken: "user-token",
       }),
     ).rejects.toMatchObject({ code: "refresh_failed", stage: "refreshing" });
     expect(getOnboardingLiveViewActivation("first-dashboard")).toEqual(

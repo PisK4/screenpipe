@@ -341,13 +341,6 @@ impl ServerCore {
         owned_browser: Option<
             std::sync::Arc<screenpipe_connect::connections::browser::OwnedBrowser>,
         >,
-        // App-scoped cloud-token handle. Outlives Server (which is recreated
-        // on every recording restart) so a token pushed via `set_cloud_token`
-        // survives capture toggles and is automatically picked up by the next
-        // Server + PiExecutor pair. Pre-existing per-Server cloud_token is
-        // replaced with this Arc so all observers (PiExecutor, the Tauri
-        // command writer) share one storage cell.
-        cloud_token_handle: std::sync::Arc<arc_swap::ArcSwap<Option<String>>>,
         history_access: screenpipe_engine::history_access::HistoryAccessPolicy,
         workflow_catalog_dir: Option<std::path::PathBuf>,
         runtime_lifetime: tokio::sync::oneshot::Sender<()>,
@@ -666,32 +659,7 @@ impl ServerCore {
         server.manual_meeting = Some(manual_meeting.clone());
         server.api_auth = config.api_auth;
         server.api_auth_key = config.api_auth_key.clone();
-        // Cloud JWT for /v1/chat/completions proxy. config.user_id carries
-        // the Clerk JWT (despite the name — see line 96 where the same value
-        // is used as the cloud transcription bearer). Pi's bash deliberately
-        // can't see this token; the local proxy signs the upstream request.
-        //
-        // We replace the Server's per-instance cloud_token cell with the
-        // app-scoped Arc so writes from `set_cloud_token` (Tauri command,
-        // pushed on every sign-in/out from the webview) are visible to the
-        // PiExecutor that shares this same Arc. Without this, a token captured
-        // at engine boot was permanent until restart — paying users who signed
-        // in after the sidecar started got anonymous-tier 403s on every
-        // Sonnet/Opus pipe.
-        server.cloud_token = cloud_token_handle.clone();
         server.history_access = history_access.clone();
-        // Seed the shared cell from persisted settings, but ONLY when empty
-        // — if `set_cloud_token` has already pushed a fresher value (e.g. the
-        // user signed in between sidecar boots), don't clobber it with the
-        // stale `config.user_id` snapshot.
-        if let Some(ref t) = config.user_id {
-            if !t.is_empty() {
-                let existing = cloud_token_handle.load();
-                if existing.is_none() {
-                    cloud_token_handle.store(std::sync::Arc::new(Some(t.clone())));
-                }
-            }
-        }
         server.owned_browser = owned_browser;
 
         // Handles to the background schedulers created below, kept on Self so
@@ -785,17 +753,9 @@ impl ServerCore {
         let pipes_dir = config.data_dir.join("pipes");
         std::fs::create_dir_all(&pipes_dir).ok();
 
-        // Share the cloud-token Arc between Server and PiExecutor (for
-        // pi-agent provider auth). With one shared Arc the `set_cloud_token`
-        // Tauri command updates both readers in one shot, so a fresh sign-in
-        // or sign-out takes effect on the very next pipe run without
-        // restarting the engine.
-        let cloud_token_handle = server.cloud_token.clone();
         let pi_executor = Arc::new(
-            screenpipe_core::agents::pi::PiExecutor::with_shared_user_token(
-                cloud_token_handle.clone(),
-            )
-            .with_api_auth_key(config.api_auth_key.clone()),
+            screenpipe_core::agents::pi::PiExecutor::new()
+                .with_api_auth_key(config.api_auth_key.clone()),
         );
         let mut agent_executors: std::collections::HashMap<
             String,
@@ -805,10 +765,7 @@ impl ServerCore {
         agent_executors.insert(
             "acp".to_string(),
             Arc::new(
-                screenpipe_core::agents::acp::AcpExecutor::with_shared_user_token(
-                    cloud_token_handle.clone(),
-                    // 托管网关已随 A11 删除：空 URL 使 ACP 云路由停用。
-                    String::new(),
+                screenpipe_core::agents::acp::AcpExecutor::new(
                     config.port,
                     config.api_auth_key.clone(),
                 ),
@@ -1515,6 +1472,32 @@ impl ServerCore {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn account_retirement_preserves_local_api_auth() {
+        let root = tempfile::tempdir().unwrap();
+        let mut settings = crate::store::SettingsStore::default();
+        settings.recording.api_auth = true;
+        settings.recording.api_key = "synthetic-local-api-key".into();
+        let before = settings.to_recording_settings();
+        settings.user.id = Some("synthetic-user".into());
+        settings.user.token = Some("synthetic-unused-session".into());
+        settings.user.name = Some("synthetic-unused-name".into());
+        settings.user.email = Some("synthetic-unused-email".into());
+        let config = settings.to_recording_config(root.path().to_path_buf());
+        assert!(config.api_auth);
+        // 本地 key 可来自进程缓存或设置，但不能被旧产品字段替换。
+        assert!(config.api_auth_key.is_some());
+        assert_ne!(config.api_auth_key.as_deref(), Some("synthetic-unused-session"));
+        assert_eq!(
+            serde_json::to_value(settings.to_recording_settings()).unwrap(),
+            serde_json::to_value(before).unwrap(),
+        );
+        let restored: crate::store::SettingsStore =
+            serde_json::from_value(serde_json::to_value(&settings).unwrap()).unwrap();
+        assert_eq!(restored.user.token, settings.user.token);
+        assert_eq!(restored.recording.api_key, "synthetic-local-api-key");
+    }
 
     #[tokio::test]
     async fn fresh_storage_failure_survives_restart_and_support_redaction() {

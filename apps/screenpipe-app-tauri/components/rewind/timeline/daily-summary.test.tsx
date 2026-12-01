@@ -323,7 +323,6 @@ describe("TimelineDailySummary", () => {
 			expect.objectContaining({
 				agent: PIPE_AGENT,
 				connections: [PIPE_CONNECTION],
-				userToken: null,
 			}),
 		);
 	});
@@ -348,7 +347,6 @@ describe("TimelineDailySummary", () => {
 				agent: PIPE_AGENT,
 				connections: [PIPE_CONNECTION],
 				// 每日总结不携带产品账号 token。
-				userToken: null,
 				signal: expect.any(AbortSignal),
 				recoverTransientRuntimeStart: true,
 			}),

@@ -98,7 +98,6 @@ describe("useMeetingChat", () => {
         refreshContext,
         agent,
         connections,
-        userToken: null,
       }),
     );
 
@@ -128,7 +127,6 @@ describe("useMeetingChat", () => {
         refreshContext,
         agent,
         connections,
-        userToken: null,
       }),
     );
 
@@ -155,7 +153,6 @@ describe("useMeetingChat", () => {
         context: initialContext,
         agent: hosted,
         connections,
-        userToken: "product-token",
       }),
     );
 
@@ -172,7 +169,6 @@ describe("useMeetingChat", () => {
         context: initialContext,
         agent: null,
         connections,
-        userToken: null,
       }),
     );
 
@@ -198,7 +194,6 @@ describe("useMeetingChat", () => {
         agent,
         // agent 绑定的连接已不存在：不得回退到旧 url/apiKey 启动。
         connections: [],
-        userToken: null,
       }),
     );
 

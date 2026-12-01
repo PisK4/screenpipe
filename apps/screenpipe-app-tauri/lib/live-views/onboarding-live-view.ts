@@ -689,7 +689,6 @@ export async function createOnboardingLiveView(options: {
   agent: AIAgent;
   /** agent 只通过 connectionId 引用连接；调用方传入当前设置里的完整集合。 */
   connections: AIConnection[];
-  userToken: string | null;
   onProgress?: (progress: OnboardingLiveViewProgress) => void;
 }): Promise<OnboardingLiveViewResult> {
   const report = (progress: OnboardingLiveViewProgress) => {
@@ -731,7 +730,6 @@ export async function createOnboardingLiveView(options: {
         scope: "dashboard",
         agent: options.agent,
         connections: options.connections,
-        userToken: options.userToken,
         pipes: candidates,
         pipeAvailability: "store",
         maxSelectedPipes: MAX_SELECTED_PIPES,

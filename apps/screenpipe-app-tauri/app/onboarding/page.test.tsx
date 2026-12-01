@@ -133,7 +133,6 @@ vi.mock("@/components/onboarding/final-setup-step", async (importOriginal) => {
   return {
     default: (props: {
       handleNextSlide: () => void | Promise<void>;
-      userToken?: string | null;
     }) =>
       mocks.useRealSetupCompletion ? (
         <FinalSetupStep {...props} />

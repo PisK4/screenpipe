@@ -1603,7 +1603,7 @@ export function usePiForegroundEvents({
             try {
               const providerConfig = buildProviderConfig();
               const dir = await piProjectDirForSession(piSessionIdRef.current);
-              const result = await commands.piStart(piSessionIdRef.current, dir, settings.user?.token ?? null, providerConfig);
+              const result = await commands.piStart(piSessionIdRef.current, dir, providerConfig);
               if (result.status === "ok") {
                 setPiInfo(result.data);
                 piSessionSyncedRef.current = false;
@@ -1619,7 +1619,6 @@ export function usePiForegroundEvents({
                     maxTokens: providerConfig.maxTokens,
                     maxContextChars: providerConfig.maxContextChars ?? null,
                     systemPrompt: providerConfig.systemPrompt,
-                    token: settings.user?.token ?? null,
                   };
                 }
               } else {

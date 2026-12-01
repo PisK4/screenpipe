@@ -2284,24 +2284,6 @@ impl SettingsStore {
         }
     }
 
-    /// Build a `RecordingSettings` from this settings store.
-    ///
-    /// Since RecordingSettings is now embedded via flatten, this is mostly a
-    /// clone with overrides for fields that need special handling (e.g. user_id
-    /// comes from the User auth object, user_name has a fallback chain).
-    fn resolved_cloud_auth_token(&self, cached_token: Option<String>) -> Option<String> {
-        self.user
-            .token
-            .clone()
-            .filter(|token| !token.is_empty())
-            .or_else(|| cached_token.filter(|token| !token.is_empty()))
-    }
-
-    pub(crate) fn has_cloud_authentication(&self) -> bool {
-        self.resolved_cloud_auth_token(crate::auth_token::cached_cloud_token())
-            .is_some()
-    }
-
     pub fn to_recording_settings(&self) -> screenpipe_config::RecordingSettings {
         let mut settings = self.recording.clone();
         // App context is built in, even for old stores with the toggle off.
@@ -2311,21 +2293,6 @@ impl SettingsStore {
         // deployment overrides no longer exist, so the local default is final.
         settings.experimental_meeting_piggyback =
             screenpipe_config::default_experimental_meeting_piggyback();
-        // Override user_id with the Clerk JWT token from the auth user object.
-        // This token is used as the Bearer credential for screenpipe cloud
-        // (transcription proxy, Pi agent, etc.), not as a database ID.
-        // #3943: the token no longer persists in store.bin; fall back to the
-        // secret-store-backed cache (seeded at startup and on every sign-in)
-        // so the engine still gets the cloud Bearer.
-        settings.user_id = self
-            .resolved_cloud_auth_token(crate::auth_token::cached_cloud_token())
-            .unwrap_or_default();
-        // Fallback chain: userName setting → cloud name → cloud email
-        settings.user_name = settings
-            .user_name
-            .filter(|s| !s.trim().is_empty())
-            .or_else(|| self.user.name.clone().filter(|s| !s.trim().is_empty()))
-            .or_else(|| self.user.email.clone().filter(|s| !s.trim().is_empty()));
         settings
     }
 
@@ -2373,16 +2340,6 @@ impl SettingsStore {
     }
 
     pub fn audio_engine_resolution(&self) -> AudioEngineResolution {
-        let has_cloud_auth = self
-            .resolved_cloud_auth_token(crate::auth_token::cached_cloud_token())
-            .is_some();
-        self.audio_engine_resolution_with_cloud_auth(has_cloud_auth)
-    }
-
-    fn audio_engine_resolution_with_cloud_auth(
-        &self,
-        _has_cloud_auth: bool,
-    ) -> AudioEngineResolution {
         let engine = self.recording.audio_transcription_engine.clone();
         let fallback = "whisper-large-v3-turbo-quantized".to_string();
         let mut resolution = AudioEngineResolution {
@@ -2420,22 +2377,6 @@ impl SettingsStore {
         Ok(())
     }
 
-    /// Startup refresh replaces account evidence before any gate or webview
-    /// consumes it. Preserve other settings and response fields used by the UI.
-    pub(crate) fn replace_startup_user(
-        &mut self,
-        app: &AppHandle,
-        user: Value,
-    ) -> Result<(), String> {
-        self.user = serde_json::from_value(user.clone()).map_err(|e| e.to_string())?;
-        let store = get_store(app, None).map_err(|e| e.to_string())?;
-        let mut settings = store.get("settings").ok_or("settings unavailable")?;
-        settings["user"] = user;
-        store.set("settings", settings);
-        save_store_with_permission_repair(app, store.as_ref())?;
-        reencrypt_store_file(app);
-        Ok(())
-    }
 }
 
 /// Consumer builds no longer support the legacy tray-only UI preference. Reset
@@ -3513,9 +3454,7 @@ mod tests {
         store.user.id = None;
         store.user.token = None;
 
-        // Keep this assertion independent of the process-global auth-token
-        // cache, which other tests intentionally populate in parallel.
-        let resolution = store.audio_engine_resolution_with_cloud_auth(false);
+        let resolution = store.audio_engine_resolution();
 
         assert_eq!(resolution.requested, "screenpipe-cloud");
         assert_eq!(resolution.active, FALLBACK_ENGINE);
@@ -3526,16 +3465,22 @@ mod tests {
     }
 
     #[test]
-    fn raw_user_id_is_not_cloud_authentication() {
+    fn saved_user_fields_do_not_change_recording_configuration() {
         let mut store = SettingsStore::default();
         store.recording.audio_transcription_engine = "screenpipe-cloud".to_string();
         store.user.id = Some("550e8400-e29b-41d4-a716-446655440000".to_string());
         store.user.token = None;
 
-        let token = store.resolved_cloud_auth_token(None);
-        assert!(token.is_none());
+        let before = store.to_recording_settings();
+        store.user.token = Some("synthetic-unused-session".to_string());
+        store.user.name = Some("synthetic-unused-name".to_string());
+        store.user.email = Some("synthetic-unused-email".to_string());
+        assert_eq!(
+            serde_json::to_value(store.to_recording_settings()).unwrap(),
+            serde_json::to_value(before).unwrap(),
+        );
 
-        let resolution = store.audio_engine_resolution_with_cloud_auth(token.is_some());
+        let resolution = store.audio_engine_resolution();
         assert_eq!(resolution.requested, "screenpipe-cloud");
         assert_eq!(resolution.active, FALLBACK_ENGINE);
         assert_eq!(

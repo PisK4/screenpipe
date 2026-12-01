@@ -1267,7 +1267,6 @@ export function BrainOverview({
         dashboardId: view.id,
         agent: selectedAiAgent,
         connections: settings.aiConnections ?? [],
-        userToken: settings.user?.token ?? null,
       });
       setView(result.view);
       await refetchPipes();
@@ -1285,7 +1284,7 @@ export function BrainOverview({
     } finally {
       setOnboardingRetrying(false);
     }
-  }, [selectedAiAgent, onboardingActivation, onboardingRetrying, refetchPipes, settings.user?.token, toast, view, uiLanguage]);
+  }, [selectedAiAgent, onboardingActivation, onboardingRetrying, refetchPipes, toast, view, uiLanguage]);
 
   useEffect(() => {
     if (!dataRefresh || dataRefresh.status !== "running") return;
@@ -1507,10 +1506,6 @@ export function BrainOverview({
         scope: target.scope === "block" ? "block" : "dashboard",
         agent: selectedAiAgent,
         connections: settings.aiConnections ?? [],
-        userToken:
-          selectedAiAgent.provider === "screenpipe-cloud"
-            ? (settings.user?.token ?? null)
-            : null,
         pipes: installedPipes.map((pipe) => ({
           name: pipe.config.name,
           description:

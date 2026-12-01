@@ -12,7 +12,6 @@ pub mod db;
 pub mod diagnose;
 pub mod export;
 pub mod install;
-pub mod login;
 pub mod mcp;
 pub mod pipe;
 pub mod agents;
@@ -315,9 +314,6 @@ pub enum Command {
         #[arg(long, default_value_t = false)]
         allow_untrusted: bool,
     },
-
-    /// 清理本机旧 Screenpipe 云凭据；产品账户已退役，不再提供登录命令。
-    Logout,
 
     /// Open the screenpipe survey in your browser
     Survey,
@@ -1286,17 +1282,6 @@ impl RecordArgs {
         let loaded_from_store = persisted_settings.is_some();
         let mut settings = persisted_settings.unwrap_or_else(|| self.to_recording_settings());
         let mut fresh_tier = None;
-
-        // #3943: the desktop app migrates the cloud token out of plaintext
-        // store.bin into the shared encrypted SecretStore. A standalone CLI
-        // run whose persisted settings carry no user token must look there,
-        // or cloud features (STT, screenpipe-cloud pipes) silently lose auth
-        // once the app has migrated.
-        if settings.effective_user_id().is_none() {
-            if let Some(token) = crate::auth_key::find_cloud_token(&data_dir).await {
-                settings.user_id = token;
-            }
-        }
 
         // First-launch tier detection for CLI users
         if settings.device_tier.is_none() {
@@ -2910,7 +2895,7 @@ mod tests {
 
     #[test]
     fn retired_product_login_commands_are_unreachable() {
-        for subcommand in ["login", "whoami"] {
+        for subcommand in ["login", "whoami", "logout"] {
             let err = match Cli::try_parse_from(["screenpipe", subcommand]) {
                 Ok(_) => panic!("retired product account command `{subcommand}` still parses"),
                 Err(err) => err,
@@ -2921,10 +2906,6 @@ mod tests {
                 "`{subcommand}` must be rejected as an unknown subcommand"
             );
         }
-
-        let logout = Cli::try_parse_from(["screenpipe", "logout"])
-            .expect("legacy local credential cleanup must stay reachable");
-        assert!(matches!(logout.command, Command::Logout));
     }
 
     #[test]

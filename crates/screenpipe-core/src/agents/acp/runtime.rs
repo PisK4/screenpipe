@@ -11,8 +11,8 @@
 
 mod catalog;
 pub use catalog::{
-    agent_cloud_routing, agent_download_pending, agent_install_status, cloud_provider_base_url,
-    cloud_routing_env, install_agent, is_known_agent, run_external_auth_login, CloudRouting,
+    agent_cloud_routing, agent_download_pending, agent_install_status, cloud_routing_env,
+    install_agent, is_known_agent, run_external_auth_login, CloudRouting,
 };
 use catalog::{
     agent_display_name, agent_needs_http_mcp, builtin_agent, external_auth_command,

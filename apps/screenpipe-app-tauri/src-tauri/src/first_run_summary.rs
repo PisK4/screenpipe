@@ -386,7 +386,7 @@ async fn tick(app: &AppHandle, state: &FirstRunSummaryState) -> Result<(), Strin
 #[cfg(test)]
 fn first_run_ai_config(
     settings: &crate::store::SettingsStore,
-) -> Result<(crate::pi::PiProviderConfig, Option<String>), String> {
+) -> Result<crate::pi::PiProviderConfig, String> {
     activity_history::prepare_background_pi(settings, None, SYSTEM_PROMPT)
 }
 
@@ -477,13 +477,12 @@ mod tests {
             }]
         }))
         .unwrap();
-        let (config, token) = first_run_ai_config(&settings).expect("first-run binding should pass");
+        let config = first_run_ai_config(&settings).expect("first-run binding should pass");
         assert_eq!(config.url, "http://127.0.0.1:18080/v1");
         assert_eq!(config.model, "local-model");
         assert_eq!(config.max_tokens, 6000);
         assert_eq!(config.max_context_chars, Some(14000));
         assert!(config.api_key.is_none());
-        assert!(token.is_none());
 
         settings.ai_connections[0].endpoint.clear();
         assert!(first_run_ai_config(&settings).is_err());

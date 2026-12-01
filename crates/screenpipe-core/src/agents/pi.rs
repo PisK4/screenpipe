@@ -9,13 +9,12 @@
 
 use super::{install_spawned_pid, AgentExecutor, AgentOutput, ExecutionHandle};
 use anyhow::{anyhow, Result};
-use arc_swap::ArcSwap;
 use serde_json::json;
 use sha2::{Digest, Sha256};
 use std::ffi::{OsStr, OsString};
 use std::io::{Read, Seek, Write};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::Mutex;
 use tracing::{debug, error, info, warn};
 
 mod config;
@@ -391,18 +390,8 @@ where
     Ok(output)
 }
 
-/// Fetch the model catalog from the Cloudflare Worker gateway and convert
+/// Pi 编码 agent 执行器。
 pub struct PiExecutor {
-    /// Screenpipe cloud token (for LLM calls via screenpipe proxy).
-    ///
-    /// Wrapped in `ArcSwap` so the desktop app can refresh it at
-    /// runtime via the `set_cloud_token` Tauri command — without this the
-    /// token captured at engine boot would be permanent for the lifetime of
-    /// the process. Users who sign in AFTER the engine started would stay on
-    /// the gateway's anonymous tier (allowed_models = haiku/gemini only)
-    /// until they fully quit and restart, because logout/login from the
-    /// webview doesn't restart the screenpipe sidecar.
-    pub user_token: Arc<ArcSwap<Option<String>>>,
     /// Bearer token for the *local* screenpipe-server API (localhost:3030).
     /// Exposed to the Pi subprocess as `SCREENPIPE_LOCAL_API_KEY` so bash/TS
     /// pipe code can authenticate against the local server. `SCREENPIPE_API_AUTH_KEY`
@@ -446,45 +435,15 @@ pub(crate) fn pi_event_protocol_error(event: &serde_json::Value) -> Option<&'sta
     (!has_executable_call).then_some(MALFORMED_TOOL_USE_ERROR)
 }
 
+impl Default for PiExecutor {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl PiExecutor {
-    pub fn new(user_token: Option<String>) -> Self {
-        Self {
-            user_token: Arc::new(ArcSwap::new(Arc::new(user_token))),
-            api_auth_key: None,
-        }
-    }
-
-    /// Construct a PiExecutor that shares its cloud-token storage with an
-    /// external `Arc<ArcSwap>` — typically the same Arc held by the server's
-    /// `AppState.cloud_token`. A single update via `set_user_token` (or a
-    /// store through the shared Arc) is then visible to both the cloud
-    /// proxy and pi-agent on the next pipe run.
-    pub fn with_shared_user_token(user_token: Arc<ArcSwap<Option<String>>>) -> Self {
-        Self {
-            user_token,
-            api_auth_key: None,
-        }
-    }
-
-    /// Read the current cloud token. Returns an owned `Option<String>`.
-    pub fn current_user_token(&self) -> Option<String> {
-        let token = self.user_token.load();
-        (**token).clone().filter(|s| !s.is_empty())
-    }
-
-    /// Push a new cloud token. Called by the desktop app on login/logout so
-    /// the next pipe run picks up the fresh token instead of using whatever
-    /// was present at engine boot.
-    pub fn set_user_token(&self, token: Option<String>) {
-        self.user_token
-            .store(Arc::new(token.filter(|s| !s.is_empty())));
-    }
-
-    /// Expose the underlying `Arc` so it can be shared with other components
-    /// (Tauri-managed state) — write through any
-    /// of them is observed by all.
-    pub fn user_token_arc(&self) -> Arc<ArcSwap<Option<String>>> {
-        self.user_token.clone()
+    pub fn new() -> Self {
+        Self { api_auth_key: None }
     }
 
     /// Attach the local server's api_auth_key so Pi's bash tool can include
@@ -1511,10 +1470,6 @@ impl AgentExecutor for PiExecutor {
                 "pi model not found, re-merging managed providers (stderr: {})",
                 output.stderr.trim()
             );
-            // Re-read the cloud token — it may have been refreshed via
-            // `set_user_token` since the run started (e.g. user signed in
-            // mid-pipe). Picking up the fresh value avoids re-running with
-            // the same stale token that triggered the not-found.
             Self::ensure_pi_config(provider, Some(&resolved_model), provider_url)
                 .await?;
             output = self
@@ -3730,7 +3685,7 @@ mod tests {
     #[test]
     fn workflow_normal_tools_use_scoped_auth_and_the_configured_recorder_port() {
         let dir = tempfile::tempdir().unwrap();
-        let executor = PiExecutor::new(None).with_api_auth_key(Some("interactive-fixture".into()));
+        let executor = PiExecutor::new().with_api_auth_key(Some("interactive-fixture".into()));
         let mut chat = tokio::process::Command::new("unused");
         executor.configure_local_api(&mut chat, dir.path()).unwrap();
         let env: std::collections::HashMap<_, _> = chat.as_std().get_envs().collect();
@@ -4001,20 +3956,18 @@ mod tests {
     /// Live parent -> subagent -> parent smoke test.
     ///
     /// Run with:
-    /// SCREENPIPE_E2E_CLOUD_TOKEN=... cargo test -p screenpipe-core \
+    /// cargo test -p screenpipe-core \
     ///   pi_subagents_parent_child_e2e -- --ignored --nocapture
     #[tokio::test]
     #[ignore]
     async fn pi_subagents_parent_child_e2e() {
-        let token = std::env::var("SCREENPIPE_E2E_CLOUD_TOKEN")
-            .expect("SCREENPIPE_E2E_CLOUD_TOKEN is required for this live test");
         assert!(
             pi_package_enabled("pi-subagents"),
             "enable npm:pi-subagents in Settings > Pi extensions first"
         );
 
         let working_dir = tempfile::tempdir().expect("temp working dir");
-        let output = PiExecutor::new(Some(token))
+        let output = PiExecutor::new()
             .run(
                 "Use the subagent tool exactly once. Ask the child to reply with only CHILD_OK. This is read-only, so pass acceptance.level=none. After the child succeeds, reply with only PARENT_OK.",
                 "auto",
@@ -4506,66 +4459,6 @@ mod tests {
             start.elapsed(),
             std::time::Duration::from_secs(expected_elapsed)
         );
-    }
-
-
-
-
-
-    /// Regression: the engine used to capture the cloud user token once at
-    /// boot via `PiExecutor::new(user_token)` and never refresh it. Users
-    /// who signed in AFTER the sidecar started stayed on tier=anonymous
-    /// until they fully quit + relaunched. The fix is `set_user_token` +
-    /// `with_shared_user_token` — verify both work end-to-end.
-    #[tokio::test]
-    async fn set_user_token_updates_subsequent_reads() {
-        let exec = PiExecutor::new(None);
-        assert_eq!(exec.current_user_token(), None);
-
-        exec.set_user_token(Some("token-v1".to_string()));
-        assert_eq!(exec.current_user_token(), Some("token-v1".to_string()));
-
-        exec.set_user_token(Some("token-v2".to_string()));
-        assert_eq!(exec.current_user_token(), Some("token-v2".to_string()));
-
-        // Empty strings normalize to None so downstream `is_some()` checks
-        // can't be tricked into sending an empty Bearer token.
-        exec.set_user_token(Some("".to_string()));
-        assert_eq!(exec.current_user_token(), None);
-
-        exec.set_user_token(None);
-        assert_eq!(exec.current_user_token(), None);
-    }
-
-    /// Confirms the design promise: a single shared `ArcSwap` written
-    /// from one place is observed by every PiExecutor that was constructed
-    /// with `with_shared_user_token` against that same Arc. This is what
-    /// lets the Tauri `set_cloud_token` command update the running
-    /// pi-agent's apiKey in one write.
-    #[tokio::test]
-    async fn shared_arc_propagates_token_writes_across_executors() {
-        let shared = Arc::new(ArcSwap::new(Arc::new(None::<String>)));
-        let exec_a = PiExecutor::with_shared_user_token(shared.clone());
-        let exec_b = PiExecutor::with_shared_user_token(shared.clone());
-
-        assert_eq!(exec_a.current_user_token(), None);
-        assert_eq!(exec_b.current_user_token(), None);
-
-        // Write via executor A — both see it.
-        exec_a.set_user_token(Some("fresh-jwt".to_string()));
-        assert_eq!(exec_a.current_user_token(), Some("fresh-jwt".to_string()));
-        assert_eq!(exec_b.current_user_token(), Some("fresh-jwt".to_string()));
-
-        // Write directly through the Arc (simulates the Tauri command
-        // path which holds only the Arc, not the executor) — both see it.
-        shared.store(Arc::new(Some("from-tauri".to_string())));
-        assert_eq!(exec_a.current_user_token(), Some("from-tauri".to_string()));
-        assert_eq!(exec_b.current_user_token(), Some("from-tauri".to_string()));
-
-        // Sign-out path.
-        exec_b.set_user_token(None);
-        assert_eq!(exec_a.current_user_token(), None);
-        assert_eq!(exec_b.current_user_token(), None);
     }
 
     /// Regression guard for SCREENPIPE-APP-AR: a corrupted package.json

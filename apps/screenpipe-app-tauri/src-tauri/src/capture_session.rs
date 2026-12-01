@@ -467,16 +467,12 @@ async fn invalidate_macos_screen_streams(_reason: &str) -> Result<(), String> {
 fn log_capture_transcription_config(config: &RecordingConfig, options: &AudioManagerOptions) {
     let ms = &config.meeting_streaming;
     info!(
-        "capture transcription configured: background_engine={} built_engine={} transcription_mode={:?} meeting_live_enabled={} meeting_live_provider={} user_id_present={}",
+        "capture transcription configured: background_engine={} built_engine={} transcription_mode={:?} meeting_live_enabled={} meeting_live_provider={}",
         config.audio_transcription_engine,
         options.transcription_engine,
         config.transcription_mode,
         ms.enabled,
         ms.provider.as_str(),
-        config
-            .user_id
-            .as_ref()
-            .is_some_and(|s| !s.trim().is_empty()),
     );
 }
 

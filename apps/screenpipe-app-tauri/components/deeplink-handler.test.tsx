@@ -6,17 +6,16 @@ import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  loadUser: vi.fn().mockResolvedValue(undefined),
   reloadStore: vi.fn().mockResolvedValue(undefined),
   toast: vi.fn(),
   emit: vi.fn().mockResolvedValue(undefined),
   listen: vi.fn(),
   onOpenUrl: vi.fn(),
+  localFetch: vi.fn(),
 }));
 
 vi.mock("@/lib/hooks/use-settings", () => ({
   useSettings: () => ({
-    loadUser: mocks.loadUser,
     reloadStore: mocks.reloadStore,
   }),
 }));
@@ -68,7 +67,7 @@ vi.mock("@/components/markdown", () => ({
   openScreenpipeViewerLink: vi.fn(),
   screenpipeViewerPathFromHref: () => null,
 }));
-vi.mock("@/lib/api", () => ({ localFetch: vi.fn() }));
+vi.mock("@/lib/api", () => ({ localFetch: mocks.localFetch }));
 vi.mock("@/lib/connections/foreground-oauth", () => ({
   foregroundAfterOAuth: vi.fn(),
 }));
@@ -94,7 +93,8 @@ import { DeeplinkHandler } from "./deeplink-handler";
 type OpenUrlHandler = (urls: string[]) => void | Promise<void>;
 
 beforeEach(() => {
-  mocks.loadUser.mockClear();
+  mocks.reloadStore.mockClear();
+  mocks.localFetch.mockClear();
   mocks.toast.mockClear();
   mocks.emit.mockClear();
   mocks.listen.mockReset();
@@ -107,7 +107,7 @@ afterEach(() => {
 });
 
 describe("DeeplinkHandler product account retirement", () => {
-  it("rejects a legacy api_key login link without calling loadUser", async () => {
+  it("ignores an unsupported credential link without network or Pi restart", async () => {
     let openUrlHandler: OpenUrlHandler | undefined;
     mocks.onOpenUrl.mockImplementation(async (handler: OpenUrlHandler) => {
       openUrlHandler = handler;
@@ -121,7 +121,8 @@ describe("DeeplinkHandler product account retirement", () => {
       await openUrlHandler!(["screenpipe://auth?api_key=legacy-api-key-placeholder"]);
     });
 
-    expect(mocks.loadUser).not.toHaveBeenCalled();
+    expect(mocks.reloadStore).not.toHaveBeenCalled();
+    expect(mocks.localFetch).not.toHaveBeenCalled();
     expect(mocks.emit).not.toHaveBeenCalledWith("pi-reauth", expect.anything());
     expect(mocks.toast).toHaveBeenCalledWith(
       expect.objectContaining({

@@ -44,7 +44,6 @@ type PiRunningConfig = {
   maxTokens: number;
   maxContextChars: number | null;
   systemPrompt: string | null;
-  token: string | null;
 };
 
 export type ResolvedPiProviderConfig = PiProviderConfig & {
@@ -63,7 +62,6 @@ interface UsePiSessionLifecycleOptions {
   boundAgentId?: string;
   isSettingsLoaded: boolean;
   shouldFreezeAgentSelection: boolean;
-  userToken: string | null | undefined;
   appItems: ActivityAppItem[];
   allConnectionItems: ConnectionListItem[];
   connections: ConnectedIntegration[];
@@ -130,7 +128,6 @@ export function usePiSessionLifecycle({
   boundAgentId,
   isSettingsLoaded,
   shouldFreezeAgentSelection,
-  userToken,
   appItems,
   allConnectionItems,
   connections,
@@ -455,9 +452,8 @@ export function usePiSessionLifecycle({
       maxTokens: providerConfig.maxTokens,
       maxContextChars: providerConfig.maxContextChars ?? null,
       systemPrompt: providerConfig.systemPrompt,
-      token: userToken ?? null,
     };
-  }, [piRunningConfigRef, userToken]);
+  }, [piRunningConfigRef]);
 
   const syncThinkingLevelAfterStart = useCallback(async (sessionId: string) => {
     try {
@@ -495,7 +491,6 @@ export function usePiSessionLifecycle({
       const result = await commands.piStart(
         piSessionIdRef.current,
         dir,
-        userToken ?? null,
         providerConfig,
       );
       if (result.status !== "ok" || !result.data.running) {
@@ -533,7 +528,6 @@ export function usePiSessionLifecycle({
     setPiInfo,
     setRunningConfigFromProviderConfig,
     syncThinkingLevelAfterStart,
-    userToken,
   ]);
 
   useEffect(() => {
@@ -608,8 +602,7 @@ export function usePiSessionLifecycle({
       running.apiKey !== providerConfig.apiKey ||
       running.maxTokens !== providerConfig.maxTokens ||
       running.maxContextChars !== (providerConfig.maxContextChars ?? null) ||
-      running.systemPrompt !== providerConfig.systemPrompt ||
-      running.token !== (userToken ?? null);
+      running.systemPrompt !== providerConfig.systemPrompt;
 
     if (!providerChanged && !modelChanged && !spawnTimeFieldsChanged) {
       return;
@@ -654,7 +647,7 @@ export function usePiSessionLifecycle({
     void switchPromise.catch((error) => {
       console.error("[Pi] Agent switch failed:", error);
     });
-  }, [buildProviderConfig, isStreamingRef, piAgentSwitchPromiseRef, piRunningConfigRef, piSessionIdRef, restartCurrentPiSession, setRunningConfigFromProviderConfig, userToken, uiLanguage]);
+  }, [buildProviderConfig, isStreamingRef, piAgentSwitchPromiseRef, piRunningConfigRef, piSessionIdRef, restartCurrentPiSession, setRunningConfigFromProviderConfig, uiLanguage]);
 
   useEffect(() => {
     if (!isStreaming && pendingAgentRef.current) {

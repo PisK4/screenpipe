@@ -61,7 +61,7 @@ describe("workflow assistant agent transport", () => {
     });
     const progress = vi.fn();
     await expect(desktopAssistant.ask({ question: "Find yesterday’s review", context: null, history: [], signal: new AbortController().signal, onProgress: progress })).resolves.toBe("Found a moment.");
-    expect(mocks.start).toHaveBeenCalledWith(expect.stringContaining("workflow-assistant"), "/isolated/profile/pi-workflows-assistant", null, expect.objectContaining({ ...ownApiResolved, allowedTools: ASSISTANT_TOOLS }));
+    expect(mocks.start).toHaveBeenCalledWith(expect.stringContaining("workflow-assistant"), "/isolated/profile/pi-workflows-assistant", expect.objectContaining({ ...ownApiResolved, allowedTools: ASSISTANT_TOOLS }));
     expect(ASSISTANT_TOOLS).toContain("read");
     expect(ASSISTANT_TOOLS).toContain("bash");
     expect(ASSISTANT_TOOLS).not.toContain("search-content");
@@ -103,7 +103,7 @@ describe("workflow assistant agent transport", () => {
     for (let run = 0; run < 2; run += 1) {
       const onField = vi.fn();
       await fillWorkContext({ documents: [{ name: "Notes", text: "I own support operations." }], website: "", profile: fixturePersonalWorkProfile, signal: new AbortController().signal, onField, onActivity: vi.fn() });
-      expect(mocks.start).toHaveBeenLastCalledWith(expect.stringContaining("workflow-context"), "/isolated/profile/pi-workflows-context", null, expect.objectContaining({ ...ownApiResolved, allowedTools: CONTEXT_TOOLS }));
+      expect(mocks.start).toHaveBeenLastCalledWith(expect.stringContaining("workflow-context"), "/isolated/profile/pi-workflows-context", expect.objectContaining({ ...ownApiResolved, allowedTools: CONTEXT_TOOLS }));
       expect(onField).toHaveBeenCalledWith({ field: "summary", value: "I own support operations." });
     }
     expect(mocks.handlers.size).toBe(0);
@@ -125,7 +125,7 @@ describe("workflow assistant agent transport", () => {
     });
     const context = { key: "feedback:wf-a", title: "Research", purpose: "feedback" as const };
     await desktopAssistant.ask({ question: "The final step is wrong", context, history: [], signal: new AbortController().signal, onProgress: vi.fn() });
-    expect(mocks.start).toHaveBeenCalledWith(expect.stringContaining("workflow-assistant"), "/isolated/profile/pi-workflows-assistant", null, expect.objectContaining({ ...ownApiResolved, allowedTools: ASSISTANT_TOOLS }));
+    expect(mocks.start).toHaveBeenCalledWith(expect.stringContaining("workflow-assistant"), "/isolated/profile/pi-workflows-assistant", expect.objectContaining({ ...ownApiResolved, allowedTools: ASSISTANT_TOOLS }));
     const prompt = buildAssistantPrompt("The final step is wrong", context, []);
     expect(prompt).toContain("Do not claim to update installed skills or start a new task");
     expect(prompt).toContain("Ask exactly 3 short, numbered, workflow-specific questions");
@@ -198,7 +198,7 @@ it("starts the configured custom workflow provider", async () => {
     return { status: "ok" };
   });
   await expect(desktopAssistant.ask({ question: "Find a task", context: null, history: [], signal: new AbortController().signal, onProgress: vi.fn() })).resolves.toBe("Custom answer");
-  expect(mocks.start).toHaveBeenLastCalledWith(expect.any(String), expect.any(String), null, expect.objectContaining({ provider: "custom", model: "private-model", url: "http://localhost:1234/v1", apiKey: "fixture-key" }));
+  expect(mocks.start).toHaveBeenLastCalledWith(expect.any(String), expect.any(String), expect.objectContaining({ provider: "custom", model: "private-model", url: "http://localhost:1234/v1", apiKey: "fixture-key" }));
 });
 
 it("never starts an agent when the persisted confidential model is retired", async () => {

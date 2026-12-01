@@ -244,18 +244,14 @@ describe("default onboarding setup", () => {
     expect(writes()).toEqual([]);
   });
 
-  it("waits for the local connection status before starting and keeps recap off", async () => {
-    let release!: (value: unknown) => void;
-    mocks.calendarStatus.mockImplementation(() => new Promise(resolve => { release = resolve; }));
-    const next = vi.fn(); render(<FinalSetupStep userToken="synthetic-token" handleNextSlide={next} />);
-    expect(screen.getByRole("button", { name: "Start Screenpipe" })).toBeDisabled();
-    await act(async () => release({ status: "ok", data: { connected: false } }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Start Screenpipe" })).toBeEnabled());
+  it("starts without a product account and keeps recap off", async () => {
+    const next = vi.fn(); render(<FinalSetupStep handleNextSlide={next} />);
+    expect(screen.getByRole("button", { name: "Start Screenpipe" })).toBeEnabled();
     start(); await waitFor(() => expect(next).toHaveBeenCalled()); expect(tasks.has("daily-email-summary")).toBe(false);
   });
   it("unblocks setup when the local connection status read fails", async () => {
     mocks.calendarStatus.mockRejectedValue(new Error("unavailable"));
-    const next = vi.fn(); render(<FinalSetupStep userToken="synthetic-token" handleNextSlide={next} />);
+    const next = vi.fn(); render(<FinalSetupStep handleNextSlide={next} />);
     await waitFor(() => expect(screen.getByRole("button", { name: "Start Screenpipe" })).toBeEnabled());
     start(); await waitFor(() => expect(next).toHaveBeenCalled());
   });

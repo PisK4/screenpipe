@@ -26,11 +26,11 @@ export function registerPiReauthListener({
   setPiInfo,
   syncThinkingLevelAfterStart,
 }: PiReauthListenerOptions): Promise<UnlistenFn> {
-  return listen<{ apiKey: string }>("pi-reauth", async (event) => {
+  return listen("pi-reauth", async () => {
     if (!isMounted()) return;
     try {
       const dir = await piProjectDirForSession(piSessionIdRef.current);
-      const result = await commands.piStart(piSessionIdRef.current, dir, event.payload.apiKey, buildProviderConfig());
+      const result = await commands.piStart(piSessionIdRef.current, dir, buildProviderConfig());
       if (result.status === "ok") {
         setPiInfo(result.data);
         piSessionSyncedRef.current = false;

@@ -36,7 +36,6 @@ export type RunDailySummaryOptions = {
   agent: AIAgent;
   /** 当前设置里的连接集合；agent 只通过 connectionId 引用它们。 */
   connections: AIConnection[];
-  userToken: string | null;
   signal?: AbortSignal;
   prompt?: string;
   systemPrompt?: string;
@@ -219,7 +218,6 @@ async function runDailySummaryAttempt(
       ? commands.piStartAndPrompt(
           sessionId,
           projectDir,
-          options.userToken,
           providerConfig,
           prompt,
         )
@@ -227,7 +225,6 @@ async function runDailySummaryAttempt(
           const started = await commands.piStart(
             sessionId,
             projectDir,
-            options.userToken,
             providerConfig,
           );
           if (started.status !== "ok" || !started.data.running) {

@@ -84,7 +84,6 @@ describe("ACP onboarding UX", () => {
     await invokeOrThrow("pi_start", {
       sessionId: null,
       projectDir: "",
-      userToken: null,
       providerConfig: mockAcpAgent("normal"),
     });
 

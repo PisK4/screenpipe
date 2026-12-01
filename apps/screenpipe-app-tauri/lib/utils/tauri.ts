@@ -658,21 +658,6 @@ async getChatsDir() : Promise<Result<string, string>> {
     else return { status: "error", error: e  as any };
 }
 },
-/**
- * Read the user's screenpipe cloud session JWT.
- *
- * #3943: the authoritative copy lives in the encrypted secret store and is
- * mirrored into an in-process cache at startup and on every
- * `set_cloud_token`; that cache is served first. The legacy plaintext
- * `~/.screenpipe/auth.json` (the CLI credential file) remains as a fallback
- * for installs that have not migrated yet; sign-out removes it. Returns
- * None when signed out. Used by the settings hydration and the
- * enterprise-policy hook to send the Bearer header even when the in-app
- * user object is still null.
- */
-async getCloudToken() : Promise<string | null> {
-    return await TAURI_INVOKE("get_cloud_token");
-},
 async getDiskUsage(forceRefresh: boolean | null, dataDir: string | null) : Promise<Result<JsonValue, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("get_disk_usage", { forceRefresh, dataDir }) };
@@ -1212,26 +1197,11 @@ async oauthStatus(integrationId: string, instance: string | null) : Promise<Resu
 }
 },
 /**
- * Open Google Calendar OAuth inside an in-app WebView.
- * Same pattern as `open_login_window` — intercepts the screenpipe:// deep-link
- * redirect so we don't rely on Safari custom-scheme support.
+ * 在 App 内打开用户 Google Calendar OAuth，拦截深链回调而不依赖系统浏览器。
  */
 async openGoogleCalendarAuthWindow(authUrl: string) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("open_google_calendar_auth_window", { authUrl }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * 官方 Screenpipe 账户登录已退役。保留该命令以维持既有绑定与调用方的
- * 签名兼容，但一律 fail closed：不打开系统浏览器或原生 auth session，
- * 也不向 WebView 回传 token。
- */
-async openLoginWindow(freshSession: boolean | null, authMode: LoginMode | null) : Promise<Result<string, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("open_login_window", { freshSession, authMode }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -1762,9 +1732,9 @@ async piSetThinkingLevel(sessionId: string | null, level: string) : Promise<Resu
 /**
  * Start the Pi sidecar in RPC mode (Tauri command wrapper)
  */
-async piStart(sessionId: string | null, projectDir: string, userToken: string | null, providerConfig: PiProviderConfig | null) : Promise<Result<PiInfo, string>> {
+async piStart(sessionId: string | null, projectDir: string, providerConfig: PiProviderConfig | null) : Promise<Result<PiInfo, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("pi_start", { sessionId, projectDir, userToken, providerConfig }) };
+    return { status: "ok", data: await TAURI_INVOKE("pi_start", { sessionId, projectDir, providerConfig }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -1775,9 +1745,9 @@ async piStart(sessionId: string | null, projectDir: string, userToken: string | 
  * Foreground surfaces that only care about agent events should not have to
  * round-trip through WebView between process readiness and prompt acceptance.
  */
-async piStartAndPrompt(sessionId: string, projectDir: string, userToken: string | null, providerConfig: PiProviderConfig | null, message: string) : Promise<Result<string, string>> {
+async piStartAndPrompt(sessionId: string, projectDir: string, providerConfig: PiProviderConfig | null, message: string) : Promise<Result<string, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("pi_start_and_prompt", { sessionId, projectDir, userToken, providerConfig, message }) };
+    return { status: "ok", data: await TAURI_INVOKE("pi_start_and_prompt", { sessionId, projectDir, providerConfig, message }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -1845,9 +1815,9 @@ async piStopIfIdle(sessionId: string | null) : Promise<Result<PiInfo, string>> {
  * Prefer `pi_set_model` when only provider+model changed — it preserves the
  * conversation state instead of killing the subprocess.
  */
-async piUpdateConfig(userToken: string | null, providerConfig: PiProviderConfig | null) : Promise<Result<null, string>> {
+async piUpdateConfig(providerConfig: PiProviderConfig | null) : Promise<Result<null, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("pi_update_config", { userToken, providerConfig }) };
+    return { status: "ok", data: await TAURI_INVOKE("pi_update_config", { providerConfig }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -2316,33 +2286,6 @@ async setChatAlwaysOnTop(onTop: boolean) : Promise<Result<null, string>> {
 async setCloudMediaAnalysisSkill(enabled: boolean) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("set_cloud_media_analysis_skill", { enabled }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * Push a fresh cloud-auth token into the running sidecar.
- *
- * The frontend invokes this on every sign-in (after `loadUser` writes
- * `settings.user`) and on sign-out (passing `None`). Without it, the
- * `Server.cloud_token` and `PiExecutor.user_token` captured at engine
- * boot would be permanent for the lifetime of the sidecar process —
- * users who signed in AFTER the engine started would stay on the
- * gateway's anonymous tier (allowed_models = haiku/gemini only) on
- * every pipe run, surfacing as `403 "model_not_allowed"` for any
- * Sonnet/Opus agent even with an active Pro subscription. Logout +
- * log-in from the webview alone does NOT restart the sidecar, which
- * is why the previous user-facing workaround was "fully quit the
- * app from the tray."
- *
- * Both the local `/v1/chat/completions` proxy and the pi-agent's
- * `models.json` apiKey share the same `Arc<ArcSwap<Option<String>>>`,
- * so one write here updates both readers on the next pipe run.
- */
-async setCloudToken(token: string | null) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("set_cloud_token", { token }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -3062,7 +3005,6 @@ export type JobEvent = { kind: "started"; jobId: string; label: string; message:
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key in string]: JsonValue }
 export type KeychainStatus = { state: string }
 export type LogFile = { name: string; path: string; modified_at: number }
-export type LoginMode = "sign-in" | "sign-up"
 /**
  * Stable low-disk safety values shared with the settings UI.
  *
@@ -3780,8 +3722,7 @@ piiRedactionColumns?: string[];
  */
 piiRedactionPseudonyms?: boolean;
 /**
- * Screenpipe cloud user ID. Empty string means not logged in.
- * Kept as String (not Option) to match existing store.bin schema.
+ * 旧版产品账户字段：仅为 store.bin 惰性兼容保留，不再生成或消费。
  */
 userId: string;
 /**

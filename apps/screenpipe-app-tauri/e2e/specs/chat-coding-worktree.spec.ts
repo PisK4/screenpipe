@@ -89,7 +89,6 @@ async function prepareCurrentConversation(
             startingPath?: string,
             router?: {
               providerConfig: Record<string, unknown>;
-              userToken: string | null;
             },
           ) => Promise<PrepareResult>;
         }
@@ -105,7 +104,6 @@ async function prepareCurrentConversation(
       }
       void prepare(request.prompt, request.startingPath, {
         providerConfig: request.providerConfig,
-        userToken: null,
       })
         .then((preparation) => done(preparation))
         .catch((error: unknown) =>
@@ -350,7 +348,6 @@ describe.skip("Chat coding worktrees", function () {
     const pi = await invokeOrThrow<PiInfo>("pi_start", {
       sessionId: first.conversationId,
       projectDir: join(E2E_DATA_DIR, "pi-chat"),
-      userToken: null,
       providerConfig: {
         provider: "custom",
         url: "http://127.0.0.1:9/v1",

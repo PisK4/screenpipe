@@ -187,7 +187,6 @@ describe("agent switch serialization", () => {
       aiAgents: [acpAgent],
       isSettingsLoaded: false,
       shouldFreezeAgentSelection: false,
-      userToken: null,
       appItems: [],
       allConnectionItems: [],
       connections: [],
@@ -389,7 +388,6 @@ const storage = new Map<string, string>();
 function renderLifecycleSelection(
   initialAgent: any,
   initialAgents: any[],
-  userToken: string | null = null,
   boundAgentId?: string,
 ) {
   return renderHook(
@@ -403,7 +401,6 @@ function renderLifecycleSelection(
         boundAgentId,
         isSettingsLoaded: true,
         shouldFreezeAgentSelection: false,
-        userToken,
         appItems: [],
         allConnectionItems: [],
         connections: [],
@@ -458,7 +455,6 @@ describe("fail-closed agent selection", () => {
     const { result } = renderLifecycleSelection(
       configuredAgent,
       [configuredAgent],
-      null,
       "deleted-agent",
     );
 
@@ -495,8 +491,8 @@ describe("fail-closed agent selection", () => {
     expect(result.current.canChat).toBe(true);
   });
 
-  it("does not allow a legacy hosted agent to chat even with a product token", async () => {
-    const { result } = renderLifecycleSelection(hostedAgent, [hostedAgent], "product-token");
+  it("does not allow a legacy hosted agent to chat", async () => {
+    const { result } = renderLifecycleSelection(hostedAgent, [hostedAgent]);
 
     await waitFor(() => expect(result.current.needsConnectionRepair).toBe(true));
     expect(result.current.canChat).toBe(false);

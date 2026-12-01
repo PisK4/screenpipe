@@ -851,7 +851,6 @@ pub async fn generate_workflow_skill(
         workflow_skill_prompt(&workflow, profile.as_ref()),
         Some(Duration::from_secs(5 * 60)),
         config,
-        None,
     )
     .await
     .map_err(|error| format!("Skill drafting failed: {error}"))?;
@@ -1027,7 +1026,6 @@ async fn request_workflow_analysis(
         workflow_analysis_prompt(days, total_minutes, activity, time_rows, profile),
         Some(Duration::from_secs(15 * 60)),
         config,
-        None,
     )
     .await
     .map_err(|error| format!("Work map processing failed: {error}"))?;
@@ -1609,7 +1607,7 @@ mod tests {
             default_agent: true,
             ..Default::default()
         }];
-        let (base, _) = crate::activity_history::provider_config(&settings, None, "").unwrap();
+        let base = crate::activity_history::provider_config(&settings, None, "").unwrap();
         let config = scope_workflow_agent(base.clone(), false);
         assert_eq!(config.provider, "custom");
         assert_eq!(config.model, "configured-model");

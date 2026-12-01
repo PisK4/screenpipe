@@ -310,7 +310,6 @@ export class PiConversationHarness {
     await invokePi("pi_start", {
       sessionId: this.sessionId,
       projectDir,
-      userToken: null,
       providerConfig: {
         provider: "custom",
         url: this.baseUrl,
@@ -340,7 +339,6 @@ export class PiConversationHarness {
   /** 冷启动拒绝不得创建项目或改写配置；已有会话的拒绝必须保留原进程和文件。 */
   async expectPiStartRejection(
     providerConfig: Record<string, unknown>,
-    userToken: string | null,
     label: string,
     existingProjectDir?: string,
   ): Promise<string> {
@@ -363,7 +361,6 @@ export class PiConversationHarness {
       await invokePi("pi_start", {
         sessionId: this.sessionId,
         projectDir,
-        userToken,
         providerConfig,
       });
     } catch (error) {
@@ -386,31 +383,6 @@ export class PiConversationHarness {
       throw new Error(`rejected ${label} changed Pi configuration or project files`);
     }
     return rejection;
-  }
-
-  /**
-   * Start Pi with a legacy Screenpipe Cloud agent and return the rejection.
-   *
-   * The desktop Pi path no longer registers the hosted provider, so this is
-   * the exact providerConfig the chat used to send. The command must fail
-   * closed with the configuration guidance and leave no process behind.
-   */
-  async expectHostedGatewayRejection(userToken: string): Promise<string> {
-    if (!userToken)
-      throw new Error("local hosted-AI gateway token is required");
-    return this.expectPiStartRejection(
-      {
-        provider: "screenpipe-cloud",
-        url: "",
-        model: "gpt-5.4-mini",
-        apiKey: null,
-        maxTokens: 64,
-        systemPrompt:
-          "Reply briefly for the local hosted-AI gateway E2E test.",
-      },
-      userToken,
-      "pi-history-hosted-gateway",
-    );
   }
 
   async stopPi(): Promise<void> {

@@ -800,8 +800,7 @@ pub struct RecordingSettings {
     pub pii_redaction_pseudonyms: bool,
 
     // ── Cloud / Auth ───────────────────────────────────────────────────
-    /// Screenpipe cloud user ID. Empty string means not logged in.
-    /// Kept as String (not Option) to match existing store.bin schema.
+    /// 旧版产品账户字段：仅为 store.bin 惰性兼容保留，不再生成或消费。
     #[serde(
         rename = "userId",
         deserialize_with = "deserialize_null_user_id_as_default"
@@ -902,16 +901,6 @@ impl RecordingSettings {
     /// history remains available through the timeline's database fallback.
     pub fn timeline_cache_disabled(&self) -> bool {
         self.disable_timeline || self.disable_screenshots || self.disable_vision
-    }
-
-    /// Returns the user ID if actually set (non-empty).
-    pub fn effective_user_id(&self) -> Option<&str> {
-        let id = self.user_id.as_str();
-        if id.is_empty() {
-            None
-        } else {
-            Some(id)
-        }
     }
 
     /// Returns the display name/email used to label the local microphone speaker.

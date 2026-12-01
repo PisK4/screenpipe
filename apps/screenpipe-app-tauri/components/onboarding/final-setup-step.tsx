@@ -72,8 +72,7 @@ async function setupPipe(task: typeof DEFAULTS[number], agent: string | undefine
   if (verified?.data?.config?.enabled !== true) throw new SetupRequestError("verify", "verification_failed");
 }
 
-export default function FinalSetupStep({ userToken, handleNextSlide }: {
-  userToken?: string | null;
+export default function FinalSetupStep({ handleNextSlide }: {
   handleNextSlide: () => void | Promise<void>;
 }) {
 
@@ -84,7 +83,7 @@ export default function FinalSetupStep({ userToken, handleNextSlide }: {
   const agents = (settings.aiAgents ?? []).filter(isPipeAgentSelectable);
   const agent = agents.find(p => p.defaultAgent) ?? agents[0];
   const [selected, setSelected] = useState<Record<string, boolean>>(() => Object.fromEntries(localizeDefinitions(DEFAULTS, uiMessages).map(task => [task.slug, true])));
-  const [gmailConnected, setGmailConnected] = useState<boolean | null>(userToken ? null : false);
+  const [gmailConnected, setGmailConnected] = useState<boolean | null>(false);
   const [connectionBusy, setConnectionBusy] = useState(false);
   const checkingGmail = selected["daily-email-summary"] && gmailConnected === null;
   const needsModel = localizeDefinitions(DEFAULTS, uiMessages).some(task => selected[task.slug] && (task.slug !== "daily-email-summary" || gmailConnected));
@@ -169,7 +168,7 @@ export default function FinalSetupStep({ userToken, handleNextSlide }: {
         </div>)}
       </div>
       {selected["daily-email-summary"] && !gmailConnected && <p className="mt-2 text-xs text-muted-foreground">{ui("Daily recap is skipped here. Authorize Gmail in Composio, then add or enable it in Scheduled tasks. Existing tasks are unchanged.")}</p>}
-      <SetupConnections userToken={userToken} disabled={busy} onGmailChange={setGmailConnected} onBusyChange={setConnectionBusy} />
+      <SetupConnections disabled={busy} onGmailChange={setGmailConnected} onBusyChange={setConnectionBusy} />
       <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
         {agent ? (agent.provider === "native-ollama" ? ui("Uses your local model ({value1}).", { value1: agent.model }) : ui("Work context goes to {value1} ({value2}).", { value1: agent.provider, value2: agent.model })) : ui("No compatible AI model available.")}
         {" "}Use your own AI provider anytime in Scheduled Tasks.

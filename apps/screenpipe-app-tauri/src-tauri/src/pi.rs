@@ -1463,9 +1463,6 @@ pub struct PiManager {
     /// 通过准入后实际使用的 Provider 配置快照。运行期再对照当前设置复用同
     /// 一准入；不改写持久化用途，停止时清除。
     provider_snapshot: Option<PiProviderConfig>,
-    /// 启动 token 的摘要，供 `pi_set_model` 成功后在不保留原 token 的前提下
-    /// 重算复用指纹。
-    token_digest: Option<u64>,
     /// 当前 runtime 的实例身份，启动时分配、停止时清零。热切命令返回后
     /// 只有身份仍一致才能更新记录，避免旧请求污染已停止或重建的 session。
     runtime_id: u64,
@@ -1535,7 +1532,6 @@ impl PiManager {
             launch_fingerprint: None,
             start_scope: None,
             provider_snapshot: None,
-            token_digest: None,
             runtime_id: 0,
             set_model_guard: Arc::new(tokio::sync::Mutex::new(())),
             last_activity: std::time::Instant::now(),
@@ -1661,7 +1657,6 @@ impl PiManager {
         self.launch_fingerprint = None;
         self.start_scope = None;
         self.provider_snapshot = None;
-        self.token_digest = None;
         self.runtime_id = 0;
         self.starting = false;
         self.release_when_idle = false;
@@ -1690,46 +1685,6 @@ impl PiManager {
 /// and https://github.com/screenpipe/screenpipe/issues/3812.
 fn get_pi_config_dir() -> Result<PathBuf, String> {
     screenpipe_core::agents::pi::pi_config_dir().map_err(|e| e.to_string())
-}
-
-fn remove_screenpipe_auth_from_path(auth_path: &Path) -> Result<(), String> {
-    if !auth_path.exists() {
-        return Ok(());
-    }
-
-    let content =
-        std::fs::read_to_string(auth_path).map_err(|e| format!("Failed to read pi auth: {}", e))?;
-    let mut auth: serde_json::Value = serde_json::from_str(&content).unwrap_or_else(|_| json!({}));
-
-    let removed = auth
-        .as_object_mut()
-        .map(|obj| obj.remove("screenpipe").is_some())
-        .unwrap_or(false);
-    // Signed-out users keep their BYOK credentials — those need the tagged
-    // shape too, or pi 0.83 rejects them the same way.
-    let upgraded = screenpipe_core::agents::pi::upgrade_legacy_pi_credentials(&mut auth);
-
-    if !removed && !upgraded {
-        return Ok(());
-    }
-
-    let auth_str = serde_json::to_string_pretty(&auth)
-        .map_err(|e| format!("Failed to serialize pi auth: {}", e))?;
-    std::fs::write(auth_path, auth_str).map_err(|e| format!("Failed to write pi auth: {}", e))?;
-
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let perms = std::fs::Permissions::from_mode(0o600);
-        let _ = std::fs::set_permissions(auth_path, perms);
-    }
-
-    Ok(())
-}
-
-pub(crate) fn clear_screenpipe_auth_token_files() -> Result<(), String> {
-    let auth_path = get_pi_config_dir()?.join("auth.json");
-    remove_screenpipe_auth_from_path(&auth_path)
 }
 
 /// chmod 600 (unix): pi's `auth.json` / `models.json` embed the user's raw
@@ -2726,15 +2681,6 @@ fn normalized_pi_system_prompt(prompt: Option<String>) -> Option<String> {
     })
 }
 
-/// 启动 token 的稳定摘要；只用于指纹，不保留原始凭据。
-fn pi_token_digest(user_token: Option<&str>) -> Option<u64> {
-    user_token.map(|token| {
-        let mut hasher = DefaultHasher::new();
-        token.hash(&mut hasher);
-        hasher.finish()
-    })
-}
-
 fn pi_scope_tag(scope: PiStartScope) -> u8 {
     match scope {
         PiStartScope::UserAgent => 0,
@@ -2752,13 +2698,11 @@ fn next_pi_runtime_id() -> u64 {
 
 fn pi_launch_fingerprint(
     project_dir: &str,
-    token_digest: Option<u64>,
     provider_config: Option<&PiProviderConfig>,
     scope: PiStartScope,
 ) -> u64 {
     let mut hasher = DefaultHasher::new();
     project_dir.hash(&mut hasher);
-    token_digest.hash(&mut hasher);
     // 用途与桌面派发策略共同决定复用身份：后台留下的 runtime 不能被交互启动
     // 当作同一配置复用。
     pi_scope_tag(scope).hash(&mut hasher);
@@ -2867,12 +2811,11 @@ fn anthropic_model_requires_adaptive_thinking(model: &str) -> bool {
 /// We merge instead of rebuilding from scratch to avoid a race condition where
 /// concurrent pipes overwrite each other's providers.
 async fn build_models_json(
-    _user_token: Option<&str>,
     provider_config: Option<&PiProviderConfig>,
 ) -> serde_json::Value {
     let mut providers_map = serde_json::Map::new();
 
-    // 官方通道已退役，旧 token 不参与 Provider 配置。
+    // 官方通道已退役；只写用户显式配置的 Provider。
 
     // Add the user's selected provider (if not screenpipe-cloud)
     if let Some(config) = provider_config {
@@ -3032,15 +2975,13 @@ async fn build_models_json(
 
 /// Write pi's provider config (models.json + auth.json).
 async fn ensure_pi_config(
-    user_token: Option<&str>,
     provider_config: Option<&PiProviderConfig>,
-    preserve_screenpipe_auth: bool,
 ) -> Result<(), String> {
     let config_dir = get_pi_config_dir()?;
     std::fs::create_dir_all(&config_dir)
         .map_err(|e| format!("Failed to create pi config dir: {}", e))?;
 
-    let new_providers = build_models_json(user_token, provider_config).await;
+    let new_providers = build_models_json(provider_config).await;
 
     // Merge into existing models.json to avoid race conditions with concurrent pipes
     let models_path = config_dir.join("models.json");
@@ -3084,78 +3025,41 @@ async fn ensure_pi_config(
 
     // -- auth.json: 合并而非覆盖，保留其他 Provider --
     let auth_path = config_dir.join("auth.json");
-    merge_pi_auth_file(&auth_path, user_token, preserve_screenpipe_auth)?;
+    merge_pi_auth_file(&auth_path)?;
 
     info!("Pi config merged at {:?}", models_path);
     Ok(())
 }
 
-/// 合并 auth.json。`preserve_screenpipe_auth` 为 true 时（桌面 raw Pi）不新增、
-/// 不删除、不改写 `screenpipe` 条目，只把其他 Provider 的旧凭据升级为 pi
-/// 0.83 能识别的带标签形状；显式退出登录仍走
-/// `clear_screenpipe_auth_token_files`。
-fn merge_pi_auth_file(
-    auth_path: &Path,
-    user_token: Option<&str>,
-    preserve_screenpipe_auth: bool,
-) -> Result<(), String> {
-    if preserve_screenpipe_auth {
-        if !auth_path.exists() {
-            return Ok(());
-        }
-        let content = std::fs::read_to_string(auth_path)
-            .map_err(|e| format!("Failed to read pi auth: {}", e))?;
-        let original: serde_json::Value =
-            serde_json::from_str(&content).unwrap_or_else(|_| json!({}));
-        let mut auth = original.clone();
-        screenpipe_core::agents::pi::upgrade_legacy_pi_credentials(&mut auth);
-        if let Some(obj) = auth.as_object_mut() {
-            match original.get("screenpipe") {
-                Some(value) => {
-                    obj.insert("screenpipe".to_string(), value.clone());
-                }
-                None => {
-                    obj.remove("screenpipe");
-                }
-            }
-        }
-        if auth != original {
-            let auth_str = serde_json::to_string_pretty(&auth)
-                .map_err(|e| format!("Failed to serialize auth: {}", e))?;
-            std::fs::write(auth_path, auth_str)
-                .map_err(|e| format!("Failed to write pi auth: {}", e))?;
-            harden_secret_file(auth_path);
-        }
+/// 合并 auth.json：只把其他 Provider 的旧凭据升级为 pi 0.83 能识别的带标签
+/// 形状；`screenpipe` 旧条目原样保留，不新增、不删除、不改写。产品凭据已退役，
+/// 旧条目按惰性无效处理。
+fn merge_pi_auth_file(auth_path: &Path) -> Result<(), String> {
+    if !auth_path.exists() {
         return Ok(());
     }
-
-    if let Some(token) = user_token.filter(|token| !token.is_empty()) {
-        let mut auth: serde_json::Value = if auth_path.exists() {
-            let content = std::fs::read_to_string(auth_path).unwrap_or_default();
-            serde_json::from_str(&content).unwrap_or_else(|_| json!({}))
-        } else {
-            json!({})
-        };
-
-        // pi >=0.83 rejects any stored credential it cannot tag, with no
-        // fallback to models.json — a bare token string makes the whole
-        // provider resolve to "Provider is not configured: screenpipe".
-        screenpipe_core::agents::pi::upgrade_legacy_pi_credentials(&mut auth);
-
-        if let Some(obj) = auth.as_object_mut() {
-            obj.insert(
-                "screenpipe".to_string(),
-                screenpipe_core::agents::pi::api_key_credential(token),
-            );
+    let content =
+        std::fs::read_to_string(auth_path).map_err(|e| format!("Failed to read pi auth: {}", e))?;
+    let original: serde_json::Value =
+        serde_json::from_str(&content).unwrap_or_else(|_| json!({}));
+    let mut auth = original.clone();
+    screenpipe_core::agents::pi::upgrade_legacy_pi_credentials(&mut auth);
+    if let Some(obj) = auth.as_object_mut() {
+        match original.get("screenpipe") {
+            Some(value) => {
+                obj.insert("screenpipe".to_string(), value.clone());
+            }
+            None => {
+                obj.remove("screenpipe");
+            }
         }
-
+    }
+    if auth != original {
         let auth_str = serde_json::to_string_pretty(&auth)
             .map_err(|e| format!("Failed to serialize auth: {}", e))?;
         std::fs::write(auth_path, auth_str)
             .map_err(|e| format!("Failed to write pi auth: {}", e))?;
         harden_secret_file(auth_path);
-    } else {
-        remove_screenpipe_auth_from_path(auth_path)?;
     }
     Ok(())
 }
@@ -3282,7 +3186,6 @@ pub async fn pi_start(
     state: State<'_, PiState>,
     session_id: Option<String>,
     project_dir: String,
-    user_token: Option<String>,
     provider_config: Option<PiProviderConfig>,
 ) -> Result<PiInfo, String> {
     let sid = session_id.unwrap_or_else(|| "chat".to_string());
@@ -3292,7 +3195,6 @@ pub async fn pi_start(
         &state,
         &sid,
         project_dir,
-        user_token,
         provider_config,
         coding_workspace,
         PiStartScope::UserAgent,
@@ -3310,7 +3212,6 @@ pub async fn pi_start_and_prompt(
     state: State<'_, PiState>,
     session_id: String,
     project_dir: String,
-    user_token: Option<String>,
     provider_config: Option<PiProviderConfig>,
     message: String,
 ) -> Result<String, String> {
@@ -3324,7 +3225,6 @@ pub async fn pi_start_and_prompt(
         state.inner(),
         &session_id,
         project_dir,
-        user_token,
         provider_config,
         coding_workspace,
         PiStartScope::UserAgent,
@@ -3707,10 +3607,9 @@ fn pi_spawn_time_fields_equal(a: &PiProviderConfig, b: &PiProviderConfig) -> boo
 
 async fn stop_chat_session_for_clear(
     state: &PiState,
-    user_token: Option<&str>,
     provider_config: Option<&PiProviderConfig>,
 ) -> bool {
-    if user_token.is_some() || provider_config.is_some() {
+    if provider_config.is_some() {
         return false;
     }
     let mut pool = state.0.lock().await;
@@ -3881,7 +3780,6 @@ pub(crate) async fn pi_start_inner(
     state: &PiState,
     session_id: &str,
     project_dir: String,
-    user_token: Option<String>,
     provider_config: Option<PiProviderConfig>,
     coding_workspace: Option<crate::coding_workspace::CodingWorkspaceLaunch>,
     scope: PiStartScope,
@@ -3914,10 +3812,8 @@ pub(crate) async fn pi_start_inner(
         .map(|workspace| workspace.path().to_path_buf())
         .unwrap_or_else(|| PathBuf::from(&project_dir));
     let launch_dir_key = screenpipe_core::agents::worktree::portable_path(&launch_dir);
-    let token_digest = pi_token_digest(user_token.as_deref());
     let launch_fingerprint = pi_launch_fingerprint(
         &launch_dir_key,
-        token_digest,
         provider_config.as_ref(),
         scope,
     );
@@ -4017,9 +3913,9 @@ pub(crate) async fn pi_start_inner(
     if !use_acp {
         ensure_shared_pi_extensions(&project_dir)?;
 
-        // Ensure Pi is configured with the user's provider. 桌面 raw Pi 不写删
-        // 旧 Cloud auth，避免把托管凭据当成执行许可。
-        ensure_pi_config(user_token.as_deref(), provider_config.as_ref(), true).await?;
+        // Ensure Pi is configured with the user's provider. 产品凭据已退役，
+        // auth.json 只升级其他 Provider，旧 screenpipe 条目惰性无效。
+        ensure_pi_config(provider_config.as_ref()).await?;
         if !extension_safe_mode {
             if let Err(error) = ensure_required_pi_extension_package().await {
                 // The baseline subagent package improves capability, but a
@@ -4056,7 +3952,7 @@ pub(crate) async fn pi_start_inner(
         // repairs the physical install. Kept fatal (`?`) to match native pi's
         // guarantee — a fresh pi-acp user gets the baseline or fails loudly,
         // rather than silently degraded.
-        ensure_pi_config(user_token.as_deref(), provider_config.as_ref(), false).await?;
+        ensure_pi_config(provider_config.as_ref()).await?;
         if !extension_safe_mode {
             ensure_required_pi_extension_package().await?;
         }
@@ -4304,50 +4200,14 @@ pub(crate) async fn pi_start_inner(
                 .entry("DISABLE_MCP_CONFIG_FILTERING".to_string())
                 .or_insert_with(|| "true".to_string());
         }
-        // Route the agent's model calls through Screenpipe Cloud when the
-        // agent asks for it and the catalog says this agent can be pointed at
-        // a provider base URL. The agent still owns its own sign-in; this only
-        // changes which endpoint answers its model calls, so the user does not
-        // need a separate provider account to use a coding agent at all.
-        //
-        // The bearer is the signed-in user's cloud token. It reaches the
-        // adapter as the provider token for that base URL only, and nothing
-        // else here forwards it (the ACP runtime scrubs `SCREENPIPE_API_KEY`
-        // from the child env precisely so it cannot leak as a general
-        // credential).
-        let routing = acp
-            .use_screenpipe_cloud
-            .unwrap_or(false)
-            .then(|| screenpipe_core::agents::acp::agent_cloud_routing(agent_id))
-            .flatten();
-        let mut routed_to_cloud = false;
-        if let Some(routing) = routing {
-            let gateway = crate::config::screenpipe_ai_gateway_url().unwrap_or_default();
-            let (set, clear) = screenpipe_core::agents::acp::cloud_routing_env(
-                &routing,
-                &gateway,
-                user_token.as_deref().unwrap_or_default(),
-            );
-            // Empty means something required was missing (signed out, bad
-            // gateway URL). Fall through to the agent's own account rather than
-            // starting it half-configured.
-            if !set.is_empty() {
-                for name in clear {
-                    resolved_env.remove(&name);
-                }
-                for (name, value) in set {
-                    resolved_env.insert(name, value);
-                }
-                routed_to_cloud = true;
-            }
-        }
+        // 托管路由已退役：ACP 使用自己的登录或用户配置的连接凭据，
+        // 不再从产品 token 注入网关 bearer。
         // Claude on its own account: force ANTHROPIC_API_KEY empty so the Claude
         // Agent SDK ignores any ambient API key and resolves the login it wrote
         // itself. We never read or parse Claude Code's credential store — the
         // agent owns its credentials (this is the Zed approach), so nothing here
-        // can break when that store's format changes. Skipped when routed to
-        // cloud, where an empty key would fight the base-URL token.
-        if agent_id == "claude-acp" && !routed_to_cloud {
+        // can break when that store's format changes.
+        if agent_id == "claude-acp" {
             resolved_env.insert("ANTHROPIC_API_KEY".to_string(), String::new());
         }
         cmd.env("SCREENPIPE_ACP_ID", agent_id)
@@ -4775,7 +4635,6 @@ pub(crate) async fn pi_start_inner(
         m.launch_fingerprint = Some(launch_fingerprint);
         m.start_scope = Some(scope);
         m.provider_snapshot = provider_config.clone();
-        m.token_digest = token_digest;
         m.runtime_id = next_pi_runtime_id();
         m.last_activity = std::time::Instant::now();
         // Fresh flag for this session — old reader threads keep their own Arc
@@ -6077,7 +5936,6 @@ fn record_set_model_success(
     if let Some(project_dir) = m.project_dir.clone() {
         m.launch_fingerprint = Some(pi_launch_fingerprint(
             &project_dir,
-            m.token_digest,
             Some(&provider_config),
             scope,
         ));
@@ -6945,14 +6803,12 @@ pub async fn pi_get_thinking_level() -> Result<String, String> {
 pub async fn pi_update_config(
     app: AppHandle,
     state: State<'_, PiState>,
-    user_token: Option<String>,
     provider_config: Option<PiProviderConfig>,
 ) -> Result<(), String> {
-    // Logout / account switch / token invalidation call this with (null, null)
-    // to invalidate the old account's running config. Stop the session; do NOT
-    // try to start a new one with no provider (that now fails closed).
-    if stop_chat_session_for_clear(&state, user_token.as_deref(), provider_config.as_ref()).await {
-        info!("pi_update_config stage=clear_stop session=chat (no token, no provider)");
+    // 清空当前运行配置时只传 no provider；停止会话，不尝试在无 Provider
+    // 的情况下重新启动（现在会失败关闭）。
+    if stop_chat_session_for_clear(&state, provider_config.as_ref()).await {
+        info!("pi_update_config stage=clear_stop session=chat (no provider)");
         return Ok(());
     }
     resolve_pi_selection(provider_config.as_ref(), PiStartScope::UserAgent)?;
@@ -6976,7 +6832,6 @@ pub async fn pi_update_config(
         &state,
         "chat",
         project_dir,
-        user_token,
         provider_config,
         coding_workspace,
         PiStartScope::UserAgent,
@@ -7474,16 +7329,13 @@ mod tests {
             resume_session_id: None,
             unattended: false,
         };
-        let token_digest = super::pi_token_digest(Some("token"));
         let first = super::pi_launch_fingerprint(
             "/tmp/pi-chat",
-            token_digest,
             Some(&config),
             super::PiStartScope::UserAgent,
         );
         let duplicate = super::pi_launch_fingerprint(
             "/tmp/pi-chat",
-            token_digest,
             Some(&config),
             super::PiStartScope::UserAgent,
         );
@@ -7494,7 +7346,6 @@ mod tests {
             first,
             super::pi_launch_fingerprint(
                 "/tmp/pi-chat",
-                token_digest,
                 Some(&config),
                 super::PiStartScope::LegacyBackground,
             )
@@ -7506,7 +7357,6 @@ mod tests {
             first,
             super::pi_launch_fingerprint(
                 "/tmp/pi-chat",
-                token_digest,
                 Some(&changed),
                 super::PiStartScope::UserAgent,
             )
@@ -7525,13 +7375,11 @@ mod tests {
         assert_eq!(
             super::pi_launch_fingerprint(
                 "/tmp/pi-chat",
-                token_digest,
                 Some(&first_time),
                 super::PiStartScope::UserAgent,
             ),
             super::pi_launch_fingerprint(
                 "/tmp/pi-chat",
-                token_digest,
                 Some(&second_time),
                 super::PiStartScope::UserAgent,
             )
@@ -7645,13 +7493,11 @@ mod tests {
 
         let mut manager = super::PiManager::new();
         manager.project_dir = Some("/tmp/pi-chat".to_string());
-        manager.token_digest = Some(42);
         manager.start_scope = Some(super::PiStartScope::UserAgent);
         manager.provider_snapshot = Some(base.clone());
         manager.runtime_id = 7;
         let before = super::pi_launch_fingerprint(
             "/tmp/pi-chat",
-            Some(42),
             Some(&base),
             super::PiStartScope::UserAgent,
         );
@@ -7671,7 +7517,6 @@ mod tests {
             manager.launch_fingerprint,
             Some(super::pi_launch_fingerprint(
                 "/tmp/pi-chat",
-                Some(42),
                 Some(&swapped),
                 super::PiStartScope::UserAgent,
             ))
@@ -7703,13 +7548,11 @@ mod tests {
 
         let mut manager = super::PiManager::new();
         manager.project_dir = Some("/tmp/pi-chat".to_string());
-        manager.token_digest = Some(42);
         manager.start_scope = Some(super::PiStartScope::UserAgent);
         manager.provider_snapshot = Some(base.clone());
         manager.runtime_id = 8;
         let current = super::pi_launch_fingerprint(
             "/tmp/pi-chat",
-            Some(42),
             Some(&base),
             super::PiStartScope::UserAgent,
         );
@@ -8676,67 +8519,6 @@ printf '%s\n' '{"type":"agent_end"}'
     }
 
     #[test]
-    fn clear_screenpipe_auth_preserves_other_provider_tokens() {
-        let dir = tempfile::tempdir().expect("tempdir");
-        let auth_path = dir.path().join("auth.json");
-        std::fs::write(
-            &auth_path,
-            serde_json::to_string_pretty(&json!({
-                "screenpipe": "stale-jwt",
-                "openai": "sk-keep",
-                "anthropic": {"apiKey": "anthropic-keep"}
-            }))
-            .unwrap(),
-        )
-        .expect("write auth");
-
-        super::remove_screenpipe_auth_from_path(&auth_path).expect("clear screenpipe auth");
-
-        let auth: Value =
-            serde_json::from_str(&std::fs::read_to_string(&auth_path).unwrap()).unwrap();
-        assert!(auth.get("screenpipe").is_none());
-        // Preserved, and upgraded to the tagged form pi >=0.83 accepts.
-        assert_eq!(auth["openai"], json!({"type": "api_key", "key": "sk-keep"}));
-        assert_eq!(
-            auth["anthropic"],
-            json!({"type": "api_key", "key": "anthropic-keep"})
-        );
-    }
-
-    /// The app has its own auth.json writer for the chat sidecar. It shipped a
-    /// bare token string, which pi 0.83 rejects outright — chat then fails with
-    /// "Provider is not configured: screenpipe" even though core was fixed.
-    #[test]
-    fn app_writer_emits_tagged_screenpipe_credential() {
-        let mut auth = json!({"screenpipe": "bare-jwt", "anthropic": {"apiKey": "sk-ant"}});
-
-        screenpipe_core::agents::pi::upgrade_legacy_pi_credentials(&mut auth);
-        auth.as_object_mut().unwrap().insert(
-            "screenpipe".to_string(),
-            screenpipe_core::agents::pi::api_key_credential("fresh-jwt"),
-        );
-
-        assert_eq!(
-            auth["screenpipe"],
-            json!({"type": "api_key", "key": "fresh-jwt"})
-        );
-        assert_eq!(
-            auth["anthropic"],
-            json!({"type": "api_key", "key": "sk-ant"})
-        );
-    }
-
-    #[test]
-    fn clear_screenpipe_auth_missing_file_is_noop() {
-        let dir = tempfile::tempdir().expect("tempdir");
-        let auth_path = dir.path().join("missing-auth.json");
-
-        super::remove_screenpipe_auth_from_path(&auth_path).expect("missing auth is ok");
-
-        assert!(!auth_path.exists());
-    }
-
-    #[test]
     fn local_pi_integrity_detects_missing_pi_ai_dependency() {
         let dir = tempfile::tempdir().expect("tempdir");
         let install_dir = dir.path();
@@ -9517,11 +9299,11 @@ error: InstallFailed extracting tarball"#;
             super::PiStartScope::UserAgent).is_err());
     }
 
-    /// T008：桌面 raw Pi 不新增/不删除/不改写旧 `screenpipe` auth 条目，其他
-    /// Provider 的认证路由保真；pi-acp 保留既有合并写入合同，fresh 初始化只
-    /// 写所选凭据。两者都保持 0600。
+    /// T006：auth.json 合并只升级其他 Provider 的旧凭据；旧 `screenpipe` 条目
+    /// 原样保留（惰性无效），不新增、不删除、不改写。已有文件保持 0600，
+    /// 文件不存在时不创建。
     #[test]
-    fn local_ai_fresh_pi_acp_config_preserves_auth_route() {
+    fn local_ai_auth_merge_preserves_unknown_entries_and_upgrades_legacy() {
         use serde_json::json;
 
         let dir = tempfile::tempdir().unwrap();
@@ -9533,53 +9315,29 @@ error: InstallFailed extracting tarball"#;
         });
         std::fs::write(&auth_path, serde_json::to_string_pretty(&original).unwrap()).unwrap();
 
-        // raw Pi：即便带产品 token，旧 screenpipe 条目也原样保留（含旧裸字符串
-        // 形状），其他 Provider 升级后 key 值不变。
-        super::merge_pi_auth_file(&auth_path, Some("synthetic-product-token"), true).unwrap();
-        let after_raw: serde_json::Value =
+        // 旧 screenpipe 条目保持原样；其他 Provider 升级为带标签形状后 key 不变。
+        super::merge_pi_auth_file(&auth_path).unwrap();
+        let after: serde_json::Value =
             serde_json::from_str(&std::fs::read_to_string(&auth_path).unwrap()).unwrap();
         assert_eq!(
-            after_raw["screenpipe"],
+            after["screenpipe"],
             json!("synthetic-legacy-cloud-token"),
-            "raw Pi must not rewrite the legacy screenpipe auth entry"
+            "the legacy screenpipe auth entry must stay untouched"
         );
-        assert_eq!(after_raw["openai"]["key"], json!("synthetic-openai-key"));
-        assert_eq!(after_raw["anthropic"]["key"], json!("synthetic-anthropic-key"));
+        assert_eq!(after["openai"]["type"], json!("api_key"));
+        assert_eq!(after["openai"]["key"], json!("synthetic-openai-key"));
+        assert_eq!(after["anthropic"]["type"], json!("api_key"));
+        assert_eq!(after["anthropic"]["key"], json!("synthetic-anthropic-key"));
 
-        // raw Pi 无 token 时也不删除旧 screenpipe 条目。
-        super::merge_pi_auth_file(&auth_path, None, true).unwrap();
-        let after_raw_none: serde_json::Value =
-            serde_json::from_str(&std::fs::read_to_string(&auth_path).unwrap()).unwrap();
-        assert_eq!(
-            after_raw_none["screenpipe"],
-            json!("synthetic-legacy-cloud-token")
-        );
-        assert_eq!(after_raw_none["openai"]["key"], json!("synthetic-openai-key"));
+        // 再次合并不得产生额外改动。
+        let before_second = std::fs::read_to_string(&auth_path).unwrap();
+        super::merge_pi_auth_file(&auth_path).unwrap();
+        assert_eq!(std::fs::read_to_string(&auth_path).unwrap(), before_second);
 
-        // pi-acp 既有合同：合并写入 screenpipe 且保留其他 Provider 路由。
-        super::merge_pi_auth_file(&auth_path, Some("synthetic-product-token"), false).unwrap();
-        let after_acp: serde_json::Value =
-            serde_json::from_str(&std::fs::read_to_string(&auth_path).unwrap()).unwrap();
-        assert_eq!(after_acp["screenpipe"]["type"], json!("api_key"));
-        assert_eq!(
-            after_acp["screenpipe"]["key"],
-            json!("synthetic-product-token")
-        );
-        assert_eq!(after_acp["openai"]["key"], json!("synthetic-openai-key"));
-        assert_eq!(after_acp["anthropic"]["key"], json!("synthetic-anthropic-key"));
-
-        // pi-acp fresh 初始化：创建只含所选凭据的文件，不继承产品 token。
+        // 文件不存在时不创建任何凭据文件。
         let fresh = dir.path().join("fresh-auth.json");
-        super::merge_pi_auth_file(&fresh, Some("synthetic-fresh-token"), false).unwrap();
-        let fresh_auth: serde_json::Value =
-            serde_json::from_str(&std::fs::read_to_string(&fresh).unwrap()).unwrap();
-        assert_eq!(fresh_auth["screenpipe"]["key"], json!("synthetic-fresh-token"));
-        assert_eq!(fresh_auth.as_object().unwrap().len(), 1);
-
-        // raw Pi fresh 初始化：不创建托管凭据文件。
-        let raw_fresh = dir.path().join("raw-fresh-auth.json");
-        super::merge_pi_auth_file(&raw_fresh, Some("synthetic-product-token"), true).unwrap();
-        assert!(!raw_fresh.exists());
+        super::merge_pi_auth_file(&fresh).unwrap();
+        assert!(!fresh.exists());
 
         #[cfg(unix)]
         {
@@ -9625,7 +9383,7 @@ error: InstallFailed extracting tarball"#;
                 config.url = url.into();
                 super::validate_desktop_pi_provider(Some(&config), &origins,
                     super::PiStartScope::UserAgent).unwrap();
-                let models = build_models_json(None, Some(&config)).await;
+                let models = build_models_json(Some(&config)).await;
                 let route = pi_registry_provider(&config).unwrap();
                 assert_eq!(models["providers"][route]["baseUrl"], endpoint);
             }
@@ -9743,10 +9501,9 @@ error: InstallFailed extracting tarball"#;
             pool.sessions.insert("other".into(), running_manager());
         }
         let config = make_provider_config("openai", "chosen-model");
-        assert!(!super::stop_chat_session_for_clear(&state, None, Some(&config)).await);
-        assert!(!super::stop_chat_session_for_clear(&state, Some("synthetic-token"), None).await);
+        assert!(!super::stop_chat_session_for_clear(&state, Some(&config)).await);
         assert!(state.0.lock().await.sessions.get_mut("chat").unwrap().is_running());
-        assert!(super::stop_chat_session_for_clear(&state, None, None).await);
+        assert!(super::stop_chat_session_for_clear(&state, None).await);
         {
             let mut pool = state.0.lock().await;
             let chat = pool.sessions.get_mut("chat").unwrap();
@@ -9758,7 +9515,7 @@ error: InstallFailed extracting tarball"#;
             other.stop().await;
             pool.sessions.remove("chat");
         }
-        assert!(super::stop_chat_session_for_clear(&state, None, None).await);
+        assert!(super::stop_chat_session_for_clear(&state, None).await);
     }
 
     fn make_provider_config(provider: &str, model: &str) -> PiProviderConfig {
@@ -9829,8 +9586,8 @@ error: InstallFailed extracting tarball"#;
         config.api_key = Some("synthetic-byok-must-not-be-written".into());
         let route = pi_registry_provider(&config).unwrap();
 
-        super::ensure_pi_config(None, Some(&config), true).await.unwrap();
-        assert!(!auth_path.exists(), "fresh raw Pi must not create Cloud credentials");
+        super::ensure_pi_config(Some(&config)).await.unwrap();
+        assert!(!auth_path.exists(), "fresh Pi must not create product credentials");
 
         let existing_provider = serde_json::json!({
             "baseUrl": "http://127.0.0.1:18081/v1",
@@ -9846,18 +9603,13 @@ error: InstallFailed extracting tarball"#;
         });
         let expected_auth = serde_json::to_string_pretty(&existing_auth).unwrap();
         let legacy_auth = r#"{"existing-user-provider":{"apiKey":"synthetic-existing-key"}}"#;
-        for (index, preserve_screenpipe_auth) in [true, false].into_iter().enumerate() {
+        for auth_content in [expected_auth.as_str(), legacy_auth] {
             std::fs::write(&models_path, serde_json::json!({
                 "providers": {"existing-user-provider": existing_provider.clone()},
             }).to_string()).unwrap();
-            if index == 0 {
-                std::fs::write(&auth_path, &expected_auth).unwrap();
-            } else {
-                std::fs::write(&auth_path, legacy_auth).unwrap();
-            }
+            std::fs::write(&auth_path, auth_content).unwrap();
 
-            super::ensure_pi_config(None, Some(&config), preserve_screenpipe_auth)
-                .await.unwrap();
+            super::ensure_pi_config(Some(&config)).await.unwrap();
 
             let serialized = std::fs::read_to_string(&models_path).unwrap();
             let models: serde_json::Value = serde_json::from_str(&serialized).unwrap();
@@ -9895,7 +9647,7 @@ error: InstallFailed extracting tarball"#;
     async fn test_build_models_json_has_no_screenpipe_provider() {
         // With no user config, no Cloud provider may be registered — not even
         // a fallback. Providers map must be empty.
-        let config = build_models_json(None, None).await;
+        let config = build_models_json(None).await;
         let providers = config["providers"].as_object().unwrap();
         assert!(!providers.contains_key("screenpipe"));
         assert!(providers.is_empty());
@@ -9947,7 +9699,7 @@ error: InstallFailed extracting tarball"#;
 
     #[tokio::test]
     async fn test_build_models_json_default_has_no_provider() {
-        let config = build_models_json(None, None).await;
+        let config = build_models_json(None).await;
         let providers = config["providers"].as_object().unwrap();
         assert!(providers.is_empty());
     }
@@ -10076,7 +9828,7 @@ error: InstallFailed extracting tarball"#;
         second.protocol = Some("openai-completions".to_string());
         second.api_key = Some("sk-second".to_string());
 
-        let first_config = build_models_json(None, Some(&first)).await;
+        let first_config = build_models_json(Some(&first)).await;
         let first_route = super::pi_registry_provider(&first).unwrap();
         let first_entry = first_config["providers"][first_route.as_str()].clone();
         assert_eq!(first_entry["baseUrl"], "http://127.0.0.1:11434/v1");
@@ -10088,7 +9840,7 @@ error: InstallFailed extracting tarball"#;
             )
         );
 
-        let second_config = build_models_json(None, Some(&second)).await;
+        let second_config = build_models_json(Some(&second)).await;
         let second_route = super::pi_registry_provider(&second).unwrap();
         let second_entry = second_config["providers"][second_route.as_str()].clone();
         assert_eq!(second_entry["baseUrl"], "https://api.example.com/v1");
@@ -10122,19 +9874,12 @@ error: InstallFailed extracting tarball"#;
         config.protocol = Some("openai-completions".to_string());
         config.api_key = Some("sk-must-not-leak".to_string());
 
-        let serialized = serde_json::to_string(&build_models_json(None, Some(&config)).await)
+        let serialized = serde_json::to_string(&build_models_json(Some(&config)).await)
             .expect("models json serializes");
         assert!(
             !serialized.contains("sk-must-not-leak"),
             "models.json must reference the env var, never the key itself"
         );
-    }
-
-    #[tokio::test]
-    async fn test_build_models_json_with_user_token_never_registers_cloud() {
-        // Even with a real token, no Cloud provider may be registered.
-        let config = build_models_json(Some("tok_abc123"), None).await;
-        assert!(config["providers"].as_object().unwrap().is_empty());
     }
 
     #[tokio::test]
@@ -10146,7 +9891,7 @@ error: InstallFailed extracting tarball"#;
     #[tokio::test]
     async fn test_build_models_json_openai_adds_provider() {
         let pc = make_provider_config("openai", "gpt-4o");
-        let config = build_models_json(None, Some(&pc)).await;
+        let config = build_models_json(Some(&pc)).await;
         let providers = config["providers"].as_object().unwrap();
         assert_eq!(providers.len(), 1);
         assert!(providers.contains_key("openai-byok"));
@@ -10168,7 +9913,7 @@ error: InstallFailed extracting tarball"#;
         pc.url = "http://localhost:8080/v1".to_string();
         pc.max_context_chars = Some(32_768);
 
-        let config = build_models_json(None, Some(&pc)).await;
+        let config = build_models_json(Some(&pc)).await;
         assert_eq!(
             config["providers"]["custom"]["models"][0]["contextWindow"],
             8_192
@@ -10319,7 +10064,7 @@ error: InstallFailed extracting tarball"#;
             if provider == "custom" {
                 pc.url = "https://example.com/v1".to_string();
             }
-            let config = build_models_json(None, Some(&pc)).await;
+            let config = build_models_json(Some(&pc)).await;
             assert_eq!(
                 config["providers"][provider_key]["apiKey"], expected,
                 "provider {provider} must reference its key as {expected}"
@@ -10330,7 +10075,7 @@ error: InstallFailed extracting tarball"#;
     #[tokio::test]
     async fn test_build_models_json_chatgpt_gpt55_supports_reasoning() {
         let pc = make_provider_config("openai-chatgpt", "gpt-5.5");
-        let config = build_models_json(None, Some(&pc)).await;
+        let config = build_models_json(Some(&pc)).await;
         let model = &config["providers"]["openai-chatgpt"]["models"][0];
         assert_eq!(model["id"], "gpt-5.5");
         assert_eq!(model["reasoning"], true);
@@ -10340,7 +10085,7 @@ error: InstallFailed extracting tarball"#;
     async fn test_build_models_json_openai_reasoning_models_support_reasoning() {
         for model_id in ["gpt-5.5-codex", "gpt-5", "o3-mini", "o4-mini"] {
             let pc = make_provider_config("openai", model_id);
-            let config = build_models_json(None, Some(&pc)).await;
+            let config = build_models_json(Some(&pc)).await;
             let model = &config["providers"]["openai-byok"]["models"][0];
             assert_eq!(model["reasoning"], true, "{model_id}");
         }
@@ -10349,7 +10094,7 @@ error: InstallFailed extracting tarball"#;
     #[tokio::test]
     async fn test_build_models_json_chatgpt_rewrites_unsupported_codex_model() {
         let pc = make_provider_config("openai-chatgpt", "gpt-5.5-codex");
-        let config = build_models_json(None, Some(&pc)).await;
+        let config = build_models_json(Some(&pc)).await;
         let model = &config["providers"]["openai-chatgpt"]["models"][0];
         assert_eq!(model["id"], "gpt-5.5");
         assert_eq!(model["name"], "gpt-5.5");
@@ -10359,7 +10104,7 @@ error: InstallFailed extracting tarball"#;
     #[tokio::test]
     async fn test_build_models_json_ollama_provider() {
         let pc = make_provider_config("native-ollama", "llama3");
-        let config = build_models_json(None, Some(&pc)).await;
+        let config = build_models_json(Some(&pc)).await;
         let providers = config["providers"].as_object().unwrap();
         assert!(providers.contains_key("ollama"));
         assert_eq!(providers["ollama"]["baseUrl"], "http://localhost:11434/v1");
@@ -10368,7 +10113,7 @@ error: InstallFailed extracting tarball"#;
     #[tokio::test]
     async fn test_build_models_json_anthropic_provider() {
         let pc = make_provider_config("anthropic", "claude-sonnet-4-5");
-        let config = build_models_json(None, Some(&pc)).await;
+        let config = build_models_json(Some(&pc)).await;
         let providers = config["providers"].as_object().unwrap();
         assert!(providers.contains_key("anthropic-byok"));
         assert_eq!(
@@ -10382,7 +10127,7 @@ error: InstallFailed extracting tarball"#;
     async fn test_build_models_json_current_claude_uses_adaptive_thinking() {
         for model_id in ["claude-opus-5", "claude-fable-5", "claude-sonnet-5"] {
             let pc = make_provider_config("anthropic", model_id);
-            let config = build_models_json(None, Some(&pc)).await;
+            let config = build_models_json(Some(&pc)).await;
             let model = &config["providers"]["anthropic-byok"]["models"][0];
 
             assert_eq!(model["reasoning"], true, "{model_id}");
@@ -10393,7 +10138,7 @@ error: InstallFailed extracting tarball"#;
     #[tokio::test]
     async fn test_build_models_json_legacy_claude_keeps_budget_thinking() {
         let pc = make_provider_config("anthropic", "claude-sonnet-4-5");
-        let config = build_models_json(None, Some(&pc)).await;
+        let config = build_models_json(Some(&pc)).await;
         let model = &config["providers"]["anthropic-byok"]["models"][0];
 
         assert_eq!(model["reasoning"], true);
@@ -10404,7 +10149,7 @@ error: InstallFailed extracting tarball"#;
     async fn test_build_models_json_custom_with_empty_url_skipped() {
         // custom provider with empty URL should be skipped (would invalidate schema)
         let pc = make_provider_config("custom", "my-model");
-        let config = build_models_json(None, Some(&pc)).await;
+        let config = build_models_json(Some(&pc)).await;
         let providers = config["providers"].as_object().unwrap();
         assert!(providers.is_empty());
         assert!(!providers.contains_key("custom"));
@@ -10414,7 +10159,7 @@ error: InstallFailed extracting tarball"#;
     async fn test_build_models_json_custom_with_url() {
         let mut pc = make_provider_config("custom", "my-model");
         pc.url = "http://my-server:8080/v1".to_string();
-        let config = build_models_json(None, Some(&pc)).await;
+        let config = build_models_json(Some(&pc)).await;
         let providers = config["providers"].as_object().unwrap();
         assert_eq!(providers.len(), 1);
         assert!(providers.contains_key("custom"));
@@ -10426,7 +10171,7 @@ error: InstallFailed extracting tarball"#;
     async fn test_build_models_json_gemini_disables_store() {
         let mut pc = make_provider_config("custom", "gemini-3.6-flash");
         pc.url = "https://generativelanguage.googleapis.com/v1beta/openai/".to_string();
-        let config = build_models_json(None, Some(&pc)).await;
+        let config = build_models_json(Some(&pc)).await;
         let custom = &config["providers"]["custom"];
         let model = &custom["models"][0];
 
@@ -10439,7 +10184,7 @@ error: InstallFailed extracting tarball"#;
         for base_url in ["https://ai.ai-genesis.app", "https://api.ai-genesis.app/"] {
             let mut pc = make_provider_config("custom", "glm-5.2");
             pc.url = base_url.to_string();
-            let config = build_models_json(None, Some(&pc)).await;
+            let config = build_models_json(Some(&pc)).await;
             let custom = &config["providers"]["custom"];
 
             assert_eq!(
@@ -10457,7 +10202,7 @@ error: InstallFailed extracting tarball"#;
         // defaults to max_completion_tokens which works for most of these.
         let mut pc = make_provider_config("custom", "my-model");
         pc.url = "http://localhost:8080/v1".to_string();
-        let config = build_models_json(None, Some(&pc)).await;
+        let config = build_models_json(Some(&pc)).await;
         let model = &config["providers"]["custom"]["models"][0];
         assert!(
             model.get("compat").is_none(),
@@ -10469,7 +10214,7 @@ error: InstallFailed extracting tarball"#;
     async fn test_build_models_json_azure_openai_forces_max_completion_tokens() {
         let mut pc = make_provider_config("custom", "gpt-4o");
         pc.url = "https://myresource.openai.azure.com/openai/deployments/gpt-4o".to_string();
-        let config = build_models_json(None, Some(&pc)).await;
+        let config = build_models_json(Some(&pc)).await;
         let model = &config["providers"]["custom"]["models"][0];
         assert_eq!(
             model["compat"]["maxTokensField"], "max_completion_tokens",
@@ -10481,7 +10226,7 @@ error: InstallFailed extracting tarball"#;
     async fn test_build_models_json_azure_foundry_forces_max_completion_tokens() {
         let mut pc = make_provider_config("custom", "gpt-5-mini");
         pc.url = "https://myresource.services.ai.azure.com/api/projects/proj".to_string();
-        let config = build_models_json(None, Some(&pc)).await;
+        let config = build_models_json(Some(&pc)).await;
         let model = &config["providers"]["custom"]["models"][0];
         assert_eq!(model["compat"]["maxTokensField"], "max_completion_tokens");
     }
@@ -10490,7 +10235,7 @@ error: InstallFailed extracting tarball"#;
     async fn test_build_models_json_azure_cognitive_services_forces_max_completion_tokens() {
         let mut pc = make_provider_config("custom", "my-deployment");
         pc.url = "https://myresource.cognitiveservices.azure.com/".to_string();
-        let config = build_models_json(None, Some(&pc)).await;
+        let config = build_models_json(Some(&pc)).await;
         let model = &config["providers"]["custom"]["models"][0];
         assert_eq!(model["compat"]["maxTokensField"], "max_completion_tokens");
     }
@@ -10501,7 +10246,7 @@ error: InstallFailed extracting tarball"#;
         // max_completion_tokens. Detect by model ID.
         let mut pc = make_provider_config("custom", "gpt-5");
         pc.url = "https://my-proxy.example.com/v1".to_string();
-        let config = build_models_json(None, Some(&pc)).await;
+        let config = build_models_json(Some(&pc)).await;
         let model = &config["providers"]["custom"]["models"][0];
         assert_eq!(model["compat"]["maxTokensField"], "max_completion_tokens");
     }
@@ -10511,7 +10256,7 @@ error: InstallFailed extracting tarball"#;
         for provider in ["openai", "custom"] {
             let mut pc = make_provider_config(provider, "gpt-5.5");
             pc.url = "https://api.openai.com/v1".to_string();
-            let config = build_models_json(None, Some(&pc)).await;
+            let config = build_models_json(Some(&pc)).await;
             let provider_name = if provider == "openai" {
                 "openai-byok"
             } else {
@@ -10537,7 +10282,7 @@ error: InstallFailed extracting tarball"#;
     async fn test_build_models_json_does_not_override_reasoning_for_other_custom_endpoints() {
         let mut pc = make_provider_config("custom", "gpt-5.5");
         pc.url = "https://example.com/v1".to_string();
-        let config = build_models_json(None, Some(&pc)).await;
+        let config = build_models_json(Some(&pc)).await;
         let model = &config["providers"]["custom"]["models"][0];
 
         assert!(model.get("thinkingLevelMap").is_none());
@@ -10548,7 +10293,7 @@ error: InstallFailed extracting tarball"#;
     async fn test_build_models_json_o3_model_forces_max_completion_tokens() {
         let mut pc = make_provider_config("custom", "o3-mini");
         pc.url = "https://my-proxy.example.com/v1".to_string();
-        let config = build_models_json(None, Some(&pc)).await;
+        let config = build_models_json(Some(&pc)).await;
         let model = &config["providers"]["custom"]["models"][0];
         assert_eq!(model["compat"]["maxTokensField"], "max_completion_tokens");
     }
@@ -10559,7 +10304,7 @@ error: InstallFailed extracting tarball"#;
         // and Pi's default is already max_completion_tokens for non-chutes URLs.
         let mut pc = make_provider_config("custom", "gpt-4o");
         pc.url = "https://my-proxy.example.com/v1".to_string();
-        let config = build_models_json(None, Some(&pc)).await;
+        let config = build_models_json(Some(&pc)).await;
         let model = &config["providers"]["custom"]["models"][0];
         assert!(model.get("compat").is_none());
     }
@@ -10570,7 +10315,7 @@ error: InstallFailed extracting tarball"#;
         // provider, build_models_json always produces a clean config with only
         // the providers we explicitly add. This is a pure function so there is
         // no file to corrupt — the test verifies the output shape is always valid.
-        let config = build_models_json(Some("tok"), None).await;
+        let config = build_models_json(None).await;
         let providers = config["providers"].as_object().unwrap();
 
         // No provider configured — no stale Cloud entries may leak through.
@@ -10579,7 +10324,7 @@ error: InstallFailed extracting tarball"#;
         // A configured custom provider still produces a schema-valid model.
         let mut pc = make_provider_config("custom", "m");
         pc.url = "http://localhost:1/v1".to_string();
-        let config = build_models_json(None, Some(&pc)).await;
+        let config = build_models_json(Some(&pc)).await;
         let models = config["providers"]["custom"]["models"].as_array().unwrap();
         for m in models {
             assert!(m["id"].as_str().unwrap().len() > 0, "model missing id");

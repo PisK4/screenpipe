@@ -205,8 +205,6 @@ export function TimelineDailySummary({
 					range,
 					agent,
 					connections: aiConnections,
-					// 每日总结不使用产品账号 token：推理只走用户的连接。
-					userToken: null,
 					signal: controller.signal,
 					recoverTransientRuntimeStart: true,
 				});

@@ -218,15 +218,6 @@ pub struct RecordingState {
     pub wants_recording: Arc<AtomicBool>,
     /// Recently active meeting to revive when capture is immediately restarted.
     pub(crate) interrupted_meeting: Arc<Mutex<Option<InterruptedMeeting>>>,
-    /// App-scoped cloud-auth token (Clerk JWT). Outlives the Server (which
-    /// is recreated on every recording restart) so that writes from the
-    /// `set_cloud_token` Tauri command — pushed by the frontend on every
-    /// sign-in / sign-out — survive capture toggles. The Server's own
-    /// `cloud_token` field is replaced with this same Arc at start, and
-    /// `PiExecutor` is constructed with `with_shared_user_token(this)`, so
-    /// one update propagates to all readers (the pi-agent's models.json
-    /// apiKey, and any future Tauri-side consumer).
-    pub cloud_token: Arc<arc_swap::ArcSwap<Option<String>>>,
     /// Live rolling-history policy shared with the local HTTP server. Consumer
     /// plan refreshes update this in place; server restart is not required.
     pub history_access: screenpipe_engine::history_access::HistoryAccessPolicy,
@@ -1371,7 +1362,6 @@ async fn spawn_screenpipe_after_migration(
     let server_arc = state.server.clone();
     let capture_arc = state.capture.clone();
     let wants_recording = state.wants_recording.clone();
-    let cloud_token_arc = state.cloud_token.clone();
     let history_access = state.history_access.clone();
     // Orphan-closing exists to clean up meetings a *crash* left open. When this
     // restart is the thing that interrupted the meeting we already know which
@@ -1457,7 +1447,6 @@ async fn spawn_screenpipe_after_migration(
                     on_pipe_output,
                     chat_destination,
                     Some(owned_browser),
-                    cloud_token_arc.clone(),
                     history_access.clone(),
                     workflow_catalog_dir,
                     runtime_lifetime,
@@ -1916,7 +1905,6 @@ mod capture_intent_tests {
             last_spawn_epoch: Arc::new(AtomicU64::new(0)),
             wants_recording: Arc::new(AtomicBool::new(false)),
             interrupted_meeting: Arc::new(tokio::sync::Mutex::new(None)),
-            cloud_token: Arc::new(arc_swap::ArcSwap::new(Arc::new(None))),
             history_access: screenpipe_engine::history_access::HistoryAccessPolicy::unrestricted(),
             db_wedge_breaker: super::new_db_wedge_breaker(),
         }

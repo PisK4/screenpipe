@@ -16,7 +16,6 @@ type PiRunningConfig = {
   maxTokens: number;
   maxContextChars: number | null;
   systemPrompt: string | null;
-  token: string | null;
 };
 
 export function usePiChatState() {

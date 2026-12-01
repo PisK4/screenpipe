@@ -316,7 +316,6 @@ async function startAcp(
   sessionId: string,
   scenario: "normal" | "malformed" | "mcp" | "tree" | "terminal" | "subagent" | "metadata" | "resume",
   env: Record<string, string> = {},
-  userToken: string | null = null,
   resumeSessionId: string | null = null,
 ): Promise<void> {
   const projectDir = path.join(os.tmpdir(), `screenpipe-acp-e2e-${sessionId}`);
@@ -324,7 +323,6 @@ async function startAcp(
   const info = await invokeOrThrow<{ running: boolean; sessionId?: string }>("pi_start", {
     sessionId,
     projectDir,
-    userToken,
     providerConfig: acpProviderConfig(scenario, env, resumeSessionId),
   });
   expect(info.running).toBe(true);
@@ -402,7 +400,6 @@ async function beginAcpStart(sessionId: string, scenario: "auth"): Promise<void>
         void invoke("pi_start", {
           sessionId: input.sessionId,
           projectDir: input.projectDir,
-          userToken: null,
           providerConfig: input.providerConfig,
         })
           .then((value) => {
@@ -1116,7 +1113,7 @@ describe("ACP backend", function () {
   });
 
   it("reattaches to a prior session via session/resume when one is provided", async () => {
-    await startAcp(resumeSession, "resume", {}, null, "mock-acp-session");
+    await startAcp(resumeSession, "resume", {}, "mock-acp-session");
     const events = await capturedEvents(resumeSession);
     const ready = events.find((envelope) => envelope.event?.type === "acp_ready");
     // The runtime resumed the supplied id rather than minting a fresh one.
