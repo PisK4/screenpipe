@@ -134,7 +134,7 @@ describe("daily summary helpers", () => {
 		});
 	});
 
-	it("classifies quota errors with an upgrade action before auth/timeout", () => {
+	it("classifies quota errors before auth/timeout without a purchase action", () => {
 		const presented = presentGenerationError(
 			new Error(
 				'HTTP 429 {"error":"daily_cost_limit_exceeded","required_plan":"business","upgrade_url":"https://screenpi.pe/account/billing","resets_at":"2026-08-06T00:00:00Z"}',
@@ -142,7 +142,8 @@ describe("daily summary helpers", () => {
 		);
 		expect(presented.kind).toBe("daily");
 		expect(presented.message.toLowerCase()).toContain("usage limit");
-		expect(presented.upgrade?.requiredPlan).toBe("business");
+		expect(presented).not.toHaveProperty("upgrade");
+		expect(JSON.stringify(presented)).not.toMatch(/upgrade|business|plan/i);
 	});
 
 	it("keeps rate-limit copy actionable and free of raw payloads", () => {
@@ -151,7 +152,7 @@ describe("daily summary helpers", () => {
 		);
 		expect(presented.kind).toBe("rate");
 		expect(presented.message).toContain("9 seconds");
-		expect(presented.upgrade).toBeNull();
+		expect(presented).not.toHaveProperty("upgrade");
 	});
 
 	it("keeps auth, timeout, and generic fallbacks", () => {
@@ -165,7 +166,6 @@ describe("daily summary helpers", () => {
 		expect(presentGenerationError(new Error("boom"))).toEqual({
 			kind: "unknown",
 			message: "Daily summary could not be generated. Try again.",
-			upgrade: null,
 		});
 	});
 });

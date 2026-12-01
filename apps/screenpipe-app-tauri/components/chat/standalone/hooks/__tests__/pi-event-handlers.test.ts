@@ -175,7 +175,7 @@ describe("pi steering helpers", () => {
 });
 
 describe("isTerminalQuotaError", () => {
-  it("treats usage-limit and plan-gate rejections as terminal", () => {
+  it("treats usage-limit and model rejections as terminal", () => {
     for (const error of [
       'HTTP 429 {"error":"daily_cost_limit_exceeded","required_plan":"business"}',
       'HTTP 429 {"error":"hosted_ai_allowance_exceeded","lane":"auto"}',

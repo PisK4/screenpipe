@@ -307,21 +307,6 @@ const KNOWN_PROJECTIONS: &[(&str, &str)] = &[
     ("agent_credential_expired", AGENT_CREDENTIAL_EXPIRED_PROJECTION),
 ];
 
-/// 托管网关的结构化配额码：只保留白名单字段，其余正文整体丢弃。
-const HOSTED_QUOTA_CODES: &[&str] = &[
-    "hosted_ai_allowance_exceeded",
-    "free_chat_limit_exceeded",
-    "free_chat_turn_request_limit_exceeded",
-    "free_plan_hosted_background_disabled",
-    "free_chat_client_update_required",
-    "credits_exhausted",
-    "daily_limit_exceeded",
-    "trial_cost_limit_exceeded",
-    "monthly_cost_limit_exceeded",
-    "daily_cost_limit_exceeded",
-];
-
-static PROJECTION_MODEL_NAME_RE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
 static PROJECTION_REQUEST_TOKENS_RE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
 static PROJECTION_AVAILABLE_TOKENS_RE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
 static PROJECTION_REFUSAL_REASON_RE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
@@ -334,14 +319,6 @@ fn projection_marker(raw: &str) -> Option<&'static str> {
     })
 }
 
-/// 从可能带一层/两层 JSON 转义的正文里提取白名单字符串字段。
-fn json_string_field(raw: &str, field: &str) -> Option<String> {
-    let unescaped = raw.replace("\\\"", "\"");
-    let pattern = format!(r#""{}"\s*:\s*"([^"\\]{{1,512}})""#, field);
-    let value = regex::Regex::new(&pattern).ok()?.captures(&unescaped)?[1].to_string();
-    Some(value)
-}
-
 fn json_number_field(raw: &str, field: &str) -> Option<u64> {
     let unescaped = raw.replace("\\\"", "\"");
     let pattern = format!(r#""{}"\s*:\s*(\d{{1,10}})"#, field);
@@ -352,83 +329,11 @@ fn json_number_field(raw: &str, field: &str) -> Option<u64> {
         .ok()
 }
 
-fn safe_project_field(value: &str, allowed: fn(char) -> bool, max: usize) -> Option<String> {
-    (value.len() <= max && value.chars().all(allowed)).then(|| value.to_string())
-}
-
-fn is_screenpipe_billing_url(value: &str) -> bool {
-    ["https://screenpi.pe/account/billing", "https://screenpipe.com/account/billing"]
-        .iter()
-        .any(|prefix| {
-            value
-                .strip_prefix(prefix)
-                .is_some_and(|rest| rest.is_empty() || rest.starts_with('/') || rest.starts_with('?'))
-        })
-}
-
-fn planned_quota_fields(raw: &str) -> Vec<String> {
-    let mut fields = Vec::new();
-    if let Some(value) = json_string_field(raw, "resets_at")
-        .filter(|value| safe_project_field(value, |c| c.is_ascii_alphanumeric() || matches!(c, ':' | 'T' | 'Z' | '.' | '+' | '-'), 40).is_some())
-    {
-        fields.push(format!("\"resets_at\":\"{}\"", value));
-    }
-    if let Some(value) = json_string_field(raw, "required_plan")
-        .filter(|value| safe_project_field(value, |c| c.is_ascii_lowercase() || c == '_', 32).is_some())
-    {
-        fields.push(format!("\"required_plan\":\"{}\"", value));
-    }
-    if let Some(value) = json_string_field(raw, "upgrade_url").filter(|value| is_screenpipe_billing_url(value)) {
-        fields.push(format!("\"upgrade_url\":\"{}\"", value));
-    }
-    if let Some(value) = json_string_field(raw, "tier")
-        .filter(|value| safe_project_field(value, |c| c.is_ascii_lowercase() || c == '_', 32).is_some())
-    {
-        fields.push(format!("\"tier\":\"{}\"", value));
-    }
-    if let Some(value) = json_number_field(raw, "reset_in").filter(|value| *value <= 86_400) {
-        fields.push(format!("\"reset_in\":{}", value));
-    }
-    fields
-}
-
-fn hosted_quota_projection(lower: &str, raw: &str) -> Option<String> {
-    let code = HOSTED_QUOTA_CODES.iter().find(|code| lower.contains(**code))?;
-    let mut fields = vec![format!("\"error\":\"{}\"", code)];
-    fields.extend(planned_quota_fields(raw));
-    // free_plan_hosted_background_disabled / free_chat_client_update_required
-    // 不是速率类拒绝，不附带 429 前缀。
-    if matches!(
-        *code,
-        "free_plan_hosted_background_disabled" | "free_chat_client_update_required"
-    ) {
-        return Some(format!("{{ {} }}", fields.join(",")));
-    }
-    Some(format!("HTTP 429 {{ {} }}", fields.join(",")))
-}
-
-fn model_not_allowed_projection(lower: &str, raw: &str) -> Option<String> {
-    if !lower.contains("model_not_allowed") {
-        return None;
-    }
-    let mut fields = vec!["\"error\":\"model_not_allowed\"".to_string()];
-    fields.extend(
-        planned_quota_fields(raw)
-            .into_iter()
-            .filter(|field| field.starts_with("\"required_plan\"") || field.starts_with("\"upgrade_url\"")),
-    );
-    let mut projected = format!("HTTP 403 {{ {} }}", fields.join(","));
-    let model_re = PROJECTION_MODEL_NAME_RE.get_or_init(|| {
-        regex::Regex::new(r#"(?i)model\s+\\*"([^"\\]{1,64})\\*""#)
-            .expect("static model name regex")
-    });
-    if let Some(name) = model_re.captures(raw).map(|caps| caps[1].to_string()) {
-        projected.push_str(&format!(
-            " Model \"{}\" is not available on Screenpipe Cloud.",
-            name
-        ));
-    }
-    Some(projected)
+fn model_not_allowed_projection(lower: &str) -> Option<String> {
+    lower.contains("model_not_allowed").then(|| {
+        "model_not_allowed: The selected model is not available from the selected provider. Choose another model, or use your own provider key."
+            .to_string()
+    })
 }
 
 fn context_overflow_projection(lower: &str, raw: &str) -> Option<String> {
@@ -509,8 +414,13 @@ fn acp_billing_marker(lower: &str) -> Option<&'static str> {
     {
         return Some("agent_billing_usage_limit");
     }
-    if lower.contains("billing_error") || lower.contains("insufficient_quota") {
+    if lower.contains("billing_error") {
         return Some("agent_billing");
+    }
+    // OpenAI 的 insufficient_quota 是额度耗尽，不是付款方式失效；
+    // 归入用量上限，避免把第三方 429 误报成计费问题。
+    if lower.contains("insufficient_quota") {
+        return Some("agent_billing_usage_limit");
     }
     None
 }
@@ -655,6 +565,28 @@ fn rate_limit_signal(lower: &str) -> bool {
         || status_token_matches(&PROJECTION_RATE_STATUS_RE, r"\b429\b", lower)
 }
 
+/// 通用 Provider 额度耗尽信号。产品专属错误码只作为外部输入参与本地分类，
+/// 输出仍是固定的额度文案，不携带套餐、试用或购买信息。
+fn usage_limit_signal(lower: &str) -> bool {
+    const SIGNALS: &[&str] = &[
+        "insufficient_quota",
+        "quota_exhausted",
+        "quota exceeded",
+        "exceeded your current quota",
+        "usage limit has been reached",
+        "credits_exhausted",
+        "hosted_ai_allowance_exceeded",
+        "free_chat_limit_exceeded",
+        "free_chat_turn_request_limit_exceeded",
+        "free_plan_hosted_background_disabled",
+        "daily_limit_exceeded",
+        "daily_cost_limit_exceeded",
+        "monthly_cost_limit_exceeded",
+        "trial_cost_limit_exceeded",
+    ];
+    SIGNALS.iter().any(|signal| lower.contains(signal))
+}
+
 /// 把一条原始 Provider/Pi 错误正文投影为固定受控文本。
 /// 分类只依据受控本地信号；未知文本整体替换，不做截断式“脱敏”。
 fn project_provider_failure(raw: &str, is_acp: bool) -> String {
@@ -684,14 +616,11 @@ fn project_provider_failure(raw: &str, is_acp: bool) -> String {
         return context_overflow_projection(&rest_lower, rest)
             .unwrap_or_else(|| "provider_context_overflow: context window exceeded".to_string());
     }
-    if let Some(projected) = hosted_quota_projection(&lower, trimmed) {
-        return projected;
-    }
     if lower.contains("priced_request_in_flight") {
         return "priced_request_in_flight".to_string();
     }
     if lower.contains("model_not_allowed") {
-        return model_not_allowed_projection(&lower, trimmed)
+        return model_not_allowed_projection(&lower)
             .unwrap_or_else(|| PROVIDER_UNKNOWN_PROJECTION.to_string());
     }
     if lower.contains("account_not_in_good_standing") || lower.contains("not in good standing") {
@@ -743,7 +672,7 @@ fn project_provider_failure(raw: &str, is_acp: bool) -> String {
             _ => PROVIDER_BILLING_REQUIRED_PROJECTION.to_string(),
         };
     }
-    if lower.contains("usage limit has been reached") {
+    if usage_limit_signal(&lower) {
         return PROVIDER_USAGE_LIMIT_PROJECTION.to_string();
     }
     if model_missing_signal(&lower) {
@@ -7934,32 +7863,93 @@ mod tests {
     }
 
     #[test]
-    fn hosted_quota_and_model_rejections_keep_only_whitelisted_fields() {
+    fn provider_error_retirement_preserves_provider_failures() {
         const SECRET_KEY: &str = "syntheticApiKeyMarker";
+        const SECRET_BODY: &str = "secretBodyMarker";
         const SECRET_CONTEXT: &str = "secretContextMarker";
-        let quota = format!(
-            r#"HTTP 429 {{"error":"hosted_ai_allowance_exceeded","resets_at":"2026-12-01T00:00:00Z","required_plan":"business","upgrade_url":"https://screenpipe.com/account/billing?plan=business","api_key":"{SECRET_KEY}","context":"{SECRET_CONTEXT}"}}"#
-        );
-        let projected = super::project_provider_failure(&quota, false);
-        assert!(projected.contains("hosted_ai_allowance_exceeded"));
-        assert!(projected.contains(r#""resets_at":"2026-12-01T00:00:00Z""#));
-        assert!(projected.contains(r#""required_plan":"business""#));
-        assert!(projected.contains(r#""upgrade_url":"https://screenpipe.com/account/billing?plan=business""#));
-        assert!(!projected.contains(SECRET_KEY));
-        assert!(!projected.contains(SECRET_CONTEXT));
-
-        let hostile_url = r#"HTTP 429 {"error":"free_chat_limit_exceeded","required_plan":"business","upgrade_url":"https://evil.example.com/account/billing"}"#;
-        let projected = super::project_provider_failure(hostile_url, false);
-        assert!(!projected.contains("evil.example.com"));
+        let quotas = [
+            format!(
+                r#"HTTP 429 {{"error":"hosted_ai_allowance_exceeded","resets_at":"2026-12-01T00:00:00Z","required_plan":"business","upgrade_url":"https://screenpipe.com/account/billing?plan=business","tier":"business_max","api_key":"{SECRET_KEY}","body":"{SECRET_BODY}","context":"{SECRET_CONTEXT}"}}"#
+            ),
+            r#"HTTP 429 {"error":"free_chat_limit_exceeded","required_plan":"business","upgrade_url":"https://evil.example.com/account/billing"}"#
+                .to_string(),
+        ];
+        for raw in quotas {
+            let projected = super::project_provider_failure(&raw, false);
+            // 产品套餐解释整体退出：只保留固定额度文案。
+            assert_eq!(projected, super::PROVIDER_USAGE_LIMIT_PROJECTION);
+            for retired in [
+                "hosted_ai_allowance_exceeded",
+                "free_chat_limit_exceeded",
+                "required_plan",
+                "upgrade_url",
+                "resets_at",
+                "tier",
+                "business",
+                "screenpipe.com/account/billing",
+                "evil.example.com",
+                SECRET_KEY,
+                SECRET_BODY,
+                SECRET_CONTEXT,
+            ] {
+                assert!(!projected.contains(retired), "quota projection leaked {retired}: {projected}");
+            }
+        }
 
         let model = format!(
             r#"403 {{"error":"model_not_allowed","required_plan":"business","upgrade_url":"https://screenpi.pe/account/billing"}} Model "gpt-9" is not available; key {SECRET_KEY}"#
         );
         let projected = super::project_provider_failure(&model, false);
-        assert!(projected.contains("model_not_allowed"));
-        assert!(projected.contains(r#""required_plan":"business""#));
-        assert!(projected.contains(r#"Model "gpt-9" is not available"#));
-        assert!(!projected.contains(SECRET_KEY));
+        assert!(projected.starts_with("model_not_allowed:"));
+        for retired in [
+            "required_plan",
+            "upgrade_url",
+            "screenpi.pe/account/billing",
+            "Screenpipe Cloud",
+            "business",
+            SECRET_KEY,
+        ] {
+            assert!(!projected.contains(retired), "model projection leaked {retired}: {projected}");
+        }
+
+        // 第三方 Provider 的真实失败类别与来源仍可诊断。
+        let provider_failures = [
+            ("HTTP 401 Unauthorized", "provider_auth_failed"),
+            ("HTTP 403 Forbidden", "provider_auth_failed"),
+            ("HTTP 429 rate limit exceeded, wait 30 seconds", "provider_rate_limited"),
+            (r#"429 {"error":{"type":"insufficient_quota"}}"#, "provider_usage_limit"),
+            ("HTTP 503 Service Unavailable", "provider_unavailable"),
+            ("HTTP 400 model not found", "provider_model_missing"),
+            (
+                "400 request (33252 tokens) exceeds the available context size (32768 tokens)",
+                "provider_context_overflow",
+            ),
+        ];
+        for (raw, marker) in provider_failures {
+            let projected = super::project_provider_failure(raw, false);
+            assert!(
+                projected.starts_with(marker),
+                "{raw} should stay {marker}, got {projected}"
+            );
+            assert!(!projected.contains(SECRET_KEY));
+        }
+        let rate = super::project_provider_failure(
+            r#"HTTP 429 rate limit exceeded {"reset_in":15}"#,
+            false,
+        );
+        assert!(rate.starts_with("provider_rate_limited"));
+        assert!(rate.contains(r#""reset_in":15"#));
+        assert!(rate.contains("wait 15 seconds"));
+
+        // ACP 第三方 agent 自己的额度故障仍保留 agent 级用量说明。
+        let acp_quota = super::project_provider_failure(
+            r#"429 {"error":{"type":"insufficient_quota"}}"#,
+            true,
+        );
+        assert!(acp_quota.starts_with("agent_billing_usage_limit"));
+
+        let once = super::project_provider_failure(&model, false);
+        assert_eq!(super::project_provider_failure(&once, false), once);
     }
 
     #[test]

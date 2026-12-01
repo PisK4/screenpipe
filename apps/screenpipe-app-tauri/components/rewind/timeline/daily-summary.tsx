@@ -43,7 +43,6 @@ import { isHostedScreenpipeProvider } from "@/lib/chat/provider-errors";
 import {
 	presentQuotaError,
 	type QuotaErrorType,
-	type QuotaUpgradeAction,
 } from "@/lib/chat/quota-errors";
 import { selectUniqueDefaultAgent } from "@/lib/active-agent";
 import { useSettings } from "@/lib/hooks/use-settings";
@@ -90,7 +89,6 @@ function cacheSummary(date: Date, summary: string) {
 export type DailySummaryErrorPresentation = {
 	kind: QuotaErrorType | "auth" | "timeout" | "unknown";
 	message: string;
-	upgrade: QuotaUpgradeAction | null;
 };
 
 export function presentGenerationError(
@@ -100,7 +98,6 @@ export function presentGenerationError(
 		return {
 			kind: "unknown",
 			message: "Daily summary could not be generated.",
-			upgrade: null,
 		};
 	}
 	// Quota/rate classification first: a usage-limit body can also mention an
@@ -112,20 +109,17 @@ export function presentGenerationError(
 		return {
 			kind: "auth",
 			message: "The AI provider rejected the credentials. Check the API key for the selected connection in Settings → AI, then try again.",
-			upgrade: null,
 		};
 	}
 	if (error.message.includes("provider_timeout") || /timed out/i.test(error.message)) {
 		return {
 			kind: "timeout",
 			message: "The AI took too long to read this day. Try again.",
-			upgrade: null,
 		};
 	}
 	return {
 		kind: "unknown",
 		message: "Daily summary could not be generated. Try again.",
-		upgrade: null,
 	};
 }
 

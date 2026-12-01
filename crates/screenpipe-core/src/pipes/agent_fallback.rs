@@ -343,9 +343,7 @@ impl AgentFallbackRegistry {
             return false;
         }
 
-        let reason = if combined.contains("credits_exhausted")
-            || super::has_quota_exhausted_token(&combined)
-        {
+        let reason = if super::has_quota_exhausted_token(&combined) {
             FailureReason::CreditsExhausted
         } else if combined.contains("rate limit")
             || combined.contains("rate_limit")
@@ -570,14 +568,25 @@ mod tests {
     }
 
     #[test]
-    fn test_hosted_quota_output_trips_breaker() {
-        let registry = fresh_registry("hosted_quota_trip");
-        assert!(registry.record_failure_from_output(
-            "hosted",
-            r#"429 {"error":{"type":"insufficient_quota","code":"hosted_ai_allowance_exceeded"}}"#,
+    fn test_provider_quota_output_trips_breaker() {
+        let registry = fresh_registry("provider_quota_trip");
+
+        // 产品专属解释不再单独触发 breaker：它没有第三方额度故障信号。
+        assert!(!registry.record_failure_from_output(
+            "product_only",
+            "hosted_ai_allowance_exceeded",
             ""
         ));
-        let agents = vec!["hosted".to_string(), "fallback".to_string()];
+        let agents = vec!["product_only".to_string(), "fallback".to_string()];
+        assert_eq!(registry.pick_agent(&agents), Some(("product_only", 0)));
+
+        // 第三方 Provider 的真实额度故障仍触发 breaker 并切到下一个 agent。
+        assert!(registry.record_failure_from_output(
+            "provider",
+            r#"429 {"error":{"type":"insufficient_quota"}}"#,
+            ""
+        ));
+        let agents = vec!["provider".to_string(), "fallback".to_string()];
         assert_eq!(registry.pick_agent(&agents), Some(("fallback", 1)));
     }
 

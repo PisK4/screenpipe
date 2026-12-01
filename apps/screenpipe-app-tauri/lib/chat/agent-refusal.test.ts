@@ -37,7 +37,8 @@ describe("agent refusal", () => {
     expect(refusal?.message).toContain("Signing in again won't change that");
     // Says whose limit it is, and gives a way forward.
     expect(refusal?.message).toContain("isn't a screenpipe limit");
-    expect(refusal?.message).toContain("Screenpipe Cloud");
+    expect(refusal?.message).toContain("its own service refused");
+    expect(refusal?.message).not.toContain("Screenpipe Cloud");
   });
 
   it("treats an expired credential as a sign-in problem", () => {
