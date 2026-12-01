@@ -1,8 +1,30 @@
 # 本轮评估检查记录
 
-日期：2026-11-29。固定产品基线：`ee4c766b3b37615989be8ef42a0ecc715906716a`。
+## 2026-12-01 复核：唯一社区开源版本与整体改名
 
-## 已执行
+固定产品基线：`8e988da80b6bcf3d2dbb2ef1ad334a26c32d57a6`。本轮仅更新本目录的评估、扫描脚本与证据，不修改产品代码。下方 2026-11-29 检查保留原证据时点，不将旧许可检查冒充本轮复跑。
+
+| 检查 | 命令／方法 | 结果与边界 |
+|---|---|---|
+| 提交时间与落地点 | `git show -s --format='%H %P %cI' 42c739291 7daa9ef9f`；核对 `138234646` 与 `6fb76d260..abd95b011` | 42c 于 2026-12-01 11:55:44 提交，真实父提交 `abd95b011cd05fca752363e63295c38c3a28fc89`；7daa 于 11:56:46 合入，相距 1 分 2 秒，均为 UTC+08:00；区间另有 6 个合并、11 个产品源码／测试文件变化，另含 specs 变更 |
+| 固定基线品牌盘点 | `python3 -I docs/rebrand/2026-11-29/inventory.py --revision 8e988da80 > "$OUT/inventory.json"`；`cmp` 对照 [归档 JSON](evidence/inventory-8e988da80.json) | 退出 0，逐字节一致；8,486 tracked blobs，edition 162 文件／658 次，agent 宣传指令 2,872 文件／3,083 次；全仓数字包含历史材料，不是待改功能数 |
+| 盘点与痕迹脚本自检 | `python3 -I docs/rebrand/2026-11-29/inventory.py --self-test`；`python3 -I docs/rebrand/2026-11-29/trace_scan.py --self-test` | 均退出 0，分别输出“自检通过：目录分类、大小写、版本称谓及宣传头过滤。”和 `self-test ok` |
+| 现行痕迹扫描 | `python3 -I docs/rebrand/2026-11-29/trace_scan.py --revision 8e988da80 > "$OUT/trace.json"`；`cmp` 对照 [归档 JSON](evidence/trace-8e988da80.json) | 退出 0，逐字节一致；扫描 3,909 文件；7 组计数、测试分类及白名单见评估 G 包和脚本。此脚本有命中仍退出 0，只是盘点器，不是已通过的 CI 清理门禁 |
+| N3 文档检查 | 在 `8e988da80` 隔离工作树根执行 `python3 -I docs/features/user-context/evidence/2026-11-26-batch-03/check_docs.py` | 退出 1：`files=34 links=708 source_refs=915 fence_pairs=57 trailing_whitespace=0`，`FAIL: 57 issue(s)`；54 个源码范围越界、2 个坏链接、1 个引用已删除文件，完整 [失败日志](evidence/docs-check-8e988da80.log) 已入库；不是本轮全部文档检查通过 |
+| 旧版引用漂移复跑 | `git show 42c739291:docs/rebrand/2026-11-29/assessment.md > "$OUT/old-assessment.md"`；`python3 -I "$DRIFT_SCRIPT" "$OUT/old-assessment.md" d40a77e1f 8e988da80` | 实测 `refs=115 base=d40a77e1f`，`8e988da80: 原位=93 偏移或失效=22`；其中 7 处“内容移到”、15 处内容变化或文件删除。输入必须是改前旧文档，不能拿重排后的新文档套旧行号区间 |
+| 更新后评估完整性 | Python 标准库校验相对链接、固定基线源码行号范围、A–I 两端求和，以及与基线的历史快照／受保护凭据占位行比较 | 链接与 164 处编号引用范围通过，涉及 95 个源码文件；A–I 合计 59–98 人日，加 20% 为 70.8–117.6，预算取整约 71–118 人日；历史快照和受保护行逐字节未变。范围有效不等于自动证明每条语义 |
+| 全目录提交检查 | `git diff --check`、`git diff --cached --check`；JSON 解析、行尾空白／冲突标记／个人绝对路径扫描 | 覆盖全部 18 个文件（15 个顶层文件及 evidence 下 3 个），6 个 JSON 可解析；无个人绝对路径、行尾空白或冲突标记；变更仅限本目录 |
+| 合入条件 | 在主 checkout 检查 `git status --short` 与 HEAD | `Master-2@8e988da80` 存在未跟踪的 `docs/research/beayy-capture-research.md`；不触碰该文件，不执行 `--no-ff` 合入，不 push；本轮提交留在 `fix/rebrand-assessment-refresh` |
+
+复跑说明：从报告 worktree 的仓库根执行；`OUT` 是 `mktemp -d` 新建的临时目录。`DRIFT_SCRIPT` 指本次一次性核验脚本，未入库，仅读取旧更新段第 5–291 行并按 Git blob 比较；这里保留输入提交、方法与实测结果，不将临时脚本伪装成受控工具。它不是更新后文档的校验器；更新后引用另按上表范围检查。N3 旧 checker 直接读取 checkout，不能仅给命令标上 revision 就声称已固定基线。修复其 revision 语义属于后续 G 包，本轮只记录失败。
+
+本轮未重跑 `check_license_packaging.py` 与 `check_license_followup.py`；I 包沿用已有许可评估及固定证据，不宣称新发布物已通过。137 的 FR-010、SC-005 和代码回退仍未执行；真实构建、安装及其他运行验收也未执行。
+
+## 2026-11-29 历史检查
+
+固定产品基线：`ee4c766b3b37615989be8ef42a0ecc715906716a`。以下命令的 HEAD、文件数及产品状态均指当时。
+
+### 已执行
 
 | 检查 | 命令／方法 | 结果与边界 |
 |---|---|---|
