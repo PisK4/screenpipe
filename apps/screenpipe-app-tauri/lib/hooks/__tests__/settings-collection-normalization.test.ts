@@ -154,7 +154,7 @@ describe("assertValidAiAgentUpdate", () => {
 
   it("accepts non-agent updates and non-empty agent lists", () => {
     expect(() =>
-      assertValidAiAgentUpdate({ analyticsEnabled: false }),
+      assertValidAiAgentUpdate({ showRestartNotifications: false }),
     ).not.toThrow();
     expect(() =>
       assertValidAiAgentUpdate({

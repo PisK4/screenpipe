@@ -14,12 +14,6 @@ const mocks = vi.hoisted(() => ({
   setCloudToken: vi.fn().mockResolvedValue(undefined),
   toast: vi.fn(),
   state: { user: null as any },
-  local: false,
-}));
-
-// 产品代码已不再读取此开关；保留两种取值的用例，防止未来重新引入构建门。
-vi.mock("@/lib/local-edition", () => ({
-  get LOCAL_EDITION() { return mocks.local; },
 }));
 
 vi.mock("@/lib/hooks/use-settings", () => ({
@@ -77,7 +71,7 @@ function setVisibility(state: "visible" | "hidden"): () => void {
 }
 
 beforeEach(() => {
-  mocks.local = false;
+  mocks.state.user = null;
 });
 
 afterEach(() => {
@@ -202,15 +196,11 @@ describe("AuthGuard product session monitoring", () => {
     vi.useRealTimers();
   });
 
-  it.each([false, true])(
-    "never refreshes or clears a retained account (LOCAL_EDITION=%s)",
-    async (local) => {
+  it("never refreshes or clears a retained account", async () => {
       vi.useFakeTimers();
-      mocks.local = local;
       const restore = setVisibility("visible");
       try {
         renderGuard();
-        // 产品账户已退役：焦点、可见性和定时器都不得再触发会话校验。
         fireEvent(window, new Event("focus"));
         fireEvent(document, new Event("visibilitychange"));
         await act(async () => {
@@ -228,10 +218,7 @@ describe("AuthGuard product session monitoring", () => {
 });
 
 describe("AuthGuard session-expiry handling", () => {
-  it.each([false, true])(
-    "does not clear a retained product session (LOCAL_EDITION=%s)",
-    async (local) => {
-      mocks.local = local;
+  it("does not clear a retained product session", async () => {
       mocks.state.user = { ...LOGGED_IN };
       renderGuard();
       fireEvent(window, new Event("focus"));

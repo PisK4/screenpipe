@@ -13,12 +13,7 @@ const state = vi.hoisted(() => ({
   lateWrites: [] as string[],
   deferredWrites: [] as (() => void)[],
   events: new Map<string, Set<() => void>>(),
-  local: false,
   interceptorToken: undefined as undefined | (() => string | undefined),
-}));
-// 产品代码已不再用此开关控制账户刷新；两种取值仍用于防止构建门回归。
-vi.mock("@/lib/local-edition", () => ({
-  get LOCAL_EDITION() { return state.local; },
 }));
 vi.mock("@/lib/auth-guard", () => ({
   installAuthInterceptor: (getToken: () => string | undefined) => {
@@ -65,7 +60,6 @@ async function mount() {
   return hook;
 }
 beforeEach(() => {
-  state.local = false;
   state.interceptorToken = undefined;
   state.settings = { ...createDefaultSettingsObject() };
   state.token = null; state.signedOut = false; state.pauseSave = null;
@@ -77,18 +71,7 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("产品账户已退役", () => {
-  it("个人模式不刷新残留账户", async () => {
-    state.local = true;
-    state.token = "stored-session";
-    state.settings.user = { id: "stored-user", token: state.token };
-    await mount();
-    expect(fetch).not.toHaveBeenCalled();
-    expect(state.interceptorToken?.()).toBeUndefined();
-    expect(state.token).toBe("stored-session");
-  });
-
-  it("非 local 构建也不刷新残留账户", async () => {
-    state.local = false;
+  it("不刷新残留账户", async () => {
     state.token = "stored-session";
     state.settings.user = { id: "stored-user", token: state.token };
     await mount();
@@ -98,7 +81,6 @@ describe("产品账户已退役", () => {
   });
 
   it("keeps reading a legacy token from the secret store without refreshing", async () => {
-    state.local = false;
     state.token = "stored-session";
     state.settings.user = { id: "stored-user" };
     const hook = await mount();
@@ -121,10 +103,7 @@ describe("产品账户已退役", () => {
     expect(hook.result.current.settings.user?.token).toBe("stored-session");
   });
 
-  it.each([false, true])(
-    "loadUser 显式拒绝且不写产品凭证（LOCAL_EDITION=%s）",
-    async (local) => {
-      state.local = local;
+  it("loadUser 显式拒绝且不写产品凭证", async () => {
       const hook = await mount();
       await act(async () => {
         await expect(
@@ -140,10 +119,7 @@ describe("产品账户已退役", () => {
 });
 
 describe("logout after product account retirement", () => {
-  it.each([false, true])(
-    "never turns a retired login into a native session (LOCAL_EDITION=%s)",
-    async (local) => {
-      state.local = local;
+  it("never turns a retired login into a native session", async () => {
       const hook = await mount();
       await act(async () => {
         await expect(
