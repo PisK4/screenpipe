@@ -58,7 +58,7 @@ beforeEach(() => {
   fixture.readError = null;
   vi.stubGlobal("fetch", vi.fn());
 });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe("设置加载与非退役内容往返", () => {
   it("新装无需产品登录即可加载默认设置", async () => {
@@ -78,6 +78,38 @@ describe("设置加载与非退役内容往返", () => {
     expect(fixture.settings.uiLocale).toBe("ja");
     expect(fetch).not.toHaveBeenCalled();
   });
-  it.todo("旧账户字段只惰性往返，不读取或写入产品凭据");
-  it.todo("反序列化失败显示错误，禁止用默认设置覆盖原 store");
+  it.each([
+    { id: "synthetic-user" },
+    { id: "synthetic-user", token: "synthetic-unused-session", api_key: "synthetic-unused-key" },
+  ])("旧字段只惰性往返，不读取或写入产品凭据：%j", async user => {
+    fixture.settings = { ...storedSettings(), user, retentionPeriodDays: 17 };
+    const hook = await mount();
+    expect(hook.result.current.loadingError).toBeNull();
+    expect(hook.result.current.settings.user).toEqual(user);
+    expect(hook.result.current).not.toHaveProperty("loadUser");
+    await act(async () => { await hook.result.current.updateSettings({ uiLocale: "ja" }); });
+    await act(async () => { await hook.result.current.reloadStore(); });
+    expect(fixture.settings.user).toEqual(user);
+    expect(fixture.settings.retentionPeriodDays).toBe(17);
+    expect(fixture.getCloudToken).not.toHaveBeenCalled();
+    expect(fixture.setCloudToken).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+  it("反序列化失败显示错误，保存失败不得用默认设置覆盖原 store", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    fixture.settings = { ...storedSettings(), originalArchive: "keep-this-value" };
+    const preserved = structuredClone(fixture.settings);
+    fixture.readError = new Error("synthetic store deserialization failed");
+    const hook = await mount();
+    expect(hook.result.current.loadingError).toBe(fixture.readError.message);
+    await act(async () => {
+      await expect(hook.result.current.updateSettings({ uiLocale: "ja" }))
+        .rejects.toThrow("synthetic store deserialization failed");
+    });
+    expect(fixture.writes).not.toHaveBeenCalled();
+    expect(fixture.settings).toEqual(preserved);
+    expect(fixture.getCloudToken).not.toHaveBeenCalled();
+    expect(fixture.setCloudToken).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+  });
 });

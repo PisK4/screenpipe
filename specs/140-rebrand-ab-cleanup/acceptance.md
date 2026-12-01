@@ -57,6 +57,12 @@
 - cwd `apps/screenpipe-workflows-web`：首次 `bun install --frozen-lockfile && bun run typecheck && bun run test:editor` 在 typecheck 退出 **2**，共享 UI 源目录缺已声明依赖，editor 未执行；随后在 `packages/workflows-ui` 执行 `bun install --no-save`，再在 web 宿主执行 `bun run typecheck`，退出 **0**（`bw4duxcc3.output`），未改依赖 manifest／锁文件。editor 须先运行预览服务，留 T015 执行，不以类型检查代替。
 - T003 局部 E1／E6 passed；未覆盖真实 Provider、原生 App 启动／录制、其他平台、浏览器 editor 与发布。`git diff --check` 退出 **0**；本 Task 不读取真实记录或 keychain。
 
+### T005：设置加载与持久化（2026-12-02 00:30，macOS arm64）
+
+- 被测 HEAD `6708cb007` 加 `use-settings.tsx`、`settings-account-retirement.test.tsx` diff；删除只验证产品 logout 的 `settings-logout-persistence.test.tsx`，配置保真与失败保护覆盖已并入新回归。去掉产品凭据镜像／hydrate／loadUser／刷新／跨窗口 signout 接线，保存只做既有连接迁移、数组归一化及 store 写入；保留写队列、回滚、旧字段惰性往返及未知键。其他 chat／Pipe 的 token 形参在 T006 与原生签名一起收口，避免和 T004 并发修改。
+- cwd `apps/screenpipe-app-tauri`：`bun x vitest run --config vitest.config.ts lib/hooks/__tests__/settings-account-retirement.test.tsx` 退出 **0**，单文件 **7 passed，无 todo**；`bun x vitest run --config vitest.config.ts lib/hooks/__tests__/use-settings-defaults.test.ts components/settings/__tests__/settings-navigation.test.tsx` 退出 **0**，两文件 **10 passed**；`bun run typecheck` 退出 **0**。原始输出 `b6g2pnggn.output`。新断言实现前有 **2 failed／5 passed**，实现后旧账户字段不再被凭据补水、context 不含 loadUser；坏 store 显示错误、禁止更新且原值与写次数不变。
+- 合成 fixture 的 getCloudToken／setCloudToken／fetch 请求尝试均 **0**，第三方引用、保存任务、unknownNested 与 retentionPeriodDays 往返保真；没有读取真实 keychain／用户数据。`git diff --check` 退出 **0**。E1 设置部分 passed；原生重启、真实 Provider 与其他平台留后续，不以 mock 关闭。
+
 ### T013：唯一社区开源版本说明（2026-12-02 00:20，macOS arm64）
 
 - 被测 HEAD `a59b7e868cea8aaef27e4f2de8d5cd7e43c848b8` 加 `README.md`／`GLOSSARY.md` diff；移除当前版本对举与产品套餐词条，保留用户 Provider、第三方授权、本地保护、上游归属与许可引用，不重写历史证据或宣称其余切片完成。
