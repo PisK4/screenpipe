@@ -35,7 +35,7 @@ description: "137 去掉 LOCAL_EDITION 分流：任务与验收"
 - [x] T008 [US1] 在 T006、T007 完成后删除 `apps/screenpipe-app-tauri/lib/local-edition.ts`，确认产品代码与测试不再 import；运行 `bun run typecheck` 与 T007 的 vitest 目标文件，对应 FR-001。
 - [x] T009 [US1] 在 `apps/screenpipe-app-tauri/scripts/native-build-queue.ts` 的 `e2e` 分支设置 `env.SCREENPIPE_I18N_MODE ??= "cached"`，保留显式覆盖；运行 `bun run typecheck` 并检查 E2E 构建命令日志，对应 FR-006、FR-007。
 - [x] T010 [US1] 执行 `bun run build:tauri:e2e`（受管队列），确认未显式设置 `SCREENPIPE_I18N_MODE` 时构建按 `cached` 运行且产物含完整翻译快照；将命令、环境、退出状态与证据写入 `specs/137-remove-local-edition/acceptance.md`；队列/sccache 不可用则记 `blocked`，对应 FR-007、SC-003。
-- [ ] T011 [US1] 用受管二进制在全新 `SCREENPIPE_DATA_DIR`（`mktemp -d`）启动，分别在未设置与显式 `SCREENPIPE_LOCAL_EDITION=1`/`0` 下检查产品入口、`uiLocale`、本地化、离线语言资源与设置项清单；结果写入 `acceptance.md`；无可用二进制则记 `not-run`/`blocked`，对应 FR-002、FR-009、FR-015、SC-001。
+- [x] T011 [US1] 用受管二进制在全新 `SCREENPIPE_DATA_DIR`（`mktemp -d`）启动，分别在未设置与显式 `SCREENPIPE_LOCAL_EDITION=1`/`0` 下检查产品入口、`uiLocale`、本地化、离线语言资源与设置项清单；结果写入 `acceptance.md`；无可用二进制则记 `not-run`/`blocked`，对应 FR-002、FR-009、FR-015、SC-001。
 
 ## Phase 3: User Story 2 - 已有用户的设置不被重置 (Priority: P1)
 

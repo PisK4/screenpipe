@@ -36,3 +36,15 @@
 - 基线复核：在 Master-2 主 checkout 运行同两个文件，`2 failed | 13 passed (15)`，与 worktree 一致（日志 `/tmp/t023-baseline.log`），确认是既有环境/夹具失败，不是 137 回归。
 - 原生回归：`localization::tests` `8 passed`、`store::tests` `96 passed`、`screenpipe-config` 旧键夹具 `1 passed`，详见 T012/T013；采集、搜索、时间线、内置 AI、自选 Provider 的既有检查未执行，记 `not-run`（本切片未触及这些路径）。
 - 状态：`failed`（仅两处既有基线失败；与本切片相关的目标测试全部通过）。
+
+## T011 隔离启动（未设置/显式 edition）
+
+- 二进制：`PATH="$HOME/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin:$PATH" bun run build:tauri:e2e` 重建的 `apps/screenpipe-app-tauri/src-tauri/target/debug-dev/screenpipe-app`（`--features e2e`，日志 `/tmp/t011-e2e-build.log`，退出 `0`，`released system build slot after 2m 1s`）。
+- 启动方式：隔离 `SCREENPIPE_DATA_DIR`、`SCREENPIPE_PORT=11437`、`SCREENPIPE_FOCUS_PORT=11436`、`TAURI_WEBDRIVER_PORT=4446`、`SCREENPIPE_E2E_SEED=onboarding,no-recording`；三组目录分别为 `/tmp/t011-unset`、`/tmp/t011-on`（`SCREENPIPE_LOCAL_EDITION=1`）、`/tmp/t011-off`（`SCREENPIPE_LOCAL_EDITION=0`）。
+- 产品入口：三组均返回 `/health` `status:"healthy"`、HTTP 200；`health-startup.json` 的 `database`/`audio_initialization`/`server_start` 均为 `ok`。
+- 设置默认值：三组 `store.bin` 均为 `uiLocale:"system"`、`uiLocalizationEnabled:true`；`analyticsId`/`analyticsEnabled` 均不存在；`aiConnections:[]`。显式 `1` 与 `0` 前后可观察行为一致。
+- 离线语言资源：App 日志 `[localization]` 为 `configured:"system"`、`resolved:"zh-CN"`、`rolloutEnabled:true`、`frontend 5131/5389`、`native 349/349`，无在线翻译依赖。
+- 数据完整性：三组均生成非空 `store.bin`（7295 B）与非空 `storage/<uuid>/index.sqlite`（1,146,880 B），未出现空 DB/空 store。
+- 设置项清单：保存后的 store 无遥测键；前端设置类型/校验 schema 已在 T006/T007 移除。原生 UI 未做点击巡检，以 store 键与前端目标测试为准。
+- 状态：`passed`。
+
