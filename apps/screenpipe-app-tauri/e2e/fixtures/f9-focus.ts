@@ -37,7 +37,6 @@ export function createF9FocusRun(
     // 不改变产品策略（正式构建恒为允许激活），也不放宽 helper 的前台守卫。
     SCREENPIPE_E2E_ALLOW_ACTIVATION: "1",
     SCREENPIPE_E2E_PERSIST_APP_LOGS: "true",
-    SCREENPIPE_LOCAL_EDITION: "1",
     SCREENPIPE_I18N_MODE: "cached",
     SCREENPIPE_PORT: String(ports[0]),
     SCREENPIPE_FOCUS_PORT: String(ports[1]),
