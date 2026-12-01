@@ -12,7 +12,7 @@
 **Goal**: 删除封闭死链，不改活动逻辑。
 **Independent Test**: 精确全文变换相等，相关测试与 typecheck 前后通过。
 
-- [ ] T002 [US1] 仅在 `apps/screenpipe-app-tauri/components/settings/recording-settings.tsx` 删除三个选项 helper、两个专属附属 helper、AppWindowMac import、loadUser 解构、闲置 state 与空 effect；精确比对保持其他内容，记录本目录 acceptance.md。对应 FR-001–004、SC-001。
+- [x] T002 [US1] 仅在 `apps/screenpipe-app-tauri/components/settings/recording-settings.tsx` 删除三个选项 helper、两个专属附属 helper、AppWindowMac import、loadUser 解构、闲置 state 与空 effect；精确比对保持其他内容，记录本目录 acceptance.md。对应 FR-001–004、SC-001。
 
 ## Phase 3: 收尾与交付
 
@@ -35,4 +35,4 @@ T001 → T002 → T003，全部顺序执行；无 [P]，每任务独立本地提
 
 ## Blocked & Remaining Work
 
-无已知阻塞；T002/T003 尚待执行。真实 App、设备、磁盘及全仓测试不在本轮验证范围，不算通过。
+无已知阻塞；T003 尚待执行。真实 App、设备、磁盘及全仓测试不在本轮验证范围，不算通过。

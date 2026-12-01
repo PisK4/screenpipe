@@ -1,7 +1,7 @@
 # 验收记录：C035/138
 
 **日期**：2026-12-01
-**当前状态**：T001 完成；T002/T003 待执行，尚未完成本切片产品验收。
+**当前状态**：T001/T002 完成；T003 复验待执行，尚未完成本切片产品验收。
 **分支**：`feature/recording-settings-dead-code`
 **基线 SHA**：`15687042cac103807721a52546581aa06b491ec3`
 **基线产品 blob**：`893184135ac44656983112bee14ed814d2703a8a`
@@ -20,6 +20,13 @@
 |---|---|---|---|
 | 基线相关回归 | `bun run test:vitest components/settings/__tests__/settings-navigation.test.tsx lib/settings-sections.test.ts components/settings/settings-write-queue.test.ts` | passed：exit 0，3 files / 27 passed | `/tmp/sdd138-baseline-tests.log` |
 | 基线应用类型检查 | `bun run typecheck` | passed：exit 0，脚本为 `bun x tsc --noEmit` | `/tmp/sdd138-baseline-types.log` |
+
+## T002：精确删除
+
+- 被改工作区基于 T001 提交 `bc0b196da`，仅产品白名单文件有代码差异；新 blob `ddf2457da0cb349c1160787cd802f5142e615a5a`。
+- 静态核验命令通过 `python3 -I` 读取 `git show <基线>:<路径>`，精确去除两段封闭 helper、AppWindowMac import、loadUser 解构、闲置 state 与空 effect，再断言全文等于工作区文件；exit 0。
+- 删除符号在该文件零残留；两个 `useSqlAutocomplete("window"/"url")` 各保留一次；其余源码逐字符一致，因此 Apply、flush、音频排除、重启及导出未改。
+- `git diff --numstat`：产品 1 增 78 删（解构行替换计 1 增），净删 77 行；`git diff --check` exit 0。
 
 ## 需求对应结果
 
