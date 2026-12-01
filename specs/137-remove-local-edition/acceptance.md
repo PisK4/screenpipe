@@ -28,3 +28,11 @@
 - 执行数：App `96 passed; 0 failed; 1065 filtered out`，含 `store::tests::retired_telemetry_and_plan_keys_still_load_from_an_old_store ... ok`；config crate `1 passed; 0 failed; 49 filtered out`，含 `recording::tests::deserializes_real_store_bin_shape ... ok`。
 - 断言补齐：旧 store 的 `analyticsId`/`analyticsEnabled` 均留在 `settings.extra`，序列化回写后两个顶层键仍在，`user.credits` 等已退役商业键不回写；其余设置与凭据保留。
 - 状态：`passed`。
+
+## T023 共同回归
+
+- 前端全量：`bun run test`（App 目录），退出 `1`（日志 `/tmp/t023-frontend.log`）。`Test Files 2 failed | 582 passed | 1 skipped (585)`，`Tests 2 failed | 6470 passed | 1 skipped (6473)`。
+- 失败项：`components/workflows/workflow-run-progress.test.tsx`（日期文案期望 `Sep 16`，实际 `Sep 17`）与 `lib/chat/agent-refusal.test.ts`（期望 `Screenpipe Cloud`，实际 GitHub Copilot 文案）。两个文件均未被本切片修改。
+- 基线复核：在 Master-2 主 checkout 运行同两个文件，`2 failed | 13 passed (15)`，与 worktree 一致（日志 `/tmp/t023-baseline.log`），确认是既有环境/夹具失败，不是 137 回归。
+- 原生回归：`localization::tests` `8 passed`、`store::tests` `96 passed`、`screenpipe-config` 旧键夹具 `1 passed`，详见 T012/T013；采集、搜索、时间线、内置 AI、自选 Provider 的既有检查未执行，记 `not-run`（本切片未触及这些路径）。
+- 状态：`failed`（仅两处既有基线失败；与本切片相关的目标测试全部通过）。
