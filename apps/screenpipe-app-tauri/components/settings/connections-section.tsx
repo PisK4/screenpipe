@@ -30,6 +30,7 @@ import {
 } from "@/lib/utils/connection-credentials";
 import { searchInputBehaviorProps } from "@/lib/search-input-behavior";
 import {
+  CATEGORY_ORDER,
   CONNECTION_CATEGORY_BY_ID,
   CONNECTION_HARDCODED_DESCRIPTIONS,
   compareConnectionTiles,
@@ -4011,13 +4012,6 @@ export function ConnectionsSection({
           apiCache.set(cacheKey, data.data, 30_000); // 30s TTL
           setIntegrations(data.data);
           setIntegrationsLoaded(true);
-          // Track active connections as user property (IDs only, no credentials).
-          // Fires at zero too: gating this on connected.length > 0 made every
-          // user who has connected nothing invisible, which is exactly the
-          // cohort the suggested row exists to convert.
-          const connected = data.data
-            .filter((i: any) => i.connected)
-            .map((i: any) => i.id);
           return;
         }
       } catch { /* server may not be running yet */ }
@@ -4164,11 +4158,6 @@ export function ConnectionsSection({
     return [...tiles].sort(compareConnectionTiles);
   }, [allTiles, categoryFilter, search]);
 
-  // Category order for grouped view. Keep in sync with the labels in
-  // CONNECTION_CATEGORY_BY_ID (lib/constants/connections.ts). Unknown
-  // categories sort after these, alphabetically.
-  const CATEGORY_ORDER = ["Desktop", "AI", "Agent", "Automation", "Meetings", "Calendar", "Communication", "Notes", "Documents", "Project Management", "CRM", "Support", "Finance", "Developer", "Wearables", "Notifications", "System", "Other"];
-
   // Grouped tiles by category for the collapsed catalog. Connected, suggested,
   // and advanced AI setup each have a clearer home above or below this list.
   const groupedTiles = useMemo(() => {
@@ -4291,7 +4280,7 @@ export function ConnectionsSection({
       case "imap": return <ImapCard onChanged={fetchIntegrations} />;
       case "google-docs": return (
         <div className="space-y-3">
-          <ComposioCard toolkit="googledocs" initialConnected={composioConnected.googledocs} onChanged={setComposioConnected} />
+          <ComposioCard toolkit="googledocs" onChanged={setComposioConnected} />
           {/* The native Docs connector (documents + drive.file scopes) still
               works and keeps tokens local — keep it manageable for users who
               connected before Composio became the primary path. */}
@@ -4307,12 +4296,12 @@ export function ConnectionsSection({
           )}
         </div>
       );
-      case "google-drive": return <ComposioCard toolkit="googledrive" initialConnected={composioConnected.googledrive} onChanged={setComposioConnected} />;
-      case "google-sheets": return <ComposioCard toolkit="googlesheets" initialConnected={composioConnected.googlesheets} onChanged={setComposioConnected} />;
-      case "gmail": return <ComposioCard toolkit="gmail" initialConnected={composioConnected.gmail} onChanged={setComposioConnected} />;
+      case "google-drive": return <ComposioCard toolkit="googledrive" onChanged={setComposioConnected} />;
+      case "google-sheets": return <ComposioCard toolkit="googlesheets" onChanged={setComposioConnected} />;
+      case "gmail": return <ComposioCard toolkit="gmail" onChanged={setComposioConnected} />;
       case "zoom": return (
         <div className="space-y-3">
-          <ComposioCard toolkit="zoom" initialConnected={composioConnected.zoom} onChanged={setComposioConnected} />
+          <ComposioCard toolkit="zoom" onChanged={setComposioConnected} />
           {/* The legacy Zoom OAuth app was rejected in marketplace review, so its
               authorize page is dead for new connections. Surface the old panel
               only for users who still HAVE a legacy connection (to manage or
