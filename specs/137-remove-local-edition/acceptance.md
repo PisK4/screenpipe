@@ -75,3 +75,32 @@
 - 绑定检查：`PATH="$HOME/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin:$PATH" bun run bindings:check`，退出 `0`（日志 `/tmp/t022-bindings.log`）；`tauri_bindings_are_current ... ok`，`1 passed; 0 failed; 1160 filtered out`，`released system build slot after 1m 31s`。
 - 结论：扫描无清单外命中，绑定生成物一致；旧变量名仅用于清理、排除与负向回归，不参与产品行为。
 - 状态：`passed`。
+
+## T024 FR/SC 汇总
+
+| 条目 | 命令/环境 | 退出/结果 | 证据 | 状态 |
+|---|---|---|---|---|
+| FR-001 | T004/T008 代码删除；T022 静态扫描 | 无产品分支；仅清理/排除/负向断言命中 | 本文件 T022 | passed |
+| FR-002 | T011 三组隔离启动 | store 均 `system/true` | T011 | passed |
+| FR-003 | T012/T014/T015 | 显式 `en/false` 保持；缺字段回落 `system/true` | T012、T014、T015 | passed |
+| FR-004 | T011 App 日志 | `resolved:"zh-CN"`、`frontend 5131/5389`、`native 349/349` | T011 | passed |
+| FR-005 | T003/T012/T014 | 启用条件只读偏好；显式 false 保留 | T012、T014 | passed |
+| FR-006 | T009/T010/T016 | `cached` 默认生效；`off/generate` 构建未单独执行 | T010、T016 | passed（三态未全量构建） |
+| FR-007 | T010/T017 | E2E 快照完整；安装检查 `0` | T010、T017 | passed |
+| FR-008 | T021 文档扫描 | 现行文档零命中 | T021 | passed |
+| FR-009 | T011/T014/T015 | 非空 DB/store；只读基线未变；回退未实测 | T011、T014、T015 | passed（回退子项 not-run） |
+| FR-010 | 认证/权限/PII/单 writer/磁盘检查 | 未执行 | T023 not-run | not-run |
+| FR-011 | T002/T003/T007/T012/T013 | 目标测试全部通过 | T002、T003、T007、T012、T013 | passed |
+| FR-012 | T020 叙述扫描 | 无“双版本”表述，文件名未改 | T020 | passed |
+| FR-013 | T016 缓存哈希测试 | 旧键不改变哈希；I18N/其他 public 键仍改变 | T016 | passed |
+| FR-014 | T006/T007/T012/T013/T014 | 前端/Rust/旧 store 默认一致 | T012、T013、T014 | passed |
+| FR-015 | T006/T007/T011 | 前端 schema 无遥测键；新 store 无遥测键 | T006、T007、T011 | passed |
+| FR-016 | T013/T014 | 旧遥测键加载、保留、不阻断 | T013、T014 | passed |
+| SC-001 | T011 | 三组行为一致，单一形态 | T011 | passed |
+| SC-002 | T014/T015 | 目标字段逐项保持；无空 DB/store | T014、T015 | passed（回退 not-run） |
+| SC-003 | T010/T016/T017 | 快照完整；缓存键随翻译模式变化 | T010、T016、T017 | passed（off/generate 未构建） |
+| SC-004 | T023 前端全量；T012/T013/T016-T021/T022 | 目标测试通过；全量 `6470 passed / 2 failed`，两处为 Master-2 既有基线失败 | T023、T022 | failed（仅基线失败） |
+| SC-005 | 采集/搜索/时间线/AI/Provider 检查 | 未执行 | T023 not-run | not-run |
+
+- 一致性复核：`spec.md` 的 FR/SC、`plan.md` 的实施顺序、`tasks.md` 的勾选与 `git diff a0bc01aa0..HEAD` 的实现文件一致；未发现需要回写的规格修订。
+- 状态：`passed`（汇总完成，包含 `failed`/`not-run` 的诚实记录）。
