@@ -127,7 +127,7 @@ describe("browser dev page config", () => {
     const listener = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response("owned-listener") });
     const child = Bun.spawn([process.execPath, "scripts/dev-web.ts", "mock"], {
       cwd: root,
-      env: { ...process.env, SCREENPIPE_WEB_PORT: String(listener.port), SCREENPIPE_WEB_API_PORT: "34306", SCREENPIPE_I18N_MODE: "cached", SCREENPIPE_LOCAL_EDITION: "1", NEXT_TELEMETRY_DISABLED: "1" },
+      env: { ...process.env, SCREENPIPE_WEB_PORT: String(listener.port), SCREENPIPE_WEB_API_PORT: "34306", SCREENPIPE_I18N_MODE: "cached", NEXT_TELEMETRY_DISABLED: "1" },
       stdout: "pipe",
       stderr: "pipe",
     });
