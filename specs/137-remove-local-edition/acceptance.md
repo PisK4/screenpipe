@@ -104,3 +104,11 @@
 
 - 一致性复核：`spec.md` 的 FR/SC、`plan.md` 的实施顺序、`tasks.md` 的勾选与 `git diff a0bc01aa0..HEAD` 的实现文件一致；未发现需要回写的规格修订。
 - 状态：`passed`（汇总完成，包含 `failed`/`not-run` 的诚实记录）。
+
+## T025 最终一致性检查
+
+- 夹带检查：`git diff --name-only a0bc01aa0..HEAD | grep "docs/rebrand"` 无输出；本切片提交未包含主 checkout 的 `docs/rebrand/2026-11-29/assessment.md` 未提交版本。
+- 数据边界：同一 diff 中无 `tauri.conf.json`、identifier、`migrations/` 或数据根路径变更；T011/T014 使用独立 `SCREENPIPE_DATA_DIR`，未触碰真实数据。
+- 账号/付费/hosted/遥测：产品代码 diff 中无新增入口；`analyticsEnabled`/`analyticsId`/`posthog`/`stripe`/`checkout`/`hosted` 命中仅为 `store.rs` 旧键保留测试，以及验收文档记录。
+- 任务边界：`tasks.md` T001–T025 全部勾选；变更文件与 `spec.md`/`plan.md` 范围一致。
+- 状态：`passed`。

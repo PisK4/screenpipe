@@ -66,7 +66,7 @@ description: "137 去掉 LOCAL_EDITION 分流：任务与验收"
 - [x] T022 在仓库根运行最终静态检查：`rg -n -e "SCREENPIPE_LOCAL_EDITION" -e "NEXT_PUBLIC_SCREENPIPE_LOCAL_EDITION" -e "screenpipe_local_edition" -e "local_edition" apps/screenpipe-app-tauri/src-tauri apps/screenpipe-app-tauri/lib apps/screenpipe-app-tauri/next.config.mjs apps/screenpipe-app-tauri/scripts crates/screenpipe-core/src`；保留原始输出与退出码，按 `plan.md`「静态扫描允许清单」逐条核对，只允许 build-frontend.js 的 public 退役键排除、install-local-macos.ts 的环境清理以及对应两个脚本测试的负向夹具/断言，不整文件忽略，清单外命中必须处理，不得有按旧输入取值分叉。再在 App 目录运行 `bun run bindings:check`；输出、每项允许理由及结论写入 acceptance.md；rg 的 0/1 是有/无命中，不直接代表验收结论，扫描错误不能算通过，对应 FR-001、FR-013、SC-004。
 - [x] T023 运行共同回归：`bun run test`（前端全量），并按改动面选择受管原生测试；采集/搜索/时间线/内置 AI/自选 Provider 的既有检查未执行时记 `not-run`，不写成通过；结果写入 `acceptance.md`，对应 FR-010、SC-005。
 - [x] T024 在 `specs/137-remove-local-edition/acceptance.md` 汇总每个 FR/SC 的命令、环境、退出状态、证据位置与 `passed`/`failed`/`blocked`/`not-run`；复核 `spec.md`、`plan.md`、`tasks.md` 与实际实现一致；如有修订先更新文档再提交，对应全部 FR/SC。
-- [ ] T025 最终一致性检查：确认无任务夹带主 checkout 调查记录、无数据迁移/identifier/数据根变更、无新增账号/付费/hosted/遥测入口；提交收尾文档，对应 FR-009、FR-010、SC-005。
+- [x] T025 最终一致性检查：确认无任务夹带主 checkout 调查记录、无数据迁移/identifier/数据根变更、无新增账号/付费/hosted/遥测入口；提交收尾文档，对应 FR-009、FR-010、SC-005。
 
 ## Dependencies & Execution Order
 
