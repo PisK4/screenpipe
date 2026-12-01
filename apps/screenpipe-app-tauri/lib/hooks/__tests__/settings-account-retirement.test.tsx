@@ -58,7 +58,7 @@ beforeEach(() => {
   fixture.readError = null;
   vi.stubGlobal("fetch", vi.fn());
 });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 describe("设置加载与非退役内容往返", () => {
   it("新装无需产品登录即可加载默认设置", async () => {
@@ -94,6 +94,39 @@ describe("设置加载与非退役内容往返", () => {
     expect(fixture.getCloudToken).not.toHaveBeenCalled();
     expect(fixture.setCloudToken).not.toHaveBeenCalled();
     expect(fetch).not.toHaveBeenCalled();
+  });
+  it.each([
+    [false, false], [false, true], [true, false], [true, true],
+  ])("旧自动更新开关只往返，不注册请求或 timer：%j / %j", async (autoUpdate, autoUpdatePipes) => {
+    fixture.settings = {
+      ...storedSettings(), autoUpdate, autoUpdatePipes,
+      savedTasks: [
+        { id: "digital-clone", enabled: false, schedule: "every 1h", connections: ["custom"] },
+        { id: "daily-email-summary", enabled: true, schedule: "0 9 * * *", connections: ["custom"] },
+      ],
+    };
+    const preserved = structuredClone(fixture.settings);
+    vi.useFakeTimers();
+    const intervalSpy = vi.spyOn(globalThis, "setInterval");
+    const timeoutSpy = vi.spyOn(globalThis, "setTimeout");
+    const hook = renderHook(() => useSettings(), { wrapper: SettingsProvider });
+    await act(async () => {});
+    expect(hook.result.current.isSettingsLoaded).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+    await act(async () => {
+      window.dispatchEvent(new Event("focus"));
+      await vi.advanceTimersByTimeAsync(24 * 60 * 60 * 1000);
+      await hook.result.current.updateSettings({ uiLocale: "ja" });
+      await hook.result.current.reloadStore();
+    });
+    for (const key of ["autoUpdate", "autoUpdatePipes", "savedTasks", "thirdPartyReference", "unknownNested"]) {
+      expect(fixture.settings[key]).toEqual(preserved[key]);
+    }
+    expect(fixture.settings.uiLocale).toBe("ja");
+    expect(fetch).not.toHaveBeenCalled();
+    expect(intervalSpy).not.toHaveBeenCalled();
+    expect(timeoutSpy).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
   });
   it("反序列化失败显示错误，保存失败不得用默认设置覆盖原 store", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});

@@ -1828,8 +1828,8 @@ async fn main() {
                 }
             }
 
-            // Initialize update check
-            let update_manager = start_update_check(&app_handle, 5)?;
+            // 初始化手动更新状态，不启动轮询。
+            let update_manager = start_update_check(&app_handle)?;
             app_handle.manage(update_manager.clone()); // Register for state::<Arc<UpdatesManager>>()
 
             // Setup tray

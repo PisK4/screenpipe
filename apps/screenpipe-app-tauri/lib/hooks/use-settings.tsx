@@ -660,8 +660,6 @@ let DEFAULT_SETTINGS: Settings = {
 				port: 11434,
 			},
 		updateChannel: "stable",
-			autoUpdate: true,
-			autoUpdatePipes: true,
 			autoStartEnabled: true,
 			platform: "unknown",
 			disabledShortcuts: [],
@@ -836,8 +834,7 @@ let _store: Promise<Store> | undefined;
 // Settings writes are whole-object read/merge/save operations. Keep them in one
 // FIFO so two controls cannot both read the same snapshot and let the slower
 // save erase the faster one. The updater also drains this queue before a
-// banner-triggered relaunch, which closes the "toggle Auto-update, then click
-// Restart to update" race where process exit could beat the preference save.
+// banner-triggered relaunch, so process exit cannot beat a queued preference save.
 const settingsWriteQueue = createSettingsWriteQueue();
 
 async function waitForE2eSettingsWriteDelay(): Promise<void> {

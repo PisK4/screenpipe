@@ -40,9 +40,7 @@ export const searchIndex: SettingsField[] = [
   { label: msg("Language", {}), keywords: ["locale", "translation"] },
   { label: msg("Auto-start", {}), keywords: ["autostart", "launch", "startup"] },
   { label: msg("Keep search available after quitting", {}), keywords: ["quit", "background", "recording", "api"] },
-  { label: msg("Auto-update", {}), keywords: ["updates"] },
   { label: msg("Check for updates", {}), keywords: ["version"] },
-  { label: msg("Auto-update scheduled tasks", {}), keywords: ["pipes", "store", "tasks"] },
   { label: msg("Reset Onboarding", {}), keywords: ["setup"] },
   { label: msg("Your goal", {}), keywords: ["onboarding", "purpose", "personalization"] },
 ];
@@ -278,32 +276,6 @@ export default function GeneralSettings() {
                 <div className="flex items-center space-x-2.5">
                   <RefreshCw className="h-4 w-4 text-muted-foreground shrink-0" />
                   <div>
-                    <h3 className="text-sm font-medium text-foreground">Auto-update</h3>
-                    <p className="text-xs text-muted-foreground">
-                      {gt("Restart automatically when an update is downloaded. Off: a \"restart to update\" banner appears instead.")}
-                    </p>
-                  </div>
-                </div>
-                <Switch
-                  id="auto-update-toggle"
-                  checked={settings?.autoUpdate ?? true}
-                  onCheckedChange={(checked) =>
-                    handleSettingsChange({ autoUpdate: checked })
-                  }
-                  className="ml-4"
-                />
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {(
-          <Card className="border-border bg-card">
-            <CardContent className="px-3 py-2.5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-2.5">
-                  <RefreshCw className="h-4 w-4 text-muted-foreground shrink-0" />
-                  <div>
                     <h3 className="text-sm font-medium text-foreground">Check for updates</h3>
                     <p className="text-xs text-muted-foreground">
                       {currentVersion ? gt("Running v{version}", { version: currentVersion }) : gt("Look for a new version now")}
@@ -323,28 +295,6 @@ export default function GeneralSettings() {
             </CardContent>
           </Card>
         )}
-
-        <Card className="border-border bg-card">
-          <CardContent className="px-3 py-2.5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-2.5">
-                <RefreshCw className="h-4 w-4 text-muted-foreground shrink-0" />
-                <div>
-                  <h3 className="text-sm font-medium text-foreground">Auto-update scheduled tasks</h3>
-                  <p className="text-xs text-muted-foreground">Keep tasks you installed from the Store up to date, unless you&apos;ve edited them</p>
-                </div>
-              </div>
-              <Switch
-                id="auto-update-pipes-toggle"
-                checked={settings?.autoUpdatePipes ?? true}
-                onCheckedChange={(checked) =>
-                  handleSettingsChange({ autoUpdatePipes: checked })
-                }
-                className="ml-4"
-              />
-            </div>
-          </CardContent>
-        </Card>
 
         <Card className="border-border bg-card">
           <CardContent className="px-3 py-2.5">

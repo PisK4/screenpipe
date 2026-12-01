@@ -87,10 +87,7 @@ export function UpdateBanner({ className, compact = false, variant = "default" }
     setIsInstalling(true);
 
     try {
-      // A user can enable Auto-update and immediately click this banner. The
-      // switch save is asynchronous, while restart_for_update exits the process;
-      // drain queued settings writes so the relaunch cannot preserve the old
-      // `false` value even though the update itself succeeds.
+      // 重启会退出进程，先等待排队的设置保存完成，避免丢失用户刚做的修改。
       await flushPendingSettingsWrites();
 
       // The real updater relaunch destroys WebDriver. E2E builds can stop at

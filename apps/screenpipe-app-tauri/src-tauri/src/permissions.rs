@@ -337,10 +337,7 @@ impl Drop for ResetGuard<'_> {
     }
 }
 
-/// How long to wait for the backend to finish booting before giving up on
-/// this mic-grant attempt. Matches `updates.rs::AUTO_UPDATE_GATE_TIMEOUT` —
-/// production boot is well under a minute even on cold installs; 5 minutes
-/// covers slow first-time model downloads and large DB migrations.
+/// 麦克风授权等待后端启动的上限；保留五分钟以覆盖首次模型下载与较慢的初始化。
 #[cfg(target_os = "macos")]
 const BOOT_WAIT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(300);
 

@@ -2076,9 +2076,7 @@ async restartDatabaseVerification() : Promise<Result<null, string>> {
 }
 },
 /**
- * Banner-click restart. Mirror the auto-update path: gate, stop server, then
- * spawn the replacement app and `_exit` the old process so C/C++ atexit
- * handlers cannot abort during restart. See 2026-06-10 and 2026-07-02 reports.
+ * 用户点击后先保存设置并通过初始化屏障，再安全停止服务、启动替代进程。
  */
 async restartForUpdate(timeoutSecs: number | null) : Promise<Result<string, string>> {
     try {
@@ -2600,7 +2598,7 @@ async trainVoice(name: string, startTime: string, endTime: string) : Promise<Res
 /**
  * User-initiated update check from Settings → General. Returns:
  * - `Ok(true)`  when an update was found (banner will appear after download).
- * - `Ok(false)` when already up to date or the build can't auto-update.
+ * - `Ok(false)`：已是最新版本，或当前构建不支持内置更新器。
  * - `Err(String)` when the check itself failed (network, server, etc.).
  */
 async triggerUpdateCheck() : Promise<Result<boolean, string>> {
@@ -3854,19 +3852,10 @@ shortcutOverlayAnchor?: string;
  */
 shortcutOverlayDisplay?: string;
 /**
- * Auto-install updates and restart when a new version is available.
- * When disabled, users must click "update now" in the tray menu.
- */
-autoUpdate?: boolean;
-/**
  * Consumer updater channel selected on this device. Older stores omit it
  * and therefore remain on the stable channel.
  */
 updateChannel?: string;
-/**
- * Auto-update store-installed pipes that haven't been locally modified.
- */
-autoUpdatePipes?: boolean;
 /**
  * Use screenpipe cloud for AI-powered features like suggestions.
  * Better quality but sends activity context to the cloud (zero data retention).

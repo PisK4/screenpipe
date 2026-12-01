@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { createDefaultSettingsObject } from "@/lib/hooks/use-settings";
 
 describe("default settings: local controls", () => {
-  it("ships local recording and update defaults", () => {
+  it("ships local recording defaults without retired update switches", () => {
     const settings = createDefaultSettingsObject();
 
     expect(settings.enableSemanticContext).toBe(true);
@@ -15,6 +15,7 @@ describe("default settings: local controls", () => {
     expect(settings.filterMusic).toBe(true);
     expect(settings.prioritizeInputLatency).toBe(false);
     expect(settings.aecMode).toBe("off");
-    expect(settings.autoUpdate).toBe(true);
+    expect(settings).not.toHaveProperty("autoUpdate");
+    expect(settings).not.toHaveProperty("autoUpdatePipes");
   });
 });
