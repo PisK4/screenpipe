@@ -4,7 +4,7 @@
 import { dlopen } from "bun:ffi";
 import {
   closeSync, constants, existsSync, lstatSync, mkdirSync, mkdtempSync,
-  openSync, readFileSync, renameSync, unlinkSync, writeFileSync,
+  openSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync,
 } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
@@ -289,6 +289,13 @@ export function intentStageRequired(mode: InstallMode, persistedPause: Persisted
   return mode === "paused" || (mode === "not_running" && persistedPause.trusted);
 }
 
+// 新实例验证通过后删除旧包备份，只留 install.json；采集未确认或失败时保留，便于回滚。
+export function removeVerifiedBackup(directory: string, stage: string): boolean {
+  if (stage !== "capture_verified" && stage !== "intent_verified" && stage !== "startup_verified") return false;
+  rmSync(join(directory, "screenpipe.app"), { recursive: true, force: true });
+  return true;
+}
+
 function registeredIdentity(pid: number): RunningIdentity | undefined {
   let found: RunningIdentity | undefined;
   for (const line of readFileSync(IDENTITY_LOG, "utf8").split("\n")) {
@@ -523,7 +530,8 @@ async function install(checkOnly: boolean): Promise<void> {
   const directory = mkdtempSync("/Applications/.screenpipe-local-install.");
   const backup = join(directory, "screenpipe.app");
   const receipt = { source: APP_ROOT, backup, mode, oldPid: pid, oldHash: old.hash, newHash: candidate.hash,
-    startedAt: new Date().toISOString(), stage: "staged", newPid: undefined as number | undefined };
+    startedAt: new Date().toISOString(), stage: "staged", newPid: undefined as number | undefined,
+    backupRemoved: false };
   const save = () => writeFileSync(join(directory, "install.json"), `${JSON.stringify(receipt, null, 2)}\n`, { mode: 0o600 });
   save();
   let handoffWritten = false;
@@ -579,6 +587,13 @@ async function install(checkOnly: boolean): Promise<void> {
       console.log(`安装验证通过：PID ${newPid} 冷启动完成。`);
     }
     clearInstallHandoff(DATA_ROOT);
+    try {
+      receipt.backupRemoved = removeVerifiedBackup(directory, receipt.stage);
+      save();
+    } catch (error) {
+      console.warn(`删除旧 App 备份失败：${error instanceof Error ? error.message : String(error)}`);
+    }
+    console.log(receipt.backupRemoved ? "已删除旧 App 备份。" : `旧 App 备份保留在 ${backup}。`);
     console.log(`安装记录：${join(directory, "install.json")}`);
   } catch (error) {
     if (handoffWritten) clearInstallHandoff(DATA_ROOT);
