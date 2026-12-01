@@ -48,3 +48,11 @@
 - 设置项清单：保存后的 store 无遥测键；前端设置类型/校验 schema 已在 T006/T007 移除。原生 UI 未做点击巡检，以 store 键与前端目标测试为准。
 - 状态：`passed`。
 
+## T014 旧 store 隔离启动
+
+- 夹具：`/tmp/t014-old/store.before.json`（启动前副本）含 `uiLocale:"en"`、`uiLocalizationEnabled:false`、`port:3031`、`disableAudio:true`、`filterMusic:true`、`ignoredWindows:["Secret App"]`、`ignoreIncognitoWindows:true`、`aiConnections:[conn-fixture]`、`user.id:"user-fixture"`、`analyticsId:"posthog-uuid"`、`analyticsEnabled:true`。
+- 启动：隔离 `SCREENPIPE_DATA_DIR=/tmp/t014-old/data`，未设置 edition 变量；`/health` healthy，启动预检 `database/audio_initialization/server_start` 均 `ok`。
+- 升级前后目标字段逐项一致：`uiLocale:"en"`、`uiLocalizationEnabled:false`、`port:3031`、`disableAudio:true`、`filterMusic:true`、`ignoredWindows:["Secret App"]`、`ignoreIncognitoWindows:true`、`aiConnections` 的 `id/protocol/endpoint`、`user.id` 均保持；`analyticsId`/`analyticsEnabled` 仍在顶层，未被丢弃。
+- 数据目录：`store.bin` 7162 B、`store.bin.last-good` 7162 B、`storage/<uuid>/index.sqlite` 1,146,880 B，未新增空 DB/空 store；首次启动追加的 `onboarding` 与本地 Agent 种子属既有首启行为，不影响目标字段。
+- 状态：`passed`。
+
