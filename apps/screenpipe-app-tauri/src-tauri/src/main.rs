@@ -42,7 +42,6 @@ mod activity_history;
 mod agent_avatars;
 mod app_panic;
 mod first_run_summary;
-mod local_edition;
 mod auth_session;
 mod focus_handoff;
 #[allow(deprecated)]

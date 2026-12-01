@@ -599,13 +599,6 @@ fn validate_e2e_command_inventory() {
 }
 
 fn main() {
-    println!("cargo:rerun-if-env-changed=SCREENPIPE_LOCAL_EDITION");
-    println!("cargo:rustc-check-cfg=cfg(screenpipe_local_edition)");
-    let local_edition = std::env::var("SCREENPIPE_LOCAL_EDITION").as_deref() == Ok("1");
-    if local_edition {
-        assert!(std::env::var("SCREENPIPE_I18N_MODE").as_deref() == Ok("cached"), "本地个人版必须使用离线 cached 翻译");
-        println!("cargo:rustc-cfg=screenpipe_local_edition");
-    }
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         let hooks = std::fs::read_to_string("windows/hooks.nsh").expect("read Windows hooks");
         let prefix = "!define SCREENPIPE_USER_MAIN_BINARY \"";
