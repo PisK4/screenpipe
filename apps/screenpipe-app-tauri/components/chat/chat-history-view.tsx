@@ -63,6 +63,350 @@ const TABS: ReadonlyArray<{ value: HistoryTab; label: string }> = [
   { value: "all", label: msg("All", {}) },
 ];
 
+type RowProps = {
+  conv: ConversationMeta;
+  fmt: Intl.DateTimeFormat;
+  selectedIds: Set<string>;
+  rowPendingIds: Set<string>;
+  selectableExistingGroups: string[];
+  isMac: boolean;
+  onSelectConversation: (conversationId: string) => void;
+  toggleSelected: (id: string) => void;
+  openMenuId: string | null;
+  setOpenMenuId: React.Dispatch<React.SetStateAction<string | null>>;
+  setRowPendingIds: React.Dispatch<React.SetStateAction<Set<string>>>;
+  patchSidebarSession: (id: string, patch: { pinned?: boolean; hidden?: boolean }, meta?: ConversationMeta) => void;
+  load: (mode?: "reset" | "append") => Promise<void>;
+  handleMoveToGroup: (id: string, group: string | undefined) => Promise<boolean>;
+  setNewGroupSessionId: React.Dispatch<React.SetStateAction<string | null>>;
+  setDeleteIds: React.Dispatch<React.SetStateAction<string[]>>;
+};
+
+const Row = ({
+  conv, fmt, selectedIds, rowPendingIds, selectableExistingGroups, isMac,
+  onSelectConversation, toggleSelected, openMenuId, setOpenMenuId,
+  setRowPendingIds, patchSidebarSession, load, handleMoveToGroup,
+  setNewGroupSessionId, setDeleteIds,
+}: RowProps) => {
+
+  const ui = useGT();
+  const displayTitle =
+    (isInjectedTitle(conv.title) ? undefined : conv.title) || ui("Untitled");
+  const updatedAt = conv.updatedAt ? fmt.format(new Date(conv.updatedAt)) : "";
+  const selected = selectedIds.has(conv.id);
+  const selectionMode = selectedIds.size > 0;
+  const rowPending = rowPendingIds.has(conv.id);
+  const showCheckbox = selectionMode || selected;
+  const currentSidebarGroup = conv.sidebarGroup;
+  // Exclude the group the conversation already lives in — placed there
+  // manually (sidebarGroup) or auto-grouped by pipe name.
+  const currentGroup = (
+    currentSidebarGroup ?? conv.pipeContext?.pipeName
+  )?.trim().toLowerCase();
+  const availableMoveGroups = selectableExistingGroups.filter(
+    (group) => group.trim().toLowerCase() !== currentGroup,
+  );
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={() => onSelectConversation(conv.id)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") onSelectConversation(conv.id);
+      }}
+      className={cn(
+        "group grid grid-cols-[20px_1fr_auto] items-center gap-3 px-3 py-3 cursor-pointer select-none transition-colors min-w-0",
+        selected ? "bg-muted/20" : "hover:bg-muted/25"
+      )}
+    >
+      {/* Column 1: Icon (default) / Checkbox (hover or selected) */}
+      <div className="h-5 w-5 flex items-center justify-center relative">
+        {/* Chat icon (or Timer for pipe sessions) — hidden on hover (unless selected via selection mode) */}
+        {React.createElement(
+          conv.pinned ? Pin
+            : conv.kind === "pipe-run" || conv.kind === "pipe-watch" ? Timer
+            : MessageSquare,
+          {
+            className: cn(
+              "h-4 w-4 absolute inset-0 m-auto transition-opacity duration-75",
+              conv.hidden ? "text-muted-foreground/45" : "text-muted-foreground/70",
+              showCheckbox
+                ? "opacity-0 invisible"
+                : "opacity-100 visible group-hover:opacity-0 group-hover:invisible"
+            ),
+            "aria-hidden": true,
+          },
+        )}
+        {/* Checkbox — visible on hover or when selected */}
+        <div
+          className={cn(
+            "absolute inset-0 m-auto flex items-center justify-center transition-opacity duration-75",
+            showCheckbox
+              ? "opacity-100 visible pointer-events-auto"
+              : "opacity-0 invisible pointer-events-none group-hover:opacity-100 group-hover:visible group-hover:pointer-events-auto"
+          )}
+        >
+          <Checkbox
+            checked={selected}
+            onCheckedChange={() => toggleSelected(conv.id)}
+            onClick={(e) => e.stopPropagation()}
+            aria-label={selected ? ui("Deselect chat") : ui("Select chat")}
+          />
+        </div>
+      </div>
+
+      {/* Column 2: Title */}
+      <div className="min-w-0">
+        <p
+          className={cn(
+            "text-sm truncate",
+            conv.hidden ? "text-muted-foreground" : "text-foreground"
+          )}
+          title={displayTitle}
+        >
+          {displayTitle}
+        </p>
+      </div>
+
+      {/* Column 3: Date (default) / Kebab menu (hover) */}
+      <div className="flex items-center justify-end w-16 relative">
+        {/* Date — visible by default, hidden on hover */}
+        <span
+          className={cn(
+            "text-xs text-muted-foreground tabular-nums transition-opacity duration-75",
+            openMenuId === conv.id
+              ? "opacity-0 invisible"
+              : "opacity-100 visible group-hover:opacity-0 group-hover:invisible"
+          )}
+        >
+          {updatedAt}
+        </span>
+        {/* Kebab menu — visible on hover */}
+        <div
+          className={cn(
+            "absolute inset-0 flex items-center justify-end transition-opacity duration-75",
+            openMenuId === conv.id
+              ? "opacity-100 visible pointer-events-auto"
+              : "opacity-0 invisible pointer-events-none group-hover:opacity-100 group-hover:visible group-hover:pointer-events-auto"
+          )}
+        >
+          <DropdownMenu
+            open={openMenuId === conv.id}
+            onOpenChange={(open) => setOpenMenuId(open ? conv.id : null)}
+          >
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                onClick={(e) => e.stopPropagation()}
+                className={cn(
+                  "h-7 w-7 inline-flex items-center justify-center",
+                  "text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                )}
+                aria-label={ui("Conversation actions")}
+                disabled={rowPending}
+              >
+                {rowPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <MoreVertical className="h-4 w-4" />
+                )}
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              side="bottom"
+              sideOffset={6}
+              className="w-[156px] p-1 rounded-lg border border-border bg-background shadow-none"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <DropdownMenuItem
+                className="text-[11px] h-[30px] px-2 gap-2 rounded-sm focus:bg-muted/30"
+                disabled={rowPending}
+                onSelect={(e) => {
+                  toggleSelected(conv.id);
+                }}
+              >
+                <CheckSquare className="h-3 w-3 text-muted-foreground" />
+                {selected ? ui("Deselect") : ui("Select")}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator className="my-1 bg-border/70" />
+              <DropdownMenuItem
+                className="text-[11px] h-[30px] px-2 gap-2 rounded-sm focus:bg-muted/30"
+                disabled={rowPending}
+                onSelect={(e) => {
+                  void (async () => {
+
+                    if (rowPendingIds.has(conv.id)) return;
+                    setRowPendingIds((prev) => new Set(prev).add(conv.id));
+                    try {
+                      const nextPinned = !conv.pinned;
+                      if (nextPinned && conv.hidden) {
+                        await updateConversationFlags(conv.id, { pinned: true, hidden: false });
+                        patchSidebarSession(conv.id, { pinned: true, hidden: false }, conv);
+                        try {
+                          await emit("chat-visibility-changed", { id: conv.id, hidden: false });
+                        } catch {
+                          // ignore
+                        }
+                      } else {
+                        await updateConversationFlags(conv.id, { pinned: nextPinned });
+                        patchSidebarSession(conv.id, { pinned: nextPinned }, conv);
+                      }
+                      void load();
+                    } catch {
+                      toast({
+                        title: ui("Update failed"),
+                        description: ui("Could not update this chat. Please try again."),
+                      });
+                    } finally {
+                      setRowPendingIds((prev) => {
+                        const next = new Set(prev);
+                        next.delete(conv.id);
+                        return next;
+                      });
+                    }
+                  })();
+                }}
+              >
+                <Pin className="h-3 w-3 text-muted-foreground" />
+                {conv.pinned ? ui("Unpin") : ui("Pin")}
+              </DropdownMenuItem>
+              {conv.kind !== "pipe-run" && conv.kind !== "pipe-watch" && (
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger className="text-[11px] h-[30px] px-2 gap-2 rounded-sm focus:bg-muted/30">
+                  <FolderOpen className="h-3 w-3 text-muted-foreground" />
+                  Move to group
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent className="w-[196px] rounded-lg border border-border bg-background p-0 shadow-none overflow-hidden">
+                  {availableMoveGroups.length > 0 && (
+                    <div
+                      className={cn(
+                        "max-h-[min(18rem,calc(100vh-10rem))] overflow-y-auto overflow-x-hidden overscroll-contain p-1",
+                        isMac ? "scrollbar-minimal" : "scrollbar-hide"
+                      )}
+                    >
+                      {availableMoveGroups.map((g) => (
+                        <DropdownMenuItem
+                          key={g}
+                          className="min-w-0 text-[11px] h-[30px] px-2 rounded-sm whitespace-nowrap focus:bg-muted/30"
+                          onSelect={() => void handleMoveToGroup(conv.id, g)}
+                        >
+                          <span className="block flex-1 truncate" title={g}>
+                            {g}
+                          </span>
+                        </DropdownMenuItem>
+                      ))}
+                    </div>
+                  )}
+                  <div className="p-1">
+                    {currentSidebarGroup && (
+                      <>
+                        {availableMoveGroups.length > 0 && (
+                          <DropdownMenuSeparator className="my-1 bg-border/70" />
+                        )}
+                        <DropdownMenuItem
+                          className="text-[11px] h-[30px] px-2 rounded-sm whitespace-nowrap focus:bg-muted/30"
+                          onSelect={() => void handleMoveToGroup(conv.id, undefined)}
+                        >
+                          Remove from group
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                    {(availableMoveGroups.length > 0 || currentSidebarGroup) && (
+                      <DropdownMenuSeparator className="my-1 bg-border/70" />
+                    )}
+                    <DropdownMenuItem
+                      className="text-[11px] h-[30px] px-2 rounded-sm whitespace-nowrap focus:bg-muted/30"
+                      onSelect={() => setNewGroupSessionId(conv.id)}
+                    >
+                      New group...
+                    </DropdownMenuItem>
+                  </div>
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+              )}
+              {!conv.hidden ? (
+                <DropdownMenuItem
+                  className="text-[11px] h-[30px] px-2 gap-2 rounded-sm focus:bg-muted/30"
+                  disabled={rowPending}
+                  onSelect={(e) => {
+                    void (async () => {
+                      const wasPinned = conv.pinned ?? false;
+                      await updateConversationFlags(conv.id, { hidden: true, pinned: false });
+                      patchSidebarSession(conv.id, { hidden: true, pinned: false }, conv);
+                      try {
+                        await emit("chat-visibility-changed", { id: conv.id, hidden: true });
+                      } catch {
+                        // ignore
+                      }
+                      void load();
+                      showChatArchiveUndoToast({
+                        onUndo: async () => {
+                          await updateConversationFlags(conv.id, {
+                            hidden: false,
+                            pinned: wasPinned,
+                          });
+                          patchSidebarSession(
+                            conv.id,
+                            { hidden: false, pinned: wasPinned },
+                            conv,
+                          );
+                          try {
+                            await emit("chat-visibility-changed", {
+                              id: conv.id,
+                              hidden: false,
+                            });
+                          } catch {
+                            // ignore
+                          }
+                          void load();
+                        },
+                      });
+                    })();
+                  }}
+                >
+                  <Archive className="h-3 w-3 text-muted-foreground" />
+                  Archive
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem
+                  className="text-[11px] h-[30px] px-2 gap-2 rounded-sm focus:bg-muted/30"
+                  disabled={rowPending}
+                  onSelect={(e) => {
+                    void (async () => {
+                      await updateConversationFlags(conv.id, { hidden: false });
+                      patchSidebarSession(conv.id, { hidden: false }, conv);
+                      try {
+                        await emit("chat-visibility-changed", { id: conv.id, hidden: false });
+                      } catch {
+                        // ignore
+                      }
+                      void load();
+                    })();
+                  }}
+                >
+                  <Undo2 className="h-3 w-3 text-muted-foreground" />
+                  Unarchive
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem
+                className="text-[11px] h-[30px] px-2 gap-2 rounded-sm text-destructive focus:text-destructive focus:bg-destructive/10"
+                disabled={rowPending}
+                onSelect={(e) => {
+                  setDeleteIds([conv.id]);
+                }}
+              >
+                <Trash2 className="h-3 w-3 text-destructive" />
+                Delete
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 export function ChatHistoryView({
   onBack,
   onNewChat,
@@ -368,325 +712,7 @@ export function ChatHistoryView({
     return true;
   }, [existingGroups, load, uiLanguage]);
 
-  const Row = ({ conv }: { conv: ConversationMeta }) => {
 
-  const ui = useGT();
-    const displayTitle =
-      (isInjectedTitle(conv.title) ? undefined : conv.title) || ui("Untitled");
-    const updatedAt = conv.updatedAt ? fmt.format(new Date(conv.updatedAt)) : "";
-    const selected = selectedIds.has(conv.id);
-    const selectionMode = selectedIds.size > 0;
-    const rowPending = rowPendingIds.has(conv.id);
-    const showCheckbox = selectionMode || selected;
-    const currentSidebarGroup = conv.sidebarGroup;
-    // Exclude the group the conversation already lives in — placed there
-    // manually (sidebarGroup) or auto-grouped by pipe name.
-    const currentGroup = (
-      currentSidebarGroup ?? conv.pipeContext?.pipeName
-    )?.trim().toLowerCase();
-    const availableMoveGroups = selectableExistingGroups.filter(
-      (group) => group.trim().toLowerCase() !== currentGroup,
-    );
-    return (
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={() => onSelectConversation(conv.id)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") onSelectConversation(conv.id);
-        }}
-        className={cn(
-          "group grid grid-cols-[20px_1fr_auto] items-center gap-3 px-3 py-3 cursor-pointer select-none transition-colors min-w-0",
-          selected ? "bg-muted/20" : "hover:bg-muted/25"
-        )}
-      >
-        {/* Column 1: Icon (default) / Checkbox (hover or selected) */}
-        <div className="h-5 w-5 flex items-center justify-center relative">
-          {/* Chat icon (or Timer for pipe sessions) — hidden on hover (unless selected via selection mode) */}
-          {React.createElement(
-            conv.pinned ? Pin
-              : conv.kind === "pipe-run" || conv.kind === "pipe-watch" ? Timer
-              : MessageSquare,
-            {
-              className: cn(
-                "h-4 w-4 absolute inset-0 m-auto transition-opacity duration-75",
-                conv.hidden ? "text-muted-foreground/45" : "text-muted-foreground/70",
-                showCheckbox
-                  ? "opacity-0 invisible"
-                  : "opacity-100 visible group-hover:opacity-0 group-hover:invisible"
-              ),
-              "aria-hidden": true,
-            },
-          )}
-          {/* Checkbox — visible on hover or when selected */}
-          <div
-            className={cn(
-              "absolute inset-0 m-auto flex items-center justify-center transition-opacity duration-75",
-              showCheckbox
-                ? "opacity-100 visible pointer-events-auto"
-                : "opacity-0 invisible pointer-events-none group-hover:opacity-100 group-hover:visible group-hover:pointer-events-auto"
-            )}
-          >
-            <Checkbox
-              checked={selected}
-              onCheckedChange={() => toggleSelected(conv.id)}
-              onClick={(e) => e.stopPropagation()}
-              aria-label={selected ? ui("Deselect chat") : ui("Select chat")}
-            />
-          </div>
-        </div>
-
-        {/* Column 2: Title */}
-        <div className="min-w-0">
-          <p
-            className={cn(
-              "text-sm truncate",
-              conv.hidden ? "text-muted-foreground" : "text-foreground"
-            )}
-            title={displayTitle}
-          >
-            {displayTitle}
-          </p>
-        </div>
-
-        {/* Column 3: Date (default) / Kebab menu (hover) */}
-        <div className="flex items-center justify-end w-16 relative">
-          {/* Date — visible by default, hidden on hover */}
-          <span
-            className={cn(
-              "text-xs text-muted-foreground tabular-nums transition-opacity duration-75",
-              openMenuId === conv.id
-                ? "opacity-0 invisible"
-                : "opacity-100 visible group-hover:opacity-0 group-hover:invisible"
-            )}
-          >
-            {updatedAt}
-          </span>
-          {/* Kebab menu — visible on hover */}
-          <div
-            className={cn(
-              "absolute inset-0 flex items-center justify-end transition-opacity duration-75",
-              openMenuId === conv.id
-                ? "opacity-100 visible pointer-events-auto"
-                : "opacity-0 invisible pointer-events-none group-hover:opacity-100 group-hover:visible group-hover:pointer-events-auto"
-            )}
-          >
-            <DropdownMenu
-              open={openMenuId === conv.id}
-              onOpenChange={(open) => setOpenMenuId(open ? conv.id : null)}
-            >
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  onClick={(e) => e.stopPropagation()}
-                  className={cn(
-                    "h-7 w-7 inline-flex items-center justify-center",
-                    "text-muted-foreground hover:text-foreground hover:bg-muted/60"
-                  )}
-                  aria-label={ui("Conversation actions")}
-                  disabled={rowPending}
-                >
-                  {rowPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <MoreVertical className="h-4 w-4" />
-                  )}
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="end"
-                side="bottom"
-                sideOffset={6}
-                className="w-[156px] p-1 rounded-lg border border-border bg-background shadow-none"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <DropdownMenuItem
-                  className="text-[11px] h-[30px] px-2 gap-2 rounded-sm focus:bg-muted/30"
-                  disabled={rowPending}
-                  onSelect={(e) => {
-                    toggleSelected(conv.id);
-                  }}
-                >
-                  <CheckSquare className="h-3 w-3 text-muted-foreground" />
-                  {selected ? ui("Deselect") : ui("Select")}
-                </DropdownMenuItem>
-                <DropdownMenuSeparator className="my-1 bg-border/70" />
-                <DropdownMenuItem
-                  className="text-[11px] h-[30px] px-2 gap-2 rounded-sm focus:bg-muted/30"
-                  disabled={rowPending}
-                  onSelect={(e) => {
-                    void (async () => {
-
-                      if (rowPendingIds.has(conv.id)) return;
-                      setRowPendingIds((prev) => new Set(prev).add(conv.id));
-                      try {
-                        const nextPinned = !conv.pinned;
-                        if (nextPinned && conv.hidden) {
-                          await updateConversationFlags(conv.id, { pinned: true, hidden: false });
-                          patchSidebarSession(conv.id, { pinned: true, hidden: false }, conv);
-                          try {
-                            await emit("chat-visibility-changed", { id: conv.id, hidden: false });
-                          } catch {
-                            // ignore
-                          }
-                        } else {
-                          await updateConversationFlags(conv.id, { pinned: nextPinned });
-                          patchSidebarSession(conv.id, { pinned: nextPinned }, conv);
-                        }
-                        void load();
-                      } catch {
-                        toast({
-                          title: ui("Update failed"),
-                          description: ui("Could not update this chat. Please try again."),
-                        });
-                      } finally {
-                        setRowPendingIds((prev) => {
-                          const next = new Set(prev);
-                          next.delete(conv.id);
-                          return next;
-                        });
-                      }
-                    })();
-                  }}
-                >
-                  <Pin className="h-3 w-3 text-muted-foreground" />
-                  {conv.pinned ? ui("Unpin") : ui("Pin")}
-                </DropdownMenuItem>
-                {conv.kind !== "pipe-run" && conv.kind !== "pipe-watch" && (
-                <DropdownMenuSub>
-                  <DropdownMenuSubTrigger className="text-[11px] h-[30px] px-2 gap-2 rounded-sm focus:bg-muted/30">
-                    <FolderOpen className="h-3 w-3 text-muted-foreground" />
-                    Move to group
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent className="w-[196px] rounded-lg border border-border bg-background p-0 shadow-none overflow-hidden">
-                    {availableMoveGroups.length > 0 && (
-                      <div
-                        className={cn(
-                          "max-h-[min(18rem,calc(100vh-10rem))] overflow-y-auto overflow-x-hidden overscroll-contain p-1",
-                          isMac ? "scrollbar-minimal" : "scrollbar-hide"
-                        )}
-                      >
-                        {availableMoveGroups.map((g) => (
-                          <DropdownMenuItem
-                            key={g}
-                            className="min-w-0 text-[11px] h-[30px] px-2 rounded-sm whitespace-nowrap focus:bg-muted/30"
-                            onSelect={() => void handleMoveToGroup(conv.id, g)}
-                          >
-                            <span className="block flex-1 truncate" title={g}>
-                              {g}
-                            </span>
-                          </DropdownMenuItem>
-                        ))}
-                      </div>
-                    )}
-                    <div className="p-1">
-                      {currentSidebarGroup && (
-                        <>
-                          {availableMoveGroups.length > 0 && (
-                            <DropdownMenuSeparator className="my-1 bg-border/70" />
-                          )}
-                          <DropdownMenuItem
-                            className="text-[11px] h-[30px] px-2 rounded-sm whitespace-nowrap focus:bg-muted/30"
-                            onSelect={() => void handleMoveToGroup(conv.id, undefined)}
-                          >
-                            Remove from group
-                          </DropdownMenuItem>
-                        </>
-                      )}
-                      {(availableMoveGroups.length > 0 || currentSidebarGroup) && (
-                        <DropdownMenuSeparator className="my-1 bg-border/70" />
-                      )}
-                      <DropdownMenuItem
-                        className="text-[11px] h-[30px] px-2 rounded-sm whitespace-nowrap focus:bg-muted/30"
-                        onSelect={() => setNewGroupSessionId(conv.id)}
-                      >
-                        New group...
-                      </DropdownMenuItem>
-                    </div>
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
-                )}
-                {!conv.hidden ? (
-                  <DropdownMenuItem
-                    className="text-[11px] h-[30px] px-2 gap-2 rounded-sm focus:bg-muted/30"
-                    disabled={rowPending}
-                    onSelect={(e) => {
-                      void (async () => {
-                        const wasPinned = conv.pinned ?? false;
-                        await updateConversationFlags(conv.id, { hidden: true, pinned: false });
-                        patchSidebarSession(conv.id, { hidden: true, pinned: false }, conv);
-                        try {
-                          await emit("chat-visibility-changed", { id: conv.id, hidden: true });
-                        } catch {
-                          // ignore
-                        }
-                        void load();
-                        showChatArchiveUndoToast({
-                          onUndo: async () => {
-                            await updateConversationFlags(conv.id, {
-                              hidden: false,
-                              pinned: wasPinned,
-                            });
-                            patchSidebarSession(
-                              conv.id,
-                              { hidden: false, pinned: wasPinned },
-                              conv,
-                            );
-                            try {
-                              await emit("chat-visibility-changed", {
-                                id: conv.id,
-                                hidden: false,
-                              });
-                            } catch {
-                              // ignore
-                            }
-                            void load();
-                          },
-                        });
-                      })();
-                    }}
-                  >
-                    <Archive className="h-3 w-3 text-muted-foreground" />
-                    Archive
-                  </DropdownMenuItem>
-                ) : (
-                  <DropdownMenuItem
-                    className="text-[11px] h-[30px] px-2 gap-2 rounded-sm focus:bg-muted/30"
-                    disabled={rowPending}
-                    onSelect={(e) => {
-                      void (async () => {
-                        await updateConversationFlags(conv.id, { hidden: false });
-                        patchSidebarSession(conv.id, { hidden: false }, conv);
-                        try {
-                          await emit("chat-visibility-changed", { id: conv.id, hidden: false });
-                        } catch {
-                          // ignore
-                        }
-                        void load();
-                      })();
-                    }}
-                  >
-                    <Undo2 className="h-3 w-3 text-muted-foreground" />
-                    Unarchive
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuItem
-                  className="text-[11px] h-[30px] px-2 gap-2 rounded-sm text-destructive focus:text-destructive focus:bg-destructive/10"
-                  disabled={rowPending}
-                  onSelect={(e) => {
-                    setDeleteIds([conv.id]);
-                  }}
-                >
-                  <Trash2 className="h-3 w-3 text-destructive" />
-                  Delete
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </div>
-      </div>
-    );
-  };
 
   return (
     <div className="h-full flex flex-col min-h-0">
@@ -1010,7 +1036,25 @@ export function ChatHistoryView({
         ) : (
           <div className="divide-y divide-border/30">
             {list.map((c) => (
-              <Row key={c.id} conv={c} />
+              <Row
+                key={c.id}
+                conv={c}
+                fmt={fmt}
+                selectedIds={selectedIds}
+                rowPendingIds={rowPendingIds}
+                selectableExistingGroups={selectableExistingGroups}
+                isMac={isMac}
+                onSelectConversation={onSelectConversation}
+                toggleSelected={toggleSelected}
+                openMenuId={openMenuId}
+                setOpenMenuId={setOpenMenuId}
+                setRowPendingIds={setRowPendingIds}
+                patchSidebarSession={patchSidebarSession}
+                load={load}
+                handleMoveToGroup={handleMoveToGroup}
+                setNewGroupSessionId={setNewGroupSessionId}
+                setDeleteIds={setDeleteIds}
+              />
             ))}
             <div ref={sentinelRef} aria-hidden className="h-px w-full" />
             {loadingMore && (

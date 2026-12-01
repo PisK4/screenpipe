@@ -86,7 +86,6 @@ import {
   Volume2,
   VolumeX,
   Headphones,
-  AppWindowMac,
   EyeOff,
   Key,
   Terminal,
@@ -192,15 +191,6 @@ type PermissionsStatus = {
 };
 
 // AudioDeviceInfo and MonitorDevice are imported from @/lib/utils/tauri
-
-const formatCount = (count: number): string => {
-  if (count >= 1000) return `${(count / 1000).toFixed(1)}k`;
-  return `${count}`;
-};
-
-const getAppIconUrl = (appName: string): string => {
-  return `http://localhost:11435/app-icon?name=${encodeURIComponent(appName)}`;
-};
 
 type OpenAICompatibleDraft = {
   endpoint: string;
@@ -1090,69 +1080,6 @@ function BackgroundTranscriptionDialog({
   );
 }
 
-const createWindowOptions = (
-  windowItems: { name: string; count: number; app_name?: string }[],
-  existingPatterns: string[]
-) => {
-  // Sort by usage frequency (most used first)
-  const windowOptions = [...windowItems]
-    .sort((a, b) => b.count - a.count)
-    .map((item) => ({
-      value: item.name,
-      label: item.name,
-      icon: AppWindowMac,
-      iconUrl: getAppIconUrl(item.app_name || item.name),
-      description: [
-        item.app_name && item.app_name !== item.name ? item.app_name : null,
-        `${formatCount(item.count)} captures`,
-      ].filter(Boolean).join(" · "),
-    }));
-
-  // Custom patterns try the app-icon endpoint; OptionIcon falls back to Lucide if it returns a placeholder
-  const customOptions = existingPatterns
-    .filter((pattern) => !windowItems.some((item) => item.name === pattern))
-    .map((pattern) => ({
-      value: pattern,
-      label: pattern,
-      icon: AppWindowMac,
-      iconUrl: getAppIconUrl(pattern),
-    }));
-
-  return [...windowOptions, ...customOptions];
-};
-
-const getFaviconUrl = (domain: string): string => {
-  return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=32`;
-};
-
-const createUrlOptions = (
-  urlItems: { name: string; count: number }[],
-  existingUrls: string[]
-) => {
-  // Sort by usage frequency (most used first)
-  const urlOptions = [...urlItems]
-    .sort((a, b) => b.count - a.count)
-    .map((item) => ({
-      value: item.name,
-      label: item.name,
-      iconUrl: getFaviconUrl(item.name),
-      icon: Globe,
-      description: `${formatCount(item.count)} visits this week`,
-    }));
-
-  // Add existing custom URLs that aren't in the suggestions
-  const customOptions = existingUrls
-    .filter((url) => !urlItems.some((item) => item.name === url))
-    .map((url) => ({
-      value: url,
-      label: url,
-      iconUrl: getFaviconUrl(url),
-      icon: Globe,
-    }));
-
-  return [...urlOptions, ...customOptions];
-};
-
 const getAudioDeviceType = (name: string): "input" | "output" => {
   if (name.endsWith("(input)")) return "input";
   return "output";
@@ -1695,7 +1622,7 @@ export function RecordingSettings({ section }: { section: RecordingSettingsSecti
 
   const uiMessages = useMessages();
   const ui = useGT();
-  const { settings, updateSettings, getDataDir, loadUser } = useSettings();
+  const { settings, updateSettings, getDataDir } = useSettings();
   const [openLanguages, setOpenLanguages] = React.useState(false);
   // Dev-only: warn if searchIndex drifts from rendered headings. State-gated
   // fields are marked `conditional: true` in the index above, so no false
@@ -1851,7 +1778,6 @@ export function RecordingSettings({ section }: { section: RecordingSettingsSecti
   );
   const [isTestingOpenAICompatible, setIsTestingOpenAICompatible] = useState(false);
   const [openAICompatibleTestError, setOpenAICompatibleTestError] = useState<string | null>(null);
-  const [isRefreshingSubscription, setIsRefreshingSubscription] = useState(false);
   const overlayData = useOverlayData();
 
   // OpenAI Compatible model fetching
@@ -1893,9 +1819,6 @@ export function RecordingSettings({ section }: { section: RecordingSettingsSecti
     setTxDiagnosticsOpen,
     runTranscriptionDiagnostics,
   } = useTranscriptionDiagnostics({ settings });
-
-  useEffect(() => {
-  }, []);
 
   const languageSupportEngine = settings.audioTranscriptionEngine;
   const languageSupportKey =
