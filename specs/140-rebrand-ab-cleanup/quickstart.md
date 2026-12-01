@@ -1,0 +1,25 @@
+# Quickstart：实施后如何验证 A＋B
+
+本轮只有规划，以下不是已跑记录。命令从 `feature/rebrand-ab-cleanup` worktree 执行，遵守 `docs/TESTING.md`、`docs/macos-dev-builds.md`。完整命令与对应关系见 [plan.md](plan.md#validation-plan)。
+
+## 前提
+
+1. 先记录 `git branch --show-current`、`git rev-parse HEAD`、`git status --short`，核对基线差异。使用当前工作树既有 Bun／Rust 工具链；不升级依赖来掩盖失败。
+2. 原生仅用官方构建队列，先确认共享队列与 sccache 可用；不可用写 blocked。不要裸跑 Tauri／其 Cargo crate。
+3. 准备独立临时根和端口、合成配置：新装；含旧产品 token／autoUpdate／registry slug 的旧档案；含用户 Provider／OAuth 引用和本地 api_auth 的旧档案；坏 JSON／不可读 store；已存 Agent／workflow scopes／Pipe／历史。只放虚构凭据，不复制真实数据目录或 keychain。
+4. 启用受控 mock source 与请求日志，记录尝试数而非只数成功响应。禁止到旧账户／托管 AI／商店运营目的地的请求尝试必须为 0；C01／C08／S09 按既有例外单独区分，不称全产品断网独立。
+
+## 顺序
+
+- **先基线**：T002 记录相关测试原始 passed／failed／blocked，不跑无关全仓。
+- **US1**：按 E1/E2 跑设置／入口／workflow／错误测试。先确认 T006 已把原有 CLI 测试改成 login／whoami／logout 均未知子命令；旧测试通过不能证明新目标。旧设置加载、保存、连续重启两次；非退役字段前后比较；坏 store 保留原文件；旧产品 token 不读写；本地 API key 正／负认证用例均保留。
+- **US2**：按 E3/E4 跑显式文件／URL／bundled／shared 安装、本地编辑与运行。无 source 的 registry:slug 拒绝且零网络；两个非 bundled 默认项移出引导，其他 slug-only 官方发现／安装也退出，已有任务和两个既有 bundled 项可用；本地认证开启时先等 IPC key，延迟／失败不产生未认证写入、就绪后成功；安全 adoption、权限预览、receipt、连接准备与调度正常；目录／发布／审核／计数／隐式更新不可达。锚点与防复活清理不能删。
+- **US3**：按 E6 跑类型、相关单测、workflows editor、bindings、cached i18n 和覆盖检查。新装 system、已有 locale 优先；ACP disabled 与本地 scope 保留；核对 E2E 文件改名后 map／COVERAGE 的引用；CI 只静态核对单版本参数和 artifact 链，不运行发布。
+- **原生保留回归**：使用官方 E2E 构建和现有测试 harness 的临时档案／端口配置。没有产品 token 时启动，完成授权录制、持久写入、查询与重启恢复；采样确认无新增 token 等待或第二 writer。暂停／过滤、拒绝授权、PII、低盘和损坏隔离用现有故障 fixture 验证，禁止在真实磁盘制造故障。尚无 fixture 的项目必须补任务或记 blocked，不猜启动参数。
+- **收口**：E7 按 T019 逐例决策后通过 harness 运行本地确定性 eval，缺失 fixture／历史对象记 blocked；不直接执行未物化 grader，不把历史 base/oracle 通过当作当前行为证明；E8 逐条审查定向残留和安全保留项。历史／迁移／第三方命中记保留依据，不追求词典全零。
+
+## 结果记录
+
+更新 [acceptance.md](acceptance.md) 的 E1–E8：时间、被测 SHA、未提交 diff、精确实际命令、退出码、环境／fixture、关键断言及产物。新测试未创建前不得声称命令可直接通过；已删／改名测试用最终名称同步 plan。真实 Provider／OS／三平台条件不足分别标 blocked 或 not-run，mock 通过不能替代。
+
+本轮不启动 App、不安装／替换本机 App、不访问用户录制或真实凭据、不花费模型调用额度、不触发发布。后续执行这些动作仍须满足授权与运行环境要求。

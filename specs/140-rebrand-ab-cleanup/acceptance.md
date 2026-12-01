@@ -1,0 +1,49 @@
+# Acceptance：Rebrand A＋B
+
+## 状态与版本
+
+- 日期：2026-12-01。
+- 工作分支：`feature/rebrand-ab-cleanup`；代码基线／当前产品 HEAD：`8e988da80b6bcf3d2dbb2ef1ad334a26c32d57a6`。
+- 范围：仅 SDD 规划；本轮 diff 仅本目录未跟踪规划文档，未实施产品代码、未提交、未推送、未合并、未运行发布。
+- **产品结论：not-run，不满足任何 SC 的运行验收。** 规划结构检查与产品检查分开记录。
+- extensions：本 worktree `.specify/extensions.yml` 不存在，因此没有配置可供检查／执行的 before/after hooks；未运行扩展 hook。
+
+## 规划检查记录
+
+| 编号 | 检查 | 实际操作与退出状态 | 结论与限制 |
+|---|---|---|---|
+| P1 | 模板解析与工作树边界 | 在隔离 worktree 执行 `.specify/scripts/bash/setup-tasks.sh --json && git status --short && git rev-parse HEAD && test ! -f .specify/extensions.yml`，退出 0；FEATURE_DIR 指向本目录，返回 overrides 的 TASKS_TEMPLATE_CONTENT；status 仅 `?? specs/140-rebrand-ab-cleanup/` | passed：使用项目覆盖模板；不代表产品测试 |
+| P2 | 文档结构、链接、任务格式／覆盖与 diff | 2026-12-01 21:29:10、21:31:00（UTC+08:00），隔离 worktree 根执行 `python3 -I -` 内联只读检查及 `git diff --check`，两项退出均为 0；9 个 Markdown 文件、21 个连续未勾选任务、17/17 需求有任务；相对链接及锚点、未跟踪文档空白／冲突标记检查通过；旧错误路径与命令命中 0、未解释缺失路径 0；静态依赖模型无环 | passed：仅规划静态检查；未执行测试收集、产品测试或构建。首次 21:28:18 检查退出 1，因检查器只接受“取代”而合同写“替代”；核对原文后修正检查器，未为通过检查改写用户决定。`git diff --check` 不覆盖未跟踪文件，因此另对本目录原文检查空白与冲突标记 |
+| P3 | spec／plan／tasks 人工一致性检查 | 修订后逐项核对用户裁决、C1／H1–H10／M1–M4／L1、接口／调用方原子切换、直接及传递依赖、FR／SC、路径和原生验证边界；对应依据为 spec 已确认决定与恢复边界、contract 术语及认证合同、research R8–R9、plan Validation Plan、tasks T004／T006／T008–011／T014／T017／T019 与依赖图 | passed（文档审阅，无进程退出码）：logout 旧断言必须改；两个默认项退出且已有任务保留；风险预览先拆后删；T010 → T008 串行；新增测试有 owner；历史 eval 与当前行为证据分开。未运行 Cargo `-- --list`，实际匹配数留待 T001／对应实施任务核实；不表示产品验收通过 |
+| P4 | R1–R3 核验要求写入规划 | 2026-12-01 22:34:24（UTC+08:00），隔离 worktree 根执行 `python3 -I -` 内联只读静态检查及 `git diff --check`，`STATIC_EXIT=0`、`DIFF_EXIT=0`；核对 plan 前置核验与 T001／T002／T009／T019 的要求、21 项任务全部未勾选、17/17 需求覆盖、9 个 Markdown 的链接／锚点／空白／冲突标记、旧错误路径／命令零命中、依赖图无环与工作区边界 | passed：仅规划修订及静态检查。R1 固定待执行的 Cargo 收集命令、非零匹配与 blocked 判据；R2 要求新增 Vitest 文件逐文件实际执行；R3 从 manifest 核实 ref／fixture 后逐例处置。检查时产品 E1–E8 均为 not-run；本轮未执行 Cargo、测试收集、产品测试、eval 或构建，T001–T021 未执行；未提交、未推送。此记录于该次静态检查之后补入，不声称该次检查已覆盖本行 |
+
+规划检查的未提交 diff 包括本目录 spec、requirements checklist、plan、research、data-model、contract、quickstart、tasks、acceptance；`.specify/feature.json` 为被忽略的本地 feature 指针，不是产品改动。无运行日志时不得填伪造的运行时间或退出码。
+
+## 产品检查矩阵（全部待实施）
+
+| 证据 ID | FR／SC／故事 | 计划命令／场景入口 | 当前状态 | 实际环境、命令、退出码和产物 |
+|---|---|---|---|---|
+| E1 | FR-002–003、005、009–010；SC-001–002；US1 | plan E1、T003、T005–007：无账户挂载、配置往返、坏 store 保护、两次重启、退休命令与本地认证 | not-run | 无；计划新增测试尚未实现，CLI 基线测试须先改成 login／whoami／logout 均为未知子命令；禁止读取真实 token |
+| E2 | FR-004；SC-003；US1 | plan E2、T004／T007：六类 Provider 错误、产品码、Rust 投影及 TS 消费者 | not-run | 无；含 TS／Tauri／core breaker 回归；不能用 401／403／429 一律放行；新增原生过滤器未实现 |
+| E3 | FR-006–007、009–010；SC-004；US2 | plan E3、T008–009／T011–012：显式安装、认证、adoption、安全预览、receipt、旧开关／运营零请求 | not-run | 无；受控源日志须统计尝试，不只成功数 |
+| E4 | FR-005；SC-001、004；US2 | plan E4、T010／T012：模板、本地模型提示、旧迁移锚点、防复活清理、无托管 fallback | not-run | 无；历史匹配串保留不是失败 |
+| E5 | FR-010–011；SC-001–002、004、006；跨故事 | plan E5、T020–021：原生启动／持续持久写入／查询／重启、故障负例、认证、热路径／单 writer、平台编译／入口 | not-run | 无；未启动 App、未安装替换本机 App；共享队列不可用记 blocked |
+| E6 | FR-001、008–009；SC-002、005；US3 | plan E6、T015–017／T019：语言、ACP、scope、typecheck、bindings、cached i18n、前端／editor、覆盖映射 | not-run | 无；语言资源模式不是版本分流 |
+| E7 | FR-004、009、011；SC-003、005–006 | plan E7、T019：逐例 eval 处置与本地确定性 grader | not-run | 无；需要真实模型／额度的 eval 未获本轮运行授权 |
+| E8 | FR-001、007、011；SC-005–006 | T001／T013–014／T018／T021：影响清单、单版本 CI、残留分类、一致性和 diff | not-run | 无；盘点器 exit 0 不等于零残留；不得触发发布 |
+
+## 实施时每次记录的必填项
+
+1. 时间与执行人／环境；被测完整 SHA、相关未提交 diff／文件列表。
+2. 实际执行命令、cwd、退出码；与计划不同须说明原因并同步 plan。
+3. fixture 类型与范围：合成／隔离原生／真实服务，不混写；凭据只记引用，不写值。
+4. 关键断言、日志或产物位置；禁止目的地的请求**尝试**数、非退役字段前后比较结果。
+5. passed／failed／blocked／not-run 和受影响 FR／SC；失败原因、下一步及任务 ID。
+6. 当前平台与未覆盖平台；mock 不证明真实 provider 注册／OS 行为／发布物可用。
+
+## 未关闭边界
+
+- T001–021 均未实施；没有产品测试、build、E2E、安装、网络抓包、真实 OAuth／Composio、24h 长跑或三平台发布证据。
+- 现有 N3 57 项失败、137 的 FR-010／SC-005／代码回退未验收，保持原状态；本轮没有复跑或关闭。
+- C01 过渡、C08、S09 与下载来源等依赖仍受既有定案约束；A／B 规划完成不是整体 Rebrand 完成，更不表示所有旧官方依赖已消失。
+- 无身份／数据根／keychain／scheme／包名迁移；无用户数据修改。最终名称与发布归属不在本轮决定。
