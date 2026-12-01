@@ -9,7 +9,7 @@
 | 项 | 值 |
 |---|---|
 | 状态 | partial；任务定义、调度、权限、通知、手动运行、可视新建、双路径创建（直接创建 / 交给 AI 完善）、Optimize 与内置任务中文化已实现；中文内置任务尚未实际运行验证，AI 路径的真实引擎验收见 `acceptance.md` 的未执行项 |
-| 最近核对 | 2026-11-29（账户清退修复；原有功能验收边界保留） |
+| 最近核对 | 2026-12-02（显式来源安装与官方 Store 退出；原有功能验收边界保留） |
 | 规格 | [specs/038-agent-automation-create](../specs/038-agent-automation-create/spec.md)（切片 ①②③ 已实现并合入 `Master-2`；验收证据见同目录 `acceptance.md`） |
 | 主要入口 | 左栏 → Agent 自动化；任务列表 `NEW` → 新建模态框；任务详情 → Optimize；Chat 消息 → 定时操作 |
 
@@ -43,6 +43,7 @@ Agent 自动化 = 触发时机 + 任务提示词 + 可选 Agent 引用 + 权限/
 | Agent 引用 | 已实现。`ai_agent` 支持单个 ID 或数组 fallback；空值仍按运行时默认规则解析，不等于新建候选规则 | 新建表单仅列非 ACP、非退役 hosted 且模型非空的 Agent；`chatDefaultAgentId` 指向有效候选才预选；真实设置绑定验收仍有限 |
 | 权限与通知 | 已实现。`permissions` 支持预设与 `Api()/App()/Window()/Content()` 规则；关闭通知通过 `Api(POST /notify)` deny 规则表达 | 新建表单的「完成后通知我」复选框只在勾选时追加正文指令；未勾选不写任何规则 |
 | 手动创建 | 已实现。`NEW` 始终可见（空列表也显示），打开模态框；两条路径：直接创建走 `POST /pipes/create`，交给 AI 完善先停用落盘再跳 Chat。`POST /pipes/install` 仍保留给路径/URL 安装 | 无重大缺口 |
+| 显式来源安装 | `POST /pipes/store/install` 只接受显式内容 source，不按 slug 推导官方地址；安装前展示来源与权限，摘要变化或同名冲突拒绝。官方目录、发布/审核、计数与自动更新入口已退出 | webview 预览受来源 CORS 限制；公网 TLS 与真实 App 安装尚未验收，详见 140 的 `acceptance.md` |
 | 显示名 | 已实现。`PipeConfig.title` 为顶层显示名；列表渲染 `title ?? name`，搜索同时匹配两者 | 无重大缺口 |
 | 内置任务语言 | 已实现。21 条内置任务的 `title`、正文自然语言与输出标题中文化；机器令牌由 Vitest 守卫 | 中文提示词对 Agent 的真实效果未做运行验证 |
 | 任务面翻译 | 已实现。任务相关界面的硬编码英文接入词典，已发现的明显错译已修 | 范围只到任务界面，不含全 App 校对 |
@@ -59,6 +60,18 @@ Agent 自动化 = 触发时机 + 任务提示词 + 可选 Agent 引用 + 权限/
 6. **用 AI 修改**：`Optimize` 打开 Chat，`context` 携带共享中文知识、当前配置（显示名、触发时机、Agent、connections、通知权限）、完整 `pipe.md`、执行记录查询与 Pi session 检查；Agent 通过 `raw_content` 写回。`Fork into a new task` 会基于现有任务创建新任务。
 7. **新建任务**：列表顶部 `NEW` 始终可见，空列表也显示。模态框填显示名、描述、触发时机、Agent、通知意愿，底部两个动作：`Create` 直接创建；`Refine with AI` 先以 `enabled: false` 落盘，再把完整草案交给 Chat 完善。创建成功后列表选中并展开新任务，toast 显示最终标识。
 8. **Chat 里的定时操作**：Chat 输入区的定时入口复用同一份中文 authoring 知识，由弹窗自己补安装/启用/运行的动作尾部。
+
+## 显式来源导入与退役边界
+
+- 普通文件/URL 导入仍使用 `POST /pipes/install`；随包任务仍使用 `POST /pipes/bundled/:id/install`。这些路径没有改成官方目录查询。
+- 共享安装使用保留的 `POST /pipes/store/install`，请求为 `{ source, slug, version?, expected_sha256? }`。`source` 是用户明确给出的 HTTPS 内容 URL；`slug` 用作本地标识和来源记录，不参与推导下载地址；version 缺省 1。缺失或空白 source 返回 400 `explicit_source_required`，不下载、不写入。裸 `registry:slug` 只提示补来源，不隐式出网。
+- 对话框从显式 source 预览原始 Markdown、展示权限并计算 SHA-256；确认后由后端重新下载并校验摘要，内容变化返回 409 `source_changed`。webview 预览受 CORS 限制；失败可重试，不静默跳过共享安装确认。此预览不等同于后端目的地校验。
+- 后端下载拒绝危险目的地、URL 凭据和重定向，固定已校验的 DNS 结果，不转发本地 Authorization/Cookie；15 秒总预算、1 MiB 上限，下载期间不持 PipeManager 锁。仅此下载禁用系统代理，强制代理且不能直连的环境暂不支持。内容通过校验后复用排他创建，同名目录/文件/符号链接均冲突，不覆盖用户内容。
+- 本地认证开启时，此安装接口不再豁免；前端等待本地 key 就绪，超时给出可重试错误，不发未认证写入。既有中间件对缺失或错误 key 返回 403；`/health` 等无关豁免保留。
+- 官方 Store 列表、详情、发布、下架、审核、状态、更新检查、自动更新与安装计数已退出；对应旧路由返回未找到。CLI `pipe publish/search/info/status` 不再可解析，顶层 `install` 必须提供 manifest URL，manifest 每项都须提供 source。
+- 首启不再隐式安装 `digital-clone` 或 `daily-email-summary`；已有任务继续复用，缺失时提示显式导入或本地创建，不卸载旧任务。`speaker-reconciliation` 与 `skill-learning` 的 bundled 路径保留；通知铃移到本地任务工具栏。成功/取消 receipt 保留，失败不发成功 receipt。
+
+详细合同和验证边界见 `specs/140-rebrand-ab-cleanup/contracts/retirement.md` 与同目录 `acceptance.md`；以上不代表真实 App、OS 录制或公网下载已经验收。
 
 ## 可视新建流程
 
@@ -175,10 +188,10 @@ Chat 界面用 `displayLabel` 显示摘要；完整 `context` 不保证逐字可
 
 ### Agent 选择
 
-- 新建表单、安装/首启和 starter skills 共用 `isPipeAgentSelectable`：排除 ACP、退役的 `screenpipe-cloud` / `pi`，并要求模型非空。连接模式的 Agent 不因兼容 `url` 为空而误排除。
+- 新建表单、首启和 starter skills 共用 `isPipeAgentSelectable`：排除 ACP、退役的 `screenpipe-cloud` / `pi`，并要求模型非空。连接模式的 Agent 不因兼容 `url` 为空而误排除。
 - 新建表单仅在 `chatDefaultAgentId` 指向上述候选时预选，按稳定 ID 而不是名字；否则留空。不硬编码某个用户或 Agent。
 - `AgentStatusDot` 仍表达配置状态，不是启用开关；其余 Provider 凭据/连接问题仍由实际执行报告，候选过滤不等于可运行保证。
-- 安装选型优先有效 `id=pipes`，再选有效 `defaultAgent`；首启保留原有 default/首个候选顺序。保留用户模型原值，不按旧套餐把 Opus、`*-pro` 等改为 `auto`。商店安装写 `agent: "pi"`（执行器）与 `ai_agent: [id]`（用户 Agent），不把 ID 写进执行器字段。无有效候选不创建 hosted 默认值。
+- 首启保留原有 default/首个有效候选顺序。保留用户模型原值，不按旧套餐把 Opus、`*-pro` 等改为 `auto`；无有效候选不创建 hosted 默认值。显式共享安装不再经过旧 Store UI 的 Agent 自动绑定：adoption 保留来源内容的执行器 `agent` 与用户 Agent 引用 `ai_agent`，仅补来源标识、版本和正文哈希，再复用本地排他创建；不承诺自动写入 `agent: "pi"` 或 `ai_agent: [id]`。
 - 留空不写 `ai_agent`。运行时的旧默认解析与显式已有任务保持兼容；本轮不批量改用户任务或清理旧 Agent。新装 CLI 缺少 store 时不再自动生成 `screenpipe-cloud` Agent。
 - Composio 在连接选择器中使用实际 `mcp:<server-id>`；仅配置不证明 Gmail 等逐应用已授权。未连接应用不再提供裸 id，新旧权限边界见 [Composio](composio.md)。
 
@@ -252,7 +265,9 @@ Chat 界面用 `displayLabel` 显示摘要；完整 `context` 不保证逐字可
 ## 代码与规格入口
 
 - 任务列表、详情、配置与 AI 入口：`apps/screenpipe-app-tauri/components/settings/pipes-section.tsx`
-- 任务页面容器：`apps/screenpipe-app-tauri/components/pipe-store.tsx`
+- 任务页面宿主：`apps/screenpipe-app-tauri/app/(main)/home/page.tsx`（直接挂载本地任务列表）
+- 显式来源安装与风险预览：`apps/screenpipe-app-tauri/components/pipe-install-dialog.tsx`、`apps/screenpipe-app-tauri/components/pipe-install-risk.tsx`
+- 显式来源安装路由与安全下载：`crates/screenpipe-engine/src/routes/pipe_store.rs`、`crates/screenpipe-engine/src/routes/explicit_install.rs`
 - 触发时机选择器：`apps/screenpipe-app-tauri/components/settings/pipe-trigger-picker.tsx`
 - Agent 链：`apps/screenpipe-app-tauri/components/settings/pipe-agent-chain.tsx`
 - Agent 选择器与状态点：`apps/screenpipe-app-tauri/components/rewind/agents-selector.tsx`

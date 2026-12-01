@@ -343,13 +343,27 @@ export function DeeplinkHandler() {
       }
 
       // Handle pipe install deep links: screenpipe://install-pipe?url=<encoded-url>
+      // 显式来源可随链接携带（source），安装对话框只从该来源取内容。
       if (
         parsedUrl.host === "install-pipe" ||
         parsedUrl.pathname === "install-pipe"
       ) {
         const pipeUrl = parsedUrl.searchParams.get("url");
         if (pipeUrl) {
-          await emit("install-pipe", { url: pipeUrl, name: parsedUrl.searchParams.get("name") || undefined });
+          const source = parsedUrl.searchParams.get("source") || undefined;
+          const slug = parsedUrl.searchParams.get("slug") || undefined;
+          const versionParam = parsedUrl.searchParams.get("version");
+          const version =
+            versionParam && /^\d+$/.test(versionParam)
+              ? Number(versionParam)
+              : undefined;
+          await emit("install-pipe", {
+            url: pipeUrl,
+            name: parsedUrl.searchParams.get("name") || undefined,
+            ...(source ? { source } : {}),
+            ...(slug ? { slug } : {}),
+            ...(version ? { version } : {}),
+          });
         }
       }
 

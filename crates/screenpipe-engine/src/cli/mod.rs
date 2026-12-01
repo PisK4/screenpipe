@@ -305,10 +305,9 @@ pub enum Command {
         subcommand: VaultCommand,
     },
 
-    /// Install a bundle of pipes from a manifest URL
+    /// 从显式 manifest URL 安装任务；每一项都必须给出内容来源
     Install {
-        /// Manifest URL (HTTPS, JSON). Defaults to the screenpipe starter bundle.
-        #[arg(default_value = "https://screenpipe.com/start.json")]
+        /// 用户明确提供的 HTTPS JSON URL，没有默认目录或 starter bundle
         url: String,
         /// Allow manifests hosted outside the trusted host list
         #[arg(long, default_value_t = false)]
@@ -1730,26 +1729,6 @@ pub enum PipeCommand {
         #[command(subcommand)]
         subcommand: AgentCommand,
     },
-    /// Publish a local pipe to the registry
-    Publish {
-        /// Pipe name (directory name under ~/.screenpipe/pipes/)
-        name: String,
-    },
-    /// Search the pipe registry
-    Search {
-        /// Search query
-        query: String,
-    },
-    /// Show pipe detail from the registry
-    Info {
-        /// Pipe slug (registry identifier)
-        slug: String,
-    },
-    /// Check publish/review status of a pipe you own
-    Status {
-        /// Pipe slug (registry identifier)
-        slug: String,
-    },
     /// Set which AI agent(s) a pipe uses (overrides inline model/provider)
     SetAgent {
         /// Pipe name
@@ -2906,6 +2885,21 @@ mod tests {
                 "`{subcommand}` must be rejected as an unknown subcommand"
             );
         }
+    }
+
+    #[test]
+    fn retired_pipe_operations_and_implicit_manifest_are_unreachable() {
+        for operation in ["publish", "search", "info", "status"] {
+            let error = Cli::try_parse_from(["screenpipe", "pipe", operation, "synthetic-task"])
+                .err().expect("retired Store operation must not parse");
+            assert_eq!(error.kind(), clap::error::ErrorKind::InvalidSubcommand);
+        }
+        let error = Cli::try_parse_from(["screenpipe", "install"])
+            .err().expect("install must require an explicit manifest URL");
+        assert_eq!(error.kind(), clap::error::ErrorKind::MissingRequiredArgument);
+        let parsed = Cli::try_parse_from(["screenpipe", "install", "https://example.org/tasks.json"])
+            .expect("explicit manifest input must remain available");
+        assert!(matches!(parsed.command, Command::Install { url, .. } if url == "https://example.org/tasks.json"));
     }
 
     #[test]

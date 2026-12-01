@@ -15,7 +15,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { ComposioCard } from "@/components/settings/composio-card";
-import { localFetch } from "@/lib/api";
+import { ensureApiReady, localFetch } from "@/lib/api";
 import { fetchComposioServer } from "@/lib/composio";
 import { CONNECTIONS_UPDATED_EVENT } from "@/lib/connections-events";
 import { publishPipeInstalledReceipt } from "@/lib/pipe-install-receipt";
@@ -85,27 +85,6 @@ async function enablePipe(slug: string): Promise<void> {
   if (!response.ok || body?.error || body?.success === false) {
     throw new Error("Screenpipe couldn't turn this on.");
   }
-}
-
-async function installStorePipe(slug: string): Promise<void> {
-  const response = await localFetch("/pipes/store/install", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ slug }),
-  });
-  const body = (await response.json().catch(() => null)) as {
-    name?: string;
-    connections?: string[];
-    error?: string;
-  } | null;
-  if (!response.ok || body?.error) {
-    throw new Error("Screenpipe couldn't add this.");
-  }
-
-  publishPipeInstalledReceipt({
-    pipeName: body?.name || slug,
-    connections: Array.isArray(body?.connections) ? body.connections : [],
-  });
 }
 
 async function installBundledPipe(slug: string): Promise<void> {
@@ -301,8 +280,9 @@ export function FirstRunNextStepsPanel({
                 One click sets up all of this
               </p>
               <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">
-                Screenpipe will turn these on, then help you connect Google
-                {"Calendar"} and Gmail. Gmail stays in your own Composio account.
+                Screenpipe will turn on the meeting-names task and help you
+                connect Google {"Calendar"}. Work memory and the daily recap are
+                added by you in Scheduled tasks.
               </p>
             </div>
             <Button
@@ -336,7 +316,7 @@ export function FirstRunNextStepsPanel({
           <SetupOutcomeRow
             icon={<BrainCircuit className="h-4 w-4" aria-hidden="true" />}
             title={ui("Remember my work")}
-            description={ui("Remember my work, meetings, and the people I work with.")}
+            description={ui("Work memory isn't installed automatically. Import a task by URL or create one in Scheduled tasks.")}
             status={
               checking
                 ? "checking"
@@ -346,7 +326,7 @@ export function FirstRunNextStepsPanel({
                     ? "off"
                     : cloneUnknown
                       ? "couldn't check"
-                      : "ready to set up"
+                      : "not installed"
             }
             complete={cloneReady}
           />
@@ -542,12 +522,12 @@ export function FirstRunNextSteps() {
     setActionError(null);
 
     try {
+      // 写入前先等本地 API key 就绪；失败时不发出任何未认证写入。
+      setSetupBusyLabel("preparing local access");
+      await ensureApiReady();
       // 本地任务与日历不依赖 Gmail，也不看旧的产品 token。
-      if (snapshot.digitalCloneState === "missing") {
-        setSetupBusyLabel("setting up work history");
-        await installStorePipe(DIGITAL_CLONE_PIPE);
-      }
-      if (snapshot.digitalCloneState !== "enabled") {
+      // 工作记忆只复用已存在的任务；缺失时提示用户在 Scheduled tasks 显式导入或创建。
+      if (snapshot.digitalCloneState === "disabled") {
         setSetupBusyLabel("turning on work history");
         await enablePipe(DIGITAL_CLONE_PIPE);
       }

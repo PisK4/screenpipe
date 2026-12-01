@@ -9,8 +9,6 @@ import {
   selectFallbackPipeSlugs,
 } from "@/lib/live-views/onboarding-fallback-plan";
 import {
-  ONBOARDING_GOALS,
-  preferredStorePipeSlugs,
   type OnboardingGoalCategory,
 } from "@/lib/live-views/onboarding-goals";
 
@@ -23,16 +21,16 @@ const ALL_CATEGORIES: OnboardingGoalCategory[] = [
 ];
 
 describe("selectFallbackPipeSlugs", () => {
-  it("puts the goal's recommended scheduled task first", () => {
+  it("keeps the ranked candidate order", () => {
     const slugs = selectFallbackPipeSlugs({
       goalCategory: "work_patterns",
       candidateSlugs: ["unrelated-pipe", "chronos-time-tracker"],
       maxSelectedPipes: 2,
     });
-    expect(slugs[0]).toBe("chronos-time-tracker");
+    expect(slugs).toEqual(["unrelated-pipe", "chronos-time-tracker"]);
   });
 
-  it("falls back to ranked candidates when no recommended slug is available", () => {
+  it("keeps a single candidate", () => {
     const slugs = selectFallbackPipeSlugs({
       goalCategory: "work_memory",
       candidateSlugs: ["some-other-pipe"],
@@ -50,7 +48,7 @@ describe("selectFallbackPipeSlugs", () => {
     expect(slugs).toHaveLength(2);
   });
 
-  it("returns nothing when the Store gave us nothing", () => {
+  it("returns nothing when no local task is available", () => {
     expect(
       selectFallbackPipeSlugs({
         goalCategory: "work_memory",
@@ -60,7 +58,7 @@ describe("selectFallbackPipeSlugs", () => {
     ).toEqual([]);
   });
 
-  it("does not repeat a slug that is both recommended and ranked", () => {
+  it("does not repeat a duplicate slug", () => {
     const slugs = selectFallbackPipeSlugs({
       goalCategory: "work_memory",
       candidateSlugs: ["digital-clone", "digital-clone"],
@@ -113,7 +111,7 @@ describe("buildFallbackLiveViewPlan", () => {
     },
   );
 
-  it("only binds pipes that the Store actually offered", () => {
+  it("only binds local tasks that were offered", () => {
     const plan = buildFallbackLiveViewPlan({
       goal: "goal text",
       goalCategory: "work_patterns",
@@ -137,21 +135,5 @@ describe("buildFallbackLiveViewPlan", () => {
     expect(bound).toEqual(
       new Set(["chronos-time-tracker", "daily-productivity-audit"]),
     );
-  });
-
-  it("keeps every goal's recommended slugs reachable from the Store list", () => {
-    // Guards against a goal whose recommended pipes were renamed without
-    // updating the fallback, which would silently downgrade its dashboard.
-    for (const goal of ONBOARDING_GOALS) {
-      const recommended = preferredStorePipeSlugs(goal.category);
-      expect(recommended.length).toBeGreaterThan(0);
-      const plan = buildFallbackLiveViewPlan({
-        goal: goal.prompt,
-        goalCategory: goal.category,
-        candidateSlugs: recommended,
-        maxSelectedPipes: 2,
-      });
-      expect(plan).not.toBeNull();
-    }
   });
 });

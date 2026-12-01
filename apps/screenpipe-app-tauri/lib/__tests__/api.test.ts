@@ -139,6 +139,53 @@ describe("local API URL boundary", () => {
     expect(transport.mock.calls[0]?.[0]).toBe("http://localhost:3030/health");
   });
 
+  it("waits for a delayed local key before sending an install write", async () => {
+    vi.resetModules();
+    vi.useFakeTimers();
+    (window as Window & { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = {};
+    tauriMocks.getLocalApiConfig
+      .mockResolvedValueOnce({ key: null, port: 3030, auth_enabled: true })
+      .mockResolvedValue({ key: "ready-local-key", port: 3030, auth_enabled: true });
+    api = await import("../api");
+    const request = api.localFetch("/pipes/store/install", { method: "POST" });
+    await vi.advanceTimersByTimeAsync(499);
+    expect(transport).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    await request;
+    expect(requestHeaders().get("Authorization")).toBe("Bearer ready-local-key");
+    expect(transport).toHaveBeenCalledTimes(1);
+  });
+
+  it("fails closed when the native key never arrives and allows a later retry", async () => {
+    vi.resetModules();
+    vi.useFakeTimers();
+    (window as Window & { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = {};
+    tauriMocks.getLocalApiConfig.mockResolvedValue({ key: null, port: 3030, auth_enabled: true });
+    api = await import("../api");
+    const request = expect(api.localFetch("/pipes/store/install", { method: "POST" })).rejects.toThrow(/not ready/i);
+    await vi.runAllTimersAsync();
+    await request;
+    expect(transport).not.toHaveBeenCalled();
+    tauriMocks.getLocalApiConfig.mockResolvedValue({ key: "ready-local-key", port: 3030, auth_enabled: true });
+    await api.ensureApiReady();
+    await api.localFetch("/pipes/store/install", { method: "POST" });
+    expect(transport).toHaveBeenCalledTimes(1);
+    expect(requestHeaders().get("Authorization")).toBe("Bearer ready-local-key");
+  });
+
+  it("bounds a stalled native IPC call without sending any install write", async () => {
+    vi.resetModules();
+    vi.useFakeTimers();
+    (window as Window & { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = {};
+    tauriMocks.getLocalApiConfig.mockImplementation(() => new Promise(() => {}));
+    api = await import("../api");
+    const request = expect(api.localFetch("/pipes/store/install", { method: "POST" })).rejects.toThrow(/not ready/i);
+    await vi.advanceTimersByTimeAsync(15_000);
+    // 旧实现永远等待 IPC；用 race 留下确定的红测而不挂住 runner。
+    await Promise.race([request, Promise.reject(new Error("local API readiness remained pending"))]);
+    expect(transport).not.toHaveBeenCalled();
+  });
+
   it("uses the runtime port in E2E and ignores a stale persisted port", async () => {
     vi.resetModules();
     vi.stubEnv("NEXT_PUBLIC_SCREENPIPE_E2E", "true");

@@ -131,3 +131,45 @@ describe("DeeplinkHandler product account retirement", () => {
     );
   });
 });
+
+describe("DeeplinkHandler install-pipe source passthrough", () => {
+  async function run(url: string) {
+    let openUrlHandler: OpenUrlHandler | undefined;
+    mocks.onOpenUrl.mockImplementation(async (handler: OpenUrlHandler) => {
+      openUrlHandler = handler;
+      return () => {};
+    });
+
+    render(<DeeplinkHandler />);
+    await waitFor(() => expect(openUrlHandler).toBeTypeOf("function"));
+    await act(async () => {
+      await openUrlHandler!([url]);
+    });
+  }
+
+  it("forwards an explicit source, slug and version to the install dialog", async () => {
+    await run(
+      "screenpipe://install-pipe?url=registry%3Adaily-summary&source=https%3A%2F%2Fexample.com%2Fpipe.md&slug=daily-summary&version=3",
+    );
+
+    expect(mocks.emit).toHaveBeenCalledWith("install-pipe", {
+      url: "registry:daily-summary",
+      name: undefined,
+      source: "https://example.com/pipe.md",
+      slug: "daily-summary",
+      version: 3,
+    });
+    // 深链本身不发网络；预览与安装由对话框在用户确认后进行。
+    expect(mocks.localFetch).not.toHaveBeenCalled();
+  });
+
+  it("forwards a bare registry slug without inventing a source or a request", async () => {
+    await run("screenpipe://install-pipe?url=registry%3Adaily-summary");
+
+    expect(mocks.emit).toHaveBeenCalledWith("install-pipe", {
+      url: "registry:daily-summary",
+      name: undefined,
+    });
+    expect(mocks.localFetch).not.toHaveBeenCalled();
+  });
+});
