@@ -1,0 +1,32 @@
+{
+  "unset": {
+    "uiLocale": "system",
+    "uiLocalizationEnabled": true,
+    "analyticsId": null,
+    "analyticsEnabled": null,
+    "aiConnections": [],
+    "port": 3030,
+    "disableAudio": true,
+    "filterMusic": true
+  },
+  "edition_1": {
+    "uiLocale": "system",
+    "uiLocalizationEnabled": true,
+    "analyticsId": null,
+    "analyticsEnabled": null,
+    "aiConnections": [],
+    "port": 3030,
+    "disableAudio": true,
+    "filterMusic": true
+  },
+  "edition_0": {
+    "uiLocale": "system",
+    "uiLocalizationEnabled": true,
+    "analyticsId": null,
+    "analyticsEnabled": null,
+    "aiConnections": [],
+    "port": 3030,
+    "disableAudio": true,
+    "filterMusic": true
+  }
+}

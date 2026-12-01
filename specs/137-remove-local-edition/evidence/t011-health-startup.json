@@ -1,0 +1,41 @@
+{
+  "unset": {
+    "phase": "ready",
+    "preflight": {
+      "database": "ok",
+      "audio_initialization": "ok",
+      "server_start": "ok"
+    },
+    "environment": {
+      "data_dir_writable": true,
+      "path_has_ffmpeg": true,
+      "env_overrides": []
+    }
+  },
+  "edition_1": {
+    "phase": "ready",
+    "preflight": {
+      "database": "ok",
+      "audio_initialization": "ok",
+      "server_start": "ok"
+    },
+    "environment": {
+      "data_dir_writable": true,
+      "path_has_ffmpeg": true,
+      "env_overrides": []
+    }
+  },
+  "edition_0": {
+    "phase": "ready",
+    "preflight": {
+      "database": "ok",
+      "audio_initialization": "ok",
+      "server_start": "ok"
+    },
+    "environment": {
+      "data_dir_writable": true,
+      "path_has_ffmpeg": true,
+      "env_overrides": []
+    }
+  }
+}

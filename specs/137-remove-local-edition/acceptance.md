@@ -40,11 +40,12 @@
 ## T011 隔离启动（未设置/显式 edition）
 
 - 二进制：`PATH="$HOME/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin:$PATH" bun run build:tauri:e2e` 重建的 `apps/screenpipe-app-tauri/src-tauri/target/debug-dev/screenpipe-app`（`--features e2e`，日志 `/tmp/t011-e2e-build.log`，退出 `0`，`released system build slot after 2m 1s`）。
-- 启动方式：隔离 `SCREENPIPE_DATA_DIR`、`SCREENPIPE_PORT=11437`、`SCREENPIPE_FOCUS_PORT=11436`、`TAURI_WEBDRIVER_PORT=4446`、`SCREENPIPE_E2E_SEED=onboarding,no-recording`；三组目录分别为 `/tmp/t011-unset`、`/tmp/t011-on`（`SCREENPIPE_LOCAL_EDITION=1`）、`/tmp/t011-off`（`SCREENPIPE_LOCAL_EDITION=0`）。
+- 启动方式：隔离 `SCREENPIPE_DATA_DIR`、`SCREENPIPE_PORT=11437`、`SCREENPIPE_FOCUS_PORT=11436`、`TAURI_WEBDRIVER_PORT=4446`、`SCREENPIPE_E2E_SEED=onboarding,no-recording`；三组目录分别为 `/tmp/t011-unset`、`/tmp/t011-on`（`SCREENPIPE_LOCAL_EDITION=1`）、`/tmp/t011-off`（`SCREENPIPE_LOCAL_EDITION=0`）。种子只影响 onboarding/agent 初始内容，不决定 `uiLocale`/`uiLocalizationEnabled` 来源。
 - 产品入口：三组均返回 `/health` `status:"healthy"`、HTTP 200；`health-startup.json` 的 `database`/`audio_initialization`/`server_start` 均为 `ok`。
 - 设置默认值：三组 `store.bin` 均为 `uiLocale:"system"`、`uiLocalizationEnabled:true`；`analyticsId`/`analyticsEnabled` 均不存在；`aiConnections:[]`。显式 `1` 与 `0` 前后可观察行为一致。
 - 离线语言资源：App 日志 `[localization]` 为 `configured:"system"`、`resolved:"zh-CN"`、`rolloutEnabled:true`、`frontend 5131/5389`、`native 349/349`，无在线翻译依赖。
 - 数据完整性：三组均生成非空 `store.bin`（7295 B）与非空 `storage/<uuid>/index.sqlite`（1,146,880 B），未出现空 DB/空 store。
+- 持久化证据：`evidence/t011-store-summary.json`、`evidence/t011-health-startup.json`（三组 settings 摘要与启动预检）。
 - 设置项清单：保存后的 store 无遥测键；前端设置类型/校验 schema 已在 T006/T007 移除。原生 UI 未做点击巡检，以 store 键与前端目标测试为准。
 - 状态：`passed`。
 
@@ -54,6 +55,7 @@
 - 启动：隔离 `SCREENPIPE_DATA_DIR=/tmp/t014-old/data`，未设置 edition 变量；`/health` healthy，启动预检 `database/audio_initialization/server_start` 均 `ok`。
 - 升级前后目标字段逐项一致：`uiLocale:"en"`、`uiLocalizationEnabled:false`、`port:3031`、`disableAudio:true`、`filterMusic:true`、`ignoredWindows:["Secret App"]`、`ignoreIncognitoWindows:true`、`aiConnections` 的 `id/protocol/endpoint`、`user.id` 均保持；`analyticsId`/`analyticsEnabled` 仍在顶层，未被丢弃。
 - 数据目录：`store.bin` 7162 B、`store.bin.last-good` 7162 B、`storage/<uuid>/index.sqlite` 1,146,880 B，未新增空 DB/空 store；首次启动追加的 `onboarding` 与本地 Agent 种子属既有首启行为，不影响目标字段。
+- 持久化证据：`evidence/t014-store-before.json`、`evidence/t014-store-after.json`（目标字段与凭据结构，已省略 `apiKey`/`token` 值）。
 - 状态：`passed`。
 
 ## T015 缺字段回落与保存边界
@@ -62,6 +64,7 @@
 - 显式值对照：T014 夹具的 `uiLocalizationEnabled:false` 与 `uiLocale:"en"` 在启动保存后仍为 `false`/`en`，未被默认值覆盖。
 - 只读基线：`store.before.json` 启动后仍为 80 B、权限 `-r--------`，内容未变。
 - 代码回退：未保留旧版本构建，无法实测旧版本读取已物化 `system/true` 的结果，记 `not-run`；未自动恢复真实 store，未清空目录或删除迁移记录。
+- 持久化证据：`evidence/t015-store-before.json`、`evidence/t015-store-after.json`（缺字段夹具与启动后物化结果）。
 - 状态：`passed`（代码回退子项 `not-run`）。
 
 ## T022 静态扫描与绑定检查
@@ -107,8 +110,10 @@
 
 ## T025 最终一致性检查
 
-- 夹带检查：`git diff --name-only a0bc01aa0..HEAD | grep "docs/rebrand"` 无输出；本切片提交未包含主 checkout 的 `docs/rebrand/2026-11-29/assessment.md` 未提交版本。
-- 数据边界：同一 diff 中无 `tauri.conf.json`、identifier、`migrations/` 或数据根路径变更；T011/T014 使用独立 `SCREENPIPE_DATA_DIR`，未触碰真实数据。
-- 账号/付费/hosted/遥测：产品代码 diff 中无新增入口；`analyticsEnabled`/`analyticsId`/`posthog`/`stripe`/`checkout`/`hosted` 命中仅为 `store.rs` 旧键保留测试，以及验收文档记录。
+- 比对基线：使用 `git diff 15687042c...HEAD`（三点，走 merge-base），覆盖 T004/T006/T008/T009 等合并前提交；`git diff a0bc01aa0..HEAD` 会漏掉这些早期删除，不能作为本切片边界。
+- 夹带检查：上述 diff 的 `docs/rebrand` 路径无输出；本切片提交未包含主 checkout 的 `docs/rebrand/2026-11-29/assessment.md` 未提交版本。
+- 数据边界：diff 中无 `tauri.conf.json`、identifier、`migrations/` 或数据根路径变更；T011/T014 使用独立 `SCREENPIPE_DATA_DIR`，未触碰真实数据。
+- 账号/付费/hosted/遥测：产品代码 diff 中无新增入口；关键词命中仅为删除的 `analyticsId`/`analyticsEnabled` 默认值与校验、`store.rs` 旧键保留测试，以及验收文档记录；`posthog`/`stripe`/`checkout`/`hosted` 无新增产品代码。
+- 生成物：T005 的 `apps/screenpipe-app-tauri/lib/utils/tauri.ts` 由 `4d1270cd0 chore(bindings): 137 重新生成 Tauri 绑定注释` 提交，位于本分支。
 - 任务边界：`tasks.md` T001–T025 全部勾选；变更文件与 `spec.md`/`plan.md` 范围一致。
 - 状态：`passed`。
