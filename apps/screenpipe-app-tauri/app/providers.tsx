@@ -5,7 +5,6 @@
 "use client";
 import { MotionConfig } from "framer-motion";
 import { useEffect, useState, Suspense } from "react";
-import { ChangelogDialogProvider } from "@/lib/hooks/use-changelog-dialog";
 import { SettingsProvider } from "@/lib/hooks/use-settings";
 import { LocalizationProvider } from "@/lib/i18n/provider";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -73,14 +72,14 @@ export const Providers = forwardRef<
                       storageKey="screenpipe-ui-theme"
                     >
                       {mounted ? (
-                        <ChangelogDialogProvider>
+                        <>
                           {!isOverlay && <DeeplinkHandler />}
                           <PermissionMonitorProvider>
                             <UpdateListenerMount />
                             {!isOverlay && <LiveViewOnboardingFollowUp />}
                             {children}
                           </PermissionMonitorProvider>
-                        </ChangelogDialogProvider>
+                        </>
                       ) : null}
                     </ThemeProvider>
               </LocalizationProvider>

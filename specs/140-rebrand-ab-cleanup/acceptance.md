@@ -146,6 +146,21 @@
 - 文档同步 `docs/features/pipes.md` 与索引，移除已删 Store 页面及自动 Agent 绑定的过时说明；`docs/PIPE_EXECUTION_SPEC.md` 有界 no-op 复核：`store.bin` 为模型配置，F5 指通用 `install_pipe()` 历史边界，不是新增显式共享安装，因此不把本次下载保护外推到普通导入、不改写无关历史问题。`registry_*` 仅作为 setup-request 的安全错误白名单／输入 fixture 保留，不产生目录请求，不以词命中恢复官方链。
 - 边界与状态：E3 的 T008／T009 局部切片 passed，T011／T012 运营和旧字段验收仍待执行。T008 的 `no_proxy()` 取舍不变；webview 预览受 CORS 限制，不等于生产安全下载或公网 TLS 已验收。未启动／安装真实 App，未做 OS 授权持续录制、两次重启、真实 Provider／OAuth／Composio、全进程抓包、Linux／Windows 或发布。未访问真实录制、Provider 密钥或 keychain；5 项 `local_ai_` 基线失败本 Task 未复跑／未关闭，仍归 T018。
 
+### T011：运营入口退出，保留诊断与社区支持（2026-12-02 06:07–06:40，macOS arm64）
+
+- 被测 HEAD `e930d728f2f6e3adc98cb23139edb39893ae20de` 加本 Task 未提交 diff；最终路径以本 Task 提交相对父提交的 `git diff-tree --no-commit-id --name-only -r` 为准。前端由独占文件子代理实施、运行测试，整合者审查最终 diff／日志；后端、现行 CLI 说明、索引与验收由整合者处理。只使用测试 fixture、源码和受控 spy，不访问真实用户录制、Provider 凭据或 keychain，不上传反馈、不运行发布。
+- CLI 删除 `survey` 模块、命令变体、dispatch、帮助和打开官方 URL 的实现；原解析测试替换为 `cli::tests::survey_command_is_unknown`，同时断言未知子命令与 long help 无该入口。整个 `cli_reminder` 只承担桌面 App／MCP／问卷推广，连同启动调用、模块注册和周期 timer 删除，不留空转壳；另删除裸 CLI 启动时打印的官方 App 导流。保留 `doctor`、纯本地 `diagnose`、`setup`、本地 `auth` 与普通录制参数。`cli/agent.rs` 的 `SCREENPIPE_NO_REMINDERS` 仍用于一次性本地 AI 工具接入询问，非退役周期提醒，不误删。
+- 前端删除更新日志对话框与 hook，移除 Providers、overlay、deep link 接线；`screenpipe://changelog` 不再打开界面或发请求。Help 保留 `section-help`／`help-discord-link` 和文档、GitHub、Discord，改用既有窗口路由进入 `agents`／`audio`／`storage` 诊断设置；删除预约、问卷、教程推广、ideas、changelog 卡片，以及 overlay 预约和启动失败页的两处固定 cal.com Help 按钮。启动错误文本、Logs、重试、跳过录制、权限与文档排障入口保留。home 与 `WorkflowsHelpDialog` 继续真实渲染 Help，不需要改它们的生产接线。
+- 隐私说明不作“绝不出网”的承诺：仅打开设置不上传反馈，用户实际运行 Provider／转写测试可能联系配置的服务。`message-content.tsx` 的 `calcom`／`cal.com` 仅为用户第三方连接绘制图标、无打开行为，保留；`feedback`→`help` 旧 section 别名、工作流学习反馈、用户 PostHog／Sentry、手动更新及 C01／C08／S09 均未改。
+- 后端红测：`/private/tmp/sdd140-t011-cli-red.log` 中 `survey_command_is_unknown` 与 `retired_operational_reminders_are_not_started` 各 **1 collected／0 passed／1 failed**，Cargo 各退出 **101**；包装脚本确认预期失败后退出 0，不当作产品通过。追加启动导流守卫的 `/private/tmp/sdd140-t011-startup-promotion-red.log` 为 **1 collected／0 passed／1 failed**、`RED_EXIT 101`，失败断言是入口仍含 `https://screenpi.pe/onboarding`。删真实实现后才跑最终绿测，没有通过放宽断言迎合旧入口。
+- 后端最终命令（cwd 本 worktree 根，Rust 1.98 PATH 同 T001）：`cargo test -q -p screenpipe-engine --lib cli::tests -- --list` **58 collected**，确认含两条新目标完整名；同命令改为 `-- --nocapture` **58 passed／0 failed**；`cargo check -q -p screenpipe-engine --bins` 退出 **0**。日志 `/private/tmp/sdd140-t011-backend-post-review.log`，末尾 `T011_POST_REVIEW_EXIT=0`，覆盖最终启动导流断言。先前全 target 的两个单过滤器各 **1／1**、`cli::tests` **58／58** 与 bins check 也通过，见 `sdd140-t011-backend-final.log`；与最终批重叠、不相加，其他 target 的零匹配不计通过。
+- 前端红→绿由子代理执行：Providers **1 failed／1 passed**→**2 passed**；account-entry **1／2**→**3 passed**；deep link **1／4**→**5 passed**；feedback **2／4**→最终含隐私文案 **7 passed**；Help dialog **1 failed**→**1 passed**；engine-startup 使用 HEAD 原源码进行受控红测 **1 failed／19 passed**（仍能看到 Help 预约按钮），恢复本 Task 源码且核对字节后 **20 passed**。红测均退出 **1**，最终单文件均退出 **0**；非产品错误或空收集不计绿。六条单文件命令均为 `bun x vitest run --config vitest.config.ts <路径>`，路径及计数依次为 `app/providers.test.tsx` **2**、`components/__tests__/account-entry-retirement.test.tsx` **3**、`components/deeplink-handler.test.tsx` **5**、`components/settings/feedback-section.test.tsx` **7**、`components/workflows/workflows-help-dialog.test.tsx` **1**、`components/onboarding/engine-startup.test.tsx` **20**。
+- 前端最终组合（cwd `apps/screenpipe-app-tauri`）：`bun x vitest run --config vitest.config.ts app/providers.test.tsx components/__tests__/account-entry-retirement.test.tsx components/deeplink-handler.test.tsx components/settings/feedback-section.test.tsx components/workflows/workflows-help-dialog.test.tsx components/onboarding/engine-startup.test.tsx lib/workflows/navigation.test.ts` **7 文件／64 tests passed**、退出 **0**；`bun run typecheck` 退出 **0**。命令／cwd／单文件计数／限制记 `/private/tmp/sdd140-t011-frontend-final.log`，原始组合与类型日志为 `sdd140-t011-combined.log`、`sdd140-t011-typecheck.log`。整合者读取确认，未冒充自行重复运行；单文件与组合覆盖重叠，不相加。
+- 零尝试证据限于受控测试边界：Help 挂载／点击诊断、工作流 Help 打开关闭时 `fetch` 与外部 `open` **0 次**；旧 changelog 深链 `localFetch`／设置窗口／emit／toast **0 次**；保留社区链接仅在用户点击时打开所断言的 URL。源文件负向断言防止重新挂回 provider、overlay 预约、changelog hook；CLI 无可达 survey handler、无周期提醒模块或启动 timer。此处不是全进程网络抓包，未外推成所有后台流量均为零；mount／focus／时钟与旧开关组合留 T012。
+- E8 静态门禁（cwd 本 worktree 根）：`bun test ./.github/scripts/release-workflows.test.ts` **15 passed／0 failed／117 expect**、退出 **0**；`bash -n .github/scripts/upload-release-artifacts.sh` 与 `git diff --check` 均退出 **0**，日志 `/private/tmp/sdd140-t011-e8-static.log`、`T011_E8_STATIC_EXIT=0`。没有触发上传、签名或发布。白名单暂存前的源码头检查发现两份测试缺第三行 header，补齐后以 `bun x vitest run --config vitest.config.ts app/providers.test.tsx components/workflows/workflows-help-dialog.test.tsx` 复跑 **2 文件／3 passed**、退出 **0**，日志 `/private/tmp/sdd140-t011-header-final.log`；该批只补注释，与上述测试重叠。
+- 文档同步项目与随包两个独立 CLI skill、功能索引及 research 的历史测试名→现行测试映射。随包旧 `diagnose --dry-run` 与当前命令不符：当前实现只写本地 bundle、无上传和该参数，文档已纠正并说明 npm fallback 是上游发行包而非本 checkout。`docs/health-diagnostics.md` 与引擎 README 无本次行为变化，历史审计及 mintlify 迁移资料不改写。
+- 结论与边界：FR-007／009–010、SC-004–006 的 T011 局部切片 passed；整体 E3／E8 仍需 T012／T018／T021。真实 Tauri 窗口跳转仅 mock 验证，overlay 仅源码断言；未跑全量 E2E、真实 Provider／OS 录制、两次重启、全进程抓包、Linux／Windows。既有 `help-discord-link.spec.ts` 的 `attach-recent-recording` 陈旧断言未在本 Task 改写，留 T017 分类；5 项 `local_ai_` 基线失败仍归 T018。
+
 ## 实施时每次记录的必填项
 
 1. 时间与执行人／环境；被测完整 SHA、相关未提交 diff／文件列表。
@@ -157,7 +172,7 @@
 
 ## 未关闭边界
 
-- T001–T006、T008–T010、T013–T015 已完成局部实现与回归（T009 随本次提交记录）；T007、T011–T012、T016–T021 尚未完成。无完整产品验收、E2E、安装、网络抓包、真实 OAuth／Composio、24h 长跑或三平台发布证据。
+- T001–T006、T008–T011、T013–T015 已完成局部实现与回归；T007、T012、T016–T021 尚未完成。无完整产品验收、E2E、安装、网络抓包、真实 OAuth／Composio、24h 长跑或三平台发布证据。
 - 现有 N3 57 项失败、137 的 FR-010／SC-005／代码回退未验收，保持原状态；本轮没有复跑或关闭。
 - C01 过渡、C08、S09 与下载来源等依赖仍受既有定案约束；A／B 规划完成不是整体 Rebrand 完成，更不表示所有旧官方依赖已消失。
 - 无身份／数据根／keychain／scheme／包名迁移；无用户数据修改。最终名称与发布归属不在本轮决定。

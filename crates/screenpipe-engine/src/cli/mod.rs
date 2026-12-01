@@ -21,7 +21,6 @@ pub mod service;
 pub mod starred;
 pub mod status;
 pub(crate) mod store_file;
-pub mod survey;
 pub mod vault;
 pub mod view;
 pub mod vision;
@@ -313,9 +312,6 @@ pub enum Command {
         #[arg(long, default_value_t = false)]
         allow_untrusted: bool,
     },
-
-    /// Open the screenpipe survey in your browser
-    Survey,
 
     /// Check system readiness (permissions, ffmpeg, etc.)
     Doctor,
@@ -2903,12 +2899,22 @@ mod tests {
     }
 
     #[test]
-    fn test_survey_command_parses() {
-        let cli = Cli::try_parse_from(["screenpipe", "survey"]).unwrap();
-        match cli.command {
-            Command::Survey => {}
-            _ => panic!("expected Survey command"),
-        }
+    fn survey_command_is_unknown() {
+        let error = Cli::try_parse_from(["screenpipe", "survey"])
+            .err()
+            .expect("retired survey command must not parse");
+        assert_eq!(error.kind(), clap::error::ErrorKind::InvalidSubcommand);
+        assert!(!Cli::command().render_long_help().to_string().contains("survey"));
+    }
+
+    #[test]
+    fn retired_operational_reminders_are_not_started() {
+        let entrypoint = include_str!("../bin/screenpipe-engine.rs");
+        let library = include_str!("../lib.rs");
+        assert!(!entrypoint.contains("cli_reminder::spawn"));
+        assert!(!entrypoint.contains("https://screenpi.pe/onboarding"));
+        assert!(!entrypoint.contains("tip: get the desktop app"));
+        assert!(!library.contains("pub mod cli_reminder;"));
     }
 
     #[test]

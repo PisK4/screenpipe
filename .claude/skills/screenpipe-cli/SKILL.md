@@ -16,6 +16,12 @@ cd "$(mktemp -d)" && bun x screenpipe@latest <command>
 
 - **All platforms** → `bash` (on Windows, the bundled git-portable bash is used automatically)
 
+## 当前 fork 的诊断与运营边界
+
+当前 fork 不再提供 `survey` 子命令，也不启动周期性的桌面 App／问卷推广提醒。`doctor`、`diagnose`、`setup` 和本地 `auth` 保留；`SCREENPIPE_NO_REMINDERS` 仍可抑制既有的一次性本地 AI 工具接入询问，不表示已退役的周期提醒仍在运行。
+
+`diagnose` 只保存本地诊断 bundle，不上传，也没有 `--dry-run` 参数。日志可能包含敏感内容，用户自行检查并决定是否分享；不要替用户上传。本文件的 npm 命令运行的是上游发行包，不等于当前 checkout，先确认实际二进制的 `--help`。
+
 ---
 
 ## Pipe Management

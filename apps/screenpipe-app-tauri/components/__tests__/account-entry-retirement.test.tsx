@@ -17,7 +17,6 @@ vi.mock("@/lib/hooks/use-settings", () => ({ SettingsProvider: ({ children }: an
 vi.mock("@/lib/i18n/provider", () => ({ LocalizationProvider: ({ children }: any) => children }));
 vi.mock("@/components/theme-provider", () => ({ ThemeProvider: ({ children }: any) => children }));
 vi.mock("@/lib/hooks/use-permission-monitor", () => ({ PermissionMonitorProvider: ({ children }: any) => children }));
-vi.mock("@/lib/hooks/use-changelog-dialog", () => ({ ChangelogDialogProvider: ({ children }: any) => children }));
 vi.mock("@/components/update-banner", () => ({ useUpdateListener: () => {} }));
 vi.mock("@/components/deeplink-handler", () => ({ DeeplinkHandler: () => null }));
 vi.mock("@/components/live-view-onboarding-follow-up", () => ({ LiveViewOnboardingFollowUp: () => null }));
@@ -48,5 +47,7 @@ describe("本地页面直接挂载", () => {
   it("overlay 不再挂载登录对话框", () => {
     const overlay = readFileSync(resolve(process.cwd(), "app/overlay/page.tsx"), "utf8");
     expect(overlay).not.toMatch(/LoginDialog|login-dialog|openLoginWindow/);
+    // 旧更新日志对话框及其运营链接一并退出，overlay 不再触发 changelog 拉取或打开。
+    expect(overlay).not.toMatch(/ChangelogDialog|changelog-dialog|showChangelogDialog|cal\.com/);
   });
 });

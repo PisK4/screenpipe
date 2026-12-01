@@ -4,11 +4,9 @@
 "use client";
 
 import React from "react";
-import { Github, Lightbulb, FileText, Youtube, BookOpen, Play, ClipboardList, Calendar } from "lucide-react";
+import { Github, BookOpen, Activity, Mic, HardDrive } from "lucide-react";
 import { open } from "@tauri-apps/plugin-shell";
-import { screenpipeWebUrl } from "@/lib/web-url";
-import { useGT } from "gt-react";
-
+import { openSettingsWindow } from "@/lib/utils/window";
 
 function DiscordIcon(props: React.SVGProps<SVGSVGElement>) {
   return (
@@ -24,87 +22,88 @@ function DiscordIcon(props: React.SVGProps<SVGSVGElement>) {
 }
 
 export function FeedbackSection() {
-  const ui = useGT();
   return (
     <div className="space-y-5" data-testid="section-help">
       <p className="text-muted-foreground text-sm mb-4">
-        Get support or suggest features
+        Run local checks and find community support
       </p>
 
-      <div className="space-y-2">
-        <button
-          type="button"
-          data-testid="help-book-call"
-          onClick={() => open("https://cal.com/team/screenpipe/chat")}
-          className="group w-full text-left px-3 py-2.5 bg-card border border-border hover:border-foreground transition-colors duration-150"
-        >
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <Calendar className="h-4 w-4 text-muted-foreground shrink-0" />
-              <div>
-                <h3 className="text-sm font-medium text-foreground">Talk to the team</h3>
-                <p className="text-xs text-muted-foreground">Get setup help, work through an issue, or share feedback</p>
-              </div>
-            </div>
-            <span className="text-xs text-muted-foreground group-hover:text-foreground transition-colors duration-150 shrink-0">
-              Book a call →
-            </span>
-          </div>
-        </button>
+      {/* 打开设置本身不上传反馈；诊断在用户运行时才可能联系已配置的服务。 */}
+      <section className="space-y-2" data-testid="help-local-diagnostics">
+        <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          Local diagnostics
+        </h2>
+        <p className="text-xs text-muted-foreground">
+          Opening these settings does not upload feedback. Provider or
+          transcription tests may contact the service you configured when you
+          run them.
+        </p>
 
         <button
           type="button"
-          onClick={() => open("https://youtu.be/OLUMknhvxWY")}
-          data-testid="help-getting-started"
-          className="group w-full text-left flex items-center gap-3 px-3 py-3 bg-card border border-border hover:border-foreground transition-colors duration-150"
-        >
-          <div className="relative shrink-0">
-            <img
-              src="/tutorial-thumbnail.jpg"
-              alt={ui("Screenpipe tutorial")}
-              className="w-[124px] h-[70px] object-cover border border-border"
-            />
-            <span className="absolute inset-0 flex items-center justify-center">
-              <span className="flex h-8 w-8 items-center justify-center bg-background/85 border border-border">
-                <Play className="h-3.5 w-3.5 text-foreground" fill="currentColor" />
-              </span>
-            </span>
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-medium text-foreground">Getting started</h3>
-              <span className="text-[10px] normal-case tracking-wider text-muted-foreground border border-border px-1 py-px">
-                11 min
-              </span>
-            </div>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              The complete screenpipe tutorial, setup to scheduled tasks
-            </p>
-          </div>
-          <span className="text-xs text-muted-foreground group-hover:text-foreground transition-colors duration-150 shrink-0">
-            Watch →
-          </span>
-        </button>
-
-        <button
-          type="button"
-          data-testid="help-survey-link"
-          onClick={() => open(screenpipeWebUrl("/survey?utm_source=app&utm_medium=help", "https://screenpipe.com"))}
+          data-testid="help-agent-diagnostics"
+          onClick={() => void openSettingsWindow("agents")}
           className="group w-full text-left px-3 py-2.5 bg-card border border-border hover:border-foreground transition-colors duration-150"
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <ClipboardList className="h-4 w-4 text-muted-foreground shrink-0" />
+              <Activity className="h-4 w-4 text-muted-foreground shrink-0" />
               <div>
-                <h3 className="text-sm font-medium text-foreground">Shape screenpipe</h3>
-                <p className="text-xs text-muted-foreground">90-second survey — tell us what&apos;s working and what&apos;s not</p>
+                <h3 className="text-sm font-medium text-foreground">Agent provider diagnostics</h3>
+                <p className="text-xs text-muted-foreground">Check the provider endpoint, authentication, models, and chat</p>
               </div>
             </div>
             <span className="text-xs text-muted-foreground group-hover:text-foreground transition-colors duration-150 shrink-0">
-              Take survey →
+              Open settings →
             </span>
           </div>
         </button>
+
+        <button
+          type="button"
+          data-testid="help-recording-diagnostics"
+          onClick={() => void openSettingsWindow("audio")}
+          className="group w-full text-left px-3 py-2.5 bg-card border border-border hover:border-foreground transition-colors duration-150"
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <Mic className="h-4 w-4 text-muted-foreground shrink-0" />
+              <div>
+                <h3 className="text-sm font-medium text-foreground">Recording diagnostics</h3>
+                <p className="text-xs text-muted-foreground">Check audio capture and the transcription provider you configured</p>
+              </div>
+            </div>
+            <span className="text-xs text-muted-foreground group-hover:text-foreground transition-colors duration-150 shrink-0">
+              Open settings →
+            </span>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          data-testid="help-storage-logs"
+          onClick={() => void openSettingsWindow("storage")}
+          className="group w-full text-left px-3 py-2.5 bg-card border border-border hover:border-foreground transition-colors duration-150"
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <HardDrive className="h-4 w-4 text-muted-foreground shrink-0" />
+              <div>
+                <h3 className="text-sm font-medium text-foreground">Storage and logs</h3>
+                <p className="text-xs text-muted-foreground">Review disk usage and local log files</p>
+              </div>
+            </div>
+            <span className="text-xs text-muted-foreground group-hover:text-foreground transition-colors duration-150 shrink-0">
+              Open settings →
+            </span>
+          </div>
+        </button>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          Community and documentation
+        </h2>
 
         <button
           type="button"
@@ -121,44 +120,6 @@ export function FeedbackSection() {
             </div>
             <span className="text-xs text-muted-foreground group-hover:text-foreground transition-colors duration-150">
               Docs.screenpi.pe →
-            </span>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => open("https://www.youtube.com/@screen_pipe/videos")}
-          className="group w-full text-left px-3 py-2.5 bg-card border border-border hover:border-foreground transition-colors duration-150"
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <Youtube className="h-4 w-4 text-muted-foreground shrink-0" />
-              <div>
-                <h3 className="text-sm font-medium text-foreground">Video tutorials</h3>
-                <p className="text-xs text-muted-foreground">Watch demos and walkthroughs</p>
-              </div>
-            </div>
-            <span className="text-xs text-muted-foreground group-hover:text-foreground transition-colors duration-150">
-              Youtube →
-            </span>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => open(screenpipeWebUrl("/ideas", "https://screenpipe.com"))}
-          className="group w-full text-left px-3 py-2.5 bg-card border border-border hover:border-foreground transition-colors duration-150"
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <Lightbulb className="h-4 w-4 text-muted-foreground shrink-0" />
-              <div>
-                <h3 className="text-sm font-medium text-foreground">Feature ideas</h3>
-                <p className="text-xs text-muted-foreground">Vote or submit requests</p>
-              </div>
-            </div>
-            <span className="text-xs text-muted-foreground group-hover:text-foreground transition-colors duration-150">
-              Screenpipe.com/ideas →
             </span>
           </div>
         </button>
@@ -201,27 +162,7 @@ export function FeedbackSection() {
             </span>
           </div>
         </button>
-
-        <button
-          type="button"
-          onClick={() => open(screenpipeWebUrl("/changelog", "https://screenpipe.com"))}
-          className="group w-full text-left px-3 py-2.5 bg-card border border-border hover:border-foreground transition-colors duration-150"
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
-              <div>
-                <h3 className="text-sm font-medium text-foreground">Changelog</h3>
-                <p className="text-xs text-muted-foreground">What&apos;s new in each version</p>
-              </div>
-            </div>
-            <span className="text-xs text-muted-foreground group-hover:text-foreground transition-colors duration-150">
-              Screenpipe.com/changelog →
-            </span>
-          </div>
-        </button>
-
-      </div>
+      </section>
     </div>
   );
 }

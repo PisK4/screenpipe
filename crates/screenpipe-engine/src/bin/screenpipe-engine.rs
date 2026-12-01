@@ -402,10 +402,6 @@ async fn run(cli: Cli, record_arg_sources: RecordArgSources) -> anyhow::Result<(
             screenpipe_engine::cli::install::handle_install(url, allow_untrusted).await?;
             return Ok(());
         }
-        Command::Survey => {
-            screenpipe_engine::cli::survey::handle_survey_command().await?;
-            return Ok(());
-        }
         Command::Auth { ref subcommand } => {
             screenpipe_engine::cli::auth::handle_auth_command(subcommand).await?;
             return Ok(());
@@ -543,9 +539,6 @@ async fn run(cli: Cli, record_arg_sources: RecordArgSources) -> anyhow::Result<(
     // work instead; see the process_priority module doc. Placed before any
     // child spawns so ffmpeg/pipe children inherit the class.
     screenpipe_engine::process_priority::set_background_priority();
-
-    // 仅 CLI 轮播桌面应用、MCP 配置与问卷提示，不再宣传云账户或额度。
-    screenpipe_engine::cli_reminder::spawn();
 
     // Crash diagnostics. Integrators embed this binary as a child process
     // inside their own wrapper (e.g. an Electron app) and, when it dies, see
@@ -1188,16 +1181,6 @@ async fn run(cli: Cli, record_arg_sources: RecordArgSources) -> anyhow::Result<(
     }
     if config.api_auth {
         info!("API auth enabled — run `screenpipe auth token` to view your key");
-    }
-
-    // Standalone CLI users miss out on the chat/timeline UI — point them at the
-    // desktop app. SCREENPIPE_DISTRIBUTION is set when the Tauri app spawns the
-    // engine, so its absence is a reliable "this is a bare CLI run" signal.
-    if std::env::var("SCREENPIPE_DISTRIBUTION").is_err() {
-        eprintln!();
-        eprintln!("  tip: get the desktop app for chat, timeline, and search UI");
-        eprintln!("       → https://screenpi.pe/onboarding");
-        eprintln!();
     }
 
     let mut server = SCServer::new(

@@ -177,6 +177,10 @@ url_rule_flags_reject_bare_labels
 
 目标映射：breaker 触发／恢复／指数退避由前四项与 hosted quota 项承接 T004；本地录制参数的保留由 CLI 参数组承接；login／whoami／logout 和 survey 的断言必须先改变，旧用例通过不算新目标通过。
 
+T011 实施映射：上列保留基线收集原名，`test_survey_command_parses` 已由 `cli::tests::survey_command_is_unknown` 替代，另加 `cli::tests::retired_operational_reminders_are_not_started` 防止周期提醒或启动官方 App 导流重新接线。整个 `cli_reminder` 模块仅承担桌面 App、MCP 推广和 survey 提示，随消费者退出，不留空转 timer。`cli/agent.rs` 的 `SCREENPIPE_NO_REMINDERS` 仍抑制一次性本地工具接入询问，属于保留能力，不同于已退役的周期推广。
+
+T011 现行文档同步两个独立的 CLI skill 文件：项目 `.claude/skills/screenpipe-cli/SKILL.md` 与随包 `crates/screenpipe-core/assets/skills/screenpipe-cli/SKILL.md`。随包文档的 `diagnose --dry-run` 与当前命令不符：实现只保存本地 bundle、没有上传或该参数，已修正文档并标明 npm fallback 是上游发行包。`docs/health-diagnostics.md` 不受本次行为影响；历史审计和 `docs/mintlify/docs-mintlify-mig-tmp` 迁移资料不改写。
+
 ## 已解决与剩余
 
 设计没有阻塞性 NEEDS CLARIFICATION。实施任务 T001 固定新增测试名称、显式源合同和扫描处置清单；这是接口设计细化，不授权新产品能力。任何需要不可逆迁移或违反本地安全边界的发现须停下修订规格。现有 N3 57 失败、137 FR-010／SC-005／代码回退未验收及 C–I 均不由本轮静态研究关闭。

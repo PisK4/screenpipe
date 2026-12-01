@@ -26,6 +26,7 @@
 | Data Connector（外部服务连接） | [data-connector.md](./data-connector.md) | partial | 涉及第三方授权、凭据代理、连接触发、出站文件与 `/add`；区分模块不入库、聊天自动保存、持续同步和 Composio consumer MCP |
 | Composio 连接（用户 consumer MCP） | [composio.md](./composio.md) | partial | 涉及 Gmail／Zoom／Drive／Docs／Sheets、`connect.composio.dev/mcp`、`ck_` consumer key、旧 relay 保留、Pi／ACP `unknown`／`needs_verification`、Pipe `mcp:<id>`；需要区分“MCP 已配置”和“应用已授权”时读 |
 | 桌面更新 | [updates.md](./updates.md) | partial | 涉及用户主动检查、版本回退、下载失败与重试、去产品账户 header、签名与重启边界时读 |
+| 帮助与本地诊断 | [CLI 说明](../../crates/screenpipe-core/assets/skills/screenpipe-cli/SKILL.md)、[健康诊断](../health-diagnostics.md) | partial | Help 保留 Agent／音频／存储设置及文档、GitHub、Discord；旧问卷、预约、运营更新日志与周期推广退出。打开设置不上传反馈，运行 Provider／转写测试可能联系用户配置的服务；真实窗口跳转尚未验收 |
 
 ## 待补文档
 
