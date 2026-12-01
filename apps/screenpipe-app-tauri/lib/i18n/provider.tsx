@@ -9,7 +9,6 @@ import { locale as operatingSystemLocale } from "@tauri-apps/plugin-os";
 import { resolveLocale } from "./locale";
 import bundled from "@/lib/i18n/generated.json";
 import { OfflineGTProvider } from "./offline-provider";
-import { LOCAL_EDITION } from "@/lib/local-edition";
 
 type Snapshot = {
   mode: string; revision: string; defaultLocale: string; locales: string[];
@@ -45,7 +44,7 @@ export function LocalizationProvider({ children }: { children: ReactNode }) {
     return () => { active = false; window.removeEventListener("languagechange", update); };
   }, []);
   const configured = typeof settings.uiLocale === "string" ? settings.uiLocale : "system";
-  const rolloutEnabled = LOCAL_EDITION || settings.uiLocalizationEnabled === true;
+  const rolloutEnabled = settings.uiLocalizationEnabled === true;
   const enabled = rolloutEnabled && locales.length > 0;
   const locale = enabled ? resolveLocale(configured, system, bundledLocales, defaultLocale) : defaultLocale;
   useEffect(() => {
