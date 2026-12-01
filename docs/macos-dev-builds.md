@@ -128,8 +128,10 @@ requirement 校验，不能换成 ad-hoc 签名。签名私钥须已在本机钥
    `~/.screenpipe/install-handoff.json`（0600，含目标 CDHash、写入时间和
    `search_only`；600 秒内有效）。旧实例不读取它；新实例在启动早期校验
    CDHash 与 TTL 后保持暂停，并由安装脚本在阶段 A 完成后清理。
-5. 通过 macOS `renamex_np(RENAME_SWAP)` 原子交换 bundle，旧包完整保留在
-   `/Applications/.screenpipe-local-install.*/screenpipe.app`。
+5. 通过 macOS `renamex_np(RENAME_SWAP)` 原子交换 bundle，旧包暂存在
+   `/Applications/.screenpipe-local-install.*/screenpipe.app`。验证通过
+   （`capture_verified`、`intent_verified` 或冷启动 `startup_verified`）后脚本删除
+   这份备份，只留 `install.json`；`capture_unverified` 或中途失败时保留备份。
 6. 运行中的实例通过 `aevtrapp` 重新打开事件完成交接；未运行实例在交换后由
    `open -a` 冷启动。不能直接启动候选包：另一条 takeover 路径会对旧 PID 发
    SIGTERM，不能证明活动录制已排空。共用交接 helper 在旧 PID 约 5 秒内未
@@ -147,7 +149,7 @@ requirement 校验，不能换成 ad-hoc 签名。签名私钥须已在本机钥
 
 安装目录的 `install.json` 保存源码路径、新旧 hash、备份路径、安装模式、PID
 和阶段（`staged`/`swapped`/`launching`/`startup_verified`/`capture_verified`/
-`capture_unverified`/`intent_verified`），不保存密钥或屏幕内容。失败后保留
+`capture_unverified`/`intent_verified`）以及 `backupRemoved`，不保存密钥或屏幕内容。失败后保留
 备份与当前实例，不强杀、不自动回滚活动 App、不清 TCC，也不把端口已监听当作
 成功。停止或回滚应先确认当前进程和数据写入状态，不能直接启动备份覆盖运行中
 的新版。

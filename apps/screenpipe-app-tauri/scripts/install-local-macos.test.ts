@@ -5,7 +5,7 @@ import { afterEach, expect, test } from "bun:test";
 import { existsSync, lstatSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { captureStageRequired, classifyInstallMode, classifyProcessStamp, clearInstallHandoff, frameGrowth, intentStageRequired, localInstallEnvironment, parseSignature, persistedFrames, parseRunningProcesses, readPersistedPause, requirementVerifyArgs, runningCopies, runningScreenpipeInstances, shouldRelaunchThroughLaunchServices, startupVerified, swapBundles, validateReplacement, writeInstallHandoff } from "./install-local-macos";
+import { captureStageRequired, classifyInstallMode, classifyProcessStamp, clearInstallHandoff, frameGrowth, intentStageRequired, localInstallEnvironment, parseSignature, persistedFrames, parseRunningProcesses, readPersistedPause, removeVerifiedBackup, requirementVerifyArgs, runningCopies, runningScreenpipeInstances, shouldRelaunchThroughLaunchServices, startupVerified, swapBundles, validateReplacement, writeInstallHandoff } from "./install-local-macos";
 
 const roots: string[] = [];
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
@@ -247,6 +247,22 @@ test("阶段 A 要求旧实例退出、新 PID 注册相同 CDHash 并持有标�
   expect(startupVerified({ ...base, newPid: undefined })).toBe(false);
   // 未运行时没有旧 PID，新实例只需自身注册。
   expect(startupVerified({ ...base, oldPid: undefined })).toBe(true);
+});
+
+test("验证通过才删除旧包备份，保留 install.json；未确认或中途失败保留备份", () => {
+  for (const [stage, removed] of [
+    ["capture_verified", true], ["intent_verified", true], ["startup_verified", true],
+    ["capture_unverified", false], ["staged", false], ["swapped", false], ["launching", false],
+  ] as const) {
+    const root = mkdtempSync(join(tmpdir(), "sp-install-backup-"));
+    roots.push(root);
+    mkdirSync(join(root, "screenpipe.app/Contents"), { recursive: true });
+    writeFileSync(join(root, "screenpipe.app/Contents/Info.plist"), "old");
+    writeFileSync(join(root, "install.json"), "{}");
+    expect(removeVerifiedBackup(root, stage)).toBe(removed);
+    expect(existsSync(join(root, "screenpipe.app"))).toBe(!removed);
+    expect(existsSync(join(root, "install.json"))).toBe(true);
+  }
 });
 
 test("阶段 B 只对录制模式生效，暂停与可信持久暂停走意图验证", () => {
