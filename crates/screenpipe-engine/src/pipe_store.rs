@@ -839,6 +839,94 @@ mod tests {
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn test_execution_history_survives_database_reopen() {
+        let (store, tmp) = setup_test_store().await;
+        let db_path = tmp.path().join("test.db");
+        let pipe = "synthetic-history-pipe";
+        // 只写合成执行记录，不创建调度器、执行器或真实会话文件。
+        for (status, exit_code) in [("completed", 0), ("failed", 1)] {
+            let id = store
+                .create_execution_with_trigger(
+                    pipe,
+                    "event",
+                    "synthetic-model",
+                    Some("synthetic-provider"),
+                    Some("synthetic-event"),
+                    Some(status),
+                )
+                .await
+                .unwrap();
+            store.set_execution_running(id, Some(12345)).await.unwrap();
+            store
+                .set_execution_conversation_id(id, "pipe:synthetic-history:continued")
+                .await
+                .unwrap();
+            store
+                .finish_execution(
+                    id,
+                    status,
+                    "合成输出 café 東京",
+                    "合成诊断",
+                    Some(exit_code),
+                    (exit_code != 0).then_some("synthetic_error"),
+                    (exit_code != 0).then_some("合成失败原因"),
+                    Some("synthetic-session.jsonl"),
+                )
+                .await
+                .unwrap();
+        }
+        store.upsert_scheduler_state(pipe, true).await.unwrap();
+        store.upsert_scheduler_state(pipe, false).await.unwrap();
+        let executions = store.get_executions(pipe, 10, None).await.unwrap();
+        assert_eq!(executions.len(), 2);
+        assert_eq!(executions[0].status, "failed");
+        assert_eq!(executions[1].status, "completed");
+        for execution in &executions {
+            assert_eq!(execution.stdout, "合成输出 café 東京");
+            assert_eq!(execution.stderr, "合成诊断");
+            assert!(execution.started_at.is_some() && execution.finished_at.is_some());
+            assert!(execution.duration_ms.is_some());
+            assert_eq!(execution.trigger_event.as_deref(), Some("synthetic-event"));
+            assert_eq!(execution.trigger_key.as_deref(), Some(execution.status.as_str()));
+            assert_eq!(execution.session_path.as_deref(), Some("synthetic-session.jsonl"));
+        }
+        let metadata = store.get_execution_metadata(pipe, 10, None).await.unwrap();
+        let mut expected_metadata = serde_json::to_value(&executions).unwrap();
+        for execution in expected_metadata.as_array_mut().unwrap() {
+            execution["stdout"] = serde_json::json!("");
+            execution["stderr"] = serde_json::json!("");
+        }
+        assert_eq!(serde_json::to_value(&metadata).unwrap(), expected_metadata);
+        let scheduler = store.get_scheduler_state(pipe).await.unwrap().unwrap();
+        assert!(scheduler.last_run_at.is_some() && scheduler.last_success_at.is_some());
+        assert_eq!(scheduler.consecutive_failures, 1);
+        let expected = serde_json::to_value(&executions).unwrap();
+        let expected_scheduler = serde_json::to_value(&scheduler).unwrap();
+        tokio::time::timeout(std::time::Duration::from_secs(10), store.db.close())
+            .await
+            .expect("合成数据库必须正常关闭后才能重开");
+        drop(store);
+
+        let db = DatabaseManager::new(db_path.to_str().unwrap(), Default::default())
+            .await
+            .unwrap();
+        let reopened = SqlitePipeStore::new(StdArc::new(db));
+        assert_eq!(
+            serde_json::to_value(reopened.get_executions(pipe, 10, None).await.unwrap()).unwrap(),
+            expected
+        );
+        assert_eq!(
+            serde_json::to_value(reopened.get_execution_metadata(pipe, 10, None).await.unwrap()).unwrap(),
+            expected_metadata
+        );
+        assert_eq!(
+            serde_json::to_value(reopened.get_scheduler_state(pipe).await.unwrap().unwrap()).unwrap(),
+            expected_scheduler
+        );
+        reopened.db.close().await;
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn test_persists_continued_conversation_id() {
         let (store, _tmp) = setup_test_store().await;
         let id = store
