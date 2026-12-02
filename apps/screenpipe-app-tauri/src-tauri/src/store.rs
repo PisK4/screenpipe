@@ -5348,6 +5348,104 @@ mod tests {
     }
 
     #[test]
+    fn synthetic_settings_profile_survives_product_save_and_reopen() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut settings = serde_json::to_value(SettingsStore::default()).unwrap();
+        settings["aiAgents"][0]["id"] = json!("synthetic-profile-agent");
+        settings["aiAgents"][0]["connectionId"] = json!("conn:synthetic-profile");
+        settings["aiAgents"][0]["model"] = json!("synthetic-profile-model");
+        settings["aiAgents"][0]["prompt"] = json!("保留这段合成提示词。");
+        settings["aiAgents"][0]["maxTokens"] = json!(128);
+        settings["aiConnections"] = json!([{
+            "id": "conn:synthetic-profile", "name": "Synthetic provider", "vendor": "custom",
+            "protocol": "openai-completions", "endpoint": "https://synthetic-provider.invalid/v1",
+            "apiKey": "synthetic-provider-key", "createdAt": null,
+            "models": [{"id": "synthetic-profile-model", "enabled": true, "maxTokens": 128,
+                "maxContextChars": 4096, "supportsImages": false, "source": "manual"}]
+        }]);
+        settings["user"]["id"] = json!("synthetic-retired-user");
+        settings["user"]["token"] = json!("synthetic-retired-product-token");
+        settings["user"]["api_key"] = json!("synthetic-retired-product-key");
+        settings["autoUpdate"] = json!(true);
+        settings["autoUpdatePipes"] = json!({"legacy": [false, null]});
+        settings["apiAuth"] = json!(true);
+        settings["apiKey"] = json!("synthetic-local-api-key");
+        settings["ignoredWindows"] = json!(["SyntheticApp::private"]);
+        settings["uiLocale"] = json!("zh-CN");
+        settings["keepSearchAvailableAfterQuit"] = json!(true);
+        settings["restartNotificationsDefaultedOff"] = json!(true);
+        settings["showRestartNotifications"] = json!(false);
+        settings["syntheticOAuthReference"] = json!({"provider": "fixture", "id": "ref:fixture"});
+        settings["syntheticUnknownNested"] = json!({"items": [null, false, {"保留": "原值"}]});
+        let mut expected = json!({
+            "settings": settings,
+            "onboarding": {"isCompleted": true, "syntheticExtra": [1, 2]},
+            "syntheticRootExtra": {"keep": true}
+        });
+        let store_path = write_store(tmp.path(), &expected);
+        // 明文且未启用加密才可走此测试，避免访问真实系统凭据。
+        assert!(!store_encryption_opted_in(&store_path));
+        assert!(!is_encrypted_bytes(&std::fs::read(&store_path).unwrap()));
+        let recording_before = serde_json::to_value(
+            serde_json::from_value::<SettingsStore>(expected["settings"].clone())
+                .unwrap().to_recording_settings()
+        ).unwrap();
+
+        for attempt in 0..3 {
+            let app = tauri::test::mock_builder()
+                .plugin(tauri_plugin_store::Builder::default().build())
+                .build(tauri::test::mock_context(tauri::test::noop_assets()))
+                .unwrap();
+            assert_eq!(read_startup_store(&store_path).unwrap(), expected);
+            let store = build_store_at(app.handle(), store_path.clone()).unwrap();
+            let (mut loaded, pending) =
+                SettingsStore::parse_store_settings(store.get("settings").unwrap()).unwrap();
+            assert!(pending.is_none(), "完整夹具不得触发无关迁移：{attempt}");
+            assert_eq!(serde_json::to_value(&loaded).unwrap(), expected["settings"]);
+            assert_eq!(serde_json::to_value(loaded.to_recording_settings()).unwrap(), recording_before);
+            assert_eq!(loaded.to_recording_settings().api_key, "synthetic-local-api-key");
+            let mut without_retired = loaded.clone();
+            without_retired.user = User::default();
+            without_retired.extra.remove("autoUpdate");
+            without_retired.extra.remove("autoUpdatePipes");
+            assert_eq!(serde_json::to_value(without_retired.to_recording_settings()).unwrap(), recording_before);
+            if attempt == 0 {
+                loaded.keep_search_available_after_quit = false;
+                expected["settings"]["keepSearchAvailableAfterQuit"] = json!(false);
+            }
+            persist_settings_with_rollback(store.as_ref(), json!(&loaded), || {
+                save_store_at_with_permission_repair(&store_path, store.as_ref())
+            }).unwrap();
+            snapshot_last_good(&store_path);
+            drop(store);
+            drop(app);
+            assert_eq!(read_startup_store(&store_path).unwrap(), expected);
+            let snapshot: Value = serde_json::from_slice(
+                &std::fs::read(store_path.with_extension(LAST_GOOD_SUFFIX)).unwrap()
+            ).unwrap();
+            assert_eq!(snapshot, expected);
+            assert!(!store_encryption_opted_in(&store_path));
+            assert!(!is_encrypted_bytes(&std::fs::read(&store_path).unwrap()));
+        }
+
+        // 含虚构凭据的坏配置必须拒绝 typed 读取，不能写回或覆盖健康快照。
+        let snapshot_before = std::fs::read(store_path.with_extension(LAST_GOOD_SUFFIX)).unwrap();
+        expected["settings"]["aiConnections"][0]["protocol"] = json!("synthetic-unsupported");
+        write_store(tmp.path(), &expected);
+        let invalid_before = std::fs::read(&store_path).unwrap();
+        let app = tauri::test::mock_builder()
+            .plugin(tauri_plugin_store::Builder::default().build())
+            .build(tauri::test::mock_context(tauri::test::noop_assets()))
+            .unwrap();
+        let store = build_store_at(app.handle(), store_path.clone()).unwrap();
+        assert!(SettingsStore::parse_store_settings(store.get("settings").unwrap()).is_err());
+        drop(store);
+        drop(app);
+        assert_eq!(std::fs::read(&store_path).unwrap(), invalid_before);
+        assert_eq!(std::fs::read(store_path.with_extension(LAST_GOOD_SUFFIX)).unwrap(), snapshot_before);
+    }
+
+    #[test]
     fn local_ai_t006_admission_snapshot_never_persists_sanitize() {
         let app = tauri::test::mock_builder()
             .plugin(tauri_plugin_store::Builder::default().build())

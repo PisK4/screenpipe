@@ -4,7 +4,7 @@
 
 - 规划日期：2026-12-01；最近证据整合：2026-12-02。
 - 工作分支：`feature/rebrand-ab-cleanup`；代码基线：`8e988da80b6bcf3d2dbb2ef1ad334a26c32d57a6`；T021 纯解析／源码撤回复核的被测 HEAD：`8ae2a4a5ed93f4c00f1ce72d9c1306dbb6ec9977`；T020 后续 App 构建／no-capture 运行的被测 HEAD：`e3b6ec5fe6fc3d1afc3659b695311a13d0a910d2`。
-- 范围：实施进行中；规划已由 `a85d8e3fd0b58ee04d15f50836c4b1bc387e3fbe` 固定。逐 Task 产品改动及检查见实施记录；未 push、合并或发布。
+- 范围：实施进行中；规划已由 `a85d8e3fd0b58ee04d15f50836c4b1bc387e3fbe` 固定。用户后续明确要求先合并、构建、重装再验收，已以 `--no-ff` 合入 `Master-2`（`1c9c36d1386aac3170c740d7e84df5bcf7375521`）；官方签名构建通过，重装被采集健康预检阻塞，新版运行验收 not-run。T020／T021 仍未完成，合并不代表产品验收通过；未 push 或发布。后续设置档案测试的被测 HEAD 为 `458287c07c9370164375a494a336d9d18fc7a7fb` 加测试差异，详见 T021 补注。
 - **产品结论：部分局部回归 passed，整体 FR／SC 尚未验收。** 规划结构检查、mock 回归与原生运行证明分开记录。
 - extensions：本 worktree `.specify/extensions.yml` 不存在，因此没有配置可供检查／执行的 before/after hooks；未运行扩展 hook。
 
@@ -23,7 +23,7 @@
 
 | 证据 ID | FR／SC／故事 | 计划命令／场景入口 | 当前状态 | 实际环境、命令、退出码和产物 |
 |---|---|---|---|---|
-| E1 | FR-002–003、005、009–010；SC-001–002；US1 | plan E1、T003、T005–007／T021：无账户挂载、配置往返、坏 store 保护、两次重启、退休命令与本地认证 | 既有局部回归 passed；T020 no-capture 车道三次真实启动／两次正常重启、所选设置比较及 HTTP 认证 passed；完整档案验收未完成 | T007 前端 8 文件／157 passed、原生主批次 30 passed及临时 store 补充 2 passed；T023 Pi 14／14、非空 Agent 临时存储 1／1；T021 纯解析各 1／1，历史计数不相加。T020 后续在同一合成档案中验证三个不同 App PID、正常 exit 0、所选七类设置持久化、原合成历史可读及本地认证 403／403／403／200；不是 mock store 重建。首轮稀疏 user 夹具被补齐空字段而比较失败，记录保留；第二轮使用完整结构，不改产品。no-capture 不证明持续采集、完整升级／回退保真或故障矩阵；详见 T020 |
+| E1 | FR-002–003、005、009–010；SC-001–002；US1 | plan E1、T003、T005–007／T021：无账户挂载、配置往返、坏 store 保护、两次重启、退休命令与本地认证 | 既有局部回归 passed；T020 no-capture 车道三次真实启动／两次正常重启、所选设置比较及 HTTP 认证 passed；完整档案验收未完成 | T007 前端 8 文件／157 passed、原生主批次 30 passed及临时 store 补充 2 passed；T023 Pi 14／14、非空 Agent 临时存储 1／1；T021 纯解析各 1／1，历史计数不相加。T020 后续在同一合成档案中验证三个不同 App PID、正常 exit 0、所选七类设置持久化、原合成历史可读及本地认证 403／403／403／200；不是 mock store 重建。首轮稀疏 user 夹具被补齐空字段而比较失败，记录保留；第二轮使用完整结构，不改产品。no-capture 不证明持续采集、完整升级／回退保真或故障矩阵；详见 T020。后续 T021 新增设置档案产品读写测试 1／1：三轮 MockRuntime 保存／重开、整份设置 JSON 与快照比较、未知协议坏配置不覆盖原文件及健康快照；不是 App 进程重启，不覆盖 workflow／Pipe／历史，详见 T021 补注 |
 | E2 | FR-004；SC-003；US1 | plan E2、T004／T007／T019／T024：六类 Provider 错误、产品码、Rust 投影及 TS 消费者 | T004／T007 合成回归、T024 补漏、T019 现行复验 passed；历史 eval blocked／不适用 | T007 与 T024 计数见各节，不与 T019 相加。T019 quota 独立 36 passed，provider／terminal 用例纳入全量前端复验；历史 terminal 材料缺失、entitlement／企业策略已退出当前门禁，详见 E7／T019，不计历史行为验证通过。账户状态拒绝保留不可重试，第三方 401／403／429 与六类失败保留；合成格式不是向真实 Provider 请求，真实 Provider／OS 尚未运行 |
 | E3 | FR-006–007、009–010；SC-004；US2 | plan E3、T008–009／T011–012：显式安装、认证、adoption、安全预览、receipt、旧开关／运营零请求 | T008–009／T011–012 受控局部回归 passed；真实 App 保留矩阵未完成 | 既有各节已记录下载／adoption、真实 router 认证、IPC key 时序、receipt 与旧更新开关零请求证据；T021 本次仅整理，不重跑、不合并重叠计数。无／错 key 为既有 403，正确 key 到达缺 source 的 400；不宣称规划 401 已满足。真实 App 的本地创建／编辑／运行与文件／URL／共享安装完整矩阵、全进程禁止目的地请求尝试审计仍缺；公网 TLS 与真实服务未验收 |
 | E4 | FR-005；SC-001、004；US2 | plan E4、T010／T012：模板、本地模型提示、旧迁移锚点、防复活清理、无托管 fallback | T010／T012 局部回归 passed；真实 App／服务验证 not-run | 复用 T010 的托管配置拒绝、模板／默认项、ACP 与音频回归，以及 T012 的 builtin_migrations、扩展防复活清理和音频补验，不相加、不重跑。历史锚点及第三方语义有保留依据；单测拒绝与迁移保真不等于真实 App 无托管请求或用户 Provider 运行已验收 |
@@ -388,6 +388,23 @@
 - **T021 仅完成可独立执行的部分，任务保持 `[ ]`。** T020 真实运行条件、完整合成档案产品读写比较及撤回后的运行兼容性仍 not-run／blocked；整体 FR／SC 未验收，最终合并条件未成立。未启动、安装或替换 App，未访问真实录制／Provider 凭据／keychain，未调用真实模型，未 push 或发布。
 - **后续状态补注（被测 HEAD `e3b6ec5fe6fc3d1afc3659b695311a13d0a910d2`）**：上文“E5 仍只有 37 项”“两次 App 重启未完成”及“未启动 App”描述本节首次纯解析／源码撤回批次，不是当前全局状态。T020 后续已补官方 E2E 构建、no-capture 三次真实启动／两次正常重启、所选设置及 HTTP 认证证据，见 T020／E1／E5；未补完整合成档案、授权持续采集或撤回后的运行兼容性，不关闭 T021，也不把早期 UI 采集偏差改记为安全通过。
 
+#### 后续集成与安装预检（2026-12-02，仍 blocked）
+
+- 用户后续明确要求先合并、构建、重装再做 App 验收；`Master-2` 已以 `--no-ff` 集成为 `1c9c36d1386aac3170c740d7e84df5bcf7375521`，父提交依次为 `8e988da80b6bcf3d2dbb2ef1ad334a26c32d57a6` 与 `458287c07c9370164375a494a336d9d18fc7a7fb`。变更为 256 个文件、+7336／−13405；合并前后主 checkout 的未跟踪 `docs/research/user-context-capture-comparison.md` 未改动。前文“未合并／最终合并条件未成立”是当次证据与原验收顺序的历史状态；本次按用户调整顺序集成，不把未完成任务改为通过。
+- 在主 checkout 的 `apps/screenpipe-app-tauri` 执行 `bun run build:tauri:status`（exit 0）、`bun run app:install:local --check`（exit 1）；两宿主分别 `bun install --frozen-lockfile --ignore-scripts` 均 exit 0，刷新后的 `@screenpipe/workflows-ui` 各 103 个文件与共享源码 hash 一致。`bun test scripts/install-local-macos.test.ts` 为 19 passed／0 failed，两宿主 `bun run typecheck` 均 exit 0，均是集成检查，不与 T019 历史执行数相加。
+- 2026-12-02 07:27:15–07:30:00 UTC，在上述 App 目录执行官方 `bun run tauri:build`，exit 0。候选 `src-tauri/target/debug-dev/bundle/macos/screenpipe.app` 验签通过并满足已装 App 的 designated requirement；版本同为 2.7.151，不称升级。候选主程序 SHA-256 为 `0acf4ac523e2c69680ef1f63fef8bff794bcc3f8851a8f9ddc52cf2020b260f2`，CDHash 为 `9d202f15653b40a59c6c16e713cb64b9bb2ffde7`；已安装主程序 SHA-256 仍为 `8500b5f2c639325d75caacab169ebd2c36d789581a2906835c76dd60f6700945`。只还原四份 schemas 生成噪声，主 checkout 保持仅原未跟踪文档。
+- 构建后 `bun run app:install:local --check` 仍 exit 1：`采集意图为录制，但没有健康持久帧；请先在 App 中确认录制状态`。只读采样显示旧 PID 42269 同时持有 3030／11435，`capture_intended=true`、`capture_running=true`、`startup.phase=ready`，但 `status=degraded`、唯一 reason 为 `vision_write_stalled`，两次采样 `frames_db_written` 均为 8988。未绕过预检、未暂停／强杀旧 App、未替换 `/Applications/screenpipe.app`；**重装 blocked，新版运行验收 not-run**。恢复条件是旧 App 写入健康恢复，或用户主动暂停后再经官方预检；该记录本身不授权改变采集意图。
+- 汇总收据 `/private/tmp/sdd140-master2-delivery-result-1c9c36d13.json`，SHA-256 `5ffa0840ef2b7c2b953511d4d9a3316b2ac014aa53de1979e13d832d81cc3388`。其 preparation、signed-build、installed-status、installed-health-reasons、install-checks、typechecks、postbuild-verification 七份子收据的 hash 均已核对。临时收据可能被系统清理，关键命令、计数和阻塞已在本节持久记录；未读历史录制内容或真实 Provider 凭据，未发模型请求、push 或发布。
+
+#### 后续设置档案产品读写回归（部分完成，2026-12-02）
+
+- 在功能 worktree 的被测 HEAD `458287c07c9370164375a494a336d9d18fc7a7fb` 上，仅新增 `apps/screenpipe-app-tauri/src-tauri/src/store.rs` 内 `store::tests::synthetic_settings_profile_survives_product_save_and_reopen`；运行时未提交 diff（`git diff --binary`）SHA-256 为 `8b70f30d0994fc2e84843c91e62140a3ff3a790f432ac667b92acef4734465e9`。`#[cfg(test)] mod tests` 之前的生产字节与 HEAD 相同，历史 fixture 未改；后续文档变更不计入这个被测 diff。
+- 2026-12-02 07:45:06–07:47:59 UTC，cwd 为本 worktree 的 `apps/screenpipe-app-tauri`；PATH 前置 Rust 1.98，`TZ=UTC`，移除 `SCREENPIPE_ENCRYPT_STORE` 与 `SCREENPIPE_I18N_MODE`。先 `bun run build:tauri:status`（exit 0，idle），再 `bun run test:tauri store::tests::synthetic_settings_profile_survives_product_save_and_reopen -- --exact --list`（exit 0，恰好 1 项），最后 `bun run test:tauri store::tests::synthetic_settings_profile_survives_product_save_and_reopen -- --exact --nocapture`（exit 0，**1 passed／0 failed**，1124 filtered out）。其他测试目标的 0 tests 不计通过；没有裸 Cargo／Tauri 回退。
+- 夹具仅在 `tempfile::tempdir` 内：默认设置完整序列化后同时放入 Agent／模型／连接与虚构凭据、旧 user／产品 token／autoUpdate／畸形 autoUpdatePipes、本地 api_auth、过滤规则、既有语言、未知嵌套键及根级 onboarding／extra。新建三次 MockRuntime，均经 `read_startup_store` → `build_store_at` → typed parse → `persist_settings_with_rollback`／`save_store_at_with_permission_repair` → `snapshot_last_good`，首轮改一次非录制设置，之后两轮重新从磁盘打开；整份存档 JSON 与 last-good 均须等于预期，且没有额外迁移。移除旧 user／更新字段前后 `to_recording_settings()` 完全相等，本地认证仍指向合成 local key。
+- 坏配置阶段只把该合成连接改为未知协议并保留虚构凭据；产品 typed parse 必须报错，退出 MockRuntime 后磁盘文件与 last-good 字节都不得改变。这不是坏 JSON／OS 权限故障测试，也不证明完整 App 启动失败关闭；保存失败注入未在本次重跑。测试先断言无加密 opt-in／无 `SPSTORE1`，全程走明文提前返回路径，不访问真实 keychain；未启动实际 App、未碰真实录制目录、未执行 OAuth／Provider／模型请求。
+- 证据根 `/private/tmp/sdd140-t021-profile-9v9ah7ja/`：`results.json` SHA-256 `b3c1d3c462853dfdcb7cff6ac23a1b671af1c583cce678cac9f64495cb2cc4b4`；`list.log` 为 `05ec4c45d46f3905a9b9424abfbe2e2d24b1da3c2cf661f4e40cb033b4bc5493`；`run.log` 为 `2acdb934c8e106f80d533cbbe1433d4aff23aabbd250bd495d62d8e8ed726b1b`。运行后仅 store.rs 为修改状态，没有 schemas 噪声；计数不与既有 T007／T023／T021 批次相加。
+- **结论仅为设置档案局部产品读写 passed**：三次 MockRuntime 不是三个 App PID，未知顶层 OAuth 引用不证明真实凭据流程；workflow scopes、Pipe／运行历史、录制数据库不在本测试中，完整档案与撤回后运行兼容性仍未验收。T020 依赖未关闭，T021 保持 `[ ]`；原 FR／SC 要求不降低。
+
 ## 实施时每次记录的必填项
 
 1. 时间与执行人／环境；被测完整 SHA、相关未提交 diff／文件列表。
@@ -399,8 +416,8 @@
 
 ## 未关闭边界
 
-- T001–T019、T022–T024 已完成局部实现／逐例处置与受控回归；T020–T021 尚未完成。T020 已完成八组隔离原生回归，37 个唯一测试名通过；另经官方 E2E 构建及自建 no-capture 编排，三个真实 App PID、两次正常退出重开、所选七类设置、原合成历史及 HTTP 认证通过，与单测计数不相加。授权持续采集写入／查询、运行期 writer／资源／token 等待观测、完整故障／跨接口认证矩阵仍 not-run，Windows／Linux 原生环境 blocked，任务保持未勾。首轮夹具失败及早期 no-recording 冒烟进入 UI 采集的偏差均保留，详见 T020；不能宣称全程未接触真实桌面内容。跨进程锁测试不是 App 重启，no-capture 重启不是采集恢复；最终合并条件尚未成立。T019 历史 eval 的 blocked／不适用与真实模型 not-run 边界保留，不计历史行为验证通过。T018 分类发现的两类活消费者缺口已由 T024 先红后绿修复，不延伸为全仓零产品残留或整体验收通过。T007 所需的持续采集及完整保真仍待 T020–021。无完整产品验收、官方 E2E spec 套件通过、安装替换、网络抓包、真实 OAuth／Composio、24h 长跑或三平台发布证据。
-- T021 已补三项纯解析回归、一次性工作树源码反向差异与 401／403 偏差复核，局部证据及限制见 T021；完整合成档案经产品读写／保真、撤回后的运行兼容性和 T020 依赖仍未完成。任务保持 `[ ]`，不据此合并；未交给产品读写的合成文件 hash 不变不计兼容性验收。
+- T001–T019、T022–T024 已完成局部实现／逐例处置与受控回归；T020–T021 尚未完成。T020 已完成八组隔离原生回归，37 个唯一测试名通过；另经官方 E2E 构建及自建 no-capture 编排，三个真实 App PID、两次正常退出重开、所选七类设置、原合成历史及 HTTP 认证通过，与单测计数不相加。授权持续采集写入／查询、运行期 writer／资源／token 等待观测、完整故障／跨接口认证矩阵仍 not-run，Windows／Linux 原生环境 blocked，任务保持未勾。首轮夹具失败及早期 no-recording 冒烟进入 UI 采集的偏差均保留，详见 T020；不能宣称全程未接触真实桌面内容。跨进程锁测试不是 App 重启，no-capture 重启不是采集恢复；完整产品验收条件尚未成立。用户后续要求先集成，合并与官方签名构建已完成，但本机重装被旧 App 的 vision_write_stalled 预检阻塞，新版运行验收 not-run，详见 T021 后续集成补注。T019 历史 eval 的 blocked／不适用与真实模型 not-run 边界保留，不计历史行为验证通过。T018 分类发现的两类活消费者缺口已由 T024 先红后绿修复，不延伸为全仓零产品残留或整体验收通过。T007 所需的持续采集及完整保真仍待 T020–021。无完整产品验收、官方 E2E spec 套件通过、安装替换、网络抓包、真实 OAuth／Composio、24h 长跑或三平台发布证据。
+- T021 已补三项纯解析回归、一次性工作树源码反向差异与 401／403 偏差复核；后续设置档案产品读写测试 1／1 passed，覆盖三轮 MockRuntime 保存／重开、完整设置 JSON／快照及未知协议坏配置字节保护，见 T021 补注。workflow scopes、Pipe／运行历史、录制数据库等完整合成档案、撤回后运行兼容性和 T020 依赖仍未完成；任务保持 `[ ]`。已发生的用户授权集成不代表本任务完成；未交给产品读写的其他合成文件 hash 不变仍不计兼容性验收。
 - 现有 N3 57 项失败、137 的 FR-010／SC-005／代码回退未验收，保持原状态；本轮没有复跑或关闭。
 - C01 过渡、C08、S09 与下载来源等依赖仍受既有定案约束；A／B 规划完成不是整体 Rebrand 完成，更不表示所有旧官方依赖已消失。
 - 无身份／数据根／keychain／scheme／包名迁移；无用户数据修改。最终名称与发布归属不在本轮决定。
