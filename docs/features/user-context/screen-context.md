@@ -115,6 +115,10 @@ macOS 的 `crates/screenpipe-screen/src/screenshot_privacy/macos.rs` 由连续 p
 
 收尾检查中，`apps/screenpipe-app-tauri` 下的 `bun --no-env-file run coverage:core`、`bun --no-env-file run coverage:core:check`，以及 Rust 1.98.0 的 `rustfmt --edition 2021 --check` 和 `git diff --check` 均 exit 0。覆盖报告的 active／declared blocks 分别由 3968／4169 变为 3970／4171，是新增两项测试的静态声明计数；映射中的 Windows／Linux 数字变化不代表在这些平台执行过测试。检查收据为同一证据根的 `post-green-checks.json`，SHA-256 为 `24822cade66f2cf0a59fba7feb668c59b74bf556ea6e004e7eabdb8e4e0b9d82`。
 
+**下游编译补查（2026-12-03，blocked）：**在修复提交 `08757d5ba3772460eb62d2629e46191b2cd8bdfe` 的干净工作区，复用上述沙箱与隔离环境执行 `cargo check --offline --locked -p screenpipe-engine`。`whisper-rs-sys` 的 CMake 构建阶段出现 `sccache: error: Operation not permitted (os error 1)`，Cargo exit 101，编排 exit 1。未取得引擎完整编译通过证据，也不能据此认定截图修复有类型错误；日志未确认具体被拒路径。不关闭 sccache、不放宽沙箱、不追加重试。
+
+编排入口为 `python3 -I <证据根>/run-downstream-check.py`；同根 `downstream-check-results.json` 的 SHA-256 为 `475bc426e56f74827e0ca381d77e2ad3adf9db726f932293b92c2c2504ad5d58`，`downstream-check.log` 的 SHA-256 为 `656cac3d6e66c00f0e2dee4566234e5ddd58eb90cc0806015ea09c0e5e866056`，均已核对。收据保留 `passed=false`，源码／沙箱／ONNX 库未变；本次只编译，不执行引擎或 App。
+
 这证明的是已复现的无界首帧等待已被限制，**不证明**旧已安装 App 的 `vision_write_stalled` 根因已确认或持久写入已恢复，不解除安装保护，也不关闭 SDD140 的 T020／T021。
 
 ### 4.2 多屏与焦点身份
