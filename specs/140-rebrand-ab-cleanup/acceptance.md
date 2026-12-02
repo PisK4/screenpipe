@@ -19,12 +19,12 @@
 
 规划检查的未提交 diff 包括本目录 spec、requirements checklist、plan、research、data-model、contract、quickstart、tasks、acceptance；`.specify/feature.json` 为被忽略的本地 feature 指针，不是产品改动。无运行日志时不得填伪造的运行时间或退出码。
 
-## 产品检查矩阵（全部待实施）
+## 产品检查矩阵（局部复验与完整验收分列）
 
 | 证据 ID | FR／SC／故事 | 计划命令／场景入口 | 当前状态 | 实际环境、命令、退出码和产物 |
 |---|---|---|---|---|
-| E1 | FR-002–003、005、009–010；SC-001–002；US1 | plan E1、T003、T005–007：无账户挂载、配置往返、坏 store 保护、两次重启、退休命令与本地认证 | not-run | 无；计划新增测试尚未实现，CLI 基线测试须先改成 login／whoami／logout 均为未知子命令；禁止读取真实 token |
-| E2 | FR-004；SC-003；US1 | plan E2、T004／T007：六类 Provider 错误、产品码、Rust 投影及 TS 消费者 | T004 切片 passed；T007／T019 not-run | 2026-12-02 T004：Vitest quota／provider 115 passed、消费者批 291 passed、core `agent_fallback` 18 passed、原生 `provider_error_retirement` 1 passed；第三方 401／403／429 与六类失败保留，产品码只投影通用用量说明；详见实施记录。T007／T019 与真实 Provider／OS 未跑 |
+| E1 | FR-002–003、005、009–010；SC-001–002；US1 | plan E1、T003、T005–007：无账户挂载、配置往返、坏 store 保护、两次重启、退休命令与本地认证 | T003／005–007 局部回归 passed；真实进程两次重启 not-run（T020） | 2026-12-02 T007：前端 8 文件／157 passed（含 E2，与下行重叠），原生主批次 30 passed、临时 store 补充 2 passed；退休 CLI 与 Tauri 静态缺席、本地认证、真实临时磁盘写失败回滚通过。两轮 mock app／store 重建不等于真实进程重启；fixture 结构错配与五项基线失败仍归 T018，详见 T007 记录 |
+| E2 | FR-004；SC-003；US1 | plan E2、T004／T007：六类 Provider 错误、产品码、Rust 投影及 TS 消费者 | T004／T007 合成回归 passed；T019 not-run | T007 复跑 quota／provider 36／79 passed、core `agent_fallback` 18 passed、原生错误投影 1 passed，均包含于本次各组合计数，不与 T004 历史计数或 E1 相加。第三方 401／403／429 与六类失败保留；合成格式不是向真实 Provider 请求。T019 历史 eval、真实 Provider／OS 尚未运行 |
 | E3 | FR-006–007、009–010；SC-004；US2 | plan E3、T008–009／T011–012：显式安装、认证、adoption、安全预览、receipt、旧开关／运营零请求 | not-run | 无；受控源日志须统计尝试，不只成功数 |
 | E4 | FR-005；SC-001、004；US2 | plan E4、T010／T012：模板、本地模型提示、旧迁移锚点、防复活清理、无托管 fallback | not-run | 无；历史匹配串保留不是失败 |
 | E5 | FR-010–011；SC-001–002、004、006；跨故事 | plan E5、T020–021：原生启动／持续持久写入／查询／重启、故障负例、认证、热路径／单 writer、平台编译／入口 | not-run | 无；未启动 App、未安装替换本机 App；共享队列不可用记 blocked |
@@ -186,6 +186,16 @@
 - 仓库扫描（`apps`／`crates`）排除明确的负向断言后，`ACP_ADAPTER_FLAGS|activeFlags|acp_agent_(cursor|github_copilot|custom)`、`showLoginCta`、`AUTH_CALLBACK_VERSION` 均无命中（rg 退出 **1** 表示无匹配，非执行失败）；较宽 `acp_agent_` 命中的实际安装命令、设置进度事件与测试名属于保留能力，未误删。`src-tauri/gen/schemas/` 和生成绑定 `lib/utils/tauri.ts` 无 diff；未变命令签名，不额外生成绑定。`git diff --check` 退出 **0**。
 - 文档同步 Agent 现行规则与功能索引。FR-001、008–010／SC-005–006 的 T016 局部实现和受控回归 passed；E6 资源准备与覆盖映射仍由 T017 负责，E8 全残留分类由 T018 承接。未运行真实 App／第三方安装登录／真实 Provider／OS 授权录制／两次真实重启／跨平台或发布，不访问真实录制、Provider 密钥或 keychain；五项 `local_ai_` 基线失败、137／N3 历史边界及 T009 401／403 偏差均未因此关闭。
 
+### T007：无账户入口、配置持久化与错误处理复验（2026-12-02 08:30–08:40，macOS arm64）
+
+- 被测 HEAD `a8712b2096e954ce678c67de67eb8dbb324658ce`；本 Task 仅记录复验证据，**没有产品或测试代码 diff**。实施 worktree 为 `feature/rebrand-ab-cleanup`；App 命令 cwd 为 `apps/screenpipe-app-tauri`，Cargo 命令 cwd 为 worktree 根，原生 PATH 使用 Rust 1.98。以下执行均退出 **0**，每个 Cargo／Tauri 过滤器都先用 `-- --list` 核对非零完整名，再以 `-- --nocapture` 执行；其他 target 的零匹配不计通过。
+- 前端完整命令：`bun x vitest run --config vitest.config.ts lib/hooks/__tests__/settings-account-retirement.test.tsx components/__tests__/account-entry-retirement.test.tsx lib/workflows/assistant.test.ts lib/chat/__tests__/quota-errors.test.ts lib/chat/__tests__/provider-errors.test.ts components/deeplink-handler.test.tsx app/providers.test.tsx components/settings/__tests__/settings-navigation.test.tsx`，**8 文件／157 passed**；按命令路径顺序分别 **11／4／14／36／79／5／2／6**，是同一次组合中的计数，不是八次单文件执行。随后 `bun run typecheck` 退出 **0**；固定日志 `/private/tmp/sdd140-t007-frontend.log`，末尾 `T007_FRONTEND_EXIT=0`。覆盖无需产品账户挂载、旧 user／token 惰性往返、第三方引用和任务／未知字段保留、坏 store 禁止覆盖、workflow 手动动作与 scope、退休 deep link 无 fetch／Pi 重启、六类错误。测试中的产品凭据接口和相关请求尝试为 0，不外推为全进程网络抓包。
+- 根 workspace 命令为 `cargo test -q -p screenpipe-engine <过滤器> -- --list`／`-- --nocapture`，`retired_product_login_commands_are_unreachable` **1 collected／1 passed**（login／whoami／logout 均 InvalidSubcommand）、`survey_command_is_unknown` **1／1**、`auth_key::local_api_auth_tests` **3／3**；`cargo test -q -p screenpipe-core agent_fallback -- --list`／`-- --nocapture` **18／18**。App 命令为 `bun run test:tauri <过滤器> -- --list`／`-- --nocapture`，以下各 **1／1**：`restart_persistence_flushes_latest_shared_store_value`、`local_ai_provider_strings_survive_sanitize_and_typed_save`、`local_ai_missing_and_null_provider_stay_absent_after_typed_save`、`local_ai_connection_fixture_survives_typed_plugin_save`、`account_retirement_preserves_local_api_auth`、`provider_error_retirement_preserves_provider_failures`、`processing_requires_the_local_api_credential`。主批次合计 **30 passed**，日志 `/private/tmp/sdd140-t007-native.log`，末尾 `T007_NATIVE_EXIT=0`。
+- 补充 App 同一官方命令入口：`credential_connection_and_binding_survive_store_reopen_from_disk` 与 `failed_settings_save_rolls_back_memory_and_preserves_credential_on_disk` 各 **1 collected／1 passed**，日志 `/private/tmp/sdd140-t007-store-supplement.log`，末尾 `T007_STORE_SUPPLEMENT_EXIT=0`。前者使用非空合成 Agent／Connection／凭据，在临时明文 store 上连续两轮销毁和重建 mock app／store registry、读盘并核对绑定和凭据，第二轮不再迁移；后者用真实临时只读文件触发 `persist_settings_with_rollback` 的保存失败，核对内存回滚及磁盘原字节不变，恢复可写后再成功保存。两者没有访问真实 keychain；明文 store 在加密标识检查后直接返回，不调用密钥读取。
+- 证据限制：`restart_persistence_flushes_latest_shared_store_value` 实际调用 `save_store_to_disk`，不是 `persist_store_before_restart`。上述两轮 store 重开**不是两个真实 OS 进程重启**，真实两次重启配置比较仍 **not-run，由 T020 补齐**。`local_ai_connection_fixture_survives_typed_plugin_save` 虽通过，但 helper 读取 `input.agents`，历史 fixture 实为 `input.presets`，因此不将其视为非空 Agent 保真证据；补充测试提供独立的非空合成接缝，未关闭 T018 的结构错配及 T006 所记五项 `local_ai_` 基线失败，也未改历史 fixture 凑绿。
+- 静态核查被测 HEAD 的生成绑定、`commands.rs`、`main.rs`、`build.rs`、`server.rs`、browser mock，完整标识 `get_cloud_token|set_cloud_token|open_login_window|getCloudToken|setCloudToken|openLoginWindow` 无命中；退休模块 `auth_token.rs`、`auth_session/mod.rs`、CLI `login.rs` 均不存在。日志 `/private/tmp/sdd140-t007-static.log`，末尾 `T007_STATIC_EXIT=0`。这是注册／源码缺席证据，不冒充向运行中的 Tauri IPC 发请求。原生执行后工作区干净，`src-tauri/gen/schemas/` 和 `lib/utils/tauri.ts` 无漂移。
+- 本地认证正负例、产品身份不影响 recording 配置、workflow 缺本地 key 失败关闭，以及 Provider 认证／额度／限流／网络／模型／上下文六类合成错误通过。未向真实 Provider 发请求，未运行 encrypted／locked-store 测试、真实 App／OS 授权持续写入或进程重启；这些分别保持 not-run，而非凭缺少日志推断通过。Linux／Windows 原生未运行，无安装、发布、真实录制／Provider 密钥／用户数据修改。T007 的受控复验范围完成；E1／E5 的真实运行与整体 FR／SC 仍未验收，T019／T020／T021 继续负责未覆盖证据。
+
 ## 实施时每次记录的必填项
 
 1. 时间与执行人／环境；被测完整 SHA、相关未提交 diff／文件列表。
@@ -197,7 +207,7 @@
 
 ## 未关闭边界
 
-- T001–T006、T008–T016 已完成局部实现与回归；T007、T017–T021 尚未完成。无完整产品验收、E2E、安装、网络抓包、真实 OAuth／Composio、24h 长跑或三平台发布证据。
+- T001–T016 已完成局部实现与受控回归；T017–T021 尚未完成。T007 的真实 App／OS 持续写入及两次进程重启比较仍由 T020 补齐。无完整产品验收、E2E、安装、网络抓包、真实 OAuth／Composio、24h 长跑或三平台发布证据。
 - 现有 N3 57 项失败、137 的 FR-010／SC-005／代码回退未验收，保持原状态；本轮没有复跑或关闭。
 - C01 过渡、C08、S09 与下载来源等依赖仍受既有定案约束；A／B 规划完成不是整体 Rebrand 完成，更不表示所有旧官方依赖已消失。
 - 无身份／数据根／keychain／scheme／包名迁移；无用户数据修改。最终名称与发布归属不在本轮决定。
