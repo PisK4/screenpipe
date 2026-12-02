@@ -9,13 +9,14 @@
 | 项 | 值 |
 |---|---|
 | 状态 | partial；采集、持久化、回看和读取均有实现，但字段投影、原生／React 动作和隐私适配并不统一 |
-| 最近核对 | 2026-11-26 |
+| 最近核对 | 2026-12-03 仅补核首个安全帧等待；原剖面仍对应 2026-11-26 基线 |
 | 代码基线 | `75133e3e37ff6157fbe3511f182074cbb4b600d3`；与当次主线的相关产品源码等价，详见证据 |
 | 平台与研究方式 | 仅 macOS 及其共享代码；静态阅读，不运行 App、构建或产品测试，不读取真实录制或实际设置 |
 | 相关规格 | 本轮没有新增实施规格；不是重构实施或缺陷修复授权 |
 | 相邻能力 | [交互事件](interaction-events.md)、[能力地图](README.md)；会议、语义整理和活动归因另作深读 |
 | 固定版本证据与检查 | [第二批证据](evidence/2026-11-26-batch-02/sources.md) |
 | 2026-11-29 补核 | 基线 `ee4c766b3b37615989be8ef42a0ecc715906716a`；补齐显示器布局和 ACP companion 读取，见[音频与环境补核](evidence/2026-11-29-batch-05/audio-environment.md)；原剖面仍对应原基线，本次没有全篇重新验收 |
+| 2026-12-03 修复补核 | 基于 `f928bab7f4f9d297081f80024f34e9909774b18d`，仅修改 macOS 首个安全帧等待并执行隔离合成测试，见下文 4.1.1；不启动 App、不读取真实录制、设置或凭据，其他章节不因此获得新的运行证据 |
 
 ## 1. 先看结论与证据边界
 
@@ -89,6 +90,32 @@ Home 中的 Timeline 区和 overlay 都可挂载时间线；`disableTimeline` �
 原生截图采样率、引擎处理触发频率、实际写入帧数和 UI 流返回帧数不能互换。代码默认截图采样率为 2 fps；事件驱动配置的底层默认最小间隔 200ms、idle 30 秒、visual check 3 秒、变化阈值 0.05。电源策略、用户配置、会议／HD、焦点调度、暂停和去重会改变最终结果。这些是代码默认，不是对本机设置的读取，也不是采集 SLA。
 
 应用切换、窗口变化、点击、按键、输入停顿、剪贴板、滚动结束，以及 idle／视觉变化等会参与触发。连续事件可被合并，未变化文字可跳过写入；输入事件自身是否保存是另一条判断。[D02](evidence/2026-11-26-batch-02/sources.md#d02) [D03](evidence/2026-11-26-batch-02/sources.md#d03)
+
+#### 4.1.1 首个安全帧等待（2026-12-03 修复补核）
+
+macOS 的 `crates/screenpipe-screen/src/screenshot_privacy/macos.rs` 由连续 producer 准备通过隐私校验的帧，消费者通过 `selected_frame` 选择缓存。此前空缓存等待没有独立上限，producer 的失败原因也只写日志；消费者可能一直等到引擎外层采集超时。
+
+现在帧和准备失败原因共用 `PreparedState` 的 watch 状态：已有安全帧时优先返回；无帧但有准备失败时立即返回原因；两者都没有时，单次等待使用固定的 8 秒截止时间，不因状态通知重新计时。成功发布清除失败；策略变化同时清除旧帧与失败，并继续拒绝旧策略的在途结果。失败保留至成功发布或策略变化，期间无帧的新请求也会立即失败，交由引擎既有退避处理。
+
+消费者超时、取消或收到准备失败不会停止／重启连续截图源；本次未修改原生流的 `START_GRACE`、授权／过滤规则或 worker 隔离，渲染仍校验请求、当前策略与帧策略的身份。已有缓存帧继续保留自身场景与原生观察时间，不改标为当前时间。
+
+**验证范围与结果：**仅 macOS arm64 的合成槽位、watch 通道与内存像素，不调用真实截图入口、不运行 App。修复前首帧等待用例实际运行 12.00 秒后失败（exit 101，`0 passed; 1 failed`）；修复后以下五项逐项精确收集并执行，各为 exit 0、`1 passed; 0 failed; 288 filtered out`，首帧等待用例在 8.00 秒返回自身超时错误。过滤计数不是通过数。
+
+完整测试名前缀均为 `screenshot_privacy::macos::tests::`：
+
+- `first_safe_frame_wait_is_bounded_without_stopping_the_source`
+- `producer_failure_wakes_waiters_and_recovery_preserves_safe_cached_frames`
+- `policy_updates_retire_prepared_frames_and_reject_in_flight_old_policy`
+- `cached_frame_keeps_its_scene_and_timestamp_after_the_live_scene_changes`
+- `empty_cache_waits_for_the_stream_and_event_cancellation_keeps_the_source`
+
+命令在修复 worktree 根通过沙箱编排执行：每项先 `cargo test --offline --locked -p screenpipe-screen --lib <完整测试名> -- --exact --list`，再将末尾 `--list` 换为 `--nocapture`。编排入口为 `python3 -I <证据根>/run-regression.py red|green`，两个阶段已完成，不覆盖既有收据重复执行。环境使用独立 HOME／TMPDIR／CARGO_HOME 和本 worktree 自有 target、离线依赖与本地 ONNX 静态库，拒绝外网、真实用户目录和 keychain；合成哨兵拒读自检通过，不代表逐条沙箱规则均经独立验收。
+
+证据根为 `/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/sdd140-screenshot-first-frame-v2-8i2j0kmj`；被测 `macos.rs` SHA-256 为 `160401c2f354dd4657c0e873132f76bf78c6ac96d5f18cb8e1a0bd3cda078b30`，`green-results.json` SHA-256 为 `ba2efa44dbe83f0078d587ede35fbe55dad4f5d8c656f61e1700f1ef818f7323`。收据的 `phase_verified`／`source_unchanged` 为 true，十份 list／run 日志均核对实际哈希。首次编排因 target 目录尚未建立而被沙箱拒绝，未进入测试；原失败收据保留于同级 `sdd140-screenshot-first-frame-ekoe0rqk`，随后预建自有 target 后在新根复现红测试，未放宽沙箱。临时证据可能被系统清理。
+
+收尾检查中，`apps/screenpipe-app-tauri` 下的 `bun --no-env-file run coverage:core`、`bun --no-env-file run coverage:core:check`，以及 Rust 1.98.0 的 `rustfmt --edition 2021 --check` 和 `git diff --check` 均 exit 0。覆盖报告的 active／declared blocks 分别由 3968／4169 变为 3970／4171，是新增两项测试的静态声明计数；映射中的 Windows／Linux 数字变化不代表在这些平台执行过测试。检查收据为同一证据根的 `post-green-checks.json`，SHA-256 为 `24822cade66f2cf0a59fba7feb668c59b74bf556ea6e004e7eabdb8e4e0b9d82`。
+
+这证明的是已复现的无界首帧等待已被限制，**不证明**旧已安装 App 的 `vision_write_stalled` 根因已确认或持久写入已恢复，不解除安装保护，也不关闭 SDD140 的 T020／T021。
 
 ### 4.2 多屏与焦点身份
 

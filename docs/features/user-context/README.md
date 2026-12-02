@@ -28,7 +28,7 @@
 
 | 能力 | 阅读入口 | 本轮覆盖与限制 |
 |---|---|---|
-| UC-01 屏幕工作上下文 | [screen-context.md](screen-context.md) | 授权／配置、AX／OCR、存储、回看、Agent、暂停／保留／删除；补齐布局快照与 ACP 消费；运行效果和派生撤销未验 |
+| UC-01 屏幕工作上下文 | [screen-context.md](screen-context.md) | 授权／配置、AX／OCR、存储、回看、Agent、暂停／保留／删除；补齐布局快照与 ACP 消费；2026-12-03 补首个安全帧有界等待与五项隔离回归，真实采集运行效果和派生撤销未验 |
 | UC-02 交互事件 | [interaction-events.md](interaction-events.md) | 检测、触发、持久化与配帧分开；全桌面坐标与布局关联另有边界；IME、权限恢复未运行 |
 | UC-03／04 简要音频与会议 | [meetings.md](meetings.md) | 启停、转写、绑定、笔记与总结；补齐声音训练、词表和按应用排除；不展开音频算法，运行质量未验 |
 | UC-05 星标与标签 | [annotations.md](annotations.md) | 时间区间、修订 CAS、HD 请求、标签关系、搜索、UI／Agent 和删除；星标 DELETE 与独立标签管理未找到 |
