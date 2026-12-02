@@ -396,6 +396,10 @@
 - 构建后 `bun run app:install:local --check` 仍 exit 1：`采集意图为录制，但没有健康持久帧；请先在 App 中确认录制状态`。只读采样显示旧 PID 42269 同时持有 3030／11435，`capture_intended=true`、`capture_running=true`、`startup.phase=ready`，但 `status=degraded`、唯一 reason 为 `vision_write_stalled`，两次采样 `frames_db_written` 均为 8988。未绕过预检、未暂停／强杀旧 App、未替换 `/Applications/screenpipe.app`；**重装 blocked，新版运行验收 not-run**。恢复条件是旧 App 写入健康恢复，或用户主动暂停后再经官方预检；该记录本身不授权改变采集意图。
 - 汇总收据 `/private/tmp/sdd140-master2-delivery-result-1c9c36d13.json`，SHA-256 `5ffa0840ef2b7c2b953511d4d9a3316b2ac014aa53de1979e13d832d81cc3388`。其 preparation、signed-build、installed-status、installed-health-reasons、install-checks、typechecks、postbuild-verification 七份子收据的 hash 均已核对。临时收据可能被系统清理，关键命令、计数和阻塞已在本节持久记录；未读历史录制内容或真实 Provider 凭据，未发模型请求、push 或发布。
 
+- 第二个证据切片 `6a79e99f67902a5d257123305c07006797d2629c` 已以 `--no-ff` 合入 `Master-2`（`4bb1f374172366714d74de60008b149aa7fc31c2`），只新增测试和验收记录，不改生产代码。2026-12-02 08:02:58–08:02:59 UTC 再执行一次 `bun run app:install:local --check`，仍 exit 1，错误原文与上次相同；未执行实际安装或再次构建。
+- 08:03:22 UTC 的只读健康采样：旧 PID 42269 仍持有 3030／11435，`status=degraded`、唯一 reason 为 `vision_write_stalled`，`frames_db_written=8988`，`last_frame_timestamp=2026-12-02T02:35:15+08:00`。数据卷当时可用 `275262705664` 字节；只能排除采样时磁盘已满，不能据此确定停滞根因。未读历史内容／凭据，未改变采集意图、暂停或停止旧 App；重装仍 blocked，新版运行验收仍 not-run，T020／T021 未勾选。
+- 本次合并、复检和健康样本收据位于 `/private/tmp/sdd140-t021-integration-o9n58usr/`，汇总 `result.json` SHA-256 为 `1662b87fea915da7f035b32ac42af7dd0557028ad2d691c9f84e7b49901b0a85`；其三份子收据及预检日志 hash 已核对。上述关键事实已入本文，不依赖临时目录长期存在。后续等待用户恢复写入健康或主动暂停，或另行授权排查写入停滞；不反复运行同一预检、不绕过安装保护。
+
 #### 后续设置档案产品读写回归（部分完成，2026-12-02）
 
 - 在功能 worktree 的被测 HEAD `458287c07c9370164375a494a336d9d18fc7a7fb` 上，仅新增 `apps/screenpipe-app-tauri/src-tauri/src/store.rs` 内 `store::tests::synthetic_settings_profile_survives_product_save_and_reopen`；运行时未提交 diff（`git diff --binary`）SHA-256 为 `8b70f30d0994fc2e84843c91e62140a3ff3a790f432ac667b92acef4734465e9`。`#[cfg(test)] mod tests` 之前的生产字节与 HEAD 相同，历史 fixture 未改；后续文档变更不计入这个被测 diff。
