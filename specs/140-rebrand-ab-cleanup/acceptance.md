@@ -364,6 +364,23 @@
 - 产物核验：`results.json` SHA-256 `18eb06b29df120e24bf50fc55ae4f8ff3adc7f1697616ec83bbdc17a89be79c7`；`run-privacy.py` 为 `aec910bf9a2cd5c9c3fb38da73da33c26138de719fa2647e15657842c591dac5`；`tests.sb` 为 `b04b3153687b3e7e407c528fb6a67436b0fe512ced351139f75e5435e904b782`；被测 `Cargo.lock` 为 `83a750557e1404638d3cb5506895e6e4cec36ad4292642bcd5a54a322c69eece`。三份日志哈希及实际 `test <完整名> ... ok` 均已核对，收据 `passed=true`、`source_unchanged=true`，复制库最终哈希不变；证据根位于 TMPDIR，可能被系统清理。
 - 本批净增量仅为两个既有合成 HTTP 释放门控用例通过；MCP 四个参数化分支未在本批执行，原 blocked 记录不变，CLI／SDK 与完整跨接口认证矩阵仍未关闭。未启动桌面 App、重跑安装预检、改变旧 App 采集状态、合并或清理待决 rebrand worktree；授权持续采集、运行期单 writer／资源、完整故障矩阵、完整档案及撤回后运行仍缺，Windows／Linux blocked，T020／T021 继续 `[ ]`。
 
+#### 后续 CLI 本地 HTTP 认证（局部完成，2026-12-02）
+
+- 被测基线 HEAD `c3d04a9eeee1e976ac3cb3004ace0d58b20f3b6e`，macOS arm64；2026-12-02 13:01:13–13:04:27 UTC。本批不是干净 HEAD 的重跑：工作区另有新增的 `crates/screenpipe-engine/tests/cli_local_auth.rs`（SHA-256 `b035eaa47e19e4249d9924f29d6349ae27bbada3e45976db17f732f1e56a9359`）与手工登记该文件的 `docs/coverage/core-engine-map.json`（`77500d91a3bee7d879fc66ff488973977ca85ae9f44e02c4c0c46c9c08a43a3b`）。测试运行前后两文件、锁文件、HEAD 及工作区状态一致；未修改产品代码。
+- 证据根 `/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/sdd140-t020-cli-auth-ife21t6q`；运行 `python3 -I <证据根>/run-cli-auth.py`，编排 exit 0。以下命令的 cwd 为 feature worktree 根，使用 `/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin/cargo`，均由 `/usr/bin/sandbox-exec -f <证据根>/tests.sb` 包裹；日志路径相对证据根。
+
+| 实际命令 | 日志 | 退出码／结果 | 日志 SHA-256 |
+|---|---|---|---|
+| `cargo test --offline --locked -p screenpipe-engine --test cli_local_auth -- --list` | `cli-auth-list.log` | 0；恰好收集 `cli_star_list_preserves_local_api_auth_over_real_http`，1 test、0 benchmarks | `37f44a86b1b0d9c54838d84026e43eeb1a162ccedc2020acc0485f350b4b321f` |
+| `cargo test --offline --locked -p screenpipe-engine --test cli_local_auth cli_star_list_preserves_local_api_auth_over_real_http -- --exact --nocapture` | `cli-auth-run.log` | 0；1 passed、0 failed、0 filtered out，测试耗时 2.29s | `506adc654732ece1de08a827e9c1b464d4f9ad62d7d21e6eca8e61b0423fdf7e` |
+
+- **只补 CLI→本地 HTTP bearer 与 key 门控这一条路径。** 用真实 `screenpipe star list --limit 1 --offset 0` 子进程请求真实 `SCServer` router 的 `127.0.0.1:0` 临时监听地址，数据库与 starred session 均为合成；音频、timeline 与 mDNS 禁用。子进程 `env_clear()` 后只注入隔离 HOME／TMP／XDG／数据目录及该临时 URL，不改测试进程全局环境。正确、错误、缺失 `SCREENPIPE_LOCAL_API_KEY` 时，旁观中间件分别确认真实 HTTP 200／403／403、精确 URL 和 bearer，成功只返回合成 session、失败不返回该 session 或回显 key，且未创建 CLI 默认数据目录。未调用 `auth token` 或 OS vault；不覆盖其他 CLI 命令或 resolver 来源优先级。403 与既有服务端行为一致，不等于 `contracts/retirement.md` 规划的 401 已满足。
+- 隔离沿用独立 HOME／TMPDIR／CARGO_HOME、离线依赖与复制的本地 ONNX 静态库（SHA-256 `4d53c916ea95f09203324f9aad7b76f75c16d8a4bc98f8a949ea0ac73c07604d`）、`ORT_LIB_PATH`／`ORT_SKIP_DOWNLOAD=1`；拒绝真实用户数据／keychain／凭据服务与外网，仅允许 loopback 且额外拒绝 3030／11435／3031。合成哨兵被 `Operation not permitted` 拒绝，`sandbox_probe.blocked=true`；这不是所有沙箱规则的逐项验收，也不证明产品不尝试访问 keychain。
+- 产物核验：`results.json` SHA-256 `4ca850872bb9696617406d287f84e75ec23138310e4f1b5edb4e959f06fb8c03`，`run-cli-auth.py` 为 `9697e87f69d7ac413282d5f1f6d32a5064defd0e9d0faf139b6b223dd9146cb6`，`tests.sb` 为 `0e980567a01ded4f7115bd8425a1c9d02eaa5c867c03bfca3768a4e9952ef0b0`，`source-manifest.json` 为 `8fed9961e020dd3495d127fde60d229096d1c5fcc398817a7d940e7352ffb530`，`source.patch` 为 `cf2b81773583ded2faf69cadb62b9750d2baf317caacee3abc7cc03ad7cb8191`。该 patch 只含当时已跟踪文件差异，新增测试另由同目录 `cli_local_auth.rs` 副本与上述文件哈希固定。日志实际通过行及哈希均已核对，`passed=true`、`source_unchanged=true`；TMPDIR 证据可能被系统清理。
+- 后续覆盖检查在 `apps/screenpipe-app-tauri` 执行 `bun --no-env-file run coverage:core` 与 `bun --no-env-file run coverage:core:check`，均 exit 0；日志 `coverage-core.log`／`coverage-core-check.log` 的 SHA-256 分别为 `520b05c7a6b0fc9ef98b0ba14bb5439034f69716c9331c3af5ce8688690c60b2`／`2ab1a2ab3ae326206894b6c7afac758aa68c9013677c0d066d92f4e81ab9ef3c`，独立收据 `coverage-checks.json` 为 `69631e804d0709af7b3274a42e4f60077522798efd7957b79c184d4fb8304563`。使用既有生成器更新 `docs/coverage/CORE.md`，映射文件 412→413、active blocks 3967→3968、declared blocks 4168→4169；这是静态声明计数，不是执行数或三平台通过，本批没有先执行一次 stale check。
+- SDK 范围复核：`packages/sdk/package.json` 的入口为 `index.js`，`Cargo.toml` 为 NAPI `cdylib`，绑定本地 `screenpipe-recorder` 录制原语；源码检索未发现 HTTP bearer／API key 消费面。因此该包的 **HTTP 认证项不适用**，不虚构 HTTP 客户端责任，也不据此宣称 SDK 原生录制或其他验收已完成。MCP 四个参数化分支仍 not-run／blocked，不追加离线重试；Pipe 与其他接口／CLI 路径的完整认证矩阵仍未关闭。
+- 本批 1 个用例不与 37 项原生批次、恢复工具 3 项或 PII 2 项相加作为完整验收。未启动／替换桌面 App、重跑安装预检、改变旧 App 采集状态或处理其他 worktree；授权持续采集、运行期单 writer／资源、完整故障矩阵、完整合成档案及撤回后运行仍缺，Windows／Linux blocked，T020／T021 保持 `[ ]`。
+
 #### 场景／平台状态（后续 App 证据见下）
 
 | 场景／平台 | 当前状态与缺口（后续 App 证据见下） |
@@ -371,6 +388,7 @@
 | macOS arm64 真实 App 无产品 token 启动、两次正常重启 | **no-capture 车道 passed**；三个真实 PID、同一合成根、正常 exit 0，不等于授权持续采集恢复。 |
 | macOS arm64 授权持续采集写入／查询、运行期 writer／资源／token 等待观测 | **not-run**；合成历史查询和 no-capture 重启不能替代。尚无持续采集吞吐或运行期单 writer 结论。 |
 | macOS 真实 OS 拒绝、录制过滤、低盘负例 | **not-run／所需隔离条件 blocked**；原生批次仅覆盖暂停、临时存储初始化／隐私设置失败及恢复锁，不冒充完整安全矩阵。不得在真实磁盘制造故障。 |
+| macOS CLI→本地 HTTP 认证 | **合成 router 隔离 passed，App 级 not-run**；新增用例先 list 收集 1 项，再 exact 执行 1 passed，正确／错误／缺失 key 为 200／403／403；仅覆盖 `star list` 的 bearer 与 key 门控，不关闭完整认证矩阵。 |
 | macOS PII 释放 HTTP 门控 | **合成检测器局部隔离 passed，App 级／真实模型 not-run**；前批收集 exit 101 的记录保留；后批配置本地静态库后，SQLite／hybrid 两项各 1 passed。只证明释放门控／缓存撤回，不证明脱敏质量或 App 级 ONNX／CoreML 协同。 |
 | macOS 完整性／损坏库恢复 | **恢复工具层局部隔离 passed，App 级 not-run**；三个既有临时数据库测试通过，验证损坏页恢复、原 db／wal／shm 字节不变与拒绝覆盖候选，不替代 App 启动恢复或完整安全矩阵。 |
 | Windows 原生编译／运行 | **blocked**；当前为 macOS arm64，未准备或使用隔离 Windows 环境，不以 macOS 下的 parser 单测替代。 |
