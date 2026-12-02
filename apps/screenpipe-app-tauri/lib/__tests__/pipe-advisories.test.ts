@@ -84,7 +84,7 @@ describe("buildPipeAdvisories", () => {
     expect(advisory.body).toBe("2 issues are blocking these background scheduled tasks.");
     expect(advisory.details?.items).toEqual([
       `meeting-prep — You've used your daily AI allowance. Background scheduled tasks share this allowance.`,
-      "support-triage — uses a model that needs business — switch to a free model (auto) or upgrade",
+      "support-triage — This model isn't available from the selected provider. Switch to another model, or use your own provider key.",
     ]);
     expect(advisory.action).toBeUndefined();
   });

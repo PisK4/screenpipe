@@ -58,10 +58,40 @@ describe("parsePipeError", () => {
     expect(r.message).toContain("current quota");
   });
 
-  it("classifies model_not_allowed (new) with a friendly upgrade message", () => {
+  it("模型拒绝保留分类，但不投影产品套餐", () => {
     const r = parsePipeError(stderr(403, { error: "model_not_allowed", tier: "logged_in" }));
     expect(r.type).toBe("model_not_allowed");
-    expect(r.message.toLowerCase()).toContain("business");
+    expect(r.message).toContain("available from the selected provider");
+    expect(r.message).not.toMatch(/business|upgrade|plan/i);
+  });
+
+  it.each([
+    `429 "credits_exhausted"`,
+    stderr(429, { error: "credits_exhausted", credits_remaining: 7 }),
+    JSON.stringify({
+      error: "credits_exhausted",
+      message: "Upgrade your Screenpipe business plan",
+      credits_remaining: 7,
+    }),
+  ])("额度错误只展示 Provider 恢复路径：%s", (input) => {
+    const r = parsePipeError(input);
+    expect(r.type).toBe("credits_exhausted");
+    expect(r.message).toBe("The AI provider's usage limit is reached. Wait for it to reset, or switch your AI agent or provider.");
+    expect(r.message).not.toMatch(/business|upgrade|plan/i);
+    expect(r.credits_remaining).toBe(input.includes("credits_remaining") ? 7 : 0);
+    expect(isActionablePipeError(r.type)).toBe(true);
+  });
+
+  it.each([
+    `403 "model_not_allowed"`,
+    JSON.stringify({ error: { code: "model_not_allowed", message: 'Model "MiXeD.Model" is unavailable on your business plan' } }),
+  ])("模型错误使用中性文案并保留模型名大小写：%s", (input) => {
+    const r = parsePipeError(input);
+    expect(r.type).toBe("model_not_allowed");
+    expect(r.message).toContain("available from the selected provider");
+    expect(r.message).not.toMatch(/business|upgrade|plan/i);
+    if (input.includes("MiXeD.Model")) expect(r.message).toContain('"MiXeD.Model"');
+    expect(isActionablePipeError(r.type)).toBe(true);
   });
 
   it("classifies rate limit as rate_limit", () => {

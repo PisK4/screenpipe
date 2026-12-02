@@ -525,6 +525,48 @@
 - 日志 SHA-256 已逐份核对：首轮 `workflow-storage.log` 为 `4da19da0f8de8e45c3dffcde976d95ab5eeda18485d673ba957ed477787bff2c`；最终回归目录下 `workflow-storage.log` 为 `cb904b816741c5c4bf3b28888cf86e1a86bfe5172adca024bee4dc94cbc828fe`、`history-list.log` 为 `78f918f0d63df7515a43b96a96dfbc5d2bc7e2a4d2f3af3ad80e49203d7770a0`、`history-run.log` 为 `f3357f22d4f59d319ebac257ad299fb0958dbf0e99abaabb1b3d840bf1dab701`。类型／覆盖各日志路径和 hash 保留于对应收据；上述关键命令、失败、结果与限制已写入本文，临时目录可能被系统清理，不保证长期存在。
 - **结论只增加 E1／E6 的局部保真与覆盖一致性证据**：workflow mock-fs 与 Pipe 临时 SQLite 各自往返通过，不是完整合成档案经同一产品运行的升级／回退验收；录制数据库、Pipe 配置 reload、撤回后运行和 T020 依赖仍未补齐。T020／T021 继续 `[ ]`，整体 FR／SC 未验收。该批未启动／安装／操作旧 App，未重复安装预检、改变采集意图或访问真实录制／Provider 凭据／keychain，未运行 Agent／模型、push 或发布；既有安装 blocked 和新版运行 not-run 状态未由本批改变。
 
+## T025 活展示消费者补漏（2026-12-03，局部完成）
+
+- 独立复核确认两处活入口遗漏：任务详情与错误日志通过 `parsePipeError` 仍展示产品套餐／升级提示；ACP 选择器的边界说明仍暗示存在 Screenpipe plan。本次在 `fix/rebrand-plan-copy` 修复这两处展示，不把它们仅归为验收缺口。
+- 被测 HEAD 为 `f928bab7f4f9d297081f80024f34e9909774b18d`；运行时未提交的六个代码／测试路径为 `apps/screenpipe-app-tauri/lib/pipe-errors.ts`、`lib/__tests__/pipe-errors.test.ts`、`lib/__tests__/pipe-advisories.test.ts`、`components/__tests__/clean-pipe-stdout.test.ts`、`components/settings/acp-boundaries.tsx`、`components/settings/acp-boundaries.test.tsx`（后五项同属该 App 目录）。这六路径的修复后 `git diff --binary -- <六路径>` SHA-256 为 `729cdf5e0bfe26c5bb181ba489fc7a996f0a4a776b1e074b45fc2bb62bc6214e`；后补功能文档、索引与规格说明不计入被测差异，也不声称整个最终提交均经过产品测试。
+- `credits_exhausted` 的结构化／文本分支统一复用已有 `QUOTA_USAGE_LIMIT_MESSAGE`，不回显可能带购买引导的 Provider 原文；`model_not_allowed` 复用 `buildModelNotAllowedMessage`，从未小写的原始消息提取模型名。错误分类、额度字段、`isActionablePipeError`、重试及本地认证语义不变。ACP 仍点名所选适配器，并说明登录与计费由其负责。
+- 回归断言收紧而非删除：额度／模型文案禁止产品套餐词，检查结构化额度值与模型名大小写；三个 stdout 回退断言改为中性恢复文案；ACP 遍历全部说明行禁止 plan／upgrade／business／subscription 语义，保留既有归属与凭据不转发断言。`buildPipeAdvisories` 仅有自身与测试引用，其无生产消费者的升级 action 本切片未修改，不宣称全仓零残留。
+
+### 实际执行与结果
+
+- 平台 macOS arm64；Node `v24.19.0`、Vitest `1.6.1`。cwd 为 `/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe-worktrees/fix-rebrand-plan-copy/apps/screenpipe-app-tauri`。红测时间为 2026-12-02 19:29:45–19:29:49 UTC，绿测为 19:32:26–19:32:29 UTC，类型检查为 19:33:32–19:33:43 UTC（本机 UTC+8 均为 2026-12-03）。
+- 以下命令均由 `/usr/bin/sandbox-exec -f /private/tmp/rb-copy2-6lsmknpy/tests.sb` 包裹，使用编排收据中的最小环境；直接调用已有本地工具，不经 `bun x` 安装或联网。
+
+```text
+/Users/pis/.nvm/versions/node/v24.19.0/bin/node ./node_modules/vitest/vitest.mjs run --config vitest.config.ts --no-cache --maxWorkers=1 --minWorkers=1 --reporter=default --reporter=json --outputFile=/private/tmp/rb-copy2-6lsmknpy/red-vitest.json lib/__tests__/pipe-errors.test.ts lib/__tests__/pipe-advisories.test.ts components/__tests__/clean-pipe-stdout.test.ts components/settings/acp-boundaries.test.tsx
+/Users/pis/.nvm/versions/node/v24.19.0/bin/node ./node_modules/vitest/vitest.mjs run --config vitest.config.ts --no-cache --maxWorkers=1 --minWorkers=1 --reporter=default --reporter=json --outputFile=/private/tmp/rb-copy2-6lsmknpy/green-vitest.json lib/__tests__/pipe-errors.test.ts lib/__tests__/pipe-advisories.test.ts components/__tests__/clean-pipe-stdout.test.ts components/settings/acp-boundaries.test.tsx
+/Users/pis/.nvm/versions/node/v24.19.0/bin/node ./node_modules/typescript/bin/tsc --noEmit --incremental false
+```
+
+| 指定测试文件 | 修复前（exit 1） | 修复后（exit 0） |
+|---|---|---|
+| `lib/__tests__/pipe-errors.test.ts` | 15 passed／6 failed | 21 passed／0 failed |
+| `lib/__tests__/pipe-advisories.test.ts` | 3 passed／1 failed | 4 passed／0 failed |
+| `components/__tests__/clean-pipe-stdout.test.ts` | 23 passed／3 failed | 26 passed／0 failed |
+| `components/settings/acp-boundaries.test.tsx` | 5 passed／1 failed | 6 passed／0 failed |
+| 合计（恰四个文件均有实际断言执行） | 46 passed／11 failed，共 57 项 | 57 passed／0 failed |
+
+- 红测失败均为旧展示文案的断言差异，不是导入或收集失败；修复前后测试文件字节一致。Vitest JSON 的 suite 汇总与失败断言计数不一致，本文只使用逐文件 assertion 结果，不将其 suite 数当作文件数。类型检查 exit 0、日志为空，收据记录 `source_unchanged: true`；该类型收据没有 `verified` 字段，不补造该结论。
+- 依赖通过符号链接只读复用主 checkout 的既有 `node_modules`，未安装或更新依赖。使用独立 HOME／TMPDIR／XDG／合成数据目录；沙箱拒绝网络、真实 keychain 与白名单外用户文件内容，只对依赖路径的祖先目录增加 literal `file-read-metadata`，没有放开祖先目录内容读取。哨兵拒读检查同时要求错误包含哨兵完整路径与 EPERM；四文件均实际收集并执行。运行期间六路径未变，主 checkout 与受保护研究文档哈希未变。
+
+| 收据／日志（证据根 `/private/tmp/rb-copy2-6lsmknpy`） | SHA-256 |
+|---|---|
+| `red-results.json`（exit 1，预期红测已核实） | `e164ab244aec9e9c3bb359c14e829c5070d4ed4a3d6b079932fcf9d069edaa61` |
+| `green-results.json`（exit 0，57 passed） | `c14f4add6060586a81bdf161238582784de4bcdd6314396e47f45a5c87f4c0c5` |
+| `typecheck-results.json`（exit 0，源码未变） | `fd3a6a3b5b009fd5c0d1a00ad3e58cbec1d0ac9e2151ee137ccff1e7cd645641` |
+| `red-vitest.log` | `986b6106acb23ceda2b1c6b792d388b4528c0e51a6c35f0c423647bd00cbf872` |
+| `green-vitest.log` | `ebb368c225fc6efbfdc174e942287b2d3c9c7814b742a816c2c5351fc7fab647` |
+| `run-tests.py` | `7d4fe9e791f65b1912b843b979d70451c6b775567b0acd767b605ec641f98a5b` |
+| `tests.sb` | `34a788fb71540560b2ffdae831922faf9a4dce8fc9230a7485bb2d3af3511191` |
+
+- 首次编排失败单独保留在 `/private/tmp/rb-copy-fi978ew7/red-results.json`，SHA-256 `f9577f55bb93cbd5060d6598856ca4656beed99389fa44d6baef8c3b701e12f6`，`verified: false`：Node 在读取依赖祖先 `/Users/pis` 的元数据时被拒，未进入测试，不记作产品红测。新根修正元数据权限与哨兵判据，没有覆盖原收据。临时目录可能被系统清理，关键命令、计数、差异哈希与限制已抄录于本文。
+- **结论仅为两处展示语义补漏及其前端回归通过**：未运行真实 Provider、App、截图、采集或安装预检；未重跑原生、bindings、i18n、覆盖生成或其他历史测试；未合并、安装、push 或发布。T020／T021 仍为 `[ ]`，完整认证矩阵、持续采集、完整档案升级／回退与真实 App 验收未由本批关闭；A／B 和整体 FR／SC 仍不能宣布完成。
+
 ## 实施时每次记录的必填项
 
 1. 时间与执行人／环境；被测完整 SHA、相关未提交 diff／文件列表。
@@ -536,7 +578,7 @@
 
 ## 未关闭边界
 
-- T001–T019、T022–T024 已完成局部实现／逐例处置与受控回归；T020–T021 尚未完成。T020 已完成八组隔离原生回归，37 个唯一测试名通过；另经官方 E2E 构建及自建 no-capture 编排，三个真实 App PID、两次正常退出重开、所选七类设置、原合成历史及 HTTP 认证通过，与单测计数不相加。授权持续采集写入／查询、运行期 writer／资源／token 等待观测、完整故障／跨接口认证矩阵仍 not-run，Windows／Linux 原生环境 blocked，任务保持未勾。首轮夹具失败及早期 no-recording 冒烟进入 UI 采集的偏差均保留，详见 T020；不能宣称全程未接触真实桌面内容。跨进程锁测试不是 App 重启，no-capture 重启不是采集恢复；完整产品验收条件尚未成立。用户后续要求先集成，合并与官方签名构建已完成，但本机重装被旧 App 的 vision_write_stalled 预检阻塞，新版运行验收 not-run，详见 T021 后续集成补注。T019 历史 eval 的 blocked／不适用与真实模型 not-run 边界保留，不计历史行为验证通过。T018 分类发现的两类活消费者缺口已由 T024 先红后绿修复，不延伸为全仓零产品残留或整体验收通过。T007 所需的持续采集及完整保真仍待 T020–021。无完整产品验收、官方 E2E spec 套件通过、安装替换、网络抓包、真实 OAuth／Composio、24h 长跑或三平台发布证据。
+- T001–T019、T022–T025 已完成局部实现／逐例处置与受控回归；T020–T021 尚未完成。T020 已完成八组隔离原生回归，37 个唯一测试名通过；另经官方 E2E 构建及自建 no-capture 编排，三个真实 App PID、两次正常退出重开、所选七类设置、原合成历史及 HTTP 认证通过，与单测计数不相加。授权持续采集写入／查询、运行期 writer／资源／token 等待观测、完整故障／跨接口认证矩阵仍 not-run，Windows／Linux 原生环境 blocked，任务保持未勾。首轮夹具失败及早期 no-recording 冒烟进入 UI 采集的偏差均保留，详见 T020；不能宣称全程未接触真实桌面内容。跨进程锁测试不是 App 重启，no-capture 重启不是采集恢复；完整产品验收条件尚未成立。用户后续要求先集成，合并与官方签名构建已完成，但本机重装被旧 App 的 vision_write_stalled 预检阻塞，新版运行验收 not-run，详见 T021 后续集成补注。T019 历史 eval 的 blocked／不适用与真实模型 not-run 边界保留，不计历史行为验证通过。T018 分类发现的两类活消费者缺口已由 T024 先红后绿修复，不延伸为全仓零产品残留或整体验收通过。T007 所需的持续采集及完整保真仍待 T020–021。无完整产品验收、官方 E2E spec 套件通过、安装替换、网络抓包、真实 OAuth／Composio、24h 长跑或三平台发布证据。
 - T021 已补三项纯解析回归、一次性工作树源码反向差异与 401／403 偏差复核；后续设置档案产品读写测试 1／1 passed，覆盖三轮 MockRuntime 保存／重开、完整设置 JSON／快照及未知协议坏配置字节保护，见 T021 补注。后续另补 workflow catalog 的 mock-fs 往返及 Pipe 历史的临时 SQLite 关闭重开，各新增 1 项并通过，详见 T021 后续持久化补注；这些局部证据不关闭 workflow scopes、Pipe／运行历史、录制数据库等完整合成档案、撤回后运行兼容性和 T020 依赖，任务保持 `[ ]`。已发生的用户授权集成不代表本任务完成；未交给产品读写的其他合成文件 hash 不变仍不计兼容性验收。
 - 现有 N3 57 项失败、137 的 FR-010／SC-005／代码回退未验收，保持原状态；本轮没有复跑或关闭。
 - C01 过渡、C08、S09 与下载来源等依赖仍受既有定案约束；A／B 规划完成不是整体 Rebrand 完成，更不表示所有旧官方依赖已消失。

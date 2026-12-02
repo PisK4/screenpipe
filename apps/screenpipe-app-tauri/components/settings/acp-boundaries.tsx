@@ -36,7 +36,7 @@ export function acpBoundaryRows(agentName: string): AcpBoundaryRow[] {
     {
       what: "Sign-in and billing",
       owner: "agent",
-      detail: `You sign in to ${agentName} itself. Your Screenpipe plan does not pay for it.`,
+      detail: `You sign in to ${agentName} itself. Billing is handled by ${agentName}, not Screenpipe.`,
     },
     {
       what: "Model choice",
