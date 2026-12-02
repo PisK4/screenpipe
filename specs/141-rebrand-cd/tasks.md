@@ -1,0 +1,91 @@
+# Tasks: Rebrand C＋D 连接与供给自主化
+
+**Input**: `specs/141-rebrand-cd/spec.md`、`plan.md`、`research.md`、`contracts/`、`data-model.md`、`quickstart.md`。
+**Prerequisites**: 上述规划文件；代码基线 `f928bab7f4f9d297081f80024f34e9909774b18d`。
+**代码基线**: `f928bab7f4f9d297081f80024f34e9909774b18d`。
+
+## Format & Evidence
+
+- 每个 Task 完成后单独 commit；文档与对应行为同一 Task/commit 更新。
+- `[P]` 仅用于文件/状态互不冲突的工作；共享 `oauth.rs`、`runtime.rs`、`main.rs`、manifest/lock 和 acceptance 由单一整合者串行处理。
+- Task 勾选只表示该 Task 工作完成；功能通过须有 acceptance 实际证据。所有测试过滤器由实现时通过 `-- --list` 或对应测试列表收窄，不预设当前存在的过滤器名。
+- 外部前提未满足时该 provider/resource/dependency/platform 子项记 blocked，并写明解除条件；不得用其他条目的通过覆盖。
+
+## Phase 1: 规划收尾
+
+- [ ] T001 核对 spec/plan/research/contracts/data-model/quickstart/tasks/acceptance 的结构与一致性；FR/SC ↔ Task ↔ acceptance 双向映射无悬空，清除模板占位符，确认引用路径存在。仅提交规划产物，commit 明确注明“仅规划，无产品验收”。
+
+## Phase 2: User Story 1 - 保留连接并明确授权路径（Priority: P1）
+
+**Goal**: 保留 OAuth/MCP/Composio 用户数据与连接状态，按获批路线实现，错误状态可恢复且不泄漏授权材料。
+**Dependencies**: T001；各 provider 的外部注册/redirect 配置是对应路线实现的独立前提。
+
+- [ ] T002 [US1] 在 `crates/screenpipe-connect/src/oauth.rs` 与相关 tests 补 state 绑定、缺失/错误/重复 callback、交换/刷新失败、token rotation 和日志脱敏的红测；实现共享的错误与 token 保真根因，不依赖供应商注册。保留 instance、并发刷新与最后有效凭据。对应 FR-002–004、FR-011、SC-002。测试过滤器实现时用 `cargo test -p screenpipe-connect <filter> -- --list` 收窄。
+- [ ] T003 [US1] 按 `contracts/oauth-provider-routes.md` 实施 `google_docs`、`google_calendar`、`outlook_email`、`teams`、`microsoft365` 路线及回归。每 provider 分别记录结果；新路线缺新 client、供应商后台 redirect 配置或用户重新授权验证时，仅该 provider 标 blocked，解除条件是三项齐备。不得将旧 client_id 视作已获准路线。对应 FR-001–004、SC-001–002。过滤器实现时用 `-- --list` 收窄。
+- [ ] T004 [US1] 按合同实施 `hubspot`、`supabase`、`vercel`、`calcom` 路线与逐 provider 回归；缺新 client、后台 redirect 配置或用户重新授权验证时仅该 provider blocked，解除条件为三项齐备。对应 FR-001–004、SC-001–002。过滤器实现时用 `-- --list` 收窄。
+- [ ] T005 [US1] 按合同实施 `notion`、`jira`、`github_issues` 路线与逐 provider 回归；缺新 client、后台 callback 配置或用户重新授权验证时仅该 provider blocked，解除条件为三项齐备。对应 FR-001–004、SC-001–002。过滤器实现时用 `-- --list` 收窄。
+- [ ] T006 [US1] 按合同实施 `zendesk`、`zoom`、`calendly`、`slack`、`quickbooks` 路线与逐 provider 回归；旧 HTTPS callback 依赖仍未解除时相关 provider blocked，解除条件为新 client、供应商 callback 配置及用户重新授权验证均完成。不得把当前旧 client/broker 过渡算作 C 完成。对应 FR-001–004、SC-001–002。过滤器实现时用 `-- --list` 收窄。
+- [ ] T007 [US1] 验证/补齐 MCP localhost 与 scheme/relay 独立合同、state 拒绝及 provider token_endpoint 直连；补 Composio consumer 配置/错误/用户修改保留回归。不得发明新 scheme，不执行真实账号授权；真实 Composio OAuth、重启、只读工具和撤权保持单独状态。对应 FR-005–006、FR-011、SC-003。Rust/App 测试过滤器实现时用 `-- --list` 收窄。
+
+## Phase 3: User Story 2 - 离线或来源故障时仍能启动与录制（Priority: P1）
+
+**Goal**: 固定运行供给的本地行为；坏内容/离线不破坏已有资源、不回退旧发行方、不阻塞录制。
+**Dependencies**: T001；外部来源权属/固定内容/平台证据按资源独立记录。
+
+- [ ] T008 [US2] 更新桌面 skills registry 读取/安装合同与测试：验证 bundled 内容、用户修改与既有安装保留、断网/坏 registry/越界失败行为；无可核验许可的 skill 项标 blocked，不回退可变旧来源。对应 FR-007、FR-011–012、SC-004–005。Tauri 测试实现后通过官方封装并先与 AB 协调人约机器级时段；测试过滤器用 `-- --list` 收窄。
+- [ ] T009 [US2] D2 桌面 ACP：在 `runtime.rs`、`pi.rs`/`main.rs` 及 package/resource 配置中，将 `packages/screenpipe-mcp` 固定本地产物纳入随包资源；prewarm 和 stdio/HTTP spawn 使用同一本地入口，不再 `bun x`/registry 回退。验证打包资源路径与失败不阻塞录制。对应 FR-008、FR-012、SC-004–005。当前仓内 `0.20.4` 与线上 `@latest` `0.22.0` 的行为差异须记录。原生检查走官方队列并先和 AB 协调人约时；过滤器实现时用 `-- --list` 收窄。
+- [ ] T010 [US2] D2 CLI：修改 `crates/screenpipe-engine/src/cli/agent.rs` 四处 MCP 包入口，使 CLI 使用与本地固定 package 合同一致的入口/版本；测试断言不调用 npm `@latest`，失败行为明确。对应 FR-008、FR-012、SC-004–005。依赖 T009 确认的本地产物接口；过滤器实现时用 `-- --list` 收窄。
+- [ ] T011 [US2] D2 UI 配置生成：修改 `apps/screenpipe-app-tauri/lib/ai-tools-mcp.ts` 三处与 `lib/hooks/use-hardcoded-tiles.ts` 两处，复用 `SCREENPIPE_MCP_PKG` 单一来源标识；所有生成配置指向同一随包固定版本，不生成 `@latest`。验证生成结果与桌面/CLI 一致。对应 FR-008、FR-012、SC-004–005。依赖 T009 的本地产物接口；过滤器实现时用 `-- --list` 收窄。
+- [ ] T012 [US2] D3 speaker 模型逐项收口：`segmentation-3.0.onnx` 与 `wespeaker_en_voxceleb_CAM++.onnx` 各自记录并核实固定来源、内容 checksum、归属/许可和平台；无固定内容或权利证据时对应模型 blocked，不切换/删除可用缓存。对应 FR-009、FR-012、SC-004–005。真实下载不作为本地合成通过的前提；测试过滤器实现时用 `-- --list` 收窄。
+- [ ] T013 [US2,US3] D3 文本 PII 模型与 `opf-rs` 逐项处理：核定 `pii-redactor`、`pii-text-redactor` 权重版本/checksum/source 与 crate 固定 rev；保留 `CC BY-NC 4.0` 上游 LICENSE/NOTICE/metadata，不改写为 MIT。用户权利确认不代替具体内容/来源证据；无法确认固定内容/权利链时对应制品分发保持 blocked，不移除 PII 能力作捷径。对应 FR-009、FR-012–013、SC-004–005。测试过滤器实现时用 `-- --list` 收窄。
+- [ ] T014 [US2,US3] D3 图像 PII 模型、MLX metallib 与实际涉及的 ORT 运行库逐项收口：固定来源/rev、checksum、许可与平台行为；checksum/下载失败不得覆盖缓存或阻塞录制。来源/平台证据缺失则对应资源 blocked；不得通过禁用既有 PII 路径绕过。对应 FR-009、FR-012–013、SC-004–005。`src-tauri` 验证用官方队列并提前和 AB 协调人约时；过滤器实现时用 `-- --list` 收窄。
+
+## Phase 4: User Story 3 - 补丁来源与许可可追溯（Priority: P1）
+
+**Goal**: 按依赖固定来源、补丁内容、license/NOTICE、feature、lock 与平台验证逐项记录；未证实的来源不算自主完成。
+**Dependencies**: T001；不创建远端仓库/镜像。具名目标另行确认。
+
+- [ ] T015 [US3] D4 `cpal`：比较 SDK Git rev 与主仓 vendor 内容/patch，核对所有 manifest/lock 消费者、Apache-2.0 权利材料和目标平台；仅等价且验证通过才切换来源，否则保留 blocked。对应 FR-010、FR-013、SC-004。测试过滤器实现时用 `-- --list` 收窄。
+- [ ] T016 [US3] D4 `eventkit-rs`：核对固定 rev、所有 manifest/lock、patch/feature、Apache-2.0 上游材料与 macOS 平台行为；无可验证等价上游则 blocked，不能自建未具名镜像。对应 FR-010、FR-013、SC-004。
+- [ ] T017 [US3] D4 `muda`：核对 Git patch 与候选上游菜单行为、target feature、license 与桌面/SDK lock；无等价候选或缺平台验证则 blocked。对应 FR-010、FR-013、SC-004。
+- [ ] T018 [US3] D4 `opf-rs`：核对 `e725ad5e8a89ae46e4cb38022a26e746c37329b6` 内容、macOS `metal` feature、全部 lock 与上游权利材料；原 `CC BY-NC 4.0` LICENSE/NOTICE 必须保留。缺经核实可实施路线则 blocked。对应 FR-009–010、FR-013、SC-004。
+- [ ] T019 [US3] D4 `rusty-tesseract`：核对固定 rev、patch/feature、MIT LICENSE、全部 lock 与涉及平台测试；不等价或未测平台分别 blocked。对应 FR-010、FR-013、SC-004。
+- [ ] T020 [US3] D4 `sck-rs`：核对固定 rev、manifest 的 `MIT` 声明、缺 LICENSE 文件的归属/权利证据、patch/feature 与 lock；不得代上游伪造 LICENSE。权利链不清则 blocked。对应 FR-010、FR-013、SC-004。
+- [ ] T021 [US3] D4 `tauri-helper`：核对固定 rev、patch/feature、MIT LICENSE、桌面所有 lock 与目标平台 build；无等价可用上游或缺原生平台证据则 blocked。只能走官方封装构建队列并先与 AB 协调人约时。对应 FR-010、FR-013、SC-004。
+- [ ] T022 [US3] D4 `vad-rs-1`：核对固定 rev、manifest `MIT` 声明、无 LICENSE/repository 字段的归属链、patch/feature、lock 与 audio 平台；不得把 manifest 字段当作充分权利证明。材料不足则 blocked。对应 FR-010、FR-013、SC-004。
+
+## Phase 5: 收尾与交付
+
+- [ ] T023 核对各 provider/resource/dependency/platform 的状态矩阵、回归证据和用户数据保真；更新相关现行 feature 文档与 `acceptance.md`，不改写历史 140/134 验收，不宣称整体 Rebrand 完成。对应 FR-011–014、SC-001–006。
+- [ ] T024 逐项运行适用的局部 eval，记录精确命令、结果、被测 SHA、fixture/真实环境边界；受影响 `src-tauri` 项目走官方队列并与 AB 协调。持续采集、运行期单 writer、真实 OAuth/Composio、真实下载、分发权利和 Windows/Linux 没有实际证据时保留 blocked/not-run。对应 FR-001–014、SC-001–006。
+
+## Dependencies & Execution Order
+
+- `T001` → 所有实现 Task；T002 可先行，不依赖外部注册。
+- `T003–T006` 按 provider 批次独立；共享 `oauth.rs` 改动串行。一个 provider blocked 不阻塞其他有独立可用路线的 provider。
+- `T007` 可与 provider 批次分开，但 MCP callback/deep-link 宿主文件单写者；D2 runtime 同一时段串行。
+- `T008` 可独立于 D2；`T009` → `T010`、`T011`（本地产物合同先定），D2 三处全部通过才可宣称同源同版本。
+- `T012–T014` 按资源独立；固定来源/权利条件缺失只阻塞对应资源，不能把 blocked 写成完成。
+- `T015–T022` 按 crate 独立；Cargo lock 同一整合者串行编辑，manifest 与全部 lock 配对提交。
+- `T023–T024` 依赖所有已实施 Task 的状态；任一外部前提/平台缺失都保留明确 blocked/not-run。
+
+## Requirement Coverage
+
+| 需求/验收项 | 实施任务 | 验证与证据 |
+|---|---|---|
+| FR-001–004 / SC-001–002 | T002–T006 | 各 provider 合成及逐项 live 状态写入 acceptance |
+| FR-005–006 / SC-003 | T007 | MCP/Composio 合同检查与独立 live 验收状态 |
+| FR-007 / SC-004–005 | T008 | 隔离 registry/配置回归与来源状态 |
+| FR-008 / SC-004–005 | T009–T011 | desktop ACP、CLI、UI 三面统一入口测试；记录 0.20.4/0.22.0 行为差异 |
+| FR-009 / SC-004–005 | T012–T014、T018 | D3 逐资源固定内容/许可/校验/失败证据 |
+| FR-010 / SC-004 | T015–T022 | D4 逐依赖 manifest/lock/rev/patch/license/platform 证据 |
+| FR-011–012 / SC-005 | T002、T007–T014、T023 | 凭据、用户配置、缓存保真与录制关键路径检查 |
+| FR-013–014 / SC-006 | T023–T024 | acceptance 区分 mock/隔离/真实；保留 140 T020/T021 前置义务 |
+
+## Blocked & Remaining Work
+
+- **C provider**：新 client、供应商后台 redirect/callback 配置、用户重新授权缺一项，该 provider blocked；解除条件为三项都完成并有逐 provider 验证。旧 client_id 与现有 broker 不是获批新路线证明。
+- **C3**：真实 MCP scheme/relay、真实 Composio OAuth/重启/只读工具/撤权未实跑时保持 blocked/not-run；新 scheme 等后续身份决策。
+- **D1/D3**：资源固定内容、上游许可/权利链或归属材料未核实时，对应项 blocked；用户提供的权利确认不替代内容来源证据，也不授权改写第三方许可文本。
+- **D4**：无等价上游、来源控制或 license 权利材料不足时对应 crate blocked；建/上传远端镜像需先取得具名目标确认。
+- **平台与 AB 前置义务**：Windows/Linux 原生验证及 140 T020/T021 未关闭项保持 blocked/not-run，不能由本轮合成/mock/局部测试代替。

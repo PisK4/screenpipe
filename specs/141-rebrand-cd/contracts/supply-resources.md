@@ -1,0 +1,29 @@
+# 供给资源合同
+
+基线静态盘点见 [research.md](../research.md)。本表不授权上传/镜像/发布。用户已确认我方有权并要求按 MIT 路线，但这是**用户确认**，不是独立法律核验；以下上游许可字段和声明按来源原样保留，后续若发现新增权利证据应另附记录，不覆盖上游文本。
+
+| 资源 | 现有来源 / 固定版本 | 完整性校验 | 上游许可证据（原样/事实） | 平台 | 当前失败行为 | 路线状态 / 解除条件 |
+|---|---|---|---|---|---|---|
+| Skills registry | 旧 Screenpipe GitHub raw `main`；bundle 同步仓内 JSON | HTTPS；无内容 hash pin | registry 条目指向 Anthropic/OpenAI skills；逐项 license/attribution 未随 registry 确认 | App desktop | 4s 请求失败使用 bundle；坏/空远端用 bundle；安装采用临时目录、校验 `SKILL.md`、原子 rename | 固定 bundle/内容许可与引用 ref 核实后推进；第三方许可资料缺失项 blocked |
+| MCP bundled skills | 仓内生成 `packages/screenpipe-mcp/src/generated/bundled-skills.ts` | 由仓内生成流程；逐项版本/hash 待确认 | 需要核对原始 skill 许可与归属 | MCP package consumers | 进程内读取，不联网 | 内容溯源与通知需核实；缺项 blocked |
+| 第一方 MCP | `packages/screenpipe-mcp` 当前 `0.20.4`；现有消费者 `screenpipe-mcp@latest`（时点抽查为 npm `0.22.0`） | 本地构建产物尚未定义，须为 bundle 建 hash/manifest | 仓内 package 声明 MIT；旧 npm tarball `LICENSE.md` 原文是 `SEE LICENSE IN LICENSE.md`，其中 Screenpipe Commercial License（发布时点与仓内许可不同） | App desktop / CLI / UI 生成配置 / ACP | 当前预热失败不阻塞启动；spawn 失败报告错误；当前 `@latest` 可能联网 | 本轮目标：随应用提供本地固定包并使 prewarm/spawn 同版本；0.20.4 与 0.22.0 行为差异要验收；新 npm source/publish 不在本轮 |
+| Speaker segmentation ONNX | GitHub raw 旧 Screenpipe `main`，无版本 pin；仓内另有 tracked 文件 | 运行 URL 无 checksum；仓内历史 manifest 有 SHA | 上游线索 pyannote/segmentation MIT；导出来源/版本和仓库 attribution 未确认 | audio capture/diarization | 缓存 `.downloading` 原子 rename，重试；启动后台下载，失败监控重试 | 来源/导出固定内容、权利确认与运行校验未完成，blocked |
+| Speaker embedding ONNX | GitHub raw 旧 Screenpipe `main`，无版本 pin；仓内另有 tracked 文件 | 运行 URL 无 checksum；仓内历史 manifest 有 SHA | 上游线索 wespeaker CC-BY-4.0；导出来源/版本和 attribution 未确认 | audio capture/diarization | 同上，加载失败可重试 | 同上，blocked |
+| PII text ONNX `v50_distilled6l` | HF `screenpipe/pii-redactor` `resolve/main` | 4 files SHA-256；版本常量 7；partial + atomic rename | HF `cardData.license = cc-by-nc-4.0` | Redaction, supported targets per existing features | hash/下载失败走 OPF v6，再回退正则；具体生效路径需 test | 用户确认权利；固定 revision/来源仍待确认，若无固定内容则 blocked |
+| PII text OPF `v6` + `opf-rs` | HF `screenpipe/pii-text-redactor` `resolve/v6`；Git rev `e725ad5e8a89ae46e4cb38022a26e746c37329b6` | 模型 2 files SHA-256；crate 固定 rev | HF `cardData.license = cc-by-nc-4.0`; crate LICENSE 原文 `CC BY-NC 4.0`; NOTICE 说明商业使用需联系权利方 | Redaction; OPF enabled by default in current feature chain | 可回退 regex；不应静默丢弃 PII 功能 | 用户确认权利；上游文本须保留。替代来源固定/权利证据未核即 blocked |
+| PII image ONNX RF-DETR v38 | HF `screenpipe/pii-image-redactor` `resolve/main/rfdetr_v38.onnx` | SHA-256，partial + atomic rename | HF `cardData.license = cc-by-nc-4.0` | Existing ONNX-supported platforms | 失败进入既有 MLX/不可用路径；redaction failure diagnostics | 用户确认权利；固定 revision/权利材料待核，blocked |
+| PII image MLX v9 | 同 HF repo `resolve/main/rfdetr_v9.safetensors` | SHA-256，partial + atomic rename | HF `cardData.license = cc-by-nc-4.0` | 兼容 macOS；不支持则返回 Unavailable | MLX 失败回退 ONNX；均失败会 warning 并跳过图像 redaction（录制继续） | 用户确认权利；固定 revision/权利材料待核，blocked |
+| MLX metallib | 旧 Screenpipe GitHub release tag `mlx-metallib-v0.2.0` | 只检查最小体积，无 SHA | 上游归属/许可待核 | macOS Apple Silicon / parakeet-mlx | build warning；注释指出 runtime 可能崩溃 | 内容 hash/许可与来源控制待核，blocked |
+| ORT dylib | `ORT_DYLIB_PATH` 或 Homebrew bottle | 版本/hash 由实际构建环境决定 | Homebrew 与上游许可需按构建内容记录 | macOS x86_64 | 缺失时构建失败；bundle sidecar | 本轮如触及，固定版本和许可证据不足则 blocked |
+| Bun runtime | scripts pin `1.3.10`；npm/oven-sh release；Windows baseline 下载 | 版本 pin；校验方式需由实际包流程核实 | Oven/Bun 第三方 license，应保留上游声明 | macOS/Windows/Linux | 优先 bundled/system，Windows 无 AVX2 运行期下载 baseline；失败诊断需按调用点确认 | 不属于旧方 Git patch；若修改则按平台验证，未验证 platform blocked |
+| ffmpeg / Whisper / Silero | 多个 third-party upstream/releases；部分 ref 浮动 | 缓存/版本策略各异；逐一见研究与调用点 | 各上游 license/notice 需按实际内容确认 | 按 crate/platform | 有重试/退避与平台 fallback；资源缺失可能影响对应功能 | 不因品牌词移除能力；若列入 D3 实施，逐项完成 license/source/平台证据前 blocked |
+| `cpal` | SDK manifest Git rev `01b68e60c80a59bbc1cac3629e725cf3bb2e4901`；主引擎为 `vendor/cpal` | 固定 rev；SDK lock 有 source | manifest `Apache-2.0`; vendor 含 Apache LICENSE | SDK/录音 crate targets | 编译解析失败即构建失败 | 先比较 vendor 补丁和正式上游；等价及平台验证后可切，否则 blocked |
+| `eventkit-rs` | Git rev `9dd52787c8435d734ed443e2d5641f45b0177cae` | 固定 rev，root/desktop/SDK locks | manifest `Apache-2.0`，checkout 有 LICENSE | macOS | 编译/平台 API 失败会阻断对应 build | 上游等价、来源可用与平台验证前 blocked |
+| `muda` | Git patch rev `327f3f8198b0ecdc3d58d7be85dfb83b2fa0d05d` | 固定 rev，desktop lock Git source；部分 SDK lock registry rev | manifest `Apache-2.0 OR MIT`，含 license files | desktop targets | 构建失败会阻断 App | 比较菜单补丁/target features 后再判；不等价则需明确来源目标，blocked |
+| `opf-rs` | Git rev `e725ad5e8a89ae46e4cb38022a26e746c37329b6` | 固定 rev，root/desktop locks | LICENSE `CC BY-NC 4.0`; NOTICE 商用需联系权利方 | redact targets; macOS adds metal feature | build/runtime 错误按既有 redact fallback | 用户确认权利；保留上游声明；来源可用性/补丁与目标许可证据待核，blocked |
+| `rusty-tesseract` | Git rev `08346c1de08d122c7121425abc79081c30dbf778` | 固定 rev，多 locks | MIT，checkout 有 LICENSE | OCR targets | 编译/二进制不可用影响 OCR 路径 | 比较补丁并验证平台；未完成前 blocked |
+| `sck-rs` | Git rev `62d79abed212015eb9beaa03138002807f61f59a` | 固定 rev，多 locks | manifest 声明 `MIT`；checkout 无 LICENSE，仅 README 标记 | screen/control targets | 编译失败影响使用该 crate 的平台 | 归属/许可文件权利链待核；不得自行生成第三方 LICENSE，blocked |
+| `tauri-helper` | Git rev `e25ff1d2c5026189305a0251a1e06788efe1d2b3` | 固定 rev，desktop lock | MIT，checkout 有 LICENSE | Tauri build/runtime targets | build 失败阻断 App | 比较 patch/上游版本并验证平台；未完成前 blocked |
+| `vad-rs-1` | Git rev `260252c122c752c8c2da7e86caff7e706aace025` | 固定 rev，root/desktop locks | manifest 声明 `MIT`；无 LICENSE/repository 字段 | audio targets | build/runtime failure affects VAD;具体 fallback 按调用点测 | 上游归属和授权链待核；不得把 manifest 声明当完整证明，blocked |
+
+状态解释：`blocked` 表示缺新 client/授权目标、固定内容、来源权属、等价上游或平台证据之一；不是通过。合成检查只证明本地处理合同，不能证明供应商授权、真实内容可下载或分发许可。

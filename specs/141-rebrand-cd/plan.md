@@ -1,0 +1,103 @@
+# Implementation Plan: Rebrand C＋D 连接与供给自主化
+
+**Branch**: `feature/rebrand-cd` | **Date**: 2026-12-03 | **Spec**: [spec.md](spec.md)
+**Input**: `specs/141-rebrand-cd/spec.md`
+**代码基线**: `f928bab7f4f9d297081f80024f34e9909774b18d`（当前 feature worktree 从该 SHA 创建；规划中的未提交内容仅在本规格目录。）
+
+## Summary
+
+按 provider 与供给资源拆成可独立验收的小 Task，复用现有 OAuth/token/SecretStore、MCP server、skills 安装、模型下载和 Cargo lock 机制。不建通用供给框架，不碰真实用户凭据，不创建或发布远端资源。先做本地可验证与不依赖用户/第三方决策的工作；外部注册、无法固定的 D3 内容、无等价上游的 D4 依赖及未验证平台明确 blocked。
+
+用户决策记录（2026-12-03）：
+1. **C**：逐家混合迁移；能用直连 public client/PKCE 的评估直连，其余评估用户自带 OAuth app；获准暂留 broker 的项目需要退出清单，默认仍调用旧 broker 则 C 不完成。旧 token 保留；需要更换 client 时提示重新授权。
+2. **D2**：本轮只建立本地固定 MCP 供给（优先由仓内 `packages/screenpipe-mcp` 构建/打包并让 prewarm/spawn 共用）；新 npm 源与重新发布明确排除在本 spec 之外。
+3. **D3/D4**：用户确认我方有权并要求按 MIT 路线推进。此为用户提供的业务/权利确认，不是源码事实或独立法律评审。实现/文档必须继续如实保留上游 LICENSE、NOTICE 和许可字段，不得把第三方原文改写为我方 MIT；无法确认权利链或目标内容时，对外分发仍 blocked。
+4. **D4**：授权按 MIT 路线核实/补足依赖来源，但未指定远端目标；本轮可查上游、比较补丁并补本地第三方归属材料。创建/上传镜像、仓库名与组织目标须单独具体确认，不在本计划中自行发明。
+
+## Technical Context
+
+- **模块与路径**：普通 OAuth `crates/screenpipe-connect/src/oauth.rs`、`src/connections/*.rs` 与 Tauri 调用方；MCP OAuth `crates/screenpipe-engine/src/mcp_servers_api.rs` 及 deep-link 消费者；Composio `apps/screenpipe-app-tauri/lib/composio.ts`；D1 `src-tauri/src/skills.rs`/registry；D2 `crates/screenpipe-core/src/agents/acp/runtime.rs`、桌面 `src-tauri/src/pi.rs`/`main.rs`、`packages/screenpipe-mcp` 及其 manifest/lock；D3 `screenpipe-audio`、`screenpipe-redact`、desktop build/pre-build 与模型消费者；D4 各 manifest 和根/桌面/必要时 SDK lock。
+- **语言与依赖**：Rust、TypeScript、Bun、现有 Cargo/Bun 工具链；不新增通用供给依赖。D2 本地产物的构建方式必须复用仓内 package scripts，plan/tasks 先核实本地 package 与 desktop runtime 兼容性。
+- **接口与调用方**：保持 OAuth REST 与 instance API、MCP OAuth start/callback、Composio consumer MCP、registry 安装配置、Pi/ACP MCP spawn 现有调用合同。修改共享常量或启动路径时逐一搜索 CLI、desktop UI、ACP、skills/MCP 文档及所有 spawn/prewarm 调用者。
+- **数据与部署**：不新增用户数据表或 migration；仅可能变更应用随包资源、下载来源、锁文件与已有 SecretStore/MCP 配置读取。不得读取真实 HOME/keychain/录制内容。Windows/Linux 验证不能从 macOS 结果推断通过。
+- **验证工具**：连接和 core crate 用收窄 `cargo test -p ... <filter>`；前端用 App 官方 `bun run test` 的定向过滤入口；涉及 `src-tauri` 仅 `bun run test:tauri <filter>` 或项目包装构建入口，绝不裸 Cargo/Tauri。机器级队列/安装时段须先与 AB 负责人协调；当前 queue idle 不构成取得时段。
+- **性能与资源约束**：录制写入不等待 OAuth/registry/包预热/下载；网络操作需有界超时与可诊断失败；下载校验和原子替换沿用现有保护；SQLite 单 writer 不变。无依据不新增性能阈值。
+
+## Constitution Check
+
+| 检查 | 规划前与设计后证据 |
+|---|---|
+| 范围、基线与阶段明确；后续建议未被当作授权 | spec 指明 `f928bab7f`、C/D 范围；新 npm 源、外部镜像创建/上传、E/F/H 与整体改名为非目标。需要目标仓库/供应商注册的事项标 blocked。 |
+| 复用现有模块；兼容、迁移和恢复路径明确 | OAuth 实例/SecretStore、MCP config、registry install atomic rename、模型 cache 和现有 locks；不清空旧 token/config，不改写 migration。 |
+| 适用的录制持久化、单 writer、隐私与资源约束已覆盖 | FR-011/012/014；后台供给不阻塞录制；隔离 HOME 与合成凭据，不打印秘密；AB T020/T021 保持未完成。 |
+| 本地 eval 和目标平台验证进入任务，原生检查使用官方队列 | 各 Task 对应局部 Rust/Bun tests；src-tauri 使用官方封装并先与 AB 负责人约时，队列不可用则 blocked；平台矩阵按已测结果记录。 |
+| 需求、任务与验收对应；未执行和阻塞不会算通过 | task id 对应 FR/SC 与 acceptance 行；provider、资源、OS 分开记录 passed/failed/blocked/not-run；真实 OAuth/Composio 与分发权不由 mock 代替。 |
+
+## Project Structure
+
+### Documentation (this feature)
+
+```text
+specs/141-rebrand-cd/
+├── spec.md
+├── research.md
+├── plan.md
+├── data-model.md
+├── contracts/
+├── quickstart.md
+├── tasks.md
+└── acceptance.md
+```
+
+### Source Code (repository root)
+
+| 路径 | 预期改动 | 责任与影响 |
+|---|---|---|
+| `crates/screenpipe-connect/src/oauth.rs`、`src/connections/*.rs`、相关 Tauri OAuth 消费者 | C1/C2 provider 路线及红测，按决定分批 | 不同 provider client/callback 不统一假设；高共享文件由单一整合者串行修改 |
+| `crates/screenpipe-engine/src/mcp_servers_api.rs`、MCP deep-link/UI tests | C3 路由/state 合同及测试 | localhost 与旧 scheme relay 分开；新正式 scheme 不在本轮生成 |
+| `apps/screenpipe-app-tauri/lib/composio.ts` 与现有测试 | C3 仅补消费合同缺口 | 不重做 134 既有逻辑，不接真实账户 |
+| `apps/screenpipe-app-tauri/src-tauri/src/skills.rs`、`skills-registry.json` 及外部工具消费者 | D1 bundle/远程策略、失败和用户配置保真测试 | 来源/许可未确定项保持 blocked，不覆盖用户修改 |
+| `crates/screenpipe-core/src/agents/acp/runtime.rs`、桌面 `src-tauri/src/pi.rs`/`main.rs`、`crates/screenpipe-engine/src/cli/agent.rs`、`apps/screenpipe-app-tauri/lib/ai-tools-mcp.ts`、`apps/screenpipe-app-tauri/lib/hooks/use-hardcoded-tiles.ts`、`packages/screenpipe-mcp/**` | D2 本地固定 MCP 资源/同源版本与无阻塞预热，覆盖 desktop ACP、CLI 与 UI 配置生成 | 先复用 `SCREENPIPE_MCP_PKG` 作为唯一来源标识并扩展其引用面；改成由随包本地入口运行（`bun <本地入口>`），不保留 `bun x`/`npx` registry 回退。`runtime.rs`、CLI/UI 与 `pi.rs/main.rs` 分阶段验证，任何遗漏都不计 D2 完成。
+| `crates/screenpipe-audio/src/speaker/**`、`crates/screenpipe-redact/src/**`、桌面 build/pre-build | D3 来源/固定内容/许可证据及故障行为 | 许可权利由用户确认；保留原上游许可；无固定内容/权利链的资源 blocked |
+| D4 涉及的 crate manifests、`Cargo.toml`/`Cargo.lock` 与桌面 lock | 按依赖组比对和替换 | lockfiles 单一整合者串行；保留 target/features/license 与实际补丁，不能全量升级 |
+| `docs/features/data-connector.md`、`docs/features/composio.md`、其他实际受影响 feature 文档及索引 | 行为变更同 Task 更新 | 只更新现行事实与用户合同，历史规格/验收记录不改写 |
+
+## Implementation & Dependencies
+
+按 `tasks.md` 的单 Task 提交规则执行。预计组序如下，D 项间仅当共享宿主文件/lock 时串行：
+
+1. **P1（本规划）**：完成 spec/research/contracts/design/tasks/acceptance 骨架；跑模板结构、`specify check`/项目规定的 SDD 一致性检查后单独提交。此提交不代表产品能力通过。
+2. **C1/C2**：先做不依赖供应商注册的 state/error/token 保真测试和可共享逻辑；provider 逐家完成路线确认后实现获批集合。凡需新增 vendor client、用户注册或安全账号的 provider，退出条件未满足前保持 blocked；不得以其他 provider 的通过代替。
+3. **C3**：MCP localhost 与 scheme 回调测试、Composio consumer 合同测试；需新 scheme/真实第三方连接时保持后续身份/真实验收阻塞。MCP 和 D2 共用 `runtime.rs` 时单 writer。
+4. **D1**：registry 失败/用户修改/缓存保真；选择已批准来源后才切换，缺许可/固定来源项不计 D1 完成。
+5. **D2-local**：把 `packages/screenpipe-mcp` 的本地构建产物打进应用资源，prewarm、ACP stdio/HTTP、CLI 及 UI 生成的 MCP 配置都通过 `bun <本地入口>` 启动该产物；不再使用 `bun x`/`npx` 查包。确切 bundle resource 路径先通过现有 Tauri resource/build 机制核实，不能在没有打包验证时写死。仓内 package 为 `0.20.4`，当时 npm `@latest` 为 `0.22.0`；切到本地产物存在版本行为差异，必须在 acceptance 明列，不静默当作等价。新 npm registry、上传/发布、远端包部署不做。
+6. **D3**：逐资源确定固定源、校验、MIT 权利证据和失败回归。用户已确认权利；若盘点仍找不到可核验的具体固定内容/来源或授权链，任务 blocked，不删除 PII 功能作捷径。
+7. **D4**：逐仓库比对旧 rev 与候选上游 tree/patch、manifest feature、许可材料；优先采用已存在可验证的上游正式版。新镜像/上传没有具体目标前不操作；未证明补丁等价或缺平台测试则 blocked。
+8. **V1**：映射 FR/SC→Task→测试与真实验收前提；记录所有未解决 provider、来源、许可/平台项；不代 AB 完成 140 T020/T021。
+
+可并行范围：P1 完成后，不共享文件的 provider 逻辑与 D1 研究可分开；`oauth.rs`/OAuth 调用方、`runtime.rs`、desktop `main.rs`、Cargo lock、文档索引与 acceptance 使用单一整合者串行。禁止为了并行让多个 Task 同时修改同一共享入口。
+
+## Migration & Recovery
+
+不触碰数据库 schema、已执行 migration、用户目录、SecretStore 或用户 MCP/外部工具配置。OAuth 切换保留旧凭据和 instance；旧 client 不可刷新时显示需重新授权，不静默删改。D1/D2/D3 供给调整先保留旧可用本地内容/缓存，在新固定内容验证成功后再切换；更新失败不得覆盖可用文件。D4 逐项调整 manifest 与对应 lock，失败恢复本 Task 的 manifest/lock 改动，不动其他依赖。用户回退依赖旧路径时应通过代码版本回滚，而不是重写用户配置；若某变更无法保证这些边界则暂停该 Task。
+
+**平台与构建协调**：所有 `src-tauri` 测试、构建和 App 安装均先与 AB 负责人确认机器级队列/安装槽时段。已知队列 idle 仅是观测，不是授权占用。不得绕过官方 queue/sccache；无法排期时 acceptance 标 blocked。未获用户独立授权不安装/替换本机 App。
+
+## Validation Plan
+
+| 需求/场景 | 精确命令或操作（实现时按真实测试名收窄） | 环境与 fixture | 预期结果 | 证据位置 |
+|---|---|---|---|---|
+| FR-001–004 / US1 | `cargo test -p screenpipe-connect <实际过滤器>`；先 `-- --list` 确认非零匹配 | 合成 HTTP server + 临时 SecretStore；不访问 HOME/keychain/真实 provider | state 失败、refresh 失败与换 client 保留原 token；获批 provider 请求目标明确；无 secret 日志 | `acceptance.md` C1/C2 表 |
+| FR-005 / US1 | `cargo test -p screenpipe-engine <实际过滤器>`；相关 App 前端测试由 Bun 官方入口 | MCP callback/token fixture | localhost 与 scheme 目的地分离，token endpoint 直连 provider；未知 scheme 拒绝 | `acceptance.md` C3-MCP 表 |
+| FR-006 / US1 | App Vitest 测试入口及 `bun run test` 相关用例 | fetch mock、无真实 consumer key | Composio consumer 保存合同与旧项保真通过；真实连接/重启/撤权另标 not-run/blocked | `acceptance.md` C3-Composio 表 |
+| FR-007 / US2 | `bun run test:tauri <registry 实际过滤器>`（先 list/确认测试映射）；共享纯逻辑优先用非原生测试 | 隔离配置/临时文件系统/假 registry | 断网、坏 JSON、路径越界不破坏既有内容；用户改动不被覆盖 | `acceptance.md` D1 表 |
+| FR-008 / US2 | `cargo test -p screenpipe-core <runtime 实际过滤器>` + `bun run test:tauri <prewarm 实际过滤器>` | 临时 package fixture/假 Bun；src-tauri 需协调官方队列 | prewarm 与 spawn 使用同一固定本地资源；失败不阻塞录制且不请求旧 `@latest` | `acceptance.md` D2 表 |
+| FR-009 / US2–3 | 收窄受影响 crate tests；`bun run test:tauri <build/resource 实际过滤器>` | 临时下载源、checksum fixture、隔离缓存；无真实模型下载 | 错 checksum/部分下载保留已用缓存；固定来源及权利未确认的真实分发标 blocked | `acceptance.md` D3 逐资源表 |
+| FR-010 / US3 | manifest/lock 一致性、`git diff --check` 与受影响 crate `cargo test -p <crate>`；桌面构建走队列 | 固定 rev 内容核验；平台矩阵分别记录 | lock 对应 manifest；补丁/feature/许可不丢；未测平台 blocked | `acceptance.md` D4 逐仓表 |
+| FR-011–014 / US2 | 按 AB 140 T020/T021 实际缺口追加针对性验证；不得复用 mock 声称真实持续采集 | 隔离档案；需真实 App/设备的项单列 | 用户配置与历史保真；录制关键路径不等待供给；AB 未关闭事项继续显式显示 | `acceptance.md` V1 表 |
+
+产品 eval 在正式实现 Task 完成时才运行并记录精确命令、退出码与被测 SHA；上述命令中含占位符的过滤器必须先由源码/测试清单替换为实际存在的非零匹配项。禁止裸 `cargo test` 测 `src-tauri` 或绕队列构建。
+
+## Complexity Tracking
+
+无新增通用框架或数据模型。一个 spec 共用验收文件是为避免 C/D 两条独立路线重复治理与证据格式；未决路线用 Task 级 blocked 表达，不增加产品配置层。

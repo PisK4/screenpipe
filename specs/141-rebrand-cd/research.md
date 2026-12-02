@@ -1,0 +1,117 @@
+# Research：Rebrand C＋D
+
+**核对基线**：`Master-2@f928bab7f4f9d297081f80024f34e9909774b18d`（2026-12-03）
+**核对类型**：源码与现行规格静态阅读；未运行产品、未访问真实凭据或第三方授权服务。
+**工作区**：`feature/rebrand-cd`；本规格目录 `specs/141-rebrand-cd/`。
+
+## 1. C：连接授权与回调
+
+### 1.1 普通 Connector OAuth：17 个 provider
+
+**源码事实**：`crates/screenpipe-connect/src/connections/mod.rs` 注册 66 个 integrations，其中 17 个实现 `oauth_config()`。统一回调常量是 `http://localhost:3030/connections/oauth/callback`（`crates/screenpipe-connect/src/oauth.rs`）；回调通过进程内待处理 state 唤醒授权流程，不经 OAuth exchange broker。Calendly、QuickBooks、Slack、Zendesk、Zoom 五家覆盖为旧 HTTPS callback，其余 12 家使用 localhost。
+
+| Provider | 当前 callback | 多实例语义 | 证据入口 |
+|---|---|---|---|
+| google_docs | localhost | 支持 | `crates/screenpipe-connect/src/connections/google_docs.rs` |
+| google_calendar | localhost | 支持 | `crates/screenpipe-connect/src/connections/google_calendar.rs` |
+| outlook_email | localhost | 支持 | `crates/screenpipe-connect/src/connections/outlook_email.rs` |
+| teams | localhost | 支持 | `crates/screenpipe-connect/src/connections/teams.rs` |
+| microsoft365 | localhost | 支持 | `crates/screenpipe-connect/src/connections/microsoft365.rs` |
+| hubspot | localhost | 不支持，默认槽 | `crates/screenpipe-connect/src/connections/hubspot.rs` |
+| supabase | localhost | 不支持，默认槽 | `crates/screenpipe-connect/src/connections/supabase.rs` |
+| vercel | localhost | 支持 | `crates/screenpipe-connect/src/connections/vercel.rs` |
+| calcom | localhost | 支持 | `crates/screenpipe-connect/src/connections/calcom.rs` |
+| notion | localhost | 不支持，默认槽 | `crates/screenpipe-connect/src/connections/notion.rs` |
+| jira | localhost | 不支持，默认槽 | `crates/screenpipe-connect/src/connections/jira.rs` |
+| github_issues | localhost | 支持 | `crates/screenpipe-connect/src/connections/github_issues.rs` |
+| zendesk | 旧官方 HTTPS callback | 支持 | `crates/screenpipe-connect/src/connections/zendesk.rs` |
+| zoom | 旧官方 HTTPS callback | 支持 | `crates/screenpipe-connect/src/connections/zoom.rs` |
+| calendly | 旧官方 HTTPS callback | 支持 | `crates/screenpipe-connect/src/connections/calendly.rs` |
+| slack | 旧官方 HTTPS callback | 支持 | `crates/screenpipe-connect/src/connections/slack.rs` |
+| quickbooks | 旧官方 HTTPS callback | 不支持，默认槽 | `crates/screenpipe-connect/src/connections/quickbooks.rs` |
+
+所有 17 家的 code exchange 与 refresh 都经 `EXCHANGE_PROXY_URL = https://screenpi.pe/api/oauth/exchange`：交换入口 `oauth.rs::exchange_code`，刷新入口 `oauth.rs::refresh_token_instance`。后台刷新调度器每 15 分钟扫描一次，调用相同 refresh 链。客户端源码没有服务端代码，无法证明旧服务端实际持有 secret 的实现、服务可用性或供应商账户注册条件。
+
+实例凭据按 `oauth:<integration_id>[:<instance>]` 保存；实例身份优先显式值，否则 Slack 从 team id、其他 provider 从 email 推导。写入及默认槽协调包含刷新 generation 与并发保护。该数据语义需保留。`chatgpt_oauth.rs` 是独立的 OpenAI OAuth/PKCE 实现，不属于这 17 个 Connector，不据此扩大本规格普通 OAuth 清单。
+
+**需外部核实，而非源码事实**：供应商当前是否允许桌面 public client、PKCE、localhost redirect、用户自行注册 app、client secret 的分发限制及 revoke endpoint；上述五家旧 redirect 在供应商后台是否还能使用。已有 refresh token 属于旧 client；代码没有证明可迁移。
+
+### 1.2 MCP OAuth：两种 redirect 合同
+
+**源码事实**：`crates/screenpipe-engine/src/mcp_servers_api.rs` 的 OAuth start 请求接受可选 `app_scheme`，不接受用户任意指定 `redirect_uri`。
+
+- 不传 scheme：redirect 为本机 `http://localhost:3030/mcp-servers/{server_id}/oauth/callback`。
+- `app_scheme=screenpipe` 或 `screenpipe-enterprise`：redirect 指向旧 `screenpi.pe` relay；relay 到桌面 scheme callback 后，再由 `components/deeplink-handler.tsx` 转交本机 MCP callback。
+- 其他 scheme 被拒绝。`lib/connections/mcp-oauth.ts` 当前返回 `screenpipe`；手工 client id 的连接流程走 localhost。最终 scheme 的新身份属于后续 E，不在本轮发明替代值。
+- MCP provider token exchange 与 refresh 直接 POST provider discovery 得到的 `token_endpoint`，不走普通 Connector broker。
+
+**需外部核实**：旧 relay 的线上实现、域名/应用注册控制权及各 MCP provider 的真实回调限制。本规格不把 MCP token exchange 描述成经普通 OAuth broker。
+
+### 1.3 Composio：用户 consumer MCP
+
+**源码与现行文档事实**：`apps/screenpipe-app-tauri/lib/composio.ts` 将用户提供的 `ck_` consumer key 配置到 `https://connect.composio.dev/mcp`，header 为 `x-consumer-api-key`；先测试 endpoint，再保存通用 MCP 配置与 SecretStore 引用。生产客户端不再调用旧 `/api/composio` relay。现行合同保留旧 relay 条目和 secret，不覆盖用户条目、不自动删除；这源于 `specs/134-composio-account-decoupling/spec.md` 的 FR-002/006 与 Story 3。
+
+**验收边界**：134 的真实 consumer 授权、真实只读工具调用、进程重启与撤权仍为 blocked（无安全测试账户）；mock 不能关闭该项。本轮继承此限制，不访问现有用户凭据，也不批量迁移旧 MCP/Pipe 配置。
+
+## 2. D：默认运行与构建供给
+
+以下是对基线 `f928bab7f` 的静态代码盘点；外网可用性记录是有限时点抽查，不构成长期 SLA、分发许可或来源所有权证明。未创建远端仓库、未上传制品，也未运行真实安装/模型下载。
+
+### 2.1 D1 Skills registry 与 bundled 内容
+
+**源码事实**：`apps/screenpipe-app-tauri/src-tauri/skills-registry.json` 有 14 项，随包被 `src-tauri/src/skills.rs` 以 `include_str!` 嵌入。运行时优先请求旧 GitHub 命名空间下 `main` 分支的 raw registry，超时 4 秒；网络失败、空目录或条目全损坏时解析 bundled registry 回退。registry 面板不因网络错误失败。
+
+registry skill 安装随后从对应 repo/ref 读取 tree 和 raw 文件；空 ref 默认为 `main`。安装有限制（最多 300 个文件、单文件 10 MiB、总计 40 MiB），先写临时目录、校验 `SKILL.md`、再原子 rename。该保护应保留。MCP 的只读 `screenpipe-skills` 工具另从仓内生成的 bundled skills 暴露 22 条内容，不联网，不能与桌面远程 registry 混为同一来源合同。
+
+有限时点抽查中远程 registry 与仓内 registry 字节相同；远程地址仍跟踪可变的 `main`，不能据此保证后续一致。registry 引用的 Anthropic/OpenAI 第三方 skills 未在目录树中发现随条目附带的逐项 license/attribution；其再分发条件与来源长期可用性**需外部核实**。失败时保留既有安装/不静默切换到另一旧发行方应作为目标，尚需有界回归验证。
+
+### 2.2 D2 第一方 MCP 包与预热
+
+**源码事实**：`crates/screenpipe-core/src/agents/acp/runtime.rs` 的第一方 MCP 包常量为 `screenpipe-mcp@latest`，用于预热和会话 spawn；桌面 `src-tauri/src/pi.rs` 在每次启动以 `bun x screenpipe-mcp@latest` 预热，最长等待 120 秒，没有用户关闭开关。预热超时/失败只记录诊断，不等待其完成后才启动；会话 spawn 同样使用 `bun x ...@latest`，失败保留启动错误，不把录制启动绑在此下载上。Pi 本体 `@earendil-works/pi-coding-agent@0.84.1` 是另一项固定版本第三方依赖，不与第一方 MCP 混同。
+
+**外部时点证据及风险**：盘点时 npm `latest` 指向 `screenpipe-mcp@0.22.0`，仓内 `packages/screenpipe-mcp/package.json` 为 `0.20.4`。因此当前代码实际执行内容可能不同于 checkout 源码。该 tarball 内 `LICENSE.md` 标作 `SEE LICENSE IN LICENSE.md`，正文为 Screenpipe Commercial License；仓内根许可后来已切换为 MIT，但该发布早于切换。npm 同一时点发现 `screenpipe@0.4.58` 与 `@screenpipe/sdk@0.4.3` tarball 也带商业许可正文。此为发布制品快照，不代表本轮重新发布或已确定法律结论。
+
+**未确认**：可用于本轮的已授权包源、可复现且许可一致的发布制品、是否能直接使用仓内包构建运行以及分发许可/NOTICE 处理。仅 pin 当前 registry 版本不能自动解决来源和许可问题；在受控来源与许可合同明确之前，D2 不能宣称完成。
+
+### 2.3 D3 模型与二进制
+
+| 资源 | 当前来源与固定性 | 校验/缓存/失败行为（源码事实） | 许可/来源证据状态 |
+|---|---|---|---|
+| Speaker segmentation 与 embedding ONNX | `crates/screenpipe-audio/src/speaker/models.rs` 指向旧方 GitHub raw `main`；无 URL 版本 pin | runtime URL 无 checksum 校验；缓存位于 cache dir 的 `screenpipe/models`，下载用 `.downloading` 后原子 rename、重试 3 次。后台启动下载不阻塞 App；加载失败允许监控重试。模型文件在仓库另有跟踪副本与历史 SHA manifest，但运行下载路径未据此校验 | GitHub 仓库归属/持续可用性需核；上游模型分别有 MIT 与 CC-BY-4.0 线索，但 ONNX 导出版本/来源未在仓库确认，缺本地 attribution |
+| PII 文本 ONNX `v50_distilled6l` | Hugging Face `screenpipe/pii-redactor` `main` | 4 个文件 SHA-256；版本常量 7；partial 文件校验后原子落盘。失败回退 OPF，再回退正则，具体使用能力需区分 | Hugging Face 元数据标为 CC-BY-NC-4.0；需法务/产品确认 |
+| PII 文本 OPF `v6` | Hugging Face `screenpipe/pii-text-redactor` `v6` | 2 个文件 SHA-256；版本常量 6；partial 校验后原子落盘 | 模型元数据 CC-BY-NC-4.0；`opf-rs` 固定 rev 同为 CC BY-NC 4.0，NOTICE 称商业用途需联系权利方。`opf-text` 在引擎与桌面 feature 默认链中开启，和根 MIT 声明的兼容性须由负责方裁决；本规格不作法律判断 |
+| PII 图像 ONNX RF-DETR v38 | Hugging Face `screenpipe/pii-image-redactor` `main` | SHA-256；partial 校验、原子落盘；version 38 | 仓库元数据 CC-BY-NC-4.0；需法务/产品确认 |
+| PII 图像 MLX v9 | 同一 Hugging Face 仓库 `main` | SHA-256；仅适用 macOS 环境尝试；不适用返回 Unavailable、不落盘；失败再尝试 ONNX；二者不可用时日志告警并跳过图像脱敏，录制继续 | 仓库元数据 CC-BY-NC-4.0；需法务/产品确认 |
+| MLX metallib v0.2.0 | 旧方 GitHub release 固定 tag URL | 无 checksum；检查最小体积。构建下载失败只警告，但注释指出 parakeet-mlx 运行会崩溃；另有 pre-build 重试与 release-cli 下载消费者 | 需核分发权、长期源与完整性；不构成受控替代源 |
+| x86_64 macOS ONNX Runtime dylib | 环境 `ORT_DYLIB_PATH` 或 Homebrew bottle | 找不到外部库则构建报错；打包 sidecar | Homebrew bottle 来源/许可及版本固定需核 |
+| Bun runtime | build 脚本 pin 1.3.10；npm 与 oven-sh releases | bundled/system 检测；Windows 无 AVX2 时运行期另下载 baseline zip | 第三方来源，非 D4 旧方补丁依赖；需保留许可证与平台验证 |
+| ffmpeg / Whisper / Silero | 多个第三方 upstream/release；有固定或浮动版本，见 `crates/screenpipe-core/src/ffmpeg.rs`、audio downloaders 与桌面 pre-build | 有缓存与退避/平台 fallback；Whisper/Silero 下载可能是采集或转写能力依赖，逐项失败语义需按调用点确认 | 第三方能力不能仅因品牌字样删除；版本、归属和许可须逐项复核 |
+
+**许可与产品风险事实**：有限外部元数据抽查看到三个 redact 模型仓库均标 CC-BY-NC-4.0；`opf-rs` checkout 中 LICENSE 为 CC BY-NC 4.0，NOTICE 对商业用途另有说明。此许可事实与模型/代码如何随产品构建、分发的兼容性是**发布门禁决策**，不能由换下载 URL 或用测试通过替代。若暂不处理来源权/许可决定，对应 D3 Task 保持 blocked，不以推测的镜像或替换权重作为计划承诺。
+
+### 2.4 D4 八个旧方 Git 依赖
+
+下面列的是评估中识别的八个 manifest 依赖。rev 与 Cargo.lock 对应记录从当前 checkout 核对；license 证据是该固定 checkout 可读到的 manifest/文件，不代表确认了完整版权链或再分发授权。
+
+| 依赖 | 当前 manifest / 用途 | 固定 rev 与 lock | 可读 license 证据与未确认项 |
+|---|---|---|---|
+| `cpal` | SDK `packages/sdk/recorder-core/Cargo.toml:24` 仍引用 Git；主引擎 `crates/screenpipe-audio/Cargo.toml` 用 `vendor/cpal` | SDK rev `01b68e60c80a59bbc1cac3629e725cf3bb2e4901`，见 `packages/sdk/Cargo.lock`；根 lock 的主引擎 vendor 条目无 git source | Git rev manifest 声明 Apache-2.0；vendor 带 Apache license。`vendor/README.md` 记载其 cidre pin 差异。是否要将 SDK 来源独立化需单独核对 |
+| `eventkit-rs` | `screenpipe-connect` 与桌面 Tauri manifest | `9dd52787c8435d734ed443e2d5641f45b0177cae`；根、桌面 lock 均有记录 | manifest 为 Apache-2.0、指向非 screenpipe upstream 且有 LICENSE；补丁/来源关系需核 |
+| `muda` | 桌面 `[patch.crates-io]` | `327f3f8198b0ecdc3d58d7be85dfb83b2fa0d05d`；桌面 lock 解析 Git rev；SDK locks 有 registry 版本，不代表同一补丁 | Apache-2.0 OR MIT，含 license 文件；macOS 菜单补丁内容必须比较 |
+| `opf-rs` | `crates/screenpipe-redact/Cargo.toml` 通用与 macOS feature 两处 | `e725ad5e8a89ae46e4cb38022a26e746c37329b6`；根及桌面 lock 有记录 | CC BY-NC 4.0；NOTICE 对商业用途另作说明，是高优先级许可门禁 |
+| `rusty-tesseract` | `crates/screenpipe-screen/Cargo.toml` | `08346c1de08d122c7121425abc79081c30dbf778`；根、桌面及 SDK lock 有记录 | MIT 且有 LICENSE；上游/补丁差异仍需审 |
+| `sck-rs` | `crates/screenpipe-screen/Cargo.toml` | `62d79abed212015eb9beaa03138002807f61f59a`；根、桌面及 SDK lock 有记录 | manifest 声明 MIT，但 checkout 无 LICENSE，仅 README 标记；上游/归属需核 |
+| `tauri-helper` | 桌面 build-dependencies 与 dependencies | `e25ff1d2c5026189305a0251a1e06788efe1d2b3`；桌面 lock 多处同 rev | MIT 且有 LICENSE；包含的补丁与正式上游差异需比对 |
+| `vad-rs-1` | `crates/screenpipe-audio/Cargo.toml` | `260252c122c752c8c2da7e86caff7e706aace025`；根与桌面 lock 有记录 | manifest 声明 MIT，但 checkout 无 LICENSE/repository 字段；归属与授权需核 |
+
+> 注：`opf-rs` rev 的精确 SHA 应直接以基线 manifest/lock 为权威；上表短写须在规格落定前由只读脚本校正，不能拿这里的录入错误作实现值。八项的完整 manifest 路径和 lock 配对、tree/patch 比较、目标平台 feature 由 `plan.md`/`tasks.md` 逐项列出。GitHub API 受限，远端 fork/archived/license 信息未完整核实；固定 rev 仍依赖旧方仓库可访问。
+
+**D4 边界**：未经用户明确授权不建远端镜像、不上传/vendor 新内容；改上游正式版也必须证明实际补丁、target/feature 与 license 保持，必要平台未验证就记录 blocked。`Cargo.lock` 必须按根与桌面分别核对，SDK lock 仅在其消费者需要时纳入。
+
+## 3. 必须保持的系统边界
+
+- 本地 API auth、用户 Provider key、第三方 OAuth/Composio 凭据和 provider/组织自身授权不是产品账号清理对象。
+- 不改写已执行 migration，不清空/迁移真实用户配置、SecretStore、OAuth token、Pipe、workflow 或历史。
+- 录制持续写入优先，后台来源下载/预热不得阻塞已授权录制；SQLite 单 writer。
+- 历史 034 OAuth 直连评估、134 Composio 规格和 AB 140 只作为证据来源；它们的历史状态不能覆盖本基线，也不能代替本轮运行验证。
+- `specs/140-rebrand-ab-cleanup/acceptance.md` 的 T020、T021 仍未关闭；本轮 acceptance 必须明确引用持续采集/查询、运行期 writer 与资源、完整配置和撤回后运行等前置缺口。
