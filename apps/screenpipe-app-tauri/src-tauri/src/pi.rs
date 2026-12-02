@@ -9203,10 +9203,28 @@ error: InstallFailed extracting tarball"#;
         )).unwrap();
         let case = fixture["cases"].as_array().unwrap().iter()
             .find(|case| case["id"] == case_id).unwrap();
-        serde_json::from_value(serde_json::json!({
-            "aiAgents": case["input"]["agents"],
+        // 历史夹具保留 preset 命名，只在测试读取边界映射为现行 Agent。
+        let mut agents = case["input"]["presets"].as_array().unwrap().clone();
+        assert!(!agents.is_empty(), "fixture 必须包含非空 Agent：{case_id}");
+        for agent in &mut agents {
+            let agent = agent.as_object_mut().unwrap();
+            let is_default = agent.remove("defaultPreset").unwrap();
+            agent.insert("defaultAgent".into(), is_default);
+        }
+        let settings: crate::store::SettingsStore = serde_json::from_value(serde_json::json!({
+            "aiAgents": agents,
             "aiConnections": case["input"]["connections"],
-        })).unwrap()
+        })).unwrap();
+        assert_eq!(settings.ai_agents.len(), agents.len());
+        let parsed = serde_json::to_value(&settings.ai_agents).unwrap();
+        for (actual, expected) in parsed.as_array().unwrap().iter().zip(&agents) {
+            for field in ["id", "prompt", "url", "model", "apiKey", "connectionId",
+                "defaultAgent", "maxContextChars", "maxTokens", "acpAgent"] {
+                assert_eq!(actual[field], expected[field], "Agent {field} 读取丢失：{case_id}");
+            }
+            assert_eq!(actual.get("provider"), expected.get("provider").filter(|value| !value.is_null()));
+        }
+        settings
     }
 
     #[test]
@@ -9360,17 +9378,23 @@ error: InstallFailed extracting tarball"#;
 
     #[tokio::test]
     async fn local_ai_t006_endpoint_defaults_and_origins_match_dispatch() {
-        let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../../specs/001-local-ai-provider-defaults/fixtures/local-ai-provider-cases.json"
-        )).unwrap();
         let local_gateway = wiremock::MockServer::start().await;
-        let origins = vec![url::Url::parse(&local_gateway.uri()).unwrap()];
+        // 网关集合由调用方显式传入，不再从历史夹具引入已退役的官方默认地址。
+        let origins = vec![
+            url::Url::parse("https://synthetic-gateway.invalid/v1").unwrap(),
+            url::Url::parse(&local_gateway.uri()).unwrap(),
+        ];
         for scope in [super::PiStartScope::UserAgent, super::PiStartScope::LegacyBackground] {
             for provider in ["custom", "openai", "anthropic", "native-ollama"] {
                 let mut config = make_provider_config(provider, "synthetic-model");
-                let mut endpoints: Vec<String> = fixture["gateway"]["originEquivalents"]
-                    .as_array().unwrap().iter().map(|value| value.as_str().unwrap().into()).collect();
-                endpoints.push(format!("{}/different/api/path", local_gateway.uri()));
+                let endpoints = [
+                    "https://synthetic-gateway.invalid/v1".to_string(),
+                    "https://SYNTHETIC-GATEWAY.INVALID/v1".to_string(),
+                    "https://synthetic-gateway.invalid:443/v1".to_string(),
+                    "https://synthetic-gateway.invalid/v1/".to_string(),
+                    "https://synthetic-gateway.invalid/different/api/path".to_string(),
+                    format!("{}/different/api/path", local_gateway.uri()),
+                ];
                 for endpoint in endpoints {
                     config.url = endpoint;
                     assert_eq!(super::validate_desktop_pi_provider(Some(&config), &origins, scope)
@@ -9416,20 +9440,19 @@ error: InstallFailed extracting tarball"#;
     #[test]
     fn local_ai_provider_admission_is_scope_independent() {
         let settings = local_ai_fixture_settings("bound-unknown-provider");
-        let origins = super::desktop_pi_gateway_origins().unwrap();
-        let mut config = super::pi_config_for_agent(make_provider_config("", ""),
+        let origins = vec![url::Url::parse("https://synthetic-gateway.invalid/v1").unwrap()];
+        let valid = super::pi_config_for_agent(make_provider_config("", ""),
             &settings.ai_agents[0], &settings).unwrap();
         for scope in [super::PiStartScope::UserAgent, super::PiStartScope::LegacyBackground] {
-            super::validate_pi_start_snapshot(Some(&config), &settings, &origins, scope).unwrap();
+            super::validate_pi_start_snapshot(Some(&valid), &settings, &origins, scope).unwrap();
+            let mut config = valid.clone();
             config.provider = "screenpipe-cloud".into();
             assert_eq!(super::validate_pi_start_snapshot(Some(&config), &settings, &origins, scope)
                 .unwrap_err(), HOSTED_AGENT_WITHOUT_CONNECTION);
-            config.provider.clear();
-            let previous = config.url.clone();
-            config.url = "https://api.screenpipe.com/v1".into();
+            let mut config = valid.clone();
+            config.url = "https://SYNTHETIC-GATEWAY.INVALID:443/different/api/path".into();
             assert_eq!(super::validate_pi_start_snapshot(Some(&config), &settings, &origins, scope)
                 .unwrap_err(), HOSTED_AGENT_WITHOUT_CONNECTION);
-            config.url = previous;
         }
     }
 

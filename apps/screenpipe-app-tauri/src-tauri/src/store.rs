@@ -5260,7 +5260,15 @@ mod tests {
                 .iter()
                 .find(|case| case["id"] == case_id)
                 .expect("shared fixture case must exist");
-            let raw_agents = case["input"]["agents"].clone();
+            // 历史夹具不改名，只在测试读取边界转换 preset 字段。
+            let mut raw_agents = case["input"]["presets"].clone();
+            let agents = raw_agents.as_array_mut().unwrap();
+            assert!(!agents.is_empty(), "fixture 必须包含非空 Agent：{case_id}");
+            for agent in agents {
+                let agent = agent.as_object_mut().unwrap();
+                let is_default = agent.remove("defaultPreset").unwrap();
+                agent.insert("defaultAgent".into(), is_default);
+            }
             let raw_connections = case["input"]["connections"].clone();
             let tmp = tempfile::tempdir().unwrap();
             let store_path = write_store(tmp.path(), &json!({"settings": {
@@ -5271,12 +5279,18 @@ mod tests {
             let store = build_store_at(app.handle(), store_path.clone()).unwrap();
             let raw_settings = store.get("settings").unwrap();
             let sanitized = SettingsStore::sanitize_legacy_fields(raw_settings);
-            assert_eq!(sanitized["aiAgents"], case["input"]["agents"], "fixture changed during sanitize: {case_id}");
+            assert_eq!(sanitized["aiAgents"], raw_agents, "fixture changed during sanitize: {case_id}");
             let mut settings: SettingsStore = serde_json::from_value(sanitized).unwrap();
+            assert_eq!(settings.ai_agents.len(), raw_agents.as_array().unwrap().len());
             let mut expected = serde_json::to_value(&settings).unwrap();
+            for field in ["id", "prompt", "url", "model", "apiKey", "connectionId",
+                "defaultAgent", "maxContextChars", "maxTokens", "acpAgent"] {
+                assert_eq!(expected["aiAgents"][0][field], raw_agents[0][field],
+                    "Agent {field} 读取丢失：{case_id}");
+            }
             assert_eq!(
                 expected["aiAgents"][0].get("provider"),
-                case["input"]["agents"][0]
+                raw_agents[0]
                     .get("provider")
                     .filter(|value| !value.is_null())
             );
@@ -5306,7 +5320,7 @@ mod tests {
             for field in ["connectionId", "model", "maxContextChars", "maxTokens", "apiKey"] {
                 assert_eq!(
                     saved["aiAgents"][0][field],
-                    case["input"]["agents"][0][field],
+                    raw_agents[0][field],
                     "agent {field} changed: {case_id}"
                 );
             }

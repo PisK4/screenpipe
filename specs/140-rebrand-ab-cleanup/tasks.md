@@ -67,6 +67,8 @@
 
 - [X] T022 （T017 的 E6 门禁前置补充）修复 `docs/coverage/core-engine-map.json` 与当前 Rust 测试布局的脱节：移除已退役文件引用，为本轮新增的显式安装与认证测试登记归属，并核对基线已存在的 18 条缺口，将现有测试文件归入符合实际风险的 suite；只同步已有测试事实，不新增产品行为、不降低映射强制校验、不将清单计数当作测试执行。用现有生成器更新 `docs/coverage/CORE.md`，分别运行 `bun run coverage:core` 与 `bun run coverage:core:check`，记录基线／修复前错误与修复后结果；由整合者串行写入 acceptance，立即单独提交。（FR-008–009、011；SC-005–006；E6）
 
+- [X] T023 （T018 发现的保留回归缺口）修复 `apps/screenpipe-app-tauri/src-tauri/src/pi.rs` 与 `src-tauri/src/store.rs` 测试读取历史 fixture 的结构错配：在测试侧把 `input.presets`／`defaultPreset` 映射为现行 Agent 字段，断言非空及关键字段保真，禁止修改历史 fixture 或以空数组往返计通过。按现行显式 gateway origin 合同修正两个准入测试，覆盖同 origin 的规范化／不同路径、两个 scope 及绑定不能绕过，保留 Provider 默认端点与无网络断言，不放宽生产准入。先记录 14 项 local_ai 的收集与 9 passed／5 failed 失败基线，再分别收集并运行修复后的 Pi 与 store 过滤器；同步 E1/E5/E8 证据，立即独立提交，不与 T018 分类提交混合。（FR-003、005、009–011；SC-002、005–006；E1/E5/E8）
+
 ## Dependencies & Execution Order
 
 ```text
@@ -123,7 +125,7 @@ T018 + T019 + T020 → T021
 
 ## Blocked & Remaining Work
 
-- T001–T017 与 T022 已完成局部实现与受控回归；T018–T021 待完成。T007 的真实 App／OS 持续写入及两次进程重启比较仍由 T020 补齐。现行产品回归基线不代表清退后的产品验收。直接消费者补全与无行为文件的 no-op 裁决见 research T001；不得漏改或为任务字面改无关行为。
+- T001–T017、T022 与 T023 已完成局部实现与受控回归；T018–T021 待完成。T007 的真实 App／OS 持续写入及两次进程重启比较仍由 T020 补齐。现行产品回归基线不代表清退后的产品验收。直接消费者补全与无行为文件的 no-op 裁决见 research T001；不得漏改或为任务字面改无关行为。
 - 2026-12-01 用户已裁决删除 logout、移出两个非 bundled 默认项，见 research R8；无阻塞规划的 NEEDS CLARIFICATION。真实 Provider／OS 授权／三平台环境／共享队列及 eval fixture／历史对象在实施时核验，未核验不预称可用。
 - 固定历史 N3 57 失败；137 FR-010、SC-005 与代码回退未验收；C–I 包、真实 OAuth／Composio、全仓词典门禁与最终发布／许可未关闭，不转嫁为本轮已通过。
 - `converge` 只能在本文件追加实际缺口任务，不改写 spec 迁就代码。不可逆迁移或保留边界变化必须停下重新授权。
