@@ -24,13 +24,13 @@
 | 证据 ID | FR／SC／故事 | 计划命令／场景入口 | 当前状态 | 实际环境、命令、退出码和产物 |
 |---|---|---|---|---|
 | E1 | FR-002–003、005、009–010；SC-001–002；US1 | plan E1、T003、T005–007：无账户挂载、配置往返、坏 store 保护、两次重启、退休命令与本地认证 | T003／005–007 局部回归 passed；真实进程两次重启 not-run（T020） | 2026-12-02 T007：前端 8 文件／157 passed（含 E2，与下行重叠），原生主批次 30 passed、临时 store 补充 2 passed；退休 CLI 与 Tauri 静态缺席、本地认证、真实临时磁盘写失败回滚通过。两轮 mock app／store 重建不等于真实进程重启。T023 已修复 fixture 结构错配与五项基线失败：Pi 14／14、非空 Agent 临时存储回归 1／1；先红后绿及限制见 T023 记录，不与 T007 计数相加 |
-| E2 | FR-004；SC-003；US1 | plan E2、T004／T007：六类 Provider 错误、产品码、Rust 投影及 TS 消费者 | T004／T007 合成回归 passed；T019 not-run | T007 复跑 quota／provider 36／79 passed、core `agent_fallback` 18 passed、原生错误投影 1 passed，均包含于本次各组合计数，不与 T004 历史计数或 E1 相加。第三方 401／403／429 与六类失败保留；合成格式不是向真实 Provider 请求。T019 历史 eval、真实 Provider／OS 尚未运行 |
+| E2 | FR-004；SC-003；US1 | plan E2、T004／T007／T024：六类 Provider 错误、产品码、Rust 投影及 TS 消费者 | T004／T007 合成回归、T024 补漏 passed；T019 not-run | T007 quota／provider 36／79、core agent_fallback 18、原生错误投影 1 passed 的历史计数不与 T024 相加。T024 三个回归文件先红后绿，最终分别 82／29／55 passed；三个保留消费者分别 14／11／6 passed，见 T024。账户状态拒绝保留不可重试，第三方 401／403／429 与六类失败保留；合成格式不是向真实 Provider 请求。T019 历史 eval、真实 Provider／OS 尚未运行 |
 | E3 | FR-006–007、009–010；SC-004；US2 | plan E3、T008–009／T011–012：显式安装、认证、adoption、安全预览、receipt、旧开关／运营零请求 | not-run | 无；受控源日志须统计尝试，不只成功数 |
 | E4 | FR-005；SC-001、004；US2 | plan E4、T010／T012：模板、本地模型提示、旧迁移锚点、防复活清理、无托管 fallback | not-run | 无；历史匹配串保留不是失败 |
 | E5 | FR-010–011；SC-001–002、004、006；跨故事 | plan E5、T020–021：原生启动／持续持久写入／查询／重启、故障负例、认证、热路径／单 writer、平台编译／入口 | T023 保留回归 passed；T020–021 场景 not-run | T023：Pi 14／14、非空 Agent 临时存储回归 1／1，均先核对非零收集再运行；见 T023 记录，不等于真实 App 启动／录制／两次重启。未安装替换本机 App；共享队列不可用记 blocked |
-| E6 | FR-001、008–009；SC-002、005；US3 | plan E6、T015–017／T019：语言、ACP、scope、typecheck、bindings、cached i18n、前端／editor、覆盖映射 | not-run | 无；语言资源模式不是版本分流 |
+| E6 | FR-001、008–009；SC-002、005；US3 | plan E6、T015–017／T019／T024：语言、ACP、scope、typecheck、bindings、cached i18n、前端／editor、覆盖映射 | T015–018 局部结果见各节；T024 typecheck／cached prepare passed；T019 综合复验 not-run | T024 App typecheck 与 cached i18n prepare 均 exit 0；ja frontend 0/5255、native 0/347，zh-CN frontend 4988/5255、native 347/347，仍有英文回退告警，不代表翻译完整。T017 的覆盖映射、绑定与前端结果保留，T024 未重跑 editor／覆盖映射／绑定；语言资源模式不是版本分流 |
 | E7 | FR-004、009、011；SC-003、005–006 | plan E7、T019：逐例 eval 处置与本地确定性 grader | not-run | 无；需要真实模型／额度的 eval 未获本轮运行授权 |
-| E8 | FR-001、007、011；SC-005–006 | T001／T013–014／T018／T021／T024：影响清单、单版本 CI、残留分类、一致性和 diff | T018 分类与 T023 缺口处置 passed；T024 补漏、T021 整合 not-run | T018 的有界清单未解释项 0，但两类活消费者缺口已转 T024，未修复，不计为零产品残留；分类、局部回归与限制见 T018。T023 只修测试侧读取及显式禁止 origin 前提，生产前缀和历史 fixture 未变。盘点器 exit 0 不等于零残留；不得触发发布 |
+| E8 | FR-001、007、011；SC-005–006 | T001／T013–014／T018／T021／T024：影响清单、单版本 CI、残留分类、一致性和 diff | T018 分类、T023／T024 缺口处置 passed；T021 整合 not-run | T018 的有界清单未解释项 0；所发现两类活消费者缺口已由 T024 先红后绿修复，见两节，不延伸为全仓零产品残留。T023 只修测试侧读取及显式禁止 origin 前提，生产前缀和历史 fixture 未变。整体 FR／SC 待 T019–021；盘点器 exit 0 不等于零残留，不得触发发布 |
 
 ## 实施记录
 
@@ -255,7 +255,7 @@
 
 - 删除 `fetchModels` 对旧 `settings.user?.id` 的依赖，函数体不读该字段。新增回归先修正合成 OpenAI key 的格式前提；初次卡在“模型请求未发生”的失败不计有效红测。随后在旧生产代码上独立执行 `TZ=UTC bun x vitest run --config vitest.config.ts components/settings/agents.test.tsx -t '更换旧产品账户字段'`，**exit 1／1 failed、19 skipped**，准确失败于账户字段变化后 `/models` 从 1 次变 2 次（`expected 2 to be 1`），日志 `/private/tmp/sdd140-t018-agent-dependency-red-valid.log`。移除依赖后分别独立执行同一 runner 的完整 `components/settings/agents.test.tsx`、`components/settings/__tests__/agents-legacy-cloud.test.tsx`、`lib/hooks/__tests__/settings-account-retirement.test.tsx`，均 **exit 0**，分别 **20／3／11 passed**，日志 `/private/tmp/sdd140-t018-agents.test.log`、`-agents-legacy-cloud.test.log`、`-settings-account-retirement.test.log`；逐文件计数不与其他批次相加。全部请求由 mock 承接，未调用真实 Provider。
 - 两宿主分别执行 `bun install --frozen-lockfile --ignore-scripts`，均 **exit 0**（`/private/tmp/sdd140-t018-app-install.log`、`-web-install.log`）；Bun 实际为 1.4.5，未改锁文件。随后逐字节核对两宿主 `node_modules/@screenpipe/workflows-ui/src/workflow-collection.{tsx,module.css}` 与源码一致；它们仍是 file: 目录副本，不假定后续自动同步。在 `apps/screenpipe-app-tauri` 与 `apps/screenpipe-workflows-web` 分别执行 `bun run typecheck`，工具返回 **T018_APP_TYPECHECK_EXIT=0／T018_WEB_TYPECHECK_EXIT=0**，日志 `/private/tmp/sdd140-t018-app-typecheck.log`、`-web-typecheck.log`。`packages/workflows-ui` 无 scripts，不虚构包内测试通过；本 Task 未重跑 editor 或全量前端。
-- T018 的分类与局部修复 passed；**T024 两类活缺口未修，E8 整合与整体 FR／SC 未通过**。没有运行真实 App／WebDriver E2E、授权持续录制、两次真实进程重启、真实 Provider 或 Windows／Linux 原生；未安装替换本机 App、触发发布或 push。运行证明仍归 T020，历史 eval 归 T019。
+- T018 的分类与局部修复 passed；**T024 两类活缺口未修，E8 整合与整体 FR／SC 未通过**。没有运行真实 App／WebDriver E2E、授权持续录制、两次真实进程重启、真实 Provider 或 Windows／Linux 原生；未安装替换本机 App、触发发布或 push。运行证明仍归 T020，历史 eval 归 T019。后续状态：上述两类活缺口已由 T024 修复，见 T024 的先红后绿记录；不追溯改写本 Task 当时的判断，整体 FR／SC 仍待验收。
 
 ### T023：修复历史 fixture 读取与显式网关准入回归（2026-12-02，macOS arm64）
 
@@ -266,6 +266,16 @@
 - 两个准入测试改用调用方显式提供的合成禁止 origin，不再假定已退役官方网关仍是运行时默认。覆盖大小写、默认 443 端口、尾斜线与不同 API 路径的同源拒绝，两个 scope、绑定不能绕过，以及独立有效快照的通过；保留用户 Provider 默认端点、显式绑定缺 endpoint 失败与 wiremock 收到请求为 **0** 的断言。未把这些受控纯准入检查写成真实 Provider 或全局出网验证。
 - 修复后分别执行 `bun run test:tauri pi::tests::local_ai_ -- --list` 与同过滤器 `-- --nocapture`，均 **exit 0／收集 14 项、14 passed、0 failed**；分别执行 `bun run test:tauri local_ai_connection_fixture_survives_typed_plugin_save -- --list` 与同过滤器 `-- --nocapture`，均 **exit 0／收集 1 项、1 passed、0 failed**。四份日志为 `/private/tmp/sdd140-t023-pi-after-list.log`、`/private/tmp/sdd140-t023-pi-after-run.log`、`/private/tmp/sdd140-t023-store-after-list.log`、`/private/tmp/sdd140-t023-store-after-run.log`。额外集成测试目标的 `running 0 tests` 不计入通过数，不与历史批次相加。
 - 对两份 Rust 文件比较 HEAD 至 `#[cfg(test)] mod tests` 的全部字节，确认生产部分未变；历史 fixture、生成绑定及 schemas 无 diff，`git diff --check` 通过。E1/E5 的这一保留回归缺口已修复，E8 增加可追溯处置，但 T018 分类、整体 FR／SC 与 E1/E5/E8 不因此关闭。未运行真实 App／WebDriver E2E、录制、两次真实进程重启、真实 Provider 或 Windows／Linux 原生；未接触真实凭据／keychain，未安装替换本机 App、发布或 push。
+
+### T024：错误指引与失效网关 mock 补漏（2026-12-02，macOS arm64）
+
+- 被测 HEAD `87bcc279efb0f3fbc417e59167dffb389843e7ae`，叠加本 Task 九文件 diff：`apps/screenpipe-app-tauri/lib/chat/provider-errors.ts`、`lib/chat/__tests__/provider-errors.test.ts`、`components/chat/standalone/hooks/__tests__/pi-terminal-error.test.tsx`、`lib/dev/browser-tauri-mock.ts`、`lib/dev/browser-tauri-mock.test.ts`，以及根目录 `docs/features/agent.md`、`docs/features/README.md`、本验收记录和 `tasks.md`。桌面短路径相对 `apps/screenpipe-app-tauri/`；下列 runner 均从该目录执行，使用合成输入与 mock，不读取真实 Provider 凭据或 keychain。
+- 先只改三个回归文件，确认两个生产实现没有 diff（`T024_PRODUCTION_UNCHANGED_FOR_RED`），再逐文件独立执行 `TZ=UTC bun x vitest run --config vitest.config.ts <file>`。`lib/chat/__tests__/provider-errors.test.ts`：**exit 1，9 failed／73 passed（82）**；`components/chat/standalone/hooks/__tests__/pi-terminal-error.test.tsx`：**exit 1，1 failed／28 passed（29）**；`lib/dev/browser-tauri-mock.test.ts`：**exit 1，1 failed／54 passed（55）**。失败分别命中旧账户重登／官方云连接指引、保存与日志的同类指引，以及已删命令仍返回官方地址；日志为 `/private/tmp/sdd140-t024-provider-errors-red.log`、`-pi-terminal-error-red.log`、`-browser-tauri-mock-red.log`，不是环境或零收集造成的失败。
+- 修复保留 `account_not_in_good_standing`／`not in good standing` 检测与原有 **retryable=false**，只复用 `PROVIDER_ACCOUNT_BLOCKED_MESSAGE`，不让它退回凭据错误或变为可重试。连接失败统一经 `buildRemoteConnectionMessage`，不为 `screenpipe`／`screenpipe-cloud`／`pi` 拼接内部标识；删除 `buildCloudConnectionMessage` 及其测试导入，聊天日志／保存／显示仍核对明确的非空中性文案，并拒绝原始 transport 标识。没有更改 `isHostedScreenpipeProvider` 的判定及其三个消费者、Pi／audio 的错误分类词汇、第三方 OAuth／账单／组织策略诊断或本地 API 认证。
+- 删除 `get_screenpipe_ai_gateway_url` 的成功 mock case，回到既有未知命令的 `null` 与一次性 unhandled warning；回归同时验证重复调用不重复警告。该测试只证明 dev mock 不再伪造能力，不把 `null` 等同于原生调用成功。`legacy-cloud`、`stale-agent` 场景与生产执行准入未改；活动账本展示占位沿用 T018 的保留决定。功能文档与索引同步，未恢复账户或官方网关。
+- 修复后对上述三个完整文件分别执行相同命令，均 **exit 0，分别 82／29／55 passed，0 failed**，日志 `/private/tmp/sdd140-t024-provider-errors-green.log`、`-pi-terminal-error-green.log`、`-browser-tauri-mock-green.log`，工具汇总 `T024_TARGETED_GREEN_EXIT 0`。另分别独立执行同 runner 的 `lib/chat/__tests__/auth-errors.test.ts`、`lib/__tests__/agent-role.test.ts`、`components/settings/__tests__/live-view-ai-composer.test.tsx`，均 **exit 0，分别 14／11／6 passed**，日志 `/private/tmp/sdd140-t024-auth-errors-preservation.log`、`-agent-role-preservation.log`、`-live-view-ai-composer-preservation.log`。逐文件独立计数，不相加、不与 T004／T007 的历史 E2 或其他批次相加。
+- `bun run typecheck` **exit 0**（`T024_TYPECHECK_EXIT=0`，`/private/tmp/sdd140-t024-typecheck.log`）；`SCREENPIPE_I18N_MODE=cached bun run i18n:prepare` **exit 0**（`T024_I18N_EXIT=0`，`/private/tmp/sdd140-t024-i18n.log`）。prepare 输出 **ja frontend 0/5255、native 0/347；zh-CN frontend 4988/5255、native 347/347**，仍有英文回退告警；只完成 cached 准备，不声称翻译完整，不联网补翻译，不提交忽略的生成资源。未修改绑定或原生 schemas。
+- T018 发现的两类活缺口已完成先红后绿的局部补漏，E2/E6/E8 增加上述证据，**不等于 E2/E6/E8 或整体 FR／SC 完整通过**。本 Task 未重跑全量前端、editor、覆盖映射、bindings、真实 App／WebDriver E2E、授权录制、两次真实进程重启、真实 Provider 或 Windows／Linux 原生；T019–021 仍未完成。未安装替换本机 App、发布或 push。
 
 ## 实施时每次记录的必填项
 
@@ -278,7 +288,7 @@
 
 ## 未关闭边界
 
-- T001–T018、T022 与 T023 已完成局部实现与受控回归；T019–T021、T024 尚未完成。T018 分类发现的两类活消费者缺口已转 T024，未修复，不计为零产品残留或整体验收通过。T007 的真实 App／OS 持续写入及两次进程重启比较仍由 T020 补齐。无完整产品验收、E2E、安装、网络抓包、真实 OAuth／Composio、24h 长跑或三平台发布证据。
+- T001–T018、T022–T024 已完成局部实现与受控回归；T019–T021 尚未完成。T018 分类发现的两类活消费者缺口已由 T024 先红后绿修复，不延伸为全仓零产品残留或整体验收通过。T007 的真实 App／OS 持续写入及两次进程重启比较仍由 T020 补齐。无完整产品验收、E2E、安装、网络抓包、真实 OAuth／Composio、24h 长跑或三平台发布证据。
 - 现有 N3 57 项失败、137 的 FR-010／SC-005／代码回退未验收，保持原状态；本轮没有复跑或关闭。
 - C01 过渡、C08、S09 与下载来源等依赖仍受既有定案约束；A／B 规划完成不是整体 Rebrand 完成，更不表示所有旧官方依赖已消失。
 - 无身份／数据根／keychain／scheme／包名迁移；无用户数据修改。最终名称与发布归属不在本轮决定。

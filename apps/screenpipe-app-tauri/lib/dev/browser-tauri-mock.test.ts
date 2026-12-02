@@ -44,6 +44,18 @@ function wait(ms: number) {
 }
 
 describe("browser tauri mock store", () => {
+  it("不为已删除的官方网关命令伪造成功能力", () => {
+    const warn = vi.fn();
+    const invoke = createBrowserIpcMock({ mode: "mock", apiPort: 3030, warn });
+
+    expect(invoke("get_screenpipe_ai_gateway_url")).toBeNull();
+    expect(warn).toHaveBeenCalledWith(
+      "[web dev] unhandled Tauri command: get_screenpipe_ai_gateway_url",
+    );
+    expect(invoke("get_screenpipe_ai_gateway_url")).toBeNull();
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
   it("同一 store path 重复 load 复用同一 resource ID", () => {
     const invoke = createBrowserIpcMock({ mode: "mock", apiPort: 3030 });
 

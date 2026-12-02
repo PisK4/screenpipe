@@ -11,6 +11,7 @@ import {
   normalizeOllamaBaseUrl,
   preflightChatProvider,
   PROVIDER_AUTH_FAILED_MESSAGE,
+  PROVIDER_ACCOUNT_BLOCKED_MESSAGE,
   PROVIDER_CONFIG_ERROR_MESSAGE,
   PROVIDER_RATE_LIMITED_MESSAGE,
   PROVIDER_TIMEOUT_MESSAGE,
@@ -47,18 +48,19 @@ describe("provider error copy", () => {
     expect(presentation?.message).not.toContain("finish_reason");
   });
 
-  it("maps an account-standing denial to friendly, non-retryable copy", () => {
-    const raw = 'Error: 403 "{\\"error\\":\\"account_not_in_good_standing\\",\\"message\\":\\"This screenpipe account is not in good standing.\\",\\"reason\\":\\"banned\\"}"';
-    const presentation = buildProviderErrorPresentation(raw, {
-      provider: "screenpipe-cloud",
-      model: "auto",
-    });
-
-    expect(presentation).toMatchObject({ kind: "provider", retryable: false });
-    expect(presentation?.message).toContain("not in good standing");
-    expect(presentation?.message).toContain("contact screenpipe support");
-    expect(presentation?.message).not.toContain("403");
-    expect(presentation?.message).not.toContain("account_not_in_good_standing");
+  it.each(["screenpipe-cloud", "pi", "custom"])("账户阻止保留不可重试语义，但不指向产品登录（%s）", (provider) => {
+    for (const raw of [
+      'Error: 403 {"error":"account_not_in_good_standing","reason":"synthetic-private-response"}',
+      "This account is not in good standing. synthetic-private-response",
+    ]) {
+      const presentation = buildProviderErrorPresentation(raw, { provider, model: "auto" });
+      expect(presentation).toEqual({
+        kind: "provider",
+        message: PROVIDER_ACCOUNT_BLOCKED_MESSAGE,
+        retryable: false,
+      });
+      expect(presentation?.message).not.toMatch(/screenpipe|signing out|support|403|account_not_in_good_standing|synthetic-private-response/i);
+    }
   });
 
   it("does not classify an ordinary provider error as a safety refusal", () => {
@@ -117,18 +119,12 @@ describe("provider error copy", () => {
     ).toBe(PROVIDER_CONFIG_ERROR_MESSAGE);
   });
 
-  it("maps screenpipe cloud connection errors to retry guidance without assigning a cause", () => {
-    const msg = buildProviderErrorMessage("Connection error.", {
-      provider: "screenpipe-cloud",
-      model: "auto",
+  it.each(["screenpipe-cloud", "pi"])("旧标识的连接失败不再指向官方云或反馈（%s）", (provider) => {
+    expect(buildProviderErrorPresentation("Connection error.", { provider, model: "auto" })).toEqual({
+      kind: "provider",
+      message: "Can't reach the AI provider. Check your internet connection and try again.",
+      retryable: true,
     });
-
-    expect(msg).toContain("screenpipe cloud");
-    expect(msg?.toLowerCase()).toContain("try again");
-    expect(msg).not.toContain("outage on our end");
-    expect(msg).not.toContain("not your setup");
-    // does not blame the user's own machine/setup
-    expect(msg?.toLowerCase()).not.toContain("ollama");
   });
 
   it("maps Bun socket-close errors to retryable connectivity copy", () => {
@@ -140,7 +136,7 @@ describe("provider error copy", () => {
     });
 
     expect(presentation).toMatchObject({ kind: "provider", retryable: true });
-    expect(presentation?.message).toContain("screenpipe cloud");
+    expect(presentation?.message).toBe("Can't reach the AI provider. Check your internet connection and try again.");
     expect(presentation?.message.toLowerCase()).toContain("try again");
     expect(presentation?.message).not.toContain("verbose: true");
   });
@@ -153,7 +149,7 @@ describe("provider error copy", () => {
     ]) {
       expect(
         buildProviderErrorMessage(raw, { provider: "screenpipe-cloud", model: "auto" })
-      ).toContain("screenpipe cloud");
+      ).toBe("Can't reach the AI provider. Check your internet connection and try again.");
     }
   });
 
@@ -164,7 +160,7 @@ describe("provider error copy", () => {
     );
 
     expect(presentation).toMatchObject({ kind: "provider", retryable: true });
-    expect(presentation?.message).toContain("screenpipe cloud");
+    expect(presentation?.message).toBe("Can't reach the AI provider. Check your internet connection and try again.");
     expect(presentation?.message.toLowerCase()).toContain("try again");
     expect(presentation?.message).not.toContain("certificate has expired");
   });
@@ -480,7 +476,7 @@ describe("provider error copy", () => {
   it("is case-insensitive on the gateway signatures", () => {
     expect(
       buildProviderErrorMessage("TLS HANDSHAKE EOF", { provider: "screenpipe-cloud" })
-    ).toContain("screenpipe cloud");
+    ).toBe("Can't reach the AI provider. Check your internet connection and try again.");
   });
 
   it("turns raw context-window JSON into actionable chat copy", () => {

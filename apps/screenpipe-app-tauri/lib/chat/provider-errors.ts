@@ -256,18 +256,12 @@ function buildControlledProviderErrorMessage(errorStr: string): string | null {
 }
 
 export function isHostedScreenpipeProvider(provider?: string | null): boolean {
-  // screenpipe's own hosted gateway (default chat agent + the Pi agent both
-  // route through api.screenpipe.com). This identifies the destination, not
-  // whether a connection failure originated at the service or on the network.
+  // 保留旧目的地标识供兼容判断，不代表现行 Pi 仍通过官方网关。
   return provider === "screenpipe-cloud" || provider === "pi";
 }
 
-export function buildCloudConnectionMessage(): string {
-  return "Can't reach screenpipe cloud right now. Wait a few seconds and try again. If it keeps happening, check your internet connection and send feedback so we can investigate.";
-}
-
 export function buildRemoteConnectionMessage(provider?: string | null): string {
-  const named = provider && provider !== "custom" ? ` (${provider})` : "";
+  const named = provider && !["custom", "screenpipe", "screenpipe-cloud", "pi"].includes(provider) ? ` (${provider})` : "";
   return `Can't reach the AI provider${named}. Check your internet connection and try again.`;
 }
 
@@ -320,7 +314,7 @@ export function buildAccountStandingMessage(errorStr: string): string | null {
   ) {
     return null;
   }
-  return "screenpipe cloud AI is blocked for this account — it's flagged as not in good standing. Signing out and back in can refresh your account status. If you believe this is a mistake, contact screenpipe support. Local models and your own provider keys keep working in Settings → AI.";
+  return PROVIDER_ACCOUNT_BLOCKED_MESSAGE;
 }
 
 /**
@@ -519,9 +513,7 @@ function buildGenericProviderErrorMessage(
   if (isConfigLikeError(errorStr)) return PROVIDER_CONFIG_ERROR_MESSAGE;
 
   if (isConnectionLikeError(errorStr)) {
-    return isHostedScreenpipeProvider(provider)
-      ? buildCloudConnectionMessage()
-      : buildRemoteConnectionMessage(provider);
+    return buildRemoteConnectionMessage(provider);
   }
 
   return null;

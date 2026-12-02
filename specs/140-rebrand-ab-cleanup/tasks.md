@@ -69,7 +69,7 @@
 
 - [X] T023 （T018 发现的保留回归缺口）修复 `apps/screenpipe-app-tauri/src-tauri/src/pi.rs` 与 `src-tauri/src/store.rs` 测试读取历史 fixture 的结构错配：在测试侧把 `input.presets`／`defaultPreset` 映射为现行 Agent 字段，断言非空及关键字段保真，禁止修改历史 fixture 或以空数组往返计通过。按现行显式 gateway origin 合同修正两个准入测试，覆盖同 origin 的规范化／不同路径、两个 scope 及绑定不能绕过，保留 Provider 默认端点与无网络断言，不放宽生产准入。先记录 14 项 local_ai 的收集与 9 passed／5 failed 失败基线，再分别收集并运行修复后的 Pi 与 store 过滤器；同步 E1/E5/E8 证据，立即独立提交，不与 T018 分类提交混合。（FR-003、005、009–011；SC-002、005–006；E1/E5/E8）
 
-- [ ] T024 （T018 分类发现的活消费者补漏，依赖 T018）清退 `apps/screenpipe-app-tauri/lib/chat/provider-errors.ts` 仍生成的产品账户退出／重登、官方云重试及反馈导流文案：复用已有 Provider 账户阻止／连接错误呈现，保留错误类别、不可重试语义与第三方账户诊断，不回显原始响应或凭据；同步直接消费者和断言，先取得命中新旧差异的红测再修复。删除 `apps/screenpipe-app-tauri/lib/dev/browser-tauri-mock.ts` 中为已不存在的 `get_screenpipe_ai_gateway_url` 命令返回官方地址的 case，验证 mock 不再伪造该能力且旧 Cloud 场景仍作为不可执行负例保留。`activity-ledger.tsx` 的 hosted 对象本轮分类为仅禁用按钮展示的占位，不在此扩大执行规则。分别运行相关 Vitest 文件并记录非零执行数、App typecheck 与 cached i18n；同步功能文档和 E2/E6/E8，立即独立提交，不与 T018 分类或 T019 历史 eval 混合。保留 Pi／audio 的错误分类词汇、用户 Provider key／OAuth 及本地认证，不恢复账户或官方网关。（FR-002、004–005、007、009、011；SC-003、005–006；E2/E6/E8）
+- [X] T024 （T018 分类发现的活消费者补漏，依赖 T018）清退 `apps/screenpipe-app-tauri/lib/chat/provider-errors.ts` 仍生成的产品账户退出／重登、官方云重试及反馈导流文案：复用已有 Provider 账户阻止／连接错误呈现，保留错误类别、不可重试语义与第三方账户诊断，不回显原始响应或凭据；同步直接消费者和断言，先取得命中新旧差异的红测再修复。删除 `apps/screenpipe-app-tauri/lib/dev/browser-tauri-mock.ts` 中为已不存在的 `get_screenpipe_ai_gateway_url` 命令返回官方地址的 case，验证 mock 不再伪造该能力且旧 Cloud 场景仍作为不可执行负例保留。`activity-ledger.tsx` 的 hosted 对象本轮分类为仅禁用按钮展示的占位，不在此扩大执行规则。分别运行相关 Vitest 文件并记录非零执行数、App typecheck 与 cached i18n；同步功能文档和 E2/E6/E8，立即独立提交，不与 T018 分类或 T019 历史 eval 混合。保留 Pi／audio 的错误分类词汇、用户 Provider key／OAuth 及本地认证，不恢复账户或官方网关。（FR-002、004–005、007、009、011；SC-003、005–006；E2/E6/E8）
 
 ## Dependencies & Execution Order
 
@@ -128,7 +128,7 @@ T018 + T019 + T020 + T024 → T021
 
 ## Blocked & Remaining Work
 
-- T001–T018、T022 与 T023 已完成局部实现与受控回归；T019–T021、T024 待完成。T018 已解释的两类活消费者缺口由 T024 修复，不计为零产品残留或整体验收通过。T007 的真实 App／OS 持续写入及两次进程重启比较仍由 T020 补齐。现行产品回归基线不代表清退后的产品验收。直接消费者补全与无行为文件的 no-op 裁决见 research T001；不得漏改或为任务字面改无关行为。
+- T001–T018、T022–T024 已完成局部实现与受控回归；T019–T021 待完成。T018 发现的两类活消费者缺口已由 T024 先红后绿修复，不延伸为全仓零产品残留或整体验收通过。T007 的真实 App／OS 持续写入及两次进程重启比较仍由 T020 补齐。现行产品回归基线不代表清退后的产品验收。直接消费者补全与无行为文件的 no-op 裁决见 research T001；不得漏改或为任务字面改无关行为。
 - 2026-12-01 用户已裁决删除 logout、移出两个非 bundled 默认项，见 research R8；无阻塞规划的 NEEDS CLARIFICATION。真实 Provider／OS 授权／三平台环境／共享队列及 eval fixture／历史对象在实施时核验，未核验不预称可用。
 - 固定历史 N3 57 失败；137 FR-010、SC-005 与代码回退未验收；C–I 包、真实 OAuth／Composio、全仓词典门禁与最终发布／许可未关闭，不转嫁为本轮已通过。
 - `converge` 只能在本文件追加实际缺口任务，不改写 spec 迁就代码。不可逆迁移或保留边界变化必须停下重新授权。
