@@ -119,6 +119,10 @@ macOS 的 `crates/screenpipe-screen/src/screenshot_privacy/macos.rs` 由连续 p
 
 编排入口为 `python3 -I <证据根>/run-downstream-check.py`；同根 `downstream-check-results.json` 的 SHA-256 为 `475bc426e56f74827e0ca381d77e2ad3adf9db726f932293b92c2c2504ad5d58`，`downstream-check.log` 的 SHA-256 为 `656cac3d6e66c00f0e2dee4566234e5ddd58eb90cc0806015ea09c0e5e866056`，均已核对。收据保留 `passed=false`，源码／沙箱／ONNX 库未变；本次只编译，不执行引擎或 App。
 
+**官方机器级队列补查（2026-12-03，blocked）：**经单独授权，在提交 `2dadfb408dacb33c2154abfb8bf99f4dbe43e823` 的干净工作区，从 `apps/screenpipe-app-tauri` 执行 `bun --no-env-file run test:tauri --offline --locked --no-run`。队列已取得并释放系统构建槽位，但在启动 Cargo 前报 `machine-wide sccache did not start with all worktree bases; refusing local compilation`，命令 exit 1；未进入预构建或 Rust 编译，未执行测试或 App。因此下游完整编译仍未验证；不把此结果归因为截图修复的类型错误，不手动调整缓存服务、不关闭 sccache、不启用本地编译回退、不追加重试。
+
+本次独立证据根为 `/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/sdd140-official-queue-compile-am0n8lm8`；`official-compile-results.json` SHA-256 为 `d95376efa76e8b7d0b083f7e8ca3e76a2a9cb51e605c8f7b7692906352283dc0`，`official-compile.log` SHA-256 为 `319a40455cf55e1f006b2fe319cfc2b15cf363b0a794d0d3e26b8f6a4ab1a56a`，均已核对。收据保留 `compile_verified=false`；源码、主线 HEAD 与受保护未跟踪文档未变，修复工作区仍干净。本次使用官方机器级队列与 sccache，不复用前述自定义沙箱；两份失败收据保留各自构建配置，不覆盖、不混算，也不互相替代。仅清理继承环境和指定合成数据路径不等于操作系统级隔离；本次在预构建前已退出。
+
 这证明的是已复现的无界首帧等待已被限制，**不证明**旧已安装 App 的 `vision_write_stalled` 根因已确认或持久写入已恢复，不解除安装保护，也不关闭 SDD140 的 T020／T021。
 
 ### 4.2 多屏与焦点身份
