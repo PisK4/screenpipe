@@ -320,11 +320,35 @@
 - **单 writer 与热路径仅有局部结构证据。** storage-shutdown 三例覆盖旧 owner drain 与重开，retry 覆盖共享 lifecycle 和 capture slot；没有运行真实 App 的进程／线程／writer 采样，未取得持续录制吞吐、CPU／内存或 token 等待时延数据，不能据此声明运行期无第二 writer、无 token 等待或资源零回归。本地认证仅有 server-core 的 `account_retirement_preserves_local_api_auth` 与 local-auth 一例；本轮未运行 HTTP／CLI／SDK／MCP／Pipe 端到端调用。
 - 真实 App harness 可行性只读检查：`git grep -n SCREENPIPE_ACCEPTANCE_ROOT -- apps/screenpipe-app-tauri` 仅命中 `e2e/account-free.e2e.ts` 自身，未发现以该变量衔接的仓内 runner。脚本需要 `results/account-free-*` 专属根、3171／11771／4471 端口、`.api-key`、PID 及外部编排，且 initial 阶段调用 `start_capture`；三个 phase 不会自行完成两次 App 重启。临时数据根不隔离系统 keychain、授权或真实采集，故未自行构造编排器、未启动 App、未执行该脚本或官方 E2E 构建。此处不是构建失败或队列不可用。
 
+#### 后续隔离恢复与 MCP／隐私夹具补充（局部完成，2026-12-02）
+
+- 被测 HEAD `5020ef4ccc708aa96b2441534cca6f6bd7981913`，macOS arm64，开始与结束时 feature 工作区干净、未提交源码 diff 为空。执行时间为 2026-12-02 09:04:00–09:06:49 UTC。本批只运行既有测试，没有新增或修改产品代码、测试、绑定、schemas 或覆盖映射；以下结果不与上述 37 项原生批次相加，也不关闭 T020／T021。
+- 证据根为 `/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/sdd140-t020-isolated-b1sqg9yj`。每条实际命令均由 `/usr/bin/sandbox-exec -f <证据根>/tests.sb` 包裹，使用 Rust 1.98.0 工具链目录 `/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin` 中的 `cargo` 与 `/Users/pis/.bun/bin/bun`。下表 Rust 命令 cwd 为本 feature worktree 根，MCP 依赖命令 cwd 为 `<证据根>/mcp`；日志路径相对证据根，逐命令退出码与完整参数保存在 `results.json`。
+- 隔离：独立 HOME／TMPDIR／XDG 目录，`SCREENPIPE_DATA_DIR=<证据根>/home/synthetic-screenpipe`，`SCREENPIPE_API_URL=http://127.0.0.1:1`，两个上游 API key 环境变量为空；仅允许 loopback 网络并额外拒绝既有服务端口 3030／11435／3031，禁止外网。沙箱拒绝真实用户目录读写（源码、工具链、依赖缓存及必需祖先路径例外）、系统及用户 keychain、凭据服务查询与执行 `/usr/bin/security`。本次自建合成哨兵读取被 `Operation not permitted` 拒绝，`sandbox_probe.blocked=true`；这只验证该自检与隔离措施，keychain 拒绝由沙箱强制，不能证明产品不尝试读取 keychain。
+
+| 实际命令 | 日志 | 退出码／结果 | 日志 SHA-256 |
+|---|---|---|---|
+| `bun install --offline --frozen-lockfile --ignore-scripts --no-env-file --cache-dir /Users/pis/.bun/install/cache` | `mcp-dependencies.log` | 1；离线缓存缺包，MCP 测试未启动 | `b7fde5be382f71395b99afb83dda51b59ed66f8da5d4192055a6fe1e6e7f6871` |
+| `cargo test --offline --locked -p screenpipe-sqlite-recovery --lib -- --list` | `recovery-list.log` | 0；收集 7 个完整测试名，选择以下 3 项执行 | `0b611b7cf9652ac68433c259063c114768087237c5a336f6c8892e725a8e267a` |
+| `cargo test --offline --locked -p screenpipe-sqlite-recovery --lib tests::salvages_rows_when_an_index_page_is_corrupt -- --exact --nocapture` | `recovery-run-1.log` | 0；1 passed，6 filtered out | `911bfaeb5f438651e83f75f19947086f1e32a91b412a551176b2f515a9286e3e` |
+| `cargo test --offline --locked -p screenpipe-sqlite-recovery --lib tests::refuses_to_overwrite_a_prior_candidate -- --exact --nocapture` | `recovery-run-2.log` | 0；1 passed，6 filtered out | `6df05b56ea00fd81373f48c8c4bdbc316c66f3a49a8c6e7e2a6373f52c5f1a28` |
+| `cargo test --offline --locked -p screenpipe-sqlite-recovery --lib tests::linked_readonly_source_recovers_committed_wal_without_changing_original_triplet -- --exact --nocapture` | `recovery-run-3.log` | 0；1 passed，6 filtered out | `4ec3eac38f5d17ec2c187ce9c05952c2ea24f77f63fb3cae0537af9bd7b44f15` |
+| `cargo test --offline --locked -p screenpipe-engine --lib routes::privacy_release::tests:: -- --list` | `privacy-list.log` | 101；链接失败，未取得测试收集清单，未执行用例 | `c45740f6a8a19ad12254e87d07e9755156a44fea50f829ab5b3692e6eae906e8` |
+
+- **恢复工具层 3 个唯一测试名 passed、0 failed**：损坏合成索引页后恢复 200 行且 `integrity_check=ok`；从只读源恢复仅在 WAL 中的已提交行，四种 shm／输出失败组合均保持原 db／wal／shm 字节不变；拒绝覆盖已有候选文件。只使用临时合成数据库，不是 App 在坏库上的启动恢复路径，也不证明真实录制数据库升级／回退保真。
+- **MCP blocked／业务测试 not-run**：仅把该 HEAD 的 63 个已跟踪 MCP 文件复制到隔离目录；离线安装因 `@modelcontextprotocol/sdk`、`vitest` 等缺少缓存而 exit 1，没有改锁、联网补依赖或向仓库安装依赖，worktree 的 MCP `node_modules` 仍不存在。副本 `bun.lock` 与源码清单哈希一致。拟执行的 `authenticates upstream independently of the MCP bearer: $name` 是一个参数化用例的四个分支（local API key／API key fallback／missing upstream key／invalid upstream key），本批未执行任何分支；不能记为 MCP 认证通过，也不补齐 CLI／SDK 认证矩阵。
+- **PII 释放 HTTP 夹具 blocked／not-run**：收集阶段 relink 失败，日志明确 `ort-sys` 未配置本地 ONNX Runtime、offline 不下载预编译库、未设置 `ORT_LIB_PATH`，并报 `_OrtGetApiBase` 未定义；这是本次构建环境缺少链接配置，不是已执行用例的断言失败，也不是已证实的沙箱权限问题。没有移除 offline、下载二进制、修改特性或改用旧测试二进制。`routes::privacy_release::tests::sqlite_http_privacy_release_e2e` 与 `routes::privacy_release::tests::hybrid_http_privacy_release_e2e` 均未执行；即使将来通过，也只提供合成 HTTP 释放门控／缓存撤回等证据，不替代脱敏质量或 App 级 ONNX／CoreML 协同验收。
+- 收据／编排校验：`results.json` SHA-256 `4125c23048c5e7dd1304b932473ab755bbf52b6b827f2d393bf20283383292ff`；`run-isolated.py` 为 `e9629149e16fe451b3a2ae34a748c412fb13e67d408cc6cb197e4b9905e0fb30`；`tests.sb` 为 `f5598fbb8794cc44d721a95798f4d2b2300581ff885e487609b796eecf0c28ec`；`mcp-source-manifest.json` 为 `32e803cbf463b3867ba34c98b251d9a4bbcf27791463833145aa89a2a38f47f6`。六份命令日志均核对哈希，编排进程 exit 0 只表示已完整留存结果，不代表所有检查通过；临时目录可能被系统清理。
+- 本批净增量仅为三个恢复工具测试通过与两组有原因的 blocked。未启动桌面 App、未重跑安装预检或改变旧 App 采集状态；授权持续采集、运行期 writer／资源观测、完整故障及跨接口认证矩阵、完整档案与撤回后运行仍未完成，Windows／Linux blocked，T020／T021 保持 `[ ]`。
+
+#### 场景／平台状态（后续 App 证据见下）
+
 | 场景／平台 | 当前状态与缺口（后续 App 证据见下） |
 |---|---|
 | macOS arm64 真实 App 无产品 token 启动、两次正常重启 | **no-capture 车道 passed**；三个真实 PID、同一合成根、正常 exit 0，不等于授权持续采集恢复。 |
 | macOS arm64 授权持续采集写入／查询、运行期 writer／资源／token 等待观测 | **not-run**；合成历史查询和 no-capture 重启不能替代。尚无持续采集吞吐或运行期单 writer 结论。 |
-| macOS 真实 OS 拒绝、录制过滤、PII 释放、低盘／完整性负例 | **not-run／所需隔离条件 blocked**；原生批次仅覆盖暂停、临时存储初始化／隐私设置失败及恢复锁，不冒充完整安全矩阵。不得在真实磁盘制造故障。 |
+| macOS 真实 OS 拒绝、录制过滤、PII 释放、低盘负例 | **not-run／所需隔离条件 blocked**；原生批次仅覆盖暂停、临时存储初始化／隐私设置失败及恢复锁，不冒充完整安全矩阵。后续 PII HTTP 夹具因本地 ONNX Runtime 链接配置缺失，在收集阶段 exit 101，未执行。不得在真实磁盘制造故障。 |
+| macOS 完整性／损坏库恢复 | **恢复工具层局部隔离 passed，App 级 not-run**；三个既有临时数据库测试通过，验证损坏页恢复、原 db／wal／shm 字节不变与拒绝覆盖候选，不替代 App 启动恢复或完整安全矩阵。 |
 | Windows 原生编译／运行 | **blocked**；当前为 macOS arm64，未准备或使用隔离 Windows 环境，不以 macOS 下的 parser 单测替代。 |
 | Linux 原生编译／运行 | **blocked**；未准备或使用隔离 Linux 环境。 |
 
