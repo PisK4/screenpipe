@@ -123,7 +123,15 @@ macOS 的 `crates/screenpipe-screen/src/screenshot_privacy/macos.rs` 由连续 p
 
 本次独立证据根为 `/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/sdd140-official-queue-compile-am0n8lm8`；`official-compile-results.json` SHA-256 为 `d95376efa76e8b7d0b083f7e8ca3e76a2a9cb51e605c8f7b7692906352283dc0`，`official-compile.log` SHA-256 为 `319a40455cf55e1f006b2fe319cfc2b15cf363b0a794d0d3e26b8f6a4ab1a56a`，均已核对。收据保留 `compile_verified=false`；源码、主线 HEAD 与受保护未跟踪文档未变，修复工作区仍干净。本次使用官方机器级队列与 sccache，不复用前述自定义沙箱；两份失败收据保留各自构建配置，不覆盖、不混算，也不互相替代。仅清理继承环境和指定合成数据路径不等于操作系统级隔离；本次在预构建前已退出。
 
-这证明的是已复现的无界首帧等待已被限制，**不证明**旧已安装 App 的 `vision_write_stalled` 根因已确认或持久写入已恢复，不解除安装保护，也不关闭 SDD140 的 T020／T021。
+**构建环境诊断与官方离线仅编译（2026-12-03，后续通过）：**经另行授权，在同一机器级 `build.lock` 内定向探查：临时目录存在时，长 `TMPDIR` 下的 `sccache --start-server` 返回 exit 2、`path must be shorter than SUN_LEN`；仅缩短 `TMPDIR` 后启动与状态查询均 exit 0，仍使用原机器缓存，全部 13 个活跃 worktree 基目录在列。真实状态输出通过未经修改的 `sccacheHasBaseDirectories`，原队列 helper 测试为 `6 pass / 0 fail`。因此只修正本会话编排的临时路径，不修改队列、解析器、缓存后端或端口，不关闭缓存、不启用本地编译回退。首次探查因我漏建临时目录而失败，属于探查脚本错误，不能解释原编译失败；原失败与各次探查收据均保留。诊断根为 `/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/sdd140-sccache-diagnosis-k2t76j1s`，`diagnosis-checkpoint.json` SHA-256 为 `36bdfc2f5b609ea9294ae62c1769bac1d01be1a70d7a941dc7a6efbfec2742c9`。
+
+随后在提交 `9efc51e34ea9256c6a8dfeb73576919638fefcc6` 的干净工作区，以短临时路径通过原官方入口执行 `bun --no-env-file run test:tauri --offline --locked --no-run`。该轮已进入 Cargo，三个 crate 均出现编译日志，但 App 最终链接因未配置离线 ONNX Runtime 库而缺少 `_OrtGetApiBase`，exit 101，不能记为完整编译通过。独立证据根为 `/private/tmp/sp-qc-d5yfpin9`，`official-compile-results.json` SHA-256 为 `57c78474e5def79f8dce5348c17e01707ba04fd74bf3da1f50a3a71c5a08622f`，日志 SHA-256 为 `10710c58b99eb42405baf84c5e3d2b3ebd77ba31831e3f536628dce5973c5489`；这与此前未进入 Cargo 的失败分开保留，不覆盖或改写为通过。
+
+最终在同一提交与官方入口上，仅补齐编排侧的 `ORT_LIB_PATH` 与 `ORT_SKIP_DOWNLOAD=1`，使用已缓存并复制到新证据根的 `libonnxruntime.a`（73,696,536 字节，SHA-256 `4d53c916ea95f09203324f9aad7b76f75c16d8a4bc98f8a949ea0ac73c07604d`），不下载依赖、不改 Cargo 特性。编排入口为 `python3 -I /private/tmp/sp-qc2-ytetmrr6/run-official-compile.py`，执行时间为 2026-12-03 02:04:38–02:06:23（UTC+8）；命令 exit 0，`compile_verified=true`，队列取得并释放槽位，日志为 `Finished debug-dev profile`、耗时 1m 42s，并生成 `screenpipe_app-7ea98e5352ca8202` 与 `shutdown_tasks-f574c92e40ea1c9f` 两个测试可执行文件。本轮重新编译 engine 与 app；screen 复用同一 worktree、同一 HEAD 上前轮已编译的产物，不声称三个 crate 本轮全部重新编译。
+
+成功收据位于 `/private/tmp/sp-qc2-ytetmrr6/official-compile-results.json`，SHA-256 为 `298d26e248e454b244cf064739341b5bf28d8dd9d2ef426462ac373f447e1cfc`；同根日志 SHA-256 为 `07874ec6a61f925a11ec4141c069f6f14284037228b88a97100701bb32648188`，均已核对。两个可执行文件存在且已核验哈希；没有 `running N tests`，未执行测试或启动 App。源码与受跟踪 schemas 未变，主线 HEAD、受保护未跟踪文档及 ONNX 库哈希未变，事后队列状态为 `idle`。这是使用本地缓存静态库的 macOS arm64 离线编译／链接证据，不是产品默认、CI／release 链接来源或其他平台的验收；官方队列运行没有沿用前述 OS 沙箱，清理环境不等于 OS 级隔离。既有 objcopy／libLLVM 与未来 Rust 兼容性警告保留，命令仍以 exit 0 完成。
+
+这证明的是已复现的无界首帧等待已被限制，且含修复的下游 App 在上述配置下完成仅编译／链接，**不证明**旧已安装 App 的 `vision_write_stalled` 根因已确认或持久写入已恢复，不解除安装保护，也不关闭 SDD140 的 T020／T021；本次未合并、未安装、未 push。
 
 ### 4.2 多屏与焦点身份
 
