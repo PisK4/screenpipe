@@ -48,7 +48,7 @@
 | source 缺失／空白 | 400 | `explicit_source_required`；零请求、零写入 |
 | source 格式／协议／凭据／危险目的地、slug／version 无效 | 400 | `invalid_source`／`invalid_name`／`invalid_version`；危险源零请求 |
 | 前端本地 key 未就绪 | 不发 HTTP 写入 | 有界 `ensureApiReady` 后可重试失败，不用产品 token |
-| 本地认证启用且无／错误 key | 401（规划值；T009 实测既有中间件为 403，见下方偏差注记） | 既有本地认证拒绝，零下载／写入 |
+| 本地认证启用且无／错误 key | 403（既有实现；原规划 401 的偏差见下方复核注记） | 既有本地认证拒绝，零下载／写入 |
 | 上游拒绝／网络／超时 | 502／504 | `source_http_error`／`source_network`／`source_timeout`；不回显带凭据 URL |
 | 内容无效／过大 | 400／413 | `invalid_content`／`source_too_large` |
 | 预览摘要不匹配／同名任务已存在 | 409 | `source_changed`／`already_exists`；原文件不变 |
@@ -56,6 +56,8 @@
 | 成功 | 200 | 原 receipt 合同保留；无计数、后续官方请求或自动更新 |
 
 T009 偏差注记（2026-12-02）：真实 `SCServer::try_create_router()` 回归确认既有本地认证中间件对缺失／错误 key 返回 403，规划表中的 401 与基线实现不符。本轮只移除 Store 整前缀豁免，不改全局认证状态码；零下载／写入边界保持。此偏差记录于 `acceptance.md`，由 T021 复核，不据此宣称原规划状态码已满足。
+
+T021 后续复核（2026-12-02）：比较基线 `8e988da80b6bcf3d2dbb2ef1ad334a26c32d57a6` 与被测 HEAD `8ae2a4a5ed93f4c00f1ce72d9c1306dbb6ec9977`，`server.rs` 的认证拒绝 `.status(403)` 块一致；`lib/api.ts` 同时处理本地 401／403。保留既有 403 并将上表标为实际合同，不修改共享认证中间件；原规划 401 未实现的历史事实保留。本次为只读源码与 T009 既有 router 证据复核，未重跑 router 测试，不代表 T020／T021 或完整保留矩阵通过。
 
 合成 fixture：缺源／空源／旧 `registry:slug`、公开 URL 解析策略、受控 markdown 源／错误响应／延迟／请求记录、已有同名任务／tombstone、缺／迟到／正确本地 key；不使用真实录制、Provider 密钥或 keychain。适用任务必须覆盖 UI、deep link、server、CLI、测试和文档。
 

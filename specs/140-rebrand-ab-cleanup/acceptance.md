@@ -2,8 +2,8 @@
 
 ## 状态与版本
 
-- 日期：2026-12-01。
-- 工作分支：`feature/rebrand-ab-cleanup`；代码基线／当前产品 HEAD：`8e988da80b6bcf3d2dbb2ef1ad334a26c32d57a6`。
+- 规划日期：2026-12-01；最近证据整合：2026-12-02。
+- 工作分支：`feature/rebrand-ab-cleanup`；代码基线：`8e988da80b6bcf3d2dbb2ef1ad334a26c32d57a6`；T021 本次复核的被测 HEAD：`8ae2a4a5ed93f4c00f1ce72d9c1306dbb6ec9977`。
 - 范围：实施进行中；规划已由 `a85d8e3fd0b58ee04d15f50836c4b1bc387e3fbe` 固定。逐 Task 产品改动及检查见实施记录；未 push、合并或发布。
 - **产品结论：部分局部回归 passed，整体 FR／SC 尚未验收。** 规划结构检查、mock 回归与原生运行证明分开记录。
 - extensions：本 worktree `.specify/extensions.yml` 不存在，因此没有配置可供检查／执行的 before/after hooks；未运行扩展 hook。
@@ -23,14 +23,14 @@
 
 | 证据 ID | FR／SC／故事 | 计划命令／场景入口 | 当前状态 | 实际环境、命令、退出码和产物 |
 |---|---|---|---|---|
-| E1 | FR-002–003、005、009–010；SC-001–002；US1 | plan E1、T003、T005–007：无账户挂载、配置往返、坏 store 保护、两次重启、退休命令与本地认证 | T003／005–007 局部回归 passed；真实进程两次重启 not-run（T020） | 2026-12-02 T007：前端 8 文件／157 passed（含 E2，与下行重叠），原生主批次 30 passed、临时 store 补充 2 passed；退休 CLI 与 Tauri 静态缺席、本地认证、真实临时磁盘写失败回滚通过。两轮 mock app／store 重建不等于真实进程重启。T023 已修复 fixture 结构错配与五项基线失败：Pi 14／14、非空 Agent 临时存储回归 1／1；先红后绿及限制见 T023 记录，不与 T007 计数相加 |
+| E1 | FR-002–003、005、009–010；SC-001–002；US1 | plan E1、T003、T005–007／T021：无账户挂载、配置往返、坏 store 保护、两次重启、退休命令与本地认证 | T003／005–007 局部回归及 T021 三项纯解析 passed；真实进程两次重启 not-run（T020） | 2026-12-02 T007：前端 8 文件／157 passed（含 E2，与下行重叠），原生主批次 30 passed、临时 store 补充 2 passed；退休 CLI 与 Tauri 静态缺席、本地认证、真实临时磁盘写失败回滚通过。两轮 mock app／store 重建不等于真实进程重启。T023 修复 fixture 后 Pi 14／14、非空 Agent 临时存储 1／1；T021 三项纯解析各 1／1，不与其他批次相加。纯解析不证明磁盘保存、坏 JSON 文件不覆盖或完整档案产品读写保真；限制见各节 |
 | E2 | FR-004；SC-003；US1 | plan E2、T004／T007／T019／T024：六类 Provider 错误、产品码、Rust 投影及 TS 消费者 | T004／T007 合成回归、T024 补漏、T019 现行复验 passed；历史 eval blocked／不适用 | T007 与 T024 计数见各节，不与 T019 相加。T019 quota 独立 36 passed，provider／terminal 用例纳入全量前端复验；历史 terminal 材料缺失、entitlement／企业策略已退出当前门禁，详见 E7／T019，不计历史行为验证通过。账户状态拒绝保留不可重试，第三方 401／403／429 与六类失败保留；合成格式不是向真实 Provider 请求，真实 Provider／OS 尚未运行 |
-| E3 | FR-006–007、009–010；SC-004；US2 | plan E3、T008–009／T011–012：显式安装、认证、adoption、安全预览、receipt、旧开关／运营零请求 | not-run | 无；受控源日志须统计尝试，不只成功数 |
-| E4 | FR-005；SC-001、004；US2 | plan E4、T010／T012：模板、本地模型提示、旧迁移锚点、防复活清理、无托管 fallback | not-run | 无；历史匹配串保留不是失败 |
+| E3 | FR-006–007、009–010；SC-004；US2 | plan E3、T008–009／T011–012：显式安装、认证、adoption、安全预览、receipt、旧开关／运营零请求 | T008–009／T011–012 受控局部回归 passed；真实 App 保留矩阵未完成 | 既有各节已记录下载／adoption、真实 router 认证、IPC key 时序、receipt 与旧更新开关零请求证据；T021 本次仅整理，不重跑、不合并重叠计数。无／错 key 为既有 403，正确 key 到达缺 source 的 400；不宣称规划 401 已满足。真实 App 的本地创建／编辑／运行与文件／URL／共享安装完整矩阵、全进程禁止目的地请求尝试审计仍缺；公网 TLS 与真实服务未验收 |
+| E4 | FR-005；SC-001、004；US2 | plan E4、T010／T012：模板、本地模型提示、旧迁移锚点、防复活清理、无托管 fallback | T010／T012 局部回归 passed；真实 App／服务验证 not-run | 复用 T010 的托管配置拒绝、模板／默认项、ACP 与音频回归，以及 T012 的 builtin_migrations、扩展防复活清理和音频补验，不相加、不重跑。历史锚点及第三方语义有保留依据；单测拒绝与迁移保真不等于真实 App 无托管请求或用户 Provider 运行已验收 |
 | E5 | FR-010–011；SC-001–002、004、006；跨故事 | plan E5、T020–021：原生启动／持续持久写入／查询／重启、故障负例、认证、热路径／单 writer、平台编译／入口 | T020 隔离原生 37 项 passed；真实 App／两次 App 重启 not-run；Windows／Linux blocked；T021 未完成 | T020 八组均先非零收集再执行，37 个唯一测试名通过；零收集的 authorized_start 不计通过。跨进程锁仅为测试二进制证据，storage shutdown 仅为 owner drain 结构证据；未做真实 App 持续写入、运行期 writer／资源采样或端到端认证矩阵。T023 的 Pi 14／14、临时 store 1／1 保留且不相加。完整命令与限制见 T020；任务保持未勾，未安装替换本机 App |
 | E6 | FR-001、008–009；SC-002、005；US3 | plan E6、T015–017／T019／T024：语言、ACP、scope、typecheck、bindings、cached i18n、前端／editor、覆盖映射 | T019 本地确定性复验 passed；真实原生行为仍归 E5 | T019 两宿主 typecheck、全量前端、绑定、cached prepare、两类覆盖映射均 exit 0；Vitest 6484 passed／1 skipped，Bun 414 pass，绑定 1 passed，隔离 editor 23 场景及请求审计通过，计数不相加。首轮环境失败与复跑见 T019。ja frontend 0/5255、native 0/347，zh-CN 4988/5255、347/347，仍有英文回退；不代表翻译完整、原生 E2E 或三平台通过 |
 | E7 | FR-004、009、011；SC-003、005–006 | plan E7、T019：逐例 eval 处置与本地确定性 grader | 逐例裁决完成；历史验证 blocked／不适用，不计 passed | terminal 缺历史对象／夹具；entitlement 与企业策略保留历史但不适用当前门禁；仅企业策略 --validate exit 0，不是行为验证。私有推理校准缺 grader blocked，真实 Pi 请求脚本未授权 not-run。合成 harness 自检 5 pass、现行 quota 独立 36 passed，完整来源／当前映射见 T019；均不冒充三例历史 --verify 通过 |
-| E8 | FR-001、007、011；SC-005–006 | T001／T013–014／T018／T021／T024：影响清单、单版本 CI、残留分类、一致性和 diff | T018 分类、T023／T024 缺口处置 passed；T021 整合 not-run | T018 的有界清单未解释项 0；所发现两类活消费者缺口已由 T024 先红后绿修复，见两节，不延伸为全仓零产品残留。T023 只修测试侧读取及显式禁止 origin 前提，生产前缀和历史 fixture 未变。整体 FR／SC 待 T020–021；T019 历史验证边界见 E7。盘点器 exit 0 不等于零残留，不得触发发布 |
+| E8 | FR-001、007、011；SC-005–006 | T001／T013–014／T018／T021／T024：影响清单、单版本 CI、残留分类、一致性和 diff | T018 分类、T023／T024 缺口处置 passed；T021 局部证据整合完成，整体验收未关闭 | T018 有界清单未解释项 0，两类活消费者缺口由 T024 修复，不延伸为全仓零产品残留。T023 只修测试侧，生产前缀和历史 fixture 未变。T021 在一次性工作树反向应用 247 个非本规格路径后与基线一致；6 个未交给产品读写的合成文件 hash 不变仅为源码操作未触碰证明，不是安全回退或升级保真。整体 FR／SC 待 T020–021；T019 历史验证边界见 E7。盘点器 exit 0 不等于零残留，不得触发发布 |
 
 ## 实施记录
 
@@ -327,6 +327,35 @@
 
 - **T020 仅隔离原生回归部分完成，任务保持 `[ ]`；E1／E5、整体 FR／SC 与 T021 均未关闭，最终合并条件尚未成立。** 未安装替换本机 App、未操作真实录制／Provider 凭据／keychain、未调用真实模型、未发布或 push。生成 schemas、绑定与其他非规格文件无 diff。
 
+### T021：纯解析、代码撤回差异与证据整合（部分完成，2026-12-02，macOS arm64）
+
+- 被测 HEAD：`8ae2a4a5ed93f4c00f1ce72d9c1306dbb6ec9977`；基线及本次核对的 `Master-2`：`8e988da80b6bcf3d2dbb2ef1ad334a26c32d57a6`。三项测试及撤回差异演练开始时 feature 工作区干净；本次只更新 `acceptance.md`、`tasks.md`、`plan.md` 和 `contracts/retirement.md`，不改产品、测试、绑定或 schemas。以下证据不关闭 T020 依赖，也不将 T021 标记完成。
+- **纯解析补验**：2026-12-02 05:23:25–05:23:47 UTC，在本 worktree 的 `apps/screenpipe-app-tauri` 执行；PATH 前置 `/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin`，`TZ=UTC`，移除 `SCREENPIPE_I18N_MODE`。每个完整名先执行 `bun run test:tauri <完整名> -- --exact --list`，确认恰好收集该项，再执行 `bun run test:tauri <完整名> -- --exact --nocapture`。六条命令均 exit 0，**3 个唯一测试名 passed、0 failed**；其他目标的 0 tests 不计通过，不与 T007／T020／T023 相加。使用现有官方队列，无裸 Cargo／Tauri 回退。
+
+| 完整测试名 | 日志标签 | 收集／通过 | 断言与边界 |
+|---|---|---|---|
+| `store::tests::local_ai_structurally_invalid_provider_stays_invalid` | `invalid-provider` | 1／1 | 畸形 Provider 值不会被 sanitize 伪装成有效设置；仅内存解析。 |
+| `store::tests::unknown_protocol_connection_with_credential_is_preserved_and_fails_typed_read` | `unknown-protocol` | 1／1 | 含合成凭据的未知／缺失协议连接保留并使 typed 读取失败；无凭据的无效连接按既有规则丢弃。 |
+| `store::tests::typed_settings_read_failure_uses_fixed_identifier_without_raw_serde_text` | `safe-read-error` | 1／1 | 错误为固定修复提示，不回显合成凭据、协议串或 URL query。 |
+
+- 日志为 `/private/tmp/sdd140-t021-<日志标签>-list.log`／`-run.log`；结构化结果 `/private/tmp/sdd140-t021-pure-parse-results.json`，SHA-256 `54237514ba17e1a26ec35fbe1dbe2e056d702e3ea803a073fdc6103dd5bedeb3`。三项只调用既有 sanitize／serde 解析，不调用 store 解密或 OS keychain；**不证明磁盘保存、坏 JSON 文件不覆盖、真实进程重启或完整档案保真**。保存失败回滚及两次 mock store reopen 仅沿用 T007 既有证据；非空 Agent 保真沿用 T023，未重复执行。
+- **代码撤回差异演练**：2026-12-02 05:28:57–05:29:00 UTC，创建一次性 detached worktree `/private/tmp/sdd140-t021-rollback-sgrdyaq9/checkout`，起点为上述被测 HEAD。实际命令为 `git -c core.hooksPath=/dev/null worktree add --detach <一次性工作树> <被测HEAD>`；在 feature 根用 `git diff --binary --full-index <基线> <被测HEAD> -- . ':(exclude)specs/140-rebrand-ab-cleanup/**'` 生成 `source-withdrawal.patch`，随后仅在一次性工作树执行 `git apply --reverse --index --check <patch>`、`git apply --reverse --index <patch>`、`git diff --exit-code <基线> -- . ':(exclude)specs/140-rebrand-ab-cleanup/**'` 和 `git diff --cached --check`，均 exit 0。反向差异涉及 **247 个非本规格路径**，排除本规格后与基线树一致；`git diff --cached --name-only -- '*migration*'` 无输出（仅路径检查，不等于所有内嵌迁移逻辑无变化）。未 reset、未创建 revert 提交、未修改 feature 或 Master-2。
+- 演练根保留 `results.json`、`01.log`–`08.log` 与 patch（SHA-256 `136c87f7d8c1a5de9a613bc5e679bb7e0028de7106d465c1b874a0d0f1838d10`）。相邻 `synthetic-profiles/` 放置新装、含惰性旧字段和虚构 Provider 引用的旧档案、workflow／Pipe／历史及坏 JSON，共 6 个合成文件，演练前后逐文件 hash 相同。**这些文件未交给产品读取或保存；字节不变仅证明本次源码操作未碰它们，不是升级／回退兼容性验收。** 一次性工作树保留未提交的反向差异供复核，未运行旧代码或 App。恢复出的 `auth_token.rs`、`auth_session/apple.rs` 和 CLI `login.rs` 与基线字节相同，说明撤回会恢复已退役代码；不称为安全产品回退，未来真实撤回仍需独立授权与验证。
+- **401／403 偏差复核**：2026-12-02 05:34:41 UTC，以 `python3 -I -` 只读比较 `git show <基线>:crates/screenpipe-engine/src/server.rs` 与 `git show <被测HEAD>:crates/screenpipe-engine/src/server.rs`；两者各有一处 `.status(403)`，其响应构造片段逐字相同（分别在基线 1447 行、被测 HEAD 1387 行）。`lib/api.ts:332` 同时处理 401／403；T009 的真实 router 测试已验证无／错 key 为 403、正确 key 且缺 source 为 400、旧目录 404 和 health 200。本次仅审阅既有测试断言，**没有复跑 HTTP 或该测试**。复核命令 exit 0，记录 `/private/tmp/sdd140-t021-auth-review.json`。保留既有 403、不改共享认证；合同明确现行值和原规划偏差，不宣称规划 401 已满足。
+- **E1–E8 整合**：E1 保留配置／认证局部证据并补本次纯解析；E2 沿用 T024／T019；E3／E4 将遗漏的“无／not-run”更正为既有局部回归 passed，完整运行矩阵仍未完成；E5 仍只有 T020 的 37 项局部原生证据；E6／E7 沿用 T019，历史 blocked／不适用不改 passed；E8 补源码反向差异及本节限制。不重跑历史任务、不叠加重叠测试数、不将无网络解析推定为全进程禁止目的地请求尝试为 0。
+
+| 需求／标准 | 本次整合结论 | 未关闭部分 |
+|---|---|---|
+| FR-001、008 | 单版本、ACP、语言及覆盖映射的局部证据见 T013–019／E6／E8；本次未改行为 | 不外推为所有平台和真实 App 验收；翻译回退限制保留。 |
+| FR-002–003、005 | 账户退出、配置保护及托管拒绝已有局部证据，补三项解析保护 | 真实无 token 启动、完整合成档案经产品读写及两次 App 重启未完成。 |
+| FR-004、SC-003 | 当前合成错误矩阵和消费者回归 passed，见 E2／T024／T019 | 历史 eval blocked／不适用与真实 Provider not-run 不计通过。 |
+| FR-006–007、SC-004 | 安装、认证、receipt、运营／旧开关的受控局部回归 passed | 真实 App 创建／编辑／运行与完整导入矩阵、全进程请求尝试审计未完成。 |
+| FR-009、011、SC-005 | 接口／调用方同步和有界残留分类有证据；补齐 E3／E4 的记录遗漏 | 只覆盖本轮有界清单，不是全仓零残留；完整证据链与产品验收未关闭。 |
+| FR-010、SC-006 | T020 的局部恢复／暂停／owner drain 与本次解析结果保留 | 持续采集、运行期单 writer／资源、完整故障与端到端认证矩阵、三平台证据仍缺。 |
+| SC-001–002 | 两类设置及非空内容的局部合成／临时磁盘回归有记录 | 连续两次真实 App 启动、完整升级保真与产品读写／回退演练不计通过。 |
+
+- **T021 仅完成可独立执行的部分，任务保持 `[ ]`。** T020 真实运行条件、完整合成档案产品读写比较及撤回后的运行兼容性仍 not-run／blocked；整体 FR／SC 未验收，最终合并条件未成立。未启动、安装或替换 App，未访问真实录制／Provider 凭据／keychain，未调用真实模型，未 push 或发布。
+
 ## 实施时每次记录的必填项
 
 1. 时间与执行人／环境；被测完整 SHA、相关未提交 diff／文件列表。
@@ -339,6 +368,7 @@
 ## 未关闭边界
 
 - T001–T019、T022–T024 已完成局部实现／逐例处置与受控回归；T020–T021 尚未完成。T020 已完成八组隔离原生回归，37 个唯一测试名通过；真实 App 启动、授权持续写入／查询、两次 App 重启及运行期 writer／资源观测 not-run，Windows／Linux 原生环境 blocked，任务保持未勾。跨进程锁测试不是 App 重启；最终合并条件尚未成立。T019 历史 eval 的 blocked／不适用与真实模型 not-run 边界保留，不计历史行为验证通过。T018 分类发现的两类活消费者缺口已由 T024 先红后绿修复，不延伸为全仓零产品残留或整体验收通过。T007 的真实 App／OS 持续写入及两次进程重启比较仍由 T020 补齐。无完整产品验收、E2E、安装、网络抓包、真实 OAuth／Composio、24h 长跑或三平台发布证据。
+- T021 已补三项纯解析回归、一次性工作树源码反向差异与 401／403 偏差复核，局部证据及限制见 T021；完整合成档案经产品读写／保真、撤回后的运行兼容性和 T020 依赖仍未完成。任务保持 `[ ]`，不据此合并；未交给产品读写的合成文件 hash 不变不计兼容性验收。
 - 现有 N3 57 项失败、137 的 FR-010／SC-005／代码回退未验收，保持原状态；本轮没有复跑或关闭。
 - C01 过渡、C08、S09 与下载来源等依赖仍受既有定案约束；A／B 规划完成不是整体 Rebrand 完成，更不表示所有旧官方依赖已消失。
 - 无身份／数据根／keychain／scheme／包名迁移；无用户数据修改。最终名称与发布归属不在本轮决定。

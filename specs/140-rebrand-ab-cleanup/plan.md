@@ -118,3 +118,10 @@ node evals/coding-agent/run.mjs --case "$CASE" --validate && node evals/coding-a
 对 `app-entitlement-plan-consistency`、`app-enterprise-account-handoff-recording` 各独立替换 CASE，再记录该例结果；`--verify` 只要求其历史 base 失败、历史 oracle 通过。逐例处置可令其退出当前门禁，但历史记录保留；新增当前 case 的 manifest、fixture 与候选命令须在 T019 先固定，未固定／未运行不得填通过。
 
 定向词组含 token／account／plan／hosted／edition／managed／telemetry；复用评估盘点器或等价定向检查，**exit 0 不是清退通过**。不把 G 的词典门禁或 N3 修复并入本轮。全部 E 条目记 SHA、diff、命令、时间、退出码、实际执行数、fixture、产物与缺口。共享队列／sccache 不可用记 blocked；三平台原生入口环境不足逐平台 blocked，不裸 Cargo／Tauri；不调用未授权真实模型或服务，不替换本机 App。
+
+### T021 实际补充与未执行边界（2026-12-02）
+
+- 在被测 HEAD `8ae2a4a5ed93f4c00f1ce72d9c1306dbb6ec9977`，仅补充三项纯解析回归：`store::tests::local_ai_structurally_invalid_provider_stays_invalid`、`store::tests::unknown_protocol_connection_with_credential_is_preserved_and_fails_typed_read`、`store::tests::typed_settings_read_failure_uses_fixed_identifier_without_raw_serde_text`。在 App 目录逐项执行 `bun run test:tauri <完整名> -- --exact --list` 后执行 `bun run test:tauri <完整名> -- --exact --nocapture`；均通过，精确环境、计数与日志见 acceptance T021。只验证内存解析与错误脱敏，不替代磁盘保存、完整合成档案产品读写或 App 重启。
+- 代码撤回差异仅在一次性 detached worktree 内反向应用 `git diff --binary --full-index <基线> <被测HEAD> -- . ':(exclude)specs/140-rebrand-ab-cleanup/**'`，先 `git apply --reverse --index --check <patch>` 再实际应用并与基线比较；不 reset、不创建撤回提交、不运行旧代码。合成文件未交给产品读取，其 hash 不变仅证明源码操作未触碰文件，不能证明升级／回退兼容性。
+- T021 复核现行认证拒绝为既有 403，前端同时处理 401／403；不改变共享中间件，原规划 401 未实现的偏差保留于 contract 与 acceptance。本次未重跑 router 测试。
+- T020 真实运行依赖、完整合成档案产品读写／保真及撤回后的运行兼容性仍未完成；T020／T021 保持未勾，原有验收要求不降低，不据局部证据合并。
