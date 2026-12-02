@@ -92,9 +92,8 @@ export function AcpAgentPicker({
   >(null);
   const currentId = agent?.id || DEFAULT_AGENT_ID;
   const info = acpAdapterInfo(currentId);
-  // Some agents roll out on their own flag; the already-selected one is always
-  // included so a user on a flagged agent still sees their selection.
-  const adapters = useSelectableAcpAdapters(currentId);
+  // 新选择遵循共享目录规则，已有配置仍通过完整目录解析。
+  const adapters = useSelectableAcpAdapters();
   // 旧 Cloud 选择不得悄悄改为第三方账户；确认修复前不加载或启动适配器。
   const requiresCloudRepair = agent?.useScreenpipeCloud === true;
 

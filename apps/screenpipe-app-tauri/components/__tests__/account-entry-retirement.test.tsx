@@ -44,6 +44,11 @@ describe("本地页面直接挂载", () => {
     expect(resolveSettingsSection("account")).toBeNull();
     expect(readLastSettingsSection({ getItem: () => "account", setItem: vi.fn() })).toBe("recording");
   });
+  it("选择器不再保留无消费者的产品登录参数", () => {
+    for (const path of ["components/rewind/agents-selector.tsx", "components/settings/live-view-ai-composer.tsx"]) {
+      expect(readFileSync(resolve(process.cwd(), path), "utf8")).not.toContain("showLoginCta");
+    }
+  });
   it("overlay 不再挂载登录对话框", () => {
     const overlay = readFileSync(resolve(process.cwd(), "app/overlay/page.tsx"), "utf8");
     expect(overlay).not.toMatch(/LoginDialog|login-dialog|openLoginWindow/);

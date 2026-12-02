@@ -378,9 +378,9 @@ export type Settings = SettingsStore & {
 	hideAppInScreenShare?: boolean;
 	/** Pause all screen capture when a DRM-protected streaming app (Netflix, Disney+, etc.) or a remote-desktop client (Omnissa/VMware Horizon) is focused — they blank their windows during screen recording */
 	pauseOnDrmContent?: boolean;
-	/** Skip clipboard capture in the UI recorder (events + content). Defaults to true in the local edition. */
+	/** 默认不保存剪贴板采集内容；用户可显式开启。 */
 	disableClipboardCapture?: boolean;
-	/** Skip keyboard / typed-text capture in the UI recorder. Defaults to true in the local edition. */
+	/** 默认不保存键盘输入内容；用户可显式开启。 */
 	disableKeyboardCapture?: boolean;
 	/** Skip mouse-click rows in the UI recorder. Defaults to false (click capture ON) — clicks carry no text payload and drive workflow/task mining. Clicks still wake event-driven capture when disabled. */
 	disableClickCapture?: boolean;

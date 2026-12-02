@@ -181,6 +181,12 @@ T011 实施映射：上列保留基线收集原名，`test_survey_command_parses
 
 T011 现行文档同步两个独立的 CLI skill 文件：项目 `.claude/skills/screenpipe-cli/SKILL.md` 与随包 `crates/screenpipe-core/assets/skills/screenpipe-cli/SKILL.md`。随包文档的 `diagnose --dry-run` 与当前命令不符：实现只保存本地 bundle、没有上传或该参数，已修正文档并标明 npm fallback 是上游发行包。`docs/health-diagnostics.md` 不受本次行为影响；历史审计和 `docs/mintlify/docs-mintlify-mig-tmp` 迁移资料不改写。
 
+### T016 实施映射（2026-12-02）
+
+上表保留 T001 的基线侦察结论；实施后 ACP 目录的产品 `flag`、`AcpAdapterInfo.flag`、`ACP_ADAPTER_FLAGS` 与 `selectableAcpAdapters(activeFlags, currentId)` 链已退出。`useAcpRolloutEnabled()` 和无参 `useSelectableAcpAdapters()` 继续作为共享入口，后者直接使用排除 `disabled` 的目录。原实现先排除 disabled、再按 flag/currentId 过滤，从未给当前 disabled 项放行；本次不新增例外。完整目录仍解析已有配置的名称与图标，opencode／kimi 的 disabled、第三方登录、安装与平台能力限制不变。`showLoginCta` 的声明、默认值、透传与两个调用方同批删除，第三方 ChatGPT 登录按钮保留。
+
+对上表 no-op 判断作实施补充：`deep_link.rs` 仅删除全仓无消费者的 `AUTH_CALLBACK_VERSION`，scheme、窗口交接及拒绝旧 scheme 的负例不变；`recording/recovery_log.rs` 保持 no-op，`enterprise_recording_measurement_failed` 是有界本地恢复日志的连续失败去重键，不是出网遥测，不能为词命中改变日志协议。设置与 recording 只中性化旧版本注释，不改 uiLocale=system、已有语言、本地 loader、off|cached|generate、输入持久化或 PII 默认值。`acp_agent_` 的其他命中属于安装命令、进度事件或测试名，不是产品灰度；负向测试中的旧符号用于防复活。实跑证据与未覆盖边界见 acceptance 的 T016 段。
+
 ## 已解决与剩余
 
 设计没有阻塞性 NEEDS CLARIFICATION。实施任务 T001 固定新增测试名称、显式源合同和扫描处置清单；这是接口设计细化，不授权新产品能力。任何需要不可逆迁移或违反本地安全边界的发现须停下修订规格。现有 N3 57 失败、137 FR-010／SC-005／代码回退未验收及 C–I 均不由本轮静态研究关闭。

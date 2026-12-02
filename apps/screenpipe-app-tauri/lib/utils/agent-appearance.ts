@@ -22,11 +22,6 @@ export interface AcpAdapterInfo {
   /** Hidden from the picker but kept in the catalog so the runtime and any
    *  existing agents still resolve its name/icon. Flip in agents.json. */
   disabled?: boolean;
-  /** PostHog flag that has to be on before this agent is offered as a new
-   *  choice. Absent means always offered (Pi, Codex, Claude Code). Set it in
-   *  agents.json for agents whose sign-in or account requirements are not
-   *  something we can support for everyone yet. */
-  flag?: string;
 }
 
 // The whole agent catalog — name, icon, copy, and launch — lives in one static
@@ -42,7 +37,6 @@ const CATALOG_ACP_ADAPTERS: readonly AcpAdapterInfo[] = (
     description: string;
     invertInDark?: boolean;
     disabled?: boolean;
-    flag?: string;
   }>
 ).map((agent) => ({
   id: agent.id,
@@ -52,7 +46,6 @@ const CATALOG_ACP_ADAPTERS: readonly AcpAdapterInfo[] = (
   agentName: agent.agentName,
   description: agent.description,
   disabled: agent.disabled === true,
-  flag: agent.flag,
 }));
 
 const CUSTOM_ACP_ADAPTER: AcpAdapterInfo = {
@@ -61,9 +54,6 @@ const CUSTOM_ACP_ADAPTER: AcpAdapterInfo = {
   imageSrc: "/images/custom.png",
   agentName: "acp agent",
   description: "Connect a compatible agent using its command.",
-  // Running an arbitrary local command as the agent is the widest surface we
-  // offer, so it is rolled out on its own flag rather than to everyone.
-  flag: "acp_agent_custom",
 };
 
 // custom stays last: acpAdapterInfo() falls back to the final entry.
@@ -104,40 +94,6 @@ export function primaryAcpAdapterChoices(
         (bIndex < 0 ? PRIMARY_ACP_ADAPTER_ORDER.length : bIndex)
       );
     });
-}
-
-/** Every per-agent flag in the catalog, for surfaces that need "all on"
- *  (e2e builds) without hardcoding the individual keys. */
-export const ACP_ADAPTER_FLAGS: readonly string[] = Array.from(
-  new Set(
-    SELECTABLE_ACP_ADAPTERS.map((adapter) => adapter.flag).filter(
-      (flag): flag is string => !!flag,
-    ),
-  ),
-);
-
-/**
- * The agents to offer for a given set of active PostHog flags.
- *
- * Unflagged agents (Pi and the other first-party adapters) always show, so the
- * picker can never come back empty — an empty grid would strand anyone whose
- * flags have not resolved yet. `currentId` is always kept so a user who already
- * picked a flagged agent still sees which one is selected and is not silently
- * switched; hiding it would only hide the selection, not the agent.
- *
- * Pass `null` for flags that have not resolved yet: it is treated as "none on",
- * which fails closed the same way the top-level ACP gate does.
- */
-export function selectableAcpAdapters(
-  activeFlags: readonly string[] | null | undefined,
-  currentId?: string | null,
-): readonly AcpAdapterInfo[] {
-  return SELECTABLE_ACP_ADAPTERS.filter(
-    (adapter) =>
-      !adapter.flag ||
-      adapter.id === currentId ||
-      (activeFlags ?? []).includes(adapter.flag),
-  );
 }
 
 /** Unknown or missing ids resolve to the generic custom adapter. */

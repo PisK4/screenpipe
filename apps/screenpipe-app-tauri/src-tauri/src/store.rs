@@ -1964,11 +1964,7 @@ impl Default for SettingsStore {
 
         // 新装与确实缺失列表时的唯一未配置项。所有构建都使用 local-ai；
         // 已保存的旧 ID 原样保留，不在读取或登录时改名。
-        // Cloud provider registration was removed from the desktop Pi path;
-        // runtime fails closed with an actionable error until the user fills in
-        // endpoint and model in Settings. Keep a non-empty list so store-health
-        // recovery (store_json_has_agents) still works after enterprise policy
-        // removal removed the version==2 exemption.
+        // 用户配置地址和模型前拒绝执行；保留未配置项以支持设置健康检查与恢复。
         let default_free_agent = AIAgent {
             id: "local-ai".to_string(),
             // Shared contract with the frontend b2-seed check: both this Rust

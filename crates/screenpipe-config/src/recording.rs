@@ -440,8 +440,8 @@ pub struct RecordingSettings {
 
     /// Stop taking screenshot images while keeping accessibility-tree capture.
     /// This skips visual-diff screenshots, full screenshot capture, JPEG writes,
-    /// and OCR fallback. Useful for enterprise task mining where a11y text and
-    /// UI events are enough and screen pixels are too expensive or sensitive.
+    /// and OCR fallback.
+    /// 仅需无障碍文本和 UI 事件时可关闭截图，减少像素采集的成本与隐私暴露。
     #[serde(rename = "disableScreenshots", default)]
     pub disable_screenshots: bool,
 
@@ -666,8 +666,7 @@ pub struct RecordingSettings {
     #[serde(rename = "pauseOnDrmContent", default)]
     pub pause_on_drm_content: bool,
 
-    /// Skip persisting clipboard rows/content in the UI recorder. Defaults to
-    /// `false` in enterprise builds and `true` in consumer builds.
+    /// 默认跳过剪贴板记录与内容持久化；显式配置仍可开启。
     /// Clipboard operations can still
     /// wake event-driven capture when `captureOnClipboard` is enabled.
     #[serde(
@@ -677,7 +676,7 @@ pub struct RecordingSettings {
     pub disable_clipboard_capture: bool,
 
     /// Skip persisting keyboard / typed-text rows in the UI recorder.
-    /// Defaults to `false` in enterprise builds and `true` in consumer builds.
+    /// 默认跳过键盘内容持久化；显式配置仍可开启。
     /// Keyboard events still wake event-driven capture, and the accessibility tree + OCR still
     /// capture on-screen text so Rewind/Ask keep working.
     /// Opt in to keyboard DB rows via the "Capture keyboard" toggle.
@@ -713,8 +712,7 @@ pub struct RecordingSettings {
     /// `frames.accessibility_text`, and `ui_events.text_content`. Raw
     /// secrets are gone after the worker processes the row — that's
     /// the contract of the user-facing "AI PII removal" toggle.
-    /// On by default in enterprise builds; capture path is unaffected. See
-    /// `screenpipe-redact` for the full design.
+    /// 默认关闭，由用户显式开启；不阻塞采集路径，完整设计见 `screenpipe-redact`。
     #[serde(rename = "asyncPiiRedaction", default = "default_ai_pii_redaction")]
     pub async_pii_redaction: bool,
 
@@ -738,7 +736,7 @@ pub struct RecordingSettings {
     /// Enable image-PII redaction on captured screen frames. The image
     /// worker scans the `frames` table and blacks out detected PII regions
     /// in each JPG (atomic overwrite of the source file), using `pii_backend`.
-    /// On by default in enterprise builds, independently of text redaction.
+    /// 默认关闭，可独立于文本脱敏显式开启。
     /// The local backend requires an `onnx-*` cargo feature and the
     /// `rfdetr_v8.onnx` model at `~/.screenpipe/models/`.
     #[serde(
@@ -1015,7 +1013,7 @@ impl Default for RecordingSettings {
     }
 }
 
-/// 个人版默认关闭剪贴板与键盘采集；显式配置仍可开启。
+/// 默认关闭剪贴板与键盘内容采集；显式配置仍可开启。
 fn default_disable_input_capture() -> bool {
     true
 }
@@ -1057,12 +1055,12 @@ fn default_pause_extraction_on_input_ms() -> u64 {
     150
 }
 
-/// 个人版保持删除前的 consumer 默认：AI PII 脱敏默认关闭，由桌面设置显式开启。
+/// AI PII 脱敏默认关闭，由用户在设置中显式开启。
 fn default_ai_pii_redaction() -> bool {
     false
 }
 
-/// 个人版默认使用本地 PII 后端。
+/// 默认使用本地 PII 后端。
 fn default_pii_backend() -> String {
     "local".to_string()
 }

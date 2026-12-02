@@ -174,6 +174,18 @@
 - 同步 `docs/features/updates.md` 与功能索引；过时自动更新注释按实际手动语义修改。`git diff --check` 此前报告测试文件 EOF 空行，清理后退出 **0**。结论为 FR-003、005–007、009–011／SC-002、004、006 的 T012 局部实现与受控回归 passed，整体产品验收仍待后续任务。
 - 未覆盖：真实 Tauri 窗口、官方 feed TLS 下载和签名安装、OS 授权持续录制、两次真实重启、真实 Provider／OAuth／Composio、全进程网络观测、24 小时真实长跑及 Windows／Linux 均未在本 Task 执行。`e2e/specs/updater-banner.spec.ts` 仍驱动退休开关、`e2e/local-ai-restart.e2e.ts` 仍带旧键，留 T017 处置，不冒充 E2E 已通过；五项 `local_ai_` 基线失败仍由 T018 承接。T009 的认证 401 规划值／403 既有行为偏差仍留 T021 复核，未在本 Task 改全局状态码。
 
+### T016：ACP 灰度死数据与版本注释收尾（2026-12-02 07:35–08:22，macOS arm64）
+
+- 被测 HEAD `7c8bab81ff6a7193e8aa24379760e343de7124a4` 加本 Task 未提交 diff；最终路径以本 Task 提交相对父提交的 `git diff-tree --no-commit-id --name-only -r` 为准。删除 ACP catalog 两个 `flag`、custom 灰度值、类型／映射／flag 集合及失效过滤函数；三个 picker 调用点同步无参共享入口。保留 `useAcpRolloutEnabled`、各使用面的过滤规则和调用方明确关闭 ACP 的能力，不把恒开判断内联散落。移除选择器与 composer 中的 `showLoginCta` 死参数链，保留用户第三方 ChatGPT 登录。
+- 原实现先排除 `disabled` 再处理 flag，当前 id 从未绕过目录禁用；本次不扩大选择范围。JSON 深比较确认最终 catalog 恰等于原 catalog 各项只去掉 `flag`，opencode／kimi 的 `disabled`、launch／login／installer／installUrl／httpMcp 与其他字段全部不变。完整目录继续解析已有配置名称和图标；第三方账户、安装器和平台限制保留，未运行真实适配器安装或 OAuth。
+- `deep_link.rs` 只删除全仓无消费者的 `AUTH_CALLBACK_VERSION`，scheme 与窗口路由不改；旧 scheme 拒绝负例保留。`recording/recovery_log.rs` 刻意 no-op：旧 enterprise 字符串用于本地有界恢复日志的连续失败去重，不是出网遥测，未改日志协议。store／设置／recording 仅改误导的版本和灰度注释，不改真实默认、权限、PII 或写入保护；`uiLocale=system`、已有语言优先、本地 loader、`off|cached|generate` 不变。research 追加实施映射，不改写 T001 的历史侦察结论。
+- 红→绿（cwd `apps/screenpipe-app-tauri`）：`bun x vitest run --config vitest.config.ts lib/acp-rollout.test.ts components/__tests__/account-entry-retirement.test.tsx` 首轮 **2 failed／11 passed**、退出 **1**，两条新断言分别抓到 catalog 的 `flag` 与源码的 `showLoginCta`；日志 `/private/tmp/sdd140-t016-red.log`。删除真实死链后同命令 **2 文件／13 passed**、退出 **0**，日志 `sdd140-t016-green.log`。预期红测包装脚本退出 0 仅确认断言能失败，不计产品通过。
+- 前端最终组合（cwd App）：`bun x vitest run --config vitest.config.ts lib/acp-rollout.test.ts components/__tests__/account-entry-retirement.test.tsx lib/utils/agent-appearance.test.ts components/settings/agents.test.tsx components/rewind/agents-selector.test.tsx components/settings/acp-cloud-routing.test.tsx components/settings/__tests__/live-view-ai-composer.test.tsx components/meeting-notes/meeting-summary-agents.test.ts lib/hooks/__tests__/use-settings-defaults.test.ts lib/i18n/runtime.test.tsx lib/i18n/provider.test.tsx components/settings/__tests__/agents-configure-models-cta.test.tsx components/settings/__tests__/agents-connection-binding.test.tsx components/settings/__tests__/agents-delete-last.test.tsx components/settings/__tests__/agents-identity.test.tsx components/settings/__tests__/agents-legacy-cloud.test.tsx` **16 文件／140 passed**、退出 **0**；随后 `bun run typecheck` 退出 **0**。固定日志 `/private/tmp/sdd140-t016-frontend.log`，`T016_FRONTEND_TEST_EXIT 0`／`T016_FRONTEND_EXIT 0`；该组合运行中各文件的实际用例数按命令路径顺序为 **9／4／18／19／39／5／6／11／4／2／3／3／4／2／8／3**，合计 140；不是 16 次独立单文件执行。有 React act 警告，没有测试失败。现有 mock 均已无参，不为猜测的签名问题制造改动。最后仅收敛测试注释后单文件 `bun x vitest run --config vitest.config.ts lib/acp-rollout.test.ts` **9 passed**、退出 **0**，见 `sdd140-t016-comment-final.log`；与上述 13／140 重叠，不相加。
+- 原生验证（cwd App，Rust 1.98 PATH 同 T001）：每个过滤器先 `bun run test:tauri <过滤器> -- --list` 收集非零完整名，再以 `-- --nocapture` 实跑。`deep_link::tests` **5 collected／5 passed**；`retired_telemetry_and_plan_keys_still_load_from_an_old_store`、`structured_context_is_automatic_before_frontend_startup`、`persisted_agent_ids_are_not_renamed_by_defaults_or_backfill`、`valid_settings_without_agents_restore_one_default_and_preserve_other_fields`、`default_agent_is_unconfigured_local_ai_without_cloud_endpoint` 各 **1／1**，全部退出 **0**。覆盖深链交接、旧键读回、默认上下文及旧 Agent ID／未配置默认项保留，不冒充真实 App 重启。
+- Rust 目录／默认验证（cwd worktree 根，PATH 同上）：先收集再执行，命令为 `cargo test -q -p screenpipe-core --features acp <过滤器> -- --list`／`-- --nocapture`，过滤器 `agents_resolve_from_the_catalog`、`http_mcp_fallback_covers_the_stdio_hostile_agents`、`automatic_installer_only_trusts_the_exact_cursor_endpoint` 各 **1／1**；`cargo test -q -p screenpipe-config <过滤器> -- --list`／`-- --nocapture` 的 `pii_defaults_are_local_and_preserve_explicit_choices`、`input_capture_defaults_are_disabled_and_preserve_explicit_choices`、`unknown_fields_ignored` 各 **1／1**。全部退出 **0**；与上段同见 `/private/tmp/sdd140-t016-native.log`，末尾 `T016_NATIVE_EXIT=0`。其他 target 的零匹配不计通过。
+- 仓库扫描（`apps`／`crates`）排除明确的负向断言后，`ACP_ADAPTER_FLAGS|activeFlags|acp_agent_(cursor|github_copilot|custom)`、`showLoginCta`、`AUTH_CALLBACK_VERSION` 均无命中（rg 退出 **1** 表示无匹配，非执行失败）；较宽 `acp_agent_` 命中的实际安装命令、设置进度事件与测试名属于保留能力，未误删。`src-tauri/gen/schemas/` 和生成绑定 `lib/utils/tauri.ts` 无 diff；未变命令签名，不额外生成绑定。`git diff --check` 退出 **0**。
+- 文档同步 Agent 现行规则与功能索引。FR-001、008–010／SC-005–006 的 T016 局部实现和受控回归 passed；E6 资源准备与覆盖映射仍由 T017 负责，E8 全残留分类由 T018 承接。未运行真实 App／第三方安装登录／真实 Provider／OS 授权录制／两次真实重启／跨平台或发布，不访问真实录制、Provider 密钥或 keychain；五项 `local_ai_` 基线失败、137／N3 历史边界及 T009 401／403 偏差均未因此关闭。
+
 ## 实施时每次记录的必填项
 
 1. 时间与执行人／环境；被测完整 SHA、相关未提交 diff／文件列表。
@@ -185,7 +197,7 @@
 
 ## 未关闭边界
 
-- T001–T006、T008–T015 已完成局部实现与回归；T007、T016–T021 尚未完成。无完整产品验收、E2E、安装、网络抓包、真实 OAuth／Composio、24h 长跑或三平台发布证据。
+- T001–T006、T008–T016 已完成局部实现与回归；T007、T017–T021 尚未完成。无完整产品验收、E2E、安装、网络抓包、真实 OAuth／Composio、24h 长跑或三平台发布证据。
 - 现有 N3 57 项失败、137 的 FR-010／SC-005／代码回退未验收，保持原状态；本轮没有复跑或关闭。
 - C01 过渡、C08、S09 与下载来源等依赖仍受既有定案约束；A／B 规划完成不是整体 Rebrand 完成，更不表示所有旧官方依赖已消失。
 - 无身份／数据根／keychain／scheme／包名迁移；无用户数据修改。最终名称与发布归属不在本轮决定。

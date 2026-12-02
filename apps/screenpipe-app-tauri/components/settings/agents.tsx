@@ -491,15 +491,13 @@ const AISection = ({
     () => settingsAgent?.provider === "openai-chatgpt"
   );
 
-  // ACP is team-only until PostHog hands out the rollout flag. Fails closed:
-  // an undefined flag (offline, PostHog blocked, analytics opt-out) hides it.
+  // 各入口共用 ACP 可用性规则，目录禁用项仍不作为新选择提供。
   const acpEnabled = useAcpRolloutEnabled();
-  const acpAdapters = useSelectableAcpAdapters(settingsAgent?.acpAgent?.id);
+  const acpAdapters = useSelectableAcpAdapters();
   const primaryAcpAdapters = primaryAcpAdapterChoices(acpAdapters);
   const customAcpAdapter = acpAdapters.find((adapter) => adapter.id === "custom");
 
-  // An agent created while the flag was on must not keep the editor pinned to
-  // a provider the user can no longer see once it is turned off.
+  // 编辑器与共享可用性规则保持一致，不停留在当前入口不可用的 Provider。
   useEffect(() => {
     if (!acpEnabled && settingsAgent?.provider === "acp") {
       setSettingsAgent(undefined);

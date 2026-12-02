@@ -208,12 +208,7 @@ export function StandaloneChat({
   const uiMessages = useMessages();
   const ui = useGT();
   const { settings, updateSettings, isSettingsLoaded, reloadStore } = useSettings();
-  // ACP stays invisible until PostHog hands out the rollout flag. Filtering the
-  // agent list is the choke point: the composer's ACP surface, the agent
-  // config selector and the sign-in dialog all key off
-  // `activeAgent.provider === "acp"`, so an agent list with no ACP entry makes
-  // every one of them unreachable. Fails closed — an undefined flag (offline,
-  // PostHog blocked, opt-out) hides ACP.
+  // 聊天与设置共用 ACP 可用性规则，不依赖远端灰度或遥测。
   const acpEnabled = useAcpRolloutEnabled();
   const agentRestoreQueue = useRef<Promise<unknown>>(Promise.resolve());
   const resolveConversationAgent = (conversation: ImportedAgentConversation): Promise<AIAgent | undefined> => {

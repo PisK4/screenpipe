@@ -163,7 +163,6 @@ interface AIProviderConfigProps {
   allowAcpAgents?: boolean;
   onSubmit: (data: AIAgent) => void;
   defaultAgent?: AIAgent;
-  showLoginCta?: boolean;
   /** Defaults to "edit" when `defaultAgent` is set, otherwise "create". */
   mode?: AgentDialogMode;
 }
@@ -263,7 +262,6 @@ export function AIProviderConfig({
   allowAcpAgents = true,
   onSubmit,
   defaultAgent,
-  showLoginCta = true,
   mode = defaultAgent?.id ? "edit" : "create",
 }: AIProviderConfigProps) {
 
@@ -366,7 +364,7 @@ export function AIProviderConfig({
   // coding-agent provider the settings page deliberately hides.
   const acpRolloutEnabled = useAcpRolloutEnabled();
   const acpEnabled = allowAcpAgents && acpRolloutEnabled;
-  const acpAdapters = useSelectableAcpAdapters(formData.acpAgent?.id);
+  const acpAdapters = useSelectableAcpAdapters();
   const primaryAcpAdapters = primaryAcpAdapterChoices(acpAdapters);
   const customAcpAdapter = acpAdapters.find(
     (adapter) => adapter.id === "custom",
@@ -1572,7 +1570,6 @@ interface AIAgentDialogProps {
   onOpenChange: (open: boolean) => void;
   onSave: (agent: Partial<AIAgent>) => void;
   agent?: AIAgent;
-  showLoginCta?: boolean;
   mode: AgentDialogMode;
 }
 
@@ -1595,7 +1592,6 @@ interface AgentsSelectorProps {
   onAgentChange?: (agent: AIAgent) => void;
   /** Called when user saves an agent (explicit action) — use to restart Pi deterministically */
   onAgentSaved?: (agent: AIAgent) => void;
-  showLoginCta?: boolean;
   /** Controlled mode: override which agent id is shown as selected */
   controlledAgentId?: string | null;
   /** Controlled mode: callback when user picks or creates an agent (null = "none") */
@@ -1624,7 +1620,6 @@ export const AIAgentDialog = ({
   onOpenChange,
   onSave,
   agent,
-  showLoginCta = true,
   mode,
 }: AIAgentDialogProps) => {
   const ui = useGT();
@@ -1696,7 +1691,6 @@ export const AIAgentDialog = ({
           allowAcpAgents={allowAcpAgents}
           onSubmit={handleProviderSubmit}
           defaultAgent={defaultAgent}
-          showLoginCta={showLoginCta}
           mode={mode}
         />
       </DialogContent>
@@ -1710,7 +1704,6 @@ export const AgentsSelector = ({
   shortcutKey = "/",
   onAgentChange,
   onAgentSaved,
-  showLoginCta = true,
   controlledAgentId,
   onControlledSelect,
   allowNone = false,
@@ -2094,7 +2087,6 @@ export const AgentsSelector = ({
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         onSave={handleSaveAgent}
-        showLoginCta={showLoginCta}
         mode="create"
       />
     </>
