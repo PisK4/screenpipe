@@ -5,12 +5,10 @@
 "use client";
 import { MotionConfig } from "framer-motion";
 import { useEffect, useState, Suspense } from "react";
-import { ChangelogDialogProvider } from "@/lib/hooks/use-changelog-dialog";
 import { SettingsProvider } from "@/lib/hooks/use-settings";
 import { LocalizationProvider } from "@/lib/i18n/provider";
 import { ThemeProvider } from "@/components/theme-provider";
 import { PermissionMonitorProvider } from "@/lib/hooks/use-permission-monitor";
-import { AuthGuard } from "@/lib/auth-guard";
 import { forwardRef } from "react";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { useUpdateListener } from "@/components/update-banner";
@@ -69,23 +67,21 @@ export const Providers = forwardRef<
           <QueryClientProvider client={queryClient}>
             <SettingsProvider>
               <LocalizationProvider>
-                  <AuthGuard>
                     <ThemeProvider
                       defaultTheme="system"
                       storageKey="screenpipe-ui-theme"
                     >
                       {mounted ? (
-                        <ChangelogDialogProvider>
+                        <>
                           {!isOverlay && <DeeplinkHandler />}
                           <PermissionMonitorProvider>
                             <UpdateListenerMount />
                             {!isOverlay && <LiveViewOnboardingFollowUp />}
                             {children}
                           </PermissionMonitorProvider>
-                        </ChangelogDialogProvider>
+                        </>
                       ) : null}
                     </ThemeProvider>
-                  </AuthGuard>
               </LocalizationProvider>
             </SettingsProvider>
           </QueryClientProvider>

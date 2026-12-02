@@ -67,7 +67,6 @@ type GenerateLiveViewOptions = {
   agent: AIAgent;
   /** 当前设置里的连接集合；agent 通过 connectionId 引用。 */
   connections: AIConnection[];
-  userToken: string | null;
   pipes: LiveViewPipeSummary[];
   pipeAvailability?: "installed" | "store";
   maxSelectedPipes?: number;
@@ -512,7 +511,6 @@ async function runGeneration(
     const started = await commands.piStart(
       sessionId,
       projectDir,
-      options.userToken,
       providerConfig(options.agent, options.connections),
     );
     if (started.status !== "ok" || !started.data.running) {

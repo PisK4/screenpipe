@@ -11,10 +11,13 @@ import {
   normalizeOllamaBaseUrl,
   preflightChatProvider,
   PROVIDER_AUTH_FAILED_MESSAGE,
+  PROVIDER_ACCOUNT_BLOCKED_MESSAGE,
   PROVIDER_CONFIG_ERROR_MESSAGE,
+  PROVIDER_RATE_LIMITED_MESSAGE,
   PROVIDER_TIMEOUT_MESSAGE,
   PROVIDER_UNAVAILABLE_MESSAGE,
   PROVIDER_UNKNOWN_MESSAGE,
+  PROVIDER_USAGE_LIMIT_MESSAGE,
   SafetyRefusalError,
 } from "../provider-errors";
 
@@ -45,18 +48,19 @@ describe("provider error copy", () => {
     expect(presentation?.message).not.toContain("finish_reason");
   });
 
-  it("maps an account-standing denial to friendly, non-retryable copy", () => {
-    const raw = 'Error: 403 "{\\"error\\":\\"account_not_in_good_standing\\",\\"message\\":\\"This screenpipe account is not in good standing.\\",\\"reason\\":\\"banned\\"}"';
-    const presentation = buildProviderErrorPresentation(raw, {
-      provider: "screenpipe-cloud",
-      model: "auto",
-    });
-
-    expect(presentation).toMatchObject({ kind: "provider", retryable: false });
-    expect(presentation?.message).toContain("not in good standing");
-    expect(presentation?.message).toContain("contact screenpipe support");
-    expect(presentation?.message).not.toContain("403");
-    expect(presentation?.message).not.toContain("account_not_in_good_standing");
+  it.each(["screenpipe-cloud", "pi", "custom"])("账户阻止保留不可重试语义，但不指向产品登录（%s）", (provider) => {
+    for (const raw of [
+      'Error: 403 {"error":"account_not_in_good_standing","reason":"synthetic-private-response"}',
+      "This account is not in good standing. synthetic-private-response",
+    ]) {
+      const presentation = buildProviderErrorPresentation(raw, { provider, model: "auto" });
+      expect(presentation).toEqual({
+        kind: "provider",
+        message: PROVIDER_ACCOUNT_BLOCKED_MESSAGE,
+        retryable: false,
+      });
+      expect(presentation?.message).not.toMatch(/screenpipe|signing out|support|403|account_not_in_good_standing|synthetic-private-response/i);
+    }
   });
 
   it("does not classify an ordinary provider error as a safety refusal", () => {
@@ -115,18 +119,12 @@ describe("provider error copy", () => {
     ).toBe(PROVIDER_CONFIG_ERROR_MESSAGE);
   });
 
-  it("maps screenpipe cloud connection errors to retry guidance without assigning a cause", () => {
-    const msg = buildProviderErrorMessage("Connection error.", {
-      provider: "screenpipe-cloud",
-      model: "auto",
+  it.each(["screenpipe-cloud", "pi"])("旧标识的连接失败不再指向官方云或反馈（%s）", (provider) => {
+    expect(buildProviderErrorPresentation("Connection error.", { provider, model: "auto" })).toEqual({
+      kind: "provider",
+      message: "Can't reach the AI provider. Check your internet connection and try again.",
+      retryable: true,
     });
-
-    expect(msg).toContain("screenpipe cloud");
-    expect(msg?.toLowerCase()).toContain("try again");
-    expect(msg).not.toContain("outage on our end");
-    expect(msg).not.toContain("not your setup");
-    // does not blame the user's own machine/setup
-    expect(msg?.toLowerCase()).not.toContain("ollama");
   });
 
   it("maps Bun socket-close errors to retryable connectivity copy", () => {
@@ -138,7 +136,7 @@ describe("provider error copy", () => {
     });
 
     expect(presentation).toMatchObject({ kind: "provider", retryable: true });
-    expect(presentation?.message).toContain("screenpipe cloud");
+    expect(presentation?.message).toBe("Can't reach the AI provider. Check your internet connection and try again.");
     expect(presentation?.message.toLowerCase()).toContain("try again");
     expect(presentation?.message).not.toContain("verbose: true");
   });
@@ -151,7 +149,7 @@ describe("provider error copy", () => {
     ]) {
       expect(
         buildProviderErrorMessage(raw, { provider: "screenpipe-cloud", model: "auto" })
-      ).toContain("screenpipe cloud");
+      ).toBe("Can't reach the AI provider. Check your internet connection and try again.");
     }
   });
 
@@ -162,71 +160,89 @@ describe("provider error copy", () => {
     );
 
     expect(presentation).toMatchObject({ kind: "provider", retryable: true });
-    expect(presentation?.message).toContain("screenpipe cloud");
+    expect(presentation?.message).toBe("Can't reach the AI provider. Check your internet connection and try again.");
     expect(presentation?.message.toLowerCase()).toContain("try again");
     expect(presentation?.message).not.toContain("certificate has expired");
   });
 
-  it("maps the daily free-chat wall to tomorrow-or-BYOK copy", () => {
+  it("maps a daily usage wall to generic provider copy", () => {
     const msg = buildProviderErrorMessage(
       '{"error":"free_chat_limit_exceeded","limit":2}',
       { provider: "screenpipe-cloud", model: "auto" },
     );
-    expect(msg).toContain("2 free AI messages");
-    expect(msg).toContain("tomorrow");
-    expect(msg).toContain("upgrade");
-    expect(msg).toContain("Ollama");
-    expect(msg).toContain("Claude");
-    expect(msg).toContain("Codex");
+    expect(msg).toBe(PROVIDER_USAGE_LIMIT_MESSAGE);
+    expect(msg).not.toContain("2 free AI messages");
+    expect(msg).not.toContain("tomorrow");
+    expect(msg).not.toContain("upgrade");
+    expect(msg).not.toMatch(/plan/i);
   });
 
-  it("reserves upgrade guidance for explicit hosted rate limits", () => {
+  it("keeps rate-limit copy free of purchase guidance", () => {
     for (const raw of ["rate-limited", "rate limit exceeded", "too many requests"]) {
       const msg = buildProviderErrorMessage(raw, {
         provider: "screenpipe-cloud",
         model: "auto",
       });
 
-      expect(msg).toContain("rate-limited");
-      expect(msg).toContain("upgrade");
+      expect(msg).toBe(PROVIDER_RATE_LIMITED_MESSAGE);
+      expect(msg).not.toContain("upgrade");
     }
   });
 
-  it("maps hosted unavailability to outage copy without upgrade guidance", () => {
+  it("preserves third-party auth and quota failures", () => {
+    for (const raw of ["HTTP 401 unauthorized", "HTTP 403 forbidden"]) {
+      expect(
+        buildProviderErrorMessage(raw, { provider: "anthropic" }),
+      ).toBe(PROVIDER_AUTH_FAILED_MESSAGE);
+    }
+    expect(
+      buildProviderErrorMessage("HTTP 429 too many requests", {
+        provider: "openai",
+      }),
+    ).toBe(PROVIDER_RATE_LIMITED_MESSAGE);
+    expect(
+      buildProviderErrorMessage('429 {"error":{"type":"insufficient_quota"}}', {
+        provider: "openai",
+      }),
+    ).toBe(PROVIDER_USAGE_LIMIT_MESSAGE);
+  });
+
+  it("maps provider unavailability to generic outage copy", () => {
     const msg = buildProviderErrorMessage("service temporarily unavailable", {
       provider: "screenpipe-cloud",
       model: "auto",
     });
 
-    expect(msg).toContain("screenpipe cloud");
-    expect(msg).toContain("try again");
+    expect(msg).toBe(PROVIDER_UNAVAILABLE_MESSAGE);
     expect(msg).not.toContain("rate-limited");
     expect(msg).not.toContain("upgrade");
   });
 
-  it("maps the per-message tool-loop cap separately", () => {
+  it("maps the per-message tool-loop cap to generic usage copy", () => {
     const msg = buildProviderErrorMessage(
       '{"error":"free_chat_turn_request_limit_exceeded"}',
       { provider: "pi", model: "auto" },
     );
-    expect(msg).toContain("8-step agent limit");
+    expect(msg).toBe(PROVIDER_USAGE_LIMIT_MESSAGE);
+    expect(msg).not.toContain("8-step");
   });
 
-  it("explains the free background-pipe provider options", () => {
+  it("maps a disabled background allowance to generic usage copy", () => {
     const msg = buildProviderErrorMessage(
       '{"error":"free_plan_hosted_background_disabled"}',
       { provider: "screenpipe-cloud", model: "auto" },
     );
-    expect(msg).toContain("background scheduled tasks");
-    expect(msg).toContain("Ollama");
+    expect(msg).toBe(PROVIDER_USAGE_LIMIT_MESSAGE);
+    expect(msg).not.toContain("paid plan");
   });
 
-  it("asks old clients to update before using the allowance", () => {
+  it("falls back to fixed copy for old-client allowance notices", () => {
     const msg = buildProviderErrorMessage(
       '{"error":"free_chat_client_update_required"}',
       { provider: "screenpipe-cloud", model: "auto" },
     );
-    expect(msg).toContain("Update screenpipe");
+    expect(msg).toBe(PROVIDER_UNKNOWN_MESSAGE);
+    expect(msg).not.toContain("free AI messages");
   });
 
   it("gives a generic connectivity message for other remote providers", () => {
@@ -315,6 +331,17 @@ describe("provider error copy", () => {
       "The usage limit has been reached.",
       "Codex error: usage limit has been reached.",
       "Codex error: the usage limit was reached.",
+    ]) {
+      expect(
+        buildProviderErrorMessage(raw, {
+          provider: "openai-chatgpt",
+          model: "gpt-5.2-codex",
+        }),
+      ).toBe(PROVIDER_USAGE_LIMIT_MESSAGE);
+    }
+
+    // 结构化标记不是用户可读文本，仍走固定兜底。
+    for (const raw of [
       '{"codexErrorInfo":"usageLimit"}',
       '{"codexError":"usageLimitExceeded"}',
     ]) {
@@ -327,13 +354,13 @@ describe("provider error copy", () => {
     }
   });
 
-  it("keeps hosted quota codes authoritative over the Codex usage-limit phrase", () => {
+  it("keeps usage-limit codes authoritative over the Codex phrase", () => {
     expect(
       buildProviderErrorMessage(
         '{"error":"free_chat_limit_exceeded","message":"Codex error: the usage limit has been reached"}',
         { provider: "screenpipe-cloud", model: "auto" },
       ),
-    ).toContain("2 free AI messages");
+    ).toBe(PROVIDER_USAGE_LIMIT_MESSAGE);
   });
 
   describe.each([
@@ -372,6 +399,7 @@ describe("provider error copy", () => {
     for (const agent of [
       { provider: "screenpipe-cloud" },
       { provider: "acp", acpAgent: { id: "claude-acp", useScreenpipeCloud: true } },
+      { provider: "acp", acpAgent: { id: "cursor", useScreenpipeCloud: true } },
       { provider: "anthropic" },
     ]) {
       const presentation = buildProviderErrorPresentation("Credit balance is too low", agent);
@@ -381,8 +409,8 @@ describe("provider error copy", () => {
     }
   });
 
-  it("keeps closed agents on their own billing and leaves transient errors retryable", () => {
-    const agent = { provider: "acp", acpAgent: { id: "cursor", useScreenpipeCloud: true } };
+  it("keeps explicit own-account agents on their billing and leaves transient errors retryable", () => {
+    const agent = { provider: "acp", acpAgent: { id: "cursor", useScreenpipeCloud: false } };
     expect(buildProviderErrorPresentation("spend_limit_reached", agent)?.message).toContain("your Cursor account's billing settings");
     expect(buildProviderErrorPresentation("Connection error.", agent)?.retryable).toBe(true);
     expect(buildProviderErrorPresentation("429 Too many requests", agent)?.kind).not.toBe("agent_billing");
@@ -402,11 +430,10 @@ describe("provider error copy", () => {
   });
 
   it("keeps dedicated cloud branches authoritative via call-site ordering", () => {
-    // 这些文本由调用点的专门分支（quota/model_not_allowed）先行处理；
-    // helper 自身只给固定兜底，不回显 raw。
+    // model_not_allowed 归入通用配置失败；未知 payload 只落固定兜底，不回显 raw。
     expect(
       buildProviderErrorMessage("model_not_allowed", { provider: "screenpipe-cloud", model: "auto" })
-    ).toBe(PROVIDER_UNKNOWN_MESSAGE);
+    ).toBe(PROVIDER_CONFIG_ERROR_MESSAGE);
     expect(
       buildProviderErrorMessage('{"resets_at":"2026-06-19T00:00:00Z"}', {
         provider: "screenpipe-cloud",
@@ -422,7 +449,7 @@ describe("provider error copy", () => {
     ["500 Internal server error", "screenpipe-cloud", PROVIDER_UNAVAILABLE_MESSAGE],
     ["api_error: something blew up", "screenpipe-cloud", PROVIDER_UNKNOWN_MESSAGE],
     ["504 Gateway Timeout", "screenpipe-cloud", PROVIDER_TIMEOUT_MESSAGE],
-    ["403 model_not_allowed", "screenpipe-cloud", PROVIDER_AUTH_FAILED_MESSAGE],
+    ["403 model_not_allowed", "screenpipe-cloud", PROVIDER_CONFIG_ERROR_MESSAGE],
     ["agent is already processing a request", "screenpipe-cloud", PROVIDER_UNKNOWN_MESSAGE],
     ["The AI returned an empty response", "openai", PROVIDER_UNKNOWN_MESSAGE],
     ["", "anthropic", PROVIDER_UNKNOWN_MESSAGE],
@@ -449,7 +476,7 @@ describe("provider error copy", () => {
   it("is case-insensitive on the gateway signatures", () => {
     expect(
       buildProviderErrorMessage("TLS HANDSHAKE EOF", { provider: "screenpipe-cloud" })
-    ).toContain("screenpipe cloud");
+    ).toBe("Can't reach the AI provider. Check your internet connection and try again.");
   });
 
   it("turns raw context-window JSON into actionable chat copy", () => {

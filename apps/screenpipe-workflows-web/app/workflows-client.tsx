@@ -11,7 +11,6 @@ const platform = createWebWorkflowsPlatform({
   analysisEndpoint: "/api/workflows/analyze",
   cachedAnalysisEndpoint: "/api/workflows/analysis",
   analysisJobsEndpoint: "/api/workflows/analysis-jobs",
-  accountUrl: "/login?next=/workflows",
 });
 
 export function WebsiteWorkflows() {

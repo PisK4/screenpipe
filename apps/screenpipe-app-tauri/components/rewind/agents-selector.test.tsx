@@ -41,9 +41,6 @@ vi.mock("@/lib/hooks/use-settings", async () => {
   };
 });
 
-vi.mock("@/lib/hooks/use-pi-models", () => ({
-  usePiModels: () => ({ piModels: [], isLoading: false, upgradeEligible: false }),
-}));
 vi.mock("@/lib/acp-rollout", () => ({
   useAcpRolloutEnabled: () => mocks.acpEnabled.current,
   useSelectableAcpAdapters: () => [
@@ -574,6 +571,50 @@ describe("AgentsSelector legacy hosted repair", () => {
       "Screenpipe Cloud is no longer available",
     );
   });
+
+  it("requires explicit repair for a legacy ACP agent still using Screenpipe Cloud", () => {
+    mocks.settings.current = {
+      aiAgents: [
+        {
+          ...originalAgent,
+          provider: "acp",
+          model: "claude-acp",
+          acpAgent: { id: "claude-acp", useScreenpipeCloud: true },
+        },
+      ],
+      user: { token: "test-token" },
+    };
+    render(<AgentsSelector compact />);
+
+    // picker 自身也会给出退役提示，因此按 selector 的修复文案精确定位。
+    expect(
+      screen.getByText(
+        "Screenpipe Cloud is no longer available. Select an AI connection to repair this agent.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps a legacy ACP cloud-routed agent unsaveable until it is explicitly repaired", async () => {
+    mocks.acpEnabled.current = true;
+    const agent = {
+      ...originalAgent,
+      provider: "acp",
+      model: "claude-acp",
+      acpAgent: { id: "claude-acp", useScreenpipeCloud: true },
+    } as AIAgent;
+    const saved = structuredClone(agent);
+    const submit = vi.fn();
+    render(<AIProviderConfig defaultAgent={agent} onSubmit={submit} />);
+
+    expect(
+      await screen.findByText(
+        "Screenpipe Cloud is no longer available. Select an AI connection to repair this agent.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "save changes" })).toBeDisabled();
+    expect(submit).not.toHaveBeenCalled();
+    expect(agent).toEqual(saved);
+  });
 });
 
 describe("AgentsSelector agents", () => {
@@ -761,7 +802,8 @@ describe("AIAgentDialog connection binding", () => {
     fireEvent.click(screen.getByRole("button", { name: "Codex" }));
     fireEvent.click(screen.getByRole("button", { name: "Claude Code" }));
 
-    expect(screen.getByText(/Claude Code still runs locally/)).toBeInTheDocument();
+    // 云端路由选项已退役：切换 ACP 不再默认把模型调用交给 Screenpipe Cloud，
+    // 因此这里只验证切换结果与保存引用，不再断言旧的账户分流文案。
     fireEvent.click(screen.getByRole("button", { name: "save changes" }));
     await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
     const saved = onSave.mock.calls[0][0] as AIAgent;

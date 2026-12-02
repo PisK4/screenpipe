@@ -44,6 +44,18 @@ function wait(ms: number) {
 }
 
 describe("browser tauri mock store", () => {
+  it("不为已删除的官方网关命令伪造成功能力", () => {
+    const warn = vi.fn();
+    const invoke = createBrowserIpcMock({ mode: "mock", apiPort: 3030, warn });
+
+    expect(invoke("get_screenpipe_ai_gateway_url")).toBeNull();
+    expect(warn).toHaveBeenCalledWith(
+      "[web dev] unhandled Tauri command: get_screenpipe_ai_gateway_url",
+    );
+    expect(invoke("get_screenpipe_ai_gateway_url")).toBeNull();
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
   it("同一 store path 重复 load 复用同一 resource ID", () => {
     const invoke = createBrowserIpcMock({ mode: "mock", apiPort: 3030 });
 
@@ -521,7 +533,6 @@ describe("browser provider synthetic sessions", () => {
     const requestId = invoke("pi_start_and_prompt", {
       sessionId: "session-a",
       projectDir: "/tmp/pi",
-      userToken: null,
       providerConfig: {},
       message: "hello",
     });
@@ -560,7 +571,6 @@ describe("browser provider synthetic sessions", () => {
     invoke("pi_start_and_prompt", {
       sessionId: "session-failure",
       projectDir: "/tmp/pi",
-      userToken: null,
       providerConfig: {},
       message: "hello",
     });
@@ -593,7 +603,6 @@ describe("browser provider synthetic sessions", () => {
       invoke("pi_start", {
         sessionId: "session-state",
         projectDir: "/tmp/pi",
-        userToken: null,
         providerConfig: {},
       }),
     ).toMatchObject({ running: true, busy: false, sessionId: "session-state" });
@@ -644,7 +653,6 @@ describe("browser provider synthetic sessions", () => {
     invoke("pi_start", {
       sessionId: "session-retry",
       projectDir: "/tmp/pi",
-      userToken: null,
       providerConfig: {},
     });
 
@@ -689,7 +697,6 @@ describe("browser provider synthetic sessions", () => {
     invoke("pi_start_and_prompt", {
       sessionId: "session-busy",
       projectDir: "/tmp/pi",
-      userToken: null,
       providerConfig: {},
       message: "hello",
     });
@@ -711,7 +718,7 @@ describe("browser provider synthetic sessions", () => {
       const invoke = createBrowserIpcMock({
         mode: "mock", apiPort: 34306, providerScenario: "valid-local", onEvent,
       });
-      const start = { sessionId: "repeat-start", projectDir: "/tmp/pi", userToken: null, providerConfig: null };
+      const start = { sessionId: "repeat-start", projectDir: "/tmp/pi", providerConfig: null };
       invoke(firstCommand, { ...start, message: "first" });
       if (firstCommand === "pi_start") {
         invoke("pi_prompt", { sessionId: start.sessionId, message: "first" });
@@ -728,7 +735,7 @@ describe("browser provider synthetic sessions", () => {
     },
   );
 
-  it.each(["projectDir", "userToken", "providerConfig"])(
+  it.each(["projectDir", "providerConfig"])(
     "%s 改变时重新启动使旧轮次失效，并允许新轮次完成",
     async (changedField) => {
       vi.useFakeTimers();
@@ -737,7 +744,7 @@ describe("browser provider synthetic sessions", () => {
         mode: "mock", apiPort: 34306, providerScenario: "valid-local", onEvent,
       });
       const start = {
-        sessionId: "restart-config", projectDir: "/tmp/pi", userToken: null,
+        sessionId: "restart-config", projectDir: "/tmp/pi",
         providerConfig: { provider: "custom", model: "first", url: "https://provider.example.invalid/v1", apiKey: "" },
       };
       invoke("pi_start", start);
@@ -746,7 +753,6 @@ describe("browser provider synthetic sessions", () => {
       const changed = {
         ...start,
         [changedField]: changedField === "projectDir" ? "/tmp/other"
-          : changedField === "userToken" ? "synthetic-token"
           : { ...start.providerConfig, model: "second" },
       };
       expect(invoke("pi_start", changed)).toMatchObject({ running: true, busy: false });
@@ -768,7 +774,7 @@ describe("browser provider synthetic sessions", () => {
     vi.useFakeTimers();
     const invoke = createBrowserIpcMock({ mode: "mock", apiPort: 34306, providerScenario: "valid-local" });
     const start = {
-      sessionId: "repeat-clock", projectDir: "/tmp/pi", userToken: null,
+      sessionId: "repeat-clock", projectDir: "/tmp/pi",
       providerConfig: {
         provider: "custom", model: "first", url: "https://provider.example.invalid/v1", apiKey: "",
         systemPrompt: "Keep my rule\nCurrent time: first\nUser's local time: first",
@@ -794,14 +800,12 @@ describe("browser provider synthetic sessions", () => {
     invoke("pi_start_and_prompt", {
       sessionId: "session-one",
       projectDir: "/tmp/pi",
-      userToken: null,
       providerConfig: {},
       message: "one",
     });
     invoke("pi_start_and_prompt", {
       sessionId: "session-two",
       projectDir: "/tmp/pi",
-      userToken: null,
       providerConfig: {},
       message: "two",
     });
@@ -839,7 +843,6 @@ describe("browser provider synthetic sessions", () => {
     expect(
       invoke("pi_start", {
         projectDir: "/tmp/pi",
-        userToken: null,
         providerConfig: {},
       }),
     ).toMatchObject({ running: true, sessionId: "chat" });
@@ -980,8 +983,8 @@ describe("browser provider consumer cancellation", () => {
   it.each(["piAbortActive", "piAbort", "piStop"] as const)(
     "%s 完成后不再投递已进入总线的旧正文，重试与其他会话正常完成",
     async (command) => {
-      await commands.piStartAndPrompt("cancel-session", "/tmp/mock", null, null, "first");
-      await commands.piStartAndPrompt("other-session", "/tmp/mock", null, null, "other");
+      await commands.piStartAndPrompt("cancel-session", "/tmp/mock", null, "first");
+      await commands.piStartAndPrompt("other-session", "/tmp/mock", null, "other");
       await vi.advanceTimersByTimeAsync(910);
       expect(cancelled.map(({ event }) => event.type)).toEqual(["agent_start"]);
 
@@ -992,7 +995,7 @@ describe("browser provider consumer cancellation", () => {
       });
       cancelled.length = 0;
       if (command === "piStop") {
-        await commands.piStart("cancel-session", "/tmp/mock", null, null);
+        await commands.piStart("cancel-session", "/tmp/mock", null);
       }
       await commands.piPrompt("cancel-session", "retry", null, null);
       await vi.advanceTimersByTimeAsync(50);
@@ -1016,7 +1019,7 @@ describe("browser provider consumer cancellation", () => {
       const events: AgentEventEnvelope[] = [];
       received.set(sessionId, events);
       registerForeground(sessionId, (envelope) => { events.push(envelope); });
-      await commands.piStartAndPrompt(sessionId, "/tmp/pi", null, null, "first");
+      await commands.piStartAndPrompt(sessionId, "/tmp/pi", null, "first");
     }
     await vi.advanceTimersByTimeAsync(910);
     for (const sessionId of ids) {

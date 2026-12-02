@@ -776,7 +776,7 @@ describe("BrainOverview", () => {
 
     expect(
       await screen.findByTestId("live-view-data-status"),
-    ).toHaveTextContent("AI usage limit");
+    ).toHaveTextContent("The AI provider's usage limit is reached");
   });
 
   it("keeps primary controls visible and moves setup actions into More", async () => {

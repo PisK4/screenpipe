@@ -176,7 +176,6 @@ export function useMeetingChat(options: {
   agent: AIAgent | null;
   /** 执行身份的唯一真值源；缺失或失效绑定必须失败，不回退智能体旧字段。 */
   connections?: AIConnection[] | null;
-  userToken: string | null;
 }): UseMeetingChatResult {
   const [turns, setTurns] = useState<MeetingChatTurn[]>([]);
   const [inFlight, setInFlight] = useState(false);
@@ -235,7 +234,6 @@ export function useMeetingChat(options: {
         refreshContext,
         agent,
         connections,
-        userToken,
       } = optionsRef.current;
       if (!initialContext || !agent || inFlightRef.current) return;
       // 旧 Screenpipe Cloud 保留数据但不可执行；绝不向它发起请求。
@@ -302,7 +300,6 @@ export function useMeetingChat(options: {
         const started = await commands.piStart(
           sessionId,
           projectDir,
-          userToken,
           providerConfig(agent, connections),
         );
         if (!turnStillActive()) {

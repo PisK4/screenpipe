@@ -180,7 +180,6 @@ const NOOP_COMMANDS = new Set([
   "complete_onboarding",
   "confirm_browser_cookie_access_for_session",
   "ensure_webview_focus",
-  "open_login_window",
   "open_viewer_window",
   "open_permission_settings",
   "owned_browser_hide",
@@ -189,7 +188,6 @@ const NOOP_COMMANDS = new Set([
   "request_permission",
   "resume_global_shortcuts",
   "set_browser_cookie_access_state",
-  "set_cloud_token",
   "set_native_theme",
   "show_window_activated",
   "spawn_screenpipe",
@@ -1078,7 +1076,7 @@ export function createBrowserIpcMock(options: BrowserIpcMockOptions) {
         : null,
     };
     const startKey = JSON.stringify(
-      [projectDir, input.userToken ?? null, providerConfig],
+      [projectDir, providerConfig],
       (_key, value: unknown) => value && typeof value === "object" && !Array.isArray(value)
         ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)))
         : value,
@@ -1520,7 +1518,6 @@ export function createBrowserIpcMock(options: BrowserIpcMockOptions) {
           total_bytes: new TextEncoder().encode(text).byteLength,
         };
       }
-      case "get_cloud_token":
       case "get_pending_update":
         return null;
       case "get_installed_browsers":
@@ -1676,8 +1673,6 @@ export function createBrowserIpcMock(options: BrowserIpcMockOptions) {
         return [];
       case "oauth_status":
         return { connected: false };
-      case "get_screenpipe_ai_gateway_url":
-        return "https://api.screenpipe.com/v1";
       case "generate_activity_history":
       case "get_activity_history":
         return mockActivityHistory(input.start, input.end);

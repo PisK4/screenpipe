@@ -40,6 +40,8 @@ export const PROVIDER_ACCOUNT_BLOCKED_MESSAGE =
   "The AI provider blocked this account. Check the account status with the provider, then try again.";
 export const PROVIDER_UNKNOWN_MESSAGE =
   "This request failed before AI could answer. Check the selected provider in Settings → AI, then try again.";
+export const PROVIDER_USAGE_LIMIT_MESSAGE =
+  "The AI provider usage limit has been reached. Wait for it to reset, or switch your AI agent or provider.";
 
 /** 原生侧已确认的受控分类标识（`<code>: <fixed copy>`）。 */
 const CONTROLLED_PROVIDER_ERRORS: Array<{ marker: string; message: string }> = [
@@ -52,8 +54,7 @@ const CONTROLLED_PROVIDER_ERRORS: Array<{ marker: string; message: string }> = [
   { marker: "provider_context_overflow", message: buildContextOverflowMessage("") },
   {
     marker: "provider_usage_limit",
-    message:
-      "The AI provider usage limit has been reached. Wait for it to reset, or switch your AI agent or provider.",
+    message: PROVIDER_USAGE_LIMIT_MESSAGE,
   },
   {
     marker: "provider_billing_required",
@@ -221,6 +222,30 @@ function isConfigLikeError(errorStr: string): boolean {
   );
 }
 
+/**
+ * 通用 Provider 额度/计费耗尽信号。产品专属的错误码只作为外部输入参与分类，
+ * 输出统一为固定额度文案，不投影套餐、试用或购买入口。
+ */
+function isUsageLimitLikeError(errorStr: string): boolean {
+  const normalized = errorStr.toLowerCase();
+  return (
+    normalized.includes("insufficient_quota") ||
+    normalized.includes("quota_exhausted") ||
+    normalized.includes("quota exceeded") ||
+    normalized.includes("exceeded your current quota") ||
+    normalized.includes("usage limit") ||
+    normalized.includes("credits_exhausted") ||
+    normalized.includes("hosted_ai_allowance_exceeded") ||
+    normalized.includes("free_chat_limit_exceeded") ||
+    normalized.includes("free_chat_turn_request_limit_exceeded") ||
+    normalized.includes("free_plan_hosted_background_disabled") ||
+    normalized.includes("daily_limit_exceeded") ||
+    normalized.includes("daily_cost_limit_exceeded") ||
+    normalized.includes("monthly_cost_limit_exceeded") ||
+    normalized.includes("trial_cost_limit_exceeded")
+  );
+}
+
 /** 原生已分类的错误优先；受控标识不得被正文里的 401/timeout 等词覆盖。 */
 function buildControlledProviderErrorMessage(errorStr: string): string | null {
   const normalized = errorStr.toLowerCase();
@@ -231,18 +256,12 @@ function buildControlledProviderErrorMessage(errorStr: string): string | null {
 }
 
 export function isHostedScreenpipeProvider(provider?: string | null): boolean {
-  // screenpipe's own hosted gateway (default chat agent + the Pi agent both
-  // route through api.screenpipe.com). This identifies the destination, not
-  // whether a connection failure originated at the service or on the network.
+  // 保留旧目的地标识供兼容判断，不代表现行 Pi 仍通过官方网关。
   return provider === "screenpipe-cloud" || provider === "pi";
 }
 
-export function buildCloudConnectionMessage(): string {
-  return "Can't reach screenpipe cloud right now. Wait a few seconds and try again. If it keeps happening, check your internet connection and send feedback so we can investigate.";
-}
-
 export function buildRemoteConnectionMessage(provider?: string | null): string {
-  const named = provider && provider !== "custom" ? ` (${provider})` : "";
+  const named = provider && !["custom", "screenpipe", "screenpipe-cloud", "pi"].includes(provider) ? ` (${provider})` : "";
   return `Can't reach the AI provider${named}. Check your internet connection and try again.`;
 }
 
@@ -295,7 +314,7 @@ export function buildAccountStandingMessage(errorStr: string): string | null {
   ) {
     return null;
   }
-  return "screenpipe cloud AI is blocked for this account — it's flagged as not in good standing. Signing out and back in can refresh your account status. If you believe this is a mistake, contact screenpipe support. Local models and your own provider keys keep working in Settings → AI.";
+  return PROVIDER_ACCOUNT_BLOCKED_MESSAGE;
 }
 
 /**
@@ -456,32 +475,8 @@ function buildGenericProviderErrorMessage(
     return null;
   }
 
-  if (isHostedScreenpipeProvider(provider)) {
-    if (normalized.includes("free_chat_limit_exceeded")) {
-      return "You've used today's 2 free AI messages. Try again tomorrow, upgrade, or switch your AI agent to Ollama, Claude, Codex, or your own provider key.";
-    }
-    if (normalized.includes("free_chat_turn_request_limit_exceeded")) {
-      return "This free message reached its 8-step agent limit. Upgrade for longer agent runs, or switch your AI agent to your own provider.";
-    }
-    if (normalized.includes("free_plan_hosted_background_disabled")) {
-      return "screenpipe cloud AI for background scheduled tasks requires a paid plan. You can still run this scheduled task with Ollama or your own provider key.";
-    }
-    if (normalized.includes("free_chat_client_update_required")) {
-      return "Update screenpipe to use your 2 daily free AI messages.";
-    }
-    if (normalized.includes("not allowed")) {
-      return `Model is restricted on your current plan. Please switch to a free model or upgrade your account.`;
-    }
-    if (
-      normalized.includes("rate-limited") ||
-      normalized.includes("rate limit") ||
-      normalized.includes("too many requests")
-    ) {
-      return `You are currently rate-limited. Please wait a moment before trying again, or upgrade your plan for higher limits.`;
-    }
-    if (normalized.includes("unavailable")) {
-      return buildCloudConnectionMessage();
-    }
+  if (normalized.includes("model_not_allowed")) {
+    return PROVIDER_CONFIG_ERROR_MESSAGE;
   }
 
   if (CODEX_USAGE_LIMIT.test(errorStr)) {
@@ -489,7 +484,7 @@ function buildGenericProviderErrorMessage(
   }
 
   if (normalized.includes("codex error: the usage limit has been reached")) {
-    return "The AI provider usage limit has been reached. Wait for it to reset, or switch your AI agent or provider.";
+    return PROVIDER_USAGE_LIMIT_MESSAGE;
   }
 
   if (provider === "custom" && errorStr === "400 status code (no body)") {
@@ -511,15 +506,14 @@ function buildGenericProviderErrorMessage(
   // the gateway (TLS dropped, DNS, offline). The raw "Connection error." reads
   // like the app is broken — surface a clearer, retryable message instead.
   if (isAuthLikeError(errorStr)) return PROVIDER_AUTH_FAILED_MESSAGE;
+  if (isUsageLimitLikeError(errorStr)) return PROVIDER_USAGE_LIMIT_MESSAGE;
   if (isRateLimitLikeError(errorStr)) return PROVIDER_RATE_LIMITED_MESSAGE;
   if (isTimeoutLikeError(errorStr)) return PROVIDER_TIMEOUT_MESSAGE;
   if (isUnavailableLikeError(errorStr)) return PROVIDER_UNAVAILABLE_MESSAGE;
   if (isConfigLikeError(errorStr)) return PROVIDER_CONFIG_ERROR_MESSAGE;
 
   if (isConnectionLikeError(errorStr)) {
-    return isHostedScreenpipeProvider(provider)
-      ? buildCloudConnectionMessage()
-      : buildRemoteConnectionMessage(provider);
+    return buildRemoteConnectionMessage(provider);
   }
 
   return null;

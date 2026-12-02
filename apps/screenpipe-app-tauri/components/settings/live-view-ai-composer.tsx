@@ -256,7 +256,6 @@ export function LiveViewAiComposer({
               onSelectedAgentIdChange(agent?.id ?? null)
             }
             compact
-            showLoginCta
             containerClassName="w-auto min-w-36"
             triggerClassName="h-8 rounded-md"
           />
@@ -278,7 +277,6 @@ export function LiveViewAiComposer({
                 onSelectedAgentIdChange(agent?.id ?? null)
               }
               compact
-              showLoginCta
               containerClassName="w-auto min-w-36"
               triggerClassName="h-8 rounded-md"
             />

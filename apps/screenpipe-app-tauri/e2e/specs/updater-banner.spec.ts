@@ -24,11 +24,9 @@
  * when Rust emits `update-available {version, body}` (src-tauri/src/updates.rs),
  * `useUpdateListener` (mounted globally in app/providers.tsx) flips the banner
  * visible and the home sidebar renders the "Restart to update / v<version>"
- * affordance (components/update-banner.tsx). It also makes the settings save
- * deliberately slow, enables Auto-update, and clicks restart immediately. An
- * E2E-only handoff stops before the destructive relaunch so WebDriver survives
- * while the test proves that restart becomes ready only after the preference
- * reaches disk.
+ * affordance (components/update-banner.tsx).
+ * 同时延迟真实设置保存，把“退出后保留搜索”切到非默认的关闭状态后立即点重启。
+ * E2E 交接只抑制破坏性重启，保留设置写盘和等待顺序的验证。
  *
  * Run against an existing --features e2e debug build:
  *   cd apps/screenpipe-app-tauri
@@ -52,7 +50,7 @@ const SYNTHETIC_VERSION = "999.0.0";
 describe("Update banner surfacing", function () {
   this.timeout(120_000);
 
-  let originalAutoUpdateState: string | null = null;
+  let originalKeepSearchState: string | null = null;
 
   before(async () => {
     await waitForAppReady();
@@ -68,15 +66,15 @@ describe("Update banner surfacing", function () {
       delete dataset.e2eUpdateRestartReadyAt;
     }).catch(() => {});
 
-    if (originalAutoUpdateState) {
-      const toggle = await $("#auto-update-toggle");
+    if (originalKeepSearchState) {
+      const toggle = await $("#keep-search-after-quit");
       if (
         (await toggle.isExisting()) &&
-        (await toggle.getAttribute("data-state")) !== originalAutoUpdateState
+        (await toggle.getAttribute("data-state")) !== originalKeepSearchState
       ) {
         await toggle.click();
         await browser.waitUntil(
-          async () => (await toggle.getAttribute("data-state")) === originalAutoUpdateState,
+          async () => (await toggle.getAttribute("data-state")) === originalKeepSearchState,
           { timeout: t(10_000) },
         );
       }
@@ -125,29 +123,27 @@ describe("Update banner surfacing", function () {
     expect(existsSync(filepath)).toBe(true);
   });
 
-  it("persists an Auto-update opt-in before a back-to-back update restart", async () => {
+  it("persists a non-default local setting before a back-to-back update restart", async () => {
     const navSettings = await $('[data-testid="nav-settings"]');
     await navSettings.waitForDisplayed({ timeout: t(15_000) });
     await navSettings.click();
-    // nav-settings reopens the last-visited section (readLastSettingsSection),
-    // so select General explicitly — the auto-update toggle only exists there.
+    // 设置会恢复上次分组，先明确进入通用设置再操作现有的本地开关。
     const navGeneral = await waitForTestId("settings-nav-general", 15_000);
     await navGeneral.click();
     await waitForTestId("section-settings-general", 15_000);
 
-    const toggle = await $("#auto-update-toggle");
+    const toggle = await $("#keep-search-after-quit");
     await toggle.waitForDisplayed({ timeout: t(10_000) });
-    originalAutoUpdateState = await toggle.getAttribute("data-state");
+    originalKeepSearchState = await toggle.getAttribute("data-state");
 
-    // Establish the reported starting state: Auto-update is off while an
-    // already-downloaded update is waiting in the banner.
-    if (originalAutoUpdateState === "checked") {
+    // 默认开启；先回到开启状态，再验证这次关闭确实落盘，避免默认值掩盖丢写。
+    if (originalKeepSearchState === "unchecked") {
       await toggle.click();
       await browser.waitUntil(
-        async () => (await toggle.getAttribute("data-state")) === "unchecked",
+        async () => (await toggle.getAttribute("data-state")) === "checked",
         {
           timeout: t(10_000),
-          timeoutMsg: "Auto-update did not switch off for the precondition",
+          timeoutMsg: "Keep search did not switch on for the precondition",
         },
       );
     }
@@ -164,7 +160,7 @@ describe("Update banner surfacing", function () {
     });
 
     await toggle.click();
-    const restart = await $("button=restart to update");
+    const restart = await $("button=Restart to update");
     await restart.waitForDisplayed({ timeout: t(10_000) });
     await restart.click();
 
@@ -219,7 +215,7 @@ describe("Update banner surfacing", function () {
     expect(timing.updateRestartReadyAt).toBeGreaterThanOrEqual(
       timing.settingsSaveFinishedAt,
     );
-    expect(await toggle.getAttribute("data-state")).toBe("checked");
+    expect(await toggle.getAttribute("data-state")).toBe("unchecked");
 
     // Force a fresh Home navigation (provider + settings-store re-hydration),
     // then read the control back from disk instead of trusting local React state.
@@ -228,11 +224,11 @@ describe("Update banner surfacing", function () {
     await reloadedNavSettings.waitForDisplayed({ timeout: t(15_000) });
     await reloadedNavSettings.click();
     await waitForTestId("section-settings-general", 15_000);
-    const reloadedToggle = await $("#auto-update-toggle");
+    const reloadedToggle = await $("#keep-search-after-quit");
     await reloadedToggle.waitForDisplayed({ timeout: t(10_000) });
-    expect(await reloadedToggle.getAttribute("data-state")).toBe("checked");
+    expect(await reloadedToggle.getAttribute("data-state")).toBe("unchecked");
 
-    const filepath = await saveScreenshot("updater-auto-update-persisted-after-reload");
+    const filepath = await saveScreenshot("updater-local-setting-persisted-after-reload");
     expect(existsSync(filepath)).toBe(true);
   });
 });

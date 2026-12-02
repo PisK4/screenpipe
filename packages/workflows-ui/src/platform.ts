@@ -133,7 +133,6 @@ export type WorkflowsPlatform = {
     draft: WorkflowSkillDraft,
   ) => Promise<SavedWorkflowSkill>;
   skillInstallMode?: "local" | "preview";
-  openAccount?: () => Promise<void>;
   startWindowDrag?: () => Promise<void> | void;
 };
 

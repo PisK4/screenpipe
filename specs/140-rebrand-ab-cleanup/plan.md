@@ -1,0 +1,127 @@
+# Implementation Plan: Rebrand A＋B 有界清退
+
+**Branch**: `feature/rebrand-ab-cleanup` | **Date**: 2026-12-01 | **Spec**: [spec.md](spec.md)
+**Input**: `specs/140-rebrand-ab-cleanup/spec.md`
+**代码基线**: `8e988da80b6bcf3d2dbb2ef1ad334a26c32d57a6`；与 spec 一致，目前只有本目录规划文档，未实施产品代码。
+
+## Summary
+
+用一个迭代协调 A（版本／企业 flavor／遥测空壳）和 B（产品账户／套餐／托管 AI／官方运营残留）。复用现有设置、本地认证、Pipe 安全安装与错误诊断边界，不新建服务或身份兼容层。共享文件 B 先删除行为，A 再收尾说明，最后统一绑定、离线翻译、快照和覆盖映射。本轮仅规划；以下均为后续 tasks，不表示已实施。
+
+2026-12-01 用户裁决：删除 CLI `logout`，替代 `b90bf4bc2` 的本地旧凭据清理决定；两个非 bundled 默认项移出引导，不添加新内容源，已有任务与显式导入保留。决定与代价见 [research R8](research.md#r8用户裁决替代旧清理合同与默认引导)；接口以 [contracts/retirement.md](contracts/retirement.md) 为准。
+
+## Technical Context
+
+- **模块与路径**：`apps/screenpipe-app-tauri`（React、Tauri）、`apps/screenpipe-workflows-web`、`packages/workflows-ui`；`crates/screenpipe-engine`、`screenpipe-core`、`screenpipe-audio`、`screenpipe-config`；`.github`、根说明、现行功能文档与 `evals/coding-agent`。准确文件与测试所有权以 tasks 为单一清单。
+- **语言与依赖**：TypeScript `^5.9.3`、React `^18.3.1`、Next `15.5.21`、Vitest `^1.6.1`，Rust edition 沿 workspace。沿用 Bun、Cargo、reqwest、tauri-specta 与现有工具；不新增运行依赖、不升级工具链。Tauri crate 不属于根 workspace。
+- **接口与调用方**：产品 token 命令／字段、workflow cloudAuthAvailable 退出；本地 API auth 保留。术语区分官方目录／Store 代理、显式共享安装、adoption 与 bundled。T008 只准备内部实现，T009 原子切换公开协议、认证和所有调用方，避免后端先删导致引导或风险预览断裂。生成绑定禁止手改，同步 mock、E2E seeds、CLI 帮助及路由。
+- **数据与部署**：不新增 schema、迁移、数据目录、daemon 或部署；产品 token 不读写，旧字段惰性无效；用户第三方凭据与内容不动。三平台公共代码需编译证据，但不替换本机 App、不触发发布。
+- **验证工具**：前端 Bun／Vitest／typecheck、workflows-web editor；普通 Rust 收窄 crate／模块；Tauri 只走 `bun run test:tauri`、bindings 和官方 E2E 构建入口。eval 经现有 harness，缺 fixture／历史对象如实 blocked；纯规划不强造运行测试。
+- **性能与资源约束**：退出 token 解析不进入采集等待链；不增加 SQLite writer；网络不得持 PipeManager 锁。冷启动安装复用既有本地 API 认证准备流程，有界等待失败可重试，不重新放开路由豁免。用合成档案、受控请求日志及原生写入／重启证据验证，不编造延迟数字。
+
+## Constitution Check
+
+规划前已读 constitution；设计后复核如下。这里是设计门，不是产品验收门。
+
+| 检查 | 规划前 → 设计后证据 |
+|---|---|
+| 范围、基线与阶段明确；建议未被当作授权 | spec 基线与 A／B 范围 → C–I、最终改名与真实迁移排除；破坏性边界经用户裁决；本轮止于 tasks |
+| 复用现有模块；兼容、迁移和恢复路径明确 | 盘点接口 → 保留本地认证、scope、adoption 与锚点；旧 token 惰性无效；无不可逆迁移 |
+| 录制持久化、单 writer、隐私与资源约束已覆盖 | FR-010 → 持续写入／重启／故障与认证时序进入 T009／T020 |
+| 本地 eval 和目标平台验证进任务，原生使用官方队列 | Validation Plan → T019–021；队列不可用记 blocked，不裸 Cargo／Tauri；零匹配不得通过 |
+| 需求、任务与验收对应；未执行不算通过 | FR／SC 覆盖表、acceptance 初始 not-run；历史 oracle 与当前行为证据分开；规划质量不冒充运行通过 |
+
+## Project Structure
+
+### Documentation (this feature)
+
+```text
+specs/140-rebrand-ab-cleanup/
+├── spec.md
+├── plan.md
+├── tasks.md
+├── acceptance.md
+├── research.md
+├── data-model.md
+├── contracts/retirement.md
+├── quickstart.md
+└── checklists/requirements.md
+```
+
+research 记决策与证据局限；data-model 记不迁移的数据；contracts 固定接口；quickstart 提供复现顺序。确切文件清单只维护在 tasks；下表不再平行列出大段文件名。
+
+### Source Code (repository root)
+
+| 责任面 | 创建／修改／删除与影响 | 所有权 |
+|---|---|---|
+| 桌面账户、workflow、设置与 token | 删除账户壳和凭据消费者，修改保留职责；生成绑定、同步 mock；新增退休回归 | T003／T005–007；settings／store／server 串行 |
+| TS／Tauri／core 错误诊断 | 删除产品套餐映射，修改 Provider 诊断与 breaker；处置旧标签测试 | T004；T010 等待 |
+| Pipe 后端、CLI、安装 UI 与引导 | 准备内部 source/adoption，实现原子公开切换；新增独立风险预览模块，删除官方 Store UI；移出 slug-only 引导，保留认证／bundled／receipt | T008 → T009；单 writer |
+| 托管默认、模板及运营 | 修改当前默认；删死消费者、运营 UI 与 CLI survey；保留迁移锚点／防复活清理／用户任务 | T010–012；共享处串行 |
+| 单版本文档、预览、语言与 ACP | 修改术语和现行说明，保留 scope 与已存值 | T013／T015–016 |
+| CI 参数与产物引用 | 修改 Linux／Windows cache action、发布 workflow、上传脚本及本地静态测试；不发布 | T014 |
+| 测试名、绑定、资源、覆盖与 eval | 修改受管理源文件；核对而不提交被忽略生成物；逐例处理历史与当前 eval | T017–019；生成与验收由整合者串行 |
+| 原生保留回归与交付记录 | 新增／复用隔离原生场景；更新证据，不操作真实用户数据 | T020–021 |
+
+## Implementation & Dependencies
+
+1. **T001–002 前置**：核对最新代码与本轮基线；固定显式 source 类型、状态码、认证时序、影响清单和测试名；建立合成新／旧／损坏配置与受控端点，先记基线。
+2. **US1（T003–007）**：账户／workflow 消费者 T003 和错误切片 T004 可并行；之后 T005 settings → T006 Tauri／engine／CLI token 底层与绑定 → T007 复验。T006 明确修改既有 logout 可达断言，不用原测试证明相反目标。
+3. **US2（T008–012）**：T004＋T006 后先做 T010 hosted 默认，再做 T008 内部实现与测试，串行处理共享 core Pipe 文件；T009 同一提交切换公开 API／认证／CLI／UI／引导，先拆风险预览再删 Store。T011 运营／survey 需 T003＋T009；T012 最后收 settings 自动更新字段与调度。
+4. **US3（T013–016）**：T013 根说明和 T014 CI 在 T002 后可独立推进；scope／ACP／语言共享处等 B 删除后整理。Linux／Windows cache、artifact 调用链及 trust 安全断言一起核对。
+5. **整合（T017–021）**：统一 i18n／测试名／覆盖／bindings；T018 定向分类、T019 eval 逐例处置可独立，T020 原生持续写入／重启／故障，T021 收证据。A／B 合计估算仍为 12–19 人日，并行不据此打折。
+
+具体直接依赖以 tasks 的完整图和正文为准；任何任务都不提交编译断裂的中间状态。
+
+## Migration & Recovery
+
+1. 使用隔离合成档案前后比较，不从真实 `~/.screenpipe`／keychain 取数据；反序列化失败不得写新空 store。
+2. 先退消费者后撤 token 接线；删除 logout 取代旧清理决定，取消主动清理入口是已确认代价。旧字段惰性无效，不补替代清理命令、不枚举 keychain。
+3. scope、用户 Agent／Pipe／历史不迁移；旧 hosted 引用只提示配置，不批量替换 preset 或改锚点。移出两个默认项不卸载已有任务；两个既有 bundled 项保留。旧 registry:slug 缺 source 零网络。
+4. 故障与重启在合成档案演练；授权、暂停／过滤、磁盘／完整性错误不放宽。认证开启时 key 未就绪不得发送未认证安装写入；健康检查等无关豁免不动。
+5. 代码撤回只在一次性 worktree＋合成档案比较，不 reset 或改写提交。将来获准撤回用新增 revert，旧代码可能恢复官方依赖，不称安全产品回退。不可逆迁移不在本计划，发现须停下重新授权。
+
+## Validation Plan
+
+以下全是**后续实施计划，当前 not-run**。命令每组独立从 worktree 根开始；App 使用 `(cd apps/screenpipe-app-tauri && …)`，避免 shell cwd 漂移。Cargo 仅用于根 workspace，Tauri 只用封装入口。
+
+**防假通过**：每个指定文件须存在且被正确 runner 收集；每个 Cargo 过滤器执行前以相同参数加 `-- --list` 核对完整测试名，运行后记录非零执行数。新增测试未实现、文件被删却仍引用、零匹配均不计通过。被退役的旧测试以 tasks 指定的替代断言证明目标，不要求保留空测试壳。`agent_fallback` 与 `cli::tests` 目前只核对了模块／测试定义，未运行收集；T001 必须以 `-- --list` 固定精确完整名称及匹配数，不符时先同步本表，不得按当前过滤器直接填通过。
+
+**R1–R3 前置核验（尚未执行）**：
+
+- **R1／T001**：在根 workspace 分别用 `cargo test -p screenpipe-core agent_fallback -- --list`、`cargo test -p screenpipe-engine cli::tests -- --list` 核对非零用例数、完整名称与目标断言；不符时按实际名称调整过滤器，不移动测试模块迎合命令。`-- --list` 仍会编译，受阻记 blocked；这两条根 workspace 命令不替代 Tauri 的官方封装入口。
+- **R2／T002、T009**：新增 Vitest 文件须命中项目 include 且未被 exclude；使用 Vitest API，不引入会被项目分流到 Bun runner 的 `bun:test`。创建后按本表入口逐文件单独执行，记录文件名、非零实际执行数及结果；整组或全量命令成功不能代替逐文件证据。
+- **R3／T019**：从 `cases.json` 逐例读取实际 `base_ref`、`oracle_ref` 及 fixture 映射，核实 Git 对象与必要 fixture 可取得后，再按处置决定执行 `--validate`／`--verify`。缺项记 blocked；决定退出当前门禁须另记理由及现行验证映射，不算通过，也不恢复退役实现迎合 oracle。
+
+| 需求／场景 | 精确命令或操作 | 环境与 fixture | 预期 | 证据位置 |
+|---|---|---|---|---|
+| FR-002–003、SC-001–002 | `(cd apps/screenpipe-app-tauri && bun x vitest run --config vitest.config.ts lib/hooks/__tests__/settings-account-retirement.test.tsx components/__tests__/account-entry-retirement.test.tsx lib/workflows/assistant.test.ts)` | 前两文件**新增 T002**，T003／T005–006 完善；旧测试只作基线 | 设置无损、坏 store 不覆盖、无账户挂载 | E1 |
+| FR-004、SC-003 | `(cd apps/screenpipe-app-tauri && bun x vitest run --config vitest.config.ts lib/chat/__tests__/quota-errors.test.ts lib/chat/__tests__/provider-errors.test.ts)`；`cargo test -p screenpipe-core agent_fallback`；`(cd apps/screenpipe-app-tauri && bun run test:tauri provider_error_retirement -- --nocapture)` | 六类错误；末项**T004 新增原生回归过滤器**。旧 quota-plan-label 与 hosted_quota 测试先记录基线后按 T004 处置 | 产品码无登录／购买；真实 Provider 错误、breaker 触发／恢复／退避保持 | E2 |
+| FR-006、SC-004 | `cargo test -p screenpipe-engine routes::explicit_install`（T008 分离的内部来源模块）；`cargo test -p screenpipe-engine explicit_install_auth_requires_ready_local_key`；`cargo test -p screenpipe-engine routes::pipe_store`；`cargo test -p screenpipe-engine api_auth_exemptions_stay_narrow`；`cargo test -p screenpipe-core install_pipe_rejects_unportable_derived_identifiers_before_io`；`cargo test -p screenpipe-core explicit_install_`；`cargo test -p screenpipe-core store_install_` | T008／T009 扩展的受控 source、缺／坏源、认证开启、冲突／危险源 | 官方请求尝试 0；adoption、bundled 与安全边界保留 | E3 |
+| FR-006、009–010 | `(cd apps/screenpipe-app-tauri && bun x vitest run --config vitest.config.ts components/pipe-install-dialog.test.tsx components/pipe-install-risk.test.tsx lib/pipe-install-receipt.test.ts components/deeplink-handler.test.tsx components/settings/__tests__/pipe-create-dialog.test.tsx)` | 风险文件**T009 新增**；预览与确认内容一致、取消／失败 receipt | 风险预览无 Store UI 依赖；不伪成功，文件／URL／bundled 可用 | E3 |
+| FR-006、010、SC-004 | `(cd apps/screenpipe-app-tauri && bun x vitest run --config vitest.config.ts lib/__tests__/api.test.ts lib/__tests__/onboarding-setup-request.test.ts lib/live-views/__tests__/onboarding-live-view.test.ts components/onboarding/final-setup-step.test.tsx components/first-run/next-steps.test.tsx)` | T009 扩展：key 延迟／失败／就绪；已存任务与两个 bundled 项 | 零未认证写入；就绪后成功；两个非 bundled 默认项和其他 slug-only 官方发现／安装退出 | E3 |
+| FR-005、SC-004 | `cargo test -p screenpipe-core pipes::builtin_migrations`；`cargo test -p screenpipe-core retired_enclave_extension_cleanup_preserves_other_extensions`；`cargo test -p screenpipe-audio core::engine` | 旧锚点、旧扩展、退休转写值 | 锚点不变、防复活清理、无云回退 | E4 |
+| FR-002、010 | `cargo test -p screenpipe-engine auth_key::local_api_auth_tests`；`cargo test -p screenpipe-engine retired_product_login_commands_are_unreachable`；`(cd apps/screenpipe-app-tauri && bun run test:tauri account_retirement -- --nocapture)` | CLI 测试须先由 **T006 改成 login／whoami／logout 均 InvalidSubcommand**；末项为 **T006 新增原生回归** | 本地认证正／负例保留；三命令不可达、无 token 初始化；原测试未修改的通过不能计新目标 | E1/E5 |
+| FR-001、008–009、SC-005 | `(cd apps/screenpipe-app-tauri && bun run typecheck && bun run test && bun run bindings:check)`；独立执行 `(cd apps/screenpipe-workflows-web && bun run typecheck && bun run test:editor)` | 合成 profile、系统语言、固定 en 仅测试 | scope 保留；消费者、绑定与选择器一致 | E6 |
+| FR-009、SC-005 | `(cd apps/screenpipe-app-tauri && SCREENPIPE_I18N_MODE=cached bun run i18n:prepare && bun run e2e:coverage:check && bun run coverage:core:check)` | 不联网生成；旧／新测试映射 | hash 校验和两类 map 均通过；generated.json 被忽略，只审查 prepare 输出，不手改／强制提交 | E6 |
+| FR-004、009、011 | T019 对三例逐项裁决后，适用历史 case 使用下述 harness 命令；当前行为另用 E1／E2／E5 和 T019 固定的候选命令 | 基线 graders 目录缺失，旧 entitlement oracle 路径已删除；历史对象／fixture／依赖需先核实 | 缺项记 blocked；不直接 bun test 隐藏 grader，不恢复产品实现迎合旧 case，不把历史 verify 当当前通过 | E7 |
+| FR-010、SC-006 | `(cd apps/screenpipe-app-tauri && SCREENPIPE_I18N_MODE=cached bun run build:tauri:e2e)` 后按 T020 隔离原生场景执行 | 合成档案、独立端口；OS 授权由用户批准 | 无 token 启动、持续写入与两次重启；暂停／权限／PII／低盘／完整性负例仍生效 | E5 |
+| FR-001、007、011 | `bun test ./.github/scripts/release-workflows.test.ts`；`bash -n .github/scripts/upload-release-artifacts.sh`；`cargo test -p screenpipe-engine cli::tests`；T001 定向残留逐项处置与 `git diff --check` | T014 同步双平台 cache／artifact 引用；T011 将 survey 解析测试改为不可达；不运行发布 | trust 等安全要求不因单版本删除；survey 无官方打开行为；每残留有依据，缺 pwsh 等依赖记 blocked | E8 |
+
+E7 的精确历史验证入口（**仅在 T019 决定适用并准备好该例 fixture 后**，每例独立执行；不是当前行为验收）：
+
+```bash
+CASE=app-terminal-quota-retry
+node evals/coding-agent/run.mjs --case "$CASE" --validate && node evals/coding-agent/run.mjs --case "$CASE" --verify
+```
+
+对 `app-entitlement-plan-consistency`、`app-enterprise-account-handoff-recording` 各独立替换 CASE，再记录该例结果；`--verify` 只要求其历史 base 失败、历史 oracle 通过。逐例处置可令其退出当前门禁，但历史记录保留；新增当前 case 的 manifest、fixture 与候选命令须在 T019 先固定，未固定／未运行不得填通过。
+
+定向词组含 token／account／plan／hosted／edition／managed／telemetry；复用评估盘点器或等价定向检查，**exit 0 不是清退通过**。不把 G 的词典门禁或 N3 修复并入本轮。全部 E 条目记 SHA、diff、命令、时间、退出码、实际执行数、fixture、产物与缺口。共享队列／sccache 不可用记 blocked；三平台原生入口环境不足逐平台 blocked，不裸 Cargo／Tauri；不调用未授权真实模型或服务，不替换本机 App。
+
+### T021 实际补充与未执行边界（2026-12-02）
+
+- 在被测 HEAD `8ae2a4a5ed93f4c00f1ce72d9c1306dbb6ec9977`，仅补充三项纯解析回归：`store::tests::local_ai_structurally_invalid_provider_stays_invalid`、`store::tests::unknown_protocol_connection_with_credential_is_preserved_and_fails_typed_read`、`store::tests::typed_settings_read_failure_uses_fixed_identifier_without_raw_serde_text`。在 App 目录逐项执行 `bun run test:tauri <完整名> -- --exact --list` 后执行 `bun run test:tauri <完整名> -- --exact --nocapture`；均通过，精确环境、计数与日志见 acceptance T021。只验证内存解析与错误脱敏，不替代磁盘保存、完整合成档案产品读写或 App 重启。
+- 代码撤回差异仅在一次性 detached worktree 内反向应用 `git diff --binary --full-index <基线> <被测HEAD> -- . ':(exclude)specs/140-rebrand-ab-cleanup/**'`，先 `git apply --reverse --index --check <patch>` 再实际应用并与基线比较；不 reset、不创建撤回提交、不运行旧代码。合成文件未交给产品读取，其 hash 不变仅证明源码操作未触碰文件，不能证明升级／回退兼容性。
+- T021 复核现行认证拒绝为既有 403，前端同时处理 401／403；不改变共享中间件，原规划 401 未实现的偏差保留于 contract 与 acceptance。本次未重跑 router 测试。
+- T020 真实运行依赖、完整合成档案产品读写／保真及撤回后的运行兼容性仍未完成；T020／T021 保持未勾，原有验收要求不降低，不据局部证据合并。

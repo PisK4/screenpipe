@@ -44,7 +44,6 @@ export function useAcpWarmup({
   piSessionIdRef,
   piProjectDirForSession,
   buildProviderConfig,
-  userToken,
   setPiInfo,
   setPiStarting,
   setRunningConfigFromProviderConfig,
@@ -58,7 +57,6 @@ export function useAcpWarmup({
   piSessionIdRef: React.MutableRefObject<string>;
   piProjectDirForSession: (sessionId: string) => Promise<string>;
   buildProviderConfig: (agent: AIAgent) => ResolvedPiProviderConfig | null;
-  userToken: string | null | undefined;
   setPiInfo: (info: PiInfo | null) => void;
   setPiStarting: (starting: boolean) => void;
   setRunningConfigFromProviderConfig: (config: ResolvedPiProviderConfig) => void;
@@ -105,7 +103,6 @@ export function useAcpWarmup({
         const result = await commands.piStart(
           sessionId,
           dir,
-          userToken ?? null,
           providerConfig,
         );
         if (result.status === "ok" && result.data.running) {

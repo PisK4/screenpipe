@@ -86,13 +86,8 @@ export const TAURI_FETCH_MIN_TIMEOUT_MS = 1_000;
  * the public internet: loopback, a private/link-local IPv4 literal, or a
  * development-only TLD.
  *
- * Deliberately NARROWER than "the base was overridden at all". A baked
- * enterprise build pointing at a customer's own PUBLIC control plane
- * (`https://screenpipe.corp.example.com`) is production, not a dev server —
- * `lib/auth-guard.tsx` documents that exact shape — and handing it the cold
- * compile grace period would leave the population most likely to sit behind a
- * wedged internal gateway staring at the blank gate for 60s, which is the very
- * complaint this deadline exists to fix.
+ * 自定义公网控制平面仍是生产服务，不按本地开发服务器处理；
+ * 否则真实网关故障会被冷编译宽限掩盖，导致空白页面长时间等待。
  */
 export function isLocalControlPlaneBase(): boolean {
   const base = screenpipeWebBase(PROD_WEB_BASE);

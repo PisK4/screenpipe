@@ -42,7 +42,6 @@ mod activity_history;
 mod agent_avatars;
 mod app_panic;
 mod first_run_summary;
-mod auth_session;
 mod focus_handoff;
 #[allow(deprecated)]
 mod icons;
@@ -50,7 +49,6 @@ mod agent_event_emitter;
 mod audio_exclusions;
 #[cfg(all(test, target_os = "windows", feature = "vulkan"))]
 mod whisper_vulkan_tests;
-mod auth_token;
 mod brain_views;
 mod calendar;
 mod capture_session;
@@ -657,19 +655,6 @@ async fn main() {
         }
     }
 
-    // #3943: migrate the cloud auth token out of the plaintext store.bin /
-    // auth.json (and the .last-good snapshot) into the encrypted secret store,
-    // seed the in-process cache, and scrub the plaintext copies. Runs here in
-    // `async main` — BEFORE the store plugin loads store.bin and before the
-    // engine spawn / `to_recording_settings` read the token. Must NOT run
-    // inside `.setup()`: a `block_on` there nests runtimes under
-    // #[tokio::main] and panics ("Cannot start a runtime from within a
-    // runtime"), killing the app at launch.
-    let initial_cloud_token = crate::auth_token::migrate_plaintext_token(
-        crate::config::app_data_dir(),
-    )
-    .await;
-
     let recording_state = RecordingState {
         server_lifecycle: Arc::new(tokio::sync::Mutex::new(())),
         server: Arc::new(tokio::sync::Mutex::new(None)),
@@ -680,7 +665,6 @@ async fn main() {
         last_spawn_epoch: Arc::new(AtomicU64::new(0)),
         wants_recording: Arc::new(AtomicBool::new(false)),
         interrupted_meeting: Arc::new(tokio::sync::Mutex::new(None)),
-        cloud_token: Arc::new(arc_swap::ArcSwap::new(Arc::new(initial_cloud_token))),
         history_access: screenpipe_engine::history_access::HistoryAccessPolicy::unrestricted(),
         db_wedge_breaker: recording::new_db_wedge_breaker(),
     };
@@ -1549,7 +1533,6 @@ async fn main() {
                 let capture_arc = recording_state.capture.clone();
                 let wants_recording = recording_state.wants_recording.clone();
                 let is_starting_clone = recording_state.is_starting.clone();
-                let cloud_token_arc = recording_state.cloud_token.clone();
                 let history_access = recording_state.history_access.clone();
                 // DB-wedge auto-recovery hook wiring — captured into the server
                 // thread so the freshly-built `ServerCore`'s DB gets the hook.
@@ -1738,7 +1721,6 @@ async fn main() {
                                 on_pipe_output,
                                 chat_destination,
                                 Some(owned_browser),
-                                cloud_token_arc.clone(),
                                 history_access.clone(),
                                 app_for_owned.path().app_local_data_dir().ok().map(|dir| dir.join("workflows")),
                                 runtime_lifetime,
@@ -1846,8 +1828,8 @@ async fn main() {
                 }
             }
 
-            // Initialize update check
-            let update_manager = start_update_check(&app_handle, 5)?;
+            // 初始化手动更新状态，不启动轮询。
+            let update_manager = start_update_check(&app_handle)?;
             app_handle.manage(update_manager.clone()); // Register for state::<Arc<UpdatesManager>>()
 
             // Setup tray

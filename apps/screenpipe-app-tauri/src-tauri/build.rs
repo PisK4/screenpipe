@@ -500,7 +500,6 @@ fn generate_and_validate_tauri_commands() {
     });
     for required in [
         "screenpipe_app::config::get_screenpipe_base_dir",
-        "screenpipe_app::commands::get_cloud_token",
     ] {
         assert!(
             commands.lines().any(|command| command == required),

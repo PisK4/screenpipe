@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   localFetch: vi.fn(),
+  ensureApiReady: vi.fn(),
   generateLiveViewWithPi: vi.fn(),
   listBrainViews: vi.fn(),
   saveBrainView: vi.fn(),
@@ -27,7 +28,10 @@ const localStorageMock = (() => {
   };
 })();
 
-vi.mock("@/lib/api", () => ({ localFetch: mocks.localFetch }));
+vi.mock("@/lib/api", () => ({
+  localFetch: mocks.localFetch,
+  ensureApiReady: mocks.ensureApiReady,
+}));
 vi.mock("@/lib/live-views/generate-live-view-with-pi", () => ({
   generateLiveViewWithPi: mocks.generateLiveViewWithPi,
 }));
@@ -40,9 +44,7 @@ vi.mock("@/lib/utils/tauri", () => ({
 
 import {
   createOnboardingLiveView,
-  declaredFrontmatterConnections,
   rankOnboardingPipeCandidates,
-  selectOnboardingPipeCandidates,
 } from "../onboarding-live-view";
 import { getOnboardingLiveViewActivation } from "../onboarding-activation";
 
@@ -54,119 +56,56 @@ function response(body: unknown, ok = true, status = ok ? 200 : 500) {
   } as Response;
 }
 
-describe("rankOnboardingPipeCandidates", () => {
-  it("reads both inline and list-style connection declarations", () => {
-    expect(
-      declaredFrontmatterConnections(
-        "---\nconnections:\n  - obsidian\n  - gmail\nenabled: true\n---\nbody",
-      ),
-    ).toEqual(["obsidian", "gmail"]);
-    expect(
-      declaredFrontmatterConnections(
-        "---\nconnections: [google-calendar, gmail]\n---\nbody",
-      ),
-    ).toEqual(["google-calendar", "gmail"]);
-    expect(
-      declaredFrontmatterConnections("---\nconnections: []\n---\nbody"),
-    ).toEqual([]);
-  });
+function localPipe(
+  name: string,
+  title: string,
+  description: string,
+  enabled = false,
+) {
+  return {
+    config: { name, title, enabled, config: { description } },
+    prompt_body: "",
+  };
+}
 
-  it("prioritizes the user's outcome and excludes unreviewed or setup-dependent Pipes", () => {
+function storeCalls() {
+  return mocks.localFetch.mock.calls
+    .map(([url]) => String(url))
+    .filter((url) => url.startsWith("/pipes/store"));
+}
+
+const meetingAgent = {
+  id: "default",
+  provider: "screenpipe-cloud",
+  url: "",
+  model: "auto",
+  apiKey: null,
+  defaultAgent: true,
+  maxContextChars: 100_000,
+  prompt: "",
+};
+
+describe("rankOnboardingPipeCandidates", () => {
+  it("ranks installed tasks by the user's outcome and preferred routing", () => {
     const ranked = rankOnboardingPipeCandidates(
       "find repetitive work to automate and turn into an SOP",
       [
-        {
-          slug: "popular-memory",
-          title: "Popular memory",
-          description: "remember your day",
-          review_status: "approved",
-          install_count: 10_000,
-          connections: [],
-        },
-        {
-          slug: "workflow-discovery",
-          title: "Workflow discovery",
-          description: "find repeated workflows and automation opportunities",
-          review_status: "approved",
-          install_count: 12,
-          connections: [],
-        },
-        {
-          slug: "unsafe-draft",
-          title: "Unsafe draft",
-          description: "automate workflows",
-          review_status: "pending",
-          install_count: 100_000,
-          connections: [],
-        },
-        {
-          slug: "needs-account",
-          title: "Needs account",
-          description: "automate workflows in another service",
-          review_status: "approved",
-          install_count: 100_000,
-          connections: ["another-service"],
-        },
+        localPipe("popular-memory", "Popular memory", "remember your day"),
+        localPipe(
+          "workflow-discovery",
+          "Workflow discovery",
+          "find repeated workflows and automation opportunities",
+        ),
+        localPipe(
+          "another-automation",
+          "Another automation",
+          "automate workflows",
+        ),
       ],
     );
 
     expect(ranked[0].slug).toBe("workflow-discovery");
-    expect(ranked.map((pipe) => pipe.slug)).not.toContain("unsafe-draft");
-    expect(ranked.map((pipe) => pipe.slug)).not.toContain("needs-account");
-  });
-
-  it("uses the product goal routing before popularity", () => {
-    const ranked = rankOnboardingPipeCandidates(
-      "understand my work",
-      [
-        {
-          slug: "popular-generic",
-          title: "Popular generic",
-          description: "understand work and memory",
-          review_status: "approved",
-          install_count: 1_000_000,
-          connections: [],
-        },
-        {
-          slug: "digital-clone",
-          title: "Digital clone",
-          description: "personal work memory",
-          review_status: "approved",
-          install_count: 10,
-          connections: [],
-        },
-      ],
-      ["digital-clone"],
-    );
-
-    expect(ranked[0].slug).toBe("digital-clone");
-  });
-
-  it("limits a suggested outcome to its portable Store Pipes", () => {
-    const selected = selectOnboardingPipeCandidates(
-      "document our support process",
-      "process_automation",
-      [
-        {
-          slug: "digital-clone",
-          title: "Digital clone",
-          description: "popular work memory",
-          review_status: "approved",
-          install_count: 20_000,
-          connections: [],
-        },
-        {
-          slug: "workflow-discovery",
-          title: "Workflow Discovery",
-          description: "source-backed process documentation",
-          review_status: "approved",
-          install_count: 10,
-          connections: [],
-        },
-      ],
-    );
-
-    expect(selected.map((pipe) => pipe.slug)).toEqual(["workflow-discovery"]);
+    expect(ranked[0].title).toBe("Workflow discovery");
   });
 });
 
@@ -178,6 +117,7 @@ describe("createOnboardingLiveView", () => {
       value: localStorageMock,
     });
     localStorageMock.clear();
+    mocks.ensureApiReady.mockResolvedValue(undefined);
     mocks.listBrainViews.mockResolvedValue({ status: "ok", data: [] });
     mocks.generateLiveViewWithPi.mockResolvedValue({
       title: "Meeting follow-through",
@@ -221,35 +161,18 @@ describe("createOnboardingLiveView", () => {
     mocks.localFetch.mockImplementation(
       async (url: string, init?: RequestInit) => {
         if (url === "/health") return response({ status: "healthy" });
-        if (url === "/pipes/store/meeting-intel") {
+        if (url === "/pipes") {
           return response({
-            data: {
-              slug: "meeting-intel",
-              title: "Meeting Intelligence",
-              description: "meeting decisions, tasks, and follow-up",
-              review_status: "approved",
-              connections: [],
-              install_count: 340,
-              featured: true,
-            },
+            data: [
+              localPipe(
+                "meeting-intel",
+                "Meeting Intelligence",
+                "meeting decisions, tasks, and follow-up",
+              ),
+            ],
           });
         }
         if (url === "/pipes/meeting-intel/enable") {
-          const priorInstall = mocks.localFetch.mock.calls.some(
-            ([calledUrl]) => calledUrl === "/pipes/store/install",
-          );
-          return priorInstall
-            ? response({ success: true })
-            : response({ error: "not installed" });
-        }
-        if (url === "/pipes/store/install") {
-          expect(JSON.parse(String(init?.body))).toEqual({
-            slug: "meeting-intel",
-          });
-          return response({ name: "meeting-intel" });
-        }
-        if (url === "/pipes/meeting-intel/config") {
-          expect(JSON.parse(String(init?.body))).toEqual({ agent: "default" });
           return response({ success: true });
         }
         if (url === "/pipes/meeting-intel/run") {
@@ -275,30 +198,19 @@ describe("createOnboardingLiveView", () => {
     );
   });
 
-  it("lets AI choose reviewed store Pipes, installs them, saves one view, and starts hydration", async () => {
+  it("lets AI choose installed tasks, reuses them, saves one view, and starts hydration", async () => {
     const progress = vi.fn();
     const result = await createOnboardingLiveView({
       goal: "help me follow through after meetings",
       goalCategory: "meeting_follow_through",
-      agent: {
-        id: "default",
-        provider: "screenpipe-cloud",
-        url: "",
-        model: "auto",
-        apiKey: null,
-        maxTokens: 4096,
-        defaultAgent: true,
-        maxContextChars: 100_000,
-        prompt: "",
-      },
+      agent: meetingAgent as any,
       connections: [],
-      userToken: "user-token",
       onProgress: progress,
     });
 
     expect(mocks.generateLiveViewWithPi).toHaveBeenCalledWith(
       expect.objectContaining({
-        pipeAvailability: "store",
+        pipeAvailability: "installed",
         maxSelectedPipes: 2,
         requirePipeBinding: true,
         pipes: [expect.objectContaining({ name: "meeting-intel" })],
@@ -353,18 +265,12 @@ describe("createOnboardingLiveView", () => {
         guideStep: "dashboard",
       }),
     );
+    expect(storeCalls()).toEqual([]);
+    expect(mocks.localFetch).toHaveBeenCalledWith(
+      "/pipes/meeting-intel/enable",
+      expect.objectContaining({ method: "POST" }),
+    );
   });
-
-  const meetingAgent = {
-    id: "default",
-    provider: "screenpipe-cloud",
-    url: "",
-    model: "auto",
-    apiKey: null,
-    defaultAgent: true,
-    maxContextChars: 100_000,
-    prompt: "",
-  };
 
   it("ships the deterministic dashboard when the AI plan call fails", async () => {
     mocks.generateLiveViewWithPi.mockRejectedValueOnce(
@@ -377,7 +283,6 @@ describe("createOnboardingLiveView", () => {
       goalCategory: "meeting_follow_through",
       agent: meetingAgent as any,
       connections: [],
-      userToken: "user-token",
       onProgress: progress,
     });
 
@@ -398,6 +303,7 @@ describe("createOnboardingLiveView", () => {
     expect(getOnboardingLiveViewActivation("first-dashboard")).toEqual(
       expect.objectContaining({ setupStatus: "ready" }),
     );
+    expect(storeCalls()).toEqual([]);
   });
 
   it("ships the deterministic dashboard when the AI plan binds no scheduled task", async () => {
@@ -421,7 +327,6 @@ describe("createOnboardingLiveView", () => {
       goalCategory: "meeting_follow_through",
       agent: meetingAgent as any,
       connections: [],
-      userToken: "user-token",
     });
 
     expect(result.planSource).toBe("fallback");
@@ -429,14 +334,46 @@ describe("createOnboardingLiveView", () => {
     expect(result.pipeSlugs).toEqual(["meeting-intel"]);
   });
 
-  it("still fails closed when the AI plan fails and the Store offers nothing", async () => {
+  it("falls back to an installed task when the AI names one that is not installed", async () => {
+    mocks.generateLiveViewWithPi.mockResolvedValueOnce({
+      title: "Ghost plan",
+      timeRange: "today",
+      note: "",
+      blocks: [
+        {
+          title: "Ghost block",
+          intent: "Bind to a task that is not installed.",
+          component: "list.v1",
+          width: 12,
+          pipeName: "ghost-pipe",
+        },
+      ],
+    });
+
+    const result = await createOnboardingLiveView({
+      goal: "help me follow through after meetings",
+      goalCategory: "meeting_follow_through",
+      agent: meetingAgent as any,
+      connections: [],
+    });
+
+    expect(result.planSource).toBe("fallback");
+    expect(result.planFallbackReason).toBe("ai_plan_invalid");
+    expect(result.pipeSlugs).toEqual(["meeting-intel"]);
+    expect(mocks.localFetch).not.toHaveBeenCalledWith(
+      "/pipes/ghost-pipe/enable",
+      expect.anything(),
+    );
+    expect(storeCalls()).toEqual([]);
+  });
+
+  it("fails closed when no installed task is available", async () => {
     mocks.generateLiveViewWithPi.mockRejectedValueOnce(
       new Error("model unavailable"),
     );
     mocks.localFetch.mockImplementation(async (url: string) => {
       if (url === "/health") return response({ status: "healthy" });
-      if (url === "/pipes/store/meeting-intel") return response({}, false, 404);
-      if (url === "/pipes/store?sort=popular") return response({ data: [] });
+      if (url === "/pipes") return response({ data: [] });
       throw new Error(`unexpected URL: ${url}`);
     });
 
@@ -446,13 +383,13 @@ describe("createOnboardingLiveView", () => {
         goalCategory: "meeting_follow_through",
         agent: meetingAgent as any,
         connections: [],
-        userToken: "user-token",
       }),
-    ).rejects.toThrow();
+    ).rejects.toMatchObject({ code: "no_local_tasks", stage: "planning" });
 
     expect(getOnboardingLiveViewActivation("first-dashboard")).toEqual(
       expect.objectContaining({ setupStatus: "needs_retry" }),
     );
+    expect(storeCalls()).toEqual([]);
   });
 
   it("updates the stable first dashboard on retry instead of creating a duplicate", async () => {
@@ -475,18 +412,8 @@ describe("createOnboardingLiveView", () => {
     await createOnboardingLiveView({
       goal: "help me follow through after meetings",
       goalCategory: "meeting_follow_through",
-      agent: {
-        id: "default",
-        provider: "screenpipe-cloud",
-        url: "",
-        model: "auto",
-        apiKey: null,
-        defaultAgent: true,
-        maxContextChars: 100_000,
-        prompt: "",
-      },
+      agent: meetingAgent as any,
       connections: [],
-      userToken: "user-token",
     });
 
     expect(mocks.saveBrainView).toHaveBeenCalledWith(
@@ -497,30 +424,18 @@ describe("createOnboardingLiveView", () => {
     );
   });
 
-  it("falls back to another reviewed local Pipe when a recommended Store Pipe is unavailable", async () => {
+  it("uses another installed task when the preferred one is unavailable", async () => {
     mocks.localFetch.mockImplementation(
       async (url: string, init?: RequestInit) => {
         if (url === "/health") return response({ status: "healthy" });
-        if (url === "/pipes/store/meeting-intel") {
-          return response({ error: "missing" }, false, 404);
-        }
-        if (url === "/pipes/store?sort=popular") {
+        if (url === "/pipes") {
           return response({
             data: [
-              {
-                slug: "portable-meeting-notes",
-                title: "Portable meeting notes",
-                description: "meeting decisions, tasks, and follow-up",
-                review_status: "approved",
-                connections: [],
-              },
-              {
-                slug: "needs-calendar",
-                title: "Needs calendar",
-                description: "meeting follow-up",
-                review_status: "approved",
-                connections: ["google-calendar"],
-              },
+              localPipe(
+                "portable-meeting-notes",
+                "Portable meeting notes",
+                "meeting decisions, tasks, and follow-up",
+              ),
             ],
           });
         }
@@ -551,18 +466,8 @@ describe("createOnboardingLiveView", () => {
     const result = await createOnboardingLiveView({
       goal: "help me follow through after meetings",
       goalCategory: "meeting_follow_through",
-      agent: {
-        id: "default",
-        provider: "screenpipe-cloud",
-        url: "",
-        model: "auto",
-        apiKey: null,
-        defaultAgent: true,
-        maxContextChars: 100_000,
-        prompt: "",
-      },
+      agent: meetingAgent as any,
       connections: [],
-      userToken: "user-token",
     });
 
     expect(mocks.generateLiveViewWithPi).toHaveBeenCalledWith(
@@ -571,20 +476,21 @@ describe("createOnboardingLiveView", () => {
       }),
     );
     expect(result.pipeSlugs).toEqual(["portable-meeting-notes"]);
+    expect(storeCalls()).toEqual([]);
   });
 
-  it("keeps setup recoverable when no connected Pipe can start", async () => {
+  it("keeps setup recoverable when no installed task can start", async () => {
     mocks.localFetch.mockImplementation(async (url: string) => {
       if (url === "/health") return response({ status: "healthy" });
-      if (url === "/pipes/store/meeting-intel") {
+      if (url === "/pipes") {
         return response({
-          data: {
-            slug: "meeting-intel",
-            title: "Meeting Intelligence",
-            description: "meeting decisions, tasks, and follow-up",
-            review_status: "approved",
-            connections: [],
-          },
+          data: [
+            localPipe(
+              "meeting-intel",
+              "Meeting Intelligence",
+              "meeting decisions, tasks, and follow-up",
+            ),
+          ],
         });
       }
       if (url === "/pipes/meeting-intel/enable") {
@@ -600,22 +506,111 @@ describe("createOnboardingLiveView", () => {
       createOnboardingLiveView({
         goal: "help me follow through after meetings",
         goalCategory: "meeting_follow_through",
-        agent: {
-          id: "default",
-          provider: "screenpipe-cloud",
-          url: "",
-          model: "auto",
-          apiKey: null,
-          defaultAgent: true,
-          maxContextChars: 100_000,
-          prompt: "",
-        },
+        agent: meetingAgent as any,
         connections: [],
-        userToken: "user-token",
       }),
     ).rejects.toMatchObject({ code: "refresh_failed", stage: "refreshing" });
     expect(getOnboardingLiveViewActivation("first-dashboard")).toEqual(
       expect.objectContaining({ setupStatus: "needs_retry" }),
     );
+    expect(storeCalls()).toEqual([]);
+  });
+
+  it("fails closed when the planned task is not installed", async () => {
+    mocks.localFetch.mockImplementation(async (url: string) => {
+      if (url === "/health") return response({ status: "healthy" });
+      if (url === "/pipes") {
+        return response({
+          data: [
+            localPipe(
+              "meeting-intel",
+              "Meeting Intelligence",
+              "meeting decisions, tasks, and follow-up",
+            ),
+          ],
+        });
+      }
+      if (url === "/pipes/meeting-intel/enable") {
+        return response({ error: "pipe 'meeting-intel' not found" }, false, 404);
+      }
+      throw new Error(`unexpected URL: ${url}`);
+    });
+
+    await expect(
+      createOnboardingLiveView({
+        goal: "help me follow through after meetings",
+        goalCategory: "meeting_follow_through",
+        agent: meetingAgent as any,
+        connections: [],
+      }),
+    ).rejects.toMatchObject({ code: "pipe_not_installed", stage: "installing" });
+
+    expect(storeCalls()).toEqual([]);
+    expect(
+      mocks.localFetch.mock.calls.filter(
+        ([url, init]) =>
+          url === "/pipes/store/install" ||
+          (init as RequestInit | undefined)?.method === "POST",
+      ).map(([url]) => url),
+    ).toEqual(["/pipes/meeting-intel/enable"]);
+  });
+
+  it("waits for the local API key before reading or writing", async () => {
+    let release!: () => void;
+    mocks.ensureApiReady.mockImplementation(
+      () => new Promise<void>((resolve) => { release = resolve; }),
+    );
+    const pending = createOnboardingLiveView({
+      goal: "help me follow through after meetings",
+      goalCategory: "meeting_follow_through",
+      agent: meetingAgent as any,
+      connections: [],
+    });
+    await vi.waitFor(() => expect(mocks.ensureApiReady).toHaveBeenCalledTimes(1));
+
+    expect(mocks.localFetch).not.toHaveBeenCalled();
+    release();
+
+    const result = await pending;
+    expect(result.pipeSlugs).toEqual(["meeting-intel"]);
+    expect(mocks.ensureApiReady).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not read or write when the local API key is unavailable", async () => {
+    mocks.ensureApiReady.mockRejectedValueOnce(new Error("no key"));
+
+    await expect(
+      createOnboardingLiveView({
+        goal: "help me follow through after meetings",
+        goalCategory: "meeting_follow_through",
+        agent: meetingAgent as any,
+        connections: [],
+      }),
+    ).rejects.toMatchObject({ code: "local_api_not_ready", stage: "planning" });
+
+    expect(mocks.localFetch).not.toHaveBeenCalled();
+    expect(getOnboardingLiveViewActivation("first-dashboard")).toEqual(
+      expect.objectContaining({ setupStatus: "needs_retry" }),
+    );
+  });
+
+  it("prepares the key before the first write", async () => {
+    const events: string[] = [];
+    mocks.ensureApiReady.mockImplementation(async () => { events.push("ready"); });
+    const base = mocks.localFetch.getMockImplementation();
+    mocks.localFetch.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (init?.method === "POST") events.push(`write:${url}`);
+      return base!(url, init);
+    });
+
+    await createOnboardingLiveView({
+      goal: "help me follow through after meetings",
+      goalCategory: "meeting_follow_through",
+      agent: meetingAgent as any,
+      connections: [],
+    });
+
+    expect(events[0]).toBe("ready");
+    expect(events[1]).toBe("write:/pipes/meeting-intel/enable");
   });
 });

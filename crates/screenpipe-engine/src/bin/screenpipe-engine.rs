@@ -402,14 +402,6 @@ async fn run(cli: Cli, record_arg_sources: RecordArgSources) -> anyhow::Result<(
             screenpipe_engine::cli::install::handle_install(url, allow_untrusted).await?;
             return Ok(());
         }
-        Command::Logout => {
-            screenpipe_engine::cli::login::handle_logout_command().await?;
-            return Ok(());
-        }
-        Command::Survey => {
-            screenpipe_engine::cli::survey::handle_survey_command().await?;
-            return Ok(());
-        }
         Command::Auth { ref subcommand } => {
             screenpipe_engine::cli::auth::handle_auth_command(subcommand).await?;
             return Ok(());
@@ -547,9 +539,6 @@ async fn run(cli: Cli, record_arg_sources: RecordArgSources) -> anyhow::Result<(
     // work instead; see the process_priority module doc. Placed before any
     // child spawns so ffmpeg/pipe children inherit the class.
     screenpipe_engine::process_priority::set_background_priority();
-
-    // 仅 CLI 轮播桌面应用、MCP 配置与问卷提示，不再宣传云账户或额度。
-    screenpipe_engine::cli_reminder::spawn();
 
     // Crash diagnostics. Integrators embed this binary as a child process
     // inside their own wrapper (e.g. an Electron app) and, when it dies, see
@@ -1194,16 +1183,6 @@ async fn run(cli: Cli, record_arg_sources: RecordArgSources) -> anyhow::Result<(
         info!("API auth enabled — run `screenpipe auth token` to view your key");
     }
 
-    // Standalone CLI users miss out on the chat/timeline UI — point them at the
-    // desktop app. SCREENPIPE_DISTRIBUTION is set when the Tauri app spawns the
-    // engine, so its absence is a reliable "this is a bare CLI run" signal.
-    if std::env::var("SCREENPIPE_DISTRIBUTION").is_err() {
-        eprintln!();
-        eprintln!("  tip: get the desktop app for chat, timeline, and search UI");
-        eprintln!("       → https://screenpi.pe/onboarding");
-        eprintln!();
-    }
-
     let mut server = SCServer::new(
         db_server,
         SocketAddr::new(IpAddr::V4(config.listen_address), config.port),
@@ -1227,14 +1206,6 @@ async fn run(cli: Cli, record_arg_sources: RecordArgSources) -> anyhow::Result<(
     server.manual_meeting = Some(manual_meeting.clone());
     server.api_auth = config.api_auth;
     server.api_auth_key = config.api_auth_key.clone();
-    // Cloud JWT for the /v1/chat/completions proxy. CLI/binary path reads
-    // SCREENPIPE_API_KEY directly; desktop path overrides via
-    // SCServer::cloud_token_handle after spawn.
-    if let Ok(t) = std::env::var("SCREENPIPE_API_KEY") {
-        if !t.is_empty() {
-            server.cloud_token.store(std::sync::Arc::new(Some(t)));
-        }
-    }
 
     // Initialize secret store for unified credential management
     let encryption_requested =
@@ -1299,12 +1270,10 @@ async fn run(cli: Cli, record_arg_sources: RecordArgSources) -> anyhow::Result<(
     let pipes_dir = local_data_dir.join("pipes");
     std::fs::create_dir_all(&pipes_dir).ok();
 
-    let user_token = std::env::var("SCREENPIPE_API_KEY").ok();
     let pi_executor = std::sync::Arc::new(
-        screenpipe_core::agents::pi::PiExecutor::new(user_token.clone())
+        screenpipe_core::agents::pi::PiExecutor::new()
             .with_api_auth_key(config.api_auth_key.clone()),
     );
-
 
     let mut agent_executors: std::collections::HashMap<
         String,
@@ -1314,10 +1283,6 @@ async fn run(cli: Cli, record_arg_sources: RecordArgSources) -> anyhow::Result<(
     agent_executors.insert(
         "acp".to_string(),
         std::sync::Arc::new(screenpipe_core::agents::acp::AcpExecutor::new(
-            user_token.clone(),
-            // 托管网关已随 A11 删除：空 URL 使 ACP 云路由停用，
-            // agent 跑在用户自己的账号上。
-            String::new(),
             config.port,
             config.api_auth_key.clone(),
         )),

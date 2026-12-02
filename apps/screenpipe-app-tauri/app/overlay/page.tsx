@@ -10,13 +10,11 @@ import React, { useEffect, useState, useRef, useCallback, ErrorInfo } from "reac
 import NotificationHandler from "@/components/notification-handler";
 import { useToast } from "@/components/ui/use-toast";
 import { useOnboarding } from "@/lib/hooks/use-onboarding";
-import { ChangelogDialog } from "@/components/changelog-dialog";
 
 import { useHealthCheck } from "@/lib/hooks/use-health-check";
 
 import { commands } from "@/lib/utils/tauri";
 import localforage from "localforage";
-import { LoginDialog } from "@/components/login-dialog";
 import { UpdateBanner } from "@/components/update-banner";
 import { ModelDownloadTracker } from "@/components/model-download-tracker";
 import Timeline from "@/components/rewind/timeline";
@@ -25,9 +23,8 @@ import { TIMELINE_DISMISS_TOP_OVERLAY_EVENT } from "@/components/rewind/timeline
 import { listen } from "@tauri-apps/api/event";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { RefreshCw, AlertTriangle, WifiOff, Calendar, X } from "lucide-react";
+import { RefreshCw, AlertTriangle, WifiOff, X } from "lucide-react";
 
-import { open as openUrl } from "@tauri-apps/plugin-shell";
 import { PermissionButtons } from "@/components/status/permission-buttons";
 import { PermissionBanner } from "@/components/status/permission-banner";
 import { usePlatform } from "@/lib/hooks/use-platform";
@@ -93,7 +90,7 @@ class TimelineErrorBoundary extends React.Component<
 export default function OverlayPage() {
 
   const ui = useGT();
-  const { settings, updateSettings, loadUser, reloadStore, isSettingsLoaded, loadingError } = useSettings();
+  const { settings, updateSettings, reloadStore, isSettingsLoaded, loadingError } = useSettings();
   const { toast } = useToast();
   const { onboardingData } = useOnboarding();
   const { isServerDown, isLoading: isHealthLoading } = useHealthCheck();
@@ -188,10 +185,6 @@ export default function OverlayPage() {
     }
   }, [onboardingData.isCompleted]);
 
-  const openBookingLink = () => {
-    openUrl("https://cal.com/team/screenpipe/chat");
-  };
-
   const handleRestartServer = async () => {
     setIsRestarting(true);
     try {
@@ -251,9 +244,6 @@ export default function OverlayPage() {
       {/* Only render content after settings are loaded */}
       {isSettingsLoaded ? (
         <>
-          <ChangelogDialog />
-
-          <LoginDialog />
           <ModelDownloadTracker />
           <UpdateBanner />
 
@@ -354,15 +344,6 @@ export default function OverlayPage() {
 
                 {/* Help Actions */}
                 <div className="flex items-center justify-center gap-3">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={openBookingLink}
-                    className="text-muted-foreground"
-                  >
-                    <Calendar className="h-4 w-4 mr-1.5" />
-                    Schedule call
-                  </Button>
                   <Button
                     variant="outline"
                     size="sm"

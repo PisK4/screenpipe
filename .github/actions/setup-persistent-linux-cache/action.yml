@@ -9,9 +9,6 @@ inputs:
   target:
     description: Rust compilation target for this job.
     required: true
-  flavor:
-    description: Release flavor whose feature-specific compiler state must stay isolated.
-    required: true
 
 runs:
   using: composite
@@ -20,17 +17,16 @@ runs:
       shell: bash
       env:
         SCREENPIPE_RELEASE_TARGET: ${{ inputs.target }}
-        SCREENPIPE_RELEASE_FLAVOR: ${{ inputs.flavor }}
       run: |
         set -euo pipefail
-        case "$SCREENPIPE_RELEASE_FLAVOR" in consumer|enterprise) ;; *) exit 2 ;; esac
         CACHE_ROOT=/mnt/screenpipe-cache
-        PERSISTENT_TARGET="$CACHE_ROOT/targets-v1/$SCREENPIPE_RELEASE_FLAVOR/$SCREENPIPE_RELEASE_TARGET"
-        PERSISTENT_ROOT_TARGET="$CACHE_ROOT/root-targets-v1/$SCREENPIPE_RELEASE_FLAVOR/$SCREENPIPE_RELEASE_TARGET"
+        # 单版本发布：缓存不再按产品 flavor 分区，旧的 flavor 目录保留但不再使用。
+        PERSISTENT_TARGET="$CACHE_ROOT/targets-v1/$SCREENPIPE_RELEASE_TARGET"
+        PERSISTENT_ROOT_TARGET="$CACHE_ROOT/root-targets-v1/$SCREENPIPE_RELEASE_TARGET"
         WORKSPACE_TARGET="$GITHUB_WORKSPACE/apps/screenpipe-app-tauri/src-tauri/target"
         WORKSPACE_ROOT_TARGET="$GITHUB_WORKSPACE/target"
         WORKSPACE_TAURI="$GITHUB_WORKSPACE/apps/screenpipe-app-tauri/.tauri"
-        PERSISTENT_TAURI="$CACHE_ROOT/tauri-v1/$SCREENPIPE_RELEASE_FLAVOR/$SCREENPIPE_RELEASE_TARGET"
+        PERSISTENT_TAURI="$CACHE_ROOT/tauri-v1/$SCREENPIPE_RELEASE_TARGET"
         mkdir -p "$PERSISTENT_TARGET" "$PERSISTENT_ROOT_TARGET" "$PERSISTENT_TAURI" "$CACHE_ROOT"/{cargo,rustup,sccache,bun,native-deps}
         rm -rf "$PERSISTENT_TARGET/$SCREENPIPE_RELEASE_TARGET/release/bundle"
         rm -rf "$GITHUB_WORKSPACE/apps/screenpipe-app-tauri/node_modules"

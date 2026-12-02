@@ -25,8 +25,6 @@ function bounded<T>(promise: Promise<T>, signal: AbortSignal, ms = 10_000): Prom
 }
 
 export function SetupConnections({ disabled, onGmailChange, onBusyChange }: {
-  /** 兼容既有调用方；首启不再依赖 Screenpipe 产品账户或 token。 */
-  userToken?: string | null;
   disabled: boolean;
   onGmailChange: (connected: boolean) => void;
   onBusyChange: (busy: boolean) => void;

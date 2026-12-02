@@ -12,7 +12,6 @@
  * sites now import from here so the next new section cannot drift again.
  */
 export type SettingsSection =
-  | "account"
   | "audio"
   | "recording"
   | "ai"
@@ -31,7 +30,6 @@ export type SettingsSection =
 export const ALL_SETTINGS_SECTIONS: SettingsSection[] = [
   "display", "general", "ai", "ai-settings", "agents", "activities", "recording", "audio", "shortcuts", "notifications",
   "privacy", "permissions", "storage", "speakers",
-  "account",
 ];
 
 /** Retired section ids that still arrive from old deep links and notifications. */

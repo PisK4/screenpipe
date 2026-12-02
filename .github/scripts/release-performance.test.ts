@@ -78,7 +78,7 @@ exit 22
   const client = readFileSync(join(scripts, "upload-release-artifacts.sh"), "utf8")
     .replaceAll("/opt/homebrew/opt/curl/bin/curl", join(f.root, "absent-curl"));
   const artifact = f.write("screenpipe-attribution-windows.json", "{}");
-  const result = spawnSync("bash", ["-c", client, "upload", "consumer", "2.7.137", "x86_64-pc-windows-msvc", artifact], {
+  const result = spawnSync("bash", ["-c", client, "upload", "2.7.137", "x86_64-pc-windows-msvc", artifact], {
     env: { ...f.env, RELEASE_UPLOAD_URL: "https://upload.example", RELEASE_UPLOAD_TOKEN: "private-fixture-token" }, encoding: "utf8",
   });
   expect(result.status).toBe(22);

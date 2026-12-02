@@ -220,9 +220,6 @@ pub struct AppState {
     pub api_auth: bool,
     /// The API key to validate against (from SCREENPIPE_API_KEY or auth.json)
     pub api_auth_key: Option<String>,
-    /// Cloud JWT (Clerk) shared with the desktop shell, refreshed after
-    /// login/logout without rebuilding the server.
-    pub cloud_token: Arc<ArcSwap<Option<String>>>,
     /// Unified credential store for OAuth tokens, API keys, etc.
     pub secret_store: Option<Arc<screenpipe_secrets::SecretStore>>,
     /// Runtime control for the high-FPS screen-capture override. Shared
@@ -275,8 +272,6 @@ pub struct SCServer {
     pub api_auth: bool,
     /// API key for remote auth validation
     pub api_auth_key: Option<String>,
-    /// Cloud JWT for proxied /v1/chat/completions calls. See AppState::cloud_token.
-    pub cloud_token: Arc<ArcSwap<Option<String>>>,
     /// Unified credential store for OAuth tokens, API keys, etc.
     pub secret_store: Option<Arc<screenpipe_secrets::SecretStore>>,
     /// Background OAuth refresh scheduler. Owned here so its JoinHandle
@@ -344,7 +339,6 @@ fn is_api_auth_exempt_path(path: &str) -> bool {
         || path == "/connections/browser/pair/start"
         || path == "/connections/browser/pair/status"
         || path == "/notify"
-        || path.starts_with("/pipes/store")
 }
 
 fn is_api_auth_token_authorized(
@@ -395,7 +389,6 @@ impl SCServer {
             owned_browser: None,
             api_auth: false,
             api_auth_key: None,
-            cloud_token: Arc::new(ArcSwap::new(Arc::new(None))),
             secret_store: None,
             oauth_refresher: None,
             external_memory_sync: None,
@@ -414,21 +407,6 @@ impl SCServer {
     ) -> Self {
         self.high_fps_controller = Some(controller);
         self
-    }
-
-    /// Set the cloud JWT used to authenticate proxied chat-completion calls
-    /// Safe to call before or after `start()` — the route
-    /// reads the inner Arc on each request. Callers can also clone the Arc
-    /// directly (see `cloud_token_handle`) to update it from elsewhere.
-    pub fn with_cloud_token(self, token: Option<String>) -> Self {
-        self.cloud_token.store(Arc::new(token));
-        self
-    }
-
-    /// Clone the cloud-token handle so the desktop shell can refresh it
-    /// after the server has started (e.g. when settings.user.token changes).
-    pub fn cloud_token_handle(&self) -> Arc<ArcSwap<Option<String>>> {
-        self.cloud_token.clone()
     }
 
     /// Set the pipe manager
@@ -705,7 +683,6 @@ impl SCServer {
             ),
             api_auth: self.api_auth,
             api_auth_key: self.api_auth_key.clone(),
-            cloud_token: self.cloud_token.clone(),
             secret_store: self.secret_store.clone(),
             high_fps_controller: self.high_fps_controller.clone(),
             vision_manager: self.vision_manager.clone(),
@@ -1147,40 +1124,8 @@ impl SCServer {
                     "/:id/session/:exec_id",
                     axum::routing::get(crate::pipes_api::get_pipe_session),
                 )
-                // Store/registry routes (nested under /pipes/store)
-                .route(
-                    "/store",
-                    axum::routing::get(crate::routes::pipe_store::pipe_store_search),
-                )
-                .route(
-                    "/store/publish",
-                    axum::routing::post(crate::routes::pipe_store::pipe_store_publish),
-                )
-                .route(
-                    "/store/install",
-                    axum::routing::post(crate::routes::pipe_store::pipe_store_install),
-                )
-                .route(
-                    "/store/update",
-                    axum::routing::post(crate::routes::pipe_store::pipe_store_update),
-                )
-                .route(
-                    "/store/check-updates",
-                    axum::routing::get(crate::routes::pipe_store::pipe_store_check_updates),
-                )
-                .route(
-                    "/store/auto-update",
-                    axum::routing::post(crate::routes::pipe_store::pipe_store_auto_update),
-                )
-                .route(
-                    "/store/:slug",
-                    axum::routing::get(crate::routes::pipe_store::pipe_store_detail)
-                        .delete(crate::routes::pipe_store::pipe_store_unpublish),
-                )
-                .route(
-                    "/store/:slug/review",
-                    axum::routing::post(crate::routes::pipe_store::pipe_store_review),
-                )
+                // 显式来源安装仍走同一本地认证，旧目录路由使用默认未找到语义。
+                .merge(crate::routes::pipe_store::routes())
                 .with_state(pm.clone());
             // Inject SecretStore as an Extension so pipe handlers can access it
             let pipe_routes = if let Some(ref ss) = self.secret_store {
@@ -1374,11 +1319,6 @@ impl SCServer {
                             // - /connections/oauth/callback and
                             //   /mcp-servers/:id/oauth/callback: browser redirect from
                             //   OAuth providers (no bearer token in redirect)
-                            // - /pipes/store/*: onboarding can fire pipe install before
-                            //   the frontend's IPC key-fetch completes on cold start /
-                            //   reinstall. Install/list/detail/update proxy the public
-                            //   registry; publish/unpublish/review enforce their own
-                            //   Bearer check inside the handler (see pipe_store.rs).
                             let path = req.uri().path();
                             if is_api_auth_exempt_path(path) {
                                 return next.run(req).await;
@@ -1754,11 +1694,28 @@ mod tests {
             "/connections/browser/pair/start",
             "/connections/browser/pair/status",
             "/notify",
-            "/pipes/store",
-            "/pipes/store/foo",
         ] {
             assert!(is_api_auth_exempt_path(path));
         }
+        for path in ["/pipes/store", "/pipes/store/install", "/pipes/store/foo", "/pipes/storefront"] {
+            assert!(!is_api_auth_exempt_path(path), "{path}");
+        }
+    }
+
+    #[test]
+    fn explicit_install_auth_requires_ready_local_key() {
+        // T008 只固定认证原语合同；T009 才删除 Store 的旧路径豁免并验证路由。
+        let tokens: DashMap<String, Arc<PipePermissions>> = DashMap::new();
+        for key in [None, Some("synthetic-local-key")] {
+            assert!(!is_api_auth_token_authorized(key, &tokens, None));
+            assert!(!is_api_auth_token_authorized(key, &tokens, Some("wrong-key")));
+        }
+        assert!(!is_api_auth_token_authorized(
+            None, &tokens, Some("synthetic-local-key")
+        ));
+        assert!(is_api_auth_token_authorized(
+            Some("synthetic-local-key"), &tokens, Some("synthetic-local-key")
+        ));
     }
 
     #[test]

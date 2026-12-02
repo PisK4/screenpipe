@@ -7,7 +7,6 @@ import type {
   GeneratedLiveViewBlock,
 } from "@/lib/live-views/generate-live-view-with-pi";
 import {
-  preferredStorePipeSlugs,
   type OnboardingGoalCategory,
 } from "@/lib/live-views/onboarding-goals";
 import type { BrainViewComponent, BrainViewTimeRange } from "@/lib/utils/tauri";
@@ -178,8 +177,7 @@ const FALLBACK_SHAPES: Record<OnboardingGoalCategory, FallbackShape> = {
 };
 
 /**
- * Order the available Store slugs so the goal's recommended scheduled tasks win,
- * then fall back to whatever ranked candidates the Store actually returned.
+ * 按候选顺序去重并截断；不再按官方目录的推荐 slug 排序。
  */
 export function selectFallbackPipeSlugs(options: {
   goalCategory: OnboardingGoalCategory;
@@ -191,17 +189,10 @@ export function selectFallbackPipeSlugs(options: {
     .filter((slug) => slug.length > 0);
   if (available.length === 0) return [];
 
-  const availableSet = new Set(available);
   const ordered: string[] = [];
-  const push = (slug: string) => {
+  for (const slug of available) {
     if (!ordered.includes(slug)) ordered.push(slug);
-  };
-
-  for (const slug of preferredStorePipeSlugs(options.goalCategory)) {
-    if (availableSet.has(slug)) push(slug);
   }
-  for (const slug of available) push(slug);
-
   return ordered.slice(0, Math.max(1, options.maxSelectedPipes));
 }
 

@@ -658,21 +658,6 @@ async getChatsDir() : Promise<Result<string, string>> {
     else return { status: "error", error: e  as any };
 }
 },
-/**
- * Read the user's screenpipe cloud session JWT.
- *
- * #3943: the authoritative copy lives in the encrypted secret store and is
- * mirrored into an in-process cache at startup and on every
- * `set_cloud_token`; that cache is served first. The legacy plaintext
- * `~/.screenpipe/auth.json` (the CLI credential file) remains as a fallback
- * for installs that have not migrated yet; sign-out removes it. Returns
- * None when signed out. Used by the settings hydration and the
- * enterprise-policy hook to send the Bearer header even when the in-app
- * user object is still null.
- */
-async getCloudToken() : Promise<string | null> {
-    return await TAURI_INVOKE("get_cloud_token");
-},
 async getDiskUsage(forceRefresh: boolean | null, dataDir: string | null) : Promise<Result<JsonValue, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("get_disk_usage", { forceRefresh, dataDir }) };
@@ -1212,26 +1197,11 @@ async oauthStatus(integrationId: string, instance: string | null) : Promise<Resu
 }
 },
 /**
- * Open Google Calendar OAuth inside an in-app WebView.
- * Same pattern as `open_login_window` — intercepts the screenpipe:// deep-link
- * redirect so we don't rely on Safari custom-scheme support.
+ * 在 App 内打开用户 Google Calendar OAuth，拦截深链回调而不依赖系统浏览器。
  */
 async openGoogleCalendarAuthWindow(authUrl: string) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("open_google_calendar_auth_window", { authUrl }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * 官方 Screenpipe 账户登录已退役。保留该命令以维持既有绑定与调用方的
- * 签名兼容，但一律 fail closed：不打开系统浏览器或原生 auth session，
- * 也不向 WebView 回传 token。
- */
-async openLoginWindow(freshSession: boolean | null, authMode: LoginMode | null) : Promise<Result<string, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("open_login_window", { freshSession, authMode }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -1762,9 +1732,9 @@ async piSetThinkingLevel(sessionId: string | null, level: string) : Promise<Resu
 /**
  * Start the Pi sidecar in RPC mode (Tauri command wrapper)
  */
-async piStart(sessionId: string | null, projectDir: string, userToken: string | null, providerConfig: PiProviderConfig | null) : Promise<Result<PiInfo, string>> {
+async piStart(sessionId: string | null, projectDir: string, providerConfig: PiProviderConfig | null) : Promise<Result<PiInfo, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("pi_start", { sessionId, projectDir, userToken, providerConfig }) };
+    return { status: "ok", data: await TAURI_INVOKE("pi_start", { sessionId, projectDir, providerConfig }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -1775,9 +1745,9 @@ async piStart(sessionId: string | null, projectDir: string, userToken: string | 
  * Foreground surfaces that only care about agent events should not have to
  * round-trip through WebView between process readiness and prompt acceptance.
  */
-async piStartAndPrompt(sessionId: string, projectDir: string, userToken: string | null, providerConfig: PiProviderConfig | null, message: string) : Promise<Result<string, string>> {
+async piStartAndPrompt(sessionId: string, projectDir: string, providerConfig: PiProviderConfig | null, message: string) : Promise<Result<string, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("pi_start_and_prompt", { sessionId, projectDir, userToken, providerConfig, message }) };
+    return { status: "ok", data: await TAURI_INVOKE("pi_start_and_prompt", { sessionId, projectDir, providerConfig, message }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -1845,9 +1815,9 @@ async piStopIfIdle(sessionId: string | null) : Promise<Result<PiInfo, string>> {
  * Prefer `pi_set_model` when only provider+model changed — it preserves the
  * conversation state instead of killing the subprocess.
  */
-async piUpdateConfig(userToken: string | null, providerConfig: PiProviderConfig | null) : Promise<Result<null, string>> {
+async piUpdateConfig(providerConfig: PiProviderConfig | null) : Promise<Result<null, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("pi_update_config", { userToken, providerConfig }) };
+    return { status: "ok", data: await TAURI_INVOKE("pi_update_config", { providerConfig }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -2106,9 +2076,7 @@ async restartDatabaseVerification() : Promise<Result<null, string>> {
 }
 },
 /**
- * Banner-click restart. Mirror the auto-update path: gate, stop server, then
- * spawn the replacement app and `_exit` the old process so C/C++ atexit
- * handlers cannot abort during restart. See 2026-06-10 and 2026-07-02 reports.
+ * 用户点击后先保存设置并通过初始化屏障，再安全停止服务、启动替代进程。
  */
 async restartForUpdate(timeoutSecs: number | null) : Promise<Result<string, string>> {
     try {
@@ -2316,33 +2284,6 @@ async setChatAlwaysOnTop(onTop: boolean) : Promise<Result<null, string>> {
 async setCloudMediaAnalysisSkill(enabled: boolean) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("set_cloud_media_analysis_skill", { enabled }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * Push a fresh cloud-auth token into the running sidecar.
- *
- * The frontend invokes this on every sign-in (after `loadUser` writes
- * `settings.user`) and on sign-out (passing `None`). Without it, the
- * `Server.cloud_token` and `PiExecutor.user_token` captured at engine
- * boot would be permanent for the lifetime of the sidecar process —
- * users who signed in AFTER the engine started would stay on the
- * gateway's anonymous tier (allowed_models = haiku/gemini only) on
- * every pipe run, surfacing as `403 "model_not_allowed"` for any
- * Sonnet/Opus agent even with an active Pro subscription. Logout +
- * log-in from the webview alone does NOT restart the sidecar, which
- * is why the previous user-facing workaround was "fully quit the
- * app from the tray."
- *
- * Both the local `/v1/chat/completions` proxy and the pi-agent's
- * `models.json` apiKey share the same `Arc<ArcSwap<Option<String>>>`,
- * so one write here updates both readers on the next pipe run.
- */
-async setCloudToken(token: string | null) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("set_cloud_token", { token }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -2657,7 +2598,7 @@ async trainVoice(name: string, startTime: string, endTime: string) : Promise<Res
 /**
  * User-initiated update check from Settings → General. Returns:
  * - `Ok(true)`  when an update was found (banner will appear after download).
- * - `Ok(false)` when already up to date or the build can't auto-update.
+ * - `Ok(false)`：已是最新版本，或当前构建不支持内置更新器。
  * - `Err(String)` when the check itself failed (network, server, etc.).
  */
 async triggerUpdateCheck() : Promise<Result<boolean, string>> {
@@ -2878,11 +2819,8 @@ modeId?: string | null;
  */
 approvalMode?: string | null;
 /**
- * Send the agent's model calls through Screenpipe Cloud instead of the
- * user's own provider account. Only honoured for agents whose catalog
- * entry declares `cloudRouting`; a closed agent (Cursor, Copilot) talks to
- * its own service and ignores this. `None` means the agent predates the
- * choice, which keeps the agent on its own account.
+ * 只为旧配置读回保留；true 必须由用户显式改为自己的账户后才能执行。
+ * 不再提供托管路由，false 或缺失沿用适配器自己的账户。
  */
 useScreenpipeCloud?: boolean | null }
 /**
@@ -3062,7 +3000,6 @@ export type JobEvent = { kind: "started"; jobId: string; label: string; message:
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key in string]: JsonValue }
 export type KeychainStatus = { state: string }
 export type LogFile = { name: string; path: string; modified_at: number }
-export type LoginMode = "sign-in" | "sign-up"
 /**
  * Stable low-disk safety values shared with the settings UI.
  *
@@ -3465,8 +3402,8 @@ disableVision: boolean;
 /**
  * Stop taking screenshot images while keeping accessibility-tree capture.
  * This skips visual-diff screenshots, full screenshot capture, JPEG writes,
- * and OCR fallback. Useful for enterprise task mining where a11y text and
- * UI events are enough and screen pixels are too expensive or sensitive.
+ * and OCR fallback.
+ * 仅需无障碍文本和 UI 事件时可关闭截图，减少像素采集的成本与隐私暴露。
  */
 disableScreenshots?: boolean;
 /**
@@ -3662,15 +3599,14 @@ enhancedIncognitoDetection?: boolean;
  */
 pauseOnDrmContent?: boolean;
 /**
- * Skip persisting clipboard rows/content in the UI recorder. Defaults to
- * `false` in enterprise builds and `true` in consumer builds.
+ * 默认跳过剪贴板记录与内容持久化；显式配置仍可开启。
  * Clipboard operations can still
  * wake event-driven capture when `captureOnClipboard` is enabled.
  */
 disableClipboardCapture?: boolean;
 /**
  * Skip persisting keyboard / typed-text rows in the UI recorder.
- * Defaults to `false` in enterprise builds and `true` in consumer builds.
+ * 默认跳过键盘内容持久化；显式配置仍可开启。
  * Keyboard events still wake event-driven capture, and the accessibility tree + OCR still
  * capture on-screen text so Rewind/Ask keep working.
  * Opt in to keyboard DB rows via the "Capture keyboard" toggle.
@@ -3703,8 +3639,7 @@ usePiiRemoval: boolean;
  * `frames.accessibility_text`, and `ui_events.text_content`. Raw
  * secrets are gone after the worker processes the row — that's
  * the contract of the user-facing "AI PII removal" toggle.
- * On by default in enterprise builds; capture path is unaffected. See
- * `screenpipe-redact` for the full design.
+ * 默认关闭，由用户显式开启；不阻塞采集路径，完整设计见 `screenpipe-redact`。
  */
 asyncPiiRedaction?: boolean;
 /**
@@ -3728,7 +3663,7 @@ redactAgentSessionSecrets?: boolean;
  * Enable image-PII redaction on captured screen frames. The image
  * worker scans the `frames` table and blacks out detected PII regions
  * in each JPG (atomic overwrite of the source file), using `pii_backend`.
- * On by default in enterprise builds, independently of text redaction.
+ * 默认关闭，可独立于文本脱敏显式开启。
  * The local backend requires an `onnx-*` cargo feature and the
  * `rfdetr_v8.onnx` model at `~/.screenpipe/models/`.
  */
@@ -3780,8 +3715,7 @@ piiRedactionColumns?: string[];
  */
 piiRedactionPseudonyms?: boolean;
 /**
- * Screenpipe cloud user ID. Empty string means not logged in.
- * Kept as String (not Option) to match existing store.bin schema.
+ * 旧版产品账户字段：仅为 store.bin 惰性兼容保留，不再生成或消费。
  */
 userId: string;
 /**
@@ -3916,19 +3850,10 @@ shortcutOverlayAnchor?: string;
  */
 shortcutOverlayDisplay?: string;
 /**
- * Auto-install updates and restart when a new version is available.
- * When disabled, users must click "update now" in the tray menu.
- */
-autoUpdate?: boolean;
-/**
  * Consumer updater channel selected on this device. Older stores omit it
  * and therefore remain on the stable channel.
  */
 updateChannel?: string;
-/**
- * Auto-update store-installed pipes that haven't been locally modified.
- */
-autoUpdatePipes?: boolean;
 /**
  * Use screenpipe cloud for AI-powered features like suggestions.
  * Better quality but sends activity context to the cloud (zero data retention).

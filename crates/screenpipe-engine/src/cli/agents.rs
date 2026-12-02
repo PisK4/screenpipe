@@ -11,7 +11,7 @@
 //!
 //! Concurrency: writes are atomic (tempfile in same dir + rename). If the
 //! desktop app is running and saves at the same instant, the last writer wins
-//! 文件级仍是最后写入者覆盖，与 `screenpipe logout` 相同。
+//! 文件级仍是最后写入者覆盖。
 
 use anyhow::{anyhow, bail, Context, Result};
 use once_cell::sync::Lazy;

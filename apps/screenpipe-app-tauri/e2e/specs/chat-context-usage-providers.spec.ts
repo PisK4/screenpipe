@@ -579,7 +579,6 @@ describe("Context usage per provider", function () {
       {
         sessionId: ACP_CHAT_ID,
         projectDir,
-        userToken: null,
         providerConfig: {
           backend: "acp",
           // Claude Code is the shape being covered: an adapter that owns its

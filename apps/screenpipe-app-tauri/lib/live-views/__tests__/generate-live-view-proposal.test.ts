@@ -70,7 +70,6 @@ function run(drive: () => void) {
     scope: "block",
     agent,
     connections,
-    userToken: null,
     pipes: [{ name: "time-breakdown", description: "time by app" }],
     currentView: {
       title: "Time & focus",

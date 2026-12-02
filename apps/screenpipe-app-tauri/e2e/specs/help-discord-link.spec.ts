@@ -60,21 +60,4 @@ describe("Help section", function () {
     expect(existsSync(filepath)).toBe(true);
   });
 
-  it("explains why recent recording cannot be attached when recording is off", async () => {
-    const recentRecordingButton = await $('[data-testid="attach-recent-recording"]');
-    await recentRecordingButton.waitForDisplayed({ timeout: t(10_000) });
-    expect(await recentRecordingButton.isEnabled()).toBe(false);
-
-    const unavailableReason = await $('[data-testid="recent-recording-unavailable"]');
-    await unavailableReason.waitForDisplayed({ timeout: t(10_000) });
-    expect(await unavailableReason.getText()).toBe(
-      "last 5 min unavailable — screen recording is off."
-    );
-
-    const addFilesButton = await $("button=add files");
-    expect(await addFilesButton.isEnabled()).toBe(true);
-
-    const filepath = await saveScreenshot("help-recent-recording-disabled");
-    expect(existsSync(filepath)).toBe(true);
-  });
 });

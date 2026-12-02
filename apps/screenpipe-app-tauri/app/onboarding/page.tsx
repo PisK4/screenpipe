@@ -359,9 +359,6 @@ export default function OnboardingPage() {
           }} />}
           {currentSlide === "recommended-setup" && (
             <FinalSetupStep
-              // 账号不再是首启门槛；若用户已登录，仍把既有 token 交给
-              // Composio/Gmail 连接（007 保留 Connector 的既有授权）。
-              userToken={settings.user?.token ?? null}
               handleNextSlide={handleNextSlide}
             />
           )}

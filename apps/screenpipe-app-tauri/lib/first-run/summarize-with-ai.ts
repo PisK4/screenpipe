@@ -220,7 +220,6 @@ export async function summarizeFirstRunWithAi(
     agent: AIAgent | null | undefined;
     /** agent 只通过 connectionId 引用连接；调用方传入当前设置里的集合。 */
     connections: AIConnection[];
-    userToken?: string | null;
     /** Called with the decline reason when the model does not write the
      *  summary, so the caller can report it. A `console.warn` in a webview
      *  nobody has open is not an answer to "why is this not using AI?" — it
@@ -242,13 +241,6 @@ export async function summarizeFirstRunWithAi(
   };
 
   if (!agent) return decline("no_agent");
-  // A hosted agent without a signed-in token cannot authenticate. Real
-  // onboarding signs in on its first slide, so this is mostly a dev-skip or
-  // signed-out state — but it is the single likeliest cause of a silent
-  // fallback, so say so rather than failing deep inside the session.
-  if (agent.provider === "screenpipe-cloud" && !options.userToken) {
-    return decline("cloud_agent_without_token");
-  }
 
   const facts = buildActivityFacts(activity, options.elapsedMs);
   if (!facts.trim()) return decline("no_facts");
@@ -348,7 +340,6 @@ export async function summarizeFirstRunWithAi(
       const started = await commands.piStartAndPrompt(
         sessionId,
         dir,
-        options.userToken ?? null,
         providerConfig,
         buildSummaryPrompt(facts),
       );

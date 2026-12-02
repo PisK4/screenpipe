@@ -12,7 +12,6 @@ pub mod db;
 pub mod diagnose;
 pub mod export;
 pub mod install;
-pub mod login;
 pub mod mcp;
 pub mod pipe;
 pub mod agents;
@@ -22,7 +21,6 @@ pub mod service;
 pub mod starred;
 pub mod status;
 pub(crate) mod store_file;
-pub mod survey;
 pub mod vault;
 pub mod view;
 pub mod vision;
@@ -306,21 +304,14 @@ pub enum Command {
         subcommand: VaultCommand,
     },
 
-    /// Install a bundle of pipes from a manifest URL
+    /// 从显式 manifest URL 安装任务；每一项都必须给出内容来源
     Install {
-        /// Manifest URL (HTTPS, JSON). Defaults to the screenpipe starter bundle.
-        #[arg(default_value = "https://screenpipe.com/start.json")]
+        /// 用户明确提供的 HTTPS JSON URL，没有默认目录或 starter bundle
         url: String,
         /// Allow manifests hosted outside the trusted host list
         #[arg(long, default_value_t = false)]
         allow_untrusted: bool,
     },
-
-    /// 清理本机旧 Screenpipe 云凭据；产品账户已退役，不再提供登录命令。
-    Logout,
-
-    /// Open the screenpipe survey in your browser
-    Survey,
 
     /// Check system readiness (permissions, ffmpeg, etc.)
     Doctor,
@@ -1287,17 +1278,6 @@ impl RecordArgs {
         let mut settings = persisted_settings.unwrap_or_else(|| self.to_recording_settings());
         let mut fresh_tier = None;
 
-        // #3943: the desktop app migrates the cloud token out of plaintext
-        // store.bin into the shared encrypted SecretStore. A standalone CLI
-        // run whose persisted settings carry no user token must look there,
-        // or cloud features (STT, screenpipe-cloud pipes) silently lose auth
-        // once the app has migrated.
-        if settings.effective_user_id().is_none() {
-            if let Some(token) = crate::auth_key::find_cloud_token(&data_dir).await {
-                settings.user_id = token;
-            }
-        }
-
         // First-launch tier detection for CLI users
         if settings.device_tier.is_none() {
             let config_path = data_dir.join("config.toml");
@@ -1744,26 +1724,6 @@ pub enum PipeCommand {
     Agents {
         #[command(subcommand)]
         subcommand: AgentCommand,
-    },
-    /// Publish a local pipe to the registry
-    Publish {
-        /// Pipe name (directory name under ~/.screenpipe/pipes/)
-        name: String,
-    },
-    /// Search the pipe registry
-    Search {
-        /// Search query
-        query: String,
-    },
-    /// Show pipe detail from the registry
-    Info {
-        /// Pipe slug (registry identifier)
-        slug: String,
-    },
-    /// Check publish/review status of a pipe you own
-    Status {
-        /// Pipe slug (registry identifier)
-        slug: String,
     },
     /// Set which AI agent(s) a pipe uses (overrides inline model/provider)
     SetAgent {
@@ -2910,7 +2870,7 @@ mod tests {
 
     #[test]
     fn retired_product_login_commands_are_unreachable() {
-        for subcommand in ["login", "whoami"] {
+        for subcommand in ["login", "whoami", "logout"] {
             let err = match Cli::try_parse_from(["screenpipe", subcommand]) {
                 Ok(_) => panic!("retired product account command `{subcommand}` still parses"),
                 Err(err) => err,
@@ -2921,19 +2881,40 @@ mod tests {
                 "`{subcommand}` must be rejected as an unknown subcommand"
             );
         }
-
-        let logout = Cli::try_parse_from(["screenpipe", "logout"])
-            .expect("legacy local credential cleanup must stay reachable");
-        assert!(matches!(logout.command, Command::Logout));
     }
 
     #[test]
-    fn test_survey_command_parses() {
-        let cli = Cli::try_parse_from(["screenpipe", "survey"]).unwrap();
-        match cli.command {
-            Command::Survey => {}
-            _ => panic!("expected Survey command"),
+    fn retired_pipe_operations_and_implicit_manifest_are_unreachable() {
+        for operation in ["publish", "search", "info", "status"] {
+            let error = Cli::try_parse_from(["screenpipe", "pipe", operation, "synthetic-task"])
+                .err().expect("retired Store operation must not parse");
+            assert_eq!(error.kind(), clap::error::ErrorKind::InvalidSubcommand);
         }
+        let error = Cli::try_parse_from(["screenpipe", "install"])
+            .err().expect("install must require an explicit manifest URL");
+        assert_eq!(error.kind(), clap::error::ErrorKind::MissingRequiredArgument);
+        let parsed = Cli::try_parse_from(["screenpipe", "install", "https://example.org/tasks.json"])
+            .expect("explicit manifest input must remain available");
+        assert!(matches!(parsed.command, Command::Install { url, .. } if url == "https://example.org/tasks.json"));
+    }
+
+    #[test]
+    fn survey_command_is_unknown() {
+        let error = Cli::try_parse_from(["screenpipe", "survey"])
+            .err()
+            .expect("retired survey command must not parse");
+        assert_eq!(error.kind(), clap::error::ErrorKind::InvalidSubcommand);
+        assert!(!Cli::command().render_long_help().to_string().contains("survey"));
+    }
+
+    #[test]
+    fn retired_operational_reminders_are_not_started() {
+        let entrypoint = include_str!("../bin/screenpipe-engine.rs");
+        let library = include_str!("../lib.rs");
+        assert!(!entrypoint.contains("cli_reminder::spawn"));
+        assert!(!entrypoint.contains("https://screenpi.pe/onboarding"));
+        assert!(!entrypoint.contains("tip: get the desktop app"));
+        assert!(!library.contains("pub mod cli_reminder;"));
     }
 
     #[test]

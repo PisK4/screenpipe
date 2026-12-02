@@ -5,7 +5,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { Loader, Calendar } from "lucide-react";
+import { Loader } from "lucide-react";
 import { Button } from "../ui/button";
 import { commands } from "@/lib/utils/tauri";
 import { openPermissionSettingsWithFlow } from "@/lib/utils/permission-flow";
@@ -731,16 +731,6 @@ export default function EngineStartup({ handleNextSlide }: EngineStartupProps) {
                     >
                       Logs
                     </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        openUrl("https://cal.com/team/screenpipe/chat")
-                      }
-                      className="font-mono text-[10px] h-7 px-2"
-                    >
-                      <Calendar className="w-3 h-3 mr-1" /> Help
-                    </Button>
                   </div>
                 </>
               ) : spawnErrorKind === "permission" ? (
@@ -826,16 +816,6 @@ export default function EngineStartup({ handleNextSlide }: EngineStartupProps) {
                   className="font-mono text-[10px] h-7 px-2"
                 >
                   Logs
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    openUrl("https://cal.com/team/screenpipe/chat")
-                  }
-                  className="font-mono text-[10px] h-7 px-2"
-                >
-                  <Calendar className="w-3 h-3 mr-1" /> Help
                 </Button>
               </div>
             </motion.div>

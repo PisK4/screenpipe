@@ -25,12 +25,6 @@
       "kind": "npx",
       "package": "@agentclientprotocol/claude-agent-acp@0.66.0",
       "args": ["--hide-claude-auth"]
-    },
-    "cloudRouting": {
-      "baseUrlEnv": "ANTHROPIC_BASE_URL",
-      "tokenEnv": "ANTHROPIC_AUTH_TOKEN",
-      "pathPrefix": "/anthropic",
-      "clearEnv": ["ANTHROPIC_API_KEY"]
     }
   },
   {
@@ -55,8 +49,7 @@
     "login": { "args": ["login"] },
     "installUrl": "https://cursor.com/cli",
     "installer": { "kind": "shellScript", "url": "https://cursor.com/install" },
-    "httpMcp": true,
-    "flag": "acp_agent_cursor"
+    "httpMcp": true
   },
   {
     "id": "github-copilot-cli",
@@ -66,8 +59,7 @@
     "agentName": "github copilot",
     "description": "Use GitHub Copilot for this connection.",
     "launch": { "kind": "npx", "package": "@github/copilot@1.0.74", "args": ["--acp"] },
-    "httpMcp": true,
-    "flag": "acp_agent_github_copilot"
+    "httpMcp": true
   },
   {
     "id": "kimi",

@@ -10,13 +10,10 @@ import {
   useAcpRolloutEnabled,
   useSelectableAcpAdapters,
 } from "./acp-rollout";
-import { SELECTABLE_ACP_ADAPTERS } from "./utils/agent-appearance";
+import { ACP_ADAPTERS, SELECTABLE_ACP_ADAPTERS, acpAdapterInfo } from "./utils/agent-appearance";
+import acpAgentCatalog from "../../../crates/screenpipe-core/assets/acp/agents.json";
 
-/**
- * Every surface that can put a user on an ACP provider. 本地版取消远端 flag 后
- * ACP 恒开，但「可见性只在一个入口解析」的约束仍要守住：任何新入口自行判断
- * 都会再次造成漂移（历史上 ACP UI 曾漏掉门控）。
- */
+/** ACP 恒开；各入口仍须共用可用性规则，避免选择器之间出现可见性漂移。 */
 const ACP_ENTRY_POINTS = [
   // Chat: filters ACP agents out of the composer.
   "components/standalone-chat.tsx",
@@ -53,7 +50,31 @@ describe("ACP visibility is resolved in one place", () => {
   });
 });
 
-describe("ACP rollout", () => {
+describe("ACP 单一可用性规则", () => {
+  it("目录与选择器不再保留产品灰度字段", () => {
+    for (const adapter of [...acpAgentCatalog, ...ACP_ADAPTERS]) {
+      expect(adapter).not.toHaveProperty("flag");
+    }
+    const appearance = readFileSync(join(__dirname, "utils", "agent-appearance.ts"), "utf8");
+    const availability = readFileSync(join(__dirname, "acp-rollout.ts"), "utf8");
+    expect(appearance).not.toMatch(/ACP_ADAPTER_FLAGS|activeFlags|acp_agent_/);
+    expect(availability).not.toContain("ACP_ADAPTER_FLAGS");
+  });
+
+  it("只提供非 disabled 项，仍能解析已有选择的名字与图标", () => {
+    const offered = useSelectableAcpAdapters();
+    expect(offered.map((adapter) => adapter.id)).toEqual(
+      ACP_ADAPTERS.filter((adapter) => !adapter.disabled).map((adapter) => adapter.id),
+    );
+    for (const adapter of ACP_ADAPTERS) {
+      expect(acpAdapterInfo(adapter.id)).toEqual(adapter);
+      expect(offered.some((choice) => choice.id === adapter.id)).toBe(!adapter.disabled);
+    }
+    expect(offered.map((adapter) => adapter.id)).toEqual(
+      expect.arrayContaining(["cursor", "github-copilot-cli", "custom"]),
+    );
+  });
+
   it("is always enabled and offers the full catalog", () => {
     expect(useAcpRolloutEnabled()).toBe(true);
     expect(useSelectableAcpAdapters().map((adapter) => adapter.id)).toEqual(

@@ -2,7 +2,6 @@
 schedule: manual
 enabled: false
 ai_agent:
-  - screenpipe-cloud
   - "*"
 timeout: 600
 history: false

@@ -1906,7 +1906,6 @@ export function NoteView({
     refreshContext: refreshMeetingChatContext,
     agent: meetingChatAgent,
     connections: settings.aiConnections,
-    userToken: settings.user?.token ?? null,
   });
 
   const chatConditions: MeetingChatConditions = {

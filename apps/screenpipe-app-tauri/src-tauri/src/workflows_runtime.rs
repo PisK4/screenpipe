@@ -158,24 +158,10 @@ pub fn using_external_recorder() -> bool {
     USING_EXTERNAL_RECORDER.load(Ordering::Relaxed)
 }
 
-/// 复制出的 Workflows 应用不依赖第二个产品账户初始化；本地采集始终可用。
-/// 账号 token 只用于 UI 的登录状态，不是处理能力的门禁。
-pub const fn account_free_local_recording() -> bool {
-    true
-}
-
-async fn cloud_token() -> Option<String> {
-    if let Some(token) = crate::auth_token::cached_cloud_token() {
-        return Some(token);
-    }
-    let data_dir = production_data_dir()?;
-    screenpipe_engine::auth_key::find_cloud_token(&data_dir).await
-}
-
 /// The helper searches the same recorder as workflow analysis. In companion
 /// mode that is the existing Screenpipe process, including its API key; the
 /// copied app's own API key would fail or point at an empty second database.
-/// 只返回本地 recorder 上下文：BYOK 助手不需要产品账户，也不覆盖调用方 token。
+/// 返回与工作流分析相同的本地 recorder 及其认证上下文。
 pub(crate) async fn assistant_agent_context(
     app: &AppHandle,
 ) -> Result<LocalApiContext, String> {
@@ -201,7 +187,7 @@ pub(crate) async fn workflow_recorder_context(app: &AppHandle) -> Result<LocalAp
     })
 }
 
-fn runtime_payload(recorder: Option<&RecorderEndpoint>, has_cloud_token: bool) -> Value {
+fn runtime_payload(recorder: Option<&RecorderEndpoint>) -> Value {
     let history_available = recorder.is_some();
     let recording = recorder
         .map(|endpoint| health_has_fresh_capture(&endpoint.health, Utc::now()))
@@ -217,7 +203,6 @@ fn runtime_payload(recorder: Option<&RecorderEndpoint>, has_cloud_token: bool) -
         "recording": recording,
         "apiBaseUrl": recorder.map(|endpoint| endpoint.base_url.as_str()),
         "authenticatedLocalApi": authenticated_local_api,
-        "cloudAuthAvailable": has_cloud_token,
         "processingAvailable": history_available && authenticated_local_api,
         "captureLocation": "device",
         "processingLocation": "cloud",
@@ -261,7 +246,7 @@ fn runtime_payload(recorder: Option<&RecorderEndpoint>, has_cloud_token: bool) -
 #[specta::specta]
 pub async fn get_workflows_runtime(app: AppHandle) -> Value {
     let recorder = selected_recorder(&app).await;
-    let mut runtime = runtime_payload(recorder.as_ref(), cloud_token().await.is_some());
+    let mut runtime = runtime_payload(recorder.as_ref());
     let configured = configured_workflow_agent(false);
     runtime["processingAvailable"] =
         json!(recorder.as_ref().is_some_and(|r| r.api_key.is_some()) && configured.is_ok());
@@ -866,7 +851,6 @@ pub async fn generate_workflow_skill(
         workflow_skill_prompt(&workflow, profile.as_ref()),
         Some(Duration::from_secs(5 * 60)),
         config,
-        None,
     )
     .await
     .map_err(|error| format!("Skill drafting failed: {error}"))?;
@@ -1042,7 +1026,6 @@ async fn request_workflow_analysis(
         workflow_analysis_prompt(days, total_minutes, activity, time_rows, profile),
         Some(Duration::from_secs(15 * 60)),
         config,
-        None,
     )
     .await
     .map_err(|error| format!("Work map processing failed: {error}"))?;
@@ -1624,7 +1607,7 @@ mod tests {
             default_agent: true,
             ..Default::default()
         }];
-        let (base, _) = crate::activity_history::provider_config(&settings, None, "").unwrap();
+        let base = crate::activity_history::provider_config(&settings, None, "").unwrap();
         let config = scope_workflow_agent(base.clone(), false);
         assert_eq!(config.provider, "custom");
         assert_eq!(config.model, "configured-model");
@@ -1776,7 +1759,7 @@ mod tests {
 
     #[test]
     fn native_runtime_exposes_the_local_personal_scope() {
-        let runtime = runtime_payload(None, false);
+        let runtime = runtime_payload(None);
 
         assert_eq!(runtime["availableScopes"][0]["id"], "personal");
         assert_eq!(runtime["availableScopes"][0]["kind"], "personal");
@@ -1791,7 +1774,7 @@ mod tests {
             health: json!({"last_frame_timestamp": "2025-01-01T00:00:00Z"}),
         };
 
-        let runtime = runtime_payload(Some(&recorder), true);
+        let runtime = runtime_payload(Some(&recorder));
 
         assert_eq!(runtime["recording"], false);
         assert_eq!(runtime["processingAvailable"], true);
@@ -1803,8 +1786,7 @@ mod tests {
 
     #[test]
     fn assistant_context_returns_only_the_local_recorder() {
-        // 类型契约：helper 的返回值必须能直接当作本地 API 使用；旧实现
-        // 返回 (LocalApiContext, token) 时这里无法编译。
+        // 类型契约：helper 的返回值直接提供本地 API 上下文。
         async fn recorder_only(app: &AppHandle) -> Result<LocalApiContext, String> {
             assistant_agent_context(app).await
         }
@@ -1813,7 +1795,7 @@ mod tests {
     }
 
     #[test]
-    fn processing_stays_available_with_byok_without_a_cloud_account() {
+    fn processing_requires_the_local_api_credential() {
         let recorder = RecorderEndpoint {
             source: "screenpipe",
             base_url: EXTERNAL_API_BASE.to_string(),
@@ -1821,9 +1803,11 @@ mod tests {
             health: json!({"last_frame_timestamp": "2025-01-01T00:00:00Z"}),
         };
 
-        let runtime = runtime_payload(Some(&recorder), false);
+        let runtime = runtime_payload(Some(&recorder));
 
-        assert_eq!(runtime["cloudAuthAvailable"], false);
+        let mut unauthenticated = recorder.clone();
+        unauthenticated.api_key = None;
+        assert_eq!(runtime_payload(Some(&unauthenticated))["processingAvailable"], false);
         assert_eq!(runtime["processingAvailable"], true);
         assert_eq!(
             runtime["reason"],

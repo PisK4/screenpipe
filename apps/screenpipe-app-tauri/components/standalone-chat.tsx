@@ -208,12 +208,7 @@ export function StandaloneChat({
   const uiMessages = useMessages();
   const ui = useGT();
   const { settings, updateSettings, isSettingsLoaded, reloadStore } = useSettings();
-  // ACP stays invisible until PostHog hands out the rollout flag. Filtering the
-  // agent list is the choke point: the composer's ACP surface, the agent
-  // config selector and the sign-in dialog all key off
-  // `activeAgent.provider === "acp"`, so an agent list with no ACP entry makes
-  // every one of them unreachable. Fails closed — an undefined flag (offline,
-  // PostHog blocked, opt-out) hides ACP.
+  // 聊天与设置共用 ACP 可用性规则，不依赖远端灰度或遥测。
   const acpEnabled = useAcpRolloutEnabled();
   const agentRestoreQueue = useRef<Promise<unknown>>(Promise.resolve());
   const resolveConversationAgent = (conversation: ImportedAgentConversation): Promise<AIAgent | undefined> => {
@@ -686,23 +681,15 @@ export function StandaloneChat({
   } = useChatTurnIntents();
 
   useEffect(() => {
-    if (settings.user?.token) {
-      invalidatedAuthHandledRef.current = false;
-    }
-  }, [settings.user?.token]);
+    invalidatedAuthHandledRef.current = false;
+  }, [activeAgent, piInfo?.pid]);
 
   const handleInvalidatedAuthToken = useCallback(async () => {
     if (invalidatedAuthHandledRef.current) return;
     invalidatedAuthHandledRef.current = true;
 
-    await updateSettings({ user: null as any });
     try {
-      await commands.setCloudToken(null);
-    } catch (e) {
-      console.warn("failed to clear cloud token after Pi auth error:", e);
-    }
-    try {
-      const result = await commands.piUpdateConfig(null, null);
+      const result = await commands.piUpdateConfig(null);
       if (result.status === "error") {
         console.warn("failed to clear Pi auth config after token invalidation:", result.error);
       }
@@ -719,7 +706,7 @@ export function StandaloneChat({
     // 产品账户登录已退役：引导用户配置自有 Provider 或重连第三方连接，
     // 不再打开产品登录窗口。
     void openAiSettings().catch(() => {});
-  }, [updateSettings, uiLanguage]);
+  }, [uiLanguage]);
 
   const lastUserMessageRef = useRef<string>("");
 
@@ -1206,7 +1193,6 @@ export function StandaloneChat({
     boundAgentId: conversationBoundAgentId,
     isSettingsLoaded,
     shouldFreezeAgentSelection: Boolean(activePipeExecution),
-    userToken: settings.user?.token,
     appItems,
     allConnectionItems,
     connections,
@@ -1235,7 +1221,6 @@ export function StandaloneChat({
     piSessionIdRef,
     piProjectDirForSession,
     buildProviderConfig,
-    userToken: settings.user?.token,
     setPiInfo,
     setPiStarting,
     setRunningConfigFromProviderConfig,

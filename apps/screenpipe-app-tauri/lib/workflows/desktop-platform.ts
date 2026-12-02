@@ -183,9 +183,5 @@ export const desktopWorkflowsPlatform: WorkflowsPlatform = {
       return result.data;
     },
   },
-  openAccount: async () => {
-    const result = await commands.openLoginWindow(null, "sign-up");
-    if (result.status !== "ok") throw new Error(result.error);
-  },
   startWindowDrag: () => getCurrentWindow().startDragging(),
 };

@@ -34,6 +34,10 @@ vi.mock("@/components/rewind/agents-selector", () => ({
     </>
   ),
 }));
+// 私有验证链已退役：即使旧条目仍带 hosted 模型，也不再订阅 agent_event。
+vi.mock("@tauri-apps/api/event", () => ({
+  listen: vi.fn(async () => () => {}),
+}));
 vi.mock("@/components/chat/standalone/composer-utility-menu", () => ({
   ComposerUtilityMenu: () => null,
 }));
@@ -660,5 +664,46 @@ describe("ComposerControlsRow", () => {
     expect(
       container.querySelector("[data-composer-controls]"),
     ).toHaveClass("[container-type:inline-size]");
+  });
+
+  it("does not render retired private verification for a legacy hosted model", () => {
+    render(
+      <ComposerControlsRow
+        canChat
+        filters={
+          {
+            activeFilterCount: 0,
+            activeFilters: [],
+            activeFilterLabels: [],
+            hasActiveFilters: false,
+            appFilterOpen: false,
+            onFilterMenuOpenChange: vi.fn(),
+          } as any
+        }
+        modelControls={{
+          settings: { aiAgents: [] },
+          activeAgent: {
+            id: "legacy-private",
+            provider: "screenpipe-cloud",
+            model: "glm-5.3-flash-reap50-iq3m",
+          } as AIAgent,
+          activePipeExecution: null,
+          currentQueueSessionId: "chat-1",
+          onSelectAgent: vi.fn(),
+          onAgentSaved: vi.fn(),
+        }}
+        codingWorkspace={idleCodingWorkspace}
+        isStreaming={false}
+        sendButton={{
+          isStopMode: false,
+          hasPendingDocs: false,
+          sendDisabled: false,
+          onStop: vi.fn(),
+        }}
+      />,
+    );
+
+    expect(screen.queryByText(/Private AI/)).not.toBeInTheDocument();
+    expect(screen.getByTestId("mock-inline-effort")).toBeInTheDocument();
   });
 });

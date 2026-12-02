@@ -785,7 +785,6 @@ export function useChatConversations(opts: UseChatConversationsOpts) {
             rawContent,
             titleAgent,
             settings?.aiConnections ?? [],
-            settings?.user?.token ?? null,
             async (partial) => {
               try {
                 const { useChatStore } = await import("@/lib/stores/chat-store");

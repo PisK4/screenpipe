@@ -99,38 +99,55 @@ function installLocalFetchInterceptor(): void {
   };
 }
 
-async function readLocalApiConfig(maxRetries: number): Promise<LocalApiConfig | null> {
-  let lastError: unknown;
-  let commands: typeof import("@/lib/utils/tauri")["commands"] | undefined;
-  try {
-    ({ commands } = await import("@/lib/utils/tauri"));
-  } catch (error) {
-    lastError = error;
-  }
+function apiNotReady(cause?: unknown): Error {
+  return new Error(
+    REQUIRE_TAURI_API_CONFIG() && !_runtimeConfigLoaded
+      ? "Could not load the isolated local API configuration; refusing to use the default port."
+      : "The local API is not ready. Retry after the engine has started.",
+    { cause },
+  );
+}
 
-  for (let attempt = 0; commands && attempt < maxRetries; attempt++) {
+async function readLocalApiConfig(maxRetries: number): Promise<LocalApiConfig | null> {
+  let active = true;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // 连 IPC 自身卡住也必须有界；超时后的迟到结果不得重新覆盖配置。
+  const read = async (): Promise<LocalApiConfig | null> => {
+    let lastError: unknown;
+    let commands: typeof import("@/lib/utils/tauri")["commands"] | undefined;
     try {
-      const config = await (commands.getLocalApiConfig() as Promise<LocalApiConfig>);
-      applyApiConfig(config);
-      if (config.key || !config.auth_enabled) {
-        return config;
-      }
+      ({ commands } = await import("@/lib/utils/tauri"));
     } catch (error) {
       lastError = error;
-      if (!REQUIRE_TAURI_API_CONFIG()) break;
     }
-    if (attempt + 1 < maxRetries) {
-      await new Promise((r) => setTimeout(r, 500));
+    for (let attempt = 0; active && commands && attempt < maxRetries; attempt++) {
+      try {
+        const config = await (commands.getLocalApiConfig() as Promise<LocalApiConfig>);
+        if (!active) throw apiNotReady();
+        applyApiConfig(config);
+        if (config.key || !config.auth_enabled) return config;
+      } catch (error) {
+        lastError = error;
+        if (!hasTauriRuntime()) break;
+      }
+      if (active && attempt + 1 < maxRetries) {
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      }
     }
+    if (hasTauriRuntime() || (_authEnabled && !_apiKey)) throw apiNotReady(lastError);
+    return null;
+  };
+  try {
+    return await Promise.race([
+      read(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => { active = false; reject(apiNotReady()); }, 15_000);
+      }),
+    ]);
+  } finally {
+    active = false;
+    clearTimeout(timer);
   }
-
-  if (REQUIRE_TAURI_API_CONFIG() && !_runtimeConfigLoaded) {
-    throw new Error(
-      "Could not load the isolated local API configuration; refusing to use the default port.",
-      { cause: lastError },
-    );
-  }
-  return null;
 }
 
 export async function refreshApiConfig(): Promise<void> {
@@ -190,10 +207,9 @@ void ensureInitialized().catch((error) => {
  */
 export async function ensureApiReady(): Promise<void> {
   await ensureInitialized();
-  if (_apiKey || typeof window === "undefined") {
-    return;
-  }
+  if (!_authEnabled || _apiKey || typeof window === "undefined") return;
   await refreshApiConfig();
+  if (_authEnabled && !_apiKey) throw apiNotReady();
 }
 
 /** Strip `token=` query param from URLs for safe console logging. */
@@ -301,6 +317,7 @@ export async function localFetch(
     // is sometimes handed a full URL (e.g. a notification `api` action), and a
     // notification is attacker-controllable — attaching the key to an off-box
     // host would leak it. Non-local targets go out unauthenticated.
+    if (_authEnabled && isLocalApiUrl(url) && !_apiKey) throw apiNotReady();
     if (_authEnabled && _apiKey && isLocalApiUrl(url)) {
       const headers = new Headers(init?.headers);
       if (!headers.has("Authorization")) {

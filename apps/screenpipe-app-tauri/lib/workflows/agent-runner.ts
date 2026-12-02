@@ -44,14 +44,8 @@ export async function runWorkflowAgent({ name, prompt, config, signal, onProgres
       await mountAgentEventBus(); assertActive();
       const base = await commands.getScreenpipeBaseDir(); assertActive();
       if (base.status === "error") throw new Error("Couldn’t open your local workspace.");
-      // Use the same encrypted account token that hydrates normal chat's
-      // settings.user.token. Read it for each run so login/logout is current.
       const choice = await workflowModelPreference.load(); assertActive();
       config = await resolveWorkflowProvider(choice, config); assertActive();
-      const userToken = await commands.getCloudToken(); assertActive();
-      if (config.provider === "screenpipe-cloud" && !userToken) {
-        throw new Error("Sign in to Screenpipe in Settings to continue.");
-      }
       unregister.push(registerForeground(sessionId, (envelope) => {
         if (settled || envelope.sessionId !== sessionId || envelope.source !== "pi") return;
         try { onEvent?.(envelope.event); } catch (error) { fail(error instanceof Error ? error : new Error(String(error))); return; }
@@ -78,7 +72,7 @@ export async function runWorkflowAgent({ name, prompt, config, signal, onProgres
       }));
       unregister.push(onTerminated((event) => { if (event.sessionId === sessionId) fail(new Error("The conversation was interrupted. Try again.")); }));
       unregister.push(onEvicted((event) => { if (event.sessionId === sessionId) fail(new Error("The conversation was interrupted. Try again.")); }));
-      const started = await commands.piStart(sessionId, projectPath ?? `${base.data}/pi-workflows-${name}`, userToken, config);
+      const started = await commands.piStart(sessionId, projectPath ?? `${base.data}/pi-workflows-${name}`, config);
       assertActive();
       if (started.status === "error" || !started.data.running) throw new Error(started.status === "error" ? started.error : "Couldn’t start the assistant.");
       const prompted = await commands.piPrompt(sessionId, prompt, null, null);

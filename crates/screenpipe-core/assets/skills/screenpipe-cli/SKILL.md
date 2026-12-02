@@ -78,10 +78,12 @@ Useful follow-ups:
 ```bash
 cd "$(mktemp -d)" && ${SCREENPIPE_CLI:-bun x screenpipe@latest} service status
 cd "$(mktemp -d)" && ${SCREENPIPE_CLI:-bun x screenpipe@latest} doctor
-cd "$(mktemp -d)" && ${SCREENPIPE_CLI:-bun x screenpipe@latest} diagnose --dry-run
+cd "$(mktemp -d)" && ${SCREENPIPE_CLI:-bun x screenpipe@latest} diagnose
 ```
 
-`diagnose --dry-run` saves a support bundle locally and does not upload it. Do not run `diagnose` without `--dry-run` unless the user explicitly wants to send diagnostics to screenpipe support.
+当前 fork 的 `diagnose` 只保存本地诊断 bundle，不上传，也没有 `--dry-run` 参数。日志可能包含敏感内容，用户自行检查并决定是否分享；不要替用户上传。上面的 npm fallback 是上游发行包，不等于当前 checkout，先确认实际二进制的 `--help`。
+
+当前 fork 不再提供 `survey` 子命令，也不启动周期性的桌面 App／问卷推广提醒。`doctor`、`diagnose`、`setup` 和本地 `auth` 保留；`SCREENPIPE_NO_REMINDERS` 仍可抑制既有的一次性本地 AI 工具接入询问，不表示已退役的周期提醒仍在运行。
 
 ## Query local history
 

@@ -263,29 +263,6 @@ mod tests {
         webview_store.save().unwrap();
         assert_eq!(fs::read(&other_store).unwrap(), other_bytes);
 
-        // A refresh must persist its cloud session beside the startup store,
-        // so the next launch reads the same session. No keychain is needed.
-        let token = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJjdXN0b20tZGlyLXRlc3QifQ.signature";
-        crate::auth_token::store_cloud_token(Some(token))
-            .await
-            .unwrap();
-        let secrets = screenpipe_secrets::SecretStore::open_for_data_dir(app_data_dir(), None)
-            .await
-            .unwrap();
-        assert_eq!(
-            secrets.get("cloud.auth_token").await.unwrap(),
-            Some(token.as_bytes().to_vec()),
-        );
-        assert!(!screenpipe_secrets::secrets_database_path(&recording_dir).exists());
-
-        crate::auth_token::seed_cloud_token(None);
-        fs::write(
-            launch_dir.join("auth.json"),
-            json!({"token": token}).to_string(),
-        )
-        .unwrap();
-        assert_eq!(crate::commands::get_cloud_token().as_deref(), Some(token));
-
         assert!(!crate::secrets::is_encryption_enabled());
         screenpipe_secrets::mark_encryption_enabled(&launch_dir).unwrap();
         assert!(crate::secrets::is_encryption_enabled());

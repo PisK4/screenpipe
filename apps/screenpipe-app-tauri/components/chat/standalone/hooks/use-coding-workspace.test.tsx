@@ -39,7 +39,6 @@ const router = {
     maxContextChars: null,
     systemPrompt: null,
   },
-  userToken: "token",
 };
 
 function workspace(conversationId: string): CodingWorkspace {

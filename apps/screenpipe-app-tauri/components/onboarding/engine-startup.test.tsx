@@ -4,9 +4,12 @@
 
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 const mocks = vi.hoisted(() => ({
   localFetch: vi.fn(),
+  openUrl: vi.fn(),
   spawnScreenpipe: vi.fn(),
   stopCapture: vi.fn(),
   startCapture: vi.fn(),
@@ -40,7 +43,7 @@ vi.mock("@/lib/hooks/use-settings", () => ({
 vi.mock("@/lib/utils/permission-flow", () => ({
   openPermissionSettingsWithFlow: vi.fn(),
 }));
-vi.mock("@tauri-apps/plugin-shell", () => ({ open: vi.fn() }));
+vi.mock("@tauri-apps/plugin-shell", () => ({ open: mocks.openUrl }));
 vi.mock("@tauri-apps/plugin-opener", () => ({ revealItemInDir: vi.fn() }));
 vi.mock("@tauri-apps/api/path", () => ({
   homeDir: vi.fn(async () => "/tmp"),
@@ -580,6 +583,30 @@ describe("onboarding engine startup", () => {
     fireEvent.click(await screen.findByTestId("onboarding-startup-skip"));
 
     await waitFor(() => expect(mocks.handleNextSlide).toHaveBeenCalledTimes(1));
+  });
+
+  it("keeps local startup diagnostics but drops the paid booking help entry", async () => {
+    mocks.localFetch.mockRejectedValue(new Error("engine not listening yet"));
+    mocks.spawnScreenpipe.mockResolvedValue({
+      status: "error",
+      error: "port 3030 already in use",
+    });
+
+    render(<EngineStartup handleNextSlide={mocks.handleNextSlide} />);
+
+    expect(await screen.findByText("Engine failed to start.")).toBeTruthy();
+    // 启动失败的本地诊断仍在：跳过录制、打开日志。
+    expect(screen.getByTestId("onboarding-startup-skip")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Logs" })).toBeTruthy();
+    // 固定官方预约按钮已退出，挂载时也没有任何外部打开尝试。
+    expect(screen.queryByRole("button", { name: /help/i })).toBeNull();
+    expect(mocks.openUrl).not.toHaveBeenCalled();
+
+    const source = readFileSync(
+      resolve(process.cwd(), "components/onboarding/engine-startup.tsx"),
+      "utf8",
+    );
+    expect(source).not.toMatch(/cal\.com/);
   });
 
   it("stays quiet on unmount once the engine is up", async () => {

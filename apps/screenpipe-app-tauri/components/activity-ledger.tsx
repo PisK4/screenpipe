@@ -1834,13 +1834,11 @@ export function ActivityLedger({
             ? noActivityMessage(noDataStatus, ui)
             : qualityFailure
               ? "Some recorded activity could not be validated. Your existing history was preserved; try again."
-              : rawError.toLowerCase().includes("hosted_ai_allowance_exceeded")
-                ? "This AI agent has no usage left. Choose a different AI agent, then try again."
-                : quota.kind !== "none"
-                  ? quota.message
-                  : agentFailure
-                    ? agentFailure
-                    : "History could not be updated. Try again.",
+              : quota.kind !== "none"
+                ? quota.message
+                : agentFailure
+                  ? agentFailure
+                  : "History could not be updated. Try again.",
         );
       } finally {
         if (historyAbortRef.current === controller) {

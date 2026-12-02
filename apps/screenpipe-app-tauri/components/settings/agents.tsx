@@ -491,16 +491,13 @@ const AISection = ({
     () => settingsAgent?.provider === "openai-chatgpt"
   );
 
-  // ACP is team-only until PostHog hands out the rollout flag. Fails closed:
-  // an undefined flag (offline, PostHog blocked, analytics opt-out) hides it.
+  // 各入口共用 ACP 可用性规则，目录禁用项仍不作为新选择提供。
   const acpEnabled = useAcpRolloutEnabled();
-  const acpAdapters = useSelectableAcpAdapters(settingsAgent?.acpAgent?.id);
+  const acpAdapters = useSelectableAcpAdapters();
   const primaryAcpAdapters = primaryAcpAdapterChoices(acpAdapters);
   const customAcpAdapter = acpAdapters.find((adapter) => adapter.id === "custom");
-  const showScreenpipeCloud = false;
 
-  // An agent created while the flag was on must not keep the editor pinned to
-  // a provider the user can no longer see once it is turned off.
+  // 编辑器与共享可用性规则保持一致，不停留在当前入口不可用的 Provider。
   useEffect(() => {
     if (!acpEnabled && settingsAgent?.provider === "acp") {
       setSettingsAgent(undefined);
@@ -641,7 +638,7 @@ const AISection = ({
         Boolean(settingsAgent.acpAgent?.id) &&
         (settingsAgent.acpAgent?.id !== "custom" ||
           Boolean(settingsAgent.acpAgent?.command?.trim()));
-      return hasAgent && !acpInstallBlocked;
+      return hasAgent && settingsAgent.acpAgent?.useScreenpipeCloud !== true && !acpInstallBlocked;
     }
     // hosted alias 必须显式修复，不能带着旧标识保存成仍不可执行的配置。
     if (connectionMode && isHostedScreenpipeProvider(settingsAgent.provider)) {
@@ -1456,8 +1453,9 @@ const AISection = ({
     } finally {
       setIsLoadingModels(false);
     }
+    // 模型目录只依赖 Provider 配置，不随已退役的产品账户字段变化。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settingsAgent?.provider, settingsAgent?.url, settingsAgent?.apiKey, settings.user?.id, chatgptLoggedIn, uiLanguage]);
+  }, [settingsAgent?.provider, settingsAgent?.url, settingsAgent?.apiKey, chatgptLoggedIn, uiLanguage]);
 
   const apiKey = useMemo(() => {
     if (settingsAgent && "apiKey" in settingsAgent) {
@@ -1550,8 +1548,6 @@ const AISection = ({
             <AIProviderChoices
               selectedProvider={settingsAgent?.provider}
               selectedAcpAgentId={settingsAgent?.acpAgent?.id}
-              showScreenpipeCloud={false}
-              screenpipeDisabled
               acpEnabled
               acpOnly
               primaryAcpAdapters={primaryAcpAdapters}
@@ -1749,8 +1745,6 @@ const AISection = ({
             selectedProvider={settingsAgent?.provider}
             selectedUrl={settingsAgent?.url}
             selectedAcpAgentId={settingsAgent?.acpAgent?.id}
-            showScreenpipeCloud={showScreenpipeCloud}
-            screenpipeDisabled={!settings.user?.token}
             acpEnabled={acpEnabled}
             acpOnly={connectionMode}
             primaryAcpAdapters={primaryAcpAdapters}

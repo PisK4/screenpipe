@@ -32,12 +32,8 @@ export function acpAgentForSelection(
     command: id === "custom" ? agent?.command ?? "" : undefined,
     args: id === "custom" ? agent?.args ?? [] : undefined,
     env: agent?.env ?? {},
-    // Picking an agent that can run on Screenpipe Cloud defaults to that, so
-    // a new agent works without the user first getting a provider account.
-    // Re-selecting the same agent keeps whatever they chose.
-    useScreenpipeCloud: isSwitch
-      ? acpAdapterInfo(id).supportsCloudRouting === true
-      : agent?.useScreenpipeCloud ?? null,
+    // 新选择只使用用户自己的账户；重选旧项保留原值，要求用户显式修复。
+    useScreenpipeCloud: isSwitch ? false : agent?.useScreenpipeCloud ?? false,
     // Model/mode overrides are per-agent: an option/mode id from one agent is
     // meaningless to another. Preserve them only when re-selecting the same
     // agent; drop them on a real switch so a stale override can't apply.
@@ -96,12 +92,10 @@ export function AcpAgentPicker({
   >(null);
   const currentId = agent?.id || DEFAULT_AGENT_ID;
   const info = acpAdapterInfo(currentId);
-  // Some agents roll out on their own flag; the already-selected one is always
-  // included so a user on a flagged agent still sees their selection.
-  const adapters = useSelectableAcpAdapters(currentId);
-  // An agent saved before this choice existed has no value; those keep running
-  // on the agent's own account, so only an explicit true means cloud.
-  const useCloud = agent?.useScreenpipeCloud === true;
+  // 新选择遵循共享目录规则，已有配置仍通过完整目录解析。
+  const adapters = useSelectableAcpAdapters();
+  // 旧 Cloud 选择不得悄悄改为第三方账户；确认修复前不加载或启动适配器。
+  const requiresCloudRepair = agent?.useScreenpipeCloud === true;
 
   // Merge a partial change into the current agent and emit the full object.
   const merge = (change: Partial<AcpAgentConfig>) =>
@@ -116,9 +110,12 @@ export function AcpAgentPicker({
     setInstalledInEditorAgentId(null);
   }, [currentId]);
 
+  useEffect(() => {
+    onInstallBlockedChange?.(requiresCloudRepair || installBlocked);
+  }, [requiresCloudRepair, installBlocked, onInstallBlockedChange]);
+
   const handleBlocked = (blocked: boolean) => {
     setInstallBlocked(blocked);
-    onInstallBlockedChange?.(blocked);
   };
 
   return (
@@ -190,57 +187,18 @@ export function AcpAgentPicker({
         {info.description}
       </p>
 
-      {/* Where the agent's model calls go. Only shown for agents the catalog
-          knows how to point at the gateway; a closed agent (Cursor, Copilot)
-          talks to its own service and has no such choice. */}
-      {info.supportsCloudRouting && (
-        <div className="space-y-1">
-          <Label className={compact ? "text-xs" : undefined}>
-            {compact ? ui("Model billing") : ui("Model calls")}
-          </Label>
-          <div
-            role="radiogroup"
-            aria-label={ui("Where the agent's model calls go")}
-            className="grid grid-cols-2 gap-1.5"
-          >
-            {[
-              { cloud: true, label: ui("Screenpipe Cloud"), hint: "Included in your plan" },
-              { cloud: false, label: ui("Your {value1} account", { value1: info.name }), hint: "Billed by them" },
-            ].map((choice) => {
-              const selected = useCloud === choice.cloud;
-              return (
-                <button
-                  key={String(choice.cloud)}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  data-acp-cloud-option={String(choice.cloud)}
-                  onClick={() => merge({ useScreenpipeCloud: choice.cloud })}
-                  className={cn(
-                    "rounded-md border px-2 py-1.5 text-left transition-colors hover:bg-accent",
-                    "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
-                    compact ? "text-xs" : "text-sm",
-                    selected ? "border-primary ring-1 ring-primary" : "border-input",
-                  )}
-                >
-                  <span className="block truncate">{choice.label}</span>
-                  <span
-                    className={cn(
-                      "block truncate text-muted-foreground",
-                      compact ? "text-[10px]" : "text-xs",
-                    )}
-                  >
-                    {choice.hint}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          <p className={cn("text-muted-foreground", compact ? "text-[10px]" : "text-xs")}>
-            {useCloud
-              ? ui("{value1} still runs locally and signs in as itself. Only its model calls go through Screenpipe.", { value1: info.name })
-              : ui("{value1} bills its own account for model use. You need to be signed in to it.", { value1: info.name })}
+      {requiresCloudRepair && (
+        <div className="space-y-2">
+          <p role="alert" className="text-sm text-destructive">
+            {ui("Screenpipe Cloud is no longer available. Explicitly choose your own agent account to continue.")}
           </p>
+          <button
+            type="button"
+            className="rounded-md border px-3 py-2 text-sm hover:bg-accent"
+            onClick={() => merge({ useScreenpipeCloud: false })}
+          >
+            {ui("Use my {value1} account", { value1: info.name })}
+          </button>
         </div>
       )}
 
@@ -248,15 +206,17 @@ export function AcpAgentPicker({
           the ownership split where people troubleshoot configuration. */}
       {!compact && <AcpBoundaries agentName={info.name} />}
 
-      <AcpInstallGate
-        compact={compact}
-        agentId={currentId}
-        agentName={info.name}
-        onBlockedChange={handleBlocked}
-        onInstalled={() => setInstalledInEditorAgentId(currentId)}
-      />
+      {!requiresCloudRepair && (
+        <AcpInstallGate
+          compact={compact}
+          agentId={currentId}
+          agentName={info.name}
+          onBlockedChange={handleBlocked}
+          onInstalled={() => setInstalledInEditorAgentId(currentId)}
+        />
+      )}
 
-      {!installBlocked && (
+      {!requiresCloudRepair && !installBlocked && (
         <AcpAgentDefaults
           compact={compact}
           agent={{

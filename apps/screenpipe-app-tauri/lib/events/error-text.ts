@@ -9,9 +9,10 @@ import type { AgentInnerEvent } from "@/lib/events/types";
  *
  * Pi surfaces the upstream failure in several fields depending on where the
  * turn died (`errorMessage`, `finalError`, or the message envelope). Surfaces
- * must keep this text intact — the hosted gateway embeds machine-readable
- * quota codes (`hosted_ai_allowance_exceeded`, `required_plan`, `upgrade_url`,
- * …) that downstream classifiers in `lib/chat/quota-errors.ts` depend on.
+ * must keep this text intact: downstream classifiers in
+ * `lib/chat/quota-errors.ts` still need the raw status and provider codes to
+ * tell a real third-party quota/rate failure apart from a generic failure.
+ * 产品套餐标签已在展示层退役，这里只保留分类所需的原始来源。
  */
 export function agentEventErrorText(
   event: AgentInnerEvent,

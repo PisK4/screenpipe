@@ -87,7 +87,6 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
       elapsedMs: 3 * 60_000,
       agent,
       connections,
-      userToken: "token",
     });
     await emit([
       { type: "text_delta", delta: GOOD.slice(0, 30) },
@@ -97,10 +96,9 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
     expect(await pending).toBe(GOOD);
 
     // Runs in its own throwaway session so it can never reach the sidebar.
-    const [sessionId, dir, token] = piStartAndPrompt.mock.calls[0] as unknown as string[];
+    const [sessionId, dir] = piStartAndPrompt.mock.calls[0] as unknown as string[];
     expect(sessionId.startsWith("__title:first-run-")).toBe(true);
     expect(dir).toContain("pi-first-run");
-    expect(token).toBe("token");
     expect(piStop).toHaveBeenCalledWith(sessionId);
   });
 
@@ -110,13 +108,12 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
       elapsedMs: 60_000,
       agent,
       connections,
-      userToken: "token",
     });
     await emit([{ type: "text_delta", delta: GOOD }, { type: "agent_end" }]);
     await pending;
 
     const prompt = String(
-      (piStartAndPrompt.mock.calls[0] as unknown as string[])[4],
+      (piStartAndPrompt.mock.calls[0] as unknown as string[])[3],
     );
     expect(prompt).toContain("learning-window.ts");
     expect(prompt).toContain("screens_indexed: 31");
@@ -129,7 +126,6 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
       elapsedMs: 60_000,
       agent,
       connections,
-      userToken: "token",
     });
     await emit([
       {
@@ -148,7 +144,6 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
       elapsedMs: 60_000,
       agent,
       connections,
-      userToken: "token",
     });
     await emit([
       { type: "text_delta", delta: GOOD },
@@ -164,7 +159,6 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
       elapsedMs: 60_000,
       agent,
       connections,
-      userToken: "token",
     });
     await emit([{ type: "error", message: "quota" }]);
     expect(await pending).toBeNull();
@@ -177,7 +171,6 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
       elapsedMs: 60_000,
       agent,
       connections,
-      userToken: "token",
     });
     await emit([
       { type: "text_delta", delta: "I'm sorry, I cannot access your screen." },
@@ -198,23 +191,6 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
     expect(piStartAndPrompt).not.toHaveBeenCalled();
   });
 
-  // A hosted agent with no signed-in token cannot authenticate, so spawning
-  // the session is guaranteed waste. Real onboarding signs in on its first
-  // slide; this is the dev-skip / signed-out path, and it was the actual cause
-  // of a silent deterministic fallback in a live dev session.
-  it("declines a hosted agent with no token instead of spawning a doomed session", async () => {
-    reset();
-    expect(
-      await summarizeFirstRunWithAi(activity, {
-        elapsedMs: 60_000,
-        agent,
-        connections,
-        userToken: null,
-      }),
-    ).toBeNull();
-    expect(piStartAndPrompt).not.toHaveBeenCalled();
-  });
-
   it("returns null when the session fails to start", async () => {
     reset();
     piStartAndPrompt.mockResolvedValue({ status: "error" } as never);
@@ -223,7 +199,6 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
         elapsedMs: 60_000,
         agent,
         connections,
-        userToken: "token",
       }),
     ).toBeNull();
   });
@@ -240,14 +215,7 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
       connections,
       onFallback: (reason) => reasons.push(reason),
     });
-    await summarizeFirstRunWithAi(activity, {
-      elapsedMs: 60_000,
-      agent,
-      connections,
-      userToken: null,
-      onFallback: (reason) => reasons.push(reason),
-    });
-    expect(reasons).toEqual(["no_agent", "cloud_agent_without_token"]);
+    expect(reasons).toEqual(["no_agent"]);
   });
 
   it("keeps waiting for the selected agent instead of timing it out", async () => {
@@ -257,7 +225,6 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
       elapsedMs: 60_000,
       agent,
       connections,
-      userToken: "token",
     });
     await vi.waitFor(() => expect(handlers.length).toBeGreaterThan(0));
 
@@ -294,7 +261,7 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
     });
     await emit([{ type: "text_delta", delta: GOOD }, { type: "agent_end" }]);
     await expect(pending).resolves.toBe(GOOD);
-    expect(piStartAndPrompt.mock.calls[0]?.[3]).toMatchObject({
+    expect(piStartAndPrompt.mock.calls[0]?.[2]).toMatchObject({
       backend: "acp",
       acpAgent: { id: "codex-acp" },
       model: "codex-acp",
@@ -308,7 +275,6 @@ describe("summarizeFirstRunWithAi — session lifecycle", () => {
       elapsedMs: 60_000,
       agent,
       connections,
-      userToken: "token",
       onFallback: (reason) => reasons.push(reason),
     });
     await emit([

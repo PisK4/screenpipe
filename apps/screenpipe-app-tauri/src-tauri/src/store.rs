@@ -1519,17 +1519,10 @@ pub struct SettingsStore {
     /// so the pill stays put instead of following the cursor between monitors.
     #[serde(rename = "shortcutOverlayDisplay", default)]
     pub shortcut_overlay_display: String,
-    /// Auto-install updates and restart when a new version is available.
-    /// When disabled, users must click "update now" in the tray menu.
-    #[serde(rename = "autoUpdate", default = "default_true")]
-    pub auto_update: bool,
     /// Consumer updater channel selected on this device. Older stores omit it
     /// and therefore remain on the stable channel.
     #[serde(rename = "updateChannel", default = "default_update_channel")]
     pub update_channel: String,
-    /// Auto-update store-installed pipes that haven't been locally modified.
-    #[serde(rename = "autoUpdatePipes", default = "default_true")]
-    pub auto_update_pipes: bool,
     /// Use screenpipe cloud for AI-powered features like suggestions.
     /// Better quality but sends activity context to the cloud (zero data retention).
     /// Default-enabled on-demand remote diagnostic log requests.
@@ -1971,11 +1964,7 @@ impl Default for SettingsStore {
 
         // 新装与确实缺失列表时的唯一未配置项。所有构建都使用 local-ai；
         // 已保存的旧 ID 原样保留，不在读取或登录时改名。
-        // Cloud provider registration was removed from the desktop Pi path;
-        // runtime fails closed with an actionable error until the user fills in
-        // endpoint and model in Settings. Keep a non-empty list so store-health
-        // recovery (store_json_has_agents) still works after enterprise policy
-        // removal removed the version==2 exemption.
+        // 用户配置地址和模型前拒绝执行；保留未配置项以支持设置健康检查与恢复。
         let default_free_agent = AIAgent {
             id: "local-ai".to_string(),
             // Shared contract with the frontend b2-seed check: both this Rust
@@ -2076,9 +2065,7 @@ impl Default for SettingsStore {
             show_shortcut_overlay: true,
             shortcut_overlay_snoozed_until: None,
             allow_hiding_shortcut_overlay: false,
-            auto_update: true,
             update_channel: default_update_channel(),
-            auto_update_pipes: true,
             #[cfg(target_os = "macos")]
             overlay_mode: "fullscreen".to_string(),
             #[cfg(not(target_os = "macos"))]
@@ -2284,24 +2271,6 @@ impl SettingsStore {
         }
     }
 
-    /// Build a `RecordingSettings` from this settings store.
-    ///
-    /// Since RecordingSettings is now embedded via flatten, this is mostly a
-    /// clone with overrides for fields that need special handling (e.g. user_id
-    /// comes from the User auth object, user_name has a fallback chain).
-    fn resolved_cloud_auth_token(&self, cached_token: Option<String>) -> Option<String> {
-        self.user
-            .token
-            .clone()
-            .filter(|token| !token.is_empty())
-            .or_else(|| cached_token.filter(|token| !token.is_empty()))
-    }
-
-    pub(crate) fn has_cloud_authentication(&self) -> bool {
-        self.resolved_cloud_auth_token(crate::auth_token::cached_cloud_token())
-            .is_some()
-    }
-
     pub fn to_recording_settings(&self) -> screenpipe_config::RecordingSettings {
         let mut settings = self.recording.clone();
         // App context is built in, even for old stores with the toggle off.
@@ -2311,21 +2280,6 @@ impl SettingsStore {
         // deployment overrides no longer exist, so the local default is final.
         settings.experimental_meeting_piggyback =
             screenpipe_config::default_experimental_meeting_piggyback();
-        // Override user_id with the Clerk JWT token from the auth user object.
-        // This token is used as the Bearer credential for screenpipe cloud
-        // (transcription proxy, Pi agent, etc.), not as a database ID.
-        // #3943: the token no longer persists in store.bin; fall back to the
-        // secret-store-backed cache (seeded at startup and on every sign-in)
-        // so the engine still gets the cloud Bearer.
-        settings.user_id = self
-            .resolved_cloud_auth_token(crate::auth_token::cached_cloud_token())
-            .unwrap_or_default();
-        // Fallback chain: userName setting → cloud name → cloud email
-        settings.user_name = settings
-            .user_name
-            .filter(|s| !s.trim().is_empty())
-            .or_else(|| self.user.name.clone().filter(|s| !s.trim().is_empty()))
-            .or_else(|| self.user.email.clone().filter(|s| !s.trim().is_empty()));
         settings
     }
 
@@ -2373,16 +2327,6 @@ impl SettingsStore {
     }
 
     pub fn audio_engine_resolution(&self) -> AudioEngineResolution {
-        let has_cloud_auth = self
-            .resolved_cloud_auth_token(crate::auth_token::cached_cloud_token())
-            .is_some();
-        self.audio_engine_resolution_with_cloud_auth(has_cloud_auth)
-    }
-
-    fn audio_engine_resolution_with_cloud_auth(
-        &self,
-        _has_cloud_auth: bool,
-    ) -> AudioEngineResolution {
         let engine = self.recording.audio_transcription_engine.clone();
         let fallback = "whisper-large-v3-turbo-quantized".to_string();
         let mut resolution = AudioEngineResolution {
@@ -2420,22 +2364,6 @@ impl SettingsStore {
         Ok(())
     }
 
-    /// Startup refresh replaces account evidence before any gate or webview
-    /// consumes it. Preserve other settings and response fields used by the UI.
-    pub(crate) fn replace_startup_user(
-        &mut self,
-        app: &AppHandle,
-        user: Value,
-    ) -> Result<(), String> {
-        self.user = serde_json::from_value(user.clone()).map_err(|e| e.to_string())?;
-        let store = get_store(app, None).map_err(|e| e.to_string())?;
-        let mut settings = store.get("settings").ok_or("settings unavailable")?;
-        settings["user"] = user;
-        store.set("settings", settings);
-        save_store_with_permission_repair(app, store.as_ref())?;
-        reencrypt_store_file(app);
-        Ok(())
-    }
 }
 
 /// Consumer builds no longer support the legacy tray-only UI preference. Reset
@@ -3080,8 +3008,49 @@ mod tests {
     const FALLBACK_ENGINE: &str = "whisper-large-v3-turbo-quantized";
 
     #[test]
-    fn auto_update_defaults_to_enabled() {
-        assert!(SettingsStore::default().auto_update);
+    fn retired_auto_update_fields_are_not_written_by_default() {
+        // 官方自动更新设置退役后，默认 store 不得再新写这两个键。
+        let default_json = serde_json::to_value(SettingsStore::default()).unwrap();
+        assert!(
+            default_json.get("autoUpdate").is_none(),
+            "autoUpdate must not be newly written: {default_json}"
+        );
+        assert!(
+            default_json.get("autoUpdatePipes").is_none(),
+            "autoUpdatePipes must not be newly written: {default_json}"
+        );
+    }
+
+    #[test]
+    fn retired_auto_update_values_round_trip_through_extra() {
+        // 旧 store 的显式布尔值经 flatten 的 extra 原样保留，回写不丢。
+        let legacy: SettingsStore = serde_json::from_value(json!({
+            "aiAgents": [],
+            "autoUpdate": false,
+            "autoUpdatePipes": true
+        }))
+        .unwrap();
+        assert_eq!(legacy.extra.get("autoUpdate"), Some(&Value::Bool(false)));
+        assert_eq!(legacy.extra.get("autoUpdatePipes"), Some(&Value::Bool(true)));
+
+        let saved = serde_json::to_value(&legacy).unwrap();
+        assert_eq!(saved["autoUpdate"], json!(false));
+        assert_eq!(saved["autoUpdatePipes"], json!(true));
+    }
+
+    #[test]
+    fn malformed_retired_auto_update_values_load_and_round_trip() {
+        // 旧 store 里被写坏的非布尔值也不得阻止加载，更不得被静默改写。
+        let malformed: SettingsStore = serde_json::from_value(json!({
+            "aiAgents": [],
+            "autoUpdate": {"forceEnabled": true},
+            "autoUpdatePipes": null
+        }))
+        .unwrap();
+
+        let saved = serde_json::to_value(&malformed).unwrap();
+        assert_eq!(saved["autoUpdate"], json!({"forceEnabled": true}));
+        assert_eq!(saved["autoUpdatePipes"], Value::Null);
     }
 
     #[test]
@@ -3210,35 +3179,47 @@ mod tests {
     }
 
     #[test]
-    fn missing_auto_update_deserializes_enabled() {
+    fn missing_auto_update_is_not_written_back() {
         let settings: SettingsStore = serde_json::from_value(json!({
             "aiAgents": []
         }))
         .unwrap();
 
-        assert!(settings.auto_update);
+        assert!(!settings.extra.contains_key("autoUpdate"));
+        assert!(!settings.extra.contains_key("autoUpdatePipes"));
+        let saved = serde_json::to_value(&settings).unwrap();
+        assert!(saved.get("autoUpdate").is_none());
+        assert!(saved.get("autoUpdatePipes").is_none());
     }
 
     #[test]
-    fn explicit_auto_update_false_is_respected() {
+    fn explicit_auto_update_false_is_preserved_in_extra() {
         let settings: SettingsStore = serde_json::from_value(json!({
             "aiAgents": [],
             "autoUpdate": false
         }))
         .unwrap();
 
-        assert!(!settings.auto_update);
+        assert_eq!(settings.extra.get("autoUpdate"), Some(&Value::Bool(false)));
+        assert_eq!(
+            serde_json::to_value(&settings).unwrap()["autoUpdate"],
+            json!(false)
+        );
     }
 
     #[test]
-    fn explicit_auto_update_true_is_respected() {
+    fn explicit_auto_update_true_is_preserved_in_extra() {
         let settings: SettingsStore = serde_json::from_value(json!({
             "aiAgents": [],
             "autoUpdate": true
         }))
         .unwrap();
 
-        assert!(settings.auto_update);
+        assert_eq!(settings.extra.get("autoUpdate"), Some(&Value::Bool(true)));
+        assert_eq!(
+            serde_json::to_value(&settings).unwrap()["autoUpdate"],
+            json!(true)
+        );
     }
 
     #[test]
@@ -3513,9 +3494,7 @@ mod tests {
         store.user.id = None;
         store.user.token = None;
 
-        // Keep this assertion independent of the process-global auth-token
-        // cache, which other tests intentionally populate in parallel.
-        let resolution = store.audio_engine_resolution_with_cloud_auth(false);
+        let resolution = store.audio_engine_resolution();
 
         assert_eq!(resolution.requested, "screenpipe-cloud");
         assert_eq!(resolution.active, FALLBACK_ENGINE);
@@ -3526,16 +3505,22 @@ mod tests {
     }
 
     #[test]
-    fn raw_user_id_is_not_cloud_authentication() {
+    fn saved_user_fields_do_not_change_recording_configuration() {
         let mut store = SettingsStore::default();
         store.recording.audio_transcription_engine = "screenpipe-cloud".to_string();
         store.user.id = Some("550e8400-e29b-41d4-a716-446655440000".to_string());
         store.user.token = None;
 
-        let token = store.resolved_cloud_auth_token(None);
-        assert!(token.is_none());
+        let before = store.to_recording_settings();
+        store.user.token = Some("synthetic-unused-session".to_string());
+        store.user.name = Some("synthetic-unused-name".to_string());
+        store.user.email = Some("synthetic-unused-email".to_string());
+        assert_eq!(
+            serde_json::to_value(store.to_recording_settings()).unwrap(),
+            serde_json::to_value(before).unwrap(),
+        );
 
-        let resolution = store.audio_engine_resolution_with_cloud_auth(token.is_some());
+        let resolution = store.audio_engine_resolution();
         assert_eq!(resolution.requested, "screenpipe-cloud");
         assert_eq!(resolution.active, FALLBACK_ENGINE);
         assert_eq!(
@@ -3632,11 +3617,12 @@ mod tests {
         let mut settings: SettingsStore = serde_json::from_value(raw).unwrap();
 
         assert!(settings.ai_agents.is_empty());
-        let preserved_auto_update = settings.auto_update;
+        let preserved_auto_update = settings.extra.get("autoUpdate").cloned();
+        assert_eq!(preserved_auto_update, Some(json!(false)));
         assert!(backfill_default_agent(&mut settings));
 
         assert_eq!(settings.ai_agents.len(), 1);
-        assert_eq!(settings.auto_update, preserved_auto_update);
+        assert_eq!(settings.extra.get("autoUpdate").cloned(), preserved_auto_update);
         assert!(!backfill_default_agent(&mut settings));
         assert_eq!(settings.ai_agents[0].id, "local-ai");
         assert_eq!(settings.ai_agents[0].provider.as_deref(), Some("custom"));
@@ -4627,19 +4613,22 @@ mod tests {
 
         store.set(
             "settings",
-            json!({"aiAgents": agents_n(1), "autoUpdate": false}),
+            json!({"aiAgents": agents_n(1), "keepSearchAvailableAfterQuit": false}),
         );
         save_store_to_disk(store.as_ref()).expect("failed to seed test store");
         store.set(
             "settings",
-            json!({"aiAgents": agents_n(1), "autoUpdate": true}),
+            json!({"aiAgents": agents_n(1), "keepSearchAvailableAfterQuit": true}),
         );
 
         let before: Value = serde_json::from_slice(
             &std::fs::read(&store_path).expect("failed to read pre-restart store"),
         )
         .expect("pre-restart store is invalid JSON");
-        assert_eq!(before.pointer("/settings/autoUpdate"), Some(&Value::Bool(false)));
+        assert_eq!(
+            before.pointer("/settings/keepSearchAvailableAfterQuit"),
+            Some(&Value::Bool(false))
+        );
 
         save_store_to_disk(store.as_ref()).expect("restart persistence failed");
 
@@ -4647,7 +4636,10 @@ mod tests {
             &std::fs::read(&store_path).expect("failed to read persisted store"),
         )
         .expect("persisted store is invalid JSON");
-        assert_eq!(after.pointer("/settings/autoUpdate"), Some(&Value::Bool(true)));
+        assert_eq!(
+            after.pointer("/settings/keepSearchAvailableAfterQuit"),
+            Some(&Value::Bool(true))
+        );
     }
 
     #[test]
@@ -5197,7 +5189,7 @@ mod tests {
             }));
             assert_eq!(sanitized["aiAgents"][0]["provider"], json!(provider));
             let mut settings: SettingsStore = serde_json::from_value(sanitized).unwrap();
-            settings.auto_update = false;
+            settings.keep_search_available_after_quit = false;
             let saved = serde_json::to_value(settings).unwrap();
             assert_eq!(saved["aiAgents"][0]["provider"], json!(provider));
             let reloaded: SettingsStore = serde_json::from_value(saved).unwrap();
@@ -5216,7 +5208,7 @@ mod tests {
         ] {
             let sanitized = SettingsStore::sanitize_legacy_fields(json!({"aiAgents": [agent]}));
             let mut settings: SettingsStore = serde_json::from_value(sanitized).unwrap();
-            settings.auto_update = false;
+            settings.keep_search_available_after_quit = false;
             let saved = serde_json::to_value(settings).unwrap();
             assert!(saved["aiAgents"][0].get("provider").is_none());
             let reloaded: SettingsStore = serde_json::from_value(saved).unwrap();
@@ -5268,7 +5260,15 @@ mod tests {
                 .iter()
                 .find(|case| case["id"] == case_id)
                 .expect("shared fixture case must exist");
-            let raw_agents = case["input"]["agents"].clone();
+            // 历史夹具不改名，只在测试读取边界转换 preset 字段。
+            let mut raw_agents = case["input"]["presets"].clone();
+            let agents = raw_agents.as_array_mut().unwrap();
+            assert!(!agents.is_empty(), "fixture 必须包含非空 Agent：{case_id}");
+            for agent in agents {
+                let agent = agent.as_object_mut().unwrap();
+                let is_default = agent.remove("defaultPreset").unwrap();
+                agent.insert("defaultAgent".into(), is_default);
+            }
             let raw_connections = case["input"]["connections"].clone();
             let tmp = tempfile::tempdir().unwrap();
             let store_path = write_store(tmp.path(), &json!({"settings": {
@@ -5279,17 +5279,25 @@ mod tests {
             let store = build_store_at(app.handle(), store_path.clone()).unwrap();
             let raw_settings = store.get("settings").unwrap();
             let sanitized = SettingsStore::sanitize_legacy_fields(raw_settings);
-            assert_eq!(sanitized["aiAgents"], case["input"]["agents"], "fixture changed during sanitize: {case_id}");
+            assert_eq!(sanitized["aiAgents"], raw_agents, "fixture changed during sanitize: {case_id}");
             let mut settings: SettingsStore = serde_json::from_value(sanitized).unwrap();
+            assert_eq!(settings.ai_agents.len(), raw_agents.as_array().unwrap().len());
             let mut expected = serde_json::to_value(&settings).unwrap();
+            for field in ["id", "prompt", "url", "model", "apiKey", "connectionId",
+                "defaultAgent", "maxContextChars", "maxTokens", "acpAgent"] {
+                assert_eq!(expected["aiAgents"][0][field], raw_agents[0][field],
+                    "Agent {field} 读取丢失：{case_id}");
+            }
             assert_eq!(
                 expected["aiAgents"][0].get("provider"),
-                case["input"]["agents"][0]
+                raw_agents[0]
                     .get("provider")
                     .filter(|value| !value.is_null())
             );
-            settings.auto_update = !settings.auto_update;
-            expected["autoUpdate"] = json!(settings.auto_update);
+            settings.keep_search_available_after_quit =
+                !settings.keep_search_available_after_quit;
+            expected["keepSearchAvailableAfterQuit"] =
+                json!(settings.keep_search_available_after_quit);
             store.set("settings", json!(&settings));
             save_store_at_with_permission_repair(&store_path, store.as_ref()).unwrap();
             let disk: Value = serde_json::from_slice(&std::fs::read(&store_path).unwrap()).unwrap();
@@ -5305,11 +5313,14 @@ mod tests {
                 "typed connection fields changed: {case_id}"
             );
             assert_eq!(saved["syntheticUnrelatedSetting"], json!({"keep": true}));
-            assert_eq!(saved["autoUpdate"], expected["autoUpdate"]);
+            assert_eq!(
+                saved["keepSearchAvailableAfterQuit"],
+                expected["keepSearchAvailableAfterQuit"]
+            );
             for field in ["connectionId", "model", "maxContextChars", "maxTokens", "apiKey"] {
                 assert_eq!(
                     saved["aiAgents"][0][field],
-                    case["input"]["agents"][0][field],
+                    raw_agents[0][field],
                     "agent {field} changed: {case_id}"
                 );
             }

@@ -20,12 +20,13 @@
 
 | 功能 | 文档 | 状态 | 何时读 |
 |---|---|---|---|
-| 智能体（Agent） | [agent.md](./agent.md) | partial | 涉及角色 prompt／模型／会话、画像注入、过程技能、默认关闭的学习任务、用户 Provider 与结果留存 |
-| Agent 自动化（Pipe） | [pipes.md](./pipes.md) | partial | 涉及定时/事件任务、触发时机、通知、新建任务、内置任务翻译 |
+| 智能体（Agent） | [agent.md](./agent.md) | partial | 涉及角色 prompt／模型／会话、画像注入、过程技能、默认关闭的学习任务、用户 Provider、旧托管选择显式修复、ACP 共享可用性与 disabled 目录边界、无账户入口与本地工作流认证、无产品重登／官方云导流的错误诊断、结果留存 |
+| Agent 自动化（Pipe） | [pipes.md](./pipes.md) | partial | 涉及定时/事件任务、触发时机、通知、新建任务、显式来源安装、官方 Store 目录与自动更新退出、内置任务翻译 |
 | 用户上下文 | [user-context/README.md](./user-context/README.md) | partial | 涉及 macOS 采集、个性化、独立文件、实际 Agent 读取、配置授权与清理；从跨能力场景、能力剖面及固定证据读起 |
 | Data Connector（外部服务连接） | [data-connector.md](./data-connector.md) | partial | 涉及第三方授权、凭据代理、连接触发、出站文件与 `/add`；区分模块不入库、聊天自动保存、持续同步和 Composio consumer MCP |
 | Composio 连接（用户 consumer MCP） | [composio.md](./composio.md) | partial | 涉及 Gmail／Zoom／Drive／Docs／Sheets、`connect.composio.dev/mcp`、`ck_` consumer key、旧 relay 保留、Pi／ACP `unknown`／`needs_verification`、Pipe `mcp:<id>`；需要区分“MCP 已配置”和“应用已授权”时读 |
-| 桌面更新 | [updates.md](./updates.md) | partial | 涉及用户主动检查、版本回退、下载失败与重试、去产品账户 header、签名与重启边界时读 |
+| 桌面更新 | [updates.md](./updates.md) | partial | 涉及已退役的自动更新开关、用户主动检查、版本回退、下载失败与重试、去产品账户 header、签名与重启边界时读 |
+| 帮助与本地诊断 | [CLI 说明](../../crates/screenpipe-core/assets/skills/screenpipe-cli/SKILL.md)、[健康诊断](../health-diagnostics.md) | partial | Help 保留 Agent／音频／存储设置及文档、GitHub、Discord；旧问卷、预约、运营更新日志与周期推广退出。打开设置不上传反馈，运行 Provider／转写测试可能联系用户配置的服务；真实窗口跳转尚未验收 |
 
 ## 待补文档
 

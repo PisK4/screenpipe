@@ -4,19 +4,23 @@
 
 import "@testing-library/jest-dom/vitest";
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FirstRunNextSteps } from "./next-steps";
 
 const mocks = vi.hoisted(() => ({
   localFetch: vi.fn(),
+  ensureReady: vi.fn(),
   fetchComposioServer: vi.fn(),
   oauthStatus: vi.fn(),
   oauthConnect: vi.fn(),
 }));
 
-vi.mock("@/lib/api", () => ({ localFetch: mocks.localFetch }));
+vi.mock("@/lib/api", () => ({
+  localFetch: mocks.localFetch,
+  ensureApiReady: mocks.ensureReady,
+}));
 vi.mock("@/lib/composio", () => ({
   fetchComposioServer: mocks.fetchComposioServer,
 }));
@@ -47,42 +51,34 @@ let pipeStates: Record<string, boolean>;
 let composioConfigured: boolean;
 let calendarConnected: boolean;
 let installFailure: string | null;
-// 真实后端 install_pipe_from_store 会原样保留 source config.enabled；
-// 用 enabled:true 的源模拟"装上就会启动"，确保测试能抓到竞态。
-const storeSourceEnabled: Record<string, boolean> = {
-  "daily-email-summary": true,
-};
+let localApi: (url: string, init?: RequestInit) => Promise<Response>;
 
 function installLocalApiMock() {
-  mocks.localFetch.mockImplementation(
-    async (url: string, init?: RequestInit) => {
-      if (url === "/pipes/store/install" && init?.method === "POST") {
-        if (installFailure) return response({ error: installFailure }, false);
-        const slug = JSON.parse(String(init.body)).slug as string;
-        pipeStates[slug] = storeSourceEnabled[slug] ?? false;
-        return response({ name: slug, connections: [] });
-      }
-      if (
-        url.startsWith("/pipes/bundled/") &&
-        url.endsWith("/install") &&
-        init?.method === "POST"
-      ) {
-        if (installFailure) return response({ error: installFailure }, false);
-        const slug = url.split("/").at(-2) ?? "";
-        pipeStates[slug] = false;
-        return response({ success: true, name: slug, installed: true });
-      }
-      if (url.endsWith("/enable") && init?.method === "POST") {
-        const slug = url.split("/").at(-2) ?? "";
-        pipeStates[slug] = true;
-        return response({ success: true });
-      }
-      const slug = url.split("/").pop() ?? "";
-      return slug in pipeStates
-        ? response({ data: { config: { enabled: pipeStates[slug] } } })
-        : response({ error: `pipe '${slug}' not found` });
-    },
-  );
+  localApi = async (url: string, init?: RequestInit) => {
+    if (url === "/pipes/store/install") {
+      throw new Error("official store install is retired");
+    }
+    if (
+      url.startsWith("/pipes/bundled/") &&
+      url.endsWith("/install") &&
+      init?.method === "POST"
+    ) {
+      if (installFailure) return response({ error: installFailure }, false);
+      const slug = url.split("/").at(-2) ?? "";
+      pipeStates[slug] = false;
+      return response({ success: true, name: slug, installed: true });
+    }
+    if (url.endsWith("/enable") && init?.method === "POST") {
+      const slug = url.split("/").at(-2) ?? "";
+      pipeStates[slug] = true;
+      return response({ success: true });
+    }
+    const slug = url.split("/").pop() ?? "";
+    return slug in pipeStates
+      ? response({ data: { config: { enabled: pipeStates[slug] } } })
+      : response({ error: `pipe '${slug}' not found` });
+  };
+  mocks.localFetch.mockImplementation((url, init) => localApi(url, init));
 }
 
 function setPipeStates(states: Record<string, boolean>) {
@@ -90,33 +86,29 @@ function setPipeStates(states: Record<string, boolean>) {
   installLocalApiMock();
 }
 
+function postWrites() {
+  return mocks.localFetch.mock.calls.filter(([, init]) => {
+    return (init as RequestInit | undefined)?.method === "POST";
+  });
+}
+
 function dailyEmailWrites() {
   return mocks.localFetch.mock.calls.filter(([url, init]) => {
     const method = (init as RequestInit | undefined)?.method;
     if (!method) return false;
-    if (String(url).includes("daily-email-summary")) return true;
-    if (url === "/pipes/store/install") {
-      try {
-        return JSON.parse(String((init as RequestInit).body)).slug ===
-          "daily-email-summary";
-      } catch {
-        return false;
-      }
-    }
-    return false;
+    return String(url).includes("daily-email-summary");
   });
 }
 
 function storeInstalls() {
   return mocks.localFetch.mock.calls.filter(
-    ([url]) =>
-      url === "/pipes/store/install" ||
-      String(url).startsWith("/pipes/bundled/"),
+    ([url]) => url === "/pipes/store/install",
   );
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.ensureReady.mockResolvedValue(undefined);
   composioConfigured = false;
   calendarConnected = false;
   installFailure = null;
@@ -155,6 +147,11 @@ describe("first-run next steps", () => {
         "After each meeting, suggest who was speaking. You review every name before anything changes.",
       ),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Work memory isn't installed automatically. Import a task by URL or create one in Scheduled tasks.",
+      ),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/shadow mode/i)).not.toBeInTheDocument();
   });
 
@@ -171,15 +168,42 @@ describe("first-run next steps", () => {
       null,
       null,
     );
-    for (const slug of ["digital-clone", "speaker-reconciliation"]) {
-      expect(mocks.localFetch).toHaveBeenCalledWith(
-        `/pipes/${slug}/enable`,
-        expect.objectContaining({ method: "POST" }),
-      );
-    }
+    expect(mocks.localFetch).toHaveBeenCalledWith(
+      "/pipes/bundled/speaker-reconciliation/install",
+      expect.objectContaining({ method: "POST" }),
+    );
+    expect(mocks.localFetch).toHaveBeenCalledWith(
+      "/pipes/speaker-reconciliation/enable",
+      expect.objectContaining({ method: "POST" }),
+    );
+    expect(mocks.localFetch).not.toHaveBeenCalledWith(
+      "/pipes/digital-clone/enable",
+      expect.anything(),
+    );
+    expect(storeInstalls()).toHaveLength(0);
     // Gmail 未知/未配置时既不装邮件任务，也不打开任何授权窗口。
     expect(dailyEmailWrites()).toHaveLength(0);
     expect(screen.queryByText(/composio card/i)).not.toBeInTheDocument();
+  });
+
+  it("reuses an existing disabled work-memory task without installing it", async () => {
+    setPipeStates({ "digital-clone": false });
+    render(<FirstRunNextSteps />);
+
+    const action = await screen.findByTestId("first-run-next-step-setup-all");
+    await waitFor(() => expect(action).toHaveTextContent("Set up all"));
+    fireEvent.click(action);
+
+    await waitFor(() => expect(mocks.oauthConnect).toHaveBeenCalledTimes(1));
+    expect(mocks.localFetch).toHaveBeenCalledWith(
+      "/pipes/digital-clone/enable",
+      expect.objectContaining({ method: "POST" }),
+    );
+    expect(storeInstalls()).toHaveLength(0);
+    expect(mocks.localFetch).toHaveBeenCalledWith(
+      "/pipes/bundled/speaker-reconciliation/install",
+      expect.objectContaining({ method: "POST" }),
+    );
   });
 
   it("offers the real Composio card for Gmail without claiming it is authorized", async () => {
@@ -203,10 +227,10 @@ describe("first-run next steps", () => {
     fireEvent.click(action);
 
     await waitFor(() => expect(mocks.oauthConnect).toHaveBeenCalledTimes(1));
-    // store install 会保留 source config.enabled，装完再关会竞态；未验证 Gmail
-    // 时一律不安装、不启用邮件任务，留给用户在 Scheduled tasks 手动配置。
+    // 邮件任务完全不自动安装或启用，留给用户在 Scheduled tasks 手动配置。
     expect(dailyEmailWrites()).toHaveLength(0);
     expect(pipeStates["daily-email-summary"]).toBeUndefined();
+    expect(storeInstalls()).toHaveLength(0);
   });
 
   it("retries unknown status instead of installing or guessing", async () => {
@@ -220,7 +244,7 @@ describe("first-run next steps", () => {
     await waitFor(() =>
       expect(mocks.fetchComposioServer.mock.calls.length).toBeGreaterThan(1),
     );
-    expect(storeInstalls()).toHaveLength(0);
+    expect(postWrites()).toHaveLength(0);
     expect(mocks.oauthConnect).not.toHaveBeenCalled();
   });
 
@@ -246,19 +270,8 @@ describe("first-run next steps", () => {
     let delayed = false;
     mocks.localFetch.mockImplementation(
       async (url: string, init?: RequestInit): Promise<Response> => {
-        if (url === "/pipes/store/install" && init?.method === "POST") {
-          const slug = JSON.parse(String(init.body)).slug as string;
-          if (!delayed) {
-            delayed = true;
-            return new Promise<Response>((resolve) => {
-              finishFirstInstall = () => {
-                pipeStates[slug] = false;
-                resolve(response({ name: slug, connections: [] }));
-              };
-            });
-          }
-          pipeStates[slug] = false;
-          return response({ name: slug, connections: [] });
+        if (url === "/pipes/store/install") {
+          throw new Error("official store install is retired");
         }
         if (
           url.startsWith("/pipes/bundled/") &&
@@ -266,6 +279,15 @@ describe("first-run next steps", () => {
           init?.method === "POST"
         ) {
           const slug = url.split("/").at(-2) ?? "";
+          if (!delayed) {
+            delayed = true;
+            return new Promise<Response>((resolve) => {
+              finishFirstInstall = () => {
+                pipeStates[slug] = false;
+                resolve(response({ success: true, name: slug }));
+              };
+            });
+          }
           pipeStates[slug] = false;
           return response({ success: true, name: slug });
         }
@@ -287,17 +309,22 @@ describe("first-run next steps", () => {
     fireEvent.click(action);
 
     await waitFor(() =>
-      expect(action).toHaveTextContent("setting up work history"),
+      expect(action).toHaveTextContent("setting up meeting names"),
     );
     expect(action).toBeDisabled();
     expect(
       mocks.localFetch.mock.calls.filter(
-        ([url]) => url === "/pipes/store/install",
+        ([url]) => url === "/pipes/bundled/speaker-reconciliation/install",
       ),
     ).toHaveLength(1);
 
     finishFirstInstall?.();
     await waitFor(() => expect(action).not.toBeDisabled());
+    expect(
+      screen.getByText(
+        "Work memory isn't installed automatically. Import a task by URL or create one in Scheduled tasks.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("resumes at Calendar after a partial Calendar failure", async () => {
@@ -326,6 +353,7 @@ describe("first-run next steps", () => {
     await waitFor(() => expect(mocks.oauthConnect).toHaveBeenCalledTimes(2));
     // 邮件任务从未自动安装，重试也不会碰它。
     expect(dailyEmailWrites()).toHaveLength(0);
+    expect(storeInstalls()).toHaveLength(0);
   });
 
   it("collapses a completed bundle into one quiet summary", async () => {
@@ -344,5 +372,64 @@ describe("first-run next steps", () => {
     expect(
       screen.queryByTestId("first-run-next-step-setup-all"),
     ).not.toBeInTheDocument();
+  });
+
+  it("waits for the local API key before the first write", async () => {
+    let release!: () => void;
+    mocks.ensureReady.mockImplementation(
+      () => new Promise<void>((resolve) => { release = resolve; }),
+    );
+    render(<FirstRunNextSteps />);
+
+    const action = await screen.findByTestId("first-run-next-step-setup-all");
+    await waitFor(() => expect(action).toHaveTextContent("Set up all"));
+    fireEvent.click(action);
+    await act(async () => {});
+
+    expect(postWrites()).toHaveLength(0);
+    release();
+    await waitFor(() => expect(mocks.oauthConnect).toHaveBeenCalledTimes(1));
+    expect(mocks.ensureReady).toHaveBeenCalledTimes(1);
+    expect(postWrites()[0][0]).toBe(
+      "/pipes/bundled/speaker-reconciliation/install",
+    );
+  });
+
+  it("does not write when the local API key cannot be prepared", async () => {
+    mocks.ensureReady.mockRejectedValueOnce(new Error("key unavailable"));
+    render(<FirstRunNextSteps />);
+
+    const action = await screen.findByTestId("first-run-next-step-setup-all");
+    await waitFor(() => expect(action).toHaveTextContent("Set up all"));
+    fireEvent.click(action);
+
+    expect(
+      await screen.findByText("Screenpipe couldn't finish setup. try again."),
+    ).toBeInTheDocument();
+    expect(postWrites()).toHaveLength(0);
+    expect(mocks.oauthConnect).not.toHaveBeenCalled();
+
+    fireEvent.click(action);
+    await waitFor(() => expect(mocks.oauthConnect).toHaveBeenCalledTimes(1));
+    expect(mocks.ensureReady).toHaveBeenCalledTimes(2);
+  });
+
+  it("prepares the key before the first write", async () => {
+    const events: string[] = [];
+    mocks.ensureReady.mockImplementation(async () => { events.push("ready"); });
+    const base = localApi;
+    mocks.localFetch.mockImplementation(async (url, init) => {
+      if (init?.method === "POST") events.push(`write:${url}`);
+      return base(url, init);
+    });
+    render(<FirstRunNextSteps />);
+
+    const action = await screen.findByTestId("first-run-next-step-setup-all");
+    await waitFor(() => expect(action).toHaveTextContent("Set up all"));
+    fireEvent.click(action);
+    await waitFor(() => expect(mocks.oauthConnect).toHaveBeenCalledTimes(1));
+
+    expect(events[0]).toBe("ready");
+    expect(events[1]).toBe("write:/pipes/bundled/speaker-reconciliation/install");
   });
 });

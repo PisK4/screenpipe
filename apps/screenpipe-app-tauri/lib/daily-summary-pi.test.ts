@@ -146,7 +146,6 @@ describe("runDailySummaryWithPi", () => {
         range: { start: "start", end: "end" },
         agent: AGENT,
         connections: CONNECTIONS,
-        userToken: null,
         recoverTransientRuntimeStart: true,
       }),
     ).resolves.toBe("Custom dir summary");
@@ -154,7 +153,6 @@ describe("runDailySummaryWithPi", () => {
     expect(mocks.piStartAndPrompt).toHaveBeenCalledWith(
       expect.stringContaining("daily-summary"),
       "/Volumes/CustomRecorder/screenpipe/pi-daily-summary",
-      null,
       expect.any(Object),
       expect.any(String),
     );
@@ -172,7 +170,6 @@ describe("runDailySummaryWithPi", () => {
         range: { start: "start", end: "end" },
         agent: AGENT,
         connections: CONNECTIONS,
-        userToken: null,
         recoverTransientRuntimeStart: true,
       }),
     ).rejects.toThrow(/data directory is unavailable/i);
@@ -213,7 +210,6 @@ describe("runDailySummaryWithPi", () => {
       },
       agent: AGENT,
       connections: CONNECTIONS,
-      userToken: "user-token",
       recoverTransientRuntimeStart: true,
     });
 
@@ -221,7 +217,6 @@ describe("runDailySummaryWithPi", () => {
     expect(mocks.piStartAndPrompt).toHaveBeenCalledWith(
       expect.stringContaining("daily-summary"),
       "/data/pi-daily-summary",
-      "user-token",
       expect.objectContaining({
         provider: "custom",
         connectionId: "conn:pipes",
@@ -260,7 +255,6 @@ describe("runDailySummaryWithPi", () => {
       range: { start: "start", end: "end" },
       agent: AGENT,
       connections: CONNECTIONS,
-      userToken: "user-token",
       sessionPrefix: "activity-review",
       systemPrompt: "private read-only activity-review agent",
       prompt: "review this exact range",
@@ -269,7 +263,6 @@ describe("runDailySummaryWithPi", () => {
     expect(mocks.piStart).toHaveBeenCalledWith(
       expect.stringContaining("activity-review"),
       expect.any(String),
-      "user-token",
       expect.objectContaining({
         systemPrompt: expect.stringContaining("activity-review agent"),
       }),
@@ -325,7 +318,6 @@ describe("runDailySummaryWithPi", () => {
         range: { start: "start", end: "end" },
         agent: AGENT,
         connections: CONNECTIONS,
-        userToken: "user-token",
         recoverTransientRuntimeStart: true,
       }),
     ).resolves.toBe("Recovered summary");
@@ -360,7 +352,6 @@ describe("runDailySummaryWithPi", () => {
         range: { start: "start", end: "end" },
         agent: AGENT,
         connections: CONNECTIONS,
-        userToken: "user-token",
         recoverTransientRuntimeStart: true,
       }),
     ).rejects.toThrow("AI returned an empty daily summary");
@@ -396,7 +387,6 @@ describe("runDailySummaryWithPi", () => {
         range: { start: "start", end: "end" },
         agent: AGENT,
         connections: CONNECTIONS,
-        userToken: "user-token",
         recoverTransientRuntimeStart: true,
       }),
     ).resolves.toBe("Recovered summary");
@@ -438,7 +428,6 @@ describe("runDailySummaryWithPi", () => {
         range: { start: "start", end: "end" },
         agent: AGENT,
         connections: CONNECTIONS,
-        userToken: "user-token",
         recoverTransientRuntimeStart: true,
       }),
     ).rejects.toThrow("hosted_ai_allowance_exceeded");
@@ -476,7 +465,6 @@ describe("runDailySummaryWithPi", () => {
         range: { start: "start", end: "end" },
         agent: AGENT,
         connections: CONNECTIONS,
-        userToken: "user-token",
         recoverTransientRuntimeStart: true,
       }),
     ).rejects.toThrow("rate_limit_exceeded");
@@ -495,7 +483,6 @@ describe("runDailySummaryWithPi", () => {
       range: { start: "start", end: "end" },
       agent: AGENT,
       connections: CONNECTIONS,
-      userToken: "user-token",
       signal: controller.signal,
       recoverTransientRuntimeStart: true,
     });

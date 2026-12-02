@@ -41,7 +41,6 @@ export type LearningWindowView = FirstRunLearningState & {
 /** Kept at the provider boundary while agent ownership moves fully native. */
 export type LearningWindowOptions = {
   aiAgent?: AIAgent | null;
-  userToken?: string | null;
   aiSettingsLoaded?: boolean;
 };
 

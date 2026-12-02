@@ -1219,11 +1219,7 @@ export function usePiForegroundEvents({
               const existing = prev.find((m) => m.id === msgId);
               traceE2ETurnTarget("agent-end:finalize", prev);
               // Don't overwrite error messages with "Done" or empty content
-              const isErrorMessage = existing?.content?.includes("daily") && existing?.content?.includes("limit") ||
-                existing?.content?.includes("free queries") ||
-                existing?.content?.includes("daily Pro limit") ||
-                existing?.content?.includes("daily query limit") ||
-                existing?.content?.includes("requires an upgrade") ||
+              const isErrorMessage = existing?.content?.includes("usage limit") ||
                 existing?.content?.includes("Rate limited") ||
                 existing?.content?.includes("rate limit") ||
                 existing?.content?.includes("safety policy") ||
@@ -1607,7 +1603,7 @@ export function usePiForegroundEvents({
             try {
               const providerConfig = buildProviderConfig();
               const dir = await piProjectDirForSession(piSessionIdRef.current);
-              const result = await commands.piStart(piSessionIdRef.current, dir, settings.user?.token ?? null, providerConfig);
+              const result = await commands.piStart(piSessionIdRef.current, dir, providerConfig);
               if (result.status === "ok") {
                 setPiInfo(result.data);
                 piSessionSyncedRef.current = false;
@@ -1623,7 +1619,6 @@ export function usePiForegroundEvents({
                     maxTokens: providerConfig.maxTokens,
                     maxContextChars: providerConfig.maxContextChars ?? null,
                     systemPrompt: providerConfig.systemPrompt,
-                    token: settings.user?.token ?? null,
                   };
                 }
               } else {

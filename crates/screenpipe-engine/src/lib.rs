@@ -43,7 +43,6 @@ mod auto_destruct;
 pub mod calendar_speaker_id;
 mod capture_exclusions;
 pub mod cli;
-pub mod cli_reminder;
 pub mod compaction_encoder;
 pub mod connections_api;
 pub mod crash_log;

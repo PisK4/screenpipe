@@ -4,7 +4,7 @@ This app proves that `@screenpipe/workflows-ui` renders as a normal website with
 
 - `/` uses the production web adapter. The host website supplies authenticated `POST /api/workflows/runtime` and `POST /api/workflows/analyze` endpoints.
 - `/preview` uses fictional data so the complete experience can be reviewed or captured safely.
-- `/enterprise-preview` uses fictional organization data and the same confidential-cloud, multi-scope contract as the enterprise website.
+- `/scopes-preview` renders a synthetic multi-scope dataset (personal, team, organization, project) from local fixtures. It has no live or hosted backend and sends nothing off the machine.
 - The website API owns authentication and processing. Browser code never receives a Screenpipe API key or direct recorder access.
 
 The Tauri app mounts the same `WorkflowsApp` through its desktop adapter. Product UI changes therefore land once in `packages/workflows-ui` and appear in both hosts.

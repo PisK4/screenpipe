@@ -29,8 +29,6 @@ vi.mock("@/lib/api", () => ({
 vi.mock("@/lib/utils/tauri", () => ({
   commands: {
     getScreenpipeBaseDir: async () => ({ status: "ok", data: "/tmp" }),
-    getCloudToken: async () => null,
-    setCloudToken: async () => ({ status: "ok", data: null }),
     reencryptStore: async () => {},
     setBrowserCookieAccessState: async () => {},
   },

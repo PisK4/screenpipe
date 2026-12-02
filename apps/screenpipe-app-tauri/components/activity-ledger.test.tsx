@@ -1930,7 +1930,7 @@ describe("ActivityLedger", () => {
     await waitFor(() => expect(refresh).toBeEnabled());
     fireEvent.click(refresh);
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "This AI agent has no usage left.",
+      "usage limit is reached",
     );
     expect(screen.getByText("Unblocked a customer's onboarding")).toBeVisible();
     expect(refresh).toBeEnabled();
@@ -1980,7 +1980,7 @@ describe("ActivityLedger", () => {
     ).toBeNull();
   });
 
-  it("shows the exhausted AI agent instead of a generic failure", async () => {
+  it("shows a generic usage-limit failure without leaking the provider code", async () => {
     mocks.runDailySummaryWithPi.mockRejectedValue(
       new Error("hosted_ai_allowance_exceeded"),
     );
@@ -1990,7 +1990,7 @@ describe("ActivityLedger", () => {
     await generateActivities();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "This AI agent has no usage left. Choose a different AI agent, then try again.",
+      "usage limit is reached",
     );
     expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
     expect(document.body.textContent).not.toContain(

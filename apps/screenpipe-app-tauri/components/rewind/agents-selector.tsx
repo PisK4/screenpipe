@@ -15,7 +15,6 @@ import {
   validateAiAgentConnectionFields,
 } from "@/lib/utils/validation";
 import { useSettings } from "@/lib/hooks/use-settings";
-import { usePiModels } from "@/lib/hooks/use-pi-models";
 import { isHostedScreenpipeProvider } from "@/lib/chat/provider-errors";
 import {
   useMemo,
@@ -65,7 +64,6 @@ import {
   Check,
   ChevronsUpDown,
   Plus,
-  Terminal,
   Loader2,
   HelpCircle,
   Eye,
@@ -154,7 +152,6 @@ export const Icons = {
     </svg>
   ),
   settings: Settings,
-  terminal: Terminal,
   spinner: Loader2,
 };
 
@@ -166,7 +163,6 @@ interface AIProviderConfigProps {
   allowAcpAgents?: boolean;
   onSubmit: (data: AIAgent) => void;
   defaultAgent?: AIAgent;
-  showLoginCta?: boolean;
   /** Defaults to "edit" when `defaultAgent` is set, otherwise "create". */
   mode?: AgentDialogMode;
 }
@@ -187,6 +183,24 @@ export const DEFAULT_PROMPT = `Rules:
 - Always wrap local file paths in angle brackets because screenpipe paths often contain spaces or parentheses
 - Always answer my question/intent, do not make up things
 `;
+
+/**
+ * 旧 hosted 标识（screenpipe-cloud / pi）以及仍把模型调用发往 Screenpipe Cloud
+ * 的 ACP 旧条目都必须由用户显式修复：保留条目、禁止静默改绑、禁止直接保存或执行。
+ * ACP 的 `useScreenpipeCloud` 在原生侧只做透传，不再有云端通道，因此 `true`
+ * 视为待修复而不是可执行配置。
+ */
+function agentRequiresRepair(
+  agent?: {
+    provider?: string | null;
+    acpAgent?: { useScreenpipeCloud?: boolean | null } | null;
+  } | null,
+): boolean {
+  return (
+    isHostedScreenpipeProvider(agent?.provider) ||
+    (agent?.provider === "acp" && agent?.acpAgent?.useScreenpipeCloud === true)
+  );
+}
 
 function ChatGptSignInButton({
   onAuthChange,
@@ -248,7 +262,6 @@ export function AIProviderConfig({
   allowAcpAgents = true,
   onSubmit,
   defaultAgent,
-  showLoginCta = true,
   mode = defaultAgent?.id ? "edit" : "create",
 }: AIProviderConfigProps) {
 
@@ -267,8 +280,6 @@ export function AIProviderConfig({
   );
   const [idError, setIdError] = useState<string | null>(null);
   const [showApiKey, setShowApiKey] = useState(false);
-  const showScreenpipeCloud = false;
-  const { piModels, isLoading: loadingPiModels } = usePiModels();
 
   const [formData, setFormData] = useState<AIAgent>({
     // 编辑已有项时保留缺失/null/未知 provider；只有新建才预选 OpenAI。
@@ -353,7 +364,7 @@ export function AIProviderConfig({
   // coding-agent provider the settings page deliberately hides.
   const acpRolloutEnabled = useAcpRolloutEnabled();
   const acpEnabled = allowAcpAgents && acpRolloutEnabled;
-  const acpAdapters = useSelectableAcpAdapters(formData.acpAgent?.id);
+  const acpAdapters = useSelectableAcpAdapters();
   const primaryAcpAdapters = primaryAcpAdapterChoices(acpAdapters);
   const customAcpAdapter = acpAdapters.find(
     (adapter) => adapter.id === "custom",
@@ -614,10 +625,8 @@ export function AIProviderConfig({
   }, [selectedProvider, formData.model, formData.url, connectionMode]);
 
   const selectedModelMetadata = useMemo(
-    () => selectedProvider === "screenpipe-cloud"
-      ? piModels.find((candidate) => candidate.id === formData.model)
-      : openaiModels.find((candidate) => candidate.id === formData.model),
-    [selectedProvider, piModels, openaiModels, formData.model],
+    () => openaiModels.find((candidate) => candidate.id === formData.model),
+    [openaiModels, formData.model],
   );
   const resolvedModelLimits = useMemo(
     () => resolveModelLimits(formData.provider, formData.model, selectedModelMetadata),
@@ -667,7 +676,7 @@ export function AIProviderConfig({
     // 绕过 disabled 的直接提交同样拒绝：hosted 旧标识、失效连接、停用模型。
     const unconfiguredSeed = isUnconfiguredLocalAiAgent(formData);
     if (!unconfiguredSeed) {
-      if (isHostedScreenpipeProvider(formData.provider)) {
+      if (agentRequiresRepair(formData)) {
         toast({
           title: ui("Fix this agent first"),
           description: ui(
@@ -746,7 +755,7 @@ export function AIProviderConfig({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3">
-          {isHostedScreenpipeProvider(formData.provider) && (
+          {agentRequiresRepair(formData) && (
             <p role="alert" className="text-xs text-destructive">
               {ui("Screenpipe Cloud is no longer available. Select an AI connection to repair this agent.")}
             </p>
@@ -788,8 +797,6 @@ export function AIProviderConfig({
               <AIProviderChoices
                 selectedProvider={formData.provider}
                 selectedAcpAgentId={formData.acpAgent?.id}
-                showScreenpipeCloud={false}
-                screenpipeDisabled
                 acpEnabled
                 acpOnly
                 primaryAcpAdapters={primaryAcpAdapters}
@@ -941,7 +948,7 @@ export function AIProviderConfig({
               isLoading ||
               Boolean(idError) ||
               !formData.id?.length ||
-              isHostedScreenpipeProvider(formData.provider) ||
+              agentRequiresRepair(formData) ||
               (!unconfiguredSeed &&
                 (!boundConnection ||
                   !enabledModelEntries.some(
@@ -977,27 +984,6 @@ export function AIProviderConfig({
 
       <form onSubmit={handleSubmit} className="space-y-3">
         <div className="grid grid-cols-3 gap-2">
-          {showScreenpipeCloud && (
-            <Button
-              type="button"
-              disabled={!settings?.user?.token}
-              variant={selectedProvider === "screenpipe-cloud" ? "default" : "outline"}
-              className="flex h-8 items-center justify-center gap-1.5 text-xs px-3"
-              onClick={() => {
-                setSelectedProvider("screenpipe-cloud");
-                setFormData({
-                  ...formData,
-                  provider: "screenpipe-cloud",
-                  url: "",
-                  model: "auto",
-                });
-              }}
-            >
-              <Icons.terminal className="h-3.5 w-3.5" />
-              <span>Screenpipe</span>
-            </Button>
-          )}
-
           {acpEnabled && primaryAcpAdapters.map((adapter) => {
             const isSelected =
               selectedProvider === "acp" &&
@@ -1039,7 +1025,7 @@ export function AIProviderConfig({
 
         </div>
 
-        {isHostedScreenpipeProvider(formData.provider) && (
+        {agentRequiresRepair(formData) && (
           <p role="alert" className="text-xs text-destructive">
             {ui("Screenpipe Cloud is no longer available. Select an AI connection to repair this agent.")}
           </p>
@@ -1278,50 +1264,6 @@ export function AIProviderConfig({
           </div>
         )}
 
-        {selectedProvider === "screenpipe-cloud" && (
-          <div className="space-y-1">
-            <Label htmlFor="model" className="text-xs">Model</Label>
-            <Select
-              value={formData.model}
-              onValueChange={async (value) => {
-                setFormData({ ...formData, model: value });
-              }}
-            >
-              <SelectTrigger className="h-8 text-sm">
-                <SelectValue placeholder={ui("Select model")} />
-              </SelectTrigger>
-              <SelectContent>
-                {piModels.map((m) => {
-                  const costLabel = m.cost_tier === 'low' ? '$' : m.cost_tier === 'medium' ? '$$' : m.cost_tier === 'high' ? '$$$' : m.cost_tier === 'very_high' ? '$$$$' : '';
-                  return (
-                  <SelectItem key={m.id} value={m.id}>
-                    <span className="flex items-center gap-1.5">
-                      {m.health?.status === 'down' && <span className="inline-block w-1.5 h-1.5 rounded-full bg-red-500" title={ui("Overloaded")} />}
-                      {m.health?.status === 'degraded' && <span className="inline-block w-1.5 h-1.5 rounded-full bg-yellow-500" title={ui("Degraded")} />}
-                      {m.name}{m.free ? ui(" (free)") : ""}
-                      {costLabel && <span className="text-[9px] font-medium text-muted-foreground">{costLabel}</span>}
-                      {m.recommended_for?.includes('pipes') && <span className="text-[9px] text-muted-foreground bg-muted rounded px-1">Tasks</span>}
-                      {m.health?.status === 'down' && <span className="text-[9px] text-red-400 ml-1">Overloaded</span>}
-                    </span>
-                  </SelectItem>
-                  );
-                })}
-              </SelectContent>
-            </Select>
-            {(() => {
-              const selectedModel = piModels.find((m) => m.id === formData.model);
-              if (selectedModel?.warning) {
-                return (
-                  <p className="text-[10px] text-muted-foreground mt-1">
-                    ! {selectedModel.warning}
-                  </p>
-                );
-              }
-              return null;
-            })()}
-          </div>
-        )}
-
         {selectedProvider && requiresAiAgentConnectionTest(selectedProvider, formData) && (
           <div className="space-y-2 border p-2.5">
             <div className="flex items-center justify-between gap-2">
@@ -1533,8 +1475,7 @@ export function AIProviderConfig({
                 Known model limits are configured automatically
               </p>
             )}
-            {selectedProvider !== "screenpipe-cloud" &&
-              selectedProvider !== "acp" &&
+            {selectedProvider !== "acp" &&
               !resolvedModelLimits?.contextWindow && (
               <div className="space-y-1">
                 <Label htmlFor="maxContextTokens" className="text-xs">Model context tokens</Label>
@@ -1556,8 +1497,7 @@ export function AIProviderConfig({
                 </p>
               </div>
             )}
-            {selectedProvider !== "screenpipe-cloud" &&
-              selectedProvider !== "acp" &&
+            {selectedProvider !== "acp" &&
               !resolvedModelLimits?.maxOutputTokens && (
               <div className="space-y-1">
                 <Label htmlFor="maxTokens" className="text-xs">Max output tokens</Label>
@@ -1598,6 +1538,7 @@ export function AIProviderConfig({
           disabled={
             isLoading ||
             !selectedProvider ||
+            agentRequiresRepair(formData) ||
             Boolean(idError) ||
             !formData.id?.length ||
             (!formData.model?.length && !isUnconfiguredLocalAiAgent(formData)) ||
@@ -1629,7 +1570,6 @@ interface AIAgentDialogProps {
   onOpenChange: (open: boolean) => void;
   onSave: (agent: Partial<AIAgent>) => void;
   agent?: AIAgent;
-  showLoginCta?: boolean;
   mode: AgentDialogMode;
 }
 
@@ -1652,7 +1592,6 @@ interface AgentsSelectorProps {
   onAgentChange?: (agent: AIAgent) => void;
   /** Called when user saves an agent (explicit action) — use to restart Pi deterministically */
   onAgentSaved?: (agent: AIAgent) => void;
-  showLoginCta?: boolean;
   /** Controlled mode: override which agent id is shown as selected */
   controlledAgentId?: string | null;
   /** Controlled mode: callback when user picks or creates an agent (null = "none") */
@@ -1681,7 +1620,6 @@ export const AIAgentDialog = ({
   onOpenChange,
   onSave,
   agent,
-  showLoginCta = true,
   mode,
 }: AIAgentDialogProps) => {
   const ui = useGT();
@@ -1700,11 +1638,8 @@ export const AIAgentDialog = ({
       acpAgent: providerData.provider === "acp" ? providerData.acpAgent : undefined,
     };
 
-    // Screenpipe Cloud gets its output budget from the gateway catalog. Direct
-    // providers retain the resolved value or the user's unknown-model fallback.
-    if (providerData.provider !== "screenpipe-cloud") {
-      (newAgent as any).maxTokens = (providerData as any).maxTokens ?? 4096;
-    }
+    // 直接连接的 Provider 保留解析结果或用户未知模型的兜底输出预算。
+    (newAgent as any).maxTokens = (providerData as any).maxTokens ?? 4096;
 
     // Add apiKey for providers that require it
     if (
@@ -1726,10 +1661,7 @@ export const AIAgentDialog = ({
         acpAgent: agent.acpAgent,
         connectionId: agent.connectionId ?? null,
         maxContextChars: agent.maxContextChars,
-        ...(agent.provider !== "screenpipe-cloud" &&
-        agent.maxTokens !== undefined
-          ? { maxTokens: agent.maxTokens }
-          : {}),
+        ...(agent.maxTokens !== undefined ? { maxTokens: agent.maxTokens } : {}),
         prompt: agent.prompt,
         defaultAgent: agent.defaultAgent,
         apiKey: agent.apiKey,
@@ -1759,7 +1691,6 @@ export const AIAgentDialog = ({
           allowAcpAgents={allowAcpAgents}
           onSubmit={handleProviderSubmit}
           defaultAgent={defaultAgent}
-          showLoginCta={showLoginCta}
           mode={mode}
         />
       </DialogContent>
@@ -1773,7 +1704,6 @@ export const AgentsSelector = ({
   shortcutKey = "/",
   onAgentChange,
   onAgentSaved,
-  showLoginCta = true,
   controlledAgentId,
   onControlledSelect,
   allowNone = false,
@@ -1792,7 +1722,6 @@ export const AgentsSelector = ({
   const [dialogOpen, setDialogOpen] = useState(false);
   const isControlled = onControlledSelect !== undefined;
 
-  const { piModels } = usePiModels();
   const handleOpenChange = useCallback(
     (nextOpen: boolean) => {
       setOpen(nextOpen);
@@ -1819,11 +1748,11 @@ export const AgentsSelector = ({
     return defaultAgent?.id || aiAgents[0]?.id || undefined;
   }, [aiAgents, isControlled, controlledAgentId]);
 
-  // 旧 Screenpipe Cloud（screenpipe-cloud / pi）不可执行；保留条目供修复，
-  // 登录不能让它恢复，必须显式选择其他连接。
+  // 旧 Screenpipe Cloud（screenpipe-cloud / pi）与仍走云端的 ACP 旧条目不可执行；
+  // 保留条目供修复，登录不能让它恢复，必须显式选择其他连接或账户。
   const selectedAgentRequiresRepair = useMemo(() => {
     const agent = aiAgents.find((p) => p.id === selectedAgent);
-    return isHostedScreenpipeProvider(agent?.provider);
+    return agentRequiresRepair(agent);
   }, [aiAgents, selectedAgent]);
 
   const selectedAgentData = useMemo(
@@ -2158,7 +2087,6 @@ export const AgentsSelector = ({
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         onSave={handleSaveAgent}
-        showLoginCta={showLoginCta}
         mode="create"
       />
     </>

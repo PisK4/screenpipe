@@ -6,13 +6,11 @@
 
 use crate::agents::{install_spawned_pid, AgentExecutor, AgentOutput, ExecutionHandle, SharedPid};
 use anyhow::{anyhow, Context, Result};
-use arc_swap::ArcSwap;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::path::Path;
 use std::process::Stdio;
-use std::sync::Arc;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::process::Command;
 
@@ -35,50 +33,20 @@ pub struct AcpAgentConfig {
     pub mode_id: Option<String>,
     #[serde(default)]
     pub approval_mode: Option<String>,
-    #[serde(default)]
-    pub use_screenpipe_cloud: Option<bool>,
 }
 
 /// Runs a provider agent through the shared hidden ACP runtime.
 pub struct AcpExecutor {
-    user_token: Arc<ArcSwap<Option<String>>>,
-    gateway_url: String,
     local_api_port: u16,
     local_api_key: Option<String>,
 }
 
 impl AcpExecutor {
-    pub fn new(
-        user_token: Option<String>,
-        gateway_url: String,
-        local_api_port: u16,
-        local_api_key: Option<String>,
-    ) -> Self {
-        Self::with_shared_user_token(
-            Arc::new(ArcSwap::from_pointee(user_token)),
-            gateway_url,
-            local_api_port,
-            local_api_key,
-        )
-    }
-
-    pub fn with_shared_user_token(
-        user_token: Arc<ArcSwap<Option<String>>>,
-        gateway_url: String,
-        local_api_port: u16,
-        local_api_key: Option<String>,
-    ) -> Self {
+    pub fn new(local_api_port: u16, local_api_key: Option<String>) -> Self {
         Self {
-            user_token,
-            gateway_url,
             local_api_port,
             local_api_key: local_api_key.filter(|key| !key.is_empty()),
         }
-    }
-
-    fn current_user_token(&self) -> Option<String> {
-        let token = self.user_token.load();
-        (**token).clone().filter(|value| !value.is_empty())
     }
 
     fn pipe_token(working_dir: &Path) -> Option<String> {
@@ -111,27 +79,8 @@ impl AcpExecutor {
                 .or_insert_with(|| "true".to_string());
         }
 
-        let routing = agent
-            .use_screenpipe_cloud
-            .unwrap_or(false)
-            .then(|| super::runtime::agent_cloud_routing(&agent.id))
-            .flatten();
-        let mut routed_to_cloud = false;
-        if let Some(routing) = routing {
-            let (set, clear) = super::runtime::cloud_routing_env(
-                &routing,
-                &self.gateway_url,
-                self.current_user_token().as_deref().unwrap_or_default(),
-            );
-            if !set.is_empty() {
-                for name in clear {
-                    env.remove(&name);
-                }
-                env.extend(set);
-                routed_to_cloud = true;
-            }
-        }
-        if agent.id == "claude-acp" && !routed_to_cloud {
+        // 产品托管路由已退役：claude-acp 保持非托管，走用户自己的账号。
+        if agent.id == "claude-acp" {
             env.insert("ANTHROPIC_API_KEY".to_string(), String::new());
         }
         env
@@ -191,6 +140,13 @@ impl AcpExecutor {
         executor_config: Option<&Value>,
     ) -> Result<AgentOutput> {
         let config = executor_config.ok_or_else(|| anyhow!("ACP agent is missing acpAgent"))?;
+        // 旧 store 可能仍带 useScreenpipeCloud=true；该字段已随托管路由退役，
+        // 不能静默忽略后按用户第三方账号运行。必须在反序列化和定位进程前拒绝。
+        if config.get("useScreenpipeCloud").and_then(Value::as_bool) == Some(true) {
+            return Err(anyhow!(
+                "Screenpipe Cloud has been retired. Open Settings → Agents and explicitly select your own account for this agent."
+            ));
+        }
         let agent: AcpAgentConfig = serde_json::from_value(config.clone())
             .context("ACP agent has an invalid acpAgent configuration")?;
         if agent.id.trim().is_empty() {
@@ -530,5 +486,54 @@ mod tests {
             AcpExecutor::previous_session(dir.path(), "codex-acp").as_deref(),
             Some("session-1")
         );
+    }
+
+    #[tokio::test]
+    async fn retired_cloud_routing_flag_is_rejected_before_agent_resolution() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let (line_tx, _line_rx) = tokio::sync::mpsc::unbounded_channel();
+        let executor = AcpExecutor::new(3030, None);
+
+        let error = executor
+            .execute(
+                "prompt",
+                dir.path(),
+                None,
+                line_tx.clone(),
+                None,
+                None,
+                None,
+                false,
+                Some(&json!({ "useScreenpipeCloud": true })),
+            )
+            .await
+            .expect_err("retired cloud routing must not run");
+        let message = error.to_string();
+        assert!(
+            message.contains("Screenpipe Cloud has been retired"),
+            "{message}"
+        );
+        assert!(message.contains("Settings → Agents"), "{message}");
+
+        for config in [json!({ "useScreenpipeCloud": false }), json!({})] {
+            let error = executor
+                .execute(
+                    "prompt",
+                    dir.path(),
+                    None,
+                    line_tx.clone(),
+                    None,
+                    None,
+                    None,
+                    false,
+                    Some(&config),
+                )
+                .await
+                .expect_err("missing id must still fail");
+            assert!(
+                error.to_string().contains("invalid acpAgent configuration"),
+                "false or missing flag must keep the existing path: {error}"
+            );
+        }
     }
 }

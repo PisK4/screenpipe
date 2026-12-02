@@ -3,7 +3,6 @@
 
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
-import { type ConfidentialVerificationSource } from "./confidential-verification";
 
 import { ChevronDown, Shield, Sparkles } from "lucide-react";
 import styles from "./model-choice.module.css";
@@ -15,7 +14,6 @@ export function isWorkflowAgent(mode: string): mode is `agent:${string}` {
   return mode.startsWith("agent:") && mode.slice(6).trim().length > 0;
 }
 export type WorkflowModelPreference = {
-  verification?: ConfidentialVerificationSource;
   /** 未选择时返回 null；调用方不得回退到官方模型。 */
   load(): Promise<WorkflowModelMode | null>;
   save(mode: WorkflowModelMode): Promise<void>;

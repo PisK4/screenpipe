@@ -122,7 +122,7 @@ export function useDeviceMonitor() {
   // Stable key for effect dependency
   const deviceKey = registeredDevices.map((d) => d.address).sort().join(",");
 
-  const apiKey = settings.user?.api_key || settings.user?.token;
+  // 远端设备轮询不再携带产品账户凭据；本地 API 认证由 lib/api 自行处理。
 
   const localHealthFetch = useCallback(
     async (timeoutMs: number): Promise<Response> => {
@@ -140,7 +140,7 @@ export function useDeviceMonitor() {
   const pollDevice = useCallback(
     async (address: string, label?: string): Promise<DeviceMonitorData> => {
       try {
-        const headers = authHeaders(apiKey ?? undefined);
+        const headers = authHeaders();
         const [healthRes, pipesRes] = await Promise.all([
           fetchWithTimeout(`http://${address}/health`, FETCH_TIMEOUT_MS, { headers }),
           fetchWithTimeout(
@@ -335,20 +335,20 @@ export function useDeviceMonitor() {
 
   // Remote control actions
   const runPipe = useCallback(async (address: string, pipeName: string) => {
-    await remotePost(address, `/pipes/${encodeURIComponent(pipeName)}/run`, undefined, apiKey ?? undefined);
-  }, [apiKey]);
+    await remotePost(address, `/pipes/${encodeURIComponent(pipeName)}/run`, undefined);
+  }, []);
 
   const stopPipe = useCallback(async (address: string, pipeName: string) => {
-    await remotePost(address, `/pipes/${encodeURIComponent(pipeName)}/stop`, undefined, apiKey ?? undefined);
-  }, [apiKey]);
+    await remotePost(address, `/pipes/${encodeURIComponent(pipeName)}/stop`, undefined);
+  }, []);
 
   const enablePipe = useCallback(
     async (address: string, pipeName: string, enabled: boolean) => {
       await remotePost(address, `/pipes/${encodeURIComponent(pipeName)}/enable`, {
         enabled,
-      }, apiKey ?? undefined);
+      });
     },
-    [apiKey]
+    []
   );
 
   // Fetch full execution history for a specific pipe

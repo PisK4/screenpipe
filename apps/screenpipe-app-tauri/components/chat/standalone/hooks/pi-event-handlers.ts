@@ -180,11 +180,11 @@ export function reportIncompleteAgentEnd(
 
 /**
  * Whether an LLM error is a terminal usage-limit rejection that no amount of
- * retrying can fix (plan quota reached, model gated by plan). Pi's built-in
+ * retrying can fix (provider quota reached, model rejected). Pi's built-in
  * retry matcher only knows generic provider phrases ("quota exceeded",
- * "billing"), not the gateway's snake_case codes, so it schedules pointless
- * backoff retries against these — each one burning another gateway call while
- * the UI sits on "analyzing…" after the limit message is already shown.
+ * "billing"), not every structured code, so it schedules pointless backoff
+ * retries against these — each one burning another provider call while the UI
+ * sits on "analyzing…" after the limit message is already shown.
  */
 export function isTerminalQuotaError(errorStr: string): boolean {
   return (

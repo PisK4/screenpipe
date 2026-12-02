@@ -27,10 +27,7 @@ import {
   Plus,
   GitFork,
   Search,
-  Share2,
   Link,
-  Upload,
-  ArrowUpCircle,
   MessageSquare,
   AlertCircle,
   Copy,
@@ -134,7 +131,6 @@ import {
   pipeConversationDeletionKey,
   pipeExecutionUsesExistingChat,
 } from "@/lib/pipe-execution-status";
-import { PipeStoreSubmissionDialog } from "@/components/pipe-store-submission";
 import {
   Dialog,
   DialogContent,
@@ -144,6 +140,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { PostInstallConnectionsModal } from "@/components/post-install-connections-modal";
+import { NotificationBell } from "@/components/notification-bell";
 import { MarkdownBlock } from "@/components/chat/markdown-block";
 import { useDeviceMonitor } from "@/lib/hooks/use-device-monitor";
 import { Monitor, Wifi, WifiOff, ScanSearch } from "lucide-react";
@@ -663,9 +660,6 @@ interface PipeStatus {
   last_error: string | null;
   current_execution_id: number | null;
   consecutive_failures: number;
-  source_slug?: string;
-  installed_version?: number;
-  locally_modified?: boolean;
   execution_count?: number;
   /** When the engine will next fire this pipe (RFC3339), or absent when it
    *  never will. Computed engine-side from the same schedule and last-run
@@ -1086,7 +1080,6 @@ export function PipesSection() {
   const { settings, updateSettings } = useSettings();
   const { toast } = useToast();
   const [, setSection] = useQueryState("section");
-  const [publishPipeName, setPublishPipeName] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   // Favorites — per-machine preference persisted via /pipes/favorites.
   // `showOnly` toggles a filter that hides non-starred pipes.
@@ -1094,18 +1087,10 @@ export function PipesSection() {
   const [copiedExecId, setCopiedExecId] = useState<number | null>(null);
   const [availableConnections, setAvailableConnections] = useState<AvailableConnection[]>([]);
   const [connectionModal, setConnectionModal] = useState<{ pipeName: string; connections: string[] } | null>(null);
-  const [availableUpdates, setAvailableUpdates] = useState<Record<string, { latest_version: number; installed_version: number; locally_modified: boolean }>>({});
-  const [updatingPipe, setUpdatingPipe] = useState<string | null>(null);
   const [selectedPipes, setSelectedPipes] = useState<Set<string>>(new Set());
   const [selectMode, setSelectMode] = useState(false);
   const [bulkDeleting, setBulkDeleting] = useState(false);
   const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
-  const [updateDialog, setUpdateDialog] = useState<{
-    pipeName: string;
-    slug: string;
-    installedVersion: number;
-    latestVersion: number;
-  } | null>(null);
   // Live streaming output for running executions: key = "apiBase|pipeName:executionId"
   const [liveOutput, setLiveOutput] = useState<Record<string, string[]>>({});
   const liveOutputRef = useRef<Record<string, string[]>>({});
@@ -1273,49 +1258,6 @@ export function PipesSection() {
       setAvailableConnections(next);
     } catch { /* server may not be running */ }
   }, [apiBase, availableConnections]);
-
-  const checkForUpdates = useCallback(async () => {
-    try {
-      const res = await fetch(`${apiBase}/pipes/store/check-updates`);
-      if (!res.ok) return;
-      const json = await res.json();
-      const updates: Record<string, { latest_version: number; installed_version: number; locally_modified: boolean }> = {};
-      for (const u of json.data || []) {
-        updates[u.pipe_name] = { latest_version: u.latest_version, installed_version: u.installed_version, locally_modified: u.locally_modified };
-      }
-      setAvailableUpdates(updates);
-    } catch {
-      // silently fail — not critical
-    }
-  }, []);
-
-  const updatePipe = async (pipeName: string, slug: string) => {
-    setUpdatingPipe(pipeName);
-    try {
-      const res = await fetch(`${apiBase}/pipes/store/update`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug }),
-      });
-      if (!res.ok) {
-        const err = await res.json();
-        toast({ title: ui("Update failed"), description: err.error || ui("Unknown error"), variant: "destructive" });
-        return;
-      }
-      toast({ title: ui("Scheduled task updated"), description: ui("{value1} updated successfully", { value1: pipeName }) });
-      // Remove from updates map and refresh
-      setAvailableUpdates(prev => {
-        const next = { ...prev };
-        delete next[pipeName];
-        return next;
-      });
-      await fetchPipes();
-    } catch (e) {
-      toast({ title: ui("Update failed"), description: String(e), variant: "destructive" });
-    } finally {
-      setUpdatingPipe(null);
-    }
-  };
 
   const disablePipe = async (name: string) => {
     await localFetch(`/pipes/${name}/config`, {
@@ -1499,36 +1441,8 @@ export function PipesSection() {
     }
   };
   const trackedPipesView = useRef(false);
-  const autoUpdateRan = useRef(false);
   useEffect(() => {
     fetchConnections();
-    checkForUpdates();
-
-    // Auto-update unmodified pipes
-    if (settings?.autoUpdatePipes !== false && !autoUpdateRan.current) {
-      autoUpdateRan.current = true;
-      (async () => {
-        try {
-          const res = await fetch(`${apiBase}/pipes/store/auto-update`, { method: "POST" });
-          if (res.ok) {
-            const data = await res.json();
-            const updated = data.auto_updated || [];
-            if (updated.length > 0) {
-              for (const u of updated) {
-                toast({
-                  title: ui("{value1} auto-updated", { value1: u.pipe_name }),
-                  description: ui("v{value1} → v{value2}", { value1: u.from_version, value2: u.to_version }),
-                });
-              }
-              // Refresh updates map and pipes list
-              await Promise.all([checkForUpdates(), fetchPipes()]);
-            }
-          }
-        } catch {
-          // silently fail — not critical
-        }
-      })();
-    }
 
     fetchPipes().then((applied) => {
       if (!applied || currentApiBase.current !== apiBase) return;
@@ -2158,6 +2072,8 @@ export function PipesSection() {
             <Plus className="h-3.5 w-3.5" />
             {ui("NEW")}
           </Button>
+          {/* 通知铃原先挂在 Store 标签栏，Store 退出后保留在本地任务工具栏。 */}
+          <NotificationBell />
         </div>
       )}
 
@@ -2272,16 +2188,6 @@ export function PipesSection() {
                     ))}
                   </div>
                 </div>
-                <button
-                  onClick={() => {
-                    window.dispatchEvent(new CustomEvent('switch-pipes-tab', {
-                      detail: { tab: 'discover' }
-                    }));
-                  }}
-                  className="inline-flex items-center gap-2 px-4 py-2 border border-border text-sm font-medium hover:bg-muted transition-colors"
-                >
-                  Or browse the Store →
-                </button>
               </div>
             )}
           </CardContent>
@@ -2454,12 +2360,6 @@ export function PipesSection() {
                           Setup
                         </span>
                       )}
-                      {availableUpdates[pipe.config.name] && (
-                        <ArrowUpCircle
-                          className="h-3 w-3 shrink-0 text-muted-foreground"
-                          aria-label={ui("Update available")}
-                        />
-                      )}
                     </div>
                     <span className="truncate font-mono text-xs text-muted-foreground">
                       {scheduleSummary} · {lastRunSummary}
@@ -2539,36 +2439,6 @@ export function PipesSection() {
                           title={ui("Future runs remember prior context and update one chat")}
                         >
                           One chat
-                        </Badge>
-                      )}
-
-                      {/* Update badge */}
-                      {availableUpdates[pipe.config.name] && (
-                        <Badge
-                          variant="outline"
-                          className="text-[10px] shrink-0 cursor-pointer border-foreground/30 text-muted-foreground hover:bg-accent transition-colors"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            const update = availableUpdates[pipe.config.name];
-                            const slug = (pipe.config as any).config?.source_slug as string || pipe.source_slug || pipe.config.name;
-                            if (update.locally_modified) {
-                              setUpdateDialog({
-                                pipeName: pipe.config.name,
-                                slug,
-                                installedVersion: update.installed_version,
-                                latestVersion: update.latest_version,
-                              });
-                            } else {
-                              updatePipe(pipe.config.name, slug);
-                            }
-                          }}
-                        >
-                          {updatingPipe === pipe.config.name ? (
-                            <Loader2 className="h-3 w-3 mr-1 animate-spin" />
-                          ) : (
-                            <ArrowUpCircle className="h-3 w-3 mr-1" />
-                          )}
-                          v{availableUpdates[pipe.config.name].installed_version} → v{availableUpdates[pipe.config.name].latest_version}
                         </Badge>
                       )}
 
@@ -2686,23 +2556,6 @@ export function PipesSection() {
                             {ui("Fork into a new task")}
                           </DropdownMenuItem>
 
-                          {(pipe.source_slug || (pipe.config as any).config?.source_slug) && (
-                            <DropdownMenuItem
-                              onClick={() => {
-                                checkForUpdates();
-                                toast({ title: ui("Checking for updates...") });
-                              }}
-                            >
-                              <RefreshCw className="h-3.5 w-3.5 mr-2" />
-                              {ui("Check for updates")}
-                            </DropdownMenuItem>
-                          )}
-                          <DropdownMenuItem
-                            onClick={() => setPublishPipeName(pipe.config.name)}
-                          >
-                            <Upload className="h-3.5 w-3.5 mr-2" />
-                            {ui("Publish to store")}
-                          </DropdownMenuItem>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
                             onClick={() => {
@@ -3718,12 +3571,6 @@ export function PipesSection() {
         />
       )}
 
-      <PipeStoreSubmissionDialog
-        open={!!publishPipeName}
-        onOpenChange={(v) => { if (!v) setPublishPipeName(null); }}
-        defaultPipe={publishPipeName || undefined}
-      />
-
       <Dialog
         open={!!historyResetPipe}
         onOpenChange={(open) => {
@@ -3777,45 +3624,6 @@ export function PipesSection() {
                 <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
               ) : null}
               {ui("Clear saved context")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={!!updateDialog} onOpenChange={(open) => !open && setUpdateDialog(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Update {updateDialog?.pipeName}?</DialogTitle>
-            <DialogDescription>
-              <span className="inline-flex items-center gap-2 mt-2">
-                <Badge variant="outline">v{updateDialog?.installedVersion}</Badge>
-                <span>→</span>
-                <Badge variant="outline">v{updateDialog?.latestVersion}</Badge>
-              </span>
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex items-start gap-2 p-3 rounded-md bg-destructive/10 border border-destructive/20">
-            <AlertCircle className="h-4 w-4 text-destructive mt-0.5 shrink-0" />
-            <p className="text-sm text-muted-foreground">
-              You have local edits to this scheduled task. Updating will overwrite your prompt changes.
-              A local backup will be saved before updating.
-              {ui("Your schedule, model, and enabled state will be preserved.")}
-            </p>
-          </div>
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="ghost" onClick={() => setUpdateDialog(null)}>
-              Skip
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={() => {
-                if (updateDialog) {
-                  updatePipe(updateDialog.pipeName, updateDialog.slug);
-                  setUpdateDialog(null);
-                }
-              }}
-            >
-              Update & discard my edits
             </Button>
           </DialogFooter>
         </DialogContent>

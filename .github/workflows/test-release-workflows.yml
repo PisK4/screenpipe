@@ -19,6 +19,7 @@ on:
       - apps/screenpipe-app-tauri/gt.config.json
       - .github/actions/setup-persistent-macos-cache/**
       - .github/actions/setup-persistent-linux-cache/**
+      - .github/actions/setup-persistent-windows-cache/**
       - .github/scripts/release-performance.test.ts
       - .github/scripts/check-macos-builder-load.py
       - apps/screenpipe-app-tauri/src-tauri/release-router-contract/**
@@ -42,6 +43,7 @@ on:
       - apps/screenpipe-app-tauri/gt.config.json
       - .github/actions/setup-persistent-macos-cache/**
       - .github/actions/setup-persistent-linux-cache/**
+      - .github/actions/setup-persistent-windows-cache/**
       - .github/scripts/release-performance.test.ts
       - .github/scripts/check-macos-builder-load.py
       - apps/screenpipe-app-tauri/src-tauri/release-router-contract/**

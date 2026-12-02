@@ -136,12 +136,10 @@ export async function prepareCodingWorkspaceForSend({
     prompt: string,
     router?: {
       providerConfig: ResolvedPiProviderConfig;
-      userToken: string | null;
     },
   ) => Promise<{ ok: boolean; created: boolean }>;
   router?: {
     providerConfig: ResolvedPiProviderConfig;
-    userToken: string | null;
   };
   sessionId: string | null;
   startInFlightRef: { current: boolean };
@@ -497,7 +495,6 @@ export function usePiSendTransport(options: PiSendTransportOptions) {
         const result = await commands.piStart(
           attemptSessionId,
           dir,
-          settings.user?.token ?? null,
           providerConfig,
         );
         if (result.status !== "ok" || !result.data.running) {
@@ -808,7 +805,6 @@ export function usePiSendTransport(options: PiSendTransportOptions) {
         const startRes = await commands.piStart(
           turnSessionId,
           dir,
-          settings.user?.token ?? null,
           providerConfig,
         );
         if (startRes.status !== "ok" || !startRes.data.running) {
@@ -938,7 +934,6 @@ export function usePiSendTransport(options: PiSendTransportOptions) {
       router: routerProviderConfig
         ? {
             providerConfig: routerProviderConfig,
-            userToken: settings.user?.token ?? null,
           }
         : undefined,
       sessionId: piSessionIdRef.current,

@@ -64,7 +64,7 @@ describe("Chat keeps the selected provider on startup failure", () => {
     const { result } = renderHook(() => usePiSendTransport(options(agent)));
     await act(async () => { await result.current.sendMessage("private message"); });
     expect(mocks.piStart).toHaveBeenCalledTimes(1);
-    expect(mocks.piStart.mock.calls[0][3]).toEqual(agent);
+    expect(mocks.piStart.mock.calls[0][2]).toEqual(agent);
     expect(mocks.piPrompt).not.toHaveBeenCalled();
   });
 

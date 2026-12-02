@@ -43,59 +43,8 @@ const ARCHIVE_RUN_CHAT = join(
   CHATS_DIR,
   `pipe_${ARCHIVE_PIPE_NAME}_${ARCHIVE_RUN_ID}.json`,
 );
-const E2E_ACCOUNT_USER_KEY = "screenpipe_e2e_account_user";
-const E2E_ACCOUNT_USER_EVENT = "screenpipe-e2e-seed-account-user";
 const createdChatFiles: string[] = [];
 const runIds = Array.from({ length: 12 }, (_, index) => index + 1);
-
-type ShowWindowPayload = { Home: { page: null } };
-
-async function seedEntitledAccount(): Promise<void> {
-  const windowPayload: ShowWindowPayload = { Home: { page: null } };
-  await browser.executeAsync(
-    (payload: ShowWindowPayload, done: (value?: unknown) => void) => {
-      const tauri = globalThis as unknown as {
-        __TAURI__?: { core?: { invoke: (cmd: string, args: object) => Promise<unknown> } };
-        __TAURI_INTERNALS__?: { invoke: (cmd: string, args: object) => Promise<unknown> };
-      };
-      const invoke = tauri.__TAURI__?.core?.invoke ?? tauri.__TAURI_INTERNALS__?.invoke;
-      if (!invoke) {
-        done();
-        return;
-      }
-      void invoke("show_window", { window: payload }).then(() => done()).catch(() => done());
-    },
-    windowPayload,
-  );
-
-  const homeHandle = await browser.waitUntil(
-    async () => (await browser.getWindowHandles()).find((handle) => handle === "home") || false,
-    { timeout: t(8_000), timeoutMsg: "Home window handle did not appear" },
-  );
-  await browser.switchToWindow(homeHandle as string);
-  await browser.execute(
-    (key: string, eventName: string) => {
-      const checkedAt = new Date().toISOString();
-      localStorage.setItem(key, JSON.stringify({
-        id: "e2e-sidebar-inventory-user",
-        email: "e2e-sidebar-inventory@screenpipe.test",
-        token: "e2e-sidebar-inventory-token",
-        app_entitled: true,
-        subscription_plan: "standard",
-        entitlement: {
-          active: true,
-          plan: "standard",
-          source: "subscription",
-          checked_at: checkedAt,
-          features: { app: true, cloud: false },
-        },
-      }));
-      window.dispatchEvent(new Event(eventName));
-    },
-    E2E_ACCOUNT_USER_KEY,
-    E2E_ACCOUNT_USER_EVENT,
-  );
-}
 
 function writeConversation(
   id: string,
@@ -385,10 +334,6 @@ describe("chat sidebar pipe inventory", function () {
       localStorage.removeItem(`screenpipe:group-expanded:pipe:${archivePipeName}`);
     }, PIPE_NAME, ARCHIVE_PIPE_NAME);
     await reloadAndWaitForHome();
-    // Apply the fake entitlement only after reload. Seeding it before reload
-    // lets the normal account refresh reject the deliberately fake token and
-    // put the entitlement gate back over the sidebar on slower lanes.
-    await seedEntitledAccount();
     const sidebar = await $('[data-testid="chat-sidebar"]');
     await sidebar.waitForExist({ timeout: t(10_000) });
     await mockPipeActivityApi();
@@ -635,7 +580,6 @@ describe("chat sidebar pipe inventory", function () {
     );
 
     await reloadAndWaitForHome();
-    await seedEntitledAccount();
     const sidebar = await $('[data-testid="chat-sidebar"]');
     await sidebar.waitForExist({ timeout: t(10_000) });
     await browser.pause(1_000);

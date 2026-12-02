@@ -112,8 +112,6 @@ function SettingsContent() {
   const isSettingsSectionHidden = useCallback(
     (sectionId: SettingsSection) => {
       if (sectionId === "permissions" && !showPermissions) return true;
-      // 产品账户已退役：所有构建都不再提供账户分区，旧 ?section=account 也回落到可用页。
-      if (sectionId === "account") return true;
       return false;
     },
     [showPermissions],
@@ -152,14 +150,12 @@ function SettingsContent() {
   // section views minus the forced landing that opens the panel. Two changes
   // carry almost all of the benefit:
   //
-  // 产品账户已在所有构建中退役，不再占用导航分组。
   //   * "AI Agents" / "AI Settings" read as synonyms and drove ~3.8k round
   //     trips a month between the two pages. The AI group is now three
   //     destinations: "Models & keys" (providers), "Agents" (roles) and
   //     "AI features" (app-wide preferences). Same for Storage/Usage,
   //     where "Usage" was widely read as disk usage rather than AI credits.
   //
-  // 账户组移除后保留三组；本地 section id 不变，兼容深链和 E2E 选择器。
   const navGroups = [
     {
       label: gt("Capture & data"),

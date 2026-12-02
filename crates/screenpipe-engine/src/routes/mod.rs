@@ -14,6 +14,7 @@ pub mod content;
 pub mod data;
 pub mod diagnostics;
 pub mod elements;
+pub(crate) mod explicit_install;
 pub mod frames;
 pub mod health;
 pub mod live_views;

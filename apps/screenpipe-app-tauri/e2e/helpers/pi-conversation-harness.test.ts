@@ -103,16 +103,16 @@ test("rejection checks preserve warm sessions and reject configuration mutations
         throw new Error("unexpected command: " + cmd);
       } };
       const harness = new PiConversationHarness("synthetic-rejection");
-      assert.equal(await harness.expectPiStartRejection({}, null, "cold"), "synthetic admission rejection");
+      assert.equal(await harness.expectPiStartRejection({}, "cold"), "synthetic admission rejection");
       assert.equal(stopCount, 1);
       running = true;
-      assert.equal(await harness.expectPiStartRejection({}, null, "warm", project), "synthetic admission rejection");
+      assert.equal(await harness.expectPiStartRejection({}, "warm", project), "synthetic admission rejection");
       assert.equal(stopCount, 1, "warm precondition must not stop the session");
       mutate = true;
-      await assert.rejects(() => harness.expectPiStartRejection({}, null, "mutating", project), /changed Pi configuration/);
+      await assert.rejects(() => harness.expectPiStartRejection({}, "mutating", project), /changed Pi configuration/);
       mutate = false;
       loseRuntime = true;
-      await assert.rejects(() => harness.expectPiStartRejection({}, null, "lost-runtime", project), /changed the Pi runtime/);
+      await assert.rejects(() => harness.expectPiStartRejection({}, "lost-runtime", project), /changed the Pi runtime/);
     `], {
       env: { ...process.env, SCREENPIPE_E2E_DATA_DIR: root, SCREENPIPE_PI_AGENT_DIR: join(root, "pi-agent") },
       stdout: "pipe", stderr: "pipe", timeout: 10_000,

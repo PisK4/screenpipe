@@ -9,7 +9,7 @@ import { act, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Message } from "@/lib/chat/types";
 import type { AIAgent } from "@/lib/utils/tauri";
-import { buildCloudConnectionMessage, buildContextOverflowMessage, PROVIDER_AUTH_FAILED_MESSAGE } from "@/lib/chat/provider-errors";
+import { buildContextOverflowMessage, PROVIDER_AUTH_FAILED_MESSAGE } from "@/lib/chat/provider-errors";
 import { buildInvalidatedAuthTokenMessage } from "@/lib/chat/auth-errors";
 import { MessageContent } from "../../message-content";
 import { usePiChatState } from "../use-pi-chat-state";
@@ -274,15 +274,15 @@ describe("Pi terminal provider errors", () => {
         result.current.handler.current!({ type: "agent_end", messages: [errorMessage] });
       });
       // console 只记录受控分类文案：raw 传输文本不进入日志。
-      expect(rawLog).toHaveBeenCalledWith("[Pi] LLM error via", "message_end", ":", buildCloudConnectionMessage());
+      expect(rawLog).toHaveBeenCalledWith("[Pi] LLM error via", "message_end", ":", "Can't reach the AI provider. Check your internet connection and try again.");
       for (const args of rawLog.mock.calls) {
         expect(JSON.stringify(args)).not.toContain("transport_code");
       }
       const saved = storeMessages.mock.calls.at(-1)?.[1]?.[0];
-      expect(saved.content).toContain(buildCloudConnectionMessage());
+      expect(saved.content).toContain("Can't reach the AI provider. Check your internet connection and try again.");
       expect(saved.content).not.toContain("transport_code");
       render(<MessageContent message={saved} />);
-      expect(screen.getByText(buildCloudConnectionMessage())).toBeInTheDocument();
+      expect(screen.getByText("Can't reach the AI provider. Check your internet connection and try again.")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
     } finally {
       rawLog.mockRestore();

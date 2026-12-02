@@ -108,7 +108,6 @@ async function generateTitleViaPi(
   content: string,
   agent: AIAgent,
   connections: AIConnection[],
-  userToken: string | null,
   onDelta?: (partial: string) => void,
 ): Promise<string | null> {
   // Unique session ID per call — no collisions across windows or concurrent calls
@@ -210,7 +209,7 @@ async function generateTitleViaPi(
 
   try {
     // Start dedicated Pi session
-    const startResult = await commands.piStart(sessionId, dir, userToken, providerConfig);
+    const startResult = await commands.piStart(sessionId, dir, providerConfig);
     if (startResult.status !== "ok" || !startResult.data?.running) {
       console.warn("[chat-title] pi start failed", startResult);
       return null;
@@ -255,7 +254,6 @@ export async function titleCreatedByAI(
   content: string,
   selectedAgent: AIAgent | null | undefined,
   connections: AIConnection[],
-  userToken?: string | null,
   onDelta?: (partial: string) => void,
 ): Promise<string | null> {
   if (!selectedAgent) return null;
@@ -273,7 +271,6 @@ export async function titleCreatedByAI(
       trimmed,
       selectedAgent,
       connections,
-      userToken ?? null,
       onDelta,
     );
   } catch (error) {

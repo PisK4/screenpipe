@@ -61,7 +61,7 @@ import { UpdateBanner } from "@/components/update-banner";
 import { usePlatform } from "@/lib/hooks/use-platform";
 import { useIsFullscreen } from "@/lib/hooks/use-is-fullscreen";
 import { FeedbackSection } from "@/components/settings/feedback-section";
-import { PipeStoreView } from "@/components/pipe-store";
+import { PipesSection } from "@/components/settings/pipes-section";
 import { BrainSection } from "@/components/settings/brain-section";
 import { ConnectionsSection } from "@/components/settings/connections-section";
 import { MeetingNotesSection } from "@/components/meeting-notes";
@@ -1064,7 +1064,7 @@ function HomeContent() {
       case "brain":
         return <BrainSection />;
       case "pipes":
-        return <PipeStoreView />;
+        return <PipesSection />;
       case "connections":
         return (
           <ConnectionsSection
@@ -1314,9 +1314,7 @@ function HomeContent() {
               toggle. The persistent main shell owns dragging in blank parts
               of this top band and excludes these controls. Fixed
               positioning anchors the strip to the viewport so it isn't
-              clipped by AppSidebar's overflow. The notification bell
-              lives in the Pipes view header (pipe-store.tsx) since
-              notifications are pipe output. */}
+              clipped by AppSidebar's overflow. */}
           <div
             className={cn(
               // top-0.5 + items-center puts each icon's center at y≈15px,

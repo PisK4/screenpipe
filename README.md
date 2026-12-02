@@ -1,9 +1,9 @@
-<h1 align="center">screenpipe · Master-2 本地个人版</h1>
+<h1 align="center">screenpipe</h1>
 
 <p align="center">
   本地优先的上下文层：采集屏幕与音频、建立本地索引，供内置 AI 与外部 Agent 使用。
-  <strong>本地个人模式下，启动、录制与历史查询无需 Screenpipe 产品账号或订阅授权。</strong>
-  内置 AI 保留并逐步接入用户自己的 Provider。商业/团队/企业产品线及上游产品说明见文末「关于上游」。
+  <strong>本项目只有一个社区开源版本，无产品账户、订阅套餐或功能分档。</strong>
+  内置 AI 与外部 Agent 并存，模型连接由用户配置。
 </p>
 
 <p align="center">
@@ -25,7 +25,7 @@ screenpipe 事件驱动地采集屏幕（无障碍树优先、OCR 兜底）和�
 屏幕 + 音频 → 本地采集与持久写入 → 本地索引 → 内置 AI / HTTP / CLI / MCP
 ```
 
-免产品账号是当前方向：登录、套餐、credits 和企业 entitlement 不应拦截本地启动、录制、历史或查询。OS 采集授权、用户暂停/过滤、PII 释放、单写者持久化和真实磁盘保护与商业门禁无关，始终保留。当前实现状态以代码和 `docs/fork-audit/` 的边界记录为准；未落地事项见 [fork-audit 遗留清单](docs/fork-audit/REMAINING-WORK.md)。
+录制、查询与自动化不以产品身份或购买状态划分权限。OS 采集授权、用户暂停/过滤、PII 释放、单写者持久化和真实磁盘保护始终保留；本地 API 认证、用户 Provider 凭据及第三方服务授权也各自保留。源码清理与依赖收敛仍在分阶段实施，当前边界见 `docs/fork-audit/`；未落地事项见 [fork-audit 遗留清单](docs/fork-audit/REMAINING-WORK.md)。
 
 ## 本地运行
 
@@ -45,7 +45,7 @@ SCREENPIPE_I18N_MODE=cached bun run dev:tauri
 SCREENPIPE_I18N_MODE=cached bun run build:tauri:dev
 ```
 
-这些命令均在 `apps/screenpipe-app-tauri` 执行。受管组织模式仍使用原有授权流程，详见 [App README](apps/screenpipe-app-tauri/README.md#中文界面)。macOS 替换已安装 App 是独立操作，会重新构建、签名并主动交接当前录制；获得本机替换授权后，按 [macOS 构建说明](docs/macos-dev-builds.md#本地构建并替换已安装-app)先预检再安装。
+这些命令均在 `apps/screenpipe-app-tauri` 执行，界面语言与离线资源准备见 [App README](apps/screenpipe-app-tauri/README.md#中文界面)。macOS 替换已安装 App 是独立操作，会重新构建、签名并主动交接当前录制；获得本机替换授权后，按 [macOS 构建说明](docs/macos-dev-builds.md#本地构建并替换已安装-app)先预检再安装。
 
 以下 CLI 命令使用 npm registry 的上游发行包，不会运行当前 checkout 中的修改：
 
@@ -101,7 +101,7 @@ claude mcp add screenpipe -- npx -y screenpipe-mcp@latest
 
 ## 关于上游
 
-本项目基于 [screenpipe](https://github.com/screenpipe/screenpipe)（screenpipe / Negentropy Labs, Inc.，2024 年成立，旧金山）。上游是 source-available 产品，设有 Free/Basic/Business 及 Enterprise 等商业化层级；本 fork 的方向是取消本地功能上的产品账号与商业门禁、保留内置 AI 并开放用户 Provider。上游的定价、团队/企业销售页和 SOC 2 / HIPAA 合规材料只适用于其官方发行与托管服务，不代表本 fork；以各自的官方文档和协议为准。源码许可见 [LICENSE.md](LICENSE.md)，不在此复述条款。
+本项目基于 [screenpipe](https://github.com/screenpipe/screenpipe)（screenpipe / Negentropy Labs, Inc.）。上游发行包、运营服务和合规声明不代表本 fork；上游引用和第三方名称不表示本项目提供相同服务。源码许可见 [LICENSE.md](LICENSE.md)，不在此复述条款。
 
 ## Translations
 
@@ -122,15 +122,6 @@ claude mcp add screenpipe -- npx -y screenpipe-mcp@latest
 <details>
 <summary>📖 LLM reference</summary>
 
-screenpipe is an MIT-licensed local context layer: it captures screen text
-(accessibility tree with OCR fallback) and audio, stores them locally, and
-serves typed queries over HTTP, CLI, and MCP. This fork is the `Master-2` local
-edition: local functionality is intended to work without a product account,
-with built-in AI driven by user-supplied providers. Capture, durable storage,
-typed query APIs, user pause/privacy controls, and recovery are the contract;
-product login, plans, credits, and enterprise entitlement are not local gates
-in this fork. Upstream commercial plans, hosted services, team/enterprise
-offerings, and compliance reports belong to the upstream product and are not
-described here. See `AGENTS.md`, `docs/fork-audit/` and [LICENSE.md](LICENSE.md).
+本 fork 只有一个社区开源版本。屏幕文本（无障碍树优先、OCR 兜底）与音频保存在本地，经 HTTP、CLI 和 MCP 提供查询，内置 AI 使用用户配置的 Provider。采集、持久化、查询、暂停／隐私控制和恢复是核心合同；本地 API 认证、第三方授权和磁盘保护不是产品账户门禁。历史清理与其余依赖收敛不因本文更新而视为完成，见 `AGENTS.md`、`docs/fork-audit/` 与 [LICENSE.md](LICENSE.md)。
 
 </details>

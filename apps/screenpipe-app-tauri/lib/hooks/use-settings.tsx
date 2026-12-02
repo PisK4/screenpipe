@@ -13,16 +13,13 @@ import {
 import defaultAgentContract from "@/lib/default-ai-agent.json";
 import { platform } from "@tauri-apps/plugin-os";
 import { Store } from "@tauri-apps/plugin-store";
-import { emit, listen } from "@tauri-apps/api/event";
 import {
 	createSettingsWriteQueue,
 	enqueueSettingsWrite,
 	flushSettingsWrites,
 } from "@/components/settings/settings-write-queue";
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
-import { User } from "../utils/tauri";
 import { SettingsStore } from "../utils/tauri";
-import { installAuthInterceptor } from "../auth-guard";
 import type { SourceCitation } from "@/lib/source-citations";
 import { type FontSize, applyFontSize } from "@/lib/utils/font-size";
 import {
@@ -38,13 +35,6 @@ import {
 	type SidebarNavLayout,
 } from "@/lib/utils/sidebar-nav-layout";
 export type VadSensitivity = "low" | "medium" | "high";
-
-/**
- * 产品账户已退役：所有构建统一使用此提示。
- * 旧调用保留签名，但绝不访问 /api/user，也不写入产品凭证。
- */
-export const SCREENPIPE_ACCOUNT_RETIRED_MESSAGE =
-	"Screenpipe account sign-in is no longer available.";
 
 export type AIProviderType =
 	| "native-ollama"
@@ -299,10 +289,7 @@ export interface ChatHistoryStore {
 
 // Extend SettingsStore with fields added before Rust types are regenerated
 export type Settings = SettingsStore & {
-	/**
-	 * 旧版账号字段仍可能留在已持久化的 store.bin 中，账号面删除（T052）前保持宽读。
-	 * 原生类型已不再输出这些字段，读取处按缺省值处理。
-	 */
+	/** 持久化档案的旧字段原样保留；加载和保存不据此生成凭据或权限。 */
 	user: SettingsStore["user"] & {
 		cloud_subscribed?: boolean | null;
 		stripe_connected?: boolean | null;
@@ -391,9 +378,9 @@ export type Settings = SettingsStore & {
 	hideAppInScreenShare?: boolean;
 	/** Pause all screen capture when a DRM-protected streaming app (Netflix, Disney+, etc.) or a remote-desktop client (Omnissa/VMware Horizon) is focused — they blank their windows during screen recording */
 	pauseOnDrmContent?: boolean;
-	/** Skip clipboard capture in the UI recorder (events + content). Defaults to true in the local edition. */
+	/** 默认不保存剪贴板采集内容；用户可显式开启。 */
 	disableClipboardCapture?: boolean;
-	/** Skip keyboard / typed-text capture in the UI recorder. Defaults to true in the local edition. */
+	/** 默认不保存键盘输入内容；用户可显式开启。 */
 	disableKeyboardCapture?: boolean;
 	/** Skip mouse-click rows in the UI recorder. Defaults to false (click capture ON) — clicks carry no text payload and drive workflow/task mining. Clicks still wake event-driven capture when disabled. */
 	disableClickCapture?: boolean;
@@ -673,8 +660,6 @@ let DEFAULT_SETTINGS: Settings = {
 				port: 11434,
 			},
 		updateChannel: "stable",
-			autoUpdate: true,
-			autoUpdatePipes: true,
 			autoStartEnabled: true,
 			platform: "unknown",
 			disabledShortcuts: [],
@@ -849,8 +834,7 @@ let _store: Promise<Store> | undefined;
 // Settings writes are whole-object read/merge/save operations. Keep them in one
 // FIFO so two controls cannot both read the same snapshot and let the slower
 // save erase the faster one. The updater also drains this queue before a
-// banner-triggered relaunch, which closes the "toggle Auto-update, then click
-// Restart to update" race where process exit could beat the preference save.
+// banner-triggered relaunch, so process exit cannot beat a queued preference save.
 const settingsWriteQueue = createSettingsWriteQueue();
 
 async function waitForE2eSettingsWriteDelay(): Promise<void> {
@@ -924,67 +908,11 @@ export const saveAndEncrypt = async (store: Store) => {
 	await commands.reencryptStore().catch(() => {});
 };
 
-/**
- * #3943: persist settings WITHOUT the cloud auth token in plaintext.
- *
- * The Clerk JWT must never land in store.bin (or its .last-good snapshot). When
- * the settings being saved carry a token, mirror it to the authoritative
- * encrypted secret store FIRST (so it's never lost), then write a stripped copy
- * to disk. A token-less save never clears the secret store — only explicit
- * logout (`setCloudToken(null)`) does — so a save during a transient
- * pre-hydration state can't sign the user out.
- */
-async function setSettingsStripped(store: Store, settings: Settings) {
+async function persistSettings(store: Store, settings: Settings) {
 	// 所有写入都走这里：保证落盘的 agent 始终带 connectionId，密钥不回到 agent。
 	migrateAiConnections(settings);
 	normalizeSettingsArrays(settings);
-
-	const token = settings?.user?.token;
-	// Default to "safe to write as-is" when there's no token to protect.
-	let persisted = !token;
-	if (token) {
-		try {
-			const res = await commands.setCloudToken(token);
-			if (res.status === "ok") {
-				persisted = true;
-			} else {
-				console.warn("cloud token not persisted to secret store:", res.error);
-			}
-		} catch (e) {
-			console.warn("failed to mirror cloud token to secret store:", e);
-		}
-	}
-	// Only strip the plaintext token from store.bin once it's safely in the
-	// encrypted secret store. If persistence failed, keep it on disk so the user
-	// isn't silently signed out on the next restart (#3943).
-	const toPersist =
-		token && persisted
-			? { ...settings, user: { ...settings.user, token: undefined } }
-			: settings;
-	await store.set("settings", toPersist);
-}
-
-/**
- * #3943: the cloud auth token no longer lives in store.bin (it's in the
- * encrypted secret store). Neither `store.get("settings")` nor the cross-window
- * `onKeyChange` broadcast carries it, so hydrate it back into the in-memory
- * settings here. Every reader of `settings.user.token` (the account "logged in"
- * indicator, the auth auto-refresh effect, the engine Bearer path) then keeps
- * working unchanged across windows. Without this on the broadcast path, a login
- * in one window ships a token-stripped user to every window (including the one
- * that just logged in), so they all render "not logged in". Mutates in place and
- * returns the same object for convenience.
- */
-async function hydrateCloudToken(settings: Settings): Promise<Settings> {
-	if (settings.user && !settings.user.token) {
-		try {
-			const token = await commands.getCloudToken();
-			if (token) settings.user.token = token;
-		} catch (e) {
-			console.warn("failed to hydrate cloud token from secret store:", e);
-		}
-	}
-	return settings;
+	await store.set("settings", settings);
 }
 
 /**
@@ -1010,9 +938,6 @@ function createSettingsStore() {
 		}
 
 		applyLocalizationDefaults(settings);
-
-		// #3943: re-hydrate the cloud token that no longer persists in store.bin.
-		await hydrateCloudToken(settings);
 
 		let needsUpdate = normalizeSettingsArrays(settings);
 
@@ -1176,11 +1101,7 @@ function createSettingsStore() {
 			needsUpdate = true;
 		}
 
-		// Migration: Set default transcription engine (one-time only)
-		// - macOS → whisper-large-v3-turbo-quantized
-		// - Windows/Linux → parakeet
-		// Does NOT set screenpipe-cloud here because user may not be logged in yet.
-		// Cloud switch happens in account-section.tsx when subscription is confirmed.
+		// 一次性转写引擎迁移：macOS 使用 whisper，其余平台使用 parakeet。
 		if (!(settings as any)._parakeetDefaultMigrationDone) {
 			const engine = settings.audioTranscriptionEngine;
 			const isWhisperVariant = engine?.includes("whisper");
@@ -1240,7 +1161,7 @@ function createSettingsStore() {
 
 		// Save migrations if needed
 		if (needsUpdate && persistMigrations) {
-			await setSettingsStripped(store, settings);
+			await persistSettings(store, settings);
 			await saveAndEncrypt(store);
 		}
 
@@ -1257,13 +1178,12 @@ function createSettingsStore() {
 			if (!isCurrent()) return;
 			assertValidAiAgentUpdate(value);
 			const store = await getStore();
-			// Merge first, then persist once. Writing migrations here would mirror
-			// the preceding account token while a sign-out is clearing it.
+			// 先合并再持久化一次，避免迁移写入覆盖同一队列中的更新。
 			const current = await get(false);
 			if (!isCurrent()) return;
 			const newSettings = { ...current, ...value } as Settings;
 			await saveWithAgentReassignment(current, newSettings, async (reassigned) => {
-				await setSettingsStripped(store, reassigned);
+				await persistSettings(store, reassigned);
 				await saveAndEncrypt(store);
 			});
 		});
@@ -1289,20 +1209,14 @@ function createSettingsStore() {
 
 	const listen = (callback: (settings: Settings) => void) => {
 		return getStore().then((store) => {
-			// #3943: the broadcast value is token-stripped (see setSettingsStripped),
-			// so hydrate the cloud token before handing settings to React, mirroring
-			// get(). A monotonic seq drops a slow hydration that a newer broadcast
-			// (e.g. a logout fired right after a login) has already superseded.
-			let seq = 0;
-			return store.onKeyChange("settings", async (newValue: Settings | null | undefined) => {
-				const mySeq = ++seq;
-				const next = await hydrateCloudToken(newValue || createDefaultSettingsObject());
+			return store.onKeyChange("settings", (newValue: Settings | null | undefined) => {
+				const next = newValue || createDefaultSettingsObject();
 				applyLocalizationDefaults(next);
 				normalizeSettingsArrays(next);
 				// 广播值可能来自另一个窗口或重置路径；保持 UI 拿到的
 				// agent 永远带可解析的连接引用。
 				migrateAiConnections(next);
-				if (mySeq === seq) callback(next);
+				callback(next);
 			});
 		});
 	};
@@ -1317,41 +1231,6 @@ function createSettingsStore() {
 }
 
 const settingsStore = createSettingsStore();
-const E2E_ACCOUNT_FIXTURE_ACTIVE_KEY =
-	"screenpipe_e2e_account_fixture_active";
-
-const hasActiveE2EAccountFixture = (): boolean => {
-	if (process.env.NEXT_PUBLIC_SCREENPIPE_E2E !== "true") return false;
-	try {
-		return (
-			typeof window !== "undefined" &&
-			window.localStorage?.getItem(E2E_ACCOUNT_FIXTURE_ACTIVE_KEY) === "1"
-		);
-	} catch {
-		return false;
-	}
-};
-
-/**
- * E2E account fixtures carry complete user and plan truth in the shared store.
- * Read that authoritative state instead of a particular webview's React copy:
- * Home and Onboarding can mount at different times, while either may initiate
- * a background account verification.
- */
-const hasPersistedE2EAccountFixture = async (): Promise<boolean> => {
-	if (process.env.NEXT_PUBLIC_SCREENPIPE_E2E !== "true") return false;
-	// The fixture owner writes this sentinel before its asynchronous store
-	// update. localStorage is shared by the app's same-origin webviews, so stale
-	// Home/Onboarding copies can reject an old 401 without waiting for a store
-	// broadcast or racing the queued write.
-	if (hasActiveE2EAccountFixture()) return true;
-	const persisted = await settingsStore.get();
-	return (
-		(persisted.user as User & { __e2eSkipAccountRefresh?: boolean })
-			?.__e2eSkipAccountRefresh === true
-	);
-};
-
 // Context for React
 interface SettingsContextType {
 	settings: Settings;
@@ -1359,7 +1238,6 @@ interface SettingsContextType {
 	resetSettings: () => Promise<void>;
 	resetSetting: <K extends keyof Settings>(key: K) => Promise<void>;
 	reloadStore: () => Promise<void>;
-	loadUser: (token: string, verify?: boolean) => Promise<void>;
 	getDataDir: () => Promise<string>;
 	isSettingsLoaded: boolean;
 	loadingError: string | null;
@@ -1371,9 +1249,6 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 	const [settings, setSettings] = useState<Settings>(createDefaultSettingsObject());
 	const [isSettingsLoaded, setIsSettingsLoaded] = useState(false);
 	const [loadingError, setLoadingError] = useState<string | null>(null);
-	const cloudAccountEnabled = false;
-	const cloudAccountEnabledRef = useRef(cloudAccountEnabled);
-	cloudAccountEnabledRef.current = cloudAccountEnabled;
 
 	// Load settings on mount
 	useEffect(() => {
@@ -1414,140 +1289,9 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 		};
 	}, []);
 
-	// Install global fetch interceptor to catch 401s from screenpipe.com
 	const settingsRef = useRef(settings);
 	settingsRef.current = settings;
 	const settingsUpdateGenerationRef = useRef(0);
-
-	// Monotonic auth generation, bumped on every explicit sign-out. A
-	// loadUser() call snapshots this at entry; if a sign-out bumps it while the
-	// network request is still in flight, loadUser refuses to write the user
-	// back. Without this, a slow refresh that started before the user clicked
-	// "logout" resurrects the just-cleared session — the user had to click
-	// logout twice.
-	const authGenerationRef = useRef(0);
-
-	useEffect(() => {
-		if (!cloudAccountEnabled) return;
-		installAuthInterceptor(
-			() => {
-				if (!cloudAccountEnabledRef.current) return undefined;
-				const user = settingsRef.current.user as
-					| (User & { __e2eSkipAccountRefresh?: boolean })
-					| null
-					| undefined;
-				// Synthetic E2E sessions intentionally use tokens the production web
-				// service cannot verify. A background cloud request may still return
-				// 401 while the native onboarding flow is under test; do not let that
-				// unrelated response erase the fixture from every app window.
-				if (
-					process.env.NEXT_PUBLIC_SCREENPIPE_E2E === "true" &&
-					(hasActiveE2EAccountFixture() ||
-						user?.__e2eSkipAccountRefresh === true)
-				) {
-					return undefined;
-				}
-				return user?.token ?? undefined;
-			},
-			async () => {
-				// Any webview can observe a 401 from an unrelated cloud request. An
-				// E2E fixture is intentionally synthetic, so consult the shared store
-				// before allowing that response to erase the account across windows.
-				if (await hasPersistedE2EAccountFixture()) return;
-				// A response from the website auth surface definitively rejected the
-				// credential. Clear the account so it cannot be confused with a
-				// transient secret-store hydration miss.
-				await updateSettings({ user: null as any });
-				// Mirror the sign-out into the sidecar so the pi-agent stops
-				// sending the now-revoked token on the next pipe run.
-				try {
-					await commands.setCloudToken(null);
-				} catch (e) {
-					console.warn("failed to clear cloud token in sidecar:", e);
-				}
-			}
-		);
-	}, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-	// Cross-window sign-out: when any window broadcasts a sign-out (logout
-	// button or 401 interceptor), bump THIS window's auth generation so an
-	// in-flight loadUser here also aborts instead of writing the user back
-	// into the shared store. Pairs with the emit() in updateSettings.
-	useEffect(() => {
-		const unlistenPromise = listen("screenpipe-auth-signout", () => {
-			authGenerationRef.current += 1;
-		});
-		return () => {
-			unlistenPromise.then((un) => un()).catch(() => {});
-		};
-	}, []);
-
-	// Auto-refresh user data from API when app starts with a stored token.
-	// This ensures subscription status (cloud_subscribed) stays current —
-	// e.g. when a subscription is granted after the user last logged in.
-	// Retries with exponential backoff so transient network failures don't
-	// leave the user stuck on a stale tier for the entire session.
-	useEffect(() => {
-		if (!isSettingsLoaded || !cloudAccountEnabled) return;
-		const token = settings.user?.token;
-		if (!token) return;
-		// E2E account seeds already contain the exact server response that their
-		// scenario is exercising. Sending their synthetic token to the production
-		// account API immediately converts a deterministic native-app test into a
-		// real-network 401. This branch is compiled into E2E bundles only; normal
-		// app authentication and refresh behavior are unchanged.
-		if (
-			process.env.NEXT_PUBLIC_SCREENPIPE_E2E === "true" &&
-			(settings.user as User & { __e2eSkipAccountRefresh?: boolean })
-				.__e2eSkipAccountRefresh === true
-		) {
-			return;
-		}
-
-		let cancelled = false;
-		const MAX_RETRIES = 3;
-		const BASE_DELAY_MS = 2000; // 2s, 4s, 8s
-
-		const attemptLoad = async () => {
-			for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
-				if (cancelled) return;
-				try {
-					await loadUser(token);
-					return; // success
-				} catch (err) {
-					// Don't retry on auth errors — the interceptor handles sign-out
-					const msg = err instanceof Error ? err.message : String(err);
-					if (msg.includes("401") || msg.includes("403")) {
-						console.warn("auto-refresh: token rejected, stopping retries");
-						return;
-					}
-					console.warn(
-						`auto-refresh user data failed (attempt ${attempt + 1}/${MAX_RETRIES + 1}):`,
-						err
-					);
-					if (attempt < MAX_RETRIES && !cancelled) {
-						const delay = BASE_DELAY_MS * Math.pow(2, attempt);
-						await new Promise((r) => setTimeout(r, delay));
-					}
-				}
-			}
-		};
-
-		attemptLoad();
-		return () => { cancelled = true; };
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [cloudAccountEnabled, isSettingsLoaded, settings.user?.token]);
-
-	// When user becomes a Pro subscriber, default to cloud transcription (one-time)
-	useEffect(() => {
-		if (!isSettingsLoaded) return;
-		if ((settings as any)._proCloudMigrationDone) return;
-
-		// Mark migration as done — we no longer force cloud transcription for Pro users.
-		// Local engines (whisper/qwen3) are now the default for all users.
-		settingsStore.set({ _proCloudMigrationDone: true } as any);
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [settings.user?.cloud_subscribed, isSettingsLoaded]);
 
 	useEffect(() => {
 		applyFontSize(settings.fontSize);
@@ -1565,21 +1309,6 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 		// authoritative: a failed latest write is rolled back below.
 		setSettings((current) => ({ ...current, ...updates }) as Settings);
 
-		const clearsAccount = "user" in updates && !updates.user;
-		// Sign-out (user → null) must invalidate any loadUser() request that is
-		// currently in flight so the cleared session can't be resurrected when a
-		// slow refresh resolves afterwards. Bump synchronously — before the first
-		// await — so even the logout button's fire-and-forget call wins the race.
-		if (clearsAccount) {
-			authGenerationRef.current += 1;
-			// Broadcast to the other windows. Each non-overlay window has its own
-			// SettingsProvider + DeeplinkHandler, so a login's deep-link fires a
-			// loadUser in EVERY window. Without this, a logout in this window
-			// wouldn't invalidate an in-flight loadUser in another window, which
-			// would write the user back into the shared store and resurrect the
-			// session. Fire-and-forget; the listener above bumps each window's ref.
-			emit("screenpipe-auth-signout").catch(() => {});
-		}
 		try {
 			await settingsStore.set(updates, isCurrent);
 		} catch (error) {
@@ -1595,15 +1324,6 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 			throw error;
 		}
 		// Settings will be updated via the listener
-		if (clearsAccount) {
-			// Account changes must not alter the user's local retention policy.
-			try {
-				await commands.setCloudToken(null);
-			} catch (error) {
-				console.warn("failed to clear cloud token after sign-out:", error);
-			}
-		}
-
 	};
 
 	const resetSettings = async () => {
@@ -1634,19 +1354,12 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 		return `${homeDirPath}/.screenpipe`;
 	};
 
-	const loadUser = async (_token: string, _verify = false): Promise<void> => {
-		// 产品账户已退役：保留旧调用签名，但显式拒绝且不产生任何副作用——
-		// 不请求 /api/user，不写 settings.user，也不向 SecretStore 推送 token。
-		throw new Error(SCREENPIPE_ACCOUNT_RETIRED_MESSAGE);
-	};
-
 	const value: SettingsContextType = {
 		settings,
 		updateSettings,
 		resetSettings,
 		resetSetting,
 		reloadStore,
-		loadUser,
 		getDataDir,
 		isSettingsLoaded,
 		loadingError,
