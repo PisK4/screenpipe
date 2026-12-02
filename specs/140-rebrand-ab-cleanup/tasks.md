@@ -60,14 +60,16 @@
 ## Phase 6: 收尾与交付（跨故事）
 
 - [X] T017 依赖 T003–016，在 `apps/screenpipe-app-tauri/e2e/local-edition.e2e.ts`、`apps/screenpipe-app-tauri/e2e/specs/first-run-local-edition.spec.ts`、`apps/screenpipe-app-tauri/e2e/helpers/test-utils.ts`、`apps/screenpipe-app-tauri/e2e/helpers/pi-conversation-harness.ts` 及 T001 其他实际命中改掉旧产品版本测试名／说明，保留测试固定 en 仅用于断言；同步 `apps/screenpipe-app-tauri/e2e/COVERAGE.md`、`apps/screenpipe-app-tauri/e2e/coverage-map.json`、相关 runner 引用与快照。统一 cached 离线翻译准备，只审查 `apps/screenpipe-app-tauri/lib/i18n/generated.json` 的 prepare 输出与源资源完整性；该文件被 gitignore，不手改、不强制暂存或提交，修正应落在受管理源资源。按 E6 分别执行 e2e:coverage:check、coverage:core:check 和 bindings 检查，不能用 Rust core map 代替 E2E map；不联网补翻译掩盖缺口。（FR-001、008–009；SC-005；E6）
-- [ ] T018 依赖 T017，逐条核对 `specs/140-rebrand-ab-cleanup/spec.md`、`specs/140-rebrand-ab-cleanup/plan.md`、`specs/140-rebrand-ab-cleanup/tasks.md` 与 T001 影响清单／实际 diff；扫描账户／token／套餐／hosted／版本／managed／telemetry，分类每条残留及保留依据并记录 E8。历史、迁移锚点、防复活清理、第三方身份、api_auth、sync_uuid、localhost MCP、C01／C08／S09 不因词命中误删；有命中仍 exit 0 的盘点器不能当门禁，不扩到 G。未解释项为 0 才通过；发现缺口追加任务，不改需求迎合实现。（FR-001–011；SC-005–006；E8）
+- [X] T018 依赖 T017，逐条核对 `specs/140-rebrand-ab-cleanup/spec.md`、`specs/140-rebrand-ab-cleanup/plan.md`、`specs/140-rebrand-ab-cleanup/tasks.md` 与 T001 影响清单／实际 diff；扫描账户／token／套餐／hosted／版本／managed／telemetry，分类每条残留及保留依据并记录 E8。历史、迁移锚点、防复活清理、第三方身份、api_auth、sync_uuid、localhost MCP、C01／C08／S09 不因词命中误删；有命中仍 exit 0 的盘点器不能当门禁，不扩到 G。未解释项为 0 才通过；发现缺口追加任务，不改需求迎合实现。（FR-001–011；SC-005–006；E8）
 - [ ] T019 依赖 T017，逐例处置 `evals/coding-agent/cases.json` 的 app-terminal-quota-retry、app-entitlement-plan-consistency、app-enterprise-account-handoff-recording，及 `evals/coding-agent/run.mjs`、`evals/coding-agent/calibrate-private-reasoning.test.js`、`apps/screenpipe-app-tauri/scripts/eval-private-ai.ts` 的直接消费者。基线 `evals/coding-agent/graders/` 缺失且旧 entitlement oracle 的 `apps/screenpipe-app-tauri/lib/app-entitlement.ts` 已删除：不直接 bun test 未物化 grader，不全量恢复缺失目录、不重建账户实现迎合历史 case。R3：逐例从 `evals/coding-agent/cases.json` 读取实际 base_ref、oracle_ref 及 fixture 映射，不凭旧报告猜提交或路径；核实对应 Git 对象与所需 fixture 可取得，材料齐备且该例适用后才执行 --validate／--verify。每例记录“保留为历史回归／不再适用当前门禁／以现行清退回归替代”的决定、历史来源与当前验证映射；保留历史时仅从已核实 Git 对象有界恢复所需 fixture，harness 验证 base 失败／oracle 通过与当前候选检查分开。按 plan E7 先 --validate 后 --verify；缺历史对象／fixture／依赖记 blocked，不把错误排除当通过。历史 --verify 不证明当前清退，现行行为由 T004／T007／T020 与本任务固定的候选命令证明；若增加新的现行回归 case，单独 manifest 和 fixture，固定精确命令后同步 plan／acceptance，不覆写历史 oracle。运行 E6 前端／bindings／editor 与适用本地确定性检查；需模型额度或真实凭据者未授权不运行，单列 not-run。逐例决定、命令、执行数、结果和限制记 E7。（FR-004、009、011；SC-003、005–006；E6/E7）
 - [ ] T020 依赖 T007、T012、T016–017，使用 `apps/screenpipe-app-tauri/package.json` 官方 `test:tauri`／E2E 构建入口、`apps/screenpipe-app-tauri/src-tauri/src/recording.rs` 和 `apps/screenpipe-app-tauri/src-tauri/src/server_core.rs` 的最窄测试与现有隔离 harness，新增／复用 token 退出后的原生启动、授权持续写入、查询和两次重启恢复用例；验证无新增 token 等待、无第二 DB writer，记录实际热路径／资源观测方法与结果。用故障 fixture 覆盖 OS 拒绝／暂停／过滤／PII／低盘／完整性／坏 store 不覆盖；本地 HTTP／CLI／SDK／MCP／Pipe 的受影响认证与调用做最小保留检查。三平台受影响原生编译／入口验证用各自官方入口，环境不足逐平台 blocked，不跑发布，不用裸 Cargo／Tauri 回退。结果写 `specs/140-rebrand-ab-cleanup/acceptance.md` E5；原生生成 schemas 噪声仅按规则还原，不碰用户数据。（FR-002–003、009–011；SC-001–002、004、006；E1/E5）
-- [ ] T021 依赖 T018–020，按 `specs/140-rebrand-ab-cleanup/quickstart.md` 在一次性合成档案复核旧字段无效、设置保存／坏配置保护与非退役内容无损；在隔离工作树验证代码撤回差异，不 reset、不改写 migration、不对真实用户数据演练，说明旧代码可能恢复官方依赖。完善 `specs/140-rebrand-ab-cleanup/acceptance.md` E1–E8 的 SHA／diff／命令／退出码／fixture／限制、FR/SC 结论和剩余任务，运行 `git diff --check`；如后续准备 PR，正文附本地 eval 结果。未通过项保持未完成；本任务不授权 push、合并或发布。（FR-003、010–011；SC-002、005–006；E1–E8）
+- [ ] T021 依赖 T018–020、T024，按 `specs/140-rebrand-ab-cleanup/quickstart.md` 在一次性合成档案复核旧字段无效、设置保存／坏配置保护与非退役内容无损；在隔离工作树验证代码撤回差异，不 reset、不改写 migration、不对真实用户数据演练，说明旧代码可能恢复官方依赖。完善 `specs/140-rebrand-ab-cleanup/acceptance.md` E1–E8 的 SHA／diff／命令／退出码／fixture／限制、FR/SC 结论和剩余任务，运行 `git diff --check`；如后续准备 PR，正文附本地 eval 结果。未通过项保持未完成；本任务不授权 push、合并或发布。（FR-003、010–011；SC-002、005–006；E1–E8）
 
 - [X] T022 （T017 的 E6 门禁前置补充）修复 `docs/coverage/core-engine-map.json` 与当前 Rust 测试布局的脱节：移除已退役文件引用，为本轮新增的显式安装与认证测试登记归属，并核对基线已存在的 18 条缺口，将现有测试文件归入符合实际风险的 suite；只同步已有测试事实，不新增产品行为、不降低映射强制校验、不将清单计数当作测试执行。用现有生成器更新 `docs/coverage/CORE.md`，分别运行 `bun run coverage:core` 与 `bun run coverage:core:check`，记录基线／修复前错误与修复后结果；由整合者串行写入 acceptance，立即单独提交。（FR-008–009、011；SC-005–006；E6）
 
 - [X] T023 （T018 发现的保留回归缺口）修复 `apps/screenpipe-app-tauri/src-tauri/src/pi.rs` 与 `src-tauri/src/store.rs` 测试读取历史 fixture 的结构错配：在测试侧把 `input.presets`／`defaultPreset` 映射为现行 Agent 字段，断言非空及关键字段保真，禁止修改历史 fixture 或以空数组往返计通过。按现行显式 gateway origin 合同修正两个准入测试，覆盖同 origin 的规范化／不同路径、两个 scope 及绑定不能绕过，保留 Provider 默认端点与无网络断言，不放宽生产准入。先记录 14 项 local_ai 的收集与 9 passed／5 failed 失败基线，再分别收集并运行修复后的 Pi 与 store 过滤器；同步 E1/E5/E8 证据，立即独立提交，不与 T018 分类提交混合。（FR-003、005、009–011；SC-002、005–006；E1/E5/E8）
+
+- [ ] T024 （T018 分类发现的活消费者补漏，依赖 T018）清退 `apps/screenpipe-app-tauri/lib/chat/provider-errors.ts` 仍生成的产品账户退出／重登、官方云重试及反馈导流文案：复用已有 Provider 账户阻止／连接错误呈现，保留错误类别、不可重试语义与第三方账户诊断，不回显原始响应或凭据；同步直接消费者和断言，先取得命中新旧差异的红测再修复。删除 `apps/screenpipe-app-tauri/lib/dev/browser-tauri-mock.ts` 中为已不存在的 `get_screenpipe_ai_gateway_url` 命令返回官方地址的 case，验证 mock 不再伪造该能力且旧 Cloud 场景仍作为不可执行负例保留。`activity-ledger.tsx` 的 hosted 对象本轮分类为仅禁用按钮展示的占位，不在此扩大执行规则。分别运行相关 Vitest 文件并记录非零执行数、App typecheck 与 cached i18n；同步功能文档和 E2/E6/E8，立即独立提交，不与 T018 分类或 T019 历史 eval 混合。保留 Pi／audio 的错误分类词汇、用户 Provider key／OAuth 及本地认证，不恢复账户或官方网关。（FR-002、004–005、007、009、011；SC-003、005–006；E2/E6/E8）
 
 ## Dependencies & Execution Order
 
@@ -85,7 +87,8 @@ T003 + T010 → T015
 T012 + T015 → T016
 T003–016 → T022 → T017 → T018 / T019
 T007 + T012 + T016 + T017 → T020
-T018 + T019 + T020 → T021
+T018 → T024
+T018 + T019 + T020 + T024 → T021
 ```
 
 - 图给出完整先后约束；正文重复列出的祖先依赖可由图中路径推出。T003／T004／T013／T014 均须先完成 T002。编号用于引用和故事分组，不替代显式依赖。T008 仅内部准备，T009 才原子切换公开协议／认证及所有调用方，不能单独部署半完成的清退。
@@ -125,7 +128,7 @@ T018 + T019 + T020 → T021
 
 ## Blocked & Remaining Work
 
-- T001–T017、T022 与 T023 已完成局部实现与受控回归；T018–T021 待完成。T007 的真实 App／OS 持续写入及两次进程重启比较仍由 T020 补齐。现行产品回归基线不代表清退后的产品验收。直接消费者补全与无行为文件的 no-op 裁决见 research T001；不得漏改或为任务字面改无关行为。
+- T001–T018、T022 与 T023 已完成局部实现与受控回归；T019–T021、T024 待完成。T018 已解释的两类活消费者缺口由 T024 修复，不计为零产品残留或整体验收通过。T007 的真实 App／OS 持续写入及两次进程重启比较仍由 T020 补齐。现行产品回归基线不代表清退后的产品验收。直接消费者补全与无行为文件的 no-op 裁决见 research T001；不得漏改或为任务字面改无关行为。
 - 2026-12-01 用户已裁决删除 logout、移出两个非 bundled 默认项，见 research R8；无阻塞规划的 NEEDS CLARIFICATION。真实 Provider／OS 授权／三平台环境／共享队列及 eval fixture／历史对象在实施时核验，未核验不预称可用。
 - 固定历史 N3 57 失败；137 FR-010、SC-005 与代码回退未验收；C–I 包、真实 OAuth／Composio、全仓词典门禁与最终发布／许可未关闭，不转嫁为本轮已通过。
 - `converge` 只能在本文件追加实际缺口任务，不改写 spec 迁就代码。不可逆迁移或保留边界变化必须停下重新授权。

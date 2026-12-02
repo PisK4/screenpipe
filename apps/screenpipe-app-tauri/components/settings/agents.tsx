@@ -1453,8 +1453,9 @@ const AISection = ({
     } finally {
       setIsLoadingModels(false);
     }
+    // 模型目录只依赖 Provider 配置，不随已退役的产品账户字段变化。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settingsAgent?.provider, settingsAgent?.url, settingsAgent?.apiKey, settings.user?.id, chatgptLoggedIn, uiLanguage]);
+  }, [settingsAgent?.provider, settingsAgent?.url, settingsAgent?.apiKey, chatgptLoggedIn, uiLanguage]);
 
   const apiKey = useMemo(() => {
     if (settingsAgent && "apiKey" in settingsAgent) {

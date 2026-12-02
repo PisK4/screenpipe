@@ -30,7 +30,7 @@
 | E5 | FR-010–011；SC-001–002、004、006；跨故事 | plan E5、T020–021：原生启动／持续持久写入／查询／重启、故障负例、认证、热路径／单 writer、平台编译／入口 | T023 保留回归 passed；T020–021 场景 not-run | T023：Pi 14／14、非空 Agent 临时存储回归 1／1，均先核对非零收集再运行；见 T023 记录，不等于真实 App 启动／录制／两次重启。未安装替换本机 App；共享队列不可用记 blocked |
 | E6 | FR-001、008–009；SC-002、005；US3 | plan E6、T015–017／T019：语言、ACP、scope、typecheck、bindings、cached i18n、前端／editor、覆盖映射 | not-run | 无；语言资源模式不是版本分流 |
 | E7 | FR-004、009、011；SC-003、005–006 | plan E7、T019：逐例 eval 处置与本地确定性 grader | not-run | 无；需要真实模型／额度的 eval 未获本轮运行授权 |
-| E8 | FR-001、007、011；SC-005–006 | T001／T013–014／T018／T021：影响清单、单版本 CI、残留分类、一致性和 diff | T023 缺口处置 passed；T018／T021 分类与整合 not-run | T023 只修测试侧历史 fixture 读取和显式禁止 origin 前提，生产前缀及历史 fixture 逐字未变，diff 检查通过；见 T023 记录。盘点器 exit 0 不等于零残留；不得触发发布 |
+| E8 | FR-001、007、011；SC-005–006 | T001／T013–014／T018／T021／T024：影响清单、单版本 CI、残留分类、一致性和 diff | T018 分类与 T023 缺口处置 passed；T024 补漏、T021 整合 not-run | T018 的有界清单未解释项 0，但两类活消费者缺口已转 T024，未修复，不计为零产品残留；分类、局部回归与限制见 T018。T023 只修测试侧读取及显式禁止 origin 前提，生产前缀和历史 fixture 未变。盘点器 exit 0 不等于零残留；不得触发发布 |
 
 ## 实施记录
 
@@ -218,6 +218,45 @@
 - 额外执行 `bun x tsc --project e2e/tsconfig.json --noEmit` 仍 **exit 2／36 条既有诊断**，不是通过。基线／终验日志 `/private/tmp/sdd140-t017-e2e-typecheck-baseline.log`、`/private/tmp/sdd140-t017-e2e-typecheck-final.log`；先映射两组旧新文件名、再忽略诊断行列号后逐条多重集比较，**新增 0／消失 0**（`/private/tmp/sdd140-t017-e2e-typecheck-compare.log`）。App 的 typecheck 排除 e2e，不冒充覆盖这些 spec；这批 E2E **没有实跑，独立类型检查也未通过**。本任务只完成调用方／资源／清单同步，真实原生行为留 T020，E6 整体与 FR／SC 未因此关闭。
 - 对 `e2e`、`package.json`、`.github` 扫描 `local.edition|Local edition|cloud-authenticated|set_cloud_token|seedEntitledAccount|screenpipe-e2e-seed-account-user|attach-recent-recording|auto-update-toggle` 为零匹配（rg **exit 1**）；历史 docs／specs 里的旧路径保留。改动源码头部检查通过；生成的指令副本遵循既有 generated-file 标记豁免；原生 schemas 无 diff。T015 的 editor 证据保留于其任务记录，本次未重跑 editor；未运行真实 Provider、OS 授权录制、两次进程重启、其他平台构建或发布。
 
+### T018：残留分类与保留依据（2026-12-02，macOS arm64）
+
+- 被测 HEAD `86a1cc5417439a4c9c0f1c41d3f07d76f7160e9c`，叠加 `components/settings/agents.tsx`、`agents.test.tsx` 与 `packages/workflows-ui/src/workflow-collection.{tsx,module.css}` 的本 Task 改动及记录。以下桌面短路径相对 `apps/screenpipe-app-tauri/`；其余路径相对仓库根。核对 spec FR-001–011、plan 的 E1–E8、tasks 与 research T001 的 13 个面；分类不修改需求，也不重写历史验收。
+- 有界清单取自 `git diff --name-only --diff-filter=ACMR 8e988da80b6bcf3d2dbb2ef1ad334a26c32d57a6`：仅 apps／crates／packages／.github／README／GLOSSARY，排除 e2e、独立 tests／__tests__、`.test.`、gen／generated、生成绑定与本规格，共 **129 个文件**。文件内 Rust 测试块仍纳入，故许多命中是负例。四组逐行清单为 identity **28**、edition **95**、operations **181**、hosted **114**，原文 `/private/tmp/sdd140-t018-residual-inventory.log`；同范围补扫 `managed|telemetry|feature[_ -]?flag|PRESET_CHAIN_ANCHOR|sync_uuid|localhost.*mcp` 为 **78** 条，原文 `/private/tmp/sdd140-t018-supplement-inventory.log`。组间可重复，不能相加为独立问题数；这不是全仓 G 门禁，也不覆盖未改动依赖的完整词典。
+- 判据是“现行消费者是否仍会触发退役行为”，不是词命中。上述清单的命中按下表及保留分类全部给出处置：**有界清单未解释项 0；已解释但未修复的活消费者缺口 2 类，转 T024，绝不计为零产品残留或 FR／SC 通过。** 下表命令为从仓库根复核的定位入口，不表示重新运行了相应 Task 的历史测试；通过数只引用已实跑记录。
+
+| T001 面 | 分类与依据 | 可复现定位入口／对应证据 |
+|---|---|---|
+| 账户 UI／T003 | 已退出：账户壳、设置登录分区及其引用删除；配置与本地诊断入口保留。无空成功壳 | `git diff --name-status 8e988da80 -- apps/screenpipe-app-tauri/lib/auth-guard.tsx apps/screenpipe-app-tauri/components/login-dialog.tsx apps/screenpipe-app-tauri/components/settings/account-section.tsx`；T003／T007 E1 |
+| workflow／T003、015 | 拆分完成：账户 affordance 退出，本地运行、personal／team／organization／project、未知 scope 原值与合成预览保留；scope 不是套餐 | `git grep -n -E 'cloudAuthAvailable|openAccount|storageKey' -- packages/workflows-ui/src apps/screenpipe-app-tauri/lib/workflows`；T003／T015，账户入口无现行消费者 |
+| 错误／T004 | 套餐投影退出，Provider 错误类别保留；另发现产品账户重登、官方云重试／反馈文案仍由呈现函数生成，**追加 T024**，不以“仅文案”豁免 | `git grep -n -E 'buildAccountStandingMessage|buildCloudConnectionMessage|PROVIDER_ACCOUNT_BLOCKED_MESSAGE' -- apps/screenpipe-app-tauri/lib/chat`；T004／T007 E2；T024 待修 |
+| 设置／T005 | hydrate／mirror／loadUser／logout 退出；本 Task 再删 `fetchModels` 对 `settings.user?.id` 的死依赖。旧数据惰性往返、未知键、Connection 与坏 store 保护保留 | `git diff -- apps/screenpipe-app-tauri/components/settings/agents.tsx apps/screenpipe-app-tauri/components/settings/agents.test.tsx`；下述先红后绿；T005／T007／T023 |
+| 原生 token／T006 | 产品命令与启动接线退出；本地 API key、Provider key／第三方 OAuth 保留。已删 `get_screenpipe_ai_gateway_url` 的 mock 仍返回官方地址，**追加 T024** | 已执行 `git grep -n 'get_screenpipe_ai_gateway_url' -- apps crates packages .github` 仅 mock 一处；T006 退休命令与本地 auth 正负例见 E1 |
+| 显式安装／T008–009 | 官方目录／发布运营退出；显式来源、风险预览、adoption、receipt、本地认证和锁边界保留；旧 source 缺失明确失败，不回退官方源 | `git grep -n -E 'ExplicitInstallRequest|explicit_source_required|explicit_install_|store_install_' -- crates/screenpipe-engine/src/routes crates/screenpipe-core/src/pipes`；T008／T009，非本 Task 重跑 |
+| 默认任务／T009 | digital-clone／daily-email-summary 退出默认安装和 slug-only 引导；已有任务不卸载，bundled speaker-reconciliation／skill-learning 保留 | `git diff 8e988da80 -- apps/screenpipe-app-tauri/components/first-run/next-steps.tsx apps/screenpipe-app-tauri/components/onboarding/final-setup.tsx`；T009 |
+| hosted／T010 | 默认通道退出；旧标识、拒绝与显式修复路径保留，不静默改绑。活动账本对象仅供无 Agent 时禁用按钮展示，见下方独立裁决；gateway mock 不作为负例豁免，转 T024 | `git grep -n -E 'useScreenpipeCloud|ensure_tinfoil_extension|RETIRED_HOSTED_AGENTS|PRESET_CHAIN_ANCHOR' -- apps/screenpipe-app-tauri/lib apps/screenpipe-app-tauri/src-tauri/src crates/screenpipe-core/src`；T010／T016／T023 |
+| 运营／T011 | 官方反馈上传、changelog、survey、周期推广退出；Help、本地评分／修正、用户业务反馈与手动诊断保留。残留错误文案导流转 T024 | `git grep -n -E 'FeedbackSection|/feedback|survey_command_is_unknown' -- apps/screenpipe-app-tauri/components/settings/feedback-section.tsx crates/screenpipe-engine/src`；T011；本地反馈不是官方上传 |
+| 自动更新／T012 | 旧 autoUpdate／autoUpdatePipes 只在兼容与禁止新写断言中保留；App 管理器仅供手动操作，不注册旧轮询；Pipe 调度不删 | `git grep -n -E 'autoUpdateRan|autoUpdatePipes|retired_update_automation_has_no_runtime_consumers_or_timers|start_update_check' -- apps/screenpipe-app-tauri/components/settings apps/screenpipe-app-tauri/src-tauri/src`；T012 |
+| 单版本 CI／T014 | flavor 参数／缓存／artifact 调用方已退出；平台、架构、CPU 与信任链保留。上传协议的 consumer 段是固定服务合同，归 H，不能当产品版本开关删除 | `git diff 8e988da80 -- .github/actions .github/workflows/release-app.yml .github/scripts/upload-release-artifacts.sh`；T014 静态闭环证据；未触发发布 |
+| 文案／T013、015–017 | 现行单版本说明与 E2E 命名已同步；本 Task 仅将共享目录两处版本注释中性化。业务 enterprise 示例、已有语言与资源模式保留 | `git diff -- packages/workflows-ui/src/workflow-collection.tsx packages/workflows-ui/src/workflow-collection.module.css`；T013／T015–017，宿主类型检查见下 |
+| 历史／T018–021 | 固定 specs／证据／迁移不重写；T023 修复已独立提交；历史 eval、真实原生与恢复仍分别由 T019–021 处理；C–I 不因此关闭 | `git diff --name-only 8e988da80 -- specs/140-rebrand-ab-cleanup evals/coding-agent`；本节和 T024 记录；不存在“扫描 exit 0 即验收” |
+
+**逐类保留／转交裁决（覆盖四组及补充清单）**
+
+- **identity 28**：`use-settings.tsx` 的空旧账户默认与 `store.rs` 的 `User`／None／往返断言是惰性兼容，不做鉴权；`activity_history.rs`、`config.rs`、`server_core.rs` 中账户写入位于合成负例测试，证明旧字段不影响行为，非真实凭据。`tauri-fetch.ts`、`permissions.rs`、`updates.rs` 的 entitlement／signed-out 命中为历史原因注释，不执行账户检查；ACP runtime 的 entitlement-preflight 指第三方 CLI，不恢复产品套餐。`settings.userGoalCategory` 是本地目标字段，不是 `settings.user`。
+- **edition 95**：通用 consumer(s) 表示调用方；Composio consumer 为第三方 MCP；ChatGPT Enterprise／Business、Copilot workspace 与 ACP subscription 文案描述第三方授权，保留。`CONSUMER_SCHEME`、旧 scheme 拒绝测试、OAuth callback、Windows 旧路径负例属于既有身份／兼容合同，F／H 不在本轮迁移。`consumer_update_channel/endpoint` 仍服务手动更新；`restore_headed_mode_for_consumer`、timeline migration、旧 policy 名与对应往返测试是已执行迁移／宽读锚点，保留其匹配值及历史说明。`pi.rs` 的旧版本事故、core Pi 的迁移清理说明、CI 签名证书／CPU／历史 handoff 注释不引入现行 flavor 分支，保留为上下文，不据此恢复多版本。GLOSSARY 的 Avoid 列表是禁用旧称谓，不是产品描述。
+- **业务示例与包结构**：`profile-view.tsx` 的 enterprise pilots／onboarding／measure，以及 `fixture-platform.ts` 的同类样例与 workflows_runtime 合成 profile，描述用户业务，不指 Screenpipe 企业版；保留，不产生新翻译 key。根与 `packages/workflows-ui` 同名 private 包分别将 exports 指向 `packages/workflows-ui/src/*` 与 `src/*`，是仓库入口与共享源码布局，不是两个产品版本，不改包名／发布身份。两处 workflow-collection 注释已改中文中性描述并补齐源码 header；未改 CSS 值或组件行为。
+- **operations 181**：brain／live-view composer 的反馈是本地状态、评分与 `/outputs/targets/:target_id/feedback`；engine `/feedback`、AI feedback 模块、Pipe 的认证读取与合成预览反馈是用户功能，保留。Help 的旧 feedback route 仅映射 help，打开不上传。workflow-feedback 扩展属于用户本地工作流，不是官方意见箱。store 旧 autoUpdate／analyticsId 命中均为兼容／不新写断言；`start_update_check` 留手动能力。其余 PostHog／Sentry／changelog／feedback-bot 命中是事故与诊断注释、既有 C01／C08／S09 边界或用户第三方连接，并不授权扩大遥测清理。`provider-errors.ts` 的官方云反馈指引属于例外活缺口，已明确转 T024，而非保留。
+- **hosted 114**：selector／picker／session-lifecycle、core ACP executor、CLI agents 的旧 hosted 判断用于拒绝与要求显式配置；`useScreenpipeCloud` 只供旧数据宽读、拒绝与用户确认修复。`model-allowance-cost` 判旧目的地，不拉账户／套餐；appearance 仅显示旧记录名称图标。settings 的 pi／pi-agent 旧迁移、旧 audio engine 宽读、core `RETIRED_HOSTED_AGENTS`、Pi 不注册 hosted 的分支、原生合成负例均保留。`ensure_tinfoil_extension` 仅删除 App 自己的旧扩展，`PRESET_CHAIN_ANCHOR` 等迁移匹配串不改。`screenpipe_ai_gateway_url` 是 Rust 内部 E2E 显式 loopback 校验入口，生产返回官方通道已移除，不是已删的 Tauri 命令；不得与 mock 混同。browser 的 `createLegacyCloudAgent` 是显式退休负例场景，不是新装默认；但已删命令的成功 mock 转 T024。
+- **活动账本占位**：`activity-ledger.tsx` 的 `DEFAULT_ACTIVITY_REVIEW_AGENT` 只在没有 Agent 时供 `reviewAgent.model` 渲染禁用按钮；有 Agent 才将真实列表条目的 id 传给选择器，全文引用没有把该默认对象派发执行。保留为已解释的展示占位，不作为托管能力或可运行默认；旧 hosted 执行拒绝由现有 preflight／原生准入守住，不凭本次静态核对声称真实运行通过。
+- **补充 78**：managed 表示本地 Tauri state／受管子进程／Pi 安装、依赖、技能副本与第三方自管登录，不是产品 managed flavor；相关路径／marker／进程保护不得改。telemetry 命中为本地资源计数、事件 schema、流式终端信息、恢复日志说明或既有 C01／C08／S09 非本轮清退范围；没有据词命中删掉单 writer／捕获诊断。`sync_uuid`、localhost MCP、本地 API auth 与用户第三方凭据均保留，未执行真实凭据读取。没有命中的词也只说明这 129 个文件的限定清单，不证明全仓零命中。
+- **其他观察**：`agents-legacy-cloud.test.tsx` 未编辑，因此不为补 header 扩大改动。`AIAgents.visibleAgents` 与内部 filter 的结构差异不据静态形式直接判运行缺陷；本 Task 不改变 ACP 显示／disabled 规则，相关真实运行边界仍按 T016／T020。历史 N3／137 和 C–I 保持原状态。
+
+**本 Task 代码与实际检查**
+
+- 删除 `fetchModels` 对旧 `settings.user?.id` 的依赖，函数体不读该字段。新增回归先修正合成 OpenAI key 的格式前提；初次卡在“模型请求未发生”的失败不计有效红测。随后在旧生产代码上独立执行 `TZ=UTC bun x vitest run --config vitest.config.ts components/settings/agents.test.tsx -t '更换旧产品账户字段'`，**exit 1／1 failed、19 skipped**，准确失败于账户字段变化后 `/models` 从 1 次变 2 次（`expected 2 to be 1`），日志 `/private/tmp/sdd140-t018-agent-dependency-red-valid.log`。移除依赖后分别独立执行同一 runner 的完整 `components/settings/agents.test.tsx`、`components/settings/__tests__/agents-legacy-cloud.test.tsx`、`lib/hooks/__tests__/settings-account-retirement.test.tsx`，均 **exit 0**，分别 **20／3／11 passed**，日志 `/private/tmp/sdd140-t018-agents.test.log`、`-agents-legacy-cloud.test.log`、`-settings-account-retirement.test.log`；逐文件计数不与其他批次相加。全部请求由 mock 承接，未调用真实 Provider。
+- 两宿主分别执行 `bun install --frozen-lockfile --ignore-scripts`，均 **exit 0**（`/private/tmp/sdd140-t018-app-install.log`、`-web-install.log`）；Bun 实际为 1.4.5，未改锁文件。随后逐字节核对两宿主 `node_modules/@screenpipe/workflows-ui/src/workflow-collection.{tsx,module.css}` 与源码一致；它们仍是 file: 目录副本，不假定后续自动同步。在 `apps/screenpipe-app-tauri` 与 `apps/screenpipe-workflows-web` 分别执行 `bun run typecheck`，工具返回 **T018_APP_TYPECHECK_EXIT=0／T018_WEB_TYPECHECK_EXIT=0**，日志 `/private/tmp/sdd140-t018-app-typecheck.log`、`-web-typecheck.log`。`packages/workflows-ui` 无 scripts，不虚构包内测试通过；本 Task 未重跑 editor 或全量前端。
+- T018 的分类与局部修复 passed；**T024 两类活缺口未修，E8 整合与整体 FR／SC 未通过**。没有运行真实 App／WebDriver E2E、授权持续录制、两次真实进程重启、真实 Provider 或 Windows／Linux 原生；未安装替换本机 App、触发发布或 push。运行证明仍归 T020，历史 eval 归 T019。
+
 ### T023：修复历史 fixture 读取与显式网关准入回归（2026-12-02，macOS arm64）
 
 - 被测 HEAD `1c2f48f6d8e2b22da9125a8bc54b3794d748e145`，叠加本 Task 的 `apps/screenpipe-app-tauri/src-tauri/src/pi.rs`、`src-tauri/src/store.rs` 测试改动及任务／验收记录。T018 发现保留回归缺口后单列本 Task；不与残留分类混合提交。以下原生命令均在本 worktree 的 `apps/screenpipe-app-tauri` 执行，PATH 前置 `/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin`，只走官方 `bun run test:tauri` 队列。
@@ -239,7 +278,7 @@
 
 ## 未关闭边界
 
-- T001–T017、T022 与 T023 已完成局部实现与受控回归；T018–T021 尚未完成。T007 的真实 App／OS 持续写入及两次进程重启比较仍由 T020 补齐。无完整产品验收、E2E、安装、网络抓包、真实 OAuth／Composio、24h 长跑或三平台发布证据。
+- T001–T018、T022 与 T023 已完成局部实现与受控回归；T019–T021、T024 尚未完成。T018 分类发现的两类活消费者缺口已转 T024，未修复，不计为零产品残留或整体验收通过。T007 的真实 App／OS 持续写入及两次进程重启比较仍由 T020 补齐。无完整产品验收、E2E、安装、网络抓包、真实 OAuth／Composio、24h 长跑或三平台发布证据。
 - 现有 N3 57 项失败、137 的 FR-010／SC-005／代码回退未验收，保持原状态；本轮没有复跑或关闭。
 - C01 过渡、C08、S09 与下载来源等依赖仍受既有定案约束；A／B 规划完成不是整体 Rebrand 完成，更不表示所有旧官方依赖已消失。
 - 无身份／数据根／keychain／scheme／包名迁移；无用户数据修改。最终名称与发布归属不在本轮决定。
