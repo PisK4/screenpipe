@@ -1,8 +1,8 @@
 # Acceptance Evidence: Rebrand C＋D
 
-**状态**：规划骨架；所有本轮产品验收均为 `not-run`，本提交仅规划，无产品代码改动或产品验收。
+**状态**：T002 局部验收有结果；Rebrand C＋D 整体尚未完成。
 **代码基线**：`f928bab7f4f9d297081f80024f34e9909774b18d`。
-**被测实现 SHA / 未提交差异**：尚无实现；规划提交 SHA 见本目录提交记录。
+**被测实现 SHA / 未提交差异**：本次 T002 实现提交；规划提交：`41421db1c`；代码基线：`f928bab7f`。
 
 ## 前置义务：140 T020/T021 未关闭
 
@@ -17,8 +17,8 @@
 | FR/SC | 命令占位 / 检查 | 环境与证据类型 | 预期 | 状态 |
 |---|---|---|---|---|
 | FR-001 / SC-001 | `cargo test -p screenpipe-connect <实现时由 -- --list 收窄的过滤器>`；逐 provider 对照合同 | 合成 HTTP；真实供应商注册/授权另列 live | 17 家均有路线记录；默认旧 broker 请求尝试为零；不满足者逐 provider blocked | not-run |
-| FR-002 / FR-004 / SC-002 | `cargo test -p screenpipe-connect <实现时由 -- --list 收窄的过滤器>` | 临时 SecretStore、旧 client/token 合成 fixture | 旧 token 与 instance 保留；失败不静默换 client/覆盖/删除；真实重新授权逐家单列 | not-run |
-| FR-003 / SC-002 | `cargo test -p screenpipe-connect <实现时由 -- --list 收窄的过滤器>` | 假 callback/state、日志捕获 | 缺失/错误/重复 state 拒绝；不误写 connected；日志无 code/token/secret | not-run |
+| FR-002 / FR-004 / SC-002 | `PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" cargo test -p screenpipe-connect oauth::tests`（exit 0；50 passed） | 临时内存 SecretStore + wiremock 假 broker；被测基线 `41421db1c` + 本 T002 改动 | 刷新缺少 `access_token` 时返回错误且凭据 JSON/instance 不变；拒绝错误中已知 access/refresh token 字面值脱敏 | passed（合成 HTTP；真实 broker/provider 未验证；仅字面脱敏，编码/截断回显未覆盖） |
+| FR-003 / SC-002 | `PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" cargo test -p screenpipe-connect oauth::tests`（exit 0；50 passed） | wiremock 错误响应 + 脱敏单测；引擎 callback 覆盖引用既有结果，未在本轮重跑 | exchange 错误中的授权 code 已验证脱敏；state 缺失/未知/重复/超时由既有 `oauth_callback_missing_code_and_state_is_invalid`、`oauth_callback_success_with_stale_state_reports_link_already_used`、`oauth_callback_after_timeout_reports_sign_in_expired` 等 8 个 callback 测试覆盖 | passed（connect 脱敏通过；引擎 callback 测试未重跑、日志级捕获未做；exchange 响应中新签发令牌值未知，依赖上游不回显） |
 | FR-005 / SC-003 | `cargo test -p screenpipe-engine <实现时由 -- --list 收窄的过滤器>`；实际 deep-link consumer 用对应官方测试入口 | MCP localhost 与 scheme 合成 callback/token fixture | 两合同路由分离；token 直连 provider endpoint；新 scheme 未纳入本轮 | not-run |
 | FR-006 / SC-003 | App Vitest 官方入口 `<实现时选择现有过滤器>` | 假 fetch、合成 Composio consumer key | consumer 保存/错误行为与用户旧条目保真；configured 不代表 per-app authorized | not-run |
 | FR-007 / SC-004–005 | `bun run test:tauri <实现后列出的 registry 测试过滤器>` | 隔离文件系统、假 registry；官方构建队列 | 断网/坏响应不破坏既有安装/用户改动，不回退旧发行方 | not-run |

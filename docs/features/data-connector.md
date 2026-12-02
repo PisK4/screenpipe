@@ -9,10 +9,10 @@
 | 项 | 值 |
 |---|---|
 | 状态 | partial；通用凭据代理、四种授权入口、两条后台流与 `/add` 已有实现；逐 provider 未穷举，写回边界仍待逐项裁决 |
-| 最近核对 | 2026-11-29；补核会话持久化，并保留已合入的 Composio consumer MCP 合同 |
+| 最近核对 | 2026-12-03；补核 OAuth 错误回显脱敏，并保留已合入的 Composio consumer MCP 合同 |
 | 代码基线 | 原剖面 `e81e5e300fe199330291f88c2db465ee721c5a39`；保存边界补核 `ee4c766b3b37615989be8ef42a0ecc715906716a`；Composio consumer MCP 沿用 `5a8f3076a`，其他范围沿用原证据 |
 | 平台 | 仅 macOS 及其共享实现；不评价其他平台 |
-| 范围 | 静态阅读源码、配置与已有测试；不运行产品，不联网，不读真实凭据或录制 |
+| 范围 | 静态阅读源码、配置与已有测试；OAuth 脱敏/失败保真另有合成 crate 测试（不访问真实 broker、凭据或录制） |
 | 相关规格 | [034 直连评估](../../specs/034-oauth-direct-connection/plan.md)；[134 Composio 账户解耦](../../specs/134-composio-account-decoupling/spec.md)；写回（C03）仍待复核，见 [REMAINING-WORK](../fork-audit/REMAINING-WORK.md) |
 | 相邻能力 | [Composio 连接](composio.md)、[用户上下文能力地图](user-context/README.md)、[日历上下文](user-context/calendar-context.md)、[浏览器现场读取](user-context/browser-context.md) |
 | 深读附录 | [external-context.md](user-context/external-context.md)；固定在 `75133e3e` 基线，保留逐项证据与未闭合边界 |
@@ -46,7 +46,7 @@ Screenpipe 云账户已从现行产品移除。第三方服务自己的 OAuth、
 ## 2. 用户怎么连接一个服务
 
 1. 在 Settings → Connections 选择服务卡片。
-2. OAuth 服务点 Connect，浏览器完成同意后回到 `http://localhost:3030/connections/oauth/callback`；回调按 `state` 唤醒等待中的流程，成功后令牌写入 SecretStore。
+2. OAuth 服务点 Connect，浏览器完成同意后回到 `http://localhost:3030/connections/oauth/callback`；回调按 `state` 唤醒等待中的流程，成功后令牌写入 SecretStore。交换或刷新失败的错误信息会脱敏授权码与已知令牌；刷新响应缺少 `access_token` 时不写回，保留最后有效凭据。
 3. 凭证服务填字段后 Save & Test；代理会用保存的凭据发一次测试请求。
 4. 需要多账号的服务按账号身份分槽保存；逐账号隔离和所有 provider 的行为本批未运行验证。
 5. 断开只删除本地令牌和配置；provider 侧授权是否同时撤销，本批未定位到统一实现。

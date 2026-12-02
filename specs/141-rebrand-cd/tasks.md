@@ -13,14 +13,14 @@
 
 ## Phase 1: 规划收尾
 
-- [ ] T001 核对 spec/plan/research/contracts/data-model/quickstart/tasks/acceptance 的结构与一致性；FR/SC ↔ Task ↔ acceptance 双向映射无悬空，清除模板占位符，确认引用路径存在。仅提交规划产物，commit 明确注明“仅规划，无产品验收”。
+- [X] T001 核对 spec/plan/research/contracts/data-model/quickstart/tasks/acceptance 的结构与一致性；FR/SC ↔ Task ↔ acceptance 双向映射无悬空，清除模板占位符，确认引用路径存在。仅提交规划产物，commit 明确注明“仅规划，无产品验收”（`41421db1c`）。
 
 ## Phase 2: User Story 1 - 保留连接并明确授权路径（Priority: P1）
 
 **Goal**: 保留 OAuth/MCP/Composio 用户数据与连接状态，按获批路线实现，错误状态可恢复且不泄漏授权材料。
 **Dependencies**: T001；各 provider 的外部注册/redirect 配置是对应路线实现的独立前提。
 
-- [ ] T002 [US1] 在 `crates/screenpipe-connect/src/oauth.rs` 与相关 tests 补 state 绑定、缺失/错误/重复 callback、交换/刷新失败、token rotation 和日志脱敏的红测；实现共享的错误与 token 保真根因，不依赖供应商注册。保留 instance、并发刷新与最后有效凭据。对应 FR-002–004、FR-011、SC-002。测试过滤器实现时用 `cargo test -p screenpipe-connect <filter> -- --list` 收窄。
+- [X] T002 [US1] 在 `crates/screenpipe-connect/src/oauth.rs` 与相关 tests 补 state 绑定、缺失/错误/重复 callback、交换/刷新失败、token rotation 和日志脱敏的红测；实现共享的错误与 token 保真根因，不依赖供应商注册。保留 instance、并发刷新与最后有效凭据。对应 FR-002–004、FR-011、SC-002。测试过滤器实现时用 `cargo test -p screenpipe-connect <filter> -- --list` 收窄。已通过 OAuth 定向测试；state/重复 callback 覆盖引用引擎既有测试，本轮未重跑。
 - [ ] T003 [US1] 按 `contracts/oauth-provider-routes.md` 实施 `google_docs`、`google_calendar`、`outlook_email`、`teams`、`microsoft365` 路线及回归。每 provider 分别记录结果；新路线缺新 client、供应商后台 redirect 配置或用户重新授权验证时，仅该 provider 标 blocked，解除条件是三项齐备。不得将旧 client_id 视作已获准路线。对应 FR-001–004、SC-001–002。过滤器实现时用 `-- --list` 收窄。
 - [ ] T004 [US1] 按合同实施 `hubspot`、`supabase`、`vercel`、`calcom` 路线与逐 provider 回归；缺新 client、后台 redirect 配置或用户重新授权验证时仅该 provider blocked，解除条件为三项齐备。对应 FR-001–004、SC-001–002。过滤器实现时用 `-- --list` 收窄。
 - [ ] T005 [US1] 按合同实施 `notion`、`jira`、`github_issues` 路线与逐 provider 回归；缺新 client、后台 callback 配置或用户重新授权验证时仅该 provider blocked，解除条件为三项齐备。对应 FR-001–004、SC-001–002。过滤器实现时用 `-- --list` 收窄。

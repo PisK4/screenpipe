@@ -1016,6 +1016,17 @@ fn looks_like_invalid_grant(status: reqwest::StatusCode, body: &str) -> bool {
     body.to_ascii_lowercase().contains("invalid_grant")
 }
 
+/// shortcut: 仅替换已知授权材料的字面值，编码或截断后的回显需另行处理。
+fn redact_oauth_secrets(body: &str, secrets: &[&str]) -> String {
+    secrets.iter().fold(body.to_string(), |redacted, secret| {
+        if secret.is_empty() {
+            redacted
+        } else {
+            redacted.replace(secret, "<redacted>")
+        }
+    })
+}
+
 /// Attempt a token refresh via the backend proxy.
 /// Writes the new token on success, returns the new `access_token`.
 pub async fn refresh_token(client: &reqwest::Client, integration_id: &str) -> Result<String> {
@@ -1025,6 +1036,17 @@ pub async fn refresh_token(client: &reqwest::Client, integration_id: &str) -> Re
 pub async fn refresh_token_instance(
     store: Option<&SecretStore>,
     client: &reqwest::Client,
+    integration_id: &str,
+    instance: Option<&str>,
+) -> Result<String> {
+    refresh_token_instance_at(store, client, EXCHANGE_PROXY_URL, integration_id, instance).await
+}
+
+// URL 注入仅供受控测试；生产入口默认仍使用 EXCHANGE_PROXY_URL。
+async fn refresh_token_instance_at(
+    store: Option<&SecretStore>,
+    client: &reqwest::Client,
+    exchange_url: &str,
     integration_id: &str,
     instance: Option<&str>,
 ) -> Result<String> {
@@ -1062,16 +1084,22 @@ pub async fn refresh_token_instance(
         ) {
             obj.insert("subdomain".to_string(), Value::from(sub));
         }
-        let raw = client
-            .post(EXCHANGE_PROXY_URL)
-            .json(&refresh_body)
-            .send()
-            .await?;
+        let raw = client.post(exchange_url).json(&refresh_body).send().await?;
         let status = raw.status();
         let body = raw.text().await.unwrap_or_default();
         if status.is_success() {
             break serde_json::from_str(&body).map_err(|e| {
-                anyhow::anyhow!("oauth refresh returned non-JSON body: {e}: {body}")
+                let safe_body = redact_oauth_secrets(
+                    &body,
+                    &[
+                        refresh_tok.as_str(),
+                        stored
+                            .get("access_token")
+                            .and_then(Value::as_str)
+                            .unwrap_or_default(),
+                    ],
+                );
+                anyhow::anyhow!("oauth refresh returned non-JSON body: {e}: {safe_body}")
             })?;
         }
 
@@ -1094,11 +1122,21 @@ pub async fn refresh_token_instance(
             }
         }
 
+        let safe_body = redact_oauth_secrets(
+            &body,
+            &[
+                refresh_tok.as_str(),
+                stored
+                    .get("access_token")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default(),
+            ],
+        );
         return Err(anyhow::anyhow!(
             "oauth refresh for {} returned {}: {}",
             integration_id,
             status,
-            body
+            safe_body
         ));
     };
 
@@ -1120,6 +1158,10 @@ pub async fn refresh_token_instance(
     //    subsequent lookups find first (exact-match wins over fallback) —
     //    a stranded entry which, per (1), also lacks refresh_token. This is
     //    the "google calendar reconnects every hour" loop.
+    let access_token = resp["access_token"]
+        .as_str()
+        .map(String::from)
+        .ok_or_else(|| anyhow::anyhow!("no access_token in refresh response"))?;
     let merged = merge_refresh_response(&stored, &resp);
     write_oauth_token_instance(
         store,
@@ -1129,10 +1171,7 @@ pub async fn refresh_token_instance(
     )
     .await?;
 
-    resp["access_token"]
-        .as_str()
-        .map(String::from)
-        .ok_or_else(|| anyhow::anyhow!("no access_token in refresh response"))
+    Ok(access_token)
 }
 
 /// Overlay `resp` on top of `stored`. Fields in `resp` win; fields only in
@@ -1244,6 +1283,8 @@ mod tests {
     use super::*;
     use serde_json::json;
     use sqlx::SqlitePool;
+    use wiremock::matchers::{method, path};
+    use wiremock::{Mock, MockServer, ResponseTemplate};
 
     async fn mem_store() -> SecretStore {
         let pool = SqlitePool::connect(":memory:").await.unwrap();
@@ -1366,6 +1407,137 @@ mod tests {
         assert!(!looks_like_invalid_grant(
             StatusCode::BAD_REQUEST,
             r#"{"error":"invalid_scope"}"#
+        ));
+    }
+
+    #[tokio::test]
+    async fn exchange_error_redacts_the_authorization_code() {
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/oauth/exchange"))
+            .respond_with(ResponseTemplate::new(400).set_body_string(
+                r#"{"error":"invalid_grant","code":"code-sentinel","token":"access-sentinel"}"#,
+            ))
+            .expect(1)
+            .mount(&server)
+            .await;
+
+        let error = exchange_code_at(
+            &reqwest::Client::new(),
+            &format!("{}/oauth/exchange", server.uri()),
+            "_t_exchange_error_redaction",
+            "code-sentinel",
+            "http://localhost/callback",
+            None,
+        )
+        .await
+        .expect_err("the mock broker must reject the exchange");
+        let error = format!("{error:#}");
+
+        assert!(error.contains("<redacted>"));
+        assert!(!error.contains("code-sentinel"));
+    }
+
+    #[tokio::test]
+    async fn refresh_without_access_token_preserves_the_stored_instance() {
+        let store = mem_store().await;
+        let id = "_t_refresh_missing_access";
+        let instance = "alice@example.invalid";
+        let key = store_key(id, Some(instance));
+        let original = json!({
+            "access_token": "access-sentinel",
+            "refresh_token": "refresh-sentinel",
+            "email": instance,
+        });
+        store.set_json(&key, &original).await.unwrap();
+
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/oauth/exchange"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+                "token_type": "Bearer"
+            })))
+            .expect(1)
+            .mount(&server)
+            .await;
+
+        let error = refresh_token_instance_at(
+            Some(&store),
+            &reqwest::Client::new(),
+            &format!("{}/oauth/exchange", server.uri()),
+            id,
+            Some(instance),
+        )
+        .await
+        .expect_err("a refresh response without access_token must fail");
+
+        assert!(format!("{error:#}").contains("no access_token"));
+        assert!(
+            store.get_json::<Value>(&key).await.unwrap() == Some(original),
+            "stored credentials changed after a failed refresh"
+        );
+    }
+
+    #[tokio::test]
+    async fn refresh_error_redacts_the_stored_tokens() {
+        let store = mem_store().await;
+        let id = "_t_refresh_error_redaction";
+        let instance = "alice@example.invalid";
+        let key = store_key(id, Some(instance));
+        let original = json!({
+            "access_token": "access-sentinel",
+            "refresh_token": "refresh-sentinel",
+            "email": instance,
+        });
+        store.set_json(&key, &original).await.unwrap();
+
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/oauth/exchange"))
+            .respond_with(ResponseTemplate::new(400).set_body_string(
+                r#"{"error":"invalid_grant","refresh_token":"refresh-sentinel","access_token":"access-sentinel"}"#,
+            ))
+            .expect(1)
+            .mount(&server)
+            .await;
+
+        let error = refresh_token_instance_at(
+            Some(&store),
+            &reqwest::Client::new(),
+            &format!("{}/oauth/exchange", server.uri()),
+            id,
+            Some(instance),
+        )
+        .await
+        .expect_err("the mock provider must reject the refresh");
+        let error = format!("{error:#}");
+
+        assert!(error.contains("<redacted>"));
+        assert!(!error.contains("refresh-sentinel"));
+        assert!(!error.contains("access-sentinel"));
+        assert!(
+            store.get_json::<Value>(&key).await.unwrap() == Some(original),
+            "stored credentials changed after a failed refresh"
+        );
+    }
+
+    #[test]
+    fn redact_oauth_secrets_hides_literal_secrets_and_keeps_safe_bodies() {
+        assert_eq!(
+            redact_oauth_secrets("error: code-123 rt-456", &["code-123", "rt-456"]),
+            "error: <redacted> <redacted>"
+        );
+        assert_eq!(
+            redact_oauth_secrets("invalid_grant", &["code-123", "rt-456"]),
+            "invalid_grant"
+        );
+        assert_eq!(redact_oauth_secrets("body", &[""]), "body");
+        assert!(looks_like_invalid_grant(
+            reqwest::StatusCode::BAD_REQUEST,
+            &redact_oauth_secrets(
+                r#"{"error":"invalid_grant","refresh_token":"rt-456"}"#,
+                &["rt-456"]
+            )
         ));
     }
 
@@ -2450,9 +2622,30 @@ mod tests {
 /// On failure, includes the raw response body in the error so callers can
 /// surface the upstream provider message (AADSTS, invalid_grant, …) instead
 /// of just the HTTP status. Without this, every OAuth failure logged the
-/// same opaque `400 Bad Request` and we had no way to tell the cause.
+/// same opaque `400 Bad Request` and we had no way to tell the cause. The
+/// authorization code is redacted before the body is included in the error.
 pub async fn exchange_code(
     client: &reqwest::Client,
+    integration_id: &str,
+    code: &str,
+    redirect_uri: &str,
+    extra: Option<&serde_json::Map<String, Value>>,
+) -> Result<Value> {
+    exchange_code_at(
+        client,
+        EXCHANGE_PROXY_URL,
+        integration_id,
+        code,
+        redirect_uri,
+        extra,
+    )
+    .await
+}
+
+// URL 注入只供受控测试；生产入口默认仍使用 EXCHANGE_PROXY_URL。
+async fn exchange_code_at(
+    client: &reqwest::Client,
+    exchange_url: &str,
     integration_id: &str,
     code: &str,
     redirect_uri: &str,
@@ -2471,22 +2664,20 @@ pub async fn exchange_code(
             obj.insert(k.clone(), v.clone());
         }
     }
-    let resp = client
-        .post(EXCHANGE_PROXY_URL)
-        .json(&payload)
-        .send()
-        .await?;
+    let resp = client.post(exchange_url).json(&payload).send().await?;
     let status = resp.status();
     let body = resp.text().await.unwrap_or_default();
     if !status.is_success() {
+        let safe_body = redact_oauth_secrets(&body, &[code]);
         return Err(anyhow::anyhow!(
             "oauth exchange for {} returned {}: {}",
             integration_id,
             status,
-            body
+            safe_body
         ));
     }
+    let safe_body = redact_oauth_secrets(&body, &[code]);
     let json: Value = serde_json::from_str(&body)
-        .map_err(|e| anyhow::anyhow!("oauth exchange returned non-JSON body: {e}: {body}"))?;
+        .map_err(|e| anyhow::anyhow!("oauth exchange returned non-JSON body: {e}: {safe_body}"))?;
     Ok(json)
 }
