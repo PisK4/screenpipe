@@ -1,0 +1,80 @@
+{
+  "checked_at": "2026-12-02T18:21:23.724204+00:00",
+  "preview_tree": "a5a0e0559ba4fa6b0bb4f37bba070c11043825a6",
+  "relative_links_checked": 148,
+  "missing_in_preview": [
+    {
+      "document": "docs/rebrand/2026-11-29/assessment.md",
+      "line": 44,
+      "target": "apps/screenpipe-app-tauri/lib/auth-guard.tsx",
+      "exists_at_assessment_baseline": true
+    },
+    {
+      "document": "docs/rebrand/2026-11-29/assessment.md",
+      "line": 95,
+      "target": "apps/screenpipe-app-tauri/e2e/local-edition.e2e.ts",
+      "exists_at_assessment_baseline": true
+    },
+    {
+      "document": "docs/rebrand/2026-11-29/assessment.md",
+      "line": 95,
+      "target": "apps/screenpipe-app-tauri/e2e/specs/first-run-local-edition.spec.ts",
+      "exists_at_assessment_baseline": true
+    },
+    {
+      "document": "docs/rebrand/2026-11-29/assessment.md",
+      "line": 98,
+      "target": "apps/screenpipe-workflows-web/app/enterprise-preview/page.tsx",
+      "exists_at_assessment_baseline": true
+    },
+    {
+      "document": "docs/rebrand/2026-11-29/assessment.md",
+      "line": 112,
+      "target": "apps/screenpipe-app-tauri/src-tauri/src/auth_token.rs",
+      "exists_at_assessment_baseline": true
+    },
+    {
+      "document": "docs/rebrand/2026-11-29/assessment.md",
+      "line": 115,
+      "target": "crates/screenpipe-engine/src/cli/login.rs",
+      "exists_at_assessment_baseline": true
+    },
+    {
+      "document": "docs/rebrand/2026-11-29/assessment.md",
+      "line": 116,
+      "target": "apps/screenpipe-app-tauri/lib/auth-guard.tsx",
+      "exists_at_assessment_baseline": true
+    },
+    {
+      "document": "docs/rebrand/2026-11-29/assessment.md",
+      "line": 120,
+      "target": "apps/screenpipe-app-tauri/lib/auth-guard.tsx",
+      "exists_at_assessment_baseline": true
+    },
+    {
+      "document": "docs/rebrand/2026-11-29/assessment.md",
+      "line": 122,
+      "target": "apps/screenpipe-app-tauri/components/chat/standalone/private-model-verification.tsx",
+      "exists_at_assessment_baseline": true
+    },
+    {
+      "document": "docs/rebrand/2026-11-29/assessment.md",
+      "line": 128,
+      "target": "apps/screenpipe-app-tauri/components/changelog-dialog.tsx",
+      "exists_at_assessment_baseline": true
+    },
+    {
+      "document": "docs/rebrand/2026-11-29/assessment.md",
+      "line": 128,
+      "target": "apps/screenpipe-app-tauri/app/(main",
+      "exists_at_assessment_baseline": false
+    },
+    {
+      "document": "docs/rebrand/2026-11-29/assessment.md",
+      "line": 238,
+      "target": "apps/screenpipe-app-tauri/components/pipe-store.tsx",
+      "exists_at_assessment_baseline": true
+    }
+  ],
+  "scope": "检查候选合成树的相对文件链接；历史源码链接按原证据基线另列，不改写历史。"
+}

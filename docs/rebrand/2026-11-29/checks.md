@@ -1,5 +1,23 @@
 # 本轮评估检查记录
 
+## 2026-12-03 复核：区分旧评估、已合入实现与未完成验收
+
+固定产品基线为 `f928bab7f4f9d297081f80024f34e9909774b18d`；评估输入为 `4f4af3f2565f295ac90bb1ee3fa8f64ad748c0ef`。本轮只补评估现状与归档证据，不改产品代码或旧历史正文。下方 2026-12-01 的“合入条件”、N3 失败与旧估时继续保留当时含义，不用新结论覆盖。
+
+| 检查 | 命令／方法 | 结果与边界 |
+|---|---|---|
+| 两个盘点脚本自检 | `python3 -I docs/rebrand/2026-11-29/inventory.py --self-test`；`python3 -I docs/rebrand/2026-11-29/trace_scan.py --self-test` | 各 exit 0；本轮未改词典、白名单或脚本 |
+| 旧基线可复现性 | 上述两脚本分别以 `--revision 8e988da80b6bcf3d2dbb2ef1ad334a26c32d57a6` 输出至全新临时目录，与已有归档按字节比较 | 两命令 exit 0；inventory SHA-256 `dd480f376e720163f202a56d10b435113c471719a97a801e8ce8e8d1b8d01ad9`、trace `f347e94f0d759a88cfa431707e43f986cbd38852579ffbaacbe82d21409bc74b`，均与已有归档一致 |
+| 当前固定基线盘点 | `python3 -I docs/rebrand/2026-11-29/trace_scan.py --revision f928bab7f4f9d297081f80024f34e9909774b18d` | exit 0；3,891 文件，原始输出归档为 [trace-f928bab7f.json](evidence/trace-f928bab7f.json)，SHA-256 `ef8c38a2147d6b22d706dd048639435a834b1c06f7c5da59c1c3660d87a116fc`；有命中仍 exit 0，不是清理门禁或产品缺陷总数 |
+| 原评估合成树 | `git merge-tree --write-tree f928bab7f4f9d297081f80024f34e9909774b18d 4f4af3f2565f295ac90bb1ee3fa8f64ad748c0ef` | exit 0，无冲突，候选树 `a5a0e0559ba4fa6b0bb4f37bba070c11043825a6`；未移动分支或改 index。只代表补记前输入，不能用它证明本轮提交后的合并结果 |
+| 相对文件链接 | 一次性 Python 标准库检查脚本：从候选 Git 树读取 Markdown，以平衡括号解析行内目标，分别执行 `git cat-file -e <候选树>:<路径>` 与 `git cat-file -e 8e988da80:<路径>` | parser 四项断言通过；148 处链接中 137 处在候选树存在，11 处／9 路径仅历史基线存在，两边均缺失为 0。旧正则误截断 `(main)` 的 1 个假阳性保留在 [v1 收据](evidence/relative-links-v1-f928bab7f.json)，纠正结果见 [v2 收据](evidence/relative-links-v2-f928bab7f.json)。脚本未入库，不冒充通用 Markdown 校验器，不验证锚点或引用语义 |
+| 实现与验收分态 | `git merge-base --is-ancestor <提交> f928bab7f`；固定提交读取 `specs/140-rebrand-ab-cleanup/tasks.md` | 主实现、Provider／CI、CLI／Pipe 证据已在基线；T020、T021 仍 `[ ]`，不是整体验收完成。旧 Provider／CI 分支与主线补丁等价性沿用前序核验，本轮不重复合并 |
+| 截图旁支与编译收据 | 读取既有 `official-compile-results.json` 并校验 SHA-256；核对 `aed6bd3fc` 不是产品基线祖先 | 编译收据 `298d26e248e454b244cf064739341b5bf28d8dd9d2ef426462ac373f447e1cfc` 记录 `9efc51e34` 上官方离线 `--no-run` exit 0；本轮未重跑。成功轮 screen 复用前轮产物、engine／app 重新编译并链接；没有执行测试或 App，不解除安装阻塞 |
+
+归档的[复核收据](evidence/refresh-f928bab7f.json)保留输入提交、原临时收据哈希与本轮取得的结果摘要，不含本机个人绝对路径。旧 18 个文件除 assessment／checks 的新补记及阅读提示外保持字节不变；两个文档的旧历史正文另做字节断言。新补记后的合成树、链接与提交检查以该提交的最终检查为准，不复用上方旧候选树结论。
+
+本轮不重跑 N3、许可打包检查、产品测试或 App 验收；不检查远端权限，不读取真实录制／设置／凭据，不合并、不安装、不 push。C／D 的 SDD141 由另一会话规划，不修改其未跟踪规格；主 checkout 的未跟踪研究文档与其他 worktree 保持原样。
+
 ## 2026-12-01 复核：唯一社区开源版本与整体改名
 
 固定产品基线：`8e988da80b6bcf3d2dbb2ef1ad334a26c32d57a6`。本轮仅更新本目录的评估、扫描脚本与证据，不修改产品代码。下方 2026-11-29 检查保留原证据时点，不将旧许可检查冒充本轮复跑。

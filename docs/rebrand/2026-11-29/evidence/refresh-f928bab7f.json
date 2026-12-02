@@ -1,0 +1,235 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-02T18:30:29.443656+00:00",
+  "product_baseline": "f928bab7f4f9d297081f80024f34e9909774b18d",
+  "assessment_input": "4f4af3f2565f295ac90bb1ee3fa8f64ad748c0ef",
+  "archive_baseline": "8e988da80b6bcf3d2dbb2ef1ad334a26c32d57a6",
+  "verification_started_at": "2026-12-02T18:20:25.708834+00:00",
+  "verification_finished_at": "2026-12-02T18:20:51.722588+00:00",
+  "source_verification_sha256": "7634c3db868ccb6fec56c8bef9d8da823673a3bc3458b389cf6cd1f9d87f4698",
+  "commands_relative_to": "assessment worktree repository root",
+  "archive_replay_and_self_tests": [
+    {
+      "command": [
+        "python3",
+        "-I",
+        "docs/rebrand/2026-11-29/inventory.py",
+        "--self-test"
+      ],
+      "exit": 0,
+      "stdout": "自检通过：目录分类、大小写、版本称谓及宣传头过滤。",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python3",
+        "-I",
+        "docs/rebrand/2026-11-29/trace_scan.py",
+        "--self-test"
+      ],
+      "exit": 0,
+      "stdout": "self-test ok",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python3",
+        "-I",
+        "docs/rebrand/2026-11-29/inventory.py",
+        "--revision",
+        "8e988da80b6bcf3d2dbb2ef1ad334a26c32d57a6"
+      ],
+      "exit": 0,
+      "matches_archive_bytes": true,
+      "output_sha256": "dd480f376e720163f202a56d10b435113c471719a97a801e8ce8e8d1b8d01ad9"
+    },
+    {
+      "command": [
+        "python3",
+        "-I",
+        "docs/rebrand/2026-11-29/trace_scan.py",
+        "--revision",
+        "8e988da80b6bcf3d2dbb2ef1ad334a26c32d57a6"
+      ],
+      "exit": 0,
+      "matches_archive_bytes": true,
+      "output_sha256": "f347e94f0d759a88cfa431707e43f986cbd38852579ffbaacbe82d21409bc74b"
+    }
+  ],
+  "current_trace": {
+    "command": [
+      "python3",
+      "-I",
+      "docs/rebrand/2026-11-29/trace_scan.py",
+      "--revision",
+      "f928bab7f4f9d297081f80024f34e9909774b18d"
+    ],
+    "exit": 0,
+    "sha256": "ef8c38a2147d6b22d706dd048639435a834b1c06f7c5da59c1c3660d87a116fc",
+    "scanned_files": 3891,
+    "groups": {
+      "account": {
+        "files": 46,
+        "lines": 80,
+        "nontest_files": 17,
+        "nontest_lines": 23,
+        "allowlisted_lines": 0
+      },
+      "plan": {
+        "files": 68,
+        "lines": 215,
+        "nontest_files": 33,
+        "nontest_lines": 89,
+        "allowlisted_lines": 7
+      },
+      "hosted_ai": {
+        "files": 147,
+        "lines": 613,
+        "nontest_files": 84,
+        "nontest_lines": 274,
+        "allowlisted_lines": 0
+      },
+      "managed": {
+        "files": 85,
+        "lines": 255,
+        "nontest_files": 42,
+        "nontest_lines": 88,
+        "allowlisted_lines": 11
+      },
+      "edition": {
+        "files": 12,
+        "lines": 20,
+        "nontest_files": 7,
+        "nontest_lines": 9,
+        "allowlisted_lines": 0
+      },
+      "telemetry": {
+        "files": 29,
+        "lines": 55,
+        "nontest_files": 15,
+        "nontest_lines": 19,
+        "allowlisted_lines": 32
+      },
+      "header": {
+        "files": 2566,
+        "lines": 2586,
+        "nontest_files": 1728,
+        "nontest_lines": 1742,
+        "allowlisted_lines": 0
+      }
+    },
+    "archive_groups": {
+      "account": {
+        "files": 75,
+        "lines": 326
+      },
+      "plan": {
+        "files": 78,
+        "lines": 247
+      },
+      "hosted_ai": {
+        "files": 168,
+        "lines": 685
+      },
+      "managed": {
+        "files": 96,
+        "lines": 309
+      },
+      "edition": {
+        "files": 24,
+        "lines": 46
+      },
+      "telemetry": {
+        "files": 33,
+        "lines": 62
+      },
+      "header": {
+        "files": 2560,
+        "lines": 2580
+      }
+    },
+    "not_a_failure_gate": true
+  },
+  "pre_update_merge_preview": {
+    "exit": 0,
+    "stdout": "a5a0e0559ba4fa6b0bb4f37bba070c11043825a6",
+    "stderr": "",
+    "refs_changed": false
+  },
+  "pre_update_document_sha256": {
+    "docs/rebrand/2026-11-29/assessment.md": "6aff89163d42ac207df3be9c6cd531e1d53b0415c1e39a3ad1b7d37f91fc01f2",
+    "docs/rebrand/2026-11-29/check_license_followup.py": "a5d9f23d6a5c37a7aa42b5fefd4e7d25b33b6c496715b17d2a28bd18e54f7552",
+    "docs/rebrand/2026-11-29/check_license_packaging.py": "1d608413f54a706048954c759c6c32095d95117ceb0dae1c3c5570e34b574ccf",
+    "docs/rebrand/2026-11-29/checks.md": "081f84fc9e4683d0c47ee5bb0f2788da765dd8415ef5d3a44767cec6316dcf24",
+    "docs/rebrand/2026-11-29/delta-e3f8e9876.md": "03b2e4e3cd1fb6fb8e92899eb8422b7e193aab99cc0b6a83a9d89c68fb3f71d1",
+    "docs/rebrand/2026-11-29/docs-check-e3f8e9876.log": "436fcab0531781782690e8eae527abac3485bde8f11fe34381f4ea3861514ecf",
+    "docs/rebrand/2026-11-29/evidence/docs-check-8e988da80.log": "cf702e7463214901957640b1407e4d5a37efdaa16695e29946292ecb09a9da60",
+    "docs/rebrand/2026-11-29/evidence/inventory-8e988da80.json": "dd480f376e720163f202a56d10b435113c471719a97a801e8ce8e8d1b8d01ad9",
+    "docs/rebrand/2026-11-29/evidence/trace-8e988da80.json": "f347e94f0d759a88cfa431707e43f986cbd38852579ffbaacbe82d21409bc74b",
+    "docs/rebrand/2026-11-29/inventory-e3f8e9876.json": "76d26b22dd52cac3c35a6a9b04cd08f092c8fff53cfe30fd6a7ca99f66c9ea47",
+    "docs/rebrand/2026-11-29/inventory.json": "fee428a121fd5b9dd82fcbde3cdc4bd1eca60fe46a010e98f85859ba36d77bc6",
+    "docs/rebrand/2026-11-29/inventory.py": "ef8df084c2c648b66951682dadd80734d43d3d83cbe6425f9b98b25ad437ef5e",
+    "docs/rebrand/2026-11-29/license-followup-f7bbb9c83.md": "9794f69799183bf5e098fec854c015b281e61e1619f6659ac42bdd13592abe3b",
+    "docs/rebrand/2026-11-29/license-packaging-648c0902e.json": "1f0d28aa3d4e5e3cd7057ea35c83fdea776f21d9ffaf34f620add21166a3258a",
+    "docs/rebrand/2026-11-29/license-packaging-followup-f7bbb9c83.json": "bcbb75840db9613c5e560cbbac587c55cb57ef8c1240a83977e2aa4b2828799d",
+    "docs/rebrand/2026-11-29/license-review-648c0902e.md": "7cda15cb6b2eac9b60dfe7b043c17a3be476572a98c3af0b3a7730cf536dd766",
+    "docs/rebrand/2026-11-29/trace_scan.py": "17bfd9bcbb63f82426dafe0cc4acbc5088386f55d327ef748d5f9426f709fd5f",
+    "docs/rebrand/2026-11-29/updates-regression-9cbecd8f8.log": "891b74e8e163c4b02df80438983b6a88a4ca7ac08a7ba40721cb5d69d8b25309"
+  },
+  "source_and_protected_document_unchanged_at_replay": true,
+  "archived_files_sha256": {
+    "trace-f928bab7f.json": "ef8c38a2147d6b22d706dd048639435a834b1c06f7c5da59c1c3660d87a116fc",
+    "relative-links-v1-f928bab7f.json": "7167bd23d05e4c641843ccbbbab1739f299d5a1eab65fa455d1e911da4c6df3a",
+    "relative-links-v2-f928bab7f.json": "4c6b739117df9d85683c03f8491f923ec4f17e5416ff9cb5a48dbf8435a888b5"
+  },
+  "implementation_commits_in_product_baseline": [
+    "458287c07",
+    "6e951d1e6",
+    "6708cb007",
+    "cc0d6af43",
+    "25bcaa198"
+  ],
+  "open_tasks": [
+    "T020",
+    "T021"
+  ],
+  "screenshot_branch_evidence": {
+    "branch_head": "aed6bd3fc07e96da9b2d9436209ee6c804b50b65",
+    "merged_into_product_baseline": false,
+    "green_results_sha256": "ba2efa44dbe83f0078d587ede35fbe55dad4f5d8c656f61e1700f1ef818f7323",
+    "green_phase_verified": true,
+    "green_verified_passed_names": [
+      "screenshot_privacy::macos::tests::first_safe_frame_wait_is_bounded_without_stopping_the_source",
+      "screenshot_privacy::macos::tests::producer_failure_wakes_waiters_and_recovery_preserves_safe_cached_frames",
+      "screenshot_privacy::macos::tests::policy_updates_retire_prepared_frames_and_reject_in_flight_old_policy",
+      "screenshot_privacy::macos::tests::cached_frame_keeps_its_scene_and_timestamp_after_the_live_scene_changes",
+      "screenshot_privacy::macos::tests::empty_cache_waits_for_the_stream_and_event_cancellation_keeps_the_source"
+    ],
+    "compile_results_sha256": "298d26e248e454b244cf064739341b5bf28d8dd9d2ef426462ac373f447e1cfc",
+    "compiled_head": "9efc51e34ea9256c6a8dfeb73576919638fefcc6",
+    "command": [
+      "bun",
+      "--no-env-file",
+      "run",
+      "test:tauri",
+      "--offline",
+      "--locked",
+      "--no-run"
+    ],
+    "exit": 0,
+    "compile_verified": true,
+    "crate_compile_log_observed": {
+      "screenpipe-screen": false,
+      "screenpipe-engine": true,
+      "screenpipe-app": true
+    },
+    "test_execution_observed": false,
+    "not_rerun_this_review": true
+  },
+  "scope": "仅固定 Git blob 与评估文档核验；扫描有命中仍退出 0。历史文件缺失不等于当前产品缺陷。本轮未重跑产品、N3 或许可测试，未操作 App、安装、合并、推送或访问真实录制及凭据。",
+  "limitations": [
+    "原 merge preview 与链接收据固定于补记前的 assessment 输入，不能替代补记后的合并检查。",
+    "链接检查只验证文件存在，不验证锚点、历史行号语义或 Markdown 全语法。",
+    "另一会话的 SDD141 规划不作为本分支产品实现或授权。"
+  ]
+}
