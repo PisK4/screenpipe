@@ -27,7 +27,7 @@
 | E2 | FR-004；SC-003；US1 | plan E2、T004／T007／T019／T024：六类 Provider 错误、产品码、Rust 投影及 TS 消费者 | T004／T007 合成回归、T024 补漏、T019 现行复验 passed；历史 eval blocked／不适用 | T007 与 T024 计数见各节，不与 T019 相加。T019 quota 独立 36 passed，provider／terminal 用例纳入全量前端复验；历史 terminal 材料缺失、entitlement／企业策略已退出当前门禁，详见 E7／T019，不计历史行为验证通过。账户状态拒绝保留不可重试，第三方 401／403／429 与六类失败保留；合成格式不是向真实 Provider 请求，真实 Provider／OS 尚未运行 |
 | E3 | FR-006–007、009–010；SC-004；US2 | plan E3、T008–009／T011–012：显式安装、认证、adoption、安全预览、receipt、旧开关／运营零请求 | not-run | 无；受控源日志须统计尝试，不只成功数 |
 | E4 | FR-005；SC-001、004；US2 | plan E4、T010／T012：模板、本地模型提示、旧迁移锚点、防复活清理、无托管 fallback | not-run | 无；历史匹配串保留不是失败 |
-| E5 | FR-010–011；SC-001–002、004、006；跨故事 | plan E5、T020–021：原生启动／持续持久写入／查询／重启、故障负例、认证、热路径／单 writer、平台编译／入口 | T023 保留回归 passed；T020–021 场景 not-run | T023：Pi 14／14、非空 Agent 临时存储回归 1／1，均先核对非零收集再运行；见 T023 记录，不等于真实 App 启动／录制／两次重启。未安装替换本机 App；共享队列不可用记 blocked |
+| E5 | FR-010–011；SC-001–002、004、006；跨故事 | plan E5、T020–021：原生启动／持续持久写入／查询／重启、故障负例、认证、热路径／单 writer、平台编译／入口 | T020 隔离原生 37 项 passed；真实 App／两次 App 重启 not-run；Windows／Linux blocked；T021 未完成 | T020 八组均先非零收集再执行，37 个唯一测试名通过；零收集的 authorized_start 不计通过。跨进程锁仅为测试二进制证据，storage shutdown 仅为 owner drain 结构证据；未做真实 App 持续写入、运行期 writer／资源采样或端到端认证矩阵。T023 的 Pi 14／14、临时 store 1／1 保留且不相加。完整命令与限制见 T020；任务保持未勾，未安装替换本机 App |
 | E6 | FR-001、008–009；SC-002、005；US3 | plan E6、T015–017／T019／T024：语言、ACP、scope、typecheck、bindings、cached i18n、前端／editor、覆盖映射 | T019 本地确定性复验 passed；真实原生行为仍归 E5 | T019 两宿主 typecheck、全量前端、绑定、cached prepare、两类覆盖映射均 exit 0；Vitest 6484 passed／1 skipped，Bun 414 pass，绑定 1 passed，隔离 editor 23 场景及请求审计通过，计数不相加。首轮环境失败与复跑见 T019。ja frontend 0/5255、native 0/347，zh-CN 4988/5255、347/347，仍有英文回退；不代表翻译完整、原生 E2E 或三平台通过 |
 | E7 | FR-004、009、011；SC-003、005–006 | plan E7、T019：逐例 eval 处置与本地确定性 grader | 逐例裁决完成；历史验证 blocked／不适用，不计 passed | terminal 缺历史对象／夹具；entitlement 与企业策略保留历史但不适用当前门禁；仅企业策略 --validate exit 0，不是行为验证。私有推理校准缺 grader blocked，真实 Pi 请求脚本未授权 not-run。合成 harness 自检 5 pass、现行 quota 独立 36 passed，完整来源／当前映射见 T019；均不冒充三例历史 --verify 通过 |
 | E8 | FR-001、007、011；SC-005–006 | T001／T013–014／T018／T021／T024：影响清单、单版本 CI、残留分类、一致性和 diff | T018 分类、T023／T024 缺口处置 passed；T021 整合 not-run | T018 的有界清单未解释项 0；所发现两类活消费者缺口已由 T024 先红后绿修复，见两节，不延伸为全仓零产品残留。T023 只修测试侧读取及显式禁止 origin 前提，生产前缀和历史 fixture 未变。整体 FR／SC 待 T020–021；T019 历史验证边界见 E7。盘点器 exit 0 不等于零残留，不得触发发布 |
@@ -296,6 +296,37 @@
 - Web editor 使用现有合成 preview 与隔离 harness：先核对两份共享 `workflow-collection` 源码与 Web 的 file: 副本逐字相同（T018 已冻结安装刷新，本次无共享源码变化），以 `NEXT_TELEMETRY_DISABLED=1 bun run dev --hostname 127.0.0.1 --port 18431` 启动自有服务并轮询 `/preview` 到 HTTP 200；再用 `WORKFLOWS_PREVIEW_URL=http://127.0.0.1:18431/preview WORKFLOW_EDITOR_ARTIFACTS=/private/tmp/sdd140-t019-editor-artifacts-mluxa8hh bun run test:editor`，**exit 0，23 个 RUN／23 个场景 PASS，另 1 条浏览器异常／请求审计 PASS**。日志 `/private/tmp/sdd140-t019-editor.log`、server 日志 `-editor-server.log`；已查看 `inline-workflow.png`，确认实际页面非空。隔离层禁止非同源 HTTP／WS、阻止 service worker，fixture 使用虚构数据；最终审计无异常或意外请求。结束后只终止本次启动的进程组，`PREVIEW_PORT_RELEASED=True`，未干预其他服务。此为 E6 编辑交互／scope 保留旁证，不是原生录制或账户清退证明。
 - **T019 的逐例裁决、现行候选命令映射与 E6 本地复验已完成；E7 历史行为验证不是 passed。** terminal 历史材料及私有推理校准仍 blocked，entitlement／企业策略不适用当前门禁，真实私有 AI 脚本未授权 not-run。实际使用的是合成测试与隔离浏览器，未调用真实 Provider、未读取真实 keychain、未运行原生录制或两次进程重启，未替换本机 App、发布或 push；T020–T021 与整体 FR／SC 仍待完成。
 
+### T020：隔离原生安全回归与未完成的运行验收（2026-12-02，macOS arm64）
+
+- 被测 HEAD `56edd2b3edfcec18bfae4d028ae222d18cdf9628`，所有测试执行时工作区干净；随后只更新本记录与 `tasks.md`，不改产品代码、测试或生成物。命令 cwd 为本 worktree 的 `apps/screenpipe-app-tauri`，PATH 前置 `/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin`，设置 `TZ=UTC`，移除 `SCREENPIPE_I18N_MODE`。全部使用官方机器级队列 `bun run test:tauri`，没有裸 Cargo／Tauri 或本地编译回退。
+- 下表每组均先执行 `bun run test:tauri <过滤器> -- --list`，核对非零完整测试名，再执行 `bun run test:tauri <过滤器> -- --nocapture`；收集与运行均 exit 0。日志前缀为 `/private/tmp/sdd140-t020-`，每行的 `<标签>-list.log`／`<标签>-run.log` 分别保留完整命令、输出与退出码。
+
+| 过滤器 | 日志标签 | 收集／通过 | 实际覆盖及限制 |
+|---|---|---|---|
+| `server_core::tests::` | `server-core` | 10／10 | 本地认证、启动存储失败、隐私初始化失败后释放 owner 并保留记录、跨进程恢复锁、端口重试与错误通知；不是 App 启动或真实录制。 |
+| `recording::capture_intent_tests::` | `capture-intent` | 2／2 | 暂停意图在 debounce／恢复重建期间保持，安装暂停须显式恢复。 |
+| `recording::spawn_lifecycle_lock_tests::` | `lifecycle-lock` | 1／1 | spawn 不等待已占用的 lifecycle lock；不提供真实启动延迟或资源基准。 |
+| `recording::shutdown_storage_tests::` | `storage-shutdown` | 3／3 | legacy／hybrid reader drain、storage pin 释放、取消 shutdown 后旧 owner 退出及迁移后重开。 |
+| `recording::local_api_auth_tests::` | `local-auth` | 1／1 | managed LAN 场景即使持久化 api_auth 为 false 仍要求 key；不是 HTTP／CLI／SDK／MCP／Pipe 端到端认证矩阵。 |
+| `recording::db_wedge::tests::` | `db-wedge` | 6／6 | 恢复预算与通知、过期 generation 拒绝、shutdown 卡住时进入 relaunch 验证决策。 |
+| `recording::teardown_tests::` | `teardown` | 3／3 | teardown 成功、错误与超时传播。 |
+| `recording::retry::tests::` | `active-retry` | 11／11 | 当前已接入的恢复准入、并发 lifecycle、暂停／退出／cooldown、capture slot 二次检查、临时 DB 持久记录与诊断脱敏。 |
+
+- 汇总为 **37 个唯一测试名 passed、0 failed**，依据实际 `test <完整名> ... ok` 去重并核对各组收集清单；不与 T007／T019／T023 等历史批次相加。`server_core` 的两个嵌套子进程 `1 passed` 输出属于该组测试内部调用，不另计两项；其他测试目标的 `0 tests` 不计通过。结构化结果分别位于 `/private/tmp/sdd140-t020-native-results.json`、`-native-remaining-results.json`、`-active-retry-results.json`。
+- 首批在 `bun run test:tauri recording::authorized_start::tests:: -- --list` 得到 exit 0、**收集 0** 后，编排脚本按防假通过规则 exit 2，未执行该组；日志 `/private/tmp/sdd140-t020-authorized-start-list.log`。静态核实 `recording.rs` 未声明 `authorized_start`，该文件的 8 个测试未编入当前目标，不能计 passed，也不能将其简单归为环境 blocked。当前生产恢复路径使用已声明的 `retry`，本次已运行上述 11 项；这不证明两个模块逐项等价或全部旧场景均已迁移。未接入文件作为观察项保留，未删除、未为使测试可运行而添加 mod 声明；是否废弃或补齐场景映射须另行评审。
+- **跨进程证据限于测试二进制，不是 App 两次重启。** `server_core::tests::recovery_lock_decision_survives_restart_and_support_redaction` 使用 `current_exe` 启动真实测试子进程，对同一临时 DB／锁验证未知远端 owner 不被抢占、锁与 DB 字节不变、可证明死亡的本机 owner 可恢复及脱敏日志；不等于录制 App 的退出、重启、持续采集和恢复。也不与 T007 的 mock app／store 重建混写。
+- **单 writer 与热路径仅有局部结构证据。** storage-shutdown 三例覆盖旧 owner drain 与重开，retry 覆盖共享 lifecycle 和 capture slot；没有运行真实 App 的进程／线程／writer 采样，未取得持续录制吞吐、CPU／内存或 token 等待时延数据，不能据此声明运行期无第二 writer、无 token 等待或资源零回归。本地认证仅有 server-core 的 `account_retirement_preserves_local_api_auth` 与 local-auth 一例；本轮未运行 HTTP／CLI／SDK／MCP／Pipe 端到端调用。
+- 真实 App harness 可行性只读检查：`git grep -n SCREENPIPE_ACCEPTANCE_ROOT -- apps/screenpipe-app-tauri` 仅命中 `e2e/account-free.e2e.ts` 自身，未发现以该变量衔接的仓内 runner。脚本需要 `results/account-free-*` 专属根、3171／11771／4471 端口、`.api-key`、PID 及外部编排，且 initial 阶段调用 `start_capture`；三个 phase 不会自行完成两次 App 重启。临时数据根不隔离系统 keychain、授权或真实采集，故未自行构造编排器、未启动 App、未执行该脚本或官方 E2E 构建。此处不是构建失败或队列不可用。
+
+| 未完成场景／平台 | 状态与缺口 |
+|---|---|
+| macOS arm64 真实 App 无 token 启动、授权持续写入／查询、两次 App 重启 | **not-run**；需经审查的运行编排、隔离测试主机与系统授权，当前不得据临时目录保证不触碰真实数据或 keychain。本机仅测试目标已编译／执行，不等于 E2E App 构建或入口验证。 |
+| macOS 真实 OS 拒绝、录制过滤、PII 释放、低盘／完整性负例 | **not-run／所需隔离条件 blocked**；本批只覆盖暂停、临时存储初始化／隐私设置失败及恢复锁，不冒充上述完整安全矩阵。不得在真实磁盘制造故障。 |
+| Windows 原生编译／运行 | **blocked**；当前为 macOS arm64，未准备或使用隔离 Windows 环境，不以 macOS 下的 parser 单测替代。 |
+| Linux 原生编译／运行 | **blocked**；未准备或使用隔离 Linux 环境。 |
+
+- **T020 仅隔离原生回归部分完成，任务保持 `[ ]`；E1／E5、整体 FR／SC 与 T021 均未关闭，最终合并条件尚未成立。** 未安装替换本机 App、未操作真实录制／Provider 凭据／keychain、未调用真实模型、未发布或 push。生成 schemas、绑定与其他非规格文件无 diff。
+
 ## 实施时每次记录的必填项
 
 1. 时间与执行人／环境；被测完整 SHA、相关未提交 diff／文件列表。
@@ -307,7 +338,7 @@
 
 ## 未关闭边界
 
-- T001–T019、T022–T024 已完成局部实现／逐例处置与受控回归；T020–T021 尚未完成。T019 历史 eval 的 blocked／不适用与真实模型 not-run 边界保留，不计历史行为验证通过。T018 分类发现的两类活消费者缺口已由 T024 先红后绿修复，不延伸为全仓零产品残留或整体验收通过。T007 的真实 App／OS 持续写入及两次进程重启比较仍由 T020 补齐。无完整产品验收、E2E、安装、网络抓包、真实 OAuth／Composio、24h 长跑或三平台发布证据。
+- T001–T019、T022–T024 已完成局部实现／逐例处置与受控回归；T020–T021 尚未完成。T020 已完成八组隔离原生回归，37 个唯一测试名通过；真实 App 启动、授权持续写入／查询、两次 App 重启及运行期 writer／资源观测 not-run，Windows／Linux 原生环境 blocked，任务保持未勾。跨进程锁测试不是 App 重启；最终合并条件尚未成立。T019 历史 eval 的 blocked／不适用与真实模型 not-run 边界保留，不计历史行为验证通过。T018 分类发现的两类活消费者缺口已由 T024 先红后绿修复，不延伸为全仓零产品残留或整体验收通过。T007 的真实 App／OS 持续写入及两次进程重启比较仍由 T020 补齐。无完整产品验收、E2E、安装、网络抓包、真实 OAuth／Composio、24h 长跑或三平台发布证据。
 - 现有 N3 57 项失败、137 的 FR-010／SC-005／代码回退未验收，保持原状态；本轮没有复跑或关闭。
 - C01 过渡、C08、S09 与下载来源等依赖仍受既有定案约束；A／B 规划完成不是整体 Rebrand 完成，更不表示所有旧官方依赖已消失。
 - 无身份／数据根／keychain／scheme／包名迁移；无用户数据修改。最终名称与发布归属不在本轮决定。
