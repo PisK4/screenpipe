@@ -204,6 +204,20 @@
 - 自检断言全部 **exit 0**：两项映射强制校验仍为 true；除各 suite 的 `files` 外，所有配置、suite 数量、平台、flows、confidence、criticality、kind 与 notes 均未修改；412 个文件路径存在且归属唯一。随后在本 worktree 的 `apps/screenpipe-app-tauri` 分别执行 `bun run coverage:core`、`bun run coverage:core:check`，均 **exit 0**，后者确认生成报告最新；日志 `/private/tmp/sdd140-t022-core-final.log` 记录完整 HEAD／cwd／命令／退出码。`git diff --check` **exit 0**。
 - 生成报告现为 **38 suites／412 files／3966 active／201 ignored／4167 declared test blocks**；数字来自现有源码静态盘点和映射更新，**不是本 Task 新增或执行了这些测试，更不是三平台运行通过或行覆盖率**。未降低校验规则，未修改生成器。T022 的清单修复与生成物一致性检查 passed；T017 尚未完成，E6 的前端／E2E／editor 与整体 FR／SC 不因本门禁恢复而关闭。未运行真实 App、录制、Provider、keychain、跨平台构建或发布。
 
+### T017：同步无账户 E2E、离线资源与生成接口（2026-12-02 09:07–09:41，macOS arm64）
+
+- 被测 HEAD `752c00502666cf61149820c8a53bd25f7c24b07b`，叠加本 Task 的 E2E spec／helper／覆盖映射、CI 与 npm runner、两份生成接口及任务／验收记录；T022 已单独提交，其 core map 修复不含在本 Task 差异中。以下 App 命令均在本 worktree 的 `apps/screenpipe-app-tauri` 执行，不启动真实 App，不接触真实录制、Provider 凭据或 keychain。
+- 原 `e2e/local-edition.e2e.ts` 改为 `e2e/account-free.e2e.ts`，专属结果目录前缀同步为 `results/account-free-`；原 `e2e/specs/first-run-local-edition.spec.ts` 改为 `first-run-account-free.spec.ts`。移除已删 `set_cloud_token` 调用、失效账户 seed／事件／等待和 runner 的 `cloud-authenticated`，保留本地 API 认证、Provider、引导学习窗口、暂停与持久写入断言。旧 `login`／`plan` 引导存档按现行恢复映射验证 permissions／engine，不恢复产品账户。固定 `en` 仅用于隔离测试文案，真实默认仍为 `uiLocale=system`。
+- 帮助 spec 删除随反馈上传退出而失效的附件用例，保留 Discord 卡。更新 banner 的设置持久化用例不删除：改用现存 `keep-search-after-quit`，先确保默认开启，再关闭并断言重载后仍为关闭，避免默认值掩盖丢写；保留延迟真实保存先于手动更新交接的时间戳断言，E2E 钩子只抑制破坏性重启。
+- 只读复核后修正与现行流程相反的旧测试前提：移除无人写入的 `SCREENPIPE_STARTUP_AUTHENTICATION_STATUS` 断言与死分支；更新按钮精确匹配现存的 `Restart to update`；权限页允许按真实授权状态自动前进，不要求 engine 不存在；recommended setup 的进度应为 `total - 1`，后面仍有 first-task，并同步覆盖说明；redirect 文案改为现存 acquisition 首屏。未修改产品流程来迁就测试，其中 recommended setup 的末步断言是既有缺陷。复核后在相同 HEAD 上重跑 `bun run e2e:coverage`、`bun run e2e:coverage:check`、`bun run coverage:core:check`、`bun run typecheck`，分别 **exit 0**；固定 `TZ=UTC`，分别独立运行 `bun x vitest run --config vitest.config.ts app/onboarding/page.test.tsx` 与 `bun x vitest run --config vitest.config.ts components/update-banner.test.tsx`，各 **1 文件／10 passed／exit 0**，日志 `/private/tmp/sdd140-t017-review-fixes.log`。失效前提静态自检先红后绿，仅证明源码一致性，不是 E2E 执行。额外 E2E tsc 仍 **exit 2／36 条**，映射重命名后新增 0／消失 0，日志 `/private/tmp/sdd140-t017-e2e-typecheck-review-final.log` 与 `-review-compare.log`；初次未映射重命名的比较断言失败，不计产品或类型回归。真实 E2E 仍 not-run，由 T020 补齐。
+- 同步 E2E map 的新路径与现行说明，并由 `bun run e2e:coverage` 生成 `e2e/COVERAGE.md`。声明计数为 **141 specs／416 test blocks**；help 从 2 变 1，其余直接检查的 brain／pipe inventory／pinch zoom／summary／handoff／learning／starred／pause 分别 **5／2／4／3／4／9／1／1**，onboarding-first-run 为 **9**、updater-banner 为 **2**。这些是源码声明数，不是 E2E 执行数。
+- `SCREENPIPE_I18N_MODE=cached bun run i18n:prepare` **exit 0**，ja 为 frontend **0/5255**、native **0/347**，zh-CN 为 **4988/5255**、**347/347**，保留英文回退告警，不联网补翻译。`lib/i18n/generated.json` 仍被 gitignore，不手改、不强制暂存。随后分别执行 `bun run e2e:coverage:check`、`bun run coverage:core:check`、`bun run typecheck`，各 **exit 0**；两类 map 是独立检查，不互相替代。日志 `/private/tmp/sdd140-t017-final-static.log`。
+- `bun run bindings:check` 首次 **exit 101／0 passed、1 failed**，解码断言确认只有 T016 中性化 Rust doc comment 后遗漏重生成的 JSDoc，无签名差异。通过官方队列依次 `bun run bindings:generate`、`bun run bindings:check`，各 **1 passed／exit 0**，日志 `/private/tmp/sdd140-t017-bindings-final.log`；本 Task 补交 `lib/utils/tauri.ts`，未手改生成文件或改写 T016 提交。
+- 首次 `bun run test` **exit 1**：Vitest **2 failed／6477 passed／1 skipped**，Bun runner 因串联失败未启动，日志 `/private/tmp/sdd140-t017-test-suite.log`。失败分别为 T011 改过 canonical CLI skill 后未刷新的已跟踪生成副本，以及未改动的 `workflow-run-progress.test.tsx` 宿主时区依赖（最后提交 `cf93159c4ab87ef549a69fd2e8b98527a25ff742`）。按既有入口 `bun run skills:generate` 补齐 `lib/generated/screenpipe-skills.ts`；解码核对仅 CLI skill 内容变化，其他生成内容相同。`TZ=UTC bun x vitest run --config vitest.config.ts scripts/gen-skill-content.test.ts components/workflows/workflow-run-progress.test.tsx` **2 文件／15 passed／exit 0**，日志 `/private/tmp/sdd140-t017-generated-skills-recovery.log`。没有改测试断言、产品时区逻辑或手写生成物。
+- 终验精确命令 `TZ=UTC bun run test` **exit 0**：Vitest **580 文件 passed／1 skipped，6479 tests passed／1 skipped**；Bun **34 文件／414 pass／0 fail**，日志 `/private/tmp/sdd140-t017-test-suite-final.log`，末尾 `T017_TEST_SUITE_FINAL_EXIT=0`。两种 runner 的计数分列；不与定向重跑或历史任务计数相加。skills 生成副本作为 T011 遗漏的消费者随本 Task 补交。
+- 额外执行 `bun x tsc --project e2e/tsconfig.json --noEmit` 仍 **exit 2／36 条既有诊断**，不是通过。基线／终验日志 `/private/tmp/sdd140-t017-e2e-typecheck-baseline.log`、`/private/tmp/sdd140-t017-e2e-typecheck-final.log`；先映射两组旧新文件名、再忽略诊断行列号后逐条多重集比较，**新增 0／消失 0**（`/private/tmp/sdd140-t017-e2e-typecheck-compare.log`）。App 的 typecheck 排除 e2e，不冒充覆盖这些 spec；这批 E2E **没有实跑，独立类型检查也未通过**。本任务只完成调用方／资源／清单同步，真实原生行为留 T020，E6 整体与 FR／SC 未因此关闭。
+- 对 `e2e`、`package.json`、`.github` 扫描 `local.edition|Local edition|cloud-authenticated|set_cloud_token|seedEntitledAccount|screenpipe-e2e-seed-account-user|attach-recent-recording|auto-update-toggle` 为零匹配（rg **exit 1**）；历史 docs／specs 里的旧路径保留。改动源码头部检查通过；生成的指令副本遵循既有 generated-file 标记豁免；原生 schemas 无 diff。T015 的 editor 证据保留于其任务记录，本次未重跑 editor；未运行真实 Provider、OS 授权录制、两次进程重启、其他平台构建或发布。
+
 ## 实施时每次记录的必填项
 
 1. 时间与执行人／环境；被测完整 SHA、相关未提交 diff／文件列表。
@@ -215,7 +229,7 @@
 
 ## 未关闭边界
 
-- T001–T016 与 T022 已完成局部实现与受控回归；T017–T021 尚未完成。T007 的真实 App／OS 持续写入及两次进程重启比较仍由 T020 补齐。无完整产品验收、E2E、安装、网络抓包、真实 OAuth／Composio、24h 长跑或三平台发布证据。
+- T001–T017 与 T022 已完成局部实现与受控回归；T018–T021 尚未完成。T007 的真实 App／OS 持续写入及两次进程重启比较仍由 T020 补齐。无完整产品验收、E2E、安装、网络抓包、真实 OAuth／Composio、24h 长跑或三平台发布证据。
 - 现有 N3 57 项失败、137 的 FR-010／SC-005／代码回退未验收，保持原状态；本轮没有复跑或关闭。
 - C01 过渡、C08、S09 与下载来源等依赖仍受既有定案约束；A／B 规划完成不是整体 Rebrand 完成，更不表示所有旧官方依赖已消失。
 - 无身份／数据根／keychain／scheme／包名迁移；无用户数据修改。最终名称与发布归属不在本轮决定。

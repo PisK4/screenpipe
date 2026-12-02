@@ -9,10 +9,9 @@
 // The banner offers to hand the moment over: copy a question, bring the agent
 // forward, let it answer from real captured context.
 //
-// Runs under `SCREENPIPE_E2E_SEED=onboarding,no-recording`, the authenticated
-// seed, for the same reason as first-run-learning-window.spec.ts: the whole
-// shell sits behind AppEntitlementGate and none of this is reachable signed
-// out.
+// 与 first-run-learning-window.spec.ts 相同，以
+// `SCREENPIPE_E2E_SEED=onboarding,no-recording` 运行：onboarding 种子把应用
+// 带到 Home。账户/entitlement 接缝已在 007 退役，不再需要登录。
 //
 // WHAT THIS SPEC PROVES, AND WHAT IT DELIBERATELY DOES NOT
 //
@@ -56,7 +55,6 @@ const seedFlags = E2E_SEED_FLAGS.split(",")
 const canRun = seedFlags.includes("onboarding");
 
 const LEARNING_STORAGE_KEY = "screenpipe.first-run.learning-window.v1";
-const E2E_ACCOUNT_USER_KEY = "screenpipe_e2e_account_user";
 const BANNER = '[data-testid="first-run-learning-banner"]';
 const SUMMARY = '[data-testid="first-run-open-summary"]';
 const ASK_AGENT = '[data-testid="first-run-ask-agent"]';
@@ -131,29 +129,11 @@ const openHomeWith = async (state: Record<string, unknown>) => {
   await waitForWindowHandle("home", t(20_000));
   await browser.switchToWindow("home");
   await browser.execute(
-    (accountKey: string, learningKey: string, learningValue: string) => {
-      const checkedAt = new Date().toISOString();
-      window.localStorage.setItem(
-        accountKey,
-        JSON.stringify({
-          id: "e2e-handoff-user",
-          email: "e2e-handoff@screenpipe.test",
-          token: "e2e-handoff-token",
-          app_entitled: true,
-          subscription_plan: "standard",
-          entitlement: {
-            active: true,
-            plan: "standard",
-            source: "subscription",
-            checked_at: checkedAt,
-            features: { app: true, cloud: false },
-          },
-        }),
-      );
+    (learningKey: string, learningValue: string) => {
       window.localStorage.setItem(learningKey, learningValue);
+      // 先写入再导航，确保新挂载的页面在启动时读到它。
       window.location.href = "/home?section=home";
     },
-    E2E_ACCOUNT_USER_KEY,
     LEARNING_STORAGE_KEY,
     JSON.stringify(state),
   );

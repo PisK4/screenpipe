@@ -29,10 +29,6 @@ import { saveScreenshot } from "../helpers/screenshot-utils.js";
 //   - the canvas zoom controls stay anchored, clamped, and persisted
 
 const VIEW_ID = "pinch-zoom-e2e";
-const E2E_ACCOUNT_USER_KEY = "screenpipe_e2e_account_user";
-const E2E_ACCOUNT_USER_EVENT = "screenpipe-e2e-seed-account-user";
-
-type ShowWindowPayload = { Home: { page: null } };
 
 interface CanvasViewport {
   x: number;
@@ -43,107 +39,6 @@ interface CanvasViewport {
 interface CanvasDocument {
   revision: number;
   viewport: CanvasViewport;
-}
-
-/** Brain sits behind the entitlement gate, so open Home with an entitled account. */
-async function seedEntitledAccount(): Promise<void> {
-  const windowPayload: ShowWindowPayload = { Home: { page: null } };
-  await browser.executeAsync(
-    (payload: ShowWindowPayload, done: (value?: unknown) => void) => {
-      const tauri = globalThis as unknown as {
-        __TAURI__?: {
-          core?: { invoke: (cmd: string, args: object) => Promise<unknown> };
-        };
-        __TAURI_INTERNALS__?: {
-          invoke: (cmd: string, args: object) => Promise<unknown>;
-        };
-      };
-      const invoke =
-        tauri.__TAURI__?.core?.invoke ?? tauri.__TAURI_INTERNALS__?.invoke;
-      if (!invoke) {
-        done();
-        return;
-      }
-      void invoke("show_window", { window: payload })
-        .then(() => done())
-        .catch(() => done());
-    },
-    windowPayload,
-  );
-
-  const homeHandle = await browser.waitUntil(
-    async () =>
-      (await browser.getWindowHandles()).find((handle) => handle === "home") ||
-      false,
-    { timeout: t(8_000), timeoutMsg: "Home window handle did not appear" },
-  );
-  await browser.switchToWindow(homeHandle as string);
-  const writeStartedAt = (await browser.execute(
-    (key: string, eventName: string) => {
-      const startedAt = performance.now();
-      delete document.documentElement.dataset.e2eSettingsWriteFinishedAt;
-      // The gate re-verifies against /api/user; without a stub that call fails
-      // and flips the app straight back to "sign in required".
-      const originalFetch = window.fetch.bind(window);
-      window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
-        const url =
-          typeof input === "string"
-            ? input
-            : input instanceof URL
-              ? input.href
-              : input.url;
-        if (new URL(url, window.location.href).pathname === "/api/user") {
-          return new Response(
-            JSON.stringify({
-              id: "e2e-pinch-zoom-user",
-              email: "e2e-pinch-zoom@screenpipe.test",
-              token: "e2e-pinch-zoom-token",
-              app_entitled: true,
-              subscription_plan: "standard",
-            }),
-            { status: 200, headers: { "Content-Type": "application/json" } },
-          );
-        }
-        return originalFetch(input, init);
-      };
-      const checkedAt = new Date().toISOString();
-      localStorage.setItem(
-        key,
-        JSON.stringify({
-          id: "e2e-pinch-zoom-user",
-          email: "e2e-pinch-zoom@screenpipe.test",
-          token: "e2e-pinch-zoom-token",
-          app_entitled: true,
-          subscription_plan: "standard",
-          entitlement: {
-            active: true,
-            plan: "standard",
-            source: "subscription",
-            checked_at: checkedAt,
-            features: { app: true, cloud: false },
-          },
-        }),
-      );
-      window.dispatchEvent(new Event(eventName));
-      return startedAt;
-    },
-    E2E_ACCOUNT_USER_KEY,
-    E2E_ACCOUNT_USER_EVENT,
-  )) as number;
-  await browser.waitUntil(
-    async () =>
-      (await browser.execute(
-        (startedAt: number) =>
-          Number(
-            document.documentElement.dataset.e2eSettingsWriteFinishedAt ?? 0,
-          ) >= startedAt,
-        writeStartedAt,
-      )) as boolean,
-    {
-      timeout: t(15_000),
-      timeoutMsg: "E2E account settings write did not finish",
-    },
-  );
 }
 
 async function emitNativeMagnify(magnification: number): Promise<void> {
@@ -276,7 +171,6 @@ describe("Live View canvas pinch zoom", function () {
 
   before(async () => {
     await waitForAppReady();
-    await seedEntitledAccount();
     await openHomeWindow();
 
     const existing = await invokeOrThrow<Array<{ id: string }>>(

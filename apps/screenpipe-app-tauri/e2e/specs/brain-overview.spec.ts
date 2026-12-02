@@ -70,8 +70,6 @@ const SELECTABLE_VIEW_ID = "my-overview";
 const FIXED_VIEW_ID = "daily-memory-fixed";
 const RANGE_TRUTH_VIEW_ID = "range-truth-e2e";
 const PIPE_NAME = "e2e-overview-pipe";
-const E2E_ACCOUNT_USER_KEY = "screenpipe_e2e_account_user";
-const E2E_ACCOUNT_USER_EVENT = "screenpipe-e2e-seed-account-user";
 
 const SUPPORTED_WINDOW_SIZES = [
   { width: 800, height: 600, label: "minimum" },
@@ -243,92 +241,6 @@ async function openHomeWithDiagnostics() {
     await saveScreenshot("brain-home-launch-failure").catch(() => "");
     throw error;
   }
-}
-
-async function seedEntitledAccount() {
-  await browser.executeAsync((done: (value?: unknown) => void) => {
-    const global = globalThis as any;
-    const invoke =
-      global.__TAURI__?.core?.invoke ?? global.__TAURI_INTERNALS__?.invoke;
-    if (!invoke) {
-      done();
-      return;
-    }
-    void invoke("show_window", { window: { Home: { page: null } } })
-      .then(() => done())
-      .catch(() => done());
-  });
-  const homeHandle = await browser.waitUntil(
-    async () =>
-      (await browser.getWindowHandles()).find((handle) => handle === "home") ||
-      false,
-    { timeout: t(8_000), timeoutMsg: "Home window handle did not appear" },
-  );
-  await browser.switchToWindow(homeHandle as string);
-  const writeStartedAt = (await browser.execute(
-    (key: string, eventName: string) => {
-      const startedAt = performance.now();
-      delete document.documentElement.dataset.e2eSettingsWriteFinishedAt;
-      const originalFetch = window.fetch.bind(window);
-      window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
-        const url =
-          typeof input === "string"
-            ? input
-            : input instanceof URL
-              ? input.href
-              : input.url;
-        if (new URL(url, window.location.href).pathname === "/api/user") {
-          return new Response(
-            JSON.stringify({
-              id: "e2e-brain-canvas-user",
-              email: "e2e-brain-canvas@screenpipe.test",
-              token: "e2e-brain-canvas-token",
-              app_entitled: true,
-              subscription_plan: "standard",
-            }),
-            { status: 200, headers: { "Content-Type": "application/json" } },
-          );
-        }
-        return originalFetch(input, init);
-      };
-      const checkedAt = new Date().toISOString();
-      localStorage.setItem(
-        key,
-        JSON.stringify({
-          id: "e2e-brain-canvas-user",
-          email: "e2e-brain-canvas@screenpipe.test",
-          token: "e2e-brain-canvas-token",
-          app_entitled: true,
-          subscription_plan: "standard",
-          entitlement: {
-            active: true,
-            plan: "standard",
-            source: "subscription",
-            checked_at: checkedAt,
-            features: { app: true, cloud: false },
-          },
-        }),
-      );
-      window.dispatchEvent(new Event(eventName));
-      return startedAt;
-    },
-    E2E_ACCOUNT_USER_KEY,
-    E2E_ACCOUNT_USER_EVENT,
-  )) as number;
-  await browser.waitUntil(
-    async () =>
-      (await browser.execute(
-        (startedAt: number) =>
-          Number(
-            document.documentElement.dataset.e2eSettingsWriteFinishedAt ?? 0,
-          ) >= startedAt,
-        writeStartedAt,
-      )) as boolean,
-    {
-      timeout: t(15_000),
-      timeoutMsg: "E2E account settings write did not finish",
-    },
-  );
 }
 
 async function clickEmptyCanvasSpace() {
@@ -688,7 +600,6 @@ describe("Brain Live Views", function () {
 
   it("keeps the delete-last-dashboard template journey scrollable and reviewable", async () => {
     await waitForAppReady();
-    await seedEntitledAccount();
     await openHomeWithDiagnostics();
     const piConversation = new PiConversationHarness(
       "e2e-live-view-template-recovery",
@@ -901,7 +812,6 @@ describe("Brain Live Views", function () {
 
   it("shows AI-proposed Blocks on an empty Canvas before acceptance", async () => {
     await waitForAppReady();
-    await seedEntitledAccount();
     await openHomeWithDiagnostics();
     const emptyViewId = "empty-canvas-ai-review";
     const proposedBlocks = [
@@ -1096,10 +1006,6 @@ describe("Brain Live Views", function () {
 
   it("reviews Canvas edits per Block without opening Chat", async () => {
     await waitForAppReady();
-    // Seed the isolated account for hosted-biased fixtures. The entitlement
-    // gate that used to require it was deleted in 007; local edition renders
-    // the product surface without an account.
-    await seedEntitledAccount();
     await openHomeWithDiagnostics();
     const piConversation = new PiConversationHarness(
       "e2e-live-view-inline-builder",

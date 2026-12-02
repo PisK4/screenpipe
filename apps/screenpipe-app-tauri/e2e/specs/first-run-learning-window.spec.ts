@@ -4,16 +4,12 @@
 
 // The learning window that runs immediately after setup ends.
 //
-// Runs with `SCREENPIPE_E2E_SEED=onboarding,no-recording` — the authenticated
-// seed — on purpose. The ENTIRE app shell sits behind AppEntitlementGate
-// (app/providers.tsx): with no account every surface is replaced by "sign in
-// required", so none of this is reachable. Real users arrive here having just
-// signed in during setup, which is what this seed reproduces.
+// 使用 `SCREENPIPE_E2E_SEED=onboarding,no-recording`：onboarding 种子完成设置，
+// 让 Home 进入可显示学习窗口的状态；不注入已退役的产品账户。
 //
 // `no-recording` is load-bearing for the empty-path test: no useful screen or
 // audio evidence arrives, so the assertion runs against a real engine answer
-// rather than a stubbed activity response. Entitlement recovery may restart
-// the server, so the exact classified reason is intentionally not pinned.
+// 而不是 stub 的活动响应；不固定具体的分类原因。
 //
 // What this proves that unit tests cannot:
 //   1. The banner mounts on Home — the surface setup now routes to — and its
@@ -45,16 +41,10 @@ const seedFlags = E2E_SEED_FLAGS.split(",")
   .map((flag) => flag.trim().toLowerCase())
   .filter(Boolean);
 
-// Without the onboarding seed there is no account, Brain renders the sign-in
-// wall instead of the section, and every assertion below would false-fail.
+// 未完成 onboarding 时应用不会落在 Home，下面的断言都会误报失败。
 const canRun = seedFlags.includes("onboarding");
 
 const LEARNING_STORAGE_KEY = "screenpipe.first-run.learning-window.v1";
-// Legacy E2E account seed key. The entitlement gate that consumed this hook
-// was deleted in 007, so seeding is no longer what makes Brain render; the
-// spec keeps the write for hosted-biased fixtures until the first-run E2E
-// rewrite in T063.
-const E2E_ACCOUNT_USER_KEY = "screenpipe_e2e_account_user";
 const BANNER = '[data-testid="first-run-learning-banner"]';
 const SUMMARY_CHAT_ID = "first-run-e2e";
 const SUMMARY_TEXT =
@@ -147,30 +137,11 @@ const openHomeWith = async (
   await waitForWindowHandle("home", t(20_000));
   await browser.switchToWindow("home");
   await browser.execute(
-    (accountKey: string, learningKey: string, learningValue: string) => {
-      const checkedAt = new Date().toISOString();
-      window.localStorage.setItem(
-        accountKey,
-        JSON.stringify({
-          id: "e2e-first-run-user",
-          email: "e2e-first-run@screenpipe.test",
-          token: "e2e-first-run-token",
-          app_entitled: true,
-          subscription_plan: "standard",
-          entitlement: {
-            active: true,
-            plan: "standard",
-            source: "subscription",
-            checked_at: checkedAt,
-            features: { app: true, cloud: false },
-          },
-        }),
-      );
+    (learningKey: string, learningValue: string) => {
       window.localStorage.setItem(learningKey, learningValue);
-      // Set both before navigating so the fresh mount reads them on boot.
+      // 先写入再导航，确保新挂载的页面在启动时读到它。
       window.location.href = "/home?section=home";
     },
-    E2E_ACCOUNT_USER_KEY,
     LEARNING_STORAGE_KEY,
     JSON.stringify(state),
   );
@@ -178,9 +149,8 @@ const openHomeWith = async (
     async () => (await browser.getUrl()).includes("section=home"),
     { timeout: t(20_000), timeoutMsg: "never routed to Home" },
   );
-  // Assert the shell rendered before looking for anything inside it, so an
-  // account-gate or routing failure reports as itself rather than as a
-  // missing banner.
+  // Assert the shell rendered before looking for anything inside it, so a
+  // routing failure reports as itself rather than as a missing banner.
   await browser.waitUntil(
     async () =>
       Boolean(

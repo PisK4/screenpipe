@@ -17,12 +17,11 @@
 //   2. One tap writes through to store.bin via the real settings command,
 //      not a mocked updateSettings.
 //   3. Skip records nothing at all.
-//   4. Existing entitlements cannot be restored into mandatory checkout, even
-//      when an older build persisted the plan step.
+//   4. 旧版本可能把已退役的 plan 步骤写进存档；现行映射必须把它带回
+//      engine，且全程不出现产品账户、登录或 checkout。
 //
-// The post-setup learning window lives in first-run-learning-window.spec.ts:
-// it renders on Brain, which is behind the account gate, so it needs the
-// authenticated seed that this fresh-install spec deliberately omits.
+// The post-setup learning window lives in first-run-learning-window.spec.ts
+// and is intentionally not covered here.
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -46,12 +45,6 @@ const seedFlags = E2E_SEED_FLAGS.split(",")
 // setup gate never fires and every assertion below would false-fail.
 const canRun = !seedFlags.includes("onboarding");
 
-const LEARNING_STORAGE_KEY = "screenpipe.first-run.learning-window.v1";
-const E2E_ACCOUNT_USER_KEY = "screenpipe_e2e_account_user";
-const E2E_ACCOUNT_USER_EVENT = "screenpipe-e2e-seed-account-user";
-const E2E_ACCOUNT_FIXTURE_ACTIVE_KEY =
-  "screenpipe_e2e_account_fixture_active";
-
 const bodyText = async (): Promise<string> =>
   (
     (await browser.execute(() => document.body?.innerText || "")) as string
@@ -64,8 +57,24 @@ const waitForBodyText = async (needle: string, timeout = 10_000) => {
   });
 };
 
+// 非 macOS 或已授权的实例会自动越过权限页，不能要求它停留在短暂步骤。
+const waitForPermissionsOrLater = async (timeout = 30_000) => {
+  await browser.waitUntil(
+    async () =>
+      Boolean(await browser.execute(() =>
+        !!document.querySelector(
+          '[data-testid="permission-wheel"], [data-testid="onboarding-engine-startup"], [data-testid="onboarding-final-setup"]',
+        ) || !!document.body?.innerText.toLowerCase().includes("record screenshots for the timeline"),
+      )),
+    {
+      timeout: t(timeout),
+      timeoutMsg: "onboarding never reached permissions or a subsequent local setup step",
+    },
+  );
+};
+
 /**
- * Drive the setup flow to a specific slide without a real login round-trip.
+ * 直接把 setup 恢复到指定步骤，不经过真实用户操作或账户往返。
  *
  * Re-opens the onboarding window rather than reloading in place: the page
  * restores a saved step only after settings and managed policy hydrate, and a
@@ -147,14 +156,12 @@ const seedFreshOnboardingPremise = async () => {
       isCompleted: false,
       completedAt: null,
       currentStep: null,
-      trialActivationFreshInstall: true,
       firstRunSummaryPhase: "idle",
       firstRunSummaryStartedAt: null,
       firstRunSummaryChatId: null,
       firstRunSummaryNotificationSentAt: null,
       firstRunSummaryNotificationId: null,
       firstRunSummaryError: null,
-      firstRunSummaryTelemetryVersion: 0,
     },
   });
   await invokeOrThrow("plugin:store|save", { rid });
@@ -163,96 +170,14 @@ const seedFreshOnboardingPremise = async () => {
       const status = await invokeOrThrow<{
         isCompleted: boolean;
         currentStep: string | null;
-        trialActivationFreshInstall: boolean;
       }>("get_onboarding_status");
-      return (
-        status.isCompleted === false &&
-        status.currentStep == null &&
-        status.trialActivationFreshInstall === true
-      );
+      return status.isCompleted === false && status.currentStep == null;
     },
     {
       timeout: t(10_000),
       timeoutMsg: "fresh onboarding premise was not persisted",
     },
   );
-};
-
-/**
- * Seed account truth through the app's E2E-only account hook.
- *
- * This uses SettingsProvider.updateSettings instead of editing store.bin: the
- * token follows the real encrypted-secret path and every webview receives the
- * settings broadcast. The marker is honored only by E2E bundles and prevents
- * the synthetic token from being sent to the production account API.
- */
-const seedOnboardingUser = async (user: Record<string, unknown>) => {
-  const seededUser = { ...user, __e2eSkipAccountRefresh: true };
-  await browser.execute(
-    (key: string, eventName: string, value: string, activeKey: string) => {
-      window.localStorage.setItem(activeKey, "1");
-      window.localStorage.setItem(key, value);
-      window.dispatchEvent(new Event(eventName));
-    },
-    E2E_ACCOUNT_USER_KEY,
-    E2E_ACCOUNT_USER_EVENT,
-    JSON.stringify(seededUser),
-    E2E_ACCOUNT_FIXTURE_ACTIVE_KEY,
-  );
-  await browser.waitUntil(
-    async () => {
-      const persisted = await readSetting<Record<string, unknown>>("user");
-      return (
-        persisted?.id === user.id &&
-        persisted?.__e2eSkipAccountRefresh === true
-      );
-    },
-    {
-      timeout: t(15_000),
-      timeoutMsg: `synthetic account ${String(user.id)} was not persisted`,
-    },
-  );
-};
-
-const clearOnboardingUser = async () => {
-  await browser.execute(
-    (key: string, eventName: string, activeKey: string) => {
-      window.localStorage.removeItem(activeKey);
-      window.localStorage.setItem(key, "null");
-      window.dispatchEvent(new Event(eventName));
-    },
-    E2E_ACCOUNT_USER_KEY,
-    E2E_ACCOUNT_USER_EVENT,
-    E2E_ACCOUNT_FIXTURE_ACTIVE_KEY,
-  );
-  await browser.waitUntil(async () => (await readSetting("user")) == null, {
-    timeout: t(15_000),
-    timeoutMsg: "synthetic onboarding account was not cleared",
-  });
-  await invokeOrThrow("set_cloud_token", { token: null });
-};
-
-const seedFreeOnboardingUser = async () => {
-  await clearOnboardingUser();
-  const checkedAt = new Date().toISOString();
-  await seedOnboardingUser({
-    id: "e2e-free-user",
-    clerk_id: "e2e-free-user",
-    token: "e2e-free-token",
-    email: "free-user@screenpipe.test",
-    cloud_subscribed: false,
-    app_entitled: false,
-    subscription_plan: "none",
-    entitlement_source: "none",
-    has_payment_method: false,
-    entitlement: {
-      active: false,
-      plan: "none",
-      source: "none",
-      checked_at: checkedAt,
-      features: { app: false, cloud: false },
-    },
-  });
 };
 
 /**
@@ -280,22 +205,6 @@ const waitForTestId = async (testId: string, timeout = 20_000) => {
   return browser.$(`[data-testid="${testId}"]`);
 };
 
-/** Count banners in the DOM directly — avoids wdio's chainable-array typing. */
-const bannerCount = async (): Promise<number> =>
-  (await browser.execute(
-    () =>
-      document.querySelectorAll('[data-testid="first-run-learning-banner"]')
-        .length,
-  )) as number;
-
-const seedLearningWindow = async (state: Record<string, unknown>) => {
-  await browser.execute(
-    (key: string, value: string) => window.localStorage.setItem(key, value),
-    LEARNING_STORAGE_KEY,
-    JSON.stringify(state),
-  );
-};
-
 (canRun ? describe : describe.skip)("First-run onboarding UX", function () {
   this.timeout(180_000);
 
@@ -304,13 +213,12 @@ const seedLearningWindow = async (state: Record<string, unknown>) => {
 
     // CI runs this after two other onboarding canaries and retries the whole
     // file in the same app/profile. Re-establish the fresh-install premise on
-    // every attempt so a prior synthetic account or completed retry cannot
-    // strand these assertions on Home or a later setup slide.
+    // every attempt so a completed retry cannot strand these assertions on
+    // Home or a later setup slide.
     await showWindow({ Home: { page: null } });
     await waitForWindowHandle("home", t(20_000));
     await browser.switchToWindow("home");
     await waitForAppReady();
-    await clearOnboardingUser();
     await seedFreshOnboardingPremise();
     await clearSetting("acquisitionSource");
 
@@ -320,11 +228,8 @@ const seedLearningWindow = async (state: Record<string, unknown>) => {
     await waitForWindowHandle("onboarding", t(20_000));
     await browser.switchToWindow("onboarding");
     await waitForWindowUrl("/onboarding", undefined, t(20_000));
-    await waitForTestId("login-cta", 20_000);
-  });
-
-  after(async () => {
-    await clearOnboardingUser().catch(() => {});
+    // 无账户的新装首屏就是 acquisition 步骤。
+    await waitForTestId("onboarding-acquisition", 20_000);
   });
 
   // ─── setup slides ──────────────────────────────────────────────────────
@@ -335,26 +240,18 @@ const seedLearningWindow = async (state: Record<string, unknown>) => {
     expect(await bodyText()).toContain("screenpipe");
   });
 
-  it("returns a signed-out restored post-login step to login", async () => {
-    await gotoSlide("engine");
-    await waitForTestId("login-cta", 30_000);
-    // Every onboarding mount starts on login before async persisted-state
-    // restore. Give that restore time to settle so this cannot pass on the
-    // transient initial frame while a broken build is about to show engine.
-    await browser.pause(t(1_500));
-    expect(await $('[data-testid="login-cta"]').isExisting()).toBe(true);
-    expect(
-      await browser.execute(
-        () =>
-          !!document.querySelector('[data-testid="onboarding-engine-startup"]'),
-      ),
-    ).toBe(false);
+  it("restores a retired login step at permissions without a product login", async () => {
+    // 产品登录已退役：旧存档里的 login 步骤必须落到最近的本地步骤，
+    // 而不是等待一个已删除的登录页。
+    await gotoSlide("login");
+    await waitForPermissionsOrLater();
+    const text = await bodyText();
+    expect(text).not.toContain("enter the code");
+    expect(text).not.toContain("opening secure checkout");
   });
 
   it("reaches the acquisition slide in the shipped slide order", async () => {
-    // The shipped flow reaches acquisition only after account creation. Seed
-    // that authenticated handoff before directly restoring post-login slides.
-    await seedFreeOnboardingUser();
+    // acquisition 是全新安装的第一步，不再需要先创建产品账户。
     await gotoSlide("acquisition");
     await waitForTestId("onboarding-acquisition", 45_000);
     await waitForBodyText("how did you find screenpipe");
@@ -371,7 +268,8 @@ const seedLearningWindow = async (state: Record<string, unknown>) => {
     expect(match).not.toBeNull();
     const [, current, total] = match!.map(Number);
     expect(total).toBeGreaterThanOrEqual(4);
-    expect(current).toBeGreaterThanOrEqual(2);
+    // acquisition 现在是无账户流程的第一步，进度应从 1 开始。
+    expect(current).toBe(1);
     expect(current).toBeLessThanOrEqual(total);
   });
 
@@ -398,7 +296,7 @@ const seedLearningWindow = async (state: Record<string, unknown>) => {
     const skip = await waitForTestId("acquisition-skip");
     await skip.click();
 
-    await waitForBodyText("permission", 15_000);
+    await waitForPermissionsOrLater(15_000);
     const recorded = await readSetting<string>("acquisitionSource");
     expect(recorded === undefined || recorded === null || recorded === "").toBe(
       true,
@@ -420,61 +318,36 @@ const seedLearningWindow = async (state: Record<string, unknown>) => {
       },
     );
 
-    await waitForBodyText("permission", 15_000);
+    await waitForPermissionsOrLater(15_000);
   });
 
-  it("keeps recommended setup final for an authenticated install with no goal picker", async () => {
+  it("places account-free recommended setup before the first-task choice", async () => {
     await gotoSlide("recommended-setup");
     await waitForTestId("onboarding-scroll-region", 30_000);
     await waitForTestId("onboarding-final-setup", 30_000);
 
-    // Nothing in the shipped flow may ask for a goal any more: the dashboard
-    // that question fed is no longer built during setup.
+    // 本地默认任务先于 first-task 选择，不恢复已退役的账户或旧 dashboard 目标页。
     const text = await bodyText();
     expect(text).not.toContain("what do you want first");
     expect(text).not.toContain("build my first live view");
 
-    // Final setup explains the defaults without requiring account connections.
+    // 最终 setup 只说明本地默认任务，不要求产品账户或登录连接。
     expect(text).toContain("remember my work");
     expect(text).toContain("recognize meeting speakers");
     expect(text).toContain("start screenpipe");
-    expect(text).toContain("connect gmail");
+    expect(text).toContain("set up gmail");
     expect(text).toContain("connect calendar");
     expect(text).toContain("email my daily recap");
     const match = text.match(/setup[^0-9]*(\d+)\s*of\s*(\d+)/);
-    if (match) {
-      const [, current, total] = match.map(Number);
-      expect(current).toBe(total);
-    }
+    expect(match).not.toBeNull();
+    const [, current, total] = match!.map(Number);
+    expect(current).toBe(total - 1);
   });
 
-  it("keeps lifetime ownership out of mandatory checkout", async () => {
-    // The preceding scenarios install a different synthetic token. Clear
-    // it first so changing fixtures exercises a clean account transition.
-    await clearOnboardingUser();
-    await seedOnboardingUser({
-      id: "e2e-lifetime-owner",
-      clerk_id: "e2e-lifetime-owner",
-      token: "e2e-lifetime-token",
-      email: "lifetime-owner@screenpipe.test",
-      cloud_subscribed: false,
-      app_entitled: true,
-      subscription_plan: "lifetime",
-      entitlement_source: "lifetime",
-      has_payment_method: false,
-      entitlement: {
-        active: true,
-        plan: "lifetime",
-        source: "lifetime",
-        features: { app: true, cloud: true },
-      },
-    });
-
-    // Simulate an upgrade from a build that had already persisted "plan".
-    // Reset the native completion flag before restoring the in-progress step.
+  it("resumes an upgrade-saved plan step at engine without checkout", async () => {
+    // 旧版本可能把 plan 步骤持久化；重置完成标记后恢复该步骤，
+    // 现行映射必须把它带回 engine，而不是打开 checkout。
     await invokeOrThrow("reset_onboarding");
-    // The current shipped route must map it back to engine instead of opening
-    // a hosted checkout for an account that already has access.
     await gotoSlide("plan");
     await waitForTestId("onboarding-engine-startup", 30_000);
 
@@ -487,9 +360,7 @@ const seedLearningWindow = async (state: Record<string, unknown>) => {
       ),
     ).toBe(false);
 
-    // Engine is the compatibility landing point, not the end of setup. Once
-    // it verifies readiness, an existing owner must still receive the final
-    // connection step without ever passing through plan selection.
+    // engine 只是兼容落点；就绪后仍要进入最后的本地 setup 步骤。
     await waitForTestId("onboarding-final-setup", 30_000);
     const text = await bodyText();
     expect(text).not.toContain("opening secure checkout");
@@ -503,9 +374,9 @@ const seedLearningWindow = async (state: Record<string, unknown>) => {
     const match = text.match(/setup[^0-9]*(\d+)\s*of\s*(\d+)/);
     expect(match).not.toBeNull();
     const [, current, total] = match!.map(Number);
-    expect(current).toBe(total);
+    expect(current).toBe(total - 1);
 
-    const filepath = await saveScreenshot("onboarding-lifetime-checkout-skip");
+    const filepath = await saveScreenshot("onboarding-plan-step-no-checkout");
     expect(existsSync(filepath)).toBe(true);
   });
 });

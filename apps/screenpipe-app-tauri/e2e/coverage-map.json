@@ -1611,7 +1611,7 @@
       "confidence": "strong",
       "ux": "real-user-flow",
       "tests": 3,
-      "notes": "Opt-in hosted-AI lane for the post-setup summary: the real app starts its own Pi session through the Rust command and the production Worker under Miniflare. It proves a low-tier parsed-only fixture with one sustained app and no Timeline dependency reaches the model, accessibility evidence is used when parsed context is unavailable, and two transient activity-engine failures recover without a deterministic fallback. The seeded chat must hold the model's text and never the deterministic opener. Once ready, the real app must persist one content-free /notify entry whose primary deep link returns to the locally resolved summary and marks it opened."
+      "notes": "受控上游的首启摘要 opt-in 测试：合成凭据的自选 Provider 经真实 Rust 命令和 Miniflare 中的生产 Worker 启动 Pi，不注入产品账户。 It proves a low-tier parsed-only fixture with one sustained app and no Timeline dependency reaches the model, accessibility evidence is used when parsed context is unavailable, and two transient activity-engine failures recover without a deterministic fallback. The seeded chat must hold the model's text and never the deterministic opener. Once ready, the real app must persist one content-free /notify entry whose primary deep link returns to the locally resolved summary and marks it opened."
     },
     {
       "spec": "first-run-guide.spec.ts",
@@ -1655,7 +1655,7 @@
       "confidence": "strong",
       "ux": "real-user-flow",
       "tests": 9,
-      "notes": "Post-setup summary on Home under the authenticated seed: immediate runs show a live countdown, an interrupted first attempt gets exactly one quiet recovery, exhausted empty engine results settle with their diagnostic reason preserved, silent states stay silent across reloads, late returns retry in the background, ready summaries remain actionable, a verified shown Chat-shortcut outcome completes the contextual practice lesson while a hidden outcome stays recoverable, and idle/done never render."
+      "notes": "完成引导的隔离种子在 Home 验证首启摘要，不注入产品账户： immediate runs show a live countdown, an interrupted first attempt gets exactly one quiet recovery, exhausted empty engine results settle with their diagnostic reason preserved, silent states stay silent across reloads, late returns retry in the background, ready summaries remain actionable, a verified shown Chat-shortcut outcome completes the contextual practice lesson while a hidden outcome stays recoverable, and idle/done never render."
     },
     {
       "spec": "first-run-reset-learning-window.spec.ts",
@@ -2246,7 +2246,7 @@
       "confidence": "strong",
       "ux": "real-user-flow",
       "tests": 9,
-      "notes": "Fresh-install setup walk: signed-out users restoring a post-login step return to login; after account creation, the acquisition slide is reachable in the shipped order and counted by the progress bar, offers no free-text field, one tap persists through to store.bin via the real settings command, skip records nothing, and existing lifetime owners stay out of mandatory checkout."
+      "notes": "Account-free fresh-install setup: retired login and plan steps resume at permissions and engine without product login or checkout; acquisition is the first progress step, offers no free-text field, one tap persists through to store.bin via the real settings command, skip records nothing, and recommended setup precedes the first-task choice."
     },
     {
       "spec": "onboarding-h1-follow-up.spec.ts",
@@ -2848,7 +2848,7 @@
       "criticality": "high",
       "confidence": "partial",
       "ux": "mixed",
-      "notes": "Synthetic update-available event surfaces the restart-to-update banner. A real Auto-update toggle plus delayed store save verifies restart waits for preference persistence and survives settings-store re-hydration; an E2E-only handoff suppresses the destructive relaunch. Real check/download/install + rollback stay manual via e2e/mock-updates because the debug E2E build disables updater checks."
+      "notes": "Synthetic update-available event surfaces the restart-to-update banner. Switching the real Keep search after quit control off (opposite its default) with delayed store save verifies manual restart waits for persistence and settings-store re-hydration retains the change; an E2E-only handoff suppresses the destructive relaunch. Real check/download/install + rollback stay manual via e2e/mock-updates because the debug E2E build disables updater checks."
     },
     {
       "spec": "viewer-deeplink.spec.ts",
@@ -3231,7 +3231,7 @@
       "notes": "Daily summary with no-key and BYOK OpenAI-compatible local providers: explicit confirmation, local gateway sink evidence, and no hosted gateway request."
     },
     {
-      "spec": "first-run-local-edition.spec.ts",
+      "spec": "first-run-account-free.spec.ts",
       "platforms": [
         "windows",
         "macos",

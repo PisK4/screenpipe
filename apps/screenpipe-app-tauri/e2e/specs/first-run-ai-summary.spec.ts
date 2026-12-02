@@ -52,7 +52,6 @@ import { t, waitForAppReady } from "../helpers/test-utils.js";
 
 const LEARNING_STORAGE_KEY = "screenpipe.first-run.learning-window.v1";
 const SUMMARY_NOTIFICATION_ID = "first-run-summary-ready-v1";
-const E2E_ACCOUNT_USER_KEY = "screenpipe_e2e_account_user";
 const BANNER = '[data-testid="first-run-learning-banner"]';
 const CHATS_DIR = join(E2E_DATA_DIR, "chats");
 const FOCUS_PORT = Number(process.env.SCREENPIPE_FOCUS_PORT ?? "11436");
@@ -239,11 +238,8 @@ function clearSeededSummaries(): void {
 /**
  * 把摘要任务的 Agent 指向本地 Worker。
  *
- * 这里刻意使用 `custom` Agent 而不是 `screenpipe-cloud`。退役 hosted 分支需要
- * `settings.user.token`，而真实账户面拒绝本地夹具凭据时，认证拦截器会清空
- * `settings.user`，导致运行中途退出登录，摘要以 `cloud_agent_without_token`
- * 失败，实际只测到夹具而不是产品。custom Agent 自带 key，Pi 仍经真实 Worker
- * 和同一个假上游请求，不依赖真实账户会话。
+ * 使用带合成 key 的 `custom` Agent 指向受控上游；Pi 仍经真实 Worker，
+ * 不依赖已退役的产品账户或托管 Agent。
  *
  * `pickPipeAgent` 先选 `pipes` 条目，并跳过 ACP 与已退役 hosted Agent。
  */
@@ -309,37 +305,11 @@ async function openHomeMidWindow(
   await browser.switchToWindow("home");
 
   await browser.execute(
-    (
-      accountKey: string,
-      learningKey: string,
-      learningValue: string,
-      token: string,
-    ) => {
-      const checkedAt = new Date().toISOString();
-      window.localStorage.setItem(
-        accountKey,
-        JSON.stringify({
-          id: "e2e-first-run-ai-user",
-          email: "e2e-first-run-ai@screenpipe.test",
-          // Only satisfies the entitlement gate. The summary's credential
-          // lives on the agent, not here.
-          token,
-          app_entitled: true,
-          subscription_plan: "standard",
-          entitlement: {
-            active: true,
-            plan: "standard",
-            source: "subscription",
-            checked_at: checkedAt,
-            features: { app: true, cloud: false },
-          },
-        }),
-      );
+    (learningKey: string, learningValue: string) => {
       window.localStorage.setItem(learningKey, learningValue);
-      // Set both before navigating so the fresh mount reads them on boot.
+      // 先写入再导航，确保新挂载的页面在启动时读到它。
       window.location.href = "/home?section=home";
     },
-    E2E_ACCOUNT_USER_KEY,
     LEARNING_STORAGE_KEY,
     JSON.stringify({
       phase: "learning",
@@ -350,7 +320,6 @@ async function openHomeMidWindow(
       emptyReason: null,
       capturedApps: [],
     }),
-    apiKey,
   );
 
   await browser.waitUntil(
@@ -367,8 +336,8 @@ async function openHomeMidWindow(
     { timeout: t(30_000), timeoutMsg: "Home shell never mounted" },
   );
 
-  // Seeded only now: the entitlement gate writes `settings.user` during boot,
-  // and anything written before that lands is liable to be replaced.
+  // 现在才注入：应用启动期间会写回设置，早于启动写入 store.bin 的内容
+  // 可能被覆盖。
   await seedHostedAgent(gatewayUrl, apiKey);
   await browser.waitUntil(
     async () => {
@@ -526,8 +495,7 @@ describe("First-run summary is written by the model", function () {
     clearSeededSummaries();
     await waitForAppReady();
     await deleteSummaryNotification();
-    // The agent and token are seeded inside openHomeMidWindow, after the
-    // entitlement gate has finished writing `settings.user`.
+    // Agent 与 gateway token 在 openHomeMidWindow 内部注入。
     await openHomeMidWindow(gatewayUrl, token);
   });
 

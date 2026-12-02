@@ -218,8 +218,7 @@ export class PiConversationHarness {
       localStorage.setItem("chat-active-agent-id", agentId);
     }, agent.id);
 
-    // Local edition 的默认 uiLocale 是 zh-CN，宿主系统语言也会影响文案。
-    // E2E 的断言基于英文原文，这里显式钉住 UI 语言，避免验收结果取决于机器 locale。
+    // uiLocale 默认跟随系统；只在隔离 E2E 档案固定英文，避免断言依赖宿主语言。
     await this.updateSettings({ aiAgents: [agent], uiLocale: "en" });
   }
 
