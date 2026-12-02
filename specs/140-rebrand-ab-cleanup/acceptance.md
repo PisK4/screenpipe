@@ -409,6 +409,36 @@
 - 证据根 `/private/tmp/sdd140-t021-profile-9v9ah7ja/`：`results.json` SHA-256 `b3c1d3c462853dfdcb7cff6ac23a1b671af1c583cce678cac9f64495cb2cc4b4`；`list.log` 为 `05ec4c45d46f3905a9b9424abfbe2e2d24b1da3c2cf661f4e40cb033b4bc5493`；`run.log` 为 `2acdb934c8e106f80d533cbbe1433d4aff23aabbd250bd495d62d8e8ed726b1b`。运行后仅 store.rs 为修改状态，没有 schemas 噪声；计数不与既有 T007／T023／T021 批次相加。
 - **结论仅为设置档案局部产品读写 passed**：三次 MockRuntime 不是三个 App PID，未知顶层 OAuth 引用不证明真实凭据流程；workflow scopes、Pipe／运行历史、录制数据库不在本测试中，完整档案与撤回后运行兼容性仍未验收。T020 依赖未关闭，T021 保持 `[ ]`；原 FR／SC 要求不降低。
 
+#### 后续 workflow 目录与 Pipe 历史持久化回归（局部完成，2026-12-02）
+
+- 被测 HEAD `ede9c574b85413e59d07b22369feb55a9b22b9ac`，平台 macOS arm64。仅两个测试文件 `apps/screenpipe-app-tauri/lib/workflows/guide-storage.test.ts` 与 `crates/screenpipe-engine/src/pipe_store.rs` 的 `git diff --binary -- <两文件>` SHA-256 为 `595646f3dfc5b8b6d8d088168009483bf4c6131908b8067eee9609c4a0056101`；不含随后生成的覆盖报告与本节文档。Rust 文件在 `#[cfg(test)] mod tests` 前的生产字节未变；workflow 生产存储／序列化实现、历史 fixture、绑定与 schemas 未改。
+- **workflow 为 mock 文件系统往返**：新增 `round-trips a stored catalog without rewriting its scope or screenshot identity`，复用内存 Map 的 plugin-fs mock，经 `saveWorkflowAnalysisToDisk`／`loadWorkflowAnalysisFromDisk` 保存、重置模块缓存并读回。比较未知 scope 原值、workflow／stage 标识与内容；截图仅清空持久化 `dataUrl`，身份字段保留，输入对象不被修改；再次编辑后检查旧主文件成为备份，再将主文件写成合成坏 JSON，验证读取备份且不覆盖坏主文件或备份。不是实际磁盘、Tauri IPC 或 App 重启，不验证真实截图读取。
+- **Pipe 为真实临时 SQLite 适配器关闭重开**：新增 `pipe_store::tests::test_execution_history_survives_database_reopen`，经 `SqlitePipeStore` 写入两条合成成功／失败执行记录及 scheduler state，比较完整历史与清空 stdout／stderr 的 metadata；正常关闭 `DatabaseManager` 后重新打开同一临时数据库，历史、metadata、scheduler state 的完整 JSON 与关闭前一致。未构造 PipeManager、调度器或执行器，`synthetic-session.jsonl` 只是虚构路径，没有创建／读取会话文件；不等于 Pipe 配置 reload、真实任务运行或 App 进程重启。
+- **首轮失败为夹具预期错误，不是产品红→绿**：2026-12-02 08:19:29–08:19:30 UTC，workflow 单文件 **exit 1／1 failed、11 passed**；使用整个 fixture 时，其他步骤也含合成截图，产品按既有规则正确清空它们的 dataUrl，而测试预期未同步。仅将夹具收窄为一个 workflow／stage 并移除其旧截图，再显式放入一个合成截图；未修改生产 serializer 或历史 fixture。首轮后续 Rust 命令未执行，不计通过。
+- 最终回归时间为 2026-12-02 08:23:24–08:25:24 UTC；类型／首轮覆盖检查为 08:24:25–08:24:53 UTC，覆盖报告生成及复检为 08:26:41 UTC。App 命令 cwd 为本 worktree 的 `apps/screenpipe-app-tauri`，Cargo 命令 cwd 为 worktree 根，Rust 使用既有 1.98 工具链 PATH；普通 workspace crate 测试不使用 Tauri 入口，也没有裸编译 `src-tauri`。
+
+| 实际命令 | 退出码与实际结果 |
+|---|---|
+| `bun x vitest run --config vitest.config.ts lib/workflows/guide-storage.test.ts` | exit 0，1 文件／12 passed；其中仅新增 1 项，其余 11 项为既有回归 |
+| `cargo test -p screenpipe-engine pipe_store::tests::test_execution_history_survives_database_reopen -- --exact --list` | exit 0，恰好收集上述完整名 1 项 |
+| `cargo test -p screenpipe-engine pipe_store::tests::test_execution_history_survives_database_reopen -- --exact --nocapture` | exit 0，1 passed／0 failed，1714 filtered out；其他 target 的 0 tests 不计通过 |
+| `bun run typecheck` | exit 0 |
+| `bun run coverage:core:check`（首次） | exit 1，报告 stale；不计通过 |
+| `bun run coverage:core` | exit 0，使用既有生成器更新 `docs/coverage/CORE.md` |
+| `bun run coverage:core:check`（生成后） | exit 0 |
+
+- 覆盖清单 `docs/coverage/core-engine-map.json` 与生成器未改、未降低门禁。报告仍为 38 suites／412 files／201 ignored，active 声明块 3966→3967、declared 4167→4168，`src/pipe_store.rs` 为 34→35；这些是静态声明计数，不是执行数、行覆盖率或 Windows／macOS／Linux 三平台运行通过。不与历史批次相加。
+
+| 收据（绝对路径） | SHA-256 |
+|---|---|
+| `/private/tmp/sdd140-t021-content-btzvuvru/results.json`（首轮夹具失败） | `7d01ffd24dc11d020ff2c2f229126f8bd815736275c1975364f00347a0a5498e` |
+| `/private/tmp/sdd140-t021-content-v2-56z1cbaz/results.json`（最终回归） | `092eeed4194017f2d65396eab109f841c4f4cbd8683b8a60e09d4a6977e1ce31` |
+| `/private/tmp/sdd140-t021-content-checks-h5gcy845/results.json`（类型／stale） | `6938c9b6db046b0239cab20de6ac1d5a2bfeefe718e64c06961c307776ac4700` |
+| `/private/tmp/sdd140-t021-content-coverage-heuy6ibe/results.json`（覆盖生成／复检） | `2c86733febe85faf12e43a6e85c6cdd0ac17c55197eaa4700c7ea7be7d713cdd` |
+
+- 日志 SHA-256 已逐份核对：首轮 `workflow-storage.log` 为 `4da19da0f8de8e45c3dffcde976d95ab5eeda18485d673ba957ed477787bff2c`；最终回归目录下 `workflow-storage.log` 为 `cb904b816741c5c4bf3b28888cf86e1a86bfe5172adca024bee4dc94cbc828fe`、`history-list.log` 为 `78f918f0d63df7515a43b96a96dfbc5d2bc7e2a4d2f3af3ad80e49203d7770a0`、`history-run.log` 为 `f3357f22d4f59d319ebac257ad299fb0958dbf0e99abaabb1b3d840bf1dab701`。类型／覆盖各日志路径和 hash 保留于对应收据；上述关键命令、失败、结果与限制已写入本文，临时目录可能被系统清理，不保证长期存在。
+- **结论只增加 E1／E6 的局部保真与覆盖一致性证据**：workflow mock-fs 与 Pipe 临时 SQLite 各自往返通过，不是完整合成档案经同一产品运行的升级／回退验收；录制数据库、Pipe 配置 reload、撤回后运行和 T020 依赖仍未补齐。T020／T021 继续 `[ ]`，整体 FR／SC 未验收。该批未启动／安装／操作旧 App，未重复安装预检、改变采集意图或访问真实录制／Provider 凭据／keychain，未运行 Agent／模型、push 或发布；既有安装 blocked 和新版运行 not-run 状态未由本批改变。
+
 ## 实施时每次记录的必填项
 
 1. 时间与执行人／环境；被测完整 SHA、相关未提交 diff／文件列表。
@@ -421,7 +451,7 @@
 ## 未关闭边界
 
 - T001–T019、T022–T024 已完成局部实现／逐例处置与受控回归；T020–T021 尚未完成。T020 已完成八组隔离原生回归，37 个唯一测试名通过；另经官方 E2E 构建及自建 no-capture 编排，三个真实 App PID、两次正常退出重开、所选七类设置、原合成历史及 HTTP 认证通过，与单测计数不相加。授权持续采集写入／查询、运行期 writer／资源／token 等待观测、完整故障／跨接口认证矩阵仍 not-run，Windows／Linux 原生环境 blocked，任务保持未勾。首轮夹具失败及早期 no-recording 冒烟进入 UI 采集的偏差均保留，详见 T020；不能宣称全程未接触真实桌面内容。跨进程锁测试不是 App 重启，no-capture 重启不是采集恢复；完整产品验收条件尚未成立。用户后续要求先集成，合并与官方签名构建已完成，但本机重装被旧 App 的 vision_write_stalled 预检阻塞，新版运行验收 not-run，详见 T021 后续集成补注。T019 历史 eval 的 blocked／不适用与真实模型 not-run 边界保留，不计历史行为验证通过。T018 分类发现的两类活消费者缺口已由 T024 先红后绿修复，不延伸为全仓零产品残留或整体验收通过。T007 所需的持续采集及完整保真仍待 T020–021。无完整产品验收、官方 E2E spec 套件通过、安装替换、网络抓包、真实 OAuth／Composio、24h 长跑或三平台发布证据。
-- T021 已补三项纯解析回归、一次性工作树源码反向差异与 401／403 偏差复核；后续设置档案产品读写测试 1／1 passed，覆盖三轮 MockRuntime 保存／重开、完整设置 JSON／快照及未知协议坏配置字节保护，见 T021 补注。workflow scopes、Pipe／运行历史、录制数据库等完整合成档案、撤回后运行兼容性和 T020 依赖仍未完成；任务保持 `[ ]`。已发生的用户授权集成不代表本任务完成；未交给产品读写的其他合成文件 hash 不变仍不计兼容性验收。
+- T021 已补三项纯解析回归、一次性工作树源码反向差异与 401／403 偏差复核；后续设置档案产品读写测试 1／1 passed，覆盖三轮 MockRuntime 保存／重开、完整设置 JSON／快照及未知协议坏配置字节保护，见 T021 补注。后续另补 workflow catalog 的 mock-fs 往返及 Pipe 历史的临时 SQLite 关闭重开，各新增 1 项并通过，详见 T021 后续持久化补注；这些局部证据不关闭 workflow scopes、Pipe／运行历史、录制数据库等完整合成档案、撤回后运行兼容性和 T020 依赖，任务保持 `[ ]`。已发生的用户授权集成不代表本任务完成；未交给产品读写的其他合成文件 hash 不变仍不计兼容性验收。
 - 现有 N3 57 项失败、137 的 FR-010／SC-005／代码回退未验收，保持原状态；本轮没有复跑或关闭。
 - C01 过渡、C08、S09 与下载来源等依赖仍受既有定案约束；A／B 规划完成不是整体 Rebrand 完成，更不表示所有旧官方依赖已消失。
 - 无身份／数据根／keychain／scheme／包名迁移；无用户数据修改。最终名称与发布归属不在本轮决定。
