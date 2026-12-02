@@ -65,6 +65,8 @@
 - [ ] T020 依赖 T007、T012、T016–017，使用 `apps/screenpipe-app-tauri/package.json` 官方 `test:tauri`／E2E 构建入口、`apps/screenpipe-app-tauri/src-tauri/src/recording.rs` 和 `apps/screenpipe-app-tauri/src-tauri/src/server_core.rs` 的最窄测试与现有隔离 harness，新增／复用 token 退出后的原生启动、授权持续写入、查询和两次重启恢复用例；验证无新增 token 等待、无第二 DB writer，记录实际热路径／资源观测方法与结果。用故障 fixture 覆盖 OS 拒绝／暂停／过滤／PII／低盘／完整性／坏 store 不覆盖；本地 HTTP／CLI／SDK／MCP／Pipe 的受影响认证与调用做最小保留检查。三平台受影响原生编译／入口验证用各自官方入口，环境不足逐平台 blocked，不跑发布，不用裸 Cargo／Tauri 回退。结果写 `specs/140-rebrand-ab-cleanup/acceptance.md` E5；原生生成 schemas 噪声仅按规则还原，不碰用户数据。（FR-002–003、009–011；SC-001–002、004、006；E1/E5）
 - [ ] T021 依赖 T018–020，按 `specs/140-rebrand-ab-cleanup/quickstart.md` 在一次性合成档案复核旧字段无效、设置保存／坏配置保护与非退役内容无损；在隔离工作树验证代码撤回差异，不 reset、不改写 migration、不对真实用户数据演练，说明旧代码可能恢复官方依赖。完善 `specs/140-rebrand-ab-cleanup/acceptance.md` E1–E8 的 SHA／diff／命令／退出码／fixture／限制、FR/SC 结论和剩余任务，运行 `git diff --check`；如后续准备 PR，正文附本地 eval 结果。未通过项保持未完成；本任务不授权 push、合并或发布。（FR-003、010–011；SC-002、005–006；E1–E8）
 
+- [X] T022 （T017 的 E6 门禁前置补充）修复 `docs/coverage/core-engine-map.json` 与当前 Rust 测试布局的脱节：移除已退役文件引用，为本轮新增的显式安装与认证测试登记归属，并核对基线已存在的 18 条缺口，将现有测试文件归入符合实际风险的 suite；只同步已有测试事实，不新增产品行为、不降低映射强制校验、不将清单计数当作测试执行。用现有生成器更新 `docs/coverage/CORE.md`，分别运行 `bun run coverage:core` 与 `bun run coverage:core:check`，记录基线／修复前错误与修复后结果；由整合者串行写入 acceptance，立即单独提交。（FR-008–009、011；SC-005–006；E6）
+
 ## Dependencies & Execution Order
 
 ```text
@@ -79,7 +81,7 @@ T003 + T005 + T006 + T004 → T007
 T002 → T013 / T014
 T003 + T010 → T015
 T012 + T015 → T016
-T003–016 → T017 → T018 / T019
+T003–016 → T022 → T017 → T018 / T019
 T007 + T012 + T016 + T017 → T020
 T018 + T019 + T020 → T021
 ```
@@ -121,7 +123,7 @@ T018 + T019 + T020 → T021
 
 ## Blocked & Remaining Work
 
-- T001–T016 已完成局部实现与受控回归；T017–T021 待完成。T007 的真实 App／OS 持续写入及两次进程重启比较仍由 T020 补齐。现行产品回归基线不代表清退后的产品验收。直接消费者补全与无行为文件的 no-op 裁决见 research T001；不得漏改或为任务字面改无关行为。
+- T001–T016 与 T022 已完成局部实现与受控回归；T017–T021 待完成。T007 的真实 App／OS 持续写入及两次进程重启比较仍由 T020 补齐。现行产品回归基线不代表清退后的产品验收。直接消费者补全与无行为文件的 no-op 裁决见 research T001；不得漏改或为任务字面改无关行为。
 - 2026-12-01 用户已裁决删除 logout、移出两个非 bundled 默认项，见 research R8；无阻塞规划的 NEEDS CLARIFICATION。真实 Provider／OS 授权／三平台环境／共享队列及 eval fixture／历史对象在实施时核验，未核验不预称可用。
 - 固定历史 N3 57 失败；137 FR-010、SC-005 与代码回退未验收；C–I 包、真实 OAuth／Composio、全仓词典门禁与最终发布／许可未关闭，不转嫁为本轮已通过。
 - `converge` 只能在本文件追加实际缺口任务，不改写 spec 迁就代码。不可逆迁移或保留边界变化必须停下重新授权。

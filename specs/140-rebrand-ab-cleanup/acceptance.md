@@ -196,6 +196,14 @@
 - 静态核查被测 HEAD 的生成绑定、`commands.rs`、`main.rs`、`build.rs`、`server.rs`、browser mock，完整标识 `get_cloud_token|set_cloud_token|open_login_window|getCloudToken|setCloudToken|openLoginWindow` 无命中；退休模块 `auth_token.rs`、`auth_session/mod.rs`、CLI `login.rs` 均不存在。日志 `/private/tmp/sdd140-t007-static.log`，末尾 `T007_STATIC_EXIT=0`。这是注册／源码缺席证据，不冒充向运行中的 Tauri IPC 发请求。原生执行后工作区干净，`src-tauri/gen/schemas/` 和 `lib/utils/tauri.ts` 无漂移。
 - 本地认证正负例、产品身份不影响 recording 配置、workflow 缺本地 key 失败关闭，以及 Provider 认证／额度／限流／网络／模型／上下文六类合成错误通过。未向真实 Provider 发请求，未运行 encrypted／locked-store 测试、真实 App／OS 授权持续写入或进程重启；这些分别保持 not-run，而非凭缺少日志推断通过。Linux／Windows 原生未运行，无安装、发布、真实录制／Provider 密钥／用户数据修改。T007 的受控复验范围完成；E1／E5 的真实运行与整体 FR／SC 仍未验收，T019／T020／T021 继续负责未覆盖证据。
 
+### T022：恢复 core 覆盖清单门禁（2026-12-02 09:24，macOS arm64）
+
+- T017 的独立 E6 检查发现清单与现有测试布局脱节，按 tasks 的缺口追加规则新增本 Task，先于 T017 单独提交。被测 HEAD `a49eb8a2b12339c36b1d7ef010b08a4145ef1efd`，相关未提交 diff 仅为 `docs/coverage/core-engine-map.json`、生成报告 `docs/coverage/CORE.md` 与本 Task 的任务／验收记录；工作区另有未提交的 T017 E2E／绑定改动，不纳入本提交。
+- 失败基线：主 checkout 的完整 HEAD `8e988da80b6bcf3d2dbb2ef1ad334a26c32d57a6` 执行 `bun run coverage:core:check` 为 **exit 1／19 条错误**，日志 `/private/tmp/sdd140-t017-core-baseline.log`。本分支初次为 **exit 1／21 条错误**（`/private/tmp/sdd140-t017-checks.log`）：T006 删除的 `cli/login.rs` 仍被引用，T008 的 `routes/explicit_install.rs` 与 T009 的 `tests/pipe_store_auth_test.rs` 未登记。修正这三项后为 **exit 1／18 条错误**，与基线相比新增 0 条、少了已退役 `cli_reminder.rs` 一项，日志 `/private/tmp/sdd140-t017-core-current.log`；这些失败结果保留，不倒写为通过。
+- 按实际测试位置修复剩余 18 项：无测试块的 `routes/elements.rs`／`routes/frames.rs` 改为现有 `elements/element_views.rs`、`frames/frame_media.rs`、`frames/ocr.rs`，并将 `health/vision.rs` 归入 `engine-api-routes`；`vision_manager/watchdog.rs` 归入 `engine-capture-timeline`；五个 `ui_recorder/` 子模块归入已有 UI recorder safety suite。DB 的 `keyword_search.rs` 归搜索，`retention.rs`／帧媒体与时间线合同归存储和时间线，`meeting_context_append_test.rs` 归会议，`element_write_contract.rs` 归无障碍写入。没有删除实际测试、增加产品行为或修改测试源码。
+- 自检断言全部 **exit 0**：两项映射强制校验仍为 true；除各 suite 的 `files` 外，所有配置、suite 数量、平台、flows、confidence、criticality、kind 与 notes 均未修改；412 个文件路径存在且归属唯一。随后在本 worktree 的 `apps/screenpipe-app-tauri` 分别执行 `bun run coverage:core`、`bun run coverage:core:check`，均 **exit 0**，后者确认生成报告最新；日志 `/private/tmp/sdd140-t022-core-final.log` 记录完整 HEAD／cwd／命令／退出码。`git diff --check` **exit 0**。
+- 生成报告现为 **38 suites／412 files／3966 active／201 ignored／4167 declared test blocks**；数字来自现有源码静态盘点和映射更新，**不是本 Task 新增或执行了这些测试，更不是三平台运行通过或行覆盖率**。未降低校验规则，未修改生成器。T022 的清单修复与生成物一致性检查 passed；T017 尚未完成，E6 的前端／E2E／editor 与整体 FR／SC 不因本门禁恢复而关闭。未运行真实 App、录制、Provider、keychain、跨平台构建或发布。
+
 ## 实施时每次记录的必填项
 
 1. 时间与执行人／环境；被测完整 SHA、相关未提交 diff／文件列表。
@@ -207,7 +215,7 @@
 
 ## 未关闭边界
 
-- T001–T016 已完成局部实现与受控回归；T017–T021 尚未完成。T007 的真实 App／OS 持续写入及两次进程重启比较仍由 T020 补齐。无完整产品验收、E2E、安装、网络抓包、真实 OAuth／Composio、24h 长跑或三平台发布证据。
+- T001–T016 与 T022 已完成局部实现与受控回归；T017–T021 尚未完成。T007 的真实 App／OS 持续写入及两次进程重启比较仍由 T020 补齐。无完整产品验收、E2E、安装、网络抓包、真实 OAuth／Composio、24h 长跑或三平台发布证据。
 - 现有 N3 57 项失败、137 的 FR-010／SC-005／代码回退未验收，保持原状态；本轮没有复跑或关闭。
 - C01 过渡、C08、S09 与下载来源等依赖仍受既有定案约束；A／B 规划完成不是整体 Rebrand 完成，更不表示所有旧官方依赖已消失。
 - 无身份／数据根／keychain／scheme／包名迁移；无用户数据修改。最终名称与发布归属不在本轮决定。
