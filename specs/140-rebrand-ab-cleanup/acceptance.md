@@ -341,13 +341,31 @@
 - 收据／编排校验：`results.json` SHA-256 `4125c23048c5e7dd1304b932473ab755bbf52b6b827f2d393bf20283383292ff`；`run-isolated.py` 为 `e9629149e16fe451b3a2ae34a748c412fb13e67d408cc6cb197e4b9905e0fb30`；`tests.sb` 为 `f5598fbb8794cc44d721a95798f4d2b2300581ff885e487609b796eecf0c28ec`；`mcp-source-manifest.json` 为 `32e803cbf463b3867ba34c98b251d9a4bbcf27791463833145aa89a2a38f47f6`。六份命令日志均核对哈希，编排进程 exit 0 只表示已完整留存结果，不代表所有检查通过；临时目录可能被系统清理。
 - 本批净增量仅为三个恢复工具测试通过与两组有原因的 blocked。未启动桌面 App、未重跑安装预检或改变旧 App 采集状态；授权持续采集、运行期 writer／资源观测、完整故障及跨接口认证矩阵、完整档案与撤回后运行仍未完成，Windows／Linux blocked，T020／T021 保持 `[ ]`。
 
+#### 后续 PII 释放 HTTP 本地静态链接重试（局部完成，2026-12-02）
+
+- 被测 HEAD `a26b4d080f65a42d7ccf49f41d9ed9e06c9fa6f0`，macOS arm64；2026-12-02 09:38:17–09:41:28 UTC，开始与结束时 feature 工作区干净，源码 diff 为空。本批只重试既有的两个测试，不修改产品代码、测试、Cargo 特性、锁文件、绑定、schemas 或覆盖映射；不与上述 37 项原生批次或恢复工具批次相加。前批收集 exit 101／用例 not-run 的历史记录保留，本次成功不改写前批结果。
+- 新证据根为 `/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/sdd140-t020-privacy-local-8uambcjk`。将本机已缓存的 `libonnxruntime.a` 复制到 `<证据根>/ort-lib/`，复制前后 SHA-256 均为 `4d53c916ea95f09203324f9aad7b76f75c16d8a4bc98f8a949ea0ac73c07604d`，73,696,536 字节；设置 `ORT_LIB_PATH=<证据根>/ort-lib`、`ORT_SKIP_DOWNLOAD=1`、`CARGO_NET_OFFLINE=true`。`ort-sys` 通过其既有本地静态链接分支重建测试目标，不新增或修改特性，不联网下载库，不使用旧测试二进制代替当前 HEAD 的 Cargo 构建。
+- 从 feature worktree 根执行 `python3 -I <证据根>/run-privacy.py`，编排 exit 0。下表每条命令均由 `/usr/bin/sandbox-exec -f <证据根>/tests.sb` 包裹，使用 `/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin/cargo`，cwd 为该 feature worktree 根；日志路径相对证据根。先 list 核对恰好两个完整名，再逐项 exact 执行；不以过滤后的 `0 tests` 计通过。
+
+| 实际命令 | 日志 | 退出码／结果 | 日志 SHA-256 |
+|---|---|---|---|
+| `cargo test --offline --locked -p screenpipe-engine --lib routes::privacy_release::tests:: -- --list` | `privacy-list.log` | 0；恰好收集以下两个完整测试名 | `997748c8f95b9653de9967c426f244b26d8b3492ee282b1c63ce6f646c384f8f` |
+| `cargo test --offline --locked -p screenpipe-engine --lib routes::privacy_release::tests::sqlite_http_privacy_release_e2e -- --exact --nocapture` | `privacy-run-1.log` | 0；1 passed、0 failed、1714 filtered out，测试耗时 0.26s | `c01f4cf5b80aa6e21cdd53517031925ba69e666859415353952bb649749e19c3` |
+| `cargo test --offline --locked -p screenpipe-engine --lib routes::privacy_release::tests::hybrid_http_privacy_release_e2e -- --exact --nocapture` | `privacy-run-2.log` | 0；1 passed、0 failed、1714 filtered out，测试耗时 0.41s | `934acb39ed16e429644aa923ff3c51a757f6d1b91360912390db0a14c1398bd8` |
+
+- **两个唯一测试名 passed、0 failed，仅为合成 HTTP 释放门控局部证据。** 两例使用真实临时 SQLite／hybrid 数据库、`SCServer` router、`127.0.0.1:0` HTTP 服务、合成文本／像素及禁用的音频采集；文本 `Detector` 只把 `SYNTHETIC_SECRET` 替换成 `[PRIVATE]`，`ImageDetector` 返回固定 bbox，不调用真实检测模型。断言覆盖未释放图像／raw SQL 等接口返回 503、搜索／活动记录不泄漏未释放文本、音频豁免、读请求不调用检测器、源图替换与 policy 变更使旧缓存失效、撤销后 warm cache 不绕过释放检查，以及门控开启时仍可写入合成 frame。不是脱敏质量验收，不是真实模型验收，也不是 App 级 ONNX／CoreML 协同验收；测试能链接 ONNX 不等于运行了 ONNX 推理。
+- 隔离保持独立 HOME／TMPDIR／XDG、合成 `SCREENPIPE_DATA_DIR`、`SCREENPIPE_API_URL=http://127.0.0.1:1` 及空上游 API key；仅允许 loopback 且额外拒绝 3030／11435／3031，拒绝外网、真实用户目录读写（源码／工具链／依赖缓存及必需祖先例外）、keychain／凭据服务与 `/usr/bin/security`。库已复制到证据根，未增加读取真实用户 ONNX 缓存的沙箱例外，并拒绝写入复制库目录。合成哨兵读取被 `Operation not permitted` 拒绝，`sandbox_probe.blocked=true`；该自检不是对所有隔离规则的逐项测试，keychain 拒绝仍由沙箱强制，不能证明产品不尝试读取 keychain。
+- 产物核验：`results.json` SHA-256 `18eb06b29df120e24bf50fc55ae4f8ff3adc7f1697616ec83bbdc17a89be79c7`；`run-privacy.py` 为 `aec910bf9a2cd5c9c3fb38da73da33c26138de719fa2647e15657842c591dac5`；`tests.sb` 为 `b04b3153687b3e7e407c528fb6a67436b0fe512ced351139f75e5435e904b782`；被测 `Cargo.lock` 为 `83a750557e1404638d3cb5506895e6e4cec36ad4292642bcd5a54a322c69eece`。三份日志哈希及实际 `test <完整名> ... ok` 均已核对，收据 `passed=true`、`source_unchanged=true`，复制库最终哈希不变；证据根位于 TMPDIR，可能被系统清理。
+- 本批净增量仅为两个既有合成 HTTP 释放门控用例通过；MCP 四个参数化分支未在本批执行，原 blocked 记录不变，CLI／SDK 与完整跨接口认证矩阵仍未关闭。未启动桌面 App、重跑安装预检、改变旧 App 采集状态、合并或清理待决 rebrand worktree；授权持续采集、运行期单 writer／资源、完整故障矩阵、完整档案及撤回后运行仍缺，Windows／Linux blocked，T020／T021 继续 `[ ]`。
+
 #### 场景／平台状态（后续 App 证据见下）
 
 | 场景／平台 | 当前状态与缺口（后续 App 证据见下） |
 |---|---|
 | macOS arm64 真实 App 无产品 token 启动、两次正常重启 | **no-capture 车道 passed**；三个真实 PID、同一合成根、正常 exit 0，不等于授权持续采集恢复。 |
 | macOS arm64 授权持续采集写入／查询、运行期 writer／资源／token 等待观测 | **not-run**；合成历史查询和 no-capture 重启不能替代。尚无持续采集吞吐或运行期单 writer 结论。 |
-| macOS 真实 OS 拒绝、录制过滤、PII 释放、低盘负例 | **not-run／所需隔离条件 blocked**；原生批次仅覆盖暂停、临时存储初始化／隐私设置失败及恢复锁，不冒充完整安全矩阵。后续 PII HTTP 夹具因本地 ONNX Runtime 链接配置缺失，在收集阶段 exit 101，未执行。不得在真实磁盘制造故障。 |
+| macOS 真实 OS 拒绝、录制过滤、低盘负例 | **not-run／所需隔离条件 blocked**；原生批次仅覆盖暂停、临时存储初始化／隐私设置失败及恢复锁，不冒充完整安全矩阵。不得在真实磁盘制造故障。 |
+| macOS PII 释放 HTTP 门控 | **合成检测器局部隔离 passed，App 级／真实模型 not-run**；前批收集 exit 101 的记录保留；后批配置本地静态库后，SQLite／hybrid 两项各 1 passed。只证明释放门控／缓存撤回，不证明脱敏质量或 App 级 ONNX／CoreML 协同。 |
 | macOS 完整性／损坏库恢复 | **恢复工具层局部隔离 passed，App 级 not-run**；三个既有临时数据库测试通过，验证损坏页恢复、原 db／wal／shm 字节不变与拒绝覆盖候选，不替代 App 启动恢复或完整安全矩阵。 |
 | Windows 原生编译／运行 | **blocked**；当前为 macOS arm64，未准备或使用隔离 Windows 环境，不以 macOS 下的 parser 单测替代。 |
 | Linux 原生编译／运行 | **blocked**；未准备或使用隔离 Linux 环境。 |
