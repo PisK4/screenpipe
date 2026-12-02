@@ -34,8 +34,8 @@ use store::{load_file, save_file, McpServersFile};
 mod oauth;
 use oauth::{
     authorization_server_metadata_urls, default_oauth_scopes, headers_with_oauth_token,
-    oauth_pending_key, oauth_token_key, pkce_challenge, pkce_verifier, protected_resource_metadata_url,
-    random_url_token, secret_key, token_from_response,
+    oauth_pending_key, oauth_token_key, pkce_challenge, pkce_verifier,
+    protected_resource_metadata_url, random_url_token, secret_key, token_from_response,
 };
 
 use anyhow::{anyhow, Result};
@@ -556,17 +556,24 @@ impl McpServerStore {
         })
     }
 
-    pub async fn complete_oauth(&self, state: &str, code: &str) -> Result<String> {
+    pub async fn complete_oauth(&self, server_id: &str, state: &str, code: &str) -> Result<String> {
         let Some(ss) = &self.secret_store else {
             return Err(anyhow!(
                 "secret store unavailable — cannot persist OAuth token"
             ));
         };
+        // 复用服务器锁，避免重复回调同时交换并写回；不影响其他服务器或录制。
+        let lock = self.lock_for(server_id).await;
+        let _guard = lock.lock().await;
         let pending_key = oauth_pending_key(state);
         let pending = ss
             .get_json::<McpOAuthPending>(&pending_key)
             .await?
             .ok_or_else(|| anyhow!("unknown or expired OAuth state"))?;
+        // 在交换令牌或写配置前，先确认 state 属于当前回调路径。
+        if pending.server_id != server_id {
+            return Err(anyhow!("callback server mismatch"));
+        }
         let age = chrono::Utc::now().timestamp() - pending.created_at;
         if age > 15 * 60 {
             let _ = ss.delete(&pending_key).await;
@@ -607,16 +614,25 @@ impl McpServerStore {
             .await
             .map_err(|e| anyhow!("failed to read OAuth token response: {}", e))?;
         if !status.is_success() {
+            let safe_body = crate::oauth::redact_oauth_secrets(
+                &text,
+                &[
+                    code,
+                    &pending.code_verifier,
+                    pending.client_secret.as_deref().unwrap_or_default(),
+                ],
+            );
+            let safe_body = truncate(&safe_body, 400);
             tracing::error!(
                 "[mcp-oauth] token exchange failed: server={} status={} body={}",
                 pending.server_id,
                 status,
-                truncate(&text, 400)
+                safe_body
             );
             return Err(anyhow!(
                 "OAuth token endpoint returned {}: {}",
                 status,
-                truncate(&text, 400)
+                safe_body
             ));
         }
         let parsed: OAuthTokenResponse = serde_json::from_str(&text)
@@ -897,10 +913,18 @@ impl McpServerStore {
             .await
             .map_err(|e| anyhow!("failed to read OAuth refresh response: {}", e))?;
         if !status.is_success() {
+            let safe_body = crate::oauth::redact_oauth_secrets(
+                &text,
+                &[
+                    &current.access_token,
+                    refresh_token,
+                    current.client_secret.as_deref().unwrap_or_default(),
+                ],
+            );
             return Err(anyhow!(
                 "OAuth token endpoint returned {}: {}",
                 status,
-                truncate(&text, 400)
+                truncate(&safe_body, 400)
             ));
         }
         let parsed: OAuthTokenResponse = serde_json::from_str(&text)
@@ -1404,7 +1428,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir);
     }
 
-
     // -----------------------------------------------------------------
     // End-to-end probe against an in-process MCP server (wiremock).
     // These guard against regressions in the wire protocol — they're
@@ -1434,14 +1457,6 @@ mod tests {
             .expect("预留端口绑定失败，禁止连接占用者");
         MockServer::builder().listener(listener).start().await
     }
-
-
-
-
-
-
-
-
 
     /// Custom wiremock matcher reproducing a strict OAuth token endpoint
     /// (e.g. Krisp): the form must carry a `code_verifier` whose length is
@@ -1486,9 +1501,193 @@ mod tests {
         assert!(!challenge.contains('='), "challenge must be unpadded");
     }
 
+    async fn oauth_test_store() -> (tempfile::TempDir, Arc<SecretStore>, McpServerStore) {
+        let dir = tempfile::tempdir().unwrap();
+        let pool = sqlx::SqlitePool::connect(":memory:").await.unwrap();
+        let ss = Arc::new(SecretStore::new(pool, None).await.unwrap());
+        let store = McpServerStore::new(dir.path().to_path_buf(), Some(ss.clone()));
+        (dir, ss, store)
+    }
 
+    fn oauth_test_pending(base: &str) -> McpOAuthPending {
+        McpOAuthPending {
+            server_id: "oauth-test".into(),
+            code_verifier: "verifier-sentinel".into(),
+            redirect_uri: "http://localhost:3030/mcp-servers/oauth-test/oauth/callback".into(),
+            resource: String::new(),
+            token_url: format!("{base}/token"),
+            client_id: "test-client".into(),
+            client_secret: Some("client-secret-sentinel".into()),
+            scopes: vec![],
+            created_at: chrono::Utc::now().timestamp(),
+            create_config: Some(sample_config("oauth-test")),
+            create_headers: vec![],
+        }
+    }
 
+    #[tokio::test]
+    async fn oauth_rejects_unknown_and_expired_state_without_writes_or_requests() {
+        let server = mock_server().await;
+        let (_dir, ss, store) = oauth_test_store().await;
+        let error = store
+            .complete_oauth("oauth-test", "unknown", "code-sentinel")
+            .await
+            .unwrap_err();
+        assert!(error.to_string().contains("unknown or expired OAuth state"));
 
+        let mut pending = oauth_test_pending(&server.uri());
+        pending.created_at -= 16 * 60;
+        let key = oauth_pending_key("expired");
+        ss.set_json(&key, &pending).await.unwrap();
+        let error = store
+            .complete_oauth("oauth-test", "expired", "code-sentinel")
+            .await
+            .unwrap_err();
+        assert!(error.to_string().contains("OAuth state expired"));
+        assert!(ss.get_json::<Value>(&key).await.unwrap().is_none());
+        assert!(store
+            .read_oauth_token("oauth-test")
+            .await
+            .unwrap()
+            .is_none());
+        assert!(store.list().await.unwrap().is_empty());
+        assert!(server.received_requests().await.unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn oauth_exchange_error_redacts_secrets_and_keeps_pending_unconnected() {
+        let server = mock_server().await;
+        Mock::given(method("POST"))
+            .and(path("/token"))
+            .respond_with(ResponseTemplate::new(400).set_body_string(
+                "invalid_grant code-sentinel verifier-sentinel client-secret-sentinel",
+            ))
+            .expect(1)
+            .mount(&server)
+            .await;
+        let (_dir, ss, store) = oauth_test_store().await;
+        let key = oauth_pending_key("exchange-error");
+        let pending = oauth_test_pending(&server.uri());
+        ss.set_json(&key, &pending).await.unwrap();
+        let original = ss.get_json::<Value>(&key).await.unwrap();
+        let error = store
+            .complete_oauth("oauth-test", "exchange-error", "code-sentinel")
+            .await
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("invalid_grant"));
+        for secret in [
+            "code-sentinel",
+            "verifier-sentinel",
+            "client-secret-sentinel",
+        ] {
+            assert!(!error.contains(secret), "错误中含授权材料");
+        }
+        assert_eq!(ss.get_json::<Value>(&key).await.unwrap(), original);
+        assert!(store
+            .read_oauth_token("oauth-test")
+            .await
+            .unwrap()
+            .is_none());
+        assert!(store.list().await.unwrap().is_empty());
+    }
+
+    fn oauth_test_token(base: &str) -> McpOAuthToken {
+        McpOAuthToken {
+            access_token: "access-sentinel".into(),
+            token_url: format!("{base}/refresh"),
+            client_id: "test-client".into(),
+            client_secret: Some("client-secret-sentinel".into()),
+            resource: String::new(),
+            refresh_token: Some("refresh-sentinel".into()),
+            token_type: Some("Bearer".into()),
+            expires_at: Some(0),
+            scope: None,
+        }
+    }
+
+    #[tokio::test]
+    async fn oauth_refresh_error_redacts_secrets_and_preserves_saved_token() {
+        let server = mock_server().await;
+        Mock::given(method("POST"))
+            .and(path("/refresh"))
+            .respond_with(ResponseTemplate::new(400).set_body_string(
+                "invalid_grant access-sentinel refresh-sentinel client-secret-sentinel",
+            ))
+            .expect(1)
+            .mount(&server)
+            .await;
+        let (_dir, ss, store) = oauth_test_store().await;
+        let token = oauth_test_token(&server.uri());
+        store
+            .write_oauth_token("oauth-test", token.clone())
+            .await
+            .unwrap();
+        let key = oauth_token_key("oauth-test");
+        let original = ss.get_json::<Value>(&key).await.unwrap();
+        let error = store
+            .refresh_oauth_token("oauth-test", &token)
+            .await
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("invalid_grant"));
+        for secret in [
+            "access-sentinel",
+            "refresh-sentinel",
+            "client-secret-sentinel",
+        ] {
+            assert!(!error.contains(secret), "错误中含授权材料");
+        }
+        assert_eq!(ss.get_json::<Value>(&key).await.unwrap(), original);
+    }
+
+    #[tokio::test]
+    async fn oauth_refresh_uses_provider_endpoint_and_rotates_token() {
+        use base64::Engine as _;
+        let server = mock_server().await;
+        let basic = format!(
+            "Basic {}",
+            base64::engine::general_purpose::STANDARD.encode("test-client:client-secret-sentinel")
+        );
+        Mock::given(method("POST"))
+            .and(path("/refresh"))
+            .and(wiremock::matchers::header("authorization", basic.as_str()))
+            .and(wiremock::matchers::body_string_contains(
+                "grant_type=refresh_token",
+            ))
+            .and(wiremock::matchers::body_string_contains(
+                "refresh_token=refresh-sentinel",
+            ))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+                "access_token": "next-access", "refresh_token": "next-refresh", "expires_in": 3600,
+            })))
+            .expect(1)
+            .mount(&server)
+            .await;
+        let (_dir, _ss, store) = oauth_test_store().await;
+        let token = oauth_test_token(&server.uri());
+        store
+            .write_oauth_token("oauth-test", token.clone())
+            .await
+            .unwrap();
+        let next = store
+            .refresh_oauth_token("oauth-test", &token)
+            .await
+            .unwrap();
+        assert_eq!(next.access_token, "next-access");
+        assert_eq!(next.refresh_token.as_deref(), Some("next-refresh"));
+        assert_eq!(next.client_secret, token.client_secret);
+        assert_eq!(next.token_url, token.token_url);
+        assert_eq!(
+            store
+                .read_oauth_token("oauth-test")
+                .await
+                .unwrap()
+                .unwrap()
+                .access_token,
+            "next-access"
+        );
+    }
 
     // Round-trip the secret store with a real in-memory SecretStore.
     // Proves that get_headers can read back what write_headers stored,
@@ -1642,7 +1841,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir);
     }
 
-
     // Regression: confidential-client OAuth (e.g. Krisp). The server's dynamic
     // registration hands back a client_secret and pins client_secret_basic, so
     // both the authorization-code exchange and any refresh must present that
@@ -1742,16 +1940,66 @@ mod tests {
             .expect("auth url carries state");
         assert_eq!(state, start.state);
 
-        // Only succeeds if the exchange authenticated with the secret.
-        store
-            .complete_oauth(&state, "auth-code-xyz")
+        // 错配回调不能请求 token endpoint、写 token 或消费 state。
+        let request_count = server.received_requests().await.unwrap().len();
+        let error = store
+            .complete_oauth("other-server", &state, "auth-code-xyz")
             .await
-            .expect("token exchange must send client_secret_basic");
+            .unwrap_err();
+        assert!(error.to_string().contains("callback server mismatch"));
+        assert_eq!(
+            server.received_requests().await.unwrap().len(),
+            request_count
+        );
+        assert!(store.read_oauth_token("krisp").await.unwrap().is_none());
+        assert!(store.list().await.unwrap().is_empty());
+
+        // 并发重复回调也只能交换一次；另一条必须在交换前拒绝。
+        let (first, duplicate) = tokio::join!(
+            store.complete_oauth("krisp", &state, "auth-code-xyz"),
+            store.complete_oauth("krisp", &state, "auth-code-xyz"),
+        );
+        let (success, rejected) = if first.is_ok() {
+            (first, duplicate)
+        } else {
+            (duplicate, first)
+        };
+        assert_eq!(success.unwrap(), "krisp");
+        assert!(rejected
+            .unwrap_err()
+            .to_string()
+            .contains("unknown or expired OAuth state"));
+        let requests = server.received_requests().await.unwrap();
+        assert_eq!(
+            requests.iter().filter(|r| r.url.path() == "/token").count(),
+            1
+        );
 
         // The secret is persisted so later refreshes can reuse it.
         let token = store.read_oauth_token("krisp").await.unwrap().unwrap();
         assert_eq!(token.client_secret.as_deref(), Some("shhh-secret"));
         assert_eq!(token.access_token, "at-123");
+
+        // 成功后同一 state 不得再次交换或改写已保存的 token。
+        let request_count = server.received_requests().await.unwrap().len();
+        let error = store
+            .complete_oauth("krisp", &state, "auth-code-xyz")
+            .await
+            .unwrap_err();
+        assert!(error.to_string().contains("unknown or expired OAuth state"));
+        assert_eq!(
+            server.received_requests().await.unwrap().len(),
+            request_count
+        );
+        assert_eq!(
+            store
+                .read_oauth_token("krisp")
+                .await
+                .unwrap()
+                .unwrap()
+                .access_token,
+            "at-123"
+        );
 
         let _ = std::fs::remove_dir_all(dir);
     }

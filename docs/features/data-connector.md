@@ -9,11 +9,11 @@
 | 项 | 值 |
 |---|---|
 | 状态 | partial；通用凭据代理、四种授权入口、两条后台流与 `/add` 已有实现；逐 provider 未穷举，写回边界仍待逐项裁决 |
-| 最近核对 | 2026-12-03；补核 OAuth 错误回显脱敏，并保留已合入的 Composio consumer MCP 合同 |
+| 最近核对 | 2026-12-03；补核 MCP 回调路径与 state 绑定、重复拒绝、交换/刷新错误脱敏；Composio consumer MCP 合同不变 |
 | 代码基线 | 原剖面 `e81e5e300fe199330291f88c2db465ee721c5a39`；保存边界补核 `ee4c766b3b37615989be8ef42a0ecc715906716a`；Composio consumer MCP 沿用 `5a8f3076a`，其他范围沿用原证据 |
 | 平台 | 仅 macOS 及其共享实现；不评价其他平台 |
 | 范围 | 静态阅读源码、配置与已有测试；OAuth 脱敏/失败保真另有合成 crate 测试（不访问真实 broker、凭据或录制） |
-| 相关规格 | [034 直连评估](../../specs/034-oauth-direct-connection/plan.md)；[134 Composio 账户解耦](../../specs/134-composio-account-decoupling/spec.md)；写回（C03）仍待复核，见 [REMAINING-WORK](../fork-audit/REMAINING-WORK.md) |
+| 相关规格 | [034 直连评估](../../specs/034-oauth-direct-connection/plan.md)；[134 Composio 账户解耦](../../specs/134-composio-account-decoupling/spec.md)；[141 连接与供给自主化](../../specs/141-rebrand-cd/spec.md)；写回（C03）仍待复核，见 [REMAINING-WORK](../fork-audit/REMAINING-WORK.md) |
 | 相邻能力 | [Composio 连接](composio.md)、[用户上下文能力地图](user-context/README.md)、[日历上下文](user-context/calendar-context.md)、[浏览器现场读取](user-context/browser-context.md) |
 | 深读附录 | [external-context.md](user-context/external-context.md)；固定在 `75133e3e` 基线，保留逐项证据与未闭合边界 |
 | 固定版本证据 | [2026-11-26 batch-04](user-context/evidence/2026-11-26-batch-04/connections-composio.md)（Composio 部分为旧 relay 历史）；[2026-11-29 保存边界补核](user-context/evidence/2026-11-29-batch-05/connections-controls.md#c02)；现行 Composio 路径见[能力文档](composio.md) |
@@ -60,7 +60,14 @@ Screenpipe 云账户已从现行产品移除。第三方服务自己的 OAuth、
 | MCP OAuth | MCP server store 自己的 OAuth 流程 | 用户在 provider 页面同意 |
 | 手工凭据 | 保存字段后任何持权调用方直接使用 | 连接时即授权，没有逐次确认 |
 
-MCP OAuth 不走连接器代理，令牌键是 `mcp-oauth:{server}`；它和 Data Connector 共享 SecretStore，但执行合同不同。Composio consumer MCP 是另一条通用 MCP 配置路径：授权在 Composio 网页完成，本地只保存 consumer key（`x-consumer-api-key`），不属于上面四种 broker 入口。
+MCP OAuth 不走连接器代理，令牌键是 `mcp-oauth:{server}`；它和 Data Connector 共享 SecretStore，但执行合同不同：
+
+- start 不带 `app_scheme` 时使用 `http://localhost:3030/mcp-servers/{server}/oauth/callback`；仅 `screenpipe` / `screenpipe-enterprise` 两个既有 scheme 使用旧 `screenpi.pe` relay 后 deep-link 回桌面，其他 scheme 拒绝。本轮没有增加新产品 scheme，也没有验证线上 relay。
+- 两条回调路径的 token 交换与刷新均直连 provider discovery 返回的 `token_endpoint`，不经过普通连接器的 OAuth broker。
+- 交换前校验 state 绑定的 server id；缺失、未知、过期、已成功消费的 state 均拒绝。同一 server 的完成流程串行，避免并发重复回调重复交换；错配或交换失败不新建连接，错配不消费原 pending state。
+- token endpoint 非成功响应中的已知授权码、PKCE verifier、client secret 与已存 access/refresh token 字面值会在相应路径脱敏后再返回错误或记录日志。这不证明编码/截断回显、新签发未知令牌或所有日志路径均已覆盖；局部合成验收见 [141 acceptance](../../specs/141-rebrand-cd/acceptance.md)。
+
+Composio consumer MCP 是另一条通用 MCP 配置路径：授权在 Composio 网页完成，本地只保存 consumer key（`x-consumer-api-key`），不属于上面四种 broker 入口。
 
 “已连接”只说明本地读到了凭据或令牌，不是在线探测。服务端不可达时，界面仍可能显示已连接，直到 Test 失败。
 

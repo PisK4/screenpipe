@@ -25,7 +25,7 @@
 - [ ] T004 [US1] 按合同实施 `hubspot`、`supabase`、`vercel`、`calcom` 路线与逐 provider 回归；缺新 client、后台 redirect 配置或用户重新授权验证时仅该 provider blocked，解除条件为三项齐备。对应 FR-001–004、SC-001–002。过滤器实现时用 `-- --list` 收窄。
 - [ ] T005 [US1] 按合同实施 `notion`、`jira`、`github_issues` 路线与逐 provider 回归；缺新 client、后台 callback 配置或用户重新授权验证时仅该 provider blocked，解除条件为三项齐备。对应 FR-001–004、SC-001–002。过滤器实现时用 `-- --list` 收窄。
 - [ ] T006 [US1] 按合同实施 `zendesk`、`zoom`、`calendly`、`slack`、`quickbooks` 路线与逐 provider 回归；旧 HTTPS callback 依赖仍未解除时相关 provider blocked，解除条件为新 client、供应商 callback 配置及用户重新授权验证均完成。不得把当前旧 client/broker 过渡算作 C 完成。对应 FR-001–004、SC-001–002。过滤器实现时用 `-- --list` 收窄。
-- [ ] T007 [US1] 验证/补齐 MCP localhost 与 scheme/relay 独立合同、state 拒绝及 provider token_endpoint 直连；补 Composio consumer 配置/错误/用户修改保留回归。不得发明新 scheme，不执行真实账号授权；真实 Composio OAuth、重启、只读工具和撤权保持单独状态。对应 FR-005–006、FR-011、SC-003。Rust/App 测试过滤器实现时用 `-- --list` 收窄。
+- [X] T007 [US1] 验证/补齐 MCP localhost 与 scheme/relay 独立合同、state 拒绝及 provider token_endpoint 直连；补 Composio consumer 配置/错误/用户修改保留回归。不得发明新 scheme，不执行真实账号授权；真实 Composio OAuth、重启、只读工具和撤权保持单独状态。对应 FR-005–006、FR-011、SC-003。Rust/App 测试过滤器实现时用 `-- --list` 收窄。MCP 35、共享 OAuth 50、引擎 MCP API 20、Composio 11 项通过；错配/并发重复回调及 endpoint 错误字面脱敏已红测修复，完整档案与真实授权仍未验证，详见 acceptance。
 
 ## Phase 3: User Story 2 - 离线或来源故障时仍能启动与录制（Priority: P1）
 

@@ -1017,7 +1017,7 @@ fn looks_like_invalid_grant(status: reqwest::StatusCode, body: &str) -> bool {
 }
 
 /// shortcut: 仅替换已知授权材料的字面值，编码或截断后的回显需另行处理。
-fn redact_oauth_secrets(body: &str, secrets: &[&str]) -> String {
+pub(crate) fn redact_oauth_secrets(body: &str, secrets: &[&str]) -> String {
     secrets.iter().fold(body.to_string(), |redacted, secret| {
         if secret.is_empty() {
             redacted
