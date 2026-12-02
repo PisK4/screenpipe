@@ -381,6 +381,25 @@
 - SDK 范围复核：`packages/sdk/package.json` 的入口为 `index.js`，`Cargo.toml` 为 NAPI `cdylib`，绑定本地 `screenpipe-recorder` 录制原语；源码检索未发现 HTTP bearer／API key 消费面。因此该包的 **HTTP 认证项不适用**，不虚构 HTTP 客户端责任，也不据此宣称 SDK 原生录制或其他验收已完成。MCP 四个参数化分支仍 not-run／blocked，不追加离线重试；Pipe 与其他接口／CLI 路径的完整认证矩阵仍未关闭。
 - 本批 1 个用例不与 37 项原生批次、恢复工具 3 项或 PII 2 项相加作为完整验收。未启动／替换桌面 App、重跑安装预检、改变旧 App 采集状态或处理其他 worktree；授权持续采集、运行期单 writer／资源、完整故障矩阵、完整合成档案及撤回后运行仍缺，Windows／Linux blocked，T020／T021 保持 `[ ]`。
 
+#### 后续 Pipe／workflow 认证路由复跑（局部完成，2026-12-02）
+
+- 被测 HEAD `cc0d6af43c2bf7511448785ba78743a859b7b214`，macOS arm64，2026-12-02 14:10:05–14:14:33 UTC；运行前后工作区干净、HEAD 与锁文件未变。本批复用两个既有测试文件，不新增或修改测试、产品代码及覆盖映射；安装路由用例已在 T009 通过，本次属于隔离复跑，不计新增目标通过。
+- 证据根 `/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/sdd140-t020-pipe-auth-4sqllu0r`；运行 `python3 -I <证据根>/run-pipe-auth.py`，编排 exit 0。以下命令 cwd 为 feature worktree 根，使用 `/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin/cargo`，由 `/usr/bin/sandbox-exec -f <证据根>/tests.sb` 包裹，日志路径相对证据根。
+
+| 实际命令 | 日志 | 退出码／结果 | 日志 SHA-256 |
+|---|---|---|---|
+| `cargo test --offline --locked -p screenpipe-engine --test pipe_store_auth_test -- --list` | `pipe_store_auth_test-list.log` | 0；恰好收集 `explicit_install_requires_local_auth_on_the_real_server_router`，1 项 | `3bdc36bcb93bbbc3402789b3474d45ef639a7703be5bcacbc2718afab03d1dc7` |
+| `cargo test --offline --locked -p screenpipe-engine --test pipe_store_auth_test explicit_install_requires_local_auth_on_the_real_server_router -- --exact --nocapture` | `pipe_store_auth_test-run.log` | 0；1 passed、0 failed、0 filtered out，0.11s | `2c074c881315a677c2b058602e6a1805af07a3fa2909736ece2bd24407511734` |
+| `cargo test --offline --locked -p screenpipe-engine --test workflow_catalog_contract_test -- --list` | `workflow_catalog_contract_test-list.log` | 0；恰好收集 `workflow_catalog_api_reads_desktop_store_and_enforces_access` 与 `workflow_catalog_retains_automation_evidence_after_parquet_migration`，2 项 | `d452e87903547a182e21b43d7ad3623e085ec0eb71a9b8d0e2e86c059f0d62a9` |
+| `cargo test --offline --locked -p screenpipe-engine --test workflow_catalog_contract_test workflow_catalog_api_reads_desktop_store_and_enforces_access -- --exact --nocapture` | `workflow_catalog_contract_test-run.log` | 0；仅所选 SQLite 用例 1 passed、0 failed、1 filtered out，0.14s；Parquet 变体本批 not-run | `54b0d51cbbe94a7552aa3e35abaeea4761e8e244ef3c71ec9debdedddfdc1e03` |
+
+- **路由级范围。** 两项均装配真实 `SCServer::try_create_router()`、disabled audio 与临时合成数据库，以进程内 `router.oneshot` 发请求，不监听真实 App 端口。安装用例带临时 PipeManager，但不运行任务：POST `/pipes/store/install` 无 key／错误 key → 403，正确本地 key → 400 `explicit_source_required`；旧 `/pipes/store` → 404，`/health` → 200，任务目录未创建。workflow 用例验证本地 key 查询 200、无 token 的 `/workflows` 403；手工注册的 `sp_pipe_workflow_test` 取得 `capture_access_denied` 降级结果，scoped pipe token 请求 `/workflows` 为 403。前者只断言响应体，未单独断言该详情请求的 HTTP 状态，不能据此宣称 pipe token 的 200 契约。另覆盖合成帧身份不匹配、历史策略、坏 catalog 503 及发布失败后草稿可重试；Parquet 迁移变体只收集、未执行。
+- **未覆盖的执行链。** 不是真实 App 验收，没有启动 Pipe 执行器或模型、没有让真实任务子进程携带认证执行，也未验证 token 注册／撤销的完整生命周期、环境注入、voice 触发器或陈旧 token 分支。本批不能把其他原语／提示词测试的源码存在当作已复跑通过，更不能替代授权持续采集、两次采集恢复重启或运行期单 writer／资源观测。
+- 隔离使用独立 HOME／TMPDIR／CARGO_HOME、离线依赖及复制的本地 ONNX 静态库（SHA-256 `4d53c916ea95f09203324f9aad7b76f75c16d8a4bc98f8a949ea0ac73c07604d`），设置 `ORT_LIB_PATH`／`ORT_SKIP_DOWNLOAD=1`；沙箱拒绝真实用户数据、keychain／凭据服务及外网，仅允许 loopback 并额外拒绝 3030／11435／3031。合成哨兵被 `Operation not permitted` 拒绝，`sandbox_probe.blocked=true`；不将单个哨兵自检当作所有规则的逐项验证或产品从不尝试访问 keychain 的证明。
+- 日志与产物哈希已核验，`passed=true`、`source_unchanged=true`；两文件另行核验与 manifest 一致：`crates/screenpipe-engine/tests/pipe_store_auth_test.rs` 为 `4be3cf4c3eec769b31507b25b3721cfaff8d9258e0caaf45214a74dab204a87d`，`crates/screenpipe-engine/tests/workflow_catalog_contract_test.rs` 为 `809fa6c61adf9b2a123009088539f786843023bda69c16e080a5882324c12fd7`。`results.json` SHA-256 `6fb7e4936e64f12072dbba3bc5164381cf96374e060cd59d71ea2e0d3f457eae`，`source-manifest.json` 为 `b12f9db906e0252e361f0817dc1ef82fb5bc20511e846672fe398fe00cf0b9d5`，`run-pipe-auth.py` 为 `072c33d48b921d8e9cd2c06852649c49d2eec5d22dae80d4a9552efb94a58f2e`，`tests.sb` 为 `6b2c8b820937c6689721947e8222f0eac409c5a35441e6dc68cd9704407c2bbd`；TMPDIR 证据可能被系统清理。
+- 覆盖仅执行 `(cd apps/screenpipe-app-tauri && bun --no-env-file run coverage:core:check)`，exit 0；未重生成报告。`coverage-core-check.log` SHA-256 `2ab1a2ab3ae326206894b6c7afac758aa68c9013677c0d066d92f4e81ab9ef3c`，`coverage-checks.json` 为 `ff256573643395abf43cf504b57abbecdd8e56ac75a7416957c3313f11fb4acf`。`CORE.md`／`core-engine-map.json` 哈希前后分别保持 `c25dbb9192cb367fe3fe8539454be49f7242a8fa023274163bd8cde446cb5a0c`／`77500d91a3bee7d879fc66ff488973977ca85ae9f44e02c4c0c46c9c08a43a3b`，静态声明计数未变，不代表三平台执行。
+- 认证矩阵现状：HTTP 已有 no-capture 车道的 403／403／403／200，CLI 有 `star list` 的真实 HTTP 局部证据，Pipe 有上述安装／workflow 权限路由的既有测试复跑；SDK 的 HTTP 认证项不适用，MCP 四分支仍 not-run／blocked，完整矩阵未完成。403 与既有行为一致，不等于规划 401 已满足。本批两项不与 37 项原生、恢复工具 3 项、PII 2 项或 CLI 1 项相加作为整体验收；未操作已安装 App、重跑安装预检或改变采集意图，T020／T021 保持 `[ ]`。
+
 #### 场景／平台状态（后续 App 证据见下）
 
 | 场景／平台 | 当前状态与缺口（后续 App 证据见下） |
@@ -389,6 +408,7 @@
 | macOS arm64 授权持续采集写入／查询、运行期 writer／资源／token 等待观测 | **not-run**；合成历史查询和 no-capture 重启不能替代。尚无持续采集吞吐或运行期单 writer 结论。 |
 | macOS 真实 OS 拒绝、录制过滤、低盘负例 | **not-run／所需隔离条件 blocked**；原生批次仅覆盖暂停、临时存储初始化／隐私设置失败及恢复锁，不冒充完整安全矩阵。不得在真实磁盘制造故障。 |
 | macOS CLI→本地 HTTP 认证 | **合成 router 隔离 passed，App 级 not-run**；新增用例先 list 收集 1 项，再 exact 执行 1 passed，正确／错误／缺失 key 为 200／403／403；仅覆盖 `star list` 的 bearer 与 key 门控，不关闭完整认证矩阵。 |
+| macOS Pipe／workflow 认证路由 | **既有测试隔离复跑 passed，App 级 not-run**；安装与 workflow 的所选 SQLite 用例各 1 passed，Parquet 变体本批 not-run，不计新增目标通过。仅合成 router／进程内请求，不覆盖真实 Pipe 执行器、子进程认证注入或 token 完整生命周期。 |
 | macOS PII 释放 HTTP 门控 | **合成检测器局部隔离 passed，App 级／真实模型 not-run**；前批收集 exit 101 的记录保留；后批配置本地静态库后，SQLite／hybrid 两项各 1 passed。只证明释放门控／缓存撤回，不证明脱敏质量或 App 级 ONNX／CoreML 协同。 |
 | macOS 完整性／损坏库恢复 | **恢复工具层局部隔离 passed，App 级 not-run**；三个既有临时数据库测试通过，验证损坏页恢复、原 db／wal／shm 字节不变与拒绝覆盖候选，不替代 App 启动恢复或完整安全矩阵。 |
 | Windows 原生编译／运行 | **blocked**；当前为 macOS arm64，未准备或使用隔离 Windows 环境，不以 macOS 下的 parser 单测替代。 |
