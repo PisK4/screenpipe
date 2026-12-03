@@ -1,0 +1,85 @@
+{
+  "checked_at": "2026-12-02T18:28:11.736303+00:00",
+  "preview_tree": "a5a0e0559ba4fa6b0bb4f37bba070c11043825a6",
+  "assessment_baseline": "8e988da80b6bcf3d2dbb2ef1ad334a26c32d57a6",
+  "method": "平衡括号读取 Markdown 行内目标；支持转义括号、尖括号目标与可选标题；按候选树及历史基线分别检查文件存在。只检查文件，不验证锚点或源码语义。",
+  "self_tests_passed": 4,
+  "relative_links_checked": 148,
+  "current_links": 137,
+  "historical_only": [
+    {
+      "document": "docs/rebrand/2026-11-29/assessment.md",
+      "line": 44,
+      "target": "apps/screenpipe-app-tauri/lib/auth-guard.tsx",
+      "classification": "historical_only"
+    },
+    {
+      "document": "docs/rebrand/2026-11-29/assessment.md",
+      "line": 95,
+      "target": "apps/screenpipe-app-tauri/e2e/local-edition.e2e.ts",
+      "classification": "historical_only"
+    },
+    {
+      "document": "docs/rebrand/2026-11-29/assessment.md",
+      "line": 95,
+      "target": "apps/screenpipe-app-tauri/e2e/specs/first-run-local-edition.spec.ts",
+      "classification": "historical_only"
+    },
+    {
+      "document": "docs/rebrand/2026-11-29/assessment.md",
+      "line": 98,
+      "target": "apps/screenpipe-workflows-web/app/enterprise-preview/page.tsx",
+      "classification": "historical_only"
+    },
+    {
+      "document": "docs/rebrand/2026-11-29/assessment.md",
+      "line": 112,
+      "target": "apps/screenpipe-app-tauri/src-tauri/src/auth_token.rs",
+      "classification": "historical_only"
+    },
+    {
+      "document": "docs/rebrand/2026-11-29/assessment.md",
+      "line": 115,
+      "target": "crates/screenpipe-engine/src/cli/login.rs",
+      "classification": "historical_only"
+    },
+    {
+      "document": "docs/rebrand/2026-11-29/assessment.md",
+      "line": 116,
+      "target": "apps/screenpipe-app-tauri/lib/auth-guard.tsx",
+      "classification": "historical_only"
+    },
+    {
+      "document": "docs/rebrand/2026-11-29/assessment.md",
+      "line": 120,
+      "target": "apps/screenpipe-app-tauri/lib/auth-guard.tsx",
+      "classification": "historical_only"
+    },
+    {
+      "document": "docs/rebrand/2026-11-29/assessment.md",
+      "line": 122,
+      "target": "apps/screenpipe-app-tauri/components/chat/standalone/private-model-verification.tsx",
+      "classification": "historical_only"
+    },
+    {
+      "document": "docs/rebrand/2026-11-29/assessment.md",
+      "line": 128,
+      "target": "apps/screenpipe-app-tauri/components/changelog-dialog.tsx",
+      "classification": "historical_only"
+    },
+    {
+      "document": "docs/rebrand/2026-11-29/assessment.md",
+      "line": 238,
+      "target": "apps/screenpipe-app-tauri/components/pipe-store.tsx",
+      "classification": "historical_only"
+    }
+  ],
+  "missing_both": [],
+  "previous_receipt_sha256": "7167bd23d05e4c641843ccbbbab1739f299d5a1eab65fa455d1e911da4c6df3a",
+  "previous_false_positive": {
+    "truncated_target": "apps/screenpipe-app-tauri/app/(main",
+    "correct_target": "apps/screenpipe-app-tauri/app/(main)/home/page.tsx",
+    "exists_in_preview": true
+  },
+  "scope": "只读候选 Git 树；不改历史链接、不修改分支引用。此预览早于本轮现状补记，不能替代提交后的合并检查。"
+}
