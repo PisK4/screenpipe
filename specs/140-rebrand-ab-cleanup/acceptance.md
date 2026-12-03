@@ -503,6 +503,24 @@
 - 暂停态预检通过更新了此前录制态预检被陈旧持久帧阻塞的交付状态，但不证明旧版采集恢复、共享缓存可连接或新候选有效；历史失败保留。尚未安装或验收新候选，未恢复录制、未增加测试通过数，也不满足两次真实进程重启后的采集恢复；T020／T021 保持 `[ ]`。暂停由用户设置，暂停期间不采集，不由本会话擅自恢复。
 - 收据目录 `/private/tmp/rb-paused-precheck-0of8kjsh/`：`official-precheck-results.json` SHA-256 `3a56a53fb463d9abca99b8ee076f64ca507c174a02ba9e1fed38f642e0dbcee8`；`installation-cache-preflight-blocked.json` SHA-256 `c7daec8d4d70c0eeadc2ef1995b5c07c77ca60fd82d03b1372c1f3013d1cbb6f`。两份既有收据已核哈希，排他创建、未覆盖；临时目录可能被系统清理。
 
+#### 官方 paused 路径构建与安装完成（2026-12-03，采集仍暂停）
+
+- **授权与先前判断更正**：前述 4226 拒绝连接是当次安装前连接检查结果，并非官方构建已失败。后续只读核查 `scripts/native-build-queue.ts` 确认，官方队列本身会在共享 sccache 缺失时启动、worktree bases 不符时重启，并停用遗留 4227 实例；此前将其表述为必须由外部维护方恢复并不准确。用户已另行明确允许上述官方缓存管理，再继续已授权的暂停态安装；未由本会话另起缓存、绕过队列或接受本地编译 fallback。既有失败与收据保留，不追溯改写为通过。
+- 被测源码为 `Master-2@5d85e32daaa1729730c5334cc2d66a66e8e919f9`。2026-12-03 10:12:33–10:14:25 UTC，在主 checkout 的 `apps/screenpipe-app-tauri`，由 `python3 -I /private/tmp/rb-install-8il3m_2h/run-install.py` 仅一次调用 `/Users/pis/.bun/bin/bun --no-env-file run app:install:local`（无 `--check`），**安装命令 exit 0，`outcome=official_paused_install_verified`**。使用 Rust 1.98 PATH、独立短 TMPDIR、cached i18n、`CARGO_NET_OFFLINE=true`、既有 ORT 静态库及 `ORT_SKIP_DOWNLOAD=1`；未继承 Provider 凭据环境。固定文案识别的 `queue_acquired`、`queue_released`、`build_completed`、`install_intent_verified`、`backup_removed` 均为 true；不把这些标记当作独立测试通过数。
+- **替换与暂停意图已验证**：旧 PID `42269` → 新 PID `33104`；主程序 SHA-256 从 `8500b5f2c639325d75caacab169ebd2c36d789581a2906835c76dd60f6700945` 变为 `16ce6cc938fb8c62214e40bdd436a3f0b2c50ae6baeeff6b39dc23f25f498d53`，不是此前未安装候选的历史哈希。新实例独占 3030／11435，`startup.phase=ready`、`capture_intended=false`、`capture_running=false`、`search_only=false`，`keep_search_after_quit=true`。官方收据 `/Applications/.screenpipe-local-install.xlo1NL/install.json` 为 `mode=paused`、`stage=intent_verified`、`backupRemoved=true`；旧／新 CDHash 分别为 `013d43808267da00d1fa9378824db82605666738`／`3745dba7946de456566093ab6e4e7c56a81ca574`，新 PID 与独立元数据回读一致。官方流程已删除旧 App 备份，保留安装收据；未强杀或自动回滚活动实例。
+- 安装前后主 checkout 的 branch／HEAD 未变，status 均仅有原未跟踪研究文档；无受跟踪 diff、无需还原 schemas。受保护文档只核哈希，仍为 `c3e2ba13fd073377beb22b7e3a3f809b540271fce294548217b3c50cce0c1e16`，未读正文、修改或暂存。安装入口哈希前后相同；编排只在内存识别固定输出，未保存或输出原始构建／签名输出、签名身份或私钥内容，未查询真实录制正文或 Provider 凭据。
+- **本批只证明暂停态构建、替换、真实新进程启动及暂停保持。** 未恢复录制，未验证新增持久帧、查询、采集恢复或资源／writer／token 等待，不计入 T020 的两次持续采集恢复进程重启。完整合成档案升级／撤回、跨接口认证与三平台等缺口仍保留；T020／T021 继续 `[ ]`，SDD140 整体验收未完成。新候选“未安装”的旧记录仅描述其对应历史批次，当前安装状态以上述新哈希及收据为准；不据安装成功增加业务测试通过数，未 push 或发布。
+
+| 证据根 `/private/tmp/rb-install-8il3m_2h/` 内产物或官方收据 | SHA-256 |
+|---|---|
+| `before.json` | `b9e3ac1a611e237c87a88d420b8a91da1872391ba4a9cdab6163dab8426db3b1` |
+| `intent.json` | `e6b38c1d2ddd0fb7ffd0da190a85ad4411f30873da3af2613c590752717c24d5` |
+| `run-install.py` | `ca36709f56fa9498b986e383419b79c6904e8e44742d2eb8f4af79846f3eee54` |
+| `results.json` | `c7526d9d87eafcbe22475e89292d981d5be39447f437434779f9515d17173248` |
+| `/Applications/.screenpipe-local-install.xlo1NL/install.json` | `892c22b2449ee2502b042b04de0a9252faa12a86b090088014655bbc84cc5571` |
+
+- 上述文件均已确认是普通文件、非 symlink，SHA-256 已核对；未覆盖历史收据。关键命令、结果和边界已留存于本文，临时证据根不保证长期保留。
+
 ### T021：纯解析、代码撤回差异与证据整合（部分完成，2026-12-02，macOS arm64）
 
 - 被测 HEAD：`8ae2a4a5ed93f4c00f1ce72d9c1306dbb6ec9977`；基线及本次核对的 `Master-2`：`8e988da80b6bcf3d2dbb2ef1ad334a26c32d57a6`。三项测试及撤回差异演练开始时 feature 工作区干净；本次只更新 `acceptance.md`、`tasks.md`、`plan.md` 和 `contracts/retirement.md`，不改产品、测试、绑定或 schemas。以下证据不关闭 T020 依赖，也不将 T021 标记完成。
