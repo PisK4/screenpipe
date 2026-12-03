@@ -9,7 +9,7 @@
 | 项 | 值 |
 |---|---|
 | 状态 | partial；Agent 身份、prompt、模型与对话绑定已实现，后台任务可通过 Pipe 引用 Agent；Agent 级的任务管理与调度尚未实现 |
-| 最近核对 | 2026-12-03；补核固定技能目录、内容与许可校验、已有安装保护；不重跑原身份／绑定验收 |
+| 最近核对 | 2026-12-03；补核固定技能目录、已有安装保护及随包 MCP 源码合同；MCP 真实 stage／原生验收 blocked，不重跑原身份／绑定验收 |
 | 规格 | [023-agent-role-identity](../../specs/023-agent-role-identity/spec.md)、[024-agent-terminology](../../specs/024-agent-terminology/spec.md)、[025-agent-execution-visibility](../../specs/025-agent-execution-visibility/spec.md)、[141-rebrand-cd](../../specs/141-rebrand-cd/spec.md) |
 | 主要入口 | 设置 → 智能体（Agents）；左栏 → 智能体；Chat 的智能体选择器；任务侧 → Agent 自动化 |
 | 上下文补核 | 2026-11-29；基线 `ee4c766b3b37615989be8ef42a0ecc715906716a`；补核用户画像、技能学习、外部工具接入及聊天结果留存；未重跑原身份／绑定验收 |
@@ -51,6 +51,15 @@ Pi 的自我改进扩展缓存会话快照；普通 ACP 后端在构造新会话
 - 新安装先写独立隐藏临时目录，全部校验后才原子无覆盖落地；同名并发最多一个成功，失败清理本次临时内容。隐藏 staging 不作为已安装技能展示。
 - 列表保留 `SKILL.md` 中的展示名；删除及已安装去重使用实际存储目录标识，避免 Excel／Word／PowerPoint 与上游 `xlsx`／`docx`／`pptx` 名称不同导致删不掉。不会为此改写第三方技能文件或移动已有目录。
 - 第三方许可原文随内容保留：13 项 Apache-2.0、Notion 技能 MIT，另有 Playwright NOTICE 与 Canvas 字体 OFL。内容／声明核对不等于独立法律审查，也不把第三方重新许可为项目 MIT。Windows／Linux 原生行为、真实 GitHub 安装及对外分发权利审查未由本轮合成测试证明，见 [141 验收](../../specs/141-rebrand-cd/acceptance.md)。
+
+### 随包第一方 MCP（源码已改，尚未完成桌面验收）
+
+141 T009 的桌面源码已将预热、ACP stdio 和 ACP HTTP 改为运行同一份随包本地 `dist/cli.js`，不再通过 `bun x screenpipe-mcp@latest` 获取第一方 MCP。当前仓内版本是 `0.20.4`；它不等同于 npm 同号制品，也不预设等同于盘点时的线上 `0.22.0`。CLI 和 UI 生成配置尚待 T010/T011，不能把桌面源码改动说成所有入口都已切换。
+
+- 本地构建使用已有 Bun 和锁定依赖，不自动 install／下载替代包。manifest 记录源码输入与逐文件 size／SHA-256；App 编译预期摘要／版本，运行时先校验内容。资源自己的 manifest 不能单独建立信任。
+- 三条桌面路径都设置 local-only，只接受显式 `SCREENPIPE_LOCAL_API_KEY`；generic `SCREENPIPE_API_KEY` 不作为本地认证，缺 key 不启动 Bun／npx 的远端 CLI discovery。用户 Provider 凭据、用户 MCP、独立 companion 和权限边界不因此删除。独立 package 非 local-only 的既有发现行为保留。
+- 运行期缺包／坏包会报告并省略第一方 MCP，不回退 npm；预热校验和有界等待在独立线程，录制不等待它。构建期缺少 stage 则明确失败，不能编译空身份继续。
+- 当前只有 core、stage 夹具和认证等局部测试通过。完整 MCP 依赖树缺失、共享 sccache 不可用，真实 stage 尚未生成；HTTP／built transport、App 编译／预热测试与实际资源复制均未通过本轮验收。未安装或重启 App；解除条件、精确证据与许可分发边界见 [141 验收](../../specs/141-rebrand-cd/acceptance.md#t009-未完成检查点2026-12-03)。
 
 ### 实际工具链与结果留存
 
@@ -174,9 +183,11 @@ artifacts:
 - 运行态标题：`apps/screenpipe-app-tauri/lib/chat/run-state-title.ts`
 - 持久化与头像 IPC：`apps/screenpipe-app-tauri/src-tauri/src/store.rs`、`apps/screenpipe-app-tauri/src-tauri/src/agent_avatars.rs`
 - 固定技能目录与安装：`apps/screenpipe-app-tauri/src-tauri/src/skills.rs`、`apps/screenpipe-app-tauri/src-tauri/skills-registry.json`、`apps/screenpipe-app-tauri/src-tauri/skills-registry-lock.json`、`apps/screenpipe-app-tauri/components/settings/skills-browser.tsx`、`apps/screenpipe-app-tauri/components/settings/provider-skill-catalog.tsx`
+- 随包 MCP stage／身份：`apps/screenpipe-app-tauri/scripts/stage-mcp-bundle.ts`、`apps/screenpipe-app-tauri/src-tauri/build.rs`、`crates/screenpipe-core/src/agents/mcp_bundle.rs`
+- 桌面 MCP 启动／认证：`apps/screenpipe-app-tauri/src-tauri/src/main.rs`、`apps/screenpipe-app-tauri/src-tauri/src/pi.rs`、`crates/screenpipe-core/src/agents/acp/runtime.rs`、`packages/screenpipe-mcp/src/client.ts`、`packages/screenpipe-mcp/src/http-server.ts`
 - 类型：`apps/screenpipe-app-tauri/lib/utils/tauri.ts` 中的 `AIAgent`
 - Pipe 引用：`apps/screenpipe-app-tauri/components/settings/pipe-agent-chain.tsx`、`apps/screenpipe-app-tauri/components/settings/pipes-section.tsx`、`crates/screenpipe-core/src/pipes/mod.rs` 中的 `ai_agent`
-- 规格与验收：`specs/023-agent-role-identity/`、`specs/024-agent-terminology/`、`specs/025-agent-execution-visibility/`、`specs/141-rebrand-cd/`（固定技能目录）
+- 规格与验收：`specs/023-agent-role-identity/`、`specs/024-agent-terminology/`、`specs/025-agent-execution-visibility/`、`specs/141-rebrand-cd/`（固定技能目录、随包 MCP 未完成检查点）
 
 ## 已知缺口
 
@@ -205,6 +216,21 @@ TZ=UTC bun run test:vitest components/settings/__tests__/agents-identity.test.ts
 
 PATH="/opt/homebrew/opt/rustup/bin:$PATH" bun run test:tauri agent_avatars:: -- --nocapture
 PATH="/opt/homebrew/opt/rustup/bin:$PATH" bun run test:tauri ensure_pi_config_byok_succeeds_without_official_gateway -- --nocapture
+```
+
+随包 MCP 的局部检查从仓库根执行；这里只列验证入口，不表示当前真实 bundle／原生门禁已通过。脚本测试需当前 checkout 可解析已有前端依赖，MCP 测试另需完整锁定 SDK 依赖；不自动 install，不以其他版本顶替。结果与解除条件见 141 acceptance。
+
+```bash
+bun test apps/screenpipe-app-tauri/scripts/stage-mcp-bundle.test.ts apps/screenpipe-app-tauri/scripts/build-frontend.test.js
+cargo test -p screenpipe-core --features acp --lib agents::mcp_bundle::tests -- --list
+cargo test -p screenpipe-core --features acp --lib agents::mcp_bundle::tests
+cargo test -p screenpipe-core --features acp --lib agents::acp::runtime::tests::
+
+# 依赖、共享缓存和机器级时段满足后，才经官方入口列举／运行预热测试与无安装构建
+cd apps/screenpipe-app-tauri
+bun run test:tauri mcp_prewarm_handles_success_nonzero_spawn_failure_and_timeout_reaping -- --list
+bun run test:tauri mcp_prewarm_handles_success_nonzero_spawn_failure_and_timeout_reaping -- --nocapture
+bun run build:tauri:dev
 ```
 
 E2E 需要先构建 `--features e2e` 二进制；构建完成后立即跑 spec，避免被其他构建覆盖：

@@ -71,11 +71,17 @@ MCP 的只读 `screenpipe-skills` 工具另从仓内生成的 bundled skills 暴
 
 ### 2.2 D2 第一方 MCP 包与预热
 
-**源码事实**：`crates/screenpipe-core/src/agents/acp/runtime.rs` 的第一方 MCP 包常量为 `screenpipe-mcp@latest`，用于预热和会话 spawn；桌面 `src-tauri/src/pi.rs` 在每次启动以 `bun x screenpipe-mcp@latest` 预热，最长等待 120 秒，没有用户关闭开关。预热超时/失败只记录诊断，不等待其完成后才启动；会话 spawn 同样使用 `bun x ...@latest`，失败保留启动错误，不把录制启动绑在此下载上。Pi 本体 `@earendil-works/pi-coding-agent@0.84.1` 是另一项固定版本第三方依赖，不与第一方 MCP 混同。
+**基线事实**：基线 `f928bab7f` 的 `crates/screenpipe-core/src/agents/acp/runtime.rs` 以 `screenpipe-mcp@latest` 构造会话 spawn；桌面 `src-tauri/src/pi.rs` 每次启动以 `bun x screenpipe-mcp@latest` 预热，最长等待 120 秒，没有用户关闭开关。预热失败只记录诊断，不等待其完成后才启动，不把录制绑在此下载上。Pi 本体 `@earendil-works/pi-coding-agent@0.84.1` 是另一项固定版本第三方依赖，不与第一方 MCP 混同。
 
 **外部时点证据及风险**：盘点时 npm `latest` 指向 `screenpipe-mcp@0.22.0`，仓内 `packages/screenpipe-mcp/package.json` 为 `0.20.4`。因此当前代码实际执行内容可能不同于 checkout 源码。该 tarball 内 `LICENSE.md` 标作 `SEE LICENSE IN LICENSE.md`，正文为 Screenpipe Commercial License；仓内根许可后来已切换为 MIT，但该发布早于切换。npm 同一时点发现 `screenpipe@0.4.58` 与 `@screenpipe/sdk@0.4.3` tarball 也带商业许可正文。此为发布制品快照，不代表本轮重新发布或已确定法律结论。
 
-**未确认**：可用于本轮的已授权包源、可复现且许可一致的发布制品、是否能直接使用仓内包构建运行以及分发许可/NOTICE 处理。仅 pin 当前 registry 版本不能自动解决来源和许可问题；在受控来源与许可合同明确之前，D2 不能宣称完成。
+**T009 已实施源码、未完成验收**：采用仓内 package 本地 Bun build，不发 npm、不 install、不 `bun x`。`stage-mcp-bundle.ts` 暂存完整 dist、package.json、README 与许可证据；专用 `screenpipe-mcp.bundle.json` 包含 schema/name/version/固定入口、源码 commit/输入摘要/Bun 版本、排序后的逐文件 size/SHA-256。指纹命中仍验内容，坏包重建失败即停止；同盘独立 staging 与唯一 backup 保护旧包，替换失败尝试恢复。pre_build、前端缓存早退前及原生 dev 都接入；五份 resources 明确声明 `mcp`，不改变轻量 dev:web。
+
+core 共用 `resolve_in/from_env/stdio_args/http_args`，固定逻辑身份 `screenpipe-mcp@0.20.4` 不再当包管理器参数。App build.rs 校验 stage 并把 manifest 原始字节 SHA/version 编入 App；main 在 hidden mode 前用 `env!` 覆盖身份，只由 Tauri 资源目录提供正常启动 root。core 环境变量只是传输，不能以资源 manifest 自证可信。预热独立线程与 ACP stdio/HTTP 使用同一绝对本地入口；缺包/坏包省略第一方 MCP，不回退 registry，不删除用户 MCP/companion。三条路径设置 local-only，包内 client 和 HTTP 只用显式本地 key；独立 package 的旧非 local-only discovery 保留。校验到执行之间的文件系统竞态仍在，Unix O_NOFOLLOW 不构成对可改写二进制/构建机攻击者的防护。
+
+**局部证据与阻塞**：core bundle 8、runtime 66、stage/前端构建入口 18、client/bundled skills 38 项通过；HTTP 因 SDK import 失败为 0 test，真实 stage 因 SDK 无法解析 exit 1，未生成 manifest。精确依赖闭包还缺 `zod@4.3.5`；不拿缓存其他版本替代。共享 sccache 4226 连接拒绝，未进入官方 App 编译/预热测试/资源复制，T009 保持未勾选；CLI/UI 待 T010/T011。命令、源码输入摘要及解除条件在 acceptance。仓内 0.20.4 源码含后续变更，不等同 npm 同号 tarball，与盘点时 0.22.0 的实际工具/错误合同等价性 not-run。
+
+**许可与分发边界**：stage 原样复制根 MIT 与能定位的已安装依赖 LICENSE/NOTICE，缺项列 distribution blocked，缓存复用保留该列表。这是来源文件辅助收集，不是完整的实际 bundle 成分/多版本依赖解析或权利审查；真实制品未生成，第三方证据未收齐，分发仍 blocked，不把根 MIT 覆盖到所有第三方内容。MCP bundled skills 的 22 项正文与 canonical 文件一致；陈旧 CLI 生成物依据既有 `81a566ace` 原文在 `e18df84c2` 单独同步，不重新修改 canonical 产品行为。
 
 ### 2.3 D3 模型与二进制
 

@@ -81,7 +81,9 @@ async function builtClient(baseUrl: string, keys: Record<string, string> = { SCR
     try {
       await closed;
       if (protocolError) throw protocolError;
-      for (const key of Object.values(keys).filter(Boolean)) expect(stderr).not.toContain(key);
+      for (const name of ["SCREENPIPE_LOCAL_API_KEY", "SCREENPIPE_API_KEY"]) {
+        if (keys[name]) expect(stderr).not.toContain(keys[name]);
+      }
       const events = fs.readFileSync(audit, "utf8").trim().split("\n").map(line => JSON.parse(line));
       expect(events[0]).toEqual({ kind: "loaded" });
       expect(events.some(event => event.kind === "forbidden")).toBe(false);
@@ -116,7 +118,7 @@ it("实际built目录/resource、成功、所有HTTP错误、并发ID与原不�
   if (!address || typeof address === "string") throw new Error("fixture bind failed");
   let client: Awaited<ReturnType<typeof builtClient>> | undefined;
   try {
-    client = await builtClient(`http://127.0.0.1:${address.port}`, { SCREENPIPE_LOCAL_API_KEY: KEY, SCREENPIPE_API_KEY: "synthetic-generic-ignored" });
+    client = await builtClient(`http://127.0.0.1:${address.port}`, { SCREENPIPE_LOCAL_API_KEY: KEY, SCREENPIPE_API_KEY: "synthetic-generic-ignored", SCREENPIPE_MCP_LOCAL_ONLY: "1" });
     const listed = await client.request("tools/list");
     expect(listed.result.tools.map((tool: any) => tool.name)).toEqual([
       "search-chats", "list-workflows", "get-workflow", "screenpipe-skills", "search-content", "list-meetings", "activity-summary", "search-elements", "frame-context", "export-video", "update-memory", "get-feedback", "send-notification", "health-check", "list-audio-devices", "list-monitors", "add-tags", "search-speakers", "list-unnamed-speakers", "update-speaker", "merge-speakers", "start-meeting", "stop-meeting", "get-meeting", "update-meeting", "keyword-search", "get-frame-elements", "control-recording", "list-pipes", "create-pipe", "run-pipe", "pipe-logs",
@@ -182,6 +184,34 @@ it("缺key完全miss后并发请求无认证头且发现结果只memo一次", as
     expect(audit.events.filter(event => event.kind === "exec")).toHaveLength(1);
     expect(audit.stderr.match(/could not discover SCREENPIPE_LOCAL_API_KEY/g)).toHaveLength(1);
     console.info(`keyless built transport: one discovery ladder, ${audit.events.filter(event => event.kind === "execFile").length} synthetic execFile attempts, one synthetic PATH fallback`);
+  } finally {
+    await client?.close();
+    api.closeAllConnections();
+    await new Promise<void>(resolve => api.close(() => resolve()));
+  }
+}, 15000);
+
+it.each(["", "synthetic-generic-only"])("local-only built 缺 local key 且 generic=%s 时零发现", async (generic) => {
+  const authorization: Array<string | undefined> = [];
+  const api = createServer((req, res) => {
+    authorization.push(req.headers.authorization);
+    res.writeHead(403).end("synthetic local-only rejection");
+  });
+  await new Promise<void>(resolve => api.listen(0, "127.0.0.1", resolve));
+  const address = api.address();
+  if (!address || typeof address === "string") throw new Error("fixture bind failed");
+  let client: Awaited<ReturnType<typeof builtClient>> | undefined;
+  try {
+    client = await builtClient(`http://127.0.0.1:${address.port}`, {
+      SCREENPIPE_MCP_LOCAL_ONLY: "1", SCREENPIPE_API_KEY: generic,
+    });
+    const frames = await Promise.all([1, 2].map(() => client!.request("tools/call", { name: "health-check", arguments: {} })));
+    expect(frames.every(frame => frame.result.isError)).toBe(true);
+    expect(authorization).toEqual([undefined, undefined]);
+    const audit = await client.close();
+    client = undefined;
+    expect(audit.events.filter(event => ["candidate", "exec", "execFile"].includes(event.kind))).toEqual([]);
+    expect(audit.stderr.match(/local-only mode requires SCREENPIPE_LOCAL_API_KEY/g)).toHaveLength(1);
   } finally {
     await client?.close();
     api.closeAllConnections();

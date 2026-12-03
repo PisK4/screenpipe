@@ -186,11 +186,13 @@ describe("isAuthorized", () => {
 
 describe("buildHttpServer", () => {
   it.each([
+    { name: "local-only ignores generic", localOnly: "1", localKey: "", apiKey: "upstream-secret", succeeds: false },
+    { name: "local-only accepts explicit key", localOnly: "1", localKey: "upstream-secret", apiKey: "other-key", succeeds: true },
     { name: "local API key", localKey: "upstream-secret", apiKey: "other-key", succeeds: true },
     { name: "API key fallback", localKey: "", apiKey: "upstream-secret", succeeds: true },
     { name: "missing upstream key", localKey: "", apiKey: "", succeeds: false },
     { name: "invalid upstream key", localKey: "wrong-key", apiKey: "", succeeds: false },
-  ])("authenticates upstream independently of the MCP bearer: $name", async ({ localKey, apiKey, succeeds }) => {
+  ])("authenticates upstream independently of the MCP bearer: $name", async ({ localKey, apiKey, succeeds, localOnly }) => {
     const requests: Array<{ path: string; authorization: string | undefined }> = [];
     const api = createServer((request, response) => {
       requests.push({ path: request.url!, authorization: request.headers.authorization });
@@ -209,6 +211,7 @@ describe("buildHttpServer", () => {
     vi.stubEnv("SCREENPIPE_API_URL", `http://127.0.0.1:${apiPort}`);
     vi.stubEnv("SCREENPIPE_LOCAL_API_KEY", localKey);
     vi.stubEnv("SCREENPIPE_API_KEY", apiKey);
+    vi.stubEnv("SCREENPIPE_MCP_LOCAL_ONLY", localOnly ?? "");
     const server = buildHttpServer({
       mcpPort: 0,
       screenpipePort: apiPort,

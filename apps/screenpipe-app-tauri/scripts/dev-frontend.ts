@@ -2,7 +2,9 @@
 // https://screenpipe.com
 
 import { prepareLocalization } from "./i18n/prepare.mjs";
+import { ensureMcpBundleStage } from "./stage-mcp-bundle.ts";
 
+await ensureMcpBundleStage();
 await prepareLocalization();
 const child = Bun.spawn(["bun", "x", "next", "dev", "-p", "1420"], { stdin: "inherit", stdout: "inherit", stderr: "inherit" });
 process.on("SIGINT", () => child.kill("SIGINT"));

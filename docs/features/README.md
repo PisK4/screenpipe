@@ -20,7 +20,7 @@
 
 | 功能 | 文档 | 状态 | 何时读 |
 |---|---|---|---|
-| 智能体（Agent） | [agent.md](./agent.md) | partial | 涉及角色 prompt／模型／会话、画像注入、过程技能、默认关闭的学习任务、用户 Provider、旧托管选择显式修复、ACP 共享可用性与 disabled 目录边界、无账户入口与本地工作流认证、无产品重登／官方云导流的错误诊断、固定技能目录与内容／许可校验、已有安装无覆盖保护、结果留存 |
+| 智能体（Agent） | [agent.md](./agent.md) | partial | 涉及角色 prompt／模型／会话、画像注入、过程技能、默认关闭的学习任务、用户 Provider、旧托管选择显式修复、ACP 共享可用性与 disabled 目录边界、无账户入口与本地工作流认证、无产品重登／官方云导流的错误诊断、固定技能目录与内容／许可校验、已有安装无覆盖保护、随包固定 MCP 与 local-only 认证（源码已改、真实 stage／原生未验收）、结果留存 |
 | Agent 自动化（Pipe） | [pipes.md](./pipes.md) | partial | 涉及定时/事件任务、触发时机、通知、新建任务、显式来源安装、官方 Store 目录与自动更新退出、内置任务翻译 |
 | 用户上下文 | [user-context/README.md](./user-context/README.md) | partial | 涉及 macOS 采集、个性化、独立文件、实际 Agent 读取、配置授权与清理；从跨能力场景、能力剖面及固定证据读起 |
 | Data Connector（外部服务连接） | [data-connector.md](./data-connector.md) | partial | 涉及第三方授权、凭据代理与 OAuth 错误脱敏/失败凭据保真、MCP 回调分流与 state/server 绑定、连接触发、出站文件与 `/add`；区分模块不入库、聊天自动保存、持续同步和 Composio consumer MCP |

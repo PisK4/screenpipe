@@ -1,8 +1,8 @@
 # Acceptance Evidence: Rebrand C＋D
 
-**状态**：T002、T007 与 T008 局部验收通过（T008 为 macOS 官方队列原生合成测试 + 前端 mock）；Rebrand C＋D 整体尚未完成，普通 OAuth 默认仍依赖旧 broker。
+**状态**：T002、T007 与 T008 局部验收通过（T008 为 macOS 官方队列原生合成测试 + 前端 mock）；T009 源码与局部测试已有结果，但真实 bundle、HTTP/built transport 与 App 原生验收 blocked，Task 保持未勾选。Rebrand C＋D 整体尚未完成，普通 OAuth 默认仍依赖旧 broker。
 **代码基线**：`f928bab7f4f9d297081f80024f34e9909774b18d`。
-**被测实现 SHA / 工作树差异**：T002：`f8219c034`；T007：`07c99d7b6`；T008：父提交 `07c99d7b6` + 本 Task 产品与测试差异（验证时尚未提交，不将父提交冒充被测内容 SHA；交付对应本文件所属的 T008 提交）；规划：`41421db1c`。
+**被测实现 SHA / 工作树差异**：T002：`f8219c034`；T007：`07c99d7b6`；T008：`c346a2603`（测试时为 `07c99d7b6` + 该 Task 差异）；bundled skills 派生同步：`e18df84c2`；T009：`e18df84c2` + 本文件所属检查点提交的 T009 产品与测试差异，验证时尚未提交，不将父提交冒充完整被测内容 SHA；规划：`41421db1c`。
 
 ## 前置义务：140 T020/T021 未关闭
 
@@ -22,13 +22,94 @@
 | FR-005 / SC-003 | 下文 T007 命令：connect `mcp_servers::`（35 passed）、engine `mcp_servers_api::tests`（20 passed） | 内存 SecretStore、临时配置目录、loopback wiremock；handler 直接调用，不是真实浏览器/deep-link | localhost 与两种既有 scheme/relay 分离，非法 scheme/自带 redirect 拒绝；state 缺失/未知/过期/错配/成功后重复及并发重复拒绝；交换/刷新直连 provider endpoint、Basic 认证与 token 轮换 | passed（合成）；真实 relay/deep-link、provider 授权 not-run |
 | FR-006 / SC-003 | 下文 T007 命令：`bun run test:vitest lib/composio.test.ts`（11 passed） | 假 localFetch、合成 consumer key；沿用既有测试，未改 Composio 运行逻辑 | consumer 先探测再保存，实际 id、旧 relay 不覆盖/删除、坏 key 零请求、损坏响应/探测/保存失败保护 | passed（mock）；真实授权/重启/只读工具/撤权 not-run；configured 不代表 per-app authorized |
 | FR-007 / SC-004–005 | 下文 T008 命令：`bun run test:tauri skills::tests -- --list`（18 项）与 `bun run test:tauri skills::tests -- --nocapture`（18 passed）；前端 Vitest 4 files / 64 passed；`bun run typecheck`；官方 `bun run bindings:generate` 后 `bun run bindings:check`（1 passed） | macOS 官方机器级队列、隔离临时目录、wiremock/原始 loopback 断流夹具；前端 mock | bundle-only 固定 14 项；严格 lock／内容／许可／mode 校验；实际字节上限；已有目标不联网不覆盖；失败清理 staging；并发至多一个原子 no-replace 安装 | passed（macOS 原生合成 + 前端 mock；真实 GitHub 安装、Windows/Linux 文件系统行为和第三方分发法律审查未验证） |
-| FR-008 / SC-004–005 | `cargo test -p screenpipe-core <实现时由 -- --list 收窄的过滤器>`；桌面原生项用 `bun run test:tauri <实现后列出的过滤器>` | 随包本地 MCP fixture；官方队列与 AB 时段协调 | ACP prewarm/spawn、CLI、UI 配置均解析为同一固定本地内容且不请求 `@latest`；失败不阻塞录制 | not-run |
+| FR-008 / SC-004–005 | 下文 T009：bundle 8、runtime 66、stage/前端构建入口 18、client/bundled skills 38 项 passed；HTTP 文件 SDK 加载失败为 0 test；真实 stage exit 1 | 临时文件/假 Bun argv-env、合成 bundle、mock client；无真实 stage 或 App 原生运行证据 | ACP prewarm/spawn、CLI、UI 配置均解析为同一固定本地内容且不请求 `@latest`；失败不阻塞录制 | blocked（T009 局部合同通过；HTTP/built transport、App 编译/资源复制未验证，T010/T011 未实施） |
 | FR-009 / SC-004–005 | 受影响 crate 的合成下载/校验测试；桌面资源项经官方封装验证 | 假下载源、隔离缓存、固定内容 fixture；不做真实模型下载 | 每个模型/二进制记录来源/hash/license/platform/失败行为；坏下载保留已有可用内容；用户确认权利不等同独立核实 | not-run |
 | FR-010 / SC-004 | manifest/lock/rev/patch/license 一致性检查、`git diff --check`；受影响 crate 收窄测试 | 固定 Git 内容与平台证据逐 crate 记录 | 八项依赖逐个可追溯；补丁/features/license 不丢；无等价上游或平台证据缺失则 blocked | not-run |
 | FR-011 / SC-005 | 相关配置/SecretStore/SQLite 隔离 fixture 测试 | 临时 HOME、合成配置与历史 | 不清空/静默改写用户设置、凭据、Pipe、workflow、历史；disconnect 只清理本项目拥有且未被改写条目 | not-run |
 | FR-012 / SC-005 | 录制/启动受影响的局部测试；真实运行义务仍引用 140 T020 | 受控慢/失败网络 fixture；不访问用户录制 | registry、预热、模型与依赖解析不阻塞已授权录制写入，单 writer 与既有保护不变 | not-run |
 | FR-013 / SC-004–006 | acceptance 逐项核对环境、SHA、命令、结果 | mock/合成/隔离/真实服务按项标记 | 每项 passed/failed/blocked/not-run；mock 不冒充真实授权、分发许可或多平台验证 | not-run |
 | FR-014 / SC-006 | 对照 140 T020/T021 最新 acceptance；受影响路径按 Task 加验 | 文档证据 + 真实环境另行记录 | 140 未关闭义务保持显式，不由本轮测试替代或改勾 | not-run |
+
+## T009 未完成检查点（2026-12-03）
+
+**不是桌面交付完成**：stage/hook、五份 Tauri 资源配置、core 校验、ACP stdio/HTTP、App 编译身份及预热、本地认证源码已落盘；`build.rs`、`main.rs`、`pi.rs` 的新增接线及预热测试尚未经过原生编译。当前没有 `src-tauri/mcp/screenpipe-mcp.bundle.json`，缺资源时构建按设计明确失败，不回退 registry，也不编入空摘要继续。T009 保持 `[ ]`，T010/T011 不由此解锁为已验收。
+
+### 已运行的局部验证
+
+所有未注明 `cd` 的命令从本 worktree 根执行；Bun 1.4.5、Vitest 1.6.1，workspace Cargo 使用下列显式 1.94 工具链，不代表 App 官方原生构建的工具链版本。core 过滤器最后一次先列举 8/66 项再执行：
+
+```bash
+PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" cargo test -q -p screenpipe-core --features acp --lib agents::mcp_bundle::tests -- --list
+# exit 0；8 项
+PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" cargo test -q -p screenpipe-core --features acp --lib agents::acp::runtime::tests:: -- --list
+# exit 0；66 项
+PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" cargo test -q -p screenpipe-core --features acp --lib agents::mcp_bundle::tests
+# exit 0；8 passed，0 failed，810 filtered out
+PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" cargo test -q -p screenpipe-core --features acp --lib agents::acp::runtime::tests::
+# exit 0；66 passed，0 failed，752 filtered out
+```
+
+core 八测覆盖摘要/版本绑定、缺 manifest/必需入口、坏 hash/未声明文件、越界/重复路径/链接及身份变量缺失；runtime 包含实际执行临时假 Bun 后检查 argv/env 的测试，证明该 helper 使用本地入口、`LOCAL_ONLY=1` 且移除 generic/cloud key。这不是实际 Bun/MCP 服务启动，也不是 OS 级断网证明。
+
+以下测试仅借用已存在的依赖目录；本轮未 install、未改 lock，也未把临时链接提交。App 与 MCP 链接分别只服务相应测试，命令结束后显式 `unlink`，未改链接目标：
+
+```bash
+ln -s /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/node_modules apps/screenpipe-app-tauri/node_modules
+bun test apps/screenpipe-app-tauri/scripts/stage-mcp-bundle.test.ts apps/screenpipe-app-tauri/scripts/build-frontend.test.js
+# exit 0；18 pass，0 fail，97 expectations（stage 11、前端构建入口 7）
+unlink apps/screenpipe-app-tauri/node_modules
+
+ln -s /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/node_modules packages/screenpipe-mcp/node_modules
+packages/screenpipe-mcp/node_modules/.bin/vitest run --root packages/screenpipe-mcp src/client.test.ts src/bundled-skills.test.ts
+# exit 0；2 files / 38 passed（client 27、bundled skills 11）
+unlink packages/screenpipe-mcp/node_modules
+
+PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" rustfmt --check --edition 2021 --config skip_children=true crates/screenpipe-core/src/agents/mcp_bundle.rs
+git diff --check
+# 两项 exit 0；不是 runtime/build/main/pi 四个整文件的 rustfmt 全绿声明
+```
+
+stage 测试使用合成 dist 与依赖 LICENSE 夹具，覆盖缓存命中仍验内容、输入变化、缺入口/坏 manifest/越界/链接/未声明文件、失败保留旧包、五份资源配置与早退前 stage、缓存复用保留分发 blocked。client 测试覆盖 local-only 只用显式 `SCREENPIPE_LOCAL_API_KEY`、缺 key 零 discovery、一次性提示与旧非 local-only 行为；没有读取真实 SecretStore/Keychain/SQLite。bundled skills 22 项正文与 canonical 文件一致；CLI 技能生成物原先陈旧，来源是已提交的 `81a566ace`，已在 `e18df84c2` 单独同步，不夹入 T009 手写行为。
+
+失败轨迹也保留：未提供 App 测试依赖时，上述两脚本联合命令为 exit 1，stage 11 pass，前端文件在加载 `@generaltranslation/icu` 时失败；只提供 App 链接而从 MCP root 运行 Vitest 也曾因 `vitest/config` 解析失败而 0 test。补足各自临时解析路径后才得到上述 18/38 通过；这没有补齐真实 MCP 运行依赖。
+
+### 失败与未执行项
+
+1. 真实 stage 命令：
+
+   ```bash
+   bun -e 'import { ensureMcpBundleStage } from "./apps/screenpipe-app-tauri/scripts/stage-mcp-bundle.ts"; await ensureMcpBundleStage();'
+   # exit 1；Could not resolve: "@modelcontextprotocol/sdk/server/index.js"
+   ```
+
+   当时临时链接的依赖树没有 SDK；只读锁/cache 核查还发现锁定闭包缺 `zod@4.3.5`。已有其他版本不作为替代，不手拼依赖、不改 lock 制造产物。最终确认真实 stage manifest 不存在。
+2. HTTP 测试命令（当时有 MCP 临时依赖链接）：
+
+   ```bash
+   packages/screenpipe-mcp/node_modules/.bin/vitest run --root packages/screenpipe-mcp src/client.test.ts src/http-server.test.ts
+   # exit 1；client 27 passed；HTTP 0 test（模块加载失败）
+   # Failed to load url @modelcontextprotocol/sdk/client/index.js ... Does the file exist?
+   ```
+
+   HTTP local-only 源码与两个参数用例已补，但没有执行通过证据；不是 HTTP 断言失败，也不是整包全绿。`src/client-transport.test.ts` 的 beforeAll 需先 build，因此本轮未运行；实际 stage 目录、实际 Bun、隔离 HOME 下的 stdio/HTTP initialize/tools/resources 合同仍 not-run。
+3. 官方原生预检曾显示队列 idle、共享 sccache 端口 4226 连接拒绝（61）；停在编译前，未启停缓存、未另起服务，也未裸跑 Cargo/Tauri。未执行本轮 `bun run test:tauri mcp_prewarm_handles_success_nonzero_spawn_failure_and_timeout_reaping -- --list` 或实际测试；未执行 `bun run build:tauri:dev`，没有 Tauri 实际复制路径、编译身份匹配或签名 App 证据。
+4. 本轮未重跑全量 typecheck、全量 MCP/core、clippy；未运行 Windows/Linux、真实 OAuth、持续采集、真实安装或 140 T020/T021。既有 runtime/build/main/pi 格式债未整文件扫改。
+
+### 内容身份与信任边界
+
+```bash
+bun -e 'import { computeSourceFingerprint, defaultMcpBundlePaths } from "./apps/screenpipe-app-tauri/scripts/stage-mcp-bundle.ts"; const paths = defaultMcpBundlePaths(); console.log(JSON.stringify({ bun_version: Bun.version, source_fingerprint: await computeSourceFingerprint({ repoRoot: paths.repoRoot, packageRoot: paths.packageRoot, stageScriptPath: paths.stageScriptPath, bunVersion: Bun.version }) }, null, 2));'
+```
+
+在 `e18df84c2` + 本 T009 源码差异上得到 Bun `1.4.5`、源码输入 SHA-256 `80caab91f5cc060649efc345b34d353630f21b9a7a4517cf1083f26ad30823ec`。这是**源码输入指纹**，不是 bundle manifest/产物摘要；后两者因未成功构建而不存在，不填写伪造值。下一次实际 stage 仍须记录其 `source.git_commit`、fingerprint、Bun 版本、manifest 原始字节 SHA-256 及逐文件身份。
+
+App build.rs 的 `cargo:rustc-env` 只作用于 App crate；main 必须在 hidden mode 前用自身 `env!` 覆盖预期摘要/版本，core 环境变量仅传输。manifest 不能自行建立信任。文件检查、打开到执行之间仍有文件系统竞态，`O_NOFOLLOW` 仅 Unix；不声称抵御能改写 App 二进制或控制构建机的攻击者。许可收集是已安装依赖图的辅助证据，不是完整 bundle 成分/权利审计；真实产物及第三方材料尚未收集，分发保持 blocked。
+
+### 解除条件
+
+- **依赖/真实 bundle**：在当前 worktree 提供与 `packages/screenpipe-mcp/bun.lock` 一致的完整依赖闭包（含 SDK 和 `zod@4.3.5`），不替换版本；随后成功 stage、复验内容并记录产物身份，跑 HTTP 与 built/staged transport。
+- **原生**：既有共享 sccache 4226 恢复可用，重新协调机器级时段并检查官方队列；先通过官方封装列举并运行非零预热过滤器，再做获准的无安装 `build:tauri:dev` 资源复制/编译身份验证。缓存不可用继续停止，不作本地编译回退。
+- 上述完成只可能关闭 T009 的适用本地合同；T010/T011、第三方分发审查、多平台及 140 真实运行义务仍分别验收。
 
 ## T008 执行证据（2026-12-03）
 
@@ -99,7 +180,9 @@ bun run test:vitest lib/composio.test.ts
 
 ## 已知行为变化
 
-D2 计划从线上浮动的 `screenpipe-mcp@latest` 切换为随应用提供的本地固定 `packages/screenpipe-mcp` 版本。盘点时仓内版本为 **0.20.4**，线上 npm `@latest` 为 **0.22.0**。因此不能默认行为等价；实现验收须记录固定产物版本、与现有消费者的行为差异及回归结果。当前尚未实施/验证，状态 `not-run`。
+D2 桌面 T009 源码已从浮动的 `screenpipe-mcp@latest` 改为随包本地入口，预热、ACP stdio/HTTP 均使用 local-only 认证合同；真实 stage/transport/App 原生尚未通过，状态 `blocked`，不是已安装 App 的现行运行证明。CLI 与 UI 生成配置仍待 T010/T011，不能称三面同源同版本。
+
+仓内 package 为 **0.20.4**；盘点时 npm `@latest` 为 **0.22.0**，不是本轮重新查询的线上版本。仓内同号源码也已包含后续变更，不能等同 npm `0.20.4` tarball。已知差异是桌面不再用包管理器解析第一方 MCP，且 local-only 只接受显式本地 key、不执行远端 CLI discovery；独立 package 非 local-only 的旧行为保留。stdio 预期保留现有 32 项 tools 和三个 resources，HTTP 保留其独立三项 tools（不是同一套工具面），实际 transport 尚未验证；与线上 0.22.0 的工具/schema/错误行为等价性仍 `not-run`。版本号不代替源码/manifest/逐文件摘要，也不代替许可核验。
 
 ## 外部前提与未决状态
 

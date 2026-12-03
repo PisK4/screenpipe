@@ -143,3 +143,12 @@ test('localized packaging rejects a missing or English-only snapshot, including 
 		await fs.rm(root, { recursive: true, force: true })
 	}
 })
+
+test('frontend build stages the MCP bundle before every cache early return', async () => {
+	const source = await fs.readFile(new URL('./build-frontend.js', import.meta.url), 'utf8')
+	const stageAt = source.indexOf('await stageMcpBundle()')
+	const firstCacheCheck = source.indexOf('await readOutKey()')
+	expect(stageAt).toBeGreaterThan(-1)
+	expect(firstCacheCheck).toBeGreaterThan(-1)
+	expect(stageAt).toBeLessThan(firstCacheCheck)
+})

@@ -33,7 +33,7 @@
 **Dependencies**: T001；外部来源权属/固定内容/平台证据按资源独立记录。
 
 - [X] T008 [US2] 更新桌面 skills registry 读取/安装合同与测试：验证 bundled 内容、用户修改与既有安装保留、断网/坏 registry/越界失败行为；无可核验许可的 skill 项标 blocked，不回退可变旧来源。对应 FR-007、FR-011–012、SC-004–005。官方队列先列举后运行 18 项原生测试通过，绑定生成与检查各 1 passed；最终前端 4 files／64 tests 与 typecheck 通过。14 项固定提交、内容／mode／许可 lock 与原子 no-replace 已落地；删除与去重改用存储目录标识，保留原展示名。真实 GitHub 安装、Windows/Linux 原生、对外分发权利审查仍未验证，详见 acceptance。
-- [ ] T009 [US2] D2 桌面 ACP：在 `runtime.rs`、`pi.rs`/`main.rs` 及 package/resource 配置中，将 `packages/screenpipe-mcp` 固定本地产物纳入随包资源；prewarm 和 stdio/HTTP spawn 使用同一本地入口，不再 `bun x`/registry 回退。验证打包资源路径与失败不阻塞录制。对应 FR-008、FR-012、SC-004–005。当前仓内 `0.20.4` 与线上 `@latest` `0.22.0` 的行为差异须记录。原生检查走官方队列并先和 AB 协调人约时；过滤器实现时用 `-- --list` 收窄。
+- [ ] T009 [US2] D2 桌面 ACP：在 `runtime.rs`、`pi.rs`/`main.rs` 及 package/resource 配置中，将 `packages/screenpipe-mcp` 固定本地产物纳入随包资源；prewarm 和 stdio/HTTP spawn 使用同一本地入口，不再 `bun x`/registry 回退。验证打包资源路径与失败不阻塞录制。对应 FR-008、FR-012、SC-004–005。当前仓内 `0.20.4` 与线上 `@latest` `0.22.0` 的行为差异须记录。原生检查走官方队列并先和 AB 协调人约时；过滤器实现时用 `-- --list` 收窄。源码已实施，但本次只保存未完成检查点：core bundle 8、runtime 66、stage/前端构建入口 18、client/bundled skills 38 项局部通过；真实 stage 因 SDK 解析失败未生成产物，HTTP 0 test 加载失败，built transport、App 编译及资源复制未验收。解除需完整锁定 MCP 依赖闭包（含 `zod@4.3.5`）及既有共享 sccache 4226 可用，再经官方封装验证；详见 acceptance，Task 不勾选。
 - [ ] T010 [US2] D2 CLI：修改 `crates/screenpipe-engine/src/cli/agent.rs` 四处 MCP 包入口，使 CLI 使用与本地固定 package 合同一致的入口/版本；测试断言不调用 npm `@latest`，失败行为明确。对应 FR-008、FR-012、SC-004–005。依赖 T009 确认的本地产物接口；过滤器实现时用 `-- --list` 收窄。
 - [ ] T011 [US2] D2 UI 配置生成：修改 `apps/screenpipe-app-tauri/lib/ai-tools-mcp.ts` 三处与 `lib/hooks/use-hardcoded-tiles.ts` 两处，复用 `SCREENPIPE_MCP_PKG` 单一来源标识；所有生成配置指向同一随包固定版本，不生成 `@latest`。验证生成结果与桌面/CLI 一致。对应 FR-008、FR-012、SC-004–005。依赖 T009 的本地产物接口；过滤器实现时用 `-- --list` 收窄。
 - [ ] T012 [US2] D3 speaker 模型逐项收口：`segmentation-3.0.onnx` 与 `wespeaker_en_voxceleb_CAM++.onnx` 各自记录并核实固定来源、内容 checksum、归属/许可和平台；无固定内容或权利证据时对应模型 blocked，不切换/删除可用缓存。对应 FR-009、FR-012、SC-004–005。真实下载不作为本地合成通过的前提；测试过滤器实现时用 `-- --list` 收窄。
@@ -87,5 +87,6 @@
 - **C provider**：新 client、供应商后台 redirect/callback 配置、用户重新授权缺一项，该 provider blocked；解除条件为三项都完成并有逐 provider 验证。旧 client_id 与现有 broker 不是获批新路线证明。
 - **C3**：真实 MCP scheme/relay、真实 Composio OAuth/重启/只读工具/撤权未实跑时保持 blocked/not-run；新 scheme 等后续身份决策。
 - **D1/D3**：资源固定内容、上游许可/权利链或归属材料未核实时，对应项 blocked；用户提供的权利确认不替代内容来源证据，也不授权改写第三方许可文本。
+- **D2/T009**：完整锁定 MCP JS 依赖树缺失（SDK 未解析，精确 `zod@4.3.5` 缓存缺失）及既有共享 sccache 4226 连接拒绝；源码有局部测试，但真实 bundle/HTTP/built transport/App 原生资源路径仍 blocked。缺 stage 时原生构建明确失败，不自动下载或回退；不得用检查点提交冒充 T009 完成。依赖齐备、共享缓存恢复并完成官方原生及 transport 验证后再评估勾选。
 - **D4**：无等价上游、来源控制或 license 权利材料不足时对应 crate blocked；建/上传远端镜像需先取得具名目标确认。
 - **平台与 AB 前置义务**：Windows/Linux 原生验证及 140 T020/T021 未关闭项保持 blocked/not-run，不能由本轮合成/mock/局部测试代替。

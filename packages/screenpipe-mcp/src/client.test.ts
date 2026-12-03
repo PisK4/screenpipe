@@ -30,7 +30,7 @@ function client(clientName: () => McpClient = () => "unknown") {
 }
 
 beforeEach(() => {
-  for (const key of ["SCREENPIPE_LOCAL_API_KEY", "SCREENPIPE_API_KEY", "SCREENPIPE_BUN_PATH"]) vi.stubEnv(key, "");
+  for (const key of ["SCREENPIPE_LOCAL_API_KEY", "SCREENPIPE_API_KEY", "SCREENPIPE_BUN_PATH", "SCREENPIPE_MCP_LOCAL_ONLY"]) vi.stubEnv(key, "");
   Object.defineProperty(process, "platform", { value: "darwin" });
   Object.defineProperty(process, "execPath", { value: "/fixture/node-bin/node" });
   vi.spyOn(os, "homedir").mockReturnValue("/fixture/home");
@@ -72,6 +72,43 @@ afterEach(() => {
 });
 
 describe("stdio client authentication", () => {
+  it.each(["", "synthetic-generic-private"])("local-only 缺 key 时忽略 generic %s，零发现且并发只提示一次", async (generic) => {
+    vi.stubEnv("SCREENPIPE_MCP_LOCAL_ONLY", "1");
+    vi.stubEnv("SCREENPIPE_API_KEY", generic);
+    const instance = client();
+    expect(await Promise.all([instance.ensureApiKey(), instance.ensureApiKey()])).toEqual(["", ""]);
+    await instance.callAPI("/health");
+    expect(fetchMock.mock.calls[0][1].headers).not.toHaveProperty("Authorization");
+    expect(attempts).toEqual([]);
+    expect(probes).toEqual([]);
+    expect(warning).toHaveBeenCalledTimes(1);
+    expect(warning.mock.calls[0][0]).toContain("local-only mode requires SCREENPIPE_LOCAL_API_KEY");
+    expect(warning.mock.calls[0][0]).not.toContain("synthetic-generic-private");
+  });
+
+  it("local-only 接受显式 local key，零发现且不提示", async () => {
+    vi.stubEnv("SCREENPIPE_MCP_LOCAL_ONLY", "1");
+    vi.stubEnv("SCREENPIPE_LOCAL_API_KEY", "synthetic-explicit-local");
+    vi.stubEnv("SCREENPIPE_API_KEY", "synthetic-generic-private");
+    const instance = client();
+    expect(await instance.ensureApiKey()).toBe("synthetic-explicit-local");
+    await instance.callAPI("/health");
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe("Bearer synthetic-explicit-local");
+    expect(attempts).toEqual([]);
+    expect(probes).toEqual([]);
+    expect(warning).not.toHaveBeenCalled();
+  });
+
+  it("local-only 首次请求可读取构造后设置的 local key", async () => {
+    vi.stubEnv("SCREENPIPE_MCP_LOCAL_ONLY", "1");
+    const instance = client();
+    vi.stubEnv("SCREENPIPE_LOCAL_API_KEY", "synthetic-late-local");
+    expect(await instance.ensureApiKey()).toBe("synthetic-late-local");
+    expect(attempts).toEqual([]);
+    expect(probes).toEqual([]);
+    expect(warning).not.toHaveBeenCalled();
+  });
+
   it("构造无发现/getter副作用，local优先generic且环境key不要求sp前缀", async () => {
     vi.stubEnv("SCREENPIPE_LOCAL_API_KEY", "synthetic-local");
     vi.stubEnv("SCREENPIPE_API_KEY", "synthetic-generic");

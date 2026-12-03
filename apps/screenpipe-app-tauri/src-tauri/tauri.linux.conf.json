@@ -2,7 +2,8 @@
     "bundle": {
         "publisher": "Mediar, Inc.",
         "resources": [
-            "assets/*"
+            "assets/*",
+            "mcp"
         ],
         "externalBin": [
             "bun"

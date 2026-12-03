@@ -12,6 +12,11 @@ import { stageMlxBundleResources } from './macos_bundle_sidecars.js'
 import { downloadFile, find7z } from './find_tools.js'
 import { ensureCachedDirectory, ensureCachedFile } from './native_dependency_cache.js'
 import { copyFileIfChanged } from './content_copy.js'
+import { ensureMcpBundleStage } from './stage-mcp-bundle.ts'
+
+// 随包 MCP 必须在任何原生预构建早退之前生成并校验；stage 自己解析 __dirname，
+// 不依赖本脚本随后切换的 cwd。
+await ensureMcpBundleStage()
 
 if (process.env.SCREENPIPE_NATIVE_PREBUILD_COMPLETE === '1') {
 	console.log('native prebuild already completed by the system build queue')

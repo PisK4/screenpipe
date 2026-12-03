@@ -6948,70 +6948,64 @@ pub(crate) fn find_bun_executable() -> Option<String> {
     result
 }
 
-/// Background Pi installation — call once from app setup.
-/// Installs pi into `~/.screenpipe/pi-agent/` (local install, not global)
-/// so we fully control the dependency tree and avoid version conflicts.
-/// Runs on a dedicated thread, never panics, never blocks the caller.
-/// Sets `PI_INSTALL_DONE` when finished so `pi_start` can wait for it.
-/// Warm Bun's shared package cache with the latest published screenpipe-mcp so
-/// the first ACP session finds the core tools (activity-summary, search-content,
-/// update-memory) ready instead of cold-fetching them. A slow or failed
-/// `bun x screenpipe-mcp` fetch is why those tools sometimes never registered
-/// and the agent fell back to raw SQL. Best-effort and idempotent: once cached,
-/// `bun x` reuses it. Runs with stdin closed so the stdio server sees EOF and
-/// exits right after the download completes.
-fn prewarm_screenpipe_mcp(bun: &str) {
-    use std::process::Stdio;
+/// 预热仅执行已校验的随包内容；关闭 stdin 让 stdio 服务在握手前后自行结束。
+fn prewarm_screenpipe_mcp(bun: &str) -> Result<(), String> {
+    use screenpipe_core::agents::mcp_bundle;
+    let bundle = mcp_bundle::from_env()?;
     let mut cmd = bun_command(bun);
-    cmd.arg("x")
-        .arg(screenpipe_core::agents::acp::SCREENPIPE_MCP_PKG)
+    cmd.args(mcp_bundle::stdio_args(&bundle));
+    run_mcp_prewarm(cmd, std::time::Duration::from_secs(120))
+}
+
+fn run_mcp_prewarm(mut cmd: Command, timeout: std::time::Duration) -> Result<(), String> {
+    use screenpipe_core::agents::mcp_bundle::LOCAL_ONLY_ENV;
+    cmd.env(LOCAL_ONLY_ENV, "1")
+        .env_remove(screenpipe_core::agents::acp::CLOUD_API_KEY_ENV)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    match cmd.spawn() {
-        Ok(mut child) => {
-            // The cache is populated during `bun x` resolution, which precedes
-            // running the server; bound the wait and kill if it lingers.
-            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(120);
-            loop {
-                match child.try_wait() {
-                    Ok(Some(status)) if status.success() => {
-                        info!(
-                            "screenpipe-mcp prewarm complete ({})",
-                            screenpipe_core::agents::acp::SCREENPIPE_MCP_PKG
-                        );
-                        break;
-                    }
-                    Ok(Some(status)) => {
-                        warn!("screenpipe-mcp prewarm exited with {status}");
-                        break;
-                    }
-                    Ok(None) if std::time::Instant::now() >= deadline => {
-                        let _ = child.kill();
-                        let _ = child.wait();
-                        warn!("screenpipe-mcp prewarm timed out after 120s");
-                        break;
-                    }
-                    Ok(None) => std::thread::sleep(std::time::Duration::from_millis(200)),
-                    Err(error) => {
-                        warn!("screenpipe-mcp prewarm status check failed: {error}");
-                        break;
-                    }
-                }
+    let mut child = cmd
+        .spawn()
+        .map_err(|error| format!("MCP prewarm spawn failed: {error}"))?;
+    let deadline = std::time::Instant::now() + timeout;
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) if status.success() => return Ok(()),
+            Ok(Some(status)) => return Err(format!("MCP prewarm exited with {status}")),
+            Ok(None) if std::time::Instant::now() >= deadline => {
+                let _ = child.kill();
+                child
+                    .wait()
+                    .map_err(|error| format!("MCP prewarm reap failed: {error}"))?;
+                return Err("MCP prewarm timed out; child reaped".into());
+            }
+            Ok(None) => std::thread::sleep(std::time::Duration::from_millis(20).min(timeout)),
+            Err(error) => {
+                let _ = child.kill();
+                let reaped = child.wait();
+                return Err(format!(
+                    "MCP prewarm status check failed: {error}; reap: {reaped:?}"
+                ));
             }
         }
-        Err(e) => warn!("screenpipe-mcp prewarm could not spawn bun: {}", e),
     }
 }
 
+fn schedule_mcp_prewarm(bun: String) -> std::io::Result<std::thread::JoinHandle<()>> {
+    std::thread::Builder::new()
+        .name("screenpipe-mcp-prewarm".to_string())
+        .spawn(move || match prewarm_screenpipe_mcp(&bun) {
+            Ok(()) => info!("bundled screenpipe MCP prewarm complete"),
+            Err(error) => warn!("bundled screenpipe MCP prewarm unavailable: {error}"),
+        })
+}
+
 pub fn ensure_pi_installed_background() {
-    // Warm the screenpipe-mcp cache in the background so the first ACP session
-    // finds the core tools ready instead of cold-fetching them. Independent of
-    // the pi install below, which returns early on several paths.
+    // 预热独立于 Pi 安装，校验和等待都在线程内，调用方与录制不等待 MCP。
     if let Some(bun) = find_bun_executable() {
-        let _ = std::thread::Builder::new()
-            .name("screenpipe-mcp-prewarm".to_string())
-            .spawn(move || prewarm_screenpipe_mcp(&bun));
+        if let Err(error) = schedule_mcp_prewarm(bun) {
+            warn!("could not schedule bundled MCP prewarm: {error}");
+        }
     }
 
     // On Windows, ensure bash is available early (downloads PortableGit if needed).
@@ -7200,6 +7194,45 @@ mod tests {
 
     const REPLAYED_HISTORY: &str =
         "<conversation_history>\nuser: hello\nassistant: hi\n</conversation_history>\n\nwhat next?";
+
+    #[cfg(unix)]
+    #[test]
+    fn mcp_prewarm_handles_success_nonzero_spawn_failure_and_timeout_reaping() {
+        let mut success = Command::new("/bin/sh");
+        success.args([
+            "-c",
+            "test \"$SCREENPIPE_MCP_LOCAL_ONLY\" = 1 && test -z \"${SCREENPIPE_API_KEY-}\"",
+        ]);
+        assert!(super::run_mcp_prewarm(success, Duration::from_secs(1)).is_ok());
+
+        let mut nonzero = Command::new("/bin/sh");
+        nonzero.args(["-c", "exit 7"]);
+        assert!(super::run_mcp_prewarm(nonzero, Duration::from_secs(1))
+            .unwrap_err()
+            .contains("exited"));
+        assert!(super::run_mcp_prewarm(
+            Command::new("/missing-bun-for-mcp-test"),
+            Duration::from_millis(50)
+        )
+        .unwrap_err()
+        .contains("spawn failed"));
+
+        let dir = tempfile::tempdir().unwrap();
+        let pid_file = dir.path().join("child.pid");
+        let mut hanging = Command::new("/bin/sh");
+        hanging.args(["-c", "printf '%s' $$ > \"$PID_FILE\"; exec /bin/sleep 10"]);
+        hanging.env("PID_FILE", &pid_file);
+        let started = std::time::Instant::now();
+        let error = super::run_mcp_prewarm(hanging, Duration::from_millis(100)).unwrap_err();
+        assert!(error.contains("timed out; child reaped"));
+        assert!(started.elapsed() < Duration::from_secs(2));
+        let pid: i32 = std::fs::read_to_string(pid_file).unwrap().parse().unwrap();
+        assert_eq!(unsafe { libc::kill(pid, 0) }, -1);
+        assert_eq!(
+            std::io::Error::last_os_error().raw_os_error(),
+            Some(libc::ESRCH)
+        );
+    }
 
     #[test]
     fn managed_pi_installs_disable_dependency_lifecycle_scripts() {
