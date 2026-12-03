@@ -355,6 +355,7 @@
         "tests/router_contract_test.rs",
         "tests/cli_local_auth.rs",
         "tests/pipe_store_auth_test.rs",
+        "tests/pipe_token_lifecycle.rs",
         "tests/storage_compaction_api.rs",
         "tests/tags_test.rs",
         "tests/transcribe_test.rs",
