@@ -734,6 +734,30 @@
 - 首次编排失败单独保留在 `/private/tmp/rb-copy-fi978ew7/red-results.json`，SHA-256 `f9577f55bb93cbd5060d6598856ca4656beed99389fa44d6baef8c3b701e12f6`，`verified: false`：Node 在读取依赖祖先 `/Users/pis` 的元数据时被拒，未进入测试，不记作产品红测。新根修正元数据权限与哨兵判据，没有覆盖原收据。临时目录可能被系统清理，关键命令、计数、差异哈希与限制已抄录于本文。
 - **结论仅为两处展示语义补漏及其前端回归通过**：未运行真实 Provider、App、截图、采集或安装预检；未重跑原生、bindings、i18n、覆盖生成或其他历史测试；未合并、安装、push 或发布。T020／T021 仍为 `[ ]`，完整认证矩阵、持续采集、完整档案升级／回退与真实 App 验收未由本批关闭；A／B 和整体 FR／SC 仍不能宣布完成。
 
+## T020／T021：专用构建受阻与重启编排准备（2026-12-03，未关闭任务）
+
+- **被测版本／环境**：macOS arm64，官方 E2E 构建及队列 helper 测试的完整源码 SHA 见归档构建收据 `before_repository.head`（分支 `Master-2`）；相关产品源码无未提交 diff。主 checkout 仅有既存未跟踪研究文档，其 SHA-256 前后均为 `c3e2ba13fd073377beb22b7e3a3f809b540271fce294548217b3c50cce0c1e16`，未读正文、修改或暂存。后续重启脚本与测试仅在临时证据目录创建，未执行真实重启模式。
+- **唯一一次官方 E2E 构建**：2026-12-03 12:32:32–12:32:33 UTC，在 `apps/screenpipe-app-tauri` 执行 `/Users/pis/.bun/bin/bun --no-env-file run build:tauri:e2e`，exit 1。官方队列取得并释放构建槽，但报 `machine-wide sccache did not start`；未进入 Tauri 编译阶段，未见 `--features e2e`／`--no-bundle` 执行标记，无 Rust 编译错误码。原有 target SHA-256 前后均为 `74b14a056205593b01b6c993d2f4d3fa87db416eece8a0463df158b32812edb0`（286177920 字节），没有新的 E2E 产物。本次是环境前置校验失败，不是产品编译失败、采集失败或业务断言失败；严格停止，未重试、手动启停／重配缓存或本地编译回退。
+- **构建期间的真实 App 边界**：前后 PID 均为 `33104`，3030／11435 owner 一致；主程序 SHA-256 均为 `16ce6cc938fb8c62214e40bdd436a3f0b2c50ae6baeeff6b39dc23f25f498d53`，`capture_intended=false`、`capture_running=false`、`keep_search_after_quit=true`。未安装替换、启动第二实例、操作录制／设置、读取真实录制正文／活动数据库／Provider 凭据或调用模型。这是构建收据中的时点结果，不代表之后又进行了运行核验。
+- **队列 helper 合成测试**：12:36:10 UTC，在同一 cwd 执行 `/Users/pis/.bun/bin/bun --no-env-file test scripts/native-build-queue.test.ts`，exit 0，6 passed／0 failed、30 次 expect、182 ms。仅验证既有 ORT 链接、worktree 解析、时长显示、合成 stats 匹配及测试命令路由；不请求构建槽或访问缓存服务，不能证明本机缓存可用。
+- **最后一次只读文件核对**（12:38:18 UTC）：18 个登记 worktree 均存在且具有 App manifest，存储的 18 个 base 与当前有效 worktree 一致；`owner.json` 不存在、锁文件存在，但未核验实际持锁者。仅核对的候选 `/Users/pis/.local/bin/screenpipe-rustc-wrapper` 不存在，不能扩展成整个 PATH 都没有 wrapper。未连接缓存服务；未发现失效 worktree，底层校验失败原因仍为 `not_confirmed`，不据此 prune、修改配置或宣称修复。
+- **两次真实重启仍未执行**：已获准临时关闭并恢复“退出后仍保持搜索可用”，但当前设置 WebView 的 AX 层只暴露无子控件的 group，未找到唯一可操作的开关，也无正式 HTTP 设置入口。未按坐标盲点、直接改真实 store、借用权限重启命令或强杀；已请求用户在“设置 → 常规”手动关闭该开关，结束后须恢复为开启。尚无手动关闭的确认，不能用同 PID 的 UI 重开或先前暂停态安装替换充当采集恢复重启。
+- **重启编排仅准备／合成验证**：新增临时 `restart_acceptance.py` 与 `test_restart_acceptance.py`，通过哈希校验后可导入旧 `capture_window.py` 的元数据／托盘／安全停录原语，不调用其历史 main。仅初始获准录制窗口允许 resume；每次重启都要求旧 PID 消失、新 PID 不同、端口归属及程序哈希正确、启动 ready、采集双标志自动恢复，并在新进程内重新建立计数基线。90 秒窗口要求至少两次持久计数增长和末帧推进。正常退出最多等待 60 秒；确认框只按精确标签匹配，超时尝试取消，不强杀或补点恢复。最终必须确认暂停与退出设置恢复；脚本不能操作该设置，恢复前不得报告整体验收通过。
+- **最终合成测试命令**：12:59:32 UTC，在主 checkout 使用 `python3 -I /private/tmp/rb-two-restarts-lzt5l2qu/test_restart_acceptance.py`，exit 0，11 tests／OK。覆盖同 PID 拒绝、暂停／部分恢复拒绝且无 resume、旧 PID 超时不 launch／强杀、确认框不可操作时有界停止、计数下降／不增长／时间不前进拒绝、开启后台搜索时退出前阻止及无显式模式时不加载 live helper。准备过程中相同 11 项自测通过三次，不相加为 33 项；最后收据与源码哈希见下表。测试使用 FakeOps，不验证真实 AX、退出、启动或异常收尾，不能当两次 App 重启证据。
+
+本切片将关键脱敏结果及未执行的编排源码排他复制到 `evidence/2026-12-03-runtime-blockers/`，不只保存易被系统清理的临时路径。归档脚本是本机一次性验收准备，不是产品入口；live helper 仍依赖临时路径，不能从归档直接视为可运行或已经完成。原构建 runner／before／intent 的哈希已由归档的只读核对收据保留，未保存原始构建输出、签名身份或录制内容。
+
+| 归档文件（相对本规格目录） | SHA-256 |
+|---|---|
+| `evidence/2026-12-03-runtime-blockers/official-e2e-build-results.json` | `c043eccbad45c047341391e540debbc4926b1e1f315647450cb6234e2f361482` |
+| `evidence/2026-12-03-runtime-blockers/queue-helper-test-results.json` | `92478458f363ae6872201e49f3b8916e301775fb474e9e085eeadc9ca3f2f13a` |
+| `evidence/2026-12-03-runtime-blockers/queue-readonly-disposition.json` | `473d25d3a9f10450825611aff814882c9d24f32616b375cba393102df00c3bde` |
+| `evidence/2026-12-03-runtime-blockers/restart-synthetic-results.json` | `603a1e60565516a8092451cc6e4abeb3e7946325d5ddf9d923265849aff479d9` |
+| `evidence/2026-12-03-runtime-blockers/restart_acceptance.py` | `30d182489eaa9a04c23afcec91d0e802d26537e2ad426d811c3567ec65db93d5` |
+| `evidence/2026-12-03-runtime-blockers/test_restart_acceptance.py` | `22206e85007f40ce15b5e24f364ca4fc583d24e8887a84cf98c5a70d8171927a` |
+
+- **结论与未覆盖**：E2E 新构建 failed-before-compilation；完整合成档案产品读写／升级／撤回 not-run；两次真实采集恢复重启 blocked；队列 6 项与重启编排 11 项仅为各自合成测试。E1–E8、FR／SC 的既有开放边界不变，不新增完整矩阵通过，不勾 T020／T021，不代表 SDD140 最终交付。未重跑原生、ACP、MCP、跨平台、真实 Provider 或故障矩阵；未 push／发布。
+
 ## 实施时每次记录的必填项
 
 1. 时间与执行人／环境；被测完整 SHA、相关未提交 diff／文件列表。

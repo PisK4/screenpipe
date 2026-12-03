@@ -1,0 +1,41 @@
+{
+  "at_utc": "2026-12-03T12:38:18.833267+00:00",
+  "repository": {
+    "branch": "Master-2",
+    "head": "7bb762340eadccabc5320579e3f7e8b3b8f22a0c",
+    "status": "?? docs/research/user-context-capture-comparison.md"
+  },
+  "protected_document_sha256": "c3e2ba13fd073377beb22b7e3a3f809b540271fce294548217b3c50cce0c1e16",
+  "build_receipt_sha256": {
+    "before.json": "b54ea3e0163013069eabda446f7dc6f761b2adb0f7f8122e70b84954176c16c9",
+    "intent.json": "d273d75bcb2f4ce9cfea2a6f4fcda17fc9802e711cdad9d03a73f508b3e689b9",
+    "results.json": "c043eccbad45c047341391e540debbc4926b1e1f315647450cb6234e2f361482",
+    "run-e2e-build.py": "b97455beab03d11f4f1edeea242d9ec144894bb72034d905387ce61343edab04"
+  },
+  "queue_owner": {
+    "file_present": false
+  },
+  "queue_lock": {
+    "file_present": true,
+    "lock_ownership_checked": false
+  },
+  "configured_port_is_4226": true,
+  "registered_worktree_count": 18,
+  "active_manifest_worktree_count": 18,
+  "missing_registered_path_count": 0,
+  "registered_paths_without_app_manifest_count": 0,
+  "stored_base_count": 18,
+  "stored_bases_match_current_active_worktrees": true,
+  "wrapper_present": false,
+  "wrapper_executable": false,
+  "wrapper_contents_read": false,
+  "cache_service_contacted": false,
+  "cache_service_modified": false,
+  "queue_slot_requested": false,
+  "build_retried": false,
+  "app_operation_performed": false,
+  "settings_modified": false,
+  "underlying_cache_failure_cause": "not_confirmed",
+  "T020_T021_completed": false,
+  "limitation": "纯文件核对不能判断缓存服务可用性、锁的实际持有者或失败当时的环境；不据此认定已修复。"
+}
