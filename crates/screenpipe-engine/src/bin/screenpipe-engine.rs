@@ -1958,7 +1958,7 @@ async fn run(cli: Cli, record_arg_sources: RecordArgSources) -> anyhow::Result<(
                     tracing::warn!(
                         "image-PII redaction enabled but couldn't load model; skipping: {e}. \
                          check network reachability to huggingface.co or pre-stage \
-                         rfdetr_v9.onnx at ~/.screenpipe/models/."
+                         rfdetr_v38.onnx at ~/.screenpipe/models/."
                     );
                 }
             }

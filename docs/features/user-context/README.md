@@ -9,7 +9,7 @@
 | 项 | 值 |
 |---|---|
 | 状态 | partial；已有多条采集、整理与读取链；完整、可靠且统一的 User Context Provider 是方向，不是当前能力承诺 |
-| 最近核对 | 2026-12-03；补 UC-03 speaker 模型固定内容／缓存保护，以及共享控制中的文本 PII 固定来源／校验局部证据；其他能力沿用第五批 2026-11-29 与各篇基线，未全篇重验 |
+| 最近核对 | 2026-12-03；补 UC-03 speaker 模型固定内容／缓存保护，以及共享控制中的文本／图像 PII 固定来源与校验局部证据；其他能力沿用第五批 2026-11-29 与各篇基线，未全篇重验 |
 | 代码基线 | 第一至三批 `75133e3e37ff6157fbe3511f182074cbb4b600d3`；第四批 `e81e5e300fe199330291f88c2db465ee721c5a39`；第五批 `ee4c766b3b37615989be8ef42a0ecc715906716a`；UC-14 consumer MCP 沿用 `5a8f3076a`，各篇注明范围 |
 | 平台 | 仅 macOS，包括该平台使用的共享实现、原生界面与 React fallback；不评价其他平台 |
 | 文档阶段 | UC-01—14 与七项共享职责已有剖面。第五批将确认漏项并回原篇章，不新增产品功能或 UC 编号；UC-14 已采用 consumer MCP，旧 relay／token 证据保留为历史；静态结论、已知缺口与运行验收分别记录 |
@@ -41,7 +41,7 @@
 | UC-12 活动归因与摘要 | [activity-context.md](activity-context.md) | 请求型 summary、持久 ledger、AI activityHistory 的来源、时间规则、证据、展示和读取差异；生成历史的删除传播未闭合 |
 | UC-13 生成内容与用户反馈 | [generated-context.md](generated-context.md) | artifact、feedback、workflow 纠正、Live View 模板及 canvas 便签／手写文件；不假定统一搜索、回流或全量删除 |
 | UC-14 Composio 连接 | [composio.md](../composio.md) | 用户自己的 consumer MCP（`connect.composio.dev/mcp`、`x-consumer-api-key`）：本地只存 MCP 配置与 consumer key；配置不等于逐应用授权；旧 relay 保留但不计为授权；Pi／ACP 返回 unknown；真实 OAuth／工具调用未运行 |
-| S-01—07 共享控制与生命周期 | [controls-lifecycle.md](controls-lifecycle.md) | 认证、Pipe、Vault、release、search-only、文本 PII 固定来源／失败保留（局部测试通过，许可与真实推理未验）、外部工具接入、独立文件、按设备清理、迁移与备份 |
+| S-01—07 共享控制与生命周期 | [controls-lifecycle.md](controls-lifecycle.md) | 认证、Pipe、Vault、release、search-only、文本／图像 PII 固定来源／失败保留（局部测试通过，许可与真实推理未验；metallib／ORT 未收口）、外部工具接入、独立文件、按设备清理、迁移与备份 |
 
 这里的“链路剖面”是把已有实现和接缝写清，不表示所有环节本来就连通，也不是这次修改代码把它们连通。每篇区分亲读、定位、静态推论和未闭合；约定 macOS 静态范围下的主要链路已落盘，运行完整率、所有失败组合与安全等价性没有验收。
 

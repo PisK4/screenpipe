@@ -1,8 +1,8 @@
 # Acceptance Evidence: Rebrand C＋D
 
-**状态**：T002、T007 与 T008 局部验收通过（T008 为 macOS 官方队列原生合成测试 + 前端 mock）；T009 源码与局部测试已有结果，但真实 bundle、HTTP/built transport 与 App 原生验收 blocked。T025 的 engine 编译身份／资源根切片已有合成验证，真实 MCP／Bun／出包清单仍未完成。T012 的 speaker 模型固定来源、运行期内容校验与缓存保护已有局部验证，模型导出链／许可归属和真实录音／平台验收仍 blocked。T013 的文本模型固定来源与校验切片已通过合并特征 lib 222 项测试，真实权重推理、许可声明矛盾与分发门禁仍未关闭；这四个 Task 均保持未勾选。Rebrand C＋D 整体尚未完成，普通 OAuth 默认仍依赖旧 broker。
+**状态**：T002、T007 与 T008 局部验收通过（T008 为 macOS 官方队列原生合成测试 + 前端 mock）；T009 源码与局部测试已有结果，但真实 bundle、HTTP/built transport 与 App 原生验收 blocked。T025 的 engine 编译身份／资源根切片已有合成验证，真实 MCP／Bun／出包清单仍未完成。T012 的 speaker 模型固定来源、运行期内容校验与缓存保护已有局部验证，模型导出链／许可归属和真实录音／平台验收仍 blocked。T013 的文本模型固定来源与校验切片已通过合并特征 lib 222 项测试。T014 的图像模型固定来源／共享单文件校验切片通过合并特征 lib 227 项，metallib／ORT 仅补静态盘点；真实权重推理、许可声明矛盾与分发门禁仍未关闭。T009、T025、T012、T013、T014 均保持未勾选。Rebrand C＋D 整体尚未完成，普通 OAuth 默认仍依赖旧 broker。
 **代码基线**：`f928bab7f4f9d297081f80024f34e9909774b18d`。
-**被测实现 SHA / 工作树差异**：T002：`f8219c034`；T007：`07c99d7b6`；T008：`c346a2603`（测试时为 `07c99d7b6` + 该 Task 差异）；bundled skills 派生同步：`e18df84c2`；T009 检查点：`923c11181`（验证时为 `e18df84c2` + 该提交的产品与测试差异，彼时尚未提交）；T025 engine 切片：`599790d35`；T012 切片：`c5e2ca017`（测试时为 `599790d35` + 该提交的 audio 产品／测试差异）；T013 切片：`c5e2ca017` + 本文件所属提交的文本模型产品／测试差异（测试时尚未提交）；规划：`41421db1c`。
+**被测实现 SHA / 工作树差异**：T002：`f8219c034`；T007：`07c99d7b6`；T008：`c346a2603`（测试时为 `07c99d7b6` + 该 Task 差异）；bundled skills 派生同步：`e18df84c2`；T009 检查点：`923c11181`（验证时为 `e18df84c2` + 该提交的产品与测试差异，彼时尚未提交）；T025 engine 切片：`599790d35`；T012 切片：`c5e2ca017`（测试时为 `599790d35` + 该提交的 audio 产品／测试差异）；T013 切片：`3a9013297`（测试时为 `c5e2ca017` + 该提交的文本模型产品／测试差异）；T014 切片：`3a9013297` + 本文件所属提交的图像模型／共享 helper 产品与测试差异（测试时尚未提交）；规划：`41421db1c`。
 
 ## 前置义务：140 T020/T021 未关闭
 
@@ -23,10 +23,10 @@
 | FR-006 / SC-003 | 下文 T007 命令：`bun run test:vitest lib/composio.test.ts`（11 passed） | 假 localFetch、合成 consumer key；沿用既有测试，未改 Composio 运行逻辑 | consumer 先探测再保存，实际 id、旧 relay 不覆盖/删除、坏 key 零请求、损坏响应/探测/保存失败保护 | passed（mock）；真实授权/重启/只读工具/撤权 not-run；configured 不代表 per-app authorized |
 | FR-007 / SC-004–005 | 下文 T008 命令：`bun run test:tauri skills::tests -- --list`（18 项）与 `bun run test:tauri skills::tests -- --nocapture`（18 passed）；前端 Vitest 4 files / 64 passed；`bun run typecheck`；官方 `bun run bindings:generate` 后 `bun run bindings:check`（1 passed） | macOS 官方机器级队列、隔离临时目录、wiremock/原始 loopback 断流夹具；前端 mock | bundle-only 固定 14 项；严格 lock／内容／许可／mode 校验；实际字节上限；已有目标不联网不覆盖；失败清理 staging；并发至多一个原子 no-replace 安装 | passed（macOS 原生合成 + 前端 mock；真实 GitHub 安装、Windows/Linux 文件系统行为和第三方分发法律审查未验证） |
 | FR-008 / SC-004–005 | 下文 T009：bundle 8、runtime 66、stage/前端构建入口 18、client/bundled skills 38 项 passed；HTTP 文件 SDK 加载失败为 0 test；真实 stage exit 1 | 临时文件/假 Bun argv-env、合成 bundle、mock client；无真实 stage 或 App 原生运行证据 | ACP prewarm/spawn、CLI、UI 配置均解析为同一固定本地内容且不请求 `@latest`；失败不阻塞录制 | blocked（T009 局部合同通过；HTTP/built transport、App 编译/资源复制未验证，T010/T011 未实施） |
-| FR-009 / SC-004–005 | 下文 T012：下载器 13 passed／3 ignored、speaker 3 passed；T013：合并 `onnx-cpu,opf-text` 的 redact lib 222 passed | 隔离缓存、loopback 与固定字节 fixture；speaker 实体另有取证，文本权重仅核对固定 revision 元数据，未真实推理 | speaker 与文本模型固定 commit；缓存／下载校验、坏内容不提升与失败保留已接线；摘要不代替许可 | partial（T012／T013 完整性切片通过；导出链、模型许可／归属、真实运行与平台仍 blocked；图像模型与其他二进制未由此通过） |
+| FR-009 / SC-004–005 | 下文 T012：下载器 13 passed／3 ignored、speaker 3 passed；T013：组合 redact lib 222 passed；T014：图像 ONNX 9、MLX 配置 4、共享合同 12，组合 lib 227 passed | 隔离缓存、loopback 与固定字节 fixture；speaker 实体另有取证，文本／图像权重仅核对固定 revision 元数据，未真实推理；metallib／ORT 仅静态盘点 | speaker、文本与图像模型固定 commit；缓存／下载校验、坏内容不提升与失败保留已接线；摘要不代替许可或实际来源自主 | partial（T012–T014 的模型完整性切片局部通过；导出链、许可／归属、真实运行与平台仍 blocked；metallib／ORT 的固定供给未实施） |
 | FR-010 / SC-004 | manifest/lock/rev/patch/license 一致性检查、`git diff --check`；受影响 crate 收窄测试 | 固定 Git 内容与平台证据逐 crate 记录 | 八项依赖逐个可追溯；补丁/features/license 不丢；无等价上游或平台证据缺失则 blocked | not-run |
 | FR-011 / SC-005 | 相关配置/SecretStore/SQLite 隔离 fixture 测试 | 临时 HOME、合成配置与历史 | 不清空/静默改写用户设置、凭据、Pipe、workflow、历史；disconnect 只清理本项目拥有且未被改写条目 | not-run |
-| FR-012 / SC-005 | 下文 T012：首次校验在后台、好缓存零下载、刷新判断 2 passed；T013：流式下载／缓存校验合同及合并特征 lib 222 passed | 临时文件／loopback 合成测试；文本获取沿用后台 worker 装配；无持续采集或硬件时延证据 | 模型通过校验前不作为可用资源；模型获取不加入录制启动等待；单 writer 与既有保护不变 | partial（T012／T013 局部合同通过，不证明零资源竞争；完整音频 section 4、持续录制、其他供给路径和平台未验） |
+| FR-012 / SC-005 | 下文 T012：首次校验在后台、好缓存零下载、刷新判断 2 passed；T013：合并特征 lib 222 passed；T014：共享流式／缓存合同 12 项通过，组合 lib 227 passed | 临时文件／loopback 合成测试；文本／图像获取沿用后台 worker 装配；无持续采集或硬件时延证据 | 模型通过校验前不作为可用资源；好缓存先读校验，失败保留；模型获取不加入录制启动等待；单 writer 与释放策略不变 | partial（T012–T014 局部合同通过，不证明零资源竞争；完整音频 section 4、持续录制、metallib／ORT、其他供给路径和平台未验） |
 | FR-013 / SC-004–006 | acceptance 逐项核对环境、SHA、命令、结果 | mock/合成/隔离/真实服务按项标记 | 每项 passed/failed/blocked/not-run；mock 不冒充真实授权、分发许可或多平台验证 | not-run |
 | FR-014 / SC-006 | 对照 140 T020/T021 最新 acceptance；受影响路径按 Task 加验 | 文档证据 + 真实环境另行记录 | 140 未关闭义务保持显式，不由本轮测试替代或改勾 | not-run |
 
@@ -41,9 +41,105 @@
 
 事实与任务拆分见 [research §2.2](research.md#22-d2-第一方-mcp-包与预热)、[供给合同](contracts/supply-resources.md) 与 [tasks](tasks.md)。本次不运行 release workflow，不发布或安装。
 
+## T014 图像 PII 模型固定来源与共享校验（2026-12-03）
+
+**未完成 Task 的来源／校验切片**：被测源码为 `3a9013297` + 本文件所属提交的图像模型／共享 helper 产品与测试差异。只实施两种图像模型的固定来源与下载／缓存保护；metallib／ORT 仅静态盘点，未修改其获取或出包代码。T014 保持 `[ ]`，不能用本切片关闭整个资源供给或分发门禁。
+
+### 固定来源与内容身份
+
+| 制品 | 固定 URL | LFS 元数据字节数 | 保留的 SHA-256／版本 |
+|---|---|---:|---|
+| ONNX | `https://huggingface.co/screenpipe/pii-image-redactor/resolve/fa63646b0e67b216a59fe1cd22c8d9b6447af905/rfdetr_v38.onnx` | 59,870,201 | `0e968657aafcfb2c5d61ece264d5959ddeeec53091171fae226b45ecd3a8a880`；38 |
+| MLX | `https://huggingface.co/screenpipe/pii-image-redactor/resolve/7494c46e333daa2df9cda56271c9dd254dfcdd52/rfdetr_v9.safetensors` | 107,334,688 | `6afe6974653a68a2d56efe74c13adfa6b54dd8d0cf43b8eb0603c85e0884b6e6`；9 |
+
+原 SHA 与模型版本未变；默认缓存仍为 `~/.screenpipe/models/rfdetr_v38.onnx`／`rfdetr_v9.safetensors`，调用方的完整自定义 `model_path` 也保留。两个 revision 不能合并：取证时当前 `main`／v38 revision 的 v9 safetensors URL 返回 `404 EntryNotFound`，历史 prune 提交为 `a26d5a9154f251a63d3c962329fecdf3b4a23181`，后续仅恢复 v9 ONNX；历史 revision 仍列出原 safetensors 内容。
+
+**内容门禁为 SHA-only**：`ensure_file(target, url, expected_sha)` 没有 size 参数，表内大小仅作 LFS 元数据记录；本轮未下载两份权重实体重算，也未验证推理。Git blob oid、Xet hash、etag 不替代实体 SHA-256。修复固定 URL 不代表实际模型已经运行或来源自主。
+
+### 已运行命令与结果
+
+从本 worktree 根执行，使用已有工具链／依赖，不 install、不改 lock。所有过滤器先列举再实跑；网络夹具只绑定临时 loopback，缓存使用临时目录。Cargo `--offline` 不等于 OS 级断网。
+
+```bash
+export PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH"
+
+cargo test --locked --offline -p screenpipe-redact --lib --features onnx-cpu adapters::rfdetr:: -- --list
+cargo test --locked --offline -p screenpipe-redact --lib --features onnx-cpu adapters::rfdetr::
+cargo test --locked --offline -p screenpipe-redact --lib --features onnx-cpu adapters::text_model_files::tests -- --list
+cargo test --locked --offline -p screenpipe-redact --lib --features onnx-cpu adapters::text_model_files::tests
+
+cargo test --locked --offline -p screenpipe-redact --lib adapters::rfdetr_mlx:: -- --list
+cargo test --locked --offline -p screenpipe-redact --lib adapters::rfdetr_mlx::
+cargo test --locked --offline -p screenpipe-redact --lib adapters::text_model_files::tests -- --list
+cargo test --locked --offline -p screenpipe-redact --lib adapters::text_model_files::tests
+cargo test --locked --offline -p screenpipe-redact --lib --features opf-text adapters::text_model_files::tests -- --list
+cargo test --locked --offline -p screenpipe-redact --lib --features opf-text adapters::text_model_files::tests
+
+cargo test --locked --offline -p screenpipe-redact --lib --features onnx-cpu,opf-text -- --list
+cargo test --locked --offline -p screenpipe-redact --lib --features onnx-cpu,opf-text
+
+rustfmt --edition 2021 --config skip_children=true --check \
+  crates/screenpipe-redact/src/adapters/mod.rs \
+  crates/screenpipe-redact/src/adapters/rfdetr.rs \
+  crates/screenpipe-redact/src/adapters/rfdetr_mlx.rs \
+  crates/screenpipe-redact/src/adapters/text_model_files.rs
+```
+
+| 过滤器／feature | 收集数 | 实跑结果 | 证据 |
+|---|---:|---|---|
+| `adapters::rfdetr::`／`onnx-cpu` | 9 | 9 passed／215 filtered | `blq42ficb`，exit 0 |
+| 共享 helper／`onnx-cpu` | 12 | 12 passed／212 filtered | 同上，exit 0 |
+| `adapters::rfdetr_mlx::`／默认无 feature | 4 | 4 passed／210 filtered | `bfa4y1yu3`，exit 0；仅配置／stub，不是 `mlx-mac` 编译或推理 |
+| 共享 helper／默认无 feature | 12 | 12 passed／202 filtered | 同上，exit 0 |
+| 共享 helper／`opf-text` | 12 | 12 passed／205 filtered | 同上，exit 0 |
+| lib／`onnx-cpu,opf-text` | 227 | **227 passed／0 failed／0 ignored／0 filtered，19.38s** | `bc48ns6mr`，exit 0；该组合下 redact lib 全量，非 workspace／App／真实模型验收 |
+
+两条固定来源红测先实跑为 **0 passed／2 failed／218 filtered，exit 101**（`bq7hqnff2`），原因是旧 `resolve/main` 与固定 revision 不符；pin 后通过。共享合同新增“自定义目标名与远端名分离”“非法摘要不创建父目录”“整组清单任何 IO 前校验”，原有坏下载、IO 错误、链接、取消、好缓存零请求与保留 mtime 等回归继续通过。旧图像单测会尝试真实 HF 下载且容忍网络结果，已替换为确定性目录目标拒绝测试；不再把它当真实下载证据。上述四文件 rustfmt check exit 0；未整文件格式化 engine，既有格式债／`model_labels`／Cargo 许可字段告警未处理。
+
+### 行为变化与限制
+
+1. 图像配置复用私有 `text_model_files::ensure_file`，没有新增下载框架、依赖或公开配置字段。远端文件名不决定缓存名，`.onnx`／`.safetensors` 自定义完整目标均由 loopback 合同覆盖；文本 `ensure_files` 保留整组文件名／摘要在任何 IO 前的校验，再逐项委托。
+2. 与 T013 提交时不同，**现在先校验缓存，再在未命中时建父目录**；正确缓存不请求网络、不替换字节或 mtime。目录／链接／stat、open、read 错误直接拒绝，不降级为摘要不符后重下。
+3. 删除图像侧两套整文件读取／下载与固定名 partial 清理。缓存哈希在 `spawn_blocking` 中以 64 KiB 缓冲处理，下载按 chunk 写入并计算摘要；同目录随机独占临时文件校验后才 rename。失败／取消只回收本次文件，保留目标与旧 partial；强杀／崩溃残留不自动清理。坏响应仍可能消耗带宽和磁盘空间，不宣称零资源竞争。
+4. 下载完成后再查最终目标；协调测试中若已有正确内容则保留其 mtime。**没有跨进程锁，不是整组模型事务**；并发可重复下载，检查至打开／rename 仍有竞态，不声称防御控制本机文件系统的攻击者。Windows 文件替换／取消行为未原生验证。
+5. 桌面 `server_core.rs` 图像装配继续在后台调用 ONNX `load_or_download`；engine 默认 ONNX，仅编入 MLX 且存在 `SCREENPIPE_ENABLE_EXPERIMENTAL_RFDETR_MLX` 时尝试 MLX。MLX 保留 macOS 26+ 守卫，不适用系统在模型磁盘 IO 前返回 `Unavailable`；失败沿用 ONNX 回退，两者获取失败只告警、不启动图像 worker，不新增录制启动等待。engine 提示中的旧 `rfdetr_v9.onnx` 已修为实际 `rfdetr_v38.onnx`。
+6. 不改图像阈值、整帧／tiling、worker、SQLite writer 或 `ReleasePolicy`。不启动图像 worker不等于脱敏完成；protected reads 仍受 `privacy_pending`／`privacy_surface_unavailable` 约束，不用放宽释放绕过缺模型。直接 `load` 的既有入口没有因此获得 `ensure_model_present` 的校验保证；配置与几何测试也不证明真实图像检出率。
+
+### 许可与分发门禁
+
+按两个固定 revision 分开取证，不能把当前 NOTICE 套用于历史模型：
+
+| 声明文件 | bytes | SHA-256 | 内容与缺口 |
+|---|---:|---|---|
+| 两 revision 的 `LICENSE` | 3,748 | `bc60b2a0a6b1ef4947d09063e64b35525d3e6dc96267c569fa551149bc623e63` | CC BY-NC 4.0，声称 OPF 衍生作；引用的 `LICENSE.upstream-apache2.txt` 在两 revision 根目录均缺失 |
+| v38 revision `NOTICE` | 638 | `3714dd287ac47298069c1d178838b050792e747723eacf8cd301726313f43cb0` | RF-DETR／Roboflow Apache-2.0 归属，与 LICENSE 的 OPF 来源声明不一致 |
+| v9 历史 revision `NOTICE` | 2,161 | `40bf9907de1f45a24fef1af727e61a35faf295a45d86d97c67ddabd7d8b17ced` | 实际为 OPF 文本微调声明，含 12 类文本标签、tokenizer／预训练权重、`ai4privacy/pii-masking-300k` 与上下文长度调整；不是 RF-DETR NOTICE |
+| v38 revision `README.md` | 6,150 | `7c7247e993f6d3f6ea102b69f7b79b7d824db0c6e7e793570ba9c3bc2ef5e082` | 图像 RF-DETR 说明不能代替 LICENSE 或解释来源矛盾 |
+| v9 历史 revision `README.md` | 12,088 | `de951c2692ce47da37ceaabb1bb8f7834440e06c01d98684c7b8704b0ccab096` | 图像 RF-DETR 说明与该 revision 的 OPF 文本 LICENSE／NOTICE 不符 |
+
+取证仅下载小文本／元数据，临时目录为 `target/t014-image-source.MoVCqZ` 与 `target/t014-mlx-source.h1gEFt`，不入提交。原始上游声明没有改写为 MIT；记录原文摘要不代表已核实完整训练／导出／归属或再分发权利。两模型仍由旧方 HF 托管，可访问性未自主化，许可矛盾未解，分发保持 blocked。
+
+### metallib／ORT：只盘点，未实施固定供给
+
+| 资源／平台 | 静态消费者与实际来源 | 尚缺的合同与证据 |
+|---|---|---|
+| MLX metallib／macOS arm64 | `scripts/pre_build.js`、App `build.rs`、`release-cli.yml` 从 `https://github.com/screenpipe/screenpipe/releases/download/mlx-metallib-v0.2.0/mlx.metallib` 获取；npm darwin-arm64 也复制。App 仅检查最小 1,000,000 B；Resources 实体与 MacOS 相对链接，Intel 不分发 | 无资产 SHA／产出 commit／构建记录／完整 LICENSE、NOTICE。pre_build 失败会终止构建；build.rs 兜底与 CLI 下载失败仅警告（含 `parakeet-mlx will crash at runtime`）；既有布局测试不证明内容或实际加载安全 |
+| ORT／macOS arm64、Linux | `ort`／`ort-sys =2.0.0-rc.12`、`api-24`；`download-binaries`／`copy-dylibs` 用 pyke 1.24.2，dist 表有 SHA。arm64 macOS URL 为 `https://cdn.pyke.io/0/pyke:ort-rs/ms@1.24.2/aarch64-apple-darwin.tar.lzma2`，表内 SHA `612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4` | 未核实际归档／链接／复制产物，不能仅按注释断言静态链接；运行库原始许可／通知与平台 smoke 未齐 |
+| ORT／macOS Intel | `load-dynamic`；App build.rs 先 `ORT_DYLIB_PATH`，否则 Homebrew blob `https://ghcr.io/v2/homebrew/core/onnxruntime/blobs/sha256:afe69511a14f1b9351074b0bf9e5de65858d25a6795ab7f228ba78b149079c3d`；CLI／npm 有 dylib 消费 | blob URL 含摘要但第一方未重算下载归档／dylib；环境库任意，仅最小 100,000 B 检查，实际版本未登记。release 获取失败拒绝构建，debug 可能写空 stub；实际运行／随包声明未验 |
+| ORT／Windows CI | NuGet ORT DirectML 1.24.2 + DirectML 1.15.4；App／CLI 有 DLL 复制；rc.12 实际读取 `ORT_LIB_LOCATION`／`ORT_PREFER_DYNAMIC_LINK`，不读取 `ORT_STRATEGY` | 版本不代替内容摘要；NuGet 制品／DLL 独立完整性与原始许可、DirectML 声明、真实平台运行未齐 |
+| ORT／Windows 本地 audio build | `crates/screenpipe-audio/build.rs` 仍从 Microsoft release 获取 1.22.0，无 checksum | 与 API 24 需求存在漂移风险，未真实复现；本切片未改版本或下载代码 |
+
+`ort`／`ort-sys` crate 的 MIT／Apache 许可不替代 Microsoft 运行库、DirectML 或 metallib 的制品声明；Vulkan 许可也不能覆盖它们。没有下载上述运行库、执行 release workflow 或构建／安装 App，本表不构成三平台打包或推理验证。
+
+### 未执行与解除条件
+
+未执行真实图像权重实体重算、ONNX／MLX 推理／检出效果、`mlx-mac` 编译、App 原生／资源复制、Windows／Linux、持续采集／资源竞争与 `docs/TESTING.md` PII Filter 运行矩阵；没有读取真实录制／配置／密钥，不关闭 140 T020／T021，也不替代 T012 音频 section 4。
+
+解除需分别补齐模型固定 revision 的来源解释、缺失原始声明与适用权利、实体／推理及运行回归；metallib 的可信内容／产出链／许可和失败保护；各平台 ORT 版本／摘要／原始随包声明、兼容性与实际出包。App 原生继续只走官方队列并先协调时段，现有 T009 真实 stage／共享缓存阻塞不能绕过。缺证项逐资源保持 blocked；不禁用 PII、不放宽释放策略，不上传镜像或发布来绕过这些条件。
+
 ## T013 文本 PII 模型固定来源与运行期校验（2026-12-03）
 
-**未完成 Task 的来源／校验切片**：被测源码为 `c5e2ca017` + 本文件所属提交的文本模型产品／测试差异。公开 config 接口、ONNX→OPF→regex 回退、模型版本与摘要不变；只固定来源并收敛下载／缓存校验。T013 保持 `[ ]`，内容完整性通过不表示许可、分发或实际推理已验收。
+**未完成 Task 的来源／校验切片**：实现已提交于 `3a9013297`；下列历史测试时为 `c5e2ca017` + 该提交的文本模型产品／测试差异。公开 config 接口、ONNX→OPF→regex 回退、模型版本与摘要不变；只固定来源并收敛下载／缓存校验。T013 保持 `[ ]`，内容完整性通过不表示许可、分发或实际推理已验收。
 
 ### 固定来源与内容身份
 
@@ -92,7 +188,7 @@ cargo test --locked --offline -p screenpipe-redact --lib --features onnx-cpu,opf
 ### 行为变化与限制
 
 1. ONNX 原 `REPLACE_` 跳过校验的分支已删；所有文件名与 64 位 hex 摘要在任何 IO 前校验，非法清单直接失败。测试中的 `REPLACE_SHA256` 是拒绝夹具，不是生产豁免。
-2. OPF 原 `sha256_matches_file(...).unwrap_or(false)` 已删。stat／open／read 错误向上传递，不冒充内容不符并触发覆盖；缺文件才作为未命中处理。目录与符号链接会拒绝，不跟随、不覆盖。每次先校验清单、执行 `create_dir_all` 再逐文件检查，即使全部命中也保留该幂等目录检查；任一文件出错即中止本次调用。
+2. OPF 原 `sha256_matches_file(...).unwrap_or(false)` 已删。stat／open／read 错误向上传递，不冒充内容不符并触发覆盖；缺文件才作为未命中处理。目录与符号链接会拒绝，不跟随、不覆盖。T013 提交时先校验清单、执行 `create_dir_all` 再逐文件检查，即使全部命中也保留该幂等目录检查；任一文件出错即中止本次调用。这是该提交的历史行为；T014 已改为先校验缓存、仅未命中时建目录，见上节。
 3. 两 adapter 共用私有 `text_model_files::ensure_files`。临时文件为 `.{name}.{32 hex}.partial`，独占 `create_new`；错误或取消只回收本次文件，不扫描或删除旧固定名／他人的残留。进程崩溃或强杀仍可能留下文件，没有新增清理器。
 4. 下载按块写入与计算 SHA-256，不把约 2.8 GB OPF 权重整份放进内存；坏响应仍会消耗网络和磁盘 IO 后才拒绝。缓存哈希通过 `spawn_blocking` 使用 64 KiB 缓冲读取，不意味着零 CPU／磁盘竞争。
 5. 临时内容校验后再检查最终文件，若此时已有正确内容则保留其字节与 mtime；否则逐文件 rename。**没有跨进程锁，也不是整组模型的事务**；并发可能重复下载，检查至打开／rename 仍有竞态，不能声称抵御控制本机文件系统的攻击者。该保证限于已覆盖的非竞争／协调测试场景。

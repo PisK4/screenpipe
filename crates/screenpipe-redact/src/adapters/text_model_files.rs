@@ -21,6 +21,7 @@ impl Drop for TemporaryDownload {
     }
 }
 
+#[cfg(any(test, feature = "onnx-cpu", feature = "opf-text"))]
 pub(super) async fn ensure_files(
     model_dir: &Path,
     base_url: &str,
@@ -34,54 +35,89 @@ pub(super) async fn ensure_files(
             || !sha.bytes().all(|byte| byte.is_ascii_hexdigit())
         {
             return Err(RedactError::Runtime(format!(
-                "invalid text model filename or SHA-256: {name}"
+                "invalid model filename or SHA-256: {name}"
             )));
         }
     }
+    for (name, expected_sha) in files {
+        ensure_file(
+            &model_dir.join(name),
+            &format!("{base_url}/{name}"),
+            expected_sha,
+        )
+        .await?;
+    }
+    Ok(())
+}
+
+pub(super) async fn ensure_file(
+    target: &Path,
+    url: &str,
+    expected_sha: &str,
+) -> Result<(), RedactError> {
+    let name = target.file_name().ok_or_else(|| {
+        RedactError::Runtime(format!("invalid model target: {}", target.display()))
+    })?;
+    if expected_sha.len() != 64 || !expected_sha.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return Err(RedactError::Runtime(format!(
+            "invalid model SHA-256: {}",
+            target.display()
+        )));
+    }
+    if sha256_matches(target, expected_sha).await? {
+        return Ok(());
+    }
+    let model_dir = target
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
     tokio::fs::create_dir_all(model_dir)
         .await
         .map_err(|e| RedactError::Runtime(format!("mkdir {}: {e}", model_dir.display())))?;
-    let client = reqwest::Client::new();
-    for (name, expected_sha) in files {
-        let target = model_dir.join(name);
-        if sha256_matches(&target, expected_sha).await? {
-            continue;
-        }
-        let tmp_path = model_dir.join(format!(".{name}.{:032x}.partial", rand::random::<u128>()));
-        // 独占创建完成后才交给异步写入，取消不能留下尚未确认归属的文件。
-        let file = std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&tmp_path)
-            .map_err(|e| RedactError::Runtime(format!("create {}: {e}", tmp_path.display())))?;
-        let tmp = TemporaryDownload(tmp_path);
-        let mut file = tokio::fs::File::from_std(file);
-        let url = format!("{base_url}/{name}");
-        tracing::info!(%url, target = %target.display(), "获取固定文本模型文件");
-        let mut response = client.get(&url).send().await?.error_for_status()?;
-        let mut digest = Sha256::new();
-        // OPF 权重约 2.8 GB，下载与校验均按块处理，不整份读入内存。
-        while let Some(chunk) = response.chunk().await? {
-            file.write_all(&chunk)
-                .await
-                .map_err(|e| RedactError::Runtime(format!("write {}: {e}", tmp.0.display())))?;
-            digest.update(&chunk);
-        }
-        file.flush()
+    // 缓存名可以与远端文件名不同，也允许本机路径中的非 UTF-8 文件名。
+    let mut tmp_name = std::ffi::OsString::from(".");
+    tmp_name.push(name);
+    tmp_name.push(format!(".{:032x}.partial", rand::random::<u128>()));
+    let tmp_path = model_dir.join(tmp_name);
+    // 独占创建完成后才交给异步写入，取消不能留下尚未确认归属的文件。
+    let file = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&tmp_path)
+        .map_err(|e| RedactError::Runtime(format!("create {}: {e}", tmp_path.display())))?;
+    let tmp = TemporaryDownload(tmp_path);
+    let mut file = tokio::fs::File::from_std(file);
+    tracing::info!(%url, target = %target.display(), "获取固定模型文件");
+    let mut response = reqwest::Client::new()
+        .get(url)
+        .send()
+        .await?
+        .error_for_status()?;
+    let mut digest = Sha256::new();
+    // OPF 权重约 2.8 GB，下载与校验均按块处理，不整份读入内存。
+    while let Some(chunk) = response.chunk().await? {
+        file.write_all(&chunk)
             .await
-            .map_err(|e| RedactError::Runtime(format!("flush {}: {e}", tmp.0.display())))?;
-        drop(file);
-        if !hex::encode(digest.finalize()).eq_ignore_ascii_case(expected_sha) {
-            return Err(RedactError::Runtime(format!("{name} sha256 mismatch")));
-        }
-        // 下载期间可能已有另一调用方放好相同内容，不替换其文件或 mtime。
-        if sha256_matches(&target, expected_sha).await? {
-            continue;
-        }
-        tokio::fs::rename(&tmp.0, &target)
-            .await
-            .map_err(|e| RedactError::Runtime(format!("rename {}: {e}", target.display())))?;
+            .map_err(|e| RedactError::Runtime(format!("write {}: {e}", tmp.0.display())))?;
+        digest.update(&chunk);
     }
+    file.flush()
+        .await
+        .map_err(|e| RedactError::Runtime(format!("flush {}: {e}", tmp.0.display())))?;
+    drop(file);
+    if !hex::encode(digest.finalize()).eq_ignore_ascii_case(expected_sha) {
+        return Err(RedactError::Runtime(format!(
+            "{} sha256 mismatch",
+            target.display()
+        )));
+    }
+    // 下载期间可能已有另一调用方放好相同内容，不替换其文件或 mtime。
+    if sha256_matches(target, expected_sha).await? {
+        return Ok(());
+    }
+    tokio::fs::rename(&tmp.0, target)
+        .await
+        .map_err(|e| RedactError::Runtime(format!("rename {}: {e}", target.display())))?;
     Ok(())
 }
 
@@ -101,7 +137,7 @@ async fn sha256_matches(path: &Path, expected: &str) -> Result<bool, RedactError
         };
         if !metadata.file_type().is_file() {
             return Err(RedactError::Runtime(format!(
-                "text model must be a regular file, not a symlink: {}",
+                "model must be a regular file, not a symlink: {}",
                 path.display()
             )));
         }
@@ -121,7 +157,7 @@ async fn sha256_matches(path: &Path, expected: &str) -> Result<bool, RedactError
         Ok(hex::encode(digest.finalize()).eq_ignore_ascii_case(&expected))
     })
     .await
-    .map_err(|e| RedactError::Runtime(format!("text model verification task: {e}")))?
+    .map_err(|e| RedactError::Runtime(format!("model verification task: {e}")))?
 }
 
 #[cfg(test)]
@@ -233,6 +269,53 @@ pub(super) mod tests {
             before
         );
         assert_only_config(dir.path());
+    }
+
+    #[tokio::test]
+    async fn single_file_keeps_the_custom_target_separate_from_the_remote_name() {
+        for name in ["my-model.onnx", "my-model.safetensors"] {
+            let dir = tempfile::tempdir().unwrap();
+            let target = dir.path().join("nested").join(name);
+            let server = TestServer::start(200, BYTES, false).await;
+            let url = format!("{}/config.json", server.url);
+            ensure_file(&target, &url, SHA).await.unwrap();
+            assert_eq!(std::fs::read(&target).unwrap(), BYTES);
+            assert!(!target.with_file_name("config.json").exists());
+            assert_eq!(
+                std::fs::read_dir(target.parent().unwrap()).unwrap().count(),
+                1
+            );
+            let before = std::fs::metadata(&target).unwrap().modified().unwrap();
+            ensure_file(&target, &url, SHA).await.unwrap();
+            assert_eq!(server.requests.load(Ordering::SeqCst), 1);
+            assert_eq!(
+                std::fs::metadata(&target).unwrap().modified().unwrap(),
+                before
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn single_file_rejects_an_invalid_digest_before_creating_the_parent() {
+        let dir = tempfile::tempdir().unwrap();
+        let target = dir.path().join("not-created").join("custom.onnx");
+        let server = TestServer::start(200, BYTES, false).await;
+        assert!(ensure_file(&target, &server.url, "REPLACE_SHA256")
+            .await
+            .is_err());
+        assert!(!target.parent().unwrap().exists());
+        assert_eq!(server.requests.load(Ordering::SeqCst), 0);
+    }
+
+    #[tokio::test]
+    async fn the_entire_file_list_is_validated_before_any_io() {
+        let dir = tempfile::tempdir().unwrap();
+        let model_dir = dir.path().join("not-created");
+        let server = TestServer::start(200, BYTES, false).await;
+        let files = [("config.json", SHA), ("../invalid", SHA)];
+        assert!(ensure_files(&model_dir, &server.url, &files).await.is_err());
+        assert!(!model_dir.exists());
+        assert_eq!(server.requests.load(Ordering::SeqCst), 0);
     }
 
     #[tokio::test]
