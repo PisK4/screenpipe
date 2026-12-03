@@ -8,6 +8,8 @@ import {
   type UsageApp,
   filterSkills,
   hasUsageMatch,
+  installedSkillKey,
+  pinnedGitRef,
   rankSkills,
   skillKey,
   skillScore,
@@ -23,6 +25,27 @@ const skill = (over: Partial<RegistrySkillLike>): RegistrySkillLike => ({
   repo: "anthropics/skills",
   path: "skills/pdf",
   ...over,
+});
+
+describe("pinnedGitRef", () => {
+  it.each([undefined, "", "main", "v1", "a".repeat(39), "A".repeat(40)])(
+    "rejects unpinned version %s",
+    (git_ref) => expect(pinnedGitRef(skill({ git_ref }))).toBeNull(),
+  );
+  it("keeps the exact lowercase commit", () => {
+    const git_ref = "6e83444ffacecd38b93d1be8381967de84a427f6";
+    expect(pinnedGitRef(skill({ git_ref }))).toBe(git_ref);
+  });
+});
+
+describe("installedSkillKey", () => {
+  it.each([
+    ["/data/skills/excel", "excel"],
+    ["C:\\Users\\fixture\\skills\\word", "word"],
+    ["/data/skills/Personal notes/", "personal-notes"],
+  ])("uses the folder identity of %s", (path, key) => {
+    expect(installedSkillKey({ path })).toBe(key);
+  });
 });
 
 describe("sourceLabel", () => {

@@ -8,7 +8,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertCircle, Check, Download, Loader2, RotateCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { commands, type RegistrySkill } from "@/lib/utils/tauri";
-import { skillKey, sourceLabel } from "@/lib/skills-registry";
+import { pinnedGitRef, skillKey, sourceLabel } from "@/lib/skills-registry";
 import { useGT } from "gt-react";
 
 
@@ -81,6 +81,8 @@ export function ProviderSkillCatalog({
 
   const install = useCallback(
     async (skill: RegistrySkill) => {
+      const gitRef = pinnedGitRef(skill);
+      if (!gitRef) return;
       const key = skillKey(skill.name);
       setBusyKey(key);
       setInstallErrors((current) => {
@@ -91,7 +93,7 @@ export function ProviderSkillCatalog({
       try {
         const result = await commands.installRegistrySkill(
           skill.repo,
-          skill.git_ref ?? "main",
+          gitRef,
           skill.path,
           skill.name,
         );
@@ -169,6 +171,7 @@ export function ProviderSkillCatalog({
             const isInstalled = installed.has(key);
             const isBusy = busyKey === key;
             const installError = installErrors[key];
+            const missingPin = !pinnedGitRef(skill);
 
             return (
               <article
@@ -189,6 +192,11 @@ export function ProviderSkillCatalog({
                       {skill.description}
                     </p>
                   )}
+                  {missingPin && !isInstalled && (
+                    <p className="mt-1 text-[10px] leading-snug text-destructive">
+                      {ui("Missing pinned version")}
+                    </p>
+                  )}
                   {installError && (
                     <p className="mt-1 text-[10px] leading-snug text-destructive">
                       {installError}
@@ -206,7 +214,7 @@ export function ProviderSkillCatalog({
                     variant="outline"
                     size="sm"
                     className="h-7 shrink-0 gap-1 text-xs"
-                    disabled={isBusy}
+                    disabled={isBusy || missingPin}
                     onClick={() => void install(skill)}
                   >
                     {isBusy ? (

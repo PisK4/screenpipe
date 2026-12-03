@@ -18,6 +18,7 @@ import type {
   SaveBrainViewRequest,
 } from "@/lib/utils/tauri";
 import { ACTIVE_AI_AGENT_STORAGE_KEY } from "@/lib/active-agent";
+import { installedSkillKey, skillKey } from "@/lib/skills-registry";
 import type { BrowserDevScenario } from "./browser-engine-mock";
 import type { BrowserDevProviderScenario } from "./browser-runtime";
 import { buildProviderErrorPresentation } from "../chat/provider-errors";
@@ -220,7 +221,7 @@ const BROWSER_DEV_PROVIDER_SKILLS: RegistrySkill[] = [
     name: "PDF",
     description: "Fill, merge, split, and extract text or tables from PDF files.",
     repo: "anthropics/skills",
-    git_ref: "main",
+    git_ref: "6e83444ffacecd38b93d1be8381967de84a427f6",
     path: "skills/pdf",
     source: "anthropic",
     featured: true,
@@ -230,7 +231,7 @@ const BROWSER_DEV_PROVIDER_SKILLS: RegistrySkill[] = [
     name: "MCP Builder",
     description: "Scaffold MCP servers that expose tools to AI agents.",
     repo: "anthropics/skills",
-    git_ref: "main",
+    git_ref: "6e83444ffacecd38b93d1be8381967de84a427f6",
     path: "skills/mcp-builder",
     source: "anthropic",
     imported: false,
@@ -239,7 +240,7 @@ const BROWSER_DEV_PROVIDER_SKILLS: RegistrySkill[] = [
     name: "Transcribe",
     description: "Transcribe audio with optional diarization and speaker hints.",
     repo: "openai/skills",
-    git_ref: "main",
+    git_ref: "49f948faa9258a0c61caceaf225e179651397431",
     path: "skills/.curated/transcribe",
     source: "openai",
     featured: true,
@@ -249,7 +250,7 @@ const BROWSER_DEV_PROVIDER_SKILLS: RegistrySkill[] = [
     name: "Playwright",
     description: "Automate browsers for navigation, forms, and screenshots.",
     repo: "openai/skills",
-    git_ref: "main",
+    git_ref: "49f948faa9258a0c61caceaf225e179651397431",
     path: "skills/.curated/playwright",
     source: "openai",
     imported: false,
@@ -1565,18 +1566,35 @@ export function createBrowserIpcMock(options: BrowserIpcMockOptions) {
       case "install_registry_skill": {
         const name = String(input.name ?? "");
         const skill = providerSkills.find((candidate) => candidate.name === name);
-        if (!skill) throw new Error("skill is no longer available");
+        if (
+          !skill ||
+          input.repo !== skill.repo ||
+          input.gitRef !== skill.git_ref ||
+          input.path !== skill.path
+        ) {
+          throw new Error("skill must match the bundled catalog");
+        }
+        if (skill.imported) throw new Error("skill already exists");
         skill.imported = true;
         const installed = {
           name: skill.name,
           description: skill.description ?? "",
-          path: `/Users/screenpipe/.screenpipe/skills/${skill.path.split("/").at(-1)}`,
+          path: `/Users/screenpipe/.screenpipe/skills/${skillKey(skill.name)}`,
         };
         importedSkills = [
           ...importedSkills.filter((candidate) => candidate.name !== skill.name),
           installed,
         ];
         return { ...installed };
+      }
+      case "remove_imported_skill": {
+        const key = skillKey(String(input.name ?? ""));
+        if (!key) throw new Error("invalid skill name");
+        importedSkills = importedSkills.filter((skill) => installedSkillKey(skill) !== key);
+        for (const skill of providerSkills) {
+          if (skillKey(skill.name) === key) skill.imported = false;
+        }
+        return null;
       }
       case "scan_device_skills":
         return [];

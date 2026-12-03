@@ -26,6 +26,7 @@ import { SkillsBrowser } from "./skills-browser";
 import { ProviderSkillCatalog } from "./provider-skill-catalog";
 import { useGT } from "gt-react";
 import { useUiLocale as useLocale } from "@/lib/i18n/provider";
+import { installedSkillKey } from "@/lib/skills-registry";
 
 
 /**
@@ -147,7 +148,7 @@ export function SkillsCard({ onChanged }: { onChanged?: () => void }) {
       <SkillsBrowser
         open={browsing}
         onClose={() => setBrowsing(false)}
-        installedNames={imported.map((s) => s.name)}
+        installedNames={imported.map(installedSkillKey)}
         onInstalled={handleRegistryInstalled}
       />
 
@@ -180,7 +181,7 @@ export function SkillsCard({ onChanged }: { onChanged?: () => void }) {
           <div className="space-y-1.5">
             {imported.map((s) => (
               <div
-                key={s.name}
+                key={s.path}
                 className="flex items-start justify-between gap-2 border border-border rounded-md px-2.5 py-2"
               >
                 <div className="min-w-0">
@@ -194,8 +195,8 @@ export function SkillsCard({ onChanged }: { onChanged?: () => void }) {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => remove(s.name)}
-                  disabled={busyKey === s.name}
+                  onClick={() => remove(installedSkillKey(s))}
+                  disabled={busyKey === installedSkillKey(s)}
                   className="h-6 px-2 text-muted-foreground hover:text-destructive shrink-0"
                   aria-label={ui("Remove {value1}", { value1: s.name })}
                 >

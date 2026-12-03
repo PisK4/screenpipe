@@ -1,0 +1,768 @@
+{
+  "skills": [
+    {
+      "name": "PDF",
+      "repo": "anthropics/skills",
+      "git_ref": "6e83444ffacecd38b93d1be8381967de84a427f6",
+      "path": "skills/pdf",
+      "content_sha256": "92d2ad9acc39e7e79a286beeb9d6cf5eb3a4711f9161f08ca4cd1e3f8a5346ee",
+      "files": [
+        "FORMS.md",
+        "LICENSE.txt",
+        "REFERENCE.md",
+        "SKILL.md",
+        "scripts/check_bounding_boxes.py",
+        "scripts/check_fillable_fields.py",
+        "scripts/convert_pdf_to_images.py",
+        "scripts/create_validation_image.py",
+        "scripts/extract_form_field_info.py",
+        "scripts/extract_form_structure.py",
+        "scripts/fill_fillable_fields.py",
+        "scripts/fill_pdf_form_with_annotations.py"
+      ],
+      "executable_files": [
+        "scripts/extract_form_structure.py"
+      ],
+      "licenses": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
+          "license": "Apache-2.0"
+        }
+      ]
+    },
+    {
+      "name": "Excel",
+      "repo": "anthropics/skills",
+      "git_ref": "6e83444ffacecd38b93d1be8381967de84a427f6",
+      "path": "skills/xlsx",
+      "content_sha256": "165a4d6f4dac1dfc3fff9496cb14ff2787eacb7ce6fc48c6319ed7bbbc0e7276",
+      "files": [
+        "LICENSE.txt",
+        "SKILL.md",
+        "scripts/office/helpers/__init__.py",
+        "scripts/office/helpers/pptx_chart.py",
+        "scripts/office/helpers/pptx_slide.py",
+        "scripts/office/helpers/pptx_theme.py",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/dml-chart.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/dml-chartDrawing.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/dml-diagram.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/dml-lockedCanvas.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/dml-main.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/dml-picture.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/dml-spreadsheetDrawing.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/dml-wordprocessingDrawing.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/pml.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/shared-additionalCharacteristics.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/shared-bibliography.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/shared-commonSimpleTypes.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/shared-customXmlDataProperties.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/shared-customXmlSchemaProperties.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/shared-documentPropertiesCustom.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/shared-documentPropertiesExtended.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/shared-documentPropertiesVariantTypes.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/shared-math.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/shared-relationshipReference.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/sml.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/vml-main.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/vml-officeDrawing.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/vml-presentationDrawing.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/vml-spreadsheetDrawing.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/vml-wordprocessingDrawing.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/wml.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/xml.xsd",
+        "scripts/office/schemas/ecma/fouth-edition/opc-contentTypes.xsd",
+        "scripts/office/schemas/ecma/fouth-edition/opc-coreProperties.xsd",
+        "scripts/office/schemas/ecma/fouth-edition/opc-digSig.xsd",
+        "scripts/office/schemas/ecma/fouth-edition/opc-relationships.xsd",
+        "scripts/office/schemas/mce/mc.xsd",
+        "scripts/office/schemas/microsoft/wml-2010.xsd",
+        "scripts/office/schemas/microsoft/wml-2012.xsd",
+        "scripts/office/schemas/microsoft/wml-2018.xsd",
+        "scripts/office/schemas/microsoft/wml-cex-2018.xsd",
+        "scripts/office/schemas/microsoft/wml-cid-2016.xsd",
+        "scripts/office/schemas/microsoft/wml-sdtdatahash-2020.xsd",
+        "scripts/office/schemas/microsoft/wml-symex-2015.xsd",
+        "scripts/office/soffice.py",
+        "scripts/office/validate.py",
+        "scripts/office/validators/__init__.py",
+        "scripts/office/validators/base.py",
+        "scripts/office/validators/docx.py",
+        "scripts/office/validators/pptx.py",
+        "scripts/office/validators/redlining.py",
+        "scripts/recalc.py"
+      ],
+      "executable_files": [
+        "scripts/office/validate.py",
+        "scripts/recalc.py"
+      ],
+      "licenses": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
+          "license": "Apache-2.0"
+        }
+      ]
+    },
+    {
+      "name": "Word",
+      "repo": "anthropics/skills",
+      "git_ref": "6e83444ffacecd38b93d1be8381967de84a427f6",
+      "path": "skills/docx",
+      "content_sha256": "3e3d0754907392384dbbd2206e81139aaa1c871e6e751c6c17d14784b25d9c1b",
+      "files": [
+        "LICENSE.txt",
+        "SKILL.md",
+        "scripts/__init__.py",
+        "scripts/accept_changes.py",
+        "scripts/comment.py",
+        "scripts/merge_runs.py",
+        "scripts/office/helpers/__init__.py",
+        "scripts/office/helpers/pptx_chart.py",
+        "scripts/office/helpers/pptx_slide.py",
+        "scripts/office/helpers/pptx_theme.py",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/dml-chart.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/dml-chartDrawing.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/dml-diagram.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/dml-lockedCanvas.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/dml-main.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/dml-picture.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/dml-spreadsheetDrawing.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/dml-wordprocessingDrawing.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/pml.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/shared-additionalCharacteristics.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/shared-bibliography.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/shared-commonSimpleTypes.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/shared-customXmlDataProperties.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/shared-customXmlSchemaProperties.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/shared-documentPropertiesCustom.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/shared-documentPropertiesExtended.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/shared-documentPropertiesVariantTypes.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/shared-math.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/shared-relationshipReference.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/sml.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/vml-main.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/vml-officeDrawing.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/vml-presentationDrawing.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/vml-spreadsheetDrawing.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/vml-wordprocessingDrawing.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/wml.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/xml.xsd",
+        "scripts/office/schemas/ecma/fouth-edition/opc-contentTypes.xsd",
+        "scripts/office/schemas/ecma/fouth-edition/opc-coreProperties.xsd",
+        "scripts/office/schemas/ecma/fouth-edition/opc-digSig.xsd",
+        "scripts/office/schemas/ecma/fouth-edition/opc-relationships.xsd",
+        "scripts/office/schemas/mce/mc.xsd",
+        "scripts/office/schemas/microsoft/wml-2010.xsd",
+        "scripts/office/schemas/microsoft/wml-2012.xsd",
+        "scripts/office/schemas/microsoft/wml-2018.xsd",
+        "scripts/office/schemas/microsoft/wml-cex-2018.xsd",
+        "scripts/office/schemas/microsoft/wml-cid-2016.xsd",
+        "scripts/office/schemas/microsoft/wml-sdtdatahash-2020.xsd",
+        "scripts/office/schemas/microsoft/wml-symex-2015.xsd",
+        "scripts/office/soffice.py",
+        "scripts/office/validate.py",
+        "scripts/office/validators/__init__.py",
+        "scripts/office/validators/base.py",
+        "scripts/office/validators/docx.py",
+        "scripts/office/validators/pptx.py",
+        "scripts/office/validators/redlining.py",
+        "scripts/templates/comments.xml",
+        "scripts/templates/commentsExtended.xml",
+        "scripts/templates/commentsExtensible.xml",
+        "scripts/templates/commentsIds.xml",
+        "scripts/templates/people.xml"
+      ],
+      "executable_files": [
+        "scripts/__init__.py",
+        "scripts/accept_changes.py",
+        "scripts/comment.py",
+        "scripts/merge_runs.py",
+        "scripts/office/validate.py"
+      ],
+      "licenses": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
+          "license": "Apache-2.0"
+        }
+      ]
+    },
+    {
+      "name": "PowerPoint",
+      "repo": "anthropics/skills",
+      "git_ref": "6e83444ffacecd38b93d1be8381967de84a427f6",
+      "path": "skills/pptx",
+      "content_sha256": "698097259adda17c00babdc1f4bf423946548f6feb9c62c8768f6b6f875f7e76",
+      "files": [
+        "LICENSE.txt",
+        "SKILL.md",
+        "scripts/__init__.py",
+        "scripts/add_slide.py",
+        "scripts/apply_theme.js",
+        "scripts/clean.py",
+        "scripts/office/helpers/__init__.py",
+        "scripts/office/helpers/pptx_chart.py",
+        "scripts/office/helpers/pptx_slide.py",
+        "scripts/office/helpers/pptx_theme.py",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/dml-chart.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/dml-chartDrawing.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/dml-diagram.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/dml-lockedCanvas.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/dml-main.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/dml-picture.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/dml-spreadsheetDrawing.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/dml-wordprocessingDrawing.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/pml.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/shared-additionalCharacteristics.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/shared-bibliography.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/shared-commonSimpleTypes.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/shared-customXmlDataProperties.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/shared-customXmlSchemaProperties.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/shared-documentPropertiesCustom.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/shared-documentPropertiesExtended.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/shared-documentPropertiesVariantTypes.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/shared-math.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/shared-relationshipReference.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/sml.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/vml-main.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/vml-officeDrawing.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/vml-presentationDrawing.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/vml-spreadsheetDrawing.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/vml-wordprocessingDrawing.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/wml.xsd",
+        "scripts/office/schemas/ISO-IEC29500-4_2016/xml.xsd",
+        "scripts/office/schemas/ecma/fouth-edition/opc-contentTypes.xsd",
+        "scripts/office/schemas/ecma/fouth-edition/opc-coreProperties.xsd",
+        "scripts/office/schemas/ecma/fouth-edition/opc-digSig.xsd",
+        "scripts/office/schemas/ecma/fouth-edition/opc-relationships.xsd",
+        "scripts/office/schemas/mce/mc.xsd",
+        "scripts/office/schemas/microsoft/wml-2010.xsd",
+        "scripts/office/schemas/microsoft/wml-2012.xsd",
+        "scripts/office/schemas/microsoft/wml-2018.xsd",
+        "scripts/office/schemas/microsoft/wml-cex-2018.xsd",
+        "scripts/office/schemas/microsoft/wml-cid-2016.xsd",
+        "scripts/office/schemas/microsoft/wml-sdtdatahash-2020.xsd",
+        "scripts/office/schemas/microsoft/wml-symex-2015.xsd",
+        "scripts/office/soffice.py",
+        "scripts/office/validate.py",
+        "scripts/office/validators/__init__.py",
+        "scripts/office/validators/base.py",
+        "scripts/office/validators/docx.py",
+        "scripts/office/validators/pptx.py",
+        "scripts/office/validators/redlining.py",
+        "scripts/slide_text.py",
+        "scripts/thumbnail.py"
+      ],
+      "executable_files": [
+        "scripts/add_slide.py",
+        "scripts/clean.py",
+        "scripts/office/validate.py",
+        "scripts/slide_text.py",
+        "scripts/thumbnail.py"
+      ],
+      "licenses": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
+          "license": "Apache-2.0"
+        }
+      ]
+    },
+    {
+      "name": "MCP Builder",
+      "repo": "anthropics/skills",
+      "git_ref": "6e83444ffacecd38b93d1be8381967de84a427f6",
+      "path": "skills/mcp-builder",
+      "content_sha256": "86d17929a5647d9ee3cf2b5ba7973f057453a9b27df9fc6275ba70230e8543d8",
+      "files": [
+        "LICENSE.txt",
+        "SKILL.md",
+        "reference/evaluation.md",
+        "reference/mcp_best_practices.md",
+        "reference/node_mcp_server.md",
+        "reference/node_mcp_server_v2.md",
+        "reference/python_mcp_server.md",
+        "scripts/connections.py",
+        "scripts/evaluation.py",
+        "scripts/example_evaluation.xml",
+        "scripts/requirements.txt"
+      ],
+      "executable_files": [],
+      "licenses": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "bc6b3af2f331cbc7fb0da1344efb2cbe5877a31498b4d70dbc7000f3405a1362",
+          "license": "Apache-2.0"
+        }
+      ]
+    },
+    {
+      "name": "Skill Creator",
+      "repo": "anthropics/skills",
+      "git_ref": "6e83444ffacecd38b93d1be8381967de84a427f6",
+      "path": "skills/skill-creator",
+      "content_sha256": "3df479d53c15d5c66ea5ad62561206449c9434b7bc46a3c32b01904c0e84486d",
+      "files": [
+        "LICENSE.txt",
+        "SKILL.md",
+        "agents/analyzer.md",
+        "agents/comparator.md",
+        "agents/grader.md",
+        "assets/eval_review.html",
+        "eval-viewer/generate_review.py",
+        "eval-viewer/viewer.html",
+        "references/schemas.md",
+        "scripts/__init__.py",
+        "scripts/aggregate_benchmark.py",
+        "scripts/generate_report.py",
+        "scripts/improve_description.py",
+        "scripts/package_skill.py",
+        "scripts/quick_validate.py",
+        "scripts/run_eval.py",
+        "scripts/run_loop.py",
+        "scripts/utils.py"
+      ],
+      "executable_files": [
+        "scripts/aggregate_benchmark.py",
+        "scripts/generate_report.py",
+        "scripts/improve_description.py",
+        "scripts/package_skill.py",
+        "scripts/quick_validate.py",
+        "scripts/run_eval.py",
+        "scripts/run_loop.py"
+      ],
+      "licenses": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "bc6b3af2f331cbc7fb0da1344efb2cbe5877a31498b4d70dbc7000f3405a1362",
+          "license": "Apache-2.0"
+        }
+      ]
+    },
+    {
+      "name": "Webapp Testing",
+      "repo": "anthropics/skills",
+      "git_ref": "6e83444ffacecd38b93d1be8381967de84a427f6",
+      "path": "skills/webapp-testing",
+      "content_sha256": "5c24efa1e9c40e260560e99609f8c8ed343361da3d93cd592168f43b0baf57e0",
+      "files": [
+        "LICENSE.txt",
+        "SKILL.md",
+        "examples/console_logging.py",
+        "examples/element_discovery.py",
+        "examples/static_html_automation.py",
+        "scripts/with_server.py"
+      ],
+      "executable_files": [
+        "scripts/with_server.py"
+      ],
+      "licenses": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "bc6b3af2f331cbc7fb0da1344efb2cbe5877a31498b4d70dbc7000f3405a1362",
+          "license": "Apache-2.0"
+        }
+      ]
+    },
+    {
+      "name": "Frontend Design",
+      "repo": "anthropics/skills",
+      "git_ref": "6e83444ffacecd38b93d1be8381967de84a427f6",
+      "path": "skills/frontend-design",
+      "content_sha256": "9d150d072ee9e93620fb5968d695475eebd32bbfa6d5d9cfd5dd0de74670fbda",
+      "files": [
+        "LICENSE.txt",
+        "SKILL.md"
+      ],
+      "executable_files": [],
+      "licenses": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+          "license": "Apache-2.0"
+        }
+      ]
+    },
+    {
+      "name": "Canvas Design",
+      "repo": "anthropics/skills",
+      "git_ref": "6e83444ffacecd38b93d1be8381967de84a427f6",
+      "path": "skills/canvas-design",
+      "content_sha256": "24bce26e77c6368ec2502e1aaa0ff7a507574617507fdf173d9e2824955ffb15",
+      "files": [
+        "LICENSE.txt",
+        "SKILL.md",
+        "canvas-fonts/ArsenalSC-OFL.txt",
+        "canvas-fonts/ArsenalSC-Regular.ttf",
+        "canvas-fonts/BigShoulders-Bold.ttf",
+        "canvas-fonts/BigShoulders-OFL.txt",
+        "canvas-fonts/BigShoulders-Regular.ttf",
+        "canvas-fonts/Boldonse-OFL.txt",
+        "canvas-fonts/Boldonse-Regular.ttf",
+        "canvas-fonts/BricolageGrotesque-Bold.ttf",
+        "canvas-fonts/BricolageGrotesque-OFL.txt",
+        "canvas-fonts/BricolageGrotesque-Regular.ttf",
+        "canvas-fonts/CrimsonPro-Bold.ttf",
+        "canvas-fonts/CrimsonPro-Italic.ttf",
+        "canvas-fonts/CrimsonPro-OFL.txt",
+        "canvas-fonts/CrimsonPro-Regular.ttf",
+        "canvas-fonts/DMMono-OFL.txt",
+        "canvas-fonts/DMMono-Regular.ttf",
+        "canvas-fonts/EricaOne-OFL.txt",
+        "canvas-fonts/EricaOne-Regular.ttf",
+        "canvas-fonts/GeistMono-Bold.ttf",
+        "canvas-fonts/GeistMono-OFL.txt",
+        "canvas-fonts/GeistMono-Regular.ttf",
+        "canvas-fonts/Gloock-OFL.txt",
+        "canvas-fonts/Gloock-Regular.ttf",
+        "canvas-fonts/IBMPlexMono-Bold.ttf",
+        "canvas-fonts/IBMPlexMono-OFL.txt",
+        "canvas-fonts/IBMPlexMono-Regular.ttf",
+        "canvas-fonts/IBMPlexSerif-Bold.ttf",
+        "canvas-fonts/IBMPlexSerif-BoldItalic.ttf",
+        "canvas-fonts/IBMPlexSerif-Italic.ttf",
+        "canvas-fonts/IBMPlexSerif-Regular.ttf",
+        "canvas-fonts/InstrumentSans-Bold.ttf",
+        "canvas-fonts/InstrumentSans-BoldItalic.ttf",
+        "canvas-fonts/InstrumentSans-Italic.ttf",
+        "canvas-fonts/InstrumentSans-OFL.txt",
+        "canvas-fonts/InstrumentSans-Regular.ttf",
+        "canvas-fonts/InstrumentSerif-Italic.ttf",
+        "canvas-fonts/InstrumentSerif-Regular.ttf",
+        "canvas-fonts/Italiana-OFL.txt",
+        "canvas-fonts/Italiana-Regular.ttf",
+        "canvas-fonts/JetBrainsMono-Bold.ttf",
+        "canvas-fonts/JetBrainsMono-OFL.txt",
+        "canvas-fonts/JetBrainsMono-Regular.ttf",
+        "canvas-fonts/Jura-Light.ttf",
+        "canvas-fonts/Jura-Medium.ttf",
+        "canvas-fonts/Jura-OFL.txt",
+        "canvas-fonts/LibreBaskerville-OFL.txt",
+        "canvas-fonts/LibreBaskerville-Regular.ttf",
+        "canvas-fonts/Lora-Bold.ttf",
+        "canvas-fonts/Lora-BoldItalic.ttf",
+        "canvas-fonts/Lora-Italic.ttf",
+        "canvas-fonts/Lora-OFL.txt",
+        "canvas-fonts/Lora-Regular.ttf",
+        "canvas-fonts/NationalPark-Bold.ttf",
+        "canvas-fonts/NationalPark-OFL.txt",
+        "canvas-fonts/NationalPark-Regular.ttf",
+        "canvas-fonts/NothingYouCouldDo-OFL.txt",
+        "canvas-fonts/NothingYouCouldDo-Regular.ttf",
+        "canvas-fonts/Outfit-Bold.ttf",
+        "canvas-fonts/Outfit-OFL.txt",
+        "canvas-fonts/Outfit-Regular.ttf",
+        "canvas-fonts/PixelifySans-Medium.ttf",
+        "canvas-fonts/PixelifySans-OFL.txt",
+        "canvas-fonts/PoiretOne-OFL.txt",
+        "canvas-fonts/PoiretOne-Regular.ttf",
+        "canvas-fonts/RedHatMono-Bold.ttf",
+        "canvas-fonts/RedHatMono-OFL.txt",
+        "canvas-fonts/RedHatMono-Regular.ttf",
+        "canvas-fonts/Silkscreen-OFL.txt",
+        "canvas-fonts/Silkscreen-Regular.ttf",
+        "canvas-fonts/SmoochSans-Medium.ttf",
+        "canvas-fonts/SmoochSans-OFL.txt",
+        "canvas-fonts/Tektur-Medium.ttf",
+        "canvas-fonts/Tektur-OFL.txt",
+        "canvas-fonts/Tektur-Regular.ttf",
+        "canvas-fonts/WorkSans-Bold.ttf",
+        "canvas-fonts/WorkSans-BoldItalic.ttf",
+        "canvas-fonts/WorkSans-Italic.ttf",
+        "canvas-fonts/WorkSans-OFL.txt",
+        "canvas-fonts/WorkSans-Regular.ttf",
+        "canvas-fonts/YoungSerif-OFL.txt",
+        "canvas-fonts/YoungSerif-Regular.ttf"
+      ],
+      "executable_files": [],
+      "licenses": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "bc6b3af2f331cbc7fb0da1344efb2cbe5877a31498b4d70dbc7000f3405a1362",
+          "license": "Apache-2.0"
+        },
+        {
+          "path": "canvas-fonts/ArsenalSC-OFL.txt",
+          "sha256": "8ddd61b18ba2c0d0dbe4a691cf5f1a0673f473d02fa0546e67ee88c006aeff6e",
+          "license": "OFL-1.1"
+        },
+        {
+          "path": "canvas-fonts/BigShoulders-OFL.txt",
+          "sha256": "fbc746aabf0eb1847dfd92e2efc4596d79fa897d60b8e64062a22f585508fb3f",
+          "license": "OFL-1.1"
+        },
+        {
+          "path": "canvas-fonts/Boldonse-OFL.txt",
+          "sha256": "45cc82ab4032273c0924025ffcf8f0665a68e1a5955e3f7247e5daf1deeb1326",
+          "license": "OFL-1.1"
+        },
+        {
+          "path": "canvas-fonts/BricolageGrotesque-OFL.txt",
+          "sha256": "0e4f4eb8534bc66a76aca13dd19c1f9731b2008866b29ccff182b764649df9b4",
+          "license": "OFL-1.1"
+        },
+        {
+          "path": "canvas-fonts/CrimsonPro-OFL.txt",
+          "sha256": "35680d14547b6748b6f362a052a46d22764ce5eccf96e18b74f567bb2ee58114",
+          "license": "OFL-1.1"
+        },
+        {
+          "path": "canvas-fonts/DMMono-OFL.txt",
+          "sha256": "bfe7842fcb88323e2981e24710c25202677385a8c75fb6a87217b275a0247ae3",
+          "license": "OFL-1.1"
+        },
+        {
+          "path": "canvas-fonts/EricaOne-OFL.txt",
+          "sha256": "e0de629968b52255548d5fafcf30b24ff9edae0eda362380755a75816404d0fa",
+          "license": "OFL-1.1"
+        },
+        {
+          "path": "canvas-fonts/GeistMono-OFL.txt",
+          "sha256": "6a873c900f584109b13ae0aaf81d6e3cf0a68751a216b03f7b6c68d547057bb4",
+          "license": "OFL-1.1"
+        },
+        {
+          "path": "canvas-fonts/Gloock-OFL.txt",
+          "sha256": "c0a3f3125ac491ef3d1f09f401be4834c646562f647e44f2bcbc49f0466c656d",
+          "license": "OFL-1.1"
+        },
+        {
+          "path": "canvas-fonts/IBMPlexMono-OFL.txt",
+          "sha256": "5294ce778857e1eb02e830b6ab06435537d38f43055327e73d03a2d4d57d5123",
+          "license": "OFL-1.1"
+        },
+        {
+          "path": "canvas-fonts/InstrumentSans-OFL.txt",
+          "sha256": "bf4dc6d13a8cccd4807133c77a1ee9619a16b92cb23322258725ab6731c2f6e5",
+          "license": "OFL-1.1"
+        },
+        {
+          "path": "canvas-fonts/Italiana-OFL.txt",
+          "sha256": "8373b11312ace78c4cec2e8f9f6aa9f2330601107dac7bcf899c6f2dbd40c5a5",
+          "license": "OFL-1.1"
+        },
+        {
+          "path": "canvas-fonts/JetBrainsMono-OFL.txt",
+          "sha256": "a76abf002c49097d146e86740a3105a5d00450b1592e820a1109a8c5680cd697",
+          "license": "OFL-1.1"
+        },
+        {
+          "path": "canvas-fonts/Jura-OFL.txt",
+          "sha256": "eaf9bdb675f6d87e5feb88199ab3ea581d3bd2082f426e384fa9c394576d7260",
+          "license": "OFL-1.1"
+        },
+        {
+          "path": "canvas-fonts/LibreBaskerville-OFL.txt",
+          "sha256": "55959eef5b0c3b2e3c1c7631b8ff0f9447d75de20f29cfa7db5bcfb026763343",
+          "license": "OFL-1.1"
+        },
+        {
+          "path": "canvas-fonts/Lora-OFL.txt",
+          "sha256": "62e37a82d3f1ef2a70712885fa8b3144b65fd144d8e748d6196b690a354d792c",
+          "license": "OFL-1.1"
+        },
+        {
+          "path": "canvas-fonts/NationalPark-OFL.txt",
+          "sha256": "81c6c71d83b5b45d7344f96df12bb4a2477a5b092a9144757ee1d0f50f855175",
+          "license": "OFL-1.1"
+        },
+        {
+          "path": "canvas-fonts/NothingYouCouldDo-OFL.txt",
+          "sha256": "7c2a6970584ddad04919816163746f83b378078015899b18468b40f05e9ce128",
+          "license": "OFL-1.1"
+        },
+        {
+          "path": "canvas-fonts/Outfit-OFL.txt",
+          "sha256": "1945b62cd76da9a3051a1660dde72afaa64ffc2666d30e7a78356d651653ba2f",
+          "license": "OFL-1.1"
+        },
+        {
+          "path": "canvas-fonts/PixelifySans-OFL.txt",
+          "sha256": "7f54d1d9f1ae1ba9f2722f978145f90324fea34ca3c2304b3a29cfa96ac6037e",
+          "license": "OFL-1.1"
+        },
+        {
+          "path": "canvas-fonts/PoiretOne-OFL.txt",
+          "sha256": "2eaf541f7eb8b512e4c757a5212060abf5b6edfef230e9d7640bf736b315c33a",
+          "license": "OFL-1.1"
+        },
+        {
+          "path": "canvas-fonts/RedHatMono-OFL.txt",
+          "sha256": "435fbfb7e66988b2a06686a4cb966faec733f35d8fe100a1601573c27f3e0bb8",
+          "license": "OFL-1.1"
+        },
+        {
+          "path": "canvas-fonts/Silkscreen-OFL.txt",
+          "sha256": "6b849745119bbe85ec01fd080c9cd50234da9f52ac6e48b55d1a424a0c4d7ca9",
+          "license": "OFL-1.1"
+        },
+        {
+          "path": "canvas-fonts/SmoochSans-OFL.txt",
+          "sha256": "74c9c4eb88e891483e1b7bc54780b452cbf4f4df66d4e71881d7569aa2130749",
+          "license": "OFL-1.1"
+        },
+        {
+          "path": "canvas-fonts/Tektur-OFL.txt",
+          "sha256": "3f1466cb5438f31782eeb6e895f3a655bc4d090e24263e331f555357d1cb734e",
+          "license": "OFL-1.1"
+        },
+        {
+          "path": "canvas-fonts/WorkSans-OFL.txt",
+          "sha256": "ace8c22a3326318b54e67c3691857929634205533f454a70ef5a3473ddb2e2ba",
+          "license": "OFL-1.1"
+        },
+        {
+          "path": "canvas-fonts/YoungSerif-OFL.txt",
+          "sha256": "cdcb8039606b40a027a6d24586ec62d5fe29c701343d82a048c829cb28a3dd28",
+          "license": "OFL-1.1"
+        }
+      ]
+    },
+    {
+      "name": "Playwright",
+      "repo": "openai/skills",
+      "git_ref": "49f948faa9258a0c61caceaf225e179651397431",
+      "path": "skills/.curated/playwright",
+      "content_sha256": "1b3ed8fd697b2f85e035838da9c02684e67cca7c6ca55029a8d18c7a871e96a1",
+      "files": [
+        "LICENSE.txt",
+        "NOTICE.txt",
+        "SKILL.md",
+        "agents/openai.yaml",
+        "assets/playwright-small.svg",
+        "assets/playwright.png",
+        "references/cli.md",
+        "references/workflows.md",
+        "scripts/playwright_cli.sh"
+      ],
+      "executable_files": [
+        "scripts/playwright_cli.sh"
+      ],
+      "licenses": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "9a7110fc2d2f964038e5dc49128f908f29f47a574c961cba16085914e879cbda",
+          "license": "Apache-2.0"
+        },
+        {
+          "path": "NOTICE.txt",
+          "sha256": "417d5d3372914ecfd9fe102ac1d7dc2119253209f9718d6c222f616876c1904b",
+          "license": "Apache-2.0"
+        }
+      ]
+    },
+    {
+      "name": "Sentry",
+      "repo": "openai/skills",
+      "git_ref": "49f948faa9258a0c61caceaf225e179651397431",
+      "path": "skills/.curated/sentry",
+      "content_sha256": "78b25f76e1bbffc441daf43400e3c930816bec20fe2c6f89d5c66d9030f633c4",
+      "files": [
+        "LICENSE.txt",
+        "SKILL.md",
+        "agents/openai.yaml",
+        "assets/sentry-small.svg",
+        "assets/sentry.png"
+      ],
+      "executable_files": [],
+      "licenses": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
+          "license": "Apache-2.0"
+        }
+      ]
+    },
+    {
+      "name": "Notion Meeting Intelligence",
+      "repo": "openai/skills",
+      "git_ref": "49f948faa9258a0c61caceaf225e179651397431",
+      "path": "skills/.curated/notion-meeting-intelligence",
+      "content_sha256": "fd73e5ceef114171334ef2ac6b29840bf8bd14f3cdb3c1044b10f0e8be02eefe",
+      "files": [
+        "LICENSE.txt",
+        "SKILL.md",
+        "agents/openai.yaml",
+        "assets/notion-small.svg",
+        "assets/notion.png",
+        "evaluations/README.md",
+        "evaluations/decision-meeting-prep.json",
+        "evaluations/status-meeting-prep.json",
+        "examples/customer-meeting.md",
+        "examples/executive-review.md",
+        "examples/project-decision.md",
+        "examples/sprint-planning.md",
+        "reference/brainstorming-template.md",
+        "reference/decision-meeting-template.md",
+        "reference/one-on-one-template.md",
+        "reference/retrospective-template.md",
+        "reference/sprint-planning-template.md",
+        "reference/status-update-template.md",
+        "reference/template-selection-guide.md"
+      ],
+      "executable_files": [],
+      "licenses": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "0f377d9b2a1db642e4b0531ffa126e96d9bc6c085f8d9441f220fb25f723c6f8",
+          "license": "MIT"
+        }
+      ]
+    },
+    {
+      "name": "Security Best Practices",
+      "repo": "openai/skills",
+      "git_ref": "49f948faa9258a0c61caceaf225e179651397431",
+      "path": "skills/.curated/security-best-practices",
+      "content_sha256": "6d2e3a7ba6bae70dd8a5bf05f381504e01574b5220d2e8522b149b37778ca9fd",
+      "files": [
+        "LICENSE.txt",
+        "SKILL.md",
+        "agents/openai.yaml",
+        "references/golang-general-backend-security.md",
+        "references/javascript-express-web-server-security.md",
+        "references/javascript-general-web-frontend-security.md",
+        "references/javascript-jquery-web-frontend-security.md",
+        "references/javascript-typescript-nextjs-web-server-security.md",
+        "references/javascript-typescript-react-web-frontend-security.md",
+        "references/javascript-typescript-vue-web-frontend-security.md",
+        "references/python-django-web-server-security.md",
+        "references/python-fastapi-web-server-security.md",
+        "references/python-flask-web-server-security.md"
+      ],
+      "executable_files": [],
+      "licenses": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
+          "license": "Apache-2.0"
+        }
+      ]
+    },
+    {
+      "name": "Transcribe",
+      "repo": "openai/skills",
+      "git_ref": "49f948faa9258a0c61caceaf225e179651397431",
+      "path": "skills/.curated/transcribe",
+      "content_sha256": "b07360d94cbbb4df153a1b7af0bdd0bd7a3eb01275cdaaab7bddd6a87bdbb468",
+      "files": [
+        "LICENSE.txt",
+        "SKILL.md",
+        "agents/openai.yaml",
+        "assets/transcribe-small.svg",
+        "assets/transcribe.png",
+        "references/api.md",
+        "scripts/transcribe_diarize.py"
+      ],
+      "executable_files": [],
+      "licenses": [
+        {
+          "path": "LICENSE.txt",
+          "sha256": "4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9",
+          "license": "Apache-2.0"
+        }
+      ]
+    }
+  ]
+}

@@ -32,7 +32,7 @@
 **Goal**: 固定运行供给的本地行为；坏内容/离线不破坏已有资源、不回退旧发行方、不阻塞录制。
 **Dependencies**: T001；外部来源权属/固定内容/平台证据按资源独立记录。
 
-- [ ] T008 [US2] 更新桌面 skills registry 读取/安装合同与测试：验证 bundled 内容、用户修改与既有安装保留、断网/坏 registry/越界失败行为；无可核验许可的 skill 项标 blocked，不回退可变旧来源。对应 FR-007、FR-011–012、SC-004–005。Tauri 测试实现后通过官方封装并先与 AB 协调人约机器级时段；测试过滤器用 `-- --list` 收窄。
+- [X] T008 [US2] 更新桌面 skills registry 读取/安装合同与测试：验证 bundled 内容、用户修改与既有安装保留、断网/坏 registry/越界失败行为；无可核验许可的 skill 项标 blocked，不回退可变旧来源。对应 FR-007、FR-011–012、SC-004–005。官方队列先列举后运行 18 项原生测试通过，绑定生成与检查各 1 passed；最终前端 4 files／64 tests 与 typecheck 通过。14 项固定提交、内容／mode／许可 lock 与原子 no-replace 已落地；删除与去重改用存储目录标识，保留原展示名。真实 GitHub 安装、Windows/Linux 原生、对外分发权利审查仍未验证，详见 acceptance。
 - [ ] T009 [US2] D2 桌面 ACP：在 `runtime.rs`、`pi.rs`/`main.rs` 及 package/resource 配置中，将 `packages/screenpipe-mcp` 固定本地产物纳入随包资源；prewarm 和 stdio/HTTP spawn 使用同一本地入口，不再 `bun x`/registry 回退。验证打包资源路径与失败不阻塞录制。对应 FR-008、FR-012、SC-004–005。当前仓内 `0.20.4` 与线上 `@latest` `0.22.0` 的行为差异须记录。原生检查走官方队列并先和 AB 协调人约时；过滤器实现时用 `-- --list` 收窄。
 - [ ] T010 [US2] D2 CLI：修改 `crates/screenpipe-engine/src/cli/agent.rs` 四处 MCP 包入口，使 CLI 使用与本地固定 package 合同一致的入口/版本；测试断言不调用 npm `@latest`，失败行为明确。对应 FR-008、FR-012、SC-004–005。依赖 T009 确认的本地产物接口；过滤器实现时用 `-- --list` 收窄。
 - [ ] T011 [US2] D2 UI 配置生成：修改 `apps/screenpipe-app-tauri/lib/ai-tools-mcp.ts` 三处与 `lib/hooks/use-hardcoded-tiles.ts` 两处，复用 `SCREENPIPE_MCP_PKG` 单一来源标识；所有生成配置指向同一随包固定版本，不生成 `@latest`。验证生成结果与桌面/CLI 一致。对应 FR-008、FR-012、SC-004–005。依赖 T009 的本地产物接口；过滤器实现时用 `-- --list` 收窄。

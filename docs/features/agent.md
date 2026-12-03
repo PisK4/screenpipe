@@ -9,8 +9,8 @@
 | 项 | 值 |
 |---|---|
 | 状态 | partial；Agent 身份、prompt、模型与对话绑定已实现，后台任务可通过 Pipe 引用 Agent；Agent 级的任务管理与调度尚未实现 |
-| 最近核对 | 2026-12-02；补核桌面／工作流入口、本地 API 认证及 ACP 目录规则，不重跑原身份／绑定验收 |
-| 规格 | [023-agent-role-identity](../../specs/023-agent-role-identity/spec.md)、[024-agent-terminology](../../specs/024-agent-terminology/spec.md)、[025-agent-execution-visibility](../../specs/025-agent-execution-visibility/spec.md) |
+| 最近核对 | 2026-12-03；补核固定技能目录、内容与许可校验、已有安装保护；不重跑原身份／绑定验收 |
+| 规格 | [023-agent-role-identity](../../specs/023-agent-role-identity/spec.md)、[024-agent-terminology](../../specs/024-agent-terminology/spec.md)、[025-agent-execution-visibility](../../specs/025-agent-execution-visibility/spec.md)、[141-rebrand-cd](../../specs/141-rebrand-cd/spec.md) |
 | 主要入口 | 设置 → 智能体（Agents）；左栏 → 智能体；Chat 的智能体选择器；任务侧 → Agent 自动化 |
 | 上下文补核 | 2026-11-29；基线 `ee4c766b3b37615989be8ef42a0ecc715906716a`；补核用户画像、技能学习、外部工具接入及聊天结果留存；未重跑原身份／绑定验收 |
 | 补核证据 | [第五批画像与会话证据](user-context/evidence/2026-11-29-batch-05/personalization-conversations.md) |
@@ -40,6 +40,17 @@ Agent 的身份配置与“关于用户的知识”是不同对象。Custom Prom
 | 外部工具接入 | 桌面检测本机工具，写 MCP 配置、本地 API key 和随附技能，尊重持久 opt-out | 是本机访问入口，不是云账户，不是复制全部记忆或导出全部用户技能 |
 
 Pi 的自我改进扩展缓存会话快照；普通 ACP 后端在构造新会话时取得同一引擎上下文，`pi-acp` 使用原生扩展避免重复。带专用工具 allowlist 的 scoped ACP 会话不追加通用共享上下文。读取失败不阻塞聊天。因此不能写成“所有 Agent／所有会话均已加载全部记忆”。[画像与技能细节](user-context/memories.md#64-用户画像普通记忆行新会话提示快照)及[补核证据 P01–P04](user-context/evidence/2026-11-29-batch-05/personalization-conversations.md#p01)记录准确的配置和生命周期。
+
+### 桌面技能目录与安装保护
+
+设置中的技能目录和供应商技能面板只读取随 App 固定的目录，不在打开面板时拉取旧发行方的远程 registry。当前有 14 项 Anthropic／OpenAI 第三方技能，均固定到具体 Git 提交；目录信息可以离线浏览，尚未安装的技能仍需从对应固定来源下载。来源不可达时明确失败，不改用 `main`、tag 或其他发行方。
+
+- 安装请求必须与随包目录的名称、repo、提交和路径完全一致；缺少固定版本时前端禁用安装，后端也拒绝。
+- 文件集合、内容 SHA-256、可执行位及 LICENSE／NOTICE／字体许可须与随包 lock 一致。限制最多 300 文件、单文件 10 MiB、总计 40 MiB，按实际收到的字节计量；越界路径、链接、坏内容或缺许可均拒绝。
+- 同名目标已存在时，无论是用户改过的目录、空目录、文件还是符号链接，都不联网、不覆盖、不删除。此入口不提供自动刷新；已有安装和用户改动保留。手工文件夹导入器的既有重导入行为未在本轮修改。
+- 新安装先写独立隐藏临时目录，全部校验后才原子无覆盖落地；同名并发最多一个成功，失败清理本次临时内容。隐藏 staging 不作为已安装技能展示。
+- 列表保留 `SKILL.md` 中的展示名；删除及已安装去重使用实际存储目录标识，避免 Excel／Word／PowerPoint 与上游 `xlsx`／`docx`／`pptx` 名称不同导致删不掉。不会为此改写第三方技能文件或移动已有目录。
+- 第三方许可原文随内容保留：13 项 Apache-2.0、Notion 技能 MIT，另有 Playwright NOTICE 与 Canvas 字体 OFL。内容／声明核对不等于独立法律审查，也不把第三方重新许可为项目 MIT。Windows／Linux 原生行为、真实 GitHub 安装及对外分发权利审查未由本轮合成测试证明，见 [141 验收](../../specs/141-rebrand-cd/acceptance.md)。
 
 ### 实际工具链与结果留存
 
@@ -162,9 +173,10 @@ artifacts:
 - 会话绑定与存储：`apps/screenpipe-app-tauri/lib/chat-storage.ts`、`apps/screenpipe-app-tauri/components/hooks/use-chat-conversations.ts`、`apps/screenpipe-app-tauri/components/standalone-chat.tsx`
 - 运行态标题：`apps/screenpipe-app-tauri/lib/chat/run-state-title.ts`
 - 持久化与头像 IPC：`apps/screenpipe-app-tauri/src-tauri/src/store.rs`、`apps/screenpipe-app-tauri/src-tauri/src/agent_avatars.rs`
+- 固定技能目录与安装：`apps/screenpipe-app-tauri/src-tauri/src/skills.rs`、`apps/screenpipe-app-tauri/src-tauri/skills-registry.json`、`apps/screenpipe-app-tauri/src-tauri/skills-registry-lock.json`、`apps/screenpipe-app-tauri/components/settings/skills-browser.tsx`、`apps/screenpipe-app-tauri/components/settings/provider-skill-catalog.tsx`
 - 类型：`apps/screenpipe-app-tauri/lib/utils/tauri.ts` 中的 `AIAgent`
 - Pipe 引用：`apps/screenpipe-app-tauri/components/settings/pipe-agent-chain.tsx`、`apps/screenpipe-app-tauri/components/settings/pipes-section.tsx`、`crates/screenpipe-core/src/pipes/mod.rs` 中的 `ai_agent`
-- 规格与验收：`specs/023-agent-role-identity/`、`specs/024-agent-terminology/`、`specs/025-agent-execution-visibility/`
+- 规格与验收：`specs/023-agent-role-identity/`、`specs/024-agent-terminology/`、`specs/025-agent-execution-visibility/`、`specs/141-rebrand-cd/`（固定技能目录）
 
 ## 已知缺口
 
@@ -179,6 +191,13 @@ artifacts:
 ```bash
 cd apps/screenpipe-app-tauri
 bun run typecheck
+
+# 固定技能目录与前端准入（运行前临时提供本 checkout 的 node_modules）
+bun run test:vitest lib/__tests__/skills-registry.test.ts components/settings/__tests__/provider-skill-catalog.test.tsx components/settings/skills-card.test.tsx lib/dev/browser-runtime.test.ts
+
+# 先与机器级原生队列协调人确认时段；仅使用显式 loopback 夹具端口
+SCREENPIPE_SKILLS_TEST_PORTS=48811,48812,48813,48814,48815,48816,48817,48818 bun run test:tauri skills::tests -- --nocapture
+bun run bindings:check
 
 TZ=UTC bun run test:vitest components/settings/__tests__/agents-identity.test.tsx \
   components/agent-roles/agent-roles-section.test.tsx \

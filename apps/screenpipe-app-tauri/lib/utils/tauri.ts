@@ -512,9 +512,7 @@ async exportRecording(meetingId: number | null, start: string | null, end: strin
 }
 },
 /**
- * Return the curated catalog, each entry flagged `imported` against the store.
- * Prefers the remote catalog so it can grow without an app release, but never
- * fails the panel — any hiccup falls back to the bundled copy.
+ * 离线读取随包目录，只按本地安装状态标记，不访问远端 registry。
  */
 async fetchSkillsRegistry() : Promise<Result<RegistrySkill[], string>> {
     try {
@@ -896,9 +894,7 @@ async installExternalAgentSkills(target: string) : Promise<Result<string[], stri
 }
 },
 /**
- * Install a catalog skill: download its folder into a staging dir, then swap it
- * into the store atomically so a failed download never leaves a half-written
- * skill behind. Re-installing the same name refreshes it.
+ * 下载并校验随包固定内容；已有安装保持不动，成功时仅作原子无覆盖落地。
  */
 async installRegistrySkill(repo: string, gitRef: string, path: string, name: string) : Promise<Result<ImportedSkill, string>> {
     try {

@@ -59,11 +59,15 @@
 
 ### 2.1 D1 Skills registry 与 bundled 内容
 
-**源码事实**：`apps/screenpipe-app-tauri/src-tauri/skills-registry.json` 有 14 项，随包被 `src-tauri/src/skills.rs` 以 `include_str!` 嵌入。运行时优先请求旧 GitHub 命名空间下 `main` 分支的 raw registry，超时 4 秒；网络失败、空目录或条目全损坏时解析 bundled registry 回退。registry 面板不因网络错误失败。
+**基线事实与修正**：基线 `f928bab7f` 的桌面目录有 14 项，以 `include_str!` 嵌入，但运行时优先读取旧发行方 GitHub `main`，失败才回 bundle；安装空 ref 默认 `main`，并先删除同名目标再 rename，不能保证既有用户修改保真。此前“子树未见逐条许可证据”的盘点不准确：2026-12-03 固定内容审计确认 **14 个子树全部含 `LICENSE.txt`**，根目录没有 LICENSE 不等于子树没有许可。
 
-registry skill 安装随后从对应 repo/ref 读取 tree 和 raw 文件；空 ref 默认为 `main`。安装有限制（最多 300 个文件、单文件 10 MiB、总计 40 MiB），先写临时目录、校验 `SKILL.md`、再原子 rename。该保护应保留。MCP 的只读 `screenpipe-skills` 工具另从仓内生成的 bundled skills 暴露 22 条内容，不联网，不能与桌面远程 registry 混为同一来源合同。
+**T008 采用的固定合同**：目录只读随包 `skills-registry.json`，不请求远程 registry、不回退分支/tag。Anthropic 9 项固定 `6e83444ffacecd38b93d1be8381967de84a427f6`，OpenAI 5 项固定 `49f948faa9258a0c61caceaf225e179651397431`。私有 `skills-registry-lock.json` 记录精确 tuple、文件集合、子树 SHA-256、可执行文件及 LICENSE/NOTICE/OFL 路径和校验值。聚合算法为相对路径统一 `/`、按 UTF-8 字节排序，逐行连接 `path\t小写文件SHA256\n` 后再 SHA-256；不是归档整体 hash。安装须匹配目录，下载实际字节限额仍为 300 文件／单文件 10 MiB／总计 40 MiB；完整集合、内容、许可及 Git mode 验证通过后，才以原子 no-replace 落地。已有目录、文件或符号链接一律拒绝且不联网，不自动更新或删除；本次失败只清理自己的 staging。
 
-有限时点抽查中远程 registry 与仓内 registry 字节相同；远程地址仍跟踪可变的 `main`，不能据此保证后续一致。registry 引用的 Anthropic/OpenAI 第三方 skills 未在目录树中发现随条目附带的逐项 license/attribution；其再分发条件与来源长期可用性**需外部核实**。失败时保留既有安装/不静默切换到另一旧发行方应作为目标，尚需有界回归验证。
+**固定来源审计证据**：两份 codeload 归档分别为 4,289,149 bytes／SHA-256 `093b2096af342407d3db2c1d803103146eea267d9bd366490d45d2f498a9da4d` 与 1,451,583 bytes／SHA-256 `d0610c3eb29cfede17ba5aca1544817b317a03915a82037942958e2f54007ddf`。用 `git fetch --depth 1 --filter=blob:none origin <固定SHA>`、`git ls-tree -r FETCH_HEAD` 核对文件集合、mode 与 `sha1("blob <size>\0" + bytes)`；14/14 一致，共 357 文件、10,126,537 bytes、22 个 `100755`，无 `120000` 链接、hardlink、submodule 或特殊项。逐项集合/hash 与许可校验值在随包 lock 中，不依赖临时审计目录恢复。
+
+**上游声明与发布边界**：Notion Meeting Intelligence 是 MIT（Notion Labs, Inc.）；其余 13 项为 Apache-2.0。Playwright 还带 Microsoft 派生署名 `NOTICE.txt`；Canvas Design 另有 27 份字体 OFL-1.1，均在 lock 中。PDF／Excel／Word／PowerPoint／Sentry 的 Apache 附录仍为上游占位版权行，Frontend Design 无填写版权行；原样保留、不虚构权利人。Anthropic 根 `THIRD_PARTY_NOTICES.md` 提及 imageio／FFmpeg，但九个子树未包含或引用这些组件，未纳入安装集合；未来引入时须重核。内容/声明核对不是独立法律审查，也不把第三方重新许可为项目 MIT；对外分发的权利审查仍 blocked，解除需针对具体内容与衍生要求的可核验材料。未核验许可的新条目不得加入可安装集合。
+
+MCP 的只读 `screenpipe-skills` 工具另从仓内生成的 bundled skills 暴露 22 条内容，不联网，不与桌面第三方技能目录混同。离线可浏览目录和保留既有安装，首次下载失败明确报错，不暗中替换来源。真实逐技能安装与 Windows/Linux 原生行为仍需分开验收。
 
 ### 2.2 D2 第一方 MCP 包与预热
 
