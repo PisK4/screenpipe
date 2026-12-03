@@ -1,0 +1,89 @@
+{
+  "started_at_utc": "2026-12-03T12:32:32.372995+00:00",
+  "official_command": [
+    "/Users/pis/.bun/bin/bun",
+    "--no-env-file",
+    "run",
+    "build:tauri:e2e"
+  ],
+  "cwd_relative_to_repository": "apps/screenpipe-app-tauri",
+  "attempts": 1,
+  "official_cache_lifecycle_only": true,
+  "raw_output_saved": false,
+  "app_launch_requested": false,
+  "installed_replacement_requested": false,
+  "recording_control_requested": false,
+  "settings_modified": false,
+  "recorded_content_or_credentials_read": false,
+  "provider_call_requested": false,
+  "business_acceptance_completed": false,
+  "preflight_receipt_sha256": "b54ea3e0163013069eabda446f7dc6f761b2adb0f7f8122e70b84954176c16c9",
+  "before_repository": {
+    "branch": "Master-2",
+    "head": "7bb762340eadccabc5320579e3f7e8b3b8f22a0c",
+    "status": "?? docs/research/user-context-capture-comparison.md",
+    "protected_sha256": "c3e2ba13fd073377beb22b7e3a3f809b540271fce294548217b3c50cce0c1e16"
+  },
+  "before_runtime": {
+    "pid": 33104,
+    "listener_owners": {
+      "3030": [
+        33104
+      ],
+      "11435": [
+        33104
+      ]
+    },
+    "install_state": {
+      "pid": 33104,
+      "capture_intended": false,
+      "capture_running": false,
+      "search_only": false,
+      "keep_search_after_quit": true
+    },
+    "executable_sha256": "16ce6cc938fb8c62214e40bdd436a3f0b2c50ae6baeeff6b39dc23f25f498d53"
+  },
+  "previous_target_sha256": "74b14a056205593b01b6c993d2f4d3fa87db416eece8a0463df158b32812edb0",
+  "exit_code": 1,
+  "output_bytes_captured_not_saved": 1264,
+  "recognized_output": {
+    "queue_acquired": true,
+    "queue_released": true,
+    "e2e_feature_requested": false,
+    "no_bundle_requested": false,
+    "cache_verification_failed": true,
+    "offline_dependency_missing": false,
+    "compilation_failed": false
+  },
+  "compiler_error_codes": [],
+  "after_repository": {
+    "branch": "Master-2",
+    "head": "7bb762340eadccabc5320579e3f7e8b3b8f22a0c",
+    "status": "?? docs/research/user-context-capture-comparison.md",
+    "protected_sha256": "c3e2ba13fd073377beb22b7e3a3f809b540271fce294548217b3c50cce0c1e16"
+  },
+  "after_runtime": {
+    "pid": 33104,
+    "listener_owners": {
+      "3030": [
+        33104
+      ],
+      "11435": [
+        33104
+      ]
+    },
+    "install_state": {
+      "pid": 33104,
+      "capture_intended": false,
+      "capture_running": false,
+      "search_only": false,
+      "keep_search_after_quit": true
+    },
+    "executable_sha256": "16ce6cc938fb8c62214e40bdd436a3f0b2c50ae6baeeff6b39dc23f25f498d53"
+  },
+  "target_sha256": "74b14a056205593b01b6c993d2f4d3fa87db416eece8a0463df158b32812edb0",
+  "target_bytes": 286177920,
+  "runner_sha256": "b97455beab03d11f4f1edeea242d9ec144894bb72034d905387ce61343edab04",
+  "outcome": "official_e2e_build_failed_no_retry",
+  "finished_at_utc": "2026-12-03T12:32:33.562422+00:00"
+}

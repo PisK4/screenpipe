@@ -1,0 +1,29 @@
+{
+  "started_at_utc": "2026-12-03T12:36:10.484544+00:00",
+  "finished_at_utc": "2026-12-03T12:36:10.673326+00:00",
+  "command": [
+    "/Users/pis/.bun/bin/bun",
+    "--no-env-file",
+    "test",
+    "scripts/native-build-queue.test.ts"
+  ],
+  "exit_code": 0,
+  "test_summary": [
+    "(pass) native build queue helpers > stabilizes ORT link metadata while preserving live source updates and retargeting [2.16ms]",
+    "(pass) native build queue helpers > extracts worktree paths and ignores porcelain metadata [0.09ms]",
+    "(pass) native build queue helpers > formats queue durations compactly [0.04ms]",
+    "(pass) native build queue helpers > rejects a live sccache server missing any worktree base [0.05ms]",
+    "(pass) native build queue helpers > matches Windows worktree paths against normalized sccache output [0.01ms]",
+    "(pass) native build queue helpers > routes native tests through the debug-dev app manifest [0.01ms]",
+    " 6 pass",
+    " 0 fail",
+    " 30 expect() calls",
+    "Ran 6 tests across 1 file. [182.00ms]"
+  ],
+  "source_head": "7bb762340eadccabc5320579e3f7e8b3b8f22a0c",
+  "cache_service_operation_requested": false,
+  "app_operation_requested": false,
+  "native_build_requested": false,
+  "raw_output_saved": false,
+  "business_acceptance_completed": false
+}
