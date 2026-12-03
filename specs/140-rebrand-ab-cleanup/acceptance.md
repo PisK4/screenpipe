@@ -496,6 +496,13 @@
 
 - 本次仅完成上述旧 App 状态转换观察和后续只读诊断；未强杀、修改设置、读取录制正文／数据库／keychain／凭据、追加编译、重跑官方安装预检或替换 App。日志诊断阶段未再操作 App；未恢复持久写入，未证明完整进程重启、持续采集恢复、运行期单 writer／资源或新候选有效。不得将退出／重开次数计入 T020 的两次采集恢复进程重启，也不增加测试通过数。ACP 目标仍零收集、未执行，未追加 feature 重编译；T020／T021 保持 `[ ]`，SDD140 整体验收未完成。
 
+#### 用户暂停后的官方预检与安装前缓存阻塞（2026-12-03）
+
+- 用户手动暂停录制后，已核实旧 App 的 `capture_intended=false`、`capture_running=false`、`startup.phase=ready`。经另行允许官方预检必需的代码签名证书身份查询，在 `Master-2@8a198a3a979449ce0eadf6f32b520a0a84ab683c` 的 `apps/screenpipe-app-tauri` 执行 `bun --no-env-file run app:install:local --check`，2026-12-03 09:26:49 UTC 返回 exit 0，匹配「已核验运行中已暂停」及「检查通过；将按 paused 路径替换（未构建、未替换、未重启）。」。前后 PID 均为 `42269`、两端口 owner 不变、暂停状态保持，主程序 SHA-256 均为 `8500b5f2c639325d75caacab169ebd2c36d789581a2906835c76dd60f6700945`；源码与受保护文档未变。未输出或保存签名身份／原始预检输出，不读取私钥内容或 Provider 凭据。
+- 用户随后批准官方构建、签名、替换并重新启动，明确缓存／保护校验失败即停止、不启停缓存。09:37:13 UTC 的安装前连接检查发现 `127.0.0.1:4226` 拒绝连接（`ConnectionRefusedError`、errno `61`），因此未调用无 `--check` 的安装入口、未开始构建或替换，未启停或重配共享缓存；09:38:05 UTC 的收据复核 App 仍保持用户暂停态。该故障是安装前环境阻塞，不是编译或产品测试失败；本次未重复预检或缓存探测。
+- 暂停态预检通过更新了此前录制态预检被陈旧持久帧阻塞的交付状态，但不证明旧版采集恢复、共享缓存可连接或新候选有效；历史失败保留。尚未安装或验收新候选，未恢复录制、未增加测试通过数，也不满足两次真实进程重启后的采集恢复；T020／T021 保持 `[ ]`。暂停由用户设置，暂停期间不采集，不由本会话擅自恢复。
+- 收据目录 `/private/tmp/rb-paused-precheck-0of8kjsh/`：`official-precheck-results.json` SHA-256 `3a56a53fb463d9abca99b8ee076f64ca507c174a02ba9e1fed38f642e0dbcee8`；`installation-cache-preflight-blocked.json` SHA-256 `c7daec8d4d70c0eeadc2ef1995b5c07c77ca60fd82d03b1372c1f3013d1cbb6f`。两份既有收据已核哈希，排他创建、未覆盖；临时目录可能被系统清理。
+
 ### T021：纯解析、代码撤回差异与证据整合（部分完成，2026-12-02，macOS arm64）
 
 - 被测 HEAD：`8ae2a4a5ed93f4c00f1ce72d9c1306dbb6ec9977`；基线及本次核对的 `Master-2`：`8e988da80b6bcf3d2dbb2ef1ad334a26c32d57a6`。三项测试及撤回差异演练开始时 feature 工作区干净；本次只更新 `acceptance.md`、`tasks.md`、`plan.md` 和 `contracts/retirement.md`，不改产品、测试、绑定或 schemas。以下证据不关闭 T020 依赖，也不将 T021 标记完成。
