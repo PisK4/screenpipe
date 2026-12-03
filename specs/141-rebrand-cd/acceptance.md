@@ -1,8 +1,8 @@
 # Acceptance Evidence: Rebrand C＋D
 
-**状态**：T002、T007 与 T008 局部验收通过（T008 为 macOS 官方队列原生合成测试 + 前端 mock）；T009 源码与局部测试已有结果，但真实 bundle、HTTP/built transport 与 App 原生验收 blocked。T025 的 engine 编译身份／资源根切片已有合成验证，真实 MCP／Bun／出包清单仍未完成。T012 的 speaker 模型固定来源、运行期内容校验与缓存保护已有局部验证，模型导出链／许可归属和真实录音／平台验收仍 blocked。T013 的文本模型固定来源与校验切片已通过合并特征 lib 222 项测试。T014 的图像模型固定来源／共享单文件校验切片通过合并特征 lib 227 项，metallib／ORT 仅补静态盘点；真实权重推理、许可声明矛盾与分发门禁仍未关闭。T015 已完成 cpal 消费路径、固定内容与补丁的离线取证；SDK／vendor 不等价，正式上游、完整归属和平台未验，没有切换来源。T016 已核对 eventkit-rs 固定内容、两处 manifest、四份主要 lock 与 reset 补丁；仅离线静态证据，正式上游等价、归属和 macOS／TCC 未验，没有切换来源。T017 已核对 muda 固定内容、三份许可、App／SDK 独立 lock 与两段 macOS 补丁，并比较本机 registry 0.19.2 归档及其他版本源码；正式 0.19.3 制品等价、实际 feature 解析、归属与菜单平台行为未验，没有切换来源。T009、T025、T012、T013、T014、T015、T016、T017 均保持未勾选。Rebrand C＋D 整体尚未完成，普通 OAuth 默认仍依赖旧 broker。
+**状态**：T002、T007 与 T008 局部验收通过（T008 为 macOS 官方队列原生合成测试 + 前端 mock）；T009 源码与局部测试已有结果，但真实 bundle、HTTP/built transport 与 App 原生验收 blocked。T025 的 engine 编译身份／资源根切片已有合成验证，真实 MCP／Bun／出包清单仍未完成。T012 的 speaker 模型固定来源、运行期内容校验与缓存保护已有局部验证，模型导出链／许可归属和真实录音／平台验收仍 blocked。T013 的文本模型固定来源与校验切片已通过合并特征 lib 222 项测试。T014 的图像模型固定来源／共享单文件校验切片通过合并特征 lib 227 项，metallib／ORT 仅补静态盘点；真实权重推理、许可声明矛盾与分发门禁仍未关闭。T015 已完成 cpal 消费路径、固定内容与补丁的离线取证；SDK／vendor 不等价，正式上游、完整归属和平台未验，没有切换来源。T016 已核对 eventkit-rs 固定内容、两处 manifest、四份主要 lock 与 reset 补丁；仅离线静态证据，正式上游等价、归属和 macOS／TCC 未验，没有切换来源。T017 已核对 muda 固定内容、三份许可、App／SDK 独立 lock 与两段 macOS 补丁，并比较本机 registry 0.19.2 归档及其他版本源码；正式 0.19.3 制品等价、实际 feature 解析、归属与菜单平台行为未验，没有切换来源。T018 已核对 opf-rs 固定内容、原始许可、两处依赖声明、六份产品 lock 与本地演进历史；Rust runtime 的 NC 许可、golden／词表／传递依赖归属、实际 feature 和平台仍 blocked，没有切换来源。T009、T025、T012、T013、T014、T015、T016、T017、T018 均保持未勾选。Rebrand C＋D 整体尚未完成，普通 OAuth 默认仍依赖旧 broker。
 **代码基线**：`f928bab7f4f9d297081f80024f34e9909774b18d`。
-**被测实现 SHA / 工作树差异**：T002：`f8219c034`；T007：`07c99d7b6`；T008：`c346a2603`（测试时为 `07c99d7b6` + 该 Task 差异）；bundled skills 派生同步：`e18df84c2`；T009 检查点：`923c11181`（验证时为 `e18df84c2` + 该提交的产品与测试差异，彼时尚未提交）；T025 engine 切片：`599790d35`；T012 切片：`c5e2ca017`（测试时为 `599790d35` + 该提交的 audio 产品／测试差异）；T013 切片：`3a9013297`（测试时为 `c5e2ca017` + 该提交的文本模型产品／测试差异）；T014 切片：`5ea1ab394`（测试时为 `3a9013297` + 该提交的图像模型／共享 helper 产品与测试差异；提交后定向复测见 T014 节）；T016 只读核对产品树：`47367f14fc75cca0b99a9649dd0effc700ff6d0e`（只补文档，无产品代码差异；外部依赖内容身份见 T016 节）；T017 只读核对产品树：`25a1dbfc638e3cec4627d88fd8d4f686f5944c8c`（本节只补文档，外部依赖内容身份见 T017 节）；规划：`41421db1c`。
+**被测实现 SHA / 工作树差异**：T002：`f8219c034`；T007：`07c99d7b6`；T008：`c346a2603`（测试时为 `07c99d7b6` + 该 Task 差异）；bundled skills 派生同步：`e18df84c2`；T009 检查点：`923c11181`（验证时为 `e18df84c2` + 该提交的产品与测试差异，彼时尚未提交）；T025 engine 切片：`599790d35`；T012 切片：`c5e2ca017`（测试时为 `599790d35` + 该提交的 audio 产品／测试差异）；T013 切片：`3a9013297`（测试时为 `c5e2ca017` + 该提交的文本模型产品／测试差异）；T014 切片：`5ea1ab394`（测试时为 `3a9013297` + 该提交的图像模型／共享 helper 产品与测试差异；提交后定向复测见 T014 节）；T016 只读核对产品树：`47367f14fc75cca0b99a9649dd0effc700ff6d0e`（只补文档，无产品代码差异；外部依赖内容身份见 T016 节）；T017 只读核对产品树：`25a1dbfc638e3cec4627d88fd8d4f686f5944c8c`（本节只补文档，外部依赖内容身份见 T017 节）；T018 只读核对产品树：`2ffbda729bcf2abf5e8e6ff8c68601e6e3c547f5`（只补规格，外部源码身份见 T018 节）；规划：`41421db1c`。
 
 ## 前置义务：140 T020/T021 未关闭
 
@@ -24,7 +24,7 @@
 | FR-007 / SC-004–005 | 下文 T008 命令：`bun run test:tauri skills::tests -- --list`（18 项）与 `bun run test:tauri skills::tests -- --nocapture`（18 passed）；前端 Vitest 4 files / 64 passed；`bun run typecheck`；官方 `bun run bindings:generate` 后 `bun run bindings:check`（1 passed） | macOS 官方机器级队列、隔离临时目录、wiremock/原始 loopback 断流夹具；前端 mock | bundle-only 固定 14 项；严格 lock／内容／许可／mode 校验；实际字节上限；已有目标不联网不覆盖；失败清理 staging；并发至多一个原子 no-replace 安装 | passed（macOS 原生合成 + 前端 mock；真实 GitHub 安装、Windows/Linux 文件系统行为和第三方分发法律审查未验证） |
 | FR-008 / SC-004–005 | 下文 T009：bundle 8、runtime 66、stage/前端构建入口 18、client/bundled skills 38 项 passed；HTTP 文件 SDK 加载失败为 0 test；真实 stage exit 1 | 临时文件/假 Bun argv-env、合成 bundle、mock client；无真实 stage 或 App 原生运行证据 | ACP prewarm/spawn、CLI、UI 配置均解析为同一固定本地内容且不请求 `@latest`；失败不阻塞录制 | blocked（T009 局部合同通过；HTTP/built transport、App 编译/资源复制未验证，T010/T011 未实施） |
 | FR-009 / SC-004–005 | 下文 T012：下载器 13 passed／3 ignored、speaker 3 passed；T013：组合 redact lib 222 passed；T014：图像 ONNX 9、MLX 配置 4、共享合同 12，组合 lib 227 passed | 隔离缓存、loopback 与固定字节 fixture；speaker 实体另有取证，文本／图像权重仅核对固定 revision 元数据，未真实推理；metallib／ORT 仅静态盘点 | speaker、文本与图像模型固定 commit；缓存／下载校验、坏内容不提升与失败保留已接线；摘要不代替许可或实际来源自主 | partial（T012–T014 的模型完整性切片局部通过；导出链、许可／归属、真实运行与平台仍 blocked；metallib／ORT 的固定供给未实施） |
-| FR-010 / SC-004 | 下文 T015：cpal 消费路径／补丁链；T016：eventkit-rs manifest／lock／reset；T017：muda 两段 macOS 补丁、四份独立 lock 与本机 registry 内容比较；三项全量文件／执行位／字节静态断言最终均 exit 0 | 已有本机 Git 对象、checkout、registry 归档／展开缓存与仓内文件的离线静态取证；未运行 Cargo／平台，未核实可直接替换的正式上游候选 | 八项依赖逐个可追溯；补丁/features/license 不丢；无等价上游或平台证据缺失则 blocked | partial（cpal、eventkit-rs、muda 仅静态取证；内容差异已记录，正式候选等价／归属／平台仍 blocked；T018–T022 未验） |
+| FR-010 / SC-004 | 下文 T015：cpal 消费路径／补丁链；T016：eventkit-rs manifest／lock／reset；T017：muda 补丁及 registry 比较；T018：opf-rs 内容／许可／两处声明／六份 lock／Metal 与解码边界；四项静态断言最终均 exit 0 | 已有本机 Git 对象、checkout、registry 归档／展开缓存与仓内文件的离线静态取证；未运行本轮 Cargo／平台，未核实可直接替换的正式上游候选 | 八项依赖逐个可追溯；补丁/features/license 不丢；无等价上游或平台证据缺失则 blocked | partial（cpal、eventkit-rs、muda、opf-rs 仅静态取证；正式候选等价／代码权利与归属／平台仍 blocked；T019–T022 未验） |
 | FR-011 / SC-005 | 相关配置/SecretStore/SQLite 隔离 fixture 测试 | 临时 HOME、合成配置与历史 | 不清空/静默改写用户设置、凭据、Pipe、workflow、历史；disconnect 只清理本项目拥有且未被改写条目 | not-run |
 | FR-012 / SC-005 | 下文 T012：首次校验在后台、好缓存零下载、刷新判断 2 passed；T013：合并特征 lib 222 passed；T014：共享流式／缓存合同 12 项通过，组合 lib 227 passed | 临时文件／loopback 合成测试；文本／图像获取沿用后台 worker 装配；无持续采集或硬件时延证据 | 模型通过校验前不作为可用资源；好缓存先读校验，失败保留；模型获取不加入录制启动等待；单 writer 与释放策略不变 | partial（T012–T014 局部合同通过，不证明零资源竞争；完整音频 section 4、持续录制、metallib／ORT、其他供给路径和平台未验） |
 | FR-013 / SC-004–006 | acceptance 逐项核对环境、SHA、命令、结果 | mock/合成/隔离/真实服务按项标记 | 每项 passed/failed/blocked/not-run；mock 不冒充真实授权、分发许可或多平台验证 | not-run |
@@ -288,6 +288,98 @@ manifest 声明 `Apache-2.0 OR MIT`。MIT 版权行是 `Copyright (c) 2022-2022 
 **结论与解除条件**：固定内容可重建，App Git 与 SDK registry 差异、两项 macOS 补丁及额外 Windows 差异已有离线证据；仍无经核实可直接实施的来源替换路线。正式 0.19.3 制品／tag、候选完整补丁等价为 not-run；来源控制、实际 target／feature、补丁／传递依赖归属及平台行为仍 blocked。后续须固定可实施候选，保留生命周期修复并核定通用子菜单路径及实际功能合同，配对更新全部受影响 manifest／lock，独立处理 SDK 陈旧 lock，保留三份原始许可和完整归属材料。
 
 原生验证须先与 AB 协调并走官方队列；依 `docs/TESTING.md`，window／tray／dock 变更必须完整执行 section 1＋2，而非只测菜单打开：菜单开启时释放 Rust Menu 的生命周期、子菜单 hover／点击／checked、事件不重复触发、现代菜单与单一录制开关、图标／刘海可见性、activation policy 不变、托盘不重建、overlay／headless 等原合同都需保留，并按实际影响补 Windows／Linux。未获准启动或安装 App，不以静态断言替代原生运行，也不关闭持续录制或 140 T020／T021 义务。不建镜像、不切来源、不改 lock、不勾选 T017。
+
+## T018 opf-rs 固定源码、许可与推理边界离线取证（2026-12-03～04）
+
+**只读取证，不是 Task 完成**：被核对产品树为 `2ffbda729bcf2abf5e8e6ff8c68601e6e3c547f5`。本轮只补四份规格；未改产品代码、manifest、lock 或第三方 checkout，未联网取得候选、未执行第三方脚本、未运行 Cargo／App／真实模型推理，也未访问用户数据。T018 保持 `[ ]`，FR-010 保持 `partial`；T013 的权重证据与 T018 的 runtime 代码证据分开，既有 222／227 项 lib 测试不作为本轮平台／推理或许可验收。
+
+### 消费链、声明与独立 lock
+
+全仓产品 manifest 的唯一直接 `opf` 声明在 `crates/screenpipe-redact/Cargo.toml`，实际有通用与 macOS 两处；crate 名为 `opf`，仓库名为 `opf-rs`：
+
+| 消费边 | 静态声明／源码事实 | 边界 |
+|---|---|---|
+| redact 通用依赖 | `[dependencies.opf]`：Git `https://github.com/screenpipe/opf-rs`，rev `e725ad5e8a89ae46e4cb38022a26e746c37329b6`，optional=true，default-features=false，无额外 features | redact 自身 default=[]，`opf-text = ["dep:opf"]` |
+| redact macOS 依赖 | 同 Git／rev，optional=true，features=["metal"]，**省略 default-features**；条件为 target_os=macos，不限 aarch64 | 固定 opf 自身 default=["metal"]；省略项不是另一个 false。两处声明的实际合并与 target 激活未用 Cargo 核验 |
+| engine／meeting-eval | engine 对 redact 无条件请求 features=["opf-text"]；meeting-eval 依赖 engine | engine 的消费者即使关闭 engine 默认 features，也不会据此取消该依赖边的 opf-text 请求；ONNX feature 转发是另一条边 |
+| App／release-router-contract | App 直接对 redact 请求 ["onnx-coreml","opf-text"]，同时以 default-features=false 依赖 engine；release-router-contract 同样经 engine 间接消费 | 不因 App 默认 feature 表未列 opf 就称未消费；App `server_core.rs` 和 engine 初始化都已有 ONNX 失败后尝试 OPF 的路径 |
+| SDK／SDK example | recorder-core → screen／core／a11y／capture／db／config；其 manifest 与当前 lock 无 redact／engine／opf 链 | 与 eventkit-rs 经 screen→connect 的 SDK 消费链不同，不能照搬前项结论 |
+
+静态枚举 33 个产品 Cargo.toml 与六份 Cargo.lock（不把 node_modules／target／vendor 示例当产品入口）。根与 App lock 均为 `opf 0.1.0`，source 精确为 `git+https://github.com/screenpipe/opf-rs?rev=e725ad5e8a89ae46e4cb38022a26e746c37329b6#e725ad5e8a89ae46e4cb38022a26e746c37329b6`，无 checksum，唯一直接消费者为 screenpipe-redact。八项依赖记录相同：candle-core、candle-nn、safetensors 0.4.5、serde、serde_json、thiserror 1.0.69、tiktoken-rs、tracing。
+
+另四份 lock 均无 opf／redact／engine：`packages/sdk/Cargo.lock`、`packages/sdk/examples/tauri-app/src-tauri/Cargo.lock`、`packages/sdk/tauri/rust/Cargo.lock`、`apps/screenpipe-app-tauri/src-tauri/livetext-stress/Cargo.lock`。第三份为陈旧 plugin lock（screenpipe-tauri 0.2.0，当前 manifest 0.4.3，缺 recorder），不能作为当前有效解析图；第四份只有无依赖的 livetext-stress 包。本轮均不刷新。lock 不记录实际 feature，也不证明整个当前 manifest 集合可用 `--locked` 解析。
+
+两份相关 lock 的以下 registry 身份一致；只核记录，不冒充本轮下载／归档重算：
+
+| 包 | version | lock checksum |
+|---|---|---|
+| candle-core | 0.10.2 | `6bd9895436c1ba5dc1037a19935d084b838db066ff4e15ef7dded020b7c12a4a` |
+| candle-nn | 0.10.2 | `a9317a09d6530b758990ed7f625ac69ff43653bc9ee28b0464644ad1169ada87` |
+| candle-metal-kernels | 0.10.2 | `4b6b5a4cae6b4e1ab0efcee4dc05272d11b374a3d1ba121b3a961e36be54ab60` |
+| tiktoken-rs | 0.11.0 | `fac4a168cfc1d8ed65bf17a6ee0843ad9a68f863c63c0fb2fa7eab67838782ee` |
+
+opf 直接使用 safetensors 0.4.5，Candle 图内另有 0.7.0；App 图另有旧 metal 0.18.0，不能据同名包出现推定是本 opf 边所用。其他传递依赖版本仍可在独立 lock 间不同，不将四项一致扩大为完整依赖闭包等价。
+
+### 实际命令与静态断言
+
+从当前 worktree 根只读本机 Cargo Git 对象；脚本与第三方展开目录分离，Python 使用 `-I`：
+
+```bash
+git --git-dir="$HOME/.cargo/git/db/opf-rs-fb589f9522aa2b32" for-each-ref --format='%(refname) %(objectname)'
+git --git-dir="$HOME/.cargo/git/db/opf-rs-fb589f9522aa2b32" log --reverse --format='%H %P %s' --stat e725ad5e8a89ae46e4cb38022a26e746c37329b6
+git --git-dir="$HOME/.cargo/git/db/opf-rs-fb589f9522aa2b32" log --format='%H %s' e725ad5e8a89ae46e4cb38022a26e746c37329b6 -- LICENSE NOTICE LICENSE.upstream-apache2.txt
+git --git-dir="$HOME/.cargo/git/db/opf-rs-fb589f9522aa2b32" diff --numstat bfdad9afe5661c6e406bbb8e68c72bbb0dbc81b5 47ba19a2a65e464946636dd3c4585b97379e9135
+git --git-dir="$HOME/.cargo/git/db/opf-rs-fb589f9522aa2b32" diff-tree --no-commit-id --numstat -r e725ad5e8a89ae46e4cb38022a26e746c37329b6
+git --git-dir="$HOME/.cargo/git/db/opf-rs-fb589f9522aa2b32" archive e725ad5e8a89ae46e4cb38022a26e746c37329b6 | tar -x -C target/t018-opf-fixed.Q3XjFx
+git --git-dir="$HOME/.cargo/git/db/opf-rs-fb589f9522aa2b32" archive --format=tar e725ad5e8a89ae46e4cb38022a26e746c37329b6 | shasum -a 256
+python3 -I target/t018-opf-evidence-check.py target/t018-opf-archive.UQucrj/source.tar target/t018-opf-verified.WaECM5 target/t018-opf-fixed.Q3XjFx "$HOME/.cargo/git/checkouts/opf-rs-fb589f9522aa2b32/e725ad5" "$HOME/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f"
+```
+
+`.Q3XjFx` 与 `.WaECM5` 均为本轮 mktemp 新建目录，前者先展开固定树，后者由检查脚本拒绝绝对路径、`..`、链接／非普通条目、规范化后重复路径，以 `xb` 不覆盖地安全展开。归档 `source.tar` 为 2,140,160 B，SHA-256 `948cddb6134e87df636646f545775c65769e6afe48d24e65a70b050d560b0976`，与新鲜 Git archive 流的独立摘要一致。重复取证需新建空目录，不能覆盖这些已用证据。
+
+脚本 **exit 0**，末行 `PASS: 固定 archive/checkout、许可原文、源码边界、两处依赖声明及六份 lock 静态断言；未运行 Cargo 或真实推理`。断言包括三棵内容树逐文件／执行位／字节全等、28 文件全为 100644、许可声明／固定 LICENSE 摘要、opf features／依赖集合、两处产品声明、engine／App 请求、两份相关 lock 的 source／无 checksum／精确消费者和依赖名、四份其他 lock 无此链、四项 Candle／tokenizer lock 身份、Metal 与内嵌词表源码边界、8 项 parity 的缺模型早退。全部文件 mode／字节数／摘要都有输出；registry 许可文件枚举是输出项，不当作完整权利断言。脚本与展开树均在 ignored target 下，不入产品或文档提交。
+
+取证中曾误用 Candle 0.10.0 缓存路径，rg exit 2 `No such file or directory (os error 2)`；按 lock 的实际 0.10.2 路径修正后读到下述实现。另一次 Git 调用未正确指向 opf 对象库，报 `Could not access 'bfdad9afe5661c6e406bbb8e68c72bbb0dbc81b5'`；使用上列明确 git-dir 的 numstat 已成功。两项是取证命令错误，不是产品构建／平台失败，也没有通过改产品依赖来消除。
+
+### 固定内容、许可与本地演进
+
+内容树摘要算法同 T015：相对路径统一 `/`，按 UTF-8 字节排序，每项拼 `path\t100644或100755\t小写文件SHA256\n`，再对整个 UTF-8 串计算 SHA-256；目录不计、拒绝非普通文件。28 文件全部 100644，总计 **2,105,613 B**；src 子集 13 文件／82,072 B。固定树无 Cargo.lock，依赖版本由产品各自 lock 固定。
+
+| 对象 | bytes | SHA-256 |
+|---|---:|---|
+| 完整内容树（上述算法） | 2,105,613 | `eb1ee0d1c947c5b56ea8c994242a7ac1a131a9cf0d2c33f874a6083a86655a72` |
+| src 子集内容树 | 82,072 | `28036e48c63e2a8e4b265c96025b137ea740b48d76a65059b084e16020ab8e2e` |
+| Cargo.toml | 1,903 | `ba4aff72b6da2c904b39752c6087f07b14d14ec0d881137f96916dd3b1adb34f` |
+| LICENSE | 3,748 | `bc60b2a0a6b1ef4947d09063e64b35525d3e6dc96267c569fa551149bc623e63` |
+| NOTICE | 1,726 | `4b68c58555118a217e9102a9dfaf2e186b0028c65f17cd5672ab10eeb5062ae9` |
+| LICENSE.upstream-apache2.txt | 11,357 | `c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4` |
+| src/lib.rs | 8,440 | `7323971d233a80b93e740e9206aa8ed0d6d94df9bd110ceab8c4ab6aca8e2d34` |
+| src/decode/bioes.rs | 19,426 | `0052b0a6bf4d0da9a3b2842c4ab2b262a5bdab1a9ebd6dd541e20eacd16d01ca` |
+| tests/goldens/layer_outputs.safetensors | 1,951,056 | `31812686bdfc9951e269099f3ef2da5fc83b0a998e239e9cc88509622a1adb21` |
+
+manifest 使用 `license-file = "LICENSE"`，不是 MIT 声明；LICENSE 为 CC BY-NC 4.0，版权 `Copyright 2026 Mediar, Inc.`。NOTICE **明确 Rust runtime 代码也为 CC BY-NC 4.0**，声称 crate 不分发模型权重，并将 Apache 文本作为权重使用者的参考。这里 Apache 全文确实存在，不能沿用 T013／T014 模型仓库缺失该文件的结论，也不能反过来用 runtime 内的文本补齐那些模型 revision 的来源材料。
+
+LICENSE 自述 fine-tuned weights／training artifacts 是 OpenAI Privacy Filter 衍生作；NOTICE 自述 runtime 是照架构重实现、每行代码原创且不分发权重。两者的对象／适用范围表述需澄清，不据此自行裁定矛盾无效、独立版权关系或可重新许可。用户 MIT 路线确认不是独立核验，根 MIT 不覆盖这些第三方声明。产品 manifest 与调用链已请求消费 runtime 代码；它不是仅在用户选择下载权重后才出现的许可问题。最终二进制内容／随包声明本轮未检验；权重按需下载也不解除 runtime 代码的分发门禁。
+
+固定树还含数值 golden、生成工具、README、示例、CLAUDE.md 等，不能只核 src 或许可文件就称整个可再分发集合已核定。golden 由 `tools/dump_goldens.py` 调上游 Python `opf._model.model` 与指定 checkpoint 导出；没有固定上游 Python revision／环境／checkpoint 的完整重建记录，本轮未执行。tokenizer 的 tiktoken-rs 0.11.0 为 MIT 声明，`o200k_base` 使用 `include_str!` 内嵌词表，不是从 HF 下载；词表与生成内容归属仍需按实际内容核查。Candle 三包 manifest 均声明 MIT OR Apache-2.0，本机展开缓存仅 candle-core 定位到 LICENSE（11,357 B，同上 Apache 摘要），candle-nn／candle-metal-kernels／tiktoken-rs 未定位 LICENSE／NOTICE 文件。缺文件本身不裁定违规；声明字段、依赖 lock checksum 都不能替代完整原始材料及实际随包归属。
+
+本地仅 `refs/commit/e725ad5e8a89ae46e4cb38022a26e746c37329b6`，无 branch／tag；本机无 opf registry 展开目录或 `.crate`。八项线性提交从 `13658fa2329a53066080dbb4e66e5582eb1b97b5` 脚手架开始，依次加入 RMSNorm parity、Transformer、完整 redactor、两项文档更新、Viterbi 与 probe；三份许可材料的历史只命中初始提交。它们是该 Rust runtime 的本地演进，不是相对已核实正式上游的完整差异清单。源码 header 与 README 的上游链接也不单独证明 fork 关系或补丁等价。
+
+其中 `bfdad9afe5661c6e406bbb8e68c72bbb0dbc81b5 → 47ba19a2a65e464946636dd3c4585b97379e9135` 为 **5 文件／451+/12-**：bioes.rs 155+/11-、lib.rs 22+/1-，另加 .gitignore 3 行、Cargo.toml 4 行与 bench_runner 267 行。运行时改为默认 Viterbi（非 Argmax），并在 trim 前将 span 向外贴合 UTF-8 字符边界，避免多字节切片问题。产品未调用 with_decode_mode，因而消费该默认值；不能只记作测试或仅边界修复。顶端 `e725ad5e` 相对 `47ba19a2` 只加 Cargo.toml 4 行、secret_probe 246 行，合计 250+；顶端是示例增量不代表整个固定库没有产品行为。
+
+### 下载、Metal 与验证边界
+
+库 src 和直接依赖没有 HF 下载实现：`Redactor::from_dir` 读 config 与本地 safetensors shard，tokenizer 使用内嵌词表；README 所称首次 HF 获取及 `from_huggingface` roadmap 不能当已实现 API。产品 `adapters/opf.rs` 自行经 T013 helper 下载／校验固定 v6，然后 load_or_download 仅构造 adapter，首次 batch 才懒加载 `opf::Redactor::from_dir`，设 max_seq_len=256；逐条调用 redact，并映射 12 类 SpanLabel。60 秒 idle 卸载槽位时 in-flight Arc 仍持有模型。这是源码安排，不是本轮内存／释放观测。
+
+固定 opf 的默认 feature 为 metal，转发 candle-core/metal 与 candle-nn/metal；accelerate／mkl 为另行可选 feature，不能把平台支持表当成已启用这些加速。**Device::best 不是硬件探测**：Candle 0.10.2 的 `metal_is_available()` 仅返回 `cfg!(feature = "metal")`。选中 Metal 后调用 `CandleDevice::new_metal(0)`，失败向上传递，没有库内 CPU 重试。源码 cfg 也是 feature 而非 aarch64 条件；Apple Silicon README 不代替 Intel／macOS target 验证。
+
+产品 adapter 的懒加载错误返回现有 pipeline；`pipeline.rs` 串行与批处理错误分支告警、保留当前 policy 下的 regex 结果，而不是重新用 CPU 推理。初始化的 ONNX→OPF→regex 选择与后续推理错误是两层；均不得扩大成已证明所有运行失败／PII 释放／持续录制安全。本轮未改 worker、缓存、policy 或回退代码。
+
+固定库 `tests/parity.rs` 有 **8 个 #[test]**，全部在缺 `OPF_MODEL_DIR` 时打印 skipping 并直接 `return Ok(())`，不是 #[ignore]；因此即便测试进程绿，也不能在没有 checkpoint 时称 parity／推理通过。本轮未收集／运行这些测试、secret_probe、bench 或 golden 生成器；README 延迟／parity 数字仅是随附自述。产品 `tests/opf_integration.rs` 同样另列真实模型验收，不能用 T013 helper 测试替代。
+
+只记录、不在本轮修的漂移：产品注释仍有本地 ../../../opf-rs 与 OPF v3，实际为 Git rev／v6；App cargo-machete 注释仍称 wiring 待后续，实际已有调用；固定库 lib 文档仍称推理未实现，实际已有 forward／decode。上列源码和声明优先，不顺手修改产品或第三方文件。
+
+**结论与解除条件**：固定 runtime 内容、原始声明与消费链已有可重建离线证据；正式候选／上游内容与补丁等价为 not-run，来源自主、runtime 与模型各自权利、golden／词表／传递依赖完整归属、实际 target／feature 和平台行为仍 blocked，无经核实可直接实施的替换路线。后续须取得可实施的固定候选及完整归属材料，保留原三份许可；核定 API、Viterbi／UTF-8／最大长度行为、Mac Metal 与 CPU 失败处理、懒加载／idle 生命周期及现有 regex／policy 合同；全部受影响 manifest／lock 配对处理。按实际影响验证 macOS arm64／Intel、Windows、Linux 的编译与有模型推理／输出质量，不以缺模型早退或同号版本替代。App 原生仍须与 AB 协调并走官方队列；不安装／启动 App，不建镜像、不切来源、不改 lock、不删 opf-text／PII，不关闭持续录制、单 writer 或 140 T020／T021 义务。
 
 ## T014 图像 PII 模型固定来源与共享校验（2026-12-03）
 
