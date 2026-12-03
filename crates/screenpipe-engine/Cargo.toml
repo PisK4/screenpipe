@@ -137,6 +137,12 @@ dhat = { version = "0.3", optional = true }
 [target.'cfg(not(target_os = "windows"))'.dependencies]
 tikv-jemallocator = { version = "0.6", optional = true }
 
+[build-dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+libc = { workspace = true }
+
 [dev-dependencies]
 rusqlite = { workspace = true, features = ["functions"] }
 tokio = { workspace = true, features = ["test-util"] }

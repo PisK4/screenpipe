@@ -1,6 +1,6 @@
 # Acceptance Evidence: Rebrand C＋D
 
-**状态**：T002、T007 与 T008 局部验收通过（T008 为 macOS 官方队列原生合成测试 + 前端 mock）；T009 源码与局部测试已有结果，但真实 bundle、HTTP/built transport 与 App 原生验收 blocked，Task 保持未勾选。Rebrand C＋D 整体尚未完成，普通 OAuth 默认仍依赖旧 broker。
+**状态**：T002、T007 与 T008 局部验收通过（T008 为 macOS 官方队列原生合成测试 + 前端 mock）；T009 源码与局部测试已有结果，但真实 bundle、HTTP/built transport 与 App 原生验收 blocked。T025 的 engine 编译身份／资源根切片已有合成验证，真实 MCP／Bun／出包清单仍未完成；两个 Task 均保持未勾选。Rebrand C＋D 整体尚未完成，普通 OAuth 默认仍依赖旧 broker。
 **代码基线**：`f928bab7f4f9d297081f80024f34e9909774b18d`。
 **被测实现 SHA / 工作树差异**：T002：`f8219c034`；T007：`07c99d7b6`；T008：`c346a2603`（测试时为 `07c99d7b6` + 该 Task 差异）；bundled skills 派生同步：`e18df84c2`；T009 检查点：`923c11181`（验证时为 `e18df84c2` + 该提交的产品与测试差异，彼时尚未提交）；规划：`41421db1c`。
 
@@ -32,7 +32,7 @@
 
 ## T010／T025 前置核查（2026-12-03）
 
-本次仅修订 SDD，没有修改 CLI／桌面自动连接产品代码，也没有新增产品测试结果。T010、T011、T025 均未勾选；FR-008 仍 blocked。
+前置核查提交 `af4e85496` 仅修订 SDD，没有修改 CLI／桌面自动连接产品代码。其后 T025 的 engine 切片及局部验证见下节；T010、T011、T025 均未勾选，FR-008 仍 blocked。
 
 - standalone CLI 的部署归档、npm 平台包与本地 staging 清单没有 MCP 或 Bun；engine build.rs 没有 MCP 编译身份。App 编译值不传给 engine，不能改用 arbitrary env 作为 CLI 信任根。
 - 原“四处入口”遗漏 `cli/mcp.rs` 的 GitHub main + uv 供给；`cli/agent.rs::desktop_launch_config()` 则是 T011 的 Rust 桌面配置生成面，仍使用 bun x @latest。原有浮动来源尚未移除，不声称离线可用或零下载。
@@ -40,6 +40,54 @@
 - 后续红测要求：缺供给或必要认证时配置与 skills 零写入；JSON／JSONC／TOML／YAML 及其他 MCP 保真；解绑不依赖 bundle；禁止 registry／分支／uv／discovery 回退；旧 directory／update／purge 不静默删除用户内容。真实 bundle、目标平台 Bun 与原生出包分别验收，合成夹具不替代。
 
 事实与任务拆分见 [research §2.2](research.md#22-d2-第一方-mcp-包与预热)、[供给合同](contracts/supply-resources.md) 与 [tasks](tasks.md)。本次不运行 release workflow，不发布或安装。
+
+## T025 engine 切片：编译身份与相邻资源根（2026-12-03）
+
+**未完成 Task 的检查点**：被测源码为 `af4e85496` + 本提交的 engine 产品／测试差异。只交付宿主身份与资源根，不代表 CLI 已具备完整本地 MCP 供给。release 归档、npm 平台包、本地 stage 清单、目标平台 Bun 及其许可／完整性材料均未在本切片实施，T025 保持 `[ ]`。T010 的两条 setup 路径和 T011 桌面自动连接未修改，原有浮动来源仍在。
+
+### 构建与运行合同
+
+- 未设置 `SCREENPIPE_CLI_MCP_BUNDLE_DIR` 且 `SCREENPIPE_CLI_MCP_REQUIRED` 未设置或为 `0` 时，build.rs 编入空身份；不隐式使用桌面 stage，也不下载。普通无供给的 CLI 开发构建仍能编译。
+- `SCREENPIPE_CLI_MCP_REQUIRED=1` 必须同时提供绝对的 bundle 目录；该开关只接受 `0`／`1`。显式提供目录后，即使 required 为 `0`，缺失／损坏／版本不符仍是构建错误，不降级为空身份。因此 shell 残留开关或无效目录会使后续 Cargo 构建失败，应明确清除，不绕过校验。
+- build.rs 自行计算 manifest 原始字节 SHA-256，并用仓内 `packages/screenpipe-mcp/package.json` 的版本和 core 完整内容校验绑定身份；shell 自报的摘要／版本不参与建立信任。输出源码、目录和两个构建开关的 Cargo 重建依赖。
+- CLI main 在创建 Tokio runtime、进入 hidden ACP 之前调用 `initialize_runtime_env()`：先清理继承的三项 `SCREENPIPE_MCP_BUNDLE_*` 变量；无编译身份时保持清空，有身份时仅传递自身编译摘要／版本及 `current_exe().parent()/mcp`。不在该启动步骤扫描大包或等待子进程，逐文件校验留给 MCP 会话。
+- `resolve()` 使用同一编译身份和相邻目录，拒绝缺包／坏包，不读取用户 HOME，也不以资源自己的 manifest 自证信任。三项运行变量只是内部传输；当前生产读取方为 core `from_env()` 的完整校验，不得增加只信路径而不校验身份的消费者。本切片没有为 MCP 提供 Bun，也没有执行 MCP。
+
+### 已运行命令与结果
+
+从本 worktree 根执行，workspace 工具链 PATH 为 `/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH`，命令均带 `--locked --offline`，没有 install 或网络供给。这里是普通 workspace crate 的官方 Cargo 路径，不是 Tauri 原生构建，不能用来关闭 T009 的 App 验收。
+
+```bash
+# 无供给开发构建；exit 0，Finished dev profile（37.75s）
+env -u SCREENPIPE_CLI_MCP_REQUIRED -u SCREENPIPE_CLI_MCP_BUNDLE_DIR PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" cargo check --locked --offline -p screenpipe-engine --bin screenpipe
+
+# 预期门禁失败；exit 101，确认是下列 build.rs 错误，而不是其他编译错误
+# invalid CLI MCP supply: CLI MCP build requires SCREENPIPE_CLI_MCP_BUNDLE_DIR; no download fallback is allowed
+env -u SCREENPIPE_CLI_MCP_BUNDLE_DIR SCREENPIPE_CLI_MCP_REQUIRED=1 PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" cargo check --locked --offline -p screenpipe-engine --lib
+
+# 最后一次无身份构建：先列举 10 项，实跑 10 passed／0 failed／1724 filtered out；各 exit 0
+env -u SCREENPIPE_CLI_MCP_REQUIRED -u SCREENPIPE_CLI_MCP_BUNDLE_DIR -u SCREENPIPE_TEST_CLI_MCP_EXPECTED_DIGEST PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" cargo test --locked --offline -p screenpipe-engine --lib cli::mcp_bundle::tests -- --list
+env -u SCREENPIPE_CLI_MCP_REQUIRED -u SCREENPIPE_CLI_MCP_BUNDLE_DIR -u SCREENPIPE_TEST_CLI_MCP_EXPECTED_DIGEST PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" cargo test --locked --offline -p screenpipe-engine --lib cli::mcp_bundle::tests -- --nocapture
+
+# 既有配置合同回归：先列举 49 项，实跑 49 passed／0 failed／1685 filtered out；各 exit 0
+env -u SCREENPIPE_CLI_MCP_REQUIRED -u SCREENPIPE_CLI_MCP_BUNDLE_DIR -u SCREENPIPE_TEST_CLI_MCP_EXPECTED_DIGEST PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" cargo test --locked --offline -p screenpipe-engine --lib cli::agent::tests -- --list
+env -u SCREENPIPE_CLI_MCP_REQUIRED -u SCREENPIPE_CLI_MCP_BUNDLE_DIR -u SCREENPIPE_TEST_CLI_MCP_EXPECTED_DIGEST PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" cargo test --locked --offline -p screenpipe-engine --lib cli::agent::tests -- --nocapture
+```
+
+十个收集项包含两个以子进程 flag 驱动的 helper；父测试实际启动测试二进制，分别捕获 build.rs 的 Cargo 输出和初始化后的运行环境。覆盖绝对相邻路径、缺身份不能信任 manifest、缺文件、错摘要／版本／内容、普通无供给、显式坏供给拒绝、由 manifest 字节生成身份，以及覆盖／清除伪造 shell 变量。旧配置回归只证明已有配置合同未被本切片破坏，不能证明 T010 已切本地来源。
+
+另以 `target/t025-synthetic.wZ7he9/mcp` 的四文件合成夹具走真实 Cargo 编译：版本 `0.20.4`、入口 `dist/cli.js`，manifest SHA-256 为 `6ffbe80b9e3d517477c2ebaa4459584beba446b777aa9fc275dd2f5dade38cad`。**这不是 T009 的真实 stage 或可运行 MCP**；三个 JS 文件仅含测试文本，不带 Bun／工具合同／许可验收。以下两条各 exit 0，列举 10 项后实跑 10 passed／0 failed／1724 filtered out；子进程同时断言实际编入的摘要等于该合成 manifest：
+
+```bash
+SCREENPIPE_CLI_MCP_REQUIRED=1 SCREENPIPE_CLI_MCP_BUNDLE_DIR="/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe-worktrees/feature-rebrand-cd/target/t025-synthetic.wZ7he9/mcp" SCREENPIPE_TEST_CLI_MCP_EXPECTED_DIGEST=6ffbe80b9e3d517477c2ebaa4459584beba446b777aa9fc275dd2f5dade38cad PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" cargo test --locked --offline -p screenpipe-engine --lib cli::mcp_bundle::tests -- --list
+SCREENPIPE_CLI_MCP_REQUIRED=1 SCREENPIPE_CLI_MCP_BUNDLE_DIR="/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe-worktrees/feature-rebrand-cd/target/t025-synthetic.wZ7he9/mcp" SCREENPIPE_TEST_CLI_MCP_EXPECTED_DIGEST=6ffbe80b9e3d517477c2ebaa4459584beba446b777aa9fc275dd2f5dade38cad PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" cargo test --locked --offline -p screenpipe-engine --lib cli::mcp_bundle::tests -- --nocapture
+```
+
+随后已清除供给开关并复跑上述无身份及 49 项配置回归，恢复普通开发构建状态。合成夹具留在忽略的 `target/` 中，不提交、不复制到发行包。红测先收集 10 项，骨架阶段 4 passed／6 failed（exit 101）；实现后曾 9 passed／1 failed，原因是 macOS `/var` 与 canonical `/private/var` 的预期路径不同，修正预期为 canonical 后通过。未借此改变生产路径校验。
+
+### 未执行与解除条件
+
+本切片不改 release workflow，不发布／安装，不访问真实录制、凭据或用户 MCP 配置。真实 bundle、MCP stdio／HTTP、平台 Bun、归档／npm 必需清单、Windows／Linux 和真实 hidden ACP 端到端运行均未验收。宿主二进制或构建机可被改写的攻击者、校验至执行的文件系统竞态也不在完整性检查的防护声明内。T025 仍需真实 stage、固定 Bun 内容／许可／校验与实际本地出包验证；T009 的依赖及共享 sccache 阻塞不因此解除，T010／T011 不解锁为完成。
 
 ## T009 未完成检查点（2026-12-03）
 

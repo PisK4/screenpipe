@@ -278,6 +278,10 @@ fn restart_after_database_fault() -> anyhow::Result<()> {
 }
 
 fn main() -> anyhow::Result<()> {
+    if let Err(error) = screenpipe_engine::cli::mcp_bundle::initialize_runtime_env() {
+        eprintln!("[screenpipe] bundled MCP identity unavailable: {error}");
+    }
+
     #[cfg(feature = "heap-prof")]
     let _profiler = dhat::Profiler::new_heap();
 

@@ -96,7 +96,9 @@ core 共用 `resolve_in/from_env/stdio_args/http_args`，固定逻辑身份 `scr
 
 **实施拆分**：新增 T025 承接 CLI 本地构建／出包前提，仍属已决定的 D2-local，不新增 npm 源、不运行 release workflow。复用 T009 的 stage／manifest 格式，将相同 MCP 内容和适配目标平台的 Bun 纳入 CLI 归档、npm 平台包与本地 staging 必需清单；Bun 固定来源、版本、完整性和许可证据按实际内容记录。engine 编译期身份来自已验证 stage，运行资源根由自身二进制位置确定，不写死 `/Applications`，不信任调用方 env 自报的摘要。普通非 MCP 开发构建可以不带该能力，但正式含 MCP 的出包检查必须拒绝缺失身份／payload，不能只靠可选编译值把残缺包放行。
 
-T025 供给成立后再实施 T010 的 agent setup 与 `screenpipe mcp setup` 切换：共用经校验本地入口，local-only 且只接受显式本地 key；缺 bundle／Bun／必要认证时先失败，不写配置或 skills，也不回退 registry／GitHub 分支／uv 或包内 discovery。保留 JSON/JSONC/TOML/YAML、其他 MCP、用户修改、owner-only 权限、备份／原子替换／并发保护和无 bundle 时仍可解绑。当前未改 CLI／桌面自动连接产品代码，避免在尚无可用供给时把原有 setup 一律改坏；这意味着浮动来源风险仍在，T010/T011/T025 均未完成。T009 的真实 bundle 和原生阻塞不因这份设计解除。
+**T025 engine 切片进度（2026-12-03）**：新增 `cli/mcp_bundle.rs`、build.rs 门禁及 CLI main 的启动前身份覆盖。未请求供给时编入空身份，普通开发构建可用；`SCREENPIPE_CLI_MCP_REQUIRED=1` 缺目录或显式目录不合法／损坏时构建失败。摘要由 build.rs 计算并经 core 校验，版本绑定仓内 package.json；资源根由二进制相邻 `mcp/` 确定，shell 自报运行身份被清理／覆盖。无身份与带合成身份各收集 10 项且全部通过，既有 agent 配置 49 项回归通过；真实 Cargo 无供给 `--bin screenpipe` 检查通过，required 缺目录以预期错误 exit 101。合成 manifest 不是实际 MCP 制品；真实 stage、平台 Bun、归档／npm 必需清单与端到端运行未完成，精确命令和边界见 acceptance。此切片不修改两条 setup 消费路径。
+
+T025 供给成立后再实施 T010 的 agent setup 与 `screenpipe mcp setup` 切换：共用经校验本地入口，local-only 且只接受显式本地 key；缺 bundle／Bun／必要认证时先失败，不写配置或 skills，也不回退 registry／GitHub 分支／uv 或包内 discovery。保留 JSON/JSONC/TOML/YAML、其他 MCP、用户修改、owner-only 权限、备份／原子替换／并发保护和无 bundle 时仍可解绑。当前未改 CLI setup／桌面自动连接消费代码，避免在尚无可用供给时把原有 setup 一律改坏；这意味着浮动来源风险仍在，T010/T011/T025 均未完成。T009 的真实 bundle 和原生阻塞不因这份设计解除。
 
 ### 2.3 D3 模型与二进制
 
