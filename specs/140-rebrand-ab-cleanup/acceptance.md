@@ -476,6 +476,26 @@
 - 逐轮日志／截图为 `<运行根>/no-capture-v2-run-{0,1,2}.{log,png}`；原始冒烟产物和首轮失败未覆盖。临时目录可能被系统清理，上述哈希用于核对留存副本，不保证将来仍能从原路径复现。第二轮收据 `passed=true`、`normal_restarts=2`、`final_normal_exit=true`、`real_capture_tested=false`、`installed_app_modified=false`，最终工作区无产品差异，三测试端口无监听残留；与 37 项原生单测不相加。
 - **T020 仅隔离原生回归及 no-capture 运行部分完成，任务保持 `[ ]`；E1／E5、整体 FR／SC 与 T021 均未关闭，最终合并条件尚未成立。** 授权持续采集、运行期 writer／资源／token 等待观测、完整故障／跨接口认证矩阵仍未完成；Windows／Linux blocked。未安装替换本机 App、未调用真实模型、未发布或 push。早期冒烟进入 UI 采集的偏差不能由后续 no-capture 成功消除。
 
+#### 已安装旧 App 的退出／重开与只读诊断（2026-12-03，未恢复持久写入）
+
+- **被测对象与授权。** 本次观察的是已安装旧 App，不是新候选或当前源码的运行验收；主程序 SHA-256 为 `8500b5f2c639325d75caacab169ebd2c36d789581a2906835c76dd60f6700945`，测量前已核对身份。用户批准一次正常退出／重新打开，正常退出失败即停止，不强杀、不改设置、不读录制正文或凭据；随后人工确认已点击退出，并另行批准只读筛选、脱敏 App 诊断日志。源码参考基线为 `Master-2@82eb723b270b110f71fdea7b91ebfd514ce6c73a`，不能把当前源码中未在旧二进制核对的分支当作旧版运行证据。
+- **一次退出与人工确认后的状态。** 首次前检误向 3030 请求 `/install-state` 得到 403，断言在发送退出请求前停止；保留原收据，修正为控制端口 11435 后才发送一次 `/usr/bin/osascript -e 'with timeout of 10 seconds' -e 'tell application id "screenpi.pe" to quit' -e 'end timeout'`。命令 exit 1、AppleEvent 超时 `-1712`，随后等待 45 秒未见进程退出，即停止操作。人工随后确认点击退出，实测 `keep_search_after_quit=true`、`capture_intended=false`、`capture_running=false`、`search_only=true`；PID 仍为 `42269`，3030／11435 仍由该 PID 监听。这是 Quit-to-search，不是进程退出；超时与等待确认框相符，但未直接观察窗口，具体原因未核实。
+- **一次重开、180 秒观察。** `/usr/bin/open -a /Applications/screenpipe.app` 仅执行一次，exit 0。2026-12-03 08:14:18–08:17:18 UTC（16:14:18–16:17:18 UTC+8）的 36 次健康采样中，整体均为 `degraded`，`frame_status` 为 2 次 `stale`、随后 34 次 `ok`；`pipeline.frames_db_written` 始终为 `8988`，末帧始终为 `2026-12-02T02:35:15+08:00`。结束时采集意图／运行状态恢复为 true、`search_only=false`，但未验证新增持久帧；PID 与两端口 owner 未变，`process_restart_performed=false`、`capture_metadata_recovered=false`。此前脚本误查 `vision.frames_db_written`，本次改读官方安装脚本使用的 `pipeline.frames_db_written`，不能把此前未输出解释为响应缺少计数。
+- **只读日志分类，不是根因结论。** 对 2026-12-03 08:14:00–08:20:00 UTC 窗口，只在已安装二进制验证过固定文案后提取时间、固定事件、错误码及计数，不输出或保存原始消息／动态错误文本。窗口内一次启动采集超时、六次后续采集超时，预算均为 20 秒；截图来源准备失败 64 次且缓存帧均不可用，其中 60 次 `stream_restart_deferred`、3 次工作线程超时、1 次工作线程忙；该窗口未匹配到 consent 退避告警，不等于证明系统授权无异常。另有 7 次 SCK 显示器枚举失败／CoreGraphics 回退配对、一次原生流停止失败（错误码 `-3808`，未解释其语义），08:15:05 UTC 有一次流启动记录，但不证明产出帧。已证实存在上游截图来源准备失败，尚未确认底层根因、各类超时是否同因或数据库故障；通用超时日志里的推测不能当作 DB 故障证据。较早 `screenshot-failure-reasons.json` 的 60 条未分类已由后续 `screenshot-backoff-diagnostics.json` 完成分类，旧收据保留、不覆盖。
+- **证据留存。** 根目录 `/private/tmp/rb-normal-restart-1m2g6zwj/`；下表均为本机已核验的脱敏收据，临时目录可能被系统清理。`before.json`、`preflight-correction.json`、`before-v2.json`、`quit-intent.json`、`quit-result.json`、`after-quit.json` 及重开意图／事件收据一并保留，未重跑一次性操作或覆盖历史结果。
+
+| 脱敏收据 | SHA-256 |
+|---|---|
+| `quit-event.json` | `2560ac86d4dd49432e1de730e9959951cec7d88f622861938beac9f0774a6989` |
+| `quit-timeout-disposition.json` | `1d692edf456f004812b48eeea17c7f8608a8e4ae920ee7a0dd2c65e57261dd86` |
+| `after-reopen.json` | `e7a5d30989989a127fc3cb3e2b789d985feedf0888aa1ef94a0b3a890253108f` |
+| `capture-log-diagnostics.json` | `e188b4f5078761d465c3c3b2f7264602aaa82e287256cdfd57c73dcc3c667648` |
+| `screenshot-log-event-summary.json` | `32711afc7252cc38be271ee1b7b4a146853a870f2c4ebb2ec93c2cf375b55210` |
+| `screenshot-backoff-diagnostics.json` | `ae8b9f3298f89fae589827953d82367ba9e7ba5d39007708cb6f18e364b59459` |
+| `native-capture-diagnostics.json` | `d39c0a60756c102085c3bbb053035f5a531eaeb57a37fa0da6d90950402f2bd6` |
+
+- 本次仅完成上述旧 App 状态转换观察和后续只读诊断；未强杀、修改设置、读取录制正文／数据库／keychain／凭据、追加编译、重跑官方安装预检或替换 App。日志诊断阶段未再操作 App；未恢复持久写入，未证明完整进程重启、持续采集恢复、运行期单 writer／资源或新候选有效。不得将退出／重开次数计入 T020 的两次采集恢复进程重启，也不增加测试通过数。ACP 目标仍零收集、未执行，未追加 feature 重编译；T020／T021 保持 `[ ]`，SDD140 整体验收未完成。
+
 ### T021：纯解析、代码撤回差异与证据整合（部分完成，2026-12-02，macOS arm64）
 
 - 被测 HEAD：`8ae2a4a5ed93f4c00f1ce72d9c1306dbb6ec9977`；基线及本次核对的 `Master-2`：`8e988da80b6bcf3d2dbb2ef1ad334a26c32d57a6`。三项测试及撤回差异演练开始时 feature 工作区干净；本次只更新 `acceptance.md`、`tasks.md`、`plan.md` 和 `contracts/retirement.md`，不改产品、测试、绑定或 schemas。以下证据不关闭 T020 依赖，也不将 T021 标记完成。
