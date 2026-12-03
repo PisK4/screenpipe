@@ -124,7 +124,7 @@ T025 供给成立后再实施 T010 的 agent setup 与 `screenpipe mcp setup` �
 
 | 依赖 | 当前 manifest / 用途 | 固定 rev 与 lock | 可读 license 证据与未确认项 |
 |---|---|---|---|
-| `cpal` | SDK `packages/sdk/recorder-core/Cargo.toml:24` 仍引用 Git；主引擎 `crates/screenpipe-audio/Cargo.toml` 用 `vendor/cpal` | SDK rev `01b68e60c80a59bbc1cac3629e725cf3bb2e4901`，见 `packages/sdk/Cargo.lock`；根 lock 的主引擎 vendor 条目无 git source | Git rev manifest 声明 Apache-2.0；vendor 带 Apache license。`vendor/README.md` 记载其 cidre pin 差异。是否要将 SDK 来源独立化需单独核对 |
+| `cpal` | SDK recorder 使用 Git `01b68e60c80a59bbc1cac3629e725cf3bb2e4901`；主 audio／App 使用 `vendor/cpal`，已比对为 `aa6b20a265bd1d9e240f11db26824b531546395b` + cidre pin，另省略两项非编译文件 | 根／App lock 为 path 包、cidre `0.16.1@8d0f730`；SDK／SDK example 的同一 cpal rev 分别锁到无 rev 约束的 cidre `0.15.1@7049fbf`／`0.15.1@8481f3f`；example 的 screenpipe-screen 条目还滞后当前 manifest | 三处 Apache-2.0 LICENSE 同字节；SDK 与 vendor 基线相差 7 个提交、12 个文件，含 VPIO／SCK／WASAPI 行为，不等价。正式上游等价与平台未验；T015 只完成离线取证，仍 blocked，未切来源／改 lock |
 | `eventkit-rs` | `screenpipe-connect` 与桌面 Tauri manifest | `9dd52787c8435d734ed443e2d5641f45b0177cae`；根、桌面 lock 均有记录 | manifest 为 Apache-2.0、指向非 screenpipe upstream 且有 LICENSE；补丁/来源关系需核 |
 | `muda` | 桌面 `[patch.crates-io]` | `327f3f8198b0ecdc3d58d7be85dfb83b2fa0d05d`；桌面 lock 解析 Git rev；SDK locks 有 registry 版本，不代表同一补丁 | Apache-2.0 OR MIT，含 license 文件；macOS 菜单补丁内容必须比较 |
 | `opf-rs` | `crates/screenpipe-redact/Cargo.toml` 通用与 macOS feature 两处 | `e725ad5e8a89ae46e4cb38022a26e746c37329b6`；根及桌面 lock 有记录 | CC BY-NC 4.0；NOTICE 对商业用途另作说明，是高优先级许可门禁 |

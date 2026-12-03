@@ -1,8 +1,8 @@
 # Acceptance Evidence: Rebrand C＋D
 
-**状态**：T002、T007 与 T008 局部验收通过（T008 为 macOS 官方队列原生合成测试 + 前端 mock）；T009 源码与局部测试已有结果，但真实 bundle、HTTP/built transport 与 App 原生验收 blocked。T025 的 engine 编译身份／资源根切片已有合成验证，真实 MCP／Bun／出包清单仍未完成。T012 的 speaker 模型固定来源、运行期内容校验与缓存保护已有局部验证，模型导出链／许可归属和真实录音／平台验收仍 blocked。T013 的文本模型固定来源与校验切片已通过合并特征 lib 222 项测试。T014 的图像模型固定来源／共享单文件校验切片通过合并特征 lib 227 项，metallib／ORT 仅补静态盘点；真实权重推理、许可声明矛盾与分发门禁仍未关闭。T009、T025、T012、T013、T014 均保持未勾选。Rebrand C＋D 整体尚未完成，普通 OAuth 默认仍依赖旧 broker。
+**状态**：T002、T007 与 T008 局部验收通过（T008 为 macOS 官方队列原生合成测试 + 前端 mock）；T009 源码与局部测试已有结果，但真实 bundle、HTTP/built transport 与 App 原生验收 blocked。T025 的 engine 编译身份／资源根切片已有合成验证，真实 MCP／Bun／出包清单仍未完成。T012 的 speaker 模型固定来源、运行期内容校验与缓存保护已有局部验证，模型导出链／许可归属和真实录音／平台验收仍 blocked。T013 的文本模型固定来源与校验切片已通过合并特征 lib 222 项测试。T014 的图像模型固定来源／共享单文件校验切片通过合并特征 lib 227 项，metallib／ORT 仅补静态盘点；真实权重推理、许可声明矛盾与分发门禁仍未关闭。T015 已完成 cpal 消费路径、固定内容与补丁的离线取证；SDK／vendor 不等价，正式上游、完整归属和平台未验，没有切换来源。T009、T025、T012、T013、T014、T015 均保持未勾选。Rebrand C＋D 整体尚未完成，普通 OAuth 默认仍依赖旧 broker。
 **代码基线**：`f928bab7f4f9d297081f80024f34e9909774b18d`。
-**被测实现 SHA / 工作树差异**：T002：`f8219c034`；T007：`07c99d7b6`；T008：`c346a2603`（测试时为 `07c99d7b6` + 该 Task 差异）；bundled skills 派生同步：`e18df84c2`；T009 检查点：`923c11181`（验证时为 `e18df84c2` + 该提交的产品与测试差异，彼时尚未提交）；T025 engine 切片：`599790d35`；T012 切片：`c5e2ca017`（测试时为 `599790d35` + 该提交的 audio 产品／测试差异）；T013 切片：`3a9013297`（测试时为 `c5e2ca017` + 该提交的文本模型产品／测试差异）；T014 切片：`3a9013297` + 本文件所属提交的图像模型／共享 helper 产品与测试差异（测试时尚未提交）；规划：`41421db1c`。
+**被测实现 SHA / 工作树差异**：T002：`f8219c034`；T007：`07c99d7b6`；T008：`c346a2603`（测试时为 `07c99d7b6` + 该 Task 差异）；bundled skills 派生同步：`e18df84c2`；T009 检查点：`923c11181`（验证时为 `e18df84c2` + 该提交的产品与测试差异，彼时尚未提交）；T025 engine 切片：`599790d35`；T012 切片：`c5e2ca017`（测试时为 `599790d35` + 该提交的 audio 产品／测试差异）；T013 切片：`3a9013297`（测试时为 `c5e2ca017` + 该提交的文本模型产品／测试差异）；T014 切片：`5ea1ab394`（测试时为 `3a9013297` + 该提交的图像模型／共享 helper 产品与测试差异；提交后定向复测见 T014 节）；规划：`41421db1c`。
 
 ## 前置义务：140 T020/T021 未关闭
 
@@ -24,7 +24,7 @@
 | FR-007 / SC-004–005 | 下文 T008 命令：`bun run test:tauri skills::tests -- --list`（18 项）与 `bun run test:tauri skills::tests -- --nocapture`（18 passed）；前端 Vitest 4 files / 64 passed；`bun run typecheck`；官方 `bun run bindings:generate` 后 `bun run bindings:check`（1 passed） | macOS 官方机器级队列、隔离临时目录、wiremock/原始 loopback 断流夹具；前端 mock | bundle-only 固定 14 项；严格 lock／内容／许可／mode 校验；实际字节上限；已有目标不联网不覆盖；失败清理 staging；并发至多一个原子 no-replace 安装 | passed（macOS 原生合成 + 前端 mock；真实 GitHub 安装、Windows/Linux 文件系统行为和第三方分发法律审查未验证） |
 | FR-008 / SC-004–005 | 下文 T009：bundle 8、runtime 66、stage/前端构建入口 18、client/bundled skills 38 项 passed；HTTP 文件 SDK 加载失败为 0 test；真实 stage exit 1 | 临时文件/假 Bun argv-env、合成 bundle、mock client；无真实 stage 或 App 原生运行证据 | ACP prewarm/spawn、CLI、UI 配置均解析为同一固定本地内容且不请求 `@latest`；失败不阻塞录制 | blocked（T009 局部合同通过；HTTP/built transport、App 编译/资源复制未验证，T010/T011 未实施） |
 | FR-009 / SC-004–005 | 下文 T012：下载器 13 passed／3 ignored、speaker 3 passed；T013：组合 redact lib 222 passed；T014：图像 ONNX 9、MLX 配置 4、共享合同 12，组合 lib 227 passed | 隔离缓存、loopback 与固定字节 fixture；speaker 实体另有取证，文本／图像权重仅核对固定 revision 元数据，未真实推理；metallib／ORT 仅静态盘点 | speaker、文本与图像模型固定 commit；缓存／下载校验、坏内容不提升与失败保留已接线；摘要不代替许可或实际来源自主 | partial（T012–T014 的模型完整性切片局部通过；导出链、许可／归属、真实运行与平台仍 blocked；metallib／ORT 的固定供给未实施） |
-| FR-010 / SC-004 | manifest/lock/rev/patch/license 一致性检查、`git diff --check`；受影响 crate 收窄测试 | 固定 Git 内容与平台证据逐 crate 记录 | 八项依赖逐个可追溯；补丁/features/license 不丢；无等价上游或平台证据缺失则 blocked | not-run |
+| FR-010 / SC-004 | 下文 T015：cpal 四份主要 lock、两条产品消费路径、SDK→vendor 补丁链及全量字节／执行位断言（exit 0）；其他 crate 待核 | 已有本机 Git 对象与仓内文件的离线静态取证；未运行 Cargo／平台或取得正式上游候选 | 八项依赖逐个可追溯；补丁/features/license 不丢；无等价上游或平台证据缺失则 blocked | partial（仅 cpal 静态取证；SDK／vendor 不等价，正式上游／归属／平台仍 blocked；T016–T022 未验） |
 | FR-011 / SC-005 | 相关配置/SecretStore/SQLite 隔离 fixture 测试 | 临时 HOME、合成配置与历史 | 不清空/静默改写用户设置、凭据、Pipe、workflow、历史；disconnect 只清理本项目拥有且未被改写条目 | not-run |
 | FR-012 / SC-005 | 下文 T012：首次校验在后台、好缓存零下载、刷新判断 2 passed；T013：合并特征 lib 222 passed；T014：共享流式／缓存合同 12 项通过，组合 lib 227 passed | 临时文件／loopback 合成测试；文本／图像获取沿用后台 worker 装配；无持续采集或硬件时延证据 | 模型通过校验前不作为可用资源；好缓存先读校验，失败保留；模型获取不加入录制启动等待；单 writer 与释放策略不变 | partial（T012–T014 局部合同通过，不证明零资源竞争；完整音频 section 4、持续录制、metallib／ORT、其他供给路径和平台未验） |
 | FR-013 / SC-004–006 | acceptance 逐项核对环境、SHA、命令、结果 | mock/合成/隔离/真实服务按项标记 | 每项 passed/failed/blocked/not-run；mock 不冒充真实授权、分发许可或多平台验证 | not-run |
@@ -41,9 +41,83 @@
 
 事实与任务拆分见 [research §2.2](research.md#22-d2-第一方-mcp-包与预热)、[供给合同](contracts/supply-resources.md) 与 [tasks](tasks.md)。本次不运行 release workflow，不发布或安装。
 
+## T015 cpal 消费路径与补丁离线取证（2026-12-03）
+
+**只读取证，未完成 Task**：被核对产品树为 `5ea1ab394f8cc58cac602cd81355ea8f7c49d3c4`；本节所属提交只补文档。没有改任何 manifest、lock、vendor 源码或产品行为，没有运行 Cargo／原生构建／硬件录音，也没有联网获取正式上游、创建镜像。T015 保持 `[ ]`，FR-010 只有 cpal 的静态证据为 partial，不表示八项依赖或来源自主化通过。
+
+### 消费者、target 与 lock
+
+| 消费面 | manifest／调用 | 当前解析与边界 |
+|---|---|---|
+| 主引擎／App | `crates/screenpipe-audio/Cargo.toml` 为 `cpal = { path = "../../vendor/cpal" }`；App 经 `screenpipe-audio` 间接使用；vendor 被根 workspace 排除 | 根 `Cargo.lock` 与 `apps/screenpipe-app-tauri/src-tauri/Cargo.lock` 均为 path `cpal 0.15.3`，没有 source／checksum；cpal 的 macOS cidre 为 `0.16.1`、rev `8d0f7307d201d75328ed82ea0d4ca7bb0a649716`。lock 不证明 vendor 内容身份，须结合下方逐文件比对 |
+| SDK recorder | `packages/sdk/recorder-core/Cargo.toml` Git `https://github.com/screenpipe/cpal.git`、rev `01b68e60c80a59bbc1cac3629e725cf3bb2e4901`；SDK napi 与 `packages/sdk/tauri/rust` 间接消费 | `packages/sdk/Cargo.lock` 的 cpal 为该 Git SHA；传递 cidre 为 `0.15.1@7049fbfbb92a5b3ed034d3c3162e2fccf3dd5f3e`，source 没有 `?rev=`。图中另经 screenpipe-screen 带入 `0.16.1@8d0f730`，不是所有 cidre 都已升到 0.16.1 |
+| SDK Tauri example | `packages/sdk/examples/tauri-app/src-tauri/Cargo.toml` 依赖 SDK 插件，独立 workspace／lock | 同一 cpal SHA 的无 rev cidre 来源锁到 `0.15.1@8481f3f0dc7dd39bb5be80d9424bfac0cad3801a`，与 SDK 根 lock 不同；其 screenpipe-screen 条目仍依赖带 rev 的 cidre 0.15.1，而当前 screenpipe-screen manifest 已为 `8d0f730`／0.16.1。尚未运行解析，不声称此 lock 当前可用 |
+| SDK 插件目录旧 lock | `packages/sdk/tauri/rust/Cargo.lock` | 仍为 screenpipe-tauri 0.2.0、缺 recorder-core／cpal；当前 manifest 为 0.4.3，不把此陈旧文件当当前插件依赖证据 |
+| vendor 示例 | `vendor/cpal/examples/ios-feedback/Cargo.toml`、`examples/wasm-beep/Cargo.toml` 使用 `path = "../.."`，后者启用 wasm-bindgen | 上游示例不是产品构建入口；未编译。livetext-stress 的空 lock 不含 cpal |
+
+两个产品直接声明都没有显式 features／default-features。已从本机 Git 对象直接读取 SDK 固定提交的 Cargo.toml，并与 `aa6b20a`、vendor 比较：无 `default` feature 键，显式 feature 为 Windows `asio` 与 Android `oboe-shared-stdcxx`，另有可选依赖形成的隐式 feature；四份主要 lock 均无 asio-sys。target 表覆盖 Windows windows 0.54.0／可选 ASIO，Linux／BSD ALSA／可选 JACK，macOS CoreAudio＋cidre，iOS CoreAudio，以及 Android／Web；三份 manifest 的 target／feature 规格中，实质依赖差异为 macOS cidre 是否固定 rev 及固定值。仅核 manifest／lock，不代表已经核实 Cargo 各 target 的实际启用 feature 或原生通过。根 patch 只有 hf-hub，App patch 只有 muda，SDK 无 patch，均未替换 cpal。
+
+SDK 的 `recorder-core/src/audio.rs` 使用默认输入设备做电平采样，macOS 调用 `build_input_stream(..., None, None)`，没有 opt-in VPIO。因此不能把 vendor 的 VPIO 硬件记录当作 SDK 路径证据；同样不能把后端差异直接说成 SDK 已复现的故障。主 audio 与 SDK 的用途、依赖图不同，升级前须分别验证。audio manifest 注释的 “Tracks screenpipe/cpal main” 不足以描述当前固定 vendor 快照，本轮只记录、不改该注释。
+
+### 实际命令与全量文件比对
+
+只使用已有本机 Cargo Git 对象；从本 worktree 根执行，未写缓存仓库的 index。`git archive` 展开至本次新建空目录，没有在第三方源码目录内运行解释器或构建脚本。
+
+```bash
+CPAL_DB="$HOME/.cargo/git/db/cpal-0189884d253fff8c"
+git --git-dir="$CPAL_DB" cat-file -t aa6b20a265bd1d9e240f11db26824b531546395b
+git --git-dir="$CPAL_DB" show 01b68e60c80a59bbc1cac3629e725cf3bb2e4901:Cargo.toml
+git --git-dir="$CPAL_DB" diff --stat 01b68e60c80a59bbc1cac3629e725cf3bb2e4901 aa6b20a265bd1d9e240f11db26824b531546395b
+git --git-dir="$CPAL_DB" log --reverse --format='%H %s' 01b68e60c80a59bbc1cac3629e725cf3bb2e4901..aa6b20a265bd1d9e240f11db26824b531546395b
+git --git-dir="$CPAL_DB" tag --list
+# 实际 mktemp 返回 target/t015-cpal-baseline.wTTYpm；下面两条使用该目录。
+git --git-dir="$CPAL_DB" archive aa6b20a265bd1d9e240f11db26824b531546395b | tar -x -C target/t015-cpal-baseline.wTTYpm
+diff -ru target/t015-cpal-baseline.wTTYpm vendor/cpal
+python3 -I target/t015-cpal-evidence-check.py
+```
+
+`cat-file` 为 commit；SDK manifest 可读（不能沿用“本地缺源码”的早期代理结论）。两固定提交的 stat 为 **12 files changed, 1108 insertions(+), 163 deletions(-)**；范围 log 有下表 7 项。tag 输出为空，本机 registry 也未定位正式 cpal 源码；未取正式上游，因此正式上游等价仍 not-run，而非已证明不存在等价版本。
+
+`diff -ru` exit 1 是预期差异，不是等价通过：vendor 缺 `.github/workflows/cpal.yml`（8,331 B）与 `examples/ios-feedback/cpal-ios-example.xcodeproj/xcuserdata/mikeh.xcuserdatad/xcschemes/xcschememanagement.plist`（462 B），分别为 CI 与 Xcode userdata，不参与产品编译；共有文件只有 Cargo.toml 的 cidre rev 从 `8481f3f0dc7dd39bb5be80d9424bfac0cad3801a` 改为 `8d0f7307d201d75328ed82ea0d4ca7bb0a649716`。README 的 “One change only” 对共有文件成立，但不能省略文件集合的两项差异。
+
+临时 `target/t015-cpal-evidence-check.py` 在仓库根通过 `python3 -I` 运行，exit 0：断言无额外／非普通文件、缺失集合恰为上述两项、共有文件内容／执行位只有 Cargo.toml 不同、该差异恰为一次 rev 替换；另断言三处 LICENSE 摘要、cidre rev 与 feature 规格。该临时脚本与展开目录均不入提交。内容树摘要算法为：所有非目录必须为普通文件，相对路径统一 `/` 后按 UTF-8 字节排序，逐行 `path\t100644或100755\t小写文件SHA256\n` 拼接为 UTF-8，再算 SHA-256；执行位任一位非零记 100755。可据此重建检查，不把本机临时目录当长期制品来源。
+
+| 内容树 | 文件数／bytes | 上述算法 SHA-256 |
+|---|---:|---|
+| Git archive `aa6b20a` | 86／631,743 | `7f311e66ed526b35db4e399d69db71b11e3fa0a8473e50241e2d6fbe3b849327` |
+| 仓内 vendor/cpal | 84／622,950 | `1cef4b216cd1c1bd213908eb4c8634d1646f1e305153a33dc5d494339244e381` |
+
+这些是本轮静态取证摘要，不是 Cargo path 包的运行期校验或再分发制品签名；没有据此新增可信下载源。
+
+### 补丁链与 cidre 风险
+
+SDK `01b68e60` 到 vendor 基线 `aa6b20a` 的 7 项后续提交：
+
+| commit | 实际差异 |
+|---|---|
+| `99f7c0f175217b5e47e4e454acbc02089d1fdd29` | macOS VoiceProcessingIO 输入设置 |
+| `2f7526095f3ff1524c3d561537c6586a5e2e6968` | SCK 音频挂载小尺寸／低帧率 screen sink，增加保活与释放处理 |
+| `c7a610aee5c6037c9c69dc5bf7f2a850da8d8b12` | macOS cidre 从浮动 Git 改为固定 `8481f3f` |
+| `e7edfa174466e87a467d1a58e3a4aec233ff8a21` | WASAPI `SetThreadPriority` 改传 `GetCurrentThread()` 句柄，而非把线程 id 强转成 HANDLE |
+| `3e4477576bfd15806b9200ed2734a7c63e0c20c1` | 动态 Device 转发 VPIO 选项，配置原生 duplex unit |
+| `5e665700f644aa34482a8ae831009c0b96c7a6f3` | 原生 VPIO／重采样硬件断言 |
+| `aa6b20a265bd1d9e240f11db26824b531546395b` | VPIO stop／callback 路径修复、预分配缓冲及溢出测试 |
+
+这不是仅一处 pin 的差异：CoreAudio macOS mod diff 502 行、新增 vpio.rs 266 行、SCK mod 69 行、WASAPI stream 9 行，另有选项默认值／转发、示例和文档。Linux ALSA、iOS／Android／Web 后端与 traits.rs 的限定路径 diff 无输出，但仍不等于其依赖解析、编译或实际行为已验证。不能因版本都为 0.15.3 或 repository 字段写 rustaudio/cpal 就宣称与正式版等价。
+
+另外从本机 cidre Git 对象逐个读取 `7049fbf...:cidre/src/os.rs`、`8481f3f...:cidre/src/os.rs` 与 `8d0f730...:cidre/src/os.rs`：两个 SDK lock 的旧 commit 均在 `Status::result` 中使用 `unsafe { std::mem::transmute(self) }`，vendor 使用的新 commit 改为显式 is_ok／Ok／Err 分支。这与 vendor README 记录的 debug-assertions 下错误 OSStatus 转换风险一致；**本轮未在 SDK 复现 abort，不声称其麦克风路径必然触发**。主 vendor 的 pin 不能被描述为 SDK 同时已修复。
+
+### 许可、已有记录与解除条件
+
+SDK 固定 checkout、`aa6b20a` 展开树与 vendor 的 `LICENSE` 均为 Apache-2.0 原文，**11,357 B**，SHA-256 `c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4`；三处均无 NOTICE、未定位独立 asio-sys/LICENSE。缺独立文件本身不证明违反许可；现有 Apache 文本也不替代每个补丁、可选 ASIO、传递依赖及实际打包归属的核定。本轮不新增／改写第三方许可，也不启用 ASIO。
+
+`VPIO-VALIDATION.md`（5,407 B，SHA-256 `7643bba363f7ea9d3e5fd9df9afe18202de535cd4a87c9073502e2926952d384`）是快照随附的既有记录，描述单台 Apple Silicon／macOS 26.6.2 的测试与声学观察，明确不是干净的 AEC／ERLE 测量，且列出 Bluetooth／USB／HDMI、路由变化、Intel／旧系统／长会议等未验。源码有 3 项普通单测（含不碰硬件的可变帧缓冲测试）及 2 项需真实麦克风许可的 ignored live 测试，**本轮都未执行**；文档自述不当作本轮验收。
+
+当前结论：**SDK 与 vendor 内容不等价，正式上游候选等价性未核实；无已经验证可实施的来源替换路线，T015 仍 blocked**。不为消除旧 URL 而升级 SDK、降级 vendor、改 lock 或删除 VPIO／WASAPI 能力。后续须固定候选上游及完整补丁并比较实际 API／target／features／归属，分别保留 SDK 电平采样与主 audio 捕获合同；配对更新所有受影响 manifest／locks，处理 SDK 传递 cidre 漂移及 example 陈旧 lock，并在 macOS／Windows／Linux 按实际影响验证，含 `docs/TESTING.md` 音频 section 4。真实持续录制、原生队列与 140 T020／T021 义务不由静态取证关闭。
+
 ## T014 图像 PII 模型固定来源与共享校验（2026-12-03）
 
-**未完成 Task 的来源／校验切片**：被测源码为 `3a9013297` + 本文件所属提交的图像模型／共享 helper 产品与测试差异。只实施两种图像模型的固定来源与下载／缓存保护；metallib／ORT 仅静态盘点，未修改其获取或出包代码。T014 保持 `[ ]`，不能用本切片关闭整个资源供给或分发门禁。
+**未完成 Task 的来源／校验切片**：实现已提交于 `5ea1ab394`；下列历史测试时为 `3a9013297` + 该提交的图像模型／共享 helper 产品与测试差异，提交后另有同 SHA 的定向复测。只实施两种图像模型的固定来源与下载／缓存保护；metallib／ORT 仅静态盘点，未修改其获取或出包代码。T014 保持 `[ ]`，不能用本切片关闭整个资源供给或分发门禁。
 
 ### 固定来源与内容身份
 
@@ -95,6 +169,20 @@ rustfmt --edition 2021 --config skip_children=true --check \
 | lib／`onnx-cpu,opf-text` | 227 | **227 passed／0 failed／0 ignored／0 filtered，19.38s** | `bc48ns6mr`，exit 0；该组合下 redact lib 全量，非 workspace／App／真实模型验收 |
 
 两条固定来源红测先实跑为 **0 passed／2 failed／218 filtered，exit 101**（`bq7hqnff2`），原因是旧 `resolve/main` 与固定 revision 不符；pin 后通过。共享合同新增“自定义目标名与远端名分离”“非法摘要不创建父目录”“整组清单任何 IO 前校验”，原有坏下载、IO 错误、链接、取消、好缓存零请求与保留 mtime 等回归继续通过。旧图像单测会尝试真实 HF 下载且容忍网络结果，已替换为确定性目录目标拒绝测试；不再把它当真实下载证据。上述四文件 rustfmt check exit 0；未整文件格式化 engine，既有格式债／`model_labels`／Cargo 许可字段告警未处理。
+
+### 提交后定向复测
+
+被测产品树为 `5ea1ab394f8cc58cac602cd81355ea8f7c49d3c4`。提交后在同一 worktree、同一 1.94.0 工具链执行下列命令（`bflwe13ei`，exit 0），先列举再实跑；没有重跑上述组合 lib 全量，也没有增加真实模型或原生平台证据：
+
+```bash
+export PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH"
+cargo test --locked --offline -p screenpipe-redact --lib --features onnx-cpu adapters::rfdetr:: -- --list
+cargo test --locked --offline -p screenpipe-redact --lib --features onnx-cpu adapters::rfdetr::
+cargo test --locked --offline -p screenpipe-redact --lib --features onnx-cpu adapters::text_model_files::tests -- --list
+cargo test --locked --offline -p screenpipe-redact --lib --features onnx-cpu adapters::text_model_files::tests
+```
+
+图像适配器收集 9 项，实跑 **9 passed／0 failed／215 filtered，0.04s**；共享下载器收集 12 项，实跑 **12 passed／0 failed／212 filtered，0.02s**。这只确认已提交代码的定向回归，T014 仍未完成。
 
 ### 行为变化与限制
 

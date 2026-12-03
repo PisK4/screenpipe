@@ -46,7 +46,7 @@
 **Goal**: 按依赖固定来源、补丁内容、license/NOTICE、feature、lock 与平台验证逐项记录；未证实的来源不算自主完成。
 **Dependencies**: T001；不创建远端仓库/镜像。具名目标另行确认。
 
-- [ ] T015 [US3] D4 `cpal`：比较 SDK Git rev 与主仓 vendor 内容/patch，核对所有 manifest/lock 消费者、Apache-2.0 权利材料和目标平台；仅等价且验证通过才切换来源，否则保留 blocked。对应 FR-010、FR-013、SC-004。测试过滤器实现时用 `-- --list` 收窄。
+- [ ] T015 [US3] D4 `cpal`：比较 SDK Git rev 与主仓 vendor 内容/patch，核对所有 manifest/lock 消费者、Apache-2.0 权利材料和目标平台；仅等价且验证通过才切换来源，否则保留 blocked。对应 FR-010、FR-013、SC-004。测试过滤器实现时用 `-- --list` 收窄。**离线取证，未改来源／manifest／lock**：SDK `01b68e60` 与主 audio／App vendor `aa6b20a` + cidre `8d0f730` 内容不等价，间隔 7 项提交含 VPIO／SCK／WASAPI 修复；全量字节／模式比对证实 vendor 共有文件仅改 cidre pin，另少 CI／Xcode userdata 两文件。SDK 根／example lock 的无 rev cidre 0.15.1 分别为 `7049fbf`／`8481f3f`，example 另有陈旧 screenpipe-screen 条目；主 vendor 为 cidre 0.16.1。三处 Apache LICENSE 一致，原生／正式上游等价与逐补丁归属未验；源码有 3 项普通／2 项 ignored live 测试，本轮未运行。断言脚本 exit 0 只证明静态内容，T015 仍 blocked；解除需候选固定来源与补丁／target／feature／权利等价核定、全部相关 manifest／lock 配对及音频 section 4／三平台验收，不能用降级删补丁或统一版本号替代。详见 acceptance 的 T015。
 - [ ] T016 [US3] D4 `eventkit-rs`：核对固定 rev、所有 manifest/lock、patch/feature、Apache-2.0 上游材料与 macOS 平台行为；无可验证等价上游则 blocked，不能自建未具名镜像。对应 FR-010、FR-013、SC-004。
 - [ ] T017 [US3] D4 `muda`：核对 Git patch 与候选上游菜单行为、target feature、license 与桌面/SDK lock；无等价候选或缺平台验证则 blocked。对应 FR-010、FR-013、SC-004。
 - [ ] T018 [US3] D4 `opf-rs`：核对 `e725ad5e8a89ae46e4cb38022a26e746c37329b6` 内容、macOS `metal` feature、全部 lock 与上游权利材料；原 `CC BY-NC 4.0` LICENSE/NOTICE 必须保留。缺经核实可实施路线则 blocked。对应 FR-009–010、FR-013、SC-004。
