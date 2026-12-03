@@ -409,6 +409,29 @@
 - 用户随后仅批准编译阶段连接现有本机 sccache，测试执行保持原隔离，不禁用缓存、不启动第二个服务，若仍失败则停止。**本次获准的前提不成立**：2026-12-03 06:21:54 UTC，配置端口 `4226` 无监听，未发现 sccache 进程；TCP 连接返回 `[Errno 61] Connection refused`，`nc -z -w 2 127.0.0.1 4226` exit 1。因此停在编译前检查，未调整沙箱或再次运行 Cargo；本轮 **0 编译、0 收集、0 执行、0 passed**。这是当时的前检采样，不能追溯证明首轮 EPERM 根因，也不代表服务此后状态。
 - 新收据 `/private/tmp/rb-pipe-life-v2-preflight-iq9navoy/preflight-results.json`，SHA-256 `0897243fb6a9d007f160dd8e47fca6bd329fd6a9582eaee79d2fca34fe2c1c41`；保存时核对六个源码文件、Cargo.lock、ORT、主线状态、受保护研究文档与首轮证据均未变。临时目录证据可能被系统清理。本切片仅固化上述阻塞事实，不提交未编译验证的草稿、不启动／重启缓存、不禁用缓存、不操作已安装 App、不读取真实录制或凭据、不重跑安装预检；不增加通过计数，T020／T021 仍 `[ ]`，A/B 整体验收未完成。
 
+#### 后续 Pipe token 生命周期分阶段验证（2026-12-03，局部通过）
+
+- 本节更新上文的草稿／覆盖登记状态，保留此前两次阻塞及其收据：测试已提交为 `eacc059fba7ab34795b0f5294ba31c8334288844`，经 `--no-ff` 合入 `Master-2@98727994b1d93562fb2eaaf86eecb89e98d2e7e1`。切片仅含 `crates/screenpipe-engine/tests/pipe_token_lifecycle.rs`、覆盖映射和生成报告，未改生产代码；T020／T021 仍 `[ ]`。
+- 被测基线 `aa7ca89809d7e8082d7cb6f358344affd518027c` 加当时未跟踪的测试文件，文件 SHA-256 `5a566eed676ab9b335384129881183ff23868a9279bbc81f54f6db0f3ef9c596`，提交时字节未变。2026-12-03 06:58:29–07:03:26 UTC，在 `fix-rebrand-pipe-token-lifecycle` worktree 根执行 `python3 -I /private/tmp/rb-pl3-pc7458bw/run-staged.py`，外层持有共享 `build.lock`；编排最终 exit 1，**三目标中两项各通过 1 项，第三项零收集，整批 `passed=false`**。
+- 用户另行批准后，仅启动配置中的唯一 `4226` sccache 服务，启动和工作树范围校验通过，未启动第二个服务或禁用缓存。编译与执行使用不同 `sandbox-exec` 调用：`compile.sb` 仅放行缓存端口，`execution.sb` 禁止全部网络；保持独立 HOME／TMPDIR／CARGO_HOME、离线依赖、自有 target、复制的本地 ORT 和真实数据／keychain 拒绝规则。探针实测编译阶段 4226 可连，3030／11435／4227 均被拒（errno 1）；执行阶段上述四端口全部被拒（errno 1），两阶段合成哨兵拒读自检通过，不代表全部规则逐项验证。
+- 下表的 Cargo 为 Rust 1.98 工具链绝对路径；`<E>` 为 `target/debug/deps/pipe_token_lifecycle-66f57d10fd69d129`，`<C>` 为 `target/debug/deps/screenpipe_core-fcb7c4d0338ee664`。编译使用 `compile.sb`，直接调用二进制收集／执行使用 `execution.sb`；`--no-run` 不计为测试通过。
+
+| 步骤 | 实际命令（省略 worktree 绝对前缀） | 结果 |
+|---|---|---|
+| engine 编译 | `cargo test --offline --locked -p screenpipe-engine --test pipe_token_lifecycle --no-run --message-format=json` | exit 0 |
+| 生命周期收集 | `<E> real_pipe_run_registers_scoped_tokens_and_revokes_them_after_completion --exact --list` | exit 0，恰 1 项 |
+| 生命周期执行 | `<E> real_pipe_run_registers_scoped_tokens_and_revokes_them_after_completion --exact --nocapture` | exit 0，1 passed／0 failed，0.13s |
+| core 编译 | `cargo test --offline --locked -p screenpipe-core --lib --no-run --message-format=json` | exit 0 |
+| Pi 配置收集 | `<C> agents::pi::tests::workflow_normal_tools_use_scoped_auth_and_the_configured_recorder_port --exact --list` | exit 0，恰 1 项 |
+| Pi 配置执行 | `<C> agents::pi::tests::workflow_normal_tools_use_scoped_auth_and_the_configured_recorder_port --exact --nocapture` | exit 0，1 passed／0 failed／718 filtered out |
+| ACP 配置收集 | `<C> agents::acp::executor::tests::scheduled_task_runtime_uses_the_scoped_token_and_remembers_provider_sessions --exact --list` | exit 0，`0 tests, 0 benchmarks`，未执行 |
+
+- 生命周期用例以 `agent: acp`、`deny Api(GET /search)` 和临时合成 SQLite 驱动真实 PipeManager 与进程内 SCServer，仅模型执行由闸门 mock 替代。两轮断言执行前 token 已注册、权限拒绝命中、正常结束撤销后认证开启返回 403、认证关闭按既有语义回落普通请求，以及下一轮不复活旧 token；不证明 TTL、严格撤销时限、异常／超时／取消／崩溃清理、竞态或负载。Pi 用例仅验证配置，不证明真实任务子进程发出带 token 的 HTTP 请求。
+- 第三项零收集是编排目标选择错误：`agents::acp` 受 `acp` feature 门控，core 默认仅 `security`，本轮 `--lib` 未传 `--features acp`；不是产品断言失败。按本轮停止边界未追加 feature 重编译，未将两项通过改写为整批通过。首轮 EPERM 的具体系统调用仍未确认，本轮编译成功不追溯证明其根因。
+- 证据根 `/private/tmp/rb-pl3-pc7458bw/`，可能被系统清理。`results.json` SHA-256 `5ed952f221f10363f2bd58a1d2434e7ae330ab6a40b05bfe5cd351f2cc8fd3e9`，`partial-disposition.json` 为 `3354ea7e61b311fe323f0635553dc0a39a682c1fe731f892588d45bdb0358a45`，`1-run.log` 为 `0f13c760bb4cc094810e7b9e83b28c43b9f55de4dd2c1291955d297f2fff76bd`，`2-run.log` 为 `d46b20296ff5f1761853052363c55de4b78eeecca807ed00cb3a5cd26db4b94d`，`3-list.log` 为 `414c144fa67f1df75f7b14a69af5641637772e81c4c3fa0a171e3228adbb922e`；逐步命令、时间、二进制及其余日志哈希均在收据内核验。
+- 提交前 `rustfmt --check` exit 0。静态覆盖生成首轮因编排 PATH 漏 Bun 目录 exit 127，原失败收据保留；仅补 PATH 后，`bun --no-env-file run coverage:core`、`coverage:core:check`、`git diff --check` 均 exit 0，未重编译或重跑测试。`landing-checks-v2.json` SHA-256 `7e0d7f14a159a356b2dfad1c28b0dcdcaf654a952c55ad923c6c1faa67296871`；映射文件 413→414、active 声明 3970→3971、declared 4171→4172 仅为静态计数，不代表执行数或三平台通过。合并核验收据 `slice-merge-results.json` SHA-256 `31172f79a1326169f28823edffda45847e7acba5c4d6782c1fc8e58d98f736a2`，源分支指针、受保护文档及既有任务勾选状态保持不变。
+- 本次构建锁已释放，已通知并行会话；共享缓存未被本会话停止或重启，此后存活状态未重复探测。未操作已安装 App、未重跑安装预检、未访问真实录制或凭据、未 push／发布；本批不与历史测试数相加作为完整矩阵，T020／T021 与 A/B 整体验收仍未完成。
+
 #### 场景／平台状态（后续 App 证据见下）
 
 | 场景／平台 | 当前状态与缺口（后续 App 证据见下） |
