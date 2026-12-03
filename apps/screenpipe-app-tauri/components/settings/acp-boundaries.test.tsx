@@ -27,6 +27,16 @@ describe("ACP ownership split", () => {
     expect(other).not.toContain("Claude Code");
   });
 
+  it("说明第三方计费边界时不虚构产品套餐", () => {
+    const rows = acpBoundaryRows("Test CLI");
+    const billing = rows.find((row) => row.what === "Sign-in and billing");
+    expect(billing?.detail).toContain("You sign in to Test CLI itself.");
+    expect(billing?.detail).toContain("Billing is handled by Test CLI, not Screenpipe.");
+    for (const row of rows) {
+      expect(row.detail).not.toMatch(/\bplan\b|upgrade|business|subscri/i);
+    }
+  });
+
   it("puts sign-in, billing and model choice on the agent", () => {
     const rows = acpBoundaryRows("Codex");
     const owner = (what: string) => rows.find((r) => r.what.startsWith(what))?.owner;

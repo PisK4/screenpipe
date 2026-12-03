@@ -124,7 +124,7 @@ describe("cleanPipeStdout", () => {
       '{"type":"message_end","message":{"role":"assistant","content":[],"stopReason":"error","timestamp":1772385731429,"errorMessage":"429 credits_exhausted"}}',
     ].join("\n");
 
-    expect(cleanPipeStdout(stdout)).toBe("daily AI limit reached — upgrade or wait until tomorrow");
+    expect(cleanPipeStdout(stdout)).toBe("The AI provider's usage limit is reached. Wait for it to reset, or switch your AI agent or provider.");
   });
 
   it("renders daily_cost_limit_exceeded as friendly text", () => {
@@ -141,7 +141,7 @@ describe("cleanPipeStdout", () => {
       '{"type":"agent_end","messages":[{"role":"user","content":[{"type":"text","text":"hello"}]},{"role":"assistant","content":[],"stopReason":"error","errorMessage":"429 credits_exhausted"}]}',
     ].join("\n");
 
-    expect(cleanPipeStdout(stdout)).toBe("daily AI limit reached — upgrade or wait until tomorrow");
+    expect(cleanPipeStdout(stdout)).toBe("The AI provider's usage limit is reached. Wait for it to reset, or switch your AI agent or provider.");
   });
 
   it("extracts error from turn_end", () => {
@@ -205,7 +205,7 @@ describe("cleanPipeStdout", () => {
       '{"type":"message_end","message":{"role":"assistant","content":[],"stopReason":"error","errorMessage":"429 credits_exhausted"}}',
     ].join("\n");
 
-    expect(cleanPipeStdout(stdout)).toBe("daily AI limit reached — upgrade or wait until tomorrow");
+    expect(cleanPipeStdout(stdout)).toBe("The AI provider's usage limit is reached. Wait for it to reset, or switch your AI agent or provider.");
   });
 
   // ─── auto_compaction events ─────────────────────────────────────────
