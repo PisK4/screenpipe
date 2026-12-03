@@ -1,8 +1,8 @@
 # Acceptance Evidence: Rebrand C＋D
 
-**状态**：T002、T007 与 T008 局部验收通过（T008 为 macOS 官方队列原生合成测试 + 前端 mock）；T009 源码与局部测试已有结果，但真实 bundle、HTTP/built transport 与 App 原生验收 blocked。T025 的 engine 编译身份／资源根切片已有合成验证，真实 MCP／Bun／出包清单仍未完成。T012 的 speaker 模型固定来源、运行期内容校验与缓存保护已有局部验证，模型导出链／许可归属和真实录音／平台验收仍 blocked。T013 的文本模型固定来源与校验切片已通过合并特征 lib 222 项测试。T014 的图像模型固定来源／共享单文件校验切片通过合并特征 lib 227 项，metallib／ORT 仅补静态盘点；真实权重推理、许可声明矛盾与分发门禁仍未关闭。T015 已完成 cpal 消费路径、固定内容与补丁的离线取证；SDK／vendor 不等价，正式上游、完整归属和平台未验，没有切换来源。T016 已核对 eventkit-rs 固定内容、两处 manifest、四份主要 lock 与 reset 补丁；仅离线静态证据，正式上游等价、归属和 macOS／TCC 未验，没有切换来源。T017 已核对 muda 固定内容、三份许可、App／SDK 独立 lock 与两段 macOS 补丁，并比较本机 registry 0.19.2 归档及其他版本源码；正式 0.19.3 制品等价、实际 feature 解析、归属与菜单平台行为未验，没有切换来源。T018 已核对 opf-rs 固定内容、原始许可、两处依赖声明、六份产品 lock 与本地演进历史；Rust runtime 的 NC 许可、golden／词表／传递依赖归属、实际 feature 和平台仍 blocked，没有切换来源。T019 已核对 rusty-tesseract 固定内容、MIT 原文、路径补丁、六份产品 lock 与外部 OCR 供给源码；正式候选等价、完整归属、外部引擎／语言数据权利与三平台 OCR 未验，没有切换来源。T009、T025、T012、T013、T014、T015、T016、T017、T018、T019 均保持未勾选。Rebrand C＋D 整体尚未完成，普通 OAuth 默认仍依赖旧 broker。
+**状态**：T002、T007 与 T008 局部验收通过（T008 为 macOS 官方队列原生合成测试 + 前端 mock）；T009 源码与局部测试已有结果，但真实 bundle、HTTP/built transport 与 App 原生验收 blocked。T025 的 engine 编译身份／资源根切片已有合成验证，真实 MCP／Bun／出包清单仍未完成。T012 的 speaker 模型固定来源、运行期内容校验与缓存保护已有局部验证，模型导出链／许可归属和真实录音／平台验收仍 blocked。T013 的文本模型固定来源与校验切片已通过合并特征 lib 222 项测试。T014 的图像模型固定来源／共享单文件校验切片通过合并特征 lib 227 项，metallib／ORT 仅补静态盘点；真实权重推理、许可声明矛盾与分发门禁仍未关闭。T015 已完成 cpal 消费路径、固定内容与补丁的离线取证；SDK／vendor 不等价，正式上游、完整归属和平台未验，没有切换来源。T016 已核对 eventkit-rs 固定内容、两处 manifest、四份主要 lock 与 reset 补丁；仅离线静态证据，正式上游等价、归属和 macOS／TCC 未验，没有切换来源。T017 已核对 muda 固定内容、三份许可、App／SDK 独立 lock 与两段 macOS 补丁，并比较本机 registry 0.19.2 归档及其他版本源码；正式 0.19.3 制品等价、实际 feature 解析、归属与菜单平台行为未验，没有切换来源。T018 已核对 opf-rs 固定内容、原始许可、两处依赖声明、六份产品 lock 与本地演进历史；Rust runtime 的 NC 许可、golden／词表／传递依赖归属、实际 feature 和平台仍 blocked，没有切换来源。T019 已核对 rusty-tesseract 固定内容、MIT 原文、路径补丁、六份产品 lock 与外部 OCR 供给源码；正式候选等价、完整归属、外部引擎／语言数据权利与三平台 OCR 未验，没有切换来源。T020 已核对 sck-rs 固定内容、缺许可正文事实、独立 cidre pin、六份产品 lock 与采集调用边界；正式候选、许可／归属链和 macOS 真机行为仍 blocked，没有切换来源。T009、T025、T012、T013、T014、T015、T016、T017、T018、T019、T020 均保持未勾选。Rebrand C＋D 整体尚未完成，普通 OAuth 默认仍依赖旧 broker。
 **代码基线**：`f928bab7f4f9d297081f80024f34e9909774b18d`。
-**被测实现 SHA / 工作树差异**：T002：`f8219c034`；T007：`07c99d7b6`；T008：`c346a2603`（测试时为 `07c99d7b6` + 该 Task 差异）；bundled skills 派生同步：`e18df84c2`；T009 检查点：`923c11181`（验证时为 `e18df84c2` + 该提交的产品与测试差异，彼时尚未提交）；T025 engine 切片：`599790d35`；T012 切片：`c5e2ca017`（测试时为 `599790d35` + 该提交的 audio 产品／测试差异）；T013 切片：`3a9013297`（测试时为 `c5e2ca017` + 该提交的文本模型产品／测试差异）；T014 切片：`5ea1ab394`（测试时为 `3a9013297` + 该提交的图像模型／共享 helper 产品与测试差异；提交后定向复测见 T014 节）；T016 只读核对产品树：`47367f14fc75cca0b99a9649dd0effc700ff6d0e`（只补文档，无产品代码差异；外部依赖内容身份见 T016 节）；T017 只读核对产品树：`25a1dbfc638e3cec4627d88fd8d4f686f5944c8c`（本节只补文档，外部依赖内容身份见 T017 节）；T018 只读核对产品树：`2ffbda729bcf2abf5e8e6ff8c68601e6e3c547f5`（只补规格，外部源码身份见 T018 节）；T019 只读核对产品树：`afb598cc9ada369ec639f167b1d17b76de756dc6`（只补规格，外部源码身份见 T019 节）；规划：`41421db1c`。
+**被测实现 SHA / 工作树差异**：T002：`f8219c034`；T007：`07c99d7b6`；T008：`c346a2603`（测试时为 `07c99d7b6` + 该 Task 差异）；bundled skills 派生同步：`e18df84c2`；T009 检查点：`923c11181`（验证时为 `e18df84c2` + 该提交的产品与测试差异，彼时尚未提交）；T025 engine 切片：`599790d35`；T012 切片：`c5e2ca017`（测试时为 `599790d35` + 该提交的 audio 产品／测试差异）；T013 切片：`3a9013297`（测试时为 `c5e2ca017` + 该提交的文本模型产品／测试差异）；T014 切片：`5ea1ab394`（测试时为 `3a9013297` + 该提交的图像模型／共享 helper 产品与测试差异；提交后定向复测见 T014 节）；T016 只读核对产品树：`47367f14fc75cca0b99a9649dd0effc700ff6d0e`（只补文档，无产品代码差异；外部依赖内容身份见 T016 节）；T017 只读核对产品树：`25a1dbfc638e3cec4627d88fd8d4f686f5944c8c`（本节只补文档，外部依赖内容身份见 T017 节）；T018 只读核对产品树：`2ffbda729bcf2abf5e8e6ff8c68601e6e3c547f5`（只补规格，外部源码身份见 T018 节）；T019 只读核对产品树：`afb598cc9ada369ec639f167b1d17b76de756dc6`（只补规格，外部源码身份见 T019 节）；T020 只读核对产品树：`d43fe5da5f23efe30dfc9ab609eec3cfcb6cfbf8`（只补规格，外部源码身份见 T020 节）；规划：`41421db1c`。
 
 ## 前置义务：140 T020/T021 未关闭
 
@@ -24,7 +24,7 @@
 | FR-007 / SC-004–005 | 下文 T008 命令：`bun run test:tauri skills::tests -- --list`（18 项）与 `bun run test:tauri skills::tests -- --nocapture`（18 passed）；前端 Vitest 4 files / 64 passed；`bun run typecheck`；官方 `bun run bindings:generate` 后 `bun run bindings:check`（1 passed） | macOS 官方机器级队列、隔离临时目录、wiremock/原始 loopback 断流夹具；前端 mock | bundle-only 固定 14 项；严格 lock／内容／许可／mode 校验；实际字节上限；已有目标不联网不覆盖；失败清理 staging；并发至多一个原子 no-replace 安装 | passed（macOS 原生合成 + 前端 mock；真实 GitHub 安装、Windows/Linux 文件系统行为和第三方分发法律审查未验证） |
 | FR-008 / SC-004–005 | 下文 T009：bundle 8、runtime 66、stage/前端构建入口 18、client/bundled skills 38 项 passed；HTTP 文件 SDK 加载失败为 0 test；真实 stage exit 1 | 临时文件/假 Bun argv-env、合成 bundle、mock client；无真实 stage 或 App 原生运行证据 | ACP prewarm/spawn、CLI、UI 配置均解析为同一固定本地内容且不请求 `@latest`；失败不阻塞录制 | blocked（T009 局部合同通过；HTTP/built transport、App 编译/资源复制未验证，T010/T011 未实施） |
 | FR-009 / SC-004–005 | 下文 T012：下载器 13 passed／3 ignored、speaker 3 passed；T013：组合 redact lib 222 passed；T014：图像 ONNX 9、MLX 配置 4、共享合同 12，组合 lib 227 passed | 隔离缓存、loopback 与固定字节 fixture；speaker 实体另有取证，文本／图像权重仅核对固定 revision 元数据，未真实推理；metallib／ORT 仅静态盘点 | speaker、文本与图像模型固定 commit；缓存／下载校验、坏内容不提升与失败保留已接线；摘要不代替许可或实际来源自主 | partial（T012–T014 的模型完整性切片局部通过；导出链、许可／归属、真实运行与平台仍 blocked；metallib／ORT 的固定供给未实施） |
-| FR-010 / SC-004 | 下文 T015：cpal 消费路径／补丁链；T016：eventkit-rs manifest／lock／reset；T017：muda 补丁及 registry 比较；T018：opf-rs 内容／许可／Metal 与解码；T019：rusty-tesseract 内容／MIT／路径补丁／六份 lock／外部 OCR 供给；五项静态断言最终均 exit 0 | 已有本机 Git 对象、checkout、registry 归档／展开缓存与仓内文件的离线静态取证；未运行本轮 Cargo／平台，未核实可直接替换的正式上游候选 | 八项依赖逐个可追溯；补丁/features/license 不丢；无等价上游或平台证据缺失则 blocked | partial（cpal、eventkit-rs、muda、opf-rs、rusty-tesseract 仅静态取证；正式候选等价／代码及外部资源权利与归属／平台仍 blocked；T020–T022 未验） |
+| FR-010 / SC-004 | 下文 T015：cpal 消费路径／补丁链；T016：eventkit-rs manifest／lock／reset；T017：muda 补丁及 registry 比较；T018：opf-rs 内容／许可／Metal 与解码；T019：rusty-tesseract 路径补丁／外部 OCR；T020：sck-rs 内容／缺许可正文／独立 cidre／六份 lock／采集门禁；六项静态断言最终均 exit 0 | 已有本机 Git 对象、checkout、registry 归档／展开缓存与仓内文件的离线静态取证；未运行本轮 Cargo／平台，未核实可直接替换的正式上游候选 | 八项依赖逐个可追溯；补丁/features/license 不丢；无等价上游或平台证据缺失则 blocked | partial（cpal、eventkit-rs、muda、opf-rs、rusty-tesseract、sck-rs 仅静态取证；正式候选等价／代码及外部资源权利与归属／平台仍 blocked；T021–T022 未验） |
 | FR-011 / SC-005 | 相关配置/SecretStore/SQLite 隔离 fixture 测试 | 临时 HOME、合成配置与历史 | 不清空/静默改写用户设置、凭据、Pipe、workflow、历史；disconnect 只清理本项目拥有且未被改写条目 | not-run |
 | FR-012 / SC-005 | 下文 T012：首次校验在后台、好缓存零下载、刷新判断 2 passed；T013：合并特征 lib 222 passed；T014：共享流式／缓存合同 12 项通过，组合 lib 227 passed | 临时文件／loopback 合成测试；文本／图像获取沿用后台 worker 装配；无持续采集或硬件时延证据 | 模型通过校验前不作为可用资源；好缓存先读校验，失败保留；模型获取不加入录制启动等待；单 writer 与释放策略不变 | partial（T012–T014 局部合同通过，不证明零资源竞争；完整音频 section 4、持续录制、metallib／ORT、其他供给路径和平台未验） |
 | FR-013 / SC-004–006 | acceptance 逐项核对环境、SHA、命令、结果 | mock/合成/隔离/真实服务按项标记 | 每项 passed/failed/blocked/not-run；mock 不冒充真实授权、分发许可或多平台验证 | not-run |
@@ -459,6 +459,84 @@ App 与 CLI 的语言数据来源、pin 与校验合同不同，不能称同一�
 产品 tesseract.rs 有六个 #[test]：三项 bundled 路径、一项注入发现只初始化一次、两项宿主可用性／panic 安全。后两项可能发现并运行真实 OCR；wrapper 自带测试也含真实引擎调用。**本轮均未收集或运行**，不能把静态属性计数当通过数量，也不能未经授权用宿主二进制／真实数据作夹具。
 
 **结论与解除条件**：固定 wrapper 内容、MIT 原文、路径补丁与消费链已有可重建离线证据；正式 1.1.10 制品／固定候选等价、来源控制、补丁及传递依赖完整归属、外部引擎／语言数据实体与权利、实际 Cargo 解析和三平台 OCR 仍 blocked。后续须取得可实施的固定候选，保留发现 API、PATH／bundled／用户环境变量、语言参数、TSV 与输出合同，配对全部受影响 manifest／lock；分别固定／核验外部 binary 与语言数据及其原始许可／归属。按实际影响在获准隔离环境验证缺 binary、缺语言、非零／非 UTF-8／挂住子进程、正常 OCR 与三平台默认／显式路径，不用空哨兵或 catch_unwind 证明不阻塞录制。涉及 App 原生先与 AB 协调并走官方队列；本轮不装依赖、不启动 App、不切来源、不改 lock、不删 OCR 能力，不关闭持续采集、单 writer 或 140 T020／T021 义务。
+
+## T020 sck-rs 固定内容、许可缺口与采集合同离线取证（2026-12-04）
+
+**只读取证，不是 Task 完成**：被核对产品树为 `d43fe5da5f23efe30dfc9ab609eec3cfcb6cfbf8`，本轮只补四份规格。未改产品源码、manifest、lock 或第三方 checkout；未联网取得正式候选，未运行 Cargo、测试、App、屏幕采集或 TCC 授权。T020 保持 `[ ]`，FR-010 保持 `partial`；不以 cidre 自身的 MIT 文本补造 sck-rs 缺失的许可正文。
+
+### 固定来源、内容身份与实际命令
+
+产品唯一直接声明是 `crates/screenpipe-screen/Cargo.toml:89–93` 的 macOS target：sck-rs 使用 `https://github.com/screenpipe/sck-rs`、rev `62d79abed212015eb9beaa03138002807f61f59a`，未指定 features／default-features。固定包为 0.1.0，manifest repository 却指向 `https://github.com/louis030195/sck-rs`。本机 Git db 只有该固定点与 `8f0c74ef35737463c9c05fcdff375633dc143788` 两个 commit ref，无 branch／tag；本机 registry 展开与归档缓存无 0.1.0 可比制品。这只描述本机证据，不证明远端没有正式版本或候选。
+
+从本 worktree 根执行，读取已有 Cargo Git 对象和缓存，不执行第三方代码：
+
+```bash
+git --git-dir=/Users/pis/.cargo/git/db/sck-rs-5a1fc25c2f6b7be7 for-each-ref --format='%(refname) %(objectname)'
+git --git-dir=/Users/pis/.cargo/git/db/sck-rs-5a1fc25c2f6b7be7 archive --format=tar 62d79abed212015eb9beaa03138002807f61f59a | shasum -a 256
+git --git-dir=/Users/pis/.cargo/git/db/sck-rs-5a1fc25c2f6b7be7 diff --stat 8f0c74ef35737463c9c05fcdff375633dc143788 62d79abed212015eb9beaa03138002807f61f59a
+python3 -I target/t020-sck-evidence-check.py target/t020-sck-archive.q5NMhB/source.tar target/t020-sck-fixed.ZFk2b2 /Users/pis/.cargo/git/checkouts/sck-rs-5a1fc25c2f6b7be7/62d79ab /Users/pis/.cargo/git/checkouts/cidre-2c979cd9b38fdb3d/9c20f5e
+mktemp -d target/t020-sck-fixed.XXXXXX
+python3 -I target/t020-sck-evidence-check.py target/t020-sck-archive.q5NMhB/source.tar target/t020-sck-fixed.Qyc4aW /Users/pis/.cargo/git/checkouts/sck-rs-5a1fc25c2f6b7be7/62d79ab /Users/pis/.cargo/git/checkouts/cidre-2c979cd9b38fdb3d/9c20f5e
+```
+
+首次脚本 exit 1：archive／checkout 已全量匹配，但取证脚本把源码中的 `std::time::Duration` 误写成短名匹配。随后按实际源码修正该 marker，并按 lock 原文修正依赖消歧串不含 `#commit` 的格式；没有修改第三方或产品文件。新建的第二个独立空目录为 `target/t020-sck-fixed.Qyc4aW`，最终脚本 **exit 0**；末行明确是静态断言，不是 Cargo／平台测试。两次均先检查归档所有条目，拒绝绝对路径、`..`、链接、非普通条目及规范化后重复路径，再用 `xb` 写入，不覆盖已展开目录。脚本、归档与展开树均在 ignored `target/`，不进入本次文档提交；重跑须新建空目录。
+
+内容树摘要沿用 T015–T019：非目录条目必须为普通文件，相对路径统一 `/`，按 UTF-8 字节排序；任一执行位非零记 100755，否则 100644；每项生成 `path\tmode\t小写文件SHA256\n`，对完整 UTF-8 串再求 SHA-256。checkout 比较只排除 `.git` 与 `.cargo-ok`。该摘要是静态内容身份，不是签名、可信构建或分发授权证明。
+
+| 对象 | 数量／大小 | SHA-256 |
+|---|---:|---|
+| 固定 Git archive | 194,560 B | `55503cc6de2185d7241c9a97b2052a84036b40b18e4a29490a7018853104c401` |
+| archive／两份展开树／checkout 内容树 | 14 文件／172,944 B，全部 100644 | `ac7a61c5ff45beaecf5a01abad088c6334fa54a9de31f9377625d8fbbe67540b` |
+| src 子树 | 6 文件／148,084 B | `b57c87770dce49b1643c4c5b63228ccb7b3f58696eceb2699c9f9c306d352c8d` |
+| Cargo.toml | 1,594 B | `50fc8791ec3ae00b37894ff9465fc5ce79476d801ac53947031a29c05ba6216d` |
+| README.md | 4,564 B | `c338b814c7a9eefdd88dc9c5eb87fc1f2e801c41dc1fcad423dfe934f0d1bb99` |
+| src/capture.rs | 82,772 B | `7f06bcabbbac70eda22c7680627edf975e0b84071c3969ab9cb9f3f4c7a7a466` |
+| src/monitor.rs | 15,745 B | `d63462557f3c82b993342d0ec93d56bed2622117e6fd45d1491a45f29aca2f0d` |
+| src/stream_manager.rs | 34,782 B | `79034ca4409dafdef5827e7832bd4621d3d21a7282ff95f531871acf54adfcf8` |
+| tests/stream_manager_live.rs | 6,453 B | `9a01bb05c40552c1da6493644f099ce206c27af4d66038403e7e3d984a4a0911` |
+
+固定树 **无 LICENSE／NOTICE**，也无 Cargo.lock／build.rs。manifest 的 `license = "MIT"` 与 README 的 `## License` 下单行 MIT 都只是可读声明；未取得完整许可正文、补丁归属与来源关系，不能据此解除权利门禁，也不据缺文件直接作侵权结论。不得代上游生成第三方 LICENSE 或用仓库根许可覆盖。
+
+### 六份 lock、独立 cidre 与 feature 边界
+
+| lock／消费者 | 静态记录 | 不能据此推出 |
+|---|---|---|
+| 根 Cargo.lock、App src-tauri/Cargo.lock、packages/sdk/Cargo.lock、SDK example src-tauri/Cargo.lock | 四份均 sck-rs 0.1.0、同一完整 Git rev、无 checksum；lock 内唯一直接消费者 screenpipe-screen 0.4.58。依赖名为 cidre 0.16.1（9c20f5ee 的 Git source 消歧）、image、once_cell、thiserror 1.0.69、tokio、tracing；App 的 image 写成 image 0.25.10 | Git lock 无 checksum 是记录格式，不是内容校验；相同 sck 条目不证明整个图或当前 manifest 已解析 |
+| packages/sdk/tauri/rust/Cargo.lock | 无 sck-rs／screenpipe-screen／screenpipe-recorder；screenpipe-tauri 仍 0.2.0，而当前 manifest 为 0.4.3 并依赖 recorder | 陈旧 plugin lock 不能证明当前 SDK 不消费；实际 manifest 链是 SDK／plugin → recorder → screen 的 macOS target |
+| App src-tauri/livetext-stress/Cargo.lock | 仅 livetext-stress 一个包，manifest 无 Rust dependencies，另用 build.rs 编译 Swift 桥 | 与陈旧 plugin lock 分开；不是漏记同一条 sck 链 |
+
+固定 sck-rs 的 `[features] default=[]`；其 cidre 声明固定 `9c20f5ee5abaad4598843a33e13d6e48822d1f30`，显式请求 sc／cg／cv／cm／dispatch／blocks／async，**未关闭 cidre 默认 features**。该 cidre 0.16.1 的 default=[full]，full 还包含 private、其他 framework 与平台版本 features；不能把七项显式请求写成完整启用面。实际 target／feature 合并本轮未运行。
+
+| lock | cidre 并存情况与相关消费者 |
+|---|---|
+| 根／App | 0.16.1 的 `9c20f5ee` 仅由 sck-rs 引入；产品 screen／a11y／audio／engine 与 vendor cpal 使用另一独立 source `8d0f7307d201d75328ed82ea0d4ca7bb0a649716` |
+| SDK | 另有 cpal 引入的 0.15.1、无 rev source 固定到 `7049fbfbb92a5b3ed034d3c3162e2fccf3dd5f3e`；screen／a11y 为 `8d0f730`，sck-rs 为 `9c20f5ee` |
+| SDK example | 共四个 cidre source：0.15.1 的 `8481f3f0dc7dd39bb5be80d9424bfac0cad3801a` 带 rev／无 rev 两项，0.16.1 的 `8d0f730` 与 `9c20f5ee`；其中 screen→0.15.1 的边与当前 screen manifest 的 8d0f730 不符，不能称当前解析通过 |
+
+`9c20f5ee` checkout 的 cidre/Cargo.toml 为 7,977 B、SHA-256 `77aad3d0462d489c098fb9b4e568aaa013bbff874ac1a476633641c290be8d25`；cidre/src/os.rs 为 4,539 B、SHA-256 `be261bea897b3b970d8cad8e63640308aa28061f488a3fd5b79cb07b5d37bf53`。其中 Status::result 显式按 is_ok 返回 Ok／Err(Error::new_unchecked(self.0))，不是 T015 两个旧 pin 的 transmute 实现；只核对了这个函数，不能扩大成完整安全评估。其 LICENSE.txt 为 MIT、版权 Yury Korolev，1,063 B、SHA-256 `38a33dd61996a909925be7f8d1edd217d1113b11297613bbf9f5719cd1547059`；**cidre 的 MIT 不能补齐 sck-rs 权利链**。以上是本机 cidre checkout 的定点读取，未对 cidre 全树独立做 archive 等价取证。
+
+### 本地补丁与正在消费的采集合同
+
+顶端相对父 `5acb1acebe7ac49bc6abf4285fc086a6a1006a4e` 为 **2 文件／86+/38-**：README 13+/0-、monitor.rs 73+/38-。`collect_available_monitors` 跳过 mode 暂时不可用的显示器，保留健康显示器，全部不可用才返回 no_monitors；不把未知 mode 当 1x scale。两本地 ref（8f0c74e→62d79ab）之间七提交、7 文件／969+/396-，含 BGRA 转换、callback 等待取消、idle liveness、async 枚举、fresh／排除、Retina 与顶端发现修复。更早本地历史还有 wedge／并发／背压修复；这些范围不是已核实的 fork／正式上游边界，不能以同为 0.1.0 直接换源。
+
+| 合同 | 固定库与产品源码安排 | 本轮证据边界 |
+|---|---|---|
+| 显示器发现／尺寸 | 产品 monitor/macos.rs 用 Monitor::all_async，经可取消 future 等待；Monitor 的稳定 ID、logical_width／height 与 x／y 用于桌面布局，raw_width／height 为 backing pixels，用于采集／HD。固定库 all_async 内使用 autorelease pool，产品逐次捕获也包 ar_pool | macOS 热插拔、旋转、Retina／多屏、AppKit 主线程 run loop 与内存释放未验；不能以阻塞 all() 替代可取消入口 |
+| fresh／排除 | 产品分派 capture_image、scaled、excluding、scaled_excluding 与 fresh_scaled_excluding；非空排除时禁止 CoreGraphics 回退。固定库排除集合改变会创建新 stream／空 buffer，避免旧 filter 帧被重新标记；公开 capture_monitor_persistent 的注释仍称原地更新 filter，与实现不符，以已读实现为准，不改第三方注释 | 未证明实际像素排除、焦点后新帧、权限拒绝或 fail-closed 运行通过；不得降级为后处理裁剪或忽略排除 |
+| callback 存活／释放 | latch frame_seq 在取 image buffer 前递增，静态画面 idle callback 也算存活；产品将它用于卡死检测。stop_all／invalidate、typed ProcessStatus::Exhausted 被生命周期／健康路径使用，后者只告警、不触发 App 自行退出；legacy 与 privacy stream 的失效路径分开 | 超时与释放代码不证明真机无卡死／无泄漏；不能把健康状态换成字符串匹配或删除生命周期 API |
+| HD 录像 | start_hd_capture 返回独立 HdCaptureStream＋RGBA receiver，与截图流分开；fps clamp 到 1–60，channel 深度 1，满时在像素转换前放弃新帧；Drop 发起异步 stop，pending stop 上限 8 | 未验并存、画质／帧率、背压、DRM／暂停释放或持续录制资源 |
+| legacy Window | 产品 capture_screenshot_by_window.rs 仍编译 Window／XCapError 路径，当前 event-driven 主采集不调用旧 capture_windows 链。排除 ID 改由 CGWindowList 获取，源码明确避免 Intel macOS 15 的 Window::all null-title 崩溃风险 | “legacy-only”不等于可删或已验证安全；候选必须核定保留 API／错误文本，不把排除枚举改回 Window::all |
+| consent | consent.rs 依赖 SCStreamErrorDomain Code=-NNNN 等错误形状作权限／失败 backoff，产品 capture 排除路径保留该门禁 | 不把错误格式变化当纯文案；OS 授权仍是独立门禁，不请求、重置或绕过真实权限 |
+
+### 超时与测试不等于平台通过
+
+固定库同步 worker：普通 live 上限 6，wedged 达 4 后关门，60 秒允许单探针；leaked worker 到 32 拒绝新工作。recv_timeout 不能杀死 OS 调用，迟到返回才回收对应计数。ShareableContent 单次同步 fetch 外层 5 秒、callback 等待 4 秒；空显示器另有 200／500／1000／2000／3000 ms 重试和最终 fetch，**5 秒不是完整枚举总上限**。monitor sync／fresh 外层为 60 秒，screenshot callback 8 秒；stream-start worker 10 秒、内层 callback 9 秒，首帧等待 3 秒。
+
+产品另外给 SCK capture 12 秒、CG fallback 2 秒、async SCK 枚举 15 秒、xcap 枚举 3 秒；serializer 排队和实际执行各有等待预算，不能把单段时限写成端到端总上限。capture permit 留在 blocking 闭包内，放弃 JoinHandle 不取消 OS 调用，卡住调用继续占 worker；这是限制累积，不是恢复／无泄漏证明。实际权限、持续采集写入、时延与资源观测均未做。
+
+脚本只打印源码 #[test] 属性数，不是已收集／通过的测试数。Monitor／Window／lib 测试及 examples 可能调用真实发现／采集；tests/stream_manager_live.rs 的 `invalidate_and_peek_stay_responsive_under_real_sck_churn` 明确 ignore，要求屏幕录制权限和真实显示器，其 250 ms 控制延迟是断言门槛，不是实测结果。**本轮均未收集或运行**，不以宿主已有权限自动授权测试。
+
+**结论与解除条件**：固定 sck-rs 内容身份、缺许可正文事实、独立 cidre 与产品调用边界已有离线证据；正式候选／补丁等价、来源控制、完整许可及逐补丁／传递依赖归属、实际 Cargo target／feature、macOS 权限／热插拔／采集恢复／资源／持续运行仍 blocked。需取得固定可实施候选及原始权利材料，保留异步取消、显示器身份／物理与逻辑尺寸、fresh／OS 排除、idle liveness、typed 健康状态、HD／停止与错误文本合同；配对所有受影响 manifest／lock，单列处理 SDK 旧 cidre 与陈旧 lock，不以统一版本号或删采集能力替代。获准后按 docs/TESTING.md 的显示器、窗口／焦点、损坏像素缓冲与相关原生场景验收；App 原生先与 AB 协调并走官方队列。未获准不启动 App、不采集真实屏幕、不改权限；本轮不建镜像、不切来源、不改 lock，不关闭录制优先、单 writer 或 140 T020／T021 义务。
 
 ## T014 图像 PII 模型固定来源与共享校验（2026-12-03）
 
