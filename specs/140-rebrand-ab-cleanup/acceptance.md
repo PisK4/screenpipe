@@ -486,6 +486,45 @@
 - 08:03:22 UTC 的只读健康采样：旧 PID 42269 仍持有 3030／11435，`status=degraded`、唯一 reason 为 `vision_write_stalled`，`frames_db_written=8988`，`last_frame_timestamp=2026-12-02T02:35:15+08:00`。数据卷当时可用 `275262705664` 字节；只能排除采样时磁盘已满，不能据此确定停滞根因。未读历史内容／凭据，未改变采集意图、暂停或停止旧 App；重装仍 blocked，新版运行验收仍 not-run，T020／T021 未勾选。
 - 本次合并、复检和健康样本收据位于 `/private/tmp/sdd140-t021-integration-o9n58usr/`，汇总 `result.json` SHA-256 为 `1662b87fea915da7f035b32ac42af7dd0557028ad2d691c9f84e7b49901b0a85`；其三份子收据及预检日志 hash 已核对。上述关键事实已入本文，不依赖临时目录长期存在。后续等待用户恢复写入健康或主动暂停，或另行授权排查写入停滞；不反复运行同一预检、不绕过安装保护。
 
+#### 五项待集成改动交付复核（2026-12-03，构建通过／安装仍 blocked）
+
+- 按用户恢复交付流程的选择，在 `Master-2` 从 `f928bab7f4f9d297081f80024f34e9909774b18d` 依次执行五次 `--no-ff` 集成，最终被测 HEAD 为 `a16d5af2e6e95a465dcb7e22aff4223dc5286f51`。每次均核对两个父提交、精确路径、源分支指针及源工作树干净状态；没有删除源分支或工作树。下表每行合并提交的第一父提交为上一行合并提交，首行为原主线，第二父提交为该行源 HEAD。
+
+| 切片 | 源 HEAD | 合并提交 |
+|---|---|---|
+| 评估补记与固定基线证据 | `28265229e411e98818f15d473d7a7562c5a165d7` | `a472a47220cbdf2774f9e4665bb44a16f0bb0737` |
+| T025 任务错误与 ACP 展示补漏 | `fe3edfc5bf292c84a059a0d8c6325269efdd133a` | `30028f8591dd3d03d8c04be89e788729f44c3b10` |
+| 退役企业启动链孤立模块清理 | `bcf7ec846edd73cd21219d72f5e19c30c2b1fffc` | `e7ddd64e6e7a22dd021482172a9960544b22faea` |
+| Pipe 重载既有测试局部证据 | `e63ea09e817345a390bb738bc1467de9102f753c` | `f1653ad2ecb0332477ccea41b74e6570f9f8d094` |
+| 截图首个安全帧有界等待 | `dbbaf7cd47dc966c8fde652c1285112a27690a57` | `a16d5af2e6e95a465dcb7e22aff4223dc5286f51` |
+
+- 累积预演发现的唯一内容冲突位于本文件的 Pipe 重载与 T025 追加位置。解决时保留双方全文，将重载段放在 T025 标题前；解决后文件 SHA-256 为 `816b23347e9d7771215cfeacdeb8a9be13fe7105024419cc2c2f35f34776a40f`，第四次合并树为 `05214c155735a0cff639d568a8e2b0209b2bfd56`，第五次最终树为 `f37013af9b592e52846586e4b96093cbd41bc7c1`，均与预演一致。这些是当次集成结果，不是后续文档增补后的文件或树哈希。
+- 集成后门禁于本机 `2026-12-03 11:33:35–11:33:51 +08:00` 执行，cwd 为主 checkout 的 `apps/screenpipe-app-tauri`。`python3 -I /private/tmp/rb-delivery-5ewmd0v9/run-gates.py` 使用合成 HOME／TMPDIR／XDG，并拒绝外网、真实 keychain／凭据服务和受保护研究文档；哨兵拒读自检成功，但不将一个哨兵视为全部沙箱规则逐项验证。
+
+| 集成后实际命令 | 结果 |
+|---|---|
+| `bun --no-env-file run coverage:core:check` | exit 0；只证明静态覆盖映射与报告一致 |
+| `bun --no-env-file run typecheck --incremental false` | exit 0 |
+| `node ./node_modules/vitest/vitest.mjs run --config vitest.config.ts --no-cache --maxWorkers=1 --minWorkers=1 --reporter=default --reporter=json --outputFile=/private/tmp/rb-delivery-5ewmd0v9/integration-vitest.json lib/__tests__/pipe-errors.test.ts lib/__tests__/pipe-advisories.test.ts components/__tests__/clean-pipe-stdout.test.ts components/settings/acp-boundaries.test.tsx` | exit 0，四个文件，57 passed／0 failed；为 T025 集成后复跑，不新增或累加历史通过数 |
+
+- 签名构建首轮于 `11:35:43–11:35:44 +08:00` 进入官方单槽队列后 exit 2：临时编排设置 `CI=1`，Tauri 报 `invalid value '1' for '--ci'`，仅接受 `true`／`false`。这是进入实际编译前的编排环境错误，不是产品断言失败或官方队列不可用；队列正常释放。官方脚本已移除旧 bundle，因此不得再把上次候选包当成本轮产物。
+- 保留首轮收据，新建 `/private/tmp/rb-build-v2-55yx8m25/`，只移除临时环境中的 `CI=1` 后，于 `11:39:48–11:42:27 +08:00` 在同一 App 目录执行 `/Users/pis/.bun/bin/bun --no-env-file run tauri:build`，**exit 0**。仍由 `scripts/native-build-queue.ts signed` 获取／释放机器级队列，使用既有 sccache、短 TMPDIR、Rust 1.98、cached i18n、`CARGO_NET_OFFLINE=true`、`ORT_LIB_PATH=/private/tmp/sp-qc2-ytetmrr6/ort-lib` 与 `ORT_SKIP_DOWNLOAD=1`；没有裸 Cargo／Tauri 或禁用缓存的回退。ORT 静态库 SHA-256 仍为 `4d53c916ea95f09203324f9aad7b76f75c16d8a4bc98f8a949ea0ac73c07604d`。
+- 本轮新候选包为 `apps/screenpipe-app-tauri/src-tauri/target/debug-dev/bundle/macos/screenpipe.app`；主程序 284,534,096 字节，SHA-256 `59b760065a7e504c4a0c57f8abf7631005a1f4f015ae35fc0f77e5f4a9f06e6b`，CDHash `56707bdad6684611ebbbeb65a6aafb9190244660`。`codesign --verify --deep --strict` 及按已装包 designated requirement 的验证均 exit 0；双方版本仍为 **2.7.151**，不称版本升级。构建／预检后已安装主程序 SHA-256 仍为 `8500b5f2c639325d75caacab169ebd2c36d789581a2906835c76dd60f6700945`。
+- `11:42:48–11:42:49 +08:00` 执行 `/Users/pis/.bun/bin/bun --no-env-file run app:install:local --check`，**exit 1**，原文仍为 `采集意图为录制，但没有健康持久帧；请先在 App 中确认录制状态`。随后只读取同属已安装 App PID 42269 的两个标准端口与健康元数据：3030／11435 owner 相同，`capture_intended=true`、`capture_running=true`、`startup.phase=ready`、`status=degraded`、`frame_status=ok`，但 `frames_db_written=8988`，末帧仍为 `2026-12-02T02:35:15+08:00`。本次没有采集完整 reasons 列表，不把旧样本的 reason 当成本次新采样字段。
+- **结论：五项集成及本轮官方签名构建完成；重装 blocked，新候选 App 运行验收 not-run。** 未执行实际安装、暂停／停止／重启旧 App 或改变采集意图；未绕过 owner／签名／健康门禁，未访问录制正文或 Provider 凭据、未发送模型请求、未 push／发布。文本写入或安装预检即使未来通过，也不能单独证明截图恢复；本轮没有真实截图恢复证据。T020／T021 保持 `[ ]`，完整合成档案、撤回后运行兼容性、跨接口与三平台等既有缺口不因本次集成而关闭。
+- 集成、门禁与两轮构建后主 checkout 始终只保留原未跟踪研究文档；其 SHA-256 为 `c3e2ba13fd073377beb22b7e3a3f809b540271fce294548217b3c50cce0c1e16`，未读正文／修改／暂存。构建未留下受跟踪差异，本批无需还原 schemas。下表收据均已核对，关键事实已入本文，临时目录不保证长期保留。
+
+| 收据或日志 | SHA-256 |
+|---|---|
+| `/private/tmp/rb-delivery-5ewmd0v9/gates-results.json` | `da4d312b077c1a841bb8fc09c28ae3866f3f8bea0ee0c51aac4862458a03c308` |
+| `/private/tmp/rb-delivery-5ewmd0v9/signed-build-results.json`（首轮编排失败） | `f4b46aa6419527981e02b73f0855d23525c618d015a4dce22a548b30f644fe49` |
+| `/private/tmp/rb-delivery-5ewmd0v9/signed-build.log`（首轮） | `79240b0590a0ce610fbd7280bd4886099aa213a04aaf0b4aeea75a8955bca0e2` |
+| `/private/tmp/rb-build-v2-55yx8m25/retry-manifest.json` | `d756feab292cf42a943cff4f3b385dce2da79906c2f2c47fcf28575299a56a7b` |
+| `/private/tmp/rb-build-v2-55yx8m25/signed-build-results.json` | `0ef046bfdfa885b8f88273c11ce694e3ae446547457f55e861d5b6fec7f2664d` |
+| `/private/tmp/rb-build-v2-55yx8m25/signed-build.log` | `f20453112b39ddd7d2341ebc5b989246ea2ee46edea42c47c8f082058657d37f` |
+| `/private/tmp/rb-build-v2-55yx8m25/install-check-results.json` | `a105aa30b1e6de73f71f4147e4cdf37c97196bd1c8cf9cf55a2ffc22f1a18b1b` |
+| `/private/tmp/rb-build-v2-55yx8m25/install-check.log` | `e488371cdab91f03f18d5b4c988b59fb8e1a03bf5f7391f9553c7fac05c6671b` |
+
 #### 后续设置档案产品读写回归（部分完成，2026-12-02）
 
 - 在功能 worktree 的被测 HEAD `458287c07c9370164375a494a336d9d18fc7a7fb` 上，仅新增 `apps/screenpipe-app-tauri/src-tauri/src/store.rs` 内 `store::tests::synthetic_settings_profile_survives_product_save_and_reopen`；运行时未提交 diff（`git diff --binary`）SHA-256 为 `8b70f30d0994fc2e84843c91e62140a3ff3a790f432ac667b92acef4734465e9`。`#[cfg(test)] mod tests` 之前的生产字节与 HEAD 相同，历史 fixture 未改；后续文档变更不计入这个被测 diff。
