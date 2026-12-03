@@ -525,6 +525,31 @@
 - 日志 SHA-256 已逐份核对：首轮 `workflow-storage.log` 为 `4da19da0f8de8e45c3dffcde976d95ab5eeda18485d673ba957ed477787bff2c`；最终回归目录下 `workflow-storage.log` 为 `cb904b816741c5c4bf3b28888cf86e1a86bfe5172adca024bee4dc94cbc828fe`、`history-list.log` 为 `78f918f0d63df7515a43b96a96dfbc5d2bc7e2a4d2f3af3ad80e49203d7770a0`、`history-run.log` 为 `f3357f22d4f59d319ebac257ad299fb0958dbf0e99abaabb1b3d840bf1dab701`。类型／覆盖各日志路径和 hash 保留于对应收据；上述关键命令、失败、结果与限制已写入本文，临时目录可能被系统清理，不保证长期存在。
 - **结论只增加 E1／E6 的局部保真与覆盖一致性证据**：workflow mock-fs 与 Pipe 临时 SQLite 各自往返通过，不是完整合成档案经同一产品运行的升级／回退验收；录制数据库、Pipe 配置 reload、撤回后运行和 T020 依赖仍未补齐。T020／T021 继续 `[ ]`，整体 FR／SC 未验收。该批未启动／安装／操作旧 App，未重复安装预检、改变采集意图或访问真实录制／Provider 凭据／keychain，未运行 Agent／模型、push 或发布；既有安装 blocked 和新版运行 not-run 状态未由本批改变。
 
+#### 后续 Pipe 配置重载与新 manager 读取（既有测试隔离复跑，2026-12-03）
+
+- 被测干净 HEAD 为 `25bcaa1987f88e378d33bca9f8d7a18391d233d6`，与 `Master-2@f928bab7f4f9d297081f80024f34e9909774b18d` 的 tree 均为 `fc0a0f4942cff46f2135d052c13e0eabb6bf9af5`。复用 `crates/screenpipe-core/src/pipes/mod.rs` 的两个既有用例，未新增测试、修改产品代码或依赖；运行前后源码、锁文件、两个工作区状态及主 checkout 受保护文档哈希均未变。
+- 平台为 macOS arm64，Rust 1.98；执行时间 2026-12-02 20:06:06–20:06:43 UTC（本机 UTC+8 为 2026-12-03）。cwd 为 `feature-rebrand-ab-cleanup` worktree 根，Cargo 使用 `/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin/cargo`。`python3 -I /private/tmp/rb-reload-d_iayotw/run-reload.py` 编排 exit 0，每条 Cargo 命令均由 `/usr/bin/sandbox-exec -f /private/tmp/rb-reload-d_iayotw/tests.sb` 包裹；HOME／TMPDIR／XDG 目录均为合成目录，离线复用现有 Cargo 缓存及该 worktree 自有 target，不共享 CARGO_TARGET_DIR。
+
+| 实际命令 | 退出码与实际结果 | 日志及 SHA-256（证据根内） |
+|---|---|---|
+| `cargo test --offline --locked -p screenpipe-core --lib pipes::tests::bundled_admission_ -- --list` | exit 0，收集 3 项，两个选定完整名均恰好出现一次；此步骤不是测试执行 | `list.log`：`9cd8934d0133940d0938efbde7b9d3d3d284ceff3db881b6d2ef7a3aad999369` |
+| `cargo test --offline --locked -p screenpipe-core --lib pipes::tests::bundled_admission_preserves_completed_tasks_across_reload_and_restart -- --exact --nocapture` | exit 0，1 passed／0 failed／718 filtered out，0.11 秒 | `run-1.log`：`2fd702c1d02474605c6b72b74287a109fd094d9251f657e68592c84632760d0f` |
+| `cargo test --offline --locked -p screenpipe-core --lib pipes::tests::bundled_admission_keeps_pause_durable_without_consuming_a_slot -- --exact --nocapture` | exit 0，1 passed／0 failed／718 filtered out，0.20 秒；同一用例内分别验证 enable_pipe 与 update_config 暂停路径 | `run-2.log`：`ba1dcfe9777a20698a2b818d77d2609c96680d779b4c571287c498045b8072b6` |
+
+- 第一项在临时 pipes 目录中配置任务，验证被拒写入不改变六个所选路径的字节／不存在状态；经 `reload_pipes()` 及新建 `PipeManager` 后 `load_pipes()`，所选任务仍启用、`ai_agent` 仍为 `chosen-model`，内置任务识别与快照不变；另验证已有任务可编辑、旧 `preset` 键被拒且不写回。第二项注入本机覆盖临时文件写入失败，验证不得报告成功暂停或改变内存启用状态／pipe.md；成功暂停写入本机覆盖后，reload 与新 manager 读取均不复活任务，另外两条任务保留启用状态且 pipe.md 字节未变。两个用例各使用首次 reload，不靠连续调用落入 2 秒防抖窗口取得通过。
+- 用例手工设置 `Some(2)` 准入上限，只验证该既有代码分支的保真，不表示产品重新按套餐分档，也不证明生产消费者会设置此上限。第三个收集名 `pipes::tests::bundled_admission_keeps_exact_assets_exempt_and_paid_tasks_unlimited` 本批未执行；其历史命名不作为当前产品付费语义。718 filtered out 不计通过，两个既有用例不计新增测试目标，不与其他批次相加。
+- 沙箱拒绝网络、白名单外用户文件、真实 keychain 路径及相关凭据服务／security 工具；合成哨兵读取返回包含准确路径的 `PermissionError: Operation not permitted` 且 stdout 不含哨兵内容，`sandbox_probe.blocked=true`。这只是隔离自检，不是全进程网络尝试计数或 OS／TCC 行为验收；未启动 App、调度器、任务执行器或模型，未读取真实录制／Provider 凭据，未操作已安装 App 或重跑安装预检。
+
+| 证据根 `/private/tmp/rb-reload-d_iayotw/` 内产物 | SHA-256 |
+|---|---|
+| `results.json` | `cfb189ebe04c6d815761687c09ba8f8e6bfa1de0eb2324b08a304057972ecde5` |
+| `manifest.json` | `fb8ee2db0eaa265d77cddc527b3eeff5ca6c14f1708c6c52a12f781f7215849f` |
+| `run-reload.py` | `2368812bdae750919bf42d347a900c53e7fdf1634a7bfeb894760d8c5695694c` |
+| `tests.sb` | `70ae2343eb979f9adf4b013392a85abf3920410efaebd4e64b5726ecd95320d9` |
+
+- 收据、脚本、沙箱与三个日志哈希已逐份核对；`passed=true`、`source_unchanged=true`、`main_and_protected_document_unchanged=true`。关键命令、结果与限制已持久记录于本文，临时证据根仍可能被系统清理。本批未修改覆盖映射／报告或执行覆盖门禁，仅编译并执行 core 测试目标，未构建 App、合并、安装、push 或发布。
+- **结论仅补 E1／E6 中所选 Pipe 配置重载与新 manager 读取的局部证据**：不覆盖全部 schedule／connections／run_in 字段、真实任务运行、App 进程重启或录制数据库；不能与独立 settings、workflow、Pipe SQLite 历史测试相加当作同一完整合成档案的升级／回退验收。撤回后运行兼容性、T020 依赖及其余 FR／SC 缺口不变，T020／T021 保持 `[ ]`，新版 App 运行验收状态未由本批改变。
+
 ## T025 活展示消费者补漏（2026-12-03，局部完成）
 
 - 独立复核确认两处活入口遗漏：任务详情与错误日志通过 `parsePipeError` 仍展示产品套餐／升级提示；ACP 选择器的边界说明仍暗示存在 Screenpipe plan。本次在 `fix/rebrand-plan-copy` 修复这两处展示，不把它们仅归为验收缺口。
