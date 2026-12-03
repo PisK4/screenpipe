@@ -9,11 +9,11 @@
 | 项 | 值 |
 |---|---|
 | 状态 | partial；已有多条采集、整理与读取链；完整、可靠且统一的 User Context Provider 是方向，不是当前能力承诺 |
-| 最近核对 | 2026-11-29；第五批补齐个性化、独立文件、实际 Agent 适配器与本地版边界；UC-14 保留后续 consumer MCP 合同 |
+| 最近核对 | 2026-12-03；仅补 UC-03 speaker 模型固定内容／缓存保护及局部合成证据；其他能力沿用第五批 2026-11-29 与各篇基线，未全篇重验 |
 | 代码基线 | 第一至三批 `75133e3e37ff6157fbe3511f182074cbb4b600d3`；第四批 `e81e5e300fe199330291f88c2db465ee721c5a39`；第五批 `ee4c766b3b37615989be8ef42a0ecc715906716a`；UC-14 consumer MCP 沿用 `5a8f3076a`，各篇注明范围 |
 | 平台 | 仅 macOS，包括该平台使用的共享实现、原生界面与 React fallback；不评价其他平台 |
 | 文档阶段 | UC-01—14 与七项共享职责已有剖面。第五批将确认漏项并回原篇章，不新增产品功能或 UC 编号；UC-14 已采用 consumer MCP，旧 relay／token 证据保留为历史；静态结论、已知缺口与运行验收分别记录 |
-| 研究方式 | 只读源码、配置定义、数据结构与测试文本；本次改动仅文档和讲解 HTML，不启动产品、不读真实数据、不改变设置 |
+| 研究方式 | 原研究批次只读源码、配置与测试文本，仅改文档及讲解 HTML；2026-12-03 的 speaker 模型供给切片另有隔离合成测试，见 [141 验收](../../../specs/141-rebrand-cd/acceptance.md)；不启动产品、不读真实数据、不改变用户设置 |
 | 相关规格 | Composio consumer MCP 的现行合同见 [134](../../../specs/134-composio-account-decoupling/spec.md)；其余仍按本目录研究批次，既有规格只作局部背景 |
 | 源码证据与检查 | [第一批](evidence/2026-11-26-batch-01/sources.md)、[第二批](evidence/2026-11-26-batch-02/sources.md)、[第三批](evidence/2026-11-26-batch-03/checks.md)、[第四批](evidence/2026-11-26-batch-04/connections-composio.md)、[第五批检查与补核目录](evidence/2026-11-29-batch-05/checks.md)；Composio 旧 relay／token 结论只作历史；正文保留稳定模块入口，行号与版本放入证据 |
 
@@ -30,7 +30,7 @@
 |---|---|---|
 | UC-01 屏幕工作上下文 | [screen-context.md](screen-context.md) | 授权／配置、AX／OCR、存储、回看、Agent、暂停／保留／删除；补齐布局快照与 ACP 消费；运行效果和派生撤销未验 |
 | UC-02 交互事件 | [interaction-events.md](interaction-events.md) | 检测、触发、持久化与配帧分开；全桌面坐标与布局关联另有边界；IME、权限恢复未运行 |
-| UC-03／04 简要音频与会议 | [meetings.md](meetings.md) | 启停、转写、绑定、笔记与总结；补齐声音训练、词表和按应用排除；不展开音频算法，运行质量未验 |
+| UC-03／04 简要音频与会议 | [meetings.md](meetings.md) | 启停、转写、绑定、笔记与总结；声音训练、词表、按应用排除；speaker 模型固定内容／缓存保护局部合成通过，许可与真实录音未验；不展开音频算法 |
 | UC-05 星标与标签 | [annotations.md](annotations.md) | 时间区间、修订 CAS、HD 请求、标签关系、搜索、UI／Agent 和删除；星标 DELETE 与独立标签管理未找到 |
 | UC-06 会话与本地历史 | [conversations.md](conversations.md) | 内置聊天、图片／附件、自动保存的工具消息、导入、原始日志检索及 ACP broker；Pi 过长输入另存文件，删除与恢复分别说明 |
 | UC-07 日历上下文 | [calendar-context.md](calendar-context.md) | 原生／Google／ICS 授权、发布／快照、Coming up 聚合、会议绑定和断开；事件不作长期归档，原生断开标记到发布器未闭合 |

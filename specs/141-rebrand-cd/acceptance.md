@@ -1,8 +1,8 @@
 # Acceptance Evidence: Rebrand C＋D
 
-**状态**：T002、T007 与 T008 局部验收通过（T008 为 macOS 官方队列原生合成测试 + 前端 mock）；T009 源码与局部测试已有结果，但真实 bundle、HTTP/built transport 与 App 原生验收 blocked。T025 的 engine 编译身份／资源根切片已有合成验证，真实 MCP／Bun／出包清单仍未完成；两个 Task 均保持未勾选。Rebrand C＋D 整体尚未完成，普通 OAuth 默认仍依赖旧 broker。
+**状态**：T002、T007 与 T008 局部验收通过（T008 为 macOS 官方队列原生合成测试 + 前端 mock）；T009 源码与局部测试已有结果，但真实 bundle、HTTP/built transport 与 App 原生验收 blocked。T025 的 engine 编译身份／资源根切片已有合成验证，真实 MCP／Bun／出包清单仍未完成。T012 的 speaker 模型固定来源、运行期内容校验与缓存保护已有局部验证，模型导出链／许可归属和真实录音／平台验收仍 blocked；这三个 Task 均保持未勾选。Rebrand C＋D 整体尚未完成，普通 OAuth 默认仍依赖旧 broker。
 **代码基线**：`f928bab7f4f9d297081f80024f34e9909774b18d`。
-**被测实现 SHA / 工作树差异**：T002：`f8219c034`；T007：`07c99d7b6`；T008：`c346a2603`（测试时为 `07c99d7b6` + 该 Task 差异）；bundled skills 派生同步：`e18df84c2`；T009 检查点：`923c11181`（验证时为 `e18df84c2` + 该提交的产品与测试差异，彼时尚未提交）；规划：`41421db1c`。
+**被测实现 SHA / 工作树差异**：T002：`f8219c034`；T007：`07c99d7b6`；T008：`c346a2603`（测试时为 `07c99d7b6` + 该 Task 差异）；bundled skills 派生同步：`e18df84c2`；T009 检查点：`923c11181`（验证时为 `e18df84c2` + 该提交的产品与测试差异，彼时尚未提交）；T025 engine 切片：`599790d35`；T012：`599790d35` + 本提交的 audio 产品／测试差异（测试时尚未提交）；规划：`41421db1c`。
 
 ## 前置义务：140 T020/T021 未关闭
 
@@ -23,10 +23,10 @@
 | FR-006 / SC-003 | 下文 T007 命令：`bun run test:vitest lib/composio.test.ts`（11 passed） | 假 localFetch、合成 consumer key；沿用既有测试，未改 Composio 运行逻辑 | consumer 先探测再保存，实际 id、旧 relay 不覆盖/删除、坏 key 零请求、损坏响应/探测/保存失败保护 | passed（mock）；真实授权/重启/只读工具/撤权 not-run；configured 不代表 per-app authorized |
 | FR-007 / SC-004–005 | 下文 T008 命令：`bun run test:tauri skills::tests -- --list`（18 项）与 `bun run test:tauri skills::tests -- --nocapture`（18 passed）；前端 Vitest 4 files / 64 passed；`bun run typecheck`；官方 `bun run bindings:generate` 后 `bun run bindings:check`（1 passed） | macOS 官方机器级队列、隔离临时目录、wiremock/原始 loopback 断流夹具；前端 mock | bundle-only 固定 14 项；严格 lock／内容／许可／mode 校验；实际字节上限；已有目标不联网不覆盖；失败清理 staging；并发至多一个原子 no-replace 安装 | passed（macOS 原生合成 + 前端 mock；真实 GitHub 安装、Windows/Linux 文件系统行为和第三方分发法律审查未验证） |
 | FR-008 / SC-004–005 | 下文 T009：bundle 8、runtime 66、stage/前端构建入口 18、client/bundled skills 38 项 passed；HTTP 文件 SDK 加载失败为 0 test；真实 stage exit 1 | 临时文件/假 Bun argv-env、合成 bundle、mock client；无真实 stage 或 App 原生运行证据 | ACP prewarm/spawn、CLI、UI 配置均解析为同一固定本地内容且不请求 `@latest`；失败不阻塞录制 | blocked（T009 局部合同通过；HTTP/built transport、App 编译/资源复制未验证，T010/T011 未实施） |
-| FR-009 / SC-004–005 | 受影响 crate 的合成下载/校验测试；桌面资源项经官方封装验证 | 假下载源、隔离缓存、固定内容 fixture；不做真实模型下载 | 每个模型/二进制记录来源/hash/license/platform/失败行为；坏下载保留已有可用内容；用户确认权利不等同独立核实 | not-run |
+| FR-009 / SC-004–005 | 下文 T012：下载器 13 passed／3 ignored、speaker 3 passed；其余模型／二进制另行验收 | 隔离缓存、loopback wiremock 与固定字节 fixture；固定 URL 的实体身份另有取证，不是完整模型运行验证 | 两 speaker 模型固定 commit 与 size/SHA-256 已接线；坏内容不提升、不覆盖好文件；摘要不代替许可 | partial（仅 T012 完整性／缓存保护；导出链、模型专用许可／归属、真实录音与平台仍 blocked；其他资源未由此通过） |
 | FR-010 / SC-004 | manifest/lock/rev/patch/license 一致性检查、`git diff --check`；受影响 crate 收窄测试 | 固定 Git 内容与平台证据逐 crate 记录 | 八项依赖逐个可追溯；补丁/features/license 不丢；无等价上游或平台证据缺失则 blocked | not-run |
 | FR-011 / SC-005 | 相关配置/SecretStore/SQLite 隔离 fixture 测试 | 临时 HOME、合成配置与历史 | 不清空/静默改写用户设置、凭据、Pipe、workflow、历史；disconnect 只清理本项目拥有且未被改写条目 | not-run |
-| FR-012 / SC-005 | 录制/启动受影响的局部测试；真实运行义务仍引用 140 T020 | 受控慢/失败网络 fixture；不访问用户录制 | registry、预热、模型与依赖解析不阻塞已授权录制写入，单 writer 与既有保护不变 | not-run |
+| FR-012 / SC-005 | 下文 T012：首次校验在后台、好缓存零下载、刷新判断 2 passed；真实运行义务仍引用 140 T020 | 临时文件／loopback 合成测试，不访问用户录制；没有持续采集或硬件时延证据 | speaker 模型通过校验前不交付路径，录制启动不等待首次校验／下载；单 writer 与既有保护不变 | partial（T012 局部合同通过；完整音频 section 4、持续录制、其他供给路径和平台未验） |
 | FR-013 / SC-004–006 | acceptance 逐项核对环境、SHA、命令、结果 | mock/合成/隔离/真实服务按项标记 | 每项 passed/failed/blocked/not-run；mock 不冒充真实授权、分发许可或多平台验证 | not-run |
 | FR-014 / SC-006 | 对照 140 T020/T021 最新 acceptance；受影响路径按 Task 加验 | 文档证据 + 真实环境另行记录 | 140 未关闭义务保持显式，不由本轮测试替代或改勾 | not-run |
 
@@ -40,6 +40,57 @@
 - 后续红测要求：缺供给或必要认证时配置与 skills 零写入；JSON／JSONC／TOML／YAML 及其他 MCP 保真；解绑不依赖 bundle；禁止 registry／分支／uv／discovery 回退；旧 directory／update／purge 不静默删除用户内容。真实 bundle、目标平台 Bun 与原生出包分别验收，合成夹具不替代。
 
 事实与任务拆分见 [research §2.2](research.md#22-d2-第一方-mcp-包与预热)、[供给合同](contracts/supply-resources.md) 与 [tasks](tasks.md)。本次不运行 release workflow，不发布或安装。
+
+## T012 speaker 模型固定来源与运行期内容校验（2026-12-03）
+
+**未完成 Task 的完整性切片**：被测源码为 `599790d35` + 本提交的 `crates/screenpipe-audio/src/models/download.rs`、`src/speaker/models.rs` 产品／测试差异。固定内容、运行期校验与缓存保护已实施；模型导出链、专用许可／归属、真实录音和平台验收仍缺证，T012 保持 `[ ]`，不以局部通过关闭整个 FR-009／FR-012。
+
+### 固定来源与内容身份
+
+两条运行期 URL 使用 `https://raw.githubusercontent.com/screenpipe/screenpipe/478fb051e7aa1d36537a08afe5443407e8e54646/screenpipe-audio/models/pyannote/<filename>`。该 commit 使用旧目录布局，**无 `crates/` 前缀**；先前对这两条精确 URL 的取证取得了下列实体字节，不是 LFS pointer。
+
+| 模型 | 字节数 | 实体 SHA-256 | 固定 commit 内的 Git blob oid |
+|---|---:|---|---|
+| `segmentation-3.0.onnx` | 5,983,836 | `b78fc48113bb46fd247ae6a9aea737079550c647638db961df7e0e1e9f4ba62e` | `c8249828e3925f6746373825210549fa9e06179e` |
+| `wespeaker_en_voxceleb_CAM++.onnx` | 29,292,684 | `c46fad10b5f81e1aa4a60c162714208577093655076c5450f8c469e522ec54ef` | `42336bcc979dd920048abebaf05a20114432c1ea` |
+
+`git ls-tree 478fb051e7aa1d36537a08afe5443407e8e54646 -- screenpipe-audio/models/pyannote/segmentation-3.0.onnx screenpipe-audio/models/pyannote/wespeaker_en_voxceleb_CAM++.onnx` 返回上述两个 `100644 blob`。**Git blob oid、实体 SHA-256、LFS pointer 文本摘要是不同身份**；当前仓内路径由 LFS 管理，不把 pointer 文本当模型。上述 size／SHA-256 证明内容身份，不证明仓库由我方控制、模型导出来源或再分发许可；固定 commit 的长期可访问性仍依赖旧方仓库，没有创建或上传镜像。
+
+### 已运行命令与结果
+
+从本 worktree 根执行，workspace Rust 工具链 PATH 如下；Cargo 使用 `--locked --offline`，测试 HTTP 只连接临时 loopback wiremock。没有执行三个 ignored 的真实网络集成用例，也不是 OS 级断网证明。
+
+```bash
+# speaker 组：先收集 3 项，实跑 3 passed／0 failed／507 filtered out；各 exit 0
+PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" cargo test --locked --offline -p screenpipe-audio --lib speaker::models::tests -- --list
+PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" cargo test --locked --offline -p screenpipe-audio --lib speaker::models::tests -- --nocapture
+
+# 新增好文件不替换测试后的最后一轮：收集 16 项；13 passed／0 failed／3 ignored／495 filtered out；各 exit 0
+PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" cargo test --locked --offline -p screenpipe-audio --lib models::download::tests -- --list
+PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" cargo test --locked --offline -p screenpipe-audio --lib models::download::tests -- --nocapture
+
+# 同一轮刷新判断回归：收集 2 项；2 passed／0 failed／509 filtered out；各 exit 0
+PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" cargo test --locked --offline -p screenpipe-audio --lib segmentation::segmentation_manager::tests -- --list
+PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" cargo test --locked --offline -p screenpipe-audio --lib segmentation::segmentation_manager::tests -- --nocapture
+```
+
+speaker 组结果来自 `b0rh6c9nl`；下载器与刷新判断的最终结果来自新增测试后的 `bqfwfg5pm`。前一轮下载器为 12 passed／3 ignored，不混作最后一轮数字。ignored 项为 `integration_concurrent_downloads`、`integration_real_silero_vad_download`、`integration_retry_logic`。
+
+红测先暴露未校验下载／缓存、浮动 URL 和 ORT 恢复删文件的问题；另单独以 `file_verification_requires_both_size_and_sha256` 证明尺寸不符仍被接受（exit 101，`unwrap_err()` 得到 `Ok(())`），加入尺寸检查后通过。最终下载器覆盖 size／SHA-256 均须匹配、首次正确缓存通过前不交付路径且零 HTTP、错误缓存拒绝且保留、错误下载不提升／不覆盖好文件、正确下载提升与记忆化、已有好文件即使收到正确下载也不替换、并发轮询不删别人的临时文件、HTTP 失败保护。好文件不替换用固定 mtime 与字节共同断言，避免相同内容掩盖 rename。speaker 组覆盖固定 URL、ORT 恢复保留文件和非 ORT 错误分类；刷新组只验证就绪／缺失判断，**不是完整录制或真实 ORT 模型加载证据**。
+
+### 行为变化与已知边界
+
+- 首次磁盘校验和下载在后台执行，size 与流式 SHA-256 通过后才记忆化并提供路径；不在录制启动调用中等待约 35 MB 校验。正确缓存不重下载，但启动时调用方可能先得到 unavailable，约下一次 30 秒刷新才启用说话人识别；未实测硬件时延或识别质量。
+- 下载先写本次唯一的 `.downloading` 文件，校验后才原子 rename；最终文件若已经正确则丢弃本次临时文件，不替换好文件。尺寸／摘要错误保留已有文件；ORT 无法加载但内容正确时返回错误，不删文件、不重复下载同一内容。
+- `ChecksumMismatch` 的显示文案仍为 `model SHA-256 mismatch`，尺寸不符也使用该错误类型。确定性的下载校验失败在同一个 downloader 的轮询内立即返回，不执行三次网络退避重试；`checksum_failed` 是每实例状态，调用方刷新时会新建实例，因此持续错误源仍可能每个约 30 秒周期重新下载对应模型（embedding 约 29 MB），不是永久停止重试。
+- 记忆化后只检查路径存在，不持续复核外部文件改写；校验、打开和使用之间仍有文件系统竞态，不声称抵御控制本机文件系统的攻击者。
+- 只清理本次拥有的唯一临时文件，不扫描或删除旧固定名／其他下载的临时文件。正常错误／取消通过守卫清理；进程崩溃或被强制结束仍可能留下 `.downloading`，没有新增自动清理器。
+
+### 未执行与解除条件
+
+- `docs/TESTING.md` 要求音频改动合并前完整运行 section 4。本切片未执行该完整矩阵：真实设备启停／插拔、权限撤回、会议应用、多设备／睡眠唤醒、持续采集与真实 speaker 识别等均未验收；未安装或重启 App，未读取真实录制、用户配置或凭据。局部测试不代替该门禁或 140 T020／T021。
+- 两份完整权重的 ORT 推理、Windows／Linux 原生验证、全量 audio／engine／App 回归和性能测量未执行。`vad/silero.rs` 的 `master` 浮动来源是独立下载器，本切片未修改，不受这两份 speaker 模型校验覆盖。
+- pyannote MIT／wespeaker CC-BY-4.0 仍只是来源线索；ONNX 导出版本／链路、模型专用 LICENSE／NOTICE、attribution 和再分发权未收齐。补齐原始证据并保留声明、确认固定源持续可用，再补适用平台与完整音频运行证据，才能评估关闭对应模型 Task；不以用户权利确认或内容摘要代替独立权利核验，分发保持 blocked。
 
 ## T025 engine 切片：编译身份与相邻资源根（2026-12-03）
 

@@ -104,7 +104,7 @@ T025 供给成立后再实施 T010 的 agent setup 与 `screenpipe mcp setup` �
 
 | 资源 | 当前来源与固定性 | 校验/缓存/失败行为（源码事实） | 许可/来源证据状态 |
 |---|---|---|---|
-| Speaker segmentation 与 embedding ONNX | `crates/screenpipe-audio/src/speaker/models.rs` 指向旧方 GitHub raw `main`；无 URL 版本 pin | runtime URL 无 checksum 校验；缓存位于 cache dir 的 `screenpipe/models`，下载用 `.downloading` 后原子 rename、重试 3 次。后台启动下载不阻塞 App；加载失败允许监控重试。模型文件在仓库另有跟踪副本与历史 SHA manifest，但运行下载路径未据此校验 | GitHub 仓库归属/持续可用性需核；上游模型分别有 MIT 与 CC-BY-4.0 线索，但 ONNX 导出版本/来源未在仓库确认，缺本地 attribution |
+| Speaker segmentation 与 embedding ONNX | T012 将 `speaker/models.rs` 固定到旧方仓库 commit `478fb051e7aa1d36537a08afe5443407e8e54646`；该 commit 的旧路径为 `screenpipe-audio/models/pyannote/`，无 `crates/` 前缀；已核验 URL 返回实体而非 LFS pointer | 首次磁盘缓存与下载临时文件均校验 size/SHA-256，通过前不返回路径；后台校验后记忆化，后续只查存在性。唯一临时文件校验后才 rename，已有正确文件不替换；错误／不可读缓存保留。ORT 加载失败但内容正确时保留并返回错误；仅清理失效内存记录，不删除模型 | 内容身份已固定，size/hash/blob 及局部测试见 acceptance；仍依赖旧方仓库可访问，不代表来源自主。pyannote MIT／wespeaker CC-BY-4.0 仅为线索，ONNX 导出版本／来源、模型专用 LICENSE/NOTICE 与 attribution 缺证，分发仍 blocked |
 | PII 文本 ONNX `v50_distilled6l` | Hugging Face `screenpipe/pii-redactor` `main` | 4 个文件 SHA-256；版本常量 7；partial 文件校验后原子落盘。失败回退 OPF，再回退正则，具体使用能力需区分 | Hugging Face 元数据标为 CC-BY-NC-4.0；需法务/产品确认 |
 | PII 文本 OPF `v6` | Hugging Face `screenpipe/pii-text-redactor` `v6` | 2 个文件 SHA-256；版本常量 6；partial 校验后原子落盘 | 模型元数据 CC-BY-NC-4.0；`opf-rs` 固定 rev 同为 CC BY-NC 4.0，NOTICE 称商业用途需联系权利方。`opf-text` 在引擎与桌面 feature 默认链中开启，和根 MIT 声明的兼容性须由负责方裁决；本规格不作法律判断 |
 | PII 图像 ONNX RF-DETR v38 | Hugging Face `screenpipe/pii-image-redactor` `main` | SHA-256；partial 校验、原子落盘；version 38 | 仓库元数据 CC-BY-NC-4.0；需法务/产品确认 |
