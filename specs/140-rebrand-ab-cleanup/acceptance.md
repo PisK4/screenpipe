@@ -521,6 +521,32 @@
 
 - 上述文件均已确认是普通文件、非 symlink，SHA-256 已核对；未覆盖历史收据。关键命令、结果和边界已留存于本文，临时证据根不保证长期保留。
 
+#### 已安装新版的有界持续写入观察（2026-12-03，结束后已确认暂停）
+
+- **本批范围与身份**：用户已允许按现有录制设置进行有界采集观察、结束或异常后恢复暂停，不读录制正文、不调用 Provider。本批运行已安装主程序，SHA-256 为 `16ce6cc938fb8c62214e40bdd436a3f0b2c50ae6baeeff6b39dc23f25f498d53`（构建源码见前节 `5d85e32da`）；验收时主 checkout 为 `Master-2@74c266fdb664200e767af750ba36776fc73df9a1`，PID 始终为 `33104`。未重建、重装、改录制设置或执行进程重启；现有设置下音频也可能被采集，未读取任何录制正文、音频内容、活动数据库或 Provider 凭据，未使用 `/search`、frames 或截图接口。
+- **首次失败与补救保留**：`python3 -I /private/tmp/rb-capture-window-lso9fiv1/run-capture.py` 在 11:35:47–11:35:51 UTC 的恢复确认阶段因 `HTTPError` 中止，自动暂停又因 `native_control_action_failed` 未确认。11:36:43 UTC 元数据显示仍在录制、写入计数为 `6`，后续单独的原生托盘补救在 11:37:13 UTC 回读确认 `capture_intended=false`、`capture_running=false`。该次 `0 → 6` 仅为中止窗口的部分观察，不证明持续写入；失败收据未保存具体 HTTP 状态或托盘失败原因，不能将其唯一归因于 503 或标签延迟。源码 `server.rs` 明确允许 `/install-state` 在锁忙、退出搜索转换或状态不一致时返回 503；补救和修正版确实观测到瞬时 503，因此修正的是验收编排的瞬时错误处理，不据首次异常判定产品采集失败。
+- **修正版先验证安全收尾**：`python3 -I /private/tmp/rb-capture-corrected-6cak3oui/test_capture_window.py` 返回 exit 0，9 项合成测试通过，仅使用 mock 元数据／菜单，不计入产品通过数。覆盖瞬时 503 重试、403 不重试、有界超时、标签滞后、状态未知时不点开关、仅点击一次暂停及状态／标签双确认。真实运行前 `capture_window.py --preflight` 只读核验暂停、端口 owner、程序和仓库身份；修正版重新取基线 `15`，没有沿用首次的 `0` 或补救时的 `6`。
+- **真实窗口通过**：`python3 -I /private/tmp/rb-capture-corrected-6cak3oui/capture_window.py --run` 于 11:53:24–11:56:36 UTC 执行，exit 0，`outcome=bounded_capture_growth_verified`。固定观察时段为 `180.0` 秒（含启动确认），每约 10 秒采样，共 17 条有序观察；基线加采样的计数依次为 `15, 15, 16, 16, 16, 19, 19, 19, 20, 21, 24, 25, 25, 25, 25, 25, 26, 26`，单调不减，出现 7 次严格增长，`pipeline.frames_db_written` 净增 `11`。`last_frame_timestamp` 从 `2026-12-03T11:37:11+00:00` 前进至最后一次观察的 `2026-12-03T11:55:56+00:00`；17 条观察均为同一 PID、采集意图／运行双 true、启动 ready。未凭 `frame_status=ok` 代替持久写入增量，也不据本批数量推断帧率或无丢帧。
+- **收尾已确认**：启动确认中 5 次 `/install-state` 503 被有界重试；窗口后只点击一次原生托盘暂停开关，收尾中另有 1 次 503。最终状态为 `capture_intended=false`、`capture_running=false`、`search_only=false`，托盘为 `paused`，`keep_search_after_quit=true`；结束后未再开启采集。`result-verification.json` 复核样本顺序、计数增量、时间戳推进、最终暂停及证据哈希，不操作 App。
+- **两次真实重启仍未执行**：`keep_search_after_quit=true` 时普通用户退出走 Quit-to-search，不能把 UI 重开或 PID 不变计作重启。权限 UI 的 `restartAfterScreenRecordingPermission` 最终走真实 relaunch，但其入口受 `screenRecording === "restartRequired"` 场景限制，本批未调用、未伪造权限状态或另造 IPC 入口；暂停态安装的 PID 替换也不计入采集恢复重启。
+- **T021 普通构建隔离不成立，未启动第二实例**：只读核对 `tauri-plugin-single-instance` 2.3.7 的 macOS 实现，socket 由 bundle identifier `screenpi.pe` 生成固定 `/tmp/screenpi_pe_si.sock`，不受 HOME、数据目录或端口覆盖影响；第二实例连接成功会转交参数并退出。产品仅在非 Linux、非 `e2e` 构建注册该插件，不能以更换 HOME／端口证明已安装普通构建的隔离安全。独立合成档案演练仍需先建立经验证的隔离运行条件，本批没有启动实例或触碰真实档案。
+- **结论仅限本窗口的持久写入增长与恢复暂停**：查询、两次真实进程重启后采集恢复、writer／资源／token 等待、完整故障和跨接口认证矩阵、三平台及同一完整合成档案升级／撤回均未由本批验证。T020／T021 保持 `[ ]`，不将 9 项 harness 测试、安装或一次窗口叠加为整体验收；未 push 或发布。
+
+| 证据根 `/private/tmp/rb-capture-corrected-6cak3oui/` 内产物或首次失败收据 | SHA-256 |
+|---|---|
+| `results.json`（含基线、17 条采样及暂停回读） | `b14363340939a4e25d24b7200096cfa7a157fa7a21e7d95a14d329d2c7d64d03` |
+| `before.json` | `1e9b9fe84492efabe328f4b46e5408fb1e24e3bcd2036c36e0052b94d791de12` |
+| `intent.json` | `c612c2e7e57e4bd6e4c6c75c5aab93ba86f32998ba53a4f7ff91ebe0222119b2` |
+| `prior-attempt.json` | `485226e9541c29033dd2013060bee7975cba5b7706b6acd17de745c76d69a0fc` |
+| `capture_window.py` | `902f4254216969fe7c2e329aba14ecf1df8f8fc7fb813ea23fb379db9e5d1d07` |
+| `test_capture_window.py` | `578cc37054fe259e5bc97d046a0196c4aa4ac4532e490bbbe0887ab7e3c4b027` |
+| `synthetic-safety-test-results.json` | `b283ec85c85260ad31ca404fe3c57459a174f8e8e5c14f445402b0f1b18cc1ee` |
+| `/private/tmp/rb-capture-window-lso9fiv1/results.json` | `914fdb26516026afb6a22ac90e49e81712de2c549e9fa423361798c575b455b5` |
+| `/private/tmp/rb-capture-window-lso9fiv1/cleanup-state-01.json` | `e17f8564313427ebab1f4ef1ca34330cb000fd280db478a5d8d8137b7da74e86` |
+| `/private/tmp/rb-capture-window-lso9fiv1/cleanup-pause-02.json` | `c3e6c501a8d19e040590f2f82903797ae9803038cf05ff9e25c8242052646621` |
+
+- 上述文件均为普通文件、非 symlink，SHA-256 已核对；历史失败未覆盖。完整采样保存在收据，关键序列及边界已写入本文，临时目录不保证长期保留。
+
 ### T021：纯解析、代码撤回差异与证据整合（部分完成，2026-12-02，macOS arm64）
 
 - 被测 HEAD：`8ae2a4a5ed93f4c00f1ce72d9c1306dbb6ec9977`；基线及本次核对的 `Master-2`：`8e988da80b6bcf3d2dbb2ef1ad334a26c32d57a6`。三项测试及撤回差异演练开始时 feature 工作区干净；本次只更新 `acceptance.md`、`tasks.md`、`plan.md` 和 `contracts/retirement.md`，不改产品、测试、绑定或 schemas。以下证据不关闭 T020 依赖，也不将 T021 标记完成。
