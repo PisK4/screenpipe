@@ -1,8 +1,8 @@
 # Acceptance Evidence: Rebrand C＋D
 
-**状态**：T002、T007 与 T008 局部验收通过（T008 为 macOS 官方队列原生合成测试 + 前端 mock）；T009 源码与局部测试已有结果，但真实 bundle、HTTP/built transport 与 App 原生验收 blocked。T025 的 engine 编译身份／资源根切片已有合成验证，真实 MCP／Bun／出包清单仍未完成。T012 的 speaker 模型固定来源、运行期内容校验与缓存保护已有局部验证，模型导出链／许可归属和真实录音／平台验收仍 blocked。T013 的文本模型固定来源与校验切片已通过合并特征 lib 222 项测试。T014 的图像模型固定来源／共享单文件校验切片通过合并特征 lib 227 项，metallib／ORT 仅补静态盘点；真实权重推理、许可声明矛盾与分发门禁仍未关闭。T015 已完成 cpal 消费路径、固定内容与补丁的离线取证；SDK／vendor 不等价，正式上游、完整归属和平台未验，没有切换来源。T016 已核对 eventkit-rs 固定内容、两处 manifest、四份主要 lock 与 reset 补丁；仅离线静态证据，正式上游等价、归属和 macOS／TCC 未验，没有切换来源。T009、T025、T012、T013、T014、T015、T016 均保持未勾选。Rebrand C＋D 整体尚未完成，普通 OAuth 默认仍依赖旧 broker。
+**状态**：T002、T007 与 T008 局部验收通过（T008 为 macOS 官方队列原生合成测试 + 前端 mock）；T009 源码与局部测试已有结果，但真实 bundle、HTTP/built transport 与 App 原生验收 blocked。T025 的 engine 编译身份／资源根切片已有合成验证，真实 MCP／Bun／出包清单仍未完成。T012 的 speaker 模型固定来源、运行期内容校验与缓存保护已有局部验证，模型导出链／许可归属和真实录音／平台验收仍 blocked。T013 的文本模型固定来源与校验切片已通过合并特征 lib 222 项测试。T014 的图像模型固定来源／共享单文件校验切片通过合并特征 lib 227 项，metallib／ORT 仅补静态盘点；真实权重推理、许可声明矛盾与分发门禁仍未关闭。T015 已完成 cpal 消费路径、固定内容与补丁的离线取证；SDK／vendor 不等价，正式上游、完整归属和平台未验，没有切换来源。T016 已核对 eventkit-rs 固定内容、两处 manifest、四份主要 lock 与 reset 补丁；仅离线静态证据，正式上游等价、归属和 macOS／TCC 未验，没有切换来源。T017 已核对 muda 固定内容、三份许可、App／SDK 独立 lock 与两段 macOS 补丁，并比较本机 registry 0.19.2 归档及其他版本源码；正式 0.19.3 制品等价、实际 feature 解析、归属与菜单平台行为未验，没有切换来源。T009、T025、T012、T013、T014、T015、T016、T017 均保持未勾选。Rebrand C＋D 整体尚未完成，普通 OAuth 默认仍依赖旧 broker。
 **代码基线**：`f928bab7f4f9d297081f80024f34e9909774b18d`。
-**被测实现 SHA / 工作树差异**：T002：`f8219c034`；T007：`07c99d7b6`；T008：`c346a2603`（测试时为 `07c99d7b6` + 该 Task 差异）；bundled skills 派生同步：`e18df84c2`；T009 检查点：`923c11181`（验证时为 `e18df84c2` + 该提交的产品与测试差异，彼时尚未提交）；T025 engine 切片：`599790d35`；T012 切片：`c5e2ca017`（测试时为 `599790d35` + 该提交的 audio 产品／测试差异）；T013 切片：`3a9013297`（测试时为 `c5e2ca017` + 该提交的文本模型产品／测试差异）；T014 切片：`5ea1ab394`（测试时为 `3a9013297` + 该提交的图像模型／共享 helper 产品与测试差异；提交后定向复测见 T014 节）；T016 只读核对产品树：`47367f14fc75cca0b99a9649dd0effc700ff6d0e`（只补文档，无产品代码差异；外部依赖内容身份见 T016 节）；规划：`41421db1c`。
+**被测实现 SHA / 工作树差异**：T002：`f8219c034`；T007：`07c99d7b6`；T008：`c346a2603`（测试时为 `07c99d7b6` + 该 Task 差异）；bundled skills 派生同步：`e18df84c2`；T009 检查点：`923c11181`（验证时为 `e18df84c2` + 该提交的产品与测试差异，彼时尚未提交）；T025 engine 切片：`599790d35`；T012 切片：`c5e2ca017`（测试时为 `599790d35` + 该提交的 audio 产品／测试差异）；T013 切片：`3a9013297`（测试时为 `c5e2ca017` + 该提交的文本模型产品／测试差异）；T014 切片：`5ea1ab394`（测试时为 `3a9013297` + 该提交的图像模型／共享 helper 产品与测试差异；提交后定向复测见 T014 节）；T016 只读核对产品树：`47367f14fc75cca0b99a9649dd0effc700ff6d0e`（只补文档，无产品代码差异；外部依赖内容身份见 T016 节）；T017 只读核对产品树：`25a1dbfc638e3cec4627d88fd8d4f686f5944c8c`（本节只补文档，外部依赖内容身份见 T017 节）；规划：`41421db1c`。
 
 ## 前置义务：140 T020/T021 未关闭
 
@@ -24,7 +24,7 @@
 | FR-007 / SC-004–005 | 下文 T008 命令：`bun run test:tauri skills::tests -- --list`（18 项）与 `bun run test:tauri skills::tests -- --nocapture`（18 passed）；前端 Vitest 4 files / 64 passed；`bun run typecheck`；官方 `bun run bindings:generate` 后 `bun run bindings:check`（1 passed） | macOS 官方机器级队列、隔离临时目录、wiremock/原始 loopback 断流夹具；前端 mock | bundle-only 固定 14 项；严格 lock／内容／许可／mode 校验；实际字节上限；已有目标不联网不覆盖；失败清理 staging；并发至多一个原子 no-replace 安装 | passed（macOS 原生合成 + 前端 mock；真实 GitHub 安装、Windows/Linux 文件系统行为和第三方分发法律审查未验证） |
 | FR-008 / SC-004–005 | 下文 T009：bundle 8、runtime 66、stage/前端构建入口 18、client/bundled skills 38 项 passed；HTTP 文件 SDK 加载失败为 0 test；真实 stage exit 1 | 临时文件/假 Bun argv-env、合成 bundle、mock client；无真实 stage 或 App 原生运行证据 | ACP prewarm/spawn、CLI、UI 配置均解析为同一固定本地内容且不请求 `@latest`；失败不阻塞录制 | blocked（T009 局部合同通过；HTTP/built transport、App 编译/资源复制未验证，T010/T011 未实施） |
 | FR-009 / SC-004–005 | 下文 T012：下载器 13 passed／3 ignored、speaker 3 passed；T013：组合 redact lib 222 passed；T014：图像 ONNX 9、MLX 配置 4、共享合同 12，组合 lib 227 passed | 隔离缓存、loopback 与固定字节 fixture；speaker 实体另有取证，文本／图像权重仅核对固定 revision 元数据，未真实推理；metallib／ORT 仅静态盘点 | speaker、文本与图像模型固定 commit；缓存／下载校验、坏内容不提升与失败保留已接线；摘要不代替许可或实际来源自主 | partial（T012–T014 的模型完整性切片局部通过；导出链、许可／归属、真实运行与平台仍 blocked；metallib／ORT 的固定供给未实施） |
-| FR-010 / SC-004 | 下文 T015：cpal 消费路径／补丁链；T016：eventkit-rs 两处 manifest／四份主要 lock／顶端 reset 补丁；两项全量文件／执行位／字节静态断言均 exit 0 | 已有本机 Git 对象、checkout 与仓内文件的离线静态取证；未运行 Cargo／平台或取得正式上游候选 | 八项依赖逐个可追溯；补丁/features/license 不丢；无等价上游或平台证据缺失则 blocked | partial（cpal 与 eventkit-rs 仅静态取证；cpal SDK／vendor 不等价，两项正式上游／归属／平台仍 blocked；T017–T022 未验） |
+| FR-010 / SC-004 | 下文 T015：cpal 消费路径／补丁链；T016：eventkit-rs manifest／lock／reset；T017：muda 两段 macOS 补丁、四份独立 lock 与本机 registry 内容比较；三项全量文件／执行位／字节静态断言最终均 exit 0 | 已有本机 Git 对象、checkout、registry 归档／展开缓存与仓内文件的离线静态取证；未运行 Cargo／平台，未核实可直接替换的正式上游候选 | 八项依赖逐个可追溯；补丁/features/license 不丢；无等价上游或平台证据缺失则 blocked | partial（cpal、eventkit-rs、muda 仅静态取证；内容差异已记录，正式候选等价／归属／平台仍 blocked；T018–T022 未验） |
 | FR-011 / SC-005 | 相关配置/SecretStore/SQLite 隔离 fixture 测试 | 临时 HOME、合成配置与历史 | 不清空/静默改写用户设置、凭据、Pipe、workflow、历史；disconnect 只清理本项目拥有且未被改写条目 | not-run |
 | FR-012 / SC-005 | 下文 T012：首次校验在后台、好缓存零下载、刷新判断 2 passed；T013：合并特征 lib 222 passed；T014：共享流式／缓存合同 12 项通过，组合 lib 227 passed | 临时文件／loopback 合成测试；文本／图像获取沿用后台 worker 装配；无持续采集或硬件时延证据 | 模型通过校验前不作为可用资源；好缓存先读校验，失败保留；模型获取不加入录制启动等待；单 writer 与释放策略不变 | partial（T012–T014 局部合同通过，不证明零资源竞争；完整音频 section 4、持续录制、metallib／ORT、其他供给路径和平台未验） |
 | FR-013 / SC-004–006 | acceptance 逐项核对环境、SHA、命令、结果 | mock/合成/隔离/真实服务按项标记 | 每项 passed/failed/blocked/not-run；mock 不冒充真实授权、分发许可或多平台验证 | not-run |
@@ -197,6 +197,97 @@ embed_plist 是非 optional 的 macOS 依赖，但 embed_info_plist! 只在该 c
 本轮未运行任何 EventKit／日历测试。源码中 imp.rs 的 7 项普通测试只是枚举／结构等内存断言；产品 calendar 模块的宽过滤器还会运行读取真实日历并打印数据的测试，不可据已有系统授权自动运行。mcp_smoke 的 6 项测试以自身 CLI 子进程测试 auth_status 等协议合同，需 mcp feature，不是产品 events-only 路径。live_eventkit_events.rs 的 9 项 live 测试默认 ignore，会请求 full access、创建／复用并删除名为 EventKit-RS Test 的日历；未运行它们，不使用真实用户日历作夹具。源码属性计数不当作已收集／通过的测试数。
 
 **结论与解除条件**：T016 只有离线内容／声明证据，正式上游等价为 not-run，来源控制、补丁归属、完整声明及 macOS／TCC 行为仍 blocked。解除需取得固定候选上游／正式制品及完整补丁并核对 reset API、实际 features、授权门禁和宿主 plist；配对处理全部受影响 manifest／lock（含 SDK 传递图与陈旧 lock 的独立处理），保留原许可材料，再在明确获准的隔离环境验证 macOS 原生行为。App 验证必须先与 AB 协调并走官方队列；涉及日历数据写入、真实授权或权限重置不得默认执行。`docs/TESTING.md` 的日历会议检测／自动结束／背靠背关联、持续采集及 140 T020／T021 义务均不由这次静态断言关闭。不建未具名镜像、不切来源、不改 lock、不勾选 Task。
+
+## T017 muda 固定内容与菜单补丁离线取证（2026-12-03）
+
+**只读取证，不是 Task 完成**：被核对产品树为 `25a1dbfc638e3cec4627d88fd8d4f686f5944c8c`；本节只补规格文档，未改产品源码、manifest、lock、vendor 或第三方缓存。未联网获取正式上游，未运行 Cargo、原生构建、App、托盘／菜单测试；没有切换来源，T017 保持 `[ ]`，FR-010 仍为 `partial`。固定本机内容、与 registry 快照比较、平台运行和完整归属核定是不同层次的证据。
+
+### 消费者、target 与独立 lock
+
+唯一覆盖声明在 `apps/screenpipe-app-tauri/src-tauri/Cargo.toml` 的 `[patch.crates-io]`：`muda = { git = "https://github.com/screenpipe/muda", rev = "327f3f8198b0ecdc3d58d7be85dfb83b2fa0d05d" }`。App 没有直接 muda 依赖，而是经 Tauri／tray-icon 消费。该 patch 不传播到独立 SDK workspace；manifest 上方注释只说明父提交的裸指针修复，不能代表整个固定点只有这一项补丁。本轮不改该注释。
+
+| lock | muda 记录 | lock 内直接消费者 |
+|---|---|---|
+| 根 `Cargo.lock` | 无 muda | 无 |
+| `apps/screenpipe-app-tauri/src-tauri/Cargo.lock` | 0.19.3，Git source 的 query rev 与 fragment 均为上述完整 SHA，无 checksum | tauri 2.11.2、tray-icon 0.23.1 |
+| `packages/sdk/Cargo.lock` | registry 0.19.2；checksum `47a2e3dff89cd322c66647942668faee0a2b1f88ea6cbb4d374b4a8d7e92528c` | tauri 2.11.2；无 tray-icon → muda 边 |
+| `packages/sdk/examples/tauri-app/src-tauri/Cargo.lock` | registry 0.19.1；checksum `0ae8844f63b5b118e334e205585b8c5c17b984121dbdb179d44aeb087ffad3cb` | tauri 2.11.1、tray-icon 0.23.1 |
+| `packages/sdk/tauri/rust/Cargo.lock` | registry 0.19.1，checksum 同上 | tauri 2.11.1；无 tray-icon → muda 边；该 lock 的 screenpipe-tauri 仍为 0.2.0，不能当作当前 0.4.3 manifest 的解析证据 |
+
+四份非根 lock 的版本、source、checksum／无 checksum 及消费者分别断言，不能假定所有图都有 tray-icon。App muda 条目的依赖名为 crossbeam-channel、dpi、gtk、keyboard-types、objc2、objc2-app-kit、objc2-core-foundation、objc2-foundation、once_cell、png、serde、thiserror、windows-sys，没有 libxdo 边。lock 是跨 target 的依赖图记录，不代表 macOS 实际链接 GTK，也不证明当前 manifest／各图可编译。
+
+固定 muda manifest 的默认 features 为 `libxdo,gtk`，另有 common-controls-v6 与 serde；Tauri 2.11.2 的 desktop target 依赖关闭 muda 默认值、显式请求 `serde,gtk`，tray-icon 0.23.1 也关闭默认值、请求 `gtk`。Tauri 默认 features 含 common-controls-v6 并转发至 muda／可选 tray-icon，linux-libxdo 则是另一条显式转发。不能仅看 muda 默认值就说产品启用了 libxdo。这些是静态 manifest 请求和 lock 记录，未运行 cargo metadata／tree／resolve，不当作实际 feature 统一结果。
+
+固定版本按 target 依赖 macOS objc2 0.6.1、objc2 framework crates 0.3.0、png 0.18；Linux／BSD 可选 gtk 0.18、libxdo 0.6.0；Windows windows-sys 范围为 `>=0.60, <=0.61` 并显式列出 11 项 Win32 features。相关 target 的解析／编译／行为均未验。
+
+### 固定内容、许可与实际检查命令
+
+本机 Git db 为 `$HOME/.cargo/git/db/muda-e33e843dde570522`，checkout 为 `$HOME/.cargo/git/checkouts/muda-e33e843dde570522/327f3f8`。本地仅有 `refs/commit/327f3f8198b0ecdc3d58d7be85dfb83b2fa0d05d`，没有 branch／tag。固定 Git archive 已在独立空目录 `target/t017-muda-fixed.9d6qW8` 展开；本轮脚本从 worktree 根通过 Python 隔离模式读取，未在第三方树内执行解释器、build.rs 或其他脚本。
+
+```bash
+git --git-dir="$HOME/.cargo/git/db/muda-e33e843dde570522" for-each-ref --format='%(refname) %(objectname)'
+git --git-dir="$HOME/.cargo/git/db/muda-e33e843dde570522" diff --numstat a375127ff39aded0804924026bf554682291d972 94e592eec38e86e0a21ee7d15cb4ab0ea95c42f7
+git --git-dir="$HOME/.cargo/git/db/muda-e33e843dde570522" diff --numstat 94e592eec38e86e0a21ee7d15cb4ab0ea95c42f7 327f3f8198b0ecdc3d58d7be85dfb83b2fa0d05d
+mktemp -d target/t017-muda-registry.XXXXXX
+# 成功重跑所用的新空目录为 target/t017-muda-registry.ZMZVbD；重复取证须另建目录。
+python3 -I target/t017-muda-evidence-check.py target/t017-muda-fixed.9d6qW8 /Users/pis/.cargo/git/checkouts/muda-e33e843dde570522/327f3f8 /Users/pis/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f /Users/pis/.cargo/registry/cache/index.crates.io-1949cf8c6b5b557f target/t017-muda-registry.ZMZVbD
+```
+
+临时脚本最终 **exit 0**，末行为 `PASS: 固定内容、许可声明、源码边界、manifest/lock 及本机 registry 归档/快照静态比较；未运行 Cargo 或原生菜单`。断言固定 archive／checkout 全量文件集合、mode、字节相同，共 59 文件、均为 100644、无 NOTICE；核对 manifest／许可关键声明及 Rc／子菜单源码标记；安全展开已核 SHA 的 0.19.2 归档并与缓存全等比较；明确断言其与固定点的 src 差异集合、除版本外的原始 manifest 等价、三份许可全等；核对 App patch 及上表独立 lock。其余版本的源码差异、VCS 元数据和完整包的差异清单是输出项，不是对全部差异内容的等价断言。脚本与展开目录不入提交，不是产品测试或长期供给源。
+
+新增消费者断言初次在 `target/t017-muda-registry.YS4m9C` 重跑 **exit 1**：错误地要求 SDK 根图也有 tray-icon 消费者。随后直接解析四份 lock，确认 SDK 根／旧插件仅 tauri，App／example 为 tauri＋tray-icon；修正为逐图精确版本／消费者断言，并在新空目录 `.ZMZVbD` 重跑通过。未为迁就脚本修改 lock，旧取证目录保留。
+
+树摘要算法同 T015：非目录必须是普通文件，相对路径统一 `/` 后按 UTF-8 字节排序，逐行拼接 `path\t100644或100755\t小写文件SHA256\n`，再对 UTF-8 字节计算 SHA-256；任一执行位非零记 100755。
+
+| 对象 | 文件数／字节数 | SHA-256 |
+|---|---:|---|
+| 固定 archive／checkout 全树 | 59 文件／522,246 B | `ef08cd63c4b8b065358683bb951e3021d6f038ff3336be01c3b8b384ee631dd2` |
+| Cargo.toml | 2,182 B | `1e3b0abd6c98f68a0e3b5bd9e93a11fb47faea5e23b8f0d10481de7c08326474` |
+| LICENSE-APACHE | 10,847 B | `a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2` |
+| LICENSE-MIT | 1,108 B | `2ab5537b8c0cb1d475e2145b6a7994b04e7c71e6e5bd836f7f9c47c221a5ad9a` |
+| LICENSE.spdx | 809 B | `b99f9d43803f2ac979c50949df630bd8eeaf2fcd1b9fdb9093710d70f5dfb63d` |
+| src/lib.rs | 17,012 B | `96f6a712a43cffec38a6086449193b2d49f89158ad75e9c08072aaed3afe4874` |
+| src/platform_impl/macos/mod.rs | 46,369 B | `69dc77eaa3ec409c766a763946f354948614cfbccd5bce7a1189523cdba5591e` |
+| src/platform_impl/macos/menu_extras.rs | 1,660 B | `7c4405f82dfb2f39dcc65177febdf1526020b84eaf89edf279f5506723f27a5c` |
+
+manifest 声明 `Apache-2.0 OR MIT`。MIT 版权行是 `Copyright (c) 2022-2022 Tauri Programme within The Commons Conservancy`；SPDX 的 supplier 为 The Tauri Programme in the Commons Conservancy，下载位置指向 tauri-apps/muda，其 `DataLicense: CC0-1.0` 只描述 SPDX 数据许可，不把代码改成 CC0。三份原始许可与本机 0.19.2 包逐字节／mode 相同；固定树无 NOTICE，不据此认定违规，也不代上游生成。实际消费 fork 为 screenpipe/muda，manifest repository／SPDX 指向 tauri-apps/muda；这些声明与摘要仍不替代 fork 补丁归属、传递依赖及实际分发材料的核定。
+
+### 两项 macOS 补丁与产品调用边界
+
+| 本地提交区间 | 精确 numstat／内容 |
+|---|---|
+| `a375127ff39aded0804924026bf554682291d972` → `94e592eec38e86e0a21ee7d15cb4ab0ea95c42f7` | 仅 macOS mod.rs，**37+/33-**；MenuItem ivars 从裸 MenuChild 指针改为 `RefCell<Option<Rc<RefCell<MenuChild>>>>`，创建菜单项时保存 owner，点击不再解引用原裸指针 |
+| `94e592eec38e86e0a21ee7d15cb4ab0ea95c42f7` → 固定点 `327f3f8` | lib.rs 3+/0-、新增 menu_extras.rs 52+/0-、macOS mod.rs **62+/26-**、platform_impl/mod.rs 3+/0-；合计 **120+/26-**，增加 checked 子菜单、大图标与点击切换子菜单行 |
+| 两项合计 | 4 文件 **157+/59-**，其中 macOS mod.rs **99+/59-**；不可把合计行数当顶端单提交行数 |
+
+`a375127f` 的标题为 apply version updates (#362)，只是本地祖先，不是已核实正式上游 tag 或取得的 0.19.3 发布制品。固定点 manifest 的版本号同样不证明正式发布等价。
+
+顶端通过 macOS-only `menu_extras` 导出 register_checked_submenu、register_large_icon、clear_registrations。仓内产品没有直接调用这三项注册／清理 API；Tauri 的 menu wrapper 只重导出 MenuId，不暴露该模块；tray-icon 自身虽重导出 muda，产品没有直接 tray-icon 依赖来命名其中自由函数。现有 tray.rs 仍用标准 CheckMenuItemBuilder／SubmenuBuilder，main.rs 用标准 MenuBuilder；dock_menu.rs 则直接使用 objc／AppKit NSMenu，不经 muda。不能把标准 checked 菜单项功能归给 fork 新增注册 API。
+
+**未注册不等于整个补丁休眠**：普通 `create_ns_item_for_submenu()` 也改用自定义 MenuItem 类、`fireMenuItemAction:`、target 和 Rc owner；类增加 mouseDown: 覆写，特殊点击分支需要 checked-submenu 注册、未注册时调用 super，但通用构建路径已经改变。点击 action 中 Check／Submenu 都可更新 checked 状态。实际 hover、点击、事件次数及生命周期结果未验，这不是已复现回归，也不能据“零注册调用”推断行为等价。
+
+### 本机 registry 比较及解除条件
+
+已定位本机展开目录 muda 0.19.1、0.19.2、0.20.0；只有 0.19.1 与 0.19.2 的 `.crate`，未定位 0.19.3。三个展开目录均无 `.cargo-checksum.json`；本轮用归档字节摘要及逐文件比较，不声称由该元数据校验。0.19.1 归档为 90,355 B、SHA-256 与上表 0.19.1 lock checksum 一致；本轮未做其归档全展开对照。0.20.0 只有缓存展开树，不是本轮取得／校验的正式归档。包内 `.cargo_vcs_info.json` 仅是线索，不是远端签名或正式 tag 核实。
+
+0.19.2 归档 **90,390 B**，SHA-256 `47a2e3dff89cd322c66647942668faee0a2b1f88ea6cbb4d374b4a8d7e92528c`，与 SDK lock checksum 一致。脚本先校验归档 SHA，再拒绝绝对路径、`..`、越出包前缀、链接、非普通条目与重复路径，使用 `xb` 不覆盖地展开至本轮新空目录；全部文件／mode／字节与 registry 缓存相同。没有执行包内脚本。
+
+| src 内容树 | 文件数／字节数 | 同一算法 SHA-256 |
+|---|---:|---|
+| 固定点 | 33／323,165 | `05e24bb85637335826fc81a069d87ebdd6fe76e111a54e86db9fd5a4b7905f3b` |
+| registry 0.19.1 | 32／319,594 | `e640148ad899c4d41d0c49306cbe34389a0bf456d0b76ba964540bb43bd971f2` |
+| registry 0.19.2 | 32／320,018 | `f1beef33de8c13010606f37fe616044862fbaea515ef8746f80d9becf1b0139d` |
+| registry 0.20.0 展开缓存 | 45／509,086 | `7d9a676893e982149eac6e5a03947ca309ffc974cca417b99b554a5e5eb39184` |
+
+0.19.2 的完整包为 40 文件／441,444 B，树摘要 `772eaa94cc9a2c2bb2002204667216288298298cd7d077de3dde68df50c2f5e4`。与固定点的 src 相比仅新增 macOS/menu_extras.rs，无删除，共有变化恰为 src/lib.rs、src/platform_impl/mod.rs、src/platform_impl/macos/mod.rs、src/platform_impl/windows/mod.rs；Cargo.toml.orig 解析后只将 package version 从 0.19.2 改为 0.19.3，即与固定 manifest 全等。完整文件集合则为固定树新增 21、registry 专有 2、共有变化 6；Git tree 的 CI／examples 与 Cargo 包装生成的 Cargo.toml.orig／.cargo_vcs_info.json、规范化 manifest 属打包边界，不能全算运行行为差异。
+
+0.19.2 包内 VCS sha1 为 `6aadf374f1e023d8be4bc842ea30adc651e9d1a2`。从该本地提交到 `a375127f` 另有 Windows remove_for_hwnd／Drop 解绑、移除 subclass、清菜单及 DrawMenuBar 的修复与版本变更，随后才是上述两项 macOS 补丁；不能将全部范围都描述成两项 macOS 私有修改，也不能说这些 Windows 差异已在正式 0.19.3 制品核实。0.19.1 还差 macOS accelerator 与 Windows dark_menu_bar 等更早内容。
+
+0.20.0 的 macOS ns_menu_item.rs 已有 `Cell<Option<Rc<RefCell<PlatformMenuItem>>>>` 并保存 owner，不能说上游新版完全没有同类生命周期机制；但其 rust-version 从 1.73 提至 1.90，默认 feature 改为 libxdo＋gtk3，另有 gtk4／snapshot，keyboard-types 从 0.7 改为 0.8，菜单／accelerator／state 等模块大幅拆分。Tauri 的 muda `0.19` 版本范围也不接受 0.20.0。同类所有权机制不证明完整菜单行为等价，不能直接换地址／版本。
+
+**结论与解除条件**：固定内容可重建，App Git 与 SDK registry 差异、两项 macOS 补丁及额外 Windows 差异已有离线证据；仍无经核实可直接实施的来源替换路线。正式 0.19.3 制品／tag、候选完整补丁等价为 not-run；来源控制、实际 target／feature、补丁／传递依赖归属及平台行为仍 blocked。后续须固定可实施候选，保留生命周期修复并核定通用子菜单路径及实际功能合同，配对更新全部受影响 manifest／lock，独立处理 SDK 陈旧 lock，保留三份原始许可和完整归属材料。
+
+原生验证须先与 AB 协调并走官方队列；依 `docs/TESTING.md`，window／tray／dock 变更必须完整执行 section 1＋2，而非只测菜单打开：菜单开启时释放 Rust Menu 的生命周期、子菜单 hover／点击／checked、事件不重复触发、现代菜单与单一录制开关、图标／刘海可见性、activation policy 不变、托盘不重建、overlay／headless 等原合同都需保留，并按实际影响补 Windows／Linux。未获准启动或安装 App，不以静态断言替代原生运行，也不关闭持续录制或 140 T020／T021 义务。不建镜像、不切来源、不改 lock、不勾选 T017。
 
 ## T014 图像 PII 模型固定来源与共享校验（2026-12-03）
 
