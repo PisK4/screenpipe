@@ -1,8 +1,8 @@
 # Acceptance Evidence: Rebrand C＋D
 
-**状态**：T002、T007 与 T008 局部验收通过（T008 为 macOS 官方队列原生合成测试 + 前端 mock）；T009 源码与局部测试已有结果，但真实 bundle、HTTP/built transport 与 App 原生验收 blocked。T025 的 engine 编译身份／资源根切片已有合成验证，真实 MCP／Bun／出包清单仍未完成。T012 的 speaker 模型固定来源、运行期内容校验与缓存保护已有局部验证，模型导出链／许可归属和真实录音／平台验收仍 blocked。T013 的文本模型固定来源与校验切片已通过合并特征 lib 222 项测试。T014 的图像模型固定来源／共享单文件校验切片通过合并特征 lib 227 项，metallib／ORT 仅补静态盘点；真实权重推理、许可声明矛盾与分发门禁仍未关闭。T015 已完成 cpal 消费路径、固定内容与补丁的离线取证；SDK／vendor 不等价，正式上游、完整归属和平台未验，没有切换来源。T016 已核对 eventkit-rs 固定内容、两处 manifest、四份主要 lock 与 reset 补丁；仅离线静态证据，正式上游等价、归属和 macOS／TCC 未验，没有切换来源。T017 已核对 muda 固定内容、三份许可、App／SDK 独立 lock 与两段 macOS 补丁，并比较本机 registry 0.19.2 归档及其他版本源码；正式 0.19.3 制品等价、实际 feature 解析、归属与菜单平台行为未验，没有切换来源。T018 已核对 opf-rs 固定内容、原始许可、两处依赖声明、六份产品 lock 与本地演进历史；Rust runtime 的 NC 许可、golden／词表／传递依赖归属、实际 feature 和平台仍 blocked，没有切换来源。T009、T025、T012、T013、T014、T015、T016、T017、T018 均保持未勾选。Rebrand C＋D 整体尚未完成，普通 OAuth 默认仍依赖旧 broker。
+**状态**：T002、T007 与 T008 局部验收通过（T008 为 macOS 官方队列原生合成测试 + 前端 mock）；T009 源码与局部测试已有结果，但真实 bundle、HTTP/built transport 与 App 原生验收 blocked。T025 的 engine 编译身份／资源根切片已有合成验证，真实 MCP／Bun／出包清单仍未完成。T012 的 speaker 模型固定来源、运行期内容校验与缓存保护已有局部验证，模型导出链／许可归属和真实录音／平台验收仍 blocked。T013 的文本模型固定来源与校验切片已通过合并特征 lib 222 项测试。T014 的图像模型固定来源／共享单文件校验切片通过合并特征 lib 227 项，metallib／ORT 仅补静态盘点；真实权重推理、许可声明矛盾与分发门禁仍未关闭。T015 已完成 cpal 消费路径、固定内容与补丁的离线取证；SDK／vendor 不等价，正式上游、完整归属和平台未验，没有切换来源。T016 已核对 eventkit-rs 固定内容、两处 manifest、四份主要 lock 与 reset 补丁；仅离线静态证据，正式上游等价、归属和 macOS／TCC 未验，没有切换来源。T017 已核对 muda 固定内容、三份许可、App／SDK 独立 lock 与两段 macOS 补丁，并比较本机 registry 0.19.2 归档及其他版本源码；正式 0.19.3 制品等价、实际 feature 解析、归属与菜单平台行为未验，没有切换来源。T018 已核对 opf-rs 固定内容、原始许可、两处依赖声明、六份产品 lock 与本地演进历史；Rust runtime 的 NC 许可、golden／词表／传递依赖归属、实际 feature 和平台仍 blocked，没有切换来源。T019 已核对 rusty-tesseract 固定内容、MIT 原文、路径补丁、六份产品 lock 与外部 OCR 供给源码；正式候选等价、完整归属、外部引擎／语言数据权利与三平台 OCR 未验，没有切换来源。T009、T025、T012、T013、T014、T015、T016、T017、T018、T019 均保持未勾选。Rebrand C＋D 整体尚未完成，普通 OAuth 默认仍依赖旧 broker。
 **代码基线**：`f928bab7f4f9d297081f80024f34e9909774b18d`。
-**被测实现 SHA / 工作树差异**：T002：`f8219c034`；T007：`07c99d7b6`；T008：`c346a2603`（测试时为 `07c99d7b6` + 该 Task 差异）；bundled skills 派生同步：`e18df84c2`；T009 检查点：`923c11181`（验证时为 `e18df84c2` + 该提交的产品与测试差异，彼时尚未提交）；T025 engine 切片：`599790d35`；T012 切片：`c5e2ca017`（测试时为 `599790d35` + 该提交的 audio 产品／测试差异）；T013 切片：`3a9013297`（测试时为 `c5e2ca017` + 该提交的文本模型产品／测试差异）；T014 切片：`5ea1ab394`（测试时为 `3a9013297` + 该提交的图像模型／共享 helper 产品与测试差异；提交后定向复测见 T014 节）；T016 只读核对产品树：`47367f14fc75cca0b99a9649dd0effc700ff6d0e`（只补文档，无产品代码差异；外部依赖内容身份见 T016 节）；T017 只读核对产品树：`25a1dbfc638e3cec4627d88fd8d4f686f5944c8c`（本节只补文档，外部依赖内容身份见 T017 节）；T018 只读核对产品树：`2ffbda729bcf2abf5e8e6ff8c68601e6e3c547f5`（只补规格，外部源码身份见 T018 节）；规划：`41421db1c`。
+**被测实现 SHA / 工作树差异**：T002：`f8219c034`；T007：`07c99d7b6`；T008：`c346a2603`（测试时为 `07c99d7b6` + 该 Task 差异）；bundled skills 派生同步：`e18df84c2`；T009 检查点：`923c11181`（验证时为 `e18df84c2` + 该提交的产品与测试差异，彼时尚未提交）；T025 engine 切片：`599790d35`；T012 切片：`c5e2ca017`（测试时为 `599790d35` + 该提交的 audio 产品／测试差异）；T013 切片：`3a9013297`（测试时为 `c5e2ca017` + 该提交的文本模型产品／测试差异）；T014 切片：`5ea1ab394`（测试时为 `3a9013297` + 该提交的图像模型／共享 helper 产品与测试差异；提交后定向复测见 T014 节）；T016 只读核对产品树：`47367f14fc75cca0b99a9649dd0effc700ff6d0e`（只补文档，无产品代码差异；外部依赖内容身份见 T016 节）；T017 只读核对产品树：`25a1dbfc638e3cec4627d88fd8d4f686f5944c8c`（本节只补文档，外部依赖内容身份见 T017 节）；T018 只读核对产品树：`2ffbda729bcf2abf5e8e6ff8c68601e6e3c547f5`（只补规格，外部源码身份见 T018 节）；T019 只读核对产品树：`afb598cc9ada369ec639f167b1d17b76de756dc6`（只补规格，外部源码身份见 T019 节）；规划：`41421db1c`。
 
 ## 前置义务：140 T020/T021 未关闭
 
@@ -24,7 +24,7 @@
 | FR-007 / SC-004–005 | 下文 T008 命令：`bun run test:tauri skills::tests -- --list`（18 项）与 `bun run test:tauri skills::tests -- --nocapture`（18 passed）；前端 Vitest 4 files / 64 passed；`bun run typecheck`；官方 `bun run bindings:generate` 后 `bun run bindings:check`（1 passed） | macOS 官方机器级队列、隔离临时目录、wiremock/原始 loopback 断流夹具；前端 mock | bundle-only 固定 14 项；严格 lock／内容／许可／mode 校验；实际字节上限；已有目标不联网不覆盖；失败清理 staging；并发至多一个原子 no-replace 安装 | passed（macOS 原生合成 + 前端 mock；真实 GitHub 安装、Windows/Linux 文件系统行为和第三方分发法律审查未验证） |
 | FR-008 / SC-004–005 | 下文 T009：bundle 8、runtime 66、stage/前端构建入口 18、client/bundled skills 38 项 passed；HTTP 文件 SDK 加载失败为 0 test；真实 stage exit 1 | 临时文件/假 Bun argv-env、合成 bundle、mock client；无真实 stage 或 App 原生运行证据 | ACP prewarm/spawn、CLI、UI 配置均解析为同一固定本地内容且不请求 `@latest`；失败不阻塞录制 | blocked（T009 局部合同通过；HTTP/built transport、App 编译/资源复制未验证，T010/T011 未实施） |
 | FR-009 / SC-004–005 | 下文 T012：下载器 13 passed／3 ignored、speaker 3 passed；T013：组合 redact lib 222 passed；T014：图像 ONNX 9、MLX 配置 4、共享合同 12，组合 lib 227 passed | 隔离缓存、loopback 与固定字节 fixture；speaker 实体另有取证，文本／图像权重仅核对固定 revision 元数据，未真实推理；metallib／ORT 仅静态盘点 | speaker、文本与图像模型固定 commit；缓存／下载校验、坏内容不提升与失败保留已接线；摘要不代替许可或实际来源自主 | partial（T012–T014 的模型完整性切片局部通过；导出链、许可／归属、真实运行与平台仍 blocked；metallib／ORT 的固定供给未实施） |
-| FR-010 / SC-004 | 下文 T015：cpal 消费路径／补丁链；T016：eventkit-rs manifest／lock／reset；T017：muda 补丁及 registry 比较；T018：opf-rs 内容／许可／两处声明／六份 lock／Metal 与解码边界；四项静态断言最终均 exit 0 | 已有本机 Git 对象、checkout、registry 归档／展开缓存与仓内文件的离线静态取证；未运行本轮 Cargo／平台，未核实可直接替换的正式上游候选 | 八项依赖逐个可追溯；补丁/features/license 不丢；无等价上游或平台证据缺失则 blocked | partial（cpal、eventkit-rs、muda、opf-rs 仅静态取证；正式候选等价／代码权利与归属／平台仍 blocked；T019–T022 未验） |
+| FR-010 / SC-004 | 下文 T015：cpal 消费路径／补丁链；T016：eventkit-rs manifest／lock／reset；T017：muda 补丁及 registry 比较；T018：opf-rs 内容／许可／Metal 与解码；T019：rusty-tesseract 内容／MIT／路径补丁／六份 lock／外部 OCR 供给；五项静态断言最终均 exit 0 | 已有本机 Git 对象、checkout、registry 归档／展开缓存与仓内文件的离线静态取证；未运行本轮 Cargo／平台，未核实可直接替换的正式上游候选 | 八项依赖逐个可追溯；补丁/features/license 不丢；无等价上游或平台证据缺失则 blocked | partial（cpal、eventkit-rs、muda、opf-rs、rusty-tesseract 仅静态取证；正式候选等价／代码及外部资源权利与归属／平台仍 blocked；T020–T022 未验） |
 | FR-011 / SC-005 | 相关配置/SecretStore/SQLite 隔离 fixture 测试 | 临时 HOME、合成配置与历史 | 不清空/静默改写用户设置、凭据、Pipe、workflow、历史；disconnect 只清理本项目拥有且未被改写条目 | not-run |
 | FR-012 / SC-005 | 下文 T012：首次校验在后台、好缓存零下载、刷新判断 2 passed；T013：合并特征 lib 222 passed；T014：共享流式／缓存合同 12 项通过，组合 lib 227 passed | 临时文件／loopback 合成测试；文本／图像获取沿用后台 worker 装配；无持续采集或硬件时延证据 | 模型通过校验前不作为可用资源；好缓存先读校验，失败保留；模型获取不加入录制启动等待；单 writer 与释放策略不变 | partial（T012–T014 局部合同通过，不证明零资源竞争；完整音频 section 4、持续录制、metallib／ORT、其他供给路径和平台未验） |
 | FR-013 / SC-004–006 | acceptance 逐项核对环境、SHA、命令、结果 | mock/合成/隔离/真实服务按项标记 | 每项 passed/failed/blocked/not-run；mock 不冒充真实授权、分发许可或多平台验证 | not-run |
@@ -380,6 +380,85 @@ LICENSE 自述 fine-tuned weights／training artifacts 是 OpenAI Privacy Filter
 只记录、不在本轮修的漂移：产品注释仍有本地 ../../../opf-rs 与 OPF v3，实际为 Git rev／v6；App cargo-machete 注释仍称 wiring 待后续，实际已有调用；固定库 lib 文档仍称推理未实现，实际已有 forward／decode。上列源码和声明优先，不顺手修改产品或第三方文件。
 
 **结论与解除条件**：固定 runtime 内容、原始声明与消费链已有可重建离线证据；正式候选／上游内容与补丁等价为 not-run，来源自主、runtime 与模型各自权利、golden／词表／传递依赖完整归属、实际 target／feature 和平台行为仍 blocked，无经核实可直接实施的替换路线。后续须取得可实施的固定候选及完整归属材料，保留原三份许可；核定 API、Viterbi／UTF-8／最大长度行为、Mac Metal 与 CPU 失败处理、懒加载／idle 生命周期及现有 regex／policy 合同；全部受影响 manifest／lock 配对处理。按实际影响验证 macOS arm64／Intel、Windows、Linux 的编译与有模型推理／输出质量，不以缺模型早退或同号版本替代。App 原生仍须与 AB 协调并走官方队列；不安装／启动 App，不建镜像、不切来源、不改 lock、不删 opf-text／PII，不关闭持续录制、单 writer 或 140 T020／T021 义务。
+
+## T019 rusty-tesseract 固定内容、路径补丁与外部 OCR 供给离线取证（2026-12-04）
+
+**只读取证，不是 Task 完成**：被核对产品树为 `afb598cc9ada369ec639f167b1d17b76de756dc6`。本轮只补四份规格，未改产品源码、manifest、lock 或第三方 checkout，未联网取得候选或外部 OCR 制品，未运行 Cargo、第三方脚本、App 或真实 Tesseract，也未访问用户录制数据。T019 保持 `[ ]`，FR-010 保持 `partial`；wrapper 内容、外部引擎／语言数据与实际平台行为分别记证，不能由 MIT 文件或静态断言推导整条 OCR 供给已通过。
+
+### 消费声明与六份独立 lock
+
+唯一直接声明位于 `crates/screenpipe-screen/Cargo.toml` 的通用 dependencies：`rusty-tesseract = { git = "https://github.com/screenpipe/rusty-tesseract.git", rev = "08346c1de08d122c7121425abc79081c30dbf778" }`，没有 optional、features 或 default-features 字段；不是 Linux 专用依赖。固定 wrapper 自身无 `[features]` 表，不应写成已关闭其默认 features。engine、App 直接依赖 screen；SDK 经 recorder-core → screen 消费，SDK example 经 screenpipe-tauri → recorder-core 消费，不能因 SDK manifest 没有 rusty-tesseract 字样判为无消费链。
+
+| lock | rusty-tesseract 记录 | 消费者／边界 |
+|---|---|---|
+| 根 `Cargo.lock` | 1.1.10，同固定 Git source、无 checksum | 唯一直接消费者 screenpipe-screen 0.4.58 |
+| `apps/screenpipe-app-tauri/src-tauri/Cargo.lock` | 同上 | 唯一直接消费者同上；image 边带 0.25.10 消歧后缀 |
+| `packages/sdk/Cargo.lock` | 同上 | 经 recorder 消费，唯一直接消费者仍为 screenpipe-screen |
+| `packages/sdk/examples/tauri-app/src-tauri/Cargo.lock` | 同上 | 经 SDK plugin／recorder 消费，不能省略此独立 lock |
+| `packages/sdk/tauri/rust/Cargo.lock` | 无 rusty-tesseract／screenpipe-screen／screenpipe-recorder | 陈旧 plugin lock，不代表当前 manifest 无传递消费；本轮不刷新 |
+| `apps/screenpipe-app-tauri/src-tauri/livetext-stress/Cargo.lock` | 无上述三包 | 独立无依赖测试包，不是 OCR 消费入口 |
+
+四份相关 lock 的 source 均精确为 `git+https://github.com/screenpipe/rusty-tesseract.git?rev=08346c1de08d122c7121425abc79081c30dbf778#08346c1de08d122c7121425abc79081c30dbf778`。依赖记录为 dirs 5.0.1、image、log、subprocess、substring、tempfile、thiserror 1.0.69、which 6.0.3；只有 App 将 image 写成 image 0.25.10。名称消歧不同不证明源码不同，记录相同也不证明完整传递闭包或当前 target／feature 解析等价。本轮静态枚举全部跟踪 Cargo.toml／Cargo.lock，不把 vendor 示例、target 或 ORT smoke manifest 当成新的产品消费入口，未用 Cargo 验证整套 manifest 可由现有 lock 解析。
+
+### 实际命令与内容身份
+
+从当前 worktree 根只读本机 Cargo Git 对象；脚本与第三方归档／展开目录分离，Python 使用 `-I`：
+
+```bash
+git --git-dir=/Users/pis/.cargo/git/db/rusty-tesseract-39a1291505a7b7ec for-each-ref --format='%(refname) %(objectname)'
+git --git-dir=/Users/pis/.cargo/git/db/rusty-tesseract-39a1291505a7b7ec log -8 --format='%H %P %s' 08346c1de08d122c7121425abc79081c30dbf778
+git --git-dir=/Users/pis/.cargo/git/db/rusty-tesseract-39a1291505a7b7ec diff 2db428d93c4ed5aebdfeda57cfb2856fa94a5aee 08346c1de08d122c7121425abc79081c30dbf778 -- Cargo.toml src/tesseract/command.rs
+git --git-dir=/Users/pis/.cargo/git/db/rusty-tesseract-39a1291505a7b7ec diff-tree --no-commit-id --numstat -r 08346c1de08d122c7121425abc79081c30dbf778
+git --git-dir=/Users/pis/.cargo/git/db/rusty-tesseract-39a1291505a7b7ec archive --format=tar 08346c1de08d122c7121425abc79081c30dbf778 | shasum -a 256
+git ls-files '*Cargo.toml' '*Cargo.lock'
+python3 -I target/t019-rusty-evidence-check.py target/t019-rusty-source.yCIVZk/source.tar target/t019-rusty-fixed.FU48vd /Users/pis/.cargo/git/checkouts/rusty-tesseract-39a1291505a7b7ec/08346c1
+```
+
+归档 `target/t019-rusty-source.yCIVZk/source.tar` 为 **92,160 B**，SHA-256 `26c4fc96d71f66ac604b420d2bd580ad347ba30bb1447585edaaa66a2f2ea8e3`，与新鲜 Git archive 流的独立摘要一致。`.FU48vd` 为 mktemp 新建空目录；脚本先检查全部条目，拒绝绝对路径、`..`、链接／非普通条目与规范化后重复路径，再以 `xb` 不覆盖地展开。归档、展开树与脚本都在 ignored target 下，不入提交；重复取证须新建空目录，不能覆盖已用证据。
+
+脚本 **exit 0**，末行 `PASS: 固定 archive/checkout、MIT 原文、路径补丁、消费声明及六份 lock、产品失败边界和 Linux 供给源码静态断言；未运行 Cargo、OCR 或下载外部制品`。断言包括 archive 摘要、checkout 排除 `.git`／`.cargo-ok` 后的全量文件／执行位／字节一致、manifest 精确字段及无 features、MIT 版权及保留通知文字、路径补丁与无超时源码标记、产品消费链、六份 lock、产品六个测试属性和平台默认、Linux prebuild／release／AppImage／npm payload 常量。测试属性计数不是收集／通过测试数；源码标记匹配也不证明对应路径在平台上实际执行。
+
+内容树摘要算法同 T015：相对路径统一 `/`，按 UTF-8 字节排序，逐项拼接 `path\t100644或100755\t小写文件SHA256\n` 再求 SHA-256；拒绝非普通文件，目录不计。固定树 **17 文件／68,519 B，全部 100644**，其中 src 子集 10 文件／28,239 B。
+
+| 对象 | bytes | SHA-256 |
+|---|---:|---|
+| 完整内容树（上述算法） | 68,519 | `07779611167736cbe4211dceb4d12734bb8c2d1375edc9eeac308d0be841c41b` |
+| src 子集内容树 | 28,239 | `f616e7423225ec8fad12d79694c90429c669f4ccc2252437104e14c249a14e98` |
+| Cargo.toml | 494 | `5d21b9879403d22702412d84ba47c9ecf5d0bdec870129f6855b28e5830675db` |
+| LICENSE | 1,069 | `8d390b2f0a708ca02b1ea3083cf23964e677c148987c84f150ef0f04dc1ea474` |
+| README.md | 5,671 | `8a4b7289811fb0b24a02919153e379cfd545935e2251c182c3479115b323e000` |
+| src/tesseract/command.rs | 6,486 | `412ed86cce211707360363d471a044599d429c16d0d7ec05c8abbc1cee2a105b` |
+| src/tesseract/input.rs | 3,397 | `8fe4530d7394865c2163031d8624358107ea85cb239bd246bca5bc6e43ac8658` |
+| src/tesseract/output_data.rs | 4,986 | `91ebbca6477d89618a6a4f0e70a3bd0c65f364fd1228266c6d6fa40b025edef8` |
+
+### MIT 原文与正在消费的路径补丁
+
+固定 manifest 声明 MIT、repository 为 `https://github.com/thomasgruebl/rusty-tesseract`，authors 为 thomasgruebl、Icekey；产品消费地址为 screenpipe fork。LICENSE 是完整 MIT 文本，版权 `Copyright (c) 2022 thomasgruebl`，含复制时保留版权与许可通知的要求，原样保留。树中无 NOTICE、Cargo.lock、build.rs、Tesseract 二进制或 traineddata；无 NOTICE 本身不判为违规。README 的“Partly based on” pytesseract 是归属核查线索，不因一个 MIT 文件就称补丁、测试图片与全部传递依赖的权利材料已齐备，也不将 wrapper 许可扩展到外部 OCR 制品。
+
+本地只有 `refs/commit/08346c1de08d122c7121425abc79081c30dbf778`，没有 branch／tag；registry 展开目录与 `.crate` 无匹配，仅说明本机没有离线可比制品，不证明远端无正式版本。前史含 image 0.25 升级、get_image_path 公开及上游形态 PR 合并；这些本地祖先不是已核实的正式上游基线或完整 fork 补丁清单。
+
+顶端 `08346c1` 相对直接父 `2db428d93c4ed5aebdfeda57cfb2856fa94a5aee` 是 **2 文件／100+/5-**：Cargo.toml 5+/0-，command.rs 95+/5-；新增 log、which、dirs 依赖和公开 `find_tesseract_path() -> Option<PathBuf>`。父 manifest 已为 1.1.10，版本未变。产品 `tesseract_available()` 直接调用新 API，正式候选若无该 API 或等效发现合同便不能仅换 Git URL／同号 registry 包。
+
+发现顺序为 PATH（which）→ cwd → 当前可执行文件同目录 → macOS `../Resources`／Linux `lib` → `$HOME/.local/bin`。Windows 名为 tesseract.exe，其余为 tesseract；cwd 检查 is_file＋exists，后续路径主要只查 exists，不是执行位、签名、内容摘要或可信供给验证。`get_tesseract_command()` 将旧字面量启动改为 `find_tesseract_path().unwrap()`，缺路径会 panic；非 UTF-8 stdout／stderr 也会 unwrap。子进程管道输出并调用 `wait_with_output()`，没有 timeout／kill 合同；Windows 的 CREATE_NO_WINDOW 不改变这些边界。
+
+### 产品失败边界与外部供给差异
+
+产品先把同目录 bundled Tesseract 加入 PATH；无现有 TESSDATA_PREFIX 时才设置 bundled tessdata，否则保留用户值。后续可检查 AppImage 的 APPDIR 与多个系统 tessdata 目录，判据为 eng.traineddata 存在。`OnceLock<bool>` 缓存一次发现结果，缺 binary 告警一次并在 OCR 入口返回 `(空文本, "[]", None)`；同一进程内安装 binary 不使这个 false 自动刷新。发现成功也不证明语言数据可用或引擎身份可信。
+
+用户语言映射后以 `+` 拼接，默认 eng；产品请求 TSV、dpi=600、psm=1、oem=1，wrapper 将动态图像写入 NamedTempFile PNG，再以参数传递文件路径。产品对 image_to_data 使用 catch_unwind，Err／panic 返回空哨兵，正常 TSV 再转换文本、置信度和归一化词框。**catch_unwind 不是超时**，不能中断挂住的子进程；空结果也不等于屏幕无文字、OCR 成功或持续录制已验证。真实平台默认是 macOS AppleNative、Windows WindowsNative、Linux Tesseract，与 enum 派生 Default 标 Tesseract 分开；通用依赖和显式选项仍在，不因默认非 Tesseract 就免除相应平台验证。
+
+| 外部供给消费者 | 当前源码事实 | 本轮未证明 |
+|---|---|---|
+| Linux App pre_build.js | static binary URL 为 `https://github.com/DanielMYT/tesseract-static/releases/download/tesseract-5.5.0/tesseract`，缓存键 tesseract-static-linux-x64-5.5.0；binary／语言数据都仅设最小 1,000,000 B 门槛。CI 可先复制 apt 语言数据，否则取 `https://github.com/tesseract-ocr/tessdata_fast/raw/main/eng.traineddata`，缓存键 tessdata-fast-eng-v1 | URL tag／缓存键不是实体身份；浮动 main 或 apt 输入不能称同一固定内容，未改下载／缓存逻辑 |
+| Linux CLI release 归档 | 同 static binary URL，脚本 SHA-256 `102f39b771904f529fb32f66d746d69bf1cbb11461ebe939c336afbbecabd725`；语言数据为 `https://github.com/tesseract-ocr/tessdata_fast/raw/4.1.0/eng.traineddata`，脚本 SHA-256 `7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2` | 两项是读取到的校验常量，不是本轮实体重算／下载成功或全部平台适用证据；tag 也不是已核实产出链 |
+| Linux App 打包配置 | deb depends 含 tesseract-ocr／libtesseract-dev；AppImage 映射 `/usr/bin/tesseract` 与 `/usr/share/tessdata/eng.traineddata` 到预构建文件 | 没有实际 AppImage／deb 产物，不证明复制、运行与随包声明通过 |
+| npm Linux payload validator | 要求 bin/tesseract、bin/tessdata/eng.traineddata 存在、为普通文件、非空，并检查 binary 执行位 | 不是 SHA 或许可校验；本轮未运行 npm 打包／E2E |
+
+App 与 CLI 的语言数据来源、pin 与校验合同不同，不能称同一固定供给。wrapper 的 MIT 不能替代真实 Tesseract binary、traineddata、静态链接库、模型来源与再分发通知；这些制品的原始许可、完整归属和产出链本轮未收齐，分开保留 blocked，不代上游生成许可、不创建镜像或下载替代包。
+
+产品 tesseract.rs 有六个 #[test]：三项 bundled 路径、一项注入发现只初始化一次、两项宿主可用性／panic 安全。后两项可能发现并运行真实 OCR；wrapper 自带测试也含真实引擎调用。**本轮均未收集或运行**，不能把静态属性计数当通过数量，也不能未经授权用宿主二进制／真实数据作夹具。
+
+**结论与解除条件**：固定 wrapper 内容、MIT 原文、路径补丁与消费链已有可重建离线证据；正式 1.1.10 制品／固定候选等价、来源控制、补丁及传递依赖完整归属、外部引擎／语言数据实体与权利、实际 Cargo 解析和三平台 OCR 仍 blocked。后续须取得可实施的固定候选，保留发现 API、PATH／bundled／用户环境变量、语言参数、TSV 与输出合同，配对全部受影响 manifest／lock；分别固定／核验外部 binary 与语言数据及其原始许可／归属。按实际影响在获准隔离环境验证缺 binary、缺语言、非零／非 UTF-8／挂住子进程、正常 OCR 与三平台默认／显式路径，不用空哨兵或 catch_unwind 证明不阻塞录制。涉及 App 原生先与 AB 协调并走官方队列；本轮不装依赖、不启动 App、不切来源、不改 lock、不删 OCR 能力，不关闭持续采集、单 writer 或 140 T020／T021 义务。
 
 ## T014 图像 PII 模型固定来源与共享校验（2026-12-03）
 
