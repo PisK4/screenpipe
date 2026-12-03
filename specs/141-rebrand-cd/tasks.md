@@ -34,8 +34,9 @@
 
 - [X] T008 [US2] 更新桌面 skills registry 读取/安装合同与测试：验证 bundled 内容、用户修改与既有安装保留、断网/坏 registry/越界失败行为；无可核验许可的 skill 项标 blocked，不回退可变旧来源。对应 FR-007、FR-011–012、SC-004–005。官方队列先列举后运行 18 项原生测试通过，绑定生成与检查各 1 passed；最终前端 4 files／64 tests 与 typecheck 通过。14 项固定提交、内容／mode／许可 lock 与原子 no-replace 已落地；删除与去重改用存储目录标识，保留原展示名。真实 GitHub 安装、Windows/Linux 原生、对外分发权利审查仍未验证，详见 acceptance。
 - [ ] T009 [US2] D2 桌面 ACP：在 `runtime.rs`、`pi.rs`/`main.rs` 及 package/resource 配置中，将 `packages/screenpipe-mcp` 固定本地产物纳入随包资源；prewarm 和 stdio/HTTP spawn 使用同一本地入口，不再 `bun x`/registry 回退。验证打包资源路径与失败不阻塞录制。对应 FR-008、FR-012、SC-004–005。当前仓内 `0.20.4` 与线上 `@latest` `0.22.0` 的行为差异须记录。原生检查走官方队列并先和 AB 协调人约时；过滤器实现时用 `-- --list` 收窄。源码已实施，但本次只保存未完成检查点：core bundle 8、runtime 66、stage/前端构建入口 18、client/bundled skills 38 项局部通过；真实 stage 因 SDK 解析失败未生成产物，HTTP 0 test 加载失败，built transport、App 编译及资源复制未验收。解除需完整锁定 MCP 依赖闭包（含 `zod@4.3.5`）及既有共享 sccache 4226 可用，再经官方封装验证；详见 acceptance，Task 不勾选。
-- [ ] T010 [US2] D2 CLI：修改 `crates/screenpipe-engine/src/cli/agent.rs` 四处 MCP 包入口，使 CLI 使用与本地固定 package 合同一致的入口/版本；测试断言不调用 npm `@latest`，失败行为明确。对应 FR-008、FR-012、SC-004–005。依赖 T009 确认的本地产物接口；过滤器实现时用 `-- --list` 收窄。
-- [ ] T011 [US2] D2 UI 配置生成：修改 `apps/screenpipe-app-tauri/lib/ai-tools-mcp.ts` 三处与 `lib/hooks/use-hardcoded-tiles.ts` 两处，复用 `SCREENPIPE_MCP_PKG` 单一来源标识；所有生成配置指向同一随包固定版本，不生成 `@latest`。验证生成结果与桌面/CLI 一致。对应 FR-008、FR-012、SC-004–005。依赖 T009 的本地产物接口；过滤器实现时用 `-- --list` 收窄。
+- [ ] T025 [US2] D2 CLI 供给前提（从 T010 核查补出，排在 T010 之前）：复用 T009 stage／manifest，为 standalone CLI 建立编译期身份和由二进制位置确定的资源根；本地 staging、部署归档与 npm 平台包的必需清单纳入相同 MCP 内容及目标平台适用的固定 Bun／许可／完整性材料。普通不含 MCP 的开发构建不得因无 stage 全部中断，含 MCP 出包必须拒绝缺失身份／payload；环境变量不是信任根。以临时产物测试漏包／坏包／路径与平台清单，真实 bundle、Bun 和各平台原生／出包分别验收，不触发 release/publish/install。对应 FR-008、FR-012–013、SC-004–005。依赖 T009 可用真实 stage；目前 blocked，解除需完整锁定 JS 闭包、固定 Bun 内容材料及适用本地出包验证。
+- [ ] T010 [US2] D2 CLI 消费：待 T025 提供完整本地供给后，修改 `crates/screenpipe-engine/src/cli/agent.rs` 的 CLI launch／序列化调用链，并替换原清单遗漏的 `src/cli/mcp.rs` GitHub `main` + uv 安装入口。setup 必须先完成 bundle／Bun／显式本地认证校验再写任何配置或 skills；同一固定入口、local-only、零 registry／分支／uv／discovery 回退。保留其他 MCP、用户字段、符号链接合同、备份／原子替换／并发保护；remove 与独立技能安装不依赖 bundle，旧目录不得静默 purge。红测覆盖缺供给零写入、各格式保真和无浮动来源。对应 FR-008、FR-011–012、SC-004–005。当前仅核查与设计，产品代码未改；CLI 包缺 MCP／Bun／编译身份，T009 真实产物亦未验收，因此 blocked；过滤器实施时先 `-- --list`。
+- [ ] T011 [US2] D2 桌面配置生成：修改 `apps/screenpipe-app-tauri/lib/ai-tools-mcp.ts` 与 `lib/hooks/use-hardcoded-tiles.ts`，并覆盖 `crates/screenpipe-engine/src/cli/agent.rs` 的 `desktop_launch_config()` 及 `src-tauri/src/skills/auto_connect.rs` caller；该 Rust 自动连接当前仍 `bun x @latest`，不是已替换的 ACP spawn。复用 `SCREENPIPE_MCP_PKG` 单一逻辑身份及 T009 可信本地资源，不让 UI 自行拼出无验证的路径／摘要；所有生成配置指向同一内容，local-only 且保留本地认证、opt-out 与用户修改，不生成 `@latest`。对应 FR-008、FR-011–012、SC-004–005。依赖 T009 的本地产物接口与资源证据；过滤器实施时先 `-- --list`。
 - [ ] T012 [US2] D3 speaker 模型逐项收口：`segmentation-3.0.onnx` 与 `wespeaker_en_voxceleb_CAM++.onnx` 各自记录并核实固定来源、内容 checksum、归属/许可和平台；无固定内容或权利证据时对应模型 blocked，不切换/删除可用缓存。对应 FR-009、FR-012、SC-004–005。真实下载不作为本地合成通过的前提；测试过滤器实现时用 `-- --list` 收窄。
 - [ ] T013 [US2,US3] D3 文本 PII 模型与 `opf-rs` 逐项处理：核定 `pii-redactor`、`pii-text-redactor` 权重版本/checksum/source 与 crate 固定 rev；保留 `CC BY-NC 4.0` 上游 LICENSE/NOTICE/metadata，不改写为 MIT。用户权利确认不代替具体内容/来源证据；无法确认固定内容/权利链时对应制品分发保持 blocked，不移除 PII 能力作捷径。对应 FR-009、FR-012–013、SC-004–005。测试过滤器实现时用 `-- --list` 收窄。
 - [ ] T014 [US2,US3] D3 图像 PII 模型、MLX metallib 与实际涉及的 ORT 运行库逐项收口：固定来源/rev、checksum、许可与平台行为；checksum/下载失败不得覆盖缓存或阻塞录制。来源/平台证据缺失则对应资源 blocked；不得通过禁用既有 PII 路径绕过。对应 FR-009、FR-012–013、SC-004–005。`src-tauri` 验证用官方队列并提前和 AB 协调人约时；过滤器实现时用 `-- --list` 收窄。
@@ -64,7 +65,7 @@
 - `T001` → 所有实现 Task；T002 可先行，不依赖外部注册。
 - `T003–T006` 按 provider 批次独立；共享 `oauth.rs` 改动串行。一个 provider blocked 不阻塞其他有独立可用路线的 provider。
 - `T007` 可与 provider 批次分开，但 MCP callback/deep-link 宿主文件单写者；D2 runtime 同一时段串行。
-- `T008` 可独立于 D2；`T009` → `T010`、`T011`（本地产物合同先定），D2 三处全部通过才可宣称同源同版本。
+- `T008` 可独立于 D2；`T009` 定义共同本地产物合同，`T025` 补齐 CLI 供给后再执行 `T010`；`T011` 同时覆盖前端与 Rust desktop 自动连接。D2 的 T009／T025／T010／T011 全部适用入口通过才可宣称同源同版本，接口源码可供设计不等于真实制品验收已解锁。
 - `T012–T014` 按资源独立；固定来源/权利条件缺失只阻塞对应资源，不能把 blocked 写成完成。
 - `T015–T022` 按 crate 独立；Cargo lock 同一整合者串行编辑，manifest 与全部 lock 配对提交。
 - `T023–T024` 依赖所有已实施 Task 的状态；任一外部前提/平台缺失都保留明确 blocked/not-run。
@@ -76,11 +77,11 @@
 | FR-001–004 / SC-001–002 | T002–T006 | 各 provider 合成及逐项 live 状态写入 acceptance |
 | FR-005–006 / SC-003 | T007 | MCP/Composio 合同检查与独立 live 验收状态 |
 | FR-007 / SC-004–005 | T008 | 隔离 registry/配置回归与来源状态 |
-| FR-008 / SC-004–005 | T009–T011 | desktop ACP、CLI、UI 三面统一入口测试；记录 0.20.4/0.22.0 行为差异 |
+| FR-008 / SC-004–005 | T009–T011、T025 | desktop ACP、CLI 供给与两条 CLI 入口、TS／Rust desktop 配置生成统一入口测试；记录 0.20.4/0.22.0 行为差异 |
 | FR-009 / SC-004–005 | T012–T014、T018 | D3 逐资源固定内容/许可/校验/失败证据 |
 | FR-010 / SC-004 | T015–T022 | D4 逐依赖 manifest/lock/rev/patch/license/platform 证据 |
-| FR-011–012 / SC-005 | T002、T007–T014、T023 | 凭据、用户配置、缓存保真与录制关键路径检查 |
-| FR-013–014 / SC-006 | T023–T024 | acceptance 区分 mock/隔离/真实；保留 140 T020/T021 前置义务 |
+| FR-011–012 / SC-005 | T002、T007–T014、T023、T025 | 凭据、用户配置、缓存保真、CLI 供给失败与录制关键路径检查 |
+| FR-013–014 / SC-006 | T023–T025 | acceptance 区分 mock/隔离/真实；保留 140 T020/T021 前置义务 |
 
 ## Blocked & Remaining Work
 
@@ -88,5 +89,6 @@
 - **C3**：真实 MCP scheme/relay、真实 Composio OAuth/重启/只读工具/撤权未实跑时保持 blocked/not-run；新 scheme 等后续身份决策。
 - **D1/D3**：资源固定内容、上游许可/权利链或归属材料未核实时，对应项 blocked；用户提供的权利确认不替代内容来源证据，也不授权改写第三方许可文本。
 - **D2/T009**：完整锁定 MCP JS 依赖树缺失（SDK 未解析，精确 `zod@4.3.5` 缓存缺失）及既有共享 sccache 4226 连接拒绝；源码有局部测试，但真实 bundle/HTTP/built transport/App 原生资源路径仍 blocked。缺 stage 时原生构建明确失败，不自动下载或回退；不得用检查点提交冒充 T009 完成。依赖齐备、共享缓存恢复并完成官方原生及 transport 验证后再评估勾选。
+- **D2/CLI 与配置生成**：standalone 归档／npm 包没有 MCP 或 Bun、engine 无编译身份；T025 为 T010 前置。`cli/mcp.rs` 的 GitHub `main` + uv 和 `desktop_launch_config()` 的 `bun x @latest` 已补入 T010/T011，当前仍在源码中，不能宣称 D2 已无旧来源。只改字符串、信任 arbitrary env 或让所有 setup 必然失败不算交付。解除需实际本地产物、宿主身份、平台运行时／出包清单及配置保真／零下载的隔离验收。
 - **D4**：无等价上游、来源控制或 license 权利材料不足时对应 crate blocked；建/上传远端镜像需先取得具名目标确认。
 - **平台与 AB 前置义务**：Windows/Linux 原生验证及 140 T020/T021 未关闭项保持 blocked/not-run，不能由本轮合成/mock/局部测试代替。

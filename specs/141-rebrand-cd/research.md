@@ -83,6 +83,21 @@ core 共用 `resolve_in/from_env/stdio_args/http_args`，固定逻辑身份 `scr
 
 **许可与分发边界**：stage 原样复制根 MIT 与能定位的已安装依赖 LICENSE/NOTICE，缺项列 distribution blocked，缓存复用保留该列表。这是来源文件辅助收集，不是完整的实际 bundle 成分/多版本依赖解析或权利审查；真实制品未生成，第三方证据未收齐，分发仍 blocked，不把根 MIT 覆盖到所有第三方内容。MCP bundled skills 的 22 项正文与 canonical 文件一致；陈旧 CLI 生成物依据既有 `81a566ace` 原文在 `e18df84c2` 单独同步，不重新修改 canonical 产品行为。
 
+#### T010 前置核查：standalone CLI 没有本地 MCP 供给（2026-12-03）
+
+在 T009 检查点 `923c11181` 上重新核实，CLI 不能只替换 `agent.rs` 的四处字符串：
+
+- `crates/screenpipe-engine/build.rs` 仅配置 macOS Swift rpath 和 Windows 栈大小，没有读取 MCP manifest 或编入预期摘要／版本。App build.rs 的 `cargo:rustc-env` 不会传给这个 crate。`src/bin/screenpipe-engine.rs` 在 public CLI 解析前进入 hidden ACP，也没有像 App main 那样先覆盖供给身份。
+- `.github/workflows/release-cli.yml` 的部署归档与 npm 平台包复制步骤未纳入 MCP 目录、manifest 或 Bun。`packages/cli/screenpipe/package.json` 只有四个平台 CLI optionalDependencies；`packages/cli/npm-e2e/lib/stage.ts` 目前检查二进制和既有 Linux payload，没有 MCP/Bun 必需项。构建机上安装过 Bun 不等于用户收到的 CLI 包携带 Bun。
+- `cli_launch_config()` 仍生成 `npx -y screenpipe-mcp@latest`。`setup()` 当前先安装 skills，再构造／写 MCP；改成可失败的本地解析时，必须先验证完整 launch，再写任何配置或 skill。remove 与独立 install_skills 不应被 bundle 缺失阻断。
+- 同文件的 `desktop_launch_config()` 由桌面 `skills/auto_connect.rs` 的 reconciler 使用，仍生成 `bun x screenpipe-mcp@latest`。这是 T011 必须覆盖的桌面配置生成面，不属于已替换的 T009 ACP spawn；仅修改两个前端文件会遗漏它。
+- `crates/screenpipe-engine/src/cli/mcp.rs` 是另一条入口：`screenpipe mcp setup` 从 GitHub `main` 递归下载 `packages/screenpipe-mcp`，生成 `uv ... run screenpipe-mcp` 配置。原 T010 清单漏列此路径；其 update／purge 还会删除所选目录，迁移时不得静默删除旧内容。本次只读源码，未运行这些命令。
+- core 的 `find_bun_executable()` 虽是公开函数，但 Windows 无 AVX2 分支会进入 baseline Bun 供给路径；不能未核实下载／CPU／校验合同就拿来充当 CLI 的零下载 resolver。CLI 录制配置解析中的本地 key 读取也不是 MCP setup 已具备安全 key 供给的证明。
+
+**实施拆分**：新增 T025 承接 CLI 本地构建／出包前提，仍属已决定的 D2-local，不新增 npm 源、不运行 release workflow。复用 T009 的 stage／manifest 格式，将相同 MCP 内容和适配目标平台的 Bun 纳入 CLI 归档、npm 平台包与本地 staging 必需清单；Bun 固定来源、版本、完整性和许可证据按实际内容记录。engine 编译期身份来自已验证 stage，运行资源根由自身二进制位置确定，不写死 `/Applications`，不信任调用方 env 自报的摘要。普通非 MCP 开发构建可以不带该能力，但正式含 MCP 的出包检查必须拒绝缺失身份／payload，不能只靠可选编译值把残缺包放行。
+
+T025 供给成立后再实施 T010 的 agent setup 与 `screenpipe mcp setup` 切换：共用经校验本地入口，local-only 且只接受显式本地 key；缺 bundle／Bun／必要认证时先失败，不写配置或 skills，也不回退 registry／GitHub 分支／uv 或包内 discovery。保留 JSON/JSONC/TOML/YAML、其他 MCP、用户修改、owner-only 权限、备份／原子替换／并发保护和无 bundle 时仍可解绑。当前未改 CLI／桌面自动连接产品代码，避免在尚无可用供给时把原有 setup 一律改坏；这意味着浮动来源风险仍在，T010/T011/T025 均未完成。T009 的真实 bundle 和原生阻塞不因这份设计解除。
+
 ### 2.3 D3 模型与二进制
 
 | 资源 | 当前来源与固定性 | 校验/缓存/失败行为（源码事实） | 许可/来源证据状态 |
