@@ -1,8 +1,8 @@
 # Acceptance Evidence: Rebrand C＋D
 
-**状态**：T002、T007 与 T008 局部验收通过（T008 为 macOS 官方队列原生合成测试 + 前端 mock）；T009 源码与局部测试已有结果，但真实 bundle、HTTP/built transport 与 App 原生验收 blocked。T025 的 engine 编译身份／资源根切片已有合成验证，真实 MCP／Bun／出包清单仍未完成。T012 的 speaker 模型固定来源、运行期内容校验与缓存保护已有局部验证，模型导出链／许可归属和真实录音／平台验收仍 blocked。T013 的文本模型固定来源与校验切片已通过合并特征 lib 222 项测试。T014 的图像模型固定来源／共享单文件校验切片通过合并特征 lib 227 项，metallib／ORT 仅补静态盘点；真实权重推理、许可声明矛盾与分发门禁仍未关闭。T015 已完成 cpal 消费路径、固定内容与补丁的离线取证；SDK／vendor 不等价，正式上游、完整归属和平台未验，没有切换来源。T009、T025、T012、T013、T014、T015 均保持未勾选。Rebrand C＋D 整体尚未完成，普通 OAuth 默认仍依赖旧 broker。
+**状态**：T002、T007 与 T008 局部验收通过（T008 为 macOS 官方队列原生合成测试 + 前端 mock）；T009 源码与局部测试已有结果，但真实 bundle、HTTP/built transport 与 App 原生验收 blocked。T025 的 engine 编译身份／资源根切片已有合成验证，真实 MCP／Bun／出包清单仍未完成。T012 的 speaker 模型固定来源、运行期内容校验与缓存保护已有局部验证，模型导出链／许可归属和真实录音／平台验收仍 blocked。T013 的文本模型固定来源与校验切片已通过合并特征 lib 222 项测试。T014 的图像模型固定来源／共享单文件校验切片通过合并特征 lib 227 项，metallib／ORT 仅补静态盘点；真实权重推理、许可声明矛盾与分发门禁仍未关闭。T015 已完成 cpal 消费路径、固定内容与补丁的离线取证；SDK／vendor 不等价，正式上游、完整归属和平台未验，没有切换来源。T016 已核对 eventkit-rs 固定内容、两处 manifest、四份主要 lock 与 reset 补丁；仅离线静态证据，正式上游等价、归属和 macOS／TCC 未验，没有切换来源。T009、T025、T012、T013、T014、T015、T016 均保持未勾选。Rebrand C＋D 整体尚未完成，普通 OAuth 默认仍依赖旧 broker。
 **代码基线**：`f928bab7f4f9d297081f80024f34e9909774b18d`。
-**被测实现 SHA / 工作树差异**：T002：`f8219c034`；T007：`07c99d7b6`；T008：`c346a2603`（测试时为 `07c99d7b6` + 该 Task 差异）；bundled skills 派生同步：`e18df84c2`；T009 检查点：`923c11181`（验证时为 `e18df84c2` + 该提交的产品与测试差异，彼时尚未提交）；T025 engine 切片：`599790d35`；T012 切片：`c5e2ca017`（测试时为 `599790d35` + 该提交的 audio 产品／测试差异）；T013 切片：`3a9013297`（测试时为 `c5e2ca017` + 该提交的文本模型产品／测试差异）；T014 切片：`5ea1ab394`（测试时为 `3a9013297` + 该提交的图像模型／共享 helper 产品与测试差异；提交后定向复测见 T014 节）；规划：`41421db1c`。
+**被测实现 SHA / 工作树差异**：T002：`f8219c034`；T007：`07c99d7b6`；T008：`c346a2603`（测试时为 `07c99d7b6` + 该 Task 差异）；bundled skills 派生同步：`e18df84c2`；T009 检查点：`923c11181`（验证时为 `e18df84c2` + 该提交的产品与测试差异，彼时尚未提交）；T025 engine 切片：`599790d35`；T012 切片：`c5e2ca017`（测试时为 `599790d35` + 该提交的 audio 产品／测试差异）；T013 切片：`3a9013297`（测试时为 `c5e2ca017` + 该提交的文本模型产品／测试差异）；T014 切片：`5ea1ab394`（测试时为 `3a9013297` + 该提交的图像模型／共享 helper 产品与测试差异；提交后定向复测见 T014 节）；T016 只读核对产品树：`47367f14fc75cca0b99a9649dd0effc700ff6d0e`（只补文档，无产品代码差异；外部依赖内容身份见 T016 节）；规划：`41421db1c`。
 
 ## 前置义务：140 T020/T021 未关闭
 
@@ -24,7 +24,7 @@
 | FR-007 / SC-004–005 | 下文 T008 命令：`bun run test:tauri skills::tests -- --list`（18 项）与 `bun run test:tauri skills::tests -- --nocapture`（18 passed）；前端 Vitest 4 files / 64 passed；`bun run typecheck`；官方 `bun run bindings:generate` 后 `bun run bindings:check`（1 passed） | macOS 官方机器级队列、隔离临时目录、wiremock/原始 loopback 断流夹具；前端 mock | bundle-only 固定 14 项；严格 lock／内容／许可／mode 校验；实际字节上限；已有目标不联网不覆盖；失败清理 staging；并发至多一个原子 no-replace 安装 | passed（macOS 原生合成 + 前端 mock；真实 GitHub 安装、Windows/Linux 文件系统行为和第三方分发法律审查未验证） |
 | FR-008 / SC-004–005 | 下文 T009：bundle 8、runtime 66、stage/前端构建入口 18、client/bundled skills 38 项 passed；HTTP 文件 SDK 加载失败为 0 test；真实 stage exit 1 | 临时文件/假 Bun argv-env、合成 bundle、mock client；无真实 stage 或 App 原生运行证据 | ACP prewarm/spawn、CLI、UI 配置均解析为同一固定本地内容且不请求 `@latest`；失败不阻塞录制 | blocked（T009 局部合同通过；HTTP/built transport、App 编译/资源复制未验证，T010/T011 未实施） |
 | FR-009 / SC-004–005 | 下文 T012：下载器 13 passed／3 ignored、speaker 3 passed；T013：组合 redact lib 222 passed；T014：图像 ONNX 9、MLX 配置 4、共享合同 12，组合 lib 227 passed | 隔离缓存、loopback 与固定字节 fixture；speaker 实体另有取证，文本／图像权重仅核对固定 revision 元数据，未真实推理；metallib／ORT 仅静态盘点 | speaker、文本与图像模型固定 commit；缓存／下载校验、坏内容不提升与失败保留已接线；摘要不代替许可或实际来源自主 | partial（T012–T014 的模型完整性切片局部通过；导出链、许可／归属、真实运行与平台仍 blocked；metallib／ORT 的固定供给未实施） |
-| FR-010 / SC-004 | 下文 T015：cpal 四份主要 lock、两条产品消费路径、SDK→vendor 补丁链及全量字节／执行位断言（exit 0）；其他 crate 待核 | 已有本机 Git 对象与仓内文件的离线静态取证；未运行 Cargo／平台或取得正式上游候选 | 八项依赖逐个可追溯；补丁/features/license 不丢；无等价上游或平台证据缺失则 blocked | partial（仅 cpal 静态取证；SDK／vendor 不等价，正式上游／归属／平台仍 blocked；T016–T022 未验） |
+| FR-010 / SC-004 | 下文 T015：cpal 消费路径／补丁链；T016：eventkit-rs 两处 manifest／四份主要 lock／顶端 reset 补丁；两项全量文件／执行位／字节静态断言均 exit 0 | 已有本机 Git 对象、checkout 与仓内文件的离线静态取证；未运行 Cargo／平台或取得正式上游候选 | 八项依赖逐个可追溯；补丁/features/license 不丢；无等价上游或平台证据缺失则 blocked | partial（cpal 与 eventkit-rs 仅静态取证；cpal SDK／vendor 不等价，两项正式上游／归属／平台仍 blocked；T017–T022 未验） |
 | FR-011 / SC-005 | 相关配置/SecretStore/SQLite 隔离 fixture 测试 | 临时 HOME、合成配置与历史 | 不清空/静默改写用户设置、凭据、Pipe、workflow、历史；disconnect 只清理本项目拥有且未被改写条目 | not-run |
 | FR-012 / SC-005 | 下文 T012：首次校验在后台、好缓存零下载、刷新判断 2 passed；T013：合并特征 lib 222 passed；T014：共享流式／缓存合同 12 项通过，组合 lib 227 passed | 临时文件／loopback 合成测试；文本／图像获取沿用后台 worker 装配；无持续采集或硬件时延证据 | 模型通过校验前不作为可用资源；好缓存先读校验，失败保留；模型获取不加入录制启动等待；单 writer 与释放策略不变 | partial（T012–T014 局部合同通过，不证明零资源竞争；完整音频 section 4、持续录制、metallib／ORT、其他供给路径和平台未验） |
 | FR-013 / SC-004–006 | acceptance 逐项核对环境、SHA、命令、结果 | mock/合成/隔离/真实服务按项标记 | 每项 passed/failed/blocked/not-run；mock 不冒充真实授权、分发许可或多平台验证 | not-run |
@@ -114,6 +114,89 @@ SDK 固定 checkout、`aa6b20a` 展开树与 vendor 的 `LICENSE` 均为 Apache-
 `VPIO-VALIDATION.md`（5,407 B，SHA-256 `7643bba363f7ea9d3e5fd9df9afe18202de535cd4a87c9073502e2926952d384`）是快照随附的既有记录，描述单台 Apple Silicon／macOS 26.6.2 的测试与声学观察，明确不是干净的 AEC／ERLE 测量，且列出 Bluetooth／USB／HDMI、路由变化、Intel／旧系统／长会议等未验。源码有 3 项普通单测（含不碰硬件的可变帧缓冲测试）及 2 项需真实麦克风许可的 ignored live 测试，**本轮都未执行**；文档自述不当作本轮验收。
 
 当前结论：**SDK 与 vendor 内容不等价，正式上游候选等价性未核实；无已经验证可实施的来源替换路线，T015 仍 blocked**。不为消除旧 URL 而升级 SDK、降级 vendor、改 lock 或删除 VPIO／WASAPI 能力。后续须固定候选上游及完整补丁并比较实际 API／target／features／归属，分别保留 SDK 电平采样与主 audio 捕获合同；配对更新所有受影响 manifest／locks，处理 SDK 传递 cidre 漂移及 example 陈旧 lock，并在 macOS／Windows／Linux 按实际影响验证，含 `docs/TESTING.md` 音频 section 4。真实持续录制、原生队列与 140 T020／T021 义务不由静态取证关闭。
+
+## T016 eventkit-rs 固定内容与授权补丁离线取证（2026-12-03）
+
+**只读取证，不是 Task 完成**：被核对产品树为 `47367f14fc75cca0b99a9649dd0effc700ff6d0e`；本节仅补规格文档，未改产品源码、manifest、lock 或第三方 checkout。未联网取得正式上游，未运行 Cargo、App、EventKit 测试、TCC 授权或日历读写；没有切换来源，T016 保持 `[ ]`，FR-010 仍为静态证据的 `partial`。
+
+### 消费者、target 与 lock
+
+两处直接声明均为 `git = "https://github.com/screenpipe/eventkit-rs"`、`rev = "9dd52787c8435d734ed443e2d5641f45b0177cae"`、`default-features = false`、`features = ["events"]`：
+
+| 消费者 | manifest／target | lock 与消费关系 |
+|---|---|---|
+| connect／主引擎 | `crates/screenpipe-connect/Cargo.toml:73`，仅 macOS target；`src/lib.rs` 的 calendar 模块同样按 macOS 门控 | 根 `Cargo.lock` 的 eventkit-rs 条目由 screenpipe-connect 消费；engine 与 screen 经 connect 间接使用 |
+| 桌面 App | `apps/screenpipe-app-tauri/src-tauri/Cargo.toml:163`，无条件 dependencies；直接使用 lib 名 `eventkit` 的 AuthorizationStatus | `apps/screenpipe-app-tauri/src-tauri/Cargo.lock` 的直接消费者为 screenpipe-app 与 screenpipe-connect；非 macOS 下该库的 lib 为空壳，不代表已验证这些平台 |
+| SDK／SDK example | 没有直接 eventkit-rs 声明；按当前 manifest 经 recorder → screenpipe-screen → screenpipe-connect 传递使用 | `packages/sdk/Cargo.lock`、`packages/sdk/examples/tauri-app/src-tauri/Cargo.lock` 中的直接消费者均为 screenpipe-connect；不是 SDK 直接声明，也不能因 SDK manifest 无 eventkit 字样就判成无消费者残留 |
+
+四份主要 lock 均记录 `eventkit-rs 0.5.6`，source 均为 `git+https://github.com/screenpipe/eventkit-rs?rev=9dd52787c8435d734ed443e2d5641f45b0177cae#9dd52787c8435d734ed443e2d5641f45b0177cae`，无 checksum。直接依赖名集合为 block2、chrono、clap、embed_plist、objc2、objc2-core-graphics、objc2-event-kit、objc2-foundation、thiserror；没有该 crate 的 rmcp／objc2-core-location 依赖边。App lock 因存在多个版本，对 block2／objc2／objc2-foundation 带版本后缀消歧。
+
+| 依赖 | 根／SDK／SDK example lock | App lock |
+|---|---|---|
+| chrono | 0.4.44 | 0.4.45 |
+| clap | 4.6.1 | 4.6.6 |
+| 其余七项 | block2 0.6.2、embed_plist 1.2.2、objc2 0.6.4、objc2-core-graphics／objc2-event-kit／objc2-foundation 0.3.2、thiserror 2.0.18 | 同左 |
+
+这些是各独立 lock 的依赖图记录差异，不是 eventkit-rs 固定源码发生变化的证据；本轮未重新解析 Cargo，不能由此断言各图当前可编译或行为相同。另有 `packages/sdk/tauri/rust/Cargo.lock`：screenpipe-tauri 仍为 0.2.0，而当前 manifest 为 0.4.3，且 lock 无 eventkit-rs；该陈旧 lock 不作当前消费图证据，本轮不刷新它。
+
+### 实际命令与固定内容
+
+从本 worktree 根执行，只读取已有 Cargo Git 对象；展开目录是本轮新建的空目录，Python 脚本放在展开树之外并使用隔离模式：
+
+```bash
+git --git-dir="$HOME/.cargo/git/db/eventkit-rs-09a964a32695b394" for-each-ref --format='%(refname) %(objectname)'
+git --git-dir="$HOME/.cargo/git/db/eventkit-rs-09a964a32695b394" log --reverse --format='%H %s' b18965e9ca18ec350bda795fcbe332b0b54455fc..9dd52787c8435d734ed443e2d5641f45b0177cae
+git --git-dir="$HOME/.cargo/git/db/eventkit-rs-09a964a32695b394" diff --stat b18965e9ca18ec350bda795fcbe332b0b54455fc 9dd52787c8435d734ed443e2d5641f45b0177cae
+git --git-dir="$HOME/.cargo/git/db/eventkit-rs-09a964a32695b394" diff --numstat 4c0367fc470854747322d390a285a5f0e395f058 9dd52787c8435d734ed443e2d5641f45b0177cae
+mktemp -d target/t016-eventkit-audit.XXXXXX
+# 上条实际返回 target/t016-eventkit-audit.P2QCS0；重复取证须用新建目录，不覆盖它。
+git --git-dir="$HOME/.cargo/git/db/eventkit-rs-09a964a32695b394" archive 9dd52787c8435d734ed443e2d5641f45b0177cae | tar -x -C target/t016-eventkit-audit.P2QCS0
+python3 -I target/t016-eventkit-evidence-check.py target/t016-eventkit-audit.P2QCS0 "$HOME/.cargo/git/checkouts/eventkit-rs-09a964a32695b394/9dd5278"
+```
+
+本地 ref 只有 `refs/commit/9dd52787c8435d734ed443e2d5641f45b0177cae`，无 branch／tag。`rg --files "$HOME/.cargo/registry" | rg '(^|/)eventkit-rs[-/]|eventkit-rs-[^/]+\.crate$'` 零命中，仅说明本机没有可供离线比较的 registry 制品；不证明远端没有正式版本或等价实现。
+
+临时 `target/t016-eventkit-evidence-check.py` 实跑 exit 0：排除 checkout 的 `.git/`、`.cargo-ok` 后，断言 archive 与 checkout 的全部文件集合／执行位／字节相同、共 25 文件、仅 build-universal.sh 与 ci-check.sh 为 100755、无 NOTICE 文件；同时用 tomllib 断言两处直接声明、四份主要 lock 的版本／source／无 checksum／依赖名集合及 screenpipe-connect 消费关系、陈旧 plugin lock、LICENSE 版权行及 feature／源码边界。脚本逐项输出直接消费者与唯一解析到的依赖版本，用于核对上表；没有把每个具体依赖版本写成预期值断言。脚本和展开树均为本轮临时证据，不进入提交，也不是产品测试。
+
+内容树算法同 T015：非目录必须为普通文件；相对路径统一 `/`，按 UTF-8 字节排序，逐行拼接 `path\t100644或100755\t小写文件SHA256\n` 后再算 SHA-256。执行位任一非零记 100755。
+
+| 对象 | 文件数／字节数 | SHA-256 |
+|---|---:|---|
+| 固定 archive／checkout 内容树 | 25 文件／395,483 B | `ae65bb22caec5aeb24f40b825692386bb6135f9808d7cc1b4f38cf8631182c20` |
+| Cargo.toml | 3,211 B | `64f716cb9ae49f23f7788d7f55c4368e3b66b272ab69881b80595088953c2e88` |
+| LICENSE | 10,772 B | `5b95d19ba0174ff60a93680d3b35c752eb7824a050b5193b9e63589e77b5a09f` |
+| src/imp.rs | 129,487 B | `daece9b31e56dea2d8ef8d096a48af8ba88d47b0863e2f04c97a5c673d0e7241` |
+
+以上只是固定本机内容的静态取证摘要，不是运行期校验、正式上游等价证明或制品签名。
+
+### 顶端补丁与实际 feature 边界
+
+`9dd52787c8435d734ed443e2d5641f45b0177cae` 相对直接父提交 `4c0367fc470854747322d390a285a5f0e395f058` 仅改 `src/imp.rs`，numstat 为 **14 insertions／1 deletion**：新增 EventsManager::reset()，在 request_access() 成功且 granted 时调用它。产品 `screenpipe-connect/src/calendar.rs` 的 reset 封装直接调用该方法，授权成功和 stale 状态重读也使用它；桌面的权限重置路径同样经封装调用。因此候选上游若没有该 API 或等效修复，不能直接切地址／rev；不得以同为 0.5.6 推定可替换。
+
+祖先 `b18965e...` 到固定点的范围包含 4 个提交，合计 7 文件、33 insertions／7 deletions；它只是本地历史范围，不是经核实的正式上游基线。其中 `2856469d9339cacdbbdda20fb236f539d7035398` 的 manifest／lock diff 将包版本 0.5.5 改为 0.5.6；`4c0367f...` 自身只把 Cargo.toml 的 rust-version 从 1.94 改成 1.93.1。不能把跨提交合并 diff 的版本提升归给后者。顶端补丁是否也存在于 weekendsuperhero-io 上游或正式 crates 制品，仍 not-run。
+
+默认 features 是 events、location、mcp、reminders；产品两处关闭默认值并只显式启用 events。这在该 crate 的依赖边上排除 location／mcp 模块及其可选依赖，并使 required-features 为 mcp 的 smoke 测试不适用产品 feature 组合；**events 与 reminders 都是空 feature，imp.rs 内并没有这两者的 cfg 门控**，RemindersManager 等实现仍在 macOS 编译单元中。不能据“只启用 events”声称提醒代码／许可面已被裁掉，也不能据源码存在断言最终二进制保留全部代码。
+
+### 授权门禁、许可与未验项
+
+授权判断须分层记录，不能写成“桌面全都只认 FullAccess”，也不能说产品前置门禁替代了库内判断：
+
+| 层级 | 当前源码判断 |
+|---|---|
+| 桌面状态／权限显示 | calendar_status() 仅认 FullAccess；permissions.rs 的 Calendar 状态再使用其结果及 NotDetermined 的显示字符串 |
+| 桌面后台发布 | collect_calendar_events() 在非 Full Access 且本会话未授权时发布空结果；本会话已授权则允许进入 connect 读取；读取失败保留上一份快照 |
+| connect 实际读取前置 | fetch_events_with_attendees() 对 FullAccess 放行，对 Denied／Restricted 返回 AuthorizationDenied；其他状态仅在 ACCESS_GRANTED_THIS_SESSION 为真时 reset() 后继续，否则拒绝 |
+| 依赖库内部读取 | fetch_events() 与 list_calendars() 仍先调用 ensure_authorized()，其中 WriteOnly 分支返回 Ok(())；产品前置检查没有取消该调用。此处只证明库内检查放行，不证明 macOS 会允许读取，也不是绕过 OS 权限的证据 |
+
+request_access() 用 RcBlock、Mutex／Condvar 阻塞等待回调；产品采用单例 EKEventStore，桌面主要取数／授权调用放在 spawn_blocking，静态线程安排不替代实际 TCC／时延验证。需要核对首次授权、拒绝、受限、WriteOnly、会话授权后状态滞后、撤权及重启的显示／发布／读取结果，不能把会话标志当永久权限。
+
+LICENSE 为 Apache-2.0 原文，版权行是 `Copyright 2026 WeekendSuperhero LLC`。固定树没有 NOTICE；缺文件本身不证明违反许可，也不应代上游生成 NOTICE。消费 URL 是 screenpipe fork，而 manifest repository／homepage 指向 weekendsuperhero-io；现有 LICENSE 与内容摘要不替代逐补丁归属、上游关系及实际随包传递依赖声明的核定。
+
+embed_plist 是非 optional 的 macOS 依赖，但 embed_info_plist! 只在该 crate 自身 bin 的 src/main.rs，不在 lib；库消费者不会自动继承它的 CLI TCC 身份。App 自己的 Info.plist 有 NSCalendarsFullAccessUsageDescription 与 NSCalendarsUsageDescription；实际宿主身份及 engine／SDK 宿主的隐私声明、弹窗行为仍未验。工具链／平台声明也不一致：manifest 为 Rust 1.93.1，README 为 Rust 1.94+／macOS 14+，lib 文档为 macOS 10.14+；本轮原样记录，不修改上游文件或把其中一项当作已验证兼容范围。
+
+本轮未运行任何 EventKit／日历测试。源码中 imp.rs 的 7 项普通测试只是枚举／结构等内存断言；产品 calendar 模块的宽过滤器还会运行读取真实日历并打印数据的测试，不可据已有系统授权自动运行。mcp_smoke 的 6 项测试以自身 CLI 子进程测试 auth_status 等协议合同，需 mcp feature，不是产品 events-only 路径。live_eventkit_events.rs 的 9 项 live 测试默认 ignore，会请求 full access、创建／复用并删除名为 EventKit-RS Test 的日历；未运行它们，不使用真实用户日历作夹具。源码属性计数不当作已收集／通过的测试数。
+
+**结论与解除条件**：T016 只有离线内容／声明证据，正式上游等价为 not-run，来源控制、补丁归属、完整声明及 macOS／TCC 行为仍 blocked。解除需取得固定候选上游／正式制品及完整补丁并核对 reset API、实际 features、授权门禁和宿主 plist；配对处理全部受影响 manifest／lock（含 SDK 传递图与陈旧 lock 的独立处理），保留原许可材料，再在明确获准的隔离环境验证 macOS 原生行为。App 验证必须先与 AB 协调并走官方队列；涉及日历数据写入、真实授权或权限重置不得默认执行。`docs/TESTING.md` 的日历会议检测／自动结束／背靠背关联、持续采集及 140 T020／T021 义务均不由这次静态断言关闭。不建未具名镜像、不切来源、不改 lock、不勾选 Task。
 
 ## T014 图像 PII 模型固定来源与共享校验（2026-12-03）
 
