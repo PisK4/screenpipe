@@ -1,8 +1,8 @@
 # Acceptance Evidence: Rebrand C＋D
 
-**状态**：T002、T007 与 T008 局部验收通过（T008 为 macOS 官方队列原生合成测试 + 前端 mock）；T009 源码与局部测试已有结果，但真实 bundle、HTTP/built transport 与 App 原生验收 blocked。T025 的 engine 编译身份／资源根切片已有合成验证，真实 MCP／Bun／出包清单仍未完成。T012 的 speaker 模型固定来源、运行期内容校验与缓存保护已有局部验证，模型导出链／许可归属和真实录音／平台验收仍 blocked；这三个 Task 均保持未勾选。Rebrand C＋D 整体尚未完成，普通 OAuth 默认仍依赖旧 broker。
+**状态**：T002、T007 与 T008 局部验收通过（T008 为 macOS 官方队列原生合成测试 + 前端 mock）；T009 源码与局部测试已有结果，但真实 bundle、HTTP/built transport 与 App 原生验收 blocked。T025 的 engine 编译身份／资源根切片已有合成验证，真实 MCP／Bun／出包清单仍未完成。T012 的 speaker 模型固定来源、运行期内容校验与缓存保护已有局部验证，模型导出链／许可归属和真实录音／平台验收仍 blocked。T013 的文本模型固定来源与校验切片已通过合并特征 lib 222 项测试，真实权重推理、许可声明矛盾与分发门禁仍未关闭；这四个 Task 均保持未勾选。Rebrand C＋D 整体尚未完成，普通 OAuth 默认仍依赖旧 broker。
 **代码基线**：`f928bab7f4f9d297081f80024f34e9909774b18d`。
-**被测实现 SHA / 工作树差异**：T002：`f8219c034`；T007：`07c99d7b6`；T008：`c346a2603`（测试时为 `07c99d7b6` + 该 Task 差异）；bundled skills 派生同步：`e18df84c2`；T009 检查点：`923c11181`（验证时为 `e18df84c2` + 该提交的产品与测试差异，彼时尚未提交）；T025 engine 切片：`599790d35`；T012：`599790d35` + 本提交的 audio 产品／测试差异（测试时尚未提交）；规划：`41421db1c`。
+**被测实现 SHA / 工作树差异**：T002：`f8219c034`；T007：`07c99d7b6`；T008：`c346a2603`（测试时为 `07c99d7b6` + 该 Task 差异）；bundled skills 派生同步：`e18df84c2`；T009 检查点：`923c11181`（验证时为 `e18df84c2` + 该提交的产品与测试差异，彼时尚未提交）；T025 engine 切片：`599790d35`；T012 切片：`c5e2ca017`（测试时为 `599790d35` + 该提交的 audio 产品／测试差异）；T013 切片：`c5e2ca017` + 本文件所属提交的文本模型产品／测试差异（测试时尚未提交）；规划：`41421db1c`。
 
 ## 前置义务：140 T020/T021 未关闭
 
@@ -23,10 +23,10 @@
 | FR-006 / SC-003 | 下文 T007 命令：`bun run test:vitest lib/composio.test.ts`（11 passed） | 假 localFetch、合成 consumer key；沿用既有测试，未改 Composio 运行逻辑 | consumer 先探测再保存，实际 id、旧 relay 不覆盖/删除、坏 key 零请求、损坏响应/探测/保存失败保护 | passed（mock）；真实授权/重启/只读工具/撤权 not-run；configured 不代表 per-app authorized |
 | FR-007 / SC-004–005 | 下文 T008 命令：`bun run test:tauri skills::tests -- --list`（18 项）与 `bun run test:tauri skills::tests -- --nocapture`（18 passed）；前端 Vitest 4 files / 64 passed；`bun run typecheck`；官方 `bun run bindings:generate` 后 `bun run bindings:check`（1 passed） | macOS 官方机器级队列、隔离临时目录、wiremock/原始 loopback 断流夹具；前端 mock | bundle-only 固定 14 项；严格 lock／内容／许可／mode 校验；实际字节上限；已有目标不联网不覆盖；失败清理 staging；并发至多一个原子 no-replace 安装 | passed（macOS 原生合成 + 前端 mock；真实 GitHub 安装、Windows/Linux 文件系统行为和第三方分发法律审查未验证） |
 | FR-008 / SC-004–005 | 下文 T009：bundle 8、runtime 66、stage/前端构建入口 18、client/bundled skills 38 项 passed；HTTP 文件 SDK 加载失败为 0 test；真实 stage exit 1 | 临时文件/假 Bun argv-env、合成 bundle、mock client；无真实 stage 或 App 原生运行证据 | ACP prewarm/spawn、CLI、UI 配置均解析为同一固定本地内容且不请求 `@latest`；失败不阻塞录制 | blocked（T009 局部合同通过；HTTP/built transport、App 编译/资源复制未验证，T010/T011 未实施） |
-| FR-009 / SC-004–005 | 下文 T012：下载器 13 passed／3 ignored、speaker 3 passed；其余模型／二进制另行验收 | 隔离缓存、loopback wiremock 与固定字节 fixture；固定 URL 的实体身份另有取证，不是完整模型运行验证 | 两 speaker 模型固定 commit 与 size/SHA-256 已接线；坏内容不提升、不覆盖好文件；摘要不代替许可 | partial（仅 T012 完整性／缓存保护；导出链、模型专用许可／归属、真实录音与平台仍 blocked；其他资源未由此通过） |
+| FR-009 / SC-004–005 | 下文 T012：下载器 13 passed／3 ignored、speaker 3 passed；T013：合并 `onnx-cpu,opf-text` 的 redact lib 222 passed | 隔离缓存、loopback 与固定字节 fixture；speaker 实体另有取证，文本权重仅核对固定 revision 元数据，未真实推理 | speaker 与文本模型固定 commit；缓存／下载校验、坏内容不提升与失败保留已接线；摘要不代替许可 | partial（T012／T013 完整性切片通过；导出链、模型许可／归属、真实运行与平台仍 blocked；图像模型与其他二进制未由此通过） |
 | FR-010 / SC-004 | manifest/lock/rev/patch/license 一致性检查、`git diff --check`；受影响 crate 收窄测试 | 固定 Git 内容与平台证据逐 crate 记录 | 八项依赖逐个可追溯；补丁/features/license 不丢；无等价上游或平台证据缺失则 blocked | not-run |
 | FR-011 / SC-005 | 相关配置/SecretStore/SQLite 隔离 fixture 测试 | 临时 HOME、合成配置与历史 | 不清空/静默改写用户设置、凭据、Pipe、workflow、历史；disconnect 只清理本项目拥有且未被改写条目 | not-run |
-| FR-012 / SC-005 | 下文 T012：首次校验在后台、好缓存零下载、刷新判断 2 passed；真实运行义务仍引用 140 T020 | 临时文件／loopback 合成测试，不访问用户录制；没有持续采集或硬件时延证据 | speaker 模型通过校验前不交付路径，录制启动不等待首次校验／下载；单 writer 与既有保护不变 | partial（T012 局部合同通过；完整音频 section 4、持续录制、其他供给路径和平台未验） |
+| FR-012 / SC-005 | 下文 T012：首次校验在后台、好缓存零下载、刷新判断 2 passed；T013：流式下载／缓存校验合同及合并特征 lib 222 passed | 临时文件／loopback 合成测试；文本获取沿用后台 worker 装配；无持续采集或硬件时延证据 | 模型通过校验前不作为可用资源；模型获取不加入录制启动等待；单 writer 与既有保护不变 | partial（T012／T013 局部合同通过，不证明零资源竞争；完整音频 section 4、持续录制、其他供给路径和平台未验） |
 | FR-013 / SC-004–006 | acceptance 逐项核对环境、SHA、命令、结果 | mock/合成/隔离/真实服务按项标记 | 每项 passed/failed/blocked/not-run；mock 不冒充真实授权、分发许可或多平台验证 | not-run |
 | FR-014 / SC-006 | 对照 140 T020/T021 最新 acceptance；受影响路径按 Task 加验 | 文档证据 + 真实环境另行记录 | 140 未关闭义务保持显式，不由本轮测试替代或改勾 | not-run |
 
@@ -34,16 +34,86 @@
 
 前置核查提交 `af4e85496` 仅修订 SDD，没有修改 CLI／桌面自动连接产品代码。其后 T025 的 engine 切片及局部验证见下节；T010、T011、T025 均未勾选，FR-008 仍 blocked。
 
-- standalone CLI 的部署归档、npm 平台包与本地 staging 清单没有 MCP 或 Bun；engine build.rs 没有 MCP 编译身份。App 编译值不传给 engine，不能改用 arbitrary env 作为 CLI 信任根。
+- 前置核查时 standalone CLI 的部署归档、npm 平台包与本地 staging 清单没有 MCP 或 Bun，engine build.rs 也没有 MCP 编译身份；T025 切片 `599790d35` 已补可选编译身份与相邻资源根，但 payload／Bun 与出包清单仍未完成。App 编译值不传给 engine，不能改用 arbitrary env 作为 CLI 信任根。
 - 原“四处入口”遗漏 `cli/mcp.rs` 的 GitHub main + uv 供给；`cli/agent.rs::desktop_launch_config()` 则是 T011 的 Rust 桌面配置生成面，仍使用 bun x @latest。原有浮动来源尚未移除，不声称离线可用或零下载。
 - T025 补 CLI payload／平台 Bun／编译身份／资源路径／出包必需清单；供给成立后 T010 才切换两条 CLI 入口。不能省略 local-only 来掩盖缺 key，也不能让所有既有 setup 必然失败后宣称完成。
 - 后续红测要求：缺供给或必要认证时配置与 skills 零写入；JSON／JSONC／TOML／YAML 及其他 MCP 保真；解绑不依赖 bundle；禁止 registry／分支／uv／discovery 回退；旧 directory／update／purge 不静默删除用户内容。真实 bundle、目标平台 Bun 与原生出包分别验收，合成夹具不替代。
 
 事实与任务拆分见 [research §2.2](research.md#22-d2-第一方-mcp-包与预热)、[供给合同](contracts/supply-resources.md) 与 [tasks](tasks.md)。本次不运行 release workflow，不发布或安装。
 
+## T013 文本 PII 模型固定来源与运行期校验（2026-12-03）
+
+**未完成 Task 的来源／校验切片**：被测源码为 `c5e2ca017` + 本文件所属提交的文本模型产品／测试差异。公开 config 接口、ONNX→OPF→regex 回退、模型版本与摘要不变；只固定来源并收敛下载／缓存校验。T013 保持 `[ ]`，内容完整性通过不表示许可、分发或实际推理已验收。
+
+### 固定来源与内容身份
+
+- ONNX：`https://huggingface.co/screenpipe/pii-redactor/resolve/5c907008e2a2ad394712496a26819ad28dd44662/v50_distilled6l`。必须保留子路径，仓库根另有不同的 `config.json`。`ONNX_REDACTOR_VERSION = 7` 不变。
+- OPF：`https://huggingface.co/screenpipe/pii-text-redactor/resolve/d0a9bdccc59f07df074123ec4266a574e56a6206`，替代可变的 `v6` 分支。`OPF_TEXT_VERSION = 6` 不变。
+- `opf-rs` 仍为 `e725ad5e8a89ae46e4cb38022a26e746c37329b6`，macOS `metal` feature 未改；crate 补丁／替代路线归 T018。
+
+| 制品 | 相对文件 | 固定 revision 元数据字节数 | 代码中保留的 SHA-256 |
+|---|---|---:|---|
+| ONNX | `model_quantized.onnx` | 114,421,202 | `e67efa3a511108b6864db3cb19be37853524e6ed4f0f26cc041ecb822ba12e6e` |
+| ONNX | `tokenizer.json` | 17,082,833 | `14c7e8bf7d9b58ca061fcda93bc8d0eedd1a51ffc3af01a1ba1ef54e2154887e` |
+| ONNX | `config.json` | 2,169 | `ab11d9f79693e29c0d9f11de185e48d80462e95799030c37bfa08c14379a9244` |
+| ONNX | `remap.json` | 1,821,527 | `334df93eb6843ecc7ea0939ab6450df4df203e21d5227bbcb9f7c2af19f98827` |
+| OPF | `config.json` | 2,150 | `48cd9b76d5684c445cccd86d2d3cd9887eb0136505f9e1b35c2fd2c5a3707885` |
+| OPF | `model.safetensors` | 2,799,004,456 | `247779eb682e267fb44fc14e6f027b4800584c590b30ec748924ecb48d4e1dcd` |
+
+固定 revision 的文件／LFS 元数据与原有摘要清单一致；**未下载全部实体逐字节重算**，大权重的身份取自 HF LFS 元数据。Git blob oid、Xet hash 或 HTTP etag 不能替代实体 SHA-256。表内 size 仅为取证记录，本切片的文本 helper 执行 SHA-256 校验，没有新增独立 size 门禁。首次真实下载仍须核对实体；若期望摘要或服务内容错误，运行期会拒绝提升为最终文件，而不是跳过校验。
+
+### 已运行命令与结果
+
+从本 worktree 根执行，使用已有 Rust 工具链与依赖，不 install、不更改 lock。测试服务只绑定临时 loopback，缓存全部使用临时目录；`--offline` 约束 Cargo 解析，不是 OS 级断网证明。
+
+```bash
+export PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH"
+
+cargo test --locked --offline -q -p screenpipe-redact --lib --features onnx-cpu adapters::text_model_files::tests -- --list
+cargo test --locked --offline -q -p screenpipe-redact --lib --features onnx-cpu adapters::text_model_files::tests -- --nocapture
+cargo test --locked --offline -q -p screenpipe-redact --lib --features onnx-cpu adapters::onnx:: -- --list
+cargo test --locked --offline -q -p screenpipe-redact --lib --features onnx-cpu adapters::onnx:: -- --nocapture
+
+cargo test --locked --offline -q -p screenpipe-redact --lib --features opf-text adapters::text_model_files::tests -- --list
+cargo test --locked --offline -q -p screenpipe-redact --lib --features opf-text adapters::text_model_files::tests -- --nocapture
+cargo test --locked --offline -q -p screenpipe-redact --lib --features opf-text adapters::opf:: -- --list
+cargo test --locked --offline -q -p screenpipe-redact --lib --features opf-text adapters::opf:: -- --nocapture
+
+cargo test --locked --offline -p screenpipe-redact --lib --features onnx-cpu,opf-text -- --list
+cargo test --locked --offline -p screenpipe-redact --lib --features onnx-cpu,opf-text
+```
+
+- `onnx-cpu`：共享合同收集 9 项、9 passed／210 filtered；ONNX 适配器收集 7 项、7 passed／212 filtered。结果来自 `bvlihrx3v`，各命令 exit 0。
+- `opf-text`：共享合同收集 9 项、9 passed／203 filtered；OPF 适配器收集 3 项、3 passed／209 filtered。结果来自 `bj40tszcc`，各命令 exit 0。
+- 合并 `onnx-cpu,opf-text`：收集 **222 项**，实跑 **222 passed／0 failed／0 ignored／0 filtered out，94.37s，exit 0**（`bxpizjppu`）。这是该 feature 组合下 `screenpipe-redact` **lib 全量**，不是 workspace 全量，不含 `src-tauri` 或真实权重推理。
+- 红测先出现共享合同 5 passed／4 failed：占位摘要被接受、符号链接被当作缓存、固定临时文件被误删、下载期间放好的正确文件被替换；两条固定来源测试也先因 `main`／`v6` 失败，修改后均通过。
+- 四份 adapter 源文件 `rustfmt --edition 2021 --config skip_children=true --check` 通过。engine bin 的同命令仍 exit 1，仅剩未触及的 imports 与 `.bright_green()` 两处既有格式债；本次日志改动不再报格式差异，没有整文件重排。既有 `model_labels is never used` 与 Cargo 许可字段告警未处理。
+
+### 行为变化与限制
+
+1. ONNX 原 `REPLACE_` 跳过校验的分支已删；所有文件名与 64 位 hex 摘要在任何 IO 前校验，非法清单直接失败。测试中的 `REPLACE_SHA256` 是拒绝夹具，不是生产豁免。
+2. OPF 原 `sha256_matches_file(...).unwrap_or(false)` 已删。stat／open／read 错误向上传递，不冒充内容不符并触发覆盖；缺文件才作为未命中处理。目录与符号链接会拒绝，不跟随、不覆盖。每次先校验清单、执行 `create_dir_all` 再逐文件检查，即使全部命中也保留该幂等目录检查；任一文件出错即中止本次调用。
+3. 两 adapter 共用私有 `text_model_files::ensure_files`。临时文件为 `.{name}.{32 hex}.partial`，独占 `create_new`；错误或取消只回收本次文件，不扫描或删除旧固定名／他人的残留。进程崩溃或强杀仍可能留下文件，没有新增清理器。
+4. 下载按块写入与计算 SHA-256，不把约 2.8 GB OPF 权重整份放进内存；坏响应仍会消耗网络和磁盘 IO 后才拒绝。缓存哈希通过 `spawn_blocking` 使用 64 KiB 缓冲读取，不意味着零 CPU／磁盘竞争。
+5. 临时内容校验后再检查最终文件，若此时已有正确内容则保留其字节与 mtime；否则逐文件 rename。**没有跨进程锁，也不是整组模型的事务**；并发可能重复下载，检查至打开／rename 仍有竞态，不能声称抵御控制本机文件系统的攻击者。该保证限于已覆盖的非竞争／协调测试场景。
+6. engine 与桌面的生产装配仍走 `load_or_download`，获取失败沿用 ONNX→OPF→regex；模型获取在原后台 worker 中，不新加录制启动等待。`OpfAdapter::load()`／`load_default()` 仍只查目录存在，测试和无人调用的便捷入口可走此路径，本切片未增强这些既有接口；不把生产装配的校验保证泛化为任意调用。
+7. engine 日志与两处 Cargo 注释从陈旧 `v45 phase 3` 收敛为实际 `v50_distilled6l`，未改默认 feature 或回退链；`examples/v45_phase3_smoke.rs` 等历史示例命名未重命名。
+
+### 许可与分发门禁
+
+- `pii-redactor` 固定 revision 的 `LICENSE` 为 CC BY-NC 4.0，3,748 B、SHA-256 `bc60b2a0a6b1ef4947d09063e64b35525d3e6dc96267c569fa551149bc623e63`；其文本称基于 OpenAI Privacy Filter 的衍生作，而 README 否认是其微调，不能自行推定二者权利关系已经解释清楚。LICENSE 引用的 `LICENSE.upstream-apache2.txt` 在该 revision 根目录缺失；该 LICENSE 与固定 `opf-rs` checkout 的 LICENSE 字节相同。仓库另有 NOTICE，不能以 README 或根 MIT 取代。
+- `pii-text-redactor` 固定 v6 revision 无 README／LICENSE／NOTICE；仓库级 card 为 `cc-by-nc-4.0` 且带 `deprecated`，不把仓库级元数据冒充固定 revision 的完整许可材料。`finetune_summary.json` 记录 privacy_filter 基座，只是来源线索，不证明完整导出／训练／再分发权利链。
+- `opf-rs` 原 LICENSE、NOTICE 和 `LICENSE.upstream-apache2.txt` 未改写。engine 的常规依赖开启 `opf-text`，因此默认构建链包含 NC-4.0 crate，生产运行期有获取 NC-4.0 权重的路径；**不据此断言权重已经在安装包里**。代码与模型许可兼容性、归属和商业／再分发条件仍是门禁，用户按 MIT 路线的确认不代替具体权利证据。
+
+### 未执行与解除条件
+
+未执行全部真实文本权重下载／实体重算、ORT／candle 推理、真实持续录制与资源竞争测量、Windows／Linux 和 App 原生验证；`docs/TESTING.md` 的日志 PII scrubbing、phone regex、PII Filter 运行检查及 T012 所继承的音频 section 4 完整矩阵均未由此关闭。没有读取真实配置／录制／凭据，没有安装或重启 App，不代替 140 T020／T021。
+
+关闭对应项须补齐固定 revision 的原始许可／NOTICE／上游声明、解释 README 与 LICENSE 的来源差异、核实代码与权重的适用权利，并补实际实体／推理／平台及受影响运行回归。两个 pin 仍由旧方 HF 仓库提供，删库或不可访问会失败，不回退分支、不自建镜像；内容固定不等于来源自主或长期可用。上述条件未满足前 T013 与对应分发保持 blocked。
+
 ## T012 speaker 模型固定来源与运行期内容校验（2026-12-03）
 
-**未完成 Task 的完整性切片**：被测源码为 `599790d35` + 本提交的 `crates/screenpipe-audio/src/models/download.rs`、`src/speaker/models.rs` 产品／测试差异。固定内容、运行期校验与缓存保护已实施；模型导出链、专用许可／归属、真实录音和平台验收仍缺证，T012 保持 `[ ]`，不以局部通过关闭整个 FR-009／FR-012。
+**未完成 Task 的完整性切片**：实现已提交于 `c5e2ca017`；测试时为 `599790d35` + 该提交的 `crates/screenpipe-audio/src/models/download.rs`、`src/speaker/models.rs` 产品／测试差异。固定内容、运行期校验与缓存保护已实施；模型导出链、专用许可／归属、真实录音和平台验收仍缺证，T012 保持 `[ ]`，不以局部通过关闭整个 FR-009／FR-012。
 
 ### 固定来源与内容身份
 

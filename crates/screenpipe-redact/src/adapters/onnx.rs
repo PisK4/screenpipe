@@ -106,12 +106,9 @@ impl OnnxConfig {
         self.model_dir.join("tokenizer.json")
     }
 
-    /// HuggingFace repo where the canonical v50 ONNX artifacts live.
-    /// Pinned to `main` so a model bump goes through a deliberate
-    /// code change (URL + expected SHA-256 + [`ONNX_REDACTOR_VERSION`]
-    /// all bumped together — same discipline as `RfdetrConfig`).
+    /// 固定 v50 制品的不可变 revision；内容升级仍须同步更新摘要与模型版本。
     pub const HF_REPO_BASE: &'static str =
-        "https://huggingface.co/screenpipe/pii-redactor/resolve/main/v50_distilled6l";
+        "https://huggingface.co/screenpipe/pii-redactor/resolve/5c907008e2a2ad394712496a26819ad28dd44662/v50_distilled6l";
 
     /// Files to download from the HF repo on first run. Each is
     /// (filename, expected sha256). Recompute via
@@ -152,94 +149,11 @@ impl OnnxConfig {
         ),
     ];
 
-    /// Download the model + tokenizer + config from HuggingFace into
-    /// [`Self::model_dir`] if not already present. Idempotent.
-    ///
-    /// SHA-256 verification: when [`Self::FILES`] sha values are real
-    /// (post-upload), corrupt downloads are detected and re-attempted.
-    /// While the SHAs are placeholders, verification is skipped — the
-    /// caller MUST ship the model in the installer or accept that any
-    /// HTTP-200 response replaces the expected file.
+    /// 缓存与下载均须通过固定摘要；失败只清理本次临时文件，不覆盖可用缓存。
     pub async fn ensure_model_present(&self) -> Result<(), RedactError> {
-        tokio::fs::create_dir_all(&self.model_dir)
+        super::text_model_files::ensure_files(&self.model_dir, Self::HF_REPO_BASE, Self::FILES)
             .await
-            .map_err(|e| {
-                RedactError::Runtime(format!("mkdir {}: {e}", self.model_dir.display()))
-            })?;
-
-        for (filename, expected_sha) in Self::FILES {
-            let target = self.model_dir.join(filename);
-            if target.exists() {
-                // Skip SHA check while placeholders are in place. Once
-                // the HF upload lands and SHAs are real, this becomes
-                // a real integrity check.
-                if !expected_sha.starts_with("REPLACE_") && !sha256_matches(&target, expected_sha)?
-                {
-                    tracing::warn!("v46 {} sha256 mismatch, re-downloading", filename);
-                } else {
-                    continue;
-                }
-            }
-
-            let url = format!("{}/{}", Self::HF_REPO_BASE, filename);
-            let tmp = target.with_extension(format!(
-                "{}.partial",
-                target
-                    .extension()
-                    .and_then(|s| s.to_str())
-                    .unwrap_or("download")
-            ));
-            tracing::info!("downloading {} -> {}", url, target.display());
-
-            let resp = reqwest::get(&url)
-                .await
-                .map_err(|e| RedactError::Runtime(format!("GET {url}: {e}")))?
-                .error_for_status()
-                .map_err(|e| RedactError::Runtime(format!("HTTP {url}: {e}")))?;
-            let bytes = resp
-                .bytes()
-                .await
-                .map_err(|e| RedactError::Runtime(format!("download body {url}: {e}")))?;
-            tokio::fs::write(&tmp, &bytes)
-                .await
-                .map_err(|e| RedactError::Runtime(format!("write {}: {e}", tmp.display())))?;
-
-            if !expected_sha.starts_with("REPLACE_") && !sha256_matches(&tmp, expected_sha)? {
-                let _ = tokio::fs::remove_file(&tmp).await;
-                return Err(RedactError::Runtime(format!(
-                    "{filename} sha256 mismatch after download from {url}"
-                )));
-            }
-
-            tokio::fs::rename(&tmp, &target).await.map_err(|e| {
-                RedactError::Runtime(format!(
-                    "rename {} -> {}: {e}",
-                    tmp.display(),
-                    target.display()
-                ))
-            })?;
-        }
-
-        Ok(())
     }
-}
-
-fn sha256_matches(path: &std::path::Path, expected: &str) -> Result<bool, RedactError> {
-    use sha2::{Digest, Sha256};
-    let bytes = std::fs::read(path)
-        .map_err(|e| RedactError::Runtime(format!("read {}: {e}", path.display())))?;
-    let mut h = Sha256::new();
-    h.update(&bytes);
-    let got = hex_encode(&h.finalize());
-    Ok(got.eq_ignore_ascii_case(expected))
-}
-
-fn hex_encode(bytes: &[u8]) -> String {
-    let mut s = String::with_capacity(bytes.len() * 2);
-    for b in bytes {
-        s.push_str(&format!("{:02x}", b));
-    }
-    s
 }
 
 /// Map `"private_person"` → [`SpanLabel::Person`], etc. Unknown labels
@@ -1162,6 +1076,16 @@ pub use runtime::OnnxRedactor;
 #[cfg(test)]
 mod cross_feature_tests {
     use super::*;
+
+    #[test]
+    fn text_model_source_is_pinned_without_changing_content_version() {
+        assert_eq!(OnnxConfig::HF_REPO_BASE, "https://huggingface.co/screenpipe/pii-redactor/resolve/5c907008e2a2ad394712496a26819ad28dd44662/v50_distilled6l");
+        assert_eq!(ONNX_REDACTOR_VERSION, 7);
+        assert_eq!(OnnxConfig::FILES.len(), 4);
+        assert!(OnnxConfig::FILES
+            .iter()
+            .all(|(_, sha)| sha.len() == 64 && sha.bytes().all(|byte| byte.is_ascii_hexdigit())));
+    }
 
     #[test]
     fn placeholder_renders_sensitive() {

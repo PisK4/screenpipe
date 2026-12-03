@@ -186,9 +186,8 @@ parakeet-mlx = ["screenpipe-audio/parakeet-mlx"]
 # is set.
 rfdetr-mlx = ["screenpipe-redact/mlx-mac"]
 
-# v45 phase 3 text-PII redactor via ONNX Runtime. CPU baseline for
-# Linux + the foundation for the GPU EPs below. ~280 MB INT8 model
-# downloaded on first run.
+# v50_distilled6l ONNX 文本模型；Linux 使用 CPU，其他平台可启用下列 GPU EP。
+# 首次运行按需下载约 114 MB 权重，其余文件另计。
 redact-onnx-cpu = ["screenpipe-redact/onnx-cpu"]
 # Mac: CoreML EP on top of CPU baseline. Apple Silicon picks up Metal
 # + Neural Engine. Stock-OS dependency — no separate install.
