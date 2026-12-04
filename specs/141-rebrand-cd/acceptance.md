@@ -1,8 +1,8 @@
 # Acceptance Evidence: Rebrand C＋D
 
-**状态**：T002、T007 与 T008 局部验收通过（T008 为 macOS 官方队列原生合成测试 + 前端 mock）；T009 源码与局部测试已有结果，但真实 bundle、HTTP/built transport 与 App 原生验收 blocked。T025 的 engine 编译身份／资源根切片已有合成验证，真实 MCP／Bun／出包清单仍未完成。T012 的 speaker 模型固定来源、运行期内容校验与缓存保护已有局部验证，模型导出链／许可归属和真实录音／平台验收仍 blocked。T013 的文本模型固定来源与校验切片已通过合并特征 lib 222 项测试。T014 的图像模型固定来源／共享单文件校验切片通过合并特征 lib 227 项，metallib／ORT 仅补静态盘点；真实权重推理、许可声明矛盾与分发门禁仍未关闭。T015 已完成 cpal 消费路径、固定内容与补丁的离线取证；SDK／vendor 不等价，正式上游、完整归属和平台未验，没有切换来源。T016 已核对 eventkit-rs 固定内容、两处 manifest、四份主要 lock 与 reset 补丁；仅离线静态证据，正式上游等价、归属和 macOS／TCC 未验，没有切换来源。T017 已核对 muda 固定内容、三份许可、App／SDK 独立 lock 与两段 macOS 补丁，并比较本机 registry 0.19.2 归档及其他版本源码；正式 0.19.3 制品等价、实际 feature 解析、归属与菜单平台行为未验，没有切换来源。T018 已核对 opf-rs 固定内容、原始许可、两处依赖声明、六份产品 lock 与本地演进历史；Rust runtime 的 NC 许可、golden／词表／传递依赖归属、实际 feature 和平台仍 blocked，没有切换来源。T019 已核对 rusty-tesseract 固定内容、MIT 原文、路径补丁、六份产品 lock 与外部 OCR 供给源码；正式候选等价、完整归属、外部引擎／语言数据权利与三平台 OCR 未验，没有切换来源。T020 已核对 sck-rs 固定内容、缺许可正文事实、独立 cidre pin、六份产品 lock 与采集调用边界；正式候选、许可／归属链和 macOS 真机行为仍 blocked，没有切换来源。T021 已核对 tauri-helper 固定内容、MIT 原文、三包 manifest、六份产品 lock 与命令／绑定生成接线；正式候选等价、完整归属、实际 feature 与官方队列原生／绑定验收仍 blocked，没有切换来源。T022 已核对 vad-rs-1 固定内容、许可正文／归属缺口、六份产品 lock、旧自带 lock 与 VAD／模型供给源码；正式候选等价、许可／归属、独立模型与 ORT、实际 feature 和三平台音频仍 blocked，没有切换来源。T009、T025、T012、T013、T014、T015、T016、T017、T018、T019、T020、T021、T022 均保持未勾选。D4 八项均只有离线静态检查点，不代表依赖自主化完成。T023 已完成状态矩阵与保真边界汇总；完整档案和 T024 逐项复验未完成，T024 保持未勾选，未提升任何 FR／SC 状态。Rebrand C＋D 整体尚未完成，普通 OAuth 默认仍依赖旧 broker。
+**状态**：T002、T007 与 T008 局部验收通过（T008 为 macOS 官方队列原生合成测试 + 前端 mock）；T009 源码与局部测试已有结果，但真实 bundle、HTTP/built transport 与 App 原生验收 blocked。T025 的 engine 编译身份／资源根切片已有合成验证，真实 MCP／Bun／出包清单仍未完成。T012 的 speaker 模型固定来源、运行期内容校验与缓存保护已有局部验证，模型导出链／许可归属和真实录音／平台验收仍 blocked。T013 的文本模型固定来源与校验切片已通过合并特征 lib 222 项测试。T014 的图像模型固定来源／共享单文件校验切片通过合并特征 lib 227 项，metallib／ORT 仅补静态盘点；真实权重推理、许可声明矛盾与分发门禁仍未关闭。T015 已完成 cpal 消费路径、固定内容与补丁的离线取证；SDK／vendor 不等价，正式上游、完整归属和平台未验，没有切换来源。T016 已核对 eventkit-rs 固定内容、两处 manifest、四份主要 lock 与 reset 补丁；仅离线静态证据，正式上游等价、归属和 macOS／TCC 未验，没有切换来源。T017 已核对 muda 固定内容、三份许可、App／SDK 独立 lock 与两段 macOS 补丁，并比较本机 registry 0.19.2 归档及其他版本源码；正式 0.19.3 制品等价、实际 feature 解析、归属与菜单平台行为未验，没有切换来源。T018 已核对 opf-rs 固定内容、原始许可、两处依赖声明、六份产品 lock 与本地演进历史；Rust runtime 的 NC 许可、golden／词表／传递依赖归属、实际 feature 和平台仍 blocked，没有切换来源。T019 已核对 rusty-tesseract 固定内容、MIT 原文、路径补丁、六份产品 lock 与外部 OCR 供给源码；正式候选等价、完整归属、外部引擎／语言数据权利与三平台 OCR 未验，没有切换来源。T020 已核对 sck-rs 固定内容、缺许可正文事实、独立 cidre pin、六份产品 lock 与采集调用边界；正式候选、许可／归属链和 macOS 真机行为仍 blocked，没有切换来源。T021 已核对 tauri-helper 固定内容、MIT 原文、三包 manifest、六份产品 lock 与命令／绑定生成接线；正式候选等价、完整归属、实际 feature 与官方队列原生／绑定验收仍 blocked，没有切换来源。T022 已核对 vad-rs-1 固定内容、许可正文／归属缺口、六份产品 lock、旧自带 lock 与 VAD／模型供给源码；正式候选等价、许可／归属、独立模型与 ORT、实际 feature 和三平台音频仍 blocked，没有切换来源。T009、T025、T012、T013、T014、T015、T016、T017、T018、T019、T020、T021、T022 均保持未勾选。D4 八项均只有离线静态检查点，不代表依赖自主化完成。T023 已完成状态矩阵与保真边界汇总；T024 勾选仅代表本轮局部复验记录完成，包含 engine 链接期 blocked 与其他 not-run 项，不代表全部 eval 通过。完整档案和真实集成仍未完成，未提升任何 FR／SC 状态。Rebrand C＋D 整体尚未完成，普通 OAuth 默认仍依赖旧 broker。
 **代码基线**：`f928bab7f4f9d297081f80024f34e9909774b18d`。
-**被测实现 SHA / 工作树差异**：T002：`f8219c034`；T007：`07c99d7b6`；T008：`c346a2603`（测试时为 `07c99d7b6` + 该 Task 差异）；bundled skills 派生同步：`e18df84c2`；T009 检查点：`923c11181`（验证时为 `e18df84c2` + 该提交的产品与测试差异，彼时尚未提交）；T025 engine 切片：`599790d35`；T012 切片：`c5e2ca017`（测试时为 `599790d35` + 该提交的 audio 产品／测试差异）；T013 切片：`3a9013297`（测试时为 `c5e2ca017` + 该提交的文本模型产品／测试差异）；T014 切片：`5ea1ab394`（测试时为 `3a9013297` + 该提交的图像模型／共享 helper 产品与测试差异；提交后定向复测见 T014 节）；T016 只读核对产品树：`47367f14fc75cca0b99a9649dd0effc700ff6d0e`（只补文档，无产品代码差异；外部依赖内容身份见 T016 节）；T017 只读核对产品树：`25a1dbfc638e3cec4627d88fd8d4f686f5944c8c`（本节只补文档，外部依赖内容身份见 T017 节）；T018 只读核对产品树：`2ffbda729bcf2abf5e8e6ff8c68601e6e3c547f5`（只补规格，外部源码身份见 T018 节）；T019 只读核对产品树：`afb598cc9ada369ec639f167b1d17b76de756dc6`（只补规格，外部源码身份见 T019 节）；T020 只读核对产品树：`d43fe5da5f23efe30dfc9ab609eec3cfcb6cfbf8`（只补规格，外部源码身份见 T020 节）；T021 只读核对产品树：`4fc287beb97e3475bc2917c8c8c0e393c1587a04`（只补规格，外部源码身份见 T021 节）；T022 只读核对产品树：`c752c80dd2de2bcd502b46e6f5b1663a08515d9d`（只补规格，外部源码身份见 T022 节）；T023 汇总核对版本：`210bc7e92cda080f1f0a4801c129f08579a9045f`（仅汇总已有证据，未复测产品）；规划：`41421db1c`。
+**被测实现 SHA / 工作树差异**：T002：`f8219c034`；T007：`07c99d7b6`；T008：`c346a2603`（测试时为 `07c99d7b6` + 该 Task 差异）；bundled skills 派生同步：`e18df84c2`；T009 检查点：`923c11181`（验证时为 `e18df84c2` + 该提交的产品与测试差异，彼时尚未提交）；T025 engine 切片：`599790d35`；T012 切片：`c5e2ca017`（测试时为 `599790d35` + 该提交的 audio 产品／测试差异）；T013 切片：`3a9013297`（测试时为 `c5e2ca017` + 该提交的文本模型产品／测试差异）；T014 切片：`5ea1ab394`（测试时为 `3a9013297` + 该提交的图像模型／共享 helper 产品与测试差异；提交后定向复测见 T014 节）；T016 只读核对产品树：`47367f14fc75cca0b99a9649dd0effc700ff6d0e`（只补文档，无产品代码差异；外部依赖内容身份见 T016 节）；T017 只读核对产品树：`25a1dbfc638e3cec4627d88fd8d4f686f5944c8c`（本节只补文档，外部依赖内容身份见 T017 节）；T018 只读核对产品树：`2ffbda729bcf2abf5e8e6ff8c68601e6e3c547f5`（只补规格，外部源码身份见 T018 节）；T019 只读核对产品树：`afb598cc9ada369ec639f167b1d17b76de756dc6`（只补规格，外部源码身份见 T019 节）；T020 只读核对产品树：`d43fe5da5f23efe30dfc9ab609eec3cfcb6cfbf8`（只补规格，外部源码身份见 T020 节）；T021 只读核对产品树：`4fc287beb97e3475bc2917c8c8c0e393c1587a04`（只补规格，外部源码身份见 T021 节）；T022 只读核对产品树：`c752c80dd2de2bcd502b46e6f5b1663a08515d9d`（只补规格，外部源码身份见 T022 节）；T023 汇总核对版本：`210bc7e92cda080f1f0a4801c129f08579a9045f`（仅汇总已有证据，未复测产品）；T024 局部复验版本：`d193e717bc5f4a781fc7b4de98b1f67a9ad8348f`（三组 fixture 通过，engine 在离线 ORT 链接期 blocked，其余范围见 T024 节）；规划：`41421db1c`。
 
 ## 前置义务：140 T020/T021 未关闭
 
@@ -128,13 +128,55 @@ D4 共同解除条件 D4-1：可实施的受控来源或正式候选与现用补
 
 **现行文档同步范围**：Agent 补齐 T025／T010／T011 与自动连接缺口；Data Connector 更正“所有 OAuth 都直接回 localhost”的简化说法，区分五家旧 relay，并保留默认 broker 未退出；用户上下文地图登记 D4／独立 Silero 与采集验收边界；总索引同步。Composio 与 Pipe 正文已区分配置／授权、旧条目保留和真实运行未验，无行为变化，本 Task 不重复改写。历史 `specs/134-composio-account-decoupling/` 与 `specs/140-rebrand-ab-cleanup/` 不改。
 
-**验收映射**：FR-001–004／SC-001–002 见 C 表和 T002；FR-005–006／SC-003 见 MCP／Composio 表与 T007；FR-007–010／SC-004 见 D 表与 T008–T022／T025；FR-011–012／SC-005 见保真／平台表（完整档案仍 not-run、录制与资源隔离仍 partial）；FR-013–014／SC-006 只核对证据分类与历史义务登记。T024 尚未执行本轮复验，不把本次文档检查当产品 eval，也不关闭 140 T020／T021。
+**验收映射**：FR-001–004／SC-001–002 见 C 表和 T002；FR-005–006／SC-003 见 MCP／Composio 表与 T007；FR-007–010／SC-004 见 D 表与 T008–T022／T025；FR-011–012／SC-005 见保真／平台表（完整档案仍 not-run、录制与资源隔离仍 partial）；FR-013–014／SC-006 只核对证据分类与历史义务登记。T024 局部复验已记录在下文；本次文档检查与局部复验均不等同完整产品验收，也不关闭 140 T020／T021。
 
 **文档检查实跑**：在核对版本 `210bc7e92cda080f1f0a4801c129f08579a9045f` 加本 T023 六份文档差异上，从本 worktree 根执行；临时脚本留在 ignored `target/`，不作为产品测试或供给制品提交。
 
 - `python3 -I target/t023-doc-evidence-check.py`：exit 0；T023 恰一节，25 个唯一 Task 且勾选集不变；17 provider／18 资源／8 依赖／5 平台配对；FR／SC 原矩阵逐行不变；四份现行文档同步；12 个改动链接及锚点有效。此检查只核对文档和既有路线合同，不执行授权、下载、编译、推理或采集。
 - `python3 -I target/t020-doc-evidence-check.py`：exit 0；T015–T022 各单节且未勾选，FR-010 保持 partial，既有四份规格的内容身份、许可缺口及未验边界一致；没有重新展开第三方归档或复跑八项取证。
-- `git diff --check`：exit 0；`git check-ignore target/t023-doc-evidence-check.py`：exit 0，输出该 ignored 路径。T023 已勾选（仅状态汇总），T024 仍为 `[ ]`；未提升任何 FR／SC，未改写 134／140 历史验收。
+- `git diff --check`：exit 0；`git check-ignore target/t023-doc-evidence-check.py`：exit 0，输出该 ignored 路径。T023 提交时已勾选（仅状态汇总），当时 T024 为 `[ ]`；后续局部复验见 T024 节。这是当时的文档检查结果，未提升任何 FR／SC，未改写 134／140 历史验收。
+
+## T024 局部复验与环境边界（2026-12-04）
+
+**被测版本**：`d193e717bc5f4a781fc7b4de98b1f67a9ad8348f`（测试时工作树干净；随后仅修改 `acceptance.md` 与 `tasks.md`）。本节记录本轮执行的三组通过项、一组 engine 链接阻塞，以及其他未复跑范围，不代表全部适用 eval 已通过。未提升 FR／SC，不替代真实 OAuth／Composio、完整档案、持续采集、原生平台或分发验收。日志留在 ignored `target/`，不作为制品提交。工具链独立核对输出为 `rustc 1.94.0 (4a4ef493e 2026-03-02)`、`cargo 1.94.0 (85eff7c80 2026-01-15)`；宿主 Bun 为 `1.4.5`，不是 T025 尚待提供的固定 Bun payload。
+
+### 可复跑且通过的局部 fixture
+
+```bash
+PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" CARGO_NET_OFFLINE=true cargo test --locked --offline -q -p screenpipe-connect --lib oauth::tests
+# exit 0；running 50 tests；50 passed，0 failed，179 filtered，0.02s
+
+SCREENPIPE_MCP_TEST_PORTS=48751,48752,48753,48754,48755,48756,48757,48758,48759,48760,48761,48762,48763,48764,48765,48766,48767,48768,48769,48770,48771,48772,48773,48774 PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" CARGO_NET_OFFLINE=true cargo test --locked --offline -q -p screenpipe-connect --lib mcp_servers::
+# exit 0；running 35 tests；35 passed，0 failed，194 filtered，1.84s
+
+cd apps/screenpipe-app-tauri
+ln -s /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/node_modules node_modules
+bun run test:vitest lib/composio.test.ts
+# exit 0；Vitest 1.6.1；1 file，11 passed，585ms；使用假 localFetch 与合成 consumer key
+unlink node_modules
+```
+
+前两组使用 Rust 1.94、wiremock／临时内存 SecretStore／临时配置目录及固定 loopback 端口；第三组复用主 checkout 已有依赖，未执行安装或修改 package／lock。它们不是真实 provider、broker、Composio 授权或用户档案测试。connect 两个过滤器在 `-- --list` 时分别列出 50／35 项，与实际运行数一致。
+
+执行轨迹：最初 Rust 命令在 Cargo 返回后使用 zsh 只读变量 `status` 保存退出码，包装命令报错，不能用其 exit 1 判断测试失败；已改用 `rc=$?` 重新运行两组并得到 Cargo exit 0，以上结果取最终复跑。engine 首次列表命令的管道未传递 Cargo 失败码，曾输出 `collected 0 tests`；随后用 `set -o pipefail` 核对为链接期 exit 101，零收集不当作测试通过。Composio 的 `trap` 复合命令被 worktree 隔离拒绝且未执行，后拆成建立链接、官方测试脚本、`unlink` 三次独立调用；未重试被拒绝的复合命令。
+
+### 环境 blocked 与未运行边界
+
+- 完整命令为 `PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" CARGO_NET_OFFLINE=true cargo test --locked --offline -q -p screenpipe-engine --lib mcp_servers_api::tests`。未进入测试，链接期 exit 101；`target/t024-engine-mcp.log` 中 `ort-sys` 报告未通过 pkg-config 配置 `libonnxruntime`，离线模式或未启用 download-binaries 不会获取预构建库，且未设置 `ORT_LIB_PATH`／`ORT_IOS_XCFWK_PATH`；最终 `Undefined symbols for architecture arm64`、`_OrtGetApiBase`。这里只确认离线链接条件未满足，不据此判断产品测试回归或非离线构建必然通过。
+- ORT 快速查找仅检查 `target/debug`、`~/.cache`、`~/Library/Caches` 三个目录顶层的库文件匹配，未递归，不能推断本机其他位置不存在库。当前 Apple Silicon manifest 请求 `download-binaries`／`tls-native`／`coreml`，但声明不等于库已供应。该项与 T014／T022 的 ORT 供给边界同源，保持 blocked；解除需核定兼容本地库，或在后续获准供给验证中由官方构建路径取得并核验预构建库，再重跑列表和测试。本轮未取消 offline、未下载、未改 feature／lock。
+- 未运行 T009 真实 stage／HTTP／built transport、`src-tauri` 原生 build／bindings、真实 OAuth／Composio、真实下载／推理、完整档案、持续采集／运行期单 writer、Windows／Linux 或分发权利验收；这些继续保持 blocked/not-run。
+- `target/t024-connect-oauth-rerun.log` 与 `target/t024-connect-mcp-rerun.log` 是本轮局部日志，均为 ignored 临时文件；临时 `node_modules` 链接已移除，当前 worktree 不含该链接。
+
+### 文档与既有日志自检
+
+在被测提交 `d193e717bc5f4a781fc7b4de98b1f67a9ad8348f` 加本次两份规格差异上执行：
+
+- `python3 -I target/t024-doc-evidence-check.py`：exit 0；T023／T024 各一节且已勾选，25 个唯一 Task，仅两份规格变化，FR／SC 原矩阵逐行不变；17 provider／18 资源／8 依赖／5 平台仍保留边界，connect 50／35 项日志与记录一致，engine 链接 blocked，临时依赖链接已移除。脚本没有重跑产品测试，Composio 11 项结果来自上述本轮测试输出。
+- 该脚本另从 `210bc7e92`→`61ad15fac` 的原 T023 汇总差异重新核对 12 个链接／锚点，全部有效；不与后续仅勾选提交的 0 个新增链接混计。旧 `t023-doc-evidence-check.py` 的固定 HEAD／差异／勾选集断言是历史提交前口径，本轮未重跑该脚本。
+- `python3 -I target/t020-doc-evidence-check.py`：exit 0；T015–T022 各单节且未勾选，FR-010 保持 partial，既有四份规格内容身份、许可缺口及未验边界一致；未重新展开归档或执行第三方代码。
+- `git diff --check`：exit 0。自检脚本与本轮日志均位于 ignored `target/`，不提交、不作为产品供给制品。
+
+T024 已勾选，仅代表上述局部复验与阻塞记录完成，不代表全部 eval 通过或完整产品验收；FR／SC 状态不变。
 
 ## T010／T025 前置核查（2026-12-03）
 
