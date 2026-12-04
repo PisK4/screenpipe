@@ -16,6 +16,7 @@
 import crypto from "node:crypto";
 import fsSync from "node:fs";
 import fs from "node:fs/promises";
+import { isBuiltin } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -612,22 +613,21 @@ async function collectThirdPartyLicenses(input: {
   srcDir: string;
 }): Promise<LicenseEvidence> {
   const roots = await scanBareImports(input.srcDir);
-  const queue: Array<{ name: string; required: boolean }> = roots.map((name) => ({
+  const queue = roots.map((name) => ({
     name,
     required: true,
+    from: input.packageRoot,
   }));
-  const seen = new Set<string>();
-  const entries: PackageLicenseEntry[] = [];
+  // 同名同版本也可能在不同目录解析到不同传递依赖，遍历按实际安装位置去重。
+  const seenDirectories = new Set<string>();
+  const entries = new Map<string, PackageLicenseEntry>();
   const blocked: LicenseEvidence["blocked"] = [];
-  const files: LicenseEvidence["files"] = [];
+  const files = new Map<string, Buffer>();
 
   while (queue.length > 0) {
     const current = queue.shift()!;
-    if (seen.has(current.name)) continue;
-    seen.add(current.name);
-
-    const packageDir = await resolveInstalledPackage(input.packageRoot, current.name);
-    if (!packageDir) {
+    const installed = await resolveInstalledPackage(current.from, current.name);
+    if (!installed) {
       if (current.required) {
         blocked.push({
           package: current.name,
@@ -637,6 +637,9 @@ async function collectThirdPartyLicenses(input: {
       }
       continue;
     }
+    const packageDir = await fs.realpath(installed);
+    if (seenDirectories.has(packageDir)) continue;
+    seenDirectories.add(packageDir);
 
     let packageJson: Record<string, unknown>;
     try {
@@ -670,35 +673,52 @@ async function collectThirdPartyLicenses(input: {
     for (const licenseFile of licenseFiles) {
       const target = `THIRD_PARTY_LICENSES/${sanitizePackageName(name)}@${sanitizeVersion(version)}/${path.basename(licenseFile)}`;
       const bytes = await fs.readFile(licenseFile);
-      files.push({ path: target, bytes });
+      const previous = files.get(target);
+      if (previous && !previous.equals(bytes)) {
+        throw new Error(`[stage-mcp-bundle] 许可内容冲突：${name}@${version}`);
+      }
+      files.set(target, bytes);
       copied.push(target);
     }
-    entries.push({ name, version, license, files: copied });
+    const identity = `${name}@${version}`;
+    const previous = entries.get(identity);
+    if (
+      previous &&
+      (previous.license !== license ||
+        JSON.stringify(previous.files) !== JSON.stringify(copied))
+    ) {
+      throw new Error(`[stage-mcp-bundle] 许可内容冲突：${identity}`);
+    }
+    entries.set(identity, { name, version, license, files: copied });
 
     for (const dependency of Object.keys(
       (packageJson.dependencies as Record<string, string> | undefined) ?? {},
     )) {
-      queue.push({ name: dependency, required: true });
+      queue.push({ name: dependency, required: true, from: packageDir });
     }
     for (const dependency of Object.keys(
       (packageJson.optionalDependencies as Record<string, string> | undefined) ??
         {},
     )) {
-      queue.push({ name: dependency, required: false });
+      queue.push({ name: dependency, required: false, from: packageDir });
     }
     for (const dependency of Object.keys(
       (packageJson.peerDependencies as Record<string, string> | undefined) ?? {},
     )) {
-      queue.push({ name: dependency, required: false });
+      queue.push({ name: dependency, required: false, from: packageDir });
     }
   }
 
-  entries.sort((a, b) => utf8Compare(a.name, b.name));
-  blocked.sort((a, b) => utf8Compare(a.package, b.package));
+  const sortedEntries = [...entries.values()].sort((a, b) =>
+    utf8Compare(a.name, b.name) || utf8Compare(a.version, b.version),
+  );
+  blocked.sort((a, b) =>
+    utf8Compare(a.package, b.package) || utf8Compare(a.version, b.version),
+  );
   return {
-    files,
+    files: [...files].map(([path, bytes]) => ({ path, bytes })),
     blocked,
-    notices: renderThirdPartyNotices(entries, blocked),
+    notices: renderThirdPartyNotices(sortedEntries, blocked),
   };
 }
 
@@ -721,6 +741,7 @@ async function scanBareImports(srcDir: string): Promise<string[]> {
       const specifier = match[1];
       if (
         !specifier ||
+        isBuiltin(specifier) ||
         specifier.startsWith(".") ||
         specifier.startsWith("/") ||
         specifier.startsWith("node:") ||

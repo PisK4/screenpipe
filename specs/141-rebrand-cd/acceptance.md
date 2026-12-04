@@ -1,8 +1,8 @@
 # Acceptance Evidence: Rebrand C＋D
 
-**状态**：T002、T007 与 T008 局部验收通过（T008 为 macOS 官方队列原生合成测试 + 前端 mock）；T003 机制已有 connect 65 项及 engine 配置路由 9 项合成结果，后者用本机离线 ORT 缓存复验通过，Tauri 与真实 provider 仍未验收，T003 不勾选。T009 源码与局部测试已有结果，但真实 bundle、HTTP/built transport 与 App 原生验收 blocked。T025 的 engine 编译身份／资源根切片已有合成验证，真实 MCP／Bun／出包清单仍未完成。T012 的 speaker 模型固定来源、运行期内容校验与缓存保护已有局部验证，模型导出链／许可归属和真实录音／平台验收仍 blocked。T013 的文本模型固定来源与校验切片已通过合并特征 lib 222 项测试。T014 的图像模型固定来源／共享单文件校验切片通过合并特征 lib 227 项，metallib／ORT 仅补静态盘点；真实权重推理、许可声明矛盾与分发门禁仍未关闭。T015 已完成 cpal 消费路径、固定内容与补丁的离线取证；SDK／vendor 不等价，正式上游、完整归属和平台未验，没有切换来源。T016 已核对 eventkit-rs 固定内容、两处 manifest、四份主要 lock 与 reset 补丁；仅离线静态证据，正式上游等价、归属和 macOS／TCC 未验，没有切换来源。T017 已核对 muda 固定内容、三份许可、App／SDK 独立 lock 与两段 macOS 补丁，并比较本机 registry 0.19.2 归档及其他版本源码；正式 0.19.3 制品等价、实际 feature 解析、归属与菜单平台行为未验，没有切换来源。T018 已核对 opf-rs 固定内容、原始许可、两处依赖声明、六份产品 lock 与本地演进历史；Rust runtime 的 NC 许可、golden／词表／传递依赖归属、实际 feature 和平台仍 blocked，没有切换来源。T019 已核对 rusty-tesseract 固定内容、MIT 原文、路径补丁、六份产品 lock 与外部 OCR 供给源码；正式候选等价、完整归属、外部引擎／语言数据权利与三平台 OCR 未验，没有切换来源。T020 已核对 sck-rs 固定内容、缺许可正文事实、独立 cidre pin、六份产品 lock 与采集调用边界；正式候选、许可／归属链和 macOS 真机行为仍 blocked，没有切换来源。T021 已核对 tauri-helper 固定内容、MIT 原文、三包 manifest、六份产品 lock 与命令／绑定生成接线；正式候选等价、完整归属、实际 feature 与官方队列原生／绑定验收仍 blocked，没有切换来源。T022 已核对 vad-rs-1 固定内容、许可正文／归属缺口、六份产品 lock、旧自带 lock 与 VAD／模型供给源码；正式候选等价、许可／归属、独立模型与 ORT、实际 feature 和三平台音频仍 blocked，没有切换来源。T009、T025、T012、T013、T014、T015、T016、T017、T018、T019、T020、T021、T022 均保持未勾选。D4 八项均只有离线静态检查点，不代表依赖自主化完成。T023 已完成状态矩阵与保真边界汇总；T024 勾选仅代表本轮局部复验记录完成，包含 engine 链接期 blocked 与其他 not-run 项，不代表全部 eval 通过。完整档案和真实集成仍未完成，未提升任何 FR／SC 状态。Rebrand C＋D 整体尚未完成，普通 OAuth 默认仍依赖旧 broker。
+**状态**：T002、T007 与 T008 局部验收通过（T008 为 macOS 官方队列原生合成测试 + 前端 mock）；T003 机制已有 connect 65 项及 engine 配置路由 9 项合成结果，后者用本机离线 ORT 缓存复验通过，Tauri 与真实 provider 仍未验收，T003 不勾选。T009 已恢复锁定 MCP 依赖，修复许可收集并生成真实 bundle；stage 14 项、定向 MCP 7 files／91 tests、包 typecheck 与实际 staged Bun stdio／HTTP 握手通过，但 App 原生／预热／资源复制与第三方许可分发仍 blocked，Task 不勾选。T025 的 engine 编译身份／资源根切片已有合成验证，真实 MCP／Bun／出包清单仍未完成。T012 的 speaker 模型固定来源、运行期内容校验与缓存保护已有局部验证，模型导出链／许可归属和真实录音／平台验收仍 blocked。T013 的文本模型固定来源与校验切片已通过合并特征 lib 222 项测试。T014 的图像模型固定来源／共享单文件校验切片通过合并特征 lib 227 项，metallib／ORT 仅补静态盘点；真实权重推理、许可声明矛盾与分发门禁仍未关闭。T015 已完成 cpal 消费路径、固定内容与补丁的离线取证；SDK／vendor 不等价，正式上游、完整归属和平台未验，没有切换来源。T016 已核对 eventkit-rs 固定内容、两处 manifest、四份主要 lock 与 reset 补丁；仅离线静态证据，正式上游等价、归属和 macOS／TCC 未验，没有切换来源。T017 已核对 muda 固定内容、三份许可、App／SDK 独立 lock 与两段 macOS 补丁，并比较本机 registry 0.19.2 归档及其他版本源码；正式 0.19.3 制品等价、实际 feature 解析、归属与菜单平台行为未验，没有切换来源。T018 已核对 opf-rs 固定内容、原始许可、两处依赖声明、六份产品 lock 与本地演进历史；Rust runtime 的 NC 许可、golden／词表／传递依赖归属、实际 feature 和平台仍 blocked，没有切换来源。T019 已核对 rusty-tesseract 固定内容、MIT 原文、路径补丁、六份产品 lock 与外部 OCR 供给源码；正式候选等价、完整归属、外部引擎／语言数据权利与三平台 OCR 未验，没有切换来源。T020 已核对 sck-rs 固定内容、缺许可正文事实、独立 cidre pin、六份产品 lock 与采集调用边界；正式候选、许可／归属链和 macOS 真机行为仍 blocked，没有切换来源。T021 已核对 tauri-helper 固定内容、MIT 原文、三包 manifest、六份产品 lock 与命令／绑定生成接线；正式候选等价、完整归属、实际 feature 与官方队列原生／绑定验收仍 blocked，没有切换来源。T022 已核对 vad-rs-1 固定内容、许可正文／归属缺口、六份产品 lock、旧自带 lock 与 VAD／模型供给源码；正式候选等价、许可／归属、独立模型与 ORT、实际 feature 和三平台音频仍 blocked，没有切换来源。T009、T025、T012、T013、T014、T015、T016、T017、T018、T019、T020、T021、T022 均保持未勾选。D4 八项均只有离线静态检查点，不代表依赖自主化完成。T023 已完成状态矩阵与保真边界汇总；T024 勾选仅代表本轮局部复验记录完成，包含 engine 链接期 blocked 与其他 not-run 项，不代表全部 eval 通过。完整档案和真实集成仍未完成，未提升任何 FR／SC 状态。Rebrand C＋D 整体尚未完成，普通 OAuth 默认仍依赖旧 broker。
 **代码基线**：`f928bab7f4f9d297081f80024f34e9909774b18d`。
-**被测实现 SHA / 工作树差异**：T002：`f8219c034`；T007：`07c99d7b6`；T008：`c346a2603`（测试时为 `07c99d7b6` + 该 Task 差异）；bundled skills 派生同步：`e18df84c2`；T009 检查点：`923c11181`（验证时为 `e18df84c2` + 该提交的产品与测试差异，彼时尚未提交）；T025 engine 切片：`599790d35`；T012 切片：`c5e2ca017`（测试时为 `599790d35` + 该提交的 audio 产品／测试差异）；T013 切片：`3a9013297`（测试时为 `c5e2ca017` + 该提交的文本模型产品／测试差异）；T014 切片：`5ea1ab394`（测试时为 `3a9013297` + 该提交的图像模型／共享 helper 产品与测试差异；提交后定向复测见 T014 节）；T016 只读核对产品树：`47367f14fc75cca0b99a9649dd0effc700ff6d0e`（只补文档，无产品代码差异；外部依赖内容身份见 T016 节）；T017 只读核对产品树：`25a1dbfc638e3cec4627d88fd8d4f686f5944c8c`（本节只补文档，外部依赖内容身份见 T017 节）；T018 只读核对产品树：`2ffbda729bcf2abf5e8e6ff8c68601e6e3c547f5`（只补规格，外部源码身份见 T018 节）；T019 只读核对产品树：`afb598cc9ada369ec639f167b1d17b76de756dc6`（只补规格，外部源码身份见 T019 节）；T020 只读核对产品树：`d43fe5da5f23efe30dfc9ab609eec3cfcb6cfbf8`（只补规格，外部源码身份见 T020 节）；T021 只读核对产品树：`4fc287beb97e3475bc2917c8c8c0e393c1587a04`（只补规格，外部源码身份见 T021 节）；T022 只读核对产品树：`c752c80dd2de2bcd502b46e6f5b1663a08515d9d`（只补规格，外部源码身份见 T022 节）；T023 汇总核对版本：`210bc7e92cda080f1f0a4801c129f08579a9045f`（仅汇总已有证据，未复测产品）；T024 局部复验版本：`d193e717bc5f4a781fc7b4de98b1f67a9ad8348f`（三组 fixture 通过，engine 在离线 ORT 链接期 blocked，其余范围见 T024 节）；规划：`41421db1c`。
+**被测实现 SHA / 工作树差异**：T002：`f8219c034`；T007：`07c99d7b6`；T008：`c346a2603`（测试时为 `07c99d7b6` + 该 Task 差异）；bundled skills 派生同步：`e18df84c2`；T009 检查点：`923c11181`（验证时为 `e18df84c2` + 该提交的产品与测试差异，彼时尚未提交）；T009 锁定依赖／真实产物复验：`19ca91b2fa14fb478f3c9a8eaff911800eb5b1e1` + 本次许可收集器及三支测试差异（文件摘要与产物身份见新复验节）；T025 engine 切片：`599790d35`；T012 切片：`c5e2ca017`（测试时为 `599790d35` + 该提交的 audio 产品／测试差异）；T013 切片：`3a9013297`（测试时为 `c5e2ca017` + 该提交的文本模型产品／测试差异）；T014 切片：`5ea1ab394`（测试时为 `3a9013297` + 该提交的图像模型／共享 helper 产品与测试差异；提交后定向复测见 T014 节）；T016 只读核对产品树：`47367f14fc75cca0b99a9649dd0effc700ff6d0e`（只补文档，无产品代码差异；外部依赖内容身份见 T016 节）；T017 只读核对产品树：`25a1dbfc638e3cec4627d88fd8d4f686f5944c8c`（本节只补文档，外部依赖内容身份见 T017 节）；T018 只读核对产品树：`2ffbda729bcf2abf5e8e6ff8c68601e6e3c547f5`（只补规格，外部源码身份见 T018 节）；T019 只读核对产品树：`afb598cc9ada369ec639f167b1d17b76de756dc6`（只补规格，外部源码身份见 T019 节）；T020 只读核对产品树：`d43fe5da5f23efe30dfc9ab609eec3cfcb6cfbf8`（只补规格，外部源码身份见 T020 节）；T021 只读核对产品树：`4fc287beb97e3475bc2917c8c8c0e393c1587a04`（只补规格，外部源码身份见 T021 节）；T022 只读核对产品树：`c752c80dd2de2bcd502b46e6f5b1663a08515d9d`（只补规格，外部源码身份见 T022 节）；T023 汇总核对版本：`210bc7e92cda080f1f0a4801c129f08579a9045f`（仅汇总已有证据，未复测产品）；T024 局部复验版本：`d193e717bc5f4a781fc7b4de98b1f67a9ad8348f`（三组 fixture 通过，engine 在离线 ORT 链接期 blocked，其余范围见 T024 节）；规划：`41421db1c`。
 
 ## 前置义务：140 T020/T021 未关闭
 
@@ -22,7 +22,7 @@
 | FR-005 / SC-003 | 下文 T007 命令：connect `mcp_servers::`（35 passed）、engine `mcp_servers_api::tests`（20 passed） | 内存 SecretStore、临时配置目录、loopback wiremock；handler 直接调用，不是真实浏览器/deep-link | localhost 与两种既有 scheme/relay 分离，非法 scheme/自带 redirect 拒绝；state 缺失/未知/过期/错配/成功后重复及并发重复拒绝；交换/刷新直连 provider endpoint、Basic 认证与 token 轮换 | passed（合成）；真实 relay/deep-link、provider 授权 not-run |
 | FR-006 / SC-003 | 下文 T007 命令：`bun run test:vitest lib/composio.test.ts`（11 passed） | 假 localFetch、合成 consumer key；沿用既有测试，未改 Composio 运行逻辑 | consumer 先探测再保存，实际 id、旧 relay 不覆盖/删除、坏 key 零请求、损坏响应/探测/保存失败保护 | passed（mock）；真实授权/重启/只读工具/撤权 not-run；configured 不代表 per-app authorized |
 | FR-007 / SC-004–005 | 下文 T008 命令：`bun run test:tauri skills::tests -- --list`（18 项）与 `bun run test:tauri skills::tests -- --nocapture`（18 passed）；前端 Vitest 4 files / 64 passed；`bun run typecheck`；官方 `bun run bindings:generate` 后 `bun run bindings:check`（1 passed） | macOS 官方机器级队列、隔离临时目录、wiremock/原始 loopback 断流夹具；前端 mock | bundle-only 固定 14 项；严格 lock／内容／许可／mode 校验；实际字节上限；已有目标不联网不覆盖；失败清理 staging；并发至多一个原子 no-replace 安装 | passed（macOS 原生合成 + 前端 mock；真实 GitHub 安装、Windows/Linux 文件系统行为和第三方分发法律审查未验证） |
-| FR-008 / SC-004–005 | 下文 T009：bundle 8、runtime 66、stage/前端构建入口 18、client/bundled skills 38 项 passed；HTTP 文件 SDK 加载失败为 0 test；真实 stage exit 1 | 临时文件/假 Bun argv-env、合成 bundle、mock client；无真实 stage 或 App 原生运行证据 | ACP prewarm/spawn、CLI、UI 配置均解析为同一固定本地内容且不请求 `@latest`；失败不阻塞录制 | blocked（T009 局部合同通过；HTTP/built transport、App 编译/资源复制未验证，T010/T011 未实施） |
+| FR-008 / SC-004–005 | 下文 T009 新复验：stage 14 passed；定向 MCP 7 files／91 tests 与包 typecheck 通过；真实 stage exit 0、98 文件，实际 staged Bun stdio／HTTP 局部合同通过；历史失败另节保留，不相加计数 | 合成 stage／认证 fixture、实际 Bun 与 staged 产物、临时 HOME 和应用层预加载审计；无真实后端／App 原生运行证据，非 OS 级断网证明 | ACP prewarm/spawn、CLI、UI 配置均解析为同一固定本地内容且不请求 `@latest`；失败不阻塞录制 | blocked（T009 真实产物与双传输局部通过；App 编译／预热／资源复制未验证，T025 供给及 T010/T011 未完成，第三方分发许可仍 blocked） |
 | FR-009 / SC-004–005 | 下文 T012：下载器 13 passed／3 ignored、speaker 3 passed；T013：组合 redact lib 222 passed；T014：图像 ONNX 9、MLX 配置 4、共享合同 12，组合 lib 227 passed | 隔离缓存、loopback 与固定字节 fixture；speaker 实体另有取证，文本／图像权重仅核对固定 revision 元数据，未真实推理；metallib／ORT 仅静态盘点 | speaker、文本与图像模型固定 commit；缓存／下载校验、坏内容不提升与失败保留已接线；摘要不代替许可或实际来源自主 | partial（T012–T014 的模型完整性切片局部通过；导出链、许可／归属、真实运行与平台仍 blocked；metallib／ORT 的固定供给未实施） |
 | FR-010 / SC-004 | 下文 T015：cpal 消费路径／补丁链；T016：eventkit-rs manifest／lock／reset；T017：muda 补丁及 registry 比较；T018：opf-rs 内容／许可／Metal 与解码；T019：rusty-tesseract 路径补丁／外部 OCR；T020：sck-rs 内容／缺许可正文／独立 cidre／六份 lock／采集门禁；T021：tauri-helper 三包／六份 lock／命令与绑定生成门禁；T022：vad-rs-1 许可缺口／六份 lock／旧自带 lock／VAD 与独立模型；八项静态断言最终均 exit 0 | 已有本机 Git 对象、checkout、registry 归档／展开缓存与仓内文件的离线静态取证；未运行本轮 Cargo／平台，未核实可直接替换的正式上游候选 | 八项依赖逐个可追溯；补丁/features/license 不丢；无等价上游或平台证据缺失则 blocked | partial（D4 八项均仅静态取证；正式候选等价／许可与逐补丁及传递依赖归属／独立模型及运行库权利／实际 Cargo target／feature 解析／平台运行仍 blocked，不代表依赖自主化完成） |
 | FR-011 / SC-005 | 相关配置/SecretStore/SQLite 隔离 fixture 测试 | 临时 HOME、合成配置与历史 | 不清空/静默改写用户设置、凭据、Pipe、workflow、历史；disconnect 只清理本项目拥有且未被改写条目 | not-run |
@@ -1296,6 +1296,98 @@ App build.rs 的 `cargo:rustc-env` 只作用于 App crate；main 必须在 hidde
 - **依赖/真实 bundle**：在当前 worktree 提供与 `packages/screenpipe-mcp/bun.lock` 一致的完整依赖闭包（SDK `1.27.1`、顶层 `zod@3.25.76`、嵌套 `@modelcontextprotocol/sdk/zod@4.3.5` 及其余 lock 项），不替换版本；核实受信任的包来源／许可材料；随后成功 stage、复验内容并记录产物身份，跑 HTTP 与 built/staged transport。精确缓存存在不等于依赖已安装或真实 stage 可用。
 - **原生**：既有共享 sccache 4226 恢复可用，重新协调机器级时段并检查官方队列；先通过官方封装列举并运行非零预热过滤器，再做获准的无安装 `build:tauri:dev` 资源复制/编译身份验证。缓存不可用继续停止，不作本地编译回退。
 - 上述完成只可能关闭 T009 的适用本地合同；T010/T011、第三方分发审查、多平台及 140 真实运行义务仍分别验收。
+
+## T009 锁定依赖恢复与真实产物复验（2026-12-04）
+
+**仍是未完成切片**：本节补记新的实际结果，不改写上节 2026-12-03 的 stage／SDK／原生失败，也不与其测试数相加。被测源码为 `19ca91b2fa14fb478f3c9a8eaff911800eb5b1e1` 加本次许可收集器及三支回归测试差异；manifest 的 `source.git_commit` 记录该 HEAD，不代表当时工作树无差异。App 编译／预热／资源复制、T025／T010／T011 和分发审核均未因此完成；T009 保持 `[ ]`，FR-008 保持 `blocked`，其余 FR／SC 状态不提升，140 T020／T021 义务不关闭。
+
+### 一次锁定依赖恢复与输入身份
+
+用户狭义授权仅覆盖一次 MCP frozen-lock／ignore-scripts 恢复及必要 registry 下载，不含 App 安装／启动或发布。先确认仓根与 MCP package.json 无上层 workspace 声明、MCP 自有 lock 的 workspace 根为 `""`，再执行：
+
+```bash
+bun install --cwd /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe-worktrees/feature-rebrand-cd/packages/screenpipe-mcp --frozen-lockfile --ignore-scripts --no-env-file --no-progress
+# exit 0；Bun 1.4.5；202 packages installed；没有执行 lifecycle scripts
+node target/t009-locked-deps-eval.K7oP9m/verify-dependencies.mjs
+# exit 0；SDK 1.27.1、顶层 zod 3.25.76、SDK 嵌套 zod 4.3.5、fflate 0.8.2、Vitest 4.0.18
+```
+
+证据目录为 `target/t009-locked-deps-eval.K7oP9m/`：`install.*`、`versions.*`、`before.sha256`／`after.sha256`。安装前后 hash 比较 exit 0；只有 `packages/screenpipe-mcp/node_modules` 从不存在变成普通目录，仓根和 App 的 node_modules 仍不存在，没有用符号链接借用其他 worktree。锁内 tarball URL 为 `registry.npmmirror.com`；本次 frozen 恢复不等于独立核验上游来源或再分发权利，不修改 lock，也没有再次安装或扩大范围。
+
+| 输入 | 本轮 SHA-256 |
+| --- | --- |
+| `packages/screenpipe-mcp/package.json` | `60835897c8a5741214b096da2017d0dc0f002f4037dba7332020888d327ec125` |
+| `packages/screenpipe-mcp/bun.lock` | `7ee3d2a8413c2d03972c81c097e26b104faba964654761a57074b2408bb9a084` |
+| `packages/screenpipe-mcp/src/generated/bundled-skills.ts` | `011d075cfaa26be07a1e0d8df36dbf1f8eee63649fe500034b0bdd3e0b0625ab` |
+| `apps/screenpipe-app-tauri/scripts/stage-mcp-bundle.ts` | `e8d07cc042105fadf665b56b3bc56dc3bfdcd4d7353b38ac7857a58836972217` |
+| `apps/screenpipe-app-tauri/scripts/stage-mcp-bundle.test.ts` | `ed928620cbc881163fd07460f3863bcaf97db1abf4b69cb1fa3d95bdd1fbf1e4` |
+
+生成的 bundled skills 与安装前摘要相同。node_modules、dist 和 `src-tauri/mcp` 已核实为 ignored，不提交下载依赖或构建产物。
+
+### 许可收集器：先红后绿
+
+首次真实 stage exit 0，生成 97 文件，输入指纹 `80caab91f5cc060649efc345b34d353630f21b9a7a4517cf1083f26ad30823ec`，manifest SHA-256 `f493a8220b0c9b778a242f1a82b7f435641dd27be7788dc5f6f043b2108624ee`。但通知含六条 Node 内置模块缺包误报，并漏收 SDK 嵌套 zod 的许可，不能把该次 stage 成功写成许可完整。
+
+```bash
+bun --no-env-file test apps/screenpipe-app-tauri/scripts/stage-mcp-bundle.test.ts --test-name-pattern 'Node 内置模块|按声明者目录'
+# exit 1；0 pass、2 fail、11 filtered out：多出六个内置模块，且缺 fflate@0.8.1/LICENSE
+bun --no-env-file test apps/screenpipe-app-tauri/scripts/stage-mcp-bundle.test.ts --test-name-pattern '同版本的不同安装位置'
+# exit 1；0 pass、1 fail、13 filtered out：同版本嵌套安装的 nested-only 未被遍历
+bun --no-env-file test apps/screenpipe-app-tauri/scripts/stage-mcp-bundle.test.ts
+# exit 0；14 pass、0 fail、87 expect() calls
+```
+
+红测分别在 `license-red.*` 与 `license-same-version-red.*`，修复后的整文件结果在 `license-green.*`。以 `node:module.isBuiltin` 排除内置模块；按声明者目录解析依赖、按真实安装目录防环，不因同名同版本而跳过另一个安装位置的传递依赖。许可按 name@version 合并，同目标正文或声明不一致即抛“许可内容冲突”，不静默覆盖并保留旧 bundle。三支新增测试还覆盖依赖环、两版本许可原文、同版本只保存一次及冲突后旧 manifest 字节不变。
+
+联合前端入口复验也保留失败：`bun --no-env-file test apps/screenpipe-app-tauri/scripts/stage-mcp-bundle.test.ts apps/screenpipe-app-tauri/scripts/build-frontend.test.js` 为 exit 1，14 pass、1 fail、1 error，前端文件加载 `@generaltranslation/icu` 失败（`stage-tests.*`）；没有扩装 App 依赖，不能写成本轮前端 7 项通过。上节历史 18 项不改写。
+
+### 修复后真实 stage 与内容身份
+
+```bash
+bun --no-env-file target/t009-locked-deps-eval.K7oP9m/stage.ts
+# exit 0；源码输入指纹变化，reused=false；98 个清单文件，版本 0.20.4
+```
+
+该取证脚本调用仓内 `stageMcpBundle()`，再用 `verifyMcpBundle()` 核对输入指纹与整个 manifest，并计算原始 manifest 字节 SHA-256。结果保存在 `stage-after-license-result.json`、`stage-after-license.*`，首次 97 文件结果另存 `stage-result.json`／`stage.*`，未覆盖。构建器为 Bun `1.4.5`；输出目录 `apps/screenpipe-app-tauri/src-tauri/mcp/`，清单文件数 98 不包含 manifest 自身。
+
+| 内容身份 | 值 |
+| --- | --- |
+| `source.git_commit` | `19ca91b2fa14fb478f3c9a8eaff911800eb5b1e1`（加上述收集器工作树差异） |
+| `source.fingerprint` | `b17b3059193dea8ed41c3d9c1a66c103ebd810c48c49cacdaba13dfbbc4c218c` |
+| manifest 原始字节 SHA-256 | `20459db42489eb31e98518bcbca7462e63b1e82edb61a1ef8303dad8b924ea91` |
+| `dist/cli.js`，734,085 B | `57b83cd222b87ecdf31c5f2bfbf23062c33122b2c9f2d70cfd1e4db0b986f5cc` |
+| `dist/http-server.js`，637,644 B | `5893df132bcd2d0591ff3ae3abc9f5d98b3c2969a4344e9d3e46ffa7ef2cf4b5` |
+| `dist/index.js`，683,940 B | `cfcf80f8bf748f4d4a8f98b35a248a2021ddf1f473e393963a474b8dfc387740` |
+| `THIRD_PARTY_NOTICES.md`，8,126 B | `30de722b8eaf33f18e486ffcf1c63ca786c62ad6e714d9888c1803432ff9f6f3` |
+
+六条内置模块误报已消失，`zod@3.25.76` 与 `zod@4.3.5` LICENSE 都已逐字保留。`distributionBlocked` 仍有且仅有 `@hono/node-server@1.19.9: no LICENSE/NOTICE file in installed package`；其安装根仅有 README、dist、package.json，不补写／伪造第三方正文。该遍历以源码静态 bare import 为根，沿安装包声明的依赖图收集，不是 Bun 实际内联代码的完整成分清单或权利审核，故**真实 stage 成功与分发 blocked 同时成立**。`readDistributionBlocked` 读失败返回空列表的既有宽松行为未在本切片修改；stage 复用先由 `verifyMcpBundle` 要求通知文件存在并通过文件集合和内容校验，不以空列表单独证明可分发。
+
+### 定向包测试、类型检查与 staged Bun 双传输
+
+```bash
+bun --no-env-file run --cwd packages/screenpipe-mcp test src/client.test.ts src/bundled-skills.test.ts src/client-transport.test.ts src/bundled-skills-transport.test.ts src/self-contained-pack.test.ts src/pack-contents.test.ts src/http-server.test.ts
+# exit 0；Vitest 4.0.18；7 files／91 tests passed
+bun --no-env-file run --cwd packages/screenpipe-mcp typecheck
+# exit 0；tsc --noEmit
+node target/t009-locked-deps-eval.K7oP9m/verify-staged-transport.mjs /Users/pis/.bun/bin/bun
+# exit 0；3 个场景通过：stdio 有 key、stdio 缺 key、HTTP 有 key
+```
+
+91 项的构成为 HTTP server 33、client 27、client transport 5、pack contents 10、self-contained pack 3、bundled skills transport 2、bundled skills 11（`mcp-tests.*`）；不是整包 28 个测试文件全绿，也不与历史 38 项相加。beforeAll 会重建 package 的 dist；这一批结束后才执行 staged 取证，不与真实 stage 并行；后者验证的是 `src-tauri/mcp`，不拿 package/dist 冒充随包目录。包 typecheck 记录在 `mcp-typecheck.*`。
+
+实际 staged 验证记录在 `staged-transport.*` 与 `staged-transport.UldKsH/result.json`。控制脚本用 Node `v24.19.0` 与已安装 SDK 驱动客户端，**被测服务用本机 Bun 1.4.5 执行 staged `dist/cli.js`**，先逐条核对 98 文件 size／SHA-256，结束后确认 manifest 未改。子进程使用临时 HOME／cwd、空 PATH／NODE_PATH、独立空 Bun cache、`--no-install --no-env-file`、`SCREENPIPE_MCP_LOCAL_ONLY=1`；有 key 场景仅显式传入合成 `SCREENPIPE_LOCAL_API_KEY`，无通用 API key，不指向真实 3030，也未调用真实录制／凭据接口。staged 目录及其祖先没有 node_modules；控制脚本读取 MCP 安装树不等于被测产物依赖该安装树。
+
+- stdio 有 key／缺 key：均 `initialize` 为 `screenpipe@0.20.4`，逐项核对 32 个工具名与 3 个 resource URI：`screenpipe://context`、`screenpipe://guide`、`screenpipe://guide/pipes`。缺 key 只提示一次，不运行认证发现。
+- HTTP：实际 argv 为 `bun --no-install --no-env-file --preload <仓内 discovery-isolation.cjs> <staged dist/cli.js> --http --port 48751`，只监听 loopback。`/health`、`initialize` 为 `screenpipe-http@0.20.4`、`tools/list` 精确为 `search_content`／`search-chats`／`screenpipe-skills`；无 resources 能力，不能写成 HTTP 已提供 stdio 的三项 resource。调用只读内置 skill catalog 得到 22 项，不访问后端。DELETE 终止会话后 health 的 sessions=0，子进程经 SIGTERM 退出并等待回收；临时 HOME 已清理。
+- 三个审计文件都只有 `loaded` 事件，没有 candidate／exec／execFile／forbidden 事件；stderr 不含合成 key。审计通过仓内 preload 在应用层拦截发现子进程与非夹具 fetch，**不是 OS 级网络隔离或对动态原生网络调用的证明**。这也不是实际 hidden ACP 会话、App 预热或 Tauri 资源复制。
+
+上述脚本／日志位于 ignored target，仅作为本机取证附件；可长期保留的命令、结果、源码与产物摘要已记在本节。清理 target 后不能假定脚本／原始日志仍存在。仓内 0.20.4 不等同 npm 同号 tarball，与盘点时 0.22.0 的完整工具／错误合同等价性仍 not-run。
+
+### 剩余解除条件
+
+- 依赖闭包、实际 stage 和本机 Bun 双传输的上述局部阻塞已解除；**App 原生编译／预热测试／实际资源复制与宿主编译身份尚未验证**。本轮未重探共享 sccache 4226，也未占用原生队列；连接拒绝只保留为历史结果。后续仍须先与 AB 协调并检查官方队列／共享缓存，经封装列举、运行非零预热过滤器，再执行获准的无安装资源构建；缓存不可用就停，不裸跑 Tauri/Cargo 或启替代缓存服务。
+- 第三方材料、固定平台 Bun 的来源／完整性／原始许可、CLI `bin/mcp/` 供给与发布前门禁、T010／T011 消费及配置保真分别验收。前端入口当前缺 App ICU 依赖，不由本次窄授权扩大安装解决。
+- 未运行 App、真实 Provider 授权、持续采集、全量 MCP/core/App、Windows／Linux 原生或 140 T020／T021；不发布、不安装、不重启。本切片不提升 Task／FR／SC 状态。
 
 ## T008 执行证据（2026-12-03）
 

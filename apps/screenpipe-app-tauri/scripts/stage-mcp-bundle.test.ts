@@ -245,6 +245,132 @@ test("stage 生成完整、可验证的 MCP bundle 与许可证证据", async ()
   }
 });
 
+test("Node 内置模块不作为缺许可的 npm 包收集", async () => {
+  const fixture = await makeFixture();
+  try {
+    await write(
+      path.join(fixture.packageRoot, "src/builtins.ts"),
+      ["node:fs", "fs", "fs/promises", "child_process", "http", "os", "path", "util/types"]
+        .map((name) => `import "${name}";`)
+        .join("\n"),
+    );
+    const result = await stageMcpBundle(options(fixture, fakeBuild().run));
+    expect(result.distributionBlocked.map((entry) => entry.package)).toEqual([
+      "unlicensed",
+    ]);
+    const notices = await fs.readFile(
+      path.join(fixture.bundleRoot, "THIRD_PARTY_NOTICES.md"),
+      "utf8",
+    );
+    expect(notices).not.toMatch(/^- (?:fs|child_process|http|os|path|util)@/m);
+  } finally {
+    await cleanup(fixture);
+  }
+});
+
+test("按声明者目录收集嵌套版本与传递许可，依赖环不重复遍历", async () => {
+  const fixture = await makeFixture();
+  try {
+    const sdkRoot = path.join(fixture.packageRoot, "node_modules/@fake/sdk");
+    await write(
+      path.join(sdkRoot, "package.json"),
+      JSON.stringify({
+        name: "@fake/sdk",
+        version: "1.0.0",
+        license: "MIT",
+        dependencies: { fflate: "0.8.1" },
+      }),
+    );
+    const nestedRoot = path.join(sdkRoot, "node_modules/fflate");
+    await write(
+      path.join(nestedRoot, "package.json"),
+      JSON.stringify({
+        name: "fflate",
+        version: "0.8.1",
+        license: "MIT",
+        dependencies: { "nested-only": "1.0.0", "@fake/sdk": "1.0.0" },
+      }),
+    );
+    await write(path.join(nestedRoot, "LICENSE"), "NESTED FFLATE LICENSE\n");
+    await write(
+      path.join(nestedRoot, "node_modules/nested-only/package.json"),
+      JSON.stringify({ name: "nested-only", version: "1.0.0", license: "MIT" }),
+    );
+    await write(
+      path.join(nestedRoot, "node_modules/nested-only/LICENSE"),
+      "NESTED TRANSITIVE LICENSE\n",
+    );
+    const result = await stageMcpBundle(options(fixture, fakeBuild().run));
+    expect(result.distributionBlocked.map((entry) => entry.package)).toEqual([
+      "unlicensed",
+    ]);
+    const licenses = [
+      ["fflate@0.8.2", "FFLATE LICENSE\n"],
+      ["fflate@0.8.1", "NESTED FFLATE LICENSE\n"],
+      ["nested-only@1.0.0", "NESTED TRANSITIVE LICENSE\n"],
+    ];
+    for (const [identity, bytes] of licenses) {
+      const relative = `THIRD_PARTY_LICENSES/${identity}/LICENSE`;
+      expect(await fs.readFile(path.join(fixture.bundleRoot, relative), "utf8")).toBe(bytes);
+      expect(result.manifest.files.filter((file) => file.path === relative)).toHaveLength(1);
+    }
+    const notices = await fs.readFile(
+      path.join(fixture.bundleRoot, "THIRD_PARTY_NOTICES.md"),
+      "utf8",
+    );
+    expect(notices.match(/\| @fake\/sdk \|/g)).toHaveLength(1);
+    expect(notices).toContain("| fflate | 0.8.1 |");
+    expect(notices).toContain("| fflate | 0.8.2 |");
+  } finally {
+    await cleanup(fixture);
+  }
+});
+
+test("同版本的不同安装位置各自遍历依赖，但共享许可只保存一次", async () => {
+  const fixture = await makeFixture();
+  try {
+    const sdkRoot = path.join(fixture.packageRoot, "node_modules/@fake/sdk");
+    const nestedRoot = path.join(sdkRoot, "node_modules/fflate");
+    await write(
+      path.join(nestedRoot, "package.json"),
+      JSON.stringify({
+        name: "fflate",
+        version: "0.8.2",
+        license: "MIT",
+        dependencies: { "nested-only": "1.0.0" },
+      }),
+    );
+    await write(path.join(nestedRoot, "LICENSE"), "FFLATE LICENSE\n");
+    await write(
+      path.join(nestedRoot, "node_modules/nested-only/package.json"),
+      JSON.stringify({ name: "nested-only", version: "1.0.0", license: "MIT" }),
+    );
+    await write(
+      path.join(nestedRoot, "node_modules/nested-only/LICENSE"),
+      "NESTED TRANSITIVE LICENSE\n",
+    );
+    const result = await stageMcpBundle(options(fixture, fakeBuild().run));
+    const notices = await fs.readFile(
+      path.join(fixture.bundleRoot, "THIRD_PARTY_NOTICES.md"),
+      "utf8",
+    );
+    expect(notices.match(/\| fflate \| 0\.8\.2 \|/g)).toHaveLength(1);
+    expect(notices).toContain("| nested-only | 1.0.0 |");
+    expect(result.manifest.files.filter((file) =>
+      file.path === "THIRD_PARTY_LICENSES/fflate@0.8.2/LICENSE",
+    )).toHaveLength(1);
+
+    const manifestPath = path.join(fixture.bundleRoot, "screenpipe-mcp.bundle.json");
+    const before = await fs.readFile(manifestPath, "utf8");
+    await write(path.join(nestedRoot, "LICENSE"), "CONFLICTING LICENSE\n");
+    await expect(stageMcpBundle(options(fixture, fakeBuild().run, { force: true })))
+      .rejects.toThrow(/许可内容冲突/);
+    expect(await fs.readFile(manifestPath, "utf8")).toBe(before);
+  } finally {
+    await cleanup(fixture);
+  }
+});
+
 test("缺入口的构建失败，不替换旧 bundle", async () => {
   const fixture = await makeFixture();
   try {
