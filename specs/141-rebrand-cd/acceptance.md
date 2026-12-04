@@ -1116,7 +1116,7 @@ stage 测试使用合成 dist 与依赖 LICENSE 夹具，覆盖缓存命中仍�
    # exit 1；Could not resolve: "@modelcontextprotocol/sdk/server/index.js"
    ```
 
-   当时临时链接的依赖树没有 SDK；只读锁/cache 核查还发现锁定闭包缺 `zod@4.3.5`。已有其他版本不作为替代，不手拼依赖、不改 lock 制造产物。最终确认真实 stage manifest 不存在。
+   当时临时链接的依赖树没有 SDK；只读锁/cache 核查还发现锁定闭包缺 `zod@4.3.5`。当前再次核对固定 lock：MCP 包自身解析 `@modelcontextprotocol/sdk@1.27.1`、`zod@3.25.76`、嵌套 `@modelcontextprotocol/sdk/zod@4.3.5` 与 `fflate@0.8.2`，相关 tarball URL 指向 `registry.npmmirror.com`，不是上游 `registry.npmjs.org`；固定 lock 内容不等于上游来源已核验。SDK 1.27.1 与 zod 3.25.76 的精确 Bun 缓存目录存在，但 `zod@4.3.5` 的缓存 glob 无匹配，不能由前两者推出闭包可用。当前 worktree 的 `packages/screenpipe-mcp/node_modules`、`dist`、`apps/screenpipe-app-tauri/src-tauri/mcp` 均不存在。stage 脚本只调用本机 Bun 构建，明确拒绝 install／npm pack／publish／`bun x`；`Bun.build({packages:"bundle"})` 仍须解析完整依赖。故在离线且不安装依赖的约束下无法产出真实 stage；不以缓存命中作为已可构建证据，不手拼依赖、不改 lock 制造产物。最终确认真实 stage manifest 不存在。
 2. HTTP 测试命令（当时有 MCP 临时依赖链接）：
 
    ```bash
@@ -1141,7 +1141,7 @@ App build.rs 的 `cargo:rustc-env` 只作用于 App crate；main 必须在 hidde
 
 ### 解除条件
 
-- **依赖/真实 bundle**：在当前 worktree 提供与 `packages/screenpipe-mcp/bun.lock` 一致的完整依赖闭包（含 SDK 和 `zod@4.3.5`），不替换版本；随后成功 stage、复验内容并记录产物身份，跑 HTTP 与 built/staged transport。
+- **依赖/真实 bundle**：在当前 worktree 提供与 `packages/screenpipe-mcp/bun.lock` 一致的完整依赖闭包（SDK `1.27.1`、顶层 `zod@3.25.76`、嵌套 `@modelcontextprotocol/sdk/zod@4.3.5` 及其余 lock 项），不替换版本；核实受信任的包来源／许可材料；随后成功 stage、复验内容并记录产物身份，跑 HTTP 与 built/staged transport。精确缓存存在不等于依赖已安装或真实 stage 可用。
 - **原生**：既有共享 sccache 4226 恢复可用，重新协调机器级时段并检查官方队列；先通过官方封装列举并运行非零预热过滤器，再做获准的无安装 `build:tauri:dev` 资源复制/编译身份验证。缓存不可用继续停止，不作本地编译回退。
 - 上述完成只可能关闭 T009 的适用本地合同；T010/T011、第三方分发审查、多平台及 140 真实运行义务仍分别验收。
 
