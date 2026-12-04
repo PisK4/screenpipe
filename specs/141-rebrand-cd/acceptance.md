@@ -1136,6 +1136,12 @@ SCREENPIPE_CLI_MCP_REQUIRED=1 SCREENPIPE_CLI_MCP_BUNDLE_DIR="/Users/pis/workspac
 
 本切片不改 release workflow，不发布／安装，不访问真实录制、凭据或用户 MCP 配置。真实 bundle、MCP stdio／HTTP、平台 Bun、归档／npm 必需清单、Windows／Linux 和真实 hidden ACP 端到端运行均未验收。宿主二进制或构建机可被改写的攻击者、校验至执行的文件系统竞态也不在完整性检查的防护声明内。T025 仍需真实 stage、固定 Bun 内容／许可／校验与实际本地出包验证；T009 的依赖及共享 sccache 阻塞不因此解除，T010／T011 不解锁为完成。
 
+### T025 出包布局补核（2026-12-04，仅静态）
+
+只读核对 `d57988a4da0ba5b744cd565b51543f4812388b10`，没有重跑产品测试、构建、stage 或发布。`cli/mcp_bundle.rs::bundle_root()` 与 npm wrapper 的 `getBinaryPath()` 共同要求 `<platform-package>/bin/mcp/`；放在 npm 包根的 `mcp/` 不符合现行 resolver。release workflow 未传 `SCREENPIPE_CLI_MCP_BUNDLE_DIR`／`SCREENPIPE_CLI_MCP_REQUIRED`，macOS／Windows npm 准备只按文件复制，Linux 递归复制 bin 但不校验 MCP；本地 `validateStage()` 也无 MCP／Bun 门禁。平台 tarball 的现行检查在发布后执行，仅 Linux 会解包验证既有 OCR payload，其他平台只测可获取，不能据此声称发布前已阻止残缺供给。
+
+这些源码性质由定向搜索和模块回读确认，**没有新增运行测试覆盖**，不重复计入 T025 的 10／49 项历史合成结果。解除时须使用真实 MCP 及固定平台 Bun，验证构建身份与 `bin/mcp/` 一致、发布前检查可拒绝漏包／坏包、归档与 npm 解包后仍可解析；Bun 位置、CPU 适配、内容摘要与原始许可须另有合同，不能把 manifest 的构建器 `bun_version` 当成随包 runtime 身份。本次仅补规格，不改产品／workflow／manifest／lock，不提升任何 Task 或 FR／SC。
+
 ## T009 未完成检查点（2026-12-03）
 
 **不是桌面交付完成**：stage/hook、五份 Tauri 资源配置、core 校验、ACP stdio/HTTP、App 编译身份及预热、本地认证源码已落盘；`build.rs`、`main.rs`、`pi.rs` 的新增接线及预热测试尚未经过原生编译。当前没有 `src-tauri/mcp/screenpipe-mcp.bundle.json`，缺资源时构建按设计明确失败，不回退 registry，也不编入空摘要继续。T009 保持 `[ ]`，T010/T011 不由此解锁为已验收。
