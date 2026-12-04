@@ -36,6 +36,12 @@
 
 **需外部核实，而非源码事实**：供应商当前是否允许桌面 public client、PKCE、localhost redirect、用户自行注册 app、client secret 的分发限制及 revoke endpoint；上述五家旧 redirect 在供应商后台是否还能使用。已有 refresh token 属于旧 client；代码没有证明可迁移。
 
+### 1.1.1 T003 自带 app 机制切片（2026-12-04）
+
+采用 [自带 app 实施合同](contracts/oauth-user-app.md)：只先覆盖 Google／Microsoft 五个 Connector，复用 SecretStore 的独立 `oauth-app:` 键，不把 app 配置混为账户凭据。固定 provider endpoint、S256 PKCE、flow 快照、token app 指纹、owner-only HTTP 配置接口与无回退失败语义一并实施；无 UI、tenant 或任意 endpoint 输入，不改变 Tauri 命令签名。设计先独立提交，再按红测→最小实现→定向回归提交产品切片。
+
+官方协议资料仅证明 form／PKCE 等请求形态，不证明用户 app 已注册或接受现行 localhost callback。机制落地但无人配置时默认仍走旧 broker，C 未完成。T003–T006 和 FR-001／SC-001 保持原状态；逐 provider 的新 client、后台 redirect、用户重新授权仍是外部前提。新路径测试只用内存 SecretStore／隔离数据目录／loopback 假 provider；engine ORT 与 Tauri 官方队列前提仍分别验收，不安装依赖绕过。
+
 ### 1.2 MCP OAuth：两种 redirect 合同
 
 **源码事实**：`crates/screenpipe-engine/src/mcp_servers_api.rs` 的 OAuth start 请求接受可选 `app_scheme`，不接受用户任意指定 `redirect_uri`。
