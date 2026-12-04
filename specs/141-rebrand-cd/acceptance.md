@@ -1305,6 +1305,47 @@ git diff --check
 
 本切片不改 release workflow、Rust manifest／lock、编译身份或 T010／T011 消费路径，不下载 Bun、不重新安装依赖、不运行原生构建／App／真实授权／采集、不 publish／install／push。固定平台 Bun 的版本、CPU、字节摘要与原始许可、真实 MCP 分发材料、release 编译身份与 `bin/mcp/` 的一致性、发布前必需门禁、真实归档／npm 解包及目标平台运行仍待验收；不能把可选本地检查或四个平台夹具当作这些条件已满足。T009 的 App 原生／资源复制阻塞与 140 T020／T021 义务不变，T025 仍未完成。
 
+### 提交后复验：真实 bundle 的 CLI build script 身份（2026-12-04）
+
+被测提交为 `16b9ed383521946b1225839835b9e0371509c7a5`，运行时工作树干净；本次只补证据，不改产品源码或上文历史结果。本机附件为 ignored `target/t025-postcommit-eval.7SioMa/`，`commit.txt` 记录该 SHA。先复跑 payload 两文件，exit 0：`43 pass`、`0 fail`、`156 expect() calls`、`Ran 43 tests across 2 files. [1.77s]`；这是原 43 项的提交后复验，不新增测试数。
+
+随后用已有 T009 的 98 文件真实 bundle 检查 workspace CLI，不重建 stage、不触碰 Tauri 原生队列。Rust 为显式 `1.94.0`、host `aarch64-apple-darwin`；供给变量只作用于该条命令，数据目录隔离到本次 target 附件，不读取真实用户档案：
+
+```bash
+bun --no-install --no-env-file run --cwd packages/cli test:payload
+# exit 0；43 pass／0 fail／156 expect() calls，两文件。
+
+shasum -a 256 Cargo.lock packages/screenpipe-mcp/package.json packages/screenpipe-mcp/bun.lock apps/screenpipe-app-tauri/src-tauri/mcp/screenpipe-mcp.bundle.json > target/t025-postcommit-eval.7SioMa/inputs-before.sha256
+SCREENPIPE_CLI_MCP_REQUIRED=1 \
+SCREENPIPE_CLI_MCP_BUNDLE_DIR="$PWD/apps/screenpipe-app-tauri/src-tauri/mcp" \
+SCREENPIPE_DATA_DIR="$PWD/target/t025-postcommit-eval.7SioMa/data" \
+PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" \
+CARGO_NET_OFFLINE=true \
+cargo check --locked --offline -p screenpipe-engine --bin screenpipe
+# exit 0；Finished `dev` profile [unoptimized + debuginfo] target(s) in 19.39s。
+shasum -a 256 Cargo.lock packages/screenpipe-mcp/package.json packages/screenpipe-mcp/bun.lock apps/screenpipe-app-tauri/src-tauri/mcp/screenpipe-mcp.bundle.json > target/t025-postcommit-eval.7SioMa/inputs-after.sha256
+```
+
+`cargo-real.exit` 为 `0`，标准错误原文在 `cargo-real.stderr.log`。现有 SPDX 双字段、未使用 import 与 `model_labels` 告警仍存在，未顺手修复。四份输入的前后摘要完全一致：
+
+| 输入 | 前后 SHA-256 |
+|---|---|
+| `Cargo.lock` | `83a750557e1404638d3cb5506895e6e4cec36ad4292642bcd5a54a322c69eece` |
+| `packages/screenpipe-mcp/package.json` | `60835897c8a5741214b096da2017d0dc0f002f4037dba7332020888d327ec125` |
+| `packages/screenpipe-mcp/bun.lock` | `7ee3d2a8413c2d03972c81c097e26b104faba964654761a57074b2408bb9a084` |
+| `apps/screenpipe-app-tauri/src-tauri/mcp/screenpipe-mcp.bundle.json` | `20459db42489eb31e98518bcbca7462e63b1e82edb61a1ef8303dad8b924ea91` |
+
+直接读取本次 `target/debug/build/screenpipe-engine-4825b96373e6564a/output`，并核对 `invoked.timestamp`／`root-output`，三者修改时间均为 `2026-12-04T19:39:40+0800`，位于输入快照 `19:39:21` 与检查结束 `19:39:58` 之间。`root-output` 指向该目录的 `out`；本次输出为：
+
+```text
+cargo:rustc-env=SCREENPIPE_CLI_MCP_MANIFEST_SHA256=20459db42489eb31e98518bcbca7462e63b1e82edb61a1ef8303dad8b924ea91
+cargo:rustc-env=SCREENPIPE_CLI_MCP_VERSION=0.20.4
+```
+
+另一个旧目录 `screenpipe-engine-f03c814d8706f970/output` 修改于 `2026-12-03T18:14:27+0800`，仅有 Swift rpath 输出；没有拿该旧目录作为本次身份依据。逐项重算真实 bundle 的 98 文件 size／SHA-256 仍与 manifest 一致，供给变量未留在当前 shell。
+
+**结论边界**：现有真实 bundle 在 `required=1` 下被 build script 接受，输出的预期摘要／版本正确；`cargo check` 不链接可执行制品、不执行 `current_exe().parent()/mcp` 的实际部署解析、不验证 Bun、归档／npm 或 App 资源复制。build script 不检查 `Distribution blocked`，因此其成功与本地 payload 门禁因 `@hono/node-server@1.19.9` 缺原始许可正文而拒绝并不矛盾，更不代表分发获准。没有改 workflow、下载／安装依赖、发布或运行 App；CLI 类型检查阻塞、T009 原生阻塞及其他剩余条件不变。T025 保持 `[ ]`，FR-008 保持 `blocked`，其余 Task／FR／SC 不提升。
+
 ## T009 未完成检查点（2026-12-03）
 
 **不是桌面交付完成**：stage/hook、五份 Tauri 资源配置、core 校验、ACP stdio/HTTP、App 编译身份及预热、本地认证源码已落盘；`build.rs`、`main.rs`、`pi.rs` 的新增接线及预热测试尚未经过原生编译。当前没有 `src-tauri/mcp/screenpipe-mcp.bundle.json`，缺资源时构建按设计明确失败，不回退 registry，也不编入空摘要继续。T009 保持 `[ ]`，T010/T011 不由此解锁为已验收。
