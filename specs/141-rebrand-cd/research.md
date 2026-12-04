@@ -44,6 +44,21 @@
 
 官方协议资料仅证明 form／PKCE 等请求形态，不证明用户 app 已注册或接受现行 localhost callback。机制落地但无人配置时默认仍走旧 broker，C 未完成。T003–T006 和 FR-001／SC-001 保持原状态；逐 provider 的新 client、后台 redirect、用户重新授权仍是外部前提。旧 token 不因保存 app 而迁移；带绑定 token 缺 app 或身份不匹配时拒绝直连刷新、不删除凭据、不退回 broker。新配置接口在无非空 owner key 时不可用；支持五家的桌面授权在 SecretStore 不可用时直接失败，只有正常读到“未配置”才走旧授权路线。
 
+### 1.1.2 T004 四家协议分化（2026-12-05）
+
+按 [T004 实施合同](contracts/oauth-user-app.md#t004-四家协议扩展2026-12-04实施合同) 扩展九家显式自带 app；不把 T003 五家的 form／S256／refresh_token 形态套用于全部 provider：
+
+| Provider | 已查官方资料与实现选择 | 仍待核实 |
+|---|---|---|
+| HubSpot | v3 token endpoint，form body 发送 client_id／必需 secret；refresh_token grant；文档未提 PKCE，保守不发送，不等于证明不支持 | 真实 app／callback／scopes 与授权续签 |
+| Supabase | Management API integration，非 Supabase Auth 登录；HTTP Basic + form，不重复 body 凭据；官方推荐 S256 | OpenAPI 仅列 grant 与 refresh_token，无条件式 required；完整续签条件与 TTL 未验 |
+| Cal.com | 官方接受 form；public 用 S256、不带 secret，confidential 带 secret、不发 PKCE；两类都使用 refresh_token | 是否强制字面 code_challenge_method 参数、真实后台配置未验 |
+| Vercel | Integration OAuth，非 Sign in with Vercel；code exchange 取得 installation_id 后立即用 Basic + client_credentials 取首个短期 token，不使用初始 access token、不带 scope 或 refresh_token | 新 app 是否已启用可用路线、真实 callback／授权／续签未验；不执行不可逆后台切换 |
+
+官方资料链接与精确字段见合同。复用旧 `user-app-v1` 指纹，不加入 secret 摘要，保留同 app secret 轮换；缺必需 secret 的配置在保存前返回固定 400。新绑定 Vercel 使用 installation_id 区分实例、按实际 1–3600 秒 expires_in 校验；过期后仍可恢复并按需续签，不改无绑定旧 token 的键／身份，不启无 refresh_token 的后台保活。同进程、同一 SecretStore 的槽位／installation 以异步锁协调，重读后复用已更新有效 token；不声明跨进程锁或原子 compare-and-set。
+
+12 支入口红测先全部失败；engine 新四家回归另实际捕获 HubSpot 缺 secret 返回 503 而非 400，再将 handler 接到 provider-aware 校验。最终 connect `oauth::` 先列举 77 项再实跑 77 passed，engine 配置路由先列举 10 项再实跑 10 passed；不与 T003 历史 65／9 相加。内存 SQLite、loopback wiremock／tower oneshot、隔离数据目录；engine 借既有本机 ORT，不是固定分发供给。当前源码摘要与精确命令见 [T004 验收](acceptance.md#t004-四家协议扩展2026-12-05)。四家新 client、后台 redirect／scopes、用户重新授权均仍逐家 blocked，T004 保持未勾选，FR／SC 不提升；未配置新 app 时默认旧 broker 仍在，C 未完成。
+
 ### 1.2 MCP OAuth：两种 redirect 合同
 
 **源码事实**：`crates/screenpipe-engine/src/mcp_servers_api.rs` 的 OAuth start 请求接受可选 `app_scheme`，不接受用户任意指定 `redirect_uri`。

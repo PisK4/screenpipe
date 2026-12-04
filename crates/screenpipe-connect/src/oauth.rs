@@ -275,7 +275,7 @@ pub(crate) async fn load_oauth_json_with_instance(
     instance: Option<&str>,
 ) -> Option<(Value, Option<String>)> {
     if let Some(v) = load_oauth_json_exact(store, integration_id, instance).await {
-        if instance.is_some() || oauth_json_is_recoverable(&v) {
+        if instance.is_some() || oauth_json_is_recoverable(integration_id, &v) {
             return Some((v, instance.map(String::from)));
         }
 
@@ -363,8 +363,10 @@ fn oauth_json_has_valid_access_token(v: &Value) -> bool {
     }
 }
 
-fn oauth_json_is_recoverable(v: &Value) -> bool {
-    oauth_json_has_valid_access_token(v) || v["refresh_token"].as_str().is_some()
+fn oauth_json_is_recoverable(integration_id: &str, v: &Value) -> bool {
+    oauth_json_has_valid_access_token(v)
+        || v["refresh_token"].as_str().is_some()
+        || user_app::renewable_installation(integration_id, v).is_some()
 }
 
 /// Stable, non-secret identity used to key one OAuth connection instance.
@@ -372,6 +374,9 @@ fn oauth_json_is_recoverable(v: &Value) -> bool {
 /// identifies the connected workspace with a team id, so use that id only for
 /// Slack rather than treating all workspace metadata as an instance key.
 pub fn oauth_instance_identity<'a>(integration_id: &str, token_data: &'a Value) -> Option<&'a str> {
+    if integration_id == "vercel" && token_data.get(user_app::APP_FIELD).is_some() {
+        return user_app::renewable_installation(integration_id, token_data);
+    }
     if integration_id == "slack" {
         return token_data["team_id"]
             .as_str()
@@ -483,7 +488,7 @@ pub async fn is_oauth_instance_connected(
     load_oauth_json(store, integration_id, instance)
         .await
         .as_ref()
-        .is_some_and(oauth_json_is_recoverable)
+        .is_some_and(|v| oauth_json_is_recoverable(integration_id, v))
 }
 
 /// True when at least one token row exists in the store for this integration,
@@ -515,7 +520,7 @@ pub async fn list_connected_oauth_instances(
         if load_oauth_json_exact(store, integration_id, inst.as_deref())
             .await
             .as_ref()
-            .is_some_and(oauth_json_is_recoverable)
+            .is_some_and(|v| oauth_json_is_recoverable(integration_id, v))
         {
             connected.push(inst);
         }
@@ -535,7 +540,7 @@ async fn list_recoverable_named_oauth_instances(
         if load_oauth_json_exact(store, integration_id, Some(&name))
             .await
             .as_ref()
-            .is_some_and(oauth_json_is_recoverable)
+            .is_some_and(|v| oauth_json_is_recoverable(integration_id, v))
         {
             instances.push(name);
         }
@@ -897,7 +902,9 @@ pub async fn sweep_shadowed_default_slots(store: &SecretStore) -> Result<usize> 
         let default_identity = default_val
             .as_ref()
             .and_then(|v| oauth_instance_identity(id, v).map(String::from));
-        let is_distinct_recoverable = default_val.as_ref().is_some_and(oauth_json_is_recoverable)
+        let is_distinct_recoverable = default_val
+            .as_ref()
+            .is_some_and(|v| oauth_json_is_recoverable(id, v))
             && default_identity
                 .as_ref()
                 .is_some_and(|identity| !named_for_id.contains(identity));
@@ -981,7 +988,7 @@ pub async fn reconcile_default_slot_after_instanced_save(
     };
 
     let default_identity = oauth_instance_identity(integration_id, &default_val);
-    let is_distinct_recoverable = oauth_json_is_recoverable(&default_val)
+    let is_distinct_recoverable = oauth_json_is_recoverable(integration_id, &default_val)
         && default_identity.is_some_and(|identity| identity != new_instance);
 
     if is_distinct_recoverable {

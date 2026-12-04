@@ -135,6 +135,83 @@ oauth::tests --locked --offline -- --list \
 
 **交付与未解除边界**：带内部绑定的 token 仅使用匹配 app 直连；配置缺失／损坏／身份变化时失败并要求重新授权，不删除最后有效 token、不回退 broker。无绑定旧 token 即使后来保存新 app 也仍走原 broker；无配置的新授权保留旧路线。配置 `DELETE` 不撤销远端授权、不删账号／实例／墓碑。五家真实注册、后台 redirect／scopes、用户重新授权与交换／刷新逐家仍 **blocked**，固定 `http://localhost:3030/connections/oauth/callback` 是否被新 app 接受尚未核实。没有 UI 表单，没有读取或改写真实凭据、安装或启动 App。**机制落地但无人配置时默认仍走旧 broker，C 未完成。T003–T006 保持未勾选，FR／SC 矩阵不提升；140 T020／T021 的运行与完整档案义务不关闭。**
 
+## T004 四家协议扩展（2026-12-05）
+
+**范围与身份**：在 `9dbfd53f7689f148cc1c0d247321b53e48509a05` 加本切片未提交差异上，扩展 `hubspot`／`supabase`／`vercel`／`calcom` 的显式自带 app；协议选择及官方资料见 [T004 实施合同](contracts/oauth-user-app.md#t004-四家协议扩展2026-12-04实施合同)。不改变未配置 app 的默认 broker 路线，不接管无绑定旧 token。以下是本轮独立证据，不改绑 T003／T023 的历史记录，也不与历史 65／9 项相加。
+
+绿测使用 `rustc 1.94.0 (4a4ef493e 2026-03-02)`。初轮完整回归 `connect-green`／`engine-green` 为 77／10 项通过，当时 `oauth.rs` 摘要为 `79894a16e2a97917237911f3ce6e3a070c1c6cbd54ef97821b634506f07055c9`。提交前该文件一处表达式换行变化，保留初轮记录并另跑下述 `*-final-*` 收集与回归，不改绑旧身份。最终两组受控文件摘要相同，均记录 `sources_unchanged: true`；提交前核对当前文件匹配：
+
+| 文件 | 本轮绿测 SHA-256 |
+|---|---|
+| `crates/screenpipe-connect/src/oauth.rs` | `12aace8aae6fb89f072dfdbbcd1329447333b7c9fd6a992b0d6b6bfdb4e1812b` |
+| `crates/screenpipe-connect/src/oauth/user_app.rs` | `0332c5d5704ddc535dd0234139a1a4898e86d686b09f521787425f956f3b58b2` |
+| `crates/screenpipe-connect/src/oauth/user_app/provider_tests.rs` | `078b4de5b1adcfae9332bc875af6b1b8b70e12b00197a3c70fec178e27f7e3b3` |
+| `crates/screenpipe-engine/src/connections_api/oauth_app.rs` | `865dc6c1dcde5b800e01fc1906d260427a9ccdfee05f3b8696e24fbcd47855e8` |
+| `Cargo.lock`（未改动） | `83a750557e1404638d3cb5506895e6e4cec36ad4292642bcd5a54a322c69eece` |
+
+**实际红测，保留各自历史身份**：
+
+- `target/t004-provider-eval.0WzlLV/` 的 `red-list` exit **0**，收集 12 支；`red` exit **101**，`0 passed; 12 failed; 244 filtered out`。端点测试在 `hubspot` 支持断言失败，其余 11 支在保存 app 时收到 `OAuth app is not supported for this connector`。这是入口行为红，不是编译红，也不证明旧实现逐一到达了认证、PKCE 或并发断言。首轮小组绿测不替代下述完整回归及身份记录。
+- `target/t004-submit-eval.4ZgFrG/engine-red-list` exit **0**，列举 10 项；`engine-red` exit **101**，`9 passed; 1 failed; 1734 filtered out`。失败为 `t004_providers_keep_owner_boundary_and_preserve_existing_tokens`，`hubspot` 缺必需 secret 时实际 **503**、预期 **400**。修复前 handler SHA-256 为 `5f06e8f009a8d682b3ccb55779e095c4f3d9fac527624da02808d2b0530fc046`；该红记录自己的 `sources_unchanged: true` 不等于绿测身份。将 handler 从通用 `validate_user_app` 接到 `validate_user_app_for(&id, &app)` 后，输入在保存前固定拒绝，旧 app 不被替换。
+
+**完整绿测与可重放命令**：实际调用本机证据脚本（脚本与日志在 ignored `target/`，不作为随仓库分发的测试工具）：
+
+```bash
+python3 -I target/t004-submit-eval.4ZgFrG/run-eval.py \
+  connect-final-list screenpipe-connect oauth:: --list
+python3 -I target/t004-submit-eval.4ZgFrG/run-eval.py \
+  connect-final-green screenpipe-connect oauth::
+python3 -I target/t004-submit-eval.4ZgFrG/run-eval.py \
+  engine-final-list screenpipe-engine connections_api::oauth_app::tests --list
+python3 -I target/t004-submit-eval.4ZgFrG/run-eval.py \
+  engine-final-green screenpipe-engine connections_api::oauth_app::tests
+```
+
+脚本逐次新建 `<记录名>-data/`，记录实际 argv、环境、HEAD、rustc、运行前后摘要、stdout／stderr 与 exit。其执行的 Cargo 命令和受控环境如下；重放须从本 worktree 根使用新的空证据目录，不覆盖上述历史日志：
+
+```bash
+eval_dir="$(mktemp -d "$PWD/target/t004-replay.XXXXXX")"
+export PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH"
+export CARGO_NET_OFFLINE=true
+
+SCREENPIPE_DATA_DIR="$eval_dir/connect-list-data" \
+  cargo test --locked --offline -q -p screenpipe-connect --lib oauth:: -- --list
+SCREENPIPE_DATA_DIR="$eval_dir/connect-run-data" \
+  cargo test --locked --offline -q -p screenpipe-connect --lib oauth::
+
+ort_lib="/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4"
+env -u ORT_PREFER_DYNAMIC_LINK ORT_LIB_PATH="$ort_lib" \
+  SCREENPIPE_DATA_DIR="$eval_dir/engine-list-data" \
+  cargo test --locked --offline -q -p screenpipe-engine \
+  --lib connections_api::oauth_app::tests -- --list
+env -u ORT_PREFER_DYNAMIC_LINK ORT_LIB_PATH="$ort_lib" \
+  SCREENPIPE_DATA_DIR="$eval_dir/engine-run-data" \
+  cargo test --locked --offline -q -p screenpipe-engine \
+  --lib connections_api::oauth_app::tests
+```
+
+| 权威记录（`target/t004-submit-eval.4ZgFrG/`） | exit | 实际结果 | stderr |
+|---|---:|---|---|
+| `connect-final-list` | 0 | 列举 77 项，包含 12 支 T004 测试 | 0 B |
+| `connect-final-green` | 0 | `77 passed; 0 failed; 179 filtered out` | 0 B |
+| `engine-final-list` | 0 | 列举 10 项 | 2,661 B |
+| `engine-final-green` | 0 | `10 passed; 0 failed; 1734 filtered out` | 2,661 B |
+
+engine stderr 为既有 unused import／dead code／unused mut 告警，没有为此修改无关代码。本轮命令级借用本机 ORT 1.24.2 arm64 静态库；`libonnxruntime.a` 文件 SHA-256 为 `4d53c916ea95f09203324f9aad7b76f75c16d8a4bc98f8a949ea0ac73c07604d`。缓存目录名 `612739f7…` 是 dist 表声明的归档身份，不是库文件摘要；本轮没有复核归档字节，也不证明固定来源、许可或分发供给完成。
+
+**格式与证据自检**：`PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" rustfmt --check --edition 2021 crates/screenpipe-connect/src/oauth/user_app.rs crates/screenpipe-connect/src/oauth/user_app/provider_tests.rs crates/screenpipe-engine/src/connections_api/oauth_app.rs` exit **0**。同命令单查 `crates/screenpipe-connect/src/oauth.rs` exit **1**，仅余 highwater 读取／写入两处既有换行差异；将 HEAD 原文件保存到隔离证据目录，用 `rustfmt --check --edition 2021 --config skip_children=true` 对照，同样 exit **1** 且只有这两处，不改无关格式债。`git diff --check` exit **0**；本机 `python3 -I target/t004-submit-eval.4ZgFrG/check-evidence.py` exit **0**，核对最终四份收集／运行记录、五项当前文件摘要，以及 FR 矩阵、T003／T023 历史和 Task 勾选状态未被改写；结果另存 `final-evidence-check.json`、`sources-after-final-eval.sha256`，不覆盖初轮证据。
+
+**覆盖与证据边界**：77 项为一次当前 `oauth::` 回归，含旧五家与新增 12 支；10 项为一次当前配置路由组，含一支循环覆盖四家的新增测试。覆盖固定端点与旧指纹、provider 认证／PKCE 分化、响应过滤与错误不泄密、重定向拒绝、Vercel 双请求／installation／1–3600 秒 TTL、过期恢复与实例隔离、同一 SecretStore 对象内并发续签只发一次请求、失败保留 token 原字节，以及 owner-only／拒 Pipe、必需 secret 输入 400、删除 app 不删旧实例。内存 SQLite、loopback wiremock 与 router 的 tower `oneshot` 不是真实 HTTP 服务、Keychain、供应商 OAuth 或 App；`CARGO_NET_OFFLINE=true` 只约束 Cargo 依赖解析，不是 OS 级断网证明。没有新增依赖、DB 表或 migration，没有改 Tauri 命令签名／callback 或生成绑定，没有占用原生构建队列。
+
+| Provider | 本轮机制 | 真实验收与解除条件 |
+|---|---|---|
+| HubSpot | form body secret，保守不发未核实 PKCE；refresh_token | **blocked**：新 app、后台 localhost redirect／scopes、用户重新授权及交换／刷新实测；文档未提 PKCE不等于不支持 |
+| Supabase | Management API integration，Basic + form + S256；保留项目 metadata | **blocked**：新 app、后台 localhost redirect／scopes、用户重新授权及交换／刷新实测；完整 refresh 条件与 TTL 未验 |
+| Cal.com | public S256／confidential secret 分化，form，refresh_token | **blocked**：新 app、后台 localhost redirect／scopes、用户重新授权及交换／刷新实测；是否强制字面 code_challenge_method 未验 |
+| Vercel | Integration OAuth 的 installation_id → Basic client_credentials；不使用首个交换 token，无 refresh_token，按需续签 | **blocked**：具备可用短期路线的新 app、后台 localhost redirect／scopes、用户重新授权及交换／续签实测；不执行不可逆后台切换 |
+
+同进程、同一 SecretStore 的槽位／installation 异步锁只协调本对象；前后重读不是跨进程锁，也不是数据库原子 compare-and-set。旧无绑定 token 不静默迁移、删除或改绑；app 的 DELETE 不宣称远端 revoke。Tauri／实际 App／其他平台本轮未跑。**T004 保持 `[ ]`，FR／SC 矩阵不提升，FR-008 blocked、FR-009／FR-010 partial、FR-011 not-run 与 SC-001 未满足不变；未配置新 app 时默认仍请求 `EXCHANGE_PROXY_URL`，C＋D 整体未完成。140 T020／T021 义务不关闭。**
+
 ## T023 状态汇总与保真边界（2026-12-04）
 
 **核对版本**：`210bc7e92cda080f1f0a4801c129f08579a9045f`。本 Task 只汇总已有证据、补正现行文档；没有改产品、manifest／lock 或用户文件，没有重新运行产品测试、真实授权、下载、推理、原生构建或 App。下表的测试数沿用各 Task 的被测版本与实际命令，不是 HEAD 复测，也不相加作为新通过数。`passed` 仅限括号内的证据范围，`partial` 表示局部已有证据，`blocked` 表示缺必要条件，`not-run` 表示未执行；文档汇总完成不代表 C＋D 完成。

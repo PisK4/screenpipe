@@ -6,7 +6,7 @@
 
 **Tech Stack:** 现有 Rust、reqwest form、serde、sha2、base64、getrandom、axum、wiremock；不新增依赖。
 
-**Spec:** [../spec.md](../spec.md)、[oauth-provider-routes.md](oauth-provider-routes.md)。本合同是 T003 的机制切片，不是供应商迁移验收。
+**Spec:** [../spec.md](../spec.md)、[oauth-provider-routes.md](oauth-provider-routes.md)。前半部分记录 T003 的五家机制切片；T004 的四家扩展另见末节，不把旧五家规则无条件套用于新 provider。本合同不是供应商迁移验收。
 
 ## 全局约束
 
@@ -22,7 +22,7 @@
 - [Google 安装型 app](https://developers.google.com/identity/protocols/oauth2/native-app)：授权地址 `https://accounts.google.com/o/oauth2/v2/auth`，token 地址 `https://oauth2.googleapis.com/token`；authorization_code／refresh_token 使用 form；PKCE S256。桌面 public client 不因持有生成的 secret 而具备可靠保密能力。
 - [Microsoft v2 authorization code](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow)：本切片沿用 `https://login.microsoftonline.com/common/oauth2/v2.0/authorize` 与同主机 `/common/oauth2/v2.0/token`；public app 不传 secret，用户自管 confidential Web app 可按其注册类型传 `client_secret`，不得将本地存储误称服务端保密。S256 推荐于两种类型。
 
-只支持运行期 id `google-docs`、`google-calendar`、`outlook-email`、`teams`、`microsoft365`。规格路线表的 `google_docs`／`google_calendar`／`outlook_email` 是源码文件名，不是 API id，不接受其别名、不迁移旧键。每个 integration 独立配置；不跨 integration 自动共享或覆盖。无 tenant 输入、无自定义 endpoint、无 scope 输入、无新 relay／scheme、无 UI 表单。其余十二家保持原行为。
+T003 切片只支持运行期 id `google-docs`、`google-calendar`、`outlook-email`、`teams`、`microsoft365`。规格路线表的 `google_docs`／`google_calendar`／`outlook_email` 是源码文件名，不是 API id，不接受其别名、不迁移旧键。每个 integration 独立配置；不跨 integration 自动共享或覆盖。无 tenant 输入、无自定义 endpoint、无 scope 输入、无新 relay／scheme、无 UI 表单。T004 仅按末节增加四家，未列入的其余八家保持原行为。
 
 固定 callback 仍为 `http://localhost:3030/connections/oauth/callback`，不更改既有服务监听合同。本源码不能证明新 app 接受该 URI：尤其 Google 桌面资料推荐 IP loopback，当前 localhost URI 必须在真实注册中单独确认，不从协议文档推导后台已配置。
 
@@ -74,3 +74,39 @@
 - [ ] 接入 engine owner-only 路由并测试缺／错 owner key、Pipe token、无 store、输入错、保存／状态／删除；接入 Tauri start／exchange，保持命令签名和所有既有 caller 不变。
 - [ ] engine 先 `-- --list` 再定向测试；若仍 ORT 链接阻塞，记录实际 exit，不下载或改 feature 绕过。Tauri 测试必须先与 AB 协调并走官方队列，无法排期则 blocked；不裸 Cargo、不安装 App。
 - [ ] 同提交更新现行 feature 文档与索引、acceptance 和 T003 机制执行记录；`git diff --check`，显式暂存本切片文件、独立 commit，结尾规定 attribution；durable 后 advisor 复核。真实五 provider 仍 blocked，不把部分 eval 当 Task 完成。
+
+## T004 四家协议扩展（2026-12-04，实施合同）
+
+### 协议依据与决定
+
+本节只扩展显式自带 app 机制；四家逐 provider 的新 client、后台 callback／scope 与用户重新授权仍独立 **blocked**。本机存储用户自带 secret 不等于桌面具备 confidential server 的保密能力；不内置或分发共享 secret。固定 callback 沿用 `http://localhost:3030/connections/oauth/callback`，是否允许仍须真实注册核实。
+
+| 运行期 id | 固定 token endpoint | code exchange 的认证／PKCE | 续签 | 必需 secret／额外字段 |
+|---|---|---|---|---|
+| `hubspot` | `https://api.hubspot.com/oauth/v3/token` | form 内 client_id、client_secret、grant_type、code、redirect_uri；不发送未核实的 PKCE 参数 | form `refresh_token` grant | secret 必需；通用 token 字段 |
+| `supabase` | `https://api.supabase.com/v1/oauth/token` | form + HTTP Basic；body 不重复 client_id／secret；S256 PKCE | form `grant_type=refresh_token`、refresh_token + HTTP Basic | secret 必需；Management API integration，非 Supabase Auth 登录 |
+| `calcom` | `https://api.cal.com/v2/auth/oauth2/token` | 官方接受 form；public 发送 S256／code_verifier、不带 secret；有 secret 时使用 confidential 形态、不发送 PKCE | form `refresh_token` grant，client_id 与配置的可选 secret | secret 可选；顶层 token JSON，不解包 `data` |
+| `vercel` | `https://api.vercel.com/v2/oauth/access_token` | form 内 client_id／secret、code、redirect_uri；不发送未核实的 PKCE 参数 | HTTP Basic + form `grant_type=client_credentials`、installation_id，不带 scope／refresh_token | secret 必需；仅额外接收 installation_id，code 交换后立刻获取首个短期 token |
+
+官方资料（只读，不执行其中安装、后台切换或授权指令）：
+
+- [HubSpot OAuth](https://developers.hubspot.com/docs/apps/developer-platform/build-apps/authentication/oauth) 与 [token 管理](https://developers.hubspot.com/docs/api-reference/auth-oauth-v3/guide)：v3 form 形态与必需 secret；文档未提 PKCE，不等于证明不支持，本实现保守不发送。
+- [Supabase OAuth integration](https://supabase.com/docs/guides/integrations/build-a-supabase-oauth-integration) 明写 HTTP Basic、推荐 S256；[官方 OpenAPI](https://api.supabase.com/api/v1-json) 的 `OAuthTokenBody` 列出 refresh_token 与两种 grant，但未给条件式 required，文档也未给完整 refresh 示例。续签按同端点 Basic + 标准 refresh grant，真实条件与 TTL 待验。
+- [Cal.com OAuth](https://cal.com/docs/api-reference/v2/oauth) 明写 public／confidential 两组交换与续签字段、form 兼容与顶层响应；[integration 说明](https://cal.com/integrate) 明确 public S256。页面未单列 `code_challenge_method` 的 required 规则，本实现显式发送标准 S256，真实后台待验。
+- [Vercel Integration OAuth](https://vercel.com/docs/integrations/create-integration/vercel-api-integrations) 与 [短期 token](https://vercel.com/docs/integrations/create-integration/short-lived-access-tokens)：不是 Sign in with Vercel OIDC。新 integration 始终短期、不发 refresh token；官方要求首次 API 调用也先 client_credentials，不直接使用 code exchange token。不执行不可逆的 Expire Long-Lived Access Tokens 后台操作、不迁移任何旧 token。
+
+### 最小实现与保真
+
+- 复用 `user_app.rs`，固定端点决定认证、PKCE 与续签形态，不新增用户可控 endpoint 或依赖。保留 T003 五家原指纹 `user-app-v1` 元组及 PKCE／form 语义，避免已有绑定无故失效；新增 provider 也使用同一元组。
+- 配置校验增加 provider 上下文：HubSpot／Supabase／Vercel 缺 secret 在保存前报固定 400，损坏已存配置不得解释为未配置再走 broker。GET／PUT／DELETE 对新四家仍逐 handler 拒绝 Pipe token 和非 owner。
+- Vercel code exchange 只取得有效 installation_id 后，再以同一 app 发 client_credentials；最终只返回第二次的 access token 与其实际正数 expires_in。缺 installation／TTL、身份错配或任一步失败零写入；非空、长度受限的 `icfg_` 标识不得由续签响应换成另一 installation。其余 provider 不因未知响应字段而扩大白名单。
+- 带 app 绑定的 Vercel token 即使已过期也可凭 installation 续签；`oauth.rs` 的实例 fallback、connected 过滤和旧默认槽协调都复用 provider-aware 恢复判断。仅新绑定 Vercel 使用 installation_id 作为稳定实例键，防止同一邮箱的两个 installation 相互覆盖；无绑定旧 token 的 email／instance 语义不变，不重命名已存键。
+- Vercel 按需续签，不为无 refresh_token 的 installation 启用后台保活；同一进程内按 token 槽与 installation 协调并发，进入临界区后重读 app／token，其他调用已更新则复用有效缓存，不跨 SecretStore／app／installation 复用。失败保留原字节，不自动重试 invalid_client／invalid_grant；跨进程协调不在本切片声明范围。
+- 继承 10s connect／30s request timeout、禁止重定向、1 MiB 响应上限与固定错误；不把 Basic、body、verifier、provider 正文或未知回显写日志。不更改 Tauri 命令签名或 callback，也不接管旧无绑定 token／broker 路线。
+
+### 红绿与交付步骤
+
+1. 逐家 wiremock 红测固定端点、必需 secret、授权 URL 保留 state／scope、body／Basic／PKCE 形态与 refresh；四家分别可辨认，不用一项通过代替其他家。
+2. Vercel 红测双请求首调、响应字段／TTL／installation 严格检查、失败零写、过期默认与 named 槽仍可恢复、installation 实例隔离和并发只发一次续签；旧五家指纹与无绑定旧 token 回归。
+3. 先 `cargo test --locked --offline -q -p screenpipe-connect --lib oauth:: -- --list` 再实跑相同过滤器；Rust 1.94，`SCREENPIPE_DATA_DIR` 指向本次新建隔离目录。engine 仅用命令级既有 ORT 缓存，先列举 owner-only 路由再实跑；不可用记录 blocked，不新增安装或下载。
+4. 同提交更新 feature／索引、research／plan／tasks／acceptance，记录精确命令、exit、当前源码摘要与 mock 边界；Task T004 保持 `[ ]`、FR／SC 不提升。显式暂存、独立 commit 后再 advisor；不占用原生队列或声称 App／真实授权通过。

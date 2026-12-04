@@ -68,6 +68,7 @@ specs/141-rebrand-cd/
 
 1. **P1（本规划）**：完成 spec/research/contracts/design/tasks/acceptance 骨架；跑模板结构、`specify check`/项目规定的 SDD 一致性检查后单独提交。此提交不代表产品能力通过。
 2. **C1/C2**：先做不依赖供应商注册的 state/error/token 保真测试和可共享逻辑；provider 逐家完成路线确认后实现获批集合。凡需新增 vendor client、用户注册或安全账号的 provider，退出条件未满足前保持 blocked；不得以其他 provider 的通过代替。
+   **T004 四家机制切片（2026-12-05）**：复用 T003 的独立 app／绑定及 owner-only 接口，按固定 provider 策略分化 HubSpot body secret、Supabase Basic + S256、Cal.com public PKCE／confidential secret 和 Vercel installation_id → client_credentials 双请求。旧五家指纹不变；新绑定 Vercel 以 installation 区分实例，过期后按需续签，同一进程／同一 SecretStore 的槽位锁仅协调本对象，前后重读保护 token，不宣称跨进程或原子 CAS。共享 OAuth 77 项、配置路由 10 项合成通过，精确命令与身份另记 acceptance；不改 Tauri 命令、callback 或后台保活，不占用原生队列。真实 client／后台配置／重新授权仍逐家 blocked，T004 与 FR／SC 不提升，默认旧 broker 未退出。
 3. **C3**：MCP localhost 与 scheme 回调测试、Composio consumer 合同测试；需新 scheme/真实第三方连接时保持后续身份/真实验收阻塞。MCP 和 D2 共用 `runtime.rs` 时单 writer。
 4. **D1**：registry 失败/用户修改/缓存保真；选择已批准来源后才切换，缺许可/固定来源项不计 D1 完成。
 5. **D2-local**：把 `packages/screenpipe-mcp` 的本地构建产物打进应用资源，prewarm、ACP stdio/HTTP、CLI 及 UI 生成的 MCP 配置都通过 `bun <本地入口>` 启动该产物；不再使用 `bun x`/`npx` 查包。确切 bundle resource 路径先通过现有 Tauri resource/build 机制核实，不能在没有打包验证时写死。仓内 package 为 `0.20.4`，当时 npm `@latest` 为 `0.22.0`；切到本地产物存在版本行为差异，必须在 acceptance 明列，不静默当作等价。新 npm registry、上传/发布、远端包部署不做。

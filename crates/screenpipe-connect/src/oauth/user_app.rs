@@ -6,11 +6,75 @@
 
 use anyhow::{anyhow, bail, Result};
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
+use once_cell::sync::Lazy;
 use screenpipe_secrets::SecretStore;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
-use std::time::Duration;
+use std::{
+    collections::HashMap,
+    sync::{Arc, Mutex, Weak},
+    time::Duration,
+};
+
+// 只保留弱引用，不积累账号锁或缓存凭据；不同 SecretStore 不共享续签结果。
+type RefreshLocks = HashMap<(usize, String), Weak<tokio::sync::Mutex<()>>>;
+static VERCEL_REFRESH_LOCKS: Lazy<Mutex<RefreshLocks>> = Lazy::new(|| Mutex::new(HashMap::new()));
+
+#[derive(Clone, Copy)]
+enum TokenAuth {
+    Body,
+    Basic,
+}
+
+#[derive(Clone, Copy)]
+struct Provider {
+    endpoint: &'static str,
+    auth: TokenAuth,
+    pkce: bool,
+    secret_required: bool,
+    installation_grant: bool,
+}
+
+fn provider(integration_id: &str) -> Result<Provider> {
+    let mut policy = Provider {
+        endpoint: "",
+        auth: TokenAuth::Body,
+        pkce: true,
+        secret_required: false,
+        installation_grant: false,
+    };
+    policy.endpoint = match integration_id {
+        "google-docs" | "google-calendar" => "https://oauth2.googleapis.com/token",
+        "outlook-email" | "teams" | "microsoft365" => {
+            "https://login.microsoftonline.com/common/oauth2/v2.0/token"
+        }
+        "hubspot" => {
+            policy.pkce = false;
+            policy.secret_required = true;
+            "https://api.hubspot.com/oauth/v3/token"
+        }
+        "supabase" => {
+            policy.auth = TokenAuth::Basic;
+            policy.secret_required = true;
+            "https://api.supabase.com/v1/oauth/token"
+        }
+        "calcom" => "https://api.cal.com/v2/auth/oauth2/token",
+        "vercel" => {
+            policy.pkce = false;
+            policy.secret_required = true;
+            policy.installation_grant = true;
+            "https://api.vercel.com/v2/oauth/access_token"
+        }
+        _ => bail!("OAuth app is not supported for this connector"),
+    };
+    Ok(policy)
+}
+
+fn uses_pkce(integration_id: &str, app: &UserOAuthApp) -> Result<bool> {
+    Ok(provider(integration_id)?.pkce
+        && !(integration_id == "calcom" && app.client_secret.is_some()))
+}
 
 pub(super) const APP_FIELD: &str = "_screenpipe_oauth_app";
 const APP_PREFIX: &str = "oauth-app:";
@@ -35,6 +99,7 @@ pub struct UserAppFlow {
     client_id: String,
     fingerprint: String,
     verifier: String,
+    pkce: bool,
 }
 
 impl UserAppFlow {
@@ -49,26 +114,24 @@ impl UserAppFlow {
                 )
             })
             .collect();
-        url.query_pairs_mut()
+        let mut query = url.query_pairs_mut();
+        query
             .clear()
             .extend_pairs(params)
-            .append_pair("client_id", &self.client_id)
-            .append_pair(
-                "code_challenge",
-                &URL_SAFE_NO_PAD.encode(Sha256::digest(self.verifier.as_bytes())),
-            )
-            .append_pair("code_challenge_method", "S256");
+            .append_pair("client_id", &self.client_id);
+        if self.pkce {
+            query
+                .append_pair(
+                    "code_challenge",
+                    &URL_SAFE_NO_PAD.encode(Sha256::digest(self.verifier.as_bytes())),
+                )
+                .append_pair("code_challenge_method", "S256");
+        }
     }
 }
 
 fn token_endpoint(integration_id: &str) -> Result<&'static str> {
-    match integration_id {
-        "google-docs" | "google-calendar" => Ok("https://oauth2.googleapis.com/token"),
-        "outlook-email" | "teams" | "microsoft365" => {
-            Ok("https://login.microsoftonline.com/common/oauth2/v2.0/token")
-        }
-        _ => bail!("OAuth app is not supported for this connector"),
-    }
+    Ok(provider(integration_id)?.endpoint)
 }
 
 pub fn supports_user_app(integration_id: &str) -> bool {
@@ -91,6 +154,15 @@ pub fn validate_user_app(app: &UserOAuthApp) -> Result<()> {
     Ok(())
 }
 
+/// 与保存端共用逐 provider 输入校验，供 HTTP 层区分 400 与存储故障。
+pub fn validate_user_app_for(integration_id: &str, app: &UserOAuthApp) -> Result<()> {
+    validate_user_app(app)?;
+    if provider(integration_id)?.secret_required && app.client_secret.is_none() {
+        bail!("invalid OAuth app configuration");
+    }
+    Ok(())
+}
+
 async fn load_user_app(store: &SecretStore, integration_id: &str) -> Result<Option<UserOAuthApp>> {
     token_endpoint(integration_id)?;
     let app: Option<UserOAuthApp> = store
@@ -98,7 +170,7 @@ async fn load_user_app(store: &SecretStore, integration_id: &str) -> Result<Opti
         .await
         .map_err(|_| anyhow!("OAuth app configuration unavailable"))?;
     if let Some(app) = &app {
-        validate_user_app(app)?;
+        validate_user_app_for(integration_id, app)?;
     }
     Ok(app)
 }
@@ -108,8 +180,7 @@ pub async fn save_user_app(
     integration_id: &str,
     app: UserOAuthApp,
 ) -> Result<()> {
-    token_endpoint(integration_id)?;
-    validate_user_app(&app)?;
+    validate_user_app_for(integration_id, &app)?;
     store
         .set_json(&format!("{APP_PREFIX}{integration_id}"), &app)
         .await
@@ -160,6 +231,7 @@ pub async fn begin_user_app_oauth(
     Ok(Some(UserAppFlow {
         integration_id: integration_id.to_owned(),
         fingerprint: fingerprint(integration_id, &app)?,
+        pkce: uses_pkce(integration_id, &app)?,
         client_id: app.client_id,
         verifier: URL_SAFE_NO_PAD.encode(random),
     }))
@@ -212,6 +284,9 @@ impl std::fmt::Display for TokenError {
 async fn token_request(
     endpoint: &str,
     form: &[(&str, &str)],
+    app: &UserOAuthApp,
+    auth: TokenAuth,
+    installation_grant: bool,
 ) -> std::result::Result<Value, TokenError> {
     let failure = |message, status| TokenError {
         message,
@@ -224,9 +299,21 @@ async fn token_request(
         .redirect(reqwest::redirect::Policy::none())
         .build()
         .map_err(|_| failure("OAuth app HTTP client unavailable", None))?;
-    let mut response = client
-        .post(endpoint)
-        .form(form)
+    let mut form = form.to_vec();
+    let request = match auth {
+        TokenAuth::Body => {
+            form.push(("client_id", app.client_id.as_str()));
+            if let Some(secret) = app.client_secret.as_deref() {
+                form.push(("client_secret", secret));
+            }
+            client.post(endpoint)
+        }
+        TokenAuth::Basic => client
+            .post(endpoint)
+            .basic_auth(&app.client_id, app.client_secret.as_deref()),
+    };
+    let mut response = request
+        .form(&form)
         .send()
         .await
         .map_err(|_| failure("OAuth app token request failed", None))?;
@@ -272,7 +359,13 @@ async fn token_request(
         "scope",
         "id_token",
         "expires_in",
+        "installation_id",
     ] {
+        if (key == "installation_id" && !installation_grant)
+            || (key == "refresh_token" && installation_grant)
+        {
+            continue;
+        }
         let Some(field) = value.get(key).filter(|v| !v.is_null()) else {
             continue;
         };
@@ -323,22 +416,152 @@ async fn exchange_user_app_code_at(
     }
     let binding = Value::String(flow.fingerprint.clone());
     let app = bound_app(store, integration_id, &binding).await?;
+    let policy = provider(integration_id)?;
     let mut form = vec![
-        ("client_id", app.client_id.as_str()),
         ("grant_type", "authorization_code"),
         ("code", code),
         ("redirect_uri", redirect_uri),
-        ("code_verifier", flow.verifier.as_str()),
     ];
-    if let Some(secret) = app.client_secret.as_deref() {
-        form.push(("client_secret", secret));
+    if flow.pkce {
+        form.push(("code_verifier", flow.verifier.as_str()));
     }
-    let mut token = token_request(endpoint, &form)
-        .await
-        .map_err(|error| anyhow!("{error}"))?;
+    let mut token = token_request(
+        endpoint,
+        &form,
+        &app,
+        policy.auth,
+        policy.installation_grant,
+    )
+    .await
+    .map_err(|error| anyhow!("{error}"))?;
+    let app = bound_app(store, integration_id, &binding).await?;
+    if policy.installation_grant {
+        let installation = installation_id(&token)
+            .ok_or_else(|| anyhow!("OAuth app token has no valid installation_id"))?;
+        // Vercel 要求首个 API 请求也使用新取的短期令牌，而非交换响应里的令牌。
+        token = request_installation_token(endpoint, &app, installation).await?;
+    }
     bound_app(store, integration_id, &binding).await?;
     token[APP_FIELD] = binding;
     Ok(token)
+}
+
+fn installation_id(token: &Value) -> Option<&str> {
+    token["installation_id"].as_str().filter(|id| {
+        id.starts_with("icfg_")
+            && (6..=128).contains(&id.len())
+            && id
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
+    })
+}
+
+pub(super) fn renewable_installation<'a>(
+    integration_id: &str,
+    token: &'a Value,
+) -> Option<&'a str> {
+    if integration_id != "vercel" || !token[APP_FIELD].as_str().is_some_and(|v| !v.is_empty()) {
+        return None;
+    }
+    installation_id(token)
+}
+
+async fn request_installation_token(
+    endpoint: &str,
+    app: &UserOAuthApp,
+    installation: &str,
+) -> Result<Value> {
+    let response = token_request(
+        endpoint,
+        &[
+            ("grant_type", "client_credentials"),
+            ("installation_id", installation),
+        ],
+        app,
+        TokenAuth::Basic,
+        true,
+    )
+    .await
+    .map_err(|error| anyhow!("{error}"))?;
+    if installation_id(&response) != Some(installation) {
+        bail!("OAuth app token installation does not match");
+    }
+    // 上游短期令牌至多一小时；必须使用实际 TTL，不能把缺失或异常值当作永久有效。
+    if !response["expires_in"]
+        .as_u64()
+        .is_some_and(|ttl| (1..=3600).contains(&ttl))
+    {
+        bail!("OAuth app token response has an invalid expires_in");
+    }
+    Ok(response)
+}
+
+fn installation_refresh_lock(
+    store: &SecretStore,
+    integration_id: &str,
+    instance: Option<&str>,
+    installation: &str,
+) -> Result<Arc<tokio::sync::Mutex<()>>> {
+    let slot = serde_json::to_string(&(integration_id, instance, installation))?;
+    let mut locks = VERCEL_REFRESH_LOCKS
+        .lock()
+        .map_err(|_| anyhow!("OAuth app refresh coordination unavailable"))?;
+    locks.retain(|_, lock| lock.strong_count() > 0);
+    let key = (store as *const SecretStore as usize, slot);
+    if let Some(lock) = locks.get(&key).and_then(Weak::upgrade) {
+        return Ok(lock);
+    }
+    let lock = Arc::new(tokio::sync::Mutex::new(()));
+    locks.insert(key, Arc::downgrade(&lock));
+    Ok(lock)
+}
+
+async fn refresh_installation_token(
+    store: &SecretStore,
+    integration_id: &str,
+    instance: Option<&str>,
+    stored: Value,
+    endpoint: &str,
+) -> Result<String> {
+    let binding = stored
+        .get(APP_FIELD)
+        .ok_or_else(|| anyhow!("OAuth app binding is missing; authorize again"))?;
+    let installation = installation_id(&stored)
+        .ok_or_else(|| anyhow!("OAuth app token has no valid installation_id"))?;
+    let lock = installation_refresh_lock(store, integration_id, instance, installation)?;
+    let _guard = lock.lock().await;
+    let app = bound_app(store, integration_id, binding).await?;
+    // 精确重读原槽：不能用默认实例回退，把另一 installation 的令牌带进当前请求。
+    let current: Value = store
+        .get_json(&super::store_key(integration_id, instance))
+        .await
+        .map_err(|_| anyhow!("OAuth app token store unavailable"))?
+        .ok_or_else(|| anyhow!("OAuth app token is missing; authorize again"))?;
+    if current.get(APP_FIELD) != Some(binding) || installation_id(&current) != Some(installation) {
+        bail!("OAuth app token changed; authorize again");
+    }
+    if current != stored && super::oauth_json_has_valid_access_token(&current) {
+        return Ok(current["access_token"]
+            .as_str()
+            .ok_or_else(|| anyhow!("OAuth app token has no access_token"))?
+            .to_owned());
+    }
+    let response = request_installation_token(endpoint, &app, installation).await?;
+    bound_app(store, integration_id, binding).await?;
+    // 请求期间断开或重连时不复活旧连接，也不覆盖新的 installation。
+    let latest: Option<Value> = store
+        .get_json(&super::store_key(integration_id, instance))
+        .await
+        .map_err(|_| anyhow!("OAuth app token store unavailable"))?;
+    if latest.as_ref() != Some(&current) {
+        bail!("OAuth app token changed; authorize again");
+    }
+    let merged = super::merge_refresh_response(&current, &response);
+    super::write_oauth_token_instance(Some(store), integration_id, instance, &merged).await?;
+    Ok(response["access_token"]
+        .as_str()
+        .expect("validated token response")
+        .to_owned())
 }
 
 pub(super) async fn refresh_bound_token(
@@ -366,6 +589,10 @@ async fn refresh_bound_token_at(
 ) -> Result<String> {
     let store =
         store.ok_or_else(|| anyhow!("OAuth app requires the credential store; authorize again"))?;
+    let policy = provider(integration_id)?;
+    if policy.installation_grant {
+        return refresh_installation_token(store, integration_id, instance, stored, endpoint).await;
+    }
     for attempt in 0..2 {
         let binding = stored
             .get(APP_FIELD)
@@ -374,15 +601,8 @@ async fn refresh_bound_token_at(
         let refresh = stored["refresh_token"]
             .as_str()
             .ok_or_else(|| anyhow!("OAuth app token has no refresh_token"))?;
-        let mut form = vec![
-            ("client_id", app.client_id.as_str()),
-            ("grant_type", "refresh_token"),
-            ("refresh_token", refresh),
-        ];
-        if let Some(secret) = app.client_secret.as_deref() {
-            form.push(("client_secret", secret));
-        }
-        match token_request(endpoint, &form).await {
+        let form = [("grant_type", "refresh_token"), ("refresh_token", refresh)];
+        match token_request(endpoint, &form, &app, policy.auth, false).await {
             Ok(response) => {
                 let access = response["access_token"]
                     .as_str()
@@ -410,6 +630,9 @@ async fn refresh_bound_token_at(
     }
     unreachable!("refresh attempts are bounded")
 }
+
+#[cfg(test)]
+mod provider_tests;
 
 #[cfg(test)]
 mod tests {

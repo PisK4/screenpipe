@@ -11,7 +11,7 @@
 use super::*;
 use axum::extract::rejection::JsonRejection;
 use screenpipe_connect::oauth::user_app::{
-    delete_user_app, save_user_app, supports_user_app, user_app_status, validate_user_app,
+    delete_user_app, save_user_app, supports_user_app, user_app_status, validate_user_app_for,
     UserOAuthApp,
 };
 
@@ -95,7 +95,7 @@ pub(super) async fn put_oauth_app(
         Err(_) => return error_response(StatusCode::BAD_REQUEST, ERR_INVALID),
     };
     // 先复用 connect crate 的公开校验：输入错误固定 400，校验通过后的失败才是存储问题。
-    if validate_user_app(&app).is_err() {
+    if validate_user_app_for(&id, &app).is_err() {
         return error_response(StatusCode::BAD_REQUEST, ERR_INVALID);
     }
     match save_user_app(store, &id, app).await {
@@ -316,7 +316,17 @@ mod tests {
         let (store, _pool) = memory_store().await;
         let (app, _dir) = test_router(Some(store), Some(OWNER_KEY)).await;
 
-        for id in ["google-docs", "google-calendar", "outlook-email", "teams"] {
+        for id in [
+            "google-docs",
+            "google-calendar",
+            "outlook-email",
+            "teams",
+            "microsoft365",
+            "hubspot",
+            "supabase",
+            "vercel",
+            "calcom",
+        ] {
             let (status, value, _) = call(
                 &app,
                 Method::GET,
@@ -353,6 +363,73 @@ mod tests {
                     json!({ "error": "OAuth app is not supported for this connector" })
                 );
             }
+        }
+    }
+
+    #[tokio::test]
+    async fn t004_providers_keep_owner_boundary_and_preserve_existing_tokens() {
+        let (store, _pool) = memory_store().await;
+        let (app, _dir) = test_router(Some(store.clone()), Some(OWNER_KEY)).await;
+        let body = valid_put_body();
+        for id in ["hubspot", "supabase", "vercel", "calcom"] {
+            let uri = format!("/{id}/oauth-app");
+            let app_key = format!("oauth-app:{id}");
+            let token_key = format!("oauth:{id}:old-instance");
+            let old = b"{ \"access_token\": \"untouched-synthetic-token\", \"metadata\": true }";
+            store.set(&token_key, old).await.unwrap();
+            for method in [Method::GET, Method::PUT, Method::DELETE] {
+                for bearer in [
+                    None,
+                    Some("wrong-owner-key"),
+                    Some("sp_pipe_registered_token"),
+                ] {
+                    let (status, value, _) = call(
+                        &app,
+                        method.clone(),
+                        &uri,
+                        bearer,
+                        (method == Method::PUT).then_some(body.as_str()),
+                    )
+                    .await;
+                    assert_eq!(status, StatusCode::UNAUTHORIZED, "{id}");
+                    assert_eq!(value, json!({"error":"unauthorized"}));
+                    assert!(store.get(&app_key).await.unwrap().is_none());
+                }
+            }
+            let (status, _, text) =
+                call(&app, Method::PUT, &uri, Some(OWNER_KEY), Some(&body)).await;
+            assert_eq!(status, StatusCode::OK, "{id}");
+            assert!(!text.contains(SYNTHETIC_SECRET));
+            let (status, value, text) = call(&app, Method::GET, &uri, Some(OWNER_KEY), None).await;
+            assert_eq!(status, StatusCode::OK);
+            assert_eq!(value["configured"], true);
+            assert_eq!(value["has_client_secret"], true);
+            assert!(!text.contains(SYNTHETIC_SECRET));
+            let before = store.get(&app_key).await.unwrap();
+            let (status, value, _) = call(
+                &app,
+                Method::PUT,
+                &uri,
+                Some(OWNER_KEY),
+                Some(r#"{"client_id":"own-client","client_secret":null}"#),
+            )
+            .await;
+            if id == "calcom" {
+                assert_eq!(status, StatusCode::OK);
+                assert_eq!(value["configured"], true);
+            } else {
+                assert_eq!(status, StatusCode::BAD_REQUEST, "{id}");
+                assert_eq!(value, json!({"error":"invalid OAuth app configuration"}));
+                assert_eq!(store.get(&app_key).await.unwrap(), before);
+            }
+            let (status, value, _) = call(&app, Method::DELETE, &uri, Some(OWNER_KEY), None).await;
+            assert_eq!(status, StatusCode::OK);
+            assert_eq!(value, json!({"success":true}));
+            assert!(store.get(&app_key).await.unwrap().is_none());
+            assert_eq!(
+                store.get(&token_key).await.unwrap().as_deref(),
+                Some(old.as_slice())
+            );
         }
     }
 
