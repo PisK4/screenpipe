@@ -203,6 +203,8 @@ engine stderr 为既有 unused import／dead code／unused mut 告警，没有�
 
 **覆盖与证据边界**：77 项为一次当前 `oauth::` 回归，含旧五家与新增 12 支；10 项为一次当前配置路由组，含一支循环覆盖四家的新增测试。覆盖固定端点与旧指纹、provider 认证／PKCE 分化、响应过滤与错误不泄密、重定向拒绝、Vercel 双请求／installation／1–3600 秒 TTL、过期恢复与实例隔离、同一 SecretStore 对象内并发续签只发一次请求、失败保留 token 原字节，以及 owner-only／拒 Pipe、必需 secret 输入 400、删除 app 不删旧实例。内存 SQLite、loopback wiremock 与 router 的 tower `oneshot` 不是真实 HTTP 服务、Keychain、供应商 OAuth 或 App；`CARGO_NET_OFFLINE=true` 只约束 Cargo 依赖解析，不是 OS 级断网证明。没有新增依赖、DB 表或 migration，没有改 Tauri 命令签名／callback 或生成绑定，没有占用原生构建队列。
 
+**提交后独立只读审查（2026-12-05）**：被审提交为 `92ff70f50e4c17ab536cef3d7e3099c35f187409`，其五项受控文件摘要已与上表最终身份逐一核对相同。审查未发现可证实的 T004 新增正确性或数据保真 bug；没有运行测试、构建或真实授权。两条既有观察不计作本切片新增：Cal.com 的连接测试读取现存 token，不像 proxy 调用那样按需续签；配置 GET 将损坏 app 与存储故障统一映射为 503，但不会将其解释为未配置或回退 broker。另保留一条未证实边界：显式 instance 未命中时的既有默认槽 fallback，若默认槽手工存在另一 installation 的绑定 Vercel token，可能跨 installation 返回；尚未找到产品写入该默认槽状态的路径，桌面正常保存会按 installation 生成具名实例。确认此项需找到可达写入路径并补针对性测试，或以调用链和测试排除该路径，不能将推测写成已确认缺陷。最终证据自检属于提交前的一次性记录，不因本段追加而改写旧日志、摘要或验收身份。
+
 | Provider | 本轮机制 | 真实验收与解除条件 |
 |---|---|---|
 | HubSpot | form body secret，保守不发未核实 PKCE；refresh_token | **blocked**：新 app、后台 localhost redirect／scopes、用户重新授权及交换／刷新实测；文档未提 PKCE不等于不支持 |
