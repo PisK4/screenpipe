@@ -472,6 +472,112 @@ python3 -I target/t006-slack-eval.fncMQB/run-eval.py consumer-impl-run screenpip
 
 **保留边界**：上述成功交换／刷新为 loopback 合成，不证明真实 Slack app、固定生产端点成功整链、scheduler 整链或真实 App／其他平台。没有 push／merge／发布／安装，没有读取、迁移或清理真实凭据、配置、Pipe、workflow 或录制。普通 OAuth 默认 `EXCHANGE_PROXY_URL` 仍为 `https://screenpi.pe/api/oauth/exchange`，未配置 app 的新授权与无绑定旧 token 保留旧路线；C／SC-001 未满足，T006 仍 `[ ]`，FR／SC 矩阵、其他 Task 勾选与 140 T020／T021 义务不变。
 
+## T006 Zoom public-client 切片（2026-12-05）
+
+**范围与被测身份**：基于 `d2dbcb6c2624f93f9d7cb5bbc955835e2ea482de` 加本片产品／测试差异，仅增加 Zoom 自带 public app，支持从十三家扩展到十四家。固定 `https://zoom.us/oauth/token`、S256、无 secret／Authorization 的 form 交换与刷新；严格投影 access／refresh／bearer／实际 TTL 与可选 scope，不伪造有效期。只为本次授权绑定一次性数字 loopback，完整 redirect_uri 进入 UserAppFlow、不进入持久 app 指纹；旧无绑定 Zoom token、旧 HTTPS relay、12h keep_alive、scope、内容代理及其他十三家协议／指纹不变。唯一 Slack 测试调整是把不支持列表中的合法 `zoom` 改为非法别名 `zoom:injected`，Slack 产品代码未改。
+
+桌面接线已把配置了 Zoom app 的新流程分到一次性监听器，不登记 PENDING_OAUTH、不过旧 3030 守卫；无 app 继续共享旧 relay。新增两支 Zoom 源码测试，连同既有两支 Slack t006_ 测试共四支，**均未获官方队列排期、未编译／执行，Tauri 为 blocked**。下表记录 Tauri 字节仅供溯源，不是原生验证。未启动 App／浏览器、未执行真实授权、未读取真实凭据或用户数据。
+
+### 官方原页与路线决定
+
+大写 [Zoom PKCE URL](https://developers.zoom.us/docs/integrations/PKCE/) 原页保存在新建空目录 `target/t006-zoom-pkce-source.OSt8Ro/page.html`，593358 B，SHA-256 `db839b376d05cd8ed1b6492d4391941ccc88d8033939215cb90777ab3d00f723`。小写 URL 的 404 与空目录、上节 Slack 期记录保持原样，不改写成当时已取得原页。
+
+原页要求数字 `127.0.0.1`／`[::1]` 而非 localhost、仅绑定回环、每次授权选新临时端口、收到响应立即关闭监听；注册 URI 匹配仅忽略端口，换码必须使用授权时同一个完整 redirect_uri。既有引擎为常驻服务，listen_on_lan 可使其绑定 0.0.0.0，因此没有复用其 3030 listener。本实现以既有 Tokio／reqwest 绑定 `127.0.0.1:0`，只在 AddrInUse 时重试一次，不加依赖、不开放任意 endpoint 或 callback 配置。用户仍须自行创建 public app、启用 Use Public Client OAuth、登记 `http://127.0.0.1/connections/oauth/callback` 的 public redirect／allow list 与权限、重新授权；本工具不代办后台设置。
+
+### 最终源码与运行环境
+
+最终六条 `*-final4-{list,run}` 记录均为上述 HEAD、`rustc 1.94.0 (4a4ef493e 2026-03-02)`、exit 0、`sources_unchanged: true`，使用下列同一组十二项 SHA-256。`connections/zoom.rs`、`provider_tests.rs`、`slack.rs`、`t005_tests.rs` 与 `Cargo.lock` 未修改；Tauri 不在 Cargo lib 测试的编译范围内。
+
+| 受控文件 | SHA-256 |
+|---|---|
+| `crates/screenpipe-connect/src/oauth.rs` | `afc3cc0c41716cddf7db169b060962fba109166f7cb29ca26ab3a0badbad1d28` |
+| `crates/screenpipe-connect/src/oauth/user_app.rs` | `fd1952c74f370f1fec5fee144d7602930e6e655e5e2ef15b7189ed140edc9530` |
+| `crates/screenpipe-connect/src/connections/zoom.rs` | `5bb1b3452587b35c2b9e6080041ffe7d1cd775409f65cd0d2cae091d8ffcb40d` |
+| `crates/screenpipe-engine/src/connections_api/oauth_app.rs` | `bef0cf53717d16b7dbf9362f1a627cb9102b8f7f79430ee0dc58caf50caf6abc` |
+| `apps/screenpipe-app-tauri/src-tauri/src/oauth.rs` | `787533913cf51ba57c6575cea8d5bbb4ef31649c20642102dc82392bee0f8141` |
+| `Cargo.lock` | `83a750557e1404638d3cb5506895e6e4cec36ad4292642bcd5a54a322c69eece` |
+| `crates/screenpipe-connect/src/oauth/user_app/provider_tests.rs` | `f1e996651694b536e8e9426dd861080870b722b6780fee5f1afd12b5b5b59960` |
+| `crates/screenpipe-connect/src/oauth/user_app/slack.rs` | `d50973ae3e7b744755a485f0c73c3d38e466e5051a98059031f305f6d8880271` |
+| `crates/screenpipe-connect/src/oauth/user_app/t005_tests.rs` | `29ee8e93ed70cdd559201e9bd25b3dbc97fc6b9bdced19e41c879eef753abd90` |
+| `crates/screenpipe-connect/src/oauth/user_app/t006_slack_tests.rs` | `c95efb42af8ccd9b6ea8405742c72f4f62367eba2ee6da5e4011c0ce6fb30fad` |
+| `crates/screenpipe-connect/src/oauth/user_app/t006_zoom_tests.rs` | `d094c86dfc65e50f489456d7879e2fde3abb6257d4b8cbf4379dcb6b17f1826e` |
+| `crates/screenpipe-connect/src/oauth/user_app/zoom.rs` | `e3bb42f248a7b696ac209d819bb22bc54690976c8774d1952ea7582e8d20db16` |
+
+证据 runner 与日志为 ignored 本机材料 `target/t006-zoom-eval.2xJs23/`，不作为分发工具。每次独占创建 `<记录名>-data/`、JSON、stdout、stderr 与 exit，保存真实 argv、cwd、环境、HEAD、rustc 和运行前后摘要，不覆盖旧记录。PATH 前置 `/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin`，`CARGO_NET_OFFLINE=true`，`SCREENPIPE_DATA_DIR` 指向各自新目录；测试使用临时内存 SQLite／SecretStore、loopback wiremock 和真实本机回环 socket，不读真实 HOME／Keychain 凭据。
+
+各子进程存活期间持有 bind 但不 listen 的 `127.0.0.1` socket，六个大小写 HTTP_PROXY／HTTPS_PROXY／ALL_PROXY 指向它，NO_PROXY／no_proxy 为 `localhost,127.0.0.1,::1`；记录原文 `bound loopback socket without listen; held for the subprocess lifetime; not OS-level network isolation`。这是代理变量守卫，**不是 OS 级断网证明**。重放必须另建记录名、数据目录和守卫。
+
+engine 仅命令级设置 `ORT_LIB_PATH=/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4` 并移除 `ORT_PREFER_DYNAMIC_LINK`；既有静态库 SHA-256 `4d53c916ea95f09203324f9aad7b76f75c16d8a4bc98f8a949ea0ac73c07604d`。目录名是归档摘要，不是库摘要；借用不证明来源、许可或分发供给完成。
+
+### 最终精确命令与结果
+
+在本 worktree 根目录依次执行，每组先 list、确认非零收集，再 run：
+
+```bash
+python3 -I target/t006-zoom-eval.2xJs23/run-eval.py zoom-final4-list screenpipe-connect oauth::user_app::t006_zoom_tests:: --list
+python3 -I target/t006-zoom-eval.2xJs23/run-eval.py zoom-final4-run screenpipe-connect oauth::user_app::t006_zoom_tests::
+python3 -I target/t006-zoom-eval.2xJs23/run-eval.py connect-final4-list screenpipe-connect oauth:: --list
+python3 -I target/t006-zoom-eval.2xJs23/run-eval.py connect-final4-run screenpipe-connect oauth::
+python3 -I target/t006-zoom-eval.2xJs23/run-eval.py engine-config-final4-list screenpipe-engine connections_api::oauth_app::tests:: --list
+python3 -I target/t006-zoom-eval.2xJs23/run-eval.py engine-config-final4-run screenpipe-engine connections_api::oauth_app::tests::
+```
+
+底层 argv 为 `cargo test --locked --offline -q -p <package> --lib <filter>`，list 追加 `-- --list`；实际 package／filter 即上述各条值。
+
+| 记录前缀（各有 list／run） | list 数／exit | run 结果／exit | 各条 stderr |
+|---|---|---|---|
+| `zoom-final4` | 16／0 | `16 passed; 0 failed; 296 filtered out`／0 | 0 B |
+| `connect-final4` | 131／0 | `131 passed; 0 failed; 181 filtered out`／0 | 0 B |
+| `engine-config-final4` | 13／0 | `13 passed; 0 failed; 1739 filtered out`／0 | 2661 B，既有 unused import／dead code 告警 |
+
+131 项共享 OAuth 已包含 Zoom 16 项及 Slack 20 项；三组不相加，不与 Slack 的历史 115／3／12／5、T005／T004／T003 计数累加或改绑。engine 告警仍位于 mcp_servers、redact adapters、connections_api、elements、search、ui_recorder、pipes_api 与 cli/browser，不为求零告警扩大改动。
+
+### 红绿、旧拒绝集与格式修正轨迹
+
+| 记录名 | 命令过滤器与实际结果 | 身份／判读 |
+|---|---|---|
+| `zoom-red-list`／`zoom-red` | 同 runner、`screenpipe-connect oauth::user_app::t006_zoom_tests::`，先追加 `--list` 再执行；收集 7，执行 exit 101，`0 passed; 7 failed; 296 filtered out` | 有效行为红：当时尚不支持 Zoom app；不是编译失败 |
+| `zoom-impl-list`／`zoom-impl-run` | 同过滤器，收集 7，执行 exit 0，`7 passed; 0 failed; 296 filtered out` | 初始协议实现绿；尚未补完整生命周期用例 |
+| `zoom-lifecycle-list`／`zoom-lifecycle-run` | 同过滤器，收集 16，执行 exit 0，`16 passed; 0 failed; 296 filtered out` | 追加交换／回环／取消等回归后的独立身份 |
+| `zoom-final-list`／`zoom-final-run`、`connect-final-list`／`connect-final-run` | Zoom 16 项通过；共享收集 131 后执行 exit 101，`130 passed; 1 failed; 181 filtered out` | 唯一失败为旧 Slack 配置测试仍把合法 `zoom` 当不支持；engine 未在该失败链中执行 |
+| `*-final2-{list,run}` | 三组分别 16／131／13，六条 exit 0 | 仅将 Slack 拒绝值换为 `zoom:injected`；保留原断言，不改 Slack 产品逻辑 |
+| `*-final3-{list,run}` | 三组 16／131／13，六条 exit 0 | 新缓存校验调用按 rustfmt 拆行后另立身份复跑，不改绑 final2 |
+| `*-final4-{list,run}` | 上述最终六条，16／131／13，全部 exit 0 | 修正两处 Tauri 测试源码阻断后另立身份；crate 回归不编译 Tauri，不把这次重跑当原生通过 |
+
+final2 的 `oauth.rs` SHA-256 为 `d836bcd3c500f396ab7d349072f04d3d7f55a26ac8937711ce8c5acd005cdcf2`；final3 变为上表 `afc3cc0c…`，其余十一项身份当时相同。final3 的 Tauri `oauth.rs` 为 `81eb7c7f468f129af8a504729427a3c7666d2384ffd417f916112236867b1f87`；final4 仅此文件变为上表 `78753391…`，其余十一项相同。全部旧 JSON／stdout／stderr／exit 与运行前后摘要保持原记录。入口红／初始绿／生命周期绿的完整身份各自在其原始 JSON，不用本节最终 SHA 替换。
+
+独立只读复核没有发现 connect／engine／Tauri 产品路径的可复现正确性缺陷，但指出新增 Tauri 测试的两个静态编译阻断：子模块未导入 oauth 模块本身，以及使用默认未启用的可选 sqlx 依赖。已把导入改为 `use screenpipe_connect::oauth::{self, ...}`，并沿用既有 `tempfile::tempdir()`＋`SecretStore::open`，不增加依赖或 feature。复核再次静态确认两处原阻断已消除；未编译／运行，因此不证明 Tauri 测试通过。实际 Safari／Chrome 请求形状、打开浏览器失败注入和 AddrInUse 重试没有运行证据；一次连接即关闭也意味着本机其他进程可抢先连接使该次授权失败，不把 state／PKCE 校验当作可用性保证。
+
+### 格式与证据自检
+
+`python3 -I target/t006-zoom-eval.2xJs23/check-zoom-final-evidence.py` 最终 exit **0**，输出 `evidence-check: PASS; 6 records; 12 source hashes; 16 focused / 131 shared / 13 config tests; historical acceptance and task checkboxes unchanged; existing format debt unchanged; Tauri blocked`。结果独占保存为 `zoom-final-evidence-check.json` 与 `zoom-final-sources.sha256`，不覆盖测试或旧身份。自检核对六条 final4 的实际 argv／环境／HEAD／rustc／exit、非零收集与执行结果、stderr 字节数、十二项当前源码摘要，final2→final3 仅共享 oauth.rs 格式变化、final3→final4 仅 Tauri 测试修正；新增 Zoom 节之外的 acceptance 与 HEAD 基线逐字节一致，所有 Task 勾选行不变，四处 SDD 进展标记唯一，十四家列表及 Zoom 表行无重复，改动范围仅本片十四路径。首次自检 exit **1** 是脚本误要求 PATH 中的工具链 bin 目录带尾斜线；仅修该断言为实际的冒号分隔形式后通过，未改源码、环境、日志或放宽测试断言。
+
+Rust 1.94 的以下格式命令 exit **0**；自检另外用 `rustfmt --emit stdout` 分别处理 HEAD 原文件副本与当前共享 oauth.rs，确认后者仅余基线已存在的两处 highwater 读取／写入换行差异，新增缓存校验调用已无格式差异。整文件 `rustfmt --check` 对共享 oauth.rs 仍为 exit **1**，不宣称七文件全绿，也不顺手修改既有格式债。`git diff --check` exit **0**。`.specify/extensions.yml` 不存在，无可执行的扩展 hook。
+
+```bash
+PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" rustfmt --check --edition 2021 --config skip_children=true crates/screenpipe-connect/src/oauth/user_app.rs crates/screenpipe-connect/src/oauth/user_app/t006_slack_tests.rs crates/screenpipe-connect/src/oauth/user_app/t006_zoom_tests.rs crates/screenpipe-connect/src/oauth/user_app/zoom.rs crates/screenpipe-engine/src/connections_api/oauth_app.rs apps/screenpipe-app-tauri/src-tauri/src/oauth.rs
+```
+
+只读核对确认 Tauri 现有普通依赖含 screenpipe-secrets、reqwest、uuid，tempfile 已在 dev-dependencies 中；这仅排除新增测试原先的依赖引用阻断，不代替原生编译或执行。
+
+### 覆盖与未验收边界
+
+- 16 支 Zoom 回归覆盖配置拒 secret／坏存储保真、public form 五字段交换／三字段刷新、S256、完整 URI 任意差异请求前拒绝、app 交换前后重查、响应白名单／无溢出实际 TTL、不完整轮换与坏 JSON／重定向／超 1 MiB 零写回、精确槽位并发复用、断开／重连／换 app／同步替换时不覆盖、有效缓存的绑定／形状校验、旧无绑定 token 仍走 broker 及 keep_alive／relay 不变、Zoom invalid_grant 不重试。
+- 真实回环 socket 覆盖一次 accept 后立即关闭监听、成功页面不回显、26 种 HTTP／Host／state／query 歧义拒绝、provider 拒绝安全分类、头上限／EOF／慢读、整体超时、drop／abort／cancel-before-wait／cancel-wait／cancel-reading 释放；旧 listener drop 不误删新登记、其他十三家返回无 listener 且指纹／redirect 不变。AddrInUse 重试分支没有可稳定强制注入的实跑证据，不把静态分支写成实测。
+- engine 13 项含十四家支持与非法别名 404、owner-only／拒 Pipe、Slack／Zoom omitted／null secret 成功、带 secret 固定 400、GET 不泄密、DELETE 只删 app，默认与具名账号 token 字节保留。两家复用同一 public-app owner 边界 helper，没有复制整支大测试。
+- Tauri 后续仅可在获准官方队列时，从 `apps/screenpipe-app-tauri` 执行 `bun run test:tauri oauth::tests::t006_ -- --list`，核实预期四项，再 `bun run test:tauri oauth::tests::t006_ -- --nocapture`；**本片没有执行**，不裸 Cargo／Tauri，不以格式检查代替编译。浏览器打开失败仅由源码持有对象的 drop 路径说明，没有真实桌面失败注入证据。
+
+| 项目 | 当前本片状态 | 解除条件／剩余工作 |
+|---|---|---|
+| Zoom | 机制合成 passed；真实授权 blocked | 用户自建 public app、启用 public client、登记 allow list／权限并重新授权；实测固定端点交换与适用轮换、旧 broker 零请求 |
+| Slack | 沿用已提交机制与原历史证据；真实授权 blocked | 用户自行后台配置与重新授权；固定端点成功整链、scheduler 与 Tauri 未验 |
+| Calendly | 结构性路线 blocked | Production HTTPS callback、native／server 认证组合、单次刷新与数值 TTL；新 app／后台配置／重新授权齐备 |
+| Zendesk | 结构性路线 blocked | 客户子域校验、固定模板 endpoint／绑定身份及生产 callback；新 app／后台配置／重新授权齐备，不开放任意 URL |
+| QuickBooks | 结构性路线 blocked | 生产 HTTPS callback、Development／Production 凭据隔离、Basic＋form／realmId 与适用刷新；新 app／后台配置／重新授权齐备 |
+| Tauri／真实 App／其他平台 | blocked／not-run | 官方队列原生验证与实际运行分别承接，不由 crate mock 或静态接线代替 |
+
+**保留边界**：成功 provider 请求为 loopback mock，未实测真实 Zoom app、固定生产 endpoint、scheduler 整链、真实 App 或其他平台。没有 push／merge／发布／安装，没有读取、迁移或清理真实 SecretStore、用户配置、MCP、Pipe、workflow 或录制。普通 OAuth 默认仍为 `https://screenpi.pe/api/oauth/exchange`，未配置 app 的新授权与无绑定旧 token 保持旧路线；T006 仍 `[ ]`，FR／SC 矩阵、其他 Task 勾选、C／SC-001 与 140 T020／T021 义务不提升。以上新增节之外的历史验收原文保持不变。
+
 ## T023 状态汇总与保真边界（2026-12-04）
 
 **核对版本**：`210bc7e92cda080f1f0a4801c129f08579a9045f`。本 Task 只汇总已有证据、补正现行文档；没有改产品、manifest／lock 或用户文件，没有重新运行产品测试、真实授权、下载、推理、原生构建或 App。下表的测试数沿用各 Task 的被测版本与实际命令，不是 HEAD 复测，也不相加作为新通过数。`passed` 仅限括号内的证据范围，`partial` 表示局部已有证据，`blocked` 表示缺必要条件，`not-run` 表示未执行；文档汇总完成不代表 C＋D 完成。

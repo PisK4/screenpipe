@@ -330,6 +330,7 @@ mod tests {
             "jira",
             "github",
             "slack",
+            "zoom",
         ] {
             let (status, value, _) = call(
                 &app,
@@ -350,8 +351,8 @@ mod tests {
             "outlook_email",
             "github_issues",
             "slack:injected",
+            "zoom:injected",
             "zendesk",
-            "zoom",
             "calendly",
             "quickbooks",
             "not-a-provider",
@@ -387,18 +388,28 @@ mod tests {
 
     #[tokio::test]
     async fn t006_slack_public_app_keeps_owner_boundary_and_preserves_accounts() {
+        assert_public_app_owner_boundary("slack").await;
+    }
+
+    #[tokio::test]
+    async fn t006_zoom_public_app_keeps_owner_boundary_and_preserves_accounts() {
+        assert_public_app_owner_boundary("zoom").await;
+    }
+
+    async fn assert_public_app_owner_boundary(id: &str) {
         let (store, _pool) = memory_store().await;
-        let app_key = "oauth-app:slack";
-        let account_keys = ["oauth:slack", "oauth:slack:T006-owner"];
+        let app_key = format!("oauth-app:{id}");
+        let account_keys = [format!("oauth:{id}"), format!("oauth:{id}:named-account")];
+        let uri = format!("/{id}/oauth-app");
         let account =
             br#"{ "authed_user": { "access_token": "keep-owner-user" }, "custom": true }"#;
         let old_app = br#"{ "client_id": "keep-client", "client_secret": null }"#;
-        store.set(app_key, old_app).await.unwrap();
-        for key in account_keys {
+        store.set(&app_key, old_app).await.unwrap();
+        for key in &account_keys {
             store.set(key, account).await.unwrap();
         }
         let (app, _dir) = test_router(Some(store.clone()), Some(OWNER_KEY)).await;
-        let public_body = r#"{"client_id":"slack-public-client"}"#;
+        let public_body = r#"{"client_id":"public-client"}"#;
         for method in [Method::GET, Method::PUT, Method::DELETE] {
             for bearer in [
                 None,
@@ -408,7 +419,7 @@ mod tests {
                 let (status, value, _) = call(
                     &app,
                     method.clone(),
-                    "/slack/oauth-app",
+                    &uri,
                     bearer,
                     (method == Method::PUT).then_some(public_body),
                 )
@@ -416,7 +427,7 @@ mod tests {
                 assert_eq!(status, StatusCode::UNAUTHORIZED);
                 assert_eq!(value, json!({"error":"unauthorized"}));
                 assert_eq!(
-                    store.get(app_key).await.unwrap().as_deref(),
+                    store.get(&app_key).await.unwrap().as_deref(),
                     Some(old_app.as_slice())
                 );
             }
@@ -427,7 +438,7 @@ mod tests {
                 let (status, value, _) = call(
                     &closed,
                     method.clone(),
-                    "/slack/oauth-app",
+                    &uri,
                     Some(owner.unwrap_or(OWNER_KEY)),
                     (method == Method::PUT).then_some(public_body),
                 )
@@ -435,31 +446,25 @@ mod tests {
                 assert_eq!(status, StatusCode::UNAUTHORIZED);
                 assert_eq!(value, json!({"error":"unauthorized"}));
                 assert_eq!(
-                    store.get(app_key).await.unwrap().as_deref(),
+                    store.get(&app_key).await.unwrap().as_deref(),
                     Some(old_app.as_slice())
                 );
             }
         }
         for body in [
             public_body,
-            r#"{"client_id":"slack-public-client","client_secret":null}"#,
+            r#"{"client_id":"public-client","client_secret":null}"#,
         ] {
-            let (status, value, _) = call(
-                &app,
-                Method::PUT,
-                "/slack/oauth-app",
-                Some(OWNER_KEY),
-                Some(body),
-            )
-            .await;
+            let (status, value, _) =
+                call(&app, Method::PUT, &uri, Some(OWNER_KEY), Some(body)).await;
             assert_eq!(status, StatusCode::OK);
             assert_eq!(value, json!({"configured":true}));
         }
-        let before = store.get(app_key).await.unwrap();
+        let before = store.get(&app_key).await.unwrap();
         let (status, value, text) = call(
             &app,
             Method::PUT,
-            "/slack/oauth-app",
+            &uri,
             Some(OWNER_KEY),
             Some(&valid_put_body()),
         )
@@ -467,32 +472,22 @@ mod tests {
         assert_eq!(status, StatusCode::BAD_REQUEST);
         assert_eq!(value, json!({"error":"invalid OAuth app configuration"}));
         assert!(!text.contains(SYNTHETIC_SECRET));
-        assert_eq!(store.get(app_key).await.unwrap(), before);
-        let (status, value, text) =
-            call(&app, Method::GET, "/slack/oauth-app", Some(OWNER_KEY), None).await;
+        assert_eq!(store.get(&app_key).await.unwrap(), before);
+        let (status, value, text) = call(&app, Method::GET, &uri, Some(OWNER_KEY), None).await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(
             value,
-            json!({
-                "configured":true, "client_id":"slack-public-client", "has_client_secret":false,
-            })
+            json!({"configured":true, "client_id":"public-client", "has_client_secret":false})
         );
         assert!(!text.contains(SYNTHETIC_SECRET));
         assert!(!text.contains("keep-owner-user"));
-        let (status, value, _) = call(
-            &app,
-            Method::DELETE,
-            "/slack/oauth-app",
-            Some(OWNER_KEY),
-            None,
-        )
-        .await;
+        let (status, value, _) = call(&app, Method::DELETE, &uri, Some(OWNER_KEY), None).await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(value, json!({"success":true}));
-        assert!(store.get(app_key).await.unwrap().is_none());
+        assert!(store.get(&app_key).await.unwrap().is_none());
         for key in account_keys {
             assert_eq!(
-                store.get(key).await.unwrap().as_deref(),
+                store.get(&key).await.unwrap().as_deref(),
                 Some(account.as_slice())
             );
         }

@@ -468,6 +468,13 @@ pub async fn read_oauth_token_instance(
     instance: Option<&str>,
 ) -> Option<String> {
     let v = load_oauth_json(store, integration_id, instance).await?;
+    // 新 Zoom 缓存也需绑定校验；旧无绑定令牌保持原有读取与刷新路线。
+    if integration_id == "zoom" && v.get(user_app::APP_FIELD).is_some() {
+        user_app::validate_token_binding(store, integration_id, &v)
+            .await
+            .ok()?;
+        user_app::zoom::validate_stored(&v).ok()?;
+    }
 
     if let Some(expires_at) = v["expires_at"].as_u64() {
         if unix_now() >= expires_at.saturating_sub(60) {

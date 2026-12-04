@@ -181,7 +181,7 @@ pub async fn oauth_connect(
     } else {
         None
     };
-    let user_app_flow = match user_app_store.as_ref() {
+    let mut user_app_flow = match user_app_store.as_ref() {
         Some(store) => oauth::user_app::begin_user_app_oauth(store, &integration_id)
             .await
             .map_err(|e| e.to_string())?,
@@ -191,30 +191,15 @@ pub async fn oauth_connect(
         .ok()
         .and_then(|v| v.parse::<u16>().ok())
         .unwrap_or(settings.recording.port);
-    // 自带 app 必须回到本机；在登记 pending 和开浏览器前拒绝无法接收的端口。
-    let redirect_uri = oauth_redirect_uri(
-        config.redirect_uri_override,
-        user_app_flow.is_some(),
-        effective_port,
-    )?;
-
     let state = uuid::Uuid::new_v4().simple().to_string();
-    let (tx, rx) = oneshot::channel::<OAuthCallbackResult>();
-    {
-        let mut map = PENDING_OAUTH.lock().unwrap();
-        // Timed-out flows leave their entry behind so a late callback can be
-        // told "the app stopped waiting" (see the timeout branch below).
-        // Reclaim those tombstones here — this is the only insert point.
-        map.retain(|_, p| p.created_at.elapsed() < 2 * OAUTH_CALLBACK_TIMEOUT);
-        map.insert(
-            state.clone(),
-            PendingOAuth {
-                integration_id: integration_id.clone(),
-                sender: tx,
-                created_at: std::time::Instant::now(),
-            },
-        );
-    }
+    let (redirect_uri, callback) = prepare_oauth_callback(
+        &integration_id,
+        &state,
+        user_app_flow.as_mut(),
+        config.redirect_uri_override,
+        effective_port,
+    )
+    .await?;
 
     let mut auth_url =
         reqwest::Url::parse(&auth_url_str).map_err(|e| format!("bad auth_url: {}", e))?;
@@ -223,7 +208,7 @@ pub async fn oauth_connect(
         pairs
             .append_pair("client_id", config.client_id)
             .append_pair("response_type", "code")
-            .append_pair("redirect_uri", redirect_uri)
+            .append_pair("redirect_uri", &redirect_uri)
             .append_pair("state", &state);
         for (k, v) in auth_params {
             pairs.append_pair(k, v);
@@ -262,19 +247,7 @@ pub async fn oauth_connect(
         .map(std::time::Duration::from_secs)
         .unwrap_or(OAUTH_CALLBACK_TIMEOUT);
 
-    let result = tokio::time::timeout(callback_timeout, rx)
-        .await
-        .map_err(|_| {
-            // Deliberately leave the PENDING_OAUTH entry in place: dropping
-            // `rx` makes the callback's send() fail, which lets it render a
-            // "took too long" page instead of "session expired". The entry is
-            // swept on the next oauth_connect.
-            format!(
-                "{} sign-in expired before the browser steps finished — click connect to try again",
-                integration_id
-            )
-        })?
-        .map_err(|_| "OAuth channel closed before code was received".to_string())?;
+    let result = callback.wait(&integration_id, callback_timeout).await?;
 
     let (code, callback_extras): (String, Option<serde_json::Value>) = match result {
         OAuthCallbackResult::Success { code, realm_id } => {
@@ -329,7 +302,7 @@ pub async fn oauth_connect(
                 &integration_id,
                 flow,
                 &code,
-                redirect_uri,
+                &redirect_uri,
             )
             .await
         }
@@ -338,7 +311,7 @@ pub async fn oauth_connect(
                 &client,
                 &integration_id,
                 &code,
-                redirect_uri,
+                &redirect_uri,
                 exchange_extra.as_ref(),
             )
             .await
@@ -642,6 +615,7 @@ pub async fn oauth_connect(
 #[tauri::command]
 #[specta::specta]
 pub fn oauth_cancel(integration_id: String) -> Result<(), String> {
+    oauth::user_app::cancel_loopback(&integration_id);
     let mut map = PENDING_OAUTH.lock().unwrap();
     let before = map.len();
     map.retain(|_, pending| pending.integration_id != integration_id);
@@ -783,6 +757,69 @@ fn extract_email_from_jwt(jwt: &str) -> Option<String> {
         .map(String::from)
 }
 
+enum OAuthCallbackWait {
+    Shared(oneshot::Receiver<OAuthCallbackResult>),
+    Zoom(oauth::user_app::ZoomLoopback),
+}
+
+impl OAuthCallbackWait {
+    async fn wait(
+        self,
+        integration_id: &str,
+        timeout: std::time::Duration,
+    ) -> Result<OAuthCallbackResult, String> {
+        match self {
+            Self::Zoom(listener) => listener.wait(timeout).await.map_err(|e| e.to_string()),
+            Self::Shared(rx) => tokio::time::timeout(timeout, rx)
+                .await
+                .map_err(|_| {
+                    // 保留旧超时墓碑，迟到回调仍能显示“等待已结束”，下次连接时回收。
+                    format!(
+                        "{} sign-in expired before the browser steps finished — click connect to try again",
+                        integration_id
+                    )
+                })?
+                .map_err(|_| "OAuth channel closed before code was received".to_string()),
+        }
+    }
+}
+
+async fn prepare_oauth_callback(
+    integration_id: &str,
+    state: &str,
+    flow: Option<&mut oauth::user_app::UserAppFlow>,
+    legacy_override: Option<&'static str>,
+    effective_port: u16,
+) -> Result<(String, OAuthCallbackWait), String> {
+    let user_app = flow.is_some();
+    if let Some(flow) = flow {
+        if let Some(listener) = flow
+            .start_loopback(state)
+            .await
+            .map_err(|e| e.to_string())?
+        {
+            // Zoom 只用本次临时回环端口，不登记常驻引擎的 pending，也不依赖 API 端口。
+            return Ok((
+                listener.redirect_uri().to_owned(),
+                OAuthCallbackWait::Zoom(listener),
+            ));
+        }
+    }
+    let redirect_uri = oauth_redirect_uri(legacy_override, user_app, effective_port)?;
+    let (tx, rx) = oneshot::channel();
+    let mut map = PENDING_OAUTH.lock().unwrap();
+    map.retain(|_, p| p.created_at.elapsed() < 2 * OAUTH_CALLBACK_TIMEOUT);
+    map.insert(
+        state.to_owned(),
+        PendingOAuth {
+            integration_id: integration_id.to_owned(),
+            sender: tx,
+            created_at: std::time::Instant::now(),
+        },
+    );
+    Ok((redirect_uri.to_owned(), OAuthCallbackWait::Shared(rx)))
+}
+
 fn oauth_redirect_uri(
     legacy_override: Option<&'static str>,
     user_app: bool,
@@ -814,7 +851,7 @@ fn derive_effective_instance(
 #[cfg(test)]
 mod tests {
     use super::{derive_effective_instance, oauth_cancel};
-    use screenpipe_connect::oauth::{OAuthCallbackResult, PendingOAuth, PENDING_OAUTH};
+    use screenpipe_connect::oauth::{self, OAuthCallbackResult, PendingOAuth, PENDING_OAUTH};
     use serde_json::json;
 
     #[test]
@@ -851,6 +888,88 @@ mod tests {
                 ));
             }
         }
+    }
+
+    #[tokio::test]
+    async fn t006_zoom_callback_uses_ephemeral_port_and_cancel_closes_it() {
+        let data = tempfile::tempdir().unwrap();
+        let database = data.path().join("secrets.sqlite");
+        let store = screenpipe_secrets::SecretStore::open(database.to_str().unwrap(), None)
+            .await
+            .unwrap();
+        oauth::user_app::save_user_app(
+            &store,
+            "zoom",
+            oauth::user_app::UserOAuthApp {
+                client_id: "zoom-fixture".into(),
+                client_secret: None,
+            },
+        )
+        .await
+        .unwrap();
+        let mut flow = oauth::user_app::begin_user_app_oauth(&store, "zoom")
+            .await
+            .unwrap()
+            .unwrap();
+        let state = "t006-tauri-zoom-callback";
+        let (redirect, callback) = super::prepare_oauth_callback(
+            "zoom",
+            state,
+            Some(&mut flow),
+            Some("https://screenpi.pe/api/oauth/callback"),
+            4040,
+        )
+        .await
+        .unwrap();
+        assert!(matches!(&callback, super::OAuthCallbackWait::Zoom(_)));
+        assert!(!PENDING_OAUTH.lock().unwrap().contains_key(state));
+        let url = reqwest::Url::parse(&redirect).unwrap();
+        assert_eq!(url.scheme(), "http");
+        assert_eq!(url.host_str(), Some("127.0.0.1"));
+        assert_eq!(url.path(), "/connections/oauth/callback");
+        let addr = format!("127.0.0.1:{}", url.port().unwrap());
+        assert!(tokio::net::TcpStream::connect(&addr).await.is_ok());
+        oauth_cancel("slack".into()).unwrap();
+        assert!(tokio::net::TcpStream::connect(&addr).await.is_ok());
+        oauth_cancel("zoom".into()).unwrap();
+        assert!(tokio::net::TcpStream::connect(&addr).await.is_err());
+        assert!(callback
+            .wait("zoom", std::time::Duration::from_secs(1))
+            .await
+            .is_err());
+    }
+
+    #[tokio::test]
+    async fn t006_zoom_without_app_keeps_shared_relay_and_slack_port_guard() {
+        let state = "t006-tauri-zoom-legacy";
+        let legacy = Some("https://screenpi.pe/api/oauth/callback");
+        let (redirect, callback) = super::prepare_oauth_callback("zoom", state, None, legacy, 4040)
+            .await
+            .unwrap();
+        assert_eq!(redirect, legacy.unwrap());
+        assert!(matches!(&callback, super::OAuthCallbackWait::Shared(_)));
+        let pending = PENDING_OAUTH.lock().unwrap().remove(state).unwrap();
+        pending
+            .sender
+            .send(OAuthCallbackResult::Success {
+                code: "legacy-code".into(),
+                realm_id: None,
+            })
+            .unwrap();
+        assert!(matches!(
+            callback
+                .wait("zoom", std::time::Duration::from_secs(1))
+                .await
+                .unwrap(),
+            OAuthCallbackResult::Success { .. }
+        ));
+        let invalid = "t006-tauri-local-invalid-port";
+        assert!(
+            super::prepare_oauth_callback("slack", invalid, None, None, 4040)
+                .await
+                .is_err()
+        );
+        assert!(!PENDING_OAUTH.lock().unwrap().contains_key(invalid));
     }
 
     #[tokio::test]

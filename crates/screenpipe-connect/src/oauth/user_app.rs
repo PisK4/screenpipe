@@ -39,10 +39,13 @@ enum TokenMetadata {
     Notion,
     Github,
     Slack,
+    Zoom,
 }
 
 pub(super) mod slack;
+pub(super) mod zoom;
 pub use slack::load_oauth_json as load_slack_oauth_json;
+pub use zoom::{cancel_loopback, ZoomLoopback};
 
 #[derive(Clone, Copy)]
 struct Provider {
@@ -101,6 +104,10 @@ fn provider(integration_id: &str) -> Result<Provider> {
             policy.metadata = TokenMetadata::Slack;
             "https://slack.com/api/oauth.v2.access"
         }
+        "zoom" => {
+            policy.metadata = TokenMetadata::Zoom;
+            "https://zoom.us/oauth/token"
+        }
         "github" => {
             policy.metadata = TokenMetadata::Github;
             policy.secret_required = true;
@@ -147,6 +154,7 @@ pub struct UserAppFlow {
     fingerprint: String,
     verifier: String,
     pkce: bool,
+    redirect_uri: Option<String>,
 }
 
 impl UserAppFlow {
@@ -159,6 +167,7 @@ impl UserAppFlow {
                     key.as_str(),
                     "client_id" | "code_challenge" | "code_challenge_method"
                 ) && !(self.integration_id == "slack" && key == "scope")
+                    && !(self.redirect_uri.is_some() && key == "redirect_uri")
             })
             .collect();
         let mut query = url.query_pairs_mut();
@@ -166,6 +175,9 @@ impl UserAppFlow {
             .clear()
             .extend_pairs(params)
             .append_pair("client_id", &self.client_id);
+        if let Some(redirect_uri) = &self.redirect_uri {
+            query.append_pair("redirect_uri", redirect_uri);
+        }
         if self.pkce {
             query
                 .append_pair(
@@ -205,7 +217,7 @@ pub fn validate_user_app(app: &UserOAuthApp) -> Result<()> {
 pub fn validate_user_app_for(integration_id: &str, app: &UserOAuthApp) -> Result<()> {
     validate_user_app(app)?;
     if (provider(integration_id)?.secret_required && app.client_secret.is_none())
-        || (integration_id == "slack" && app.client_secret.is_some())
+        || (matches!(integration_id, "slack" | "zoom") && app.client_secret.is_some())
     {
         bail!("invalid OAuth app configuration");
     }
@@ -283,6 +295,7 @@ pub async fn begin_user_app_oauth(
         pkce: uses_pkce(integration_id, &app)?,
         client_id: app.client_id,
         verifier: URL_SAFE_NO_PAD.encode(random),
+        redirect_uri: None,
     }))
 }
 
@@ -364,7 +377,7 @@ async fn token_request(
     let request = match policy.metadata {
         TokenMetadata::Notion => request.header("Notion-Version", "2026-12-01"),
         TokenMetadata::Github => request.header(reqwest::header::ACCEPT, "application/json"),
-        TokenMetadata::Common | TokenMetadata::Slack => request,
+        TokenMetadata::Common | TokenMetadata::Slack | TokenMetadata::Zoom => request,
     };
     let request = match policy.encoding {
         TokenEncoding::Form => request.form(&form),
@@ -390,7 +403,9 @@ async fn token_request(
         return Err(TokenError {
             message: "OAuth app token request rejected",
             status: Some(status),
-            invalid_grant: if policy.metadata == TokenMetadata::Slack {
+            invalid_grant: if policy.metadata == TokenMetadata::Zoom {
+                false
+            } else if policy.metadata == TokenMetadata::Slack {
                 serde_json::from_slice::<Value>(&bytes)
                     .is_ok_and(|value| slack::invalid_refresh(&value))
             } else {
@@ -411,6 +426,14 @@ async fn token_request(
         return slack::project(&value, refresh).ok_or_else(|| {
             failure(
                 "OAuth app token response has invalid Slack credentials",
+                Some(status),
+            )
+        });
+    }
+    if policy.metadata == TokenMetadata::Zoom {
+        return zoom::project(&value).ok_or_else(|| {
+            failure(
+                "OAuth app token response has invalid Zoom credentials",
                 Some(status),
             )
         });
@@ -571,7 +594,12 @@ async fn exchange_user_app_code_at(
     redirect_uri: &str,
     endpoint: &str,
 ) -> Result<Value> {
-    if flow.integration_id != integration_id || redirect_uri != super::OAUTH_REDIRECT_URI {
+    let expected_redirect = if integration_id == "zoom" {
+        flow.redirect_uri.as_deref()
+    } else {
+        Some(super::OAUTH_REDIRECT_URI)
+    };
+    if flow.integration_id != integration_id || expected_redirect != Some(redirect_uri) {
         bail!("OAuth app authorization flow does not match this connector");
     }
     let binding = Value::String(flow.fingerprint.clone());
@@ -752,7 +780,14 @@ async fn refresh_bound_token_at(
     if is_slack {
         slack::validate_stored(&stored)?;
     }
-    let coordinated = matches!(integration_id, "notion" | "jira" | "github" | "slack");
+    let is_zoom = integration_id == "zoom";
+    if is_zoom {
+        zoom::validate_stored(&stored)?;
+    }
+    let coordinated = matches!(
+        integration_id,
+        "notion" | "jira" | "github" | "slack" | "zoom"
+    );
     let lock = if coordinated {
         Some(refresh_lock(store, integration_id, instance, None)?)
     } else {
@@ -782,6 +817,9 @@ async fn refresh_bound_token_at(
             if !slack::same_identity(&stored, &current) {
                 bail!("OAuth app token changed Slack identity; authorize again");
             }
+        }
+        if is_zoom {
+            zoom::validate_stored(&current)?;
         }
         if current != stored && super::oauth_json_has_valid_access_token(&current) {
             return Ok(current["access_token"]
@@ -861,6 +899,9 @@ mod t005_tests;
 
 #[cfg(test)]
 mod t006_slack_tests;
+
+#[cfg(test)]
+mod t006_zoom_tests;
 
 #[cfg(test)]
 mod tests {

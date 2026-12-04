@@ -85,6 +85,16 @@ Slack 新 token 按白名单重建用户字段，内部同步顶层 token／refr
 
 **T006 实施与本地验证（2026-12-05）**：在 `44ae07798` 基线上扩展到十三家可选自带 app，T005 当时的十二家口径保留为历史。Slack 只投影 user token，顶层与嵌套字段同步，刷新拒绝用户／team 身份改变；仅精确 `invalid_grant`／`invalid_refresh_token` 且同绑定、同身份同步到不同 refresh token 时重试一次。原始 JSON 消费会绕过 app／expiry 检查，15 分钟 scheduler 扫描与提前 10 分钟窗口也不能保证永不过期，因此新增只针对绑定 token 的窄读取，覆盖 test／send／read，并按实际读到的 effective instance 刷新；无绑定旧 token／webhook 不接管。先记录 14 支入口红与消费组 1 passed／5 failed，再实现并验证；去重后的最终五组分别先列举再运行，Slack 20 项、共享 OAuth 115 项（已含 20 项）、连接测试 3 项、engine 配置 12 项、Slack 接口 5 项均合成通过。桌面已实现新 app localhost 优先及 3030 前置守卫，但两支 Tauri 源码测试未获官方队列排期、未运行；无真实授权，另四家不加配置支持，T006 与 FR／SC 不提升。十一项身份与历史红绿记录见 [Slack 验收](acceptance.md#t006-slack-用户令牌切片2026-12-05)。
 
+### 1.1.5 T006 Zoom public-client 与一次性数字回环（2026-12-05）
+
+后续改用大写 [PKCE 原页 URL](https://developers.zoom.us/docs/integrations/PKCE/) 成功保存 `target/t006-zoom-pkce-source.OSt8Ro/page.html`（593358 B，SHA-256 `db839b376d05cd8ed1b6492d4391941ccc88d8033939215cb90777ab3d00f723`）；上节 Slack 期的小写 URL 404、空目录与摘录记录保持原样。原页明确要求数字 `127.0.0.1`／`[::1]` 而非 localhost、只绑回环、每次授权选新临时端口、收到授权响应立即关闭监听；注册匹配只忽略端口，换码仍须使用授权时的同一个完整 redirect_uri。public app 必须 S256，交换和刷新均不发 secret 或 Authorization；用户须自行启用 Use Public Client OAuth，登记 numeric loopback allow list／权限并重新授权，不由工具操作真实后台。
+
+**决定与排除方案**：既有引擎是常驻服务，`recording_config.rs` 的 listen_on_lan 可使其绑定 0.0.0.0，因此不能仅改为 `127.0.0.1:3030` 或复用引擎 callback。connect crate 以既有 Tokio／reqwest 实现一次性 `127.0.0.1:0` 监听，不加依赖；只在 AddrInUse 时重试一次。实际完整 URI 仅记录在本次 UserAppFlow，不进入持久 app 指纹；任何 host／port／path／scheme／query／fragment 差异均在换码请求前拒绝。一次 accept 后立即关闭监听；读取最多 16 KiB／10 秒、响应写入最多 2 秒且均受整体 OAuth timeout 约束，校验 GET HTTP/1.1、精确 Host／path、唯一且同值 state、互斥且无歧义的 code／error；取消、超时、drop、abort、坏请求与浏览器打开失败均释放，不保留常驻任务，页面不回显授权材料或原始 provider 错误。
+
+**实现与保真**：固定 `https://zoom.us/oauth/token`，public form 五字段交换／三字段刷新，不扩 scope、不发 Basic／secret。响应只投影 access／refresh／bearer／实际正数且不溢出的 TTL 及可选 scope，拒不完整轮换；缓存尚有效也先校验绑定与存储形状。刷新沿用同进程同一 SecretStore 精确槽位协调、锁内重读与写前 app／slot 比对，保留账号 metadata；Zoom 非 2xx 不进入同步轮换重试，不宣称跨进程锁或原子 CAS。配置沿用 owner-only／拒 Pipe，带 secret 固定 400，DELETE 只删 app。桌面仅新 Zoom app 用一次性回调，不登记 PENDING_OAUTH、不过 3030 守卫；无 app 的旧 HTTPS relay、无绑定 token 的旧 broker、12h keep_alive 与其他十三家协议／指纹保持不变。
+
+**本地证据与边界**：七支入口行为红后实现转绿，再补至 16 支协议／真实 loopback 生命周期测试。共享组首次 130 passed／1 failed 来自旧 Slack 测试仍拒合法 zoom；仅把该拒绝值改为非法别名 zoom:injected，未改 Slack 产品代码或放宽断言。最终三组分别先列举再执行：Zoom 16 项、共享 OAuth 131 项（已含 16 项及 Slack 20 项）、engine 配置 13 项均通过，各组和历史结果不相加、不改绑；十二项源码身份与精确命令见 [Zoom 验收](acceptance.md#t006-zoom-public-client-切片2026-12-05)。代理变量守卫不是 OS 级断网；engine 仅借本机 ORT。Tauri 四支 t006_ 源码测试未获官方队列排期、未编译／执行，真实 Zoom 授权、固定生产端点与 scheduler 整链未验；Calendly／Zendesk／QuickBooks 结构性路线仍各自 blocked，T006 保持 `[ ]`，FR／SC 与默认 broker 状态不提升。
+
 ### 1.2 MCP OAuth：两种 redirect 合同
 
 **源码事实**：`crates/screenpipe-engine/src/mcp_servers_api.rs` 的 OAuth start 请求接受可选 `app_scheme`，不接受用户任意指定 `redirect_uri`。

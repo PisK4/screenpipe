@@ -178,3 +178,25 @@ T003 切片只支持运行期 id `google-docs`、`google-calendar`、`outlook-em
 先新增并列举 Slack 回归再实跑入口红；实现后先列举再实跑定向组、共享 oauth:: 与 engine 配置／Slack 消费读取组。每次使用新证据记录名和隔离 SCREENPIPE_DATA_DIR，Rust 1.94、locked／offline，loopback mock 以代理变量守卫避免意外外联（不宣称 OS 级断网）。engine 仅借命令级既有 ORT，不构成其分发验收。同步 feature／索引、research／plan／tasks／acceptance，精确记录命令、exit、摘要与 mock 边界，单独提交、不 push。
 
 Tauri 回调优先级与端口守卫另有源码测试，仅可经获准的官方 test:tauri 队列执行；AB 无占用不是机器级授权，未获排期则如实记 blocked，不裸 Cargo／Tauri 绕行。不执行真实注册／授权、App 运行、安装或其他平台验证。
+
+## T006 Zoom public-client 切片（2026-12-05，实施合同）
+
+### 依据与范围
+
+[Zoom PKCE 原页](https://developers.zoom.us/docs/integrations/PKCE/) 已保存到独占空目录 `target/t006-zoom-pkce-source.OSt8Ro/page.html`（593358 B，SHA-256 `db839b376d05cd8ed1b6492d4391941ccc88d8033939215cb90777ab3d00f723`）。小写 URL 早前返回 404 的目录不改写。原页要求 numeric loopback、只绑定回环、每次授权使用新临时端口、收到响应立即关闭监听；注册匹配只忽略端口，换码仍须使用授权时相同的完整 redirect_uri。既有引擎可由 listen_on_lan 设置绑定 0.0.0.0，且为常驻服务，因此不能复用其 3030 监听器。
+
+本片仅增加 `zoom` 的可选 public app；用户自行在后台启用 Use Public Client OAuth、使用 public client ID、在 public redirect 或共享 allow list 登记 `http://127.0.0.1/connections/oauth/callback`（注册匹配忽略端口），并配置所需权限、重新授权。真实前提仍 blocked；不代用户操作后台，不改 scope、既有旧 relay、无绑定 token 或 12h keep_alive。
+
+### 最小完整实现
+
+- `UserAppFlow` 只为本次 Zoom 授权记录实际 redirect_uri，不将临时端口加入持久 app 指纹；其余十三家指纹、redirect 与认证协议保持不变。`start_loopback(state)` 仅 Zoom 返回一次性监听器，`redirect_uri()` 暴露本次 URI；未启动监听的 Zoom flow 不可换码，也不能再次绑定同一 flow。
+- 监听器实现在 connect crate，仅绑定 `127.0.0.1:0`，获得端口后才允许打开浏览器；只接受一次连接，随后关闭监听 socket。等待超时、请求错误、打开浏览器失败或 future 被取消也释放 socket，不产生后台常驻任务。只对 AddrInUse 重试一次 0 端口，不开放任意监听地址或 callback URL。
+- 只处理有界 GET HTTP/1.1 回调：固定路径、精确 Host、请求头上限 16 KiB、每连接读取最长 10s，并受整个 OAuth timeout 限制。重复／缺失／错误 state、重复 code／error、同时成功与错误、非法请求一律固定诊断并关闭。浏览器页不回显 code、state、原始错误或 query，不发外部请求；provider 拒绝仅保留安全分类。响应写入亦有界，客户端提前关闭不影响已验证结果。
+- Tauri 仅配置了 Zoom app 的新流程使用该监听器，不登记 PENDING_OAUTH，不经过旧 3030 端口守卫；无 app 的 Zoom 仍为原 HTTPS relay。其他十三家继续原 pending／callback 流程，命令签名与绑定不变。
+- 固定 token endpoint `https://zoom.us/oauth/token`；交换为 form 的 client_id、code、原样 redirect_uri、grant_type=authorization_code、code_verifier 五字段，S256 必需；刷新仅 client_id、grant_type=refresh_token、refresh_token 三字段。拒 secret，不发 Basic、scope 或刷新 PKCE。任何 URI 差异（包括端口）或 app 变更均在请求前拒绝。
+- 新响应只投影声明的协议字段，必须包含有效 access／refresh、bearer 类型和正数且不溢出的实际 expires_in，拒绝不完整轮换，不伪造 TTL；继承禁重定向、1 MiB 和固定错误。刷新纳入同进程同一 SecretStore 精确槽位协调，锁内重读、写前比对，保留已有账号 metadata；Zoom 不新增错误分类或同步轮换重试，失败原字节保留。不是跨进程锁或原子 CAS。
+- 配置接口沿用 owner-only／拒所有 Pipe key；secret 保存前固定 400，GET 不回显秘密，DELETE 只删 app 不删账号。旧无绑定 Zoom token 仍走 broker，新 app 不接管它们。
+
+### 验证与交付
+
+先入口行为红，再实现协议与真实 loopback 生命周期测试；先 list 后 run，Rust 1.94、locked／offline、独占数据目录及代理变量守卫（非 OS 级断网）。覆盖授权／换码同 URI、S256、请求字段、坏 app／错配零请求、精确槽位并发与写前保护、旧十三家指纹、旧 Zoom 路线、超时／取消／错误关闭、HTTP 边界与秘密不回显。engine 配置单独验证，Tauri 源码测试未获原生队列排期仍 blocked，不裸跑。同步 feature／索引、research／plan／tasks／acceptance 并独立提交；T006 仍 `[ ]`，FR／SC 不提升，生产默认 broker 未退出。
