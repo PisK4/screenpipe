@@ -1389,6 +1389,17 @@ node target/t009-locked-deps-eval.K7oP9m/verify-staged-transport.mjs /Users/pis/
 - 第三方材料、固定平台 Bun 的来源／完整性／原始许可、CLI `bin/mcp/` 供给与发布前门禁、T010／T011 消费及配置保真分别验收。前端入口当前缺 App ICU 依赖，不由本次窄授权扩大安装解决。
 - 未运行 App、真实 Provider 授权、持续采集、全量 MCP/core/App、Windows／Linux 原生或 140 T020／T021；不发布、不安装、不重启。本切片不提升 Task／FR／SC 状态。
 
+**后续只读原生预检（2026-12-04T10:16:02Z）**：上述切片提交为 `9fba795a5e6c40afd727b24e810daf7cea88f3df`、工作树干净后，另做一次环境探测，证据在 `target/t009-native-preflight.ptpcxf/`（`observed-at.txt`、`queue.*`、`sccache-port.*`）。精确命令与结果：
+
+```bash
+bun --no-env-file run --cwd apps/screenpipe-app-tauri build:tauri:status
+# exit 0；[native-build-queue] idle
+/usr/bin/nc -vz -w 2 127.0.0.1 4226
+# exit 1；nc: connectx to 127.0.0.1 port 4226 (tcp) failed: Connection refused
+```
+
+这是某一时刻的队列／TCP 探测，不是可用性保证；端口拒绝连接不证明服务未安装，也未检查服务配置或运行 sccache 协议检查。AB 会话确认自身没有占用或预留原生时段，不覆盖其他会话排期，也不构成新增执行授权。因既有共享缓存不可用，**停止在预检**：未运行 `test:tauri`（包括 `-- --list`）、原生构建或 bindings，未请求编译槽、未启停／替换缓存、未安装依赖或启动 App。现有 stage 未强制重建，产物身份不变；T009 仍 `[ ]`、FR-008 仍 `blocked`，`@hono/node-server@1.19.9` 许可缺项与 App 原生验收分别保持开放。
+
 ## T008 执行证据（2026-12-03）
 
 被测 worktree：`feature/rebrand-cd`，T007 基线 `07c99d7b6` + 本 T008 未提交差异。`bun run bindings:generate` 更新了检入的 `lib/utils/tauri.ts` 命令文档，不改变 command 签名；前述 `bindings:check` 失败仅因文档不一致，生成后复查通过。`src-tauri` 命令经官方 `native-build-queue.ts`、`pre_build.js` 与机器级队列执行；skills wiremock 使用显式 loopback 端口 `48811`–`48818`。
