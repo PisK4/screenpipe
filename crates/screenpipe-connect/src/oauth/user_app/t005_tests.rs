@@ -119,7 +119,12 @@ async fn t005_fixed_endpoints_secret_requirements_and_old_nine_fingerprints() {
             .unwrap();
         assert!(begin_user_app_oauth(&store, id).await.is_err());
     }
-    for id in ["github_issues", "notion:injected", "jira:injected", "slack"] {
+    for id in [
+        "github_issues",
+        "notion:injected",
+        "jira:injected",
+        "slack:injected",
+    ] {
         assert!(!supports_user_app(id));
     }
     for (id, endpoint) in [

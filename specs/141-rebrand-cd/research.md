@@ -75,6 +75,16 @@
 
 **T005 静态复核后的本地补测（2026-12-05）**：基于机制提交 `de4acf023`，仅新增三支测试，不改产品接口或固定端点。三家坏绑定经生产刷新／读取入口在请求前拒绝并保留原字节；同 app secret 原地轮换后以新凭据完成 mock 刷新，再从生产有效缓存读取入口取新 token；`Arc::ptr_eq` 直接验证锁对象只按精确 store／provider／instance／installation 身份复用。新测试与完整共享 OAuth 均先列举再运行，分别 3 项与 95 项通过（95 项含 18 支三家测试）；engine 未重跑，历史 15／92／11 证据保留。非 loopback HTTP 请求导向绑定但不监听的本地代理端口，loopback mock 直连，不是 OS 级断网证明。成功生产直连刷新、scheduler 整链与三家真实授权仍未覆盖，T005 保持 `[ ]`，FR／SC 不提升；详见 [本地补测验收](acceptance.md#t005-本地边界补测2026-12-05)。
 
+### 1.1.4 T006 五家取证与 Slack public-client 切片（2026-12-05）
+
+五家不能统一改成本地 callback；逐家事实、官方链接和解除条件见 [T006 合同](contracts/oauth-user-app.md#t006-slack-用户令牌切片2026-12-05实施合同)。本片仅实施 Slack public-client S256、user_scope 和用户 token，拒绝配置 secret；通用 rotation 页的 confidential-client secret 规定不覆盖 PKCE 页明确的 desktop 无 secret 例外。启用 PKCE 是用户后台的一次性不可逆操作，本工具不代办；localhost desktop redirect 禁 bot scopes。PKCE app 的 refresh token 30 天过期；轮换 access 的文档 TTL 为 43200 秒，实现采用真实响应，不伪造有效期。真实 app 是否接受现行 localhost URI 仍须用户重新授权验证。
+
+已下载的 Slack 官方原页（ignored 本机证据）：`target/t006-slack-pkce.WLbWRa/page.html` 58668 B，SHA-256 `fcdb52242d352e34813e2651be72e3252bfde10ab303474cd6de6ea4a2496c03`；`target/t006-slack-access.fuEyR6/page.html` 96575 B，`46b8ef1c4cd228fd06c81ad7f761b9c21e36bed62f52e6c172725238cd928f03`；`target/t006-slack-rotation.3DijVn/page.html` 69854 B，`f2fafedef9f32176f733da9742da0e5da21f8e00945c944c461401cdd5880b52`。分别核对 PKCE／desktop 例外、嵌套 authed_user／team、平铺用户刷新与轮换；定向摘录不是逐页全文审查，不能依据缺失推出不支持。Calendly 创建 app 原页 `target/t006-calendly-app.uYbA5N/page.html` 169104 B，`ac3104116a13c1ba20e1c6ff0d8c7649d0ba494a3393690acc69c1d730d6711f`。Zoom 原页 curl 404，目录为空；WebFetch／检索摘录另列，不冒充原页已保存。
+
+Slack 新 token 按白名单重建用户字段，内部同步顶层 token／refresh／expiry 与 authed_user，复用 scheduler、generation 与精确槽位协调；请求前读取覆盖 test／send／read，不改变旧无绑定 token／webhook。另四家本片不新增配置支持：Zoom 缺按 provider 的数字 loopback／监听合同；Calendly 生产要求 HTTPS，native／server 认证与数值 TTL 另核；Zendesk 缺客户子域 endpoint／指纹及生产 callback 合同；QuickBooks 生产 HTTPS 与环境凭据路线未解。五家真实注册、后台配置与重新授权均仍 blocked，T006 不勾选，默认 broker 仍存在，C／SC-001 未完成。Tauri 回调优先级与 3030 守卫需官方队列测试；AB 仅确认没有占用，不构成原生测试时段授权。
+
+**T006 实施与本地验证（2026-12-05）**：在 `44ae07798` 基线上扩展到十三家可选自带 app，T005 当时的十二家口径保留为历史。Slack 只投影 user token，顶层与嵌套字段同步，刷新拒绝用户／team 身份改变；仅精确 `invalid_grant`／`invalid_refresh_token` 且同绑定、同身份同步到不同 refresh token 时重试一次。原始 JSON 消费会绕过 app／expiry 检查，15 分钟 scheduler 扫描与提前 10 分钟窗口也不能保证永不过期，因此新增只针对绑定 token 的窄读取，覆盖 test／send／read，并按实际读到的 effective instance 刷新；无绑定旧 token／webhook 不接管。先记录 14 支入口红与消费组 1 passed／5 failed，再实现并验证；去重后的最终五组分别先列举再运行，Slack 20 项、共享 OAuth 115 项（已含 20 项）、连接测试 3 项、engine 配置 12 项、Slack 接口 5 项均合成通过。桌面已实现新 app localhost 优先及 3030 前置守卫，但两支 Tauri 源码测试未获官方队列排期、未运行；无真实授权，另四家不加配置支持，T006 与 FR／SC 不提升。十一项身份与历史红绿记录见 [Slack 验收](acceptance.md#t006-slack-用户令牌切片2026-12-05)。
+
 ### 1.2 MCP OAuth：两种 redirect 合同
 
 **源码事实**：`crates/screenpipe-engine/src/mcp_servers_api.rs` 的 OAuth start 请求接受可选 `app_scheme`，不接受用户任意指定 `redirect_uri`。

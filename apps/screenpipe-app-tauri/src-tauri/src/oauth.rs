@@ -147,24 +147,6 @@ pub async fn oauth_connect(
         .unwrap_or_default()
         .unwrap_or_default();
 
-    // The provider redirect URI is registered as localhost:3030 (Web-type
-    // OAuth clients require an exact match), so a flow started while the API
-    // server is bound elsewhere can never receive its callback. Fail fast
-    // with an explanation instead of opening a browser flow that dead-ends
-    // on a "Session expired" page.
-    if config.redirect_uri_override.is_none() {
-        let effective_port = std::env::var("SCREENPIPE_PORT")
-            .ok()
-            .and_then(|v| v.parse::<u16>().ok())
-            .unwrap_or(settings.recording.port);
-        if effective_port != 3030 {
-            return Err(format!(
-                "OAuth callbacks require the screenpipe API on port 3030, but it is configured for port {}. Reset the port in settings to use connections.",
-                effective_port
-            ));
-        }
-    }
-
     // Per-account providers (Zendesk) host OAuth on the customer's own subdomain,
     // so the authorization + token endpoints are per-account. When the auth_url
     // carries a `{subdomain}` placeholder, the subdomain arrives as `instance`
@@ -205,6 +187,16 @@ pub async fn oauth_connect(
             .map_err(|e| e.to_string())?,
         None => None,
     };
+    let effective_port = std::env::var("SCREENPIPE_PORT")
+        .ok()
+        .and_then(|v| v.parse::<u16>().ok())
+        .unwrap_or(settings.recording.port);
+    // 自带 app 必须回到本机；在登记 pending 和开浏览器前拒绝无法接收的端口。
+    let redirect_uri = oauth_redirect_uri(
+        config.redirect_uri_override,
+        user_app_flow.is_some(),
+        effective_port,
+    )?;
 
     let state = uuid::Uuid::new_v4().simple().to_string();
     let (tx, rx) = oneshot::channel::<OAuthCallbackResult>();
@@ -223,8 +215,6 @@ pub async fn oauth_connect(
             },
         );
     }
-
-    let redirect_uri = config.redirect_uri_override.unwrap_or(OAUTH_REDIRECT_URI);
 
     let mut auth_url =
         reqwest::Url::parse(&auth_url_str).map_err(|e| format!("bad auth_url: {}", e))?;
@@ -793,6 +783,25 @@ fn extract_email_from_jwt(jwt: &str) -> Option<String> {
         .map(String::from)
 }
 
+fn oauth_redirect_uri(
+    legacy_override: Option<&'static str>,
+    user_app: bool,
+    effective_port: u16,
+) -> Result<&'static str, String> {
+    let redirect_uri = if user_app {
+        OAUTH_REDIRECT_URI
+    } else {
+        legacy_override.unwrap_or(OAUTH_REDIRECT_URI)
+    };
+    if redirect_uri == OAUTH_REDIRECT_URI && effective_port != 3030 {
+        return Err(format!(
+            "OAuth callbacks require the screenpipe API on port 3030, but it is configured for port {}. Reset the port in settings to use connections.",
+            effective_port
+        ));
+    }
+    Ok(redirect_uri)
+}
+
 fn derive_effective_instance(
     integration_id: &str,
     explicit_instance: Option<String>,
@@ -807,6 +816,42 @@ mod tests {
     use super::{derive_effective_instance, oauth_cancel};
     use screenpipe_connect::oauth::{OAuthCallbackResult, PendingOAuth, PENDING_OAUTH};
     use serde_json::json;
+
+    #[test]
+    fn t006_slack_user_app_uses_local_callback_instead_of_legacy_relay() {
+        let legacy = Some("https://screenpi.pe/api/oauth/callback");
+        assert_eq!(
+            super::oauth_redirect_uri(legacy, true, 3030).unwrap(),
+            super::OAUTH_REDIRECT_URI
+        );
+        assert_eq!(
+            super::oauth_redirect_uri(legacy, false, 3030).unwrap(),
+            legacy.unwrap()
+        );
+        assert_eq!(
+            super::oauth_redirect_uri(legacy, false, 4040).unwrap(),
+            legacy.unwrap()
+        );
+        assert_eq!(
+            super::oauth_redirect_uri(None, false, 3030).unwrap(),
+            super::OAUTH_REDIRECT_URI
+        );
+    }
+
+    #[test]
+    fn t006_local_callback_rejects_non_3030_before_pending_registration() {
+        for (legacy, user_app) in [
+            (Some("https://screenpi.pe/api/oauth/callback"), true),
+            (None, true),
+            (None, false),
+        ] {
+            for port in [0, 3031, 4040, u16::MAX] {
+                assert_eq!(super::oauth_redirect_uri(legacy, user_app, port).unwrap_err(), format!(
+                    "OAuth callbacks require the screenpipe API on port 3030, but it is configured for port {}. Reset the port in settings to use connections.", port,
+                ));
+            }
+        }
+    }
 
     #[tokio::test]
     async fn disconnect_failure_survives_support_collection_and_rotation() {

@@ -28,6 +28,8 @@
 
 **T005 本地边界补测（2026-12-05）**：机制提交 `de4acf023` 后仅新增三支回归，覆盖三家错误类型／错配绑定的生产入口前置拒绝、secret 原地轮换后新凭据 mock 刷新及生产有效缓存读取、锁对象精确身份隔离，不改产品接口或端点。先列举三支再实跑 3 passed，完整共享 OAuth 先列举 95 项再实跑 95 passed（含 18 支三家测试）；原 15／92／11 证据不改绑、不相加，engine 本轮未重跑。新摘要与代理守卫边界见 [本地补测验收](acceptance.md#t005-本地边界补测2026-12-05)。成功生产直连刷新、scheduler 整链与真实授权仍未覆盖，T005 保持 `[ ]`，FR／SC 不提升。
 
+**T006 Slack 机制切片（2026-12-05）**：五家取证后仅接入 Slack public app／S256／user_scope，拒绝 secret，检查 `ok:true`，投影并同步顶层与 `authed_user`；精确槽位协调刷新、同用户／workspace 校验、一次同步轮换重试，test／send／read 请求前校验与按需刷新。无绑定旧 token／webhook 不接管，旧十二家指纹不变。新 app 的桌面回调优先 localhost，pending／开浏览器前检查 3030；无 app 的旧 relay 与另外四家路线不改。14 支入口红与消费读取 1 passed／5 failed 均保留；最终先列举再实跑共享 OAuth 115 项（含 Slack 20 项）、连接测试 3 项、engine 配置 12 项、Slack 接口 5 项，不相加，去重前的配置 14 项另留历史身份。Tauri 两支源码测试因未获官方队列排期仍 blocked、未运行；不裸跑。五家真实新 client／后台配置／用户重新授权与另四家结构性路线前提仍分别 blocked，T006 保持 `[ ]`，C／SC-001 不提升。十一项源码身份、命令与解除条件见 [Slack 验收](acceptance.md#t006-slack-用户令牌切片2026-12-05)。
+
 - [X] T002 [US1] 在 `crates/screenpipe-connect/src/oauth.rs` 与相关 tests 补 state 绑定、缺失/错误/重复 callback、交换/刷新失败、token rotation 和日志脱敏的红测；实现共享的错误与 token 保真根因，不依赖供应商注册。保留 instance、并发刷新与最后有效凭据。对应 FR-002–004、FR-011、SC-002。测试过滤器实现时用 `cargo test -p screenpipe-connect <filter> -- --list` 收窄。已通过 OAuth 定向测试；state/重复 callback 覆盖引用引擎既有测试，本轮未重跑。
 - [ ] T003 [US1] 按 `contracts/oauth-provider-routes.md` 实施 `google_docs`、`google_calendar`、`outlook_email`、`teams`、`microsoft365` 路线及回归。每 provider 分别记录结果；新路线缺新 client、供应商后台 redirect 配置或用户重新授权验证时，仅该 provider 标 blocked，解除条件是三项齐备。不得将旧 client_id 视作已获准路线。对应 FR-001–004、SC-001–002。过滤器实现时用 `-- --list` 收窄。
 - [ ] T004 [US1] 按合同实施 `hubspot`、`supabase`、`vercel`、`calcom` 路线与逐 provider 回归；缺新 client、后台 redirect 配置或用户重新授权验证时仅该 provider blocked，解除条件为三项齐备。对应 FR-001–004、SC-001–002。过滤器实现时用 `-- --list` 收窄。

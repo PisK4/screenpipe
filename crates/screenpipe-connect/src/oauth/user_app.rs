@@ -38,7 +38,11 @@ enum TokenMetadata {
     Common,
     Notion,
     Github,
+    Slack,
 }
+
+pub(super) mod slack;
+pub use slack::load_oauth_json as load_slack_oauth_json;
 
 #[derive(Clone, Copy)]
 struct Provider {
@@ -92,6 +96,10 @@ fn provider(integration_id: &str) -> Result<Provider> {
             policy.pkce = false;
             policy.secret_required = true;
             "https://auth.atlassian.com/oauth/token"
+        }
+        "slack" => {
+            policy.metadata = TokenMetadata::Slack;
+            "https://slack.com/api/oauth.v2.access"
         }
         "github" => {
             policy.metadata = TokenMetadata::Github;
@@ -150,7 +158,7 @@ impl UserAppFlow {
                 !matches!(
                     key.as_str(),
                     "client_id" | "code_challenge" | "code_challenge_method"
-                )
+                ) && !(self.integration_id == "slack" && key == "scope")
             })
             .collect();
         let mut query = url.query_pairs_mut();
@@ -196,7 +204,9 @@ pub fn validate_user_app(app: &UserOAuthApp) -> Result<()> {
 /// 与保存端共用逐 provider 输入校验，供 HTTP 层区分 400 与存储故障。
 pub fn validate_user_app_for(integration_id: &str, app: &UserOAuthApp) -> Result<()> {
     validate_user_app(app)?;
-    if provider(integration_id)?.secret_required && app.client_secret.is_none() {
+    if (provider(integration_id)?.secret_required && app.client_secret.is_none())
+        || (integration_id == "slack" && app.client_secret.is_some())
+    {
         bail!("invalid OAuth app configuration");
     }
     Ok(())
@@ -325,6 +335,7 @@ async fn token_request(
     form: &[(&str, &str)],
     app: &UserOAuthApp,
     policy: Provider,
+    refresh: bool,
 ) -> std::result::Result<Value, TokenError> {
     let failure = |message, status| TokenError {
         message,
@@ -353,7 +364,7 @@ async fn token_request(
     let request = match policy.metadata {
         TokenMetadata::Notion => request.header("Notion-Version", "2026-12-01"),
         TokenMetadata::Github => request.header(reqwest::header::ACCEPT, "application/json"),
-        TokenMetadata::Common => request,
+        TokenMetadata::Common | TokenMetadata::Slack => request,
     };
     let request = match policy.encoding {
         TokenEncoding::Form => request.form(&form),
@@ -379,14 +390,31 @@ async fn token_request(
         return Err(TokenError {
             message: "OAuth app token request rejected",
             status: Some(status),
-            invalid_grant: super::looks_like_invalid_grant(
-                status,
-                &String::from_utf8_lossy(&bytes),
-            ),
+            invalid_grant: if policy.metadata == TokenMetadata::Slack {
+                serde_json::from_slice::<Value>(&bytes)
+                    .is_ok_and(|value| slack::invalid_refresh(&value))
+            } else {
+                super::looks_like_invalid_grant(status, &String::from_utf8_lossy(&bytes))
+            },
         });
     }
     let value: Value = serde_json::from_slice(&bytes)
         .map_err(|_| failure("OAuth app token response is not JSON", Some(status)))?;
+    if policy.metadata == TokenMetadata::Slack {
+        if value["ok"].as_bool() != Some(true) {
+            return Err(TokenError {
+                message: "OAuth app token request rejected",
+                status: Some(status),
+                invalid_grant: slack::invalid_refresh(&value),
+            });
+        }
+        return slack::project(&value, refresh).ok_or_else(|| {
+            failure(
+                "OAuth app token response has invalid Slack credentials",
+                Some(status),
+            )
+        });
+    }
     if !value["access_token"]
         .as_str()
         .is_some_and(|s| !s.trim().is_empty())
@@ -556,7 +584,7 @@ async fn exchange_user_app_code_at(
     if flow.pkce {
         form.push(("code_verifier", flow.verifier.as_str()));
     }
-    let mut token = token_request(endpoint, &form, &app, policy)
+    let mut token = token_request(endpoint, &form, &app, policy, false)
         .await
         .map_err(|error| anyhow!("{error}"))?;
     let app = bound_app(store, integration_id, &binding).await?;
@@ -606,6 +634,7 @@ async fn request_installation_token(
         ],
         app,
         policy,
+        false,
     )
     .await
     .map_err(|error| anyhow!("{error}"))?;
@@ -719,7 +748,11 @@ async fn refresh_bound_token_at(
     if policy.installation_grant {
         return refresh_installation_token(store, integration_id, instance, stored, endpoint).await;
     }
-    let coordinated = matches!(integration_id, "notion" | "jira" | "github");
+    let is_slack = integration_id == "slack";
+    if is_slack {
+        slack::validate_stored(&stored)?;
+    }
+    let coordinated = matches!(integration_id, "notion" | "jira" | "github" | "slack");
     let lock = if coordinated {
         Some(refresh_lock(store, integration_id, instance, None)?)
     } else {
@@ -744,6 +777,12 @@ async fn refresh_bound_token_at(
         if current.get(APP_FIELD) != Some(binding) {
             bail!("OAuth app token changed; authorize again");
         }
+        if is_slack {
+            slack::validate_stored(&current)?;
+            if !slack::same_identity(&stored, &current) {
+                bail!("OAuth app token changed Slack identity; authorize again");
+            }
+        }
         if current != stored && super::oauth_json_has_valid_access_token(&current) {
             return Ok(current["access_token"]
                 .as_str()
@@ -761,7 +800,7 @@ async fn refresh_bound_token_at(
             .as_str()
             .ok_or_else(|| anyhow!("OAuth app token has no refresh_token"))?;
         let form = [("grant_type", "refresh_token"), ("refresh_token", refresh)];
-        match token_request(endpoint, &form, &app, policy).await {
+        match token_request(endpoint, &form, &app, policy, true).await {
             Ok(response) => {
                 if coordinated {
                     bound_app(store, integration_id, binding).await?;
@@ -777,7 +816,11 @@ async fn refresh_bound_token_at(
                     .as_str()
                     .expect("validated token response")
                     .to_owned();
-                let merged = super::merge_refresh_response(&stored, &response);
+                let merged = if is_slack {
+                    slack::merge_refresh(&stored, &response)?
+                } else {
+                    super::merge_refresh_response(&stored, &response)
+                };
                 super::write_oauth_token_instance(Some(store), integration_id, instance, &merged)
                     .await?;
                 return Ok(access);
@@ -793,7 +836,11 @@ async fn refresh_bound_token_at(
                         super::load_oauth_json_exact(Some(store), integration_id, instance).await
                     };
                     if let Some(fresh) = fresh {
-                        if super::synced_refresh_token(&stored, &fresh).is_some() {
+                        if super::synced_refresh_token(&stored, &fresh).is_some()
+                            && (!is_slack
+                                || (slack::validate_stored(&fresh).is_ok()
+                                    && slack::same_identity(&stored, &fresh)))
+                        {
                             stored = fresh;
                             continue;
                         }
@@ -811,6 +858,9 @@ mod provider_tests;
 
 #[cfg(test)]
 mod t005_tests;
+
+#[cfg(test)]
+mod t006_slack_tests;
 
 #[cfg(test)]
 mod tests {
@@ -859,7 +909,7 @@ mod tests {
                 "https://login.microsoftonline.com/common/oauth2/v2.0/token"
             );
         }
-        assert!(!supports_user_app("slack"));
+        assert!(!supports_user_app("slack:injected"));
         assert!(!supports_user_app("google-docs:injected"));
     }
 
@@ -918,7 +968,7 @@ mod tests {
             assert!(save_user_app(&store, "google-docs", bad).await.is_err());
             assert_eq!(store.get("oauth-app:google-docs").await.unwrap(), before);
         }
-        assert!(save_user_app(&store, "slack", app("ok", None))
+        assert!(save_user_app(&store, "slack:injected", app("ok", None))
             .await
             .is_err());
         assert!(serde_json::from_value::<UserOAuthApp>(

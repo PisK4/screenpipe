@@ -9,8 +9,8 @@
 | 项 | 值 |
 |---|---|
 | 状态 | partial；通用凭据代理、四种授权入口、两条后台流与 `/add` 已有实现；逐 provider 未穷举，写回边界仍待逐项裁决 |
-| 最近核对 | 2026-12-05；141 T005 本地补测后共享 OAuth 95 项合成通过，含 18 支 Notion／Jira／GitHub 测试；engine 配置路由沿用机制切片的 11 项历史结果，本轮未重跑；T003 的 65／9、T004 的 77／10 与 T005 机制切片的 15／92／11 分别保留，不相加；Tauri 与真实授权未验，MCP 与 Composio 合同不变 |
-| 代码基线 | 原剖面 `e81e5e300fe199330291f88c2db465ee721c5a39`；保存边界补核 `ee4c766b3b37615989be8ef42a0ecc715906716a`；Composio consumer MCP 沿用 `5a8f3076a`；141 T023 核对版本 `210bc7e92`；T003 机制提交 `d57988a4d`，engine 历史复验版本 `19de377a7`；T004 提交 `92ff70f50`；T005 机制提交 `de4acf023`；本轮在其上仅补三支测试，产品未改，六项新摘要与历史身份分别见 141 acceptance；其他范围沿用原证据 |
+| 最近核对 | 2026-12-05；141 T006 Slack 切片：共享 OAuth 115 项通过（含 Slack 协议／读取 20 项），Slack 连接测试 3 项、engine 配置路由 12 项、Slack 接口 5 项合成通过；各组不相加，历史结果保留各自身份；Tauri 新增回调测试未获原生排期、未运行，真实授权未验；MCP 与 Composio 合同不变 |
+| 代码基线 | 原剖面 `e81e5e300fe199330291f88c2db465ee721c5a39`；保存边界补核 `ee4c766b3b37615989be8ef42a0ecc715906716a`；Composio consumer MCP 沿用 `5a8f3076a`；141 T023 核对版本 `210bc7e92`；T003 机制提交 `d57988a4d`，engine 历史复验版本 `19de377a7`；T004 提交 `92ff70f50`；T005 机制与补测提交 `de4acf023`／`44ae07798`；本轮基于 `44ae07798` 加 T006 Slack 产品／测试差异，十一项身份与历史证据分别见 141 acceptance；其他范围沿用原证据 |
 | 平台 | 仅 macOS 及其共享实现；不评价其他平台 |
 | 范围 | 静态阅读源码、配置与已有测试；OAuth 脱敏/失败保真另有合成 crate 测试（不访问真实 broker、凭据或录制） |
 | 相关规格 | [034 直连评估](../../specs/034-oauth-direct-connection/plan.md)；[134 Composio 账户解耦](../../specs/134-composio-account-decoupling/spec.md)；[141 连接与供给自主化](../../specs/141-rebrand-cd/spec.md)；写回（C03）仍待复核，见 [REMAINING-WORK](../fork-audit/REMAINING-WORK.md) |
@@ -46,16 +46,16 @@ Screenpipe 云账户已从现行产品移除。第三方服务自己的 OAuth、
 ## 2. 用户怎么连接一个服务
 
 1. 在 Settings → Connections 选择服务卡片。
-2. OAuth 服务点 Connect，浏览器按该 provider 的回调配置完成流程：17 家中 12 家使用 `http://localhost:3030/connections/oauth/callback`，另外 zendesk、zoom、calendly、slack、quickbooks 五家仍使用旧 HTTPS 回调 `https://screenpi.pe/api/oauth/callback`。回调按 `state` 唤醒等待中的流程，成功后令牌写入 SecretStore。交换或刷新失败的错误信息会脱敏授权码与已知令牌；刷新响应缺少 `access_token` 时不写回，保留最后有效凭据。
+2. OAuth 服务点 Connect，浏览器按该 provider 的回调配置完成流程：未配置自带 app 时，17 家中 12 家使用 `http://localhost:3030/connections/oauth/callback`，zendesk、zoom、calendly、slack、quickbooks 五家仍使用旧 HTTPS 回调 `https://screenpi.pe/api/oauth/callback`。Slack 显式配置 public app 后，新授权改用上述 localhost URI，先检查有效 API 端口为 3030，再登记 pending／打开浏览器；无 app 的 Slack 旧路线及另外四家的回调不变。回调按 `state` 唤醒等待中的流程，成功后令牌写入 SecretStore。交换或刷新失败的错误信息会脱敏授权码与已知令牌；刷新响应缺少 `access_token` 时不写回，保留最后有效凭据。
 3. 凭证服务填字段后 Save & Test；代理会用保存的凭据发一次测试请求。
 4. 需要多账号的服务按账号身份分槽保存；逐账号隔离和所有 provider 的行为本批未运行验证。
 5. 断开只删除本地令牌和配置；provider 侧授权是否同时撤销，本批未定位到统一实现。
 
-上述 17 家普通 Connector OAuth 在没有显式配置新 app 时，exchange／refresh 默认仍请求 `https://screenpi.pe/api/oauth/exchange`；本地 callback 不表示令牌交换也已直连 provider。十二家增加了以下可选机制，但 141 T003–T006 仍缺逐家可用新 client、后台 redirect／scopes 配置与用户重新授权证据，不能静默迁移旧 token 或宣称连接自主化完成；逐家状态见 [141 路线合同](../../specs/141-rebrand-cd/contracts/oauth-provider-routes.md)。
+上述 17 家普通 Connector OAuth 在没有显式配置新 app 时，exchange／refresh 默认仍请求 `https://screenpi.pe/api/oauth/exchange`；本地 callback 不表示令牌交换也已直连 provider。十三家增加了以下可选机制，但 141 T003–T006 仍缺逐家可用新 client、后台 redirect／scopes 配置与用户重新授权证据，不能静默迁移旧 token 或宣称连接自主化完成；逐家状态见 [141 路线合同](../../specs/141-rebrand-cd/contracts/oauth-provider-routes.md)。
 
-### 十二家显式自带 OAuth app（无配置表单）
+### 十三家显式自带 OAuth app（无配置表单）
 
-`google-docs`、`google-calendar`、`outlook-email`、`teams`、`microsoft365`、`hubspot`、`supabase`、`vercel`、`calcom`、`notion`、`jira`、`github` 可分别配置用户自己的 `client_id` 和协议要求的 `client_secret`。这些是运行期 id，不接受 `google_docs`、`cal.com` 或源文件名 `github_issues` 等别名。当前没有 UI 表单；配置接口是 `GET`／`PUT`／`DELETE /connections/:id/oauth-app`，三种方法均只接受非空 owner API key 的 `Bearer` 认证，所有 `sp_pipe_` token 都拒绝。关闭 API 认证或没有 owner key 时，这组配置接口不可用，不因全局关闭认证而开放。
+`google-docs`、`google-calendar`、`outlook-email`、`teams`、`microsoft365`、`hubspot`、`supabase`、`vercel`、`calcom`、`notion`、`jira`、`github`、`slack` 可分别配置用户自己的 `client_id` 和协议要求的 `client_secret`；Slack public app 必须不带 secret。这些是运行期 id，不接受 `google_docs`、`cal.com` 或源文件名 `github_issues` 等别名。当前没有 UI 表单；配置接口是 `GET`／`PUT`／`DELETE /connections/:id/oauth-app`，三种方法均只接受非空 owner API key 的 `Bearer` 认证，所有 `sp_pipe_` token 都拒绝。关闭 API 认证或没有 owner key 时，这组配置接口不可用，不因全局关闭认证而开放。
 
 - `PUT` 整份替换 app 配置，不将连接标成“已连接”；`GET` 只返回 `configured`、非密 `client_id`、`has_client_secret`，不回显 secret；`DELETE` 只删 app，不删账号 token、实例或墓碑，也不宣称撤销 provider 授权。
 - 配好 app 后，下一次 Connect 使用该 client，按下表选择认证与 PKCE，交换／续签直连固定 provider token endpoint；不接受任意 endpoint、tenant 或 scope。app 配置与新授权都要求 SecretStore；存储不可用或读取失败直接报错，不能解释成“未配置”并回退 broker。正常读取且确实未配置时才保留旧授权路线。
@@ -72,18 +72,23 @@ Screenpipe 云账户已从现行产品移除。第三方服务自己的 OAuth、
 | Notion | secret 必需；不发送未经核实的 PKCE 参数 | JSON + HTTP Basic，body 不重复凭据；token 请求固定 Notion-Version 2026-12-01，内容代理版本不变；刷新轮换 access／refresh，只投影声明的 workspace／bot／owner／模板字段，不伪造 TTL |
 | Jira | secret 必需；不发送未经核实的 PKCE 参数 | JSON body 传 client_id／secret；保留 audience／prompt／offline_access，轮换的新 refresh 覆盖旧值，保留已有 cloud_id／workspace_name |
 | GitHub | secret 必需；S256 PKCE | form + Accept: application/json；交换不发送 grant_type，刷新才发 refresh_token grant；兼容长期无 refresh token 与实际返回的过期／轮换形态，保留具名实例，不扩默认 scope |
+| Slack | 仅 public app，必须不带 secret；S256 PKCE，仅既有 user_scope | form 直连 oauth.v2.access，不发送 Basic／secret；检查 ok:true，只投影用户令牌与 team，忽略顶层 bot token／webhook；用户令牌在顶层与 authed_user 同步，支持长期初始令牌及实际返回的轮换形态 |
 
 HubSpot／Supabase／Vercel／Notion／Jira／GitHub 的配置缺少必需 secret 时，在保存前返回固定 400，不替换原 app。Vercel 使用响应的实际 expires_in（必须为 1–3600 秒），仅新绑定 token 以 installation_id 推导实例，旧无绑定 token 仍按原身份与键读取。过期的新 installation 仍可恢复，调用时按需续签，不进入无 refresh_token 的后台保活；同一进程内同一 SecretStore 的 token 槽／installation 以异步锁协调，后到调用复用已更新有效 token。续签前后重读，发现 app／token 改变则拒绝写回；不宣称跨进程协调或数据库原子 compare-and-set。
 
 Notion／Jira／GitHub 的刷新也在同一进程、同一 SecretStore 的精确槽位锁内重读并复用已更新的有效 token；成功写回前再核对 app／槽位，断开、重连或同步改变时拒绝覆盖。仅 invalid_grant 且同绑定同步到了不同 refresh token 时重试一次。Notion 未返回 TTL 时不伪造有效期；GitHub 长期无 refresh token 的有效令牌可读、可枚举，不为其制造刷新请求。未知嵌套 metadata 不落盘，null 不清除既有字段。
 
-T005 机制提交 `de4acf023` 后，仅补三支测试，产品未改：三家坏绑定在生产入口请求前拒绝、secret 原地轮换后使用新凭据完成 mock 刷新并从有效缓存读取、锁对象按精确身份隔离。补测后完整共享 OAuth 95 项合成通过，含 18 支三家测试；engine 配置路由沿用机制切片的 11 项历史结果，本轮未重跑。原 15／92／11 与 T003 的 65／9、T004 的 77／10 各自保留，不改绑、不相加；成功生产直连刷新与 scheduler 整链仍未覆盖。新旧命令与身份分别见 [141 acceptance](../../specs/141-rebrand-cd/acceptance.md)及[本地补测验收](../../specs/141-rebrand-cd/acceptance.md#t005-本地边界补测2026-12-05)。这不构成固定 ORT 供给或分发验收；桌面官方测试仍因 MCP 预构建失败未进入 Rust 编译，本切片未占用原生队列。没有注册真实 app、真实授权或 App 运行证据。固定 `http://localhost:3030/connections/oauth/callback` 是否被用户的新 app 接受仍须逐家核实；Supabase 的完整续签条件与 Cal.com 是否强制字面 code_challenge_method 参数也待真实验证，不能由 Google 推荐的 IP loopback 推断当前 URI 已获准。机制落地但无人配置时默认仍走旧 broker，C 未完成；详见[机制合同](../../specs/141-rebrand-cd/contracts/oauth-user-app.md)与 [T003 验收记录](../../specs/141-rebrand-cd/acceptance.md#t003-自带-app-机制切片2026-12-04)。
+Slack 新绑定令牌由 test／send／read 共用请求前读取：即使缓存尚有效，也先核对 app、用户／workspace 身份及顶层与 authed_user 的一致性；过期时刷新实际选中的实例，随后精确重读，不返回旧令牌或改用另一 workspace。刷新只在同一进程、同一 SecretStore 的精确槽位协调；只有精确 `invalid_grant`／`invalid_refresh_token` 且同步到了同 app、同用户／team 的不同 refresh token，才有一次重试。无绑定旧用户令牌和 incoming_webhook 原样读取，即使已配置新 app 也不迁移、不接管刷新。用户须在 Slack 后台自行启用不可逆的 PKCE 设置、登记现行 localhost URI 与所需用户权限，再重新授权；本工具不代办这些外部操作。
+
+141 T006 Slack 切片的最终合成回归：共享 OAuth 115 项（含 Slack 协议／读取 20 项）、Slack 连接测试 3 项、engine 配置路由 12 项、Slack 接口 5 项分别先列举再实跑通过，各组不相加。覆盖新绑定读取／刷新、owner-only／拒 secret、旧用户与 webhook、接口错误和 workspace 选择；成功请求仍是 loopback mock，不是固定生产端点或 scheduler 整链验证。精确命令、十一项源码摘要、入口红／消费红与历史结果见 [Slack 切片验收](../../specs/141-rebrand-cd/acceptance.md#t006-slack-用户令牌切片2026-12-05)。T003 的 65／9、T004 的 77／10、T005 的 15／92／11 与[补测 3／95](../../specs/141-rebrand-cd/acceptance.md#t005-本地边界补测2026-12-05)保留各自版本，不改绑。engine 仅借本机 ORT，不构成固定供给或分发验收。Tauri 回调选择与端口守卫已有源码测试，但未获原生队列排期、未编译或执行；较早官方尝试停在 MCP 预构建阶段，本片未重试。
+
+没有真实 app 注册、授权或 App 运行证据。现行 localhost URI 是否被用户的新 app 接受仍须逐家核实；Supabase 完整续签条件与 Cal.com 是否强制字面 code_challenge_method 也待真实验证。Zoom 的数字 loopback／监听、Calendly 的生产 HTTPS callback 与认证、Zendesk 的客户子域 endpoint／绑定身份、QuickBooks 的生产 HTTPS callback 与环境凭据分别待解决，不统一套用 Slack 路线。机制落地但无人配置时默认仍走旧 broker，T006 保持未完成，C／SC-001 不提升；详见[机制合同](../../specs/141-rebrand-cd/contracts/oauth-user-app.md)。
 
 四种授权入口共用 SecretStore，但没有统一授权 broker：
 
 | 入口 | 机制 | 谁批准 |
 |---|---|---|
-| 桌面 OAuth | Tauri `oauth_connect` + provider 指定的 localhost／旧 HTTPS 回调；十二家显式自带 app 按各自协议选择认证／PKCE 并直连，未配置的新授权及无绑定旧 token 仍走旧 broker | 用户在浏览器同意 |
+| 桌面 OAuth | Tauri `oauth_connect` + provider 指定的 localhost／旧 HTTPS 回调；十三家显式自带 app 按各自协议选择认证／PKCE 并直连，未配置的新授权及无绑定旧 token 仍走旧 broker | 用户在浏览器同意 |
 | Agent 阻塞连接 | `POST /v1/connect-request` → 事件总线 → 会话内连接卡 | 用户在聊天里 Allow／Deny |
 | MCP OAuth | MCP server store 自己的 OAuth 流程 | 用户在 provider 页面同意 |
 | 手工凭据 | 保存字段后任何持权调用方直接使用 | 连接时即授权，没有逐次确认 |
@@ -148,12 +153,12 @@ curl "http://localhost:3030/connections/notion/proxy/v1/users/me"
 | MCP OAuth 令牌 | `secrets.sqlite` 的加密记录 | 键形如 `mcp-oauth:{server}` |
 | 旧明文连接 | `~/.screenpipe/connections.json` | 只在没有 SecretStore 时回落；读到旧文件会尝试迁移 |
 | 内置 OAuth app | 二进制保留既有公开 client id，不包含 app secret | 未配置的新授权及无绑定旧 token 仍走旧 `screenpi.pe` broker；未验证该服务 |
-| 十二家用户自带 OAuth app | 仅存 SecretStore 的 `oauth-app:{id}`，与账号 token 分离 | secret 是否必需按 provider 决定，均不回显、不进 Agent／Pipe 配置；仅匹配绑定的新 token 直连，app 不可用时不回退 broker；无 SecretStore 时拒绝，不写明文文件 |
+| 十三家用户自带 OAuth app | 仅存 SecretStore 的 `oauth-app:{id}`，与账号 token 分离 | secret 是否必需按 provider 决定，均不回显、不进 Agent／Pipe 配置；仅匹配绑定的新 token 直连，app 不可用时不回退 broker；无 SecretStore 时拒绝，不写明文文件 |
 | 连接墓碑 | 本地文件 | 删除连接时写入，防止旧状态复活；重建时清除 |
 
 凭据不会进入模型上下文：向 Agent 与 Pipe 渲染的是代理 URL 和非密配置，`safe_connection_config` 默认拒绝未知字段。
 
-17 家 integration OAuth 的默认供给仍是旧 `https://screenpi.pe/api/oauth/exchange`，回调落在 localhost 不等于交换已直连。十二家自带 app 机制不替代真实注册与重新授权；无绑定的旧 token／instance 不静默迁移或改绑，带绑定的 token 只使用匹配 app。当前 141 的逐家真实验收均为 blocked，路线与解除条件见 [OAuth 路线合同](../../specs/141-rebrand-cd/contracts/oauth-provider-routes.md)、[T003 机制验收](../../specs/141-rebrand-cd/acceptance.md#t003-自带-app-机制切片2026-12-04)、[T004 机制验收](../../specs/141-rebrand-cd/acceptance.md#t004-四家协议扩展2026-12-05)及 [T005 机制验收](../../specs/141-rebrand-cd/acceptance.md#t005-三家协议扩展2026-12-05)，034 plan 只作历史设计背景。MCP OAuth 和 Composio consumer MCP 是另外两条路径；前者仍用 `mcp-oauth:{server}`，后者保存本地 consumer key，不走产品账户或旧 relay。
+17 家 integration OAuth 的默认供给仍是旧 `https://screenpi.pe/api/oauth/exchange`，回调落在 localhost 不等于交换已直连。十三家自带 app 机制不替代真实注册与重新授权；无绑定的旧 token／instance 不静默迁移或改绑，带绑定的 token 只使用匹配 app。当前 141 的逐家真实验收均为 blocked，路线与解除条件见 [OAuth 路线合同](../../specs/141-rebrand-cd/contracts/oauth-provider-routes.md)、[T003 机制验收](../../specs/141-rebrand-cd/acceptance.md#t003-自带-app-机制切片2026-12-04)、[T004 机制验收](../../specs/141-rebrand-cd/acceptance.md#t004-四家协议扩展2026-12-05)及 [T005 机制验收](../../specs/141-rebrand-cd/acceptance.md#t005-三家协议扩展2026-12-05)，034 plan 只作历史设计背景。MCP OAuth 和 Composio consumer MCP 是另外两条路径；前者仍用 `mcp-oauth:{server}`，后者保存本地 consumer key，不走产品账户或旧 relay。
 
 ## 5. 两条后台流，别误读成“同步”
 

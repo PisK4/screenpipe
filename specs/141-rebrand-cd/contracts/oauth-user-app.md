@@ -148,3 +148,33 @@ T003 切片只支持运行期 id `google-docs`、`google-calendar`、`outlook-em
 以机制提交 `de4acf023231fe4131a9588262c9d4aa40de17e6` 为基线，仅补三支回归，不改产品接口或增加 endpoint 注入：生产刷新入口对三家错误类型／错配 app 绑定在请求前拒绝，保留原字节且不请求 broker；同 app 原地轮换 secret 后绑定不变，使用新 secret 完成 mock 刷新并可从生产缓存读取入口取得新 token；锁对象在同一 SecretStore／provider／槽位内复用，不跨 store、provider、槽位或 installation 共享。新测试使用独占实例名，不影响既有精确代次断言。
 
 先列举再运行新测试及完整共享 OAuth；各次使用新的隔离数据目录和记录名，保留原 15／92／11 项证据及摘要。测试进程将非 loopback HTTP 请求导向不可用的本地代理，允许 loopback mock；这不是 OS 级断网证明。成功的生产直连刷新、scheduler 整链与真实三家授权仍未覆盖，T005／FR／SC 状态不提升。
+
+## T006 Slack 用户令牌切片（2026-12-05，实施合同）
+
+### 逐家路线与外部前提
+
+本片只实现 `slack` 的用户自带 public app／S256 PKCE，另外四家不增加配置支持、不改旧 callback。五家的真实新 client、供应商后台 callback／权限配置和用户重新授权均仍 blocked；T006 保持 `[ ]`，默认 broker 未退出，C／SC-001 不提升。
+
+| Provider | 官方资料与当前限制 | 本片决定／解除条件 |
+|---|---|---|
+| Slack | [PKCE](https://docs.slack.dev/authentication/using-pkce/) 明确启用后 app 变为 public client，localhost 按 desktop redirect；desktop 不可申请 bot scopes，交换及 desktop 刷新不带 secret；[oauth.v2.access](https://docs.slack.dev/reference/methods/oauth.v2.access/) 给出嵌套 authed_user；[rotation](https://docs.slack.dev/authentication/using-token-rotation/) 给出用户刷新形态 | 仅 user_scope，保留 send／read_write 两档；用户须自行启用 PKCE 并登记现行 localhost URI。通用 rotation 页的 secret 要求不覆盖 PKCE 页明确的 desktop public-client 例外；不代用户修改不可逆的后台设置 |
+| Zoom | [PKCE](https://developers.zoom.us/docs/integrations/pkce/)／[loopback](https://developers.zoom.us/changelog/platform/pkce-loopback/) 要求数字 loopback，而非 localhost；公开客户端 form 不带 Basic／secret | blocked：另行设计按 provider 选择数字 loopback 与监听／端口合同；搜索与页面摘录不等于已保存原页，本机原页下载仍 404 |
+| Calendly | [创建 app](https://developer.calendly.com/docs/authentication/creating-an-oauth-app) 要求 S256，HTTP localhost 只列 Sandbox，Production 仅 HTTPS；[token](https://developer.calendly.com/api-docs/calendly-o-auth/o-auth/post-oauth-refresh-token) 与[轮换](https://developer.calendly.com/docs/authentication/refresh-token-rotation-guide) 另有认证／单次刷新合同 | blocked：先解决生产 callback，澄清 native／server 的 client_id body 与 Basic 组合及数值 TTL；不把 sandbox 支持冒充生产可用 |
+| Zendesk | [refresh token](https://developer.zendesk.com/documentation/authentication/refresh-token/) 的 JSON token endpoint 位于客户子域，刷新立即替换旧 access／refresh；本地测试 callback 例子不代表 global client 的生产许可 | blocked：新 client、子域校验与 endpoint／指纹身份合同、生产 callback 独立承接；不引入任意 URL |
+| QuickBooks | [OAuth](https://static.developer.intuit.com/output_html/qbo/docs/develop/authentication-and-authorization/oauth-2.0.html) 的固定 token endpoint 使用 Basic＋form，realmId 来自 callback；[FAQ](https://static.developer.intuit.com/output_html/qbo/docs/develop/authentication-and-authorization/faq.html)／官方支持区分 sandbox localhost 与生产 HTTPS、禁止 IP | blocked：生产 HTTPS callback 与 environment 凭据先解决；不把 SPA 无正文或 sandbox 资料写成生产成功 |
+
+### Slack 的最小完整实现
+
+- 固定 token endpoint `https://slack.com/api/oauth.v2.access`，form body；交换带 client_id、code、同值 redirect_uri、grant_type=authorization_code、code_verifier，刷新带 client_id、grant_type=refresh_token、refresh_token，不带 Basic、client_secret、scope 或 PKCE 参数。配置存在 secret 时保存前固定 400，已有 app／token 字节不变；坏存储不能被当作未配置。
+- 新 app flow 优先使用 `http://localhost:3030/connections/oauth/callback`，并在登记 pending／开浏览器前检查有效 API 端口为 3030。无 app 时仍用 Slack 原 HTTPS relay；不删除静态 override，不改另外四家的路线、不改 Tauri 命令签名／绑定。
+- 授权 URL 只保留既有 user_scope，删除可能遗留的 bot scope；不扩 send／read_write 权限。必须验证 JSON `ok:true`，包括 HTTP 200 的 `ok:false` 也用固定错误拒绝；只有精确 `invalid_grant`／`invalid_refresh_token` 可进入既有同绑定同步轮换的一次有界重试；同步到的新令牌还须保持相同用户与 workspace 身份。
+- 按白名单重建 user／team：交换要求 authed_user 的有效 user token、user id 和 team id；忽略顶层 bot token、incoming_webhook 及所有未知回显。刷新接受嵌套 authed_user 或明确 token_type=user 的平铺用户响应，不接受 bot-only／app-level 响应。过期和 refresh 字段成对校验，采用实际 expires_in，不凭前缀猜 TTL；无过期／refresh 的初始用户令牌可保持长期形态。
+- 内部保存同步的顶层 access_token／refresh_token／expires_in 与嵌套 authed_user，以复用既有有效期、scheduler、generation 和同步重试，不改变这些共享规则。刷新合并保留 user id、team、workspace／channel metadata，响应身份错配时零写入。仅同进程同一 SecretStore 精确槽位协调，不声称跨进程锁或原子 CAS。
+- Slack test、send 与 read 共用新绑定 token 的请求前校验／按需刷新读取；保留 authed_user、team、workspace 与 channel 兼容形状。无绑定旧 token／webhook 原样读取，不迁移、不经 oauth.v2.exchange 转换、不新增后台保活。
+- 继承 10s connect／30s request、禁重定向、1 MiB 上限、固定安全错误、owner-only／拒 Pipe、DELETE 只删 app 和最后有效凭据保真。旧十二家指纹与请求协议保持不变。
+
+### 红绿与交付
+
+先新增并列举 Slack 回归再实跑入口红；实现后先列举再实跑定向组、共享 oauth:: 与 engine 配置／Slack 消费读取组。每次使用新证据记录名和隔离 SCREENPIPE_DATA_DIR，Rust 1.94、locked／offline，loopback mock 以代理变量守卫避免意外外联（不宣称 OS 级断网）。engine 仅借命令级既有 ORT，不构成其分发验收。同步 feature／索引、research／plan／tasks／acceptance，精确记录命令、exit、摘要与 mock 边界，单独提交、不 push。
+
+Tauri 回调优先级与端口守卫另有源码测试，仅可经获准的官方 test:tauri 队列执行；AB 无占用不是机器级授权，未获排期则如实记 blocked，不裸 Cargo／Tauri 绕行。不执行真实注册／授权、App 运行、安装或其他平台验证。

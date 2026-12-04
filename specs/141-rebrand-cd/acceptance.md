@@ -365,6 +365,113 @@ cargo test --locked --offline -q -p screenpipe-connect --lib oauth::
 
 **保留边界**：成功生产直连刷新、scheduler 整链、三家真实 app／后台 callback／scopes／用户重新授权、App 与其他平台仍未覆盖；没有新增产品 endpoint 注入，没有真实凭据或录制读写，没有占用原生队列、安装或重启。T005 仍 `[ ]`；三家真实验收仍逐家 blocked，FR／SC 矩阵与默认旧 broker 不变，C＋D 未完成，140 T020／T021 义务不关闭。
 
+## T006 Slack 用户令牌切片（2026-12-05）
+
+**范围与被测身份**：基于 `44ae07798343f8bdddf0de1cab77bc30933a24a0` 加本片未提交的产品／测试差异，仅新增 Slack public app 路线；自带 app 支持从十二家扩展到十三家。固定 `https://slack.com/api/oauth.v2.access`、S256、既有 user_scope，拒绝 secret；按白名单投影用户／team，同步顶层与 authed_user，精确槽位协调刷新；test／send／read 共用绑定／形状／有效期检查及按需刷新。无绑定旧用户令牌和 webhook 不迁移、不接管刷新，旧十二家指纹与请求协议不变。另四家不增加 app 支持、不改 callback，不增加产品 endpoint 配置、UI、命令签名或 TS 绑定。
+
+桌面已实现新 app flow 优先本机 callback，并把 3030 守卫前置于 pending 登记／开浏览器；未配置 app 时仍保留旧 relay。**两支 Tauri 源码测试未获官方队列排期，未编译／执行，状态 blocked**；下表记录该源码的字节身份仅供溯源，不能解释为原生验证通过。没有启动 App 或浏览器，没有真实注册／授权，没有访问真实凭据或录制数据。
+
+### 最终源码与运行环境
+
+最终十条 list／run 记录均为上述 HEAD、`rustc 1.94.0 (4a4ef493e 2026-03-02)`、exit 0、`sources_unchanged: true`，并在收尾时重算为下列同一组十一项 SHA-256。`oauth.rs` 与 `Cargo.lock` 未修改；Tauri 不在本次 Cargo lib 编译范围内。
+
+| 受控文件 | SHA-256 |
+|---|---|
+| `crates/screenpipe-connect/src/oauth.rs` | `12aace8aae6fb89f072dfdbbcd1329447333b7c9fd6a992b0d6b6bfdb4e1812b` |
+| `crates/screenpipe-connect/src/oauth/user_app.rs` | `d7cb6bedc9cec510936426ae7b86e263bba1fab646e1d5c0de82b2849ca7db22` |
+| `crates/screenpipe-connect/src/oauth/user_app/slack.rs` | `d50973ae3e7b744755a485f0c73c3d38e466e5051a98059031f305f6d8880271` |
+| `crates/screenpipe-connect/src/oauth/user_app/provider_tests.rs` | `f1e996651694b536e8e9426dd861080870b722b6780fee5f1afd12b5b5b59960` |
+| `crates/screenpipe-connect/src/oauth/user_app/t005_tests.rs` | `29ee8e93ed70cdd559201e9bd25b3dbc97fc6b9bdced19e41c879eef753abd90` |
+| `crates/screenpipe-connect/src/oauth/user_app/t006_slack_tests.rs` | `7ad9758f350c4b5cd84efa78e3b18999d62cea88527dbd38fa6627d002e7b508` |
+| `crates/screenpipe-connect/src/connections/slack.rs` | `4a5e38fc531d1ec81df9a3019c9e72f76b81647683adb5462c9ea0985d37ad8e` |
+| `crates/screenpipe-engine/src/connections_api/oauth_app.rs` | `07b5fd8f6a496f631219537d2ab0f5c281b1afddf8271d4ac381ffc6a5f82ed4` |
+| `crates/screenpipe-engine/src/connections_api/slack_telegram.rs` | `e60a2fd836d518582143d0dae05e77f3afac67a4c10f321fbf316202991ce022` |
+| `apps/screenpipe-app-tauri/src-tauri/src/oauth.rs` | `7e996f77861a0710539d3edb701cf9c57dbbc7cc1c0aaccfd5f74088b5bc6f06` |
+| `Cargo.lock` | `83a750557e1404638d3cb5506895e6e4cec36ad4292642bcd5a54a322c69eece` |
+
+证据目录与 runner 为 ignored 本机材料 `target/t006-slack-eval.fncMQB/`，不作为仓库分发工具。每次独占创建 `<记录名>-data/`、JSON、stdout、stderr 与 exit 文件，保存真实 Cargo argv、cwd、环境、HEAD、rustc 及运行前后摘要，不覆盖旧记录。PATH 前置 `/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin`，`CARGO_NET_OFFLINE=true`，`SCREENPIPE_DATA_DIR` 指向各自新目录；临时内存 SQLite／SecretStore 与 loopback wiremock，不读取 HOME／Keychain 的真实凭据。
+
+每次持有一个 bind 但不 listen 的 `127.0.0.1` 临时 TCP socket，六个大小写 `HTTP_PROXY`／`HTTPS_PROXY`／`ALL_PROXY` 指向它；`NO_PROXY`／`no_proxy=localhost,127.0.0.1,::1` 放行 mock。记录原文为 `bound loopback socket without listen; held for the subprocess lifetime; not OS-level network isolation`。这是代理变量守卫，**不是 OS 级断网证明**，重放须另建记录名、数据目录与守卫。
+
+engine 仅命令级设置 `ORT_LIB_PATH=/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4` 并移除 `ORT_PREFER_DYNAMIC_LINK`；既有 `libonnxruntime.a` SHA-256 为 `4d53c916ea95f09203324f9aad7b76f75c16d8a4bc98f8a949ea0ac73c07604d`，目录名是归档摘要，不是库摘要。借用不证明 ORT 固定来源、许可或可分发。
+
+### 最终精确命令与结果
+
+在本 worktree 根目录依次执行（每组先 list、确认非零匹配，再 run）：
+
+```bash
+python3 -I target/t006-slack-eval.fncMQB/run-eval.py engine-config-final2-list screenpipe-engine connections_api::oauth_app::tests:: --list
+python3 -I target/t006-slack-eval.fncMQB/run-eval.py engine-config-final2-run screenpipe-engine connections_api::oauth_app::tests::
+python3 -I target/t006-slack-eval.fncMQB/run-eval.py engine-slack-final2-list screenpipe-engine connections_api::slack_telegram::tests:: --list
+python3 -I target/t006-slack-eval.fncMQB/run-eval.py engine-slack-final2-run screenpipe-engine connections_api::slack_telegram::tests::
+python3 -I target/t006-slack-eval.fncMQB/run-eval.py slack-final2-list screenpipe-connect oauth::user_app::t006_slack_tests:: --list
+python3 -I target/t006-slack-eval.fncMQB/run-eval.py slack-final2-run screenpipe-connect oauth::user_app::t006_slack_tests::
+python3 -I target/t006-slack-eval.fncMQB/run-eval.py connect-final2-list screenpipe-connect oauth:: --list
+python3 -I target/t006-slack-eval.fncMQB/run-eval.py connect-final2-run screenpipe-connect oauth::
+python3 -I target/t006-slack-eval.fncMQB/run-eval.py integration-final2-list screenpipe-connect connections::slack::tests:: --list
+python3 -I target/t006-slack-eval.fncMQB/run-eval.py integration-final2-run screenpipe-connect connections::slack::tests::
+```
+
+runner 的底层 argv 精确为 `cargo test --locked --offline -q -p <package> --lib <filter>`，list 再追加 `-- --list`；上述命令中的 package／filter 即实际值，不是未经核对的占位过滤器。
+
+| 记录前缀（各有 list／run） | list 数／exit | run 结果／exit | 各条 stderr |
+|---|---|---|---|
+| `engine-config-final2` | 12／0 | `12 passed; 0 failed; 1739 filtered out`／0 | 2661 B，既有 unused import／dead code 告警 |
+| `engine-slack-final2` | 5／0 | `5 passed; 0 failed; 1746 filtered out`／0 | 2661 B，同组既有告警 |
+| `slack-final2` | 20／0 | `20 passed; 0 failed; 276 filtered out`／0 | 0 B |
+| `connect-final2` | 115／0 | `115 passed; 0 failed; 181 filtered out`／0 | 0 B |
+| `integration-final2` | 3／0 | `3 passed; 0 failed; 293 filtered out`／0 | 0 B |
+
+115 项共享 OAuth 已包含 20 项 Slack；各组及 T003 65／9、T004 77／10、T005 15／92／11、补测 3／95 均不相加、不改绑旧身份。engine 告警位于未改动的 mcp_servers、redact adapters、connections_api、elements、search、ui_recorder、pipes_api 与 cli/browser，未为求无告警而扩大修改范围。
+
+### 入口红、消费红与中间结果
+
+历史记录继续保留自身身份，**不代表上述最终字节**。以下 runner 命令均带 `screenpipe-connect`：
+
+```bash
+python3 -I target/t006-slack-eval.fncMQB/run-eval.py red-list screenpipe-connect oauth::user_app::t006_slack_tests:: --list
+python3 -I target/t006-slack-eval.fncMQB/run-eval.py red screenpipe-connect oauth::user_app::t006_slack_tests::
+python3 -I target/t006-slack-eval.fncMQB/run-eval.py impl-slack-list screenpipe-connect oauth::user_app::t006_slack_tests:: --list
+python3 -I target/t006-slack-eval.fncMQB/run-eval.py impl-slack-run screenpipe-connect oauth::user_app::t006_slack_tests::
+python3 -I target/t006-slack-eval.fncMQB/run-eval.py consumer-red-list screenpipe-connect oauth::user_app::t006_slack_tests::t006_slack_consumer_ --list
+python3 -I target/t006-slack-eval.fncMQB/run-eval.py consumer-red screenpipe-connect oauth::user_app::t006_slack_tests::t006_slack_consumer_
+python3 -I target/t006-slack-eval.fncMQB/run-eval.py consumer-impl-list screenpipe-connect oauth::user_app::t006_slack_tests::t006_slack_consumer_ --list
+python3 -I target/t006-slack-eval.fncMQB/run-eval.py consumer-impl-run screenpipe-connect oauth::user_app::t006_slack_tests::t006_slack_consumer_
+```
+
+- `red-list` 列举 14／exit 0；`red` 为 `0 passed; 14 failed; 274 filtered out`／exit 101。第一支命中不支持 Slack 的断言，其余在开始新 flow 时拒绝；这是入口行为红，不是编译失败或真实协议拒绝。
+- `impl-slack-list` 列举 14／exit 0；`impl-slack-run` 为 `14 passed; 0 failed; 274 filtered out`／exit 0，仅对应当时协议／刷新实现。
+- `consumer-red-list` 列举 6／exit 0；旧读取转发 stub 的 `consumer-red` 为 `1 passed; 5 failed; 288 filtered out`／exit 101。旧 user／webhook 兼容用例通过；app 检查、镜像检查、effective slot 刷新、刷新失败不返回旧 token、并发消费未满足。
+- `consumer-impl-list` 列举 6／exit 0；补齐窄读取后的 `consumer-impl-run` 为 `6 passed; 0 failed; 288 filtered out`／exit 0。
+- 上述记录均 `sources_unchanged: true`。入口红的旧 runner 只有十项受控源码（未含新 Slack 模块），不回填；其后三阶段含十一项。关键变更身份如下，完整集合留在各记录 JSON。
+
+| 阶段 | user_app.rs | user_app/slack.rs | t006_slack_tests.rs |
+|---|---|---|---|
+| 入口红 | `290aec4a66c49878aa52a6b34aec70a50176344ac2df87d85fb553dce9f6f834` | 未纳入旧记录 | `8eebdf3b171567a6d45c7e3f94ad5b9d768b5faffff95b288dc91badc2e5abe6` |
+| 原 14 支绿 | `20aaa53af52f82b86bee27c1b7850d8af1c08d2612fc002785081b915c2cab43` | `20a12d928acf340e7b8c04ed9ecbe3530fda9ccbe953b24c5225094c90480548` | `20d1272d6449bbebb3ad547d1085c528e2babfccdb90abdb084aa163fb1d4bb0` |
+| 消费 stub 红 | `20aaa53af52f82b86bee27c1b7850d8af1c08d2612fc002785081b915c2cab43` | `ff7cead14b8d05bd631de41451c9f3f9b2f1191608a288961a8cac6582873359` | `fa7d5b1fd16a1e576f69219d098275a27f211800040a58369fb0dd34c42bebd8` |
+| 消费修复绿 | `7a052a155f3f34c030d3cb8d74f78ca28ea192d45e75205d6dfab42a8d643f0d` | `eefd9a24e19153bde278ae9141681b825c3e8c461f086efeee77f1991f83ed0c` | `fa7d5b1fd16a1e576f69219d098275a27f211800040a58369fb0dd34c42bebd8` |
+
+格式化后 `*-final1-{list,run}` 五组曾分别通过配置 14、Slack 接口 5、Slack 20、共享 115、连接测试 3 项；配置组存在重复覆盖。合并为一支 Slack owner／配置／账户保真测试后，配置组从 14 降到 12，重新完成上述 final2 十条记录，而不是删断言求绿。配置文件身份从 `5b27f0520523c0358a83d2afb8568428a211dc42916040548367c7d05c599a82` 变为最终 `07b5fd8f6a496f631219537d2ab0f5c281b1afddf8271d4ac381ffc6a5f82ed4`。旧记录不改绑。
+
+### 覆盖、阻塞与交付边界
+
+- Slack 20 项覆盖 S256／user_scope 与移除 bot scope、secret 拒绝、精确五字段交换／三字段刷新、HTTP 200 逻辑失败、用户与 team 白名单、长期／轮换形态、嵌套／平铺刷新、身份／镜像校验、精确槽位并发复用、同身份同步轮换一次重试、断开／重连／换 app 时零覆盖、重定向／坏响应／1 MiB 限制、失败不泄密及旧路线不接管。消费 helper 在读取缓存时也校验 app，过期时刷新 effective instance 并精确重读，失败不返回旧 nested token。
+- 连接测试 3 项含既有多 workspace 声明及新增坏绑定前置拒绝／零请求、已配新 app 的旧 webhook 成功发送与字节保真。engine 配置 12 项含十三家支持列表、owner-only／拒 Pipe、Slack omitted／null secret 成功、带 secret 固定 400、GET 不泄密、DELETE 只删 app，保留默认与具名账户原字节。
+- engine Slack 5 项覆盖四路由对坏 app／缓存绑定的前置 401、长期 user 与 workspace 选择、旧 webhook 成功发送、payload／channel／read 的既有 400 与上游逻辑失败的 502／提示。Telegram 路径未改。固定 Slack API 成功请求未端到端运行，成功用例使用 loopback webhook 或内部 helper seam，不是生产直连证明。
+- 格式与空白：Rust 1.94 的 `rustfmt --check --edition 2021 --config skip_children=true` 对上述九份改动 Rust 文件通过，`git diff --check` 通过。证据自检命令 `python3 -I target/t006-slack-eval.fncMQB/check-slack-final-evidence.py` 为 exit 0，结果 `evidence-check: PASS; 10 records; 11 source hashes; 5 test groups; historical acceptance and task checkboxes unchanged; Tauri blocked`，另存 `slack-final-evidence-check.json` 与 `slack-final-sources.sha256`；核对实际 argv／非零收集／结果／环境、最终十一项身份、历史验收原文、Task 勾选不变、文档唯一段落与改动范围。不因静态检查或五组合成通过而把 Tauri 标为通过。
+
+| 项目 | 本片状态 | 解除条件／剩余工作 |
+|---|---|---|
+| Slack | 机制合成 passed；真实授权 blocked | 用户自行启用不可逆 PKCE 设置，创建 public app、登记现行 localhost URI／用户权限并重新授权；实测固定端点交换及适用轮换，不请求旧 broker |
+| Zoom | 路线 blocked；本片不新增配置支持 | 设计数字 loopback `127.0.0.1`／`[::1]` 的 provider-specific redirect、监听与端口合同；新 client／后台配置／重新授权。原页下载 404，不以摘录冒充已存原页 |
+| Calendly | 路线 blocked；本片不新增配置支持 | 解决 Production HTTPS callback，澄清 native／server 认证组合与数值 TTL，再以新 client／后台配置／重新授权验证；Sandbox HTTP localhost 不算生产完成 |
+| Zendesk | 路线 blocked；本片不新增配置支持 | 客户子域校验、固定模板 endpoint／指纹身份及生产 callback 合同；新 client／后台配置／重新授权，不开放任意 URL |
+| QuickBooks | 路线 blocked；本片不新增配置支持 | 解决生产 HTTPS callback 与 Development／Production 凭据隔离，验证 Basic＋form、realmId 和适用刷新；新 app／后台配置／重新授权齐备 |
+| Tauri | 两支源码测试 blocked，未编译／执行 | 获官方队列排期后，在 `apps/screenpipe-app-tauri` 用 `bun run test:tauri oauth::tests::t006_ -- --list`，确认两项再 `bun run test:tauri oauth::tests::t006_ -- --nocapture`；本片未执行，不能裸 Cargo／Tauri 绕行 |
+
+**保留边界**：上述成功交换／刷新为 loopback 合成，不证明真实 Slack app、固定生产端点成功整链、scheduler 整链或真实 App／其他平台。没有 push／merge／发布／安装，没有读取、迁移或清理真实凭据、配置、Pipe、workflow 或录制。普通 OAuth 默认 `EXCHANGE_PROXY_URL` 仍为 `https://screenpi.pe/api/oauth/exchange`，未配置 app 的新授权与无绑定旧 token 保留旧路线；C／SC-001 未满足，T006 仍 `[ ]`，FR／SC 矩阵、其他 Task 勾选与 140 T020／T021 义务不变。
+
 ## T023 状态汇总与保真边界（2026-12-04）
 
 **核对版本**：`210bc7e92cda080f1f0a4801c129f08579a9045f`。本 Task 只汇总已有证据、补正现行文档；没有改产品、manifest／lock 或用户文件，没有重新运行产品测试、真实授权、下载、推理、原生构建或 App。下表的测试数沿用各 Task 的被测版本与实际命令，不是 HEAD 复测，也不相加作为新通过数。`passed` 仅限括号内的证据范围，`partial` 表示局部已有证据，`blocked` 表示缺必要条件，`not-run` 表示未执行；文档汇总完成不代表 C＋D 完成。
