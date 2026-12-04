@@ -59,6 +59,20 @@
 
 12 支入口红测先全部失败；engine 新四家回归另实际捕获 HubSpot 缺 secret 返回 503 而非 400，再将 handler 接到 provider-aware 校验。最终 connect `oauth::` 先列举 77 项再实跑 77 passed，engine 配置路由先列举 10 项再实跑 10 passed；不与 T003 历史 65／9 相加。内存 SQLite、loopback wiremock／tower oneshot、隔离数据目录；engine 借既有本机 ORT，不是固定分发供给。当前源码摘要与精确命令见 [T004 验收](acceptance.md#t004-四家协议扩展2026-12-05)。四家新 client、后台 redirect／scopes、用户重新授权均仍逐家 blocked，T004 保持未勾选，FR／SC 不提升；未配置新 app 时默认旧 broker 仍在，C 未完成。
 
+### 1.1.3 T005 三家协议分化（2026-12-05）
+
+按 [T005 实施合同](contracts/oauth-user-app.md#t005-三家协议扩展2026-12-05实施合同) 扩展到十二家显式自带 app。运行期 id 为 `notion`、`jira`、`github`；`github_issues.rs` 是源文件名，配置接口不接受 `github_issues` 别名，不重命名旧键。三家都要求用户自带 secret，不将桌面 SecretStore 等同于 confidential server。
+
+| Provider | 已查官方资料与实现选择 | 仍待核实 |
+|---|---|---|
+| Notion | JSON + HTTP Basic，body 不重复凭据；token 请求固定 `Notion-Version: 2026-12-01`；授权 URL 始终带 redirect_uri，交换保留同值；不发未核实 PKCE；refresh 轮换，逐层投影 workspace／bot／owner／模板 metadata | 普通 authorization_code／refresh schema 未列 TTL，不伪造有效期；真实 app／localhost redirect／权限／授权和轮换未验；内容 API 版本仍为原 `2022-06-28` |
+| Jira | JSON body client_id／必需 secret，无 Basic、不发未核实 PKCE；保留 audience／prompt／offline_access；轮换新 refresh，保留既有 cloud_id／workspace_name | 90 天 inactivity、10 分钟 reuse leeway 不作本地并发保证；真实 app／callback／scopes／accessible-resources 与轮换未验 |
+| GitHub | form body 凭据 + S256 verifier，web flow 仍要求 secret；交换不发送文档未列的 grant_type，显式 Accept 取 JSON；保持 repo read:org，不加 offline_access；兼容长期无 refresh 与实际返回的过期／轮换形态 | 不把 OAuth App 与 GitHub App 行为等同；真实新 app／callback／PKCE 交换／login 实例和可选刷新未验；推荐 IP loopback 不证明当前 localhost 被允许 |
+
+扩展唯一 token_request 的编码、header 与响应投影，旧九家请求形态及 `user-app-v1` 指纹不变；未知回显、嵌套 secret／code 和伪造绑定不落盘，null 不用于清除 metadata。三家刷新以同进程同一 SecretStore 的精确槽位锁协调，锁内重读后复用有效结果，写回前重查 app／槽位；断开、重连或同步替换时拒绝覆盖，不宣称跨进程锁或数据库原子 CAS。仅 invalid_grant 且精确槽出现同绑定的不同 refresh token 时重试一次。长期 GitHub token 保持可读、可枚举且不制造后台刷新；旧无绑定 token 即使配置新 app 仍走原 broker。
+
+15 支新增测试先收集后实际入口红；实现后首次运行 13 passed／2 failed，失败是测试共享高水位键造成的代次污染，单独并发用例通过后改用独占测试槽位，保留精确 1→2／2→3 断言，未改生产代次逻辑。随后定向 15 项、完整共享 OAuth 92 项及配置路由 11 项分别先列举再实跑通过；使用内存 SQLite、loopback wiremock／tower oneshot、每次新建数据目录，engine 只借既有本机 ORT。精确命令、六项源码摘要与失败历史见 [T005 验收](acceptance.md#t005-三家协议扩展2026-12-05)，不与旧结果相加。未注册或授权真实 app，三家外部前提分别 blocked，T005 保持未勾选、FR／SC 不提升；默认旧 broker 未退出，C 未完成。
+
 ### 1.2 MCP OAuth：两种 redirect 合同
 
 **源码事实**：`crates/screenpipe-engine/src/mcp_servers_api.rs` 的 OAuth start 请求接受可选 `app_scheme`，不接受用户任意指定 `redirect_uri`。

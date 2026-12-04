@@ -9,8 +9,8 @@
 | 项 | 值 |
 |---|---|
 | 状态 | partial；通用凭据代理、四种授权入口、两条后台流与 `/add` 已有实现；逐 provider 未穷举，写回边界仍待逐项裁决 |
-| 最近核对 | 2026-12-05；141 T004 的共享 OAuth 回归 77 项、engine 配置路由 10 项合成测试通过；engine 仍借本机离线 ORT；T003 历史 65／9 项另列，不相加；Tauri 与真实授权未验，MCP 与 Composio 合同不变 |
-| 代码基线 | 原剖面 `e81e5e300fe199330291f88c2db465ee721c5a39`；保存边界补核 `ee4c766b3b37615989be8ef42a0ecc715906716a`；Composio consumer MCP 沿用 `5a8f3076a`；141 T023 核对版本 `210bc7e92`；T003 机制提交 `d57988a4d`，engine 历史复验版本 `19de377a7`；T004 为 `9dbfd53f7` 加本切片产品／测试差异，文件摘要见 141 acceptance；其他范围沿用原证据 |
+| 最近核对 | 2026-12-05；141 T005 的共享 OAuth 回归 92 项、engine 配置路由 11 项合成测试通过，含 Notion／Jira／GitHub；engine 仍借本机离线 ORT；T003 的 65／9 与 T004 的 77／10 为历史结果，不相加；Tauri 与真实授权未验，MCP 与 Composio 合同不变 |
+| 代码基线 | 原剖面 `e81e5e300fe199330291f88c2db465ee721c5a39`；保存边界补核 `ee4c766b3b37615989be8ef42a0ecc715906716a`；Composio consumer MCP 沿用 `5a8f3076a`；141 T023 核对版本 `210bc7e92`；T003 机制提交 `d57988a4d`，engine 历史复验版本 `19de377a7`；T004 提交 `92ff70f50`；T005 为 `d4fa54e1e` 加本切片产品／测试差异，六项文件摘要见 141 acceptance；其他范围沿用原证据 |
 | 平台 | 仅 macOS 及其共享实现；不评价其他平台 |
 | 范围 | 静态阅读源码、配置与已有测试；OAuth 脱敏/失败保真另有合成 crate 测试（不访问真实 broker、凭据或录制） |
 | 相关规格 | [034 直连评估](../../specs/034-oauth-direct-connection/plan.md)；[134 Composio 账户解耦](../../specs/134-composio-account-decoupling/spec.md)；[141 连接与供给自主化](../../specs/141-rebrand-cd/spec.md)；写回（C03）仍待复核，见 [REMAINING-WORK](../fork-audit/REMAINING-WORK.md) |
@@ -51,16 +51,16 @@ Screenpipe 云账户已从现行产品移除。第三方服务自己的 OAuth、
 4. 需要多账号的服务按账号身份分槽保存；逐账号隔离和所有 provider 的行为本批未运行验证。
 5. 断开只删除本地令牌和配置；provider 侧授权是否同时撤销，本批未定位到统一实现。
 
-上述 17 家普通 Connector OAuth 在没有显式配置新 app 时，exchange／refresh 默认仍请求 `https://screenpi.pe/api/oauth/exchange`；本地 callback 不表示令牌交换也已直连 provider。九家增加了以下可选机制，但 141 T003–T006 仍缺逐家可用新 client、后台 redirect／scopes 配置与用户重新授权证据，不能静默迁移旧 token 或宣称连接自主化完成；逐家状态见 [141 路线合同](../../specs/141-rebrand-cd/contracts/oauth-provider-routes.md)。
+上述 17 家普通 Connector OAuth 在没有显式配置新 app 时，exchange／refresh 默认仍请求 `https://screenpi.pe/api/oauth/exchange`；本地 callback 不表示令牌交换也已直连 provider。十二家增加了以下可选机制，但 141 T003–T006 仍缺逐家可用新 client、后台 redirect／scopes 配置与用户重新授权证据，不能静默迁移旧 token 或宣称连接自主化完成；逐家状态见 [141 路线合同](../../specs/141-rebrand-cd/contracts/oauth-provider-routes.md)。
 
-### 九家显式自带 OAuth app（无配置表单）
+### 十二家显式自带 OAuth app（无配置表单）
 
-`google-docs`、`google-calendar`、`outlook-email`、`teams`、`microsoft365`、`hubspot`、`supabase`、`vercel`、`calcom` 可分别配置用户自己的 `client_id` 和协议要求的 `client_secret`。这些是运行期 id，不接受 `google_docs` 或 `cal.com` 等别名。当前没有 UI 表单；配置接口是 `GET`／`PUT`／`DELETE /connections/:id/oauth-app`，三种方法均只接受非空 owner API key 的 `Bearer` 认证，所有 `sp_pipe_` token 都拒绝。关闭 API 认证或没有 owner key 时，这组配置接口不可用，不因全局关闭认证而开放。
+`google-docs`、`google-calendar`、`outlook-email`、`teams`、`microsoft365`、`hubspot`、`supabase`、`vercel`、`calcom`、`notion`、`jira`、`github` 可分别配置用户自己的 `client_id` 和协议要求的 `client_secret`。这些是运行期 id，不接受 `google_docs`、`cal.com` 或源文件名 `github_issues` 等别名。当前没有 UI 表单；配置接口是 `GET`／`PUT`／`DELETE /connections/:id/oauth-app`，三种方法均只接受非空 owner API key 的 `Bearer` 认证，所有 `sp_pipe_` token 都拒绝。关闭 API 认证或没有 owner key 时，这组配置接口不可用，不因全局关闭认证而开放。
 
 - `PUT` 整份替换 app 配置，不将连接标成“已连接”；`GET` 只返回 `configured`、非密 `client_id`、`has_client_secret`，不回显 secret；`DELETE` 只删 app，不删账号 token、实例或墓碑，也不宣称撤销 provider 授权。
 - 配好 app 后，下一次 Connect 使用该 client，按下表选择认证与 PKCE，交换／续签直连固定 provider token endpoint；不接受任意 endpoint、tenant 或 scope。app 配置与新授权都要求 SecretStore；存储不可用或读取失败直接报错，不能解释成“未配置”并回退 broker。正常读取且确实未配置时才保留旧授权路线。
 - 新 token 带内部 app 绑定。旧 token 没有绑定，即使后来配置新 app，刷新也仍走原 broker，不自动迁移。带绑定 token 在 app 缺失、损坏或身份变化时失败并要求重新授权，不删最后有效凭据、不回退 broker；同一 app 的 secret 原地轮换不改变身份。
-- 新直连请求禁止跟随重定向，响应上限 1 MiB，只接收 OAuth 协议字段；错误只返回固定诊断与 HTTP 状态，不把 provider 正文、URL、form 或凭据放进错误链。
+- 新直连请求禁止跟随重定向，响应上限 1 MiB，只接收 OAuth 协议字段和逐 provider 声明的 metadata；错误只返回固定诊断与 HTTP 状态，不把 provider 正文、URL、form 或凭据放进错误链。
 
 | Provider | secret 与新授权 | 交换／续签合同 |
 |---|---|---|
@@ -69,16 +69,21 @@ Screenpipe 云账户已从现行产品移除。第三方服务自己的 OAuth、
 | Supabase | secret 必需；S256 PKCE | Management API integration，非 Supabase Auth 登录；HTTP Basic + form，body 不重复 app 凭据 |
 | Cal.com | public 不带 secret、使用 S256；有 secret 使用 confidential 形态、不发 PKCE | form；两种类型都用 refresh_token，按配置决定是否发送 secret |
 | Vercel | secret 必需；不发送未经核实的 PKCE 参数 | Integration OAuth，非 Sign in with Vercel；先交换 installation_id，再以 HTTP Basic + client_credentials 获取首个短期 token，不使用 code exchange 的 access token，不发送 scope 或 refresh_token |
+| Notion | secret 必需；不发送未经核实的 PKCE 参数 | JSON + HTTP Basic，body 不重复凭据；token 请求固定 Notion-Version 2026-12-01，内容代理版本不变；刷新轮换 access／refresh，只投影声明的 workspace／bot／owner／模板字段，不伪造 TTL |
+| Jira | secret 必需；不发送未经核实的 PKCE 参数 | JSON body 传 client_id／secret；保留 audience／prompt／offline_access，轮换的新 refresh 覆盖旧值，保留已有 cloud_id／workspace_name |
+| GitHub | secret 必需；S256 PKCE | form + Accept: application/json；交换不发送 grant_type，刷新才发 refresh_token grant；兼容长期无 refresh token 与实际返回的过期／轮换形态，保留具名实例，不扩默认 scope |
 
-HubSpot／Supabase／Vercel 的配置缺少必需 secret 时，在保存前返回固定 400，不替换原 app。Vercel 使用响应的实际 expires_in（必须为 1–3600 秒），仅新绑定 token 以 installation_id 推导实例，旧无绑定 token 仍按原身份与键读取。过期的新 installation 仍可恢复，调用时按需续签，不进入无 refresh_token 的后台保活；同一进程内同一 SecretStore 的 token 槽／installation 以异步锁协调，后到调用复用已更新有效 token。续签前后重读，发现 app／token 改变则拒绝写回；不宣称跨进程协调或数据库原子 compare-and-set。
+HubSpot／Supabase／Vercel／Notion／Jira／GitHub 的配置缺少必需 secret 时，在保存前返回固定 400，不替换原 app。Vercel 使用响应的实际 expires_in（必须为 1–3600 秒），仅新绑定 token 以 installation_id 推导实例，旧无绑定 token 仍按原身份与键读取。过期的新 installation 仍可恢复，调用时按需续签，不进入无 refresh_token 的后台保活；同一进程内同一 SecretStore 的 token 槽／installation 以异步锁协调，后到调用复用已更新有效 token。续签前后重读，发现 app／token 改变则拒绝写回；不宣称跨进程协调或数据库原子 compare-and-set。
 
-T003 的历史结果为 connect 65 项及借本机离线 ORT 完成的 engine 9 项合成复验；T004 的逐家请求与配置路由结果单独记录在 [141 acceptance](../../specs/141-rebrand-cd/acceptance.md)，不将历史计数相加。这不构成固定 ORT 供给或分发验收；桌面官方测试仍因 MCP 预构建失败未进入 Rust 编译，本切片未占用原生队列。没有注册真实 app、真实授权或 App 运行证据。固定 `http://localhost:3030/connections/oauth/callback` 是否被用户的新 app 接受仍须逐家核实；Supabase 的完整续签条件与 Cal.com 是否强制字面 code_challenge_method 参数也待真实验证，不能由 Google 推荐的 IP loopback 推断当前 URI 已获准。机制落地但无人配置时默认仍走旧 broker，C 未完成；详见[机制合同](../../specs/141-rebrand-cd/contracts/oauth-user-app.md)与 [T003 验收记录](../../specs/141-rebrand-cd/acceptance.md#t003-自带-app-机制切片2026-12-04)。
+Notion／Jira／GitHub 的刷新也在同一进程、同一 SecretStore 的精确槽位锁内重读并复用已更新的有效 token；成功写回前再核对 app／槽位，断开、重连或同步改变时拒绝覆盖。仅 invalid_grant 且同绑定同步到了不同 refresh token 时重试一次。Notion 未返回 TTL 时不伪造有效期；GitHub 长期无 refresh token 的有效令牌可读、可枚举，不为其制造刷新请求。未知嵌套 metadata 不落盘，null 不清除既有字段。
+
+本轮 T005 的完整共享 OAuth 92 项、engine 配置路由 11 项合成通过，包含新增 15 支三家协议测试；T003 的 65／9、T004 的 77／10 是各自历史结果，不相加。逐家协议与配置路由结果见 [141 acceptance](../../specs/141-rebrand-cd/acceptance.md)。这不构成固定 ORT 供给或分发验收；桌面官方测试仍因 MCP 预构建失败未进入 Rust 编译，本切片未占用原生队列。没有注册真实 app、真实授权或 App 运行证据。固定 `http://localhost:3030/connections/oauth/callback` 是否被用户的新 app 接受仍须逐家核实；Supabase 的完整续签条件与 Cal.com 是否强制字面 code_challenge_method 参数也待真实验证，不能由 Google 推荐的 IP loopback 推断当前 URI 已获准。机制落地但无人配置时默认仍走旧 broker，C 未完成；详见[机制合同](../../specs/141-rebrand-cd/contracts/oauth-user-app.md)与 [T003 验收记录](../../specs/141-rebrand-cd/acceptance.md#t003-自带-app-机制切片2026-12-04)。
 
 四种授权入口共用 SecretStore，但没有统一授权 broker：
 
 | 入口 | 机制 | 谁批准 |
 |---|---|---|
-| 桌面 OAuth | Tauri `oauth_connect` + provider 指定的 localhost／旧 HTTPS 回调；九家显式自带 app 按各自协议选择认证／PKCE 并直连，未配置的新授权及无绑定旧 token 仍走旧 broker | 用户在浏览器同意 |
+| 桌面 OAuth | Tauri `oauth_connect` + provider 指定的 localhost／旧 HTTPS 回调；十二家显式自带 app 按各自协议选择认证／PKCE 并直连，未配置的新授权及无绑定旧 token 仍走旧 broker | 用户在浏览器同意 |
 | Agent 阻塞连接 | `POST /v1/connect-request` → 事件总线 → 会话内连接卡 | 用户在聊天里 Allow／Deny |
 | MCP OAuth | MCP server store 自己的 OAuth 流程 | 用户在 provider 页面同意 |
 | 手工凭据 | 保存字段后任何持权调用方直接使用 | 连接时即授权，没有逐次确认 |
@@ -143,12 +148,12 @@ curl "http://localhost:3030/connections/notion/proxy/v1/users/me"
 | MCP OAuth 令牌 | `secrets.sqlite` 的加密记录 | 键形如 `mcp-oauth:{server}` |
 | 旧明文连接 | `~/.screenpipe/connections.json` | 只在没有 SecretStore 时回落；读到旧文件会尝试迁移 |
 | 内置 OAuth app | 二进制保留既有公开 client id，不包含 app secret | 未配置的新授权及无绑定旧 token 仍走旧 `screenpi.pe` broker；未验证该服务 |
-| 九家用户自带 OAuth app | 仅存 SecretStore 的 `oauth-app:{id}`，与账号 token 分离 | secret 是否必需按 provider 决定，均不回显、不进 Agent／Pipe 配置；仅匹配绑定的新 token 直连，app 不可用时不回退 broker；无 SecretStore 时拒绝，不写明文文件 |
+| 十二家用户自带 OAuth app | 仅存 SecretStore 的 `oauth-app:{id}`，与账号 token 分离 | secret 是否必需按 provider 决定，均不回显、不进 Agent／Pipe 配置；仅匹配绑定的新 token 直连，app 不可用时不回退 broker；无 SecretStore 时拒绝，不写明文文件 |
 | 连接墓碑 | 本地文件 | 删除连接时写入，防止旧状态复活；重建时清除 |
 
 凭据不会进入模型上下文：向 Agent 与 Pipe 渲染的是代理 URL 和非密配置，`safe_connection_config` 默认拒绝未知字段。
 
-17 家 integration OAuth 的默认供给仍是旧 `https://screenpi.pe/api/oauth/exchange`，回调落在 localhost 不等于交换已直连。九家自带 app 机制不替代真实注册与重新授权；无绑定的旧 token／instance 不静默迁移或改绑，带绑定的 token 只使用匹配 app。当前 141 的逐家真实验收均为 blocked，路线与解除条件见 [OAuth 路线合同](../../specs/141-rebrand-cd/contracts/oauth-provider-routes.md)、[T003 机制验收](../../specs/141-rebrand-cd/acceptance.md#t003-自带-app-机制切片2026-12-04)及 [T004 机制验收](../../specs/141-rebrand-cd/acceptance.md#t004-四家协议扩展2026-12-05)，034 plan 只作历史设计背景。MCP OAuth 和 Composio consumer MCP 是另外两条路径；前者仍用 `mcp-oauth:{server}`，后者保存本地 consumer key，不走产品账户或旧 relay。
+17 家 integration OAuth 的默认供给仍是旧 `https://screenpi.pe/api/oauth/exchange`，回调落在 localhost 不等于交换已直连。十二家自带 app 机制不替代真实注册与重新授权；无绑定的旧 token／instance 不静默迁移或改绑，带绑定的 token 只使用匹配 app。当前 141 的逐家真实验收均为 blocked，路线与解除条件见 [OAuth 路线合同](../../specs/141-rebrand-cd/contracts/oauth-provider-routes.md)、[T003 机制验收](../../specs/141-rebrand-cd/acceptance.md#t003-自带-app-机制切片2026-12-04)、[T004 机制验收](../../specs/141-rebrand-cd/acceptance.md#t004-四家协议扩展2026-12-05)及 [T005 机制验收](../../specs/141-rebrand-cd/acceptance.md#t005-三家协议扩展2026-12-05)，034 plan 只作历史设计背景。MCP OAuth 和 Composio consumer MCP 是另外两条路径；前者仍用 `mcp-oauth:{server}`，后者保存本地 consumer key，不走产品账户或旧 relay。
 
 ## 5. 两条后台流，别误读成“同步”
 
@@ -215,7 +220,7 @@ curl "http://localhost:3030/connections/notion/proxy/v1/users/me"
 5. Pipe 声明的连接是否在运行前强制校验，本批未定位调用点。
 6. `/add` 存在静默成功、无去重、无写入侧脱敏、部分失败不回滚，与原生采集合同不一致。
 7. 未审计所有专用路由（Slack、IMAP、WhatsApp、Bee 等）的字段与保留行为。
-8. 原剖面以静态核对为主；141 T003／T004 另有 connect 与 engine 配置路由的合成结果，engine 仅借本机离线 ORT；Tauri 最近一次尝试停在预构建阶段，本切片未重跑。未运行 App、未做真实授权、未读取真实凭据或录制，局部测试不能替代逐 provider 或分发验收。
+8. 原剖面以静态核对为主；141 T003／T004／T005 另有 connect 与 engine 配置路由的合成结果，engine 仅借本机离线 ORT；Tauri 最近一次尝试停在预构建阶段，本切片未重跑。未运行 App、未做真实授权、未读取真实凭据或录制，局部测试不能替代逐 provider 或分发验收。
 
 ## 11. 现状与目标
 

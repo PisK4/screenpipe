@@ -19,7 +19,7 @@ use std::{
 
 // 只保留弱引用，不积累账号锁或缓存凭据；不同 SecretStore 不共享续签结果。
 type RefreshLocks = HashMap<(usize, String), Weak<tokio::sync::Mutex<()>>>;
-static VERCEL_REFRESH_LOCKS: Lazy<Mutex<RefreshLocks>> = Lazy::new(|| Mutex::new(HashMap::new()));
+static REFRESH_LOCKS: Lazy<Mutex<RefreshLocks>> = Lazy::new(|| Mutex::new(HashMap::new()));
 
 #[derive(Clone, Copy)]
 enum TokenAuth {
@@ -28,21 +28,40 @@ enum TokenAuth {
 }
 
 #[derive(Clone, Copy)]
+enum TokenEncoding {
+    Form,
+    Json,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum TokenMetadata {
+    Common,
+    Notion,
+    Github,
+}
+
+#[derive(Clone, Copy)]
 struct Provider {
     endpoint: &'static str,
     auth: TokenAuth,
+    encoding: TokenEncoding,
+    metadata: TokenMetadata,
     pkce: bool,
     secret_required: bool,
     installation_grant: bool,
+    authorization_grant: bool,
 }
 
 fn provider(integration_id: &str) -> Result<Provider> {
     let mut policy = Provider {
         endpoint: "",
         auth: TokenAuth::Body,
+        encoding: TokenEncoding::Form,
+        metadata: TokenMetadata::Common,
         pkce: true,
         secret_required: false,
         installation_grant: false,
+        authorization_grant: true,
     };
     policy.endpoint = match integration_id {
         "google-docs" | "google-calendar" => "https://oauth2.googleapis.com/token",
@@ -60,6 +79,26 @@ fn provider(integration_id: &str) -> Result<Provider> {
             "https://api.supabase.com/v1/oauth/token"
         }
         "calcom" => "https://api.cal.com/v2/auth/oauth2/token",
+        "notion" => {
+            policy.auth = TokenAuth::Basic;
+            policy.encoding = TokenEncoding::Json;
+            policy.metadata = TokenMetadata::Notion;
+            policy.pkce = false;
+            policy.secret_required = true;
+            "https://api.notion.com/v1/oauth/token"
+        }
+        "jira" => {
+            policy.encoding = TokenEncoding::Json;
+            policy.pkce = false;
+            policy.secret_required = true;
+            "https://auth.atlassian.com/oauth/token"
+        }
+        "github" => {
+            policy.metadata = TokenMetadata::Github;
+            policy.secret_required = true;
+            policy.authorization_grant = false;
+            "https://github.com/login/oauth/access_token"
+        }
         "vercel" => {
             policy.pkce = false;
             policy.secret_required = true;
@@ -285,8 +324,7 @@ async fn token_request(
     endpoint: &str,
     form: &[(&str, &str)],
     app: &UserOAuthApp,
-    auth: TokenAuth,
-    installation_grant: bool,
+    policy: Provider,
 ) -> std::result::Result<Value, TokenError> {
     let failure = |message, status| TokenError {
         message,
@@ -300,7 +338,7 @@ async fn token_request(
         .build()
         .map_err(|_| failure("OAuth app HTTP client unavailable", None))?;
     let mut form = form.to_vec();
-    let request = match auth {
+    let request = match policy.auth {
         TokenAuth::Body => {
             form.push(("client_id", app.client_id.as_str()));
             if let Some(secret) = app.client_secret.as_deref() {
@@ -312,8 +350,16 @@ async fn token_request(
             .post(endpoint)
             .basic_auth(&app.client_id, app.client_secret.as_deref()),
     };
+    let request = match policy.metadata {
+        TokenMetadata::Notion => request.header("Notion-Version", "2026-12-01"),
+        TokenMetadata::Github => request.header(reqwest::header::ACCEPT, "application/json"),
+        TokenMetadata::Common => request,
+    };
+    let request = match policy.encoding {
+        TokenEncoding::Form => request.form(&form),
+        TokenEncoding::Json => request.json(&form.iter().copied().collect::<HashMap<_, _>>()),
+    };
     let mut response = request
-        .form(&form)
         .send()
         .await
         .map_err(|_| failure("OAuth app token request failed", None))?;
@@ -361,8 +407,8 @@ async fn token_request(
         "expires_in",
         "installation_id",
     ] {
-        if (key == "installation_id" && !installation_grant)
-            || (key == "refresh_token" && installation_grant)
+        if (key == "installation_id" && !policy.installation_grant)
+            || (key == "refresh_token" && policy.installation_grant)
         {
             continue;
         }
@@ -382,7 +428,93 @@ async fn token_request(
         }
         token.insert(key.to_owned(), field.clone());
     }
+    if policy.metadata == TokenMetadata::Notion {
+        for key in [
+            "bot_id",
+            "workspace_id",
+            "workspace_name",
+            "workspace_icon",
+            "duplicated_template_id",
+        ] {
+            if let Some(field) = value.get(key).filter(|v| !v.is_null()) {
+                if !field.is_string() {
+                    return Err(failure(
+                        "OAuth app token response has an invalid field",
+                        Some(status),
+                    ));
+                }
+                token.insert(key.to_owned(), field.clone());
+            }
+        }
+        if let Some(owner) = value.get("owner").filter(|v| !v.is_null()) {
+            let owner = notion_owner(owner).ok_or_else(|| {
+                failure(
+                    "OAuth app token response has an invalid field",
+                    Some(status),
+                )
+            })?;
+            token.insert("owner".into(), owner);
+        }
+    }
+    if policy.metadata == TokenMetadata::Github {
+        if let Some(expiry) = value
+            .get("refresh_token_expires_in")
+            .filter(|v| !v.is_null())
+        {
+            if expiry.as_u64().is_none() {
+                return Err(failure(
+                    "OAuth app token response has an invalid field",
+                    Some(status),
+                ));
+            }
+            token.insert("refresh_token_expires_in".into(), expiry.clone());
+        }
+    }
     Ok(Value::Object(token))
+}
+
+// 按声明的层级重建 owner，不能把嵌套回显的秘密随 metadata 原样保存。
+fn notion_owner(value: &Value) -> Option<Value> {
+    let kind = value["type"].as_str()?;
+    let mut owner = serde_json::Map::new();
+    owner.insert("type".into(), Value::String(kind.into()));
+    match kind {
+        "workspace" => {
+            if value["workspace"].as_bool() != Some(true) {
+                return None;
+            }
+            owner.insert("workspace".into(), Value::Bool(true));
+        }
+        "user" => {
+            let user = value["user"].as_object()?;
+            if user.get("object")?.as_str()? != "user" || user.get("id")?.as_str()?.is_empty() {
+                return None;
+            }
+            let mut projected = serde_json::Map::new();
+            for key in ["object", "id", "type", "name", "avatar_url"] {
+                if let Some(field) = user.get(key).filter(|v| !v.is_null()) {
+                    field.as_str()?;
+                    projected.insert(key.into(), field.clone());
+                }
+            }
+            if let Some(person) = user.get("person").filter(|v| !v.is_null()) {
+                let person = person.as_object()?;
+                let mut projected_person = serde_json::Map::new();
+                if let Some(email) = person.get("email").filter(|v| !v.is_null()) {
+                    email.as_str()?;
+                    projected_person.insert("email".into(), email.clone());
+                }
+                if let Some(verified) = person.get("email_verified").filter(|v| !v.is_null()) {
+                    verified.as_bool()?;
+                    projected_person.insert("email_verified".into(), verified.clone());
+                }
+                projected.insert("person".into(), Value::Object(projected_person));
+            }
+            owner.insert("user".into(), Value::Object(projected));
+        }
+        _ => return None,
+    }
+    Some(Value::Object(owner))
 }
 
 pub async fn exchange_user_app_code(
@@ -417,23 +549,16 @@ async fn exchange_user_app_code_at(
     let binding = Value::String(flow.fingerprint.clone());
     let app = bound_app(store, integration_id, &binding).await?;
     let policy = provider(integration_id)?;
-    let mut form = vec![
-        ("grant_type", "authorization_code"),
-        ("code", code),
-        ("redirect_uri", redirect_uri),
-    ];
+    let mut form = vec![("code", code), ("redirect_uri", redirect_uri)];
+    if policy.authorization_grant {
+        form.push(("grant_type", "authorization_code"));
+    }
     if flow.pkce {
         form.push(("code_verifier", flow.verifier.as_str()));
     }
-    let mut token = token_request(
-        endpoint,
-        &form,
-        &app,
-        policy.auth,
-        policy.installation_grant,
-    )
-    .await
-    .map_err(|error| anyhow!("{error}"))?;
+    let mut token = token_request(endpoint, &form, &app, policy)
+        .await
+        .map_err(|error| anyhow!("{error}"))?;
     let app = bound_app(store, integration_id, &binding).await?;
     if policy.installation_grant {
         let installation = installation_id(&token)
@@ -471,6 +596,8 @@ async fn request_installation_token(
     app: &UserOAuthApp,
     installation: &str,
 ) -> Result<Value> {
+    let mut policy = provider("vercel")?;
+    policy.auth = TokenAuth::Basic;
     let response = token_request(
         endpoint,
         &[
@@ -478,8 +605,7 @@ async fn request_installation_token(
             ("installation_id", installation),
         ],
         app,
-        TokenAuth::Basic,
-        true,
+        policy,
     )
     .await
     .map_err(|error| anyhow!("{error}"))?;
@@ -496,14 +622,14 @@ async fn request_installation_token(
     Ok(response)
 }
 
-fn installation_refresh_lock(
+fn refresh_lock(
     store: &SecretStore,
     integration_id: &str,
     instance: Option<&str>,
-    installation: &str,
+    installation: Option<&str>,
 ) -> Result<Arc<tokio::sync::Mutex<()>>> {
     let slot = serde_json::to_string(&(integration_id, instance, installation))?;
-    let mut locks = VERCEL_REFRESH_LOCKS
+    let mut locks = REFRESH_LOCKS
         .lock()
         .map_err(|_| anyhow!("OAuth app refresh coordination unavailable"))?;
     locks.retain(|_, lock| lock.strong_count() > 0);
@@ -528,7 +654,7 @@ async fn refresh_installation_token(
         .ok_or_else(|| anyhow!("OAuth app binding is missing; authorize again"))?;
     let installation = installation_id(&stored)
         .ok_or_else(|| anyhow!("OAuth app token has no valid installation_id"))?;
-    let lock = installation_refresh_lock(store, integration_id, instance, installation)?;
+    let lock = refresh_lock(store, integration_id, instance, Some(installation))?;
     let _guard = lock.lock().await;
     let app = bound_app(store, integration_id, binding).await?;
     // 精确重读原槽：不能用默认实例回退，把另一 installation 的令牌带进当前请求。
@@ -593,6 +719,39 @@ async fn refresh_bound_token_at(
     if policy.installation_grant {
         return refresh_installation_token(store, integration_id, instance, stored, endpoint).await;
     }
+    let coordinated = matches!(integration_id, "notion" | "jira" | "github");
+    let lock = if coordinated {
+        Some(refresh_lock(store, integration_id, instance, None)?)
+    } else {
+        None
+    };
+    let _guard = match &lock {
+        Some(lock) => Some(lock.lock().await),
+        None => None,
+    };
+    let key = super::store_key(integration_id, instance);
+    if coordinated {
+        let binding = stored
+            .get(APP_FIELD)
+            .ok_or_else(|| anyhow!("OAuth app binding is missing; authorize again"))?;
+        bound_app(store, integration_id, binding).await?;
+        // 锁内精确重读，不用默认槽回退，也不复活已被断开的账号。
+        let current: Value = store
+            .get_json(&key)
+            .await
+            .map_err(|_| anyhow!("OAuth app token store unavailable"))?
+            .ok_or_else(|| anyhow!("OAuth app token is missing; authorize again"))?;
+        if current.get(APP_FIELD) != Some(binding) {
+            bail!("OAuth app token changed; authorize again");
+        }
+        if current != stored && super::oauth_json_has_valid_access_token(&current) {
+            return Ok(current["access_token"]
+                .as_str()
+                .ok_or_else(|| anyhow!("OAuth app token has no access_token"))?
+                .to_owned());
+        }
+        stored = current;
+    }
     for attempt in 0..2 {
         let binding = stored
             .get(APP_FIELD)
@@ -602,8 +761,18 @@ async fn refresh_bound_token_at(
             .as_str()
             .ok_or_else(|| anyhow!("OAuth app token has no refresh_token"))?;
         let form = [("grant_type", "refresh_token"), ("refresh_token", refresh)];
-        match token_request(endpoint, &form, &app, policy.auth, false).await {
+        match token_request(endpoint, &form, &app, policy).await {
             Ok(response) => {
+                if coordinated {
+                    bound_app(store, integration_id, binding).await?;
+                    let latest: Option<Value> = store
+                        .get_json(&key)
+                        .await
+                        .map_err(|_| anyhow!("OAuth app token store unavailable"))?;
+                    if latest.as_ref() != Some(&stored) {
+                        bail!("OAuth app token changed; authorize again");
+                    }
+                }
                 let access = response["access_token"]
                     .as_str()
                     .expect("validated token response")
@@ -615,9 +784,15 @@ async fn refresh_bound_token_at(
             }
             Err(error) => {
                 if attempt == 0 && error.invalid_grant {
-                    if let Some(fresh) =
+                    let fresh = if coordinated {
+                        store
+                            .get_json::<Value>(&key)
+                            .await
+                            .map_err(|_| anyhow!("OAuth app token store unavailable"))?
+                    } else {
                         super::load_oauth_json_exact(Some(store), integration_id, instance).await
-                    {
+                    };
+                    if let Some(fresh) = fresh {
                         if super::synced_refresh_token(&stored, &fresh).is_some() {
                             stored = fresh;
                             continue;
@@ -633,6 +808,9 @@ async fn refresh_bound_token_at(
 
 #[cfg(test)]
 mod provider_tests;
+
+#[cfg(test)]
+mod t005_tests;
 
 #[cfg(test)]
 mod tests {

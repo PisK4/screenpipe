@@ -110,3 +110,35 @@ T003 切片只支持运行期 id `google-docs`、`google-calendar`、`outlook-em
 2. Vercel 红测双请求首调、响应字段／TTL／installation 严格检查、失败零写、过期默认与 named 槽仍可恢复、installation 实例隔离和并发只发一次续签；旧五家指纹与无绑定旧 token 回归。
 3. 先 `cargo test --locked --offline -q -p screenpipe-connect --lib oauth:: -- --list` 再实跑相同过滤器；Rust 1.94，`SCREENPIPE_DATA_DIR` 指向本次新建隔离目录。engine 仅用命令级既有 ORT 缓存，先列举 owner-only 路由再实跑；不可用记录 blocked，不新增安装或下载。
 4. 同提交更新 feature／索引、research／plan／tasks／acceptance，记录精确命令、exit、当前源码摘要与 mock 边界；Task T004 保持 `[ ]`、FR／SC 不提升。显式暂存、独立 commit 后再 advisor；不占用原生队列或声称 App／真实授权通过。
+
+## T005 三家协议扩展（2026-12-05，实施合同）
+
+### 协议依据与决定
+
+只扩展显式自带 app；运行期 id 是 `notion`、`jira`、`github`，`github_issues` 是源码文件名，不接受该别名，不重命名已存键。三家都要求用户自带 secret；不内置共享 secret，不将本地存储等同 confidential server 保密。callback 仍为 `http://localhost:3030/connections/oauth/callback`，三家的新 client、后台 redirect／权限配置和用户重新授权仍分别 **blocked**。
+
+| 运行期 id | 固定 token endpoint | 交换 | 刷新与响应 |
+|---|---|---|---|
+| `notion` | `https://api.notion.com/v1/oauth/token` | JSON + HTTP Basic；不在 body 重复凭据；`grant_type=authorization_code`、code、redirect_uri；不发未核实 PKCE | 同端点 JSON `grant_type=refresh_token`、refresh_token + Basic；轮换新 access／refresh；保留已声明 workspace、bot、owner 与模板 metadata |
+| `jira` | `https://auth.atlassian.com/oauth/token` | JSON body 中 client_id／secret、grant_type、code、redirect_uri；不发未核实 PKCE；保留 audience、prompt 与 offline_access scope | 同端点 JSON body 凭据 + refresh_token grant；换发的 refresh token 覆盖旧值；合并保留 cloud_id／workspace_name |
+| `github` | `https://github.com/login/oauth/access_token` | form body 凭据、code、redirect_uri、S256 code_verifier；不额外发送未列出的 authorization_code grant_type；`Accept: application/json` | 支持长期无 refresh token，以及实际返回 expires_in／refresh_token 的轮换形态；refresh form 含 grant_type 与凭据，不发 scope／verifier |
+
+2026-12-05 只读官方资料：
+
+- [Notion authorization](https://developers.notion.com/docs/authorization)、[create token](https://developers.notion.com/reference/create-a-token.md)、[refresh token](https://developers.notion.com/reference/refresh-a-token.md)：JSON、Basic、刷新产生新 access／refresh。`redirect_uri` 在授权 URL 含该参数时交换必需；本 app 始终在授权 URL 带此参数，故交换保留，不新增无 redirect 的模式。token 请求固定 `Notion-Version: 2026-12-01`（API schema 列出的版本），不更改既有内容代理的 `2022-06-28`。普通 authorization_code／refresh 响应 schema 未列 TTL，不据此伪造固定有效期，也不把 token-exchange grant 的 TTL 当本路线合同。未列 PKCE 不等于证明不支持。
+- [Atlassian 3LO](https://developer.atlassian.com/cloud/jira/platform/oauth-2-3lo-apps/)：JSON body secret、`offline_access` 获取 refresh token；轮换返回新 refresh，需替换旧值；90 天 inactivity、10 分钟 reuse leeway 不等于本地可依赖的并发安全保证。未列 PKCE，不擅发。既有桌面 accessible-resources 补全 cloud_id／workspace_name 沿用。
+- [GitHub OAuth App web flow](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps)：S256、code_verifier，web flow 的 client_secret 仍标 required；显式 Accept 取得 JSON。默认现有 scope `repo read:org` 不扩权、不自动加 offline_access；官方支持可选过期／刷新形态，实际响应为准。运行期多实例继续用既有桌面 login 身份补全。GitHub 推荐 IP loopback，不等于现有 localhost callback 已获后台允许。
+
+### 最小实现与保真
+
+- 复用固定 provider 策略与单一 token_request，只增加 JSON／form 编码选择、必要 header 与 provider 专用响应投影，不复制 HTTP 请求器、不新增依赖或用户输入项；旧九家指纹元组、请求形态与 token 路线保持。
+- Notion 仅扩充声明的 workspace_id／name／icon、bot_id、duplicated_template_id，以及按官方结构逐层投影的 owner；未知嵌套回显、client_secret、code 和伪造 app 标记不落盘。GitHub 仅额外保留数值 refresh_token_expires_in。类型错误失败、null 不清除已存 metadata。
+- 三家刷新在同进程、同一 SecretStore 的精确槽位锁内重读；后到调用复用已更新的有效 access token。成功写回前再核对 app 与槽位，断开／重连／同步改变期间不复活或覆盖；轮换的新 refresh token 与既有 generation 合同沿用。仅在 invalid_grant 且精确槽出现同绑定的不同 refresh token 时有一次有界重试，不跨 app／instance 重试；不宣称跨进程锁或原子 CAS。
+- 长期无 expires_at 的有效 GitHub token 继续可读／可枚举，不为其制造刷新请求。带过期与 refresh 的形态走既有自动刷新；保留 Notion workspace metadata、Jira cloud_id 与 GitHub 具名实例，不迁移任何旧无绑定 token。
+- 三家缺 secret 的 PUT 在保存前固定 400；owner-only／拒 Pipe、DELETE 只删 app、10s connect／30s request／禁重定向／1 MiB／固定错误全部继承。无 app 正常返回旧路线，坏配置不能降级为旧 broker。
+
+### 红绿与交付步骤
+
+1. 先写并列举新测试，再实跑入口红：固定 endpoint／运行期 id、secret 必需、保留授权参数与 PKCE 分化、JSON／form／Basic／Accept、轮换与 metadata、长期 GitHub、多实例隔离、并发复用、失败／换 app／断开零覆盖及错误不泄密；owner-only 路由新增三家和别名拒绝。
+2. 实现后先列举再实跑 connect `oauth::` 与 engine `connections_api::oauth_app::tests`；Rust 1.94、locked／offline、新隔离 SCREENPIPE_DATA_DIR，engine 只借命令级既有 ORT。不占原生队列、不跑 App 或真实授权。
+3. 同提交同步 feature／索引、research／plan／tasks／acceptance，记录精确命令、exit、源码摘要与 mock 边界，保留历史 T003／T004／FR 表。T005 保持 `[ ]`，三家外部前提逐家 blocked，SC-001 不提升；单独 commit，不 push。

@@ -103,7 +103,7 @@ fn t004_endpoints_are_fixed_and_existing_fingerprints_do_not_change() {
             format!("{:x}", Sha256::digest(identity))
         );
     }
-    for id in ["cal.com", "supabase:injected", "notion", "slack"] {
+    for id in ["cal.com", "supabase:injected", "notion:injected", "slack"] {
         assert!(!supports_user_app(id));
     }
 }

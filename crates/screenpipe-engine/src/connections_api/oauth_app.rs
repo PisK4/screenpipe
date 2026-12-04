@@ -326,6 +326,9 @@ mod tests {
             "supabase",
             "vercel",
             "calcom",
+            "notion",
+            "jira",
+            "github",
         ] {
             let (status, value, _) = call(
                 &app,
@@ -344,6 +347,7 @@ mod tests {
             "google_docs",
             "google_calendar",
             "outlook_email",
+            "github_issues",
             "slack",
             "not-a-provider",
         ] {
@@ -368,10 +372,19 @@ mod tests {
 
     #[tokio::test]
     async fn t004_providers_keep_owner_boundary_and_preserve_existing_tokens() {
+        assert_provider_owner_boundary(&["hubspot", "supabase", "vercel", "calcom"]).await;
+    }
+
+    #[tokio::test]
+    async fn t005_providers_keep_owner_boundary_and_preserve_existing_tokens() {
+        assert_provider_owner_boundary(&["notion", "jira", "github"]).await;
+    }
+
+    async fn assert_provider_owner_boundary(ids: &[&str]) {
         let (store, _pool) = memory_store().await;
         let (app, _dir) = test_router(Some(store.clone()), Some(OWNER_KEY)).await;
         let body = valid_put_body();
-        for id in ["hubspot", "supabase", "vercel", "calcom"] {
+        for &id in ids {
             let uri = format!("/{id}/oauth-app");
             let app_key = format!("oauth-app:{id}");
             let token_key = format!("oauth:{id}:old-instance");

@@ -214,6 +214,99 @@ engine stderr 为既有 unused import／dead code／unused mut 告警，没有�
 
 同进程、同一 SecretStore 的槽位／installation 异步锁只协调本对象；前后重读不是跨进程锁，也不是数据库原子 compare-and-set。旧无绑定 token 不静默迁移、删除或改绑；app 的 DELETE 不宣称远端 revoke。Tauri／实际 App／其他平台本轮未跑。**T004 保持 `[ ]`，FR／SC 矩阵不提升，FR-008 blocked、FR-009／FR-010 partial、FR-011 not-run 与 SC-001 未满足不变；未配置新 app 时默认仍请求 `EXCHANGE_PROXY_URL`，C＋D 整体未完成。140 T020／T021 义务不关闭。**
 
+## T005 三家协议扩展（2026-12-05）
+
+**范围与身份**：在 `d4fa54e1e26d435ffb4a5079741a31255ef1b2a9` 加本切片产品／测试差异上，扩展运行期 id `notion`／`jira`／`github` 的显式自带 app。`github_issues` 仅是源码文件名，不接受为运行期别名，不重命名用户已存键。协议及官方资料见 [T005 实施合同](contracts/oauth-user-app.md#t005-三家协议扩展2026-12-05实施合同)。旧九家指纹与请求形态、未配置新 app 的默认 broker、无绑定旧 token 的原路线不变。以下证据独立于 T003／T004 历史，不改绑或相加计数。
+
+最终六条收集／运行记录均使用 `rustc 1.94.0 (4a4ef493e 2026-03-02)`，`sources_unchanged: true`，受控文件摘要一致；提交前逐项核对当前文件匹配：
+
+| 文件 | 本轮绿测 SHA-256 |
+|---|---|
+| `crates/screenpipe-connect/src/oauth.rs`（未改动） | `12aace8aae6fb89f072dfdbbcd1329447333b7c9fd6a992b0d6b6bfdb4e1812b` |
+| `crates/screenpipe-connect/src/oauth/user_app.rs` | `fcf66c20614c5aa098d5e6419908c64e0d969153ab143ce9af100138c0dee175` |
+| `crates/screenpipe-connect/src/oauth/user_app/provider_tests.rs` | `8ba2cdf559ee43442634a3cb6351594de1cde3a60e41f3125c16cebfd8b9e054` |
+| `crates/screenpipe-connect/src/oauth/user_app/t005_tests.rs` | `e34d3f386785ab406b42df31f3d0f8c1b2b738cd9642b12f36bd1f8d56b8a0d8` |
+| `crates/screenpipe-engine/src/connections_api/oauth_app.rs` | `6bfae6858f2410aff1f8d0247e3031b2cbaac1854d7bbdfb9454756bfd791df9` |
+| `Cargo.lock`（未改动） | `83a750557e1404638d3cb5506895e6e4cec36ad4292642bcd5a54a322c69eece` |
+
+**编译失败、入口红与测试隔离修正分开记录**（均在 `target/t005-provider-eval.Jhpmxm/`，保留各自 JSON、stdout／stderr、exit 与源码身份，不覆盖）：
+
+1. 首次 `red-list` exit **101**：E0277，测试把 `Vec<Option<String>>` 与字符串数组比较，未完成收集，不算行为红。将预期实例改为 `[Some("alice".to_owned()), Some("bob".to_owned())]` 后，`red-list-2` exit **0**，列举 15 支。
+2. `red` exit **101**：`0 passed; 15 failed; 256 filtered out`。一支在 `notion` 的支持列表断言失败，其余 14 支保存 app 时被 `OAuth app is not supported for this connector` 拒绝。这是入口行为红，未到达编码、metadata 或并发断言。其 `user_app.rs` SHA-256 为 `5138b6a316ebb6e09dba375d61df1f5f4d033f7cc167b209abb3b42b7af467eb`，新测试文件为 `564119b91a54e16f332305a63c4af869f0fdb35217ca4deebcf20ce5e50042ed`；其他四项及完整 argv／环境保存在该条 JSON，不当作上表绿测身份。
+3. 实现后 `impl-list` exit **0**，列举 15 支；`impl-run` exit **101**，`13 passed; 2 failed; 256 filtered out`。失败只在精确代次断言：并发用例实际 4、预期 2，同步重试用例实际 5、预期 3。该记录 `sources_unchanged: true`，`user_app.rs` 摘要为 `9d09c5163b10f6403d139a2fbf6f9a33b6a7132c4feab51590b4e9e13407be69`，测试文件仍为 `564119b9…`，不是最终绿测身份。
+4. 同一测试进程共享 `SCREENPIPE_DATA_DIR`，多个内存 SecretStore 的测试复用了文件级高水位键 `notion:account`；失败目录记录该键已到 5。`concurrency-isolated-list` exit **0**，列举 1 支；在全新目录单独运行 `concurrency-isolated-run` exit **0**，`1 passed; 0 failed; 270 filtered out`，请求期望仍为恰好 1 次。随后仅将两支代次用例改用独占的 `t005-concurrency`／`t005-synced-retry` 槽位，保留精确 1→2／2→3 断言；未改生产高水位逻辑、未用放宽断言求绿。格式化后另立下述最终记录。
+
+**实际最终命令**：本机 runner 在 ignored `target/`，逐次新建 `<记录名>-data/`，记录实际 argv、cwd、环境、HEAD、rustc、运行前后六项摘要与输出。不是随仓库分发的测试工具。
+
+```bash
+python3 -I target/t005-provider-eval.Jhpmxm/run-eval.py \
+  isolated-list screenpipe-connect oauth::user_app::t005_tests:: --list
+python3 -I target/t005-provider-eval.Jhpmxm/run-eval.py \
+  isolated-green screenpipe-connect oauth::user_app::t005_tests::
+python3 -I target/t005-provider-eval.Jhpmxm/run-eval.py \
+  connect-final-list screenpipe-connect oauth:: --list
+python3 -I target/t005-provider-eval.Jhpmxm/run-eval.py \
+  connect-final-green screenpipe-connect oauth::
+python3 -I target/t005-provider-eval.Jhpmxm/run-eval.py \
+  engine-final-list screenpipe-engine connections_api::oauth_app::tests --list
+python3 -I target/t005-provider-eval.Jhpmxm/run-eval.py \
+  engine-final-green screenpipe-engine connections_api::oauth_app::tests
+```
+
+对应 Cargo 命令与受控环境如下；重放从本 worktree 根新建空证据目录，不覆盖历史目录。runner 实际为每条命令创建目录，重放命令亦须保持每次独立数据目录：
+
+```bash
+eval_dir="$(mktemp -d "$PWD/target/t005-replay.XXXXXX")"
+export PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH"
+export CARGO_NET_OFFLINE=true
+
+SCREENPIPE_DATA_DIR="$eval_dir/t005-list-data" \
+  cargo test --locked --offline -q -p screenpipe-connect --lib oauth::user_app::t005_tests:: -- --list
+SCREENPIPE_DATA_DIR="$eval_dir/t005-run-data" \
+  cargo test --locked --offline -q -p screenpipe-connect --lib oauth::user_app::t005_tests::
+SCREENPIPE_DATA_DIR="$eval_dir/connect-list-data" \
+  cargo test --locked --offline -q -p screenpipe-connect --lib oauth:: -- --list
+SCREENPIPE_DATA_DIR="$eval_dir/connect-run-data" \
+  cargo test --locked --offline -q -p screenpipe-connect --lib oauth::
+
+ort_lib="/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4"
+env -u ORT_PREFER_DYNAMIC_LINK ORT_LIB_PATH="$ort_lib" \
+  SCREENPIPE_DATA_DIR="$eval_dir/engine-list-data" \
+  cargo test --locked --offline -q -p screenpipe-engine --lib connections_api::oauth_app::tests -- --list
+env -u ORT_PREFER_DYNAMIC_LINK ORT_LIB_PATH="$ort_lib" \
+  SCREENPIPE_DATA_DIR="$eval_dir/engine-run-data" \
+  cargo test --locked --offline -q -p screenpipe-engine --lib connections_api::oauth_app::tests
+```
+
+| 权威记录（`target/t005-provider-eval.Jhpmxm/`） | exit | 实际结果 | stderr |
+|---|---:|---|---|
+| `isolated-list` | 0 | 列举 15 支 T005 测试 | 0 B |
+| `isolated-green` | 0 | `15 passed; 0 failed; 256 filtered out` | 0 B |
+| `connect-final-list` | 0 | 列举 92 项，含上述 15 支 | 0 B |
+| `connect-final-green` | 0 | `92 passed; 0 failed; 179 filtered out` | 0 B |
+| `engine-final-list` | 0 | 列举 11 项，含三家 owner-only 循环测试 | 2,661 B |
+| `engine-final-green` | 0 | `11 passed; 0 failed; 1734 filtered out` | 2,661 B |
+
+92 项为一次当前共享 OAuth 回归，已包含三家 15 支与旧用例；11 项为一次当前配置路由组，新增一支循环覆盖三家；不累加为 107 项，也不与历史 65／9、77／10 相加。engine stderr 为既有 unused import／dead code／unused mut 告警，未为此扩改无关代码。engine 只通过命令级 `ORT_LIB_PATH` 借既有本机 ORT 1.24.2 arm64 静态库，移除 `ORT_PREFER_DYNAMIC_LINK`；沿用 T004 的库身份说明，不把缓存目录名 `612739f7…` 当库文件摘要，也不声称固定来源／许可／分发闭环。
+
+**覆盖与边界**：固定端点、必需 secret 与别名拒绝；授权参数保留与 PKCE 分化；Notion JSON + Basic + 版本头、Jira JSON body 凭据、GitHub form + S256 + JSON Accept（交换无 grant_type，刷新有）；Notion 嵌套 owner 白名单与类型拒绝、Jira 站点信息保留、GitHub 长期 token 可读／枚举且无虚构刷新、可选 refresh／TTL 与具名实例隔离；新 refresh 和既有 generation 保真；同进程同一 SecretStore 精确槽位并发只发一次请求、不同 SecretStore 不复用；同绑定同步轮换的一次重试，不跨 app 重试；断开／重连／换 app／删除 app 时不覆盖；错误／坏 JSON／重定向不泄密且保留原字节；无绑定旧 token 仍走原 broker。配置路由验证十二家支持、github_issues 别名 404、owner-only／拒 Pipe、缺 secret 400、GET 不回显、DELETE 只删 app 不删旧实例。
+
+**格式与证据自检**：`rustfmt --check --edition 2021 crates/screenpipe-connect/src/oauth/user_app.rs crates/screenpipe-connect/src/oauth/user_app/provider_tests.rs crates/screenpipe-connect/src/oauth/user_app/t005_tests.rs crates/screenpipe-engine/src/connections_api/oauth_app.rs` 与 `git diff --check` 均通过。`python3 -I target/t005-provider-eval.Jhpmxm/check-final-evidence.py` exit **0**，核对六条最终收集／运行记录、六项当前源码摘要、历史 acceptance 逐字不变及 Task 勾选状态不变；plan／research／合同的 T005 小节各唯一。自检结果保存为 `final-evidence-check.json` 与 `sources-after-final-eval.sha256`，不覆盖入口红或中间失败记录。
+
+**独立静态复核**：未发现本切片中可证实的新增代码缺陷；复核未执行测试、构建或真实授权。三家成功交换／刷新测试直接调用注入 mock endpoint 的 helper，未端到端驱动生产入口 `get_valid_token_instance`／`refresh_token_instance_at` 或 scheduler 验证绑定 token 的整条选路与写回；三家错误类型 `APP_FIELD` 的协调刷新、secret 原地轮换亦未直接测试。不同 SecretStore 用例验证各自结果不混用、不覆盖，并未证明锁对象不跨 store 共享；锁键的 store 身份仅有静态核对。通用入口／坏绑定／secret 轮换的旧 provider 覆盖不替代这些三家专项证据，均记为测试缺口而非已确认缺陷。
+
+内存 SQLite、loopback wiremock 和 tower `oneshot` 不是真实 SecretStore／Keychain、供应商后台、HTTP 服务或 App；Cargo offline 不是 OS 级断网证明。没有新增依赖、DB 表或 migration，没有改 Tauri 命令签名、callback、内容代理版本或后台调度，没有占用原生队列、安装／重启 App、触碰真实用户配置／凭据／录制。只对本切片四个 Rust 文件执行格式检查，不扩大到既有 `oauth.rs` 的 highwater 格式债。
+
+**提交前自检**：`python3 -I target/t005-provider-eval.Jhpmxm/check-final-evidence.py` exit **0**，核对六条收集／绿测记录的 exit、测试数、stderr、环境及六项当前源码摘要一致；除新增 T005 节外，历史 acceptance 逐字未变，Task 勾选态未变，plan／research／合同各只有一处 T005 小节。结果保存为本机 `final-evidence-check.json` 与 `sources-after-final-eval.sha256`，不覆盖红测或中间失败记录。Rust 1.94 的 `rustfmt --check --edition 2021` 对 `crates/screenpipe-connect/src/oauth/user_app.rs`、`crates/screenpipe-connect/src/oauth/user_app/provider_tests.rs`、`crates/screenpipe-connect/src/oauth/user_app/t005_tests.rs` 和 `crates/screenpipe-engine/src/connections_api/oauth_app.rs` 检查通过；`git diff --check` 通过。
+
+| Provider | 本轮机制 | 真实验收与解除条件 |
+|---|---|---|
+| Notion | JSON + Basic + Notion-Version 2026-12-01，轮换及白名单 metadata；未返回 TTL 时不伪造有效期 | **blocked**：可用新 app、后台接受现有 localhost callback／权限、用户重新授权与真实交换／轮换均齐备；内容 API 版本未更改 |
+| Jira | JSON body secret、保留 offline_access 等授权参数，轮换并保留 cloud_id／workspace_name | **blocked**：可用新 app、后台 localhost callback／scopes、用户重新授权与真实交换／轮换均齐备；PKCE 与轮换窗口不由 mock 推断 |
+| GitHub | form + secret + S256 + JSON Accept，长期及可选刷新形态，保留具名实例 | **blocked**：可用新 OAuth app、后台接受现有 localhost callback／scopes、用户重新授权与真实交换／适用刷新均齐备；IP loopback 推荐不是当前 URI 已获准的证明 |
+
+前后重读不是跨进程锁或数据库原子 CAS；同 app 的 secret 原地轮换不改指纹。旧账号、token、instance 和 metadata 不静默迁移、删除或改绑；app DELETE 不宣称远端 revoke。**T005 保持 `[ ]`，FR／SC 矩阵不提升；FR-008 blocked、FR-009／FR-010 partial、FR-011 not-run、SC-001 未满足不变。默认 `EXCHANGE_PROXY_URL` 仍在，C＋D 整体未完成，140 T020／T021 义务不关闭。**
+
 ## T023 状态汇总与保真边界（2026-12-04）
 
 **核对版本**：`210bc7e92cda080f1f0a4801c129f08579a9045f`。本 Task 只汇总已有证据、补正现行文档；没有改产品、manifest／lock 或用户文件，没有重新运行产品测试、真实授权、下载、推理、原生构建或 App。下表的测试数沿用各 Task 的被测版本与实际命令，不是 HEAD 复测，也不相加作为新通过数。`passed` 仅限括号内的证据范围，`partial` 表示局部已有证据，`blocked` 表示缺必要条件，`not-run` 表示未执行；文档汇总完成不代表 C＋D 完成。
