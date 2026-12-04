@@ -9,8 +9,8 @@
 | 项 | 值 |
 |---|---|
 | 状态 | partial；通用凭据代理、四种授权入口、两条后台流与 `/add` 已有实现；逐 provider 未穷举，写回边界仍待逐项裁决 |
-| 最近核对 | 2026-12-04；按 141 T023 补正普通 OAuth 的 12 家 localhost／5 家旧 HTTPS 回调与默认旧 broker 边界；共享保真和 MCP 合成结果沿用既有记录，未重跑产品测试；Composio consumer MCP 合同不变 |
-| 代码基线 | 原剖面 `e81e5e300fe199330291f88c2db465ee721c5a39`；保存边界补核 `ee4c766b3b37615989be8ef42a0ecc715906716a`；Composio consumer MCP 沿用 `5a8f3076a`；141 T023 路线与共享修复核对版本 `210bc7e92`，未复测，其他范围沿用原证据 |
+| 最近核对 | 2026-12-04；补 141 T003 五家自带 OAuth app、S256 PKCE 与直连机制；connect 合成测试 65 项通过，engine 链接／Tauri 预构建 blocked，真实授权未验；MCP 与 Composio 合同不变 |
+| 代码基线 | 原剖面 `e81e5e300fe199330291f88c2db465ee721c5a39`；保存边界补核 `ee4c766b3b37615989be8ef42a0ecc715906716a`；Composio consumer MCP 沿用 `5a8f3076a`；141 T023 核对版本 `210bc7e92`；T003 为 `fe07da983` 加本切片实现差异，其他范围沿用原证据 |
 | 平台 | 仅 macOS 及其共享实现；不评价其他平台 |
 | 范围 | 静态阅读源码、配置与已有测试；OAuth 脱敏/失败保真另有合成 crate 测试（不访问真实 broker、凭据或录制） |
 | 相关规格 | [034 直连评估](../../specs/034-oauth-direct-connection/plan.md)；[134 Composio 账户解耦](../../specs/134-composio-account-decoupling/spec.md)；[141 连接与供给自主化](../../specs/141-rebrand-cd/spec.md)；写回（C03）仍待复核，见 [REMAINING-WORK](../fork-audit/REMAINING-WORK.md) |
@@ -51,13 +51,24 @@ Screenpipe 云账户已从现行产品移除。第三方服务自己的 OAuth、
 4. 需要多账号的服务按账号身份分槽保存；逐账号隔离和所有 provider 的行为本批未运行验证。
 5. 断开只删除本地令牌和配置；provider 侧授权是否同时撤销，本批未定位到统一实现。
 
-上述 17 家普通 Connector OAuth 的 exchange／refresh 默认仍请求 `https://screenpi.pe/api/oauth/exchange`；本地 callback 不表示令牌交换也已直连 provider。共享保真修复没有切换这条路线。141 T003–T006 仍缺逐家可用新 client、后台 redirect／scopes 配置与用户重新授权证据，不能静默迁移旧 token 或宣称连接自主化完成；逐家状态见 [141 路线合同](../../specs/141-rebrand-cd/contracts/oauth-provider-routes.md)。
+上述 17 家普通 Connector OAuth 在没有显式配置新 app 时，exchange／refresh 默认仍请求 `https://screenpi.pe/api/oauth/exchange`；本地 callback 不表示令牌交换也已直连 provider。五家增加了以下可选机制，但 141 T003–T006 仍缺逐家可用新 client、后台 redirect／scopes 配置与用户重新授权证据，不能静默迁移旧 token 或宣称连接自主化完成；逐家状态见 [141 路线合同](../../specs/141-rebrand-cd/contracts/oauth-provider-routes.md)。
+
+### 五家显式自带 OAuth app（无配置表单）
+
+`google-docs`、`google-calendar`、`outlook-email`、`teams`、`microsoft365` 可分别配置用户自己的 `client_id` 和可选 `client_secret`。这些是运行期 id，不接受 `google_docs` 等源码文件名作为别名。当前没有 UI 表单；配置接口是 `GET`／`PUT`／`DELETE /connections/:id/oauth-app`，三种方法均只接受非空 owner API key 的 `Bearer` 认证，所有 `sp_pipe_` token 都拒绝。关闭 API 认证或没有 owner key 时，这组配置接口不可用，不因全局关闭认证而开放。
+
+- `PUT` 整份替换 app 配置，不将连接标成“已连接”；`GET` 只返回 `configured`、非密 `client_id`、`has_client_secret`，不回显 secret；`DELETE` 只删 app，不删账号 token、实例或墓碑，也不宣称撤销 provider 授权。
+- 配好 app 后，下一次 Connect 使用该 client 和 S256 PKCE，交换／刷新直连固定的 Google 或 Microsoft token endpoint；scope、回调和实例身份仍沿用既有合同，不接受任意 endpoint、tenant 或 scope。app 配置与新授权都要求 SecretStore；存储不可用或读取失败直接报错，不能解释成“未配置”并回退 broker。正常读取且确实未配置时才保留旧授权路线。
+- 新 token 带内部 app 绑定。旧 token 没有绑定，即使后来配置新 app，刷新也仍走原 broker，不自动迁移。带绑定 token 在 app 缺失、损坏或身份变化时失败并要求重新授权，不删最后有效凭据、不回退 broker；同一 app 的 secret 原地轮换不改变身份。
+- 新直连请求禁止跟随重定向，响应上限 1 MiB，只接收 OAuth 协议字段；错误只返回固定诊断与 HTTP 状态，不把 provider 正文、URL、form 或凭据放进错误链。
+
+connect 合成测试 65 项通过；engine 配置路由测试因 ORT 链接失败未运行，桌面官方测试因 MCP 预构建失败未进入 Rust 编译。没有注册真实 app、真实授权或 App 运行证据。固定 `http://localhost:3030/connections/oauth/callback` 是否被用户的新 app 接受仍须逐家核实，尤其不能由 Google 推荐的 IP loopback 推断当前 URI 已获准。机制落地但无人配置时默认仍走旧 broker，C 未完成；详见[机制合同](../../specs/141-rebrand-cd/contracts/oauth-user-app.md)与 [T003 验收记录](../../specs/141-rebrand-cd/acceptance.md#t003-自带-app-机制切片2026-12-04)。
 
 四种授权入口共用 SecretStore，但没有统一授权 broker：
 
 | 入口 | 机制 | 谁批准 |
 |---|---|---|
-| 桌面 OAuth | Tauri `oauth_connect` + provider 指定的 localhost／旧 HTTPS 回调；交换／刷新仍走旧 broker | 用户在浏览器同意 |
+| 桌面 OAuth | Tauri `oauth_connect` + provider 指定的 localhost／旧 HTTPS 回调；五家显式自带 app 的新授权使用 S256 并直连，未配置的新授权及无绑定旧 token 仍走旧 broker | 用户在浏览器同意 |
 | Agent 阻塞连接 | `POST /v1/connect-request` → 事件总线 → 会话内连接卡 | 用户在聊天里 Allow／Deny |
 | MCP OAuth | MCP server store 自己的 OAuth 流程 | 用户在 provider 页面同意 |
 | 手工凭据 | 保存字段后任何持权调用方直接使用 | 连接时即授权，没有逐次确认 |
@@ -121,12 +132,13 @@ curl "http://localhost:3030/connections/notion/proxy/v1/users/me"
 | OAuth 令牌 | `secrets.sqlite` 的加密记录 | 键形如 `oauth:{id}` 或 `oauth:{id}:{instance}`；支持按实例分槽 |
 | MCP OAuth 令牌 | `secrets.sqlite` 的加密记录 | 键形如 `mcp-oauth:{server}` |
 | 旧明文连接 | `~/.screenpipe/connections.json` | 只在没有 SecretStore 时回落；读到旧文件会尝试迁移 |
-| OAuth 应用密钥 | 不在本地二进制 | 换取令牌走 `screenpi.pe` 后端；本批未验证该服务 |
+| 内置 OAuth app | 二进制保留既有公开 client id，不包含 app secret | 未配置的新授权及无绑定旧 token 仍走旧 `screenpi.pe` broker；未验证该服务 |
+| 五家用户自带 OAuth app | 仅存 SecretStore 的 `oauth-app:{id}`，与账号 token 分离 | 可选 secret 不回显、不进 Agent／Pipe 配置；仅匹配绑定的新 token 直连，app 不可用时不回退 broker；无 SecretStore 时拒绝，不写明文文件 |
 | 连接墓碑 | 本地文件 | 删除连接时写入，防止旧状态复活；重建时清除 |
 
 凭据不会进入模型上下文：向 Agent 与 Pipe 渲染的是代理 URL 和非密配置，`safe_connection_config` 默认拒绝未知字段。
 
-17 家 integration OAuth 的交换／刷新默认仍使用旧 `https://screenpi.pe/api/oauth/exchange`，回调落在 localhost 不等于交换已直连。现有 client 及供应商后台配置未替换为新路线，新 client 仍须逐家注册／配置并由用户重新授权；旧 token／instance 不静默迁移或改绑。当前 141 的逐家状态均为 blocked，路线与解除条件见 [OAuth 路线合同](../../specs/141-rebrand-cd/contracts/oauth-provider-routes.md)及[状态汇总](../../specs/141-rebrand-cd/acceptance.md#t023-状态汇总与保真边界2026-12-04)，034 plan 只作历史设计背景。MCP OAuth 和 Composio consumer MCP 是另外两条路径；前者仍用 `mcp-oauth:{server}`，后者保存本地 consumer key，不走产品账户或旧 relay。
+17 家 integration OAuth 的默认供给仍是旧 `https://screenpi.pe/api/oauth/exchange`，回调落在 localhost 不等于交换已直连。五家自带 app 机制不替代真实注册与重新授权；无绑定的旧 token／instance 不静默迁移或改绑，带绑定的 token 只使用匹配 app。当前 141 的逐家真实验收均为 blocked，路线与解除条件见 [OAuth 路线合同](../../specs/141-rebrand-cd/contracts/oauth-provider-routes.md)及 [T003 机制验收](../../specs/141-rebrand-cd/acceptance.md#t003-自带-app-机制切片2026-12-04)，034 plan 只作历史设计背景。MCP OAuth 和 Composio consumer MCP 是另外两条路径；前者仍用 `mcp-oauth:{server}`，后者保存本地 consumer key，不走产品账户或旧 relay。
 
 ## 5. 两条后台流，别误读成“同步”
 
@@ -193,7 +205,7 @@ curl "http://localhost:3030/connections/notion/proxy/v1/users/me"
 5. Pipe 声明的连接是否在运行前强制校验，本批未定位调用点。
 6. `/add` 存在静默成功、无去重、无写入侧脱敏、部分失败不回滚，与原生采集合同不一致。
 7. 未审计所有专用路由（Slack、IMAP、WhatsApp、Bee 等）的字段与保留行为。
-8. 本批未运行产品、未联网、未读取真实凭据或录制；以上均为固定版本静态结论。
+8. 原剖面以静态核对为主；141 T003 另实跑 connect 合成测试，但 engine／Tauri 测试 blocked。未运行 App、未做真实授权、未读取真实凭据或录制，局部测试不能替代逐 provider 验收。
 
 ## 11. 现状与目标
 
@@ -211,6 +223,7 @@ curl "http://localhost:3030/connections/notion/proxy/v1/users/me"
 | 用途 | 稳定入口 |
 |---|---|
 | 凭据与 provider 注册表 | `crates/screenpipe-connect/src/connections/`、`crates/screenpipe-connect/src/oauth.rs`、`crates/screenpipe-secrets/` |
+| 自带 app 与桌面 OAuth | `crates/screenpipe-connect/src/oauth/user_app.rs`、`crates/screenpipe-engine/src/connections_api/oauth_app.rs`、`apps/screenpipe-app-tauri/src-tauri/src/oauth.rs` |
 | 连接 API 与通用代理 | `crates/screenpipe-engine/src/connections_api.rs`、`routes/connect_broker.rs`、`server.rs` |
 | 后台流 | `crates/screenpipe-core/src/pipes/connection_triggers.rs`、`crates/screenpipe-engine/src/external_memory_sync.rs` |
 | `/add` | `crates/screenpipe-engine/src/routes/content.rs`、`crates/screenpipe-db/src/db/frames.rs` |
@@ -219,7 +232,7 @@ curl "http://localhost:3030/connections/notion/proxy/v1/users/me"
 
 已有测试覆盖代理不回传目标与错误体、ICS／Google 日历分页、OAuth 回调状态、broker 往返与超时、连接触发投递、Pipe 权限规则；`/add` 未见专门测试。测试存在不作为运行通过证据。
 
-本批只做文档静态检查，未运行产品测试。核对命令：
+原剖面只做文档静态检查，核对命令如下。141 T003 的当前源码合成测试与独立构建阻塞另见 [acceptance](../../specs/141-rebrand-cd/acceptance.md#t003-自带-app-机制切片2026-12-04)，不沿用旧记录冒充本轮复跑：
 
 ```bash
 python3 -I docs/features/user-context/evidence/2026-11-26-batch-03/check_docs.py

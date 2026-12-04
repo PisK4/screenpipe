@@ -32,7 +32,75 @@
 
 ## T003 自带 app 机制切片（2026-12-04）
 
-[实施合同](contracts/oauth-user-app.md) 已补设计；此记录尚无产品实现／测试证据，不提升原 FR／SC 或 provider 状态。机制落地但无人配置时默认仍走旧 broker，C 未完成。五家真实注册、后台 redirect／scopes、用户重新授权逐家仍 blocked；无 UI，不读取真实凭据。实施后在本节记录实际被测版本、红测／回归命令与 engine／Tauri 独立阻塞，不用历史 T024 记录冒充本轮复验。
+按[实施合同](contracts/oauth-user-app.md) 已接入 connect 模块、engine owner-only 配置路由及 Tauri start／exchange。只支持运行期 id `google-docs`、`google-calendar`、`outlook-email`、`teams`、`microsoft365`；不接受源码文件名中的下划线别名，不新增 UI、tenant、任意 endpoint 或 scope，不改变 Tauri 命令签名。app 独立存于 `oauth-app:{id}`，不混入账号 token 或 Agent／Pipe 配置。三种配置方法均逐 handler 校验非空 owner key，拒绝所有 `sp_pipe_` token；无 SecretStore 或读取失败直接拒绝，不明文回退、不解释成“未配置”。
+
+**被测身份**：设计提交 `fe07da983cb9381a83d5ad3cebb2a1349adebc54` 加本实现提交的产品／测试差异。当前 connect 回归在提交前重新列举并实跑，不借用历史 T024 或早期 63 项记录。文件 SHA-256 如下；它们标识本次产品树，不表示 engine／Tauri 已运行通过。
+
+| 文件 | SHA-256 |
+|---|---|
+| `crates/screenpipe-connect/src/oauth.rs` | `51070a25e5943ad3ba7674dd742b54cde5b8b3a80ab89c4a7e372a4ac5bc4303` |
+| `crates/screenpipe-connect/src/oauth/user_app.rs` | `db05a2fe3b1a63c6eb0d7562db56f8c490959cb091044b34e3e18199f5b39b32` |
+| `crates/screenpipe-engine/src/connections_api.rs` | `f1163040ee44d1b5fd2535543c45754a83e5e6bfe6c8fccd6f2785cd6c5af767` |
+| `crates/screenpipe-engine/src/connections_api/oauth_app.rs` | `952aa7368c8c346bf242e0edf2125b90e909098e70fa5be0d02df5849e946e5c` |
+| `apps/screenpipe-app-tauri/src-tauri/src/oauth.rs` | `fa596d66705e4e0d6bb05af972ce51e1c9902a9bee84b0d25d442f020de37170` |
+
+**实际红测**（实现前）：
+
+```bash
+SCREENPIPE_DATA_DIR="$(mktemp -d "$PWD/target/t003-red-data.XXXXXX")" \
+PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" \
+CARGO_NET_OFFLINE=true \
+cargo test --locked --offline -q -p screenpipe-connect --lib oauth::tests::user_app_ \
+> target/t003-oauth-red.log 2>&1
+```
+
+exit **101**；`0 passed; 3 failed; 229 filtered out`，三支均为断言失败而非编译失败：`user_app_binding_survives_refresh_overlay`、`user_app_tagged_write_without_config_preserves_bytes`、`user_app_tagged_refresh_without_config_never_uses_broker`，分别揭示内部绑定会被覆盖、缺 app 仍可写带绑定 token、带绑定 token 缺 app 仍走 broker。随后在共享写入、刷新选路与合并处修复根因。
+
+**当前源码 connect 回归**（提交前重新执行）：
+
+```bash
+eval_dir="$(mktemp -d "$PWD/target/t003-submit-eval.XXXXXX")"
+SCREENPIPE_DATA_DIR="$(mktemp -d "$eval_dir/list-data.XXXXXX")" \
+PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" \
+CARGO_NET_OFFLINE=true \
+cargo test --locked --offline -q -p screenpipe-connect --lib oauth:: -- --list \
+> "$eval_dir/list.log" 2> "$eval_dir/list.stderr.log"
+SCREENPIPE_DATA_DIR="$(mktemp -d "$eval_dir/run-data.XXXXXX")" \
+PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" \
+CARGO_NET_OFFLINE=true \
+cargo test --locked --offline -q -p screenpipe-connect --lib oauth:: \
+> "$eval_dir/run.log" 2> "$eval_dir/run.stderr.log"
+```
+
+实际目录 `target/t003-submit-eval.qPHegp`；list exit **0**，列举 **65 项**；run exit **0**，**65 passed; 0 failed; 179 filtered out**，两份 stderr 均 0 字节。范围为 50 支既有共享 OAuth 测试、5 支新增共享回归、10 支新模块测试，不能相加早期批次。内存 SQLite SecretStore、隔离 `SCREENPIPE_DATA_DIR` 与 loopback wiremock，不访问真实账号／Keychain／录制或供应商。覆盖 S256、public／secret form、固定端点、响应白名单、坏输入／存储故障、307／308 不跟随与错误不回显、app 改删前拒绝、secret 原地轮换、旧 token 不被新 app 接管、有效实例／metadata／绑定保留，以及同步轮换重试不跨 app 路线。没有日志捕获、OS 级断网或真实供应商证据。
+
+**engine 配置路由测试：链接期 blocked**：
+
+```bash
+SCREENPIPE_DATA_DIR="$(mktemp -d "$PWD/target/t003-engine-list-data.XXXXXX")" \
+PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" \
+CARGO_NET_OFFLINE=true \
+cargo test --locked --offline -q -p screenpipe-engine --lib \
+connections_api::oauth_app::tests -- --list \
+> target/t003-engine-list.log 2>&1
+```
+
+exit **101**，`Undefined symbols for architecture arm64: "_OrtGetApiBase"`；`libonnxruntime` 未由 pkg-config 配置，离线模式未取得预构建库，`ORT_LIB_PATH`／`ORT_IOS_XCFWK_PATH` 未设置，最终 `could not compile screenpipe-engine (lib test)`。源码有九支 owner／Pipe／空 key／无 store／关闭 store／输入错误／状态与删除保真测试，但二进制未链接，**未成功收集或执行，不能记为九项通过或断言失败**。新路由位于通用 `/:id` 前，且未加入 `is_api_auth_exempt_path`；这只是源码核对，不替代路由运行。解除条件是现有离线流程可用的兼容 ORT 供给，不取消 offline、不下载、不改 feature／lock 绕过。
+
+**Tauri 定向收集：官方队列 prebuild blocked**：
+
+```bash
+SCREENPIPE_DATA_DIR="$(mktemp -d "$PWD/target/t003-tauri-data.XXXXXX")" \
+PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" \
+CARGO_NET_OFFLINE=true \
+bun run --cwd apps/screenpipe-app-tauri test:tauri \
+oauth::tests --locked --offline -- --list \
+> target/t003-tauri-list.log 2>&1
+```
+
+与 AB 协调后按本会话原授权尝试一次；exit **1**。官方队列取得槽位后运行 `pre_build.js`，在 `[stage-mcp-bundle] screenpipe-mcp 构建失败` 退出，缺少 `@modelcontextprotocol/sdk/server/index.js`、`server/streamableHttp.js`、`types.js`、`server/stdio.js` 的可解析依赖；队列已释放。**未进入 Tauri Rust 编译或测试收集**，也未运行 `bindings:check`、原生构建或 App。解除条件仍为 T009 的完整锁定 JS 依赖闭包与真实 stage，不安装依赖或裸跑 Tauri／Cargo 绕过；命令签名未变，不重生成 TS 绑定。
+
+**交付与未解除边界**：带内部绑定的 token 仅使用匹配 app 直连；配置缺失／损坏／身份变化时失败并要求重新授权，不删除最后有效 token、不回退 broker。无绑定旧 token 即使后来保存新 app 也仍走原 broker；无配置的新授权保留旧路线。配置 `DELETE` 不撤销远端授权、不删账号／实例／墓碑。五家真实注册、后台 redirect／scopes、用户重新授权与交换／刷新逐家仍 **blocked**，固定 `http://localhost:3030/connections/oauth/callback` 是否被新 app 接受尚未核实。没有 UI 表单，没有读取或改写真实凭据、安装或启动 App。**机制落地但无人配置时默认仍走旧 broker，C 未完成。T003–T006 保持未勾选，FR／SC 矩阵不提升；140 T020／T021 的运行与完整档案义务不关闭。**
 
 ## T023 状态汇总与保真边界（2026-12-04）
 

@@ -20,7 +20,7 @@
 **Goal**: 保留 OAuth/MCP/Composio 用户数据与连接状态，按获批路线实现，错误状态可恢复且不泄漏授权材料。
 **Dependencies**: T001；各 provider 的外部注册/redirect 配置是对应路线实现的独立前提。
 
-**T003 机制切片**：先按 [自带 app 合同](contracts/oauth-user-app.md) 实施 Google／Microsoft 五家共用的独立 app 配置、S256 PKCE、直连交换／刷新及 token 绑定。设计独立提交，产品／测试／现行文档同一切片提交；不是新 Task，也不因合成通过勾选 T003–T006。无 UI、无真实注册／授权；旧 token 仍原路线，不自动迁移。机制落地但无人配置时默认仍走旧 broker，C 未完成。
+**T003 机制切片**：按 [自带 app 合同](contracts/oauth-user-app.md) 已接入 Google／Microsoft 五家共用的独立 app 配置、S256 PKCE、直连交换／刷新及 token 绑定；运行期 id 用 `google-docs`／`google-calendar`／`outlook-email`／`teams`／`microsoft365`，下表的下划线名称是源码文件名。设计提交 `fe07da983` 后补产品／测试／现行文档：三支共享红测实际失败，最终 connect `oauth::` 先列举 65 项再实跑 65 passed。engine 九支配置路由测试在 ORT 链接期 blocked，官方 Tauri 测试在 MCP 预构建期 blocked，均未进入测试；精确命令见 acceptance。不是新 Task，也不因合成通过勾选 T003–T006。无 UI、无真实注册／授权；旧 token 仍原路线，不自动迁移。机制落地但无人配置时默认仍走旧 broker，C 未完成。
 
 - [X] T002 [US1] 在 `crates/screenpipe-connect/src/oauth.rs` 与相关 tests 补 state 绑定、缺失/错误/重复 callback、交换/刷新失败、token rotation 和日志脱敏的红测；实现共享的错误与 token 保真根因，不依赖供应商注册。保留 instance、并发刷新与最后有效凭据。对应 FR-002–004、FR-011、SC-002。测试过滤器实现时用 `cargo test -p screenpipe-connect <filter> -- --list` 收窄。已通过 OAuth 定向测试；state/重复 callback 覆盖引用引擎既有测试，本轮未重跑。
 - [ ] T003 [US1] 按 `contracts/oauth-provider-routes.md` 实施 `google_docs`、`google_calendar`、`outlook_email`、`teams`、`microsoft365` 路线及回归。每 provider 分别记录结果；新路线缺新 client、供应商后台 redirect 配置或用户重新授权验证时，仅该 provider 标 blocked，解除条件是三项齐备。不得将旧 client_id 视作已获准路线。对应 FR-001–004、SC-001–002。过滤器实现时用 `-- --list` 收窄。

@@ -48,6 +48,12 @@
 //!      in the provider's developer console.
 //!
 //! That's it -- all Tauri commands and frontend rendering are automatic.
+//!
+//! 五个 Google／Microsoft Connector 可显式使用 `user_app` 的 S256 直连流程；
+//! app 与带绑定的 token 必须使用 SecretStore，不能明文回退。无配置的新授权及
+//! 无绑定的旧 token 仍走原 broker；配置 app 不迁移旧 token。
+
+pub mod user_app;
 
 use anyhow::Result;
 use once_cell::sync::Lazy;
@@ -644,6 +650,7 @@ pub async fn write_oauth_token_instance(
     instance: Option<&str>,
     data: &Value,
 ) -> Result<()> {
+    user_app::validate_token_binding(store, integration_id, data).await?;
     let manifest_key = connection_manifest_key(integration_id, instance);
     let mut stored = data.clone();
     if let Some(expires_in) = data["expires_in"].as_u64() {
@@ -1016,6 +1023,15 @@ fn looks_like_invalid_grant(status: reqwest::StatusCode, body: &str) -> bool {
     body.to_ascii_lowercase().contains("invalid_grant")
 }
 
+// 同步只允许在原 app 路线内补回轮换令牌；不能把另一 app 的令牌发给当前端点。
+fn synced_refresh_token<'a>(stored: &Value, fresh: &'a Value) -> Option<&'a str> {
+    let refresh = fresh["refresh_token"].as_str()?;
+    (fresh.get(user_app::APP_FIELD) == stored.get(user_app::APP_FIELD)
+        && !refresh.is_empty()
+        && Some(refresh) != stored["refresh_token"].as_str())
+    .then_some(refresh)
+}
+
 /// shortcut: 仅替换已知授权材料的字面值，编码或截断后的回显需另行处理。
 pub(crate) fn redact_oauth_secrets(body: &str, secrets: &[&str]) -> String {
     secrets.iter().fold(body.to_string(), |redacted, secret| {
@@ -1054,6 +1070,15 @@ async fn refresh_token_instance_at(
         load_oauth_json_with_instance(store, integration_id, instance)
             .await
             .ok_or_else(|| anyhow::anyhow!("no stored token for {}", integration_id))?;
+    if stored.get(user_app::APP_FIELD).is_some() {
+        return user_app::refresh_bound_token(
+            store,
+            integration_id,
+            effective_instance.as_deref(),
+            stored,
+        )
+        .await;
+    }
     let mut refresh_tok = stored["refresh_token"]
         .as_str()
         .ok_or_else(|| anyhow::anyhow!("no refresh_token stored for {}", integration_id))?
@@ -1107,17 +1132,15 @@ async fn refresh_token_instance_at(
             if let Some(fresh) =
                 load_oauth_json_exact(store, integration_id, effective_instance.as_deref()).await
             {
-                if let Some(new_rt) = fresh["refresh_token"].as_str() {
-                    if new_rt != refresh_tok {
-                        tracing::info!(
-                            "oauth refresh for {}(instance={:?}) hit invalid_grant; retrying with refresh token delivered by cross-device sync",
-                            integration_id,
-                            effective_instance,
-                        );
-                        refresh_tok = new_rt.to_string();
-                        stored = fresh;
-                        continue;
-                    }
+                if let Some(new_rt) = synced_refresh_token(&stored, &fresh) {
+                    tracing::info!(
+                        "oauth refresh for {}(instance={:?}) hit invalid_grant; retrying with refresh token delivered by cross-device sync",
+                        integration_id,
+                        effective_instance,
+                    );
+                    refresh_tok = new_rt.to_string();
+                    stored = fresh;
+                    continue;
                 }
             }
         }
@@ -1210,7 +1233,8 @@ fn merge_refresh_response(stored: &Value, resp: &Value) -> Value {
         return merged;
     };
     for (k, v) in resp_obj {
-        if v.is_null() {
+        // app 绑定只来自本地授权流程，provider 不能注入或改写。
+        if k == user_app::APP_FIELD || v.is_null() {
             continue;
         }
         merged_obj.insert(k.clone(), v.clone());
@@ -1289,6 +1313,166 @@ mod tests {
     async fn mem_store() -> SecretStore {
         let pool = SqlitePool::connect(":memory:").await.unwrap();
         SecretStore::new(pool, None).await.unwrap()
+    }
+
+    #[test]
+    fn user_app_synced_refresh_stays_on_the_original_route() {
+        for binding in [None, Some(json!("app-a"))] {
+            let mut stored = json!({"refresh_token": "old-refresh"});
+            if let Some(binding) = binding {
+                stored[user_app::APP_FIELD] = binding;
+            }
+            let mut fresh = stored.clone();
+            assert_eq!(synced_refresh_token(&stored, &fresh), None);
+            fresh["refresh_token"] = json!("rotated-refresh");
+            assert_eq!(
+                synced_refresh_token(&stored, &fresh),
+                Some("rotated-refresh")
+            );
+            fresh["refresh_token"] = json!("");
+            assert_eq!(synced_refresh_token(&stored, &fresh), None);
+            fresh["refresh_token"] = json!("another-app-refresh");
+            for other in [Value::Null, json!(17), json!("app-b")] {
+                fresh[user_app::APP_FIELD] = other;
+                assert_eq!(synced_refresh_token(&stored, &fresh), None);
+            }
+            fresh.as_object_mut().unwrap().remove(user_app::APP_FIELD);
+            if stored.get(user_app::APP_FIELD).is_some() {
+                assert_eq!(synced_refresh_token(&stored, &fresh), None);
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn user_app_configuration_does_not_take_over_legacy_refresh() {
+        use user_app::{save_user_app, UserOAuthApp};
+        use wiremock::{
+            matchers::{method, path},
+            Mock, MockServer, ResponseTemplate,
+        };
+
+        for configured in [false, true] {
+            let store = mem_store().await;
+            let id = "google-docs";
+            if configured {
+                save_user_app(
+                    &store,
+                    id,
+                    UserOAuthApp {
+                        client_id: "new-client".into(),
+                        client_secret: Some("new-secret".into()),
+                    },
+                )
+                .await
+                .unwrap();
+            }
+            let app_before = store.get("oauth-app:google-docs").await.unwrap();
+            let key = store_key(id, Some("legacy@example.test"));
+            store.set_json(&key, &json!({
+                "access_token": "old-access", "refresh_token": "legacy-refresh", "email": "legacy@example.test",
+            })).await.unwrap();
+            let broker = MockServer::start().await;
+            Mock::given(method("POST"))
+                .and(path("/exchange"))
+                .respond_with(
+                    ResponseTemplate::new(200).set_body_json(json!({"access_token": "new-access"})),
+                )
+                .expect(1)
+                .mount(&broker)
+                .await;
+            assert_eq!(
+                refresh_token_instance_at(
+                    Some(&store),
+                    &reqwest::Client::new(),
+                    &format!("{}/exchange", broker.uri()),
+                    id,
+                    None,
+                )
+                .await
+                .unwrap(),
+                "new-access"
+            );
+            let requests = broker.received_requests().await.unwrap();
+            let body: Value = serde_json::from_slice(&requests[0].body).unwrap();
+            assert_eq!(
+                body,
+                json!({"integration_id": id, "grant_type": "refresh_token", "refresh_token": "legacy-refresh"})
+            );
+            let saved: Value = store.get_json(&key).await.unwrap().unwrap();
+            assert_eq!(saved["refresh_token"], "legacy-refresh");
+            assert_eq!(saved["email"], "legacy@example.test");
+            assert!(saved.get(user_app::APP_FIELD).is_none());
+            assert!(store.get(&store_key(id, None)).await.unwrap().is_none());
+            assert_eq!(
+                store.get("oauth-app:google-docs").await.unwrap(),
+                app_before
+            );
+        }
+    }
+
+    #[test]
+    fn user_app_binding_survives_refresh_overlay() {
+        let stored = json!({"access_token": "old", "_screenpipe_oauth_app": "app-a"});
+        let response = json!({"access_token": "new", "_screenpipe_oauth_app": "app-b"});
+        assert_eq!(
+            merge_refresh_response(&stored, &response)["_screenpipe_oauth_app"],
+            "app-a"
+        );
+        let legacy = merge_refresh_response(&json!({"access_token": "old"}), &response);
+        assert!(legacy.get("_screenpipe_oauth_app").is_none());
+    }
+
+    #[tokio::test]
+    async fn user_app_tagged_write_without_config_preserves_bytes() {
+        let store = mem_store().await;
+        let key = store_key("google-docs", Some("first@example.test"));
+        store
+            .set(
+                &key,
+                br#"{ "access_token": "last-good", "refresh_token": "keep" }"#,
+            )
+            .await
+            .unwrap();
+        let before = store.get(&key).await.unwrap();
+        let result = write_oauth_token_instance(
+            Some(&store),
+            "google-docs",
+            Some("first@example.test"),
+            &json!({"access_token": "new", "_screenpipe_oauth_app": "missing-app"}),
+        )
+        .await;
+        assert!(
+            result.is_err(),
+            "绑定 token 不得在没有匹配 app 时覆盖旧凭据"
+        );
+        assert_eq!(store.get(&key).await.unwrap(), before);
+    }
+
+    #[tokio::test]
+    async fn user_app_tagged_refresh_without_config_never_uses_broker() {
+        let store = mem_store().await;
+        let key = store_key("google-calendar", None);
+        store.set(&key, br#"{ "access_token": "last-good", "refresh_token": "keep", "_screenpipe_oauth_app": "missing-app" }"#).await.unwrap();
+        let before = store.get(&key).await.unwrap();
+        let broker = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/exchange"))
+            .respond_with(
+                ResponseTemplate::new(200).set_body_json(json!({"access_token": "broker-token"})),
+            )
+            .mount(&broker)
+            .await;
+        let result = refresh_token_instance_at(
+            Some(&store),
+            &reqwest::Client::new(),
+            &format!("{}/exchange", broker.uri()),
+            "google-calendar",
+            None,
+        )
+        .await;
+        assert!(result.is_err(), "绑定 token 缺 app 时应要求重新授权");
+        assert!(broker.received_requests().await.unwrap().is_empty());
+        assert_eq!(store.get(&key).await.unwrap(), before);
     }
 
     #[tokio::test]

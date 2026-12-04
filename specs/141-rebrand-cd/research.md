@@ -30,7 +30,7 @@
 | slack | 旧官方 HTTPS callback | 支持 | `crates/screenpipe-connect/src/connections/slack.rs` |
 | quickbooks | 旧官方 HTTPS callback | 不支持，默认槽 | `crates/screenpipe-connect/src/connections/quickbooks.rs` |
 
-所有 17 家的 code exchange 与 refresh 都经 `EXCHANGE_PROXY_URL = https://screenpi.pe/api/oauth/exchange`：交换入口 `oauth.rs::exchange_code`，刷新入口 `oauth.rs::refresh_token_instance`。后台刷新调度器每 15 分钟扫描一次，调用相同 refresh 链。客户端源码没有服务端代码，无法证明旧服务端实际持有 secret 的实现、服务可用性或供应商账户注册条件。
+基线中所有 17 家的 code exchange 与 refresh 都经 `EXCHANGE_PROXY_URL = https://screenpi.pe/api/oauth/exchange`：交换入口 `oauth.rs::exchange_code`，刷新入口 `oauth.rs::refresh_token_instance`。T003 后五家可显式配置自带 app 直连，见下节；未配置的新授权及无 app 标记的旧 token 仍走上述 broker。后台刷新调度器每 15 分钟扫描一次，调用相同 refresh 链，按 token 的 app 标记选路。客户端源码没有服务端代码，无法证明旧服务端实际持有 secret 的实现、服务可用性或供应商账户注册条件。
 
 实例凭据按 `oauth:<integration_id>[:<instance>]` 保存；实例身份优先显式值，否则 Slack 从 team id、其他 provider 从 email 推导。写入及默认槽协调包含刷新 generation 与并发保护。该数据语义需保留。`chatgpt_oauth.rs` 是独立的 OpenAI OAuth/PKCE 实现，不属于这 17 个 Connector，不据此扩大本规格普通 OAuth 清单。
 
@@ -38,9 +38,11 @@
 
 ### 1.1.1 T003 自带 app 机制切片（2026-12-04）
 
-采用 [自带 app 实施合同](contracts/oauth-user-app.md)：只先覆盖 Google／Microsoft 五个 Connector，复用 SecretStore 的独立 `oauth-app:` 键，不把 app 配置混为账户凭据。固定 provider endpoint、S256 PKCE、flow 快照、token app 指纹、owner-only HTTP 配置接口与无回退失败语义一并实施；无 UI、tenant 或任意 endpoint 输入，不改变 Tauri 命令签名。设计先独立提交，再按红测→最小实现→定向回归提交产品切片。
+按 [自带 app 实施合同](contracts/oauth-user-app.md) 已补机制实现：只覆盖运行期 id `google-docs`、`google-calendar`、`outlook-email`、`teams`、`microsoft365`，不接受路线表中的下划线源码文件名作为别名、不迁移旧键。复用 SecretStore 的独立 `oauth-app:` 键，不把 app 配置混为账户凭据。固定 provider endpoint、S256 PKCE、flow 快照、token app 指纹、owner-only HTTP 配置接口与无回退失败语义已接入 connect、engine 路由及 Tauri start／exchange；无 UI、tenant 或任意 endpoint 输入，不改变 Tauri 命令签名。设计先以 `fe07da983` 独立提交，产品／测试／现行文档作为后续同一切片提交。
 
-官方协议资料仅证明 form／PKCE 等请求形态，不证明用户 app 已注册或接受现行 localhost callback。机制落地但无人配置时默认仍走旧 broker，C 未完成。T003–T006 和 FR-001／SC-001 保持原状态；逐 provider 的新 client、后台 redirect、用户重新授权仍是外部前提。新路径测试只用内存 SecretStore／隔离数据目录／loopback 假 provider；engine ORT 与 Tauri 官方队列前提仍分别验收，不安装依赖绕过。
+三支共享红测曾实际断言失败（overlay 覆盖 app 标记、无匹配 app 仍可写 token、带标记缺配置仍走 broker），随后修复根因；当前 `oauth::` 先列举 65 项再实跑 65 passed。测试使用内存 SecretStore、隔离数据目录和 loopback 假 provider；覆盖 public／secret form、S256、错误不回显、307／308 不跟随、app 改删与坏配置零写入、旧 token 不被新 app 接管、刷新保留实例和 app 标记，以及同步重试不跨 app。engine 的九支配置路由测试在离线 ORT 链接期 exit 101，未进入执行；官方 `test:tauri` 在 MCP SDK 解析失败的 prebuild 阶段 exit 1，未进入 Tauri Rust 编译或测试收集。不安装依赖、不改 feature／lock 或裸跑 Cargo 绕过；精确命令与证据边界见 acceptance。
+
+官方协议资料仅证明 form／PKCE 等请求形态，不证明用户 app 已注册或接受现行 localhost callback。机制落地但无人配置时默认仍走旧 broker，C 未完成。T003–T006 和 FR-001／SC-001 保持原状态；逐 provider 的新 client、后台 redirect、用户重新授权仍是外部前提。旧 token 不因保存 app 而迁移；带绑定 token 缺 app 或身份不匹配时拒绝直连刷新、不删除凭据、不退回 broker。新配置接口在无非空 owner key 时不可用；支持五家的桌面授权在 SecretStore 不可用时直接失败，只有正常读到“未配置”才走旧授权路线。
 
 ### 1.2 MCP OAuth：两种 redirect 合同
 

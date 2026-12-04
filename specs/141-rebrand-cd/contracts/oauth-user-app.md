@@ -22,7 +22,7 @@
 - [Google 安装型 app](https://developers.google.com/identity/protocols/oauth2/native-app)：授权地址 `https://accounts.google.com/o/oauth2/v2/auth`，token 地址 `https://oauth2.googleapis.com/token`；authorization_code／refresh_token 使用 form；PKCE S256。桌面 public client 不因持有生成的 secret 而具备可靠保密能力。
 - [Microsoft v2 authorization code](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow)：本切片沿用 `https://login.microsoftonline.com/common/oauth2/v2.0/authorize` 与同主机 `/common/oauth2/v2.0/token`；public app 不传 secret，用户自管 confidential Web app 可按其注册类型传 `client_secret`，不得将本地存储误称服务端保密。S256 推荐于两种类型。
 
-只支持 `google_docs`、`google_calendar`、`outlook_email`、`teams`、`microsoft365`。每个 integration 独立配置；不跨 integration 自动共享或覆盖。无 tenant 输入、无自定义 endpoint、无 scope 输入、无新 relay／scheme、无 UI 表单。其余十二家保持原行为。
+只支持运行期 id `google-docs`、`google-calendar`、`outlook-email`、`teams`、`microsoft365`。规格路线表的 `google_docs`／`google_calendar`／`outlook_email` 是源码文件名，不是 API id，不接受其别名、不迁移旧键。每个 integration 独立配置；不跨 integration 自动共享或覆盖。无 tenant 输入、无自定义 endpoint、无 scope 输入、无新 relay／scheme、无 UI 表单。其余十二家保持原行为。
 
 固定 callback 仍为 `http://localhost:3030/connections/oauth/callback`，不更改既有服务监听合同。本源码不能证明新 app 接受该 URI：尤其 Google 桌面资料推荐 IP loopback，当前 localhost URI 必须在真实注册中单独确认，不从协议文档推导后台已配置。
 

@@ -191,6 +191,21 @@ pub async fn oauth_connect(
         config.auth_url.to_string()
     };
 
+    // 存储故障不能被当作“未配置 app”，否则会悄悄换回旧授权路线。
+    let user_app_store = if oauth::user_app::supports_user_app(&integration_id) {
+        Some(open_secret_store().await.ok_or_else(|| {
+            "OAuth app credential store unavailable; unlock it before connecting".to_string()
+        })?)
+    } else {
+        None
+    };
+    let user_app_flow = match user_app_store.as_ref() {
+        Some(store) => oauth::user_app::begin_user_app_oauth(store, &integration_id)
+            .await
+            .map_err(|e| e.to_string())?,
+        None => None,
+    };
+
     let state = uuid::Uuid::new_v4().simple().to_string();
     let (tx, rx) = oneshot::channel::<OAuthCallbackResult>();
     {
@@ -229,6 +244,10 @@ pub async fn oauth_connect(
                 pairs.append_pair("login_hint", inst);
             }
         }
+    }
+
+    if let Some(flow) = &user_app_flow {
+        flow.apply_to_authorization_url(&mut auth_url);
     }
 
     app_handle
@@ -313,15 +332,29 @@ pub async fn oauth_connect(
         None
     };
 
-    let mut token_data = oauth::exchange_code(
-        &client,
-        &integration_id,
-        &code,
-        redirect_uri,
-        exchange_extra.as_ref(),
-    )
-    .await
-    .map_err(|e| {
+    let exchanged = match (&user_app_store, &user_app_flow) {
+        (Some(store), Some(flow)) => {
+            oauth::user_app::exchange_user_app_code(
+                store,
+                &integration_id,
+                flow,
+                &code,
+                redirect_uri,
+            )
+            .await
+        }
+        _ => {
+            oauth::exchange_code(
+                &client,
+                &integration_id,
+                &code,
+                redirect_uri,
+                exchange_extra.as_ref(),
+            )
+            .await
+        }
+    };
+    let mut token_data = exchanged.map_err(|e| {
         error!("token exchange failed for {}: {}", integration_id, e);
         format!("token exchange failed: {}", e)
     })?;
