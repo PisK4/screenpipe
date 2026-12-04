@@ -19,7 +19,7 @@ export type TestContext = {
 };
 
 export async function setup(args: Args): Promise<TestContext> {
-  cmdStage(args);
+  await cmdStage(args);
 
   const workDir = fs.mkdtempSync(path.join(os.tmpdir(), "screenpipe-npm-record-"));
   const server = await startVerdaccio(args, workDir);

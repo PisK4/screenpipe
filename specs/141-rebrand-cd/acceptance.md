@@ -1,8 +1,8 @@
 # Acceptance Evidence: Rebrand C＋D
 
-**状态**：T002、T007 与 T008 局部验收通过（T008 为 macOS 官方队列原生合成测试 + 前端 mock）；T003 机制已有 connect 65 项及 engine 配置路由 9 项合成结果，后者用本机离线 ORT 缓存复验通过，Tauri 与真实 provider 仍未验收，T003 不勾选。T009 已恢复锁定 MCP 依赖，修复许可收集并生成真实 bundle；stage 14 项、定向 MCP 7 files／91 tests、包 typecheck 与实际 staged Bun stdio／HTTP 握手通过，但 App 原生／预热／资源复制与第三方许可分发仍 blocked，Task 不勾选。T025 的 engine 编译身份／资源根切片已有合成验证，真实 MCP／Bun／出包清单仍未完成。T012 的 speaker 模型固定来源、运行期内容校验与缓存保护已有局部验证，模型导出链／许可归属和真实录音／平台验收仍 blocked。T013 的文本模型固定来源与校验切片已通过合并特征 lib 222 项测试。T014 的图像模型固定来源／共享单文件校验切片通过合并特征 lib 227 项，metallib／ORT 仅补静态盘点；真实权重推理、许可声明矛盾与分发门禁仍未关闭。T015 已完成 cpal 消费路径、固定内容与补丁的离线取证；SDK／vendor 不等价，正式上游、完整归属和平台未验，没有切换来源。T016 已核对 eventkit-rs 固定内容、两处 manifest、四份主要 lock 与 reset 补丁；仅离线静态证据，正式上游等价、归属和 macOS／TCC 未验，没有切换来源。T017 已核对 muda 固定内容、三份许可、App／SDK 独立 lock 与两段 macOS 补丁，并比较本机 registry 0.19.2 归档及其他版本源码；正式 0.19.3 制品等价、实际 feature 解析、归属与菜单平台行为未验，没有切换来源。T018 已核对 opf-rs 固定内容、原始许可、两处依赖声明、六份产品 lock 与本地演进历史；Rust runtime 的 NC 许可、golden／词表／传递依赖归属、实际 feature 和平台仍 blocked，没有切换来源。T019 已核对 rusty-tesseract 固定内容、MIT 原文、路径补丁、六份产品 lock 与外部 OCR 供给源码；正式候选等价、完整归属、外部引擎／语言数据权利与三平台 OCR 未验，没有切换来源。T020 已核对 sck-rs 固定内容、缺许可正文事实、独立 cidre pin、六份产品 lock 与采集调用边界；正式候选、许可／归属链和 macOS 真机行为仍 blocked，没有切换来源。T021 已核对 tauri-helper 固定内容、MIT 原文、三包 manifest、六份产品 lock 与命令／绑定生成接线；正式候选等价、完整归属、实际 feature 与官方队列原生／绑定验收仍 blocked，没有切换来源。T022 已核对 vad-rs-1 固定内容、许可正文／归属缺口、六份产品 lock、旧自带 lock 与 VAD／模型供给源码；正式候选等价、许可／归属、独立模型与 ORT、实际 feature 和三平台音频仍 blocked，没有切换来源。T009、T025、T012、T013、T014、T015、T016、T017、T018、T019、T020、T021、T022 均保持未勾选。D4 八项均只有离线静态检查点，不代表依赖自主化完成。T023 已完成状态矩阵与保真边界汇总；T024 勾选仅代表本轮局部复验记录完成，包含 engine 链接期 blocked 与其他 not-run 项，不代表全部 eval 通过。完整档案和真实集成仍未完成，未提升任何 FR／SC 状态。Rebrand C＋D 整体尚未完成，普通 OAuth 默认仍依赖旧 broker。
+**状态**：T002、T007 与 T008 局部验收通过（T008 为 macOS 官方队列原生合成测试 + 前端 mock）；T003 机制已有 connect 65 项及 engine 配置路由 9 项合成结果，后者用本机离线 ORT 缓存复验通过，Tauri 与真实 provider 仍未验收，T003 不勾选。T009 已恢复锁定 MCP 依赖，修复许可收集并生成真实 bundle；stage 14 项、定向 MCP 7 files／91 tests、包 typecheck 与实际 staged Bun stdio／HTTP 握手通过，但 App 原生／预热／资源复制与第三方许可分发仍 blocked，Task 不勾选。T025 的 engine 编译身份／资源根切片已有合成验证；本地 payload 校验已接入 staging 与相关调用方；独立审查发现旧 MCP 合并残留后已补红测并修复，最终两文件 43 项及共享 stage 14 项通过，四平台 npm pack／解包仅用合成内容。真实 bundle 被许可缺项门禁拒绝；CLI 类型检查缺定义而阻塞，固定平台 Bun、正式归档／发布前必需门禁与真实平台运行仍未完成。T012 的 speaker 模型固定来源、运行期内容校验与缓存保护已有局部验证，模型导出链／许可归属和真实录音／平台验收仍 blocked。T013 的文本模型固定来源与校验切片已通过合并特征 lib 222 项测试。T014 的图像模型固定来源／共享单文件校验切片通过合并特征 lib 227 项，metallib／ORT 仅补静态盘点；真实权重推理、许可声明矛盾与分发门禁仍未关闭。T015 已完成 cpal 消费路径、固定内容与补丁的离线取证；SDK／vendor 不等价，正式上游、完整归属和平台未验，没有切换来源。T016 已核对 eventkit-rs 固定内容、两处 manifest、四份主要 lock 与 reset 补丁；仅离线静态证据，正式上游等价、归属和 macOS／TCC 未验，没有切换来源。T017 已核对 muda 固定内容、三份许可、App／SDK 独立 lock 与两段 macOS 补丁，并比较本机 registry 0.19.2 归档及其他版本源码；正式 0.19.3 制品等价、实际 feature 解析、归属与菜单平台行为未验，没有切换来源。T018 已核对 opf-rs 固定内容、原始许可、两处依赖声明、六份产品 lock 与本地演进历史；Rust runtime 的 NC 许可、golden／词表／传递依赖归属、实际 feature 和平台仍 blocked，没有切换来源。T019 已核对 rusty-tesseract 固定内容、MIT 原文、路径补丁、六份产品 lock 与外部 OCR 供给源码；正式候选等价、完整归属、外部引擎／语言数据权利与三平台 OCR 未验，没有切换来源。T020 已核对 sck-rs 固定内容、缺许可正文事实、独立 cidre pin、六份产品 lock 与采集调用边界；正式候选、许可／归属链和 macOS 真机行为仍 blocked，没有切换来源。T021 已核对 tauri-helper 固定内容、MIT 原文、三包 manifest、六份产品 lock 与命令／绑定生成接线；正式候选等价、完整归属、实际 feature 与官方队列原生／绑定验收仍 blocked，没有切换来源。T022 已核对 vad-rs-1 固定内容、许可正文／归属缺口、六份产品 lock、旧自带 lock 与 VAD／模型供给源码；正式候选等价、许可／归属、独立模型与 ORT、实际 feature 和三平台音频仍 blocked，没有切换来源。T009、T025、T012、T013、T014、T015、T016、T017、T018、T019、T020、T021、T022 均保持未勾选。D4 八项均只有离线静态检查点，不代表依赖自主化完成。T023 已完成状态矩阵与保真边界汇总；T024 勾选仅代表本轮局部复验记录完成，包含 engine 链接期 blocked 与其他 not-run 项，不代表全部 eval 通过。完整档案和真实集成仍未完成，未提升任何 FR／SC 状态。Rebrand C＋D 整体尚未完成，普通 OAuth 默认仍依赖旧 broker。
 **代码基线**：`f928bab7f4f9d297081f80024f34e9909774b18d`。
-**被测实现 SHA / 工作树差异**：T002：`f8219c034`；T007：`07c99d7b6`；T008：`c346a2603`（测试时为 `07c99d7b6` + 该 Task 差异）；bundled skills 派生同步：`e18df84c2`；T009 检查点：`923c11181`（验证时为 `e18df84c2` + 该提交的产品与测试差异，彼时尚未提交）；T009 锁定依赖／真实产物复验：`19ca91b2fa14fb478f3c9a8eaff911800eb5b1e1` + 本次许可收集器及三支测试差异（文件摘要与产物身份见新复验节）；T025 engine 切片：`599790d35`；T012 切片：`c5e2ca017`（测试时为 `599790d35` + 该提交的 audio 产品／测试差异）；T013 切片：`3a9013297`（测试时为 `c5e2ca017` + 该提交的文本模型产品／测试差异）；T014 切片：`5ea1ab394`（测试时为 `3a9013297` + 该提交的图像模型／共享 helper 产品与测试差异；提交后定向复测见 T014 节）；T016 只读核对产品树：`47367f14fc75cca0b99a9649dd0effc700ff6d0e`（只补文档，无产品代码差异；外部依赖内容身份见 T016 节）；T017 只读核对产品树：`25a1dbfc638e3cec4627d88fd8d4f686f5944c8c`（本节只补文档，外部依赖内容身份见 T017 节）；T018 只读核对产品树：`2ffbda729bcf2abf5e8e6ff8c68601e6e3c547f5`（只补规格，外部源码身份见 T018 节）；T019 只读核对产品树：`afb598cc9ada369ec639f167b1d17b76de756dc6`（只补规格，外部源码身份见 T019 节）；T020 只读核对产品树：`d43fe5da5f23efe30dfc9ab609eec3cfcb6cfbf8`（只补规格，外部源码身份见 T020 节）；T021 只读核对产品树：`4fc287beb97e3475bc2917c8c8c0e393c1587a04`（只补规格，外部源码身份见 T021 节）；T022 只读核对产品树：`c752c80dd2de2bcd502b46e6f5b1663a08515d9d`（只补规格，外部源码身份见 T022 节）；T023 汇总核对版本：`210bc7e92cda080f1f0a4801c129f08579a9045f`（仅汇总已有证据，未复测产品）；T024 局部复验版本：`d193e717bc5f4a781fc7b4de98b1f67a9ad8348f`（三组 fixture 通过，engine 在离线 ORT 链接期 blocked，其余范围见 T024 节）；规划：`41421db1c`。
+**被测实现 SHA / 工作树差异**：T002：`f8219c034`；T007：`07c99d7b6`；T008：`c346a2603`（测试时为 `07c99d7b6` + 该 Task 差异）；bundled skills 派生同步：`e18df84c2`；T009 检查点：`923c11181`（验证时为 `e18df84c2` + 该提交的产品与测试差异，彼时尚未提交）；T009 锁定依赖／真实产物复验：`19ca91b2fa14fb478f3c9a8eaff911800eb5b1e1` + 本次许可收集器及三支测试差异（文件摘要与产物身份见新复验节）；T025 engine 切片：`599790d35`；T025 本地 payload 校验切片：`078be672b8e27bbeb73dd2f6adf77d95c9cd12a9` + 本次 CLI 产品／测试差异（文件摘要见新节）；T012 切片：`c5e2ca017`（测试时为 `599790d35` + 该提交的 audio 产品／测试差异）；T013 切片：`3a9013297`（测试时为 `c5e2ca017` + 该提交的文本模型产品／测试差异）；T014 切片：`5ea1ab394`（测试时为 `3a9013297` + 该提交的图像模型／共享 helper 产品与测试差异；提交后定向复测见 T014 节）；T016 只读核对产品树：`47367f14fc75cca0b99a9649dd0effc700ff6d0e`（只补文档，无产品代码差异；外部依赖内容身份见 T016 节）；T017 只读核对产品树：`25a1dbfc638e3cec4627d88fd8d4f686f5944c8c`（本节只补文档，外部依赖内容身份见 T017 节）；T018 只读核对产品树：`2ffbda729bcf2abf5e8e6ff8c68601e6e3c547f5`（只补规格，外部源码身份见 T018 节）；T019 只读核对产品树：`afb598cc9ada369ec639f167b1d17b76de756dc6`（只补规格，外部源码身份见 T019 节）；T020 只读核对产品树：`d43fe5da5f23efe30dfc9ab609eec3cfcb6cfbf8`（只补规格，外部源码身份见 T020 节）；T021 只读核对产品树：`4fc287beb97e3475bc2917c8c8c0e393c1587a04`（只补规格，外部源码身份见 T021 节）；T022 只读核对产品树：`c752c80dd2de2bcd502b46e6f5b1663a08515d9d`（只补规格，外部源码身份见 T022 节）；T023 汇总核对版本：`210bc7e92cda080f1f0a4801c129f08579a9045f`（仅汇总已有证据，未复测产品）；T024 局部复验版本：`d193e717bc5f4a781fc7b4de98b1f67a9ad8348f`（三组 fixture 通过，engine 在离线 ORT 链接期 blocked，其余范围见 T024 节）；规划：`41421db1c`。
 
 ## 前置义务：140 T020/T021 未关闭
 
@@ -1215,6 +1215,95 @@ SCREENPIPE_CLI_MCP_REQUIRED=1 SCREENPIPE_CLI_MCP_BUNDLE_DIR="/Users/pis/workspac
 只读核对 `d57988a4da0ba5b744cd565b51543f4812388b10`，没有重跑产品测试、构建、stage 或发布。`cli/mcp_bundle.rs::bundle_root()` 与 npm wrapper 的 `getBinaryPath()` 共同要求 `<platform-package>/bin/mcp/`；放在 npm 包根的 `mcp/` 不符合现行 resolver。release workflow 未传 `SCREENPIPE_CLI_MCP_BUNDLE_DIR`／`SCREENPIPE_CLI_MCP_REQUIRED`，macOS／Windows npm 准备只按文件复制，Linux 递归复制 bin 但不校验 MCP；本地 `validateStage()` 也无 MCP／Bun 门禁。平台 tarball 的现行检查在发布后执行，仅 Linux 会解包验证既有 OCR payload，其他平台只测可获取，不能据此声称发布前已阻止残缺供给。
 
 这些源码性质由定向搜索和模块回读确认，**没有新增运行测试覆盖**，不重复计入 T025 的 10／49 项历史合成结果。解除时须使用真实 MCP 及固定平台 Bun，验证构建身份与 `bin/mcp/` 一致、发布前检查可拒绝漏包／坏包、归档与 npm 解包后仍可解析；Bun 位置、CPU 适配、内容摘要与原始许可须另有合同，不能把 manifest 的构建器 `bun_version` 当成随包 runtime 身份。本次仅补规格，不改产品／workflow／manifest／lock，不提升任何 Task 或 FR／SC。
+
+## T025 本地 payload 校验切片（2026-12-04）
+
+**未完成 Task 的实施检查点**：被测源码为 `078be672b8e27bbeb73dd2f6adf77d95c9cd12a9` 加本次 CLI 产品／测试差异。本节只交付本地 MCP 搬运与内容门禁，不是正式 CLI 供给验收；T025 保持 `[ ]`，FR-008 保持 `blocked`，其他 FR／SC 与 Task 勾选不变。不覆盖上节 engine 或静态补核的历史结论，也不把历史 10／49 项加到本次通过数。
+
+### 已实施行为
+
+- 新增 `packages/cli/npm-e2e/lib/mcp-payload.ts`，复用 T009 的 `verifyMcpBundle()` 检查 manifest、版本、入口、文件集合、size／SHA-256、无运行期依赖与产物标记，不另写一套摘要算法。另要求 manifest、三个 dist 入口、package.json、README.md、LICENSE.md 和 THIRD_PARTY_NOTICES.md 八项文件非空且为普通文件。
+- 通知必须在末尾恰有一个标准 `Distribution blocked` 段，正文严格等于 `None. Every detected package had at least one LICENSE/NOTICE file.`；缺段、重复、含糊或仍有缺项均拒绝。不复用读取失败时返回空数组的宽松辅助函数，不补写第三方许可。这只能证明已收集材料未报告缺项，不能证明完整成分清单或分发权利。
+- 四个平台已有的 `bin/mcp/` 都必须验证。未提供 MCP 的普通本地开发包仍可使用 smoke 流程；显式 `validate-mcp-package --package-root <dir>` 则要求存在该目录。npm 布局仍为 `<platform-package>/bin/mcp/`，不是包根 `mcp/`。
+- `stage` 在清理上次 stage 前只预检本次 binary 相邻 MCP，通过后搬运到 host 包；复制平台包模板时排除其 `bin/mcp/`，不继承仓内旧供给，也不给非 host 占位包生成假 MCP。源预检失败保留旧 stage 与状态。`stage`、`serve`、e2e setup、Linux prepare／validate 的调用链均等待异步校验，不能在校验完成前继续本地 registry 流程；本轮未启动 registry 或执行发布／安装。
+- Linux 的 OCR 三项必需清单未改变。prepare 在写目标前验证源必需文件及已有 MCP，拒绝目标 bin 符号链接与 canonical 源／目标重叠；随后只清理目标旧 `mcp/` 再递归复制，避免合并不同清单。源无 MCP 时不保留目标旧 MCP，其他 sidecar 仍沿用原复制合同；复制后再验证目标。预检保护不等于完整复制事务：复制期间磁盘错误、外部并发改写和校验到执行竞态未由此解决。
+- 源 bundle 与其直接父目录均不得是符号链接；因此以 `/tmp/mcp` 直接作为源、其父 `/tmp` 为符号链接时会拒绝。此次保留该 fail-closed 边界，不宣称可接收任意路径别名。
+
+### 命令、结果与失败轨迹
+
+均从本 worktree 根运行，Bun `1.4.5`、npm `11.17.0`。本机原始附件在 ignored `target/t025-mcp-payload-eval.xN33Fp/`，不作为产品或分发制品提交；清理该目录后不能假设原日志或临时自检脚本仍可用。
+
+```bash
+# 红测；exit 1，0 pass／7 fail／20 filtered out／11 expect() calls
+bun --no-install --no-env-file test packages/cli/npm-e2e/lib/mcp-payload.test.ts --test-name-pattern '相邻 MCP 损坏|搬运源 binary|源 MCP 不可分发|Linux prepare'
+
+# 初次全文件复验；exit 1，26 pass／1 fail／95 expect() calls
+bun --no-install --no-env-file test packages/cli/npm-e2e/lib/mcp-payload.test.ts
+
+# 首轮实现后的 payload 回归；exit 0，39 pass／0 fail／123 expect() calls，两文件
+bun --no-install --no-env-file run --cwd packages/cli test:payload
+
+# 审查追加的旧 MCP 残留红测；exit 1，0 pass／3 fail／27 filtered out／13 expect() calls
+bun --no-install --no-env-file test packages/cli/npm-e2e/lib/mcp-payload.test.ts --test-name-pattern 'host stage 仅|stage 不从仓内|Linux prepare 重复'
+
+# 删除前的源目标保护红测；exit 1，0 pass／1 fail／30 filtered out／1 expect() calls
+bun --no-install --no-env-file test packages/cli/npm-e2e/lib/mcp-payload.test.ts --test-name-pattern '拒绝重叠源目标'
+
+# 替换及重叠保护修复后；exit 0，4 pass／0 fail／27 filtered out／33 expect() calls
+bun --no-install --no-env-file test packages/cli/npm-e2e/lib/mcp-payload.test.ts --test-name-pattern 'host stage 仅|stage 不从仓内|Linux prepare 重复|拒绝重叠源目标'
+
+# 最终新旧 payload 回归；exit 0，43 pass／0 fail／156 expect() calls，两文件
+bun --no-install --no-env-file run --cwd packages/cli test:payload
+
+# 最终复用校验器的回归；exit 0，14 pass／0 fail／87 expect() calls
+bun --no-install --no-env-file test apps/screenpipe-app-tauri/scripts/stage-mcp-bundle.test.ts
+
+# 已有真实产物的拒绝自检；exit 0，断言内部校验按 Distribution blocked 拒绝
+bun --no-install --no-env-file target/t025-mcp-payload-eval.xN33Fp/validate-real-bundle.ts apps/screenpipe-app-tauri/src-tauri/mcp
+
+# 类型检查；exit 2，缺少 bun／node 类型声明，不是类型检查通过
+bun --no-install --no-env-file packages/screenpipe-mcp/node_modules/typescript/bin/tsc --project packages/cli/npm-e2e/tsconfig.json
+```
+
+红测的七项分别证明四个平台都会放过坏 MCP、host stage 不搬运相邻 MCP、源许可缺项无法阻止清理旧 stage，以及 Linux prepare 会写入坏 MCP。初次复验仅剩空 package.json 的诊断不含文件名：先解析 JSON 得到 `Unexpected EOF`；将非空普通文件预检移到共享校验之前，原断言通过，没有放宽错误接受条件。
+
+独立只读审查指出递归复制会合并目标旧 MCP。追加三项红测已在本机 Bun 实际复现：host 模板旧文件与合法新供给合并后失败、无相邻供给仍继承仓内 MCP，以及 Linux prepare 用新清单覆盖旧目录后残留文件。修复为 stage 排除模板 MCP、Linux prepare 清理目标旧 MCP 后再复制；源不带 MCP 时也不留旧目录。另先补一项重叠路径红测，再加入 canonical 源／目标检查，防止清理目标时误删源。四项定向转绿，原始 `review-red`、`overlap-red`、`review-green` 日志均保留，没有改写首轮 39 项记录。
+
+最终 43 项由新 MCP 文件的 31 项与既有 Linux 文件的 12 项组成，涵盖缺／空必需文件、错版本、坏摘要、链接、未声明文件、通知缺项与歧义、旧 stage／状态保护、无 MCP 开发包兼容、host 搬运、旧供给替换／移除、源目标重叠保护及四平台 npm pack／解包后漏包拒绝。最终日志为 `payload-final.*` 与 `stage-final.*`。打包使用临时包根、隔离 npm cache 与 `npm pack --ignore-scripts --offline --json --pack-destination <临时目录>`；四个平台均为合成 bundle，未执行其中的 binary 或 MCP，**不是四平台原生／真实制品通过**。复制语义与替换修复实跑于 macOS Bun，不能推断 Windows／Linux 原生行为。共享 stage 的 14 项是独立回归，不与 43 项相加成完整 D2 验收。
+
+真实 T009 bundle 的 98 文件先通过已有内容校验，再因 `@hono/node-server@1.19.9` 的 LICENSE／NOTICE 缺项被本地门禁拒绝。拒绝前后 manifest SHA-256 均为 `20459db42489eb31e98518bcbca7462e63b1e82edb61a1ef8303dad8b924ea91`，未重建 stage、未改通知或第三方原文；自检 exit 0 表示正确观测到拒绝，**不是实际供给获准分发**。
+
+类型检查原文为 `error TS2688: Cannot find type definition file for 'bun'.` 与 `error TS2688: Cannot find type definition file for 'node'.`。只调用 MCP 包已安装的 TypeScript，没有安装／链接 CLI 或 App 依赖；该检查仍 blocked，不能从 Bun 测试通过推断 TypeScript 全绿。
+
+### 被测文件身份
+
+| 文件 | SHA-256 |
+|---|---|
+| `packages/cli/npm-e2e/cli.ts` | `ebda0704c152000974c0f0d985a3d91a3e51a4ad61369075ec60cf390a289279` |
+| `packages/cli/npm-e2e/setup.ts` | `b9d36b8fef0f708e3c18be969f883a5c9fc90318e21aa21c42b19bd0f4b785c8` |
+| `packages/cli/npm-e2e/lib/stage.ts` | `2f75649954ebee711d071c94fab1be36e183d078b75b83635f76f212874b8ba4` |
+| `packages/cli/npm-e2e/lib/linux-payload.ts` | `bd33191ca8ec6cb7b4293af3cf86fdcf6ae15d1c1f41e9b7e19666ba01e375db` |
+| `packages/cli/npm-e2e/lib/linux-payload.test.ts` | `5323319a29e2b4d31cb2699e2fbb574190be079a095bd1b76eb826b5e2782885` |
+| `packages/cli/npm-e2e/lib/mcp-payload.ts` | `c38ed0c7c78dd85bc5a3f53507b36a00c8e3366c5ccd21bf89a63a570f6d66be` |
+| `packages/cli/npm-e2e/lib/mcp-payload.test.ts` | `a020379048aa0712dcb7dc14d223a7221c6174694cca1aaaa65ab21b3b3b70da` |
+| `packages/cli/package.json` | `17cc48e5474333566142d83de886aaa0f6605992ecc2454271f95e5c287b7e8c` |
+
+### 证据一致性自检
+
+```bash
+python3 -I target/t025-mcp-payload-eval.xN33Fp/check-evidence.py
+# exit 0：25 个 Task 与 FR／SC 状态不变，历史章节保真，新节唯一；八份文件摘要、红绿测试与类型阻塞记录一致，真实 98 文件 bundle 未变。
+python3 -I target/t003-commit-evidence-check.py
+# exit 0：既有 OAuth／MCP 与 staged 双传输证据保真；原生预检仍只记录共享缓存拒绝连接，未执行原生测试。
+git diff --check
+# exit 0。
+```
+
+上述两项是本机证据／文档一致性检查，不是额外产品测试或完整供给证明；脚本硬绑定 ignored target 和现有 bundle，清理附件后不能假定可直接重跑。
+
+### 未执行与剩余条件
+
+本切片不改 release workflow、Rust manifest／lock、编译身份或 T010／T011 消费路径，不下载 Bun、不重新安装依赖、不运行原生构建／App／真实授权／采集、不 publish／install／push。固定平台 Bun 的版本、CPU、字节摘要与原始许可、真实 MCP 分发材料、release 编译身份与 `bin/mcp/` 的一致性、发布前必需门禁、真实归档／npm 解包及目标平台运行仍待验收；不能把可选本地检查或四个平台夹具当作这些条件已满足。T009 的 App 原生／资源复制阻塞与 140 T020／T021 义务不变，T025 仍未完成。
 
 ## T009 未完成检查点（2026-12-03）
 

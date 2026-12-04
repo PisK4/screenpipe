@@ -5,6 +5,7 @@
 
 import { startVerdaccio, publishPackages } from "./lib/registry.ts";
 import { copyLinuxPayload, validateLinuxPayload } from "./lib/linux-payload.ts";
+import { validateMcpPayload } from "./lib/mcp-payload.ts";
 import { cmdBuild, cmdStage, hostPackage, validateStage } from "./lib/stage.ts";
 import { STATE_FILE, WORK_DIR, fail, parseArgs, readJson } from "./lib/utils.ts";
 import fs from "node:fs";
@@ -18,6 +19,7 @@ Usage:
   bun run serve
   bun npm-e2e/cli.ts prepare-linux-release --source-bin <dir> --package-root <dir>
   bun npm-e2e/cli.ts validate-linux-package --package-root <dir>
+  bun npm-e2e/cli.ts validate-mcp-package --package-root <dir>
 
 Commands:
   build    Build the production native CLI binary for the current platform
@@ -25,6 +27,7 @@ Commands:
   serve    Start Verdaccio on port 4873 and publish staged packages
   prepare-linux-release  Recursively stage and validate a Linux deployment bin directory
   validate-linux-package Validate a staged or extracted Linux npm package
+  validate-mcp-package   Require and validate a platform package's bin/mcp payload
 
 Options:
   --binary <path>          Binary to stage (default: target/<host-target>/release/screenpipe)
@@ -39,7 +42,7 @@ async function cmdServe(args: ReturnType<typeof parseArgs>): Promise<void> {
     fail("nothing staged; run `bun run stage --binary ...` first");
   }
   const state = readJson<{ stagedCliRoot: string; version: string }>(STATE_FILE);
-  validateStage(state.stagedCliRoot, hostPackage());
+  await validateStage(state.stagedCliRoot, hostPackage());
 
   const workDir = path.join(WORK_DIR, "registry");
   fs.rmSync(workDir, { recursive: true, force: true });
@@ -71,20 +74,25 @@ async function main(): Promise<void> {
   const args = parseArgs(rest);
 
   if (command === "build") await cmdBuild();
-  else if (command === "stage") cmdStage(args);
+  else if (command === "stage") await cmdStage(args);
   else if (command === "serve") await cmdServe(args);
   else if (command === "prepare-linux-release") {
     if (!args["source-bin"] || !args["package-root"]) {
       fail("prepare-linux-release requires --source-bin <dir> and --package-root <dir>");
     }
     const packageRoot = path.resolve(String(args["package-root"]));
-    copyLinuxPayload(path.resolve(String(args["source-bin"])), path.join(packageRoot, "bin"));
+    await copyLinuxPayload(path.resolve(String(args["source-bin"])), path.join(packageRoot, "bin"));
     console.log(`validated Linux payload at ${packageRoot}`);
   } else if (command === "validate-linux-package") {
     if (!args["package-root"]) fail("validate-linux-package requires --package-root <dir>");
     const packageRoot = path.resolve(String(args["package-root"]));
-    validateLinuxPayload(packageRoot);
+    await validateLinuxPayload(packageRoot);
     console.log(`validated Linux payload at ${packageRoot}`);
+  } else if (command === "validate-mcp-package") {
+    if (!args["package-root"]) fail("validate-mcp-package requires --package-root <dir>");
+    const packageRoot = path.resolve(String(args["package-root"]));
+    await validateMcpPayload(path.join(packageRoot, "bin/mcp"), true);
+    console.log(`validated MCP payload at ${packageRoot}`);
   } else fail(`unknown command: ${command}`);
 }
 
