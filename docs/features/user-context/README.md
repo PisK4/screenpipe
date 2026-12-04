@@ -9,13 +9,19 @@
 | 项 | 值 |
 |---|---|
 | 状态 | partial；已有多条采集、整理与读取链；完整、可靠且统一的 User Context Provider 是方向，不是当前能力承诺 |
-| 最近核对 | 2026-12-03；补 UC-03 speaker 模型固定内容／缓存保护，以及共享控制中的文本／图像 PII 固定来源与校验局部证据；其他能力沿用第五批 2026-11-29 与各篇基线，未全篇重验 |
+| 最近核对 | 2026-12-04；按 141 T023 汇总 speaker／文本与图像 PII 供给、D4 八项依赖及独立 Silero 的未验边界；局部合成结果沿用原 Task，其他能力沿用第五批 2026-11-29 与各篇基线，未全篇或运行复验 |
 | 代码基线 | 第一至三批 `75133e3e37ff6157fbe3511f182074cbb4b600d3`；第四批 `e81e5e300fe199330291f88c2db465ee721c5a39`；第五批 `ee4c766b3b37615989be8ef42a0ecc715906716a`；UC-14 consumer MCP 沿用 `5a8f3076a`，各篇注明范围 |
 | 平台 | 仅 macOS，包括该平台使用的共享实现、原生界面与 React fallback；不评价其他平台 |
 | 文档阶段 | UC-01—14 与七项共享职责已有剖面。第五批将确认漏项并回原篇章，不新增产品功能或 UC 编号；UC-14 已采用 consumer MCP，旧 relay／token 证据保留为历史；静态结论、已知缺口与运行验收分别记录 |
 | 研究方式 | 原研究批次只读源码、配置与测试文本，仅改文档及讲解 HTML；2026-12-03 的 speaker／文本 PII 模型供给切片另有隔离合成测试，见 [141 验收](../../../specs/141-rebrand-cd/acceptance.md)；不启动产品、不读真实数据、不改变用户设置 |
-| 相关规格 | Composio consumer MCP 的现行合同见 [134](../../../specs/134-composio-account-decoupling/spec.md)；其余仍按本目录研究批次，既有规格只作局部背景 |
+| 相关规格 | Composio consumer MCP 的现行合同见 [134](../../../specs/134-composio-account-decoupling/spec.md)；连接／供给核对见 [141](../../../specs/141-rebrand-cd/spec.md)；其余仍按本目录研究批次，既有规格只作局部背景 |
 | 源码证据与检查 | [第一批](evidence/2026-11-26-batch-01/sources.md)、[第二批](evidence/2026-11-26-batch-02/sources.md)、[第三批](evidence/2026-11-26-batch-03/checks.md)、[第四批](evidence/2026-11-26-batch-04/connections-composio.md)、[第五批检查与补核目录](evidence/2026-11-29-batch-05/checks.md)；Composio 旧 relay／token 结论只作历史；正文保留稳定模块入口，行号与版本放入证据 |
+
+## 141 供给核对的边界
+
+141 T023 仅汇总已有证据，不是新一次采集或推理验收。speaker、文本与图像 PII 的固定内容／缓存保护有局部合成结果，metallib／ORT 的实体供给仍未收口。D4 的 cpal、eventkit-rs、muda、opf-rs、rusty-tesseract、sck-rs、tauri-helper、vad-rs-1 八项均只有离线静态检查点，尚未切换来源；正式候选等价、原始许可／归属、实际 feature 和平台验证仍有缺口，不能称依赖自主化完成。
+
+Silero 模型与 vad-rs 代码是独立权利对象，产品仍从浮动 `master` 获取模型、按存在性复用缓存，未建立状态码／SHA／尺寸门禁；它也不在 speaker 两模型的固定内容／缓存保护验收内。sck-rs 与 vad-rs-1 缺许可正文，opf-rs runtime 的 CC BY-NC 4.0 不能由项目 MIT 或模型不随包替代。详见 [141 状态汇总](../../../specs/141-rebrand-cd/acceptance.md#t023-状态汇总与保真边界2026-12-04)；真实持续采集、单 writer、完整档案与撤回后运行仍由 140 T020／T021 及受影响 Task 承接，不由这些静态检查点关闭。
 
 ## 先区分四件事
 

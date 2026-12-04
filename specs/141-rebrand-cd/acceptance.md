@@ -1,8 +1,8 @@
 # Acceptance Evidence: Rebrand C＋D
 
-**状态**：T002、T007 与 T008 局部验收通过（T008 为 macOS 官方队列原生合成测试 + 前端 mock）；T009 源码与局部测试已有结果，但真实 bundle、HTTP/built transport 与 App 原生验收 blocked。T025 的 engine 编译身份／资源根切片已有合成验证，真实 MCP／Bun／出包清单仍未完成。T012 的 speaker 模型固定来源、运行期内容校验与缓存保护已有局部验证，模型导出链／许可归属和真实录音／平台验收仍 blocked。T013 的文本模型固定来源与校验切片已通过合并特征 lib 222 项测试。T014 的图像模型固定来源／共享单文件校验切片通过合并特征 lib 227 项，metallib／ORT 仅补静态盘点；真实权重推理、许可声明矛盾与分发门禁仍未关闭。T015 已完成 cpal 消费路径、固定内容与补丁的离线取证；SDK／vendor 不等价，正式上游、完整归属和平台未验，没有切换来源。T016 已核对 eventkit-rs 固定内容、两处 manifest、四份主要 lock 与 reset 补丁；仅离线静态证据，正式上游等价、归属和 macOS／TCC 未验，没有切换来源。T017 已核对 muda 固定内容、三份许可、App／SDK 独立 lock 与两段 macOS 补丁，并比较本机 registry 0.19.2 归档及其他版本源码；正式 0.19.3 制品等价、实际 feature 解析、归属与菜单平台行为未验，没有切换来源。T018 已核对 opf-rs 固定内容、原始许可、两处依赖声明、六份产品 lock 与本地演进历史；Rust runtime 的 NC 许可、golden／词表／传递依赖归属、实际 feature 和平台仍 blocked，没有切换来源。T019 已核对 rusty-tesseract 固定内容、MIT 原文、路径补丁、六份产品 lock 与外部 OCR 供给源码；正式候选等价、完整归属、外部引擎／语言数据权利与三平台 OCR 未验，没有切换来源。T020 已核对 sck-rs 固定内容、缺许可正文事实、独立 cidre pin、六份产品 lock 与采集调用边界；正式候选、许可／归属链和 macOS 真机行为仍 blocked，没有切换来源。T021 已核对 tauri-helper 固定内容、MIT 原文、三包 manifest、六份产品 lock 与命令／绑定生成接线；正式候选等价、完整归属、实际 feature 与官方队列原生／绑定验收仍 blocked，没有切换来源。T022 已核对 vad-rs-1 固定内容、许可正文／归属缺口、六份产品 lock、旧自带 lock 与 VAD／模型供给源码；正式候选等价、许可／归属、独立模型与 ORT、实际 feature 和三平台音频仍 blocked，没有切换来源。T009、T025、T012、T013、T014、T015、T016、T017、T018、T019、T020、T021、T022 均保持未勾选。D4 八项均只有离线静态检查点，不代表依赖自主化完成。Rebrand C＋D 整体尚未完成，普通 OAuth 默认仍依赖旧 broker。
+**状态**：T002、T007 与 T008 局部验收通过（T008 为 macOS 官方队列原生合成测试 + 前端 mock）；T009 源码与局部测试已有结果，但真实 bundle、HTTP/built transport 与 App 原生验收 blocked。T025 的 engine 编译身份／资源根切片已有合成验证，真实 MCP／Bun／出包清单仍未完成。T012 的 speaker 模型固定来源、运行期内容校验与缓存保护已有局部验证，模型导出链／许可归属和真实录音／平台验收仍 blocked。T013 的文本模型固定来源与校验切片已通过合并特征 lib 222 项测试。T014 的图像模型固定来源／共享单文件校验切片通过合并特征 lib 227 项，metallib／ORT 仅补静态盘点；真实权重推理、许可声明矛盾与分发门禁仍未关闭。T015 已完成 cpal 消费路径、固定内容与补丁的离线取证；SDK／vendor 不等价，正式上游、完整归属和平台未验，没有切换来源。T016 已核对 eventkit-rs 固定内容、两处 manifest、四份主要 lock 与 reset 补丁；仅离线静态证据，正式上游等价、归属和 macOS／TCC 未验，没有切换来源。T017 已核对 muda 固定内容、三份许可、App／SDK 独立 lock 与两段 macOS 补丁，并比较本机 registry 0.19.2 归档及其他版本源码；正式 0.19.3 制品等价、实际 feature 解析、归属与菜单平台行为未验，没有切换来源。T018 已核对 opf-rs 固定内容、原始许可、两处依赖声明、六份产品 lock 与本地演进历史；Rust runtime 的 NC 许可、golden／词表／传递依赖归属、实际 feature 和平台仍 blocked，没有切换来源。T019 已核对 rusty-tesseract 固定内容、MIT 原文、路径补丁、六份产品 lock 与外部 OCR 供给源码；正式候选等价、完整归属、外部引擎／语言数据权利与三平台 OCR 未验，没有切换来源。T020 已核对 sck-rs 固定内容、缺许可正文事实、独立 cidre pin、六份产品 lock 与采集调用边界；正式候选、许可／归属链和 macOS 真机行为仍 blocked，没有切换来源。T021 已核对 tauri-helper 固定内容、MIT 原文、三包 manifest、六份产品 lock 与命令／绑定生成接线；正式候选等价、完整归属、实际 feature 与官方队列原生／绑定验收仍 blocked，没有切换来源。T022 已核对 vad-rs-1 固定内容、许可正文／归属缺口、六份产品 lock、旧自带 lock 与 VAD／模型供给源码；正式候选等价、许可／归属、独立模型与 ORT、实际 feature 和三平台音频仍 blocked，没有切换来源。T009、T025、T012、T013、T014、T015、T016、T017、T018、T019、T020、T021、T022 均保持未勾选。D4 八项均只有离线静态检查点，不代表依赖自主化完成。T023 已汇总状态矩阵与保真边界；完整档案和 T024 逐项复验未完成，T023／T024 保持未勾选，未提升任何 FR／SC 状态。Rebrand C＋D 整体尚未完成，普通 OAuth 默认仍依赖旧 broker。
 **代码基线**：`f928bab7f4f9d297081f80024f34e9909774b18d`。
-**被测实现 SHA / 工作树差异**：T002：`f8219c034`；T007：`07c99d7b6`；T008：`c346a2603`（测试时为 `07c99d7b6` + 该 Task 差异）；bundled skills 派生同步：`e18df84c2`；T009 检查点：`923c11181`（验证时为 `e18df84c2` + 该提交的产品与测试差异，彼时尚未提交）；T025 engine 切片：`599790d35`；T012 切片：`c5e2ca017`（测试时为 `599790d35` + 该提交的 audio 产品／测试差异）；T013 切片：`3a9013297`（测试时为 `c5e2ca017` + 该提交的文本模型产品／测试差异）；T014 切片：`5ea1ab394`（测试时为 `3a9013297` + 该提交的图像模型／共享 helper 产品与测试差异；提交后定向复测见 T014 节）；T016 只读核对产品树：`47367f14fc75cca0b99a9649dd0effc700ff6d0e`（只补文档，无产品代码差异；外部依赖内容身份见 T016 节）；T017 只读核对产品树：`25a1dbfc638e3cec4627d88fd8d4f686f5944c8c`（本节只补文档，外部依赖内容身份见 T017 节）；T018 只读核对产品树：`2ffbda729bcf2abf5e8e6ff8c68601e6e3c547f5`（只补规格，外部源码身份见 T018 节）；T019 只读核对产品树：`afb598cc9ada369ec639f167b1d17b76de756dc6`（只补规格，外部源码身份见 T019 节）；T020 只读核对产品树：`d43fe5da5f23efe30dfc9ab609eec3cfcb6cfbf8`（只补规格，外部源码身份见 T020 节）；T021 只读核对产品树：`4fc287beb97e3475bc2917c8c8c0e393c1587a04`（只补规格，外部源码身份见 T021 节）；T022 只读核对产品树：`c752c80dd2de2bcd502b46e6f5b1663a08515d9d`（只补规格，外部源码身份见 T022 节）；规划：`41421db1c`。
+**被测实现 SHA / 工作树差异**：T002：`f8219c034`；T007：`07c99d7b6`；T008：`c346a2603`（测试时为 `07c99d7b6` + 该 Task 差异）；bundled skills 派生同步：`e18df84c2`；T009 检查点：`923c11181`（验证时为 `e18df84c2` + 该提交的产品与测试差异，彼时尚未提交）；T025 engine 切片：`599790d35`；T012 切片：`c5e2ca017`（测试时为 `599790d35` + 该提交的 audio 产品／测试差异）；T013 切片：`3a9013297`（测试时为 `c5e2ca017` + 该提交的文本模型产品／测试差异）；T014 切片：`5ea1ab394`（测试时为 `3a9013297` + 该提交的图像模型／共享 helper 产品与测试差异；提交后定向复测见 T014 节）；T016 只读核对产品树：`47367f14fc75cca0b99a9649dd0effc700ff6d0e`（只补文档，无产品代码差异；外部依赖内容身份见 T016 节）；T017 只读核对产品树：`25a1dbfc638e3cec4627d88fd8d4f686f5944c8c`（本节只补文档，外部依赖内容身份见 T017 节）；T018 只读核对产品树：`2ffbda729bcf2abf5e8e6ff8c68601e6e3c547f5`（只补规格，外部源码身份见 T018 节）；T019 只读核对产品树：`afb598cc9ada369ec639f167b1d17b76de756dc6`（只补规格，外部源码身份见 T019 节）；T020 只读核对产品树：`d43fe5da5f23efe30dfc9ab609eec3cfcb6cfbf8`（只补规格，外部源码身份见 T020 节）；T021 只读核对产品树：`4fc287beb97e3475bc2917c8c8c0e393c1587a04`（只补规格，外部源码身份见 T021 节）；T022 只读核对产品树：`c752c80dd2de2bcd502b46e6f5b1663a08515d9d`（只补规格，外部源码身份见 T022 节）；T023 汇总核对版本：`210bc7e92cda080f1f0a4801c129f08579a9045f`（仅汇总已有证据，未复测产品）；规划：`41421db1c`。
 
 ## 前置义务：140 T020/T021 未关闭
 
@@ -29,6 +29,112 @@
 | FR-012 / SC-005 | 下文 T012：首次校验在后台、好缓存零下载、刷新判断 2 passed；T013：合并特征 lib 222 passed；T014：共享流式／缓存合同 12 项通过，组合 lib 227 passed | 临时文件／loopback 合成测试；文本／图像获取沿用后台 worker 装配；无持续采集或硬件时延证据 | 模型通过校验前不作为可用资源；好缓存先读校验，失败保留；模型获取不加入录制启动等待；单 writer 与释放策略不变 | partial（T012–T014 局部合同通过，不证明零资源竞争；完整音频 section 4、持续录制、metallib／ORT、其他供给路径和平台未验） |
 | FR-013 / SC-004–006 | acceptance 逐项核对环境、SHA、命令、结果 | mock/合成/隔离/真实服务按项标记 | 每项 passed/failed/blocked/not-run；mock 不冒充真实授权、分发许可或多平台验证 | not-run |
 | FR-014 / SC-006 | 对照 140 T020/T021 最新 acceptance；受影响路径按 Task 加验 | 文档证据 + 真实环境另行记录 | 140 未关闭义务保持显式，不由本轮测试替代或改勾 | not-run |
+
+## T023 状态汇总与保真边界（2026-12-04）
+
+**核对版本**：`210bc7e92cda080f1f0a4801c129f08579a9045f`。本 Task 只汇总已有证据、补正现行文档；没有改产品、manifest／lock 或用户文件，没有重新运行产品测试、真实授权、下载、推理、原生构建或 App。下表的测试数沿用各 Task 的被测版本与实际命令，不是 HEAD 复测，也不相加作为新通过数。`passed` 仅限括号内的证据范围，`partial` 表示局部已有证据，`blocked` 表示缺必要条件，`not-run` 表示未执行；文档汇总完成不代表 C＋D 完成。
+
+### C：逐 provider 与独立授权路径
+
+普通 OAuth 的共同证据 C0：基线 `f928bab7f4f9d297081f80024f34e9909774b18d` 的[逐家路线合同](contracts/oauth-provider-routes.md)；从基线到上述核对版本，`connections/` 子目录无跟踪文件差异；crate 内 `oauth.rs`／`mcp_servers.rs` 有 T002／T007 的共享保真与回调修复，但没有切换普通 OAuth 默认 broker。当前 `oauth.rs:1042,1272,2636` 的生产 exchange／refresh 仍使用 `https://screenpi.pe/api/oauth/exchange`，包括共享刷新链；测试 URL 注入没有改变默认路线。C0 是静态证据，不是供应商后台或真实授权证据，**SC-001 未满足**。
+
+C1 解除条件统一指：该 provider 的可用新 client／app、供应商后台 redirect／scopes 配置和用户重新授权验证均齐备，并实测交换／刷新不再请求旧 broker；旧 client 获取的 token 与 instance 不静默迁移、删除或改绑。远端 revoke 均未核实，本地 disconnect 不宣称撤权成功。回调“localhost”指 `http://localhost:3030/connections/oauth/callback`，“旧 HTTPS”指 `https://screenpi.pe/api/oauth/callback`。
+
+| Provider | Task | 当前 callback | 证据类型／当前状态 | 解除条件 |
+|---|---|---|---|---|
+| google_docs | T003 | localhost | 静态 C0；blocked | C1 |
+| google_calendar | T003 | localhost | 静态 C0；blocked | C1 |
+| outlook_email | T003 | localhost | 静态 C0；blocked | C1 |
+| teams | T003 | localhost | 静态 C0；blocked | C1 |
+| microsoft365 | T003 | localhost | 静态 C0；blocked | C1 |
+| hubspot | T004 | localhost | 静态 C0；blocked | C1 |
+| supabase | T004 | localhost | 静态 C0；blocked | C1 |
+| vercel | T004 | localhost | 静态 C0；blocked | C1 |
+| calcom | T004 | localhost | 静态 C0；blocked | C1 |
+| notion | T005 | localhost | 静态 C0；blocked | C1 |
+| jira | T005 | localhost | 静态 C0；blocked | C1 |
+| github_issues | T005 | localhost | 静态 C0；blocked | C1 |
+| zendesk | T006 | 旧 HTTPS | 静态 C0；blocked | C1，另须解除旧 relay 依赖 |
+| zoom | T006 | 旧 HTTPS | 静态 C0；blocked | C1，另须解除旧 relay 依赖 |
+| calendly | T006 | 旧 HTTPS | 静态 C0；blocked | C1，另须解除旧 relay 依赖 |
+| slack | T006 | 旧 HTTPS | 静态 C0；blocked | C1，另须解除旧 relay 依赖 |
+| quickbooks | T006 | 旧 HTTPS | 静态 C0；blocked | C1，含 Intuit app／审核与旧 relay 依赖 |
+
+| 独立路径 | 证据版本／类型 | 当前状态 | 未验项／解除条件 |
+|---|---|---|---|
+| MCP localhost callback | T007 `07c99d7b6`；connect 35、engine 20 项合成测试，含两种回调与 state 绑定 | passed（合成） | 真实 provider 授权 not-run；需获准测试账户与浏览器回调验证，不能由 handler 直接调用替代 |
+| MCP scheme／relay callback | 同一 T007 合成批次；仅既有 screenpipe／screenpipe-enterprise，token endpoint 仍直连 provider | passed（合成） | 真实线上 relay／deep-link not-run；后续身份规格决定新 scheme，本轮不发明或声称已解除旧 relay |
+| Composio consumer MCP | T007 `07c99d7b6`；11 项 helper mock，沿用 134 consumer 合同 | passed（mock） | 真实授权、重启、只读工具、撤权 not-run／安全账户前提 blocked；配置成功不等于逐应用授权，不改写 134 历史验收 |
+
+### D：逐资源与依赖状态
+
+内容身份、许可原文、校验和完整命令留在本文件对应 Task 及[供给合同](contracts/supply-resources.md)，本表不重复大文件摘要。测试证据和静态来源证据分列解释；固定 commit 仍可能依赖旧方服务，不能据此称来源自主。
+
+| 资源／入口 | 证据提交／类型 | 当前状态 | 未验项／解除条件 |
+|---|---|---|---|
+| 桌面 Skills registry（14 项） | T008 `c346a2603`；macOS 原生合成 18、前端 64 项及内容／许可 lock | passed（局部安装合同） | 真实 GitHub 安装、Windows／Linux no-replace 与对外分发权利审核仍未验；新增项须先有内容与许可材料 |
+| MCP bundled skills（22 项） | `e18df84c2` 派生同步；T009 正文合同 11 项，计入 client／skills 38 项批次 | partial | 真实 built transport、产物摘要与实际分发材料待 T009；不混作桌面第三方技能目录 |
+| 桌面 MCP 预热／ACP stdio／HTTP | T009 `923c11181`；core 8、runtime 66、stage／入口 18、client／skills 38 项合成；真实 stage exit 1、HTTP 加载失败 0 test | blocked | 完整锁定 JS 闭包（含 zod@4.3.5）、真实 stage／transport、第三方材料与官方队列 App 资源复制；此前 sccache 4226 拒绝连接不是当前可用性探测 |
+| standalone CLI 的 MCP／Bun payload | T025 `599790d35`；合成身份 10 项、既有配置 49 项；无供给开发构建与 required 缺供给负例 | blocked | 实际 MCP、目标平台固定 Bun／许可／校验、本地 stage、归档／npm 必需清单和运行证据；编译身份不是可运行 payload |
+| CLI agent setup 与 mcp setup | T010；基线至核对版本两文件无改动，静态见 cli/agent.rs、cli/mcp.rs | blocked | T025 完整供给后再切换；当前仍 npx @latest／GitHub main＋uv。须先验证再写配置／skills，保留各格式、用户修改和无包解绑 |
+| TS／Rust 桌面配置生成 | T011；静态见 ai-tools-mcp.ts、use-hardcoded-tiles.ts、desktop_launch_config() 与 skills/auto_connect.rs | blocked | 仍生成 @latest，不能用 T009 ACP spawn 代替；需可信本地供给及 local-only、opt-out、用户修改／disconnect 回归 |
+| Speaker segmentation ONNX | T012 `c5e2ca017`；固定实体身份，下载器 13 passed／3 ignored、speaker 3、刷新 2 项（两模型共用） | partial | ONNX 导出链、模型专用许可／归属、受控来源、真实录音与平台；保留正确缓存，不由摘要证明权利 |
+| Speaker embedding ONNX | 同一 T012 批次与独立实体摘要，不重复计数 | partial | 同上；wespeaker 上游许可线索不替代具体导出实体的 attribution 与分发材料 |
+| 文本 PII ONNX | T013 `3a9013297`；固定 revision 元数据、合并特征 lib 222 项合成 | partial | README／LICENSE 矛盾、缺上游文本、权利链、真实实体重算与推理／平台；不以项目 MIT 覆盖 |
+| 文本 PII OPF v6 | 同一 T013 批次；固定 revision 元数据与缓存 helper | partial | 固定 v6 缺许可正文，代码／权重权利分开核定；真实实体／推理与来源控制仍 blocked |
+| 图像 PII ONNX v38 | T014 `5ea1ab394`；9 项适配器、共享合同 12 项，合并 lib 227 项 | partial | 固定 revision 的 LICENSE／NOTICE 归属矛盾、权利与真实实体／推理／平台；227 与 222 不相加 |
+| 图像 PII MLX v9 | 同一 T014；4 项不编入 MLX 的配置测试与固定历史元数据 | partial | macOS 26+ 实际 MLX 编译／推理、历史实体与原始声明；配置测试不是 MLX 运行通过 |
+| MLX metallib | T014 静态盘点 `5ea1ab394` | blocked | tag／最小体积不是内容身份；需资产 SHA、产出链、原始声明、stage／平台验收 |
+| ORT／DirectML 实际运行库 | T014 静态盘点；T022 交叉核对，非真实运行库测试 | blocked | 按平台核定实际加载实体、完整性与随包声明；crate checksum 不代替 dylib／DLL，Windows 本地版本漂移未验 |
+| Bun runtime（含 Windows baseline） | 供给合同中的 1.3.10 为脚本静态 pin；T025 未交付真实平台 payload | not-run | 逐平台固定实体、校验、许可与 CPU／下载失败合同；不把系统 Bun 或版本号当随包证据 |
+| ffmpeg | 基线研究与供给合同；第三方路径静态登记 | not-run | 若修改该供给，须单独核对实体、许可、失败／缓存与平台，不因品牌字样删除能力 |
+| Whisper | 基线研究与供给合同；第三方路径静态登记 | not-run | 同上；当前没有可据以关闭该资源的真实模型／运行证据 |
+| Silero 模型 | T022 `210bc7e92` 静态取证；与 vad-rs 代码分开 | blocked | 产品仍从 master 获取、仅存在性复用，缺状态码／SHA／尺寸门禁；独立模型实体／许可、缓存竞争与三平台音频待验 |
+
+D4 共同解除条件 D4-1：可实施的受控来源或正式候选与现用补丁等价、原始许可及逐补丁／传递依赖归属、全部受影响 manifest／lock 配对、实际 Cargo target／feature 与相关平台验收均齐备。**D4 八项均只有离线静态检查点，不代表依赖自主化完成；八个实施 Task 保持 `[ ]`，FR-010 保持 `partial`。**
+
+| 依赖 | 检查点提交／证据类型 | 当前状态 | D4-1 之外须特别保留／核定 |
+|---|---|---|---|
+| cpal | T015 `47367f14f`；静态内容／补丁／lock | blocked | SDK 与 vendor 不等价，保留 VPIO／SCK／WASAPI 修复，SDK 旧 cidre 与音频平台分列 |
+| eventkit-rs | T016 `25a1dbfc6`；静态内容／Apache 原文／reset | blocked | 产品正在调用 reset；WriteOnly 门禁与 macOS TCC／宿主权限未验 |
+| muda | T017 `2ffbda729`；静态内容／三份原始许可／本机 registry 比较 | blocked | 0.19.3 正式候选未证实；Rc 生命周期和通用子菜单补丁需菜单／窗口平台验收 |
+| opf-rs | T018 `afb598cc9`；静态内容／CC BY-NC 4.0 原文 | blocked | runtime 代码与模型权重权利独立，不能因权重不随包解除代码许可；保留解码与 UTF-8 修复 |
+| rusty-tesseract | T019 `d43fe5da5`；静态内容／MIT 原文／外部供给 | blocked | 同号不证明 find_tesseract_path API 等价；外部 binary／traineddata 权利及无超时 OCR 待验 |
+| sck-rs | T020 `4fc287beb`；静态内容／许可缺口／采集边界 | blocked | 缺 LICENSE 正文，cidre MIT 不补授权；Retina、排除、热插拔／恢复与持续采集待验 |
+| tauri-helper | T021 `c752c80dd`；静态三包／MIT 原文／命令生成 | blocked | 破坏性宏 API 与双清单不能按同号替换；绑定漂移与原生 build 仅经官方队列验证 |
+| vad-rs-1 | T022 `210bc7e92`；静态内容／许可缺口／音频调用 | blocked | 缺 LICENSE 正文；模型与 ORT 分开，初始化 watchdog 不取消底层线程，compute 无超时 |
+
+### 用户配置／数据保真与平台边界
+
+下列局部证据不足以关闭 FR-011 的**完整档案集成验收**；该行仍 `not-run`。真实 SecretStore／Keychain、手工字段和注释、Pipe／workflow／历史的完整往返、升级／撤回后运行均未在本 Task 执行。没有通过读取真实用户档案来补证。
+
+| 对象 | 已有证据与版本 | 不能外推的结论／解除条件 |
+|---|---|---|
+| OAuth token／instance | T002 `f8219c034`，T007 复跑 50 项合成；refresh_without_access_token_preserves_the_stored_instance、refresh_error_redacts_the_stored_tokens 等验证失败后 JSON 保留 | 不是实际 broker／Keychain 验收；字面脱敏不覆盖编码／截断回显、新签发未知令牌或所有日志；旧 token 不自动迁到新 client |
+| MCP 配置／header | T007 engine 20 项含 header 占位保留、显式覆盖、删除不复活；错配 callback 不建配置 | upsert 保留 created_at／auth_mode／oauth、disconnect 回落 Headers 只有静态机制，未据此声明完整档案或所有用户修改已测试 |
+| Composio 旧 relay／secret | T007 11 项 mock，包含无 DELETE、同名避让、坏 key 零请求与探测失败不保存 | 不是实际旧 secret 的迁移／撤权／恢复；旧 Pipe 裸 id 不批量改写，实际权限仍待验证 |
+| 第三方技能已有目录 | T008 macOS 18 项含 registry_install_keeps_user_changes_without_network、land_noreplace_installs_once_and_preserves_every_existing_target；前端 64 项 | 不覆盖导入器既有重导入行为、真实 GitHub 或其他系统文件语义；不将系统调用源码当跨平台通过 |
+| 外部工具 opt-out／用户 MCP 修改 | 现有 skills/auto_connect.rs 为静态机制；T025 的 49 项为既有 CLI 配置回归，不是新本地供给集成 | **T008 的 skills::tests 18 项不包含 skills::auto_connect::tests**；opt-out 与显式 disconnect 的新供给回归归 T011，当前 not-run |
+| 模型缓存 | T012 下载器 13 passed／3 ignored、speaker 3、刷新 2；T013 lib 222、T014 lib 227／共享 12，均为临时缓存／固定字节夹具 | 坏缓存保留不是坏缓存可用；好文件不覆盖不等于跨进程无竞态；不覆盖 Silero、metallib、ORT 或真实推理 |
+| 设置／Pipe／workflow／录制历史 | 140 已有局部合成／no-capture 记录，141 本轮未增完整档案证据 | FR-011 完整集成 not-run；持续写入／查询、运行期单 writer、全档案与撤回后运行仍由 140 T020／T021 与受影响 Task 承接 |
+
+| 平台／真实环境 | 已有证据类型 | 当前状态 | 解除条件 |
+|---|---|---|---|
+| macOS 本机局部合同 | T008 官方队列原生合成 18 项与绑定；其他所列 workspace／前端合成 | partial | T009 stage／预热／复制、D4 运行、持续采集和全档案均未被这些结果覆盖；新 App 原生验证先与 AB 约时走官方队列，缓存不可用即停 |
+| Intel macOS 制品／实际运行库 | T014 仅静态来源与构建路径盘点 | not-run | 目标机器构建、加载身份、模型／MCP 运行与打包材料；本机共享实现测试不能外推 |
+| Windows 原生 | T008 文件系统分支、T014 ORT／DirectML、T022 音频仅静态登记 | blocked | 获准隔离原生环境与官方命令、CPU／运行库／设备／出包证据；不把 cross-compile 或源码断言算通过 |
+| Linux 原生 | no-replace、Tesseract／语言数据、ORT 与音频仅静态登记 | blocked | 获准原生环境的文件语义、OCR／音频／资源及持续采集；App 与 CLI 的 tessdata 合同分别验收 |
+| 真实 OAuth／Composio／下载／推理 | 未执行，本 Task 无真实账户或用户内容操作 | not-run | 独立明确授权、安全测试账户／资源、内容权利材料与逐项运行证据；已有 OS 授权不自动授权真实采集 |
+
+**现行文档同步范围**：Agent 补齐 T025／T010／T011 与自动连接缺口；Data Connector 更正“所有 OAuth 都直接回 localhost”的简化说法，区分五家旧 relay，并保留默认 broker 未退出；用户上下文地图登记 D4／独立 Silero 与采集验收边界；总索引同步。Composio 与 Pipe 正文已区分配置／授权、旧条目保留和真实运行未验，无行为变化，本 Task 不重复改写。历史 `specs/134-composio-account-decoupling/` 与 `specs/140-rebrand-ab-cleanup/` 不改。
+
+**验收映射**：FR-001–004／SC-001–002 见 C 表和 T002；FR-005–006／SC-003 见 MCP／Composio 表与 T007；FR-007–010／SC-004 见 D 表与 T008–T022／T025；FR-011–012／SC-005 见保真／平台表（完整档案仍 not-run、录制与资源隔离仍 partial）；FR-013–014／SC-006 只核对证据分类与历史义务登记。T024 尚未执行本轮复验，不把本次文档检查当产品 eval，也不关闭 140 T020／T021。
+
+**文档检查实跑**：在核对版本 `210bc7e92cda080f1f0a4801c129f08579a9045f` 加本 T023 六份文档差异上，从本 worktree 根执行；临时脚本留在 ignored `target/`，不作为产品测试或供给制品提交。
+
+- `python3 -I target/t023-doc-evidence-check.py`：exit 0；T023 恰一节，25 个唯一 Task 且勾选集不变；17 provider／18 资源／8 依赖／5 平台配对；FR／SC 原矩阵逐行不变；四份现行文档同步；12 个改动链接及锚点有效。此检查只核对文档和既有路线合同，不执行授权、下载、编译、推理或采集。
+- `python3 -I target/t020-doc-evidence-check.py`：exit 0；T015–T022 各单节且未勾选，FR-010 保持 partial，既有四份规格的内容身份、许可缺口及未验边界一致；没有重新展开第三方归档或复跑八项取证。
+- `git diff --check`：exit 0；`git check-ignore target/t023-doc-evidence-check.py`：exit 0，输出该 ignored 路径。T023／T024 仍保持 `[ ]`，未提升任何 FR／SC，未改写 134／140 历史验收。
 
 ## T010／T025 前置核查（2026-12-03）
 

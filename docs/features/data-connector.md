@@ -9,8 +9,8 @@
 | 项 | 值 |
 |---|---|
 | 状态 | partial；通用凭据代理、四种授权入口、两条后台流与 `/add` 已有实现；逐 provider 未穷举，写回边界仍待逐项裁决 |
-| 最近核对 | 2026-12-03；补核 MCP 回调路径与 state 绑定、重复拒绝、交换/刷新错误脱敏；Composio consumer MCP 合同不变 |
-| 代码基线 | 原剖面 `e81e5e300fe199330291f88c2db465ee721c5a39`；保存边界补核 `ee4c766b3b37615989be8ef42a0ecc715906716a`；Composio consumer MCP 沿用 `5a8f3076a`，其他范围沿用原证据 |
+| 最近核对 | 2026-12-04；按 141 T023 补正普通 OAuth 的 12 家 localhost／5 家旧 HTTPS 回调与默认旧 broker 边界；共享保真和 MCP 合成结果沿用既有记录，未重跑产品测试；Composio consumer MCP 合同不变 |
+| 代码基线 | 原剖面 `e81e5e300fe199330291f88c2db465ee721c5a39`；保存边界补核 `ee4c766b3b37615989be8ef42a0ecc715906716a`；Composio consumer MCP 沿用 `5a8f3076a`；141 T023 路线与共享修复核对版本 `210bc7e92`，未复测，其他范围沿用原证据 |
 | 平台 | 仅 macOS 及其共享实现；不评价其他平台 |
 | 范围 | 静态阅读源码、配置与已有测试；OAuth 脱敏/失败保真另有合成 crate 测试（不访问真实 broker、凭据或录制） |
 | 相关规格 | [034 直连评估](../../specs/034-oauth-direct-connection/plan.md)；[134 Composio 账户解耦](../../specs/134-composio-account-decoupling/spec.md)；[141 连接与供给自主化](../../specs/141-rebrand-cd/spec.md)；写回（C03）仍待复核，见 [REMAINING-WORK](../fork-audit/REMAINING-WORK.md) |
@@ -46,16 +46,18 @@ Screenpipe 云账户已从现行产品移除。第三方服务自己的 OAuth、
 ## 2. 用户怎么连接一个服务
 
 1. 在 Settings → Connections 选择服务卡片。
-2. OAuth 服务点 Connect，浏览器完成同意后回到 `http://localhost:3030/connections/oauth/callback`；回调按 `state` 唤醒等待中的流程，成功后令牌写入 SecretStore。交换或刷新失败的错误信息会脱敏授权码与已知令牌；刷新响应缺少 `access_token` 时不写回，保留最后有效凭据。
+2. OAuth 服务点 Connect，浏览器按该 provider 的回调配置完成流程：17 家中 12 家使用 `http://localhost:3030/connections/oauth/callback`，另外 zendesk、zoom、calendly、slack、quickbooks 五家仍使用旧 HTTPS 回调 `https://screenpi.pe/api/oauth/callback`。回调按 `state` 唤醒等待中的流程，成功后令牌写入 SecretStore。交换或刷新失败的错误信息会脱敏授权码与已知令牌；刷新响应缺少 `access_token` 时不写回，保留最后有效凭据。
 3. 凭证服务填字段后 Save & Test；代理会用保存的凭据发一次测试请求。
 4. 需要多账号的服务按账号身份分槽保存；逐账号隔离和所有 provider 的行为本批未运行验证。
 5. 断开只删除本地令牌和配置；provider 侧授权是否同时撤销，本批未定位到统一实现。
+
+上述 17 家普通 Connector OAuth 的 exchange／refresh 默认仍请求 `https://screenpi.pe/api/oauth/exchange`；本地 callback 不表示令牌交换也已直连 provider。共享保真修复没有切换这条路线。141 T003–T006 仍缺逐家可用新 client、后台 redirect／scopes 配置与用户重新授权证据，不能静默迁移旧 token 或宣称连接自主化完成；逐家状态见 [141 路线合同](../../specs/141-rebrand-cd/contracts/oauth-provider-routes.md)。
 
 四种授权入口共用 SecretStore，但没有统一授权 broker：
 
 | 入口 | 机制 | 谁批准 |
 |---|---|---|
-| 桌面 OAuth | Tauri `oauth_connect` + 本地回调 | 用户在浏览器同意 |
+| 桌面 OAuth | Tauri `oauth_connect` + provider 指定的 localhost／旧 HTTPS 回调；交换／刷新仍走旧 broker | 用户在浏览器同意 |
 | Agent 阻塞连接 | `POST /v1/connect-request` → 事件总线 → 会话内连接卡 | 用户在聊天里 Allow／Deny |
 | MCP OAuth | MCP server store 自己的 OAuth 流程 | 用户在 provider 页面同意 |
 | 手工凭据 | 保存字段后任何持权调用方直接使用 | 连接时即授权，没有逐次确认 |
@@ -124,7 +126,7 @@ curl "http://localhost:3030/connections/notion/proxy/v1/users/me"
 
 凭据不会进入模型上下文：向 Agent 与 Pipe 渲染的是代理 URL 和非密配置，`safe_connection_config` 默认拒绝未知字段。
 
-17 家 integration OAuth 的 `client_secret` 由官方侧持有，换取令牌仍走官方中转；直连需要逐 provider 注册公开 client 并修改 redirect URI，排期见 [034 plan](../../specs/034-oauth-direct-connection/plan.md)。MCP OAuth 和 Composio consumer MCP 是另外两条路径；前者仍用 `mcp-oauth:{server}`，后者保存本地 consumer key，不走产品账户或旧 relay。
+17 家 integration OAuth 的交换／刷新默认仍使用旧 `https://screenpi.pe/api/oauth/exchange`，回调落在 localhost 不等于交换已直连。现有 client 及供应商后台配置未替换为新路线，新 client 仍须逐家注册／配置并由用户重新授权；旧 token／instance 不静默迁移或改绑。当前 141 的逐家状态均为 blocked，路线与解除条件见 [OAuth 路线合同](../../specs/141-rebrand-cd/contracts/oauth-provider-routes.md)及[状态汇总](../../specs/141-rebrand-cd/acceptance.md#t023-状态汇总与保真边界2026-12-04)，034 plan 只作历史设计背景。MCP OAuth 和 Composio consumer MCP 是另外两条路径；前者仍用 `mcp-oauth:{server}`，后者保存本地 consumer key，不走产品账户或旧 relay。
 
 ## 5. 两条后台流，别误读成“同步”
 

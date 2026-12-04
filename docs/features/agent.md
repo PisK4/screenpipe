@@ -9,7 +9,7 @@
 | 项 | 值 |
 |---|---|
 | 状态 | partial；Agent 身份、prompt、模型与对话绑定已实现，后台任务可通过 Pipe 引用 Agent；Agent 级的任务管理与调度尚未实现 |
-| 最近核对 | 2026-12-03；补核固定技能目录、已有安装保护及随包 MCP 源码合同；MCP 真实 stage／原生验收 blocked，不重跑原身份／绑定验收 |
+| 最近核对 | 2026-12-04；按 141 T023 汇总固定技能、桌面／CLI MCP 供给与配置生成缺口；真实 stage／原生验收 blocked，未重跑产品测试或原身份／绑定验收 |
 | 规格 | [023-agent-role-identity](../../specs/023-agent-role-identity/spec.md)、[024-agent-terminology](../../specs/024-agent-terminology/spec.md)、[025-agent-execution-visibility](../../specs/025-agent-execution-visibility/spec.md)、[141-rebrand-cd](../../specs/141-rebrand-cd/spec.md) |
 | 主要入口 | 设置 → 智能体（Agents）；左栏 → 智能体；Chat 的智能体选择器；任务侧 → Agent 自动化 |
 | 上下文补核 | 2026-11-29；基线 `ee4c766b3b37615989be8ef42a0ecc715906716a`；补核用户画像、技能学习、外部工具接入及聊天结果留存；未重跑原身份／绑定验收 |
@@ -59,7 +59,9 @@ Pi 的自我改进扩展缓存会话快照；普通 ACP 后端在构造新会话
 - 本地构建使用已有 Bun 和锁定依赖，不自动 install／下载替代包。manifest 记录源码输入与逐文件 size／SHA-256；App 编译预期摘要／版本，运行时先校验内容。资源自己的 manifest 不能单独建立信任。
 - 三条桌面路径都设置 local-only，只接受显式 `SCREENPIPE_LOCAL_API_KEY`；generic `SCREENPIPE_API_KEY` 不作为本地认证，缺 key 不启动 Bun／npx 的远端 CLI discovery。用户 Provider 凭据、用户 MCP、独立 companion 和权限边界不因此删除。独立 package 非 local-only 的既有发现行为保留。
 - 运行期缺包／坏包会报告并省略第一方 MCP，不回退 npm；预热校验和有界等待在独立线程，录制不等待它。构建期缺少 stage 则明确失败，不能编译空身份继续。
-- 当前只有 core、stage 夹具和认证等局部测试通过。完整 MCP 依赖树缺失、共享 sccache 不可用，真实 stage 尚未生成；HTTP／built transport、App 编译／预热测试与实际资源复制均未通过本轮验收。未安装或重启 App；解除条件、精确证据与许可分发边界见 [141 验收](../../specs/141-rebrand-cd/acceptance.md#t009-未完成检查点2026-12-03)。
+- 当前只有 core、stage 夹具和认证等局部测试通过。T009 记录中完整 MCP 依赖树缺失、共享 sccache 连接失败，未生成真实 stage；T023 未重新探测这些前提。HTTP／built transport、App 编译／预热测试与实际资源复制均未通过验收。未安装或重启 App；解除条件、精确证据与许可分发边界见 [141 验收](../../specs/141-rebrand-cd/acceptance.md#t009-未完成检查点2026-12-03)。
+- standalone CLI 的 T025 只补了编译身份和相邻资源根，真实 MCP／固定 Bun payload 与出包必需清单尚未完成。T010 的 `cli/agent.rs` 仍用 `npx screenpipe-mcp@latest`，`cli/mcp.rs` 仍从 GitHub `main` 配合 `uv` 运行；不能拿桌面三条路径的改动证明 CLI 已切换。
+- T011 还须覆盖 `lib/ai-tools-mcp.ts`、`lib/hooks/use-hardcoded-tiles.ts` 和 `cli/agent.rs::desktop_launch_config()`；这些配置生成面仍产生 `@latest`，Rust 自动连接由 `src-tauri/src/skills/auto_connect.rs` 驱动。持久 opt-out 的测试属于 `skills::auto_connect::tests`，不在 T008 的 `skills::tests` 18 项中；新本地供给下的 opt-out、用户修改和显式 disconnect 回归尚未运行。
 
 ### 实际工具链与结果留存
 
