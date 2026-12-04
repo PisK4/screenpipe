@@ -1,6 +1,6 @@
 # Acceptance Evidence: Rebrand C＋D
 
-**状态**：T002、T007 与 T008 局部验收通过（T008 为 macOS 官方队列原生合成测试 + 前端 mock）；T009 源码与局部测试已有结果，但真实 bundle、HTTP/built transport 与 App 原生验收 blocked。T025 的 engine 编译身份／资源根切片已有合成验证，真实 MCP／Bun／出包清单仍未完成。T012 的 speaker 模型固定来源、运行期内容校验与缓存保护已有局部验证，模型导出链／许可归属和真实录音／平台验收仍 blocked。T013 的文本模型固定来源与校验切片已通过合并特征 lib 222 项测试。T014 的图像模型固定来源／共享单文件校验切片通过合并特征 lib 227 项，metallib／ORT 仅补静态盘点；真实权重推理、许可声明矛盾与分发门禁仍未关闭。T015 已完成 cpal 消费路径、固定内容与补丁的离线取证；SDK／vendor 不等价，正式上游、完整归属和平台未验，没有切换来源。T016 已核对 eventkit-rs 固定内容、两处 manifest、四份主要 lock 与 reset 补丁；仅离线静态证据，正式上游等价、归属和 macOS／TCC 未验，没有切换来源。T017 已核对 muda 固定内容、三份许可、App／SDK 独立 lock 与两段 macOS 补丁，并比较本机 registry 0.19.2 归档及其他版本源码；正式 0.19.3 制品等价、实际 feature 解析、归属与菜单平台行为未验，没有切换来源。T018 已核对 opf-rs 固定内容、原始许可、两处依赖声明、六份产品 lock 与本地演进历史；Rust runtime 的 NC 许可、golden／词表／传递依赖归属、实际 feature 和平台仍 blocked，没有切换来源。T019 已核对 rusty-tesseract 固定内容、MIT 原文、路径补丁、六份产品 lock 与外部 OCR 供给源码；正式候选等价、完整归属、外部引擎／语言数据权利与三平台 OCR 未验，没有切换来源。T020 已核对 sck-rs 固定内容、缺许可正文事实、独立 cidre pin、六份产品 lock 与采集调用边界；正式候选、许可／归属链和 macOS 真机行为仍 blocked，没有切换来源。T021 已核对 tauri-helper 固定内容、MIT 原文、三包 manifest、六份产品 lock 与命令／绑定生成接线；正式候选等价、完整归属、实际 feature 与官方队列原生／绑定验收仍 blocked，没有切换来源。T022 已核对 vad-rs-1 固定内容、许可正文／归属缺口、六份产品 lock、旧自带 lock 与 VAD／模型供给源码；正式候选等价、许可／归属、独立模型与 ORT、实际 feature 和三平台音频仍 blocked，没有切换来源。T009、T025、T012、T013、T014、T015、T016、T017、T018、T019、T020、T021、T022 均保持未勾选。D4 八项均只有离线静态检查点，不代表依赖自主化完成。T023 已完成状态矩阵与保真边界汇总；T024 勾选仅代表本轮局部复验记录完成，包含 engine 链接期 blocked 与其他 not-run 项，不代表全部 eval 通过。完整档案和真实集成仍未完成，未提升任何 FR／SC 状态。Rebrand C＋D 整体尚未完成，普通 OAuth 默认仍依赖旧 broker。
+**状态**：T002、T007 与 T008 局部验收通过（T008 为 macOS 官方队列原生合成测试 + 前端 mock）；T003 机制已有 connect 65 项及 engine 配置路由 9 项合成结果，后者用本机离线 ORT 缓存复验通过，Tauri 与真实 provider 仍未验收，T003 不勾选。T009 源码与局部测试已有结果，但真实 bundle、HTTP/built transport 与 App 原生验收 blocked。T025 的 engine 编译身份／资源根切片已有合成验证，真实 MCP／Bun／出包清单仍未完成。T012 的 speaker 模型固定来源、运行期内容校验与缓存保护已有局部验证，模型导出链／许可归属和真实录音／平台验收仍 blocked。T013 的文本模型固定来源与校验切片已通过合并特征 lib 222 项测试。T014 的图像模型固定来源／共享单文件校验切片通过合并特征 lib 227 项，metallib／ORT 仅补静态盘点；真实权重推理、许可声明矛盾与分发门禁仍未关闭。T015 已完成 cpal 消费路径、固定内容与补丁的离线取证；SDK／vendor 不等价，正式上游、完整归属和平台未验，没有切换来源。T016 已核对 eventkit-rs 固定内容、两处 manifest、四份主要 lock 与 reset 补丁；仅离线静态证据，正式上游等价、归属和 macOS／TCC 未验，没有切换来源。T017 已核对 muda 固定内容、三份许可、App／SDK 独立 lock 与两段 macOS 补丁，并比较本机 registry 0.19.2 归档及其他版本源码；正式 0.19.3 制品等价、实际 feature 解析、归属与菜单平台行为未验，没有切换来源。T018 已核对 opf-rs 固定内容、原始许可、两处依赖声明、六份产品 lock 与本地演进历史；Rust runtime 的 NC 许可、golden／词表／传递依赖归属、实际 feature 和平台仍 blocked，没有切换来源。T019 已核对 rusty-tesseract 固定内容、MIT 原文、路径补丁、六份产品 lock 与外部 OCR 供给源码；正式候选等价、完整归属、外部引擎／语言数据权利与三平台 OCR 未验，没有切换来源。T020 已核对 sck-rs 固定内容、缺许可正文事实、独立 cidre pin、六份产品 lock 与采集调用边界；正式候选、许可／归属链和 macOS 真机行为仍 blocked，没有切换来源。T021 已核对 tauri-helper 固定内容、MIT 原文、三包 manifest、六份产品 lock 与命令／绑定生成接线；正式候选等价、完整归属、实际 feature 与官方队列原生／绑定验收仍 blocked，没有切换来源。T022 已核对 vad-rs-1 固定内容、许可正文／归属缺口、六份产品 lock、旧自带 lock 与 VAD／模型供给源码；正式候选等价、许可／归属、独立模型与 ORT、实际 feature 和三平台音频仍 blocked，没有切换来源。T009、T025、T012、T013、T014、T015、T016、T017、T018、T019、T020、T021、T022 均保持未勾选。D4 八项均只有离线静态检查点，不代表依赖自主化完成。T023 已完成状态矩阵与保真边界汇总；T024 勾选仅代表本轮局部复验记录完成，包含 engine 链接期 blocked 与其他 not-run 项，不代表全部 eval 通过。完整档案和真实集成仍未完成，未提升任何 FR／SC 状态。Rebrand C＋D 整体尚未完成，普通 OAuth 默认仍依赖旧 broker。
 **代码基线**：`f928bab7f4f9d297081f80024f34e9909774b18d`。
 **被测实现 SHA / 工作树差异**：T002：`f8219c034`；T007：`07c99d7b6`；T008：`c346a2603`（测试时为 `07c99d7b6` + 该 Task 差异）；bundled skills 派生同步：`e18df84c2`；T009 检查点：`923c11181`（验证时为 `e18df84c2` + 该提交的产品与测试差异，彼时尚未提交）；T025 engine 切片：`599790d35`；T012 切片：`c5e2ca017`（测试时为 `599790d35` + 该提交的 audio 产品／测试差异）；T013 切片：`3a9013297`（测试时为 `c5e2ca017` + 该提交的文本模型产品／测试差异）；T014 切片：`5ea1ab394`（测试时为 `3a9013297` + 该提交的图像模型／共享 helper 产品与测试差异；提交后定向复测见 T014 节）；T016 只读核对产品树：`47367f14fc75cca0b99a9649dd0effc700ff6d0e`（只补文档，无产品代码差异；外部依赖内容身份见 T016 节）；T017 只读核对产品树：`25a1dbfc638e3cec4627d88fd8d4f686f5944c8c`（本节只补文档，外部依赖内容身份见 T017 节）；T018 只读核对产品树：`2ffbda729bcf2abf5e8e6ff8c68601e6e3c547f5`（只补规格，外部源码身份见 T018 节）；T019 只读核对产品树：`afb598cc9ada369ec639f167b1d17b76de756dc6`（只补规格，外部源码身份见 T019 节）；T020 只读核对产品树：`d43fe5da5f23efe30dfc9ab609eec3cfcb6cfbf8`（只补规格，外部源码身份见 T020 节）；T021 只读核对产品树：`4fc287beb97e3475bc2917c8c8c0e393c1587a04`（只补规格，外部源码身份见 T021 节）；T022 只读核对产品树：`c752c80dd2de2bcd502b46e6f5b1663a08515d9d`（只补规格，外部源码身份见 T022 节）；T023 汇总核对版本：`210bc7e92cda080f1f0a4801c129f08579a9045f`（仅汇总已有证据，未复测产品）；T024 局部复验版本：`d193e717bc5f4a781fc7b4de98b1f67a9ad8348f`（三组 fixture 通过，engine 在离线 ORT 链接期 blocked，其余范围见 T024 节）；规划：`41421db1c`。
 
@@ -34,7 +34,7 @@
 
 按[实施合同](contracts/oauth-user-app.md) 已接入 connect 模块、engine owner-only 配置路由及 Tauri start／exchange。只支持运行期 id `google-docs`、`google-calendar`、`outlook-email`、`teams`、`microsoft365`；不接受源码文件名中的下划线别名，不新增 UI、tenant、任意 endpoint 或 scope，不改变 Tauri 命令签名。app 独立存于 `oauth-app:{id}`，不混入账号 token 或 Agent／Pipe 配置。三种配置方法均逐 handler 校验非空 owner key，拒绝所有 `sp_pipe_` token；无 SecretStore 或读取失败直接拒绝，不明文回退、不解释成“未配置”。
 
-**被测身份**：设计提交 `fe07da983cb9381a83d5ad3cebb2a1349adebc54` 加本实现提交的产品／测试差异。当前 connect 回归在提交前重新列举并实跑，不借用历史 T024 或早期 63 项记录。文件 SHA-256 如下；它们标识本次产品树，不表示 engine／Tauri 已运行通过。
+**被测身份**：connect 回归在设计提交 `fe07da983cb9381a83d5ad3cebb2a1349adebc54` 加机制实现差异时重新列举并实跑，随后产品／测试提交为 `d57988a4da0ba5b744cd565b51543f4812388b10`，不借用历史 T024 或早期 63 项记录。engine 离线复验在 `19de377a7e454b01485e093741f3ef22c9ac5569` 执行；下列五份产品文件的 SHA-256 与机制提交一致，复验未改源码。摘要只标识内容，运行范围以各组命令和结果为准，不表示 Tauri 或真实 provider 已验收。
 
 | 文件 | SHA-256 |
 |---|---|
@@ -74,7 +74,7 @@ cargo test --locked --offline -q -p screenpipe-connect --lib oauth:: \
 
 实际目录 `target/t003-submit-eval.qPHegp`；list exit **0**，列举 **65 项**；run exit **0**，**65 passed; 0 failed; 179 filtered out**，两份 stderr 均 0 字节。范围为 50 支既有共享 OAuth 测试、5 支新增共享回归、10 支新模块测试，不能相加早期批次。内存 SQLite SecretStore、隔离 `SCREENPIPE_DATA_DIR` 与 loopback wiremock，不访问真实账号／Keychain／录制或供应商。覆盖 S256、public／secret form、固定端点、响应白名单、坏输入／存储故障、307／308 不跟随与错误不回显、app 改删前拒绝、secret 原地轮换、旧 token 不被新 app 接管、有效实例／metadata／绑定保留，以及同步轮换重试不跨 app 路线。没有日志捕获、OS 级断网或真实供应商证据。
 
-**engine 配置路由测试：链接期 blocked**：
+**engine 配置路由测试：首次链接 blocked，本机离线复验通过**：
 
 ```bash
 SCREENPIPE_DATA_DIR="$(mktemp -d "$PWD/target/t003-engine-list-data.XXXXXX")" \
@@ -85,7 +85,40 @@ connections_api::oauth_app::tests -- --list \
 > target/t003-engine-list.log 2>&1
 ```
 
-exit **101**，`Undefined symbols for architecture arm64: "_OrtGetApiBase"`；`libonnxruntime` 未由 pkg-config 配置，离线模式未取得预构建库，`ORT_LIB_PATH`／`ORT_IOS_XCFWK_PATH` 未设置，最终 `could not compile screenpipe-engine (lib test)`。源码有九支 owner／Pipe／空 key／无 store／关闭 store／输入错误／状态与删除保真测试，但二进制未链接，**未成功收集或执行，不能记为九项通过或断言失败**。新路由位于通用 `/:id` 前，且未加入 `is_api_auth_exempt_path`；这只是源码核对，不替代路由运行。解除条件是现有离线流程可用的兼容 ORT 供给，不取消 offline、不下载、不改 feature／lock 绕过。
+首次 exit **101**，`Undefined symbols for architecture arm64: "_OrtGetApiBase"`；`libonnxruntime` 未由 pkg-config 配置，离线模式未取得预构建库，`ORT_LIB_PATH`／`ORT_IOS_XCFWK_PATH` 未设置，最终 `could not compile screenpipe-engine (lib test)`。当时二进制未链接，九支配置路由测试**未成功收集或执行**，不能把该次失败记为断言失败。保留这份首次尝试记录，不用后续成功改写历史。
+
+**离线复验（2026-12-04）**：递归核查发现本机已有 pyke arm64 静态库。仅在命令环境设置 `ORT_LIB_PATH`，取消继承 `ORT_PREFER_DYNAMIC_LINK`，走 `ort-sys 2.0.0-rc.12` 的单文件静态链接路径；没有下载、安装、改变 feature／lock，也没有修改 `.cargo/config.toml`、产品或 workflow。
+
+| 本地输入 | 身份与限制 |
+|---|---|
+| 缓存目录 | `~/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4`；仅本机证据，缓存清理后即不可复用，不是仓内或 CI 固定供给 |
+| `libonnxruntime.a` | 73,696,536 B；`lipo -info` 为 arm64，`strings` 含 `1.24.2`；实测文件 SHA-256：`4d53c916ea95f09203324f9aad7b76f75c16d8a4bc98f8a949ea0ac73c07604d` |
+| pyke dist 表 | `ort-sys-2.0.0-rc.12/build/download/dist.txt` 的 `none / aarch64-apple-darwin / ms@1.24.2` 条目声明下载归档 SHA-256 为 `612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4`，与缓存目录名一致；**不是静态库文件摘要，也未在本轮取得归档字节复核** |
+
+实际执行命令（先列举，再在独立临时数据目录执行）：
+
+```bash
+eval_dir=$(mktemp -d "$PWD/target/t003-engine-ort-eval.XXXXXX") || exit 1
+mkdir "$eval_dir/data" || exit 1
+printf 'EVIDENCE_DIR=%s\n' "$eval_dir"
+env -u ORT_PREFER_DYNAMIC_LINK SCREENPIPE_DATA_DIR="$eval_dir/data" PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" CARGO_NET_OFFLINE=true ORT_LIB_PATH="/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4" cargo test --locked --offline -q -p screenpipe-engine --lib connections_api::oauth_app::tests -- --list > "$eval_dir/list.log" 2> "$eval_dir/list.stderr.log"
+rc=$?
+printf '%s\n' "$rc" > "$eval_dir/list.exit"
+printf 'LIST_EXIT=%s\nEVIDENCE_DIR=%s\n' "$rc" "$eval_dir"
+exit "$rc"
+```
+
+```bash
+eval_dir="$PWD/target/t003-engine-ort-eval.1MViaI"
+run_data=$(mktemp -d "$eval_dir/run-data.XXXXXX") || exit 1
+env -u ORT_PREFER_DYNAMIC_LINK SCREENPIPE_DATA_DIR="$run_data" PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" CARGO_NET_OFFLINE=true ORT_LIB_PATH="/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4" cargo test --locked --offline -q -p screenpipe-engine --lib connections_api::oauth_app::tests > "$eval_dir/run.log" 2> "$eval_dir/run.stderr.log"
+rc=$?
+printf '%s\n' "$rc" > "$eval_dir/run.exit"
+printf 'RUN_EXIT=%s\nEVIDENCE_DIR=%s\n' "$rc" "$eval_dir"
+exit "$rc"
+```
+
+实际证据目录 `target/t003-engine-ort-eval.1MViaI`；list exit **0**，列举 **9 项**；run exit **0**，`9 passed; 0 failed; 0 ignored; 0 measured; 1734 filtered out; finished in 0.01s`。stderr 有既有 unused import／dead code／unused mut 告警，非空，没有新增错误，未为此修改无关代码。九项使用内存 SQLite SecretStore、临时目录与真实 router 的 tower `oneshot`，覆盖 owner／Pipe 鉴权、空 key、无 store、关闭 store、输入错误不回显、配置状态与删除后 token 保真；不是真实 HTTP 服务、OAuth 授权、Keychain 或 App 运行。新路由在通用 `/:id` 前且未加入 `is_api_auth_exempt_path` 的源码合同不变。本轮只解除这组 engine 路由的本机测试链接阻塞；T024 的其他过滤器历史不改写，ORT 来源／许可／分发与其他平台验收仍 blocked，Tauri 与真实 provider 仍未验收。
 
 **Tauri 定向收集：官方队列 prebuild blocked**：
 

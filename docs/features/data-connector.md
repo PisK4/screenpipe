@@ -9,8 +9,8 @@
 | 项 | 值 |
 |---|---|
 | 状态 | partial；通用凭据代理、四种授权入口、两条后台流与 `/add` 已有实现；逐 provider 未穷举，写回边界仍待逐项裁决 |
-| 最近核对 | 2026-12-04；补 141 T003 五家自带 OAuth app、S256 PKCE 与直连机制；connect 合成测试 65 项通过，engine 链接／Tauri 预构建 blocked，真实授权未验；MCP 与 Composio 合同不变 |
-| 代码基线 | 原剖面 `e81e5e300fe199330291f88c2db465ee721c5a39`；保存边界补核 `ee4c766b3b37615989be8ef42a0ecc715906716a`；Composio consumer MCP 沿用 `5a8f3076a`；141 T023 核对版本 `210bc7e92`；T003 为 `fe07da983` 加本切片实现差异，其他范围沿用原证据 |
+| 最近核对 | 2026-12-04；141 T003 的 connect 合成测试 65 项通过；engine 配置路由借本机离线 ORT 复验 9 项通过；Tauri 预构建 blocked，真实授权未验；MCP 与 Composio 合同不变 |
+| 代码基线 | 原剖面 `e81e5e300fe199330291f88c2db465ee721c5a39`；保存边界补核 `ee4c766b3b37615989be8ef42a0ecc715906716a`；Composio consumer MCP 沿用 `5a8f3076a`；141 T023 核对版本 `210bc7e92`；T003 机制提交 `d57988a4d`，engine 复验版本 `19de377a7`，产品源码未变；其他范围沿用原证据 |
 | 平台 | 仅 macOS 及其共享实现；不评价其他平台 |
 | 范围 | 静态阅读源码、配置与已有测试；OAuth 脱敏/失败保真另有合成 crate 测试（不访问真实 broker、凭据或录制） |
 | 相关规格 | [034 直连评估](../../specs/034-oauth-direct-connection/plan.md)；[134 Composio 账户解耦](../../specs/134-composio-account-decoupling/spec.md)；[141 连接与供给自主化](../../specs/141-rebrand-cd/spec.md)；写回（C03）仍待复核，见 [REMAINING-WORK](../fork-audit/REMAINING-WORK.md) |
@@ -62,7 +62,7 @@ Screenpipe 云账户已从现行产品移除。第三方服务自己的 OAuth、
 - 新 token 带内部 app 绑定。旧 token 没有绑定，即使后来配置新 app，刷新也仍走原 broker，不自动迁移。带绑定 token 在 app 缺失、损坏或身份变化时失败并要求重新授权，不删最后有效凭据、不回退 broker；同一 app 的 secret 原地轮换不改变身份。
 - 新直连请求禁止跟随重定向，响应上限 1 MiB，只接收 OAuth 协议字段；错误只返回固定诊断与 HTTP 状态，不把 provider 正文、URL、form 或凭据放进错误链。
 
-connect 合成测试 65 项通过；engine 配置路由测试因 ORT 链接失败未运行，桌面官方测试因 MCP 预构建失败未进入 Rust 编译。没有注册真实 app、真实授权或 App 运行证据。固定 `http://localhost:3030/connections/oauth/callback` 是否被用户的新 app 接受仍须逐家核实，尤其不能由 Google 推荐的 IP loopback 推断当前 URI 已获准。机制落地但无人配置时默认仍走旧 broker，C 未完成；详见[机制合同](../../specs/141-rebrand-cd/contracts/oauth-user-app.md)与 [T003 验收记录](../../specs/141-rebrand-cd/acceptance.md#t003-自带-app-机制切片2026-12-04)。
+connect 合成测试 65 项通过；engine 配置路由首次链接失败，随后借本机既有离线 ORT 静态库完成 9 项合成复验，产品源码未变。这不构成固定 ORT 供给或分发验收；桌面官方测试仍因 MCP 预构建失败未进入 Rust 编译。没有注册真实 app、真实授权或 App 运行证据。固定 `http://localhost:3030/connections/oauth/callback` 是否被用户的新 app 接受仍须逐家核实，尤其不能由 Google 推荐的 IP loopback 推断当前 URI 已获准。机制落地但无人配置时默认仍走旧 broker，C 未完成；详见[机制合同](../../specs/141-rebrand-cd/contracts/oauth-user-app.md)与 [T003 验收记录](../../specs/141-rebrand-cd/acceptance.md#t003-自带-app-机制切片2026-12-04)。
 
 四种授权入口共用 SecretStore，但没有统一授权 broker：
 
@@ -205,7 +205,7 @@ curl "http://localhost:3030/connections/notion/proxy/v1/users/me"
 5. Pipe 声明的连接是否在运行前强制校验，本批未定位调用点。
 6. `/add` 存在静默成功、无去重、无写入侧脱敏、部分失败不回滚，与原生采集合同不一致。
 7. 未审计所有专用路由（Slack、IMAP、WhatsApp、Bee 等）的字段与保留行为。
-8. 原剖面以静态核对为主；141 T003 另实跑 connect 合成测试，但 engine／Tauri 测试 blocked。未运行 App、未做真实授权、未读取真实凭据或录制，局部测试不能替代逐 provider 验收。
+8. 原剖面以静态核对为主；141 T003 另有 connect 与 engine 配置路由的合成结果，后者仅用本机离线 ORT 补跑；Tauri 仍在预构建阶段 blocked。未运行 App、未做真实授权、未读取真实凭据或录制，局部测试不能替代逐 provider 或分发验收。
 
 ## 11. 现状与目标
 
