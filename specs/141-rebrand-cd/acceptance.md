@@ -1,8 +1,8 @@
 # Acceptance Evidence: Rebrand C＋D
 
-**状态**：T002、T007 与 T008 局部验收通过（T008 为 macOS 官方队列原生合成测试 + 前端 mock）；T009 源码与局部测试已有结果，但真实 bundle、HTTP/built transport 与 App 原生验收 blocked。T025 的 engine 编译身份／资源根切片已有合成验证，真实 MCP／Bun／出包清单仍未完成。T012 的 speaker 模型固定来源、运行期内容校验与缓存保护已有局部验证，模型导出链／许可归属和真实录音／平台验收仍 blocked。T013 的文本模型固定来源与校验切片已通过合并特征 lib 222 项测试。T014 的图像模型固定来源／共享单文件校验切片通过合并特征 lib 227 项，metallib／ORT 仅补静态盘点；真实权重推理、许可声明矛盾与分发门禁仍未关闭。T015 已完成 cpal 消费路径、固定内容与补丁的离线取证；SDK／vendor 不等价，正式上游、完整归属和平台未验，没有切换来源。T016 已核对 eventkit-rs 固定内容、两处 manifest、四份主要 lock 与 reset 补丁；仅离线静态证据，正式上游等价、归属和 macOS／TCC 未验，没有切换来源。T017 已核对 muda 固定内容、三份许可、App／SDK 独立 lock 与两段 macOS 补丁，并比较本机 registry 0.19.2 归档及其他版本源码；正式 0.19.3 制品等价、实际 feature 解析、归属与菜单平台行为未验，没有切换来源。T018 已核对 opf-rs 固定内容、原始许可、两处依赖声明、六份产品 lock 与本地演进历史；Rust runtime 的 NC 许可、golden／词表／传递依赖归属、实际 feature 和平台仍 blocked，没有切换来源。T019 已核对 rusty-tesseract 固定内容、MIT 原文、路径补丁、六份产品 lock 与外部 OCR 供给源码；正式候选等价、完整归属、外部引擎／语言数据权利与三平台 OCR 未验，没有切换来源。T020 已核对 sck-rs 固定内容、缺许可正文事实、独立 cidre pin、六份产品 lock 与采集调用边界；正式候选、许可／归属链和 macOS 真机行为仍 blocked，没有切换来源。T021 已核对 tauri-helper 固定内容、MIT 原文、三包 manifest、六份产品 lock 与命令／绑定生成接线；正式候选等价、完整归属、实际 feature 与官方队列原生／绑定验收仍 blocked，没有切换来源。T009、T025、T012、T013、T014、T015、T016、T017、T018、T019、T020、T021 均保持未勾选。Rebrand C＋D 整体尚未完成，普通 OAuth 默认仍依赖旧 broker。
+**状态**：T002、T007 与 T008 局部验收通过（T008 为 macOS 官方队列原生合成测试 + 前端 mock）；T009 源码与局部测试已有结果，但真实 bundle、HTTP/built transport 与 App 原生验收 blocked。T025 的 engine 编译身份／资源根切片已有合成验证，真实 MCP／Bun／出包清单仍未完成。T012 的 speaker 模型固定来源、运行期内容校验与缓存保护已有局部验证，模型导出链／许可归属和真实录音／平台验收仍 blocked。T013 的文本模型固定来源与校验切片已通过合并特征 lib 222 项测试。T014 的图像模型固定来源／共享单文件校验切片通过合并特征 lib 227 项，metallib／ORT 仅补静态盘点；真实权重推理、许可声明矛盾与分发门禁仍未关闭。T015 已完成 cpal 消费路径、固定内容与补丁的离线取证；SDK／vendor 不等价，正式上游、完整归属和平台未验，没有切换来源。T016 已核对 eventkit-rs 固定内容、两处 manifest、四份主要 lock 与 reset 补丁；仅离线静态证据，正式上游等价、归属和 macOS／TCC 未验，没有切换来源。T017 已核对 muda 固定内容、三份许可、App／SDK 独立 lock 与两段 macOS 补丁，并比较本机 registry 0.19.2 归档及其他版本源码；正式 0.19.3 制品等价、实际 feature 解析、归属与菜单平台行为未验，没有切换来源。T018 已核对 opf-rs 固定内容、原始许可、两处依赖声明、六份产品 lock 与本地演进历史；Rust runtime 的 NC 许可、golden／词表／传递依赖归属、实际 feature 和平台仍 blocked，没有切换来源。T019 已核对 rusty-tesseract 固定内容、MIT 原文、路径补丁、六份产品 lock 与外部 OCR 供给源码；正式候选等价、完整归属、外部引擎／语言数据权利与三平台 OCR 未验，没有切换来源。T020 已核对 sck-rs 固定内容、缺许可正文事实、独立 cidre pin、六份产品 lock 与采集调用边界；正式候选、许可／归属链和 macOS 真机行为仍 blocked，没有切换来源。T021 已核对 tauri-helper 固定内容、MIT 原文、三包 manifest、六份产品 lock 与命令／绑定生成接线；正式候选等价、完整归属、实际 feature 与官方队列原生／绑定验收仍 blocked，没有切换来源。T022 已核对 vad-rs-1 固定内容、许可正文／归属缺口、六份产品 lock、旧自带 lock 与 VAD／模型供给源码；正式候选等价、许可／归属、独立模型与 ORT、实际 feature 和三平台音频仍 blocked，没有切换来源。T009、T025、T012、T013、T014、T015、T016、T017、T018、T019、T020、T021、T022 均保持未勾选。D4 八项均只有离线静态检查点，不代表依赖自主化完成。Rebrand C＋D 整体尚未完成，普通 OAuth 默认仍依赖旧 broker。
 **代码基线**：`f928bab7f4f9d297081f80024f34e9909774b18d`。
-**被测实现 SHA / 工作树差异**：T002：`f8219c034`；T007：`07c99d7b6`；T008：`c346a2603`（测试时为 `07c99d7b6` + 该 Task 差异）；bundled skills 派生同步：`e18df84c2`；T009 检查点：`923c11181`（验证时为 `e18df84c2` + 该提交的产品与测试差异，彼时尚未提交）；T025 engine 切片：`599790d35`；T012 切片：`c5e2ca017`（测试时为 `599790d35` + 该提交的 audio 产品／测试差异）；T013 切片：`3a9013297`（测试时为 `c5e2ca017` + 该提交的文本模型产品／测试差异）；T014 切片：`5ea1ab394`（测试时为 `3a9013297` + 该提交的图像模型／共享 helper 产品与测试差异；提交后定向复测见 T014 节）；T016 只读核对产品树：`47367f14fc75cca0b99a9649dd0effc700ff6d0e`（只补文档，无产品代码差异；外部依赖内容身份见 T016 节）；T017 只读核对产品树：`25a1dbfc638e3cec4627d88fd8d4f686f5944c8c`（本节只补文档，外部依赖内容身份见 T017 节）；T018 只读核对产品树：`2ffbda729bcf2abf5e8e6ff8c68601e6e3c547f5`（只补规格，外部源码身份见 T018 节）；T019 只读核对产品树：`afb598cc9ada369ec639f167b1d17b76de756dc6`（只补规格，外部源码身份见 T019 节）；T020 只读核对产品树：`d43fe5da5f23efe30dfc9ab609eec3cfcb6cfbf8`（只补规格，外部源码身份见 T020 节）；T021 只读核对产品树：`4fc287beb97e3475bc2917c8c8c0e393c1587a04`（只补规格，外部源码身份见 T021 节）；规划：`41421db1c`。
+**被测实现 SHA / 工作树差异**：T002：`f8219c034`；T007：`07c99d7b6`；T008：`c346a2603`（测试时为 `07c99d7b6` + 该 Task 差异）；bundled skills 派生同步：`e18df84c2`；T009 检查点：`923c11181`（验证时为 `e18df84c2` + 该提交的产品与测试差异，彼时尚未提交）；T025 engine 切片：`599790d35`；T012 切片：`c5e2ca017`（测试时为 `599790d35` + 该提交的 audio 产品／测试差异）；T013 切片：`3a9013297`（测试时为 `c5e2ca017` + 该提交的文本模型产品／测试差异）；T014 切片：`5ea1ab394`（测试时为 `3a9013297` + 该提交的图像模型／共享 helper 产品与测试差异；提交后定向复测见 T014 节）；T016 只读核对产品树：`47367f14fc75cca0b99a9649dd0effc700ff6d0e`（只补文档，无产品代码差异；外部依赖内容身份见 T016 节）；T017 只读核对产品树：`25a1dbfc638e3cec4627d88fd8d4f686f5944c8c`（本节只补文档，外部依赖内容身份见 T017 节）；T018 只读核对产品树：`2ffbda729bcf2abf5e8e6ff8c68601e6e3c547f5`（只补规格，外部源码身份见 T018 节）；T019 只读核对产品树：`afb598cc9ada369ec639f167b1d17b76de756dc6`（只补规格，外部源码身份见 T019 节）；T020 只读核对产品树：`d43fe5da5f23efe30dfc9ab609eec3cfcb6cfbf8`（只补规格，外部源码身份见 T020 节）；T021 只读核对产品树：`4fc287beb97e3475bc2917c8c8c0e393c1587a04`（只补规格，外部源码身份见 T021 节）；T022 只读核对产品树：`c752c80dd2de2bcd502b46e6f5b1663a08515d9d`（只补规格，外部源码身份见 T022 节）；规划：`41421db1c`。
 
 ## 前置义务：140 T020/T021 未关闭
 
@@ -24,7 +24,7 @@
 | FR-007 / SC-004–005 | 下文 T008 命令：`bun run test:tauri skills::tests -- --list`（18 项）与 `bun run test:tauri skills::tests -- --nocapture`（18 passed）；前端 Vitest 4 files / 64 passed；`bun run typecheck`；官方 `bun run bindings:generate` 后 `bun run bindings:check`（1 passed） | macOS 官方机器级队列、隔离临时目录、wiremock/原始 loopback 断流夹具；前端 mock | bundle-only 固定 14 项；严格 lock／内容／许可／mode 校验；实际字节上限；已有目标不联网不覆盖；失败清理 staging；并发至多一个原子 no-replace 安装 | passed（macOS 原生合成 + 前端 mock；真实 GitHub 安装、Windows/Linux 文件系统行为和第三方分发法律审查未验证） |
 | FR-008 / SC-004–005 | 下文 T009：bundle 8、runtime 66、stage/前端构建入口 18、client/bundled skills 38 项 passed；HTTP 文件 SDK 加载失败为 0 test；真实 stage exit 1 | 临时文件/假 Bun argv-env、合成 bundle、mock client；无真实 stage 或 App 原生运行证据 | ACP prewarm/spawn、CLI、UI 配置均解析为同一固定本地内容且不请求 `@latest`；失败不阻塞录制 | blocked（T009 局部合同通过；HTTP/built transport、App 编译/资源复制未验证，T010/T011 未实施） |
 | FR-009 / SC-004–005 | 下文 T012：下载器 13 passed／3 ignored、speaker 3 passed；T013：组合 redact lib 222 passed；T014：图像 ONNX 9、MLX 配置 4、共享合同 12，组合 lib 227 passed | 隔离缓存、loopback 与固定字节 fixture；speaker 实体另有取证，文本／图像权重仅核对固定 revision 元数据，未真实推理；metallib／ORT 仅静态盘点 | speaker、文本与图像模型固定 commit；缓存／下载校验、坏内容不提升与失败保留已接线；摘要不代替许可或实际来源自主 | partial（T012–T014 的模型完整性切片局部通过；导出链、许可／归属、真实运行与平台仍 blocked；metallib／ORT 的固定供给未实施） |
-| FR-010 / SC-004 | 下文 T015：cpal 消费路径／补丁链；T016：eventkit-rs manifest／lock／reset；T017：muda 补丁及 registry 比较；T018：opf-rs 内容／许可／Metal 与解码；T019：rusty-tesseract 路径补丁／外部 OCR；T020：sck-rs 内容／缺许可正文／独立 cidre／六份 lock／采集门禁；T021：tauri-helper 三包／六份 lock／命令与绑定生成门禁；七项静态断言最终均 exit 0 | 已有本机 Git 对象、checkout、registry 归档／展开缓存与仓内文件的离线静态取证；未运行本轮 Cargo／平台，未核实可直接替换的正式上游候选 | 八项依赖逐个可追溯；补丁/features/license 不丢；无等价上游或平台证据缺失则 blocked | partial（cpal、eventkit-rs、muda、opf-rs、rusty-tesseract、sck-rs、tauri-helper 仅静态取证；正式候选等价／代码及外部资源权利与归属／平台仍 blocked；T022 未验） |
+| FR-010 / SC-004 | 下文 T015：cpal 消费路径／补丁链；T016：eventkit-rs manifest／lock／reset；T017：muda 补丁及 registry 比较；T018：opf-rs 内容／许可／Metal 与解码；T019：rusty-tesseract 路径补丁／外部 OCR；T020：sck-rs 内容／缺许可正文／独立 cidre／六份 lock／采集门禁；T021：tauri-helper 三包／六份 lock／命令与绑定生成门禁；T022：vad-rs-1 许可缺口／六份 lock／旧自带 lock／VAD 与独立模型；八项静态断言最终均 exit 0 | 已有本机 Git 对象、checkout、registry 归档／展开缓存与仓内文件的离线静态取证；未运行本轮 Cargo／平台，未核实可直接替换的正式上游候选 | 八项依赖逐个可追溯；补丁/features/license 不丢；无等价上游或平台证据缺失则 blocked | partial（D4 八项均仅静态取证；正式候选等价／许可与逐补丁及传递依赖归属／独立模型及运行库权利／实际 Cargo target／feature 解析／平台运行仍 blocked，不代表依赖自主化完成） |
 | FR-011 / SC-005 | 相关配置/SecretStore/SQLite 隔离 fixture 测试 | 临时 HOME、合成配置与历史 | 不清空/静默改写用户设置、凭据、Pipe、workflow、历史；disconnect 只清理本项目拥有且未被改写条目 | not-run |
 | FR-012 / SC-005 | 下文 T012：首次校验在后台、好缓存零下载、刷新判断 2 passed；T013：合并特征 lib 222 passed；T014：共享流式／缓存合同 12 项通过，组合 lib 227 passed | 临时文件／loopback 合成测试；文本／图像获取沿用后台 worker 装配；无持续采集或硬件时延证据 | 模型通过校验前不作为可用资源；好缓存先读校验，失败保留；模型获取不加入录制启动等待；单 writer 与释放策略不变 | partial（T012–T014 局部合同通过，不证明零资源竞争；完整音频 section 4、持续录制、metallib／ORT、其他供给路径和平台未验） |
 | FR-013 / SC-004–006 | acceptance 逐项核对环境、SHA、命令、结果 | mock/合成/隔离/真实服务按项标记 | 每项 passed/failed/blocked/not-run；mock 不冒充真实授权、分发许可或多平台验证 | not-run |
@@ -573,6 +573,69 @@ python3 -I target/t021-helper-evidence-check.py target/t021-helper-archive.GP1Or
 exit 0，末行：`PASS: 固定 archive/checkout、11 文件身份、MIT 原文、三包 manifest/六份产品 lock 与命令生成门禁静态断言；未运行 Cargo、宏、bindings、原生构建或 App，未联网`。文档自检 `python3 -I target/t020-doc-evidence-check.py` exit 0：25 个唯一 Task、T020／T021 各单节且未勾选、FR-010 保持 partial、四份规格内容身份与未验边界一致；`git diff --check` exit 0、无输出。文档自检脚本也在 ignored `target/`，不入提交。
 
 **解除条件**：正式上游／registry 制品等价、完整逐补丁／传递依赖归属、实际 Cargo target／feature、`bindings:check`／`bindings:generate`、官方队列原生 build、跨平台和 App 行为仍 blocked；本轮不切来源、不改 lock、不重生成 `tauri.ts`，不关闭持续采集、单 writer 或 140 T020／T021 义务。
+
+## T022 vad-rs-1 固定内容、许可缺口与音频消费离线取证（2026-12-04）
+
+**只读取证，不是 Task 完成**：被核对产品树为 `c752c80dd2de2bcd502b46e6f5b1663a08515d9d`，本轮只补四份规格。未改产品源码、manifest、lock 或第三方 checkout；未联网取得正式候选或模型，未运行 Cargo、测试、推理、音频采集、原生构建或 App。T022 保持 `[ ]`，FR-010 保持 `partial`；不把 manifest 的 MIT 字段当许可正文，不代上游补造 LICENSE／NOTICE。至此 D4 八项均只有静态检查点，不能据此宣称来源自主、分发权利或平台验收完成。
+
+### 固定来源、内容身份与许可缺口
+
+产品唯一直接声明是 `crates/screenpipe-audio/Cargo.toml:50` 的普通依赖：`vad-rs = { git = "https://github.com/screenpipe/vad-rs-1.git", rev = "260252c122c752c8c2da7e86caff7e706aace025", default-features = false }`，没有 target 门控、显式 features 或重命名；全仓跟踪 manifest 的 patch／replace 未覆盖它。固定包名是 `vad-rs 0.2.0`，不是仓库名 `vad-rs-1`。本机 Git db `/Users/pis/.cargo/git/db/vad-rs-1-1ed0e36ce93ad32d` 只有该点的一个 commit ref，无 branch／tag；checkout 为 `/Users/pis/.cargo/git/checkouts/vad-rs-1-1ed0e36ce93ad32d/260252c`，本机 registry 无 0.2.0 可比展开目录或归档。这只描述本机证据，不证明远端不存在正式版本或等价候选。
+
+固定树有 17 个普通文件、113,546 B，全部 `100644`；包含五份 `src/`、三个直接示例、workspace member `examples/whisper`、两份树内 Cargo.lock、manifest／README 与编辑器配置。无 LICENSE／NOTICE／build.rs，也无 `.onnx`、`.bin` 或其他模型权重。归档、两份独立展开树与 checkout 的文件名、字节和执行位全量一致；比较 checkout 时只排除 `.git` 与 `.cargo-ok`。内容树摘要沿用 T015–T021：相对路径用 `/` 并按 UTF-8 字节排序，任一执行位非零记 `100755`、否则 `100644`，每项拼接 `path\tmode\t小写文件SHA256\n` 后对完整 UTF-8 串求 SHA-256；src 子树保留 `src/` 前缀。这是静态内容身份，不是签名、可信构建或分发授权证明。
+
+| 对象 | 数量／大小 | SHA-256 |
+|---|---:|---|
+| 固定 Git archive | 133,120 B | `1039ed5f8366f2ee75841c46f6dcbbd5cb2fde6a36f358415af6c73fb76dc539` |
+| 完整内容树 | 17 文件／113,546 B | `7abd09fdb2b8f1335b52f6b54c257d55db076024b814d76cc6e515c5a3923a31` |
+| src 子树 | 5 文件／7,354 B | `5c5e02d96872fc6bf997f6290af1047961ab1cb6c939b91712d54cd75a78e4f7` |
+| Cargo.toml | 707 B | `c9d3f924871dec78d0da9ca687e6ed53b8f87d13acd7e9a87ffe3a5665e87d2b` |
+| README.md | 134 B | `24a07c06ab97b34563e4c9dc9aaf780913f306fbc330882937d9b43cfcc7f678` |
+| src/session.rs | 701 B | `c6b5e5beb315d821e25880a22e8f85efdd7a7c393bb224d7f41fce942588de23` |
+| src/vad.rs | 4,137 B | `df632ce473798b76969c25ddd15cb020d786ec5fded7438e7ff480bd6899d854` |
+| src/vad_result.rs | 452 B | `514f9955e3a82b2fd35ee62ecd99309f00ac04d0a5676907e7b31eed71d0ae4c` |
+| 根 Cargo.lock（第三方树内） | 43,680 B | `6107227b68a0fabd5c828fc25aa3718e5a8aa7c6d9baa2778539759bb51d4586` |
+| examples/whisper/Cargo.lock | 39,836 B | `2b1045c194bbd628f9371b5f8fa38f44eeb673b7e354be768d988f05a4b2ec25` |
+
+manifest 只有 `license = "MIT"` 自述，缺 repository／homepage／authors／license-file；134 B README 仅介绍安装与示例，连 MIT 标记、许可正文和版权行都没有。`src/vad_result.rs:11` 注释指向 `https://github.com/WenqingZong/Silero_VAD/blob/main/src/lib.rs`，只是待核来源线索，不是授权或完整归属证明。模型与 ORT 运行库是独立权利对象，不能由此 manifest 字段覆盖；本轮不新增或改写第三方许可文本。
+
+### manifest、六份产品 lock 与本地补丁
+
+固定 manifest 的 `default=[helpers]`，helpers 关联可选 `ebur128`／`samplerate`，另有 coreml／directml／load-dynamic 向 ort 转发。产品关闭的是 vad-rs 默认 features，不等于关闭其依赖的默认 features：固定库 `ort` 与 `ort-sys` 均用字符串 `=2.0.0-rc.12`、没有 `default-features=false`。产品 audio 另有按平台声明的 ORT features，但不能据此推定完整合并面；本轮未运行 Cargo target／feature 解析。固定 manifest 的注释仍写 rc.10，实际 pin 为 rc.12，原样记录不修第三方文件。
+
+六份跟踪产品 lock 中，只有根 `Cargo.lock` 与 App `src-tauri/Cargo.lock` 含 `vad-rs 0.2.0`：同一 Git source／rev、无 checksum，唯一直接消费者为 `screenpipe-audio 0.4.58`；依赖列表均为 `eyre`、`ndarray 0.17.2`、`ort`、`ort-sys`、`ringbuffer`。SDK 根、SDK Tauri example、SDK plugin 与 App livetext-stress 四份 lock 均无 vad-rs；陈旧 plugin lock 不作当前 manifest 已解析的证明。两份消费 lock 的 ort／ort-sys 都为 registry rc.12，checksum 分别为 `d7de3af33d24a745ffb8fab904b13478438d1cd52868e6f17735ef6e1f8bf133`／`d7b497d21a8b6fbb4b5a544f8fadb77e801a09ae0add9e411d31c6f89e3c1e90`；crate 校验和不等于实际 ORT 二进制校验或许可核定，运行库供给缺口交叉引用 T014，不在本节重算各平台制品。
+
+固定树自带的根 Cargo.lock 仍记录 vad-rs 0.2.0、ORT rc.10、ndarray 0.16.1；`examples/whisper/Cargo.lock` 更旧，记录 vad-rs 0.1.0、ORT rc.5、ndarray 0.16.1。两者都不是当前产品解析证据，且与固定 manifest 的 ORT rc.12 不符。固定 workspace 包含 `examples/whisper`；其 manifest 以 path 引用 vad-rs，并按 macOS／非 macOS 声明 `whisper-rs` 的 `branch = "v1.6.3-beta.0"`，分别启 coreml／vulkan。两份树内 lock 均记录该 branch 的 `bb6e3fa76f26e5ba14bdf8539ee8e1b9bae4db52`；锁定一次的提交不把 branch 声明变为固定来源合同。示例目录的旧 lock 不代表当前 workspace 有效解析结果；这些示例未纳入产品构建、未解析或执行，本轮不刷新任何 lock。
+
+固定顶端相对父 `b14b26ec7093f5398ef6658020259cd7c130ea6c` 为 **3 文件／28+/15-**：Cargo.toml 3+/3-、session.rs 13+/5-、vad.rs 12+/7-，把 ORT rc.10 升为 rc.12、ndarray 0.16.1 改为 0.17，并适配 `Error<T>` 的 Display 错误映射和 `TensorRef::from_array_view` 参数；不含 Cargo.lock。另一个比较基准 `3507ef6263cd938646e842f3f9fe2e548ff01144` 到固定点为 **4 文件／344+/216-**，包括 Cargo.lock 241+/158-、Cargo.toml 6+/4-、session.rs 15+/8-、vad.rs 82+/46-，覆盖 v5/v6 状态／上下文及 ORT 演进，不能与顶端补丁混用。本地祖先含一次 rc.12 升级、回滚、rc.10 再到 rc.12，不是已核实的正式上游／fork 私有边界。对 Git db 不带 rev 的 `git log` 曾因 unborn master 返回 exit 128，随后显式指定 rev 才读到上述历史；不能据该失败说没有历史或补丁。
+
+### 模型、推理与产品故障边界
+
+- **固定库 API**：`Vad::new(model_path, sample_rate)` 接受调用方模型路径，只允许 8 kHz／16 kHz；Session 使用 Level3、intra／inter threads 各 1。状态为 `[2,1,128]`，上下文按 16 kHz／8 kHz 分别为 64／32 样本；输入名为 input／state／sr，输出为 stateN／output，compute 更新状态与尾部上下文，reset 归零。compute 未自行固定输入长度，也没有超时；缺 stateN／output、空输出及 ORT 错误返回 Err。独立 `VadResult::status()` 的 0.5／0.35 阈值不是产品全部判定合同，产品读取 prob 后另做历史判定。
+- **独立模型供给**：crate 不内嵌或下载权重，示例注释要求另取 `https://github.com/thewh1teagle/vad-rs/releases/download/v0.1.0/silero_vad.onnx`，whisper 示例还引用 HF main 的 ggml-small.bin；这些都未下载或核定权利。产品 `crates/screenpipe-audio/src/vad/silero.rs:90–165` 另从 `https://github.com/snakers4/silero-vad/raw/master/src/silero_vad/data/silero_vad.onnx` 获取模型，缓存于 `<cache_dir>/screenpipe/vad/silero_vad_v5.onnx`，仅文件名带 v5、URL 仍浮动。路径存在就复用，内存缓存命中后也不重验；下载直接读 response.bytes，没有显式 error_for_status、SHA、尺寸／流式上限或符号链接校验。固定 `.downloading` 名用 create／flush／rename，且清理临时文件发生在 DOWNLOADING 单飞判定之前，另一次调用可能干扰正在写入的下载。rename 不等于内容校验、并发安全或持久化完整性，本轮没有复现该竞争、读取真实缓存或变更此路径。
+- **初始化与回退**：`silero.rs:60–81` 用 16 kHz 构建 Vad；`utils/ort_watchdog.rs:32–100` 的 30 秒 watchdog 只限制等待，不能取消卡住的原生线程。`audio_manager/manager.rs:394–405` 在初始化失败／模型未就绪／超时后回退 WebRTC，保存到该 manager；apply_options 不重建 vad_engine，不能按下载函数注释推导生产逐帧重试并自动切回 Silero。App main 的后台预下载也不证明引擎已切回。上述都是源码安排，不是本轮已观测到的失败、恢复或无泄漏保证。
+- **产品输入与阈值**：`speaker/prepare_segments.rs:38–94` 按引擎 frame_size 喂连续窗口、仅末窗补零，实际调用 audio_type；Silero 默认窗口 512，WebRTC 为 480。`silero.rs:203–245` 的 CHUNK_SIZE 为 512，直接过长输入会被 resize 截断，不能拿 wrapper 自身代替调用方连续帧合同。产品保留 10 帧历史、至少 3 帧超过阈值；Windows 语音阈值 0.3、其他 0.5、静音 0.35，输出设备临时阈值 0.15、结束后恢复。prepare_segments 按 5 秒窗口最大语音密度与默认最小语音比例 0.02 比较；compute 错误帧走忽略分支，不计为语音，可能影响转写，不能写成错误时音频仍必有文字。
+- **采集与后台边界**：VAD 在后台转写路径执行，消费端先持久化音频／DB 再处理；不是采集回调内直接推理。但 `core/run_record_and_transcribe.rs:809–840` 通过有界通道发送音频，等待 30 秒仍失败会丢弃该段；因此后台长期变慢可能造成后续段落在入队前丢失，不能宣称 VAD 永不影响录制写入。未运行持续采集、资源竞争、单 writer 或恢复验收。
+
+### 实际命令、脚本结果与解除条件
+
+从本 worktree 根执行，使用已有本机 Git 对象，不运行第三方代码；归档、展开目录与自己写的脚本相互分离。实际命令包括：
+
+```bash
+git --git-dir=/Users/pis/.cargo/git/db/vad-rs-1-1ed0e36ce93ad32d archive --format=tar --output=target/t022-vad-archive.sSNFPP/source.tar 260252c122c752c8c2da7e86caff7e706aace025
+git --git-dir=/Users/pis/.cargo/git/db/vad-rs-1-1ed0e36ce93ad32d archive --format=tar 260252c122c752c8c2da7e86caff7e706aace025 | shasum -a 256
+python3 -I target/t022-vad-evidence-check.py target/t022-vad-archive.sSNFPP/source.tar target/t022-vad-fixed.xMk3jN /Users/pis/.cargo/git/checkouts/vad-rs-1-1ed0e36ce93ad32d/260252c
+mktemp -d target/t022-vad-fixed.XXXXXX
+python3 -I target/t022-vad-evidence-check.py target/t022-vad-archive.sSNFPP/source.tar target/t022-vad-fixed.k4vjgj /Users/pis/.cargo/git/checkouts/vad-rs-1-1ed0e36ce93ad32d/260252c
+```
+
+落盘归档与独立流摘要相同。首跑 exit 1：归档 SHA、安全展开、checkout 全量比较、两份树内旧 lock、六份产品 lock 已通过，失败发生在后续产品源码 marker 把 `chunk_data.resize(CHUNK_SIZE, 0.0)` 误写成字面值 512。只修取证脚本，保留产品／第三方源码；新建第二个空目录后复跑 **exit 0**，末行：`PASS: 固定 archive/checkout、17 文件身份、许可缺口、manifest/六份产品 lock、旧自带 lock 与 VAD/模型供给源码静态断言；未运行 Cargo、测试、推理、下载、原生构建或 App`。两次均先校验全部归档条目，拒绝绝对路径、`..`、链接、非普通条目及规范化重复路径，再以 `xb` 写入；已用展开目录不覆盖复用，重跑须新建空目录。脚本、归档及展开树均在 ignored `target/`，不入提交；上述 PASS 是静态断言，不是产品测试。
+
+固定库 `.rs` 中未命中 `#[test]`／`#[cfg(test)]`；产品存在 stub／纯线程测试（如 vad_min_speech_ratio_gate_test、vad_frame_continuity_test 的部分夹具及 ort_watchdog），也存在需要真实模型／下载的 accuracy、onnx_model、benchmark 等测试，core_tests 中还有真实设备枚举。本轮均未收集或运行，不能将属性检索结果或源码夹具当通过数。`docs/TESTING.md` §4 与 Windows Silero VAD frame size／speech threshold 精度条目是后续验收依据，本轮未执行其中任何项。
+
+文档自检 `python3 -I target/t020-doc-evidence-check.py` 首次 exit 1，原因是脚本误要求正文包含未使用的“计算”一词；改为匹配实际 API 描述 `compute 未自行固定输入长度` 后 exit 0，输出 `PASS: 25 个唯一 Task；T015–T022 各单节且未勾选；FR-010 保持 partial；四份规格内容身份、许可缺口及未验边界一致`。`git diff --check` exit 0、无输出；`git check-ignore` 确认 T022 脚本、归档及最终展开树被忽略。文档自检脚本也在 ignored `target/`，不入提交；这些检查不替代 Cargo、推理或平台验收。
+
+**解除条件**：取得固定、可实施候选及其正式上游等价／来源控制证据，核定缺失许可正文、逐补丁和传递依赖归属；分别固定并核验模型实体与 ORT 运行库的内容、原始许可及分发材料。保留 v5/v6 输入输出、采样率／窗口／上下文／状态、阈值、错误／回退与采集边界，配对全部受影响 manifest／lock，单列陈旧树内 lock 与示例边界。实际 Cargo target／feature、三平台构建及正常／坏／缺／挂住模型、音频连续帧／精度、设备恢复与持续采集均仍 blocked；在明确获准的隔离环境按音频文档验证，涉及 App 原生先与 AB 约时并走官方队列。不切来源、不改 lock、不下载或推理、不运行音频／App，不用删除 VAD 或降级能力替代，不关闭持续采集、单 writer 或 140 T020／T021 义务。
 
 ## T014 图像 PII 模型固定来源与共享校验（2026-12-03）
 
