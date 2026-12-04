@@ -226,8 +226,10 @@ export async function cmdStage(args: Args): Promise<void> {
 
   const version = versionFromArgs(args);
   const host = hostPackage();
-  await validateMcpPayload(path.join(path.dirname(binary), "mcp"));
-  // 相邻供给先验证，再清理上次 stage；仓内平台包的 MCP 不参与复制。
+  await validateMcpPayload(path.join(path.dirname(binary), "mcp"), false, {
+    packageRoot: path.join(REPO_ROOT, "packages/screenpipe-mcp"),
+  });
+  // 相邻供给先验证内容与仓内版本，再清理旧 stage；模板 MCP 不参与复制。
   const stagedCliRoot = copyPackages(version);
   await stageBinaries(stagedCliRoot, binary, host);
   await validateStage(stagedCliRoot, host);

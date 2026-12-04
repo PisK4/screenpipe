@@ -33,6 +33,8 @@ Options:
   --binary <path>          Binary to stage (default: target/<host-target>/release/screenpipe)
   --version <semver>       Local package version (default: 0.0.0-local.<time>)
   --port <port>            Verdaccio port (default: 4873)
+  --expect-mcp-manifest-sha256 <hex>  Expected raw manifest SHA-256 (with --expect-mcp-version)
+  --expect-mcp-version <version>     Expected MCP version (validate-mcp-package only)
 `);
   process.exit(0);
 }
@@ -91,7 +93,16 @@ async function main(): Promise<void> {
   } else if (command === "validate-mcp-package") {
     if (!args["package-root"]) fail("validate-mcp-package requires --package-root <dir>");
     const packageRoot = path.resolve(String(args["package-root"]));
-    await validateMcpPayload(path.join(packageRoot, "bin/mcp"), true);
+    const manifestSha256 = args["expect-mcp-manifest-sha256"];
+    const version = args["expect-mcp-version"];
+    if ((manifestSha256 === undefined) !== (version === undefined)) {
+      fail("expected MCP identity requires --expect-mcp-manifest-sha256 and --expect-mcp-version together");
+    }
+    await validateMcpPayload(path.join(packageRoot, "bin/mcp"), true, {
+      expectedIdentity: manifestSha256 === undefined ? undefined : {
+        manifestSha256: String(manifestSha256), version: String(version),
+      },
+    });
     console.log(`validated MCP payload at ${packageRoot}`);
   } else fail(`unknown command: ${command}`);
 }

@@ -7,13 +7,18 @@ import path from "node:path";
 import {
   BUNDLE_MANIFEST_NAME,
   verifyMcpBundle,
+  type VerifyMcpBundleOptions,
 } from "../../../../apps/screenpipe-app-tauri/scripts/stage-mcp-bundle.ts";
 
-// 这里只验证内容和已收集许可的缺项；manifest 不能代替宿主编译身份或分发权利审查。
-export async function validateMcpPayload(bundleRoot: string, required = false): Promise<boolean> {
+// 期望值由调用方提供；内容与期望一致不代表已核实宿主编译身份或分发权利。
+export async function validateMcpPayload(
+  bundleRoot: string,
+  required = false,
+  options: VerifyMcpBundleOptions = {},
+): Promise<boolean> {
   const root = fs.lstatSync(bundleRoot, { throwIfNoEntry: false });
   if (!root) {
-    if (required) throw new Error(`MCP payload is missing: ${bundleRoot}`);
+    if (required || options.expectedIdentity !== undefined) throw new Error(`MCP payload is missing: ${bundleRoot}`);
     return false;
   }
   if (root.isSymbolicLink() || !root.isDirectory()) {
@@ -32,7 +37,7 @@ export async function validateMcpPayload(bundleRoot: string, required = false): 
       throw new Error(`MCP payload must contain a non-empty regular file: ${relative}`);
     }
   }
-  await verifyMcpBundle(bundleRoot);
+  await verifyMcpBundle(bundleRoot, options);
   const notices = fs.readFileSync(path.join(bundleRoot, "THIRD_PARTY_NOTICES.md"), "utf8");
   const sections = [...notices.matchAll(/^##[ \t]+Distribution blocked[ \t]*\r?$/gm)];
   if (

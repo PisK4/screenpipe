@@ -64,6 +64,6 @@
 ### 4. 发布前门禁与失败语义
 
 - 目标检查点依次为编译前输入、部署归档生成前与解包后、npm 平台包准备后及实际待发布 tarball 解包后，均须早于对应制品的上传／发布。`Publish platform packages` 之前须覆盖四个平台；现有 Linux OCR 检查与发布后的 tarball 可获取检查不能替代这些门禁。
-- 现有 `validate-mcp-package --package-root <dir>` 只承担 MCP 必需文件、内容与已收集许可缺项检查；宿主编译身份匹配、固定 Bun 及许可集合检查仍待实现，不能称为完整 release validator。目标为宿主编译身份、归档 `bin/mcp/`、npm `bin/mcp/` 的 manifest 原始字节摘要／版本一致，Bun 与对应 target 的固定身份一致。
+- 现有 `validate-mcp-package --package-root <dir>` 检查 MCP 必需文件、内容与已收集许可缺项；可选成对的 `--expect-mcp-manifest-sha256`／`--expect-mcp-version` 还比较调用方持有的原始 manifest 摘要／版本，缺一项、无效或不匹配即失败，不传时保留原校验。调用方期望不等于已核实宿主编译身份；宿主身份接线、固定 Bun 及许可集合检查仍待实现，不能称为完整 release validator。目标为宿主编译身份、归档 `bin/mcp/`、npm `bin/mcp/` 的 manifest 原始字节摘要／版本一致，Bun 与对应 target 的固定身份一致。
 - 缺必需项、坏 hash／版本／路径、链接或越界、身份不一致、CPU 不适配、许可缺项／分发阻塞，目标均是在对应出包 job 明确失败，不发布、不跳过校验、不回退 npm／旧缓存／系统 Bun；普通无 MCP 开发 smoke 保持兼容。失败不得清理真实用户数据或覆盖已有好供给。
 - 实施时先有漏包／坏包／身份错配红测，再验证真实归档与实际 tarball；合成夹具、编译检查、各平台原生运行和独立分发权利审查分别记录。当前真实 T009 bundle 因 `@hono/node-server@1.19.9` 缺原始许可正文仍被拒绝，不能改通知文件求通过；T025 保持 `[ ]`，FR-008 保持 `blocked`。

@@ -76,6 +76,7 @@ export interface StageMcpBundleResult {
 export interface VerifyMcpBundleOptions {
   packageRoot?: string;
   expectedFingerprint?: string;
+  expectedIdentity?: { manifestSha256: string; version: string };
 }
 
 interface LicenseEvidence {
@@ -261,6 +262,14 @@ export async function verifyMcpBundle(
   bundleRoot: string,
   options: VerifyMcpBundleOptions = {},
 ): Promise<McpBundleManifest> {
+  const expected = options.expectedIdentity;
+  if (expected !== undefined && (
+    !expected || typeof expected.manifestSha256 !== "string" ||
+    !/^[a-f0-9]{64}$/.test(expected.manifestSha256) ||
+    typeof expected.version !== "string" || !expected.version.trim()
+  )) {
+    throw new Error("invalid expected MCP identity: require a lowercase SHA-256 and a non-empty version together");
+  }
   let rootStat
   try {
     rootStat = await fs.lstat(bundleRoot);
@@ -275,14 +284,24 @@ export async function verifyMcpBundle(
 
   const manifestPath = path.join(bundleRoot, BUNDLE_MANIFEST_NAME);
   let manifest: unknown;
+  let manifestBytes: Buffer;
   try {
-    manifest = JSON.parse(await fs.readFile(manifestPath, "utf8"));
+    manifestBytes = await fs.readFile(manifestPath);
+    manifest = JSON.parse(manifestBytes.toString("utf8"));
   } catch (error) {
     throw new Error(
       `[stage-mcp-bundle] 无法读取 ${BUNDLE_MANIFEST_NAME}：${(error as Error).message}`,
     );
   }
   assertManifestShape(manifest);
+  if (expected) {
+    if (sha256(manifestBytes) !== expected.manifestSha256) {
+      throw new Error("MCP manifest SHA-256 does not match the expected MCP identity");
+    }
+    if (manifest.version !== expected.version) {
+      throw new Error("MCP version does not match the expected MCP identity");
+    }
+  }
 
   if (options.packageRoot) {
     const packageJson = JSON.parse(

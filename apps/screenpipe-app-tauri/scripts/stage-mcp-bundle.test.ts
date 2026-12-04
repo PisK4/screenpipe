@@ -245,6 +245,48 @@ test("stage 生成完整、可验证的 MCP bundle 与许可证证据", async ()
   }
 });
 
+test("verify 比较调用方预期的 manifest 原始字节与版本", async () => {
+  const fixture = await makeFixture();
+  try {
+    await stageMcpBundle(options(fixture, fakeBuild().run));
+    const manifestPath = path.join(fixture.bundleRoot, "screenpipe-mcp.bundle.json");
+    const bytes = await fs.readFile(manifestPath);
+    const manifestSha256 = crypto.createHash("sha256").update(bytes).digest("hex");
+    const expectedIdentity = { manifestSha256, version: "0.20.4" };
+    await verifyMcpBundle(fixture.bundleRoot, { expectedIdentity });
+    await expect(verifyMcpBundle(fixture.bundleRoot, {
+      expectedIdentity: { ...expectedIdentity, manifestSha256: "0".repeat(64) },
+    })).rejects.toThrow("manifest SHA-256");
+    await expect(verifyMcpBundle(fixture.bundleRoot, {
+      expectedIdentity: { ...expectedIdentity, version: "0.20.3" },
+    })).rejects.toThrow("version");
+    await expect(verifyMcpBundle(fixture.bundleRoot, {
+      expectedIdentity: { ...expectedIdentity, manifestSha256: "invalid" },
+    })).rejects.toThrow("expected MCP identity");
+    await fs.writeFile(manifestPath, JSON.stringify(JSON.parse(bytes.toString())));
+    await expect(verifyMcpBundle(fixture.bundleRoot, { expectedIdentity })).rejects.toThrow("manifest SHA-256");
+    await verifyMcpBundle(fixture.bundleRoot);
+  } finally {
+    await cleanup(fixture);
+  }
+});
+
+test("verify 拒绝无效的调用方期望值", async () => {
+  const fixture = await makeFixture();
+  try {
+    await stageMcpBundle(options(fixture, fakeBuild().run));
+    for (const expectedIdentity of [
+      { manifestSha256: "", version: "0.20.4" },
+      { manifestSha256: "A".repeat(64), version: "0.20.4" },
+      { manifestSha256: "0".repeat(64), version: " " },
+    ]) {
+      await expect(verifyMcpBundle(fixture.bundleRoot, { expectedIdentity })).rejects.toThrow("expected MCP identity");
+    }
+  } finally {
+    await cleanup(fixture);
+  }
+});
+
 test("Node 内置模块不作为缺许可的 npm 包收集", async () => {
   const fixture = await makeFixture();
   try {

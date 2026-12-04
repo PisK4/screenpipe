@@ -20,7 +20,7 @@
 
 | 功能 | 文档 | 状态 | 何时读 |
 |---|---|---|---|
-| 智能体（Agent） | [agent.md](./agent.md) | partial | 涉及角色 prompt／模型／会话、画像注入、过程技能、默认关闭的学习任务、用户 Provider、旧托管选择显式修复、ACP 共享可用性与 disabled 目录边界、无账户入口与本地工作流认证、无产品重登／官方云导流的错误诊断、固定技能目录与内容／许可校验、已有安装无覆盖保护、随包固定 MCP 与 local-only 认证（真实 stage／Bun 双传输局部通过，App 原生与分发许可未验收）、CLI 本地 MCP 搬运与损坏／许可缺项门禁（四平台 npm 解包夹具，非正式出包／Bun 供给）、CLI／配置生成仍浮动及 opt-out 未验边界、结果留存 |
+| 智能体（Agent） | [agent.md](./agent.md) | partial | 涉及角色 prompt／模型／会话、画像注入、过程技能、默认关闭的学习任务、用户 Provider、旧托管选择显式修复、ACP 共享可用性与 disabled 目录边界、无账户入口与本地工作流认证、无产品重登／官方云导流的错误诊断、固定技能目录与内容／许可校验、已有安装无覆盖保护、随包固定 MCP 与 local-only 认证（真实 stage／Bun 双传输局部通过，App 原生与分发许可未验收）、CLI 本地 MCP 搬运、损坏／许可缺项及可选调用方预期身份校验（四平台 npm 解包夹具，非宿主身份／正式出包／Bun 供给证明）、CLI／配置生成仍浮动及 opt-out 未验边界、结果留存 |
 | Agent 自动化（Pipe） | [pipes.md](./pipes.md) | partial | 涉及定时/事件任务、触发时机、通知、新建任务、显式来源安装、官方 Store 目录与自动更新退出、内置任务翻译 |
 | 用户上下文 | [user-context/README.md](./user-context/README.md) | partial | 涉及 macOS 采集、个性化、独立文件、实际 Agent 读取、配置授权与清理；speaker 模型固定内容／缓存保护、文本与图像 PII 固定来源／失败保留（局部测试通过，许可与真实运行未验；metallib／ORT 未收口）、D4 八项仅静态检查点与独立 Silero 未验边界；从跨能力场景、能力剖面及固定证据读起 |
 | Data Connector（外部服务连接） | [data-connector.md](./data-connector.md) | partial | 涉及第三方授权、普通 OAuth 的 12 家 localhost／5 家旧 HTTPS 回调、五家显式自带 app／S256 直连及 owner-only 配置（无 UI；connect 与 engine 配置路由合成通过，Tauri 与真实 provider 未验）、未配置或旧 token 仍走旧 broker、凭据代理与失败保真、MCP 回调分流与 state/server 绑定、连接触发、出站文件与 `/add`；区分模块不入库、聊天自动保存、持续同步和 Composio consumer MCP |
