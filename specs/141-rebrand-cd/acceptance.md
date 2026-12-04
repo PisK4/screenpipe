@@ -283,6 +283,47 @@ unlink node_modules
 
 T024 已勾选，仅代表上述局部复验与阻塞记录完成，不代表全部 eval 通过或完整产品验收；FR／SC 状态不变。
 
+## engine MCP API 离线复验（2026-12-04）
+
+**被测版本**：`b057799f0ace4849f4258e944ce4466fb7a73856`，执行时工作树干净，未改产品源码。`crates/screenpipe-engine/src/mcp_servers_api.rs` 实测 SHA-256 为 `eff13433dc65f4856f0d004019a4a72ee6771e92c0b45d5b3570601151ea4412`。这是对 T024 当时链接失败的同一过滤器所作的新一次复验，不改写上节 `d193e717b` 的历史失败，也不重计 T007 的历史结果或 T003 的九项配置路由测试。
+
+仅使用上文 T003 离线复验中已核对的本机 pyke 缓存：ONNX Runtime 1.24.2／arm64，`libonnxruntime.a` 为 73,696,536 B，文件 SHA-256 为 `4d53c916ea95f09203324f9aad7b76f75c16d8a4bc98f8a949ea0ac73c07604d`。路径中的 `612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4` 是 dist 表声明的下载归档摘要，不是静态库摘要，本轮未复核原归档字节。该绝对路径只作本机证据，缓存清理后不可复用，不是项目默认供给或发布来源。
+
+先列举，确认成功收集后再执行同一过滤器；两次分别使用新建的隔离数据目录：
+
+```bash
+eval_dir=$(mktemp -d "$PWD/target/t024-engine-mcp-ort-eval.XXXXXX") || exit 1
+mkdir "$eval_dir/list-data" || exit 1
+env -u ORT_PREFER_DYNAMIC_LINK \
+  SCREENPIPE_DATA_DIR="$eval_dir/list-data" \
+  PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" \
+  CARGO_NET_OFFLINE=true \
+  ORT_LIB_PATH="/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4" \
+  cargo test --locked --offline -q -p screenpipe-engine --lib \
+  mcp_servers_api::tests -- --list \
+  > "$eval_dir/list.log" 2> "$eval_dir/list.stderr.log"
+rc=$?
+printf '%s\n' "$rc" > "$eval_dir/list.exit"
+# 确认收集成功后，才执行以下命令。
+run_data=$(mktemp -d "$eval_dir/run-data.XXXXXX") || exit 1
+env -u ORT_PREFER_DYNAMIC_LINK \
+  SCREENPIPE_DATA_DIR="$run_data" \
+  PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" \
+  CARGO_NET_OFFLINE=true \
+  ORT_LIB_PATH="/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4" \
+  cargo test --locked --offline -q -p screenpipe-engine --lib \
+  mcp_servers_api::tests \
+  > "$eval_dir/run.log" 2> "$eval_dir/run.stderr.log"
+rc=$?
+printf '%s\n' "$rc" > "$eval_dir/run.exit"
+```
+
+证据目录 `target/t024-engine-mcp-ort-eval.OU7NGa`：list exit **0**，列举 **20 项**；run exit **0**，**`20 passed; 0 failed; 0 ignored; 0 measured; 1723 filtered out; finished in 0.02s`**。两份 stderr 保留既有 unused import／dead code／unused mut 告警，没有编译或链接错误，未为此修改无关代码。
+
+覆盖范围是 header 合并与保留、名称归一化和 CR/LF/NUL 校验、localhost 回调路径编码、仅接受既有两种 app scheme、拒绝调用方自选 redirect、缺 code／state 时直接调用 callback 的零写入与不回显、已注册 Pipe session 的 MCP allowlist 判定及 registry 展平。使用合成字符串、临时配置目录与内存 session registry；不启动真实 HTTP 服务、不联系 provider／relay、不进行 token 交换，不读取真实 SecretStore／Keychain，也不验证全局 HTTP 鉴权 middleware、App 或真实 Pipe 执行。
+
+本轮没有下载、安装、取消 offline 或改 feature／lock／项目配置／workflow，仅解除这组 engine lib 测试的本机链接阻塞。ORT 来源／许可／分发、T009 真实 stage、Tauri 预构建及逐 provider 真实授权仍按各自记录保持 blocked/not-run；T003–T006、T009–T022、T025 的勾选及 FR／SC 矩阵不提升，140 T020／T021 义务不关闭。
+
 ## T010／T025 前置核查（2026-12-03）
 
 前置核查提交 `af4e85496` 仅修订 SDD，没有修改 CLI／桌面自动连接产品代码。其后 T025 的 engine 切片及局部验证见下节；T010、T011、T025 均未勾选，FR-008 仍 blocked。
