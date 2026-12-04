@@ -714,3 +714,156 @@ async fn t005_configuring_an_app_does_not_take_over_legacy_tokens() {
         assert_eq!(saved["email"], "legacy");
     }
 }
+
+#[tokio::test]
+async fn t005_review_bound_entry_rejects_invalid_bindings_without_broker() {
+    let instance = Some("t005-review-entry");
+    let broker = MockServer::start().await;
+    Mock::given(path("/exchange"))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(json!({"access_token":"wrong-route"})),
+        )
+        .expect(0)
+        .mount(&broker)
+        .await;
+    let client = reqwest::Client::new();
+    for id in ["notion", "jira", "github"] {
+        for binding in [Value::Null, json!(17), json!("wrong-app")] {
+            let store = store().await;
+            let mut token = seed(&store, id, instance).await;
+            token[APP_FIELD] = binding;
+            let key = super::super::store_key(id, instance);
+            store.set_json(&key, &token).await.unwrap();
+            let before = store.get(&key).await.unwrap();
+            let app_before = store.get(&format!("{APP_PREFIX}{id}")).await.unwrap();
+            let error = super::super::refresh_token_instance_at(
+                Some(&store),
+                &client,
+                &format!("{}/exchange", broker.uri()),
+                id,
+                instance,
+            )
+            .await
+            .unwrap_err();
+            assert_eq!(
+                error.to_string(),
+                "OAuth app changed; authorize again with your app"
+            );
+            assert!(
+                super::super::get_valid_token_instance(Some(&store), &client, id, instance)
+                    .await
+                    .is_none()
+            );
+            assert_eq!(store.get(&key).await.unwrap(), before);
+            assert_eq!(
+                store.get(&format!("{APP_PREFIX}{id}")).await.unwrap(),
+                app_before
+            );
+            assert!(store
+                .get(&super::super::store_key(id, None))
+                .await
+                .unwrap()
+                .is_none());
+        }
+    }
+    assert!(broker.received_requests().await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn t005_review_secret_rotation_keeps_binding_and_uses_new_secret() {
+    const ROTATED_SECRET: &str = "rotated+secret&=";
+    let instance = Some("t005-review-rotation");
+    for id in ["notion", "jira", "github"] {
+        let store = store().await;
+        let token = seed(&store, id, instance).await;
+        save_user_app(&store, id, app("own-client", Some(ROTATED_SECRET)))
+            .await
+            .unwrap();
+        let flow = begin_user_app_oauth(&store, id).await.unwrap().unwrap();
+        assert_eq!(token[APP_FIELD], flow.fingerprint);
+        let provider = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/token"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+                "access_token":"rotation-access", "refresh_token":"rotation-refresh",
+                "expires_in":3600,
+            })))
+            .expect(1)
+            .mount(&provider)
+            .await;
+        let access = refresh_bound_token_at(
+            Some(&store),
+            id,
+            instance,
+            token.clone(),
+            &format!("{}/token", provider.uri()),
+        )
+        .await
+        .unwrap();
+        assert_eq!(access, "rotation-access");
+        let requests = provider.received_requests().await.unwrap();
+        let fields = body(&requests[0], id);
+        assert_eq!(fields["grant_type"], "refresh_token");
+        assert_eq!(fields["refresh_token"], "old-refresh");
+        if id == "notion" {
+            assert_eq!(
+                requests[0].headers["authorization"],
+                format!(
+                    "Basic {}",
+                    STANDARD.encode(format!("own-client:{ROTATED_SECRET}"))
+                )
+            );
+            assert!(fields.get("client_id").is_none());
+            assert!(fields.get("client_secret").is_none());
+        } else {
+            assert!(!requests[0].headers.contains_key("authorization"));
+            assert_eq!(fields["client_id"], "own-client");
+            assert_eq!(fields["client_secret"], ROTATED_SECRET);
+        }
+        let saved: Value = store
+            .get_json(&super::super::store_key(id, instance))
+            .await
+            .unwrap()
+            .unwrap();
+        for key in [APP_FIELD, "cloud_id", "workspace_name"] {
+            assert_eq!(saved[key], token[key]);
+        }
+        assert_eq!(saved["refresh_token"], "rotation-refresh");
+        assert_eq!(saved["screenpipe_refresh_gen"], 2);
+        // 有效缓存从生产读取入口返回，不触发固定真实端点的成功刷新。
+        assert_eq!(
+            super::super::get_valid_token_instance(
+                Some(&store),
+                &reqwest::Client::new(),
+                id,
+                instance,
+            )
+            .await
+            .as_deref(),
+            Some("rotation-access")
+        );
+    }
+}
+
+#[tokio::test]
+async fn t005_review_refresh_locks_share_only_exact_identity() {
+    let first = store().await;
+    let second = store().await;
+    let instance = Some("t005-review-lock");
+    for id in ["notion", "jira", "github"] {
+        let lock = refresh_lock(&first, id, instance, None).unwrap();
+        assert!(Arc::ptr_eq(
+            &lock,
+            &refresh_lock(&first, id, instance, None).unwrap()
+        ));
+        for other in [
+            refresh_lock(&second, id, instance, None).unwrap(),
+            refresh_lock(&first, "google-docs", instance, None).unwrap(),
+            refresh_lock(&first, id, Some("t005-review-other"), None).unwrap(),
+            refresh_lock(&first, id, None, None).unwrap(),
+            refresh_lock(&first, id, instance, Some("icfg_t005_review")).unwrap(),
+        ] {
+            assert!(!Arc::ptr_eq(&lock, &other));
+        }
+    }
+}

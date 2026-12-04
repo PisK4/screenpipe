@@ -26,6 +26,8 @@
 
 **T005 机制切片（2026-12-05）**：运行期 `notion`／`jira`／`github`（非 `github_issues` 别名）已复用固定策略与唯一请求器，分别使用 JSON + Basic + Notion 版本头、JSON body secret、form + S256 + JSON Accept；保留授权参数、Notion 白名单 metadata、Jira 站点信息、GitHub 长期／可选轮换 token 与具名实例。三家精确槽位并发复用、同步轮换的一次有界重试、断开／重连／换 app 时零覆盖和旧无绑定 token 原路线有合成覆盖。新增 15 支入口红测；实现后 13 passed／2 failed 暴露测试共享高水位键，独占测试槽位后 15 项通过，未改生产代次逻辑。最终共享 OAuth 先列举 92 项再实跑 92 passed，配置路由先列举 11 项再实跑 11 passed；包含而不累加旧回归，engine 只借本机 ORT。命令与六项源码身份见 [T005 验收](acceptance.md#t005-三家协议扩展2026-12-05)。无 App／真实授权／其他平台证据，三家外部前提分别 blocked，T005 保持 `[ ]`，FR／SC 不提升。
 
+**T005 本地边界补测（2026-12-05）**：机制提交 `de4acf023` 后仅新增三支回归，覆盖三家错误类型／错配绑定的生产入口前置拒绝、secret 原地轮换后新凭据 mock 刷新及生产有效缓存读取、锁对象精确身份隔离，不改产品接口或端点。先列举三支再实跑 3 passed，完整共享 OAuth 先列举 95 项再实跑 95 passed（含 18 支三家测试）；原 15／92／11 证据不改绑、不相加，engine 本轮未重跑。新摘要与代理守卫边界见 [本地补测验收](acceptance.md#t005-本地边界补测2026-12-05)。成功生产直连刷新、scheduler 整链与真实授权仍未覆盖，T005 保持 `[ ]`，FR／SC 不提升。
+
 - [X] T002 [US1] 在 `crates/screenpipe-connect/src/oauth.rs` 与相关 tests 补 state 绑定、缺失/错误/重复 callback、交换/刷新失败、token rotation 和日志脱敏的红测；实现共享的错误与 token 保真根因，不依赖供应商注册。保留 instance、并发刷新与最后有效凭据。对应 FR-002–004、FR-011、SC-002。测试过滤器实现时用 `cargo test -p screenpipe-connect <filter> -- --list` 收窄。已通过 OAuth 定向测试；state/重复 callback 覆盖引用引擎既有测试，本轮未重跑。
 - [ ] T003 [US1] 按 `contracts/oauth-provider-routes.md` 实施 `google_docs`、`google_calendar`、`outlook_email`、`teams`、`microsoft365` 路线及回归。每 provider 分别记录结果；新路线缺新 client、供应商后台 redirect 配置或用户重新授权验证时，仅该 provider 标 blocked，解除条件是三项齐备。不得将旧 client_id 视作已获准路线。对应 FR-001–004、SC-001–002。过滤器实现时用 `-- --list` 收窄。
 - [ ] T004 [US1] 按合同实施 `hubspot`、`supabase`、`vercel`、`calcom` 路线与逐 provider 回归；缺新 client、后台 redirect 配置或用户重新授权验证时仅该 provider blocked，解除条件为三项齐备。对应 FR-001–004、SC-001–002。过滤器实现时用 `-- --list` 收窄。

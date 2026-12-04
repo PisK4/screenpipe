@@ -73,6 +73,8 @@
 
 15 支新增测试先收集后实际入口红；实现后首次运行 13 passed／2 failed，失败是测试共享高水位键造成的代次污染，单独并发用例通过后改用独占测试槽位，保留精确 1→2／2→3 断言，未改生产代次逻辑。随后定向 15 项、完整共享 OAuth 92 项及配置路由 11 项分别先列举再实跑通过；使用内存 SQLite、loopback wiremock／tower oneshot、每次新建数据目录，engine 只借既有本机 ORT。精确命令、六项源码摘要与失败历史见 [T005 验收](acceptance.md#t005-三家协议扩展2026-12-05)，不与旧结果相加。未注册或授权真实 app，三家外部前提分别 blocked，T005 保持未勾选、FR／SC 不提升；默认旧 broker 未退出，C 未完成。
 
+**T005 静态复核后的本地补测（2026-12-05）**：基于机制提交 `de4acf023`，仅新增三支测试，不改产品接口或固定端点。三家坏绑定经生产刷新／读取入口在请求前拒绝并保留原字节；同 app secret 原地轮换后以新凭据完成 mock 刷新，再从生产有效缓存读取入口取新 token；`Arc::ptr_eq` 直接验证锁对象只按精确 store／provider／instance／installation 身份复用。新测试与完整共享 OAuth 均先列举再运行，分别 3 项与 95 项通过（95 项含 18 支三家测试）；engine 未重跑，历史 15／92／11 证据保留。非 loopback HTTP 请求导向绑定但不监听的本地代理端口，loopback mock 直连，不是 OS 级断网证明。成功生产直连刷新、scheduler 整链与三家真实授权仍未覆盖，T005 保持 `[ ]`，FR／SC 不提升；详见 [本地补测验收](acceptance.md#t005-本地边界补测2026-12-05)。
+
 ### 1.2 MCP OAuth：两种 redirect 合同
 
 **源码事实**：`crates/screenpipe-engine/src/mcp_servers_api.rs` 的 OAuth start 请求接受可选 `app_scheme`，不接受用户任意指定 `redirect_uri`。

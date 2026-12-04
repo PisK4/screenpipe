@@ -9,8 +9,8 @@
 | 项 | 值 |
 |---|---|
 | 状态 | partial；通用凭据代理、四种授权入口、两条后台流与 `/add` 已有实现；逐 provider 未穷举，写回边界仍待逐项裁决 |
-| 最近核对 | 2026-12-05；141 T005 的共享 OAuth 回归 92 项、engine 配置路由 11 项合成测试通过，含 Notion／Jira／GitHub；engine 仍借本机离线 ORT；T003 的 65／9 与 T004 的 77／10 为历史结果，不相加；Tauri 与真实授权未验，MCP 与 Composio 合同不变 |
-| 代码基线 | 原剖面 `e81e5e300fe199330291f88c2db465ee721c5a39`；保存边界补核 `ee4c766b3b37615989be8ef42a0ecc715906716a`；Composio consumer MCP 沿用 `5a8f3076a`；141 T023 核对版本 `210bc7e92`；T003 机制提交 `d57988a4d`，engine 历史复验版本 `19de377a7`；T004 提交 `92ff70f50`；T005 为 `d4fa54e1e` 加本切片产品／测试差异，六项文件摘要见 141 acceptance；其他范围沿用原证据 |
+| 最近核对 | 2026-12-05；141 T005 本地补测后共享 OAuth 95 项合成通过，含 18 支 Notion／Jira／GitHub 测试；engine 配置路由沿用机制切片的 11 项历史结果，本轮未重跑；T003 的 65／9、T004 的 77／10 与 T005 机制切片的 15／92／11 分别保留，不相加；Tauri 与真实授权未验，MCP 与 Composio 合同不变 |
+| 代码基线 | 原剖面 `e81e5e300fe199330291f88c2db465ee721c5a39`；保存边界补核 `ee4c766b3b37615989be8ef42a0ecc715906716a`；Composio consumer MCP 沿用 `5a8f3076a`；141 T023 核对版本 `210bc7e92`；T003 机制提交 `d57988a4d`，engine 历史复验版本 `19de377a7`；T004 提交 `92ff70f50`；T005 机制提交 `de4acf023`；本轮在其上仅补三支测试，产品未改，六项新摘要与历史身份分别见 141 acceptance；其他范围沿用原证据 |
 | 平台 | 仅 macOS 及其共享实现；不评价其他平台 |
 | 范围 | 静态阅读源码、配置与已有测试；OAuth 脱敏/失败保真另有合成 crate 测试（不访问真实 broker、凭据或录制） |
 | 相关规格 | [034 直连评估](../../specs/034-oauth-direct-connection/plan.md)；[134 Composio 账户解耦](../../specs/134-composio-account-decoupling/spec.md)；[141 连接与供给自主化](../../specs/141-rebrand-cd/spec.md)；写回（C03）仍待复核，见 [REMAINING-WORK](../fork-audit/REMAINING-WORK.md) |
@@ -77,7 +77,7 @@ HubSpot／Supabase／Vercel／Notion／Jira／GitHub 的配置缺少必需 secre
 
 Notion／Jira／GitHub 的刷新也在同一进程、同一 SecretStore 的精确槽位锁内重读并复用已更新的有效 token；成功写回前再核对 app／槽位，断开、重连或同步改变时拒绝覆盖。仅 invalid_grant 且同绑定同步到了不同 refresh token 时重试一次。Notion 未返回 TTL 时不伪造有效期；GitHub 长期无 refresh token 的有效令牌可读、可枚举，不为其制造刷新请求。未知嵌套 metadata 不落盘，null 不清除既有字段。
 
-本轮 T005 的完整共享 OAuth 92 项、engine 配置路由 11 项合成通过，包含新增 15 支三家协议测试；T003 的 65／9、T004 的 77／10 是各自历史结果，不相加。逐家协议与配置路由结果见 [141 acceptance](../../specs/141-rebrand-cd/acceptance.md)。这不构成固定 ORT 供给或分发验收；桌面官方测试仍因 MCP 预构建失败未进入 Rust 编译，本切片未占用原生队列。没有注册真实 app、真实授权或 App 运行证据。固定 `http://localhost:3030/connections/oauth/callback` 是否被用户的新 app 接受仍须逐家核实；Supabase 的完整续签条件与 Cal.com 是否强制字面 code_challenge_method 参数也待真实验证，不能由 Google 推荐的 IP loopback 推断当前 URI 已获准。机制落地但无人配置时默认仍走旧 broker，C 未完成；详见[机制合同](../../specs/141-rebrand-cd/contracts/oauth-user-app.md)与 [T003 验收记录](../../specs/141-rebrand-cd/acceptance.md#t003-自带-app-机制切片2026-12-04)。
+T005 机制提交 `de4acf023` 后，仅补三支测试，产品未改：三家坏绑定在生产入口请求前拒绝、secret 原地轮换后使用新凭据完成 mock 刷新并从有效缓存读取、锁对象按精确身份隔离。补测后完整共享 OAuth 95 项合成通过，含 18 支三家测试；engine 配置路由沿用机制切片的 11 项历史结果，本轮未重跑。原 15／92／11 与 T003 的 65／9、T004 的 77／10 各自保留，不改绑、不相加；成功生产直连刷新与 scheduler 整链仍未覆盖。新旧命令与身份分别见 [141 acceptance](../../specs/141-rebrand-cd/acceptance.md)及[本地补测验收](../../specs/141-rebrand-cd/acceptance.md#t005-本地边界补测2026-12-05)。这不构成固定 ORT 供给或分发验收；桌面官方测试仍因 MCP 预构建失败未进入 Rust 编译，本切片未占用原生队列。没有注册真实 app、真实授权或 App 运行证据。固定 `http://localhost:3030/connections/oauth/callback` 是否被用户的新 app 接受仍须逐家核实；Supabase 的完整续签条件与 Cal.com 是否强制字面 code_challenge_method 参数也待真实验证，不能由 Google 推荐的 IP loopback 推断当前 URI 已获准。机制落地但无人配置时默认仍走旧 broker，C 未完成；详见[机制合同](../../specs/141-rebrand-cd/contracts/oauth-user-app.md)与 [T003 验收记录](../../specs/141-rebrand-cd/acceptance.md#t003-自带-app-机制切片2026-12-04)。
 
 四种授权入口共用 SecretStore，但没有统一授权 broker：
 

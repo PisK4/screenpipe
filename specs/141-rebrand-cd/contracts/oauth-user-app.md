@@ -142,3 +142,9 @@ T003 切片只支持运行期 id `google-docs`、`google-calendar`、`outlook-em
 1. 先写并列举新测试，再实跑入口红：固定 endpoint／运行期 id、secret 必需、保留授权参数与 PKCE 分化、JSON／form／Basic／Accept、轮换与 metadata、长期 GitHub、多实例隔离、并发复用、失败／换 app／断开零覆盖及错误不泄密；owner-only 路由新增三家和别名拒绝。
 2. 实现后先列举再实跑 connect `oauth::` 与 engine `connections_api::oauth_app::tests`；Rust 1.94、locked／offline、新隔离 SCREENPIPE_DATA_DIR，engine 只借命令级既有 ORT。不占原生队列、不跑 App 或真实授权。
 3. 同提交同步 feature／索引、research／plan／tasks／acceptance，记录精确命令、exit、源码摘要与 mock 边界，保留历史 T003／T004／FR 表。T005 保持 `[ ]`，三家外部前提逐家 blocked，SC-001 不提升；单独 commit，不 push。
+
+### T005 静态复核后的本地补测
+
+以机制提交 `de4acf023231fe4131a9588262c9d4aa40de17e6` 为基线，仅补三支回归，不改产品接口或增加 endpoint 注入：生产刷新入口对三家错误类型／错配 app 绑定在请求前拒绝，保留原字节且不请求 broker；同 app 原地轮换 secret 后绑定不变，使用新 secret 完成 mock 刷新并可从生产缓存读取入口取得新 token；锁对象在同一 SecretStore／provider／槽位内复用，不跨 store、provider、槽位或 installation 共享。新测试使用独占实例名，不影响既有精确代次断言。
+
+先列举再运行新测试及完整共享 OAuth；各次使用新的隔离数据目录和记录名，保留原 15／92／11 项证据及摘要。测试进程将非 loopback HTTP 请求导向不可用的本地代理，允许 loopback mock；这不是 OS 级断网证明。成功的生产直连刷新、scheduler 整链与真实三家授权仍未覆盖，T005／FR／SC 状态不提升。

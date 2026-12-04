@@ -307,6 +307,64 @@ env -u ORT_PREFER_DYNAMIC_LINK ORT_LIB_PATH="$ort_lib" \
 
 前后重读不是跨进程锁或数据库原子 CAS；同 app 的 secret 原地轮换不改指纹。旧账号、token、instance 和 metadata 不静默迁移、删除或改绑；app DELETE 不宣称远端 revoke。**T005 保持 `[ ]`，FR／SC 矩阵不提升；FR-008 blocked、FR-009／FR-010 partial、FR-011 not-run、SC-001 未满足不变。默认 `EXCHANGE_PROXY_URL` 仍在，C＋D 整体未完成，140 T020／T021 义务不关闭。**
 
+## T005 本地边界补测（2026-12-05）
+
+**范围与身份**：基于机制提交 `de4acf023231fe4131a9588262c9d4aa40de17e6`，仅在 `crates/screenpipe-connect/src/oauth/user_app/t005_tests.rs` 新增三支回归及同步文档；产品代码、接口、固定端点、manifest／lock 均未改。上节独立静态复核是当时的覆盖结论，原文保留；以下另记补测，不覆盖或改绑原 15／92／11 记录、旧摘要和失败历史。三支测试首次执行即绿，是覆盖补充，不是产品修复或新的产品红绿周期。
+
+四条新记录的 HEAD 均为上述机制提交，使用 `rustc 1.94.0 (4a4ef493e 2026-03-02)`，`sources_unchanged: true`，六项摘要一致。与该提交相比，仅测试文件摘要变化；其余五项字节不变：
+
+| 文件 | 本次补测 SHA-256 |
+|---|---|
+| `crates/screenpipe-connect/src/oauth.rs` | `12aace8aae6fb89f072dfdbbcd1329447333b7c9fd6a992b0d6b6bfdb4e1812b` |
+| `crates/screenpipe-connect/src/oauth/user_app.rs` | `fcf66c20614c5aa098d5e6419908c64e0d969153ab143ce9af100138c0dee175` |
+| `crates/screenpipe-connect/src/oauth/user_app/provider_tests.rs` | `8ba2cdf559ee43442634a3cb6351594de1cde3a60e41f3125c16cebfd8b9e054` |
+| `crates/screenpipe-connect/src/oauth/user_app/t005_tests.rs` | `449645be32f74162137da8b777b1a0524bb2f201799f30edb2bab20194cbd9ed` |
+| `crates/screenpipe-engine/src/connections_api/oauth_app.rs` | `6bfae6858f2410aff1f8d0247e3031b2cbaac1854d7bbdfb9454756bfd791df9` |
+| `Cargo.lock` | `83a750557e1404638d3cb5506895e6e4cec36ad4292642bcd5a54a322c69eece` |
+
+**实际命令与环境**：新本机 runner 位于 ignored `target/t005-review-eval.vfewHP/`，不是仓库分发工具；每次新建 `<记录名>-data/`，记录 argv、cwd、环境、HEAD、rustc、运行前后摘要、stdout／stderr 和 exit，不覆盖旧记录：
+
+```bash
+python3 -I target/t005-review-eval.vfewHP/run-eval.py \
+  review-list oauth::user_app::t005_tests::t005_review_ --list
+python3 -I target/t005-review-eval.vfewHP/run-eval.py \
+  review-green oauth::user_app::t005_tests::t005_review_
+python3 -I target/t005-review-eval.vfewHP/run-eval.py \
+  connect-review-list oauth:: --list
+python3 -I target/t005-review-eval.vfewHP/run-eval.py \
+  connect-review-green oauth::
+```
+
+runner 为 PATH 前置 `/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin`，设置 `CARGO_NET_OFFLINE=true` 和各次隔离 `SCREENPIPE_DATA_DIR`。底层 Cargo argv 分别为：
+
+```bash
+cargo test --locked --offline -q -p screenpipe-connect --lib oauth::user_app::t005_tests::t005_review_ -- --list
+cargo test --locked --offline -q -p screenpipe-connect --lib oauth::user_app::t005_tests::t005_review_
+cargo test --locked --offline -q -p screenpipe-connect --lib oauth:: -- --list
+cargo test --locked --offline -q -p screenpipe-connect --lib oauth::
+```
+
+网络守卫为每次执行 bind 一个不 listen 的 `127.0.0.1` 临时 TCP socket，并持有到测试子进程退出；大小写 `HTTP_PROXY`／`HTTPS_PROXY`／`ALL_PROXY` 均指向该地址，`NO_PROXY`／`no_proxy` 均为 `localhost,127.0.0.1,::1`，允许 loopback wiremock 直连。它使遵循这些代理变量的非 loopback HTTP 请求失败，不是 OS 级断网证明。重放须新建证据／数据目录与守卫，不复用本次端口或覆盖现有记录。
+
+| 权威记录（`target/t005-review-eval.vfewHP/`） | exit | 实际结果 | stderr |
+|---|---:|---|---|
+| `review-list` | 0 | 列举 3 支新增补测 | 0 B |
+| `review-green` | 0 | `3 passed; 0 failed; 271 filtered out` | 0 B |
+| `connect-review-list` | 0 | 列举 95 项，含 18 支三家测试 | 0 B |
+| `connect-review-green` | 0 | `95 passed; 0 failed; 179 filtered out` | 0 B |
+
+95 项是一次完整共享 OAuth 回归，已包含三支补测及原三家测试，不与 3、15 或 92 相加。engine 配置路由文件未改，本轮未重跑，11 项仅为机制提交的历史结果。
+
+**静态复核缺口的增量覆盖**：
+
+- `t005_review_bound_entry_rejects_invalid_bindings_without_broker`：三家过期 token 的绑定分别为 null、数字或错配字符串时，经生产 `refresh_token_instance_at` 和 `get_valid_token_instance` 在请求前拒绝；broker mock 收到零请求，app／token 原字节保留，不创建默认槽。这只验证生产入口的前置拒绝，不证明有效绑定的成功直连整链。
+- `t005_review_secret_rotation_keeps_binding_and_uses_new_secret`：同 client_id、secret 有无模式不变时，原地轮换 secret 不改绑定；Notion 用新 secret 的 Basic，Jira／GitHub body 用新 secret，mock 刷新轮换 token、保留 metadata，独占槽位精确代次为 1→2；随后生产读取入口取得有效缓存。成功刷新仍由注入 loopback endpoint 的 helper 驱动，不是固定真实端点的成功生产刷新。
+- `t005_review_refresh_locks_share_only_exact_identity`：以 `Arc::ptr_eq` 直接验证同 store／provider／instance／installation 复用同一锁对象，不跨 store、provider、具名／默认槽或 installation 共享；不声称跨进程协调或数据库原子 CAS。
+
+**格式与证据自检**：Rust 1.94 的 `rustfmt --check --edition 2021 crates/screenpipe-connect/src/oauth/user_app/t005_tests.rs` 与 `git diff --check` 通过。新自检命令为 `python3 -I target/t005-review-eval.vfewHP/check-evidence.py`，结果另存 `evidence-check.json` 与 `sources-after-eval.sha256`，核对四条记录、六项摘要、仅测试文件身份变化、历史 acceptance 原文及 Task 勾选态不变。旧 `target/t005-provider-eval.Jhpmxm/check-final-evidence.py` 对应原 92 项／旧测试摘要，本轮未重跑或修改，不用于验证当前树。
+
+**保留边界**：成功生产直连刷新、scheduler 整链、三家真实 app／后台 callback／scopes／用户重新授权、App 与其他平台仍未覆盖；没有新增产品 endpoint 注入，没有真实凭据或录制读写，没有占用原生队列、安装或重启。T005 仍 `[ ]`；三家真实验收仍逐家 blocked，FR／SC 矩阵与默认旧 broker 不变，C＋D 未完成，140 T020／T021 义务不关闭。
+
 ## T023 状态汇总与保真边界（2026-12-04）
 
 **核对版本**：`210bc7e92cda080f1f0a4801c129f08579a9045f`。本 Task 只汇总已有证据、补正现行文档；没有改产品、manifest／lock 或用户文件，没有重新运行产品测试、真实授权、下载、推理、原生构建或 App。下表的测试数沿用各 Task 的被测版本与实际命令，不是 HEAD 复测，也不相加作为新通过数。`passed` 仅限括号内的证据范围，`partial` 表示局部已有证据，`blocked` 表示缺必要条件，`not-run` 表示未执行；文档汇总完成不代表 C＋D 完成。
