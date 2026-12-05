@@ -187,8 +187,20 @@ pub struct DesktopAgentSetupReport {
     pub connected: usize,
     pub already_connected: usize,
     pub preserved: usize,
+    /// 固定诊断只含工具名和检查提示，不回显配置内容或凭据。
+    pub preserved_entries: Vec<String>,
     pub opted_out: usize,
     pub failures: Vec<String>,
+}
+
+impl DesktopAgentSetupReport {
+    fn record_preserved(&mut self, agent: DesktopDetectedAgent) {
+        self.preserved += 1;
+        self.preserved_entries.push(format!(
+            "{}: screenpipe MCP entry does not match the current managed defaults or is disabled; left unchanged. Check this tool's MCP settings (launch command, API URL / SCREENPIPE_API_URL, and enabled state) before reconnecting; background setup will not overwrite it.",
+            agent.name
+        ));
+    }
 }
 
 const AGENT_SETUP_PROMPT_STATE: &str = "agent-setup-prompted-v1";
@@ -846,7 +858,7 @@ impl DesktopAgentReconciler {
             {
                 Ok(()) => {}
                 Err(error) if error.is::<managed_mcp::Preserved>() => {
-                    report.preserved += 1;
+                    report.record_preserved(agent);
                     continue;
                 }
                 Err(error) => {
@@ -873,7 +885,9 @@ impl DesktopAgentReconciler {
                     self.connected.insert(agent.id);
                     report.connected += 1;
                 }
-                Err(error) if error.is::<managed_mcp::Preserved>() => report.preserved += 1,
+                Err(error) if error.is::<managed_mcp::Preserved>() => {
+                    report.record_preserved(agent)
+                }
                 Err(error) => report.failures.push(format!("{}: {error:#}", agent.name)),
             }
         }
@@ -3557,6 +3571,7 @@ mod tests {
                 connected: 7,
                 already_connected: 0,
                 preserved: 0,
+                preserved_entries: Vec::new(),
                 opted_out: 0,
                 failures: Vec::new(),
             }

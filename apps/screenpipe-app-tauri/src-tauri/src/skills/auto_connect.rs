@@ -260,6 +260,15 @@ async fn connect_detected_ai_tools_in(
                     for failure in &report.failures {
                         warn!(failure = %failure, "AI tool background setup could not connect one tool");
                     }
+                    for entry in &report.preserved_entries {
+                        // 其他工具状态变化时，同一条保留提示也不重复输出。
+                        if !previous_report
+                            .as_ref()
+                            .is_some_and(|previous| previous.preserved_entries.contains(entry))
+                        {
+                            warn!(preserved = %entry, "AI tool background setup left one MCP entry unchanged");
+                        }
+                    }
                 }
                 previous_report = Some(report);
                 failed

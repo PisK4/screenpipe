@@ -9,7 +9,7 @@
 | 项 | 值 |
 |---|---|
 | 状态 | partial；Agent 身份、prompt、模型与对话绑定已实现，后台任务可通过 Pipe 引用 Agent；Agent 级的任务管理与调度尚未实现 |
-| 最近核对 | 2026-12-05；141 T011 Rust 后台配置生成已切可信本地入口，专项 8 项及含这 8 项的 Agent 回归 57 项通过；TS／CLI 入口未切换，App 原生／资源复制与分发许可仍 blocked，未重跑原身份／绑定验收 |
+| 最近核对 | 2026-12-05；141 T011 Rust 后台配置生成已切可信本地入口，保留条目的安全诊断增补后专项 9 项及含这 9 项的 Agent 回归 58 项通过；TS／CLI 入口未切换，App 原生／资源复制与分发许可仍 blocked，未重跑原身份／绑定验收 |
 | 规格 | [023-agent-role-identity](../../specs/023-agent-role-identity/spec.md)、[024-agent-terminology](../../specs/024-agent-terminology/spec.md)、[025-agent-execution-visibility](../../specs/025-agent-execution-visibility/spec.md)、[141-rebrand-cd](../../specs/141-rebrand-cd/spec.md) |
 | 主要入口 | 设置 → 智能体（Agents）；左栏 → 智能体；Chat 的智能体选择器；任务侧 → Agent 自动化 |
 | 上下文补核 | 2026-11-29；基线 `ee4c766b3b37615989be8ef42a0ecc715906716a`；补核用户画像、技能学习、外部工具接入及聊天结果留存；未重跑原身份／绑定验收 |
@@ -63,8 +63,8 @@ Pi 的自我改进扩展缓存会话快照；普通 ACP 后端在构造新会话
 - 许可辅助收集会跳过 Node 内置模块，按声明依赖的安装目录解析嵌套版本；不同目录各自遍历，同名同版本的许可只保存一次，正文或声明冲突则失败并保留旧 bundle。当前同时保留两级 zod 的许可，仍因 `@hono/node-server@1.19.9` 缺少 LICENSE／NOTICE 正文而阻塞分发。这不是完整实际内联成分或权利审查，不以仓库 MIT 覆盖第三方。stdio 当前提供 32 个工具与 3 项 resource；HTTP 提供 3 个工具、不声明 resources 能力，不能把两条传输写成相同工具合同。
 - standalone CLI 的 T025 已补编译身份／相邻资源根，并在 `packages/cli/npm-e2e` 的本地 stage、serve、e2e setup 与 Linux prepare／validate 接入 MCP 校验：已有 `bin/mcp/` 必须通过共同内容及许可缺项检查，host stage 在清理前要求相邻 MCP 版本与仓内 package 一致，只搬运本次 binary 相邻 MCP，不继承模板旧供给；Linux prepare 不合并旧 MCP，源无 MCP 时也移除目标残留，先拒绝重叠源目标。无 MCP 的普通开发包仍可用，非 host 不生成假 MCP。显式 `validate-mcp-package` 要求 MCP 存在，可用于本地解包检查；还可成对提供调用方独立持有的预期 manifest 原始字节摘要／版本，不匹配即拒绝，但这不等于已核实宿主编译身份。四个平台包的离线 npm pack／解包夹具通过；真实 T009 bundle 因上述许可缺项被拒绝且 manifest 未变，不是可分发证明。固定平台 Bun、release workflow 的供给身份与发布前必需门禁、真实归档与平台运行仍未完成。T010 的 `cli/agent.rs::cli_launch_config()` 仍用 `npx -y screenpipe-mcp@latest`，`cli/mcp.rs` 仍从 GitHub `main` 配合 `uv` 运行；不能据此声称 CLI 已切换。
 - T011 的 Rust 后台路径已让 `cli/agent.rs::desktop_launch_config()` 接收经宿主校验的 bundle，用 Bun 直接运行本地入口并设置 local-only；`src-tauri/src/skills/auto_connect.rs` 在后台校验一次，轮询不重复读取整份资源。缺包／坏包时配置和 skills 零写入，不借包管理器修复。JSON／JSON5／JSONC／TOML／YAML（含 OpenCode 的数组命令）按完整启动信息识别旧默认或当前入口；用户自定义包、参数、环境、远端地址、未知路径及禁用条目保留，独立计为 `preserved`，不报连接成功。预检与写入器实际快照分别检查，沿用符号链接、备份、原子替换和并发比较；OpenClaw 旧根键与原生位置都保护。
-- Hermes YAML 解绑只移除已识别的历史默认，或匹配当前可信入口且带 local-only 的条目。无供给仍可移除历史默认；普通 CLI 若没有宿主供给环境，无法确认本地条目归属，会保留并提示手动处理。JSON／TOML 的显式 remove 仍按原有 key／表名删除，本切片没有为它们增加归属保护。Bun 路径、MCP 入口或 API URL 不再匹配时，后台保留旧条目而不自动改绑；本会话成功缓存也不会每轮重读用户编辑。
-- 专项 8 项与包含这 8 项的 Agent 回归 57 项合成通过，含用户修改、禁用条目、OpenClaw 两处键、写入器快照复检和 Hermes 解绑；假 Bun argv 不是实际 MCP 制品运行验收。`lib/ai-tools-mcp.ts` 仍生成浮动包配置，`lib/hooks/use-hardcoded-tiles.ts` 的旧默认识别表保留，TS 生成／迁移面未切换。持久 opt-out 测试属于 `skills::auto_connect::tests`，不在 T008 的 `skills::tests` 18 项中；本次 Tauri 源码／测试未编译执行，根 lock 的 `toml 0.8.23` 已经 `--locked` 验证；独立 Tauri lock 仅手工补其已锁定的 `toml 0.8.2` 引用、未由其 Cargo 验证。T011 保持未完成，精确命令和边界见 [141 验收](../../specs/141-rebrand-cd/acceptance.md#t011-rust-桌面后台配置切片2026-12-05)。
+- Hermes YAML 解绑只移除已识别的历史默认，或匹配当前可信入口且带 local-only 的条目。无供给仍可移除历史默认；普通 CLI 若没有宿主供给环境，无法确认本地条目归属，会保留并提示手动处理。JSON／TOML 的显式 remove 仍按原有 key／表名删除，本切片没有为它们增加归属保护。Bun 路径、MCP 入口或 API URL 不再匹配时，后台保留旧条目而不自动改绑；报告增加 `preserved_entries`，只给出固定工具名和检查启动命令、`SCREENPIPE_API_URL`、启用状态的提示，不回显 key、URL 值、路径或其他配置内容，也不计为连接成功或失败。Tauri 源码对新增提示逐条告警，并按上一轮报告去重，即使其他工具状态变化也不重复同一提示；该日志接线尚未编译／执行，不是已验证的原生日志效果。本会话成功缓存仍不会每轮重读用户编辑。
+- 诊断增补后专项 9 项与包含这 9 项的 Agent 回归 58 项合成通过，含六格式旧端口保留的安全提示、用户修改、禁用条目、OpenClaw 两处键、写入器快照复检和 Hermes 解绑；旧切片的 8／57 记录保留原身份，不相加。诊断增补的命令、失败历史及十四项源码身份见 [增补验收](../../specs/141-rebrand-cd/acceptance.md#t011-保留条目诊断增补2026-12-05)；假 Bun argv 不是实际 MCP 制品运行验收。`lib/ai-tools-mcp.ts` 仍生成浮动包配置，`lib/hooks/use-hardcoded-tiles.ts` 的旧默认识别表保留，TS 生成／迁移面未切换。持久 opt-out 测试属于 `skills::auto_connect::tests`，不在 T008 的 `skills::tests` 18 项中；本次 Tauri 源码／测试未编译执行，根 lock 的 `toml 0.8.23` 已经 `--locked` 验证；独立 Tauri lock 仅手工补其已锁定的 `toml 0.8.2` 引用、未由其 Cargo 验证。T011 保持未完成，精确命令和边界见 [141 验收](../../specs/141-rebrand-cd/acceptance.md#t011-rust-桌面后台配置切片2026-12-05)。
 
 ### 实际工具链与结果留存
 

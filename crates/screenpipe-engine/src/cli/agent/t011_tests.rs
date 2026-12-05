@@ -224,6 +224,127 @@ fn t011_desktop_valid_supply_preserves_custom_launches_in_every_format() {
 }
 
 #[test]
+fn t011_desktop_preserved_port_has_safe_actionable_diagnostic() {
+    for id in [
+        "cursor", "openclaw", "opencode", "vscode", "codex", "hermes",
+    ] {
+        let dir = tempfile::tempdir().unwrap();
+        let home = dir.path();
+        let bundle = bundle(home);
+        let bun = home.join("bun");
+        let layout = layout_in(id, home).unwrap();
+        let old_launch = desktop_launch_config(
+            &bun,
+            &bundle,
+            Some("synthetic-sensitive-key"),
+            "http://localhost:3030",
+            DesktopDetectedAgent {
+                id,
+                name: id,
+                mcp_target: id,
+                skills_target: Some(id),
+            },
+        );
+        merge_mcp_launch(&layout, &old_launch).unwrap();
+        let agent_name = detected_desktop_agents_in(home)
+            .into_iter()
+            .find(|agent| agent.id == id)
+            .unwrap()
+            .name;
+        let original = std::fs::read(&layout.mcp_path).unwrap();
+        let entries = || -> BTreeSet<_> {
+            std::fs::read_dir(layout.mcp_path.parent().unwrap())
+                .unwrap()
+                .map(|entry| entry.unwrap().file_name())
+                .collect()
+        };
+        let before = entries();
+        let mut reconciler = DesktopAgentReconciler::default();
+        let report = reconciler.reconcile(
+            home,
+            &bun,
+            Some(&bundle),
+            Some("synthetic-new-secret"),
+            "http://localhost:4242",
+            &BTreeSet::new(),
+        );
+        assert_eq!(report.preserved, 1, "{id}: {report:?}");
+        assert_eq!(report.connected, 0);
+        assert_eq!(report.already_connected, 0);
+        assert!(report.failures.is_empty());
+        assert_eq!(report.preserved_entries.len(), 1, "{id}: {report:?}");
+        assert_eq!(report.detected, 1, "{id}: {report:?}");
+        let diagnostic = &report.preserved_entries[0];
+        assert!(
+            diagnostic.starts_with(&format!("{agent_name}:")),
+            "{id}: {diagnostic}"
+        );
+        for hint in [
+            "does not match",
+            "left unchanged",
+            "MCP settings",
+            "SCREENPIPE_API_URL",
+            "before reconnecting",
+            "will not overwrite",
+        ] {
+            assert!(diagnostic.contains(hint), "{id}: {diagnostic}");
+        }
+        for private_value in [
+            "synthetic-sensitive-key",
+            "synthetic-new-secret",
+            "http://localhost:3030",
+            "http://localhost:4242",
+            bundle.entrypoint.to_str().unwrap(),
+        ] {
+            assert!(
+                !diagnostic.contains(private_value),
+                "{id}: 不应回显配置内容"
+            );
+        }
+        assert_eq!(
+            reconciler.reconcile(
+                home,
+                &bun,
+                Some(&bundle),
+                Some("synthetic-sensitive-key"),
+                "http://localhost:4242",
+                &BTreeSet::new(),
+            ),
+            report,
+            "{id}: 相同保留状态应产生相同报告，不能进入成功缓存"
+        );
+        let opted_out = reconciler.reconcile(
+            home,
+            &bun,
+            Some(&bundle),
+            Some("synthetic-sensitive-key"),
+            "http://localhost:4242",
+            &BTreeSet::from([id.to_string()]),
+        );
+        assert_eq!(opted_out.opted_out, 1);
+        assert_eq!(opted_out.preserved, 0);
+        assert!(opted_out.preserved_entries.is_empty());
+        let missing = reconciler.reconcile(
+            home,
+            &bun,
+            None,
+            Some("synthetic-sensitive-key"),
+            "http://localhost:4242",
+            &BTreeSet::new(),
+        );
+        assert_eq!(missing.failures.len(), 1);
+        assert_eq!(missing.preserved, 0);
+        assert!(missing.preserved_entries.is_empty());
+        assert_eq!(std::fs::read(&layout.mcp_path).unwrap(), original);
+        assert_eq!(entries(), before, "{id}: 不应创建备份或临时文件");
+        assert!(
+            layout.skills_dir.as_ref().is_none_or(|path| !path.exists()),
+            "{id}"
+        );
+    }
+}
+
+#[test]
 fn t011_desktop_openclaw_preserves_custom_legacy_and_native_entries() {
     for (legacy, native) in [
         (

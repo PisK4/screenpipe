@@ -848,6 +848,89 @@ ef13952ef5ea239582170002d3e5d7d877b271e19a1bf7e2bd0fb06724302e49  apps/screenpip
 - `lib/ai-tools-mcp.ts` 仍生成浮动包配置，`lib/hooks/use-hardcoded-tiles.ts` 的四条历史默认识别表保留，TS 生成／迁移未切换；T010 的 `cli_launch_config()` 仍用 npx，`cli/mcp.rs` 仍走 GitHub main＋uv。本切片不把 `from_env()` 当 standalone CLI 信任根。
 - `.specify/extensions.yml` 不存在，没有 extension hooks 可执行；没有 push／merge／发布／上传／安装／重启 App，没有修改真实用户配置或凭据。**T011 保持 `[ ]`，T009／T025／T010、FR／SC、C＋D 与 140 T020／T021 的状态均不提升。**
 
+## T011 保留条目诊断增补（2026-12-05）
+
+**范围与基线**：在 `feature/rebrand-cd`、HEAD `93e8298c092fddc5c8e287d5e7547054aa8451af` 上验证诊断增补。该基线已交付上一节的 Rust 桌面后台切片；本节仅增加保留条目的安全诊断及 Tauri 日志源码接线，不重做该切片，也不提升 T011 整体状态。上一节 final4 命令、8／57 结果、源码身份和失败历史保持原样，本次身份独立记录。
+
+### 行为与安全边界
+
+- API 端口变更会使旧 `SCREENPIPE_API_URL` 与当前 launch 不一致。没有历史 launch 归属记录时，不能据此区分本项目旧端口与用户手改的另一个实例；因此不放宽归属、不自动恢复旧端口，也不自动改 URL。`managed_mcp.rs` 与基线及 final4 字节相同，SHA-256 为 `e7fa1c3b50094290e9a16200d298181cf3e8f83aeeecd6a31412f79649a95512`。
+- `DesktopAgentSetupReport.preserved_entries` 只含固定工具名和检查启动命令、API URL／`SCREENPIPE_API_URL`、启用状态的固定提示，不回显 key、URL 值、路径、argv、env 或底层错误。当前使用英文固定诊断，与既有日志风格一致；不是配置差异或具体故障原因的回显。
+- 归属预检与实际 setup／写入器返回 `Preserved` 的两条分支共用 `record_preserved()`，同时累计 `preserved` 和提示。不计连接成功或失败，不进入成功缓存；仅有保留项不触发 failures 的快速重试分支。
+- `auto_connect.rs` 源码对新增提示逐条告警，按上一轮报告去重；其他工具状态变化时，同一提示不重复输出。提示消失后再次出现可以重新告警，不是跨重启永久去重。**Tauri 日志接线未编译／执行**，engine 回归不能证明该原生日志效果。
+- 新增合成测试遍历 Cursor、OpenClaw、OpenCode、VS Code、Codex、Hermes 六种布局：先写旧端口 launch，再以新端口对账，断言保留计数与安全提示、无成功／失败、配置字节及父目录项不变、skills 不落盘、重复报告稳定；另验 opt-out 与缺供给不误产保留提示。该端口场景直接覆盖预检路径，写入器保真仍由既有专项测试覆盖。
+
+### 失败历史与身份
+
+证据仍在 `target/t011-native-mcp-eval.obu9n14j/`，采用十四项身份的 `run-final-eval.py`。以下记录均先列举再执行，list exit 0；失败是运行期断言失败，不是编译失败，名称中的 green 不代表实际通过。旧记录不改绑为当前身份：
+
+| 记录 | run 实际结果 | 原因与处置 |
+|---|---|---|
+| `desktop-diagnostic-red-list/run` | exit 101；0 passed／1 failed／1767 filtered | `preserved == 1` 但 `preserved_entries` 为空，确认缺少逐条诊断 |
+| `desktop-diagnostic-green1-list/run` | exit 101；8 passed／2 failed／1758 filtered | 两支端口测试的前缀合同不一致；另一处对无 skills 目录的工具 `unwrap()` 导致 panic。保存合并前快照后合并重复测试，保留零写入、不泄密、稳定报告和分流断言，目录判断改为 `is_none_or()` |
+| `desktop-diagnostic-green2-list/run` | exit 101；8 passed／1 failed／1758 filtered | 生产已使用英文固定提示和工具名前缀，合并后的测试仍要求旧前缀；统一测试为当前英文合同后另取 green3 身份 |
+
+上述每组 list／run 具有相同的本组十四项身份；除下表三项外，其他十一项与 final4 相同。完整摘要保留在各自 JSON，最终核验器逐项比较，不拿当前摘要替代历史摘要：
+
+| 记录组 | `agent.rs` SHA-256 | `t011_tests.rs` SHA-256 | `auto_connect.rs` SHA-256 |
+|---|---|---|---|
+| `desktop-diagnostic-red` | `abf71224b501d878457b16add802bf48742730e41245124fe28d8a22a3b5812b` | `1b37fee4e31989b8d3d84c7780e19837c3070596f794ab14cc60bb831b0a742c` | `d9a7a70b06d5c518909f8b2112f7b52d64a63052b92fe907cc7ac9bfbcedef71` |
+| `desktop-diagnostic-green1` | `7b453fdad462f0c2856038e08bcc3c34b25c70e1fab88015052af605d5856201` | `1b37fee4e31989b8d3d84c7780e19837c3070596f794ab14cc60bb831b0a742c` | `bba6ea9a2f0d6d2e365854ea77182a6a96f8339a2768458508b653dd3f68b917` |
+| `desktop-diagnostic-green2` | `75f44556d4a3b324dabf99c52e39970ed0a4a928644e0ec443f78bdb1697e18c` | `833eb5f683ec7929148b3744efa86f256a1b095fbb8997a80064c206536025cc` | `bba6ea9a2f0d6d2e365854ea77182a6a96f8339a2768458508b653dd3f68b917` |
+
+每组 list 的 stderr 为 2661 B 既有告警，失败 run 为 2724 B，额外包含 Cargo 的测试失败提示；失败输出与本组身份均保留。历史 final3／final4 不修改。
+
+### green3 精确命令与结果
+
+```bash
+python3 -I target/t011-native-mcp-eval.obu9n14j/run-final-eval.py desktop-diagnostic-green3-list cli::agent::t011_tests:: --list
+python3 -I target/t011-native-mcp-eval.obu9n14j/run-final-eval.py desktop-diagnostic-green3-run cli::agent::t011_tests::
+python3 -I target/t011-native-mcp-eval.obu9n14j/run-final-eval.py agent-diagnostic-green3-list cli::agent:: --list
+python3 -I target/t011-native-mcp-eval.obu9n14j/run-final-eval.py agent-diagnostic-green3-run cli::agent::
+```
+
+底层分别为 `cargo test --locked --offline -q -p screenpipe-engine --lib cli::agent::t011_tests::` 和 `cargo test --locked --offline -q -p screenpipe-engine --lib cli::agent::`，列举时追加 `-- --list`。
+
+| 记录 | list 收集 | run 结果 | exit／源码稳定性／stderr |
+|---|---:|---|---|
+| `desktop-diagnostic-green3-list/run` | 9 | `9 passed; 0 failed; 0 ignored; 0 measured; 1758 filtered out`，0.60s | 两条均 exit 0、sources_unchanged=true，各 2661 B 既有告警 |
+| `agent-diagnostic-green3-list/run` | 58 | `58 passed; 0 failed; 0 ignored; 0 measured; 1709 filtered out`，5.38s | 两条均 exit 0、sources_unchanged=true，各 2661 B 同类告警 |
+
+**58 项包含这 9 项，不相加。** 当前九项保留原八项，并增加一支合并后的端口诊断测试；旧 8／57 不是本轮重跑结果。`-- --list` 只证明编译和非零收集，不等于执行断言。新增字段和报告的合成验证不替代 Tauri 轮询、日志及持久 opt-out 的原生验收。
+
+四条 green3 的 cwd／HEAD 一致，使用 `rustc 1.94.0 (4a4ef493e 2026-03-02)`，PATH 首段 `/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin`，`CARGO_NET_OFFLINE=true`，每条独占 `SCREENPIPE_DATA_DIR=<证据目录>/<记录名>-data`。`ORT_PREFER_DYNAMIC_LINK` 缺失，命令级 `ORT_LIB_PATH=/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4` 仅借用本机缓存解除链接阻塞，不证明供给、许可或可分发。
+
+六个大小写 proxy 变量同指 bind 但不 listen、持续至子进程退出的 loopback socket，`NO_PROXY=no_proxy=localhost,127.0.0.1,::1`。记录原文 `bound loopback socket without listen; held for the subprocess lifetime; not OS-level network isolation`。**这是代理变量守卫，不是 OS 级断网隔离。** 测试使用临时 HOME、合成 key／bundle 与假 Bun，没有读取真实用户配置、SecretStore、Keychain 或录制数据。
+
+### 本次十四项源码身份
+
+四条 green3 使用以下同一身份，与提交前源码字节核对。相对 final4 只有 `agent.rs`、`t011_tests.rs`、`auto_connect.rs` 三项变化；`managed_mcp.rs`、manifest 和 lock 均未改。把 Tauri 路径纳入身份不表示编译了它。
+
+```text
+75f44556d4a3b324dabf99c52e39970ed0a4a928644e0ec443f78bdb1697e18c  crates/screenpipe-engine/src/cli/agent.rs
+5cfaaaec39c7d42742d0371f2acf7959924b9d0689e14484a83569205c5d6b91  crates/screenpipe-engine/src/cli/agent/t011_tests.rs
+e7fa1c3b50094290e9a16200d298181cf3e8f83aeeecd6a31412f79649a95512  crates/screenpipe-engine/src/cli/agent/managed_mcp.rs
+1e10935142e70b6c722b526f2a12f5f92f9d451306674a1cf9c6579b02ec3a08  crates/screenpipe-engine/src/cli/mcp_bundle.rs
+7af9653c00e497e4c4a7dff18405eea07aaf6ed070f3de35e3e664c9c1b4c668  crates/screenpipe-engine/build.rs
+d70f9e8f8b45c6de07239b62dee608450b20a5621acdcab4eb6582c23ce77723  crates/screenpipe-engine/Cargo.toml
+ac5fb45bde3f8a928d79bc78fae06dc5e5ea6e7b7713e8f6b0989743d351f65b  crates/screenpipe-core/src/agents/mcp_bundle.rs
+8b2721152eb04fbc9bc26bc4a279ea20629b4240cc3d10a38d86eda4db5bf03a  crates/screenpipe-core/Cargo.toml
+c26c637231c6f3de84bdbd8f587ab200a64787967e9bb1b509075fab6562a6c9  crates/screenpipe-core/src/agents/acp/runtime.rs
+bba6ea9a2f0d6d2e365854ea77182a6a96f8339a2768458508b653dd3f68b917  apps/screenpipe-app-tauri/src-tauri/src/skills/auto_connect.rs
+3cf8224df168f3b93287fc0877fbd883630c7dde1c2dd36529f8424db2bb237a  apps/screenpipe-app-tauri/src-tauri/Cargo.toml
+ef13952ef5ea239582170002d3e5d7d877b271e19a1bf7e2bd0fb06724302e49  apps/screenpipe-app-tauri/src-tauri/Cargo.lock
+0f3d4728e065c92b5229a5c2fafaf45b215a0d143e8efcba38abf341b6e1442f  Cargo.toml
+096a3bb09b6413f3a76ad324e1d82c5d23bdb85757fc6415bdca2df50fbd2507  Cargo.lock
+```
+
+### 未验证部分与交付边界
+
+- 本轮未申请原生队列时段，未运行 `test:tauri`、原生构建或 bindings；Tauri 日志去重、轮询与持久 opt-out 未编译／执行。独立 Tauri lock 沿用上一节手工对齐状态，未由其 Cargo／原生构建验证。
+- 诊断不自动恢复旧端口，仍需用户检查对应工具的 MCP 设置并手动调整。它不把任意 loopback URL 或相似路径认领为本项目条目，不覆盖用户自定义或禁用配置。
+- TS 生成／迁移、CLI 消费面、固定 Bun 实体、真实 MCP 制品、实际资源复制、Windows／Linux 和分发许可仍开放；`@hono/node-server@1.19.9` 的 LICENSE／NOTICE 缺项未关闭。合成 bundle 与假 Bun 不等于真实供给验收。
+- 新核验器 `check-diagnostic-evidence.py` 保留旧 final4 核验器与报告，核对四条 green3、六条本轮失败历史、十四项源码、七份文档、历史验收逐字节保真、所有 Task checkbox 整行不变、十个变更路径、Rust 格式与 diff 检查。此前三次核验在标题唯一性断言处退出 1，未生成通过报告；随后回读发现五份同名草稿，已将全部字节保存到 `target/t011-native-mcp-eval.obu9n14j/acceptance-diagnostic-drafts.hfaepzxc/` 后收敛为一份。不能把这些核验器退出记作产品测试失败或通过。
+- `.specify/extensions.yml` 不存在，没有 extension hooks 可执行；无 push／merge／发布／上传／安装／重启 App，未改真实凭据、用户 MCP 配置、Pipe、workflow 或录制数据。**T011 保持 `[ ]`，T009／T025／T010、FR／SC、C＋D 与 140 T020／T021 的状态均不提升。**
+
 ## T023 状态汇总与保真边界（2026-12-04）
 
 **核对版本**：`210bc7e92cda080f1f0a4801c129f08579a9045f`。本 Task 只汇总已有证据、补正现行文档；没有改产品、manifest／lock 或用户文件，没有重新运行产品测试、真实授权、下载、推理、原生构建或 App。下表的测试数沿用各 Task 的被测版本与实际命令，不是 HEAD 复测，也不相加作为新通过数。`passed` 仅限括号内的证据范围，`partial` 表示局部已有证据，`blocked` 表示缺必要条件，`not-run` 表示未执行；文档汇总完成不代表 C＋D 完成。
