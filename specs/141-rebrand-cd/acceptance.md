@@ -2125,6 +2125,82 @@ python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py lifecycle-guar
 
 记录位于忽略目录 `target/t026-silero-supply.pcc1y4b1/logs/lifecycle-guard1-*`，清理 target 后不能假定附件仍在；上节的 `13499af2…` 属于 `9ebb0982e` 的取消修复字节，不改绑为本轮字节。提交前另检查 Rust 格式与 `git diff --check`。本补充仅补齐 manager 对象和合成持有任务的释放守卫；原生预下载误导日志、非 manager 直接 `new()` 的等待语义、真实语音精度／持续采集／资源竞争、完整 TESTING §4、Windows／Linux、Tauri 原生和网络中断后真实下载到激活整链仍未验收。模型 MIT 不补齐 vad-rs 代码许可或 ORT 供给／实际分发材料，T026 保持 `[ ]`。
 
+## T027 音频构建脚本去除 Bun 自动安装（2026-12-06）
+
+**本机合同通过，Task 仍未完成**：基线 `80751be89c71588ba3257636342a492c00b06501` 加本节产品／测试及 plan／tasks 差异。只删除 `crates/screenpipe-audio/build.rs` 的 `is_bun_installed()`、`run_bun_install_command()`、`install_bun()` 及 main 中调用；不新增 Bun 缺失错误。audio crate 无 Bun 功能消费者，Bun 仍由需要它的开发／桌面流程显式准备。本节不改变 CLI／桌面随包 Bun 的 T025 合同，不关闭 T014、T026 或整体 D3。
+
+### 范围与只读消费者核对
+
+- 已检查仓内 workflows、构建脚本、开发包装及安装说明，未发现已声明的调用链依赖「编译 audio 顺带安装 Bun」。需要 Bun 的 CI／App job 另有 setup-bun、显式安装或预装验证；`e2e-macos.yml` 先编 engine、后 setup-bun，后续 Bun 调用位于显式准备之后。只编 audio／engine 而不调用 Bun 的 job 不需要该副作用。
+- 桌面 `scripts/pre_build.js` 另有 `copyBunBinary()`；`scripts/dev/sp-dev-app` 显式要求 Bun；CONTRIBUTING／ONBOARDING 与开发脚本说明要求开发者预先准备工具。上述是静态核对，不是 workflow／CI／桌面执行证据；未改或执行这些流程。
+- 从基线和当前文件的 `#[cfg(target_os = "windows")]\nfn find_unzip` 起至文件尾逐字节比较一致：Windows ORT 1.22.0 获取／解压代码未动。audio Cargo.toml、根 Cargo.toml／Cargo.lock 未变，保留 `which` build dependency。不把无摘要的 Windows ORT、API 24 兼容风险或其平台门禁算作本项已解决。
+
+### 行为红绿测试与命令
+
+新增 `crates/screenpipe-audio/tests/build_script_supply_test.rs`，仅在 `#[cfg(unix)]` 收集。通过 `include!("../build.rs")` 编入产品源码，父测试在独占子进程调用同一 `main()`；不是另写一份模拟 build script。子进程清空继承环境，HOME、PATH 和工作目录均为本次临时目录。成功假 Bun 返回 0；假 sh／npm／curl／bash 只记录 argv 后返回 97，绝不启动下载或安装。父进程不修改自身 HOME／PATH；同时断言没有工具记录和 bin 以外的落盘内容。Unix 夹具不编入 Windows ORT 分支；Windows 不收集这些测试，不能据此声称 Windows 通过。
+
+改前先列举 3 项，再运行：`red1-list` exit 0；`red1-run` exit 101，**0 passed／2 failed／1 ignored**。失败断言均为「构建脚本不得探测或安装 Bun」，记录分别包含 `<临时目录>/bin/bun --version` 和 `<临时目录>/bin/sh -c curl -fsSL https://bun.sh/install | bash`。后者仅是被假 sh 截获的 argv，未执行管道；红测不是编译失败，也不是安装成功。删除后两支父测试转绿；ignored child 仅由父测试按 exact 名调用，不作为第三支独立产品验收计数。
+
+所有命令从本 worktree 根执行，运行器位于 `target/t027-audio-build.y3iscie9/scripts/run-eval.py`，SHA-256 为 `9a7da89925b14fb46ab362e9984c007bfc0bee920c24f8c6c3d8f64fc9a353a0`。环境为 Rust `1.94.0 (4a4ef493e 2026-03-02)`、PATH 前置对应 toolchain bin、`CARGO_NET_OFFLINE=true`、移除 `ORT_PREFER_DYNAMIC_LINK`，命令级 `ORT_LIB_PATH=/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4`；仅借用既有链接库，不证明 ORT 供给／许可。每条命令使用独占 `SCREENPIPE_DATA_DIR`。`SILERO_MODEL_PATH` 指向既有 target 内固定模型副本，本轮未运行模型推理。六个 proxy 变量指向本次 bind 但不 listen 的 loopback socket，`NO_PROXY/no_proxy=localhost,127.0.0.1,::1`；这是代理变量守卫，**不是 OS 级断网**。构建脚本夹具子进程另外使用上述 env_clear／假工具隔离。
+
+```bash
+python3 -I target/t027-audio-build.y3iscie9/scripts/run-eval.py red1-list build_script_supply_test --list
+python3 -I target/t027-audio-build.y3iscie9/scripts/run-eval.py red1-run build_script_supply_test
+python3 -I target/t027-audio-build.y3iscie9/scripts/run-eval.py green1-build-list build_script_supply_test --list
+python3 -I target/t027-audio-build.y3iscie9/scripts/run-eval.py green1-build-run build_script_supply_test
+python3 -I target/t027-audio-build.y3iscie9/scripts/run-eval.py green1-check check
+python3 -I target/t027-audio-build.y3iscie9/scripts/run-eval.py green1-manager-list audio_manager::manager::tests::t026_ --list
+python3 -I target/t027-audio-build.y3iscie9/scripts/run-eval.py green1-manager-run audio_manager::manager::tests::t026_
+python3 -I target/t027-audio-build.y3iscie9/scripts/run-eval.py green1-recovery-list audio_manager::vad_recovery::tests:: --list
+python3 -I target/t027-audio-build.y3iscie9/scripts/run-eval.py green1-recovery-run audio_manager::vad_recovery::tests::
+python3 -I target/t027-audio-build.y3iscie9/scripts/run-eval.py green1-speaker-list speaker:: --list
+python3 -I target/t027-audio-build.y3iscie9/scripts/run-eval.py green1-speaker-run speaker::
+python3 -I target/t027-audio-build.y3iscie9/scripts/run-eval.py green1-continuity-list vad_frame_continuity_test --list
+python3 -I target/t027-audio-build.y3iscie9/scripts/run-eval.py green1-continuity-run vad_frame_continuity_test
+```
+
+展开命令：构建脚本与连续性目标为 `cargo test --locked --offline -q -p screenpipe-audio --test <上述实际目标> -- [--list] --nocapture`；manager／recovery／speaker 为 `cargo test --locked --offline -q -p screenpipe-audio --lib <上述实际过滤器> -- [--list] --nocapture`；check 为 `cargo check --locked --offline -p screenpipe-audio --lib`。`--list` 只证编译和非零收集，不代替断言通过；红测须对本节所述改前字节复现，不能在当前字节上仍预期失败。
+
+| 最终目标／过滤器 | 列举 | 实跑结果 |
+|---|---:|---|
+| `--test build_script_supply_test` | 3 | 2 passed／0 failed／1 ignored（隔离 child） |
+| `cargo check ... --lib` | 不适用 | exit 0，Finished dev，14.31s |
+| `audio_manager::manager::tests::t026_` | 2 | 2 passed／0 failed |
+| `audio_manager::vad_recovery::tests::` | 7 | 7 passed／0 failed |
+| `speaker::` | 39 | 36 passed／0 failed／3 ignored |
+| `--test vad_frame_continuity_test` | 10 | 9 passed／0 failed／1 ignored |
+
+11 份 green1 记录均 exit 0；加 2 份 red1 共 13 份记录，全部 `sources_unchanged=true`。check 的 stderr 包含 22 条工作区既有 `license`／`license-file` 同时声明警告及编译进度；无本次 build.rs 或 unused import 警告，不能写成「无警告」。speaker stderr 的 `boom`、`formatted: 42`、`Failed to initialize ORT API` 来自四支 `catch_panic_into_error_*` 的预期 panic 捕获，测试仍通过；其余 green1 stderr 为空。结果不与 T026 既有 final2／cancellation／lifecycle 轮次相加。
+
+### 本轮输入身份
+
+以下 18 项摘要在所有 green1 记录中一致并与磁盘核对。相对 `80751be89`／`lifecycle-guard1` 的 17 项输入，只有 build.rs 改变，新增夹具是第 18 项。历史 build.rs 摘要 `ffe37cd365b5b651172d60bc7aaeb6fca304db10af57ba3d67fcd50ac8c5844a` 仍归其原提交／测试，不改绑旧表。
+
+| 输入文件 | SHA-256 |
+|---|---|
+| `crates/screenpipe-audio/src/vad/mod.rs` | `b5e793754aab945b70a875f5f57f9093090ad6fd8a1814c19d748dd325979313` |
+| `crates/screenpipe-audio/src/vad/silero.rs` | `b31e8351ff2416fe8e3b8327be3a4ae64825b41bc0febe4e626a1b712df313ba` |
+| `crates/screenpipe-audio/src/vad/silero_tests.rs` | `d85af084a884095f25b2e8b07dfe3e45046c6a469fc8e79b12ee560730c4c664` |
+| `crates/screenpipe-audio/src/models/download.rs` | `40ab1a32cab3e8c56ed16fc6afce36cd2a72bd5a8f78bb1a58cf30483de3848f` |
+| `crates/screenpipe-audio/src/audio_manager/mod.rs` | `ad29480e4c05b01b2cf8a60ecf45dd11fcc23b2425e9bc62327874eca70d9011` |
+| `crates/screenpipe-audio/src/audio_manager/manager.rs` | `57940747aba38bc76e2217a4e893c6ebd46d3526719049fca89c238e3fb4f316` |
+| `crates/screenpipe-audio/src/audio_manager/vad_recovery.rs` | `0e41ee6aa2185492509bc0d0c263f0b2c3701ad6c4cb4621c506e199db486c36` |
+| `crates/screenpipe-audio/src/audio_manager/vad_recovery_tests.rs` | `47024f9d4fff24e696274bf7ca7f21f3fedd8b53401cb24a7dfdb3cc1217826a` |
+| `crates/screenpipe-audio/src/speaker/prepare_segments.rs` | `473e73b32c6cf8f57a768f540d333bcf0b0ba3c8f34c6416b2d1c77be6a6d09c` |
+| `crates/screenpipe-audio/src/speaker/models.rs` | `a261d55a28f5a5cb7c3460cd2b6b03633d882f35aa1ee11de64f76cf48b7b015` |
+| `crates/screenpipe-audio/tests/vad_frame_continuity_test.rs` | `c1de77f6533a3261821bda0d2d80824b92acd0b1371b5f52314ed8b120721ae1` |
+| `crates/screenpipe-audio/models/silero/LICENSE` | `2e63e9a38b6e8fc0c7bc37ce174caca1862870856c6daf5697cfb785e925520b` |
+| `crates/screenpipe-audio/src/utils/ort_watchdog.rs` | `dcf584ef9e775ba77bf517b801f7eeb4f22f1562932e988f0d7c686481cb3f9b` |
+| `crates/screenpipe-audio/Cargo.toml` | `45426c0d8b2ddf372c78438b83435bf2a4623787769dcb9a4a3a20056242a42e` |
+| `crates/screenpipe-audio/build.rs` | `c7aaa345be12693df36e939fb13cdeb8c749790f145be2cb088b58fdb5aca96a` |
+| `Cargo.toml` | `0f3d4728e065c92b5229a5c2fafaf45b215a0d143e8efcba38abf341b6e1442f` |
+| `Cargo.lock` | `096a3bb09b6413f3a76ad324e1d82c5d23bdb85757fc6415bdca2df50fbd2507` |
+| `crates/screenpipe-audio/tests/build_script_supply_test.rs` | `3762453154602bb961b5eefe3b50daef27fb97439fa0ca34387dfd571b27e354` |
+
+### 未验与解除条件
+
+日志／JSON 在忽略目录 `target/t027-audio-build.y3iscie9/logs/`，基线副本及 runner 同目录保存；附件随 target 清理可能消失，不是永久项目入口。本轮只在 arm64 macOS 执行；Linux／Windows、真实 CI 和桌面构建 not-run。T027 保持 `[ ]`，解除需在获准的平台环境验证删除后的脚本不再调用 Bun／npm 安装，同时保留 Windows ORT 原有合同；不能拿 Unix 零收集或静态删除代替 Windows 运行证据。不改 `.github/workflows/release-cli.yml`，未执行安装、下载 Bun／ORT、真实录制、Tauri 原生、发布或 push，不读取真实模型缓存／secret。`docs/TESTING.md` §4、T026 真实音频与生命周期整链、T025 固定平台 Bun／MCP payload 和 T014 ORT／metallib 仍按各自门禁开放。删除了编译 audio 的偶然工具安装兜底；依赖该未声明副作用的外部流程需自行显式准备 Bun，不能宣称所有仓外调用均已核对。
+
 ## T012 speaker 模型固定来源与运行期内容校验（2026-12-03）
 
 **未完成 Task 的完整性切片**：实现已提交于 `c5e2ca017`；测试时为 `599790d35` + 该提交的 `crates/screenpipe-audio/src/models/download.rs`、`src/speaker/models.rs` 产品／测试差异。固定内容、运行期校验与缓存保护已实施；模型导出链、专用许可／归属、真实录音和平台验收仍缺证，T012 保持 `[ ]`，不以局部通过关闭整个 FR-009／FR-012。

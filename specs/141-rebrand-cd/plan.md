@@ -86,6 +86,7 @@ specs/141-rebrand-cd/
    **T011 UI 配置生成前置（2026-12-05）**：前端尚无可信本地 launch 接口；新增宿主 command 必须连同官方生成绑定一起交付，`bindings:generate`／`bindings:check` 均进入 `native-build-queue.ts test`。机器级时段未确认，切换实现保持 **blocked**，不提交缺绑定的半成品。既定 D2-local 不为未被调用的 `forceNpx` 增加 registry 回退例外；保留四条历史默认识别与用户修改守卫。接口、调用面及解除条件集中见 [UI 消费合同](contracts/supply-resources.md#t011-ui-可信启动接口待实现)，本次仅补前置，不提升 Task／FR／SC。
 6. **D3**：逐资源确定固定源、校验、MIT 权利证据和失败回归。用户已确认权利；若盘点仍找不到可核验的具体固定内容/来源或授权链，任务 blocked，不删除 PII 功能作捷径。
    **T026 Silero 独立切片（2026-12-05）**：固定公开 v6.3 模型及同提交 MIT 原文，沿用旧缓存名，复用同一共享下载器实例保留校验失败态。首次缓存校验异步，因此 AudioManager 不等待 `SileroVad::new()`，先使用 WebRTC；后台最多等待模型就绪 120 秒，再在 blocking 线程构建 ORT session。包装器只在整块开始接入就绪引擎，`prepare_segments` 整块持锁防止 480／512 与输出阈值跨设备串扰；设置由 Silero 翻转到 WebRTC／禁用时替换旧包装器、取消交付。加载失败不自动重建，不能将超时或取消等待说成取消底层下载／原生线程。合成回归和显式临时模型路径的推理接口探测分别记录，真实语音精度、持续录制、TESTING §4、manager 层释放及平台／分发缺证仍保留，T026 不勾选；不改 vad-rs、manifest／lock，不触真实模型缓存或 Tauri 原生队列。
+   **T027 音频构建工具副作用（2026-12-06）**：基线 `80751be89c71588ba3257636342a492c00b06501`。audio crate 无 Bun 功能消费者，仓内已声明的 Bun 调用链另有显式准备；只移除其 build.rs 的 Bun 探测与全局安装，不把 Bun 缺失变成 audio 构建错误。新增独占子进程夹具，以临时 HOME／PATH、成功假 Bun 和拦截安装的假工具运行真实 build script；先证实旧实现触碰工具，再删除并转绿。父测试不修改进程环境。Windows ORT 下载体、`which` 依赖及 manifest／lock 不变，其无摘要、版本兼容与平台门禁仍归 T014。验证限本机 build-script 合同和定向音频回归，不关闭 T025／T026 或完整 D3。
 7. **D4**：逐仓库比对旧 rev 与候选上游 tree/patch、manifest feature、许可材料；优先采用已存在可验证的上游正式版。新镜像/上传没有具体目标前不操作；未证明补丁等价或缺平台测试则 blocked。
 8. **V1**：映射 FR/SC→Task→测试与真实验收前提；记录所有未解决 provider、来源、许可/平台项；不代 AB 完成 140 T020/T021。
 
