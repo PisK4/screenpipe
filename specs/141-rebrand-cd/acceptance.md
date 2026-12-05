@@ -2404,6 +2404,46 @@ bun --no-env-file run --cwd apps/screenpipe-app-tauri build:tauri:status
 
 这是某一时刻的队列／TCP 探测，不是可用性保证；端口拒绝连接不证明服务未安装，也未检查服务配置或运行 sccache 协议检查。AB 会话确认自身没有占用或预留原生时段，不覆盖其他会话排期，也不构成新增执行授权。因既有共享缓存不可用，**停止在预检**：未运行 `test:tauri`（包括 `-- --list`）、原生构建或 bindings，未请求编译槽、未启停／替换缓存、未安装依赖或启动 App。现有 stage 未强制重建，产物身份不变；T009 仍 `[ ]`、FR-008 仍 `blocked`，`@hono/node-server@1.19.9` 许可缺项与 App 原生验收分别保持开放。
 
+## T009 Hono 固定来源与许可缺口复核（2026-12-05）
+
+在 `43cac6090d34e4f1ea71e451ad7da9ce6aa876f9` 的干净树上，只做 `@hono/node-server@1.19.9` 的公开来源取证。未改产品、依赖／lock、收集器、通知或旧 bundle；不是产品测试或分发审核，不改变历史 stage／测试记录，T009／T025 保持 `[ ]`，FR／SC 与 140 义务不提升。
+
+### 来源与内容身份
+
+- npm 官方元数据：[1.19.9](https://registry.npmjs.org/@hono%2fnode-server/1.19.9) 的包名／版本与安装包相同；`gitHead` 为 `26f5e89da0abd87752da1f35dc01010f1d428648`。
+- `git ls-remote` 的 `refs/tags/v1.19.9` 为 `72722b6d0afed730ef614343661f104300e89c11`，解引用为同一 `gitHead`；tag 只是本次来源线索，后续引用使用固定 commit。
+- [官方归档](https://registry.npmjs.org/@hono/node-server/-/node-server-1.19.9.tgz) 23,781 B，SHA-256 `a6c2c236d9a9a0191b4ec19f06b7cf20bc0578bbe6422ffd7eeebc92d1d136e9`，SHA-1 与 registry `shasum` 相同；SHA-512 为 `sha512-vHL6w3ecZsky+8P5MD+eFfaGTyCeOHUIFYMGpQGbrBTSmNNoxv0if69rEZ5giu36weC5saFuznL411gRX7bJDw==`，与当前 lock 一致。归档 54 个普通文件与已安装包逐字节相同，无需安装或执行包内容；只核对这一项，不推广到整个镜像依赖闭包。
+- 固定提交的 [package.json](https://raw.githubusercontent.com/honojs/node-server/26f5e89da0abd87752da1f35dc01010f1d428648/package.json) 为相同名称／版本，声明 MIT；2,632 B，SHA-256 `7ef3e01019b9a73fa93826340f87f1bfa22fcdf2ffa34c2db0322b0ae6b346a5`，Git blob `58fbc79796fbe57bba6b6e4e7d35cf69faaf2644`。
+- 固定提交的 [README.md](https://raw.githubusercontent.com/honojs/node-server/26f5e89da0abd87752da1f35dc01010f1d428648/README.md) 为 8,424 B，SHA-256 `16a42165b6ad04b61983877cdee073716a69152c1427b559a2287e0a2695cc8e`，Git blob `e0c5f796fd49ab0bff47244031669921dae0284e`；末尾 `## License` 下只有 `MIT`，不是许可正文。两份原文的 Git blob 均与固定源码树对应项一致。
+- 固定 commit 的 `/LICENSE` 请求返回 HTTP 404（curl exit 56）；随后用 GitHub 未截断递归树核实共 66 项，路径不含 `license`／`licence`／`notice`／`copying`／`copyright`。官方归档亦无这些许可命名文件。该组合证据不是“只试一个猜测文件名”或本机安装遗漏；仍不声称完成所有源码注释的法律审查。
+
+### 命令、附件与结果边界
+
+全部从当前 worktree 执行；下载内容各放独占空子目录，Python 用 `-I`，归档只在内存读取、不展开或执行。附件位于 ignored `target/t009-upstream-license.kwj6j5yl/`；前两项保存的元数据／tag 输出已由下面自检核对，来源查询形式如下，其余下载和自检为本轮直接执行的命令：
+
+```bash
+curl --fail --silent --show-error --proto '=https' --tlsv1.2 --max-time 60 --output target/t009-upstream-license.kwj6j5yl/npm-metadata/version.json 'https://registry.npmjs.org/@hono%2fnode-server/1.19.9'
+git ls-remote --tags https://github.com/honojs/node-server.git 'refs/tags/v1.19.9' 'refs/tags/v1.19.9^{}'
+curl --fail --silent --show-error --proto '=https' --tlsv1.2 --max-time 60 --output target/t009-upstream-license.kwj6j5yl/commit-license/LICENSE https://raw.githubusercontent.com/honojs/node-server/26f5e89da0abd87752da1f35dc01010f1d428648/LICENSE
+# exit 56；HTTP 404；未取得正文
+curl --fail --silent --show-error --proto '=https' --tlsv1.2 --max-time 60 --output target/t009-upstream-license.kwj6j5yl/commit-package/package.json https://raw.githubusercontent.com/honojs/node-server/26f5e89da0abd87752da1f35dc01010f1d428648/package.json
+# exit 0
+curl --fail --silent --show-error --proto '=https' --tlsv1.2 --max-time 90 --output target/t009-upstream-license.kwj6j5yl/npm-archive/node-server-1.19.9.tgz https://registry.npmjs.org/@hono/node-server/-/node-server-1.19.9.tgz
+# exit 0
+gh api 'repos/honojs/node-server/git/trees/26f5e89da0abd87752da1f35dc01010f1d428648?recursive=1' > target/t009-upstream-license.kwj6j5yl/commit-tree/tree.json
+# exit 0；truncated=false；66 项
+curl --fail --silent --show-error --proto '=https' --tlsv1.2 --max-time 60 --output target/t009-upstream-license.kwj6j5yl/commit-readme/README.md https://raw.githubusercontent.com/honojs/node-server/26f5e89da0abd87752da1f35dc01010f1d428648/README.md
+# exit 0
+python3 -I target/t009-upstream-license.kwj6j5yl/scripts/check-evidence.py
+# exit 0；registry SRI＝lock＝归档；54 文件一致；tag＝gitHead；固定源码无许可命名文件；README 仅 MIT；旧 manifest 未变
+```
+
+自检还确认旧 manifest SHA-256 仍为 `20459db42489eb31e98518bcbca7462e63b1e82edb61a1ef8303dad8b924ea91`。未验证 registry 签名／完整上游构建可复现性，未重建 98 文件 bundle，未运行 MCP／Tauri／bindings／App，未申请原生队列时段、不下载 Bun，不安装依赖、发布或上传。附件可用于本机复核，清理 target 后不能假定仍存在。
+
+### 结论与解除条件
+
+内容身份得到单项补证，但该固定版本没有可直接补抓的独立许可正文。保留现有收集器的缺项失败语义，不新增“来源声明等于正文”的回退，不手写或复制另一 revision 的许可来冒充对应材料；真实 bundle 分发继续 blocked。解除需能绑定该版本内容的权利方原始许可／归属材料，或另行核定且保留行为的固定替代项；这仍不替代整体内联成分与再分发权审核。机器级原生时段、App 资源复制、固定 Bun 和 CLI／UI 消费入口仍分别开放。
+
 ## T008 执行证据（2026-12-03）
 
 被测 worktree：`feature/rebrand-cd`，T007 基线 `07c99d7b6` + 本 T008 未提交差异。`bun run bindings:generate` 更新了检入的 `lib/utils/tauri.ts` 命令文档，不改变 command 签名；前述 `bindings:check` 失败仅因文档不一致，生成后复查通过。`src-tauri` 命令经官方 `native-build-queue.ts`、`pre_build.js` 与机器级队列执行；skills wiremock 使用显式 loopback 端口 `48811`–`48818`。

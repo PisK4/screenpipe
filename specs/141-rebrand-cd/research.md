@@ -152,6 +152,8 @@ core 共用 `resolve_in/from_env/stdio_args/http_args`，固定逻辑身份 `scr
 
 **许可与分发边界**：stage 原样复制根 MIT 与能定位的已安装依赖 LICENSE/NOTICE，缺项列 distribution blocked，缓存复用保留该列表。许可收集以静态 bare import 为根沿已安装声明依赖图遍历，跳过 Node 内置模块；按声明者目录解析、按真实安装位置防环，按 name@version 合并许可，同身份正文／声明冲突即失败，不覆盖旧 bundle。真实产物同时保留 zod `3.25.76`／`4.3.5` 原文；`@hono/node-server@1.19.9` 安装包仅有 README／dist／package.json，没有 LICENSE／NOTICE 正文，仍是分发阻塞项，不代上游补写。该收集不等于 Bun 实际内联成分的完整清单或权利审查，镜像 lock 下载也不等于上游来源核验，不把根 MIT 覆盖第三方。MCP bundled skills 的 22 项正文与 canonical 文件一致；陈旧 CLI 生成物依据既有 `81a566ace` 原文在 `e18df84c2` 单独同步，本次生成物摘要未变。新旧结果分别见 acceptance，不覆盖历史失败。
 
+**T009 Hono 上游复核（2026-12-05）**：对 `@hono/node-server@1.19.9` 补查 npm 官方元数据／归档与 `v1.19.9` 固定源码。归档 SHA-512 与现有镜像 lock 相同，54 个文件与本机安装包逐字节一致；该包的内容身份得到独立比对，不扩展为其他依赖的上游证明。npm `gitHead` 与 tag 解引用同为 `26f5e89da0abd87752da1f35dc01010f1d428648`，源码 package.json 为相同名称／版本。固定提交的 LICENSE 请求返回 404，未截断递归树 66 项也无许可命名文件，README 只有 `MIT`；归档亦无正文。因此不加“上游补齐”回退，不改收集器／通知或旧 bundle，不用另一版本、第一方 MIT 或手写标准文本代替。解除仍需可绑定该内容的权利方原始正文／归属材料及审核，详见 [补证验收](acceptance.md#t009-hono-固定来源与许可缺口复核2026-12-05)。本轮仅公开来源取证，无产品测试／原生执行，T009／T025／FR／SC 不提升。
+
 #### T010 前置核查：standalone CLI 没有本地 MCP 供给（2026-12-03）
 
 在 T009 检查点 `923c11181` 上重新核实，CLI 不能只替换 `agent.rs` 的四处字符串：
