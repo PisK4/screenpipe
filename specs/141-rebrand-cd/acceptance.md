@@ -1918,6 +1918,103 @@ cargo test --locked --offline -p screenpipe-redact --lib --features onnx-cpu,opf
 
 关闭对应项须补齐固定 revision 的原始许可／NOTICE／上游声明、解释 README 与 LICENSE 的来源差异、核实代码与权重的适用权利，并补实际实体／推理／平台及受影响运行回归。两个 pin 仍由旧方 HF 仓库提供，删库或不可访问会失败，不回退分支、不自建镜像；内容固定不等于来源自主或长期可用。上述条件未满足前 T013 与对应分发保持 blocked。
 
+## T026 Silero 固定供给与后台恢复（2026-12-05）
+
+**未完成 Task 的产品切片**：测试基线为 `4350c61c8cffd8889fd7eaa6afb7ca20cbd2c918` 加本节列出的 audio 产品／测试差异。固定模型来源、首次缓存／下载校验及 AudioManager 的后台就绪恢复已实施；T026 保持 `[ ]`，不提升整个 FR-009／FR-012 或 SC-004–006，不关闭 T012／T022、140 T020／T021。T022 与 T023 的历史静态结论保留原时点，后续产品变化以本节为准。
+
+### 固定实体与原始许可
+
+- 模型 URL：`https://raw.githubusercontent.com/snakers4/silero-vad/57053ec6ef95ab4704d380e3ff5b98c2f093586c/src/silero_vad/data/silero_vad.onnx`。
+- 同提交许可 URL：`https://raw.githubusercontent.com/snakers4/silero-vad/57053ec6ef95ab4704d380e3ff5b98c2f093586c/LICENSE`。
+- 固定提交消息为 `v6.3 models`，不是旧缓存文件名暗示的 v5；保留 `silero_vad_v5.onnx` 名称以复用现有缓存位置，不创建无人管理的另一份旧缓存。不同内容的旧文件不作为 ready，固定内容取得并验证前保留原字节，不降级到旧分支来源。
+
+| 对象 | 字节数 | SHA-256 | 固定提交的 Git blob |
+|---|---:|---|---|
+| `src/silero_vad/data/silero_vad.onnx` | 2,204,103 | `f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31` | `f3aa68d990e039c19832edc9c04f79e473bf71b3` |
+| `LICENSE` | 1,075 | `2e63e9a38b6e8fc0c7bc37ce174caca1862870856c6daf5697cfb785e925520b` | `0bf5e90cac691b999d4a35044f97167d7bbbf0b9` |
+
+公开实体与固定 Git tree 的 size／blob 已对应，原始 MIT 正文逐字保存到 `crates/screenpipe-audio/models/silero/LICENSE`，版权为 `Copyright (c) 2020-present Silero Team`，不加我方源码 header；模型不入仓，不据此声称权重随包。证据位于忽略目录 `target/t026-silero-supply.pcc1y4b1/` 的 `content-identity.json`、`metadata/`、`model/`、`license/`，清理 target 后不能假定附件仍存在。该模型 MIT 不补齐 vad-rs-1 的代码许可／补丁归属缺口，也不覆盖 ORT 运行库或完整分发审核。
+
+### 运行合同与明确取舍
+
+- `SileroVad` 复用同一 `ModelDownloader` 实例，保留其确定性坏摘要失败态；首次磁盘命中仍在后台核对 size／SHA-256，验证前不返回路径。HTTP 非成功状态、HTML、空响应拒绝；唯一临时文件与好文件不替换沿用共享下载器，失败只清理本次临时文件。记忆化后仅查存在性，不声称抵御运行中外部改写或具备跨进程原子发布锁。
+- `ensure_model_downloaded()` 非阻塞；`ensure_model_available()` 从原无限轮询改为每 200ms 查询、最多等待模型就绪 120 秒。`SileroVad::new()` 再用 `spawn_blocking` 构造，既有 ORT 初始化 30 秒 watchdog 保留；120 秒不是模型构建或整个任务的总时限。
+- AudioManager 不在录制启动路径等待 `SileroVad::new()`：先构造 WebRTC，后台等待／加载；就绪结果只在完整音频块开始的 `frame_size()` 接收。若第一块开始前已就绪，该块可使用 Silero；否则保持 WebRTC 直到后续块开始，不承诺固定两块内恢复。切换前回放记录的阈值，帧处理中不把 480 窗口换为 512。
+- `prepare_segments()` 从取帧长到阈值复位整块持一次 VAD 锁，后续 segmentation／发送在释放锁之后。这样避免并发块混用帧长与输出设备 `0.15` 阈值；代价是同一 manager 的 VAD 分析串行，未做压力／性能测量。`apply_options()` 等 VAD 锁时不持 options 读写锁，保留原 engine build gate。
+- 显式 WebRTC／禁用音频不创建恢复加载；有效选择未变复用引擎。切换选择通过替换旧包装器关闭交付通道、abort 等待；包装器释放亦如此。已开始的 `spawn_blocking`／ORT 原生工作不能强制取消，共享下载器独立任务也不随包装器自动终止，不能写成完全无残留任务。
+- 包装器加载失败或等待超时后保持 WebRTC，不自行重启加载。重新启用 Silero或重新创建 manager 可发起新的等待，但进程级单例的确定性坏摘要不会因此清零。共享下载器仍有自身重试／后台校验行为，不把该合同误写为所有下载均在 120 秒后停止。
+
+### 红测、编译失败与最终回归
+
+先后执行并留档：`supply-red-run` 为 0 passed／2 failed／2 ignored，揭示浮动源和未校验缓存直接 ready；`recovery-red-run` 为 2 passed／2 failed，揭示没有后台交付及加载工厂未执行；`integration-red1-run` 为 5 passed／2 failed，揭示设置变更仍切入 512 与并发块丢失 `Some(0.15)`。三轮 exit 101，日志与各自输入摘要分别保留，不与最终计数相加。首次 `supply-green1-list` 因传入 `&str` 而 `ModelDownloader::new` 要求 `String` 编译失败，修正为 `.to_string()` 后进入后续验证；不把该失败改写成测试断言失败。
+
+最终使用 Rust `1.94.0`、`--locked --offline`、`CARGO_NET_OFFLINE=true`；命令级前置 `/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin`，移除 `ORT_PREFER_DYNAMIC_LINK`，`ORT_LIB_PATH=/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4`。这只是借用已存在本机库链接，不是 ORT 供给／许可验收。`SCREENPIPE_DATA_DIR` 为每条命令独立的 target 子目录；`SILERO_MODEL_PATH` 显式指向上述 target 内已核验模型副本，不访问真实模型缓存。
+
+运行器将六个 HTTP(S)／ALL proxy 变量指向本次持有但不 listen 的 loopback socket，`NO_PROXY=no_proxy=localhost,127.0.0.1,::1`，**不是 OS 级断网**。共享下载器旧非 ignored 测试含 example.com 启动请求，本轮在该环境守卫下运行，不声称绝无联网尝试。未校验缓存用例只把 HOME／XDG_CACHE_HOME 传给独占子进程，不修改并行父进程环境；该用例验证 not-ready 与旧字节保留，不等于真实下载失败整链验收。
+
+实际命令（每组先列举，后执行；运行器在根 workspace 展开为 `cargo test --locked --offline -q -p screenpipe-audio --lib <filter>`；continuity 展开为 `--test vad_frame_continuity_test`）：
+
+```bash
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py final2-supply-list vad::silero::tests:: --list
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py final2-supply-run vad::silero::tests::
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py final2-recovery-list audio_manager::vad_recovery::tests:: --list
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py final2-recovery-run audio_manager::vad_recovery::tests::
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py final2-vad-list vad:: --list
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py final2-vad-run vad::
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py final2-speaker-list speaker:: --list
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py final2-speaker-run speaker::
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py final2-downloader-list models::download::tests:: --list
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py final2-downloader-run models::download::tests::
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py final2-continuity-list vad_frame_continuity_test --list
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py final2-continuity-run vad_frame_continuity_test
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py final2-compatibility-list t026_fixed_model_runs_16khz_512_sample_inference --ignored --list
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py final2-compatibility-run t026_fixed_model_runs_16khz_512_sample_inference --ignored
+```
+
+| 过滤器／目标 | 列举数 | 实跑结果 | 范围 |
+|---|---:|---|---|
+| `vad::silero::tests::` | 4 | 2 passed／2 ignored，exit 0 | 固定来源、隔离坏缓存不 ready；父测试内另启动隔离子进程，不重复计数 |
+| `audio_manager::vad_recovery::tests::` | 7 | 7 passed，exit 0 | 假引擎交付、阈值、非阻塞、包装器释放取消、显式选择、设置变更与并发块 |
+| `vad::` | 4 | 2 passed／2 ignored，exit 0 | 本轮与 silero 过滤器重叠，不相加 |
+| `speaker::` | 39 | 36 passed／3 ignored，exit 0 | 不运行真实 LFS 模型／音频用例 |
+| `models::download::tests::` | 16 | 13 passed／3 ignored，exit 0 | size／SHA、温缓存后台验证、坏字节不提升、好文件不替换、并发单飞及临时文件保留；三支真实下载用例未运行 |
+| `--test vad_frame_continuity_test` | 10 | 9 passed／1 ignored，exit 0 | 原生窗口连续覆盖、短语音密度、WebRTC 末帧补零；真实录音用例未运行 |
+| 固定模型显式路径推理（`--ignored`） | 1 | 1 passed，exit 0 | 当前 vad-rs 加载真实固定 v6.3，16 kHz／512 零样本连续三帧、reset 后再一帧；概率有限且处于 0–1，仅接口兼容，不是语音精度 |
+
+final1 的 14 份记录对应 `vad_recovery_tests.rs` 修正前字节，仅保留为历史。修正漏报的异步 panic 测试后，以未修改的同一运行器和 `final2-*` 前缀重新执行全部 14 条列表／实跑命令；14 份记录均 exit 0、`sources_unchanged=true`、stderr 无 warning，17 项输入摘要彼此一致且与当前文件字节逐一吻合。`runner_sha256` 全部相同：`e49310a9d2e62b516054bebd70a35653dcdca50464a8ab7f237798b0c1d21027`，运行器未更改。`--list` 本身不证明断言通过。忽略目录中的一次性运行器／日志不是永久项目测试入口，日志清理后仍可按下列 Cargo 展开命令和环境复现。
+
+### 本轮被测输入 SHA-256
+
+| 文件 | SHA-256 |
+|---|---|
+| `crates/screenpipe-audio/src/vad/mod.rs` | `b5e793754aab945b70a875f5f57f9093090ad6fd8a1814c19d748dd325979313` |
+| `crates/screenpipe-audio/src/vad/silero.rs` | `ca8fb0e92cbec9ef4992db32337c2794b5f3af56ea2129b0b290d4d4e01f3ded` |
+| `crates/screenpipe-audio/src/vad/silero_tests.rs` | `d85af084a884095f25b2e8b07dfe3e45046c6a469fc8e79b12ee560730c4c664` |
+| `crates/screenpipe-audio/src/models/download.rs` | `4d6e88269d79631e20ad1f4be45f53afbe8721c204c9745549d909ebe921dabd` |
+| `crates/screenpipe-audio/src/audio_manager/mod.rs` | `ad29480e4c05b01b2cf8a60ecf45dd11fcc23b2425e9bc62327874eca70d9011` |
+| `crates/screenpipe-audio/src/audio_manager/manager.rs` | `d342e65047829bf78af800e0ad45e8bbd37460d1790c63b2913c9fc94d672c7a` |
+| `crates/screenpipe-audio/src/audio_manager/vad_recovery.rs` | `d00db9a4de1f49bf42e31b508ce72c424853d32bf420f6a8ff5cd0eb701e088c` |
+| `crates/screenpipe-audio/src/audio_manager/vad_recovery_tests.rs` | `a7da3688bfbc219936b46a6dcba781d3865fb6ae4c2e0462ae9ce31de9c39132` |
+| `crates/screenpipe-audio/src/speaker/prepare_segments.rs` | `473e73b32c6cf8f57a768f540d333bcf0b0ba3c8f34c6416b2d1c77be6a6d09c` |
+| `crates/screenpipe-audio/src/speaker/models.rs` | `a261d55a28f5a5cb7c3460cd2b6b03633d882f35aa1ee11de64f76cf48b7b015` |
+| `crates/screenpipe-audio/tests/vad_frame_continuity_test.rs` | `c1de77f6533a3261821bda0d2d80824b92acd0b1371b5f52314ed8b120721ae1` |
+| `crates/screenpipe-audio/models/silero/LICENSE` | `2e63e9a38b6e8fc0c7bc37ce174caca1862870856c6daf5697cfb785e925520b` |
+| `crates/screenpipe-audio/src/utils/ort_watchdog.rs` | `dcf584ef9e775ba77bf517b801f7eeb4f22f1562932e988f0d7c686481cb3f9b` |
+| `crates/screenpipe-audio/Cargo.toml` | `45426c0d8b2ddf372c78438b83435bf2a4623787769dcb9a4a3a20056242a42e` |
+| `crates/screenpipe-audio/build.rs` | `ffe37cd365b5b651172d60bc7aaeb6fca304db10af57ba3d67fcd50ac8c5844a` |
+| `Cargo.toml` | `0f3d4728e065c92b5229a5c2fafaf45b215a0d143e8efcba38abf341b6e1442f` |
+| `Cargo.lock` | `096a3bb09b6413f3a76ad324e1d82c5d23bdb85757fc6415bdca2df50fbd2507` |
+
+### 未执行、剩余风险与解除条件
+
+- 未启动／安装 App、未访问真实缓存／录音／配置／凭据，不改 vad-rs、manifest／lock、模型算法或阈值。真实语音精度、持续采集写入／查询、资源竞争、完整 `docs/TESTING.md` §4 与 Windows VAD 精度条目、Windows／Linux 和 Tauri 官方队列原生验收均 not-run。
+- manager 最后释放时的直接取消行为尚未由真实 manager 夹具验证；本轮只覆盖包装器释放、设置替换与既有共享生命周期的源码接线，不将它写成端到端通过。未验证网络中断后真实下载到激活的整链，合成通道交付不替代该项。
+- 本切片新增的设置取消窗口尚未修复：`apply_options()` 若在 `reconfigure_vad()` 替换槽位后、`options.write()` 完成前被取消，实际 VAD 与配置快照可能不一致；后续按旧快照提交同值设置会跳过替换，不能保证自愈，需重新创建 manager。该路径未自动化复现，不能记为已修复；后续须同时覆盖取消一致性与 options 读取不被模型／整块 VAD 等待阻塞。
+- 原生预下载调用方 `apps/screenpipe-app-tauri/src-tauri/src/main.rs` 仍把首次 not-ready 记录为 `silero vad pre-download failed (will retry)`。首次缓存校验异步后，即使磁盘缓存正确，该路径也可能输出误导性 warn；这是本切片引入的可观测性回归，本轮不改原生调用方、未验证实际日志，后续需区分等待就绪与真正失败。
+- 直接调用 `SileroVad::new()` 的冷缓存行为由立即 Err 改为最多等待模型就绪 120 秒后 Err，再构建时仍另有 ORT watchdog；生产 AudioManager 已改为后台等待，但 `onnx_model_test`、`core_tests`、`accuracy_test`、`continuous_recall_stress_test`、benchmark／eval 等直接调用方的本地或 ignored 运行可能增加等待。`create_vad_engine()` 也保留该等待语义；未将这些未运行的调用方记为回归通过。
+- 共享下载器三支 ignored 真实下载测试仍有浮动 master 测试输入，本切片未运行或改写它们；不影响上述产品固定 URL，也不把它们算作固定来源验收。ffmpeg／Whisper、speaker 许可与导出链、metallib／ORT、vad-rs 正式候选等价与许可／归属分别开放。
+- 关闭 T026 仍需真实语音／持续录制及受影响音频矩阵、直接 manager 生命周期与下载到激活验收、平台和实际分发材料核定。原始 MIT 与固定字节的存在不是完整法律审核；T022 缺许可正文及 T014 ORT 供给门禁不因本切片消失。
+
 ## T012 speaker 模型固定来源与运行期内容校验（2026-12-03）
 
 **未完成 Task 的完整性切片**：实现已提交于 `c5e2ca017`；测试时为 `599790d35` + 该提交的 `crates/screenpipe-audio/src/models/download.rs`、`src/speaker/models.rs` 产品／测试差异。固定内容、运行期校验与缓存保护已实施；模型导出链、专用许可／归属、真实录音和平台验收仍缺证，T012 保持 `[ ]`，不以局部通过关闭整个 FR-009／FR-012。

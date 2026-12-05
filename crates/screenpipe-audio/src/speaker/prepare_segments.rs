@@ -37,17 +37,15 @@ pub async fn prepare_segments(
 
     // Feed every sample to the selected engine at its native window size.
     // Oversized Silero input is truncated internally, creating detection gaps.
-    let frame_size = vad_engine.lock().await.frame_size();
-    let vad_engine = vad_engine.clone();
+    // shortcut: 整块持锁防止 480/512 和设备阈值串扰；并发 VAD 延迟成为问题时改为每设备引擎。
+    let mut vad_guard = vad_engine.lock().await;
+    let frame_size = vad_guard.frame_size();
 
     // Use a lower speech threshold for output/system audio devices.
     // System audio (YouTube, Zoom speaker output) often has background music
     // mixed with speech, reducing Silero's confidence below the default 0.5.
     if is_output_device {
-        vad_engine
-            .lock()
-            .await
-            .set_speech_threshold(Some(crate::vad::OUTPUT_SPEECH_THRESHOLD));
+        vad_guard.set_speech_threshold(Some(crate::vad::OUTPUT_SPEECH_THRESHOLD));
     }
 
     let mut noise = 0.;
@@ -69,7 +67,7 @@ pub async fn prepare_segments(
         } else {
             chunk
         };
-        let status = vad_engine.lock().await.audio_type(vad_frame);
+        let status = vad_guard.audio_type(vad_frame);
         let mut is_speech = false;
         match status {
             Ok(VadStatus::Speech) => {
@@ -90,8 +88,9 @@ pub async fn prepare_segments(
 
     // Reset threshold to default after processing
     if is_output_device {
-        vad_engine.lock().await.set_speech_threshold(None);
+        vad_guard.set_speech_threshold(None);
     }
+    drop(vad_guard);
 
     // Measure density over a fixed window so a short word is admitted the same
     // way whether it lands in a 5 s chunk or a 30 s one.

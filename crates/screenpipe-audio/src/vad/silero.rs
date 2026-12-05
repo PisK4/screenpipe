@@ -6,15 +6,27 @@ use anyhow;
 use dirs;
 use std::collections::VecDeque;
 use std::path::PathBuf;
-use std::sync::atomic::Ordering;
-use tracing::{debug, info, warn};
+use std::sync::OnceLock;
+use tracing::debug;
 use vad_rs::{Vad, VadStatus};
 
-use crate::vad::FRAME_HISTORY;
+use crate::{models::download::ModelDownloader, vad::FRAME_HISTORY};
+
+const MODEL_URL: &str = "https://raw.githubusercontent.com/snakers4/silero-vad/57053ec6ef95ab4704d380e3ff5b98c2f093586c/src/silero_vad/data/silero_vad.onnx";
+const MODEL_SHA256: &str = "f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31";
+const MODEL_SIZE: u64 = 2_204_103;
+// 内容固定到 v6.3，沿用旧文件名，避免留下无人管理的旧缓存。
+const MODEL_FILENAME: &str = "silero_vad_v5.onnx";
+// 单例保留校验失败状态和首次解析的缓存目录，避免调用方反复重建后重下坏字节。
+static DOWNLOADER: OnceLock<Result<ModelDownloader, String>> = OnceLock::new();
 
 use super::{
     VadEngine, DOWNLOADING, MODEL_PATH, SILENCE_THRESHOLD, SPEECH_FRAME_THRESHOLD, SPEECH_THRESHOLD,
 };
+
+#[cfg(test)]
+#[path = "silero_tests.rs"]
+mod tests;
 
 pub struct SileroVad {
     vad: Vad,
@@ -24,43 +36,26 @@ pub struct SileroVad {
 }
 
 impl SileroVad {
-    /// Pre-download the model file without initializing the VAD engine.
-    /// Non-blocking: kicks off the download and returns immediately with an
-    /// error if it isn't ready yet. Uses an atomic flag to prevent duplicate
-    /// downloads. Intended for the production audio loop, which retries on
-    /// every frame anyway.
+    /// 非阻塞触发固定模型的缓存校验或下载，不初始化 VAD；首次磁盘命中仍返回未就绪。
     pub async fn ensure_model_downloaded() -> anyhow::Result<PathBuf> {
-        Self::get_or_download_model().await
+        Self::downloader()?.ensure_model_downloaded().await
     }
 
-    /// Wait until the model is available on disk, downloading if necessary.
-    /// Unlike `ensure_model_downloaded`, this blocks until the file is ready
-    /// — safe to call from parallel tests or anywhere that needs the model
-    /// synchronously. Polls every 200ms while a download is in flight.
+    /// 每 200ms 查询已验证模型，最多等待 120 秒；调用方不得在录制启动路径等待。
     pub async fn ensure_model_available() -> anyhow::Result<PathBuf> {
-        loop {
-            match Self::get_or_download_model().await {
-                Ok(path) => return Ok(path),
-                Err(e) => {
-                    let msg = e.to_string();
-                    // These two errors mean "a download is in flight, come
-                    // back later". Any other error is fatal.
-                    if msg.contains("download already in progress")
-                        || msg.contains("not available yet")
-                    {
-                        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
-                        continue;
-                    }
-                    return Err(e);
-                }
-            }
-        }
+        Self::downloader()?.ensure_model_available().await
     }
 
     pub async fn new() -> anyhow::Result<Self> {
-        debug!("Initializing SileroVad...");
-        let model_path = Self::get_or_download_model().await?;
-        debug!("SileroVad Model downloaded to: {:?}", model_path);
+        let model_path = Self::ensure_model_available().await?;
+        tokio::task::spawn_blocking(move || Self::from_model_path(model_path)).await?
+    }
+
+    fn from_model_path(model_path: PathBuf) -> anyhow::Result<Self> {
+        debug!(
+            "Initializing SileroVad from verified model: {:?}",
+            model_path
+        );
         // `Vad::new` builds an ONNX Runtime session under the hood. ort
         // 2.0.0-rc.12 can hang (not just error) during its global init on some
         // hosts, and this runs on the audio boot path right after the
@@ -87,88 +82,24 @@ impl SileroVad {
         })
     }
 
-    async fn get_or_download_model() -> anyhow::Result<PathBuf> {
-        // Check in-memory cache
-        {
-            let cached = MODEL_PATH.lock().await;
-            if let Some(path) = cached.as_ref() {
-                return Ok(path.clone());
-            }
-        }
-
-        let cache_dir = Self::get_cache_dir()?;
-        // Use v5 model filename to differentiate from old cached model
-        let path = cache_dir.join("silero_vad_v5.onnx");
-        let tmp_path = cache_dir.join("silero_vad_v5.onnx.downloading");
-
-        // Clean up incomplete downloads from previous interrupted runs
-        if tmp_path.exists() {
-            debug!("removing incomplete silero vad download: {:?}", tmp_path);
-            let _ = tokio::fs::remove_file(&tmp_path).await;
-        }
-
-        if path.exists() {
-            let mut cached = MODEL_PATH.lock().await;
-            *cached = Some(path.clone());
-            return Ok(path);
-        }
-
-        if DOWNLOADING
-            .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
-            .is_err()
-        {
-            return Err(anyhow::anyhow!(
-                "silero vad model download already in progress"
-            ));
-        }
-
-        tokio::spawn(async move {
-            if let Err(e) = Self::download_model().await {
-                warn!("error downloading silero vad model: {}", e);
-            }
-            DOWNLOADING.store(false, Ordering::SeqCst);
-        });
-
-        Err(anyhow::anyhow!(
-            "silero vad model not available yet; download started in background"
-        ))
-    }
-
-    async fn download_model() -> anyhow::Result<()> {
-        info!("downloading Silero VAD v5 model...");
-        // Silero VAD v5: 3x faster, 6000+ languages, better accuracy
-        // https://github.com/snakers4/silero-vad/discussions/471
-        let url =
-            "https://github.com/snakers4/silero-vad/raw/master/src/silero_vad/data/silero_vad.onnx";
-        let response = reqwest::get(url).await?;
-        let model_data = response.bytes().await?;
-
-        let cache_dir = Self::get_cache_dir()?;
-        tokio::fs::create_dir_all(&cache_dir).await?;
-
-        // Atomic write: download to temp file, then rename.
-        // If process is killed mid-write, the temp file is cleaned up on next launch.
-        let tmp_path = cache_dir.join("silero_vad_v5.onnx.downloading");
-        let final_path = cache_dir.join("silero_vad_v5.onnx");
-
-        let mut file = tokio::fs::File::create(&tmp_path).await?;
-        tokio::io::AsyncWriteExt::write_all(&mut file, &model_data).await?;
-        tokio::io::AsyncWriteExt::flush(&mut file).await?;
-        drop(file);
-
-        tokio::fs::rename(&tmp_path, &final_path).await?;
-        info!(
-            "Silero VAD v5 model downloaded and saved to: {:?}",
-            final_path
-        );
-
-        Ok(())
-    }
-
-    fn get_cache_dir() -> anyhow::Result<PathBuf> {
-        let proj_dirs =
-            dirs::cache_dir().ok_or_else(|| anyhow::anyhow!("failed to get cache dir"))?;
-        Ok(proj_dirs.join("screenpipe").join("vad"))
+    fn downloader() -> anyhow::Result<&'static ModelDownloader> {
+        DOWNLOADER
+            .get_or_init(|| {
+                let cache = dirs::cache_dir()
+                    .ok_or_else(|| "failed to get cache dir".to_string())?
+                    .join("screenpipe")
+                    .join("vad");
+                Ok(ModelDownloader::new(
+                    MODEL_URL.to_string(),
+                    MODEL_FILENAME.to_string(),
+                    cache,
+                    &DOWNLOADING,
+                    &MODEL_PATH,
+                    Some((MODEL_SHA256, MODEL_SIZE)),
+                ))
+            })
+            .as_ref()
+            .map_err(|error| anyhow::anyhow!("{}", error))
     }
 
     fn effective_speech_threshold(&self) -> f32 {

@@ -85,6 +85,7 @@ specs/141-rebrand-cd/
    **T011 保留条目诊断增补（2026-12-05）**：端口不匹配不足以证明旧条目可被覆盖，不放宽归属、不自动改 URL。报告增加固定工具名和检查提示的 `preserved_entries`，不含配置值；两条保留分支都记录且不计成功／失败。Tauri 源码按上一轮报告去重逐条告警，未编译／执行。六格式旧端口、零写入、不泄密、重复报告及 opt-out／缺供给分流已纳入专项 9 项／含这 9 项的 Agent 58 项；历史 8／57 保留，见 [诊断增补验收](acceptance.md#t011-保留条目诊断增补2026-12-05)。TS／CLI 与原生仍开放，T011 不勾选。
    **T011 UI 配置生成前置（2026-12-05）**：前端尚无可信本地 launch 接口；新增宿主 command 必须连同官方生成绑定一起交付，`bindings:generate`／`bindings:check` 均进入 `native-build-queue.ts test`。机器级时段未确认，切换实现保持 **blocked**，不提交缺绑定的半成品。既定 D2-local 不为未被调用的 `forceNpx` 增加 registry 回退例外；保留四条历史默认识别与用户修改守卫。接口、调用面及解除条件集中见 [UI 消费合同](contracts/supply-resources.md#t011-ui-可信启动接口待实现)，本次仅补前置，不提升 Task／FR／SC。
 6. **D3**：逐资源确定固定源、校验、MIT 权利证据和失败回归。用户已确认权利；若盘点仍找不到可核验的具体固定内容/来源或授权链，任务 blocked，不删除 PII 功能作捷径。
+   **T026 Silero 独立切片（2026-12-05）**：固定公开 v6.3 模型及同提交 MIT 原文，沿用旧缓存名，复用同一共享下载器实例保留校验失败态。首次缓存校验异步，因此 AudioManager 不等待 `SileroVad::new()`，先使用 WebRTC；后台最多等待模型就绪 120 秒，再在 blocking 线程构建 ORT session。包装器只在整块开始接入就绪引擎，`prepare_segments` 整块持锁防止 480／512 与输出阈值跨设备串扰；设置由 Silero 翻转到 WebRTC／禁用时替换旧包装器、取消交付。加载失败不自动重建，不能将超时或取消等待说成取消底层下载／原生线程。合成回归和显式临时模型路径的推理接口探测分别记录，真实语音精度、持续录制、TESTING §4、manager 层释放及平台／分发缺证仍保留，T026 不勾选；不改 vad-rs、manifest／lock，不触真实模型缓存或 Tauri 原生队列。
 7. **D4**：逐仓库比对旧 rev 与候选上游 tree/patch、manifest feature、许可材料；优先采用已存在可验证的上游正式版。新镜像/上传没有具体目标前不操作；未证明补丁等价或缺平台测试则 blocked。
 8. **V1**：映射 FR/SC→Task→测试与真实验收前提；记录所有未解决 provider、来源、许可/平台项；不代 AB 完成 140 T020/T021。
 
@@ -105,7 +106,7 @@ specs/141-rebrand-cd/
 | FR-006 / US1 | App Vitest 测试入口及 `bun run test` 相关用例 | fetch mock、无真实 consumer key | Composio consumer 保存合同与旧项保真通过；真实连接/重启/撤权另标 not-run/blocked | `acceptance.md` C3-Composio 表 |
 | FR-007 / US2 | `bun run test:tauri <registry 实际过滤器>`（先 list/确认测试映射）；共享纯逻辑优先用非原生测试 | 隔离配置/临时文件系统/假 registry | 断网、坏 JSON、路径越界不破坏既有内容；用户改动不被覆盖 | `acceptance.md` D1 表 |
 | FR-008 / US2 | `cargo test -p screenpipe-core <runtime 实际过滤器>` + `bun run test:tauri <prewarm 实际过滤器>` | 临时 package fixture/假 Bun；src-tauri 需协调官方队列 | prewarm 与 spawn 使用同一固定本地资源；失败不阻塞录制且不请求旧 `@latest` | `acceptance.md` D2 表 |
-| FR-009 / US2–3 | 收窄受影响 crate tests；`bun run test:tauri <build/resource 实际过滤器>` | 临时下载源、checksum fixture、隔离缓存；无真实模型下载 | 错 checksum/部分下载保留已用缓存；固定来源及权利未确认的真实分发标 blocked | `acceptance.md` D3 逐资源表 |
+| FR-009 / US2–3 | 收窄受影响 crate tests；`bun run test:tauri <build/resource 实际过滤器>` | 临时下载源、checksum fixture、隔离缓存；T026 另用已取证的公开固定模型副本与显式路径探测推理接口，不访问真实用户缓存 | 错 checksum/部分下载保留已用缓存；恢复不阻塞录制启动；固定来源及权利未确认的真实分发标 blocked，合成／隔离推理不替代真机音频与平台 | `acceptance.md` D3 逐资源表及 T026 新节 |
 | FR-010 / US3 | manifest/lock 一致性、`git diff --check` 与受影响 crate `cargo test -p <crate>`；桌面构建走队列 | 固定 rev 内容核验；平台矩阵分别记录 | lock 对应 manifest；补丁/feature/许可不丢；未测平台 blocked | `acceptance.md` D4 逐仓表 |
 | FR-011–014 / US2 | 按 AB 140 T020/T021 实际缺口追加针对性验证；不得复用 mock 声称真实持续采集 | 隔离档案；需真实 App/设备的项单列 | 用户配置与历史保真；录制关键路径不等待供给；AB 未关闭事项继续显式显示 | `acceptance.md` V1 表 |
 

@@ -60,7 +60,7 @@ use crate::{
         whisper::model::get_cached_whisper_model_path,
     },
     utils::{audio::resample, ffmpeg::write_audio_to_new_file},
-    vad::{silero::SileroVad, webrtc::WebRtcVad, VadEngine, VadEngineEnum},
+    vad::VadEngine,
     AudioInput, TranscriptionResult,
 };
 
@@ -391,20 +391,10 @@ impl AudioManager {
         }
         let segmentation_manager = Arc::new(SegmentationManager::new(options.is_disabled).await?);
         let status = RwLock::new(AudioManagerStatus::Stopped);
-        let vad_engine: Arc<Mutex<Box<dyn VadEngine + Send>>> = if options.is_disabled {
-            Arc::new(Mutex::new(Box::new(WebRtcVad::new())))
-        } else {
-            match options.vad_engine {
-                VadEngineEnum::Silero => match SileroVad::new().await {
-                    Ok(vad) => Arc::new(Mutex::new(Box::new(vad))),
-                    Err(e) => {
-                        warn!("silero vad unavailable, falling back to webrtc: {}", e);
-                        Arc::new(Mutex::new(Box::new(WebRtcVad::new())))
-                    }
-                },
-                VadEngineEnum::WebRtc => Arc::new(Mutex::new(Box::new(WebRtcVad::new()))),
-            }
-        };
+        let vad_engine = Arc::new(Mutex::new(super::vad_recovery::new_vad(
+            &options.vad_engine,
+            options.is_disabled,
+        )));
 
         let channel_config = &options.channel_config;
         let (recording_sender, recording_receiver) =
@@ -477,8 +467,7 @@ impl AudioManager {
 
         info!(
             "audio_manager apply_options: background_engine={} transcription_mode={:?}",
-            options.transcription_engine,
-            options.transcription_mode,
+            options.transcription_engine, options.transcription_mode,
         );
 
         self.device_manager.configure_backend_flags(
@@ -501,6 +490,16 @@ impl AudioManager {
         // its configuration. Holding the same gate while updating options and
         // clearing the slot prevents an old build from publishing afterward.
         let _engine_build_guard = self.engine_builds.operation.lock().await;
+        let (current_vad, current_disabled) = {
+            let current = self.options.read().await;
+            (current.vad_engine.clone(), current.is_disabled)
+        };
+        super::vad_recovery::reconfigure_vad(
+            &self.vad_engine,
+            (&current_vad, current_disabled),
+            (&options.vad_engine, options.is_disabled),
+        )
+        .await;
         *self.options.write().await = options;
         // Handler restarts can reuse a matching engine, but a full options
         // update must invalidate it: language, vocabulary, and provider
@@ -3243,10 +3242,15 @@ mod tests {
             let fresh = dir.path().join("Mic (input)_2026-09-23_11-00-00.mp4");
             server.reset().await;
             Mock::given(method("POST"))
-                .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
-                    "text": "recovered durable audio"
-                })).set_delay(Duration::from_secs(1)))
-                .mount(&server).await;
+                .respond_with(
+                    ResponseTemplate::new(200)
+                        .set_body_json(serde_json::json!({
+                            "text": "recovered durable audio"
+                        }))
+                        .set_delay(Duration::from_secs(1)),
+                )
+                .mount(&server)
+                .await;
             // Restart the worker against the same durable pending records.
             let worker = manager.start_reconciliation_handler().await;
             let cancellation = worker.abort_handle();
